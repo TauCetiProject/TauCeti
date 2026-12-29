@@ -11,7 +11,7 @@ public import Mathlib.Algebra.Homology.Homotopy
 public import Mathlib.Algebra.Homology.HomotopyCategory.HomComplexSingle
 public import Mathlib.CategoryTheory.Limits.Shapes.Kernels
 public import TauCeti.Algebra.Homology.HomologicalComplex.Basic
-import TauCeti.CategoryTheory.Endomorphism.Power
+import TauCeti.CategoryTheory.Endomorphism.Power.Basic
 
 /-!
 # Constructions on chain homotopies
@@ -146,6 +146,16 @@ open CategoryTheory Limits
 universe w v u
 
 namespace Homotopy
+
+/-- The component of the difference of two homotopic maps in a preadditive category is the
+sum of the composites with the outgoing and incoming differentials. -/
+theorem sub_f_eq {C : Type u} [Category.{v} C] [Preadditive C]
+    {ι : Type*} {c : ComplexShape ι} {K L : HomologicalComplex C c}
+    {f g : K ⟶ L} (h : Homotopy f g) (i : ι) :
+    f.f i - g.f i = K.d i (c.next i) ≫ h.hom (c.next i) i +
+      h.hom i (c.prev i) ≫ L.d (c.prev i) i := by
+  rw [← HomologicalComplex.sub_f_apply, h.sub_eq_nullHomotopicMap]
+  simp only [nullHomotopicMap, dNext, prevD, AddMonoidHom.mk'_apply]
 
 section Squares
 

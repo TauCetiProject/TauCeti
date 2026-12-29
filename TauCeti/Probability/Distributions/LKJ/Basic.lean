@@ -54,8 +54,6 @@ dimensions zero and one the law is the Dirac mass at the identity.
 
 public section
 
-open TauCeti.SelfAdjointMatrix (measurableSet_posCone)
-
 noncomputable section
 
 open MeasureTheory
@@ -192,7 +190,7 @@ private theorem measurable_lkjPDFReal_comp {γ : Type*} [MeasurableSpace γ]
     (Continuous.matrix_det continuous_id).measurable.comp hg'
   have hrpow : Measurable fun z : ℝ × ℝ ↦ z.1 ^ z.2 := by fun_prop
   simp only [lkjPDFReal]
-  refine Measurable.ite (hg (measurableSet_posCone (𝕜 := ℝ) (m := p))) ?_ measurable_const
+  refine Measurable.ite (hg Matrix.measurableSet_setOf_posDef_selfAdjoint) ?_ measurable_const
   exact (hrpow.comp (hdet.prodMk (hf.sub measurable_const))).div
     ((measurable_lkjNormalizer p).comp hf)
 
@@ -261,8 +259,8 @@ theorem lkjMeasure_compl_posDef (p : ℕ) (η : ℝ) :
         (R : Matrix (Fin p) (Fin p) ℝ).PosDef}ᶜ = 0 := by
   by_cases hη : 0 < η
   · rw [lkjMeasure_of_pos hη,
-      withDensity_apply _ (measurableSet_posCone (𝕜 := ℝ) (m := p)).compl]
-    refine setLIntegral_eq_zero (measurableSet_posCone (𝕜 := ℝ) (m := p)).compl fun R hR ↦ ?_
+      withDensity_apply _ Matrix.measurableSet_setOf_posDef_selfAdjoint.compl]
+    refine setLIntegral_eq_zero Matrix.measurableSet_setOf_posDef_selfAdjoint.compl fun R hR ↦ ?_
     exact lkjPDF_of_not_posDef p η hR
   · simp [lkjMeasure_of_nonpos (not_lt.mp hη)]
 
@@ -280,7 +278,7 @@ theorem map_subtype_val_comap_lkjMeasure (p : ℕ) (η : ℝ) :
     ((lkjMeasure p η).comap
         (Subtype.val : PosDefMatrix p → selfAdjoint.submodule ℝ (Matrix (Fin p) (Fin p) ℝ))).map
         Subtype.val = lkjMeasure p η :=
-  (map_comap_subtypeVal (measurableSet_posCone (𝕜 := ℝ) (m := p)) _).trans
+  (map_comap_subtypeVal Matrix.measurableSet_setOf_posDef_selfAdjoint _).trans
     (Measure.restrict_eq_self_of_ae_mem (ae_posDef_lkjMeasure p η))
 
 /-- A matrix sampled from an LKJ measure has unit diagonal almost surely. -/
@@ -308,15 +306,16 @@ theorem lkjPDFReal_eq_indicator (p : ℕ) (η : ℝ) :
 measure. -/
 theorem integrable_lkjPDFReal (hη : 0 < η) :
     Integrable (lkjPDFReal p η) (correlationLebesgue p) := by
-  rw [lkjPDFReal_eq_indicator, integrable_indicator_iff (measurableSet_posCone (𝕜 := ℝ) (m := p))]
+  rw [lkjPDFReal_eq_indicator,
+    integrable_indicator_iff Matrix.measurableSet_setOf_posDef_selfAdjoint]
   exact (integrableOn_rpow_det_correlationLebesgue p hη).div_const _
 
 /-- At positive shape the real-valued LKJ density integrates to one. -/
 theorem integral_lkjPDFReal_eq_one (hη : 0 < η) :
     ∫ R, lkjPDFReal p η R ∂correlationLebesgue p = 1 := by
-  rw [lkjPDFReal_eq_indicator,
-    integral_indicator (measurableSet_posCone (𝕜 := ℝ) (m := p)), integral_div,
-    setIntegral_rpow_det_correlationLebesgue p hη, div_self (lkjNormalizer_ne_zero hη)]
+  rw [lkjPDFReal_eq_indicator, integral_indicator Matrix.measurableSet_setOf_posDef_selfAdjoint,
+    integral_div, setIntegral_rpow_det_correlationLebesgue p hη,
+    div_self (lkjNormalizer_ne_zero hη)]
 
 /-- At positive shape the `ℝ≥0∞`-valued LKJ density integrates to one. -/
 theorem lintegral_lkjPDF_eq_one (hη : 0 < η) :
@@ -370,8 +369,8 @@ theorem lkjMeasure_shape_one :
     · simp [hR, correlationLebesgue_setOf_posDef_eq_lkjNormalizer, ENNReal.ofReal_inv_of_pos hZ]
     · simp [hR]
   rw [lkjMeasure_of_pos one_pos, hpdf,
-    withDensity_indicator (measurableSet_posCone (𝕜 := ℝ) (m := p)),
-    withDensity_const, ProbabilityTheory.cond]
+    withDensity_indicator Matrix.measurableSet_setOf_posDef_selfAdjoint, withDensity_const,
+    ProbabilityTheory.cond]
 
 /-! ### Density interfaces -/
 

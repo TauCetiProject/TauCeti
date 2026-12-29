@@ -76,8 +76,6 @@ two normalizing constants is the determinant power; where it is not, the cone in
 
 public section
 
-open TauCeti.SelfAdjointMatrix (measurableSet_posCone)
-
 noncomputable section
 
 open MeasureTheory ProbabilityTheory
@@ -329,7 +327,7 @@ private theorem integrable_exp_trace_mul_nonsingularWishartMeasure_iff_integrabl
       (Filter.Eventually.of_forall fun A ↦ (nonsingularWishartPDF_ne_top n S A).lt_top)]
   simp only [smul_eq_mul, toReal_nonsingularWishartPDF hS hn]
   rw [nonsingularWishartPDFReal_mul_exp_trace_mul n t S Θ,
-    integrable_indicator_iff (measurableSet_posCone (𝕜 := ℝ) (m := p))]
+    integrable_indicator_iff Matrix.measurableSet_setOf_posDef_selfAdjoint]
   exact integrable_const_mul_iff hconst _
 
 /-! #### The exponential-integrability domain -/
@@ -405,7 +403,7 @@ theorem mgf_trace_mul_nonsingularWishartMeasure (hS : S.PosDef) (hn : (p : ℝ) 
       (Filter.Eventually.of_forall fun A ↦ (nonsingularWishartPDF_ne_top n S A).lt_top)]
   simp only [smul_eq_mul, toReal_nonsingularWishartPDF hS hn]
   rw [nonsingularWishartPDFReal_mul_exp_trace_mul n t S Θ,
-    integral_indicator (measurableSet_posCone (𝕜 := ℝ) (m := p)), integral_const_mul,
+    integral_indicator Matrix.measurableSet_setOf_posDef_selfAdjoint, integral_const_mul,
     integral_posDef_det_rpow_mul_exp_neg_trace_pencil hn hB, hpencil, hneg,
     Real.rpow_neg (mul_pos hS.det_pos hB.det_pos).le,
     Real.mul_rpow hS.det_pos.le hB.det_pos.le,

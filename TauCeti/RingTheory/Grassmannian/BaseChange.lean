@@ -10,8 +10,9 @@ public import TauCeti.RingTheory.Grassmannian.Basic
 import Mathlib.RingTheory.Flat.Equalizer
 import TauCeti.LinearAlgebra.Span.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Kernel
+import TauCeti.LinearAlgebra.TensorProduct.Pi.Basic
 import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
-import TauCeti.LinearAlgebra.TensorProduct.Submodule
+import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
 
 /-!
 # Extension of scalars of a quotient Grassmannian point
@@ -26,7 +27,9 @@ kernels are transitive along towers of coefficient algebras.
 
 The extended kernel is spanned by the tensors `1 ⊗ x` (`toSubmodule_baseChange_eq_span`).
 Extension of scalars commutes with transport along a linear equivalence
-(`grassmannianCongr_baseChange`).
+(`grassmannianCongr_baseChange`). Base change along an isomorphism `A ≃ B` of coefficient algebras
+is a bijection on points (`mapEquiv`). On quotients of finite powers `Aᶥ` and `Bᶥ` this holds for
+every isomorphism of rings (`piMapEquiv`).
 
 Let `f : M → N` be linear over `R`, and let `V` be a point of `M` over `R` and `V'` a point of
 `N` over `A` of the same quotient rank. Suppose the kernel of `V'` contains `f(V)`. If the map
@@ -111,6 +114,71 @@ theorem grassmannianCongr_lid_baseChange (P : G(k, M; R)) :
     (TensorProduct.lid R M).grassmannianCongr (P.baseChange R) = P := by
   ext : 1
   simp [Submodule.baseChange_eq_span, ← TensorProduct.toLinearMap_symm_lid, ← Submodule.map_comp]
+
+/-- **Points along an isomorphism of coefficient algebras.** An isomorphism `f : A ≃ₐ[R] B`
+identifies the points of the Grassmannian of `M` over `A` with those over `B`, by base change along
+`f`. -/
+noncomputable def mapEquiv (f : A ≃ₐ[R] B) : G(k, A ⊗[R] M; A) ≃ G(k, B ⊗[R] M; B) :=
+  ((functor (R := R) (M := M) k).mapIso (CommAlgCat.isoMk f)).toEquiv
+
+/-- The identification of points along `f` is base change along `f`. -/
+@[simp]
+theorem mapEquiv_apply (f : A ≃ₐ[R] B) (N : G(k, A ⊗[R] M; A)) :
+    mapEquiv f N = map f.toAlgHom N :=
+  (rfl)
+
+/-- The inverse of `mapEquiv f` is base change along `f⁻¹`. -/
+@[simp]
+theorem mapEquiv_symm (f : A ≃ₐ[R] B) :
+    (mapEquiv f : G(k, A ⊗[R] M; A) ≃ G(k, B ⊗[R] M; B)).symm = mapEquiv f.symm :=
+  Equiv.ext fun _ ↦ (rfl)
+
+section Pi
+
+variable {ι : Type*} [Finite ι] {S T : Type w} [CommRing S] [CommRing T]
+
+/-- **Points along an isomorphism of rings.** An isomorphism `e : S ≃+* T` identifies the points
+over `S` of the Grassmannian of `Sᶥ` with the points over `T` of the Grassmannian of `Tᶥ`, by
+applying `e` to the coordinates (`apply_mem_piMapEquiv_iff`). -/
+noncomputable def piMapEquiv (e : S ≃+* T) : G(k, ι → S; S) ≃ G(k, ι → T; T) :=
+  letI := Fintype.ofFinite ι
+  letI := Classical.decEq ι
+  -- Both sides are Grassmannians of extensions of scalars of `ℤᶥ`.
+  ((piScalarRight ℤ S S ι).symm.grassmannianCongr.trans (mapEquiv e.toIntAlgEquiv)).trans
+    (piScalarRight ℤ T T ι).grassmannianCongr
+
+/-- A vector lies in a point over `S` exactly when its image under `e` lies in the corresponding
+point over `T`. -/
+theorem apply_mem_piMapEquiv_iff {e : S ≃+* T} {N : G(k, ι → S; S)} {x : ι → S} :
+    (fun i ↦ e (x i)) ∈ (piMapEquiv e N).toSubmodule ↔ x ∈ N.toSubmodule := by
+  let := Fintype.ofFinite ι
+  let := Classical.decEq ι
+  have hx : (piScalarRight ℤ T T ι).symm (fun i ↦ e (x i)) =
+      e.toIntAlgEquiv.toAlgHom.toLinearMap.rTensor (ι → ℤ) ((piScalarRight ℤ S S ι).symm x) := by
+    rw [LinearEquiv.symm_apply_eq, piScalarRight_rTensor S, LinearEquiv.apply_symm_apply]
+    exact funext fun i ↦ (RingEquiv.toIntAlgEquiv_apply e (x i)).symm
+  rw [piMapEquiv, Equiv.trans_apply, LinearEquiv.toSubmodule_grassmannianCongr_apply,
+    Submodule.mem_map_equiv, hx, Equiv.trans_apply, mapEquiv_apply,
+    rTensor_mem_map_iff_of_injective e.toIntAlgEquiv.injective,
+    LinearEquiv.toSubmodule_grassmannianCongr_apply, Submodule.mem_map_equiv,
+    LinearEquiv.symm_symm, LinearEquiv.apply_symm_apply]
+
+/-- A vector over `T` lies in the point `piMapEquiv e N` exactly when its image under `e⁻¹` lies in
+`N`. -/
+@[simp]
+theorem mem_piMapEquiv_iff {e : S ≃+* T} {N : G(k, ι → S; S)} {y : ι → T} :
+    y ∈ (piMapEquiv e N).toSubmodule ↔ (fun i ↦ e.symm (y i)) ∈ N.toSubmodule := by
+  simpa using apply_mem_piMapEquiv_iff (e := e) (N := N) (x := fun i ↦ e.symm (y i))
+
+/-- The inverse of `piMapEquiv e` applies `e⁻¹` to the coordinates. -/
+@[simp]
+theorem piMapEquiv_symm (e : S ≃+* T) :
+    (piMapEquiv e : G(k, ι → S; S) ≃ G(k, ι → T; T)).symm = piMapEquiv e.symm := by
+  refine Equiv.ext fun N ↦ (Equiv.symm_apply_eq _).2 (Module.Grassmannian.ext ?_)
+  ext x
+  simp
+
+end Pi
 
 variable (A) in
 /-- Transport along a linear equivalence commutes with extension of scalars. -/

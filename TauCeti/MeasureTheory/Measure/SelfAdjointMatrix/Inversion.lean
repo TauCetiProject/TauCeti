@@ -9,6 +9,7 @@ public import TauCeti.MeasureTheory.Measure.SelfAdjointMatrix.CoordVolume
 public import Mathlib.MeasureTheory.Function.Jacobian
 import Mathlib.Analysis.Calculus.FDeriv.Mul
 import TauCeti.Analysis.Matrix.MeasurableSpace
+import TauCeti.Analysis.Matrix.PosDef.Measurable
 
 /-!
 # Inversion of self-adjoint matrices
@@ -28,6 +29,7 @@ cone is `(det X) ^ (-(2 h))`, where `h = dimDivRank 𝕜 m`. The exponent `2 h` 
 * `TauCeti.SelfAdjointMatrix.hasFDerivAt_hermInv`: the derivative of inversion.
 * `TauCeti.SelfAdjointMatrix.lintegral_posCone_comp_hermInv`: the change of variables for
   inversion on the cone.
+* `TauCeti.SelfAdjointMatrix.map_hermInv_restrict_posCone`: the corresponding pushforward.
 
 ## References
 
@@ -170,11 +172,24 @@ theorem lintegral_posCone_comp_hermInv [MeasurableSpace 𝕜] [BorelSpace 𝕜]
   have hdet {X} (hX : X ∈ posCone 𝕜 m) : (X : Matrix (Fin m) (Fin m) 𝕜).det ≠ 0 :=
     (mem_posCone.1 hX).det_pos.ne'
   conv_lhs => rw [← bijOn_hermInv.image_eq]
-  rw [lintegral_image_eq_lintegral_abs_det_fderiv_mul μ measurableSet_posCone
+  rw [lintegral_image_eq_lintegral_abs_det_fderiv_mul μ
+    Matrix.measurableSet_setOf_posDef_selfAdjoint
     (fun X hX ↦ (hasFDerivAt_hermInv (hdet hX)).differentiableAt.hasFDerivAt.hasFDerivWithinAt)
     bijOn_hermInv.injOn]
-  refine setLIntegral_congr_fun measurableSet_posCone fun X hX ↦ ?_
+  refine setLIntegral_congr_fun Matrix.measurableSet_setOf_posDef_selfAdjoint fun X hX ↦ ?_
   simp only [abs_det_fderiv_hermInv (hdet hX), hermInv_hermInv (hdet hX), norm_det_coe,
     abs_of_pos (hdet_pos hX)]
+
+/-- Inversion pushes the restriction of any additive Haar measure to the positive definite
+cone forward to the same restriction weighted by the absolute Jacobian of inversion. -/
+theorem map_hermInv_restrict_posCone [MeasurableSpace 𝕜] [BorelSpace 𝕜]
+    (μ : Measure (selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜))) [μ.IsAddHaarMeasure] :
+    (μ.restrict (posCone 𝕜 m)).map hermInv =
+      (μ.restrict (posCone 𝕜 m)).withDensity fun X ↦
+        ENNReal.ofReal (hdet X ^ (-(2 * dimDivRank 𝕜 m))) := by
+  refine Measure.ext_of_lintegral _ fun f hf ↦ ?_
+  rw [lintegral_map hf measurable_hermInv,
+    lintegral_withDensity_eq_lintegral_mul _ (by fun_prop) hf]
+  exact lintegral_posCone_comp_hermInv μ f
 
 end TauCeti.SelfAdjointMatrix

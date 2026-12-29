@@ -13,19 +13,25 @@ import TauCeti.LinearAlgebra.Matrix.Adjugate.FinTwo
 /-!
 # The split real Spin group in dimension three
 
-The Spin group of the real quadratic form of signature `(2,1)` is `SL₂(ℝ)`. The equivalence is
+The Spin group of the real quadratic form of signature `(2,1)` is `SL₂(ℝ)`. Here `Spin(2,1)` is
+Mathlib's `spinGroup`, the even elements of the Lipschitz group of reverse norm `1`, which is often
+written `Spin⁺(2,1)`. It has index two in the even part of the full Clifford cover, which also
+contains elements of reverse norm `-1`
+(`CliffordAlgebra.relIndex_range_spinToCliffordFullCover_of_indefinite`). The equivalence is
 obtained from the explicit matrix model of `Cl⁺(2,1)`: Clifford reversal becomes matrix
 adjugation, and the reverse-unitary equation becomes determinant one.
 
 Under the symmetric-matrix model of the quadratic space, the vector action becomes matrix
 congruence `X ↦ A X Aᵀ`. This simultaneously records the group identification, the norm-one
-carrier, and the standard double-cover action on the split real three-dimensional form.
+carrier, and the action on the split real three-dimensional form, which is a double cover of the
+identity component of `SO(2,1)`.
 
 ## Main definitions and results
 
 * `TauCeti.realCliffordTwoOneEvenUnitaryEquivSpecialLinear` identifies the even reverse-unitary
   carrier with `SL₂(ℝ)`.
-* `TauCeti.realSpinTwoOneEquivSpecialLinear` identifies `Spin(2,1)` with `SL₂(ℝ)`.
+* `TauCeti.realSpinTwoOneEquivSpecialLinear` identifies `Spin(2,1)`, in the above sense, with
+  `SL₂(ℝ)`.
 * The accompanying coercion theorems expose both equivalences through
   `TauCeti.realCliffordTwoOneEvenEquivMatrix`.
 * `TauCeti.realSpinTwoOneEquivSpecialLinear_action` identifies the vector action with congruence
@@ -34,6 +40,9 @@ carrier, and the standard double-cover action on the split real three-dimensiona
 ## References
 
 * H. B. Lawson and M.-L. Michelsohn, *Spin Geometry* (1989), Chapter I, §4.
+* E. Herzig and V. Ramakrishna, *An Elementary, First Principles Approach to the Indefinite Spin
+  Groups*, arXiv:1512.04587, Definition 2.1 and §5.1: the source for the name `Spin⁺(2,1)` for the
+  group of even elements of reverse norm `1`.
 -/
 
 public section
@@ -82,7 +91,8 @@ theorem realCliffordTwoOneEvenUnitaryEquivSpecialLinear_symm_apply_evenPart
     (fun _ _ => rfl) Matrix.SpecialLinearGroup.det_coe
     realCliffordTwoOne_reverseEven_mul_self_eq_one_iff_det_eq_one A
 
-/-- The split real three-dimensional Spin group `Spin(2,1)` is `SL₂(ℝ)`. -/
+/-- The split real three-dimensional Spin group `Spin(2,1)`, the group `spinGroup` of the even
+elements of the Lipschitz group of reverse norm `1`, is `SL₂(ℝ)`. -/
 noncomputable def realSpinTwoOneEquivSpecialLinear :
     spinGroup (realCliffordForm 2 1) ≃* Matrix.SpecialLinearGroup (Fin 2) ℝ :=
   (CliffordAlgebra.spinGroupEquivEvenUnitaryOfFinrankLeFour

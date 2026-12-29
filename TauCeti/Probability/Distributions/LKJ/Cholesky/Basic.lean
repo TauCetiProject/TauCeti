@@ -31,8 +31,6 @@ dimensions zero and one, where the factor is the identity and the Beta family is
 
 public section
 
-open TauCeti.SelfAdjointMatrix (measurableSet_posCone)
-
 noncomputable section
 
 open MeasureTheory ProbabilityTheory Set
@@ -65,7 +63,7 @@ theorem map_cholesky_comap_lkjMeasure (hη : 0 < η) :
       (map_correlationMatrix_map_correlationCoordinatesOfPartialCorrelation_pi_betaMeasure hη)
   have hemb : MeasurableEmbedding
       (Subtype.val : PosDefMatrix p → selfAdjoint.submodule ℝ (Matrix (Fin p) (Fin p) ℝ)) :=
-    MeasurableEmbedding.subtypeVal (measurableSet_posCone (𝕜 := ℝ) (m := p))
+    MeasurableEmbedding.subtypeVal Matrix.measurableSet_setOf_posDef_selfAdjoint
   have hchol : Measurable (fun A : PosDefMatrix p ↦ (cholesky A).val) :=
     measurable_subtypeVal.comp measurable_cholesky
   ext s hs
@@ -73,8 +71,7 @@ theorem map_cholesky_comap_lkjMeasure (hη : 0 < η) :
   rw [Measure.map_apply hchol hs, hemb.comap_apply, ← hmap, Measure.map_apply hf hE,
     Measure.map_apply continuous_partialCorrelationCholesky.measurable hs]
   apply measure_congr
-  filter_upwards [ae_abs_lt_one_pi_centered_betaMeasure
-    (lkjPartialCorrelationShape_pos hη)] with z hz
+  filter_upwards [ae_abs_lt_one_pi_centered_betaMeasure] with z hz
   have hpos : (f z : Matrix (Fin p) (Fin p) ℝ).PosDef :=
     mem_posDefCorrelationRegion.1 (mapsTo_correlationCoordinatesOfPartialCorrelation hz)
   have hfactor : (cholesky ⟨f z, hpos⟩).val = partialCorrelationCholesky z := by

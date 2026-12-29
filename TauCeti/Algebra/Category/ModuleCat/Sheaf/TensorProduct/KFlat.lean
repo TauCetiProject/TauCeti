@@ -19,8 +19,9 @@ Let `R` be a sheaf of commutative rings on a small site. Every cochain complex `
 `R`-modules, without any boundedness assumption, receives a quasi-isomorphism from a K-flat
 complex of flat sheaves of modules (`CochainComplex.exists_quasiIso_isKFlat_sheafOfModules`). If
 `K` is strictly bounded above by `n`, the resolution can be chosen strictly bounded above by `n`
-as well (`CochainComplex.exists_quasiIso_isKFlat_sheafOfModules_of_isStrictlyLE`). No points of
-the site are used.
+as well (`CochainComplex.exists_quasiIso_isKFlat_sheafOfModules_of_isStrictlyLE`). In particular
+every sheaf of modules has a flat resolution (`TauCeti.hasFlatResolutions_sheafOfModules`). No
+points of the site are used.
 
 In both cases the flat sheaves of modules are sheafifications of projective presheaves of modules
 (`PresheafOfModules.preservesFiniteLimits_tensorLeft_sheafification_obj_of_projective`). In the
@@ -113,6 +114,15 @@ theorem exists_quasiIso_isKFlat_sheafOfModules_of_isStrictlyLE
     HomologicalComplex.quasiIso_map_of_preservesHomology π a
   exact ⟨_, (a.mapHomologicalComplex (.up ℤ)).map π ≫ e.hom, inferInstance, hflat,
     CochainComplex.isKFlat_of_boundedAbove_flat _ n, inferInstance⟩
+
+/-- Every sheaf of modules over a sheaf of commutative rings on a small site has a flat, K-flat
+resolution in nonpositive degrees. -/
+instance _root_.TauCeti.hasFlatResolutions_sheafOfModules :
+    TauCeti.HasFlatResolutions (SheafOfModules.{u} (ringCatSheaf R)) where
+  exists_quasiIso X := by
+    obtain ⟨P, π, h₁, h₂, h₃, h₄⟩ := exists_quasiIso_isKFlat_sheafOfModules_of_isStrictlyLE
+      ((HomologicalComplex.single _ (.up ℤ) 0).obj X) 0
+    exact ⟨P, π, h₁, h₃, h₄, h₂⟩
 
 /-- Every cochain complex of sheaves of modules over a sheaf of commutative rings, without any
 boundedness assumption, receives a quasi-isomorphism from a K-flat complex of flat sheaves of

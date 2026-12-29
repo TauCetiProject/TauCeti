@@ -9,8 +9,9 @@ public import TauCeti.MeasureTheory.Measure.HermitianMatrix.Lebesgue
 public import TauCeti.MeasureTheory.Measure.SelfAdjointMatrix.Basic
 public import TauCeti.MeasureTheory.Measure.SelfAdjointMatrix.Congruence
 public import TauCeti.MeasureTheory.Measure.SymmetricMatrix.Lebesgue
+import Mathlib.Data.Nat.Choose.Cast
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
-import TauCeti.Analysis.Matrix.PosSemidef.Basic
+import TauCeti.Analysis.Matrix.PosDef.Measurable
 import TauCeti.MeasureTheory.Function.Jacobian
 
 /-!
@@ -36,6 +37,11 @@ Since the congruence multiplies the determinant by `|det C| ^ 2`, the measure
 
 ## Main declarations
 
+* `TauCeti.SelfAdjointMatrix.theta`: half the real dimension of the field, so `h = 1 + θ (m - 1)`.
+* `TauCeti.SelfAdjointMatrix.coneDim` and `TauCeti.SelfAdjointMatrix.finrank_eq_coneDim`: the
+  real dimension of the self-adjoint matrices.
+* `TauCeti.SelfAdjointMatrix.hdet` from the basic module gives the real determinant used in
+  the density of `invMeasure`.
 * `TauCeti.SelfAdjointMatrix.coordVolume`, `TauCeti.SelfAdjointMatrix.coordVolume_real`,
   `TauCeti.SelfAdjointMatrix.coordVolume_complex`: the coordinate measure.
 * `TauCeti.SelfAdjointMatrix.lintegral_comp_selfAdjointConjugate_coordVolume`: the congruence
@@ -43,6 +49,8 @@ Since the congruence multiplies the determinant by `|det C| ^ 2`, the measure
 * `TauCeti.SelfAdjointMatrix.invMeasure`,
   `TauCeti.SelfAdjointMatrix.map_selfAdjointConjugate_invMeasure`: the invariant measure of the
   cone and its invariance under congruence.
+* `TauCeti.SelfAdjointMatrix.ae_posDef_invMeasure`, `TauCeti.SelfAdjointMatrix.neZero_invMeasure`:
+  the invariant measure is carried by the cone and is not zero.
 
 The determinant of the congruence and its change of variables for a general additive Haar measure
 are in `TauCeti.MeasureTheory.Measure.SelfAdjointMatrix.Congruence`.
@@ -86,53 +94,6 @@ theorem theta_complex : theta ℂ = 1 := by
 
 variable {𝕜 m}
 
-/-! ### The real determinant -/
-
-/-- The determinant of a self-adjoint matrix, as a real number. -/
-def hdet (X : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜)) : ℝ :=
-  RCLike.re (X : Matrix (Fin m) (Fin m) 𝕜).det
-
-/-- The defining formula of `hdet`. -/
-theorem hdet_def (X : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜)) :
-    hdet X = RCLike.re (X : Matrix (Fin m) (Fin m) 𝕜).det :=
-  (rfl)
-
-/-- The determinant of a self-adjoint matrix is the real number `hdet X`. -/
-@[simp]
-theorem ofReal_hdet (X : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜)) :
-    (hdet X : 𝕜) = (X : Matrix (Fin m) (Fin m) 𝕜).det :=
-  (selfAdjoint.isHermitian_coe X).ofReal_re_det
-
-/-- The norm of the determinant of a self-adjoint matrix. -/
-theorem norm_det_coe (X : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜)) :
-    ‖(X : Matrix (Fin m) (Fin m) 𝕜).det‖ = |hdet X| := by
-  rw [← ofReal_hdet, RCLike.norm_ofReal]
-
-/-- The determinant is positive on the cone. -/
-theorem hdet_pos {X : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜)}
-    (hX : X ∈ posCone 𝕜 m) : 0 < hdet X := by
-  rw [← RCLike.ofReal_pos (K := 𝕜), ofReal_hdet]
-  exact (mem_posCone.1 hX).det_pos
-
-/-- The congruence by `C` multiplies the determinant by `|det C| ^ 2`. -/
-@[simp]
-theorem hdet_selfAdjointConjugate (C : Matrix (Fin m) (Fin m) 𝕜)
-    (X : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜)) :
-    hdet (selfAdjointConjugate ℝ C X) = ‖C.det‖ ^ 2 * hdet X := by
-  rw [hdet_def, hdet_def, re_det_coe_selfAdjointConjugate_apply]
-
-/-- The determinant is continuous on the self-adjoint matrices. -/
-@[fun_prop]
-theorem continuous_hdet : Continuous (hdet (𝕜 := 𝕜) (m := m)) :=
-  RCLike.continuous_re.comp continuous_subtypeVal.matrix_det
-
-/-- Congruence by an invertible matrix preserves the cone. -/
-theorem selfAdjointConjugate_mem_posCone_iff {C : Matrix (Fin m) (Fin m) 𝕜} (hC : C.det ≠ 0)
-    {X : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜)} :
-    selfAdjointConjugate ℝ C X ∈ posCone 𝕜 m ↔ X ∈ posCone 𝕜 m := by
-  rw [mem_posCone, mem_posCone, coe_selfAdjointConjugate_apply, ← star_eq_conjTranspose]
-  exact ((isUnit_iff_isUnit_det C).2 hC.isUnit).posDef_star_right_conjugate_iff
-
 variable (𝕜 m) in
 /-- The exponent `h = n / m = 1 + d (m - 1) / 2` of the self-adjoint `m × m` matrices over `𝕜`,
 where `d = finrank ℝ 𝕜` and `n = m + d m (m - 1) / 2` is their real dimension. It is
@@ -161,6 +122,45 @@ theorem dimDivRank_real : dimDivRank ℝ m = (m + 1) / 2 := by
 theorem dimDivRank_complex : dimDivRank ℂ m = m := by
   rw [dimDivRank_def, Complex.finrank_real_complex, Nat.cast_ofNat]
   ring
+
+variable (𝕜 m)
+
+/-- The number `m + θ m (m - 1)`, which is the real dimension of the space of self-adjoint `m × m`
+matrices over `𝕜`: see `finrank_eq_coneDim`. -/
+def coneDim : ℝ := m + theta 𝕜 * m * (m - 1)
+
+/-- The defining formula of `coneDim`. -/
+theorem coneDim_def : coneDim 𝕜 m = m + theta 𝕜 * m * (m - 1) :=
+  (rfl)
+
+/-- Over the real numbers the dimension is `m (m + 1) / 2`. -/
+@[simp]
+theorem coneDim_real : coneDim ℝ m = m * (m + 1) / 2 := by
+  rw [coneDim_def, theta_real]
+  ring
+
+/-- Over the complex numbers the dimension is `m ^ 2`. -/
+@[simp]
+theorem coneDim_complex : coneDim ℂ m = m ^ 2 := by
+  rw [coneDim_def, theta_complex]
+  ring
+
+/-- The dimension is `m` times the exponent `h`. -/
+theorem coneDim_eq_mul_dimDivRank : coneDim 𝕜 m = m * dimDivRank 𝕜 m := by
+  rw [coneDim_def, dimDivRank_eq_one_add_theta_mul]
+  ring
+
+/-- `coneDim 𝕜 m` is the real dimension of the space of self-adjoint `m × m` matrices over `𝕜`. -/
+theorem finrank_eq_coneDim :
+    (finrank ℝ (selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜)) : ℝ) = coneDim 𝕜 m := by
+  have h : (m.choose 2 : ℝ) = m * (m - 1) / 2 := Nat.cast_choose_two ℝ m
+  rw [selfAdjointCoordinates.toLinearEquiv.finrank_eq, coneDim_def, theta_def]
+  simp only [finrank_prod, finrank_fintype_fun_eq_card, Fintype.card_fin, finrank_pi_fintype,
+    Finset.sum_const, Finset.card_univ, card_finStrictUpper, Nat.nsmul_eq_mul, Nat.cast_add,
+    Nat.cast_mul, h]
+  ring
+
+variable {𝕜 m}
 
 /-- The real power `‖det C‖ ^ (2 h)`, with `h = dimDivRank 𝕜 m`, is the natural power
 `‖det C‖ ^ (2 + d (m - 1))` of `Matrix.abs_det_selfAdjointConjugate`; for `m = 0` both are `1`. -/
@@ -191,6 +191,15 @@ theorem coordVolume_def :
     coordVolume 𝕜 m =
       ENNReal.ofReal (2 ^ (-(finrank ℝ 𝕜 * (m : ℝ) * ((m : ℝ) - 1) / 4))) • volume :=
   (rfl)
+
+variable (𝕜 m) in
+/-- The coordinate measure scales Frobenius volume by a factor determined by the
+off-diagonal dimension. -/
+theorem coordVolume_eq_smul_volume :
+    coordVolume 𝕜 m = ENNReal.ofReal (2 ^ (-(coneDim 𝕜 m - m) / 2)) • volume := by
+  rw [coordVolume_def, coneDim_def, theta_def]
+  congr 3
+  ring
 
 /-- The coordinate measure is an additive Haar measure. -/
 instance isAddHaarMeasure_coordVolume : (coordVolume 𝕜 m).IsAddHaarMeasure := by
@@ -265,6 +274,24 @@ theorem lintegral_invMeasure (f : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin
     (ae_of_all _ fun _ ↦ ENNReal.ofReal_lt_top)]
   simp only [Pi.mul_apply]
 
+/-- The invariant measure is carried by the cone of positive definite matrices. -/
+theorem ae_posDef_invMeasure :
+    ∀ᵐ A : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜) ∂invMeasure 𝕜 m,
+      (A : Matrix (Fin m) (Fin m) 𝕜).PosDef := by
+  rw [invMeasure_def]
+  exact (withDensity_absolutelyContinuous _ _).ae_le
+    (ae_restrict_mem Matrix.measurableSet_setOf_posDef_selfAdjoint)
+
+/-- The invariant measure is not zero. -/
+instance neZero_invMeasure : NeZero (invMeasure 𝕜 m) := by
+  refine ⟨fun h ↦ (Matrix.isOpen_setOfPred_posDef_selfAdjoint_submodule.measure_pos
+    (coordVolume 𝕜 m) ⟨⟨1, .one _⟩, Matrix.PosDef.one⟩).ne' (Measure.restrict_eq_zero.1 ?_)⟩
+  rw [← Measure.absolutelyContinuous_zero_iff, ← h, invMeasure_def]
+  refine withDensity_absolutelyContinuous' (by fun_prop) ?_
+  filter_upwards [ae_restrict_mem Matrix.measurableSet_setOf_posDef_selfAdjoint] with X hX
+  exact (ENNReal.ofReal_pos.2 (Real.rpow_pos_of_pos
+    (hdet_pos hX) _)).ne'
+
 /-- **Invariance of `d_* X` under congruence.** For an invertible matrix `C`, the invariant
 measure of the cone is preserved by the congruence `X ↦ C * X * Cᴴ`. -/
 theorem map_selfAdjointConjugate_invMeasure {C : Matrix (Fin m) (Fin m) 𝕜} (hC : C.det ≠ 0) :
@@ -286,7 +313,7 @@ theorem map_selfAdjointConjugate_invMeasure {C : Matrix (Fin m) (Fin m) 𝕜} (h
       ← mul_assoc,
       ← Real.rpow_natCast, ← Real.rpow_mul hpos.le, ← Real.rpow_add hpos, Nat.cast_ofNat,
       mul_neg, add_neg_cancel, Real.rpow_zero, one_mul]
-  have hPm : MeasurableSet P := measurableSet_posCone
+  have hPm : MeasurableSet P := Matrix.measurableSet_setOf_posDef_selfAdjoint
   -- The congruence is a linear bijection whose derivative is itself.
   have habs := Matrix.abs_det_selfAdjointConjugate C
   set L := Matrix.selfAdjointConjugate ℝ C

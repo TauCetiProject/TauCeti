@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Monoidal.Braided.Basic
+public import TauCeti.CategoryTheory.Monoidal.Braided.Centralizer
 
 /-!
 # The interchange `tensorμ` composed with morphisms out of tensor products
@@ -28,10 +28,16 @@ For a lax braided functor `F`, the tensorators of `F` move past `tensorμ` follo
 morphisms (`TauCeti.whiskerRight_μ_comp_whiskerLeft_μ_comp_μ_comp_map_tensorμ`), extending
 Mathlib's `CategoryTheory.MonoidalCategory.tensorμ_comp_μ_tensorHom_μ_comp_μ`.
 
-In a symmetric monoidal category, `tensorμ` also commutes with the braiding
-(`TauCeti.tensorμ_comp_braiding`): the tensor product `C × C ⥤ C` is then a braided functor.
-This generalises Mathlib's `CategoryTheory.SymmetricCategory.tensorμ_braid_swap`, the case
-`X₁ = X₂` and `Y₁ = Y₂`. In a category which is only braided this fails.
+In a symmetric monoidal category, `TauCeti.tensorμ_comp_braiding` compares interchanging
+and then braiding the interchanged tensor products with braiding factorwise and then
+interchanging. It generalises Mathlib's `CategoryTheory.SymmetricCategory.tensorμ_braid_swap`,
+the case `X₁ = X₂` and `Y₁ = Y₂`. The symmetric specialization of the general identity
+below, with the braiding on the original tensor products, is `TauCeti.braiding_comp_tensorμ`.
+
+In a braided monoidal category, `TauCeti.tensorμ_comp_tensorHom_braiding` says that
+interchanging `(A ⊗ B) ⊗ (A' ⊗ B')` and then braiding factorwise agrees with braiding
+`A ⊗ B` past `A' ⊗ B'` and then interchanging, provided `B'` centralizes `A`. This is
+the braided functor compatibility equation for the tensor product at `(A, B)` and `(A', B')`.
 
 ## References
 
@@ -50,6 +56,15 @@ namespace TauCeti
 section Braided
 
 variable {C : Type u} [Category.{v} C] [MonoidalCategory C] [BraidedCategory C]
+
+/-- If `B'` centralizes `A`, interchanging `(A ⊗ B) ⊗ (A' ⊗ B')` and then braiding `A` past `A'`
+and `B` past `B'` is braiding `A ⊗ B` past `A' ⊗ B'` and then interchanging. -/
+@[reassoc]
+theorem tensorμ_comp_tensorHom_braiding {A B A' B' : C} (h : braidedCentralizer B' A) :
+    tensorμ A B A' B' ≫ ((β_ A A').hom ⊗ₘ (β_ B B').hom) =
+      (β_ (A ⊗ B) (A' ⊗ B')).hom ≫ tensorμ A' B' A B := by
+  have h' := (Iso.hom_comp_eq_id _).1 (braidedCentralizer_iff.1 h)
+  simp [tensorμ, h', tensorHom_def]
 
 /-- Naturality of `tensorμ` in `t₁` and `t₂`, followed by morphisms `φ : s₁ ⊗ p ⟶ r` and
 `ψ : s₂ ⊗ q ⟶ r'`: applying `f₁ ⊗ f₂` before interchanging is interchanging and then precomposing
@@ -165,6 +180,15 @@ theorem tensorμ_comp_braiding (X₁ X₂ Y₁ Y₂ : C) :
     tensorμ X₁ X₂ Y₁ Y₂ ≫ (β_ (X₁ ⊗ Y₁) (X₂ ⊗ Y₂)).hom =
       ((β_ X₁ X₂).hom ⊗ₘ (β_ Y₁ Y₂).hom) ≫ tensorμ X₂ X₁ Y₂ Y₁ := by
   simp [tensorμ, SymmetricCategory.braiding_swap_eq_inv_braiding Y₁ X₂, tensorHom_def]
+
+/-- In a symmetric monoidal category, braiding `X₁ ⊗ X₂` past `Y₁ ⊗ Y₂` and interchanging is
+interchanging and braiding each `Xᵢ` past `Yᵢ`. -/
+@[reassoc]
+theorem braiding_comp_tensorμ (X₁ X₂ Y₁ Y₂ : C) :
+    (β_ (X₁ ⊗ X₂) (Y₁ ⊗ Y₂)).hom ≫ tensorμ Y₁ Y₂ X₁ X₂ =
+      tensorμ X₁ X₂ Y₁ Y₂ ≫ ((β_ X₁ Y₁).hom ⊗ₘ (β_ X₂ Y₂).hom) := by
+  exact (tensorμ_comp_tensorHom_braiding
+    (braidedCentralizer_iff.2 (SymmetricCategory.symmetry X₁ Y₂))).symm
 
 /-- In a symmetric monoidal category, `tensorμ` followed by morphisms `φᵢ : tᵢ ⊗ pᵢ ⟶ qᵢ` commutes
 with the braiding: braiding `t₁` past `t₂` and `p₁` past `p₂`, interchanging, and applying

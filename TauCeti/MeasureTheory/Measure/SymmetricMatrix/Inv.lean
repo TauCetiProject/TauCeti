@@ -5,8 +5,6 @@ Authors: Claude
 -/
 module
 
-public import TauCeti.MeasureTheory.Measure.SymmetricMatrix.Congruence
-public import TauCeti.MeasureTheory.Measure.SymmetricMatrix.PosDef
 public import TauCeti.MeasureTheory.Measure.SelfAdjointMatrix.Inversion
 
 /-!
@@ -50,18 +48,10 @@ theorem map_hermInv_symmetricLebesgue (p : ℕ) :
         SelfAdjointMatrix.hermInv =
       ((symmetricLebesgue p).restrict (SelfAdjointMatrix.posCone ℝ p)).withDensity
         fun B ↦ ENNReal.ofReal ((B : Matrix (Fin p) (Fin p) ℝ).det ^ (-((p : ℝ) + 1))) := by
-  have hg : Measurable fun B : selfAdjoint.submodule ℝ (Matrix (Fin p) (Fin p) ℝ) ↦
-      ENNReal.ofReal ((B : Matrix (Fin p) (Fin p) ℝ).det ^ (-((p : ℝ) + 1))) :=
-    (continuous_subtypeVal.matrix_det.measurable.pow_const _).ennreal_ofReal
-  refine Measure.ext_of_lintegral _ fun f hf ↦ ?_
-  rw [lintegral_map hf SelfAdjointMatrix.measurable_hermInv,
-    lintegral_withDensity_eq_lintegral_mul _ hg hf]
-  refine (SelfAdjointMatrix.lintegral_posCone_comp_hermInv (symmetricLebesgue p) f).trans
-    (setLIntegral_congr_fun SelfAdjointMatrix.measurableSet_posCone fun A _ ↦ ?_)
   have hexp : 2 * SelfAdjointMatrix.dimDivRank ℝ p = p + 1 := by
     rw [SelfAdjointMatrix.dimDivRank_real]
     ring
-  simp only [hexp, SelfAdjointMatrix.hdet_def,
-    RCLike.re_to_real, Pi.mul_apply]
+  simpa only [hexp, SelfAdjointMatrix.hdet_real] using
+    SelfAdjointMatrix.map_hermInv_restrict_posCone (symmetricLebesgue p)
 
 end TauCeti

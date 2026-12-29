@@ -440,6 +440,11 @@ instance isEmpty_arg : IsEmpty (Arg L V) :=
 theorem rel_injective : Function.Injective (rel : FunctionalConfiguration L V → _) :=
   fun _ _ h => ext (funext isEmptyElim) h
 
+/-- Reattaching the empty function table to the relational part recovers the configuration. -/
+@[simp]
+theorem mk_empty_rel (F : FunctionalConfiguration L V) : mk isEmptyElim F.rel = F :=
+  rel_injective (rel_mk _ F.rel)
+
 /-- For a relational language every relational configuration is the relational part of the
 functional configuration with the empty table. -/
 theorem rel_surjective : Function.Surjective (rel : FunctionalConfiguration L V → _) :=
@@ -750,6 +755,28 @@ theorem continuous_mk {X : Type*} [TopologicalSpace X] {T : X → Arg L V → V}
     {c : X → RelationalConfiguration L V} (hT : Continuous T) (hc : Continuous c) :
     Continuous fun x => mk (T x) (c x) :=
   hT.prodMk hc
+
+section Relational
+
+variable [L.IsRelational]
+
+/-- For a relational language, projecting to the relational part is a homeomorphism whose inverse
+adjoins the empty function table. -/
+def relHomeomorph : FunctionalConfiguration L V ≃ₜ RelationalConfiguration L V :=
+  Homeomorph.uniqueProd (Arg L V → V) (RelationalConfiguration L V)
+
+/-- The homeomorphism forgetting the empty table reads the relational part. -/
+@[simp]
+theorem relHomeomorph_apply (F : FunctionalConfiguration L V) : relHomeomorph F = F.rel :=
+  (rfl)
+
+/-- The inverse homeomorphism adjoins the empty function table. -/
+@[simp]
+theorem relHomeomorph_symm_apply (c : RelationalConfiguration L V) :
+    relHomeomorph.symm c = mk isEmptyElim c :=
+  (rfl)
+
+end Relational
 
 /-- The Borel σ-algebra of the functional coding space. -/
 instance instMeasurableSpace : MeasurableSpace (FunctionalConfiguration L V) :=

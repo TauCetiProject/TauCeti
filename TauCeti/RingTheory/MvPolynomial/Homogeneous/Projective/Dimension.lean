@@ -1,0 +1,113 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.RingTheory.Nullstellensatz
+public import TauCeti.RingTheory.MvPolynomial.Homogeneous.Growth
+public import TauCeti.RingTheory.MvPolynomial.Homogeneous.Projective.ZeroLocus
+import TauCeti.RingTheory.KrullDimension.Quotient
+import TauCeti.RingTheory.MvPolynomial.ZeroDimensional.Finiteness
+
+/-!
+# Projective zero sets, Hilbert polynomials and dimension
+
+For a homogeneous ideal `I` of `k[X_i : i ∈ σ]`, in finitely many variables, this file relates the
+zero set of `I` to its Hilbert polynomial `P`, any polynomial whose values are those of
+`Ideal.hilbertFunction I` in all large degrees.
+
+The common zeros of a homogeneous ideal, over any field extension, form a cone
+(`Ideal.IsHomogeneous.smul_mem_zeroLocus`). Over an algebraically closed extension a nonzero
+common zero therefore gives infinitely many, so the finiteness theorem
+`Ideal.moduleFinite_quotient_iff_finite_zeroLocus` says that `k[X] ⧸ I` is finite-dimensional
+exactly when `0` is the only common zero.
+
+Over an algebraically closed field `k`, the projective weak Nullstellensatz
+`TauCeti.projectiveZeroLocus_eq_empty_iff` and the criterion `Ideal.hilbertPolynomial_eq_zero_iff`
+characterize the same ideals, those containing a power of the ideal of the variables, so the
+projective zero set is empty exactly when `P = 0`. When it is nonempty, the coordinate ring
+`k[X] ⧸ I(V(I))` of the affine cone over the zero set has Krull dimension `deg P + 1`, that is,
+the projective zero set has dimension `deg P`. Here `I(V(I))` is the radical of `I` by the
+Nullstellensatz, whose quotient has the Krull dimension of `k[X] ⧸ I`, computed by
+`Ideal.IsHomogeneous.ringKrullDim_quotient_eq_natDegree_hilbertPolynomial_add_one`.
+
+## Main statements
+
+* `Ideal.IsHomogeneous.moduleFinite_quotient_iff_zeroLocus_subset_singleton_zero`: over an
+  algebraically closed extension, `k[X] ⧸ I` is finite-dimensional exactly when `0` is the only
+  common zero of `I`.
+* `TauCeti.projectiveZeroLocus_eq_empty_iff_hilbertPolynomial_eq_zero`: over an algebraically
+  closed field, the projective zero set is empty exactly when the Hilbert polynomial is zero.
+* `Ideal.IsHomogeneous.ringKrullDim_quotient_vanishingIdeal_eq_natDegree_hilbertPolynomial_add_one`:
+  the dimension theorem, `dim k[X] ⧸ I(V(I)) = deg P + 1` for a nonempty projective zero set.
+
+## References
+
+* D. Cox, J. Little, D. O'Shea, *Ideals, Varieties, and Algorithms*, 4th ed., §8.3, Theorem 8,
+  and §9.3, Theorem 11 and Exercise 15.
+-/
+
+public section
+
+open MvPolynomial Filter
+
+attribute [local instance] MvPolynomial.gradedAlgebra
+
+namespace Ideal.IsHomogeneous
+
+variable {σ k : Type*} [Field k] {I : Ideal (MvPolynomial σ k)}
+
+/-- **The affine cone.** In finitely many variables, the quotient of `k[X]` by a homogeneous ideal
+`I` is finite-dimensional exactly when `0` is the only common zero of `I` over an algebraically
+closed field `K` containing `k`. Algebraic closedness is needed: `(x ^ 2 + y ^ 2)` in `ℝ[x, y]`
+has the single real zero `0` and an infinite-dimensional quotient. -/
+theorem moduleFinite_quotient_iff_zeroLocus_subset_singleton_zero [Finite σ] (K : Type*)
+    [Field K] [IsAlgClosed K] [Algebra k K] (hI : I.IsHomogeneous (homogeneousSubmodule σ k)) :
+    Module.Finite k (MvPolynomial σ k ⧸ I) ↔ zeroLocus K I ⊆ {0} := by
+  rw [I.moduleFinite_quotient_iff_finite_zeroLocus K]
+  refine ⟨fun h v hv ↦ ?_, fun h ↦ (Set.finite_singleton 0).subset h⟩
+  by_contra hv0
+  -- The line through a nonzero common zero consists of common zeros, and is infinite.
+  refine Set.infinite_range_of_injective (smul_left_injective K hv0) (h.subset ?_)
+  exact Set.range_subset_iff.mpr (hI.smul_mem_zeroLocus hv)
+
+end Ideal.IsHomogeneous
+
+namespace TauCeti
+
+variable {σ k : Type*} [Field k] [IsAlgClosed k] [Finite σ] {I : Ideal (MvPolynomial σ k)}
+  {P : Polynomial ℚ}
+
+/-- Over an algebraically closed field and in finitely many variables, a homogeneous ideal has
+empty projective zero set exactly when its Hilbert polynomial `P` is zero. Algebraic closedness is
+needed: `(x ^ 2 + y ^ 2)` in `ℝ[x, y]` has no real projective zero and Hilbert polynomial `2`. -/
+theorem projectiveZeroLocus_eq_empty_iff_hilbertPolynomial_eq_zero
+    (hI : I.IsHomogeneous (homogeneousSubmodule σ k))
+    (hP : ∀ᶠ s in atTop, (I.hilbertFunction s : ℚ) = P.eval (s : ℚ)) :
+    projectiveZeroLocus I = ∅ ↔ P = 0 := by
+  rw [projectiveZeroLocus_eq_empty_iff hI, Ideal.hilbertPolynomial_eq_zero_iff hP]
+
+end TauCeti
+
+namespace Ideal.IsHomogeneous
+
+variable {σ k : Type*} [Field k] [IsAlgClosed k] [Finite σ] {I : Ideal (MvPolynomial σ k)}
+  {P : Polynomial ℚ}
+
+/-- **The dimension theorem.** Over an algebraically closed field and in finitely many variables,
+let `I` be a homogeneous ideal with nonempty projective zero set `V(I)`, and `P` its Hilbert
+polynomial. Then the coordinate ring `k[X] ⧸ I(V(I))` of the affine cone over `V(I)` has Krull
+dimension `deg P + 1`; that is, `V(I)` has dimension `deg P`. -/
+theorem ringKrullDim_quotient_vanishingIdeal_eq_natDegree_hilbertPolynomial_add_one
+    (hI : I.IsHomogeneous (homogeneousSubmodule σ k))
+    (hP : ∀ᶠ s in atTop, (I.hilbertFunction s : ℚ) = P.eval (s : ℚ))
+    (hV : (TauCeti.projectiveZeroLocus I).Nonempty) :
+    ringKrullDim (MvPolynomial σ k ⧸ vanishingIdeal k (zeroLocus k I)) =
+      (P.natDegree + 1 : ℕ) := by
+  rw [vanishingIdeal_zeroLocus_eq_radical, TauCeti.ringKrullDim_quotient_radical]
+  exact hI.ringKrullDim_quotient_eq_natDegree_hilbertPolynomial_add_one hP fun hP0 ↦
+    hV.ne_empty ((TauCeti.projectiveZeroLocus_eq_empty_iff_hilbertPolynomial_eq_zero hI hP).mpr hP0)
+
+end Ideal.IsHomogeneous

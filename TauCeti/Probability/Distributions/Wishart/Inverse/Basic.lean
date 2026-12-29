@@ -76,7 +76,7 @@ open scoped ENNReal Matrix MatrixOrder
 namespace TauCeti.Probability
 
 open SelfAdjointMatrix
-  (hermInv coe_hermInv hermInv_hermInv measurable_hermInv measurableSet_posCone)
+  (hermInv coe_hermInv hermInv_hermInv measurable_hermInv)
 
 variable {p : ℕ} {n : ℝ} {S : Matrix (Fin p) (Fin p) ℝ}
 
@@ -231,7 +231,7 @@ private theorem measurable_inverseWishartPDFReal_comp {γ : Type*} [MeasurableSp
     exact Finset.measurable_sum _ fun i _ => Finset.measurable_sum _ fun k _ =>
       (hT.eval_matrix (i := i) (j := k)).mul (hinv.eval_matrix (i := k) (j := i))
   simp only [inverseWishartPDFReal]
-  refine Measurable.ite (hg (measurableSet_posCone (𝕜 := ℝ) (m := p))) ?_ measurable_const
+  refine Measurable.ite (hg Matrix.measurableSet_setOf_posDef_selfAdjoint) ?_ measurable_const
   refine Measurable.div (Measurable.mul (Measurable.mul ?_ ?_) ?_) (Measurable.mul ?_ ?_)
   · exact hrpow.comp (hdetT.prodMk (by fun_prop))
   · exact hrpow.comp (hdetg.prodMk (by fun_prop))
@@ -316,7 +316,7 @@ theorem inverseWishartMeasure_compl_posDef (n : ℝ) (S : Matrix (Fin p) (Fin p)
         {B : selfAdjoint.submodule ℝ (Matrix (Fin p) (Fin p) ℝ) |
           (B : Matrix (Fin p) (Fin p) ℝ).PosDef}ᶜ = 0 := by
   rw [inverseWishartMeasure_def,
-    Measure.map_apply measurable_hermInv (measurableSet_posCone (𝕜 := ℝ) (m := p)).compl]
+    Measure.map_apply measurable_hermInv Matrix.measurableSet_setOf_posDef_selfAdjoint.compl]
   refine measure_mono_null (fun A hA => ?_) (nonsingularWishartMeasure_compl_posDef n S⁻¹)
   -- Inversion maps the cone into itself, so a preimage point off the cone is itself off it.
   exact fun hAcone => hA (by simpa [coe_hermInv] using hAcone.inv)
@@ -371,7 +371,7 @@ theorem inverseWishartMeasure_of_posDef (hS : S.PosDef) (hn : (p : ℝ) - 1 < n)
       (symmetricLebesgue p).withDensity (inverseWishartPDF n S) := by
   set C : Set (selfAdjoint.submodule ℝ (Matrix (Fin p) (Fin p) ℝ)) :=
     SelfAdjointMatrix.posCone ℝ p
-  have hC : MeasurableSet C := measurableSet_posCone
+  have hC : MeasurableSet C := Matrix.measurableSet_setOf_posDef_selfAdjoint
   set w : selfAdjoint.submodule ℝ (Matrix (Fin p) (Fin p) ℝ) → ℝ≥0∞ :=
     fun B => ENNReal.ofReal ((B : Matrix (Fin p) (Fin p) ℝ).det ^ (-((p : ℝ) + 1))) with hw_def
   have hw : Measurable w := by

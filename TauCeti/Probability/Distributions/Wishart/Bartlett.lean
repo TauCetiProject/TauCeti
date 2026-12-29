@@ -83,8 +83,6 @@ Jacobian `2 ^ p * ∏ i, (L i i) ^ (p - i)` of the Cholesky change of variables
 
 public section
 
-open TauCeti.SelfAdjointMatrix (measurableSet_posCone)
-
 noncomputable section
 
 open MeasureTheory ProbabilityTheory Real Set
@@ -400,7 +398,7 @@ theorem nonsingularWishartMeasure_one_eq_map_lowerTriangleGram (hn : (p : ℝ) -
   classical
   rw [map_lowerTriangleGram_pi_bartlettCoordinateMeasure (Or.inr hn),
     nonsingularWishartMeasure_of_posDef Matrix.PosDef.one hn,
-    ← withDensity_indicator (measurableSet_posCone (𝕜 := ℝ) (m := p))]
+    ← withDensity_indicator Matrix.measurableSet_setOf_posDef_selfAdjoint]
   congr 1
   funext A
   rw [Set.indicator_apply]
@@ -422,7 +420,7 @@ theorem map_choleskyLowerCoordinates_comap_nonsingularWishartMeasure (hn : (p : 
         (choleskyLowerCoordinates p) = Measure.pi (bartlettCoordinateMeasure (p := p) n) := by
   have hemb : MeasurableEmbedding
       (Subtype.val : PosDefMatrix p → selfAdjoint.submodule ℝ (Matrix (Fin p) (Fin p) ℝ)) :=
-    MeasurableEmbedding.subtypeVal (measurableSet_posCone (𝕜 := ℝ) (m := p))
+    MeasurableEmbedding.subtypeVal Matrix.measurableSet_setOf_posDef_selfAdjoint
   have hres : (Measure.pi (bartlettCoordinateMeasure (p := p) n)).restrict
       (posDiagLowerRegion p) = Measure.pi (bartlettCoordinateMeasure (p := p) n) :=
     Measure.restrict_eq_self_of_ae_mem <| by

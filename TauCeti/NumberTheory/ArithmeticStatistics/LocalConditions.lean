@@ -16,9 +16,10 @@ is the intersection of their inverse images. Finiteness concerns the number of n
 conditions, whereas largeness concerns the closures of the images of the *global* family.
 Local masses use supplied measures and do not require those closures to equal the allowed sets.
 
-The conventions for regularity and largeness follow Bhargava and Shankar,
-*Binary quartic forms having bounded invariants, and the boundedness of the average rank of
-elliptic curves*, §§2.5 and 3 (arXiv:1006.1002v3).
+The conventions for regularity and largeness follow Bhargava and Shankar, *Binary quartic forms
+having bounded invariants, and the boundedness of the average rank of elliptic curves*, §§2.5 and 3
+(arXiv:1006.1002v3), except that they also ask the allowed sets to be closed, which
+`TauCeti.LocalConditions.IsRegular` does not.
 -/
 
 public section
@@ -128,7 +129,8 @@ theorem localDensity_apply (μ : (v : P) → Measure (X v)) (v : P) :
 
 variable [∀ v, TopologicalSpace (X v)] (μ : (v : P) → Measure (X v))
 
-/-- Each allowed subset is measurable and has boundary of measure zero. -/
+/-- Each allowed subset is measurable and has boundary of measure zero. The subsets are not required
+to be closed, as they are in Bhargava and Shankar. -/
 def IsRegular : Prop := ∀ v, MeasurableSet (σ.cond v) ∧ μ v (frontier (σ.cond v)) = 0
 
 /-- Regularity can be checked separately at each place. -/

@@ -23,7 +23,8 @@ import TauCeti.RingTheory.TensorProduct.Maps
 Extending both a bialgebra `H` and a comodule algebra `A` from `R` to `S` gives an
 `S ⊗[R] H`-comodule algebra `S ⊗[R] A`. The underlying comodule is
 `TauCeti.Comodule.baseChange`, equipped with its algebra structure by
-`TauCeti.ComoduleAlgebra.scalarExtension`.
+`TauCeti.ComoduleAlgebra.scalarExtension`. The scalar extension of a homomorphism of comodule
+algebras intertwines the extended coactions (`TauCeti.ComoduleAlgebra.coact_scalarExtension_map`).
 
 For flat `S`, the canonical map on coinvariants is an algebra equivalence
 `S ⊗[R] coinvariants R H A ≃ₐ[S] coinvariants S (S ⊗[R] H) (S ⊗[R] A)`.
@@ -108,6 +109,24 @@ theorem coact_scalarExtension (z : S ⊗[R] A) :
   let := scalarExtension (R := R) (H := H) (A := A) S
   rw [Comodule.baseChange_coact]
   exact baseChangeCoact_eq (H := H) S z
+
+/-- The scalar extension of an algebra map that intertwines the coactions intertwines the extended
+coactions. -/
+theorem coact_scalarExtension_map {B : Type*} [Semiring B] [Algebra R B] [ComoduleAlgebra R H B]
+    (φ : A →ₐ[R] B)
+    (hφ : ∀ a : A, Comodule.coact (R := R) (C := H) (φ a) =
+      Algebra.TensorProduct.map φ (AlgHom.id R H) (Comodule.coact (R := R) (C := H) a))
+    (z : S ⊗[R] A) :
+    letI := scalarExtension (R := R) (H := H) (A := A) S
+    letI := scalarExtension (R := R) (H := H) (A := B) S
+    Comodule.coact (R := S) (C := S ⊗[R] H) (Algebra.TensorProduct.map (AlgHom.id S S) φ z) =
+      Algebra.TensorProduct.map (Algebra.TensorProduct.map (AlgHom.id S S) φ) (AlgHom.id S _)
+        (Comodule.coact (R := S) (C := S ⊗[R] H) z) := by
+  let := scalarExtension (R := R) (H := H) (A := A) S
+  let := scalarExtension (R := R) (H := H) (A := B) S
+  refine coact_apply_of_toLinearMap_eq (f := (toComoduleHom φ hφ).baseChange S) ?_ z
+  rw [Comodule.Hom.baseChange_toLinearMap]
+  exact TensorProduct.AlgebraTensorModule.ext fun s a ↦ by simp
 
 variable (R H A) in
 /-- The canonical map from the scalar extension of the coinvariants to the coinvariants of the

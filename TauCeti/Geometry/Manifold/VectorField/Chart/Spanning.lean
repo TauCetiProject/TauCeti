@@ -69,7 +69,8 @@ private theorem exists_span_range_eq_top_of_mem_nhds {U : Set M} {x : M} (hU : U
   refine Eq.trans ?_ (b.map (L.toLinearEquiv : E ≃ₗ[ℝ] TangentSpace I (e.symm p))).span_eq
   congr 2
   funext i
-  rw [bumpChartField_extChartAt_symm_of_mem_ball (b i) hρ hp, ← hL]
+  rw [bumpChartField_extChartAt_symm_of_mem_closedBall (b i) hpt
+    (Metric.ball_subset_closedBall hp), ← hL]
   -- `Module.Basis.map_apply` does not rewrite here: the basis lives in `E`, the equivalence
   -- starts from the tangent space `TangentSpace 𝓘(ℝ, E) p`, which is `E` only by definition.
   exact (Module.Basis.map_apply b _ i).symm

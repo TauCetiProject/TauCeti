@@ -101,8 +101,6 @@ of a positive-definite correlation matrix and reads off its partial correlations
 
 public section
 
-open TauCeti.SelfAdjointMatrix (isOpen_posCone)
-
 noncomputable section
 
 open MeasureTheory Topology Filter Set
@@ -338,7 +336,7 @@ theorem preimage_correlationMatrix_setOf_posDef :
 
 variable (p) in
 theorem isOpen_posDefCorrelationRegion : IsOpen (posDefCorrelationRegion p) :=
-  (isOpen_posCone (𝕜 := ℝ) (m := p)).preimage (correlationMatrix p).continuous
+  Matrix.isOpen_setOfPred_posDef_selfAdjoint_submodule.preimage (correlationMatrix p).continuous
 
 variable (p) in
 theorem measurableSet_posDefCorrelationRegion : MeasurableSet (posDefCorrelationRegion p) :=

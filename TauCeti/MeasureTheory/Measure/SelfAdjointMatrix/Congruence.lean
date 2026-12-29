@@ -53,13 +53,6 @@ open TauCeti (selfAdjointRealEquiv coe_selfAdjointRealEquiv_apply)
 
 variable {𝕜 : Type*} [RCLike 𝕜] {m : ℕ}
 
-/-- For real square matrices, symmetric congruence agrees with self-adjoint conjugation. -/
-theorem symmetricCongruenceLinearMap_eq_selfAdjointConjugate (M : Matrix (Fin m) (Fin m) ℝ) :
-    symmetricCongruenceLinearMap M = selfAdjointConjugate ℝ M := by
-  refine LinearMap.ext fun X ↦ Subtype.ext ?_
-  rw [coe_symmetricCongruenceLinearMap_apply, coe_selfAdjointConjugate_apply,
-    conjTranspose_eq_transpose_of_trivial]
-
 /-- The congruence automorphism of a real symmetric matrix acts by self-adjoint conjugation. -/
 theorem GeneralLinearGroup.symmetricCongruence_apply_eq_selfAdjointConjugate
     (C : GeneralLinearGroup (Fin m) ℝ) (X : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) ℝ)) :
@@ -146,3 +139,26 @@ theorem lintegral_comp_selfAdjointConjugate
   rw [lintegral_comp_linearMap μ hne g, abs_inv, habs]
 
 end MeasureTheory
+
+namespace TauCeti.SelfAdjointMatrix
+
+open Matrix
+open scoped ComplexOrder
+
+variable {𝕜 : Type*} [RCLike 𝕜] {m : ℕ}
+
+/-- The congruence by `C` multiplies the determinant by `|det C| ^ 2`. -/
+@[simp]
+theorem hdet_selfAdjointConjugate (C : Matrix (Fin m) (Fin m) 𝕜)
+    (X : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜)) :
+    hdet (selfAdjointConjugate ℝ C X) = ‖C.det‖ ^ 2 * hdet X := by
+  rw [hdet_def, hdet_def, re_det_coe_selfAdjointConjugate_apply]
+
+/-- Congruence by an invertible matrix preserves the cone. -/
+theorem selfAdjointConjugate_mem_posCone_iff {C : Matrix (Fin m) (Fin m) 𝕜} (hC : C.det ≠ 0)
+    {X : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜)} :
+    selfAdjointConjugate ℝ C X ∈ posCone 𝕜 m ↔ X ∈ posCone 𝕜 m := by
+  rw [mem_posCone, mem_posCone, coe_selfAdjointConjugate_apply, ← star_eq_conjTranspose]
+  exact ((isUnit_iff_isUnit_det C).2 hC.isUnit).posDef_star_right_conjugate_iff
+
+end TauCeti.SelfAdjointMatrix

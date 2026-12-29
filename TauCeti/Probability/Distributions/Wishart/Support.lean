@@ -25,8 +25,6 @@ and dimension zero gives the singleton symmetric space whenever the degree excee
 
 public section
 
-open TauCeti.SelfAdjointMatrix (isOpen_posCone)
-
 open MeasureTheory Set
 
 namespace TauCeti.Probability
@@ -46,7 +44,7 @@ theorem support_nonsingularWishartMeasure (n : ℝ) (S : Matrix (Fin p) (Fin p) 
   · by_cases hn : (p : ℝ) - 1 < n
     · rw [ite_eq_left ⟨hS, hn⟩, nonsingularWishartMeasure_of_posDef hS hn,
         Measure.support_withDensity_eq_closure (measurable_nonsingularWishartPDF n S)
-          (isOpen_posCone (𝕜 := ℝ) (m := p)), closure_posDefMatrix]
+          Matrix.isOpen_setOfPred_posDef_selfAdjoint_submodule, SelfAdjointMatrix.closure_posCone]
       ext A
       exact pos_iff_ne_zero.symm.trans (nonsingularWishartPDF_pos_iff hS hn)
     · simp [hn, nonsingularWishartMeasure_of_le S (le_of_not_gt hn)]
@@ -66,7 +64,7 @@ theorem support_inverseWishartMeasure (n : ℝ) (S : Matrix (Fin p) (Fin p) ℝ)
   · by_cases hn : (p : ℝ) - 1 < n
     · rw [ite_eq_left ⟨hS, hn⟩, inverseWishartMeasure_of_posDef hS hn,
         Measure.support_withDensity_eq_closure (measurable_inverseWishartPDF n S)
-          (isOpen_posCone (𝕜 := ℝ) (m := p)), closure_posDefMatrix]
+          Matrix.isOpen_setOfPred_posDef_selfAdjoint_submodule, SelfAdjointMatrix.closure_posCone]
       ext A
       exact pos_iff_ne_zero.symm.trans (inverseWishartPDF_pos_iff hS hn)
     · simp [hn, inverseWishartMeasure_of_le S (le_of_not_gt hn)]
