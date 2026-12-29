@@ -85,14 +85,6 @@ open OreExtension (smul_eq_C_mul)
 
 variable {k ι : Type*} [CommRing k]
 
-/-- The ring of differential operators over the differential polynomials. The general instance for
-Ore extensions starts from the ring structure of the coefficients, whose semiring structure agrees
-with that of the polynomial semiring only after unfolding. In this instance the two agree by
-construction, so that the lemmas on signs apply. -/
-instance instRingOperatorRing : Ring (deriv k ι).OperatorRing where
-  __ : Semiring (deriv k ι).OperatorRing := inferInstance
-  __ : AddCommGroup (deriv k ι).OperatorRing := OreExtension.instAddCommGroup
-
 /-! ### The linearization of a differential polynomial -/
 
 /-- The linearization of differential polynomials, applied to a column `v` of differential

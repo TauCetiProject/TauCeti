@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.MvPolynomial.Derivation
+public import TauCeti.Algebra.OreExtension.Derivation
 
 /-!
 # Differential polynomials
@@ -38,6 +39,9 @@ also differentiate the base coordinates.
 * `TauCeti.DifferentialPolynomial.map_lift`: substitution is natural in the differential algebra.
 * `TauCeti.DifferentialPolynomial.lift_injective_of_forall_eq_X`: a criterion for injectivity of
   substitution.
+
+The operators over differential polynomials form a ring by
+`TauCeti.DifferentialPolynomial.instRingOperatorRing`.
 -/
 
 public section
@@ -177,6 +181,14 @@ theorem lift_injective_of_forall_eq_X {σ : Type*}
 @[simp]
 theorem lift_X_left : lift (deriv k ι) (fun j ↦ X (j, 0)) = AlgHom.id k _ :=
   (eq_lift (by simp) (by simp)).symm
+
+/-- The ring of differential operators over the differential polynomials. The general instance for
+Ore extensions starts from the ring structure of the coefficients, whose semiring structure agrees
+with that of the polynomial semiring only after unfolding. In this instance the two agree by
+construction, so that the lemmas on signs apply. -/
+instance instRingOperatorRing {k ι : Type*} [CommRing k] : Ring (deriv k ι).OperatorRing where
+  __ : Semiring (deriv k ι).OperatorRing := inferInstance
+  __ : AddCommGroup (deriv k ι).OperatorRing := OreExtension.instAddCommGroup
 
 end DifferentialPolynomial
 
