@@ -24,8 +24,10 @@ This file evaluates the integrals DLMF 7.7.3 and 7.7.5–7.7.8, whose integrands
 quadratic polynomials in `t`, times `1/(t² + 1)` in 7.7.5, and with a further term `−b²/t²` in the
 exponent in 7.7.7 and 7.7.8. The parameters are complex, square roots are principal, and `erf`,
 `erfc` are the entire functions `TauCeti.Complex.erf` and `TauCeti.Complex.erfc`. The other
-integrals of DLMF §7.7(i) are elsewhere: 7.7.4 is a Laplace transform,
-`TauCeti.hasLaplace_one_div_sqrt_add_sq`, and 7.7.9, the integral of `erf` itself, is
+integrals of DLMF §7.7(i) are elsewhere: 7.7.1 and 7.7.2 are `TauCeti.Complex.erfc_eq_mul_integral`
+and `TauCeti.faddeeva_eq_integral`, in
+`TauCeti.Analysis.SpecialFunctions.Erf.IntegralRepresentation`; 7.7.4 is a Laplace transform,
+`TauCeti.hasLaplace_one_div_sqrt_add_sq`; and 7.7.9, the integral of `erf` itself, is
 `TauCeti.Complex.integral_mul_erf_ofReal_mul`.
 
 The incomplete integral of the exponential of a quadratic polynomial, DLMF 7.7.6, is the basic one.
