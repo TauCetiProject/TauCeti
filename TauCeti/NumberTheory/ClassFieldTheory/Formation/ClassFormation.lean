@@ -306,7 +306,8 @@ theorem fundamentalClass_restrict_generates (cf : ClassFormation F)
 open CategoryTheory in
 /-- Under the canonical identification with ordinary cohomology of the image subgroup,
 the fundamental class of the smaller layer is the restriction of the larger layer's
-fundamental class. -/
+fundamental class. This is the ordinary cohomology analogue of
+`ClassFormation.tateRangeIso_hom_fundamentalClass` and follows its proof pattern. -/
 theorem cohomologyRangeIso_hom_fundamentalClass (cf : ClassFormation F)
     {small big : NormalLayer G} (T : LayerRestriction small big) :
     (T.cohomologyRangeIso F 2).hom (cf.fundamentalClass small) =
