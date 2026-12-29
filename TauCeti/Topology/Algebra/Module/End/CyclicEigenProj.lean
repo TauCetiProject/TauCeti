@@ -58,14 +58,14 @@ theorem cyclicEigenProj_apply_mem_eigenspace_of_pow_apply_eq_self
     intro h
     simpa [h, hm0] using hξ
   let := invertibleOfNonzero hm
-  rw [cyclicEigenProj_apply_eq_moduleEnd_cyclicEigenProj hξ0]
   have hpow : (Units.mk0 ξ hξ0 ^ a) ^ m = 1 := by
     apply Units.ext
     simp only [Units.val_pow_eq_pow_val, Units.val_mk0, Units.val_one]
     rw [← pow_mul, mul_comm a m, pow_mul, hξ, one_pow]
   have hfixed : (A.toLinearMap ^ m) v = v := by
     simpa only [← ContinuousLinearMap.toLinearMap_pow, ContinuousLinearMap.coe_coe] using hv
-  simpa only [Module.End.mem_eigenspace_iff, ContinuousLinearMap.coe_coe,
+  simpa only [cyclicEigenProj_apply_eq_moduleEnd_cyclicEigenProj hξ0,
+    Module.End.mem_eigenspace_iff, ContinuousLinearMap.coe_coe,
     Units.val_pow_eq_pow_val, Units.val_mk0] using
     Module.End.cyclicEigenProj_apply_mem_eigenspace_of_pow_apply_eq_self hfixed hpow
 
