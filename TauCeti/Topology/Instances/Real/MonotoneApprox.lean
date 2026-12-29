@@ -11,7 +11,9 @@ import TauCeti.Topology.MetricSpace.Infsep
 /-!
 # Monotone approximation of finitely many real points
 
-Moving each point by less than half the separation of the finite set preserves their order.
+A finite subset of the closure of `E ⊆ ℝ` admits a monotone map into `E` that moves each point
+by an arbitrarily small amount. Applying this map to interval endpoints preserves the
+nonoverlap of a finite family of intervals.
 -/
 
 public section
