@@ -26,8 +26,9 @@ of `G` have characters that are positive multiples of the rational characters, t
 Schur indices.
 
 The functions here take values in `ℚ`. For functions with values in `k` the same statement holds
-with coefficients in `k`, but not with rational ones: on the trivial group, a constant function
-with irrational value is no rational multiple of the trivial character.
+with coefficients in `k` (`TauCeti.existsUnique_eq_sum_mul_rationalCharacter`), but not with
+rational ones: on the trivial group, a constant function with irrational value is no rational
+multiple of the trivial character.
 
 ## Main definitions
 
@@ -43,6 +44,8 @@ with irrational value is no rational multiple of the trivial character.
 * `TauCeti.rationalCharacter_eq_of_divisionSetoid`: a rational character is constant on divisions.
 * `TauCeti.linearIndependent_rationalCharacter`: the rational characters are linearly independent
   over `k`.
+* `TauCeti.existsUnique_eq_sum_mul_rationalCharacter`: every `k`-valued function on `G` constant on
+  divisions is a unique `k`-combination of the rational characters.
 * `TauCeti.natCard_quotient_galoisConjSetoid_eq_natCard_division`: **there are as many Galois
   orbits of irreducible characters as divisions**.
 * `TauCeti.existsUnique_eq_sum_rationalCharacter`: every `ℚ`-valued function on `G` constant on
@@ -183,11 +186,20 @@ theorem linearIndependent_rationalCharacter :
     exact (sum_mul_rationalCharacter c g).symm.trans hg
   exact hli (fun χ ↦ c ⟦χ⟧) h χ
 
-/-- A function with values in the coefficient field that is constant on divisions is a combination
-of rational characters. -/
-private theorem exists_eq_sum_mul_rationalCharacter [Fintype (Quotient (galoisConjSetoid k G))]
-    {f : G → k} (hf : ∀ x y : G, divisionSetoid G x y → f x = f y) :
-    ∃ c : Quotient (galoisConjSetoid k G) → k, ∀ g, f g = ∑ o, c o * rationalCharacter o g := by
+/-- **Expansion in rational characters over the coefficient field**: every `k`-valued function on
+the finite group `G` that is constant on divisions is a unique `k`-combination of the rational
+characters. For `ℚ`-valued functions the coefficients are rational, see
+`TauCeti.existsUnique_eq_sum_rationalCharacter`. -/
+theorem existsUnique_eq_sum_mul_rationalCharacter {f : G → k}
+    (hf : ∀ x y : G, divisionSetoid G x y → f x = f y) :
+    ∃! c : Quotient (galoisConjSetoid k G) → k,
+      ∀ g : G, f g = ∑ᶠ o : Quotient (galoisConjSetoid k G), c o * rationalCharacter o g := by
+  have := Fintype.ofFinite (Quotient (galoisConjSetoid k G))
+  simp only [finsum_eq_sum_of_fintype]
+  -- Uniqueness is the linear independence of the rational characters.
+  refine existsUnique_of_exists_of_unique ?_ fun c c' hc hc' ↦ funext <|
+    Fintype.linearIndependent_iffₛ.1 linearIndependent_rationalCharacter c c' <| funext fun g ↦ by
+      simpa using (hc g).symm.trans (hc' g)
   have := Fintype.ofFinite (irreducibleCharacters k G)
   have : Invertible (Nat.card G : k) := invertibleOfNonzero (Nat.cast_ne_zero.2 Nat.card_pos.ne')
   -- Expand `f` in the irreducible characters.
@@ -236,10 +248,10 @@ private theorem exists_basis_rationalCharacterTable :
     ext o g
     simp [v, LinearMap.funLeft_apply]
   refine ⟨Basis.mk hli fun F _ ↦ ?_, fun o d ↦ by simp [v]⟩
-  obtain ⟨c, hc⟩ := exists_eq_sum_mul_rationalCharacter (f := fun g ↦ F ⟦g⟧)
-    fun x y h ↦ congrArg F (Quotient.sound h)
+  obtain ⟨c, hc⟩ := (existsUnique_eq_sum_mul_rationalCharacter (f := fun g ↦ F ⟦g⟧)
+    fun x y h ↦ congrArg F (Quotient.sound h)).exists
   refine (Submodule.mem_span_range_iff_exists_fun k).2 ⟨c, funext <| Quotient.ind fun g ↦ ?_⟩
-  simp [v, hc]
+  simp [v, hc, finsum_eq_sum_of_fintype]
 
 variable (k G) in
 /-- **A finite group has as many Galois orbits of irreducible characters as divisions**, over an

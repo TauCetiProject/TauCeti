@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.CharacterTable.Cyclotomic.Action
+public import TauCeti.RepresentationTheory.CharacterTable.Cyclotomic.PowerTwist
 import TauCeti.Data.ZMod.Units
 import TauCeti.NumberTheory.Cyclotomic.Aut
-import TauCeti.RepresentationTheory.CharacterTable.Cyclotomic.PowerTwist
 
 /-!
 # Galois conjugate irreducible characters
@@ -22,8 +21,6 @@ the action `IsPrimitiveRoot.cyclotomicIrreducibleCharacterAction`.
 ## Main definitions
 
 * `TauCeti.galoisConjSetoid k G`: Galois conjugacy of irreducible characters of `G` over `k`.
-* `TauCeti.powEquivIrreducibleCharacters`: the permutation `χ ↦ (g ↦ χ(g ^ n))` of the irreducible
-  characters, for `n` prime to the exponent of `G`.
 
 ## Main results
 
@@ -73,37 +70,6 @@ end Setoid
 section PowEquiv
 
 variable {k G : Type*} [Field k] [IsAlgClosed k] [CharZero k] [Group G] [Finite G] {n : ℕ}
-
-/-- Power maps with exponent prime to the exponent of `G` preserve irreducible characters. -/
-private theorem apply_pow_mem_of_coprime_exponent (hn : n.Coprime (Monoid.exponent G))
-    (χ : irreducibleCharacters k G) :
-    (fun g ↦ (χ : G → k) (g ^ n)) ∈ irreducibleCharacters k G := by
-  obtain ⟨m, hm, hmn⟩ := hn.exists_coprime_modEq (Nat.card_pos (α := G)).ne'
-  convert apply_pow_mem_irreducibleCharacters χ.property hm using 3 with g
-  exact pow_eq_pow_of_modEq hmn.symm (Monoid.pow_exponent_eq_one g)
-
-/-- **Power maps permute the irreducible characters**: for `n` prime to the exponent of the finite
-group `G`, the permutation `χ ↦ (g ↦ χ(g ^ n))`. It is the counterpart on characters of the
-permutation `ConjClasses.powEquiv` of the conjugacy classes. -/
-noncomputable def powEquivIrreducibleCharacters (hn : n.Coprime (Monoid.exponent G)) :
-    irreducibleCharacters k G ≃ irreducibleCharacters k G :=
-  have hm := ZMod.mul_val_inv_modEq_one hn
-  { toFun χ := ⟨_, apply_pow_mem_of_coprime_exponent hn χ⟩
-    invFun χ := ⟨_, apply_pow_mem_of_coprime_exponent
-      (Nat.coprime_of_mul_modEq_one n (by rwa [mul_comm] at hm)) χ⟩
-    left_inv χ := Subtype.ext <| funext fun g ↦ by
-      simp only [← pow_mul]
-      rw [mul_comm, pow_eq_pow_of_modEq hm (Monoid.pow_exponent_eq_one g), pow_one]
-    right_inv χ := Subtype.ext <| funext fun g ↦ by
-      simp only [← pow_mul]
-      rw [pow_eq_pow_of_modEq hm (Monoid.pow_exponent_eq_one g), pow_one] }
-
-/-- The value formula for `TauCeti.powEquivIrreducibleCharacters`. -/
-@[simp]
-theorem powEquivIrreducibleCharacters_apply (hn : n.Coprime (Monoid.exponent G))
-    (χ : irreducibleCharacters k G) (g : G) :
-    (powEquivIrreducibleCharacters hn χ : G → k) g = (χ : G → k) (g ^ n) :=
-  (rfl)
 
 /-- An irreducible character is Galois conjugate to its twists by power maps. -/
 theorem galoisConjSetoid_powEquivIrreducibleCharacters (hn : n.Coprime (Monoid.exponent G))
