@@ -46,7 +46,7 @@ theorem exists_conj_smul_eq_SU2_binaryDihedralSubgroup_of_natCard_orbit_eq_two
   have hK : Nat.card K = 2 * Nat.card (stabilizer K p) := by
     rw [← (stabilizer K p).index_mul_card, index_stabilizer, ← Nat.card_coe_set_eq, hp]
   have heven : Even (Nat.card H) :=
-    even_iff_two_dvd.mpr (dvd_trans (dvd_of_mul_right_eq _ hK.symm) (H.card_map_dvd toSO3))
+    (H.card_map_dvd toSO3).even (by rw [hK]; exact even_two_mul _)
   have hH := H.natCard_eq_two_mul_natCard_map_toSO3 heven
   rw [hK, ← mul_assoc] at hH
   rcases H.exists_conj_smul_eq_SU2_cyclicSubgroup_or_binaryDihedralSubgroup_of_natCard_orbit_le_two
@@ -92,7 +92,7 @@ theorem SU2_pole_orbit_cases (H : Subgroup SU2) [Finite H] :
   have heven := even_natCard_of_natCard_orbitRel_quotient_eq_three K (poles K) hfix
     poles.exists_ne_one_smul_eq h
   have hH := H.natCard_eq_two_mul_natCard_map_toSO3
-    (even_iff_two_dvd.mpr ((even_iff_two_dvd.mp heven).trans (H.card_map_dvd toSO3)))
+    (heven.trans_dvd (H.card_map_dvd toSO3))
   obtain ⟨e, hd | ht | ho | hi⟩ :=
     exists_equiv_cardStabilizerOnOrbit_of_natCard_orbitRel_quotient_eq_three K (poles K)
       hfix poles.exists_ne_one_smul_eq h

@@ -20,6 +20,7 @@ import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
+import TauCeti.Algebra.Group.Subgroup.ZPowers
 import TauCeti.GroupTheory.DoubleCoset.Mass
 import TauCeti.GroupTheory.GroupAction.FixedPoints
 import TauCeti.NumberTheory.ADEInequality
@@ -106,10 +107,7 @@ theorem stabilizer_eq_top_of_isCyclic [IsCyclic G]
     (x : X) (hpole : ∃ g : G, g ≠ 1 ∧ g • x = x) : stabilizer G x = ⊤ := by
   obtain ⟨g, hg⟩ := isCyclic_iff_exists_zpowers_eq_top.mp (inferInstance : IsCyclic G)
   obtain ⟨h, hh, hx⟩ := hpole
-  have hg1 : g ≠ 1 := by
-    rintro rfl
-    have : h ∈ Subgroup.zpowers (1 : G) := by rw [hg]; exact Subgroup.mem_top _
-    exact hh (by simpa using this)
+  have hg1 : g ≠ 1 := Subgroup.ne_one_of_mem_zpowers hh (by rw [hg]; exact Subgroup.mem_top _)
   have hcard : (fixedPoints G X).ncard = 2 := by
     rw [← fixedPoints_top, ← hg, fixedPoints_zpowers, ← Nat.card_coe_set_eq, hfix g hg1]
   have hhcard : (fixedBy X h).ncard = 2 := by rw [← Nat.card_coe_set_eq, hfix h hh]
