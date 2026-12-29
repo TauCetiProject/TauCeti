@@ -35,7 +35,7 @@ moves to `1` if `m k` is `true` and to `0` otherwise, whatever its state: its st
 (`TauCeti.Examples.TwoStateChain.chain`). From `0` it thus jumps to `1` at rate
 `(a + b) · a / (a + b) = a`, and from `1` to `0` at rate `b`; its law at time `t` is the row `0` of
 `exp (t • twoStateGenerator a b)`
-(`TauCeti.Examples.TwoStateChain.integral_chain_eq_exp_smul_twoStateGenerator`).
+(`TauCeti.Examples.TwoStateChain.integral_chain_eq_exp_smul_twoStateGenerator_apply_zero_one`).
 
 The same chain is built from exponential holding times in `TauCeti.Probability.twoStateProcess`,
 whose finite-dimensional laws are known. In the uniformized construction the conditional law of
@@ -237,7 +237,7 @@ private theorem setIntegral_mark (a b : ℝ≥0) {i j : ℕ} (hij : i < j) {S : 
   rw [IndepFun_iff_Indep] at hind
   have hj : (markLaw a b).real ((fun β : ℕ → Bool ↦ β j) ⁻¹' {true}) = a / (a + b) := by
     rw [markLaw_def, ← coe_markProb]
-    exact Measure.infinitePi_bernoulli_real_apply_eq_true (markProb a b) j
+    exact measureReal_infinitePi_bernoulliMeasure_eval_eq_true (markProb a b) j
   have hf : (fun β : ℕ → Bool ↦ if β j = true then (1 : ℝ) else 0) =
       ((fun β : ℕ → Bool ↦ β j) ⁻¹' {true}).indicator 1 := by
     ext β
@@ -393,7 +393,7 @@ theorem integral_chain
 /-- The law of the chain at time `t` is the row `0` of the transition matrix
 `exp (t • twoStateGenerator a b)` of the two-state chain with rates `a` and `b`, as for the chain
 `TauCeti.Probability.twoStateProcess` built from exponential holding times. -/
-theorem integral_chain_eq_exp_smul_twoStateGenerator
+theorem integral_chain_eq_exp_smul_twoStateGenerator_apply_zero_one
     (hN : IsFilteredPoissonProcess 𝒢 (a + b) (fun t ω ↦ (N t ω : ℝ)) P)
     (t : ℝ≥0) :
     ∫ ω, chain N t ω ∂P.prod (markLaw a b) =

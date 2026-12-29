@@ -57,7 +57,7 @@ This file computes the elementary moments and transforms of the real-valued Bern
   probability `sigmoid x` gives `b` the mass `sigmoid (±x)`, with sign `+` when `b` is true;
 * `measureReal_pi_bernoulliMeasure_eval_eq_true_and_eval_eq_true`: two distinct coordinates under a
   product of Boolean Bernoulli laws are both true with the product of their probabilities;
-* `MeasureTheory.Measure.infinitePi_bernoulli_real_apply_eq_true`: under the product
+* `measureReal_infinitePi_bernoulliMeasure_eval_eq_true`: under the product
   `Bern(s)^{⊗ι}` of Boolean Bernoulli laws indexed by any type `ι`, each coordinate is `true` with
   probability `s`;
 * `measureReal_pi_bernoulliMeasure_eval_eq_true`, `measureReal_pi_bernoulliMeasure_singleton`,
@@ -226,7 +226,8 @@ theorem measureReal_pi_bernoulliMeasure_eval_eq_true {α : Type*} [Fintype α]
 
 /-- `Bern(s)^{⊗ι}` has density `s`, for every index type `ι`: under the product of Boolean Bernoulli
 laws with success probability `s`, each coordinate equals `true` with probability `s`. -/
-theorem _root_.MeasureTheory.Measure.infinitePi_bernoulli_real_apply_eq_true {ι : Type*}
+@[simp]
+theorem measureReal_infinitePi_bernoulliMeasure_eval_eq_true {ι : Type*}
     (s : unitInterval) (x : ι) :
     (Measure.infinitePi fun _ : ι ↦ Ber(true, false, s)).real {ε | ε x = true} = s := by
   rw [← Set.preimage_ofPred_eq (p := (· = true)) (f := fun ε : ι → Bool ↦ ε x),

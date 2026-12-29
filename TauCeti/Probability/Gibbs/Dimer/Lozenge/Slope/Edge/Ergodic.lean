@@ -69,7 +69,7 @@ theorem twoErgodicGibbsOfSlope_mk_zero {s : ℝ} (h0 : 0 < s) (h1 : s < 1) :
     (show (Measure.infinitePi fun _ : ℤ => Ber(true, false, p)) ∈ _ by
       rw [mem_ofPred_eq]
       exact ⟨inferInstance, hB.toMeasurePreserving,
-        Measure.infinitePi_bernoulli_real_apply_eq_true p 0⟩)
+        Probability.measureReal_infinitePi_bernoulliMeasure_eval_eq_true p 0⟩)
   obtain ⟨μ₂, hμ₂, hν₂⟩ := hbij.surjOn
     (show phaseBlockBernoulli p ∈ _ by
       rw [mem_ofPred_eq]
