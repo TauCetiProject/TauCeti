@@ -81,12 +81,6 @@ private theorem trace_twist_tensor (i j : SimpleClasses C) :
     thetaMatrix_apply_eq (k := k) (C := C) l, simpleDim_def (k := k) (C := C) l]
   ring
 
-omit [MonoidalPreadditive C] [MonoidalLinear k C] [Simple (𝟙_ C)]
-    [Fintype (SimpleClasses C)] [IsFiniteSemisimpleCategory C] in
-private theorem twist_hom_app_eq_smul_id (a : SimpleClasses C) :
-    (balancedOfBraidedPivotal C).twist.hom.app a.repr = thetaMatrix k C a a • 𝟙 a.repr := by
-  rw [thetaMatrix_apply_eq, endAlgEquivOfSimple_smul_id]
-
 /-- The twist-weighted fusion formula for the unnormalized S-matrix:
 `θ_i * θ_j * S_ij = ∑ a, N_ij^a * θ_a * d_a`. -/
 theorem thetaMatrix_mul_thetaMatrix_mul_sMatrix (i j : SimpleClasses C) :
