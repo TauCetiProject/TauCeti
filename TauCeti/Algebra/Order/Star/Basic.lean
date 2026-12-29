@@ -31,8 +31,8 @@ partial isometry `u` these are statements about its initial and final projection
 
 public section
 
-/-- A self-adjoint unit in a nontrivial star-ordered ring has nonzero sum with its inverse. -/
-theorem IsSelfAdjoint.val_add_val_inv_ne_zero {R : Type*} [Ring R] [PartialOrder R]
+/-- A self-adjoint unit in a nontrivial star-ordered semiring has nonzero sum with its inverse. -/
+theorem IsSelfAdjoint.val_add_val_inv_ne_zero {R : Type*} [Semiring R] [PartialOrder R]
     [StarRing R] [StarOrderedRing R] [Nontrivial R] {q : Rˣ} (hq : IsSelfAdjoint (q : R)) :
     (q : R) + ↑q⁻¹ ≠ 0 := by
   apply right_ne_zero_of_mul (a := (q : R))
