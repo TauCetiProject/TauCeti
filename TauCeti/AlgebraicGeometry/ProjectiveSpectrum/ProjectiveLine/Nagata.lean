@@ -5,24 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.AlgebraicGeometry.Morphisms.Affine
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.Basic
 public import TauCeti.RingTheory.Nagata
-import Mathlib.AlgebraicGeometry.Morphisms.Separated
 import TauCeti.AlgebraicGeometry.Scheme.LocalProperty
 
 /-!
-# Affine opens of the projective line
+# The projective line over a ring with Nagata polynomial ring
 
-The standard charts `𝔸¹_R ⟶ ℙ¹_R` are affine morphisms, and if `R[X]` is a Nagata ring then so is
-the ring of functions on every affine open of `ℙ¹_R`.
-
-## Main results
-
-* `TauCeti.AlgebraicGeometry.projectiveLine.isAffineHom_polynomialChartι`: the standard charts are
-  affine morphisms.
-* `TauCeti.AlgebraicGeometry.projectiveLine.isNagata_of_isAffineOpen`: the functions on an affine
-  open form a Nagata ring if `R[X]` is Nagata.
+If `R[X]` is a Nagata ring, then so is the ring of functions on every affine open of `ℙ¹_R`
+(`TauCeti.AlgebraicGeometry.projectiveLine.isNagata_of_isAffineOpen`).
 -/
 
 public section
@@ -33,17 +24,7 @@ universe u
 
 namespace TauCeti.AlgebraicGeometry.projectiveLine
 
-variable (R : Type u) [CommRing R]
-
-/-- The standard charts of the projective line are affine morphisms: `𝔸¹_R` is affine over
-`Spec R`, and `ℙ¹_R` is separated over `Spec R`. -/
-instance isAffineHom_polynomialChartι (i : Fin 2) : IsAffineHom (polynomialChartι R i) := by
-  have : IsAffineHom (polynomialChartι R i ≫ (projectiveLine R ↘ Spec (.of R))) := by
-    rw [polynomialChartι_over]
-    infer_instance
-  exact .of_comp _ (projectiveLine R ↘ Spec (.of R))
-
-variable {R}
+variable {R : Type u} [CommRing R]
 
 /-- If `R[X]` is a Nagata ring, then so is the ring of functions on every affine open of the
 projective line over `R`. -/

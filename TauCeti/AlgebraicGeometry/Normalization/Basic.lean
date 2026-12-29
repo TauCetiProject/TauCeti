@@ -187,23 +187,16 @@ instance isIso_normalizationMap (φ : Y ⟶ Y') (hφ : φ ≫ g = f) [IsIso φ] 
 
 /-- **Relative normalization restricts to open subschemes.** Let `f : Y ⟶ J` factor through an open
 immersion `i : U ⟶ J` as `g ≫ i`. Then the restriction to `U` of the normalization of `J` in `Y` is
-the normalization of `U` in `Y`, compatibly with the canonical morphisms from `Y`. This is
-normalization commuting with the smooth base change along `i`. -/
+the normalization of `U` in `Y`, compatibly with the canonical morphisms from `Y`. -/
 theorem exists_isPullback_fromNormalization_of_comp_eq {U : Scheme.{u}} (g : Y ⟶ U)
     [QuasiCompact g] [QuasiSeparated g] (i : U ⟶ J) [IsOpenImmersion i] (h : g ≫ i = f) :
     ∃ e : g.normalization ⟶ f.normalization, g.toNormalization ≫ e = f.toNormalization ∧
       IsPullback e g.fromNormalization f.fromNormalization i := by
-  -- `Y` is the preimage of `U` under `f`
-  let a : Y ⟶ pullback f i := pullback.lift (𝟙 Y) g (by rw [Category.id_comp, h])
-  have ha : a ≫ pullback.snd f i = g := pullback.lift_snd _ _ _
-  have ha' : a ≫ pullback.fst f i = 𝟙 Y := pullback.lift_fst _ _ _
-  have : IsIso a := ⟨pullback.fst f i, ha', by
-    apply pullback.hom_ext
-    · rw [Category.assoc, ha', Category.comp_id, Category.id_comp]
-    · rw [Category.assoc, ha, Category.id_comp, ← cancel_mono i, Category.assoc, h,
-        pullback.condition]⟩
+  -- `Y` is the preimage of `U` under `f`, and normalization commutes with base change along `i`
+  have H : IsPullback (𝟙 Y) g f i := .of_horiz_isIso_mono ⟨by rw [Category.id_comp, h]⟩
   let c : g.normalization ⟶ pullback f.fromNormalization i :=
-    g.normalizationMap (pullback.snd f i) a ha ≫ f.normalizationPullback i
+    g.normalizationMap (pullback.snd f i) H.isoPullback.hom H.isoPullback_hom_snd ≫
+      f.normalizationPullback i
   have : IsIso c := by
     dsimp only [c]
     infer_instance
@@ -212,7 +205,7 @@ theorem exists_isPullback_fromNormalization_of_comp_eq {U : Scheme.{u}} (g : Y �
   refine ⟨c ≫ pullback.fst _ _, ?_, ?_⟩
   · simp only [c, Category.assoc]
     rw [toNormalization_normalizationMap_assoc, toNormalization_normalizationPullback_fst,
-      reassoc_of% ha']
+      H.isoPullback_hom_fst_assoc, Category.id_comp]
   · refine (IsPullback.of_hasPullback f.fromNormalization i).of_iso (asIso c).symm (Iso.refl _)
       (Iso.refl _) (Iso.refl _) (by simp) ?_ (by simp) (by simp)
     rw [Iso.refl_hom, Category.comp_id, Iso.symm_hom, asIso_inv, IsIso.eq_inv_comp, hc]
@@ -231,8 +224,8 @@ theorem isPullback_toNormalization_of_comp_eq {U : Scheme.{u}} (g : Y ⟶ U) [Is
   rwa [he, Category.id_comp] at this
 
 /-- Over the image of an open immersion `f : Y ⟶ J`, the relative normalization of `J` in `Y` is
-`Y` itself: the square formed by `f.toNormalization`, `f.fromNormalization` and `f` is a pullback.
-This is `isPullback_toNormalization_of_comp_eq` for the identity of `Y`. -/
+`Y` itself: the square formed by `f.toNormalization`, `f.fromNormalization` and `f` is a
+pullback. -/
 theorem isPullback_toNormalization [IsOpenImmersion f] :
     IsPullback f.toNormalization (𝟙 Y) f.fromNormalization f :=
   f.isPullback_toNormalization_of_comp_eq (𝟙 Y) f (Category.id_comp f)

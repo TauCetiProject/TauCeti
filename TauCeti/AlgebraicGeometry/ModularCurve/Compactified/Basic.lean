@@ -5,12 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.ModularCurve.CoarseModuli.FiniteOverJLine
+public import TauCeti.AlgebraicGeometry.ModularCurve.CoarseModuli.JMap
 public import TauCeti.AlgebraicGeometry.Normalization.Basic
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.Nagata
 public import Mathlib.AlgebraicGeometry.Morphisms.Finite
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 import TauCeti.AlgebraicGeometry.Normalization.Nagata
+import TauCeti.AlgebraicGeometry.Pullback.Carrier
 
 /-!
 # The compactified coarse moduli scheme of a moduli problem
@@ -72,13 +73,6 @@ namespace TauCeti.AlgebraicGeometry.CoarseModuliData
 
 variable {R : Type u} [CommRing R] {P P' P'' : ModuliProblem (Spec (.of R))}
   (C : CoarseModuliData P) (C' : CoarseModuliData P') (C'' : CoarseModuliData P'')
-
-/-- If a coarse moduli scheme over `R` is affine over `Spec R`, it is affine over the `j`-line. -/
-instance isAffineHom_toJLine [IsAffineHom C.structureMap] : IsAffineHom C.toJLine := by
-  have : IsAffineHom (C.toJLine ≫ Spec.map (CommRingCat.ofHom (Polynomial.C : R →+* R[X]))) := by
-    rw [toJLine_comp_SpecMap_C]
-    infer_instance
-  exact .of_comp _ (Spec.map (CommRingCat.ofHom (Polynomial.C : R →+* R[X])))
 
 /-! ### The morphism to the projective `j`-line -/
 
@@ -170,6 +164,29 @@ theorem toCompactification_comp_compactificationMapOfHom :
     C.toCompactification ≫ C.compactificationMapOfHom C' f hf = f ≫ C'.toCompactification :=
   Scheme.Hom.toNormalization_normalizationMap _ _ _ _
 
+/-- A morphism of compactifications over the projective `j`-line which extends the morphism `f` of
+coarse moduli schemes is the one induced by `f`. -/
+theorem eq_compactificationMapOfHom {β : C.compactification ⟶ C'.compactification}
+    (h : β ≫ C'.compactificationToProjectiveJLine = C.compactificationToProjectiveJLine)
+    (h' : C.toCompactification ≫ β = f ≫ C'.toCompactification) :
+    β = C.compactificationMapOfHom C' f hf :=
+  Scheme.Hom.normalization.hom_ext _ _ _ C'.compactificationToProjectiveJLine
+    (by rw [h', toCompactification_comp_compactificationMapOfHom]) h (by simp)
+
+/-- The identity of a coarse moduli scheme induces the identity of the compactification. -/
+@[simp]
+theorem compactificationMapOfHom_id :
+    C.compactificationMapOfHom C (𝟙 _) (Category.id_comp _) = 𝟙 _ :=
+  C.toProjectiveJLine.normalizationMap_id
+
+/-- The induced morphisms of compactifications are compatible with composition. -/
+@[reassoc (attr := simp)]
+theorem compactificationMapOfHom_comp (g : C'.M ⟶ C''.M)
+    (hg : g ≫ C''.toProjectiveJLine = C'.toProjectiveJLine) :
+    C.compactificationMapOfHom C' f hf ≫ C'.compactificationMapOfHom C'' g hg =
+      C.compactificationMapOfHom C'' (f ≫ g) (by rw [Category.assoc, hg, hf]) :=
+  C.toProjectiveJLine.normalizationMap_comp _ _ _ _ _ _
+
 /-- An isomorphism of coarse moduli schemes over the projective `j`-line induces an isomorphism of
 compactifications. -/
 instance isIso_compactificationMapOfHom [IsIso f] : IsIso (C.compactificationMapOfHom C' f hf) :=
@@ -179,7 +196,6 @@ end OfHom
 
 /-- The isomorphism of compactified coarse moduli schemes induced by an isomorphism
 `e : M(𝒫) ≅ M(𝒫')` over the projective `j`-line. -/
-@[expose]
 noncomputable def compactificationIsoOfIso (e : C.M ≅ C'.M)
     (he : e.hom ≫ C'.toProjectiveJLine = C.toProjectiveJLine) :
     C.compactification ≅ C'.compactification :=
@@ -190,6 +206,15 @@ theorem compactificationIsoOfIso_hom (e : C.M ≅ C'.M)
     (he : e.hom ≫ C'.toProjectiveJLine = C.toProjectiveJLine) :
     (C.compactificationIsoOfIso C' e he).hom = C.compactificationMapOfHom C' e.hom he :=
   (rfl)
+
+@[simp]
+theorem compactificationIsoOfIso_inv (e : C.M ≅ C'.M)
+    (he : e.hom ≫ C'.toProjectiveJLine = C.toProjectiveJLine) :
+    (C.compactificationIsoOfIso C' e he).inv =
+      C'.compactificationMapOfHom C e.inv (by rw [← he, Iso.inv_hom_id_assoc]) := by
+  refine ((Iso.hom_comp_eq_id _).mp ?_).symm
+  rw [compactificationIsoOfIso_hom, compactificationMapOfHom_comp]
+  simp
 
 /-- The morphism of compactified coarse moduli schemes induced by a morphism of moduli problems. -/
 noncomputable def compactificationMap (φ : P ⟶ P') : C.compactification ⟶ C'.compactification :=
@@ -214,8 +239,7 @@ theorem eq_compactificationMap (φ : P ⟶ P') {β : C.compactification ⟶ C'.c
     (h : β ≫ C'.compactificationToProjectiveJLine = C.compactificationToProjectiveJLine)
     (h' : C.toCompactification ≫ β = C.map C' φ ≫ C'.toCompactification) :
     β = C.compactificationMap C' φ :=
-  Scheme.Hom.normalization.hom_ext _ _ _ C'.compactificationToProjectiveJLine
-    (by rw [h', toCompactification_comp_compactificationMap]) h (by simp)
+  C.eq_compactificationMapOfHom C' _ _ h h'
 
 /-- The identity of a moduli problem induces the identity of the compactification. -/
 @[simp]
@@ -258,11 +282,8 @@ instance isOpenImmersion_toCompactification :
 theorem range_toCompactification :
     Set.range C.toCompactification =
       C.compactificationToProjectiveJLine ⁻¹'
-        Set.range (projectiveLine.polynomialChartι R 0) := by
-  have h := C.isPullback_toCompactification
-  rw [← h.isoPullback_hom_fst, Scheme.Hom.comp_base, TopCat.coe_comp,
-    h.isoPullback.hom.surjective.range_comp]
-  exact Scheme.Pullback.range_fst _ _
+        Set.range (projectiveLine.polynomialChartι R 0) :=
+  Scheme.Pullback.range_fst_of_isPullback C.isPullback_toCompactification
 
 /-- **The coarse moduli scheme is the complement of the fibre over infinity** in its
 compactification. -/

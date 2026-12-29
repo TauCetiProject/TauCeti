@@ -23,7 +23,16 @@ by `TauCeti.Ring.IsNagata.finite_integralClosure` (Stacks, Tag 03GH). We adapt i
 using evaluations of sections in place of projections to minimal-prime quotients.
 
 This applies in particular to normalization in the disjoint union of the spectra of the
-generic residue fields. The base need not be reduced or irreducible.
+generic residue fields. The base need not be reduced or irreducible. It also applies to a reduced
+source of finite type over the target.
+
+## Main results
+
+* `AlgebraicGeometry.Scheme.Hom.isFinite_fromNormalization_of_isNagata`: the criterion for a dense
+  set of points of the source.
+* `AlgebraicGeometry.Scheme.Hom.isFinite_fromNormalization_of_isNagata_of_locallyOfFiniteType`:
+  normalization in a reduced scheme of finite type over a scheme with Nagata affine coordinate rings
+  is finite.
 -/
 
 public section
@@ -69,13 +78,14 @@ theorem isFinite_fromNormalization_of_isNagata (f : X ⟶ Y) [QuasiCompact f] [Q
   exact .of_injective g.mapIntegralClosure.toLinearMap (AlgHom.mapIntegralClosure_injective hg)
 
 /-- Over a scheme with Nagata affine coordinate rings, normalization in a reduced scheme of finite
-type over it is finite. The points used are the generic points of the source. -/
+type over it is finite. -/
 theorem isFinite_fromNormalization_of_isNagata_of_locallyOfFiniteType (f : X ⟶ Y) [QuasiCompact f]
     [QuasiSeparated f] [LocallyOfFiniteType f] [IsReduced X]
     (hY : ∀ U : Y.Opens, IsAffineOpen U → TauCeti.Ring.IsNagata Γ(Y, U)) :
     IsFinite f.fromNormalization := by
   have : IsLocallyNoetherian Y := ⟨fun U ↦ (hY U U.property).toIsNoetherian⟩
   have : IsLocallyNoetherian X := LocallyOfFiniteType.isLocallyNoetherian f
+  -- apply the criterion to the generic points of the source
   refine f.isFinite_fromNormalization_of_isNagata hY (s := genericPoints X) (fun U hU ↦ ?_)
     (dense_iff_closure_eq.mpr genericPoints.closure) fun x _ ↦ f.essFiniteType_residueFieldMap x
   -- the generic points in the quasi-compact open `f ⁻¹ᵁ U` are finite in number

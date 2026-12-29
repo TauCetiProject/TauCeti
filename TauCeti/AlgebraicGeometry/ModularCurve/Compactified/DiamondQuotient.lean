@@ -7,12 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.ModularCurve.Compactified.Basic
 public import TauCeti.AlgebraicGeometry.ModularCurve.YOne.DiamondQuotient
-import Mathlib.RingTheory.LocalProperties.Reduced
-import TauCeti.AlgebraicGeometry.ModularCurve.CoarseModuli.FiniteOverJLine
 import TauCeti.AlgebraicGeometry.ModularCurve.YOne.BaseChange
-import TauCeti.AlgebraicGeometry.ModularCurve.YOne.Smooth
-import TauCeti.AlgebraicGeometry.Morphisms.Epi
-import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyReduced
 import TauCeti.RingTheory.Nagata.Polynomial
 
 /-!
@@ -38,6 +33,8 @@ connectedness of `X_H`, nor on its smoothness over `R`, which needs a calculatio
   `TauCeti.AlgebraicGeometry.xOneQuotientToProjectiveJLine` to `ℙ¹_j`, its structure morphism
   `TauCeti.AlgebraicGeometry.xOneQuotientToBase` and the inclusion
   `TauCeti.AlgebraicGeometry.yOneQuotientToXOneQuotient` of `Y_H`.
+* `TauCeti.AlgebraicGeometry.xOneQuotientIsoNormalization`: the identification of `X_H` with
+  Mathlib's relative normalization of `ℙ¹_j` in `Y_H`.
 * `TauCeti.AlgebraicGeometry.xOneQuotientMap`: the projection `X_H ⟶ X_K` for `H ≤ K`.
 * `TauCeti.AlgebraicGeometry.xOneQuotientBotIso` and
   `TauCeti.AlgebraicGeometry.xOneQuotientTopIso`: the two ends are the compactifications of the fine
@@ -47,6 +44,8 @@ connectedness of `X_H`, nor on its smoothness over `R`, which needs a calculatio
 
 * `TauCeti.AlgebraicGeometry.existsUnique_yOneQuotientToXOneQuotient_comp_eq`: the universal
   property of `X_H`.
+* `TauCeti.AlgebraicGeometry.exists_isPullback_xOneQuotientToProjectiveJLine_of_smooth`: the
+  formation of `X_H` commutes with smooth base change.
 * `TauCeti.AlgebraicGeometry.isPullback_yOneQuotientToXOneQuotient` and
   `TauCeti.AlgebraicGeometry.compl_range_yOneQuotientToXOneQuotient`: `Y_H` is the part of `X_H`
   over the affine `j`-line, the complement of the fibre over infinity.
@@ -75,16 +74,6 @@ open ModuliProblem CoarseModuliData
 variable {R : Type u} [CommRing R] {N : ℕ} [NeZero N]
   (hN : ∀ b : Spec (.of R), (N : (Spec (.of R)).residueField b) ≠ 0) (h4 : 4 ≤ N)
 
-instance isAffineHom_yOneCoarseModuliData_structureMap :
-    IsAffineHom (yOneCoarseModuliData hN h4).structureMap := by
-  rw [ofRepresentableBy_structureMap]
-  exact EllObj.isAffineHom_yOne_structureMap _ N
-
-instance isAffineHom_yOneQuotientCoarseModuliData_structureMap (H : Subgroup (ZMod N)ˣ) :
-    IsAffineHom (yOneQuotientCoarseModuliData hN h4 H).structureMap := by
-  rw [yOneQuotientCoarseModuliData_structureMap]
-  exact isAffineHom_yOneQuotientToBase hN h4 H
-
 section Curve
 
 variable (H : Subgroup (ZMod N)ˣ)
@@ -108,7 +97,7 @@ noncomputable def xOneQuotientToBase : xOneQuotient hN h4 H ⟶ Spec (.of R) :=
 /-- The inclusion `Y_H ⟶ X_H`. It is an open immersion
 (`isOpenImmersion_yOneQuotientToXOneQuotient`). -/
 noncomputable def yOneQuotientToXOneQuotient : yOneQuotient hN h4 H ⟶ xOneQuotient hN h4 H :=
-  -- the scheme underlying `yOneQuotientCoarseModuliData hN h4 H` is `Y_H`, by definition
+  -- the source is `Y_H` by `yOneQuotientCoarseModuliData_M`, which holds by definition
   (yOneQuotientCoarseModuliData hN h4 H).toCompactification
 
 @[reassoc (attr := simp)]
@@ -161,17 +150,74 @@ theorem xOneQuotient_hom_ext {T : Scheme.{u}} (t : T ⟶ projectiveLine R) [IsAf
     (hγ : γ ≫ t = xOneQuotientToProjectiveJLine hN h4 H) : β = γ :=
   Scheme.Hom.normalization.hom_ext _ _ _ t h hβ hγ
 
-/-! ### The open part `Y_H` -/
+/-! ### Comparison with the relative normalization, and smooth base change -/
 
-/-- The `j`-map of the coarse moduli scheme `Y_H` is integral, over every ring in which `N` is
-invertible. -/
-instance isIntegralHom_toJLine_yOneQuotientCoarseModuliData :
-    IsIntegralHom (yOneQuotientCoarseModuliData hN h4 H).toJLine :=
-  isIntegralHom_toJLine _ (gammaOneQuotientRelRepData hN H) <|
-    (RelRepData.hasProperty_iff _).mpr fun X ↦
-      have := (RelRepData.hasProperty_iff _).mp
-        (hasProperty_isFinite_gammaOneQuotientRelRepData hN H) X
-      inferInstance
+/-- The morphism from `Y_H`, as a coarse moduli scheme, to `ℙ¹_j`, with source `yOneQuotient`. The
+two sources agree by `yOneQuotientCoarseModuliData_M`, which holds by definition. -/
+private noncomputable def yOneQuotientToProjectiveJLine :
+    yOneQuotient hN h4 H ⟶ projectiveLine R :=
+  (yOneQuotientCoarseModuliData hN h4 H).toProjectiveJLine
+
+private instance : IsAffineHom (yOneQuotientToProjectiveJLine hN h4 H) :=
+  (yOneQuotientCoarseModuliData hN h4 H).isAffineHom_toProjectiveJLine
+
+private theorem id_comp_yOneQuotientToJLine_comp_polynomialChartι :
+    𝟙 _ ≫ yOneQuotientToJLine hN h4 H ≫ projectiveLine.polynomialChartι R 0 =
+      yOneQuotientToProjectiveJLine hN h4 H := by
+  rw [Category.id_comp, yOneQuotientToProjectiveJLine, toProjectiveJLine_def,
+    yOneQuotientCoarseModuliData_toJLine]
+  -- the two sides differ only in the source, by `yOneQuotientCoarseModuliData_M`
+  rfl
+
+/-- The curve `X_H` is Mathlib's relative normalization of `ℙ¹_j` in `Y_H`, along the `j`-map of
+`Y_H`. -/
+noncomputable def xOneQuotientIsoNormalization : xOneQuotient hN h4 H ≅
+    (yOneQuotientToJLine hN h4 H ≫ projectiveLine.polynomialChartι R 0).normalization :=
+  -- `X_H` is the normalization of `yOneQuotientToProjectiveJLine hN h4 H`, by definition
+  let e := asIso ((yOneQuotientToProjectiveJLine hN h4 H).normalizationMap _ (𝟙 _)
+    (id_comp_yOneQuotientToJLine_comp_polynomialChartι hN h4 H))
+  e
+
+/-- The identification of `X_H` with a relative normalization is a morphism over `ℙ¹_j`. -/
+@[reassoc (attr := simp)]
+theorem xOneQuotientIsoNormalization_hom_comp_fromNormalization :
+    (xOneQuotientIsoNormalization hN h4 H).hom ≫ Scheme.Hom.fromNormalization _ =
+      xOneQuotientToProjectiveJLine hN h4 H :=
+  (yOneQuotientToProjectiveJLine hN h4 H).normalizationMap_fromNormalization _ _
+    (id_comp_yOneQuotientToJLine_comp_polynomialChartι hN h4 H)
+
+/-- The identification of `X_H` with a relative normalization is compatible with the canonical
+morphisms from `Y_H`. -/
+@[reassoc (attr := simp)]
+theorem yOneQuotientToXOneQuotient_comp_xOneQuotientIsoNormalization_hom :
+    yOneQuotientToXOneQuotient hN h4 H ≫ (xOneQuotientIsoNormalization hN h4 H).hom =
+      Scheme.Hom.toNormalization _ :=
+  ((yOneQuotientToProjectiveJLine hN h4 H).toNormalization_normalizationMap _ _
+    (id_comp_yOneQuotientToJLine_comp_polynomialChartι hN h4 H)).trans (Category.id_comp _)
+
+/-- **The formation of `X_H` commutes with smooth base change.** For a smooth morphism
+`g : T ⟶ ℙ¹_j`, the base change of `X_H` to `T` is the normalization of `T` in the base change of
+`Y_H`, compatibly with the canonical morphisms from the base change of `Y_H`. -/
+theorem exists_isPullback_xOneQuotientToProjectiveJLine_of_smooth {T : Scheme.{u}}
+    (g : T ⟶ projectiveLine R) [Smooth g] :
+    let q := pullback.snd (yOneQuotientToJLine hN h4 H ≫ projectiveLine.polynomialChartι R 0) g
+    ∃ e : q.normalization ⟶ xOneQuotient hN h4 H,
+      q.toNormalization ≫ e = pullback.fst _ g ≫ yOneQuotientToXOneQuotient hN h4 H ∧
+        IsPullback e q.fromNormalization (xOneQuotientToProjectiveJLine hN h4 H) g := by
+  intro q
+  let f := yOneQuotientToJLine hN h4 H ≫ projectiveLine.polynomialChartι R 0
+  let i := xOneQuotientIsoNormalization hN h4 H
+  refine ⟨f.normalizationPullback g ≫ pullback.fst _ _ ≫ i.inv, ?_, ?_⟩
+  · rw [f.toNormalization_normalizationPullback_fst_assoc, ← Category.assoc, Iso.comp_inv_eq,
+      Category.assoc, yOneQuotientToXOneQuotient_comp_xOneQuotientIsoNormalization_hom]
+  · refine .of_iso (IsPullback.of_hasPullback f.fromNormalization g)
+      (asIso (f.normalizationPullback g)).symm i.symm (Iso.refl _) (Iso.refl _) ?_ ?_ ?_ ?_
+    · simp
+    · simp [q, f]
+    · simp [i, Iso.eq_inv_comp, f]
+    · simp
+
+/-! ### The open part `Y_H` -/
 
 /-- **The part of `X_H` over the affine `j`-line is `Y_H`.** -/
 theorem isPullback_yOneQuotientToXOneQuotient :
@@ -195,21 +241,7 @@ theorem compl_range_yOneQuotientToXOneQuotient :
 
 section Finite
 
-variable [_root_.IsReduced R]
-
-/-- The modular curve `Y_H` is reduced over a reduced ring: its functions are functions on `Y₁(N)`,
-which is smooth over `R`. -/
-instance isReduced_yOneQuotient : AlgebraicGeometry.IsReduced (yOneQuotient hN h4 H) := by
-  have := EllObj.smooth_yOne_structureMap (Spec (.of R)) N hN h4
-  have : AlgebraicGeometry.IsReduced (EllObj.yOne (Spec (.of R)) N).base :=
-    (EllObj.yOne (Spec (.of R)) N).structureMap.isReduced_of_smooth
-  have : IsAffine (yOneQuotient hN h4 H) := isAffine_of_isAffineHom (yOneQuotientToBase hN h4 H)
-  have : _root_.IsReduced Γ(yOneQuotient hN h4 H, ⊤) :=
-    _root_.isReduced_of_injective (yOneQuotientπ hN h4 H).appTop.hom
-      (yOneQuotientπ hN h4 H).appTop_injective_of_epi
-  exact isReduced_of_isAffine_isReduced _
-
-variable [Ring.IsNagata R[X]]
+variable [_root_.IsReduced R] [Ring.IsNagata R[X]]
 
 /-- **The curve `X_H` is finite over the projective `j`-line**, over a reduced ring `R` for which
 `R[X]` is a Nagata ring. -/
@@ -220,8 +252,9 @@ instance isFinite_xOneQuotientToProjectiveJLine :
   have : IsFinite (yOneQuotientCoarseModuliData hN h4 H).toJLine := by
     rw [yOneQuotientCoarseModuliData_toJLine]
     exact isFinite_yOneQuotientToJLine hN h4 H
-  have : AlgebraicGeometry.IsReduced (yOneQuotientCoarseModuliData hN h4 H).M :=
-    isReduced_yOneQuotient hN h4 H
+  have : AlgebraicGeometry.IsReduced (yOneQuotientCoarseModuliData hN h4 H).M := by
+    rw [yOneQuotientCoarseModuliData_M]
+    infer_instance
   (yOneQuotientCoarseModuliData hN h4 H).isFinite_compactificationToProjectiveJLine
 
 /-- **The curve `X_H` is proper over `R`**, being finite over the projective `j`-line. -/
@@ -293,51 +326,38 @@ private theorem yOneQuotientπ_comp_toProjectiveJLine (H : Subgroup (ZMod N)ˣ) 
 scheme `Y₁(N)`. -/
 noncomputable def xOneQuotientBotIso :
     (yOneCoarseModuliData hN h4).compactification ≅ xOneQuotient hN h4 ⊥ :=
+  -- the target of `e` is the scheme of the coarse moduli data, by `yOneQuotientCoarseModuliData_M`
   let e : (EllObj.yOne (Spec (.of R)) N).base ≅ yOneQuotient hN h4 ⊥ :=
     asIso (yOneQuotientπ hN h4 ⊥)
   (yOneCoarseModuliData hN h4).compactificationIsoOfIso (yOneQuotientCoarseModuliData hN h4 ⊥) e
     (yOneQuotientπ_comp_toProjectiveJLine hN h4 ⊥)
+
+private theorem xOneQuotientBotIso_hom : (xOneQuotientBotIso hN h4).hom =
+    (yOneCoarseModuliData hN h4).compactificationMapOfHom (yOneQuotientCoarseModuliData hN h4 ⊥)
+      (yOneQuotientπ hN h4 ⊥) (yOneQuotientπ_comp_toProjectiveJLine hN h4 ⊥) :=
+  compactificationIsoOfIso_hom _ _ _ _
 
 /-- The identification of the compactification of `Y₁(N)` with `X_H` for `H = 1` is a morphism over
 the projective `j`-line. -/
 @[reassoc (attr := simp)]
 theorem xOneQuotientBotIso_hom_comp_xOneQuotientToProjectiveJLine :
     (xOneQuotientBotIso hN h4).hom ≫ xOneQuotientToProjectiveJLine hN h4 ⊥ =
-      (yOneCoarseModuliData hN h4).compactificationToProjectiveJLine :=
-  compactificationMapOfHom_comp_compactificationToProjectiveJLine _ _ _ _
+      (yOneCoarseModuliData hN h4).compactificationToProjectiveJLine := by
+  rw [xOneQuotientBotIso_hom]
+  exact compactificationMapOfHom_comp_compactificationToProjectiveJLine _ _ _ _
 
 /-- The identification of the compactification of `Y₁(N)` with `X_H` for `H = 1` extends the
 projection from `Y₁(N)` to its quotient by the trivial group. -/
 @[reassoc (attr := simp)]
 theorem toCompactification_comp_xOneQuotientBotIso_hom :
     (yOneCoarseModuliData hN h4).toCompactification ≫ (xOneQuotientBotIso hN h4).hom =
-      yOneQuotientπ hN h4 ⊥ ≫ yOneQuotientToXOneQuotient hN h4 ⊥ :=
-  toCompactification_comp_compactificationMapOfHom _ _ _ _
+      yOneQuotientπ hN h4 ⊥ ≫ yOneQuotientToXOneQuotient hN h4 ⊥ := by
+  rw [xOneQuotientBotIso_hom]
+  exact toCompactification_comp_compactificationMapOfHom _ _ _ _
 
 section Top
 
 variable (C : CoarseModuliData (gammaZero (Spec (.of R)) N))
-
-/-- The isomorphism from the quotient of `Y₁(N)` by all diamond operators to a coarse moduli scheme
-of `[Γ₀(N)]`. -/
-noncomputable def yOneQuotientTopIso : yOneQuotient hN h4 ⊤ ≅ C.M :=
-  (yOneQuotientTopCoarseModuliData hN h4).mapIso C (Iso.refl _)
-
-/-- The identification of `Y₁(N)/(ℤ/Nℤ)ˣ` with `Y₀(N)` sends the class of the point classifying
-`(E, P)` to the point classifying `E` with the cyclic subgroup generated by `P`. -/
-@[reassoc (attr := simp)]
-theorem yOneQuotientπ_comp_yOneQuotientTopIso_hom :
-    yOneQuotientπ hN h4 ⊤ ≫ (yOneQuotientTopIso hN h4 C).hom =
-      (yOneCoarseModuliData hN h4).map C (gammaOneToGammaZero (Spec (.of R)) N) := by
-  rw [← map_yOneQuotientTopCoarseModuliData, yOneQuotientTopIso, mapIso_hom, Iso.refl_hom]
-  exact (map_comp_map _ _ _ _ _).trans (by rw [Category.comp_id])
-
-/-- The identification of `Y₁(N)/(ℤ/Nℤ)ˣ` with `Y₀(N)` is compatible with the `j`-maps. -/
-@[reassoc (attr := simp)]
-theorem yOneQuotientTopIso_hom_comp_toJLine :
-    (yOneQuotientTopIso hN h4 C).hom ≫ C.toJLine = yOneQuotientToJLine hN h4 ⊤ := by
-  rw [← yOneQuotientTopCoarseModuliData_toJLine, yOneQuotientTopIso, mapIso_hom]
-  exact map_toJLine _ _ _
 
 private theorem yOneQuotientTopIso_hom_comp_toProjectiveJLine :
     (yOneQuotientTopIso hN h4 C).hom ≫ C.toProjectiveJLine =
@@ -350,24 +370,33 @@ variable [IsAffineHom C.structureMap]
 /-- For the whole group `(ℤ/Nℤ)ˣ`, `X_H` is **`X₀(N)`**: the compactification of every coarse moduli
 scheme `Y₀(N)` of `[Γ₀(N)]` which is affine over `Spec R`. -/
 noncomputable def xOneQuotientTopIso : xOneQuotient hN h4 ⊤ ≅ C.compactification :=
+  -- the source of `yOneQuotientTopIso` is the scheme of the coarse moduli data, by
+  -- `yOneQuotientCoarseModuliData_M`
   (yOneQuotientCoarseModuliData hN h4 ⊤).compactificationIsoOfIso C (yOneQuotientTopIso hN h4 C)
     (yOneQuotientTopIso_hom_comp_toProjectiveJLine hN h4 C)
+
+private theorem xOneQuotientTopIso_hom : (xOneQuotientTopIso hN h4 C).hom =
+    (yOneQuotientCoarseModuliData hN h4 ⊤).compactificationMapOfHom C
+      (yOneQuotientTopIso hN h4 C).hom (yOneQuotientTopIso_hom_comp_toProjectiveJLine hN h4 C) :=
+  compactificationIsoOfIso_hom _ _ _ _
 
 /-- The identification of `X_H` for `H = (ℤ/Nℤ)ˣ` with `X₀(N)` is a morphism over the projective
 `j`-line. -/
 @[reassoc (attr := simp)]
 theorem xOneQuotientTopIso_hom_comp_compactificationToProjectiveJLine :
     (xOneQuotientTopIso hN h4 C).hom ≫ C.compactificationToProjectiveJLine =
-      xOneQuotientToProjectiveJLine hN h4 ⊤ :=
-  compactificationMapOfHom_comp_compactificationToProjectiveJLine _ _ _ _
+      xOneQuotientToProjectiveJLine hN h4 ⊤ := by
+  rw [xOneQuotientTopIso_hom]
+  exact compactificationMapOfHom_comp_compactificationToProjectiveJLine _ _ _ _
 
 /-- The identification of `X_H` for `H = (ℤ/Nℤ)ˣ` with `X₀(N)` extends the isomorphism from the
 quotient of `Y₁(N)` by all diamond operators to `Y₀(N)`. -/
 @[reassoc (attr := simp)]
 theorem yOneQuotientToXOneQuotient_comp_xOneQuotientTopIso_hom :
     yOneQuotientToXOneQuotient hN h4 ⊤ ≫ (xOneQuotientTopIso hN h4 C).hom =
-      (yOneQuotientTopIso hN h4 C).hom ≫ C.toCompactification :=
-  toCompactification_comp_compactificationMapOfHom _ _ _ _
+      (yOneQuotientTopIso hN h4 C).hom ≫ C.toCompactification := by
+  rw [xOneQuotientTopIso_hom]
+  exact toCompactification_comp_compactificationMapOfHom _ _ _ _
 
 end Top
 
