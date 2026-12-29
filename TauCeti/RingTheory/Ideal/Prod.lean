@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Ideal.Operations
 public import Mathlib.RingTheory.Ideal.Prod
 public import Mathlib.Algebra.Algebra.Prod
+import TauCeti.RingTheory.Ideal.Maps
 
 /-!
 # Operations on product ideals
@@ -54,23 +55,9 @@ theorem map_algebraMap_prod {A : Type*} [CommSemiring A] [Algebra A R] [Algebra 
 /-- The product of two product ideals is computed componentwise. -/
 theorem prod_mul_prod (I I' : Ideal R) (J J' : Ideal S) :
     I.prod J * I'.prod J' = (I * I').prod (J * J') := by
-  refine le_antisymm (Ideal.mul_le.2 fun x hx y hy ↦ ?_) fun ⟨a, b⟩ hab ↦ ?_
-  · rw [mem_prod] at hx hy ⊢
-    exact ⟨mul_mem_mul hx.1 hy.1, mul_mem_mul hx.2 hy.2⟩
-  · rw [mem_prod] at hab
-    have ha : (a, (0 : S)) ∈ I.prod J * I'.prod J' := by
-      refine Submodule.smul_induction_on (p := fun a ↦ (a, (0 : S)) ∈ I.prod J * I'.prod J') hab.1
-        (fun i hi j hj ↦ ?_) fun x y hx hy ↦ by simpa using add_mem hx hy
-      have hi' : (i, (0 : S)) ∈ I.prod J := by simp [hi]
-      have hj' : (j, (0 : S)) ∈ I'.prod J' := by simp [hj]
-      simpa using mul_mem_mul hi' hj'
-    have hb : ((0 : R), b) ∈ I.prod J * I'.prod J' := by
-      refine Submodule.smul_induction_on (p := fun b ↦ ((0 : R), b) ∈ I.prod J * I'.prod J') hab.2
-        (fun i hi j hj ↦ ?_) fun x y hx hy ↦ by simpa using add_mem hx hy
-      have hi' : ((0 : R), i) ∈ I.prod J := by simp [hi]
-      have hj' : ((0 : R), j) ∈ I'.prod J' := by simp [hj]
-      simpa using mul_mem_mul hi' hj'
-    simpa using add_mem ha hb
+  rw [ideal_prod_eq (I.prod J * I'.prod J'), map_mul_of_surjective (f := RingHom.fst R S)
+    Prod.fst_surjective, map_mul_of_surjective (f := RingHom.snd R S) Prod.snd_surjective]
+  simp only [map_fst_prod, map_snd_prod]
 
 /-- The powers of a product ideal are computed componentwise. -/
 theorem prod_pow (I : Ideal R) (J : Ideal S) (n : ℕ) : I.prod J ^ n = (I ^ n).prod (J ^ n) := by

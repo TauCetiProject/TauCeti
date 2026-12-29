@@ -98,6 +98,21 @@ private noncomputable def toPowerSeries : E →ₐ[ℤ[X]] A⟦X⟧ :=
     rintro ⟨_, n, rfl⟩
     simpa only [Algebra.ofId_apply, map_pow] using (isUnit_algebraMap_two A).pow n
 
+private theorem toPowerSeries_X :
+    toPowerSeries E A (algebraMap ℤ[X] E Polynomial.X) = PowerSeries.X := by
+  simp [PowerSeries.algebraMap_apply']
+
+/-- If `x = p / 2 ^ n`, the constant coefficient of the power series of `x` is `p(0) / 2 ^ n`. -/
+private theorem constantCoeff_toPowerSeries_mul {x : E} {p : ℤ[X]} {n : ℕ}
+    (hx : x * algebraMap ℤ[X] E 2 ^ n = algebraMap ℤ[X] E p) :
+    PowerSeries.constantCoeff (toPowerSeries E A x) * algebraMap ℤ A 2 ^ n =
+      algebraMap ℤ A (p.coeff 0) := by
+  have hc (q : ℤ[X]) :
+      PowerSeries.constantCoeff (algebraMap ℤ[X] A⟦X⟧ q) = algebraMap ℤ A (q.coeff 0) := by
+    simp [PowerSeries.algebraMap_apply', ← PowerSeries.coeff_zero_eq_constantCoeff_apply]
+  simpa only [map_mul, map_pow, AlgHom.commutes, hc, Polynomial.coeff_ofNat_zero] using
+    congr(PowerSeries.constantCoeff (toPowerSeries E A $hx))
+
 private theorem dvd_of_X_dvd_toPowerSeries (x : E) (hx : PowerSeries.X ∣ toPowerSeries E A x) :
     algebraMap ℤ[X] E Polynomial.X ∣ x := by
   obtain ⟨n, p, hp⟩ := IsLocalization.Away.surj (2 : ℤ[X]) x
@@ -105,31 +120,21 @@ private theorem dvd_of_X_dvd_toPowerSeries (x : E) (hx : PowerSeries.X ∣ toPow
     (IsLocalization.Away.algebraMap_isUnit (S := E) (2 : ℤ[X])).pow n
   rw [← hu.dvd_mul_right, hp]
   refine map_dvd _ (Polynomial.X_dvd_iff.2 ?_)
-  have h : PowerSeries.X ∣ algebraMap ℤ[X] A⟦X⟧ p := by
-    rw [← (toPowerSeries E A).commutes, ← hp, map_mul]
-    exact hx.mul_right _
-  rw [PowerSeries.X_dvd_iff, PowerSeries.algebraMap_apply',
-    ← PowerSeries.coeff_zero_eq_constantCoeff_apply, PowerSeries.coeff_map,
-    Polynomial.coeff_coe] at h
+  have h := constantCoeff_toPowerSeries_mul E A hp
+  rw [PowerSeries.X_dvd_iff.1 hx, zero_mul] at h
   exact (injective_iff_map_eq_zero _).1 (IsLocalization.injective A
-    (powers_le_nonZeroDivisors_of_noZeroDivisors (two_ne_zero (α := ℤ)))) _ h
+    (powers_le_nonZeroDivisors_of_noZeroDivisors (two_ne_zero (α := ℤ)))) _ h.symm
 
 private theorem exists_X_dvd_sub_toPowerSeries (y : A⟦X⟧) :
     ∃ x : E, PowerSeries.X ∣ y - toPowerSeries E A x := by
   obtain ⟨n, m, hm⟩ := IsLocalization.Away.surj (2 : ℤ) (PowerSeries.constantCoeff y)
   obtain ⟨x, hx⟩ := ((IsLocalization.Away.algebraMap_isUnit (S := E) (2 : ℤ[X])).pow n).dvd
     (a := algebraMap ℤ[X] E (Polynomial.C m))
-  refine ⟨x, ((isUnit_algebraMap_two A).pow n).dvd_mul_right.1 ?_⟩
-  have h : toPowerSeries E A x * algebraMap ℤ[X] A⟦X⟧ 2 ^ n =
-      algebraMap ℤ[X] A⟦X⟧ (Polynomial.C m) := by
-    rw [← (toPowerSeries E A).commutes, ← (toPowerSeries E A).commutes, hx, map_mul, map_pow,
-      mul_comm]
-  have hC (k : ℤ) : PowerSeries.constantCoeff (algebraMap ℤ[X] A⟦X⟧ (Polynomial.C k)) =
-      algebraMap ℤ A k := by
-    rw [PowerSeries.algebraMap_apply', Polynomial.coe_C, PowerSeries.map_C,
-      PowerSeries.constantCoeff_C]
-  have h2 : (2 : ℤ[X]) = Polynomial.C 2 := (map_ofNat Polynomial.C 2).symm
-  rw [sub_mul, h, h2, PowerSeries.X_dvd_iff, map_sub, map_mul, map_pow, hC, hC, hm, sub_self]
+  have h := constantCoeff_toPowerSeries_mul E A ((mul_comm _ _).trans hx.symm)
+  rw [Polynomial.coeff_C_zero, ← hm] at h
+  refine ⟨x, PowerSeries.X_dvd_iff.2 ?_⟩
+  rw [map_sub, sub_eq_zero]
+  exact ((IsLocalization.Away.algebraMap_isUnit (S := A) (2 : ℤ)).pow n).mul_right_cancel h.symm
 
 private theorem bijective_liftOfComplete_toPowerSeries {J : Ideal E}
     (hJ : J = Ideal.span {algebraMap ℤ[X] E Polynomial.X})
@@ -137,8 +142,7 @@ private theorem bijective_liftOfComplete_toPowerSeries {J : Ideal E}
     Function.Bijective (AdicCompletion.liftOfComplete (toPowerSeries E A : E →+* A⟦X⟧) h) := by
   subst hJ
   have hX : (toPowerSeries E A : E →+* A⟦X⟧) (algebraMap ℤ[X] E Polynomial.X) = PowerSeries.X := by
-    rw [RingHom.coe_coe, AlgHom.commutes, PowerSeries.algebraMap_apply', Polynomial.coe_X,
-      PowerSeries.map_X]
+    rw [RingHom.coe_coe, toPowerSeries_X]
   refine AdicCompletion.liftOfComplete_bijective_of_bijective_mod_regular _
     (by rw [Ideal.map_span, Set.image_singleton, hX]) ?_ (fun x hx ↦ ?_) fun y ↦ ?_
   · rw [hX]
@@ -158,8 +162,8 @@ noncomputable def completionAwayEquiv :
     (away (I := Ideal.span {Polynomial.X}) (2 : ℤ[X]) E D).completion ≃ₐ[ℤ[X]] A⟦X⟧ :=
   have h : ((Ideal.span {Polynomial.X}).map (algebraMap ℤ[X] E)).map
       (toPowerSeries E A : E →+* A⟦X⟧) ≤ Ideal.span {PowerSeries.X} := by
-    rw [Ideal.map_map, (toPowerSeries E A).comp_algebraMap, Ideal.map_span, Set.image_singleton,
-      PowerSeries.algebraMap_apply', Polynomial.coe_X, PowerSeries.map_X]
+    rw [Ideal.map_span, Set.image_singleton, Ideal.map_span, Set.image_singleton, RingHom.coe_coe,
+      toPowerSeries_X]
   have hc (p : ℤ[X]) : AdicCompletion.liftOfComplete (toPowerSeries E A : E →+* A⟦X⟧) h
       (algebraMap ℤ[X] _ p) = algebraMap ℤ[X] A⟦X⟧ p := by
     rw [IsScalarTower.algebraMap_apply ℤ[X] E, AdicCompletion.liftOfComplete_algebraMap,

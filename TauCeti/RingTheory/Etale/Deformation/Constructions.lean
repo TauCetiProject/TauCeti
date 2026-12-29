@@ -143,11 +143,9 @@ theorem reduceMap_snd :
 theorem reduceMap_prod (f : N.carrier →ₐ[B] L.carrier) (g : N.carrier →ₐ[B] M.carrier) :
     N.marking.reduceMap (L.prod M).marking (f.prod g) =
       (N.marking.reduceMap L.marking f).prod (N.marking.reduceMap M.marking g) := by
-  refine AlgHom.ext fun d ↦ Prod.ext ?_ ?_
-  · rw [← AlgHom.fst_apply (R := B ⧸ I), ← reduceMap_fst L M, ← AlgHom.comp_apply,
-      ← AlgEquiv.reduceMap_comp, AlgHom.fst_prod, AlgHom.prod_apply]
-  · rw [← AlgHom.snd_apply (R := B ⧸ I), ← reduceMap_snd L M, ← AlgHom.comp_apply,
-      ← AlgEquiv.reduceMap_comp, AlgHom.snd_prod, AlgHom.prod_apply]
+  refine AlgEquiv.reduceMap_eq_iff.2 fun b x ↦ ?_
+  rw [prod_marking_tmul]
+  simp
 
 private theorem map_refl_map_algebraMap_prod :
     (I.map (algebraMap B (L.prod M).carrier)).map
@@ -181,13 +179,8 @@ theorem completionProdEquiv_apply (hI : I.FG) (x : (L.prod M).completion) :
     L.completionProdEquiv M x =
       ((L.prod M).completionMap L hI (AlgHom.fst (B ⧸ I) D D') x,
         (L.prod M).completionMap M hI (AlgHom.snd (B ⧸ I) D D') x) := by
-  have h := congr($(AdicCompletion.toAlgHom_congrₐ AlgEquiv.refl
-    (map_refl_map_algebraMap_prod L M)) x)
-  rw [AlgEquiv.toAlgHom_apply] at h
-  rw [← reduceMap_fst L M, ← reduceMap_snd L M, completionMap_reduceMap, completionMap_reduceMap,
-    completionProdEquiv, AlgEquiv.trans_apply, h, AdicCompletion.prodEquiv_apply,
-    AdicCompletion.mapₐ_mapₐ, AdicCompletion.mapₐ_mapₐ]
-  simp only [AlgEquiv.refl_toAlgHom, AlgHom.comp_id]
+  rw [← reduceMap_fst L M, ← reduceMap_snd L M, completionMap_reduceMap, completionMap_reduceMap]
+  simp [completionProdEquiv, AdicCompletion.congrₐ_apply, AdicCompletion.prodEquiv_apply]
 
 /-- The marking of the completion of a product of lifts is the product of the markings of the
 completions. -/
@@ -243,9 +236,9 @@ theorem away_marking_tmul_algebraMap (b : B ⧸ I) (x : B) :
       algebraMap (B ⧸ I) D (b * Ideal.Quotient.mk I x) := by
   have h : b ⊗ₜ[B] algebraMap B E x = algebraMap (B ⧸ I) ((B ⧸ I) ⊗[B] E)
       (b * Ideal.Quotient.mk I x) := by
-    rw [Algebra.TensorProduct.algebraMap_apply, Algebra.algebraMap_self_apply,
-      ← Ideal.Quotient.algebraMap_eq, ← Algebra.commutes, ← Algebra.smul_def,
-      TensorProduct.smul_tmul, Algebra.algebraMap_eq_smul_one]
+    rw [Algebra.TensorProduct.algebraMap_apply, Algebra.algebraMap_eq_smul_one x,
+      ← TensorProduct.smul_tmul]
+    simp [Algebra.smul_def, mul_comm]
   rw [h, AlgEquiv.commutes]
 
 end Away
