@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.ConstantForm.Similitude
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Similitude
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Similitude.Basic
+import TauCeti.LinearAlgebra.Matrix.Congruence.Conjugation
 
 /-!
 # The symplectic similitude group scheme `GSp₂ₘ`
@@ -55,6 +56,10 @@ The multiplier has a section: the Siegel cocharacter `μ(r) = diag(1, …, 1, r,
 * `TauCeti.SymplecticSimilitude.pointsSubgroup` and
   `TauCeti.SymplecticSimilitude.pointsMulEquiv`: the group of points, natural in the value
   algebra (`TauCeti.SymplecticSimilitude.pointsMulEquiv_mapValue`).
+* `TauCeti.SymplecticSimilitude.JFin_mul_conj` and
+  `TauCeti.SymplecticSimilitude.conj_mul_JFin_mul_transpose_conj`: conjugation of a matrix `M` by a
+  similitude changes the form `Jₘ M` by a congruence and the multiplier, and preserves the
+  condition `M Jₘ Mᵀ = Jₘ`.
 * `TauCeti.SymplecticSimilitude.mk_diagonal_mem_pointsSubgroup_iff`: `(diag(x), c)` is a point
   exactly when the two entries of each hyperbolic pair multiply to `c`.
 * `TauCeti.SymplecticSimilitude.multiplierPoints` and
@@ -159,6 +164,22 @@ theorem mem_pointsSubgroup_iff' (p : GL (Fin (m + m)) A × Aˣ) :
   have := transpose_mul_JFin_mul_eq_smul (M := (p.1 : Matrix _ _ A)ᵀ) p.2
     (by rwa [Matrix.transpose_transpose])
   rwa [Matrix.transpose_transpose] at this
+
+/-- **Conjugation by a similitude and the form `Jₘ M`**: for a similitude `g` with matrix `h`
+and multiplier `r`, the matrix `Jₘ (h M h⁻¹)` is the congruate of `Jₘ M` along `h⁻¹`, times `r`. -/
+theorem JFin_mul_conj (g : pointsSubgroup R m A) (M : Matrix (Fin (m + m)) (Fin (m + m)) A) :
+    JFin m A * (g.val.1.val * M * g.val.1⁻¹.val) =
+      (g.val.2 : A) • (g.val.1⁻¹.valᵀ * (JFin m A * M) * g.val.1⁻¹.val) :=
+  mul_conj_eq_smul_of_transpose_mul_mul_eq_smul g.val.1.mul_inv
+    ((mem_pointsSubgroup_iff' _).1 g.property) M
+
+/-- **Similitudes conjugate matrices preserving `Jₘ` to matrices preserving `Jₘ`.** -/
+theorem conj_mul_JFin_mul_transpose_conj (g : pointsSubgroup R m A)
+    {M : Matrix (Fin (m + m)) (Fin (m + m)) A} (hM : M * JFin m A * Mᵀ = JFin m A) :
+    g.val.1.val * M * g.val.1⁻¹.val * JFin m A * (g.val.1.val * M * g.val.1⁻¹.val)ᵀ = JFin m A :=
+  conj_mul_mul_transpose_conj g.val.1.mul_inv
+    (by simpa only [Subgroup.coe_inv, Prod.fst_inv] using
+      (mem_pointsSubgroup_iff _).1 (g⁻¹).property) hM
 
 /-- **Diagonal similitudes**: `(diag(x), c)` lies in `GSp₂ₘ(A)` exactly when the entries
 `x_i` and `x_(m+i)` of each hyperbolic pair multiply to `c`. This is the `JFin` counterpart of
