@@ -72,8 +72,6 @@ base field here need not be, so the pairing below takes its values in the top fi
 * `TauCeti.exists_pow_eq_kummerField`, `TauCeti.exists_pow_eq_kummerField_range_units`:
   `K(Δ^{1/n})` contains `n`-th roots of the elements of `Δ` if `E` does, also when `Δ` is the image
   of the units of a ring over which `K` is an algebra.
-* `TauCeti.exists_pow_eq_algebraMap_of_forall_isUnit`: for `n ≠ 0`, if the units of a field have
-  `n`-th roots in an algebra over it, so have all its elements.
 * `TauCeti.adjoin_pow_eq_algebraMap_kummerField_eq_top`: `K(Δ^{1/n})` is generated over `K` by
   the `n`-th roots of elements of `Δ` that it contains.
 * `AlgEquiv.exists_pow_eq_one_forall_pow_apply_eq`: the powers `σ ^ k` multiply an `n`-th root of an
@@ -280,16 +278,6 @@ theorem exists_pow_eq_kummerField_range_units {R : Type*} [CommSemiring R] [Alge
       rintro _ ⟨u, rfl⟩
       simpa [← IsScalarTower.algebraMap_apply R K E] using hroots u u.isUnit)
   simpa [← IsScalarTower.algebraMap_apply R K] using h _ ⟨ha.unit, rfl⟩
-
-/-- If every unit of a field `F` has an `n`-th root in an `F`-algebra `A`, for `n ≠ 0`, so has every
-element of `F`: the remaining element `0` is its own `n`-th root. -/
-theorem exists_pow_eq_algebraMap_of_forall_isUnit {F A : Type*} [Semifield F] [Semiring A]
-    [Algebra F A] (hn : n ≠ 0)
-    (hroots : ∀ a : F, IsUnit a → ∃ x : A, x ^ n = algebraMap F A a) (a : F) :
-    ∃ x : A, x ^ n = algebraMap F A a := by
-  rcases eq_or_ne a 0 with rfl | ha
-  · exact ⟨0, by rw [map_zero, zero_pow hn]⟩
-  · exact hroots a ha.isUnit
 
 /-- The Kummer field `K(Δ^{1/n})` is generated over `K` by the `n`-th roots of the elements of `Δ`
 that it contains, viewed as elements of `K(Δ^{1/n})` itself. -/

@@ -149,7 +149,7 @@ noncomputable def powerClassMulEquivProd (h : m.Coprime n) :
   .ofBijective ((powerClassReduce (Nat.dvd_mul_right m n)).prod
     (powerClassReduce (Nat.dvd_mul_left n m))) <| by
     refine ⟨fun x y hxy ↦ (powerClassReduce_eq_and_powerClassReduce_eq_iff h.lcm_eq_mul _ _).1
-      (Prod.ext_iff.1 hxy), fun ⟨x, y⟩ ↦ ?_⟩
+      (by simpa only [MonoidHom.prod_apply, Prod.mk.injEq] using hxy), fun ⟨x, y⟩ ↦ ?_⟩
     obtain ⟨a, rfl⟩ := powerClassHom_surjective G m x
     obtain ⟨b, rfl⟩ := powerClassHom_surjective G n y
     have huv : (m : ℤ) * m.gcdA n + n * m.gcdB n = 1 := by

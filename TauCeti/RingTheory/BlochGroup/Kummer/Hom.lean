@@ -8,8 +8,8 @@ module
 public import TauCeti.Algebra.Ring.CyclicDilog.KummerValue
 public import TauCeti.RingTheory.BlochGroup.ModifiedBloch.Basic
 import Mathlib.Tactic.FieldSimp
+import TauCeti.Algebra.Group.Units.PowEq
 import TauCeti.Algebra.Ring.CyclicDilog.FiveTerm
-import TauCeti.FieldTheory.Kummer.Degree
 
 /-!
 # The Kummer homomorphism on pre-Bloch groups
@@ -401,8 +401,8 @@ theorem powerClassMap_kummerHom {F' E' : Type*} [Field F'] [Field E'] [Algebra F
   DFunLike.congr_fun (hom_ext (f := (powerClassMap n _).toAdditive.comp (kummerHom hn hζ hE))
     (g := (kummerHom hn _ hE').comp (map f)) fun X => by
       simpa using powerClassMap_projKummerValueOfPow (X := X) hζ hfg fun a _ =>
-        ⟨exists_pow_eq_algebraMap_of_forall_isUnit hn.pos.ne' hE a,
-          exists_pow_eq_algebraMap_of_forall_isUnit hn.pos.ne' hE (1 - a)⟩) z
+        ⟨exists_pow_eq_map_of_forall_isUnit hn.pos.ne' hE a,
+          exists_pow_eq_map_of_forall_isUnit hn.pos.ne' hE (1 - a)⟩) z
 
 /-- **Reducing the order of the Kummer homomorphism.** For `m ∣ n` with `n` odd and a primitive
 `n`-th root of unity `ζ`, the Kummer homomorphism of order `n` at `ζ` reduces modulo `m`-th powers
@@ -417,8 +417,8 @@ theorem powerClassReduce_kummerHom {m : ℕ} (hn : Odd n) (h : m ∣ n) (hζ : I
   DFunLike.congr_fun (hom_ext (f := (powerClassReduce h).toAdditive.comp
     (kummerHom hn hζ.pow_eq_one hE)) fun X ↦ by
       simpa using powerClassReduce_projKummerValueOfPow (X := X) h hζ fun a _ ↦
-        ⟨exists_pow_eq_algebraMap_of_forall_isUnit hn.pos.ne' hE a,
-          exists_pow_eq_algebraMap_of_forall_isUnit hn.pos.ne' hE (1 - a)⟩) z
+        ⟨exists_pow_eq_map_of_forall_isUnit hn.pos.ne' hE a,
+          exists_pow_eq_map_of_forall_isUnit hn.pos.ne' hE (1 - a)⟩) z
 
 /-- **Changing the root of unity.** For `a * b ≡ 1 [MOD n]`, the Kummer homomorphism at `ζ ^ a` is
 `b` times the Kummer homomorphism at `ζ`. -/

@@ -56,6 +56,7 @@ namespace TauCeti
 variable {F L E : Type*} [Field F] [Field L] [Field E] [Algebra F L] [Algebra F E] [Algebra L E]
   [IsScalarTower F L E] {n : ℕ} [NeZero n] {ζ : L}
 
+omit [NeZero n] in
 /-- **Reducing the order of an eigenclass.** For `m ∣ n`, if `Gal(L/F)` acts on a class in
 `Lˣ ⧸ (Lˣ)ⁿ` through a character `χ` with values in `(ℤ/n)ˣ`, it acts on the reduction of the class
 in `Lˣ ⧸ (Lˣ)ᵐ` through the reduction of `χ` modulo `m`. -/
@@ -66,8 +67,9 @@ theorem powerClassReduce_mem_charEigenspace {m : ℕ} (h : m ∣ n) {χ : Gal(L/
       (powerClassRepresentation (K := F) (L := L) m).charEigenspace ((ZMod.unitsMap h).comp χ) := by
   refine (mem_charEigenspace_iff _ _).2 fun σ ↦ ?_
   have hσ := congr((powerClassReduce h).toAdditive $((mem_charEigenspace_iff _ _).1 hy σ))
-  rw [ZMod.smul_eq_val_nsmul, map_nsmul, ZMod.val_nsmul_eq_unitsMap_smul h, Units.smul_def] at hσ
-  rw [MonoidHom.comp_apply, ← hσ]
+  -- An integer representing `χ σ` also represents its reduction, at every order including zero.
+  rw [← ZMod.intCast_zmod_cast (χ σ : ZMod n), Int.cast_smul_eq_zsmul, map_zsmul] at hσ
+  rw [MonoidHom.comp_apply, ZMod.unitsMap_val, ← ZMod.intCast_cast, Int.cast_smul_eq_zsmul, ← hσ]
   simp [powerClassMap_powerClassReduce]
 
 section Reduction
