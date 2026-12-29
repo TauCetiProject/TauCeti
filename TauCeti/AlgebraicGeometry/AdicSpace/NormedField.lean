@@ -55,9 +55,15 @@ noncomputable def fieldPairRestriction (S : Pair L) :
       ofPair S (isSheafyForEveryPresentation_of_isStronglyNoetherian S.isRingOfIntegralElements) :=
   comapOfPair _ _ S.toPowerBounded
 
+/-- Restricting the maximal pair leaves its spectrum unchanged. -/
+@[simp]
+theorem fieldPairRestriction_powerBounded :
+    fieldPairRestriction (Pair.powerBounded L) = 𝟙 _ := by
+  simp [fieldPairRestriction]
+
 /-- The ring map of the restriction is the identity on the field. -/
 @[simp]
-theorem fieldPairRestriction_toRingHom (S : Pair L) :
+theorem ofPairHomEquiv_fieldPairRestriction (S : Pair L) :
     (ofPairHomEquiv _ _ (fieldPairRestriction S)).toRingHom = RingHom.id L := by
   simp [fieldPairRestriction]
 
