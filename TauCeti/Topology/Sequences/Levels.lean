@@ -11,40 +11,41 @@ public import Mathlib.Topology.Instances.Real.Lemmas
 /-!
 # Selecting the levels of a broken limit
 
-A sequence of Floer cylinders that breaks is normalized by shifts `σ_0 ≤ σ_1 ≤ ⋯ ≤ σ_m`, one for
-each regular action value between its end actions, and the translates at each shift converge to a
-limit `g_i`. Two consecutive limits are related in one of two ways: either the difference of
-their shifts converges, and `g_(i+1)` is a translate of `g_i`, or it tends to infinity, and the
-two limits are joined at an orbit along a neck. The levels of the broken limit are obtained by
-keeping one limit out of each run of translates
-(`TauCeti.Floer.exists_levels_of_translate_or_neck`).
+A sequence that breaks, such as a sequence of connecting orbits of a flow or of Floer cylinders, is
+normalized by shifts `σ_0 ≤ σ_1 ≤ ⋯ ≤ σ_m`, one for each regular value between its end values,
+and the translates at each shift converge to a limit `g_i`. Two consecutive limits are related in
+one of two ways: either the difference of their shifts converges, and `g_(i+1)` is a translate of
+`g_i`, or it tends to infinity, and the two limits are joined at a rest point along a neck. The
+levels of the broken limit are obtained by keeping one limit out of each run of translates
+(`TauCeti.exists_levels_of_translate_or_neck`).
 
-This step is pure bookkeeping: it does not use the Floer equation. The limits are elements of any
-type `α`, and the orbits elements of any type `β`, with relations `S g x` (`g` starts at `x`),
-`T g x` (`g` ends at `x`) and a predicate `P` on orbits. The only property of translates that is
+This step is pure bookkeeping: it uses no dynamics. The limits are elements of any type `α`, and
+the rest points elements of any type `β`, with relations `S g x` (`g` starts at `x`), `T g x`
+(`g` ends at `x`) and a predicate `P` on rest points. The only property of translates that is
 used is that a limit starting at `x` has translates starting at `x`. So the lemma applies to
-Floer trajectories in a symplectic vector space, where the ends are uniform limits of loops, as
-well as to Floer cylinders in a manifold, whose loops converge after an embedding.
+orbits of a flow on a compact space, to Floer trajectories in a symplectic vector space, where the
+ends are uniform limits of loops, and to Floer cylinders in a manifold, whose loops converge after
+an embedding.
 
 ## Main results
 
-* `TauCeti.Floer.exists_levels_of_translate_or_neck`: keeping one limit out of each run of
-  translates gives a chain of levels from the start orbit to the end orbit, with diverging
-  differences of shifts between consecutive levels.
+* `TauCeti.exists_levels_of_translate_or_neck`: keeping one limit out of each run of translates
+  gives a chain of levels from the start to the end, with diverging differences of shifts between
+  consecutive levels.
 -/
 
 public section
 
 open Filter Topology
 
-namespace TauCeti.Floer
+namespace TauCeti
 
 /-- **Keeping one limit out of each run of translates.** Let `g_0, …, g_m` be limits normalized by
 shifts `σ_i`, such that `g_0` starts at `x₀` and `g_m` ends at `x₁`, and any two consecutive ones
 are either translates of each other, with converging difference of shifts, so that `g_(i+1)`
-starts wherever `g_i` does, or meet at an orbit `x` with `P x`, with diverging difference of
+starts wherever `g_i` does, or meet at a point `x` with `P x`, with diverging difference of
 shifts. Then some of the `g_i`, the levels `g_(r_0), …, g_(r_ℓ)`, form a chain from `x₀` to `x₁`
-through orbits `y_j` with `P (y j)`, with diverging differences of shifts between consecutive
+through points `y_j` with `P (y j)`, with diverging differences of shifts between consecutive
 levels; the first level is a bounded shift away from `g_0`. -/
 theorem exists_levels_of_translate_or_neck {α β : Type*} {P : β → Prop} {S T : α → β → Prop} :
     ∀ (m : ℕ) (σ : Fin (m + 1) → ℕ → ℝ) (g : Fin (m + 1) → α) (x₀ x₁ : β),
@@ -91,4 +92,4 @@ theorem exists_levels_of_translate_or_neck {α β : Type*} {P : β → Prop} {S 
         ring
       · simpa only [Fin.cons_succ, ← Fin.succ_castSucc] using hdiv j
 
-end TauCeti.Floer
+end TauCeti
