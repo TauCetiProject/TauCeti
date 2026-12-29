@@ -34,7 +34,9 @@ of `TauCeti.UnitizationKZero.unitalEquiv`.
   `A`.
 * `TauCeti.UnitizationKOne.unitalEquiv`: `K₁(A) ≃* π₀GL_∞(A)` for unital `A`.
 * `TauCeti.UnitizationKOne.ofUnits`: the class in `K₁(A)` of a unit of a unital algebra `A`. It is
-  natural in `A` (`TauCeti.UnitizationKOne.map_ofUnits`).
+  natural in `A` (`TauCeti.UnitizationKOne.map_ofUnits`), and a star homomorphism that need not be
+  unital sends the class of `u` to the class of `1 + φ (u - 1)`
+  (`TauCeti.UnitizationKOne.map_ofUnits_of_coe_eq`).
 
 ## References
 
@@ -196,6 +198,23 @@ theorem map_ofUnits (φ : A →⋆ₐ[ℂ] B) (u : Aˣ) :
   congr 1
   ext i j
   simp [Subsingleton.elim i j]
+
+/-- **The class of a unit under a star homomorphism that need not be unital**: `φ : A → B` sends
+the class of `u` to the class of `1 + φ (u - 1)`. -/
+theorem map_ofUnits_of_coe_eq (φ : A →⋆ₙₐ[ℂ] B) {u : Aˣ} {v : Bˣ}
+    (hv : (v : B) = 1 + φ (u - 1)) : map φ (ofUnits ℂ A u) = ofUnits ℂ B v := by
+  let w : (Unitization ℂ A)ˣ := Units.map (Unitization.prodAlgEquiv ℂ A).symm.toMonoidHom
+    (MulEquiv.prodUnits.symm (u, 1))
+  have hw : (w : Unitization ℂ A) = 1 + ((u - 1 : A) : Unitization ℂ A) := by
+    apply (Unitization.prodAlgEquiv ℂ A).injective
+    ext <;> simp [w, MulEquiv.prodUnits]
+  refine Subtype.ext ?_
+  rw [coe_map_of_mk_eq φ (coe_ofUnits hw).symm,
+    coe_ofUnits (w := Units.map (Unitization.starMap φ : Unitization ℂ A →* Unitization ℂ B) w)]
+  · congr 1
+    ext i j : 2
+    simp [Subsingleton.elim i j]
+  · simp [hw, hv]
 
 end CStarAlgebra
 
