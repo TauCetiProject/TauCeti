@@ -9,6 +9,7 @@ public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.PrincipalBranch.B
 import Mathlib.Analysis.Complex.AbsMax
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.PrincipalBranch.Connection
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.PrincipalBranch.Transformations
+import TauCeti.Analysis.SpecialFunctions.Pow.Complex.SlitPlaneZero
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.ComplexLevelSet
 
 /-!
@@ -18,8 +19,8 @@ Write `𝐅(a, b; c; z) = Complex.regularizedGaussHypergeometric a b c z` for th
 the regularized Gauss function on the cut plane `1 - z ∈ slitPlane`, and
 `F(a, b; c; z) = Γ(c) 𝐅(a, b; c; z) = Complex.gaussHypergeometric a b c z`. The value of these
 functions at `z = 1` itself is a junk `0`; this file describes their behaviour as `z → 1` inside
-the cut plane, in every direction, which contains DLMF's real limits `z → 1⁻`. With
-`s = c - a - b`:
+the cut plane, in every direction, which contains DLMF's real limits `z → 1⁻`
+(`Complex.tendsto_ofReal_nhdsLT_one`). With `s = c - a - b`:
 
 * if `Re s > 0`, then `𝐅(a, b; c; z) → Γ(s) / (Γ(c - a) Γ(c - b))`, the value of Mathlib's series
   at `1` given by Gauss's summation theorem (DLMF 15.4.20);
@@ -166,15 +167,11 @@ theorem tendsto_regularizedGaussHypergeometric_one (h : 0 < (c - a - b).re) :
     ((continuousOn_unitArgumentExpansion a b).mono
       (prod_mono subset_rfl fun c' hc' => ⟨hs c' hc', hre (sphere_subset_closedBall hc')⟩))
     ⟨mem_ball_self one_pos, Or.inr rfl⟩ (Metric.dist_mem_uniformity (half_pos hδ))
-  have hw : Tendsto (fun z : ℂ => 1 - z) (𝓝[{z | 1 - z ∈ slitPlane}] 1) (𝓝[slitPlane] 0) := by
-    refine tendsto_nhdsWithin_iff.2 ⟨?_, self_mem_nhdsWithin⟩
-    have h₁ : Tendsto (fun z : ℂ => 1 - z) (𝓝 1) (𝓝 (1 - 1)) := (continuous_sub_left 1).tendsto 1
-    rw [sub_self] at h₁
-    exact h₁.mono_left nhdsWithin_le_nhds
   have hv' : {z : ℂ | 1 - z ∈ v} ∈ 𝓝[{z | 1 - z ∈ slitPlane}] 1 :=
-    hw.mono_right (nhdsWithin_le_of_mem (inter_mem
-      (mem_nhdsWithin_of_mem_nhds (ball_mem_nhds 0 one_pos))
-      (mem_of_superset self_mem_nhdsWithin subset_union_left))) hv
+    tendsto_one_sub_nhdsWithin_setOf_one_sub_mem_slitPlane.mono_right
+      (nhdsWithin_le_of_mem (inter_mem
+        (mem_nhdsWithin_of_mem_nhds (ball_mem_nhds 0 one_pos))
+        (mem_of_superset self_mem_nhdsWithin subset_union_left))) hv
   filter_upwards [hv', self_mem_nhdsWithin,
     nhdsWithin_le_nhds (isOpen_slitPlane.mem_nhds one_mem_slitPlane)] with z hzv hz₁ hz₀
   -- The maximum principle in `c'` on the disk bounded by the circle.
@@ -226,34 +223,6 @@ theorem tendsto_gaussHypergeometric_div_one_sub_cpow (h : (c - a - b).re < 0) :
   exact ((tendsto_regularizedGaussHypergeometric_div_one_sub_cpow h).const_mul (Gamma c)).congr
     fun z => by rw [gaussHypergeometric_def]; ring
 
-/-- Near `w = 0`, the increment of `𝐅(a, b; c; ·)` is small against `w ^ s` when `Re s < 1`,
-since it is `O(‖w‖)` while `‖w ^ (-s)‖ ≤ e^{π |Im s|} ‖w‖^{-Re s}` off the cut. -/
-private theorem tendsto_regularizedGaussHypergeometric_sub_zero_div_cpow (a b c : ℂ) {s : ℂ}
-    (hs : s.re < 1) :
-    Tendsto (fun w => (regularizedGaussHypergeometric a b c w -
-        regularizedGaussHypergeometric a b c 0) / w ^ s) (𝓝[slitPlane] 0) (𝓝 0) := by
-  obtain ⟨C, hC⟩ := ((analyticOnNhd_regularizedGaussHypergeometric a b c 0 (by simp)
-    ).differentiableAt.isBigO_sub).bound
-  refine squeeze_zero_norm' (a := fun w => C * Real.exp (π * |s.im|) * ‖w‖ ^ (1 - s.re)) ?_ ?_
-  · filter_upwards [nhdsWithin_le_nhds hC, self_mem_nhdsWithin] with w hw hw₀
-    have hw₀' : w ≠ 0 := slitPlane_ne_zero hw₀
-    have hpos : 0 < ‖w‖ := norm_pos_iff.mpr hw₀'
-    simp only [sub_zero] at hw
-    have harg : Real.exp (arg w * s.im) ≤ Real.exp (π * |s.im|) :=
-      Real.exp_le_exp.mpr ((le_abs_self _).trans (by rw [abs_mul]; gcongr; exact abs_arg_le_pi w))
-    rw [norm_div, norm_cpow_of_ne_zero hw₀', div_div_eq_mul_div, Real.rpow_sub hpos,
-      Real.rpow_one]
-    calc ‖regularizedGaussHypergeometric a b c w - regularizedGaussHypergeometric a b c 0‖ *
-          Real.exp (arg w * s.im) / ‖w‖ ^ s.re
-        ≤ C * ‖w‖ * Real.exp (π * |s.im|) / ‖w‖ ^ s.re := by
-          gcongr
-          exact (norm_nonneg _).trans hw
-      _ = C * Real.exp (π * |s.im|) * (‖w‖ / ‖w‖ ^ s.re) := by ring
-  · have h₀ : Tendsto (fun w : ℂ => ‖w‖) (𝓝[slitPlane] 0) (𝓝 0) := by
-      simpa using (continuous_norm.tendsto (0 : ℂ)).mono_left nhdsWithin_le_nhds
-    simpa [Real.zero_rpow (sub_pos.mpr hs).ne'] using
-      (h₀.rpow_const (Or.inr (sub_pos.mpr hs).le)).const_mul (C * Real.exp (π * |s.im|))
-
 /-- DLMF 15.4.22 where `c - a - b` is not an integer: the next term of the connection formula. -/
 private theorem tendsto_regularizedGaussHypergeometric_sub_div_one_sub_cpow_of_sin_ne_zero
     (hre : (c - a - b).re < 1) (hsin : sin (π * (c - a - b)) ≠ 0) :
@@ -261,35 +230,27 @@ private theorem tendsto_regularizedGaussHypergeometric_sub_div_one_sub_cpow_of_s
         Gamma (c - a - b) / (Gamma (c - a) * Gamma (c - b))) / (1 - z) ^ (c - a - b))
       (𝓝[{z | 1 - z ∈ slitPlane}] 1) (𝓝 (Gamma (a + b - c) / (Gamma a * Gamma b))) := by
   have hs₀ : c - a - b ≠ 0 := fun h₀ => hsin (by rw [h₀, mul_zero, sin_zero])
-  have hw : Tendsto (fun z : ℂ => 1 - z) (𝓝[{z | 1 - z ∈ slitPlane}] 1) (𝓝[slitPlane] 0) := by
-    refine tendsto_nhdsWithin_iff.2 ⟨?_, self_mem_nhdsWithin⟩
-    have h₁ : Tendsto (fun z : ℂ => 1 - z) (𝓝 1) (𝓝 (1 - 1)) := (continuous_sub_left 1).tendsto 1
-    rw [sub_self] at h₁
-    exact h₁.mono_left nhdsWithin_le_nhds
   -- The limit of the right side of the connection formula, after subtracting its value at `0`
   -- and dividing by the power.
   have hG (a b c : ℂ) : Tendsto (regularizedGaussHypergeometric a b c) (𝓝[slitPlane] 0)
       (𝓝 (Gamma c)⁻¹) := by
     simpa using ((analyticOnNhd_regularizedGaussHypergeometric a b c 0 (by simp)
       ).continuousAt.tendsto).mono_left nhdsWithin_le_nhds
-  have hlim := ((((tendsto_regularizedGaussHypergeometric_sub_zero_div_cpow a b
-    (a + b - c + 1) hre).const_mul (Gamma (c - a) * Gamma (c - b))⁻¹).sub
+  have hlim := (((((analyticOnNhd_regularizedGaussHypergeometric a b (a + b - c + 1) 0
+    (by simp)).differentiableAt.tendsto_sub_div_cpow_nhdsWithin_slitPlane hre).const_mul
+      (Gamma (c - a) * Gamma (c - b))⁻¹).sub
       ((hG (c - a) (c - b) (c - a - b + 1)).const_mul (Gamma a * Gamma b)⁻¹)).const_mul
-        (π / sin (π * (c - a - b)))).comp hw
+        (π / sin (π * (c - a - b)))).comp tendsto_one_sub_nhdsWithin_setOf_one_sub_mem_slitPlane
   have hval : π / sin (π * (c - a - b)) * ((Gamma (c - a) * Gamma (c - b))⁻¹ * 0 -
       (Gamma a * Gamma b)⁻¹ * (Gamma (c - a - b + 1))⁻¹) =
         Gamma (a + b - c) / (Gamma a * Gamma b) := by
-    have hneg : π * (c - (c - a) - (c - b)) = -(π * (c - a - b)) := by ring
-    have hs₀' : c - (c - a) - (c - b) ≠ 0 := by
-      rw [show c - (c - a) - (c - b) = -(c - a - b) by ring, neg_ne_zero]
-      exact hs₀
-    have h := unitArgumentExpansion_zero (a := c - a) (b := c - b) (c := c)
-      (by rw [hneg, sin_neg, neg_ne_zero]; exact hsin)
-    rw [unitArgumentExpansion, zero_cpow hs₀', zero_mul, zero_mul, sub_zero,
-      regularizedGaussHypergeometric_zero, hneg, sin_neg, div_neg,
-      show c - (c - a) - (c - b) = a + b - c by ring,
-      show c - a + (c - b) - c + 1 = c - a - b + 1 by ring, sub_sub_cancel, sub_sub_cancel] at h
-    rw [← h]
+    -- The reflection formula `Γ(-s) Γ(1 + s) = -π / sin (π s)`.
+    have h := Gamma_mul_Gamma_one_sub (-(c - a - b))
+    rw [mul_neg, sin_neg, show -(c - a - b) = a + b - c by ring,
+      show 1 - (a + b - c) = c - a - b + 1 by ring] at h
+    have hΓ : Gamma (c - a - b + 1) ≠ 0 := fun h₀ => div_ne_zero
+      (ofReal_ne_zero.mpr Real.pi_ne_zero) (neg_ne_zero.mpr hsin) (by rw [← h, h₀, mul_zero])
+    rw [← mul_div_cancel_right₀ (Gamma (a + b - c)) hΓ, h]
     ring
   rw [hval] at hlim
   refine hlim.congr' ?_
