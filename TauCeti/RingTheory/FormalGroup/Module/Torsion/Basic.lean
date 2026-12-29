@@ -248,8 +248,8 @@ namespace TorsionAlgebra
 `X`, of dimension `q ^ (h m)` (`TauCeti.FormalModule.TorsionAlgebra.powerBasis_dim`). -/
 def powerBasis (hπ : Irreducible π) (hρ : ρ.height ≠ ⊤) (m : ℕ) :
     PowerBasis R (ρ.TorsionAlgebra (π ^ m)) :=
-  (isWeierstrassFactorization_weierstrassDistinguished_weierstrassUnit
-    (ρ.map_residue_act_pow_ne_zero hπ hρ m)).powerBasis.map (KernelAlgebra.equivQuotient _).symm
+  have := ρ.isIsogeny_act hρ (pow_ne_zero m hπ.ne_zero)
+  KernelAlgebra.powerBasis _
 
 @[simp]
 theorem powerBasis_gen (hπ : Irreducible π) (hρ : ρ.height ≠ ⊤) (m : ℕ) :

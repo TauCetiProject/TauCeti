@@ -74,6 +74,14 @@ namespace AdicPoint
 variable (F : FormalGroup R) (I : Ideal R) {S T U : Type*}
   [CommRing S] [Algebra R S] [CommRing T] [Algebra R T] [CommRing U] [Algebra R U]
 
+/-- The zero point. The algebra `S` need not be complete. -/
+instance : Zero (F.AdicPoint I S) where
+  zero := ⟨0, zero_mem _⟩
+
+variable {F I} in
+@[simp]
+theorem val_zero : (0 : F.AdicPoint I S).val = 0 := (rfl)
+
 section Topology
 
 variable [UniformSpace S] [IsUniformAddGroup S] [IsTopologicalRing S]
@@ -92,15 +100,33 @@ end Topology
 
 variable [IsAdicComplete I S] [IsAdicComplete I T] [IsAdicComplete I U]
 
-/-- The points of `F` in an `I`-adically complete algebra form a group under
-`x +_F y = F(x, y)`. -/
-@[no_expose]
-instance : AddGroup (F.AdicPoint I S) :=
+/-- The group structure on `F.AdicPoint I S` transported from the topologically nilpotent points for
+the `I S`-adic topology. -/
+@[instance_reducible]
+private def addGroupAux : AddGroup (F.AdicPoint I S) :=
   letI : WithIdeal S := ⟨I.map (algebraMap R S)⟩
   have hS : IsAdic (I.map (algebraMap R S)) := WithIdeal.isAdic S
   haveI := (hS.isAdicComplete_iff_completeSpace_and_t2Space.mp ‹_›).1
   haveI := (hS.isAdicComplete_iff_completeSpace_and_t2Space.mp ‹_›).2
   (equivTopNilpotentPoint F I hS).addGroup
+
+/-- The sum `x +_F y = F(x, y)` of two points. -/
+@[no_expose]
+instance : Add (F.AdicPoint I S) := (addGroupAux F I).toAdd
+
+/-- The negative of a point, the value of the formal inverse of `F`. -/
+@[no_expose]
+instance : Neg (F.AdicPoint I S) := (addGroupAux F I).toNeg
+
+/-- The points of `F` in an `I`-adically complete algebra form a group under
+`x +_F y = F(x, y)`, with the zero point as neutral element. -/
+instance : AddGroup (F.AdicPoint I S) where
+  add_assoc := by exact (addGroupAux F I).add_assoc
+  zero_add := by exact (addGroupAux F I).zero_add
+  add_zero := by exact (addGroupAux F I).add_zero
+  nsmul := nsmulRec
+  zsmul := zsmulRec
+  neg_add_cancel := by exact (addGroupAux F I).neg_add_cancel
 
 variable {F I}
 
@@ -128,9 +154,6 @@ theorem val_toTopNilpotentPoint [UniformSpace S] [IsUniformAddGroup S] [IsTopolo
 theorem val_toTopNilpotentPoint_symm [UniformSpace S] [IsUniformAddGroup S] [IsTopologicalRing S]
     [CompleteSpace S] [T2Space S] [IsLinearTopology S S] (hS : IsAdic (I.map (algebraMap R S)))
     (x : F.TopNilpotentPoint S) : ((toTopNilpotentPoint (F := F) hS).symm x).val = x.val := (rfl)
-
-@[simp]
-theorem val_zero : (0 : F.AdicPoint I S).val = 0 := (rfl)
 
 /-- The points of a commutative formal group law form a commutative group. -/
 instance [F.IsComm] : AddCommGroup (F.AdicPoint I S) where
