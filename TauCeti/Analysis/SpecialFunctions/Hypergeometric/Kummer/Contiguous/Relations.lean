@@ -44,6 +44,10 @@ The other identities follow from the relations already on hand,
   `Complex.regularizedHGFun_singleton_contiguous_diagonal` (13.3.13): regularized forms.
 * `Complex.Gamma_mul_regularizedHGFun_singleton_contiguous_upper` and its companions: the
   relations DLMF 13.3.1–13.3.6 and 13.3.13 for `Γ(b) 𝐌(a, b, z)`.
+* `Complex.Gamma_mul_regularizedHGFun_singleton_sub_mul`,
+  `Complex.Gamma_mul_regularizedHGFun_singleton_sub_mul_add_one_left`: the relations between
+  `M(a, b, z)`, `M(a + 1, b + 2, z)` and `M(a, b + 1, z)` or `M(a + 1, b + 1, z)`, which give the
+  continued fraction of DLMF 13.5.1.
 * `Complex.iteratedDeriv_regularizedHGFun_singleton`: `(d/dz)ⁿ 𝐌(a, b, z) = (a)ₙ 𝐌(a + n, b + n, z)`
   (DLMF 13.3.16).
 * `Complex.iterate_mul_deriv_mul_cpow_mul_regularizedHGFun_singleton` (DLMF 13.3.17),
@@ -204,6 +208,36 @@ theorem Gamma_mul_regularizedHGFun_singleton_contiguous_diagonal (a : ℂ) {b : 
     (b + 1) * Gamma (b + 1) * regularizedHGFun_singleton_contiguous_diagonal a b z +
     (a + 1) * z * regularizedHGFun {a + 2} {b + 2} z * hΓ +
     (b + 1) * regularizedHGFun {a} {b} z * Gamma_add_one b hb₀
+
+/-- The relation `b (b + 1) (M(a, b, z) − M(a, b + 1, z)) = a z M(a + 1, b + 2, z)` for
+`M(a, b, z) = Γ(b) 𝐌(a, b, z)` and `b ≠ 0, −1`, the form of
+`Complex.regularizedHGFun_singleton_sub_mul` for the function `M`. -/
+theorem Gamma_mul_regularizedHGFun_singleton_sub_mul (a : ℂ) {b : ℂ} (hb₀ : b ≠ 0)
+    (hb₁ : b ≠ -1) (z : ℂ) :
+    b * (b + 1) * (Gamma b * regularizedHGFun {a} {b} z -
+        Gamma (b + 1) * regularizedHGFun {a} {b + 1} z) =
+      a * z * (Gamma (b + 2) * regularizedHGFun {a + 1} {b + 2} z) := by
+  have hΓ := Gamma_add_one (b + 1) fun h => hb₁ (by linear_combination h)
+  linear_combination (norm := ring_nf)
+    b * (b + 1) * Gamma b * regularizedHGFun_singleton_sub_mul a b z -
+    a * z * regularizedHGFun {a + 1} {b + 2} z * hΓ -
+    (b * (b + 1) * regularizedHGFun {a} {b + 1} z +
+      a * z * (b + 1) * regularizedHGFun {a + 1} {b + 2} z) * Gamma_add_one b hb₀
+
+/-- The relation `b (b + 1) (M(a, b, z) − M(a + 1, b + 1, z)) = (a − b) z M(a + 1, b + 2, z)` for
+`M(a, b, z) = Γ(b) 𝐌(a, b, z)` and `b ≠ 0, −1`, the form of
+`Complex.regularizedHGFun_singleton_sub_mul_add_one_left` for the function `M`. -/
+theorem Gamma_mul_regularizedHGFun_singleton_sub_mul_add_one_left (a : ℂ) {b : ℂ} (hb₀ : b ≠ 0)
+    (hb₁ : b ≠ -1) (z : ℂ) :
+    b * (b + 1) * (Gamma b * regularizedHGFun {a} {b} z -
+        Gamma (b + 1) * regularizedHGFun {a + 1} {b + 1} z) =
+      (a - b) * z * (Gamma (b + 2) * regularizedHGFun {a + 1} {b + 2} z) := by
+  have hΓ := Gamma_add_one (b + 1) fun h => hb₁ (by linear_combination h)
+  linear_combination (norm := ring_nf)
+    b * (b + 1) * Gamma b * regularizedHGFun_singleton_sub_mul_add_one_left a b z -
+    (a - b) * z * regularizedHGFun {a + 1} {b + 2} z * hΓ -
+    (b * (b + 1) * regularizedHGFun {a + 1} {b + 1} z +
+      (a - b) * z * (b + 1) * regularizedHGFun {a + 1} {b + 2} z) * Gamma_add_one b hb₀
 
 /-! ### Derivative formulas -/
 

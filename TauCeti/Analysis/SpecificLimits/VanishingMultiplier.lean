@@ -1,0 +1,51 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Analysis.Normed.MulAction
+import Mathlib.Analysis.Normed.Module.Basic
+
+/-!
+# First-order recursions with vanishing multipliers
+
+Let `x (n + 1) + r n • x n` converge to `c`, where the multipliers `r n` tend to zero. Then `x`
+converges to `c`, whatever its initial value. The point is that `x` is not assumed to be bounded.
+
+## Main results
+
+* `TauCeti.tendsto_of_tendsto_add_smul`: the convergence of `x`.
+-/
+
+public section
+
+open Filter
+open scoped Topology
+
+namespace TauCeti
+
+/-- If `x (n + 1) + r n • x n` tends to `c` and `r n` tends to `0`, then `x n` tends to `c`. -/
+theorem tendsto_of_tendsto_add_smul {R E : Type*} [SeminormedAddGroup R]
+    [SeminormedAddCommGroup E] [SMulZeroClass R E] [IsBoundedSMul R E]
+    {r : ℕ → R} {x : ℕ → E} {c : E} (hr : Tendsto r atTop (𝓝 0))
+    (hx : Tendsto (fun n ↦ x (n + 1) + r n • x n) atTop (𝓝 c)) :
+    Tendsto x atTop (𝓝 c) := by
+  -- Once `‖r n‖ ≤ 1 / 2` and the sums are bounded by `C`, the bound `max ‖x N‖ (2 C)` propagates.
+  obtain ⟨N, hN⟩ := eventually_atTop.1 ((hr.norm.eventually_le_const
+    (by norm_num : ‖(0 : R)‖ < 1 / 2)).and (hx.norm.eventually_le_const (lt_add_one ‖c‖)))
+  have hbound : ∀ n ≥ N, ‖x n‖ ≤ max ‖x N‖ (2 * (‖c‖ + 1)) := by
+    refine Nat.le_induction (le_max_left _ _) fun n hn ih ↦ ?_
+    have h₁ : ‖x (n + 1)‖ ≤ ‖x (n + 1) + r n • x n‖ + ‖r n • x n‖ := norm_le_add_norm_add _ _
+    have h₂ : ‖r n • x n‖ ≤ 1 / 2 * max ‖x N‖ (2 * (‖c‖ + 1)) :=
+      (norm_smul_le _ _).trans (by gcongr; exact (hN n hn).1)
+    linarith [(hN n hn).2, le_max_right ‖x N‖ (2 * (‖c‖ + 1))]
+  have hsmul : Tendsto (fun n ↦ r n • x n) atTop (𝓝 0) :=
+    hr.op_zero_isBoundedUnder_le (isBoundedUnder_of_eventually_le (eventually_atTop.2 ⟨N, hbound⟩))
+      (· • ·) norm_smul_le
+  have hsub := hx.sub hsmul
+  simp only [add_sub_cancel_right, sub_zero] at hsub
+  exact (tendsto_add_atTop_iff_nat 1).1 hsub
+
+end TauCeti
