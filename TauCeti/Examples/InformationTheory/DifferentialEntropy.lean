@@ -8,6 +8,7 @@ module
 public import TauCeti.InformationTheory.DifferentialEntropy.Basic
 import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
+import TauCeti.MeasureTheory.Measure.Dirac
 
 /-!
 # Worked examples: differential entropy of uniform laws and point masses
@@ -39,21 +40,16 @@ example (a : ℝ) : differentialEntropy (Measure.dirac a) = ⊥ := by
   simp
 
 /-- The two-point law `(δ₋₁ + δ₁) / 2` on the line has differential entropy `⊥`. -/
-example : differentialEntropy ((2⁻¹ : ℝ≥0∞) • (Measure.dirac (-1 : ℝ) + Measure.dirac 1)) = ⊥ := by
-  refine differentialEntropy_eq_bot_of_countable (s := {-1, 1}) (toFinite _).countable (by simp)
-    fun h ↦ ?_
-  simpa using congr($h univ)
+example : differentialEntropy ((2⁻¹ : ℝ≥0∞) • (Measure.dirac (-1 : ℝ) + Measure.dirac 1)) = ⊥ :=
+  differentialEntropy_eq_bot_of_countable (countable_singleton 1) (by simp)
 
 /-- In dimension `0` every probability measure is `volume`, the point mass at the only point, and
 has differential entropy `0`. -/
 example {ι : Type*} [Fintype ι] [IsEmpty ι] (μ : Measure (EuclideanSpace ℝ ι))
     [IsProbabilityMeasure μ] : differentialEntropy μ = 0 := by
   have hμ : μ = volume := by
-    ext s -
-    rcases s.eq_empty_or_nonempty with rfl | hs
-    · simp
-    · rw [hs.eq_univ, measure_univ, volume_euclideanSpace_eq_dirac,
-        Measure.dirac_apply_of_mem (mem_univ _)]
+    rw [volume_euclideanSpace_eq_dirac]
+    exact Measure.eq_dirac_of_subsingleton μ _
   simp [hμ, differentialEntropy_eq_neg_boltzmannEntropy]
 
 end TauCeti.DifferentialEntropyExamples
