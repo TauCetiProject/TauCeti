@@ -385,10 +385,9 @@ theorem exists_robinsonSchensted_eq_iff {p : List (List α) × List ℕ} :
       split_ifs <;> omega
     obtain ⟨x, -, hins, hidx⟩ := rowInsert_reverseRowInsert hP hcorner
     have hshape' (i : ℕ) : ((reverseRowInsert k P).1.getD i []).length = r.count i := by
-      have := length_getD_rowInsert x (reverseRowInsert k P).1 i
-      rw [hins, hidx, hshape, count_append, count_singleton] at this
-      simp only [beq_iff_eq] at this
-      split_ifs at this <;> omega
+      rw [length_getD_reverseRowInsert hP hcorner, hshape, count_append, count_singleton]
+      simp only [beq_iff_eq]
+      split_ifs <;> omega
     obtain ⟨w, hw⟩ := ih _ (hP.reverseRowInsert hcorner) hr' hshape'
     exact ⟨w ++ [x], by simp [hw, hins, hidx]⟩
 

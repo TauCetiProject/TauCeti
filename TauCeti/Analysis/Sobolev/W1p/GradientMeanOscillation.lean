@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Integral.Average
 public import TauCeti.Analysis.Sobolev.W1p.Basic
+public import TauCeti.Analysis.Sobolev.W1p.Restriction
 import TauCeti.Analysis.SpecialFunctions.Pow.Scaling
 import TauCeti.MeasureTheory.Function.Campanato
 import TauCeti.MeasureTheory.Function.Lp.Restriction
@@ -32,6 +33,8 @@ All in the `TauCeti.W1p` namespace.
 
 * `setIntegral_norm_gradient_sub_setAverage_sq_le`: `ψ(t) ≤ ∫_{B_t} ‖∇u‖²`.
 * `monotoneOn_setIntegral_norm_gradient_sub_setAverage_sq`: `ψ` is nondecreasing.
+* `setIntegral_norm_gradient_restrictL_sub_setAverage_sq`: restricting `u` to a smaller open set `U`
+  does not change the square mean oscillation of `∇u` over a subset of `U`.
 * `integrableOn_closedBall_gradient`: `∇u` is integrable on closed balls inside `Ω`.
 * `setAverage_closedBall_norm_gradient_sub_le` and
   `setAverage_closedBall_norm_gradient_sub_le_mul_rpow`: power decay of `ψ` bounds the mean
@@ -48,6 +51,19 @@ noncomputable section
 open MeasureTheory Metric Module Set TopologicalSpace
 
 namespace TauCeti
+
+/-- Restricting `u` to an open set `U ⊆ Ω` does not change the square mean oscillation of its
+gradient over a subset of `U`. -/
+theorem W1p.setIntegral_norm_gradient_restrictL_sub_setAverage_sq {E : Type*} [MeasurableSpace E]
+    [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [BorelSpace E]
+    {mu : Measure E} [mu.IsAddHaarMeasure] {Omega U : Opens E} {p : ENNReal} [Fact (1 ≤ p)]
+    {S : Set E} (hU : U ≤ Omega) (hS : S ⊆ (U : Set E)) (u : W1p mu Omega p) :
+    ∫ x in S, ‖W1p.gradient (W1p.restrictL hU u) x -
+        ⨍ y in S, W1p.gradient (W1p.restrictL hU u) y ∂mu‖ ^ 2 ∂mu =
+      ∫ x in S, ‖W1p.gradient u x - ⨍ y in S, W1p.gradient u y ∂mu‖ ^ 2 ∂mu := by
+  have h := ae_restrict_of_ae_restrict_of_subset hS (W1p.gradient_restrictL_ae hU u)
+  rw [average_congr h]
+  exact integral_congr_ae (h.mono fun x hx => by simp only [hx])
 
 variable {n : ℕ}
 

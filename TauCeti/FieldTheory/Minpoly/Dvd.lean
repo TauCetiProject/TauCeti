@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.GCDMonoid.Basic
 public import Mathlib.FieldTheory.Minpoly.Field
 public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
-import Mathlib.RingTheory.Localization.Integral
+import Mathlib.RingTheory.Polynomial.GaussLemma
+import TauCeti.Algebra.Polynomial.Irreducible
+import TauCeti.Algebra.Polynomial.Map.Basic
 import TauCeti.RingTheory.Polynomial.Resultant.Basic
 
 /-!
@@ -21,7 +24,8 @@ an irreducible factor `P` of its minimal polynomial, this says that `P(g)` has a
 
 Over an integrally closed domain `R`, a monic irreducible polynomial is the minimal polynomial
 of any of its roots in a faithful `R`-algebra, which need not embed into an algebra over a field.
-It follows from `Polynomial.Monic.dvd_of_aeval_eq_zero`.
+It follows from `Polynomial.Monic.dvd_of_aeval_eq_zero`. Over a GCD domain, an
+irreducible polynomial that need not be monic still divides every polynomial with the same root.
 
 Over an arbitrary domain `R` with fraction field `K`, a monic polynomial `f` with a root `x` in a
 faithful `R`-algebra without zero divisors divides every polynomial over `R` vanishing at `x`
@@ -39,6 +43,8 @@ irreducible over `ℤ[2i]`, but `2 + 2i X` vanishes at `i`.
   faithful algebra.
 * `Polynomial.Monic.irreducible_map_iff_forall_dvd`: a monic polynomial over a domain is irreducible
   over the fraction field exactly when it divides every polynomial vanishing at a given root.
+* `Irreducible.dvd_of_aeval_eq_zero`: over a GCD domain, an irreducible polynomial
+  divides every polynomial that shares a root with it in a faithful algebra.
 -/
 
 public section
@@ -103,36 +109,44 @@ theorem irreducible_map_iff_forall_dvd {R A : Type*} (K : Type*) [CommRing R]
   have : IsDomain R := hinj.isDomain (algebraMap R K)
   have : FaithfulSMul R K := (faithfulSMul_iff_algebraMap_injective R K).2 hinj
   refine ⟨fun hirr p hp ↦ hf.dvd_of_aeval_eq_zero hirr hx hp, fun hdvd ↦ ?_⟩
-  refine (hf.map _).irreducible_iff_natDegree.2 ⟨fun h ↦ ?_, fun a b ha hb hab ↦ ?_⟩
-  · have : Nontrivial A := (FaithfulSMul.algebraMap_injective R A).nontrivial
-    rw [map_injective _ hinj (h.trans (Polynomial.map_one _).symm), map_one] at hx
-    exact one_ne_zero hx
-  -- Clear the denominators of the two factors.
-  have hclear (g : K[X]) : ∃ s : R, s ≠ 0 ∧ ∃ g' : R[X],
-      g'.map (algebraMap R K) = C (algebraMap R K s) * g := by
-    obtain ⟨s, hs, h⟩ := IsLocalization.integerNormalization_spec (nonZeroDivisors R) g
-    exact ⟨s, nonZeroDivisors.ne_zero hs, _, by rw [h, ← smul_eq_C_mul, algebraMap_smul]⟩
-  -- If `f` divides the cleared numerator of `g`, then `f` divides `g` over `K`.
-  have hdeg {g : K[X]} (hg : g.Monic) {s : R} (hs : s ≠ 0) {g' : R[X]}
-      (h : g'.map (algebraMap R K) = C (algebraMap R K s) * g) (h0 : aeval x g' = 0) :
-      (f.map (algebraMap R K)).natDegree ≤ g.natDegree := by
-    have hdvd' := Polynomial.map_dvd (algebraMap R K) (hdvd _ h0)
-    have hs' : algebraMap R K s ≠ 0 := by simpa using hs
-    rw [h, (isUnit_C.2 hs'.isUnit).dvd_mul_left] at hdvd'
-    exact Polynomial.natDegree_le_of_dvd hdvd' hg.ne_zero
-  obtain ⟨s, hs, a', ha'⟩ := hclear a
-  obtain ⟨t, ht, b', hb'⟩ := hclear b
-  have hmul : a' * b' = C (s * t) * f := by
-    apply map_injective _ hinj
-    simp only [Polynomial.map_mul, ha', hb', ← hab, map_C, map_mul]
-    ring
-  have h0 : aeval x a' * aeval x b' = 0 := by rw [← map_mul, hmul, map_mul, hx, mul_zero]
-  have hsum := ha.natDegree_mul hb
-  rw [hab] at hsum
-  rcases mul_eq_zero.1 h0 with h | h
-  · have := hdeg ha hs ha' h
-    omega
-  · have := hdeg hb ht hb' h
-    omega
+  have hinjA := FaithfulSMul.algebraMap_injective R A
+  have : Nontrivial A := hinjA.nontrivial
+  -- `(f)` is the kernel of evaluation at `x`, so it is prime and contains no nonzero constant.
+  have hker : Ideal.span {f} = RingHom.ker ((aeval x : R[X] →ₐ[R] A) : R[X] →+* A) := by
+    ext p
+    rw [Ideal.mem_span_singleton, RingHom.mem_ker, RingHom.coe_coe]
+    exact ⟨fun ⟨q, hq⟩ ↦ by rw [hq, map_mul, hx, zero_mul], hdvd p⟩
+  have hprime : (Ideal.span {f}).IsPrime := hker ▸ RingHom.ker_isPrime _
+  have hdisj : Disjoint ((nonZeroDivisors R).map (C : R →+* R[X]) : Set R[X])
+      (Ideal.span {f} : Ideal R[X]) := by
+    rw [hker, Set.disjoint_left]
+    rintro _ ⟨s, hs, rfl⟩ h
+    refine nonZeroDivisors.ne_zero hs (hinjA ?_)
+    simpa using h
+  -- Hence it stays prime in `K[X]`, the localization of `R[X]` at the nonzero constants.
+  let := Polynomial.algebra R K
+  have := Polynomial.isLocalization (nonZeroDivisors R) K
+  have h := IsLocalization.isPrime_of_isPrime_disjoint
+    ((nonZeroDivisors R).map (C : R →+* R[X])) K[X] _ hprime hdisj
+  rw [Ideal.map_span, Set.image_singleton] at h
+  exact ((Ideal.span_singleton_prime (hf.map _).ne_zero).1 h).irreducible
 
 end Polynomial.Monic
+
+/-- Over a GCD domain `R`, an irreducible polynomial with a root `x` in a faithful
+algebra divides every polynomial with the root `x`. -/
+theorem Irreducible.dvd_of_aeval_eq_zero {R B : Type*} [CommRing R] [IsGCDMonoid R]
+    [Semiring B] [Algebra R B] [FaithfulSMul R B] {x : B} {q p : R[X]}
+    (hq : Irreducible q) (hqx : aeval x q = 0) (hpx : aeval x p = 0) : q ∣ p := by
+  have := hq.nontrivial_coeff
+  have := IsGCDMonoid.isCancelMulZero (α := R)
+  have : IsDomain R := {}
+  have hinj := (injective_iff_map_eq_zero _).mp (FaithfulSMul.algebraMap_injective R B)
+  have hprim := hq.isPrimitive (natDegree_pos_of_aeval_root hq.ne_zero hqx hinj).ne'
+  -- otherwise `q` and `p` are coprime over the fraction field, and a combination of them is a
+  -- nonzero constant
+  by_contra hdvd
+  obtain ⟨a, b, r, hr, hab⟩ := (isCoprime_map_algebraMap_iff (F := FractionRing R)).mp
+    ((hprim.irreducible_iff_irreducible_map_fraction_map.mp hq).coprime_iff_not_dvd.mpr
+      fun h ↦ hdvd (hprim.dvd_of_fraction_map_dvd_fraction_map h))
+  exact hr (hinj r (by simpa [hqx, hpx] using (congrArg (aeval x) hab).symm))

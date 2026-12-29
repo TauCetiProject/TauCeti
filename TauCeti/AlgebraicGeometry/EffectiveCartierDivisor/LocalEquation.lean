@@ -15,6 +15,7 @@ public import TauCeti.AlgebraicGeometry.LineBundle.NonvanishingLocus
 A section generating an invertible ideal sheaf at a point gives an equation for the corresponding
 Cartier divisor in the local ring. The generator is the germ of the regular function obtained by
 the inclusion into the structure sheaf.
+Over opens where the ideal contains `1`, `1` generates it (`nonvanishingLocus_sectionMk_one`).
 -/
 
 public section
@@ -64,5 +65,20 @@ theorem stalkIdeal_eq_span_sheafι_of_mem_nonvanishingLocus (E : X.IdealSheafDat
   have ha : a = X.presheaf.map i.op (E.sheafι.app U t) := E.sheafι_app_map i t
   rw [ha]
   exact ConcreteCategory.congr_hom (X.presheaf.germ_res i x hxW) (E.sheafι.app U t)
+
+/-- If the function `1` on `U` lies in the ideal `I`, then as a section of the sheaf `I`, assumed
+invertible, it vanishes at no point of `U`. -/
+@[simp]
+theorem nonvanishingLocus_sectionMk_one (I : X.IdealSheafData)
+    [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible X I.sheaf] {U : X.Opens}
+    (h : (1 : Γ(X, U)) ∈ I.sections U) :
+    I.sheaf.nonvanishingLocus (I.sectionMk 1 h) = U := by
+  refine le_antisymm (nonvanishingLocus_le _) ((le_nonvanishingLocus_iff _ (𝟙 U)).mpr fun W j ↦ ?_)
+  -- Followed by the injection of `I` into `𝒪_X`, multiplication by `1` is the identity.
+  refine Function.Bijective.of_comp_left ?_ (I.sheafι_app_injective W)
+  refine (congrArg Function.Bijective (funext fun r ↦ ?_)).mpr Function.bijective_id
+  refine (Scheme.Modules.Hom.app_smul I.sheafι r _).trans ?_
+  rw [sheafι_app_map, sheafι_app_sectionMk]
+  exact (Scheme.Modules.unit_smul_eq_mul X W r _).trans (by rw [map_one, mul_one, id_eq])
 
 end AlgebraicGeometry.Scheme.IdealSheafData
