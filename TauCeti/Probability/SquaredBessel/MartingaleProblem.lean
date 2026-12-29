@@ -10,6 +10,7 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 public import TauCeti.MeasureTheory.Measure.NNReal
 public import TauCeti.Probability.SquaredBessel.Basic
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.NNReal
 import TauCeti.Probability.Martingale.Local.Dominated
 import TauCeti.Probability.Martingale.Local.Exponential
@@ -343,10 +344,9 @@ private theorem integrable_exp (h : IsStoppedSolution F P δ x b Y) [IsFiniteMea
     (hc : 0 ≤ c) (d : ℝ) (t : ℝ≥0) :
     Integrable (fun ω ↦ Real.exp (-(c * Y t ω) + d)) P := by
   have hYm : Measurable (Y t) := ((h.adapted t).mono (F.le t)).measurable
-  refine .of_bound (Measurable.aestronglyMeasurable (by fun_prop)) (Real.exp d)
-    (.of_forall fun ω ↦ ?_)
-  rw [Real.norm_of_nonneg (Real.exp_nonneg _), Real.exp_le_exp]
-  linarith [mul_nonneg hc (h.nonneg t ω)]
+  simpa only [Real.exp_add] using (TauCeti.MeasureTheory.integrable_exp_neg_of_ae_nonneg
+    (hYm.const_mul c).aemeasurable
+    (.of_forall fun ω ↦ mul_nonneg hc (h.nonneg t ω))).mul_const (Real.exp d)
 
 /-- The difference quotient of the Laplace functional is controlled by the mean error of the
 exponents. The exponential martingale moves the functional at `s` to the time `t`. -/
