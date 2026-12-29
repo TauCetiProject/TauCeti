@@ -9,9 +9,11 @@ public import TauCeti.Probability.Distributions.Binomial.Basic
 public import TauCeti.Probability.GaltonWatson.Kernel
 public import TauCeti.Probability.StochasticOrder.UpperSets
 import TauCeti.MeasureTheory.Integral.Bind
+import TauCeti.MeasureTheory.Measure.Dirac
 import TauCeti.MeasureTheory.Measure.GiryMonad
 import TauCeti.Probability.Distributions.Binomial.LIntegral
 import TauCeti.Probability.Distributions.Binomial.StochasticOrder
+import TauCeti.Probability.Distributions.Binomial.Support
 
 /-!
 # The binomial thinning of an offspring law
@@ -37,6 +39,8 @@ the critical point and the survival probability of that cluster are computed.
 * `TauCeti.Probability.thinLaw_binomial`: the thinning of `Bin(n, p)` by `q` is `Bin(n, p q)`.
 * `TauCeti.Probability.thinLaw_one`, `TauCeti.Probability.thinLaw_zero`: `thinLaw 1 ν = ν`, and
   `thinLaw 0 ν` is the point mass at `0` with the total mass of `ν`.
+* `TauCeti.Probability.thinLaw_singleton_one_eq_one_iff`: for an offspring law `ν`, the thinned law
+  is the point mass at `1` exactly when `p = 1` and `ν` is itself that point mass.
 * `TauCeti.Probability.offspringMean_binomial`: the mean of `Bin(n, p)` is `n p`, in `[0, ∞]`.
 * `TauCeti.Probability.offspringMean_thinLaw`: the mean of the thinned law is `p m`, in `[0, ∞]`,
   for every offspring law, including those of infinite mean.
@@ -121,6 +125,25 @@ theorem thinLaw_one : thinLaw 1 ν = ν := by
 @[simp]
 theorem thinLaw_zero : thinLaw 0 ν = ν Set.univ • Measure.dirac 0 := by
   simp [thinLaw_def, Measure.bind_const]
+
+/-- For an offspring law `ν`, the thinned law is the point mass at `1` exactly when every individual
+is kept and `ν` is the point mass at `1`: for `p < 1`, all of the offspring are lost with positive
+probability. -/
+@[simp]
+theorem thinLaw_singleton_one_eq_one_iff [IsProbabilityMeasure ν] :
+    thinLaw p ν {1} = 1 ↔ p = 1 ∧ ν {1} = 1 := by
+  refine ⟨fun h ↦ ?_, fun ⟨hp, hν⟩ ↦ by rwa [hp, thinLaw_one]⟩
+  suffices hp : p = 1 from ⟨hp, by rwa [hp, thinLaw_one] at h⟩
+  by_contra hp
+  -- the thinned law has no mass at `0`, so no number `k` of offspring has positive probability
+  have h0 : thinLaw p ν {0} = 0 := by
+    rw [Measure.eq_dirac_of_measure_singleton_eq_one h]
+    simp
+  rw [thinLaw_apply, tsum_eq_zero_iff] at h0
+  have hν (k : ℕ) : ν {k} = 0 := by
+    refine (mul_eq_zero.1 (h0 k)).resolve_right ?_
+    exact ((binomial_singleton_pos_iff k 0 p).2 ⟨k.zero_le, .inr rfl, .inl hp⟩).ne'
+  exact IsProbabilityMeasure.ne_zero ν (Measure.ext_of_singleton fun k ↦ by simp [hν k])
 
 /-- The mean of the binomial law `Bin(n, p)` is `n p`, in `[0, ∞]`. -/
 @[simp]

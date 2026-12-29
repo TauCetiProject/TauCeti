@@ -10,6 +10,8 @@ public import Mathlib.Probability.Process.Predictable
 public import Mathlib.Topology.Order.Cadlag
 import Mathlib.Topology.Order.AtTopBotIxx
 import TauCeti.Probability.Process.Predictable.Basic
+import TauCeti.Probability.Process.Progressive
+import TauCeti.Topology.Order.Cadlag.Jumps
 import TauCeti.Topology.Order.LeftRightLim
 import TauCeti.Topology.Order.LeftStep.Basic
 
@@ -31,6 +33,10 @@ The left-limit process of a strongly adapted process whose paths have left limit
 for every second-countable time index. In particular this holds for càdlàg processes, and for every
 adapted process in discrete time.
 
+The jump of `X` at `t` is `X t - X₋ t`, which is `0` at the least time. The jumps of a strongly
+adapted càdlàg process form a strongly progressive process, and up to any time each path has only
+finitely many jumps of norm larger than a given `c > 0`.
+
 ## Main definitions
 
 * `MeasureTheory.leftLimProcess X`: the left-limit process `X₋`.
@@ -46,6 +52,10 @@ adapted process in discrete time.
   `t`.
 * `MeasureTheory.StronglyAdapted.isStronglyPredictable_leftLimProcess`: the left-limit process of a
   strongly adapted process whose paths have left limits is predictable.
+* `MeasureTheory.StronglyAdapted.isStronglyProgressive_jump`: the jumps of a strongly adapted càdlàg
+  process form a strongly progressive process.
+* `IsCadlag.finite_setOf_lt_norm_jump`: up to any time, a càdlàg path has only finitely many jumps
+  of norm larger than `c > 0`.
 
 ## References
 
@@ -298,5 +308,29 @@ theorem StronglyAdapted.isStronglyPredictable_leftLimProcess_of_isCadlag
   hX.isStronglyPredictable_leftLimProcess fun ω ↦ (hc ω).tendsto_nhdsLT
 
 end Predictable
+
+section Jump
+
+/-- Up to any time, a càdlàg path has only finitely many jumps `X s - X₋ s` of norm larger than
+`c > 0`. The jump at a time with an immediate predecessor is measured from the value there. -/
+theorem _root_.IsCadlag.finite_setOf_lt_norm_jump {ι Ω E : Type*}
+    [ConditionallyCompleteLinearOrderBot ι] [TopologicalSpace ι] [OrderTopology ι]
+    [SeminormedAddCommGroup E] {X : ι → Ω → E} {ω : Ω} (hX : IsCadlag (X · ω)) {c : ℝ} (hc : 0 < c)
+    (t : ι) : ({s | c < ‖X s ω - leftLimProcess X s ω‖} ∩ Iic t).Finite := by
+  simpa only [dist_eq_norm_sub'] using hX.finite_setOf_dist_gt_of_tendsto_coe_Iio
+    (fun s ↦ tendsto_coe_Iio_leftLimProcess (hX.tendsto_nhdsLT s)) hc t
+
+/-- The jumps `X t - X₋ t` of a strongly adapted càdlàg process form a strongly progressive
+process. -/
+theorem StronglyAdapted.isStronglyProgressive_jump [OrderBot ι] [TopologicalSpace ι]
+    [OrderTopology ι] [SecondCountableTopology ι] [MeasurableSpace ι] [OpensMeasurableSpace ι]
+    {mΩ : MeasurableSpace Ω} {𝓕 : Filtration ι mΩ} [TopologicalSpace E]
+    [TopologicalSpace.PseudoMetrizableSpace E] [AddGroup E] [ContinuousSub E] {X : ι → Ω → E}
+    (hX : StronglyAdapted 𝓕 X) (hXc : ∀ ω, IsCadlag (X · ω)) :
+    IsStronglyProgressive 𝓕 fun t ω ↦ X t ω - leftLimProcess X t ω :=
+  (hX.isStronglyProgressive_of_isRightContinuous fun ω ↦ (hXc ω).isRightContinuous).sub
+    (hX.isStronglyPredictable_leftLimProcess_of_isCadlag hXc).isStronglyProgressive
+
+end Jump
 
 end MeasureTheory

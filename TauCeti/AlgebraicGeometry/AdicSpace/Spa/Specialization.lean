@@ -367,11 +367,10 @@ theorem isClosed_singleton_spa_iff_specialization_eq_closedPoint
   let : IsLocalRing Kplus := (⟨Kplus, hK⟩ : ValuationSubring K).isLocalRing
   have hinj := specialization_injective_of_forall_mem_or_inv_mem hK
   refine ⟨specialization_eq_closedPoint_of_isClosed_singleton x, fun hx ↦ ?_⟩
-  -- Expose membership in the preimage so that hx can rewrite the value of the composite.
-  refine preimage_closedPoints_subset (Subtype.val_injective.comp hinj)
-    (continuous_subtypeVal.comp (continuous_specialization Kplus)) (show x ∈ _ from ?_)
-  change (specialization x).val ∈ closedPoints (PrimeSpectrum Kplus)
-  rw [hx]
+  rw [← mem_closedPoints_iff]
+  apply preimage_closedPoints_subset (Subtype.val_injective.comp hinj)
+    (continuous_subtypeVal.comp (continuous_specialization Kplus))
+  rw [Set.mem_preimage, Function.comp_apply, hx, mem_closedPoints_iff]
   exact isClosed_singleton_closedPoint Kplus
 
 variable [IsTopologicalRing K] [Huber.IsTateRing K]
