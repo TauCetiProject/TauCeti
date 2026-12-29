@@ -11,10 +11,8 @@ public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Degree
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Product
 public import TauCeti.AlgebraicGeometry.Frobenius.GroupScheme
 public import TauCeti.FieldTheory.Finite.Card
-import Mathlib.FieldTheory.Finiteness
 import TauCeti.AlgebraicGeometry.Frobenius.FiniteField
 import TauCeti.AlgebraicGeometry.Frobenius.Smooth
-import TauCeti.AlgebraicGeometry.Frobenius.UniversalHomeomorphism
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.Rank
 
 /-!
@@ -52,14 +50,21 @@ noncomputable def frobenius : End A :=
   End.ofHom (InducedCategory.homMk (Scheme.qPowerFrobeniusCommGrpHom K _
     (FiniteField.natCard_eq_ringChar_pow_log K) (CommGrp.mk A.toOver)))
 
+/-- The underlying commutative group scheme homomorphism is the power Frobenius. -/
+@[simp]
+lemma frobenius_toHom_hom :
+    A.frobenius.toHom.hom = Scheme.qPowerFrobeniusCommGrpHom K _
+      (FiniteField.natCard_eq_ringChar_pow_log K) (CommGrp.mk A.toOver) := by
+  rw [frobenius, End.toHom_ofHom]
+  -- Projecting the induced morphism recovers the argument of homMk.
+  rfl
+
 /-- Forgetting to schemes over the base field recovers the power Frobenius. -/
 @[simp]
 lemma frobenius_toOverHom :
     Hom.toOverHom A.frobenius.toHom =
       Scheme.qPowerFrobeniusOver K _ (FiniteField.natCard_eq_ringChar_pow_log K) A.toOver := by
-  rw [frobenius, End.toHom_ofHom]
-  -- The forgetful functor projects through the induced category and the three
-  -- underlying morphisms of a commutative group object.
+  rw [toOverHom_eq_forget₂Grp_map, frobenius_toHom_hom]
   exact Scheme.qPowerFrobeniusCommGrpHom_hom_hom_hom K _
     (FiniteField.natCard_eq_ringChar_pow_log K) (CommGrp.mk A.toOver)
 
@@ -78,9 +83,12 @@ lemma frobenius_toSchemeHom {p a : ℕ} [Fact p.Prime] [CharP K p] (ha : Nat.car
 @[reassoc]
 lemma frobenius_naturality {A B : AbelianVariety K} (f : A ⟶ B) :
     A.frobenius.toHom ≫ f = f ≫ B.frobenius.toHom := by
-  rw [frobenius, frobenius, End.toHom_ofHom, End.toHom_ofHom]
-  exact InducedCategory.hom_ext (Scheme.qPowerFrobeniusCommGrpHom_naturality K _
-    (FiniteField.natCard_eq_ringChar_pow_log K) f.hom)
+  apply InducedCategory.hom_ext
+  -- Composition in the induced category projects to group scheme composition.
+  change A.frobenius.toHom.hom ≫ f.hom = f.hom ≫ B.frobenius.toHom.hom
+  rw [frobenius_toHom_hom, frobenius_toHom_hom]
+  exact Scheme.qPowerFrobeniusCommGrpHom_naturality K _
+    (FiniteField.natCard_eq_ringChar_pow_log K) f.hom
 
 /-- Frobenius is central in the integral endomorphism ring. -/
 theorem frobenius_mem_center : A.frobenius ∈ Subalgebra.center ℤ (End A) := by
@@ -92,7 +100,8 @@ theorem one_tmul_frobenius_mem_center (R : Type*) [CommRing R] :
     (1 : R) ⊗ₜ[ℤ] A.frobenius ∈ Subalgebra.center R (R ⊗[ℤ] End A) := by
   apply Subalgebra.mem_center_iff.mpr
   exact Subalgebra.mem_center_iff.mp (Algebra.TensorProduct.includeRight_map_center_le ℤ R
-    (End A) ⟨A.frobenius, A.frobenius_mem_center, rfl⟩)
+    (End A) (Subalgebra.mem_map.mpr ⟨A.frobenius, A.frobenius_mem_center,
+      Algebra.TensorProduct.includeRight_apply A.frobenius⟩))
 
 /-- Transport along an isomorphism preserves Frobenius. -/
 @[simp]
@@ -126,13 +135,11 @@ theorem frobenius_pow_toSchemeHom {p a : ℕ} [Fact p.Prime] [CharP K p]
     Hom.toSchemeHom (A.frobenius ^ n).toHom =
       A.toScheme.iterateFrobenius p (Scheme.natCast_eq_zero_of_hom A.toOver.hom
         (Scheme.natCast_spec_eq_zero (CommRingCat.of K))) (a * n) := by
-  induction n with
-  | zero =>
-    simp only [pow_zero, End.toHom_one, Hom.toSchemeHom_id, Nat.mul_zero,
-      Scheme.iterateFrobenius_zero]
-  | succ n ih =>
-    rw [pow_succ', End.toHom_mul, Hom.toSchemeHom_comp, ih, frobenius_toSchemeHom A ha,
-      Scheme.qPowerFrobenius_eq_iterated, Nat.mul_succ, Scheme.iterateFrobenius_add]
+  have h : Hom.toOverHom A.frobenius.toHom = Scheme.qPowerFrobeniusOver K a ha A.toOver := by
+    apply Over.OverMorphism.ext
+    rw [Scheme.qPowerFrobeniusOver_left]
+    exact frobenius_toSchemeHom A ha
+  rw [Hom.toSchemeHom, End.toOverHom_pow, h, Scheme.qPowerFrobeniusOver_pow_asHom_left]
 
 /-- Over any finite extension the new Frobenius is the power of the base-changed
 Frobenius indexed by the extension degree. -/
