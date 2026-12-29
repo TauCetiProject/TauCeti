@@ -50,6 +50,35 @@ theorem mul_inv_Gamma_one_add_mul_inv_Gamma_one_sub (x : ℂ) :
   rw [← mul_assoc, add_comm, ← one_div_Gamma_eq_self_mul_one_div_Gamma_add_one,
     inv_Gamma_mul_inv_Gamma_one_sub]
 
+private theorem Gamma_mul_cos_sin_half {z : ℂ} (h₀ : 0 < z.re) (h₁ : z.re < 1) :
+    (Gamma (1 - z))⁻¹ * (π / (2 * sin (π * z / 2))) = Gamma z * cos (π * z / 2) ∧
+    (π : ℂ) / (2 * Gamma (1 - z) * cos (π * z / 2)) = Gamma z * sin (π * z / 2) := by
+  have hΓ := Gamma_ne_zero_of_re_pos (by simp; linarith : 0 < (1 - z).re)
+  -- `sin (π z) ≠ 0`, since `Γ(z) Γ(1 - z) = π / sin (π z)` does not vanish
+  have h2 : sin (π * z) ≠ 0 := fun h ↦ mul_ne_zero (Gamma_ne_zero_of_re_pos h₀) hΓ (by
+    rw [Gamma_mul_Gamma_one_sub, h, div_zero])
+  rw [show (π : ℂ) * z = 2 * (π * z / 2) by ring, sin_two_mul] at h2
+  have hs : sin (π * z / 2) ≠ 0 := (mul_ne_zero_iff.1 (mul_ne_zero_iff.1 h2).1).2
+  have hc : cos (π * z / 2) ≠ 0 := (mul_ne_zero_iff.1 h2).2
+  have hrefl := Gamma_mul_Gamma_one_sub z
+  rw [show (π : ℂ) * z = 2 * (π * z / 2) by ring, sin_two_mul] at hrefl
+  rw [eq_div_of_mul_eq hΓ hrefl]
+  generalize sin (π * z / 2) = S at hs ⊢
+  generalize cos (π * z / 2) = C at hc ⊢
+  constructor <;> field_simp
+
+/-- Euler's reflection formula for the cosine factor at half the angle on the strip
+`0 < Re z < 1`. -/
+theorem Gamma_mul_cos_pi_mul_div_two {z : ℂ} (h₀ : 0 < z.re) (h₁ : z.re < 1) :
+    Gamma z * cos (π * z / 2) = (Gamma (1 - z))⁻¹ * (π / (2 * sin (π * z / 2))) :=
+  (Gamma_mul_cos_sin_half h₀ h₁).1.symm
+
+/-- Euler's reflection formula for the sine factor at half the angle on the strip
+`0 < Re z < 1`. -/
+theorem Gamma_mul_sin_pi_mul_div_two {z : ℂ} (h₀ : 0 < z.re) (h₁ : z.re < 1) :
+    Gamma z * sin (π * z / 2) = (π : ℂ) / (2 * Gamma (1 - z) * cos (π * z / 2)) :=
+  (Gamma_mul_cos_sin_half h₀ h₁).2.symm
+
 end Complex
 
 open Complex in

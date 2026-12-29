@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+public import TauCeti.Analysis.SpecialFunctions.Gamma.Reciprocal.Reflection
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.Analysis.SpecialFunctions.Beta.OneAddSq
 import TauCeti.Analysis.SpecialFunctions.Integrals.ComplexPower
@@ -138,23 +138,6 @@ private theorem tendsto_integral_cpow_neg_mul_kernel {z : ℂ} (hz : z.re < 1) (
     refine (integral_undef fun h ↦ hP ?_).symm
     exact (h.add (hQi R hR)).congr (.of_forall fun s ↦ by simp)
 
-private theorem Gamma_mul_cos_sin_half {z : ℂ} (h₀ : 0 < z.re) (h₁ : z.re < 1) :
-    (Gamma (1 - z))⁻¹ * (π / (2 * sin (π * z / 2))) = Gamma z * cos (π * z / 2) ∧
-    (π : ℂ) / (2 * Gamma (1 - z) * cos (π * z / 2)) = Gamma z * sin (π * z / 2) := by
-  have hΓ := Gamma_ne_zero_of_re_pos (by simp; linarith : 0 < (1 - z).re)
-  -- `sin (π z) ≠ 0`, since `Γ(z) Γ(1 - z) = π / sin (π z)` does not vanish
-  have h2 : sin (π * z) ≠ 0 := fun h ↦ mul_ne_zero (Gamma_ne_zero_of_re_pos h₀) hΓ (by
-    rw [Gamma_mul_Gamma_one_sub, h, div_zero])
-  rw [show (π : ℂ) * z = 2 * (π * z / 2) by ring, sin_two_mul] at h2
-  have hs : sin (π * z / 2) ≠ 0 := (mul_ne_zero_iff.1 (mul_ne_zero_iff.1 h2).1).2
-  have hc : cos (π * z / 2) ≠ 0 := (mul_ne_zero_iff.1 h2).2
-  have hrefl := Gamma_mul_Gamma_one_sub z
-  rw [show (π : ℂ) * z = 2 * (π * z / 2) by ring, sin_two_mul] at hrefl
-  rw [eq_div_of_mul_eq hΓ hrefl]
-  generalize sin (π * z / 2) = S at hs ⊢
-  generalize cos (π * z / 2) = C at hc ⊢
-  constructor <;> field_simp
-
 /-- **Euler's cosine integral** (DLMF 5.9.6): for `0 < Re z < 1`,
 `∫₀^R t^(z-1) cos t dt → Γ(z) cos(π z / 2)` as `R → ∞`. -/
 theorem tendsto_integral_cpow_mul_cos {z : ℂ} (h₀ : 0 < z.re) (h₁ : z.re < 1) :
@@ -175,7 +158,7 @@ theorem tendsto_integral_cpow_mul_cos {z : ℂ} (h₀ : 0 < z.re) (h₁ : z.re <
       rw [abs_mul, abs_of_pos hs]; exact mul_le_of_le_one_right hs.le (Real.abs_cos_le_one R))
       (Real.abs_sin_le_one R)))
   rw [hM] at hlim
-  rw [← (Gamma_mul_cos_sin_half h₀ h₁).1]
+  rw [Gamma_mul_cos_pi_mul_div_two h₀ h₁]
   refine (hlim.const_mul _).congr' ?_
   filter_upwards [eventually_ge_atTop 0] with R hR
   rw [integral_cpow_mul_eq_integral_laplace_on_interval h₁ hR
@@ -244,7 +227,7 @@ theorem tendsto_integral_cos_pow_sin_pow {n : ℕ} (hn : 2 ≤ n) :
     have hv : Gamma (x : ℂ) * sin (π * (x : ℂ) / 2) =
         ((Real.Gamma x * Real.sin (π * x / 2) : ℝ) : ℂ) := by
       simp only [ofReal_mul, ofReal_div, ofReal_sin, ofReal_ofNat, Gamma_ofReal]
-    rw [(Gamma_mul_cos_sin_half (z := x) hx0 hx1).2, hv, ofReal_re] at h
+    rw [← Gamma_mul_sin_pi_mul_div_two (z := x) hx0 hx1, hv, ofReal_re] at h
     simpa only [mul_assoc] using TauCeti.intervalIntegral.tendsto_integral_comp_pow hn0 h
 
 end Complex
