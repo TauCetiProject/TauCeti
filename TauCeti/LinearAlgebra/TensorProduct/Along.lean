@@ -170,6 +170,12 @@ theorem tmul_smul (b : B) (a : A) (m : M) :
   letI := f.toAlgebra
   (TensorProduct.smul_tmul a b m).symm
 
+/-- In an iterated extension of scalars, along `f` and then along `g : B →+* C`, scalars of `B` move
+across the outer tensor sign through `g`. -/
+theorem tmul_tmul {C : Type*} [CommSemiring C] {g : B →+* C} (c : C) (b : B) (m : M) :
+    (tmul c (tmul b m) : TensorAlong g (TensorAlong f M)) = tmul (g b * c) (tmul 1 m) := by
+  rw [← tmul_smul, smul_tmul', smul_eq_mul, mul_one]
+
 /-- **Induction on `B ⊗[A, f] M`**: a property of pure tensors that is closed under sums holds
 everywhere. -/
 @[elab_as_elim]
@@ -328,8 +334,10 @@ def map (g : M →ₗ[A] M') : TensorAlong f M →ₗ[B] TensorAlong f M' :=
 theorem map_def (g : M →ₗ[A] M') : map f g = (letI := f.toAlgebra; g.baseChange B) :=
   (rfl)
 
+/-- Extension of scalars along `f` is additive in the linear map. -/
 @[simp]
-protected theorem map_add (g g' : M →ₗ[A] M') : map f (g + g') = map f g + map f g' :=
+theorem _root_.LinearMap.tensorAlongMap_add (g g' : M →ₗ[A] M') :
+    map f (g + g') = map f g + map f g' :=
   letI := f.toAlgebra
   LinearMap.baseChange_add g g'
 
