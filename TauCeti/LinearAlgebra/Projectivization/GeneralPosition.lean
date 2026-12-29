@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Projectivization.Collinear
 public import TauCeti.LinearAlgebra.Projectivization.Independence
 import Mathlib.GroupTheory.CosetCover
+import TauCeti.LinearAlgebra.Dimension.ProperSubspace
 import TauCeti.LinearAlgebra.LinearIndependent.Basic
 import TauCeti.LinearAlgebra.Projectivization.Collinear
 
@@ -202,9 +203,11 @@ theorem exists_forall_isGeneralPosition_cons [Infinite K] [Nontrivial V] {n : �
     | some a =>
       simp only [W, Option.elim_some]
       intro htop
-      have hle := rank_span_finset_le (R := K) (a.2.val.image fun i ↦ (a.1.val i).rep)
-      rw [Finset.coe_image, htop, rank_top] at hle
-      exact (hle.trans (Nat.cast_le.2 Finset.card_image_le)).not_gt a.2.property
+      obtain ⟨v, hv⟩ := exists_notMem_span_finset_of_card_lt_rank
+        (s := a.2.val.image fun i ↦ (a.1.val i).rep)
+        ((Nat.cast_le.2 Finset.card_image_le).trans_lt a.2.property)
+      rw [Finset.coe_image, htop] at hv
+      exact hv mem_top
   obtain ⟨v, hv⟩ : ∃ v, ∀ o, v ∉ W o := by
     by_contra! hcov
     obtain ⟨o, ho⟩ := Subspace.exists_eq_top_of_iUnion_eq_univ (p := W)

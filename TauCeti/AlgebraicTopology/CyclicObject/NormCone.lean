@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 import Mathlib.Algebra.Homology.Refinements
+import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 public import Mathlib.Algebra.Homology.Augment
 public import TauCeti.Algebra.Homology.HomotopyCofiber
 public import TauCeti.AlgebraicTopology.CyclicObject.Precyclic
@@ -331,10 +332,7 @@ private lemma epi_normConeToHochschild_f (h : X.barComplex.ExactAt 0) (n : ℕ) 
     exact epi_of_epi_fac X.normConeInBar_zero_normConeToHochschild
   | succ n =>
     have : Epi ((-1 : ℤ) ^ (n + 1) • 𝟙 (X.obj (n + 1))) := by
-      rcases neg_one_pow_eq_or ℤ (n + 1) with h | h
-      · rw [h, one_smul]
-        infer_instance
-      · rw [h, neg_one_zsmul]
+      rcases neg_one_pow_eq_or ℤ (n + 1) with h | h <;> simp only [h, one_smul, neg_one_zsmul] <;>
         infer_instance
     exact epi_of_epi_fac (X.normConeInHochschild_normConeToHochschild n)
 
@@ -375,34 +373,32 @@ theorem quasiIso_normConeToHochschild (h : X.barComplex.Acyclic) :
     QuasiIso X.normConeToHochschild := by
   have hepi (n : ℕ) : Epi (X.normConeToHochschild.f n) := X.epi_normConeToHochschild_f (h 0) n
   have : Epi X.normConeToHochschild := HomologicalComplex.epi_of_epi_f _ hepi
-  let S := ShortComplex.mk (kernel.ι X.normConeToHochschild) X.normConeToHochschild
-    (kernel.condition _)
-  have hS : S.ShortExact := { exact := ShortComplex.exact_of_f_is_kernel _ (kernelIsKernel _) }
-  have hSn := (HomologicalComplex.shortExact_iff_degreewise_shortExact S).1 hS
-  have hf (n : ℕ) : S.f.f n ≫ S.g.f n = 0 := (S.map (HomologicalComplex.eval C _ n)).zero
-  -- the kernel is acyclic, as its cycles are those of the bar complex; below, `S.X₂` and `S.g` are
-  -- the norm cone and its map to `(X, b)` by definition of `S`
+  obtain ⟨K, ι, w, hS⟩ : ∃ (K : ChainComplex C ℕ) (ι : K ⟶ X.normCone)
+      (w : ι ≫ X.normConeToHochschild = 0), (ShortComplex.mk ι _ w).ShortExact :=
+    ⟨_, _, _, kernelSequence_shortExact X.normConeToHochschild⟩
+  have hSn (n : ℕ) : (ShortComplex.mk (ι.f n) (X.normConeToHochschild.f n)
+      (by rw [← comp_f, w, zero_f])).ShortExact :=
+    (HomologicalComplex.shortExact_iff_degreewise_shortExact _).1 hS n
+  have (n : ℕ) : Mono (ι.f n) := (hSn n).mono_f
+  -- the kernel `K` is acyclic, as its cycles are those of the bar complex
   refine hS.quasiIso_g_iff.2 fun n ↦
-    (S.X₁.exactAt_iff_exact_up_to_refinements (n + 1) n _ (by simp) rfl).2 fun A x hx ↦ ?_
-  obtain ⟨y, hy, hyb⟩ := X.exists_comp_normConeInBar_eq (x ≫ S.f.f n)
-    (by rw [Category.assoc]; exact (x ≫= hf n).trans comp_zero)
-    (by rw [Category.assoc]; exact (x ≫= S.f.comm _ _).trans (by rw [reassoc_of% hx, zero_comp]))
-  obtain ⟨A', π, hπ, w, hw⟩ := (X.barComplex.exactAt_iff_exact_up_to_refinements
+    (K.exactAt_iff_exact_up_to_refinements (n + 1) n _ (by simp) rfl).2 fun A x hx ↦ ?_
+  obtain ⟨y, hy, hyb⟩ := X.exists_comp_normConeInBar_eq (x ≫ ι.f n)
+    (by rw [Category.assoc, ← comp_f, w, zero_f, comp_zero])
+    (by rw [Category.assoc, ι.comm, reassoc_of% hx, zero_comp])
+  obtain ⟨A', π, hπ, v, hv⟩ := (X.barComplex.exactAt_iff_exact_up_to_refinements
     (n + 1 + 1) (n + 1) n (by simp) (by simp)).1 (h (n + 1)) y (by rwa [barComplex_d])
-  rw [barComplex_d] at hw
-  have := (hSn (n + 1)).mono_f
-  have := (hSn n).mono_f
-  obtain ⟨l, hl⟩ : ∃ l : A' ⟶ S.X₁.X (n + 1), l ≫ S.f.f (n + 1) = w ≫ X.normConeInBar (n + 1) :=
+  rw [barComplex_d] at hv
+  obtain ⟨l, hl⟩ : ∃ l : A' ⟶ K.X (n + 1), l ≫ ι.f (n + 1) = v ≫ X.normConeInBar (n + 1) :=
     ⟨_, (hSn (n + 1)).exact.lift_f _ ((Category.assoc ..).trans
-      ((w ≫= X.normConeInBar_succ_normConeToHochschild n).trans comp_zero))⟩
-  refine ⟨A', π, hπ, l, (cancel_mono (S.f.f n)).1 ?_⟩
-  calc (π ≫ x) ≫ S.f.f n = (w ≫ X.barBoundary (n + 1)) ≫ X.normConeInBar n := by
-        rw [Category.assoc, ← hy, ← hw, Category.assoc]
-    _ = (w ≫ X.normConeInBar (n + 1)) ≫ X.normCone.d (n + 1) n := by
+      ((v ≫= X.normConeInBar_succ_normConeToHochschild n).trans comp_zero))⟩
+  refine ⟨A', π, hπ, l, (cancel_mono (ι.f n)).1 ?_⟩
+  calc (π ≫ x) ≫ ι.f n = (v ≫ X.barBoundary (n + 1)) ≫ X.normConeInBar n := by
+        rw [Category.assoc, ← hy, ← hv, Category.assoc]
+    _ = (v ≫ X.normConeInBar (n + 1)) ≫ X.normCone.d (n + 1) n := by
         rw [Category.assoc, Category.assoc, normConeInBar_d]
-    _ = (l ≫ S.f.f (n + 1)) ≫ S.X₂.d (n + 1) n := hl.symm =≫ _
-    _ = (l ≫ S.X₁.d (n + 1) n) ≫ S.f.f n := by
-        rw [Category.assoc, S.f.comm, Category.assoc]
+    _ = (l ≫ ι.f (n + 1)) ≫ X.normCone.d (n + 1) n := by rw [hl]
+    _ = (l ≫ K.d (n + 1) n) ≫ ι.f n := by rw [Category.assoc, ι.comm, Category.assoc]
 
 end Abelian
 
