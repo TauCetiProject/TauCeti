@@ -17,7 +17,6 @@ import Mathlib.NumberTheory.ModularForms.JacobiTheta.Bounds
 import TauCeti.Analysis.Calculus.IteratedDeriv.Within
 import TauCeti.Analysis.Complex.IteratedDeriv
 import TauCeti.Analysis.MellinTransform.Deriv
-import TauCeti.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 import Mathlib.Analysis.Analytic.IsolatedZeros
 import Mathlib.Analysis.Calculus.Deriv.Pow
 
@@ -229,13 +228,11 @@ theorem mellin_iteratedDerivWithin_succ (hf : IsSmoothExpDecay f) (n : ℕ) {s :
     have hsub : uIcc a b ⊆ Ici 0 := by
       rw [uIcc_of_le hab]
       exact Icc_subset_Ici_self.trans (Ici_subset_Ici.mpr ha.le)
-    refine ContinuousOn.absolutelyContinuousOnInterval_of_hasDerivAt_off_countable
-      ((hf.continuousOn_iteratedDerivWithin n).mono hsub) countable_empty ?_
-      ((hf.continuousOn_iteratedDerivWithin (n + 1)).mono hsub).intervalIntegrable
-    rw [min_eq_left hab]
-    exact fun _ ht ↦ hf.hasDerivAt_iteratedDerivWithin n (ha.trans ht.1.1)
+    have hdiff := (contDiffOn_nat_succ_iff_contDiffOn_one_iteratedDerivWithin
+      (n := n) (uniqueDiffOn_Ici 0)).mp (hf.contDiffOn.of_le (mod_cast le_top))
+    exact (hdiff.2.mono hsub).absolutelyContinuousOnInterval
   simpa only [add_sub_cancel_right, smul_eq_mul] using
-    mellin_of_ae_hasDerivAt (by simpa using hf.mellinConvergent n hs)
+    MellinConvergent.mellin_of_ae_hasDerivAt (by simpa using hf.mellinConvergent n hs)
       (hf.mellinConvergent (n + 1) (s := s + 1) (by simp; linarith)) hac
       (.of_forall fun _ ht ↦ hf.hasDerivAt_iteratedDerivWithin n ht)
 

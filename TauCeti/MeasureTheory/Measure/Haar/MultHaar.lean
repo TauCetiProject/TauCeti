@@ -269,7 +269,7 @@ theorem multHaar_Ioo_zero {r : ℝ} (hr : 0 < r) : multHaar (Ioo 0 r) = ⊤ := b
   rw [← map_volume_exp, map_apply Real.measurable_exp measurableSet_Ioo, hpre, Real.volume_Iio]
 
 /-- Every right half-line has infinite mass for `dt / t`. -/
-theorem multHaar_Ioi (r : ℝ) : multHaar (Ioi r) = ⊤ := by
+@[simp] theorem multHaar_Ioi (r : ℝ) : multHaar (Ioi r) = ⊤ := by
   rw [← map_volume_exp, map_apply Real.measurable_exp measurableSet_Ioi]
   exact measure_mono_top (fun x hx ↦ lt_trans (mem_Ioi.mp hx)
     ((lt_add_one x).trans_le (Real.add_one_le_exp x)))

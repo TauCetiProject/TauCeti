@@ -92,7 +92,7 @@ theorem absolutelyContinuousOnInterval (h : LocallyAbsolutelyContinuousOn f s)
   h (hs.uIcc_subset ha hb)
 
 /-- On an order-connected set it suffices to check pairs of endpoints in increasing order. -/
-theorem _root_.TauCeti.locallyAbsolutelyContinuousOn_iff_of_ordConnected (hs : s.OrdConnected) :
+theorem _root_.Set.OrdConnected.locallyAbsolutelyContinuousOn_iff (hs : s.OrdConnected) :
     LocallyAbsolutelyContinuousOn f s ↔
       ∀ a ∈ s, ∀ b ∈ s, a ≤ b → AbsolutelyContinuousOnInterval f a b := by
   refine ⟨fun h _ ha _ hb _ ↦ h.absolutelyContinuousOnInterval hs ha hb, ?_⟩
@@ -107,7 +107,7 @@ theorem _root_.TauCeti.locallyAbsolutelyContinuousOn_iff_of_ordConnected (hs : s
 theorem _root_.TauCeti.locallyAbsolutelyContinuousOn_Ioi_iff {c : ℝ} :
     LocallyAbsolutelyContinuousOn f (Ioi c) ↔
       ∀ a b : ℝ, c < a → a ≤ b → AbsolutelyContinuousOnInterval f a b := by
-  rw [locallyAbsolutelyContinuousOn_iff_of_ordConnected ordConnected_Ioi]
+  rw [ordConnected_Ioi.locallyAbsolutelyContinuousOn_iff]
   exact ⟨fun h a b ha hab ↦ h a ha b (ha.trans_le hab) hab, fun h a ha b _ ↦ h a b ha⟩
 
 /-- **Localization.** A function that is locally absolutely continuous on a neighbourhood within `s`

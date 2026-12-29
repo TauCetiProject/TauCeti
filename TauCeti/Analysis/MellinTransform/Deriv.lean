@@ -30,7 +30,7 @@ limit at `0` and at `∞`, and both limits vanish because `g(x) / x` is integrab
 `g'` over `(0, ∞)` is `0` (`TauCeti.integral_Ioi_eq_zero_of_integrableOn_inv_smul`).
 
 Iteration gives the transform of the derivative of order `n`, and Fubini's theorem gives the
-transform of the primitive `∫₀ˣ f` for `Re s < 0`.
+transform of the primitive `∫₀ˣ f` when `Re s < 0` and `MellinConvergent f (s + 1)`.
 
 For a `C¹` function `f` with compact support avoiding `0`, both `f` and `f'` have compact support
 in the positive half-line after restriction. Their Mellin transforms therefore converge absolutely
@@ -40,19 +40,19 @@ at every exponent, so the derivative rules apply for every `s`.
 
 * `TauCeti.mellin_deriv`: `𝓜(f')(s) = -(s - 1) 𝓜f(s - 1)`.
 * `TauCeti.mellin_mul_deriv`: `𝓜(x f')(s) = -s 𝓜f(s)`.
-* `TauCeti.mellin_smul_of_ae_hasDerivAt`: the rule for `x f'(x)` in a complex normed space, for a
-  derivative supplied almost everywhere.
-* `TauCeti.mellin_smul_deriv_of_absolutelyContinuous`: the rule for `x f'(x)` in finite dimension,
-  where `f` is differentiable almost everywhere;
-  `TauCeti.mellin_mul_deriv_of_absolutelyContinuous` is the case of complex values.
-* `TauCeti.mellin_of_ae_hasDerivAt`: `𝓜(f')(s) = -(s - 1) 𝓜f(s - 1)` in a complex normed space,
-  for a derivative supplied almost everywhere, and `TauCeti.mellin_deriv_of_absolutelyContinuous`
-  in finite dimension.
-* `TauCeti.mellin_iteratedDeriv_smul_of_ae_differentiableAt`:
+* `MellinConvergent.mellin_smul_of_ae_hasDerivAt`: the rule for `x f'(x)` in a complex normed space,
+  for a derivative supplied almost everywhere.
+* `MellinConvergent.mellin_smul_deriv_of_absolutelyContinuous`: the rule for `x f'(x)` in finite
+  dimension, where `f` is differentiable almost everywhere;
+  `MellinConvergent.mellin_mul_deriv_of_absolutelyContinuous` is the case of complex values.
+* `MellinConvergent.mellin_of_ae_hasDerivAt`: `𝓜(f')(s) = -(s - 1) 𝓜f(s - 1)` in a complex normed
+  space, for a derivative supplied almost everywhere, and
+  `MellinConvergent.mellin_deriv_of_absolutelyContinuous` in finite dimension.
+* `ContDiffOn.mellin_iteratedDeriv_smul_of_ae_differentiableAt`:
   `𝓜(f⁽ⁿ⁾)(s) = (-1) ^ n (s - 1) ⋯ (s - n) 𝓜f(s - n)` in a complex normed space, for `f⁽ⁿ⁻¹⁾`
-  differentiable almost everywhere; `TauCeti.mellin_iteratedDeriv_smul` in finite dimension, and
-  `TauCeti.mellin_iteratedDeriv` for complex values.
-* `TauCeti.hasMellin_integral_zero_left_smul`: for `Re s < 0`,
+  differentiable almost everywhere; `ContDiffOn.mellin_iteratedDeriv_smul` in finite dimension, and
+  `ContDiffOn.mellin_iteratedDeriv` for complex values.
+* `TauCeti.hasMellin_integral_zero_left_smul`: for `Re s < 0` and `MellinConvergent f (s + 1)`,
   `𝓜(∫₀ˣ f)(s) = -𝓜f(s + 1) / s`, with absolute convergence, and
   `TauCeti.hasMellin_integral_zero_left` for complex values.
 
@@ -85,7 +85,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
 absolutely continuous on every compact subinterval of `(0, ∞)`, with derivative `f' x` at almost
 every `x > 0`. If the Mellin transforms of `f` and of `x f'(x)` converge absolutely at `s`, then
 `𝓜(x f')(s) = -s 𝓜f(s)`. -/
-theorem mellin_smul_of_ae_hasDerivAt {f f' : ℝ → E} {s : ℂ}
+theorem _root_.MellinConvergent.mellin_smul_of_ae_hasDerivAt {f f' : ℝ → E} {s : ℂ}
     (hf : MellinConvergent f s) (hf' : MellinConvergent (fun x => (x : ℂ) • f' x) s)
     (hac : ∀ a b : ℝ, 0 < a → a ≤ b → AbsolutelyContinuousOnInterval f a b)
     (hd : ∀ᵐ x, 0 < x → HasDerivAt f (f' x) x) :
@@ -116,30 +116,31 @@ theorem mellin_smul_of_ae_hasDerivAt {f f' : ℝ → E} {s : ℂ}
 /-- **Mellin transform of `x f'(x)`** in finite dimension. If `f` is absolutely continuous on every
 compact subinterval of `(0, ∞)`, and the Mellin transforms of `f` and of `x f'(x)` converge
 absolutely at `s`, then `𝓜(x f')(s) = -s 𝓜f(s)`. -/
-theorem mellin_smul_deriv_of_absolutelyContinuous [FiniteDimensional ℂ E] {f : ℝ → E} {s : ℂ}
+theorem _root_.MellinConvergent.mellin_smul_deriv_of_absolutelyContinuous
+    [FiniteDimensional ℂ E] {f : ℝ → E} {s : ℂ}
     (hf : MellinConvergent f s) (hf' : MellinConvergent (fun x => (x : ℂ) • deriv f x) s)
     (hac : ∀ a b : ℝ, 0 < a → a ≤ b → AbsolutelyContinuousOnInterval f a b) :
     mellin (fun x => (x : ℂ) • deriv f x) s = -s • mellin f s :=
   have := FiniteDimensional.trans ℝ ℂ E
-  mellin_smul_of_ae_hasDerivAt hf hf' hac <|
+  hf.mellin_smul_of_ae_hasDerivAt hf' hac <|
     ((locallyAbsolutelyContinuousOn_Ioi_iff.mpr hac).ae_differentiableAt_of_mem isOpen_Ioi).mono
       fun _ hx hx₀ => (hx hx₀).hasDerivAt
 
 /-- **Mellin transform of `x f'(x)`.** If `f` is absolutely continuous on every compact subinterval
 of `(0, ∞)`, and the Mellin transforms of `f` and of `x f'(x)` converge absolutely at `s`, then
 `𝓜(x f')(s) = -s 𝓜f(s)`. The boundary terms vanish without a further hypothesis. -/
-theorem mellin_mul_deriv_of_absolutelyContinuous {f : ℝ → ℂ} {s : ℂ}
+theorem _root_.MellinConvergent.mellin_mul_deriv_of_absolutelyContinuous {f : ℝ → ℂ} {s : ℂ}
     (hf : MellinConvergent f s) (hf' : MellinConvergent (fun x => (x : ℂ) * deriv f x) s)
     (hac : ∀ a b : ℝ, 0 < a → a ≤ b → AbsolutelyContinuousOnInterval f a b) :
     mellin (fun x => (x : ℂ) * deriv f x) s = -s * mellin f s := by
   simpa only [smul_eq_mul] using
-    mellin_smul_deriv_of_absolutelyContinuous hf (by simpa only [smul_eq_mul] using hf') hac
+    hf.mellin_smul_deriv_of_absolutelyContinuous (by simpa only [smul_eq_mul] using hf') hac
 
 /-- **Mellin transform of a derivative** supplied almost everywhere. Let `f` be absolutely
 continuous on every compact subinterval of `(0, ∞)`, with derivative `f' x` at almost every `x > 0`.
 If the Mellin transforms of `f` at `s - 1` and of `f'` at `s` converge absolutely, then
 `𝓜(f')(s) = -(s - 1) 𝓜f(s - 1)`. -/
-theorem mellin_of_ae_hasDerivAt {f f' : ℝ → E} {s : ℂ}
+theorem _root_.MellinConvergent.mellin_of_ae_hasDerivAt {f f' : ℝ → E} {s : ℂ}
     (hf : MellinConvergent f (s - 1)) (hf' : MellinConvergent f' s)
     (hac : ∀ a b : ℝ, 0 < a → a ≤ b → AbsolutelyContinuousOnInterval f a b)
     (hd : ∀ᵐ x, 0 < x → HasDerivAt f (f' x) x) :
@@ -147,17 +148,18 @@ theorem mellin_of_ae_hasDerivAt {f f' : ℝ → E} {s : ℂ}
   have hc := MellinConvergent.cpow_smul (f := f') (s := s - 1) (a := 1)
   have hm := mellin_cpow_smul f' (s - 1) 1
   simp only [cpow_one, sub_add_cancel] at hc hm
-  rw [← hm, mellin_smul_of_ae_hasDerivAt hf (hc.2 hf') hac hd]
+  rw [← hm, hf.mellin_smul_of_ae_hasDerivAt (hc.2 hf') hac hd]
 
 /-- **Mellin transform of a derivative** in finite dimension. If `f` is absolutely continuous on
 every compact subinterval of `(0, ∞)`, and the Mellin transforms of `f` at `s - 1` and of `f'` at
 `s` converge absolutely, then `𝓜(f')(s) = -(s - 1) 𝓜f(s - 1)`. -/
-theorem mellin_deriv_of_absolutelyContinuous [FiniteDimensional ℂ E] {f : ℝ → E} {s : ℂ}
+theorem _root_.MellinConvergent.mellin_deriv_of_absolutelyContinuous
+    [FiniteDimensional ℂ E] {f : ℝ → E} {s : ℂ}
     (hf : MellinConvergent f (s - 1)) (hf' : MellinConvergent (deriv f) s)
     (hac : ∀ a b : ℝ, 0 < a → a ≤ b → AbsolutelyContinuousOnInterval f a b) :
     mellin (deriv f) s = -(s - 1) • mellin f (s - 1) :=
   have := FiniteDimensional.trans ℝ ℂ E
-  mellin_of_ae_hasDerivAt hf hf' hac <|
+  hf.mellin_of_ae_hasDerivAt hf' hac <|
     ((locallyAbsolutelyContinuousOn_Ioi_iff.mpr hac).ae_differentiableAt_of_mem isOpen_Ioi).mono
       fun _ hx hx₀ => (hx hx₀).hasDerivAt
 
@@ -166,7 +168,8 @@ theorem mellin_deriv_of_absolutelyContinuous [FiniteDimensional ℂ E] {f : ℝ 
 `(0, ∞)` and differentiable at almost every `x > 0`. If the Mellin transform of `f⁽ᵏ⁾` converges
 absolutely at `s - n + k` for every `k ≤ n`, then
 `𝓜(f⁽ⁿ⁾)(s) = (-1) ^ n (s - 1) ⋯ (s - n) 𝓜f(s - n)`. -/
-theorem mellin_iteratedDeriv_smul_of_ae_differentiableAt {f : ℝ → E} {n : ℕ} {s : ℂ}
+theorem _root_.ContDiffOn.mellin_iteratedDeriv_smul_of_ae_differentiableAt
+    {f : ℝ → E} {n : ℕ} {s : ℂ}
     (hf : ContDiffOn ℝ (n - 1 : ℕ) f (Ioi 0))
     (hac : ∀ a b : ℝ, 0 < a → a ≤ b →
       AbsolutelyContinuousOnInterval (iteratedDeriv (n - 1) f) a b)
@@ -200,7 +203,7 @@ theorem mellin_iteratedDeriv_smul_of_ae_differentiableAt {f : ℝ → E} {n : �
         ring
       have hk' := hconv (k + 1) hk
       rw [iteratedDeriv_succ] at hk' ⊢
-      rw [mellin_of_ae_hasDerivAt (hsub ▸ hconv k (by omega)) hk' (hac' hk)
+      rw [MellinConvergent.mellin_of_ae_hasDerivAt (hsub ▸ hconv k (by omega)) hk' (hac' hk)
           ((hd' hk).mono fun _ hx hx₀ => (hx hx₀).hasDerivAt), hsub,
         ih (by omega), smul_smul, Finset.prod_range_succ, mul_comm]
   have h := key n le_rfl
@@ -217,7 +220,8 @@ theorem mellin_iteratedDeriv_smul_of_ae_differentiableAt {f : ℝ → E} {n : �
 on `(0, ∞)` with `f⁽ⁿ⁻¹⁾` absolutely continuous on every compact subinterval of `(0, ∞)`. If the
 Mellin transform of `f⁽ᵏ⁾` converges absolutely at `s - n + k` for every `k ≤ n`, then
 `𝓜(f⁽ⁿ⁾)(s) = (-1) ^ n (s - 1) ⋯ (s - n) 𝓜f(s - n)`. -/
-theorem mellin_iteratedDeriv_smul [FiniteDimensional ℂ E] {f : ℝ → E} {n : ℕ} {s : ℂ}
+theorem _root_.ContDiffOn.mellin_iteratedDeriv_smul
+    [FiniteDimensional ℂ E] {f : ℝ → E} {n : ℕ} {s : ℂ}
     (hf : ContDiffOn ℝ (n - 1 : ℕ) f (Ioi 0))
     (hac : ∀ a b : ℝ, 0 < a → a ≤ b →
       AbsolutelyContinuousOnInterval (iteratedDeriv (n - 1) f) a b)
@@ -225,21 +229,21 @@ theorem mellin_iteratedDeriv_smul [FiniteDimensional ℂ E] {f : ℝ → E} {n :
     mellin (iteratedDeriv n f) s =
       ((-1) ^ n * ∏ j ∈ Finset.range n, (s - (j + 1))) • mellin f (s - n) :=
   have := FiniteDimensional.trans ℝ ℂ E
-  mellin_iteratedDeriv_smul_of_ae_differentiableAt hf hac
+  hf.mellin_iteratedDeriv_smul_of_ae_differentiableAt hac
     ((locallyAbsolutelyContinuousOn_Ioi_iff.mpr hac).ae_differentiableAt_of_mem isOpen_Ioi) hconv
 
 /-- **Mellin transform of the derivative of order `n`.** Let `f` be `C^(n - 1)` on `(0, ∞)` with
 `f⁽ⁿ⁻¹⁾` absolutely continuous on every compact subinterval of `(0, ∞)`. If the Mellin transform of
 `f⁽ᵏ⁾` converges absolutely at `s - n + k` for every `k ≤ n`, then
 `𝓜(f⁽ⁿ⁾)(s) = (-1) ^ n (s - 1) ⋯ (s - n) 𝓜f(s - n)`. -/
-theorem mellin_iteratedDeriv {f : ℝ → ℂ} {n : ℕ} {s : ℂ}
+theorem _root_.ContDiffOn.mellin_iteratedDeriv {f : ℝ → ℂ} {n : ℕ} {s : ℂ}
     (hf : ContDiffOn ℝ (n - 1 : ℕ) f (Ioi 0))
     (hac : ∀ a b : ℝ, 0 < a → a ≤ b →
       AbsolutelyContinuousOnInterval (iteratedDeriv (n - 1) f) a b)
     (hconv : ∀ k ≤ n, MellinConvergent (iteratedDeriv k f) (s - n + k)) :
     mellin (iteratedDeriv n f) s =
       (-1) ^ n * (∏ j ∈ Finset.range n, (s - (j + 1))) * mellin f (s - n) := by
-  simpa only [smul_eq_mul] using mellin_iteratedDeriv_smul hf hac hconv
+  simpa only [smul_eq_mul] using hf.mellin_iteratedDeriv_smul hac hconv
 
 /-! ### Derivatives of compactly supported functions -/
 
@@ -255,7 +259,8 @@ theorem mellin_deriv {f : ℝ → E} (hf : ContDiff ℝ 1 f) (hfc : HasCompactSu
       exact fun x hx ↦ ⟨hx.1, lt_of_le_of_ne hx.2 fun h ↦ h₀ (h.symm ▸ hx.1)⟩
     rw [he]
     exact hg.isCompact.inter_right isClosed_Ici
-  refine mellin_of_ae_hasDerivAt ?_ ?_ (fun _ _ _ _ ↦ hf.contDiffOn.absolutelyContinuousOnInterval)
+  refine MellinConvergent.mellin_of_ae_hasDerivAt ?_ ?_
+    (fun _ _ _ _ ↦ hf.contDiffOn.absolutelyContinuousOnInterval)
     (.of_forall fun x _ ↦ (hf.differentiable one_ne_zero x).hasDerivAt)
   · exact (hf.continuous.continuousOn.locallyIntegrableOn measurableSet_Ioi)
       |>.mellinConvergent_of_isCompact_tsupport_inter_Ioi (hc hfc hf0) _
