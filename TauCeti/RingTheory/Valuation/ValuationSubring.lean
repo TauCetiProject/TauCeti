@@ -54,6 +54,8 @@ The units of the value group are divisible as soon as, for every prime `ℓ`, ev
 * `ValuationSubring.comap_comap_algebraMap`: pullback along a tower of fields is transitive.
 * `Valuation.HasExtension.comap_valuationSubring_eq`: the valuation subring of an extension of `v`
   restricts to that of `v`.
+* `ValuationSubring.hasExtension_valuation_of_comap_eq`: conversely, if `W` restricts to `V`, the
+  valuation of `W` extends that of `V`.
 * `ValuationSubring.mem_nonunits_comap`: nonunits of a pulled-back valuation subring.
 * `ValuationSubring.pow_mem_iff`, `ValuationSubring.pow_mem_nonunits_iff`: membership in a
   valuation subring and in its nonunits is detected by any nonzero power.
@@ -723,6 +725,14 @@ theorem HasExtension.comap_valuationSubring_eq {L Δ : Type*} [Field L]
     w.valuationSubring.comap (algebraMap K L) = v.valuationSubring := by
   rw [← valuationSubring_comap, ← (isEquiv_iff_valuationSubring v _).1 val_isEquiv_comap]
 
+/-- If a valuation subring `W` of `L` restricts to `V`, then its valuation extends that of `V`. -/
+theorem _root_.ValuationSubring.hasExtension_valuation_of_comap_eq {L : Type*} [Field L]
+    [Algebra K L] {V : ValuationSubring K} {W : ValuationSubring L}
+    (h : W.comap (algebraMap K L) = V) : V.valuation.HasExtension W.valuation :=
+  .ofComapInteger <| by
+    rw [ValuationSubring.integer_valuation, ValuationSubring.integer_valuation]
+    exact congrArg ValuationSubring.toSubring h
+
 /-- The extension of valuation rings inside a field extension is torsion-free. -/
 instance isTorsionFree_valuationSubring {L Δ : Type*} [Field L]
     [LinearOrderedCommGroupWithZero Δ] [Algebra K L]
@@ -812,10 +822,8 @@ theorem valuation_algebraMap_le_iff {K L : Type*} [Field K] [Field L] [Algebra K
     (a b : K) :
     W.valuation (algebraMap K L a) ≤ W.valuation (algebraMap K L b) ↔
       V.valuation a ≤ V.valuation b := by
-  have : (W.valuation.comap (algebraMap K L)).IsEquiv V.valuation := by
-    rw [Valuation.isEquiv_iff_valuationSubring, Valuation.valuationSubring_comap,
-      W.valuationSubring_valuation, V.valuationSubring_valuation, hVW]
-  exact this a b
+  have := hasExtension_valuation_of_comap_eq hVW
+  exact Valuation.HasExtension.val_map_le_iff V.valuation W.valuation a b
 
 end ValuationSubring
 
