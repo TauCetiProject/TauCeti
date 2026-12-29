@@ -144,12 +144,20 @@ theorem scalarTestExtensionCLM_apply_of_notMem (φ : DualDensityTest I U ℝ (Tr
 omit [T2Space M] in
 /-- Over the chart domain at `α`, the preferred frames at `α` of the scalar dual densities of `U`
 and of `M` give the same coordinates. -/
+-- The functional `ℓ` on the fibre at `x` over `U` is used directly as one on the fibre over `M`:
+-- `Trivial U ℝ x` and `Trivial M ℝ x` are both `ℝ`, and the density lines of `U` and of `M` at `x`
+-- agree by definition, their tangent spaces both being `E`. The statement does not go through
+-- `DensityBundle.openHomEquiv`, whose value at `ℓ` is `ℓ` (`DensityBundle.openHomEquiv_apply`),
+-- because `scalarTestExtensionCLM_apply_of_mem` identifies the fibres in the same way and
+-- `scalarTestExtensionCLM_chartDensityCLM` rewrites with this form.
 private theorem trivializationAt_scalarDualDensity_eq (α x : U)
     (hx : (x : M) ∈ (chartAt H (α : M)).source) (ℓ : Trivial U ℝ x →L[ℝ] DensityBundle I U x) :
     (trivializationAt (ℝ →L[ℝ] ℝ) (fun x : M ↦ Trivial M ℝ x →L[ℝ] DensityBundle I M x) (α : M)
         ⟨(x : M), ℓ⟩).2 =
       (trivializationAt (ℝ →L[ℝ] ℝ) (fun x : U ↦ Trivial U ℝ x →L[ℝ] DensityBundle I U x) α
         ⟨x, ℓ⟩).2 := by
+  -- `ℓ'` is `ℓ`, read on the fibre at `x` of the pullback to `U` of `Trivial M ℝ`, which is the
+  -- fibre `ℝ` of `Trivial U ℝ` by definition; `openHomEquiv` is stated for that pullback.
   let ℓ' : DensityBundle.openHomBundle (I := I) (V := Trivial M ℝ) x := ℓ
   have h := DensityBundle.openHomEquiv_trivializationAt_eq (I := I) (F := ℝ) (V := Trivial M ℝ) α
     hx (mem_univ _) ℓ'
@@ -171,6 +179,9 @@ private theorem trivializationAt_scalarDualDensity_eq (α x : U)
 omit [T2Space M] in
 /-- Over the chart domain at `α`, the preferred frames at `α` of the scalar dual densities of `U`
 and of `M` agree. -/
+-- The two sides lie in the fibres at `x` over `U` and over `M`, which agree by definition; as in
+-- `trivializationAt_scalarDualDensity_eq`, they are compared without `DensityBundle.openHomEquiv`
+-- so that `scalarTestExtensionCLM_chartDensityCLM` can rewrite with the equation.
 private theorem symmL_scalarDualDensity_eq (α x : U) (hx : (x : M) ∈ (chartAt H (α : M)).source)
     (L : ℝ →L[ℝ] ℝ) :
     (trivializationAt (ℝ →L[ℝ] ℝ) (fun x : U ↦ Trivial U ℝ x →L[ℝ] DensityBundle I U x) α).symmL

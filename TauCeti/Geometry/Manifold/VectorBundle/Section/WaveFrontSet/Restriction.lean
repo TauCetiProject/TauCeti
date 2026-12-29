@@ -8,9 +8,9 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet.BundlePullback
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.Restriction.Scalar
 public import TauCeti.Geometry.Manifold.VectorBundle.Cotangent.Opens
-public import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Restriction
 public import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.ExtendByZero.WaveFrontSet
+import TauCeti.Geometry.Manifold.VectorBundle.Cotangent.Pullback.Opens
 import TauCeti.MeasureTheory.Measure.Haar.Unique
 
 /-!
@@ -59,10 +59,6 @@ are compared through their contractions with the smooth sections of `V*`.
   section is its pullback along the inclusion.
 * `TauCeti.BundleDistribution.waveFrontSet_pullback_subtypeVal`,
   `TauCeti.BundleDistribution.waveFrontSet_restrictCLM`: the wave front set of a restriction.
-* `TauCeti.BundleDistribution.isOpen_diff_preimage_openInclusion`,
-  `TauCeti.BundleDistribution.smul_mem_preimage_openInclusion`,
-  `TauCeti.BundleDistribution.snd_ne_zero_of_mem_preimage_openInclusion`: the part over `U` of a
-  closed cone of nonzero covectors is a closed cone of nonzero covectors.
 
 ## References
 
@@ -174,68 +170,6 @@ end Pullback
 /-! ### Covectors of an open subset -/
 
 section Cone
-
-omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] in
-/-- The pullback of a set of covectors along the inclusion of an open subset `U` consists of the
-covectors of `U` which, viewed on `M`, belong to the set. -/
-@[simp]
-theorem covectorPullback_subtypeVal (Γ : Set (CotangentBundle I M)) :
-    (ContMDiffMap.subtypeVal U : C^∞⟮I, U; I, M⟯).covectorPullback Γ =
-      CotangentBundle.openInclusion U ⁻¹' Γ := by
-  ext p
-  rw [ContMDiffMap.mem_covectorPullback, mem_preimage, CotangentBundle.openInclusion_def]
-  refine ⟨fun ⟨η, hη, he⟩ ↦ ?_, fun hp ↦ ⟨_, hp, ?_⟩⟩
-  · have hη' : p.snd ∘L
-        (Manifold.tangentSpaceOpenEquiv (I := I) p.proj).symm.toContinuousLinearMap = η := by
-      ext v
-      rw [← he, ContinuousLinearMap.comp_assoc]
-      exact congrArg η ((Manifold.mfderiv_subtype_val_apply p.proj _).trans
-        (Manifold.tangentSpaceOpenEquiv_symm_apply p.proj v))
-    rw [hη']
-    exact hη
-  · ext v
-    exact congrArg p.snd ((Manifold.tangentSpaceOpenEquiv_symm_apply p.proj _).trans
-      (Manifold.mfderiv_subtype_val_apply p.proj v))
-
-omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] in
-/-- The part over `U` of a set of nonzero covectors consists of nonzero covectors. -/
-theorem snd_ne_zero_of_mem_preimage_openInclusion {Γ : Set (CotangentBundle I M)}
-    (hΓ0 : ∀ p ∈ Γ, p.snd ≠ 0) :
-    ∀ p ∈ CotangentBundle.openInclusion U ⁻¹' Γ, p.snd ≠ 0 := by
-  intro p hp h0
-  refine hΓ0 _ hp (ContinuousLinearMap.ext fun v ↦ ?_)
-  exact (CotangentBundle.openInclusion_snd_apply U p v).trans
-    (congrArg (· ((Manifold.tangentSpaceOpenEquiv (I := I) p.proj).symm v)) h0)
-
-omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] in
-/-- The part over `U` of a cone of covectors is a cone. -/
-theorem smul_mem_preimage_openInclusion {Γ : Set (CotangentBundle I M)}
-    (hcone : ∀ p ∈ Γ, ∀ t : ℝ, 0 < t → TotalSpace.mk p.proj (t • p.snd) ∈ Γ) :
-    ∀ p ∈ CotangentBundle.openInclusion U ⁻¹' Γ, ∀ t : ℝ, 0 < t →
-      TotalSpace.mk p.proj (t • p.snd) ∈ CotangentBundle.openInclusion U ⁻¹' Γ := by
-  intro p hp t ht
-  rw [mem_preimage, CotangentBundle.openInclusion_def] at hp ⊢
-  exact hcone _ hp t ht
-
-omit [FiniteDimensional ℝ E] in
-/-- The part over `U` of a set of covectors closed in the complement of the zero section is closed
-in the complement of the zero section. -/
-theorem isOpen_diff_preimage_openInclusion {Γ : Set (CotangentBundle I M)}
-    (hΓ : IsOpen (zeroSectionCompl (E →L[ℝ] ℝ) (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) \ Γ)) :
-    IsOpen (zeroSectionCompl (E →L[ℝ] ℝ) (fun x : U ↦ TangentSpace I x →L[ℝ] ℝ) \
-      CotangentBundle.openInclusion U ⁻¹' Γ) := by
-  have : IsManifold I 1 M := .of_le (n := ∞) (by simp)
-  convert hΓ.preimage (CotangentBundle.isOpenEmbedding_openInclusion (I := I) U).continuous
-    using 1
-  ext p
-  refine and_congr_left fun _ ↦ ⟨fun h ↦ mem_zeroSectionCompl.2 fun h0 ↦ ?_,
-    fun h ↦ mem_zeroSectionCompl.2 fun h0 ↦ ?_⟩
-  · refine mem_zeroSectionCompl.1 h (ContinuousLinearMap.ext fun v ↦ ?_)
-    exact (CotangentBundle.openInclusion_snd_apply_mfderiv U p v).symm.trans
-      (congrArg (· (mfderiv I I (Subtype.val : U → M) p.proj v)) h0)
-  · exact snd_ne_zero_of_mem_preimage_openInclusion (U := U)
-      (Γ := zeroSectionCompl (E →L[ℝ] ℝ) (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ))
-      (fun _ hp ↦ mem_zeroSectionCompl.1 hp) p h h0
 
 variable [I.Boundaryless]
 
@@ -351,12 +285,14 @@ theorem waveFrontSet_pullback_subtypeVal [MeasurableSpace E] [BorelSpace E]
         p.snd ∘L mfderiv I I (ContMDiffMap.subtypeVal (n := ∞) (I := I) U) x ≠ 0) :
     BundleTest.waveFrontSet I (T.pullback (ContMDiffMap.subtypeVal U) h) =
       CotangentBundle.openInclusion U ⁻¹' BundleTest.waveFrontSet I T := by
-  refine ((waveFrontSet_pullback_subset h).trans (covectorPullback_subtypeVal _).subset).antisymm
-    fun p hp ↦ ?_
-  rw [mem_preimage, CotangentBundle.openInclusion_def, BundleTest.mem_waveFrontSet_iff] at hp
+  refine ((waveFrontSet_pullback_subset h).trans
+    (ContMDiffMap.covectorPullback_subtypeVal _).subset).antisymm fun p hp ↦ ?_
+  rw [mem_preimage, BundleTest.mem_waveFrontSet_iff] at hp
   have hs := mem_baseSetChart_source (F := ℝ →L[ℝ] ℝ) (I := I)
     (fun x : U ↦ Trivial U ℝ x →L[ℝ] DensityBundle I U x) p.proj
-  refine BundleTest.mem_waveFrontSet_iff.2 ⟨fun h0 ↦ hp.1 (by rw [h0]; rfl), fun hsm ↦ hp.2 ?_⟩
+  refine BundleTest.mem_waveFrontSet_iff.2 ⟨fun h0 ↦
+    hp.1 ((CotangentBundle.openInclusion_snd_eq_zero_iff U p).2 h0), fun hsm ↦ hp.2 ?_⟩
+  rw [CotangentBundle.openInclusion_def]
   -- Both readings at the base point of `p` are microlocally smooth at the same vector.
   have hz := (scalarDensityChart I p.proj).map_source hs
   rw [isMicrolocallySmoothAt_iff_chartReading _ _ hs, ← readCovector_def,
@@ -413,7 +349,7 @@ theorem mapCLM_restrictCLM [MeasurableSpace E] [BorelSpace E] {ε : ∀ x, V x �
         (restrictCLM (I := I) (F := F) (V := V) T) =
       (mapCLM hε T).pullback (ContMDiffMap.subtypeVal U)
         (BundleTest.comp_mfderiv_ne_zero_of_surjective
-          (ContMDiffMap.surjective_mfderiv_subtypeVal (I := I) (U := U))) :=
+          fun x ↦ (bijective_mfderiv_subtype_val x).surjective) :=
   DFunLike.ext _ _ fun φ ↦ by rw [mapCLM_restrictCLM_apply hε T φ, pullback_subtypeVal_apply]
 
 /-- **Restriction is a pullback.** The restriction of a distributional section to an open subset is
@@ -423,7 +359,7 @@ theorem restrictCLM_eq_bundlePullback [∀ x, IsTopologicalAddGroup (V x)]
     (T : BundleDistribution I M F V) :
     restrictCLM (I := I) (F := F) (V := V) (U := U) T =
       T.bundlePullback (ContMDiffMap.subtypeVal U) (BundleTest.comp_mfderiv_ne_zero_of_surjective
-        (ContMDiffMap.surjective_mfderiv_subtypeVal (I := I) (U := U))) :=
+        fun x ↦ (bijective_mfderiv_subtype_val x).surjective) :=
   (eq_bundlePullback_iff (E := E) (E' := E) (T := T) (ContMDiffMap.subtypeVal U) _).2
     fun _ hε ↦ mapCLM_restrictCLM hε T
 

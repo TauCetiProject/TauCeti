@@ -10,6 +10,7 @@ public import Mathlib.Geometry.Manifold.Diffeomorph
 public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Scalar
 public import TauCeti.Geometry.Diffeomorphism.Congr
+public import TauCeti.Topology.VectorBundle.ZeroSection
 
 /-!
 # Cotangent bundles of open submanifolds
@@ -20,6 +21,13 @@ its tangent spaces with the ambient tangent spaces. Dualizing gives the canonica
 open inverse image of `U` under the cotangent projection (`CotangentBundle.restrictOpen`).
 The pairing formula uses the differential of the base inclusion, so it does not depend on
 unfolding the model-space implementation of tangent spaces.
+
+The inclusion preserves and reflects the vanishing of covectors
+(`CotangentBundle.openInclusion_snd_eq_zero_iff`). So the part over `U` of a closed cone of nonzero
+covectors of `M` is a closed cone of nonzero covectors of `U`
+(`CotangentBundle.isOpen_diff_preimage_openInclusion`,
+`CotangentBundle.smul_mem_preimage_openInclusion`,
+`CotangentBundle.snd_ne_zero_of_mem_preimage_openInclusion`).
 
 Conjugating by `CotangentBundle.restrictOpen` (through `Diffeomorph.diffCongr`) transports the
 fibre dilation of `T*U` by a nowhere-zero function `a` on `U` to the fibre dilation
@@ -79,6 +87,32 @@ theorem openInclusion_snd_apply_mfderiv (U : Opens M) (z : CotangentBundle I U)
     (openInclusion U z).snd (mfderiv I I (Subtype.val : U → M) z.proj v) = z.snd v := by
   rw [openInclusion_snd_apply, Manifold.mfderiv_subtype_val]
   exact congrArg z.snd ((Manifold.tangentSpaceOpenEquiv (I := I) z.proj).symm_apply_apply v)
+
+/-- A covector on an open submanifold vanishes exactly when its image in `T*M` does. -/
+@[simp]
+theorem openInclusion_snd_eq_zero_iff (U : Opens M) (z : CotangentBundle I U) :
+    (openInclusion U z).snd = 0 ↔ z.snd = 0 :=
+  ⟨fun h ↦ ContinuousLinearMap.ext fun v ↦ (openInclusion_snd_apply_mfderiv U z v).symm.trans
+      (congrArg (· (mfderiv I I (Subtype.val : U → M) z.proj v)) h),
+    fun h ↦ ContinuousLinearMap.ext fun v ↦ (openInclusion_snd_apply U z v).trans
+      (congrArg (· ((Manifold.tangentSpaceOpenEquiv (I := I) z.proj).symm v)) h)⟩
+
+/-- The part over `U` of a set of nonzero covectors consists of nonzero covectors. -/
+theorem snd_ne_zero_of_mem_preimage_openInclusion {U : Opens M} {Γ : Set (CotangentBundle I M)}
+    (hΓ0 : ∀ p ∈ Γ, p.snd ≠ 0) :
+    ∀ p ∈ openInclusion U ⁻¹' Γ, p.snd ≠ 0 :=
+  fun p hp ↦ (openInclusion_snd_eq_zero_iff U p).not.1 (hΓ0 _ hp)
+
+/-- The part over `U` of a cone of covectors is a cone. -/
+theorem smul_mem_preimage_openInclusion {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
+    {U : Opens M} {Γ : Set (CotangentBundle I M)}
+    (hcone : ∀ p ∈ Γ, ∀ t : ℝ, 0 < t → TotalSpace.mk p.proj (t • p.snd) ∈ Γ) :
+    ∀ p ∈ openInclusion U ⁻¹' Γ, ∀ t : ℝ, 0 < t →
+      TotalSpace.mk p.proj (t • p.snd) ∈ openInclusion U ⁻¹' Γ := by
+  intro p hp t ht
+  rw [Set.mem_preimage, openInclusion_def] at hp ⊢
+  exact hcone _ hp t ht
 
 variable [IsManifold I 1 M]
 
@@ -197,6 +231,17 @@ theorem proj_restrictOpen_symm (U : Opens M) (z : overOpen (I := I) U) :
 theorem isOpenEmbedding_openInclusion (U : Opens M) :
     Topology.IsOpenEmbedding (openInclusion (I := I) U) :=
   (overOpen U).isOpenEmbedding'.comp (restrictOpen U).toHomeomorph.isOpenEmbedding
+
+/-- The part over `U` of a set of covectors closed in the complement of the zero section is closed
+in the complement of the zero section. -/
+theorem isOpen_diff_preimage_openInclusion {U : Opens M} {Γ : Set (CotangentBundle I M)}
+    (hΓ : IsOpen (zeroSectionCompl (E →L[𝕜] 𝕜) (fun x : M ↦ TangentSpace I x →L[𝕜] 𝕜) \ Γ)) :
+    IsOpen (zeroSectionCompl (E →L[𝕜] 𝕜) (fun x : U ↦ TangentSpace I x →L[𝕜] 𝕜) \
+      openInclusion U ⁻¹' Γ) := by
+  convert hΓ.preimage (isOpenEmbedding_openInclusion (I := I) U).continuous using 1
+  ext p
+  simp only [Set.mem_sdiff, Set.mem_preimage, mem_zeroSectionCompl, ne_eq,
+    openInclusion_snd_eq_zero_iff]
 
 /-- The image of the cotangent inclusion is exactly the part over the open base. -/
 @[simp]

@@ -58,12 +58,6 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   {N : Type*} [TopologicalSpace N] [ChartedSpace G N]
   {n : ℕ∞ω}
 
-/-- The inclusion of an open subset is a submersion. -/
-theorem surjective_mfderiv_subtypeVal {U : Opens M} (x : U) :
-    Function.Surjective (mfderiv I I (subtypeVal U : C^n⟮I, U; I, M⟯) x) :=
-  -- The tangent space of `U` at `x` is that of `M`, by definition the model space.
-  fun v ↦ ⟨(v : E), TauCeti.Manifold.mfderiv_subtype_val_apply x _⟩
-
 /-- Restriction of a native smooth map to an open source. -/
 def restrict (f : C^n⟮I, M; J, N⟯) (U : Opens M) : C^n⟮I, U; J, N⟯ :=
   f.comp (subtypeVal U)

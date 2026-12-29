@@ -93,7 +93,8 @@ of `U` containing the part of `Γ` over `U`. -/
 def restrictCLM : ScalarWaveFrontSpace Γ →L[ℝ] ScalarWaveFrontSpace Γ' where
   toFun u := BundleTest.ChartWaveFrontSpace.mk
     (BundleDistribution.pullback u.toFunctional (ContMDiffMap.subtypeVal U)
-      (BundleTest.comp_mfderiv_ne_zero_of_surjective ContMDiffMap.surjective_mfderiv_subtypeVal))
+      (BundleTest.comp_mfderiv_ne_zero_of_surjective
+        fun x ↦ (bijective_mfderiv_subtype_val x).surjective))
     (by
       rw [waveFrontSet_pullback_subtypeVal]
       exact (preimage_mono u.waveFrontSet_toFunctional_subset).trans hΓ)
@@ -116,7 +117,7 @@ theorem toFunctional_restrictCLM (u : ScalarWaveFrontSpace Γ) :
     (restrictCLM hΓ u).toFunctional =
       BundleDistribution.pullback u.toFunctional (ContMDiffMap.subtypeVal U)
         (BundleTest.comp_mfderiv_ne_zero_of_surjective
-          ContMDiffMap.surjective_mfderiv_subtypeVal) :=
+          fun x ↦ (bijective_mfderiv_subtype_val x).surjective) :=
   (rfl)
 
 end Restrict
@@ -171,16 +172,17 @@ private theorem exists_clm_restrictCLM_eq_readingCLM (α : M) {z : E}
       TauCeti.WaveFrontSpace.compCLMOfOpenPartialHomeomorph e
         (contDiffOn_scalarDensityChart_symm_trans_and_symm (β : M) α).1
         (contDiffOn_scalarDensityChart_symm_trans_and_symm (β : M) α).2 hBe hBD
-        (isOpen_diff_chartCone (isOpen_diff_preimage_openInclusion hΓ) β)
-        (fun _ hp _ ht ↦ smul_mem_chartCone (smul_mem_preimage_openInclusion hcone) hp ht)
+        (isOpen_diff_chartCone (CotangentBundle.isOpen_diff_preimage_openInclusion hΓ) β)
+        (fun _ hp _ ht ↦
+          smul_mem_chartCone (CotangentBundle.smul_mem_preimage_openInclusion hcone) hp ht)
         (fun _ hp ↦ ne_zero_of_mem_chartCone
-          (snd_ne_zero_of_mem_preimage_openInclusion hΓ0) hp)).restrictScalars ℝ) ∘L
-      BundleTest.ChartWaveFrontSpace.readingCLM β, fun u ↦ TauCeti.WaveFrontSpace.ext ?_⟩
+          (CotangentBundle.snd_ne_zero_of_mem_preimage_openInclusion hΓ0) hp)).restrictScalars
+        ℝ) ∘L BundleTest.ChartWaveFrontSpace.readingCLM β, fun u ↦ TauCeti.WaveFrontSpace.ext ?_⟩
   have hread : (BundleTest.ChartWaveFrontSpace.readingCLM β
       (restrictCLM (U := U) subset_rfl u)).toDistribution =
         (pullback u.toFunctional (ContMDiffMap.subtypeVal U)
           (BundleTest.comp_mfderiv_ne_zero_of_surjective
-            ContMDiffMap.surjective_mfderiv_subtypeVal)).chartReading β := by
+            fun x ↦ (bijective_mfderiv_subtype_val x).surjective)).chartReading β := by
     simp
   simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_restrictScalars',
     TauCeti.WaveFrontSpace.toDistribution_inclusionCLM,
