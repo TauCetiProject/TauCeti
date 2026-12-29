@@ -100,20 +100,15 @@ theorem exists_linearEquiv_conj_torsionGaloisRepresentation_eq
       rw [RingHom.comp_apply, IsScalarTower.algebraMap_apply A B,
         ← IsScalarTower.algebraMap_apply, ← IsScalarTower.algebraMap_apply,
         RingHom.comp_apply, ← IsScalarTower.algebraMap_apply]
-  obtain ⟨_, _, hC⟩ := exists_isElliptic_and_map_residue_eq hRS hres W
+  obtain ⟨_, _, hC⟩ := exists_isElliptic_integralModel_baseChange_and_map_residue_eq hRS hres W
   have hnu : ((n : ℤ) : ResidueField (u.valuation L).valuationSubring) ≠ 0 := by
     rwa [Int.cast_natCast, ← map_natCast (algebraMap k _), _root_.map_ne_zero]
-  let f := ((W⁄L).torsionSpecialization (u.valuation L) hC ψ n).toZModLinearMap n
-  have hbij : Function.Bijective f := (W⁄L).torsionSpecialization_bijective_of_natCard
-    (u.valuation L) hC ψ hnu (by rw [hL, Int.natAbs_natCast])
-  refine ⟨LinearEquiv.ofBijective f hbij, fun g σ hgσ ↦ LinearMap.ext fun P' ↦ ?_⟩
-  obtain ⟨P, rfl⟩ := (LinearEquiv.ofBijective f hbij).surjective P'
-  rw [LinearEquiv.conj_apply, LinearMap.comp_apply, LinearMap.comp_apply,
-    LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply]
-  simp only [f, LinearEquiv.ofBijective_apply, AddMonoidHom.coe_toZModLinearMap,
-    torsionGaloisRepresentation_apply]
-  exact W.torsionSpecialization_torsionGaloisAction (u.valuation L) hC ψ
-    (u.exists_valuation_le_one_and_residue_eq ψ (σ := σ.toAlgHom) (τ := g.toAlgHom) hgσ) n P
+  obtain ⟨e, -, he⟩ := W.exists_linearEquiv_conj_torsionGaloisRepresentation_eq_of_bijective
+    ((W⁄L).torsionSpecialization (u.valuation L) hC ψ n)
+    ((W⁄L).torsionSpecialization_bijective_of_natCard (u.valuation L) hC ψ hnu
+      (by rw [hL, Int.natAbs_natCast]))
+  exact ⟨e, fun g σ hgσ ↦ he g σ <| W.torsionSpecialization_torsionGaloisAction (u.valuation L) hC ψ
+    (u.exists_valuation_le_one_and_residue_eq ψ (σ := σ.toAlgHom) (τ := g.toAlgHom) hgσ) n⟩
 
 end Place
 

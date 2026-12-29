@@ -51,6 +51,9 @@ group on the points over a separable closure, as a discrete module; here `K` is 
   trivially on `E(K)[n]` if some extension of it to a larger field `L` acts trivially on `E(L)[n]`.
 * `WeierstrassCurve.torsionBaseChange_torsionGaloisAction`: the map `E(K)[N] → E(L)[N]` induced by
   an embedding `K → L` is equivariant along automorphisms of `L` extending those of `K`.
+* `WeierstrassCurve.exists_linearEquiv_conj_torsionGaloisRepresentation_eq_of_bijective`: a
+  bijective homomorphism between the `n`-torsion of two curves, possibly over different fields, is a
+  `ZMod n`-linear isomorphism that conjugates the actions of the automorphisms it intertwines.
 * `WeierstrassCurve.exists_linearEquiv_conj_torsionGaloisRepresentation_eq_of_algHom`: once `E(K)`
   has all `n ^ 2` points of order dividing `n`, the representations on `E(K)[n]` and `E(L)[n]` are
   conjugate along such automorphisms.
@@ -146,6 +149,29 @@ theorem torsionBaseChange_torsionGaloisAction (φ : K →ₐ[F] L) {σ : K ≃�
     pointGaloisAction_apply, pointGaloisAction_apply, coe_torsionBaseChange_apply,
     Affine.Point.map_map, Affine.Point.map_map, hφ]
 
+/-- **An equivariant bijection on `n`-torsion conjugates the mod `n` representations.** Let `W` over
+`F` and `C` over `k` be curves, and `s : W(K)[n] → C(Ω)[n]` a bijective group homomorphism. Then `s`
+is a `ZMod n`-linear isomorphism `e`, and `e` conjugates the action of `g ∈ Gal(K/F)` to that of
+`σ ∈ Gal(Ω/k)` whenever `s` carries the action of `g` to that of `σ`. -/
+theorem exists_linearEquiv_conj_torsionGaloisRepresentation_eq_of_bijective {k Ω : Type*} [Field k]
+    [Field Ω] [DecidableEq Ω] [Algebra k Ω] {C : WeierstrassCurve k}
+    (s : AddSubgroup.torsionBy (W⁄K).toAffine.Point (n : ℤ) →+
+      AddSubgroup.torsionBy (C⁄Ω).toAffine.Point (n : ℤ)) (hs : Function.Bijective s) :
+    ∃ e : AddSubgroup.torsionBy (W⁄K).toAffine.Point (n : ℤ) ≃ₗ[ZMod n]
+      AddSubgroup.torsionBy (C⁄Ω).toAffine.Point (n : ℤ),
+      (∀ P, e P = s P) ∧ ∀ (g : K ≃ₐ[F] K) (σ : Ω ≃ₐ[k] Ω),
+        (∀ P, s (Multiplicative.toAdd (W.torsionGaloisAction n g) P) =
+          Multiplicative.toAdd (C.torsionGaloisAction n σ) (s P)) →
+        e.conj (W.torsionGaloisRepresentation K n g) = C.torsionGaloisRepresentation Ω n σ := by
+  let e := LinearEquiv.ofBijective (s.toZModLinearMap n)
+    (by rwa [AddMonoidHom.coe_toZModLinearMap])
+  have he (P) : e P = s P :=
+    (LinearEquiv.ofBijective_apply _ P).trans <| by rw [AddMonoidHom.coe_toZModLinearMap]
+  refine ⟨e, he, fun g σ h ↦ LinearMap.ext fun P' ↦ ?_⟩
+  obtain ⟨P, rfl⟩ := e.surjective P'
+  rw [LinearEquiv.conj_apply_apply, e.symm_apply_apply, he, he, torsionGaloisRepresentation_apply,
+    torsionGaloisRepresentation_apply, h]
+
 /-- **The mod `n` representation does not change under a field embedding.** Let `φ : K → L` be an
 embedding of extensions of `F`, let `n` be invertible in `F` and suppose that `W` has all its
 `n ^ 2` points of order dividing `n` over `K`. Then there is a `ZMod n`-linear isomorphism
@@ -160,14 +186,10 @@ theorem exists_linearEquiv_conj_torsionGaloisRepresentation_eq_of_algHom [W.IsEl
         e.conj (W.torsionGaloisRepresentation K n σ) = W.torsionGaloisRepresentation L n τ := by
   have hnK : ((n : ℤ) : K) ≠ 0 := by
     rwa [Int.cast_natCast, ← map_natCast (algebraMap F K), _root_.map_ne_zero]
-  let e := LinearEquiv.ofBijective ((W.torsionBaseChange φ n).toZModLinearMap n)
+  obtain ⟨e, -, he⟩ := W.exists_linearEquiv_conj_torsionGaloisRepresentation_eq_of_bijective
+    (W.torsionBaseChange φ n)
     (W.torsionBaseChange_bijective_of_natCard φ hnK (by rw [hK, Int.natAbs_natCast]))
-  have he (P) : e P = W.torsionBaseChange φ n P :=
-    (LinearEquiv.ofBijective_apply _ P).trans <| by rw [AddMonoidHom.coe_toZModLinearMap]
-  refine ⟨e, fun σ τ h ↦ LinearMap.ext fun P' ↦ ?_⟩
-  obtain ⟨P, rfl⟩ := e.surjective P'
-  rw [LinearEquiv.conj_apply_apply, e.symm_apply_apply, he, he, torsionGaloisRepresentation_apply,
-    torsionGaloisRepresentation_apply, W.torsionBaseChange_torsionGaloisAction φ h]
+  exact ⟨e, fun σ τ h ↦ he σ τ (W.torsionBaseChange_torsionGaloisAction φ h n)⟩
 
 /-- **Special linear mod `n` image over a normal subextension.** Let `φ : K → L` be an embedding of
 extensions of `F` with `K` normal over `F`, and let `n` be invertible in `F`. If in every basis of

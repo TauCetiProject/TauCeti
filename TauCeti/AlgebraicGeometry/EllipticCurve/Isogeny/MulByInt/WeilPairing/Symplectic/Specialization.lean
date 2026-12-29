@@ -210,11 +210,12 @@ theorem SymplecticTorsionEquiv.nonempty_of_map_integralModel_eq {π : A →+* k}
   let ψ : ResidueField v.valuationSubring →ₐ[k] Ω :=
     { ψ₀ with
       commutes' := hπ.forall.mpr fun a ↦ (congrArg ψ₀ (hφ a)).trans (hψ₀ a (hmem a)) }
-  obtain ⟨_, -, h₁⟩ := exists_isElliptic_and_map_residue_eq hRS hres W₁
-  obtain ⟨_, -, h₂⟩ := exists_isElliptic_and_map_residue_eq hRS hres W₂
+  obtain ⟨_, -, h₁⟩ := exists_isElliptic_integralModel_baseChange_and_map_residue_eq hRS hres W₁
+  obtain ⟨_, -, h₂⟩ := exists_isElliptic_integralModel_baseChange_and_map_residue_eq hRS hres W₂
   refine α.nonempty_of_forall_exists_residue_eq v h₁ h₂ ψ (fun σ ↦ ?_) hΩ
   -- an element of `F` in the valuation ring of `v` lies in `A`, so `σ` fixes the image of its
-  -- residue in `Ω`, and `σ` lifts to the decomposition group of `v`
+  -- residue in `Ω`, and `σ` lifts to the decomposition group of `v`; as a function `ψ` is by
+  -- definition `ψ₀`
   exact v.valuationSubring.exists_algEquiv_residue_eq (K := F) ψ₀
     ((σ : Ω →+* Ω).comp ψ₀) fun x hx ↦ by
       obtain ⟨a, rfl⟩ := (hVF x).mp hx

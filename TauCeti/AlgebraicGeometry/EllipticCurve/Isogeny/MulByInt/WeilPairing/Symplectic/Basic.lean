@@ -167,6 +167,11 @@ theorem toAddEquiv_symm (α : SymplecticTorsionEquiv W₁ W₂ N hN) :
   (rfl)
 
 @[simp]
+theorem coe_toAddEquiv_symm (α : SymplecticTorsionEquiv W₁ W₂ N hN) :
+    ⇑α.toAddEquiv.symm = α.symm :=
+  (rfl)
+
+@[simp]
 theorem symm_symm (α : SymplecticTorsionEquiv W₁ W₂ N hN) : α.symm.symm = α :=
   toAddEquiv_injective <| by simp
 
