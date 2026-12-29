@@ -23,6 +23,8 @@ of distinct points, and the stabilizer of every nonempty word is the diagonal to
 
 * `TauCeti.Projectivization.coordinatePoints K`: the set `{∞, 0}`, as a set stable under the
   monomial matrices.
+* `TauCeti.Projectivization.coordinatePointsHom K`: the inclusion of `{∞, 0}` in the projective
+  line, equivariant along the inclusion of the monomial matrices in `GL₂(K)`.
 * `TauCeti.Projectivization.torusMonomialGL K`: the diagonal torus `Kˣ × Kˣ → monomialGL K 2`.
 
 ## Main results
@@ -43,6 +45,7 @@ namespace TauCeti.Projectivization
 variable {K : Type*} [Field K]
 
 /-- Permutation matrices permute the two coordinate points `∞` and `0`. -/
+@[simp]
 theorem permutationGL_smul_inftyZeroEmbedding (σ : Equiv.Perm (Fin 2)) (c : Fin 2) :
     (permutationGL σ : GL (Fin 2) K) • inftyZeroEmbedding K c = inftyZeroEmbedding K (σ c) := by
   rcases σ.eq_one_or_swap_fin_two with rfl | rfl <;> fin_cases c <;> simp [smul_mk]
@@ -91,6 +94,24 @@ theorem mem_coordinatePoints_iff {x : ℙ K (Fin 2 → K)} :
 theorem inftyZeroEmbedding_mem_coordinatePoints (c : Fin 2) :
     inftyZeroEmbedding K c ∈ coordinatePoints K :=
   ⟨c, rfl⟩
+
+variable (K) in
+/-- The inclusion of the points `∞` and `0` in the projective line, equivariant along the inclusion
+of the monomial matrices in `GL₂(K)`. -/
+def coordinatePointsHom : coordinatePoints K →ₑ[(monomialGL K 2).subtype] ℙ K (Fin 2 → K) where
+  toFun := Subtype.val
+  map_smul' g x := by
+    rw [SubMulAction.val_smul, Subgroup.smul_def, Subgroup.subtype_apply]
+
+-- This cannot be a `simp` lemma: `Subgroup.coe_subtype` rewrites the homomorphism in the type of
+-- `coordinatePointsHom K`, after which the left-hand side no longer matches.
+/-- The inclusion of the coordinate points sends a coordinate point to itself. -/
+theorem coordinatePointsHom_apply (x : coordinatePoints K) : coordinatePointsHom K x = x :=
+  (rfl)
+
+/-- The inclusion of the coordinate points in the projective line is injective. -/
+theorem coordinatePointsHom_injective : Injective (coordinatePointsHom K) :=
+  Subtype.val_injective
 
 variable (K) in
 /-- The bijection of `Fin 2` with the coordinate points sending `0` to `∞` and `1` to `0`. -/

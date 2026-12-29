@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.TotalComplex.RowAugmentation.ModuleCat
+import TauCeti.Algebra.Homology.ModuleCat.Cokernel
 import TauCeti.Algebra.Ring.NegOnePow
 
 /-!
@@ -116,24 +117,6 @@ private lemma exists_component_sub_d_eq_zero {n j q : ℕ} (hq : j + 1 + q = n)
     · rw [component_ιTotal_of_ne _ _ (by omega)]
       simp
 
-/-- The class of a cycle vanishes if and only if the cycle is a boundary. -/
-private lemma class_eq_zero_iff {A : ChainComplex (ModuleCat.{v} R) ℕ} {n m : ℕ}
-    (hm : (down ℕ).next n = m) (z : LinearMap.ker (A.d n m).hom) :
-    A.moduleCatKerHomologyClass hm z = 0 ↔ ∃ y, (A.d (n + 1) n).hom y = z := by
-  rw [HomologicalComplex.moduleCatKerHomologyClass_eq_moduleCatHomologyClass]
-  exact A.moduleCatHomologyClass_eq_zero_iff hm _ _ (ChainComplex.prev ℕ n) z
-
-/-- Changing a cycle by a boundary does not change its class. -/
-private lemma class_sub_d {A : ChainComplex (ModuleCat.{v} R) ℕ} {n m : ℕ}
-    (hm : (down ℕ).next n = m) (z : LinearMap.ker (A.d n m).hom) (w : A.X (n + 1)) :
-    ∃ h, A.moduleCatKerHomologyClass hm ⟨z - (A.d (n + 1) n).hom w, h⟩ =
-      A.moduleCatKerHomologyClass hm z := by
-  have h : z - (A.d (n + 1) n).hom w ∈ LinearMap.ker (A.d n m).hom :=
-    sub_mem z.property (A.range_d_le_ker_d n _ m ⟨w, rfl⟩)
-  refine ⟨h, sub_eq_zero.1 ?_⟩
-  rw [← map_sub, class_eq_zero_iff]
-  exact ⟨-w, by simp⟩
-
 /-- The component in the last column of a cycle is a vertical cycle, when the other components in
 that column and beyond vanish. -/
 private lemma d_component_eq_zero {n p q : ℕ} (hq : p + q = n + 1)
@@ -165,6 +148,18 @@ private def IsRepresentedIn (n : ℕ) (y : (K.total (down ℕ)).homology (n + 1)
     HomologicalComplex.moduleCatKerHomologyClass _ (ChainComplex.next_nat_succ n) z = y ∧
       ∀ p q (h : p + q = n + 1), j < p → K.component p q h z = 0
 
+/-- The class of a cycle `z` is represented in the columns up to `j` if `z` differs by a boundary
+from a chain without components beyond the column `j`. -/
+private lemma isRepresentedIn_of_component_sub_d_eq_zero {n j : ℕ}
+    (z : LinearMap.ker ((K.total (down ℕ)).d (n + 1) n).hom) (w : (K.total (down ℕ)).X (n + 2))
+    (hw : ∀ p q (h : p + q = n + 1), j < p →
+      K.component p q h (z - ((K.total (down ℕ)).d (n + 2) (n + 1)).hom w) = 0) :
+    IsRepresentedIn n (HomologicalComplex.moduleCatKerHomologyClass _
+      (ChainComplex.next_nat_succ n) z) j :=
+  ⟨⟨_, sub_mem z.property ((K.total (down ℕ)).range_d_le_ker_d (n + 1) (n + 2) n ⟨w, rfl⟩)⟩,
+    HomologicalComplex.moduleCatKerHomologyClass_sub_d _ _ (ChainComplex.prev ℕ (n + 1)) _ _ _ _,
+    hw⟩
+
 /-- A class whose image in the homology of the augmentation vanishes has a representative without a
 component in the row `0`. -/
 private lemma isRepresentedIn_of_homologyMap_eq_zero {E : ChainComplex (ModuleCat.{v} R) ℕ}
@@ -176,7 +171,8 @@ private lemma isRepresentedIn_of_homologyMap_eq_zero {E : ChainComplex (ModuleCa
     IsRepresentedIn n y n := by
   obtain ⟨z, rfl⟩ := HomologicalComplex.moduleCatKerHomologyClass_surjective _
     (ChainComplex.next_nat_succ n) y
-  rw [HomologicalComplex.homologyMap_moduleCatKerHomologyClass, class_eq_zero_iff] at hy
+  rw [HomologicalComplex.homologyMap_moduleCatKerHomologyClass,
+    E.moduleCatKerHomologyClass_eq_zero_iff _ (ChainComplex.prev ℕ (n + 1))] at hy
   obtain ⟨e, he⟩ := hy
   obtain ⟨u, rfl⟩ := hsurj _ e
   obtain ⟨v, hv⟩ := (hex (n + 1) (K.component (n + 1) 0 rfl z -
@@ -188,8 +184,7 @@ private lemma isRepresentedIn_of_homologyMap_eq_zero {E : ChainComplex (ModuleCa
     (fun p q h hp ↦ absurd h (by omega)) u (fun q' ↦ by rw [(K.X _).shape _ _ (by simp)]; simp)
     ((-1 : ℤ) ^ (n + 1) • v) (by
       rw [map_zsmul, TauCeti.neg_one_pow_smul_neg_one_pow_smul, hv, add_sub_cancel])
-  obtain ⟨h, hc⟩ := class_sub_d (ChainComplex.next_nat_succ n) z w
-  exact ⟨⟨_, h⟩, hc, hw⟩
+  exact isRepresentedIn_of_component_sub_d_eq_zero z w hw
 
 /-- If the homology of the columns is exact at the column `j + 1`, a class represented in the
 columns up to `j + 1` is represented in the columns up to `j`. -/
@@ -204,22 +199,20 @@ private lemma IsRepresentedIn.of_succ {n j q : ℕ} (hq : j + 1 + q = n + 1)
     ⟨K.component (j + 1) q hq z, d_component_eq_zero hq hd hz _⟩
   obtain ⟨a, ha⟩ := (hex (HomologicalComplex.moduleCatKerHomologyClass _ rfl c)).1 <| by
     refine (HomologicalComplex.homologyMap_moduleCatKerHomologyClass _ _ _).trans
-      ((class_eq_zero_iff _ _).2 ⟨-((-1 : ℤ) ^ j •
-        K.component j (q + 1) (show j + (q + 1) = n + 1 by omega) z), ?_⟩)
+      (((K.X j).moduleCatKerHomologyClass_eq_zero_iff _ (ChainComplex.prev ℕ q) _).2
+        ⟨-((-1 : ℤ) ^ j • K.component j (q + 1) (show j + (q + 1) = n + 1 by omega) z), ?_⟩)
     rw [map_neg, map_zsmul]
     exact (d_f_component_eq hq hd).symm
   obtain ⟨u, rfl⟩ := HomologicalComplex.moduleCatKerHomologyClass_surjective _ rfl a
   have ha' := (HomologicalComplex.homologyMap_moduleCatKerHomologyClass rfl _ u).symm.trans ha
-  rw [← sub_eq_zero, ← map_sub, class_eq_zero_iff] at ha'
-  obtain ⟨v, hv⟩ := ha'
+  obtain ⟨v, hv⟩ :=
+    ((K.X (j + 1)).moduleCatKerHomologyClass_eq_iff _ (ChainComplex.prev ℕ q) _ _).1 ha'
   obtain ⟨w, hw⟩ := exists_component_sub_d_eq_zero hq hz u
     ((K.X (j + 2)).d_apply_eq_zero_of_d_next_apply_eq_zero rfl u.property)
     (-((-1 : ℤ) ^ (j + 1) • v)) (by
       rw [map_neg, map_zsmul, smul_neg, TauCeti.neg_one_pow_smul_neg_one_pow_smul, hv,
-        ← sub_eq_add_neg]
-      exact (sub_sub_cancel _ _).symm)
-  obtain ⟨h, hc⟩ := class_sub_d (ChainComplex.next_nat_succ n) z w
-  exact ⟨⟨_, h⟩, hc, hw⟩
+        ← sub_eq_add_neg, sub_sub_cancel])
+  exact isRepresentedIn_of_component_sub_d_eq_zero z w hw
 
 variable {L : HomologicalComplex₂ (ModuleCat.{v} R) (down ℕ) (down ℕ)} (φ : L ⟶ K)
 
@@ -243,12 +236,9 @@ private lemma exists_components_of_isRepresentedIn_one {n : ℕ} {z : (K.total (
     ⟨K.component 1 n (add_comm 1 n) z, d_component_eq_zero _ hd hz _⟩)
   obtain ⟨a, rfl⟩ := HomologicalComplex.moduleCatKerHomologyClass_surjective _ rfl c
   replace hc := hc.symm.trans (HomologicalComplex.homologyMap_moduleCatKerHomologyClass rfl _ a)
-  rw [← sub_eq_zero, ← map_sub, class_eq_zero_iff] at hc
-  obtain ⟨v, hv⟩ := hc
-  replace hv : K.component 1 n (add_comm 1 n) z =
-      ((φ.f 1).f n).hom a + ((K.X 1).d (n + 1) n).hom v := by
-    rw [hv]
-    exact (add_sub_cancel _ _).symm
+  obtain ⟨v, hv⟩ := ((K.X 1).moduleCatKerHomologyClass_eq_iff _ (ChainComplex.prev ℕ n) _ _).1 hc
+  rw [eq_comm, sub_eq_iff_eq_add'] at hv
+  dsimp only at hv
   have ha := (L.X 1).d_apply_eq_zero_of_d_next_apply_eq_zero rfl (LinearMap.mem_ker.1 a.property)
   have hφ (x : (L.X 1).X n) : ((K.d 1 0).f n).hom (((φ.f 1).f n).hom x) =
       ((φ.f 0).f n).hom (((L.d 1 0).f n).hom x) :=
@@ -263,11 +253,13 @@ private lemma exists_components_of_isRepresentedIn_one {n : ℕ} {z : (K.total (
   have hz₀ := d_f_component_eq (j := 0) (add_comm 1 n) hd
   rw [pow_zero, one_smul, hv, map_add, hφ, hK, ← eq_sub_iff_add_eq, ← neg_add', ← map_add] at hz₀
   obtain ⟨e, he⟩ : ∃ e, ((L.X 0).d (n + 1) n).hom e = ((L.d 1 0).f n).hom a := by
-    refine (class_eq_zero_iff rfl ⟨((L.d 1 0).f n).hom a,
-      (L.d 1 0).d_apply_eq_zero_of_d_apply_eq_zero _ _ _ a.property⟩).1 (h₀ ?_)
+    refine ((L.X 0).moduleCatKerHomologyClass_eq_zero_iff rfl (ChainComplex.prev ℕ n)
+      ⟨((L.d 1 0).f n).hom a, (L.d 1 0).d_apply_eq_zero_of_d_apply_eq_zero _ _ _ a.property⟩).1
+        (h₀ ?_)
     rw [map_zero]
     refine (HomologicalComplex.homologyMap_moduleCatKerHomologyClass rfl _ _).trans
-      ((class_eq_zero_iff _ _).2 ⟨_, (map_neg _ _).trans hz₀.symm⟩)
+      (((K.X 0).moduleCatKerHomologyClass_eq_zero_iff _ (ChainComplex.prev ℕ n) _).2
+        ⟨_, (map_neg _ _).trans hz₀.symm⟩)
   -- the remaining cycle in the column `0` comes from `L` up to a boundary
   obtain ⟨c, hc⟩ := h₀' (HomologicalComplex.moduleCatKerHomologyClass _
     (ChainComplex.next_nat_succ n) ⟨K.component 0 (n + 1) (zero_add _) z +
@@ -276,10 +268,9 @@ private lemma exists_components_of_isRepresentedIn_one {n : ℕ} {z : (K.total (
   obtain ⟨b, rfl⟩ := HomologicalComplex.moduleCatKerHomologyClass_surjective _
     (ChainComplex.next_nat_succ n) c
   replace hc := hc.symm.trans (HomologicalComplex.homologyMap_moduleCatKerHomologyClass _ _ b)
-  rw [← sub_eq_zero, ← map_sub, class_eq_zero_iff] at hc
-  obtain ⟨w, hw⟩ := hc
-  replace hw : ((K.X 0).d (n + 2) (n + 1)).hom w = K.component 0 (n + 1) (zero_add _) z +
-    ((K.d 1 0).f (n + 1)).hom v + ((φ.f 0).f (n + 1)).hom e - ((φ.f 0).f (n + 1)).hom b := hw
+  obtain ⟨w, hw⟩ := ((K.X 0).moduleCatKerHomologyClass_eq_iff (p := n + 2) _
+    (ChainComplex.prev ℕ (n + 1)) _ _).1 hc
+  dsimp only at hw
   refine ⟨a, b - e, v, w, ha, ?_, hv, ?_⟩
   · rw [map_sub, he, LinearMap.mem_ker.1 b.property, zero_sub, add_neg_cancel]
   · rw [hw, map_sub]
@@ -352,9 +343,9 @@ private lemma IsRepresentedIn.mem_range {n : ℕ} {y : (K.total (down ℕ)).homo
       simp
   refine ⟨HomologicalComplex.moduleCatKerHomologyClass _ (ChainComplex.next_nat_succ n)
     ⟨twoColumns a b, d_twoColumns ha hab⟩, ?_⟩
-  refine (HomologicalComplex.homologyMap_moduleCatKerHomologyClass _ _ _).trans ?_
-  rw [← sub_eq_zero, ← map_sub, class_eq_zero_iff]
-  exact ⟨_, hzx⟩
+  exact (HomologicalComplex.homologyMap_moduleCatKerHomologyClass _ _ _).trans
+    (((K.total (down ℕ)).moduleCatKerHomologyClass_eq_iff _ (ChainComplex.prev ℕ (n + 1)) _ _).2
+      ⟨_, hzx⟩)
 
 /-- **Classes of a total complex which come from a map of bicomplexes.** Let `φ : L ⟶ K` be a map
 of first-quadrant bicomplexes of modules, and `ε` an augmentation of the row `0` of `K` by `E` such

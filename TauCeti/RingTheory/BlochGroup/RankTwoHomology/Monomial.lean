@@ -59,16 +59,6 @@ section Comparison
 
 variable (k : Type u) [CommRing k] (F : Type u) [Field F]
 
-/-- The inclusion of the points `∞` and `0` in the projective line, equivariant along the inclusion
-of the monomial matrices in `GL₂(F)`. -/
-private def coordinatePointsHom :
-    coordinatePoints F →ₑ[(monomialGL F 2).subtype] ℙ F (Fin 2 → F) where
-  toFun := Subtype.val
-  map_smul' _ _ := rfl
-
-private theorem coordinatePointsHom_injective : Function.Injective (coordinatePointsHom F) :=
-  Subtype.val_injective
-
 /-- For the monomial matrices, the homology with coefficients in the words in `∞` and `0` is that of
 the diagonal torus. -/
 private theorem isIso_fixedPointMap_torusMonomialGL {n : ℕ} [NeZero n]
@@ -91,19 +81,20 @@ private theorem isIso_map_configurationMap {n : ℕ} [NeZero n]
     (hx : ((monomialGL F 2).subtype.comp (torusMonomialGL F)).range ≤ stabilizer (GL (Fin 2) F) x)
     [IsIso (fixedPointMap k ((monomialGL F 2).subtype.comp (torusMonomialGL F)) x hx q)] :
     IsIso (map (monomialGL F 2).subtype
-      (configurationMap k n (coordinatePointsHom F) (coordinatePointsHom_injective F)) q) := by
+      (configurationMap k n (coordinatePointsHom F) coordinatePointsHom_injective) q) := by
   have := isIso_fixedPointMap_torusMonomialGL k F w q
   refine IsIso.of_isIso_fac_left (fixedPointMap_comp_map_res (monomialGL F 2).subtype
-    (configurationMap k n (coordinatePointsHom F) (coordinatePointsHom_injective F))
+    (configurationMap k n (coordinatePointsHom F) coordinatePointsHom_injective)
       (torusMonomialGL F) (stabilizer_eq_range_torusMonomialGL w).ge hx ?_ q)
   rw [configurationMap_single]
   congr 1
-  exact Function.Embedding.ext hw
+  exact Function.Embedding.ext fun c ↦ by
+    rw [Function.Embedding.trans_apply, Function.Embedding.coeFn_mk, coordinatePointsHom_apply, hw]
 
 /-- The words with one letter: the stabilizer of `0` in `GL₂(F)` has the homology of the torus. -/
 private theorem isIso_map_configurationMap_one [Infinite F] (q : ℕ) :
     IsIso (map (monomialGL F 2).subtype
-      (configurationMap k 1 (coordinatePointsHom F) (coordinatePointsHom_injective F)) q) := by
+      (configurationMap k 1 (coordinatePointsHom F) coordinatePointsHom_injective) q) := by
   have hx : ((monomialGL F 2).subtype.comp (torusMonomialGL F)).range ≤
       stabilizer (GL (Fin 2) F) (zeroEmbedding F) := by
     rw [stabilizer_zeroEmbedding]
@@ -129,7 +120,7 @@ private theorem isIso_map_configurationMap_one [Infinite F] (q : ℕ) :
 /-- The words with two letters: the stabilizer of `(∞, 0)` in `GL₂(F)` is the torus. -/
 private theorem isIso_map_configurationMap_two (q : ℕ) :
     IsIso (map (monomialGL F 2).subtype
-      (configurationMap k 2 (coordinatePointsHom F) (coordinatePointsHom_injective F)) q) := by
+      (configurationMap k 2 (coordinatePointsHom F) coordinatePointsHom_injective) q) := by
   have hx : ((monomialGL F 2).subtype.comp (torusMonomialGL F)).range ≤
       stabilizer (GL (Fin 2) F) (inftyZeroEmbedding F) := by
     rintro _ ⟨t, rfl⟩
@@ -160,13 +151,12 @@ theorem ker_rankTwoGroupHomologyToBlochGroup_le_range {F : Type} [Field F] [Infi
   intro y hy
   have hy' : groupHomologyToCoinvariants ℤ (GL (Fin 2) F) (ℙ F (Fin 2 → F)) 3 y = 0 := by
     rw [← EmbeddingLike.map_eq_zero_iff (f := coinvariantsHomologyThreeEquivPreBloch F),
-      ← coe_rankTwoGroupHomologyToBlochGroup, AddMonoidHom.mem_ker.1 hy]
-    rfl
+      ← coe_rankTwoGroupHomologyToBlochGroup, AddMonoidHom.mem_ker.1 hy, ZeroMemClass.coe_zero]
   have := isIso_map_configurationMap_one ℤ F 2
   have := isIso_map_configurationMap_one ℤ F 3
   have := isIso_map_configurationMap_two ℤ F 2
   exact mem_range_map_of_groupHomologyToCoinvariants_eq_zero (n := 2) (coordinatePointsHom F)
-    (coordinatePointsHom_injective F)
+    coordinatePointsHom_injective
     (fun p q h ↦ by
       obtain ⟨rfl, rfl⟩ : p = 0 ∧ q = 0 := by omega
       exact exact_homologyDifferential_three_two_projectiveLine ℤ F 1)

@@ -48,28 +48,7 @@ universe u
 variable {k G H : Type u} [CommRing k] [Group G] [Group H]
   {C : ChainComplex (Rep.{u} k G) ℕ} {D : ChainComplex (Rep.{u} k H) ℕ}
 
-namespace HomologicalComplex
-
-/-- The homology of the column `p` of the bicomplex computing group hyperhomology is the homology of
-the group with coefficients in the term of degree `p`. -/
-private noncomputable def columnHomologyIso (C : ChainComplex (Rep.{u} k G) ℕ) (p q : ℕ) :
-    (C.groupHyperhomologyBicomplex.X p).homology q ≅ groupHomology (C.X p) q :=
-  homologyMapIso (C.groupHyperhomologyBicomplexXIso p) q ≪≫
-    (homologyMapIso (groupHomology.inhomogeneousChainsIso (C.X p)) q).symm
-
-end HomologicalComplex
-
 namespace MonoidHom
-
-/-- The map induced on the homology of a column by a change of groups. -/
-private lemma homologyMap_f_comp_columnHomologyIso_hom (f : G →* H)
-    (φ : C ⟶ ((Rep.resFunctor f).mapHomologicalComplex _).obj D) (p q : ℕ) :
-    homologyMap ((f.groupHyperhomologyBicomplexMap φ).f p) q ≫ (columnHomologyIso D p q).hom =
-      (columnHomologyIso C p q).hom ≫ groupHomology.map f (φ.f p) q := by
-  rw [columnHomologyIso, columnHomologyIso, groupHomology.map]
-  simp only [homologyMapIso_hom, homologyMapIso_inv, ← homologyMap_comp, Iso.trans_hom,
-    Iso.symm_hom, groupHyperhomologyBicomplexMap_f, Category.assoc, Iso.inv_hom_id_assoc]
-  rw [f.barCoinvariantsMap_inhomogeneousChainsIso_inv]
 
 /-- **Classes of group hyperhomology which come from a map of groups.** Let `f : G →* H` be a
 homomorphism and `φ : C ⟶ D` a map, along `f`, of complexes of representations of `G` and `H`. A
@@ -92,10 +71,10 @@ theorem mem_range_groupHyperhomologyMap_of_groupHyperhomologyToCoinvariants_eq_z
     (hy : D.groupHyperhomologyToCoinvariants (n + 1) y = 0) :
     y ∈ LinearMap.range (f.groupHyperhomologyMap φ (n + 1)).hom := by
   have hφ (p q : ℕ) : homologyMap ((f.groupHyperhomologyBicomplexMap φ).f p) q =
-      (columnHomologyIso C p q).hom ≫ groupHomology.map f (φ.f p) q ≫
-        (columnHomologyIso D p q).inv := by
-    rw [← Category.assoc, ← homologyMap_f_comp_columnHomologyIso_hom, Category.assoc,
-      Iso.hom_inv_id, Category.comp_id]
+      (C.groupHyperhomologyBicomplexColumnHomologyIso p q).hom ≫ groupHomology.map f (φ.f p) q ≫
+        (D.groupHyperhomologyBicomplexColumnHomologyIso p q).inv := by
+    rw [← Category.assoc, Iso.eq_comp_inv]
+    exact f.homologyMap_groupHyperhomologyBicomplexMap_f φ p q
   rw [groupHyperhomologyToCoinvariants_def] at hy
   rw [groupHyperhomologyMap_def]
   refine
@@ -103,9 +82,9 @@ theorem mem_range_groupHyperhomologyMap_of_groupHyperhomologyToCoinvariants_eq_z
     _ _ _ D.exact_d_groupHyperhomologyRowAugmentation
     D.groupHyperhomologyRowAugmentation_f_surjective (fun p q h ↦ ?_) ?_ ?_ ?_ hy
   · exact (Function.Exact.iff_of_ladder_linearEquiv
-      (e₁ := (columnHomologyIso D (p + 3) (q + 1)).toLinearEquiv)
-      (e₂ := (columnHomologyIso D (p + 2) (q + 1)).toLinearEquiv)
-      (e₃ := (columnHomologyIso D (p + 1) (q + 1)).toLinearEquiv)
+      (e₁ := (D.groupHyperhomologyBicomplexColumnHomologyIso (p + 3) (q + 1)).toLinearEquiv)
+      (e₂ := (D.groupHyperhomologyBicomplexColumnHomologyIso (p + 2) (q + 1)).toLinearEquiv)
+      (e₃ := (D.groupHyperhomologyBicomplexColumnHomologyIso (p + 1) (q + 1)).toLinearEquiv)
       (congrArg ModuleCat.Hom.hom (D.homologyMap_groupHyperhomologyBicomplex_d ..).symm)
       (congrArg ModuleCat.Hom.hom (D.homologyMap_groupHyperhomologyBicomplex_d ..).symm)).1
         (hrow p q h)

@@ -18,6 +18,10 @@ computed degreewise, so the projection `π : A ⟶ cokernel φ` is surjective in
 `φ.f i` (`HomologicalComplex.cokernel_π_f_apply_eq_zero_iff`). This file records the resulting
 description of the cycles and homology classes of `cokernel φ` through representatives in `A`.
 
+* In any complex of modules, two cycles have the same homology class exactly when they differ by a
+  boundary (`HomologicalComplex.moduleCatKerHomologyClass_eq_iff`,
+  `HomologicalComplex.moduleCatKerHomologyClass_eq_zero_iff`,
+  `HomologicalComplex.moduleCatKerHomologyClass_sub_d`).
 * The map `cokernel φ ⟶ cokernel ψ` induced by a commutative square sends the image of a
   representative to the image of its image, on elements and on homology classes
   (`HomologicalComplex.cokernel_map_f_cokernel_π_f_apply`,
@@ -46,7 +50,35 @@ namespace HomologicalComplex
 universe v
 
 variable {R : Type*} [Ring R] {ι : Type*} {c : ComplexShape ι}
-  {A B : HomologicalComplex (ModuleCat.{v} R) c} (φ : B ⟶ A)
+
+section Boundary
+
+variable (K : HomologicalComplex (ModuleCat.{v} R) c) {n m p : ι} (hm : c.next n = m)
+  (hp : c.prev n = p)
+
+include hp
+
+/-- The homology class of a cycle vanishes if and only if the cycle is a boundary. -/
+lemma moduleCatKerHomologyClass_eq_zero_iff (z : LinearMap.ker (K.d n m).hom) :
+    K.moduleCatKerHomologyClass hm z = 0 ↔ ∃ y : K.X p, K.d p n y = z := by
+  rw [moduleCatKerHomologyClass_eq_moduleCatHomologyClass]
+  exact K.moduleCatHomologyClass_eq_zero_iff hm _ _ hp z
+
+/-- Two cycles have the same homology class if and only if their difference is a boundary. -/
+lemma moduleCatKerHomologyClass_eq_iff (z z' : LinearMap.ker (K.d n m).hom) :
+    K.moduleCatKerHomologyClass hm z = K.moduleCatKerHomologyClass hm z' ↔
+      ∃ y : K.X p, K.d p n y = (z : K.X n) - z' := by
+  rw [← sub_eq_zero, ← map_sub, K.moduleCatKerHomologyClass_eq_zero_iff hm hp, Submodule.coe_sub]
+
+/-- Changing a cycle by a boundary does not change its homology class. -/
+lemma moduleCatKerHomologyClass_sub_d (x : K.X n) (y : K.X p)
+    (h₁ : K.d n m (x - K.d p n y) = 0) (h₂ : K.d n m x = 0) :
+    K.moduleCatKerHomologyClass hm ⟨x - K.d p n y, h₁⟩ = K.moduleCatKerHomologyClass hm ⟨x, h₂⟩ :=
+  (K.moduleCatKerHomologyClass_eq_iff hm hp _ _).2 ⟨-y, by rw [map_neg, sub_sub_cancel_left]⟩
+
+end Boundary
+
+variable {A B : HomologicalComplex (ModuleCat.{v} R) c} (φ : B ⟶ A)
 
 /-- An element of `A_i` vanishes in the cokernel of `φ` exactly when it lies in the range of
 `φ.f i`. -/
@@ -127,11 +159,9 @@ lemma moduleCatKerHomologyClass_cokernel_π_sub_d (x : A.X n) (e : A.X p)
     (h₂ : (cokernel φ).d n m ((cokernel.π φ).f n x) = 0) :
     (cokernel φ).moduleCatKerHomologyClass hm ⟨(cokernel.π φ).f n (x - A.d p n e), h₁⟩ =
       (cokernel φ).moduleCatKerHomologyClass hm ⟨(cokernel.π φ).f n x, h₂⟩ := by
-  rw [← sub_eq_zero, ← map_sub]
-  refine ((cokernel φ).exact_inclusion_moduleCatKerHomologyClass hm hp _).2
-    ⟨⟨_, (cokernel.π φ).f p (-e), rfl⟩, Subtype.ext ?_⟩
-  simp only [Submodule.coe_inclusion, Submodule.coe_sub, map_sub, sub_sub_cancel_left,
-    map_neg, Hom.comm_apply]
+  refine ((cokernel φ).moduleCatKerHomologyClass_eq_iff hm hp _ _).2
+    ⟨-(cokernel.π φ).f p e, ?_⟩
+  simp only [map_neg, map_sub, sub_sub_cancel_left, Hom.comm_apply]
 
 /-- Two representatives in `A_n` of the same homology class of the cokernel of `φ` differ by a
 boundary of `A`, up to an element of the range of `φ.f n`. -/
@@ -141,13 +171,9 @@ lemma exists_sub_sub_d_mem_range_of_moduleCatKerHomologyClass_eq (x x' : A.X n)
     (h : (cokernel φ).moduleCatKerHomologyClass hm ⟨(cokernel.π φ).f n x, hx⟩ =
       (cokernel φ).moduleCatKerHomologyClass hm ⟨(cokernel.π φ).f n x', hx'⟩) :
     ∃ e : A.X p, x - x' - A.d p n e ∈ LinearMap.range (φ.f n).hom := by
-  rw [← sub_eq_zero, ← map_sub] at h
-  obtain ⟨⟨_, ⟨w, rfl⟩⟩, hw⟩ :=
-    ((cokernel φ).exact_inclusion_moduleCatKerHomologyClass hm hp _).1 h
+  obtain ⟨w, hw⟩ := ((cokernel φ).moduleCatKerHomologyClass_eq_iff hm hp _ _).1 h
   obtain ⟨e, rfl⟩ := cokernel_π_f_surjective φ p w
   refine ⟨e, (cokernel_π_f_apply_eq_zero_iff _ _ _).1 ?_⟩
-  have hw' := congrArg Subtype.val hw
-  simp only [Submodule.coe_inclusion, Submodule.coe_sub] at hw'
-  rw [map_sub, map_sub, ← Hom.comm_apply, hw', sub_self]
+  rw [map_sub, map_sub, ← Hom.comm_apply, hw, sub_self]
 
 end HomologicalComplex
