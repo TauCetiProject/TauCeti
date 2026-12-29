@@ -9,7 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.ExtendedAffine
 public import TauCeti.GroupTheory.TwistedConjClasses
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Basic
 public import TauCeti.NumberTheory.HeckeStacks.ADLV.Basic
-public import TauCeti.RingTheory.Isocrystal.TwistedConjClasses.NewtonOrder
+public import TauCeti.RingTheory.Isocrystal.TwistedConjClasses.Newton.Order
 import TauCeti.NumberTheory.HeckeStacks.ADLV.GeneralLinearGroup
 import TauCeti.RingTheory.DiscreteValuationRing.Valuation
 
@@ -172,13 +172,12 @@ theorem IsGenericClass.eq {Γ₀ : Type*} [LinearOrderedCommGroupWithZero Γ₀]
 
 /-- If all classes which occur for `w` are acceptable for `μ` and the ordinary class, the class of
 the diagonal matrix with entries `ϖ ^ μ i`, occurs for `w`, then it is the generic class. -/
-theorem isGenericClass_mk_diagonal_zpow {Γ₀ : Type*} [LinearOrderedCommGroupWithZero Γ₀]
-    {v : Valuation L Γ₀} (hv : ∀ x, v (σ x) = v x) {ϖ : Lˣ} (hvϖ : v ϖ ≠ 1) {μ : ι → ℤ}
+theorem isGenericClass_mk_diagonal_zpow {ϖ : Lˣ} {μ : ι → ℤ}
     (h : occurringClasses (GeneralLinearGroup.map σ) I w ⊆ acceptableClasses σ (ϖ : L) μ)
     (hμ : TwistedConjClasses.mk _ (GeneralLinearGroup.diagonal fun i ↦ ϖ ^ μ i) ∈
       occurringClasses (GeneralLinearGroup.map σ) I w) :
     IsGenericClass σ (ϖ : L) I w (.mk _ (GeneralLinearGroup.diagonal fun i ↦ ϖ ^ μ i)) :=
-  ⟨hμ, fun _ hd ↦ (mem_acceptableClasses_iff_newtonLE hv hvϖ).1 (h hd)⟩
+  ⟨hμ, fun _ hd ↦ newtonLE_mk_diagonal_zpow_of_mem_acceptableClasses (h hd)⟩
 
 end GenericClass
 

@@ -37,7 +37,8 @@ unramified extension of a nonarchimedean local field.
 * `MonoidHom.TwistedConjClasses.NewtonLE.kottwitzInvariant_eq`: comparable classes have the same
   Kottwitz invariant.
 * `TauCeti.GeneralLinear.mem_acceptableClasses_iff_newtonLE`: the acceptable classes for `μ` are
-  those below the class of the diagonal matrix with entries `π ^ μ i`.
+  those below the class of the diagonal matrix with entries `π ^ μ i`. The forward direction
+  `TauCeti.GeneralLinear.newtonLE_mk_diagonal_zpow_of_mem_acceptableClasses` needs no valuation.
 
 ## References
 
@@ -123,16 +124,31 @@ theorem NewtonLE.kottwitzInvariant_eq {v : Valuation L ℤᵐ⁰} (hv : ∀ x, v
 
 end MonoidHom.TwistedConjClasses
 
+namespace TauCeti.GeneralLinear
+
+variable {ι L : Type*} [Fintype ι] [DecidableEq ι] [Field L] {σ : L →+* L} {ϖ : Lˣ}
+  {c : (GeneralLinearGroup.map (n := ι) σ).TwistedConjClasses} {μ : ι → ℤ}
+
+/-- Every class in `B(GL_n, {μ})` lies below the class of the diagonal matrix with entries
+`ϖ ^ μ i` in the Newton order. The converse is
+`TauCeti.GeneralLinear.mem_acceptableClasses_iff_newtonLE`, for which `σ` has to preserve a
+suitable valuation. -/
+theorem newtonLE_mk_diagonal_zpow_of_mem_acceptableClasses
+    (h : c ∈ acceptableClasses σ (ϖ : L) μ) :
+    c.NewtonLE (ϖ : L) (.mk _ (GeneralLinearGroup.diagonal fun i ↦ ϖ ^ μ i)) := by
+  obtain ⟨s, hs, h⟩ := mem_acceptableClasses.1 h
+  exact ⟨s, _, hs, MonoidHom.TwistedConjClasses.hasNewtonSlopes_mk_diagonal_zpow σ ϖ μ, h⟩
+
 /-- **The ordinary class is the greatest acceptable class**: the classes in `B(GL_n, {μ})` are those
-which lie below the class of the diagonal matrix with entries `ϖ ^ μ i` in the Newton order. -/
-theorem TauCeti.GeneralLinear.mem_acceptableClasses_iff_newtonLE {ι L : Type*} [Fintype ι]
-    [DecidableEq ι] [Field L] {σ : L →+* L} {Γ₀ : Type*} [LinearOrderedCommGroupWithZero Γ₀]
-    {v : Valuation L Γ₀} (hv : ∀ x, v (σ x) = v x) {ϖ : Lˣ} (hvϖ : v ϖ ≠ 1)
-    {c : (GeneralLinearGroup.map (n := ι) σ).TwistedConjClasses} {μ : ι → ℤ} :
+which lie below the class of the diagonal matrix with entries `ϖ ^ μ i` in the Newton order, if `σ`
+preserves a valuation `v` with `v ϖ ≠ 1`. -/
+theorem mem_acceptableClasses_iff_newtonLE {Γ₀ : Type*} [LinearOrderedCommGroupWithZero Γ₀]
+    {v : Valuation L Γ₀} (hv : ∀ x, v (σ x) = v x) (hvϖ : v ϖ ≠ 1) :
     c ∈ acceptableClasses σ (ϖ : L) μ ↔
       c.NewtonLE (ϖ : L) (.mk _ (GeneralLinearGroup.diagonal fun i ↦ ϖ ^ μ i)) := by
-  have hμ := MonoidHom.TwistedConjClasses.hasNewtonSlopes_mk_diagonal_zpow σ ϖ μ
-  rw [mem_acceptableClasses]
-  refine ⟨fun ⟨s, hs, h⟩ ↦ ⟨s, _, hs, hμ, h⟩, fun h ↦ ?_⟩
-  obtain ⟨s, t, hs, -, -⟩ := id h
-  exact ⟨s, hs, (hs.newtonLE_iff hv hvϖ hμ).1 h⟩
+  refine ⟨newtonLE_mk_diagonal_zpow_of_mem_acceptableClasses, fun h ↦ ?_⟩
+  obtain ⟨s, -, hs, -, -⟩ := id h
+  exact mem_acceptableClasses.2 ⟨s, hs, (hs.newtonLE_iff hv hvϖ
+    (MonoidHom.TwistedConjClasses.hasNewtonSlopes_mk_diagonal_zpow σ ϖ μ)).1 h⟩
+
+end TauCeti.GeneralLinear

@@ -10,7 +10,7 @@ public import TauCeti.Algebra.Group.Hom.TwistedNorm.Straight
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Basic
 public import TauCeti.NumberTheory.HeckeStacks.ADLV.Framing
 public import TauCeti.NumberTheory.LocalField.Unramified.Frobenius
-public import TauCeti.RingTheory.Isocrystal.TwistedConjClasses.NewtonSlopes
+public import TauCeti.RingTheory.Isocrystal.TwistedConjClasses.Newton.Slopes
 public import TauCeti.RingTheory.WittVector.FractionRing
 import TauCeti.Dynamics.PeriodicPts.Basic
 import TauCeti.NumberTheory.HeckeStacks.ADLV.Lang

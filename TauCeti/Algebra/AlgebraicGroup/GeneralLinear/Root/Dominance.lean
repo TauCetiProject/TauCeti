@@ -79,10 +79,9 @@ universe u
 theorem mem_dominantChamber_flip_diagonalRootBase_iff {n : ℕ} {x : ULift.{u} (Fin (n + 1)) → ℤ} :
     x ∈ dominantChamber (diagonalRootDatum.{u} (n + 1)).flip (diagonalRootBase n).flip ↔
       Antitone fun i ↦ x (.up i) := by
-  have h (p) : (diagonalRootDatum.{u} (n + 1)).flip.coroot' p x = x p.val.1 - x p.val.2 := by
-    rw [flip_coroot', diagonalRootDatum_root'_apply]
-  simp only [mem_dominantChamber, h, Base.flip_support, mem_diagonalRootBase_support,
-    Fin.antitone_iff_succ_le, forall_exists_index, forall_apply_eq_imp_iff]
+  simp only [mem_dominantChamber_flip_iff, diagonalRootDatum_root'_apply,
+    mem_diagonalRootBase_support, Fin.antitone_iff_succ_le, forall_exists_index,
+    forall_apply_eq_imp_iff]
   simp
 
 /-- **The dominance order on the coweights of `GL_(n+1)` is the coroot order.** A coweight `ν` of

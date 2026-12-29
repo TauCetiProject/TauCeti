@@ -10,7 +10,6 @@ public import TauCeti.NumberTheory.LocalField.Unramified.Frobenius
 public import TauCeti.RingTheory.WittVector.FractionRing
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Bruhat
 import TauCeti.NumberTheory.HeckeStacks.ADLV.Levi.Fundamental
-import TauCeti.RingTheory.DiscreteValuationRing.Valuation
 import TauCeti.RingTheory.WittVector.Complete
 import TauCeti.RingTheory.WittVector.ResidueField
 
@@ -204,9 +203,7 @@ theorem isGenericClass_mk_iwahoriWeylLift_inl
       GeneralLinearGroup.diagonal fun i ↦ u ^ (-(a i).toAdd) := by
     simp [iwahoriWeylLift_inl]
   rw [ha] at h ⊢
-  refine isGenericClass_mk_diagonal_zpow (IsDiscreteValuationRing.valuation_map_eq_of_irreducible hσ
-    (hφπ.symm ▸ hπ : Irreducible (φ π)))
-    (by simp [hu, IsDiscreteValuationRing.valuation_algebraMap_of_irreducible L hπ]) ?_ h
+  refine isGenericClass_mk_diagonal_zpow ?_ h
   rw [← acceptableClasses_comp_perm τ]
   simpa [hw, comp_def] using occurringClasses_iwahoriWeylLift_subset hσ hf hφ hπ hφπ hu w
 
