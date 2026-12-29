@@ -20,8 +20,9 @@ which `H` preserves exactly (`TauCeti.OrthonormalFrameBundle.SMulMemIff H S`). T
 over each point form the fibres `TauCeti.OrthonormalFrameBundle.ReductionFiber S`, subtypes of the
 fibres `TauCeti.OrthonormalFrameBundle.Fiber` of the orthonormal frame bundle, from which they take
 their topology and the right action of `H` by precomposition. When `S` is locally trivial with fibre
-`H`, equivariantly (`TauCeti.IsLocallyTrivialReduction`, as `exists_trivialization_unitaryFrames`
-and `exists_trivialization_orientedFrames` provide), these fibres form a principal `H`-bundle
+`H`, equivariantly (`TauCeti.IsLocallyTrivialReduction`, as
+`isLocallyTrivialReduction_unitaryFrames` and `exists_trivialization_orientedFrames` provide), these
+fibres form a principal `H`-bundle
 (`TauCeti.OrthonormalFrameBundle.reductionFiberBundle`,
 `TauCeti.OrthonormalFrameBundle.principalBundle_reductionFiber`): this is the reduction of the
 structure group of the orthonormal frame bundle to `H`. Both come from the bundle of a locally
@@ -33,8 +34,11 @@ they lie in the universe of `E`, as `TauCeti.OrthonormalFrameLift` requires.
 For `V = ℝⁿ` the inclusion of the reduced frames into all orthonormal frames makes the reduction
 a lift of the orthonormal frame bundle along `H → O(n) → GL(ℝⁿ)`
 (`TauCeti.OrthonormalFrameBundle.reductionLift`), where `O(n) → GL(ℝⁿ)` is
-`TauCeti.euclideanLinearEquivHom ℝ (Fin n)`. For the unitary frames of a fibrewise orthogonal
-complex structure this is `TauCeti.OrthonormalFrameBundle.unitaryFrameLift`.
+`TauCeti.euclideanLinearEquivHom ℝ (Fin n)`. Its atlas consists of the trivializations chosen in
+`TauCeti.IsLocallyTrivialReduction.atlas`, of which only continuity is known. For the unitary frames
+of a fibrewise orthogonal complex structure, `TauCeti.OrthonormalFrameBundle.unitaryFrameLift` is
+this lift with its atlas replaced by that of explicit local unitary frames
+(`TauCeti.OrthonormalFrameLift.withSectionAtlas`).
 
 ## Main definitions
 
@@ -50,6 +54,8 @@ complex structure this is `TauCeti.OrthonormalFrameBundle.unitaryFrameLift`.
 
 * `TauCeti.OrthonormalFrameBundle.isInducing_reductionLift_toFrame`: the total space of the
   reduction carries the topology induced from the orthonormal frame bundle.
+* `TauCeti.OrthonormalFrameBundle.coe_division_reductionLift`: the quotient of two frames of the
+  reduction is their quotient as orthonormal frames.
 
 ## References
 
@@ -270,6 +276,13 @@ theorem reductionLift_toFrame (p : TotalSpace H (ReductionFiber S)) :
     (reductionLift hS).toFrame p = ⟨p.proj, p.snd.val.frame⟩ :=
   (rfl)
 
+/-- The frame of a point over `x` of the reduction is that point itself. -/
+@[simp]
+theorem frameAt_reductionLift {x : X} (p : (reductionLift hS).P x) :
+    (reductionLift hS).frameAt p = p.val.frame :=
+  mk_eq_mk_iff.1 ((OrthonormalFrameLift.toFrame_mk _ p).symm.trans
+    (reductionLift_toFrame hS ⟨x, p⟩))
+
 /-- The total space of the reduction carries the topology induced from the orthonormal frame bundle,
 so that continuity of a map into it can be tested on the underlying frames. -/
 theorem isInducing_reductionLift_toFrame :
@@ -282,6 +295,20 @@ theorem isInducing_reductionLift_toFrame :
         coe_reductionTotalSpaceEquiv_apply]
   rw [h]
   exact Topology.IsInducing.subtypeVal.comp (reductionTotalSpaceHomeomorph H S).isInducing
+
+/-- The quotient in `H` of two frames of a reduction is their quotient as orthonormal frames. -/
+theorem coe_division_reductionLift [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+    [FiberBundle F E] [VectorBundle ℝ F E] [ContinuousFiberNorm F E]
+    [Fact (finrank ℝ (EuclideanSpace ℝ (Fin n)) = finrank ℝ F)] {x : X}
+    (p q : (reductionLift hS).P x) :
+    (PrincipalBundle.division H p q :
+        unitary (EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n))) =
+      PrincipalBundle.division
+        (unitary (EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n))) p.val q.val :=
+  -- The fibres of `reductionLift hS` are those of `ReductionFiber S` (`reductionLift_P`), on which
+  -- `H` acts through the orthogonal group (`ReductionFiber.val_smul`).
+  (PrincipalBundle.division_eq_iff.2 <| (ReductionFiber.val_smul _ _).symm.trans <|
+    congrArg Subtype.val (PrincipalBundle.smul_division (G := H) p q)).symm
 
 end Lift
 
