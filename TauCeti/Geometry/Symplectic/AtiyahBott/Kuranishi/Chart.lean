@@ -12,12 +12,14 @@ import TauCeti.Geometry.Symplectic.AtiyahBott.CoulombSlice
 /-!
 # The Atiyah–Bott form in Kuranishi's chart
 
-Let `P` be a principal `G`-bundle over a closed oriented Riemannian surface `Σ`, with an
-`Ad`-invariant inner product on the Lie algebra, and `Θ` a connection form on `P` with central
-curvature. The connections `Θ + η` with `d_Θ^* η = 0` and `d_Θ^* (F_{Θ + η} - F_Θ) = 0` form
-Kuranishi's thickening `𝓜` of `Θ`. Near `Θ` it is a submanifold of the connections of class `H^s`,
-`s > 1`, with a chart `φ` valued in the finite-dimensional space `ℋ` of harmonic `ad(P)`-valued
-one-forms (`TauCeti.AssociatedBundle.exists_openPartialHomeomorph_preimage_harmonicOneForms`).
+Let `P` be a principal `G`-bundle over a closed oriented Riemannian surface `Σ`, and `Θ` a
+connection form on `P` with central curvature. The connections `Θ + η` with `d_Θ^* η = 0` and
+`d_Θ^* (F_{Θ + η} - F_Θ) = 0` form Kuranishi's thickening `𝓜` of `Θ`. If the Lie algebra has an
+`Ad`-invariant inner product, then near `Θ` the thickening is a submanifold of the connections of
+class `H^s`, `s > 1`, with a chart `φ` valued in the finite-dimensional space `ℋ` of harmonic
+`ad(P)`-valued one-forms
+(`TauCeti.AssociatedBundle.exists_openPartialHomeomorph_preimage_harmonicOneForms`). The inner
+product is needed only for the existence of this chart, not for the identity below.
 
 This file computes the Atiyah–Bott form `Ω(a, b) = ∫_Σ κ(a ∧ b)` of a symmetric invariant bilinear
 form `κ` in this chart: `Ω(a, b) = Ω(φ a, φ b)` for all points `a` and `b` of `𝓜`. So `Ω` on `𝓜` is
@@ -70,7 +72,7 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
   [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
   [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ (CoordinateSpace n)
     (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
-  {EG : Type*} [NormedAddCommGroup EG] [InnerProductSpace ℝ EG] [FiniteDimensional ℝ EG]
+  {EG : Type*} [NormedAddCommGroup EG] [NormedSpace ℝ EG] [FiniteDimensional ℝ EG]
   {HG : Type*} [TopologicalSpace HG] {IG : ModelWithCorners ℝ EG HG} [IG.Boundaryless]
   {G : Type*} [Group G] [TopologicalSpace G] [ChartedSpace HG G] [LieGroup IG ∞ G]
   {P : M → Type*} [TopologicalSpace (TotalSpace G P)] [∀ x, TopologicalSpace (P x)]
@@ -93,9 +95,8 @@ local notation "Q₀" => wedgeOneSection ((2⁻¹ : ℝ) • AdjointBundle.lieSe
 include hβ in
 /-- **The Atiyah–Bott form along a map moving the thickening by coexact forms.** Let `Θ` be a
 connection form with central curvature on a principal `G`-bundle `P` over a closed oriented
-Riemannian surface, with an `Ad`-invariant inner product on the Lie algebra, and let
-`φ : H^s → H^s` be any map which moves each point `α` of the thickening `𝓜` by a coexact form,
-`φ α = α + d_Θ^* ζ`, such as the chart of
+Riemannian surface, and let `φ : H^s → H^s` be any map which moves each point `α` of the thickening
+`𝓜` by a coexact form, `φ α = α + d_Θ^* ζ`, such as the chart of
 `TauCeti.AssociatedBundle.exists_openPartialHomeomorph_preimage_harmonicOneForms`. Then
 `Ω(a, b) = Ω(η, η')` for every symmetric invariant bilinear form `κ` on the Lie algebra and all
 points `a` and `b` of `𝓜`, where `η` and `η'` are one-forms with `φ a = η` and `φ b = η'`. -/

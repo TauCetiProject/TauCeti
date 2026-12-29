@@ -78,10 +78,8 @@ theorem vectorFieldCorrection_firstOrderLoop (e : R) (he : e * e = 0) (r : R) (h
         ⟨firstOrderLoop e he x, firstOrderLoop_mem_adjointFormStabilizer e he hΦ x⟩ =
       -(e • (vectorFieldCompletedEnvelopingDerivation Φ hΦ hΦs a h : Module.End R Û)
         (toCompletedEnveloping Φ hΦ hΦs a
-          (envelopingι (twoCocycleOfBilinear R 𝔤 Φ hΦ hΦs) a x))) := by
-  rw [MaurerCartanAction.vectorFieldCorrection_def, loopMaurerCartanAction_logDeriv,
-    loopLogDeriv_firstOrderLoop, smul_comm h e, ← vectorFieldDerivation_mul, mul_one,
-    vectorFieldCompletedEnvelopingDerivation_envelopingι]
-  simp only [map_smul, LinearMap.smul_apply, smul_smul, he, zero_smul, mul_zero, map_zero, zero_sub]
+          (envelopingι (twoCocycleOfBilinear R 𝔤 Φ hΦ hΦs) a x))) :=
+  MaurerCartanAction.vectorFieldCorrection_of_logDeriv_eq_smul _ _ _ _ he r h <| by
+    rw [loopMaurerCartanAction_logDeriv, loopLogDeriv_firstOrderLoop]
 
 end TauCeti.CurrentAlgebra

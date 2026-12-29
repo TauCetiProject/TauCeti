@@ -11,6 +11,7 @@ public import Mathlib.Probability.Process.LocalProperty
 import TauCeti.Algebra.Notation.Indicator
 import TauCeti.Probability.Process.LocalProperty
 import TauCeti.Probability.Process.StopIndicator
+import TauCeti.Probability.Process.StoppedValue.Basic
 import TauCeti.Probability.Process.Stopping
 
 /-!
@@ -32,8 +33,6 @@ increasing process of the Doob–Meyer decomposition of a local submartingale.
 
 ## Main results
 
-* `TauCeti.biSup_eNorm_stoppedProcess`: the running supremum at time `t` of the process stopped at
-  `τ` is the running supremum of the process at time `min t τ`.
 * `TauCeti.HasIntegrableSup.of_monotone`: a jointly measurable nonnegative real process with
   nondecreasing paths and integrable values has integrable supremum.
 * `MeasureTheory.StronglyMeasurable.hasLocallyIntegrableSup_iff_locally_integrable_of_monotone`: a
@@ -75,20 +74,6 @@ namespace TauCeti
 variable {ι Ω E : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} [LinearOrder ι]
   [NormedAddCommGroup E] {X : ι → Ω → E}
   {𝕜 : Type*} [NormedRing 𝕜] [Module 𝕜 E] [NormSMulClass 𝕜 E]
-
-/-- The running supremum at time `t` of the process stopped at `τ` is the running supremum of the
-process at time `min t τ`. -/
-theorem biSup_eNorm_stoppedProcess [Nonempty ι] (X : ι → Ω → E) (τ : Ω → WithTop ι) (t : ι)
-    (ω : Ω) :
-    ⨆ s ≤ t, ‖stoppedProcess X τ s ω‖ₑ = ⨆ s ≤ (min (t : WithTop ι) (τ ω)).untopA, ‖X s ω‖ₑ := by
-  have hne (s : ι) : min (s : WithTop ι) (τ ω) ≠ ⊤ :=
-    ne_top_of_le_ne_top WithTop.coe_ne_top (min_le_left _ _)
-  refine le_antisymm (iSup₂_le fun s hs ↦ ?_) (iSup₂_le fun s hs ↦ ?_)
-  · refine le_iSup₂_of_le (min (s : WithTop ι) (τ ω)).untopA ?_ le_rfl
-    exact WithTop.untopA_mono (hne t) (min_le_min_right _ (WithTop.coe_le_coe.2 hs))
-  · rw [WithTop.le_untopA_iff (hne t), le_min_iff] at hs
-    refine le_iSup₂_of_le s (WithTop.coe_le_coe.1 hs.1) ?_
-    rw [stoppedProcess_eq_of_le hs.2]
 
 variable [MeasurableSpace ι]
 
