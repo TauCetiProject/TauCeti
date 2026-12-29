@@ -10,7 +10,6 @@ public import TauCeti.Algebra.Coalgebra.Comodule.RestrictScalars
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Induced
 import TauCeti.Algebra.Coalgebra.Subcomodule.Noetherian
 import TauCeti.Algebra.Module.LocalizedModule.Submodule
-import TauCeti.RingTheory.Finiteness.Tower
 import TauCeti.RingTheory.TensorProduct.IsBaseChange
 
 /-!
@@ -19,7 +18,8 @@ import TauCeti.RingTheory.TensorProduct.IsBaseChange
 Let `C` be a flat coalgebra over a noetherian commutative ring `R`, and let `M` be a `C`-comodule
 that is also a finitely generated module over a ring `A`. Then `M` is spanned over `A` by a
 `C`-subcomodule `L` that is finitely generated over `R`, and `L` can be chosen to contain any given
-finitely generated `R`-submodule. The coaction need not be `A`-linear.
+finitely generated `R`-submodule (`TauCeti.Subcomodule.exists_finite_le_span_eq_top`). This file
+applies this to comodules over a scalar extension of `C` and to lattices.
 
 The main example is a comodule `M` over `A ⊗[R] C`, for a commutative `R`-algebra `A`, which is a
 comodule over `C` by restriction of scalars (`TauCeti.Comodule.restrictScalars`). For a spanning
@@ -35,9 +35,6 @@ of `G` on this lattice.
 
 ## Main results
 
-* `TauCeti.Subcomodule.exists_finite_le_span_eq_top`: the existence of finitely generated spanning
-  subcomodules. `TauCeti.Subcomodule.exists_finite_le_span_eq_top_of_exists_mem` is the version for
-  a comodule in which every element lies in a finitely generated `C`-subcomodule.
 * `TauCeti.Subcomodule.exists_le_isFullLattice`: the existence of stable full lattices over a
   noetherian domain. `TauCeti.Subcomodule.exists_le_isFullLattice_of_exists_mem` is the version for
   a comodule over any domain in which every element lies in a finitely generated `C`-subcomodule.
@@ -62,42 +59,6 @@ public section
 open scoped TensorProduct
 
 namespace TauCeti.Subcomodule
-
-section Existence
-
-variable {A M : Type*} [Semiring A] [AddCommMonoid M] [Module A M] [Module.Finite A M]
-
-/-- **Finitely generated spanning subcomodules**, for a locally finite comodule. Let `M` be a
-`C`-comodule that is also a finitely generated module over a semiring `A`, such that every element
-of `M` lies in a subcomodule that is finitely generated over `R`. Then every finitely generated
-`R`-submodule `P` of `M` is contained in a subcomodule of `M` that is finitely generated over `R`
-and spans `M` over `A`. The assumption on elements holds if `C` is projective over `R`
-(`TauCeti.Subcomodule.exists_finite_subcomodule_mem`), and if `C` is flat and `R` is a noetherian
-ring (`TauCeti.Subcomodule.exists_finite_subcomodule_mem_of_flat`). For a comodule over
-`A ⊗[R] C`, use the structure `TauCeti.Comodule.restrictScalars`. -/
-theorem exists_finite_le_span_eq_top_of_exists_mem {R C : Type*} [CommSemiring R]
-    [AddCommMonoid C] [Module R C] [Coalgebra R C] [Module R M] [Comodule R C M]
-    (hM : ∀ m : M, ∃ N : Subcomodule R C M, Module.Finite R N.toSubmodule ∧ m ∈ N)
-    {P : Submodule R M} (hP : P.FG) :
-    ∃ L : Subcomodule R C M, Module.Finite R L.toSubmodule ∧ P ≤ L.toSubmodule ∧
-      Submodule.span A (L : Set M) = ⊤ := by
-  obtain ⟨Q, hQ, hspan⟩ := Module.Finite.exists_fg_span_eq_top R (A := A) (M := M)
-  obtain ⟨L, hL, hPQL⟩ := exists_finite_subcomodule_of_fg_of_exists_mem hM (P ⊔ Q) (hP.sup hQ)
-  have hQL : (Q : Set M) ⊆ L := SetLike.coe_subset_coe.mpr (le_sup_right.trans hPQL)
-  exact ⟨L, hL, le_sup_left.trans hPQL, top_unique (hspan.ge.trans (Submodule.span_mono hQL))⟩
-
-/-- **Finitely generated spanning subcomodules.** Let `C` be a flat coalgebra over a noetherian ring
-`R`, and `M` a `C`-comodule that is also a finitely generated module over a semiring `A`. Every
-finitely generated `R`-submodule `P` of `M` is contained in a subcomodule of `M` that is finitely
-generated over `R` and spans `M` over `A`. -/
-theorem exists_finite_le_span_eq_top {R C : Type*} [CommRing R] [IsNoetherianRing R]
-    [AddCommMonoid C] [Module R C] [Coalgebra R C] [Module.Flat R C] [Module R M]
-    [Comodule R C M] {P : Submodule R M} (hP : P.FG) :
-    ∃ L : Subcomodule R C M, Module.Finite R L.toSubmodule ∧ P ≤ L.toSubmodule ∧
-      Submodule.span A (L : Set M) = ⊤ :=
-  exists_finite_le_span_eq_top_of_exists_mem exists_finite_subcomodule_mem_of_flat hP
-
-end Existence
 
 section FullLattice
 

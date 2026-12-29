@@ -166,7 +166,9 @@ private theorem eq_zero_of_forall_lTensor_algHom_quotient (S : Type*) [CommRing 
   obtain ⟨a, rfl⟩ := TensorProduct.exists_one_tmul_eq _ z
   obtain ⟨y, rfl⟩ : algebraMap O A r ∣ a :=
     (algebraMap_dvd_iff_forall_algHom S hr).mpr fun x ↦ by
-      obtain ⟨y, hy⟩ := (TensorProduct.one_tmul_eq_zero_iff_exists_smul_eq r (x a)).mp (h x)
+      have hx := h x
+      rw [LinearMap.lTensor_tmul, AlgHom.toLinearMap_apply] at hx
+      obtain ⟨y, hy⟩ := (TensorProduct.one_tmul_eq_zero_iff_exists_smul_eq r (x a)).mp hx
       exact ⟨y, by rw [← hy, Algebra.smul_def]⟩
   exact (TensorProduct.one_tmul_eq_zero_iff_exists_smul_eq _ _).mpr ⟨y, Algebra.smul_def r y⟩
 

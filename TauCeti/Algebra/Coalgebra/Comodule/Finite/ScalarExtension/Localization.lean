@@ -89,7 +89,7 @@ theorem exists_subcomodule_nonempty_baseChange_iso_of_exists_mem [Module.Flat R 
   have hM' : ∀ m : M, ∃ N : Subcomodule R C M, Module.Finite R N.toSubmodule ∧ m ∈ N := hM
   obtain ⟨L, hL, -, hspan⟩ :=
     Subcomodule.exists_finite_le_span_eq_top_of_exists_mem (A := A) hM' Submodule.fg_bot
-  have : Module.Finite R L := hL
+  have hL : Module.Finite R L := (Module.Finite.equiv_iff L.toSubmoduleEquiv).mpr hL
   let := Comodule.baseChange (R := R) (H := C) (M := L) A
   -- The object `(baseChange R C A).obj (of L)` is `A ⊗[R] L` by definition.
   exact ⟨L, hL, ⟨isoOfBijective (M := (baseChange R C A).obj (of L)) _

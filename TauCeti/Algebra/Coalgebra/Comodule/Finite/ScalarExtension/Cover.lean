@@ -71,7 +71,7 @@ theorem exists_surjective_baseChange_of_exists_mem [AddCommMonoid H] [Module R H
   have hM' : ∀ m : M, ∃ V : Subcomodule R H M, Module.Finite R V.toSubmodule ∧ m ∈ V := hM
   obtain ⟨V, hV, p, hp, -⟩ :=
     Comodule.exists_finite_subcomodule_surjective_baseChange_of_exists_mem (A := A) hM'
-  have : Module.Finite R V := hV
+  have : Module.Finite R V := (Module.Finite.equiv_iff V.toSubmoduleEquiv).mpr hV
   let := Comodule.baseChange (R := R) (H := H) (M := V) A
   -- The object `(baseChange R H A).obj (of V)` is `A ⊗[R] V` by definition.
   let p' : of (A ⊗[R] V) ⟶ M := ofHom p

@@ -301,8 +301,11 @@ theorem Hom.liftBaseChangeEquiv_tmul
     (a : A) (v : V) :
     letI := Comodule.restrictScalars (R := R) (A := A) (C := C) (M := M)
     letI := Comodule.baseChange (R := R) (H := C) (M := V) A
-    liftBaseChangeEquiv f (a ⊗ₜ[R] v) = a • f v :=
-  LinearMap.liftBaseChange_tmul ..
+    liftBaseChangeEquiv f (a ⊗ₜ[R] v) = a • f v := by
+  let := Comodule.restrictScalars (R := R) (A := A) (C := C) (M := M)
+  let := Comodule.baseChange (R := R) (H := C) (M := V) A
+  rw [← Hom.coe_toLinearMap, liftBaseChangeEquiv_toLinearMap, LinearMap.liftBaseChange_tmul,
+    Hom.coe_toLinearMap]
 
 /-- The linear map underlying the morphism of `C`-comodules corresponding to `g` is the linear map
 corresponding to `g` under `LinearMap.liftBaseChangeEquiv`. -/
@@ -485,6 +488,14 @@ noncomputable def baseChangeAdjunction :
           (Comodule.Hom.liftBaseChangeEquiv.symm f')
         rw [Equiv.apply_symm_apply] at h
         exact (Equiv.symm_apply_eq _).mpr h }
+
+/-- Scalar extension of comodules is a left adjoint functor. -/
+instance : (baseChange.{u, w, max v x, v} R C A).IsLeftAdjoint :=
+  (baseChangeAdjunction.{u, v, w, x} R A C).isLeftAdjoint
+
+/-- Restriction of scalars of comodules is a right adjoint functor. -/
+instance : (restrictScalars.{u, v, w, max v x} R A C).IsRightAdjoint :=
+  (baseChangeAdjunction.{u, v, w, x} R A C).isRightAdjoint
 
 variable {M : ComoduleCat.{u, w, max v x} R C} {N : ComoduleCat.{v, max v w, max v x} A (A ⊗[R] C)}
 
