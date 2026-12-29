@@ -8,6 +8,7 @@ module
 public import TauCeti.CategoryTheory.Sites.ConstantSheaf
 
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.FreeYoneda
+public import TauCeti.CategoryTheory.Sites.SheafCohomology.Module
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.ULift.FreeYoneda
 
 import TauCeti.CategoryTheory.Yoneda
@@ -48,6 +49,10 @@ terminal-object comparison compatible with inverse image on sheaf cohomology.
   cohomology of an object is `Ext` out of `TauCeti.CategoryTheory.uliftFreeYonedaSheafFunctor`.
 
 Terminal-object comparisons identify the native section restriction and cohomology maps.
+For module-valued sheaves, the free module sheaf on a terminal object is the constant
+regular module sheaf, with the generator corresponding to the constant section one.
+This gives the linear Ext comparison needed for the constant coefficient complexes of
+HodgeConjecture PR #184, `Definitions/AlgebraicGeometry/Hodge/Filtration.lean`.
 -/
 
 public section
@@ -143,6 +148,112 @@ lemma freeYonedaSheafSectionsEquiv_inv_comp {T : C} (hT : IsTerminal T)
   rw [← constantIntegersCorepresentableBy_homEquiv, freeYonedaSheafIsoConstant,
     Functor.CorepresentableBy.homEquiv_uniqueUpToIso_inv_comp,
     freeYonedaSheafCorepresentableBy_homEquiv]
+
+end CategoryTheory.Limits.IsTerminal
+
+/-! ### Module coefficients -/
+
+namespace CategoryTheory.Limits.IsTerminal
+
+open TauCeti.CategoryTheory CategoryTheory.Abelian
+
+variable {C : Type u} [Category.{v} C] {J : GrothendieckTopology C}
+  (R : Type v) [CommRing R] [HasSheafify J (ModuleCat.{v} R)]
+
+/-- The free module sheaf represents sections over an object of the site. -/
+noncomputable def freeModuleYonedaSheafCorepresentableBy (U : C) :
+    ((sheafSections J (ModuleCat.{v} R)).obj (Opposite.op U) ⋙
+      forget (ModuleCat R)).CorepresentableBy
+      ((freeModuleYonedaSheafFunctor J R).obj U) where
+  homEquiv := (freeModuleYonedaSheafSectionsEquiv J R U _).toEquiv
+  homEquiv_comp g f := freeModuleYonedaSheafSectionsEquiv_naturality_right J R f g
+
+variable {T : C} (hT : IsTerminal T)
+include hT
+
+/-- The constant regular module sheaf corepresents sections over a terminal object,
+by evaluating the adjoint linear map at one. -/
+noncomputable def constantModuleCorepresentableBy :
+    ((sheafSections J (ModuleCat.{v} R)).obj (Opposite.op T) ⋙
+      forget (ModuleCat R)).CorepresentableBy
+      ((constantSheaf J (ModuleCat R)).obj (ModuleCat.of R R)) where
+  homEquiv {F} := ((constantSheafAdj J (ModuleCat R) hT).homEquiv _ F).trans
+    (ModuleCat.homEquiv.trans (LinearMap.ringLmapEquivSelf R R _).toEquiv)
+  homEquiv_comp g f := by
+    change ((constantSheafAdj J (ModuleCat R) hT).homEquiv _ _ (f ≫ g)) 1 =
+      g.hom.app (Opposite.op T) (((constantSheafAdj J (ModuleCat R) hT).homEquiv _ _ f) 1)
+    rw [Adjunction.homEquiv_naturality_right]
+    rfl
+
+/-- The terminal free module sheaf is the constant regular module sheaf. -/
+noncomputable def freeModuleYonedaSheafIsoConstant :
+    (freeModuleYonedaSheafFunctor J R).obj T ≅
+      (constantSheaf J (ModuleCat R)).obj (ModuleCat.of R R) :=
+  (freeModuleYonedaSheafCorepresentableBy (J := J) R T).uniqueUpToIso
+    (hT.constantModuleCorepresentableBy R)
+
+/-- The comparison sends the free generator to the constant section one. -/
+lemma freeModuleYonedaSheafSectionsEquiv_inv_comp (F : Sheaf J (ModuleCat.{v} R))
+    (a : (freeModuleYonedaSheafFunctor J R).obj T ⟶ F) :
+    (constantSheafAdj J (ModuleCat R) hT).homEquiv _ _
+        ((hT.freeModuleYonedaSheafIsoConstant R).inv ≫ a) 1 =
+      freeModuleYonedaSheafSectionsEquiv J R T F a :=
+  Functor.CorepresentableBy.homEquiv_uniqueUpToIso_inv_comp
+    (freeModuleYonedaSheafCorepresentableBy (J := J) R T) (hT.constantModuleCorepresentableBy R) a
+
+/-- The comparisons commute with the unique map between terminal objects. -/
+lemma freeModuleYonedaSheafIsoConstant_naturality {S : C} (hS : IsTerminal S) (i : S ⟶ T) :
+    (freeModuleYonedaSheafFunctor J R).map i ≫ (hT.freeModuleYonedaSheafIsoConstant R).hom =
+      (hS.freeModuleYonedaSheafIsoConstant R).hom := by
+  let Z := (constantSheaf J (ModuleCat R)).obj (ModuleCat.of R R)
+  have hTn := hT.freeModuleYonedaSheafSectionsEquiv_inv_comp R Z
+    (hT.freeModuleYonedaSheafIsoConstant R).hom
+  have hSn := hS.freeModuleYonedaSheafSectionsEquiv_inv_comp R Z
+    (hS.freeModuleYonedaSheafIsoConstant R).hom
+  rw [Iso.inv_hom_id] at hTn hSn
+  apply (freeModuleYonedaSheafSectionsEquiv J R S Z).injective
+  rw [freeModuleYonedaSheafSectionsEquiv_naturality_left, ← hTn, ← hSn]
+  exact ConcreteCategory.congr_hom
+    (constantSheafAdj_homEquiv_comp_map J hS hT i (ModuleCat.of R R) Z (𝟙 Z)) 1
+
+variable [HasExt.{w} (Sheaf J (ModuleCat.{v} R))]
+
+/-- In all degrees the linear Ext functor out of the terminal free module sheaf agrees
+with the linear Ext functor out of the constant regular module sheaf. -/
+@[expose] noncomputable def freeModuleYonedaSheafExtIsoConstant (n : ℕ) :
+    linearExtFunctorObj R ((freeModuleYonedaSheafFunctor J R).obj T) n ≅
+      linearExtFunctorObj R ((constantSheaf J (ModuleCat R)).obj (ModuleCat.of R R)) n :=
+  (linearExtFunctor R _ n).mapIso (hT.freeModuleYonedaSheafIsoConstant R).symm.op
+
+/-- The linear comparison acts by precomposition with the inverse of the source
+identification. -/
+lemma freeModuleYonedaSheafExtIsoConstant_hom_app_apply {F : Sheaf J (ModuleCat.{v} R)}
+    {n : ℕ} (x : Ext.{w} ((freeModuleYonedaSheafFunctor J R).obj T) F n) :
+    (hT.freeModuleYonedaSheafExtIsoConstant R n).hom.app F x =
+      (Ext.mk₀ (hT.freeModuleYonedaSheafIsoConstant R).inv).comp x (zero_add n) :=
+  rfl
+
+/-- The comparison commutes with Yoneda products in the coefficient sheaves, including
+the connecting classes of short exact sequences. -/
+lemma freeModuleYonedaSheafExtIsoConstant_comp {F G : Sheaf J (ModuleCat.{v} R)}
+    {n p m : ℕ} (x : Ext.{w} ((freeModuleYonedaSheafFunctor J R).obj T) F n)
+    (β : Ext.{w} F G p) (h : n + p = m) :
+    (hT.freeModuleYonedaSheafExtIsoConstant R m).hom.app G (x.comp β h) =
+      Ext.comp ((hT.freeModuleYonedaSheafExtIsoConstant R n).hom.app F x) β h := by
+  rw [freeModuleYonedaSheafExtIsoConstant_hom_app_apply,
+    freeModuleYonedaSheafExtIsoConstant_hom_app_apply,
+    Ext.comp_assoc _ _ _ (zero_add n) h (by lia)]
+
+/-- At degree zero the Ext comparison preserves the section represented by a class. -/
+lemma freeModuleYonedaSheafExtIsoConstant_zero {F : Sheaf J (ModuleCat.{v} R)}
+    (x : Ext.{w} ((freeModuleYonedaSheafFunctor J R).obj T) F 0) :
+    (constantSheafAdj J (ModuleCat R) hT).homEquiv _ _
+        (Ext.linearEquiv₀ (R := R) ((hT.freeModuleYonedaSheafExtIsoConstant R 0).hom.app F x)) 1 =
+      freeModuleYonedaSheafSectionsEquiv J R T F (Ext.linearEquiv₀ (R := R) x) := by
+  rw [freeModuleYonedaSheafExtIsoConstant_hom_app_apply,
+    ← freeModuleYonedaSheafSectionsEquiv_inv_comp R hT]
+  exact congrArg (fun a ↦ (constantSheafAdj J (ModuleCat R) hT).homEquiv _ _ a 1)
+    (TauCeti.ext_addEquiv₀_mk₀_comp _ _)
 
 end CategoryTheory.Limits.IsTerminal
 
