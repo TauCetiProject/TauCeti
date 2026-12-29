@@ -74,6 +74,8 @@ chart need not require `z` to be a nonunit, as this follows from the other condi
 * `TauCeti.Perfectoid.Chart.isDistinguished_E`: `E` is distinguished.
 * `TauCeti.Perfectoid.Chart.isWeaklyRegular_natCast_E`: when `p` is a nonzerodivisor of `A`, the
   sequence `p, E` is weakly regular in `A_inf`.
+* `TauCeti.Perfectoid.Chart.isWeaklyRegular_natCast_E_of_isPrimitiveRoot`: this holds in
+  particular for a domain `A` with a primitive `p`-th root of unity.
 * `TauCeti.Perfectoid.Chart.uniformizer_ne_zero`, `TauCeti.Perfectoid.Chart.z_ne_zero`:
   when `(p : A) ≠ 0`, both `ϖ♭` and `z` are nonzero.
   `TauCeti.Perfectoid.Chart.uniformizer_ne_zero_of_isWeaklyRegular` gives `ϖ♭ ≠ 0` when `p, E` is
@@ -369,6 +371,15 @@ theorem isWeaklyRegular_natCast_E (hp : IsSMulRegular A (p : A)) :
       [(p : WittVector p (PreTilt A p)), c.E] :=
   isWeaklyRegular_natCast_of_ker_fontaineTheta_eq_span c.ker_fontaineTheta_eq_span_E
     c.isDistinguished_E.mem_nonZeroDivisors hp
+
+/-- If a domain `A` contains a primitive `p`-th root of unity, then `p ≠ 0` in `A`, so `p, E` is a
+weakly regular sequence in `A_inf`. -/
+theorem isWeaklyRegular_natCast_E_of_isPrimitiveRoot [IsDomain A] {ζ : A}
+    (hζ : IsPrimitiveRoot ζ p) :
+    RingTheory.Sequence.IsWeaklyRegular (WittVector p (PreTilt A p))
+      [(p : WittVector p (PreTilt A p)), c.E] :=
+  have := hζ.neZero'
+  c.isWeaklyRegular_natCast_E (IsRegular.of_ne_zero (NeZero.ne (p : A))).left.isSMulRegular
 
 /-- When `(p : A) ≠ 0`, the Teichmüller element `z = [ϖ♭]` of a chart is nonzero. -/
 theorem z_ne_zero (hp : (p : A) ≠ 0) : c.z ≠ 0 :=

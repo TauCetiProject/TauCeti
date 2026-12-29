@@ -67,9 +67,7 @@ theorem z_mul_frobeniusEquiv_symm_mu_dvd_map_sub
   have hzz : c.z ∣ WittVector.map (PreTilt.map p τ) c.z := by
     obtain ⟨d, hd⟩ := c.z_mul_mu_dvd_map_sub ε hε τ hconst hz c.z_mem_S
     exact ⟨1 + mu p ε * d, by rw [eq_add_of_sub_eq hd]; ring⟩
-  have := hε.neZero'
-  exact c.z_mul_dvd_map_sub (c.isWeaklyRegular_natCast_E
-    (IsRegular.of_ne_zero (NeZero.ne _)).left.isSMulRegular) hσ
+  exact c.z_mul_dvd_map_sub (c.isWeaklyRegular_natCast_E_of_isPrimitiveRoot hε) hσ
     (PreTilt.ker_fontaineTheta_eq_span_xi ε hε)
     (fun _ ha ↦ PreTilt.frobeniusEquiv_symm_mu_dvd_of_forall_fontaineTheta_iterate_succ_eq_zero
       ε hε ha) (WittVector.map_map_subtype_eq _ _ hconst)

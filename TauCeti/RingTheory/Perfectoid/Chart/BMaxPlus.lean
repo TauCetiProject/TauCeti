@@ -68,6 +68,11 @@ that `xi p ε` generates the kernel of `θ`. Their proof uses an extension `B⁺
   `a ∈ (p, E) ^ n • ⊤`.
 * `eq_extendToBMaxPlus`: uniqueness of the extension.
 * `mem_SB_iff`: the defining property of `S_B`.
+* `frobenius_algebraMap_S`, `iterate_frobenius_algebraMap_S`, `iterate_frobenius_algebraMap_z`: the
+  Frobenius of `B⁺_max` restricts on `S` to the Frobenius of the chart, and
+  `φ ^ l (z) = z ^ (p ^ l)`.
+* `map_iterate_frobenius_eq_of_natCast_pow_mul_eq`: a ring endomorphism of `B⁺_max` fixing the
+  constants of the chart fixes `φ ^ k (y)` when `p ^ m y` is a constant.
 * `map_mem_SB`: the criterion for taking values in `S_B`.
 * `extendToBMaxPlus_apply_mul_of_mem_SB`: the extensions are `S_B`-linear.
 * `isRegular_algebraMap_E`: the image of `E` in `B⁺_max` is regular.
@@ -264,6 +269,54 @@ theorem algebraMap_S_eq (s : c.S) :
       algebraMap (WittVector p (PreTilt A p)) (BMaxPlus p A) (s : WittVector p (PreTilt A p)) := by
   rw [IsScalarTower.algebraMap_apply c.S (WittVector p (PreTilt A p)) (BMaxPlus p A),
     Algebra.algebraMap_ofSubsemiring_apply]
+
+/-- The Frobenius of `B⁺_max` restricts on `S` to the Frobenius of the chart. -/
+@[simp]
+theorem frobenius_algebraMap_S (s : c.S) :
+    BMaxPlus.frobenius p A (algebraMap c.S (BMaxPlus p A) s) =
+      algebraMap c.S (BMaxPlus p A) (c.frobenius s) := by
+  rw [algebraMap_S_eq, algebraMap_S_eq, BMaxPlus.frobenius_algebraMap_wittVector,
+    c.coe_frobenius_apply]
+
+/-- The iterates of the Frobenius of `B⁺_max` restrict on `S` to those of the Frobenius of the
+chart. -/
+@[simp]
+theorem iterate_frobenius_algebraMap_S (l : ℕ) (s : c.S) :
+    (BMaxPlus.frobenius p A)^[l] (algebraMap c.S (BMaxPlus p A) s) =
+      algebraMap c.S (BMaxPlus p A) (c.frobenius^[l] s) :=
+  ((Function.Semiconj.iterate_right (fun s ↦ (c.frobenius_algebraMap_S s).symm) l) s).symm
+
+/-- In `B⁺_max`, `φ ^ l (z) = z ^ (p ^ l)`. -/
+theorem iterate_frobenius_algebraMap_z (l : ℕ) :
+    (BMaxPlus.frobenius p A)^[l] (algebraMap (WittVector p (PreTilt A p)) (BMaxPlus p A) c.z) =
+      algebraMap (WittVector p (PreTilt A p)) (BMaxPlus p A) c.z ^ p ^ l := by
+  have h := c.iterate_frobenius_algebraMap_S l ⟨c.z, c.z_mem_S⟩
+  rwa [c.frobenius_iterate_z, map_pow, algebraMap_S_eq] at h
+
+/-- Let `p ^ m y` be the image in `B⁺_max` of the Witt vector of a constant of the chart. Then every
+ring endomorphism of `B⁺_max` fixing these images fixes each `φ ^ k (y)`. -/
+theorem map_iterate_frobenius_eq_of_natCast_pow_mul_eq {y : BMaxPlus p A} {m : ℕ}
+    {w : WittVector p (frobeniusFixedSubring (PreTilt A p) p f)}
+    (hy : (p : BMaxPlus p A) ^ m * y = algebraMap (WittVector p (PreTilt A p)) (BMaxPlus p A)
+      (WittVector.map (frobeniusFixedSubring (PreTilt A p) p f).subtype w))
+    {σ : BMaxPlus p A →+* BMaxPlus p A}
+    (hσ : ∀ w, σ (algebraMap (WittVector p (PreTilt A p)) (BMaxPlus p A)
+      (WittVector.map (frobeniusFixedSubring (PreTilt A p) p f).subtype w)) =
+        algebraMap (WittVector p (PreTilt A p)) (BMaxPlus p A)
+          (WittVector.map (frobeniusFixedSubring (PreTilt A p) p f).subtype w)) (k : ℕ) :
+    σ ((BMaxPlus.frobenius p A)^[k] y) = (BMaxPlus.frobenius p A)^[k] y := by
+  have hsc : Function.Semiconj (WittVector.map (frobeniusFixedSubring (PreTilt A p) p f).subtype)
+      (WittVector.frobenius (p := p)) (WittVector.frobenius (p := p)) :=
+    WittVector.map_frobenius _
+  have hk : (p : BMaxPlus p A) ^ m * (BMaxPlus.frobenius p A)^[k] y =
+      algebraMap (WittVector p (PreTilt A p)) (BMaxPlus p A)
+        (WittVector.map (frobeniusFixedSubring (PreTilt A p) p f).subtype
+          (WittVector.frobenius^[k] w)) := by
+    rw [← Function.iterate_fixed (map_natCast (BMaxPlus.frobenius p A) p) k, ← iterate_map_pow,
+      ← iterate_map_mul, hy, BMaxPlus.iterate_frobenius_algebraMap_wittVector,
+      (hsc.iterate_right k w)]
+  refine ((BMaxPlus.isUnit_natCast p A).pow m).mul_left_cancel ?_
+  rw [hk, ← hσ, ← hk, map_mul, map_pow, map_natCast]
 
 /-- The image in `B⁺_max` of an element of the ring of the chart lies in `S_B`. -/
 theorem algebraMap_mem_SB {s : WittVector p (PreTilt A p)} (hs : s ∈ c.S) :
