@@ -14,6 +14,7 @@ public import Mathlib.MeasureTheory.Measure.Hausdorff
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 import Mathlib.Geometry.Euclidean.Volume.Basic
 import Mathlib.Geometry.Euclidean.Volume.MeasureSimplex
+import Mathlib.Analysis.Convex.Between
 import TauCeti.Analysis.Convex.Combination
 import TauCeti.Geometry.Euclidean.Volume.Measure
 import TauCeti.MeasureTheory.Measure.Hausdorff
@@ -344,6 +345,18 @@ theorem dist_le_cellDiam {x y : P} (hx : x ∈ K.closedInterior) (hy : y ∈ K.c
     dist x y ≤ K.cellDiam :=
   K.cellDiam_def ▸ dist_le_diam_of_mem K.isCompact_closedInterior.isBounded hx hy
 
+/-- The diameter of a segment is the distance between its vertices. -/
+@[simp]
+theorem cellDiam_eq_dist (K : Simplex ℝ P 1) :
+    K.cellDiam = dist (K.points 0) (K.points 1) := by
+  refine le_antisymm ?_ (K.dist_le_cellDiam (K.point_mem_closedInterior _)
+    (K.point_mem_closedInterior _))
+  rw [cellDiam_def, closedInterior_eq_affineSegment, affineSegment]
+  apply diam_le_of_forall_dist_le dist_nonneg
+  rintro _ ⟨s, hs, rfl⟩ _ ⟨t, ht, rfl⟩
+  rw [dist_lineMap_lineMap]
+  exact mul_le_of_le_one_left dist_nonneg (Real.dist_le_of_mem_Icc_01 hs ht)
+
 /-- The open cell of a simplex of positive dimension spanning the space is its open simplex. -/
 theorem coe_cellOpen_eq_interior [NeZero n] (hK : affineSpan ℝ (range K.points) = ⊤) :
     (K.cellOpen : Set P) = K.interior := by
@@ -369,6 +382,12 @@ noncomputable def cellInball : ℝ :=
 
 theorem cellInball_def : K.cellInball = 2 * K.inradius :=
   (rfl)
+
+/-- The inscribed ball of a segment has diameter equal to its length. -/
+@[simp]
+theorem cellInball_eq_dist (K : Simplex ℝ P 1) :
+    K.cellInball = dist (K.points 0) (K.points 1) := by
+  rw [cellInball_def, two_mul_inradius_eq_dist]
 
 /-- The inscribed ball of a simplex of positive dimension has positive diameter: `0 < ρ_K`. -/
 theorem cellInball_pos : 0 < K.cellInball :=

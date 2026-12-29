@@ -58,6 +58,13 @@ subset, hence the whole space, and in a `T₀` space two points with the same cl
 * `IsClosed.topologicalKrullDim_add_one_le_of_forall_exists_specializes`: a closed subset `Z` of
   a quasi-sober space `Y` each of whose points has a generalization outside `Z` satisfies
   `topologicalKrullDim Z + 1 ≤ topologicalKrullDim Y`.
+* `IsIrreducible.eq_of_le_topologicalKrullDim`: a closed subset of dimension at least `n` of an
+  irreducible subset of dimension at most `n` is the whole subset.
+* `Specializes.eq_of_le_topologicalKrullDim_closure`: in a `T₀` space, a proper specialization of a
+  point whose closure has dimension at most `n` has a closure of dimension less than `n`.
+* `TauCeti.mem_genericPoints_of_le_topologicalKrullDim_closure`: in a space of dimension at most
+  `n`, a point whose closure has dimension at least `n` is a generic point of an irreducible
+  component.
 * `TauCeti.topologicalKrullDim_eq_zero_iff_subsingleton`: an irreducible `T₀` space has Krull
   dimension zero if and only if it is a subsingleton.
 * `TauCeti.isClosed_singleton_of_topologicalKrullDim_le_one_of_notMem_genericPoints`: in a `T₀`
@@ -165,6 +172,15 @@ theorem topologicalKrullDim_lt (hY : IsIrreducible Y) (hZ : IsClosed Z) (hZY : Z
   (IsEmbedding.inclusion hZY.subset).isInducing.topologicalKrullDim_lt (fun h ↦
     hZY.not_subset <| hZ.closure_eq ▸ (denseRange_inclusion_iff _).mp h) hZd
 
+/-- A closed subset `Z` of a topological space contained in an irreducible subset `Y` of dimension
+at most `n` is equal to `Y` if its dimension is at least `n`. -/
+theorem eq_of_le_topologicalKrullDim {n : ℕ} (hY : IsIrreducible Y) (hZ : IsClosed Z)
+    (hZY : Z ⊆ Y) (hYn : topologicalKrullDim Y ≤ n) (hZn : n ≤ topologicalKrullDim Z) : Z = Y := by
+  refine hZY.eq_or_ssubset.resolve_right fun h ↦ ?_
+  have h1 : (n : WithBot ℕ∞) + 1 ≤ topologicalKrullDim Z + 1 := by gcongr
+  exact absurd (h1.trans ((hY.topologicalKrullDim_add_one_le hZ h).trans hYn))
+    (not_le.mpr (by exact_mod_cast n.lt_succ_self))
+
 end IsIrreducible
 
 namespace IsClosed
@@ -188,6 +204,14 @@ theorem topologicalKrullDim_add_one_le_of_forall_exists_specializes (hZ : IsClos
   exact hyZ (hCZ (hC.2 isIrreducible_singleton.closure hCy (subset_closure rfl)))
 
 end IsClosed
+
+/-- In a `T₀` space, let `y` specialize to `x`. If the closure of `y` has dimension at most `n` and
+the closure of `x` has dimension at least `n`, then `y = x`. -/
+theorem Specializes.eq_of_le_topologicalKrullDim_closure {X : Type*} [TopologicalSpace X]
+    [T0Space X] {n : ℕ} {x y : X} (h : y ⤳ x) (hy : topologicalKrullDim (closure {y}) ≤ n)
+    (hx : n ≤ topologicalKrullDim (closure {x})) : y = x :=
+  (inseparable_iff_closure_eq.mpr (isIrreducible_singleton.closure.eq_of_le_topologicalKrullDim
+    isClosed_closure h.closure_subset hy hx)).eq.symm
 
 namespace TauCeti
 
@@ -238,5 +262,20 @@ theorem isClosed_singleton_of_topologicalKrullDim_le_one_of_notMem_genericPoints
     _ ≤ topologicalKrullDim (closure {x}) + 1 := by gcongr
     _ ≤ 1 := h₂.trans ((topologicalKrullDim_subspace_le X T).trans hdim)
   exact absurd h (by decide)
+
+omit [IrreducibleSpace X] in
+/-- In a space of dimension at most `n`, a point whose closure has dimension at least `n` is the
+generic point of an irreducible component. -/
+theorem mem_genericPoints_of_le_topologicalKrullDim_closure {n : ℕ}
+    (hX : topologicalKrullDim X ≤ n) {x : X} (hx : n ≤ topologicalKrullDim (closure {x})) :
+    x ∈ genericPoints X := by
+  have h : closure {x} = irreducibleComponent x :=
+    isIrreducible_irreducibleComponent.eq_of_le_topologicalKrullDim isClosed_closure
+      (isClosed_irreducibleComponent.closure_subset_iff.mpr
+        (singleton_subset_iff.mpr mem_irreducibleComponent))
+      ((topologicalKrullDim_subspace_le X _).trans hX) hx
+  -- This is the definition of `genericPoints X`.
+  exact (h ▸ irreducibleComponent_mem_irreducibleComponents x :
+    closure {x} ∈ irreducibleComponents X)
 
 end TauCeti

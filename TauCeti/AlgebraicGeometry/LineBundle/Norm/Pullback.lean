@@ -50,6 +50,8 @@ degree.
 * `TauCeti.AlgebraicGeometry.LineBundleClass.pullback_norm_of_isPullback_specMap`: for the same
   base change `π : X_A ⟶ X` and a class `c` on `X_A` whose two pullbacks to `X_A ×_X X_A` agree,
   `π^* Norm_π c = c ^ rank_R A`.
+* `CategoryTheory.IsPullback.isTorsionBy_ker_picardPullbackLinearMap` deduces that the rank
+  kills the kernel of Picard pullback.
 
 ## References
 
@@ -178,3 +180,35 @@ theorem pullback_norm_of_isPullback_specMap {R A : Type u} [CommRing R] [CommRin
 end
 
 end TauCeti.AlgebraicGeometry.LineBundleClass
+
+namespace CategoryTheory.IsPullback
+
+open AlgebraicGeometry TauCeti.AlgebraicGeometry.LineBundleClass
+
+/-- For base change by a finite free algebra, the rank kills the kernel of Picard pullback.
+For a free algebra of infinite rank, `finrank` is zero and the assertion is automatic. -/
+theorem isTorsionBy_ker_picardPullbackLinearMap {R A : Type u} [CommRing R] [CommRing A]
+    [Algebra R A] [Module.Free R A] {X Y : Scheme.{u}} {π : Y ⟶ X}
+    {f : X ⟶ Spec (.of R)} {g : Y ⟶ Spec (.of A)} (H : IsPullback π g f (Spec.algebraMap R A)) :
+    Module.IsTorsionBy ℤ (LinearMap.ker π.picardPullbackLinearMap) (Module.finrank R A) := by
+  intro a
+  by_cases h : Module.Finite R A
+  · have := Module.finitePresentation_of_projective R A
+    have := Algebra.FinitePresentation.of_finitePresentation R A
+    have : IsFinite π := MorphismProperty.of_isPullback H.flip
+      (isFinite_SpecMap_algebraMap R A)
+    have : Flat π := MorphismProperty.of_isPullback H.flip inferInstance
+    have : LocallyOfFinitePresentation π := MorphismProperty.of_isPullback H.flip
+      (locallyOfFinitePresentation_SpecMap_algebraMap R A)
+    have ha := congrArg Additive.toMul (LinearMap.mem_ker.mp a.property)
+    rw [Scheme.Hom.toMul_picardPullbackLinearMap_apply, toMul_zero] at ha
+    apply Subtype.ext
+    apply Additive.toMul.injective
+    simp [← norm_pullback_of_isPullback_specMap H.flip, ha]
+  · have : Nontrivial R := by
+      contrapose! h
+      have := Module.subsingleton R A
+      infer_instance
+    rw [Module.finrank_of_not_finite h, Nat.cast_zero, zero_smul]
+
+end CategoryTheory.IsPullback

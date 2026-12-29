@@ -594,6 +594,22 @@ end Multiset
 
 namespace Complex
 
+/-- Membership in both open disks of radius `r` with conjugate centres `a ± b i` is
+determined by the larger vertical distance `|Im z| + |b|`. -/
+theorem norm_sub_add_mul_I_lt_and_norm_sub_sub_mul_I_lt_iff {z : ℂ} {a b r : ℝ} (hr : 0 ≤ r) :
+    (‖z - (a + b * I)‖ < r ∧ ‖z - (a - b * I)‖ < r) ↔
+      (z.re - a) ^ 2 + (|z.im| + |b|) ^ 2 < r ^ 2 := by
+  simp only [← sq_lt_sq₀ (norm_nonneg _) hr, Complex.sq_norm, normSq_apply, sub_re, add_re,
+    sub_im, add_im, ofReal_re, ofReal_im, mul_re, mul_im, I_re, I_im, mul_zero,
+    mul_one, add_zero, sub_zero, zero_add, zero_sub, sub_neg_eq_add, ← sq]
+  rw [add_sq |z.im|, sq_abs, sq_abs, mul_assoc, ← abs_mul]
+  rcases abs_cases (z.im * b) with ⟨h, hs⟩ | ⟨h, hs⟩ <;> rw [h] <;>
+    constructor <;> intro H
+  · linarith [H.2]
+  · constructor <;> linarith
+  · linarith [H.1]
+  · constructor <;> linarith
+
 /-- Real arguments approaching `a` from above approach its complex image through a punctured
 neighborhood. -/
 theorem tendsto_ofReal_nhdsGT_nhdsNE (a : ℝ) :

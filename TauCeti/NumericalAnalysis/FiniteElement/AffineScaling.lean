@@ -25,6 +25,9 @@ import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 import TauCeti.MeasureTheory.Integral.Bochner.Affine
 import TauCeti.MeasureTheory.Integral.FullSimplex
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
+import TauCeti.Geometry.Euclidean.Volume.Measure
+import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
 
 /-!
 # Affine scaling between the reference simplex and a cell
@@ -718,5 +721,65 @@ theorem setIntegral_norm_add_norm_fderiv_cellJacobian_symm_comp_cellMap_le
   exact ContinuousLinearMap.opNorm_comp_le _ _
 
 end Pullback
+
+section
+
+variable {d m : ℕ} [NeZero d]
+
+local notation "E" => EuclideanSpace ℝ (Fin d)
+
+/-- Suppose `h_K ≤ σ ρ_K` and `f` is square integrable on the image of the `m`-simplex
+`S` under the cell map `F_K`, with `∫_{F_K(S)} ‖f‖² ≤ h_K^m B²` for `B ≥ 0`. Then
+`x ↦ J_K⁻¹ f(F_K x)` is integrable on `S` with L¹ norm at most `‖J_K⁻¹‖ C B`, where
+`C` depends only on `S`, `σ` and the dimensions. This pullback omits the determinant
+factor of the Piola transform. -/
+theorem exists_integral_norm_pullback_le (S : Simplex ℝ E m) (σ : ℝ) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ K : Simplex ℝ E d, K.cellDiam ≤ σ * K.cellInball →
+      ∀ (f : E → E) (B : ℝ), 0 ≤ B →
+      MemLp f 2 (μHE[m].restrict (K.cellMap '' S.closedInterior)) →
+      (∫ x in K.cellMap '' S.closedInterior, ‖f x‖ ^ 2 ∂μHE[m]) ≤ K.cellDiam ^ m * B ^ 2 →
+      IntegrableOn (fun x ↦ K.cellJacobian.symm (f (K.cellMap x))) S.closedInterior μHE[m] ∧
+      (∫ x in S.closedInterior, ‖K.cellJacobian.symm (f (K.cellMap x))‖ ∂μHE[m]) ≤
+        ‖K.cellJacobian.symm.toContinuousLinearMap‖ * (C * B) := by
+  let A := 4 * Metric.diam (fullSimplex d) * |σ|
+  refine ⟨√(μHE[m].real S.closedInterior) * √(A ^ m), by positivity, fun K hK f B hB hf hb ↦ ?_⟩
+  let J := K.cellJacobian.symm.toContinuousLinearMap
+  have h := (K.antilipschitzWith_cellMap.domRestrict S.closedInterior)
+    |>.eLpNorm_comp_restrict_euclideanHausdorffMeasure_le (g := f) m
+      K.cellMap.continuous_of_finiteDimensional.aemeasurable 2
+  have ht := ENNReal.mul_ne_top (ENNReal.rpow_ne_top_of_nonneg (y := (1 / 2 : ℝ≥0∞).toReal)
+    ENNReal.toReal_nonneg
+    (ENNReal.rpow_ne_top_of_nonneg m.cast_nonneg (ENNReal.coe_ne_top (r := ‖J‖₊))))
+    hf.eLpNorm_ne_top
+  have hm : MemLp (f ∘ K.cellMap) 2 (μHE[m].restrict S.closedInterior) :=
+    (memLp_iff_eLpNorm_of_ne_zero two_ne_zero).2 (h.trans_lt ht.lt_top)
+  have hfin := Measure.euclideanHausdorffMeasure_lt_top_iff.2
+    (S.hausdorffMeasure_closedInterior_lt_top le_rfl)
+  let := isFiniteMeasure_restrict.mpr hfin.ne
+  have hi := hm.integrable (by norm_num)
+  have hj := J.integrable_comp hi
+  refine ⟨hj, (integral_mono hj.norm (hi.norm.const_mul ‖J‖) (fun x ↦ J.le_opNorm _)).trans ?_⟩
+  rw [integral_const_mul, mul_assoc _ _ B]
+  refine mul_le_mul_of_nonneg_left ((setIntegral_norm_le_sqrt_mul_sqrt hfin.ne
+    (Set.Subset.refl _) ((memLp_two_iff_integrable_sq_norm hm.aestronglyMeasurable).mp hm)).trans
+      (mul_le_mul_of_nonneg_left ?_ (Real.sqrt_nonneg _))) (norm_nonneg _)
+  have hh := K.cellDiam_pos
+  have hJ : ‖J‖ * K.cellDiam ≤ A := by
+    refine ((le_div_iff₀ hh).1 (K.norm_cellJacobian_symm_le_of_cellDiam_le hK)).trans ?_
+    exact mul_le_mul_of_nonneg_left (le_abs_self _) (by positivity)
+  rw [integral_norm_sq_eq_toReal_eLpNorm_sq hm.aestronglyMeasurable,
+    Real.sqrt_sq ENNReal.toReal_nonneg]
+  rw [integral_norm_sq_eq_toReal_eLpNorm_sq hf.aestronglyMeasurable] at hb
+  have hr := ENNReal.toReal_mono ht h
+  simp only [ENNReal.toReal_mul, ← ENNReal.toReal_rpow, ENNReal.coe_toReal, coe_nnNorm,
+    Real.rpow_natCast, ENNReal.toReal_div, ENNReal.toReal_one, ENNReal.toReal_ofNat,
+    ← Real.sqrt_eq_rpow] at hr
+  refine hr.trans ((sq_le_sq₀ (by positivity) (by positivity)).mp ?_)
+  rw [mul_pow, mul_pow, Real.sq_sqrt (by positivity), Real.sq_sqrt (by positivity)]
+  exact (mul_le_mul_of_nonneg_left hb (by positivity)).trans (by
+    rw [← mul_assoc, ← mul_pow]
+    gcongr)
+
+end
 
 end Affine.Simplex
