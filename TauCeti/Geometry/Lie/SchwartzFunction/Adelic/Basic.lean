@@ -34,8 +34,9 @@ slices, and the topology is that of the seminorms `Φ ↦ sup_{g, h} H g ^ r * �
 `TauCeti.Geometry.Lie.SchwartzFunction.Adelic.Seminorm`).
 
 The space `TauCeti.AdelicSchwartzFunction I H Gf` is the union of the stages of all compact `C` and
-all open `J`, with the locally convex final topology of their inclusions. It is not a subspace of
-the product as a topological vector space.
+all open `J`, with the locally convex final topology of their inclusions. This topology is at least
+as fine as that of the product (`TauCeti.AdelicSchwartzFunction.continuous_slices`), but in general
+it is not the subspace topology.
 
 ## Main definitions
 
@@ -48,8 +49,9 @@ the product as a topological vector space.
 
 ## Main results
 
-* `TauCeti.mem_adelicSchwartzSubmodule_iff_isLocallyConstant`: the adelic Schwartz functions are the
-  locally constant functions with compact support from `Gf` to `LieSchwartzFunction I H`.
+* `TauCeti.mem_adelicSchwartzSubmodule_iff_isLocallyConstant_and_hasCompactSupport`: the adelic
+  Schwartz functions are the locally constant functions with compact support from `Gf` to
+  `LieSchwartzFunction I H`.
 * `TauCeti.AdelicSchwartzFunction.continuous_iff_continuous_comp`: a linear map to a locally convex
   space is continuous exactly when its restriction to every stage is.
 * `TauCeti.AdelicSchwartzFunction.topology_eq_of_cofinal`: every cofinal family of supports and
@@ -158,8 +160,8 @@ theorem adelicSchwartzStage_le_adelicSchwartzSubmodule (C : Compacts Gf) (J : Op
 
 /-- **Adelic Schwartz functions are the locally constant functions with compact support** from `Gf`
 to the Schwartz functions on `G`: such a function has an open two-sided level. -/
-theorem mem_adelicSchwartzSubmodule_iff_isLocallyConstant [IsTopologicalGroup Gf]
-    {φ : Gf → LieSchwartzFunction I H} :
+theorem mem_adelicSchwartzSubmodule_iff_isLocallyConstant_and_hasCompactSupport
+    [IsTopologicalGroup Gf] {φ : Gf → LieSchwartzFunction I H} :
     φ ∈ adelicSchwartzSubmodule I H Gf ↔ IsLocallyConstant φ ∧ HasCompactSupport φ := by
   constructor
   · rintro ⟨C, J, hφ⟩
@@ -266,16 +268,6 @@ theorem exists_openSubgroup_forall_eq (Φ : AdelicSchwartzFunction I H Gf) :
     ∃ J : OpenSubgroup Gf, ∀ u ∈ J, ∀ g h, Φ (g, u * h) = Φ (g, h) ∧ Φ (g, h * u) = Φ (g, h) := by
   obtain ⟨_, J, hΦ⟩ := slices_mem Φ
   exact ⟨J, fun u hu g h ↦ by simp only [← slices_apply_apply, hΦ.2 u hu h, and_self]⟩
-
-/-- An adelic Schwartz function is continuous on `G × Gf`. -/
-@[fun_prop]
-protected theorem continuous [IsTopologicalGroup Gf]
-    (Φ : AdelicSchwartzFunction I H Gf) : Continuous Φ := by
-  have hlc := (mem_adelicSchwartzSubmodule_iff_isLocallyConstant.1 (slices_mem Φ)).1
-  refine continuous_iff_continuousAt.2 fun p ↦ ?_
-  refine ((slices I H Gf Φ p.2).continuous.comp continuous_fst).continuousAt.congr ?_
-  filter_upwards [(continuous_snd.tendsto p).eventually (hlc.eventually_eq p.2)] with q hq
-  rw [comp_apply, ← hq, slices_apply_apply]
 
 /-! ### The inclusions of the stages -/
 
@@ -426,6 +418,25 @@ section MkCLM
 
 variable {σ : ℂ →+* ℂ}
 
+/-- The semilinear map underlying `mkCLM`. -/
+private def mkLinearMap (S : (Gf → LieSchwartzFunction I H) →SL[σ] Gf → LieSchwartzFunction I H')
+    (hS : ∀ (C : Compacts Gf) (J : OpenSubgroup Gf), ∃ (C' : Compacts Gf) (J' : OpenSubgroup Gf),
+      ∀ φ ∈ adelicSchwartzStage I H (C : Set Gf) (J : Subgroup Gf),
+        S φ ∈ adelicSchwartzStage I H' (C' : Set Gf) (J' : Subgroup Gf)) :
+    AdelicSchwartzFunction I H Gf →ₛₗ[σ] AdelicSchwartzFunction I H' Gf where
+  toFun Φ := ofSlices (S (slices I H Gf Φ)) <| by
+    obtain ⟨C, J, hΦ⟩ := slices_mem Φ
+    obtain ⟨C', J', h⟩ := hS C J
+    exact ⟨C', J', h _ hΦ⟩
+  map_add' Φ Ψ := slices_injective <| by simp
+  map_smul' c Φ := slices_injective <| by simp
+
+private theorem slices_mkLinearMap
+    (S : (Gf → LieSchwartzFunction I H) →SL[σ] Gf → LieSchwartzFunction I H') (hS)
+    (Φ : AdelicSchwartzFunction I H Gf) :
+    slices I H' Gf (mkLinearMap S hS Φ) = S (slices I H Gf Φ) :=
+  slices_ofSlices _ _
+
 /-- **Construction of continuous maps.** A continuous semilinear map between the products of copies
 of the spaces of Schwartz functions which maps every stage into some stage restricts to a continuous
 semilinear map between the spaces of adelic Schwartz functions. -/
@@ -434,21 +445,15 @@ def mkCLM (S : (Gf → LieSchwartzFunction I H) →SL[σ] Gf → LieSchwartzFunc
       ∀ φ ∈ adelicSchwartzStage I H (C : Set Gf) (J : Subgroup Gf),
         S φ ∈ adelicSchwartzStage I H' (C' : Set Gf) (J' : Subgroup Gf)) :
     AdelicSchwartzFunction I H Gf →SL[σ] AdelicSchwartzFunction I H' Gf where
-  toFun Φ := ofSlices (S (slices I H Gf Φ)) <| by
-    obtain ⟨C, J, hΦ⟩ := slices_mem Φ
-    obtain ⟨C', J', h⟩ := hS C J
-    exact ⟨C', J', h _ hΦ⟩
-  map_add' Φ Ψ := slices_injective <| by simp
-  map_smul' c Φ := slices_injective <| by simp
+  toLinearMap := mkLinearMap S hS
   cont := by
     -- A continuous additive map is real linear, so the continuity criterion applies.
     let T : AdelicSchwartzFunction I H Gf →ₗ[ℝ] AdelicSchwartzFunction I H' Gf :=
-      { toFun Φ := ofSlices (S (slices I H Gf Φ)) <| by
-          obtain ⟨C, J, hΦ⟩ := slices_mem Φ
-          obtain ⟨C', J', h⟩ := hS C J
-          exact ⟨C', J', h _ hΦ⟩
-        map_add' Φ Ψ := slices_injective <| by simp
-        map_smul' c Φ := slices_injective <| map_real_smul S S.continuous c (slices I H Gf Φ) }
+      { toFun := mkLinearMap S hS
+        map_add' := map_add _
+        map_smul' c Φ := slices_injective <| by
+          rw [slices_mkLinearMap, map_real_smul _ continuous_slices, map_real_smul S S.continuous,
+            RingHom.id_apply, map_real_smul _ continuous_slices, slices_mkLinearMap] }
     refine (FinalLocallyConvexTopology.continuous_iff_continuous_comp (stageFamily I H Gf) T).2
       fun i ↦ ?_
     obtain ⟨C', J', h⟩ := hS i.1 i.2
@@ -462,7 +467,7 @@ theorem slices_mkCLM (S : (Gf → LieSchwartzFunction I H) →SL[σ] Gf → LieS
         S φ ∈ adelicSchwartzStage I H' (C' : Set Gf) (J' : Subgroup Gf))
     (Φ : AdelicSchwartzFunction I H Gf) :
     slices I H' Gf (mkCLM S hS Φ) = S (slices I H Gf Φ) :=
-  (rfl)
+  slices_mkLinearMap S hS Φ
 
 end MkCLM
 

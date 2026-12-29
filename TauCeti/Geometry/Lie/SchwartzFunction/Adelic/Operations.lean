@@ -136,6 +136,12 @@ private def compSlices (T : LieSchwartzFunction I H →SL[σ] LieSchwartzFunctio
   map_smul' c φ := funext fun h ↦ by simp
   cont := continuous_pi fun h ↦ T.continuous.comp (continuous_apply (θ h))
 
+omit [Group Gf] [TopologicalSpace Gf] in
+private theorem compSlices_apply (T : LieSchwartzFunction I H →SL[σ] LieSchwartzFunction I H')
+    (θ : Gf → Gf) (φ : Gf → LieSchwartzFunction I H) :
+    compSlices T θ φ = T ∘ fun h ↦ φ (θ h) :=
+  rfl
+
 /-- The operation on adelic Schwartz functions given by a continuous semilinear map `T` on the
 slices and a homeomorphism `θ` of the finite variable: `Φ ↦ ((g, h) ↦ T (Φ (·, θ h)) g)`. The
 homeomorphism has to map functions of every level to functions of some level. -/
@@ -151,8 +157,7 @@ private def mapSlices (T : LieSchwartzFunction I H →SL[σ] LieSchwartzFunction
 private theorem slices_mapSlices (T : LieSchwartzFunction I H →SL[σ] LieSchwartzFunction I H')
     (θ : Gf ≃ₜ Gf) (hθ) (Φ : AdelicSchwartzFunction I H Gf) :
     slices I H' Gf (mapSlices T θ hθ Φ) = T ∘ fun h ↦ slices I H Gf Φ (θ h) := by
-  rw [mapSlices, slices_mkCLM]
-  rfl
+  rw [mapSlices, slices_mkCLM, compSlices_apply]
 
 private theorem slice_mapSlices (T : LieSchwartzFunction I H →SL[σ] LieSchwartzFunction I H')
     (θ : Gf ≃ₜ Gf) (hθ) (h : Gf) (Φ : AdelicSchwartzFunction I H Gf) :
@@ -502,8 +507,8 @@ theorem slice_inversion (h : Gf) (Φ : AdelicSchwartzFunction I H Gf) :
 @[simp]
 theorem inversion_apply (Φ : AdelicSchwartzFunction I H Gf) (p : G × Gf) :
     inversion Φ p = Φ p⁻¹ := by
-  rw [← slice_apply, slice_inversion, LieSchwartzFunction.inversion_apply, slice_apply]
-  rfl
+  rw [← slice_apply, slice_inversion, LieSchwartzFunction.inversion_apply, slice_apply,
+    ← Prod.inv_mk]
 
 /-- **Inversion maps the stage of the support `C` to that of `C⁻¹`**, with the same level. -/
 theorem slices_inversion_mem {Φ : AdelicSchwartzFunction I H Gf} {C : Set Gf} {J : Subgroup Gf}

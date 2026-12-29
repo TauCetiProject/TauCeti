@@ -14,7 +14,8 @@ public import TauCeti.RepresentationTheory.Automorphic.SmoothFunction
 An adelic Schwartz function on `G × Gf` is smooth in the archimedean variable and right invariant
 under one open subgroup in the finite variable, so it belongs to the algebra
 `TauCeti.adelicSmoothFunctions I G Gf`. This file defines the inclusion and shows that it is
-compatible with right translation and right differentiation.
+compatible with right translation and right differentiation. In particular adelic Schwartz functions
+are continuous on `G × Gf`.
 
 ## Main definitions
 
@@ -61,6 +62,12 @@ def toSmoothFunction : AdelicSchwartzFunction I H Gf →ₗ[ℂ] adelicSmoothFun
 theorem coe_toSmoothFunction (Φ : AdelicSchwartzFunction I H Gf) :
     (toSmoothFunction I H Gf Φ).val = Φ :=
   (rfl)
+
+/-- An adelic Schwartz function is continuous on `G × Gf`. -/
+@[fun_prop]
+protected theorem continuous [IsTopologicalGroup Gf] (Φ : AdelicSchwartzFunction I H Gf) :
+    Continuous Φ :=
+  adelicSmoothFunctions.continuous (toSmoothFunction I H Gf Φ)
 
 theorem toSmoothFunction_injective : Injective (toSmoothFunction I H Gf) := fun _ _ h ↦
   DFunLike.coe_injective (congrArg Subtype.val h)

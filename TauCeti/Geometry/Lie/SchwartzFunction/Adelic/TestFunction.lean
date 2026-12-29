@@ -83,10 +83,12 @@ variable (I H Gf) in
 def compactlySupportedEquiv :
     AdelicSchwartzFunction I H Gf ≃ₗ[ℂ] compactlySupported ℂ Gf (LieSchwartzFunction I H) where
   toFun Φ :=
-    have h := mem_adelicSchwartzSubmodule_iff_isLocallyConstant.1 (slices_mem Φ)
+    have h :=
+      mem_adelicSchwartzSubmodule_iff_isLocallyConstant_and_hasCompactSupport.1 (slices_mem Φ)
     ⟨⟨slices I H Gf Φ, h.1⟩, mem_compactlySupported.2 h.2⟩
-  invFun f := ofSlices f.val <| mem_adelicSchwartzSubmodule_iff_isLocallyConstant.2
-    ⟨f.val.isLocallyConstant, mem_compactlySupported.1 f.property⟩
+  invFun f := ofSlices f.val <|
+    mem_adelicSchwartzSubmodule_iff_isLocallyConstant_and_hasCompactSupport.2
+      ⟨f.val.isLocallyConstant, mem_compactlySupported.1 f.property⟩
   map_add' Φ Ψ := compactlySupported.ext fun h ↦ congrFun (map_add (slices I H Gf) Φ Ψ) h
   map_smul' c Φ := compactlySupported.ext fun h ↦ congrFun (map_smul (slices I H Gf) c Φ) h
   left_inv Φ := ofSlices_slices Φ
@@ -116,7 +118,8 @@ def tensorEquiv :
   (compactlySupported.scalarRight ℂ ℂ (LieSchwartzFunction I H) Gf).trans
     (compactlySupportedEquiv I H Gf).symm
 
-@[simp]
+/-- The slices of a pure tensor. This is not a `simp` lemma: the simp normal form of its values is
+that of `tensorEquiv_tmul_apply`. -/
 theorem slice_tensorEquiv_tmul (a : LieSchwartzFunction I H) (f : compactlySupported ℂ Gf ℂ)
     (h : Gf) :
     slice I H h (tensorEquiv I H Gf (a ⊗ₜ[ℂ] f)) = (f : LocallyConstant Gf ℂ) h • a := by

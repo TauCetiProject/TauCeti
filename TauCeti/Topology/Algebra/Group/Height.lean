@@ -37,7 +37,7 @@ heights are equivalent (`TauCeti.GroupHeight.hasModerateGrowth_of_compactSpace`)
 * `TauCeti.GroupHeight G`: heights on a topological group `G`.
 * `TauCeti.GroupHeight.ofMonoidHom`: the height of a continuous homomorphism into a seminormed
   ring.
-* `TauCeti.GroupHeight.comap`: the pullback of a height along a continuous homomorphism.
+* `TauCeti.GroupHeight.comp`: the pullback of a height along a continuous homomorphism.
 * `TauCeti.GroupHeight.restrictFst`: the restriction of a height on a product to the first factor.
 
 ## Main results
@@ -150,7 +150,7 @@ theorem ofMonoidHom_apply [ContinuousInv G] {R : Type*} [SeminormedRing R] (ρ :
 
 /-- **The pullback of a height** along a continuous homomorphism. For the inclusion of a subgroup
 or of a factor of a product it is the restriction of the height. -/
-def comap {G' : Type*} [TopologicalSpace G'] [Group G'] (φ : G' →* G) (hφ : Continuous φ) :
+def comp {G' : Type*} [TopologicalSpace G'] [Group G'] (φ : G' →* G) (hφ : Continuous φ) :
     GroupHeight G' where
   toFun x := H (φ x)
   continuous' := H.continuous.comp hφ
@@ -161,14 +161,14 @@ def comap {G' : Type*} [TopologicalSpace G'] [Group G'] (φ : G' →* G) (hφ : 
     ⟨C, N, fun x ↦ by rw [map_inv]; exact h _⟩
 
 @[simp]
-theorem comap_apply {G' : Type*} [TopologicalSpace G'] [Group G'] (φ : G' →* G)
-    (hφ : Continuous φ) (x : G') : H.comap φ hφ x = H (φ x) :=
+theorem comp_apply {G' : Type*} [TopologicalSpace G'] [Group G'] (φ : G' →* G)
+    (hφ : Continuous φ) (x : G') : H.comp φ hφ x = H (φ x) :=
   (rfl)
 
 /-- **The restriction of a height on a product** `G × G'` to the first factor, `x ↦ K (x, 1)`. -/
 def restrictFst {G' : Type*} [TopologicalSpace G'] [Group G'] (K : GroupHeight (G × G')) :
     GroupHeight G :=
-  K.comap (.inl G G') (continuous_id.prodMk continuous_const)
+  K.comp (.inl G G') (continuous_id.prodMk continuous_const)
 
 @[simp]
 theorem restrictFst_apply {G' : Type*} [TopologicalSpace G'] [Group G'] (K : GroupHeight (G × G'))

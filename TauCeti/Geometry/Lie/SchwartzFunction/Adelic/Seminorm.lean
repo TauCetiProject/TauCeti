@@ -32,7 +32,8 @@ those of the height `g ↦ K (g, 1)` on `G`
 ## Main definitions
 
 * `TauCeti.adelicSchwartzStage.seminorm r w v`: the seminorm
-  `Φ ↦ sup_{g, h} H g ^ r * ‖L_w R_v Φ(·, h) g‖` on a stage.
+  `Φ ↦ sup_{g, h} H g ^ r * ‖L_w R_v Φ(·, h) g‖` on the stage of a compact support and an open
+  level. In general it has the junk value `0` if the seminorms of the slices are not bounded.
 
 ## Main results
 
@@ -80,8 +81,11 @@ private theorem sliceSeminorm_apply (r : ℕ) (w v : List (GroupLieAlgebra I G))
     sliceSeminorm r w v h φ = LieSchwartzFunction.seminorm r w v (φ.val h) :=
   rfl
 
-/-- The seminorm `Φ ↦ sup_{g, h} H g ^ r * ‖L_w R_v Φ(·, h) g‖` on the stage of a support `C` and a
-level `J`. The supremum is finite if `C` is compact and `J` is open. -/
+/-- The supremum over `h` of the Schwartz seminorms of the slices at `h`, on the stage of a support
+`C` and a level `J`. If `C` is compact and `J` is open, this is the seminorm
+`Φ ↦ sup_{g, h} H g ^ r * ‖L_w R_v Φ(·, h) g‖` (`seminorm_apply`, `seminorm_le_iff`). If the
+seminorms of the slices are not bounded above as functions on the stage, it has the junk value
+`0`. -/
 def seminorm (r : ℕ) (w v : List (GroupLieAlgebra I G)) :
     Seminorm ℂ (adelicSchwartzStage I H C J) :=
   ⨆ h : Gf, sliceSeminorm r w v h
@@ -185,6 +189,35 @@ variable [TopologicalSpace Gf]
 
 /-! ### Heights on the product -/
 
+omit [LieGroup I ∞ G] in
+/-- For functions on `G × Gf` that vanish for the finite variable outside a compact set `C`, bounds
+with the weights `K (g, 1) ^ r` and `K (g, h) ^ r` imply each other, up to a factor `c ^ r`. -/
+private theorem exists_forall_height_prod_le (K : GroupHeight (G × Gf)) {C : Set Gf}
+    (hC : IsCompact C) :
+    ∃ c : ℝ, 0 < c ∧ ∀ (r : ℕ) (w v : List (GroupLieAlgebra I G)) (φ : Gf → G → ℂ),
+      (∀ h ∉ C, φ h = 0) → ∀ B,
+        ((∀ g h, K.restrictFst g ^ r * ‖invariantDeriv w v (φ h) g‖ ≤ B) →
+          ∀ g h, K (g, h) ^ r * ‖invariantDeriv w v (φ h) g‖ ≤ c ^ r * B) ∧
+        ((∀ g h, K (g, h) ^ r * ‖invariantDeriv w v (φ h) g‖ ≤ B) →
+          ∀ g h, K.restrictFst g ^ r * ‖invariantDeriv w v (φ h) g‖ ≤ c ^ r * B) := by
+  obtain ⟨c, hc, h⟩ := K.exists_forall_mem_le_restrictFst hC
+  refine ⟨c, hc, fun r w v φ hφ B ↦ ?_⟩
+  have key {P Q : G → Gf → ℝ} (hP : ∀ g y, 0 ≤ P g y) (hQ : ∀ g y, 0 ≤ Q g y)
+      (hPQ : ∀ g, ∀ y ∈ C, P g y ≤ c * Q g y)
+      (hB : ∀ g y, Q g y ^ r * ‖invariantDeriv w v (φ y) g‖ ≤ B) (g : G) (y : Gf) :
+      P g y ^ r * ‖invariantDeriv w v (φ y) g‖ ≤ c ^ r * B := by
+    by_cases hy : y ∈ C
+    · calc
+        _ ≤ (c * Q g y) ^ r * ‖invariantDeriv w v (φ y) g‖ :=
+          mul_le_mul_of_nonneg_right (pow_le_pow_left₀ (hP g y) (hPQ g y hy) r) (norm_nonneg _)
+        _ = c ^ r * (Q g y ^ r * ‖invariantDeriv w v (φ y) g‖) := by rw [mul_pow, mul_assoc]
+        _ ≤ c ^ r * B := mul_le_mul_of_nonneg_left (hB g y) (by positivity)
+    · have hB0 : 0 ≤ B := (mul_nonneg (pow_nonneg (hQ 1 1) r) (norm_nonneg _)).trans (hB 1 1)
+      rw [hφ y hy, invariantDeriv_zero, Pi.zero_apply, norm_zero, mul_zero]
+      positivity
+  exact ⟨key (fun _ _ ↦ K.nonneg _) (fun _ _ ↦ GroupHeight.nonneg _ _) fun g y hy ↦ (h g y hy).1,
+    key (fun _ _ ↦ GroupHeight.nonneg _ _) (fun _ _ ↦ K.nonneg _) fun g y hy ↦ (h g y hy).2⟩
+
 /-- **The seminorms of a stage with a height on the product.** Let `K` be a height on `G × Gf`. On
 the stage of a compact support for the restriction of `K` to `G`, replacing the weight
 `K (g, 1) ^ r` of the seminorms by `K (g, h) ^ r` changes them by at most the factor `c ^ r`. -/
@@ -196,24 +229,12 @@ theorem adelicSchwartzStage.exists_forall_height_prod [IsTopologicalGroup Gf]
       (∀ g h, K (g, h) ^ r * ‖invariantDeriv w v (φ.val h) g‖ ≤ c ^ r * seminorm r w v φ) ∧
         ∀ B, (∀ g h, K (g, h) ^ r * ‖invariantDeriv w v (φ.val h) g‖ ≤ B) →
           seminorm r w v φ ≤ c ^ r * B := by
-  obtain ⟨c, hc, h⟩ := K.exists_forall_mem_le_restrictFst hC
-  refine ⟨c, hc, fun r w v φ ↦ ⟨fun g y ↦ ?_, fun B hB ↦ (seminorm_le_iff hC hJ r w v φ).2
-    fun g y ↦ ?_⟩⟩
-  all_goals by_cases hy : y ∈ C
-  · refine le_trans ?_ (mul_le_mul_of_nonneg_left (le_seminorm hC hJ r w v φ g y) (by positivity))
-    rw [← mul_assoc, ← mul_pow]
-    exact mul_le_mul_of_nonneg_right (pow_le_pow_left₀ (K.nonneg _) (h g y hy).1 r) (norm_nonneg _)
-  · rw [(mem_adelicSchwartzStage.1 φ.property).1 y hy, FunLike.coe_zero,
-      invariantDeriv_zero, Pi.zero_apply, norm_zero, mul_zero]
-    exact mul_nonneg (by positivity) (apply_nonneg _ _)
-  · refine le_trans ?_ (mul_le_mul_of_nonneg_left (hB g y) (by positivity))
-    rw [← mul_assoc, ← mul_pow]
-    exact mul_le_mul_of_nonneg_right (pow_le_pow_left₀ (GroupHeight.nonneg _ _) (h g y hy).2 r)
-      (norm_nonneg _)
-  · rw [(mem_adelicSchwartzStage.1 φ.property).1 y hy, FunLike.coe_zero,
-      invariantDeriv_zero, Pi.zero_apply, norm_zero, mul_zero]
-    exact mul_nonneg (by positivity)
-      ((mul_nonneg (pow_nonneg (K.nonneg _) r) (norm_nonneg _)).trans (hB 1 1))
+  obtain ⟨c, hc, h⟩ := exists_forall_height_prod_le (I := I) K hC
+  refine ⟨c, hc, fun r w v φ ↦ ?_⟩
+  have hφ (y : Gf) (hy : y ∉ C) : ⇑(φ.val y) = 0 := by
+    rw [(mem_adelicSchwartzStage.1 φ.property).1 y hy, FunLike.coe_zero]
+  exact ⟨(h r w v (fun y ↦ φ.val y) hφ _).1 (le_seminorm hC hJ r w v φ), fun B hB ↦
+    (seminorm_le_iff hC hJ r w v φ).2 ((h r w v (fun y ↦ φ.val y) hφ B).2 hB)⟩
 
 namespace AdelicSchwartzFunction
 
@@ -257,7 +278,9 @@ theorem exists_coe_eq_iff {Φ : G × Gf → ℂ} :
     have hc : HasCompactSupport φ := hlc.hasCompactSupport_of_support_subset C.isCompact
       fun h hh ↦ by_contra fun hmem ↦ hh <| LieSchwartzFunction.ext fun g ↦ by
         rw [hφ, hC g h hmem, zero_apply]
-    exact ⟨ofSlices φ (mem_adelicSchwartzSubmodule_iff_isLocallyConstant.2 ⟨hlc, hc⟩),
+    have hmem : φ ∈ adelicSchwartzSubmodule I H Gf :=
+      mem_adelicSchwartzSubmodule_iff_isLocallyConstant_and_hasCompactSupport.2 ⟨hlc, hc⟩
+    exact ⟨ofSlices φ hmem,
       funext fun p ↦ (ofSlices_apply _ _ p).trans (hφ p.2 p.1)⟩
 
 /-- **Adelic Schwartz functions with a height on the product.** For a height `K` on `G × Gf` the
@@ -281,18 +304,9 @@ theorem exists_coe_eq_iff_height_prod (K : GroupHeight (G × Gf)) {Φ : G × Gf 
       simpa only [ofStage_apply] using (h r w v φ).1 g y⟩
   · rintro ⟨⟨C, hC⟩, hJ, hs, hb⟩
     refine exists_coe_eq_iff.2 ⟨⟨C, hC⟩, hJ, hs, fun r w v ↦ ?_⟩
-    obtain ⟨c, hc, h⟩ := K.exists_forall_mem_le_restrictFst C.isCompact
+    obtain ⟨c, -, h⟩ := exists_forall_height_prod_le (I := I) K C.isCompact
     obtain ⟨B, hB⟩ := hb r w v
-    have hB0 : 0 ≤ B := (mul_nonneg (pow_nonneg (K.nonneg _) r) (norm_nonneg _)).trans (hB 1 1)
-    refine ⟨c ^ r * B, fun g y ↦ ?_⟩
-    by_cases hy : y ∈ C
-    · refine le_trans ?_ (mul_le_mul_of_nonneg_left (hB g y) (by positivity))
-      rw [← mul_assoc, ← mul_pow]
-      exact mul_le_mul_of_nonneg_right (pow_le_pow_left₀ (GroupHeight.nonneg _ _) (h g y hy).2 r)
-        (norm_nonneg _)
-    · have h0 : (fun x ↦ Φ (x, y)) = 0 := funext fun x ↦ hC x y hy
-      rw [h0, invariantDeriv_zero, Pi.zero_apply, norm_zero, mul_zero]
-      positivity
+    exact ⟨c ^ r * B, (h r w v (fun y x ↦ Φ (x, y)) (fun y hy ↦ funext fun x ↦ hC x y hy) B).2 hB⟩
 
 end AdelicSchwartzFunction
 
