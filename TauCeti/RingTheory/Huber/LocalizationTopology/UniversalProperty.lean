@@ -32,10 +32,10 @@ the fractions `t/s` form a power-bounded set in `Aₛ`, since they lie in the bo
 * `continuous_of_forall_exists_pow_mul_locSubring_mem`: an additive map `f` from `Aₛ` to a
   nonarchimedean additive group is continuous for the localisation topology if, for every open
   additive subgroup `G`, some `m` satisfies `f (x · b) ∈ G` for all `x ∈ D` and `b ∈ Iᵐ`.
-* `continuous_of_continuous_algebraMap_of_isBounded_submonoidClosure`: a sufficient criterion for
+* `continuous_of_continuousAt_algebraMap_of_isBounded_submonoidClosure`: a sufficient criterion for
   a ring homomorphism out of `Aₛ` to be continuous, for an arbitrary numerator set. The converse
   is not proved here.
-* `continuous_of_continuous_algebraMap_of_isPowerBounded`: its form for a finite numerator set,
+* `continuous_of_continuousAt_algebraMap_of_isPowerBounded`: its form for a finite numerator set,
   asking only that each fraction be sent to a power-bounded element.
 * `locTopology_congr_pairOfDefinition`: the topology on `Aₛ` does not depend on the pair of
   definition.
@@ -218,7 +218,7 @@ theorem continuous_of_forall_exists_pow_mul_locSubring_mem {B : Type*}
 /-- A ring homomorphism from `Aₛ` to a ring with a nonarchimedean additive topology is continuous
 for the localisation topology if its restriction along `algebraMap` is continuous at zero and
 the images of the fractions `t/s` for `t ∈ T` generate a bounded submonoid. -/
-theorem continuous_of_continuous_algebraMap_of_isBounded_submonoidClosure {B : Type*}
+theorem continuous_of_continuousAt_algebraMap_of_isBounded_submonoidClosure {B : Type*}
     [Ring B] [TopologicalSpace B] [NonarchimedeanAddGroup B] [SeparatelyContinuousMul A]
     (P : PairOfDefinition A) (T : Set A) (s : A)
     (S : Type*) [CommRing S] [Algebra A S] [IsLocalization.Away s S]
@@ -232,8 +232,8 @@ theorem continuous_of_continuous_algebraMap_of_isBounded_submonoidClosure {B : T
 /-- For a finite numerator set `T`, a ring homomorphism from `Aₛ` to a ring with a nonarchimedean
 additive topology is continuous for the localisation topology if its restriction along `algebraMap`
 is continuous at zero and the image of each fraction `t/s` for `t ∈ T` is power-bounded.
-For arbitrary `T` see `continuous_of_continuous_algebraMap_of_isBounded_submonoidClosure`. -/
-theorem continuous_of_continuous_algebraMap_of_isPowerBounded {B : Type*}
+For arbitrary `T` see `continuous_of_continuousAt_algebraMap_of_isBounded_submonoidClosure`. -/
+theorem continuous_of_continuousAt_algebraMap_of_isPowerBounded {B : Type*}
     [Ring B] [TopologicalSpace B] [NonarchimedeanAddGroup B] [SeparatelyContinuousMul A]
     (P : PairOfDefinition A) (T : Finset A) (s : A)
     (S : Type*) [CommRing S] [Algebra A S] [IsLocalization.Away s S]
@@ -265,7 +265,7 @@ theorem locTopology_congr_pairOfDefinition [IsTopologicalRing A] (P P' : PairOfD
     let _ := locTopology Q' T s S h'
     have _ := nonarchimedeanRing_locTopology Q' T s S h'
     exact continuous_id_iff_le.mp <|
-      continuous_of_continuous_algebraMap_of_isBounded_submonoidClosure Q T s S h (RingHom.id S)
+      continuous_of_continuousAt_algebraMap_of_isBounded_submonoidClosure Q T s S h (RingHom.id S)
         (continuous_algebraMap_locTopology Q' T s S h').continuousAt
         (isBounded_submonoidClosure_divBy Q' T s S h')
   exact le_antisymm (hle P P' hden hden') (hle P' P hden' hden)
@@ -285,7 +285,7 @@ suffice. Whether some weaker condition is also necessary is not addressed here.
 
 The map itself is Mathlib's `IsLocalization.Away.lift`, which is purely algebraic and needs no
 topology; the topology's contribution is that this lift is *continuous*, supplied by
-`continuous_of_continuous_algebraMap_of_isBounded_submonoidClosure`. Uniqueness is
+`continuous_of_continuousAt_algebraMap_of_isBounded_submonoidClosure`. Uniqueness is
 `IsLocalization.ringHom_ext` and is algebraic too: a homomorphism out of a localisation is already
 determined by its restriction along `algebraMap`, so nothing topological enters there. -/
 theorem existsUnique_continuous_ringHom_locTopology_of_isBounded_submonoidClosure {B : Type*}
@@ -301,7 +301,7 @@ theorem existsUnique_continuous_ringHom_locTopology_of_isBounded_submonoidClosur
     map_divBy_eq_mul_inv (S := S) t s
       (fun a ↦ RingHom.congr_fun (IsLocalization.Away.lift_comp s hs) a)
   refine ⟨IsLocalization.Away.lift s hs, ⟨?_, IsLocalization.Away.lift_comp s hs⟩, ?_⟩
-  · refine continuous_of_continuous_algebraMap_of_isBounded_submonoidClosure P T s S hden _ ?_ ?_
+  · refine continuous_of_continuousAt_algebraMap_of_isBounded_submonoidClosure P T s S hden _ ?_ ?_
     · rw [IsLocalization.Away.lift_comp s hs]; exact hφ
     · simpa only [hdiv] using hpow
   · rintro g ⟨-, hg⟩
@@ -339,7 +339,7 @@ theorem isInducing_locTopology_of_preimage_subset {B : Type*} [Ring B] [Topologi
     @IsInducing _ _ (locTopology P T s S hden) _ f := by
   let _ := locTopology P T s S hden
   have _ := isTopologicalRing_locTopology P T s S hden
-  have hfc := continuous_of_continuous_algebraMap_of_isPowerBounded P T s S hden f
+  have hfc := continuous_of_continuousAt_algebraMap_of_isPowerBounded P T s S hden f
     hf.continuousAt hpow
   refine IsTopologicalAddGroup.isInducing_iff_nhds_zero.mpr
     (le_antisymm (map_zero f ▸ hfc.tendsto 0).le_comap fun V hV ↦ ?_)

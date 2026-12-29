@@ -12,7 +12,6 @@ public import TauCeti.Probability.LocalLimit.Stable.PassageTime
 import TauCeti.Probability.Distributions.Cauchy.CharFun
 import TauCeti.Probability.Distributions.Levy.Support
 import TauCeti.Probability.Distributions.Pareto.Basic
-import TauCeti.Probability.Distributions.Stable.Operations
 import TauCeti.Probability.LocalLimit.Stable.SlowVariation
 
 /-!
@@ -65,13 +64,9 @@ example {X : ℕ → Ω → ℝ} (hindep : iIndepFun X P)
   have := hindep.isProbabilityMeasure
   have hstable := isStableLawWithIndex_one_cauchyMeasure 0 one_ne_zero
   have hident (i : ℕ) : IdentDistrib (X i) (X 0) P P := (hlaw i).identDistrib (hlaw 0)
-  -- The standard Cauchy law is stable with index `1`, and it is attracted to itself.
   have hconv : TendstoInDistribution (fun (n : ℕ) ω ↦ (∑ i ∈ Finset.range n, X i ω - 0) / n) atTop
       id (fun _ ↦ P) (cauchyMeasure 0 1) := by
-    have hcauchy := stableMeasure_one_zero 1 0
-    have : IsProbabilityMeasure (stableMeasure 1 0 1 0) := hcauchy ▸ inferInstance
-    simpa [hcauchy] using hindep.tendstoInDistribution_of_isLittleO_sub_charFun_stableMeasure
-      (α := 1) (β := 0) (s := 1) (m := 0) hident (by simp [(hlaw 0).map_eq, hcauchy])
+    simpa using hindep.tendstoInDistribution_of_hasLaw_cauchyMeasure hlaw
   refine Metric.nhds_basis_closedBall.tendsto_right_iff.2 fun ε hε ↦ ?_
   filter_upwards [hindep.localLimit_stable_nonlattice hident
     ((hlaw 0).map_eq ▸ hstable.isStableLaw.not_isLatticeLaw)

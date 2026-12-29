@@ -19,13 +19,9 @@ every element of `B` is closed.
 
 public section
 
-universe u
-
 namespace TauCeti.DeRham
 
 open CategoryTheory
-
-section
 
 variable (A B : Type*) [CommRing A] [CommRing B] [Algebra A B] [Algebra.FormallyUnramified A B]
 
@@ -37,10 +33,6 @@ instance subsingleton_forms_succ (n : ℕ) : Subsingleton (Forms A B (n + 1)) :=
 /-- The de Rham differential of a formally unramified algebra is zero. -/
 theorem d_eq_zero_of_formallyUnramified (n : ℕ) : d A B n = 0 :=
   LinearMap.ext fun _ ↦ Subsingleton.elim _ _
-
-end
-
-variable (A B : Type u) [CommRing A] [CommRing B] [Algebra A B] [Algebra.FormallyUnramified A B]
 
 /-- The de Rham complex of a formally unramified algebra is zero in positive degrees. -/
 theorem isZero_complex_X_succ_of_formallyUnramified (n : ℕ) :

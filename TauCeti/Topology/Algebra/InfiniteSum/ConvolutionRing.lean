@@ -185,6 +185,13 @@ noncomputable instance instRing : Ring S where
     exact add_addRingConvolution _ _ _ (addConvolutionExists f.property h.property)
       (addConvolutionExists g.property h.property)
 
+/-- The coefficientwise scalar action commutes with the product in the first factor:
+`(c f) g = c (f g)`. -/
+instance instIsScalarTower : IsScalarTower R S S where
+  smul_assoc c f g := Subtype.ext <| by
+    rw [smul_eq_mul, smul_eq_mul, Submodule.coe_smul, coe_mul, coe_mul, Submodule.coe_smul]
+    exact smul_addRingConvolution c _ _ (addConvolutionExists f.property g.property)
+
 /-- Raising a Laurent monomial to a natural power multiplies its degree by the exponent. -/
 @[simp]
 theorem monomial_pow (m : ℤ) (a : R) (k : ℕ) :
@@ -210,15 +217,16 @@ variable [CommRing R] [TopologicalSpace R] [IsTopologicalRing R] [T3Space R]
 noncomputable instance instCommRing : CommRing S where
   mul_comm f g := Subtype.ext <| by rw [coe_mul, coe_mul, addRingConvolution_comm]
 
+/-- The coefficientwise scalar action commutes with the product in the second factor:
+`f (c g) = c (f g)`. -/
+instance instSMulCommClass : SMulCommClass R S S where
+  smul_comm c f g := Subtype.ext <| by
+    rw [smul_eq_mul, smul_eq_mul, Submodule.coe_smul, coe_mul, coe_mul, Submodule.coe_smul]
+    exact (addRingConvolution_smul c _ _ (addConvolutionExists f.property g.property)).symm
+
 /-- **A convolution ring is an `R`-algebra**, with the coefficientwise scalar action. -/
 noncomputable instance instAlgebra : Algebra R S :=
-  .ofModule
-    (fun c f g ↦ Subtype.ext <| by
-      rw [Submodule.coe_smul, coe_mul, coe_mul, Submodule.coe_smul]
-      exact smul_addRingConvolution c _ _ (addConvolutionExists f.property g.property))
-    (fun c f g ↦ Subtype.ext <| by
-      rw [Submodule.coe_smul, coe_mul, coe_mul, Submodule.coe_smul]
-      exact addRingConvolution_smul c _ _ (addConvolutionExists f.property g.property))
+  .ofModule smul_mul_assoc fun c f g ↦ mul_smul_comm c f g
 
 /-- The structure map sends `c` to the constant series `c = c t⁰`. -/
 @[simp, norm_cast]

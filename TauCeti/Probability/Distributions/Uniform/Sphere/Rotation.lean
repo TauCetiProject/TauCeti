@@ -34,6 +34,14 @@ measure on the sphere, as in the proof of Dvoretzky's theorem.
   rotation-invariant measure on the sphere is its total mass times the uniform law.
 * `TauCeti.Probability.map_smul_haarProb`, `TauCeti.Probability.hasLaw_smul_haarProb`: the
   rotation of a fixed unit vector by a Haar-random rotation has the uniform law.
+* `TauCeti.Probability.map_smul_haarProb_of_norm_eq`: the same for a vector of norm
+  `r > 0` and the uniform law on the sphere of radius `r`.
+* `TauCeti.Probability.eq_fst_prod_map_smul_uniformSphereMeasure`: an s-finite measure on `α × E`
+  which is invariant under rotations of the second coordinate and gives it norm `r > 0` is the
+  product of its first marginal and the uniform law on the sphere of radius `r`.
+* `TauCeti.Probability.eq_measure_univ_smul_map_smul_uniformSphereMeasure`: every s-finite
+  rotation-invariant measure on `E` concentrated on the sphere of radius `r > 0` is its total mass
+  times the uniform law on that sphere.
 
 ## References
 
@@ -87,6 +95,46 @@ theorem eq_measure_univ_smul_uniformSphereMeasure (ν : Measure (sphere (0 : E) 
   -- `ν` is a multiple of the law of a Haar-random rotation of `x`, which is the uniform law.
   rw [← map_smul_haarProb x]
   exact eq_measure_univ_smul_map_smul_const _ ν x
+
+/-- **A Haar-random rotation of a vector of norm `r > 0` is uniform on the sphere of radius `r`.**
+The image of a fixed vector `y` of norm `r` under a rotation drawn from normalized Haar measure on
+`unitary (E →L[ℝ] E)` has the law of `r • u`, for `u` uniform on the unit sphere. -/
+theorem map_smul_haarProb_of_norm_eq {r : ℝ} (hr : 0 < r) {y : E} (hy : ‖y‖ = r) :
+    (haarProb (unitary (E →L[ℝ] E))).map (· • y) =
+      (uniformSphereMeasure E).map fun u : sphere (0 : E) 1 ↦ r • (u : E) := by
+  let x : sphere (0 : E) 1 := ⟨r⁻¹ • y, by simp [norm_smul, abs_of_pos hr, hy, hr.ne']⟩
+  have hx : y = r • (x : E) := by simp [x, smul_smul, hr.ne']
+  rw [← map_smul_haarProb x, Measure.map_map (by fun_prop) (measurable_smul_const x)]
+  congr 1
+  funext U
+  rw [Function.comp_apply, Sphere.coe_smul_of_isIsometricSMul, hx, smul_comm]
+
+/-- **Rotation-invariant laws of pairs.** Let `ν` be an s-finite measure on `α × E` whose second
+coordinate has norm `r > 0` almost everywhere. If `ν` is invariant under all linear isometries
+acting on the second coordinate, then it is the product of its first marginal and of the image of
+the uniform law on the unit sphere under `u ↦ r • u`. -/
+theorem eq_fst_prod_map_smul_uniformSphereMeasure {α : Type*} [MeasurableSpace α]
+    {ν : Measure (α × E)} [SFinite ν] {r : ℝ} (hr : 0 < r) (hν : ∀ᵐ p ∂ν, ‖p.2‖ = r)
+    (hinv : ∀ f : E ≃ₗᵢ[ℝ] E, ν.map (Prod.map id f) = ν) :
+    ν = ν.fst.prod ((uniformSphereMeasure E).map fun u : sphere (0 : E) 1 ↦ r • (u : E)) :=
+  eq_fst_prod_of_map_smul_eq (haarProb (unitary (E →L[ℝ] E))) ν
+    -- `U` acts as `Unitary.linearIsometryEquiv U` by definition, as in
+    -- `Unitary.coe_linearIsometryEquiv_apply`.
+    (.of_forall fun U ↦ hinv (Unitary.linearIsometryEquiv U))
+    (hν.mono fun _ hp ↦ map_smul_haarProb_of_norm_eq hr hp)
+
+/-- **Rotation-invariant measures on a sphere of radius `r`.** An s-finite measure on `E` that is
+concentrated on the sphere of radius `r > 0` about the origin and invariant under all linear
+isometries is its total mass times the image of the uniform law on the unit sphere under
+`u ↦ r • u`. -/
+theorem eq_measure_univ_smul_map_smul_uniformSphereMeasure {ρ : Measure E} [SFinite ρ]
+    {r : ℝ} (hr : 0 < r) (hρ : ∀ᵐ y ∂ρ, ‖y‖ = r) (hinv : ∀ f : E ≃ₗᵢ[ℝ] E, ρ.map f = ρ) :
+    ρ = ρ univ • (uniformSphereMeasure E).map fun u : sphere (0 : E) 1 ↦ r • (u : E) :=
+  eq_measure_univ_smul_of_map_smul_eq (haarProb (unitary (E →L[ℝ] E))) ρ
+    -- `U` acts as `Unitary.linearIsometryEquiv U` by definition, as in
+    -- `Unitary.coe_linearIsometryEquiv_apply`.
+    (.of_forall fun U ↦ hinv (Unitary.linearIsometryEquiv U))
+    (hρ.mono fun _ hy ↦ map_smul_haarProb_of_norm_eq hr hy)
 
 /-- The random variable `U ↦ U • x` on the rotation group with normalized Haar measure has the
 uniform law on the sphere. -/
