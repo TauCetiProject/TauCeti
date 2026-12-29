@@ -12,6 +12,7 @@ import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 import TauCeti.Geometry.Symplectic.Floer.Compactness.UniformLimit
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Regularity
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.End.UniformLimit
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Bounds
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.Continuity
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.OneParameter.Injectivity
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Restriction
@@ -497,33 +498,6 @@ private theorem exists_apply_ne_of_hamiltonianAction_ne {H : Puncture → ℝ �
   have hz := positiveEndChart_mem_thricePuncturedSphereReal (q := q) (z := (s, t)) hs
   exact (hf ⟨_, hz⟩).symm.trans (hfu ⟨_, hz⟩)
 
-/-- If a map `u` on `S` converges in `C¹` along the end `q` to an orbit `x` and along every other
-end `r` to an orbit `y_r`, then its readings in the end charts have bounded derivatives far out. -/
-private theorem exists_forall_norm_fderiv_comp_positiveEndChart_le {H : Puncture → ℝ → V → ℝ}
-    (hH : ∀ r, ContDiff ℝ 3 (uncurry (positiveEndHamiltonian H r))) {x : ℝ → V}
-    (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (positiveEndHamiltonian H q t) (x t)) t)
-    {y : Puncture → ℝ → V} (hy : ∀ r ≠ q, ∀ t,
-      HasDerivAt (y r) (ω.hamiltonianVectorField (positiveEndHamiltonian H r t) (y r t)) t)
-    {u : ℝ × ℝ → V} {c : ℝ → ℝ} (hc : Tendsto c atTop (𝓝 0))
-    (hux : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1, ‖(u ∘ positiveEndChart q) (s, t) - x t‖ +
-      ‖fderiv ℝ (u ∘ positiveEndChart q) (s, t) - (snd ℝ ℝ ℝ).smulRight
-        (ω.hamiltonianVectorField (positiveEndHamiltonian H q t) (x t))‖ ≤ c s)
-    (huy : ∀ r ≠ q, ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
-      ‖(u ∘ positiveEndChart r) (s, t) - y r t‖ +
-        ‖fderiv ℝ (u ∘ positiveEndChart r) (s, t) - (snd ℝ ℝ ℝ).smulRight
-          (ω.hamiltonianVectorField (positiveEndHamiltonian H r t) (y r t))‖ ≤ c s)
-    (r : Puncture) :
-    ∃ b C, ∀ ζ : ℝ × ℝ, b ≤ ζ.1 → ‖fderiv ℝ (u ∘ positiveEndChart r) ζ‖ ≤ C := by
-  have hper (s : ℝ) : Periodic (fun t ↦ (u ∘ positiveEndChart r) (s, t)) 1 := fun t ↦ by
-    simp only [comp_apply, positiveEndChart_add_one]
-  have h1 := (hH r).of_le (m := 1) (by norm_num)
-  obtain ⟨C, hC⟩ : ∃ C, ∀ᶠ s in atTop, ∀ t, ‖fderiv ℝ (u ∘ positiveEndChart r) (s, t)‖ ≤ C := by
-    rcases eq_or_ne r q with rfl | hr
-    · exact ω.exists_eventually_forall_norm_fderiv_le_of_orbit h1 hx hper hc hux
-    · exact ω.exists_eventually_forall_norm_fderiv_le_of_orbit h1 (hy r hr) hper hc (huy r hr)
-  obtain ⟨b, hb⟩ := eventually_atTop.1 hC
-  exact ⟨b, C, fun ζ hζ ↦ hb ζ.1 hζ ζ.2⟩
-
 /-- **Broken pairs of pants have bounded derivatives.** Let `u` be a map on `S` and `v` a cylinder
 of period one in `t`, converging exponentially in `C¹` to orbits at all of their ends. Then the
 derivative of `u` in the cylindrical metric, the derivative of `v`, and the coefficient field on
@@ -560,8 +534,13 @@ private theorem exists_forall_norm_fderiv_le_and_norm_floerJetCoeff_le_of_exp
         (fun _ _ ↦ 0) (fun p ↦ positiveEndHamiltonian H q p.2) v z‖ ≤ B := by
   have hHe (r : Puncture) := contDiff_uncurry_positiveEndHamiltonian (hH r)
   have htop := tendsto_const_mul_exp_neg_mul_atTop C₀ hκ₀
-  obtain ⟨Bu, huB⟩ := exists_forall_norm_inv_sqrt_cylindricalWeight_smul_fderiv_le hu
-    (exists_forall_norm_fderiv_comp_positiveEndChart_le hHe hx hy htop hux huy)
+  obtain ⟨Bu, huB⟩ := exists_forall_norm_inv_sqrt_cylindricalWeight_smul_fderiv_le hu fun r ↦ by
+    have h1 := (hHe r).of_le (m := 1) (by norm_num)
+    rcases eq_or_ne r q with rfl | hr
+    · exact ω.exists_forall_norm_fderiv_comp_positiveEndChart_le_of_orbit h1 hx htop
+        (hux.mono fun s hs t ht ↦ (le_add_of_nonneg_left (norm_nonneg _)).trans (hs t ht))
+    · exact ω.exists_forall_norm_fderiv_comp_positiveEndChart_le_of_orbit h1 (hy r hr) htop
+        ((huy r hr).mono fun s hs t ht ↦ (le_add_of_nonneg_left (norm_nonneg _)).trans (hs t ht))
   obtain ⟨Bv, hvB⟩ := ω.exists_forall_norm_fderiv_le_and_norm_floerJetCoeff_le
     (J := fun t y ↦ (Jq t y).toLinearMap.toContinuousLinearMap) hJq
     (fun t ↦ funext fun y ↦ by simp only [hJqper t]) ((hHe q).of_le (by norm_num))

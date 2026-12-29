@@ -24,7 +24,7 @@ along `v` are bounded. This file derives these bounds from the convergence at th
 In the namespace `TauCeti.SymplecticForm`:
 
 * `exists_eventually_forall_norm_fderiv_le_of_orbit`: the derivative is bounded near an end at which
-  the loops converge to an orbit.
+  it converges to that of an orbit.
 * `exists_forall_norm_fderiv_le_and_norm_floerJetCoeff_le`: if the loops converge to orbits at both
   ends, the derivative and the coefficient field are bounded on the whole cylinder.
 
@@ -43,22 +43,22 @@ namespace TauCeti.SymplecticForm
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
   {H : ℝ → V → ℝ}
 
-/-- **Bounded derivatives near an orbit.** If the loops of a map `w` of period one in `t` converge
-in `C¹` on one period to an orbit `x` of `X_{H_t}`, along a filter `l` of `s`, then the derivative
-of `w` is eventually bounded along `l`, uniformly in `t`. -/
+/-- **Bounded derivatives near an orbit.** Let `w` be a map of period one in `t`, and let `x` be an
+orbit of `X_{H_t}`. If the derivative of `w` converges, uniformly on one period and along a filter
+`l` of `s`, to that of the map `(s, t) ↦ x(t)`, then it is eventually bounded along `l`, uniformly
+in `t`. Convergence of `w` itself to `x` is not needed. -/
 theorem exists_eventually_forall_norm_fderiv_le_of_orbit (ω : SymplecticForm V)
     (hH : ContDiff ℝ 1 (uncurry H)) {x : ℝ → V}
     (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t) {w : ℝ × ℝ → V}
     (hw : ∀ s, Periodic (fun t ↦ w (s, t)) 1) {l : Filter ℝ} {c : ℝ → ℝ} (hc : Tendsto c l (𝓝 0))
-    (h : ∀ᶠ s in l, ∀ t ∈ Icc (0 : ℝ) 1, ‖w (s, t) - x t‖ +
+    (h : ∀ᶠ s in l, ∀ t ∈ Icc (0 : ℝ) 1,
       ‖fderiv ℝ w (s, t) - (snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (x t))‖ ≤ c s) :
     ∃ C, ∀ᶠ s in l, ∀ t, ‖fderiv ℝ w (s, t)‖ ≤ C := by
   have hX : Continuous fun t ↦ ω.hamiltonianVectorField (H t) (x t) := by
     simpa only [funext fun t ↦ (hx t).deriv] using
       (ω.contDiff_one_of_hasDerivAt_hamiltonianVectorField hH hx).continuous_deriv le_rfl
   exact exists_eventually_forall_norm_fderiv_le one_pos (fun s t ↦ hw s t)
-    ((smulRightL ℝ ℝ ℝ (ℝ × ℝ) V (snd ℝ ℝ ℝ)).continuous.comp hX).continuousOn hc
-    (h.mono fun s hs t ht ↦ (le_add_of_nonneg_left (norm_nonneg _)).trans (hs t ht))
+    ((smulRightL ℝ ℝ ℝ (ℝ × ℝ) V (snd ℝ ℝ ℝ)).continuous.comp hX).continuousOn hc h
 
 /-- **A cylinder between two orbits has bounded derivative and coefficients.** Let `J_t` be a `C¹`
 family of endomorphisms and `H` a `C²` Hamiltonian, both of period one in `t`. If the loops of a
