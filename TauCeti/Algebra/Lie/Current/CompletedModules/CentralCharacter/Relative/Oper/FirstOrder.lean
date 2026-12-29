@@ -45,8 +45,6 @@ categories `C(p)`.
 
 ## Main results
 
-* `TauCeti.CurrentAlgebra.firstOrderCharacter_operCentralCharacter_of_mkQ_eq`: the motion of the
-  character of an oper.
 * `TauCeti.CurrentAlgebra.exists_firstOrderTransport_iso_of_smul_valueAt_eq`: the transport depends
   only on `e ξ(q)`.
 * `TauCeti.CurrentAlgebra.exists_isInfinitesimalArrowLift_iff` and
@@ -139,25 +137,6 @@ local notation "hρ" =>
 section Character
 
 variable {S : Type*} [CommRing S] [Algebra K S] (e : S) (he : e * e = 0)
-
-/-- **The motion of the character of an oper.** Let `D` represent `θ ξ`, and let `e` be a scalar of
-square zero. The motion `χ_q + e (χ_q ∘ D)` of the central character of the oper `q` is the
-character of the oper `q + e P_q(v)`, where `v = -(6 / (a dim L)) ξ(q)`. -/
-theorem firstOrderCharacter_operCentralCharacter_of_mkQ_eq [Invertible (2 : S)] (q : S⸨X⸩)
-    {ξ : CompletedDifferential Unit K} {D : continuousDerivationLieAlgebra K Û}
-    (hD : (LieIdeal.mkQ _ D : ContinuousOuterDerivation K Û) =
-      sugawaraOuterDerivationHom hΦ hΦs h (PoissonBracket.ofCompletedDifferential ρ hρ ξ)) :
-    (restrictCenter K Û D).firstOrderCharacter e he (operCentralCharacter h hs q) =
-      operCentralCharacter h hs (q + HahnSeries.C e *
-        operLieDeriv (algebraMap K S (-(6 / (a * Module.finrank K L))) •
-          ξ.valueAt (fun _ ↦ q) (exists_isPoleBound _) ()) q) := by
-  ext z
-  obtain ⟨x, rfl⟩ := (sugawaraOperEquiv h hs).surjective z
-  rw [Derivation.firstOrderCharacter_apply, sugawaraOperEquiv_apply,
-    LieRinehartAlgebra.Hom.restrictCenter_of_mkQ_eq hD, operCentralCharacter_sugawaraOperHom,
-    operCentralCharacter_sugawaraOperHom, operCentralCharacter_sugawaraOperHom,
-    PoissonBracket.ofCompletedDifferential_lie, eval_completedSharp_smul_completedOperPoisson,
-    eval_add_C_mul (exists_isPoleBound _) (exists_isPoleBound _) he]
 
 /-- **Transport depends only on the value of the differential at the oper.** Let `D` and `E`
 represent `θ ξ` and `θ η`. If `e ξ(q) = e η(q)`, there is an element `b` of `Û` such that
@@ -334,15 +313,6 @@ theorem exists_transport_iso {D E : continuousDerivationLieAlgebra K Û}
     HahnSeries.C_eps_mul K, mapAlgHom_fstHom_valueAt, mapAlgHom_fstHom_valueAt, hv]
 
 omit [CharZero K] [Nontrivial L] in
-/-- If there is a derivation over `f : p ⟶ p'`, then `p` and `p'` have the same reduction modulo
-`ε`. -/
-theorem mapAlgHom_fstHom_eq {D : continuousDerivationLieAlgebra K Û}
-    (hD : IsInfinitesimalArrowLift hΦ hΦs h f D) :
-    HahnSeries.mapAlgHom (fstHom K K K) p' = HahnSeries.mapAlgHom (fstHom K K K) p := by
-  obtain ⟨ξ, -, hf⟩ := hD
-  simp [eq_add_of_gauge_eq_infinitesimalOperLoop hf]
-
-omit [CharZero K] [Nontrivial L] in
 /-- The zero derivation lies over the identity arrow. -/
 theorem id_zero :
     IsInfinitesimalArrowLift hΦ hΦs h
@@ -356,26 +326,23 @@ by `TauCeti.derivationLieAlgebra.firstOrderTransportAdd`. -/
 theorem comp_add {D E : continuousDerivationLieAlgebra K Û}
     (hD : IsInfinitesimalArrowLift hΦ hΦs h f D) (hE : IsInfinitesimalArrowLift hΦ hΦs h f' E) :
     IsInfinitesimalArrowLift hΦ hΦs h (f ≫ f') (D + E) := by
-  have hp := hD.mapAlgHom_fstHom_eq
   obtain ⟨ξ, hD, hf⟩ := hD
   obtain ⟨η, hE, hf'⟩ := hE
+  have hp := mapAlgHom_fstHom_eq_of_gauge_mem_loopTangentKer (hf ▸ SetLike.coe_mem _)
   refine ⟨ξ + η, by rw [map_add, hD, hE, ← map_add, ← map_add], ?_⟩
-  rw [CompletedDifferential.valueAt_congr _ _ (exists_isPoleBound _) (funext fun _ ↦ hp),
-    hp] at hf'
-  rw [IsomonodromyGroupoid.gauge_comp, hf, hf', map_add, Pi.add_apply, smul_add, add_comm,
-    infinitesimalOperLoop_add, Subgroup.coe_mul]
+  rw [gauge_comp_eq_infinitesimalOperLoop_add hf hf', map_add, Pi.add_apply, smul_add,
+    CompletedDifferential.valueAt_congr _ _ (exists_isPoleBound _) (funext fun _ ↦ hp)]
 
 omit [CharZero K] [Nontrivial L] in
 /-- **The negative of a derivation over `f` lies over the inverse arrow.** -/
 theorem inv_neg {D : continuousDerivationLieAlgebra K Û}
     (hD : IsInfinitesimalArrowLift hΦ hΦs h f D) :
     IsInfinitesimalArrowLift hΦ hΦs h (inv f) (-D) := by
-  have hp := hD.mapAlgHom_fstHom_eq
   obtain ⟨ξ, hD, hf⟩ := hD
+  have hp := mapAlgHom_fstHom_eq_of_gauge_mem_loopTangentKer (hf ▸ SetLike.coe_mem _)
   refine ⟨-ξ, by rw [map_neg, hD, ← map_neg, ← map_neg], ?_⟩
-  rw [CompletedDifferential.valueAt_congr _ _ (exists_isPoleBound _) (funext fun _ ↦ hp), hp,
-    IsomonodromyGroupoid.gauge_inv, hf, map_neg, Pi.neg_apply, smul_neg,
-    infinitesimalOperLoop_neg, InvMemClass.coe_inv]
+  rw [gauge_inv_eq_infinitesimalOperLoop_neg hf, map_neg, Pi.neg_apply, smul_neg,
+    CompletedDifferential.valueAt_congr _ _ (exists_isPoleBound _) (funext fun _ ↦ hp)]
 
 end IsInfinitesimalArrowLift
 
