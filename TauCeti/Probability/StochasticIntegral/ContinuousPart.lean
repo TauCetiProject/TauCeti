@@ -170,19 +170,15 @@ theorem IsPurelyDiscontinuous.setLIntegral_eNorm_add_sub_add_sq [SigmaFiniteFilt
     simp [SimpleProcess.eNorm_integralL2ₗ_indicator_IocProd_sq hZ (1 : ℝ) hst hA]
   rw [hnorm (hX'.add hY'), hnorm hX', hnorm hY']
   set V : SimpleProcess ℝ 𝓕 := (ElementaryPredictableSet.IocProd s t hA).indicator 1
-  have hadd : SimpleProcess.integralL2ₗ (.lsmul ℝ ℝ) (hX'.add hY') V =
-      SimpleProcess.integralL2ₗ (.lsmul ℝ ℝ) hX' V +
-        SimpleProcess.integralL2ₗ (.lsmul ℝ ℝ) hY' V := by
-    simp only [SimpleProcess.integralL2ₗ_apply, SquareIntegrable.mk_add_mk,
-      SimpleProcess.integral_add_right]
   have hd : SimpleProcess.integralL2ₗ (.lsmul ℝ ℝ) hY' V ∈ (continuousSquareIntegrable F P 𝓕)ᗮ := by
     rw [SimpleProcess.integralL2ₗ_apply,
       IsAESquareIntegrable.mk_mem_orthogonal_continuousSquareIntegrable]
     exact V.isPurelyDiscontinuous_integral (hY.congr h')
   have hinner := Submodule.inner_right_of_mem_orthogonal
     (V.integralL2ₗ_mem_continuousSquareIntegrable (B := .lsmul ℝ ℝ) hX'
-      (by filter_upwards [hXj, h] with ω hω hω' using by simpa only [hω'] using hω)) hd
-  simp only [hadd, ← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg _)]
+      (h.ae_hasNoJumps_congr.1 hXj)) hd
+  rw [SimpleProcess.integralL2ₗ_add_right hX' hY']
+  simp only [← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg _)]
   rw [← ENNReal.ofReal_add (by positivity) (by positivity), norm_add_sq_real, hinner, mul_zero,
     add_zero]
 
@@ -276,15 +272,12 @@ theorem stochasticIntegralL2_eq_continuousPart_add_discontinuousPart :
       stochasticIntegralL2 B (isSquareIntegrable_continuousPart X 𝓕 P) ν +
         stochasticIntegralL2 B hX.discontinuousPart ν := by
   have hX' := hX.isAESquareIntegrable
-  refine stochasticIntegralL2_unique hX _ fun V ↦ ?_
-  rw [FunLike.coe_add, Pi.add_apply, stochasticIntegralL2_toL2Predictable _
-      fun u v huv A hA ↦ (hX'.setLIntegral_eNorm_continuousPart_sub_sq_le huv hA).trans
-        (hν u v huv A hA),
-    stochasticIntegralL2_toL2Predictable _
-      fun u v huv A hA ↦ (hX'.setLIntegral_eNorm_discontinuousPart_sub_sq_le huv hA).trans
-        (hν u v huv A hA)]
-  simp only [SimpleProcess.integralL2ₗ_apply, SquareIntegrable.mk_add_mk,
-    ← SimpleProcess.integral_add_right, continuousPart_add_discontinuousPart]
+  rw [← stochasticIntegralL2_add_right _
+    (fun u v huv A hA ↦ (hX'.setLIntegral_eNorm_continuousPart_sub_sq_le huv hA).trans
+      (hν u v huv A hA)) _
+    fun u v huv A hA ↦ (hX'.setLIntegral_eNorm_discontinuousPart_sub_sq_le huv hA).trans
+      (hν u v huv A hA)]
+  simp only [continuousPart_add_discontinuousPart]
 
 /-- **The continuous part of a stochastic integral** is the integral against the continuous part:
 `(∫ B(V, dX))ᶜ = ∫ B(V, dXᶜ)`, up to indistinguishability. -/

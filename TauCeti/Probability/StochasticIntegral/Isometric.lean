@@ -62,6 +62,8 @@ The space `ℳ²(G)` is complete because the filtration is complete and the meas
   `TauCeti.setLIntegral_eNorm_stochasticIntegralL2_sub_sq_eq`: the bound and the isometry for the
   increments over `(s, t]`, on an event known at time `s`.
 * `TauCeti.stochasticIntegralL2_eq_comp_ofMeasureLE`: independence of the dominating measure.
+* `TauCeti.SimpleProcess.integralL2ₗ_add_right`, `TauCeti.stochasticIntegralL2_add_right`:
+  additivity in the martingale.
 
 ## References
 
@@ -123,10 +125,20 @@ theorem coeFn_integralL2ₗ : integralL2ₗ B hM V ≡ᵐ[P] (V ●[B] M) := by
   rw [integralL2ₗ_apply]
   exact SquareIntegrable.coeFn_mk _ _
 
+/-- The elementary integral in `ℳ²(G)` is additive in the martingale. -/
+theorem integralL2ₗ_add_right {N : ι → Ω → F} (hN : IsSquareIntegrable N 𝓕 P)
+    (V : SimpleProcess E 𝓕) :
+    integralL2ₗ B (hM.add hN) V = integralL2ₗ B hM V + integralL2ₗ B hN V := by
+  simp only [integralL2ₗ_apply, SquareIntegrable.mk_add_mk, integral_add_right]
+
+end Banach
+
 /-- The squared norm in `ℳ²(G)` of the elementary integral of `1_{(s, t] × A} e` is the second
 moment over `A` of `B e (M t - M s)`. -/
-theorem eNorm_integralL2ₗ_indicator_IocProd_sq [OrderTopology ι] [SecondCountableTopology ι] (e : E)
-    {s t : ι} (hst : s ≤ t) {A : Set Ω} (hA : MeasurableSet[𝓕 s] A) :
+theorem eNorm_integralL2ₗ_indicator_IocProd_sq [OrderTopology ι] [SecondCountableTopology ι]
+    [NormedAddCommGroup G] [NormedSpace ℝ G] [CompleteSpace G] [SigmaFiniteFiltration P 𝓕]
+    {B : E →L[ℝ] F →L[ℝ] G} (hM : IsSquareIntegrable M 𝓕 P) (e : E) {s t : ι} (hst : s ≤ t)
+    {A : Set Ω} (hA : MeasurableSet[𝓕 s] A) :
     ‖integralL2ₗ B hM ((ElementaryPredictableSet.IocProd s t hA).indicator e)‖ₑ ^ 2 =
       ∫⁻ ω in A, ‖B e (M t ω - M s ω)‖ₑ ^ 2 ∂P := by
   classical
@@ -146,8 +158,6 @@ theorem eNorm_integralL2ₗ_indicator_IocProd_sq [OrderTopology ι] [SecondCount
     min_eq_left hst]
   exact eLpNorm_two_sq_eq_lintegral
     ((B e).comp_memLp' ((hM.memLp_two t).sub (hM.memLp_two s))).aestronglyMeasurable.restrict
-
-end Banach
 
 /-- **The adjoint of the elementary integral in `ℳ²`.** If `⟪B e x, y⟫ = ⟪x, B' e y⟫` for all `e`,
 `x` and `y`, then `⟪V ●[B] M, N⟫ = ⟪M, V ●[B'] N⟫` for the inner products of `ℳ²(G)` and `ℳ²(F)`. -/
@@ -303,6 +313,17 @@ theorem stochasticIntegralL2_eq_comp_ofMeasureLE {ρ : Measure (ι × Ω)} [IsFi
   refine stochasticIntegralL2_unique hM _ fun V ↦ ?_
   rw [ContinuousLinearMap.comp_apply, L2Predictable.ofMeasureLE_toL2Predictable_simpleProcess,
     stochasticIntegralL2_toL2Predictable hM hν]
+
+/-- The isometric stochastic integral is additive in the martingale: if `ν` dominates both `M` and
+`N`, the integral against `M + N` is the sum of the integrals against `M` and `N`. -/
+theorem stochasticIntegralL2_add_right {N : ι → Ω → F} (hN : IsSquareIntegrable N 𝓕 P)
+    (hνN : ∀ u v, u ≤ v → ∀ A, MeasurableSet[𝓕 u] A →
+      ∫⁻ ω in A, ‖N v ω - N u ω‖ₑ ^ 2 ∂P ≤ ν (Ioc u v ×ˢ A)) :
+    stochasticIntegralL2 B (hM.add hN) ν =
+      stochasticIntegralL2 B hM ν + stochasticIntegralL2 B hN ν := by
+  refine stochasticIntegralL2_unique (hM.add hN) _ fun V ↦ ?_
+  rw [FunLike.coe_add, Pi.add_apply, stochasticIntegralL2_toL2Predictable hM hν,
+    stochasticIntegralL2_toL2Predictable hN hνN, integralL2ₗ_add_right]
 
 end Le
 

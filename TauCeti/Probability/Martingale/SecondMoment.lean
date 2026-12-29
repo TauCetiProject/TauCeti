@@ -156,12 +156,12 @@ theorem integral_smul_bilin_sub_sub (hX : Martingale X ℱ μ) (hY : Martingale 
 
 omit [CompleteSpace G] in
 /-- **Only the increment of `Y` over the same interval contributes.** Let `X` and `Y` be martingales
-in `L^p` at time `j` and in `L^q` at time `k`, for Hölder conjugate exponents `p` and `q`, let
-`i ≤ j ≤ k` and let `v` be a bounded weight known at time `i`. For a continuous trilinear map `T`,
-`∫ T v (X j - X i) (Y k) = ∫ T v (X j - X i) (Y j - Y i)`. -/
+and `i ≤ j ≤ k`, such that `X j - X i` is in `L^p` and `Y k` is in `L^q` for Hölder conjugate
+exponents `p` and `q`. Let `v` be a bounded weight known at time `i`. For a continuous trilinear map
+`T`, `∫ T v (X j - X i) (Y k) = ∫ T v (X j - X i) (Y j - Y i)`. -/
 theorem integral_trilin_sub_eq_sub_sub {H : Type*} [NormedAddCommGroup H] [NormedSpace ℝ H] {k : ι}
     (hX : Martingale X ℱ μ) (hY : Martingale Y ℱ μ) (T : H →L[ℝ] E →L[ℝ] F →L[ℝ] G) (hij : i ≤ j)
-    (hjk : j ≤ k) (hXj : MemLp (X j) p μ) (hYk : MemLp (Y k) q μ) {v : Ω → H}
+    (hjk : j ≤ k) (hXij : MemLp (X j - X i) p μ) (hYk : MemLp (Y k) q μ) {v : Ω → H}
     (hv : AEStronglyMeasurable[ℱ i] v μ) {C : ℝ} (hC : ∀ᵐ ω ∂μ, ‖v ω‖ ≤ C) :
     ∫ ω, T (v ω) (X j ω - X i ω) (Y k ω) ∂μ =
       ∫ ω, T (v ω) (X j ω - X i ω) (Y j ω - Y i ω) ∂μ := by
@@ -178,8 +178,7 @@ theorem integral_trilin_sub_eq_sub_sub {H : Type*} [NormedAddCommGroup H] [Norme
   have hYj := hY.memLp_of_le hjk hq hYk
   have hYi := hY.memLp_of_le hij hq hYj
   have hΔ : MemLp (fun ω ↦ T (v ω) (X j ω - X i ω)) p μ :=
-    T.memLp_of_bilin p (memLp_top_of_bound (hv.mono (ℱ.le i)) C hC)
-      (hXj.sub (hX.memLp_of_le hij (ENNReal.HolderConjugate.one_le p q) hXj))
+    T.memLp_of_bilin p (memLp_top_of_bound (hv.mono (ℱ.le i)) C hC) hXij
   -- `∫ T v (X j - X i) (Y k - Y j) = 0`: the first factors are known at time `j`.
   have h₁ : ∫ ω, T (v ω) (X j ω - X i ω) (Y k ω - Y j ω) ∂μ = 0 :=
     hY.integral_bilin_sub_eq_zero (.id ℝ (F →L[ℝ] G)) hjk

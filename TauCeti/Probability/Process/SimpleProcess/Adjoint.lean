@@ -90,9 +90,9 @@ theorem integral_bilin_integral_eq (V : SimpleProcess E 𝓕) (hX : Martingale X
       ((min_eq_left hr₁).symm ▸ V.stronglyMeasurable_value r).aestronglyMeasurable
     -- Both sides are the expectation of the pairing of the increments over the same interval.
     have h₁ := hX.integral_trilin_sub_eq_sub_sub hY (.compL ℝ F G (H →L[ℝ] K) C ∘L B) hab
-      (min_le_right _ _) (hX' r.2) hYt hv' (ae_of_all _ (hc r))
+      (min_le_right _ _) (hΔX r) hYt hv' (ae_of_all _ (hc r))
     have h₂ := hY.integral_trilin_sub_eq_sub_sub hX (.compL ℝ H I (F →L[ℝ] K) C'.flip ∘L B') hab
-      (min_le_right _ _) (hY' r.2) hXt hv' (ae_of_all _ (hc r))
+      (min_le_right _ _) (hΔY r) hXt hv' (ae_of_all _ (hc r))
     simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.compL_apply,
       ContinuousLinearMap.flip_apply] at h₁ h₂
     rw [h₁, h₂]
