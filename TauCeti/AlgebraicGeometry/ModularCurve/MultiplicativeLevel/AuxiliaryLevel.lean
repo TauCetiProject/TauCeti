@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.ModularCurve.MultiplicativeLevel.ArithmeticForm
 import Mathlib.RingTheory.TensorProduct.IncludeLeftSubRight
 import TauCeti.AlgebraicGeometry.ModularCurve.MultiplicativeLevel.Universal.Marking
+import TauCeti.Data.Nat.Cast.IsUnit
 import TauCeti.RingTheory.Smooth.GeometricallyReduced
 
 /-!
@@ -207,10 +208,6 @@ theorem mem_range_weakArithmeticFormsRestrict_iff (h : N.Coprime M) (hM : IsUnit
 
 section Cusps
 
-private theorem isUnit_natCast_of_neZero_mul (K : Type u) [Field K] (N M : ℕ)
-    [NeZero ((N * M : ℕ) : K)] : IsUnit (M : K) :=
-  .mk0 _ <| right_ne_zero_of_mul (Nat.cast_mul (α := K) N M ▸ NeZero.ne ((N * M : ℕ) : K))
-
 variable {K : Type u} [Field K] [NeZero (N : K)] [NeZero ((N * M : ℕ) : K)]
 
 /-- Restriction of arithmetic modular forms from level `N` to level `N * M` is injective, for `M`
@@ -219,7 +216,7 @@ theorem arithmeticFormsRestrict_injective (h : N.Coprime M) (k : ℤ) :
     Function.Injective (arithmeticFormsRestrict K (dvd_mul_right N M) k) := fun f f' hff' ↦
   Subtype.ext <|
     (mem_arithmeticForms.mp f.property).toIsWeakArithmeticForm.eq_of_apply_restrict_eq h
-      (isUnit_natCast_of_neZero_mul K N M)
+      ((NeZero.ne ((N * M : ℕ) : K)).isUnit.natCast_of_dvd (Nat.dvd_mul_left M N))
       (mem_arithmeticForms.mp f'.property).toIsWeakArithmeticForm fun A Y ↦ by
       simpa only [coe_arithmeticFormsRestrict] using congrArg (fun F ↦ F.val A Y) hff'
 
@@ -229,7 +226,7 @@ theorem arithmeticCuspFormsRestrict_injective (h : N.Coprime M) (k : ℤ) :
     Function.Injective (arithmeticCuspFormsRestrict K (dvd_mul_right N M) k) := fun f f' hff' ↦
   Subtype.ext <|
     (mem_arithmeticCuspForms.mp f.property).toIsWeakArithmeticForm.eq_of_apply_restrict_eq h
-      (isUnit_natCast_of_neZero_mul K N M)
+      ((NeZero.ne ((N * M : ℕ) : K)).isUnit.natCast_of_dvd (Nat.dvd_mul_left M N))
       (mem_arithmeticCuspForms.mp f'.property).toIsWeakArithmeticForm fun A Y ↦ by
       simpa only [coe_arithmeticCuspFormsRestrict] using congrArg (fun F ↦ F.val A Y) hff'
 
@@ -249,7 +246,7 @@ theorem mem_range_arithmeticFormsRestrict_iff (h : N.Coprime M)
   · intro hinv
     have hg := mem_arithmeticForms.mp g.property
     obtain ⟨f, hf, hfg⟩ := hg.toIsWeakArithmeticForm.exists_apply_restrict_eq h
-      (isUnit_natCast_of_neZero_mul K N M) hinv
+      ((NeZero.ne ((N * M : ℕ) : K)).isUnit.natCast_of_dvd (Nat.dvd_mul_left M N)) hinv
     have hfg := funext₂ hfg
     exact ⟨⟨f, mem_arithmeticForms.mpr <|
       (hf.isArithmeticForm_comp_restrict_iff (dvd_mul_right N M)).mp (hfg ▸ hg)⟩,
@@ -270,7 +267,7 @@ theorem mem_range_arithmeticCuspFormsRestrict_iff (h : N.Coprime M)
   · intro hinv
     have hg := mem_arithmeticCuspForms.mp g.property
     obtain ⟨f, hf, hfg⟩ := hg.toIsWeakArithmeticForm.exists_apply_restrict_eq h
-      (isUnit_natCast_of_neZero_mul K N M) hinv
+      ((NeZero.ne ((N * M : ℕ) : K)).isUnit.natCast_of_dvd (Nat.dvd_mul_left M N)) hinv
     have hfg := funext₂ hfg
     exact ⟨⟨f, mem_arithmeticCuspForms.mpr <|
       (hf.isArithmeticCuspForm_comp_restrict_iff (dvd_mul_right N M)).mp (hfg ▸ hg)⟩,

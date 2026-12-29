@@ -48,6 +48,8 @@ extension of scalars from `K` to `K'` to pullback along the projection of `Y_μ(
 * `TauCeti.AlgebraicGeometry.ModuliProblem.weaklyHolomorphicForms.weakArithmeticFormsEquiv`: rules
   on elliptic curves are functions of equations.
 * `TauCeti.weakArithmeticFormsEquivYMu`: functions of equations are sections over `Y_μ(N)`.
+* `TauCeti.MuMarkedWeierstrassCurve.evalSection`: the value of a section over `Y_μ(N)` at a marked
+  equation.
 * `TauCeti.yMuExtendScalars`: extension of scalars for sections over `Y_μ(N)`.
 * `TauCeti.yMuBaseChangeEquiv`: `K' ⊗ Γ(Y_μ(N)_K, ω^{⊗k}) ≃ Γ(Y_μ(N)_{K'}, ω^{⊗k})` for `K'` flat.
 
@@ -57,7 +59,8 @@ extension of scalars from `K` to `K'` to pullback along the projection of `Y_μ(
   the isomorphism commutes with the diamond operators.
 * `TauCeti.pullbackDifferentialPower_weakArithmeticFormsEquivYMu`: the section over `Y_μ(N)`
   attached to `f` pulls back to `f(W, α) ω_W^{⊗k}` along the arrow classifying `(W, α)`.
-  `TauCeti.weakArithmeticFormsEquivYMu_symm_apply` describes the function attached to a section.
+  `TauCeti.weakArithmeticFormsEquivYMu_symm_apply` describes the function attached to a section by
+  the values of the section, and `TauCeti.yMu_section_ext` says that these determine the section.
 * `weaklyHolomorphicForms.weakArithmeticFormsEquiv_multiplicativeLevelBaseChange` and
   `TauCeti.weakArithmeticFormsEquivYMu_extendScalars`: both isomorphisms commute with extension of
   scalars.
@@ -287,17 +290,82 @@ theorem pullbackDifferentialPower_weakArithmeticFormsEquivYMu (f : weakArithmeti
     weaklyHolomorphicForms.weakArithmeticFormsEquiv_symm_apply,
     MuMarkedWeierstrassCurve.ofLevel_level]
 
-/-- The function attached to a section `s` over `Y_μ(N)` sends a marked equation `X = (W, α)` to the
-coefficient, with respect to `ω_W^{⊗k}`, of the pullback of `s` along the arrow classifying `X`. -/
+/-! ### The value of a section at a marked curve -/
+
+namespace MuMarkedWeierstrassCurve
+
+variable (k) in
+/-- **The value of a section of `ω^{⊗k}` over `Y_μ(N)`** at a marked Weierstrass curve `X = (W, α)`
+over a `K`-algebra `A`: the element `a` of `A` such that the pullback of the section along the arrow
+classifying `X` is `a ω_W^{⊗k}`. -/
+def evalSection {A : Type u} [CommRing A] [Algebra K A] (X : MuMarkedWeierstrassCurve A N) :
+    Γ((EllObj.yMu hN h4).differentialPower k, ⊤) →ₗ[K] A :=
+  (X.curve.differentialPowerEquiv K k).symm.toLinearMap ∘ₗ
+    ((multiplicativeLevelRepresentableByYMu hN h4).homEquiv.symm
+      (X.level K)).pullbackDifferentialPower k
+
+/-- The value `a` of a section `s` at `X = (W, α)` is characterized by the equality of `a ω_W^{⊗k}`
+with the pullback of `s` along the arrow classifying `X`. -/
+theorem evalSection_eq_iff {A : Type u} [CommRing A] [Algebra K A]
+    (X : MuMarkedWeierstrassCurve A N) {s : Γ((EllObj.yMu hN h4).differentialPower k, ⊤)} {a : A} :
+    X.evalSection k hN h4 s = a ↔
+      ((multiplicativeLevelRepresentableByYMu hN h4).homEquiv.symm
+        (X.level K)).pullbackDifferentialPower k s = X.curve.differentialPowerEquiv K k a :=
+  (X.curve.differentialPowerEquiv K k).symm_apply_eq
+
+end MuMarkedWeierstrassCurve
+
+/-- The function attached to a section `s` over `Y_μ(N)` sends a marked equation to the value of `s`
+there. -/
 @[simp]
 theorem weakArithmeticFormsEquivYMu_symm_apply (s : Γ((EllObj.yMu hN h4).differentialPower k, ⊤))
     (A : CommAlgCat.{u} K) (X : MuMarkedWeierstrassCurve A N) :
-    ((weakArithmeticFormsEquivYMu hN h4).symm s).val A X =
-      (X.curve.differentialPowerEquiv K k).symm
-        (((multiplicativeLevelRepresentableByYMu hN h4).homEquiv.symm
-          (X.level K)).pullbackDifferentialPower k s) := by
-  rw [LinearEquiv.eq_symm_apply, ← pullbackDifferentialPower_weakArithmeticFormsEquivYMu hN h4,
-    LinearEquiv.apply_symm_apply]
+    ((weakArithmeticFormsEquivYMu hN h4).symm s).val A X = X.evalSection k hN h4 s := by
+  rw [eq_comm, MuMarkedWeierstrassCurve.evalSection_eq_iff,
+    ← pullbackDifferentialPower_weakArithmeticFormsEquivYMu hN h4, LinearEquiv.apply_symm_apply]
+
+namespace MuMarkedWeierstrassCurve
+
+variable {A : Type u} [CommRing A] [Algebra K A]
+
+/-- The function of marked curves attached to a section is given by its values. -/
+@[simp]
+theorem eval_weakArithmeticFormsEquivYMu_symm (X : MuMarkedWeierstrassCurve A N)
+    (s : Γ((EllObj.yMu hN h4).differentialPower k, ⊤)) :
+    X.eval K k ((weakArithmeticFormsEquivYMu hN h4).symm s) = X.evalSection k hN h4 s :=
+  (eval_apply X _).trans (weakArithmeticFormsEquivYMu_symm_apply hN h4 s (.of K A) X)
+
+/-- The value at `X` of the section attached to a weak arithmetic modular form `f` is `f(X)`. -/
+@[simp]
+theorem evalSection_weakArithmeticFormsEquivYMu (X : MuMarkedWeierstrassCurve A N)
+    (f : weakArithmeticForms K N k) :
+    X.evalSection k hN h4 (weakArithmeticFormsEquivYMu hN h4 f) = X.eval K k f := by
+  rw [← eval_weakArithmeticFormsEquivYMu_symm, LinearEquiv.symm_apply_apply]
+
+/-- The value of a section commutes with base change. -/
+@[simp]
+theorem evalSection_map {B : Type u} [CommRing B] [Algebra K B] (X : MuMarkedWeierstrassCurve A N)
+    (φ : A →ₐ[K] B) (s : Γ((EllObj.yMu hN h4).differentialPower k, ⊤)) :
+    (X.map (φ : A →+* B)).evalSection k hN h4 s = φ (X.evalSection k hN h4 s) := by
+  simp only [← eval_weakArithmeticFormsEquivYMu_symm, eval_map]
+
+/-- The value of a section of `ω^{⊗k}` scales by `u⁻ᵏ` under changes of variables. -/
+@[simp]
+theorem evalSection_smul (C : VariableChange A) (X : MuMarkedWeierstrassCurve A N)
+    (s : Γ((EllObj.yMu hN h4).differentialPower k, ⊤)) :
+    (C • X).evalSection k hN h4 s = ↑(C.u ^ (-(k : ℤ))) * X.evalSection k hN h4 s := by
+  simp only [← eval_weakArithmeticFormsEquivYMu_symm, eval_smul]
+
+end MuMarkedWeierstrassCurve
+
+/-- **Sections are determined by their values** at marked Weierstrass curves. -/
+theorem yMu_section_ext {s t : Γ((EllObj.yMu hN h4).differentialPower k, ⊤)}
+    (h : ∀ (A : CommAlgCat.{u} K) (X : MuMarkedWeierstrassCurve A N),
+      X.evalSection k hN h4 s = X.evalSection k hN h4 t) : s = t := by
+  refine (weakArithmeticFormsEquivYMu hN h4).symm.injective (Subtype.ext (funext₂ fun A X ↦ ?_))
+  rw [weakArithmeticFormsEquivYMu_symm_apply, weakArithmeticFormsEquivYMu_symm_apply, h]
+
+/-! ### Diamond operators -/
 
 /-- **Diamond operators on sections over `Y_μ(N)`.** The section attached to the diamond translate
 of `f` by `d` is the pullback of the section attached to `f` along the arrow `Y_μ(N) ⟶ Y_μ(N)`
@@ -356,6 +424,36 @@ theorem weakArithmeticFormsEquivYMu_extendScalars (f : weakArithmeticForms K N k
   exact (Equiv.symm_apply_eq _).mpr
     (multiplicativeLevelEquiv_multiplicativeLevelRestrictIso_inv_app _ _ _).symm
 
+variable {K'} in
+/-- **Extension of scalars does not change the values of a section** at marked curves over
+`K'`-algebras. -/
+@[simp]
+theorem MuMarkedWeierstrassCurve.evalSection_yMuExtendScalars {A : Type u} [CommRing A]
+    [Algebra K A] [Algebra K' A] [IsScalarTower K K' A] (X : MuMarkedWeierstrassCurve A N)
+    (s : Γ((EllObj.yMu hN h4).differentialPower k, ⊤)) :
+    X.evalSection k hN' h4 (yMuExtendScalars k hN h4 K' hN' s) = X.evalSection k hN h4 s := by
+  obtain ⟨f, rfl⟩ := (weakArithmeticFormsEquivYMu hN h4).surjective s
+  rw [← weakArithmeticFormsEquivYMu_extendScalars, evalSection_weakArithmeticFormsEquivYMu,
+    evalSection_weakArithmeticFormsEquivYMu, weakArithmeticForms.eval_extendScalars]
+
+/-- Extension of scalars along the identity of `K` is the identity. -/
+@[simp]
+theorem yMuExtendScalars_self (s : Γ((EllObj.yMu hN h4).differentialPower k, ⊤)) :
+    yMuExtendScalars k hN h4 K hN s = s :=
+  yMu_section_ext hN h4 fun _ X ↦ X.evalSection_yMuExtendScalars hN h4 hN s
+
+/-- Extension of scalars is transitive in towers `K → K' → K''`. -/
+@[simp]
+theorem yMuExtendScalars_yMuExtendScalars (K'' : Type u) [CommRing K''] [Algebra K K'']
+    [Algebra K' K''] [IsScalarTower K K' K'']
+    (hN'' : ∀ b : Spec (.of K''), (N : (Spec (.of K'')).residueField b) ≠ 0)
+    (s : Γ((EllObj.yMu hN h4).differentialPower k, ⊤)) :
+    yMuExtendScalars k hN' h4 K'' hN'' (yMuExtendScalars k hN h4 K' hN' s) =
+      yMuExtendScalars k hN h4 K'' hN'' s := by
+  obtain ⟨f, rfl⟩ := (weakArithmeticFormsEquivYMu hN h4).surjective s
+  simp only [← weakArithmeticFormsEquivYMu_extendScalars,
+    weakArithmeticForms.extendScalars_extendScalars]
+
 variable (k) in
 /-- **Sections over `Y_μ(N)` commute with flat extension of scalars**, for example with extension of
 fields: `K' ⊗ Γ(Y_μ(N)_K, ω^{⊗k}) ≃ Γ(Y_μ(N)_{K'}, ω^{⊗k})`, by `a ⊗ s ↦ a • s'` with `s'` the
@@ -376,6 +474,13 @@ theorem yMuBaseChangeEquiv_tmul [Module.Flat K K'] (a : K')
   rw [yMuBaseChangeEquiv, LinearEquiv.trans_apply, LinearEquiv.trans_apply,
     LinearEquiv.baseChange_tmul, weakArithmeticForms.baseChangeEquiv_tmul, map_smul,
     weakArithmeticFormsEquivYMu_extendScalars hN, LinearEquiv.apply_symm_apply]
+
+/-- The inverse of the base change isomorphism sends the pullback of `s` to `1 ⊗ s`. -/
+@[simp]
+theorem yMuBaseChangeEquiv_symm_yMuExtendScalars [Module.Flat K K']
+    (s : Γ((EllObj.yMu hN h4).differentialPower k, ⊤)) :
+    (yMuBaseChangeEquiv k hN h4 K' hN').symm (yMuExtendScalars k hN h4 K' hN' s) = 1 ⊗ₜ s := by
+  rw [LinearEquiv.symm_apply_eq, yMuBaseChangeEquiv_tmul, one_smul]
 
 end FineModuli
 

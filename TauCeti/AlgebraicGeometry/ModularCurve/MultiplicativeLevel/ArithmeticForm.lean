@@ -300,19 +300,20 @@ section Restrict
 variable {d : ℕ} [NeZero d] {f : ∀ A : CommAlgCat.{u} K, MuMarkedWeierstrassCurve A d → A}
 
 omit [NeZero N] [NeZero (N : K)] in
--- The order of a Tate expansion over `L` is that of one at a cusp over any extension `L'` of `L`
--- which contains a primitive root of unity.
-private theorem exists_orderTop_apply_tateMarkedCurve_eq_of_algHom (hf : IsWeakArithmeticForm k f)
-    {L L' : Type u} [Field L] [Algebra K L] [Field L'] [Algebra K L'] (σ : L →ₐ[K] L') {ζ : L'}
+-- The order of a Tate expansion over `L` is that of one at a cusp over an algebraic closure.
+private theorem exists_orderTop_apply_tateMarkedCurve_eq_algebraicClosure
+    (hf : IsWeakArithmeticForm k f) {L : Type u} [Field L] [Algebra K L] {ζ : AlgebraicClosure L}
     (hζ : IsPrimitiveRoot ζ d) {ξ : 𝟙_ (Over (Spec (.of L⸨X⸩))) ⟶ (mu (Spec (.of L⸨X⸩)) d).X}
     (hξ : IsPrimitiveSection ξ) {u : L⸨X⸩ˣ}
     (hu : orderOf (u : L⸨X⸩ˣ ⧸ Subgroup.zpowers (unitX ^ d : L⸨X⸩ˣ)) = d) :
     ∃ γ : SL(2, ℤ), HahnSeries.orderTop (f (.of K L⸨X⸩) (tateMarkedCurve hξ d u hu)) =
-      HahnSeries.orderTop (f (.of K L'⸨X⸩) (cuspTateMarkedCurve hζ γ)) := by
-  obtain ⟨γ, hγ⟩ := exists_map_tateMarkedCurve_eq_cuspTateMarkedCurve (σ : L →+* L') hζ hξ hu
+      HahnSeries.orderTop (f (.of K (AlgebraicClosure L)⸨X⸩) (cuspTateMarkedCurve hζ γ)) := by
+  let σ : L →ₐ[K] AlgebraicClosure L := IsScalarTower.toAlgHom K L (AlgebraicClosure L)
+  obtain ⟨γ, hγ⟩ := exists_map_tateMarkedCurve_eq_cuspTateMarkedCurve
+    (σ : L →+* AlgebraicClosure L) hζ hξ hu
   refine ⟨γ, ?_⟩
   rw [← hγ, hf.apply_map_mapRingHom,
-    HahnSeries.orderTop_mapRingHom_of_injective _ (σ : L →+* L').injective]
+    HahnSeries.orderTop_mapRingHom_of_injective _ (σ : L →+* AlgebraicClosure L).injective]
 
 omit [NeZero N] [NeZero (N : K)] in
 /-- **Tate expansions and restriction of the marking.** Let `f` be a weak form of level `d` and `ζ`
@@ -358,13 +359,12 @@ private theorem forall_orderTop_apply_restrict_iff (hf : IsWeakArithmeticForm k 
     exact HasEnoughRootsOfUnity.exists_isPrimitiveRoot _ _
   refine ⟨fun H L _ _ ξ hξ u hu ↦ ?_, fun H L _ _ ξ hξ u hu ↦ ?_⟩ <;>
     obtain ⟨ζ, hζ⟩ := hroot L
-  · obtain ⟨γ, hγ⟩ := exists_orderTop_apply_tateMarkedCurve_eq_of_algHom hf
-      (IsScalarTower.toAlgHom K L (AlgebraicClosure L)) (hζ.pow (NeZero.pos _) (mul_comm d m)) hξ hu
+  · obtain ⟨γ, hγ⟩ := exists_orderTop_apply_tateMarkedCurve_eq_algebraicClosure hf
+      (hζ.pow (NeZero.pos _) (mul_comm d m)) hξ hu
     rw [hγ, ← hcusp hζ, cuspTateMarkedCurve_def]
     exact H _ _ _ _
-  · obtain ⟨γ, hγ⟩ := exists_orderTop_apply_tateMarkedCurve_eq_of_algHom
-      (hf.comp_restrict (dvd_mul_right d m)) (IsScalarTower.toAlgHom K L (AlgebraicClosure L))
-      hζ hξ hu
+  · obtain ⟨γ, hγ⟩ := exists_orderTop_apply_tateMarkedCurve_eq_algebraicClosure
+      (hf.comp_restrict (dvd_mul_right d m)) hζ hξ hu
     rw [hγ, hcusp hζ, cuspTateMarkedCurve_def]
     exact H _ _ _ _
 
@@ -409,6 +409,21 @@ the value of `f` at its restriction. -/
 theorem coe_arithmeticFormsRestrict (h : d ∣ N) (f : arithmeticForms K d k) :
     (arithmeticFormsRestrict K h k f).val = fun A X ↦ f.val A (X.restrict h) := (rfl)
 
+/-- Restriction of arithmetic modular forms to the same level is the identity. -/
+@[simp]
+theorem arithmeticFormsRestrict_self (k : ℤ) :
+    arithmeticFormsRestrict K (dvd_refl N) k = LinearMap.id :=
+  LinearMap.ext fun f ↦ Subtype.ext <| funext₂ fun A X ↦ by simp
+
+/-- Restriction of arithmetic modular forms from level `e` to level `d` and then to level `N` is
+restriction from level `e` to level `N`. -/
+@[simp]
+theorem arithmeticFormsRestrict_comp {e : ℕ} [NeZero e] [NeZero (e : K)] (h : d ∣ N) (h' : e ∣ d)
+    (k : ℤ) :
+    arithmeticFormsRestrict K h k ∘ₗ arithmeticFormsRestrict K h' k =
+      arithmeticFormsRestrict K (h'.trans h) k :=
+  LinearMap.ext fun f ↦ Subtype.ext <| funext₂ fun A X ↦ by simp
+
 variable (K) in
 /-- **Restriction of the marking on arithmetic cusp forms**: for `d ∣ N`, the `K`-linear map from
 cusp forms of level `d` to cusp forms of level `N` which precomposes with the restriction of
@@ -425,6 +440,21 @@ value of `f` at its restriction. -/
 @[simp]
 theorem coe_arithmeticCuspFormsRestrict (h : d ∣ N) (f : arithmeticCuspForms K d k) :
     (arithmeticCuspFormsRestrict K h k f).val = fun A X ↦ f.val A (X.restrict h) := (rfl)
+
+/-- Restriction of arithmetic cusp forms to the same level is the identity. -/
+@[simp]
+theorem arithmeticCuspFormsRestrict_self (k : ℤ) :
+    arithmeticCuspFormsRestrict K (dvd_refl N) k = LinearMap.id :=
+  LinearMap.ext fun f ↦ Subtype.ext <| funext₂ fun A X ↦ by simp
+
+/-- Restriction of arithmetic cusp forms from level `e` to level `d` and then to level `N` is
+restriction from level `e` to level `N`. -/
+@[simp]
+theorem arithmeticCuspFormsRestrict_comp {e : ℕ} [NeZero e] [NeZero (e : K)] (h : d ∣ N)
+    (h' : e ∣ d) (k : ℤ) :
+    arithmeticCuspFormsRestrict K h k ∘ₗ arithmeticCuspFormsRestrict K h' k =
+      arithmeticCuspFormsRestrict K (h'.trans h) k :=
+  LinearMap.ext fun f ↦ Subtype.ext <| funext₂ fun A X ↦ by simp
 
 end Restrict
 

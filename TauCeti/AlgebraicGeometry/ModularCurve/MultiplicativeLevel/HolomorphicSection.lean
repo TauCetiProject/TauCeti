@@ -8,6 +8,8 @@ module
 public import TauCeti.AlgebraicGeometry.ModularCurve.MultiplicativeLevel.AuxiliaryLevel
 public import TauCeti.AlgebraicGeometry.ModularCurve.MultiplicativeLevel.FormComparison
 import TauCeti.AlgebraicGeometry.Scheme.CoefficientInvertibility
+import TauCeti.Data.Nat.Cast.IsUnit
+import TauCeti.LinearAlgebra.LinearEquiv.Range
 
 /-!
 # Arithmetic modular forms as sections over `Y_μ(N)`
@@ -65,93 +67,6 @@ universe u
 namespace TauCeti
 
 noncomputable section
-
-/-! ### The value of a section at a marked curve -/
-
-section Value
-
-variable {K : Type u} [CommRing K] {N : ℕ} [NeZero N] {k : ℕ}
-  (hN : ∀ b : Spec (.of K), (N : (Spec (.of K)).residueField b) ≠ 0) (h4 : 4 ≤ N)
-  {A : Type u} [CommRing A] [Algebra K A]
-
-namespace MuMarkedWeierstrassCurve
-
-variable (k) in
-/-- **The value of a section of `ω^{⊗k}` over `Y_μ(N)`** at a marked Weierstrass curve `X = (W, α)`
-over a `K`-algebra `A`: the element `a` of `A` such that the pullback of the section along the arrow
-classifying `X` is `a ω_W^{⊗k}`. -/
-def evalSection (X : MuMarkedWeierstrassCurve A N) :
-    Γ((EllObj.yMu hN h4).differentialPower k, ⊤) →ₗ[K] A :=
-  (X.curve.differentialPowerEquiv K k).symm.toLinearMap ∘ₗ
-    ((multiplicativeLevelRepresentableByYMu hN h4).homEquiv.symm
-      (X.level K)).pullbackDifferentialPower k
-
-/-- The value `a` of a section `s` at `X = (W, α)` is characterized by the equality of `a ω_W^{⊗k}`
-with the pullback of `s` along the arrow classifying `X`. -/
-theorem evalSection_eq_iff (X : MuMarkedWeierstrassCurve A N)
-    {s : Γ((EllObj.yMu hN h4).differentialPower k, ⊤)} {a : A} :
-    X.evalSection k hN h4 s = a ↔
-      ((multiplicativeLevelRepresentableByYMu hN h4).homEquiv.symm
-        (X.level K)).pullbackDifferentialPower k s = X.curve.differentialPowerEquiv K k a :=
-  (X.curve.differentialPowerEquiv K k).symm_apply_eq
-
-/-- The function of marked curves attached to a section is given by its values. -/
-theorem eval_weakArithmeticFormsEquivYMu_symm (X : MuMarkedWeierstrassCurve A N)
-    (s : Γ((EllObj.yMu hN h4).differentialPower k, ⊤)) :
-    X.eval K k ((weakArithmeticFormsEquivYMu hN h4).symm s) = X.evalSection k hN h4 s :=
-  (eval_apply X _).trans (weakArithmeticFormsEquivYMu_symm_apply hN h4 s (.of K A) X)
-
-/-- The value at `X` of the section attached to a weak arithmetic modular form `f` is `f(X)`. -/
-@[simp]
-theorem evalSection_weakArithmeticFormsEquivYMu (X : MuMarkedWeierstrassCurve A N)
-    (f : weakArithmeticForms K N k) :
-    X.evalSection k hN h4 (weakArithmeticFormsEquivYMu hN h4 f) = X.eval K k f := by
-  rw [← eval_weakArithmeticFormsEquivYMu_symm, LinearEquiv.symm_apply_apply]
-
-/-- The value of a section commutes with base change. -/
-@[simp]
-theorem evalSection_map {B : Type u} [CommRing B] [Algebra K B] (X : MuMarkedWeierstrassCurve A N)
-    (φ : A →ₐ[K] B) (s : Γ((EllObj.yMu hN h4).differentialPower k, ⊤)) :
-    (X.map (φ : A →+* B)).evalSection k hN h4 s = φ (X.evalSection k hN h4 s) := by
-  simp only [← eval_weakArithmeticFormsEquivYMu_symm, eval_map]
-
-/-- The value of a section of `ω^{⊗k}` scales by `u⁻ᵏ` under changes of variables. -/
-@[simp]
-theorem evalSection_smul (C : VariableChange A) (X : MuMarkedWeierstrassCurve A N)
-    (s : Γ((EllObj.yMu hN h4).differentialPower k, ⊤)) :
-    (C • X).evalSection k hN h4 s = ↑(C.u ^ (-(k : ℤ))) * X.evalSection k hN h4 s := by
-  simp only [← eval_weakArithmeticFormsEquivYMu_symm, eval_smul]
-
-/-- **Extension of scalars does not change the values of a section** at marked curves over
-`K'`-algebras. -/
-@[simp]
-theorem evalSection_yMuExtendScalars {K' : Type u} [CommRing K'] [Algebra K K'] [Algebra K' A]
-    [IsScalarTower K K' A] (hN' : ∀ b : Spec (.of K'), (N : (Spec (.of K')).residueField b) ≠ 0)
-    (X : MuMarkedWeierstrassCurve A N) (s : Γ((EllObj.yMu hN h4).differentialPower k, ⊤)) :
-    X.evalSection k hN' h4 (yMuExtendScalars k hN h4 K' hN' s) = X.evalSection k hN h4 s := by
-  obtain ⟨f, rfl⟩ := (weakArithmeticFormsEquivYMu hN h4).surjective s
-  rw [← weakArithmeticFormsEquivYMu_extendScalars, evalSection_weakArithmeticFormsEquivYMu,
-    evalSection_weakArithmeticFormsEquivYMu, weakArithmeticForms.eval_extendScalars]
-
-end MuMarkedWeierstrassCurve
-
--- `evalSection_weakArithmeticFormsEquivYMu` for a bundled algebra, in terms of the rule.
-private theorem evalSection_weakArithmeticFormsEquivYMu_eq_val {A : CommAlgCat.{u} K}
-    (X : MuMarkedWeierstrassCurve A N) (f : weakArithmeticForms K N k) :
-    X.evalSection k hN h4 (weakArithmeticFormsEquivYMu hN h4 f) = f.val A X :=
-  (X.evalSection_weakArithmeticFormsEquivYMu hN h4 f).trans
-    (MuMarkedWeierstrassCurve.eval_apply X f)
-
-/-- **Sections are determined by their values** at marked Weierstrass curves. -/
-theorem yMu_section_ext {s t : Γ((EllObj.yMu hN h4).differentialPower k, ⊤)}
-    (h : ∀ (A : CommAlgCat.{u} K) (X : MuMarkedWeierstrassCurve A N),
-      X.evalSection k hN h4 s = X.evalSection k hN h4 t) : s = t := by
-  obtain ⟨f, rfl⟩ := (weakArithmeticFormsEquivYMu hN h4).surjective s
-  obtain ⟨g, rfl⟩ := (weakArithmeticFormsEquivYMu hN h4).surjective t
-  simp only [evalSection_weakArithmeticFormsEquivYMu_eq_val] at h
-  exact congrArg _ (Subtype.ext (funext₂ h))
-
-end Value
 
 /-! ### Sections and the conditions at the cusps -/
 
@@ -275,12 +190,14 @@ theorem coe_arithmeticFormsEquivYMu (f : arithmeticForms K N k) :
   (rfl)
 
 /-- The rule attached to a section sends a marked curve to the value of the section there. -/
+@[simp]
 theorem arithmeticFormsEquivYMu_symm_apply (s : yMuHolomorphicSections k hN h4)
     (A : CommAlgCat.{u} K) (X : MuMarkedWeierstrassCurve A N) :
     ((arithmeticFormsEquivYMu k hN h4).symm s).val A X = X.evalSection k hN h4 s := by
   obtain ⟨f, rfl⟩ := (arithmeticFormsEquivYMu k hN h4).surjective s
   rw [LinearEquiv.symm_apply_apply, coe_arithmeticFormsEquivYMu,
-    evalSection_weakArithmeticFormsEquivYMu_eq_val, Submodule.coe_inclusion]
+    ← weakArithmeticFormsEquivYMu_symm_apply, LinearEquiv.symm_apply_apply,
+    Submodule.coe_inclusion]
 
 variable (k) in
 /-- **Arithmetic cusp forms are the sections over `Y_μ(N)` which vanish at the cusps.** This is the
@@ -298,12 +215,14 @@ theorem coe_arithmeticCuspFormsEquivYMu (f : arithmeticCuspForms K N k) :
   (rfl)
 
 /-- The rule attached to a section sends a marked curve to the value of the section there. -/
+@[simp]
 theorem arithmeticCuspFormsEquivYMu_symm_apply (s : yMuCuspidalSections k hN h4)
     (A : CommAlgCat.{u} K) (X : MuMarkedWeierstrassCurve A N) :
     ((arithmeticCuspFormsEquivYMu k hN h4).symm s).val A X = X.evalSection k hN h4 s := by
   obtain ⟨f, rfl⟩ := (arithmeticCuspFormsEquivYMu k hN h4).surjective s
   rw [LinearEquiv.symm_apply_apply, coe_arithmeticCuspFormsEquivYMu,
-    evalSection_weakArithmeticFormsEquivYMu_eq_val, Submodule.coe_inclusion]
+    ← weakArithmeticFormsEquivYMu_symm_apply, LinearEquiv.symm_apply_apply,
+    Submodule.coe_inclusion]
 
 /-! ### Extension of the field -/
 
@@ -378,27 +297,12 @@ theorem weakArithmeticFormsEquivYMu_mem_yMuDescentSections_iff {f : weakArithmet
     weakArithmeticFormsEquivYMu hN h4 f ∈ yMuDescentSections k hN h4 hd ↔
       ∀ (A : CommAlgCat.{u} K) (Y Y' : MuMarkedWeierstrassCurve A N),
         Y.restrict hd = Y'.restrict hd → f.val A Y = f.val A Y' := by
-  simp only [mem_yMuDescentSections, evalSection_weakArithmeticFormsEquivYMu_eq_val]
+  simp only [mem_yMuDescentSections, ← weakArithmeticFormsEquivYMu_symm_apply,
+    LinearEquiv.symm_apply_apply]
 
 end DescentCondition
 
 section Descent
-
--- Let `r : P → Q` be injective and let `e` identify `Q` with a submodule `S` of `V`. If the image
--- of `r` is cut out by the condition that `e g` is in `D`, then `P` is identified with `S ⊓ D`.
-private def equivInfOfMemRangeIff {R P Q V : Type*} [CommRing R] [AddCommGroup P] [Module R P]
-    [AddCommGroup Q] [Module R Q] [AddCommGroup V] [Module R V] {r : P →ₗ[R] Q}
-    (hr : Function.Injective r) {S D : Submodule R V} (e : Q ≃ₗ[R] S)
-    (h : ∀ g, g ∈ LinearMap.range r ↔ (e g : V) ∈ D) : P ≃ₗ[R] ↥(S ⊓ D) :=
-  LinearEquiv.ofInjective ((S.subtype ∘ₗ e.toLinearMap) ∘ₗ r)
-    ((Subtype.val_injective.comp e.injective).comp hr) ≪≫ₗ LinearEquiv.ofEq _ _ (by
-      ext v
-      constructor
-      · rintro ⟨f, rfl⟩
-        exact ⟨(e (r f)).property, (h _).mp ⟨f, rfl⟩⟩
-      · rintro ⟨hS, hD⟩
-        obtain ⟨f, hf⟩ := (h (e.symm ⟨v, hS⟩)).mpr (by simpa using hD)
-        exact ⟨f, by simp [hf]⟩)
 
 variable {N M : ℕ} [NeZero N] [NeZero M] (h : N.Coprime M) (h4 : 4 ≤ N * M)
 
@@ -412,7 +316,7 @@ include hN in
 private theorem isUnit_natCast_right : IsUnit (M : K) := by
   have : IsUnit ((N * M : ℕ) : K) := (Scheme.isInvertibleOn_Spec_iff (N * M) (.of K)).mp <|
     (Scheme.isInvertibleOn_iff_forall_residueField_ne_zero (N * M) _).mpr hN
-  exact isUnit_of_mul_isUnit_right (Nat.cast_mul (α := K) N M ▸ this)
+  exact this.natCast_of_dvd (Nat.dvd_mul_left M N)
 
 /-- **Weak arithmetic modular forms of any level as sections.** Let `M` be prime to `N`, with
 `N M ≥ 4` invertible in `K`. The weak arithmetic modular forms of weight `k` on `Γ₁(N)` are the
@@ -420,13 +324,12 @@ sections of `ω^{⊗k}` over `Y_μ(N M)` which satisfy the descent condition to 
 the levels `N ≤ 3`. -/
 def weakArithmeticFormsEquivYMuDescent :
     weakArithmeticForms K N k ≃ₗ[K] yMuDescentSections k hN h4 (dvd_mul_right N M) :=
-  LinearEquiv.ofInjective _ (weakArithmeticFormsRestrict_injective h (isUnit_natCast_right hN) k)
-    ≪≫ₗ (weakArithmeticFormsEquivYMu hN h4).ofSubmodules _ _ (by
-      ext s
-      obtain ⟨g, rfl⟩ := (weakArithmeticFormsEquivYMu hN h4).surjective s
-      rw [weakArithmeticFormsEquivYMu_mem_yMuDescentSections_iff,
-        ← mem_range_weakArithmeticFormsRestrict_iff h (isUnit_natCast_right hN)]
-      exact (weakArithmeticFormsEquivYMu hN h4).injective.mem_set_image)
+  (weakArithmeticFormsRestrict K (dvd_mul_right N M) k).equivOfMemIffApplyMemRange
+    (weakArithmeticFormsRestrict_injective h (isUnit_natCast_right hN) k)
+    (weakArithmeticFormsEquivYMu hN h4).symm _ fun s ↦ by
+      rw [mem_range_weakArithmeticFormsRestrict_iff h (isUnit_natCast_right hN),
+        ← weakArithmeticFormsEquivYMu_mem_yMuDescentSections_iff hN h4,
+        LinearEquiv.apply_symm_apply]
 
 /-- The section over `Y_μ(N M)` attached to a weak form of level `N` is the one attached to its
 restriction to level `N * M`. -/
@@ -434,11 +337,14 @@ restriction to level `N * M`. -/
 theorem coe_weakArithmeticFormsEquivYMuDescent (f : weakArithmeticForms K N k) :
     (weakArithmeticFormsEquivYMuDescent h h4 k hN f :
         Γ((EllObj.yMu hN h4).differentialPower k, ⊤)) =
-      weakArithmeticFormsEquivYMu hN h4 (weakArithmeticFormsRestrict K (dvd_mul_right N M) k f) :=
-  (rfl)
+      weakArithmeticFormsEquivYMu hN h4
+        (weakArithmeticFormsRestrict K (dvd_mul_right N M) k f) := by
+  rw [← LinearEquiv.symm_apply_eq]
+  exact LinearMap.apply_equivOfMemIffApplyMemRange _ _ _ _ _ f
 
 /-- The form of level `N` attached to a section over `Y_μ(N M)` is characterized by its values at
 restrictions of markings by `μ_{N M}`: they are the values of the section. -/
+@[simp]
 theorem weakArithmeticFormsEquivYMuDescent_symm_apply_restrict
     (s : yMuDescentSections k hN h4 (dvd_mul_right N M))
     (A : CommAlgCat.{u} K) (Y : MuMarkedWeierstrassCurve A (N * M)) :
@@ -446,7 +352,8 @@ theorem weakArithmeticFormsEquivYMuDescent_symm_apply_restrict
       Y.evalSection k hN h4 s := by
   obtain ⟨f, rfl⟩ := (weakArithmeticFormsEquivYMuDescent h h4 k hN).surjective s
   rw [LinearEquiv.symm_apply_apply, coe_weakArithmeticFormsEquivYMuDescent,
-    evalSection_weakArithmeticFormsEquivYMu_eq_val, coe_weakArithmeticFormsRestrict]
+    ← weakArithmeticFormsEquivYMu_symm_apply, LinearEquiv.symm_apply_apply,
+    coe_weakArithmeticFormsRestrict]
 
 end Ring
 
@@ -459,10 +366,14 @@ invertible in `K`. The arithmetic modular forms of weight `k` on `Γ₁(N)` are 
 level `N`. This includes the levels `N ≤ 3`. -/
 def arithmeticFormsEquivYMuDescent : arithmeticForms K N k ≃ₗ[K]
     ↥(yMuHolomorphicSections k hN h4 ⊓ yMuDescentSections k hN h4 (dvd_mul_right N M)) :=
-  equivInfOfMemRangeIff (arithmeticFormsRestrict_injective h k) (arithmeticFormsEquivYMu k hN h4)
-    fun g ↦ (mem_range_arithmeticFormsRestrict_iff h).trans <| by
-      rw [coe_arithmeticFormsEquivYMu, weakArithmeticFormsEquivYMu_mem_yMuDescentSections_iff,
-        Submodule.coe_inclusion]
+  (arithmeticFormsRestrict K (dvd_mul_right N M) k).equivOfMemIffApplyMemRange
+    (arithmeticFormsRestrict_injective h k) (arithmeticFormsEquivYMu k hN h4).symm
+    ((yMuDescentSections k hN h4 (dvd_mul_right N M)).submoduleOf _) (fun s ↦ by
+      obtain ⟨g, rfl⟩ := (arithmeticFormsEquivYMu k hN h4).surjective s
+      rw [LinearEquiv.symm_apply_apply, mem_range_arithmeticFormsRestrict_iff h,
+        Submodule.mem_submoduleOf, coe_arithmeticFormsEquivYMu,
+        weakArithmeticFormsEquivYMu_mem_yMuDescentSections_iff, Submodule.coe_inclusion]) ≪≫ₗ
+    Submodule.submoduleOfEquivInf _ _
 
 /-- The section over `Y_μ(N M)` attached to an arithmetic modular form of level `N` is the one
 attached to its restriction to level `N * M`. -/
@@ -470,11 +381,15 @@ attached to its restriction to level `N * M`. -/
 theorem coe_arithmeticFormsEquivYMuDescent (f : arithmeticForms K N k) :
     (arithmeticFormsEquivYMuDescent h h4 k hN f :
         Γ((EllObj.yMu hN h4).differentialPower k, ⊤)) =
-      arithmeticFormsEquivYMu k hN h4 (arithmeticFormsRestrict K (dvd_mul_right N M) k f) :=
-  (rfl)
+      arithmeticFormsEquivYMu k hN h4 (arithmeticFormsRestrict K (dvd_mul_right N M) k f) := by
+  -- `Submodule.submoduleOfEquivInf` does not change the element of the module, by definition
+  refine congrArg Subtype.val (?_ : _ = arithmeticFormsEquivYMu k hN h4 _)
+  rw [← LinearEquiv.symm_apply_eq]
+  exact LinearMap.apply_equivOfMemIffApplyMemRange _ _ _ _ _ f
 
 /-- The form of level `N` attached to a section over `Y_μ(N M)` is characterized by its values at
 restrictions of markings by `μ_{N M}`: they are the values of the section. -/
+@[simp]
 theorem arithmeticFormsEquivYMuDescent_symm_apply_restrict
     (s : ↥(yMuHolomorphicSections k hN h4 ⊓ yMuDescentSections k hN h4 (dvd_mul_right N M)))
     (A : CommAlgCat.{u} K) (Y : MuMarkedWeierstrassCurve A (N * M)) :
@@ -482,8 +397,8 @@ theorem arithmeticFormsEquivYMuDescent_symm_apply_restrict
       Y.evalSection k hN h4 s := by
   obtain ⟨f, rfl⟩ := (arithmeticFormsEquivYMuDescent h h4 k hN).surjective s
   rw [LinearEquiv.symm_apply_apply, coe_arithmeticFormsEquivYMuDescent, coe_arithmeticFormsEquivYMu,
-    evalSection_weakArithmeticFormsEquivYMu_eq_val, Submodule.coe_inclusion,
-    coe_arithmeticFormsRestrict]
+    ← weakArithmeticFormsEquivYMu_symm_apply, LinearEquiv.symm_apply_apply,
+    Submodule.coe_inclusion, coe_arithmeticFormsRestrict]
 
 /-- **Arithmetic cusp forms of any level as sections.** Let `M` be prime to `N`, with `N M ≥ 4`
 invertible in `K`. The arithmetic cusp forms of weight `k` on `Γ₁(N)` are the sections of `ω^{⊗k}`
@@ -491,11 +406,14 @@ over `Y_μ(N M)` which vanish at the cusps and satisfy the descent condition to 
 includes the levels `N ≤ 3`. -/
 def arithmeticCuspFormsEquivYMuDescent : arithmeticCuspForms K N k ≃ₗ[K]
     ↥(yMuCuspidalSections k hN h4 ⊓ yMuDescentSections k hN h4 (dvd_mul_right N M)) :=
-  equivInfOfMemRangeIff (arithmeticCuspFormsRestrict_injective h k)
-    (arithmeticCuspFormsEquivYMu k hN h4)
-    fun g ↦ (mem_range_arithmeticCuspFormsRestrict_iff h).trans <| by
-      rw [coe_arithmeticCuspFormsEquivYMu, weakArithmeticFormsEquivYMu_mem_yMuDescentSections_iff,
-        Submodule.coe_inclusion]
+  (arithmeticCuspFormsRestrict K (dvd_mul_right N M) k).equivOfMemIffApplyMemRange
+    (arithmeticCuspFormsRestrict_injective h k) (arithmeticCuspFormsEquivYMu k hN h4).symm
+    ((yMuDescentSections k hN h4 (dvd_mul_right N M)).submoduleOf _) (fun s ↦ by
+      obtain ⟨g, rfl⟩ := (arithmeticCuspFormsEquivYMu k hN h4).surjective s
+      rw [LinearEquiv.symm_apply_apply, mem_range_arithmeticCuspFormsRestrict_iff h,
+        Submodule.mem_submoduleOf, coe_arithmeticCuspFormsEquivYMu,
+        weakArithmeticFormsEquivYMu_mem_yMuDescentSections_iff, Submodule.coe_inclusion]) ≪≫ₗ
+    Submodule.submoduleOfEquivInf _ _
 
 /-- The section over `Y_μ(N M)` attached to an arithmetic cusp form of level `N` is the one attached
 to its restriction to level `N * M`. -/
@@ -504,11 +422,15 @@ theorem coe_arithmeticCuspFormsEquivYMuDescent (f : arithmeticCuspForms K N k) :
     (arithmeticCuspFormsEquivYMuDescent h h4 k hN f :
         Γ((EllObj.yMu hN h4).differentialPower k, ⊤)) =
       arithmeticCuspFormsEquivYMu k hN h4
-        (arithmeticCuspFormsRestrict K (dvd_mul_right N M) k f) :=
-  (rfl)
+        (arithmeticCuspFormsRestrict K (dvd_mul_right N M) k f) := by
+  -- `Submodule.submoduleOfEquivInf` does not change the element of the module, by definition
+  refine congrArg Subtype.val (?_ : _ = arithmeticCuspFormsEquivYMu k hN h4 _)
+  rw [← LinearEquiv.symm_apply_eq]
+  exact LinearMap.apply_equivOfMemIffApplyMemRange _ _ _ _ _ f
 
 /-- The form of level `N` attached to a section over `Y_μ(N M)` is characterized by its values at
 restrictions of markings by `μ_{N M}`: they are the values of the section. -/
+@[simp]
 theorem arithmeticCuspFormsEquivYMuDescent_symm_apply_restrict
     (s : ↥(yMuCuspidalSections k hN h4 ⊓ yMuDescentSections k hN h4 (dvd_mul_right N M)))
     (A : CommAlgCat.{u} K) (Y : MuMarkedWeierstrassCurve A (N * M)) :
@@ -516,8 +438,8 @@ theorem arithmeticCuspFormsEquivYMuDescent_symm_apply_restrict
       Y.evalSection k hN h4 s := by
   obtain ⟨f, rfl⟩ := (arithmeticCuspFormsEquivYMuDescent h h4 k hN).surjective s
   rw [LinearEquiv.symm_apply_apply, coe_arithmeticCuspFormsEquivYMuDescent,
-    coe_arithmeticCuspFormsEquivYMu, evalSection_weakArithmeticFormsEquivYMu_eq_val,
-    Submodule.coe_inclusion, coe_arithmeticCuspFormsRestrict]
+    coe_arithmeticCuspFormsEquivYMu, ← weakArithmeticFormsEquivYMu_symm_apply,
+    LinearEquiv.symm_apply_apply, Submodule.coe_inclusion, coe_arithmeticCuspFormsRestrict]
 
 end Descent
 
