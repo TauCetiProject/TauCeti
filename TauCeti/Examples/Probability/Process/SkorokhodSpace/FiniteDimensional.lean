@@ -182,21 +182,22 @@ example : ¬IsTightMeasureSet (range fun n ↦ (diracProba (spike n) : Measure (
   fun h ↦ not_tendsto_diracProba_spike <|
     tendsto_of_isTightMeasureSet h (dense_compl_singleton 1) fun _ ↦ tendsto_map_eval_spike
 
+/-- For `t > 0`, the paths `1_{[a, ∞)}` converge to `1_{[t, ∞)}` as `a` tends to `t`. -/
+theorem tendsto_unitStep_nhds {t : ℝ≥0} (ht : 0 < t) :
+    Tendsto unitStep (𝓝 t) (𝓝 (unitStep t)) := by
+  have h (a : ℝ≥0) : finStepPath ![a] ![0, 1] = unitStep a := by
+    ext s
+    rw [coe_finStepPath_one, unitStep_apply]
+    grind
+  have hc : Continuous fun a : ℝ≥0 ↦ (![a], ![(0 : ℝ), 1]) := by fun_prop
+  simpa only [comp_def, h] using (continuousAt_finStepPath (r := ![t]) (by simpa using ht)
+    (injective_of_subsingleton _) ![(0 : ℝ), 1]).tendsto.comp (hc.tendsto t)
+
 /-- For `t > 0`, the paths `1_{[t + 1 / (n + 1), ∞)}` converge to `1_{[t, ∞)}`. -/
 theorem tendsto_unitStep {t : ℝ≥0} (ht : 0 < t) :
     Tendsto (fun n : ℕ ↦ unitStep (t + 1 / ((n : ℝ≥0) + 1))) atTop (𝓝 (unitStep t)) := by
-  have hlim : Tendsto (fun n : ℕ ↦ t + 1 / ((n : ℝ≥0) + 1)) atTop (𝓝 t) := by
-    simpa using tendsto_const_nhds.add (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ≥0))
-  -- The dilation taking `t` to `t + 1 / (n + 1)` aligns the two paths exactly.
-  have hpos (n : ℕ) : 0 < (t + 1 / ((n : ℝ≥0) + 1)) / t := by positivity
-  refine tendsto_of_tendsto_orderIso (r := fun n ↦ OrderIso.mulLeft₀ _ (hpos n))
-    (fun s ↦ ?_) fun T ↦ ?_
-  · simpa [div_self ht.ne'] using (hlim.div_const t).mul_const s
-  · refine tendsto_const_nhds.congr fun n ↦ ?_
-    have hle (s : ℝ≥0) : t + 1 / ((n : ℝ≥0) + 1) ≤ (t + 1 / ((n : ℝ≥0) + 1)) / t * s ↔ t ≤ s := by
-      rw [div_mul_eq_mul_div, le_div_iff₀ ht]
-      exact mul_le_mul_iff_right₀ (by positivity)
-    simp only [unitStep_apply, OrderIso.mulLeft₀_apply, hle, edist_self, ENNReal.iSup_zero]
+  refine (tendsto_unitStep_nhds ht).comp ?_
+  simpa using tendsto_const_nhds.add (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ≥0))
 
 /-- For `t > 0`, the point masses at `1_{[t + 1 / (n + 1), ∞)}` converge to that at `1_{[t, ∞)}`. -/
 theorem tendsto_diracProba_unitStep {t : ℝ≥0} (ht : 0 < t) :

@@ -134,10 +134,14 @@ the abstract theorem to it.
   preconnected parameter set is determined by its germ at a single time.
 * `TauCeti.IsAnalyticContinuationAlong.eventuallyEq_of_mapsTo` — continuing a holomorphic function
   along a path that stays inside its domain gives that function back.
+* `TauCeti.exists_isAnalyticContinuationAlong_of_forall_exists_nhds` — a germ with a property that
+  extends locally continues along a path, keeping the property.
 * `TauCeti.ContinuesAlong`, `TauCeti.ContinuesInside` — continuability of a germ along one path,
   and along every path inside a domain. Neither body is exposed; downstream files use them through
   `TauCeti.continuesAlong_iff_exists`, `TauCeti.ContinuesInside.continuesAlong` and
   `TauCeti.ContinuesInside.of_forall`.
+* `TauCeti.ContinuesInside.of_forall_exists_nhds` — a germ with a property that extends locally
+  continues inside a domain.
 * `TauCeti.ContinuesAlong.add`, `.mul`, `.neg`, `.sub`, `.pow`, `.deriv`,
   `.analyticOnNhd_univ_comp`, `.comp_analyticAt`, `.eval`, `.pi`, `.castLE` and their
   `TauCeti.ContinuesInside` counterparts (with `.comp_analyticOnNhd`) — continuability of a germ
@@ -487,6 +491,53 @@ open unitInterval
 
 variable {U : Set ℂ} {z₀ : ℂ} {f₀ g₀ : ℂ → E} {c : I → ℂ}
 
+/-! ### Continuation by local extension -/
+
+/-- **Continuation along a path by local extension.** Let `P z f` be a condition on a function `f`
+near `z` which implies that `f` is analytic at `z`. Suppose every point of `U` has a neighbourhood
+`V` such that each `f` with `P w f` at some `w ∈ V` agrees near `w` with a function satisfying `P`
+at every point of `V`. Then a function satisfying `P` at the starting point of a path in `U`
+continues along the path by functions satisfying `P`. -/
+theorem exists_isAnalyticContinuationAlong_of_forall_exists_nhds {P : ℂ → (ℂ → E) → Prop}
+    (hP : ∀ z f, P z f → AnalyticAt ℂ f z)
+    (hext : ∀ z ∈ U, ∃ V ∈ 𝓝 z, ∀ w ∈ V, ∀ f, P w f → ∃ g, g =ᶠ[𝓝 w] f ∧ ∀ w' ∈ V, P w' g)
+    (hc : Continuous c) (hcU : ∀ t, c t ∈ U) (hf₀ : P (c 0) f₀) :
+    ∃ F : I → ℂ → E, IsAnalyticContinuationAlong F c Set.univ ∧ F 0 =ᶠ[𝓝 (c 0)] f₀ ∧
+      ∀ t, P (c t) (F t) := by
+  choose V hV hVext using fun t ↦ hext (c t) (hcU t)
+  obtain ⟨t, ht0, htmono, ⟨m, hm⟩, htsub⟩ :=
+    exists_monotone_Icc_subset_open_cover_unitInterval
+      (fun i ↦ isOpen_interior.preimage hc)
+      (fun u _ ↦ Set.mem_iUnion.mpr ⟨u, mem_interior_iff_mem_nhds.mpr (hV u)⟩)
+  -- extend over the initial segments `[0, t k]` one at a time
+  have hind : ∀ k, ∃ F : I → ℂ → E, IsAnalyticContinuationAlong F c (Set.Iic (t k)) ∧
+      (∀ u ≤ t k, P (c u) (F u)) ∧ F 0 =ᶠ[𝓝 (c 0)] f₀ := by
+    intro k
+    induction k with
+    | zero =>
+      have hlocal : ∀ u ≤ t 0, P (c u) f₀ := fun u hu ↦ by
+        rwa [le_antisymm (hu.trans_eq ht0) unitInterval.nonneg']
+      exact ⟨fun _ ↦ f₀, .const hc.continuousOn fun u hu ↦ hP _ _ (hlocal u hu), hlocal, .rfl⟩
+    | succ k ih =>
+      obtain ⟨F, hF, hFP, hF0⟩ := ih
+      obtain ⟨i, hi⟩ := htsub k
+      obtain ⟨g, hgF, hg⟩ := hVext i _ (interior_subset (hi ⟨le_rfl, htmono k.le_succ⟩)) _
+        (hFP (t k) le_rfl)
+      have hgP : ∀ u ∈ Set.Icc (t k) (t (k + 1)), P (c u) g := fun u hu ↦
+        hg _ (interior_subset (hi hu))
+      refine ⟨fun u ↦ if u ≤ t k then F u else g, hF.extend_Iic
+        (.const hc.continuousOn fun u hu ↦ hP _ _ (hgP u hu)) hgF.symm, fun u hu ↦ ?_, ?_⟩
+      · dsimp only
+        split_ifs with huk
+        · exact hFP u huk
+        · exact hgP u ⟨le_of_not_ge huk, hu⟩
+      · simpa [unitInterval.nonneg'] using hF0
+  obtain ⟨F, hF, hFP, hF0⟩ := hind m
+  have hIic : Set.Iic (t m) = Set.univ := by
+    rw [hm m le_rfl]
+    exact Set.eq_univ_of_forall fun _ ↦ unitInterval.le_one'
+  exact ⟨F, hIic ▸ hF, hF0, fun u ↦ hFP u (hIic.ge (Set.mem_univ u))⟩
+
 /-! ### Continuation along a path, as a property of the initial germ -/
 
 /-- The germ of `f₀` at `c 0` **continues along the path `c`**: there is an analytic continuation
@@ -665,6 +716,18 @@ protected theorem congr (H : ContinuesInside f₀ U z₀) (hfg : f₀ =ᶠ[𝓝 
 theorem of_differentiableOn [CompleteSpace E] (hUo : IsOpen U) (hf₀ : DifferentiableOn ℂ f₀ U) :
     ContinuesInside f₀ U z₀ :=
   of_forall fun _ hc hcU _ => .of_differentiableOn hUo hf₀ hc hcU
+
+/-- **Continuation inside a domain by local extension.** Let `P z f` be a condition on a function
+`f` near `z` which implies that `f` is analytic at `z`. If every point of `U` has a neighbourhood
+`V` such that each `f` with `P w f` at some `w ∈ V` agrees near `w` with a function satisfying `P`
+at every point of `V`, then every germ satisfying `P` continues inside `U`. -/
+theorem of_forall_exists_nhds {P : ℂ → (ℂ → E) → Prop} (hP : ∀ z f, P z f → AnalyticAt ℂ f z)
+    (hext : ∀ z ∈ U, ∃ V ∈ 𝓝 z, ∀ w ∈ V, ∀ f, P w f → ∃ g, g =ᶠ[𝓝 w] f ∧ ∀ w' ∈ V, P w' g)
+    (hf₀ : P z₀ f₀) : ContinuesInside f₀ U z₀ :=
+  of_forall fun c hc hcU hc0 ↦ by
+    obtain ⟨F, hF, hF0, -⟩ :=
+      exists_isAnalyticContinuationAlong_of_forall_exists_nhds hP hext hc hcU (hc0 ▸ hf₀)
+    exact continuesAlong_iff_exists.mpr ⟨F, hF, hF0⟩
 
 /-! #### Closure under the germ-wise operations
 

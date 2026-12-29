@@ -46,6 +46,8 @@ multiplication (`TauCeti.isModHom_orbitMap`).
 A group object acts on itself from the left by right translation, `g • x = x * g⁻¹`
 (`TauCeti.ModObj.rightRegular`). Restricted to a subgroup object, this is the action whose
 quotient is the space of left cosets.
+Two homomorphisms `f₁ f₂ : K ⟶ G` make `K` act on `G` by `k • x = f₁(k) * x * f₂(k)⁻¹`
+(`TauCeti.ModObj.twoSided`).
 
 The points `(g, x)` of `G ⊗ X` are the arrows, from `x` to `g • x`, of the action groupoid. Their
 composition `TauCeti.ModObj.actionComp`, identities `TauCeti.ModObj.actionUnit` and inverses
@@ -206,6 +208,12 @@ theorem lift_smul_diff {T : C} (x : T ⟶ X) (m : T ⟶ G) : lift x (m • x) �
 @[simp]
 theorem lift_self_diff {T : C} (x : T ⟶ X) : lift x x ≫ diff G X = 1 :=
   ((eq_lift_diff_iff G x x 1).2 (one_smul _ x)).symm
+
+/-- Differences compose: `diff (y, z) * diff (x, y) = diff (x, z)`. -/
+@[simp]
+theorem lift_diff_mul_lift_diff {T : C} (x y z : T ⟶ X) :
+    (lift y z ≫ diff G X) * (lift x y ≫ diff G X) = lift x z ≫ diff G X := by
+  rw [eq_lift_diff_iff, SemigroupAction.mul_smul, lift_diff_smul, lift_diff_smul]
 
 /-- **A change of origin is a translation.** A point `β : T ⟶ X` of a pseudo-torsor identifies
 the points of `X` over `T` with those of `G`, by `x ↦ diff (β, x)`, with inverse `m ↦ m • β`.
@@ -426,6 +434,34 @@ theorem smul_scalarRestriction_rightRegular {K : C} [MonObj K] (f : K ⟶ G) [Is
   rw [Hom.smul_def, scalarRestriction_rightRegular_smul, MonObj.comp_mul, GrpObj.comp_inv,
     lift_snd, lift_fst_assoc]
 
+/-- The two-sided action of a monoid object `K` on a group object `G` through two homomorphisms
+`f₁ f₂ : K ⟶ G`, on points `k • x = f₁(k) * x * f₂(k)⁻¹` (`TauCeti.ModObj.smul_twoSided`). -/
+@[instance_reducible]
+def twoSided {K : C} [MonObj K] (f₁ f₂ : K ⟶ G) [IsMonHom f₁] [IsMonHom f₂] : ModObj K G where
+  smul := (fst K G ≫ f₁) * snd K G * (fst K G ≫ f₂)⁻¹
+  one_smul := by
+    simp [MonObj.comp_mul, GrpObj.comp_inv, MonObj.one_eq_one, MonObj.comp_one, leftUnitor_hom]
+  mul_smul := by
+    simp [MonObj.comp_mul, MonObj.mul_comp, GrpObj.comp_inv, MonObj.mul_eq_mul,
+      _root_.mul_assoc]
+
+/-- The action morphism of the two-sided action is `(k, x) ↦ f₁(k) * x * f₂(k)⁻¹`. -/
+@[simp]
+theorem twoSided_smul {K : C} [MonObj K] (f₁ f₂ : K ⟶ G) [IsMonHom f₁] [IsMonHom f₂] :
+    letI := twoSided f₁ f₂
+    γ[K,G] = (fst K G ≫ f₁) * snd K G * (fst K G ≫ f₂)⁻¹ :=
+  (rfl)
+
+/-- On points, the two-sided action through `f₁` and `f₂` takes `(k, x)` to
+`f₁(k) * x * f₂(k)⁻¹`. -/
+theorem smul_twoSided {K : C} [MonObj K] (f₁ f₂ : K ⟶ G) [IsMonHom f₁] [IsMonHom f₂]
+    {T : C} (k : T ⟶ K) (x : T ⟶ G) :
+    letI := twoSided f₁ f₂
+    k • x = (k ≫ f₁) * x * (k ≫ f₂)⁻¹ := by
+  let := twoSided f₁ f₂
+  rw [Hom.smul_def, twoSided_smul]
+  simp only [MonObj.comp_mul, GrpObj.comp_inv, lift_snd, lift_fst_assoc]
+
 end ModObj
 
 /-- Translation of an acted-on object by a global group point. -/
@@ -472,6 +508,17 @@ theorem translation_inv (g : 𝟙_ C ⟶ G) :
 theorem translation_hom_comp (g : 𝟙_ C ⟶ G) (f : X ⟶ Y) [IsModHom G f] :
     (translation X g).hom ≫ f = f ≫ (translation Y g).hom := by
   simp [translation, IsModHom.map_smul, comp_smul]
+
+/-- For the action restricted along a homomorphism `f : K ⟶ G` of group objects, translation by a
+global point `g` of `K` is translation by its image `g ≫ f`. -/
+@[simp low]
+theorem translation_scalarRestriction {K : C} [GrpObj K] (f : K ⟶ G) [IsMonHom f]
+    (g : 𝟙_ C ⟶ K) :
+    letI := Mod.scalarRestriction f X
+    translation X g = translation X (g ≫ f) := by
+  let := Mod.scalarRestriction f X
+  apply Iso.ext
+  simp [translation, Hom.smul_def, Mod.scalarRestriction_smul, lift_whiskerRight_assoc]
 
 /-- The orbit morphism intertwines left translation with the action on its target. -/
 @[reassoc]

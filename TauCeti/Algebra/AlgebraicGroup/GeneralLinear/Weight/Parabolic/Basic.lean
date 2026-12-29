@@ -182,8 +182,8 @@ theorem weightParabolicDefiningHopfIdeal_toIdeal_fg (w : Fin N → α) :
   exact ⟨(i, j), rfl⟩
 
 /-- Containment of the strict weight comparisons gives containment of the defining Hopf ideals. -/
-theorem weightParabolicDefiningHopfIdeal_mono {w w' : Fin N → ℤ}
-    (h : ∀ i j, w' i < w' j → w i < w j) :
+theorem weightParabolicDefiningHopfIdeal_mono {β : Type*} [LinearOrder β] {w : Fin N → α}
+    {w' : Fin N → β} (h : ∀ i j, w' i < w' j → w i < w j) :
     weightParabolicDefiningHopfIdeal R w' ≤ weightParabolicDefiningHopfIdeal R w := by
   rw [← HopfIdeal.toIdeal_le_toIdeal, weightParabolicDefiningHopfIdeal_toIdeal,
     weightParabolicDefiningHopfIdeal_toIdeal]

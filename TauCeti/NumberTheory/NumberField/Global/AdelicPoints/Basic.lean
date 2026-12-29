@@ -657,6 +657,15 @@ theorem finiteAdelicPointsExtensionContinuousMulEquiv_symm_finiteDiagonal
   (ContinuousMulEquiv.symm_apply_eq _).2
     (finiteAdelicPointsExtensionContinuousMulEquiv_finiteDiagonal g).symm
 
+variable {H' : Type*} [Semiring H'] [Bialgebra K H'] in
+/-- The inverse of the change of the ring of integers is natural in the coordinate bialgebra. -/
+theorem mapDomain_finiteAdelicPointsExtensionContinuousMulEquiv_symm (φ : H →ₐc[K] H')
+    (x : FiniteAdelicPoints B K H') :
+    BialgHom.mapDomain φ ((finiteAdelicPointsExtensionContinuousMulEquiv R K H' B).symm x) =
+      (finiteAdelicPointsExtensionContinuousMulEquiv R K H B).symm (BialgHom.mapDomain φ x) := by
+  ext c
+  simp
+
 end ChangeOfIntegers
 
 end AdelicPoints

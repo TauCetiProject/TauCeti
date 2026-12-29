@@ -9,10 +9,12 @@ public import Mathlib.Analysis.Convolution
 public import Mathlib.Analysis.LConvolution
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 import Mathlib.MeasureTheory.Function.LpSeminorm.SMul
-import Mathlib.MeasureTheory.Group.Prod
+import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Integral.Prod
-import TauCeti.Analysis.Convolution.Young
 import TauCeti.Analysis.Normed.Module.Basic
+import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
+import TauCeti.MeasureTheory.Group.Arithmetic
+import TauCeti.MeasureTheory.Integral.MinkowskiIntegral
 
 /-!
 # Commutators of convolution operators with Lipschitz functions
@@ -26,7 +28,7 @@ with constant `K`. The commutator of the convolution operator `g ↦ κ ⋆ g` w
 (`MeasureTheory.convolution_smul_sub_smul_convolution`, at every point where both convolutions
 exist). In the integrand on the right the factor `f (x - t) - f x` has size at most `K ‖t‖`, so the
 commutator is dominated by `K` times the convolution of `‖g‖` with the first moment `‖t‖ ‖κ t‖` of
-the kernel. Young's inequality then gives, for `1 ≤ p ≤ ∞`,
+the kernel. Minkowski's integral inequality then gives, for `1 ≤ p ≤ ∞`,
 
 `‖[κ ⋆ ·, f] g‖_p ≤ K (∫ ‖t‖ ‖κ t‖ dt) ‖g‖_p`
 
@@ -48,6 +50,14 @@ The same estimates hold, with the same constant, when `f` is replaced by a `K`-L
 `a = f • 1`. This is the form needed for Friedrichs' lemma on mollifiers and first-order systems
 `a ∂ᵥ`.
 
+The kernel need not live on the group `G` on which the functions live. For a kernel `κ` on a measure
+space `(E, ν)` and an almost everywhere measurable map `π : E → G`, the operator
+`g ↦ ∫ κ y • g (· - π y) dν(y)` averages translates of `g`, and its commutator with `a` is bounded
+on `Lᵖ(G)` by `∫ ω y ‖κ y‖ dν(y)` as soon as `‖a (x - π y) - a x‖ ≤ ω y` for all `x` and `y`
+(`MeasureTheory.eLpNorm_integral_sub_comp_apply_smul_le`). The estimates above are the case `π = id`
+and `ω t = K ‖t‖`. The projection `π` of `ℝᵈ` onto the torus gives the estimate for periodic Fourier
+multipliers with symbols on `ℝᵈ`.
+
 ## Main declarations
 
 * `MeasureTheory.convolution_smul_sub_smul_convolution`: the commutator as a single integral.
@@ -57,6 +67,11 @@ The same estimates hold, with the same constant, when `f` is replaced by a `K`-L
 * `MeasureTheory.eNorm_integral_sub_apply_smul_le`,
   `MeasureTheory.eLpNorm_integral_sub_apply_smul_le`: the same bounds for a Lipschitz field of
   operators.
+* `MeasureTheory.Integrable.smul_comp_sub_comp`: averages of translates `∫ κ y • g (x - π y) dν(y)`
+  have an integrable integrand on `G × E`.
+* `MeasureTheory.eNorm_integral_sub_comp_apply_smul_le`,
+  `MeasureTheory.eLpNorm_integral_sub_comp_apply_smul_le`: the bounds for a kernel on `E` acting on
+  functions on `G` through a map `π : E → G`.
 
 ## References
 
@@ -66,7 +81,7 @@ The same estimates hold, with the same constant, when `f` is replaced by a `K`-L
 
 public section
 
-open ContinuousLinearMap
+open ContinuousLinearMap TauCeti
 open scoped ENNReal NNReal Convolution
 
 namespace MeasureTheory
@@ -88,6 +103,78 @@ theorem convolution_smul_sub_smul_convolution [Sub G] [SMulCommClass ℝ 𝕜 F]
   refine integral_congr_ae (Filter.Eventually.of_forall fun t ↦ ?_)
   simp only [lsmul_apply, sub_smul, smul_comm (κ t) (f _)]
 
+/-! ### Kernels acting through a map into the group -/
+
+section Map
+
+variable {E F' : Type*} [MeasurableSpace E] [NormedAddCommGroup F'] [NormedSpace ℝ F']
+  [NormedSpace 𝕜 F'] {ν : Measure E} {k : E → 𝕜} {π : E → G} {ω : E → ℝ≥0∞} {a : G → F →L[𝕜] F'}
+
+omit [NormedSpace ℝ F] in
+/-- For integrable `k` on `E` and `g` on `G`, and an a.e. measurable `π : E → G`, the integrand
+`(x, y) ↦ k y • g (x - π y)` of the averages of translates of `g` is integrable on `G × E`. -/
+theorem Integrable.smul_comp_sub_comp [AddGroup G] [MeasurableSub₂ G] [SFinite μ] [SFinite ν]
+    [μ.IsAddRightInvariant] (hk : Integrable k ν) (hπ : AEMeasurable π ν) (hg : Integrable g μ) :
+    Integrable (fun z : G × E ↦ k z.2 • g (z.1 - π z.2)) (μ.prod ν) := by
+  have : MeasurableAdd G := TauCeti.measurableAdd_of_measurableSub
+  have hm : AEStronglyMeasurable (fun z : G × E ↦ k z.2 • g (z.1 - π z.2)) (μ.prod ν) :=
+    hk.aestronglyMeasurable.comp_snd.smul (hg.aestronglyMeasurable.comp_prod_sub hπ).prod_swap
+  refine (integrable_prod_iff' hm).2 ⟨.of_forall fun y ↦ (hg.comp_sub_right (π y)).smul (k y), ?_⟩
+  simp only [norm_smul, integral_const_mul, integral_sub_right_eq_self (fun x ↦ ‖g x‖)]
+  exact hk.norm.mul_const _
+
+omit [MeasurableSpace G] [NormedSpace ℝ F] in
+/-- **Pointwise bound for the commutator integral of a kernel acting through a map.** If
+translating the operator field `a` by `π y` changes its value at `x` by at most `ω y`, then
+`‖∫ (a (x - π y) - a x) (k y • g (x - π y)) dν(y)‖ ≤ ∫ ω y ‖k y‖ ‖g (x - π y)‖ dν(y)`. -/
+theorem eNorm_integral_sub_comp_apply_smul_le [Sub G] {x : G}
+    (ha : ∀ y, ‖a (x - π y) - a x‖ₑ ≤ ω y) :
+    ‖∫ y, (a (x - π y) - a x) (k y • g (x - π y)) ∂ν‖ₑ ≤
+      ∫⁻ y, ω y * ‖k y‖ₑ * ‖g (x - π y)‖ₑ ∂ν := by
+  refine (eNorm_integral_le_lintegral_eNorm _).trans (lintegral_mono fun y ↦ ?_)
+  calc ‖(a (x - π y) - a x) (k y • g (x - π y))‖ₑ
+      ≤ ‖a (x - π y) - a x‖ₑ * (‖k y‖ₑ * ‖g (x - π y)‖ₑ) := by
+        rw [← eNorm_smul]; exact (a (x - π y) - a x).le_opENorm _
+    _ ≤ ω y * (‖k y‖ₑ * ‖g (x - π y)‖ₑ) := by gcongr; exact ha y
+    _ = ω y * ‖k y‖ₑ * ‖g (x - π y)‖ₑ := (mul_assoc _ _ _).symm
+
+omit [NormedSpace ℝ F] in
+/-- **The commutator integral of a kernel acting through a map, on `Lᵖ`.** Let `k` be a kernel on
+`(E, ν)`, let `π : E → G` be a.e. measurable, and let `μ` be a right invariant measure on `G`. If
+translating the operator field `a` by `π y` changes it by at most `ω y`, then for `1 ≤ p ≤ ∞`,
+`‖∫ (a (· - π y) - a ·) (k y • g (· - π y)) dν(y)‖_p ≤ (∫ ω y ‖k y‖ dν(y)) ‖g‖_p`. -/
+theorem eLpNorm_integral_sub_comp_apply_smul_le [AddGroup G] [MeasurableSub₂ G] [SFinite μ]
+    [SFinite ν] [μ.IsAddRightInvariant] (ham : AEStronglyMeasurable a μ)
+    (ha : ∀ x y, ‖a (x - π y) - a x‖ₑ ≤ ω y) (hω : AEMeasurable ω ν) (hπ : AEMeasurable π ν)
+    (hk : AEStronglyMeasurable k ν) (hg : AEStronglyMeasurable g μ) {p : ℝ≥0∞} (hp : 1 ≤ p) :
+    eLpNorm (fun x ↦ ∫ y, (a (x - π y) - a x) (k y • g (x - π y)) ∂ν) p μ ≤
+      (∫⁻ y, ω y * ‖k y‖ₑ ∂ν) * eLpNorm g p μ := by
+  have : MeasurableAdd G := TauCeti.measurableAdd_of_measurableSub
+  have hg' : AEStronglyMeasurable (fun z : G × E ↦ g (z.1 - π z.2)) (μ.prod ν) :=
+    (hg.comp_prod_sub hπ).prod_swap
+  -- The commutator is measurable as a parametric integral of a jointly measurable integrand.
+  have hmeas : AEStronglyMeasurable
+      (fun x ↦ ∫ y, (a (x - π y) - a x) (k y • g (x - π y)) ∂ν) μ :=
+    AEStronglyMeasurable.integral_prod_right' (f := fun z : G × E ↦
+        (a (z.1 - π z.2) - a z.1) (k z.2 • g (z.1 - π z.2))) <|
+      (ContinuousLinearMap.id 𝕜 (F →L[𝕜] F')).aestronglyMeasurable_comp₂
+        ((ham.comp_prod_sub hπ).prod_swap.sub ham.comp_fst) (hk.comp_snd.smul hg')
+  calc eLpNorm (fun x ↦ ∫ y, (a (x - π y) - a x) (k y • g (x - π y)) ∂ν) p μ
+      ≤ eLpNorm (fun x ↦ ∫⁻ y, ω y * ‖k y‖ₑ * ‖g (x - π y)‖ₑ ∂ν) p μ :=
+        eLpNorm_mono_eNorm hmeas fun x ↦ by
+          simpa only [eNorm_eq_self] using eNorm_integral_sub_comp_apply_smul_le (ha x)
+    _ ≤ (∫⁻ y, ω y * ‖k y‖ₑ ∂ν) * eLpNorm g p μ := by
+        refine eLpNorm_lintegral_mul_le_of_eLpNorm_le (hω.mul hk.eNorm) hg'.eNorm hp
+          (.of_forall fun y ↦ ?_)
+        -- Translations preserve the `Lᵖ` norm.
+        have hy := measurePreserving_sub_right μ (π y)
+        exact ((eLpNorm_eNorm _ (hg.comp_measurePreserving hy)).trans
+          (eLpNorm_comp_measurePreserving hg hy)).le
+
+end Map
+
+/-! ### Convolution operators and Lipschitz functions -/
+
 variable [SeminormedAddCommGroup G]
 
 section Operator
@@ -102,19 +189,13 @@ most `K` times the convolution of `‖g‖` with the first moment `‖t‖ ‖κ
 theorem eNorm_integral_sub_apply_smul_le (ha : LipschitzWith K a) (x : G) :
     ‖∫ t, (a (x - t) - a x) (κ t • g (x - t)) ∂μ‖ₑ ≤
       K * ((fun t ↦ ‖t‖ₑ * ‖κ t‖ₑ) ⋆ₗ[μ] fun y ↦ ‖g y‖ₑ) x := by
-  refine (eNorm_integral_le_lintegral_eNorm _).trans ?_
-  rw [lconvolution_def, ← lintegral_const_mul' _ _ ENNReal.coe_ne_top]
-  refine lintegral_mono fun t ↦ ?_
-  have hat : ‖a (x - t) - a x‖ₑ ≤ K * ‖t‖ₑ := by
+  have hat (t : G) : ‖a (x - t) - a x‖ₑ ≤ K * ‖t‖ₑ := by
     simpa [eDist_eq_eNorm_sub] using ha.edist_le_mul (x - t) x
-  calc ‖(a (x - t) - a x) (κ t • g (x - t))‖ₑ
-      ≤ ‖a (x - t) - a x‖ₑ * (‖κ t‖ₑ * ‖g (x - t)‖ₑ) := by
-        rw [← eNorm_smul]; exact (a (x - t) - a x).le_opENorm _
-    _ ≤ K * ‖t‖ₑ * (‖κ t‖ₑ * ‖g (x - t)‖ₑ) := by gcongr
-    _ = K * (‖t‖ₑ * ‖κ t‖ₑ * ‖g (-t + x)‖ₑ) := by rw [neg_add_eq_sub]; ring
+  refine (eNorm_integral_sub_comp_apply_smul_le (π := id) hat).trans_eq ?_
+  simp only [lconvolution_def, id_eq, neg_add_eq_sub, mul_assoc]
+  exact lintegral_const_mul' _ _ ENNReal.coe_ne_top
 
 variable [SecondCountableTopology G] [BorelSpace G] [SFinite μ] [μ.IsAddLeftInvariant]
-  [μ.IsNegInvariant]
 
 omit [NormedSpace ℝ F] in
 /-- **The commutator of a convolution with a Lipschitz operator field on `Lᵖ`.** If
@@ -124,29 +205,11 @@ theorem eLpNorm_integral_sub_apply_smul_le (ha : LipschitzWith K a)
     (hκ : AEStronglyMeasurable κ μ) (hg : AEStronglyMeasurable g μ) {p : ℝ≥0∞} (hp : 1 ≤ p) :
     eLpNorm (fun x ↦ ∫ t, (a (x - t) - a x) (κ t • g (x - t)) ∂μ) p μ ≤
       K * (∫⁻ t, ‖t‖ₑ * ‖κ t‖ₑ ∂μ) * eLpNorm g p μ := by
-  set w : G → ℝ≥0∞ := fun t ↦ ‖t‖ₑ * ‖κ t‖ₑ
-  have hw : AEMeasurable w μ := (measurable_eNorm.aemeasurable).mul hκ.eNorm
-  -- The commutator is measurable as a parametric integral of a jointly measurable integrand.
-  have hmeas : AEStronglyMeasurable
-      (fun x ↦ ∫ t, (a (x - t) - a x) (κ t • g (x - t)) ∂μ) μ := by
-    refine AEStronglyMeasurable.integral_prod_right' (f := fun z : G × G ↦
-      (a (z.1 - z.2) - a z.1) (κ z.2 • g (z.1 - z.2))) ?_
-    refine (ContinuousLinearMap.id 𝕜 (F →L[𝕜] F')).aestronglyMeasurable_comp₂
-      (Continuous.aestronglyMeasurable ?_) (hκ.comp_snd.smul ?_)
-    · exact (ha.continuous.comp continuous_sub).sub (ha.continuous.comp continuous_fst)
-    · exact hg.comp_quasiMeasurePreserving (quasiMeasurePreserving_sub μ μ)
-  calc eLpNorm (fun x ↦ ∫ t, (a (x - t) - a x) (κ t • g (x - t)) ∂μ) p μ
-      ≤ eLpNorm (fun x ↦ (K : ℝ≥0∞) * (w ⋆ₗ[μ] fun y ↦ ‖g y‖ₑ) x) p μ :=
-        eLpNorm_mono_eNorm hmeas fun x ↦ by
-          simpa only [eNorm_eq_self] using eNorm_integral_sub_apply_smul_le ha x
-    _ = K * eLpNorm (w ⋆ₗ[μ] fun y ↦ ‖g y‖ₑ) p μ :=
-        eLpNorm_const_mul_ennreal (aemeasurable_lconvolution hw hg.eNorm).aestronglyMeasurable
-    _ ≤ K * (eLpNorm w 1 μ * eLpNorm (fun y ↦ ‖g y‖ₑ) p μ) := by
-        gcongr
-        exact eLpNorm_lconvolution_le le_rfl hp (by rw [inv_one]) hw hg.eNorm
-    _ = K * (∫⁻ t, ‖t‖ₑ * ‖κ t‖ₑ ∂μ) * eLpNorm g p μ := by
-        rw [eLpNorm_one_eq_lintegral_eNorm hw.aestronglyMeasurable, eLpNorm_eNorm g hg, mul_assoc]
-        simp only [w, eNorm_eq_self]
+  have hat (x t : G) : ‖a (x - t) - a x‖ₑ ≤ K * ‖t‖ₑ := by
+    simpa [eDist_eq_eNorm_sub] using ha.edist_le_mul (x - t) x
+  refine (eLpNorm_integral_sub_comp_apply_smul_le (π := id) ha.continuous.aestronglyMeasurable hat
+    (measurable_eNorm.const_mul _).aemeasurable aemeasurable_id hκ hg hp).trans_eq ?_
+  simp only [mul_assoc, lintegral_const_mul' _ _ ENNReal.coe_ne_top]
 
 end Operator
 
@@ -162,7 +225,6 @@ theorem eNorm_integral_sub_smul_smul_le (hf : LipschitzWith K f) (x : G) :
   exact h
 
 variable [SecondCountableTopology G] [BorelSpace G] [SFinite μ] [μ.IsAddLeftInvariant]
-  [μ.IsNegInvariant]
 
 /-- **The commutator of a convolution with a Lipschitz function on `Lᵖ`.** If `f` is
 `K`-Lipschitz, then for `1 ≤ p ≤ ∞`,

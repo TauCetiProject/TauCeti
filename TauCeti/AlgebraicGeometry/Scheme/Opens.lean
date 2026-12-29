@@ -12,6 +12,7 @@ public import TauCeti.CategoryTheory.Limits.Lattice
 public import TauCeti.Topology.Sheaves.DisjointGluing
 import Mathlib.AlgebraicGeometry.Morphisms.QuasiSeparated
 import TauCeti.CategoryTheory.Thin
+import TauCeti.Topology.Irreducible
 import TauCeti.Topology.Sheaves.Presheaf
 import TauCeti.Topology.Sheaves.SheafCondition.Sites
 
@@ -25,6 +26,13 @@ This file records general-purpose facts about open subsets of schemes.
 * `AlgebraicGeometry.Scheme.Opens.preirreducibleSpace` and
   `AlgebraicGeometry.Scheme.Opens.irreducibleSpace`: an open subscheme of a preirreducible scheme
   is preirreducible, and a nonempty open subscheme of an irreducible scheme is irreducible.
+* `AlgebraicGeometry.Scheme.Opens.isIso_ι_top`: the inclusion of the open subscheme `⊤` is an
+  isomorphism.
+* `TauCeti.AlgebraicGeometry.irreducibleComponentAsOpen`: in a scheme whose irreducible components
+  are open, the open subscheme on a component. These opens cover the scheme, are pairwise disjoint
+  and irreducible (`TauCeti.AlgebraicGeometry.iSup_irreducibleComponentAsOpen_eq_top`,
+  `TauCeti.AlgebraicGeometry.pairwise_disjoint_irreducibleComponentAsOpen` and
+  `TauCeti.AlgebraicGeometry.irreducibleSpace_irreducibleComponentAsOpen`).
 * `AlgebraicGeometry.IsAffineOpen.presheaf_map_fromSpec_appIso_hom` identifies restriction of
   structure-sheaf sections along the affine chart `Spec Γ(X, U)`.
 * `AlgebraicGeometry.Scheme.Hom.disjoint_preimage` and
@@ -50,6 +58,8 @@ This file records general-purpose facts about open subsets of schemes.
 * `AlgebraicGeometry.Scheme.Hom.preimage_eq_preimage_inf_of_comp_eq`: in a commutative square, the
   preimage under `f'` of an open of the base lying over `W` lies in the preimage under `g'` of
   `f⁻¹ W`.
+* `CategoryTheory.IsPullback.restrictTarget`: restricting a cartesian square of schemes over
+  opens of the two bases gives a cartesian square of restrictions.
 * `TauCeti.AlgebraicGeometry.preimage_preimage_eq_of_comp_eq` and
   `TauCeti.AlgebraicGeometry.preimageSquareIso`: the two sides of a commutative square of schemes
   have the same preimages of opens of the base.
@@ -368,6 +378,17 @@ lemma _root_.CategoryTheory.CommSq.preimage_le_preimage_of_le
     (H : CommSq g' f' f g) {U : Y.Opens} {V : Y'.Opens} (hVU : V ≤ g ⁻¹ᵁ U) :
     f' ⁻¹ᵁ V ≤ g' ⁻¹ᵁ f ⁻¹ᵁ U :=
   inf_eq_right.mp (Scheme.Hom.preimage_eq_preimage_inf_of_comp_eq H.w hVU).symm
+
+/-- Restricting a cartesian square `g' ≫ f = f' ≫ g` of schemes over an open `U` of the base `Y`
+and an open `V ≤ g⁻¹ U` of `Y'` gives a cartesian square whose vertical maps are the restrictions
+`f' ∣_ V` and `f ∣_ U`. -/
+lemma _root_.CategoryTheory.IsPullback.restrictTarget
+    {X Y X' Y' : Scheme.{u}} {f : X ⟶ Y} {g : Y' ⟶ Y} {f' : X' ⟶ Y'} {g' : X' ⟶ X}
+    (H : IsPullback g' f' f g) {U : Y.Opens} {V : Y'.Opens} (hVU : V ≤ g ⁻¹ᵁ U) :
+    IsPullback (g'.resLE (f ⁻¹ᵁ U) (f' ⁻¹ᵁ V) (H.toCommSq.preimage_le_preimage_of_le hVU))
+      (f' ∣_ V) (f ∣_ U) (g.resLE U V hVU) := by
+  simpa only [Scheme.Hom.resLE_eq_morphismRestrict] using Scheme.Hom.isPullback_resLE H hVU le_rfl
+    (Scheme.Hom.preimage_eq_preimage_inf_of_comp_eq H.w hVU)
 
 /-- In a commutative square `g' ≫ f = f' ≫ g` of schemes, the two sides of the square have the
 same preimages of opens of the base `S`. -/
@@ -775,6 +796,50 @@ theorem _root_.AlgebraicGeometry.Scheme.exists_mem_opens_appTop_eq_of_germ_eq {x
   rw [Scheme.Opens.ι_appTop, hj, op_comp, Functor.map_comp]
   exact congrArg (X.presheaf.map (homOfLE (Scheme.Opens.ι_image_top V).le).op).hom h
 
+/-- An irreducible component as an open subscheme of a scheme whose irreducible components are
+open. -/
+def irreducibleComponentAsOpen {Z : Scheme.{u}} (hOpen : ∀ c ∈ irreducibleComponents Z, IsOpen c)
+    (c : irreducibleComponents Z.carrier) : Z.Opens :=
+  ⟨c, hOpen c c.property⟩
+
+/-- The underlying set of a component open is the given irreducible component. -/
+@[simp] theorem coe_irreducibleComponentAsOpen {Z : Scheme.{u}}
+    (hOpen : ∀ c ∈ irreducibleComponents Z, IsOpen c)
+    (c : irreducibleComponents Z.carrier) : (irreducibleComponentAsOpen hOpen c : Set Z) = c :=
+  (rfl)
+
+/-- A point belongs to a component open exactly when it belongs to its underlying component. -/
+@[simp] theorem mem_irreducibleComponentAsOpen {Z : Scheme.{u}}
+    (hOpen : ∀ c ∈ irreducibleComponents Z, IsOpen c)
+    (c : irreducibleComponents Z.carrier) {x : Z} :
+    x ∈ irreducibleComponentAsOpen hOpen c ↔ x ∈ (c : Set Z) :=
+  Iff.rfl
+
+/-- If the irreducible components of a scheme are open, the component opens cover the scheme. -/
+theorem iSup_irreducibleComponentAsOpen_eq_top {Z : Scheme.{u}}
+    (hOpen : ∀ c ∈ irreducibleComponents Z, IsOpen c) :
+    ⨆ c, irreducibleComponentAsOpen hOpen c = ⊤ :=
+  eq_top_iff.mpr fun x _ ↦ TopologicalSpace.Opens.mem_iSup.mpr
+    ⟨irreducibleComponentOf x, (mem_irreducibleComponentAsOpen hOpen _).mpr
+      (mem_irreducibleComponentOf x)⟩
+
+/-- If the irreducible components of a scheme are open, distinct component opens are disjoint. -/
+theorem pairwise_disjoint_irreducibleComponentAsOpen {Z : Scheme.{u}}
+    (hOpen : ∀ c ∈ irreducibleComponents Z, IsOpen c) :
+    Pairwise (Function.onFun Disjoint (irreducibleComponentAsOpen hOpen)) := by
+  intro v w hvw
+  apply TopologicalSpace.Opens.coe_disjoint.mp
+  rw [coe_irreducibleComponentAsOpen, coe_irreducibleComponentAsOpen]
+  exact pairwiseDisjoint_irreducibleComponents_of_isOpen hOpen v.property w.property
+    (Subtype.coe_ne_coe.mpr hvw)
+
+/-- If the irreducible components of a scheme are open, the open subscheme on each of them is
+irreducible. -/
+theorem irreducibleSpace_irreducibleComponentAsOpen {Z : Scheme.{u}}
+    (hOpen : ∀ c ∈ irreducibleComponents Z, IsOpen c) (c : irreducibleComponents Z.carrier) :
+    IrreducibleSpace (irreducibleComponentAsOpen hOpen c) :=
+  Subtype.irreducibleSpace ((coe_irreducibleComponentAsOpen hOpen c).symm ▸ c.property.1)
+
 end
 
 end
@@ -923,6 +988,10 @@ lemma Scheme.opensRange_homOfLE_sup_eq_top {T V W : X.Opens} (hV : V ≤ T) (hW 
     (h : T ≤ V ⊔ W) : (X.homOfLE hV).opensRange ⊔ (X.homOfLE hW).opensRange = ⊤ := by
   simpa only [Scheme.opensRange_homOfLE, ← Scheme.Hom.preimage_sup, Scheme.Opens.ι_preimage_self,
     top_le_iff] using T.ι.preimage_mono h
+
+/-- The inclusion of the open subscheme `⊤` is an isomorphism. -/
+instance Scheme.Opens.isIso_ι_top : IsIso (⊤ : X.Opens).ι :=
+  X.topIso.isIso_hom
 
 /-- Intersecting a fixed open with two nested opens preserves their inclusion. -/
 theorem Scheme.Opens.ι_image_preimage_mono {V W : X.Opens} (h : W ≤ V) (T : X.Opens) :

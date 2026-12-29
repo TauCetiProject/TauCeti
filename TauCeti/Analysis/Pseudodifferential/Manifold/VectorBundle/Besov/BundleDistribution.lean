@@ -41,10 +41,11 @@ spaces `𝒞^s = B^s_{∞,∞}`, and for positive non-integer `s = k + α` the H
   of every `C^{j,α}` section of `E`, not only of the smooth ones, to the distributional section of a
   `C^{k,α'}` section of `F` whenever `k + α' + m ≤ j + α`
   (`MemHolderSection.exists_memHolderSection_ofSection_eq_extendBundleDistributionCLM`, in the
-  namespace `TauCeti.FiniteBundleAtlas`). If `P` is elliptic and `P u` is the distributional
-  section of a `C^{k,α}` section of `F`, then `u` is the distributional section of a `C^{j,α}`
-  section of `E` (`exists_memHolderSection_ofSection_eq_of_extendBundleDistributionCLM_eq`, in the
-  namespace `TauCeti.IsSectionClassicalElliptic`).
+  namespace `TauCeti.FiniteBundleAtlas`). If `P` is elliptic, `P u` is the distributional
+  section of a `C^{k,α'}` section of `F` and `j + α ≤ k + α' + m`, then `u` is the distributional
+  section of a `C^{j,α}` section of `E`
+  (`exists_memHolderSection_ofSection_eq_of_extendBundleDistributionCLM_eq`, in the namespace
+  `TauCeti.IsSectionClassicalElliptic`).
 * On a compact manifold, the action of `P` as a **bounded operator** from the Besov space
   `B^s_{p,q}` of a square chart partition `A` of the dual-density bundle of `E` to the Besov space
   `B^{s - m}_{p,q}` of one `B` of `F`
@@ -516,26 +517,29 @@ namespace IsSectionClassicalElliptic
 omit [Fact (1 ≤ p)] [Fact (1 ≤ q)] in
 /-- **The Schauder theorem for distributional sections on compact manifolds.** Let `A` and `A'` be
 finite bundle atlases of `E` and `F`, so that `M` is compact, and let `P : Γ(E) → Γ(F)` be an
-elliptic classical pseudodifferential operator of integer order `m = j - k`. For `0 < α < 1`, if the
-image `P u` of a distributional section `u` of `E` is the distributional section of a `C^{k,α}`
-section `f` of `F`, then `u` is the distributional section of a `C^{j,α}` section of `E`. -/
+elliptic classical pseudodifferential operator of order `m`. For exponents `0 < α, α' < 1` and
+natural numbers `j`, `k` with `j + α ≤ k + α' + m`, if the image `P u` of a distributional section
+`u` of `E` is the distributional section of a `C^{k,α'}` section `f` of `F`, then `u` is the
+distributional section of a `C^{j,α}` section of `E`. For an operator of integer order `m = j - k`
+one can take `α' = α`. -/
 theorem exists_memHolderSection_ofSection_eq_of_extendBundleDistributionCLM_eq
     (A : FiniteBundleAtlas (CoordinateSpace n) M V E)
     {A' : FiniteBundleAtlas (CoordinateSpace n) M W F}
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hPe : IsSectionClassicalElliptic m P)
-    (hkj : (k : ℝ) + m = j) (hα0 : 0 < α) (hα1 : α < 1)
-    {u : BundleDistribution 𝓘(ℝ, CoordinateSpace n) M V E} {f : ∀ x, F x}
-    (hf : A'.MemHolderSection k α f)
+    {α' : ℝ≥0} (hm : (j : ℝ) + α ≤ k + α' + m) (hα0 : 0 < α) (hα1 : α < 1) (hα0' : 0 < α')
+    (hα1' : α' < 1) {u : BundleDistribution 𝓘(ℝ, CoordinateSpace n) M V E} {f : ∀ x, F x}
+    (hf : A'.MemHolderSection k α' f)
     (hPu : (sectionPseudodifferentialCLM P hP).extendBundleDistributionCLM u =
       BundleDistribution.ofSection 𝓘(ℝ, CoordinateSpace n) W f) :
     ∃ w : ∀ x, E x, A.MemHolderSection j α w ∧
       BundleDistribution.ofSection 𝓘(ℝ, CoordinateSpace n) V w = u := by
   let φ : ContDiffBump (0 : CoordinateSpace n) := default
   refine (FiniteBundleAtlas.exists_memHolderSection_ofSection_eq_iff_forall_isLocallyMemBesovAt A
-    φ hα0 hα1).2 fun x ↦ hPe.isLocallyMemBesovAt_of_extendBundleDistributionCLM hP ?_
-  rw [show (j + α : ℝ) - m = k + α by linarith, hPu]
+    φ hα0 hα1).2 fun x ↦ (hPe.isLocallyMemBesovAt_of_extendBundleDistributionCLM hP
+      (s := k + α' + m) ?_).mono hm le_rfl
+  rw [add_sub_cancel_right, hPu]
   exact (FiniteBundleAtlas.exists_memHolderSection_ofSection_eq_iff_forall_isLocallyMemBesovAt A'
-    φ hα0 hα1).1 ⟨f, hf, rfl⟩ x
+    φ hα0' hα1').1 ⟨f, hf, rfl⟩ x
 
 end IsSectionClassicalElliptic
 

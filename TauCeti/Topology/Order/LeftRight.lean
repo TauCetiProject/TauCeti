@@ -93,6 +93,9 @@ decreases to `t`, and to `Iio t` as `u` increases to `t`.
 * `TopologicalSpace.exists_countable_dense_forall_nhdsGT_eq_bot_mem`: every second countable linear
   order with the order topology has a countable dense set containing the points isolated on the
   right.
+* `TopologicalSpace.exists_countable_forall_isOpen_biSup_inter_eq`: in a second countable linear
+  order, one countable set `S` is such that the supremum over any open set `U` of any function
+  into a complete linear order that is right-continuous on `U` equals its supremum over `S ∩ U`.
 * `TauCeti.le_of_forall_rat_add_le`: a function right-continuous at `t + h` that does not
   increase along rational increments from `t` does not increase along the real increment `h`.
 -/
@@ -503,6 +506,23 @@ theorem TopologicalSpace.exists_countable_dense_forall_nhdsGT_eq_bot_mem (ι : T
   let ⟨D, hDc, hD⟩ := exists_countable_dense ι
   ⟨D ∪ {t | 𝓝[>] t = ⊥}, hDc.union countable_setOfPred_isolated_right,
     hD.mono subset_union_left, fun _ ht ↦ Or.inr ht⟩
+
+/-- In a second countable linear order with the order topology, there is a countable set `S` such
+that for every open set `U` and every function `g` into a complete linear order with closed lower
+rays that is right-continuous at every point of `U`, the supremum of `g` over `U` equals its
+supremum over `S ∩ U`. -/
+theorem TopologicalSpace.exists_countable_forall_isOpen_biSup_inter_eq {ι α : Type*}
+    [LinearOrder ι] [TopologicalSpace ι] [OrderTopology ι] [SecondCountableTopology ι]
+    [CompleteLinearOrder α] [TopologicalSpace α] [ClosedIicTopology α] :
+    ∃ S : Set ι, S.Countable ∧ ∀ ⦃U : Set ι⦄, IsOpen U → ∀ ⦃g : ι → α⦄,
+      (∀ t ∈ U, ContinuousWithinAt g (Ioi t) t) → ⨆ s ∈ S ∩ U, g s = ⨆ t ∈ U, g t := by
+  obtain ⟨S, hSc, hS, hiso⟩ := exists_countable_dense_forall_nhdsGT_eq_bot_mem ι
+  refine ⟨S, hSc, fun U hU g hg ↦ le_antisymm (biSup_mono fun _ hs ↦ hs.2) ?_⟩
+  refine iSup₂_le fun t ht ↦ le_of_forall_lt fun a ha ↦ ?_
+  -- right-continuity of `x ↦ (g x, x)` at `t` gives a point of `S` in `U` where `g` exceeds `a`
+  obtain ⟨s, hsS, -, has, hsU⟩ := hS.exists_mem_Ici_apply_mem (hiso t)
+    ((hg t ht).prodMk continuousWithinAt_id) (prod_mem_nhds (Ioi_mem_nhds ha) (hU.mem_nhds ht))
+  exact has.trans_le (le_biSup g ⟨hsS, hsU⟩)
 
 end OpenTarget
 
