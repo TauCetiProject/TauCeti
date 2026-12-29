@@ -294,6 +294,7 @@ theorem _root_.Subring.le_toSubring_fractionSubalgebra {A : Subring L} :
 open scoped Pointwise in
 /-- If `g ∈ F` is a unit of `L`, then `g` and its power `g ^ n`, for `n ≠ 0`, give the same chart of
 the blowups of `F` and of `F ^ n`. -/
+@[simp]
 theorem fractionSubalgebra_pow_singleton {g : B} (hgF : g ∈ F) (hg : IsUnit (algebraMap B L g))
     {n : ℕ} (hn : n ≠ 0) :
     fractionSubalgebra C (F ^ n) {g ^ n} L = fractionSubalgebra C F {g} L := by

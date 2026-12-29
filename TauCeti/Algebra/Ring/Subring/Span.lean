@@ -15,9 +15,9 @@ public import Mathlib.LinearAlgebra.Span.Basic
 For subrings `A ≤ S` of a ring `R`, the span over `S` of the `A`-span of a subset of an `R`-module
 is its span over `S`.
 
-For a subring `S` of a field `K`, the `S`-submodule of `K` spanned by a nonzero element `g` consists
-of the elements `f` with `f / g ∈ S`. So `g ∈ M` generates the `S`-submodule of `K` spanned by a
-subset `M` exactly when `S` contains all quotients `f / g` with `f ∈ M`.
+For a subring `S` of a division ring `K`, the `S`-submodule of `K` spanned by a nonzero element `g`
+consists of the elements `f` with `f / g ∈ S`. So `g ∈ M` generates the `S`-submodule of `K` spanned
+by a subset `M` exactly when `S` contains all quotients `f / g` with `f ∈ M`.
 
 ## Main results
 
@@ -34,16 +34,17 @@ open Submodule
 namespace Subring
 
 /-- The span over a larger subring `S` of the span over `A` of a set is its span over `S`. -/
+@[simp]
 theorem span_span_of_le {R V : Type*} [Ring R] [AddCommGroup V] [Module R V] {A S : Subring R}
     (h : A ≤ S) (s : Set V) : span S (span A s : Set V) = span S s := by
   let := Module.compHom S (inclusion h)
   have : IsScalarTower A S V := ⟨fun a b v ↦ mul_smul (a : R) (b : R) v⟩
   exact span_span_of_tower A S s
 
-variable {K : Type*} [Field K] {S : Subring K} {M : Set K} {f g : K}
+variable {K : Type*} [DivisionRing K] {S : Subring K} {M : Set K} {f g : K}
 
-/-- For a nonzero element `g` of a field, the `S`-submodule spanned by `g` consists of the elements
-`f` with `f / g ∈ S`. -/
+/-- For a nonzero element `g` of a division ring, the `S`-submodule spanned by `g` consists of the
+elements `f` with `f / g ∈ S`. -/
 theorem mem_span_singleton_iff_div_mem (hg : g ≠ 0) : f ∈ span S {g} ↔ f / g ∈ S := by
   simp [mem_span_singleton, smul_def, ← eq_div_iff hg]
 
