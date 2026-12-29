@@ -84,10 +84,6 @@ def changeStructure : EmbeddedPseudoholomorphicCurve J' where
 theorem toFun_changeStructure : (C.changeStructure h).toFun = C.toFun :=
   (rfl)
 
-/-- The two curves have the same image. -/
-theorem range_toFun_changeStructure : range (C.changeStructure h).toFun = range C.toFun :=
-  (rfl)
-
 @[simp]
 theorem homologyClass_changeStructure :
     (C.changeStructure h).homologyClass = C.homologyClass := by
@@ -119,7 +115,7 @@ theorem IsEmbeddedPseudoholomorphicImage.of_eqOn (hS : IsEmbeddedPseudoholomorph
     IsEmbeddedPseudoholomorphicImage J' S := by
   obtain ⟨C, rfl⟩ := isEmbeddedPseudoholomorphicImage_iff.1 hS
   exact isEmbeddedPseudoholomorphicImage_iff.2
-    ⟨C.changeStructure h, C.range_toFun_changeStructure h⟩
+    ⟨C.changeStructure h, congrArg range (C.toFun_changeStructure h)⟩
 
 /-- Whether `S` is an embedded pseudoholomorphic image depends only on the almost complex structure
 at the points of `S`. -/
@@ -135,8 +131,10 @@ theorem embeddedCurveClass_eq_of_eqOn [T2Space X]
     embeddedCurveClass J' S = embeddedCurveClass J S := by
   by_cases hS : IsEmbeddedPseudoholomorphicImage J S
   · obtain ⟨C, rfl⟩ := isEmbeddedPseudoholomorphicImage_iff.1 hS
+    have hr : range (C.changeStructure h).toFun = range C.toFun :=
+      congrArg range (C.toFun_changeStructure h)
     rw [embeddedCurveClass_range, ← C.homologyClass_changeStructure h, ← embeddedCurveClass_range,
-      C.range_toFun_changeStructure h]
+      hr]
   · rw [embeddedCurveClass_of_not hS,
       embeddedCurveClass_of_not ((isEmbeddedPseudoholomorphicImage_iff_of_eqOn h).not.2 hS)]
 
@@ -145,8 +143,8 @@ private theorem mem_squareZeroTorusImages_of_eqOn [T2Space X] {B : IntersectionF
     (hS : S ∈ squareZeroTorusImages J B) (h : ∀ y ∈ S, J'.toEndomorphism y = J.toEndomorphism y) :
     S ∈ squareZeroTorusImages J' B := by
   obtain ⟨⟨C, rfl, hg⟩, hsq⟩ := mem_squareZeroTorusImages.1 hS
-  refine mem_squareZeroTorusImages.2 ⟨⟨C.changeStructure h, C.range_toFun_changeStructure h,
-    (C.genus_changeStructure h).trans hg⟩, ?_⟩
+  refine mem_squareZeroTorusImages.2 ⟨⟨C.changeStructure h,
+    congrArg range (C.toFun_changeStructure h), (C.genus_changeStructure h).trans hg⟩, ?_⟩
   rwa [embeddedCurveClass_eq_of_eqOn h]
 
 /-- **Whether an image is a square-zero torus** for a given intersection form depends only on the
@@ -187,10 +185,9 @@ with `J` along the curve. -/
 private theorem EmbeddedPseudoholomorphicCurve.isPseudoholomorphic_toSmoothEmbedding_of_eqOn
     (C : EmbeddedPseudoholomorphicCurve J)
     (h : ∀ y ∈ range C.toFun, J'.toEndomorphism y = J.toEndomorphism y) :
-    IsPseudoholomorphic (ofComplexManifold ℂ C.carrier) J' C.toSmoothEmbedding :=
-  isPseudoholomorphic_iff.2 fun x ↦
-    (C.isPseudoholomorphic_toSmoothEmbedding.isPseudoholomorphicAt x).congr_target
-      (h _ (by simp)).symm
+    IsPseudoholomorphic (ofComplexManifold ℂ C.carrier) J' C.toSmoothEmbedding := by
+  rw [C.coe_toSmoothEmbedding]
+  exact (C.changeStructure h).isPseudoholomorphic
 
 /-- The curve `C` for the structure `J'` is the curve of its smooth embedding. -/
 private theorem EmbeddedPseudoholomorphicCurve.changeStructure_eq_ofSmoothEmbedding
@@ -255,9 +252,11 @@ theorem apply_self_sub_apply_canonicalClass_eq_of_eqOn (G' : Type) [NormedAddCom
         BJ (J.canonicalClass G' hE) (embeddedCurveClass J S) := by
   by_cases hS : IsEmbeddedPseudoholomorphicImage J S
   · obtain ⟨C, rfl⟩ := isEmbeddedPseudoholomorphicImage_iff.1 hS
+    have hr : range (C.changeStructure h).toFun = range C.toFun :=
+      congrArg range (C.toFun_changeStructure h)
     have h' := (C.changeStructure h).eulerChar_add_two_mul_normalChernNumber_eq_sub G' hE
-    rw [C.normalChernNumber_changeStructure, ← embeddedCurveClass_range,
-      C.range_toFun_changeStructure, C.eulerChar_changeStructure] at h'
+    rw [C.normalChernNumber_changeStructure, ← embeddedCurveClass_range, hr,
+      C.eulerChar_changeStructure] at h'
     rw [← h', embeddedCurveClass_range]
     exact C.eulerChar_add_two_mul_normalChernNumber_eq_sub G' hE
   · simp [embeddedCurveClass_of_not hS,

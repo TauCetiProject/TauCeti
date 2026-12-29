@@ -156,9 +156,8 @@ private theorem exists_compatible_mem_nhds_isRegularThrough (h₀ : σ.Compatibl
   by_cases hind : 2 * ({i | y i ∈ S}.ncard : ℤ) =
       B⟪J⟫ (embeddedCurveClass J S) (embeddedCurveClass J S) -
         B⟪J⟫ (J.canonicalClass G' hE) (embeddedCurveClass J S)
-  · obtain ⟨C, rfl⟩ := isEmbeddedPseudoholomorphicImage_iff.1 hS
-    choose x hx using fun i : {i // y i ∈ range C.toFun} ↦ i.property
-    have hxy : C.toFun ∘ x = fun i : {i // y i ∈ range C.toFun} ↦ y i := funext hx
+  · obtain ⟨C, x, rfl, hxy, -⟩ := hS.exists_embeddedCurveIncidenceSign_eq hE
+      (y := fun i : {i // y i ∈ S} ↦ y i) fun i ↦ i.property
     have hxi : Injective x := .of_comp (f := C.toFun) (hxy ▸ hy.comp Subtype.val_injective)
     rw [embeddedCurveClass_range, Set.ncard_ofPred] at hind
     obtain ⟨J', hJ', hσ, hJ'O, hval, hne⟩ :=
