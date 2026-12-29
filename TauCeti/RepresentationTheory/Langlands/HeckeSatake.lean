@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Artin
 public import TauCeti.RepresentationTheory.Langlands.FrobeniusSatake
-import TauCeti.NumberTheory.ClassFieldTheory.GlobalExistence.Existence
+import TauCeti.NumberTheory.ClassFieldTheory.ClassFields.RayClassField
 import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.FiniteOrder
 
 /-!
@@ -160,12 +160,10 @@ theorem eq_of_eventually_heckeSatake_eq {s t : Multiset (HeckeCharacter K × ℕ
     apply HeckeCharacter.isOpen_ker_of_isFiniteOrder (χ := p.val.1)
     exact (mem_add.mp (mem_toFinset.mp p.property)).elim (hs _) (ht _)
   obtain ⟨𝔪, h𝔪⟩ := exists_raySubgroup_le_of_isOpen U hopen
-  obtain ⟨V, hV, hnorm⟩ := globalAbelianExistence (isOpen_raySubgroup 𝔪)
-  let _ : IsAbelianGalois K (classField K V) := isAbelianGalois_classField_iff.mpr hV
   have hlift (p : HeckeCharacter K × ℕ) (hp : p ∈ s + t) :
-      p.1 ∈ Set.range (HeckeCharacter.ofArtin (K := K) (L := classField K V)) := by
+      p.1 ∈ Set.range (HeckeCharacter.ofArtin (K := K) (L := rayClassField 𝔪)) := by
     rw [HeckeCharacter.mem_range_ofArtin_iff, ker_ideleClassArtinMap,
-      ← globalNormSubgroup_eq_range_classField, hnorm]
+      range_ideleClassNormMap_rayClassField]
     exact h𝔪.trans (iInf_le N ⟨p, mem_toFinset.mpr hp⟩)
   exact eq_of_eventually_heckeSatake_eq_of_mem_range
     (fun p hp ↦ hlift p (mem_add.mpr (.inl hp)))
