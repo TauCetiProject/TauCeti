@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.FormalGroup.LubinTate.DivisionField
 public import TauCeti.NumberTheory.LocalField.Eisenstein.TotallyRamified
 public import TauCeti.RingTheory.Norm.Units
+import TauCeti.FieldTheory.IntermediateField.Adjoin.Defs
 import TauCeti.RingTheory.Norm.Basic
 
 /-!
@@ -39,6 +40,8 @@ polynomial. This file draws the two consequences of that Eisenstein equation.
 * `TauCeti.IsLubinTatePolynomial.norm_neg_eq_of_adjoin_eq_top`: the norm of `-t` from `K(t)` to
   `K` is `π`.
 * `TauCeti.IsLubinTatePolynomial.mem_normGroup_of_adjoin_eq_top`: `π` is a norm from `K(t)`.
+* `TauCeti.IsLubinTatePolynomial.mem_normGroup_divisionField`: `π` is a norm from every division
+  field, when `O` is complete.
 * `TauCeti.IsLubinTatePolynomial.isTotallyRamified_of_adjoin_eq_top`,
   `TauCeti.IsLubinTatePolynomial.ramificationIndex_eq_of_adjoin_eq_top`: over a nonarchimedean
   local field, `K(t)` is totally ramified with ramification index `(q - 1) q ^ (m - 1)`.
@@ -102,6 +105,32 @@ theorem mem_normGroup_of_adjoin_eq_top (hπ : Irreducible π)
     (ht' : aeval t (f.comp^[m - 1] X) ≠ 0) (hgen : K⟮t⟯ = ⊤) {ϖ : Kˣ}
     (hϖ : (ϖ : K) = algebraMap O K π) : ϖ ∈ normGroup K L :=
   mem_normGroup_of_norm_eq ((norm_neg_eq_of_adjoin_eq_top hπ hf ht ht' hgen).trans hϖ.symm)
+
+open IntermediateField LubinTate in
+variable (L) in
+/-- **`π` is a norm from every division field.** For a Lubin–Tate polynomial `f` for a uniformizer
+`π` of a complete discrete valuation ring, every `ϖ ∈ Kˣ` equal to `π` is a norm from the `m`-th
+division field of `f` in any extension `L/K`. -/
+theorem mem_normGroup_divisionField [IsAdicComplete (maximalIdeal O) O] (hπ : Irreducible π)
+    (hf : IsLubinTatePolynomial π (Nat.card (ResidueField O)) f) {ϖ : Kˣ}
+    (hϖ : (ϖ : K) = algebraMap O K π) (m : ℕ) : ϖ ∈ normGroup K (divisionField K L f m) := by
+  induction m with
+  | zero =>
+    have h : Module.finrank K (divisionField K L f 0) = 1 := by
+      rw [divisionField_zero, IntermediateField.finrank_bot]
+    rw [normGroup_eq_top_of_finrank_eq_one h]
+    exact Subgroup.mem_top ϖ
+  | succ m ih =>
+    by_cases H : ∃ t : L, aeval t (f.comp^[m + 1] X) = 0 ∧ aeval t (f.comp^[m] X) ≠ 0
+    · obtain ⟨t, ht, ht'⟩ := H
+      rw [hf.divisionField_eq_adjoin_simple K hπ ht ht']
+      have hgen (n : ℕ) : aeval (AdjoinSimple.gen K t) (f.comp^[n] X) = 0 ↔
+          aeval t (f.comp^[n] X) = 0 := by
+        rw [← ZeroMemClass.coe_eq_zero, ← IntermediateField.aeval_coe, AdjoinSimple.coe_gen]
+      exact mem_normGroup_of_adjoin_eq_top (m := m + 1) hπ hf ((hgen _).mpr ht)
+        ((hgen _).not.mpr ht') (adjoin_adjoinSimple_gen_eq_top t) hϖ
+    · push Not at H
+      rwa [hf.divisionField_succ_eq_of_forall K H]
 
 end Norm
 

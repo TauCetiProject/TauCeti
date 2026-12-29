@@ -8,6 +8,8 @@ module
 public import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
 public import Mathlib.Algebra.BigOperators.NatAntidiagonal
 public import Mathlib.Algebra.Module.Defs
+public import Mathlib.Algebra.Group.Nat.Even
+public import Mathlib.Data.Nat.ModEq
 public import Mathlib.Order.Interval.Finset.Nat
 import Mathlib.Algebra.BigOperators.GroupWithZero.Action
 import Mathlib.Algebra.BigOperators.Intervals
@@ -25,7 +27,9 @@ This associativity of the antidiagonal convolution is what makes a comultiplicat
 
 A sum over `i + j = n k` whose terms vanish unless `n` divides `i` (and hence `j`) is a sum over
 `i + j = k`, by the substitution `(i, j) ↦ (n i, n j)`. A sum over `i + j = n` whose terms vanish
-unless `j` is even is a sum over `k ≤ n / 2`, by the substitution `k ↦ (n - 2k, 2k)`.
+unless `j` is even is a sum over `k ≤ n / 2`, by the substitution `k ↦ (n - 2k, 2k)`. A sum over
+`i + j = n` with `i` even of terms depending only on `j` is a sum over the `j ≤ n` congruent to `n`
+modulo `2`.
 
 A sum over `a < k < b`, where `b = a + m + 2`, whose terms depend on `k - a` and `b - k` is a sum
 over `i + j = m`, by the substitution `i = k - a - 1`, `j = b - k - 1`.
@@ -61,6 +65,8 @@ equations of a formal inverse, the first part is `e`.
   `i + j = k`.
 * `Finset.Nat.sum_antidiagonal_eq_sum_range_two_mul`: a sum over `i + j = n` supported on even `j`
   as a sum over `k ≤ n / 2`.
+* `Finset.Nat.sum_antidiagonal_filter_even_eq_sum_range_filter_modEq`: a sum over `i + j = n` with
+  `i` even of terms in `j` as a sum over the `j ≤ n` of the parity of `n`.
 * `Finset.Nat.natCast_add_one_smul_sum_antidiagonal_succ`: the weighted split of a sum over
   `i + j = k + 1`.
 * `Finset.Nat.prod_antidiagonal_eq_prod_range_mul_prod_Ico_mul_prod_range`: the split of a product
@@ -189,6 +195,23 @@ theorem sum_antidiagonal_eq_sum_range_two_mul [AddCommMonoid M] (n : ℕ) {f : �
   rw [← sum_antidiagonal_swap, sum_antidiagonal_eq_sum_range_succ_mk]
   exact sum_range_succ_eq_sum_two_mul fun k hk ↦
     hf _ (mem_antidiagonal.2 (Nat.sub_add_cancel hk)) (by simp)
+
+/-- **A sum over `i + j = n` restricted to even `i`** of terms depending only on `j` is the sum over
+the `j ≤ n` congruent to `n` modulo `2`. -/
+theorem sum_antidiagonal_filter_even_eq_sum_range_filter_modEq [AddCommMonoid M] (f : ℕ → M)
+    (n : ℕ) :
+    ∑ p ∈ antidiagonal n with Even p.1, f p.2 = ∑ j ∈ range (n + 1) with j ≡ n [MOD 2], f j := by
+  refine sum_nbij' (fun p ↦ p.2) (fun j ↦ (n - j, j)) ?_ ?_ ?_ ?_ fun _ _ ↦ rfl
+  · rintro ⟨a, b⟩ h
+    simp only [mem_filter, mem_antidiagonal, mem_range] at h ⊢
+    grind [Nat.ModEq]
+  · intro j h
+    simp only [mem_filter, mem_antidiagonal, mem_range] at h ⊢
+    grind [Nat.ModEq]
+  · rintro ⟨a, b⟩ h
+    simp only [mem_filter, mem_antidiagonal] at h
+    exact Prod.ext (by dsimp only; omega) rfl
+  · simp
 
 /-- Weighting the terms `f (i, j)` with `i + j = k + 1` by `k + 1 = i + j` splits their sum into
 the parts weighted by `i` and by `j`, reindexed over `i + j = k`:
