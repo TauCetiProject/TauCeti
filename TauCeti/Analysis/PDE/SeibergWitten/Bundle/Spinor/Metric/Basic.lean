@@ -449,11 +449,11 @@ theorem contMDiff_spinorComplexStructure :
   exact contMDiff_smulIEquiv_bundle (G := S⁺⁻)
     (W := s.halfSpinorBundle o hQ b ρ hρ 1 ×ᵇ s.halfSpinorBundle o hQ b ρ hρ (-(1 : ℂ)))
 
-/-- A smooth section `ψ` of `W⁺` is a smooth section `(ψ, 0)` of the spinor bundle. -/
-theorem contMDiff_positiveSpinor {ψ : Π y, s.halfSpinorBundle o hQ b ρ hρ 1 y}
-    (hψ : ContMDiff IB (IB.prod 𝓘(ℝ, o.HalfSpinModel hQ b ρ hρ 1)) ∞
+/-- A `C^n` section `ψ` of `W⁺` is a `C^n` section `(ψ, 0)` of the spinor bundle. -/
+theorem contMDiff_positiveSpinor {n : ℕ∞ω} {ψ : Π y, s.halfSpinorBundle o hQ b ρ hρ 1 y}
+    (hψ : ContMDiff IB (IB.prod 𝓘(ℝ, o.HalfSpinModel hQ b ρ hρ 1)) n
       (fun y ↦ TotalSpace.mk' (o.HalfSpinModel hQ b ρ hρ 1) y (ψ y))) :
-    ContMDiff IB (IB.prod 𝓘(ℝ, S⁺⁻)) ∞
+    ContMDiff IB (IB.prod 𝓘(ℝ, S⁺⁻)) n
       (fun y ↦ TotalSpace.mk' S⁺⁻ y (s.positiveSpinor o hQ b ρ hρ IB y (ψ y))) := by
   refine fun x ↦ s.contMDiffAt_section_metricSpinorBundle_iff.2 ?_
   simp only [spinorComponents_positiveSpinor]

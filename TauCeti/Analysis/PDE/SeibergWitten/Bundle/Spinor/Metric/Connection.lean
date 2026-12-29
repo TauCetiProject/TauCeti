@@ -183,8 +183,8 @@ theorem isMetricCompatible_metricSpinorConnection (hcov : cov.IsMetricCompatible
   -- the product rule of `isMetricCompatible_withFiberMetric_iff`, that sum is the metric
   -- `spinorMetric` of the spinor bundle and the connection is the `Spinᶜ` connection; folding back
   -- gives compatibility of the connection on the copy carrying `spinorMetric`.
-  rw [isMetricCompatible_withFiberMetric_iff, ← s.spinorMetric_def, ← spinorCovariantDerivative_def,
-    ← isMetricCompatible_withFiberMetric_iff] at h
+  rw [isMetricCompatible_withFiberMetric_iff _ (by simp), ← s.spinorMetric_def,
+    ← spinorCovariantDerivative_def, ← isMetricCompatible_withFiberMetric_iff _ (by simp)] at h
   rw [metricSpinorConnection_def]
   exact h
 

@@ -118,17 +118,21 @@ theorem hom_withFiberMetric_apply [FiniteDimensional ℝ F] (g : ContinuousRiema
   (rfl)
 
 variable {cov} in
-/-- **Metric compatibility on the copy.** The connection on the copy of `V` carrying `g` is
-compatible with its inner product exactly when the original connection satisfies the product rule
-for `g`. -/
-theorem isMetricCompatible_withFiberMetric_iff [FiniteDimensional ℝ F]
-    (g : ContMDiffRiemannianMetric I ∞ F V) :
-    (cov.withFiberMetric g.toContinuousRiemannianMetric).IsMetricCompatible ↔
+/-- **Metric compatibility on the copy.** The connection on the copy of `V` carrying a `C¹` metric
+`g` is compatible with its inner product exactly when the original connection satisfies the product
+rule for `g`. -/
+theorem isMetricCompatible_withFiberMetric_iff [FiniteDimensional ℝ F] {n : ℕ∞ω}
+    (g : ContMDiffRiemannianMetric I n F V) (hn : 1 ≤ n) :
+    (letI : IsContMDiffRiemannianBundle I 1 F (WithFiberMetric g.toContinuousRiemannianMetric) :=
+        .of_le hn;
+      (cov.withFiberMetric g.toContinuousRiemannianMetric).IsMetricCompatible) ↔
       ∀ {x : M} {X : Π x, TangentSpace I x} {σ τ : (x : M) → V x},
         MDiffAt (T% X) x → MDiffAt (T% σ) x → MDiffAt (T% τ) x →
         mvfderiv I (fun y ↦ g.inner y (σ y) (τ y)) x (X x) =
           g.inner x (cov σ x (X x)) (τ x) + g.inner x (σ x) (cov τ x (X x)) := by
   -- The inner product of the copy is `g` by definition, and the two bundles have the same sections.
+  let _ : IsContMDiffRiemannianBundle I 1 F (WithFiberMetric g.toContinuousRiemannianMetric) :=
+    .of_le hn
   rw [isMetricCompatible_iff]
   rfl
 
@@ -163,7 +167,7 @@ theorem IsMetricCompatible.prod_withFiberMetric
     (h₂ : (cov₂.withFiberMetric g₂.toContinuousRiemannianMetric).IsMetricCompatible) :
     ((cov₁.prod cov₂).withFiberMetric
       (g₁.prod g₂).toContinuousRiemannianMetric).IsMetricCompatible := by
-  rw [isMetricCompatible_withFiberMetric_iff] at h₁ h₂ ⊢
+  rw [isMetricCompatible_withFiberMetric_iff _ (by simp)] at h₁ h₂ ⊢
   intro x X σ τ hX hσ hτ
   rw [Bundle.mdifferentiableAt_section_prod_iff] at hσ hτ
   simp only [ContMDiffRiemannianMetric.prod_inner, prod_apply]
@@ -190,8 +194,8 @@ theorem IsMetricCompatible.prod (h₁ : cov₁.IsMetricCompatible) (h₂ : cov�
       ((ContMDiffRiemannianMetric.ofInnerProductSpace IB ∞ F₁ E₁).prod
         (.ofInnerProductSpace IB ∞ F₂ E₂)).toContinuousRiemannianMetric).IsMetricCompatible := by
   refine IsMetricCompatible.prod_withFiberMetric
-    ((isMetricCompatible_withFiberMetric_iff _).2 fun {_ X _ _} _ hσ hτ ↦ ?_)
-    ((isMetricCompatible_withFiberMetric_iff _).2 fun {_ X _ _} _ hσ hτ ↦ ?_)
+    ((isMetricCompatible_withFiberMetric_iff _ (by simp)).2 fun {_ X _ _} _ hσ hτ ↦ ?_)
+    ((isMetricCompatible_withFiberMetric_iff _ (by simp)).2 fun {_ X _ _} _ hσ hτ ↦ ?_)
   · simpa only [ContMDiffRiemannianMetric.ofInnerProductSpace_inner] using
       h₁.mvfderiv_inner_eq X hσ hτ
   · simpa only [ContMDiffRiemannianMetric.ofInnerProductSpace_inner] using
