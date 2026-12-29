@@ -8,6 +8,8 @@ module
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import Mathlib.RingTheory.SimpleModule.Basic
 public import TauCeti.RingTheory.TwoSidedIdeal.Quotient
+public import TauCeti.Logic.Equiv.Basic
+public import TauCeti.Order.Hom.Set
 import TauCeti.RingTheory.Ideal.Maps
 
 /-!
@@ -114,27 +116,32 @@ two-sided ideals. Its inverse takes the image of an ideal containing the kernel.
 def Idempotents.quotientOrderIso (I : Idempotents A) :
     Idempotents (A ⧸ I.val) ≃o Set.Ici I :=
   let q := Quotient.comapMkRelIso I.val
-  { toFun J := ⟨⟨(q J.val).val, asIdeal_mul_self_of_map_mk (q J.val).property I.property (by
-        rw [← Quotient.comapMkRelIso_symm_apply, OrderIso.symm_apply_apply]
-        exact J.property)⟩, (q J.val).property⟩
-    invFun K := ⟨q.symm ⟨K.val.val, K.property⟩, by
-      rw [Quotient.comapMkRelIso_symm_apply, Quotient.asIdeal_map_mk]
-      let f := Ideal.Quotient.mk I.val.asIdeal
-      exact (Ideal.map_mul_of_surjective (f := f) Ideal.Quotient.mk_surjective
-        K.val.val.asIdeal K.val.val.asIdeal).symm.trans (congrArg (Ideal.map f) K.val.property)⟩
-    left_inv J := Subtype.ext (q.symm_apply_apply J.val)
-    right_inv K := by
-      have h := q.apply_symm_apply ⟨K.val.val, K.property⟩
-      exact Subtype.ext (Subtype.ext (congrArg (fun L : Set.Ici I.val ↦ L.val) h))
-    map_rel_iff' := q.le_iff_le }
+  let e : {K : Set.Ici I.val // K.val.asIdeal * K.val.asIdeal = K.val.asIdeal} ≃o
+      Idempotents (A ⧸ I.val) := q.symm.subtypeEquiv fun K ↦ by
+    rw [Quotient.comapMkRelIso_symm_apply]
+    refine ⟨fun h ↦ ?_, asIdeal_mul_self_of_map_mk K.property I.property⟩
+    rw [Quotient.asIdeal_map_mk]
+    let f := Ideal.Quotient.mk I.val.asIdeal
+    exact (Ideal.map_mul_of_surjective (f := f) Ideal.Quotient.mk_surjective
+      K.val.asIdeal K.val.asIdeal).symm.trans (congrArg (Ideal.map f) h)
+  e.symm.trans
+    { toEquiv := Equiv.subtypeSubtypeComm (fun _ _ ↦ Iff.rfl) (fun _ _ ↦ Iff.rfl)
+      map_rel_iff' := by
+        intro K L
+        simp only [← Subtype.coe_le_coe, Equiv.coe_coe_subtypeSubtypeComm_apply] }
 
 @[simp] theorem Idempotents.quotientOrderIso_apply (I : Idempotents A)
     (J : Idempotents (A ⧸ I.val)) :
-    (I.quotientOrderIso J).val.val = J.val.comap (Quotient.mk I.val) :=
-  Quotient.comapMkRelIso_apply I.val J.val
+    (I.quotientOrderIso J).val.val = J.val.comap (Quotient.mk I.val) := by
+  rw [quotientOrderIso, OrderIso.trans_apply, ← OrderIso.coe_toEquiv]
+  simp only [Equiv.coe_coe_subtypeSubtypeComm_apply, OrderIso.subtypeEquiv_symm_apply_coe,
+    OrderIso.symm_symm, Quotient.comapMkRelIso_apply]
 
 @[simp] theorem Idempotents.quotientOrderIso_symm_apply (I : Idempotents A) (K : Set.Ici I) :
-    (I.quotientOrderIso.symm K).val = K.val.val.map (Quotient.mk I.val) :=
-  Quotient.comapMkRelIso_symm_apply I.val ⟨K.val.val, K.property⟩
+    (I.quotientOrderIso.symm K).val = K.val.val.map (Quotient.mk I.val) := by
+  rw [quotientOrderIso, OrderIso.symm_trans_apply, OrderIso.symm_symm,
+    OrderIso.subtypeEquiv_apply_coe, Quotient.comapMkRelIso_symm_apply,
+    ← OrderIso.coe_toEquiv, OrderIso.toEquiv_symm]
+  simp only [Equiv.coe_coe_subtypeSubtypeComm_symm_apply]
 
 end TwoSidedIdeal
