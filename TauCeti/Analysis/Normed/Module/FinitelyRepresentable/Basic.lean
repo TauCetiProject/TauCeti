@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.Normed.Module.Completion
 public import TauCeti.Analysis.Normed.Module.BanachMazur
 public import TauCeti.Analysis.Normed.Operator.FiniteDimensional
-import TauCeti.Analysis.Normed.Operator.ContinuousLinearEquiv
 
 /-!
 # Finite representability
@@ -238,10 +237,8 @@ theorem FinitelyRepresentable.exists_banachMazurDist_lt (h : FinitelyRepresentab
   -- Embed `S` with distortion bounds `1 ± δ`, where `(1 + δ) / (1 - δ) < 1 + ε`, and
   -- compare `S` with the range of the embedding.
   obtain ⟨δ, hδ, hδε⟩ := exists_pos_mul_lt hε (ε + 2)
-  rw [mul_comm] at hδε
   obtain ⟨T, hT⟩ := h.exists_continuousLinearMap S hδ
-  obtain ⟨e, -⟩ := T.exists_equiv_range_norm_le (by nlinarith) (by positivity) hT
-  exact ⟨_, ⟨e⟩, T.banachMazurDist_range_lt_one_add hδ.le hε hδε hT⟩
+  exact ⟨_, T.nonempty_equiv_range_and_banachMazurDist_lt hδ.le hε hδε hT⟩
 
 end NontriviallyNormedField
 

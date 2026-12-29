@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import TauCeti.Analysis.Normed.Module.FinitelyRepresentable.Basic
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Family
-import TauCeti.Analysis.Normed.Operator.ContinuousLinearEquiv
 import TauCeti.Analysis.SpecialFunctions.Log.Bounds
 import TauCeti.LinearAlgebra.LinearIndependent.Sequence
 import TauCeti.Probability.Distributions.Uniform.Sphere.AlmostEuclidean
@@ -201,12 +200,10 @@ theorem exists_nat_forall_exists_banachMazurDist_lt {ε : ℝ} (hε : 0 < ε) :
     ∃ N : ℕ, ∀ (E : Type*) [NormedAddCommGroup E] [NormedSpace ℝ E], N ≤ finrank ℝ E →
       ∃ G : Submodule ℝ E, Nonempty (F ≃L[ℝ] G) ∧ banachMazurDist ℝ F G < 1 + ε := by
   obtain ⟨δ, hδ, hδε⟩ := exists_pos_mul_lt hε (ε + 2)
-  rw [mul_comm] at hδε
   obtain ⟨N, hN⟩ := dvoretzky_finite F hδ
   refine ⟨N, fun E _ _ hE ↦ ?_⟩
   obtain ⟨T, hT⟩ := hN E hE
-  obtain ⟨e, -⟩ := T.exists_equiv_range_norm_le (by nlinarith) (by positivity) hT
-  exact ⟨_, ⟨e⟩, T.banachMazurDist_range_lt_one_add hδ.le hε hδε hT⟩
+  exact ⟨_, T.nonempty_equiv_range_and_banachMazurDist_lt hδ.le hε hδε hT⟩
 
 /-- **Dvoretzky's theorem** for infinite-dimensional spaces: every real inner product space, such as
 `ℓ²`, is finitely representable in every infinite-dimensional real normed space `E`. Completeness of
