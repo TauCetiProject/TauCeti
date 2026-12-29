@@ -42,7 +42,8 @@ circle on which `G` acts through `χ`, and its fibres are those of its projectio
 * `TauCeti.CharacterCircle`: the unit circle with `G` acting through `χ`.
 * `TauCeti.OrbitCircle`: the space `X ×_χ U(1)`, with its points `TauCeti.OrbitCircle.mk`, which
   agree as described by `TauCeti.OrbitCircle.mk_eq_mk_iff`, the universal property
-  `TauCeti.OrbitCircle.lift` and the projection `TauCeti.OrbitCircle.proj`.
+  `TauCeti.OrbitCircle.lift`, continuous by `TauCeti.OrbitCircle.continuous_lift`, and the
+  projection `TauCeti.OrbitCircle.proj`.
 * `TauCeti.OrbitCircle.Fiber`: its fibres over `X ⧸ G`, with points `TauCeti.OrbitCircle.fiberMk`.
 * `TauCeti.OrbitCircle.fiberBundle`, `TauCeti.OrbitCircle.principalBundle`: for `χ` trivial on the
   stabilizers, the fibres form a principal circle bundle over `X ⧸ G`.
@@ -224,6 +225,13 @@ theorem isOpenQuotientMap_mk [ContinuousConstSMul G X] :
     IsOpenQuotientMap fun p : X × Circle ↦ mk χ p.1 p.2 :=
   (MulAction.isOpenQuotientMap_quotientMk (T := X × CharacterCircle χ) (Γ := G)).comp
     ((Homeomorph.refl X).prodCongr (CharacterCircle.toCircle χ).symm).isOpenQuotientMap
+
+/-- The function on `X ×_χ U(1)` induced by a jointly continuous function on `X × U(1)` is
+continuous. -/
+theorem continuous_lift [ContinuousConstSMul G X] {Y : Type*} [TopologicalSpace Y]
+    {f : X → Circle → Y} (hf : ∀ (g : G) x w, f (g • x) (χ g * w) = f x w)
+    (hfc : Continuous fun p : X × Circle ↦ f p.1 p.2) : Continuous (lift f hf) :=
+  isOpenQuotientMap_mk.isQuotientMap.continuous_iff.2 hfc
 
 /-- The point `[x, w]` of the total space of the circle bundle depends continuously on `x` and `w`,
 and may be placed over any expression `f z` for the orbit of `x`. -/

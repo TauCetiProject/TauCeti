@@ -7,9 +7,9 @@ module
 
 public import TauCeti.Geometry.Lie.Subgroup.Stabilizer.Torsion
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Quotient.RationalChernClass
-public import TauCeti.Geometry.Symplectic.Manifold.DuistermaatHeckman.Level.Transport
 public import TauCeti.Geometry.Symplectic.Manifold.DuistermaatHeckman.Orbifold.ChernClass
-import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.LocallyFree.Connection
+public import TauCeti.Topology.Maps.Proper.DualBasis
+import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.LocallyFree
 
 /-!
 # The Duistermaat–Heckman variation through rational orbifold Chern classes

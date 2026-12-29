@@ -8,8 +8,8 @@ module
 public import TauCeti.Geometry.Manifold.GroupAction.BasicCohomology.Borel
 public import TauCeti.Geometry.Symplectic.Manifold.DuistermaatHeckman.BasicCohomology
 import TauCeti.Geometry.Manifold.GroupAction.LocallyFree.Connection
-import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.LocallyFree.Connection
-import TauCeti.Geometry.Symplectic.Manifold.DuistermaatHeckman.Level.Transport
+import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.LocallyFree
+import TauCeti.Topology.Maps.Proper.DualBasis
 
 /-!
 # The Duistermaat–Heckman variation of orbifold reduced spaces through first Chern classes

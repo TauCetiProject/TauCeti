@@ -112,10 +112,8 @@ theorem firstChernClass_eq_of_equivariant (hχ : ∀ x : X, ∀ s ∈ stabilizer
   -- The map `[x, w] ↦ φ(x) · w` of circle bundles over the orbit space.
   let Φ : OrbitCircle X χ → TotalSpace Circle Q := lift (fun x w ↦ op w • φ x) fun g x w ↦ by
     rw [hφχ, smul_smul, ← op_mul, inv_mul_cancel_left]
-  have hΦ : Continuous Φ := by
-    refine isOpenQuotientMap_mk.isQuotientMap.continuous_iff.2 ?_
-    simp only [Function.comp_def, Φ, lift_mk]
-    exact (continuous_op.comp continuous_snd).smul (hφ.comp continuous_fst)
+  have hΦ : Continuous Φ :=
+    continuous_lift _ ((continuous_op.comp continuous_snd).smul (hφ.comp continuous_fst))
   rw [firstChernClass_eq_characterFirstChernClass,
     PrincipalBundle.characterFirstChernClass_eq_singularCohomologyMap_of_equivariant (Fiber X χ) Q
       (ContinuousMonoidHom.id Circle) (ContinuousMap.id _)
@@ -282,10 +280,8 @@ theorem singularCohomologyMap_firstChernClass {Y : Type} [TopologicalSpace Y] [N
   -- The map `[y, w] ↦ [a y, w]` of circle bundles.
   let Φ : OrbitCircle Y χ → OrbitCircle X χ := lift (fun y w ↦ mk χ (a y) w) fun g y w ↦ by
     rw [map_smul, mk_smul]
-  have hΦ : Continuous Φ := by
-    refine isOpenQuotientMap_mk.isQuotientMap.continuous_iff.2 ?_
-    simp only [Function.comp_def, Φ, lift_mk]
-    exact isOpenQuotientMap_mk.continuous.comp (ha.prodMap continuous_id)
+  have hΦ : Continuous Φ :=
+    continuous_lift _ (isOpenQuotientMap_mk.continuous.comp (ha.prodMap continuous_id))
   have hΦp (z : OrbitCircle Y χ) : proj (Φ z) = a.orbitRelQuotientMap (proj z) := by
     induction z using ind with
     | h y w => simp only [Φ, lift_mk, proj_mk, a.orbitRelQuotientMap_mk]
