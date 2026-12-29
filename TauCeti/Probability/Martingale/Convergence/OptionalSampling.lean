@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Probability.Martingale.Convergence.UniformIntegrable
 public import TauCeti.Probability.Process.StoppedValue.Limit
+import TauCeti.MeasureTheory.Function.ConditionalExpectation
+import TauCeti.Order.WithBot
 import TauCeti.Probability.Martingale.Basic
 import TauCeti.Probability.Martingale.ContinuousStopping
 import TauCeti.Probability.Process.StoppedValue.Basic
@@ -130,24 +132,24 @@ private theorem eLpNorm_stoppedProcess_sub_stoppedValue'_le (hX : Martingale X �
   have hstop : stoppedProcess X τ s - stoppedProcess X τ u =
       stoppedProcess ((fun t ↦ X (min s t)) - X) τ u := by
     ext ω
-    obtain ⟨r, hr⟩ := WithTop.ne_top_iff_exists.1
-      (ne_top_of_le_ne_top WithTop.coe_ne_top (min_le_left (u : WithTop ι) (τ ω)))
-    have hsr : min (s : WithTop ι) (τ ω) = (min s r : ι) := by
-      rw [WithTop.coe_min, hr, ← min_assoc, min_eq_left (WithTop.coe_le_coe.2 hu)]
-    have hval (Y : ι → Ω → E) {t q : ι} (h : min (t : WithTop ι) (τ ω) = q) :
-        stoppedProcess Y τ t ω = Y q ω := by simp [stoppedProcess, h]
-    simp only [Pi.sub_apply, hval _ hsr, hval _ hr.symm]
+    have hidx : (min (s : WithTop ι) (τ ω)).untopA = min s (min (u : WithTop ι) (τ ω)).untopA :=
+      WithTop.coe_injective <| by
+        rw [WithTop.coe_min, WithTop.coe_untopA_min, WithTop.coe_untopA_min, ← min_assoc,
+          min_eq_left (WithTop.coe_le_coe.2 hu)]
+    simp only [Pi.sub_apply, stoppedProcess_apply, hidx]
   calc eLpNorm (stoppedProcess X τ s - stoppedProcess X τ u) p P
       ≤ eLpNorm (X s - X u) p P := by
         simpa only [hstop, Pi.sub_apply, min_eq_left hu] using
           hY.eLpNorm_stoppedProcess_le hYRC hτ hp u
-    _ = eLpNorm (P[X s - 𝓕.limitProcess X P | 𝓕 u]) p P := by
-        refine eLpNorm_congr_ae (.trans (.sub ?_ ?_) (condExp_sub (hX.integrable s)
-          (hX.integrable_limitProcess_of_ae_eq_condExp hRC hZ) (𝓕 u)).symm)
-        · rw [condExp_of_stronglyMeasurable (𝓕.le u) (hX.stronglyAdapted.stronglyMeasurable_le hu)
-            (hX.integrable s)]
-        · exact (hX.condExp_limitProcess_ae_eq_of_ae_eq_condExp hRC hZ u).symm
-    _ ≤ eLpNorm (X s - 𝓕.limitProcess X P) p P := eLpNorm_condExp_le_eLpNorm _ hp
+    _ = eLpNorm (P[𝓕.limitProcess X P | 𝓕 u] - X s) p P := by
+        rw [eLpNorm_sub_comm]
+        exact eLpNorm_congr_ae
+          ((hX.condExp_limitProcess_ae_eq_of_ae_eq_condExp hRC hZ u).symm.sub .rfl)
+    _ ≤ eLpNorm (𝓕.limitProcess X P - X s) p P :=
+        TauCeti.MeasureTheory.eLpNorm_condExp_sub_le (𝓕.le u)
+          (hX.integrable_limitProcess_of_ae_eq_condExp hRC hZ)
+          (hX.stronglyAdapted.stronglyMeasurable_le hu).aestronglyMeasurable (hX.integrable s) hp
+    _ = eLpNorm (X s - 𝓕.limitProcess X P) p P := eLpNorm_sub_comm _ _ _ _
 
 /-- A closed martingale `X` with almost surely right-continuous paths, stopped at a stopping time
 `τ`, possibly infinite, is closed by its value at `τ`. No progressivity is needed. -/
@@ -155,29 +157,25 @@ theorem condExp_stoppedValue'_ae_eq_stoppedProcess_of_ae_eq_condExp (hX : Martin
     (hRC : ∀ᵐ ω ∂P, IsRightContinuous (X · ω)) {Z : Ω → E} (hZ : ∀ i, X i =ᵐ[P] P[Z | 𝓕 i])
     (hτ : IsStoppingTime 𝓕 τ) (t : ι) :
     P[𝓕.stoppedValue' X τ P | 𝓕 t] =ᵐ[P] stoppedProcess X τ t := by
-  have hint := hX.integrable_stoppedValue'_of_ae_eq_condExp hRC hZ hτ
   -- `X^τ_t = E[X^τ_s | 𝓕 t]` for `s ≥ t`, and `X^τ_s` tends to `X_τ` in `L¹`.
-  have hle : ∀ᶠ s in atTop, eLpNorm (stoppedProcess X τ t - P[𝓕.stoppedValue' X τ P | 𝓕 t]) 1 P ≤
-      eLpNorm (X s - 𝓕.limitProcess X P) 1 P := by
-    filter_upwards [eventually_ge_atTop t] with s hts
-    have hs : P[stoppedProcess X τ s | 𝓕 t] =ᵐ[P] stoppedProcess X τ t := by
-      have h := hX.condExp_stoppedValue_ae_eq_stoppedProcess hRC
-        ((isStoppingTime_const 𝓕 s).min hτ) (fun _ ↦ min_le_left _ _) t
-      rw [stoppedProcess_eq_stoppedValue] at h ⊢
-      simpa only [← min_assoc, min_eq_left (WithTop.coe_le_coe.2 hts)] using h
-    calc eLpNorm (stoppedProcess X τ t - P[𝓕.stoppedValue' X τ P | 𝓕 t]) 1 P
-        = eLpNorm (P[stoppedProcess X τ s - 𝓕.stoppedValue' X τ P | 𝓕 t]) 1 P :=
-          eLpNorm_congr_ae ((hs.symm.sub .rfl).trans
-            (condExp_sub (hX.integrable_stoppedProcess hRC hτ s) hint (𝓕 t)).symm)
-      _ ≤ eLpNorm (stoppedProcess X τ s - 𝓕.stoppedValue' X τ P) 1 P :=
-          eLpNorm_condExp_le_eLpNorm _ le_rfl
-      _ ≤ eLpNorm (X s - 𝓕.limitProcess X P) 1 P :=
-          hX.eLpNorm_stoppedProcess_sub_stoppedValue'_le hRC hZ hτ le_rfl s
-  have hzero := ge_of_tendsto (hX.tendsto_eLpNorm_limitProcess_of_ae_eq_condExp hRC hZ
-    ENNReal.one_ne_top (memLp_one_iff_integrable.2
-      (hX.integrable_limitProcess_of_ae_eq_condExp hRC hZ))) hle
-  exact ((sub_ae_eq_zero _ _).1
-    ((eLpNorm_eq_zero_iff one_ne_zero).1 (nonpos_iff_eq_zero.1 hzero))).symm
+  have hs {s : ι} (hts : t ≤ s) : P[stoppedProcess X τ s | 𝓕 t] =ᵐ[P] stoppedProcess X τ t := by
+    have h := hX.condExp_stoppedValue_ae_eq_stoppedProcess hRC
+      ((isStoppingTime_const 𝓕 s).min hτ) (fun _ ↦ min_le_left _ _) t
+    rw [stoppedProcess_min_eq_stoppedProcess X τ hts] at h
+    rw [stoppedProcess_eq_stoppedValue] at h ⊢
+    exact h
+  obtain ⟨u, hu⟩ := (atTop : Filter ι).exists_seq_tendsto
+  refine TauCeti.MeasureTheory.condExp_ae_eq_of_forall_condExp_ae_eq_of_tendsto_eLpNorm
+    (Xn := fun n ↦ stoppedProcess X τ (max t (u n)))
+    (hX.integrable_stoppedValue'_of_ae_eq_condExp hRC hZ hτ)
+    (fun n ↦ hX.integrable_stoppedProcess hRC hτ _) (fun n ↦ hs (le_max_left _ _)) ?_
+  have hlim := (hX.tendsto_eLpNorm_limitProcess_of_ae_eq_condExp hRC hZ ENNReal.one_ne_top
+    (memLp_one_iff_integrable.2 (hX.integrable_limitProcess_of_ae_eq_condExp hRC hZ))).comp
+      (tendsto_atTop_mono (fun n ↦ le_max_right t (u n)) hu)
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hlim (fun _ ↦ zero_le)
+    fun n ↦ ?_
+  rw [eLpNorm_sub_comm]
+  exact hX.eLpNorm_stoppedProcess_sub_stoppedValue'_le hRC hZ hτ le_rfl _
 
 variable [MeasurableSpace ι] [BorelSpace ι]
 
