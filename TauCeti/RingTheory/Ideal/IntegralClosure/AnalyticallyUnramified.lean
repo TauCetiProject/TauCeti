@@ -39,7 +39,7 @@ of all powers of `I` are determined by finitely many of them.
 * `Ideal.exists_forall_integralClosure_pow_add_eq_of_isAdicComplete`: in a complete reduced
   Noetherian local ring, for instance a complete Noetherian local domain, every ideal `I` has a `k`
   with `(I ^ (n + k))‾ = I ^ n * (I ^ k)‾` for all `n`.
-* `Ideal.tfae_isReduced_adicCompletion_maximalIdeal`: Rees's characterization of analytically
+* `TauCeti.tfae_isReduced_adicCompletion_maximalIdeal`: Rees's characterization of analytically
   unramified local rings.
 * `Ideal.finite_integralClosure_reesAlgebra_of_isReduced_adicCompletion`: the integral closure of
   `R[It]` in `R[t]` is a finite `R[It]`-module if `R̂` is reduced.
@@ -81,6 +81,12 @@ theorem exists_forall_integralClosure_pow_add_eq_of_isAdicComplete [IsReduced R]
     (I := I.map (Quotient.mk P))
   exact ⟨k, fun n ↦ (hk n).trans_le mul_le_left⟩
 
+end Ideal
+
+namespace TauCeti
+
+open Ideal
+
 /-- **Rees's characterization of analytically unramified local rings.** For a Noetherian local ring
 `R` with maximal ideal `𝔪` the following are equivalent (Huneke–Swanson, Theorem 9.1.2):
 
@@ -111,14 +117,19 @@ theorem tfae_isReduced_adicCompletion_maximalIdeal (R : Type*) [CommRing R] [IsL
     isReduced_adicCompletion_maximalIdeal_of_forall_integralClosure_pow_add_le hJ h
   tfae_finish
 
-variable [IsReduced (AdicCompletion (maximalIdeal R) R)]
+end TauCeti
+
+namespace Ideal
+
+variable {R : Type*} [CommRing R] [IsLocalRing R] [IsNoetherianRing R]
+  [IsReduced (AdicCompletion (maximalIdeal R) R)]
 
 /-- Over a Noetherian local ring with reduced completion, the integral closure of the Rees algebra
 `R[It]` in `R[t]` is a finite `R[It]`-module for every ideal `I` (Huneke–Swanson,
 Corollary 9.2.1). -/
 theorem finite_integralClosure_reesAlgebra_of_isReduced_adicCompletion (I : Ideal R) :
     Module.Finite (reesAlgebra I) (_root_.integralClosure (reesAlgebra I) R[X]) := by
-  have h := (tfae_isReduced_adicCompletion_maximalIdeal R).out 1 2
+  have h := (TauCeti.tfae_isReduced_adicCompletion_maximalIdeal R).out 1 2
   exact ((tfae_finite_integralClosure_reesAlgebra I).out 1 2).mpr (h.mp inferInstance I)
 
 /-- Over a Noetherian local ring with reduced completion, every ideal `I` has an `ℓ` such that

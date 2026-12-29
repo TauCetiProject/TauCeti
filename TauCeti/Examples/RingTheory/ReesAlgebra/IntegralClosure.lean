@@ -12,10 +12,11 @@ import TauCeti.RingTheory.RegularLocalRing.Basic
 /-!
 # Integral closures of Rees algebras over complete and regular local rings
 
-Complete local domains and regular local rings have reduced completion, so the integral closure of
-the Rees algebra `R[It]` in `R[t]` is finite over `R[It]` for every ideal `I` of such a ring `R`.
-A regular local ring need not be complete, and here Rees's theorem is applied to its completion,
-which is again regular and therefore a domain.
+Complete Noetherian local domains and regular local rings have reduced completion, so the integral
+closure of the Rees algebra `R[It]` in `R[t]` is finite over `R[It]` for every ideal `I` of such a
+ring `R`. A regular local ring `R` need not be complete, but its completion is again regular and
+therefore a domain. In particular the completion is reduced, which is the hypothesis needed to
+apply Rees's theorem to `R`.
 -/
 
 open IsLocalRing Polynomial
