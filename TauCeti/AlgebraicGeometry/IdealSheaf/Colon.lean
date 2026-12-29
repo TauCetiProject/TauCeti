@@ -5,8 +5,7 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
-public import Mathlib.AlgebraicGeometry.IdealSheaf.Functorial
-public import Mathlib.AlgebraicGeometry.Morphisms.FinitePresentation
+public import TauCeti.AlgebraicGeometry.IdealSheaf.Stalk
 import TauCeti.RingTheory.Localization.Colon
 import TauCeti.RingTheory.Ideal.Colon
 import TauCeti.AlgebraicGeometry.IdealSheaf.Reduced
@@ -31,7 +30,8 @@ to that of a closed subset `Z` is the ideal sheaf of the closure of the compleme
 closure of the complement of any subset `Z` is the ideal sheaf of the closure of the interior of `Z`
 (`Set.bot_colon_vanishingIdeal_closure_compl`). If `V(I) ⟶ X` is locally of finite presentation, the
 section ideals of `(0 : I)` on affine opens are the annihilators of those of `I`
-(`Scheme.IdealSheafData.ideal_bot_colon`).
+(`Scheme.IdealSheafData.ideal_bot_colon`), and the stalk ideals of `(D : I)` are the colons of those
+of `D` by those of `I` (`Scheme.IdealSheafData.stalkIdeal_colon`).
 -/
 
 public section
@@ -263,6 +263,23 @@ theorem ideal_bot_colon (I : X.IdealSheafData) [LocallyOfFinitePresentation I.su
     (V : X.affineOpens) :
     ((⊥ : X.IdealSheafData).colon I).ideal V = (I.ideal V).annihilator := by
   rw [ideal_colon _ _ I.fg_ideal, ideal_bot, Pi.bot_apply, Submodule.bot_colon]
+
+/-- Let `D` and `I` be ideal sheaves on `X` such that the closed subscheme `V(I) ⟶ X` is locally of
+finite presentation, as it always is if `X` is locally Noetherian. Then the colon ideal sheaf
+`(D : I)` is given in the local ring at a point by the colon of the ideals of `D` and `I`. -/
+@[simp]
+theorem stalkIdeal_colon (D I : X.IdealSheafData) [LocallyOfFinitePresentation I.subschemeι]
+    (x : X) : (D.colon I).stalkIdeal x =
+      (D.stalkIdeal x).colon (I.stalkIdeal x : Set (X.presheaf.stalk x)) := by
+  obtain ⟨V, hV, hxV, -⟩ := exists_isAffineOpen_mem_and_subset (x := x) (U := ⊤) trivial
+  let := X.presheaf.algebra_section_stalk ⟨x, hxV⟩
+  have := hV.isLocalization_stalk ⟨x, hxV⟩
+  have hg : algebraMap Γ(X, V) (X.presheaf.stalk x) = (X.presheaf.germ V x hxV).hom :=
+    X.presheaf.stalk_open_algebraMap ⟨x, hxV⟩
+  rw [stalkIdeal_eq_map _ ⟨V, hV⟩ x hxV, D.stalkIdeal_eq_map ⟨V, hV⟩ x hxV,
+    I.stalkIdeal_eq_map ⟨V, hV⟩ x hxV, ideal_colon _ _ I.fg_ideal, ← hg]
+  exact IsLocalization.map_colon (hV.primeIdealOf ⟨x, hxV⟩).asIdeal.primeCompl _ _ _
+    (I.fg_ideal ⟨V, hV⟩)
 
 /-- For a finite-type denominator, a regular principal factor cancels from a local colon
 computation. The remaining factor is an arbitrary ideal. -/
