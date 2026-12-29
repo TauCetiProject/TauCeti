@@ -6,7 +6,9 @@ Authors: Claude Code
 module
 
 public import Mathlib.Topology.Algebra.Valued.WithVal
+import TauCeti.RingTheory.Valuation.Basic
 import TauCeti.RingTheory.Valuation.Independent.Approximation
+import TauCeti.RingTheory.Valuation.ValuationSubring
 import TauCeti.Topology.Algebra.Valued.WithVal
 
 /-!
@@ -20,14 +22,12 @@ This file compares the topologies of two valuations. A nontrivial coarsening of 
 topology of `v`, and two valuations, one of them nontrivial, induce the same topology exactly when
 they are dependent, that is, when some valuation subring other than `K` contains both valuation
 subrings. Independence is Mathlib's `Codisjoint` for the order on `ValuationSubring K`, as in
-`TauCeti.RingTheory.Valuation.Independent.Approximation`. For pairwise independent valuations the
-approximation theorem says that `K` is dense in the product of its copies carrying the different
-topologies.
+`TauCeti.RingTheory.Valuation.Independent.Approximation`. For finitely many pairwise independent
+nontrivial valuations the approximation theorem says that `K` is dense in the product of its copies
+carrying the different topologies.
 
 ## Main results
 
-* `Valuation.hasBasis_nhds_zero_subgroups_basis`: the neighbourhoods of zero for the topology of a
-  valuation on a division ring.
 * `Valuation.subgroups_basis_topology_eq_of_le`: a nontrivial coarsening induces the same topology.
 * `Valuation.subgroups_basis_topology_eq_iff`: two valuations, the first nontrivial, induce the
   same topology if and only if they are dependent.
@@ -45,34 +45,12 @@ open Topology
 
 namespace Valuation
 
-section Basis
-
-variable {K Γ₀ : Type*} [DivisionRing K] [LinearOrderedCommGroupWithZero Γ₀]
-
-/-- For the topology of a valuation `v` on a division ring, the sets `{x | v x < v b}` with `b ≠ 0`
-form a basis of neighbourhoods of zero. -/
-theorem hasBasis_nhds_zero_subgroups_basis (v : Valuation K Γ₀) :
-    (@nhds K v.subgroups_basis.topology 0).HasBasis (fun b : K ↦ b ≠ 0)
-      fun b ↦ {x | v x < v b} := by
-  let := Valued.mk' v
-  let e : K ≃ₜ WithVal v :=
-    (WithVal.uniformEquiv (R := K) (v := v) rfl IsEquiv.refl).toHomeomorph.symm
-  -- `e` is the identity on underlying elements.
-  have he (x : K) : e x = WithVal.toVal v x := rfl
-  have h : 𝓝 (0 : K) = (𝓝 (0 : WithVal v)).comap e := e.isInducing.nhds_eq_comap 0
-  have hb := (v.hasBasis_nhds_zero_withVal.comap e).comp_surjective (WithVal.toVal_surjective v)
-  rw [← h] at hb
-  simpa [Function.comp_def, he] using hb
-
-end Basis
-
 variable {K Γ₀ Γ₁ : Type*} [Field K] [LinearOrderedCommGroupWithZero Γ₀]
   [LinearOrderedCommGroupWithZero Γ₁] {v : Valuation K Γ₀} {w : Valuation K Γ₁}
 
 /-- A nontrivial coarsening `w` of a valuation `v` induces the same topology as `v`. -/
 theorem subgroups_basis_topology_eq_of_le (h : v.valuationSubring ≤ w.valuationSubring)
     (hw : w.IsNontrivial) : v.subgroups_basis.topology = w.subgroups_basis.topology := by
-  have hle {x : K} (hx : v x ≤ 1) : w x ≤ 1 := h hx
   refine IsTopologicalAddGroup.ext
     (@IsTopologicalRing.isTopologicalAddGroup K _ v.subgroups_basis.topology
       v.subgroups_basis.toRingFilterBasis.isTopologicalRing)
@@ -80,28 +58,10 @@ theorem subgroups_basis_topology_eq_of_le (h : v.valuationSubring ≤ w.valuatio
       w.subgroups_basis.toRingFilterBasis.isTopologicalRing) ?_
   refine v.hasBasis_nhds_zero_subgroups_basis.ext w.hasBasis_nhds_zero_subgroups_basis
     (fun b hb ↦ ⟨b, hb, fun x hx ↦ ?_⟩) fun b hb ↦ ?_
-  · -- An element of `w`-value less than `1` has `v`-value less than `1`.
-    rw [Set.mem_ofPred_eq] at hx ⊢
-    by_contra! hbx
-    have hx0 : x ≠ 0 := by
-      rintro rfl
-      exact hb (by simpa using hbx)
-    have hdiv : v (b / x) ≤ 1 := by
-      rw [map_div₀]
-      exact div_le_one_of_le₀ hbx zero_le
-    have := hle hdiv
-    rw [map_div₀, div_le_one₀ (w.pos_iff.mpr hx0)] at this
-    exact this.not_gt hx
-  · obtain ⟨d, hd0, hd⟩ := w.isNontrivial_iff_exists_lt_one.mp hw
-    refine ⟨b * d, mul_ne_zero hb hd0, fun x hx ↦ ?_⟩
-    rw [Set.mem_ofPred_eq] at hx ⊢
-    have hbd : 0 < v (b * d) := v.pos_iff.mpr (mul_ne_zero hb hd0)
-    have hdiv : v (x / (b * d)) ≤ 1 := by
-      rw [map_div₀]
-      exact (div_le_one₀ hbd).mpr hx.le
-    have := hle hdiv
-    rw [map_div₀, div_le_one₀ (w.pos_iff.mpr (mul_ne_zero hb hd0)), map_mul] at this
-    exact this.trans_lt (mul_lt_of_lt_one_right (w.pos_iff.mpr hb) hd)
+  · -- As `w` is monotone in `v`, `w x < w b` implies `v x < v b`.
+    exact lt_of_not_ge fun hbx ↦ (map_le_map_of_valuationSubring_le h hbx).not_gt hx
+  · obtain ⟨d, hd0, hdb, -⟩ := hw.exists_ne_zero_map_lt hb
+    exact ⟨d, hd0, fun x hx ↦ (map_le_map_of_valuationSubring_le h hx.le).trans_lt hdb⟩
 
 /-- Two valuations on a field, the first of which is nontrivial, induce the same topology if and
 only if they are dependent: some valuation subring other than the whole field contains both
@@ -117,11 +77,9 @@ theorem subgroups_basis_topology_eq_iff (hv : v.IsNontrivial) :
       rw [htop]
       exact w.hasBasis_nhds_zero_subgroups_basis.mem_of_mem one_ne_zero
     obtain ⟨b, hb, hsub⟩ := v.hasBasis_nhds_zero_subgroups_basis.mem_iff.mp hball
-    obtain ⟨d, hd0, hd⟩ := v.isNontrivial_iff_exists_lt_one.mp hv
-    obtain ⟨y, hyv, hyw⟩ := exists_map_le_and_le_map_of_codisjoint hind (mul_ne_zero hb hd0) 1
-    refine hyw.not_gt (hsub (hyv.trans_lt ?_))
-    rw [map_mul]
-    exact mul_lt_of_lt_one_right (v.pos_iff.mpr hb) hd
+    obtain ⟨d, hd0, hdb, -⟩ := hv.exists_ne_zero_map_lt hb
+    obtain ⟨y, hyv, hyw⟩ := exists_map_le_and_le_map_of_codisjoint hind hd0 1
+    exact hyw.not_gt (hsub (hyv.trans_lt hdb))
   · intro hdep
     set C := v.valuationSubring ⊔ w.valuationSubring
     have hCtop : C ≠ ⊤ := fun h ↦ hdep (codisjoint_iff.mpr h)

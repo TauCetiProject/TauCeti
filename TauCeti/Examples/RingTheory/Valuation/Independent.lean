@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.LaurentSeries
 public import TauCeti.RingTheory.Valuation.Composite.Basic
 public import TauCeti.RingTheory.Valuation.Independent.Approximation
 public import TauCeti.RingTheory.Valuation.Independent.Topology
+import TauCeti.NumberTheory.Padics.PadicNumbers
 import TauCeti.RingTheory.Valuation.Discrete.Basic
 
 /-!
@@ -31,12 +32,6 @@ open scoped LaurentSeries
 
 namespace TauCeti.Examples.IndependentValuations
 
-/-- The `p`-adic valuation of `ℚ` is nontrivial. -/
-theorem isNontrivial_padicValuation (p : ℕ) [Fact p.Prime] :
-    (Rat.padicValuation p).IsNontrivial := by
-  have := IsRankOneDiscrete.of_surjective (Rat.surjective_padicValuation p)
-  infer_instance
-
 /-- The `p`-adic and `q`-adic valuations of `ℚ` are independent for `p ≠ q`. -/
 theorem codisjoint_padicValuation {p q : ℕ} [Fact p.Prime] [Fact q.Prime] (hpq : p ≠ q) :
     Codisjoint (Rat.padicValuation p).valuationSubring (Rat.padicValuation q).valuationSubring := by
@@ -57,7 +52,7 @@ theorem codisjoint_padicValuation {p q : ℕ} [Fact p.Prime] [Fact q.Prime] (hpq
 example {p q : ℕ} [Fact p.Prime] [Fact q.Prime] (hpq : p ≠ q) :
     (Rat.padicValuation p).subgroups_basis.topology ≠
       (Rat.padicValuation q).subgroups_basis.topology :=
-  fun h ↦ (subgroups_basis_topology_eq_iff (isNontrivial_padicValuation p)).mp h
+  fun h ↦ (subgroups_basis_topology_eq_iff inferInstance).mp h
     (codisjoint_padicValuation hpq)
 
 /-- For finitely many distinct primes `p i`, rational numbers `a i` can be approximated by a single
@@ -66,7 +61,7 @@ example {ι : Type*} [Finite ι] (p : ι → ℕ) [∀ i, Fact (p i).Prime] (hp 
     (n : ι → ℕ) :
     ∃ x : ℚ, ∀ i, Rat.padicValuation (p i) (x - a i) < Rat.padicValuation (p i) (p i ^ n i) :=
   exists_forall_sub_lt_of_pairwise_codisjoint (fun i ↦ Rat.padicValuation (p i))
-    (fun i ↦ isNontrivial_padicValuation (p i))
+    (fun _ ↦ inferInstance)
     (fun _ _ hij ↦ codisjoint_padicValuation (hp.ne hij)) a (fun i ↦ (p i : ℚ) ^ n i)
     fun _ ↦ pow_ne_zero _ (Nat.cast_ne_zero.mpr (Fact.out : Nat.Prime _).ne_zero)
 

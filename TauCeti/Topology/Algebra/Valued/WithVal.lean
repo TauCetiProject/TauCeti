@@ -57,6 +57,9 @@ The uniform-continuity and completion-transport arguments are extracted and gene
 * `Valuation.exists_ne_zero_le_of_dense`: if `ι : K →+* L` approximates every nonzero `r : L` to
   precision `w r`, then the values of `ι` at nonzero elements are coinitial among the nonzero
   values of `w`.
+* `Valuation.hasBasis_nhds_zero_withVal`, `Valuation.hasBasis_nhds_zero_subgroups_basis`: the sets
+  `{x | v x < v b}`, `b ≠ 0`, form a basis of neighbourhoods of zero for the topology of a valuation
+  `v` on a division ring, stated on `WithVal v` and on the ring itself.
 * `Valuation.denseRange_withValMap_of_dense`: a ring map to a valued division ring that
   approximates every element to any precision `w r` with `r ≠ 0` has dense range.
 * `Valuation.isUniformInducing_withValMap`: a map of valued division rings with compatible
@@ -184,6 +187,21 @@ theorem hasBasis_nhds_zero_withVal (v : Valuation K Γ₀) :
     refine ⟨Units.mk0 _ h0, trivial, fun x hx ↦ ?_⟩
     rw [Set.mem_ofPred_eq, Units.val_mk0, Valuation.restrict_lt_iff] at hx
     rwa [Set.mem_ofPred_eq, WithVal.apply_ofVal, WithVal.apply_ofVal]
+
+/-- For the topology of a valuation `v` on a division ring, the sets `{x | v x < v b}` with `b ≠ 0`
+form a basis of neighbourhoods of zero. -/
+theorem hasBasis_nhds_zero_subgroups_basis (v : Valuation K Γ₀) :
+    (@nhds K v.subgroups_basis.topology 0).HasBasis (fun b : K ↦ b ≠ 0)
+      fun b ↦ {x | v x < v b} := by
+  let := Valued.mk' v
+  let e : K ≃ₜ WithVal v :=
+    (WithVal.uniformEquiv (R := K) (v := v) rfl IsEquiv.refl).toHomeomorph.symm
+  -- `e` is the identity on underlying elements.
+  have he (x : K) : e x = WithVal.toVal v x := rfl
+  have h : 𝓝 (0 : K) = (𝓝 (0 : WithVal v)).comap e := e.isInducing.nhds_eq_comap 0
+  have hb := (v.hasBasis_nhds_zero_withVal.comap e).comp_surjective (WithVal.toVal_surjective v)
+  rw [← h] at hb
+  simpa [Function.comp_def, he] using hb
 
 /-- A ring map to a valued division ring whose image approximates every element to any precision
 has dense range for the valuation topologies. -/
