@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Normed.Operator.LinearPMap.Relative.Bound
 public import TauCeti.Topology.Algebra.Module.LinearPMap.GraphCore
 public import TauCeti.LinearAlgebra.LinearPMap.Basic
-import TauCeti.Analysis.Normed.Operator.LinearPMap.Graph.Core
 
 /-!
 # Relative bounds on graph-dense restrictions and cores
@@ -125,8 +124,7 @@ theorem HasCore.transfer_of_isRelativelyBounded
   intro p hp
   obtain ⟨x, hx₁, hx₂⟩ := (T.domRestrict C).mem_graph_iff.1 hp
   obtain rfl : p = ((x : E), (T.domRestrict C) x) := Prod.ext hx₁.symm hx₂.symm
-  have hleC : (T.domRestrict C).domain ≤ C := domRestrict_domain_le T C
-  let xA : A.domain := ⟨x, hCA (hleC x.property)⟩
+  let xA : A.domain := ⟨x, hCA x.property.1⟩
   obtain ⟨z, hzD, hfst, hsnd⟩ := hD.exists_seq_tendsto xA
   have hTlim := hAT.tendsto_apply hfst hsnd
   have hxT : (T.domRestrict C) x = T ⟨xA, hAT.domain_le xA.property⟩ :=

@@ -14,9 +14,6 @@ General lemmas on `LinearPMap` that Mathlib does not provide.
 
 ## Main results
 
-* `LinearPMap.domRestrict_domain_le`: the actual restriction domain lies in the restricting
-  submodule, for a partial semilinear map.
-
 * `LinearPMap.toLinearMap_toPMap_top` and `LinearPMap.graph_toLinearMap`: converting a
   full-domain partial linear map preserves its action and graph over arbitrary rings and modules.
 
@@ -46,6 +43,8 @@ General lemmas on `LinearPMap` that Mathlib does not provide.
   is zero on its domain.
 * `LinearPMap.exists_apply_eq_iff_mem_graph`: `x` lies in the domain with value `y` exactly when
   `(x, y)` lies in the graph.
+* `LinearPMap.coe_graph_eq_range`: the graph, as a set, is the range of `x ↦ (x, f x)` on the
+  domain.
 * `LinearPMap.exists_apply_eq_of_sub_mem_ker`: a vector differing from a vector of the domain by an
   element of the kernel lies in the domain, with the same value.
 * `LinearPMap.mem_graph_add_iff`: the graph of a sum `f + g`, defined on the intersection of the
@@ -73,20 +72,6 @@ theorem Submodule.toLinearPMap_apply_eq_zero_of_not_forall {R E F : Type*} [Ring
   exact LinearMap.zero_apply _
 
 namespace LinearPMap
-
-section DomainRestriction
-
-variable {R S E F : Type*} [Ring R] [Ring S] {σ : R →+* S}
-  [AddCommGroup E] [Module R E] [AddCommGroup F] [Module S F]
-
-/-- The domain of a domain restriction lies in the restricting submodule. -/
-theorem domRestrict_domain_le (f : E →ₛₗ.[σ] F) (D : Submodule R E) :
-    (f.domRestrict D).domain ≤ D := by
-  rw [domRestrict_domain]
-  exact inf_le_left
-
-end DomainRestriction
-
 
 variable {R S E F : Type*} [Ring R] [Ring S] {σ : R →+* S} [AddCommGroup E] [Module R E]
   [AddCommGroup F] [Module S F]
@@ -242,6 +227,12 @@ lies in its graph. -/
 theorem exists_apply_eq_iff_mem_graph {M : Type*} [AddCommGroup M] [Module R M] (f : E →ₗ.[R] M)
     {x : E} {y : M} : (∃ hx : x ∈ f.domain, f ⟨x, hx⟩ = y) ↔ (x, y) ∈ f.graph := by
   simp only [mem_graph_iff, Subtype.exists, exists_and_left, exists_eq_left]
+
+/-- The graph of a partial linear map consists of its input-output pairs. -/
+theorem coe_graph_eq_range {M : Type*} [AddCommGroup M] [Module R M] (f : E →ₗ.[R] M) :
+    (f.graph : Set (E × M)) = Set.range (fun x : f.domain ↦ ((x : E), f x)) := by
+  ext p
+  exact f.mem_graph_iff'
 
 /-- A vector `q` differing from a vector `p` of the domain of a partial linear map `f` by an element
 of `ker f` lies in the domain, with the same value. -/
