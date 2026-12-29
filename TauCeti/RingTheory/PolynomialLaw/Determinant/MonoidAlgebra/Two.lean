@@ -163,15 +163,29 @@ private theorem form_mul [LinearOrder G] {S : Type*} [CommSemiring S] [Algebra A
   let e := (Algebra.TensorProduct.includeRight (R := A) (A := S)
     (B := MonoidAlgebra A G)).toMonoidHom.comp (of A G)
   have he (g : G) : e g = 1 ⊗ₜ[A] of A G g := by simp [e]
-  have hspan : Submodule.span S (Set.range e) = ⊤ :=
-    TauCeti.span_one_tmul_eq_top (A := S) (basis G A).span_eq
+  have hspan : Submodule.span S (Set.range e) = ⊤ := by
+    have he' : ⇑e = fun g ↦ (1 : S) ⊗ₜ[A] basis G A g := by
+      funext g
+      rw [he, MonoidAlgebra.of_apply, MonoidAlgebra.basis_apply]
+    rw [he']
+    exact TauCeti.span_one_tmul_eq_top (A := S) (basis G A).span_eq
   let r := Algebra.TensorProduct.rid A S S
   let B := LinearMap.BilinForm.baseChange S p.form
   have hb (g h : G) : B (e g) (e h) = algebraMap A S (p.entry g h) := by
     rw [he, he, ← p.form_of]
     exact LinearMap.BilinForm.baseChange_one_tmul_one_tmul p.form _ _
+  have hr (u v : S ⊗[A] MonoidAlgebra A G) :
+      r (LinearMap.BilinMap.baseChange S p.form u v) = B u v := by
+    induction u using TensorProduct.inductionOn with
+    | add a b ha hb => simp only [_root_.map_add, LinearMap.add_apply, ha, hb]
+    | tmul s a =>
+      induction v using TensorProduct.inductionOn with
+      | add b c hb hc => simp only [_root_.map_add, hb, hc]
+      | tmul t b =>
+        rw [LinearMap.BilinMap.baseChange_tmul, Algebra.TensorProduct.rid_tmul,
+          LinearMap.BilinForm.baseChange_tmul]
   apply r.injective
-  rw [_root_.map_mul r]
+  rw [_root_.map_mul r, hr, hr, hr]
   refine p.mul_of_mixed e hspan B ?_ ?_ x y
   · intro g
     simp [hb, entry]
