@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 
 /-!
 # Integrals of homogeneous exponential weights
@@ -37,13 +38,12 @@ theorem integral_homogeneousWeight_scale {E : Type*} [NormedAddCommGroup E]
     simp only [D, hS q _ hq, hH q _ hq, neg_mul]
     simp_rw [mul_left_comm (Real.exp _) (q ^ B)]
     rw [integral_const_mul]
-  have hqj : |(q ^ Module.finrank ℝ E)⁻¹| = q ^ (-(Module.finrank ℝ E : ℝ)) := by
-    rw [abs_inv, abs_pow, abs_of_pos hq, ← Real.rpow_natCast, ← Real.rpow_neg hq.le]
   calc
     _ = (q ^ B)⁻¹ * ∫ x, D (q • x) ∂μ := by
       rw [hleft, inv_mul_cancel_left₀ (Real.rpow_pos_of_pos hq _).ne']
     _ = (q ^ B)⁻¹ * (q ^ (-(Module.finrank ℝ E : ℝ)) * ∫ x, D x ∂μ) := by
-      rw [μ.integral_comp_smul D q, hqj, smul_eq_mul]
+      rw [μ.integral_comp_smul_of_nonneg D q (hR := hq.le),
+        Real.rpow_neg_natCast_eq_inv_pow, smul_eq_mul]
     _ = _ := by
       rw [← Real.rpow_neg hq.le, ← mul_assoc, ← Real.rpow_add hq]
       congr 2

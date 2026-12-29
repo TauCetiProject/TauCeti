@@ -9,7 +9,7 @@ public import TauCeti.Probability.Distributions.Gamma.Basic
 public import TauCeti.Probability.Moments.Determinacy
 public import TauCeti.MeasureTheory.Integral.Dilation.Homogeneous
 public import TauCeti.MeasureTheory.Measure.Weighted
-import TauCeti.Algebra.BigOperators.Finset.Pairs
+public import TauCeti.Analysis.SpecialFunctions.Pow.HomogeneousWeight
 import TauCeti.LinearAlgebra.Dimension.Pi
 
 /-!
@@ -39,7 +39,7 @@ namespace MeasureTheory.Measure
 
 private lemma mgf_homogeneousWeight {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
-    (μ : Measure E) [μ.IsAddHaarMeasure] {S H : E → ℝ} {a B : ℝ} (ha : 0 < a)
+    (μ : Measure E) [μ.IsAddHaarMeasure] {S H : E → ℝ} {a B : ℝ} (ha : a ≠ 0)
     (hS : ∀ (q : ℝ) (x : E), 0 < q → S (q • x) = q ^ a * S x)
     (hH : ∀ (q : ℝ) (x : E), 0 < q → H (q • x) = q ^ B * H x)
     {t : ℝ} (ht : t < 1) :
@@ -57,7 +57,7 @@ private lemma mgf_homogeneousWeight {E : Type*} [NormedAddCommGroup E] [NormedSp
   let q : ℝ := (1 - t) ^ (1 / a)
   have hq : 0 < q := Real.rpow_pos_of_pos h1 _
   have hqa : q ^ a = 1 - t := by
-    simpa only [q, one_div] using Real.rpow_inv_rpow h1.le ha.ne'
+    simpa only [q, one_div] using Real.rpow_inv_rpow h1.le ha
   have hJ := μ.integral_homogeneousWeight_scale hS hH hq
   rw [hqa] at hJ
   have htilde (x) : D x * Real.exp (t * S x) = Real.exp (-(1 - t) * S x) * H x := by
@@ -92,13 +92,13 @@ private lemma mgf_homogeneousWeight {E : Type*} [NormedAddCommGroup E] [NormedSp
 
 /-- An almost everywhere measurable homogeneous potential with an almost everywhere nonnegative
 homogeneous weight has a Gamma total potential under its normalized exponential density.
-The shape is the ambient dimension plus the weight degree, divided by the positive potential
-degree. -/
+The shape is the ambient dimension plus the weight degree, divided by the potential degree;
+only this ratio must be positive, allowing negative degrees as well. -/
 theorem map_homogeneousWeight_eq_gammaMeasure {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
     (μ : Measure E) [μ.IsAddHaarMeasure] {S H : E → ℝ}
     (hSm : AEMeasurable S μ) (hHm : AEMeasurable H μ) (hH0 : 0 ≤ᵐ[μ] H)
-    {a B : ℝ} (ha : 0 < a) (hA : 0 < (Module.finrank ℝ E : ℝ) + B)
+    {a B : ℝ} (hA : 0 < ((Module.finrank ℝ E : ℝ) + B) / a)
     (hS : ∀ (q : ℝ) (x : E), 0 < q → S (q • x) = q ^ a * S x)
     (hH : ∀ (q : ℝ) (x : E), 0 < q → H (q • x) = q ^ B * H x)
     (hZ0 : ∫⁻ x, ENNReal.ofReal (Real.exp (-S x) * H x) ∂μ ≠ 0)
@@ -110,7 +110,8 @@ theorem map_homogeneousWeight_eq_gammaMeasure {E : Type*} [NormedAddCommGroup E]
   let Z : ℝ≥0∞ := ∫⁻ x, ENNReal.ofReal (D x) ∂μ
   let P : Measure E := μ.weighted (fun x ↦ (D x).toNNReal)
   let A : ℝ := Module.finrank ℝ E + B
-  have hA : 0 < A / a := div_pos hA ha
+  have ha : a ≠ 0 := by rintro rfl; simp at hA
+  have hA : 0 < A / a := hA
   have hDm : AEMeasurable D μ := hSm.neg.exp.mul hHm
   have hD0 : 0 ≤ᵐ[μ] D := hH0.mono fun x hx ↦ mul_nonneg (Real.exp_pos _).le hx
   let _ : IsProbabilityMeasure P := Measure.isProbabilityMeasure_weighted_iff.2 (by
@@ -130,22 +131,6 @@ theorem map_homogeneousWeight_eq_gammaMeasure {E : Type*} [NormedAddCommGroup E]
     rw [mgf_id_map (hSm.mono_ac Measure.weighted_absolutelyContinuous), hmgf ht,
       TauCeti.Probability.mgf_id_gammaMeasure hA one_pos ht]
     simp only [div_one, neg_div]
-
-private lemma homogeneousPair_scale {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    {V W : E → ℝ≥0∞} {a b q : ℝ} (hq : 0 < q)
-    (hV : ∀ (t : ℝ) (x : E), 0 < t → V (t • x) = ENNReal.ofReal (t ^ a) * V x)
-    (hW : ∀ (t : ℝ) (x : E), 0 < t → W (t • x) = ENNReal.ofReal (t ^ b) * W x)
-    {n : ℕ} (x : Fin n → E) :
-    (∑ i, V ((q • x) i)) = ENNReal.ofReal (q ^ a) * ∑ i, V (x i) ∧
-      (∏ p : {p : Fin n × Fin n // p.1 < p.2}, W ((q • x) p.val.1 - (q • x) p.val.2)) =
-        ENNReal.ofReal (q ^ (n.choose 2 * b)) *
-          ∏ p : {p : Fin n × Fin n // p.1 < p.2}, W (x p.val.1 - x p.val.2) := by
-  simp only [Pi.smul_apply, ← smul_sub, hV q _ hq, hW q _ hq, Finset.mul_sum]
-  refine ⟨trivial, ?_⟩
-  rw [Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ, TauCeti.card_finStrictUpper,
-    ← ENNReal.ofReal_pow (Real.rpow_nonneg hq.le _), ← Real.rpow_mul_natCast hq.le]
-  congr 3
-  ring
 
 /-- **Gamma law of a homogeneous exponential pair weight.** Under the probability density
 proportional to
@@ -182,20 +167,20 @@ theorem map_sum_eq_gammaMeasure {E : Type*} [NormedAddCommGroup E] [NormedSpace 
   have hS (q : ℝ) (x : Fin n → E) (hq : 0 < q) :
       (S (q • x)).toReal = q ^ a * (S x).toReal := by
     dsimp only [S]
-    rw [(homogeneousPair_scale hq hVhom hWhom x).1, ENNReal.toReal_mul,
+    simp only [Pi.smul_apply, hVhom q _ hq, ← Finset.mul_sum]
+    rw [ENNReal.toReal_mul,
       ENNReal.toReal_ofReal (Real.rpow_nonneg hq.le _)]
   have hH (q : ℝ) (x : Fin n → E) (hq : 0 < q) :
       H (q • x) = q ^ (n.choose 2 * b) * H x := by
     have hq0 := (ENNReal.ofReal_pos.2 (Real.rpow_pos_of_pos hq a)).ne'
-    have hscale := homogeneousPair_scale hq hVhom hWhom x
     have htop : S (q • x) = ∞ ↔ S x = ∞ := by
       dsimp only [S]
-      rw [hscale.1]
+      simp only [Pi.smul_apply, hVhom q _ hq, ← Finset.mul_sum]
       simp [ENNReal.mul_eq_top, hq0]
     simp only [H, htop]
     split_ifs
     · exact (mul_zero _).symm
-    · rw [hscale.2, ENNReal.toReal_mul,
+    · rw [TauCeti.prod_pairWeight_smul hq hWhom, ENNReal.toReal_mul,
         ENNReal.toReal_ofReal (Real.rpow_nonneg hq.le _)]
   have hD (x) : (D x).toReal = Real.exp (-(S x).toReal) * H x := by
     by_cases h : S x = ∞ <;> simp [D, H, h, ENNReal.toReal_mul,
@@ -208,8 +193,8 @@ theorem map_sum_eq_gammaMeasure {E : Type*} [NormedAddCommGroup E] [NormedSpace 
     rw [Module.finrank_fun_eq_nat_card_mul ℝ (Fin n) E]
     simp [Nat.card_eq_fintype_card]
   have h := map_homogeneousWeight_eq_gammaMeasure μ hSm.ennreal_toReal.aemeasurable
-    hHm.aemeasurable (ae_of_all _ fun x ↦ by dsimp [H]; split_ifs <;> positivity) ha
-    (by simpa only [hdim] using hA) hS hH
+    hHm.aemeasurable (ae_of_all _ fun x ↦ by dsimp [H]; split_ifs <;> positivity)
+    (by simpa only [hdim] using div_pos hA ha) hS hH
     (hZeq.trans_ne hZ0) (hZeq.trans_ne hZ)
   rw [hZeq, withDensity_congr_ae hDeq] at h
   simpa only [hdim] using h

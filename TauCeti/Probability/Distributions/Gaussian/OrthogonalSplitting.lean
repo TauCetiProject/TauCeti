@@ -191,6 +191,19 @@ theorem map_smul_add_prod_stdGaussian {ν : E} (hν : ‖ν‖ = 1) :
     ⟨by fun_prop, Submodule.map_add_prod_stdGaussian _⟩
   simpa [e, Function.comp_def, stdGaussian_real] using (hadd.comp he).map_eq
 
+/-- Scaling a standard Gaussian preserves its orthogonal product decomposition along a unit
+vector: the line coordinate and the orthogonal residual are scaled by the same real scalar. -/
+theorem map_smul_add_prod_map_smul_stdGaussian {ν : E} (hν : ‖ν‖ = 1) (σ : ℝ) :
+    (((gaussianReal 0 1).map (σ * ·)).prod
+      ((stdGaussian (ℝ ∙ ν)ᗮ).map (σ • ·))).map
+        (fun p ↦ p.1 • ν + (p.2 : E)) = (stdGaussian E).map (σ • ·) := by
+  rw [← map_smul_add_prod_stdGaussian hν,
+    Measure.map_prod_map _ _ (by fun_prop) (by fun_prop),
+    Measure.map_map (by fun_prop) (by fun_prop), Measure.map_map (by fun_prop) (by fun_prop)]
+  congr 1
+  funext p
+  simp [smul_add, smul_smul]
+
 /-- Scaling the standard Gaussian measure on `ℝ` by `c` gives the centered normal law of
 variance `c ^ 2`. -/
 theorem map_const_mul_stdGaussian_real (c : ℝ) :

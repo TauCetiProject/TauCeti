@@ -786,9 +786,8 @@ theorem Measure.normalized_withDensity_smul_measure {X : Type*} [MeasurableSpace
       (∫⁻ x, w x ∂μ)⁻¹ • μ.withDensity w := by
   simp only [lintegral_smul_measure, withDensity_smul_measure, smul_smul, smul_eq_mul]
   congr 1
-  rw [ENNReal.mul_inv (Or.inl hc0) (Or.inl hc), mul_assoc,
-    mul_comm ((∫⁻ x, w x ∂μ)⁻¹) c, ← mul_assoc,
-    ENNReal.inv_mul_cancel hc0 hc, one_mul]
+  simpa only [ENNReal.div_eq_inv_mul, mul_one] using
+    ENNReal.mul_div_mul_left 1 (∫⁻ x, w x ∂μ) hc0 hc
 
 end MeasureTheory
 

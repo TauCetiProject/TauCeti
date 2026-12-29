@@ -10,6 +10,7 @@ public import TauCeti.Probability.Distributions.Gaussian.Density
 public import TauCeti.MeasureTheory.Measure.Prod.WithDensity
 public import TauCeti.Analysis.InnerProductSpace.LinearIsometry
 import TauCeti.Probability.Independence.Map
+import TauCeti.Probability.Distributions.Gaussian.Affine
 
 /-!
 # Gaussian factors of translation-invariant weights
@@ -57,21 +58,12 @@ private lemma gaussian_smul_decomposition {F : Type*} [NormedAddCommGroup F]
   let G : Measure F := (stdGaussian F).map (σ • ·)
   let G₁ : Measure ℝ := (gaussianReal 0 1).map (σ * ·)
   let G₂ : Measure K := (stdGaussian K).map (σ • ·)
-  have hG₁ : G₁ = gaussianReal 0 (Real.toNNReal ρ⁻¹) := by
-    simp only [G₁]
-    rw [gaussianReal_map_const_mul]
-    simp only [mul_zero]
-    congr 1
-    apply NNReal.coe_inj.mp
-    simp [hσsq, Real.toNNReal_of_nonneg (inv_nonneg.2 hρ.le)]
+  have hG₁ : G₁ = gaussianReal 0 (Real.toNNReal ρ⁻¹) :=
+    TauCeti.Probability.gaussianReal_zero_one_map_const_mul σ
+      (by simpa only [Real.toNNReal_of_nonneg (inv_nonneg.2 hρ.le), NNReal.coe_mk] using hσsq)
   have hG : G = (G₁.prod G₂).map T := by
-    simp only [G, G₁, G₂]
-    rw [← TauCeti.Probability.map_smul_add_prod_stdGaussian hu,
-      Measure.map_prod_map _ _ (by fun_prop) (by fun_prop),
-      Measure.map_map (by fun_prop) (by fun_prop), Measure.map_map (by fun_prop) (by fun_prop)]
-    congr 1
-    funext p
-    simp [hT, smul_add, smul_smul]
+    simpa only [G, G₁, G₂, funext hT] using
+      (TauCeti.Probability.map_smul_add_prod_map_smul_stdGaussian hu σ).symm
   exact ⟨hG, hG₁, hT⟩
 
 private lemma normalized_gaussianWeight_prod {F : Type*} [NormedAddCommGroup F]
@@ -96,8 +88,8 @@ private lemma normalized_gaussianWeight_prod {F : Type*} [NormedAddCommGroup F]
   let G : Measure F := (stdGaussian F).map (σ • ·)
   let G₂ : Measure K := (stdGaussian K).map (σ • ·)
   obtain ⟨hG, -, hT⟩ := gaussian_smul_decomposition hρ hu
-  have hP := TauCeti.Probability.normalized_withDensity_map_sqrt_inv_smul_stdGaussian hρ hΦm
-  have hnorm := TauCeti.Probability.lintegral_map_sqrt_inv_smul_stdGaussian hρ hΦm
+  have hP := TauCeti.Probability.normalized_withDensity_map_sqrt_inv_smul_stdGaussian (Φ := Φ) hρ
+  have hnorm := TauCeti.Probability.lintegral_map_sqrt_inv_smul_stdGaussian (Φ := Φ) hρ
   let C : ℝ := (2 * Real.pi * σ ^ 2) ^ (-(Module.finrank ℝ F : ℝ) / 2)
   -- Keep the named decomposition folded; the helper conclusions are definitionally equal.
   change G = (G₁.prod G₂).map T at hG
@@ -134,8 +126,8 @@ private lemma normalized_gaussianWeight_prod {F : Type*} [NormedAddCommGroup F]
       Measure.map_smul _ T.continuous.aemeasurable]
     simp_rw [← hweight]
     rw [hmapdensity, hZG']
-  have hQ : Q = R := TauCeti.Probability.normalized_withDensity_map_sqrt_inv_smul_stdGaussian hρ
-    (hΦm.comp measurable_subtypeVal)
+  have hQ : Q = R :=
+    TauCeti.Probability.normalized_withDensity_map_sqrt_inv_smul_stdGaussian hρ
   constructor
   · rw [hQ]; infer_instance
   · simpa only [hQ] using hPmap
