@@ -86,6 +86,10 @@ theorem epi_unitToPushforwardObjUnit_projection (E : FiniteLocallyFreeSheaf S) :
     { toFun := ψ.app U
       map_add' := (ψ.app U).hom.map_add
       map_smul' := ψ.app_smul }
-  exact surjective_algebraMap_of_linearMap φ (ψ.app_surjective_of_epi_of_isAffineOpen U hU)
+  intro y
+  obtain ⟨a, ha⟩ :=
+    surjective_algebraMap_of_linearMap φ (ψ.app_surjective_of_epi_of_isAffineOpen U hU) y
+  exact ⟨a, (_root_.SheafOfModules.unitToPushforwardObjUnit_val_app_apply
+    (projection S E.obj).toRingCatSheafHom a).trans ha⟩
 
 end TauCeti.AlgebraicGeometry.ProjectiveBundles.projectiveBundle

@@ -49,8 +49,8 @@ In the namespace `TauCeti.AlgebraicGeometry.ProjectiveBundles.projectiveBundle`:
   `m + n = k`, natural in the module `F`.
 * `tensorRightTwistingSheafZeroIso S E`: the isomorphism between `- ⊗ 𝒪(0)` and the identity
   functor.
-* `tensorTwistingSheafEquivalence S E h`: for `m + n = 0`, the autoequivalence `- ⊗ 𝒪(m)` of the
-  category of `𝒪`-modules, with inverse `- ⊗ 𝒪(n)`.
+* `tensorTwistingSheafAdjunction S E h`: for `m + n = 0`, the adjunction between `- ⊗ 𝒪(m)` and
+  `- ⊗ 𝒪(n)`, whose unit and counit are isomorphisms.
 
 When the projection `P(E) ⟶ S` is quasi-compact, for instance when `E` is of finite type, the
 positive twists `𝒪(n)` are relatively ample for it.
@@ -243,17 +243,18 @@ def tensorRightTwistingSheafZeroIso :
     (tensorUnitIsoTwistingSheafZero S E)).symm ≪≫ rightUnitorNatIso _
 
 open MonoidalCategory in
-/-- For `m + n = 0`, twisting by `𝒪(m)` is an autoequivalence of the category of modules on `P(E)`,
-with inverse twisting by `𝒪(n)`. The body is exposed so that `functor` and `inverse` reduce to
-`tensorRight 𝒪(m)` and `tensorRight 𝒪(n)`. -/
-@[expose]
-def tensorTwistingSheafEquivalence {m n : ℤ} (h : m + n = 0) :
-    (projectiveBundle S E).Modules ≌ (projectiveBundle S E).Modules :=
-  tensorRightEquivalenceOfIso
-    (twistingSheafObjTensorIso S E h ≪≫ ((SheafOfModules.isInvertible _).ι.mapIso
-      (tensorUnitIsoTwistingSheafZero S E)).symm)
-    (twistingSheafObjTensorIso S E (add_comm n m ▸ h) ≪≫ ((SheafOfModules.isInvertible _).ι.mapIso
-      (tensorUnitIsoTwistingSheafZero S E)).symm)
+@[simp]
+theorem tensorRightTwistingSheafZeroIso_hom_app (F : (projectiveBundle S E).Modules) :
+    (tensorRightTwistingSheafZeroIso S E).hom.app F =
+      F ◁ (tensorUnitIsoTwistingSheafZero S E).inv.hom ≫ (ρ_ F).hom :=
+  (rfl)
+
+open MonoidalCategory in
+@[simp]
+theorem tensorRightTwistingSheafZeroIso_inv_app (F : (projectiveBundle S E).Modules) :
+    (tensorRightTwistingSheafZeroIso S E).inv.app F =
+      (ρ_ F).inv ≫ F ◁ (tensorUnitIsoTwistingSheafZero S E).hom.hom :=
+  (rfl)
 
 open MonoidalCategory in
 /-- `tensorTwistingSheafIso` is the associator followed by `F ⊗ (𝒪(m) ⊗ 𝒪(n)) ≅ F ⊗ 𝒪(k)`. -/
@@ -281,6 +282,31 @@ theorem tensorTwistingSheafIso_hom_naturality {F G : (projectiveBundle S E).Modu
         (tensorTwistingSheafIso S E G h).hom =
       (tensorTwistingSheafIso S E F h).hom ≫ f ▷ (twistingSheaf S E k).obj := by
   simp [tensorTwistingSheafIso_hom, whisker_exchange]
+
+open MonoidalCategory in
+/-- The isomorphism `𝒪(m) ⊗ 𝒪(n) ≅ 𝒪` for `m + n = 0`. -/
+private def twistingSheafObjTensorUnitIso {m n : ℤ} (h : m + n = 0) :
+    (twistingSheaf S E m).obj ⊗ (twistingSheaf S E n).obj ≅ 𝟙_ (projectiveBundle S E).Modules :=
+  twistingSheafObjTensorIso S E h ≪≫
+    ((SheafOfModules.isInvertible _).ι.mapIso (tensorUnitIsoTwistingSheafZero S E)).symm
+
+open MonoidalCategory in
+/-- For `m + n = 0`, twisting by `𝒪(m)` is left adjoint to twisting by `𝒪(n)`. The counit is the
+isomorphism `(F ⊗ 𝒪(n)) ⊗ 𝒪(m) ≅ F` (`tensorTwistingSheafAdjunction_counit_app`). The unit is an
+isomorphism as well, by `CategoryTheory.Adjunction.instIsIsoFunctorUnitOfIsEquivalence`, since
+tensoring with an invertible sheaf is an equivalence of categories. -/
+def tensorTwistingSheafAdjunction {m n : ℤ} (h : m + n = 0) :
+    tensorRight (twistingSheaf S E m).obj ⊣ tensorRight (twistingSheaf S E n).obj :=
+  (tensorRightEquivalenceOfIso (twistingSheafObjTensorUnitIso S E h)
+    (twistingSheafObjTensorUnitIso S E (add_comm n m ▸ h))).toAdjunction
+
+/-- The counit of `tensorTwistingSheafAdjunction` is `(F ⊗ 𝒪(n)) ⊗ 𝒪(m) ≅ F ⊗ 𝒪(0) ≅ F`. -/
+theorem tensorTwistingSheafAdjunction_counit_app {m n : ℤ} (h : m + n = 0)
+    (F : (projectiveBundle S E).Modules) :
+    (tensorTwistingSheafAdjunction S E h).counit.app F =
+      (tensorTwistingSheafIso S E F (add_comm n m ▸ h)).hom ≫
+        (tensorRightTwistingSheafZeroIso S E).hom.app F := by
+  simp [tensorTwistingSheafAdjunction, tensorTwistingSheafIso_hom, twistingSheafObjTensorUnitIso]
 
 open MonoidalCategory in
 /-- The tensor powers of a twisting sheaf: `𝒪(m)ⁿ ≅ 𝒪(n * m)` for `m ∈ ℤ` and `n ∈ ℕ`. -/

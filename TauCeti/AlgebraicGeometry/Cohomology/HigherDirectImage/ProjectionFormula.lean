@@ -11,6 +11,7 @@ import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.LongExactSeq
 import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.FilteredColimit
 import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.Restrict
 import TauCeti.AlgebraicGeometry.Cohomology.QuasiSeparated
+import TauCeti.AlgebraicGeometry.Modules.Pullback.ProjectionMorphism
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Presentation
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.WeakSerre
 import TauCeti.AlgebraicGeometry.Modules.Restriction.Tensor
@@ -109,7 +110,7 @@ end TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf
 
 namespace AlgebraicGeometry.Scheme.Hom
 
-open CategoryTheory.Limits TauCeti.AlgebraicGeometry CoproductsFromFiniteFiltered
+open CategoryTheory.Limits TauCeti.AlgebraicGeometry
 
 universe u
 
@@ -119,16 +120,6 @@ variable {X Y : Scheme.{u}} (f : X ⟶ Y) (G : X.Modules)
 
 /-! ### Restriction to an open subscheme of the target -/
 
-/-- Tensoring with `G` commutes with restriction to an open subscheme. -/
-private def tensorRightRestrictIso (W : X.Opens) :
-    tensorRight G ⋙ Modules.restrictFunctor W.ι ≅
-      Modules.restrictFunctor W.ι ⋙ tensorRight (G.restrict W.ι) :=
-  NatIso.ofComponents
-    (fun M ↦ (asIso (Functor.LaxMonoidal.μ (Modules.restrictFunctor W.ι) M G)).symm) fun φ ↦ by
-      dsimp
-      rw [IsIso.comp_inv_eq, Category.assoc, IsIso.eq_inv_comp]
-      exact (Functor.LaxMonoidal.μ_natural_left (Modules.restrictFunctor W.ι) φ G).symm
-
 /-- The restriction of `R^q f_* (f^* N ⊗ G)` to `V`, naturally in `N`, depends only on the
 restriction of `N` to `V`. -/
 private def higherDirectImagePullbackTensorRestrictIso (V : Y.Opens) (q : ℕ) :
@@ -137,7 +128,7 @@ private def higherDirectImagePullbackTensorRestrictIso (V : Y.Opens) (q : ℕ) :
         tensorRight (G.restrict (f ⁻¹ᵁ V).ι)) ⋙ (f ∣_ V).higherDirectImage q :=
   Functor.isoWhiskerLeft _ (f.higherDirectImageRestrictIso V q) ≪≫
     Functor.isoWhiskerRight (Functor.isoWhiskerLeft (Modules.pullback f)
-      (tensorRightRestrictIso G _) ≪≫ Functor.isoWhiskerRight
+      (Modules.tensorRightRestrictIso _ G) ≪≫ Functor.isoWhiskerRight
         (Modules.restrictPullbackIso f V _ le_rfl) (tensorRight _))
           ((f ∣_ V).higherDirectImage q)
 
@@ -202,22 +193,6 @@ private theorem exists_shortExact_freeModule {V : Y.Opens} (hV : IsAffineOpen V)
 
 /-! ### Free coefficients -/
 
-/-- The projection morphism `N ⊗ f_* G ⟶ f_* (f^* N ⊗ G)`, as a natural transformation in `N`. -/
-private def tensorPushforwardNatTrans : tensorRight ((Modules.pushforward f).obj G) ⟶
-    (Modules.pullback f ⋙ tensorRight G) ⋙ Modules.pushforward f where
-  app M := f.tensorPushforwardHom M G
-  naturality _ _ a := f.tensorPushforwardHom_naturality_left a G
-
-/-- A free module is a filtered colimit of finite free modules. -/
-private theorem exists_isColimit_freeModule (Y : Scheme.{u}) (I : Type u) :
-    ∃ (J : Type u) (_ : SmallCategory J) (_ : IsFiltered J) (K : J ⥤ Y.Modules) (c : Cocone K)
-      (_ : IsColimit c), c.pt = freeModule Y I ∧
-        ∀ j, Modules.isFiniteLocallyFree Y (K.obj j) :=
-  ⟨Finset (Discrete I), inferInstance, inferInstance, _, _,
-    isColimitFiniteSubproductsCocone (C := Y.Modules) fun _ : I ↦
-      SheafOfModules.unit Y.ringCatSheaf,
-    rfl, fun S ↦ TauCeti.SheafOfModules.isFiniteLocallyFree_free (R := Y.ringCatSheaf) S⟩
-
 section
 
 variable [QuasiCompact f] [QuasiSeparated f] [G.IsQuasicoherent]
@@ -238,9 +213,10 @@ private theorem isZero_higherDirectImage_pullback_freeModule_tensor (I : Type u)
     (hq : IsZero ((f.higherDirectImage q).obj G)) :
     IsZero ((f.higherDirectImage q).obj
       ((Modules.pullback f).obj (freeModule Y I) ⊗ G)) := by
-  obtain ⟨J, _, _, K, c, hc, hpt, hK⟩ := exists_isColimit_freeModule Y I
+  obtain ⟨J, _, _, ⟨K, _, hc⟩, hK⟩ : (Modules.isFiniteLocallyFree Y).ind.{u} (freeModule Y I) :=
+    TauCeti.SheafOfModules.ind_isFiniteLocallyFree_free (R := Y.ringCatSheaf) I
   obtain ⟨hc'⟩ := nonempty_isColimit_higherDirectImage_pullback_tensor f G hc hK q
-  rw [← hpt, IsZero.iff_id_eq_zero]
+  rw [IsZero.iff_id_eq_zero]
   refine hc'.hom_ext fun j ↦ IsZero.eq_of_src ?_ _ _
   have h := ((tensorLeft (K.obj j)).map_isZero hq).of_iso
     ((FiniteLocallyFreeSheaf.higherDirectImageTensorLeftIso f ⟨K.obj j, hK j⟩ q).app G).symm
@@ -248,14 +224,17 @@ private theorem isZero_higherDirectImage_pullback_freeModule_tensor (I : Type u)
 
 private theorem isIso_tensorPushforwardHom_freeModule (I : Type u) :
     IsIso (f.tensorPushforwardHom (freeModule Y I) G) := by
-  obtain ⟨J, _, _, K, c, hc, hpt, hK⟩ := exists_isColimit_freeModule Y I
+  obtain ⟨J, _, _, ⟨K, _, hc⟩, hK⟩ : (Modules.isFiniteLocallyFree Y).ind.{u} (freeModule Y I) :=
+    TauCeti.SheafOfModules.ind_isFiniteLocallyFree_free (R := Y.ringCatSheaf) I
   obtain ⟨hc'⟩ := nonempty_isColimit_higherDirectImage_pullback_tensor f G hc hK 0
-  rw [← hpt]
   have : PreservesColimit K ((Modules.pullback f ⋙ tensorRight G) ⋙ Modules.pushforward f) :=
     preservesColimit_of_preserves_colimit_cocone hc
       (hc'.mapCoconeEquiv (Functor.isoWhiskerLeft _ f.higherDirectImageZeroIso))
-  exact TauCeti.isIso_app_coconePt_of_forall_isIso_app (tensorPushforwardNatTrans f G) hc fun j ↦
-    f.isIso_tensorPushforwardHom ⟨K.obj j, hK j⟩ G
+  have h := TauCeti.isIso_app_coconePt_of_forall_isIso_app (f.tensorPushforwardNatTrans G) hc
+    fun j ↦ by
+      rw [tensorPushforwardNatTrans_app]
+      exact f.isIso_tensorPushforwardHom ⟨K.obj j, hK j⟩ G
+  rwa [tensorPushforwardNatTrans_app] at h
 
 /-! ### Quasi-coherent coefficients -/
 
@@ -323,6 +302,21 @@ private theorem epi_restrict_pushforward_pullback_tensor_map
 
 omit [QuasiCompact f] [QuasiSeparated f] [G.IsQuasicoherent]
   [PreservesFiniteLimits (Modules.pullback f ⋙ tensorRight G)] in
+/-- The restriction to `V` of the projection morphism is natural in `N`. -/
+private theorem restrict_tensorPushforwardHom_naturality (V : Y.Opens) {M N : Y.Modules}
+    (a : M ⟶ N) :
+    (tensorRight ((Modules.pushforward f).obj G) ⋙ Modules.restrictFunctor V.ι).map a ≫
+        (Modules.restrictFunctor V.ι).map (f.tensorPushforwardHom N G) =
+      (Modules.restrictFunctor V.ι).map (f.tensorPushforwardHom M G) ≫
+        (((Modules.pullback f ⋙ tensorRight G) ⋙ Modules.pushforward f) ⋙
+          Modules.restrictFunctor V.ι).map a := by
+  have h := (Functor.whiskerRight (f.tensorPushforwardNatTrans G)
+    (Modules.restrictFunctor V.ι)).naturality a
+  rwa [Functor.whiskerRight_app, Functor.whiskerRight_app, tensorPushforwardNatTrans_app,
+    tensorPushforwardNatTrans_app] at h
+
+omit [QuasiCompact f] [QuasiSeparated f] [G.IsQuasicoherent]
+  [PreservesFiniteLimits (Modules.pullback f ⋙ tensorRight G)] in
 /-- Whether the projection morphism for `N` has a property `P` over `V` depends only on the
 restriction of `N` to `V`. -/
 private theorem prop_restrict_tensorPushforwardHom_iff {V : Y.Opens}
@@ -330,30 +324,41 @@ private theorem prop_restrict_tensorPushforwardHom_iff {V : Y.Opens}
     [IsIso ((Modules.restrictFunctor V.ι).map a)] :
     P ((Modules.restrictFunctor V.ι).map (f.tensorPushforwardHom M G)) ↔
       P ((Modules.restrictFunctor V.ι).map (f.tensorPushforwardHom N G)) := by
-  let γ := Functor.whiskerRight (tensorPushforwardNatTrans f G) (Modules.restrictFunctor V.ι)
   have h := isIso_map_of_isIso_restrict
-    (tensorRightRestrictIso ((Modules.pushforward f).obj G) V) a
+    (Modules.tensorRightRestrictIso V.ι ((Modules.pushforward f).obj G)) a
   have h' := isIso_map_of_isIso_restrict (Functor.associator _ _ _ ≪≫
     Functor.isoWhiskerLeft (Modules.pullback f ⋙ tensorRight G)
       (Functor.isoWhiskerRight f.higherDirectImageZeroIso.symm (Modules.restrictFunctor V.ι)) ≪≫
         higherDirectImagePullbackTensorRestrictIso f G V 0) a
   exact P.arrow_mk_iso_iff (Arrow.isoMk (@asIso _ _ _ _ _ h) (@asIso _ _ _ _ _ h')
-    (γ.naturality a))
+    (restrict_tensorPushforwardHom_naturality f G V a))
+
+omit [PreservesFiniteLimits (Modules.pullback f ⋙ tensorRight G)] in
+/-- For `N` quasi-coherent over an affine open `V`, there is a short exact sequence `S`, whose first
+term is quasi-coherent over `V`, such that over `V` the projection morphism for `S.X₂` is an
+isomorphism, and that for `S.X₃` has the same properties, invariant under isomorphisms, as that for
+`N`. -/
+private theorem exists_shortExact_isIso_tensorPushforwardHom {V : Y.Opens} (hV : IsAffineOpen V)
+    (N : Y.Modules) (hN : (N.restrict V.ι).IsQuasicoherent) :
+    ∃ S : ShortComplex Y.Modules, S.ShortExact ∧ (S.X₁.restrict V.ι).IsQuasicoherent ∧
+      IsIso ((Modules.restrictFunctor V.ι).map (f.tensorPushforwardHom S.X₂ G)) ∧
+      ∀ (P : MorphismProperty V.toScheme.Modules) [P.RespectsIso],
+        P ((Modules.restrictFunctor V.ι).map (f.tensorPushforwardHom N G)) ↔
+          P ((Modules.restrictFunctor V.ι).map (f.tensorPushforwardHom S.X₃ G)) := by
+  obtain ⟨I, S, N', a, b, ha, hb, hS, hI, hK⟩ := exists_shortExact_freeModule hV N hN
+  have : IsIso (f.tensorPushforwardHom S.X₂ G) :=
+    hI ▸ isIso_tensorPushforwardHom_freeModule f G I
+  exact ⟨S, hS, hK, inferInstance, fun P _ ↦ (prop_restrict_tensorPushforwardHom_iff f G P a).trans
+    (prop_restrict_tensorPushforwardHom_iff f G P b).symm⟩
 
 private theorem epi_restrict_tensorPushforwardHom
     (hG : ∀ q, 1 ≤ q → IsZero ((f.higherDirectImage q).obj G)) {V : Y.Opens}
     (hV : IsAffineOpen V) (N : Y.Modules) (hN : (N.restrict V.ι).IsQuasicoherent) :
     Epi ((Modules.restrictFunctor V.ι).map (f.tensorPushforwardHom N G)) := by
-  obtain ⟨I, S, N', a, b, ha, hb, hS, hI, hK⟩ := exists_shortExact_freeModule hV N hN
-  refine (prop_restrict_tensorPushforwardHom_iff f G (.epimorphisms _) a).2
-    ((prop_restrict_tensorPushforwardHom_iff f G (.epimorphisms _) b).1 ?_)
-  let γ := Functor.whiskerRight (tensorPushforwardNatTrans f G) (Modules.restrictFunctor V.ι)
+  obtain ⟨S, hS, hK, _, h⟩ := exists_shortExact_isIso_tensorPushforwardHom f G hV N hN
   have := epi_restrict_pushforward_pullback_tensor_map f G hG hV hS hK
-  have : IsIso (f.tensorPushforwardHom S.X₂ G) :=
-    hI ▸ isIso_tensorPushforwardHom_freeModule f G I
-  have : IsIso (γ.app S.X₂) :=
-    Functor.map_isIso (Modules.restrictFunctor V.ι) (f.tensorPushforwardHom S.X₂ G)
-  exact epi_of_epi_fac (γ.naturality S.g)
+  exact (h (.epimorphisms _)).2
+    (epi_of_epi_fac (restrict_tensorPushforwardHom_naturality f G V S.g))
 
 private theorem isIso_restrict_tensorPushforwardHom
     (hG : ∀ q, 1 ≤ q → IsZero ((f.higherDirectImage q).obj G)) {V : Y.Opens}
@@ -362,24 +367,25 @@ private theorem isIso_restrict_tensorPushforwardHom
   have := epi_restrict_tensorPushforwardHom f G hG hV N hN
   suffices Mono ((Modules.restrictFunctor V.ι).map (f.tensorPushforwardHom N G)) from
     isIso_of_mono_of_epi _
-  obtain ⟨I, S, N', a, b, ha, hb, hS, hI, hK⟩ := exists_shortExact_freeModule hV N hN
-  refine (prop_restrict_tensorPushforwardHom_iff f G (.monomorphisms _) a).2
-    ((prop_restrict_tensorPushforwardHom_iff f G (.monomorphisms _) b).1 ?_)
+  obtain ⟨S, hS, hK, _, h⟩ := exists_shortExact_isIso_tensorPushforwardHom f G hV N hN
   have : (Modules.pushforward f).Additive := Functor.additive_of_preserves_binary_products _
-  let γ := Functor.whiskerRight (tensorPushforwardNatTrans f G) (Modules.restrictFunctor V.ι)
-  have : IsIso (f.tensorPushforwardHom S.X₂ G) :=
-    hI ▸ isIso_tensorPushforwardHom_freeModule f G I
-  have : IsIso (γ.app S.X₂) :=
-    Functor.map_isIso (Modules.restrictFunctor V.ι) (f.tensorPushforwardHom S.X₂ G)
+  let γ := Functor.whiskerRight (f.tensorPushforwardNatTrans G) (Modules.restrictFunctor V.ι)
+  have hγ (M : Y.Modules) :
+      γ.app M = (Modules.restrictFunctor V.ι).map (f.tensorPushforwardHom M G) := by
+    rw [Functor.whiskerRight_app, tensorPushforwardNatTrans_app]
+  have h₁ : Epi (γ.app S.X₁) := hγ _ ▸ epi_restrict_tensorPushforwardHom f G hG hV S.X₁ hK
+  have h₂ : IsIso (γ.app S.X₂) := (hγ _).symm ▸ inferInstance
   have hT := hS.map_of_exact (Modules.pullback f ⋙ tensorRight G)
   have := hS.epi_g
   -- The four lemma, for `S ⊗ f_* G ⟶ f_* (f^* S ⊗ G)` over `V`.
-  exact ShortComplex.mono_of_epi_of_epi_of_mono (S.mapNatTrans γ)
+  have h₃ : Mono (γ.app S.X₃) := ShortComplex.mono_of_epi_of_epi_of_mono (S.mapNatTrans γ)
     (hT.exact.map_of_mono_of_preservesKernel
       (Modules.pushforward f ⋙ Modules.restrictFunctor V.ι) hT.mono_f inferInstance)
     (inferInstanceAs (Epi ((tensorRight ((Modules.pushforward f).obj G) ⋙
       Modules.restrictFunctor V.ι).map S.g)))
-    (epi_restrict_tensorPushforwardHom f G hG hV S.X₁ hK) (inferInstanceAs (Mono (γ.app S.X₂)))
+    h₁ (inferInstanceAs (Mono (γ.app S.X₂)))
+  rw [hγ] at h₃
+  exact (h (.monomorphisms _)).2 h₃
 
 /-- **The projection formula for quasi-coherent coefficients.** Let `f : X ⟶ Y` be quasi-compact and
 quasi-separated and `G` a quasi-coherent module on `X` such that `N ↦ f^* N ⊗ G` is exact, for
