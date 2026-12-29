@@ -31,7 +31,7 @@ algebra. The formula `representation_eq_onSlices` identifies this extension with
 archimedean differential operator applied to each slice. The submodule
 `leftInvariantLieSubmodule` is stable under every such operator.
 
-On a slice, the monomials in a basis of the real Lie algebra act as the iterated derivatives along
+On a slice, the monomials in a family of real tangent vectors act as the iterated derivatives along
 the corresponding left-invariant vector fields (`slice_representation_pbwMonomial`). An element of
 the enveloping algebra acts on constants through the augmentation (`representation_algebraMap`), and
 right translation by `y` intertwines the action with its twist by the adjoint action of the
@@ -165,22 +165,22 @@ theorem slice_derivedAction (X : ℂ ⊗[ℝ] GroupLieAlgebra I G)
   rw [derivedAction, LieHom.comp_apply, LieHom.comp_apply, Derivation.toLinearMapLieHom_apply]
   exact slice_onSlices _ _ _
 
-/-- On a slice, the derivative along a monomial of the enveloping algebra is the iterated derivative
-along the left-invariant vector fields. -/
+/-- On a slice, the derivative along a monomial of the enveloping algebra in real tangent vectors
+`X j` is the iterated derivative along the corresponding left-invariant vector fields. -/
 theorem slice_representation_pbwMonomial {ι : Type*}
-    (b : Module.Basis ι ℝ (GroupLieAlgebra I G)) (w : List ι) (f : adelicSmoothFunctions I G D)
+    (X : ι → GroupLieAlgebra I G) (w : List ι) (f : adelicSmoothFunctions I G D)
     (t : D) :
     ⇑(slice I G t (UniversalEnvelopingAlgebra.representation ℂ _ (adelicSmoothFunctions I G D)
-      (UniversalEnvelopingAlgebra.pbwMonomial ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) (b.baseChange ℂ) w)
-        f)) =
-      frameDerivWord I (fun j ↦ mulInvariantVectorField (b j)) w (slice I G t f) := by
+      (UniversalEnvelopingAlgebra.pbwMonomial ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G)
+        (fun j ↦ 1 ⊗ₜ[ℝ] X j) w) f)) =
+      frameDerivWord I (fun j ↦ mulInvariantVectorField (X j)) w (slice I G t f) := by
   induction w with
   | nil => simp
   | cons j w ih =>
     funext x
     simp only [UniversalEnvelopingAlgebra.pbwMonomial_cons, map_mul, mul_apply_eq_comp,
       UniversalEnvelopingAlgebra.representation_ι_apply, lie_eq_derivedAction,
-      Module.Basis.baseChange_apply, slice_derivedAction,
+      slice_derivedAction,
       Lie.complexLeftInvariantDerivation_one_tmul_apply, ih, frameDerivWord_cons, frameDeriv_apply]
 
 /-- The differentiated action satisfies Leibniz's rule for the pointwise product. -/

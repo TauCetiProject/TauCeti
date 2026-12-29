@@ -107,27 +107,16 @@ theorem exists_inv_le : ∃ (C : ℝ) (N : ℕ), 0 < C ∧ ∀ x, H x⁻¹ ≤ C
     mul_le_mul_of_nonneg_right (le_max_left _ _) (pow_nonneg (H.nonneg x) N)⟩
 
 /-- Right translation by a fixed element changes every real power of a height, also a negative one,
-by at most a constant factor. -/
-theorem exists_mul_rpow_le (N : ℝ) (y : G) :
-    ∃ C : ℝ, 0 < C ∧ ∀ x, H (x * y) ^ N ≤ C * H x ^ N := by
-  obtain ⟨C, hC, h⟩ := H.exists_mul_le
-  rcases le_total 0 N with hN | hN
-  · refine ⟨(C * H y) ^ N, Real.rpow_pos_of_pos (mul_pos hC (H.pos y)) N, fun x ↦ ?_⟩
-    rw [← Real.mul_rpow (mul_pos hC (H.pos y)).le (H.nonneg x)]
-    exact Real.rpow_le_rpow (H.nonneg _) ((h x y).trans_eq (by ring)) hN
-  · have hpos : 0 < (C * H y⁻¹)⁻¹ := inv_pos.2 (mul_pos hC (H.pos y⁻¹))
-    refine ⟨(C * H y⁻¹)⁻¹ ^ N, Real.rpow_pos_of_pos hpos N, fun x ↦ ?_⟩
-    rw [← Real.mul_rpow hpos.le (H.nonneg x)]
-    refine Real.rpow_le_rpow_of_nonpos (mul_pos hpos (H.pos x)) ?_ hN
-    rw [inv_mul_le_iff₀ (mul_pos hC (H.pos y⁻¹))]
-    simpa [mul_assoc, mul_comm (H y⁻¹)] using h (x * y) y⁻¹
-
-/-- The translate of a real power of a height by a fixed element is `O` of that power, on the whole
-group. -/
+by at most a constant factor: the translate is `O` of that power, on the whole group. -/
 theorem isBigO_mul_rpow (N : ℝ) (y : G) : (fun x ↦ H (x * y) ^ N) =O[⊤] fun x ↦ H x ^ N := by
-  obtain ⟨C, -, h⟩ := H.exists_mul_rpow_le N y
-  exact isBigO_of_le' ⊤ (c := C) fun x ↦ by
-    simpa only [Real.norm_of_nonneg (Real.rpow_nonneg (H.nonneg _) N)] using h x
+  obtain ⟨C, -, h⟩ := H.exists_mul_le
+  have hle (z : G) : (fun x ↦ H (x * z)) =O[⊤] H := isBigO_of_le' ⊤ (c := C * H z) fun x ↦ by
+    rw [Real.norm_of_nonneg (H.nonneg _), Real.norm_of_nonneg (H.nonneg _)]
+    exact (h x z).trans_eq (by ring)
+  have hge : H =O[⊤] fun x ↦ H (x * y) := by
+    simpa [Function.comp_def] using
+      (hle y⁻¹).comp_tendsto (tendsto_top (f := fun x ↦ x * y) (l := ⊤))
+  exact (IsTheta.rpow (.of_forall fun x ↦ H.nonneg _) (.of_forall H.nonneg) ⟨hle y, hge⟩).isBigO
 
 /-! ### Examples -/
 

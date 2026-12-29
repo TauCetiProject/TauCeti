@@ -25,6 +25,8 @@ following maps between these spaces are continuous:
 
 ## Main definitions
 
+* `TauCeti.UniformGrowthStage.restrictL`: the continuous linear map between two stages given by an
+  operator on smooth functions which is bounded for the seminorms.
 * `TauCeti.UniformGrowthStage.inclusion`: the inclusion for a smaller level, a smaller group `Γ` and
   a larger weight. The weights may belong to different heights.
 * `TauCeti.UniformGrowthStage.representation`: the action of the enveloping algebra by continuous
@@ -65,8 +67,9 @@ attribute [local instance 100] LieRing.ofAssociativeRing
 
 namespace UniformGrowthStage
 
-/-- A linear map between the stages which is bounded for the seminorms is continuous. -/
-private def restrictCLM
+/-- An operator on smooth functions of finite level which maps one stage to another and is bounded
+for the seminorms, as a continuous linear map between the stages. -/
+def restrictL
     (T : adelicSmoothFunctions I G D →ₗ[ℂ] adelicSmoothFunctions I G D)
     (hT : ∀ f ∈ uniformGrowthStage I H Γ J N, T f ∈ uniformGrowthStage I H' Γ' J' N')
     (hb : ∀ u, ∃ v, ∃ C : ℝ, ∀ f : UniformGrowthStage I H Γ J N,
@@ -78,13 +81,20 @@ private def restrictCLM
       obtain ⟨v, C, h⟩ := hb u
       exact ⟨{v}, C, fun f ↦ by simpa using h f⟩)
 
-private theorem restrictCLM_apply
+@[simp]
+theorem restrictL_apply
     (T : adelicSmoothFunctions I G D →ₗ[ℂ] adelicSmoothFunctions I G D)
     (hT : ∀ f ∈ uniformGrowthStage I H Γ J N, T f ∈ uniformGrowthStage I H' Γ' J' N')
     (hb : ∀ u, ∃ v, ∃ C : ℝ, ∀ f : UniformGrowthStage I H Γ J N,
       seminorm u (restrict T hT f) ≤ C * seminorm v f)
-    (f : UniformGrowthStage I H Γ J N) : restrictCLM T hT hb f = restrict T hT f :=
-  rfl
+    (f : UniformGrowthStage I H Γ J N) : restrictL T hT hb f = restrict T hT f :=
+  (rfl)
+
+/-- The constant in a big-O bound of a nonnegative function by a real power of a height. -/
+private theorem exists_le_mul_rpow {a : G × D → ℝ} (ha : ∀ x, 0 ≤ a x)
+    (h : a =O[⊤] fun x ↦ H x ^ N) : ∃ C : ℝ, ∀ x, a x ≤ C * H x ^ N := by
+  simpa only [isBigO_top, Real.norm_of_nonneg (ha _),
+    Real.norm_of_nonneg (Real.rpow_nonneg (H.nonneg _) N)] using h
 
 private theorem seminorm_restrict_id_le {C : ℝ} (h : ∀ x, H x ^ N ≤ C * H' x ^ N')
     (hT : ∀ f ∈ uniformGrowthStage I H Γ J N, LinearMap.id f ∈ uniformGrowthStage I H' Γ' J' N')
@@ -102,17 +112,15 @@ increase of the exponent, and the hypothesis on the weights is
 `(isBigO_refl _ _).rpow_right_of_le (.of_forall H.one_le) hN`. -/
 def inclusion (hΓ : Γ' ≤ Γ) (hJ : J' ≤ J) (h : (fun x ↦ H x ^ N) =O[⊤] fun x ↦ H' x ^ N') :
     UniformGrowthStage I H Γ J N →L[ℂ] UniformGrowthStage I H' Γ' J' N' :=
-  restrictCLM LinearMap.id (uniformGrowthStage_le hΓ hJ h) fun u ↦ by
-    obtain ⟨C, hC⟩ := isBigO_top.1 h
-    exact ⟨u, C, seminorm_restrict_id_le (fun x ↦ by
-      simpa only [Real.norm_of_nonneg (Real.rpow_nonneg (GroupHeight.nonneg _ _) _)] using hC x)
-        _ u⟩
+  restrictL LinearMap.id (uniformGrowthStage_le hΓ hJ h) fun u ↦ by
+    obtain ⟨C, hC⟩ := exists_le_mul_rpow (fun x ↦ Real.rpow_nonneg (H.nonneg x) N) h
+    exact ⟨u, C, seminorm_restrict_id_le hC _ u⟩
 
 @[simp]
 theorem toSmooth_inclusion (hΓ : Γ' ≤ Γ) (hJ : J' ≤ J)
     (h : (fun x ↦ H x ^ N) =O[⊤] fun x ↦ H' x ^ N') (f : UniformGrowthStage I H Γ J N) :
     toSmooth I H' Γ' J' N' (inclusion hΓ hJ h f) = toSmooth I H Γ J N f := by
-  rw [inclusion, restrictCLM_apply, toSmooth_restrict, LinearMap.id_apply]
+  rw [inclusion, restrictL_apply, toSmooth_restrict, LinearMap.id_apply]
 
 theorem inclusion_injective (hΓ : Γ' ≤ Γ) (hJ : J' ≤ J)
     (h : (fun x ↦ H x ^ N) =O[⊤] fun x ↦ H' x ^ N') :
@@ -125,7 +133,7 @@ theorem seminorm_inclusion_le (hΓ : Γ' ≤ Γ) (hJ : J' ≤ J)
     (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G))
     (f : UniformGrowthStage I H Γ J N) :
     seminorm u (inclusion hΓ hJ h f) ≤ C * seminorm u f := by
-  rw [inclusion, restrictCLM_apply]
+  rw [inclusion, restrictL_apply]
   exact seminorm_restrict_id_le hC _ u f
 
 private theorem seminorm_restrict_representation
@@ -137,7 +145,7 @@ private theorem seminorm_restrict_representation
 
 private def reprCLM (v : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G)) :
     UniformGrowthStage I H Γ J N →L[ℂ] UniformGrowthStage I H Γ J N :=
-  restrictCLM (representation ℂ _ (adelicSmoothFunctions I G D) v)
+  restrictL (representation ℂ _ (adelicSmoothFunctions I G D) v)
     (fun _ hf ↦ representation_mem_uniformGrowthStage hf v) fun u ↦
     ⟨u * v, 1, fun f ↦ by rw [one_mul, seminorm_restrict_representation]⟩
 
@@ -145,7 +153,7 @@ private theorem toSmooth_reprCLM (v : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[�
     (f : UniformGrowthStage I H Γ J N) :
     toSmooth I H Γ J N (reprCLM v f) =
       representation ℂ _ (adelicSmoothFunctions I G D) v (toSmooth I H Γ J N f) := by
-  rw [reprCLM, restrictCLM_apply, toSmooth_restrict]
+  rw [reprCLM, restrictL_apply, toSmooth_restrict]
 
 variable (I H Γ J N) in
 /-- **The derived action**: the enveloping algebra acts on the stage by continuous operators. On the
@@ -198,15 +206,17 @@ private theorem seminorm_restrict_rightTranslate_le (y : G × D) {C : ℝ}
 `y_f J y_f⁻¹` with the same exponent. -/
 def rightTranslate (y : G × D) :
     UniformGrowthStage I H Γ J N →L[ℂ] UniformGrowthStage I H Γ (MulAut.conj y.2 • J) N :=
-  restrictCLM (adelicSmoothFunctions.rightTranslate I G D y)
-    (fun _ ↦ rightTranslate_mem_uniformGrowthStage y (H.isBigO_mul_rpow N y)) fun u ↦
-    ⟨_, _, seminorm_restrict_rightTranslate_le y (H.exists_mul_rpow_le N y).choose_spec.2 u⟩
+  restrictL (adelicSmoothFunctions.rightTranslate I G D y)
+    (fun _ ↦ rightTranslate_mem_uniformGrowthStage y (H.isBigO_mul_rpow N y)) fun u ↦ by
+    obtain ⟨C, hC⟩ := exists_le_mul_rpow (fun x ↦ Real.rpow_nonneg (H.nonneg (x * y)) N)
+      (H.isBigO_mul_rpow N y)
+    exact ⟨_, C, seminorm_restrict_rightTranslate_le y hC u⟩
 
 @[simp]
 theorem toSmooth_rightTranslate (y : G × D) (f : UniformGrowthStage I H Γ J N) :
     toSmooth I H Γ (MulAut.conj y.2 • J) N (rightTranslate y f) =
       adelicSmoothFunctions.rightTranslate I G D y (toSmooth I H Γ J N f) := by
-  rw [rightTranslate, restrictCLM_apply, toSmooth_restrict]
+  rw [rightTranslate, restrictL_apply, toSmooth_restrict]
 
 /-- **The seminorms of a right translate.** If `H (x * y) ^ N ≤ C * H x ^ N` for all `x`, then
 `p_u(R(y) f) ≤ C * p_{Ad(y∞⁻¹) u}(f)`. -/
@@ -216,7 +226,7 @@ theorem seminorm_rightTranslate_le (y : G × D) {C : ℝ}
     (f : UniformGrowthStage I H Γ J N) :
     seminorm u (rightTranslate y f) ≤ C * seminorm (UniversalEnvelopingAlgebra.map ℂ
       ((Lie.tangentAd (I := I) y.1⁻¹).baseChange ℂ).toLieHom u) f := by
-  rw [rightTranslate, restrictCLM_apply]
+  rw [rightTranslate, restrictL_apply]
   exact seminorm_restrict_rightTranslate_le y hC u f
 
 /-- For a submultiplicative height and a nonnegative exponent,

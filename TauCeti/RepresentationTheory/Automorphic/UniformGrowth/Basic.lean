@@ -225,11 +225,17 @@ def uniformModerateGrowth (H : G × D → ℝ) (Γ : Subgroup (G × D)) :
     Submodule ℂ (adelicSmoothFunctions I G D) :=
   leftInvariant I Γ ⊓ ⨆ N : ℝ, uniformGrowth I H N
 
+/-- Uniform moderate growth for an arbitrary `H`, without a common exponent. For a height use
+`mem_uniformModerateGrowth`. -/
+theorem mem_uniformModerateGrowth_iff_mem_iSup {f : adelicSmoothFunctions I G D} :
+    f ∈ uniformModerateGrowth I H Γ ↔ f ∈ leftInvariant I Γ ∧ f ∈ ⨆ N : ℝ, uniformGrowth I H N :=
+  Iff.rfl
+
 /-- For a height at least one, a function has uniform moderate growth if and only if one exponent
 bounds all its derivatives. -/
 theorem mem_uniformModerateGrowth (hH : ∀ x, 1 ≤ H x) {f : adelicSmoothFunctions I G D} :
     f ∈ uniformModerateGrowth I H Γ ↔ f ∈ leftInvariant I Γ ∧ ∃ N : ℝ, f ∈ uniformGrowth I H N := by
-  rw [uniformModerateGrowth, Submodule.mem_inf,
+  rw [mem_uniformModerateGrowth_iff_mem_iSup,
     Submodule.mem_iSup_of_directed _ (uniformGrowth_monotone hH).directed_le]
 
 /-- Uniform moderate growth can be tested with natural exponents. -/

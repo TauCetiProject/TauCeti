@@ -137,10 +137,16 @@ private def derivAt (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAl
   LinearMap.proj x ∘ₗ (adelicSmoothFunctions I G D).val.toLinearMap ∘ₗ
     representation ℂ _ (adelicSmoothFunctions I G D) u ∘ₗ toSmooth I H Γ J N
 
+private theorem derivAt_apply (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G))
+    (x : G × D) (f : UniformGrowthStage I H Γ J N) :
+    derivAt u x f =
+      (representation ℂ _ (adelicSmoothFunctions I G D) u (toSmooth I H Γ J N f)).val x := by
+  simp [derivAt]
+
 private theorem exists_norm_derivAt_le
     (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G))
-    (f : UniformGrowthStage I H Γ J N) : ∃ C, ∀ x, ‖derivAt u x f‖ ≤ C * H x ^ N :=
-  (mem_uniformGrowth_iff_exists_norm_le H.nonneg).1
+    (f : UniformGrowthStage I H Γ J N) : ∃ C, ∀ x, ‖derivAt u x f‖ ≤ C * H x ^ N := by
+  simpa only [derivAt_apply] using (mem_uniformGrowth_iff_exists_norm_le H.nonneg).1
     (mem_uniformGrowthStage.1 (toSmooth_mem f)).2.2 u
 
 /-- The seminorm `p_u(f) = sup_x ‖R(u) f x‖ / H x ^ N` of an element `u` of the enveloping
@@ -152,15 +158,16 @@ def seminorm (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I
 theorem seminorm_apply (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G))
     (f : UniformGrowthStage I H Γ J N) :
     seminorm u f = ⨆ x, ‖(representation ℂ _ (adelicSmoothFunctions I G D) u
-      (toSmooth I H Γ J N f)).val x‖ / H x ^ N :=
-  Seminorm.weightedSup_apply _ _ _ (exists_norm_derivAt_le u) f
+      (toSmooth I H Γ J N f)).val x‖ / H x ^ N := by
+  simpa only [seminorm, derivAt_apply] using Seminorm.weightedSup_apply _ _ _ (exists_norm_derivAt_le u) f
 
 /-- The seminorm `p_u(f)` is a constant in the growth estimate for `R(u) f`. -/
 theorem norm_representation_le (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G))
     (f : UniformGrowthStage I H Γ J N) (x : G × D) :
     ‖(representation ℂ _ (adelicSmoothFunctions I G D) u (toSmooth I H Γ J N f)).val x‖ ≤
-      seminorm u f * H x ^ N :=
-  Seminorm.norm_le_weightedSup _ _ _ (exists_norm_derivAt_le u) f x
+      seminorm u f * H x ^ N := by
+  simpa only [seminorm, derivAt_apply] using
+    Seminorm.norm_le_weightedSup _ _ _ (exists_norm_derivAt_le u) f x
 
 /-- The seminorm `p_u(f)` is the best constant in the growth estimate for `R(u) f`. -/
 theorem seminorm_le_iff (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G))
@@ -170,7 +177,7 @@ theorem seminorm_le_iff (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupL
   refine ⟨fun h x ↦ (norm_representation_le u f x).trans
     (mul_le_mul_of_nonneg_right h (Real.rpow_nonneg (H.nonneg x) N)), fun h ↦ ?_⟩
   exact Seminorm.weightedSup_le _ _ _ (nonneg_of_mul_nonneg_left ((norm_nonneg _).trans (h 1))
-    (Real.rpow_pos_of_pos (H.pos 1) N)) h
+    (Real.rpow_pos_of_pos (H.pos 1) N)) (by simpa only [derivAt_apply] using h)
 
 /-- The seminorm of a linear combination of elements of the enveloping algebra satisfies
 `p_{∑ c_k v_k}(f) ≤ ∑ ‖c_k‖ * p_{v_k}(f)`. -/
@@ -243,8 +250,8 @@ theorem continuous_toSmooth_apply (x : G × D) :
     Continuous fun f : UniformGrowthStage I H Γ J N ↦ (toSmooth I H Γ J N f).val x := by
   refine WithSeminorms.continuous_normedSpace_rng ℂ (withSeminorms I H Γ J N)
     (derivAt 1 x) (Seminorm.IsBounded.of_real (q := fun _ : Unit ↦ normSeminorm ℂ ℂ)
-      (fun _ ↦ ⟨{1}, H x ^ N, fun f ↦ ?_⟩) ()) |>.congr fun f ↦ by simp [derivAt]
-  simpa [derivAt, mul_comm] using norm_representation_le 1 f x
+      (fun _ ↦ ⟨{1}, H x ^ N, fun f ↦ ?_⟩) ()) |>.congr fun f ↦ by simp [derivAt_apply]
+  simpa [derivAt_apply, mul_comm] using norm_representation_le 1 f x
 
 /-- **The seminorms of a family spanning the enveloping algebra define the topology.** -/
 theorem withSeminorms_of_span_eq_top {κ : Type*}

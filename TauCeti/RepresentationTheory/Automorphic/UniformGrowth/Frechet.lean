@@ -92,13 +92,13 @@ private theorem representation_sub_apply
 private theorem exists_tendsto [I.Boundaryless] (hJ : IsOpen (J : Set D)) {n : ℕ}
     (b : Module.Basis (Fin n) ℝ (GroupLieAlgebra I G)) (f : ℕ → UniformGrowthStage I H Γ J N)
     (hf : ∀ w : List (Fin n), ∀ ε > 0, ∃ K, ∀ k ≥ K, ∀ m ≥ K,
-      seminorm (pbwMonomial ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) (b.baseChange ℂ) w) (f k - f m) < ε) :
+      seminorm (pbwMonomial ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) (fun j ↦ 1 ⊗ₜ[ℝ] b j) w) (f k - f m) < ε) :
     ∃ h : adelicSmoothFunctions I G D, h.val ∈ level I G J ∧ ∀ w x, Tendsto
       (fun k ↦ (representation ℂ _ (adelicSmoothFunctions I G D)
-        (pbwMonomial ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) (b.baseChange ℂ) w)
+        (pbwMonomial ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) (fun j ↦ 1 ⊗ₜ[ℝ] b j) w)
           (toSmooth I H Γ J N (f k))).val x) atTop
       (𝓝 ((representation ℂ _ (adelicSmoothFunctions I G D)
-        (pbwMonomial ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) (b.baseChange ℂ) w) h).val x)) := by
+        (pbwMonomial ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) (fun j ↦ 1 ⊗ₜ[ℝ] b j) w) h).val x)) := by
   -- The derivatives of every slice are uniformly Cauchy on compact sets.
   have hc (t : D) (w : List (Fin n)) (K : Set G) (hK : IsCompact K) :
       UniformCauchySeqOn (fun k ↦ frameDerivWord I (fun j ↦ mulInvariantVectorField (b j)) w
@@ -111,7 +111,7 @@ private theorem exists_tendsto [I.Boundaryless] (hJ : IsOpen (J : Set D)) {n : �
     obtain ⟨k₀, hk₀⟩ := hf w δ hδ
     refine ⟨k₀, fun k hk m hm x hx ↦ lt_of_le_of_lt ?_ hBδ⟩
     have h := norm_representation_le
-      (pbwMonomial ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) (b.baseChange ℂ) w) (f k - f m) (x, t)
+      (pbwMonomial ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) (fun j ↦ 1 ⊗ₜ[ℝ] b j) w) (f k - f m) (x, t)
     rw [map_sub, representation_sub_apply] at h
     simp only [← slice_representation_pbwMonomial, dist_eq_norm, slice_apply]
     refine h.trans ?_
@@ -145,11 +145,12 @@ and `instMetrizableSpace` it is a Fréchet space. -/
 theorem completeSpace [I.Boundaryless] (hJ : IsOpen (J : Set D)) :
     CompleteSpace (UniformGrowthStage I H Γ J N) := by
   let b := Module.finBasis ℝ (GroupLieAlgebra I G)
-  let v := pbwMonomial ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) (b.baseChange ℂ)
+  let v := pbwMonomial ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) (fun j ↦ 1 ⊗ₜ[ℝ] b j)
+  have hb : ⇑(b.baseChange ℂ) = fun j ↦ 1 ⊗ₜ[ℝ] b j := funext (b.baseChange_apply ℂ)
   have hv : Submodule.span ℂ (Set.range v) = ⊤ :=
     top_unique <| (b.baseChange ℂ).pbwBasis.span_eq.ge.trans <| Submodule.span_mono <| by
       rintro _ ⟨n, rfl⟩
-      rw [Module.Basis.pbwBasis_apply]
+      rw [Module.Basis.pbwBasis_apply, hb]
       exact Set.mem_range_self _
   have hsem := withSeminorms_of_span_eq_top (H := H) (Γ := Γ) (J := J) (N := N) hv
   simp only [seminormFamily_apply] at hsem
