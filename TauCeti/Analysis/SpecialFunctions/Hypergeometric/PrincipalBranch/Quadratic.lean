@@ -86,13 +86,13 @@ theorem gaussHypergeometric_quadratic_15_8_13 (a : ℂ) {b z : ℂ} (hb : ∀ k 
       have h : ContinuousAt (fun w : ℂ => (w / (2 - w)) ^ 2) 0 := by
         fun_prop (disch := norm_num)
       simpa using h.tendsto
-    have hball : ∀ᶠ w : ℂ in 𝓝 0, ‖w‖ < 1 :=
-      continuousAt_id.norm.eventually (gt_mem_nhds (by simp))
-    filter_upwards [hball, hφ.eventually hball,
-      TauCeti.ordinaryHypergeometric_quadratic_15_8_13_eventuallyEq
-        fun k hk => hb k (by rw [hk, neg_neg])] with w hw hwφ heq
-    rw [gaussHypergeometric_eq_ordinaryHypergeometric _ _ hb hw,
-      gaussHypergeometric_eq_ordinaryHypergeometric _ _ hb' hwφ, heq]
+    have heq := TauCeti.ordinaryHypergeometric_quadratic_15_8_13_eventuallyEq
+      (a := a) (b := b) (fun k hk => hb k (by rw [hk, neg_neg]))
+    refine (gaussHypergeometric_eventuallyEq_ordinaryHypergeometric_of_norm_lt_one
+      a b hb (z := 0) (by simp)).trans (heq.trans ?_)
+    exact ((gaussHypergeometric_eventuallyEq_ordinaryHypergeometric_of_norm_lt_one
+      (a / 2) (a / 2 + 1 / 2) hb' (z := 0) (by simp)).comp_tendsto hφ).symm.mul_left
+        (f₃ := fun w : ℂ => (1 - w / 2) ^ (-a))
 
 /-- **A quadratic transformation of the principal branch** (DLMF 15.8.18): on the half-plane
 `Re z < 1/2`, `F(a, b; a + b + 1/2; 4z(1 − z)) = F(2a, 2b; a + b + 1/2; z)`. This holds for all
@@ -116,13 +116,12 @@ theorem gaussHypergeometric_quadratic_15_8_18 (a b : ℂ) {z : ℂ} (hz : z.re <
       (mem_slitPlane_iff.2 (Or.inl (by rw [sub_re, one_re]; linarith [hw.out])))
   · have hφ : Tendsto (fun w : ℂ => 4 * w * (1 - w)) (𝓝 0) (𝓝 0) := by
       simpa using (by fun_prop : Continuous fun w : ℂ => 4 * w * (1 - w)).tendsto 0
-    have hball : ∀ᶠ w : ℂ in 𝓝 0, ‖w‖ < 1 :=
-      continuousAt_id.norm.eventually (gt_mem_nhds (by simp))
-    filter_upwards [hball, hφ.eventually hball,
-      TauCeti.ordinaryHypergeometric_quadratic_15_8_18_eventuallyEq
-        fun k hk => hc k (by rw [hk, neg_neg])] with w hw hwφ heq
-    rw [gaussHypergeometric_eq_ordinaryHypergeometric _ _ hc hwφ,
-      gaussHypergeometric_eq_ordinaryHypergeometric _ _ hc hw, heq]
+    have heq := TauCeti.ordinaryHypergeometric_quadratic_15_8_18_eventuallyEq
+      (a := a) (b := b) (fun k hk => hc k (by rw [hk, neg_neg]))
+    refine ((gaussHypergeometric_eventuallyEq_ordinaryHypergeometric_of_norm_lt_one
+      a b hc (z := 0) (by simp)).comp_tendsto hφ).trans (heq.trans ?_)
+    exact (gaussHypergeometric_eventuallyEq_ordinaryHypergeometric_of_norm_lt_one
+      (2 * a) (2 * b) hc (z := 0) (by simp)).symm
 
 /-- **A quadratic transformation of the principal branch** (DLMF 15.8.20): on the half-plane
 `Re z < 1/2`, `F(a, 1 − a; c; z) = (1 − z)^{c−1} F(c/2 − a/2, c/2 + a/2 − 1/2; c; 4z(1 − z))`.
@@ -150,12 +149,12 @@ theorem gaussHypergeometric_quadratic_15_8_20 (a c : ℂ) {z : ℂ} (hz : z.re <
         (f := fun v => 4 * v * (1 - v)) (by fun_prop))
   · have hφ : Tendsto (fun w : ℂ => 4 * w * (1 - w)) (𝓝 0) (𝓝 0) := by
       simpa using (by fun_prop : Continuous fun w : ℂ => 4 * w * (1 - w)).tendsto 0
-    have hball : ∀ᶠ w : ℂ in 𝓝 0, ‖w‖ < 1 :=
-      continuousAt_id.norm.eventually (gt_mem_nhds (by simp))
-    filter_upwards [hball, hφ.eventually hball,
-      TauCeti.ordinaryHypergeometric_quadratic_15_8_20_eventuallyEq
-        fun k hk => hc k (by rw [hk, neg_neg])] with w hw hwφ heq
-    rw [gaussHypergeometric_eq_ordinaryHypergeometric _ _ hc hw,
-      gaussHypergeometric_eq_ordinaryHypergeometric _ _ hc hwφ, heq]
+    have heq := TauCeti.ordinaryHypergeometric_quadratic_15_8_20_eventuallyEq
+      (a := a) (c := c) (fun k hk => hc k (by rw [hk, neg_neg]))
+    refine (gaussHypergeometric_eventuallyEq_ordinaryHypergeometric_of_norm_lt_one
+      a (1 - a) hc (z := 0) (by simp)).trans (heq.trans ?_)
+    exact ((gaussHypergeometric_eventuallyEq_ordinaryHypergeometric_of_norm_lt_one
+      (c / 2 - a / 2) (c / 2 + a / 2 - 1 / 2) hc (z := 0) (by simp)).comp_tendsto hφ).symm.mul_left
+        (f₃ := fun w : ℂ => (1 - w) ^ (c - 1))
 
 end Complex
