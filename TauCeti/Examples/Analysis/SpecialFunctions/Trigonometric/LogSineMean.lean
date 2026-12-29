@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
+public import Mathlib.MeasureTheory.Integral.IntervalAverage
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 public import Mathlib.Topology.Instances.EReal.Lemmas
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
@@ -19,7 +20,7 @@ import Mathlib.Tactic.Linarith
 
 A horizontally constant observable in Rayleigh–Bénard convection already illustrates why
 long-time averages use a limsup. For the signal `sin (log (1 + t))`, sampling at exponentially
-spaced times preserves the phase and detects both extremes of the running average.
+spaced times preserves the phase. The phases `3π/4` and `-π/4` detect the upper and lower limits.
 -/
 
 public section
@@ -34,9 +35,7 @@ theorem integral (s : ℝ) :
       exp s * (sin s - cos s) / 2 + 1 / 2 := by
   have hp : ∀ t ∈ uIcc (0 : ℝ) (exp s - 1), 0 < 1 + t := by
     intro t ht
-    have := ht.1
-    change min 0 (exp s - 1) ≤ t at this
-    rcases min_le_iff.mp this with h | h <;> linarith [exp_pos s]
+    rcases Set.mem_uIcc.mp ht with h | h <;> linarith [h.1, exp_pos s]
   let F := fun t : ℝ ↦ (1 + t) * (sin (log (1 + t)) - cos (log (1 + t))) / 2
   have hd : ∀ t ∈ uIcc (0 : ℝ) (exp s - 1), HasDerivAt F (sin (log (1 + t))) t := by
     intro t ht
@@ -56,7 +55,12 @@ theorem integral (s : ℝ) :
 
 /-- The time mean in the extended reals, so that its order limits always exist. -/
 noncomputable def mean (T : ℝ) : EReal :=
-  ↑((∫ t in (0 : ℝ)..T, sin (log (1 + t))) / T)
+  ↑(⨍ t in (0 : ℝ)..T, sin (log (1 + t)))
+
+/-- The running mean as a normalized integral, including the degenerate interval at zero. -/
+theorem mean_def (T : ℝ) :
+    mean T = ↑((∫ t in (0 : ℝ)..T, sin (log (1 + t))) / T) := by
+  rw [mean, interval_average_eq_div, sub_zero]
 
 private noncomputable def envelope (a T : ℝ) : EReal :=
   ↑(a + (a + 1 / 2) / T)
@@ -71,8 +75,8 @@ private theorem mean_eq :
   filter_upwards [eventually_gt_atTop (0 : ℝ)] with T hT
   have h := integral (log (1 + T))
   rw [exp_log (by positivity), add_sub_cancel_left] at h
-  unfold mean envelope
-  rw [h]
+  unfold envelope
+  rw [mean_def, h]
   congr 1
   field_simp
   ring
@@ -105,7 +109,7 @@ private theorem phase (s : ℝ) :
     show 1 + v n = exp (s + n * (2 * π)) by unfold v; ring,
     log_exp, sin_add_nat_mul_two_pi, cos_add_nat_mul_two_pi]
 
-/-- The upper time average is attained asymptotically at phase `3π/4`. -/
+/-- The upper time average equals `√2 / 2`. -/
 theorem limsup_mean : limsup mean atTop = ↑(√2 / 2) := by
   obtain ⟨v, hv, h⟩ := phase (π - π / 4)
   rw [sin_pi_sub, cos_pi_sub, sin_pi_div_four, cos_pi_div_four,
@@ -113,7 +117,7 @@ theorem limsup_mean : limsup mean atTop = ↑(√2 / 2) := by
   exact le_antisymm ((limsup_le_limsup (bounds.mono fun _ hT ↦ hT.2)).trans_eq
     (envelope_tendsto _).limsup_eq) (h.limsup_eq ▸ hv.limsup_comp_le_limsup (u := mean))
 
-/-- The lower time average is attained asymptotically at phase `-π/4`. -/
+/-- The lower time average equals `-(√2 / 2)`. -/
 theorem liminf_mean : liminf mean atTop = ↑(-(√2 / 2)) := by
   obtain ⟨v, hv, h⟩ := phase (-(π / 4))
   rw [sin_neg, cos_neg, sin_pi_div_four, cos_pi_div_four,
