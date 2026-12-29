@@ -45,6 +45,8 @@ coefficients are determined by the formal identity `(∑ p(n) Xⁿ) ∏_{k ≥ 1
 * `TauCeti.summable_norm_coeff_partCountGenFun_smul_pow`: the formal series `∑ p(n) Xⁿ` is
   absolutely summable on the open unit disc.
 * `TauCeti.norm_partitionGenFun_le`: `‖P(q)‖ ≤ ‖P(‖q‖)‖`.
+* `TauCeti.inv_one_sub_le_re_partitionGenFun`, `TauCeti.tendsto_re_partitionGenFun_nhdsLT_one`:
+  `(1 - x)⁻¹ ≤ P(x)` on `[0, 1)`, so `P(x) → +∞` as `x → 1⁻`.
 * `TauCeti.norm_partitionGenFun_sub_one_le`: `‖P(q) - 1‖ ≤ exp (‖q‖ / (1 - ‖q‖)²) - 1` on the
   open unit disc.
 * `TauCeti.norm_partitionGenFun_exp_neg_le`: `‖P(e^{-t})‖ ≤ exp (π² / (6t))`.
@@ -178,6 +180,26 @@ theorem partitionGenFun_ofReal {x : ℝ} (h0 : 0 ≤ x) (h1 : x < 1) :
     (partitionGenFun x).im = 0 ∧ 1 ≤ (partitionGenFun x).re := by
   refine ⟨?_, by simpa using card_partition_mul_pow_le_re_partitionGenFun h0 h1 0⟩
   rw [partitionGenFun_ofReal_eq_tsum, Complex.ofReal_im]
+
+/-- On `[0, 1)` the partition generating function dominates the geometric series:
+`(1 - x)⁻¹ ≤ Re P(x)`, because every partition number `p(n)` is at least `1`. -/
+theorem inv_one_sub_le_re_partitionGenFun {x : ℝ} (h0 : 0 ≤ x) (h1 : x < 1) :
+    (1 - x)⁻¹ ≤ (partitionGenFun x).re :=
+  hasSum_le (fun n ↦ le_mul_of_one_le_left (by positivity) (mod_cast Fintype.card_pos))
+    (hasSum_geometric_of_lt_one h0 h1) (hasSum_partitionGenFun_ofReal (by rwa [abs_of_nonneg h0]))
+
+open scoped Topology in
+/-- The partition generating function, which is real on `[0, 1)`, tends to `+∞` there as
+`x → 1⁻`. -/
+theorem tendsto_re_partitionGenFun_nhdsLT_one :
+    Tendsto (fun x : ℝ ↦ (partitionGenFun x).re) (𝓝[<] 1) atTop := by
+  have hsub : Tendsto (fun x : ℝ ↦ 1 - x) (𝓝[<] 1) (𝓝[>] 0) := by
+    refine tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩
+    · exact ((continuous_sub_left 1).tendsto' 1 0 (sub_self 1)).mono_left nhdsWithin_le_nhds
+    · filter_upwards [self_mem_nhdsWithin] with x hx using sub_pos.2 hx
+  refine tendsto_atTop_mono' _ ?_ (tendsto_inv_nhdsGT_zero.comp hsub)
+  filter_upwards [Ioo_mem_nhdsLT one_pos] with x hx
+  exact inv_one_sub_le_re_partitionGenFun hx.1.le hx.2
 
 /-- The modulus of the partition generating function at `q` is at most its modulus at `‖q‖`. Outside
 the open unit disc both are `0`. -/
