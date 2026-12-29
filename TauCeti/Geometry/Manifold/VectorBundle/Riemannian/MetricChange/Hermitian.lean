@@ -8,8 +8,8 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.MetricChange
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import Mathlib.Topology.VectorBundle.FiniteDimensional
+import TauCeti.Analysis.InnerProductSpace.Positive.MetricChange.Complex
 import TauCeti.LinearAlgebra.Complex.Module
-import TauCeti.Topology.Algebra.Module.ComplexSmulI
 
 /-!
 # Smooth families of isometries between Hermitian metrics
@@ -42,29 +42,6 @@ open scoped ContDiff Manifold
 /-- The Riesz operator of a real bilinear form, written as Mathlib's `InnerProductSpace.Dual`
 writes it. -/
 local postfix:1024 "♯" => continuousLinearMapOfBilin (𝕜 := ℝ)
-
-/-- **The canonical transport between `i`-invariant metrics is complex linear.** Let `W` be a
-complex vector space with a real inner product for which it is complete. If the bilinear forms `h`
-and `k` have strictly positive Riesz operators and are invariant under multiplication by `i`, the
-canonical transport from `h` to `k` commutes with multiplication by `i`. -/
-theorem ContinuousLinearMap.metricChangeBetween_I_smul {W : Type*} [NormedAddCommGroup W]
-    [InnerProductSpace ℝ W] [CompleteSpace W] [Module ℂ W] [IsScalarTower ℝ ℂ W]
-    [ContinuousConstSMul ℂ W] {h k : W →L[ℝ] W →L[ℝ] ℝ}
-    (hh : IsStrictlyPositive h♯) (hk : IsStrictlyPositive k♯)
-    (hhI : ∀ v w, h (Complex.I • v) (Complex.I • w) = h v w)
-    (hkI : ∀ v w, k (Complex.I • v) (Complex.I • w) = k v w) (v : W) :
-    h.metricChangeBetween k (Complex.I • v) = Complex.I • h.metricChangeBetween k v := by
-  -- Both forms are their own pullbacks along multiplication by `i`.
-  let J := Complex.smulIEquiv W
-  have hh' : h.bilinearComp (J : W →L[ℝ] W) (J : W →L[ℝ] W) = h := by
-    ext v w
-    simp [J, hhI]
-  have hk' : k.bilinearComp (J : W →L[ℝ] W) (J : W →L[ℝ] W) = k := by
-    ext v w
-    simp [J, hkI]
-  have := metricChangeBetween_bilinearComp h k J hh hk v
-  rw [hh', hk', ContinuousLinearEquiv.eq_symm_apply] at this
-  simpa [J] using this.symm
 
 namespace Bundle.ContMDiffRiemannianMetric
 

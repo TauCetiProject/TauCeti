@@ -99,7 +99,9 @@ variable {μ ν : Measure M} [IsFiniteMeasure μ] [IsFiniteMeasure ν]
 /-- Let `G : Γ(E) ≃ Γ(F)` act fibrewise and satisfy `‖G u‖² = w ‖u‖²`, and let `ν = w μ`. If the
 realization `A` of `P` in `L²(E, ν)` is a strictly positive self-adjoint operator with compact
 resolvent, so is the realization `B` of `Q = G P G⁻¹` in `L²(F, μ)`, and `B^{-s} G u = G v` only if
-`A^{-s} u = v`. -/
+`A^{-s} u = v`. `G` extends to a unitary, so this is
+`exists_isSelfAdjoint_sectionChartSobolevRealization_and_toLp_eq_negPow_of_apply_toLp_eq` in
+`TauCeti`. -/
 private theorem isStrictlyPositive_and_toLp_eq_negPow_of_norm_sq_eq
     (G : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ ≃ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, F⟯)
     {Φ : ∀ x, E x →ₗ[ℂ] F x} (hGΦ : ∀ u x, G u x = Φ x (u x))
@@ -125,32 +127,16 @@ private theorem isStrictlyPositive_and_toLp_eq_negPow_of_norm_sq_eq
         ContMDiffSection.toLp 2 ν v =
           (sectionChartSobolevRealization hν he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P
             hm).negPow hA h s (ContMDiffSection.toLp 2 ν u) := by
-  intro B
   -- `G` extends to a unitary `U : L²(E, ν) ≃ L²(F, μ)`.
   let U : LpSection ℂ V E 2 ν ≃ₗᵢ[ℂ] LpSection ℂ V F 2 μ :=
     G.extendOfIsometry (ContMDiffSection.toLp 2 ν) (ContMDiffSection.toLp 2 μ)
       (ContMDiffSection.denseRange_toLp 2 ν ENNReal.ofNat_ne_top)
       (ContMDiffSection.denseRange_toLp 2 μ ENNReal.ofNat_ne_top)
       fun u ↦ LpSection.norm_toLp_eq_norm_toLp_of_norm_sq_eq hw hw₀ hνw (hG u)
-  have hU (u) : U (ContMDiffSection.toLp 2 ν u) = ContMDiffSection.toLp 2 μ (G u) :=
-    LinearEquiv.extendOfIsometry_eq G _ _ _ _ _ u
-  have hG₀ := mem_sectionClassicalPseudodifferentialOperators_zero_of_apply_eq
-    (G := G.toLinearMap) hGΦ
-  have hG₀' := symm_mem_sectionClassicalPseudodifferentialOperators_zero_of_apply_eq hGΦ
-  have hB : IsSelfAdjoint B :=
-    isSelfAdjoint_sectionChartSobolevRealization_of_apply_toLp_eq U G hG₀ hG₀' hU hP hQ hPQ hA
-  have h' : B.HasCompactResolvent :=
-    hasCompactResolvent_sectionChartSobolevRealization_of_apply_toLp_eq
-      U.toContinuousLinearEquiv G hG₀ hG₀' hU hP hQ hPQ h
-  refine ⟨hB, h',
-    re_inner_sectionChartSobolevRealization_nonneg_of_apply_toLp_eq U G hG₀ hG₀' hU hP hQ hPQ hpos,
-    ker_sectionChartSobolevRealization_eq_bot_of_apply_toLp_eq
-      U.toContinuousLinearEquiv G hG₀ hG₀' hU hP hQ hPQ hker, fun u v huv ↦ U.injective ?_⟩
-  have hcomm := congr($(comp_negPow_sectionChartSobolevRealization_of_apply_toLp_eq U G hG₀ hG₀' hU
-    hP hQ hPQ (hA := hA) (h := h) (hB := hB) (h' := h') s) (ContMDiffSection.toLp 2 ν u))
-  simp only [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
-    LinearIsometryEquiv.coe_toContinuousLinearEquiv] at hcomm
-  rw [hcomm, hU, hU, huv]
+  exact exists_isSelfAdjoint_sectionChartSobolevRealization_and_toLp_eq_negPow_of_apply_toLp_eq U G
+    (mem_sectionClassicalPseudodifferentialOperators_zero_of_apply_eq (G := G.toLinearMap) hGΦ)
+    (symm_mem_sectionClassicalPseudodifferentialOperators_zero_of_apply_eq hGΦ)
+    (LinearEquiv.extendOfIsometry_eq G _ _ _ _ _) hP hQ hPQ hA h hpos hker s
 
 end Transport
 
@@ -166,41 +152,6 @@ variable {E : M → Type*} [TopologicalSpace (TotalSpace V E)] [∀ x, AddCommGr
   {hρ : ∀ i, tsupport (ρ i) ⊆ (t i).baseSet}
   {Q : Type*} [NormedAddCommGroup Q] [NormedSpace ℝ Q]
   {h : Q → ContMDiffRiemannianMetric 𝓘(ℝ, CoordinateSpace n) ∞ V E}
-
-section FibreStructure
-
-variable (k : ContMDiffRiemannianMetric 𝓘(ℝ, CoordinateSpace n) ∞ V E)
-  (hk : ∀ x (v v' : E x), k.inner x (Complex.I • v) (Complex.I • v') = k.inner x v v')
-
-/-- The norms of a metric `k` on the fibres of `E`. -/
-private abbrev fibreNorm (x : M) : NormedAddCommGroup (E x) :=
-  letI : RiemannianBundle E := ⟨k.toRiemannianMetric⟩
-  inferInstance
-
-/-- The Hermitian inner products with real part `k` on the fibres of `E`. -/
-private abbrev fibreInner (x : M) : letI := fibreNorm k x; InnerProductSpace ℂ (E x) :=
-  k.complexInnerProductSpace hk x
-
-omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [CompactSpace M]
-  [SecondCountableTopology M] [MeasurableSpace M] [BorelSpace M] [FiniteDimensional ℂ V]
-  [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)] in
-include hk in
-private theorem continuousFiberNorm_fibreNorm :
-    letI := fibreNorm k; letI := fibreInner k hk; ContinuousFiberNorm V E := by
-  let := fibreNorm k
-  let := fibreInner k hk
-  exact .of_isContMDiffRiemannianBundle_rclikeToReal
-    (k.isContMDiffRiemannianBundle_complexInnerProductSpace hk)
-
-omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [CompactSpace M]
-  [SecondCountableTopology M] [MeasurableSpace M] [BorelSpace M] [FiniteDimensional ℂ V]
-  [VectorBundle ℂ V E] [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)] in
-private theorem norm_sq_fibreNorm (x : M) (v : E x) :
-    letI := fibreNorm k x; ‖v‖ ^ 2 = k.inner x v v := by
-  let : RiemannianBundle E := ⟨k.toRiemannianMetric⟩
-  exact (real_inner_self_eq_norm_sq v).symm
-
-end FibreStructure
 
 omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [CompactSpace M]
   [SecondCountableTopology M] [MeasurableSpace M] [BorelSpace M]
@@ -294,8 +245,7 @@ theorem exists_continuous_negPow_posPow_of_contMDiff_metric
     (hA : ∀ y,
       letI : RiemannianBundle E := ⟨(h (c y)).toRiemannianMetric⟩
       letI := (h (c y)).complexInnerProductSpace (hI (c y))
-      letI : ContinuousFiberNorm V E := .of_isContMDiffRiemannianBundle_rclikeToReal
-        ((h (c y)).isContMDiffRiemannianBundle_complexInnerProductSpace (hI (c y)))
+      letI := (h (c y)).continuousFiberNorm_complexInnerProductSpace (hI (c y))
       let A := sectionChartSobolevRealization (hν y) he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ (P y)
         hm.le
       IsSelfAdjoint A ∧ A.HasCompactResolvent ∧
@@ -306,8 +256,7 @@ theorem exists_continuous_negPow_posPow_of_contMDiff_metric
       (∀ y,
         letI : RiemannianBundle E := ⟨(h (c y)).toRiemannianMetric⟩
         letI := (h (c y)).complexInnerProductSpace (hI (c y))
-        letI : ContinuousFiberNorm V E := .of_isContMDiffRiemannianBundle_rclikeToReal
-          ((h (c y)).isContMDiffRiemannianBundle_complexInnerProductSpace (hI (c y)))
+        letI := (h (c y)).continuousFiberNorm_complexInnerProductSpace (hI (c y))
         let A := sectionChartSobolevRealization (hν y) he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ
           (P y) hm.le
         (∀ u v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯,
@@ -325,9 +274,11 @@ theorem exists_continuous_negPow_posPow_of_contMDiff_metric
         sectionChartSobolevSpace he ψ t ρ hρ b (r + s * m))) ∧
       Continuous fun y ↦ ((L y).symm : sectionChartSobolevSpace he ψ t ρ hρ b (r + s * m) →L[ℂ]
         sectionChartSobolevSpace he ψ t ρ hρ b r) := by
-  let nh (p : Q) := fibreNorm (h p)
-  let ih (p : Q) := fibreInner (h p) (hI p)
-  have ch (p : Q) := continuousFiberNorm_fibreNorm (h p) (hI p)
+  -- The fibre norms and Hermitian inner products of the metrics `h p`.
+  let nh (p : Q) (x : M) : NormedAddCommGroup (E x) :=
+    letI : RiemannianBundle E := ⟨(h p).toRiemannianMetric⟩; inferInstance
+  let ih (p : Q) := (h p).complexInnerProductSpace (hI p)
+  have ch (p : Q) := (h p).continuousFiberNorm_complexInnerProductSpace (hI p)
   -- The operators `G p` carry the metric `h p` and the density `w p μ` to `h 0` and `μ`.
   obtain ⟨G, Φ, hGΦ, hGh, hGs⟩ := exists_linearEquiv_inner_eq_mul hI hh (h 0) (hI 0) hw hw₀
   have hG (y : Y) := mem_sectionClassicalPseudodifferentialOperators_zero_of_apply_eq
@@ -346,7 +297,7 @@ theorem exists_continuous_negPow_posPow_of_contMDiff_metric
     ((hw.comp (contMDiff_const.prodMk contMDiff_id) :
       ContMDiff 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ) ∞ (w (c y))).continuous.measurable)
     (fun x ↦ (hw₀ (c y) x).le) (hwν y)
-    (fun u x ↦ by rw [norm_sq_fibreNorm, norm_sq_fibreNorm, hGh]) hm.le (hP y)
+    (fun u x ↦ by rw [(h 0).norm_sq, (h (c y)).norm_sq, hGh]) hm.le (hP y)
     (conj_mem_sectionClassicalPseudodifferentialOperators (hP y) (G (c y)) (hG y) (hG' y))
     (fun u ↦ by rw [LinearEquiv.conj_apply_apply, LinearEquiv.symm_apply_apply])
     (hA y).1 (hA y).2.1 (hA y).2.2.1 (hA y).2.2.2 s

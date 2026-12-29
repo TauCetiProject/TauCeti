@@ -138,8 +138,7 @@ private theorem isSectionClassicalElliptic_and_isSelfAdjoint_of_hermitianMetric
       IsContMDiffRiemannianBundle.of_le (n := ∞) (by simp)
     letI : RiemannianBundle E := ⟨(h p).toRiemannianMetric⟩
     letI := (h p).complexInnerProductSpace hI
-    letI : ContinuousFiberNorm V E := .of_isContMDiffRiemannianBundle_rclikeToReal
-      ((h p).isContMDiffRiemannianBundle_complexInnerProductSpace hI)
+    letI := (h p).continuousFiberNorm_complexInnerProductSpace hI
     let P := LinearMap.id + complexSmoothRoughLaplacian (V := V) (E := E) (cov p)
       (leviCivitaConnection 𝓘(ℝ, CoordinateSpace n) M) hJ
     let A := sectionChartSobolevRealization hasSmoothPositiveDensity_riemannianVolume he ψ t ρ hρ b
@@ -160,7 +159,7 @@ private theorem isSectionClassicalElliptic_and_isSelfAdjoint_of_hermitianMetric
   let : RiemannianBundle E := ⟨(h p).toRiemannianMetric⟩
   let := (h p).complexInnerProductSpace hI
   have hE := (h p).isContMDiffRiemannianBundle_complexInnerProductSpace hI
-  let : ContinuousFiberNorm V E := .of_isContMDiffRiemannianBundle_rclikeToReal hE
+  have := (h p).continuousFiberNorm_complexInnerProductSpace hI
   exact isSectionClassicalElliptic_and_isSelfAdjoint_id_add_complexSmoothRoughLaplacian (V := V)
     (E := E) (cov p) hJ hE ((h p).isMetricCompatible_rclikeToReal (by simp) hI hcov) he ψ t ρ hρ b
     hψ hρψ
@@ -195,8 +194,7 @@ theorem exists_continuous_negPow_posPow_id_add_complexSmoothRoughLaplacian_of_co
           IsContMDiffRiemannianBundle.of_le (n := ∞) (by simp)
         letI : RiemannianBundle E := ⟨(h (c y)).toRiemannianMetric⟩
         letI := (h (c y)).complexInnerProductSpace (hI (c y))
-        letI : ContinuousFiberNorm V E := .of_isContMDiffRiemannianBundle_rclikeToReal
-          ((h (c y)).isContMDiffRiemannianBundle_complexInnerProductSpace (hI (c y)))
+        letI := (h (c y)).continuousFiberNorm_complexInnerProductSpace (hI (c y))
         let A := sectionChartSobolevRealization hasSmoothPositiveDensity_riemannianVolume he ψ t ρ
           hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ (LinearMap.id +
             complexSmoothRoughLaplacian (V := V) (E := E) (cov (c y))

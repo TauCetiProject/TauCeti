@@ -24,9 +24,10 @@ The real part of the Hermitian metric of an `i`-invariant real metric `g` is `g`
 (`Bundle.ContMDiffRiemannianMetric.rclikeToReal_complexInnerProductSpace`), so it is smooth when `g`
 is (`Bundle.ContMDiffRiemannianMetric.isContMDiffRiemannianBundle_complexInnerProductSpace`),
 and the fibre norm of a smooth Hermitian metric is continuous
-(`TauCeti.ContinuousFiberNorm.of_isContMDiffRiemannianBundle_rclikeToReal`). Every smooth complex
-vector bundle of finite rank over a σ-compact Hausdorff manifold has such a metric, with continuous
-fibre norm (`TauCeti.exists_contMDiffRiemannianMetric_continuousFiberNorm`).
+(`TauCeti.ContinuousFiberNorm.of_isContMDiffRiemannianBundle_rclikeToReal`; for the Hermitian
+metric of `g`, `Bundle.ContMDiffRiemannianMetric.continuousFiberNorm_complexInnerProductSpace`).
+Every smooth complex vector bundle of finite rank over a σ-compact Hausdorff manifold has such a
+metric, with continuous fibre norm (`TauCeti.exists_contMDiffRiemannianMetric_continuousFiberNorm`).
 
 ## References
 
@@ -245,6 +246,30 @@ theorem ContinuousFiberNorm.of_isContMDiffRiemannianBundle_rclikeToReal
   infer_instance
 
 end FiberNorm
+
+section HermitianFiberNorm
+
+variable {X H B F : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X] [TopologicalSpace H]
+  {IB : ModelWithCorners ℝ X H} [TopologicalSpace B] [ChartedSpace H B]
+  [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedSpace ℂ F] [IsScalarTower ℝ ℂ F] {n : ℕ∞ω}
+  {V : B → Type*} [∀ x, AddCommGroup (V x)] [∀ x, Module ℂ (V x)] [∀ x, TopologicalSpace (V x)]
+  [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousConstSMul ℂ (V x)]
+  [TopologicalSpace (TotalSpace F V)] [FiberBundle F V] [VectorBundle ℝ F V] [VectorBundle ℂ F V]
+
+/-- The fibre norm of the Hermitian metric of an `i`-invariant `C^n` real metric `g` is continuous:
+its real part is `g`, a smooth, hence continuous, real metric. -/
+theorem _root_.Bundle.ContMDiffRiemannianMetric.continuousFiberNorm_complexInnerProductSpace
+    (g : ContMDiffRiemannianMetric IB n F V)
+    (hI : ∀ x (v w : V x), g.inner x (Complex.I • v) (Complex.I • w) = g.inner x v w) :
+    letI : RiemannianBundle V := ⟨g.toRiemannianMetric⟩
+    letI := g.complexInnerProductSpace hI
+    ContinuousFiberNorm F V := by
+  let : RiemannianBundle V := ⟨g.toRiemannianMetric⟩
+  let := g.complexInnerProductSpace hI
+  exact .of_isContMDiffRiemannianBundle_rclikeToReal
+    (g.isContMDiffRiemannianBundle_complexInnerProductSpace hI)
+
+end HermitianFiberNorm
 
 variable {X H B F : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
   [FiniteDimensional ℝ X] [TopologicalSpace H] {IB : ModelWithCorners ℝ X H}
