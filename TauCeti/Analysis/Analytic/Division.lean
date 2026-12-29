@@ -20,9 +20,10 @@ meromorphic normal form of `g⁻¹ • f`. It is nonzero exactly where the two o
 If `U` is open and `‖f‖ ≤ ‖g‖` on `U`, the condition on the orders holds, and `‖φ‖ ≤ 1` on `U`
 (`AnalyticOnNhd.exists_eqOn_smul_of_norm_le`).
 
-The argument by normal forms was first given in this library for two functions with the same
-divisor, in the proof of `TauCeti.exists_differentiableOn_eqOn_mul_exp_of_divisor_eq` in
-`TauCeti/Analysis/Complex/DivisorFactorization.lean`. That theorem now uses the general statement.
+When the orders of `f` and `g` agree at each point of `U`, `φ` has no zeros on `U`. The theorem
+`TauCeti.exists_differentiableOn_eqOn_mul_exp_of_divisor_eq` in
+`TauCeti/Analysis/Complex/DivisorFactorization.lean` applies this case to functions with equal
+divisors. The argument by normal forms is adapted from its proof.
 -/
 
 public section

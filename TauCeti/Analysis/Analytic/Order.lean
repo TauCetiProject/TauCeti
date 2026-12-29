@@ -84,6 +84,10 @@ cannot decrease the analytic order.
   `AnalyticOnNhd.one_le_analyticOrderNatAt_of_isCompact`: over a connected, locally connected
   field, an analytic function on an open set with compact zero set has finite order at every
   point, and positive finite order at each of its zeros.
+* `AnalyticOnNhd.analyticOrderAt_ne_top_of_exists_ne_zero`: an analytic function on a preconnected
+  set that is nonzero at some point of the set has finite order at every point of it.
+* `TauCeti.exists_analyticOrderAt_eq_encard`: the zeros, in a set, of a function of finite order at
+  each point of the set can be listed with multiplicity.
 * `ContinuousAt.exists_eventually_smul_eq_sub_pow_smul`,
   `ContinuousAt.eq_of_eventually_smul_eq_sub_zpow_smul`: for `Φ` continuous and nonzero at `z` and
   `σ` analytic at `z` of finite order `n`, `Φ • σ` factors with exponent `n` and a factor
@@ -444,6 +448,38 @@ theorem _root_.AnalyticOnNhd.one_le_analyticOrderNatAt_of_isCompact [Preconnecte
     rw [Nat.cast_analyticOrderNatAt hnetop]
     exact analyticOrderAt_ne_zero.2 ⟨hf z₀ hz₀, hf₀⟩
   exact Nat.one_le_iff_ne_zero.2 (by exact_mod_cast this)
+
+/-- An analytic function on a preconnected set has finite order at every point of the set if it is
+nonzero at some point of the set. -/
+theorem _root_.AnalyticOnNhd.analyticOrderAt_ne_top_of_exists_ne_zero {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] {f : 𝕜 → E} {U : Set 𝕜} {z : 𝕜}
+    (hf : AnalyticOnNhd 𝕜 f U) (hU : IsPreconnected U) (h0 : ∃ w ∈ U, f w ≠ 0) (hz : z ∈ U) :
+    analyticOrderAt f z ≠ ⊤ := by
+  obtain ⟨w, hw, hw0⟩ := h0
+  refine hf.analyticOrderAt_ne_top_of_isPreconnected hU hw hz ?_
+  rw [(hf w hw).analyticOrderAt_eq_zero.2 hw0]
+  exact ENat.zero_ne_top
+
+/-- **The zeros of a function with multiplicity**: if `f` has finite order at each point of `U`,
+there is a family `(aᵢ)` of points of `U` in which each `z ∈ U` occurs exactly
+`analyticOrderAt f z` times. -/
+theorem exists_analyticOrderAt_eq_encard.{u} {𝕜 : Type u} [NontriviallyNormedField 𝕜] {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] {f : 𝕜 → E} {U : Set 𝕜}
+    (h : ∀ z ∈ U, analyticOrderAt f z ≠ ⊤) :
+    ∃ (ι : Type u) (a : ι → 𝕜), (∀ i, a i ∈ U) ∧
+      ∀ z ∈ U, analyticOrderAt f z = {i | a i = z}.encard := by
+  refine ⟨Σ z : U, Fin (analyticOrderNatAt f z), fun i ↦ i.1, fun i ↦ i.1.property,
+    fun z hz ↦ ?_⟩
+  have hfiber : {i : Σ z : U, Fin (analyticOrderNatAt f z) | (i.1 : 𝕜) = z} =
+      Sigma.mk (⟨z, hz⟩ : U) '' Set.univ := by
+    ext ⟨⟨w, hw⟩, n⟩
+    constructor
+    · rintro rfl
+      exact ⟨n, trivial, rfl⟩
+    · rintro ⟨m, -, hm⟩
+      exact congrArg (fun i ↦ (i.1 : 𝕜)) hm.symm
+  rw [hfiber, sigma_mk_injective.encard_image, Set.encard_univ, ENat.card_eq_coe_fintype_card,
+    Fintype.card_fin, Nat.cast_analyticOrderNatAt (h z hz)]
 
 /-- If `Φ` is continuous and nonzero at `z` and `σ` is analytic at `z` of finite analytic order
 `n`, then `Φ • σ` factors near `z` as `(w - z) ^ n • v w` with `v` continuous and nonzero at

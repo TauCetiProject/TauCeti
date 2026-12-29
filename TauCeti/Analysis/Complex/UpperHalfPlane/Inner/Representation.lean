@@ -19,19 +19,20 @@ import TauCeti.Analysis.Meromorphic.Identity
 Let `θ` be a meromorphic inner function of the upper half-plane `ℂ₊`, and let `(aᵢ)` be its zeros in
 `ℂ₊`, counted with multiplicity: each `z` in `ℂ₊` is `aᵢ` for exactly `ord_z θ` indices `i`. Such a
 family exists for every inner function
-(`TauCeti.IsUpperHalfPlaneInner.exists_encard_eq_analyticOrderAt`). Then
+(`TauCeti.IsUpperHalfPlaneInner.exists_analyticOrderAt_eq_encard`). Then
 
 * `∑ Im aᵢ / (1 + |aᵢ|²) < ∞` (`TauCeti.IsUpperHalfPlaneInner.summable_im_div`, for every inner
   function), and `|aᵢ| → ∞` (`TauCeti.IsMeromorphicInner.tendsto_cofinite_cocompact`);
 * `θ(z) = α e^{icz} B(z)` with `|α| = 1`, `c ≥ 0` and `B` the Blaschke product of the `aᵢ`
   (`TauCeti.IsMeromorphicInner.exists_eqOn_const_mul_cexp_mul_upperHalfPlaneBlaschkeProduct`);
 * `|θ'(x)| = c + ∑ 2 Im aᵢ / |x - aᵢ|²` at every real `x` at which `θ` is differentiable
-  (`TauCeti.hasSum_norm_deriv_ofReal_sub`).
+  (`TauCeti.hasSum_norm_deriv_sub_of_eqOn_const_mul_cexp_mul_upperHalfPlaneBlaschkeProduct`).
 
 The values of `θ` off `ℂ₊` are arbitrary in general. If `θ` is in meromorphic normal form on `ℂ`,
 the representation holds at every point that is not one of the poles `conj aᵢ` of `θ`, and the
-formula for `|θ'|` holds at every real point
-(`TauCeti.IsUpperHalfPlaneInner.exists_representation`).
+formula for `|θ'|` holds at every real point. This is the following theorem of the namespace
+`TauCeti.IsUpperHalfPlaneInner`:
+`exists_eq_const_mul_cexp_mul_upperHalfPlaneBlaschkeProduct_of_meromorphicNFOn`.
 
 For the proof, `θ = B φ` with `φ` holomorphic, zero-free and bounded by `1` on `ℂ₊`
 (`DifferentiableOn.exists_eqOn_upperHalfPlaneBlaschkeProduct_mul`). At each real point the
@@ -119,7 +120,8 @@ meromorphic normal form on `ℂ`, with zeros `aᵢ` in `ℂ₊` counted with mul
 product `B`. Then there are `α` with `|α| = 1` and `c ≥ 0` such that `θ(z) = α e^{icz} B(z)` at
 every `z` that is not a pole `conj aᵢ`, and `|θ'(x)| = c + ∑ 2 Im aᵢ / |x - aᵢ|²` at every real
 `x`. -/
-theorem exists_representation (hθ : IsUpperHalfPlaneInner θ) (hm : MeromorphicNFOn θ univ)
+theorem exists_eq_const_mul_cexp_mul_upperHalfPlaneBlaschkeProduct_of_meromorphicNFOn
+    (hθ : IsUpperHalfPlaneInner θ) (hm : MeromorphicNFOn θ univ)
     (ha : ∀ i, 0 < (a i).im)
     (hord : ∀ z : ℂ, 0 < z.im → analyticOrderAt θ z = {i | a i = z}.encard) :
     ∃ (α : ℂ) (c : ℝ), ‖α‖ = 1 ∧ 0 ≤ c ∧
@@ -132,7 +134,8 @@ theorem exists_representation (hθ : IsUpperHalfPlaneInner θ) (hm : Meromorphic
   have hcl := hθ'.isClosed_range_conj ha hord'
   obtain ⟨α, c, hα, hc, hrep⟩ :=
     hθ'.exists_eqOn_const_mul_cexp_mul_upperHalfPlaneBlaschkeProduct ha hord
-  refine ⟨α, c, hα, hc, fun z hz ↦ ?_, fun x ↦ hasSum_norm_deriv_ofReal_sub ha hs hα hc hrep
+  refine ⟨α, c, hα, hc, fun z hz ↦ ?_, fun x ↦
+    hasSum_norm_deriv_sub_of_eqOn_const_mul_cexp_mul_upperHalfPlaneBlaschkeProduct ha hs hα hc hrep
     (hθ'.ofReal_notMem_closure_range_conj ha hord' x)
     (hθ.analyticAt_of_meromorphicNFOn hm (by simp)).differentiableAt⟩
   -- both sides are meromorphic on `ℂ`, and the right side is analytic at `z`

@@ -17,7 +17,8 @@ import TauCeti.Analysis.Complex.UpperHalfPlane.Topology
 Let `(aᵢ)` be a family of points of the upper half-plane `ℂ₊` with `∑ Im aᵢ / (1 + |aᵢ|²) < ∞`, and
 `B` its Blaschke product. If `θ(z) = α e^{icz} B(z)` on `ℂ₊`, with `|α| = 1` and `c ≥ 0`, then
 `|θ'(x)| = c + ∑ 2 Im aᵢ / |x - aᵢ|²` at every real `x` at which `θ` is differentiable and the `aᵢ`
-do not accumulate (`TauCeti.hasSum_norm_deriv_ofReal_sub`).
+do not accumulate
+(`TauCeti.hasSum_norm_deriv_sub_of_eqOn_const_mul_cexp_mul_upperHalfPlaneBlaschkeProduct`).
 
 ## References
 
@@ -39,7 +40,8 @@ variable {ι : Type*} {a : ι → ℂ} {θ : ℂ → ℂ}
 `θ(z) = α e^{icz} B(z)` on the upper half-plane with `|α| = 1`, `c ≥ 0` and `B` the Blaschke product
 of points `aᵢ` satisfying the Blaschke condition. If `θ` is differentiable at the real point `x` and
 the `aᵢ` do not accumulate at `x`, then `|θ'(x)| = c + ∑ 2 Im aᵢ / |x - aᵢ|²`. -/
-theorem hasSum_norm_deriv_ofReal_sub (ha : ∀ i, 0 < (a i).im)
+theorem hasSum_norm_deriv_sub_of_eqOn_const_mul_cexp_mul_upperHalfPlaneBlaschkeProduct
+    (ha : ∀ i, 0 < (a i).im)
     (hs : Summable fun i ↦ (a i).im / (1 + ‖a i‖ ^ 2)) {α : ℂ} {c : ℝ} (hα : ‖α‖ = 1) (hc : 0 ≤ c)
     (hrep : EqOn θ (fun z ↦ α * cexp (I * c * z) * upperHalfPlaneBlaschkeProduct a z)
       upperHalfPlaneSet) {x : ℝ} (hx : (x : ℂ) ∉ closure (range fun i ↦ conj (a i)))

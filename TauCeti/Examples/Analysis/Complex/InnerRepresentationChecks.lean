@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Inner.Blaschke
 public import TauCeti.Analysis.Complex.DeBranges.Phase
 public import TauCeti.Analysis.Complex.GrowthOrder
+import TauCeti.Analysis.Analytic.Order
 import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Complex.GrowthOrder.Zero.Summability
 import TauCeti.Analysis.Complex.UpperHalfPlane.BlaschkeProduct.BoundaryDeriv
@@ -19,12 +20,12 @@ import TauCeti.Examples.Analysis.Complex.DeBrangesChecks
 A meromorphic inner function is `θ = α e^{icz} B(z)` on the upper half-plane, with
 `|θ'(x)| = c + ∑ 2 Im aᵢ / |x - aᵢ|²` at each real `x` at which `θ` is differentiable
 (`TauCeti.IsMeromorphicInner.exists_eqOn_const_mul_cexp_mul_upperHalfPlaneBlaschkeProduct`,
-`TauCeti.hasSum_norm_deriv_ofReal_sub`).
+`TauCeti.hasSum_norm_deriv_sub_of_eqOn_const_mul_cexp_mul_upperHalfPlaneBlaschkeProduct`).
 
 * For `t ≥ 0`, `θ = e^{2itz}`, from `E = e^{-itz}`, has no zeros and `|θ'(x)| = 2t`
   (`TauCeti.Examples.InnerRepresentation.norm_deriv_cexp`).
 * For `E = e^{-itz}` and `E = z + i` the derivative `π K(x, x) / |E(x)|²` of the phase is `t` and
-  `1 / (1 + x²)` (`TauCeti.Examples.InnerRepresentation.phase_deriv_cexp`,
+  `1 / (1 + x²)` (`TauCeti.Examples.InnerRepresentation.pi_mul_re_deBrangesKernel_cexp_div_norm_sq`,
   `TauCeti.Examples.InnerRepresentation.hasDerivAt_phase_add_I`).
 * `θ = b_i b_{2i}`, with `b_l(z) = (z - l) / (z - conj l)`, has
   `|θ'(x)| = 2 / (1 + x²) + 4 / (4 + x²)`
@@ -36,12 +37,13 @@ A meromorphic inner function is `θ = α e^{icz} B(z)` on the upper half-plane, 
   (`TauCeti.Examples.InnerRepresentation.norm_deriv_one_add_I`).
 * The Blaschke product `B` with the zeros `√n + i / n`, `n ≥ 1`, is meromorphic inner, with
   `|B'(x)| = ∑ (2 / n) / |x - √n - i / n|²`
-  (`TauCeti.Examples.InnerRepresentation.isMeromorphicInner_sqrt`,
-  `TauCeti.Examples.InnerRepresentation.hasSum_norm_deriv_sqrt`). The sum of the `|√n + i / n|⁻²`
-  diverges (`TauCeti.Examples.InnerRepresentation.not_summable_inv_norm_sq_sqrt`), but it converges
-  for the zeros of an entire function of order at most one. So `B` is not `E# / E` for a
+  (`TauCeti.Examples.InnerRepresentation.isMeromorphicInner_upperHalfPlaneBlaschkeProduct_sqrtZero`,
+  `TauCeti.Examples.InnerRepresentation.hasSum_norm_deriv_upperHalfPlaneBlaschkeProduct_sqrtZero`).
+  The sum of the `|√n + i / n|⁻²` diverges
+  (`TauCeti.Examples.InnerRepresentation.not_summable_inv_norm_sqrtZero_sq`), but it converges for
+  the zeros of an entire function of order at most one. So `B` is not `E# / E` for a
   Hermite–Biehler `E` of order at most one
-  (`TauCeti.Examples.InnerRepresentation.not_exists_isHermiteBiehler_orderLE_one_sqrt`).
+  (`TauCeti.Examples.InnerRepresentation.not_exists_isHermiteBiehler_orderLE_one_sqrtZero`).
 -/
 
 public section
@@ -55,15 +57,16 @@ namespace TauCeti.Examples.InnerRepresentation
 `c`. -/
 theorem norm_deriv_cexp {t : ℝ} (ht : 0 ≤ t) (x : ℝ) :
     ‖deriv (fun z ↦ cexp (I * (2 * t : ℝ) * z)) x‖ = 2 * t := by
-  have h := hasSum_norm_deriv_ofReal_sub (a := (Empty.elim : Empty → ℂ)) (α := 1) (c := 2 * t)
+  have h := hasSum_norm_deriv_sub_of_eqOn_const_mul_cexp_mul_upperHalfPlaneBlaschkeProduct
+    (a := (Empty.elim : Empty → ℂ)) (α := 1) (c := 2 * t)
     (θ := fun z ↦ cexp (I * (2 * t : ℝ) * z)) (by simp) .of_finite norm_one (by positivity)
     (fun z _ ↦ by simp) (x := x)
     (by rw [range_eq_empty, closure_empty]; exact notMem_empty _) (by fun_prop)
   linarith [h.unique hasSum_empty]
 
-/-- For `E = e^{-itz}`, with phase `ψ(x) = tx`, `ψ'(x) = π K(x, x) / |E(x)|² = t`. This is half of
-`|θ'(x)| = 2t`. -/
-theorem phase_deriv_cexp (t x : ℝ) :
+/-- For `E = e^{-itz}`, with phase `ψ(x) = tx`, `ψ'(x) = π K(x, x) / |E(x)|² = t`. For `t ≥ 0`
+this is half of `|θ'(x)| = 2t` (`TauCeti.Examples.InnerRepresentation.norm_deriv_cexp`). -/
+theorem pi_mul_re_deBrangesKernel_cexp_div_norm_sq (t x : ℝ) :
     π * (deBrangesKernel (fun z ↦ cexp (-I * t * z)) x x).re / ‖cexp (-I * t * x)‖ ^ 2 = t := by
   have h (y : ℝ) : ‖cexp (-I * t * y)‖ = 1 := by simp [norm_exp]
   refine (hasDerivAt_phase (E := fun z ↦ cexp (-I * t * z)) (ψ := fun y ↦ t * y) (by fun_prop)
@@ -101,7 +104,8 @@ theorem norm_deriv_mul (x : ℝ) :
     hy.ne' (by simpa using congrArg im h)
   have hx1 : (x : ℂ) + I ≠ 0 := by simpa using h1 1 one_pos
   have hx2 : (x : ℂ) + 2 * I ≠ 0 := by simpa using h1 2 two_pos
-  have h := hasSum_norm_deriv_ofReal_sub (a := a) (α := -1) (c := 0)
+  have h := hasSum_norm_deriv_sub_of_eqOn_const_mul_cexp_mul_upperHalfPlaneBlaschkeProduct
+    (a := a) (α := -1) (c := 0)
     (θ := fun z : ℂ ↦ (z - I) / (z + I) * ((z - 2 * I) / (z + 2 * I))) ha .of_finite (by simp)
     le_rfl (fun z _ ↦ ?_) (x := x) ?_ ?_
   · rw [sub_zero] at h
@@ -147,7 +151,8 @@ theorem eq_const_mul_upperHalfPlaneBlaschkeFactor_one_add_I (z : ℂ) :
 theorem norm_deriv_one_add_I (x : ℝ) :
     ‖deriv (fun z : ℂ ↦ (z - (1 + I)) / (z - (1 - I))) x‖ = 2 / ((x - 1) ^ 2 + 1) := by
   have hx : (x : ℂ) - (1 - I) ≠ 0 := fun h ↦ by simpa using congrArg im h
-  have h := hasSum_norm_deriv_ofReal_sub (a := fun _ : Unit ↦ 1 + I)
+  have h := hasSum_norm_deriv_sub_of_eqOn_const_mul_cexp_mul_upperHalfPlaneBlaschkeProduct
+    (a := fun _ : Unit ↦ 1 + I)
     (α := (1 + 2 * I) / (√5 : ℝ)) (c := 0) (θ := fun z : ℂ ↦ (z - (1 + I)) / (z - (1 - I)))
     (by simp) .of_finite ?_ le_rfl (fun z _ ↦ ?_) (x := x) ?_ ?_
   · rw [sub_zero] at h
@@ -206,26 +211,29 @@ theorem tendsto_sqrtZero : Tendsto sqrtZero cofinite (cocompact ℂ) := by
   simpa [abs_of_nonneg (Real.sqrt_nonneg _)] using abs_re_le_norm (sqrtZero n)
 
 /-- The Blaschke product with the zeros `√n + i / n`, `n ≥ 1`, is meromorphic inner. -/
-theorem isMeromorphicInner_sqrt : IsMeromorphicInner (upperHalfPlaneBlaschkeProduct sqrtZero) :=
+theorem isMeromorphicInner_upperHalfPlaneBlaschkeProduct_sqrtZero :
+    IsMeromorphicInner (upperHalfPlaneBlaschkeProduct sqrtZero) :=
   isMeromorphicInner_upperHalfPlaneBlaschkeProduct sqrtZero_im_pos summable_sqrtZero
     tendsto_sqrtZero
 
 /-- For the Blaschke product `B` with the zeros `aₙ = √n + i / n`, `n ≥ 1`, the sum
 `∑ 2 Im aₙ / |x - aₙ|²` converges to `|B'(x)|` at every real `x`: the constant `c` is `0`. -/
-theorem hasSum_norm_deriv_sqrt (x : ℝ) :
+theorem hasSum_norm_deriv_upperHalfPlaneBlaschkeProduct_sqrtZero (x : ℝ) :
     HasSum (fun n ↦ 2 * (sqrtZero n).im / ‖(x : ℂ) - sqrtZero n‖ ^ 2)
       ‖deriv (upperHalfPlaneBlaschkeProduct sqrtZero) x‖ := by
   have hx : (x : ℂ) ∉ closure (range fun n ↦ conj (sqrtZero n)) :=
     ofReal_notMem_closure_range_conj_of_tendsto_cofinite_cocompact
       (fun n ↦ (sqrtZero_im_pos n).ne') tendsto_sqrtZero x
-  simpa using hasSum_norm_deriv_ofReal_sub sqrtZero_im_pos summable_sqrtZero (α := 1) (c := 0)
+  simpa using
+    hasSum_norm_deriv_sub_of_eqOn_const_mul_cexp_mul_upperHalfPlaneBlaschkeProduct
+    sqrtZero_im_pos summable_sqrtZero (α := 1) (c := 0)
     (θ := upperHalfPlaneBlaschkeProduct sqrtZero) norm_one le_rfl (fun z _ ↦ by simp) hx
     ((differentiableOn_upperHalfPlaneBlaschkeProduct sqrtZero_im_pos
       summable_sqrtZero).differentiableAt
       (isClosed_closure.isOpen_compl.mem_nhds hx))
 
 /-- For the points `aₙ = √n + i / n`, `n ≥ 1`, the sum of the `|aₙ|⁻²` diverges. -/
-theorem not_summable_inv_norm_sq_sqrt : ¬ Summable fun n ↦ (‖sqrtZero n‖ ^ 2)⁻¹ := by
+theorem not_summable_inv_norm_sqrtZero_sq : ¬ Summable fun n ↦ (‖sqrtZero n‖ ^ 2)⁻¹ := by
   intro h
   refine Real.not_summable_one_div_natCast ((summable_nat_add_iff 2).1
     (h.of_nonneg_of_le (fun n ↦ by positivity) fun n ↦ ?_))
@@ -240,7 +248,7 @@ theorem not_summable_inv_norm_sq_sqrt : ¬ Summable fun n ↦ (‖sqrtZero n‖ 
 /-- The Blaschke product with the zeros `√n + i / n`, `n ≥ 1`, is not `E# / E` for a Hermite–Biehler
 function `E` of order at most one: the `√n - i / n` would be zeros of `E`, and the sum of the
 `|a|⁻²` over the zeros `a ≠ 0` of `E` converges. -/
-theorem not_exists_isHermiteBiehler_orderLE_one_sqrt :
+theorem not_exists_isHermiteBiehler_orderLE_one_sqrtZero :
     ¬ ∃ E : ℂ → ℂ, IsHermiteBiehler E ∧ OrderLE E 1 ∧
       EqOn (fun z ↦ conj (E (conj z)) / E z) (upperHalfPlaneBlaschkeProduct sqrtZero)
         UpperHalfPlane.upperHalfPlaneSet := by
@@ -255,10 +263,8 @@ theorem not_exists_isHermiteBiehler_orderLE_one_sqrt :
   have hord (n : ℕ) : 1 ≤ analyticOrderNatAt E (conj (sqrtZero n)) := by
     have ha : AnalyticOnNhd ℂ E univ := fun z _ ↦ hE.differentiable.analyticAt z
     have htop : analyticOrderAt E (conj (sqrtZero n)) ≠ ⊤ :=
-      ha.analyticOrderAt_ne_top_of_isPreconnected isPreconnected_univ (x := I) (mem_univ _)
-        (mem_univ _) (by
-          rw [(ha I (mem_univ _)).analyticOrderAt_eq_zero.2 (hE.ne_zero (by simp))]
-          exact ENat.zero_ne_top)
+      ha.analyticOrderAt_ne_top_of_exists_ne_zero isPreconnected_univ
+        ⟨I, mem_univ _, hE.ne_zero (by simp)⟩ (mem_univ _)
     rw [← ENat.natCast_le_natCast, Nat.cast_analyticOrderNatAt htop, Nat.cast_one,
       Order.one_le_iff_pos, pos_iff_ne_zero, (ha _ (mem_univ _)).analyticOrderAt_ne_zero]
     exact h0 n
@@ -268,7 +274,7 @@ theorem not_exists_isHermiteBiehler_orderLE_one_sqrt :
     intro m n hmn
     have h2 := congrArg im ((starRingEnd ℂ).injective (congrArg Subtype.val hmn))
     simpa using h2
-  refine not_summable_inv_norm_sq_sqrt (((hE1.summable_analyticOrderNatAt_mul_norm_inv_rpow
+  refine not_summable_inv_norm_sqrtZero_sq (((hE1.summable_analyticOrderNatAt_mul_norm_inv_rpow
     hE.differentiable one_lt_two).comp_injective hinj).of_nonneg_of_le (fun n ↦ by positivity)
       fun n ↦ ?_)
   simp only [Function.comp_apply, Real.rpow_two, inv_pow, norm_conj]

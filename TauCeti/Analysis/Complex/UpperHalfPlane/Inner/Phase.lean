@@ -8,9 +8,9 @@ module
 public import TauCeti.Analysis.Complex.DeBranges.Phase
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Inner.HermiteBiehler
 public import TauCeti.Analysis.Complex.UpperHalfPlane.BlaschkeProduct
+import Mathlib.Analysis.Calculus.Deriv.Star
 import TauCeti.Analysis.Complex.UpperHalfPlane.BlaschkeProduct.BoundaryDeriv
 import TauCeti.Analysis.Complex.UpperHalfPlane.Inner.Representation
-import TauCeti.Analysis.Meromorphic.Conj
 
 /-!
 # The phase derivative of a Hermite–Biehler function as a sum over zeros
@@ -24,8 +24,8 @@ and `B` the Blaschke product of the `aᵢ`. At each real `x` with `E(x) ≠ 0`,
 `2π K(x, x) / |E(x)|² = |θ'(x)| = c + ∑ 2 Im aᵢ / |x - aᵢ|²`
 
 with `K` the de Branges kernel of `E`
-(`TauCeti.IsHermiteBiehler.exists_representation_conj_div`). If `E = |E| e^{-iψ}` near `x` on the
-real line with `ψ` continuous at `x`, the left side is `2ψ'(x)`
+(`TauCeti.IsHermiteBiehler.exists_eqOn_conj_div_const_mul_cexp_mul_upperHalfPlaneBlaschkeProduct`).
+If `E = |E| e^{-iψ}` near `x` on the real line with `ψ` continuous at `x`, the left side is `2ψ'(x)`
 (`TauCeti.IsHermiteBiehler.exists_hasSum_two_mul_deriv_phase_sub`).
 
 ## References
@@ -54,7 +54,8 @@ zeros of `E` in the lower half-plane, counted with multiplicity. Then
 `E#(z) / E(z) = α e^{icz} B(z)` on the upper half-plane, with `|α| = 1`, `c ≥ 0` and `B` the
 Blaschke product of the `aᵢ`; and `2π K(x, x) / |E(x)|² = c + ∑ 2 Im aᵢ / |x - aᵢ|²` at each real
 `x` with `E(x) ≠ 0`. -/
-theorem exists_representation_conj_div (hE : IsHermiteBiehler E) (ha : ∀ i, 0 < (a i).im)
+theorem exists_eqOn_conj_div_const_mul_cexp_mul_upperHalfPlaneBlaschkeProduct
+    (hE : IsHermiteBiehler E) (ha : ∀ i, 0 < (a i).im)
     (hord : ∀ z : ℂ, 0 < z.im → analyticOrderAt E (conj z) = {i | a i = z}.encard) :
     ∃ (α : ℂ) (c : ℝ), ‖α‖ = 1 ∧ 0 ≤ c ∧
       EqOn (fun z ↦ conj (E (conj z)) / E z)
@@ -69,7 +70,7 @@ theorem exists_representation_conj_div (hE : IsHermiteBiehler E) (ha : ∀ i, 0 
   have hd := hE.differentiable
   have hd' : Differentiable ℂ fun z ↦ conj (E (conj z)) := fun z ↦
     differentiableAt_conj_conj_iff.2 (hd (conj z))
-  have h := hasSum_norm_deriv_ofReal_sub ha
+  have h := hasSum_norm_deriv_sub_of_eqOn_const_mul_cexp_mul_upperHalfPlaneBlaschkeProduct ha
     (hθ.isUpperHalfPlaneInner.summable_im_div ha fun z hz ↦ (hord' z hz).ge) hα hc hrep
     (hθ.ofReal_notMem_closure_range_conj ha (fun z hz ↦ (hord' z hz).ge) x)
     ((hd' x).fun_div (hd x) hx)
@@ -85,7 +86,8 @@ theorem exists_hasSum_two_mul_deriv_phase_sub (hE : IsHermiteBiehler E) (ha : �
     ∃ c : ℝ, 0 ≤ c ∧ ∀ (x : ℝ) (ψ : ℝ → ℝ), E x ≠ 0 → ContinuousAt ψ x →
       (∀ᶠ y : ℝ in 𝓝 x, E y = ‖E y‖ * cexp (-(I * ψ y))) →
         HasSum (fun i ↦ 2 * (a i).im / ‖(x : ℂ) - a i‖ ^ 2) (2 * deriv ψ x - c) := by
-  obtain ⟨α, c, -, hc, -, h⟩ := hE.exists_representation_conj_div ha hord
+  obtain ⟨α, c, -, hc, -, h⟩ :=
+    hE.exists_eqOn_conj_div_const_mul_cexp_mul_upperHalfPlaneBlaschkeProduct ha hord
   refine ⟨c, hc, fun x ψ hx hψ hEψ ↦ ?_⟩
   rw [(hasDerivAt_phase hE.differentiable hx hψ hEψ).deriv]
   exact h x hx
