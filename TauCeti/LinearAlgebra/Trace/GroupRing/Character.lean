@@ -9,8 +9,10 @@ public import Mathlib.GroupTheory.Subgroup.Centralizer
 public import Mathlib.RepresentationTheory.Basic
 public import TauCeti.Algebra.MonoidAlgebra.Basic
 public import TauCeti.LinearAlgebra.Trace.GroupRing.ConjClasses
+import TauCeti.Algebra.Group.Subgroup.Ker
 import TauCeti.Algebra.MonoidAlgebra.CosetBasis
 import TauCeti.Algebra.MonoidAlgebra.MapDomain
+import TauCeti.Data.Finsupp.ConjClasses
 import TauCeti.RepresentationTheory.OfModule
 
 /-!
@@ -126,8 +128,9 @@ theorem projectiveTrace_singleOneSMulLinearMap_comp (g : G) (u : Module.End R[G]
       MonoidHom.singleSMulLinearMap_apply _ _ _ _ _
     have hC : centralizer {g} = (MulAut.conj g).toMonoidHom.eqLocus (.id G) := by
       ext x
-      rw [Subgroup.mem_centralizer_singleton_iff]
-      exact ⟨fun h ↦ mul_inv_eq_iff_eq_mul.2 h.symm.eq, fun h ↦ (mul_inv_eq_iff_eq_mul.1 h).symm⟩
+      rw [Subgroup.mem_centralizer_singleton_iff, commute_iff_eq, MonoidHom.mem_eqLocus,
+        MulEquiv.coe_toMonoidHom, MonoidHom.id_apply, MulAut.conj_apply, mul_inv_eq_iff_eq_mul,
+        eq_comm]
     have h := hattoriStallingsTrace_eq_card_nsmul_hattoriStallingsGroupTrace_of_eqLocus hC
       hP (singleOneSMulLinearMap R P g ∘ₗ u.restrictScalars R) u_C
       (fun x p ↦ by simp [← mul_smul, single_mul_single]) (fun p ↦ by simp [hu])
@@ -156,7 +159,8 @@ theorem conjClassesTrace_apply_one_eq_hattoriStallingsRank_mk_inv (g : G)
     (u_C : Module.End R[centralizer {g}] P) (hu : ∀ p, u_C p = single g (1 : R) • p) :
     LinearMap.conjClassesTrace R (centralizer {g}) P u_C 1 =
       hattoriStallingsRank R G P (ConjClasses.mk g⁻¹) := by
-  simpa using LinearMap.conjClassesTrace_centralizer_apply_one_eq_apply_mk_inv g hP .id u_C hu
+  simpa using LinearMap.conjClassesTrace_centralizer_apply_one_eq_apply_mk_inv g hP
+    (LinearMap.id : Module.End R[G] P) u_C (by simpa using hu)
 
 variable [Module R P] [IsScalarTower R R[G] P]
 
@@ -175,8 +179,8 @@ theorem projectiveTrace_id_eq_natCard_mul_hattoriStallingsRank_apply_one [Module
     [Module.Projective R P] :
     LinearMap.projectiveTrace R P .id = Nat.card G * hattoriStallingsRank R G P 1 := by
   rw [← LinearMap.conjClassesTrace_id, LinearMap.conjClassesTrace_apply_one_eq_projectiveGroupTrace,
-    ← LinearMap.projectiveTrace_restrictScalars_eq_card_mul_projectiveGroupTrace]
-  rfl
+    ← LinearMap.projectiveTrace_restrictScalars_eq_card_mul_projectiveGroupTrace,
+    LinearMap.restrictScalars_id]
 
 /-- For a finite projective `R[G]`-module `P` that is finite and free over `R`, for instance when
 `R` is a local ring or `ℤ`, the character of the representation of `G` on `P` at `g` is the order of

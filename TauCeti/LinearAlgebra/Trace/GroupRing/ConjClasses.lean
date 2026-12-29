@@ -225,8 +225,9 @@ theorem hattoriStallingsRank_eq_sum_of_retract {F ι : Type*} [AddCommGroup F] [
     [Fintype ι] (b : Basis ι R[G] F) (i : P →ₗ[R[G]] F) (r : F →ₗ[R[G]] P)
     (hr : r ∘ₗ i = .id) :
     hattoriStallingsRank R G P =
-      ∑ j, Finsupp.mapDomain ConjClasses.mk (b.repr (i (r (b j))) j).coeff :=
-  LinearMap.conjClassesTrace_eq_sum_of_retract b i r hr .id
+      ∑ j, Finsupp.mapDomain ConjClasses.mk (b.repr (i (r (b j))) j).coeff := by
+  simpa using
+    LinearMap.conjClassesTrace_eq_sum_of_retract b i r hr (LinearMap.id : Module.End R[G] P)
 
 /-- Isomorphic modules have the same Hattori–Stallings rank. -/
 theorem _root_.LinearEquiv.hattoriStallingsRank_eq {Q : Type*} [AddCommGroup Q] [Module R[G] Q]
@@ -289,8 +290,9 @@ class of `1` by the index of `H`. -/
 theorem hattoriStallingsRank_apply_one_eq_index_mul (H : Subgroup G) [Module R[H] P]
     [Module.Finite R[H] P] [Module.Projective R[H] P]
     (hP : ∀ (r : R[H]) (p : P), r • p = mapDomainRingHom R H.subtype r • p) :
-    hattoriStallingsRank R H P 1 = H.index * hattoriStallingsRank R G P 1 :=
-  LinearMap.conjClassesTrace_apply_one_eq_index_mul H hP .id .id fun _ ↦ rfl
+    hattoriStallingsRank R H P 1 = H.index * hattoriStallingsRank R G P 1 := by
+  simpa using LinearMap.conjClassesTrace_apply_one_eq_index_mul H hP
+    (LinearMap.id : Module.End R[G] P) (LinearMap.id : Module.End R[H] P) (by simp)
 
 /-- The values of the Hattori–Stallings rank add up to the trace of the identity of
 `R ⊗_{R[G]} P`. -/
