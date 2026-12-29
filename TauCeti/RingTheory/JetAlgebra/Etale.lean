@@ -151,9 +151,8 @@ variable (R A A' n) in
 `J_n(Spec A') → Spec A' ×_{Spec A} J_n(Spec A)` sending a jet or arc to its base point and its image
 in `Spec A`. -/
 def tensorComparison : A' ⊗[A] HasseSchmidtAlgebra R A n →ₐ[A'] HasseSchmidtAlgebra R A' n :=
-  Algebra.TensorProduct.lift (Algebra.ofId A' _)
+  Algebra.TensorProduct.productLeftAlgHom (Algebra.ofId A' _)
     (IsScalarTower.toAlgHom A (HasseSchmidtAlgebra R A n) (HasseSchmidtAlgebra R A' n))
-    fun _ _ ↦ .all _ _
 
 @[simp]
 theorem tensorComparison_tmul (a' : A') (x : HasseSchmidtAlgebra R A n) :
@@ -247,6 +246,13 @@ theorem tensorEquivOfFormallyEtale_symm_jetCoord_algebraMap [Algebra.FormallyEta
     (k : ℕ) :
     (tensorEquivOfFormallyEtale R A A' n).symm (jetCoord R n (algebraMap A A' a) k) =
       1 ⊗ₜ jetCoord R n a k := by
+  simp [AlgEquiv.symm_apply_eq]
+
+@[simp]
+theorem tensorEquivOfFormallyEtale_symm_map [Algebra.FormallyEtale A A']
+    (x : HasseSchmidtAlgebra R A n) :
+    (tensorEquivOfFormallyEtale R A A' n).symm (map (IsScalarTower.toAlgHom R A A') x) =
+      1 ⊗ₜ x := by
   simp [AlgEquiv.symm_apply_eq]
 
 variable (R A A' n) in

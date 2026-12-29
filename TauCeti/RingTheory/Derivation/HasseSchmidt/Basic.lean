@@ -394,6 +394,13 @@ theorem coeff_equivAlgHomPowerSeries_apply (D : HasseSchmidtDerivation R A B ⊤
     PowerSeries.coeff k (equivAlgHomPowerSeries D a) = D k a :=
   PowerSeries.coeff_mk k fun j ↦ D j a
 
+/-- The constant coefficient of the arc of a Hasse–Schmidt derivation is its component of index
+zero. -/
+@[simp]
+theorem constantCoeff_equivAlgHomPowerSeries_apply (D : HasseSchmidtDerivation R A B ⊤) (a : A) :
+    PowerSeries.constantCoeff (equivAlgHomPowerSeries D a) = D 0 a := by
+  rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply, coeff_equivAlgHomPowerSeries_apply]
+
 @[simp]
 theorem equivAlgHomPowerSeries_symm_apply (φ : A →ₐ[R] PowerSeries B) (k : ℕ) (a : A) :
     equivAlgHomPowerSeries.symm φ k a = PowerSeries.coeff k (φ a) := (rfl)

@@ -121,7 +121,7 @@ theorem exists_compAlgHom_eq_of_formallySmooth [Algebra.FormallySmooth A A']
       infer_instance
     obtain ⟨ψ, hψ, hπ⟩ := Algebra.FormallySmooth.exists_algHom_lift_of_isAdicComplete (π := π)
       (fun b ↦ ⟨PowerSeries.C b, by simp [π]⟩) (φ := equivAlgHomPowerSeries D) (hg.trans <| by
-        ext a; simp [π, ← PowerSeries.coeff_zero_eq_constantCoeff_apply])
+        ext a; simp [π])
     refine ⟨equivAlgHomPowerSeries.symm ψ, equivAlgHomPowerSeries.injective ?_, ?_⟩
     · rw [equivAlgHomPowerSeries_compAlgHom, Equiv.apply_symm_apply, hψ]
     · rw [← hπ]
