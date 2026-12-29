@@ -8,10 +8,13 @@ module
 public import Mathlib.Topology.EMetricSpace.BoundedVariation
 public import TauCeti.Probability.Martingale.Basic
 public import TauCeti.Topology.Order.HasNoJumps
+import Mathlib.Dynamics.HittingTime
 import Mathlib.MeasureTheory.Function.Holder
 import TauCeti.Algebra.BigOperators.Finset.PartialSum
+import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.Analysis.Normed.MulAction
 import TauCeti.Analysis.QuadraticSums.DenseGrid
+import TauCeti.MeasureTheory.Function.BoundedVariation
 import TauCeti.MeasureTheory.Integral.Bochner.Set
 import TauCeti.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.Probability.Martingale.MaximalInequality.Weighted
@@ -51,8 +54,8 @@ increments. The two stopped sums still have the same integral.
   `n` the integral of the stopped sum tends to zero.
 * The error made by stopping is estimated on the telescoping side: it is
   `B(X_t, Y_t) - B(X_σ, Y_σ)`, which is at most `2 ‖B‖ sup ‖X‖ sup ‖Y‖` and vanishes unless the
-  variation of `Y` along the grid exceeds `n`. The latter event is contained in one which does not
-  depend on the grid and decreases to a null set as `n` tends to infinity.
+  variation of `Y` along the grid exceeds `n`. Up to a null set, the latter event is contained in
+  one which does not depend on the grid and decreases to the empty set as `n` tends to infinity.
 
 ## References
 
@@ -107,29 +110,35 @@ at some index, which is the last one if the variation never exceeds `c`. -/
 private theorem exists_sum_variationGate_smul_sub (b : ℕ → F) (c : ℝ) (x : ℕ → G) (m : ℕ) :
     ∃ σ ≤ m, ∑ i ∈ range m, variationGate b c i • (x (i + 1) - x i) = x σ - x 0 ∧
       (∑ j ∈ range m, ‖b (j + 1) - b j‖ ≤ c → σ = m) := by
-  induction m with
-  | zero => exact ⟨0, le_rfl, by simp, fun _ ↦ rfl⟩
-  | succ m ih =>
-    obtain ⟨σ, hσ, hsum, hσm⟩ := ih
-    by_cases h : ∑ j ∈ range m, ‖b (j + 1) - b j‖ ≤ c
-    · refine ⟨m + 1, le_rfl, ?_, fun _ ↦ rfl⟩
-      rw [sum_range_succ, hsum, hσm h]
-      simp [variationGate, h]
-    · refine ⟨σ, by omega, by simpa [sum_range_succ, variationGate, h] using hsum, fun h' ↦ ?_⟩
-      rw [sum_range_succ] at h'
-      exact absurd (by linarith [norm_nonneg (b (m + 1) - b m)]) h
+  let v (i : ℕ) : ℝ := ∑ j ∈ range i, ‖b (j + 1) - b j‖
+  have hv : Monotone v := monotone_nat_of_le_succ fun i ↦ by simp [v, sum_range_succ]
+  -- The index is the first one at which the variation exceeds `c`.
+  let σ : ℕ := Function.hittingBtwn v (Set.Ioi c) 0 m
+  have hσ : σ ≤ m := Function.hittingBtwn_le _ _ _ _
+  have hgate (i : ℕ) (hi : i < m) : v i ≤ c ↔ i < σ := by
+    rw [← not_iff_not, not_le, not_lt, Function.hittingBtwn_le_iff_of_lt hi]
+    exact ⟨fun h ↦ ⟨i, ⟨i.zero_le, le_rfl⟩, h⟩, fun ⟨_, hj, h⟩ ↦ h.trans_le (hv hj.2)⟩
+  refine ⟨σ, hσ, ?_, fun h ↦ hσ.antisymm <| Function.le_hittingBtwn le_rfl fun i hi hci ↦
+    absurd ((hv hi.2).trans h) (not_le.2 hci)⟩
+  rw [← sum_range_sub, ← sum_range_ite_lt _ hσ]
+  refine sum_congr rfl fun i hi ↦ ?_
+  simp only [variationGate, ← hgate i (Finset.mem_range.1 hi), v, ite_smul, one_smul, zero_smul]
 
 /-- The gate of the variation of an adapted sequence is measurable with respect to the past. -/
-private theorem stronglyMeasurable_variationGate {ι Ω : Type*} [Preorder ι]
+private theorem stronglyMeasurable_variationGate {ι Ω : Type*} [LinearOrder ι]
     {mΩ : MeasurableSpace Ω} {𝓕 : Filtration ι mΩ} {Y : ι → Ω → F}
     (hY : StronglyAdapted 𝓕 Y) {u : ℕ → ι} (hu : Monotone u) (c : ℝ) (i : ℕ) :
     StronglyMeasurable[𝓕 (u i)] fun ω ↦ variationGate (fun j ↦ Y (u j) ω) c i := by
-  have hw : StronglyMeasurable[𝓕 (u i)] fun ω ↦
-      ∑ j ∈ range i, ‖Y (u (j + 1)) ω - Y (u j) ω‖ :=
-    Finset.stronglyMeasurable_fun_sum _ fun j hj ↦
-      ((hY.stronglyMeasurable_le (hu (Finset.mem_range.1 hj))).sub
-        (hY.stronglyMeasurable_le (hu (Finset.mem_range.1 hj).le))).norm
-  exact .ite (hw.measurableSet_le stronglyMeasurable_const) stronglyMeasurable_const
+  let : MeasurableSpace Ω := 𝓕 (u i)
+  have hw : Measurable fun ω ↦ eVariationOn (Y · ω) (u '' Set.Iic i) :=
+    ((Set.finite_Iic i).image u).countable.measurable_eVariationOn <|
+      Set.forall_mem_image.2 fun _ hj ↦ hY.stronglyMeasurable_le (hu hj)
+  have hsum (ω : Ω) : ∑ j ∈ range i, ‖Y (u (j + 1)) ω - Y (u j) ω‖ =
+      (eVariationOn (Y · ω) (u '' Set.Iic i)).toReal := by
+    rw [eVariationOn.image_range_of_monotone _ hu, ENNReal.toReal_sum fun _ _ ↦ edist_ne_top _ _]
+    simp only [← dist_edist, dist_eq_norm']
+  simp only [variationGate, hsum]
+  exact .ite (measurableSet_le hw.ennreal_toReal measurable_const) stronglyMeasurable_const
     stronglyMeasurable_const
 
 end Discrete
@@ -190,7 +199,7 @@ private theorem norm_integral_smul_sub_le (hX : Martingale X 𝓕 P) (hY : Marti
     {S R : Ω → ℝ} (hS : MemLp S p P) (hR : MemLp R q P)
     (hXS : ∀ᵐ ω ∂P, ∀ i ≤ m, ‖X (u i) ω‖ ≤ S ω) (hYR : ∀ᵐ ω ∂P, ∀ i ≤ m, ‖Y (u i) ω‖ ≤ R ω)
     {A : Set Ω} (hA : MeasurableSet A) {c : ℝ}
-    (hAc : ∀ ω ∉ A, ∑ j ∈ range m, ‖Y (u (j + 1)) ω - Y (u j) ω‖ ≤ c) :
+    (hAc : ∀ᵐ ω ∂P, ω ∉ A → ∑ j ∈ range m, ‖Y (u (j + 1)) ω - Y (u j) ω‖ ≤ c) :
     ‖∫ ω, h ω • (B (X (u m) ω) (Y (u m) ω) - B (X (u 0) ω) (Y (u 0) ω)) ∂P‖ ≤
       ∫ ω, A.indicator (fun ω ↦ 2 * ‖B‖ * (S ω * R ω)) ω ∂P +
       ∫ ω, ‖∑ i ∈ range m, variationGate (fun j ↦ Y (u j) ω) c i •
@@ -224,7 +233,7 @@ private theorem norm_integral_smul_sub_le (hX : Martingale X 𝓕 P) (hY : Marti
     (norm_integral_le_of_norm_le hN.norm
       (ae_of_all _ fun ω ↦ norm_smul_le_of_norm_le_one (hh1 ω) (N ω))))
   · exact ((hS.integrable_mul hR).const_mul _).indicator hA
-  filter_upwards [hXS, hYR] with ω hS hR
+  filter_upwards [hXS, hYR, hAc] with ω hS hR hAc
   refine (norm_smul_le_of_norm_le_one (hh1 ω) _).trans ?_
   obtain ⟨σ, hσ, hsum, hσm⟩ :=
     exists_sum_variationGate_smul_sub (fun j ↦ Y (u j) ω) c (fun i ↦ x i ω) m
@@ -239,7 +248,7 @@ private theorem norm_integral_smul_sub_le (hX : Martingale X 𝓕 P) (hY : Marti
   by_cases hω : ω ∈ A
   · rw [Set.indicator_of_mem hω, hD]
     linarith [norm_sub_le (x m ω) (x σ ω), hbound m le_rfl, hbound σ hσ]
-  · rw [Set.indicator_of_notMem hω, hD, hσm (hAc ω hω), sub_self, norm_zero]
+  · rw [Set.indicator_of_notMem hω, hD, hσm (hAc hω), sub_self, norm_zero]
 
 variable [TopologicalSpace ι] [OrderTopology ι] [IsFiniteMeasure P]
 
@@ -317,39 +326,36 @@ private theorem integral_smul_bilin_sub_eq_zero [CompactIccSpace ι] (hX : Marti
     (Set.countable_range fun a : ℕ × ℕ ↦ u a.1 a.2) (Set.forall_mem_range.2 fun a ↦ (hmem _ _).2) hq
     (hYq t)
   replace hYR : ∀ᵐ ω ∂P, ∀ k i, ‖Y (u k i) ω‖ ≤ R ω := hYR.mono fun ω h k i ↦ h _ ⟨(k, i), rfl⟩
-  let w (k : ℕ) (ω : Ω) : ℝ := ∑ j ∈ range (k + 1), ‖Y (u k (j + 1)) ω - Y (u k j) ω‖
-  let W (ω : Ω) : ℝ≥0∞ := ⨆ k, ENNReal.ofReal (w k ω)
+  -- The variation of `Y` over all the points of the grids bounds the variation along each grid.
+  let D : Set ι := Set.range fun a : ℕ × ℕ ↦ u a.1 a.2
+  let W (ω : Ω) : ℝ := (eVariationOn (Y · ω) D).toReal
   let N (n k : ℕ) (ω : Ω) : G := ∑ i ∈ range (k + 1), variationGate (fun j ↦ Y (u k j) ω) n i •
     B (X (u k (i + 1)) ω - X (u k i) ω) (Y (u k (i + 1)) ω - Y (u k i) ω)
   have hD : Integrable (fun ω ↦ 2 * ‖B‖ * (S ω * R ω)) P :=
     (hS.integrable_mul hR).const_mul _
-  have hYm (r : ι) : StronglyMeasurable (Y r) := (hY.stronglyAdapted r).mono (𝓕.le r)
-  have hWm : Measurable W := .iSup fun k ↦ ENNReal.measurable_ofReal.comp <|
-    (Finset.stronglyMeasurable_fun_sum _ fun j _ ↦ ((hYm _).sub (hYm _)).norm).measurable
-  have hWfin : ∀ᵐ ω ∂P, W ω < ∞ := hYv.mono fun ω hω ↦ (iSup_le fun k ↦ by
-    simpa only [w, dist_eq_norm] using ENNReal.ofReal_le_ofReal
-      (hω.sum_dist_le ((hu k).monotoneOn _) fun i _ ↦ hmem k i)).trans_lt ENNReal.ofReal_lt_top
+  have hWm : Measurable W := ((Set.countable_range _).measurable_eVariationOn fun r _ ↦
+    (hY.stronglyAdapted r).mono (𝓕.le r)).ennreal_toReal
+  have hWsum : ∀ᵐ ω ∂P, ∀ k, ∑ j ∈ range (k + 1), ‖Y (u k (j + 1)) ω - Y (u k j) ω‖ ≤ W ω := by
+    filter_upwards [hYv] with ω hω k
+    have hYD : BoundedVariationOn (Y · ω) D :=
+      hω.mono (Set.range_subset_iff.2 fun a ↦ hmem a.1 a.2)
+    simpa only [dist_eq_norm] using
+      hYD.sum_dist_le ((hu k).monotoneOn _) fun i _ ↦ ⟨(k, i), rfl⟩
   -- For a fixed level `n`, the stopped sums of products of increments tend to `0` in `L¹`.
   have hN (n : ℕ) : Tendsto (fun k ↦ ∫ ω, ‖N n k ω‖ ∂P) atTop (𝓝 0) :=
     tendsto_integral_norm_sum_variationGate B hXj hYv hu hmem hdense hS hR hXS hYR n.cast_nonneg
+  have hAm (n : ℕ) : MeasurableSet {ω | (n : ℝ) ≤ W ω} := measurableSet_le measurable_const hWm
   have hle (n : ℕ) : ‖∫ ω, h ω • (B (X t ω) (Y t ω) - B (X s ω) (Y s ω)) ∂P‖ ≤
-      ∫ ω, {ω | (n : ℝ≥0∞) < W ω}.indicator (fun ω ↦ 2 * ‖B‖ * (S ω * R ω)) ω ∂P := by
+      ∫ ω in {ω | (n : ℝ) ≤ W ω}, 2 * ‖B‖ * (S ω * R ω) ∂P := by
+    rw [← integral_indicator (hAm n)]
     refine ge_of_tendsto' (by simpa using (hN n).const_add _) fun k ↦ ?_
     have := norm_integral_smul_sub_le hX hY B (m := k + 1) (hu k) hXp hYq
       ((hu₀ k).symm ▸ hh) hh1 hS hR (hXS.mono fun ω hω i _ ↦ hω k i)
-      (hYR.mono fun ω hω i _ ↦ hω k i) (measurableSet_lt measurable_const hWm)
-      (c := n) fun ω hω ↦ ENNReal.ofReal_le_natCast.1 <|
-        (le_iSup (fun k ↦ ENNReal.ofReal (w k ω)) k).trans (not_lt.1 hω)
+      (hYR.mono fun ω hω i _ ↦ hω k i) (hAm n)
+      (c := n) (hWsum.mono fun ω hω hωA ↦ (hω k).trans (not_le.1 hωA).le)
     simpa only [hu₀, hut] using this
-  refine norm_le_zero_iff.1 (ge_of_tendsto' (x := atTop) ?_ hle)
-  -- The levels `n` are eventually above the variation of almost every path.
-  refine tendsto_integral_zero_of_dominated_convergence hD.norm
-    (.of_forall fun n ↦ ae_of_all _ fun ω ↦ norm_indicator_le_norm_self _ _) ?_
-  filter_upwards [hWfin] with ω hω
-  obtain ⟨n, hn⟩ := ENNReal.exists_nat_gt hω.ne
-  refine tendsto_const_nhds.congr' ?_
-  filter_upwards [eventually_ge_atTop n] with m hm
-  exact (Set.indicator_of_notMem (not_lt.2 (hn.le.trans (by exact_mod_cast hm))) _).symm
+  exact norm_le_zero_iff.1 (ge_of_tendsto'
+    ((tendsto_setIntegral_setOf_le hD hWm).comp tendsto_natCast_atTop_atTop) hle)
 
 /-- **The product of a martingale without jumps and a martingale of finite variation is a
 martingale.** For a finite measure, let `X` and `Y` be martingales with values in Banach spaces, in
