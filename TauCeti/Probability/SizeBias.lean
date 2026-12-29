@@ -8,8 +8,9 @@ module
 public import Mathlib.MeasureTheory.Measure.HasOuterApproxClosed
 public import Mathlib.Probability.HasLaw
 public import TauCeti.MeasureTheory.Measure.Weighted
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
-import Mathlib.MeasureTheory.Constructions.Polish.Basic
+import TauCeti.MeasureTheory.Constructions.BorelSpace.BoundedContinuousFunction
+import TauCeti.MeasureTheory.Function.L1Space.NatCast
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
 
 /-!
 # The size-bias identity characterizes the size-biased law
@@ -149,16 +150,18 @@ theorem hasLaw_weighted_iff_forall_boundedContinuous [HasOuterApproxClosed α] [
   rw [integral_map hY f.continuous.aestronglyMeasurable]
   exact mul_left_cancel₀ hc ((h f).symm.trans hid)
 
-/-- If the weighted identity holds, the total weight is not `0`, and some bounded continuous `g` is
-a measurable embedding, then `Y` is almost everywhere measurable: otherwise `g(Y)` and `g(Y) + 1`
-are not integrable, and the identity for `g` and for `g + 1` gives total weight `0`. -/
-private theorem aemeasurable_of_forall_boundedContinuous [OpensMeasurableSpace α]
+/-- If the weighted identity holds and the total weight is not `0`, then `Y` is almost everywhere
+measurable: otherwise `g(Y)` is not almost everywhere measurable for some bounded continuous `g`, so
+`g(Y)` and `g(Y) + 1` are not integrable, and the identity for `g` and for `g + 1` gives total
+weight `0`. -/
+private theorem aemeasurable_of_forall_boundedContinuous [PerfectlyNormalSpace α] [BorelSpace α]
+    [MeasurableSpace.CountablyGenerated α]
     (hX : AEMeasurable X P) (hc : ∫ ω, (w (X ω) : ℝ) ∂P ≠ 0)
     (h : ∀ f : α →ᵇ ℝ,
-      ∫ ω, w (X ω) * f (X ω) ∂P = (∫ ω, (w (X ω) : ℝ) ∂P) * ∫ ω, f (Y ω) ∂P')
-    (g : α →ᵇ ℝ) (hg : MeasurableEmbedding g) : AEMeasurable Y P' := by
+      ∫ ω, w (X ω) * f (X ω) ∂P = (∫ ω, (w (X ω) : ℝ) ∂P) * ∫ ω, f (Y ω) ∂P') :
+    AEMeasurable Y P' := by
   have := isFiniteMeasure_of_forall_boundedContinuous hc h
-  refine hg.aemeasurable_comp_iff.1 ?_
+  refine TauCeti.aemeasurable_iff_forall_boundedContinuousFunction.2 fun g ↦ ?_
   by_contra hgY
   have hg0 : ¬Integrable (fun ω ↦ g (Y ω)) P' := fun hi ↦ hgY hi.aemeasurable
   have hg1 : ¬Integrable (fun ω ↦ g (Y ω) + 1) P' := fun hi ↦
@@ -199,11 +202,8 @@ theorem hasLaw_weighted_toNNReal_iff_forall_boundedContinuous (hX : 0 ≤ᵐ[P] 
     have hmul : (fun ω ↦ ((X ω).toNNReal : ℝ) * f (X ω)) =ᵐ[P] fun ω ↦ X ω * f (X ω) :=
       hwX.mul .rfl
     rw [integral_congr_ae hwX, integral_congr_ae hmul, h f]
-  refine (hasLaw_weighted_iff_forall_boundedContinuous hXm hw hc ?_).2 h'
-  exact aemeasurable_of_forall_boundedContinuous hXm hc h'
-    (.ofNormedAddCommGroup Real.arctan Real.continuous_arctan (Real.pi / 2) fun x ↦
-      abs_le.2 ⟨(Real.neg_pi_div_two_lt_arctan x).le, (Real.arctan_lt_pi_div_two x).le⟩)
-    (Real.continuous_arctan.measurable.measurableEmbedding Real.arctan_injective)
+  exact (hasLaw_weighted_iff_forall_boundedContinuous hXm hw hc
+    (aemeasurable_of_forall_boundedContinuous hXm hc h')).2 h'
 
 /-- **The size-bias identity characterizes the size-biased law**, with bounded measurable test
 functions. Let `X ≥ 0` have mean `μ ≠ 0`. Then `Y` has the size-biased law of `X` exactly when
@@ -224,13 +224,6 @@ section Nat
 
 variable {W : Ω → ℕ} {Y : Ω' → ℕ}
 
-omit [MeasurableSpace Ω'] in
-/-- A count with nonzero mean is almost everywhere measurable, since it is integrable. -/
-private theorem aemeasurable_of_integral_natCast_ne_zero (hμ : ∫ ω, (W ω : ℝ) ∂P ≠ 0) :
-    AEMeasurable W P :=
-  (MeasurableEmbedding.natCast (α := ℝ)).aemeasurable_comp_iff.1
-    (Integrable.of_integral_ne_zero hμ).aemeasurable
-
 /-- **The size-bias identity characterizes the size-biased law of a count.** Let the count `W`
 have mean `λ ≠ 0`. Then `Y` has the law of `W` weighted by the count exactly when
 `E[W f(W)] = λ E[f(Y)]` for every bounded `f : ℕ → ℝ`. -/
@@ -238,20 +231,20 @@ theorem hasLaw_weighted_natCast_iff_forall_bounded (hμ : ∫ ω, (W ω : ℝ) �
     HasLaw Y ((P.map W).weighted fun k ↦ (k : ℝ≥0)) P' ↔
       ∀ f : ℕ → ℝ, (∃ C, ∀ k, |f k| ≤ C) →
         ∫ ω, (W ω : ℝ) * f (W ω) ∂P = (∫ ω, (W ω : ℝ) ∂P) * ∫ ω, f (Y ω) ∂P' := by
-  have hW := aemeasurable_of_integral_natCast_ne_zero hμ
+  have hW := (Integrable.of_integral_ne_zero hμ).aemeasurable_of_natCast
   have hw : AEMeasurable (fun k : ℕ ↦ (k : ℝ≥0)) (P.map W) :=
     (measurable_of_countable _).aemeasurable
-  refine ⟨fun h f _ ↦ h.integral_smul_comp_of_weighted hW hw
-    (by simpa using Integrable.of_integral_ne_zero hμ)
-    (measurable_of_countable f).aestronglyMeasurable, fun h ↦ ?_⟩
-  have hbc (f : ℕ →ᵇ ℝ) := h f ⟨‖f‖, f.norm_coe_le_norm⟩
-  refine (hasLaw_weighted_iff_forall_boundedContinuous hW hw hμ ?_).2 hbc
-  have hinj : Function.Injective fun k : ℕ ↦ ((k : ℝ) + 1)⁻¹ := fun a b hab ↦ by simpa using hab
-  exact aemeasurable_of_forall_boundedContinuous (w := fun k : ℕ ↦ (k : ℝ≥0)) hW hμ hbc
-    (.ofNormedAddCommGroup (fun k : ℕ ↦ ((k : ℝ) + 1)⁻¹) continuous_of_discreteTopology 1 fun k ↦ by
-      rw [Real.norm_of_nonneg (by positivity)]
-      exact inv_le_one_of_one_le₀ (by simp))
-    ((measurable_of_countable _).measurableEmbedding hinj)
+  -- the weight `(W : ℝ≥0)` of the general statement, cast to `ℝ`, is `(W : ℝ)`
+  have hc : ∫ ω, ((W ω : ℝ≥0) : ℝ) ∂P ≠ 0 := by simpa only [NNReal.coe_natCast] using hμ
+  refine ⟨fun h f _ ↦ ?_, fun h ↦ ?_⟩
+  · simpa only [NNReal.coe_natCast, smul_eq_mul] using
+      h.integral_smul_comp_of_weighted hW hw (.of_integral_ne_zero hc)
+        (measurable_of_countable f).aestronglyMeasurable
+  · have hbc (f : ℕ →ᵇ ℝ) : ∫ ω, ((W ω : ℝ≥0) : ℝ) * f (W ω) ∂P =
+        (∫ ω, ((W ω : ℝ≥0) : ℝ) ∂P) * ∫ ω, f (Y ω) ∂P' := by
+      simpa only [NNReal.coe_natCast] using h f ⟨‖f‖, f.norm_coe_le_norm⟩
+    exact (hasLaw_weighted_iff_forall_boundedContinuous hW hw hc
+      (aemeasurable_of_forall_boundedContinuous hW hc hbc)).2 hbc
 
 /-- The size-biased law of a count, pointwise. Let the count `W` have mean `λ ≠ 0`. Then
 `Y` has the law of `W` weighted by the count exactly when `λ P(Y = k) = k P(W = k)` for every `k`.
@@ -260,25 +253,22 @@ theorem hasLaw_weighted_natCast_iff_forall_singleton [IsFiniteMeasure P']
     (hμ : ∫ ω, (W ω : ℝ) ∂P ≠ 0) (hY : AEMeasurable Y P') :
     HasLaw Y ((P.map W).weighted fun k ↦ (k : ℝ≥0)) P' ↔
       ∀ k : ℕ, (∫ ω, (W ω : ℝ) ∂P) * P'.real {ω | Y ω = k} = k * P.real {ω | W ω = k} := by
-  have hW := aemeasurable_of_integral_natCast_ne_zero hμ
-  -- the masses of the weighted law, from the identity for the indicator of `{k}`
+  have hW := (Integrable.of_integral_ne_zero hμ).aemeasurable_of_natCast
+  -- the masses of the weighted law
   have hmass (k : ℕ) : (k : ℝ) * P.real {ω | W ω = k} = (∫ ω, (W ω : ℝ) ∂P) *
       ((P.map W).weighted fun k ↦ (k : ℝ≥0)).real {k} := by
-    have hf := (measurable_of_countable (Set.indicator {k} (1 : ℕ → ℝ))).aestronglyMeasurable
-      (μ := P.map W)
-    have h := (HasLaw.id (μ := (P.map W).weighted fun k ↦ (k : ℝ≥0))).integral_smul_comp_of_weighted
-      hW (measurable_of_countable _).aemeasurable
-      (by simpa using Integrable.of_integral_ne_zero hμ) hf
     have hmapW : (P.map W).real {k} = P.real {ω | W ω = k} :=
       map_measureReal_apply_of_aemeasurable hW .of_discrete
-    have hl : ∫ ω, (W ω : ℝ) * Set.indicator {k} (1 : ℕ → ℝ) (W ω) ∂P =
-        k * P.real {ω | W ω = k} := by
-      rw [← integral_map (f := fun n : ℕ ↦ (n : ℝ) * Set.indicator {k} (1 : ℕ → ℝ) n) hW
-        (measurable_of_countable _).aestronglyMeasurable]
-      simp_rw [← Set.indicator_mul_right, Pi.one_apply, mul_one]
-      rw [integral_indicator .of_discrete, integral_singleton, hmapW, smul_eq_mul, mul_comm]
-    simpa only [smul_eq_mul, id, NNReal.coe_natCast, hl,
-      integral_indicator_one (measurableSet_singleton k)] using h
+    have hmean : ∫ n, ((n : ℝ≥0) : ℝ) ∂P.map W = ∫ ω, (W ω : ℝ) ∂P := by
+      simp only [NNReal.coe_natCast]
+      exact integral_map hW (measurable_of_countable _).aestronglyMeasurable
+    rw [measureReal_def ((P.map W).weighted _),
+      Measure.weighted_apply _ _ (measurableSet_singleton k),
+      lintegral_singleton, ENNReal.toReal_mul, ENNReal.toReal_inv,
+      TauCeti.MeasureTheory.toReal_lintegral_coe_eq_integral
+        (measurable_of_countable _).aemeasurable,
+      hmean, mul_inv_cancel_left₀ hμ, ENNReal.toReal_mul, ← measureReal_def, hmapW]
+    simp
   have hmap (k : ℕ) : (P'.map Y).real {k} = P'.real {ω | Y ω = k} :=
     map_measureReal_apply_of_aemeasurable hY .of_discrete
   rw [show HasLaw Y ((P.map W).weighted fun k ↦ (k : ℝ≥0)) P' ↔
