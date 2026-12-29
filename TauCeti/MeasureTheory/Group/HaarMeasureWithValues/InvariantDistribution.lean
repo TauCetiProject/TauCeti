@@ -53,6 +53,8 @@ translation.
 
 * `TauCeti.HaarMeasureWithValues.integral_mem_invariants_dual`: integration against a Haar measure
   is an invariant distribution.
+* `TauCeti.HaarMeasureWithValues.apply_mul_apply_toCompactOpens_eq_apply_mul_integral`: over a
+  commutative semiring, invariant functionals are proportional to the integral.
 * `TauCeti.HaarMeasureWithValues.coe_equivDualInvariants_rightTranslation`: the identification
   intertwines right translation of Haar measures with right translation of test functions.
 * `TauCeti.HaarMeasureWithValues.eq_smul_integral_normalized_of_mem_invariants_dual`:
@@ -113,6 +115,55 @@ theorem toCompactOpensAddContent_equivInvariants_symm_apply
   (rfl)
 
 end Invariants
+
+/-! ### Uniqueness of invariant functionals over a semiring -/
+
+section Unique
+
+variable [CommSemiring A] [IsTopologicalGroup G] {U₀ : OpenSubgroup G}
+
+/-- The volumes of compact open sets for two Haar measures with values in a commutative semiring are
+proportional: `ν(K) μ(U₀) = ν(U₀) μ(K)` for a compact open subgroup `U₀`. -/
+theorem apply_mul_apply_toCompactOpens_comm (hU₀ : IsCompact (U₀ : Set G))
+    (μ ν : HaarMeasureWithValues A G) (K : CompactOpens G) :
+    ν K * μ (U₀.toCompactOpens hU₀) = ν (U₀.toCompactOpens hU₀) * μ K := by
+  -- Both `K` and `U₀` are finite unions of left cosets of a small subgroup `W`.
+  obtain ⟨W, hW, hKW⟩ := K.exists_openSubgroup_le_forall_mul_mem U₀
+  have hWc := hU₀.of_isClosed_subset W.isClosed hW
+  rw [μ.apply_eq_ncard_smul K W hWc hKW, ν.apply_eq_ncard_smul K W hWc hKW,
+    μ.apply_toCompactOpens_eq_relIndex_smul hU₀ hWc hW,
+    ν.apply_toCompactOpens_eq_relIndex_smul hU₀ hWc hW]
+  simp only [nsmul_eq_mul]
+  ring
+
+variable [T2Space G]
+
+open scoped Pointwise in
+/-- **Uniqueness of invariant functionals, over a commutative semiring.** For a compact
+open subgroup `U₀`, a Haar measure `μ` and an `A`-linear functional `L` on `C_c^∞(G, A)` that is
+invariant under left translation, `L(f) μ(U₀) = L(1_{U₀}) ∫ f dμ`. -/
+theorem apply_mul_apply_toCompactOpens_eq_apply_mul_integral (hU₀ : IsCompact (U₀ : Set G))
+    {L : compactlySupported A G A →ₗ[A] A}
+    (hL : ∀ g f, L (compactlySupportedRep A G G A g f) = L f) (μ : HaarMeasureWithValues A G)
+    (f : compactlySupported A G A) :
+    L f * μ (U₀.toCompactOpens hU₀) =
+      L ⟨compactOpenIndicator (U₀.toCompactOpens hU₀) 1,
+        compactOpenIndicator_mem_compactlySupported _ 1⟩ * μ.integral f := by
+  -- `L` is integration against a Haar measure `ν`, and `ν(U₀) • μ = μ(U₀) • ν`.
+  obtain ⟨ν, rfl⟩ : ∃ ν : HaarMeasureWithValues A G, ν.integral = L := by
+    have hinv (g : G) (K : CompactOpens G) : (CompactOpensAddContent.equivDual A G).symm L (g • K) =
+        (CompactOpensAddContent.equivDual A G).symm L K := by
+      rw [CompactOpensAddContent.equivDual_symm_apply, CompactOpensAddContent.equivDual_symm_apply,
+        ← compactlySupportedRep_apply_compactOpenIndicator, hL]
+    refine ⟨⟨_, hinv⟩, ?_⟩
+    rw [← CompactOpensAddContent.equivDual_apply]
+    exact (CompactOpensAddContent.equivDual A G).apply_symm_apply L
+  have key : μ (U₀.toCompactOpens hU₀) • ν = ν (U₀.toCompactOpens hU₀) • μ :=
+    ext fun K ↦ by simpa [mul_comm] using apply_mul_apply_toCompactOpens_comm hU₀ μ ν K
+  have := congr_arg (fun m : HaarMeasureWithValues A G ↦ m.integral f) key
+  simpa [CompactOpensAddContent.integral_compactOpenIndicator, mul_comm] using this
+
+end Unique
 
 /-! ### Haar measures are the invariant distributions -/
 
@@ -182,13 +233,9 @@ theorem eq_smul_integral_normalized_of_mem_invariants_dual [IsTopologicalGroup G
     (hL : L ∈ (compactlySupportedRep A G G A).dual.invariants) :
     L = L ⟨compactOpenIndicator (U₀.toCompactOpens hU₀) 1,
         compactOpenIndicator_mem_compactlySupported _ 1⟩ • (normalized A U₀ hU₀ h).integral := by
-  -- `L` is integration against a Haar measure `μ`, which is its volume of `U₀` times the
-  -- normalised measure; that volume is `L(1_{U₀})`.
-  obtain ⟨μ, hμ⟩ := (equivDualInvariants A G).surjective ⟨L, hL⟩
-  obtain rfl : μ.integral = L := by rw [← coe_equivDualInvariants_apply, hμ]
-  conv_lhs => rw [eq_smul_normalized hU₀ h μ]
   ext f
-  simp [CompactOpensAddContent.integral_compactOpenIndicator]
+  simpa using apply_mul_apply_toCompactOpens_eq_apply_mul_integral hU₀
+    (Representation.mem_invariants_dual_iff.1 hL) (normalized A U₀ hU₀ h) f
 
 end Dual
 
