@@ -10,6 +10,7 @@ public import TauCeti.Analysis.SpecialFunctions.Exp.Negative
 public import TauCeti.Probability.InfinitelyDivisible.Exponent
 public import TauCeti.Probability.LevyProcesses.Basic
 public import TauCeti.Probability.LevyProcesses.Jump.Measure
+import TauCeti.MeasureTheory.Function.LpSeminorm.Truncation
 import TauCeti.MeasureTheory.Integral.Cadlag
 import TauCeti.MeasureTheory.Measure.Measurability
 import TauCeti.Probability.Distributions.Gaussian.MeanVariance
@@ -282,11 +283,6 @@ theorem ae_forall_eq_drift_add_setIntegral_levyJumpMeasure (hX : IsLevyProcess X
 
 /-! ### Compound Poisson processes -/
 
-/-- A finite measure on `ℝ` integrates `min(1, |x|)`. -/
-private lemma lintegral_min_one_abs_lt_top {ν : Measure ℝ} (h : ν univ < ∞) :
-    ∫⁻ x, ENNReal.ofReal (min 1 |x|) ∂ν < ∞ :=
-  (lintegral_mono fun x ↦ ENNReal.ofReal_le_ofReal (min_le_left 1 |x|)).trans_lt (by simpa using h)
-
 /-- **Compound Poisson processes.** Let `X` be a Lévy process with triplet `(b, σ², ν)`. Almost
 surely `X` has finitely many jumps on every `[0, t]` and is the sum of its jumps, if and only if
 `σ² = 0`, `ν` is finite and `b = ∫ x 1_{|x| ≤ 1} dν`. -/
@@ -300,8 +296,10 @@ theorem ae_forall_levyJumpMeasure_lt_top_and_eq_setIntegral_iff (hX : IsLevyProc
   refine ⟨fun h ↦ ?_, fun ⟨hσ, hfin, hb⟩ ↦ ?_⟩
   · have hfin := hX.levyMeasure_univ_lt_top_of_ae_levyJumpMeasure_lt_top hT one_pos
       (h.mono fun ω hω ↦ (hω 1).1)
+    have : IsFiniteMeasure T.levyMeasure := ⟨hfin⟩
     -- At time `1`, the process without its jumps vanishes and has the law `N(d, σ²)`.
-    have hlaw := hX.hasLaw_sub_setIntegral_levyJumpMeasure hT (lintegral_min_one_abs_lt_top hfin) 1
+    have hlaw := hX.hasLaw_sub_setIntegral_levyJumpMeasure hT
+      (T.levyMeasure.lintegral_min_abs_lt_top 1) 1
     have h0 : (fun ω ↦ X 1 ω - ∫ p in Ioc 0 1 ×ˢ univ, p.2 ∂levyJumpMeasure X ω) =ᵐ[P]
         0 := h.mono fun ω hω ↦ sub_eq_zero.2 (hω 1).2
     have hvar := hlaw.variance_gaussianReal
@@ -310,9 +308,10 @@ theorem ae_forall_levyJumpMeasure_lt_top_and_eq_setIntegral_iff (hX : IsLevyProc
     rw [integral_congr_ae h0] at hmean
     simp only [variance_zero, NNReal.coe_one, one_mul, Pi.zero_apply, integral_zero] at hvar hmean
     exact ⟨NNReal.coe_eq_zero.1 hvar.symm, hfin, by linarith⟩
-  · obtain ⟨N, hN, hXN⟩ := hX.exists_isPoissonRandomMeasure_ae_eq_levyJumpMeasure hT
+  · have : IsFiniteMeasure T.levyMeasure := ⟨hfin⟩
+    obtain ⟨N, hN, hXN⟩ := hX.exists_isPoissonRandomMeasure_ae_eq_levyJumpMeasure hT
     filter_upwards [hX.ae_forall_eq_drift_add_setIntegral_levyJumpMeasure hT hσ
-        (lintegral_min_one_abs_lt_top hfin), hXN,
+        (T.levyMeasure.lintegral_min_abs_lt_top 1), hXN,
       hN.ae_forall_integrableOn_Ioc_prod (f := fun _ ↦ (1 : ℝ)) aestronglyMeasurable_const .univ
         hfin] with ω hω hXω hNω t
     refine ⟨?_, by simpa [hb] using hω t⟩
@@ -351,10 +350,11 @@ theorem measure_forall_eq_drift_mul_eq_expNeg (hX : IsLevyProcess X P)
         (by simp) t, huniv, hfin, ENNReal.mul_top (by simpa using ht)]
       simp
   -- If `ν` is finite, then `X` is its drift plus the sum of its jumps.
-  · refine measure_congr (eventuallyEqSet_iff.2 ?_)
+  · have : IsFiniteMeasure T.levyMeasure := ⟨lt_top_iff_ne_top.2 hfin⟩
+    refine measure_congr (eventuallyEqSet_iff.2 ?_)
     filter_upwards [hX.ae_isCadlag,
       hX.ae_forall_eq_drift_add_setIntegral_levyJumpMeasure hT hσ
-        (lintegral_min_one_abs_lt_top (lt_top_iff_ne_top.2 hfin))] with ω hc hω
+        (T.levyMeasure.lintegral_min_abs_lt_top 1)] with ω hc hω
     refine ⟨hsub ω, fun h s hs ↦ ?_⟩
     have h0 : levyJumpMeasure X ω (Ioc 0 s ×ˢ {0}ᶜ) = 0 :=
       (hc.levyJumpMeasure_apply_eq_zero_iff (measurableSet_Ioc.prod
