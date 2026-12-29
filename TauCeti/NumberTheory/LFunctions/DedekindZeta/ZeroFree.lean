@@ -23,6 +23,9 @@ union of those of the factors. In the open right half-plane one can test the amb
 characters instead: the deleted Euler factors are nonvanishing there. At threshold `1 / 2`,
 this gives the zero-free half-plane equivalence between cyclotomic zeta and Dirichlet L-functions.
 
+For levels eventually nonzero and eventually divisible by each fixed positive integer,
+eventual vanishing at a point detects a zero of a primitive Dirichlet L-function there.
+
 The factorization used here is Washington, *Introduction to Cyclotomic Fields*, Theorem 4.3,
 in the punctured-germ form `dedekindZetaC_eventuallyEq_prod_LFunction_primitiveCharacter`.
 -/
@@ -93,11 +96,10 @@ theorem zeroFreeRightOf_dedekindZetaC_iff_forall_LFunction {σ : ℝ} (hσ : 0 �
 
 open Filter
 
-/-- At any fixed point, eventual vanishing along the family detects a zero of a
-primitive Dirichlet L-function. Signed orders account for the pole at one.
-Restricting to primitive characters avoids the extra zeros of the imprimitive
-Euler factors on the imaginary axis. The levels must be eventually nonzero and
-eventually divisible by each positive integer. They need not be nonzero everywhere. -/
+/-- The Dedekind zeta functions of the `u i`-th cyclotomic fields eventually vanish at `s`
+if and only if some primitive Dirichlet L-function vanishes at `s`. The levels are eventually
+nonzero and eventually divisible by each fixed positive integer. Signed orders distinguish
+zeros from the pole at one. -/
 theorem eventually_meromorphicOrderAt_dedekindZetaC_pos_iff
     {ι : Type*} {l : Filter ι} [l.NeBot] {u : ι → ℕ} (hne : ∀ᶠ i in l, u i ≠ 0)
     (hu : ∀ m : ℕ, 0 < m → ∀ᶠ i in l, m ∣ u i) (s : ℂ) :
