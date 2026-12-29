@@ -29,7 +29,9 @@ import TauCeti.RingTheory.Flat.TorsionFree
 import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.RingTheory.Perfectoid.Cyclotomic.Period.Comparison
 import TauCeti.RingTheory.Perfectoid.PadicTest.Tilt.Flat
+import TauCeti.RingTheory.WittVector.Complete
 import TauCeti.RingTheory.WittVector.LocallyConstant
+import TauCeti.RingTheory.WittVector.Tensor.PadicInt
 import TauCeti.RingTheory.WittVector.Tensor.Regular
 
 /-!
@@ -45,7 +47,9 @@ coefficients `ℤ_p = W(LC(-, 𝔽_p))` on test rings to the period coefficients
 `K ⊗_{ℤ_p} W(LC(T, 𝔽_p)) → Ψ(S)`
 
 for a functor `Ψ` isomorphic to the period coefficients, and proves that it is bijective on
-cohomology when the primitive map is so with almost coefficients.
+cohomology when the primitive map is so with almost coefficients. The bijectivity needs `R` to be
+`p`-adically complete and `R♭` to be a valuation ring that contains an element whose untilt is
+associated to `p`.
 
 The proof factors the map through `K ⊗_Λ P_Λ(R♭ ⊗ LC(T, 𝔽_p))`. The first factor comes from
 `Λ ⊗_{ℤ_p} W(LC(A)) → P_Λ(R♭ ⊗ LC(A))`, for `A` a test ring. It is an isomorphism modulo `p`, and
@@ -129,7 +133,7 @@ private noncomputable def ellAdicBaseChangeApp (A : TestRingCat.{0}) :
     Λ ⊗[ℤ_[p]] (ellAdicCoeff p).obj A →ₗ[Λ]
       (wittTiltLocallyConstant (p := p) (R := R) Λ).obj A :=
   letI := wittTiltAlgebra (p := p) (R := R) A
-  _root_.WittVector.locallyConstantBaseChange p (algebraMap_wittTilt A) Λ
+  _root_.WittVector.padicIntBaseChange p (algebraMap_wittTilt A) Λ
 
 /-- `ellAdicBaseChangeApp` sends `l ⊗ w` to `l ⊗ W(LC(A) → R♭ ⊗ LC(A))(w)`. -/
 private theorem ellAdicBaseChangeApp_tmul (A : TestRingCat.{0}) (l : Λ)
@@ -141,7 +145,7 @@ private theorem ellAdicBaseChangeApp_tmul (A : TestRingCat.{0}) (l : Λ)
             (A := PreTilt R p) (B := LocallyConstant (PrimeSpectrum A.obj) (ZMod p))).toRingHom
               w) :=
   letI := wittTiltAlgebra (p := p) (R := R) A
-  _root_.WittVector.locallyConstantBaseChange_tmul p (algebraMap_wittTilt A) Λ l w
+  _root_.WittVector.padicIntBaseChange_tmul p (algebraMap_wittTilt A) Λ l w
 
 /-- The maps `ellAdicBaseChangeApp` are natural in the test ring. -/
 private theorem ellAdicBaseChangeApp_naturality {A A' : TestRingCat.{0}} (f : A ⟶ A')
@@ -243,7 +247,7 @@ private theorem isSMulReductionMod_comp_ellAdicToCompletionPadicInt (A : TestRin
     isSMulReductionMod_natCast_iff.1 h₁.comp_adicCompletionOf
   let := wittTiltAlgebra (p := p) (R := R) A
   exact isSMulReductionMod_natCast_iff.2 <|
-    _root_.WittVector.isSMulReductionMod_comp_locallyConstantBaseChange p (algebraMap_wittTilt A) h₂
+    _root_.WittVector.isSMulReductionMod_comp_padicIntBaseChange p (algebraMap_wittTilt A) h₂
 
 /-- Completed base change: the map `Λ ⊗ W(LC(A)) → (Λ ⊗ W(R♭ ⊗ LC(A)))^` is bijective on the
 cohomology of `N`, when the cohomology with coefficients `ℤ_p` is finitely generated. -/
@@ -266,7 +270,7 @@ private theorem isExtComparisonBijective_ellAdicToCompletion
     (fun n _ ↦ have := hfin n; Module.rank_lt_aleph0 _ _) fun A ↦ ?_
   · rw [map_natCast]
     exact .of_isAdicComplete
-  · exact _root_.WittVector.isDerivedComplete_locallyConstant p
+  · exact _root_.WittVector.isDerivedComplete_span_natCast ℤ_[p]
   · exact isDerivedComplete_restrictScalars_adicCompletion (Submodule.fg_span_singleton _)
       (Ideal.map_span_natCast _ p).le _
   · have h := WittVector.isSMulRegular_locallyConstant p (X := PrimeSpectrum A.obj) (R := ZMod p) 1
@@ -428,7 +432,8 @@ theorem whiskerLeft_tensorLeftMk_mul_comp_primitivePeriodMap (e : periodCoeff Λ
   exact ((e.hom.app c).hom.map_smul k _).trans (Functor.moduleScalarAction_app_apply Ψ k c _).symm
 
 variable {Λ K} in
-/-- **The primitive comparison with period coefficients.** Suppose that `R♭` is a valuation ring,
+/-- **The primitive comparison with period coefficients.** Suppose that `R` is `p`-adically
+complete, that `R♭` is a valuation ring containing an element `ϖ` whose untilt is associated to `p`,
 that `(Λ, K)` is a period ring pair with `K` flat over `Λ`, that `N` and `N'` have flat base change,
 and that the cohomology of `N` with coefficients `ℤ_p` is finitely generated over `ℤ_p`. If the
 primitive map is bijective on cohomology along `α : N' ⟶ genericTest ⋙ N` with the almost

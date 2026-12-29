@@ -12,6 +12,7 @@ public import TauCeti.RingTheory.AdicCompletion.Algebra
 
 import TauCeti.RingTheory.AdicCompletion.Basic
 import TauCeti.RingTheory.AdicCompletion.Exactness
+import TauCeti.RingTheory.AdicCompletion.Map
 import TauCeti.RingTheory.AdicCompletion.Multiplicity
 import TauCeti.RingTheory.AdicCompletion.Regular.Basic
 import TauCeti.RingTheory.QuotSMulTop
@@ -51,6 +52,8 @@ free of rank `t`, completion kernel `Div(T)`, a lattice `P ≃ ℤ_(p)ᵗ` of li
 * `AddMonoidHom.liftAdicCompletion`: an additive map on `M` that kills the multiples of `r` extends
   to the `(r)`-adic completion, and `TauCeti.IsSMulReductionMod.liftAdicCompletion`: the extension
   of a reduction modulo `r` is a reduction modulo `r`.
+* `AddMonoidHom.eq_liftAdicCompletion`, `AddMonoidHom.liftAdicCompletion_map`: the extension is the
+  only one that kills the multiples of `r`, and it is natural.
 * `IsSMulRegular.bijective_adicCompletion_map`: a map bijective modulo `r` is bijective on
   completions.
 * `IsSMulRegular.bijective_iff_bijective_lTensor_quotient`: for a complete source and separated
@@ -111,14 +114,6 @@ theorem TauCeti.IsSMulReductionMod.comp_adicCompletionOf {r : R} {Y : Type*} [Ad
   · rintro ⟨n, rfl⟩
     exact ⟨AdicCompletion.of _ _ n, (map_smul _ r n).symm⟩
 
-/-- If `m` represents `x` modulo `I ^ n`, then `f m` represents the image of `x` under the
-completion of `f`. -/
-theorem AdicCompletion.eval_map_of_eval_eq_mk (I : Ideal R) (f : M →ₗ[R] N) {n : ℕ}
-    {x : AdicCompletion I M} {m : M} (hm : AdicCompletion.eval I M n x = Submodule.Quotient.mk m) :
-    AdicCompletion.eval I N n (AdicCompletion.map I f x) = Submodule.Quotient.mk (f m) := by
-  rw [AdicCompletion.eval_apply, AdicCompletion.map_val_apply, ← AdicCompletion.eval_apply, hm]
-  exact LinearMap.reduceModIdeal_apply _ f m
-
 section Lift
 
 variable {r : R} {G : Type*} [AddCommGroup G]
@@ -149,6 +144,33 @@ theorem AddMonoidHom.liftAdicCompletion_apply (f : M →+ G) (hf : ∀ x, f (r �
 theorem AddMonoidHom.liftAdicCompletion_of (f : M →+ G) (hf : ∀ x, f (r • x) = 0) (m : M) :
     f.liftAdicCompletion hf (AdicCompletion.of (Ideal.span {r}) M m) = f m :=
   f.liftAdicCompletion_apply hf (AdicCompletion.eval_of _ _ 1 m)
+
+/-- The extension to the completion is unique: an additive map on the completion that kills the
+multiples of `r` and restricts to `f` on `M` is `f.liftAdicCompletion hf`. -/
+theorem AddMonoidHom.eq_liftAdicCompletion (f : M →+ G) (hf : ∀ x, f (r • x) = 0)
+    {g : AdicCompletion (Ideal.span {r}) M →+ G} (hg : ∀ x, g (r • x) = 0)
+    (h : ∀ m, g (AdicCompletion.of (Ideal.span {r}) M m) = f m) : g = f.liftAdicCompletion hf := by
+  ext x
+  obtain ⟨_, ⟨m, rfl⟩, _, hw, rfl⟩ := mem_sup.1
+    ((AdicCompletion.range_of_sup_smul_top_eq_top (fg_span_singleton r) M).ge (mem_top (x := x)))
+  rw [ideal_span_singleton_smul] at hw
+  obtain ⟨w, -, rfl⟩ := hw
+  have hw : f.liftAdicCompletion hf (r • w) = 0 := by
+    obtain ⟨n, hn⟩ := Submodule.Quotient.mk_surjective _
+      (AdicCompletion.eval (Ideal.span {r}) M 1 w)
+    rw [f.liftAdicCompletion_apply hf (m := r • n) (by rw [map_smul, ← hn]; rfl), hf]
+  simpa [h, hg] using hw
+
+/-- The extension to the completion is natural: a commutative square of additive maps extends to the
+completions. -/
+theorem AddMonoidHom.liftAdicCompletion_map {G' : Type*} [AddCommGroup G'] {f : M →+ G}
+    {g : N →+ G'} (hf : ∀ x, f (r • x) = 0) (hg : ∀ x, g (r • x) = 0) (u : M →ₗ[R] N) (k : G →+ G')
+    (h : ∀ m, g (u m) = k (f m)) (x : AdicCompletion (Ideal.span {r}) M) :
+    g.liftAdicCompletion hg (AdicCompletion.map (Ideal.span {r}) u x) =
+      k (f.liftAdicCompletion hf x) := by
+  obtain ⟨m, hm⟩ := Submodule.Quotient.mk_surjective _ (AdicCompletion.eval (Ideal.span {r}) M 1 x)
+  rw [g.liftAdicCompletion_apply hg (AdicCompletion.eval_map_of_eval_eq_mk u hm.symm), h,
+    f.liftAdicCompletion_apply hf hm.symm]
 
 /-- The extension of a reduction modulo `r` to the `(r)`-adic completion is a reduction
 modulo `r`. -/

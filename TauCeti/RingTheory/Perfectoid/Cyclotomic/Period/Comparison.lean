@@ -16,6 +16,7 @@ import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Comparison.BaseChange
 import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Comparison.ExtendScalars
 import TauCeti.Algebra.Regular.NatCast
 import TauCeti.LinearAlgebra.TensorProduct.IdealSection
+import TauCeti.LinearAlgebra.TensorProduct.Map
 import TauCeti.RingTheory.Flat.TorsionFree
 import TauCeti.RingTheory.Valuation.AdicSeparated
 import TauCeti.RingTheory.WittVector.Ideal.Tensor.Reduction

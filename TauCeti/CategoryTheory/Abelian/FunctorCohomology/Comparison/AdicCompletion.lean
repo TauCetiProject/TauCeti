@@ -51,14 +51,9 @@ private noncomputable def adicCompletionReduction {F : C ⥤ ModuleCat.{w} S}
     (hq : ∀ (A : C) (x : F.obj A), q.app A (a • x) = 0) :
     moduleCoeff (F ⋙ ModuleCat.adicCompletion (Ideal.span {a})) ⟶ G where
   app A := AddCommGrpCat.ofHom ((q.app A).hom.liftAdicCompletion (M := F.obj A) (hq A))
-  naturality A B f := by
-    ext x
-    obtain ⟨m, hm⟩ := Submodule.Quotient.mk_surjective _
-      (AdicCompletion.eval (Ideal.span {a}) (F.obj A) 1 x)
-    exact (AddMonoidHom.liftAdicCompletion_apply _ (hq B)
-      (AdicCompletion.eval_map_of_eval_eq_mk _ (F.map f).hom hm.symm)).trans <|
-      (ConcreteCategory.congr_hom (q.naturality f) m).trans <|
-        congrArg (G.map f) (AddMonoidHom.liftAdicCompletion_apply _ (hq A) hm.symm).symm
+  naturality A B f := AddCommGrpCat.hom_ext <| AddMonoidHom.ext <|
+    AddMonoidHom.liftAdicCompletion_map (hq A) (hq B) (F.map f).hom (G.map f).hom
+      (ConcreteCategory.congr_hom (q.naturality f))
 
 /-- **Completed coefficients.** Let `β : φ ⋙ F ⟶ F'` compare functors of `S`-modules on whose values
 `a : S` is regular, and let it induce `γ` on reductions modulo `a` of `F` and `F'`. If the
@@ -94,12 +89,8 @@ theorem IsExtComparisonBijective.adicCompletion
       fun A ↦ (hq' A).liftAdicCompletion (hzero' A))
     ?_ (fun n _ ↦ isDerivedComplete_extWithAction (fun A ↦ hdc (F.obj A)) N n)
     (isDerivedComplete_extWithAction (fun A ↦ hdc (F'.obj A)) N') hγ
-  ext A x
-  obtain ⟨m, hm⟩ := Submodule.Quotient.mk_surjective _
-    (AdicCompletion.eval (Ideal.span {a}) (F.obj (φ.obj A)) 1 x)
-  exact (AddMonoidHom.liftAdicCompletion_apply _ (hzero' A)
-    (AdicCompletion.eval_map_of_eval_eq_mk _ (β.app A).hom hm.symm)).trans <|
-    (ConcreteCategory.congr_hom (NatTrans.congr_app hcomm A) m).trans <|
-      congrArg (γ.app A) (AddMonoidHom.liftAdicCompletion_apply _ (hzero (φ.obj A)) hm.symm).symm
+  exact NatTrans.ext <| funext fun A ↦ AddCommGrpCat.hom_ext <| AddMonoidHom.ext <|
+    AddMonoidHom.liftAdicCompletion_map (hzero (φ.obj A)) (hzero' A) (β.app A).hom (γ.app A).hom
+      (ConcreteCategory.congr_hom (NatTrans.congr_app hcomm A))
 
 end CategoryTheory.Functor

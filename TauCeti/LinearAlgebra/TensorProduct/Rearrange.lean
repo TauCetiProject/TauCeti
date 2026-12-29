@@ -16,7 +16,9 @@ Let `R → S` be a surjective map of commutative rings, `L` an `R`-module and `M
 `(L ⊗[R] M) ⊗[R] A = A ⊗[S] ((S ⊗[R] L) ⊗[S] M)`.
 
 * `TensorProduct.rearrangeOfSurjective`: this isomorphism of `R`-modules.
-* `TensorProduct.rearrangeOfSurjective_tmul`: it sends `(l ⊗ m) ⊗ a` to `a ⊗ ((1 ⊗ l) ⊗ m)`.
+* `TensorProduct.rearrangeOfSurjective_tmul`: it sends `(l ⊗ m) ⊗ a` to `a ⊗ ((1 ⊗ l) ⊗ m)`, and
+  `TensorProduct.rearrangeOfSurjective_symm_tmul`: its inverse sends `a ⊗ ((1 ⊗ l) ⊗ m)` to
+  `(l ⊗ m) ⊗ a`.
 -/
 
 public section
@@ -49,5 +51,11 @@ theorem rearrangeOfSurjective_tmul (l : L) (m : M) (a : A) :
     rearrangeOfSurjective hs L M A ((l ⊗ₜ m) ⊗ₜ a) = a ⊗ₜ[S] ((1 ⊗ₜ[R] l) ⊗ₜ[S] m) :=
   -- Every factor of the composite is given on pure tensors by its defining formula.
   (rfl)
+
+/-- The inverse of `rearrangeOfSurjective` sends `a ⊗ ((1 ⊗ l) ⊗ m)` to `(l ⊗ m) ⊗ a`. -/
+@[simp]
+theorem rearrangeOfSurjective_symm_tmul (l : L) (m : M) (a : A) :
+    (rearrangeOfSurjective hs L M A).symm (a ⊗ₜ[S] ((1 ⊗ₜ[R] l) ⊗ₜ[S] m)) = (l ⊗ₜ m) ⊗ₜ a :=
+  (LinearEquiv.symm_apply_eq _).2 (rearrangeOfSurjective_tmul hs L M A l m a).symm
 
 end TensorProduct
