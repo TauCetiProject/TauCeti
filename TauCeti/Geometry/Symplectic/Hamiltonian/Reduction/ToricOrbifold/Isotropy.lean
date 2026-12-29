@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Lie.Subgroup.Torus
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.ToricOrbifold.Basic
 public import TauCeti.Geometry.Symplectic.WeightDecomposition
 
-import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.Character
 import TauCeti.Geometry.Lie.Subgroup.FiniteIndex
 import TauCeti.Geometry.Lie.Subgroup.IdentityComponent
 import TauCeti.Geometry.Lie.Subgroup.NormalQuotient
@@ -385,7 +384,8 @@ theorem isTorus_stabilizer (h : σ.IsToricOrbifoldPresentation I π μ) [ProperS
       h.exists_isDarbouxBasis_of_isMulCommutative hV hρc hρi hρ K hK
     have : CompactSpace K := isCompact_iff_compactSpace.1 (K.isClosed_of_isOpen hK).isCompact
     have : ConnectedSpace K :=
-      ContinuousMonoidHom.connectedSpace_of_bijective_pi (ψ := fun k : s ↦ χ k) hχ
+      (isHomeomorph_iff_continuous_bijective.2
+        ⟨by fun_prop, hχ⟩).homeomorph.connectedSpace_iff.2 inferInstance
     exact (isPreconnected_iff_preconnectedSpace.2 inferInstance).subset_connectedComponent
       K.one_mem (Subgroup.subset_closure (mem_insert k _))
   refine ⟨hGx, isConnected_iff_connectedSpace.2 ?_, .of_comm fun a b ↦ ?_⟩

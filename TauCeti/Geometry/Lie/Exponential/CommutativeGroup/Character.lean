@@ -88,8 +88,6 @@ a character `χ` acts by `exp(ξ) · z = e^{i α_χ(ξ)} z`.
   `ContinuousMonoidHom.bijective_pi_of_injective_of_card_le`: characters separating the points of
   `G` number at least `dim G`, and when there are exactly `dim G` of them they are the coordinates
   of a bijective continuous homomorphism of `G` onto the torus `Circle^ι`.
-* `ContinuousMonoidHom.connectedSpace_of_bijective_pi`: a compact group which characters map
-  bijectively onto a torus is connected.
 * `ContinuousMonoidHom.lieWeight_lie`, `ContinuousMonoidHom.lieWeight_Ad`: weights vanish on
   brackets and are adjoint-invariant, including for noncommutative groups.
 * `ContinuousMonoidHom.exists_lieWeight_apply_eq_intCast_mul_of_mem_ker`,
@@ -577,7 +575,7 @@ include I in
 a torus.** If the characters `χ i`, `i ∈ ι`, of a Lie group `G` separate points and
 `|ι| ≤ dim G`, then `g ↦ (χ i g)_i` is a bijective continuous homomorphism of `G` onto the torus
 `Circle^ι`. Neither compactness nor connectedness of `G` is assumed; for compact `G` the bijection
-shows that `G` is connected, see `ContinuousMonoidHom.connectedSpace_of_bijective_pi`. -/
+is a homeomorphism (`isHomeomorph_iff_continuous_bijective`), so `G` is connected. -/
 theorem bijective_pi_of_injective_of_card_le [Fintype ι]
     (hinj : Function.Injective fun g i ↦ χ i g)
     (hcard : Fintype.card ι ≤ Module.finrank ℝ E) :
@@ -591,15 +589,6 @@ theorem bijective_pi_of_injective_of_card_le [Fintype ι]
       fun i ↦ Complex.arg (z i)
   exact ⟨mulInvariantExp (I := I) (ξ : GroupLieAlgebra I G), funext fun i ↦
     (hχA ξ i).trans ((congrArg Circle.exp (congrFun hξ i)).trans (Circle.exp_arg (z i)))⟩
-
-/-- A compact group which characters `ψ i`, `i ∈ ι`, map bijectively onto the torus `Circle^ι` is
-connected: the bijection `g ↦ (ψ i g)_i` is a homeomorphism, from a compact space to a Hausdorff
-one. The index type `ι` need not be finite. -/
-theorem connectedSpace_of_bijective_pi {K : Type*} [Group K] [TopologicalSpace K] [CompactSpace K]
-    {ψ : ι → K →ₜ* Circle} (hψ : Function.Bijective fun g i ↦ ψ i g) : ConnectedSpace K :=
-  let e := Continuous.homeoOfEquivCompactToT2 (f := Equiv.ofBijective _ hψ)
-    (continuous_pi fun i ↦ (ψ i).continuous_toFun)
-  e.symm.surjective.connectedSpace e.symm.continuous
 
 end Separating
 

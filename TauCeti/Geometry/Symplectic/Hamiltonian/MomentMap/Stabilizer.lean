@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.GroupAction.LocallyFree
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Level
-import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.Character
 import TauCeti.Geometry.Manifold.GroupAction.IdentityPrinciple
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Critical
 import TauCeti.Geometry.Symplectic.Manifold.Invariants
@@ -50,8 +49,8 @@ The argument is linear algebra on `T_x M`, where `n = dim G`, `2n = dim M` and `
   algebra is `𝔤_x` (`TauCeti.Lie.lieSubalgebraOfSubgroup_stabilizer`), and it acts faithfully on
   `(T_x M, σ_x)` fixing the isotropic subspace `W`, with `dim M ≤ 2 (dim W + dim G_x)`. So the
   nontrivial characters `χⱼ` map `G_x` bijectively onto a torus
-  (`TauCeti.SymplecticForm.exists_isDarbouxBasis_bijective_pi`), and `G_x` is connected
-  (`ContinuousMonoidHom.connectedSpace_of_bijective_pi`).
+  (`TauCeti.SymplecticForm.exists_isDarbouxBasis_bijective_pi`). This bijection is a
+  homeomorphism, since `G_x` is compact, so `G_x` is connected.
 * **Exponentials.** A closed connected commutative subgroup is the exponential image of its Lie
   algebra (`TauCeti.Lie.image_lieExp_lieSubalgebraOfSubgroup_of_isPreconnected`), so
   `G_x = exp(𝔤_x)`.
@@ -196,7 +195,8 @@ theorem exists_mem_isotropy_mulInvariantExp_eq_of_mem_stabilizer [FaithfulSMul G
         -- `rfl`: `𝔤 · x` is the same subspace whether read in `T_x M` or in the model space `E'`.
         rw [hF]; exact hdim.trans_eq (by rw [← hW']; rfl))
   have : ConnectedSpace (MulAction.stabilizer G x) :=
-    ContinuousMonoidHom.connectedSpace_of_bijective_pi (ψ := fun k : s ↦ χ k) hbij
+    (isHomeomorph_iff_continuous_bijective.2
+      ⟨by fun_prop, hbij⟩).homeomorph.connectedSpace_iff.2 inferInstance
   -- So `G_x` is the exponential image of its Lie algebra, which is `𝔤_x`.
   obtain ⟨X, hX, rfl⟩ := (Lie.image_lieExp_lieSubalgebraOfSubgroup_of_isPreconnected (I := I) hGx
     (isPreconnected_iff_preconnectedSpace.2 inferInstance)).symm.subset hg
