@@ -260,9 +260,9 @@ theorem eq_zero_of_cInvariantExpansion_eq_zero (h6 : IsRegular (6 : A))
       (fun a ha ↦ by simpa [h6.left.mul_left_eq_zero_iff] using ha) hp (by simp [h]) d
 
 /-- **Descent of coefficients.** Let `A` be an `R`-algebra such that `a` is in the image of `R` if
-`6a` is, for example any `R`-algebra if `6` is invertible in `R`. A weighted homogeneous polynomial in
-`c₄` and `c₆` over `A` whose Tate expansion has coefficients in the image of `R` comes
-from a polynomial over `R` of the same weight. -/
+`6a` is, for example any `R`-algebra if `6` is invertible in `R`. A weighted homogeneous polynomial
+in `c₄` and `c₆` over `A` whose Tate expansion has coefficients in the image of `R` comes from a
+polynomial over `R` of the same weight. -/
 theorem exists_map_eq_of_coeff_cInvariantExpansion_mem_range
     (hR : ∀ a : A, (6 : R) • a ∈ LinearMap.range (Algebra.linearMap R A) →
       a ∈ LinearMap.range (Algebra.linearMap R A))

@@ -8,7 +8,9 @@ module
 public import Mathlib.RingTheory.MvPolynomial.WeightedHomogeneous
 public import TauCeti.AlgebraicGeometry.ModularCurve.MultiplicativeLevel.ArithmeticForm.Basic
 public import TauCeti.AlgebraicGeometry.ModularCurve.MultiplicativeLevel.ScalarExtension
+import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 import TauCeti.Algebra.Polynomial.Laurent.Basic
+import TauCeti.AlgebraicGeometry.EllipticCurve.TateCurve.CInvariantExpansion
 import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous
 
 /-!
@@ -20,7 +22,8 @@ rule `X ↦ p(c₄(X), c₆(X))` on `μ_N`-marked Weierstrass curves (`TauCeti.c
 * If `p` is weighted homogeneous of weight `k`, for the weights `4` and `6` of `c₄` and `c₆`, the
   rule is a weak arithmetic modular form of weight `k`
   (`TauCeti.isWeakArithmeticForm_cInvariantForm`), and an arithmetic modular form if `K` is a field
-  in which `N` is invertible (`TauCeti.isArithmeticForm_cInvariantForm`).
+  in which `N` is invertible (`TauCeti.isArithmeticForm_cInvariantForm`). It is then a cusp form if
+  and only if `p(1, -1) = 0` (`TauCeti.isArithmeticCuspForm_cInvariantForm_iff`).
 * Conversely, if the rule of `p` is a weak form of weight `k`, it is the rule of the component of
   weight `k` of `p` (`TauCeti.IsWeakArithmeticForm.cInvariantForm_weightedHomogeneousComponent`).
 * Extension of scalars of the rule of `p` is applied to the coefficients of `p`
@@ -40,6 +43,7 @@ over a ring in which `6` is invertible the weak forms are these divided by power
 public section
 
 open CategoryTheory WeierstrassCurve TauCeti.WeierstrassCurve TauCeti.MuMarkedWeierstrassCurve
+open scoped LaurentSeries PowerSeries MatrixGroups
 
 universe u
 
@@ -57,6 +61,7 @@ noncomputable def cInvariantForm : MvPolynomial (Fin 2) K →ₐ[K]
   MvPolynomial.aeval ![fun _ X ↦ X.curve.c₄, fun _ X ↦ X.curve.c₆]
 
 /-- The value of the rule of `p` at a marked curve `X` is `p(c₄(X), c₆(X))`. -/
+@[simp]
 theorem cInvariantForm_apply (p : MvPolynomial (Fin 2) K) (A : CommAlgCat.{u} K)
     (X : MuMarkedWeierstrassCurve A N) :
     cInvariantForm K N p A X = MvPolynomial.aeval ![X.curve.c₄, X.curve.c₆] p := by
@@ -141,11 +146,15 @@ theorem IsWeakArithmeticForm.cInvariantForm_weightedHomogeneousComponent
 
 end CommRing
 
+section Field
+
+variable {K : Type u} [Field K] {N : ℕ} [NeZero N] [NeZero (N : K)] {k : ℤ}
+  {p : MvPolynomial (Fin 2) K}
+
 /-- A weighted homogeneous polynomial in `c₄` and `c₆` is an arithmetic modular form of every level
 `N` which is invertible in `K`. -/
-theorem isArithmeticForm_cInvariantForm {K : Type u} [Field K] {N : ℕ} [NeZero N] [NeZero (N : K)]
-    {k : ℤ}
-    {p : MvPolynomial (Fin 2) K} (hp : p.IsWeightedHomogeneous (![4, 6] : Fin 2 → ℤ) k) :
+theorem isArithmeticForm_cInvariantForm
+    (hp : p.IsWeightedHomogeneous (![4, 6] : Fin 2 → ℤ) k) :
     IsArithmeticForm k (cInvariantForm K N p) :=
   mem_arithmeticForms.mp <| hp.aeval_mem (𝒜 := arithmeticForms K N) fun i ↦ by
     fin_cases i
@@ -153,5 +162,35 @@ theorem isArithmeticForm_cInvariantForm {K : Type u} [Field K] {N : ℕ} [NeZero
         simpa using isIntegralModularForm_c₄.isArithmeticForm (K := K) (N := N))
     · exact mem_arithmeticForms.mpr (by
         simpa using isIntegralModularForm_c₆.isArithmeticForm (K := K) (N := N))
+
+/-- The rule of a weighted homogeneous polynomial `p` in `c₄` and `c₆` is an arithmetic cusp form of
+level `N`, for `N` invertible in `K`, exactly when `p(1, -1) = 0`. -/
+theorem isArithmeticCuspForm_cInvariantForm_iff
+    (hp : p.IsWeightedHomogeneous (![4, 6] : Fin 2 → ℤ) k) :
+    IsArithmeticCuspForm k (cInvariantForm K N p) ↔ MvPolynomial.aeval ![(1 : K), -1] p = 0 := by
+  let L := AlgebraicClosure K
+  have : NeZero (N : L) := .nat_of_injective (algebraMap K L).injective
+  obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot L N
+  -- at every cusp the value is the Tate expansion of `p` in the parameter `X ^ N`
+  have h (γ : SL(2, ℤ)) : cInvariantForm K N p (.of K L⸨X⸩) (cuspTateMarkedCurve hζ γ) =
+      _root_.LaurentSeries.expand L N.toPNat'
+        (cInvariantExpansion L (p.map (algebraMap K L)) : L⸨X⸩) := by
+    rw [cInvariantForm_apply, cuspTateMarkedCurve_curve, map_c₄, map_c₆, coe_cInvariantExpansion,
+      MvPolynomial.comp_aeval_apply, MvPolynomial.aeval_map_algebraMap]
+    congr 2
+    ext1 i
+    fin_cases i <;> simp
+  have h0 : MvPolynomial.aeval ![(1 : L), -1] p =
+      algebraMap K L (MvPolynomial.aeval ![(1 : K), -1] p) := by
+    rw [← MvPolynomial.aeval_algebraMap_apply]
+    congr 2
+    ext1 i
+    fin_cases i <;> simp
+  rw [(isWeakArithmeticForm_cInvariantForm hp).isArithmeticCuspForm_iff hζ]
+  simp only [h, _root_.LaurentSeries.orderTop_expand, nsmul_pos_iff (PNat.ne_zero _),
+    PowerSeries.zero_lt_orderTop_coe_iff, constantCoeff_cInvariantExpansion,
+    MvPolynomial.aeval_map_algebraMap, h0, map_eq_zero, forall_const]
+
+end Field
 
 end TauCeti

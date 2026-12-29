@@ -41,7 +41,7 @@ example : IsArithmeticForm (K := K) (N := 1) 4 (fun _ X ↦ X.curve.c₄) ∧
   have h := MvPolynomial.isWeightedHomogeneous_X K (![4, 6] : Fin 2 → ℤ) 0
   rw [← cInvariantForm_X_zero]
   exact ⟨isArithmeticForm_cInvariantForm h,
-    (isArithmeticCuspForm_cInvariantForm_one_iff h).not.mpr (by simp)⟩
+    (isArithmeticCuspForm_cInvariantForm_iff h).not.mpr (by simp)⟩
 
 /-- There are no nonzero arithmetic modular forms of level one and odd weight, if `6` is
 invertible. -/
