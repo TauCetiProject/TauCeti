@@ -78,14 +78,19 @@ private noncomputable def baseChangePullbackWithFormula :
       rw [MulAction.compHom_smul_def (S.rightHom.comp (S.pullbackSnd q)),
         MonoidHom.comp_apply, MulAction.compHom_smul_def (S.pullbackSnd q)]⟩
   let e := SemilinearTensor.equiv K L M L
+  have hact (g : S.pullbackSubgroup q) (z : L ⊗[K] M) :
+      letI := e.symm.toAddEquiv.distribMulAction (S.pullbackSubgroup q)
+      g • z = e (g • e.symm z) :=
+    Equiv.smul_def e.symm.toEquiv g z
   refine ⟨e.symm.toAddEquiv.distribMulAction _, ?_, ?_⟩
   · intro g a v
-    change e (g • e.symm (a ⊗ₜ[K] v)) = (g • a) ⊗ₜ[K] (g • v)
+    rw [hact]
     simp only [e, SemilinearTensor.equiv_symm_tmul, SemilinearTensor.smul_tmul,
-      SemilinearTensor.equiv_tmul]
+      SemilinearTensor.equiv_tmul, MulAction.compHom_smul_def (S.pullback q).rightHom,
+      MulAction.compHom_smul_def (S.pullbackSnd q)]
   · intro g a z
-    change e (g • e.symm (a • z)) = (g • a) • e (g • e.symm z)
-    rw [e.symm.map_smul, smul_distrib_smul, e.map_smul]
+    rw [hact, hact, e.symm.map_smul, smul_distrib_smul, e.map_smul,
+      MulAction.compHom_smul_def (S.pullback q).rightHom]
 
 /-- Pull back the extension along `q` and act diagonally on the scalar extension of `M`.
 The action on `L` must restrict to the action of `q` on `K`. -/
