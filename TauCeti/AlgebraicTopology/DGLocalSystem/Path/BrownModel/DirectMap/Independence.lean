@@ -22,7 +22,8 @@ The identity of `m` is a continuation cocycle over the identity of `B` between a
 index zero, its direct map corresponds to the identity of `E` under the two isomorphisms, which are
 therefore equal (`TauCeti.BrownModel.fibrationHomologyIsoOfCocycleEq_eq_of_augmentation_eq`).
 
-In general the two augmentations differ by a unit of the ground ring `R`. So when `1` is the only
+In general the two augmentations differ by a unit of the ground ring `R`
+(`TauCeti.BrownModel.exists_units_augmentation_comparison_eq_mul`). So when `1` is the only
 unit of `R`, for instance for `R = ZMod 2`, and the generators have nonnegative indices, the
 isomorphism depends on the cocycle only (`TauCeti.BrownModel.fibrationHomologyIsoOfCocycleEq_eq`).
 This applies to the Barraud–Cornea cocycles of Morse functions, which are cocycles of many Brown
@@ -30,6 +31,9 @@ models: one for each choice of chains on the Latour cells.
 
 ## Main results
 
+* `TauCeti.BrownModel.exists_units_augmentation_comparison_eq_mul`: the augmentations of the
+  comparisons of two Brown models with the same cocycle, on the generators of index zero, differ by
+  a unit of the ground ring.
 * `TauCeti.BrownModel.augmentation_comparison_eq_of_cocycle_eq`: over a ring whose only unit is `1`,
   the comparisons of two Brown models with the same cocycle have the same augmentations on the
   generators of index zero.
@@ -62,15 +66,16 @@ universe u
 variable {B : Type u} [TopologicalSpace B] {b : B} {H : Type*} {R : Type u} [CommRing R]
   {P : Type u} {ind : P → ℤ}
 
-/-- **Brown models with the same cocycle have the same augmentations**, over a commutative ring
-whose only unit is `1`, such as `ZMod 2`. Let `M` and `N` be Brown models at `b` with equal
-cocycles, whose generators have nonnegative indices. Then the comparisons of `M` and `N` have the
-same augmentation on every generator of index zero: the identity of the cocycle multiplies the
-augmentations by a scalar from `M` to `N`, and by its inverse from `N` to `M`. -/
-theorem augmentation_comparison_eq_of_cocycle_eq [Subsingleton Rˣ] {M N : BrownModel B b H R P ind}
-    (h : M.cocycle = N.cocycle) (hind : ∀ x, 0 ≤ ind x) {x : P} (hx : ind x = 0) :
-    cubicalChainModuleAugmentation (MoorePathFrom B b) H R (M.comparison x) =
-      cubicalChainModuleAugmentation (MoorePathFrom B b) H R (N.comparison x) := by
+/-- **The augmentations of Brown models with the same cocycle differ by a unit.** Let `M` and `N` be
+Brown models at `b` with equal cocycles, whose generators have nonnegative indices. Then there is a
+unit `u` of the ground ring such that `ε(g_N(x)) = u ε(g_M(x))` on every generator `x` of index
+zero: the identity of the cocycle multiplies the augmentations by a scalar from `M` to `N`, and by
+its inverse from `N` to `M`. -/
+theorem exists_units_augmentation_comparison_eq_mul {M N : BrownModel B b H R P ind}
+    (h : M.cocycle = N.cocycle) (hind : ∀ x, 0 ≤ ind x) :
+    ∃ u : Rˣ, ∀ x, ind x = 0 →
+      cubicalChainModuleAugmentation (MoorePathFrom B b) H R (N.comparison x) =
+        u * cubicalChainModuleAugmentation (MoorePathFrom B b) H R (M.comparison x) := by
   obtain ⟨ν, -, -, -, hν, -⟩ := exists_rowFiniteContinuationCocycle_map_homotopy_id.{_, 0} M
   -- The rows of `ν` are those of the identity.
   have hν' (O : BrownModel B b H R P ind) (y : P) :
@@ -78,14 +83,25 @@ theorem augmentation_comparison_eq_of_cocycle_eq [Subsingleton Rˣ] {M N : Brown
     rw [hν, RowFiniteContinuationCocycle.refl_ν, linearCombination_single, one_smul]
   obtain ⟨r, hr, -⟩ := M.existsUnique_augmentation_eq_mul (N.copy _ h.symm) hind ν
   obtain ⟨s, hs, -⟩ := (N.copy _ h.symm).existsUnique_augmentation_eq_mul M hind ν
-  have hrs : s * r = 1 :=
+  have hsr : s * r = 1 :=
     (M.existsUnique_augmentation_eq_mul M hind ν).unique
       (fun y hy ↦ by rw [hs y hy, mul_assoc, ← hr y hy, hν'])
       (fun y _ ↦ by rw [hν', one_mul])
-  have hr₁ : r = 1 := isUnit_iff_eq_one.1 (.of_mul_eq_one_right s hrs)
+  refine ⟨⟨r, s, (mul_comm r s).trans hsr, hsr⟩, fun x hx ↦ ?_⟩
   have := hr x hx
-  rw [hν', hr₁, one_mul] at this
-  exact this.symm
+  rwa [hν'] at this
+
+/-- **Brown models with the same cocycle have the same augmentations**, over a commutative ring
+whose only unit is `1`, such as `ZMod 2`. Let `M` and `N` be Brown models at `b` with equal
+cocycles, whose generators have nonnegative indices. Then the comparisons of `M` and `N` have the
+same augmentation on every generator of index zero. Over a general ring they differ by a unit
+(`TauCeti.BrownModel.exists_units_augmentation_comparison_eq_mul`). -/
+theorem augmentation_comparison_eq_of_cocycle_eq [Subsingleton Rˣ] {M N : BrownModel B b H R P ind}
+    (h : M.cocycle = N.cocycle) (hind : ∀ x, 0 ≤ ind x) {x : P} (hx : ind x = 0) :
+    cubicalChainModuleAugmentation (MoorePathFrom B b) H R (M.comparison x) =
+      cubicalChainModuleAugmentation (MoorePathFrom B b) H R (N.comparison x) := by
+  obtain ⟨u, hu⟩ := exists_units_augmentation_comparison_eq_mul h hind
+  rw [hu x hx, Subsingleton.elim u 1, Units.val_one, one_mul]
 
 end Augmentation
 

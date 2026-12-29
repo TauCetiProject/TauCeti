@@ -6,29 +6,24 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Morse.DG.Datum.Umkehr
-import TauCeti.AlgebraicTopology.DGLocalSystem.Path.BrownModel.DirectMap.Independence
 import TauCeti.Geometry.Manifold.Morse.DG.DirectMap.TotalSpace
 
 /-!
 # Direct maps between DG Morse data are maps of total spaces
 
 Let `D` be a DG Morse datum (`TauCeti.DGMorseDatum`) of a closed manifold `M` with a weak homotopy
-equivalence `p : M → Y` to a path-connected space, and coefficients in a ring `k` whose only unit is
-`1`, such as `ZMod 2`. For every map `q : Z → Y`, the DG Morse homology of `D` with coefficients in
-the chains `C_*(F'_q)` on the fibre of the Moore-path replacement of `q` is the homology of `Z`,
+equivalence `p : M → Y`, and coefficients in a ring `k` whose only unit is `1`, such as `ZMod 2`.
+For every map `q : Z → Y`, the DG Morse homology of `D` with coefficients in the chains `C_*(F'_q)`
+on the fibre of the Moore-path replacement of `q` is the homology of `Z`,
 
-`H_n(M; C_*(F'_q)) ≅ H_n(Z)`.
+`H_n(M; C_*(F'_q)) ≅ H_n(Z)`,
 
-This is the fibration theorem of Barraud, Damian, Humilière and Oancea (their Theorem 7.2.1). The
-isomorphism of `TauCeti.IsAdaptedPseudoGradient.dgMorseFibrationHomologyIso` is built from a Brown
-model whose cocycle is the Barraud–Cornea cocycle of `D`, and there are many of them. This file
-shows that all of them give the same isomorphism
-(`TauCeti.DGMorseDatum.fibrationHomologyIso_eq`), so the fibration isomorphism
-(`TauCeti.DGMorseDatum.fibrationHomologyIso`) depends on the datum only.
+through the fibration isomorphism of the datum (`TauCeti.DGMorseDatum.fibrationHomologyIso`). This
+is the fibration theorem of Barraud, Damian, Humilière and Oancea (their Theorem 7.2.1).
 
-It then proves the part of the theorem concerning direct maps. Let `D₀` and `D₁` be DG Morse data of
-closed manifolds `M` and `M'`, `T` a continuation datum along a map `φ : M → M'`, and `g : Y₀ → Y` a
-based map compatible with `φ` up to homotopy.
+This file proves the part of the theorem concerning direct maps. Let `D₀` and `D₁` be DG Morse data
+of closed manifolds `M` and `M'`, `T` a continuation datum along a map `φ : M → M'`, and
+`g : Y₀ → Y` a based map compatible with `φ` up to homotopy.
 
 * For a commutative square `q' ∘ l = g ∘ q`, the direct map `φ_*` on DG Morse homology, precomposed
   with the map of coefficients `C_*(F'_q) → g^* C_*(F'_{q'})`, is `l_* : H_n(Z) → H_n(Z')`
@@ -41,22 +36,12 @@ based map compatible with `φ` up to homotopy.
 
 The data are not required to be related to the chains on Latour cells which enter the proof: these
 exist for every datum, and the choice does not matter because the fibration isomorphism depends on
-the datum only. All the data exist for every continuous map `j : M → M'` of closed connected
-manifolds and all Morse functions on `M` and `M'`
+the datum only (`TauCeti.DGMorseDatum.fibrationHomologyIso_eq`). All the data exist for every
+continuous map `j : M → M'` of closed connected manifolds and all Morse functions on `M` and `M'`
 (`TauCeti.IsMorse.exists_homologyMap_directHom_fibrationHomologyIso_hom`).
-
-## Main definitions
-
-* `TauCeti.DGMorseDatum.fibrationHomologyIso`: the fibration isomorphism of a DG Morse datum.
-* `TauCeti.DGMorseDatum.squareFibrationHomologyIso`: the isomorphism for pulled-back coefficients,
-  as for the base change of a Hurewicz fibration.
 
 ## Main results
 
-* `TauCeti.DGMorseDatum.fibrationHomologyIso_eq`: every Brown model with the Barraud–Cornea cocycle
-  of the datum gives the fibration isomorphism of the datum.
-* `TauCeti.DGMorseDatum.homologyMap_dgMorseComplexFunctor_map_fibrationHomologyIso_hom`: naturality
-  in maps over `Y`.
 * `ContinuationDatum.homologyMap_directHom_fibrationHomologyIso_hom` and
   `ContinuationDatum.homologyMap_directHom_squareFibrationHomologyIso_hom`, in the namespace
   `TauCeti.DGMorseDatum`: direct maps are maps of total spaces.
@@ -68,7 +53,6 @@ manifolds and all Morse functions on `M` and `M'`
 
 ## References
 
-* E. H. Brown, *Twisted tensor products, I*, Ann. of Math. (2) 69 (1959), 223–246.
 * J.-F. Barraud, M. Damian, V. Humilière, A. Oancea, *Morse homology with differential graded
   coefficients*, Progress in Mathematics 360, Birkhäuser, 2025, Chapter 7 (Theorem 7.2.1).
 -/
@@ -91,87 +75,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [T2Space M]
   {k : Type} [CommRing k] [Subsingleton kˣ]
 
-/-! ### The fibration isomorphism of a DG Morse datum -/
-
-section FibrationHomologyIso
-
-variable {Y : Type} [TopologicalSpace Y] [PathConnectedSpace Y] {p : C(M, Y)} {y₀ : Y}
-  (D : DGMorseDatum E p y₀ k) (hp : p.IsWeakHomotopyEquivalence)
-  {Z W : Type} [TopologicalSpace Z] [TopologicalSpace W]
-
-/-- **The fibration isomorphism of a DG Morse datum** `D` of a closed manifold `M`, when `p : M → Y`
-is a weak homotopy equivalence to a path-connected space. For a map `q : Z → Y`, the DG Morse
-homology of `D` in degree `-n` with coefficients in the chains `C_*(F'_q)` on the fibre of the
-Moore-path replacement of `q` is the cubical singular homology `H_n(Z)`. It is
-`TauCeti.IsAdaptedPseudoGradient.dgMorseFibrationHomologyIso` for any Brown model with the
-Barraud–Cornea cocycle of `D` (`TauCeti.DGMorseDatum.fibrationHomologyIso_eq`). -/
-def fibrationHomologyIso (q : C(Z, Y)) (n : ℕ) :
-    (D.dgMorseComplexFunctor.obj (fibrationLocalSystem k q y₀)).homology (-n) ≅
-      ((normalizedCubicalChainComplex k).obj (TopCat.of Z)).homology n :=
-  D.isAdapted.dgMorseFibrationHomologyIso D.isMorse D.subset_closure_range_level D.evalMap_eq
-    D.level_ne (D.exists_brownModel_cocycle_eq hp Unit).choose_spec q n
-
-/-- **The fibration isomorphism depends on the DG Morse datum only**: every Brown model `N` whose
-cocycle is the Barraud–Cornea cocycle of the datum gives the same isomorphism. In particular it
-does not depend on the chains of the Latour cells from which such a model is built
-(`TauCeti.IsAdaptedPseudoGradient.morseBrownModel`). -/
-theorem fibrationHomologyIso_eq
-    {N : BrownModel Y y₀ Unit k (criticalPoints 𝓘(ℝ, E) D.morseFunction)
-      fun x ↦ (manifoldMorseIndex 𝓘(ℝ, E) D.morseFunction x : ℤ)}
-    (hN : N.cocycle = D.barraudCorneaCocycle.toRowFinite) (q : C(Z, Y)) (n : ℕ) :
-    D.fibrationHomologyIso hp q n =
-      D.isAdapted.dgMorseFibrationHomologyIso D.isMorse D.subset_closure_range_level D.evalMap_eq
-        D.level_ne hN q n :=
-  Iso.ext <| (D.isAdapted.dgMorseFibrationHomologyIso_hom ..).trans <|
-    (whisker_eq _ (congrArg Iso.hom (BrownModel.fibrationHomologyIsoOfCocycleEq_eq
-      (D.exists_brownModel_cocycle_eq hp Unit).choose_spec hN
-        (fun _ ↦ Int.natCast_nonneg _) q n))).trans
-      (D.isAdapted.dgMorseFibrationHomologyIso_hom ..).symm
-
-/-- **Naturality of the fibration isomorphism in maps over `Y`.** For a map `l : Z → W` over `Y`,
-from `q` to `q'`, the map of DG Morse homology induced by the morphism of DG local systems of `l`
-(`TauCeti.fibrationLocalSystemMap`) is `l_*` on the homology of the total spaces. -/
-@[reassoc]
-theorem homologyMap_dgMorseComplexFunctor_map_fibrationHomologyIso_hom {q : C(Z, Y)}
-    {q' : C(W, Y)} (l : C(Z, W)) (hl : q'.comp l = q) (n : ℕ) :
-    homologyMap (D.dgMorseComplexFunctor.map (fibrationLocalSystemMap k l hl)) (-n) ≫
-        (D.fibrationHomologyIso hp q' n).hom =
-      (D.fibrationHomologyIso hp q n).hom ≫
-        homologyMap ((normalizedCubicalChainComplex k).map (TopCat.ofHom l)) n :=
-  D.isAdapted.homologyMap_dgMorseComplexFunctor_map_dgMorseFibrationHomologyIso_hom D.isMorse
-    D.subset_closure_range_level D.evalMap_eq D.level_ne _ l hl n
-
-variable {X : Type} [TopologicalSpace X] {q : C(Z, Y)} {q' : C(W, X)} {l : C(Z, W)} {g : C(Y, X)}
-  {hsq : q'.comp l = g.comp q} {x : X} {hg : g y₀ = x}
-  (hl : DGRightModuleCat.IsQuasiIso (fibrationLocalSystemSquareMap k l g hsq hg))
-
-/-- **The fibration isomorphism of a DG Morse datum with pulled-back coefficients.** For a
-commutative square `q' ∘ l = g ∘ q` whose morphism of DG local systems
-`C_*(F'_q) → g^* C_*(F'_{q'})` is a quasi-isomorphism, the DG Morse homology of `D` in degree `-n`
-with coefficients in `g^* C_*(F'_{q'})` is the homology `H_n(Z)` of the total space of `q`. The
-hypothesis holds for the base change of a Hurewicz fibration `q'` along `g`
-(`TauCeti.isQuasiIso_fibrationLocalSystemPullbackSndMap`). This is the analogue for DG Morse data
-of `TauCeti.BrownModel.squareFibrationHomologyIso`. -/
-def squareFibrationHomologyIso (n : ℕ) :
-    (D.dgMorseComplexFunctor.obj ((DGLocalSystem.pullback k g hg).obj
-        (fibrationLocalSystem k q' x))).homology (-n) ≅
-      ((normalizedCubicalChainComplex k).obj (TopCat.of Z)).homology n :=
-  haveI := D.quasiIso_dgMorseComplexFunctor_map hl
-  (isoOfQuasiIsoAt (D.dgMorseComplexFunctor.map (fibrationLocalSystemSquareMap k l g hsq hg))
-    (-n)).symm ≪≫ D.fibrationHomologyIso hp q n
-
-/-- The map of DG Morse homology induced by the square on coefficients, followed by the fibration
-isomorphism with pulled-back coefficients, is the fibration isomorphism of `q`. -/
-@[reassoc]
-theorem homologyMap_dgMorseComplexFunctor_map_squareFibrationHomologyIso_hom (n : ℕ) :
-    homologyMap (D.dgMorseComplexFunctor.map (fibrationLocalSystemSquareMap k l g hsq hg)) (-n) ≫
-        (D.squareFibrationHomologyIso hp hl n).hom = (D.fibrationHomologyIso hp q n).hom :=
-  haveI := D.quasiIso_dgMorseComplexFunctor_map hl
-  (isoOfQuasiIsoAt (D.dgMorseComplexFunctor.map (fibrationLocalSystemSquareMap k l g hsq hg))
-    (-n)).hom_inv_id_assoc _
-
-end FibrationHomologyIso
-
 /-! ### Direct maps -/
 
 section DirectMap
@@ -179,8 +82,8 @@ section DirectMap
 variable {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
   {M' : Type} [TopologicalSpace M'] [ChartedSpace E' M'] [IsManifold 𝓘(ℝ, E') ∞ M']
   [CompactSpace M'] [T2Space M']
-  {Y₀ : Type} [TopologicalSpace Y₀] [PathConnectedSpace Y₀] {p₀ : C(M, Y₀)} {x₀ : Y₀}
-  {Y : Type} [TopologicalSpace Y] [PathConnectedSpace Y] {p₁ : C(M', Y)} {y₀ : Y}
+  {Y₀ : Type} [TopologicalSpace Y₀] {p₀ : C(M, Y₀)} {x₀ : Y₀}
+  {Y : Type} [TopologicalSpace Y] {p₁ : C(M', Y)} {y₀ : Y}
   {D₀ : DGMorseDatum E p₀ x₀ k} {D₁ : DGMorseDatum E' p₁ y₀ k}
   (hp₀ : p₀.IsWeakHomotopyEquivalence) (hp₁ : p₁.IsWeakHomotopyEquivalence)
   {Z Z' : Type} [TopologicalSpace Z] [TopologicalSpace Z'] {q : C(Z, Y₀)} {q' : C(Z', Y)}
@@ -196,7 +99,7 @@ variable {φ : C(M, M')} [DecidableEq (criticalPoints 𝓘(ℝ, E) D₀.morseFun
 (Barraud–Damian–Humilière–Oancea, Theorem 7.2.1, with coefficients in a commutative ring whose only
 unit is `1`, such as `ZMod 2`). Let `T` be a continuation datum along `φ : M → M'` between DG Morse
 data `D₀` and `D₁` of closed manifolds, for weak homotopy equivalences `p₀ : M → Y₀` and
-`p₁ : M' → Y` to path-connected spaces, and let `g : Y₀ → Y` be a based map with a homotopy `H`
+`p₁ : M' → Y`, and let `g : Y₀ → Y` be a based map with a homotopy `H`
 between the evaluation maps. For a commutative square `q' ∘ l = g ∘ q` of maps `q : Z → Y₀` and
 `q' : Z' → Y`, the map of coefficients `C_*(F'_q) → g^* C_*(F'_{q'})` followed by the direct map of
 `T` is `l_* : H_n(Z) → H_n(Z')` under the fibration isomorphisms of `D₀` and `D₁`. -/
@@ -208,6 +111,8 @@ theorem homologyMap_directHom_fibrationHomologyIso_hom (l : C(Z, Z'))
         (D₁.fibrationHomologyIso hp₁ q' n).hom =
       (D₀.fibrationHomologyIso hp₀ q n).hom ≫
         homologyMap ((normalizedCubicalChainComplex k).map (TopCat.ofHom l)) n := by
+  have := D₀.pathConnectedSpace hp₀
+  have := D₁.pathConnectedSpace hp₁
   -- Chains of the Latour cells representing fundamental classes complete the two Barraud–Cornea
   -- cocycles to Brown models, between which the direct cocycle preserves the augmentations.
   obtain ⟨μ₀, Γ₀, hμ₀, hΓ₀, hε₀⟩ := D₀.exists_cellChainSystem_isRepresenting hp₀ Unit
@@ -328,7 +233,7 @@ map `φ` homotopic to `j`, such that for every commutative square `q' ∘ l = j 
 `q : Z → M` and `q' : Z' → M'` the direct map of DG Morse homology, from coefficients in `C_*(F'_q)`
 to coefficients in `C_*(F'_{q'})`, is `l_* : H_n(Z) → H_n(Z')`. -/
 theorem _root_.TauCeti.IsMorse.exists_homologyMap_directHom_fibrationHomologyIso_hom
-    [PathConnectedSpace M] [PathConnectedSpace M']
+    [ConnectedSpace M] [ConnectedSpace M']
     {f₀ : M → ℝ} {f₁ : M' → ℝ} (hf₀ : IsMorse 𝓘(ℝ, E) f₀) (hf₁ : IsMorse 𝓘(ℝ, E') f₁)
     (j : C(M, M')) (m₀ : M) (k : Type) [CommRing k] [Subsingleton kˣ] :
     ∃ (D₀ : DGMorseDatum E (.id M) m₀ k) (D₁ : DGMorseDatum E' (.id M') (j m₀) k) (φ : C(M, M'))
@@ -344,6 +249,10 @@ theorem _root_.TauCeti.IsMorse.exists_homologyMap_directHom_fibrationHomologyIso
             (D₁.fibrationHomologyIso .id q' n).hom =
           (D₀.fibrationHomologyIso .id q n).hom ≫
             homologyMap ((normalizedCubicalChainComplex k).map (TopCat.ofHom l)) n := by
+  have := ChartedSpace.locallyPathConnectedSpace E M
+  have := ChartedSpace.locallyPathConnectedSpace E' M'
+  have := pathConnectedSpace_iff_connectedSpace.2 ‹ConnectedSpace M›
+  have := pathConnectedSpace_iff_connectedSpace.2 ‹ConnectedSpace M'›
   obtain ⟨D₀, D₁, h₀, h₁, ⟨T⟩⟩ := exists_mapDatum (k := k) (p₀ := .id M) (p₁ := .id M') (x₀ := m₀)
     (y₀ := j m₀) (g := j) hf₀ hf₁ (fun _ ↦ PathConnectedSpace.joined _ _)
     (fun _ ↦ PathConnectedSpace.joined _ _) j rfl (.refl _)
