@@ -73,6 +73,13 @@ theorem pos_and_le_of_ae_restrict_uniformlyEllipticOn [MeasurableSpace X] {μ : 
   obtain ⟨x, hx⟩ := h.exists
   exact ⟨hx.pos, hx.le⟩
 
+/-- If `a` is uniformly elliptic with constants `λ, Λ` at almost every point for a nonzero measure,
+then `0 < λ ≤ Λ`. -/
+theorem pos_and_le_of_ae_uniformlyEllipticOn [MeasurableSpace X] {μ : Measure X} [NeZero μ]
+    (h : ∀ᵐ x ∂μ, UniformlyEllipticOn {x} a lam Lam) : 0 < lam ∧ lam ≤ Lam := by
+  obtain ⟨x, hx⟩ := h.exists
+  exact ⟨hx.pos, hx.le⟩
+
 /-- **An elliptic representative.** A coefficient field uniformly elliptic with constants `λ, Λ` at
 almost every point agrees almost everywhere with a field elliptic with these constants at every
 point. The operators of the new field are still locally integrable, and have the same VMO modulus at
@@ -84,8 +91,8 @@ theorem exists_uniformlyEllipticOn_univ_ae_eq [PseudoMetricSpace X] [MeasurableS
       LocallyIntegrable (fun x => toEuclideanCLM (𝕜 := ℝ) (a' x)) μ ∧
       ∀ r, vmoModulus (fun x => toEuclideanCLM (𝕜 := ℝ) (a' x)) μ r =
         vmoModulus (fun x => toEuclideanCLM (𝕜 := ℝ) (a x)) μ r := by
-  obtain ⟨x, hx⟩ := hell.exists
-  obtain ⟨a', hell', haa'⟩ := exists_uniformlyEllipticOn_univ_and_forall_eq hx.pos hx.le a
+  obtain ⟨hlam, hle⟩ := pos_and_le_of_ae_uniformlyEllipticOn hell
+  obtain ⟨a', hell', haa'⟩ := exists_uniformlyEllipticOn_univ_and_forall_eq hlam hle a
   have h : a' =ᵐ[μ] a := hell.mono haa'
   have hop : (fun x => toEuclideanCLM (𝕜 := ℝ) (a' x)) =ᵐ[μ]
       fun x => toEuclideanCLM (𝕜 := ℝ) (a x) := h.fun_comp (toEuclideanCLM (𝕜 := ℝ))

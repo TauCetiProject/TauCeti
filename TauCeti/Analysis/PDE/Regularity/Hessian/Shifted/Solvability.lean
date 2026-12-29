@@ -228,13 +228,9 @@ theorem exists_forall_existsUnique_sum_mul_inner_sub_mul_eq_of_vmoModulus_le (hp
   have hiff : ∀ v, (∀ᵐ x, ∑ i, ∑ j, a₀ x i j * ⟪Wkp.iteratedGradient 1 v x
       (EuclideanSpace.single i 1), EuclideanSpace.single j 1⟫_ℝ - μ * Wkp.value 2 v x = f x) ↔
         L₁ v = f := fun v => by
-    have hv : (∀ᵐ x, ∑ i, ∑ j, a₀ x i j * ⟪Wkp.iteratedGradient 1 v x (EuclideanSpace.single i 1),
-          EuclideanSpace.single j 1⟫_ℝ - μ * Wkp.value 2 v x = f x) ↔
-        ∀ᵐ x, ∑ i, ∑ j, a x i j * ⟪Wkp.iteratedGradient 1 v x (EuclideanSpace.single i 1),
-          EuclideanSpace.single j 1⟫_ℝ - μ * Wkp.value 2 v x = f x :=
-      Filter.eventually_congr (haa₀.mono fun x hx => by rw [hx])
-    rw [hv, ← Measure.ae_restrict_coe_opens_top, ae_sum_mul_inner_sub_mul_eq_iff_coeFn_ae_eq hL₁,
-      Lp.ext_iff]
+    rw [Lp.ext_iff, ← ae_sum_mul_inner_sub_mul_eq_iff_coeFn_ae_eq hL₁,
+      Measure.ae_restrict_coe_opens_top]
+    exact Filter.eventually_congr (haa₀.mono fun x hx => by rw [hx])
   -- `Δ - μ` is onto, hence so is `∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼ - μ`, by the method of continuity.
   obtain ⟨u, ⟨-, hu⟩, huniq⟩ :=
     Wkp.existsUnique_firstOrder_mem_w1p0Submodule_and_eq_of_forall_norm_le_lineMap
@@ -301,16 +297,10 @@ theorem exists_forall_value_ae_eq_of_sum_mul_inner_sub_mul_ae_eq_of_vmoModulus_l
   obtain ⟨K₁, δ₁, hK₁, hδ₁, hseg₁⟩ := exists_segment_of_vmoModulus_le (n := n) hp hp_top lam Lam
   obtain ⟨K₂, δ₂, -, hδ₂, hseg₂⟩ := exists_segment_of_vmoModulus_le (n := n) hr hr_top lam Lam
   refine ⟨max K₁ K₂, min δ₁ δ₂, lt_max_of_lt_left hK₁, lt_min hδ₁ hδ₂,
-    fun {a₀ r₀} hloc₀ hell₀ hr₀ hη₀ μ hμ u w h₀ => ?_⟩
+    fun {a₀ r₀} hloc₀ hell₀ hr₀ hη₀ μ hμ u w heq₀ => ?_⟩
   -- Replace the coefficient by one elliptic everywhere, equal to it almost everywhere.
   obtain ⟨a, hell, haa₀, hloc, hη⟩ := exists_uniformlyEllipticOn_univ_ae_eq hell₀ hloc₀
   replace hη := (hη _).trans_le hη₀
-  have h : ∀ᵐ x, ∑ i, ∑ j, a x i j * ⟪Wkp.iteratedGradient 1 u x (EuclideanSpace.single i 1),
-        EuclideanSpace.single j 1⟫_ℝ - μ * Wkp.value 2 u x =
-      ∑ i, ∑ j, a x i j * ⟪Wkp.iteratedGradient 1 w x (EuclideanSpace.single i 1),
-        EuclideanSpace.single j 1⟫_ℝ - μ * Wkp.value 2 w x := by
-    filter_upwards [h₀, haa₀] with x hx hax
-    rw [hax, hx]
   have hr₀' : 0 < (r₀ ^ 2)⁻¹ := by positivity
   have hμ0 : 0 < μ := (mul_pos (lt_max_of_lt_left hK₁) hr₀').trans_le hμ
   obtain ⟨K₁', C₁, hK₁', hC₁, L₀, L₁, hL₀, hL₁, hLK, hnorm⟩ := hseg₁ hloc hell hr₀
@@ -337,7 +327,9 @@ theorem exists_forall_value_ae_eq_of_sum_mul_inner_sub_mul_ae_eq_of_vmoModulus_l
   exact value_ae_eq_of_sum_mul_inner_sub_mul_ae_eq_of_forall_norm_le_lineMap hK₁' hK₂' hC₁ hC₂ hL₀
     hL₁ hL₀' hL₁' hLK hLK' hnorm hnorm' (surjective_trace_sub_mul hp hp_top hμ0 hL₀)
     (surjective_trace_sub_mul hr hr_top hμ0 hL₀') h₀ (W1p.mem_w1p0Submodule_top hp_top _)
-    (W1p.mem_w1p0Submodule_top hr_top _) (ae_restrict_of_ae h)
+    (W1p.mem_w1p0Submodule_top hr_top _) (ae_restrict_of_ae (by
+      filter_upwards [heq₀, haa₀] with x hx hax
+      rwa [hax]))
 
 /-- **Solutions of Krylov's shifted equation agree across exponents.** Let `1 < p, r < ∞`, and let
 `a` be a coefficient matrix on `ℝ^{n+1}`, uniformly elliptic with constants `λ, Λ` almost

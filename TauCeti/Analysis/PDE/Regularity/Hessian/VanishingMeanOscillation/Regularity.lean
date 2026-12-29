@@ -325,7 +325,8 @@ private theorem ae_uniformlyEllipticOn_comp_comp [FiniteDimensional ℝ F]
   have hmem := (hell.and hbdd).mono fun x hx => comp_comp_mem_ellipticCLMSet e hx.1 hx.2
   have : (ae (volume.restrict (Omega : Set F))).NeBot :=
     ae_neBot.2 (Measure.restrict_eq_zero.not.2 (Omega.isOpen.measure_pos volume hΩ).ne')
-  have hle : lam ≤ Lam := le_of_mem_ellipticCLMSet hmem.exists.choose_spec
+  obtain ⟨x, hx⟩ := hmem.exists
+  have hle : lam ≤ Lam := le_of_mem_ellipticCLMSet hx
   refine ((e.symm.measurePreserving.restrict_preimage
     Omega.isOpen.measurableSet).quasiMeasurePreserving.ae hmem).mono fun y hy =>
       uniformlyEllipticOn_singleton_iff.2 ⟨hlam, hle, ?_⟩

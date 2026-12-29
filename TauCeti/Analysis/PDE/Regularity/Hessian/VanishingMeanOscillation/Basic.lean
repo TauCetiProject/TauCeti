@@ -438,11 +438,7 @@ private theorem exists_lpNorm_iteratedGradient_ball_le_of_lt (hp : 1 < p) (hp_to
     show c / ((s + t) / 2 - s) ^ 2 = 4 * c / (t - s) ^ 2 by rw [hm]; field_simp; ring] at key
   refine hlow.trans (key.trans ?_)
   gcongr
-  · refine (lpNorm_smul_le_mul_lpNorm_of_ae_le (ψ := ζ) (hf.mono_measure hres) (c := 1)
-      (ae_of_all _ fun x => ?_)).trans ?_
-    · rw [Real.norm_eq_abs]
-      exact abs_le.2 ⟨by linarith [(hζr ⟨x, rfl⟩).1], (hζr ⟨x, rfl⟩).2⟩
-    · exact (one_mul _).le
+  · exact lpNorm_smul_le_of_range_subset_Icc hζr (hf.mono_measure hres)
   · exact le_rfl
   · exact lpNorm_restrict_mono_set (Lp.memLp _) hR hUR
 

@@ -382,7 +382,7 @@ theorem exists_norm_iteratedGradient_le_of_sum_mul_inner_eq_of_vmoModulus_le_of_
   obtain ⟨C, δ, hδ, H⟩ :=
     exists_norm_iteratedGradient_le_of_sum_mul_inner_eq_of_vmoModulus_le (n := n) hp hp_top 1 ratio
   refine ⟨C, δ, hδ, fun {lam Lam a r₀} hloc hell hratio hr₀ hη u f heq => ?_⟩
-  have hlam : 0 < lam := hell.exists.choose_spec.pos
+  have hlam : 0 < lam := (pos_and_le_of_ae_uniformlyEllipticOn hell).1
   have h := H (a := lam⁻¹ • a) (locallyIntegrable_toEuclideanCLM_smul hloc lam⁻¹)
     (hell.mono fun _ h => h.inv_smul_of_le_mul hratio) hr₀
     (vmoModulus_toEuclideanCLM_inv_smul_le hlam hη) u
@@ -421,7 +421,8 @@ theorem exists_norm_iteratedGradient_le_of_sum_mul_inner_eq_of_memVMO_of_le_mul 
       hp_top ratio
   refine ⟨C, fun {lam Lam a} hvmo hell hratio => ?_⟩
   obtain ⟨r₀, hr₀, hη⟩ := hvmo.exists_vmoModulus_mul_le
-    (ENNReal.ofReal_pos.2 (mul_pos hell.exists.choose_spec.pos hδ)) (by norm_num : (0 : ℝ) < 16)
+    (ENNReal.ofReal_pos.2 (mul_pos (pos_and_le_of_ae_uniformlyEllipticOn hell).1 hδ))
+    (by norm_num : (0 : ℝ) < 16)
   exact ⟨r₀, hr₀, H hvmo.memBMO.locallyIntegrable hell hratio hr₀ hη⟩
 
 /-- **The Calderón–Zygmund estimate in `W^{2,p}(ℝ^{n+1})` with lower-order terms, explicit in the
@@ -468,7 +469,7 @@ theorem exists_norm_iteratedGradient_le_of_add_inner_add_mul_eq_of_vmoModulus_le
   refine ⟨δ, hδ, fun B G => ?_⟩
   obtain ⟨C, hC⟩ := H B G
   refine ⟨C, fun {lam Lam a b c r₀} hloc hell hratio hr₀ hη hb hbB hc hcG u f heq => ?_⟩
-  have hlam : 0 < lam := hell.exists.choose_spec.pos
+  have hlam : 0 < lam := (pos_and_le_of_ae_uniformlyEllipticOn hell).1
   have hlam' : 0 ≤ lam⁻¹ := inv_nonneg.2 hlam.le
   have h := hC (a := lam⁻¹ • a) (b := lam⁻¹ • b) (c := fun x => lam⁻¹ * c x)
     (locallyIntegrable_toEuclideanCLM_smul hloc lam⁻¹)
@@ -522,7 +523,8 @@ theorem exists_norm_iteratedGradient_le_of_add_inner_add_mul_eq_of_memVMO_of_le_
   obtain ⟨C, hC⟩ := H B G
   refine ⟨C, fun {lam Lam a} hvmo hell hratio => ?_⟩
   obtain ⟨r₀, hr₀, hη⟩ := hvmo.exists_vmoModulus_mul_le
-    (ENNReal.ofReal_pos.2 (mul_pos hell.exists.choose_spec.pos hδ)) (by norm_num : (0 : ℝ) < 16)
+    (ENNReal.ofReal_pos.2 (mul_pos (pos_and_le_of_ae_uniformlyEllipticOn hell).1 hδ))
+    (by norm_num : (0 : ℝ) < 16)
   exact ⟨r₀, hr₀, fun {r b c} hr hrr₀ => hC hvmo.memBMO.locallyIntegrable hell hratio hr
     ((monotone_vmoModulus _ _ (by linarith)).trans hη)⟩
 
@@ -564,7 +566,7 @@ theorem
     exists_mul_norm_add_sqrt_mul_norm_add_norm_le_of_sum_mul_inner_sub_mul_eq_of_vmoModulus_le
       (n := n) hp hp_top 1 ratio
   refine ⟨C, K, δ, hK, hδ, fun {lam Lam a r₀} hloc hell hratio hr₀ hη μ hμ u f heq => ?_⟩
-  have hlam : 0 < lam := hell.exists.choose_spec.pos
+  have hlam : 0 < lam := (pos_and_le_of_ae_uniformlyEllipticOn hell).1
   have hlam' : 0 ≤ lam⁻¹ := inv_nonneg.2 hlam.le
   have h := H (a := lam⁻¹ • a) (locallyIntegrable_toEuclideanCLM_smul hloc lam⁻¹)
     (hell.mono fun _ h => h.inv_smul_of_le_mul hratio) hr₀
@@ -623,7 +625,7 @@ theorem exists_mul_norm_add_sqrt_mul_norm_add_mul_norm_le_of_add_inner_add_mul_s
   refine ⟨C, δ, hδ, fun B G => ?_⟩
   obtain ⟨K, hK, hKC⟩ := H B G
   refine ⟨K, hK, fun {lam Lam a b c r₀} hloc hell hratio hr₀ hη hb hbB hc hcG μ hμ u f heq => ?_⟩
-  have hlam : 0 < lam := hell.exists.choose_spec.pos
+  have hlam : 0 < lam := (pos_and_le_of_ae_uniformlyEllipticOn hell).1
   have hlam' : 0 ≤ lam⁻¹ := inv_nonneg.2 hlam.le
   have h := hKC (a := lam⁻¹ • a) (b := lam⁻¹ • b) (c := fun x => lam⁻¹ * c x)
     (locallyIntegrable_toEuclideanCLM_smul hloc lam⁻¹)
@@ -669,7 +671,7 @@ theorem exists_mul_norm_add_sqrt_mul_norm_add_mul_norm_le_of_sum_mul_inner_sub_m
     exists_mul_norm_add_sqrt_mul_norm_add_mul_norm_le_of_sum_mul_inner_sub_mul_eq_of_vmoModulus_le
       (n := n) hp hp_top ratio
   refine ⟨C, fun {lam Lam a} hvmo hell hratio => ?_⟩
-  have hlam : 0 < lam := hell.exists.choose_spec.pos
+  have hlam : 0 < lam := (pos_and_le_of_ae_uniformlyEllipticOn hell).1
   obtain ⟨r₀, hr₀, hη⟩ := hvmo.exists_vmoModulus_mul_le
     (ENNReal.ofReal_pos.2 (mul_pos hlam hδ)) (by norm_num : (0 : ℝ) < 16)
   exact ⟨K * lam * (r₀ ^ 2)⁻¹, by positivity,
@@ -714,7 +716,7 @@ theorem exists_forall_existsUnique_sum_mul_inner_sub_mul_eq_of_vmoModulus_le_of_
     exists_forall_existsUnique_sum_mul_inner_sub_mul_eq_of_vmoModulus_le (n := n) hp hp_top 1
       ratio
   refine ⟨K, δ, hK, hδ, fun {lam Lam a r₀} hloc hell hratio hr₀ hη μ hμ f => ?_⟩
-  have hlam : 0 < lam := hell.exists.choose_spec.pos
+  have hlam : 0 < lam := (pos_and_le_of_ae_uniformlyEllipticOn hell).1
   refine (existsUnique_congr fun u => ?_).1 (H (a := lam⁻¹ • a)
     (locallyIntegrable_toEuclideanCLM_smul hloc lam⁻¹)
     (hell.mono fun _ h => h.inv_smul_of_le_mul hratio) hr₀
@@ -760,7 +762,7 @@ theorem exists_forall_value_ae_eq_of_sum_mul_inner_sub_mul_ae_eq_of_vmoModulus_l
     exists_forall_value_ae_eq_of_sum_mul_inner_sub_mul_ae_eq_of_vmoModulus_le (n := n) hp hp_top hr
       hr_top 1 ratio
   refine ⟨K, δ, hK, hδ, fun {lam Lam a r₀} hloc hell hratio hr₀ hη μ hμ u w h => ?_⟩
-  have hlam : 0 < lam := hell.exists.choose_spec.pos
+  have hlam : 0 < lam := (pos_and_le_of_ae_uniformlyEllipticOn hell).1
   exact H (a := lam⁻¹ • a) (locallyIntegrable_toEuclideanCLM_smul hloc lam⁻¹)
     (hell.mono fun _ h => h.inv_smul_of_le_mul hratio) hr₀
     (vmoModulus_toEuclideanCLM_inv_smul_le hlam hη)
@@ -801,7 +803,7 @@ theorem exists_forall_exists_value_ae_eq_of_sum_mul_inner_sub_mul_eq_of_vmoModul
     exists_forall_exists_value_ae_eq_of_sum_mul_inner_sub_mul_eq_of_vmoModulus_le (n := n) hp
       hp_top hr hr_top 1 ratio
   refine ⟨K, δ, hK, hδ, fun {lam Lam a r₀} hloc hell hratio hr₀ hη μ hμ u f hu => ?_⟩
-  have hlam : 0 < lam := hell.exists.choose_spec.pos
+  have hlam : 0 < lam := (pos_and_le_of_ae_uniformlyEllipticOn hell).1
   refine H (a := lam⁻¹ • a) (locallyIntegrable_toEuclideanCLM_smul hloc lam⁻¹)
     (hell.mono fun _ h => h.inv_smul_of_le_mul hratio) hr₀
     (vmoModulus_toEuclideanCLM_inv_smul_le hlam hη)
@@ -847,7 +849,7 @@ theorem exists_wkp_value_ae_eq_of_sum_mul_inner_eq_of_vmoModulus_le_of_le_mul (h
     exists_wkp_value_ae_eq_of_sum_mul_inner_eq_of_vmoModulus_le (n := n) hp hp_top hr hr_top 1
       ratio
   refine ⟨δ, hδ, fun {lam Lam a r₀} hloc hell hratio hr₀ hη u f hf hur heq => ?_⟩
-  have hlam : 0 < lam := hell.exists.choose_spec.pos
+  have hlam : 0 < lam := (pos_and_le_of_ae_uniformlyEllipticOn hell).1
   exact H (a := lam⁻¹ • a) (locallyIntegrable_toEuclideanCLM_smul hloc lam⁻¹)
     (hell.mono fun _ h => h.inv_smul_of_le_mul hratio) hr₀
     (vmoModulus_toEuclideanCLM_inv_smul_le hlam hη) u

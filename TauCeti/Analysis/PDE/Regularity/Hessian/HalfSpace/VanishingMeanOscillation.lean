@@ -376,15 +376,6 @@ private theorem lpNorm_iteratedGradient_inter_ball_half_le {p : ℝ≥0∞} [Fac
     ((hζ.memLp_top_of_hasCompactSupport hζc _).smul
       ((Lp.memLp _).mono_measure (Measure.restrict_mono inter_subset_left le_rfl)))
 
-/-- Multiplying by a function with values in `[0, 1]` does not increase the `Lᵖ` norm. -/
-private theorem lpNorm_mul_le_of_range_subset_Icc {p : ℝ≥0∞} {μ : Measure E}
-    {ζ f : E → ℝ} (hζ : range ζ ⊆ Icc 0 1) (hf : MemLp f p μ) :
-    lpNorm (fun x => ζ x * f x) p μ ≤ lpNorm f p μ := by
-  refine (lpNorm_smul_le_mul_lpNorm_of_ae_le (ψ := ζ) hf (c := 1)
-    (ae_of_all _ fun x => ?_)).trans_eq (one_mul _)
-  rw [Real.norm_of_nonneg (hζ ⟨x, rfl⟩).1]
-  exact (hζ ⟨x, rfl⟩).2
-
 /-- **The `W^{2,p}` estimate near a flat boundary portion for coefficients of vanishing mean
 oscillation.** Let `1 < p < ∞` and `0 < λ ≤ Λ`. There are constants `C` and `δ > 0`, depending only
 on `n`, `p`, `λ` and `Λ`, with the following property. Let `a` be a coefficient matrix on `ℝ^{n+1}`,
@@ -475,7 +466,7 @@ theorem exists_lpNorm_iteratedGradient_inter_ball_le_of_vmoModulus_le {p : ℝ�
   rw [← hSdef] at key
   -- `ζ = 1` on `B_{R/2}` and `0 ≤ ζ ≤ 1`.
   exact (lpNorm_iteratedGradient_inter_ball_half_le hR hζ.continuous hζc hζ1 u).trans
-    (le_mul_add_add_of_le_mul_add C.val_nonneg hK hc0 hR (lpNorm_mul_le_of_range_subset_Icc hζr hf)
+    (le_mul_add_add_of_le_mul_add C.val_nonneg hK hc0 hR (lpNorm_smul_le_of_range_subset_Icc hζr hf)
       lpNorm_nonneg lpNorm_nonneg lpNorm_nonneg key)
 
 /-- **The `W^{2,p}` estimate near a flat boundary portion for coefficients of vanishing mean

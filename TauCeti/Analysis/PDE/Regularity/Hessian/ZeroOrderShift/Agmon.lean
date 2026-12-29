@@ -748,10 +748,6 @@ theorem exists_mul_norm_value_le_of_vmoModulus_le (hp : 1 < p) (hp_top : p ≠ �
   -- Replace the coefficient by one elliptic everywhere, equal to it almost everywhere.
   obtain ⟨a, hell, haa₀, hloc, hη⟩ := exists_uniformlyEllipticOn_univ_ae_eq hell₀ hloc₀
   replace hη := (hη _).trans_le hη₀
-  have heq : ∀ᵐ x, ∑ i, ∑ j, a x i j * ⟪Wkp.iteratedGradient 1 u x (EuclideanSpace.single i 1),
-      EuclideanSpace.single j 1⟫_ℝ - μ * Wkp.value 2 u x = f x := by
-    filter_upwards [heq₀, haa₀] with x hx hax
-    rw [hax, hx]
   have hest : ExtCoeffEstimate p a C r₀ := hC (locallyIntegrable_toEuclideanCLM_extCoeff hell hloc)
     (uniformlyEllipticOn_extCoeff hell).ae hr₀ (vmoModulus_extCoeff_le_ofReal hloc hη)
   have ha : AEStronglyMeasurable a volume :=
@@ -760,8 +756,8 @@ theorem exists_mul_norm_value_le_of_vmoModulus_le (hp : 1 < p) (hp_top : p ≠ �
     (fun x i j => hell.abs_apply_le (mem_univ x) i j) (hsmooth hr₀ hest μ hμ) u
   have hf : (fun x => Matrix.contraction (a x) (Wkp.iteratedGradient 1 u x) -
       μ * Wkp.value 2 u x) =ᵐ[volume] f := by
-    filter_upwards [heq] with x hx
-    rw [Matrix.contraction_apply, hx]
+    filter_upwards [heq₀, haa₀] with x hx hax
+    rw [Matrix.contraction_apply, hax, hx]
   rwa [lpNorm_congr_ae hf, ← Lp.norm_eq_lpNorm_of_restrict_coe_opens_top] at h
 
 section HalfSpace
