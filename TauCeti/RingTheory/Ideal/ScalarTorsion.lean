@@ -116,9 +116,6 @@ instance isTorsionFree_quotient_scalarTorsionIdeal :
     Module.IsTorsionFree R (A ⧸ scalarTorsionIdeal R A) := by
   let e := (Submodule.Quotient.restrictScalarsEquiv R (scalarTorsionIdeal R A)).trans
     (Submodule.quotEquivOfEq _ _ (restrictScalars_scalarTorsionIdeal R A))
-  -- Mathlib's instance for the quotient by the torsion submodule assumes that `R` is a domain.
-  have : Module.IsTorsionFree R (A ⧸ Submodule.torsion R A) :=
-    Submodule.torsion_eq_bot_iff_isTorsionFree.1 Submodule.QuotientTorsion.torsion_eq_bot
   exact e.injective.moduleIsTorsionFree e e.map_smul
 
 section Int

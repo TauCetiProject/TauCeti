@@ -122,6 +122,8 @@ submodule.
   torsion.
 * `Submodule.torsion_eq_bot_iff_isTorsionFree`: over each commutative ring, the torsion submodule is
   trivial exactly when the module is torsion-free.
+* `Submodule.QuotientTorsion.isTorsionFree`: over each commutative ring, the quotient of a module by
+  its torsion submodule is torsion-free.
 * `Submodule.torsionBy_eq_ker_lsmul`: the `a`-torsion submodule is the kernel of
   `LinearMap.lsmul R M a`.
 * `Submodule.mem_torsionBy_self_iff`: in a commutative semiring `R`, `x ∈ R[a]` if and only if
@@ -735,6 +737,11 @@ theorem torsion_eq_bot_iff_isTorsionFree : torsion R M = ⊥ ↔ Module.IsTorsio
   · exact (Submodule.eq_bot_iff _).1 h x ((mem_torsion_iff x).2 ⟨⟨r, hr.mem_nonZeroDivisors⟩, hx⟩)
   · obtain ⟨a, ha⟩ := (mem_torsion_iff x).1 hx
     exact (isRegular_iff_mem_nonZeroDivisors.2 a.property).smul_eq_zero_iff_right.1 ha
+
+/-- The quotient of a module by its torsion submodule is torsion-free. This holds over each
+commutative ring. Mathlib's `Submodule.QuotientTorsion.instIsTorsionFree` is for domains. -/
+instance QuotientTorsion.isTorsionFree : Module.IsTorsionFree R (M ⧸ torsion R M) :=
+  torsion_eq_bot_iff_isTorsionFree.1 QuotientTorsion.torsion_eq_bot
 
 /-- If `M ⧸ P` is torsion-free and `N ≤ P`, the inclusion of `P` induces an equivalence
 between the torsion of `M ⧸ N` and the torsion of `P ⧸ N.submoduleOf P`. -/
