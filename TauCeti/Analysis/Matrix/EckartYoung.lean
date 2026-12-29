@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.SingularValues
+public import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.LowRank
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.Analysis.Matrix.Normed
 public import Mathlib.Analysis.Matrix.Spectrum
@@ -26,7 +27,8 @@ zero beyond the number of columns), right singular basis `vᵢ` and left singula
 truncated singular value expansion `Matrix.truncSVD A k = ∑_{i < k} σᵢ uᵢ vᵢᴴ` has rank at most `k`.
 Its error `A - truncSVD A k` has spectral norm `σ_k` and squared Frobenius norm the tail
 `Matrix.tailSq A k = ∑_{i ≥ k} σᵢ²`, and both errors are optimal among the matrices of rank at
-most `k` (Eckart–Young in the spectral norm, Eckart–Young–Mirsky in the Frobenius norm). The
+most `k` (Eckart–Young in the spectral norm, Eckart–Young–Mirsky in the Frobenius norm), and
+more generally in every unitarily invariant seminorm (Mirsky). The
 minimizer is not unique: for `A = diag(3, 1)` and `k = 1`, both `diag(3, 0)` and `diag(2, 0)` are
 at spectral distance `1` from `A`.
 
@@ -35,7 +37,10 @@ first `k` right singular vectors, so the spectral statements are the operator re
 `ContinuousLinearMap.nnnorm_sub_comp_rightSingularBasis_starProjection` and
 `ContinuousLinearMap.singularValue_eq_linearMap_singularValues` read through
 `Matrix.toEuclideanLin`. The Frobenius lower bound is the singular-value Hoffman–Wielandt
-inequality, since a matrix of rank at most `k` has zero singular values from index `k` on.
+inequality, since a matrix of rank at most `k` has zero singular values from index `k` on. The
+statement for unitarily invariant seminorms is the operator form
+`TauCeti.UnitarilyInvariantSeminorm.map_sub_comp_rightSingularBasis_starProjection_le` of Mirsky's
+theorem.
 
 The spectral norm is Mathlib's scoped `Matrix.Norms.L2Operator` instance and the Frobenius norm is
 Mathlib's scoped `Matrix.Norms.Frobenius` instance; each statement opens only the one it uses.
@@ -58,6 +63,8 @@ Mathlib's scoped `Matrix.Norms.Frobenius` instance; each statement opens only th
 * `Matrix.rank_truncSVD_le`: `truncSVD A k` has rank at most `k`.
 * `Matrix.l2_opNorm_sub_truncSVD`: `‖A - truncSVD A k‖ = σ_k` in the spectral norm.
 * `Matrix.frobenius_norm_sub_truncSVD_sq`: `‖A - truncSVD A k‖_F² = ∑_{i ≥ k} σᵢ²`.
+* `Matrix.singularValues_toEuclideanLin_sub_truncSVD`: the singular values of `A - truncSVD A k`
+  are `σ_k, σ_{k+1}, …`.
 * `Matrix.frobenius_norm_sub_mul_conjTranspose_mul_sq`: `‖A - U Uᴴ A‖_F² = ∑_{i ≥ r} σᵢ²` when the
   `r` columns of `U` are orthonormal eigenvectors of `A Aᴴ` for the first `r` squared singular
   values.
@@ -65,6 +72,9 @@ Mathlib's scoped `Matrix.Norms.Frobenius` instance; each statement opens only th
   from `A` to a matrix of rank at most `k`.
 * `Matrix.isLeast_rankApproximation_frobenius_sq`: **Eckart–Young–Mirsky**, `∑_{i ≥ k} σᵢ²` is
   the least squared Frobenius distance from `A` to a matrix of rank at most `k`.
+* `Matrix.isLeast_rankApproximation_unitarilyInvariantSeminorm`: **Mirsky**, in every unitarily
+  invariant seminorm `N`, `N (A - truncSVD A k)` is the least distance from `A` to a matrix of rank
+  at most `k`.
 
 ## References
 
@@ -72,6 +82,8 @@ Mathlib's scoped `Matrix.Norms.Frobenius` instance; each statement opens only th
   pp. 35–36.
 * N. Halko, P.-G. Martinsson, J. A. Tropp, *Finding structure with randomness*, SIAM Review 53
   (2011): Theorem 2.11 and (2.3c), p. 30.
+* L. Mirsky, *Symmetric gauge functions and unitarily invariant norms*, Quart. J. Math. Oxford
+  Ser. (2) **11** (1960), 50–59, Theorem 3.
 -/
 
 public section
@@ -300,13 +312,8 @@ theorem exists_columns_leftSingularVector (A : Matrix m n 𝕜) {N : ℕ}
 
 /-- The truncated singular value expansion `truncSVD A k` has rank at most `k`. -/
 theorem rank_truncSVD_le (A : Matrix m n 𝕜) (k : ℕ) : (truncSVD A k).rank ≤ k := by
-  set v := (toEuclideanLin A).rightSingularBasis
-  rw [rank_eq_finrank_range_toEuclideanLin, toEuclideanLin_truncSVD, LinearMap.range_comp]
-  refine (Submodule.finrank_map_le _ _).trans ?_
-  rw [Submodule.range_starProjection]
-  have h := v.rank_spanIndices_val_lt_le k
-  rw [Finset.coe_filter_univ] at h
-  exact Module.finrank_le_of_rank_le h
+  rw [rank_eq_finrank_range_toEuclideanLin, toEuclideanLin_truncSVD]
+  exact (toEuclideanLin A).finrank_range_comp_rightSingularBasis_starProjection_le k
 
 section L2
 
@@ -423,5 +430,33 @@ theorem frobenius_norm_sub_mul_conjTranspose_mul_sq (A : Matrix m n 𝕜) {r : �
     linarith
 
 end Frobenius
+
+section UnitarilyInvariant
+
+/-- The singular values of the truncation error `A - truncSVD A k` are the tail of those of `A`:
+`σᵢ(A - truncSVD A k) = σ_{k+i}(A)`. -/
+theorem singularValues_toEuclideanLin_sub_truncSVD (A : Matrix m n 𝕜) (k i : ℕ) :
+    (toEuclideanLin (A - truncSVD A k)).singularValues i =
+      (toEuclideanLin A).singularValues (k + i) := by
+  rw [map_sub, toEuclideanLin_truncSVD]
+  exact (toEuclideanLin A).singularValues_sub_comp_rightSingularBasis_starProjection k i
+
+/-- **Mirsky's theorem.** For every unitarily invariant seminorm `N` on the linear maps
+`EuclideanSpace 𝕜 n →ₗ[𝕜] EuclideanSpace 𝕜 m`, the least value of `N (A - B)` over the matrices
+`B` of rank at most `k` is attained by the truncated singular value expansion `truncSVD A k`.
+The spectral and Frobenius cases are `isLeast_rankApproximation_l2` and
+`isLeast_rankApproximation_frobenius_sq`. -/
+theorem isLeast_rankApproximation_unitarilyInvariantSeminorm
+    (N : TauCeti.UnitarilyInvariantSeminorm 𝕜 (EuclideanSpace 𝕜 n) (EuclideanSpace 𝕜 m))
+    (A : Matrix m n 𝕜) (k : ℕ) :
+    IsLeast {t : ℝ | ∃ B : Matrix m n 𝕜, B.rank ≤ k ∧ t = N (toEuclideanLin (A - B))}
+      (N (toEuclideanLin (A - truncSVD A k))) := by
+  refine ⟨⟨truncSVD A k, rank_truncSVD_le A k, rfl⟩, ?_⟩
+  rintro _ ⟨B, hB, rfl⟩
+  rw [map_sub toEuclideanLin, map_sub toEuclideanLin, toEuclideanLin_truncSVD]
+  exact N.map_sub_comp_rightSingularBasis_starProjection_le _
+    (by rwa [← rank_eq_finrank_range_toEuclideanLin])
+
+end UnitarilyInvariant
 
 end Matrix
