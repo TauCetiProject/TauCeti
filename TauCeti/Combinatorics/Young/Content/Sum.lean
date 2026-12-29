@@ -9,6 +9,7 @@ public import TauCeti.Combinatorics.Young.Diagram
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Linarith
+import TauCeti.Algebra.BigOperators.Intervals
 
 /-!
 # Upper bounds for the content sum of a Young diagram
@@ -51,12 +52,8 @@ theorem card_add_two_mul_sum_cellContent_eq_sum_range (μ : YoungDiagram) {N : �
     (μ.card : ℤ) + 2 * ∑ c ∈ μ.cells, cellContent c =
       ∑ i ∈ range N, (μ.rowLen i : ℤ) * (μ.rowLen i - 2 * i) := by
   have hrow (m i : ℕ) : (m : ℤ) + 2 * ∑ j ∈ range m, ((j : ℤ) - i) = m * (m - 2 * i) := by
-    induction m with
-    | zero => simp
-    | succ m ih =>
-      rw [sum_range_succ]
-      push_cast
-      linear_combination ih
+    rw [sum_sub_distrib, sum_const, card_range, nsmul_eq_mul]
+    linear_combination sum_range_natCast_mul_two (R := ℤ) m
   rw [μ.card_eq_sum_range_rowLen hN, sum_cells_eq_sum_range μ hN, Nat.cast_sum, mul_sum,
     ← sum_add_distrib]
   exact sum_congr rfl fun i _ ↦ by simpa only [cellContent_mk] using hrow (μ.rowLen i) i

@@ -9,6 +9,7 @@ public import TauCeti.Probability.MarkovChain.Examples.RandomTransposition.Planc
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Analysis.SpecialFunctions.Log.Monotone
 import Mathlib.Data.Nat.Choose.Bounds
+import TauCeti.Analysis.SpecialFunctions.Gaussian.DecimalBounds
 import TauCeti.Combinatorics.Young.Content.Sum
 import TauCeti.MeasureTheory.Measure.Dirac
 import TauCeti.Probability.Distributions.Uniform.Finite.Basic
@@ -143,12 +144,7 @@ private theorem pow_le_exp_mul_exp {r u v a b : ℝ} {N : ℕ} (hr : 0 ≤ r) (h
 private theorem le_exp_neg_add_of_le {r x : ℝ} (hx : 1 / 4 ≤ x) (hx1 : x ≤ 1) (h1 : r ≤ 1 - x)
     (h2 : r ≤ 1 - 2 * x * (1 - x)) : r ≤ Real.exp (-(x + 1 / 8)) := by
   -- The tangent at `x = 3/8`, with `exp (-1/2) ≥ 3/5`.
-  have hhalf : (3 / 5 : ℝ) ≤ Real.exp (-(1 / 2)) := by
-    have hsq : Real.exp (-(1 / 2)) ^ 2 = Real.exp (-1) := by
-      rw [← Real.exp_natCast_mul]
-      norm_num
-    have he : (0.36787944116 : ℝ) < Real.exp (-1) := Real.exp_neg_one_gt_d9
-    exact le_of_sq_le_sq (by rw [hsq]; norm_num at he ⊢; linarith) (Real.exp_pos _).le
+  have hhalf : (3 / 5 : ℝ) ≤ Real.exp (-(1 / 2)) := by linarith [Real.exp_neg_half_gt_d8]
   have htan : (3 / 5 : ℝ) * (11 / 8 - x) ≤ Real.exp (-(x + 1 / 8)) := by
     have hadd : Real.exp (-(x + 1 / 8)) = Real.exp (-(1 / 2)) * Real.exp (3 / 8 - x) := by
       rw [← Real.exp_add]
@@ -482,9 +478,8 @@ theorem exists_tvDist_mconvolutionPower_randomTransposition_le :
   rcases Nat.eq_zero_or_pos n with rfl | hn
   · -- The group is trivial and `k = 0`.
     obtain rfl : k = 0 := by simpa using hk
-    have hU : Measure.uniformOfFinset (univ : Finset (Perm (Fin 0))) = Measure.dirac 1 := by
-      rw [← uniformOn_coe_finset_eq_uniformOfFinset, coe_univ]
-      exact Measure.eq_dirac_of_subsingleton _ 1
+    have hU : Measure.uniformOfFinset (univ : Finset (Perm (Fin 0))) = Measure.dirac 1 :=
+      Measure.eq_dirac_of_subsingleton _ 1
     rw [Measure.mconvolutionPower_zero, hU, tvDist_self]
     refine ⟨by positivity, le_trans (le_of_eq ?_) (sq_nonneg _)⟩
     simp [Subsingleton.elim default (1 : Perm (Fin 0))]

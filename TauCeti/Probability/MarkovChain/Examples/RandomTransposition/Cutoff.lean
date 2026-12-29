@@ -71,10 +71,10 @@ theorem mixingTime_randomTransposition_window {ε : ℝ} (hε₀ : 0 < ε) (hε�
   set a := Real.log ((|A| + 1) / (2 * ε)) / 2 with ha
   set b := 1 / 2 + Real.log (6 / (1 - ε)) / 2
   refine ⟨max (max a 0) b, fun n _ _ ↦ ?_⟩
-  have hU : (Measure.uniformOfFinset univ : Measure (Perm (Fin n))) = uniformOn Set.univ := by
-    rw [← uniformOn_coe_finset_eq_uniformOfFinset, coe_univ]
   rcases Nat.eq_zero_or_pos n with rfl | hn
-  · have h0 := Kernel.mixingTime_le_of_tvToStationary_le
+  · have hU : (Measure.uniformOfFinset univ : Measure (Perm (Fin 0))) = uniformOn Set.univ := by
+      rw [← uniformOn_coe_finset_eq_uniformOfFinset, coe_univ]
+    have h0 := Kernel.mixingTime_le_of_tvToStationary_le
       (κ := (randomTransposition 0).multiplicativeWalk) (π := Measure.uniformOfFinset univ)
       (t := 0) (ε := ε) <| by
         rw [hU, Kernel.tvToStationary_zero]
@@ -108,7 +108,7 @@ theorem mixingTime_randomTransposition_window {ε : ℝ} (hε₀ : 0 < ε) (hε�
       gcongr
       · linarith [le_abs_self A]
       · linarith
-    rw [hU, Measure.tvToStationary_multiplicativeWalk, ← hU]
+    rw [Measure.tvToStationary_multiplicativeWalk]
     linarith [(hA n c k (by linarith) hk).1]
 
 end TauCeti.Probability
