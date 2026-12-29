@@ -29,8 +29,9 @@ homomorphism of formal group laws acts on it naturally
 
 A point `x` evaluates power series: `FormalGroup.AdicPoint.eval x : R⟦X⟧ →ₐ[R] S` sends `X` to `x`,
 and it is the only `R`-algebra homomorphism which does (`FormalGroup.AdicPoint.eq_eval`). Again no
-continuity is assumed. So the functor of points is represented by `R⟦X⟧` on `I`-adically
-complete algebras.
+continuity is assumed. So the points of `F` in `S` correspond to the `R`-algebra homomorphisms
+`R⟦X⟧ → S` which send `X` to an element with a power in `I S`. This condition on the image of `X` is
+not automatic: for `I = 0` the identity of `R⟦X⟧` violates it, unless `R` is trivial.
 
 ## Main definitions
 
