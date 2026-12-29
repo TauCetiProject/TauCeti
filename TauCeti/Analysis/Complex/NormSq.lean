@@ -44,6 +44,8 @@ integer `D` has norm `√|D|` (`RingHom.norm_apply_eq_sqrt_abs_of_sq_eq_intCast`
   `x ± y i` in coordinates, `x / (x² + y²) ∓ (y / (x² + y²)) i`.
 * `Complex.one_lt_norm_div_sub_one_iff`: the modulus of `z / (z - 1)` exceeds one precisely
   to the right of the line `re z = 1 / 2`, except at the pole.
+* `Complex.one_lt_norm_add_one_div_sub_one_iff`: the modulus of the Cayley transform
+  `(z + 1) / (z - 1)` exceeds one precisely on the open right half-plane, except at the pole.
 * `TauCeti.setOf_norm_lt_and_norm_div_sub_one_lt`: a disc intersected with a bound on
   `‖z / (z - 1)‖` is a disc intersected with an Apollonius region.
 * `Complex.norm_div_sub_one_lt_one_of_re_lt_half`: the corresponding bound in the left half-plane.
@@ -52,6 +54,8 @@ integer `D` has norm `√|D|` (`RingHom.norm_apply_eq_sqrt_abs_of_sq_eq_intCast`
   `Complex.re_inv_one_sub_eq_one_half_iff`: for `z ≠ 1`, the point `(1 - z)⁻¹` lies in the
   half-plane `re w ≥ 1 / 2` exactly when `‖z‖ ≤ 1`, and on its boundary line exactly when
   `‖z‖ = 1`.
+* `Complex.card_div_two_le_sum_re_inv_one_sub`: summed over `k` points `z ≠ 1` of the closed unit
+  disc, `re (1 - z)⁻¹` is at least `k / 2`.
 * `Complex.normSq_sub_ofReal_sub_normSq_sub_ofReal`: the radical-line identity.
 * `Complex.norm_sq_add_I_mul_div_sqrt_two`: the squared norm of a normalized complex pair.
 * `Complex.lt_normSq_sub_of_le_normSq_sub`: if the second of two circles has its centre to the
@@ -173,6 +177,19 @@ theorem one_lt_norm_div_sub_one_iff (z : ℂ) : 1 < ‖z / (z - 1)‖ ↔ z ≠ 
   rw [← ofReal_one, normSq_sub_ofReal, normSq_apply z]
   constructor <;> intro h <;> nlinarith only [h]
 
+/-- The Cayley transformation `z ↦ (z + 1) / (z - 1)` has modulus greater than one precisely on the
+open right half-plane, except at `1`, where Lean's division by zero gives zero. -/
+theorem one_lt_norm_add_one_div_sub_one_iff (z : ℂ) :
+    1 < ‖(z + 1) / (z - 1)‖ ↔ z ≠ 1 ∧ 0 < z.re := by
+  by_cases hz : z = 1
+  · subst z
+    simp
+  rw [and_iff_right hz, norm_div, one_lt_div (norm_pos_iff.mpr (sub_ne_zero.mpr hz)),
+    ← sq_lt_sq₀ (norm_nonneg _) (norm_nonneg _), Complex.sq_norm, Complex.sq_norm, normSq_apply,
+    normSq_apply]
+  simp only [sub_re, one_re, sub_im, one_im, add_re, add_im]
+  constructor <;> intro h <;> nlinarith only [h]
+
 /-- The modulus of `z / (z - 1)` is less than one to the left of `re z = 1 / 2`. -/
 theorem norm_div_sub_one_lt_one_of_re_lt_half {z : ℂ} (hz : z.re < 1 / 2) : ‖z / (z - 1)‖ < 1 := by
   have hne : z ≠ 1 := by rintro rfl; norm_num at hz
@@ -203,6 +220,15 @@ theorem one_half_le_re_inv_one_sub_iff {z : ℂ} (hz : z ≠ 1) :
     positivity
   rw [← sub_nonneg, re_inv_one_sub_sub_one_half hz, le_div_iff₀ hpos, zero_mul, sub_nonneg,
     sq_le_one_iff₀ (norm_nonneg z)]
+
+/-- For a multiset of points `z ≠ 1` of the closed unit disc, the sum of `re (1 - z)⁻¹` is at least
+half the number of points. -/
+theorem card_div_two_le_sum_re_inv_one_sub {s : Multiset ℂ} (h1 : 1 ∉ s) (hs : ∀ z ∈ s, ‖z‖ ≤ 1) :
+    (s.card : ℝ) / 2 ≤ (s.map fun z ↦ ((1 - z)⁻¹).re).sum := by
+  rw [div_eq_mul_one_div, ← nsmul_eq_mul]
+  simpa using Multiset.card_nsmul_le_sum (s := s.map fun z ↦ ((1 - z)⁻¹).re) (a := 1 / 2) (by
+    simpa only [Multiset.forall_mem_map_iff] using fun z hz ↦
+      (one_half_le_re_inv_one_sub_iff (ne_of_mem_of_not_mem hz h1)).2 (hs z hz))
 
 /-- The points `z ≠ 1` that `z ↦ (1 - z)⁻¹` sends to the line `re w = 1 / 2` are exactly those of
 the unit circle: `re (1 - z)⁻¹ = 1 / 2` if and only if `‖z‖ = 1`. -/

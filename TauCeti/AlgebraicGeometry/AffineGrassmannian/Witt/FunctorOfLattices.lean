@@ -10,7 +10,9 @@ public import Mathlib.CategoryTheory.ObjectProperty.FullSubcategory
 public import Mathlib.CategoryTheory.Subfunctor.Basic
 public import TauCeti.Algebra.Module.ProjectiveLattice.AwayNatCast
 public import TauCeti.RingTheory.WittVector.Units
+import TauCeti.Algebra.Module.ProjectiveLattice.Descent
 import TauCeti.RingTheory.WittVector.MapEquiv
+import TauCeti.RingTheory.WittVector.Quotient
 
 /-!
 # The functor of Witt vector lattices
@@ -37,14 +39,18 @@ term consists of the standard lattice alone.
 * `TauCeti.AffineGrassmannian.isReducedFpAlgebra p`: the reduced commutative rings in which
   `p = 0`, including the zero ring.
 * `TauCeti.AffineGrassmannian.isReducedFpAlgebra_of_charP`,
+  `TauCeti.AffineGrassmannian.isReducedFpAlgebra_of_ringHom`,
   `TauCeti.AffineGrassmannian.isReducedFpAlgebra_quotient`: reduced rings of characteristic `p`,
-  and quotients of rings with `p = 0` by radical ideals, are such rings.
+  reduced rings receiving a map from a ring with `p = 0`, and quotients of rings with `p = 0` by
+  radical ideals, are such rings.
 * `TauCeti.AffineGrassmannian.wittLatticeFunctor p n`: the functor of `W(A)`-lattices in
   `W(A)[1/p]ⁿ` on reduced rings with `p = 0`.
 * `TauCeti.AffineGrassmannian.wittLatticeFunctorStandard p n`: the standard lattice, as a natural
   point.
 * `TauCeti.AffineGrassmannian.boundedWittLatticeSubfunctor p n N`: the lattices between
   `p ^ N W(A)ⁿ` and `p ^ (-N) W(A)ⁿ`.
+* `TauCeti.AffineGrassmannian.map_mem_boundedWittLatticeSubfunctor_iff`: pole bounds are reflected
+  along injective maps from a perfect ring.
 * `TauCeti.AffineGrassmannian.mem_boundedWittLatticeSubfunctor_zero_iff`: the standard lattice is
   the only lattice in the bounded subfunctor of bound `N = 0`, i.e. bounded by `p ^ 0 = 1`.
 * `TauCeti.AffineGrassmannian.iSup_boundedWittLatticeSubfunctor`: every lattice is bounded.
@@ -89,12 +95,20 @@ theorem isReducedFpAlgebra_of_charP {A : Type u} [CommRing A] [IsReduced A] [Cha
   isReducedFpAlgebra_iff.mpr ⟨inferInstanceAs (IsReduced A), CharP.cast_eq_zero A p⟩
 
 variable {p} in
+/-- A reduced ring that receives a ring map from a ring with `p = 0` is a coefficient ring of the
+Witt vector lattice functor. -/
+theorem isReducedFpAlgebra_of_ringHom {A : Type*} {B : Type u} [CommRing A] [CommRing B]
+    [IsReduced B] (f : A →+* B) (hA : (p : A) = 0) : isReducedFpAlgebra p (CommRingCat.of B) :=
+  isReducedFpAlgebra_iff.mpr ⟨inferInstanceAs (IsReduced B), by
+    rw [← map_natCast f, hA, map_zero]⟩
+
+variable {p} in
 /-- The quotient of a ring with `p = 0` by a radical ideal is a coefficient ring of the Witt vector
 lattice functor. -/
 theorem isReducedFpAlgebra_quotient {A : Type u} [CommRing A] (hA : (p : A) = 0) {J : Ideal A}
     (hJ : J.IsRadical) : isReducedFpAlgebra p (CommRingCat.of (A ⧸ J)) :=
-  isReducedFpAlgebra_iff.mpr ⟨(Ideal.isRadical_iff_quotient_reduced J).mp hJ, by
-    rw [← map_natCast (Ideal.Quotient.mk J), hA, map_zero]⟩
+  have := (Ideal.isRadical_iff_quotient_reduced J).mp hJ
+  isReducedFpAlgebra_of_ringHom (Ideal.Quotient.mk J) hA
 
 variable {p} [Fact p.Prime]
 
@@ -168,6 +182,21 @@ theorem mem_boundedWittLatticeSubfunctor {N : ℕ} {A : (isReducedFpAlgebra.{u} 
     {Λ : (wittLatticeFunctor p n).obj A} :
     Λ ∈ (boundedWittLatticeSubfunctor p n N).obj A ↔ Λ.IsBoundedBy (p ^ N : 𝕎 A.obj) :=
   Iff.rfl
+
+variable {p n} in
+/-- **Pole bounds are reflected along injective maps.** Let `A → A'` be injective with `A` perfect.
+A lattice over `W(A)` has poles of order at most `N` exactly when its base change to `W(A')`
+does. -/
+theorem map_mem_boundedWittLatticeSubfunctor_iff
+    {A A' : (isReducedFpAlgebra.{u} p).FullSubcategory} [PerfectRing A.obj p] (f : A ⟶ A')
+    (hf : Function.Injective f.hom.hom) {N : ℕ} {Λ : (wittLatticeFunctor p n).obj A} :
+    (wittLatticeFunctor p n).map f Λ ∈ (boundedWittLatticeSubfunctor p n N).obj A' ↔
+      Λ ∈ (boundedWittLatticeSubfunctor p n N).obj A := by
+  rw [mem_boundedWittLatticeSubfunctor, mem_boundedWittLatticeSubfunctor,
+    wittLatticeFunctor_map_apply, ← ProjectiveLattice.isBoundedBy_awayNatCastBaseChange_iff
+      (WittVector.map f.hom.hom)
+      fun _ ↦ (WittVector.natCast_dvd_map_iff (isReducedFpAlgebra_iff.mp A.property).2 hf).mp,
+    map_pow, map_natCast]
 
 variable {p n} in
 /-- The standard lattice is the only lattice in the bounded subfunctor of bound `N = 0`, i.e. the

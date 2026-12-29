@@ -75,7 +75,7 @@ theorem exists_mem_matsOfSize_of_isFloorNear (hj : j ≤ ϱ) (hp : Γ.IsHead j p
   rw [h_comm, ← mul_assoc] at h_box'
   refine ⟨σ, hσ, ?_⟩
   rw [h_comm]
-  refine GramSize.IsHead.mem_matsOfSize_of_splitWeylElement Γ.toGramSize hT F.isUnit_gram hj hp
+  refine GramSize.IsHead.mem_matsOfSize_of_splitWeylElement Γ.toGramSize hT F.isUnit hj hp
     hη (Γ.mem_matsOfSize_of_mem_box h_box')
     (conj_mem_unipotentBelow_of_mem_floorFixingSubgroup hσ hν) (Γ.mem_matsOfSize_of_mem_box ?_)
   simpa [mul_assoc] using h_box
@@ -99,7 +99,7 @@ theorem lengthsDifferLe_of_mem_besselU {u v : unitaryGroupOf (splitGram ϱ T)}
       fun b hb ↦ ?_)
     rw [← hω b hb, GramSize.star_splitFrameVec_dotProduct_splitGram_mulVec hb]
   · have h_inv : ⟪(v * y)⁻¹⟫ ∈ Γ.matsOfSize 5 :=
-      Γ.inv_mem_matsOfSize_of_mem_unitaryGroupOf (isUnit_splitGram ϱ F.isUnit_gram)
+      Γ.inv_mem_matsOfSize_of_mem_unitaryGroupOf (isUnit_splitGram ϱ F.isUnit)
         (v * y).property (Γ.mem_matsOfSize_of_mem_box hy)
     have h := Γ.mulVec_mem_vecsOfSize (Γ.mul_mem_matsOfSize h_inv h_close)
       (GramSize.lengthLeAt_iff.1 hω_len)
@@ -136,7 +136,7 @@ theorem inv_level_smul_sub_one_mem_matsOfSize_of_forall_stableProducts
     (GramSize.isBalanced_iff.1 (Γ.isBalanced_of_isFloorNear hz (a := ⟨a, ha⟩) ha)).1
   have h := GramSize.smul_sub_one_mem_matsOfSize_of_forall_stableProducts (S := Γ.toGramSize)
     (e := GramSize.splitFrameVec A ϱ κ) (C := F.closePairs) (ρ := F.level) (i := 1) (k := 1)
-    (m := 5) (isHermitian_hyperbolicGram hT) (isUnit_splitGram ϱ F.isUnit_gram) x.property
+    (m := 5) (isHermitian_hyperbolicGram hT) (isUnit_splitGram ϱ F.isUnit) x.property
     y.property F.star_level Γ.level_mem_ofSize (j := ϱ)
     (fun b _ c _ ↦ GramSize.star_splitFrameVec_dotProduct_splitGram_mulVec_splitFrameVec b c)
     (fun ω₁ ω₂ hω ↦ ⟨Γ.fst_mem_vecsOfSize hω, Γ.inv_level_smul_sub_mem_vecsOfSize hω⟩)

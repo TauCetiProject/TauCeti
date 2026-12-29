@@ -98,11 +98,8 @@ private theorem isPullback_translationAction :
       γ[(quotientSpec H I).X,(Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of R))]
       (snd _ _) (representedQuotientProjection H I e) (representedQuotientProjection H I e) := by
   rw [translationAction_smul]
-  refine (isPullback_mul_inv_iff_isPullback_mul _ _).2 ?_
-  have h := lift_comp_representedQuotientRightAction H I (fst _ _) (snd _ _)
-  rw [lift_fst_snd, Category.id_comp] at h
-  rw [← h]
-  exact isPullback_representedQuotientTorsor H I e
+  exact (isPullback_mul_inv_iff_isKernelPair_rightTranslationAlong _ _).2
+    (isPullback_representedQuotientTorsor H I e)
 
 /-- Let `X` represent the fppf quotient `G/N`. The base change of `N` to `X` acts on `G` over `X`
 from the left by right translation, `n • g = g * n⁻¹`
@@ -158,13 +155,15 @@ affine. -/
 instance isAffineHom_representedQuotientProjection_left :
     IsAffineHom (representedQuotientProjection H I e).left :=
   letI := representedQuotientTorsorModObj H I e
-  GroupScheme.isAffineHom_of_isTorsor (isTorsor_representedQuotientProjection H I e le_rfl)
+  GroupScheme.isAffineHom_of_isTorsor Scheme.fppfTopology_le_fpqcTopology
+    (isTorsor_representedQuotientProjection H I e le_rfl)
 
 /-- The projection onto the represented quotient by a flat closed subgroup is flat. -/
 instance flat_representedQuotientProjection_left [Flat (quotientSpec H I).X.hom] :
     Flat (representedQuotientProjection H I e).left :=
   letI := representedQuotientTorsorModObj H I e
-  GroupScheme.flat_of_isTorsor (isTorsor_representedQuotientProjection H I e le_rfl)
+  GroupScheme.flat_of_isTorsor Scheme.fppfTopology_le_fpqcTopology
+    (isTorsor_representedQuotientProjection H I e le_rfl)
 
 /-- The projection onto the represented quotient by a closed subgroup locally of finite presentation
 is locally of finite presentation. -/
@@ -172,14 +171,15 @@ instance locallyOfFinitePresentation_representedQuotientProjection_left
     [LocallyOfFinitePresentation (quotientSpec H I).X.hom] :
     LocallyOfFinitePresentation (representedQuotientProjection H I e).left :=
   letI := representedQuotientTorsorModObj H I e
-  GroupScheme.locallyOfFinitePresentation_of_isTorsor
+  GroupScheme.locallyOfFinitePresentation_of_isTorsor Scheme.fppfTopology_le_fpqcTopology
     (isTorsor_representedQuotientProjection H I e le_rfl)
 
 /-- The projection onto the represented quotient by a smooth closed subgroup is smooth. -/
 instance smooth_representedQuotientProjection_left [Smooth (quotientSpec H I).X.hom] :
     Smooth (representedQuotientProjection H I e).left :=
   letI := representedQuotientTorsorModObj H I e
-  GroupScheme.smooth_of_isTorsor (isTorsor_representedQuotientProjection H I e le_rfl)
+  GroupScheme.smooth_of_isTorsor Scheme.fppfTopology_le_fpqcTopology
+    (isTorsor_representedQuotientProjection H I e le_rfl)
 
 end
 

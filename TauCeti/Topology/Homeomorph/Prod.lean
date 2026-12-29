@@ -16,7 +16,9 @@ For `t : Set Y`, the subspace `Prod.snd ⁻¹' t` of `X × Y` is homeomorphic to
 which is not syntactically a preimage.
 
 The file also records the first coordinate of the inverse of Mathlib's `Homeomorph.prodUnique`
-(`Homeomorph.prodUnique_symm_apply_fst`), for which Mathlib generates only the second coordinate.
+(`Homeomorph.prodUnique_symm_apply_fst`), for which Mathlib generates only the second coordinate,
+and the values of Mathlib's `Homeomorph.prodAssoc` and of its inverse
+(`Homeomorph.prodAssoc_apply`, `Homeomorph.prodAssoc_symm_apply`).
 
 Finally, a family of equivalences `e₂ x : Y ≃ Z` whose evaluation and inverse evaluation are jointly
 continuous in `(x, y)` gives the shear homeomorphism `(x, y) ↦ (e₁ x, e₂ x y)`
@@ -28,6 +30,16 @@ continuous in `(x, y)` gives the shear homeomorphism `(x, y) ↦ (e₁ x, e₂ x
 namespace Homeomorph
 
 variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
+
+/-- The subspace `Prod.fst ⁻¹' s` of `X × Y` is homeomorphic to `s × Y`. -/
+@[simps]
+def Set.preimageFst (s : Set X) : ↥(Prod.fst ⁻¹' s : Set (X × Y)) ≃ₜ s × Y where
+  toFun z := (⟨z.val.1, z.property⟩, z.val.2)
+  invFun z := ⟨(z.1.val, z.2), z.1.property⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
+  continuous_toFun := by fun_prop
+  continuous_invFun := by fun_prop
 
 /-- The subspace `Prod.snd ⁻¹' t` of `X × Y` is homeomorphic to `X × t`. -/
 @[simps]
@@ -49,6 +61,18 @@ theorem Set.subtypeVal_comp_preimageSnd_symm {t : Set Y} :
 identity. -/
 @[simp]
 theorem prodUnique_symm_apply_fst [Unique Y] (x : X) : ((prodUnique X Y).symm x).1 = x :=
+  rfl
+
+/-- The homeomorphism `(X × Y) × Z ≃ₜ X × (Y × Z)` reassociates the coordinates. -/
+@[simp]
+theorem prodAssoc_apply {Z : Type*} [TopologicalSpace Z] (p : (X × Y) × Z) :
+    prodAssoc X Y Z p = (p.1.1, p.1.2, p.2) :=
+  rfl
+
+/-- The inverse of `(X × Y) × Z ≃ₜ X × (Y × Z)` reassociates the coordinates. -/
+@[simp]
+theorem prodAssoc_symm_apply {Z : Type*} [TopologicalSpace Z] (p : X × Y × Z) :
+    (prodAssoc X Y Z).symm p = ((p.1, p.2.1), p.2.2) :=
   rfl
 
 section prodShear

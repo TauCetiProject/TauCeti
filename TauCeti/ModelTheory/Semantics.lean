@@ -20,7 +20,12 @@ the same realization under two valuations that agree on its free variables
 `BoundedFormula.freeVarFinset`; it is derived from Mathlib's
 `BoundedFormula.realize_restrictFreeVar'`. In particular, changing a valuation at a variable that
 is not free does not change the realization
-(`FirstOrder.Language.BoundedFormula.realize_update_of_notMem_freeVarFinset`).
+(`FirstOrder.Language.BoundedFormula.realize_update_of_notMem_freeVarFinset`), and a formula with
+free variables in `α ⊕ β` keeps its realization when its free variables of `α` are restricted to
+the finitely many that occur free in it
+(`FirstOrder.Language.BoundedFormula.restrictFreeVarLeft`,
+`FirstOrder.Language.BoundedFormula.realize_restrictFreeVarLeft`): statements about formulas
+with parameters indexed by a finite type extend to arbitrary parameter types.
 
 `FirstOrder.Language.Term.realize_liftAt_self` and
 `FirstOrder.Language.Term.realize_liftAt_one_snoc` simplify the realization of a term lifted past
@@ -49,6 +54,14 @@ as realization at some tuple.
 
 `FirstOrder.Language.Sentence.realize_ex_bdEqual_self_iff` says that a sentence `∃ x, t = t`,
 such as `∃ x, x = x`, holds exactly in the nonempty structures.
+`FirstOrder.Language.Sentence.realize_cardGe_two_iff` says that Mathlib's sentence
+`Sentence.cardGe L 2`, asserting two distinct elements, holds exactly in the nontrivial structures.
+
+`FirstOrder.Language.Formula.exists_forall_realize_of_forall_realize_imp` transfers finite
+satisfiability: if every formula true at a tuple `a` is true at a tuple `b`, then finitely many
+formulas in further variables that have a common solution over `a` have one over `b`. This is how
+partial types with parameters move along elementary embeddings and along embeddings of
+substructures into models of a theory with quantifier elimination.
 -/
 
 public section
@@ -143,6 +156,38 @@ theorem realize_update_of_notMem_freeVarFinset [DecidableEq α] {n : ℕ}
   realize_congr_freeVarFinset (fun x hx => Function.update_of_ne
     (fun hxa : x = a => ha (hxa ▸ hx)) m v) xs
 
+section RestrictFreeVarLeft
+
+variable {β : Type*} [DecidableEq α] [DecidableEq β]
+
+/-- The bounded formula `φ` with free variables in `α ⊕ β`, its free variables of `α` restricted to
+those that occur free in it, `φ.freeVarFinset.toLeft`, which form a finite type; the free variables
+of `β` are kept. It is the analogue, for an arbitrary type `α`, of the restriction to finitely many
+parameters that Mathlib builds inline in the proof of `Set.definable_iff_finitely_definable`. -/
+def restrictFreeVarLeft {n : ℕ} (φ : L.BoundedFormula (α ⊕ β) n) :
+    L.BoundedFormula (φ.freeVarFinset.toLeft ⊕ β) n :=
+  φ.restrictFreeVar fun
+    | ⟨.inl a, ha⟩ => .inl ⟨a, Finset.mem_toLeft.2 ha⟩
+    | ⟨.inr b, _⟩ => .inr b
+
+/-- Restricting the free variables of `α` of a bounded formula to those that occur free in it does
+not change its realization. -/
+@[simp]
+theorem realize_restrictFreeVarLeft {n : ℕ} (φ : L.BoundedFormula (α ⊕ β) n) (v : α → M)
+    (w : β → M) (xs : Fin n → M) :
+    φ.restrictFreeVarLeft.Realize (Sum.elim (v ∘ (↑)) w) xs ↔ φ.Realize (Sum.elim v w) xs :=
+  realize_restrictFreeVar _ fun | ⟨.inl _, _⟩ => rfl | ⟨.inr _, _⟩ => rfl
+
+/-- Restricting the free variables of `α` of a formula to those that occur free in it does not
+change its realization. -/
+@[simp]
+theorem _root_.FirstOrder.Language.Formula.realize_restrictFreeVarLeft
+    (φ : L.Formula (α ⊕ β)) (v : α → M) (w : β → M) :
+    Formula.Realize φ.restrictFreeVarLeft (Sum.elim (v ∘ (↑)) w) ↔ φ.Realize (Sum.elim v w) :=
+  BoundedFormula.realize_restrictFreeVarLeft φ v w default
+
+end RestrictFreeVarLeft
+
 end BoundedFormula
 
 /-- A formula `∀'φ`, with `φ` in one bound variable, holds exactly when `φ` holds at every value
@@ -193,6 +238,23 @@ the nonempty structures. The case `t = x` is the sentence `∃ x, x = x`. -/
 theorem Sentence.realize_ex_bdEqual_self_iff {L : Language} {M : Type*} [L.Structure M]
     (t : L.Term (Empty ⊕ Fin 1)) : M ⊨ (∃' (t =' t) : L.Sentence) ↔ Nonempty M := by
   simp [Sentence.Realize, Formula.Realize]
+
+/-- The sentence `Sentence.cardGe L 2`, asserting that there are two distinct elements, holds
+exactly in the nontrivial structures. -/
+theorem Sentence.realize_cardGe_two_iff {L : Language} {M : Type*} [L.Structure M] :
+    M ⊨ Sentence.cardGe L 2 ↔ Nontrivial M := by
+  rw [Sentence.realize_cardGe, Nat.cast_ofNat, Cardinal.two_le_iff_one_lt,
+    Cardinal.one_lt_iff_nontrivial]
+
+/-- If every formula true at `a : α → M` is true at `b : α → N`, then every finite set of formulas
+in the further variables `γ` that is realized together over `a` is realized together over `b`. -/
+theorem Formula.exists_forall_realize_of_forall_realize_imp {L : Language} {α γ M N : Type*}
+    [L.Structure M] [L.Structure N] [Finite γ] {a : α → M} {b : α → N}
+    (hab : ∀ φ : L.Formula α, φ.Realize a → φ.Realize b) (s : Finset (L.Formula (α ⊕ γ)))
+    (hs : ∃ x : γ → M, ∀ φ ∈ s, φ.Realize (Sum.elim a x)) :
+    ∃ y : γ → N, ∀ φ ∈ s, φ.Realize (Sum.elim b y) := by
+  -- Apply `hab` to the existential closure of the conjunction of `s`.
+  simpa using hab ((Formula.iInf fun φ : s => (φ : L.Formula (α ⊕ γ))).iExs γ) (by simpa using hs)
 
 end Language
 

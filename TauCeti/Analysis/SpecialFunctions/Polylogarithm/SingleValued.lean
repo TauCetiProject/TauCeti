@@ -9,9 +9,14 @@ public import Mathlib.Topology.Compactification.OnePoint.Basic
 public import TauCeti.Analysis.SpecialFunctions.Polylogarithm.BernoulliCoeff
 public import TauCeti.Analysis.SpecialFunctions.Polylogarithm.BlochWigner
 import Mathlib.NumberTheory.LSeries.Dirichlet
+import TauCeti.Algebra.BigOperators.Intervals
+import TauCeti.Analysis.Complex.SlitPlane
+import TauCeti.Analysis.InnerProductSpace.NormPow
 import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Boundary
 import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Conj
+import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Continuity
 import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Distribution
+import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Holomorphy
 import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Inversion
 import TauCeti.RingTheory.RootsOfUnity.Basic
 
@@ -27,9 +32,10 @@ where `cₖ = 2^k Bₖ / k!` are the Bernoulli coefficients `TauCeti.Polylog.ber
 boundary values on the cut `(1, ∞)`), and the parity projection `πₙ` is the real part for odd `n`
 and the imaginary part for even `n`. Although each `Liⱼ` is many-valued, Zagier showed that this
 combination does not depend on the branch chosen, so that `Lₙ` is real analytic on `ℂ ∖ {0, 1}`,
-across the cut, and continuous on the Riemann sphere; these analytic properties are not proved in
-this file, and the functional equations below do not use them. The family supplies the real
-regulators of odd and even weight; in weight two it is the Bloch–Wigner dilogarithm.
+across the cut, and continuous on the Riemann sphere. This file proves the real analyticity, from
+the functional equations below; branch independence and continuity on the sphere are not proved
+here. The family supplies the real regulators of odd and even weight; in weight two it is the
+Bloch–Wigner dilogarithm.
 
 This file defines `Lₙ` (`TauCeti.Polylog.singleValued`) by the displayed finite sum at every point
 of `ℂ`, and its extension `TauCeti.Polylog.singleValuedSphere` to the Riemann sphere
@@ -60,6 +66,10 @@ Distribution `Lₙ(z^m) = m^{n - 1} ∑_j Lₙ(ζ^j z)` follows termwise from di
 principal polylogarithms with their lower boundary values, since `log |z^m| = m log |z|`. At an
 `m`-th root of unity only the term `k = 0` survives.
 
+Off the closed ray `[1, ∞)` every principal `Liⱼ` is holomorphic, so `Lₙ` is real analytic there
+except possibly at `0`. Inversion exchanges the cut `(1, ∞)` with the interval `(0, 1)`, and so
+carries real analyticity to the points of the cut.
+
 The definition is meant for `n ≥ 2`. In weight one the truncated sum is `-log |1 - z|`, which is
 neither `log |z|` nor Zagier's `P₁(z) = log |z| / 2 - log |1 - z|`, whose extra term `k = n` (with
 the auxiliary convention `Li₀ = -1/2`) has vanishing projection in every weight `n ≥ 2`; in weight
@@ -69,6 +79,9 @@ zero the sum is empty.
 
 * `TauCeti.Polylog.singleValued`: Zagier's single-valued polylogarithm `Lₙ : ℂ → ℝ`.
 * `TauCeti.Polylog.singleValuedSphere`: its extension to `OnePoint ℂ` by `Lₙ(∞) = 0`.
+* `TauCeti.Polylog.parityProj`, `TauCeti.Polylog.bernoulliSum`: the parity projection `πₙ` and the
+  Bernoulli sum, with `Lₙ = πₙ ∘ (∑_{k < n} cₖ Li_{n - k} log^k |·|)`
+  (`TauCeti.Polylog.singleValued_eq_parityProj`).
 
 ## Main results
 
@@ -93,6 +106,18 @@ zero the sum is empty.
 * `TauCeti.Polylog.singleValued_distribution_of_isPrimitiveRoot`,
   `TauCeti.Polylog.singleValued_distribution`: `Lₙ(z^m) = m^{n - 1} ∑_{j < m} Lₙ(ζ^j z)` for
   every `z`, `m ≥ 1` and `n ≠ 1`.
+* `TauCeti.Polylog.analyticAt_singleValued`, `TauCeti.Polylog.analyticOnNhd_singleValued`: `Lₙ` is
+  real analytic on `ℂ ∖ {0, 1}`, the points of the cut `(1, ∞)` included; in weight two,
+  `TauCeti.Polylog.analyticAt_blochWigner`.
+
+* `TauCeti.Polylog.hasFDerivAt_singleValued` and `TauCeti.Polylog.fderiv_singleValued` give the
+  real derivative on `ℂ ∖ {0, 1}` and its value in any direction. On the cut `(1, ∞)` use the
+  principal lower values for the full differential. For continued values, use a single lift
+  for all weights as in `TauCeti.Polylog.fderiv_singleValued_proj` in `BranchIndependence`.
+  The differential is independent of that lift. The formulas include the empty sum in
+  weight zero and the derivative of `-log |1 - z|` in weight one.
+* `TauCeti.Polylog.fderiv_singleValued_three` expresses the trilogarithm differential through
+  the single-valued dilogarithm and real logarithms.
 
 ## References
 
@@ -100,7 +125,9 @@ zero the sum is empty.
   in *Arithmetic Algebraic Geometry* (Texel, 1989), Progress in Mathematics 89,
   Birkhäuser (1991), pp. 391–430, §7, (33), p. 413, and p. 414.
 * Joseph Oesterlé, *Polylogarithmes*, Séminaire Bourbaki, exposé 762, Astérisque 216 (1993),
-  §3.1, (18)–(19), p. 57, and §3.2, (20)–(24), pp. 57–58.
+  §3.1, (18)–(19), p. 57, §3.2, (20)–(24), pp. 57–58, and §3.3, (27)–(28), p. 58.
+* Alexander B. Goncharov, *Explicit regulator maps on polylogarithmic motivic complexes*,
+  arXiv:math/0003086, §4, Proposition 4.1 and Lemma 4.2.
 * Alexander B. Goncharov and Daniil Rudenko, *Motivic correlators, cluster varieties and Zagier's
   conjecture on ζ_F(4)*, arXiv:1803.08585, §1.1, (1), p. 3.
 -/
@@ -130,6 +157,49 @@ theorem singleValued_def (n : ℕ) (z : ℂ) :
         (bernoulliCoeff k : ℂ) * polylog ((n : ℤ) - k) z * (Real.log ‖z‖ : ℂ) ^ k
       if Odd n then w.re else w.im :=
   (rfl)
+
+/-- Zagier's parity projection `πₙ : ℂ →L[ℝ] ℝ`: the real part in odd weight `n`, the imaginary
+part in even weight `n`. As a continuous `ℝ`-linear map it is additive, commutes with finite sums
+and real scalars, and is continuous, through the generic `ContinuousLinearMap` API. -/
+noncomputable def parityProj (n : ℕ) : ℂ →L[ℝ] ℝ :=
+  if Odd n then Complex.reCLM else Complex.imCLM
+
+/-- Evaluating the parity projection. -/
+theorem parityProj_apply (n : ℕ) (w : ℂ) : parityProj n w = if Odd n then w.re else w.im := by
+  unfold parityProj
+  split_ifs <;> simp only [Complex.reCLM_apply, Complex.imCLM_apply]
+
+/-- In odd weight the parity projection is the real part. -/
+@[simp]
+theorem parityProj_of_odd {n : ℕ} (hn : Odd n) (w : ℂ) : parityProj n w = w.re := by
+  simp [parityProj_apply, hn]
+
+/-- In even weight the parity projection is the imaginary part. -/
+@[simp]
+theorem parityProj_of_even {n : ℕ} (hn : Even n) (w : ℂ) : parityProj n w = w.im := by
+  simp [parityProj_apply, Nat.not_odd_iff_even.mpr hn]
+
+/-- The parity projection commutes with multiplication by a real number. -/
+@[simp]
+theorem parityProj_ofReal_mul (n : ℕ) (r : ℝ) (w : ℂ) :
+    parityProj n ((r : ℂ) * w) = r * parityProj n w := by
+  rw [← Complex.real_smul, map_smul, smul_eq_mul]
+
+/-- The complex Bernoulli sum `∑_{k < n} cₖ Li_{n - k}(z) log^k |z|` of the principal
+polylogarithms, whose parity projection is `Lₙ(z)` (`singleValued_eq_parityProj`). -/
+noncomputable def bernoulliSum (n : ℕ) (z : ℂ) : ℂ :=
+  ∑ k ∈ range n, (bernoulliCoeff k : ℂ) * polylog ((n : ℤ) - k) z * (Real.log ‖z‖ : ℂ) ^ k
+
+/-- Unfolding the Bernoulli sum. -/
+theorem bernoulliSum_def (n : ℕ) (z : ℂ) :
+    bernoulliSum n z =
+      ∑ k ∈ range n, (bernoulliCoeff k : ℂ) * polylog ((n : ℤ) - k) z * (Real.log ‖z‖ : ℂ) ^ k :=
+  (rfl)
+
+/-- `Lₙ(z)` is the parity projection `πₙ` of the Bernoulli sum. -/
+theorem singleValued_eq_parityProj (n : ℕ) (z : ℂ) :
+    singleValued n z = parityProj n (bernoulliSum n z) := by
+  rw [singleValued_def, parityProj_apply, bernoulliSum_def]
 
 /-- In odd weight, `Lₙ(z)` is the real part of the Bernoulli sum. -/
 theorem singleValued_of_odd {n : ℕ} (hodd : Odd n) (z : ℂ) :
@@ -272,15 +342,6 @@ theorem singleValued_two_eq_blochWigner (z : ℂ) : singleValued 2 z = blochWign
 
 /-! ### Conjugation, inversion and distribution -/
 
-/-- The complex Bernoulli sum `∑_{k < n} cₖ Li_{n - k}(z) log^k |z|` whose parity projection is
-`Lₙ(z)`. -/
-private noncomputable def bernoulliSum (n : ℕ) (z : ℂ) : ℂ :=
-  ∑ k ∈ range n, (bernoulliCoeff k : ℂ) * polylog ((n : ℤ) - k) z * (Real.log ‖z‖ : ℂ) ^ k
-
-private theorem singleValued_eq_bernoulliSum (n : ℕ) (z : ℂ) :
-    singleValued n z = if Odd n then (bernoulliSum n z).re else (bernoulliSum n z).im :=
-  (rfl)
-
 /-- **Conjugation parity**: `Lₙ(conj z) = (-1)^{n - 1} Lₙ(z)` for every `z ∈ ℂ` and every weight
 `n`, including the cut `(1, ∞)`. -/
 @[simp]
@@ -291,7 +352,8 @@ theorem singleValued_conj (n : ℕ) (z : ℂ) :
   · have hS : bernoulliSum n (conj z) = conj (bernoulliSum n z) := by
       simp only [bernoulliSum, map_sum, map_mul, map_pow, Complex.conj_ofReal, map_ratCast,
         Complex.norm_conj, polylog_conj _ (Or.inr hz)]
-    rw [singleValued_eq_bernoulliSum, singleValued_eq_bernoulliSum, hS]
+    rw [singleValued_eq_parityProj, singleValued_eq_parityProj, hS, parityProj_apply,
+      parityProj_apply]
     obtain _ | n := n
     · simp [bernoulliSum]
     rcases Nat.even_or_odd n with hn | hn
@@ -333,11 +395,8 @@ private theorem singleValued_add_neg_one_pow_mul_inv_of_not_mem {n : ℕ} (hn : 
   dsimp only at hv
   rw [← key] at hv
   have hreal : (-1 : ℂ) ^ n = (((-1 : ℝ) ^ n : ℝ) : ℂ) := by norm_num
-  rw [singleValued_eq_bernoulliSum, singleValued_eq_bernoulliSum]
-  rw [hreal] at hv
-  split_ifs at hv ⊢
-  · rwa [Complex.add_re, Complex.re_ofReal_mul] at hv
-  · rwa [Complex.add_im, Complex.im_ofReal_mul] at hv
+  rw [← parityProj_apply, hreal, map_add, parityProj_ofReal_mul] at hv
+  rwa [singleValued_eq_parityProj, singleValued_eq_parityProj]
 
 /-- **Inversion**: in every weight `n ≠ 1` and for every `z ∈ ℂ`, `Lₙ(z) + (-1)^n Lₙ(1/z) = 0`,
 so `L₂(1/z) = -L₂(z)` and `L₃(1/z) = L₃(z)`. At `0` it holds with `0⁻¹ = 0`. In weight one it
@@ -429,10 +488,7 @@ theorem singleValued_distribution_of_isPrimitiveRoot {n : ℕ} (hn : n ≠ 1) {m
         mul_sum, sum_mul]
       refine sum_congr rfl fun j _ ↦ ?_
       ring
-  simp only [singleValued_eq_bernoulliSum, key]
-  split_ifs
-  · rw [Complex.re_ofReal_mul, Complex.re_sum]
-  · rw [Complex.im_ofReal_mul, Complex.im_sum]
+  simp only [singleValued_eq_parityProj, key, parityProj_ofReal_mul, map_sum]
 
 /-- **Distribution** over the standard `m`-th roots of unity: in every weight `n ≠ 1`, for `0 < m`
 and every `z ∈ ℂ`, `Lₙ(z^m) = m^{n - 1} ∑_{j < m} Lₙ(e^{2πij/m} z)`. -/
@@ -453,6 +509,197 @@ example : singleValued 3 1 = 4 * (singleValued 3 1 + singleValued 3 (-1)) := by
     (IsPrimitiveRoot.neg_one_iff.mpr (by norm_num : (2 : ℂ) ≠ 0)) two_ne_zero 1
   norm_num [Finset.sum_range_succ] at h
   exact h
+
+/-! ### Real analyticity -/
+
+/-- Off the cut `[1, ∞)` and away from `0`, `Lₙ` is real analytic, as a polynomial in holomorphic
+functions and `log |z|`. -/
+private theorem analyticAt_singleValued_of_one_sub_mem_slitPlane (n : ℕ) {z : ℂ} (hz₀ : z ≠ 0)
+    (hz : 1 - z ∈ Complex.slitPlane) : AnalyticAt ℝ (singleValued n) z := by
+  have hlog' : AnalyticAt ℝ (fun w : ℂ ↦ Real.log ‖w‖) z := by
+    simpa using (contDiffAt_log_norm_sub (n := ⊤) hz₀).analyticAt
+  have hlog : AnalyticAt ℝ (fun w : ℂ ↦ (Real.log ‖w‖ : ℂ)) z :=
+    (Complex.ofRealCLM.analyticAt _).comp hlog'
+  have hsum : AnalyticAt ℝ (bernoulliSum n) z := by
+    rw [funext (bernoulliSum_def n)]
+    exact Finset.analyticAt_fun_sum _ fun k _ ↦
+      (analyticAt_const.mul (analyticAt_polylog _ hz).restrictScalars).mul (hlog.pow k)
+  rw [funext (singleValued_eq_parityProj n)]
+  exact ((parityProj n).analyticAt _).comp hsum
+
+/-- **Real analyticity of Zagier's single-valued polylogarithms.** `Lₙ` is real analytic at every
+`z ≠ 0, 1`, the points of the cut `(1, ∞)` included, where the principal `Liₙ` jumps. At `0` it need
+not be: `L₂` is not differentiable there. -/
+theorem analyticAt_singleValued (n : ℕ) {z : ℂ} (hz₀ : z ≠ 0) (hz₁ : z ≠ 1) :
+    AnalyticAt ℝ (singleValued n) z := by
+  by_cases hz : 1 - z ∈ Complex.slitPlane
+  · exact analyticAt_singleValued_of_one_sub_mem_slitPlane n hz₀ hz
+  obtain rfl | hn := eq_or_ne n 1
+  · -- In weight one `L₁(z) = -log |1 - z|`, with no cut at all.
+    have h : AnalyticAt ℝ (fun w : ℂ ↦ -Real.log ‖w - 1‖) z :=
+      (contDiffAt_log_norm_sub (n := ⊤) hz₁).analyticAt.neg
+    refine h.congr (.of_forall fun w ↦ ?_)
+    simp [singleValued_def, norm_sub_rev w 1, Complex.log_re]
+  -- In the other weights use `Lₙ(z) = (-1)^(n - 1) Lₙ(1/z)`, where `1/z ∈ (0, 1)` is off the cut.
+  have hz' : 1 - z⁻¹ ∈ Complex.slitPlane := by
+    rw [one_sub_inv_mem_slitPlane_iff]
+    rintro ⟨t, ht, rfl⟩
+    refine hz ((Complex.one_sub_mem_slitPlane_iff _).mpr ⟨.inr ?_, hz₁⟩)
+    simpa using ht.2
+  have hinv : AnalyticAt ℂ (fun w : ℂ ↦ w⁻¹) z := analyticAt_inv hz₀
+  have h := (analyticAt_singleValued_of_one_sub_mem_slitPlane n (inv_ne_zero hz₀) hz').comp
+    (hinv.restrictScalars (𝕜 := ℝ))
+  refine (analyticAt_const (v := (-1 : ℝ) ^ (n - 1)).mul h).congr (.of_forall fun w ↦ ?_)
+  simpa using (singleValued_inv_eq hn w⁻¹).symm
+
+/-- `Lₙ` is real analytic on `ℂ ∖ {0, 1}`, across the classical cut `(1, ∞)`. -/
+theorem analyticOnNhd_singleValued (n : ℕ) : AnalyticOnNhd ℝ (singleValued n) {0, 1}ᶜ :=
+  fun _ hz ↦ analyticAt_singleValued n (fun h ↦ hz (.inl h)) fun h ↦ hz (.inr h)
+
+/-- The Bloch–Wigner function is real analytic at every `z ≠ 0, 1`, the points of the cut `(1, ∞)`
+included. -/
+theorem analyticAt_blochWigner {z : ℂ} (hz₀ : z ≠ 0) (hz₁ : z ≠ 1) :
+    AnalyticAt ℝ blochWigner z := by
+  rw [← funext singleValued_two_eq_blochWigner]
+  exact analyticAt_singleValued 2 hz₀ hz₁
+
+/-! ### Real differentials -/
+
+open Filter Topology
+
+/-- The real linear map obtained by differentiating the Bernoulli sum at `z`.
+For `k < n`, `L k` is the value of the weight `n - k` term and `a k` its Euler derivative.
+The first sum differentiates the polylogarithms and the second the powers of `log ‖z‖`. -/
+noncomputable def singleValuedDifferential (n : ℕ) (z : ℂ) (L a : ℕ → ℂ) : ℂ →L[ℝ] ℝ :=
+  let q := z⁻¹ • ContinuousLinearMap.id ℝ ℂ
+  (parityProj n).comp
+    ((∑ k ∈ range n, ((bernoulliCoeff k : ℂ) * a k * (Real.log ‖z‖ : ℂ) ^ k) • q) +
+      ∑ k ∈ Icc 1 (n - 1), ((k : ℂ) * (bernoulliCoeff k : ℂ) * L k *
+        (Real.log ‖z‖ : ℂ) ^ (k - 1)) • Complex.ofRealCLM.comp (Complex.reCLM.comp q))
+
+/-- Evaluate the differential of the Bernoulli sum in direction `v`. -/
+@[simp]
+theorem singleValuedDifferential_apply (n : ℕ) (z : ℂ) (L a : ℕ → ℂ) (v : ℂ) :
+    singleValuedDifferential n z L a v = parityProj n
+      ((∑ k ∈ range n, (bernoulliCoeff k : ℂ) * a k * (Real.log ‖z‖ : ℂ) ^ k * (v / z)) +
+        ∑ k ∈ Icc 1 (n - 1), (k : ℂ) * (bernoulliCoeff k : ℂ) * L k *
+          (Real.log ‖z‖ : ℂ) ^ (k - 1) * ((v / z).re : ℂ)) := by
+  simp [singleValuedDifferential, sum_apply, inv_mul_eq_div]
+
+/-- Differentiate a local Bernoulli expression. The term indexed by `k` uses `f k` of
+weight `n - k`, with Euler derivative `a k` at the point in question. -/
+theorem hasFDerivAt_singleValued_of_eventuallyEq (n : ℕ) {z : ℂ} (hz : z ≠ 0)
+    (f : ℕ → ℂ → ℂ) (a : ℕ → ℂ)
+    (he : ∀ᶠ w in 𝓝 z, singleValued n w = parityProj n
+      (∑ k ∈ range n, (bernoulliCoeff k : ℂ) * f k w * (Real.log ‖w‖ : ℂ) ^ k))
+    (hd : ∀ k < n, HasDerivAt (f k) (a k / z) z) :
+    HasFDerivAt (singleValued n) (singleValuedDifferential n z (fun k ↦ f k z) a) z := by
+  have hl : HasFDerivAt (fun w : ℂ ↦ (Real.log ‖w‖ : ℂ))
+      (Complex.ofRealCLM.comp ((‖z‖ ^ 2)⁻¹ • innerSL ℝ z)) z := by
+    simpa only [Function.comp_def, Complex.ofRealCLM_apply] using
+      Complex.ofRealCLM.hasFDerivAt.comp z (hasFDerivAt_log_norm_of_ne hz)
+  have ht (k : ℕ) (hk : k ∈ range n) :=
+    (((hd k (mem_range.mp hk)).hasFDerivAt.restrictScalars ℝ).const_mul
+      (bernoulliCoeff k : ℂ)).mul (hl.pow k)
+  have hs := HasFDerivAt.fun_sum ht
+  refine (((parityProj n).hasFDerivAt.comp z hs).congr_of_eventuallyEq he).congr_fderiv ?_
+  refine ContinuousLinearMap.ext fun v ↦ ?_
+  rw [ContinuousLinearMap.comp_apply, sum_apply, singleValuedDifferential_apply]
+  congr 1
+  -- The logarithmic derivative term at index zero vanishes.
+  cases n with
+  | zero => simp
+  | succ n =>
+    rw [Nat.succ_sub_one, ← sum_Icc_zero_eq_sum_Icc_one (by simp),
+      ← Nat.range_succ_eq_Icc_zero, ← sum_add_distrib]
+    refine sum_congr rfl fun k _ ↦ ?_
+    simp [Complex.inner, Complex.sq_norm, nsmul_eq_mul, div_eq_mul_inv]
+    ring
+
+/-- The real Fréchet derivative of `Lₙ` on `ℂ ∖ {0, 1}` in principal values.
+On the cut `(1, ∞)` the principal lower values give the full derivative. -/
+theorem hasFDerivAt_singleValued (n : ℕ) {z : ℂ} (hz₀ : z ≠ 0) (hz₁ : z ≠ 1) :
+    HasFDerivAt (singleValued n) (singleValuedDifferential n z
+      (fun k ↦ polylog ((n : ℤ) - k) z) (fun k ↦ polylog ((n : ℤ) - k - 1) z)) z := by
+  let D (w : ℂ) := singleValuedDifferential n w
+    (fun k ↦ polylog ((n : ℤ) - k) w) (fun k ↦ polylog ((n : ℤ) - k - 1) w)
+  have hoff (w : ℂ) (hw : w ≠ 0) (hs : 1 - w ∈ Complex.slitPlane) :
+      HasFDerivAt (singleValued n) (D w) w :=
+    hasFDerivAt_singleValued_of_eventuallyEq n hw (fun k ↦ polylog ((n : ℤ) - k))
+      (fun k ↦ polylog ((n : ℤ) - k - 1) w)
+      (.of_forall fun u ↦ by rw [singleValued_eq_parityProj, bernoulliSum_def])
+      (fun _ _ ↦ hasDerivAt_polylog _ hs hw)
+  by_cases hs : 1 - z ∈ Complex.slitPlane
+  · exact hoff z hz₀ hs
+  have him : z.im = 0 := by simpa using Complex.im_eq_zero_of_notMem_slitPlane hs
+  let s := {w : ℂ | w.im < 0}
+  have : (𝓝[s] z).NeBot := by
+    apply mem_closure_iff_nhdsWithin_neBot.mp
+    rw [Complex.closure_setOfPred_im_lt]
+    exact him.le
+  have hc := (analyticAt_singleValued n hz₀ hz₁).contDiffAt (n := 1)
+  refine (hc.differentiableAt one_ne_zero).hasFDerivAt.congr_fderiv ?_
+  refine ContinuousLinearMap.ext fun v ↦ ?_
+  have hD : ContinuousWithinAt (fun w ↦ D w v) s z := by
+    have hp (j : ℤ) : ContinuousWithinAt (polylog j) s z :=
+      (continuousWithinAt_polylog_im_nonpos j (.inl hz₁)).mono fun _ hw ↦ hw.out.le
+    have hl : ContinuousAt (fun w : ℂ ↦ Real.log ‖w‖) z :=
+      (hasFDerivAt_log_norm_of_ne hz₀).continuousAt
+    simp only [D, singleValuedDifferential_apply]
+    apply (parityProj n).continuous.continuousAt.comp_continuousWithinAt
+    apply ContinuousWithinAt.add <;> refine tendsto_finsetSum _ fun k _ ↦ ?_
+    · exact ((((hp _).const_mul _).mul (hl.ofReal.continuousWithinAt.pow _)).mul
+        (continuousWithinAt_const.div continuousWithinAt_id hz₀))
+    · exact ((((hp _).const_mul _).mul (hl.ofReal.continuousWithinAt.pow _)).mul
+        (continuousWithinAt_const.div continuousWithinAt_id hz₀).re.ofReal)
+  refine tendsto_nhds_unique_of_eventuallyEq
+    (((hc.continuousAt_fderiv one_ne_zero).clm_apply
+      (continuousAt_const (y := v))).continuousWithinAt (s := s)) hD ?_
+  filter_upwards [self_mem_nhdsWithin] with w hw
+  have hw' : w.im ≠ 0 := hw.out.ne
+  exact congrArg (· v) (hoff w (fun h ↦ hw' (by simp [h]))
+    (Complex.mem_slitPlane_iff.mpr (.inr (by simpa using hw')))).fderiv
+
+/-- **Real differential of Zagier's single-valued polylogarithm** at `z ∈ ℂ ∖ {0, 1}` in
+direction `v`, in terms of principal polylogarithms. At a point of the cut `(1, ∞)` the principal
+lower values give the full differential in every direction. -/
+theorem fderiv_singleValued (n : ℕ) {z : ℂ} (hz₀ : z ≠ 0) (hz₁ : z ≠ 1) (v : ℂ) :
+    fderiv ℝ (singleValued n) z v = parityProj n
+      ((∑ k ∈ range n, (bernoulliCoeff k : ℂ) * polylog ((n : ℤ) - k - 1) z *
+          (Real.log ‖z‖ : ℂ) ^ k * (v / z)) +
+        ∑ k ∈ Icc 1 (n - 1), (k : ℂ) * (bernoulliCoeff k : ℂ) * polylog ((n : ℤ) - k) z *
+          (Real.log ‖z‖ : ℂ) ^ (k - 1) * ((v / z).re : ℂ)) := by
+  rw [(hasFDerivAt_singleValued n hz₀ hz₁).fderiv, singleValuedDifferential_apply]
+
+/-- The real Fréchet derivative of the single-valued trilogarithm on `ℂ ∖ {0, 1}`,
+expressed through the single-valued dilogarithm and real logarithms. -/
+theorem hasFDerivAt_singleValued_three {z : ℂ} (hz₀ : z ≠ 0) (hz₁ : z ≠ 1) :
+    HasFDerivAt (singleValued 3)
+      ((-singleValued 2 z) • Complex.imCLM.comp (z⁻¹ • ContinuousLinearMap.id ℝ ℂ) +
+        (Real.log ‖z‖ * Real.log ‖1 - z‖ / 3) •
+          Complex.reCLM.comp (z⁻¹ • ContinuousLinearMap.id ℝ ℂ) +
+        (Real.log ‖z‖ ^ 2 / 3) •
+          Complex.reCLM.comp ((1 - z)⁻¹ • ContinuousLinearMap.id ℝ ℂ)) z := by
+  refine (hasFDerivAt_singleValued 3 hz₀ hz₁).congr_fderiv (ContinuousLinearMap.ext fun v ↦ ?_)
+  simp only [singleValuedDifferential_apply, add_apply, smul_apply, ContinuousLinearMap.comp_apply,
+    ContinuousLinearMap.id_apply, Complex.imCLM_apply, Complex.reCLM_apply, smul_eq_mul,
+    inv_mul_eq_div]
+  rw [singleValued_two_eq_blochWigner,
+    blochWigner_eq_im_polylog_two_sub_polylog_one_mul_log, ← div_mul_div_cancel₀' hz₀ (1 - z) v]
+  norm_num [sum_range_succ, parityProj_of_odd (by decide : Odd 3),
+    show Icc 1 (2 : ℕ) = {1, 2} by decide,
+    Complex.log_re, Complex.mul_re, Complex.mul_im, ← Complex.ofReal_pow]
+  ring
+
+/-- The differential of the single-valued trilogarithm away from `0` and `1`.
+The dilogarithm terms combine into `L₂`, including on the principal cut. -/
+theorem fderiv_singleValued_three {z : ℂ} (hz₀ : z ≠ 0) (hz₁ : z ≠ 1) (v : ℂ) :
+    fderiv ℝ (singleValued 3) z v =
+      -singleValued 2 z * (v / z).im +
+        Real.log ‖z‖ * Real.log ‖1 - z‖ / 3 * (v / z).re +
+        Real.log ‖z‖ ^ 2 / 3 * (v / (1 - z)).re := by
+  rw [(hasFDerivAt_singleValued_three hz₀ hz₁).fderiv]
+  simp [inv_mul_eq_div]
 
 /-! ### The Riemann sphere -/
 

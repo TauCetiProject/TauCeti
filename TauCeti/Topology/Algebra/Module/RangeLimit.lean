@@ -9,6 +9,8 @@ public import Mathlib.RingTheory.Finiteness.Cardinality
 public import Mathlib.Topology.Algebra.Module.Basic
 public import Mathlib.Topology.Algebra.TopologicallyNilpotent
 import Mathlib.LinearAlgebra.Pi
+import Mathlib.Topology.Algebra.Module.Compact
+import TauCeti.Topology.Algebra.TopologicallyNilpotent.CompactModule
 import TauCeti.Topology.Compactness.RangeLimit
 
 /-!
@@ -74,10 +76,9 @@ theorem iInf_range_pow_smul_id_eq_bot {R M : Type*} [CommSemiring R] [Topologica
     [CompactSpace R] [AddCommMonoid M] [Module R M] [Module.Finite R M] [TopologicalSpace M]
     [T2Space M] [ContinuousAdd M] [ContinuousSMul R M] {a : R} (ha : IsTopologicallyNilpotent a) :
     ⨅ n : ℕ, LinearMap.range (a ^ n • (LinearMap.id : M →ₗ[R] M)) = ⊥ := by
-  rw [← range_eq_iInf_range_of_tendsto _ 0 (antitone_nat_of_succ_le fun n ↦ ?_) fun x ↦ ?_,
-    LinearMap.range_zero]
-  · rintro _ ⟨x, rfl⟩
-    exact ⟨a • x, by simp [pow_succ, smul_smul, mul_comm]⟩
-  · simpa using ha.smul_const x
+  have := Module.Finite.compactSpace R M
+  refine (Submodule.eq_bot_iff _).2 fun x hx ↦ ha.eq_zero_of_forall_exists_eq_pow_smul fun n ↦ ?_
+  obtain ⟨y, hy⟩ := (Submodule.mem_iInf _).1 hx n
+  exact ⟨y, by simpa using hy.symm⟩
 
 end TauCeti

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Gauge.Basic
-public import TauCeti.CategoryTheory.Groupoid.ActionCategory.Map
+public import TauCeti.CategoryTheory.Groupoid.ActionCategory.Fiber
 
 /-!
 # The gauge groupoid of connections on the trivial torsor
@@ -34,6 +34,17 @@ family of base changes, an arrow is recovered from its base changes once its gau
 is: since base change is injective on connections, a point whose base changes carry the base
 changes of `A` to those of `A'` carries `A` to `A'`.
 
+A homomorphism `G → G'` of affine groups, represented by `φ : H' →ₐc[R] H`, induces a
+**change-of-group functor** `Derivation.GaugeGroupoid.mapDomain D φ`, which applies the
+differential to connections and the homomorphism to gauge transformations. An object of its
+homotopy fibre over a connection `A'` of `G'`, a **lift** of `A'`, is a connection `A` of `G`
+together with a gauge transformation from the image of `A` to `A'`. When the differential is
+bijective on `B`-valued tangent vectors, as for an isogeny with étale kernel, the isomorphism
+classes of lifts are the left cosets of the image of `G(B)` in `G'(B)`
+(`Derivation.GaugeGroupoid.isoClassesMapDomainFiberEquiv`), and the automorphism group of every
+lift is the kernel of `G(B) → G'(B)` (`Derivation.GaugeGroupoid.autMapDomainFiberEquiv`). These
+are lifts to the trivial `G`-torsor only.
+
 For `B = R⸨t⸩` and `D = d/dt`, this is the groupoid of connections `d + A dt` on the trivial
 `G`-torsor over the punctured formal disc, with the formal loop group `G(R⸨t⸩)` acting by gauge
 transformations.
@@ -48,6 +59,12 @@ transformations.
 * `Derivation.GaugeGroupoid.stabilizerMulEquivAut`: the stabilizer of `A` is the automorphism
   group of `A`.
 * `Derivation.GaugeGroupoid.map`: base change along an algebra map intertwining the derivations.
+* `Derivation.GaugeGroupoid.mapDomain`: change of group along a homomorphism.
+* `Derivation.GaugeGroupoid.mapDomainFiberMk`, `Derivation.GaugeGroupoid.mapDomainFiberHomMk`: the
+  lifts of a connection and the arrows between them, given by gauge transformations.
+* `Derivation.GaugeGroupoid.isoClassesMapDomainFiberEquiv`,
+  `Derivation.GaugeGroupoid.autMapDomainFiberEquiv`: the isomorphism classes and the automorphisms
+  of the lifts of a connection.
 
 ## Main results
 
@@ -56,9 +73,14 @@ transformations.
   products and inverses of points.
 * `Derivation.GaugeGroupoid.isIsomorphic_objEquiv_iff`: two connections are isomorphic exactly
   when one is a gauge transform of the other.
+* `Derivation.GaugeGroupoid.functor_ext`: a functor to the gauge groupoid is determined by its
+  values on objects and the gauge transformations labelling the images of arrows.
 * `Derivation.GaugeGroupoid.map_id`, `Derivation.GaugeGroupoid.map_comp`: base change is
   functorial.
 * `Derivation.GaugeGroupoid.faithful_map`: base change along an injective map is faithful.
+* `Derivation.GaugeGroupoid.mapDomain_id`, `Derivation.GaugeGroupoid.mapDomain_comp`,
+  `Derivation.GaugeGroupoid.mapDomain_comp_map`: change of group is functorial and commutes with
+  base change.
 * `Derivation.GaugeGroupoid.exists_gauge_eq_and_map_map_eq`: along a jointly injective family of
   base changes, a point whose base changes label arrows between the base changes of two
   connections labels an arrow between them. This is the step from descent of points to descent of
@@ -172,6 +194,14 @@ theorem gauge_inv {a b : D.GaugeGroupoid H} (f : a ⟶ b) : gauge (inv f) = (gau
   letI := D.pointGaugeMulAction (H := H)
   ActionCategory.inv_hom (X := Derivation R H (Bialgebra.CounitAlgebra R H B)) f
 
+/-- Two functors to the gauge groupoid are equal when they agree on objects and on the gauge
+transformations labelling the images of arrows. -/
+theorem functor_ext {E : Type*} [Category* E] {F G : E ⥤ D.GaugeGroupoid H}
+    (hobj : ∀ a, F.obj a = G.obj a)
+    (hmap : ∀ {a b : E} (f : a ⟶ b), gauge (F.map f) = gauge (G.map f)) : F = G :=
+  CategoryTheory.Functor.ext hobj fun _ _ f ↦ hom_ext <| by
+    rw [gauge_comp, gauge_comp, gauge_eqToHom, gauge_eqToHom, one_mul, mul_one, hmap]
+
 variable (D) in
 /-- **The automorphisms of a connection** `D + A` in the gauge groupoid are its gauge
 stabilizer. For the trivial connection `A = 0` these are the horizontal points
@@ -253,7 +283,7 @@ variable (D H) in
 theorem map_id :
     map (H := H) (AlgHom.id R B) D (fun b => by rw [AlgHom.id_apply, AlgHom.id_apply]) =
       𝟭 (D.GaugeGroupoid H) := by
-  refine CategoryTheory.Functor.ext (fun a => ?_) (h_map := fun a b f => hom_ext ?_)
+  refine functor_ext (fun a => ?_) fun f => ?_
   · obtain ⟨A, rfl⟩ := (objEquiv D).surjective a
     simp [mapValue_id]
   · simp
@@ -262,7 +292,7 @@ theorem map_id :
 theorem map_comp (ψ : C →ₐ[R] E) (D'' : Derivation R E E) (hψ : ∀ c, D'' (ψ c) = ψ (D' c)) :
     map (H := H) φ D' hφ ⋙ map ψ D'' hψ =
       map (ψ.comp φ) D'' (fun b => by rw [AlgHom.comp_apply, hψ, hφ, AlgHom.comp_apply]) := by
-  refine CategoryTheory.Functor.ext (fun a => ?_) (h_map := fun a b f => hom_ext ?_)
+  refine functor_ext (fun a => ?_) fun f => ?_
   · obtain ⟨A, rfl⟩ := (objEquiv D).surjective a
     simp [mapValue_comp]
   · simp [AlgHom.mapValue_apply, AlgHom.comp_assoc]
@@ -274,6 +304,200 @@ theorem faithful_map (hφinj : Function.Injective φ) : (map (H := H) φ D' hφ)
   ActionCategory.faithful_map _ _ (AlgHom.mapValue_injective hφinj)
 
 end Map
+
+section MapDomain
+
+variable {H' : Type*} [CommRing H'] [HopfAlgebra R H'] (D) (φ : H' →ₐc[R] H)
+
+/-- **Change of group for the gauge groupoid** along the homomorphism `G → G'` represented by
+`φ : H' →ₐc[R] H`: it sends the connection `A` to its image under the differential and the gauge
+transformation `g ∈ G(B)` to its image in `G'(B)`. -/
+noncomputable def mapDomain : D.GaugeGroupoid H ⥤ D.GaugeGroupoid H' :=
+  letI := D.pointGaugeMulAction (H := H)
+  letI := D.pointGaugeMulAction (H := H')
+  ActionCategory.map (BialgHom.mapDomain φ)
+    { toFun := derivationComp (B := B) φ
+      map_smul' := fun g A => (congrArg _ (D.pointGauge_smul_def g A)).trans
+        ((D.derivationComp_pointGauge φ g A).trans (D.pointGauge_smul_def _ _).symm) }
+
+/-- Change of group sends the connection `A` to its image under the differential. -/
+@[simp]
+theorem mapDomain_obj_objEquiv (A : Derivation R H (Bialgebra.CounitAlgebra R H B)) :
+    (mapDomain D φ).obj (objEquiv D A) = objEquiv D (derivationComp (B := B) φ A) :=
+  letI := D.pointGaugeMulAction (H := H)
+  letI := D.pointGaugeMulAction (H := H')
+  ActionCategory.map_obj _ _ A
+
+/-- Change of group sends the connection of `X` to its image under the differential. -/
+@[simp]
+theorem objEquiv_symm_mapDomain_obj (X : D.GaugeGroupoid H) :
+    (objEquiv D).symm ((mapDomain D φ).obj X) =
+      derivationComp (B := B) φ ((objEquiv D).symm X) :=
+  letI := D.pointGaugeMulAction (H := H)
+  letI := D.pointGaugeMulAction (H := H')
+  ActionCategory.back_map_obj _ _ X
+
+/-- Change of group sends the gauge transformation `g` to its image in `G'(B)`. -/
+@[simp]
+theorem gauge_mapDomain_map {a b : D.GaugeGroupoid H} (f : a ⟶ b) :
+    gauge ((mapDomain D φ).map f) = BialgHom.mapDomain φ (gauge f) :=
+  letI := D.pointGaugeMulAction (H := H)
+  letI := D.pointGaugeMulAction (H := H')
+  ActionCategory.map_map_hom _ _ f
+
+/-- Change of group along a homomorphism that is injective on `B`-points is faithful. -/
+theorem faithful_mapDomain (h : Function.Injective (BialgHom.mapDomain (A := B) φ)) :
+    (mapDomain D φ).Faithful :=
+  letI := D.pointGaugeMulAction (H := H)
+  letI := D.pointGaugeMulAction (H := H')
+  ActionCategory.faithful_map _ _ h
+
+variable (H) in
+/-- Change of group along the identity is the identity functor. -/
+@[simp]
+theorem mapDomain_id : mapDomain D (BialgHom.id R H) = 𝟭 (D.GaugeGroupoid H) := by
+  refine functor_ext (fun a => ?_) fun f => ?_
+  · obtain ⟨A, rfl⟩ := (objEquiv D).surjective a
+    simp
+  · simp
+
+/-- Change of group is compatible with composition of homomorphisms. -/
+theorem mapDomain_comp {H'' : Type*} [CommRing H''] [HopfAlgebra R H'']
+    (ψ : H'' →ₐc[R] H') :
+    mapDomain D φ ⋙ mapDomain D ψ = mapDomain D (φ.comp ψ) := by
+  refine functor_ext (fun a => ?_) fun f => ?_
+  · obtain ⟨A, rfl⟩ := (objEquiv D).surjective a
+    simp [derivationComp_comp]
+  · simp [BialgHom.mapDomain_comp]
+
+/-- Change of group commutes with base change. -/
+theorem mapDomain_comp_map {C : Type*} [CommRing C] [Algebra R C]
+    (ψ : B →ₐ[R] C) (D' : Derivation R C C) (hψ : ∀ b, D' (ψ b) = ψ (D b)) :
+    mapDomain D φ ⋙ map ψ D' hψ = map ψ D' hψ ⋙ mapDomain D' φ := by
+  refine functor_ext (fun a => ?_) fun f => ?_
+  · obtain ⟨A, rfl⟩ := (objEquiv D).surjective a
+    simp [mapValue_derivationComp]
+  · simp [BialgHom.mapDomain_apply, AlgHom.mapValue_apply, AlgHom.comp_assoc]
+
+end MapDomain
+
+section Fiber
+
+variable {H' : Type*} [CommRing H'] [HopfAlgebra R H'] {φ : H' →ₐc[R] H}
+
+/-- **The lift `(A, k)`** of the connection `A'` given by a connection `A` and a gauge
+transformation `k` carrying the image of `A` to `A'`. -/
+noncomputable def mapDomainFiberMk {A' : Derivation R H' (Bialgebra.CounitAlgebra R H' B)}
+    (A : Derivation R H (Bialgebra.CounitAlgebra R H B)) (k : WithConv (H' →ₐ[R] B))
+    (h : D.pointGauge k (derivationComp (B := B) φ A) = A') :
+    CostructuredArrow (mapDomain D φ) (objEquiv D A') :=
+  letI := D.pointGaugeMulAction (H := H)
+  letI := D.pointGaugeMulAction (H := H')
+  ActionCategory.costructuredArrowMk A k ((D.pointGauge_smul_def k _).trans h)
+
+@[simp]
+theorem mapDomainFiberMk_left {A' : Derivation R H' (Bialgebra.CounitAlgebra R H' B)}
+    (A : Derivation R H (Bialgebra.CounitAlgebra R H B)) (k : WithConv (H' →ₐ[R] B))
+    (h : D.pointGauge k (derivationComp (B := B) φ A) = A') :
+    (mapDomainFiberMk A k h).left = objEquiv D A :=
+  letI := D.pointGaugeMulAction (H := H)
+  letI := D.pointGaugeMulAction (H := H')
+  ActionCategory.costructuredArrowMk_left A k ((D.pointGauge_smul_def k _).trans h)
+
+@[simp]
+theorem gauge_mapDomainFiberMk_hom {A' : Derivation R H' (Bialgebra.CounitAlgebra R H' B)}
+    (A : Derivation R H (Bialgebra.CounitAlgebra R H B)) (k : WithConv (H' →ₐ[R] B))
+    (h : D.pointGauge k (derivationComp (B := B) φ A) = A') :
+    gauge (mapDomainFiberMk A k h).hom = k :=
+  letI := D.pointGaugeMulAction (H := H)
+  letI := D.pointGaugeMulAction (H := H')
+  ActionCategory.costructuredArrowMk_hom_hom A k ((D.pointGauge_smul_def k _).trans h)
+
+/-- An arrow of lifts `(A, k) ⟶ (A', k')` with gauge transformation `g` satisfies `k' * φ(g) = k`,
+where `φ(g)` is the image of `g` in `G'(B)`. -/
+theorem gauge_hom_mul_mapDomain_gauge_left {c : D.GaugeGroupoid H'}
+    {a b : CostructuredArrow (mapDomain D φ) c} (f : a ⟶ b) :
+    gauge b.hom * BialgHom.mapDomain φ (gauge f.left) = gauge a.hom :=
+  letI := D.pointGaugeMulAction (H := H)
+  letI := D.pointGaugeMulAction (H := H')
+  ActionCategory.costructuredArrow_hom_mul f
+
+/-- Along a homomorphism with injective differential, a point `g` of `G(B)` with `k' * φ(g) = k`,
+where `φ(g)` is its image in `G'(B)`, is an arrow of lifts `(A, k) ⟶ (A', k')`. -/
+noncomputable def mapDomainFiberHomMk (hφ : Function.Injective (derivationComp (B := B) φ))
+    {c : D.GaugeGroupoid H'} {a b : CostructuredArrow (mapDomain D φ) c}
+    (g : WithConv (H →ₐ[R] B)) (hg : gauge b.hom * BialgHom.mapDomain φ g = gauge a.hom) : a ⟶ b :=
+  letI := D.pointGaugeMulAction (H := H)
+  letI := D.pointGaugeMulAction (H := H')
+  ActionCategory.costructuredArrowHomMk hφ g hg
+
+@[simp]
+theorem gauge_mapDomainFiberHomMk_left (hφ : Function.Injective (derivationComp (B := B) φ))
+    {c : D.GaugeGroupoid H'} {a b : CostructuredArrow (mapDomain D φ) c}
+    (g : WithConv (H →ₐ[R] B)) (hg : gauge b.hom * BialgHom.mapDomain φ g = gauge a.hom) :
+    gauge (mapDomainFiberHomMk hφ g hg).left = g :=
+  letI := D.pointGaugeMulAction (H := H)
+  letI := D.pointGaugeMulAction (H := H')
+  ActionCategory.costructuredArrowHomMk_left_hom hφ g hg
+
+/-- Two lifts of a connection along a homomorphism with injective differential are isomorphic
+exactly when their gauge transformations lie in the same left coset of the image of
+`G(B) → G'(B)`. -/
+theorem isIsomorphic_mapDomainFiber_iff (hφ : Function.Injective (derivationComp (B := B) φ))
+    {c : D.GaugeGroupoid H'} {a b : CostructuredArrow (mapDomain D φ) c} :
+    IsIsomorphic a b ↔
+      (gauge a.hom : WithConv (H' →ₐ[R] B) ⧸ (BialgHom.mapDomain (A := B) φ).range) =
+        gauge b.hom :=
+  letI := D.pointGaugeMulAction (H := H)
+  letI := D.pointGaugeMulAction (H := H')
+  ActionCategory.isIsomorphic_costructuredArrow_iff hφ
+
+/-- **Isomorphism classes of lifts of a connection** along a homomorphism with bijective
+differential are the left cosets of the image of `G(B) → G'(B)`. The class of a lift is the coset
+of its gauge transformation. -/
+noncomputable def isoClassesMapDomainFiberEquiv
+    (hφ : Function.Bijective (derivationComp (B := B) φ)) (c : D.GaugeGroupoid H') :
+    _root_.Quotient (isIsomorphicSetoid (CostructuredArrow (mapDomain D φ) c)) ≃
+      WithConv (H' →ₐ[R] B) ⧸ (BialgHom.mapDomain (A := B) φ).range :=
+  letI := D.pointGaugeMulAction (H := H)
+  letI := D.pointGaugeMulAction (H := H')
+  ActionCategory.isoClassesCostructuredArrowEquiv c hφ
+
+@[simp]
+theorem isoClassesMapDomainFiberEquiv_mk (hφ : Function.Bijective (derivationComp (B := B) φ))
+    {c : D.GaugeGroupoid H'} (a : CostructuredArrow (mapDomain D φ) c) :
+    isoClassesMapDomainFiberEquiv hφ c ⟦a⟧ = QuotientGroup.mk (gauge a.hom) :=
+  letI := D.pointGaugeMulAction (H := H)
+  letI := D.pointGaugeMulAction (H := H')
+  ActionCategory.isoClassesCostructuredArrowEquiv_mk hφ a
+
+/-- **The automorphism group of a lift** of a connection along a homomorphism with injective
+differential is the kernel of `G(B) → G'(B)`. -/
+noncomputable def autMapDomainFiberEquiv (hφ : Function.Injective (derivationComp (B := B) φ))
+    {c : D.GaugeGroupoid H'} (a : CostructuredArrow (mapDomain D φ) c) :
+    Aut a ≃* (BialgHom.mapDomain (A := B) φ).ker :=
+  letI := D.pointGaugeMulAction (H := H)
+  letI := D.pointGaugeMulAction (H := H')
+  ActionCategory.autCostructuredArrowEquiv hφ a
+
+@[simp]
+theorem coe_autMapDomainFiberEquiv_apply (hφ : Function.Injective (derivationComp (B := B) φ))
+    {c : D.GaugeGroupoid H'} {a : CostructuredArrow (mapDomain D φ) c} (e : Aut a) :
+    (autMapDomainFiberEquiv hφ a e : WithConv (H →ₐ[R] B)) = gauge e.asIso.hom.left :=
+  letI := D.pointGaugeMulAction (H := H)
+  letI := D.pointGaugeMulAction (H := H')
+  ActionCategory.coe_autCostructuredArrowEquiv_apply hφ e
+
+@[simp]
+theorem gauge_autMapDomainFiberEquiv_symm_apply_hom_left
+    (hφ : Function.Injective (derivationComp (B := B) φ)) {c : D.GaugeGroupoid H'}
+    {a : CostructuredArrow (mapDomain D φ) c} (g : (BialgHom.mapDomain (A := B) φ).ker) :
+    gauge ((autMapDomainFiberEquiv hφ a).symm g).asIso.hom.left = g :=
+  letI := D.pointGaugeMulAction (H := H)
+  letI := D.pointGaugeMulAction (H := H')
+  ActionCategory.autCostructuredArrowEquiv_symm_apply_hom_left_hom hφ g
+
+end Fiber
 
 section Descent
 

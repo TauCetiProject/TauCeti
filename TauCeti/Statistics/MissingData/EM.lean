@@ -258,6 +258,32 @@ theorem isProbabilityMeasure_missingLaw (h : 0 ≤ᵐ[ρ] f θ) (hL : ρ.obsLike
       (h.mono fun z hz ↦ div_nonneg hz (obsLikelihood_nonneg h)),
     integral_div, ← obsLikelihood_def, div_self hL, ENNReal.ofReal_one]
 
+/-- The joint measure `ρ.withDensity (f θ)` of the missing part and the fixed observed data has
+total mass the observed-data likelihood, when the complete-data density is integrable and almost
+everywhere nonnegative. -/
+theorem withDensity_ofReal_apply_univ (h : 0 ≤ᵐ[ρ] f θ) (hi : Integrable (f θ) ρ) :
+    (ρ.withDensity fun z ↦ ENNReal.ofReal (f θ z)) Set.univ =
+      ENNReal.ofReal (ρ.obsLikelihood f θ) := by
+  rw [withDensity_apply _ MeasurableSet.univ, Measure.restrict_univ, obsLikelihood_def,
+    ofReal_integral_eq_lintegral_ofReal hi h]
+
+/-- The conditional law of the missing part is the joint measure `ρ.withDensity (f θ)`
+normalized by its total mass, when the complete-data density is integrable and almost everywhere
+nonnegative. When `L(θ) = 0` both sides are `0`. -/
+theorem missingLaw_eq_inv_smul_withDensity (h : 0 ≤ᵐ[ρ] f θ) (hi : Integrable (f θ) ρ) :
+    ρ.missingLaw f θ = ((ρ.withDensity fun z ↦ ENNReal.ofReal (f θ z)) Set.univ)⁻¹ •
+      ρ.withDensity fun z ↦ ENNReal.ofReal (f θ z) := by
+  rw [withDensity_ofReal_apply_univ h hi]
+  rcases (obsLikelihood_nonneg h).eq_or_lt with hL | hL
+  · -- A zero likelihood is a zero total mass, so the joint measure is `0`.
+    have hp : (ρ.withDensity fun z ↦ ENNReal.ofReal (f θ z)) = 0 :=
+      Measure.measure_univ_eq_zero.mp
+        (by rw [withDensity_ofReal_apply_univ h hi, ← hL, ENNReal.ofReal_zero])
+    rw [missingLaw_of_obsLikelihood_eq_zero hL.symm, hp, smul_zero]
+  · rw [missingLaw_def, ← withDensity_smul' _ _ (ENNReal.inv_ne_top.2 (by simpa using hL))]
+    congr 1 with z
+    rw [ENNReal.ofReal_div_of_pos hL, ENNReal.div_eq_inv_mul, Pi.smul_apply, smul_eq_mul]
+
 /-- The conditional law of the missing part is a probability measure when the complete-data
 density is integrable and almost everywhere positive and the reference measure is nonzero. -/
 theorem isProbabilityMeasure_missingLaw_of_pos [NeZero ρ] (hi : Integrable (f θ) ρ)

@@ -11,6 +11,7 @@ public import TauCeti.QuantumGroups.UqSl2.PBW
 import Mathlib.Algebra.Polynomial.Basis
 import Mathlib.LinearAlgebra.TensorProduct.Basis
 import Mathlib.RingTheory.Algebraic.Basic
+import TauCeti.RingTheory.TensorProduct.TriangularLift
 
 /-!
 # The triangular decomposition of `U_q(sl₂)`
@@ -102,30 +103,20 @@ exponents `(a, b, c)`. -/
 private def triangularBasis : Module.Basis (ℕ × ℤ × ℕ) ℂ (ℂ[X] ⊗[ℂ] (ℂ[T;T⁻¹] ⊗[ℂ] ℂ[X])) :=
   (basisMonomials ℂ).tensorProduct ((AddMonoidAlgebra.basis ℤ ℂ).tensorProduct (basisMonomials ℂ))
 
-/-- The multiplication map `p ⊗ r ⊗ s ↦ p(F) * (r(K) * s(E))`. -/
-private def triangularMap : ℂ[X] ⊗[ℂ] (ℂ[T;T⁻¹] ⊗[ℂ] ℂ[X]) →ₗ[ℂ] UqSl2 q :=
-  LinearMap.mul' ℂ (UqSl2 q) ∘ₗ map (aeval (f q)).toLinearMap
-    (LinearMap.mul' ℂ (UqSl2 q) ∘ₗ
-      map (laurentEval (R := ℂ) (kUnit q)).toLinearMap (aeval (e q)).toLinearMap)
-
-omit [Fact (q ≠ 0)] in
-private theorem triangularMap_tmul (p : ℂ[X]) (r : ℂ[T;T⁻¹]) (s : ℂ[X]) :
-    triangularMap q (p ⊗ₜ (r ⊗ₜ s)) =
-      aeval (f q) p * laurentEval (kUnit q) r * aeval (e q) s := by
-  simp [triangularMap, mul_assoc]
-
 /-- The multiplication map sends the product of monomial bases to the PBW basis. -/
 private theorem triangularMap_comp_triangularBasis :
-    triangularMap q ∘ triangularBasis = pbwBasis q := by
+    (aeval (R := ℂ) (f q)).triangularMap (laurentEval (kUnit q)) (aeval (e q)) ∘ triangularBasis =
+      pbwBasis q := by
   funext ⟨a, b, c⟩
-  simp [triangularBasis, triangularMap_tmul, single_eq_C_mul_T]
+  simp [triangularBasis, single_eq_C_mul_T, mul_assoc]
 
 /-- **Triangular decomposition of `U_q(sl₂)`.**  Multiplication
 `p ⊗ r ⊗ s ↦ p(F) * r(K) * s(E)` is a linear isomorphism
 `ℂ[X] ⊗ ℂ[T, T⁻¹] ⊗ ℂ[X] ≃ UqSl2 q`, that is, `U⁻ ⊗ U⁰ ⊗ U⁺ ≃ U_q(sl₂)`.  It sends the
 tensor product of monomial bases to the PBW basis. -/
 def triangularEquiv : ℂ[X] ⊗[ℂ] (ℂ[T;T⁻¹] ⊗[ℂ] ℂ[X]) ≃ₗ[ℂ] UqSl2 q :=
-  LinearEquiv.ofBijective (triangularMap q) <|
+  LinearEquiv.ofBijective
+    ((aeval (R := ℂ) (f q)).triangularMap (laurentEval (kUnit q)) (aeval (e q))) <|
     LinearMap.bijective_of_linearIndependent_of_span_eq_top triangularBasis.span_eq
       (by rw [triangularMap_comp_triangularBasis]; exact (pbwBasis q).linearIndependent)
       (by rw [triangularMap_comp_triangularBasis]; exact (pbwBasis q).span_eq)
@@ -135,7 +126,7 @@ def triangularEquiv : ℂ[X] ⊗[ℂ] (ℂ[T;T⁻¹] ⊗[ℂ] ℂ[X]) ≃ₗ[ℂ
 theorem triangularEquiv_tmul (p : ℂ[X]) (r : ℂ[T;T⁻¹]) (s : ℂ[X]) :
     triangularEquiv q (p ⊗ₜ (r ⊗ₜ s)) =
       aeval (f q) p * laurentEval (kUnit q) r * aeval (e q) s := by
-  rw [triangularEquiv, LinearEquiv.ofBijective_apply, triangularMap_tmul]
+  rw [triangularEquiv, LinearEquiv.ofBijective_apply, AlgHom.triangularMap_tmul, mul_assoc]
 
 /-- The inverse of the triangular decomposition sends the PBW basis vector `F ^ a * K ^ b * E ^ c`
 to the monomial tensor `X ^ a ⊗ T b ⊗ X ^ c`. This is tagged `simp↓` so that it fires before

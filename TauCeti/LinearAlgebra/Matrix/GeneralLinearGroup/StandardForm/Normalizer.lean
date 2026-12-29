@@ -57,6 +57,8 @@ lie in `H`, so `H` is the whole group.
 
 ## Main results
 
+* `Ideal.mem_conjStabilizer_standardFormValue_iff`: membership in `N` need only be checked on
+  `GL_{n+1}(A, I)`.
 * `Ideal.transvectionUnit_mem_conjStabilizer`: for `n ≥ 2`, the elementary matrices off the first
   column and the last row lie in `N` (cases of Lemma 9.4).
 * `Ideal.diagGL_mem_conjStabilizer`: if `κ` is invariant under conjugation by diagonal matrices,
@@ -71,6 +73,11 @@ lie in `H`, so `H` is the whole group.
 * `Ideal.leftMultipliers_standardFormValueOneHom_eq_top`: if every matrix of `GL_{n+1}(A, I)`
   has a standard form and `N` contains the signed cyclic permutation matrix, then `H` is the whole
   group (Lemma 9.2).
+* `Ideal.standardFormValueHom_eq_of_coe_eq_leftCornerGL`,
+  `Ideal.standardFormValueHom_eq_of_coe_eq_rightCornerGL`,
+  `Ideal.standardFormValueHom_conj_of_mem_conjStabilizer`: the extended homomorphism takes the value
+  `κ a` at `L(a, y)` and `κ b` at `R(b, p)`, and is invariant under conjugation by the matrices of
+  `N`.
 
 ## References
 
@@ -126,6 +133,19 @@ theorem standardFormValueOneHom_eq_comp :
 variable {I κ}
 
 /-! ### Matrices preserving the values -/
+
+/-- Whether a matrix preserves the values of the value function under conjugation need only be
+checked on `GL_{n+1}(A, I)`: the other matrices, and their conjugates, have no standard form at
+level `I`. -/
+theorem mem_conjStabilizer_standardFormValue_iff {g : GL (Fin (n + 1)) A} :
+    g ∈ conjStabilizer (I.standardFormValue κ) ↔
+      ∀ x ∈ (GeneralLinearGroup.map (n := Fin (n + 1)) (Ideal.Quotient.mk I)).ker,
+        I.standardFormValue κ (g * x * g⁻¹) = I.standardFormValue κ x := by
+  refine mem_conjStabilizer_iff.trans ⟨fun h x _ ↦ h x, fun h x ↦ ?_⟩
+  by_cases hx : x ∈ (GeneralLinearGroup.map (n := Fin (n + 1)) (Ideal.Quotient.mk I)).ker
+  · exact h x hx
+  · rw [standardFormValue_of_isEmpty κ ⟨fun s ↦ hx s.mem_ker⟩, standardFormValue_of_isEmpty κ
+      ⟨fun s ↦ hx (by simpa [mul_assoc] using (MonoidHom.normal_ker _).conj_mem _ s.mem_ker g⁻¹)⟩]
 
 include hrel hconj in
 /-- A subgroup of `GL_{n+1}(A)` lies in the conjugation stabilizer of the value function as soon as
@@ -442,10 +462,8 @@ theorem mem_leftMultipliers_of_forall_apply_last
       (1 : Matrix (Fin (n + 1)) (Fin (n + 1)) A) (Fin.last n) j) :
     g ∈ (I.standardFormValueOneHom κ hrel hconj).leftMultipliers := by
   have hmem : (g : GL (Fin (n + 1)) A) ∈
-      Set.range (uncurry (leftCornerGL : GL (Fin n) A → (Fin n → A) → _)) := by
-    rw [range_uncurry_leftCornerGL, SetLike.mem_coe, mem_columnRowFixingSubgroup_iff]
-    exact ⟨fun _ h ↦ (Set.notMem_empty _ h).elim, fun i hi j ↦ by
-      rw [Set.mem_singleton_iff.1 hi]; exact hg j⟩
+      Set.range (uncurry (leftCornerGL : GL (Fin n) A → (Fin n → A) → _)) :=
+    mem_range_uncurry_leftCornerGL_iff.2 hg
   obtain ⟨⟨a, y⟩, hay⟩ := hmem
   have hk := g.property
   rw [← hay, uncurry_apply_pair, leftCornerGL_mem_ker_map_quotientMk_iff] at hk
@@ -478,8 +496,8 @@ theorem transvectionUnit_mem_leftMultipliers
     ⟨transvectionUnit Fin.last_pos'.ne' t, ht⟩ ∈
       (I.standardFormValueOneHom κ hrel hconj).leftMultipliers := by
   have htI : -t ∈ I := by
-    have := (GeneralLinearGroup.mem_ker_map_quotientMk_iff I).1 ht (Fin.last n) 0
-    rw [coe_transvectionUnit_apply_same, Matrix.one_apply_ne Fin.last_pos'.ne', sub_zero] at this
+    have := GeneralLinearGroup.apply_mem_of_mem_ker_map_quotientMk ht Fin.last_pos'.ne'
+    rw [coe_transvectionUnit_apply_same] at this
     exact I.neg_mem this
   have h₀₁ := (MonoidHom.normal_ker _).conj_mem _ ht (signedCycleGL n)⁻¹
   rw [inv_inv, signedCycleGL_inv_mul_transvectionUnit_mul_signedCycleGL] at h₀₁
@@ -592,6 +610,47 @@ theorem standardFormValueHom_apply
     (g : (GeneralLinearGroup.map (n := Fin (n + 1)) (Ideal.Quotient.mk I)).ker) :
     I.standardFormValueHom κ hrel hconj hex hσ g = I.standardFormValue κ g :=
   (rfl)
+
+/-- **The extended homomorphism restricts to `κ`** on the upper left corner: its value at
+`L(a, y)` is `κ a`. -/
+theorem standardFormValueHom_eq_of_coe_eq_leftCornerGL
+    (hex : ∀ g ∈ (GeneralLinearGroup.map (n := Fin (n + 1)) (Ideal.Quotient.mk I)).ker,
+      Nonempty (I.StandardForm g))
+    (hσ : signedCycleGL n ∈ conjStabilizer (I.standardFormValue κ))
+    (a : (GeneralLinearGroup.map (n := Fin n) (Ideal.Quotient.mk I)).ker) {y : Fin n → A}
+    (x : (GeneralLinearGroup.map (n := Fin (n + 1)) (Ideal.Quotient.mk I)).ker)
+    (hx : (x : GL (Fin (n + 1)) A) = leftCornerGL (a : GL (Fin n) A) y) :
+    I.standardFormValueHom κ hrel hconj hex hσ x = κ a := by
+  have hy := ((leftCornerGL_mem_ker_map_quotientMk_iff I _ _).1 (hx ▸ x.property)).2
+  rw [standardFormValueHom_apply, hx, standardFormValue_leftCornerGL κ hrel hconj a hy]
+
+/-- **The extended homomorphism restricts to `κ`** on the lower right corner: its value at
+`R(b, p)` is `κ b`. -/
+theorem standardFormValueHom_eq_of_coe_eq_rightCornerGL
+    (hex : ∀ g ∈ (GeneralLinearGroup.map (n := Fin (n + 1)) (Ideal.Quotient.mk I)).ker,
+      Nonempty (I.StandardForm g))
+    (hσ : signedCycleGL n ∈ conjStabilizer (I.standardFormValue κ))
+    (b : (GeneralLinearGroup.map (n := Fin n) (Ideal.Quotient.mk I)).ker) {p : Fin n → A}
+    (x : (GeneralLinearGroup.map (n := Fin (n + 1)) (Ideal.Quotient.mk I)).ker)
+    (hx : (x : GL (Fin (n + 1)) A) = rightCornerGL (b : GL (Fin n) A) p) :
+    I.standardFormValueHom κ hrel hconj hex hσ x = κ b := by
+  have hp := ((rightCornerGL_mem_ker_map_quotientMk_iff I _ _).1 (hx ▸ x.property)).2
+  rw [standardFormValueHom_apply, hx, standardFormValue_rightCornerGL κ hrel hconj b hp]
+
+/-- The extended homomorphism is invariant under conjugation by the matrices that preserve the
+values of the value function. -/
+theorem standardFormValueHom_conj_of_mem_conjStabilizer
+    (hex : ∀ g ∈ (GeneralLinearGroup.map (n := Fin (n + 1)) (Ideal.Quotient.mk I)).ker,
+      Nonempty (I.StandardForm g))
+    (hσ : signedCycleGL n ∈ conjStabilizer (I.standardFormValue κ))
+    {g : GL (Fin (n + 1)) A}
+    (hg : g ∈ conjStabilizer (I.standardFormValue κ))
+    (x x' : (GeneralLinearGroup.map (n := Fin (n + 1)) (Ideal.Quotient.mk I)).ker)
+    (hx' : (x' : GL (Fin (n + 1)) A) = g * x * g⁻¹) :
+    I.standardFormValueHom κ hrel hconj hex hσ x' =
+      I.standardFormValueHom κ hrel hconj hex hσ x := by
+  rw [standardFormValueHom_apply, standardFormValueHom_apply, hx',
+    map_conj_of_mem_conjStabilizer hg]
 
 end Multipliers
 

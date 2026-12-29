@@ -20,17 +20,18 @@ import TauCeti.RingTheory.Ideal.Norm.AbsNorm
 
 For an `𝓞 K`-module `E`, a family `ν σ : E → ℝ` of norms indexed by the complex embeddings
 `σ : K →+* ℂ` and a section `s : E`, the expression `log #(E / 𝓞 K • s) - Σ_σ log ν_σ(s)` is the
-Arakelov degree of a hermitian line computed with a nonzero section. Each model of hermitian
-bundles specializes it to its own norms.
+Arakelov degree of a hermitian line computed with a nonzero section. The degree
+`TauCeti.HermitianMetric.sectionDegree` of a hermitian metric is the case of its norms.
 
 If `E` is finitely generated and torsion-free with `K ⊗[𝓞 K] E` a line, and the norms scale like
 norms, `ν_σ(a • x) = |σ(a)| ν_σ(x)`, and do not vanish on nonzero sections, the expression does
 not depend on the nonzero section `s` (`TauCeti.sectionDegreeOfNorms_eq_of_finrank_eq_one`):
 replacing `s` by `a • s` multiplies the index by `|N(a)|` and each `ν_σ(s)` by `|σ(a)|`, and
-`∏_σ |σ(a)| = |N(a)|`. For an injective map `f : E → F` preserving the norms, the expression for
-`F` computed with `f s` is the one for `E` computed with `s` plus `log #(F / f E)`
+`∏_σ |σ(a)| = |N(a)|`. For an injective map `f : E → F` preserving the norms of `s`, if
+`E / 𝓞 K • s` and `F / f E` are finite, the expression for `F` computed with `f s` is the one for
+`E` computed with `s` plus `log #(F / f E)`
 (`TauCeti.sectionDegreeOfNorms_map_eq_add_log_cardQuot_range`). Both hold for an arbitrary family
-of norms, so that they apply to every carrier of hermitian line bundles.
+of norms.
 
 ## Main definitions
 
@@ -142,13 +143,13 @@ theorem sectionDegreeOfNorms_eq_of_finrank_eq_one [Module.Finite (𝓞 K) E]
   rw [← sectionDegreeOfNorms_smul hE hν hs (hν0 · s hs) hb, ← h,
     sectionDegreeOfNorms_smul hE hν ht (hν0 · t ht) ha]
 
-/-- **Lattice index term.** Let `f : E → F` be an injective `𝓞 K`-linear map preserving the norms.
-For a section `s` of `E` generating a sublattice of finite index, and `F / f E` finite, the
+/-- **Lattice index term.** Let `f : E → F` be an injective `𝓞 K`-linear map preserving the norms of
+a section `s` of `E`. If `s` generates a sublattice of finite index and `F / f E` is finite, the
 expression for `F` computed with `f s` is the one for `E` computed with `s` plus
 `log #(F / f E)`. -/
 theorem sectionDegreeOfNorms_map_eq_add_log_cardQuot_range {ν : (K →+* ℂ) → E → ℝ}
     {ν' : (K →+* ℂ) → F → ℝ} (f : E →ₗ[𝓞 K] F) (hf : Function.Injective f)
-    (hnorm : ∀ σ x, ν' σ (f x) = ν σ x) (s : E)
+    (s : E) (hnorm : ∀ σ, ν' σ (f s) = ν σ s)
     [Finite (E ⧸ Submodule.span (𝓞 K) {s})] [Finite (F ⧸ LinearMap.range f)] :
     sectionDegreeOfNorms ν' (f s) =
       sectionDegreeOfNorms ν s + Real.log (LinearMap.range f).cardQuot := by

@@ -13,17 +13,17 @@ import TauCeti.LinearAlgebra.Exact
 /-!
 # Testing cohomological dimension on finite modules killed by p
 
-For a compact group `G`, vanishing of continuous cohomology in a fixed degree on finite
+For a topological group `G`, vanishing of continuous cohomology in a fixed degree on finite
 discrete modules killed by `p` implies vanishing on all finite discrete `p`-primary modules.
 A finite `p`-primary module `M` is killed by some `p ^ k`. The sequence
 `0 → pM → M → M / pM → 0` reduces this exponent: `pM` is killed by `p ^ (k - 1)`, and
 `M / pM` is killed by `p`. Exactness in the middle of the cohomology sequence gives the induction.
 The action need not be trivial, and `G` need not be pro-`p`.
 
-Combined with the finite single-degree criterion, this gives a test for `cd_p G ≤ n` using
-only degree `n + 1` and finite coefficients killed by `p`. These are finite vector spaces over
-`ZMod p` when `p` is prime, so the criterion is the reduction preceding the test on simple
-representations of finite quotients.
+Combined with the finite single-degree criterion, this gives, for compact `G` and `p ≠ 0`, a test
+for `cd_p G ≤ n` using only degree `n + 1` and finite coefficients killed by `p`. These are finite
+vector spaces over `ZMod p` when `p` is prime, so the criterion is the reduction preceding the test
+on simple representations of finite quotients.
 
 ## Main results
 
@@ -48,11 +48,10 @@ open ContCohomology
 universe u
 
 variable {p : ℕ} {G : Type u} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
-  [CompactSpace G]
 
 namespace ContinuousCohomology
 
-/-- For a compact group, vanishing in a fixed degree on finite discrete modules killed by `p`
+/-- For a topological group, vanishing in a fixed degree on finite discrete modules killed by `p`
 implies vanishing in that degree on every finite discrete `p`-primary module. No primality or
 pro-`p` hypothesis is needed. -/
 theorem subsingleton_continuousCohomology_of_forall_finite_nsmul_eq_zero (n : ℕ)
@@ -103,8 +102,11 @@ theorem subsingleton_continuousCohomology_of_forall_finite_nsmul_eq_zero (n : �
 
 end ContinuousCohomology
 
+variable [CompactSpace G]
+
 /-- `CohomologicalDimensionLE p G n` can be tested in degree `n + 1` on the finite discrete
-`G`-modules killed by `p`. This holds for any nonzero `p`, without a pro-`p` hypothesis on `G`. -/
+`G`-modules killed by `p`. This holds for any nonzero `p` and any compact `G`, without a
+pro-`p` hypothesis. -/
 theorem cohomologicalDimensionLE_iff_forall_finite_nsmul_eq_zero (hp : p ≠ 0) (n : ℕ) :
     CohomologicalDimensionLE.{u} p G n ↔
       ∀ (M : Type u) [AddCommGroup M] [TopologicalSpace M] [DiscreteTopology M]

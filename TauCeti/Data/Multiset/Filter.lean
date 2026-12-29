@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Data.Multiset.Filter
+import Mathlib.Order.Interval.Set.Monotone
+import Mathlib.Order.SuccPred.Nat
 
 /-!
 # Filtering a finite sum of multisets
@@ -21,7 +23,8 @@ summands. Conversely, a multiset is the sum of its parts cut out by a family of 
 which each element satisfies exactly one (`Multiset.sum_filter_eq_self`).
 
 It also counts the factors of a product of `if p x then a else 1` over a multiset: the product is
-`a` raised to the number of elements satisfying `p`. More generally, a product over the elements
+`a` raised to the number of elements satisfying `p`, and multiplying by `a` the factors `f x` with
+`p x` multiplies a product by that power (`Multiset.prod_map_ite_mul`). A product over the elements
 satisfying `p` is a product over all elements with the others replaced by `1`
 (`Multiset.prod_map_filter`), and the product of a function equal to `1` where `g = c` splits
 into the products over the elements with `g < c` and with `c < g`
@@ -39,7 +42,15 @@ Removing the copies of `a` from a multiset and adding them back recovers it
 (`Multiset.filter_ne_add_replicate_count`).
 
 In a linear order, the cardinality splits into the counts above, below, and at a given element
-(`Multiset.card_eq_countP_gt_add_countP_lt_add_count`).
+(`Multiset.card_eq_countP_gt_add_countP_lt_add_count`). More generally, cutting at the points
+`t 0 < t 1 < ⋯ < t M`, the number of elements between `t 0` and `t M` is the sum of the numbers
+of elements in the open intervals `(t k, t (k + 1))` and of the multiplicities of the points
+`t k` (`Multiset.countP_Icc_eq_sum_countP_Ioo_add_sum_count`). This is how a count of roots on a
+closed interval is assembled from counts on the open intervals of a subdivision and the
+multiplicities at its points.
+
+A threshold for a function with values in a linear order splits a multiset into the elements
+above it and the others (`Multiset.exists_eq_add_forall_lt_and_forall_le`).
 -/
 
 public section
@@ -58,6 +69,55 @@ theorem card_eq_countP_gt_add_countP_lt_add_count {α : Type*} [LinearOrder α]
     · simp [h, h.not_gt, h.ne.symm, ih, add_comm, add_left_comm]
     · simp [h, ih, add_assoc, add_comm, add_left_comm]
     · simp [h, h.not_gt, h.ne, ih, add_assoc, add_comm, add_left_comm]
+
+/-- Cut at the points `t 0 < t 1 < ⋯ < t M` of a linear order, the elements of a multiset lying
+between `t 0` and `t M` are those in the open intervals `(t k, t (k + 1))` for `k < M`, together
+with those equal to some `t k` for `k ≤ M`, counted with multiplicity. -/
+theorem countP_Icc_eq_sum_countP_Ioo_add_sum_count {α : Type*} [LinearOrder α] (s : Multiset α)
+    {t : ℕ → α} {M : ℕ} (ht : ∀ k < M, t k < t (k + 1)) :
+    s.countP (fun x ↦ t 0 ≤ x ∧ x ≤ t M) =
+      ∑ k ∈ Finset.range M, s.countP (fun x ↦ t k < x ∧ x < t (k + 1)) +
+        ∑ k ∈ Finset.range (M + 1), s.count (t k) := by
+  induction M with
+  | zero =>
+    induction s using Multiset.induction_on with
+    | empty => simp
+    | cons a s ih =>
+      simp only [Finset.range_zero, Finset.sum_empty, zero_add, Finset.sum_range_one] at ih ⊢
+      simp only [countP_cons, count_cons, ih]
+      grind
+  | succ M ih =>
+    -- Cut `[t 0, t (M + 1)]` into `[t 0, t M]`, `(t M, t (M + 1))` and `{t (M + 1)}`.
+    have h0 : t 0 ≤ t M := (strictMonoOn_Iic_of_lt_succ fun k hk ↦ ht k (by omega)).monotoneOn
+      (Set.mem_Iic.2 M.zero_le) Set.self_mem_Iic M.zero_le
+    have h1 : t M < t (M + 1) := ht M (Nat.lt_succ_self M)
+    rw [Finset.sum_range_succ, Finset.sum_range_succ _ (M + 1), add_add_add_comm,
+      ← ih fun k hk ↦ ht k (by omega)]
+    clear ih
+    induction s using Multiset.induction_on with
+    | empty => simp
+    | cons a s ih =>
+      simp only [countP_cons, count_cons, ih]
+      grind
+
+/-- A threshold `t` splits a multiset `s` into elements with `t < f a` and elements with
+`f a ≤ t`. -/
+theorem exists_eq_add_forall_lt_and_forall_le {α β : Type*} [LinearOrder β] (s : Multiset α)
+    (f : α → β) (t : β) : ∃ A B, s = A + B ∧ (∀ a ∈ A, t < f a) ∧ ∀ b ∈ B, f b ≤ t :=
+  ⟨s.filter (t < f ·), s.filter (¬t < f ·), (filter_add_not _ s).symm,
+    fun _ ha ↦ (mem_filter.1 ha).2, fun _ hb ↦ not_lt.1 (mem_filter.1 hb).2⟩
+
+/-- The weak upper cut at `t` and its strict lower complement partition a multiset. -/
+theorem exists_eq_add_forall_le_and_forall_lt {α β : Type*} [LinearOrder β] (s : Multiset α)
+    (f : α → β) (t : β) : ∃ A B, s = A + B ∧ (∀ a ∈ A, t ≤ f a) ∧ ∀ b ∈ B, f b < t :=
+  ⟨s.filter (t ≤ f ·), s.filter (¬t ≤ f ·), (filter_add_not _ s).symm,
+    fun _ ha ↦ (mem_filter.1 ha).2, fun _ hb ↦ not_le.1 (mem_filter.1 hb).2⟩
+
+/-- Filtering `A + B` keeps exactly `A` when the predicate holds on `A` and fails on `B`. -/
+theorem filter_add_eq_left_of_forall {α : Type*} {A B : Multiset α}
+    (P : α → Prop) [DecidablePred P] (hA : ∀ a ∈ A, P a) (hB : ∀ b ∈ B, ¬ P b) :
+    (A + B).filter P = A := by
+  rw [filter_add, filter_eq_self.2 hA, filter_eq_nil.2 hB, add_zero]
 
 /-- A map that fixes a multiset and preserves a predicate on its members also fixes the
 filtered multiset. -/
@@ -110,6 +170,14 @@ theorem prod_map_ite_one {M : Type*} [CommMonoid M] (s : Multiset α) (a : M) :
     (s.map fun x ↦ if p x then a else 1).prod = a ^ (s.filter p).card :=
   Quot.inductionOn s fun l ↦ by simp [List.prod_map_ite]
 
+/-- Multiplying by `a` the factors `f x` of the elements satisfying `p` multiplies the product over
+a multiset by `a` raised to the number of those elements, counted with multiplicity. -/
+theorem prod_map_ite_mul {M : Type*} [CommMonoid M] (s : Multiset α) (f : α → M) (a : M) :
+    (s.map fun x ↦ if p x then f x * a else f x).prod =
+      (s.map f).prod * a ^ (s.filter p).card := by
+  rw [← prod_map_ite_one, ← prod_map_mul]
+  simp only [mul_ite, mul_one]
+
 /-- The product of `f` over the elements satisfying `p` is the product over all elements of
 `if p x then f x else 1`. -/
 @[to_additive /-- The sum of `f` over the elements satisfying `p` is the sum over all elements of
@@ -147,6 +215,17 @@ theorem count_map_fst_filter_snd_eq {β : Type*} [DecidableEq α] [DecidableEq �
   rcases x with ⟨x, y⟩
   simp only [Prod.mk.injEq]
   tauto
+
+/-- Selecting pairs with first coordinate `a` and retaining their second coordinates
+preserves the multiplicity of each pair `(a, b)` as the multiplicity of `b`. -/
+@[simp]
+theorem count_filterMap_fst_eq_some_snd {β : Type*} [DecidableEq α] [DecidableEq β]
+    (s : Multiset (α × β)) (a : α) (b : β) :
+    (s.filterMap fun p => if p.1 = a then some p.2 else none).count b = s.count (a, b) := by
+  rw [← map_filter_eq_filterMap Prod.snd (·.1 = a)]
+  have h := count_map_fst_filter_snd_eq (s.map Prod.swap) b a
+  rw [filter_map, map_map] at h
+  exact h.trans (count_map_eq_count' Prod.swap s Prod.swap_injective (a, b))
 
 section Tagged
 

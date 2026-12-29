@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Exact.Basic
 public import Mathlib.Algebra.TrivSqZeroExt.Ideal
 public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 public import Mathlib.RingTheory.DualNumber
@@ -30,11 +31,14 @@ For an ideal `I` of `R`, the ideal `I ⊕ M` of `TrivSqZeroExt R M` is generated
 
 ## Main definitions
 
+* `TrivSqZeroExt.linearEquivProd`: linear coordinates on the underlying module over
+  any common scalar semiring.
 * `TrivSqZeroExt.liftOfMulEqZero`: the ring homomorphism `B ⊕ B ^ ι →+* C` extending
   `φ` and sending the `j`-th basis vector to `L j`.
 
 ## Main results
 
+* `TrivSqZeroExt.exact_inr_fst`: the sequence `M → TrivSqZeroExt R M → R` is exact.
 * `TrivSqZeroExt.snd_mul_of_isCentralScalar`: the `M`-component of a product when the two actions
   of `R` on `M` agree.
 * `TrivSqZeroExt.fstHom_comp_inlAlgHom`: `(fstHom k R M).comp (inlAlgHom k R M) = AlgHom.id k R`.
@@ -50,6 +54,38 @@ For an ideal `I` of `R`, the ideal `I ⊕ M` of `TrivSqZeroExt R M` is generated
 public section
 
 namespace TrivSqZeroExt
+
+/-- The sequence `M → TrivSqZeroExt R M → R` is exact. -/
+theorem exact_inr_fst (R M : Type*) [Zero R] :
+    Function.Exact (inr : M → TrivSqZeroExt R M) fst := fun x ↦
+  ⟨fun h ↦ ⟨x.snd, ext h.symm rfl⟩, by rintro ⟨m, rfl⟩; exact fst_inr R m⟩
+
+section Coordinates
+
+variable (k A M : Type*) [Semiring k] [AddCommMonoid A] [AddCommMonoid M]
+  [Module k A] [Module k M]
+
+/-- The projections identify the underlying module of a trivial square-zero extension
+with the product of its two summands. -/
+def linearEquivProd : TrivSqZeroExt A M ≃ₗ[k] A × M where
+  toFun x := (x.fst, x.snd)
+  invFun y := inl y.1 + inr y.2
+  left_inv := inl_fst_add_inr_snd_eq
+  right_inv y := by simp
+  map_add' x y := by simp
+  map_smul' c x := by simp
+
+variable {k A M}
+
+@[simp]
+theorem linearEquivProd_apply (x : TrivSqZeroExt A M) :
+    linearEquivProd k A M x = (x.fst, x.snd) := (rfl)
+
+@[simp]
+theorem linearEquivProd_symm_apply (y : A × M) :
+    (linearEquivProd k A M).symm y = inl y.1 + inr y.2 := (rfl)
+
+end Coordinates
 
 /-- When the left and right actions of `R` on `M` agree, the `M`-component of a product in
 `TrivSqZeroExt R M` is `x.fst • y.snd + y.fst • x.snd`. -/

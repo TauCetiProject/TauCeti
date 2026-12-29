@@ -79,6 +79,12 @@ polynomial over two alphabets.
   as an inequality between partial sums of row counts.
 * `TauCeti.SkewSemistandardYoungTableau.content_botEquiv`: the identification of straight skew
   tableaux with semistandard tableaux preserves the content.
+* `TauCeti.SkewSemistandardYoungTableau.splitShape_injective`: a skew tableau is determined by its
+  split shapes.
+* `TauCeti.SkewSemistandardYoungTableau.cells_splitShape_succ_sdiff`,
+  `TauCeti.SkewSemistandardYoungTableau.card_splitShape_succ`: the cells of the split shape at
+  `d + 1` outside the one at `d` are those with entry `d`, and their number is the multiplicity
+  of `d`.
 * `TauCeti.BoundedSkewSSYT.splitEquiv`: the tableaux in `d + e` letters with a given split shape
   `ν` are the pairs of tableaux of shapes `ν / inner` in `d` letters and `outer / ν` in `e` letters.
 * `TauCeti.BoundedSkewSSYT.sum_eq_sum_Icc`: the resulting decomposition of a sum over tableaux.
@@ -996,11 +1002,66 @@ theorem splitShape_le (T : SkewSemistandardYoungTableau inner outer) (d : ℕ) :
   rintro ⟨i, j⟩ hc
   exact (mem_splitShape.mp hc).1
 
+/-- The split shapes of a skew tableau grow with the letter at which it is split. -/
+theorem monotone_splitShape (T : SkewSemistandardYoungTableau inner outer) :
+    Monotone T.splitShape := fun _ _ hde ⟨_, _⟩ hc =>
+  mem_splitShape.mpr <| (mem_splitShape.mp hc).imp_right (Or.imp_right fun h => h.trans_le hde)
+
+/-- No entry is smaller than `0`, so the split shape at `0` is the inner diagram. -/
+@[simp]
+theorem splitShape_zero (T : SkewSemistandardYoungTableau inner outer) :
+    T.splitShape 0 = inner :=
+  le_antisymm (fun ⟨_, _⟩ hc => by simpa using (mem_splitShape.mp hc).2) (T.le_splitShape 0)
+
+/-- When every skew cell carries an entry smaller than `d`, the split shape at `d` is the outer
+diagram. -/
+theorem splitShape_eq_outer (T : SkewSemistandardYoungTableau inner outer) {d : ℕ}
+    (h : ∀ c ∈ outer.cells \ inner.cells, T c.1 c.2 < d) : T.splitShape d = outer :=
+  le_antisymm (T.splitShape_le d) fun ⟨i, j⟩ hc => mem_splitShape.mpr
+    ⟨hc, or_iff_not_imp_left.mpr fun hin => h (i, j) (by simpa [hin] using hc)⟩
+
+/-- A skew cell lies in the split shape at `d` exactly when its entry is smaller than `d`. -/
+theorem mem_splitShape_of_mem_sdiff {T : SkewSemistandardYoungTableau inner outer} {d : ℕ}
+    {c : ℕ × ℕ} (hc : c ∈ outer.cells \ inner.cells) : c ∈ T.splitShape d ↔ T c.1 c.2 < d := by
+  simp only [Finset.mem_sdiff, YoungDiagram.mem_cells] at hc
+  exact mem_splitShape.trans (by simp [hc])
+
+/-- A skew tableau is determined by its split shapes. -/
+theorem splitShape_injective :
+    Function.Injective (splitShape (inner := inner) (outer := outer)) := fun T U h => by
+  ext i j
+  by_cases hc : (i, j) ∈ outer.cells \ inner.cells
+  · refine eq_of_forall_gt_iff fun d => ?_
+    rw [← mem_splitShape_of_mem_sdiff hc, ← mem_splitShape_of_mem_sdiff hc, h]
+  · rw [T.zeros_of_notMem_sdiff hc, U.zeros_of_notMem_sdiff hc]
+
+/-- **The letter `d` fills the cells between consecutive split shapes**: the cells of the split
+shape at `d + 1` outside the one at `d` are the skew cells with entry `d`. -/
+theorem cells_splitShape_succ_sdiff (T : SkewSemistandardYoungTableau inner outer) (d : ℕ) :
+    (T.splitShape (d + 1)).cells \ (T.splitShape d).cells =
+      {c ∈ outer.cells \ inner.cells | T c.1 c.2 = d} := by
+  ext ⟨i, j⟩
+  simp only [Finset.mem_sdiff, Finset.mem_filter, YoungDiagram.mem_cells, mem_splitShape]
+  grind
+
+/-- The split shape at `d + 1` has `T.content d` more cells than the split shape at `d`. -/
+theorem card_splitShape_succ (T : SkewSemistandardYoungTableau inner outer) (d : ℕ) :
+    (T.splitShape (d + 1)).card = (T.splitShape d).card + T.content d := by
+  have hle := YoungDiagram.cells_subset_iff.mpr (T.monotone_splitShape d.le_succ)
+  rw [content_apply, ← cells_splitShape_succ_sdiff, add_comm _ (Finset.card _)]
+  exact (Finset.card_sdiff_add_card_eq_card hle).symm
+
 end SkewSemistandardYoungTableau
 
 namespace BoundedSkewSSYT
 
 variable {d e : ℕ} {inner ν outer : YoungDiagram}
+
+/-- Once the cutoff exceeds every letter of the alphabet, the split shape is the outer diagram. -/
+@[simp]
+theorem splitShape_eq_outer (T : BoundedSkewSSYT d inner outer) {k : ℕ} (hk : d ≤ k) :
+    T.val.splitShape k = outer :=
+  T.val.splitShape_eq_outer fun _ hc => (T.entry_lt hc).trans_le hk
 
 /-- Reading the defining property of `TauCeti.SkewSemistandardYoungTableau.splitShape` off an
 equation naming it. -/
@@ -1167,24 +1228,33 @@ theorem glue_apply (U : BoundedSkewSSYT d inner ν) (V : BoundedSkewSSYT e ν ou
       if (i, j) ∈ ν then U.val i j else if (i, j) ∈ outer then V.val i j + d else 0 :=
   glueTableau_apply U V i j
 
+/-- Up to the letter `d`, the split shapes of a glued tableau are those of the first tableau
+glued. -/
+theorem splitShape_glue_of_le (U : BoundedSkewSSYT d inner ν) (V : BoundedSkewSSYT e ν outer)
+    {k : ℕ} (hk : k ≤ d) : (glue U V).val.splitShape k = U.val.splitShape k := by
+  ext ⟨i, j⟩
+  simp only [YoungDiagram.mem_cells, SkewSemistandardYoungTableau.mem_splitShape, glue_apply]
+  have hν := @V.val.le (i, j)
+  have hin := @U.val.le (i, j)
+  grind
+
+/-- From the letter `d` on, the split shapes of a glued tableau are those of the second tableau
+glued. -/
+@[simp]
+theorem splitShape_glue_add (U : BoundedSkewSSYT d inner ν) (V : BoundedSkewSSYT e ν outer)
+    (k : ℕ) : (glue U V).val.splitShape (d + k) = V.val.splitShape k := by
+  ext ⟨i, j⟩
+  simp only [YoungDiagram.mem_cells, SkewSemistandardYoungTableau.mem_splitShape, glue_apply]
+  have hν := @V.val.le (i, j)
+  have hin := @U.val.le (i, j)
+  have hU := U.entry_lt_of_mem (i := i) (j := j)
+  grind
+
 /-- Gluing along the letter `d` recovers `ν` as the split shape at `d`. -/
 @[simp]
 theorem splitShape_glue (U : BoundedSkewSSYT d inner ν) (V : BoundedSkewSSYT e ν outer) :
     (glue U V).val.splitShape d = ν := by
-  ext ⟨i, j⟩
-  simp only [YoungDiagram.mem_cells, SkewSemistandardYoungTableau.mem_splitShape, glue_apply]
-  constructor
-  · rintro ⟨hout, hin | hlt⟩
-    · exact U.val.le hin
-    · by_contra hν
-      rw [ite_eq_right hν, ite_eq_left hout] at hlt
-      omega
-  · intro hν
-    refine ⟨V.val.le hν, ?_⟩
-    by_cases hin : (i, j) ∈ inner
-    · exact Or.inl hin
-    · rw [ite_eq_left hν]
-      exact Or.inr (U.entry_lt_of_mem hν hin)
+  simpa using splitShape_glue_add U V 0
 
 /-- The lower part of a glued tableau is the first tableau glued. -/
 @[simp]

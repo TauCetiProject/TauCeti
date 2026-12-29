@@ -9,7 +9,7 @@ public import TauCeti.LinearAlgebra.PiTensorProduct.Flat
 public import TauCeti.LinearAlgebra.TensorPower.Symmetric.Basic
 import Mathlib.Data.Fintype.Perm
 import TauCeti.LinearAlgebra.TensorProduct.Basic
-import TauCeti.LinearAlgebra.TensorProduct.Pi.Basic
+import TauCeti.LinearAlgebra.TensorProduct.Kernel
 
 /-!
 # Independent permutation invariance in tensor powers
@@ -58,16 +58,16 @@ theorem mem_range_lTensor_symmetricTensors_subtype_iff [Module.Flat R A]
     x ∈ range ((symmetricTensors R M n).subtype.lTensor A) ↔
       ∀ σ : Equiv.Perm (Fin n),
         (reindex R (fun _ ↦ M) σ).toLinearMap.lTensor A x = x := by
-  let f : Equiv.Perm (Fin n) → (⨂[R]^n M) →ₗ[R] (⨂[R]^n M) :=
-    fun σ ↦ (reindex R (fun _ ↦ M) σ).toLinearMap - LinearMap.id
-  have heq : symmetricTensors R M n = ker (LinearMap.pi f) := by
-    ext y
-    simp only [mem_symmetricTensors, LinearMap.ker_pi, Submodule.mem_iInf, f,
-      ← LinearMap.fixedSubmodule_eq_ker, LinearMap.mem_fixedSubmodule_iff,
-      LinearEquiv.coe_toLinearMap]
-  have hex := Module.Flat.lTensor_exact A (LinearMap.exact_subtype_ker_map (LinearMap.pi f))
-  rw [heq, ← LinearMap.exact_iff.mp hex, mem_ker]
-  simpa [f, sub_eq_zero] using TensorProduct.lTensor_pi_eq_tmul_iff f x (0 : A) 0
+  constructor
+  · rintro ⟨y, rfl⟩ σ
+    rw [← LinearMap.lTensor_comp_apply, reindex_comp_subtype_symmetricTensors]
+  · intro hx
+    refine mem_range_lTensor_subtype_of_forall_lTensor_eq_zero (Q := ⊤)
+      (fun σ : Equiv.Perm (Fin n) ↦ (reindex R (fun _ ↦ M) σ).toLinearMap - LinearMap.id)
+      (fun v _ hv ↦ mem_symmetricTensors.2 fun σ ↦ by simpa [sub_eq_zero] using hv σ)
+      (LinearMap.lTensor_surjective A (range_eq_top.1 (Submodule.range_subtype ⊤)) x) fun σ ↦ ?_
+    rw [LinearMap.lTensor_sub, LinearMap.lTensor_id, LinearMap.sub_apply, LinearMap.id_apply, hx σ,
+      sub_self]
 
 /-- A tensor is in the image of the tensor product of the symmetric submodules if and only if
 it is fixed by independent permutations of the two blocks. -/

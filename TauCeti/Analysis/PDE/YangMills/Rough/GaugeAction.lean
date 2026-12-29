@@ -8,9 +8,15 @@ module
 public import TauCeti.Analysis.PDE.YangMills.Rough.Energy
 public import TauCeti.Analysis.PDE.YangMills.SobolevGauge.Basic
 import TauCeti.Analysis.PDE.YangMills.SobolevGauge.Approximation
+import TauCeti.Analysis.PDE.YangMills.SobolevGauge.Critical
 import TauCeti.Analysis.PDE.YangMills.SobolevGauge.OrderTwo
 import TauCeti.Analysis.PDE.YangMills.StructureGroup.MatrixInclusion
+import TauCeti.Analysis.Sobolev.WeakDeriv.Dilation
+import TauCeti.Analysis.Sobolev.WeakDeriv.Local
 import TauCeti.Analysis.Sobolev.WeakDeriv.Symmetry
+import TauCeti.Analysis.Sobolev.WeakDeriv.Translation.Basic
+import TauCeti.Data.ENNReal.NatCastDiv
+import TauCeti.MeasureTheory.Function.Gluing
 
 /-!
 # Gauge transformations of rough connections
@@ -44,6 +50,7 @@ second weak derivatives are symmetric (`TauCeti.HasWeakFDerivOn.ae_flip_eq`).
 
 * `TauCeti.CompactMatrixStructureGroup.IsGaugeTransformOn`: the relation `A' = O·A`.
 * `TauCeti.CompactMatrixStructureGroup.exists_isGaugeTransformOn`: existence of `O·A`.
+* `TauCeti.CompactMatrixStructureGroup.isGaugeTransformOn_iSup_iff`: the relation is local.
 * `TauCeti.CompactMatrixStructureGroup.IsGaugeTransformOn.isRoughPotential`: the critical gauge
   transformations preserve rough potentials.
 * `TauCeti.CompactMatrixStructureGroup.IsGaugeTransformOn.ae_curvature_eq`: `F[O·A] = Ad(O) F[A]`.
@@ -189,7 +196,37 @@ private theorem coe_ae_eq_matrixGaugeTransform (h : S.IsGaugeTransformOn Ω O A 
   ext1 v
   rw [matrixGaugeTransform_apply, ← hx, comp_apply, toMatrixCLM_apply]
 
+/-- **Gauge transforms are local**: `A' = O·A` on the union of a family of open sets, possibly
+uncountable, exactly when it holds on each of them. -/
+theorem _root_.TauCeti.CompactMatrixStructureGroup.isGaugeTransformOn_iSup_iff {ι : Type*}
+    (V : ι → Opens E) :
+    S.IsGaugeTransformOn (⨆ i, V i) O A A' μ ↔ ∀ i, S.IsGaugeTransformOn (V i) O A A' μ := by
+  refine ⟨fun h i => h.mono (le_iSup V i), fun h => ?_⟩
+  choose D hD hA using h
+  obtain ⟨D', hD', -⟩ := exists_hasWeakFDerivOn_iSup V D hD
+  exact ⟨D', hD', ae_restrict_of_subset_iUnion_isOpen (fun i => (V i).isOpen)
+    (Opens.coe_iSup V).subset fun i =>
+      ae_coe_apply_eq ⟨D i, hD i, hA i⟩ (hD'.mono (le_iSup V i))⟩
+
 variable [μ.IsAddHaarMeasure] {p : ℝ≥0∞}
+
+/-- **Translations.** If `A' = O·A`, then the translates by `b` satisfy the same relation. -/
+theorem comp_add_right {b : E} (h : S.IsGaugeTransformOn Ω O A A' μ)
+    (hΩ : MapsTo (· + b) (Ω' : Set E) Ω) :
+    S.IsGaugeTransformOn Ω' (fun x => O (x + b)) (fun x => A (x + b)) (fun x => A' (x + b)) μ :=
+  let ⟨_, hD, h⟩ := h
+  ⟨_, hD.comp_add_right hΩ, ((quasiMeasurePreserving_add_right μ b).restrict hΩ).ae h⟩
+
+/-- **Dilations.** If `A' = O·A` and `c ≠ 0`, then `c A'(c x)` is the gauge transform of the dilate
+`c A(c x)` by `x ↦ O (c x)`. -/
+theorem dilate {c : ℝ} (h : S.IsGaugeTransformOn Ω O A A' μ) (hc : c ≠ 0)
+    (hΩ : MapsTo (c • ·) (Ω' : Set E) Ω) :
+    S.IsGaugeTransformOn Ω' (fun x => O (c • x)) (fun x => c • A (c • x))
+      (fun x => c • A' (c • x)) μ := by
+  obtain ⟨D, hD, h⟩ := h
+  refine ⟨_, hD.comp_smul hc hΩ, ?_⟩
+  filter_upwards [((Measure.quasiMeasurePreserving_smul μ hc).restrict hΩ).ae h] with x hx v
+  simp [hx, smul_sub]
 
 /-- **Composition of gauge transformations**: `O₁·(O₂·A) = (O₁O₂)·A`, for `O₁, O₂ ∈ G^{1,p}_loc(Ω)`
 with `p > 1`. -/
@@ -252,19 +289,21 @@ private theorem exists_hasWeakFDerivOn_matrixGaugeTransform
       ∃ DM, HasWeakFDerivOn μ Ω (matrixGaugeTransform O A D) DM ∧ ∀ x v w, DM x v w =
         (D x v * (A x w : Matrix n n ℂ) + O x * (DA x v w : Matrix n n ℂ) - D₂ x v w) * (O x)⁻¹ -
           (O x * (A x w : Matrix n n ℂ) - D x w) * ((O x)⁻¹ * D x v * (O x)⁻¹) := by
-  have hd1 : (1 : ℝ≥0∞) < finrank ℝ E := by exact_mod_cast (by omega : 1 < finrank ℝ E)
-  have hO₁ := hO.memWkpLoc_one_finrank
+  have hd1 : (1 : ℝ≥0∞) < finrank ℝ E := Nat.one_lt_cast.2 (by omega)
+  have hd2 := ENNReal.one_lt_natCast_div_two_iff.2 hd
+  have hO₁ := ClosedSubgroup.MemWkpLoc.memWkpLoc_one_finrank one_le_two (by omega) hO
   have hΦA := MemW1pLoc.clm_comp (isRoughPotential_iff.1 hA)
     (ContinuousLinearMap.compL ℝ E S.NormedLieAlgebra _ S.toMatrixCLM)
   -- First `O A - D`, then its product with `O⁻¹`.
   have hN := (hO₁.memW1pLoc_bilin hd ((ContinuousLinearMap.mul ℝ (Matrix n n ℂ)).precompR E)
     hΦA).sub (hO.memW1pLoc_weakDeriv hD)
-  have hDN := (hO₁.hasWeakFDerivOn_bilin hd ((ContinuousLinearMap.mul ℝ (Matrix n n ℂ)).precompR E)
+  have hDN := (hO₁.hasWeakFDerivOn_bilin hd2 (by omega)
+    ((ContinuousLinearMap.mul ℝ (Matrix n n ℂ)).precompR E)
     hD (hDA.clm_comp (ContinuousLinearMap.compL ℝ E S.NormedLieAlgebra _ S.toMatrixCLM)) hΦA).sub
       hD₂
   have hM := hO₁.inv.memW1pLoc_bilin hd ((ContinuousLinearMap.mul ℝ (Matrix n n ℂ)).precompL E).flip
     hN
-  have hDM := hO₁.inv.hasWeakFDerivOn_bilin hd
+  have hDM := hO₁.inv.hasWeakFDerivOn_bilin hd2 (by omega)
     ((ContinuousLinearMap.mul ℝ (Matrix n n ℂ)).precompL E).flip
     (hO₁.hasWeakFDerivOn_inv hd1 hD) hDN hN
   -- The product is `matrixGaugeTransform O A D`.
@@ -297,6 +336,25 @@ theorem isRoughPotential (h : S.IsGaugeTransformOn Ω O A A' μ)
   filter_upwards [h.coe_ae_eq_matrixGaugeTransform hD] with x hx
   ext1 v
   rw [← hx, compL_apply, comp_apply, comp_apply, toMatrixCLM_apply, ofMatrixCLM_coe]
+
+/-- **Composition of critical gauge transformations**: `O₁·(O₂·A) = (O₁O₂)·A`, for
+`O₁, O₂ ∈ G^{2,d/2}_loc(Ω)` in dimension `d ≥ 3`. -/
+theorem mul_of_finrank {O₁ O₂ : E → Matrix n n ℂ} {A'' : E → E →L[ℝ] S.NormedLieAlgebra}
+    (h₁ : S.IsGaugeTransformOn Ω O₁ A' A'' μ) (h₂ : S.IsGaugeTransformOn Ω O₂ A A' μ)
+    (hO₁ : S.group.MemWkpLoc 2 (finrank ℝ E / 2) Ω O₁ μ)
+    (hO₂ : S.group.MemWkpLoc 2 (finrank ℝ E / 2) Ω O₂ μ) (hd : 3 ≤ finrank ℝ E) :
+    S.IsGaugeTransformOn Ω (O₁ * O₂) A A'' μ :=
+  h₁.mul h₂ (ClosedSubgroup.MemWkpLoc.memWkpLoc_one_finrank one_le_two (by omega) hO₁)
+    (ClosedSubgroup.MemWkpLoc.memWkpLoc_one_finrank one_le_two (by omega) hO₂)
+    (Nat.one_lt_cast.2 (by omega))
+
+/-- **Inverse critical gauge transformations**: if `A' = O·A` then `A = O⁻¹·A'`, for
+`O ∈ G^{2,d/2}_loc(Ω)` in dimension `d ≥ 3`. -/
+theorem inv_of_finrank (h : S.IsGaugeTransformOn Ω O A A' μ)
+    (hO : S.group.MemWkpLoc 2 (finrank ℝ E / 2) Ω O μ) (hd : 3 ≤ finrank ℝ E) :
+    S.IsGaugeTransformOn Ω O⁻¹ A' A μ :=
+  h.inv (ClosedSubgroup.MemWkpLoc.memWkpLoc_one_finrank one_le_two (by omega) hO)
+    (Nat.one_lt_cast.2 (by omega))
 
 /-- **The curvature is gauge covariant.** In dimension `d ≥ 3`, let `A` be a rough potential, let
 `O ∈ G^{2,d/2}_loc(Ω)`, and let `A' = O·A`. Then the curvatures `F` of `A` and `F'` of `A'` satisfy

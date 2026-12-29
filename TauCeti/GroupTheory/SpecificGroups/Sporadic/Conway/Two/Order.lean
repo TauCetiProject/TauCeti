@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.SpecificGroups.Sporadic.Conway.Two.Transversal
+import TauCeti.Data.Nat.Bit.Pack
 import TauCeti.Data.Nat.Bitwise
 import TauCeti.GroupTheory.GroupAction.Closure
 import TauCeti.GroupTheory.GroupAction.Stabilizer.Chain
@@ -73,8 +74,9 @@ computation is proved: the checks are run on the rows it produces, whatever they
 The loops that the kernel runs about two million times are written with the binary operations
 `Nat.land`, `Nat.lor`, `Nat.shiftLeft` and `Nat.shiftRight` themselves rather than their
 notation, which the kernel evaluates several times faster, and values that are used repeatedly
-pass through `Nat.force`. The checks form one declaration, because the kernel computes the rows
-again for each declaration that reads them.
+pass through `Nat.force`. Each check is a declaration of its own. The kernel then computes the
+rows again for each check that reads them, at a few seconds each time, but this needs much less
+memory than all the checks in one declaration.
 
 ## Main declarations
 
@@ -347,9 +349,7 @@ private noncomputable def aPos (k : ℕ) : ℕ :=
 /-- The row of `891` fields of width `13` whose entries are the images under `aPos` of the
 entries of the row `r` moved on by `i` positions. -/
 private noncomputable def hopRow (i r : ℕ) : ℕ :=
-  Nat.rec (motive := fun _ ↦ ℕ) 0
-    (fun j acc ↦
-      Nat.lor acc (Nat.shiftLeft (aPos (Nat.add (Nat.readField 13 r j) i)) (Nat.mul 13 j))) 891
+  Nat.packRow 13 (fun j ↦ aPos (Nat.add (Nat.readField 13 r j) i)) 891
 
 /-- The rows of the labels `0, 23, …, 2277`, as `100` fields of width `11583`: the row of the
 label `0` is `rowZero`, and the row of the label `23 * (c + 1)` is computed from the row of the
@@ -442,7 +442,7 @@ private def rounds (ℓ : ℕ) : ℕ :=
 private noncomputable def tables (ℓ : ℕ) : List ℕ :=
   Nat.force ℓ fun ℓ ↦ Nat.force (table 12 (profile ℓ)) (refinements (rounds ℓ))
 
-/-! ### The certificate -/
+/-! ### The kernel checks -/
 
 /-- The check that the generators `a` and `b` act on the label of the point `x` as `aLabelTable`
 and as the addition of `1` to the residue. -/
@@ -453,8 +453,7 @@ private noncomputable def labelCheck (x : ℕ) : Bool :=
 /-- The first positions of the labels, as a bit mask: the bits `46 * c + i` with `c < 100` and
 `i < 23`. -/
 private noncomputable def firstMask : ℕ :=
-  Nat.rec (motive := fun _ ↦ ℕ) 0
-    (fun c acc ↦ Nat.lor acc (Nat.shiftLeft 8388607 (Nat.mul 46 c))) 100
+  Nat.packRow 46 (fun _ ↦ 8388607) 100
 
 /-- The check that the entries of the row of the label `23 * c` are first positions of labels:
 bit `0` of the conjunction of `firstMask` shifted down by each of the entries is set. -/
@@ -490,17 +489,33 @@ private def classSize (ℓ : ℕ) : ℕ :=
 private noncomputable def key (q : ℕ) : ℕ :=
   Nat.mod ((tables 8).foldl (fun acc T ↦ Nat.add (Nat.mul acc 74) (value T q)) 0) 524288
 
-/-- The kernel-checked facts: the checks of the labels and of the rows hold at every point and
-the rows consist of first positions, the class of the label of `base ℓ` at level `ℓ` has
-`classSize ℓ` labels for `1 ≤ ℓ ≤ 7`, the points have distinct labels, and the labels have
-distinct keys. They are one declaration because they read the same computed rows. -/
-private theorem certificate :
-    ((List.range 2300).all fun x ↦ labelCheck x && rowCheck x) = true ∧
-      ((List.range 100).all canonCheck) = true ∧
-      ((List.range 7).all fun i ↦
-        Nat.beq ((List.range 2300).countP (sameClass (i + 1))) (classSize (i + 1))) = true ∧
-      (Nat.setBits? 0 ((List.range 2300).map (entry labelTable))).isSome = true ∧
-      (Nat.setBits? 0 ((List.range 2300).map key)).isSome = true := by
+/-- The generators `a` and `b` act on the label of every point as `aLabelTable` and as the
+addition of `1` to the residue. -/
+private theorem all_labelCheck : ((List.range 2300).all labelCheck) = true := by
+  decide +kernel
+
+/-- `aLabelTable` maps the labels adjacent to any label to labels adjacent to its image. -/
+private theorem all_rowCheck : ((List.range 2300).all rowCheck) = true := by
+  decide +kernel
+
+/-- The rows consist of first positions of labels. -/
+private theorem all_canonCheck : ((List.range 100).all canonCheck) = true := by
+  decide +kernel
+
+/-- For `1 ≤ ℓ ≤ 7` the class of the label of `base ℓ` at level `ℓ` has `classSize ℓ` labels. -/
+private theorem all_countP_sameClass :
+    ((List.range 7).all fun i ↦
+      Nat.beq ((List.range 2300).countP (sameClass (i + 1))) (classSize (i + 1))) = true := by
+  decide +kernel
+
+/-- The points have distinct labels. -/
+private theorem isSome_setBits?_label :
+    (Nat.setBits? 0 ((List.range 2300).map (entry labelTable))).isSome = true := by
+  decide +kernel
+
+/-- The labels have distinct keys. -/
+private theorem isSome_setBits?_key :
+    (Nat.setBits? 0 ((List.range 2300).map key)).isSome = true := by
   decide +kernel
 
 /-! ### Labels and positions -/
@@ -536,8 +551,7 @@ private theorem label_lt (x : Fin 2300) : label x < 2300 :=
   entry_lt _ _
 
 private theorem labelCheck_eq_true (x : Fin 2300) : labelCheck x = true :=
-  (Bool.and_eq_true_iff.mp
-    (List.all_eq_true.mp certificate.1 x (List.mem_range.mpr x.isLt))).1
+  List.all_eq_true.mp all_labelCheck x (List.mem_range.mpr x.isLt)
 
 /-- The generator `a` acts on the labels as `aLabelTable`. -/
 private theorem label_a (x : Fin 2300) : label (a x) = entry aLabelTable (label x) := by
@@ -553,12 +567,8 @@ private theorem label_b (x : Fin 2300) : label (b x) = addResidue 1 (label x) :=
   rw [label, coe_b_apply]
   exact h.2
 
-private theorem label_injective : Function.Injective label := by
-  obtain ⟨m, hm⟩ := Option.isSome_iff_exists.mp certificate.2.2.2.1
-  have hnodup := (Nat.setBits?_eq_some_iff.mp hm).1
-  intro x y h
-  exact Fin.ext (List.inj_on_of_nodup_map hnodup (List.mem_range.mpr x.isLt)
-    (List.mem_range.mpr y.isLt) h)
+private theorem label_injective : Function.Injective label := fun x y h ↦
+  Fin.ext (Nat.injOn_of_setBits?_isSome isSome_setBits?_label x.isLt y.isLt h)
 
 /-- The labelling, as a permutation of `Fin 2300`: an injective map of a finite type to itself
 is bijective. -/
@@ -577,18 +587,19 @@ private theorem sum_range_eq_sum_label (F : ℕ → ℕ) :
 /-- The bits of `firstMask` are first positions of labels. -/
 private theorem lt_of_testBit_firstMask {m : ℕ} (h : firstMask.testBit m = true) :
     m < 4600 ∧ m % 46 < 23 := by
-  rw [firstMask, Nat.testBit_rec_lor] at h
-  obtain h | ⟨c, hc, h⟩ := h
-  · simp at h
-  · rw [Nat.shiftLeft_eq', Nat.mul_eq, Nat.testBit_shiftLeft,
-      show (8388607 : ℕ) = 2 ^ 23 - 1 from rfl, Nat.testBit_two_pow_sub_one] at h
-    simp only [Bool.and_eq_true, decide_eq_true_eq] at h
+  -- bit `m` is bit `m % 46` of field `m / 46`
+  have hm := Nat.testBit_bitField 46 firstMask (m / 46) (m % 46)
+  rw [Nat.div_add_mod, h, firstMask, Nat.bitField_packRow (fun _ _ ↦ by norm_num)] at hm
+  split_ifs at hm with hc
+  · rw [show (8388607 : ℕ) = 2 ^ 23 - 1 from rfl, Nat.testBit_two_pow_sub_one] at hm
+    simp only [Bool.and_true, decide_eq_decide] at hm
     omega
+  · simp [Nat.mod_lt] at hm
 
 /-- The entries of the rows are first positions of labels. -/
 private theorem readField_row_lt {c j : ℕ} (hc : c < 100) (hj : j < 891) :
     Nat.readField 13 (row c) j < 4600 ∧ Nat.readField 13 (row c) j % 46 < 23 := by
-  have h := List.all_eq_true.mp certificate.2.1 c (List.mem_range.mpr hc)
+  have h := List.all_eq_true.mp all_canonCheck c (List.mem_range.mpr hc)
   rw [canonCheck, Nat.force_eq, Nat.force_eq, Nat.beq_land_one_shiftRight_zero, Bool.not_not,
     Nat.testBit_rec_land] at h
   have hbit := h.2 j hj
@@ -650,8 +661,7 @@ private theorem testBit_adjMask_aPos {p : ℕ} (hp : p < 2300) {j : ℕ} (hj : j
     (adjMask (entry aLabelTable p / 23)).testBit
       (aPos (Nat.readField 13 (row (p / 23)) j + p % 23) +
         (23 - entry aLabelTable p % 23)) = true := by
-  have h := (Bool.and_eq_true_iff.mp
-    (List.all_eq_true.mp certificate.1 p (List.mem_range.mpr hp))).2
+  have h := List.all_eq_true.mp all_rowCheck p (List.mem_range.mpr hp)
   simp only [rowCheck, Nat.force_eq] at h
   rw [Nat.beq_land_one_shiftRight_zero, Bool.not_not, Nat.testBit_rec_land] at h
   have hbit := h.2 j hj
@@ -926,7 +936,7 @@ private theorem isInvariant_of_mem_tables {ℓ T : ℕ} (hT : T ∈ tables ℓ) 
 so it has at most `classSize ℓ` points. -/
 private theorem ncard_orbit_le {ℓ : ℕ} (h1 : 1 ≤ ℓ) (h8 : ℓ < 8) :
     (orbit (Co2.stabilizerChain base ℓ) (base ℓ)).ncard ≤ classSize ℓ := by
-  have hc := List.all_eq_true.mp certificate.2.2.1 (ℓ - 1) (List.mem_range.mpr (by omega))
+  have hc := List.all_eq_true.mp all_countP_sameClass (ℓ - 1) (List.mem_range.mpr (by omega))
   rw [Nat.sub_add_cancel h1, Nat.beq_eq, List.countP_eq_length_filter] at hc
   rw [← hc]
   refine (Set.ncard_le_ncard_of_injOn
@@ -945,10 +955,8 @@ keys of the labels, which are distinct, so it is the identity. -/
 private theorem stabilizerChain_eight_eq_bot : Co2.stabilizerChain base 8 = ⊥ := by
   refine (Subgroup.eq_bot_iff_forall _).mpr fun g hg ↦ Equiv.ext fun x ↦ ?_
   rw [Equiv.Perm.one_apply]
-  obtain ⟨m, hm⟩ := Option.isSome_iff_exists.mp certificate.2.2.2.2
-  have hnodup := (Nat.setBits?_eq_some_iff.mp hm).1
-  refine label_injective (List.inj_on_of_nodup_map hnodup (List.mem_range.mpr (label_lt _))
-    (List.mem_range.mpr (label_lt _)) ?_)
+  refine label_injective
+    (Nat.injOn_of_setBits?_isSome isSome_setBits?_key (label_lt _) (label_lt _) ?_)
   rw [key, key, List.foldl_ext (fun acc T ↦ Nat.add (Nat.mul acc 74) (value T (label (g x))))
     (fun acc T ↦ Nat.add (Nat.mul acc 74) (value T (label x))) 0
     fun acc T hT ↦ by rw [(isInvariant_of_mem_tables hT).value_apply hg x]]

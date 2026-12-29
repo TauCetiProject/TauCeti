@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Scheme.BaseAlgebra
 public import Mathlib.AlgebraicGeometry.Group.Affine
 import TauCeti.AlgebraicGeometry.Modules.AffineGlobalSections
+import TauCeti.AlgebraicGeometry.ResidueField
 
 /-!
 # The map from a `k`-algebra to the stalks of its spectrum
@@ -41,6 +42,8 @@ instance search for `Scheme.Hom.IsOver` in importers of that file.
 * `TauCeti.AlgebraicGeometry.StructureSheaf.isScalarTower_functionField_Spec`: for a `k`-algebra
   `A` that is a domain, the `k`-algebra structure of the function field of `Spec A` factors
   through `A`.
+* `AlgebraicGeometry.Scheme.Spec.algebraMap_residueField_apply`: for a `k`-algebra `A`, the image
+  of a scalar in the residue field of `Spec A` at `x` is the value at `x` of its image in `A`.
 
 ## References
 
@@ -175,6 +178,15 @@ instance isScalarTower_functionField_Spec (A : Type u) [CommRing A] [IsDomain A]
     (algebraMap k A c)
 
 end StructureSheaf
+
+/-- For a `k`-algebra `A`, the image of `c : k` in the residue field of `Spec A` at `x` is the value
+at `x` of the image of `c` in `A`. -/
+theorem _root_.AlgebraicGeometry.Scheme.Spec.algebraMap_residueField_apply (k : Type u)
+    [CommRing k] (A : CommRingCat.{u}) [Algebra k A] (x : Spec A) (c : k) :
+    algebraMap k ((Spec A).residueField x) c =
+      (Spec A).Γevaluation x ((Scheme.ΓSpecIso A).inv (algebraMap k A c)) := by
+  rw [Scheme.algebraMap_residueField_apply, Scheme.Modules.baseRingToGlobalSections_Spec_apply]
+  exact Scheme.Spec.evaluation_algebraMap ⊤ x trivial _
 
 namespace Scheme
 

@@ -216,11 +216,8 @@ theorem exists_metric_eq_toNondegenerateMetric
         q.2 ((r q.1).inner q.2))) :
     ∃ G : ContMDiffNondegenerateMetricFamily I M IP P,
       ∀ p, G.metric p = (r p).toNondegenerateMetric := by
-  have hpair (q : P × M) : (r q.1).toNondegenerateMetric q.2 = (r q.1).inner q.2 := by
-    ext u v
-    exact (r q.1).toNondegenerateMetric_apply q.2 u v
   let G := ofContMDiff (fun q : P × M ↦ (r q.1).toNondegenerateMetric q.2)
-    (by simpa only [hpair] using hr)
+    (by simpa using hr)
     (fun q ↦ (r q.1).toNondegenerateMetric.symm q.2)
     (fun q ↦ (r q.1).toNondegenerateMetric.nondegenerate q.2)
   refine ⟨G, fun p ↦ ?_⟩

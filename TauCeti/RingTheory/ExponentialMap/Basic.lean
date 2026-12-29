@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.DividedPower
-public import TauCeti.RingTheory.Derivation.HasseSchmidt
+public import TauCeti.RingTheory.Derivation.HasseSchmidt.Basic
 import TauCeti.Algebra.Polynomial.Bivariate.Basic
 
 /-!
@@ -348,6 +348,25 @@ noncomputable def derivation : Derivation R A A :=
 @[simp]
 theorem derivation_apply (a : A) : φ.derivation a = φ.coeff 1 a := by
   rw [derivation, HasseSchmidtDerivation.toDerivation_apply, toHasseSchmidtDerivation_apply]
+
+@[simp]
+theorem derivation_trivial : (trivial R A).derivation = 0 :=
+  Derivation.ext fun a ↦ by simp
+
+/-- Iterating the derivation gives the factorial multiple of the corresponding component. -/
+theorem iterate_derivation_apply (n : ℕ) (a : A) :
+    φ.derivation^[n] a = n.factorial • φ.coeff n a := by
+  have h : ⇑φ.derivation = ⇑(φ.coeff 1) := funext φ.derivation_apply
+  rw [h, ← pow_apply_eq_iterate, coeff_one_pow, LinearMap.smul_apply]
+
+/-- Iterates beyond the degree of the image vanish in every characteristic. -/
+theorem iterate_derivation_eq_zero_of_natDegree_lt {a : A} {n : ℕ}
+    (h : (φ a).natDegree < n) : φ.derivation^[n] a = 0 := by
+  rw [iterate_derivation_apply, coeff_apply, coeff_eq_zero_of_natDegree_lt h, smul_zero]
+
+/-- The derivation of an exponential map is locally nilpotent in every characteristic. -/
+theorem exists_iterate_derivation_eq_zero (a : A) : ∃ n, φ.derivation^[n] a = 0 :=
+  ⟨_, φ.iterate_derivation_eq_zero_of_natDegree_lt (Nat.lt_succ_self _)⟩
 
 end ExponentialMap
 

@@ -9,12 +9,14 @@ public import Mathlib.Algebra.MvPolynomial.Degrees
 public import Mathlib.Algebra.Order.AbsoluteValue.Basic
 public import Mathlib.Algebra.Order.Archimedean.Real.Basic
 public import Mathlib.Algebra.Order.Ring.IsNonarchimedean
+public import Mathlib.Analysis.Normed.Unbundled.RingSeminorm
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Finset
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import Mathlib.Data.Fintype.Order
 import Mathlib.Order.ConditionallyCompleteLattice.Finset
 import TauCeti.Algebra.MvPolynomial.Degrees
+import TauCeti.Analysis.Normed.Ring.Ultra
 import TauCeti.Data.Finsupp.Interval
 
 /-!
@@ -60,6 +62,12 @@ These are the local estimates behind height bounds for values of polynomials.
   `IsNonarchimedean.eval_mvPolynomial_le`, using `IsNonarchimedean.apply_sum_le_sup`.
 * `IsNonarchimedean.eval_mvPolynomial_le_pow_of_coeff_le_one`: for integral coefficients the
   coefficient supremum can be replaced by one.
+* `IsNonarchimedean.apply_aeval_le_pow_of_isWeightedHomogeneous`: for a nonarchimedean ring
+  seminorm `f` and a weighted homogeneous polynomial `P` of weight `m` whose coefficients have
+  seminorm at most `1`, the bounds `f (x i) ≤ D ^ w i` give `f (P(x)) ≤ D ^ m`.
+* `IsNonarchimedean.apply_aeval_sub_aeval_le_of_isWeightedHomogeneous`: if moreover the
+  weights are positive and two points `x` and `y` with these bounds satisfy
+  `f (x i - y i) ≤ E * D ^ (w i - 1)`, then `f (P(x) - P(y)) ≤ E * D ^ (m - 1)`.
 
 ## References
 
@@ -301,3 +309,89 @@ theorem IsNonarchimedean.eval_mvPolynomial_le_pow_of_coeff_le_one {K ι : Type*}
   exact (hv.eval_mvPolynomial_le_iSup_coeff_mul_pow hP x).trans
     ((mul_le_mul_of_nonneg_right hcoeff
       (pow_nonneg (Real.iSup_nonneg_of_nonnegHomClass v x) _)).trans_eq (one_mul _))
+
+/-- Let `f` be a nonarchimedean ring seminorm on an `O`-algebra that is at most `1` on the image of
+`O`, and let `P` be a polynomial over `O` that is weighted homogeneous of weight `m`. If the `i`-th
+coordinate of a point `x` satisfies `f (x i) ≤ D ^ w i`, where `w i` is the weight of the variable
+`X i`, then `f (P(x)) ≤ D ^ m`. Only the variables of weight at most `m` matter, since the others do
+not occur in `P`. -/
+theorem IsNonarchimedean.apply_aeval_le_pow_of_isWeightedHomogeneous {O A σ F : Type*}
+    [CommRing O] [CommRing A] [Algebra O A] [FunLike F A ℝ] [RingSeminormClass F A ℝ] {f : F}
+    (hf : IsNonarchimedean f) (hO : ∀ a : O, f (algebraMap O A a) ≤ 1) {P : MvPolynomial σ O}
+    {w : σ → ℕ} {m : ℕ} (hP : P.IsWeightedHomogeneous w m) {x : σ → A} {D : ℝ} (hD : 0 ≤ D)
+    (hx : ∀ i, w i ≤ m → f (x i) ≤ D ^ w i) : f (aeval x P) ≤ D ^ m := by
+  have h1 : f 1 ≤ 1 := by simpa using hO 1
+  rcases P.support.eq_empty_or_nonempty with hs | hs
+  · simpa [support_eq_empty.mp hs] using pow_nonneg hD m
+  rw [aeval_def, eval₂_eq]
+  refine (hf.apply_sum_le_sup hs).trans (sup'_le hs _ fun s hs ↦ ?_)
+  have hsm : ∑ i ∈ s.support, w i * s i = m := by
+    simpa [Finsupp.weight_apply, Finsupp.sum, mul_comm] using hP (mem_support_iff.mp hs)
+  calc f (algebraMap O A (P.coeff s) * ∏ i ∈ s.support, x i ^ s i)
+      ≤ f (algebraMap O A (P.coeff s)) * f (∏ i ∈ s.support, x i ^ s i) := map_mul_le_mul f _ _
+    _ ≤ 1 * ∏ i ∈ s.support, (D ^ w i) ^ s i := by
+        refine mul_le_mul (hO _) ?_ (apply_nonneg f _) zero_le_one
+        refine (le_prod_of_submultiplicative_of_nonneg f (apply_nonneg f) h1
+          (map_mul_le_mul f) _ _).trans (prod_le_prod₀ (fun i _ ↦ apply_nonneg f _) fun i hi ↦ ?_)
+        have hi' : w i ≤ m :=
+          (Finsupp.le_weight_of_ne_zero' w (Finsupp.mem_support_iff.mp hi)).trans_eq
+            (hP (mem_support_iff.mp hs))
+        grw [map_pow_le_pow' h1, hx i hi']
+    _ = D ^ m := by simp only [one_mul, ← pow_mul, prod_pow_eq_pow_sum, hsm]
+
+/-- **A Lipschitz estimate for weighted homogeneous polynomials.** Let `f` be a nonarchimedean ring
+seminorm on an `O`-algebra, and let `P` be a polynomial over `O` that is weighted homogeneous of
+weight `m` and whose coefficients have images of seminorm at most `1`. If the weights `w i` are
+positive and two points `x` and `y` satisfy `f (x i) ≤ D ^ w i`, `f (y i) ≤ D ^ w i` and
+`f (x i - y i) ≤ E * D ^ (w i - 1)`, then `f (P(x) - P(y)) ≤ E * D ^ (m - 1)`. Only the variables of
+weight at most `m` matter, since the others do not occur in `P`. -/
+theorem IsNonarchimedean.apply_aeval_sub_aeval_le_of_isWeightedHomogeneous {O A σ F : Type*}
+    [CommSemiring O] [CommRing A] [Algebra O A] [FunLike F A ℝ] [RingSeminormClass F A ℝ] {f : F}
+    (hf : IsNonarchimedean f) {P : MvPolynomial σ O} (hc : ∀ s, f (algebraMap O A (P.coeff s)) ≤ 1)
+    {w : σ → ℕ} {m : ℕ} (hP : P.IsWeightedHomogeneous w m) (hw : ∀ i, w i ≤ m → w i ≠ 0)
+    {x y : σ → A} {D E : ℝ} (hD : 0 ≤ D) (hE : 0 ≤ E) (hx : ∀ i, w i ≤ m → f (x i) ≤ D ^ w i)
+    (hy : ∀ i, w i ≤ m → f (y i) ≤ D ^ w i)
+    (hxy : ∀ i, w i ≤ m → f (x i - y i) ≤ E * D ^ (w i - 1)) :
+    f (aeval x P - aeval y P) ≤ E * D ^ (m - 1) := by
+  -- For `D = 0` pass to the limit in the estimates for `D' > 0`.
+  wlog hD0 : 0 < D generalizing D
+  · obtain rfl : D = 0 := hD.antisymm' (not_lt.1 hD0)
+    have hlim := ((continuous_const.mul (continuous_pow (m - 1))).tendsto (0 : ℝ)).mono_left
+      (nhdsWithin_le_nhds (s := Set.Ioi 0)) (f := fun D ↦ E * D ^ (m - 1))
+    refine ge_of_tendsto hlim (eventually_mem_nhdsWithin.mono fun D' (hD' : 0 < D') ↦ ?_)
+    exact this hD'.le (fun i hi ↦ (hx i hi).trans (by gcongr)) (fun i hi ↦ (hy i hi).trans
+      (by gcongr)) (fun i hi ↦ (hxy i hi).trans (by gcongr)) hD'
+  rcases P.support.eq_empty_or_nonempty with hs | hs
+  · simpa [support_eq_empty.mp hs] using by positivity
+  rw [aeval_def, aeval_def, eval₂_eq, eval₂_eq, ← sum_sub_distrib]
+  refine (hf.apply_sum_le_sup hs).trans (sup'_le hs _ fun s hs ↦ ?_)
+  have hsm : ∑ i ∈ s.support, w i * s i = m := by
+    simpa [Finsupp.weight_apply, Finsupp.sum, mul_comm] using hP (mem_support_iff.mp hs)
+  have hwm (i : σ) (hi : i ∈ s.support) : w i ≤ m :=
+    (Finsupp.le_weight_of_ne_zero' w (Finsupp.mem_support_iff.mp hi)).trans_eq
+      (hP (mem_support_iff.mp hs))
+  rw [← mul_sub]
+  refine (map_mul_le_mul f _ _).trans
+    ((mul_le_of_le_one_left (apply_nonneg f _) (hc s)).trans ?_)
+  rcases s.support.eq_empty_or_nonempty with hs0 | ⟨j, hj⟩
+  · simpa [hs0] using by positivity
+  have hdiv {k : ℕ} (hk : k ≠ 0) : E * D ^ (k - 1) = E / D * D ^ k := by
+    rw [← mul_pow_sub_one hk D]
+    field_simp
+  -- Apply the estimate for products in the ring `A` with the seminorm `f`.
+  let _ : SeminormedCommRing A :=
+    { (RingSeminorm.ofClass f).toSeminormedRing with mul_comm := mul_comm }
+  have : IsUltrametricDist A := IsUltrametricDist.isUltrametricDist_of_isNonarchimedean_norm hf
+  have hpow {z : A} {i : σ} (hi : i ∈ s.support) (hz : f z ≤ D ^ w i) :
+      f (z ^ s i) ≤ (D ^ w i) ^ s i :=
+    (map_pow_le_pow f z (Finsupp.mem_support_iff.1 hi)).trans
+      (pow_le_pow_left₀ (apply_nonneg f z) hz _)
+  have h := TauCeti.norm_prod_sub_prod_le_mul_prod (s := s.support) (f := fun i ↦ x i ^ s i)
+    (g := fun i ↦ y i ^ s i) (M := fun i ↦ (D ^ w i) ^ s i) (δ := E / D) (by positivity)
+    (fun i hi ↦ hpow hi (hx i (hwm i hi))) (fun i hi ↦ hpow hi (hy i (hwm i hi)))
+    fun i hi ↦ TauCeti.norm_pow_sub_pow_le_mul_pow (by positivity)
+      (hx i (hwm i hi)) (hy i (hwm i hi))
+      ((hxy i (hwm i hi)).trans_eq (hdiv (hw i (hwm i hi)))) (s i)
+  simp only [← pow_mul, prod_pow_eq_pow_sum, hsm] at h
+  rw [hdiv ((Nat.pos_of_ne_zero (hw j (hwm j hj))).trans_le (hwm j hj)).ne']
+  exact h

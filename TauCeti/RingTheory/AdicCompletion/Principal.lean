@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.LocalRing.MaximalIdeal.Basic
 public import TauCeti.RingTheory.AdicCompletion.Pow
 
 /-!
@@ -12,10 +13,11 @@ public import TauCeti.RingTheory.AdicCompletion.Pow
 
 An `I`-adically complete module is `(r)`-adically complete whenever `r ∈ I`. No Noetherian,
 finiteness or torsion hypothesis is needed. In particular, completeness for a parameter `π`
-implies completeness for any multiple of `π`, even when their powers are not cofinal.
+implies completeness for any multiple of `π`, even when their powers are not cofinal, and it is
+enough that some power of `r` lies in `I`.
 This allows the passage from pseudouniformiser-adic to `p`-adic completeness in integral rings.
-Every ring is complete for the zero ideal `(0)`, and in a nonzero `I`-adically complete ring no
-element of `I` is a unit.
+Every ring is complete for the zero ideal `(0)`, in particular every field for its maximal ideal,
+and in a nonzero `I`-adically complete ring no element of `I` is a unit.
 
 The key point is to sum every tail of a series `∑ rⁿ • cₙ` in the `I`-adic filtration.
 Factoring out `rᴺ` from the tail proves divisibility of the remainder; this does not assume
@@ -84,6 +86,15 @@ theorem IsAdicComplete.span_singleton_of_mem [IsAdicComplete I M] {r : R} (hr : 
     have h := (hL n).add (SModEq.refl (f 0))
     simpa only [htel, sub_add_cancel] using h
 
+/-- An `I`-adically complete module is `(x)`-adically complete as soon as some power of `x` lies in
+`I`. For instance, a ring complete along `(p)` is complete along `(π)` whenever `p ∣ π ^ k`. -/
+theorem IsAdicComplete.span_singleton_of_pow_mem [IsAdicComplete I M] {x : R} {k : ℕ}
+    (hx : x ^ k ∈ I) : IsAdicComplete (Ideal.span {x}) M :=
+  have : IsAdicComplete (Ideal.span {x} ^ k) M := by
+    rw [Ideal.span_singleton_pow]
+    exact .span_singleton_of_mem hx
+  .of_pow k
+
 /-- Completeness for `π` implies completeness for every multiple of `π`. -/
 theorem IsAdicComplete.span_singleton_of_dvd {π r : R}
     [IsAdicComplete (Ideal.span {π}) M] (h : π ∣ r) :
@@ -93,6 +104,12 @@ theorem IsAdicComplete.span_singleton_of_dvd {π r : R}
 /-- Every module is complete for the principal ideal `(0)`. -/
 instance IsAdicComplete.span_singleton_zero : IsAdicComplete (Ideal.span {(0 : R)}) M := by
   rw [Ideal.span_singleton_eq_bot.mpr rfl]
+  infer_instance
+
+/-- Every module over a field is complete for the maximal ideal of the field, which is zero. -/
+instance IsAdicComplete.maximalIdeal_of_field {K V : Type*} [Field K] [AddCommGroup V]
+    [Module K V] : IsAdicComplete (IsLocalRing.maximalIdeal K) V := by
+  rw [IsLocalRing.maximalIdeal_eq_bot]
   infer_instance
 
 /-- In a nonzero `I`-adically complete ring, no element of `I` is a unit, because `I` lies in the

@@ -19,6 +19,8 @@ import TauCeti.Probability.Moments.IntegrableExpMul
   values at the natural numbers already determine the measure.
 * `TauCeti.Measure.ext_of_forall_integral_exp_neg_mul_eq` — the convenience form, hypothesis at
   every nonnegative real.
+* `TauCeti.Measure.ext_of_forall_integral_exp_neg_natCast_mul_sq_eq` — the same for the integrals of
+  `e^{-n x²}`, the Laplace transform of the image under `x ↦ x²`.
 * `TauCeti.Measure.ext_of_mgf_eqOn_Iio` — the same determinacy for finite measures on `ℝ` carried
   by `[0, ∞)`, from the moment-generating function on the open half-line `(-∞, 0)` alone: the
   total mass, the value at `0`, is not assumed equal.
@@ -128,6 +130,19 @@ theorem Measure.ext_of_forall_integral_exp_neg_mul_eq {μ ν : Measure ℝ≥0}
       ∫ x, Real.exp (-t * (x : ℝ)) ∂μ = ∫ x, Real.exp (-t * (x : ℝ)) ∂ν) :
     μ = ν :=
   Measure.ext_of_forall_integral_exp_neg_natCast_mul_eq fun n => h n (Nat.cast_nonneg n)
+
+/-- **A finite measure on `ℝ≥0` is determined by its integrals of `e^{-n x²}`** over the natural
+numbers `n`, which are the values at `n` of the Laplace transform of its image under `x ↦ x²`. -/
+theorem Measure.ext_of_forall_integral_exp_neg_natCast_mul_sq_eq {μ ν : Measure ℝ≥0}
+    [IsFiniteMeasure μ] [IsFiniteMeasure ν]
+    (h : ∀ n : ℕ, ∫ x, Real.exp (-(n : ℝ) * (x : ℝ) ^ 2) ∂μ
+      = ∫ x, Real.exp (-(n : ℝ) * (x : ℝ) ^ 2) ∂ν) :
+    μ = ν := by
+  have hsq : Measurable fun x : ℝ≥0 ↦ x ^ 2 := by fun_prop
+  refine (hsq.measurableEmbedding fun a b h ↦ by simpa using h).map_injective ?_
+  refine Measure.ext_of_forall_integral_exp_neg_natCast_mul_eq fun n ↦ ?_
+  rw [integral_map hsq.aemeasurable (by fun_prop), integral_map hsq.aemeasurable (by fun_prop)]
+  simpa using h n
 
 /-- **A finite measure on `ℝ` carried by `[0, ∞)` is determined by its moment-generating function
 on `(-∞, 0)`**, that is, by its Laplace transform at positive arguments. The total masses are not

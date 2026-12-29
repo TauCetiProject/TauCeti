@@ -8,6 +8,7 @@ module
 public import Mathlib.Geometry.Manifold.SmoothEmbedding
 public import TauCeti.Geometry.Manifold.Immersion.Differential
 public import TauCeti.Geometry.Manifold.Immersion.Graph
+import TauCeti.Geometry.Manifold.MFDeriv.Chart.Preferred
 
 /-!
 # Smooth embeddings given by graphs
@@ -39,13 +40,9 @@ theorem ContMDiff.isSmoothEmbedding_graph [IsManifold I n M] [IsManifold J n N] 
   refine ⟨Manifold.IsImmersionOfComplement.isImmersion (F := F) fun x ↦ ?_,
     isEmbedding_graph hf.continuous⟩
   -- Read `f` in the preferred extended charts, on an open set around the chart image of `x`.
-  let t := (extChartAt I x).target ∩ (extChartAt I x).symm ⁻¹' (f ⁻¹' (extChartAt J (f x)).source)
-  have ht : IsOpen t :=
-    (continuousOn_extChartAt_symm x).isOpen_inter_preimage (isOpen_extChartAt_target x)
-      (hf.continuous.isOpen_preimage _ (isOpen_extChartAt_source (f x)))
-  have hxt : extChartAt I x x ∈ t := ⟨mem_extChartAt_target x, by simp⟩
-  have hft : ContDiffOn 𝕜 n (writtenInExtChartAt I J x f) t := by
-    simpa [t] using (contMDiffOn_iff.mp (hf.contMDiffOn (s := Set.univ))).2 x (f x)
+  obtain ⟨t, ht, hxt, -, hft, -⟩ :=
+    hf.contMDiffOn.exists_contDiffOn_writtenInExtChartAt Filter.univ_mem
+      BoundarylessManifold.isInteriorPoint
   refine Manifold.IsImmersionAtOfComplement.of_writtenInExtChartAt
     (continuous_id.prodMk hf.continuous).continuousAt
     ((hft.isImmersionAtOfComplement_graph ht hxt).congr_of_eventuallyEq ?_)

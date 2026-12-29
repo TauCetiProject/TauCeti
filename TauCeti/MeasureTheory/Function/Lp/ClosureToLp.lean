@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 public import TauCeti.Topology.ContinuousMap.ExtendZero
 import Mathlib.MeasureTheory.Function.Holder
 import Mathlib.MeasureTheory.Integral.IntegrableOn
+import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
 import TauCeti.MeasureTheory.Measure.Restrict
 import TauCeti.Topology.ContinuousMap.Algebra
 
@@ -21,6 +22,10 @@ function on the closure of `Ω` is bounded, so its restriction to `Ω` belongs t
 functions continuous up to the boundary with spaces of classes of functions on `Ω`, such as
 Sobolev spaces. The representatives are functions on the ambient space: a continuous function on a
 subset is extended by zero (`ContinuousMap.extendZero`).
+
+For the exponent `∞` neither the open set nor the finiteness of the measure is needed: the extension
+by zero of a continuous function on a compact null-measurable set is essentially bounded, by the
+sup norm, for every measure.
 
 Compare `ContinuousMap.toLp`, for the continuous functions on a compact space with a finite
 measure.
@@ -35,6 +40,9 @@ measure.
 
 ## Main results
 
+* `ContinuousMap.memLp_top_extendZero`, `ContinuousMap.eLpNorm_top_extendZero_le`: the extension by
+  zero of a continuous function on a compact null-measurable set is essentially bounded, by the sup
+  norm.
 * `ContinuousMap.coeFn_closureToLp`: the class of `u` is represented by its extension by zero.
 * `ContinuousLinearMap.coeFn_closureToLpHolderL`: the pairing is computed pointwise.
 -/
@@ -47,6 +55,32 @@ open MeasureTheory Set TopologicalSpace
 open scoped ENNReal
 
 namespace ContinuousMap
+
+section Top
+
+variable {X F : Type*} [TopologicalSpace X] [MeasurableSpace X] [OpensMeasurableSpace X]
+  {s : Set X} [CompactSpace s] {μ : Measure X}
+
+/-- The extension by zero of a continuous function on a compact null-measurable set is essentially
+bounded, for every measure. -/
+theorem memLp_top_extendZero [SeminormedAddGroup F] (hs : NullMeasurableSet s μ) (u : C(s, F)) :
+    MemLp u.extendZero ∞ μ := by
+  obtain ⟨t, hts, ht, hst⟩ := hs.exists_measurable_subset_ae_eq
+  have h : s.indicator u.extendZero = u.extendZero :=
+    indicator_eq_self.2 fun x hx ↦ by_contra fun hxs ↦ hx (u.extendZero_of_notMem hxs)
+  rw [← h, memLp_indicator_iff_restrict hs, Measure.restrict_congr_set hst.symm]
+  exact u.continuousOn_extendZero.memLp_top_restrict_of_subset_isCompact
+    (isCompact_iff_compactSpace.2 ‹_›) ht hts
+
+/-- The `L^∞` seminorm of the extension by zero of a continuous function on a compact
+null-measurable set is at most the sup norm, for every measure. -/
+theorem eLpNorm_top_extendZero_le [SeminormedAddCommGroup F] (hs : NullMeasurableSet s μ)
+    (u : C(s, F)) : eLpNorm u.extendZero ∞ μ ≤ ‖u‖ₑ := by
+  rw [eLpNorm_exponent_top (u.memLp_top_extendZero hs).aestronglyMeasurable]
+  exact eLpNormEssSup_le_of_ae_eNorm_bound
+    (.of_forall fun x ↦ eNorm_le_iff_norm_le.2 (u.norm_extendZero_le x))
+
+end Top
 
 variable {X F : Type*} [TopologicalSpace X] {Ω : Opens X} [NormedAddCommGroup F]
   [MeasurableSpace X] [OpensMeasurableSpace X] [CompactSpace (closure (Ω : Set X))]

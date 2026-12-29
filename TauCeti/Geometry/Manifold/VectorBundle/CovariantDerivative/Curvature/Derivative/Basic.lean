@@ -7,7 +7,10 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Tensor
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Torsion
+public import Mathlib.Topology.VectorBundle.Riemannian
+import Mathlib.Analysis.Normed.Module.RCLike.Real
 import Mathlib.Geometry.Manifold.BumpFunction
+import TauCeti.Analysis.Normed.Group.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.SecondBianchi
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
@@ -488,5 +491,27 @@ theorem derivCurvatureTensor_cyclic_eq_zero [ContMDiffCovariantDerivative covT �
     derivCurvatureTensor_apply_eq_curvatureOperator cov covT x hZ hX hY hσ]
   exact covariantDerivative_curvatureOperator_cyclic_eq_zero cov covT
     ((isTorsionFree_iff_torsion_eq_zero covT).2 ht) hX hY hZ hσ x
+
+section TangentNorm
+
+/-- A bound on the norm of the covariant derivative of tangent-bundle curvature
+is nonnegative if one tangent fibre is nontrivial. The canonical linear equivalence
+of tangent fibres gives nontriviality at the point of evaluation. -/
+theorem nonneg_of_norm_derivCurvatureTensor_le
+    [RiemannianBundle (TangentSpace I : M → Type _)] {p q : M}
+    [Nontrivial (TangentSpace I p)]
+    (conn : CovariantDerivative I E (TangentSpace I : M → Type _))
+    [ContMDiffCovariantDerivative conn ∞]
+    (connT : CovariantDerivative I E (TangentSpace I : M → Type _)) {D : ℝ}
+    (hD : ∀ d u v z : TangentSpace I q,
+      ‖conn.derivCurvatureTensor connT q d u v z‖ ≤ D * ‖d‖ * ‖u‖ * ‖v‖ * ‖z‖) :
+    0 ≤ D := by
+  let : Nontrivial (TangentSpace I q) := (tangentSpaceCast I p q).symm.surjective.nontrivial
+  obtain ⟨u, hu⟩ := exists_norm_eq (TangentSpace I q) (c := 1) zero_le_one
+  exact (TauCeti.subsingleton_or_nonneg_of_norm_le
+    (g := fun d ↦ conn.derivCurvatureTensor connT q d u u u)
+    (fun d ↦ by simpa only [hu, mul_one] using hD d u u u)).resolve_left (not_subsingleton _)
+
+end TangentNorm
 
 end CovariantDerivative

@@ -49,7 +49,9 @@ theory of operators extended by finitely many constraints
   and it is injective exactly when no nonzero smooth solution vanishes at all the points
   (`TauCeti.IsRealCauchyRiemannOperator.sobolevLIncidence_injective_iff`). Surjectivity of `D_p^x`
   is the linearized transversality of the point constraints, which these criteria reduce to the
-  values of the smooth solutions of `D ξ = 0` at the points.
+  values of the smooth solutions of `D ξ = 0` at the points. The dimension of the kernel depends
+  neither on the exponent nor on the atlas
+  (`TauCeti.IsRealCauchyRiemannOperator.finrank_ker_sobolevLIncidence_eq`).
 * **Line bundles.** For a line bundle `L` of degree `d = c₁(L)[M]` with
   `2 (d + 1) ≤ ind D_p`, the index given by the Riemann–Roch theorem on the sphere, the incidence
   operator at `k ≤ d + 1` distinct points is onto
@@ -93,7 +95,10 @@ theory of operators extended by finitely many constraints
   has the same incidence sign
   (`TauCeti.IsRealCauchyRiemannOperator.incidenceSign_sectionTransport`), since `Φ` carries
   the canonical orientations to each other and turns the evaluation at the points into the
-  evaluation followed by the complex-linear isomorphism `Π i, Φ (x i)` of the fibres. It only
+  evaluation followed by the complex-linear isomorphism `Π i, Φ (x i)` of the fibres. The same
+  argument applies to operators over two different surfaces, whose realizations are conjugate
+  through isomorphisms of Sobolev spaces compatible with the evaluations
+  (`TauCeti.IsRealCauchyRiemannOperator.incidenceSign_eq_of_comp_eq`). It only
   sees `D` on `C¹` sections: operators agreeing there have the same incidence sign
   (`TauCeti.IsRealCauchyRiemannOperator.incidenceSign_congr`).
   When `D` commutes with multiplication by `i`, the incidence orientation map, built from the
@@ -102,11 +107,13 @@ theory of operators extended by finitely many constraints
   `isComplexPositive_sobolevLDetLineEquivPi_of_isComplexLinearOperator`), and the canonical
   orientation is the complex one, so the incidence sign is `1`
   (`TauCeti.IsRealCauchyRiemannOperator.incidenceSign_of_isComplexLinearOperator`). On a line
-  bundle of degree `d`, with index at least `2 (d + 1)`, this applies at every `d + 1` distinct
-  points (`TauCeti.IsRealCauchyRiemannOperator.`
-  `incidenceSign_of_isComplexLinearOperator_of_le_index`). For a line of the complex projective
-  plane through two points, whose normal bundle has degree `1`, this is the sign `1` with which the
-  line is counted (`TauCeti.ComplexProjectiveSpace.normalIncidenceSign_lineEmbedding_eq_one`).
+  bundle of degree `d`, with index at least `2 (d + 1)`, the incidence sign at every `d + 1`
+  distinct points is `1` for every `D`, complex linear or not
+  (`TauCeti.IsRealCauchyRiemannOperator.incidenceSign_eq_one_of_le_index`): the incidence
+  operators stay bijective along the segment to `D` from its complex-linear part. For a line of
+  the complex projective plane through two points, whose normal bundle has degree `1`, this is the
+  sign `1` with which the line is counted
+  (`TauCeti.ComplexProjectiveSpace.normalIncidenceSign_lineEmbedding_eq_one`).
 * **Families.** Along a path of operators whose realizations depend continuously on the parameter
   and whose incidence operators at the points stay bijective, the incidence sign is constant
   (`TauCeti.IsRealCauchyRiemannOperator.incidenceSign_eq_of_forall_bijective`): orientation
@@ -143,15 +150,17 @@ theory of operators extended by finitely many constraints
   `D` at `x` and of `D₂` at `x₂`
   (`TauCeti.IsRealCauchyRiemannOperator.`
   `complexAugmentationSign_canonicalDetLineOrientation_prodMap`).
-  This is meant for configurations of two disjoint curves through points: once the normal
-  operator of such a configuration is identified with the direct sum of the normal operators of
-  its components, it says that the sign of the configuration is the product of the signs of the
-  components. That identification is not made here.
+  For the direct sum of the normal operators of two disjoint curves through points, it says that
+  the sign of the configuration is the product of the signs of the components.
 * **Configurations of finitely many components.** The same holds for a finite family of operators
   `D j` on `V j → M j` with points `x j`: the complex sign of the canonical orientation of the
   direct sum of the realizations, relative to the evaluation at all the points, is the product of
   the incidence signs of the `D j` at the `x j`, and `1` for the empty family
   (`TauCeti.IsRealCauchyRiemannOperator.complexAugmentationSign_canonicalDetLineOrientation_piMap`).
+  Here the points are grouped by components. The sign of a configuration at points of the disjoint
+  union given in any order, and its invariance under permutations of the points and of the
+  components, are in
+  `TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.Incidence.Configuration`.
 
 ## Main definitions
 
@@ -167,11 +176,19 @@ theory of operators extended by finitely many constraints
   `ind D_p^x = ind D_p - 2 n · #ι`.
 * `TauCeti.IsRealCauchyRiemannOperator.sobolevLIncidence_surjective_iff`: regularity of the
   constrained problem through the evaluation of smooth kernel elements.
+* `TauCeti.IsRealCauchyRiemannOperator.finrank_ker_sobolevLIncidence_eq`: the nullity of the
+  incidence operator depends neither on the exponent nor on the bundle atlas.
+* `IsRealCauchyRiemannOperator.sobolevLIncidence_bijective_of_injective_or_surjective_of_index_eq`:
+  at index zero, an incidence operator of maximal rank is bijective.
+* `TauCeti.IsRealCauchyRiemannOperator.sobolevLIncidence_injective_iff_forall_contMDiff`: the
+  incidence operator is injective when no nonzero smooth solution vanishes at the points.
 * `TauCeti.IsRealCauchyRiemannOperator.sobolevLIncidence_bijective_of_le_index`: on a line bundle
   of degree `d` with `2 (d + 1) ≤ ind D_p`, the incidence operator at `d + 1` distinct points is
   bijective.
 * `TauCeti.IsRealCauchyRiemannOperator.eq_zero_of_incidenceSign_ne_zero`: at points of nonzero
   incidence sign, a `C¹` solution of `D ξ = 0` vanishing at the points is zero.
+* `TauCeti.IsRealCauchyRiemannOperator.index_sobolevL_eq_of_incidenceSign_ne_zero`: at points of
+  nonzero incidence sign, the index of the operator is the real rank times the number of points.
 * `TauCeti.IsRealCauchyRiemannOperator.incidenceSign_comp_equiv`: the incidence sign does not
   depend on the labelling of the points.
 * `TauCeti.IsRealCauchyRiemannOperator.complexAugmentationSign_canonicalDetLineOrientation_prodMap`:
@@ -359,6 +376,70 @@ theorem eq_zero_of_sobolevLIncidence_injective
     SobolevSection.ofContMDiffSection_injective A volume p 1 (hσ.trans (map_zero _).symm)
   exact congrArg (⇑) h0
 
+/-- **Smooth solutions behind a non-injective incidence operator.** If the incidence operator of `D`
+at points `x i` is not injective, there is a smooth solution of `D s = 0`, not identically zero,
+vanishing at all the points. -/
+theorem exists_contMDiffSection_of_not_injective_sobolevLIncidence
+    (hp : 1 < p) (hc : SobolevSection.HasContinuousRepresentatives A volume p 1) {ι : Type*}
+    {x : ι → M} (hinj : ¬Injective (sobolevLIncidence A hD hDs hc x)) :
+    ∃ s : Cₛ^∞⟮𝓘(ℝ, ℂ); F, V⟯, D s = 0 ∧ (∀ i, s (x i) = 0) ∧ ∃ y, s y ≠ 0 := by
+  obtain ⟨w, hw, hw0⟩ : ∃ w, sobolevLIncidence A hD hDs hc x w = 0 ∧ w ≠ 0 := by
+    by_contra! h
+    exact hinj ((injective_iff_map_eq_zero _).2 h)
+  obtain ⟨hDw, hwx⟩ := (mem_ker_sobolevLIncidence_iff A hD hDs hc x).1 hw
+  obtain ⟨s, hs, rfl, hDs0⟩ := exists_contMDiff_of_sobolevL_eq_zero A hD hDs hp hDw
+  refine ⟨⟨s, hs⟩, funext hDs0, fun i ↦ ?_, ?_⟩
+  · simpa [SobolevSection.toSection_ofContMDiffSection] using hwx i
+  · by_contra! h
+    refine hw0 ((congrArg _ ?_).trans (map_zero _))
+    exact ContMDiffSection.ext h
+
+/-- **The nullity of an incidence operator does not depend on its realization.** The kernel of the
+incidence operator of `D` at points `x i` consists of the smooth solutions of `D s = 0` vanishing at
+the points. So its dimension is the same for any two finite bundle atlases and exponents above `1`
+for which the elements of `W^{1,p}(M, V)` have continuous representatives. -/
+theorem finrank_ker_sobolevLIncidence_eq (hp : 1 < p)
+    (hc : SobolevSection.HasContinuousRepresentatives A volume p 1)
+    (A' : FiniteBundleAtlas ℂ M F V) {p' : ℝ≥0∞} [Fact (1 ≤ p')] (hp' : 1 < p')
+    (hc' : SobolevSection.HasContinuousRepresentatives A' volume p' 1) {ι : Type*} (x : ι → M) :
+    finrank ℝ (sobolevLIncidence A hD hDs hc x).ker =
+      finrank ℝ (sobolevLIncidence A' hD hDs hc' x).ker := by
+  -- Both kernels are kernels of the point evaluation on the kernel of `D`
+  -- (`ContinuousLinearMap.kerProdEquiv`), and the equivalence of the kernels of `D` for the two
+  -- realizations keeps the smooth solutions, hence their values at the points.
+  have he : kerSobolevLEval A' hD hDs hp' x ∘ₗ (kerSobolevLEquiv A hD hDs A' hp hp').toLinearMap =
+      kerSobolevLEval A hD hDs hp x := by
+    refine LinearMap.ext fun ⟨w, hw⟩ ↦ funext fun i ↦ ?_
+    obtain ⟨s, hs, rfl, -⟩ := exists_contMDiff_of_sobolevL_eq_zero A hD hDs hp hw
+    simp [kerSobolevLEval_apply_eq_toSection, SobolevSection.toSection_ofContMDiffSection]
+  rw [sobolevLIncidence_def, sobolevLIncidence_def,
+    ← (ContinuousLinearMap.kerProdEquiv _ _).finrank_eq,
+    ← (ContinuousLinearMap.kerProdEquiv _ _).finrank_eq,
+    ContinuousLinearMap.toLinearMap_domRestrict, ContinuousLinearMap.toLinearMap_domRestrict,
+    ← kerSobolevLEval_eq_domRestrict A hD hDs hp hc,
+    ← kerSobolevLEval_eq_domRestrict A' hD hDs hp' hc', ← he, LinearMap.ker_comp,
+    Submodule.comap_equiv_eq_map_symm, LinearEquiv.finrank_map_eq]
+
+/-- **Injectivity through smooth solutions.** Let `1 < p ≤ ∞` be such that the `W^{1,p}` sections
+have continuous representatives. The incidence operator is injective exactly when every smooth
+section `s` with `D s = 0` vanishing at all the points is zero. The condition involves neither the
+exponent nor the bundle atlas. -/
+theorem sobolevLIncidence_injective_iff_forall_contMDiff (hp : 1 < p)
+    (hc : SobolevSection.HasContinuousRepresentatives A volume p 1) {ι : Type*} (x : ι → M) :
+    Injective (sobolevLIncidence A hD hDs hc x) ↔
+      ∀ s : Π y, V y,
+        ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, F)) ∞ (fun y ↦ TotalSpace.mk' F y (s y)) →
+        D s = 0 → (∀ i, s (x i) = 0) → s = 0 := by
+  refine ⟨fun h s hs hs0 hx ↦ eq_zero_of_sobolevLIncidence_injective A hD hDs hc h
+    (hs.of_le (by simp)) hs0 hx, fun h ↦ (injective_iff_map_eq_zero _).2 fun w hw ↦ ?_⟩
+  obtain ⟨hw0, hwx⟩ := (mem_ker_sobolevLIncidence_iff A hD hDs hc x).1 hw
+  obtain ⟨s, hs, rfl, hDs0⟩ := exists_contMDiff_of_sobolevL_eq_zero A hD hDs hp hw0
+  obtain rfl : s = 0 := h s hs (funext hDs0) fun i ↦ by
+    have hi := hwx i
+    rw [SobolevSection.toSection_ofContMDiffSection] at hi
+    exact hi
+  exact map_zero (SobolevSection.ofContMDiffSection A volume p 1)
+
 /-- **The incidence operator is Fredholm.** For `1 < p < ∞` and finitely many points, the
 incidence operator differs from `D_p` by the finite-rank evaluation, so it is Fredholm. -/
 theorem isFredholm_sobolevLIncidence (hp : 1 < p) (hp_top : p ≠ ⊤)
@@ -385,6 +466,24 @@ theorem index_sobolevLIncidence (hp : 1 < p) (hp_top : p ≠ ⊤)
     push_cast
     ring
   rw [sobolevLIncidence_def, ContinuousLinearMap.index_prod, VectorBundle.finrank_pi ℝ F V, hfin]
+
+/-- **Maximal rank and index zero give bijectivity.** If the index of `D_p` is the real dimension
+`2 n · #ι` of the space of values at the points, where `n` is the complex rank of `V`, an incidence
+operator that is injective or onto is bijective. -/
+theorem sobolevLIncidence_bijective_of_injective_or_surjective_of_index_eq
+    (hp : 1 < p) (hp_top : p ≠ ⊤)
+    (hc : SobolevSection.HasContinuousRepresentatives A volume p 1) {ι : Type*} [Finite ι]
+    {x : ι → M}
+    (h : Injective (sobolevLIncidence A hD hDs hc x) ∨
+      Surjective (sobolevLIncidence A hD hDs hc x))
+    (hind : (hD.sobolevL A hDs volume p).index = 2 * finrank ℂ F * Nat.card ι) :
+    Bijective (sobolevLIncidence A hD hDs hc x) := by
+  have hF := isFredholm_sobolevLIncidence A hD hDs hp hp_top hc x
+  have h0 : (sobolevLIncidence A hD hDs hc x).index = 0 := by
+    rw [index_sobolevLIncidence A hD hDs hp hp_top hc x, hind, sub_self]
+  have := hF.finite_coker
+  exact h.elim (ContinuousLinearMap.bijective_of_injective_of_index_eq_zero _ · h0)
+    (ContinuousLinearMap.bijective_of_surjective_of_index_eq_zero _ hF.finite_ker · h0)
 
 /-- **Relabelling the points does not change bijectivity of the incidence operator.** -/
 theorem sobolevLIncidence_comp_equiv_bijective_iff
@@ -690,6 +789,17 @@ theorem eq_zero_of_incidenceSign_ne_zero (hp : 1 < p) (hp_top : p ≠ ⊤)
   eq_zero_of_sobolevLIncidence_injective A hD hDs hc
     (not_not.1 ((incidenceSign_eq_zero_iff A hD hDs hp hp_top hc).not.1 h)).injective hs hs0 hx
 
+/-- **A nonzero incidence sign fixes the index.** If the incidence sign at finitely many points
+`x i` is nonzero, the index of `D_p` is `2 n · #ι`, where `n` is the complex rank of `V`: the
+incidence operator is then bijective, so its index `ind D_p - 2 n · #ι` is zero. -/
+theorem index_sobolevL_eq_of_incidenceSign_ne_zero (hp : 1 < p) (hp_top : p ≠ ⊤)
+    (hc : SobolevSection.HasContinuousRepresentatives A volume p 1) {ι : Type*} [Finite ι]
+    {x : ι → M} (h : hD.incidenceSign A hDs hp hp_top hc x ≠ 0) :
+    (hD.sobolevL A hDs volume p).index = 2 * finrank ℂ F * Nat.card ι := by
+  rw [← sub_eq_zero, ← index_sobolevLIncidence A hD hDs hp hp_top hc x]
+  exact ContinuousLinearMap.index_eq_zero_of_bijective _
+    (not_not.1 ((incidenceSign_eq_zero_iff A hD hDs hp hp_top hc).not.1 h))
+
 /-- **The incidence sign does not depend on the labelling of the points.** -/
 @[simp]
 theorem incidenceSign_comp_equiv (hp : 1 < p) (hp_top : p ≠ ⊤)
@@ -953,6 +1063,65 @@ theorem exists_pos_forall_incidenceSign_eq (hp : 1 < p) (hp_top : p ≠ ⊤)
   rw [dist_eq_norm, add_sub_cancel_left, norm_smul, Real.norm_of_nonneg ht.1]
   exact (mul_le_of_le_one_left (norm_nonneg _) ht.2).trans_lt hδ
 
+/-! ### Naturality -/
+
+section Naturality
+
+variable {M' : Type*} [TopologicalSpace M'] [ChartedSpace ℂ M'] [IsManifold 𝓘(ℂ) ∞ M'] [T2Space M']
+  {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] [NormedSpace ℂ G]
+  [IsScalarTower ℝ ℂ G] [FiniteDimensional ℝ G]
+  {W : M' → Type*} [TopologicalSpace (TotalSpace G W)] [∀ x, AddCommGroup (W x)]
+  [∀ x, Module ℝ (W x)] [∀ x, Module ℂ (W x)] [∀ x, IsScalarTower ℝ ℂ (W x)]
+  [∀ x, TopologicalSpace (W x)] [∀ x, IsTopologicalAddGroup (W x)] [∀ x, ContinuousSMul ℝ (W x)]
+  [∀ x, ContinuousSMul ℂ (W x)] [FiberBundle G W] [VectorBundle ℂ G W]
+
+local instance instVectorBundleRealCauchyRiemannIncidenceSignNaturality : VectorBundle ℝ G W :=
+  VectorBundle.restrictScalars ℝ ℂ G W
+
+variable [ContMDiffVectorBundle ∞ G W 𝓘(ℝ, ℂ)]
+  {D' : (Π x : M', W x) → Π x : M', TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] W x}
+
+/-- **Naturality of the incidence sign.** Let `D` and `D'` be smooth real Cauchy–Riemann operators
+on complex vector bundles `V` over `M` and `W` over `M'`, and let `e₁` and `e₂` be isomorphisms of
+the spaces of `W^{1,p}` sections and of `Lᵖ` `(0,1)`-forms, commuting with multiplication by `i`,
+which conjugate the realization of `D` to that of `D'` and the realization of the complex-linear
+part of `D` to that of `D'`. If `e₁` turns the values of a section at the points `x i` of `M` into
+the values of its image at the points `x' i` of `M'`, through complex linear isomorphisms `ψ i` of
+the fibres, then the incidence sign of `D'` at `x'` is that of `D` at `x`. -/
+theorem incidenceSign_eq_of_comp_eq
+    (hD' : IsRealCauchyRiemannOperator G (ofComplexManifold ℂ M') D')
+    (hD's : ContMDiffCovariantDerivativeOn G ∞ D' univ) (B : FiniteBundleAtlas ℂ M' G W)
+    (e₁ : SobolevSection A volume p 1 ≃L[ℝ] SobolevSection B volume p 1)
+    (e₂ : zeroOneSobolevSections A volume p 0 ≃L[ℝ] zeroOneSobolevSections B volume p 0)
+    (he₁ : ∀ w, e₁ (SobolevSection.almostComplexStructure A volume p 1 w) =
+      SobolevSection.almostComplexStructure B volume p 1 (e₁ w))
+    (he₂ : ∀ w, e₂ (zeroOneSobolevSections.almostComplexStructure A volume p 0 w) =
+      zeroOneSobolevSections.almostComplexStructure B volume p 0 (e₂ w))
+    (hDc : hD'.complexLinearPartSobolevL B hD's p ∘L (e₁ : SobolevSection A volume p 1 →L[ℝ] _) =
+      (e₂ : zeroOneSobolevSections A volume p 0 →L[ℝ] _) ∘L hD.complexLinearPartSobolevL A hDs p)
+    (hDe : hD'.sobolevL B hD's volume p ∘L (e₁ : SobolevSection A volume p 1 →L[ℝ] _) =
+      (e₂ : zeroOneSobolevSections A volume p 0 →L[ℝ] _) ∘L hD.sobolevL A hDs volume p)
+    (hp : 1 < p) (hp_top : p ≠ ⊤)
+    (hc : SobolevSection.HasContinuousRepresentatives A volume p 1)
+    (hc' : SobolevSection.HasContinuousRepresentatives B volume p 1) {ι : Type*} [Finite ι]
+    {x : ι → M} {x' : ι → M'} (ψ : ∀ i, V (x i) ≃ₗ[ℂ] W (x' i))
+    (hψ : ∀ w i, SobolevSection.toSection (e₁ w) (x' i) =
+      ψ i (SobolevSection.toSection w (x i))) :
+    hD'.incidenceSign B hD's hp hp_top hc' x' = hD.incidenceSign A hDs hp hp_top hc x := by
+  have := VectorBundle.finiteDimensional_pi ℝ F V x
+  have := VectorBundle.finiteDimensional_pi ℝ G W x'
+  rw [incidenceSign_def, incidenceSign_def,
+    ← hD.map_detLineCongr_canonicalDetLineOrientation_of_comp_eq A hDs hD' hD's B e₁ e₂ he₁ he₂
+      hDc hDe hp hp_top]
+  -- `e₁` turns the evaluation at `x` into the evaluation at `x'` through the complex-linear
+  -- isomorphism `Π i, ψ i` of the fibres, which does not change the complex sign.
+  refine Module.Ray.complexAugmentationSign_map_detLineCongr_of_equiv _ _ _
+    (LinearEquiv.piCongrRight ψ) (fun w ↦ ?_) _
+  ext i
+  simp [hψ]
+
+end Naturality
+
 /-! ### Bundle isomorphisms -/
 
 section Transport
@@ -1004,16 +1173,11 @@ theorem incidenceSign_sectionTransport (B : FiniteBundleAtlas ℂ M G W) (hp : 1
   -- The isomorphisms induced by `Φ` carry the canonical orientation of `D` to that of its
   -- transport. They turn the evaluation at the points into the evaluation followed by the
   -- complex-linear isomorphism `Π i, Φ (x i)` of the fibres (`toSection_bundleMapL`), which
-  -- does not change the complex sign (`complexAugmentationSign_restrictScalars_comp`).
-  let ψ : (Π i, V (x i)) ≃ₗ[ℂ] Π i, W (x i) :=
-    LinearEquiv.piCongrRight fun i ↦ (Φ (x i)).toLinearEquiv
-  refine (Module.Ray.complexAugmentationSign_map_detLineCongr _ _ _
-    (g := (ψ.toLinearMap.restrictScalars ℝ) ∘ₗ
-      (ContinuousLinearMap.pi fun i ↦ SobolevSection.evalL hc₀ (x i) :
-        SobolevSection A₀ volume p 1 →ₗ[ℝ] Π i, V (x i))) (fun w ↦ ?_) _).trans
-    (Module.Ray.complexAugmentationSign_restrictScalars_comp ψ _)
+  -- does not change the complex sign.
+  refine Module.Ray.complexAugmentationSign_map_detLineCongr_of_equiv _ _ _
+    (LinearEquiv.piCongrRight fun i ↦ (Φ (x i)).toLinearEquiv) (fun w ↦ ?_) _
   ext i
-  simp [ψ, SobolevSection.toSection_bundleMapL _ hc₀]
+  simp [SobolevSection.toSection_bundleMapL _ hc₀]
 
 end Transport
 
@@ -1045,10 +1209,9 @@ points `x` on `M` and `x₂` on `M₂`, `1 < p < ∞`. Consider the direct sum o
 disjoint union of the two pieces of data, augmented by the direct sum of the evaluations at `x`
 and at `x₂`. The complex sign of its canonical orientation, built from the direct sum of the
 realizations of the complex-linear parts, relative to that evaluation, is the product of the
-incidence signs of `D` at `x` and of `D₂` at `x₂`. If the normal operator of a configuration of
-two disjoint embedded pseudoholomorphic curves through points is identified with the direct sum
-of the normal operators of the two curves, this splits the sign of the configuration as the
-product of the signs of the two curves; that identification is not made here. -/
+incidence signs of `D` at `x` and of `D₂` at `x₂`. For the normal operators of two disjoint embedded
+pseudoholomorphic curves through points, this splits the sign of the configuration as the product
+of the signs of the two curves. -/
 theorem complexAugmentationSign_canonicalDetLineOrientation_prodMap (hp : 1 < p)
     (hp_top : p ≠ ⊤) (hc : SobolevSection.HasContinuousRepresentatives A volume p 1)
     (hc₂ : SobolevSection.HasContinuousRepresentatives A₂ volume p 1) {ι ι₂ : Type*} [Finite ι]
@@ -1115,10 +1278,9 @@ realizations `⨁ⱼ D_p j : Πⱼ W^{1,p}(M j, V j) → Πⱼ Lᵖ`, which stan
 disjoint union of the pieces of data, augmented by the evaluation at all the points. The complex
 sign of its canonical orientation, built from the direct sum of the realizations of the
 complex-linear parts, relative to that evaluation, is the product of the incidence signs of the
-`D j` at the `x j`. For the empty family both sides are `1`. If the normal operator of a
-configuration of disjoint embedded pseudoholomorphic curves through points is identified with the
-direct sum of the normal operators of its components, this splits the sign of the configuration as
-the product of the signs of its components; that identification is not made here. -/
+`D j` at the `x j`. For the empty family both sides are `1`. For the normal operators of disjoint
+embedded pseudoholomorphic curves through points, this splits the sign of the configuration as the
+product of the signs of its components. -/
 theorem complexAugmentationSign_canonicalDetLineOrientation_piMap [Fintype κ] (hp : 1 < p)
     (hp_top : p ≠ ⊤) (hc : ∀ j, SobolevSection.HasContinuousRepresentatives (A j) volume p 1)
     {ι : κ → Type*} [∀ j, Finite (ι j)] (x : ∀ j, ι j → M j)
@@ -1224,20 +1386,35 @@ theorem sobolevLIncidence_bijective_of_le_index (hp : 1 < p) (hp_top : p ≠ ⊤
     sobolevLIncidence_surjective_of_le_index A hD hDs hd hp hp_top hc hx hcard.le hind⟩
 
 include hd in
-/-- **The incidence sign of a complex-linear operator on a line bundle.** On a compact connected
-Riemann surface, let `D` be a smooth real Cauchy–Riemann operator on a complex line bundle `L` of
-degree `d = c₁(L)[M]`, commuting with multiplication by `i`, whose realization has index at least
-`2 (d + 1)`. Then at `d + 1` distinct points the incidence sign is `1`. For a line of the complex
-projective plane through two points, whose normal bundle has degree `1`, this gives
-`TauCeti.ComplexProjectiveSpace.normalIncidenceSign_lineEmbedding_eq_one`. -/
-theorem incidenceSign_of_isComplexLinearOperator_of_le_index (hDc : IsComplexLinearOperator ℂ D)
-    (hp : 1 < p) (hp_top : p ≠ ⊤)
+/-- **On a line bundle of large index the incidence sign is `1`.** On a compact connected Riemann
+surface, let `D` be a smooth real Cauchy–Riemann operator on a complex line bundle `L` of degree
+`d = c₁(L)[M]`, whose realization has index at least `2 (d + 1)`. Then at `d + 1` distinct points
+the incidence sign is `1`, although `D` need not commute with multiplication by `i`. On the sphere
+the condition on the index holds in every degree `d ≥ -1`, so embedded pseudoholomorphic spheres
+through the right number of points are counted with sign `1`
+(`TauCeti.SmoothEmbedding.normalIncidenceSign_eq_one_of_eulerChar_eq_two`). -/
+theorem incidenceSign_eq_one_of_le_index (hp : 1 < p) (hp_top : p ≠ ⊤)
     (hc : SobolevSection.HasContinuousRepresentatives A volume p 1)
     {ι : Type*} [Finite ι] {x : ι → M} (hx : Injective x) (hcard : Nat.card ι = d + 1)
     (hind : 2 * (d + 1) ≤ (hD.sobolevL A hDs volume p).index) :
-    hD.incidenceSign A hDs hp hp_top hc x = 1 :=
-  hD.incidenceSign_of_isComplexLinearOperator A hDs hDc hp hp_top hc
-    (sobolevLIncidence_bijective_of_le_index A hD hDs hd hp hp_top hc hx hcard hind)
+    hD.incidenceSign A hDs hp hp_top hc x = 1 := by
+  have hDc := hD.isRealCauchyRiemannOperator_sectionComplexLinearPart
+  have hDcs := contMDiffCovariantDerivativeOn_sectionComplexLinearPart (by simp) hDs
+  -- Every smooth real Cauchy–Riemann operator on `L` has the index of `D`, so its incidence
+  -- operator at the points is bijective.
+  have hbij {D' : (Π x : M, L x) → Π x : M, TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] L x}
+      (hD' : IsRealCauchyRiemannOperator ℂ (ofComplexManifold ℂ M) D')
+      (hD's : ContMDiffCovariantDerivativeOn ℂ ∞ D' univ) :
+      Bijective (sobolevLIncidence A hD' hD's hc x) :=
+    sobolevLIncidence_bijective_of_le_index A hD' hD's hd hp hp_top hc hx hcard
+      (hind.trans (index_sobolevL_eq A hD' hD's hD hDs hp hp_top).le)
+  -- So the sign is constant along the segment to `D` from its complex-linear part.
+  refine (hDc.incidenceSign_eq_of_forall_bijective_add_smul_sub A hDcs hD hDs hp hp_top hc x
+    fun t _ ↦ ?_).trans (hDc.incidenceSign_of_isComplexLinearOperator A hDcs
+      hD.isComplexLinearOperator_sectionComplexLinearPart hp hp_top hc (hbij hDc hDcs))
+  obtain ⟨D', hD', hD's, h⟩ := exists_sobolevL_eq_complexLinearPartSobolevL_add_smul A hD hDs t
+  have hb := hbij hD' hD's
+  rwa [sobolevLIncidence_def, h p] at hb
 
 end LineBundle
 

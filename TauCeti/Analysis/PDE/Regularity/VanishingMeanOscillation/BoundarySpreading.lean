@@ -67,7 +67,8 @@ that turns it into `Lᵖ` bounds for `∇u`, `p > 2`, in the method of Byun and 
 * **Reifenberg-flat domains.** For `x ∈ Ω` with `B(x, 4 r) ⊄ Ω`, the preconnected ball `B(x, 4 r)`
   meets the frontier of `Ω` at some `x₀`. Reifenberg flatness at `x₀` and scale `80 r` gives the
   two hyperplanes, and for `δ ≤ 1/2` the exterior density `κ = 8^{-d}` up to `2 R`
-  (`Set.IsReifenbergFlat.mul_measureReal_ball_le_measureReal_ball_diff_of_notMem`).
+  (in the namespace `Set.IsReifenbergFlat`,
+  `mul_measureReal_ball_le_measureReal_ball_diff_of_mem_closure_compl_of_le_half`).
 
 ## References
 
@@ -330,7 +331,6 @@ theorem exists_forall_volume_lt_maximalFunction_inter_ball_lt_of_isReifenbergFla
   refine ⟨δ', lt_min hδ (by norm_num), ?_⟩
   intro Omega a lam Lam G u R x y r t ha hK ham hΩ hG hu hflat hosc hR hx hball hy hMu hMG
   have hr : 0 < r := pos_of_mem_ball hy
-  have hδ'0 : 0 ≤ δ' := (lt_min hδ (by norm_num)).le
   -- The ball `B(x, 4 r)` meets `Ω` at `x` and its complement, so it meets the frontier of `Ω`.
   obtain ⟨x₀, hx₀b, hx₀⟩ : (ball x (4 * r) ∩
       frontier (Omega : Set (EuclideanSpace ℝ (Fin (n + 1))))).Nonempty := by
@@ -342,12 +342,10 @@ theorem exists_forall_volume_lt_maximalFunction_inter_ball_lt_of_isReifenbergFla
   have hext : ∀ z ∉ (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))), ∀ ρ, 0 < ρ → ρ ≤ R →
       (1 / 8) ^ (n + 1) * volume.real (ball z ρ) ≤
         volume.real (ball z ρ \ (Omega : Set (EuclideanSpace ℝ (Fin (n + 1))))) :=
-    fun z hz ρ hρ hρR => by
-      have h := hflat.mul_measureReal_ball_le_measureReal_ball_diff_of_notMem volume hδ'0
-        (by linarith) hz hρ (by linarith [hr])
-      rw [finrank_euclideanSpace_fin] at h
-      exact (mul_le_mul_of_nonneg_right (pow_le_pow_left₀ (by norm_num) (by linarith) _)
-        measureReal_nonneg).trans h
+    fun z hz ρ _ hρR => by
+      simpa only [finrank_euclideanSpace_fin] using
+        hflat.mul_measureReal_ball_le_measureReal_ball_diff_of_mem_closure_compl_of_le_half volume
+          hδ'2 (subset_closure hz) (by linarith [hr])
   -- The hypotheses at the flatness `δ' ≤ δ` give those at `δ`.
   have h80 : δ' * (80 * r) ≤ δ * (80 * r) := mul_le_mul_of_nonneg_right hδ'δ (by positivity)
   exact hspread ha hK ham hA hΩ hG hu hext hR hν

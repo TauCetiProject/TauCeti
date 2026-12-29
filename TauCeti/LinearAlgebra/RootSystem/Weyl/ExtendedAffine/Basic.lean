@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.SemidirectProduct
+public import TauCeti.LinearAlgebra.AffineSpace.AffineEquiv
 public import TauCeti.LinearAlgebra.RootSystem.CoweightLattice
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Affine.Basic
 
@@ -89,11 +90,15 @@ the relation of lying on the same side of each of them
 * `RootPairing.constVAdd_mem_extendedAffineWeylGroup_iff`: the translations in `W_ext` are the
   translations by the coweight lattice.
 * `RootPairing.ker_extendedAffineWeylGroupToQuotient`: the kernel of `W_ext → P∨ / (P∨ ∩ Q∨)` is
-  `W_aff ∩ W_ext`.
+  `W_aff ∩ W_ext`;
+  `RootPairing.extendedAffineWeylGroupToQuotient_inclusion_affineWeylGroup` is the statement that
+  the elements of `W_aff` have trivial class.
 * `RootPairing.exists_root'_apply_eq_add_intCast_of_mem_extendedAffineWeylGroup`: `W_ext`
   permutes the affine roots.
 * `RootPairing.exists_mul_affineCoreflection_mul_inv_eq`: conjugation by an element of `W_ext`
   permutes the affine reflections.
+* `RootPairing.finite_stabilizer_extendedAffineWeylGroup`: the stabilizer of a point in `W_ext` is
+  finite if the Weyl group is.
 * `RootPairing.root'_apply_ne_intCast_of_mem_extendedAffineWeylGroup` and
   `RootPairing.intCast_lt_root'_apply_iff_of_mem_extendedAffineWeylGroup`: `W_ext` preserves the
   set of points lying on no affine root hyperplane, and the relation of lying on the same side of
@@ -168,6 +173,22 @@ theorem affineWeylGroup_le_extendedAffineWeylGroup [P.IsCrystallographic] :
   have hf := P.mem_affineWeylGroup_iff.mp hf
   P.mem_extendedAffineWeylGroup_iff.2 ⟨hf.1, P.corootSpan_le_coweightLattice hf.2⟩
 
+/-- **The stabilizer of a point in the extended affine Weyl group is finite** when the Weyl group
+is: an affine automorphism fixing a point is determined by its linear part. -/
+instance finite_stabilizer_extendedAffineWeylGroup [Finite P.weylGroup] (p : N) :
+    Finite (MulAction.stabilizer P.extendedAffineWeylGroup p) := by
+  let lin (g : MulAction.stabilizer P.extendedAffineWeylGroup p) :
+      Subgroup.closure (range P.coreflection) :=
+    ⟨g.val.val.linear, (P.mem_extendedAffineWeylGroup_iff.mp g.val.property).1⟩
+  have hstab (g : MulAction.stabilizer P.extendedAffineWeylGroup p) :
+      g.val.val ∈ MulAction.stabilizer (N ≃ᵃ[R] N) p := by
+    simpa only [MulAction.mem_stabilizer_iff, Subgroup.smul_def] using g.property
+  refine Finite.of_injective lin fun g g' h ↦ Subtype.ext <| Subtype.ext ?_
+  have h' : TauCeti.affineEquivStabilizerMulEquiv R p ⟨g.val.val, hstab g⟩ =
+      TauCeti.affineEquivStabilizerMulEquiv R p ⟨g'.val.val, hstab g'⟩ := by
+    simpa [lin] using h
+  exact Subtype.mk.inj ((TauCeti.affineEquivStabilizerMulEquiv R p).injective h')
+
 /-- **The extended affine Weyl group permutes the affine roots.** An element `f` of the extended
 affine Weyl group carries each root functional `αⱼ` to an affine function `αⱼ ∘ f = αⱼ' + m` with
 `αⱼ'` a root functional and `m` an integer. -/
@@ -192,20 +213,15 @@ an affine reflection for every affine reflection `s`. -/
 theorem exists_mul_affineCoreflection_mul_inv_eq {f : N ≃ᵃ[R] N}
     (hf : f ∈ P.extendedAffineWeylGroup) (i : ι) (k : ℤ) :
     ∃ (j : ι) (m : ℤ), f * P.affineCoreflection i k * f⁻¹ = P.affineCoreflection j m := by
-  rw [mem_extendedAffineWeylGroup_iff] at hf
-  obtain ⟨j, hj⟩ := P.exists_root'_apply_eq_of_mem_closure_range_coreflection (inv_mem hf.1) i
-  have hj' (x : N) : P.root' j (f.linear x) = P.root' i x := by
-    rw [← hj, ← mul_apply_eq_comp, inv_mul_cancel, one_apply_eq_self]
-  have hc := P.apply_coroot_eq_of_root'_apply_eq hf.1 hj'
-  obtain ⟨m, hm⟩ := P.mem_coweightLattice.mp hf.2 j
-  refine ⟨j, k + m, ?_⟩
-  ext x
-  have hx : P.root' i (f.symm x) + m = P.root' j x := by
-    rw [← hj', ← hm, ← map_add, ← AffineEquiv.apply_eq_linear_add, AffineEquiv.apply_symm_apply]
-  rw [f.mul_mul_inv_apply_of_apply_eq_sub_smul
-    ((P.root' i).toAffineMap - AffineMap.const R N (k : R)) (P.coroot i)
-    (fun y ↦ by simp [affineCoreflection_apply_eq_sub]), hc, affineCoreflection_apply_eq_sub, ← hx]
-  simp
+  obtain ⟨j, m, h⟩ :=
+    P.exists_root'_apply_eq_add_intCast_of_mem_extendedAffineWeylGroup (inv_mem hf) i
+  refine ⟨j, k - m, P.mul_affineCoreflection_mul_inv_eq (P.mem_extendedAffineWeylGroup_iff.mp hf).1
+    fun x ↦ ?_⟩
+  have hx := h (f x)
+  rw [AffineEquiv.inv_def, f.symm_apply_apply] at hx
+  rw [hx]
+  push_cast
+  ring
 
 /-- Over an ordered ring, the extended affine Weyl group preserves the relation of lying on the
 same side of each affine root hyperplane `αⱼ = m`: if `x` and `y` are on the same side of every
@@ -274,6 +290,15 @@ theorem ker_extendedAffineWeylGroupToQuotient :
     extendedAffineWeylGroupToQuotient_apply, ← ofAdd_zero, Multiplicative.ofAdd.injective.eq_iff,
     Submodule.Quotient.mk_eq_zero, Submodule.mem_comap, Submodule.subtype_apply]
   exact (and_iff_right (P.mem_extendedAffineWeylGroup_iff.1 f.property).1).symm
+
+-- Not a `simp` lemma: `extendedAffineWeylGroupToQuotient_apply` already rewrites the left side.
+/-- The affine Weyl group has trivial class in `P∨ / Q∨`, for a crystallographic pairing. -/
+theorem extendedAffineWeylGroupToQuotient_inclusion_affineWeylGroup [P.IsCrystallographic]
+    (w : P.affineWeylGroup) :
+    P.extendedAffineWeylGroupToQuotient
+      (Subgroup.inclusion P.affineWeylGroup_le_extendedAffineWeylGroup w) = 1 := by
+  rw [← MonoidHom.mem_ker, ker_extendedAffineWeylGroupToQuotient, Subgroup.mem_subgroupOf]
+  exact w.property
 
 /-- **`W_aff ∩ W_ext` is normal in the extended affine Weyl group**, as the kernel of
 `W_ext → P∨ / (P∨ ∩ Q∨)`. For a crystallographic pairing `W_aff ≤ W_ext`, so this says the affine
@@ -463,10 +488,9 @@ def cocharacterSemidirectMulEquiv :
   invFun f := ⟨.ofAdd (f.val 0),
     ⟨f.val.linear, P.mem_extendedAffineWeylGroup_iff_linear_mem.mp f.property⟩⟩
   left_inv x := SemidirectProduct.ext (by simp) (Subtype.ext (by
-    -- Reduce the pair constructors before applying the linear-part homomorphism.
+    -- Reduce the pair constructors before computing the linear part.
     dsimp only
-    rw [← AffineEquiv.linearHom_apply, map_mul]
-    simp only [AffineEquiv.linearHom_apply, AffineEquiv.linear_constVAdd]
+    rw [AffineEquiv.linear_mul, AffineEquiv.linear_constVAdd]
     ext y
     simp [LinearEquiv.toAffineEquiv]))
   right_inv f := Subtype.ext <| AffineEquiv.ext fun y ↦ by
@@ -510,6 +534,20 @@ theorem mul_cocharacterTranslation_mul_inv (f : P.extendedAffineWeylGroup) (x : 
     f * P.cocharacterTranslation (.ofAdd x) * f⁻¹ =
       P.cocharacterTranslation (.ofAdd (f.val.linear x)) :=
   Subtype.ext (by simp)
+
+/-- The linear part of a translation is the identity. -/
+theorem linear_cocharacterTranslation (x : Multiplicative N) :
+    (P.cocharacterTranslation x).val.linear = LinearEquiv.refl ℤ N := by
+  rw [coe_cocharacterTranslation, AffineEquiv.linear_constVAdd]
+
+/-- Two elements of `N ⋊ W` with the same linear part differ by the translation by the difference of
+their values at `0`. -/
+theorem cocharacterTranslation_sub_mul_eq_of_linear_eq {f g : P.extendedAffineWeylGroup}
+    (h : f.val.linear = g.val.linear) :
+    P.cocharacterTranslation (.ofAdd (f.val 0 - g.val 0)) * g = f :=
+  Subtype.ext <| by
+    rw [Subgroup.coe_mul, coe_cocharacterTranslation, toAdd_ofAdd, AffineEquiv.mul_def,
+      ← vsub_eq_sub, AffineEquiv.trans_constVAdd_vsub_eq_of_linear_eq h]
 
 /-- The lattice component of an element of `N ⋊ W` is its value at `0`. -/
 @[simp]

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.HeckeRing.GLn.PrimeDecomposition
-public import TauCeti.NumberTheory.HeckeRing.Map.Submonoid
+public import TauCeti.NumberTheory.HeckeRing.Map.Submonoid.Basic
 
 /-!
 # The `p`-primary Hecke ring of `GL_n`

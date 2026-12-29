@@ -22,11 +22,13 @@ import TauCeti.LinearAlgebra.Submodule.Basic
 /-!
 # The adjoint of the induction product, and cuspidal elements
 
-For class functions `A`, `A′` on all square matrices over a finite field `k`, the inner product
-in rank `n` is `⟨A, A′⟩_n = |GL_n(k)|⁻¹ Σ_{g ∈ GL_n(k)} conj (A g) · A′ g`. For `f` and `d`, the
-function `∂_{d,f} A : a ↦ ⟨f, δA(a, ·)⟩_d` pairs `f` with the block average of `A`. It is the
-adjoint of multiplication by `f` when `f` lives in size `d`, and for cuspidal `f` and `d ≠ 0`,
-`∂_{d,f}` is a derivation (it satisfies the Leibniz rule).
+For class functions `A`, `A′` on all square matrices over a finite field `k`, the pairing in rank
+`n` is the inner product of their restrictions to `GL_n(k)`,
+`⟨A, A′⟩_n = |GL_n(k)|⁻¹ Σ_{g ∈ GL_n(k)} conj (A g) · A′ g`. It does not see the values at singular
+matrices, so for `n ≥ 1` it is degenerate even on the functions supported in size `n`. We call it
+the inner product in rank `n`. For `f` and `d`, the function `∂_{d,f} A : a ↦ ⟨f, δA(a, ·)⟩_d` pairs
+`f` with the block average of `A`. It is the adjoint of multiplication by `f` when `f` lives in size
+`d`, and for cuspidal `f` and `d ≠ 0`, `∂_{d,f}` is a derivation (it satisfies the Leibniz rule).
 
 ## Main definitions
 
@@ -100,7 +102,9 @@ namespace TauCeti.HallAlgebra
 
 variable {k : Type*} [Field k] [Fintype k] [DecidableEq k]
 
-/-- The inner product `⟨A, A′⟩_n`: the mean over `g ∈ GL_n(k)` of `conj (A g) · A′ g`. -/
+/-- The inner product `⟨A, A′⟩_n` of the restrictions of `A` and `A′` to `GL_n(k)`: the mean over
+`g ∈ GL_n(k)` of `conj (A g) · A′ g`. It depends only on the values of `A` and `A′` at the classes
+of invertible `n × n` matrices. -/
 noncomputable def rankInner (n : ℕ) (F H : HallAlgebra k) : ℂ :=
   𝔼 g : GL (Fin n) k, conj (F (ofEnd (Matrix.toLin' (g : Matrix (Fin n) (Fin n) k)))) *
     H (ofEnd (Matrix.toLin' (g : Matrix (Fin n) (Fin n) k)))
@@ -406,8 +410,8 @@ theorem rankInner_mul_eq_rankInner_mulAdjoint {d : ℕ} (n : ℕ) {f : HallAlgeb
   exact rankInner_eq_zero_of_right _ fun a _ ↦
     rankInner_eq_zero_of_left (fun c hc ↦ hf c (hc ▸ hq)) _
 
-/-- If `H` vanishes on all non-identity classes of size `n`, then `⟨F, H⟩_n` is
-`|GL_n(k)|⁻¹ · conj (F(1_n)) · H(1_n)`. -/
+/-- If `H` vanishes on the classes of all invertible `n × n` matrices other than `1`, then
+`⟨F, H⟩_n` is `|GL_n(k)|⁻¹ · conj (F(1_n)) · H(1_n)`. -/
 theorem rankInner_eq_of_support_one {n : ℕ} (F : HallAlgebra k) {H : HallAlgebra k}
     (hH : ∀ g : GL (Fin n) k, g ≠ 1 →
       H (ofEnd (Matrix.toLin' (g : Matrix (Fin n) (Fin n) k))) = 0) :

@@ -13,7 +13,7 @@ import TauCeti.Analysis.Normed.Module.GaussianSum.Complex
 import TauCeti.Analysis.Normed.Operator.Bilinear
 import TauCeti.MeasureTheory.Function.LpSeminorm.TriangleInequality
 import TauCeti.Probability.Distributions.Gaussian.EuclideanNorm
-import TauCeti.Probability.RandomSums.Norm.Map
+import TauCeti.Probability.RandomSums.Norm.Universe
 
 /-!
 # The optimal circular-to-real Gaussian comparison constant
@@ -155,17 +155,9 @@ private theorem two_mul_eLpNorm_norm_le_of_forall_lawNorm_le (hp : 1 ≤ p) (C :
         |⟪‖WithLp.toLp 2 g‖⁻¹ • WithLp.toLp 2 g, WithLp.toLp 2 h⟫_ℝ| := by
     rw [sum_ofReal_smul_apply_single, sum_ofReal_smul_apply_single]
     exact norm_add_norm_le_norm_apply_add_I_smul_apply_add_abs_inner _ _
-  -- Transport the comparison hypothesis from the universe-lifted family. The real module
-  -- structure of the lift is the restriction of its complex one up to defeq.
-  have hy : properComplexGaussianScalar.lawNorm p y ≤ C * (gaussianReal 0 1).lawNorm p y := by
-    have hℂ := LinearIsometry.lawNorm_comp (ν := properComplexGaussianScalar) (s := p)
-      (F := ULift.{u} ((EuclideanSpace ℝ (Fin n) →L[ℝ] ℂ) →L[ℝ] ℂ))
-      (LinearIsometryEquiv.ulift ℂ _).symm.toLinearIsometry y
-    have hℝ := LinearIsometry.lawNorm_comp (ν := gaussianReal 0 1) (s := p)
-      (F := ULift.{u} ((EuclideanSpace ℝ (Fin n) →L[ℝ] ℂ) →L[ℝ] ℂ))
-      (LinearIsometryEquiv.ulift ℝ _).symm.toLinearIsometry y
-    rw [← hℂ, ← hℝ]
-    exact h (ULift.{u} ((EuclideanSpace ℝ (Fin n) →L[ℝ] ℂ) →L[ℝ] ℂ)) n _
+  have hy : properComplexGaussianScalar.lawNorm p y ≤ C * (gaussianReal 0 1).lawNorm p y :=
+    (gaussianReal 0 1).lawNorm_rel_of_forall properComplexGaussianScalar
+      (R := fun a b ↦ b ≤ (C : ℝ≥0∞) * a) h y
   calc
     _ ≤ ENNReal.ofReal √2 * properComplexGaussianScalar.lawNorm p y + 1 :=
       two_mul_eLpNorm_norm_le y hC hp

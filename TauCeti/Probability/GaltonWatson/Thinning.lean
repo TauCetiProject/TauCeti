@@ -7,8 +7,11 @@ module
 
 public import TauCeti.Probability.Distributions.Binomial.Basic
 public import TauCeti.Probability.GaltonWatson.Kernel
+public import TauCeti.Probability.StochasticOrder.UpperSets
 import TauCeti.MeasureTheory.Integral.Bind
 import TauCeti.MeasureTheory.Measure.GiryMonad
+import TauCeti.Probability.Distributions.Binomial.LIntegral
+import TauCeti.Probability.Distributions.Binomial.StochasticOrder
 
 /-!
 # The binomial thinning of an offspring law
@@ -31,6 +34,7 @@ the critical point and the survival probability of that cluster are computed.
 
 * `TauCeti.Probability.thinLaw_apply`: the mass of a set is `∑_k ν{k} Bin(k, p)(s)`.
 * `TauCeti.Probability.thinLaw_dirac`: the thinning of `δ_n` is `Bin(n, p)`.
+* `TauCeti.Probability.thinLaw_binomial`: the thinning of `Bin(n, p)` by `q` is `Bin(n, p q)`.
 * `TauCeti.Probability.thinLaw_one`, `TauCeti.Probability.thinLaw_zero`: `thinLaw 1 ν = ν`, and
   `thinLaw 0 ν` is the point mass at `0` with the total mass of `ν`.
 * `TauCeti.Probability.offspringMean_binomial`: the mean of `Bin(n, p)` is `n p`, in `[0, ∞]`.
@@ -38,6 +42,10 @@ the critical point and the survival probability of that cluster are computed.
   for every offspring law, including those of infinite mean.
 * `TauCeti.Probability.pgf_thinLaw`: for a finite measure `ν`, on `[-1, 1]` the generating
   function of the thinned law is `s ↦ f(1 - p + p s)`, where `f` is the generating function of `ν`.
+* `TauCeti.Probability.thinLaw_real_singleton_zero`: for a finite measure `ν`, the thinned law has
+  mass `f(1 - p)` at `0`.
+* `TauCeti.Probability.stochasticLE_thinLaw`: the thinned law increases with the retention
+  probability in the usual stochastic order.
 
 ## References
 
@@ -118,12 +126,7 @@ theorem thinLaw_zero : thinLaw 0 ν = ν Set.univ • Measure.dirac 0 := by
 @[simp]
 theorem offspringMean_binomial (n : ℕ) :
     (binomial n p).offspringMean = n * ENNReal.ofReal p := by
-  have hreal : ∫ k, (k : ℝ) ∂binomial n p = p * n := by
-    rw [← integral_of_hasLaw_binomial (X := id) HasLaw.id,
-      integral_map Measurable.of_discrete.aemeasurable (by fun_prop)]
-    simp
-  rw [Measure.offspringMean_eq_ofReal_integral (integrable_binomial _), hreal,
-    ENNReal.ofReal_mul (nonneg p), ENNReal.ofReal_natCast, mul_comm]
+  rw [Measure.offspringMean_def, lintegral_natCast_binomial, mul_comm]
 
 /-- The mean of the thinned law is `p m`, in `[0, ∞]`, where `m` is the mean of `ν`. No moment
 assumption is needed: when `m = ∞` the mean of the thinned law is `∞` for `p > 0` and `0` for
@@ -148,6 +151,31 @@ theorem pgf_thinLaw [IsFiniteMeasure ν] {s : ℝ} (hs : |s| ≤ 1) :
   rw [Measure.integral_bind (measurable_of_countable _).aemeasurable hint]
   refine integral_congr_ae (Filter.Eventually.of_forall fun k ↦ ?_)
   simpa [pgf_def] using pgf_binomial k p s
+
+/-- For a finite measure `ν`, the mass at `0` of the thinned law is `f(1 - p)`, where `f` is the
+generating function of `ν`: no individual is kept. -/
+@[simp]
+theorem thinLaw_real_singleton_zero [IsFiniteMeasure ν] :
+    (thinLaw p ν).real {0} = pgf id ν (1 - p) := by
+  rw [← pgf_zero, pgf_thinLaw _ _ (by simp), mul_zero, add_zero]
+
+/-- **Thinning a binomial law.** Keeping each success of `Bin(n, p)` independently with
+probability `q` leaves `Bin(n, p q)` successes. -/
+@[simp]
+theorem thinLaw_binomial (n : ℕ) (p q : I) : thinLaw q (binomial n p) = binomial n (p * q) := by
+  refine measure_eq_of_pgf_eqOn fun s hs ↦ ?_
+  rw [pgf_thinLaw q _ (abs_le.2 ⟨hs.1.le, hs.2.le⟩), pgf_binomial, pgf_binomial, Set.Icc.coe_mul]
+  ring
+
+/-- Increasing the retention probability increases the thinned law in the usual stochastic
+order. -/
+theorem stochasticLE_thinLaw {p q : I} (hpq : p ≤ q) :
+    StochasticLE (thinLaw p ν) (thinLaw q ν) := by
+  refine (stochasticLE_def _ _).2 fun s hs hu ↦ ?_
+  rw [thinLaw_apply, thinLaw_apply]
+  refine tsum_le_tsum fun k ↦ ?_
+  gcongr ν {k} * ?_
+  exact (stochasticLE_binomial_of_le_prob k hpq).measure_le hs hu
 
 end TauCeti.Probability
 

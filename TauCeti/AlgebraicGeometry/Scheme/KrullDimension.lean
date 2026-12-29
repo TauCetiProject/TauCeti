@@ -13,6 +13,7 @@ public import TauCeti.RingTheory.KrullDimension.Equidimensional
 public import TauCeti.Topology.KrullDimension.ClosedCover
 public import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
 public import TauCeti.AlgebraicGeometry.Scheme.CodimensionOnePoint
+import Mathlib.AlgebraicGeometry.Artinian
 import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
 import TauCeti.AlgebraicGeometry.Noetherian
 import Mathlib.RingTheory.KrullDimension.Polynomial
@@ -84,6 +85,8 @@ an irreducibility assumption on the group.
   Noetherian scheme.
 * `TauCeti.AlgebraicGeometry.Scheme.coheight_eq_of_ringKrullDim_stalk_eq`: a point whose local
   ring has Krull dimension `n` has coheight `n`.
+* `TauCeti.AlgebraicGeometry.topologicalKrullDimAt_eq_zero_iff_isOpen_singleton`: a point of a
+  locally Noetherian scheme has local dimension zero exactly when it is isolated.
 * `TauCeti.AlgebraicGeometry.topologicalKrullDim_preimage_SpecMap_eq_ringKrullDim_fiber`: the
   fibre over `p` of `Spec S ⟶ Spec R` has the Krull dimension of the fibre ring `κ(p) ⊗[R] S`.
 * `TauCeti.AlgebraicGeometry.topologicalKrullDim_ne_top_of_locallyOfFiniteType`: a quasi-compact
@@ -111,6 +114,10 @@ an irreducibility assumption on the group.
   subset of a finite-type scheme over a field has the dimension of its closure.
 * `TauCeti.AlgebraicGeometry.topologicalKrullDim_closure_sdiff_lt_of_isLocallyClosed`: the boundary
   of a nonempty locally closed subset has strictly smaller dimension than the subset.
+
+On `Spec R` for a Noetherian ring `R`, Krull's principal ideal theorem says that the local ring at
+a prime spanned by a non-zero-divisor has dimension one
+(`TauCeti.AlgebraicGeometry.ringKrullDim_stalk_eq_one_of_asIdeal_eq_span_singleton`).
 
 On any scheme, a closed set on which the local rings all have the same finite Krull dimension
 consists of closed points, since a proper generization has a local ring of smaller dimension
@@ -188,6 +195,17 @@ theorem Scheme.coheight_eq_of_ringKrullDim_stalk_eq {X : Scheme.{u}} {x : X} {n 
     (h : ringKrullDim (X.presheaf.stalk x) = n) : Order.coheight x = n :=
   WithBot.coe_injective ((ringKrullDim_stalk_eq_coheight x).symm.trans h)
 
+/-- **Krull's principal ideal theorem on `Spec`.** In a Noetherian ring, the local ring at a prime
+spanned by a non-zero-divisor has Krull dimension one. -/
+theorem ringKrullDim_stalk_eq_one_of_asIdeal_eq_span_singleton {R : CommRingCat.{u}}
+    [IsNoetherianRing R] {x : Spec R} {r : R} (hx : x.asIdeal = Ideal.span {r})
+    (hr : r ∈ nonZeroDivisors R) :
+    ringKrullDim ((Spec R).presheaf.stalk x) = 1 := by
+  have hu : ¬IsUnit r := fun h ↦ x.isPrime.ne_top (hx ▸ Ideal.span_singleton_eq_top.mpr h)
+  rw [ringKrullDim_stalk_eq_coheight, ← idealHeight_eq_coheight, hx,
+    Ideal.height_span_singleton_eq_one_of_mem_nonZeroDivisors hr hu]
+  exact WithBot.coe_one
+
 /-- **Points of constant finite local dimension are closed.** If the local rings at the points of
 a closed set `Z` all have the same finite Krull dimension, every point of `Z` is closed: a proper
 specialization of a point has a local ring of larger dimension. -/
@@ -204,6 +222,21 @@ theorem Scheme.isClosed_singleton_of_ringKrullDim_stalk_eq {X : Scheme.{u}} {Z :
   have := Order.coheight_strictAnti hlt (hx' ▸ hn.lt_top)
   rw [hx', Scheme.coheight_eq_of_ringKrullDim_stalk_eq (h y hyZ)] at this
   exact lt_irrefl _ this
+
+/-- A point of a locally Noetherian scheme has local dimension zero exactly when it is
+isolated. -/
+theorem topologicalKrullDimAt_eq_zero_iff_isOpen_singleton {X : Scheme.{u}} [IsLocallyNoetherian X]
+    (x : X) : topologicalKrullDimAt X x = 0 ↔ IsOpen ({x} : Set X) := by
+  refine ⟨fun h ↦ ?_, topologicalKrullDimAt_eq_zero_of_isOpen_singleton⟩
+  -- The infimum over open neighbourhoods is attained since WithBot ℕ∞ is well ordered.
+  have : Nonempty {U : Set X // IsOpen U ∧ x ∈ U} := ⟨⟨Set.univ, isOpen_univ, Set.mem_univ x⟩⟩
+  rw [topologicalKrullDimAt_eq_iInf, ciInf_eq_iff] at h
+  obtain ⟨⟨U, hU, hx⟩, hdim⟩ := h.1
+  let V : X.Opens := ⟨U, hU⟩
+  -- The underlying space of the open subscheme V is the subtype U.
+  have : IsLocallyArtinian V := .of_topologicalKrullDim_le_zero hdim.le
+  have : DiscreteTopology U := IsLocallyArtinian.discreteTopology (X := V)
+  simpa only [Set.image_singleton] using (isOpen_discrete ({⟨x, hx⟩} : Set U)).trans hU
 
 /-- The set-theoretic fibre over `p` of the morphism `Spec S ⟶ Spec R` induced by an `R`-algebra
 `S` has the Krull dimension of the fibre ring `κ(p) ⊗[R] S`. -/

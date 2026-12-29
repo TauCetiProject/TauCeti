@@ -21,12 +21,14 @@ For a map `S : Y → Y` and a height function `h : Y → ℕ+`, the Kakutani tow
 the top `(y, h y - 1)` of a column to the bottom `(S y, 0)` of the column over `S y`.
 
 For a measure `ν` on `Y`, the tower measure `TauCeti.kakutaniTowerMeasure ν h` is the product of
-`ν` and counting measure on `ℕ`, restricted to the tower. If `S` preserves `ν`, the tower map
-preserves the tower measure (`TauCeti.measurePreserving_kakutaniTowerMap`); no invertibility of
-`S` is needed. The total mass of the tower is `∫⁻ y, h y ∂ν`
+`ν` and counting measure on `ℕ`, restricted to the tower, and the normalized tower measure
+`TauCeti.kakutaniTowerNormalizedMeasure ν h` is the tower measure divided by its total mass. Let `ν`
+be s-finite and let `h` be measurable as a function to `ℕ`. If `S` preserves `ν`, the tower map
+preserves the tower measure (`TauCeti.measurePreserving_kakutaniTowerMap`) and the normalized one;
+no invertibility of `S` is needed. The total mass of the tower is `∫⁻ y, h y ∂ν`
 (`TauCeti.kakutaniTowerMeasure_univ`); when it is finite and nonzero, the normalized tower measure
-`TauCeti.kakutaniTowerNormalizedMeasure ν h` is a probability measure, and the tower map preserves
-it.
+is a probability measure. For a height that is not measurable the total mass can differ from this
+integral.
 
 On the base `TauCeti.kakutaniTowerBase = {(y, k) | k = 0}`, the point `(y, 0)` returns at time
 `h y` (`TauCeti.positiveReturnTime_kakutaniTowerMap`), and the induced map of the tower on its base
@@ -185,7 +187,7 @@ theorem ae_kakutaniTowerMeasure_of_ae {ν : Measure Y} {P : Y → Prop} (hP : �
   rw [kakutaniTowerMeasure_def]
   exact ae_restrict_of_ae (Measure.quasiMeasurePreserving_fst.ae hP)
 
-/-- Almost every point for the tower measure lies in the tower. -/
+/-- If the height is measurable, almost every point for the tower measure lies in the tower. -/
 theorem ae_mem_kakutaniTowerSet (ν : Measure Y) (hh : Measurable fun y ↦ (h y : ℕ)) :
     ∀ᵐ p ∂kakutaniTowerMeasure ν h, p ∈ kakutaniTowerSet h := by
   rw [kakutaniTowerMeasure_def]
@@ -193,8 +195,9 @@ theorem ae_mem_kakutaniTowerSet (ν : Measure Y) (hh : Measurable fun y ↦ (h y
 
 variable {ν : Measure Y} [SFinite ν]
 
-/-- **The tower measure level by level.** The tower measure of a measurable set `E` is the sum
-over the levels `k` of the `ν`-measure of the points `y` with `(y, k) ∈ E` and `k < h y`. -/
+/-- **The tower measure level by level.** For an s-finite measure `ν` and a measurable height `h`,
+the tower measure of a measurable set `E` is the sum over the levels `k` of the `ν`-measure of the
+points `y` with `(y, k) ∈ E` and `k < h y`. -/
 theorem kakutaniTowerMeasure_apply (hh : Measurable fun y ↦ (h y : ℕ)) {E : Set (Y × ℕ)}
     (hE : MeasurableSet E) :
     kakutaniTowerMeasure ν h E = ∑' k : ℕ, ν {y | (y, k) ∈ E ∧ k < (h y : ℕ)} := by
@@ -204,7 +207,8 @@ theorem kakutaniTowerMeasure_apply (hh : Measurable fun y ↦ (h y : ℕ)) {E : 
   refine tsum_congr fun k ↦ congrArg ν (ext fun y ↦ ?_)
   simp
 
-/-- The total mass of the tower is `∫⁻ y, h y ∂ν`. -/
+/-- For an s-finite measure `ν` and a measurable height `h`, the total mass of the tower is
+`∫⁻ y, h y ∂ν`. -/
 theorem kakutaniTowerMeasure_univ (hh : Measurable fun y ↦ (h y : ℕ)) :
     kakutaniTowerMeasure ν h univ = ∫⁻ y, ((h y : ℕ) : ℝ≥0∞) ∂ν := by
   rw [kakutaniTowerMeasure_apply hh MeasurableSet.univ]
@@ -230,8 +234,8 @@ theorem slice_preimage_kakutaniTowerMap (E : Set (Y × ℕ)) (k : ℕ) :
     exact ⟨fun hy ↦ .inr ⟨by omega, hy.1⟩, fun hy ↦ hy.elim (fun hy ↦ absurd hy.2 hk)
       fun hy ↦ ⟨hy.2, by omega⟩⟩
 
-/-- **The tower map preserves the tower measure.** If `S` preserves `ν`, then the Kakutani tower
-map preserves the tower measure. -/
+/-- **The tower map preserves the tower measure.** If `S` preserves the s-finite measure `ν` and the
+height is measurable, then the Kakutani tower map preserves the tower measure. -/
 theorem measurePreserving_kakutaniTowerMap (hS : MeasurePreserving S ν ν)
     (hh : Measurable fun y ↦ (h y : ℕ)) :
     MeasurePreserving (kakutaniTowerMap S h) (kakutaniTowerMeasure ν h)
@@ -272,7 +276,9 @@ theorem measurePreserving_kakutaniTowerMap (hS : MeasurePreserving S ν ν)
 
 /-- The normalized tower measure: the product of `ν` and counting measure conditioned on the
 tower, that is, `kakutaniTowerMeasure ν h` scaled by the inverse of its total mass
-`∫⁻ y, h y ∂ν`. It is a probability measure when this mass is finite and nonzero
+(`TauCeti.kakutaniTowerNormalizedMeasure_eq_inv_smul`). If `ν` is s-finite and `h` is measurable,
+this mass is `∫⁻ y, h y ∂ν` (`TauCeti.kakutaniTowerMeasure_univ`), and the normalized tower measure
+is a probability measure when it is finite and nonzero
 (`TauCeti.isProbabilityMeasure_kakutaniTowerNormalizedMeasure`). -/
 noncomputable def kakutaniTowerNormalizedMeasure (ν : Measure Y) (h : Y → ℕ+) :
     Measure (Y × ℕ) :=
@@ -301,8 +307,8 @@ theorem kakutaniTowerNormalizedMeasure_smul (ν : Measure Y) (h : Y → ℕ+) {c
     ENNReal.mul_inv (.inl hc₀) (.inl hc), mul_comm c⁻¹, mul_assoc, ENNReal.inv_mul_cancel hc₀ hc,
     mul_one]
 
-/-- If the total mass `∫⁻ y, h y ∂ν` of the tower is finite and nonzero, the normalized tower
-measure is a probability measure. -/
+/-- For an s-finite measure `ν` and a measurable height `h`, if the total mass `∫⁻ y, h y ∂ν` of the
+tower is finite and nonzero, the normalized tower measure is a probability measure. -/
 theorem isProbabilityMeasure_kakutaniTowerNormalizedMeasure (hh : Measurable fun y ↦ (h y : ℕ))
     (h₀ : ∫⁻ y, ((h y : ℕ) : ℝ≥0∞) ∂ν ≠ 0) (h_top : ∫⁻ y, ((h y : ℕ) : ℝ≥0∞) ∂ν ≠ ∞) :
     IsProbabilityMeasure (kakutaniTowerNormalizedMeasure ν h) := by
@@ -310,7 +316,8 @@ theorem isProbabilityMeasure_kakutaniTowerNormalizedMeasure (hh : Measurable fun
     at h₀ h_top
   exact ProbabilityTheory.cond_isProbabilityMeasure_of_finite h₀ h_top
 
-/-- **The tower map preserves the normalized tower measure.** -/
+/-- **The tower map preserves the normalized tower measure**, if `S` preserves the s-finite measure
+`ν` and the height is measurable. -/
 theorem measurePreserving_kakutaniTowerMap_normalizedMeasure (hS : MeasurePreserving S ν ν)
     (hh : Measurable fun y ↦ (h y : ℕ)) :
     MeasurePreserving (kakutaniTowerMap S h) (kakutaniTowerNormalizedMeasure ν h)

@@ -14,8 +14,8 @@ import TauCeti.AlgebraicGeometry.Chow.SurfaceIntersection.ProperIntersection
 # Curves on a surface with an anticanonical divisor
 
 Let `X` be a smooth projective integral surface over a field `k`, with canonical class
-`K = [det Ω_{X/k}]`, and let `Y = Σᵢ mᵢ Dᵢ` be an anticanonical Weil divisor: its class
-`δ = [Y]` satisfies `δ = -K`. This is the setting of the surfaces of initial conditions of the
+`K = [ω_X]` for `ω_X = det Ω_{X/k}`, and let `Y = Σᵢ mᵢ Dᵢ` be an anticanonical Weil divisor: its
+class `δ = [Y]` satisfies `δ = -K`. This is the setting of the surfaces of initial conditions of the
 Painlevé equations (Okamoto–Painlevé pairs), where `Y` is moreover effective and meets each of its
 components trivially, `Y · Dᵢ = 0`, that is `δ ∈ R_∂^⊥` for the boundary lattice
 `R_∂ = Σᵢ ℤ[Dᵢ]` of `Chow.boundaryLattice`.
@@ -42,7 +42,7 @@ boundary over a perfect field the components are regular, hence smooth, curves.
 
 * `IsEffectiveCartier.two_mul_genus_sub_two_eq_classIntersectionNumber_sub`: adjunction for a
   class `d` with `K = d⁻¹`.
-* `Chow.classIntersectionNumber_mk_det_relativeDifferentials_self_eq_zero_of_anticanonical`:
+* `Chow.classIntersectionNumber_mk_canonicalSheaf_self_eq_zero_of_anticanonical`:
   `K · K = 0`.
 * `Chow.classIntersectionNumber_primeDivisorClass_self_eq_two_mul_genus_sub_two_of_anticanonical`:
   a boundary component satisfies `D · D = 2g(D) - 2`.
@@ -86,8 +86,6 @@ variable {k : Type u} [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))] [X.IsPr
   [SmoothOfRelativeDimension 1 (I.subscheme ↘ Spec (.of k))]
   [GeometricallyConnected (I.subscheme ↘ Spec (.of k))]
 
-local notation "ω" =>
-  FiniteLocallyFreeSheaf.det (FiniteLocallyFreeSheaf.relativeDifferentials k X)
 local notation "B" => classIntersectionNumber k X
 
 include hI in
@@ -96,7 +94,7 @@ integral surface is `K = d⁻¹`, then a smooth geometrically connected effectiv
 of class `c = [𝒪_X(C)]` satisfies `2g(C) - 2 = c · c - c · d`. -/
 theorem two_mul_genus_sub_two_eq_classIntersectionNumber_sub {d : LineBundleClass X}
     (hd : haveI := SmoothOfRelativeDimension.smooth 2 (X ↘ Spec (.of k))
-      LineBundleClass.mk ω = d⁻¹) :
+      LineBundleClass.mk (X.canonicalSheaf k) = d⁻¹) :
     2 * (I.subscheme.genus k : ℤ) - 2 =
       B (LineBundleClass.mk hI.toInvertibleSheaf)⁻¹ (LineBundleClass.mk hI.toInvertibleSheaf)⁻¹ -
         B (LineBundleClass.mk hI.toInvertibleSheaf)⁻¹ d := by
@@ -117,13 +115,10 @@ variable {k : Type u} [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))] [X.IsPr
   [IsIntegral X] [IsNoetherian X] [∀ x : X, UniqueFactorizationMonoid (X.presheaf.stalk x)]
   {Y : SchemeWeilDivisor X}
 
-local notation "ω" =>
-  FiniteLocallyFreeSheaf.det (FiniteLocallyFreeSheaf.relativeDifferentials k X)
 local notation "B" => classIntersectionNumber k X
 
 variable (hK : haveI := SmoothOfRelativeDimension.smooth 2 (X ↘ Spec (.of k))
-    LineBundleClass.mk
-        (FiniteLocallyFreeSheaf.det (FiniteLocallyFreeSheaf.relativeDifferentials k X)) =
+    LineBundleClass.mk (X.canonicalSheaf k) =
       (Scheme.CartierDivisor.weilToLineBundleClassHom X Y).toMul⁻¹)
 
 include hK
@@ -131,12 +126,12 @@ include hK
 /-- **The canonical class of an anticanonical boundary has square zero.** If the canonical class of
 a smooth projective integral surface is `K = -[Y]` for a Weil divisor `Y` meeting each of its
 components trivially, that is with `[Y] ∈ R_∂^⊥`, then `K · K = 0`. -/
-theorem classIntersectionNumber_mk_det_relativeDifferentials_self_eq_zero_of_anticanonical
+theorem classIntersectionNumber_mk_canonicalSheaf_self_eq_zero_of_anticanonical
     (hdim : topologicalKrullDim X ≤ 2)
     (hY : Scheme.CartierDivisor.weilToLineBundleClassHom X Y ∈
       (classIntersectionForm k hdim).orthogonal (boundaryLattice Y)) :
     haveI := SmoothOfRelativeDimension.smooth 2 (X ↘ Spec (.of k))
-    B (LineBundleClass.mk ω) (LineBundleClass.mk ω) = 0 := by
+    B (LineBundleClass.mk (X.canonicalSheaf k)) (LineBundleClass.mk (X.canonicalSheaf k)) = 0 := by
   rw [hK, classIntersectionNumber_inv_inv k hdim]
   exact classIntersectionNumber_weilToLineBundleClassHom_self_eq_zero k hdim hY
 

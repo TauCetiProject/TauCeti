@@ -30,6 +30,8 @@ half-line every dense set of times suffices, since each value is a limit from th
 * `TauCeti.CadlagUnit.measurable_eval`, `TauCeti.CadlagUnit.measurable_eval₂`: measurability of
   evaluation at a fixed time, and jointly in the path and the time.
 * `TauCeti.Cadlag.measurable_restrictUnit`: measurability of the rescaled restriction.
+* `Filter.Frequently.aemeasurable_cadlag_of_restrictUnit`: almost everywhere measurability of a
+  random half-line path from that of its rescaled restrictions.
 * `TauCeti.CadlagUnit.measurableSpace_eq_iSup_comap_eval`: evaluations at a dense set of times
   containing `1` generate the Borel σ-algebra.
 * `TauCeti.CadlagUnit.measurable_iff_eval`: a map into the path space is measurable iff every
@@ -40,7 +42,7 @@ half-line every dense set of times suffices, since each value is a limit from th
 The results are transferred from the half-line. The restriction to `[0, t]` can be discontinuous
 only at the paths that jump at `t`. Freezing a path at its left limit at `t` removes this jump, and
 the restriction is recovered from the frozen path and from the value at `t` by a map that is
-continuous by `TauCeti.Cadlag.continuousAt_restrictUnit_concat`. Generation follows because the
+continuous by `TauCeti.Cadlag.continuous_restrictUnit_concat`. Generation follows because the
 identity is the restriction to `[0, 1]` of the extension to the half-line, where evaluations
 generate.
 
@@ -52,7 +54,7 @@ generate.
 
 public section
 
-open Set
+open Filter MeasureTheory Set
 open scoped NNReal unitInterval
 
 namespace TauCeti
@@ -79,6 +81,18 @@ end Eval
 
 end CadlagUnit
 
+/-- A random càdlàg path is almost everywhere measurable if its rescaled restrictions to `[0, t]`
+are, for arbitrarily large times `t`. -/
+theorem _root_.Filter.Frequently.aemeasurable_cadlag_of_restrictUnit {Ω : Type*}
+    [MeasurableSpace Ω] {μ : Measure Ω} {X : Ω → Cadlag E}
+    (h : ∃ᶠ t in atTop, AEMeasurable (Cadlag.restrictUnit t ∘ X) μ) : AEMeasurable X μ := by
+  obtain ⟨u, hu, hX⟩ := exists_seq_forall_of_frequently h
+  refine aemeasurable_of_tendsto_metrizable_ae atTop (f := fun n ↦ Cadlag.stop (u n) ∘ X)
+    (fun n ↦ ?_) (ae_of_all _ fun ω ↦ (Cadlag.tendsto_stop_atTop (X ω)).comp hu)
+  obtain ⟨c, hc, hct⟩ := Cadlag.exists_continuous_comp_restrictUnit_eq_stop (E := E) (u n)
+  rw [← hct]
+  exact hc.measurable.comp_aemeasurable (hX n)
+
 variable [SecondCountableTopology E]
 
 /-- **Rescaled restrictions are Borel measurable** for a second-countable state space, although they
@@ -88,22 +102,12 @@ theorem Cadlag.measurable_restrictUnit (t : ℝ≥0) : Measurable (restrictUnit 
   -- On pairs whose first path is continuous at `t`, replacing the final value is continuous.
   let g : {x : Cadlag E // ContinuousAt x t} × Cadlag E → CadlagUnit E :=
     fun p ↦ restrictUnit t (concat t p.1 p.2)
-  have hg : Continuous g := continuous_iff_continuousAt.2 fun p ↦
-    (continuousAt_restrictUnit_concat p.1.property).comp
-      (f := fun p : {x : Cadlag E // ContinuousAt x t} × Cadlag E ↦ ((p.1 : Cadlag E), p.2))
-      (by fun_prop)
-  -- Freeze a path at its left limit at `t`, and record its value at `t` separately.
-  have hleft : Measurable fun x : Cadlag E ↦ concat t x (const (Function.leftLim x t)) :=
-    (measurable_concat t).comp (measurable_id.prodMk
-      (measurable_iff_eval.2 fun _ ↦ by simpa using measurable_leftLim t))
+  have hg : Continuous g := continuous_restrictUnit_concat t
+  -- Freezing a path at its left limit at `t` loses its value at `t`, which is recorded separately.
   have hval : Measurable fun x : Cadlag E ↦ const (x t) :=
     measurable_iff_eval.2 fun _ ↦ by simpa using measurable_eval t
-  have heq (x : Cadlag E) : restrictUnit t x =
-      g (⟨concat t x (const (Function.leftLim x t)), continuousAt_coe_concat_const_leftLim t x⟩,
-        const (x t)) := by
-    simp [g, concat_const_eq_stop]
-  rw [funext heq]
-  exact hg.measurable.comp (hleft.subtype_mk.prodMk hval)
+  rw [← funext (restrictUnit_concat_freeze t)]
+  exact hg.measurable.comp ((measurable_freeze t).prodMk hval)
 
 namespace CadlagUnit
 

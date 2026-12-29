@@ -75,6 +75,10 @@ theorem ne₂₃_of_not_isCollinear {x y z : ℙ K V} (h : ¬ IsCollinear {x, y,
   rintro rfl
   simp [isCollinear_pair] at h
 
+/-- A triple whose second point repeats the first is collinear. -/
+theorem isCollinear_triple_self (x y : ℙ K V) : IsCollinear {x, x, y} := by
+  simp [isCollinear_pair]
+
 /-- A triple whose third point repeats the first is collinear. -/
 theorem isCollinear_triple_left_self (x y : ℙ K V) : IsCollinear {x, y, x} := by
   simp [isCollinear_pair]

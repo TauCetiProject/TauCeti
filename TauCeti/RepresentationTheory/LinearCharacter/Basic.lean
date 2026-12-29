@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RepresentationTheory.Character
+public import Mathlib.RepresentationTheory.Stabilizer
 public import TauCeti.RepresentationTheory.Irreducible
 public import TauCeti.RepresentationTheory.Simple.Basic
 public import TauCeti.RepresentationTheory.Subrepresentation.Eigenvector
@@ -40,6 +41,7 @@ representation, and its irreducibility is what the Mackey criterion decides.
 ## Main results
 
 * `Representation.ofLinearCharacter_apply`: the action is multiplication by the character value.
+* `Representation.ofLinearCharacter_eq_smul_one`: as an endomorphism, the action is `χ g • 1`.
 * `Representation.asAlgebraHom_ofLinearCharacter_apply`: the group algebra acts on the line by the
   scalars of the algebra map `k[G] → k` extending the character.
 * `Representation.ofLinearCharacter_comp`: restriction of the representation is precomposition of
@@ -112,6 +114,12 @@ def ofLinearCharacter [CommSemiring k] [Monoid G] (χ : G →* kˣ) : Representa
 theorem ofLinearCharacter_apply [CommSemiring k] [Monoid G] (χ : G →* kˣ) (g : G) (x : k) :
     ofLinearCharacter χ g x = (χ g : k) * x :=
   (rfl)
+
+/-- The representation associated to `χ` acts by the scalar endomorphisms `χ g • 1`. -/
+theorem ofLinearCharacter_eq_smul_one [CommSemiring k] [Monoid G] (χ : G →* kˣ) (g : G) :
+    ofLinearCharacter χ g = (χ g : k) • 1 := by
+  ext
+  simp
 
 /-- **The group algebra acts on the line of `χ` by scalars.** An element `x` of `k[G]` acts on
 the line `k` by multiplication by its image under the algebra map `k[G] → k` extending `χ`. -/

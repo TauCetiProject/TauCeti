@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Calculus.Morse.SpectralSplitting
-public import TauCeti.Analysis.InnerProductSpace.LyapunovForm.Inertia
+public import TauCeti.Analysis.ODE.ExponentialDichotomy.StableSubspace
 public import TauCeti.Analysis.ODE.LyapunovPerron.VectorField
 import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
 import TauCeti.Analysis.Calculus.Gradient
