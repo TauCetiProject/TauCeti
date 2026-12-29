@@ -207,7 +207,7 @@ theorem pow_mul_le_mul_pow_of_mul_pow_le {M₀ : Type*} [CommMonoidWithZero M₀
       _ ≤ κ ^ n * s ^ (n * (n - 1)) := mul_le_mul_of_nonneg_left h (pow_nonneg hκ n)
       _ = (κ * s ^ (n - 1)) ^ n := by rw [mul_pow, ← pow_mul, mul_comm n]
       _ < (c ^ m) ^ n := pow_lt_pow_left₀ h1 (mul_nonneg hκ (pow_nonneg hs _)) hn
-      _ = c ^ (m * (n - 1)) * c ^ m := by rw [← pow_mul, ← pow_add, ← Nat.mul_succ]; congr; omega
+      _ = c ^ (m * (n - 1)) * c ^ m := by rw [pow_mul, pow_sub_one_mul hn]
   refine (hcκ.trans_lt (lt_of_mul_lt_mul_right h2 (pow_nonneg hc m))).not_ge ?_
   exact pow_le_of_le_one hc hc1 (Nat.mul_ne_zero hm (by omega))
 

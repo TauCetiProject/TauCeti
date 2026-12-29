@@ -242,12 +242,15 @@ private theorem exists_norm_teichmullerMonomial_sub_le {κ : ℝ} (hκ : κ < 1)
       exact (pow_le_of_le_one (hf0 _) (hpκ.trans hκ.le) (by omega)).trans hpκ
     obtain ⟨m, rfl⟩ : ∃ m : ℕ, e = -m := ⟨e.natAbs, by omega⟩
     have hρ : ‖teichmullerMonomial hpow hπ hc hr hr (i + m) b‖ ≤ κ * N := by
-      rw [not_le, zpow_neg, zpow_natCast, inv_mul_eq_div, lt_div_iff₀ (pow_pos hc0 m),
-        hpowq, ← pow_mul] at h
-      rw [hnorm, hNeq, hpowq, zpow_add₀ hc0.ne', zpow_natCast, mul_assoc, mul_left_comm κ]
-      exact mul_le_mul_of_nonneg_left
-        (pow_mul_le_mul_pow_of_mul_pow_le hc0.le hc.2.le hκ0 (hf0 b) (by omega) (by omega) hcκ
-          h.le) (zpow_nonneg hc0.le i)
+      have h' : κ * c ^ m ≤ (f b ^ r) ^ (q * (q - 1)) := by
+        rw [pow_mul, ← hpowq, ← le_inv_mul_iff₀' (pow_pos hc0 m)]
+        simpa using (not_le.1 h).le
+      calc _ = c ^ i * (c ^ m * f b ^ r) := by
+            rw [hnorm, zpow_add₀ hc0.ne', zpow_natCast, mul_assoc]
+        _ ≤ c ^ i * (κ * (f b ^ r) ^ q) := mul_le_mul_of_nonneg_left
+            (pow_mul_le_mul_pow_of_mul_pow_le hc0.le hc.2.le hκ0 (hf0 b) (by omega) (by omega)
+              hcκ h') (zpow_nonneg hc0.le i)
+        _ = κ * N := by rw [hNeq, hpowq, mul_left_comm]
     refine ⟨-teichmullerMonomial hpow hπ hc _ _ (i + m) b, ?_⟩
     simp only [map_neg, boundaryRestrict_teichmullerMonomial, norm_neg, mul_neg,
       boundaryFrobenius_teichmullerMonomial, intervalRingUniformizer_zpow_mul_teichmullerMonomial,

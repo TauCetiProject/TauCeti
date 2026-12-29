@@ -121,8 +121,7 @@ theorem gaussNorm_le_rpow_div_of_exponent_le (hf : ∀ a, 0 ≤ f a) (hc : 0 ≤
   have h := gaussNorm_le_rpow_mul_rpow_of_add_eq_one hf hc hr.le le_rfl (a := s / r)
     (b := 1 - s / r) (by positivity) (sub_nonneg.2 ((div_le_one hr).2 hsr)) (by ring) hx
     (hasGaussNorm_of_eq_zero hf hc hc1 (.inr rfl) x)
-  rwa [gaussNorm_eq_of_eq_zero hf hc hc1 (.inr rfl), Real.rpow_zero, Real.one_rpow, mul_one,
-    mul_zero, add_zero, div_mul_cancel₀ _ hr.ne'] at h
+  simpa [gaussNorm_eq_of_eq_zero hf hc hc1 (.inr rfl), hr.ne'] using h
 
 private theorem gaussTerm_le_max_of_mem_Icc (hf : ∀ a, 0 ≤ f a) (hc : 0 ≤ c) (hr : 0 ≤ r)
     (hρ : ρ ∈ Icc r s) (hxr : HasGaussNorm f c r x) (hxs : HasGaussNorm f c s x) (n : ℕ) :

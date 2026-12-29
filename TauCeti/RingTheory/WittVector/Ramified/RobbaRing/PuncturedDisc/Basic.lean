@@ -456,7 +456,7 @@ noncomputable def puncturedDiscUniformizer : (D r)ˣ :=
 @[simp]
 theorem coe_puncturedDiscUniformizer :
     (puncturedDiscUniformizer hpow hπ hc r : D r) = algebraMap O (D r) π :=
-  (rfl)
+  IsUnit.unit_spec _
 
 variable (hpow hπ hc) in
 /-- Restriction to an annulus sends the uniformizer to the uniformizer. -/

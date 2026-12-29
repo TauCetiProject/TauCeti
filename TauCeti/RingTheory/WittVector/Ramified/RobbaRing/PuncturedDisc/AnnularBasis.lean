@@ -9,9 +9,10 @@ public import TauCeti.Analysis.Matrix.Ultra.Mul
 public import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Boundary
 public import TauCeti.RingTheory.WittVector.Ramified.RobbaRing.PuncturedDisc.Basic
 
-import Mathlib.Algebra.Ring.Action.ConjAct
+import TauCeti.Algebra.Ring.Action.ConjAct
 import TauCeti.Analysis.Matrix.Normed
 import TauCeti.Analysis.Matrix.Ultra.Factorization
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 import TauCeti.RingTheory.WittVector.Ramified.RobbaRing.PuncturedDisc.Integral
 import TauCeti.Topology.Instances.Matrix
 import TauCeti.Topology.MetricSpace.Ultra.Completion
@@ -175,16 +176,6 @@ private theorem exists_GL_map_eq_one_add {X : Matrix ι ι B₀}
     Matrix.map_one _ (map_zero res) (map_one res)]
   exact congrArg (1 + ·) (Matrix.ext hres)
 
-/-- Conjugation by the diagonal matrix of the `π ^ d i` multiplies the entry with index `(i, j)` by
-`π ^ (d j - d i)`. -/
-private theorem diagonal_inv_mul_mul_diagonal_apply (d : ι → ℤ) (M : Matrix ι ι B₀) (i j : ι) :
-    (((Δ₀ d)⁻¹ : GL ι B₀) * M * (Δ₀ d : GL ι B₀) : Matrix ι ι B₀) i j =
-      ((intervalRingUniformizer hpow hπ hc hr hr ^ (d j - d i) : B₀ˣ) : B₀) * M i j := by
-  rw [← map_inv, GeneralLinearGroup.coe_diagonal_apply, GeneralLinearGroup.coe_diagonal_apply,
-    mul_diagonal, diagonal_mul, Pi.inv_apply, sub_eq_add_neg, _root_.zpow_add, _root_.zpow_neg,
-    Units.val_mul]
-  ring
-
 /-- Restriction to the boundary circle preserves the diagonal matrix of the `π ^ (-d i)`. -/
 private theorem map_diagonal_inv_puncturedDiscUniformizer (d : ι → ℤ) :
     (((Δ d)⁻¹ : GL ι D) : Matrix ι ι D).map res = ((Δ₀ d)⁻¹ : GL ι B₀) := by
@@ -197,15 +188,14 @@ private theorem map_diagonal_inv_puncturedDiscUniformizer (d : ι → ℤ) :
 variable (hpow hπ hc hr) in
 /-- The ring homomorphism `V ↦ Δ⁻¹ φ(V) Δ`, for the diagonal matrix `Δ` of the `π ^ d i`. -/
 private noncomputable def conjFrobenius (d : ι → ℤ) : Matrix ι ι B₁ →+* Matrix ι ι B₀ :=
-  (MulSemiringAction.toRingHom (ConjAct (GL ι B₀)) _ (ConjAct.toConjAct (Δ₀ d)⁻¹)).comp
+  (Units.conjRingEquiv (Δ₀ d)⁻¹ : Matrix ι ι B₀ →+* Matrix ι ι B₀).comp
     (boundaryFrobenius hpow hπ hc hr : B₁ →+* B₀).mapMatrix
 
 private theorem conjFrobenius_apply (d : ι → ℤ) (V : Matrix ι ι B₁) :
     conjFrobenius hpow hπ hc hr d V = ((Δ₀ d)⁻¹ : GL ι B₀) *
       V.map (boundaryFrobenius hpow hπ hc hr) * (Δ₀ d : GL ι B₀) := by
-  simp only [conjFrobenius, RingHom.comp_apply, MulSemiringAction.toRingHom_apply,
-    ConjAct.units_smul_def, ConjAct.ofConjAct_toConjAct, inv_inv, RingHom.mapMatrix_apply,
-    RingHom.coe_coe]
+  simp only [conjFrobenius, RingHom.comp_apply, RingHom.coe_coe, Units.conjRingEquiv_apply, inv_inv,
+    RingHom.mapMatrix_apply]
 
 private theorem continuous_conjFrobenius (d : ι → ℤ) :
     Continuous (conjFrobenius hpow hπ hc hr d) := by
@@ -232,7 +222,9 @@ private theorem exists_matrix_split (hA : Function.Surjective fun a : A ↦ a ^ 
   have hψ (i j) : conjFrobenius hpow hπ hc hr d (of v) i j =
       ((intervalRingUniformizer hpow hπ hc hr hr ^ (d j - d i) : B₀ˣ) : B₀) *
         boundaryFrobenius hpow hπ hc hr (v i j) := by
-    rw [conjFrobenius_apply, diagonal_inv_mul_mul_diagonal_apply, Matrix.map_apply, of_apply]
+    rw [conjFrobenius_apply, coe_diagGL_inv_mul_mul_apply, Matrix.map_apply, of_apply,
+      _root_.zpow_sub, Units.val_mul]
+    ring
   refine ⟨of fun i j ↦ algebraMap O B₀ π * algebraMap Wᵇ B₀ (w i j),
     fun i j ↦ algebraMap_self_mul_mem_piIntegral _, of v, ?_, ?_, ?_, ?_, ?_⟩
   · exact (norm_le_iff hε.le).2 fun i j ↦ (hw i j).trans (hYij i j)

@@ -275,10 +275,13 @@ theorem exists_units_mul_map_eq_map_mul_one_add [CompleteSpace A] {f g : A →+*
   choose next hnext using hstep
   let p (k : ℕ) : {p // P (t ^ k * δ) p} :=
     k.rec ⟨(1, 0), by simp [P, hδ0.le, J.zero_mem, hb]⟩ next
+  have hp (k : ℕ) := (p k).property
+  simp only [P, forall_and] at hp
+  obtain ⟨hpu, hpf, hpg, hpJ, hpx, hpe⟩ := hp
   obtain ⟨u, hu⟩ := cauchySeq_tendsto_of_complete
     (SeminormedAddCommGroup.cauchySeq_of_le_geometric (u := fun k ↦ (p k).val.1) ht1
       fun k ↦ hnext k (p k))
-  have hu1 : ‖u - 1‖ ≤ δ := le_of_tendsto' (hu.sub_const 1).norm fun k ↦ (p k).property.1
+  have hu1 : ‖u - 1‖ ≤ δ := le_of_tendsto' (hu.sub_const 1).norm hpu
   obtain ⟨v, rfl⟩ : IsUnit u := by
     simpa using IsUnit.one_sub_of_norm_lt_one (x := 1 - u) (by rw [norm_sub_rev]; linarith)
   have hfu := (hf.tendsto v).comp hu
@@ -286,12 +289,12 @@ theorem exists_units_mul_map_eq_map_mul_one_add [CompleteSpace A] {f g : A →+*
   -- The second components converge as well, because the error tends to zero.
   have hx : Tendsto (fun k ↦ (p k).val.2) atTop (𝓝 (f ↑v⁻¹ * (b * g v) - 1)) := by
     refine tendsto_of_tendsto_mul_map_sub_map_mul hfu hgu
-      (squeeze_zero_norm (fun k ↦ (p k).property.2.2.2.2.2) ?_)
+      (squeeze_zero_norm hpe ?_)
     simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one ht0.le ht1).mul_const δ
-  refine ⟨v, _, hJ.mem_of_tendsto hx (.of_forall fun k ↦ (p k).property.2.2.2.1), ?_, hu1,
-    le_of_tendsto' (hfu.sub_const 1).norm fun k ↦ (p k).property.2.1,
-    le_of_tendsto' (hgu.sub_const 1).norm fun k ↦ (p k).property.2.2.1,
-    le_of_tendsto' hx.norm fun k ↦ (p k).property.2.2.2.2.1⟩
+  refine ⟨v, _, hJ.mem_of_tendsto hx (.of_forall hpJ), ?_, hu1,
+    le_of_tendsto' (hfu.sub_const 1).norm hpf,
+    le_of_tendsto' (hgu.sub_const 1).norm hpg,
+    le_of_tendsto' hx.norm hpx⟩
   rw [add_sub_cancel]
   simpa using ((v.map (f : A →* B)).mul_inv_cancel_left (b * g v)).symm
 
