@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Topology.Homeomorph.Defs
 
+import TauCeti.Topology.Homeomorph.Congr
+import TauCeti.Topology.Homeomorph.PreservingSet
 import TauCeti.Topology.Homeomorph.SetCongr
 
 /-!
@@ -17,6 +19,9 @@ complement of a subset with the complement of its image when that image is close
 through exterior points are singletons. The subset is a union of fibers, so the quotient restricts
 by `Topology.IsQuotientMap.restrictPreimage_isOpen` to an injective quotient map. The result also
 gives the pointwise formula for the resulting homeomorphism.
+
+`Topology.IsQuotientMap.exists_homeomorph_lift_compl_of_singleton_fibers` then transports a
+homeomorphism preserving the image of the subset to a lift on the complement.
 -/
 
 public section
@@ -49,5 +54,21 @@ theorem exists_homeomorph_compl_image_of_singleton_fibers {X : Type u} {Y : Type
   intro x
   simp only [Homeomorph.trans_apply, IsHomeomorph.homeomorph_apply, r, Set.restrictPreimage_coe,
     Homeomorph.setCongr_apply]
+
+/-- A homeomorphism preserving the closed image of `S` under a quotient map `q` lifts to a
+homeomorphism of the complement of `S` when every fiber through that complement is a singleton. -/
+theorem exists_homeomorph_lift_compl_of_singleton_fibers {X : Type u} {Y : Type v}
+    [TopologicalSpace X] [TopologicalSpace Y] {q : X → Y} (hq : IsQuotientMap q) {S : Set X}
+    (hclosed : IsClosed (q '' S)) (hFiber : ∀ x ∈ Sᶜ, ∀ y, q y = q x → y = x)
+    (f : Y ≃ₜ Y) (hpreserve : f '' (q '' S) = q '' S) :
+    ∃ e : ↥(Sᶜ) ≃ₜ ↥(Sᶜ), ∀ x, q (e x).val = f (q x.val) := by
+  obtain ⟨c, hc⟩ := hq.exists_homeomorph_compl_image_of_singleton_fibers hclosed hFiber
+  let g := TauCeti.restrictComplHomeomorph (q '' S)
+    ⟨f, TauCeti.mem_homeomorphPreservingSet.2 hpreserve⟩
+  let e := c.symm.homeoCongr g
+  refine ⟨e, fun x ↦ ?_⟩
+  rw [← hc (e x)]
+  simp only [e, Homeomorph.homeoCongr_apply_apply, Homeomorph.symm_symm,
+    Homeomorph.apply_symm_apply, g, TauCeti.coe_restrictComplHomeomorph_apply, hc]
 
 end Topology.IsQuotientMap

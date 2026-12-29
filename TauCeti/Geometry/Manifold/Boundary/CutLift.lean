@@ -9,11 +9,8 @@ public import Mathlib.Geometry.Manifold.IsManifold.InteriorBoundary
 
 import TauCeti.Geometry.Manifold.Boundary.Interior.Approach
 import TauCeti.Geometry.Manifold.Topology
-import TauCeti.Topology.Homeomorph.Congr
 import TauCeti.Topology.Homeomorph.DenseExtension
-import TauCeti.Topology.Homeomorph.PreservingSet
 import TauCeti.Topology.Homeomorph.Quotient.Complement
-import TauCeti.Topology.Homeomorph.SetCongr
 
 /-!
 # Lifting homeomorphisms through manifold boundary quotients
@@ -31,12 +28,11 @@ their union, the image of the cut boundary. This is a lifting step in the bounda
 induction of [Epstein, *Curves on 2-manifolds and isotopies*, Theorem 6.3, pp. 100–101][epstein].
 The full surface argument also constructs the cut and assembles the relative isotopy.
 
-`Topology.IsQuotientMap.exists_homeomorph_compl_image_of_singleton_fibers` identifies the
-intrinsic interior with the complement of the boundary image. `Homeomorph.homeoCongr` transports
-`TauCeti.restrictComplHomeomorph` to a homeomorphism of the intrinsic interior. The approach
-regions from `ModelWithCorners.isPreconnectedApproachAt_interior_of_finiteDimensional` use
-`ModelWithCorners.locallyPathConnectedSpace` after equipping the model vector space with its real
-normed-space structure. These regions allow
+`Topology.IsQuotientMap.exists_homeomorph_lift_compl_of_singleton_fibers` lifts the base
+homeomorphism to the complement of the intrinsic boundary, which is the intrinsic interior.
+The approach regions from `ModelWithCorners.isPreconnectedApproachAt_interior_of_finiteDimensional`
+use `ModelWithCorners.locallyPathConnectedSpace` after equipping the model vector space with its
+real normed-space structure. These regions allow
 `Homeomorph.exists_extend_of_totallyDisconnected_fibers` to extend the interior homeomorphism. Each
 value of the lift at an interior point belongs to a singleton quotient fiber, which forces
 agreement of lifts on the dense interior. `Continuous.ext_on` gives uniqueness.
@@ -72,31 +68,15 @@ theorem existsUnique_homeomorph_lift_of_surjective_of_preserves_boundary_image
     (hInterior : ∀ x ∈ I.interior X, ∀ y, q y = q x → y = x)
     (hpreserve : f '' (q '' I.boundary X) = q '' I.boundary X) :
     ∃! F : X ≃ₜ X, ∀ x, q (F x) = f (q x) := by
-  let B := q '' I.boundary X
-  change f '' B = B at hpreserve
+  set B := q '' I.boundary X
   have hclosed : IsClosed B :=
     q.continuous.isClosedMap _ (I.isClosed_boundary_of_finiteDimensional X)
-  have hExterior (x : X) (hx : x ∈ (I.boundary X)ᶜ) : ∀ y, q y = q x → y = x :=
-    hInterior x (by simpa only [ModelWithCorners.compl_boundary] using hx)
+  have hCompl : ∀ x ∈ (I.boundary X)ᶜ, ∀ y, q y = q x → y = x := by
+    rwa [I.compl_boundary]
   have hquotient : IsQuotientMap q := .of_surjective_continuous hq q.continuous
-  obtain ⟨c₀, hc₀⟩ :=
-    hquotient.exists_homeomorph_compl_image_of_singleton_fibers hclosed hExterior
-  let i : I.interior X ≃ₜ ↥((I.boundary X)ᶜ) :=
-    Homeomorph.setCongr (I.compl_boundary (M := X)).symm
-  let c : I.interior X ≃ₜ ↥(Bᶜ) := i.trans c₀
-  have hc (x : I.interior X) : (c x).val = q x.val := by
-    simpa only [c, i, Homeomorph.trans_apply, Homeomorph.setCongr_apply] using hc₀ (i x)
-  let fB : TauCeti.homeomorphPreservingSet B :=
-    ⟨f, TauCeti.mem_homeomorphPreservingSet.2 hpreserve⟩
-  let fV := TauCeti.restrictComplHomeomorph B fB
-  let e := c.symm.homeoCongr fV
-  have he (x : I.interior X) : q (e x).val = f (q x.val) := calc
-    q (e x).val = (c (e x)).val := (hc (e x)).symm
-    _ = (fV (c x)).val := by
-      simp only [e, Homeomorph.homeoCongr_apply_apply, Homeomorph.symm_symm,
-        Homeomorph.apply_symm_apply]
-    _ = f (c x).val := TauCeti.coe_restrictComplHomeomorph_apply fB (c x)
-    _ = f (q x.val) := congrArg f (hc x)
+  obtain ⟨e, he⟩ : ∃ e : I.interior X ≃ₜ I.interior X, ∀ x, q (e x).val = f (q x.val) := by
+    rw [← I.compl_boundary]
+    exact hquotient.exists_homeomorph_lift_compl_of_singleton_fibers hclosed hCompl f hpreserve
   have hFiberComp (y : Y) (hy : y ∈ B) : IsTotallyDisconnected ((f ∘ q) ⁻¹' {y}) := by
     have hy' : y ∈ f.symm ⁻¹' B := by
       rwa [← f.image_eq_preimage_symm, hpreserve]

@@ -11,7 +11,7 @@ public import TauCeti.Analysis.ODE.LyapunovStability.CompleteOrbit
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import TauCeti.Analysis.ODE.LyapunovStability.OmegaLimit
 import TauCeti.Analysis.ODE.Monotone
-import TauCeti.Topology.MapClusterPt
+import TauCeti.Topology.MapClusterPt.Composition
 import TauCeti.Topology.OmegaLimit
 import TauCeti.Topology.Order.Monotone.Convergence
 
@@ -90,7 +90,7 @@ theorem setOf_mapClusterPt_subset_completeOrbitSet_inter (hf : LocallyLipschitz 
     mapClusterPt_atTop_iff_forall_mem_closure.1 hy 0
   -- `V` takes the value `c` on the ω-limit set.
   have hVc : ∀ y, MapClusterPt y atTop γ → V y = c := fun y hy ↦
-    hc.mapClusterPt_iff_eq.1 (hy.continuousAt_comp (hV y (hcl y hy)).continuousAt)
+    hy.eq_of_tendsto_comp (hV y (hcl y hy)).continuousAt hc
   intro y hy
   obtain ⟨η, hη₀, hη, hηΩ⟩ := mem_completeOrbitSet_iff.1
     (setOf_mapClusterPt_subset_completeOrbitSet hf hγ hb hy)

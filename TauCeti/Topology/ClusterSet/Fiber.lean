@@ -7,15 +7,14 @@ module
 
 public import Mathlib.Topology.Connected.TotallyDisconnected
 public import TauCeti.Topology.ClusterSet
+public import TauCeti.Topology.MapClusterPt.Composition
 
 /-!
 # Cluster sets in fibers
 
-If the composite of a map with a projection tends to a point in a Hausdorff base, then each
-cluster value at which the projection is continuous lies in the fiber over that point.
-`MapClusterPt.eq_of_tendsto_comp` states this for an arbitrary filter, and
-`TauCeti.clusterSetOn_subset_preimage_singleton_of_tendsto_comp` applies it to approach within a
-subset.
+`TauCeti.clusterSetOn_subset_preimage_singleton_of_tendsto_comp` places the cluster set of a
+map approaching within a subset in a fiber of a continuous projection when the composite
+converges in a Hausdorff base. It uses `MapClusterPt.eq_of_tendsto_comp`.
 
 `Dense.continuous_extend_and_comp_eq_of_totallyDisconnected_fibers` uses this fiber inclusion to
 extend a map from a dense subset when its range has compact closure. At points outside the
@@ -28,15 +27,6 @@ public section
 open Filter Set Topology
 
 universe u v w
-
-/-- If `q ∘ f` tends to `b` in a Hausdorff space and `q` is continuous at a cluster value `y`
-of `f` along the same filter, then `q y = b`. -/
-theorem MapClusterPt.eq_of_tendsto_comp {ι : Type u} {Y : Type v} {B : Type w}
-    [TopologicalSpace Y] [TopologicalSpace B] [T2Space B] {l : Filter ι} {f : ι → Y}
-    {q : Y → B} {y : Y} {b : B} (hy : MapClusterPt y l f) (hq : ContinuousAt q y)
-    (h : Tendsto (q ∘ f) l (𝓝 b)) : q y = b := by
-  have : NeBot l := (hy.clusterPt.neBot.mono inf_le_right).of_map
-  exact h.mapClusterPt_iff_eq.1 (hy.continuousAt_comp hq)
 
 namespace TauCeti
 
