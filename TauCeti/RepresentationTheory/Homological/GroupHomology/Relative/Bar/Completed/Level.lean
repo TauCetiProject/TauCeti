@@ -230,7 +230,8 @@ lemma mapQuotient_toLevelCoefficients (hJ : J ≤ J') (f : G →* G') (hN : N �
   mapQuotientLinearMap_apply hJ f hN u m
 
 /-- Over the identity of the group and of the ideal, `mapQuotient` is `map`. -/
-lemma mapQuotient_id_apply {M' : Rep.{w} k G} (u : M ⟶ M') (x : (levelCoefficients J N M).V) :
+lemma mapQuotient_id_eq_map_apply {M' : Rep.{w} k G} (u : M ⟶ M')
+    (x : (levelCoefficients J N M).V) :
     (mapQuotient (le_refl J) (.id G) N.comap_id.ge u).hom x = (map J N u).hom x := by
   obtain ⟨m, rfl⟩ := exists_toLevelCoefficients_eq J N x
   rw [mapQuotient_toLevelCoefficients, map_toLevelCoefficients]

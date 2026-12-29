@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Homology.ShortComplex.Exact
+import TauCeti.Algebra.Homology.ShortComplex.Basic
 
 /-!
 # Exactness under composition, and morphisms of exact short complexes
@@ -97,12 +98,8 @@ to a morphism `S ⟶ S'`. -/
 theorem Exact.existsUnique_hom [Balanced C] {S' : ShortComplex C} (hS : S.Exact) [Epi S.g]
     (hS' : S'.Exact) [Mono S'.f] (f : S.X₂ ⟶ S'.X₂) (hf : S.f ≫ f ≫ S'.g = 0) :
     ∃! φ : S ⟶ S', φ.τ₂ = f := by
-  refine ⟨homMk (hS'.lift (S.f ≫ f) (by simpa using hf)) f (hS.desc (f ≫ S'.g) hf) (by simp)
-    (by simp), rfl, fun φ hφ ↦ ?_⟩
-  ext
-  · simp [← cancel_mono S'.f, φ.comm₁₂, hφ]
-  · simpa using hφ
-  · simp [← cancel_epi S.g, ← φ.comm₂₃, hφ]
+  exact ⟨homMk (hS'.lift (S.f ≫ f) (by simpa using hf)) f (hS.desc (f ≫ S'.g) hf) (by simp)
+    (by simp), rfl, fun _ hφ ↦ hom_ext_of_τ₂ hφ⟩
 
 variable [HasZeroObject C]
 

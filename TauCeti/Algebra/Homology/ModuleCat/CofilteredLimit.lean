@@ -129,8 +129,8 @@ variable {ι : Type*} {c : ComplexShape ι}
 
 /-- **Homology commutes with cofiltered limits of complexes of finite modules**: the homology of
 complexes of modules in degree `i` preserves the limit of a cofiltered system `F` whose terms in
-degree `c.prev i` are finite sets. This is the degree before `i`, or `i` itself if no degree precedes
-`i`. The terms in the other degrees may be infinite. -/
+degree `c.prev i` are finite sets. This is the degree before `i`, or `i` itself if no degree
+precedes `i`. The terms in the other degrees may be infinite. -/
 theorem preservesLimit_homologyFunctor_of_finite [IsCofilteredOrEmpty J]
     {F : J ⥤ HomologicalComplex (ModuleCat.{w} R) c} {i : ι}
     (hF : ∀ j, Finite ((F.obj j).X (c.prev i))) :

@@ -544,17 +544,14 @@ sends `[g] ⊗ m` to `[f g] ⊗ u m`. Its projection to the level at `U` factors
 the open normal subgroup `f⁻¹(U)`. -/
 def map (f : Γ →* Γ') (hf : Continuous f) (hH : H ≤ H'.comap f) (u : M ⟶ Rep.res f M') :
     CompletedRelativeBarH1 I H M →L[R] CompletedRelativeBarH1 I H' M' where
-  toFun x := mk I H' M'
-    (fun U n ↦ mapLevel le_rfl f hH (U.toSubgroup_comap f hf).le u
-      (proj I H M (U.comap f hf) n x))
-    fun U V hUV m n hmn ↦
+  toLinearMap := lift
+    (fun U n ↦ mapLevel le_rfl f hH (U.toSubgroup_comap f hf).le u ∘ₗ proj I H M (U.comap f hf) n)
+    fun U V hUV m n hmn x ↦
       have h := OpenNormalSubgroup.comap_mono f hf hUV
       (transitionMap_mapLevel (Ideal.pow_le_pow_right hmn) h _ hUV _ _ f hH _ _ u _).trans
         (congrArg _ (transitionMap_proj h hmn x))
-  map_add' x y := ext fun U n ↦ by simp
-  map_smul' r x := ext fun U n ↦ by simp
   cont := continuous_iff.2 fun U n ↦ by
-    simpa only [proj_mk, Function.comp_def] using (isLocallyConstant_proj (U.comap f hf) n).comp _
+    simpa [Function.comp_def] using (isLocallyConstant_proj (U.comap f hf) n).comp _
 
 @[simp]
 lemma proj_map (f : Γ →* Γ') (hf : Continuous f) (hH : H ≤ H'.comap f) (u : M ⟶ Rep.res f M')
@@ -562,7 +559,7 @@ lemma proj_map (f : Γ →* Γ') (hf : Continuous f) (hH : H ≤ H'.comap f) (u 
     proj I H' M' U n (map I f hf hH u x) =
       mapLevel le_rfl f hH (U.toSubgroup_comap f hf).le u
         (proj I H M (U.comap f hf) n x) :=
-  proj_mk ..
+  proj_lift ..
 
 @[simp]
 lemma map_of (f : Γ →* Γ') (hf : Continuous f) (hH : H ≤ H'.comap f) (u : M ⟶ Rep.res f M')
