@@ -39,15 +39,25 @@ variable {R : Type u} [CommRing R] {B : Type w} [CommRing B] [Algebra R B] (n : 
 
 attribute [local instance 100] LieRing.ofAssociativeRing
 
+/-- The block triangular matrices for the weights that define the upper triangular subgroup are the
+upper triangular matrices. -/
+private theorem toSubmodule_blockTriangular_weights :
+    (lieSubalgebraOfSubalgebra B (Matrix (Fin n) (Fin n) B)
+        (Matrix.blockTriangularSubalgebra B B (OrderDual.toDual ∘ weights n))).toSubmodule =
+      (Matrix.blockTriangularSubalgebra B B (id : Fin n → Fin n)).toSubmodule := by
+  ext X
+  simp only [lieSubalgebraOfSubalgebra, Subalgebra.mem_toSubmodule,
+    Matrix.mem_blockTriangularSubalgebra, Matrix.BlockTriangular, Function.comp_apply,
+    OrderDual.toDual_lt_toDual, weights_lt_weights_iff, id]
+
 /-- The Lie algebra of the upper triangular subgroup is the module of upper triangular matrices. -/
 private noncomputable def tangentLinearEquiv :
     Derivation R (coordinateHopfAlgebra R n)
         (Bialgebra.CounitAlgebra R (coordinateHopfAlgebra R n) B) ≃ₗ[B]
       (Matrix.blockTriangularSubalgebra B B (id : Fin n → Fin n)).toSubmodule :=
+  -- The elements of a Lie subalgebra are by definition those of its underlying submodule.
   (weightParabolicTangentLieEquiv (R := R) (B := B) (weights n)).toLinearEquiv.trans <|
-    -- Membership in either submodule unfolds to the vanishing of the entries below the diagonal.
-    LinearEquiv.ofEq _ _ <| Submodule.ext fun X ↦ forall₂_congr fun i j ↦ by
-      simp only [Function.comp_apply, OrderDual.toDual_lt_toDual, weights_lt_weights_iff, id]
+    LinearEquiv.ofEq _ _ (toSubmodule_blockTriangular_weights n)
 
 private theorem coe_tangentLinearEquiv (d : Derivation R (coordinateHopfAlgebra R n)
     (Bialgebra.CounitAlgebra R (coordinateHopfAlgebra R n) B)) :

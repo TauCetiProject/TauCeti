@@ -17,9 +17,10 @@ Let `K` be a number field and `P = Spec H` an affine group over `K`. An adelic p
 
 `δ_P(x) = ‖det Ad(x)‖`
 
-to the positive reals, where `‖·‖` is the idele norm. For a parabolic subgroup `P` of a reductive
-group it is the character that enters normalized parabolic induction and the constant terms of
-automorphic forms.
+to the positive reals, where `‖·‖` is the idele norm. The modulus that enters normalized parabolic
+induction and the constant terms of automorphic forms is `‖det(Ad(x) | Lie N_P)‖`, for a parabolic
+subgroup `P` of a reductive group with unipotent radical `N_P`. That it agrees with `δ_P` is not
+proved here.
 
 When the cotangent space of `P` at the identity is finite-dimensional, `det Ad` is a rational
 character of `P`, the adjoint determinant (`Derivation.adjointDeterminant`). So the modulus is
@@ -137,8 +138,7 @@ theorem adjointModulus_eq_one_of_isCompact {U : Subgroup (AdelicPoints (𝓞 K) 
   adjointModulus_eq_one_of_mem_normOne (le_normOne_of_isCompact hU hx)
 
 /-- **The logarithm of the modulus** is the pairing `⟨H_P(x), det Ad⟩` of the Harish-Chandra map
-with the adjoint determinant. For a parabolic subgroup this is the identity
-`δ_P(x) = exp ⟨2ρ_P, H_P(x)⟩`. -/
+with the adjoint determinant. -/
 theorem log_adjointModulus [Module.Finite K (Bialgebra.CotangentSpace K H)]
     (x : AdelicPoints (𝓞 K) K H) :
     Real.log (adjointModulus K H x : ℝ≥0) =

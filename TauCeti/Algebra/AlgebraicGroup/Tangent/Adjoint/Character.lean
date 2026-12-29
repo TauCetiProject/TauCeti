@@ -142,6 +142,7 @@ private theorem ofConv_det_coefficientMatrix {ι : Type*} [Fintype ι] [Decidabl
 
 /-- **The value of the adjoint determinant** at a point `g` is the determinant of `Ad g` on the
 Lie algebra with values in the coefficient algebra. -/
+@[simp]
 theorem characterValue_adjointDeterminant (g : WithConv (H →ₐ[R] A)) :
     (adjointDeterminant R H).characterValue A g = (adjointRepresentation R H A).detChar g :=
   Units.ext <| by
