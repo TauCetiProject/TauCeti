@@ -57,7 +57,7 @@ log-likelihood ratios instead of an integral of extended-real functions.
 
 public section
 
-open InformationTheory MeasureTheory ProbabilityTheory
+open InformationTheory MeasureTheory ProbabilityTheory Set
 open scoped ENNReal
 
 namespace TauCeti
@@ -66,21 +66,25 @@ variable {X : Type*} [MeasurableSpace X] {μ ν ξ : Measure X} {a : ℝ}
 
 /-- **Compensation identity for log-likelihood ratios.** If `ξ` is absolutely continuous with
 respect to both `μ` and `ν`, the weighted sum of its log-likelihood ratios is the log-likelihood
-ratio with respect to the Rényi measure, up to the constant `(1 - a) D_a(μ ‖ ν)`. -/
+ratio with respect to the Rényi measure, up to the constant `(1 - a) D_a(μ' ‖ ν')`, where
+`μ' = (μ univ)⁻¹ • μ` and `ν' = (ν univ)⁻¹ • ν` are the normalizations of `μ` and `ν`. -/
 theorem mul_llr_add_mul_llr_ae_eq [SigmaFinite μ] [SigmaFinite ν] [SigmaFinite ξ] (ha₀ : 0 ≤ a)
     (ha₁ : a ≤ 1) (hξμ : ξ ≪ μ) (hξν : ξ ≪ ν) :
     (fun x ↦ a * llr ξ μ x + (1 - a) * llr ξ ν x) =ᵐ[ξ]
-      fun x ↦ llr ξ (renyiMeasure a μ ν) x + (1 - a) * (renyiDiv a μ ν).toReal := by
+      fun x ↦ llr ξ (renyiMeasure a μ ν) x +
+        (1 - a) * (renyiDiv a ((μ univ)⁻¹ • μ) ((ν univ)⁻¹ • ν)).toReal := by
   have := sigmaFinite_renyiMeasure (μ := μ) (ν := ν) ha₀ ha₁
   have hμ := Measure.absolutelyContinuous_self_add μ ν
   have hν := Measure.absolutelyContinuous_add_self μ ν
   have hξ : ξ ≪ μ + ν := hξμ.trans hμ
   -- The density of the Rényi measure relative to `μ + ν` gives its log-likelihood ratio.
   have hρ : ∀ᵐ x ∂ξ, llr (renyiMeasure a μ ν) (μ + ν) x =
-      a * llr μ (μ + ν) x + (1 - a) * llr ν (μ + ν) x + (1 - a) * (renyiDiv a μ ν).toReal := by
+      a * llr μ (μ + ν) x + (1 - a) * llr ν (μ + ν) x +
+        (1 - a) * (renyiDiv a ((μ univ)⁻¹ • μ) ((ν univ)⁻¹ • ν)).toReal := by
     have hd := Measure.rnDeriv_withDensity (μ + ν) (f := fun x ↦
       μ.rnDeriv (μ + ν) x ^ a * ν.rnDeriv (μ + ν) x ^ (1 - a) *
-        ENNReal.ofReal (Real.exp ((1 - a) * (renyiDiv a μ ν).toReal))) (by fun_prop)
+        ENNReal.ofReal (Real.exp ((1 - a) *
+          (renyiDiv a ((μ univ)⁻¹ • μ) ((ν univ)⁻¹ • ν)).toReal))) (by fun_prop)
     rw [← renyiMeasure_def] at hd
     filter_upwards [hξ.ae_le hd, hξμ.ae_le (Measure.toReal_rnDeriv_pos hμ),
       hξν.ae_le (Measure.toReal_rnDeriv_pos hν)] with x hx hp₀ hq₀
@@ -117,9 +121,10 @@ theorem mul_klDiv_add_mul_klDiv [IsProbabilityMeasure ξ] (ha₀ : 0 < a) (ha₁
   have hR : renyiDiv a μ ν ≠ ∞ := fun h ↦ IsProbabilityMeasure.ne_zero ξ <|
     Measure.eq_zero_of_absolutelyContinuous_of_mutuallySingular hξν
       (((renyiDiv_eq_top_iff_mutuallySingular ha₀ ha₁).mp h).mono_ac hξμ .rfl)
-  have := isProbabilityMeasure_renyiMeasure ha₀.le hR
+  have := isProbabilityMeasure_renyiMeasure ha₀ hR
   have hξρ := absolutelyContinuous_renyiMeasure a hξμ hξν
   have hllr := mul_llr_add_mul_llr_ae_eq ha₀.le ha₁.le hξμ hξν
+  rw [inv_measure_univ_smul_eq_self, inv_measure_univ_smul_eq_self] at hllr
   -- The left side is finite exactly when the right side is.
   have hiff : Integrable (llr ξ (renyiMeasure a μ ν)) ξ ↔
       Integrable (llr ξ μ) ξ ∧ Integrable (llr ξ ν) ξ := by
@@ -151,7 +156,7 @@ theorem mul_klDiv_renyiMeasure_add_mul_klDiv_renyiMeasure (ha₀ : 0 < a) (ha₁
     ENNReal.ofReal a * klDiv (renyiMeasure a μ ν) μ +
         ENNReal.ofReal (1 - a) * klDiv (renyiMeasure a μ ν) ν =
       ENNReal.ofReal (1 - a) * renyiDiv a μ ν := by
-  have := isProbabilityMeasure_renyiMeasure ha₀.le h
+  have := isProbabilityMeasure_renyiMeasure ha₀ h
   rw [mul_klDiv_add_mul_klDiv ha₀ ha₁ (renyiMeasure_absolutelyContinuous_left ha₀)
     (renyiMeasure_absolutelyContinuous_right ha₁), klDiv_self, zero_add]
 
@@ -197,7 +202,7 @@ theorem mul_renyiDiv_eq_iInf_klDiv (μ ν : Measure X) [IsProbabilityMeasure μ]
   by_cases h : renyiDiv a μ ν = ∞
   · rw [h, ENNReal.mul_top (ENNReal.ofReal_ne_zero_iff.mpr (sub_pos.mpr ha₁))]
     exact le_top
-  · exact iInf₂_le_of_le (renyiMeasure a μ ν) (isProbabilityMeasure_renyiMeasure ha₀.le h)
+  · exact iInf₂_le_of_le (renyiMeasure a μ ν) (isProbabilityMeasure_renyiMeasure ha₀ h)
       (mul_klDiv_renyiMeasure_add_mul_klDiv_renyiMeasure ha₀ ha₁ h).le
 
 /-- For `0 < a < 1` and probability measures with `D_a(μ ‖ ν) ≠ ∞`, the Rényi measure is the only
@@ -206,7 +211,7 @@ theorem mul_klDiv_add_mul_klDiv_eq_mul_renyiDiv_iff [IsProbabilityMeasure ξ] (h
     (ha₁ : a < 1) (h : renyiDiv a μ ν ≠ ∞) :
     ENNReal.ofReal a * klDiv ξ μ + ENNReal.ofReal (1 - a) * klDiv ξ ν =
       ENNReal.ofReal (1 - a) * renyiDiv a μ ν ↔ ξ = renyiMeasure a μ ν := by
-  have hρ := isProbabilityMeasure_renyiMeasure ha₀.le h
+  have hρ := isProbabilityMeasure_renyiMeasure ha₀ h
   refine ⟨fun heq ↦ ?_, fun heq ↦ ?_⟩
   · have hfin := ENNReal.mul_ne_top (ENNReal.ofReal_ne_top (r := 1 - a)) h
     obtain ⟨hξμ, hξν⟩ :=

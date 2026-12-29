@@ -88,7 +88,8 @@ theorem renyiMeasure_gaussianReal {α : ℝ} (hα : 0 ≤ α) (m₀ m₁ : ℝ) 
   · simp
   have hR : 0 ≤ α * (m₀ - m₁) ^ 2 / (2 * v) := by positivity
   rw [renyiMeasure_eq_withDensity (gaussianReal_absolutelyContinuous m₀ hv)
-    (gaussianReal_absolutelyContinuous m₁ hv), renyiDiv_gaussianReal hα1 m₀ m₁ hv,
+    (gaussianReal_absolutelyContinuous m₁ hv), inv_measure_univ_smul_eq_self,
+    inv_measure_univ_smul_eq_self, renyiDiv_gaussianReal hα1 m₀ m₁ hv,
     ENNReal.toReal_ofReal hR, gaussianReal_of_var_ne_zero (α * m₀ + (1 - α) * m₁) hv]
   -- The constant from completing the square is the inverse of the normalization.
   have hexp : α * (α - 1) * (m₀ - m₁) ^ 2 / (2 * v) + (1 - α) * (α * (m₀ - m₁) ^ 2 / (2 * v)) =

@@ -13,11 +13,20 @@ import TauCeti.MeasureTheory.Measure.AbsolutelyContinuous
 # The Rényi measure: the normalized geometric mean of two measures
 
 For two measures `μ` and `ν` with densities `p` and `q` relative to `μ + ν`, the *Rényi measure* of
-order `a` is the measure with density `p^a q^(1-a) exp ((1 - a) D_a(μ ‖ ν))`. For probability
-measures and an order `a ≥ 0` at which the Rényi divergence `D_a(μ ‖ ν)` is finite, the exponential
-is the inverse of the Hellinger integral `∫ p^a q^(1-a)`, so the Rényi measure is the probability
-measure proportional to the geometric mean `p^a q^(1-a)`. It is also called the tilting of `μ`
-towards `ν`.
+order `a` is the measure with density `p^a q^(1-a) exp ((1 - a) D_a(μ' ‖ ν'))`, where
+`μ' = (μ univ)⁻¹ • μ` and `ν' = (ν univ)⁻¹ • ν` are the normalizations of `μ` and `ν`. For
+probability measures these are `μ` and `ν`, and at an order `a > 0` at which the Rényi divergence
+`D_a(μ ‖ ν)` is finite, the exponential is the inverse of the Hellinger integral `∫ p^a q^(1-a)`. So
+the Rényi measure is then the probability measure proportional to the geometric mean `p^a q^(1-a)`.
+It is also called the tilting of `μ` towards `ν`.
+
+The divergence of two finite nonzero measures is meant to be that of their normalizations, but
+`TauCeti.renyiDiv` does not normalize its arguments. This is why the normalizations appear in the
+definition here. With them, multiplying `μ` by `c` and `ν` by `d` multiplies the Rényi measure by
+`c^a d^(1-a)` (`TauCeti.renyiMeasure_smul_smul`).
+
+At the order `a = 0` the value of `TauCeti.renyiDiv` is a convention, and so is the constant in the
+Rényi measure of order `0`.
 
 For `0 < a < 1` the Rényi measure is the law that minimizes the weighted sum
 `a KL(ξ ‖ μ) + (1 - a) KL(ξ ‖ ν)` of relative entropies over all laws `ξ`; see
@@ -32,9 +41,10 @@ For `0 < a < 1` the Rényi measure is the law that minimizes the weighted sum
 * `TauCeti.renyiMeasure_eq_withDensity`: the density may be computed relative to any σ-finite
   measure dominating both `μ` and `ν`.
 * `TauCeti.renyiMeasure_eq_withDensity_right`, `TauCeti.renyiMeasure_eq_withDensity_left`: the
-  densities `(dμ/dν)^a exp ((1 - a) D_a(μ ‖ ν))` relative to `ν`, for `a < 1` or `μ ≪ ν`, and
-  `(dν/dμ)^(1-a) exp ((1 - a) D_a(μ ‖ ν))` relative to `μ`, for `a > 0` or `ν ≪ μ`.
-* `TauCeti.isProbabilityMeasure_renyiMeasure`: for probability measures, `a ≥ 0` and
+  densities `(dμ/dν)^a exp ((1 - a) D_a(μ' ‖ ν'))` relative to `ν`, for `a < 1` or `μ ≪ ν`, and
+  `(dν/dμ)^(1-a) exp ((1 - a) D_a(μ' ‖ ν'))` relative to `μ`, for `a > 0` or `ν ≪ μ`.
+* `TauCeti.renyiMeasure_smul_smul`: scaling `μ` by `c` and `ν` by `d` scales it by `c^a d^(1-a)`.
+* `TauCeti.isProbabilityMeasure_renyiMeasure`: for probability measures, `a > 0` and
   `D_a(μ ‖ ν) ≠ ∞`, it is a probability measure.
 * `TauCeti.renyiMeasure_absolutelyContinuous_left`,
   `TauCeti.renyiMeasure_absolutelyContinuous_right`: it is absolutely continuous with respect to `μ`
@@ -63,33 +73,36 @@ testing-lower-bounds (https://github.com/RemyDegenne/testing-lower-bounds).
 public section
 
 open MeasureTheory Set
-open scoped ENNReal
+open scoped ENNReal NNReal
 
 namespace TauCeti
 
 variable {X : Type*} [MeasurableSpace X] {μ ν ξ ζ : Measure X} {a : ℝ}
 
 /-- The Rényi measure of order `a` of `μ` and `ν`: the measure with density
-`p^a q^(1-a) exp ((1 - a) D_a(μ ‖ ν))` relative to `μ + ν`, where `p` and `q` are the densities of
-`μ` and `ν` relative to `μ + ν`. For probability measures, `a ≥ 0` and `D_a(μ ‖ ν) ≠ ∞`, this is the
-normalized geometric mean of `μ` and `ν` (`isProbabilityMeasure_renyiMeasure`). If the divergence
-is infinite, the exponential is `1` by convention. -/
+`p^a q^(1-a) exp ((1 - a) D_a(μ' ‖ ν'))` relative to `μ + ν`, where `p` and `q` are the densities of
+`μ` and `ν` relative to `μ + ν`, and `μ' = (μ univ)⁻¹ • μ` and `ν' = (ν univ)⁻¹ • ν` are the
+normalized measures. For probability measures, `a > 0` and `D_a(μ ‖ ν) ≠ ∞`, this is the normalized
+geometric mean of `μ` and `ν` (`isProbabilityMeasure_renyiMeasure`). If the divergence is infinite,
+the exponential is `1` by convention. -/
 noncomputable def renyiMeasure (a : ℝ) (μ ν : Measure X) : Measure X :=
   (μ + ν).withDensity fun x ↦ μ.rnDeriv (μ + ν) x ^ a * ν.rnDeriv (μ + ν) x ^ (1 - a) *
-    ENNReal.ofReal (Real.exp ((1 - a) * (renyiDiv a μ ν).toReal))
+    ENNReal.ofReal (Real.exp ((1 - a) * (renyiDiv a ((μ univ)⁻¹ • μ) ((ν univ)⁻¹ • ν)).toReal))
 
 /-- The defining formula of the Rényi measure, with densities relative to `μ + ν`. -/
 theorem renyiMeasure_def (a : ℝ) (μ ν : Measure X) :
     renyiMeasure a μ ν =
       (μ + ν).withDensity fun x ↦ μ.rnDeriv (μ + ν) x ^ a * ν.rnDeriv (μ + ν) x ^ (1 - a) *
-        ENNReal.ofReal (Real.exp ((1 - a) * (renyiDiv a μ ν).toReal)) :=
+        ENNReal.ofReal (Real.exp ((1 - a) *
+          (renyiDiv a ((μ univ)⁻¹ • μ) ((ν univ)⁻¹ • ν)).toReal)) :=
   (rfl)
 
 /-- The total mass of the Rényi measure is the Hellinger integral multiplied by
-`exp ((1 - a) D_a(μ ‖ ν))`. -/
+`exp ((1 - a) D_a(μ' ‖ ν'))`, where `μ'` and `ν'` are the normalizations of `μ` and `ν`. -/
 theorem renyiMeasure_univ (a : ℝ) (μ ν : Measure X) :
     renyiMeasure a μ ν univ = hellingerIntegral a μ ν *
-      ENNReal.ofReal (Real.exp ((1 - a) * (renyiDiv a μ ν).toReal)) := by
+      ENNReal.ofReal (Real.exp ((1 - a) *
+        (renyiDiv a ((μ univ)⁻¹ • μ) ((ν univ)⁻¹ • ν)).toReal)) := by
   rw [renyiMeasure_def, withDensity_apply _ .univ, Measure.restrict_univ,
     lintegral_mul_const _ (by fun_prop), hellingerIntegral_def]
 
@@ -98,10 +111,11 @@ section SigmaFinite
 variable [SigmaFinite μ] [SigmaFinite ν]
 
 /-- The density of the Rényi measure relative to any σ-finite measure `ζ` that dominates both `μ`
-and `ν` is `(dμ/dζ)^a (dν/dζ)^(1-a) exp ((1 - a) D_a(μ ‖ ν))`. -/
+and `ν` is `(dμ/dζ)^a (dν/dζ)^(1-a) exp ((1 - a) D_a(μ' ‖ ν'))`. -/
 theorem renyiMeasure_eq_withDensity [SigmaFinite ζ] (hμ : μ ≪ ζ) (hν : ν ≪ ζ) (a : ℝ) :
     renyiMeasure a μ ν = ζ.withDensity fun x ↦ μ.rnDeriv ζ x ^ a * ν.rnDeriv ζ x ^ (1 - a) *
-      ENNReal.ofReal (Real.exp ((1 - a) * (renyiDiv a μ ν).toReal)) := by
+      ENNReal.ofReal (Real.exp ((1 - a) *
+        (renyiDiv a ((μ univ)⁻¹ • μ) ((ν univ)⁻¹ • ν)).toReal)) := by
   ext s hs
   rw [renyiMeasure_def, withDensity_apply _ hs, withDensity_apply _ hs,
     ← setLIntegral_rnDeriv_mul (hμ.add_left hν) (by fun_prop) hs]
@@ -111,10 +125,11 @@ theorem renyiMeasure_eq_withDensity [SigmaFinite ζ] (hμ : μ ≪ ζ) (hν : ν
   ring
 
 /-- If `a < 1`, or if `μ ≪ ν`, the density of the Rényi measure relative to `ν` is
-`(dμ/dν)^a exp ((1 - a) D_a(μ ‖ ν))`. -/
+`(dμ/dν)^a exp ((1 - a) D_a(μ' ‖ ν'))`. -/
 theorem renyiMeasure_eq_withDensity_right (h : a < 1 ∨ μ ≪ ν) :
     renyiMeasure a μ ν = ν.withDensity fun x ↦
-      μ.rnDeriv ν x ^ a * ENNReal.ofReal (Real.exp ((1 - a) * (renyiDiv a μ ν).toReal)) := by
+      μ.rnDeriv ν x ^ a * ENNReal.ofReal (Real.exp ((1 - a) *
+        (renyiDiv a ((μ univ)⁻¹ • μ) ((ν univ)⁻¹ • ν)).toReal)) := by
   ext s hs
   rw [renyiMeasure_def, withDensity_apply _ hs, withDensity_apply _ hs,
     ← setLIntegral_rnDeriv_mul (Measure.absolutelyContinuous_add_self μ ν) (by fun_prop) hs]
@@ -123,10 +138,11 @@ theorem renyiMeasure_eq_withDensity_right (h : a < 1 ∨ μ ≪ ν) :
   rw [hx, mul_assoc]
 
 /-- If `a > 0`, or if `ν ≪ μ`, the density of the Rényi measure relative to `μ` is
-`(dν/dμ)^(1-a) exp ((1 - a) D_a(μ ‖ ν))`. -/
+`(dν/dμ)^(1-a) exp ((1 - a) D_a(μ' ‖ ν'))`. -/
 theorem renyiMeasure_eq_withDensity_left (h : 0 < a ∨ ν ≪ μ) :
     renyiMeasure a μ ν = μ.withDensity fun x ↦
-      ν.rnDeriv μ x ^ (1 - a) * ENNReal.ofReal (Real.exp ((1 - a) * (renyiDiv a μ ν).toReal)) := by
+      ν.rnDeriv μ x ^ (1 - a) * ENNReal.ofReal (Real.exp ((1 - a) *
+        (renyiDiv a ((μ univ)⁻¹ • μ) ((ν univ)⁻¹ • ν)).toReal)) := by
   ext s hs
   rw [renyiMeasure_def, withDensity_apply _ hs, withDensity_apply _ hs,
     ← setLIntegral_rnDeriv_mul (Measure.absolutelyContinuous_self_add μ ν) (by fun_prop) hs]
@@ -138,18 +154,20 @@ theorem renyiMeasure_eq_withDensity_left (h : 0 < a ∨ ν ≪ μ) :
   rw [mul_comm (μ.rnDeriv _ _ ^ a), hx, mul_assoc]
 
 /-- The Radon–Nikodym derivative of the Rényi measure with respect to `ν` is
-`(dμ/dν)^a exp ((1 - a) D_a(μ ‖ ν))`, if `a < 1` or `μ ≪ ν`. -/
+`(dμ/dν)^a exp ((1 - a) D_a(μ' ‖ ν'))`, if `a < 1` or `μ ≪ ν`. -/
 theorem rnDeriv_renyiMeasure_right (h : a < 1 ∨ μ ≪ ν) :
     (renyiMeasure a μ ν).rnDeriv ν =ᵐ[ν] fun x ↦
-      μ.rnDeriv ν x ^ a * ENNReal.ofReal (Real.exp ((1 - a) * (renyiDiv a μ ν).toReal)) := by
+      μ.rnDeriv ν x ^ a * ENNReal.ofReal (Real.exp ((1 - a) *
+        (renyiDiv a ((μ univ)⁻¹ • μ) ((ν univ)⁻¹ • ν)).toReal)) := by
   rw [renyiMeasure_eq_withDensity_right h]
   exact Measure.rnDeriv_withDensity _ (by fun_prop)
 
 /-- The Radon–Nikodym derivative of the Rényi measure with respect to `μ` is
-`(dν/dμ)^(1-a) exp ((1 - a) D_a(μ ‖ ν))`, if `a > 0` or `ν ≪ μ`. -/
+`(dν/dμ)^(1-a) exp ((1 - a) D_a(μ' ‖ ν'))`, if `a > 0` or `ν ≪ μ`. -/
 theorem rnDeriv_renyiMeasure_left (h : 0 < a ∨ ν ≪ μ) :
     (renyiMeasure a μ ν).rnDeriv μ =ᵐ[μ] fun x ↦
-      ν.rnDeriv μ x ^ (1 - a) * ENNReal.ofReal (Real.exp ((1 - a) * (renyiDiv a μ ν).toReal)) := by
+      ν.rnDeriv μ x ^ (1 - a) * ENNReal.ofReal (Real.exp ((1 - a) *
+        (renyiDiv a ((μ univ)⁻¹ • μ) ((ν univ)⁻¹ • ν)).toReal)) := by
   rw [renyiMeasure_eq_withDensity_left h]
   exact Measure.rnDeriv_withDensity _ (by fun_prop)
 
@@ -189,6 +207,33 @@ theorem sigmaFinite_renyiMeasure (ha₀ : 0 ≤ a) (ha₁ : a ≤ 1) :
   exact ENNReal.mul_ne_top (ENNReal.mul_ne_top (ENNReal.rpow_ne_top_of_nonneg ha₀ hp.ne)
     (ENNReal.rpow_ne_top_of_nonneg (sub_nonneg.mpr ha₁) hq.ne)) ENNReal.ofReal_ne_top
 
+/-- Multiplying `μ` by `c` and `ν` by `d`, with `c, d ∈ (0, ∞)`, multiplies their Rényi measure of
+order `a` by `c^a d^(1-a)`. -/
+theorem renyiMeasure_smul_smul (a : ℝ) (μ ν : Measure X) [SigmaFinite μ] [SigmaFinite ν]
+    {c d : ℝ≥0∞} (hc₀ : c ≠ 0) (hc : c ≠ ∞) (hd₀ : d ≠ 0) (hd : d ≠ ∞) :
+    renyiMeasure a (c • μ) (d • ν) = (c ^ a * d ^ (1 - a)) • renyiMeasure a μ ν := by
+  have hnorm (ξ : Measure X) {e : ℝ≥0∞} (he₀ : e ≠ 0) (he : e ≠ ∞) :
+      ((e • ξ) univ)⁻¹ • e • ξ = (ξ univ)⁻¹ • ξ := by
+    rw [smul_apply, smul_eq_mul, smul_smul, ENNReal.mul_inv (.inl he₀) (.inl he),
+      mul_right_comm, ENNReal.inv_mul_cancel he₀ he, one_mul]
+  have hμ := (Measure.absolutelyContinuous_self_add μ ν).smul_left c
+  have hν := (Measure.absolutelyContinuous_add_self μ ν).smul_left d
+  lift c to ℝ≥0 using hc
+  lift d to ℝ≥0 using hd
+  have : SigmaFinite ((c : ℝ≥0∞) • μ) := inferInstanceAs (SigmaFinite (c • μ))
+  have : SigmaFinite ((d : ℝ≥0∞) • ν) := inferInstanceAs (SigmaFinite (d • ν))
+  rw [renyiMeasure_eq_withDensity hμ hν, renyiMeasure_def,
+    ← withDensity_smul _ (by fun_prop), hnorm μ hc₀ ENNReal.coe_ne_top,
+    hnorm ν hd₀ ENNReal.coe_ne_top]
+  refine withDensity_congr_ae ?_
+  filter_upwards [Measure.rnDeriv_smul_left_of_ne_top' μ (μ + ν) (ENNReal.coe_ne_top (r := c)),
+    Measure.rnDeriv_smul_left_of_ne_top' ν (μ + ν) (ENNReal.coe_ne_top (r := d)),
+    μ.rnDeriv_lt_top (μ + ν), ν.rnDeriv_lt_top (μ + ν)] with x hx hy hp hq
+  simp only [hx, hy, Pi.smul_apply, smul_eq_mul]
+  rw [ENNReal.mul_rpow_of_ne_top ENNReal.coe_ne_top hp.ne,
+    ENNReal.mul_rpow_of_ne_top ENNReal.coe_ne_top hq.ne]
+  ring
+
 /-- The Rényi measure of order `1` of `μ` and `ν` is `μ`. -/
 @[simp]
 theorem renyiMeasure_one (μ ν : Measure X) [SigmaFinite μ] [SigmaFinite ν] :
@@ -197,35 +242,42 @@ theorem renyiMeasure_one (μ ν : Measure X) [SigmaFinite μ] [SigmaFinite ν] :
 
 end SigmaFinite
 
-/-- The Rényi measure of a probability measure with itself is that measure, for every order. -/
+/-- The Rényi measure of a σ-finite measure with itself is that measure, for every order. -/
 @[simp]
-theorem renyiMeasure_self (a : ℝ) (μ : Measure X) [IsProbabilityMeasure μ] :
+theorem renyiMeasure_self (a : ℝ) (μ : Measure X) [SigmaFinite μ] :
     renyiMeasure a μ μ = μ := by
+  have hR : (renyiDiv a ((μ univ)⁻¹ • μ) ((μ univ)⁻¹ • μ)).toReal = 0 := by
+    rcases eq_zero_or_isProbabilityMeasure ((μ univ)⁻¹ • μ) with h | h
+    · rw [h, renyiDiv_eq_top_of_hellingerIntegral_eq_zero (by simp),
+        ENNReal.toReal_top]
+    · rw [renyiDiv_self, ENNReal.toReal_zero]
   rw [renyiMeasure_eq_withDensity_right (.inr .rfl)]
   conv_rhs => rw [← withDensity_one (μ := μ)]
   refine withDensity_congr_ae ?_
   filter_upwards [μ.rnDeriv_self] with x hx
-  simp [hx]
+  simp [hx, hR]
 
 /-- For `0 < a < 1`, exchanging the two measures replaces the order `a` of the Rényi measure by
 `1 - a`. -/
 theorem renyiMeasure_one_sub (ha₀ : 0 < a) (ha₁ : a < 1) (μ ν : Measure X) :
     renyiMeasure (1 - a) ν μ = renyiMeasure a μ ν := by
   have h := congrArg ENNReal.toReal
-    (ofReal_one_sub_mul_renyiDiv_eq_ofReal_mul_renyiDiv_one_sub (P := μ) (Q := ν) ha₀ ha₁)
+    (ofReal_one_sub_mul_renyiDiv_eq_ofReal_mul_renyiDiv_one_sub (P := (μ univ)⁻¹ • μ)
+      (Q := (ν univ)⁻¹ • ν) ha₀ ha₁)
   rw [ENNReal.toReal_mul, ENNReal.toReal_mul, ENNReal.toReal_ofReal (sub_nonneg.mpr ha₁.le),
     ENNReal.toReal_ofReal ha₀.le] at h
   simp only [renyiMeasure_def, sub_sub_cancel, ← h, add_comm ν μ]
   congr 1 with x
   ring
 
-/-- For probability measures and an order `a ≥ 0` with `D_a(μ ‖ ν) ≠ ∞`, the Rényi measure is a
+/-- For probability measures and an order `a > 0` with `D_a(μ ‖ ν) ≠ ∞`, the Rényi measure is a
 probability measure. For `0 < a < 1` the divergence is finite exactly when `μ` and `ν` are not
 mutually singular (`renyiDiv_eq_top_iff_mutuallySingular`). -/
 theorem isProbabilityMeasure_renyiMeasure [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
-    (ha : 0 ≤ a) (h : renyiDiv a μ ν ≠ ∞) : IsProbabilityMeasure (renyiMeasure a μ ν) := by
+    (ha : 0 < a) (h : renyiDiv a μ ν ≠ ∞) : IsProbabilityMeasure (renyiMeasure a μ ν) := by
   refine ⟨?_⟩
-  rw [renyiMeasure_univ, hellingerIntegral_eq_ofReal_exp ha h,
+  rw [renyiMeasure_univ, inv_measure_univ_smul_eq_self, inv_measure_univ_smul_eq_self,
+    hellingerIntegral_eq_ofReal_exp ha.le h,
     ← ENNReal.ofReal_mul (Real.exp_pos _).le, ← Real.exp_add, ← add_mul, sub_add_sub_cancel,
     sub_self, zero_mul, Real.exp_zero, ENNReal.ofReal_one]
 
