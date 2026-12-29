@@ -53,6 +53,8 @@ ring.
   cochains and of cohomology.
 * `TopCat.restrictScalarsCohomologyMap_naturality`: the cohomology comparison is natural in the
   space.
+* `TopCat.map_smul_id_comp_restrictScalarsCochainMap`: the cochain comparison carries
+  multiplication by `r : k` to the map induced by the endomorphism `x ↦ r x` of the cochain values.
 * `TopCat.restrictScalarsCohomologyMap_smul`: the cohomology comparison carries multiplication by
   `r : k` to the map induced by the endomorphism `x ↦ r x` of the cochain values.
 * `TopCat.restrictScalarsHomologyMap_comp_map_singularCap`: the cap product commutes with the
@@ -210,7 +212,8 @@ lemma restrictScalarsCohomologyMap_naturality {Y : TopCat.{w}} (g : X ⟶ Y) (p 
 
 /-- **The cochain comparison is compatible with the scalar action of `k`**: multiplying a cochain
 over `k` by `r` multiplies the values of the restricted cochain by `r`. -/
-private lemma map_smul_id_comp_restrictScalarsCochainMap (r : k) :
+@[reassoc]
+lemma map_smul_id_comp_restrictScalarsCochainMap (r : k) :
     ((ModuleCat.restrictScalars f).mapHomologicalComplex _).map
         (r • 𝟙 (X.singularCochainComplex (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)))) ≫
         X.restrictScalarsCochainMap f c =

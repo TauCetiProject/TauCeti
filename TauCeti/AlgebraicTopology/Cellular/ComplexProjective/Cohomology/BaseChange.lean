@@ -22,6 +22,14 @@ The homology of `CPⁿ` is free, so `H²ⁱ(CPⁿ; R, M) ≅ M`, naturally in th
 values. Every element of `M = k` is the image of `1` under an endomorphism `x ↦ r x` of `k`
 following `f`, so every class with values in `k` is a multiple of the image of the generator.
 
+## Main results
+
+* `TauCeti.ComplexProjectiveSpace.exists_singularCohomologyValueMap_eq`: if `c` generates
+  `H²ⁱ(CPⁿ; R)`, then every class with values in an `R`-module `M` is the image of `c` under a map
+  `R ⟶ M` of cochain values.
+* `TauCeti.ComplexProjectiveSpace.span_singularCohomologyRingCoefficientMap_eq_top`: change of
+  coefficients along `f` carries generators of `H²ⁱ(CPⁿ; R)` to generators of `H²ⁱ(CPⁿ; k)`.
+
 ## References
 
 * A. Hatcher, [*Algebraic Topology*](https://pi.math.cornell.edu/~hatcher/AT/AT.pdf),
@@ -40,7 +48,7 @@ variable {n : ℕ} {R k : Type} [CommRing R] [CommRing k]
 
 /-- If `c` generates `H²ⁱ(CPⁿ; R)`, then every class with values in an `R`-module `M` is the image
 of `c` under a map `R ⟶ M` of cochain values. -/
-private theorem exists_singularCohomologyValueMap_eq {i : ℕ} (hi : i ≤ n)
+theorem exists_singularCohomologyValueMap_eq {i : ℕ} (hi : i ≤ n)
     {c : (TopCat.of (ComplexProjectiveSpace n)).singularCohomology (𝟙_ (ModuleCat.{0} R)) R
       (𝟙_ (ModuleCat.{0} R)) (2 * i)} (hc : Submodule.span R {c} = ⊤) {M : ModuleCat.{0} R}
     (z : (TopCat.of (ComplexProjectiveSpace n)).singularCohomology (𝟙_ (ModuleCat.{0} R)) R M
