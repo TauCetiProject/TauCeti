@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Bialgebra.OfMulCoalgHom
 public import TauCeti.Algebra.Bialgebra.TensorProduct
 public import TauCeti.Algebra.Coalgebra.Convolution.Conjugation
 import Mathlib.RingTheory.Bialgebra.GroupLike
@@ -90,9 +91,9 @@ theorem mulCoalgHom_tmul_eq_sum {x y : H} {ι κ : Type*} (r : Repr R x ι) (s :
           (↑σ.toUnits⁻¹ : WithConv (H ⊗[R] H →ₗ[R] R)) ((r' i).right k ⊗ₜ (s' j).right l)) •
             ((r' i).left k * (s' j).left l) := by
   have h := CoalgHom.convConj_apply_eq_sum σ.toUnits (Bialgebra.mulCoalgHom R H)
-    (Repr.tensorRepr r s) fun p ↦ Repr.tensorRepr (r' p.1) (s' p.2)
+    (r.tmul s) fun p ↦ (r' p.1).tmul (s' p.2)
   rw [mulCoalgHom_def]
-  simpa [Finset.sum_product] using h
+  simpa [Coalgebra.Repr.tmul, Finset.sum_product] using h
 
 private theorem precomp_eq_one (j : H →ₗc[R] H ⊗[R] H)
     (hσ : ∀ x, (σ.toUnits : WithConv (H ⊗[R] H →ₗ[R] R)) (j x) = counit (R := R) x) :
@@ -201,31 +202,16 @@ noncomputable instance : Algebra R σ.Twist :=
   .ofModule (fun r x y ↦ (equiv σ).injective (by simp [equiv_mul, ← TensorProduct.smul_tmul']))
     fun r x y ↦ (equiv σ).injective (by simp [equiv_mul])
 
-/-- The product of the twist, as a coalgebra homomorphism of the twist. -/
-private noncomputable def mulHom : σ.Twist ⊗[R] σ.Twist →ₗc[R] σ.Twist :=
-  (equiv σ).symm.toCoalgHom.comp (σ.mulCoalgHom.comp
-    (Coalgebra.TensorProduct.map (equiv σ).toCoalgHom (equiv σ).toCoalgHom))
-
-private theorem mulHom_tmul (x y : σ.Twist) : mulHom (x ⊗ₜ[R] y) = x * y := rfl
-
 /-- The cocycle twist of a bialgebra is a bialgebra. -/
 noncomputable instance : Bialgebra R σ.Twist :=
   have h : IsGroupLikeElem R (1 : σ.Twist) := by
     simpa only [equiv_symm_one] using (IsGroupLikeElem.one (R := R) (A := H)).map (equiv σ).symm
-  .mk' R σ.Twist h.counit_eq_one
-    (fun {a b} ↦ by
-      rw [← mulHom_tmul, CoalgHomClass.counit_comp_apply, TensorProduct.counit_tmul, smul_eq_mul,
-        mul_comm])
-    (by rw [h.comul_eq_tmul_self, Algebra.TensorProduct.one_def])
-    (fun {a b} ↦ by
-      have hm : (mulHom (σ := σ) : σ.Twist ⊗[R] σ.Twist →ₗ[R] σ.Twist) =
-          LinearMap.mul' R σ.Twist :=
-        TensorProduct.ext' fun x y ↦ (mulHom_tmul x y).trans LinearMap.mul'_apply.symm
-      rw [← mulHom_tmul, ← CoalgHomClass.map_comp_comul_apply, TensorProduct.comul_tmul, hm,
-        TensorProduct.AlgebraTensorModule.tensorTensorTensorComm_eq]
-      exact (DFunLike.congr_fun
-        (LinearMap.mul'_tensor (R := R) (A := σ.Twist) (B := σ.Twist))
-        (comul a ⊗ₜ[R] comul b)).symm.trans LinearMap.mul'_apply)
+  -- Transport the original multiplication map to the synonym before installing its bialgebra.
+  let μ : σ.Twist ⊗[R] σ.Twist →ₗc[R] σ.Twist :=
+    (equiv σ).symm.toCoalgHom.comp (σ.mulCoalgHom.comp
+      (Coalgebra.TensorProduct.map (equiv σ).toCoalgHom (equiv σ).toCoalgHom))
+  have hμ : ∀ x y, μ (x ⊗ₜ[R] y) = x * y := fun _ _ ↦ rfl
+  Bialgebra.ofMulCoalgHom μ hμ h
 
 section Ring
 
