@@ -122,7 +122,8 @@ linear maps used by the semigroup development.
   nonreal shift is injective, and bijective for a self-adjoint operator.
 * `LinearPMap.deficiencySubspace S z`: the deficiency subspace `N_z(S)`, the orthogonal complement
   of the range of the shift `conj z - S`; `LinearPMap.mem_deficiencySubspace_iff_adjoint`: for
-  densely defined `S` on a Hilbert space it is the eigenspace `ker (S† - z)`;
+  densely defined `S` on a Hilbert space it is the eigenspace `ker (S† - z)`, and
+  `LinearPMap.deficiencySubspace_closure`: it does not change under closure;
   `LinearPMap.deficiencySubspace_eq_bot_iff_denseRange`: on a Hilbert space it vanishes exactly
   when `conj z - S` has dense range, and
   `LinearPMap.IsFormalAdjoint.deficiencySubspace_eq_bot_iff_smul_sub_surjective`: for closed
@@ -749,6 +750,14 @@ theorem mem_deficiencySubspace_iff_adjoint [CompleteSpace E] (hdense : Dense (S.
     {y : E} : y ∈ S.deficiencySubspace z ↔ ∃ hy : y ∈ S†.domain, S† ⟨y, hy⟩ = z • y := by
   rw [mem_deficiencySubspace_iff, forall_inner_smul_sub_eq_zero_iff_exists_adjoint_apply_eq hdense,
     RCLike.conj_conj]
+
+/-- A densely defined `S` on a Hilbert space and its closure have the same deficiency subspaces,
+since they have the same adjoint (`LinearPMap.adjoint_closure`). -/
+theorem deficiencySubspace_closure [CompleteSpace E] (hdense : Dense (S.domain : Set E)) :
+    S.closure.deficiencySubspace z = S.deficiencySubspace z := by
+  ext y
+  rw [mem_deficiencySubspace_iff_adjoint (hdense.mono S.le_closure.1),
+    mem_deficiencySubspace_iff_adjoint hdense, adjoint_closure hdense]
 
 /-- On a Hilbert space, the deficiency subspace `N_z(S)` vanishes exactly when the shift
 `x ↦ conj z • x - S x` has dense range. -/
