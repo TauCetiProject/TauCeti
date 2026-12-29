@@ -270,13 +270,13 @@ theorem mconvolutionPower_mconv (μ ν : Measure α) [SFinite μ] [SFinite ν] (
     rw [mconv_assoc, ← mconv_assoc (ν.mconvolutionPower n),
       mconv_comm (ν.mconvolutionPower n) μ, mconv_assoc, ← mconv_assoc, ← mconv_assoc]
 
-/-- **A binomial bound for multiplicative convolution powers.** Expanding `(μ + ν)^{∗(n+1)}`, every
-term other than `μ^{∗(n+1)}` has a factor `ν`; grouping the terms by the position of the last such
-factor, each group is at most `(μ + ν)^{∗n} ∗ ν`, and there are `n + 1` positions. -/
+/-- **A binomial bound for multiplicative convolution powers.**
+`(μ + ν)^{∗(n+1)} ≤ μ^{∗(n+1)} + (n + 1) • ((μ + ν)^{∗n} ∗ₘ ν)`: the part of the power with at least
+one factor `ν` is at most `n + 1` times `(μ + ν)^{∗n} ∗ₘ ν`. -/
 @[to_additive add_convolutionPower_succ_le
-  /-- **A binomial bound for convolution powers.** Expanding `(μ + ν)^{∗(n+1)}`, every term other
-  than `μ^{∗(n+1)}` has a factor `ν`; grouping the terms by the position of the last such factor,
-  each group is at most `(μ + ν)^{∗n} ∗ ν`, and there are `n + 1` positions. -/]
+  /-- **A binomial bound for convolution powers.**
+  `(μ + ν)^{∗(n+1)} ≤ μ^{∗(n+1)} + (n + 1) • ((μ + ν)^{∗n} ∗ ν)`: the part of the power with at
+  least one factor `ν` is at most `n + 1` times `(μ + ν)^{∗n} ∗ ν`. -/]
 theorem add_mconvolutionPower_succ_le (μ ν : Measure α) [SFinite μ] [SFinite ν] (n : ℕ) :
     (μ + ν).mconvolutionPower (n + 1) ≤
       μ.mconvolutionPower (n + 1) + ((n : ℝ≥0∞) + 1) • ((μ + ν).mconvolutionPower n ∗ₘ ν) := by

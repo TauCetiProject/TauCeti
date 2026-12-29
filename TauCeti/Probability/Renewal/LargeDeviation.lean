@@ -39,6 +39,8 @@ theorems with infinite mean need. The bound fails at `x = 0`, where `F^{∗0} = 
 
 * `MeasureTheory.Measure.exists_measureReal_convolutionPower_Icc_le`: the local large deviation
   bound.
+* `MeasureTheory.Measure.exists_mul_measureReal_convolutionPower_Icc_le`: the uniform window
+  bound `a k F^{∗k}([z, z + h]) ≤ C` for every `k` and every `z`, from the local limit theorem.
 
 ## Proof
 
@@ -119,19 +121,21 @@ private theorem exists_measureReal_convolutionPower_restrict_Iic_Ici_le (F : Mea
   refine ⟨K, hK, fun y hy j ↦ ?_⟩
   -- Karamata's theorem: the truncated mean is at most `K y F((y, ∞))`.
   have hint : ∫⁻ p in Iic y, (p : ℝ≥0∞) ∂F ≤ ENNReal.ofReal (K * y * tailFn F y) := by
-    have h := hmean y hy
+    have h := hmean y (NNReal.coe_pos.2 hy)
     simp only [Real.rpow_one, NNReal.coe_le_coe, Iic_def] at h
     rw [lintegral_coe_eq_integral _ (Measure.integrableOn_of_bounded (M := y) (by finiteness)
       measurable_coe_nnreal_real.aestronglyMeasurable
       ((ae_restrict_iff' measurableSet_Iic).2 (ae_of_all _ fun p hp ↦ by simpa using hp)))]
     exact ENNReal.ofReal_le_ofReal h
-  have h1 := (mul_convolutionPower_restrict_Iic_Ici_le F y j).trans (mul_le_mul_right hint _)
-  rw [← ENNReal.ofReal_natCast, ← ENNReal.ofReal_mul j.cast_nonneg] at h1
-  have h2 := ENNReal.toReal_le_of_le_ofReal
-    (mul_nonneg j.cast_nonneg (by have := tailFn_nonneg F y; positivity)) h1
-  rw [ENNReal.toReal_mul, ENNReal.coe_toReal, ← measureReal_def,
-    show (j : ℝ) * (K * y * tailFn F y) = y * (j * K * tailFn F y) by ring] at h2
-  exact le_of_mul_le_mul_left h2 (by simpa using hy)
+  have hT := tailFn_nonneg F y
+  have hy0 : (y : ℝ≥0∞) ≠ 0 := by simpa using hy.ne'
+  refine ENNReal.toReal_le_of_le_ofReal (by positivity)
+    ((ENNReal.mul_le_mul_iff_right hy0 ENNReal.coe_ne_top).1
+      ((mul_convolutionPower_restrict_Iic_Ici_le F y j).trans
+        ((mul_le_mul_right hint _).trans_eq ?_)))
+  simp only [ENNReal.ofReal_mul, mul_nonneg, hK.le, NNReal.coe_nonneg, Nat.cast_nonneg,
+    ENNReal.ofReal_coe_nnreal, ENNReal.ofReal_natCast]
+  ring
 
 /-- **The decomposition at half the threshold.** Let `y = x / 2` and let `F_≤` be the restriction
 of `F` to `[0, y]`. If every window of length `h` has `F^{∗j}`-mass at most `w j`, and
@@ -178,19 +182,19 @@ private theorem measureReal_convolutionPower_succ_Icc_le (F : Measure ℝ≥0)
     rw [conv_comm]
     refine (conv_Icc_le_mul_of_forall_measure_Icc_le F₂ _ (hWe k) x).trans_eq ?_
     rw [ENNReal.ofReal_mul hT0, tailFn_coe, ofReal_measureReal, restrict_apply_univ, compl_Iic]
-  have key := hbin.trans (add_le_add hhalf (mul_le_mul_right hgap _))
   have h1 := mul_nonneg (hM0 m) (hw m')
   have h2 := mul_nonneg (hM0 m') (hw m)
   have h3 := mul_nonneg (Nat.cast_nonneg (α := ℝ) (k + 1)) (mul_nonneg hT0 (hw k))
-  rw [show (k : ℝ≥0∞) + 1 = ENNReal.ofReal ((k + 1 : ℕ) : ℝ) by
-      rw [ENNReal.ofReal_natCast, Nat.cast_succ],
-    ← ENNReal.ofReal_mul (Nat.cast_nonneg _), ← ENNReal.ofReal_add h1 h2,
-    ← ENNReal.ofReal_add (add_nonneg h1 h2) h3] at key
-  exact ENNReal.toReal_le_of_le_ofReal (add_nonneg (add_nonneg h1 h2) h3) key
+  refine ENNReal.toReal_le_of_le_ofReal (by positivity)
+    ((hbin.trans (add_le_add hhalf (mul_le_mul_right hgap _))).trans_eq ?_)
+  rw [ENNReal.ofReal_add (by positivity) h3, ENNReal.ofReal_add h1 h2,
+    ENNReal.ofReal_mul (Nat.cast_nonneg _), ENNReal.ofReal_natCast, Nat.cast_succ]
 
-/-- The uniform bound for the convolution powers: every window of length `h` has `F^{∗k}`-mass at
-most a constant times `1 / a k`. -/
-private theorem exists_mul_measureReal_convolutionPower_Icc_le (F : Measure ℝ≥0)
+/-- **The uniform window bound for the convolution powers.** Let `F` be a probability measure on
+`ℝ≥0` whose tail `G(x) = F((x, ∞))` is regularly varying with index `-α`, `0 < α < 1`, and let `a`
+be a quantile norming, `n G(a n) → 1`. Then for every `h ≥ 0` there is `C` with
+`a k F^{∗k}([z, z + h]) ≤ C` for every `k` and every `z`. -/
+theorem exists_mul_measureReal_convolutionPower_Icc_le (F : Measure ℝ≥0)
     [IsProbabilityMeasure F] {α : ℝ} (hα : α ∈ Ioo 0 1) (hF : IsRegularlyVarying (-α) (tailFn F))
     {a : ℕ → ℝ} (han : Tendsto (fun n : ℕ ↦ n * tailFn F (a n)) atTop (𝓝 1)) (h : ℝ≥0) :
     ∃ C, ∀ (k : ℕ) (z : ℝ≥0), a k * (F.convolutionPower k).real (Icc z (z + h)) ≤ C := by
@@ -225,32 +229,25 @@ private theorem exists_mul_measureReal_convolutionPower_Icc_le (F : Measure ℝ�
 
 /-- The norming constants are comparable on ranges `k ≤ n ≤ 2 k + 1`: there is `c > 0` with
 `c a n ≤ a k` for all such `n` and `k`. -/
-private theorem exists_pos_mul_le_of_le_two_mul_add_one (F : Measure ℝ≥0) [IsFiniteMeasure F]
-    {α : ℝ} (hα : 0 < α) (hF : IsRegularlyVarying (-α) (tailFn F)) {a : ℕ → ℝ}
-    (ha : ∀ n, 0 < a n) (han : Tendsto (fun n : ℕ ↦ n * tailFn F (a n)) atTop (𝓝 1)) :
+private theorem exists_pos_mul_le_of_le_two_mul_add_one {ρ : ℝ} {a : ℕ → ℝ}
+    (h : IsRegularlyVarying ρ fun x ↦ a ⌈x⌉₊) (ha : ∀ n, 0 < a n) :
     ∃ c > 0, ∀ n k : ℕ, k ≤ n → n ≤ 2 * k + 1 → c * a n ≤ a k := by
-  obtain ⟨C, hC, hev⟩ := (hF.isRegularlyVarying_natCeil_of_tendsto_mul (antitone_tailFn F)
-    (neg_lt_zero.2 hα) one_ne_zero han).exists_pos_eventually_forall_mem_Icc_le_mul_of_natCeil
-      (b := 1) (c := 3) one_pos
-  obtain ⟨K, hK⟩ := eventually_atTop.1 hev
-  -- Finitely many pairs `(n, k)` have `k ≤ K`; there the ratio `a k / a n` has a positive minimum.
-  set S := Finset.range (2 * K + 3) ×ˢ Finset.range (2 * K + 3)
-  have hS : S.Nonempty := ⟨(0, 0), by simp [S]⟩
-  have hr : 0 < S.inf' hS fun p ↦ a p.2 / a p.1 :=
-    (Finset.lt_inf'_iff hS).2 fun p _ ↦ div_pos (ha _) (ha _)
-  refine ⟨min C⁻¹ (S.inf' hS fun p ↦ a p.2 / a p.1), lt_min (inv_pos.2 hC) hr,
+  obtain ⟨C, hC, hle⟩ := h.exists_pos_forall_mem_Icc_le_mul_of_natCeil ha (b := 1) (c := 3) one_pos
+  refine ⟨min C⁻¹ (a 0 / a 1), lt_min (inv_pos.2 hC) (div_pos (ha 0) (ha 1)),
     fun n k hkn hnk ↦ ?_⟩
-  by_cases hk : K + 1 ≤ k
-  · have hk0 : (0 : ℝ) < k := by exact_mod_cast (by omega : 0 < k)
-    have hle := hK k (by omega) n ⟨(one_le_div hk0).2 (by exact_mod_cast hkn),
-      (div_le_iff₀ hk0).2 (by exact_mod_cast (by omega : n ≤ 3 * k))⟩
-    calc min C⁻¹ (S.inf' hS fun p ↦ a p.2 / a p.1) * a n ≤ C⁻¹ * (C * a k) :=
-          mul_le_mul (min_le_left _ _) hle (ha n).le (inv_pos.2 hC).le
-      _ = a k := by field_simp
-  · have hmem : (n, k) ∈ S := by simp [S]; omega
-    calc min C⁻¹ (S.inf' hS fun p ↦ a p.2 / a p.1) * a n ≤ a k / a n * a n :=
-          mul_le_mul_of_nonneg_right ((min_le_right _ _).trans (Finset.inf'_le _ hmem)) (ha n).le
-      _ = a k := div_mul_cancel₀ _ (ha n).ne'
+  rcases eq_or_ne k 0 with rfl | hk
+  · rcases (by omega : n = 0 ∨ n = 1) with rfl | rfl
+    · -- Taking `m = n = 1` shows `C ≥ 1`.
+      have hC1 : 1 ≤ C := le_of_mul_le_mul_right (by simpa using hle 1 1 (by norm_num)) (ha 1)
+      exact mul_le_of_le_one_left (ha 0).le ((min_le_left _ _).trans (inv_le_one_of_one_le₀ hC1))
+    · exact (mul_le_mul_of_nonneg_right (min_le_right _ _) (ha 1).le).trans_eq
+        (div_mul_cancel₀ _ (ha 1).ne')
+  have hk0 : (0 : ℝ) < k := Nat.cast_pos.2 (Nat.pos_of_ne_zero hk)
+  have hnk' := hle n k ⟨(one_le_div hk0).2 (by exact_mod_cast hkn),
+    (div_le_iff₀ hk0).2 (by exact_mod_cast (by omega : n ≤ 3 * k))⟩
+  calc min C⁻¹ (a 0 / a 1) * a n ≤ C⁻¹ * (C * a k) :=
+        mul_le_mul (min_le_left _ _) hnk' (ha n).le (inv_pos.2 hC).le
+    _ = a k := by field_simp
 
 /-- **The local large deviation bound.** Let `F` be a probability measure on `ℝ≥0` whose tail
 `G(x) = F((x, ∞))` is regularly varying with index `-α`, `0 < α < 1`, and let `a` be a quantile
@@ -266,7 +263,9 @@ theorem exists_measureReal_convolutionPower_Icc_le (F : Measure ℝ≥0) [IsProb
   have hC₁0 : 0 ≤ C₁ := (mul_nonneg (ha 0).le measureReal_nonneg).trans (hC₁ 0 0)
   obtain ⟨K₁, hK₁, hmark⟩ := exists_measureReal_convolutionPower_restrict_Iic_Ici_le F hα.2 hF
   obtain ⟨K₂, hK₂, htail⟩ := exists_tailFn_mul_le_mul_tailFn F hF (c := 1 / 2) one_half_pos
-  obtain ⟨c, hc, hca⟩ := exists_pos_mul_le_of_le_two_mul_add_one F hα.1 hF ha han
+  obtain ⟨c, hc, hca⟩ := exists_pos_mul_le_of_le_two_mul_add_one
+    (hF.isRegularlyVarying_natCeil_of_tendsto_mul (antitone_tailFn F) (neg_lt_zero.2 hα.1)
+      one_ne_zero han) ha
   refine ⟨(2 * K₁ + 1) * C₁ * K₂ / c, fun n x hx ↦ ?_⟩
   rcases n with _ | k
   · simp [not_le.2 hx]
