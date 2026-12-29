@@ -42,8 +42,8 @@ The substitution `q ↦ u² - u'` is a homomorphism from the Virasoro λ-bracket
 * `TauCeti.DifferentialPolynomial.coeff_lambdaBracket_virasoroMatrix_jacobi`: the Jacobi identity
   for the coefficients.
 * `TauCeti.DifferentialPolynomial.lambdaBracket_screeningKerGen_self`: the bracket of
-  `(yᵢ / 2)² - (yᵢ / 2)'`, which for `A i i = 2` is one of the generators of the kernel of the
-  `i`-th screening derivation.
+  `(yᵢ / 2)² - (yᵢ / 2)'`, which for `A i i = 2` lies in the kernel of the `i`-th screening
+  derivation and, if also `[HasUniqueDiv k]`, is one of its generators.
 
 ## References
 
@@ -169,8 +169,11 @@ theorem coeff_lambdaBracket_virasoroMatrix_jacobi (c : k) (m n : ℕ)
     (lie_lambdaBracketAt_virasoroMatrix _ _ _ _ _) m n f
 
 /-- For the Heisenberg λ-bracket of a matrix `A`, the element `q = (yᵢ / 2)² - (yᵢ / 2)'` satisfies
-`{q_λ q} = (A i i / 4) (4 q λ + 2 q' - λ³)`. If `A i i = 2`, then `q` is one of the generators of
-the kernel of the `i`-th screening derivation, and the bracket is `2 q λ + q' - λ³ / 2`. -/
+`{q_λ q} = (A i i / 4) (4 q λ + 2 q' - λ³)`. If `A i i = 2`, then the bracket is
+`2 q λ + q' - λ³ / 2` and `q` lies in the kernel of the `i`-th screening derivation
+(`TauCeti.DifferentialPolynomial.range_lift_screeningKerGen_le`). If moreover `[HasUniqueDiv k]`,
+then `q` is one of the generators of this kernel
+(`TauCeti.DifferentialPolynomial.kerSubalgebra_screening`). -/
 theorem lambdaBracket_screeningKerGen_self [Invertible (2 : k)] (A : Matrix ι ι k) (i : ι) :
     lambdaBracket (heisenbergMatrix A) (screeningKerGen A i i) (screeningKerGen A i i) =
       (⅟2 ^ 2 * A i i) • (4 • (OreExtension.C (screeningKerGen A i i) * OreExtension.X) +

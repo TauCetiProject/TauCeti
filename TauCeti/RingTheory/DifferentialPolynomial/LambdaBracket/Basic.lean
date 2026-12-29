@@ -6,10 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.OreExtension.FormalAdjoint
-public import TauCeti.RingTheory.DifferentialPolynomial.Basic
-public import Mathlib.Algebra.MvPolynomial.PDeriv
+public import TauCeti.RingTheory.DifferentialPolynomial.Linearization
 public import Mathlib.LinearAlgebra.Matrix.Defs
-import TauCeti.Algebra.MvPolynomial.PDeriv
 import TauCeti.Algebra.OreExtension.Degree
 
 /-!
@@ -24,9 +22,12 @@ a polynomial `{a_λ b} = ∑ (a₍ₙ₎b) λⁿ` with coefficients in `V`. It i
   that the powers of `λ + ∂` are written to the right of the coefficients and act on `c` and `a`.
 
 These rules determine it by the brackets `H i j = {yᵢ_λ yⱼ}`, which can be chosen freely. This file
-constructs the bracket `TauCeti.DifferentialPolynomial.lambdaBracket H` for an arbitrary matrix `H`
-and proves these rules and skew-symmetry. The Jacobi identity needs a condition on `H`; see
-`TauCeti.RingTheory.DifferentialPolynomial.LambdaBracket.Jacobi`.
+constructs the bracket `TauCeti.DifferentialPolynomial.lambdaBracket H` and proves these rules for
+an arbitrary matrix `H`. The bracket is skew-symmetric if `H` is skew-adjoint, that is, if
+`formalAdjoint (H i j) = -H j i`. The Jacobi identity needs a further condition on `H`; see
+`TauCeti.RingTheory.DifferentialPolynomial.LambdaBracket.Jacobi`. The values of the polynomials
+`{a_λ b}` at constants are in
+`TauCeti.RingTheory.DifferentialPolynomial.LambdaBracket.Evaluation`.
 
 ## The values as differential operators
 
@@ -41,22 +42,19 @@ polynomial in `λ`, and the ring structure takes care of the substitutions in th
   acting on the coefficients. So skew-symmetry `{b_λ a} = -{a_{-λ-∂} b}` says that `{b_λ a}` is
   minus the formal adjoint of `{a_λ b}`.
 
-If `D_b = ∑ (∂b / ∂yⱼ⁽ⁿ⁾) Xⁿ` denotes the row of differential operators which is the linearization
-of `b`, then `{a_λ b} = D_b Hᵀ D_a*` as a product of matrices of differential operators. This is
-the *master formula* of Barakat, De Sole and Kac.
+If `D_b` denotes the row of differential operators `∑ₙ (∂b / ∂yⱼ⁽ⁿ⁾) Xⁿ` which is the linearization
+of `b` (see `TauCeti.DifferentialPolynomial.linearization`), then `{a_λ b} = D_b Hᵀ D_a*` as a
+product of matrices of differential operators. This is the *master formula* of Barakat, De Sole and
+Kac.
 
 ## Main definitions
 
-* `TauCeti.DifferentialPolynomial.linearization v`: the derivation `b ↦ ∑ⱼ D_{b,j} vⱼ` applying the
-  linearization of `b` to a column `v` of differential operators.
 * `TauCeti.DifferentialPolynomial.lambdaBracket H`: the λ-bracket with `{yᵢ_λ yⱼ} = H i j`.
 
 ## Main results
 
 * `TauCeti.DifferentialPolynomial.lambdaBracket_eq_sum`: the master formula in terms of partial
   derivatives.
-* `TauCeti.DifferentialPolynomial.eq_linearization`: the derivations `E` with values in differential
-  operators and `E ∂ = X E` are determined by their values at the indeterminates.
 * `TauCeti.DifferentialPolynomial.lambdaBracket_deriv_left`,
   `TauCeti.DifferentialPolynomial.lambdaBracket_deriv_right`: sesquilinearity.
 * `TauCeti.DifferentialPolynomial.lambdaBracket_mul_left`,
@@ -80,65 +78,8 @@ noncomputable section
 namespace TauCeti.DifferentialPolynomial
 
 open Derivation.OperatorRing
-open MvPolynomial (C X mkDerivationEquiv mkDerivation_X C_eq_smul_one pderiv)
+open MvPolynomial (C X C_eq_smul_one pderiv)
 open OreExtension (smul_eq_C_mul)
-
-/-! ### The linearization of a differential polynomial -/
-
-section Linearization
-
-variable {k ι : Type*} [CommSemiring k]
-
-/-- The linearization of differential polynomials, applied to a column `v` of differential
-operators: the derivation `b ↦ ∑ (∂b / ∂yⱼ⁽ⁿ⁾) Xⁿ vⱼ`. -/
-def linearization : (ι → (deriv k ι).OperatorRing) →ₗ[k]
-    Derivation k (DifferentialPolynomial k ι) (deriv k ι).OperatorRing :=
-  (mkDerivationEquiv k).toLinearMap ∘ₗ
-    LinearMap.pi fun p ↦ LinearMap.mulLeft k (OreExtension.X ^ p.2) ∘ₗ LinearMap.proj p.1
-
-@[simp]
-theorem linearization_X (v : ι → (deriv k ι).OperatorRing) (p : ι × ℕ) :
-    linearization v (X p) = OreExtension.X ^ p.2 * v p.1 :=
-  mkDerivation_X _ _ _
-
-/-- The linearization in terms of partial derivatives: `b ↦ ∑ (∂b / ∂yⱼ⁽ⁿ⁾) Xⁿ vⱼ`. -/
-theorem linearization_eq_sum (v : ι → (deriv k ι).OperatorRing) (b : DifferentialPolynomial k ι) :
-    linearization v b = ∑ q ∈ b.vars, pderiv q b • (OreExtension.X ^ q.2 * v q.1) := by
-  rw [MvPolynomial.derivation_apply_eq_sum_vars]
-  simp only [linearization_X]
-
-/-- The linearization of `∂ b` is `X` times the linearization of `b`. -/
-@[simp]
-theorem linearization_deriv (v : ι → (deriv k ι).OperatorRing) (b : DifferentialPolynomial k ι) :
-    linearization v (deriv k ι b) = OreExtension.X * linearization v b := by
-  induction b using MvPolynomial.induction_on with
-  | C a => simp
-  | add P Q hP hQ => simp [mul_add, hP, hQ]
-  | mul_X P p hP =>
-    simp only [Derivation.leibniz, map_add, hP, deriv_X, linearization_X, mul_add, X_mul_smul,
-      smul_eq_mul, pow_succ', mul_assoc]
-    abel
-
-/-- **Uniqueness of the linearization.** A derivation `E` with values in the differential operators
-and `E (∂ b) = X * E b` is determined by its values at the indeterminates. -/
-theorem eq_linearization
-    {E : Derivation k (DifferentialPolynomial k ι) (deriv k ι).OperatorRing}
-    (hE : ∀ b, E (deriv k ι b) = OreExtension.X * E b) :
-    E = linearization fun j ↦ E (X (j, 0)) :=
-  derivation_ext_of_deriv (OreExtension.X * ·) hE (linearization_deriv _) (by simp)
-
-/-- The linearization commutes with multiplication by a differential operator on the right. -/
-theorem linearization_mul_right (v : ι → (deriv k ι).OperatorRing) (P : (deriv k ι).OperatorRing)
-    (b : DifferentialPolynomial k ι) :
-    linearization (fun j ↦ v j * P) b = linearization v b * P := by
-  induction b using MvPolynomial.induction_on with
-  | C a => simp
-  | add Q R hQ hR => simp [add_mul, hQ, hR]
-  | mul_X Q p hQ => simp [Derivation.leibniz, hQ, add_mul, mul_assoc, smul_mul_assoc]
-
-end Linearization
-
-/-! ### The λ-bracket -/
 
 variable {k ι : Type*} [CommRing k] (H : Matrix ι ι (deriv k ι).OperatorRing)
 

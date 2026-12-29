@@ -325,8 +325,8 @@ theorem coeff_coeff_C_X_pow_mul_Y_pow_mul_C_C {R : Type*} [Semiring R] (i j m n 
 theorem coeff_coeff_C_X_pow_mul_C_X_add_Y_pow_mul_C_C {R : Type*} [Semiring R] (i j m n : ℕ)
     (r : R) : ((C X ^ i * (C X + Y) ^ j * C (C r) : R[X][Y]).coeff n).coeff m =
       if i + j = m + n then j.choose n * r else 0 := by
-  rw [coeff_mul_C, ← C_pow, coeff_C_mul, add_comm (C X), coeff_X_add_C_pow, ← mul_assoc, ← pow_add,
-    coeff_mul_C, ← C_eq_natCast, coeff_mul_C, coeff_X_pow]
+  rw [coeff_mul_C, ← C_pow, coeff_C_mul, add_comm (C X), coeff_X_add_C_pow]
+  simp only [← mul_assoc, ← pow_add, coeff_mul_C, coeff_mul_natCast, coeff_X_pow]
   rcases lt_or_ge j n with hj | hj
   · simp [Nat.choose_eq_zero_of_lt hj]
   · simp only [ite_mul, one_mul, zero_mul]

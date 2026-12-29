@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.MvPolynomial.Derivation
-public import TauCeti.Algebra.OreExtension.Derivation
 
 /-!
 # Differential polynomials
@@ -39,9 +38,8 @@ also differentiate the base coordinates.
 * `TauCeti.DifferentialPolynomial.map_lift`: substitution is natural in the differential algebra.
 * `TauCeti.DifferentialPolynomial.lift_injective_of_forall_eq_X`: a criterion for injectivity of
   substitution.
-
-The operators over differential polynomials form a ring by
-`TauCeti.DifferentialPolynomial.instRingOperatorRing`.
+* `TauCeti.DifferentialPolynomial.lift_sq_sub_deriv_injective`: the Miura substitution
+  `yⱼ ↦ yⱼ² - yⱼ'` is injective.
 -/
 
 public section
@@ -177,18 +175,23 @@ theorem lift_injective_of_forall_eq_X {σ : Type*}
   rw [← AlgHom.coe_comp, ← h]
   exact rename_injective e he
 
+/-- **The Miura substitution is injective.** The elements `yⱼ² - yⱼ'` and their derivatives are
+algebraically independent. -/
+theorem lift_sq_sub_deriv_injective {k ι : Type*} [CommRing k] :
+    Function.Injective (lift (deriv k ι) fun j ↦ X (j, 0) ^ 2 - X (j, 1)) := by
+  -- Adjoin solutions `Tⱼ` of the Riccati equations `δ Tⱼ = Tⱼ² - yⱼ`; then `yⱼ ↦ Tⱼ` is a left
+  -- inverse with values in this extension.
+  let E := MvPolynomial (ι ⊕ ι × ℕ) k
+  let δ : Derivation k E E := mkDerivation k <|
+    Sum.elim (fun j ↦ X (.inl j) ^ 2 - X (.inr (j, 0))) fun p ↦ X (.inr (p.1, p.2 + 1))
+  have hδ (j : ι) : δ (X (.inl j)) = X (.inl j) ^ 2 - X (.inr (j, 0)) := mkDerivation_X _ _ _
+  exact lift_injective_of_forall_eq_X Sum.inr_injective (fun p ↦ mkDerivation_X _ _ _)
+    (lift δ fun j ↦ X (.inl j)) (lift_deriv δ _) fun j ↦ by simp [hδ]
+
 /-- Substituting the indeterminates themselves changes nothing. -/
 @[simp]
 theorem lift_X_left : lift (deriv k ι) (fun j ↦ X (j, 0)) = AlgHom.id k _ :=
   (eq_lift (by simp) (by simp)).symm
-
-/-- The ring of differential operators over the differential polynomials. The general instance for
-Ore extensions starts from the ring structure of the coefficients, whose semiring structure agrees
-with that of the polynomial semiring only after unfolding. In this instance the two agree by
-construction, so that the lemmas on signs apply. -/
-instance instRingOperatorRing {k ι : Type*} [CommRing k] : Ring (deriv k ι).OperatorRing where
-  __ : Semiring (deriv k ι).OperatorRing := inferInstance
-  __ : AddCommGroup (deriv k ι).OperatorRing := OreExtension.instAddCommGroup
 
 end DifferentialPolynomial
 

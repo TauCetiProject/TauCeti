@@ -254,10 +254,6 @@ theorem eq_sum_fin_monomial {B : OreExtension σ δ} {n : ℕ} (hB : ∀ i, n �
   · rfl
   · exact hB j (by simpa using hj)
 
-/-- The variable of an Ore extension can be cancelled on the right. -/
-theorem isRightRegular_X : IsRightRegular (X : OreExtension σ δ) := fun p q h ↦
-  OreExtension.ext fun n ↦ by simpa using congr(coeff $h (n + 1))
-
 /-- The variable of an Ore extension by an injective endomorphism can be cancelled on either side if
 addition of coefficients is cancellative, for instance over a ring. -/
 theorem isRegular_X [IsCancelAdd R] (hσ : Function.Injective σ) :

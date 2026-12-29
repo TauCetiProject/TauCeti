@@ -109,8 +109,7 @@ theorem OperatorRing.X_mul_C (a : A) :
 /-- The product `X * (a • P)` of the variable with a multiple of a differential operator. -/
 theorem OperatorRing.X_mul_smul (a : A) (P : D.OperatorRing) :
     X * a • P = a • (X * P) + D a • P := by
-  rw [smul_eq_C_mul, ← mul_assoc, OperatorRing.X_mul_C, add_mul, mul_assoc, smul_eq_C_mul,
-    smul_eq_C_mul]
+  simp only [smul_eq_C_mul, ← mul_assoc, OperatorRing.X_mul_C, add_mul]
 
 /-- **The classical Miura factorization**: `(X - v) (X + v) = X² - (v² - D v)`. -/
 theorem OperatorRing.X_sub_C_mul_X_add_C {A : Type*} [CommRing A] [Algebra R A]
@@ -158,8 +157,9 @@ theorem shiftedOperatorRingEnd_apply_one {a : A} (ha : D a = 0) (P : D.OperatorR
   have hX (n : ℕ) : (D.shiftedOperatorRingEnd a X ^ n) 1 = a ^ n := by
     induction n with
     | zero => simp
-    | succ n ih => rw [pow_succ', mul_apply_eq_comp, ih, shiftedOperatorRingEnd_X,
-        D.leibniz_pow, ha, smul_zero, smul_zero, zero_add, pow_succ']
+    | succ n ih =>
+      rw [pow_succ', mul_apply_eq_comp, ih, shiftedOperatorRingEnd_X]
+      simp [D.leibniz_pow, ha, pow_succ']
   conv_lhs => rw [← sum_monomial_eq P]
   simp [← C_mul_X_pow_eq_monomial, hX, Finsupp.sum, coeff_def]
 
