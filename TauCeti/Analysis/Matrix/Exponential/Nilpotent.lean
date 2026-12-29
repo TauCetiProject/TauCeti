@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Algebra.MatrixExponential
-public import Mathlib.Analysis.Complex.Exponential
 public import TauCeti.LinearAlgebra.Matrix.Exponential.Truncated
 import TauCeti.Analysis.Normed.Algebra.NilpotentExponential
 

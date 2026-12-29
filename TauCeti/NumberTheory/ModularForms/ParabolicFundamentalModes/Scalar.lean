@@ -9,8 +9,6 @@ public import TauCeti.NumberTheory.ModularForms.ParabolicFundamentalModes.Jordan
 public import TauCeti.Analysis.SpecialFunctions.Integrals.RpowPrimitive
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import TauCeti.Analysis.Matrix.Exponential.Diagonal
-import TauCeti.MeasureTheory.Integral.IntegralEqImproper
-import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 
 /-!
 # Scalar parabolic modes and nilpotent power primitives

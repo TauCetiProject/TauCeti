@@ -4,7 +4,6 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Codex
 -/
 module
-public import Mathlib.Analysis.Matrix.Normed
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
@@ -321,7 +320,7 @@ theorem primitiveAtOne_apply (k : ℝ) (B : Matrix ι ι ℂ) (y : ℝ) (i j : �
 theorem commute_primitiveAtOne (k : ℝ) (B : Matrix ι ι ℂ) {y : ℝ} (hy : 0 < y) :
     Commute B (primitiveAtOne k B y) :=
   MeasureTheory.commute_entrywise_intervalIntegral 1 y B (reductionKernel k B)
-    (intervalIntegrable_reductionKernel_apply k B hy) (commute_reductionKernel k B)
+    (intervalIntegrable_reductionKernel_apply k B hy) (ae_of_all _ (commute_reductionKernel k B))
 
 /-- At a positive height, each entry of the height-one primitive differentiates to the
 corresponding entry of the reduction kernel. -/
@@ -389,6 +388,14 @@ theorem secondMode_def (B : Matrix ι ι ℂ) (J : ℝ → Matrix ι ι ℂ) (y 
 @[simp] theorem secondMode_primitiveAtOne_height_one (k : ℝ) (B : Matrix ι ι ℂ) :
     secondMode B (primitiveAtOne k B) 1 = 0 := by
   simp [secondMode_def]
+
+/-- The derivative of the second mode associated to the height-one primitive is
+`exp (2πB)` at height one. It is stated at `J = 0`, the simp normal form of
+`primitiveAtOne k B 1`. -/
+@[simp] theorem secondModeDeriv_zero_height_one (k : ℝ) (B : Matrix ι ι ℂ) :
+    secondModeDeriv k B 0 1 = modeExp B (2 * Real.pi) 1 := by
+  rw [secondModeDeriv_def, mul_zero, zero_add, reductionKernel_def, Real.one_rpow, one_smul,
+    firstMode_def, modeExp_mul, show -2 * Real.pi + 4 * Real.pi = 2 * Real.pi by ring]
 
 /-- A constant-coefficient combination of the fundamental modes. -/
 def vectorSolution (B : Matrix ι ι ℂ) (J : ℝ → Matrix ι ι ℂ) (a b : ι → ℂ) (y : ℝ) : ι → ℂ :=

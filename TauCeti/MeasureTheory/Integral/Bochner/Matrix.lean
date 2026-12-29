@@ -75,20 +75,22 @@ theorem commute_entrywise_integral (B : Matrix ι ι 𝕜) (f : Ω → Matrix ι
   filter_upwards [hB] with t ht
   exact congrFun (congrFun ht.eq i) j
 
-/-- Entrywise signed interval integration preserves commutation with a constant square matrix. -/
-theorem commute_entrywise_intervalIntegral (a b : ℝ) (B : Matrix ι ι 𝕜)
+/-- Entrywise signed interval integration preserves commutation with a constant square matrix
+that commutes with the integrand almost everywhere on the interval of integration. -/
+theorem commute_entrywise_intervalIntegral {μ : Measure ℝ} (a b : ℝ) (B : Matrix ι ι 𝕜)
     (f : ℝ → Matrix ι ι 𝕜)
-    (hf : ∀ i j, IntervalIntegrable (fun t ↦ f t i j) volume a b)
-    (hB : ∀ t, Commute B (f t)) :
-    Commute B (Matrix.of fun i j ↦ ∫ t in a..b, f t i j) := by
-  have hcomm (s : Set ℝ) (hs : ∀ i j, IntegrableOn (fun t ↦ f t i j) s volume) :=
-    commute_entrywise_integral (μ := volume.restrict s) B f hs (ae_of_all _ hB)
-  have h := (hcomm (Set.Ioc a b) (fun i j ↦ (hf i j).1)).sub_right
-    (hcomm (Set.Ioc b a) (fun i j ↦ (hf i j).2))
+    (hf : ∀ i j, IntervalIntegrable (fun t ↦ f t i j) μ a b)
+    (hB : ∀ᵐ t ∂μ.restrict (Set.uIoc a b), Commute B (f t)) :
+    Commute B (Matrix.of fun i j ↦ ∫ t in a..b, f t i j ∂μ) := by
+  rw [ae_restrict_uIoc_iff] at hB
+  have h := (commute_entrywise_integral (μ := μ.restrict (Set.Ioc a b)) B f
+    (fun i j ↦ (hf i j).1) hB.1).sub_right
+      (commute_entrywise_integral (μ := μ.restrict (Set.Ioc b a)) B f
+        (fun i j ↦ (hf i j).2) hB.2)
   have hmatrix :
-      Matrix.of (fun i j ↦ ∫ t in a..b, f t i j) =
-        Matrix.of (fun i j ↦ ∫ t in Set.Ioc a b, f t i j) -
-          Matrix.of (fun i j ↦ ∫ t in Set.Ioc b a, f t i j) := by
+      Matrix.of (fun i j ↦ ∫ t in a..b, f t i j ∂μ) =
+        Matrix.of (fun i j ↦ ∫ t in Set.Ioc a b, f t i j ∂μ) -
+          Matrix.of (fun i j ↦ ∫ t in Set.Ioc b a, f t i j ∂μ) := by
     ext i j
     simp only [intervalIntegral, Matrix.sub_apply, Matrix.of_apply]
   rw [hmatrix]
