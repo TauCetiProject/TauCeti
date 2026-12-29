@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RepresentationTheory.Homological.GroupCohomology.Functoriality
 public import TauCeti.NumberTheory.ModularForms.ModularSymbols.Hom.Boundary
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ConjAct
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.Functoriality
 
@@ -61,6 +62,8 @@ live in `Type` here.
 * `TauCeti.ModularSymbol.range_bsymbRes_eq_ker_toH1`: exactness of
   `BSymb_Γ(V) → Symb_Γ(V) → H¹(Γ, V)`, the image of `res` is the kernel of `δ`.
 * `TauCeti.ModularSymbol.cuspStabilizer_smul_eq_map_conj`: `Γ_{γ c} = γ Γ_c γ⁻¹`.
+* `TauCeti.ModularSymbol.exists_mem_cuspStabilizer_iff`: an element of `Γ` fixes a cusp iff it has
+  trace `±2`.
 * `TauCeti.ModularSymbol.resNatTrans_app_toH1_eq_zero`: `δ(φ)` vanishes on every cusp stabiliser.
 * `TauCeti.ModularSymbol.mem_range_toH1_iff`: exactness at `H¹(Γ, V)`, a class is in the image of
   `δ` iff it restricts to zero on every cusp stabiliser.
@@ -256,6 +259,43 @@ theorem cuspStabilizer_smul_eq_map_conj (γ : Γ) (c : OnePoint ℚ) :
   ext η
   rw [Subgroup.mem_map_equiv]
   simp [mul_smul, inv_smul_eq_iff]
+
+/-- An element of `Γ ≤ SL(2, ℤ)` fixes a cusp exactly when its trace is `2` or `-2`. -/
+theorem exists_mem_cuspStabilizer_iff {γ : Γ} :
+    (∃ c, γ ∈ cuspStabilizer Γ c) ↔ |(γ : SL(2, ℤ)).val.trace| = 2 := by
+  obtain ⟨γ, hγ⟩ := γ
+  simp only [mem_cuspStabilizer_iff]
+  constructor
+  · rintro ⟨c, hc⟩
+    -- conjugate `γ` to a matrix fixing `∞`, that is an upper triangular one
+    obtain ⟨σ, rfl⟩ := c.exists_mem_SL2 ℤ
+    obtain ⟨δ, rfl⟩ : ∃ δ, γ = σ * δ * σ⁻¹ := ⟨σ⁻¹ * γ * σ, by group⟩
+    have hδ : δ 1 0 = 0 := by
+      have : mapGL ℚ δ • (∞ : OnePoint ℚ) = ∞ := by
+        simpa [mul_smul] using hc
+      simpa [smul_infty_eq_self_iff] using this
+    have hdet := δ.fin_two_mul_sub_mul_eq_one
+    rw [hδ, mul_zero, sub_zero] at hdet
+    rw [trace_mul_mul_inv, Matrix.trace_fin_two]
+    rcases Int.mul_eq_one_iff_eq_one_or_neg_one.1 hdet with ⟨h₀, h₁⟩ | ⟨h₀, h₁⟩ <;>
+      simp [h₀, h₁]
+  · intro h
+    by_cases hs : (mapGL ℚ γ).val ∈ Set.range (Matrix.scalar (Fin 2))
+    · obtain ⟨a, ha⟩ := hs
+      refine ⟨∞, smul_infty_eq_self_iff.2 ?_⟩
+      simpa using congr_fun₂ ha.symm 1 0
+    · suffices hd : (mapGL ℚ γ).val.discr = 0 from
+        ⟨_, Matrix.GeneralLinearGroup.IsParabolic.smul_eq_self_iff ⟨hs, hd⟩ |>.2 rfl⟩
+      have h4 : γ.val.trace ^ 2 = 4 := by rw [← sq_abs, h]; norm_num
+      have h4' : ((γ 0 0 : ℚ) + γ 1 1) ^ 2 = 4 := by
+        rw [Matrix.trace_fin_two] at h4
+        exact_mod_cast h4
+      have hdet : (γ 0 0 : ℚ) * γ 1 1 - γ 0 1 * γ 1 0 = 1 := by
+        exact_mod_cast γ.fin_two_mul_sub_mul_eq_one
+      rw [Matrix.discr_fin_two, Matrix.trace_fin_two, Matrix.det_fin_two]
+      simp only [mapGL_coe_matrix, map_apply_coe, Matrix.map_apply,
+        algebraMap_int_eq, Int.coe_castRingHom]
+      linear_combination h4' - 4 * hdet
 
 variable {ρ : Representation R Γ V}
 

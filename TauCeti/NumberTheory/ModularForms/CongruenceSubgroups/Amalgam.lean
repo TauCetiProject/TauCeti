@@ -57,6 +57,8 @@ fundamental domain, and Serre's theorem applies.
   `γ A = A g`.
 * `TauCeti.gammaAwayEdgeHom_true_eq_iff_map_eq_conj`: the second embedding is conjugation by `A` on
   rational matrices.
+* `TauCeti.coprime_of_forall_map_eq_conj`: conjugation by `A` on rational matrices does not map
+  `Γ ∩ Γ₀(p)` to `Γ`, for `Γ(N) ≤ Γ ≤ Γ₀(N)` and `N ≠ 0`, unless `p` is prime to `N`.
 * `TauCeti.mem_range_gammaAwayEdgeHom_false_iff`, `TauCeti.mem_range_gammaAwayEdgeHom_true_iff`:
   the images of the two embeddings are the matrices of `Γ(N)` whose lower-left, respectively
   upper-right, entry is divisible by `p`.
@@ -150,6 +152,35 @@ theorem gammaAwayEdgeHom_true_eq_iff_map_eq_conj [NeZero p] (hpN : p.Coprime N)
     ← (Matrix.map_injective (Int.castRingHom ℚ).injective_int).eq_iff]
   simp only [← Matrix.ext_iff, Fin.forall_fin_two]
   simp [field]
+
+/-- Let `Γ(N) ≤ Γ ≤ Γ₀(N)`, where `N ≠ 0`. If conjugation of rational matrices by `diag(p, 1)`
+maps `Γ ∩ Γ₀(p)` to `Γ`, then `p` is prime to `N`: for `m = lcm(N, p)`, it maps `(1, 0; m, 1)` to
+`(1, 0; m / p, 1)`, which lies in `Γ₀(N)` only if `N p ∣ m`. -/
+theorem coprime_of_forall_map_eq_conj (hN : N ≠ 0) {Γ : Subgroup SL(2, ℤ)}
+    (hΓ : Gamma N ≤ Γ) (hΓ₀ : Γ ≤ Gamma0 N) (c : ↥(Γ ⊓ Gamma0 p) → Γ)
+    (hc : ∀ g, ((c g : SL(2, ℤ)) : Matrix _ _ ℤ).map (Int.castRingHom ℚ) =
+      diagonal ![(p : ℚ), 1] * ((g : SL(2, ℤ)) : Matrix _ _ ℤ).map (Int.castRingHom ℚ) *
+        diagonal ![(p : ℚ)⁻¹, 1]) :
+    p.Coprime N := by
+  -- `p ≠ 0`, because the matrix `diag(0, 1) * diag(0, 1)` is not invertible
+  have : NeZero p := ⟨by
+    rintro rfl
+    have h₀₀ : (c 1 : SL(2, ℤ)) 0 0 = 0 := by simpa using congr_fun₂ (hc 1) 0 0
+    have h₁₀ : (c 1 : SL(2, ℤ)) 1 0 = 0 := by simpa using congr_fun₂ (hc 1) 1 0
+    simpa [h₀₀, h₁₀] using (c 1 : SL(2, ℤ)).fin_two_mul_sub_mul_eq_one⟩
+  let u : SL(2, ℤ) := ⟨!![1, 0; N.lcm p, 1], by simp⟩
+  have hu : u ∈ Γ ⊓ Gamma0 p :=
+    ⟨hΓ (Gamma_mem.2 (by simp [u, (ZMod.natCast_eq_zero_iff _ _).2 (Nat.dvd_lcm_left N p)])),
+      mem_Gamma0_iff_dvd.2 (by simpa [u] using mod_cast Nat.dvd_lcm_right N p)⟩
+  have h : ((c ⟨u, hu⟩ : SL(2, ℤ)) 1 0 : ℚ) = N.lcm p * (p : ℚ)⁻¹ := by
+    simpa [u] using congr_fun₂ (hc ⟨u, hu⟩) 1 0
+  replace h : (c ⟨u, hu⟩ : SL(2, ℤ)) 1 0 * p = N.lcm p := by
+    exact_mod_cast (eq_mul_inv_iff_mul_eq₀ (NeZero.ne _)).1 h
+  have hdvd : N.gcd p * N.lcm p ∣ 1 * N.lcm p := by
+    rw [Nat.gcd_mul_lcm, one_mul, ← Int.natCast_dvd_natCast, Nat.cast_mul, ← h]
+    exact mul_dvd_mul_right (mem_Gamma0_iff_dvd.1 (hΓ₀ (c ⟨u, hu⟩).property)) _
+  exact Nat.coprime_comm.1 (Nat.dvd_one.1 (Nat.dvd_of_mul_dvd_mul_right
+    (Nat.lcm_pos (Nat.pos_of_ne_zero hN) (NeZero.pos p)) hdvd))
 
 /-- The image of the first embedding of `Γ(N) ∩ Γ₀(p)` in `Γ(N)`, the inclusion, consists of the
 matrices whose lower-left entry is divisible by `p`. -/
