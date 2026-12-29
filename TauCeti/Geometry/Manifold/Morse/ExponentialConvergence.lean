@@ -152,9 +152,10 @@ boundary and do not require forward existence.
   trajectory has an exponential upper bound on the Riemannian distance to its limit for all
   sufficiently large `t`.
 * `IsMIntegralCurveOn.pathELength_neg_mgradient_le_of_lojasiewicz` and
-  `IsMIntegralCurveOn.pathELength_neg_mgradient_le_rpow`: for a prescribed solution on `[a, b]`
-  with `a < b`, assume `f` is differentiable along `γ` and put `e t = f (γ t) - c` for
-  `c ≤ f (γ b)`. Both theorems assume `c₀ * e t ^ θ ≤ ‖grad f (γ t)‖` for `a < t < b` with
+  `IsMIntegralCurveOn.pathELength_neg_mgradient_le_rpow`: for a prescribed solution on `(a, b)`
+  with `a < b`, assume `f` is differentiable along `γ` there and `f ∘ γ` is continuous on `[a, b]`.
+  Put `e t = f (γ t) - c` for `c ≤ f (γ b)`.
+  Both theorems assume `c₀ * e t ^ θ ≤ ‖grad f (γ t)‖` for `a < t < b` with
   `c < f (γ t)`, where `c₀ > 0` and `θ < 1`. Monotonicity gives `c ≤ f (γ t)` on `[a, b]`.
   The first bounds the length by the drop of `e ^ (1 - θ)` divided by `c₀ * (1 - θ)`.
   The second gives the simpler bound `e a ^ (1 - θ) / (c₀ * (1 - θ))`.
@@ -325,20 +326,22 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
   [IsManifold I 1 M] [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   {f : M → ℝ} {γ : ℝ → M} {a b c θ c₀ : ℝ}
-  (hγ : IsMIntegralCurveOn γ (-mgradient I f) (Icc a b))
-  (hf : ∀ t ∈ Icc a b, MDifferentiableAt I 𝓘(ℝ) f (γ t))
+  (hγ : IsMIntegralCurveOn γ (-mgradient I f) (Ioo a b))
+  (hfc : ContinuousOn (f ∘ γ) (Icc a b))
+  (hf : ∀ t ∈ Ioo a b, MDifferentiableAt I 𝓘(ℝ) f (γ t))
   (hθ : θ < 1) (hc₀ : 0 < c₀) (hc : a < b → c ≤ f (γ b))
   (hloj : ∀ t ∈ Ioo a b, c < f (γ t) → c₀ * (f (γ t) - c) ^ θ ≤ ‖mgradient I f (γ t)‖)
-include hγ hf hθ hc₀ hc hloj
+include hγ hfc hf hθ hc₀ hc hloj
 
 /-- **Łojasiewicz's length bound on a solution segment.** Let `γ` solve the negative gradient
-equation on `[a, b]` and put `e t = f (γ t) - c`. For `a < b`, assume `c ≤ f (γ b)` and
+equation on `(a, b)`, with `f ∘ γ` continuous on `[a, b]`. Put `e t = f (γ t) - c`.
+For `a < b`, assume `c ≤ f (γ b)` and
 `c₀ * e t ^ θ ≤ ‖grad f (γ t)‖` when `a < t < b` and `c < f (γ t)`, with `c₀ > 0` and `θ < 1`.
 The length is at most
 `(e a ^ (1 - θ) - e b ^ (1 - θ)) / (c₀ * (1 - θ))`. For `b ≤ a` the length is zero and
 `ENNReal.ofReal` truncates any negative right-hand side to zero.
 
-Differentiability of the potential along the solution suffices, even for a pointwise metric.
+Differentiability of the potential along the open segment suffices, even for a pointwise metric.
 The energy identity makes the squared speed integrable without assuming its continuity. -/
 theorem pathELength_neg_mgradient_le_of_lojasiewicz :
     Manifold.pathELength I γ a b ≤ ENNReal.ofReal
@@ -347,40 +350,40 @@ theorem pathELength_neg_mgradient_le_of_lojasiewicz :
   case inr => simp [pathELength_eq_zero_of_le hba]
   set e : ℝ → ℝ := fun t ↦ f (γ t) - c
   set g : ℝ → ℝ := fun t ↦ ‖mgradient I f (γ t)‖
-  have he : ∀ t ∈ Icc a b, HasDerivWithinAt e (-g t ^ 2) (Icc a b) t := by
+  have hec : ContinuousOn e (Icc a b) := hfc.sub continuousOn_const
+  have hd : ∀ t ∈ Ioo a b, HasDerivAt e (-g t ^ 2) t := by
     intro t ht
-    have hd := hasDerivWithinAt_comp_curve (hf t ht) (hγ t ht)
-    rw [Pi.neg_apply, mvfderiv_apply_neg_mgradient] at hd
-    exact hd.sub_const c
-  have he₀ : ∀ t ∈ Icc a b, 0 ≤ e t := fun t ht ↦ sub_nonneg.mpr ((hc hab).trans
-    (hγ.antitoneOn_comp_neg_mgradient isPreconnected_Icc hf ht (right_mem_Icc.mpr hab.le) ht.2))
+    have he := hasDerivWithinAt_comp_curve (hf t ht) (hγ t ht)
+    rw [Pi.neg_apply, mvfderiv_apply_neg_mgradient] at he
+    exact (he.hasDerivAt (isOpen_Ioo.mem_nhds ht)).sub_const c
   -- The derivative of the negative excess is nonnegative and hence integrable.
   have hsq : Integrable (fun t ↦ g t ^ 2) (volume.restrict (Ioc a b)) := by
     apply IntegrableOn.integrable
     refine intervalIntegral.integrableOn_deriv_of_nonneg
-      (g := -e) (fun t ht ↦ (he t ht).continuousWithinAt.neg) ?_ (fun _ _ ↦ sq_nonneg _)
+      (g := -e) hec.neg ?_ (fun _ _ ↦ sq_nonneg _)
     intro t ht
-    simpa only [neg_neg] using
-      ((he t (Ioo_subset_Icc_self ht)).hasDerivAt (Icc_mem_nhds ht.1 ht.2)).neg
+    simpa only [neg_neg] using (hd t ht).neg
   have hg : AEStronglyMeasurable g (volume.restrict (Ioc a b)) := by
     simpa only [g, Real.sqrt_sq (norm_nonneg _)] using
       hsq.aestronglyMeasurable.aemeasurable.sqrt.aestronglyMeasurable
   have hint := ((memLp_two_iff_integrable_sq hg).mpr hsq).integrable (by norm_num)
   have hspeed : EqOn (fun t ↦ ‖curveVelocity I γ t‖ₑ) (fun t ↦ ENNReal.ofReal (g t)) (Ioo a b) := by
     intro t ht
-    have hU := Icc_mem_nhds ht.1 ht.2
+    have hU := isOpen_Ioo.mem_nhds ht
     simp only [g, ← ofReal_norm, ← curveVelocityWithin_of_mem_nhds hU,
-      curveVelocityWithin_eq_of_hasMFDerivWithinAt (hγ t (Ioo_subset_Icc_self ht))
+      curveVelocityWithin_eq_of_hasMFDerivWithinAt (hγ t ht)
         (uniqueDiffWithinAt_of_mem_nhds hU), Pi.neg_apply, norm_neg]
   rw [pathELength_eq_setLIntegral_enorm_curveVelocity_Ioo,
     setLIntegral_congr_fun measurableSet_Ioo hspeed, restrict_Ioo_eq_restrict_Ioc,
     ← ofReal_integral_eq_lintegral_ofReal hint (Eventually.of_forall fun _ ↦ norm_nonneg _),
     ← intervalIntegral.integral_of_le hab.le]
   exact ENNReal.ofReal_le_ofReal
-    (integral_le_rpow_sub_rpow_of_lojasiewicz hab.le hc₀ hθ he he₀ fun t ht hpos ↦
-      hloj t ht (sub_pos.mp hpos))
+    (integral_le_rpow_sub_rpow_of_lojasiewicz hab.le hc₀ hθ hec
+      (fun t ht ↦ (hd t ht).hasDerivWithinAt) (fun h ↦ sub_nonneg.mpr (hc h))
+      fun t ht hpos ↦ hloj t ht (sub_pos.mp hpos))
 
-/-- For a prescribed negative gradient solution on `[a, b]` with `a < b`, suppose `c ≤ f (γ b)`
+/-- For a prescribed negative gradient solution on `(a, b)` with `a < b` and `f ∘ γ` continuous
+on `[a, b]`, suppose `c ≤ f (γ b)`
 and `c₀ * (f (γ t) - c) ^ θ ≤ ‖grad f (γ t)‖` when `a < t < b` and `c < f (γ t)`, with `c₀ > 0`
 and `θ < 1`. If `f` is differentiable along the solution, its length is at most
 `(f (γ a) - c) ^ (1 - θ) / (c₀ * (1 - θ))`.
@@ -390,7 +393,7 @@ theorem pathELength_neg_mgradient_le_rpow :
     Manifold.pathELength I γ a b ≤ ENNReal.ofReal ((f (γ a) - c) ^ (1 - θ) / (c₀ * (1 - θ))) := by
   rcases lt_or_ge a b with hab | hba
   case inr => simp [pathELength_eq_zero_of_le hba]
-  refine (hγ.pathELength_neg_mgradient_le_of_lojasiewicz hf hθ hc₀ hc hloj).trans
+  refine (hγ.pathELength_neg_mgradient_le_of_lojasiewicz hfc hf hθ hc₀ hc hloj).trans
     (ENNReal.ofReal_le_ofReal ?_)
   exact div_le_div_of_nonneg_right (sub_le_self _ (Real.rpow_nonneg (sub_nonneg.mpr (hc hab)) _))
     (mul_pos hc₀ (sub_pos.mpr hθ)).le
@@ -430,7 +433,8 @@ theorem _root_.ContMDiff.pathELength_maximalIntegralCurve_neg_mgradient_le_of_lo
         (f (maximalIntegralCurve (-mgradient I f) x b) - c) ^ (1 - θ)) / (c₀ * (1 - θ))) := by
   have : IsManifold I 1 M := IsManifold.of_le one_le_two
   have hγ := (isMIntegralCurveOn_maximalIntegralCurve (contMDiff_neg_mgradient_one hf)).mono hsub
-  exact hγ.pathELength_neg_mgradient_le_of_lojasiewicz
+  exact (hγ.mono Ioo_subset_Icc_self).pathELength_neg_mgradient_le_of_lojasiewicz
+    (hf.continuous.comp_continuousOn hγ.continuousOn)
     (fun _ _ ↦ hf.mdifferentiable two_ne_zero _) hθ hc₀ hc hloj
 
 /-- **Length bound above an energy level.** Let `f` be `C²` and let the maximal trajectory `γ` of
@@ -452,8 +456,9 @@ theorem _root_.ContMDiff.pathELength_maximalIntegralCurve_neg_mgradient_le_rpow
         ((f (maximalIntegralCurve (-mgradient I f) x a) - c) ^ (1 - θ) / (c₀ * (1 - θ))) := by
   have : IsManifold I 1 M := IsManifold.of_le one_le_two
   have hγ := (isMIntegralCurveOn_maximalIntegralCurve (contMDiff_neg_mgradient_one hf)).mono hsub
-  exact hγ.pathELength_neg_mgradient_le_rpow (fun _ _ ↦ hf.mdifferentiable two_ne_zero _)
-    hθ hc₀ hc hloj
+  exact (hγ.mono Ioo_subset_Icc_self).pathELength_neg_mgradient_le_rpow
+    (hf.continuous.comp_continuousOn hγ.continuousOn)
+    (fun _ _ ↦ hf.mdifferentiable two_ne_zero _) hθ hc₀ hc hloj
 
 /-! ### Convergence to an ω-limit point with a Łojasiewicz inequality -/
 

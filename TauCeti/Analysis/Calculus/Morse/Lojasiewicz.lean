@@ -42,9 +42,9 @@ The inequality `c e ^ θ ≤ g` is needed only at interior times where `e > 0`.
 The **Łojasiewicz potential** `Φ(t) = -e(t) ^ (1 - θ) / K` has right derivative
 `e ^ (-θ) g² / c` at interior times. Where `e > 0`, the chain rule and the gradient inequality
 give a derivative at least `g`. Once `e` vanishes it stays zero, since `e` is antitone and
-nonnegative. Both `Φ` and `g` then vanish before the right endpoint. The increase of `Φ`
-bounds the integral of `g` and the displacement of any curve differentiable on the interval
-with speed at most `g` in the interior. These two scalar statements
+nonnegative. Both `Φ` and `g` then vanish at interior times. The increase of `Φ`
+bounds the integral of `g` and the displacement of any continuous curve on the interval
+with right derivative of norm at most `g` in the interior. These two scalar statements
 (`TauCeti.integral_le_rpow_sub_rpow_of_lojasiewicz` and
 `TauCeti.norm_sub_le_rpow_sub_rpow_of_lojasiewicz`, in `TauCeti.Analysis.Calculus.Lojasiewicz`)
 use nothing about gradients or about the norm in which `g` is measured. For a gradient trajectory
@@ -56,7 +56,8 @@ metric.
 
 * `IsIntegralCurveOn.integral_norm_gradient_le_of_lojasiewicz`,
   `IsIntegralCurveOn.norm_sub_le_of_lojasiewicz`: the length and displacement bounds for a
-  negative gradient trajectory on a compact time interval.
+  negative gradient trajectory on `(t₀, t₁)` with energy continuous on `[t₀, t₁]`.
+  Displacement also requires the trajectory to be continuous on `[t₀, t₁]`.
 * `IsIntegralCurveOn.integrableOn_norm_gradient_Ioi_of_lojasiewicz`,
   `IsIntegralCurveOn.integral_Ioi_norm_gradient_le_of_lojasiewicz`: a forward trajectory has
   finite length, bounded by `(f(γ(t₀)) - b) ^ (1 - θ) / (c (1 - θ))`.
@@ -86,36 +87,45 @@ open TauCeti
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
   {f : E → ℝ} {γ : ℝ → E} {t₀ t₁ b c θ : ℝ}
 
-/-- **Finite length of a gradient trajectory on a compact time interval.** If along a negative
-gradient trajectory `f` is differentiable and stays at least `b` on `[t₀, t₁]`, and
-`‖∇f‖ ≥ c (f - b) ^ θ` where `f > b` on `(t₀, t₁)`, with `c > 0` and `θ < 1`, then its length
-during `[t₀, t₁]` is at most
+section Segment
+
+variable (ht : t₀ ≤ t₁)
+  (hγ : IsIntegralCurveOn γ (fun _ x ↦ -∇ f x) (Ioo t₀ t₁))
+  (hfc : ContinuousOn (f ∘ γ) (Icc t₀ t₁))
+  (hf : ∀ t ∈ Ioo t₀ t₁, DifferentiableAt ℝ f (γ t)) (hc : 0 < c) (hθ : θ < 1)
+  (hb : t₀ < t₁ → b ≤ f (γ t₁))
+  (hL : ∀ t ∈ Ioo t₀ t₁, b < f (γ t) → c * (f (γ t) - b) ^ θ ≤ ‖∇ f (γ t)‖)
+include ht hγ hfc hf hc hθ hb hL
+
+/-- **Finite length of a gradient trajectory on a compact time interval.** Suppose `γ` solves the
+negative gradient equation on `(t₀, t₁)`, where `f` is differentiable along `γ`. Assume the
+energy is continuous on `[t₀, t₁]` and `b ≤ f (γ t₁)` if `t₀ < t₁`. If `‖∇f‖ ≥ c (f - b) ^ θ`
+where `f > b` on `(t₀, t₁)`, with `c > 0` and `θ < 1`, then for `t₀ ≤ t₁` the integral of the
+gradient norm is at most
 `((f(γ(t₀)) - b) ^ (1 - θ) - (f(γ(t₁)) - b) ^ (1 - θ)) / (c (1 - θ))`. -/
-theorem integral_norm_gradient_le_of_lojasiewicz (ht : t₀ ≤ t₁)
-    (hγ : IsIntegralCurveOn γ (fun _ x ↦ -∇ f x) (Icc t₀ t₁))
-    (hf : ∀ t ∈ Icc t₀ t₁, DifferentiableAt ℝ f (γ t)) (hc : 0 < c) (hθ : θ < 1)
-    (hb : ∀ t ∈ Icc t₀ t₁, b ≤ f (γ t))
-    (hL : ∀ t ∈ Ioo t₀ t₁, b < f (γ t) → c * (f (γ t) - b) ^ θ ≤ ‖∇ f (γ t)‖) :
+theorem integral_norm_gradient_le_of_lojasiewicz :
     ∫ t in t₀..t₁, ‖∇ f (γ t)‖ ≤
       ((f (γ t₀) - b) ^ (1 - θ) - (f (γ t₁) - b) ^ (1 - θ)) / (c * (1 - θ)) :=
-  integral_le_rpow_sub_rpow_of_lojasiewicz ht hc hθ
-    (fun t ht ↦ (hγ.hasDerivWithinAt_comp_neg_gradient ht (hf t ht)).sub_const b)
-    (fun t ht ↦ sub_nonneg.mpr (hb t ht)) fun t ht hp ↦ hL t ht (sub_pos.mp hp)
+  integral_le_rpow_sub_rpow_of_lojasiewicz ht hc hθ (hfc.sub continuousOn_const)
+    (fun t ht ↦ (((hγ.hasDerivWithinAt_comp_neg_gradient ht (hf t ht)).sub_const b).hasDerivAt
+      (isOpen_Ioo.mem_nhds ht)).hasDerivWithinAt)
+    (fun h ↦ sub_nonneg.mpr (hb h)) fun t ht hp ↦ hL t ht (sub_pos.mp hp)
 
 /-- **Displacement of a gradient trajectory on a compact time interval.** Under the hypotheses of
-`IsIntegralCurveOn.integral_norm_gradient_le_of_lojasiewicz`, the trajectory moves by at most
-`((f(γ(t₀)) - b) ^ (1 - θ) - (f(γ(t₁)) - b) ^ (1 - θ)) / (c (1 - θ))` during `[t₀, t₁]`. -/
-theorem norm_sub_le_of_lojasiewicz (ht : t₀ ≤ t₁)
-    (hγ : IsIntegralCurveOn γ (fun _ x ↦ -∇ f x) (Icc t₀ t₁))
-    (hf : ∀ t ∈ Icc t₀ t₁, DifferentiableAt ℝ f (γ t)) (hc : 0 < c) (hθ : θ < 1)
-    (hb : ∀ t ∈ Icc t₀ t₁, b ≤ f (γ t))
-    (hL : ∀ t ∈ Ioo t₀ t₁, b < f (γ t) → c * (f (γ t) - b) ^ θ ≤ ‖∇ f (γ t)‖) :
+`IsIntegralCurveOn.integral_norm_gradient_le_of_lojasiewicz`, if the curve is also continuous on
+`[t₀, t₁]`, it moves by at most
+`((f(γ(t₀)) - b) ^ (1 - θ) - (f(γ(t₁)) - b) ^ (1 - θ)) / (c (1 - θ))`. -/
+theorem norm_sub_le_of_lojasiewicz (hγc : ContinuousOn γ (Icc t₀ t₁)) :
     ‖γ t₁ - γ t₀‖ ≤
       ((f (γ t₀) - b) ^ (1 - θ) - (f (γ t₁) - b) ^ (1 - θ)) / (c * (1 - θ)) :=
-  norm_sub_le_rpow_sub_rpow_of_lojasiewicz ht hc hθ
-    (fun t ht ↦ (hγ.hasDerivWithinAt_comp_neg_gradient ht (hf t ht)).sub_const b)
-    (fun t ht ↦ sub_nonneg.mpr (hb t ht)) (fun t ht hp ↦ hL t ht (sub_pos.mp hp)) hγ
+  norm_sub_le_rpow_sub_rpow_of_lojasiewicz ht hc hθ (hfc.sub continuousOn_const)
+    (fun t ht ↦ (((hγ.hasDerivWithinAt_comp_neg_gradient ht (hf t ht)).sub_const b).hasDerivAt
+      (isOpen_Ioo.mem_nhds ht)).hasDerivWithinAt)
+    (fun h ↦ sub_nonneg.mpr (hb h)) (fun t ht hp ↦ hL t ht (sub_pos.mp hp)) hγc
+    (fun t ht ↦ ((hγ t ht).hasDerivAt (isOpen_Ioo.mem_nhds ht)).hasDerivWithinAt)
     fun _ _ ↦ (norm_neg _).le
+
+end Segment
 
 section Forward
 
@@ -130,8 +140,11 @@ private theorem integral_norm_gradient_le_of_lojasiewicz_of_le {t u : ℝ} (ht :
     (htu : t ≤ u) :
     ∫ s in t..u, ‖∇ f (γ s)‖ ≤ (f (γ t) - b) ^ (1 - θ) / (c * (1 - θ)) := by
   have hsub : Icc t u ⊆ Ici t₀ := fun s hs ↦ mem_Ici.mpr (ht.trans hs.1)
-  refine (integral_norm_gradient_le_of_lojasiewicz htu (hγ.mono hsub) (fun s hs ↦ hf s (hsub hs))
-    hc hθ (fun s hs ↦ hb s (hsub hs)) fun s hs ↦ hL s (ht.trans_lt hs.1)).trans ?_
+  refine (integral_norm_gradient_le_of_lojasiewicz htu (hγ.mono (Ioo_subset_Icc_self.trans hsub))
+    (fun s hs ↦ (hf s (hsub hs)).continuousAt.comp_continuousWithinAt
+      (hγ.continuousOn.mono hsub s hs))
+    (fun s hs ↦ hf s (ht.trans hs.1.le)) hc hθ (fun _ ↦ hb u (ht.trans htu))
+    fun s hs ↦ hL s (ht.trans_lt hs.1)).trans ?_
   gcongr
   exact sub_le_self _ (Real.rpow_nonneg (sub_nonneg.mpr (hb u (ht.trans htu))) _)
 
@@ -139,8 +152,11 @@ private theorem integral_norm_gradient_le_of_lojasiewicz_of_le {t u : ℝ} (ht :
 private theorem norm_sub_le_of_lojasiewicz_of_le {t u : ℝ} (ht : t₀ ≤ t) (htu : t ≤ u) :
     ‖γ u - γ t‖ ≤ (f (γ t) - b) ^ (1 - θ) / (c * (1 - θ)) := by
   have hsub : Icc t u ⊆ Ici t₀ := fun s hs ↦ mem_Ici.mpr (ht.trans hs.1)
-  refine (norm_sub_le_of_lojasiewicz htu (hγ.mono hsub) (fun s hs ↦ hf s (hsub hs))
-    hc hθ (fun s hs ↦ hb s (hsub hs)) fun s hs ↦ hL s (ht.trans_lt hs.1)).trans ?_
+  have hcont := hγ.continuousOn.mono hsub
+  refine (norm_sub_le_of_lojasiewicz htu (hγ.mono (Ioo_subset_Icc_self.trans hsub))
+    (fun s hs ↦ (hf s (hsub hs)).continuousAt.comp_continuousWithinAt (hcont s hs))
+    (fun s hs ↦ hf s (ht.trans hs.1.le)) hc hθ (fun _ ↦ hb u (ht.trans htu))
+    (fun s hs ↦ hL s (ht.trans_lt hs.1)) hcont).trans ?_
   gcongr
   exact sub_le_self _ (Real.rpow_nonneg (sub_nonneg.mpr (hb u (ht.trans htu))) _)
 

@@ -560,8 +560,10 @@ theorem eventually_pathELength_maximalIntegralCurve_neg_mgradient_comp_le_rpow
     (fun u hu ↦ (hT u (ht.trans hu.2.1.le)).1 hu.1)
     (fun u hu _ ↦ hIci (hT u (ht.trans hu.1.le)).2)]
   have hsub : Icc t s ⊆ Ici T := fun _ hu ↦ ht.trans hu.1
-  refine (hc.mono hsub).pathELength_neg_mgradient_le_rpow
-    (fun u hu ↦ hd u (hsub hu)) hθ hc₀ ?_ (fun u hu ↦ hU u hu.1.le)
+  refine (hc.mono (Ioo_subset_Icc_self.trans hsub)).pathELength_neg_mgradient_le_rpow
+    (fun u hu ↦ (hd u (hsub hu)).continuousAt.comp_continuousWithinAt
+      (hc.continuousOn.mono hsub u hu))
+    (fun u hu ↦ hd u (ht.trans hu.1.le)) hθ hc₀ ?_ (fun u hu ↦ hU u hu.1.le)
   intro hts
   by_contra! hlt
   obtain ⟨u, hu, hsu⟩ := ((hlim.eventually (hx _ hlt)).and (eventually_ge_atTop s)).exists

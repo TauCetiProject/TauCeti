@@ -164,10 +164,14 @@ theorem mapsTo_thickening_of_mul_sub_le_norm_gradient_sq {K : Set E} {r δ : ℝ
   -- While the trajectory stays in the thickening, the length bound keeps it within `ρ` of `γ T`.
   have hlength : ∀ u ∈ Ici T, Icc T u ⊆ γ ⁻¹' thickening δ K → ‖γ u - γ T‖ ≤ ρ := by
     intro u hu hsub
-    refine (norm_sub_le_of_lojasiewicz (θ := 1 / 2) (c := √lam) hu (hγ.mono Icc_subset_Ici_self)
-      (fun s hs ↦ (hK _ (hsub hs)).2) (Real.sqrt_pos.2 hlam) (by norm_num) (fun s hs ↦ hb s hs.1)
-      fun s hs _ ↦ TauCeti.sqrt_mul_rpow_le_of_mul_le_sq hlam.le (norm_nonneg _)
-        (hK _ (hsub (Ioo_subset_Icc_self hs))).1).trans ?_
+    have hcont : ContinuousOn γ (Icc T u) := hγ.continuousOn.mono Icc_subset_Ici_self
+    refine (norm_sub_le_of_lojasiewicz (θ := 1 / 2) (c := √lam) hu
+      (hγ.mono (Ioo_subset_Icc_self.trans Icc_subset_Ici_self))
+      (fun s hs ↦ (hK _ (hsub hs)).2.continuousAt.comp_continuousWithinAt (hcont s hs))
+      (fun s hs ↦ (hK _ (hsub (Ioo_subset_Icc_self hs))).2)
+      (Real.sqrt_pos.2 hlam) (by norm_num) (fun _ ↦ hb u hu)
+      (fun s hs _ ↦ TauCeti.sqrt_mul_rpow_le_of_mul_le_sq hlam.le (norm_nonneg _)
+        (hK _ (hsub (Ioo_subset_Icc_self hs))).1) hcont).trans ?_
     rw [show (1 : ℝ) - 1 / 2 = 1 / 2 by norm_num, ← Real.sqrt_eq_rpow, ← Real.sqrt_eq_rpow,
       div_le_iff₀ (by positivity)]
     have hρ : ρ * (√lam * (1 / 2)) = √(f (γ T) - b) := by
