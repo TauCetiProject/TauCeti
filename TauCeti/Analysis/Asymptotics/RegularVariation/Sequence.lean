@@ -9,7 +9,9 @@ public import TauCeti.Analysis.Asymptotics.RegularVariation.Basic
 import Mathlib.Analysis.PSeries
 import Mathlib.Data.Int.CardIntervalMod
 import Mathlib.MeasureTheory.Function.Floor
+import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Analysis.Asymptotics.RegularVariation.Potter
+import TauCeti.Analysis.Asymptotics.Sum.Rpow
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Analysis.SpecificLimits.Basic
 import TauCeti.Order.Filter.Ultrafilter
@@ -50,6 +52,8 @@ identically distributed real random variables converge in distribution to a stab
 * `TauCeti.IsRegularlyVarying.exists_eventually_le_mul_sum_Ioc_of_natCeil`: if `p n ≥ 0` is at least
   of order `1 / (n a n)` along a residue class, the sum of `p k` over `n < k ≤ K n` is at least of
   order `1 / a n`, for some `K`.
+* `TauCeti.IsRegularlyVarying.exists_forall_sum_Icc_rpow_div_le_of_natCeil`: if `β + 1 > ρ`, the sum
+  of `n ^ β / a n` over `1 ≤ n ≤ N` is at most of order `N ^ (β + 1) / a N`.
 * `TauCeti.IsRegularlyVarying.tendsto_atTop_of_natCeil` and
   `TauCeti.IsRegularlyVarying.summable_inv_of_natCeil`: `a n → ∞` when `ρ > 0`, and `∑ 1 / a n`
   converges when `ρ > 1`.
@@ -276,6 +280,47 @@ theorem IsRegularlyVarying.exists_pos_forall_mem_Icc_le_mul_of_natCeil
   calc a m = a m / a n * a n := (div_mul_cancel₀ _ han.ne').symm
     _ ≤ |a m / a n| * a n := mul_le_mul_of_nonneg_right (le_abs_self _) han.le
     _ ≤ max (C * M) 1 * a n := mul_le_mul_of_nonneg_right (hle.trans (le_max_left _ _)) han.le
+
+/-- **Partial sums of powers against a regularly varying sequence.** Let `a` be regularly varying
+with index `ρ`, with `a n > 0` for `n ≥ 1`, and let `β + 1 > ρ`. Then the sum of `n ^ β / a n` over
+`1 ≤ n ≤ N` is at most a constant multiple of `N ^ (β + 1) / a N`, for every `N ≥ 1`. -/
+theorem IsRegularlyVarying.exists_forall_sum_Icc_rpow_div_le_of_natCeil
+    (h : IsRegularlyVarying ρ fun x ↦ a ⌈x⌉₊) (ha : ∀ n, n ≠ 0 → 0 < a n) {β : ℝ}
+    (hβ : ρ < β + 1) :
+    ∃ K > 0, ∀ N : ℕ, N ≠ 0 →
+      ∑ n ∈ Finset.Icc 1 N, (n : ℝ) ^ β / a n ≤ K * ((N : ℝ) ^ (β + 1) / a N) := by
+  -- Potter's bound with an exponent `τ > β` leaves a power sum of exponent `β - τ ∈ (-1, 0)`.
+  obtain ⟨τ, hmax, hτβ⟩ := exists_between (max_lt hβ (lt_add_one β))
+  obtain ⟨hτ, hβτ⟩ := max_lt_iff.1 hmax
+  obtain ⟨C, hC0, hC⟩ := h.exists_forall_abs_div_le_of_natCeil (sub_pos.2 hτ)
+  refine ⟨C / (β - τ + 1), div_pos hC0 (by linarith), fun N hN ↦ ?_⟩
+  have hN0 : (0 : ℝ) < N := by positivity
+  have haN := ha N hN
+  have hterm : ∀ n ∈ Finset.Icc 1 N,
+      (n : ℝ) ^ β / a n ≤ C * ((N : ℝ) ^ τ / a N) * (n : ℝ) ^ (β - τ) := fun n hn ↦ by
+    obtain ⟨hn1, hnN⟩ := Finset.mem_Icc.1 hn
+    have hn0 : (0 : ℝ) < n := by exact_mod_cast hn1
+    have han := ha n (by omega)
+    have hle := (le_abs_self _).trans (hC N n hN (by omega))
+    rw [max_eq_left (Real.rpow_le_rpow_of_exponent_le ((one_le_div hn0).2 (Nat.cast_le.2 hnN))
+      (by linarith)), add_sub_cancel, Real.div_rpow hN0.le hn0.le, div_le_iff₀ han] at hle
+    rw [Real.rpow_sub hn0, div_le_iff₀ han]
+    calc (n : ℝ) ^ β = (n : ℝ) ^ β / a N * a N := by field_simp
+      _ ≤ (n : ℝ) ^ β / a N * (C * ((N : ℝ) ^ τ / (n : ℝ) ^ τ) * a n) := by gcongr
+      _ = _ := by ring
+  have hpow := sum_range_add_one_rpow_le (α := β - τ) (by linarith) (by linarith) N
+  calc ∑ n ∈ Finset.Icc 1 N, (n : ℝ) ^ β / a n
+      ≤ C * ((N : ℝ) ^ τ / a N) * ∑ n ∈ Finset.Icc 1 N, (n : ℝ) ^ (β - τ) := by
+        rw [Finset.mul_sum]
+        exact Finset.sum_le_sum hterm
+    _ = C * ((N : ℝ) ^ τ / a N) * ∑ j ∈ Finset.range N, ((j : ℝ) + 1) ^ (β - τ) := by
+        simp only [Finset.sum_Icc_one_eq_sum_range, Nat.cast_add, Nat.cast_one]
+    _ ≤ C * ((N : ℝ) ^ τ / a N) * ((N : ℝ) ^ (β - τ + 1) / (β - τ + 1)) := by gcongr
+    _ = C / (β - τ + 1) * ((N : ℝ) ^ (β + 1) / a N) := by
+        rw [show (N : ℝ) ^ (β + 1) = (N : ℝ) ^ τ * (N : ℝ) ^ (β - τ + 1) by
+          rw [← Real.rpow_add hN0]; congr 1; ring]
+        generalize (N : ℝ) ^ (β - τ + 1) = q
+        ring
 
 /-- If `n * a n * p n ≥ L > 0` for the large `n` in a residue class, where `a` is regularly varying,
 then `p k ≥ c / (n * a n)` for some `c > 0`, for all large `n` and all `k` in the class with
