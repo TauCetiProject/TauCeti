@@ -24,7 +24,7 @@ coefficients in `B` itself, then sends an F-crystal `M` to a linearized Frobeniu
 underlying module `B ⊗_A M`, its **étale Frobenius module**
 (`TauCeti.Prismatic.FCrystal.OverPrism.etaleModule`). Its Frobenius is `b ⊗ m ↦ ψ b • g_*(F m)`,
 where `F : M → L ⊗_A M` is the Frobenius of `M` and `g_* : L ⊗_A M → B ⊗_A M` is `s ⊗ m ↦ g s ⊗ m`
-(`ModuleCat.ExtendScalars.coeffMap`).
+(`ModuleCat.ExtendScalars.mapRingHom`).
 
 ## Main definitions
 
@@ -160,18 +160,18 @@ theorem etaleModule_map_hom_f {M N : OverPrism φ L} (α : M ⟶ N) :
 theorem etaleModule_frobenius_oneTmul (M : OverPrism φ L) (m : M.carrier) :
     ((etaleModule g hg).obj M).frobenius
         (ModuleCat.ExtendScalars.oneTmul (g.comp (algebraMap A L)) M.carrier m) =
-      ModuleCat.ExtendScalars.coeffMap (algebraMap A L) g M.carrier (M.frobenius m) := by
+      ModuleCat.ExtendScalars.mapRingHom (f := algebraMap A L) M.carrier g rfl (M.frobenius m) := by
   let e := (ModuleCat.extendScalarsSquareIso (g.comp (algebraMap A L)) (algebraMap B B)
     (algebraMap A L) g (RingHom.id_comp _)).inv.app M.carrier ≫
       (ModuleCat.extendScalarsId B).hom.app
         ((ModuleCat.extendScalars (g.comp (algebraMap A L))).obj M.carrier)
-  -- `coeffMap` is the comparison `L ⊗_A M → B ⊗_B (B ⊗_A M) ≅ B ⊗_A M`, as both are semilinear
+  -- `mapRingHom` is the comparison `L ⊗_A M → B ⊗_B (B ⊗_A M) ≅ B ⊗_A M`, as both are semilinear
   -- along `g` and send `1 ⊗ m` to `1 ⊗ m`
   have h : e.hom ∘ₛₗ ModuleCat.ExtendScalars.oneTmul g _ =
-      ModuleCat.ExtendScalars.coeffMap (algebraMap A L) g M.carrier := by
+      ModuleCat.ExtendScalars.mapRingHom (f := algebraMap A L) M.carrier g rfl := by
     refine LinearMap.ext_on_range
       (ModuleCat.ExtendScalars.span_range_oneTmul (algebraMap A L) M.carrier) fun m ↦ ?_
-    rw [ModuleCat.ExtendScalars.coeffMap_oneTmul, LinearMap.comp_apply]
+    rw [ModuleCat.ExtendScalars.mapRingHom_oneTmul, LinearMap.comp_apply]
     -- `e` is a composite in `ModuleCat` between iterated extensions of scalars, whose carriers
     -- agree with those in the lemmas below only by unfolding `ModuleCat.extendScalars` and the
     -- composition of functors, so its two factors are computed with `Eq.trans`, not rewritten.
@@ -195,7 +195,9 @@ theorem etaleModule_frobenius_oneTmul (M : OverPrism φ L) (m : M.carrier) :
 @[simp]
 theorem etaleModule_frobenius_tmul (M : OverPrism φ L) (b : B) (m : M.carrier) :
     ((etaleModule g hg).obj M).frobenius (b ⊗ₜ[A,g.comp (algebraMap A L)] m) =
-      ψ b • ModuleCat.ExtendScalars.coeffMap (algebraMap A L) g M.carrier (M.frobenius m) := by
+      ψ b •
+        ModuleCat.ExtendScalars.mapRingHom (f := algebraMap A L) M.carrier g rfl
+          (M.frobenius m) := by
   -- `b ⊗ m = b • (1 ⊗ m)`, and the Frobenius is semilinear along `ψ`. The carrier of the étale
   -- Frobenius module is `B ⊗_A M` only by unfolding `etaleModule`, hence `Eq.trans`.
   refine (congrArg _ (ModuleCat.ExtendScalars.smul_one_tmul _ b m).symm).trans ?_

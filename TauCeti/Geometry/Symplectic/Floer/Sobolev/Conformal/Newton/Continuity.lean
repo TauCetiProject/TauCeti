@@ -31,6 +31,11 @@ are determined by the value of `ℓ_a`
 `one_sub_mul_norm_sub_le_mul_norm_of_ae_floerConformal_add_of_comp_prod_eq_id`), so
 `‖ξ_b - ξ_a‖` is controlled by `‖ℓ_a (ξ_b - ξ_a)‖` and `‖δ‖`.
 
+For a real parameter `R` and solutions with `ℓ_R ξ_R = 0` and `ξ_R → 0` as `R → ∞`, it is enough
+that all this holds for large `R`, and then `R ↦ ξ_R` is continuous for large `R`
+(`TauCeti.SymplecticForm.exists_continuousOn_Ioi_of_eventually_ae_floerConformal_add`). This is the
+form in which it is applied to the solutions glued along the ends of punctured spheres.
+
 This is the counterpart, for punctured surfaces, of the continuity of glued Floer cylinders in
 `TauCeti.Geometry.Symplectic.Floer.Pregluing.Continuity`.
 
@@ -134,5 +139,66 @@ theorem exists_pos_continuousOn_of_ae_floerConformal_add_of_comp_prod_eq_id
     linarith [norm_le_of_one_sub_mul_norm_add_le A.coe_nonneg (by positivity) hSA hAr h]
   · have : 0 ≤ 2 * A * ‖ℓ a (ξ b - ξ a)‖ := by positivity
     linarith
+
+/-- **Small solutions near a family of maps with a real parameter form a continuous family for large
+parameters.** Let `ρ`, `U`, `p` and the Floer data be as in `TauCeti.SymplecticForm.`
+`exists_pos_continuousOn_of_ae_floerConformal_add_of_comp_prod_eq_id`. Let `w_R`, `R ∈ ℝ`, be maps
+such that for all large `R` they are differentiable on `U` with `ρ^(-1/2) ‖∂t w_R‖ ≤ B`, and
+`w_b - w_R` represents an element of `W^{1,p}_0(U)` that tends to zero as `b → R`. Let `ℓ_R` be
+bounded linear maps on `W^{1,p}_0(U)`, continuous in the operator norm at every large `R`, such that
+`(D_{w_R}, ℓ_R)` has a left inverse of norm at most `A`.
+
+If `ξ_R ∈ W^{1,p}_0(U)` tend to zero as `R → ∞`, and for large `R` satisfy `ℓ_R ξ_R = 0` and
+`w_R + ξ_R` solves the Floer equation in jet form, then `R ↦ ξ_R` is continuous into `W^{1,p}_0(U)`
+for large `R`. Pre-glued maps, with half the length of the neck as the parameter, are the example of
+interest. -/
+theorem exists_continuousOn_Ioi_of_eventually_ae_floerConformal_add
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    (hρ : HasBoundedGeometry U ρ) (hU : Uᶜ.Finite) (hp : 2 < p) (hpt : p ≠ ∞)
+    (hJc : ContinuousOn (uncurry J) (U ×ˢ univ))
+    (hGc : ContinuousOn (uncurry (ω.floerConformalZerothOrder ρ J Ks Kt)) (U ×ˢ univ))
+    (hJ'c : ContinuousOn (uncurry J') (U ×ˢ univ)) (hG'c : ContinuousOn (uncurry G') (U ×ˢ univ))
+    {C : ℝ} {K L M N : ℝ≥0} (hJC : ∀ z y, ‖J z y‖ ≤ C)
+    (hJ : ∀ z y, HasFDerivAt (J z) (J' z y) y) (hJ'K : ∀ z y, ‖J' z y‖ ≤ K)
+    (hJ'L : ∀ z, LipschitzWith M (J' z))
+    (hG : ∀ z y, HasFDerivAt (ω.floerConformalZerothOrder ρ J Ks Kt z) (G' z y) y)
+    (hG'K : ∀ z y, ‖G' z y‖ ≤ L) (hG'L : ∀ z, LipschitzWith N (G' z))
+    (hKs : ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Ks z)) y)
+    (hKt : ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt z)) y)
+    {w : ℝ → ℝ × ℝ → V} {ℓ : ℝ → W1p V U ρ p →L[ℝ] F} {A B : ℝ}
+    (hw : ∀ᶠ R in atTop, DifferentiableOn ℝ (w R) U)
+    (hB : ∀ᶠ R in atTop, ∀ z ∈ U, ‖(√(ρ z))⁻¹ • fderiv ℝ (w R) z (0, 1)‖ ≤ B)
+    (hδ : ∀ᶠ R in atTop, ∃ δ : ℝ → W1p V U ρ p, Tendsto δ (𝓝 R) (𝓝 0) ∧
+      ∀ᶠ b in 𝓝 R, (δ b : Lp (V × V × V) p (areaMeasure U ρ)) =ᵐ[areaMeasure U ρ]
+        orthonormalJet ρ (w b - w R))
+    (hℓ : ∀ᶠ R in atTop, ContinuousAt ℓ R)
+    (hA : ∀ᶠ R in atTop, ∃ S : Lp V p (areaMeasure U ρ) × F →L[ℝ] W1p V U ρ p,
+      S.comp ((ω.floerConformalW1pOperator U ρ p J Ks Kt (w R)).prod (ℓ R)) =
+        ContinuousLinearMap.id ℝ _ ∧ ‖S‖ ≤ A)
+    {ξ : ℝ → W1p V U ρ p} (hξ : Tendsto ξ atTop (𝓝 0)) (hℓξ : ∀ᶠ R in atTop, ℓ R (ξ R) = 0)
+    (hξF : ∀ᶠ R in atTop, ∀ᵐ z ∂areaMeasure U ρ,
+      (√(ρ z))⁻¹ • fderiv ℝ (w R) z (1, 0) +
+          ((ξ R : Lp (V × V × V) p (areaMeasure U ρ)) z).2.1 +
+        J z (w R z + continuousValue p hρ (ξ R) z)
+          ((√(ρ z))⁻¹ • fderiv ℝ (w R) z (0, 1) +
+            ((ξ R : Lp (V × V × V) p (areaMeasure U ρ)) z).2.2) +
+      ω.floerConformalZerothOrder ρ J Ks Kt z (w R z + continuousValue p hρ (ξ R) z) = 0) :
+    ∃ R₀, ContinuousOn ξ (Ioi R₀) := by
+  obtain ⟨r, hr, hcont⟩ :=
+    exists_pos_continuousOn_of_ae_floerConformal_add_of_comp_prod_eq_id (P := ℝ) (F := F)
+      hρ hU hp hpt hJc hGc hJ'c hG'c hJC hJ hJ'K hJ'L hG hG'K hG'L hKs hKt A.toNNReal B
+  -- Beyond some `R₀` all the bounds hold and `ξ_R` is small.
+  obtain ⟨R₀, hR₀⟩ := eventually_atTop.1 (hw.and (hB.and (hδ.and (hℓ.and (hA.and (hℓξ.and
+    (hξF.and (hξ.norm.eventually_le_const (by simpa using hr)))))))))
+  refine ⟨R₀, hcont (Ioi R₀) w ℓ ξ (fun R hR ↦ (hR₀ R (le_of_lt hR)).1)
+    (fun R hR ↦ (hR₀ R (le_of_lt hR)).2.1) (fun R hR ↦ ?_) (fun R hR ↦ ?_) (fun R hR ↦ ?_)
+    (fun R hR ↦ ?_) (fun R hR ↦ ?_) ((continuousOn_const (c := 0)).congr fun R hR ↦ ?_)⟩ <;>
+    obtain ⟨-, -, ⟨δ, hδ0, hδw⟩, hℓ, hS, hl, hF, hr⟩ := hR₀ R (le_of_lt hR)
+  · exact ⟨δ, hδ0.mono_left nhdsWithin_le_nhds, nhdsWithin_le_nhds hδw⟩
+  · exact hℓ.continuousWithinAt
+  · exact hS.imp fun S hS ↦ ⟨hS.1, hS.2.trans (Real.le_coe_toNNReal A)⟩
+  · exact hr
+  · exact hF
+  · exact hl
 
 end TauCeti.SymplecticForm

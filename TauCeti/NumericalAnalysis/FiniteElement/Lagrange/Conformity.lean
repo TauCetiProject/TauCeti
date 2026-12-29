@@ -136,6 +136,17 @@ theorem mem_lagrangeSubmoduleW1p_iff {u : W1p volume Ω p} :
       ∃ v ∈ M.lagrangeSpace k, W1p.value u =ᵐ[volume.restrict (Ω : Set _)] v :=
   Iff.rfl
 
+/-- Constant Sobolev functions belong to the Lagrange space of every degree on the mesh
+domain, even though the global representatives must vanish outside the mesh. -/
+@[simp]
+theorem const_mem_lagrangeSubmoduleW1p (c : ℝ) :
+    W1p.const c ∈ M.lagrangeSubmoduleW1p k M.domainOpens p := by
+  let q : polynomialsDegLE (Fin d) k := ⟨_, const_mem_polynomialsDegLE (Fin d) k c⟩
+  refine M.mem_lagrangeSubmoduleW1p_iff.mpr
+    ⟨_, (M.lagrangeOfPolynomial k q).property, (W1p.value_const_ae c).trans ?_⟩
+  filter_upwards [ae_restrict_mem M.domainOpens.isOpen.measurableSet] with x hx
+  exact (M.eqOn_lagrangeOfPolynomial k q (M.domainOpens_subset_domain hx)).symm
+
 /-- Membership in `lagrangeSubmoduleW1p0`: the underlying element of `W^{1,p}(Ω)` lies in
 `lagrangeSubmoduleW1p`. -/
 @[simp]
@@ -467,6 +478,73 @@ open mesh domain is the number of distinct global nodes. -/
 theorem finrank_lagrangeSubmoduleW1p (hk : 0 < k) :
     Module.finrank ℝ (M.lagrangeSubmoduleW1p k M.domainOpens p) = Nat.card (M.globalNodes k) :=
   (M.lagrangeEquivW1p k p).finrank_eq.symm.trans (M.finrank_lagrangeSpace k hk)
+
+/-- On a single simplex, the space of mean-zero affine functions has dimension `d`. -/
+theorem finrank_ker_integralL_lagrangeSubmoduleW1p_one_of_numCells_eq_one (hM : M.numCells = 1)
+    (p : ℝ≥0∞) [Fact (1 ≤ p)] :
+    Module.finrank ℝ (LinearMap.ker (W1p.integralL.toLinearMap.domRestrict
+      (M.lagrangeSubmoduleW1p 1 M.domainOpens p))) = d := by
+  let : Unique (Fin M.numCells) := by rw [hM]; infer_instance
+  let i : Fin M.numCells := default
+  have hnodes : M.globalNodes 1 = range (M.cell i).points := by
+    rw [← (M.cell i).range_node_one]
+    calc
+      M.globalNodes 1 = ⋃ j, range ((M.cell j).node 1) := by
+        ext x
+        rw [mem_iUnion]
+        exact M.mem_globalNodes 1
+      _ = _ := iSup_unique (fun j ↦ range ((M.cell j).node 1))
+  have hdim : Module.finrank ℝ (M.lagrangeSubmoduleW1p 1 M.domainOpens p) = d + 1 := by
+    rw [M.finrank_lagrangeSubmoduleW1p one_pos, hnodes,
+      Nat.card_range_of_injective (M.cell i).independent.injective, Nat.card_fin]
+  let L : Module.Dual ℝ (M.lagrangeSubmoduleW1p 1 M.domainOpens p) :=
+    W1p.integralL.toLinearMap.domRestrict _
+  have hu : (W1p.const 1 : W1p volume M.domainOpens p) ∈
+      M.lagrangeSubmoduleW1p 1 M.domainOpens p := by
+    let c : polynomialsDegLE (Fin d) 1 := ⟨_, const_mem_polynomialsDegLE _ 1 1⟩
+    refine M.mem_lagrangeSubmoduleW1p_iff.mpr ⟨_, (M.lagrangeOfPolynomial 1 c).property,
+      (W1p.value_const_ae _).trans ?_⟩
+    exact ((M.eqOn_lagrangeOfPolynomial 1 c).mono M.domainOpens_subset_domain).symm.aeEq_restrict
+      M.domainOpens.isOpen.measurableSet
+  have hL : L ≠ 0 := by
+    intro h
+    unfold L at h
+    have hz := LinearMap.congr_fun h ⟨_, hu⟩
+    have hne : (M.domainOpens : Set (EuclideanSpace ℝ (Fin d))).Nonempty :=
+      ((M.cell i).cellOpen_nonempty (M.affineSpan_cell_eq_top i)).mono (M.cellOpen_le_domainOpens i)
+    have hpos := M.domainOpens.isOpen.measure_pos volume hne
+    simp only [LinearMap.domRestrict_apply, ContinuousLinearMap.coe_coe, W1p.integralL_const,
+      mul_one, LinearMap.zero_apply] at hz
+    exact (ENNReal.toReal_pos hpos.ne' (isFiniteMeasure_restrict.mp inferInstance)).ne' hz
+  have hker := Module.Dual.finrank_ker_add_one_of_ne_zero
+    (V₁ := M.lagrangeSubmoduleW1p 1 M.domainOpens p) (f := L) hL
+  rw [hdim] at hker
+  exact Nat.add_right_cancel hker
+
+/-- Assemble continuous nodal functionals on an input space into a Lagrange projection.
+If each functional evaluates discrete inputs presented by `f` at its node, the projection
+recovers every such input as a discrete Sobolev function. -/
+theorem exists_lagrangeProjection_of_nodalFunctionals {E : Type*} [AddCommMonoid E]
+    [Module ℝ E] [TopologicalSpace E] (hk : 0 < k) (f : W1p volume M.domainOpens p → E)
+    (L : M.globalNodes k → StrongDual ℝ E)
+    (hL : ∀ a (v : M.lagrangeSpace k), L a (f (M.lagrangeEquivW1p k p v).val) = v.val a) :
+    ∃ I : E →L[ℝ] M.lagrangeSubmoduleW1p k M.domainOpens p,
+      (∀ u (a : M.globalNodes k), ((M.lagrangeEquivW1p k p).symm (I u)).val a = L a u) ∧
+      ∀ v : M.lagrangeSubmoduleW1p k M.domainOpens p, I (f v) = v := by
+  classical
+  let _ := Fintype.ofFinite (M.globalNodes k)
+  let R := (M.lagrangeNodesEquiv k hk).symm.trans (M.lagrangeEquivW1p k p)
+  let I := (LinearMap.toContinuousLinearMap (𝕜 := ℝ) (E := M.globalNodes k → ℝ)
+    (F' := M.lagrangeSubmoduleW1p k M.domainOpens p) R.toLinearMap).comp
+    (ContinuousLinearMap.pi L)
+  have hI (u : E) (a : M.globalNodes k) :
+      ((M.lagrangeEquivW1p k p).symm (I u)).val a = L a u := by simp [I, R]
+  refine ⟨I, hI, fun v ↦ ?_⟩
+  apply (M.lagrangeEquivW1p k p).symm.injective
+  apply (M.lagrangeNodesEquiv k hk).injective
+  ext a
+  rw [lagrangeNodesEquiv_apply, hI, lagrangeNodesEquiv_apply]
+  simpa only [LinearEquiv.apply_symm_apply] using hL a ((M.lagrangeEquivW1p k p).symm v)
 
 end SimplicialMesh
 
