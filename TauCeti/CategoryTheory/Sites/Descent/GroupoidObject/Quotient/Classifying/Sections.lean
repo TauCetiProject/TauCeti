@@ -10,8 +10,11 @@ public import TauCeti.CategoryTheory.Sites.Descent.GroupoidObject.Quotient.Class
 /-!
 # Equivariant maps at the point of a classifying stack
 
-Let `G` be a sheaf of groups on a site with pullbacks, and `X` a sheaf of sets with a left
-`G`-action, both in the universe of the torsor comparison. For an object `U` of the site,
+Let `G` be a sheaf of groups and `X` a sheaf of sets with a left `G`-action on a site.
+For any object `U`, `MulActionSheaf.trivialTorsorHomEquiv` identifies equivariant maps from
+the trivial torsor over `U` to `X.over U` with sections of `X` over `U`.
+
+If the site has pullbacks and the sheaves lie in the universe of the torsor comparison,
 `TauCeti.Stack.classifying.trivialSectionEquiv` identifies equivariant maps from the torsor of
 the point of `BG` over `U` to `X.over U` with sections of `X` over `U`. The identification is
 natural in `X`. Precomposition by the automorphism of the point corresponding to `g` acts by
@@ -32,24 +35,22 @@ open CategoryTheory Limits Opposite
 open CategoryTheory.Sheaf CategoryTheory.Sheaf.MulActionSheaf
 open scoped CategoryTheory.Pseudofunctor.StrongTrans
 
-namespace TauCeti.Stack.classifying
+namespace CategoryTheory.Sheaf.MulActionSheaf
 
-variable {C : Type u} [Category.{v} C] {J : GrothendieckTopology C} [HasPullbacks C]
-  {G : Sheaf J GrpCat.{max u v w}} (X : MulActionSheaf G) (U : C)
+variable {C : Type u} [Category.{v} C] {J : GrothendieckTopology C}
+  {G : Sheaf J GrpCat.{w}} (X : MulActionSheaf G) (U : C)
 
 local notation "A" => Torsor.toMulActionSheaf (G.over U)
-local notation "e" => toTorsorObjTrivialIso J G U
 
-/-- Equivariant maps from the torsor of the point of `BG` to `X` over `U` are sections of `X`
-over `U`. The inverse sends a section to its orbit map through the torsor comparison. -/
-def trivialSectionEquiv :
-    ((A).obj (((toTorsor J G).app (.mk (op U))).toFunctor.obj (trivial J G U)) ⟶ X.over U) ≃
+/-- Evaluation at the unit identifies equivariant maps from the trivial torsor over
+`U` to `X.over U` with sections of `X` over `U`. The inverse takes the orbit map. -/
+def trivialTorsorHomEquiv :
+    ((A).obj (Torsor.trivial (G.over U)) ⟶ X.over U) ≃
       X.sheaf.obj.obj (op U) where
-  toFun f := ((A).map (e).inv ≫ f).hom.hom.app (op (Over.mk (𝟙 U))) (1 : G.obj.obj (op U))
-  invFun x := (A).map (e).hom ≫ (TorsorWithMap.trivial X x).hom
+  toFun f := f.hom.hom.app (op (Over.mk (𝟙 U))) (1 : G.obj.obj (op U))
+  invFun x := (TorsorWithMap.trivial X x).hom
   left_inv f := by
-    let B : TorsorWithMap X U := CostructuredArrow.mk (Y := Torsor.trivial (G.over U))
-      ((A).map (e).inv ≫ f)
+    let B : TorsorWithMap X U := CostructuredArrow.mk (Y := Torsor.trivial (G.over U)) f
     let x : X.sheaf.obj.obj (op U) :=
       B.hom.hom.hom.app (op (Over.mk (𝟙 U))) (1 : G.obj.obj (op U))
     let i : TorsorWithMap.trivial X x ⟶ B :=
@@ -66,17 +67,54 @@ def trivialSectionEquiv :
     have h := CostructuredArrow.w i
     -- The endpoints of i.left reduce to the trivial torsor through CostructuredArrow.mk.
     erw [hi, CategoryTheory.Functor.map_id, Category.id_comp] at h
-    exact (congrArg ((A).map (e).hom ≫ ·) h.symm).trans
-      (Iso.hom_inv_id_assoc ((A).mapIso e) f)
+    exact h.symm
   right_inv x := by
-    -- The comparison functor has values in the fibre of the torsor pseudofunctor.
-    -- Match its target with the category of torsors over U.
-    refine (congrArg (fun k : (A).obj (Torsor.trivial (G.over U)) ⟶ X.over U ↦
-      k.hom.hom.app (op (Over.mk (𝟙 U))) (1 : G.obj.obj (op U)))
-      (Iso.inv_hom_id_assoc ((A).mapIso e) (TorsorWithMap.trivial X x).hom)).trans ?_
     exact (TorsorWithMap.trivial_hom_hom_hom_app x (op (Over.mk (𝟙 U))) 1).trans
       ((one_smul (G.obj.obj (op U)) (X.sheaf.obj.map (𝟙 (op U)) x)).trans
         (Functor.map_id_apply X.sheaf.obj _ x))
+
+/-- Evaluation uses the unit of the trivial torsor over the identity of `U`. -/
+-- Keep the equivalence intact for naturality and cancellation.
+lemma trivialTorsorHomEquiv_apply
+    (f : (A).obj (Torsor.trivial (G.over U)) ⟶ X.over U) :
+    trivialTorsorHomEquiv X U f =
+      f.hom.hom.app (op (Over.mk (𝟙 U))) (1 : G.obj.obj (op U)) :=
+  (rfl)
+
+/-- A section gives its orbit map on the trivial torsor. -/
+-- Keep the inverse intact so simp can cancel the equivalence.
+lemma trivialTorsorHomEquiv_symm_apply (x : X.sheaf.obj.obj (op U)) :
+    (trivialTorsorHomEquiv X U).symm x = (TorsorWithMap.trivial X x).hom :=
+  (rfl)
+
+variable {X U}
+
+/-- Evaluation on the trivial torsor commutes with postcomposition by an equivariant morphism. -/
+@[simp]
+lemma trivialTorsorHomEquiv_naturality {Y : MulActionSheaf G} (k : X ⟶ Y)
+    (f : (A).obj (Torsor.trivial (G.over U)) ⟶ X.over U) :
+    trivialTorsorHomEquiv Y U (f ≫ (overFunctor U).map k) =
+      k.hom.hom.app (op U) (trivialTorsorHomEquiv X U f) := by
+  rw [trivialTorsorHomEquiv_apply, trivialTorsorHomEquiv_apply]
+  -- Restriction along the forgetful functor evaluates k at the domain of the identity.
+  exact (rfl)
+
+end CategoryTheory.Sheaf.MulActionSheaf
+
+namespace TauCeti.Stack.classifying
+
+variable {C : Type u} [Category.{v} C] {J : GrothendieckTopology C} [HasPullbacks C]
+  {G : Sheaf J GrpCat.{max u v w}} (X : MulActionSheaf G) (U : C)
+
+local notation "A" => Torsor.toMulActionSheaf (G.over U)
+local notation "e" => toTorsorObjTrivialIso J G U
+
+/-- Equivariant maps from the torsor of the point of `BG` to `X` over `U` are sections of `X`
+over `U`. The inverse sends a section to its orbit map through the torsor comparison. -/
+def trivialSectionEquiv :
+    ((A).obj (((toTorsor J G).app (.mk (op U))).toFunctor.obj (trivial J G U)) ⟶ X.over U) ≃
+      X.sheaf.obj.obj (op U) :=
+  ((A).mapIso e).homFromEquiv.trans (X.trivialTorsorHomEquiv U)
 
 /-- Evaluation uses the unit of the trivial torsor over the identity of `U`. -/
 -- Keep the equivalence intact for the naturality and action rules.
@@ -87,7 +125,7 @@ lemma trivialSectionEquiv_apply
   (rfl)
 
 /-- A section gives its orbit map after the comparison with the trivial torsor. -/
-@[simp]
+-- Keep the inverse intact so simp can cancel the equivalence.
 lemma trivialSectionEquiv_symm_apply (x : X.sheaf.obj.obj (op U)) :
     (trivialSectionEquiv X U).symm x = (A).map (e).hom ≫ (TorsorWithMap.trivial X x).hom :=
   (rfl)
@@ -100,9 +138,10 @@ lemma trivialSectionEquiv_naturality {Y : MulActionSheaf G} (k : X ⟶ Y)
     (f : (A).obj (((toTorsor J G).app (.mk (op U))).toFunctor.obj (trivial J G U)) ⟶ X.over U) :
     trivialSectionEquiv Y U (f ≫ (overFunctor U).map k) =
       k.hom.hom.app (op U) (trivialSectionEquiv X U f) := by
-  rw [trivialSectionEquiv_apply, trivialSectionEquiv_apply]
-  -- Restriction along the forgetful functor evaluates k at the domain of the identity.
-  exact (rfl)
+  simp only [trivialSectionEquiv, Equiv.trans_apply, Iso.homFromEquiv_apply]
+  exact (congrArg (Y.trivialTorsorHomEquiv U)
+    (Category.assoc ((A).mapIso e).inv f ((overFunctor U).map k)).symm).trans
+      (trivialTorsorHomEquiv_naturality k (((A).mapIso e).inv ≫ f))
 
 /-- Pullback along an endomorphism of the point acts by the inverse of its group section. -/
 @[simp]
