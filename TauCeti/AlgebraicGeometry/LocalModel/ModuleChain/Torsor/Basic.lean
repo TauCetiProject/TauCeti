@@ -121,55 +121,56 @@ variable (hJ : J ≤ CommAlgCat.fpqcTopology R)
 /-- An automorphism `g` of `A ⊗ P` acts on an isomorphism `e : A ⊗ P ≃ A ⊗ Q` by
 `g • e = e ∘ g⁻¹`. -/
 instance (X : (CommAlgCat.{u} R)ᵒᵖᵒᵖ) :
-    MulAction ((autSheaf P hJ).obj.obj X) ((isoSheaf P Q hJ).obj.obj X) where
+    SMul ((autSheaf P hJ).obj.obj X) ((isoSheaf P Q hJ).obj.obj X) where
   smul g e := Iso.trans (Iso.symm g) e
-  -- `1` is `refl` and `g * g'` is `g'.trans g` by definition (`Iso.one_def`, `Iso.mul_def`)
-  one_smul e := (congrArg (Iso.trans · e) Iso.refl_symm).trans (Iso.refl_trans e)
-  mul_smul g g' e := (congrArg (Iso.trans · e) (Iso.symm_trans g' g)).trans <|
-    Iso.trans_assoc (Iso.symm g) (Iso.symm g') e
 
 /-- The action of automorphisms of `A ⊗ P` on isomorphisms `A ⊗ P ≃ A ⊗ Q`. -/
-theorem isoSheaf_smul_def (X : (CommAlgCat.{u} R)ᵒᵖᵒᵖ)
-    (g : (P.baseChange X.unop.unop).Iso (P.baseChange X.unop.unop))
-    (e : (P.baseChange X.unop.unop).Iso (Q.baseChange X.unop.unop)) :
-    (show (autSheaf P hJ).obj.obj X from g) • (show (isoSheaf P Q hJ).obj.obj X from e) =
-      g.symm.trans e :=
+theorem isoSheaf_smul_def (X : (CommAlgCat.{u} R)ᵒᵖᵒᵖ) (g : (autSheaf P hJ).obj.obj X)
+    (e : (isoSheaf P Q hJ).obj.obj X) : g • e = Iso.trans (Iso.symm g) e :=
   (rfl)
+
+instance (X : (CommAlgCat.{u} R)ᵒᵖᵒᵖ) :
+    MulAction ((autSheaf P hJ).obj.obj X) ((isoSheaf P Q hJ).obj.obj X) where
+  one_smul e := by rw [isoSheaf_smul_def, Iso.one_def, Iso.refl_symm, Iso.refl_trans]
+  mul_smul g g' e := by
+    rw [isoSheaf_smul_def, isoSheaf_smul_def, isoSheaf_smul_def, Iso.mul_def, Iso.symm_trans,
+      Iso.trans_assoc]
 
 /-- **The torsor of isomorphisms** between `P` and a periodic system `Q` which is locally isomorphic
 to `P`: the sheaf `A ↦ Isom(A ⊗ P, A ⊗ Q)`, on which the automorphisms `g` of `A ⊗ P` act by
-`g • e = e ∘ g⁻¹`. The body is exposed because its sheaf is, by definition, `isoSheaf P Q hJ`. -/
-@[expose]
+`g • e = e ∘ g⁻¹`. The body is exposed, and implicitly reducible, because its sheaf is, by
+definition, `isoSheaf P Q hJ`. -/
+@[expose, implicit_reducible]
 def isoTorsor (h : IsLocallyIso J P Q) : Sheaf.Torsor (autSheaf P hJ) where
   sheaf := isoSheaf P Q hJ
-  -- the action is `g • e = g.symm.trans e` by definition (`isoSheaf_smul_def`), here and below
-  map_smul _ _ f g e := (isoPresheaf_map_apply P Q f (Iso.trans (Iso.symm g) e)).trans <|
-    (Iso.mapAlgHom_trans f.unop.unop.hom (Iso.symm g) e).trans <| congrArg₂ Iso.trans
-      ((Iso.mapAlgHom_symm f.unop.unop.hom g).trans
-        (congrArg Iso.symm (autPresheaf_map_apply P f g).symm))
-      (isoPresheaf_map_apply P Q f e).symm
+  map_smul _ _ f g e := by
+    -- evaluate the action first: `simp` rewrites the sheaves in its type
+    rw [isoSheaf_smul_def, isoSheaf_smul_def]
+    simp
   coversTop := (isLocallyIso_iff J).mp h
-  bijective X := by
-    refine Function.bijective_iff_has_inverse.2 ⟨fun x ↦ (Iso.trans x.2 (Iso.symm x.1), x.2),
-      fun ⟨(g : Iso _ _), (e : Iso _ _)⟩ ↦ Prod.ext ?_ rfl,
-      fun ⟨(e' : Iso _ _), (e : Iso _ _)⟩ ↦ Prod.ext ?_ rfl⟩
-    · change e.trans (g.symm.trans e).symm = g
-      rw [Iso.symm_trans, ← Iso.trans_assoc, Iso.self_trans_symm, Iso.refl_trans, Iso.symm_symm]
-    · change (e.trans e'.symm).symm.trans e = e'
-      rw [Iso.symm_trans, Iso.trans_assoc, Iso.symm_trans_self, Iso.trans_refl, Iso.symm_symm]
+  bijective X := Function.bijective_iff_has_inverse.2
+    ⟨fun x ↦ (Iso.trans x.2 (Iso.symm x.1), x.2),
+      fun x ↦ by simp only [isoSheaf_smul_def, Iso.symm_trans, Iso.symm_symm,
+        Iso.self_trans_symm_assoc],
+      fun x ↦ by simp only [isoSheaf_smul_def, Iso.symm_trans, Iso.symm_symm, Iso.trans_assoc,
+        Iso.symm_trans_self, Iso.trans_refl]⟩
 
 @[simp]
 theorem isoTorsor_sheaf (h : IsLocallyIso J P Q) : (isoTorsor hJ h).sheaf = isoSheaf P Q hJ :=
   (rfl)
 
+/-- The restriction maps of the torsor of isomorphisms are the extensions of scalars. -/
+@[simp]
+theorem isoTorsor_sheaf_obj_map_apply (h : IsLocallyIso J P Q) {X Y : (CommAlgCat.{u} R)ᵒᵖᵒᵖ}
+    (f : X ⟶ Y) (e : (P.baseChange X.unop.unop).Iso (Q.baseChange X.unop.unop)) :
+    (isoTorsor hJ h).sheaf.obj.map f e = e.mapAlgHom f.unop.unop.hom :=
+  isoPresheaf_map_apply P Q f e
+
 /-- An automorphism `g` of `A ⊗ P` acts on a section `e : A ⊗ P ≃ A ⊗ Q` of the torsor of
 isomorphisms by `g • e = e ∘ g⁻¹`. -/
 theorem isoTorsor_smul (h : IsLocallyIso J P Q) (X : (CommAlgCat.{u} R)ᵒᵖᵒᵖ)
-    (g : (P.baseChange X.unop.unop).Iso (P.baseChange X.unop.unop))
-    (e : (P.baseChange X.unop.unop).Iso (Q.baseChange X.unop.unop)) :
-    (show (autSheaf P hJ).obj.obj X from g) • (show (isoTorsor hJ h).sheaf.obj.obj X from e) =
-      g.symm.trans e :=
-  -- the torsor is `isoSheaf P Q hJ` with its action, by definition
+    (g : (autSheaf P hJ).obj.obj X) (e : (isoTorsor hJ h).sheaf.obj.obj X) :
+    g • e = Iso.trans (Iso.symm g) e :=
   isoSheaf_smul_def hJ X g e
 
 /-- An isomorphism `e : Q ≃ Q'` gives the morphism `φ ↦ e ∘ φ` from the torsor of isomorphisms
@@ -178,15 +179,11 @@ def isoTorsorMap (h : IsLocallyIso J P Q) (h' : IsLocallyIso J P Q') (e : Q.Iso 
     isoTorsor hJ h ⟶ isoTorsor hJ h' where
   hom := ⟨{
     app X := ↾fun φ : Iso _ _ ↦ φ.trans (e.baseChange X.unop.unop)
-    naturality X _ f := ConcreteCategory.hom_ext _ _ fun φ ↦
-      (congrArg (Iso.trans · _) (isoPresheaf_map_apply P Q f φ)).trans <|
-        ((isoPresheaf_map_apply P Q' f (φ.trans (e.baseChange X.unop.unop))).trans <|
-          (Iso.mapAlgHom_trans f.unop.unop.hom φ (e.baseChange X.unop.unop)).trans
-            (congrArg (Iso.trans _) (e.mapAlgHom_baseChange f.unop.unop.hom))).symm }⟩
-  map_smul X g φ :=
-    (congrArg (Iso.trans · (e.baseChange X.unop.unop)) (isoTorsor_smul hJ h X g φ)).trans <|
-      (Iso.trans_assoc (Iso.symm g) φ (e.baseChange X.unop.unop)).trans
-        (isoTorsor_smul hJ h' X g (Iso.trans φ (e.baseChange X.unop.unop))).symm
+    naturality X _ f := ConcreteCategory.hom_ext _ _ fun φ ↦ by
+      simp only [types_comp_apply, TypeCat.hom_ofHom, TypeCat.Fun.coe_mk,
+        isoTorsor_sheaf_obj_map_apply, Iso.mapAlgHom_trans, Iso.mapAlgHom_baseChange] }⟩
+  map_smul X g φ := by
+    simp only [isoTorsor_smul, TypeCat.hom_ofHom, TypeCat.Fun.coe_mk, Iso.trans_assoc]
 
 @[simp]
 theorem isoTorsorMap_hom_hom_app (h : IsLocallyIso J P Q) (h' : IsLocallyIso J P Q')
@@ -201,57 +198,37 @@ theorem isoTorsorMap_bijective (h : IsLocallyIso J P Q) (h' : IsLocallyIso J P Q
     Function.Bijective (isoTorsorMap hJ h h') := by
   refine ⟨fun e e' hee ↦ (isoPresheafSectionsEquiv Q Q').injective ?_, fun f ↦ ?_⟩
   · refine ((isLocallyIso_iff J).mp h).sections_ext (isoSheaf Q Q' hJ) fun ⟨A, ⟨φ⟩⟩ ↦ ?_
-    have hφ : φ.trans (e.baseChange A.unop) = φ.trans (e'.baseChange A.unop) :=
-      (isoTorsorMap_hom_hom_app hJ h h' e (op A) φ).symm.trans <|
-        (congrArg (fun f ↦ f.hom.hom.app (op A) φ) hee).trans
-          (isoTorsorMap_hom_hom_app hJ h h' e' (op A) φ)
-    refine (isoPresheafSectionsEquiv_apply_val Q Q' e _).trans <| Eq.trans ?_
-      (isoPresheafSectionsEquiv_apply_val Q Q' e' _).symm
-    exact (φ.symm_trans_self_assoc _).symm.trans <|
-      (congrArg (Iso.trans φ.symm) hφ).trans (φ.symm_trans_self_assoc _)
+    have hφ := congrArg (fun f ↦ Iso.trans φ.symm (f.hom.hom.app (op A) φ)) hee
+    simpa using hφ
   · -- The family `φ ↦ φ⁻¹ ≫ f φ` is invariant, so it descends to a global isomorphism.
     let k : (isoTorsor hJ h).sheaf ⟶ isoSheaf Q Q' hJ := ⟨{
       app X := ↾fun φ : Iso _ _ ↦ (Iso.symm φ).trans (f.hom.hom.app X φ)
       naturality X Y a := ConcreteCategory.hom_ext _ _ fun φ ↦ by
-        have hf : f.hom.hom.app Y (Iso.mapAlgHom a.unop.unop.hom φ) =
-            Iso.mapAlgHom a.unop.unop.hom (f.hom.hom.app X φ) :=
-          (congrArg (f.hom.hom.app Y) (isoPresheaf_map_apply P Q a φ)).symm.trans <|
-            (ConcreteCategory.congr_hom (f.hom.hom.naturality a) φ).trans
-              (isoPresheaf_map_apply P Q' a _)
-        refine (congrArg (fun ψ : Iso _ _ ↦ (Iso.symm ψ).trans (f.hom.hom.app Y ψ))
-          (isoPresheaf_map_apply P Q a φ)).trans <| Eq.trans ?_ <|
-            ((isoPresheaf_map_apply Q Q' a _).trans
-              (Iso.mapAlgHom_trans a.unop.unop.hom (Iso.symm φ) _)).symm
-        exact congrArg₂ Iso.trans (Iso.mapAlgHom_symm a.unop.unop.hom φ).symm hf }⟩
+        have hf := ConcreteCategory.congr_hom (f.hom.hom.naturality a) φ
+        simp only [types_comp_apply, isoTorsor_sheaf_obj_map_apply] at hf
+        simp only [types_comp_apply, TypeCat.hom_ofHom, TypeCat.Fun.coe_mk,
+          isoTorsor_sheaf_obj_map_apply, isoSheaf_obj, isoPresheaf_map_apply, Iso.mapAlgHom_trans,
+          Iso.mapAlgHom_symm, hf] }⟩
     obtain ⟨s, hs⟩ := (isoTorsor hJ h).exists_sections_eq_of_smul_invariant k
-      fun X (g : Iso _ _) (φ : Iso _ _) ↦ by
-        -- `f (g • φ) = g • f φ`, and `g` acts on both torsors by composition with `g⁻¹`
-        refine (congrArg₂ (fun ψ : Iso _ _ ↦ (Iso.symm ψ).trans) (isoTorsor_smul hJ h X g φ)
-          ((f.map_smul X g φ).trans (isoTorsor_smul hJ h' X g _))).trans ?_
-        rw [Iso.symm_trans, Iso.symm_symm]
-        exact (φ.symm.trans_assoc g _).trans (congrArg _ (g.self_trans_symm_assoc _))
+      fun X g φ ↦ by
+        have hf := f.map_smul X g φ
+        simp only [isoTorsor_smul] at hf
+        simp only [k, TypeCat.hom_ofHom, TypeCat.Fun.coe_mk, isoTorsor_smul, hf, Iso.symm_trans,
+          Iso.symm_symm, Iso.trans_assoc, Iso.self_trans_symm_assoc]
     refine ⟨(isoPresheafSectionsEquiv Q Q').symm s, ?_⟩
-    ext X (φ : Iso _ _)
-    exact (isoTorsorMap_hom_hom_app hJ h h' _ X φ).trans <|
-      (congrArg (Iso.trans φ) ((baseChange_isoPresheafSectionsEquiv_symm Q Q' s X).trans
-        (hs X φ).symm)).trans (φ.self_trans_symm_assoc _)
+    ext X φ
+    simp [← hs X φ, k]
 
 @[simp]
 theorem isoTorsorMap_refl (h : IsLocallyIso J P Q) : isoTorsorMap hJ h h (.refl Q) = 𝟙 _ := by
-  ext X (φ : Iso _ _)
-  exact (isoTorsorMap_hom_hom_app hJ h h _ X φ).trans <|
-    (congrArg (Iso.trans φ) (Iso.baseChange_refl _)).trans (Iso.trans_refl φ)
+  ext X φ
+  simp
 
 theorem isoTorsorMap_trans (h : IsLocallyIso J P Q) (h' : IsLocallyIso J P Q')
     (h'' : IsLocallyIso J P Q'') (e : Q.Iso Q') (e' : Q'.Iso Q'') :
     isoTorsorMap hJ h h'' (e.trans e') = isoTorsorMap hJ h h' e ≫ isoTorsorMap hJ h' h'' e' := by
-  ext X (φ : Iso _ _)
-  refine (isoTorsorMap_hom_hom_app hJ h h'' _ X φ).trans <|
-    (congrArg (Iso.trans φ) (Iso.baseChange_trans _ e e')).trans <|
-      (Iso.trans_assoc φ _ _).symm.trans ?_
-  -- a composite of morphisms of torsors is evaluated one morphism after the other
-  exact ((isoTorsorMap_hom_hom_app hJ h' h'' e' X _).trans <|
-    congrArg (Iso.trans · _) (isoTorsorMap_hom_hom_app hJ h h' e X φ)).symm
+  ext X φ
+  simp
 
 /-- **The torsor of isomorphisms determines the periodic system**: the isomorphisms `Q ≃ Q'` are the
 morphisms from the torsor of `Q` to the torsor of `Q'`. -/
@@ -271,11 +248,8 @@ theorem trans_baseChange_isoTorsorHomEquiv_symm (h : IsLocallyIso J P Q) (h' : I
     (f : isoTorsor hJ h ⟶ isoTorsor hJ h') (X : (CommAlgCat.{u} R)ᵒᵖᵒᵖ)
     (φ : (P.baseChange X.unop.unop).Iso (Q.baseChange X.unop.unop)) :
     φ.trans (((isoTorsorHomEquiv hJ h h').symm f).baseChange X.unop.unop) =
-      f.hom.hom.app X φ :=
-  (isoTorsorMap_hom_hom_app hJ h h' _ X φ).symm.trans <|
-    congrArg (fun f ↦ f.hom.hom.app X φ) <|
-      (isoTorsorHomEquiv_apply hJ h h' _).symm.trans <|
-        (isoTorsorHomEquiv hJ h h').apply_symm_apply f
+      f.hom.hom.app X φ := by
+  rw [← isoTorsorMap_hom_hom_app hJ h h', ← isoTorsorHomEquiv_apply, Equiv.apply_symm_apply]
 
 /-- Two periodic systems which are locally isomorphic to `P` are isomorphic if and only if their
 torsors of isomorphisms have the same class. -/

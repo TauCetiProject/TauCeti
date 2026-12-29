@@ -123,7 +123,7 @@ theorem isSheaf_tensorPresheaf_fpqcTopology {k : Type u} [CommRing k] (M : Modul
   refine ⟨this, fun {A B} f hf x hx ↦ ?_⟩
   let := f.hom.toRingHom.toAlgebra
   have : IsScalarTower k A B := .of_algebraMap_eq' f.hom.comp_algebraMap.symm
-  have : Module.FaithfullyFlat A B := hf
+  have : Module.FaithfullyFlat A B := RingHom.faithfullyFlat_algebraMap_iff.mp hf
   let i₁ : B ⟶ .of k (B ⊗[A] B) := _root_.CommAlgCat.ofHom
     ((Algebra.TensorProduct.includeLeft : B →ₐ[A] B ⊗[A] B).restrictScalars k)
   let i₂ : B ⟶ .of k (B ⊗[A] B) := _root_.CommAlgCat.ofHom

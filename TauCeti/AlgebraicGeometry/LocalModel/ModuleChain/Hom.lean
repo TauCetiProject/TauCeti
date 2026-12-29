@@ -392,8 +392,7 @@ theorem Hom.ext_toBaseChange {P : PeriodicSystem.{u, w} D R} {Q : PeriodicSystem
     {f g : (P.baseChange S).Hom Q}
     (h : ∀ Λ (m : P.obj Λ), f.hom Λ (P.toBaseChange S Λ m) = g.hom Λ (P.toBaseChange S Λ m)) :
     f = g :=
-  baseChange_hom_ext fun Λ m ↦ (congrArg (f.hom Λ) (P.toBaseChange_apply S Λ m)).symm.trans <|
-    (h Λ m).trans (congrArg (g.hom Λ) (P.toBaseChange_apply S Λ m))
+  baseChange_hom_ext fun Λ m ↦ by rw [← toBaseChange_apply, h]
 
 /-- Homomorphisms of periodic systems extend along maps of base rings. -/
 @[expose, simps -isSimp]
@@ -419,9 +418,8 @@ theorem Hom.baseChange_hom_tmul {P : PeriodicSystem.{u, w} D R} {Q : PeriodicSys
 @[simp]
 theorem Hom.baseChange_hom_toBaseChange {P : PeriodicSystem.{u, w} D R}
     {Q : PeriodicSystem.{u, w'} D R} (f : P.Hom Q) (Λ : D.Lattice) (m : P.obj Λ) :
-    (f.baseChange S).hom Λ (P.toBaseChange S Λ m) = Q.toBaseChange S Λ (f.hom Λ m) :=
-  (congrArg ((f.baseChange S).hom Λ) (P.toBaseChange_apply S Λ m)).trans <|
-    (f.baseChange_hom_tmul S Λ 1 m).trans (Q.toBaseChange_apply S Λ (f.hom Λ m)).symm
+    (f.baseChange S).hom Λ (P.toBaseChange S Λ m) = Q.toBaseChange S Λ (f.hom Λ m) := by
+  rw [toBaseChange_apply, toBaseChange_apply, baseChange_hom_tmul]
 
 /-- Extension of scalars preserves identity homomorphisms. -/
 @[simp]
@@ -592,9 +590,8 @@ theorem Hom.liftBaseChange_hom_tmul (Λ : D.Lattice) (s : S) (m : P.obj Λ) :
 
 @[simp]
 theorem Hom.liftBaseChange_hom_toBaseChange (Λ : D.Lattice) (m : P.obj Λ) :
-    (Hom.liftBaseChange g g_action g_map).hom Λ (P.toBaseChange S Λ m) = g Λ m :=
-  (congrArg _ (P.toBaseChange_apply S Λ m)).trans <|
-    (Hom.liftBaseChange_hom_tmul g g_action g_map Λ 1 m).trans (one_smul S _)
+    (Hom.liftBaseChange g g_action g_map).hom Λ (P.toBaseChange S Λ m) = g Λ m := by
+  rw [toBaseChange_apply, liftBaseChange_hom_tmul, one_smul]
 
 end Lift
 

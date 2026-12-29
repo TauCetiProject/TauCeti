@@ -129,10 +129,8 @@ theorem baseChangeMap_action (g : S →ₐ[R] S') (Λ : D.Lattice) (a : D.order)
 
 @[simp]
 theorem baseChangeMap_toBaseChange (g : S →ₐ[R] S') (Λ : D.Lattice) (m : P.obj Λ) :
-    P.baseChangeMap g Λ (P.toBaseChange S Λ m) = P.toBaseChange S' Λ m :=
-  (congrArg (P.baseChangeMap g Λ) (P.toBaseChange_apply S Λ m)).trans <|
-    (P.baseChangeMap_tmul g Λ 1 m).trans <|
-      (congrArg (· ⊗ₜ[R] m) (_root_.map_one g)).trans (P.toBaseChange_apply S' Λ m).symm
+    P.baseChangeMap g Λ (P.toBaseChange S Λ m) = P.toBaseChange S' Λ m := by
+  rw [toBaseChange_apply, toBaseChange_apply, baseChangeMap_tmul, _root_.map_one]
 
 /-- Under `R ⊗ M_Λ ≃ M_Λ`, the map `M_Λ → S ⊗ M_Λ` is the extension of scalars along `R → S`. -/
 theorem toBaseChange_baseChangeSelfIso_equiv (Λ : D.Lattice) (x : (P.baseChange R).obj Λ) :
@@ -312,15 +310,13 @@ theorem mapAlgHomMonoidHom_apply (g : S →ₐ[R] S')
 def ofPoint (g : S →ₐ[R] R) (e : (P.baseChange S).Iso (Q.baseChange S)) : P.Iso Q :=
   P.baseChangeSelfIso.symm.trans ((e.mapAlgHom g).trans Q.baseChangeSelfIso)
 
+@[simp]
 theorem ofPoint_equiv_apply (g : S →ₐ[R] R) (e : (P.baseChange S).Iso (Q.baseChange S))
     (Λ : D.Lattice) (m : P.obj Λ) : (ofPoint g e).equiv Λ m =
       Q.baseChangeSelfIso.equiv Λ (Q.baseChangeMap g Λ (e.equiv Λ (P.toBaseChange S Λ m))) := by
   rw [ofPoint, trans_equiv, trans_equiv, symm_equiv, Representation.Equiv.trans_apply,
-    Representation.Equiv.trans_apply]
-  -- `1 ⊗ₜ m` and `P.toBaseChange R Λ m` are the same vector, in types which agree by definition
-  exact congrArg (Q.baseChangeSelfIso.equiv Λ) <|
-    (congrArg ((e.mapAlgHom g).equiv Λ) <| (baseChangeSelfIso_equiv_symm_apply P Λ m).trans
-      (P.toBaseChange_apply R Λ m).symm).trans (mapAlgHom_equiv_toBaseChange g e Λ m)
+    Representation.Equiv.trans_apply, baseChangeSelfIso_equiv_symm_apply, ← toBaseChange_apply,
+    mapAlgHom_equiv_toBaseChange]
 
 /-- The value at an `R`-point `g` of the extension of scalars of `e : P ≃ Q` is `e`. -/
 @[simp]
@@ -346,22 +342,22 @@ at the composite `S → S' → R`. -/
 theorem ofPoint_mapAlgHom (g : S →ₐ[R] S') (g' : S' →ₐ[R] R)
     (e : (P.baseChange S).Iso (Q.baseChange S)) :
     ofPoint g' (e.mapAlgHom g) = ofPoint (g'.comp g) e := by
-  rw [ofPoint, ofPoint, mapAlgHom_mapAlgHom]
+  simp [ofPoint]
 
 @[simp]
 theorem ofPoint_refl (g : S →ₐ[R] R) : ofPoint g (refl (P.baseChange S)) = refl P := by
-  rw [ofPoint, mapAlgHom_refl, refl_trans, symm_trans_self]
+  simp [ofPoint]
 
 @[simp]
 theorem ofPoint_symm (g : S →ₐ[R] R) (e : (P.baseChange S).Iso (Q.baseChange S)) :
     ofPoint g e.symm = (ofPoint g e).symm := by
-  rw [ofPoint, ofPoint, mapAlgHom_symm, symm_trans, symm_trans, symm_symm, trans_assoc]
+  simp [ofPoint]
 
 @[simp]
 theorem ofPoint_trans (g : S →ₐ[R] R) (e : (P.baseChange S).Iso (Q.baseChange S))
     (e' : (Q.baseChange S).Iso (T.baseChange S)) :
     ofPoint g (e.trans e') = (ofPoint g e).trans (ofPoint g e') := by
-  simp only [ofPoint, mapAlgHom_trans, trans_assoc, self_trans_symm_assoc]
+  simp [ofPoint]
 
 end Iso
 
