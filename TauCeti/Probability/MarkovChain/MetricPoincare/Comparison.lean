@@ -22,12 +22,13 @@ Dirichlet forms in `ProbabilityTheory.Kernel.dirichletForm_le_of_edgeLoad_le`. F
 `n`.
 
 The Poincaré constants of the two chains are compared accordingly: if moreover
-`π x π y ≤ C π' x π' y` for all `x` and `y`, then `γ_p(κ, π; X) ≤ B C γ_p(κ', π'; X)`. For maps into
-the real line and the exponent `2` the largest ratio `π x / π' x` can take the place of `C`, since
-the variance is the least mean square distance to a constant. This is not available for maps into a
-general space, where the pairwise energies are compared term by term.
+`π x π y ≤ C π' x π' y` for all `x` and `y`, then `γ_p(κ, π; X) ≤ B C γ_p(κ', π'; X)`: the pairwise
+energies are compared term by term. When `π` and `π'` are probability measures, `p = 2` and
+`π x ≤ r π' x` for all `x`, comparing with the distances to one point allows `4 r` in place of `C`
+for every target, and `r` for maps into the real line, where the variance is the least mean square
+distance to a constant. These two variants are not proved here.
 
-No Markov, stationarity, reversibility or probability hypothesis is used.
+No theorem below uses a Markov, stationarity, reversibility or probability hypothesis.
 
 ## Main results
 
