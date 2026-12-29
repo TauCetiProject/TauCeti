@@ -366,11 +366,11 @@ theorem curvatureTensor_leviCivitaConnection_restrictOpenTangentSpace_eq_zero_if
     (letI : RiemannianBundle (fun y : U ↦ TangentSpace I y) :=
         ⟨(g.restrictOpenTangentSpace U).toRiemannianMetric⟩;
       (CovariantDerivative.leviCivitaConnection I U).curvatureTensor x) = 0 ↔
-    (letI : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g.toRiemannianMetric⟩;
+    (letI : RiemannianBundle (fun y : M ↦ TangentSpace I y) := ⟨g.toRiemannianMetric⟩;
       (CovariantDerivative.leviCivitaConnection I M).curvatureTensor (x : M)) = 0 := by
   let _ : RiemannianBundle (fun y : U ↦ TangentSpace I y) :=
     ⟨(g.restrictOpenTangentSpace U).toRiemannianMetric⟩
-  let _ : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g.toRiemannianMetric⟩
+  let _ : RiemannianBundle (fun y : M ↦ TangentSpace I y) := ⟨g.toRiemannianMetric⟩
   exact ((g.isLocalRiemannianIsometry_restrictOpenTangentSpace U).curvatureTensor_eq_zero_iff
     x).symm
 
@@ -390,7 +390,7 @@ theorem curvatureTensor_leviCivitaConnection_eq_of_eventually_inner_eq
     restrictOpenTangentSpace_eq_of_inner_eq W hU
   have hcurv : ∀ (g : ContMDiffRiemannianMetric I ∞ E (fun y : M ↦ TangentSpace I y))
       (u' v' w' : TangentSpace I xW),
-      (letI : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g.toRiemannianMetric⟩;
+      (letI : RiemannianBundle (fun y : M ↦ TangentSpace I y) := ⟨g.toRiemannianMetric⟩;
         (CovariantDerivative.leviCivitaConnection I M).curvatureTensor x
           (mfderiv I I (Subtype.val : W → M) xW u')
           (mfderiv I I (Subtype.val : W → M) xW v')
@@ -402,7 +402,7 @@ theorem curvatureTensor_leviCivitaConnection_eq_of_eventually_inner_eq
     intro g u' v' w'
     let _ : RiemannianBundle (fun y : W ↦ TangentSpace I y) :=
       ⟨(g.restrictOpenTangentSpace W).toRiemannianMetric⟩
-    let _ : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g.toRiemannianMetric⟩
+    let _ : RiemannianBundle (fun y : M ↦ TangentSpace I y) := ⟨g.toRiemannianMetric⟩
     exact ((g.isLocalRiemannianIsometry_restrictOpenTangentSpace W).mfderiv_curvatureTensor
       xW u' v' w').symm
   ext u v w
