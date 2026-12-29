@@ -50,6 +50,26 @@ open scoped ENNReal ContDiff
 
 namespace TauCeti
 
+/-- **The weighted relative velocity along two degenerate ends.** For a `C¹` velocity that never
+vanishes and satisfies the fold estimates at both ends, `(‖v'‖ / ‖v‖) ‖v‖^{-1/2}` is bounded on the
+line. -/
+theorem exists_forall_norm_deriv_mul_inv_norm_mul_sqrt_inv_norm_le {F : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℝ F] {v : ℝ → F} (hv : ContDiff ℝ 1 v) (hne : ∀ s, v s ≠ 0)
+    (hfold : (fun s : ℝ ↦ (s ^ 2)⁻¹) =O[atTop] fun s ↦ ‖v s‖)
+    (hfold' : deriv v =O[atTop] fun s : ℝ ↦ (s ^ 3)⁻¹)
+    (hfoldBot : (fun s : ℝ ↦ (s ^ 2)⁻¹) =O[atBot] fun s ↦ ‖v s‖)
+    (hfoldBot' : deriv v =O[atBot] fun s : ℝ ↦ (s ^ 3)⁻¹) :
+    ∃ K, ∀ s, ‖deriv v s‖ * ‖v s‖⁻¹ * √‖v s‖⁻¹ ≤ K := by
+  have hinv : Continuous fun s ↦ ‖v s‖⁻¹ :=
+    hv.continuous.norm.inv₀ fun s ↦ norm_ne_zero_iff.2 (hne s)
+  have hc : Continuous fun s ↦ ‖deriv v s‖ * ‖v s‖⁻¹ * √‖v s‖⁻¹ :=
+    ((hv.continuous_deriv le_rfl).norm.mul hinv).mul hinv.sqrt
+  obtain ⟨K, hK⟩ := isBounded_iff_forall_norm_le.1
+    (hc.isBounded_range_iff_isBigO_atTop_atBot.2
+      ⟨isBigO_norm_mul_inv_norm_mul_sqrt_inv_norm_one hfold hfold',
+        isBigO_norm_mul_inv_norm_mul_sqrt_inv_norm_one_atBot hfoldBot hfoldBot'⟩)
+  exact ⟨K, fun s ↦ (Real.le_norm_self _).trans (hK _ (Set.mem_range_self s))⟩
+
 namespace DegenerateEndWeight
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {v : ℝ → E}
@@ -78,26 +98,6 @@ theorem ofVelocityBothEnds_weight (hv : ContDiff ℝ ∞ v) (hne : ∀ s, v s �
 theorem ofVelocityBothEnds_proj (hv : ContDiff ℝ ∞ v) (hne : ∀ s, v s ≠ 0) (s : ℝ) :
     (ofVelocityBothEnds v hv hne).proj s = (ℝ ∙ v s).starProjection :=
   (rfl)
-
-/-- **The weighted relative velocity along two degenerate ends.** For a `C¹` velocity that never
-vanishes and satisfies the fold estimates at both ends, `(‖v'‖ / ‖v‖) ‖v‖^{-1/2}` is bounded on the
-line. -/
-theorem exists_forall_norm_deriv_mul_inv_norm_mul_sqrt_inv_norm_le {F : Type*}
-    [NormedAddCommGroup F] [NormedSpace ℝ F] {v : ℝ → F} (hv : ContDiff ℝ 1 v) (hne : ∀ s, v s ≠ 0)
-    (hfold : (fun s : ℝ ↦ (s ^ 2)⁻¹) =O[atTop] fun s ↦ ‖v s‖)
-    (hfold' : deriv v =O[atTop] fun s : ℝ ↦ (s ^ 3)⁻¹)
-    (hfoldBot : (fun s : ℝ ↦ (s ^ 2)⁻¹) =O[atBot] fun s ↦ ‖v s‖)
-    (hfoldBot' : deriv v =O[atBot] fun s : ℝ ↦ (s ^ 3)⁻¹) :
-    ∃ K, ∀ s, ‖deriv v s‖ * ‖v s‖⁻¹ * √‖v s‖⁻¹ ≤ K := by
-  have hinv : Continuous fun s ↦ ‖v s‖⁻¹ :=
-    hv.continuous.norm.inv₀ fun s ↦ norm_ne_zero_iff.2 (hne s)
-  have hc : Continuous fun s ↦ ‖deriv v s‖ * ‖v s‖⁻¹ * √‖v s‖⁻¹ :=
-    ((hv.continuous_deriv le_rfl).norm.mul hinv).mul hinv.sqrt
-  obtain ⟨K, hK⟩ := isBounded_iff_forall_norm_le.1
-    (hc.isBounded_range_iff_isBigO_atTop_atBot.2
-      ⟨isBigO_norm_mul_inv_norm_mul_sqrt_inv_norm_one hfold hfold',
-        isBigO_norm_mul_inv_norm_mul_sqrt_inv_norm_one_atBot hfoldBot hfoldBot'⟩)
-  exact ⟨K, fun s ↦ (Real.le_norm_self _).trans (hK _ (Set.mem_range_self s))⟩
 
 /-- Under the fold estimates at both ends, the weight data of two degenerate ends varies slowly,
 uniformly on the line. -/
