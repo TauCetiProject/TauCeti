@@ -36,6 +36,8 @@ rows by `TauCeti.colReading`.
 
 * `TauCeti.transpose_rowReadingHomeomorph_symm_mem_unimodularFrames_iff`: the reading preserves
   whether the transpose of a matrix has a left inverse.
+* `TauCeti.transpose_mem_unimodularFrames_of_rowReadingHomeomorph`: if the reading of a function
+  vanishes off the matrices whose transpose has a left inverse, then so does the function.
 * `TauCeti.exists_eq_comp_rowReadingHomeomorph`: a locally constant function with compact support
   on matrices is the reading of one on `k × n` vectors.
 * `TauCeti.compactlySupportedRep_apply_rowReadingHomeomorph`: the reading of a translate, with the
@@ -81,6 +83,15 @@ theorem transpose_rowReadingHomeomorph_symm_mem_unimodularFrames_iff [Ring A] [F
     ext
     simp
   rw [h, submatrix_equiv_id_mem_unimodularFrames_iff]
+
+/-- If the reading of `f` along `e` vanishes off the matrices whose transpose has a left inverse,
+then so does `f`. -/
+theorem transpose_mem_unimodularFrames_of_rowReadingHomeomorph [Ring A] [Fintype m] [Fintype n]
+    [DecidableEq k] [Zero M] (e : m ≃ n) {f : (k × n → A) → M}
+    (hf : ∀ x, f (rowReadingHomeomorph e x) ≠ 0 → xᵀ ∈ unimodularFrames A m k) {y : k × n → A}
+    (hy : f y ≠ 0) : (Matrix.of (Function.curry y))ᵀ ∈ unimodularFrames A n k :=
+  (transpose_rowReadingHomeomorph_symm_mem_unimodularFrames_iff e).mp <|
+    hf _ (by rwa [Homeomorph.apply_symm_apply])
 
 section CompactSupport
 

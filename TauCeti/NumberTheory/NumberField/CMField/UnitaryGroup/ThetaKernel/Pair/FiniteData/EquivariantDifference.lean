@@ -384,9 +384,8 @@ private theorem exists_linearMap_rowCharacter_smul (h : Φ.HasWeightTamePart e �
         LocallyConstant.compactlySupported.congrLeftₗ_apply, Homeomorph.symm_symm]
     rw [← hJf, LinearMap.comp_apply, LinearMap.comp_apply, ← LinearMap.comp_apply J' J, hJ',
       LinearMap.id_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply]
-    refine hΛL _ fun x hx ↦ mem_unimodularFrames_iff.mp
-      ((transpose_rowReadingHomeomorph_symm_mem_unimodularFrames_iff σ).mp (hf _ ?_))
-    rwa [Homeomorph.apply_symm_apply]
+    exact hΛL _ fun x hx ↦ mem_unimodularFrames_iff.mp
+      (transpose_mem_unimodularFrames_of_rowReadingHomeomorph σ hf hx)
   refine ⟨ΛL ∘ₗ F ∘ₗ J', fun g Φ hl hc hs ↦ ?_, hΛ⟩
   obtain ⟨f, rfl⟩ := exists_eq_comp_rowReadingHomeomorph ℂ σ hl hc
   -- `x ↦ f(g x)` is the translate of `f` by `(g⁻¹, 1)`, which vanishes unless `xᵀ` has a left
@@ -511,11 +510,9 @@ private theorem exists_isEquivariantLift_eq_thetaLarge [DecidableEq b] (h : Φ.I
   · obtain ⟨Φ, hp⟩ := hM.1 hΨ
     obtain ⟨f, rfl, hf⟩ := hpair hp
     rw [LinearMap.comp_apply, hf]
-    refine W.isAutomorphicFunction_thetaLarge h₄ h₇ _ _ _ hθ μ h.nonempty hv fun x hx ↦
-      mem_unimodularFrames_iff.mp <|
-        (transpose_rowReadingHomeomorph_symm_mem_unimodularFrames_iff σ).mp
-          ((mem_sameSectionPairs_iff.mp hp).2.2.1 _ ?_)
-    rwa [Homeomorph.apply_symm_apply]
+    exact W.isAutomorphicFunction_thetaLarge h₄ h₇ _ _ _ hθ μ h.nonempty hv fun x hx ↦
+      mem_unimodularFrames_iff.mp <| transpose_mem_unimodularFrames_of_rowReadingHomeomorph σ
+        (mem_sameSectionPairs_iff.mp hp).2.2.1 hx
   · obtain ⟨Φ, hp⟩ := hM.1 hΨ
     exact hM.2 ⟨_, translate_mem_sameSectionPairs σ hp _⟩
   · obtain ⟨Φ, hp⟩ := hM.1 hΨ

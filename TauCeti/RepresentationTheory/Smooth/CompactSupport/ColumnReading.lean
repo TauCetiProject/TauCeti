@@ -14,11 +14,12 @@ public import TauCeti.Topology.Instances.Matrix
 /-!
 # Reading functions of matrices along an equivalence of the rows
 
-Let `A` be a commutative topological ring and `e : m ≃ n` an equivalence of finite index sets. A
-locally constant function `Ψ` with compact support on `Aⁿˣᵏ`, written as functions on `n × k`, reads
-along `e` as the function `y ↦ Ψ((i, j) ↦ y (e⁻¹ i) j)` of the `m × k` matrices `y` over `A`. This
-is an injective linear map (`TauCeti.colReading`), and the reading of `Ψ` is again locally constant
-with compact support. It carries the translation by `(g, 1)`, for `g ∈ GL_n(A)`, to the translation
+Let `A` be a commutative topological ring and `e : m ≃ n` an equivalence of finite index sets. The
+`m × k` matrices `y` over `A` are read as functions on `n × k` along `e`, as `(i, j) ↦ y (e⁻¹ i) j`.
+This is a homeomorphism (`TauCeti.colReadingHomeomorph`), so composing with it is an injective
+linear map from the locally constant functions `Ψ` with compact support on `Aⁿˣᵏ` to the functions
+of `m × k` matrices (`TauCeti.colReading`), whose values are again locally constant with compact
+support. It carries the translation by `(g, 1)`, for `g ∈ GL_n(A)`, to the translation
 by `g` reindexed by `e` (`TauCeti.colReading_compactlySupportedRep`).
 
 The case `e : b ⊕ a ≃ n` with `k = b` turns functions of `n × b` matrices into functions of the
@@ -28,7 +29,8 @@ by `TauCeti.rowReadingHomeomorph`.
 
 ## Main definitions
 
-* `TauCeti.colReading R M e`: the reading along `e`, as a linear map.
+* `TauCeti.colReadingHomeomorph e`: the reading of `m × k` matrices as functions on `n × k`.
+* `TauCeti.colReading R M e`: composition with the reading along `e`, as a linear map.
 
 ## Main results
 
@@ -49,48 +51,71 @@ open Matrix Matrix.GeneralLinearGroup
 
 namespace TauCeti
 
-variable {A R M m n k : Type*} [TopologicalSpace A] [Semiring R] [AddCommMonoid M] [Module R M]
+variable {A R M m n k : Type*} [TopologicalSpace A]
+
+/-- The reading `y ↦ ((i, j) ↦ y (e⁻¹ i) j)` of `m × k` matrices as functions on `n × k`, along an
+equivalence `e : m ≃ n` of the rows. -/
+def colReadingHomeomorph (e : m ≃ n) : Matrix m k A ≃ₜ (n × k → A) :=
+  (Homeomorph.piCurry.symm : Matrix m k A ≃ₜ (m × k → A)).trans
+    (Homeomorph.piCongrLeft (Y := fun _ ↦ A) (e.prodCongr (Equiv.refl k)))
+
+@[simp]
+theorem colReadingHomeomorph_symm_apply (e : m ≃ n) (y : n × k → A) :
+    (colReadingHomeomorph e).symm y = Matrix.of fun i j ↦ y (e i, j) :=
+  (rfl)
+
+@[simp]
+theorem colReadingHomeomorph_apply (e : m ≃ n) (y : Matrix m k A) :
+    colReadingHomeomorph e y = fun p ↦ y (e.symm p.1) p.2 := by
+  refine (colReadingHomeomorph e).symm.injective ?_
+  rw [Homeomorph.symm_apply_apply, colReadingHomeomorph_symm_apply]
+  ext
+  simp
+
+variable [Semiring R] [AddCommMonoid M] [Module R M]
 
 variable (R M) in
 /-- The reading `Ψ ↦ (y ↦ Ψ((i, j) ↦ y (e⁻¹ i) j))` of functions on `n × k` vectors as functions of
-`m × k` matrices, along an equivalence `e : m ≃ n` of the rows. -/
+`m × k` matrices, along an equivalence `e : m ≃ n` of the rows: composition with
+`TauCeti.colReadingHomeomorph e`. -/
 def colReading (e : m ≃ n) :
-    LocallyConstant.compactlySupported R (n × k → A) M →ₗ[R] (Matrix m k A → M) where
-  toFun Ψ y := Ψ.val fun p ↦ y (e.symm p.1) p.2
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
+    LocallyConstant.compactlySupported R (n × k → A) M →ₗ[R] (Matrix m k A → M) :=
+  FunLike.coeLinearMap R (LocallyConstant (Matrix m k A) M) ∘ₗ
+    (LocallyConstant.compactlySupported R (Matrix m k A) M).subtype ∘ₗ
+      (LocallyConstant.compactlySupported.congrLeftₗ R M (colReadingHomeomorph e).symm).toLinearMap
+
+/-- The reading of `Ψ` is the underlying function of a locally constant function with compact
+support. -/
+private theorem colReading_eq_coe (e : m ≃ n)
+    (Ψ : LocallyConstant.compactlySupported R (n × k → A) M) :
+    colReading R M e Ψ = (LocallyConstant.compactlySupported.congrLeftₗ R M
+      (colReadingHomeomorph e).symm Ψ : LocallyConstant (Matrix m k A) M) :=
+  rfl
 
 @[simp]
 theorem colReading_apply (e : m ≃ n) (Ψ : LocallyConstant.compactlySupported R (n × k → A) M)
-    (y : Matrix m k A) : colReading R M e Ψ y = Ψ.val fun p ↦ y (e.symm p.1) p.2 :=
-  (rfl)
+    (y : Matrix m k A) : colReading R M e Ψ y = Ψ.val fun p ↦ y (e.symm p.1) p.2 := by
+  rw [colReading_eq_coe, LocallyConstant.compactlySupported.congrLeftₗ_apply, Homeomorph.symm_symm,
+    colReadingHomeomorph_apply]
 
 /-- A function is determined by its reading. -/
 theorem colReading_injective (e : m ≃ n) :
-    Function.Injective (colReading (A := A) (k := k) R M e) := fun Ψ Ψ' h ↦
-  Subtype.ext <| LocallyConstant.ext fun v ↦ by
-    simpa using congrFun h (Matrix.of fun i j ↦ v (e i, j))
+    Function.Injective (colReading (A := A) (k := k) R M e) :=
+  LocallyConstant.compactlySupported.coeFn_injective.comp (LinearEquiv.injective _)
 
 /-- The reading of a locally constant function is locally constant. -/
 theorem isLocallyConstant_colReading (e : m ≃ n)
     (Ψ : LocallyConstant.compactlySupported R (n × k → A) M) :
     IsLocallyConstant (colReading R M e Ψ) := by
-  rw [funext (colReading_apply e Ψ)]
-  exact Ψ.val.isLocallyConstant.comp_continuous (by fun_prop)
+  rw [colReading_eq_coe]
+  exact LocallyConstant.isLocallyConstant _
 
 /-- The reading of a function with compact support has compact support. -/
 theorem hasCompactSupport_colReading (e : m ≃ n)
     (Ψ : LocallyConstant.compactlySupported R (n × k → A) M) :
     HasCompactSupport (colReading R M e Ψ) := by
-  let h : Matrix m k A ≃ₜ (n × k → A) :=
-    { toFun y p := y (e.symm p.1) p.2
-      invFun v := Matrix.of fun i j ↦ v (e i, j)
-      left_inv y := by ext; simp
-      right_inv v := by ext; simp
-      continuous_toFun := by fun_prop
-      continuous_invFun := by fun_prop }
-  rw [funext (colReading_apply e Ψ)]
-  exact (LocallyConstant.mem_compactlySupported.1 Ψ.property).comp_homeomorph h
+  rw [colReading_eq_coe]
+  exact LocallyConstant.mem_compactlySupported.1 (Subtype.property _)
 
 /-- If the reading of `Ψ` along `e` vanishes off the matrices with a left inverse, then so does
 `Ψ`. -/
