@@ -15,6 +15,7 @@ import TauCeti.Algebra.Field.LinearFractional
 import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Complex.ReImTopology
 import TauCeti.Analysis.Normed.Module.Connected
+import TauCeti.Basic.Complex.PartialFractions
 import TauCeti.LinearAlgebra.Complex.Finrank
 
 /-!
@@ -98,6 +99,8 @@ star-convex about every negative real, hence connected.
   `Complex.neg_I_mul_ofReal_add_mul_I_mem_slitPlane_iff`,
   `Complex.neg_I_mul_ofReal_sub_mul_I_mem_slitPlane_iff`: when `t ± ia` and `−i (t ± ia)` lie in
   the slit plane, for real `t`
+* `Complex.sq_add_sq_ne_zero_of_mem_slitPlane`: `a² + t² ≠ 0` when some multiples `c (t ± ia)` lie
+  in the slit plane
 * `Complex.one_sub_mem_slitPlane_of_neg_mem_slitPlane`,
   `Complex.one_sub_inv_mem_slitPlane_of_neg_mem_slitPlane`: for `-z` in the slit plane, so are
   `1 - z` and `1 - z⁻¹`
@@ -606,6 +609,14 @@ theorem neg_I_mul_ofReal_add_mul_I_mem_slitPlane_iff {a : ℂ} {t : ℝ} :
 theorem neg_I_mul_ofReal_sub_mul_I_mem_slitPlane_iff {a : ℂ} {t : ℝ} :
     -I * (t - a * I) ∈ slitPlane ↔ a.re < 0 ∨ -a.im ≠ t := by
   simp [mem_slitPlane_iff, add_neg_eq_zero]
+
+/-- `a² + t² = (t + ia)(t − ia)` does not vanish when `c (t + ia)` and `c (t − ia)` lie in the slit
+plane. -/
+theorem sq_add_sq_ne_zero_of_mem_slitPlane {a c t : ℂ} (h₁ : c * (t + a * I) ∈ slitPlane)
+    (h₂ : c * (t - a * I) ∈ slitPlane) : a ^ 2 + t ^ 2 ≠ 0 := by
+  rw [sq_add_sq_eq_mul]
+  exact mul_ne_zero (right_ne_zero_of_mul (slitPlane_ne_zero h₁))
+    (right_ne_zero_of_mul (slitPlane_ne_zero h₂))
 
 /-- `1 - z` lies in the slit plane when `-z` does. -/
 theorem one_sub_mem_slitPlane_of_neg_mem_slitPlane {z : ℂ} (hz : -z ∈ slitPlane) :

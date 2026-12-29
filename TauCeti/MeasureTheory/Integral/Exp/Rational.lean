@@ -18,17 +18,20 @@ import TauCeti.MeasureTheory.Integral.Exp.Complex
 # Integrability of a complex exponential times a rational function
 
 Integrability of `e^{−at}/(t + b)`, `e^{−ct}/(a² + t²)` and `t e^{−ct}/(a² + t²)` in the real
-variable `t`, for complex parameters, on sets where the denominator has no zero.
+variable `t`, for complex parameters. The denominator must have no zero on the closed interval: on
+`[x, y]` for a bounded interval, and on `[x, ∞)`, endpoint `x` included, for each of the three
+results over the half-line `(x, ∞)`, since a zero at `x` can destroy integrability.
 
 ## Main results
 
 * `TauCeti.intervalIntegrable_exp_neg_mul_div_add`: `e^{−at}/(t + b)` on a bounded interval, for
-  every `a`.
-* `TauCeti.integrableOn_exp_neg_mul_div_add`: `e^{−at}/(t + b)` on `(x, ∞)`, for `Re a > 0`.
+  every `a`, when `t + b` has no zero on the closed interval.
+* `TauCeti.integrableOn_exp_neg_mul_div_add`: `e^{−at}/(t + b)` on `(x, ∞)`, for `Re a > 0`,
+  when `t + b` has no zero on `[x, ∞)`.
 * `TauCeti.integrableOn_exp_neg_mul_div_sq_add_sq`: `e^{−ct}/(a² + t²)` on `(x, ∞)`, for
-  `Re c ≥ 0`.
+  `Re c ≥ 0`, when `a² + t²` has no zero on `[x, ∞)`.
 * `TauCeti.integrableOn_mul_exp_neg_mul_div_sq_add_sq`: `t e^{−ct}/(a² + t²)` on `(x, ∞)`, for
-  `Re c > 0`.
+  `Re c > 0`, when `a² + t²` has no zero on `[x, ∞)`.
 -/
 
 public section

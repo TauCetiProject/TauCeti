@@ -148,13 +148,6 @@ section PartialFractions
 
 variable {a c : ℂ} {x : ℝ}
 
-/-- `a² + t² = (t + ia)(t − ia)` does not vanish when `c (t ± ia)` lie in `slitPlane`. -/
-private theorem sq_add_sq_ne_zero_of_mem_slitPlane {t : ℂ} (h₁ : c * (t + a * I) ∈ slitPlane)
-    (h₂ : c * (t - a * I) ∈ slitPlane) : a ^ 2 + t ^ 2 ≠ 0 := by
-  rw [sq_add_sq_eq_mul]
-  exact mul_ne_zero (right_ne_zero_of_mul (slitPlane_ne_zero h₁))
-    (right_ne_zero_of_mul (slitPlane_ne_zero h₂))
-
 /-- `∫ₓ^∞ e^{−ct}/(a² + t²) dt = (e^{−iac} E₁(c (x − ia)) − e^{iac} E₁(c (x + ia)))/(2ia)` for
 `Re c ≥ 0` and `a ≠ 0`, when `c (t ± ia)` stay in `slitPlane` for `t ≥ x`. -/
 theorem integral_exp_neg_mul_div_sq_add_sq (hc : 0 ≤ c.re) (ha : a ≠ 0)

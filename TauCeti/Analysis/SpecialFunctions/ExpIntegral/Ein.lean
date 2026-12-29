@@ -138,20 +138,11 @@ theorem integral_add_expIntegralEin (a b c d : ℂ) :
     intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul, expIntegralEin_def,
     expIntegralEin_def]
 
-/-- `(1 − e^{−at} cos(bt))/t` is the half-sum of the integrands of `Ein(a + ib)` and
-`Ein(a − ib)`. -/
-private theorem one_sub_cexp_neg_mul_mul_cos_mul_div (a b t : ℂ) :
-    (1 - cexp (-(a * t)) * Complex.cos (b * t)) / t =
-      2⁻¹ * ((1 - cexp (-((a + b * I) * t))) / t) +
-        2⁻¹ * ((1 - cexp (-((a - b * I) * t))) / t) := by
-  rw [exp_neg_add_mul_I_mul, exp_neg_sub_mul_I_mul]
-  ring
-
 /-- `t ↦ (1 − e^{−at} cos(bt))/t` is integrable on `[0, 1]`. -/
 theorem _root_.Complex.intervalIntegrable_one_sub_cexp_neg_mul_mul_cos_mul_div (a b : ℂ) :
     IntervalIntegrable (fun t : ℝ ↦ (1 - cexp (-(a * t)) * Complex.cos (b * t)) / (t : ℂ))
       volume 0 1 := by
-  simp only [one_sub_cexp_neg_mul_mul_cos_mul_div]
+  simp only [one_sub_exp_neg_mul_mul_cos_mul_div]
   exact ((intervalIntegrable_one_sub_exp_neg_mul_div _).const_mul _).add
     ((intervalIntegrable_one_sub_exp_neg_mul_div _).const_mul _)
 
@@ -159,7 +150,7 @@ theorem _root_.Complex.intervalIntegrable_one_sub_cexp_neg_mul_mul_cos_mul_div (
 theorem _root_.Complex.integral_one_sub_cexp_neg_mul_mul_cos_mul_div (a b : ℂ) :
     ∫ t in (0 : ℝ)..1, (1 - cexp (-(a * t)) * Complex.cos (b * t)) / t =
       (expIntegralEin (a + b * I) + expIntegralEin (a - b * I)) / 2 := by
-  simp only [one_sub_cexp_neg_mul_mul_cos_mul_div]
+  simp only [one_sub_exp_neg_mul_mul_cos_mul_div]
   rw [integral_add_expIntegralEin]
   ring
 
