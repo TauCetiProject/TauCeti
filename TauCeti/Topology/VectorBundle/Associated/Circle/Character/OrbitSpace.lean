@@ -41,8 +41,9 @@ honest line bundle `M ×_{χᵏ} ℂ` as its `k`-th tensor power, so its first C
 It is the class determined by `k • c₁(M; χ) = c₁(M; χᵏ)` for one, equivalently for every, such `k`
 (`TauCeti.eq_orbitRationalFirstChernClass_iff`). It is additive in `χ`
 (`TauCeti.orbitRationalFirstChernClass_mul`), it is the image of the integral class when that is
-defined (`TauCeti.orbitRationalFirstChernClass_eq_integralToRational`), and `k` times its values on
-`H₂(M / G; ℤ)` are integers (`TauCeti.nsmul_singularKronecker_orbitRationalFirstChernClass`).
+defined (`TauCeti.orbitRationalFirstChernClass_eq_singularCohomologyIntegralToRational`), and `k`
+times its values on `H₂(M / G; ℤ)` are integers
+(`TauCeti.nsmul_singularKronecker_orbitRationalFirstChernClass`).
 
 Both classes are natural for equivariant maps
 (`TauCeti.singularCohomologyMap_orbitRelQuotientMap_orbitRationalFirstChernClass`).
@@ -333,7 +334,8 @@ def orbitRationalFirstChernClass (χ : G →* Circle) :
       (ModuleCat.of ℤ ℚ) 2 :=
   if h : ∃ k : ℕ, k ≠ 0 ∧ HasLocalEquivariantMaps M (χ ^ k) then
     ((TopCat.bijective_nsmul_singularCohomology_rat h.choose_spec.1).2
-      (TopCat.integralToRational _ 2 (orbitFirstChernClass h.choose_spec.2))).choose
+      (TopCat.singularCohomologyIntegralToRational _ 2
+        (orbitFirstChernClass h.choose_spec.2))).choose
   else 0
 
 variable {χ ψ : G →* Circle} {k : ℕ}
@@ -350,14 +352,14 @@ maps, then `k` times the rational first Chern class of `χ` is the image in rati
 the integral first Chern class of `χᵏ`. -/
 theorem nsmul_orbitRationalFirstChernClass (h : HasLocalEquivariantMaps M (χ ^ k)) :
     k • orbitRationalFirstChernClass M χ =
-      TopCat.integralToRational _ 2 (orbitFirstChernClass h) := by
+      TopCat.singularCohomologyIntegralToRational _ 2 (orbitFirstChernClass h) := by
   obtain rfl | hk := eq_or_ne k 0
   · rw [zero_smul, orbitFirstChernClass_congr h (pow_zero χ), orbitFirstChernClass_one, map_zero]
   have H : ∃ k : ℕ, k ≠ 0 ∧ HasLocalEquivariantMaps M (χ ^ k) := ⟨k, hk, h⟩
   -- Let `m` be the exponent chosen in the definition, and compare `m k` times both sides.
   obtain ⟨hm, h'⟩ := H.choose_spec
   have hspec : H.choose • orbitRationalFirstChernClass M χ =
-      TopCat.integralToRational _ 2 (orbitFirstChernClass h') := by
+      TopCat.singularCohomologyIntegralToRational _ 2 (orbitFirstChernClass h') := by
     rw [orbitRationalFirstChernClass, dite_eq_left H]
     exact ((TopCat.bijective_nsmul_singularCohomology_rat hm).2 _).choose_spec
   refine (TopCat.bijective_nsmul_singularCohomology_rat hm).1 ?_
@@ -373,14 +375,16 @@ theorem eq_orbitRationalFirstChernClass_iff (hk : k ≠ 0) (h : HasLocalEquivari
     {c : (TopCat.of (orbitRel.Quotient G M)).singularCohomology (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ
       (ModuleCat.of ℤ ℚ) 2} :
     c = orbitRationalFirstChernClass M χ ↔
-      k • c = TopCat.integralToRational _ 2 (orbitFirstChernClass h) := by
+      k • c = TopCat.singularCohomologyIntegralToRational _ 2 (orbitFirstChernClass h) := by
   rw [← nsmul_orbitRationalFirstChernClass h]
   exact (TopCat.bijective_nsmul_singularCohomology_rat hk).1.eq_iff.symm
 
 /-- **The rational class extends the integral one.** If `χ` itself has local equivariant maps, its
 rational first Chern class is the image of its integral first Chern class. -/
-theorem orbitRationalFirstChernClass_eq_integralToRational (h : HasLocalEquivariantMaps M χ) :
-    orbitRationalFirstChernClass M χ = TopCat.integralToRational _ 2 (orbitFirstChernClass h) := by
+theorem orbitRationalFirstChernClass_eq_singularCohomologyIntegralToRational
+    (h : HasLocalEquivariantMaps M χ) :
+    orbitRationalFirstChernClass M χ =
+      TopCat.singularCohomologyIntegralToRational _ 2 (orbitFirstChernClass h) := by
   rw [eq_comm, eq_orbitRationalFirstChernClass_iff one_ne_zero (h.pow 1), one_smul]
   exact congrArg _ (orbitFirstChernClass_congr h (pow_one χ).symm)
 
@@ -402,9 +406,11 @@ theorem orbitRationalFirstChernClass_mul {l : ℕ} (hk : k ≠ 0) (hl : l ≠ 0)
 @[simp]
 theorem orbitRationalFirstChernClass_one :
     orbitRationalFirstChernClass M (1 : G →* Circle) = 0 := by
-  rw [orbitRationalFirstChernClass_eq_integralToRational .one, orbitFirstChernClass_one, map_zero]
+  rw [orbitRationalFirstChernClass_eq_singularCohomologyIntegralToRational .one,
+    orbitFirstChernClass_one, map_zero]
 
 /-- The `n`-th power of a character has `n` times its rational first Chern class. -/
+@[simp]
 theorem orbitRationalFirstChernClass_pow (χ : G →* Circle) (n : ℕ) :
     orbitRationalFirstChernClass M (χ ^ n) = n • orbitRationalFirstChernClass M χ := by
   obtain rfl | hn := eq_or_ne n 0
@@ -435,6 +441,15 @@ theorem orbitRationalFirstChernClass_inv (χ : G →* Circle) :
   rw [eq_neg_iff_add_eq_zero, ← orbitRationalFirstChernClass_mul hk hk h' h, inv_mul_cancel,
     orbitRationalFirstChernClass_one]
 
+/-- An integer power `χⁿ` of a character has `n` times its rational first Chern class. -/
+@[simp]
+theorem orbitRationalFirstChernClass_zpow (χ : G →* Circle) (n : ℤ) :
+    orbitRationalFirstChernClass M (χ ^ n) = n • orbitRationalFirstChernClass M χ := by
+  cases n with
+  | ofNat n => simp
+  | negSucc n => rw [zpow_negSucc, orbitRationalFirstChernClass_inv,
+      orbitRationalFirstChernClass_pow, negSucc_zsmul]
+
 /-- **Naturality of the rational first Chern class of a character on an orbit space.** Let
 `φ : M → M'` be continuous and equivariant along `σ : G → G'`, and let the characters `χ` of `G` and
 `χ'` of `G'` satisfy `χ' (σ g) = χ g`. If a nonzero power of `χ'` has local equivariant maps on
@@ -450,7 +465,7 @@ theorem singularCohomologyMap_orbitRelQuotientMap_orbitRationalFirstChernClass {
         (orbitRationalFirstChernClass M' χ') = orbitRationalFirstChernClass M χ := by
   have h : HasLocalEquivariantMaps M (χ ^ k) := h'.comap φ hφ fun g ↦ by simp [hσ g]
   rw [eq_orbitRationalFirstChernClass_iff hk h, ← map_nsmul, nsmul_orbitRationalFirstChernClass h',
-    ← TopCat.integralToRational_singularCohomologyMap,
+    ← TopCat.singularCohomologyIntegralToRational_singularCohomologyMap,
     singularCohomologyMap_orbitRelQuotientMap_orbitFirstChernClass h h' φ hφ
       fun g ↦ by simp [hσ g]]
 
@@ -465,8 +480,8 @@ theorem nsmul_singularKronecker_orbitRationalFirstChernClass
         (orbitRationalFirstChernClass M χ)).hom z : ℚ) =
       (((TopCat.of (orbitRel.Quotient G M)).singularKronecker ℤ 2
         (orbitFirstChernClass h)).hom z).down := by
-  rw [← TopCat.singularKronecker_integralToRational, ← nsmul_orbitRationalFirstChernClass h,
-    map_nsmul, ModuleCat.hom_nsmul, LinearMap.smul_apply]
+  rw [← TopCat.singularKronecker_singularCohomologyIntegralToRational,
+    ← nsmul_orbitRationalFirstChernClass h, map_nsmul, ModuleCat.hom_nsmul, LinearMap.smul_apply]
 
 end Rational
 
@@ -485,14 +500,15 @@ theorem PrincipalBundle.singularCohomologyMap_orbitRationalFirstChernClass {G M 
     (hφG : ∀ b (p : P b) (g : G), φ ⟨b, op g • p⟩ = g⁻¹ • φ ⟨b, p⟩)
     (hφf : ∀ p, Quotient.mk (orbitRel G M) (φ p) = f p.proj) :
     TopCat.singularCohomologyMap (TopCat.ofHom f) 2 (orbitRationalFirstChernClass M χ) =
-      TopCat.integralToRational _ 2 (characterFirstChernClass P χ) := by
+      TopCat.singularCohomologyIntegralToRational _ 2 (characterFirstChernClass P χ) := by
   refine (TopCat.bijective_nsmul_singularCohomology_rat hk).1 ?_
   have hχk : (χ : G →* Circle) ^ k = ((χ ^ k : G →ₜ* Circle) : G →* Circle) :=
     MonoidHom.ext fun _ ↦ by simp
   have H := singularCohomologyMap_orbitFirstChernClass P (χ := χ ^ k) (hχk ▸ h) hφ hφG hφf
   dsimp only
   rw [← map_nsmul, nsmul_orbitRationalFirstChernClass h, orbitFirstChernClass_congr h hχk,
-    ← TopCat.integralToRational_singularCohomologyMap, ← map_nsmul, ← characterFirstChernClass_pow]
+    ← TopCat.singularCohomologyIntegralToRational_singularCohomologyMap, ← map_nsmul,
+    ← characterFirstChernClass_pow]
   exact congrArg _ H
 
 end TauCeti

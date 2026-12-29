@@ -18,7 +18,7 @@ Rational singular cohomology is taken here in the form `Hⁿ(X; ℤ, ℚ)`: the 
 of homomorphisms from the integral singular chains of `X` to `ℚ`. It is paired with integral
 homology by the Kronecker map, with values in `ℚ`. The inclusion `ℤ → ℚ` induces the map
 
-`TopCat.integralToRational X n : Hⁿ(X; ℤ) ⟶ Hⁿ(X; ℚ)`,
+`TopCat.singularCohomologyIntegralToRational X n : Hⁿ(X; ℤ) ⟶ Hⁿ(X; ℚ)`,
 
 which is natural in `X` and compatible with the evaluation on integral homology classes. Since `ℚ`
 is uniquely divisible, so is `Hⁿ(X; ℚ)`: a rational class can be defined by prescribing a nonzero
@@ -26,10 +26,10 @@ multiple of it (`TopCat.bijective_nsmul_singularCohomology_rat`).
 
 ## Main definitions and results
 
-* `TopCat.integralToRational`: the map from integral to rational cohomology.
-* `TopCat.integralToRational_singularCohomologyMap`: its naturality.
-* `TopCat.singularKronecker_integralToRational`: evaluating the rational image of a class is
-  evaluating the class.
+* `TopCat.singularCohomologyIntegralToRational`: the map from integral to rational cohomology.
+* `TopCat.singularCohomologyIntegralToRational_singularCohomologyMap`: its naturality.
+* `TopCat.singularKronecker_singularCohomologyIntegralToRational`: evaluating the rational image of
+  a class is evaluating the class.
 * `TopCat.bijective_nsmul_singularCohomology_rat`: multiplication by a nonzero natural number is
   bijective on rational cohomology.
 
@@ -51,28 +51,35 @@ variable (X : TopCat.{0}) (n : ℕ)
 
 /-- The map `Hⁿ(X; ℤ) ⟶ Hⁿ(X; ℚ)` from integral to rational singular cohomology, induced by the
 inclusion `ℤ → ℚ` of cochain values. -/
-def integralToRational :
+def singularCohomologyIntegralToRational :
     X.singularCohomology (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ (ModuleCat.of ℤ (ULift.{0} ℤ)) n ⟶
       X.singularCohomology (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ (ModuleCat.of ℤ ℚ) n :=
   X.singularCohomologyValueMap ℤ (uliftIntHom (N := ModuleCat.of ℤ ℚ) (1 : ℚ)) n
 
+/-- The map from integral to rational cohomology is the map induced by the inclusion `ℤ → ℚ` of
+cochain values. -/
+theorem singularCohomologyIntegralToRational_def :
+    X.singularCohomologyIntegralToRational n =
+      X.singularCohomologyValueMap ℤ (uliftIntHom (N := ModuleCat.of ℤ ℚ) (1 : ℚ)) n :=
+  (rfl)
+
 variable {X n}
 
 /-- The map from integral to rational cohomology commutes with pullback along continuous maps. -/
-theorem integralToRational_singularCohomologyMap {Y : TopCat.{0}} (f : X ⟶ Y)
+theorem singularCohomologyIntegralToRational_singularCohomologyMap {Y : TopCat.{0}} (f : X ⟶ Y)
     (c : Y.singularCohomology (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ (ModuleCat.of ℤ (ULift.{0} ℤ)) n) :
-    X.integralToRational n (TopCat.singularCohomologyMap f n c) =
-      TopCat.singularCohomologyMap f n (Y.integralToRational n c) :=
+    X.singularCohomologyIntegralToRational n (TopCat.singularCohomologyMap f n c) =
+      TopCat.singularCohomologyMap f n (Y.singularCohomologyIntegralToRational n c) :=
   singularCohomologyValueMap_singularCohomologyMap_apply f ℤ _ n c
 
 /-- Evaluating the rational image of an integral cohomology class on an integral homology class is
 evaluating the class. -/
-theorem singularKronecker_integralToRational
+theorem singularKronecker_singularCohomologyIntegralToRational
     (c : X.singularCohomology (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ (ModuleCat.of ℤ (ULift.{0} ℤ)) n)
     (z : ((singularHomologyFunctor (ModuleCat.{0} ℤ) n).obj (ModuleCat.of ℤ (ULift.{0} ℤ))).obj X) :
-    (X.singularKronecker ℤ n (X.integralToRational n c)).hom z =
+    (X.singularKronecker ℤ n (X.singularCohomologyIntegralToRational n c)).hom z =
       (((X.singularKronecker ℤ n c).hom z).down : ℚ) := by
-  rw [integralToRational, TopCat.singularCohomologyValueMap,
+  rw [singularCohomologyIntegralToRational, TopCat.singularCohomologyValueMap,
     singularKronecker_coefficient_naturality, ModuleCat.hom_comp, LinearMap.comp_apply,
     uliftIntHom_apply]
   exact zsmul_one _

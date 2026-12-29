@@ -40,7 +40,8 @@ All declarations are in the namespace `TauCeti.SmoothTwoForm.IsMomentMap`.
 
 * `contMDiff_toContinuousLinearMap`, `mfderiv_toContinuousLinearMap_apply`: a moment map read
   in the continuous dual is smooth, with differential `dμ_x`.
-* `isotropy_eq_bot_of_map_smul`: the action on a regular level of a moment map is locally free.
+* `isotropy_eq_bot_of_map_smul_of_differential_surjective`: the action on a regular level
+  of a moment map is locally free.
 * `exists_forall_fderiv_eq_and_val_fundamentalVectorField_eq`: for a differentiable function `ψ`
   on `𝔤*`, `σ(ξ_M, ·) = d(ψ ∘ μ)` with `ξ = dψ(μ x)`.
 * `surjective_mfderiv_toContinuousLinearMap_iff`: where `σ` is nondegenerate, a moment map is a
@@ -125,7 +126,7 @@ omit [FiniteDimensional ℝ E] in
 `p`, for instance the inclusion of a level of the moment map. If the differential of the moment map
 at `i p` is surjective onto `𝔤*`, then the isotropy algebra of the action on `P` at `p` is trivial.
 The form need not be nondegenerate. -/
-theorem isotropy_eq_bot_of_map_smul [CompleteSpace E]
+theorem isotropy_eq_bot_of_map_smul_of_differential_surjective [CompleteSpace E]
     {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
     {K : Type*} [TopologicalSpace K] {J : ModelWithCorners ℝ F K}
     {P : Type*} [TopologicalSpace P] [ChartedSpace K P] [IsManifold J ∞ P] [MulAction G P]

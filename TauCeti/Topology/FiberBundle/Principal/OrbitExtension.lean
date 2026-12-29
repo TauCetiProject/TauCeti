@@ -11,6 +11,7 @@ public import TauCeti.Algebra.GroupAction.OrbitRelQuotient.Map
 import TauCeti.Topology.Algebra.GroupAction.Quotient
 public import TauCeti.Topology.Covering.BalancedProduct.Basic
 public import TauCeti.Topology.FiberBundle.MapFiber
+import TauCeti.Topology.FiberBundle.Principal.Projection
 
 /-!
 # Principal bundles over the orbit space of an action that need not be free
@@ -33,7 +34,10 @@ equivalent to that.
 
 Such a map `u` trivializes the projection over `V / G` by `[x, t] ↦ ([x], (u x)⁻¹ * t)`
 (`TauCeti.OrbitExtension.trivialization`), so the orbit space of a locally free action carries
-honest principal bundles, namely those of the homomorphisms which kill the stabilizers.
+honest principal bundles, namely those of the homomorphisms with local equivariant maps. For
+continuous characters of a compact group acting continuously on a normal Hausdorff space, these are
+exactly the characters which are trivial on the stabilizers
+(`TauCeti.hasLocalEquivariantMaps_iff_stabilizer_le_ker`).
 
 ## Main definitions
 
@@ -294,6 +298,16 @@ theorem proj_mk (x : M) (t : T) : proj ρ M (mk ρ x t) = Quotient.mk (orbitRel 
 theorem proj_smul (s : Tᵐᵒᵖ) (p : OrbitExtension ρ M) : proj ρ M (s • p) = proj ρ M p := by
   induction p with | mk x t => rw [← op_unop s, op_smul_mk, proj_mk, proj_mk]
 
+/-- The fibres of the projection onto `M / G` are the orbits of the right action of `T`. -/
+theorem proj_eq_proj_iff (p q : OrbitExtension ρ M) :
+    proj ρ M p = proj ρ M q ↔ ∃ t : T, op t • p = q := by
+  refine ⟨fun h ↦ ?_, fun ⟨t, ht⟩ ↦ ht ▸ (proj_smul (op t) p).symm⟩
+  induction p with | mk x t =>
+  induction q with | mk y s =>
+  rw [proj_mk, proj_mk] at h
+  obtain ⟨g, rfl⟩ := orbitRel_apply.1 (Quotient.exact h)
+  exact ⟨t⁻¹ * (ρ g * s), by rw [op_smul_mk, mul_inv_cancel_left, mk_smul]⟩
+
 variable [TopologicalSpace M] [TopologicalSpace T]
 
 /-- The map `(x, t) ↦ [x, t]` is an open quotient map. -/
@@ -304,6 +318,15 @@ theorem isOpenQuotientMap_mk [ContinuousConstSMul G M] [ContinuousConstSMul T T]
 /-- The map `(x, t) ↦ [x, t]` is continuous. -/
 theorem continuous_mk : Continuous fun p : M × T ↦ mk ρ p.1 p.2 :=
   BalancedProduct.continuous_mk (A := LeftThrough ρ)
+
+/-- The right action of `T` on `M ×_ρ T` is continuous. -/
+instance [ContinuousMul T] [ContinuousConstSMul G M] :
+    ContinuousSMul Tᵐᵒᵖ (OrbitExtension ρ M) where
+  continuous_smul := by
+    rw [(IsOpenQuotientMap.id.prodMap isOpenQuotientMap_mk).isQuotientMap.continuous_iff]
+    exact (continuous_mk.comp (continuous_snd.fst.prodMk
+      (continuous_snd.snd.mul (continuous_unop.comp continuous_fst)))).congr
+        fun p ↦ (op_smul_mk p.1.unop p.2.1 p.2.2).symm
 
 /-- The projection of `M ×_ρ T` onto the orbit space `M / G` is continuous. -/
 @[continuity, fun_prop]
@@ -324,7 +347,8 @@ def map (f : M →ₑ[σ] M') (χ : T →* T') (h : ∀ g, χ (ρ g) = ρ' (σ g
   Quotient.lift (fun p ↦ mk ρ' (f p.1) (χ p.2)) fun p q hpq ↦ by
     obtain ⟨g, rfl⟩ := orbitRel_apply.1 hpq
     refine mk_eq_mk_iff.2 ⟨σ g, (map_smulₛₗ f g q.1).symm, ?_⟩
-    exact (congrArg (· * χ q.2) (h g).symm).trans (map_mul χ (ρ g) q.2).symm
+    exact ((congrArg (· * χ q.2) (h g).symm).trans (map_mul χ (ρ g) q.2).symm).trans
+      (congrArg χ (leftThrough_smul_def ρ g q.2).symm)
 
 variable (f : M →ₑ[σ] M') (χ : T →* T') (h : ∀ g, χ (ρ g) = ρ' (σ g))
 
@@ -335,12 +359,14 @@ theorem map_mk (x : M) (t : T) : map f χ h (mk ρ x t) = mk ρ' (f x) (χ t) :=
 
 omit [TopologicalSpace M] [TopologicalSpace T] in
 /-- The induced map is equivariant along `χ` for the right actions. -/
+@[simp]
 theorem map_op_smul (s : T) (p : OrbitExtension ρ M) :
     map f χ h (op s • p) = op (χ s) • map f χ h p := by
   induction p with | mk x t => simp
 
 omit [TopologicalSpace M] [TopologicalSpace T] in
 /-- The induced map covers the map of orbit spaces induced by `f`. -/
+@[simp]
 theorem proj_map (p : OrbitExtension ρ M) :
     proj ρ' M' (map f χ h p) = f.orbitRelQuotientMap (proj ρ M p) := by
   induction p with | mk x t => simp
@@ -377,68 +403,68 @@ end Map
 variable [IsTopologicalGroup T] [ContinuousConstSMul G M] {W : Set (orbitRel.Quotient G M)}
   {u : M → T}
 
-/-- The fibre coordinate `[x, t] ↦ (u x)⁻¹ * t` given by a map `u`, read on a representative. -/
-private def coord (u : M → T) (p : OrbitExtension ρ M) : T :=
-  (u (exists_mk_eq p).choose.1)⁻¹ * (exists_mk_eq p).choose.2
+variable (ρ) in
+/-- The local section `[x] ↦ [x, u x]` of the projection given by a map `u`, read on a
+representative. -/
+private def localSection (u : M → T) (q : orbitRel.Quotient G M) : OrbitExtension ρ M :=
+  mk ρ q.out (u q.out)
 
 omit [TopologicalSpace M] [TopologicalSpace T] [IsTopologicalGroup T] [ContinuousConstSMul G M] in
-private theorem coord_mk
+private theorem proj_localSection (q : orbitRel.Quotient G M) : proj ρ M (localSection ρ u q) = q :=
+  (proj_mk _ _).trans q.out_eq
+
+omit [TopologicalSpace M] [TopologicalSpace T] [IsTopologicalGroup T] [ContinuousConstSMul G M] in
+private theorem localSection_mk
     (hu : ∀ (g : G) (x : M), Quotient.mk (orbitRel G M) x ∈ W → u (g • x) = ρ g * u x) {x : M}
-    (hx : Quotient.mk (orbitRel G M) x ∈ W) (t : T) : coord u (mk ρ x t) = (u x)⁻¹ * t := by
-  obtain ⟨g, hg, hg'⟩ := mk_eq_mk_iff.1 (exists_mk_eq (mk ρ x t)).choose_spec
-  rw [coord, ← hg, ← hg', hu g x hx, mul_inv_rev, mul_assoc, inv_mul_cancel_left]
+    (hx : Quotient.mk (orbitRel G M) x ∈ W) :
+    localSection ρ u (Quotient.mk (orbitRel G M) x) = mk ρ x (u x) := by
+  obtain ⟨g, hg⟩ := orbitRel_apply.1 (Quotient.mk_out (s := orbitRel G M) x)
+  rw [localSection, ← hg]
+  simp only [hu g x hx, mk_smul]
 
 omit [TopologicalSpace M] [TopologicalSpace T] [IsTopologicalGroup T] [ContinuousConstSMul G M] in
-private theorem mk_out_eq
+/-- The right action of `T` is free along the local section given by an equivariant map. -/
+private theorem eq_one_of_op_smul_localSection_eq
+    (hu : ∀ (g : G) (x : M), Quotient.mk (orbitRel G M) x ∈ W → u (g • x) = ρ g * u x)
+    (q : orbitRel.Quotient G M) (hq : q ∈ W) (s : T)
+    (hs : op s • localSection ρ u q = localSection ρ u q) : s = 1 := by
+  obtain ⟨x, rfl⟩ := Quotient.mk_surjective q
+  rw [localSection_mk hu hq, op_smul_mk, mk_eq_mk_iff] at hs
+  obtain ⟨g, hgx, hg⟩ := hs
+  rwa [← hu g x hq, hgx, left_eq_mul] at hg
+
+omit [TopologicalSpace M] [TopologicalSpace T] [IsTopologicalGroup T] [ContinuousConstSMul G M] in
+private theorem sectionCoord_mk
     (hu : ∀ (g : G) (x : M), Quotient.mk (orbitRel G M) x ∈ W → u (g • x) = ρ g * u x) {x : M}
     (hx : Quotient.mk (orbitRel G M) x ∈ W) (t : T) :
-    mk ρ (Quotient.mk (orbitRel G M) x).out (u (Quotient.mk (orbitRel G M) x).out * t) =
-      mk ρ x (u x * t) := by
-  obtain ⟨g, hg⟩ := orbitRel_apply.1 (Quotient.mk_out (s := orbitRel G M) x)
-  rw [← hg]
-  simp only [hu g x hx, mul_assoc, mk_smul]
+    PrincipalBundle.sectionCoord (U := W) proj_eq_proj_iff
+      (fun q _ ↦ proj_localSection (u := u) q) (mk ρ x t) = (u x)⁻¹ * t := by
+  have := PrincipalBundle.sectionCoord_op_smul_section proj_eq_proj_iff
+    (eq_one_of_op_smul_localSection_eq hu) (fun q _ ↦ proj_localSection q) hx ((u x)⁻¹ * t)
+  rwa [localSection_mk hu hx, op_smul_mk, mul_inv_cancel_left] at this
 
 /-- **The trivialization given by an equivariant map.** Let `W` be an open set of orbits and `u` a
 map to `T`, continuous and with `u (g • x) = ρ g * u x` over `W`. Then `[x, t] ↦ ([x], (u x)⁻¹ * t)`
-trivializes `M ×_ρ T → M / G` over `W`, with inverse `([x], t) ↦ [x, u x * t]`. -/
+trivializes `M ×_ρ T → M / G` over `W`, with inverse `([x], t) ↦ [x, u x * t]`. It is the
+trivialization given by the local section `[x] ↦ [x, u x]`. -/
 def trivialization (hW : IsOpen W) (hu : ContinuousOn u (Quotient.mk (orbitRel G M) ⁻¹' W))
     (hu_smul : ∀ (g : G) (x : M), Quotient.mk (orbitRel G M) x ∈ W → u (g • x) = ρ g * u x) :
-    Bundle.Trivialization T (proj ρ M) where
-  toFun p := (proj ρ M p, coord u p)
-  invFun q := mk ρ q.1.out (u q.1.out * q.2)
-  source := proj ρ M ⁻¹' W
-  target := W ×ˢ univ
-  map_source' _ hp := ⟨hp, mem_univ _⟩
-  map_target' q hq := by simpa using hq.1
-  left_inv' p hp := by
-    induction p with | mk x t =>
-    rw [mem_preimage, proj_mk] at hp
-    rw [coord_mk hu_smul hp, proj_mk, mk_out_eq hu_smul hp, mul_inv_cancel_left]
-  right_inv' := by
-    rintro ⟨q, t⟩ ⟨hq, -⟩
-    obtain ⟨x, rfl⟩ := Quotient.mk_surjective q
-    simp only [mk_out_eq hu_smul hq, coord_mk hu_smul hq, proj_mk, inv_mul_cancel_left]
-  open_source := hW.preimage continuous_proj
-  open_target := hW.prod isOpen_univ
-  continuousOn_toFun := by
-    refine continuous_proj.continuousOn.prodMk ?_
-    rw [isOpenQuotientMap_mk.isQuotientMap.continuousOn_isOpen_iff (hW.preimage continuous_proj)]
-    have hW (p : M × T) (hp : p ∈ (fun p : M × T ↦ mk ρ p.1 p.2) ⁻¹' (proj ρ M ⁻¹' W)) :
-        Quotient.mk (orbitRel G M) p.1 ∈ W := proj_mk (ρ := ρ) p.1 p.2 ▸ hp
-    exact ((hu.comp continuousOn_fst hW).inv.mul continuousOn_snd).congr
-      fun p hp ↦ coord_mk hu_smul (hW p hp) p.2
-  continuousOn_invFun := by
-    have hq : IsOpenQuotientMap (Prod.map (Quotient.mk (orbitRel G M)) (id : T → T)) :=
-      isOpenQuotientMap_quotientMk.prodMap .id
-    rw [hq.isQuotientMap.continuousOn_isOpen_iff (hW.prod isOpen_univ)]
-    refine (continuous_mk.comp_continuousOn (continuousOn_fst.prodMk
-      ((hu.comp continuousOn_fst fun _ ↦ And.left).mul continuousOn_snd))).congr
-        fun p hp ↦ mk_out_eq hu_smul hp.1 p.2
-  baseSet := W
-  open_baseSet := hW
-  source_eq := rfl
-  target_eq := rfl
-  proj_toFun _ _ := rfl
+    Bundle.Trivialization T (proj ρ M) :=
+  continuous_proj.actionTrivializationOfSection proj_eq_proj_iff hW
+    (eq_one_of_op_smul_localSection_eq hu_smul) (fun q _ ↦ proj_localSection q)
+    (by
+      rw [isOpenQuotientMap_mk.isQuotientMap.continuousOn_isOpen_iff (hW.preimage continuous_proj)]
+      have hW (p : M × T) (hp : p ∈ (fun p : M × T ↦ mk ρ p.1 p.2) ⁻¹' (proj ρ M ⁻¹' W)) :
+          Quotient.mk (orbitRel G M) p.1 ∈ W := proj_mk (ρ := ρ) p.1 p.2 ▸ hp
+      exact ((hu.comp continuousOn_fst hW).inv.mul continuousOn_snd).congr
+        fun p hp ↦ sectionCoord_mk hu_smul (hW p hp) p.2)
+    (by
+      have hq : IsOpenQuotientMap (Prod.map (Quotient.mk (orbitRel G M)) (id : T → T)) :=
+        isOpenQuotientMap_quotientMk.prodMap .id
+      rw [hq.isQuotientMap.continuousOn_isOpen_iff (hW.prod isOpen_univ)]
+      refine (continuous_mk.comp_continuousOn (continuousOn_fst.prodMk
+        ((hu.comp continuousOn_fst fun _ ↦ And.left).mul continuousOn_snd))).congr fun p hp ↦ ?_
+      exact (congrArg (op p.2 • ·) (localSection_mk hu_smul hp.1)).trans (op_smul_mk _ _ _))
 
 section Trivialization
 
@@ -447,26 +473,28 @@ variable (hW : IsOpen W) (hu : ContinuousOn u (Quotient.mk (orbitRel G M) ⁻¹'
 
 @[simp]
 theorem trivialization_baseSet : (trivialization hW hu hu_smul).baseSet = W :=
-  (rfl)
+  continuous_proj.baseSet_actionTrivializationOfSection ..
 
 /-- Over `W`, the trivialization given by `u` sends `[x, t]` to `([x], (u x)⁻¹ * t)`. -/
 theorem trivialization_mk {x : M} (hx : Quotient.mk (orbitRel G M) x ∈ W) (t : T) :
     trivialization hW hu hu_smul (mk ρ x t) = (Quotient.mk (orbitRel G M) x, (u x)⁻¹ * t) :=
-  Prod.ext (proj_mk x t) (coord_mk hu_smul hx t)
+  (continuous_proj.actionTrivializationOfSection_apply ..).trans <|
+    Prod.ext (proj_mk x t) (sectionCoord_mk hu_smul hx t)
 
 /-- Over `W`, the inverse of the trivialization given by `u` sends `([x], t)` to `[x, u x * t]`. -/
 theorem trivialization_symm_apply {x : M} (hx : Quotient.mk (orbitRel G M) x ∈ W) (t : T) :
     (trivialization hW hu hu_smul).toOpenPartialHomeomorph.symm (Quotient.mk (orbitRel G M) x, t) =
       mk ρ x (u x * t) :=
-  mk_out_eq hu_smul hx t
+  (continuous_proj.actionTrivializationOfSection_symm_apply _ _ _ _ _ _ hx).trans <|
+    (congrArg (op t • ·) (localSection_mk hu_smul hx)).trans (op_smul_mk _ _ _)
 
 /-- Over `W`, the trivialization given by `u` turns the right action of `T` into right
 multiplication. -/
 theorem trivialization_op_smul_snd {p : OrbitExtension ρ M} (hp : proj ρ M p ∈ W) (s : T) :
     (trivialization hW hu hu_smul (op s • p)).2 = (trivialization hW hu hu_smul p).2 * s := by
-  induction p with | mk x t =>
-  rw [proj_mk] at hp
-  rw [op_smul_mk, trivialization_mk hW hu hu_smul hp, trivialization_mk hW hu hu_smul hp, mul_assoc]
+  simp only [trivialization, Continuous.actionTrivializationOfSection_apply]
+  exact PrincipalBundle.sectionCoord_op_smul proj_eq_proj_iff
+    (eq_one_of_op_smul_localSection_eq hu_smul) _ hp s
 
 end Trivialization
 
@@ -486,13 +514,13 @@ variable (h : HasLocalEquivariantMaps M ρ)
 
 /-- The atlas of `M ×_ρ T → M / G` consisting of the trivializations given by all local equivariant
 maps. -/
-def atlas : MapFiber.Atlas T (proj ρ M) :=
+private def atlas : MapFiber.Atlas T (proj ρ M) :=
   .ofSet {e | ∃ (W : Set (orbitRel.Quotient G M)) (u : M → T) (hW : IsOpen W)
       (hu : ContinuousOn u (Quotient.mk (orbitRel G M) ⁻¹' W))
       (hu_smul : ∀ (g : G) (x : M), Quotient.mk (orbitRel G M) x ∈ W → u (g • x) = ρ g * u x),
       trivialization hW hu hu_smul = e} fun q ↦
     let ⟨W, hW, hq, u, hu, hu_smul⟩ := h q
-    ⟨_, ⟨W, u, hW, hu, hu_smul, rfl⟩, hq⟩
+    ⟨_, ⟨W, u, hW, hu, hu_smul, rfl⟩, (trivialization_baseSet hW hu hu_smul).symm ▸ hq⟩
 
 /-- **The fibre bundle `M ×_ρ T → M / G`**, when `M` has local equivariant maps to `T`. Its total
 space is `OrbitExtension ρ M` with its quotient topology. -/
@@ -526,7 +554,7 @@ theorem principalBundle :
   (atlas h).principalBundle proj_smul <| by
     rw [atlas, MapFiber.Atlas.charts_ofSet]
     rintro _ ⟨W, u, hW, hu, hu_smul, rfl⟩ p hp s
-    exact trivialization_op_smul_snd hW hu hu_smul hp s
+    exact trivialization_op_smul_snd hW hu hu_smul (trivialization_baseSet hW hu hu_smul ▸ hp) s
 
 end OrbitExtension
 

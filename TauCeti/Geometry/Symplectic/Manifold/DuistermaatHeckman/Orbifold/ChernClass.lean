@@ -160,7 +160,7 @@ theorem borelAreaHom_gaussManinTransport_basicClass (hσ : σ.IsClosed)
   -- The action on the level over the regular value `c₀` is locally free, so it has a connection.
   obtain ⟨A, hAinv, hA⟩ :=
     exists_mpullback_smul_eq_mapCoeff_and_apply_fundamentalVectorField_eq_neg (I := I) (G := G)
-      (I' := I') (M := P₀) fun p ↦ h.isotropy_eq_bot_of_map_smul
+      (I' := I') (M := P₀) fun p ↦ h.isotropy_eq_bot_of_map_smul_of_differential_surjective
         ((hi₀.contMDiff p).mdifferentiableAt (by simp)) (hi₀G · p) (hreg _ (by
           rw [mem_singleton_iff.1 (hi₀μ.subset (mem_range_self p))]
           exact left_mem_segment ℝ c₀ c₁))

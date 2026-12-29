@@ -93,7 +93,7 @@ theorem singularCohomologyMap_orbitRationalFirstChernClass_orbitRelFiber {χ : G
     TopCat.singularCohomologyMap (TopCat.ofHom
         ⟨φ.orbitRelQuotientMap, φ.continuous_orbitRelQuotientMap hφ⟩) 2
         (orbitRationalFirstChernClass M χ) =
-      TopCat.integralToRational _ 2
+      TopCat.singularCohomologyIntegralToRational _ 2
         (PrincipalBundle.characterFirstChernClass (orbitRelFiber G X) χ) := by
   let _ := orbitRelFiberBundle I G I' X
   have := principalBundle_orbitRelFiber (I := I) (G := G) (I' := I') (M := X)
@@ -132,7 +132,7 @@ theorem singularCohomologyMap_orbitProjContinuousMap_orbitRationalFirstChernClas
     haveI := principalBundle_orbitRelFiber (I := I) (G := G) (I' := J.prod I') (M := N × M)
     TopCat.singularCohomologyMap (TopCat.ofHom (BalancedProduct.orbitProjContinuousMap G N M)) 2
         (orbitRationalFirstChernClass M χ) =
-      TopCat.integralToRational _ 2
+      TopCat.singularCohomologyIntegralToRational _ 2
         (PrincipalBundle.characterFirstChernClass (orbitRelFiber G (N × M)) χ) := by
   have := ContMDiffSMul.continuousSMul (I := I) (I' := I') (G := G) (M := M) ∞
   obtain ⟨k, hk, hkχ⟩ := exists_ne_zero_forall_hasLocalEquivariantMaps_pow hfree
@@ -165,7 +165,7 @@ theorem singularKronecker_orbitRationalFirstChernClass_map_orbitProjContinuousMa
   have := ContMDiffSMul.continuousSMul (I := I) (I' := I') (G := G) (M := M) ∞
   let _ := orbitRelFiberBundle I G (J.prod I') (N × M)
   have := principalBundle_orbitRelFiber (I := I) (G := G) (I' := J.prod I') (M := N × M)
-  rw [← TopCat.singularKronecker_integralToRational,
+  rw [← TopCat.singularKronecker_singularCohomologyIntegralToRational,
     ← singularCohomologyMap_orbitProjContinuousMap_orbitRationalFirstChernClass J N hfree χ,
     TopCat.singularKronecker_naturality, ModuleCat.hom_comp, LinearMap.comp_apply]
 

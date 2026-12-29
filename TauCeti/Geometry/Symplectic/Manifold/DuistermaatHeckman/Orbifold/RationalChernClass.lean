@@ -9,9 +9,11 @@ public import TauCeti.Geometry.Manifold.GroupAction.BasicCohomology.RationalCher
 public import TauCeti.Geometry.Symplectic.Manifold.DuistermaatHeckman.Chamber.Transport
 public import TauCeti.Geometry.Symplectic.Manifold.DuistermaatHeckman.Orbifold.ChernClass
 import TauCeti.Geometry.Manifold.GroupAction.LocallyFree.Connection
-import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.Basic
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.LocallyFree
 import TauCeti.Geometry.Symplectic.Manifold.DuistermaatHeckman.Chamber.Trivialization
+import TauCeti.LinearAlgebra.Dual.Basis
+import TauCeti.Topology.Algebra.ProperAction.Basic
+import TauCeti.Topology.Maps.Proper.LocalAtTarget
 
 /-!
 # The Duistermaat–Heckman variation through the rational Chern classes of the reduced orbifold
@@ -78,7 +80,7 @@ variable {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensiona
   {G : Type} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G]
   [CompactSpace G]
   {F : Type} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
-  {K : Type} [TopologicalSpace K] {J : ModelWithCorners ℝ F K} [J.Boundaryless]
+  {K : Type} [TopologicalSpace K] {J : ModelWithCorners ℝ F K}
   {M : Type} [TopologicalSpace M] [ChartedSpace K M] [IsManifold J ∞ M] [T2Space M]
   [MulAction G M] [ContMDiffSMul I J ∞ G M]
   {σ : SmoothTwoForm J M} {μ : M → Module.Dual ℝ (GroupLieAlgebra I G)}
@@ -112,7 +114,7 @@ where `c₁(P₀; χ) ∈ H²(P₀ ⧸ G; ℚ)` is the rational first Chern clas
 `P₀ ×_χ ℂ` over the reduced space and `pr : (N × P₀) ⧸ G → P₀ ⧸ G` is the projection. -/
 theorem borelAreaHom_gaussManinTransport_basicClass_eq_sub_sum_orbitRationalFirstChernClass
     {P₁ : Type} [TopologicalSpace P₁] [ChartedSpace H₀ P₁] [IsManifold I₀ ∞ P₁] [MulAction G P₁]
-    [ContMDiffSMul I I₀ ∞ G P₁]
+    [ContMDiffSMul I I₀ ∞ G P₁] [BoundarylessManifold J M]
     (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G J M) μ)
     (hμG : ∀ (g : G) x, μ (g • x) = μ x) {κ : Type*}
     (b : Module.Basis κ ℝ (GroupLieAlgebra I G)) (hμp : IsProperMap fun x i ↦ μ x (b i))
@@ -156,7 +158,7 @@ theorem borelAreaHom_gaussManinTransport_basicClass_eq_sub_sum_orbitRationalFirs
   have := properSMul_of_compactSpace G N
   have : CompactSpace P₀ := hμp.compactSpace_of_isInducing_of_range_eq
     hi₀.isEmbedding.isInducing (hi₀μ.trans (b.preimage_singleton_eq_preimage_apply μ c₀))
-  have hfree (p : P₀) := h.isotropy_eq_bot_of_map_smul
+  have hfree (p : P₀) := h.isotropy_eq_bot_of_map_smul_of_differential_surjective
     ((hi₀.contMDiff p).mdifferentiableAt (by simp)) (hi₀G · p) (hreg _ (by
       rw [mem_singleton_iff.1 (hi₀μ.subset (mem_range_self p))]
       exact left_mem_segment ℝ c₀ c₁))
@@ -166,6 +168,8 @@ theorem borelAreaHom_gaussManinTransport_basicClass_eq_sub_sum_orbitRationalFirs
     Rat.cast_intCast]
 
 end SmoothTwoForm.IsMomentMap
+
+variable [J.Boundaryless]
 
 /-! ### Over a connected set of values -/
 
@@ -196,41 +200,6 @@ variable [CompactSpace P₀] {E' : Type} [NormedAddCommGroup E'] [NormedSpace �
   {ι : Type*} (s : Finset ι) (χ : ι → G →ₜ* Circle) (t : ι → ℝ)
   (hc : (LinearMap.toContinuousLinearMap (c₁ - c₀) : E →L[ℝ] ℝ) =
     ∑ i ∈ s, t i • (χ i).groupLieAlgebraWeight I)
-
-include hreg in
-omit [CompactSpace G] [I.Boundaryless] [CompactSpace P₀] in
-/-- The variation of the reduced classes along `Θ` for a connection form `A` on the level at `c₀`,
-without assuming the coadjoint action trivial: it is trivial if `P₀` is nonempty, and both sides
-vanish if `P₀` is empty. -/
-private theorem transport_basicClass_eq_add
-    (hcG : ∀ g : G, Lie.coadjointRepresentation ℝ I G g (c₁ - c₀) = c₁ - c₀)
-    {A : SmoothForm I₀ P₀ E 1}
-    (hAinv : ∀ g : G, SmoothForm.mpullback (fun p : P₀ ↦ g • p)
-        (ContMDiffSMul.contMDiff_const_smul (I := I) g) A =
-      SmoothForm.mapCoeff (F := E) (G := E) (Lie.adjointContinuousLinearMap (I := I) g) A)
-    (hA : ∀ p (ξ : GroupLieAlgebra I G), A.val p ![fundamentalVectorField I₀ ξ p] = -ξ) :
-    haveI := hi₀.isEmbedding.t2Space
-    hΘ.transport hu₀ hu₁ hi₀ hi₁ hi₀G hi₁G hi₀μ hi₁μ 2
-        (h.basicClass hσ hσinv hi₁.contMDiff hi₁G fun p ↦
-          mem_singleton_iff.1 (hi₁μ.subset (mem_range_self p))) =
-      h.basicClass hσ hσinv hi₀.contMDiff hi₀G
-          (fun p ↦ mem_singleton_iff.1 (hi₀μ.subset (mem_range_self p))) +
-        basicCohomology.curvaturePairing (c₁ - c₀) hcG A hAinv hA := by
-  obtain hP | ⟨⟨p⟩⟩ := isEmpty_or_nonempty P₀
-  · have : Subsingleton (basicCohomology I G I₀ P₀ 2) := ⟨fun x y ↦ by
-      obtain ⟨α, hα, hdα, rfl⟩ := basicCohomology.exists_mk_eq x
-      obtain ⟨β, hβ, hdβ, rfl⟩ := basicCohomology.exists_mk_eq y
-      obtain rfl : α = β := Subtype.ext (funext fun p ↦ hP.elim p)
-      rfl⟩
-    exact Subsingleton.elim _ _
-  · have hp : μ (i₀ p) = c₀ := mem_singleton_iff.1 (hi₀μ.subset (mem_range_self p))
-    -- Near `i₀ p`, the moment map takes values in `U`, over which it is invariant.
-    have hU : ∀ᶠ x in nhds (i₀ p), (fun i ↦ μ x (b i)) ∈ U :=
-      (h.contMDiff_components b).continuous.continuousAt.eventually_mem
-        (U.isOpen.mem_nhds (by simp only [hp, hu₀]; exact u₀.property))
-    exact hΘ.transport_basicClass hu₀ hu₁ hi₀ hi₁ hi₀G hi₁G hi₀μ hi₁μ h hσ hσinv
-      (fun g ↦ h.coadjointRepresentation_eq_self_of_differential_surjective (hσinv g)
-        (hU.mono fun x hx ↦ hΘ.apply_smul_of_mem hx g) (hreg _ hp)) hAinv hA
 
 include hreg hc
 
@@ -273,14 +242,15 @@ theorem borelAreaHom_transport_basicClass
   -- The action on the level over the regular value `c₀` is locally free, so it has a connection.
   obtain ⟨A, hAinv, hA⟩ :=
     exists_mpullback_smul_eq_mapCoeff_and_apply_fundamentalVectorField_eq_neg (I := I) (G := G)
-      (I' := I₀) (M := P₀) fun p ↦ h.isotropy_eq_bot_of_map_smul
+      (I' := I₀) (M := P₀) fun p ↦ h.isotropy_eq_bot_of_map_smul_of_differential_surjective
         ((hi₀.contMDiff p).mdifferentiableAt (by simp)) (hi₀G · p) (hreg _ (hμ₀ p))
-  rw [hΘ.transport_basicClass_eq_add hu₀ hu₁ hi₀ hi₁ hi₀G hi₁G hi₀μ hi₁μ h hreg hσ hσinv
-      (Lie.coadjointRepresentation_eq_self_of_eq_sum_groupLieAlgebraWeight hc) hAinv hA, map_add,
-    add_apply,
+  rw [hΘ.transport_basicClass_of_differential_surjective hu₀ hu₁ hi₀ hi₁ hi₀G hi₁G hi₀μ hi₁μ h
+      hreg hσ hσinv (Lie.coadjointRepresentation_eq_self_of_eq_sum_groupLieAlgebraWeight hc) hAinv
+      hA, map_add, add_apply,
     basicCohomology.borelAreaHom_curvaturePairing_eq_orbitRationalFirstChernClass J' N hAinv hA s χ
       t hc z, sub_eq_add_neg]
 
+omit [CompactSpace P₀] in
 /-- **The rational Chern classes of the reduced orbifold determine the transported reduced class.**
 In the setting of `TauCeti.IsLevelTrivialization.borelAreaHom_transport_basicClass`, let `N` be
 nonempty with `H¹(N) = 0`. Then the transport over `U` of the reduced class at `c₁` is the only
@@ -288,7 +258,8 @@ basic class `a` of degree two on `P₀` with
 
 `∫_z a = ∫_z [i₀^* σ] - 2π ∑ᵢ tᵢ ⟨c₁(P₀; χᵢ), pr_* z⟩`
 
-for every `z ∈ H₂((N × P₀) ⧸ G; ℤ)`. -/
+for every `z ∈ H₂((N × P₀) ⧸ G; ℤ)`. The level `P₀` is compact because `N` is nonempty and
+`(N × P₀) ⧸ G` is compact. -/
 theorem eq_transport_basicClass_iff [Nonempty N] [Subsingleton (deRhamCohomology J' N 1)]
     (a : basicCohomology I G I₀ P₀ 2) :
     haveI := hi₀.isEmbedding.t2Space
@@ -314,6 +285,10 @@ theorem eq_transport_basicClass_iff [Nonempty N] [Subsingleton (deRhamCohomology
   have := ContMDiffSMul.continuousSMul (I := I) (I' := I₀) (G := G) (M := P₀) ∞
   have := ContMDiffSMul.continuousSMul (I := I) (I' := J') (G := G) (M := N) ∞
   have := properSMul_of_compactSpace G N
+  -- The orbit map of a compact group is proper, so `N × P₀` is compact, and hence so is `P₀`.
+  have : CompactSpace (N × P₀) := MulAction.isProperMap_quotientMk_of_compactSpace (G := G)
+    |>.compactSpace
+  have : CompactSpace P₀ := Prod.snd_surjective (α := N).compactSpace continuous_snd
   have hT := hΘ.borelAreaHom_transport_basicClass J' N hu₀ hu₁ hi₀ hi₁ hi₀G hi₁G hi₀μ hi₁μ h
     hreg hσ hσinv s χ t hc
   refine ⟨fun ha z ↦ ha ▸ hT z, fun ha ↦
@@ -384,19 +359,9 @@ theorem exists_borelAreaHom_basicClass_slice_eq_sub_sum_orbitRationalFirstChernC
   have := properSMul_of_compactSpace G N
   have := ContMDiffSMul.continuousSMul (I := I) (I' := J) (G := G) (M := M) ∞
   -- The level at `c₀` is compact, because the moment map is proper over the chamber.
-  have hp₀ (p : P₀) : (fun i ↦ μ (i₀ p) (b i)) = u₀ := funext fun i ↦ by
-    rw [mem_singleton_iff.1 (hi₀μ.subset (mem_range_self p)), hu₀]
-  have hpU (p : P₀) : i₀ p ∈ (fun x i ↦ μ x (b i)) ⁻¹' (U : Set (κ → ℝ)) := by
-    rw [mem_preimage, hp₀]
-    exact u₀.property
-  have : CompactSpace P₀ := by
-    refine hμp.compactSpace_of_isInducing_of_range_eq (y := u₀)
-      (hi₀.isEmbedding.isInducing.codRestrict hpU) (Subset.antisymm ?_ fun x hx ↦ ?_)
-    · rintro _ ⟨p, rfl⟩
-      exact Subtype.ext (hp₀ p)
-    · obtain ⟨p, hp⟩ := hi₀μ.superset (b.ext fun i ↦
-        (congrFun (congrArg Subtype.val hx) i).trans (hu₀ i).symm : μ x = c₀)
-      exact ⟨p, Subtype.ext hp⟩
+  have : CompactSpace P₀ := hμp.compactSpace_of_isInducing_of_restrictPreimage
+    hi₀.isEmbedding.isInducing u₀.property
+    (by rw [hi₀μ, b.preimage_singleton_eq_preimage_apply, funext hu₀])
   obtain ⟨Θ, hΘ, hΘ₀⟩ := h.exists_isLevelTrivialization_of_contractibleSpace hμG b hμp hreg hu₀ hi₀
     hi₀μ hi₀G
   obtain rfl : (fun p ↦ Θ (p, u₀)) = i₀ := funext hΘ₀

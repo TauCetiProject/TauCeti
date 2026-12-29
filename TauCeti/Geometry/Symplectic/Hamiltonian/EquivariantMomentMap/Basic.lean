@@ -387,8 +387,7 @@ theorem mfderiv_momentDefect_apply_eq_zero
 
 /-- **An invariant moment map with a regular point forces the coadjoint action to be trivial.** If
 `g` acts by a symplectomorphism, `μ (g • y) = μ y` for `y` near `x`, and the differential of the
-moment map `μ` at `x` is surjective onto `𝔤*`, then `Ad*_g` is the identity: the components of the
-defect are `μ_ξ - μ_{Ad_{g⁻¹} ξ}` near `x`, and their differentials at `x` vanish. -/
+moment map `μ` at `x` is surjective onto `𝔤*`, then `Ad*_g` is the identity. -/
 theorem coadjointRepresentation_eq_self_of_differential_surjective
     (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ) {g : G}
     (hg : SmoothForm.mpullback (fun x : M ↦ g • x) (ContMDiffSMul.contMDiff_const_smul (I := I) g)
@@ -397,14 +396,15 @@ theorem coadjointRepresentation_eq_self_of_differential_surjective
     Lie.coadjointRepresentation ℝ I G g ν = ν := by
   obtain ⟨v, rfl⟩ := hx ν
   ext ξ
+  -- Near `x`, the components of the defect are `μ_ξ - μ_{Ad_{g⁻¹} ξ}`, and their differentials at
+  -- `x` vanish.
   have hloc : (fun y ↦ momentDefect μ g y ξ) =ᶠ[nhds x]
       fun y ↦ μ y (ξ - Lie.adjointContinuousLinearMap (I := I) g⁻¹ ξ) := by
     filter_upwards [hμ] with y hy
     rw [momentDefect_def, hy, LinearMap.sub_apply, Lie.coadjointRepresentation_apply, map_sub]
   have hv : h.differential x v (ξ - Lie.adjointContinuousLinearMap (I := I) g⁻¹ ξ) = 0 := by
     rw [h.differential_apply, ← hloc.mvfderiv_eq,
-      mvfderiv_eq_zero_iff.2 (h.mfderiv_momentDefect_apply_eq_zero hg ξ x)]
-    rfl
+      mvfderiv_eq_zero_iff.2 (h.mfderiv_momentDefect_apply_eq_zero hg ξ x), zero_apply]
   rw [map_sub, sub_eq_zero] at hv
   rw [Lie.coadjointRepresentation_apply]
   exact hv.symm
