@@ -8,6 +8,8 @@ module
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.Basic
 public import TauCeti.Topology.Connected.FiniteComponents
 import Mathlib.Analysis.Normed.Module.Convex
+import TauCeti.Topology.Connected.Basic
+import TauCeti.Topology.ConnectedComponents
 import TauCeti.Topology.MetricSpace.Bounded
 
 /-!
@@ -43,6 +45,9 @@ a Lipschitz domain at the origin, where the discs accumulate.
   has finitely many connected components.
 * `Set.IsLipschitzDomain.finite_connectedComponents_of_isBounded`: so does a bounded Lipschitz
   domain in a proper space.
+* `Set.IsLipschitzDomain.isPreconnected_of_isPreconnected_frontier`,
+  `Set.IsLipschitzDomain.isPreconnected_compl_closure`: a Lipschitz domain with connected boundary
+  is connected, and so is its exterior.
 -/
 
 public section
@@ -149,5 +154,27 @@ as `ℝⁿ`. -/
 theorem finite_connectedComponents_of_isBounded [ProperSpace F] (hΩ : Ω.IsLipschitzDomain E)
     (hb : Bornology.IsBounded Ω) : Finite (ConnectedComponents Ω) :=
   hΩ.finite_connectedComponents hb.isCompact_frontier
+
+/-- **A Lipschitz domain with connected boundary is connected.** The closure of `Ω` is the
+complement of the exterior, an open set with the same frontier, so it is preconnected; and `Ω` is
+connected near each of its frontier points.
+
+The disc without a diameter has connected boundary and two components; it is not a Lipschitz domain,
+since it lies on both sides of the diameter. -/
+theorem isPreconnected_of_isPreconnected_frontier (hΩ : Ω.IsLipschitzDomain E)
+    (hf : IsPreconnected (frontier Ω)) : IsPreconnected Ω := by
+  have hcl : IsPreconnected (closure Ω) := by
+    rw [← compl_compl (closure Ω)]
+    exact isPreconnected_compl_of_isPreconnected_frontier isClosed_closure.isOpen_compl
+      (by rwa [frontier_compl, hΩ.frontier_closure])
+  exact hcl.of_subset_closure_of_isPreconnected_inter subset_closure Subset.rfl fun x hx ↦
+    hΩ.exists_mem_nhds_isPreconnected_inter (hΩ.isOpen.frontier_eq ▸ hx)
+
+/-- **The exterior of a Lipschitz domain with connected boundary is connected.** For an annulus,
+whose boundary is disconnected, it is not. -/
+theorem isPreconnected_compl_closure (hΩ : Ω.IsLipschitzDomain E)
+    (hf : IsPreconnected (frontier Ω)) : IsPreconnected (closure Ω)ᶜ :=
+  hΩ.compl_closure.isPreconnected_of_isPreconnected_frontier
+    (by rwa [frontier_compl, hΩ.frontier_closure])
 
 end Set.IsLipschitzDomain

@@ -32,6 +32,7 @@ the cover glue the local constants; boundary points far apart are handled by `�
 
 * `Set.IsC2Domain.exists_forall_mem_ball_abs_inner_outerUnitNormal_le`: the two estimates near
   any point, for boundary points of a `C²` domain.
+* `Set.IsC2Domain.exists_ball_subset`: the interior ball condition.
 * `Set.IsC2Domain.exists_abs_inner_outerUnitNormal_le_of_isCompact_frontier`: the two estimates
   on the whole boundary of a `C²` domain with compact boundary.
 * `Set.IsC2Domain.exists_abs_inner_outerUnitNormal_le`: the two estimates on the whole boundary of
@@ -116,6 +117,21 @@ theorem exists_forall_mem_ball_abs_inner_outerUnitNormal_le [CompleteSpace E]
     refine (hK.norm_normalize_toLp_neg_one_gradient_sub_le hwx hwy).trans ?_
     rw [← WithLp.sub_snd]
     exact mul_le_mul_of_nonneg_left (WithLp.norm_snd_le (x := e x - e y)) (by positivity)
+
+/-- **The interior ball condition**: at every boundary point `x` of a `C²` domain `Ω` some open ball
+touching the boundary at `x`, with centre `x - R ν(x)` on the inner normal, lies in `Ω`. Applied to
+the exterior (`Set.IsC2Domain.compl_closure`) it gives the exterior ball. -/
+theorem exists_ball_subset [CompleteSpace E] {Ω : Set (WithLp 2 (ℝ × E))} (hΩ : Ω.IsC2Domain)
+    {x : WithLp 2 (ℝ × E)} (hx : x ∈ frontier Ω) :
+    ∃ R > 0, ball (x - R • Ω.outerUnitNormal x) R ⊆ Ω := by
+  obtain ⟨r, hr, L, hL, h⟩ := hΩ.exists_forall_mem_ball_abs_inner_outerUnitNormal_le x
+  refine ⟨min (r / 2) (1 / (2 * (L + 1))), by positivity,
+    (hΩ.isOuterUnitNormalAt_outerUnitNormal hx).ball_subset (r := r) (L := L)
+      (fun y hy ↦ (le_abs_self _).trans (h x ⟨hx, mem_ball_self hr⟩ y hy).1) ?_ ?_⟩
+  · linarith [min_le_left (r / 2) (1 / (2 * (L + 1)))]
+  · have h1 := (le_div_iff₀ (by positivity)).1 (min_le_right (r / 2) (1 / (2 * (L + 1))))
+    have h2 : 0 < min (r / 2) (1 / (2 * (L + 1))) := by positivity
+    linarith
 
 /-- **Kress's normal estimates** on a compact boundary: if `Ω ⊆ ℝ × E` is a `C²` domain with
 compact frontier, there is a constant `L` such that `|⟪ν(x), x - y⟫| ≤ L ‖x - y‖²` and

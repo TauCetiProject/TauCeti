@@ -38,6 +38,8 @@ whose outer unit normal is radial (`TauCeti.outerUnitNormal_ball`).
 
 * `Set.IsC2Domain`: open sets with `C²` boundary charts.
 * `Set.IsC2Domain.isLipschitzDomainWith`: `C²` domains are Lipschitz domains.
+* `Set.IsC2Domain.compl_closure`, `Set.IsC2Domain.outerUnitNormal_compl_closure`: the exterior of a
+  `C²` domain is a `C²` domain, with the opposite normal.
 * `TauCeti.isOuterUnitNormalAt_iff_of_symm_mem_iff`: the outer unit normal in a `C¹` boundary chart.
 * `TauCeti.continuousOn_outerUnitNormal_of_symm_mem_iff`: it is continuous inside the chart.
 * `Set.IsC2Domain.isOuterUnitNormalAt`: existence, uniqueness and continuity of the outer unit
@@ -91,6 +93,16 @@ theorem IsC2Domain.isLipschitzDomainWith {Ω : Set (WithLp 2 (ℝ × E))} (hΩ :
   refine TauCeti.isLipschitzDomainWith_of_contDiffAt_fderiv_eq_zero hL fun x hx ↦ ?_
   obtain ⟨e, φ, a, b, hex, ha, hb, hφ0, hφ, hdφ, hgraph⟩ := hΩ.2 x hx
   exact ⟨e, φ, a, b, hex, ha, hb, hφ0, (hφ.of_le (by norm_num)).contDiffAt, hdφ, hgraph⟩
+
+/-- **The exterior of a `C²` domain is a `C²` domain**: reflecting the normal coordinate of a
+boundary chart with graph `φ` gives a boundary chart of the exterior with graph `-φ`. -/
+theorem IsC2Domain.compl_closure {Ω : Set (WithLp 2 (ℝ × E))} (hΩ : Ω.IsC2Domain) :
+    (closure Ω)ᶜ.IsC2Domain := by
+  refine ⟨isClosed_closure.isOpen_compl, fun x hx ↦ ?_⟩
+  rw [frontier_compl] at hx
+  obtain ⟨e, φ, a, b, hex, ha, hb, hφ0, hφ, hdφ, hgraph⟩ := hΩ.2 x (frontier_closure_subset hx)
+  exact ⟨_, fun y ↦ -φ y, a, b, by simp [hex], ha, hb, by simp [hφ0], hφ.neg, by simp [hdφ],
+    fun _ hz ↦ symm_mem_compl_closure_iff_of_symm_mem_iff hgraph hφ.continuous hz⟩
 
 end Set
 
@@ -249,6 +261,18 @@ theorem IsC2Domain.norm_outerUnitNormal (hΩ : Ω.IsC2Domain) (hx : x ∈ fronti
 theorem IsC2Domain.continuousOn_outerUnitNormal (hΩ : Ω.IsC2Domain) :
     ContinuousOn Ω.outerUnitNormal (frontier Ω) :=
   hΩ.isOuterUnitNormalAt.2
+
+/-- The outer unit normal of the exterior of a `C²` domain is the inner unit normal of the domain.
+Off the boundary both sides are `0`. -/
+theorem IsC2Domain.outerUnitNormal_compl_closure (hΩ : Ω.IsC2Domain) (x : WithLp 2 (ℝ × E)) :
+    (closure Ω)ᶜ.outerUnitNormal x = -Ω.outerUnitNormal x := by
+  by_cases hx : x ∈ frontier Ω
+  · exact (hΩ.compl_closure.eq_outerUnitNormal_of_isOuterUnitNormalAt
+      ((hΩ.isOuterUnitNormalAt_outerUnitNormal hx).compl_closure)).symm
+  · rw [outerUnitNormal_eq_zero_of_notMem_frontier hx, neg_zero,
+      outerUnitNormal_eq_zero_of_notMem_frontier]
+    rw [frontier_compl]
+    exact fun h ↦ hx (frontier_closure_subset h)
 
 end Set
 

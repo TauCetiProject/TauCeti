@@ -9,8 +9,10 @@ public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.Analysis.Normed.Affine.Isometry
 import Mathlib.Analysis.InnerProductSpace.Continuous
 import Mathlib.Analysis.InnerProductSpace.LinearMap
+import Mathlib.Analysis.Normed.Module.Convex
 import TauCeti.Analysis.Normed.Affine.Isometry.Basic
 import TauCeti.Topology.Algebra.Module.AddSMul
+import TauCeti.Topology.Frontier
 
 /-!
 # The pointwise outer unit normal of a set
@@ -49,6 +51,11 @@ charts. The outer unit normal of a ball at a point of its sphere is the radial u
   `Set.outerUnitNormal Ω x = 0` off it (`Set.outerUnitNormal_eq_zero_of_notMem_frontier`).
 * `Set.IsOuterUnitNormalAt.inner_eq_zero_of_tendsto`: an outer unit normal is orthogonal to the
   tangent vectors of the frontier.
+* `Set.IsOuterUnitNormalAt.eventually_sub_smul_mem_interior`: the points `x - t n` with `t > 0`
+  small are interior points.
+* `Set.IsOuterUnitNormalAt.compl_closure`: the outer unit normal of the exterior is the inner one.
+* `Set.IsOuterUnitNormalAt.ball_subset`: where the frontier leaves its tangent plane at most
+  quadratically, a set contains a ball touching the frontier.
 * `Set.IsOuterUnitNormalAt.eq_one_of_smul`: an outer unit normal is the only outer unit normal in
   its own direction.
 * `AffineIsometryEquiv.isOuterUnitNormalAt_preimage_iff`: transport by affine isometries.
@@ -157,6 +164,71 @@ theorem not_isOuterUnitNormalAt_neg (hn : Ω.IsOuterUnitNormalAt x n) :
     (hn.eventually_sub_smul_mem.and hn'.eventually_add_smul_notMem_closure).exists
   rw [smul_neg, ← sub_eq_add_neg] at hout
   exact hout (subset_closure hin)
+
+/-- For small `t > 0`, the point `x - t n` lies in the interior of `Ω`: it lies in `Ω`, and not on
+the frontier, to which `n` is orthogonal. -/
+theorem eventually_sub_smul_mem_interior (hn : Ω.IsOuterUnitNormalAt x n) :
+    ∀ᶠ t in 𝓝[>] (0 : ℝ), x - t • n ∈ interior Ω := by
+  have hsub : Tendsto (fun t : ℝ ↦ x - t • n) (𝓝[>] 0) (𝓝 x) :=
+    (Continuous.tendsto' (by fun_prop) 0 x (by simp)).mono_left nhdsWithin_le_nhds
+  have hfr := hsub.eventually (eventually_nhdsWithin_iff.1
+    (hn.tendsto_inner_div_norm.eventually_const_lt (neg_one_lt_zero (R := ℝ))))
+  filter_upwards [hfr, hn.eventually_sub_smul_mem, self_mem_nhdsWithin] with t ht hin (ht0 : 0 < t)
+  have hn0 : n ≠ 0 := norm_ne_zero_iff.1 (by simp [hn.norm_eq_one])
+  by_contra hint
+  -- On the frontier, the quotient `⟪n, y - x⟫ / ‖y - x‖` at `y = x - t n` would be `-1`.
+  have h := ht ⟨⟨subset_closure hin, hint⟩, by simp [ht0.ne', hn0]⟩
+  rw [sub_sub_cancel_left, inner_neg_right, real_inner_smul_right, real_inner_self_eq_norm_sq,
+    norm_neg, norm_smul, hn.norm_eq_one, Real.norm_of_nonneg ht0.le, one_pow, mul_one, neg_div,
+    div_self ht0.ne'] at h
+  exact lt_irrefl _ h
+
+/-- **The outer unit normal of the exterior is the inner unit normal**: if `n` is an outer unit
+normal of `Ω` at `x`, then `-n` is an outer unit normal of `(closure Ω)ᶜ` at `x`. -/
+theorem compl_closure (hn : Ω.IsOuterUnitNormalAt x n) :
+    (closure Ω)ᶜ.IsOuterUnitNormalAt x (-n) := by
+  refine ⟨by rw [norm_neg, hn.norm_eq_one], ?_, ?_⟩
+  · filter_upwards [hn.eventually_add_smul_notMem_closure, hn.eventually_sub_smul_mem_interior]
+      with t hout hin
+    rw [smul_neg, sub_neg_eq_add, ← sub_eq_add_neg, closure_compl, notMem_compl_iff]
+    exact ⟨hout, interior_mono subset_closure hin⟩
+  · have hsub : frontier (closure Ω)ᶜ \ {x} ⊆ frontier Ω \ {x} := by
+      rw [frontier_compl]
+      exact sdiff_subset_sdiff_left frontier_closure_subset
+    simpa [neg_div] using (hn.tendsto_inner_div_norm.mono_left (nhdsWithin_mono x hsub)).neg
+
+/-- **The interior ball at a frontier point.** Let `n` be an outer unit normal of `Ω` at `x`, and
+suppose that near `x` the frontier leaves the tangent plane towards `Ω` at most quadratically:
+`⟪n, x - y⟫ ≤ L ‖x - y‖²` for `y ∈ frontier Ω` with `‖x - y‖ < r`. Then for `2 R ≤ r` and
+`2 R L ≤ 1` the open ball of radius `R` which touches the frontier at `x` from the inside, centred
+at `x - R n`, lies in `Ω`. -/
+theorem ball_subset {r L R : ℝ} (hn : Ω.IsOuterUnitNormalAt x n)
+    (h : ∀ y ∈ frontier Ω ∩ Metric.ball x r, ⟪n, x - y⟫ ≤ L * ‖x - y‖ ^ 2) (hr : 2 * R ≤ r)
+    (hL : 2 * R * L ≤ 1) : Metric.ball (x - R • n) R ⊆ Ω := by
+  rcases le_or_gt R 0 with hR | hR
+  · simp [Metric.ball_eq_empty.2 hR]
+  refine (convex_ball _ _).isPreconnected.subset_of_disjoint_frontier
+    (disjoint_left.2 fun y hy hyΩ ↦ ?_) ?_
+  · -- A frontier point `y` of the ball has `‖x - y‖² < 2 R ⟪n, x - y⟫ ≤ 2 R L ‖x - y‖²`.
+    rw [mem_ball_iff_norm'] at hy
+    have hxy : ‖x - y‖ < r := by
+      have := norm_add_le (x - R • n - y) (R • n)
+      rw [norm_smul, hn.norm_eq_one, Real.norm_of_nonneg hR.le,
+        show x - R • n - y + R • n = x - y by abel] at this
+      linarith
+    have hexp : ‖x - R • n - y‖ ^ 2 = ‖x - y‖ ^ 2 - 2 * (R * ⟪n, x - y⟫) + R ^ 2 := by
+      rw [sub_right_comm, norm_sub_sq_real, real_inner_smul_right, norm_smul, hn.norm_eq_one,
+        Real.norm_of_nonneg hR.le, mul_one, real_inner_comm]
+    have hlt : ‖x - R • n - y‖ ^ 2 < R ^ 2 := by gcongr
+    have hle := h y ⟨hyΩ, by rwa [mem_ball_iff_norm']⟩
+    nlinarith [sq_nonneg ‖x - y‖]
+  · -- The ball meets `Ω` in the points `x - t n` with `t` small.
+    obtain ⟨t, ht, ht0, htR⟩ := (hn.eventually_sub_smul_mem.and
+      (Ioo_mem_nhdsGT hR)).exists
+    refine ⟨x - t • n, ?_, ht⟩
+    rw [mem_ball_iff_norm, show x - t • n - (x - R • n) = (R - t) • n by module, norm_smul,
+      hn.norm_eq_one, Real.norm_of_nonneg (by linarith)]
+    linarith
 
 /-- **An outer unit normal is the only one in its direction**: if `a • n` is also an outer unit
 normal, then `a = 1`. Indeed `|a| = 1`, and `a = -1` is excluded by

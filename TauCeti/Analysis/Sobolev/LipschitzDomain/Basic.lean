@@ -67,6 +67,9 @@ support-containment lemmas provide the shared geometry for chart trace and exten
   inside a chart cylinder is the strict epigraph near every point of the chart.
 * `Set.apply_fst_eq_of_mem_frontier_of_symm_mem_iff`: inside a chart with a continuous graph, the
   boundary lies on the graph.
+* `Set.mem_closure_iff_of_symm_mem_iff`, `Set.symm_mem_compl_closure_iff_of_symm_mem_iff`: inside
+  such a chart the closure is the region on or above the graph, and the exterior is the region above
+  the negated graph once the normal coordinate is reflected.
 * `Set.IsLipschitzDomain.finiteDimensional_of_isCompact_frontier`: a nonempty compact Lipschitz
   boundary forces the model space to be finite-dimensional.
 * `Set.IsLipschitzDomain.discreteTopology_frontier`: the frontier of a one-dimensional Lipschitz
@@ -313,6 +316,55 @@ theorem apply_fst_eq_of_mem_frontier_of_symm_mem_iff {Ω : Set F} {y : F} (hyΩ 
   fst_eq_of_mem_frontier_of_eventually_mem_iff hφ.continuousAt
     (eventually_mem_iff_lt_fst_of_symm_mem_iff hΩ hy) hyΩ
 
+/-- **The closure in a chart with a continuous graph.** In a chart `e` in which, inside the normal
+cylinder of radii `a` and `b`, `Ω` is the region above the graph of a continuous `φ`, a point `y`
+of the chart lies in the closure of `Ω` exactly when it lies on or above the graph. -/
+theorem mem_closure_iff_of_symm_mem_iff {Ω : Set F} {y : F}
+    {e : F ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E)} {φ : E → ℝ} {a b : ℝ}
+    (hΩ : ∀ z ∈ normalCylinder a b, (e.symm z ∈ Ω ↔ φ z.snd < z.fst)) (hφ : Continuous φ)
+    (hy : e y ∈ normalCylinder a b) : y ∈ closure Ω ↔ φ (e y).snd ≤ (e y).fst := by
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · rw [closure_eq_self_union_frontier] at h
+    rcases h with h | h
+    · exact ((hΩ _ hy).1 (by rwa [e.symm_apply_apply])).le
+    · exact (apply_fst_eq_of_mem_frontier_of_symm_mem_iff h hΩ hφ hy).ge
+  · -- Moving up from `e y` enters the region above the graph at once.
+    have hc : Tendsto (fun t : ℝ ↦ e y + t • WithLp.toLp 2 ((1 : ℝ), (0 : E))) (𝓝[>] 0)
+        (𝓝 (e y)) :=
+      (Continuous.tendsto' (by fun_prop) 0 (e y) (by simp)).mono_left nhdsWithin_le_nhds
+    refine mem_closure_of_tendsto (by simpa using (e.symm.continuous.tendsto _).comp hc) ?_
+    filter_upwards [hc.eventually_mem ((isOpen_normalCylinder a b).mem_nhds hy),
+      self_mem_nhdsWithin] with t ht (ht0 : 0 < t)
+    exact (hΩ _ ht).2 (by simpa using lt_add_of_le_of_pos h ht0)
+
+/-- **The exterior in a chart with a continuous graph.** If, in the chart `e` and inside the normal
+cylinder of radii `a` and `b`, `Ω` is the region above the graph of a continuous `φ`, then in `e`
+followed by the reflection `(t, y) ↦ (-t, y)` of the normal coordinate the exterior `(closure Ω)ᶜ`
+is the region above the graph of `-φ`, inside the same cylinder. -/
+theorem symm_mem_compl_closure_iff_of_symm_mem_iff {Ω : Set F}
+    {e : F ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E)} {φ : E → ℝ} {a b : ℝ}
+    (hΩ : ∀ z ∈ normalCylinder a b, (e.symm z ∈ Ω ↔ φ z.snd < z.fst)) (hφ : Continuous φ)
+    {z : WithLp 2 (ℝ × E)} (hz : z ∈ normalCylinder a b) :
+    (e.trans (LinearIsometryEquiv.withLpProdCongr 2 (LinearIsometryEquiv.neg ℝ (E := ℝ))
+      (LinearIsometryEquiv.refl ℝ E)).toAffineIsometryEquiv).symm z ∈ (closure Ω)ᶜ ↔
+        -φ z.snd < z.fst := by
+  -- The reflected point `w = (-z.fst, z.snd)` lies in the cylinder, where the closure of `Ω` is
+  -- the region on or above the graph.
+  set w : WithLp 2 (ℝ × E) := WithLp.toLp 2 (-z.fst, z.snd) with hw_def
+  have hwC : e (e.symm w) ∈ normalCylinder a b := by
+    rw [e.apply_symm_apply, mem_normalCylinder]
+    rw [mem_normalCylinder] at hz
+    simp only [hw_def, WithLp.toLp_fst, WithLp.toLp_snd]
+    exact ⟨by linarith, by linarith, hz.2.2⟩
+  have hsymm : (e.trans (LinearIsometryEquiv.withLpProdCongr 2 (LinearIsometryEquiv.neg ℝ (E := ℝ))
+      (LinearIsometryEquiv.refl ℝ E)).toAffineIsometryEquiv).symm z = e.symm w := by
+    rw [AffineIsometryEquiv.symm_apply_eq]
+    obtain ⟨⟨t, y⟩⟩ := z
+    simp [hw_def]
+  rw [hsymm, mem_compl_iff, mem_closure_iff_of_symm_mem_iff hΩ hφ hwC, e.apply_symm_apply, not_le]
+  simp only [hw_def, WithLp.toLp_fst, WithLp.toLp_snd]
+  exact neg_lt
+
 namespace IsLipschitzChart
 
 variable {Ω : Set F} {e : F ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E)} {γ : E → ℝ} {K : ℝ≥0} {h r : ℝ}
@@ -506,25 +558,11 @@ the reflection `(t, y) ↦ (-t, y)` of the normal coordinate is a Lipschitz char
 theorem compl_closure (hc : IsLipschitzChart Ω e γ K h r) :
     IsLipschitzChart (closure Ω)ᶜ
       (e.trans (LinearIsometryEquiv.withLpProdCongr 2 (LinearIsometryEquiv.neg ℝ (E := ℝ))
-        (LinearIsometryEquiv.refl ℝ E)).toAffineIsometryEquiv) (fun y ↦ -γ y) K h r := by
-  refine isLipschitzChart_of_forall_mem_iff hc.height_pos hc.radius_pos hc.lipschitzWith.neg
-    fun z hz ↦ ?_
-  -- The reflected point `w = (-z.fst, z.snd)` lies in the cylinder, where the closure of `Ω` is
-  -- the region on or above the graph.
-  set w : WithLp 2 (ℝ × E) := WithLp.toLp 2 (-z.fst, z.snd) with hw_def
-  have hwC : e (e.symm w) ∈ normalCylinder h r := by
-    rw [e.apply_symm_apply, mem_normalCylinder]
-    rw [mem_normalCylinder] at hz
-    simp only [hw_def, WithLp.toLp_fst, WithLp.toLp_snd]
-    exact ⟨by linarith, by linarith, hz.2.2⟩
-  have hsymm : (e.trans (LinearIsometryEquiv.withLpProdCongr 2 (LinearIsometryEquiv.neg ℝ (E := ℝ))
-      (LinearIsometryEquiv.refl ℝ E)).toAffineIsometryEquiv).symm z = e.symm w := by
-    rw [AffineIsometryEquiv.symm_apply_eq]
-    obtain ⟨⟨t, y⟩⟩ := z
-    simp [hw_def]
-  rw [hsymm, mem_compl_iff, hc.mem_closure_iff hwC, e.apply_symm_apply, not_le]
-  simp only [hw_def, WithLp.toLp_fst, WithLp.toLp_snd]
-  constructor <;> intro h <;> linarith
+        (LinearIsometryEquiv.refl ℝ E)).toAffineIsometryEquiv) (fun y ↦ -γ y) K h r :=
+  isLipschitzChart_of_forall_mem_iff hc.height_pos hc.radius_pos hc.lipschitzWith.neg fun _ hz ↦
+    symm_mem_compl_closure_iff_of_symm_mem_iff
+      (fun w hw ↦ by simpa using hc.mem_iff (x := e.symm w) (by simpa using hw))
+      hc.lipschitzWith.continuous hz
 
 end IsLipschitzChart
 
