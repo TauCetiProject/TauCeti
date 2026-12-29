@@ -77,12 +77,12 @@ theorem mem_range_map_iff_of_transitive (hf : Function.Surjective f.hom.toMulAct
   constructor
   · rintro ⟨t, rfl⟩ h hh Z p q hpq
     have e : p ≫ f = q ≫ f := by
-      apply SmoothSet.hom_ext
-      intro z
+      ext z
+      -- Composition of the underlying functions evaluates from right to left.
+      change f.hom.toMulActionHom (p.hom.toMulActionHom z) =
+        f.hom.toMulActionHom (q.hom.toMulActionHom z)
       obtain ⟨g, hp, hq⟩ := hpq z
-      rw [ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.FullSubcategory.comp_hom,
-        Action.Hom.toMulActionHom_comp_apply, Action.Hom.toMulActionHom_comp_apply,
-        ← hp, ← hq, _root_.map_smul, _root_.map_smul, _root_.map_smul, hh]
+      rw [← hp, ← hq, _root_.map_smul, _root_.map_smul, _root_.map_smul, hh]
     rw [← Functor.map_comp_apply, ← Functor.map_comp_apply, ← op_comp, ← op_comp, e]
   · intro hs
     apply ExistsUnique.exists

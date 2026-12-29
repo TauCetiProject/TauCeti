@@ -57,20 +57,13 @@ theorem isSmooth_iff (X : Action (Type u) G) :
     isSmooth G X ↔ ∀ x : X.V, IsOpen (MulAction.stabilizer G x : Set G) :=
   Iff.rfl
 
-/-- Smoothness of a bundled action can be tested using its original stabilizers. -/
-theorem isSmooth_ofMulAction_iff (S : Type u) [MulAction G S] :
-    isSmooth G (ofMulAction G S) ↔ ∀ x : S, IsOpen (MulAction.stabilizer G x : Set G) :=
-  Iff.rfl
-
-/-- Smooth maps agree if their underlying equivariant maps agree at every point. -/
-theorem SmoothSet.hom_ext {X Y : SmoothSet G} {f g : X ⟶ Y}
-    (h : ∀ x : X.obj.V, f.hom.toMulActionHom x = g.hom.toMulActionHom x) : f = g := by
-  apply (isSmooth G).ι.map_injective
-  -- The inclusion takes a morphism to its underlying action morphism.
-  change f.hom = g.hom
-  apply Action.homEquivMulActionHom.injective
-  rw [Action.homEquivMulActionHom_apply, Action.homEquivMulActionHom_apply]
-  exact MulActionHom.ext h
+/-- Each orbit of a smooth set is smooth with the restricted action. -/
+theorem SmoothSet.isSmooth_orbit {Z : SmoothSet G} (z : Z.obj.V) :
+    isSmooth G (ofMulAction G (MulAction.orbit G z)) := by
+  have h (w : MulAction.orbit G z) : IsOpen (MulAction.stabilizer G w : Set G) := by
+    rw [TauCeti.stabilizer_orbit_coe]
+    exact (isSmooth_iff Z.obj).mp Z.property w.val
+  exact (isSmooth_iff _).2 h
 
 /-- The left action on the cosets of an open subgroup is smooth. -/
 theorem _root_.OpenSubgroup.isSmooth_ofMulAction_quotient [ContinuousConstSMul (ConjAct G) G]

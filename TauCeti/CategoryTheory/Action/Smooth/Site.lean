@@ -10,7 +10,6 @@ public import Mathlib.CategoryTheory.Sites.Pretopology
 public import TauCeti.CategoryTheory.Action.Smooth.Limits
 import TauCeti.CategoryTheory.Sites.JointlySurjective
 import TauCeti.GroupTheory.GroupAction.Orbit.Sigma
-import TauCeti.GroupTheory.GroupAction.Hom
 
 /-!
 # The jointly surjective site of smooth `G`-sets
@@ -65,8 +64,13 @@ theorem mem_jointlySurjectivePretopology_iff {R : Presieve X} :
 theorem singleton_mem_jointlySurjectivePretopology {X Y : SmoothSet G} (f : X ⟶ Y)
     (hf : Function.Surjective f.hom.toMulActionHom) :
     Presieve.singleton f ∈ jointlySurjectivePretopology G Y := by
-  exact mem_jointlySurjectivePretopology_iff.mpr fun y ↦
-    ⟨X, f, Presieve.singleton_self f, hf y⟩
+  apply mem_jointlySurjectivePretopology_iff.mpr
+  intro y
+  obtain ⟨x, hx⟩ := hf y
+  refine ⟨X, f, Presieve.singleton_self f, x, ?_⟩
+  -- The forgetful functor takes a smooth morphism to the underlying function.
+  change f.hom.hom x = y
+  exact (Action.Hom.toMulActionHom_apply f.hom x).symm.trans hx
 
 /-- The presieve of maps whose image lies in a single orbit of the target. -/
 def orbitPresieve (Z : SmoothSet G) : Presieve Z :=
@@ -78,14 +82,6 @@ theorem orbitPresieve_iff {W Z : SmoothSet G} {i : W ⟶ Z} :
     orbitPresieve Z i ↔
       ∃ z : Z.obj.V, ∀ w : W.obj.V, i.hom.toMulActionHom w ∈ MulAction.orbit G z :=
   Iff.rfl
-
-/-- Each orbit of a smooth set is smooth with the restricted action. -/
-theorem isSmooth_orbit {Z : SmoothSet G} (z : Z.obj.V) :
-    isSmooth G (ofMulAction G (MulAction.orbit G z)) := by
-  rw [isSmooth_ofMulAction_iff]
-  intro w
-  rw [TauCeti.stabilizer_orbit_coe]
-  exact (isSmooth_iff Z.obj).mp Z.property w.val
 
 /-- The orbit inclusions cover a smooth set for the jointly surjective pretopology. -/
 theorem orbitPresieve_mem (Z : SmoothSet G) :
@@ -100,8 +96,11 @@ theorem orbitPresieve_mem (Z : SmoothSet G) :
     rw [Action.Hom.toMulActionHom_apply]
     exact (Action.Hom.ofMulActionHom_hom_apply (TauCeti.MulAction.orbitInclusion G z) w).trans
       (TauCeti.MulAction.orbitInclusion_apply G z w)
-  exact ⟨W, i, orbitPresieve_iff.mpr ⟨z, fun w ↦ (hi w).symm ▸ (w : MulAction.orbit G z).property⟩,
-    ⟨(⟨z, MulAction.mem_orbit_self z⟩ : MulAction.orbit G z), hi _⟩⟩
+  refine ⟨W, i, orbitPresieve_iff.mpr ⟨z, fun w ↦ (hi w).symm ▸ (w : MulAction.orbit G z).property⟩,
+    ⟨(⟨z, MulAction.mem_orbit_self z⟩ : MulAction.orbit G z), ?_⟩⟩
+  -- The forgetful functor takes the orbit inclusion to its underlying function.
+  change i.hom.hom (⟨z, MulAction.mem_orbit_self z⟩ : MulAction.orbit G z) = z
+  exact (Action.Hom.toMulActionHom_apply i.hom _).symm.trans (hi _)
 
 /-- A family of maps is a covering for the jointly surjective pretopology exactly when it is
 jointly surjective on underlying sets. -/
