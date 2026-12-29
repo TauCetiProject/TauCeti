@@ -12,6 +12,7 @@ public import TauCeti.Probability.MarkovChain.RandomWalk
 public import TauCeti.Probability.Kernel.Composition.Power
 public import TauCeti.Probability.Process.Filtration.Draw
 public import TauCeti.Probability.Process.PathLaw.Shift
+import Mathlib.Algebra.Order.Interval.Set.SuccPred
 import TauCeti.Probability.Independence.InfinitePi
 import TauCeti.Probability.ProductMeasure
 
@@ -216,11 +217,8 @@ theorem survives_zero (strict : Bool) (x : ℝ) : survives strict x 0 = univ := 
 theorem mem_survives_succ {strict : Bool} {x : ℝ} {n : ℕ} {w : ℕ → ℝ} :
     w ∈ survives strict x (n + 1) ↔
       w ∈ survives strict x n ∧ position x (n + 1) w ∈ allowed strict := by
-  simp only [mem_survives]
-  refine ⟨fun h ↦ ⟨fun j hj ↦ h j ⟨hj.1, by have := hj.2; omega⟩, h _ ⟨by omega, le_rfl⟩⟩, ?_⟩
-  rintro ⟨h1, h2⟩ j hj
-  rcases Nat.le_succ_iff.1 hj.2 with hjn | rfl
-  exacts [h1 j ⟨hj.1, hjn⟩, h2]
+  rw [mem_survives, ← insert_Icc_right_eq_Icc_add_one (Nat.le_add_left 1 n), forall_mem_insert,
+    and_comm, mem_survives]
 
 /-- A path survives `n + 1` steps from `x` exactly when its first step lands in the allowed
 half-line and the shifted path survives `n` steps from there. -/

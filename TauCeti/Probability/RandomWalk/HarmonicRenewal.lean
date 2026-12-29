@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Probability.Martingale.Basic
 public import TauCeti.Probability.RandomWalk.Record
+import Mathlib.Algebra.Order.Interval.Set.SuccPred
 import TauCeti.Probability.Independence.CondExp
 import TauCeti.Probability.Independence.InfinitePi
 import TauCeti.Probability.ProductMeasure
@@ -207,13 +208,11 @@ private theorem tsum_measure_firstEntrance [IsProbabilityMeasure μ]
     measurable_position_right 0 (n + 1) (measurableSet_allowed strict)
   have hdis (n : ℕ) : {w : ℕ → ℝ | (∀ j ∈ Icc 1 n, position 0 j w ∉ allowed strict) ∧
       position 0 (n + 1) w ∈ allowed strict} = disjointed A n := by
+    have hIcc : Icc 1 n = (· + 1) '' Ico 0 n := by
+      rw [image_add_const_Ico, zero_add, Ico_add_one_right_eq_Icc]
     ext w
-    rw [disjointed_eq_inter_compl]
-    simp only [A, mem_ofPred_eq, mem_inter_iff, mem_iInter, mem_compl_iff, mem_Icc]
-    refine ⟨fun h ↦ ⟨h.2, fun i hi ↦ h.1 (i + 1) ⟨by omega, by omega⟩⟩,
-      fun h ↦ ⟨fun j hj ↦ ?_, h.1⟩⟩
-    obtain ⟨i, rfl⟩ : ∃ i, j = i + 1 := ⟨j - 1, by omega⟩
-    exact h.2 i (by omega)
+    rw [disjointed_eq_inter_compl, hIcc, mem_ofPred_eq, forall_mem_image, and_comm]
+    simp [A]
   simp_rw [hdis]
   rw [← measure_iUnion (disjoint_disjointed A) (.disjointed hA), iUnion_disjointed]
   refine (prob_compl_eq_zero_iff (MeasurableSet.iUnion hA)).1 ?_
@@ -319,17 +318,13 @@ theorem lintegral_ladderRenewalMass_killedStep [IsProbabilityMeasure μ]
       refine and_congr_right fun _ ↦ ⟨fun h ↦ h.2, fun h ↦ ⟨?_, h⟩⟩
       rw [position_eq_add_position_zero_left]
       exact isUpperSet_allowed strict (by linarith) h
-    · ext w
-      simp only [mem_sdiff, mem_ofPred_eq, mem_preimage, mem_inter_iff, mem_record]
-      constructor
-      · rintro ⟨⟨h1, h2⟩, h3⟩
-        refine ⟨fun j hj ↦ ?_, h2⟩
-        rcases j.eq_zero_or_pos with rfl | hj0
-        · simpa using h3
-        · exact h1 j ⟨hj0, by omega⟩
-      · rintro ⟨h1, h2⟩
-        refine ⟨⟨fun j hj ↦ h1 j (by have := hj.2; omega), h2⟩, ?_⟩
-        simpa using h1 0 (by omega)
+    · have hlt (j : ℕ) : j < n + 1 ↔ j ∈ insert 0 (Icc (0 + 1) n) := by
+        rw [insert_Icc_add_one_left_eq_Icc n.zero_le, mem_Icc, Nat.lt_succ_iff]
+        simp
+      ext w
+      simp only [mem_sdiff, mem_ofPred_eq, mem_preimage, mem_inter_iff, mem_record, hlt,
+        forall_mem_insert, position_zero, sub_zero, zero_add]
+      rw [and_comm, and_assoc]
   rw [lintegral_ladderRenewalMass_killedStep_eq_tsum]
   simp_rw [hsplit]
   rw [tsum_add, tsum_measure_firstEntrance hent]
@@ -421,20 +416,12 @@ theorem one_le_ladderRenewal (h : μ.CenteredFiniteVariance) (hx : 0 ≤ x) :
     1 ≤ μ.ladderRenewal strict x := by
   simpa using h.monotone_ladderRenewal strict hx
 
-private theorem lintegral_ofReal_ladderRenewal_killedWalk (h : μ.CenteredFiniteVariance)
-    (strict : Bool) (hx : 0 ≤ x) (n : ℕ) :
-    ∫⁻ y, ENNReal.ofReal (μ.ladderRenewal strict y) ∂μ.killedWalk strict x n =
-      ENNReal.ofReal (μ.ladderRenewal strict x) := by
-  simp_rw [h.ofReal_ladderRenewal]
-  exact lintegral_ladderRenewalMass_killedWalk (h.ae_exists_position_mem_allowed strict) hx n
-
 /-- The renewal function is integrable against the killed endpoint measures from `x ≥ 0`. -/
 theorem integrable_ladderRenewal_killedWalk (h : μ.CenteredFiniteVariance) (strict : Bool)
     (hx : 0 ≤ x) (n : ℕ) : Integrable (μ.ladderRenewal strict) (μ.killedWalk strict x n) := by
-  refine ⟨(measurable_ladderRenewal strict).aestronglyMeasurable, ?_⟩
-  rw [hasFiniteIntegral_iff_ofReal (.of_forall (ladderRenewal_nonneg strict)),
-    h.lintegral_ofReal_ladderRenewal_killedWalk strict hx n]
-  exact ENNReal.ofReal_lt_top
+  refine integrable_toReal_of_lintegral_ne_top (measurable_ladderRenewalMass strict).aemeasurable ?_
+  rw [lintegral_ladderRenewalMass_killedWalk (h.ae_exists_position_mem_allowed strict) hx n]
+  exact h.ladderRenewalMass_ne_top strict x
 
 /-- **Harmonicity of the renewal function.** For centered increments of finite positive variance,
 the integral of the renewal function against the killed endpoint measure from `x ≥ 0` at any time
@@ -442,10 +429,10 @@ the integral of the renewal function against the killed endpoint measure from `x
 theorem integral_ladderRenewal_killedWalk (h : μ.CenteredFiniteVariance) (strict : Bool)
     (hx : 0 ≤ x) (n : ℕ) :
     ∫ y, μ.ladderRenewal strict y ∂μ.killedWalk strict x n = μ.ladderRenewal strict x := by
-  rw [integral_eq_lintegral_of_nonneg_ae (.of_forall (ladderRenewal_nonneg strict))
-    (measurable_ladderRenewal strict).aestronglyMeasurable,
-    h.lintegral_ofReal_ladderRenewal_killedWalk strict hx n,
-    ENNReal.toReal_ofReal (ladderRenewal_nonneg strict x)]
+  simp_rw [ladderRenewal_def]
+  rw [integral_toReal (measurable_ladderRenewalMass strict).aemeasurable
+    (.of_forall fun y ↦ (h.ladderRenewalMass_ne_top strict y).lt_top),
+    lintegral_ladderRenewalMass_killedWalk (h.ae_exists_position_mem_allowed strict) hx n]
 
 /-- Harmonicity for one step, as an integral over the increment. -/
 private theorem integral_indicator_ladderRenewal_add (h : μ.CenteredFiniteVariance) (strict : Bool)

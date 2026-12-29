@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.RandomWalk.Ladder
 public import TauCeti.Probability.Renewal.Measure
+import Mathlib.Algebra.Order.Interval.Set.SuccPred
 import TauCeti.Data.Nat.Cast.WithTop
 import TauCeti.Probability.ProductMeasure
 
@@ -146,13 +147,10 @@ theorem shift_mem_record_iff : (fun i ↦ w (i + 1)) ∈ record weak n ↔
     ∀ j ∈ Icc 1 n, position 0 (n + 1) w - position 0 j w ∉ allowed weak := by
   have hpos (j : ℕ) : position 0 (j + 1) w = w 0 + position 0 j (fun i ↦ w (i + 1)) := by
     rw [← position_succ', zero_add, position_eq_add_position_zero_left]
-  rw [mem_record]
-  refine ⟨fun h j hj ↦ ?_, fun h j hj ↦ ?_⟩
-  · obtain ⟨i, rfl⟩ : ∃ i, j = i + 1 := ⟨j - 1, by have := hj.1; omega⟩
-    rw [hpos, hpos, add_sub_add_left_eq_sub]
-    exact h i (by have := hj.2; omega)
-  · have := h (j + 1) ⟨by omega, by omega⟩
-    rwa [hpos, hpos, add_sub_add_left_eq_sub] at this
+  have hIcc : Icc 1 n = (· + 1) '' Ico 0 n := by
+    rw [image_add_const_Ico, zero_add, Ico_add_one_right_eq_Icc]
+  rw [hIcc, forall_mem_image]
+  simp [hpos]
 
 /-- A finite ladder epoch is a record time. -/
 theorem mem_record_of_ladderTime_eq (h : ladderTime weak k w = n) : w ∈ record weak n := by
