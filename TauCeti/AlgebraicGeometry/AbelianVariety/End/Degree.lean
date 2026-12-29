@@ -31,12 +31,12 @@ variety carries a symmetric ample class, `a · [-1]^* a` for any ample class `a`
 `TauCeti.AlgebraicGeometry.AbelianVariety.Projectivity`), and an ample class has positive top
 self-intersection (`TauCeti.AlgebraicGeometry.LineBundleClass.IsAmple.eulerIntersectionNumber_pos`).
 Cancelling `(c^g)` gives `deg [n] = |n|^{2g}`
-(`TauCeti.AlgebraicGeometry.AbelianVariety.deg_mulBy_of_dim_eq`; Milne, Theorem 8.2), and in
-dimension one `deg [n] = n²`.
+(`TauCeti.AlgebraicGeometry.AbelianVariety.deg_mulBy_of_dim_eq`; Milne, Theorem 8.2).
 
 In every dimension, the scheme-theoretic `n`-torsion of nonzero index has rank the degree of `[n]`
 (`TauCeti.AlgebraicGeometry.AbelianVariety.finrank_torsion_eq_deg_mulBy`), since it is the kernel
-of the isogeny `[n]`.
+of the isogeny `[n]`, so it has rank `|n|^{2g}`
+(`TauCeti.AlgebraicGeometry.AbelianVariety.finrank_torsion_of_dim_eq`).
 
 ## References
 
@@ -120,18 +120,12 @@ theorem deg_mulBy_of_dim_eq (A : AbelianVariety K) {g : ℕ} (hg : A.dim = g) (n
     mul_right_cancel₀ hpos.ne' (deg_mulBy_mul_eulerIntersectionNumber A hg hc n)
   rw [← Int.natAbs_pow, ← h, Int.natAbs_natCast]
 
-/-- On a one-dimensional abelian variety, multiplication by an integer has degree its square in
-every characteristic. -/
-theorem deg_mulBy_of_dim_eq_one (A : AbelianVariety K) (hA : A.dim = 1) (n : ℤ) :
-    deg (mulBy A n) = n.natAbs ^ 2 :=
-  A.deg_mulBy_of_dim_eq (g := 1) (by rw [hA, Nat.cast_one]) n
-
-/-- The scheme-theoretic torsion of nonzero index on a one-dimensional abelian variety has rank
-equal to the square of the index. -/
-theorem finrank_torsion_of_dim_eq_one (A : AbelianVariety K) (hA : A.dim = 1) {n : ℤ}
-    (hn : n ≠ 0) :
-    (GroupScheme.torsion (CommGrp.mk A.toOver) n).X.hom.finrank (IsLocalRing.closedPoint K) =
-      n.natAbs ^ 2 :=
-  (A.finrank_torsion_eq_deg_mulBy hn _).trans (deg_mulBy_of_dim_eq_one A hA n)
+/-- **The rank of the torsion.** On an abelian variety of dimension `g` over any field, in every
+characteristic, the scheme-theoretic `n`-torsion `A[n]` of nonzero index `n` has rank `|n|^{2g}`
+over the ground field. -/
+theorem finrank_torsion_of_dim_eq (A : AbelianVariety K) {g : ℕ} (hg : A.dim = g) {n : ℤ}
+    (hn : n ≠ 0) (s : Spec (.of K)) :
+    (GroupScheme.torsion (CommGrp.mk A.toOver) n).X.hom.finrank s = n.natAbs ^ (2 * g) :=
+  (A.finrank_torsion_eq_deg_mulBy hn s).trans (A.deg_mulBy_of_dim_eq hg n)
 
 end TauCeti.AlgebraicGeometry.AbelianVariety

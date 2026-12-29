@@ -21,7 +21,7 @@ For every integer `n`, pullback along the `n`-th power map `[n] = 𝟙 G ^ n` is
 `1 : G ⟶ G` the constant map through the unit section. The first two exponents are nonnegative
 and their sum is `n²`, which is positive for `n ≠ 0`. As inversion is an isomorphism, `ι^* c` is
 ample when `c` is, so `[n]^* c` is ample for an ample `c` trivial along the unit section and
-`n ≠ 0`.
+`n ≠ 0`. For the same reason the symmetric class `c · ι^* c` is ample when `c` is.
 
 If the structure morphism of `G` is proper, every morphism of `S`-schemes from `G` to itself is
 proper, and a proper morphism along which some class pulls back to an ample class is finite
@@ -35,6 +35,8 @@ class rather than from the differential.
 
 ## Main results
 
+* `TauCeti.AlgebraicGeometry.LineBundleClass.IsAmple.mul_pullback_inv_left`: `c · ι^* c` is ample
+  for an ample `c`.
 * `TauCeti.AlgebraicGeometry.LineBundleClass.pullback_zpow_id_left_of_cubeClass_eq_one`: the
   formula for `[n]^* c`.
 * `TauCeti.AlgebraicGeometry.LineBundleClass.IsAmple.pullback_zpow_id_left`: `[n]^* c` is ample
@@ -71,6 +73,14 @@ lemma pullback_zpow_id_left_of_cubeClass_eq_one (hc : cubeClass c = 1) (n : ℤ)
         pullback (1 : G ⟶ G).left c ^ (1 - n ^ 2) := by
   rw [pullback_zpow_of_cubeClass_eq_one hc (𝟙 G) n, pullback_inv_point, Over.id_left, pullback_id,
     pullback_id]
+
+/-- **The symmetrisation of an ample class is ample.** For an ample class `a`, the class
+`a · ι^* a`, which is symmetric (`LineBundleClass.pullback_inv_left_mul_pullback_inv_left`), is
+ample, because the inversion `ι` is an isomorphism. -/
+theorem IsAmple.mul_pullback_inv_left {a : LineBundleClass G.left} (ha : a.IsAmple) :
+    (a * LineBundleClass.pullback ι[G].left a).IsAmple := by
+  have : IsIso ι[G].left := inferInstanceAs (IsIso ((Over.forget S).map ι[G]))
+  exact ha.mul ((isAmple_pullback_iff_of_isIso _ a).2 ha)
 
 /-- For `n ≠ 0`, the class `c ^ (n(n+1)/2) · (ι^* c) ^ (n(n-1)/2)` is ample when `c` is: both
 exponents are nonnegative with sum `n²`, and `ι^* c` is ample because `ι` is an isomorphism. -/

@@ -29,7 +29,7 @@ variety whose underlying group scheme is `Pic⁰_{X/K}`. The Jacobian has dimens
 `X` (`AlgebraicGeometry.Scheme.dim_jacobian`), and multiplication by `n` on an abelian variety of
 dimension `g` has degree `|n|^{2g}` in every characteristic
 (`TauCeti.AlgebraicGeometry.AbelianVariety.deg_mulBy_of_dim_eq`), so `Pic⁰_{X/K}[n]` has rank
-`|n|^{2g}`.
+`|n|^{2g}` (`TauCeti.AlgebraicGeometry.AbelianVariety.finrank_torsion_of_dim_eq`).
 
 ## Main declarations
 
@@ -98,7 +98,7 @@ geometrically connected curve of genus `g` over `K`. For every nonzero integer `
 theorem finrank_torsion_picardComponent_zero_eq_natAbs_pow (hn : n ≠ 0) (s : Spec (.of K)) :
     (GroupScheme.torsion (CommGrp.mk (picardComponent (X ↘ Spec (.of K)) 0)) n).X.hom.finrank s =
       n.natAbs ^ (2 * X.genus K) := by
-  rw [X.finrank_torsion_picardComponent_zero hn s,
-    AbelianVariety.deg_mulBy_of_dim_eq _ X.dim_jacobian]
+  rw [← commGrpMk_jacobian_toOver]
+  exact (jacobian (X ↘ Spec (.of K))).finrank_torsion_of_dim_eq X.dim_jacobian hn s
 
 end AlgebraicGeometry.Scheme

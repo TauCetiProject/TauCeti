@@ -14,6 +14,7 @@ import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.AffineComplement
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Pullback
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.TensorProduct
 import TauCeti.AlgebraicGeometry.IdealSheaf.Comap
+import TauCeti.AlgebraicGeometry.LineBundle.Cube.Finite
 import TauCeti.AlgebraicGeometry.LineBundle.Cube.Theorem
 import TauCeti.AlgebraicGeometry.LineBundle.LocalRing
 import TauCeti.AlgebraicGeometry.Morphisms.Separated
@@ -187,13 +188,7 @@ open LineBundleClass hiding mk in
 theorem exists_isAmple_and_pullback_inv_eq :
     ∃ c : LineBundleClass A.toScheme, c.IsAmple ∧ pullback ι[A.toOver].left c = c := by
   obtain ⟨a, ha⟩ := A.exists_isAmple
-  have : IsIso ι[A.toOver].left :=
-    inferInstanceAs (IsIso ((Over.forget (Spec (.of k))).map ι[A.toOver]))
-  have hι : ι[A.toOver].left ≫ ι[A.toOver].left = 𝟙 _ := by
-    rw [← Over.comp_left, GrpObj.inv_comp_inv, Over.id_left]
-  refine ⟨a * pullback ι[A.toOver].left a,
-    ha.mul ((isAmple_pullback_iff_of_isIso _ a).2 ha), ?_⟩
-  rw [pullback_mul, pullback_pullback_of_comp_eq_id hι, mul_comm]
+  exact ⟨_, ha.mul_pullback_inv_left, pullback_inv_left_mul_pullback_inv_left a⟩
 
 /-- **Every abelian variety is projective**, over any field. -/
 theorem isProjectiveOver :

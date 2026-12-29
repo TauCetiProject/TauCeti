@@ -35,12 +35,14 @@ and `LineBundleClass.pairing_zpow`), compatible with pullback along monoid homom
 (`LineBundleClass.pairing_pullback`), and symmetric on a commutative monoid object
 (`LineBundleClass.pairing_comm`). Pullback along the inverse of a
 point is pullback along the point of the pullback along the inversion
-(`LineBundleClass.pullback_inv_point`). If an endomorphism `g` is adjoint to `f` for the
-pairing, then so are their powers (`LineBundleClass.pairing_comp_pow_eq_of_adjoint`). The classes
-satisfying the parallelogram law form a subgroup (`LineBundleClass.ParallelogramLaw.one`,
-`LineBundleClass.ParallelogramLaw.mul`, `LineBundleClass.ParallelogramLaw.inv`), and the law passes
-to pullbacks along homomorphisms (`LineBundleClass.ParallelogramLaw.pullback`) and is stable under
-base change (`LineBundleClass.ParallelogramLaw.baseChange`).
+(`LineBundleClass.pullback_inv_point`), and `a · ι^* a` is symmetric for every class `a`
+(`LineBundleClass.pullback_inv_left_mul_pullback_inv_left`). If an endomorphism `g` is adjoint
+to `f` for the pairing, then so are their powers
+(`LineBundleClass.pairing_comp_pow_eq_of_adjoint`). The classes satisfying the parallelogram law
+form a subgroup (`LineBundleClass.ParallelogramLaw.one`, `LineBundleClass.ParallelogramLaw.mul`,
+`LineBundleClass.ParallelogramLaw.inv`), and the law passes to pullbacks along homomorphisms
+(`LineBundleClass.ParallelogramLaw.pullback`) and is stable under base change
+(`LineBundleClass.ParallelogramLaw.baseChange`).
 
 ## References
 
@@ -269,6 +271,13 @@ inversion of `G`. -/
 lemma pullback_inv_point (c : LineBundleClass G.left) {T : Over S} (x : T ⟶ G) :
     pullback (x⁻¹).left c = pullback x.left (pullback ι[G].left c) := by
   rw [Hom.inv_def, Over.comp_left, pullback_comp]
+
+/-- For every class `a`, the class `a · ι^* a` is symmetric: it is invariant under pullback along
+the inversion `ι` of `G`. -/
+lemma pullback_inv_left_mul_pullback_inv_left (a : LineBundleClass G.left) :
+    pullback ι[G].left (a * pullback ι[G].left a) = a * pullback ι[G].left a := by
+  rw [pullback_mul, pullback_pullback_of_comp_eq_id
+    (by rw [← Over.comp_left, GrpObj.inv_comp_inv, Over.id_left]), mul_comm]
 
 /-- A line bundle class `c` on a group object `G` of `Over S` satisfies the **parallelogram law**
 if `(x y)^*c · (x / y)^*c · (1^*c)² = (x^*c · y^*c)²` for every `T` over `S` and all `T`-points
