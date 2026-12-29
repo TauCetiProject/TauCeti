@@ -23,9 +23,9 @@ eigenvalues, attains equality:
 `TauCeti.IsEquiangular.card_mul_eq_of_ncard_eigenvalues_seidelMatrix_eq_two`.
 
 Conversely, let `x` be a real equiangular family with angle `α ≠ 0` attaining the bound,
-`n (1 - d α²) = d (1 - α²)`, and let `S` be the Seidel matrix of its sign graph. The family is a
-tight frame (`TauCeti.frameOperator_eq_smul_id_of_card_mul_eq`), so when `n > 0` its Gram matrix
-`I + α S` is `n / d` times a projection of rank `d`, the family spans the space, and its Seidel
+`n (1 - d α²) = d (1 - α²)`, and let `S` be the Seidel matrix of its sign graph. When `n > 0`, the
+family is a tight frame (`TauCeti.frameOperator_eq_smul_id_of_card_mul_eq`), its Gram matrix
+`I + α S` is `n / d` times a projection of rank `d`, it spans the space, and its Seidel
 spectrum follows immediately from the general essentially-idempotent results in
 `TauCeti.Analysis.InnerProductSpace.Equiangular.SeidelSpectrum`. Hence `(S - ρ I) (S - (-α⁻¹) I) = 0`
 for `ρ = (n - d) / (α d)`, the eigenspace of `-1/α` has dimension `n - d` (so `-1/α` is an

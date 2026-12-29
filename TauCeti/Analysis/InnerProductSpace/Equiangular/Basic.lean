@@ -54,13 +54,13 @@ switching, and its spectrum is determined (`SimpleGraph.charpoly_seidelMatrix_sw
 * `TauCeti.IsEquiangular.ne_zero`: a family with more members than the dimension of the space
   has nonzero angle.
 * `TauCeti.IsEquiangular.gram_eq`: the Gram matrix of a real equiangular family is `I + α S`, and
-  `TauCeti.IsEquiangular.seidelMatrix_sub_smul_one_eq`,
+  for `α ≠ 0`, `TauCeti.IsEquiangular.seidelMatrix_sub_smul_one_eq` and
   `TauCeti.IsEquiangular.seidelMatrix_add_inv_smul_one_eq` express affine shifts of `S` in terms
   of the Gram matrix.
 * `TauCeti.IsEquiangular.posSemidef_seidelMatrix_add_inv_smul_one`: `S + α⁻¹ I` is positive
   semidefinite when `α > 0`.
-* `TauCeti.IsEquiangular.finrank_eigenspace_seidelMatrix`: the eigenspace of `-1/α` in `S` has
-  dimension `n - r` (so `-1/α` is an eigenvalue when `r < n`).
+* `TauCeti.IsEquiangular.finrank_eigenspace_seidelMatrix`: for `α ≠ 0`, the eigenspace of `-1/α`
+  in `S` has dimension `n - r` (so `-1/α` is an eigenvalue when `r < n`).
 * `TauCeti.signGraph_piecewise_neg`: changing signs switches the sign graph.
 * `TauCeti.IsEquiangular.linearIndependent_norm_inner_sq`: for `α < 1`, the rows of the real
   matrix `(‖⟪x i, x j⟫‖ ^ 2)` are linearly independent, for any index type.
