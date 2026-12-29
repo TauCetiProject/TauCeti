@@ -136,11 +136,10 @@ theorem hurwitz_c : (v.hurwitz β hβ).c = hurwitzAction β v.c := (rfl)
 @[simp]
 theorem hurwitz_map {H : Type*} [Group H] (e : G ≃* H) :
     (v.map e).hurwitz β hβ = (v.hurwitz β hβ).map e := by
-  have hc (u : GenVector G σ) : (u.map e).c = (e : G →* H) ∘ u.c := funext (map_c e u)
   ext1
   · exact funext fun i ↦ by simp
   · exact funext fun i ↦ by simp
-  · rw [hurwitz_c, hc, hc, hurwitz_c, hurwitzAction_comp]
+  · rw [hurwitz_c, map_c_eq_comp, map_c_eq_comp, hurwitz_c, hurwitzAction_comp]
 
 /-- Moving the branch entries commutes with automorphisms of `G`. -/
 @[simp]
@@ -276,13 +275,10 @@ theorem map {H : Type*} [Group H] {v w : GenVector G σ} (h : BraidEquiv v w) (e
   have hmap {n : ℕ} (x : Fin n → G) :
       (e : G →* H) ∘ (MulAut.conj g • x) = MulAut.conj (e g) • ((e : G →* H) ∘ x) :=
     funext fun _ ↦ by simp [MulAut.conj_apply]
-  have ma (u : GenVector G σ) : (u.map e).a = (e : G →* H) ∘ u.a := funext (map_a e u)
-  have mb (u : GenVector G σ) : (u.map e).b = (e : G →* H) ∘ u.b := funext (map_b e u)
-  have mc (u : GenVector G σ) : (u.map e).c = (e : G →* H) ∘ u.c := funext (map_c e u)
   refine ⟨β, e g, ?_, ?_, ?_⟩
-  · rw [mc, mc, hurwitzAction_comp, hc, hmap]
-  · rw [ma, ma, ha, hmap]
-  · rw [mb, mb, hb, hmap]
+  · rw [map_c_eq_comp, map_c_eq_comp, hurwitzAction_comp, hc, hmap]
+  · rw [map_a_eq_comp, map_a_eq_comp, ha, hmap]
+  · rw [map_b_eq_comp, map_b_eq_comp, hb, hmap]
 
 /-- Applying an automorphism of `G` to both vectors preserves braid equivalence. -/
 theorem mulAut_smul {v w : GenVector G σ} (h : BraidEquiv v w) (α : MulAut G) :

@@ -31,6 +31,8 @@ centralizer is trivial.
 
 ## Main results
 
+* `TauCeti.BranchTuple.hurwitzMove_hurwitzMove_apply`: on any number of strands, the square of a
+  Hurwitz move conjugates the two moved entries by their product and fixes the others.
 * `TauCeti.BranchTuple.hurwitzMove_hurwitzMove_of_le_three`: on at most three strands the square
   of a Hurwitz move acts on a product-one tuple by an inner automorphism.
 * `TauCeti.BranchTuple.exists_hurwitzAction_eq_conj_smul_of_mem_pureSubgroup`: on at most three
@@ -53,6 +55,25 @@ open BraidGroup
 
 variable {G : Type*} [Group G] {r : ℕ}
 
+/-- Applying the `i`-th Hurwitz move twice to a branch tuple conjugates the two entries at
+positions `strand i` and `strandSucc i` by their product and fixes the other entries. -/
+theorem hurwitzMove_hurwitzMove_apply (i : Fin (r - 1)) (t : BranchTuple r G) (k : Fin r) :
+    hurwitzMove i (hurwitzMove i t) k =
+      if k = strand i ∨ k = strandSucc i then
+        MulAut.conj (t (strand i) * t (strandSucc i)) (t k)
+      else t k := by
+  by_cases h₁ : k = strandSucc i
+  · subst h₁
+    simp only [hurwitzMove_apply_strandSucc, hurwitzMove_apply_strand, or_true, ↓reduceIte,
+      MulAut.conj_apply]
+    group
+  by_cases h₀ : k = strand i
+  · subst h₀
+    simp only [hurwitzMove_apply_strand, hurwitzMove_apply_strandSucc, true_or, ↓reduceIte,
+      MulAut.conj_apply]
+    group
+  simp only [hurwitzMove_apply_of_ne i _ h₀ h₁, h₀, h₁, or_self, ↓reduceIte]
+
 /-- On at most three strands, applying the `i`-th Hurwitz move twice to a branch tuple with
 ordered product one conjugates every entry by the product of the two entries at positions
 `strand i` and `strandSucc i`. -/
@@ -60,16 +81,12 @@ theorem hurwitzMove_hurwitzMove_of_le_three (hr : r ≤ 3) (i : Fin (r - 1)) {t 
     (ht : product t = 1) :
     hurwitzMove i (hurwitzMove i t) = MulAut.conj (t (strand i) * t (strandSucc i)) • t := by
   funext k
-  rw [smul_eq_comp, Function.comp_apply, MulEquiv.coe_toMonoidHom, MulAut.conj_apply]
-  by_cases h₁ : k = strandSucc i
-  · subst h₁
-    simp only [hurwitzMove_apply_strandSucc, hurwitzMove_apply_strand]
-    group
-  by_cases h₀ : k = strand i
-  · subst h₀
-    simp only [hurwitzMove_apply_strand, hurwitzMove_apply_strandSucc]
-    group
-  rw [hurwitzMove_apply_of_ne i _ h₀ h₁, hurwitzMove_apply_of_ne i _ h₀ h₁]
+  rw [hurwitzMove_hurwitzMove_apply, smul_eq_comp, Function.comp_apply,
+    MulEquiv.coe_toMonoidHom]
+  split_ifs with h
+  · rfl
+  obtain ⟨h₀, h₁⟩ := not_or.1 h
+  rw [MulAut.conj_apply]
   -- The entry `t k` is the third one, so there are exactly three strands, and either `k = 2`
   -- follows the moved pair or `k = 0` precedes it. In both cases `t k` is the inverse of the
   -- product of the moved pair, by the product relation.

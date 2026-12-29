@@ -234,6 +234,18 @@ theorem map_b (e : G ≃* H) (v : GenVector G σ) (i : Fin σ.h) : (v.map e).b i
 @[simp]
 theorem map_c (e : G ≃* H) (v : GenVector G σ) (j : Fin σ.r) : (v.map e).c j = e (v.c j) := (rfl)
 
+/-- The handle entries of `v.map e` are the images under `e` of those of `v`. -/
+theorem map_a_eq_comp (e : G ≃* H) (v : GenVector G σ) : (v.map e).a = (e : G →* H) ∘ v.a :=
+  funext (map_a e v)
+
+/-- The handle entries of `v.map e` are the images under `e` of those of `v`. -/
+theorem map_b_eq_comp (e : G ≃* H) (v : GenVector G σ) : (v.map e).b = (e : G →* H) ∘ v.b :=
+  funext (map_b e v)
+
+/-- The branch entries of `v.map e` are the images under `e` of those of `v`. -/
+theorem map_c_eq_comp (e : G ≃* H) (v : GenVector G σ) : (v.map e).c = (e : G →* H) ∘ v.c :=
+  funext (map_c e v)
+
 @[simp]
 theorem map_refl (v : GenVector G σ) : v.map (MulEquiv.refl G) = v := by
   ext <;> simp
@@ -279,18 +291,6 @@ theorem mulAut_smul_b (α : MulAut G) (v : GenVector G σ) (i : Fin σ.h) :
 @[simp]
 theorem mulAut_smul_c (α : MulAut G) (v : GenVector G σ) (j : Fin σ.r) :
     (α • v).c j = α (v.c j) := (rfl)
-
-/-- The handle entries of `α • v` are the images under `α` of those of `v`. -/
-theorem mulAut_smul_a_eq_smul (α : MulAut G) (v : GenVector G σ) : (α • v).a = α • v.a :=
-  funext fun _ ↦ by simp
-
-/-- The handle entries of `α • v` are the images under `α` of those of `v`. -/
-theorem mulAut_smul_b_eq_smul (α : MulAut G) (v : GenVector G σ) : (α • v).b = α • v.b :=
-  funext fun _ ↦ by simp
-
-/-- The branch entries of `α • v` are the images under `α` of those of `v`. -/
-theorem mulAut_smul_c_eq_smul (α : MulAut G) (v : GenVector G σ) : (α • v).c = α • v.c :=
-  funext fun _ ↦ by simp
 
 /-! ### Simultaneous conjugation -/
 
