@@ -79,40 +79,38 @@ variable {A}
 theorem coe_cInvariantExpansion (p : MvPolynomial (Fin 2) A) :
     (cInvariantExpansion A p : A⸨X⸩) =
       MvPolynomial.aeval ![(tateCurveLaurent A).c₄, (tateCurveLaurent A).c₆] p := by
-  induction p using MvPolynomial.induction_on with
-  | C a => simp [← MvPolynomial.algebraMap_eq, LaurentSeries.algebraMap_eq_C_comp]
-  | add p q hp hq => simp only [map_add, hp, hq]
-  | mul_X p i hp =>
-    rw [map_mul, map_mul, map_mul, hp, MvPolynomial.aeval_X]
-    fin_cases i <;> simp
+  rw [cInvariantExpansion, MvPolynomial.map_aeval, MvPolynomial.aeval_def,
+    MvPolynomial.coe_eval₂Hom]
+  congr 1
+  ext1 i
+  fin_cases i
+  · exact (tateCurveLaurent_c₄ A).symm
+  · exact (tateCurveLaurent_c₆ A).symm
 
 /-- The constant term of the Tate expansion of `p(c₄, c₆)` is `p(1, -1)`. -/
 @[simp]
 theorem constantCoeff_cInvariantExpansion (p : MvPolynomial (Fin 2) A) :
     constantCoeff (cInvariantExpansion A p) = MvPolynomial.aeval ![(1 : A), -1] p := by
-  induction p using MvPolynomial.induction_on with
-  | C a => simp [← MvPolynomial.algebraMap_eq]
-  | add p q hp hq => simp only [map_add, hp, hq]
-  | mul_X p i hp =>
-    rw [map_mul, map_mul, map_mul, hp, MvPolynomial.aeval_X]
-    have h (g : ℤ⟦X⟧) : constantCoeff (map (Int.castRingHom A) g) = (constantCoeff g : ℤ) := by
-      rw [← coeff_zero_eq_constantCoeff_apply, coeff_map, coeff_zero_eq_constantCoeff_apply,
-        eq_intCast]
-    fin_cases i
-    · simp [h, -tateCurve_c₄, constantCoeff_tateCurve_c₄]
-    · have h₆ : constantCoeff tateCurve.c₆ = -1 := by simp
-      simp [h, h₆, -tateCurve_c₆]
+  have h₆ : constantCoeff tateCurve.c₆ = -1 := by simp
+  rw [cInvariantExpansion, MvPolynomial.map_aeval, MvPolynomial.aeval_def,
+    MvPolynomial.coe_eval₂Hom]
+  congr 1
+  ext1 i
+  fin_cases i
+  · simp [-tateCurve_c₄, constantCoeff_tateCurve_c₄]
+  · simp [h₆, -tateCurve_c₆]
 
 /-- The Tate expansion is compatible with ring homomorphisms. -/
 @[simp]
 theorem cInvariantExpansion_map {B : Type*} [CommRing B] (φ : A →+* B)
     (p : MvPolynomial (Fin 2) A) :
     cInvariantExpansion B (.map φ p) = map φ (cInvariantExpansion A p) := by
-  induction p using MvPolynomial.induction_on with
-  | C a => simp [← MvPolynomial.algebraMap_eq]
-  | add p q hp hq => simp only [map_add, hp, hq]
-  | mul_X p i hp =>
-    rw [map_mul, map_mul, map_mul, map_mul, hp, MvPolynomial.map_X]
+  rw [cInvariantExpansion, cInvariantExpansion, MvPolynomial.map_aeval, MvPolynomial.aeval_def,
+    MvPolynomial.eval₂_map, MvPolynomial.coe_eval₂Hom]
+  congr 1
+  · ext1 a
+    simp
+  · ext1 i
     fin_cases i <;> simp [map_map_intCastRingHom, -tateCurve_c₄, -tateCurve_c₆]
 
 /-- The Tate expansion of `c₄³ - c₆²` is `1728Δ(q)`. -/

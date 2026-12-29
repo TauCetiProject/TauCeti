@@ -334,22 +334,31 @@ suitable `r`, `s`, `t`. -/
 theorem IsIntegralModularForm.six_pow_mul_eq_specialize_jacobianCurve
     (hf : IsIntegralModularForm k f) :
     6 ^ k * f = (jacobianCurve Universal.curve.c₄ Universal.curve.c₆).specialize f := by
-  -- Compare both sides in the fraction field `K` of `ℤ[a₁, ⋯, a₆]`, where `6` is a unit.
+  -- Compare both sides in the fraction field `K` of `ℤ[a₁, ⋯, a₆]`, where `2` and `3` are units.
   let K := FractionRing (MvPolynomial Coeff ℤ)
   let φ := algebraMap (MvPolynomial Coeff ℤ) K
   have hφ : Function.Injective φ := IsFractionRing.injective _ K
   have : CharZero K := charZero_of_injective_algebraMap hφ
+  let : Invertible (2 : K) := invertibleOfNonzero (by norm_num)
+  let : Invertible (3 : K) := invertibleOfNonzero (by norm_num)
   have h6 : (6 : K) ≠ 0 := by norm_num
   set W : WeierstrassCurve K := Universal.curve.map φ
-  -- A change of variables with `u = 6` carries `y² = x³ - 27c₄x - 54c₆` to `W`.
-  have h := hf.specialize_smul (jacobianCurve W.c₄ W.c₆)
-    ⟨Units.mk0 6 h6, 3 * W.b₂, 3 * W.a₁, 108 * W.a₃⟩
-  rw [smul_jacobianCurve_c₄_c₆ (Units.val_mk0 h6), map_c₄, map_c₆, ← map_jacobianCurve,
-    specialize_map, specialize_map, Universal.specialize_curve] at h
-  simp only [RingHom.comp_apply, RingHom.id_apply] at h
+  -- `W` is a translate of `ofCInvariants W.c₄ W.c₆` with `u = 1`, so `f` takes the same value at
+  -- both.
+  have hW₀ : W.specialize f = (ofCInvariants W.c₄ W.c₆).specialize f := by
+    conv_lhs => rw [← smul_ofCInvariants W]
+    rw [hf.specialize_smul, inv_one, Units.val_one, one_pow, one_mul]
+  -- The scaling by `u = 1/6` carries `ofCInvariants W.c₄ W.c₆` to `y² = x³ - 27c₄x - 54c₆`.
+  have hS : (⟨(Units.mk0 6 h6)⁻¹, 0, 0, 0⟩ : VariableChange K) • ofCInvariants W.c₄ W.c₆ =
+      (jacobianCurve Universal.curve.c₄ Universal.curve.c₆).map φ := by
+    rw [smul_ofCInvariants_eq_jacobianCurve, map_jacobianCurve]
+    simp only [W, map_c₄, map_c₆]
+  have h := hf.specialize_smul (ofCInvariants W.c₄ W.c₆) ⟨(Units.mk0 6 h6)⁻¹, 0, 0, 0⟩
+  rw [hS, specialize_map, inv_inv, Units.val_mk0, ← hW₀, specialize_map,
+    Universal.specialize_curve] at h
   apply hφ
-  rw [map_mul, map_pow, map_ofNat, h, ← mul_assoc, ← mul_pow]
-  simp
+  rw [map_mul, map_pow, map_ofNat]
+  exact h.symm
 
 /-- After inverting `6`, an integral modular form is a polynomial in `c₄` and `c₆`: if `f` has
 weight `k` then `6ᵏ f` lies in the subring `ℤ[c₄, c₆]`. -/

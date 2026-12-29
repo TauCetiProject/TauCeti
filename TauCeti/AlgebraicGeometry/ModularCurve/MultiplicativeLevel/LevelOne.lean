@@ -84,13 +84,15 @@ noncomputable def cInvariantForm : MvPolynomial (Fin 2) K →ₐ[K]
 theorem cInvariantForm_apply (p : MvPolynomial (Fin 2) K) (A : CommAlgCat.{u} K)
     (X : MuMarkedWeierstrassCurve A N) :
     cInvariantForm K N p A X = MvPolynomial.aeval ![X.curve.c₄, X.curve.c₆] p := by
-  induction p using MvPolynomial.induction_on with
-  | C a => simp [← MvPolynomial.algebraMap_eq]
-  | add p q hp hq => simp only [map_add, Pi.add_apply, hp, hq]
-  | mul_X p i hp =>
-    rw [map_mul, map_mul, Pi.mul_apply, Pi.mul_apply, hp, MvPolynomial.aeval_X, cInvariantForm,
-      MvPolynomial.aeval_X]
-    fin_cases i <;> simp
+  have h := MvPolynomial.comp_aeval_apply (R := K)
+    (f := ![fun _ X ↦ X.curve.c₄, fun _ X ↦ X.curve.c₆])
+    ((Pi.evalAlgHom K (fun _ : MuMarkedWeierstrassCurve A N ↦ (A : Type u)) X).comp
+      (Pi.evalAlgHom K (fun A : CommAlgCat.{u} K ↦ MuMarkedWeierstrassCurve A N → A) A)) p
+  rw [AlgHom.comp_apply, Pi.evalAlgHom_apply, Pi.evalAlgHom_apply] at h
+  rw [cInvariantForm, h]
+  congr 2
+  ext1 i
+  fin_cases i <;> simp
 
 @[simp]
 theorem cInvariantForm_X_zero :
@@ -494,10 +496,10 @@ private noncomputable def weightEquiv (k : ℤ) :
 `4a + 6b = k` are a basis of the space of weight `k`, over a field in which `6` is invertible. -/
 noncomputable def arithmeticFormsOneBasis (h6 : (6 : K) ≠ 0) (k : ℤ) :
     Module.Basis {x : ℕ × ℕ // 4 * (x.1 : ℤ) + 6 * x.2 = k} K (arithmeticForms K 1 k) :=
-  ((MvPolynomial.basisRestrictSupport K _).map <| (LinearEquiv.ofEq _ _ <| by
-    ext p
-    simp [MvPolynomial.mem_restrictSupport_iff, MvPolynomial.IsWeightedHomogeneous,
-      Set.subset_def]).trans (arithmeticFormsOneEquiv h6 k)).reindex (weightEquiv k)
+  ((MvPolynomial.basisRestrictSupport K {d | Finsupp.weight (![4, 6] : Fin 2 → ℤ) d = k}).map
+    ((LinearEquiv.ofEq _ _
+      (MvPolynomial.weightedHomogeneousSubmodule_eq_finsupp_supported K _ k).symm).trans
+        (arithmeticFormsOneEquiv h6 k))).reindex (weightEquiv k)
 
 @[simp]
 theorem coe_arithmeticFormsOneBasis (h6 : (6 : K) ≠ 0)
@@ -508,10 +510,11 @@ theorem coe_arithmeticFormsOneBasis (h6 : (6 : K) ≠ 0)
   have h : (arithmeticFormsOneBasis h6 k (weightEquiv k d) :
       ∀ A : CommAlgCat.{u} K, MuMarkedWeierstrassCurve A 1 → A) =
         cInvariantForm K 1 (.monomial d.val 1) := by
-    rw [arithmeticFormsOneBasis, Module.Basis.reindex_apply, Equiv.symm_apply_apply,
-      Module.Basis.map_apply, LinearEquiv.trans_apply, coe_arithmeticFormsOneEquiv,
-      LinearEquiv.coe_ofEq_apply]
-    exact congrArg (cInvariantForm K 1) (MvPolynomial.basisRestrictSupport_apply_coe d)
+    rw [arithmeticFormsOneBasis, Module.Basis.reindex_apply, Equiv.symm_apply_apply]
+    -- `restrictSupport K s` is `AddMonoidAlgebra.supported K K s` by definition
+    exact (congrArg Subtype.val (Module.Basis.map_apply _ _ d)).trans <|
+      (coe_arithmeticFormsOneEquiv h6 _).trans <|
+        congrArg (cInvariantForm K 1) (MvPolynomial.basisRestrictSupport_apply_coe d)
   ext A X
   rw [h, MvPolynomial.monomial_fin_two]
   simp [weightEquiv]

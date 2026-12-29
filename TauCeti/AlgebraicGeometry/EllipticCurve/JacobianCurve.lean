@@ -23,10 +23,10 @@ over a field of characteristic other than `2` and `3` the Jacobian of the curve 
 The coefficients `-27` and `-54` keep the curve integral. Its own invariants are `6⁴c₄` and `6⁶c₆`,
 and its discriminant is `2⁶3⁹(c₄³ - c₆²)`, which is `6¹²Δ` when `c₄³ - c₆² = 1728Δ`. Over a field in
 which `6` is invertible it is the scaling, by `u = 1/6`, of the canonical equation
-`WeierstrassCurve.ofCInvariants c₄ c₆` whose invariants are exactly `c₄` and `c₆`. Over every
-commutative ring in which `6` is invertible, every Weierstrass equation `W` is isomorphic to
-`E⟨c₄(W), c₆(W)⟩` by a change of variables with scaling factor `u = 1/6`: on Weierstrass equations,
-this is the degree-one case of the Jacobian theorem.
+`WeierstrassCurve.ofCInvariants c₄ c₆` whose invariants are exactly `c₄` and `c₆`. In particular
+every Weierstrass equation `W` over such a field is isomorphic to `E⟨c₄(W), c₆(W)⟩` by a change of
+variables with scaling factor `u = 1/6`: on Weierstrass equations, this is the degree-one case of
+the Jacobian theorem.
 
 ## Main definitions
 
@@ -53,10 +53,12 @@ this is the degree-one case of the Jacobian theorem.
   change.
 * `WeierstrassCurve.smul_ofCInvariants_eq_jacobianCurve`: `E⟨c₄, c₆⟩` is the image of
   `ofCInvariants c₄ c₆` under the scaling by `u = 1/6`.
-* `WeierstrassCurve.smul_jacobianCurve_c₄_c₆` and `WeierstrassCurve.exists_smul_eq_jacobianCurve`:
-  over a commutative ring in which `6` is invertible, the change of variables
-  `(6, 3b₂, 3a₁, 108a₃)` carries `E⟨c₄, c₆⟩` of the invariants of a Weierstrass equation `W` to `W`,
-  and its inverse, with `u = 1/6`, carries `W` back.
+* `WeierstrassCurve.smul_jacobianCurve_c₄_c₆`: over a commutative ring in which `6` is invertible,
+  the change of variables `(6, 3b₂, 3a₁, 108a₃)` carries `E⟨c₄, c₆⟩` of the invariants of a
+  Weierstrass equation `W` to `W`.
+* `WeierstrassCurve.exists_smul_eq_jacobianCurve`: every Weierstrass equation over a field in
+  which `6 ≠ 0` is carried onto `E⟨c₄, c₆⟩` of its own invariants by a change of variables with
+  `u = 1/6`.
 
 ## Implementation notes
 
@@ -176,14 +178,6 @@ theorem smul_jacobianCurve_c₄_c₆ {v : Rˣ} (hv : (v : R) = 6) (W : Weierstra
       jacobianCurve_a₄, jacobianCurve_a₆, c₄, c₆, b₂, b₄, b₆]
     linear_combination W.a₆ * h 6
 
-/-- **The Jacobian theorem in degree one.** Over a commutative ring in which `6` is invertible,
-every Weierstrass equation `W` is carried onto `E⟨c₄(W), c₆(W)⟩` by a change of variables with
-scaling factor `u = 1/6`. -/
-theorem exists_smul_eq_jacobianCurve {v : Rˣ} (hv : (v : R) = 6) (W : WeierstrassCurve R) :
-    ∃ C : VariableChange R, C.u = v⁻¹ ∧ C • W = jacobianCurve W.c₄ W.c₆ :=
-  ⟨(⟨v, 3 * W.b₂, 3 * W.a₁, 108 * W.a₃⟩ : VariableChange R)⁻¹, by simp [VariableChange.inv_def],
-    inv_smul_eq_iff.2 (smul_jacobianCurve_c₄_c₆ hv W).symm⟩
-
 /-- **Isomorphism of Jacobian curves.** Where `2` and `3` are non-zero-divisors, a change of
 variables carries `E⟨c₄, c₆⟩` to `E⟨c₄', c₆'⟩` exactly when `(c₄, c₆) = (u⁴c₄', u⁶c₆')` for some
 unit `u`, and the scaling `⟨u, 0, 0, 0⟩` is then one. Over a field of characteristic other than
@@ -263,6 +257,19 @@ theorem smul_ofCInvariants_eq_jacobianCurve (h6 : (6 : K) ≠ 0) :
   rw [ofCInvariants_eq_shortCurve, smul_shortCurve, inv_inv, Units.val_mk0,
     jacobianCurve_eq_shortCurve]
   congr 1 <;> field_simp <;> ring
+
+/-- **The Jacobian theorem in degree one.** Over a field in which `6 ≠ 0`, every Weierstrass
+equation `W` is carried onto `E⟨c₄(W), c₆(W)⟩` by a change of variables with scaling factor
+`u = 1/6`. -/
+theorem exists_smul_eq_jacobianCurve (h6 : (6 : K) ≠ 0) (W : WeierstrassCurve K) :
+    ∃ C : VariableChange K, C.u = (Units.mk0 6 h6)⁻¹ ∧ C • W = jacobianCurve W.c₄ W.c₆ := by
+  obtain ⟨h2, h3⟩ := mul_ne_zero_iff.1 (show (2 : K) * 3 ≠ 0 by norm_num [h6])
+  let : Invertible (2 : K) := invertibleOfNonzero h2
+  let : Invertible (3 : K) := invertibleOfNonzero h3
+  refine ⟨⟨(Units.mk0 6 h6)⁻¹, 0, 0, 0⟩ * (⟨1, W.b₂ / 12, W.a₁ / 2, W.a₃ / 2⟩)⁻¹, ?_, ?_⟩
+  · simp [VariableChange.mul_def, VariableChange.inv_def]
+  · rw [mul_smul, inv_smul_eq_iff.2 (smul_ofCInvariants W).symm,
+      smul_ofCInvariants_eq_jacobianCurve]
 
 end Field
 
