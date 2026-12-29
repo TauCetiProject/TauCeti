@@ -10,7 +10,7 @@ import TauCeti.Algebra.BigOperators.Finset.Periodic
 import TauCeti.Algebra.Ring.Parity
 
 /-!
-# Products over the `l`-th roots of an element
+# Membership and products over the `l`-th roots of an element
 
 Let `ζ` be a primitive `l`-th root of unity in an integral domain `R` and let `α ^ l = x`. Then
 the `l`-th roots of `x` are the `ζ ^ i α`, `i < l`, each counted once, and products over them
@@ -24,11 +24,13 @@ the resultant of two binomials and Swan's discriminant of a trinomial.
 
 ## Main results
 
+* `IsPrimitiveRoot.mem_of_pow_eq_pow`: submonoid membership transfers between roots
+  when the submonoid contains a suitable primitive root of unity.
 * `IsPrimitiveRoot.prod_nthRoots_add`: the product of `δ + s` over the `l`-th roots `δ` of `x`.
 * `IsPrimitiveRoot.prod_nthRoots_pow_add`: the product of `β ^ n + s` over the `k`-th roots `β`
   of `γ`.
 
-Both statements are adapted from B. Braams, `lean-POLY`, file `POLY/Resultant/Trinomial.lean`
+The product formulas are adapted from B. Braams, `lean-POLY`, file `POLY/Resultant/Trinomial.lean`
 (`POLY.Polynomial.prod_nthRoots_add`, `POLY.Polynomial.prod_nthRoots_pow_add`),
 <https://github.com/bjbraams/lean-POLY>, where both are stated over an algebraically closed field of
 characteristic zero.
@@ -46,6 +48,19 @@ open Finset Polynomial
 namespace IsPrimitiveRoot
 
 variable {R : Type*} [CommRing R] [IsDomain R]
+
+/-- A submonoid containing a primitive `m`-th root and one `n`-th root contains every
+other such root when `n ∣ m`. -/
+theorem mem_of_pow_eq_pow {S : Type*} [SetLike S R] [SubmonoidClass S R] {L : S}
+    {m n : ℕ} [NeZero m] {ζ β x : R} (hζ : IsPrimitiveRoot ζ m) (hd : n ∣ m)
+    (hz : ζ ∈ L) (hb : β ∈ L) (hx : x ^ n = β ^ n) : x ∈ L := by
+  have hxm : x ^ m = β ^ m := by
+    obtain ⟨k, rfl⟩ := hd
+    rw [pow_mul, pow_mul, hx]
+  have h := (mem_nthRoots (NeZero.pos m)).mpr hxm
+  rw [hζ.nthRoots_eq rfl, Multiset.mem_map] at h
+  obtain ⟨i, -, rfl⟩ := h
+  exact mul_mem (pow_mem hz i) hb
 
 /-- If `ζ` is a primitive `l`-th root of unity, `0 < l` and `α ^ l = x`, then the product of
 `δ + s` over the `l`-th roots `δ` of `x` is `(-1) ^ l ((-s) ^ l - x)`. -/

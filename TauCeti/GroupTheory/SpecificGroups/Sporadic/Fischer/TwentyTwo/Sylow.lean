@@ -8,6 +8,7 @@ module
 public import Mathlib.GroupTheory.Sylow
 public import TauCeti.GroupTheory.SpecificGroups.Sporadic.Fischer.TwentyTwo.Basic
 import TauCeti.Data.Nat.Bit.Field
+import TauCeti.Data.Nat.Bit.Pack
 import TauCeti.Data.Nat.Bitwise
 import TauCeti.Data.Set.Card
 import TauCeti.GroupTheory.GroupAction.Closure
@@ -450,9 +451,7 @@ private noncomputable def info (k : ℕ) : ℕ :=
 /-- The row of `693` fields of width `13` whose entries are the images under `b` of the entries
 of the row `r`, each moved `i` steps along its cycle first. -/
 private noncomputable def mapRow (i r : ℕ) : ℕ :=
-  Nat.rec (motive := fun _ ↦ ℕ) 0
-    (fun n acc ↦ Nat.lor acc
-      (Nat.shiftLeft (step (Nat.add (Nat.readField 13 r n) i)) (Nat.mul 13 n))) 693
+  Nat.packRow 13 (fun n ↦ step (Nat.add (Nat.readField 13 r n) i)) 693
 
 /-- The rows of the cycles, by recursion on the number of steps from the cycle `0` in the tree of
 `hopTable`: with `n` steps left, the row of a cycle `k < 270` is the image under `b` of the row of

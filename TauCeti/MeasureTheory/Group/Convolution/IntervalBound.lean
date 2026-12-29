@@ -46,6 +46,12 @@ measures with uniformly bounded interval masses carries over to `ψ`.
   their lengths, the mass of `[y, y + d]` under `μ` is `d γ` up to an explicit error. Besides the
   error for `μ ∗ ρ`, it has a term `C τ`, where `C` bounds the `μ`-masses of the intervals of length
   `d` and `τ` the mass of `ρ` outside `[-r, r]`, and a term `2 r γ` from the widening by `r`.
+* `MeasureTheory.Measure.conv_Icc_le_mul_of_forall_measure_Icc_le` and
+  `MeasureTheory.Measure.conv_Icc_le_add_of_forall_measure_Icc_le`: on `ℝ≥0`, the mass of an
+  interval of length `h` under `μ ∗ ν` is at most the total mass of `μ` times the largest
+  `ν`-mass of such an interval; and, splitting according to which factor is at least half the
+  left endpoint `x`, at most `μ([x / 2, ∞))` times that bound for `ν` plus `ν([x / 2, ∞))` times
+  the bound for `μ`.
 * `MeasureTheory.integral_map_coe_conv`: integrating `f` against `μ ∗ ν` is integrating
   `z ↦ ∫ f (x + z) dμ(x)` against `ν`.
 * `MeasureTheory.tendsto_integral_integral_comp_add`: convergence of the integrals of compactly
@@ -183,6 +189,63 @@ theorem abs_measureReal_Icc_sub_mul_le_of_conv {μ ρ : Measure ℝ} [IsProbabil
     have h₄ : M = M * ρ.real (Icc (-r) r) + M * ρ.real (Icc (-r) r)ᶜ := by
       rw [← mul_add, hp, mul_one]
     linarith [hwide.2]
+
+/-- The points `q` with `p + q ∈ [x, x + h]` lie in the window `[x - p, x - p + h]`. -/
+private theorem setOf_add_mem_Icc_subset (p x h : ℝ≥0) :
+    {q | p + q ∈ Icc x (x + h)} ⊆ Icc (x - p) (x - p + h) := by
+  rintro q ⟨hxq, hqh⟩
+  refine ⟨tsub_le_iff_left.2 hxq, (add_le_add_iff_left p).1 (hqh.trans ?_)⟩
+  rw [← add_assoc]
+  gcongr
+  exact le_add_tsub
+
+/-- On `ℝ≥0`, if every interval of length `h` has `ν`-mass at most `B`, then every interval of
+length `h` has `(μ ∗ ν)`-mass at most `μ univ * B`. -/
+theorem conv_Icc_le_mul_of_forall_measure_Icc_le (μ ν : Measure ℝ≥0) {h : ℝ≥0}
+    {B : ℝ≥0∞} (hB : ∀ z, ν (Icc z (z + h)) ≤ B) (x : ℝ≥0) :
+    (μ ∗ ν) (Icc x (x + h)) ≤ μ univ * B := by
+  by_cases hν : SFinite ν
+  swap
+  · simp [conv_eq_zero_of_not_sfinite_right μ hν]
+  rw [conv_apply_eq_lintegral_left measurableSet_Icc]
+  calc ∫⁻ p, ν {q | p + q ∈ Icc x (x + h)} ∂μ ≤ ∫⁻ _, B ∂μ :=
+        lintegral_mono fun p ↦ (measure_mono (setOf_add_mem_Icc_subset p x h)).trans (hB _)
+    _ = μ univ * B := by rw [lintegral_const, mul_comm]
+
+/-- On `ℝ≥0`, if every interval of length `h` has `μ`-mass at most `A` and `ν`-mass at most `B`,
+then `(μ ∗ ν)([x, x + h]) ≤ μ([x / 2, ∞)) B + ν([x / 2, ∞)) A`: a sum in `[x, x + h]` has a term at
+least `x / 2`, and the other term then lies in an interval of length `h`. -/
+theorem conv_Icc_le_add_of_forall_measure_Icc_le (μ ν : Measure ℝ≥0) [SFinite μ]
+    {h : ℝ≥0} {A B : ℝ≥0∞} (hA : ∀ z, μ (Icc z (z + h)) ≤ A) (hB : ∀ z, ν (Icc z (z + h)) ≤ B)
+    (x : ℝ≥0) :
+    (μ ∗ ν) (Icc x (x + h)) ≤ μ (Ici (x / 2)) * B + ν (Ici (x / 2)) * A := by
+  by_cases hν : SFinite ν
+  swap
+  · simp [conv_eq_zero_of_not_sfinite_right μ hν]
+  have hpt (p : ℝ≥0) : ν {q | p + q ∈ Icc x (x + h)} ≤
+      (Ici (x / 2)).indicator (fun _ ↦ B) p +
+        ν.restrict (Ici (x / 2)) {q | p + q ∈ Icc x (x + h)} := by
+    by_cases hp : x / 2 ≤ p
+    · rw [indicator_of_mem hp]
+      exact le_add_right ((measure_mono (setOf_add_mem_Icc_subset p x h)).trans (hB _))
+    · rw [indicator_of_notMem hp, zero_add, restrict_apply' measurableSet_Ici]
+      refine measure_mono fun q hq ↦ ⟨hq, ?_⟩
+      by_contra hq'
+      have := add_lt_add (not_le.1 hp) (not_le.1 hq')
+      rw [add_halves] at this
+      exact this.not_ge hq.1
+  rw [conv_apply_eq_lintegral_left measurableSet_Icc]
+  calc ∫⁻ p, ν {q | p + q ∈ Icc x (x + h)} ∂μ
+      ≤ ∫⁻ p, (Ici (x / 2)).indicator (fun _ ↦ B) p +
+          ν.restrict (Ici (x / 2)) {q | p + q ∈ Icc x (x + h)} ∂μ := lintegral_mono hpt
+    _ = μ (Ici (x / 2)) * B + (μ ∗ ν.restrict (Ici (x / 2))) (Icc x (x + h)) := by
+        rw [lintegral_add_left (measurable_const.indicator measurableSet_Ici),
+          lintegral_indicator_const measurableSet_Ici, mul_comm,
+          conv_apply_eq_lintegral_left measurableSet_Icc]
+    _ ≤ μ (Ici (x / 2)) * B + ν (Ici (x / 2)) * A := by
+        rw [conv_comm]
+        gcongr
+        simpa using conv_Icc_le_mul_of_forall_measure_Icc_le (ν.restrict (Ici (x / 2))) μ hA x
 
 end Measure
 

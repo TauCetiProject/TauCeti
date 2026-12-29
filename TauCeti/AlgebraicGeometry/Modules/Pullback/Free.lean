@@ -8,17 +8,19 @@ module
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.Basic
 
 /-!
-# Pullback of free sheaves of modules along a composite
+# Pullback of free sheaves of modules along identities and composites
 
 For a morphism of schemes `f : X ⟶ Y`, Mathlib's `SheafOfModules.pullbackObjFreeIso` identifies
 `f^* 𝒪_Y^I` with `𝒪_X^I`. This file shows that these identifications are compatible with the
-composition isomorphisms `f^* g^* ≅ (f ≫ g)^*` of pullback.
+isomorphisms `(𝟙 X)^* ≅ 𝟭` and `f^* g^* ≅ (f ≫ g)^*` of pullback.
 
 ## Main declarations
 
 * `AlgebraicGeometry.Scheme.Modules.pullbackObjFreeIso_comp` and
   `AlgebraicGeometry.Scheme.Modules.pullbackObjFreeIso_inv_comp`: the compatibility for
-  `f^* 𝒪_Y^I ≅ 𝒪_X^I` and for its inverse.
+  `f^* 𝒪_Y^I ≅ 𝒪_X^I` and for its inverse;
+* `AlgebraicGeometry.Scheme.Modules.pullbackObjFreeIso_id`: for the identity of `X` the
+  identification is the comparison `(𝟙 X)^* ≅ 𝟭`.
 -/
 
 public section
@@ -77,5 +79,27 @@ lemma pullbackObjFreeIso_comp :
   refine (Iso.comp_inv_eq_id _).1 ?_
   rw [← h]
   simp
+
+/-- For the identity of `X`, the identification `(𝟙 X)^* 𝒪_X^I ≅ 𝒪_X^I` is the comparison of
+pullback along the identity with the identity functor. For the unit sheaf this is
+`pullbackObjUnitIso_id`. -/
+lemma pullbackObjFreeIso_id (X : Scheme.{u}) (I : Type u) :
+    (SheafOfModules.pullbackObjFreeIso (𝟙 X : X ⟶ X).toRingCatSheafHom I).hom =
+      (pullbackId X).hom.app (SheafOfModules.free (R := X.ringCatSheaf) I) := by
+  -- Mathlib's `free`, `ιFree` and `pullbackObjFreeIso`, stated in `X.Modules` as in
+  -- `pullbackObjFreeIso_inv_comp`.
+  let O : X.Modules := SheafOfModules.free (R := X.ringCatSheaf) I
+  let e : (pullback (𝟙 X)).obj O ≅ O :=
+    SheafOfModules.pullbackObjFreeIso (𝟙 X : X ⟶ X).toRingCatSheafHom I
+  let ι (i : I) : 𝟙_ X.Modules ⟶ O := SheafOfModules.ιFree i
+  have hι (i : I) : ι i ≫ e.inv = (pullbackObjUnitIso (𝟙 X)).inv ≫ (pullback (𝟙 X)).map (ι i) :=
+    ιFree_pullbackObjFreeIso_inv (𝟙 X) i
+  have h : e.inv ≫ (pullbackId X).hom.app O = 𝟙 O := by
+    refine Cofan.IsColimit.hom_ext (SheafOfModules.isColimitFreeCofan I) _ _ fun i ↦ ?_
+    -- The goal in terms of `e` and `ι`, which are Mathlib's morphisms by definition.
+    change ι i ≫ e.inv ≫ _ = ι i ≫ 𝟙 O
+    rw [reassoc_of% hι i, (pullbackId X).hom.naturality (ι i), ← pullbackObjUnitIso_id,
+      Iso.inv_hom_id_assoc, Functor.id_map, Category.comp_id]
+  exact ((Iso.inv_comp_eq_id e).mp h).symm
 
 end AlgebraicGeometry.Scheme.Modules

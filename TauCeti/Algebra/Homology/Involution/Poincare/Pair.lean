@@ -330,13 +330,13 @@ theorem orthogonalSum_form :
   rfl
 
 /-- If a homotopy equivalence `e : C ⟶ C'` carries the symmetric structure of `(C, q)` to the
-negative of that of `(C', q')`, then `(C, q) ⊕ (C', q')` is the boundary of a Poincaré pair. The
-proof uses the chain map `(e, 𝟙) : C ⊞ C' ⟶ C'`. -/
+negative of that of `(C', q')`, then `(C, q) ⊕ (C', q')` is the boundary of a Poincaré pair with
+target `C'`. The proof uses the chain map `(e, 𝟙) : C ⊞ C' ⟶ C'`. -/
 private lemma exists_boundary_eq_orthogonalSum {X Y : J.SymmetricPoincareComplex n}
     (e : HomotopyEquiv X.complex Y.complex)
     (he : (homologyMap (J.symmetricPairingComplexMap (J.formDualComplexMap e.hom)) n).hom X.form =
       -Y.form) :
-    ∃ P : J.SymmetricPoincarePair n, P.boundary = X.orthogonalSum Y := by
+    ∃ P : J.SymmetricPoincarePair n, P.boundary = X.orthogonalSum Y ∧ P.complex = Y.complex := by
   let f : X.complex ⊞ Y.complex ⟶ Y.complex := biprod.desc e.hom (𝟙 _)
   let b := J.formDualComplexBicone (BinaryBiproduct.bicone X.complex Y.complex)
   have hf₁ : J.formDualComplexMap f ≫ J.formDualComplexMap biprod.inl =
@@ -349,7 +349,7 @@ private lemma exists_boundary_eq_orthogonalSum {X Y : J.SymmetricPoincareComplex
       rw [hf₁, hf₂, he, symmetricPairingComplexMap_id, homologyMap_id]
       exact neg_add_cancel Y.form
   refine ⟨⟨X.orthogonalSum Y, Y.complex, fun i hi ↦ Y.isZero_X i (by omega), Y.finite,
-    Y.projective, f, η, hη, ?_⟩, rfl⟩
+    Y.projective, f, η, hη, ?_⟩, rfl, rfl⟩
   -- The dual of `f` is the inclusion of a direct summand, with complement `DC`.
   have hs₁ : J.formDualComplexMap (biprod.fst : X.complex ⊞ Y.complex ⟶ _) ≫
       J.formDualComplexMap biprod.inl = 𝟙 _ := by simp [← formDualComplexMap_comp]
@@ -373,12 +373,13 @@ private lemma exists_boundary_eq_orthogonalSum {X Y : J.SymmetricPoincareComplex
 
 /-- **Quasi-isomorphisms preserving the symmetric structures give cobordisms.** If a
 quasi-isomorphism `φ : C ⟶ C'` carries the symmetric structure of `(C, q)` to that of `(C', q')`,
-then `(C, q) ⊕ (C', -q')` is the boundary of a Poincaré pair. -/
+then `(C, q) ⊕ (C', -q')` is the boundary of a Poincaré pair with target `C'`. -/
 theorem exists_boundary_eq_orthogonalSum_neg {X Y : J.SymmetricPoincareComplex n}
     (φ : X.complex ⟶ Y.complex) [QuasiIso φ]
     (hφ : (homologyMap (J.symmetricPairingComplexMap (J.formDualComplexMap φ)) n).hom X.form =
       Y.form) :
-    ∃ P : J.SymmetricPoincarePair n, P.boundary = X.orthogonalSum (-Y) := by
+    ∃ P : J.SymmetricPoincarePair n,
+      P.boundary = X.orthogonalSum (-Y) ∧ P.complex = Y.complex := by
   -- Both complexes are bounded below and projective, so `φ` is a homotopy equivalence.
   obtain ⟨e, rfl⟩ := (ChainComplex.quasiIso_iff_homotopyEquivalences_of_projective
     (fun i hi ↦ X.isZero_X i (.inl hi)) (fun i hi ↦ Y.isZero_X i (.inl hi)) φ).1 ‹_›
@@ -387,9 +388,10 @@ theorem exists_boundary_eq_orthogonalSum_neg {X Y : J.SymmetricPoincareComplex n
     rw [SymmetricPoincareComplex.neg_form, neg_neg]; exact hφ)
 
 /-- For every symmetric Poincaré complex `X`, the orthogonal sum `X ⊕ (-X)` is the boundary of a
-Poincaré pair. -/
+Poincaré pair whose target is the underlying complex of `X`. -/
 theorem exists_boundary_eq_orthogonalSum_neg_self (X : J.SymmetricPoincareComplex n) :
-    ∃ P : J.SymmetricPoincarePair n, P.boundary = X.orthogonalSum (-X) :=
+    ∃ P : J.SymmetricPoincarePair n,
+      P.boundary = X.orthogonalSum (-X) ∧ P.complex = X.complex :=
   exists_boundary_eq_orthogonalSum_neg (𝟙 X.complex) (by simp)
 
 end SymmetricPoincarePair

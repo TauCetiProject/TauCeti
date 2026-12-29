@@ -39,6 +39,7 @@ specializations of the negative-binomial ones.
   mean and variance of the real cast of a geometric law.
   `integral_natCast_geometricMeasure` and `variance_natCast_geometricMeasure` are the mean and
   variance on the native carrier.
+* `memLp_natCast_geometricMeasure` gives finite moments of every order on the native carrier.
 * `integrableExpSet_id_map_cast_geometricMeasure` and `mgf_id_map_cast_geometricMeasure` give its
   exact moment-generating domain and moment-generating function.
 * `integrable_pow_geometricMeasure_iff` and `pgf_geometricMeasure` give the exact
@@ -150,21 +151,23 @@ theorem geometricMeasure_one : geometricMeasure (1 : unitInterval) = Measure.dir
   rw [geometricMeasure_singleton (by norm_num), Measure.dirac_apply]
   cases n <;> simp
 
+/-- The inclusion of `ℕ` in the reals has finite moments of every order under a geometric law,
+including at the totalized zero parameter. -/
+theorem memLp_natCast_geometricMeasure (q : ℝ≥0) :
+    MemLp (Nat.cast : ℕ → ℝ) q (geometricMeasure p) := by
+  refine (memLp_map_measure_iff aestronglyMeasurable_id (by fun_prop)).1 ?_
+  by_cases hp : p = 0
+  · subst p
+    rw [geometricMeasure_zero, Measure.map_dirac' (by fun_prop)]
+    exact memLp_dirac (by simp)
+  · rw [geometricMeasure_eq_negativeBinomialMeasure_one p hp]
+    exact memLp_id_map_cast_negativeBinomialMeasure q
+
 /-- The real cast of a geometric random variable is integrable, including at the totalized
 zero parameter. -/
 theorem integrable_cast_geometricMeasure :
-    Integrable (Nat.cast : ℕ → ℝ) (geometricMeasure p) := by
-  by_cases hp : p = 0
-  · subst p
-    rw [geometricMeasure_zero]
-    exact integrable_dirac (by simp)
-  · have hgeom : Integrable id ((geometricMeasure p).map (Nat.cast : ℕ → ℝ)) := by
-      rw [geometricMeasure_eq_negativeBinomialMeasure_one p hp]
-      have hp0 := unitInterval.coe_pos.mpr (unitInterval.pos_iff_ne_zero.mpr hp)
-      let := isProbabilityMeasure_negativeBinomialMeasure zero_le_one hp0 p.property.2
-      exact (memLp_id_map_cast_negativeBinomialMeasure 1).integrable le_rfl
-    exact (integrable_map_measure aestronglyMeasurable_id
-      (Measurable.of_discrete (f := (Nat.cast : ℕ → ℝ))).aemeasurable).mp hgeom
+    Integrable (Nat.cast : ℕ → ℝ) (geometricMeasure p) :=
+  memLp_one_iff_integrable.1 (mod_cast memLp_natCast_geometricMeasure 1)
 
 /-- The mean of the real cast of a geometric law. -/
 theorem integral_id_map_cast_geometricMeasure :
