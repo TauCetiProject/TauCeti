@@ -9,6 +9,7 @@ public import TauCeti.MeasureTheory.OptimalTransport.ContinuityEquation.Endpoint
 import Mathlib.Analysis.Calculus.BumpFunction.Convolution
 import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
 import TauCeti.Analysis.Calculus.ContDiff.Convolution
+import TauCeti.Analysis.Calculus.FDeriv.Measurable
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 
 /-!
@@ -58,8 +59,8 @@ integrability of the action nor a sign condition on `L` is assumed.
 * `TauCeti.IsContinuityEquation.ofReal_integral_sub_integral_le_lintegral_of_fderiv_le`: the action
   bounds the boundary terms of a bounded `C¹` subsolution with bounded derivative.
 * `TauCeti.IsContinuityEquation.integral_sub_integral_le_of_fderiv_le`: if the derivative of `u`
-  along the field is at most `c ≥ 0`, its integral grows at most at the rate `c` times the total
-  mass.
+  along the field is at most a real number `c`, its integral grows at most at the rate `c` times
+  the total mass.
 * `TauCeti.IsContinuityEquation.ofReal_integral_sub_integral_le_lintegral_of_add_smul_le`: the same
   bound for a bounded measurable subsolution in difference form, upper semicontinuous almost
   everywhere on the initial slice and lower semicontinuous almost everywhere on the final one.
@@ -108,19 +109,30 @@ field, then its integral against a solution grows at most at the rate `c` times 
 theorem integral_sub_integral_le_of_fderiv_le
     (h : IsContinuityEquation (fun t ↦ (ν t : Measure E)) v a b) (hν : ContinuousOn ν (Icc a b))
     (hab : a ≤ b) (hu : ContDiff ℝ 1 u) (huM : ∀ q, ‖u q‖ ≤ M) (hDu : ∀ q, ‖fderiv ℝ u q‖ ≤ M')
-    {c : ℝ} (hc : 0 ≤ c) (huc : ∀ t ∈ Ioo a b, ∀ x, fderiv ℝ u (t, x) (1, v t x) ≤ c) :
+    {c : ℝ} (huc : ∀ t ∈ Ioo a b, ∀ x, fderiv ℝ u (t, x) (1, v t x) ≤ c) :
     ∫ x, u (b, x) ∂(ν b : Measure E) - ∫ x, u (a, x) ∂(ν a : Measure E) ≤
       c * ((ν a : Measure E).real univ * (b - a)) := by
-  refine (ENNReal.ofReal_le_ofReal_iff
-    (mul_nonneg hc (mul_nonneg measureReal_nonneg (sub_nonneg.2 hab)))).1
-    ((h.ofReal_integral_sub_integral_le_lintegral_of_fderiv_le (L := fun _ ↦ c) hν hab hu huM hDu
-      huc).trans_eq ?_)
-  rw [setLIntegral_congr_fun (g := fun _ ↦ ENNReal.ofReal c * (ν a : Measure E) univ)
-    measurableSet_Ioo fun t ht ↦ by
-      simp only [lintegral_const,
-        h.measure_univ_eq hν (left_mem_Icc.2 hab) (Ioo_subset_Icc_self ht)],
-    setLIntegral_const, Real.volume_Ioo, ENNReal.ofReal_mul hc,
-    ENNReal.ofReal_mul measureReal_nonneg, ofReal_measureReal, mul_assoc]
+  have ha := left_mem_Icc.2 hab
+  rw [← h.intervalIntegral_integral_fderiv_eq_sub hν hu huM hDu ha (right_mem_Icc.2 hab),
+    intervalIntegral.integral_of_le hab, integral_Ioc_eq_integral_Ioo]
+  -- For almost every time the velocity is integrable, and the bound can be integrated in space.
+  have hle : ∀ᵐ t ∂volume.restrict (Ioo a b),
+      ∫ x, fderiv ℝ u (t, x) (1, v t x) ∂(ν t : Measure E) ≤ c * (ν a : Measure E).real univ := by
+    filter_upwards [h.ae_isFiniteMeasure_and_integrable, ae_restrict_mem measurableSet_Ioo]
+      with t ⟨_, hvt⟩ ht
+    have hF : Integrable (fun x ↦ fderiv ℝ u (t, x) (1, v t x)) (ν t : Measure E) := by
+      refine (((integrable_const (1 : ℝ)).prodMk hvt).norm.const_mul M').mono' ?_
+        (ae_of_all _ fun x ↦ (fderiv ℝ u (t, x)).le_of_opNorm_le (hDu _) _)
+      exact ((measurable_fderiv_apply ℝ u).comp (measurable_prodMk_left.prodMk
+        (measurable_const.prodMk
+          (h.measurable_velocity.comp measurable_prodMk_left)))).aestronglyMeasurable
+    refine (integral_mono hF (integrable_const c) (huc t ht)).trans_eq ?_
+    rw [integral_const, smul_eq_mul, mul_comm, measureReal_def, measureReal_def,
+      h.measure_univ_eq hν ha (Ioo_subset_Icc_self ht)]
+  refine (integral_mono_ae (h.integrableOn_integral_fderiv_of_norm_fderiv_le hDu)
+    (integrable_const _) hle).trans_eq ?_
+  rw [setIntegral_const, Real.volume_real_Ioo_of_le hab, smul_eq_mul]
+  ring
 
 /-- One mollification step: if `u` is a bounded measurable subsolution in difference form on the
 strip `(a - r, b + r) × E` and the bump `β` has radius `β.rOut < r`, then the mollification

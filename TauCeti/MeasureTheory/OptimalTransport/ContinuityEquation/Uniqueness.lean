@@ -252,7 +252,7 @@ private theorem integral_transported_le (hab : a ≤ b)
   rw [← sub_le_iff_le_add']
   refine (h.integral_sub_integral_le_of_fderiv_le hν hab (hUC n) (hUN n)
     ((β n).hasCompactSupport_normed.norm_fderiv_convolution_left_le (β n).contDiff_normed
-      huc.locallyIntegrable fun _ ↦ hN _) (by positivity)
+      huc.locallyIntegrable fun _ ↦ hN _)
     fun t ht x ↦ hvw t (Ioo_subset_Icc_self ht) ▸
       hD (β n) hn t (Ioo_subset_Icc_self ht) x).trans ?_
   calc _ = C * η := by ring

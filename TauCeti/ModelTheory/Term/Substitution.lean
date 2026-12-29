@@ -57,6 +57,7 @@ Substitution fixes constants and acts argument by argument on unary and binary a
 * `FirstOrder.Language.Term.subst_sumElim_var_eq_relabel`: substituting variables for the left
   summand of the variables is relabelling it.
 * `FirstOrder.Language.Term.relabel_injective`: relabelling along an injective map is injective.
+* `FirstOrder.Language.Term.equal_inj`: equations of terms agree exactly when both sides agree.
 * `FirstOrder.Language.Term.exists_relabel_eq_iff`: the relabellings along `g` are the terms whose
   variables lie in the range of `g`; `FirstOrder.Language.Term.exists_relabel_var_iff` and
   `FirstOrder.Language.Term.exists_relabel_func_iff` give the `[DecidableEq]`-free variable and
@@ -295,6 +296,12 @@ theorem relabel_injective {g : α → β} (hg : Function.Injective g) :
       obtain ⟨rfl, hf, hts⟩ := func.inj h
       cases hf
       exact congrArg (func f) (funext fun i ↦ ih i (congrFun (eq_of_heq hts) i))
+
+/-- Two equations of terms are the same formula exactly when their left sides agree and their right
+sides agree. -/
+@[simp]
+theorem equal_inj {s t s' t' : L.Term α} : s.equal t = s'.equal t' ↔ s = s' ∧ t = t' := by
+  simp [Term.equal, Term.bdEqual, (relabel_injective Sum.inl_injective).eq_iff]
 
 /-- A term is a relabelling along `g` exactly when all of its variables lie in the range of
 `g`. -/

@@ -91,19 +91,6 @@ theorem quantumOrder_add_inv_of_odd_orderOf (hu₁ : u ≠ 1)
   have hfin : IsOfFinOrder u := orderOf_pos_iff.mp hu.pos
   rw [quantumOrder_add_inv_eq_orderOf_sq hu₁ hu₂ hfin, hu.coprime_two_right.orderOf_pow]
 
-/-- In the finite-order case, a quantum integer vanishes exactly at the multiples of the
-quantum order. The first vanishing index determines every vanishing index. -/
-theorem qInt_add_inv_eq_zero_iff_of_quantumOrder_eq (hu₁ : u ≠ 1) (hu₂ : u ≠ -1)
-    {ℓ : ℕ} (hℓ : quantumOrder ((u : R) + ↑u⁻¹) = ℓ) (n : ℕ) :
-    qInt R (u + ↑u⁻¹) n = 0 ↔ ℓ ∣ n := by
-  have hfin : IsOfFinOrder u := by
-    by_contra h
-    have ht := (quantumOrder_add_inv_eq_top_iff hu₁ hu₂).mpr h
-    simp [hℓ] at ht
-  have heq : orderOf (u ^ 2) = ℓ := by
-    exact_mod_cast (quantumOrder_add_inv_eq_orderOf_sq hu₁ hu₂ hfin).symm.trans hℓ
-  rw [qInt_add_inv_eq_zero_iff_orderOf_sq_dvd hu₁ hu₂, heq]
-
 /-- A primitive sixth root and a primitive third root in `𝔽₇` have the same quantum order,
 although their multiplicative orders differ by a factor of two. -/
 example : quantumOrder (1 : ZMod 7) = 3 ∧ quantumOrder (-1 : ZMod 7) = 3 := by
