@@ -184,7 +184,7 @@ private theorem markovChainLaw_dirac_setOf_forall_lt_skeleton_mem_and_durations_
           (hB 0) (C 0) hE]
         simp only [ih (fun i => hB (i + 1)) (fun i => C (i + 1))]
         rw [lintegral_mul_const' _ _ (ENNReal.prod_ne_top fun i _ => measure_ne_top _ _),
-          show (ι ⁻¹' B 0).indicator (1 : β → ℝ≥0∞) b = (B 0).indicator 1 (ι b) from rfl]
+          ← indicator_comp_right ι, Pi.one_comp]
         simp only [mem_preimage]
         ring
 
