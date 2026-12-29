@@ -278,27 +278,38 @@ theorem normOnePartialLValue_inv_of_one_lt {z : ℝ} (hz : 1 < z) :
   rw [normOnePartialLValue_of_one_lt _ _ _ hz, normOnePartialLValue_of_one_lt _ _ _ hz,
     ← normOnePartialEulerProduct_inv, Complex.conj_ofReal]
 
+variable {ν ϖ S} in
+/-- If the partial Euler product of `ν` tends to `a` at `1⁺`, that of `ν⁻¹` tends to `conj a`. -/
+private theorem tendsto_normOnePartialEulerProduct_inv {a : ℂ}
+    (ha : Tendsto (fun x : ℝ ↦ normOnePartialEulerProduct ν ϖ S x) (𝓝[>] 1) (𝓝 a)) :
+    Tendsto (fun x : ℝ ↦ normOnePartialEulerProduct ν⁻¹ ϖ S x) (𝓝[>] 1) (𝓝 (conj a)) := by
+  simpa only [← normOnePartialEulerProduct_inv, Complex.conj_ofReal] using ha.conj
+
+variable {ν ϖ S} in
+/-- If the partial Euler product of `ν` converges at `1⁺`, the partial L-value of `ν⁻¹` at a real
+`z` is the complex conjugate of that of `ν`. -/
+private theorem normOnePartialLValue_inv_of_tendsto {a : ℂ}
+    (ha : Tendsto (fun x : ℝ ↦ normOnePartialEulerProduct ν ϖ S x) (𝓝[>] 1) (𝓝 a)) (z : ℝ) :
+    normOnePartialLValue ν⁻¹ ϖ S z = conj (normOnePartialLValue ν ϖ S z) := by
+  rcases lt_or_ge 1 z with hz | hz
+  · exact normOnePartialLValue_inv_of_one_lt ν ϖ S hz
+  · rw [normOnePartialLValue_of_le_one _ _ _ hz, normOnePartialLValue_of_le_one _ _ _ hz,
+      (tendsto_normOnePartialEulerProduct_inv ha).limUnder_eq, ha.limUnder_eq]
+
 /-- The partial L-values of `ν⁻¹` and `ν` have the same modulus. -/
 @[simp]
 theorem norm_normOnePartialLValue_inv (z : ℝ) :
     ‖normOnePartialLValue ν⁻¹ ϖ S z‖ = ‖normOnePartialLValue ν ϖ S z‖ := by
-  rcases lt_or_ge 1 z with hz | hz
-  · rw [normOnePartialLValue_inv_of_one_lt ν ϖ S hz, Complex.norm_conj]
-  rw [normOnePartialLValue_of_le_one _ _ _ hz, normOnePartialLValue_of_le_one _ _ _ hz]
-  have hfun : (fun x : ℝ ↦ normOnePartialEulerProduct ν⁻¹ ϖ S x) =
-      fun x : ℝ ↦ conj (normOnePartialEulerProduct ν ϖ S x) := by
-    ext x
-    simpa only [Complex.conj_ofReal] using normOnePartialEulerProduct_inv ν ϖ S x
-  rw [hfun]
   by_cases h : ∃ a, Tendsto (fun x : ℝ ↦ normOnePartialEulerProduct ν ϖ S x) (𝓝[>] 1) (𝓝 a)
   · obtain ⟨a, ha⟩ := h
-    have ha' : Tendsto (fun x : ℝ ↦ conj (normOnePartialEulerProduct ν ϖ S x)) (𝓝[>] 1)
-        (𝓝 (conj a)) := (Complex.continuous_conj.tendsto a).comp ha
-    rw [ha.limUnder_eq, ha'.limUnder_eq, Complex.norm_conj]
-  · have h' : ¬ ∃ b, Tendsto (fun x : ℝ ↦ conj (normOnePartialEulerProduct ν ϖ S x))
-        (𝓝[>] 1) (𝓝 b) := fun ⟨b, hb⟩ ↦ h ⟨conj b, by
-      simpa [Function.comp_def] using (Complex.continuous_conj.tendsto b).comp hb⟩
-    rw [limUnder_of_not_tendsto h, limUnder_of_not_tendsto h']
+    rw [normOnePartialLValue_inv_of_tendsto ha, Complex.norm_conj]
+  rcases lt_or_ge 1 z with hz | hz
+  · rw [normOnePartialLValue_inv_of_one_lt ν ϖ S hz, Complex.norm_conj]
+  -- if neither Euler product converges at `1⁺`, both L-values are the same default value
+  have h' : ¬ ∃ b, Tendsto (fun x : ℝ ↦ normOnePartialEulerProduct ν⁻¹ ϖ S x) (𝓝[>] 1) (𝓝 b) :=
+    fun ⟨b, hb⟩ ↦ h ⟨conj b, by simpa using tendsto_normOnePartialEulerProduct_inv hb⟩
+  rw [normOnePartialLValue_of_le_one _ _ _ hz, normOnePartialLValue_of_le_one _ _ _ hz,
+    limUnder_of_not_tendsto h, limUnder_of_not_tendsto h']
 
 /-- `L_*(S, ν⁻¹, e) = L_*(S, ν, e)`. -/
 @[simp]
@@ -479,19 +490,9 @@ theorem normOnePartialLValueProdInt_neg_natCast_eq_normOnePartialLSharp_sq_mul (
 /-- For a character `ν` of nonzero weight, uniformizers `ϖ` and a finite set `S`, the partial
 L-value of `ν⁻¹` at a real `z` is the complex conjugate of that of `ν`. -/
 theorem normOnePartialLValue_inv (z : ℝ) :
-    normOnePartialLValue ν⁻¹ ϖ S z = conj (normOnePartialLValue ν ϖ S z) := by
-  rcases lt_or_ge 1 z with hz | hz
-  · exact normOnePartialLValue_inv_of_one_lt ν ϖ S hz
-  -- at `z ≤ 1` both sides are limits of the Euler products as `x → 1⁺`
-  have h_tendsto : Tendsto (fun x : ℝ ↦ normOnePartialEulerProduct ν⁻¹ ϖ S x) (𝓝[>] 1)
-      (𝓝 (conj (normOnePartialLValue ν ϖ S 1))) :=
-    ((Complex.continuous_conj.tendsto _).comp
-      (tendsto_normOnePartialEulerProduct_normOnePartialLValue_one he hne hϖ hS)).congr'
-      (Eventually.of_forall fun x ↦ by
-        simpa only [Function.comp_apply, Complex.conj_ofReal] using
-          (normOnePartialEulerProduct_inv ν ϖ S x).symm)
-  rw [normOnePartialLValue_of_le_one _ _ _ hz, h_tendsto.limUnder_eq,
-    normOnePartialLValue_of_le_one _ _ _ hz, ← normOnePartialLValue_one]
+    normOnePartialLValue ν⁻¹ ϖ S z = conj (normOnePartialLValue ν ϖ S z) :=
+  normOnePartialLValue_inv_of_tendsto
+    (tendsto_normOnePartialEulerProduct_normOnePartialLValue_one he hne hϖ hS) z
 
 /-- **The L-value product of a twisted character.** For a character `ν` of nonzero weight,
 uniformizers `ϖ`, a finite set `S`, a character `ξ` and a finite set `T` disjoint from `S`,
