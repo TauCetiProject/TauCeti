@@ -17,8 +17,8 @@ import TauCeti.Topology.Order.IntermediateValue
 /-!
 # Beesack's weighted Opial inequality
 
-Let `f` be absolutely continuous on `[a, b]` with `f a = 0`, and let `p` be a weight that is
-positive almost everywhere on `(a, b]`. **Beesack's inequality** is
+Let `f` be absolutely continuous on `[a, b]` with `f a = 0`, and let the weight `p` be
+a.e. measurable and a.e. positive on `(a, b]`. **Beesack's inequality** is
 
 `∫ₐᵇ |f f'| ≤ (1 / 2) (∫ₐᵇ 1 / p) (∫ₐᵇ p f'²)`.
 

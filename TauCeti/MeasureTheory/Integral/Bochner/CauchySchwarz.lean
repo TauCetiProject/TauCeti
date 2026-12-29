@@ -48,9 +48,11 @@ consequence for absolute moments is `∫ ‖f‖ᵏ dμ ≤ √(∫ ‖f‖²ᵏ
 For any measure, `MeasureTheory.Integrable.sq_integral_norm_pow_succ_le` gives log-convexity of
 consecutive absolute moments.
 
-With a weight `w > 0`, `(∫ v)² ≤ (∫ w v²) (∫ w⁻¹)`
-(`MeasureTheory.AEStronglyMeasurable.integrable_and_sq_integral_le_weighted`), with equality exactly
-when `w v` is almost everywhere constant (`MeasureTheory.sq_integral_eq_weighted_iff`).
+Suppose `w` is positive almost everywhere and both `w v²` and `w⁻¹` are integrable.
+If `v` is a.e. strongly measurable, then `(∫ v)² ≤ (∫ w v²) (∫ w⁻¹)`
+(`MeasureTheory.AEStronglyMeasurable.integrable_and_sq_integral_le_weighted`).
+Even without the measurability assumption on `v`, equality holds exactly when `w v` is
+almost everywhere constant (`MeasureTheory.sq_integral_eq_weighted_iff`).
 -/
 
 public section
@@ -191,9 +193,10 @@ private theorem exists_mul_eq_const_of_weighted_eq {α : Type*} [MeasurableSpace
     rw [abs_of_nonpos (mul_nonpos_of_nonneg_of_nonpos hx.le (he ▸ hsx : v x ≤ 0))] at ha
     exact neg_eq_iff_eq_neg.mp ha
 
-/-- Equality in weighted Cauchy–Schwarz holds exactly when the product of the weight
-and the integrand is almost everywhere constant, with value `(∫ v) / (∫ w⁻¹)`. If `v` is not
-almost everywhere strongly measurable, both sides are false. -/
+/-- Suppose `w` is positive almost everywhere and both `w v²` and `w⁻¹` are integrable.
+Equality in weighted Cauchy–Schwarz holds exactly when `w v` is almost everywhere constant
+with value `(∫ v) / (∫ w⁻¹)`. If `v` is not almost everywhere strongly measurable, both sides
+of the equivalence are false. -/
 theorem _root_.MeasureTheory.sq_integral_eq_weighted_iff
     {α : Type*} [MeasurableSpace α] {μ : Measure α} {v w : α → ℝ} (hpos : ∀ᵐ x ∂μ, 0 < w x)
     (hE : Integrable (fun x ↦ w x * v x ^ 2) μ) (hinv : Integrable (fun x ↦ (w x)⁻¹) μ) :
