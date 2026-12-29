@@ -211,7 +211,28 @@ private theorem app_obj_objEquiv_symm {T : Scheme.{u}} (x : U.obj.obj (op T)) :
     (p.app (.mk (op T))).toFunctor.obj ((ofSheaf.objEquiv U T).symm x) =
       Pseudofunctor.StrongTrans.objApp (P := U.obj) p (a := .mk (op T)) x := by
   rw [ofSheaf.objEquiv_def]
+  -- `objApp` is by definition the value of `p` at the object `ofPresheaf.objEquiv.symm x`.
   rfl
+
+/-- An arrow `r` of `p.isomGroupoid` belongs to the inverse image of `W` under the source map
+exactly when the object of the stack of `U` given by the source of `r` belongs to `W`. -/
+private theorem mem_preimage_s_iff {W : Substack (ofSheaf U)} {T : Scheme.{u}}
+    (r : GroupoidObject.IsomArrow (P := U.obj) p (op T)) :
+    r ∈ (W.toSubfunctor.preimage p.isomGroupoid.s).obj (op T) ↔
+      W.prop _ ((ofSheaf.objEquiv U T).symm r.source) := by
+  -- `rw` does not apply here, because `p.isomGroupoid.X` is `U.obj` only after unfolding.
+  exact (iff_of_eq (congrArg (· ∈ W.toSubfunctor.obj (op T))
+    (GroupoidObject.isom.s_app_apply (P := U.obj) p r))).trans mem_toSubfunctor_iff
+
+/-- An arrow `r` of `p.isomGroupoid` belongs to the inverse image of `W` under the target map
+exactly when the object of the stack of `U` given by the target of `r` belongs to `W`. -/
+private theorem mem_preimage_t_iff {W : Substack (ofSheaf U)} {T : Scheme.{u}}
+    (r : GroupoidObject.IsomArrow (P := U.obj) p (op T)) :
+    r ∈ (W.toSubfunctor.preimage p.isomGroupoid.t).obj (op T) ↔
+      W.prop _ ((ofSheaf.objEquiv U T).symm r.target) := by
+  -- `rw` does not apply here, because `p.isomGroupoid.X` is `U.obj` only after unfolding.
+  exact (iff_of_eq (congrArg (· ∈ W.toSubfunctor.obj (op T))
+    (GroupoidObject.isom.t_app_apply (P := U.obj) p r))).trans mem_toSubfunctor_iff
 
 /-- A substack `W` of the stack of `U` is invariant under the relation of `p : U ⟶ X` exactly when
 the inverse images of its subsheaf under the source and the target of the groupoid
@@ -222,14 +243,16 @@ theorem isInvariant_iff_preimage_eq (W : Substack (ofSheaf U)) :
   rw [isInvariant_iff]
   refine ⟨fun h ↦ ?_, fun h T y z e ↦ ?_⟩
   · ext ⟨T⟩ (r : GroupoidObject.IsomArrow (P := U.obj) p (op T))
-    exact h _ _ (eqToIso (app_obj_objEquiv_symm p r.source) ≪≫ asIso r.hom ≪≫
-      eqToIso (app_obj_objEquiv_symm p r.target).symm)
+    exact (mem_preimage_s_iff p r).trans ((h _ _ (eqToIso (app_obj_objEquiv_symm p r.source) ≪≫
+      asIso r.hom ≪≫ eqToIso (app_obj_objEquiv_symm p r.target).symm)).trans
+        (mem_preimage_t_iff p r).symm)
   · obtain ⟨y, rfl⟩ := (ofSheaf.objEquiv U T).symm.surjective y
     obtain ⟨z, rfl⟩ := (ofSheaf.objEquiv U T).symm.surjective z
     let r : GroupoidObject.IsomArrow (P := U.obj) p (op T) :=
       ⟨y, z, eqToHom (app_obj_objEquiv_symm p y).symm ≫ e.hom ≫
         eqToHom (app_obj_objEquiv_symm p z)⟩
-    exact iff_of_eq (congrArg (fun H : Subfunctor p.isomGroupoid.R ↦ r ∈ H.obj (op T)) h)
+    have hr := congrArg (fun H : Subfunctor p.isomGroupoid.R ↦ r ∈ H.obj (op T)) h
+    exact (mem_preimage_s_iff p r).symm.trans ((iff_of_eq hr).trans (mem_preimage_t_iff p r))
 
 /-- The invariance of a substack `W` of the stack of `U` can be tested on any presheaf `R` with a
 locally surjective morphism `w` to the arrows of the groupoid `U ×_X U ⇉ U`, for instance on an
@@ -239,7 +262,7 @@ theorem isInvariant_iff_preimage_comp_eq {R : SchemePresheaf.{u}} (w : R ⟶ p.i
     W.IsInvariant p ↔ W.toSubfunctor.preimage (w ≫ p.isomGroupoid.s) =
       W.toSubfunctor.preimage (w ≫ p.isomGroupoid.t) :=
   (isInvariant_iff_preimage_eq p W).trans (Subfunctor.preimage_comp_eq_preimage_comp_iff
-    ((isSheaf_iff_isSheaf_of_type _ _).1 U.property) W.isSheaf_toSubfunctor w).symm
+    ((isSheaf_iff_isSheaf_of_type _ _).1 U.property).isSeparated W.isSheaf_toSubfunctor w).symm
 
 variable [p.IsLocallyEssSurj Scheme.fppfTopology]
 
@@ -255,14 +278,14 @@ the inverse image of `Z` exactly when `A` holds for `Z`. -/
 private def orderIsoOfIff : {Z : Substack X // A Z} ≃o
     {H : Subfunctor U.obj // B H ∧ H.preimage p.isomGroupoid.s = H.preimage p.isomGroupoid.t} :=
   orderIsoOfComap p (fun H ↦ (subsheafOrderIso U).symm ⟨H.val, hB _ H.property.1⟩)
-    ((subsheafOrderIso U).symm.le_iff_le)
+    (fun _ _ ↦ (subsheafOrderIso U).symm.le_iff_le)
     (fun H ↦ by
       rw [isInvariant_iff_preimage_eq, toSubfunctor_subsheafOrderIso_symm]
       exact H.property.2)
-    (fun {Z H} hZ ↦ by
+    (fun Z H hZ ↦ by
       rw [h, ← hZ, toSubfunctor_subsheafOrderIso_symm]
       exact H.property.1)
-    fun {Z} hZ ↦ ⟨⟨(Z.comap p).toSubfunctor, (h Z).1 hZ,
+    fun Z hZ ↦ ⟨⟨(Z.comap p).toSubfunctor, (h Z).1 hZ,
       (isInvariant_iff_preimage_eq p _).1 (isInvariant_comap p Z)⟩,
         (subsheafOrderIso U).symm_apply_apply (Z.comap p)⟩
 
@@ -270,9 +293,7 @@ private theorem comap_orderIsoOfIff_symm (H : {H : Subfunctor U.obj //
     B H ∧ H.preimage p.isomGroupoid.s = H.preimage p.isomGroupoid.t}) :
     ((orderIsoOfIff p hB h).symm H).val.comap p =
       (subsheafOrderIso U).symm ⟨H.val, hB _ H.property.1⟩ := by
-  unfold orderIsoOfIff
-  generalize_proofs _ h₁ h₂ h₃ h₄
-  exact comap_orderIsoOfComap_symm p _ h₁ h₂ h₃ h₄ H
+  rw [orderIsoOfIff, comap_orderIsoOfComap_symm]
 
 private theorem coe_orderIsoOfIff_apply (Z : {Z : Substack X // A Z}) :
     (orderIsoOfIff p hB h Z).val = (Z.val.comap p).toSubfunctor := by
@@ -295,6 +316,15 @@ theorem coe_invariantSubsheafOrderIso_apply (Z : Substack X) :
     (invariantSubsheafOrderIso p Z).val = (Z.comap p).toSubfunctor :=
   coe_orderIsoOfIff_apply p _ _ (⟨Z, Set.mem_univ Z⟩ : {Z : Substack X // Z ∈ Set.univ})
 
+/-- The subsheaf of the inverse image in `U` of the substack corresponding to an invariant subsheaf
+`H` is `H`. -/
+@[simp]
+theorem toSubfunctor_comap_invariantSubsheafOrderIso_symm
+    (H : {H : Subfunctor U.obj // Presieve.IsSheaf Scheme.fppfTopology H.toFunctor ∧
+      H.preimage p.isomGroupoid.s = H.preimage p.isomGroupoid.t}) :
+    (((invariantSubsheafOrderIso p).symm H).comap p).toSubfunctor = H.val := by
+  rw [← coe_invariantSubsheafOrderIso_apply, OrderIso.apply_symm_apply]
+
 private theorem isSheaf_of_presheaf {Q : MorphismProperty Scheme.{u}} (H : Subfunctor U.obj)
     (hH : Q.presheaf H.ι) : Presieve.IsSheaf Scheme.fppfTopology H.toFunctor :=
   Subfunctor.isSheaf_of_relativelyRepresentable_ι
@@ -313,6 +343,15 @@ theorem coe_openSubspaceOrderIso_apply (Z : {Z : Substack X // Z.IsOpen}) :
     (openSubspaceOrderIso p Z).val = (Z.val.comap p).toSubfunctor :=
   coe_orderIsoOfIff_apply p _ _ Z
 
+/-- The subsheaf of the inverse image in `U` of the open substack corresponding to an invariant
+open subspace `H` is `H`. -/
+@[simp]
+theorem toSubfunctor_comap_openSubspaceOrderIso_symm
+    (H : {H : Subfunctor U.obj // MorphismProperty.presheaf @IsOpenImmersion H.ι ∧
+      H.preimage p.isomGroupoid.s = H.preimage p.isomGroupoid.t}) :
+    (((openSubspaceOrderIso p).symm H).val.comap p).toSubfunctor = H.val := by
+  rw [← coe_openSubspaceOrderIso_apply, OrderIso.apply_symm_apply]
+
 /-- **Closed substacks and invariant closed subspaces of a presentation** (Stacks, Lemma 100.9.11):
 for `p : U ⟶ X` through which the objects of `X` factor fppf locally, the closed substacks `Z` of
 `X` correspond to the closed subspaces of `U` which are invariant under `U ×_X U`, by
@@ -328,6 +367,15 @@ theorem coe_closedSubspaceOrderIso_apply (Z : {Z : Substack X // Z.IsClosed}) :
     (closedSubspaceOrderIso p Z).val = (Z.val.comap p).toSubfunctor :=
   coe_orderIsoOfIff_apply p _ _ Z
 
+/-- The subsheaf of the inverse image in `U` of the closed substack corresponding to an invariant
+closed subspace `H` is `H`. -/
+@[simp]
+theorem toSubfunctor_comap_closedSubspaceOrderIso_symm
+    (H : {H : Subfunctor U.obj // MorphismProperty.presheaf @IsClosedImmersion H.ι ∧
+      H.preimage p.isomGroupoid.s = H.preimage p.isomGroupoid.t}) :
+    (((closedSubspaceOrderIso p).symm H).val.comap p).toSubfunctor = H.val := by
+  rw [← coe_closedSubspaceOrderIso_apply, OrderIso.apply_symm_apply]
+
 /-- **Locally closed substacks and invariant locally closed subspaces of a presentation** (Stacks,
 Lemma 100.9.11): for `p : U ⟶ X` through which the objects of `X` factor fppf locally, the locally
 closed substacks `Z` of `X` correspond to the locally closed subspaces of `U` which are invariant
@@ -342,6 +390,15 @@ def locallyClosedSubspaceOrderIso : {Z : Substack X // Z.IsLocallyClosed} ≃o
 theorem coe_locallyClosedSubspaceOrderIso_apply (Z : {Z : Substack X // Z.IsLocallyClosed}) :
     (locallyClosedSubspaceOrderIso p Z).val = (Z.val.comap p).toSubfunctor :=
   coe_orderIsoOfIff_apply p _ _ Z
+
+/-- The subsheaf of the inverse image in `U` of the locally closed substack corresponding to an
+invariant locally closed subspace `H` is `H`. -/
+@[simp]
+theorem toSubfunctor_comap_locallyClosedSubspaceOrderIso_symm
+    (H : {H : Subfunctor U.obj // MorphismProperty.presheaf @IsImmersion H.ι ∧
+      H.preimage p.isomGroupoid.s = H.preimage p.isomGroupoid.t}) :
+    (((locallyClosedSubspaceOrderIso p).symm H).val.comap p).toSubfunctor = H.val := by
+  rw [← coe_locallyClosedSubspaceOrderIso_apply, OrderIso.apply_symm_apply]
 
 end Presentation
 

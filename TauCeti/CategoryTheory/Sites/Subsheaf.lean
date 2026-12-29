@@ -11,6 +11,7 @@ public import Mathlib.CategoryTheory.Sites.JointlySurjective
 public import Mathlib.CategoryTheory.Sites.LocallyBijective
 public import Mathlib.CategoryTheory.Sites.Subcanonical
 public import TauCeti.CategoryTheory.Subfunctor.Image
+import TauCeti.CategoryTheory.Subfunctor.Pullback
 
 /-!
 # Membership and images of subsheaves
@@ -144,47 +145,42 @@ theorem mem_obj_iff_of_covering_singleton {J : GrothendieckTopology C} (hF : Pre
   exact h
 
 /-- For a subcanonical topology, a subfunctor of a sheaf whose inclusion is relatively representable
-is a sheaf: its inverse image under a section over `T` is a representable subfunctor of
-`yoneda.obj T`. -/
+is a sheaf. -/
 theorem isSheaf_of_relativelyRepresentable_ι {F : Cᵒᵖ ⥤ Type v} {G : Subfunctor F}
     {J : GrothendieckTopology C} [J.Subcanonical] (hF : Presieve.IsSheaf J F)
     (hG : yoneda.relativelyRepresentable G.ι) : Presieve.IsSheaf J G.toFunctor := by
+  -- The inverse image of `G` under a section over `T` is a representable subfunctor of
+  -- `yoneda.obj T`, hence a sheaf.
   refine (G.isSheaf_iff hF).2 fun T s hs ↦ ?_
   let a : yoneda.obj T.unop ⟶ F := yonedaEquiv.symm s
-  have ha {V : C} (f : V ⟶ T.unop) : a.app (op V) f = F.map f.op s :=
-    yonedaEquiv_symm_app_apply _ _ _
-  have hp := hG.isPullback a
-  have : Mono (yoneda.map (hG.snd a)) := hp.mono_snd_of_mono
-  -- The inverse image of `G` under `a` consists of the morphisms which factor through `hG.snd a`.
-  have hr {V : C} (f : V ⟶ T.unop) :
-      f ∈ (range (yoneda.map (hG.snd a))).obj (op V) ↔ F.map f.op s ∈ G.obj (op V) := by
-    rw [← ha]
-    refine ⟨?_, fun hf ↦ ?_⟩
-    · rintro ⟨g, rfl⟩
-      have h := ConcreteCategory.congr_hom (NatTrans.congr_app hp.w (op V)) g
-      exact h ▸ ((hG.fst a).app (op V) g).property
-    · obtain ⟨g, -, hg⟩ := Limits.Types.exists_of_isPullback (hp.app (op V))
-        (⟨_, hf⟩ : G.toFunctor.obj (op V)) f rfl
-      exact ⟨g, hg⟩
-  have hsh : Presieve.IsSheaf J (range (yoneda.map (hG.snd a))).toFunctor :=
-    Presieve.isSheaf_iso J (asIso (toRange (yoneda.map (hG.snd a))))
+  have ha {V : C} (f : V ⟶ T.unop) :
+      f ∈ (G.preimage a).obj (op V) ↔ F.map f.op s ∈ G.obj (op V) := by
+    have h : a.app (op V) f = F.map f.op s := yonedaEquiv_symm_app_apply _ _ _
+    rw [preimage_obj, Set.mem_preimage, h]
+  have hsh : Presieve.IsSheaf J (G.preimage a).toFunctor :=
+    Presieve.isSheaf_iso J ((hG.isPullback a).isoIsPullback _ _ (G.isPullback_fromPreimage a).flip)
       (GrothendieckTopology.Subcanonical.isSheaf_of_isRepresentable _)
   have hid := (isSheaf_iff _
     (GrothendieckTopology.Subcanonical.isSheaf_of_isRepresentable _)).1 hsh T (𝟙 T.unop)
       (J.superset_covering (fun V f hf ↦ ?_) hs)
-  · simpa using (hr (𝟙 T.unop)).1 hid
+  · simpa using (ha (𝟙 T.unop)).1 hid
   · rw [mem_sieveOfSection_iff] at hf ⊢
-    simpa using (hr f).2 hf
+    simpa using (ha f).2 hf
 
-/-- Inverse images of a subsheaf under two morphisms `s, t : P ⟶ F` agree as soon as they agree
-after composing with a locally surjective morphism `w : R ⟶ P`. -/
-theorem preimage_comp_eq_preimage_comp_iff {R P F : Cᵒᵖ ⥤ Type v} {G : Subfunctor F}
-    {J : GrothendieckTopology C} (hF : Presieve.IsSheaf J F)
+/-- Inverse images of a subsheaf of a separated presheaf under two morphisms `s, t : P ⟶ F` agree as
+soon as they agree after composing with a locally surjective morphism `w : R ⟶ P`. -/
+theorem preimage_comp_eq_preimage_comp_iff {R P F : Cᵒᵖ ⥤ Type w} {G : Subfunctor F}
+    {J : GrothendieckTopology C} (hF : Presieve.IsSeparated J F)
     (hG : Presieve.IsSheaf J G.toFunctor) (w : R ⟶ P) [Presheaf.IsLocallySurjective J w]
     {s t : P ⟶ F} :
     G.preimage (w ≫ s) = G.preimage (w ≫ t) ↔ G.preimage s = G.preimage t := by
   refine ⟨fun h ↦ ?_, fun h ↦ by rw [preimage_comp, preimage_comp, h]⟩
-  have hloc := (G.isSheaf_iff hF).1 hG
+  -- A section of `F` which is locally in `G` is the amalgamation in `G` of its restrictions.
+  have hloc (T : Cᵒᵖ) (x : F.obj T) (hx : G.sieveOfSection x ∈ J T.unop) : x ∈ G.obj T := by
+    have hc := G.family_of_elements_compatible x
+    have hy : ((hG _ hx).amalgamate _ hc).val = x := (hF _ hx).ext fun V f hf ↦
+      congrArg Subtype.val ((hG _ hx).valid_glue hc f hf)
+    exact hy ▸ ((hG _ hx).amalgamate _ hc).property
   have key {T V : C} (r : P.obj (op T)) (f : V ⟶ T) (hf : Presheaf.imageSieve w r f) :
       F.map f.op (s.app _ r) ∈ G.obj (op V) ↔ F.map f.op (t.app _ r) ∈ G.obj (op V) := by
     obtain ⟨x, hx⟩ := hf

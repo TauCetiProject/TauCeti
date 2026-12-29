@@ -8,7 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.IdealSheaf.Functorial
 public import Mathlib.CategoryTheory.Subobject.Basic
 public import TauCeti.AlgebraicGeometry.Stack.Substack.Subsheaf
-public import TauCeti.AlgebraicGeometry.Stack.Substack.Support
+import TauCeti.AlgebraicGeometry.IdealSheaf.SubschemeMap
 
 /-!
 # Substacks and invariant subschemes of an atlas
@@ -20,11 +20,12 @@ of closed substacks are given by inverse images of ideal sheaves.
 Let `a : U ⟶ X` be a morphism from a scheme to a stack in groupoids through which the objects of
 `X` factor fppf locally, for instance a smooth atlas of an algebraic stack. Choose a scheme `R` with
 a morphism `w : R ⟶ U ×_X U` which is surjective locally for the fppf topology, for instance
-`U ×_X U` itself if it is a scheme, and an étale atlas of it in general. Let `s, t : R ⟶ U` be the
-two projections. Then `Z ↦ U ×_X Z` is a bijection from the open, closed or locally closed substacks
-of `X` to the open, closed or locally closed subschemes of `U` whose inverse images under `s` and
-`t` agree (Stacks, Lemma 100.9.11). In particular, a closed substack of `X` is an ideal sheaf on `U`
-with the same inverse image ideal sheaf under `s` and `t`.
+`U ×_X U` itself if it is a scheme, or an étale atlas of it if `a` is representable by algebraic
+spaces, for instance if `a` is a smooth atlas. Let `s, t : R ⟶ U` be the two projections. Then
+`Z ↦ U ×_X Z` is a bijection from the open, closed or locally closed substacks of `X` to the open,
+closed or locally closed subschemes of `U` whose inverse images under `s` and `t` agree (Stacks,
+Lemma 100.9.11). In particular, a closed substack of `X` is an ideal sheaf on `U` with the same
+inverse image ideal sheaf under `s` and `t`.
 
 ## Main definitions
 
@@ -36,13 +37,11 @@ with the same inverse image ideal sheaf under `s` and `t`.
 ## Main results
 
 * `TauCeti.AlgebraicGeometry.Substack.exists_ofMono_eq`: a substack of the stack of a scheme whose
-  inclusion is representable by morphisms of schemes with a property `Q` is given by a monomorphism
-  with `Q`.
+  inclusion is representable by morphisms of schemes with a property `Q` stable under base change is
+  given by a monomorphism with `Q`.
 * `TauCeti.AlgebraicGeometry.Substack.isClosed_iff_exists_subschemeι`: closed substacks of the stack
   of a scheme and ideal sheaves.
 * `TauCeti.AlgebraicGeometry.Substack.comap_ofMono_subschemeι`: inverse images of closed substacks.
-* `TauCeti.AlgebraicGeometry.Substack.preimage_support_ofMono`: the points of the substack given by
-  a monomorphism of schemes.
 * `TauCeti.AlgebraicGeometry.Substack.exists_etaleAtlas_isomGroupoid_R`: the schemes `R` exist if
   `a` is representable by algebraic spaces.
 
@@ -53,7 +52,7 @@ with the same inverse image ideal sheaf under `s` and `t`.
 
 public noncomputable section
 
-open CategoryTheory Bicategory Opposite Limits
+open CategoryTheory Bicategory Opposite
 open scoped Pseudofunctor.StrongTrans
 
 namespace TauCeti.AlgebraicGeometry.Substack
@@ -92,8 +91,9 @@ theorem toSubfunctor_ofMono (j : U ⟶ S) [Mono j] :
   rw [ofMono_eq_range]
   exact toSubfunctor_range_ofSheafMap _ _
 
-/-- Let `Q` be a property of morphisms of schemes. A substack of the stack of `S` whose inclusion is
-representable by morphisms of schemes with `Q` is given by a monomorphism of schemes with `Q`. -/
+/-- Let `Q` be a property of morphisms of schemes stable under base change. A substack of the stack
+of `S` whose inclusion is representable by morphisms of schemes with `Q` is given by a monomorphism
+of schemes with `Q`. -/
 theorem exists_ofMono_eq {Q : MorphismProperty Scheme.{u}} [Q.IsStableUnderBaseChange]
     (Z : Substack (ofScheme S)) (hZ : RepresentableProperty Q.presheaf Z.ι) :
     ∃ (V : Scheme.{u}) (j : V ⟶ S) (_ : Mono j), Q j ∧ ofMono j = Z := by
@@ -111,29 +111,15 @@ theorem exists_ofMono_eq {Q : MorphismProperty Scheme.{u}} [Q.IsStableUnderBaseC
   · rw [toSubfunctor_ofMono, e, Subfunctor.range_comp, Subfunctor.range_eq_top,
       Subfunctor.image_top, Subfunctor.range_ι]
 
-/-- The support of the substack given by a monomorphism of schemes `j` is the image of `j`. -/
-theorem preimage_support_ofMono (j : U ⟶ S) [Mono j] :
-    schemeEquivPointSet S ⁻¹' (ofMono j).support = Set.range j := by
-  rw [ofMono_eq_range]
-  refine (congrArg _ (support_range (X := ofScheme S) (Y := ofScheme U) _ _)).trans ?_
-  ext x
-  rw [Set.mem_preimage, Set.mem_range, (schemeEquivPointSet U).surjective.exists, Set.mem_range]
-  refine exists_congr fun v ↦ ?_
-  rw [← (schemeEquivPointSet S).injective.eq_iff]
-  exact iff_of_eq (congrArg (· = _) ((pointSetMap_schemeEquivPointSet _ v).trans
-    (pointSetOfHom_ofSheafMap_yoneda_map j v)))
-
 /-- A morphism `T ⟶ S` belongs to the closed substack of an ideal sheaf `I` exactly when `I` is
 contained in its kernel. -/
 theorem ofMono_subschemeι_prop_iff {I : S.IdealSheafData}
     {M : (ofScheme S).toSchPseudofunctor.obj (.mk (op T))} :
     (ofMono I.subschemeι).prop _ M ↔ I ≤ (ofScheme.objEquiv S T M).ker := by
   rw [ofMono_prop_iff]
-  refine ⟨fun ⟨k, hk⟩ ↦ ?_, fun h ↦ ⟨IsClosedImmersion.lift I.subschemeι _ ?_,
-    IsClosedImmersion.lift_fac _ _ _⟩⟩
-  · rw [← hk]
-    simpa using Scheme.Hom.le_ker_comp k I.subschemeι
-  · simpa using h
+  exact ⟨fun ⟨k, hk⟩ ↦ (I.existsUnique_lift_iff_le_ker _).1
+      ⟨k, hk, fun _ h ↦ (cancel_mono I.subschemeι).1 (h.trans hk.symm)⟩,
+    fun h ↦ ((I.existsUnique_lift_iff_le_ker _).2 h).exists⟩
 
 /-- The closed substack of `I` is contained in the closed substack of `J` exactly when `J` is
 contained in `I`. -/
@@ -144,6 +130,7 @@ theorem ofMono_subschemeι_le_iff {I J : S.IdealSheafData} :
   simpa [hk] using Scheme.Hom.le_ker_comp k J.subschemeι
 
 /-- Different ideal sheaves have different closed substacks. -/
+@[simp]
 theorem ofMono_subschemeι_inj {I J : S.IdealSheafData} :
     ofMono I.subschemeι = ofMono J.subschemeι ↔ I = J := by
   rw [le_antisymm_iff, ofMono_subschemeι_le_iff, ofMono_subschemeι_le_iff, and_comm,
@@ -151,13 +138,11 @@ theorem ofMono_subschemeι_inj {I J : S.IdealSheafData} :
 
 /-- The inverse image of the closed substack of an ideal sheaf under a morphism of schemes `f` is
 the closed substack of the inverse image ideal sheaf. -/
+@[simp]
 theorem comap_ofMono_subschemeι (I : S.IdealSheafData) (f : T ⟶ S) :
     (ofMono I.subschemeι).comap (Y := ofScheme T) (ofSheafMap (Scheme.fppfTopology.yoneda.map f)) =
-      ofMono (I.comap f).subschemeι := by
-  refine comap_ofMono_of_isPullback (g := (I.comapIso f).hom ≫ pullback.snd f I.subschemeι) ?_
-  exact (IsPullback.of_hasPullback f I.subschemeι).flip.of_iso (I.comapIso f).symm (.refl _)
-    (.refl _) (.refl _) (by rw [Iso.symm_hom, Iso.inv_hom_id_assoc, Iso.refl_hom, Category.comp_id])
-    (by simp) (by simp) (by simp)
+      ofMono (I.comap f).subschemeι :=
+  comap_ofMono_of_isPullback (I.isPullback_comap_subschemeι f).flip
 
 /-- The closed substacks of the stack of a scheme are those given by ideal sheaves. -/
 theorem isClosed_iff_exists_subschemeι {Z : Substack (ofScheme S)} :
@@ -175,16 +160,18 @@ theorem isClosed_iff_exists_subschemeι {Z : Substack (ofScheme S)} :
 /-- The open substack of `V` is contained in the open substack of `V'` exactly when `V ≤ V'`. -/
 theorem ofMono_ι_le_iff {V V' : S.Opens} : ofMono V.ι ≤ ofMono V'.ι ↔ V ≤ V' := by
   refine ofMono_le_ofMono_iff.trans ⟨fun ⟨k, hk⟩ x hx ↦ ?_, fun h ↦ ⟨S.homOfLE h, S.homOfLE_ι h⟩⟩
-  have hx' : V.ι ⟨x, hx⟩ = x := rfl
+  have hx' : V.ι ⟨x, hx⟩ = x := V.ι_apply ⟨x, hx⟩
   rw [← hx', ← hk]
   exact (k ⟨x, hx⟩).property
 
 /-- Different open subschemes have different open substacks. -/
+@[simp]
 theorem ofMono_ι_inj {V V' : S.Opens} : ofMono V.ι = ofMono V'.ι ↔ V = V' := by
   rw [le_antisymm_iff, ofMono_ι_le_iff, ofMono_ι_le_iff, ← le_antisymm_iff]
 
 /-- The inverse image of the open substack of an open subscheme under a morphism of schemes `f` is
 the open substack of the inverse image. -/
+@[simp]
 theorem comap_ofMono_ι (V : S.Opens) (f : T ⟶ S) :
     (ofMono V.ι).comap (Y := ofScheme T) (ofSheafMap (Scheme.fppfTopology.yoneda.map f)) =
       ofMono (f ⁻¹ᵁ V).ι :=
@@ -215,11 +202,13 @@ theorem ofMono_arrow_le_iff {P P' : Subobject S} : ofMono P.arrow ≤ ofMono P'.
     ⟨fun ⟨k, hk⟩ ↦ Subobject.le_of_comm k hk, fun h ↦ ⟨P.ofLE P' h, P.ofLE_arrow h⟩⟩
 
 /-- Different subobjects of a scheme have different substacks. -/
+@[simp]
 theorem ofMono_arrow_inj {P P' : Subobject S} : ofMono P.arrow = ofMono P'.arrow ↔ P = P' := by
   rw [le_antisymm_iff, ofMono_arrow_le_iff, ofMono_arrow_le_iff, ← le_antisymm_iff]
 
 /-- The inverse image of the substack given by a subobject of a scheme is given by the pullback of
 the subobject. -/
+@[simp]
 theorem comap_ofMono_arrow (P : Subobject S) (f : T ⟶ S) :
     (ofMono P.arrow).comap (Y := ofScheme T) (ofSheafMap (Scheme.fppfTopology.yoneda.map f)) =
       ofMono ((Subobject.pullback f).obj P).arrow :=
@@ -277,6 +266,8 @@ theorem isInvariant_iff_comap_yoneda_map_eq (W : Substack (ofScheme U)) :
       (W.comap (Y := ofScheme R) (ofSheafMap (Scheme.fppfTopology.yoneda.map f))) =
         (toSubfunctor W).preimage (yoneda.map f) :=
     toSubfunctor_comap_ofSheafMap _ W
+  -- `rw [hs, ht]` does not apply, because `W` is a substack of the stack of a sheaf only after
+  -- unfolding `ofScheme`.
   have hst := congrArg₂ (fun f g ↦ (toSubfunctor W).preimage f = (toSubfunctor W).preimage g) hs ht
   refine (isInvariant_iff_preimage_comp_eq a w W).trans ((iff_of_eq hst).trans ?_)
   rw [← h, ← h]
@@ -311,10 +302,10 @@ substacks `Z` of `X` correspond to the open subschemes `V` of `U` with `s⁻¹ V
 subscheme of `Z` is `U ×_X Z`, by `ofMono_openSubschemeOrderIso`. -/
 def openSubschemeOrderIso :
     {Z : Substack X // Z.IsOpen} ≃o {V : U.Opens // s ⁻¹ᵁ V = t ⁻¹ᵁ V} :=
-  orderIsoOfComap a (fun V ↦ ofMono V.val.ι) ofMono_ι_le_iff
+  orderIsoOfComap a (fun V ↦ ofMono V.val.ι) (fun _ _ ↦ ofMono_ι_le_iff)
     (fun V ↦ (isInvariant_ofMono_ι_iff hs ht _).2 V.property)
-    (fun h ↦ (isOpen_comap_iff a _).1 (isOpen_iff_exists_opens.2 ⟨_, h⟩))
-    fun {Z} hZ ↦ by
+    (fun _ _ h ↦ (isOpen_comap_iff a _).1 (isOpen_iff_exists_opens.2 ⟨_, h⟩))
+    fun Z hZ ↦ by
       obtain ⟨V, hV⟩ := isOpen_iff_exists_opens.1 ((isOpen_comap_iff a Z).2 hZ)
       exact ⟨⟨V, (isInvariant_ofMono_ι_iff hs ht _).1 (hV ▸ isInvariant_comap a Z)⟩, hV⟩
 
@@ -323,9 +314,7 @@ is `V`. -/
 @[simp]
 theorem comap_openSubschemeOrderIso_symm (V : {V : U.Opens // s ⁻¹ᵁ V = t ⁻¹ᵁ V}) :
     ((openSubschemeOrderIso hs ht).symm V).val.comap a = ofMono V.val.ι := by
-  unfold openSubschemeOrderIso
-  generalize_proofs _ h₁ h₂ h₃ h₄
-  exact comap_orderIsoOfComap_symm a _ h₁ h₂ h₃ h₄ V
+  rw [openSubschemeOrderIso, comap_orderIsoOfComap_symm]
 
 /-- The open subscheme of `U` of an open substack `Z` is the inverse image of `Z`. -/
 @[simp]
@@ -340,10 +329,11 @@ by `ofMono_closedSubschemeOrderIso`. -/
 def closedSubschemeOrderIso :
     {Z : Substack X // Z.IsClosed} ≃o {I : U.IdealSheafData // I.comap s = I.comap t}ᵒᵈ :=
   orderIsoOfComap a (fun I ↦ ofMono (OrderDual.ofDual I).val.subschemeι)
-    ofMono_subschemeι_le_iff
+    (fun _ _ ↦ ofMono_subschemeι_le_iff.trans
+      (Subtype.coe_le_coe.trans OrderDual.ofDual_le_ofDual))
     (fun I ↦ (isInvariant_ofMono_subschemeι_iff hs ht _).2 (OrderDual.ofDual I).property)
-    (fun h ↦ (isClosed_comap_iff a _).1 (isClosed_iff_exists_subschemeι.2 ⟨_, h⟩))
-    fun {Z} hZ ↦ by
+    (fun _ _ h ↦ (isClosed_comap_iff a _).1 (isClosed_iff_exists_subschemeι.2 ⟨_, h⟩))
+    fun Z hZ ↦ by
       obtain ⟨I, hI⟩ := isClosed_iff_exists_subschemeι.1 ((isClosed_comap_iff a Z).2 hZ)
       exact ⟨.toDual ⟨I, (isInvariant_ofMono_subschemeι_iff hs ht _).1
         (hI ▸ isInvariant_comap a Z)⟩, hI⟩
@@ -355,9 +345,7 @@ theorem comap_closedSubschemeOrderIso_symm
     (I : {I : U.IdealSheafData // I.comap s = I.comap t}ᵒᵈ) :
     ((closedSubschemeOrderIso hs ht).symm I).val.comap a =
       ofMono (OrderDual.ofDual I).val.subschemeι := by
-  unfold closedSubschemeOrderIso
-  generalize_proofs _ h₁ h₂ h₃ h₄
-  exact comap_orderIsoOfComap_symm a _ h₁ h₂ h₃ h₄ I
+  rw [closedSubschemeOrderIso, comap_orderIsoOfComap_symm]
 
 /-- The closed subscheme of `U` of a closed substack `Z` is the inverse image of `Z`. -/
 @[simp]
@@ -372,11 +360,11 @@ whose pullbacks under `s` and `t` agree as subobjects of `R`. The subscheme of `
 def locallyClosedSubschemeOrderIso : {Z : Substack X // Z.IsLocallyClosed} ≃o
     {P : Subobject U // IsImmersion P.arrow ∧
       (Subobject.pullback s).obj P = (Subobject.pullback t).obj P} :=
-  orderIsoOfComap a (fun P ↦ ofMono P.val.arrow) ofMono_arrow_le_iff
+  orderIsoOfComap a (fun P ↦ ofMono P.val.arrow) (fun _ _ ↦ ofMono_arrow_le_iff)
     (fun P ↦ (isInvariant_ofMono_arrow_iff hs ht _).2 P.property.2)
-    (fun {_ P} h ↦ (isLocallyClosed_comap_iff a _).1
+    (fun _ P h ↦ (isLocallyClosed_comap_iff a _).1
       (isLocallyClosed_iff_exists_subobject.2 ⟨_, P.property.1, h⟩))
-    fun {Z} hZ ↦ by
+    fun Z hZ ↦ by
       obtain ⟨P, hP, h⟩ :=
         isLocallyClosed_iff_exists_subobject.1 ((isLocallyClosed_comap_iff a Z).2 hZ)
       exact ⟨⟨P, hP, (isInvariant_ofMono_arrow_iff hs ht _).1 (h ▸ isInvariant_comap a Z)⟩, h⟩
@@ -387,9 +375,7 @@ subscheme `P` is `P`. -/
 theorem comap_locallyClosedSubschemeOrderIso_symm (P : {P : Subobject U // IsImmersion P.arrow ∧
     (Subobject.pullback s).obj P = (Subobject.pullback t).obj P}) :
     ((locallyClosedSubschemeOrderIso hs ht).symm P).val.comap a = ofMono P.val.arrow := by
-  unfold locallyClosedSubschemeOrderIso
-  generalize_proofs _ h₁ h₂ h₃ h₄
-  exact comap_orderIsoOfComap_symm a _ h₁ h₂ h₃ h₄ P
+  rw [locallyClosedSubschemeOrderIso, comap_orderIsoOfComap_symm]
 
 /-- The immersed subscheme of `U` of a locally closed substack `Z` is the inverse image of `Z`. -/
 @[simp]

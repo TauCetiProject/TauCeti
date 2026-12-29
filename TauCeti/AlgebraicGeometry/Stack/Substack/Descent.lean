@@ -155,20 +155,20 @@ theorem descentOrderIso_symm_apply (W : {W : Substack U // W.IsInvariant p}) :
 section OrderIsoOfComap
 
 variable {A : Substack X → Prop} {K : Type*} [PartialOrder K] (F : K → Substack U)
-  (hle : ∀ {k k'}, F k ≤ F k' ↔ k ≤ k') (hF : ∀ k, (F k).IsInvariant p)
-  (hA : ∀ {Z k}, F k = Z.comap p → A Z) (hex : ∀ {Z}, A Z → ∃ k, F k = Z.comap p)
+  (hle : ∀ k k', F k ≤ F k' ↔ k ≤ k') (hF : ∀ k, (F k).IsInvariant p)
+  (hA : ∀ Z k, F k = Z.comap p → A Z) (hex : ∀ Z, A Z → ∃ k, F k = Z.comap p)
 
 /-- Let `F` be an order embedding of a partial order `K` in the substacks of a presentation `U` of
 `X`, whose values are the inverse images of the substacks `Z` of `X` with a property `A`. Then these
 substacks of `X` correspond, in order, to the elements of `K`. -/
 noncomputable def orderIsoOfComap : {Z : Substack X // A Z} ≃o K :=
   (RelIso.ofSurjective (OrderEmbedding.ofMapLEIff
-    (fun k ↦ (⟨(F k).kernMap p, hA ((comap_kernMap_eq_iff p _).2 (hF k)).symm⟩ :
+    (fun k ↦ (⟨(F k).kernMap p, hA _ _ ((comap_kernMap_eq_iff p _).2 (hF k)).symm⟩ :
       {Z : Substack X // A Z})) fun k k' ↦ by
         rw [← hle, ← Subtype.coe_le_coe, ← comap_le_comap_iff p,
           (comap_kernMap_eq_iff p _).2 (hF k), (comap_kernMap_eq_iff p _).2 (hF k')])
     fun Z ↦ by
-      obtain ⟨k, hk⟩ := hex Z.property
+      obtain ⟨k, hk⟩ := hex _ Z.property
       exact ⟨k, Subtype.ext ((congrArg (kernMap p) hk).trans (kernMap_comap p _))⟩).symm
 
 /-- The inverse image of the substack corresponding to `k` is `F k`. -/
