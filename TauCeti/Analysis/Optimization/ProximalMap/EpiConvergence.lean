@@ -9,7 +9,7 @@ public import TauCeti.Analysis.Optimization.ProximalMap.Basic
 public import TauCeti.Topology.Semicontinuity.EpiConvergence
 import Mathlib.Analysis.Convex.Mul
 import TauCeti.Analysis.Convex.EpigraphOperations
-import TauCeti.Analysis.Convex.Quasiconvex
+import TauCeti.Analysis.Convex.GammaConvergence
 import TauCeti.Topology.Instances.EReal
 
 /-!

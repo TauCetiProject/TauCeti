@@ -101,35 +101,17 @@ theorem EpiTendsto.fenchelConjugate_innerₗ (h : EpiTendsto F g)
     EpiTendsto (fun n ↦ fenchelConjugate (innerₗ H) (F n)) (fenchelConjugate (innerₗ H) g) := by
   have hlow := fenchelConjugate_le_gammaLiminf (B := innerₗ H) continuous_inner
     (epiTendsto_iff_gammaLiminf_eq_and_gammaLimsup_eq.1 h).2.le
+  have hg' := hg.fenchelConjugate_innerₗ
   have hup : gammaLimsup (fun n ↦ fenchelConjugate (innerₗ H) (F n)) ≤
       fenchelConjugate (innerₗ H) g := by
-    intro y
-    have hg' := hg.fenchelConjugate_innerₗ
-    rcases eq_or_ne (fenchelConjugate (innerₗ H) g y) ⊤ with hy | hy
-    · exact hy ▸ le_top
-    by_contra! hlt
-    -- Near `y` the upper Γ-limit exceeds a real `c > g⋆ y`, but `g⋆` has subgradients at points
-    -- arbitrarily close to `y` where its value is below `c`.
-    obtain ⟨m, hm⟩ : ∃ m : ℝ, fenchelConjugate (innerₗ H) g y = m :=
-      ⟨_, (EReal.coe_toReal hy (hg'.ne_bot y)).symm⟩
-    obtain ⟨c, hyc, hc⟩ := EReal.lt_iff_exists_real_btwn.1 hlt
-    rw [hm, EReal.coe_lt_coe_iff] at hyc
-    obtain ⟨δ, hδ, hball⟩ := Metric.eventually_nhds_iff.1
-      (lowerSemicontinuous_gammaLimsup _ y _ hc)
-    obtain ⟨y', s, hs, hy'y, hle, -⟩ := hg'.convex_epigraph.exists_mem_subdifferential_le_add
-      hg'.lowerSemicontinuous (hg'.ne_bot y) hy (lt_min (half_pos hδ) (sub_pos.2 hyc))
-    rw [subdifferential_topDualPairing_flip_eq_image_toDual] at hs
-    obtain ⟨x, hx, -⟩ := hs
-    rw [mem_subdifferential_fenchelConjugate_innerₗ_iff hg.convex_epigraph hg.lowerSemicontinuous
-      hg.ne_bot] at hx
-    have hy'c : fenchelConjugate (innerₗ H) g y' ≤ c := hle.trans <| by
-      rw [hm, ← EReal.coe_add, EReal.coe_le_coe_iff]
-      linarith [min_le_right (δ / 2) (c - m)]
-    have hdist : dist y' y < δ := by
-      rw [dist_eq_norm]
-      exact (hy'y.trans (min_le_left _ _)).trans_lt (half_lt_self hδ)
-    exact (hball hdist).not_ge
-      ((gammaLimsup_fenchelConjugate_le_of_mem_subdifferential h hF hx).trans hy'c)
+    -- It suffices to compare the two functions at the points where `g⋆` has a subgradient.
+    refine hg'.convex_epigraph.le_of_subdifferential_nonempty_imp_le hg'.lowerSemicontinuous
+      hg'.ne_bot (lowerSemicontinuous_gammaLimsup _) fun y hy ↦ ?_
+    rw [subdifferential_topDualPairing_flip_eq_image_toDual, image_nonempty] at hy
+    obtain ⟨x, hx⟩ := hy
+    exact gammaLimsup_fenchelConjugate_le_of_mem_subdifferential h hF
+      ((mem_subdifferential_fenchelConjugate_innerₗ_iff hg.convex_epigraph hg.lowerSemicontinuous
+        hg.ne_bot).1 hx)
   exact epiTendsto_iff.2 ⟨le_gammaLiminf_iff.1 hlow, gammaLimsup_le_iff.1 hup⟩
 
 /-- **Wijsman's theorem.** On a finite-dimensional real inner product space, eventually closed

@@ -33,6 +33,8 @@ zero because of the values.
 
 ## Main results
 
+* `TauCeti.EpiTendsto.closedProperConvex_of_mem_subdifferential`: an epi-limit of convex functions
+  that has a subgradient at some point is closed proper convex.
 * `TauCeti.EpiTendsto.exists_tendsto_mem_subdifferential`: every point of the graph of `∂g` is the
   limit of points of the graphs of `∂F n` along which the values converge.
 * `TauCeti.EpiTendsto.isKuratowskiLimit_subdifferential`: epi-convergence implies convergence of
@@ -55,6 +57,19 @@ open Filter Set Topology
 
 namespace TauCeti
 
+/-- **An epi-limit with a subgradient is closed proper convex.** If eventually convex functions
+`F n` epi-converge to `f`, and `f` has a subgradient at some point for some pairing, then `f` is
+closed proper convex. -/
+theorem EpiTendsto.closedProperConvex_of_mem_subdifferential {E E' : Type*} [AddCommGroup E]
+    [Module ℝ E] [TopologicalSpace E] [ContinuousAdd E] [ContinuousConstSMul ℝ E]
+    [AddCommMonoid E'] [Module ℝ E'] {B : E →ₗ[ℝ] E' →ₗ[ℝ] ℝ} {F : ℕ → E → EReal} {f : E → EReal}
+    (h : EpiTendsto F f) (hF : ∀ᶠ n in atTop, Convex ℝ {p : E × ℝ | F n p.1 ≤ p.2}) {x : E}
+    {v : E'} (hv : v ∈ subdifferential B f x) : ClosedProperConvex f where
+  convex_epigraph := h.convex_epigraph hF
+  lowerSemicontinuous := h.lowerSemicontinuous
+  ne_bot := apply_ne_bot_of_mem_subdifferential B hv
+  exists_ne_top := ⟨x, ne_top_of_mem_subdifferential B hv⟩
+
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [FiniteDimensional ℝ H]
   {F : ℕ → H → EReal} {g : H → EReal}
 
@@ -70,9 +85,7 @@ theorem exists_tendsto_mem_subdifferential (h : EpiTendsto F g)
     ∃ u w : ℕ → H, (∀ᶠ n in atTop, w n ∈ subdifferential (innerₗ H) (F n) (u n)) ∧
       Tendsto u atTop (𝓝 x) ∧ Tendsto w atTop (𝓝 v) ∧
       Tendsto (fun n ↦ F n (u n)) atTop (𝓝 (g x)) := by
-  have hg : ClosedProperConvex g :=
-    ⟨h.convex_epigraph (hF.mono fun _ hn ↦ hn.convex_epigraph), h.lowerSemicontinuous,
-      apply_ne_bot_of_mem_subdifferential _ hv, x, ne_top_of_mem_subdifferential _ hv⟩
+  have hg := h.closedProperConvex_of_mem_subdifferential (hF.mono fun _ hn ↦ hn.convex_epigraph) hv
   -- `x` is the proximal point of `x + v`, so take the proximal points of `F n` there.
   have hx : prox g 1 (x + v) = x := prox_eq_of_mem_subdifferential one_pos (by simpa using hv)
   have hu := h.tendsto_prox hF hg one_pos (tendsto_const_nhds (x := x + v))
@@ -164,9 +177,8 @@ theorem epiTendsto_iff_isKuratowskiLimit_subdifferential_and_exists_tendsto
   have hF' : ∀ᶠ k in atTop, ClosedProperConvex (F (φ (ψ k))) := hφψ.eventually hF
   obtain ⟨hfx, hfv⟩ := hf.eq_and_mem_subdifferential_of_tendsto (B := innerₗ H) continuous_inner
     (hφψ.eventually hw) (hux.comp hφψ) (hwv.comp hφψ) (hval.comp hφψ)
-  have hfc : ClosedProperConvex f :=
-    ⟨hf.convex_epigraph (hF'.mono fun _ hk ↦ hk.convex_epigraph), hf.lowerSemicontinuous,
-      apply_ne_bot_of_mem_subdifferential _ hfv, x, ne_top_of_mem_subdifferential _ hfv⟩
+  have hfc := hf.closedProperConvex_of_mem_subdifferential
+    (hF'.mono fun _ hk ↦ hk.convex_epigraph) hfv
   -- The limits of the graphs along the subsequence identify `∂f` with `∂g`, so `f = g + c`.
   have hsub := (hf.isKuratowskiLimit_subdifferential hF' hfc).unique (hgraph.comp hφψ)
   obtain ⟨c, hc⟩ := hfc.convex_epigraph.exists_eq_add_const_of_subdifferential_innerₗ_subset
