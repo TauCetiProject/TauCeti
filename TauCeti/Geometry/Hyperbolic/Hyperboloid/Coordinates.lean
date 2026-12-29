@@ -462,6 +462,29 @@ theorem mem_rotationSubgroup_iff {n : ℕ} {g : lorentzGroup n} :
       (g : Matrix.SpecialLinearGroup (Fin (n + 1)) ℝ).val *ᵥ basePoint n = basePoint n := by
   rw [rotationSubgroup, MulAction.mem_stabilizer_iff, lorentzGroup_smul_eq_mulVec]
 
+/-- An element of `K` is the block matrix `diag(1, A)` of its lower right block `A`. -/
+theorem cornerBlockSucc_submatrix_of_mem_rotationSubgroup {n : ℕ} {g : lorentzGroup n}
+    (hg : g ∈ rotationSubgroup n) :
+    cornerBlockSucc 1 ((g : SpecialLinearGroup (Fin (n + 1)) ℝ).val.submatrix Fin.succ Fin.succ) =
+      (g : SpecialLinearGroup (Fin (n + 1)) ℝ).val := by
+  rw [mem_rotationSubgroup_iff] at hg
+  have hcol (i : Fin (n + 1)) :
+      (g : SpecialLinearGroup (Fin (n + 1)) ℝ).val i 0 = basePoint n i := by
+    rw [← congrFun hg i, basePoint_def, mulVec_single_one, col_apply]
+  -- the first row pairs with `x` as `o = g o` pairs with `g x`, that is, as `o` pairs with `x`
+  have hrow (x : Fin (n + 1) → ℝ) :
+      ((g : SpecialLinearGroup (Fin (n + 1)) ℝ).val *ᵥ x) 0 = x 0 := by
+    rw [← lorentz_basePoint_left x, ← lorentz_mulVec g (basePoint n) x, hg,
+      lorentz_basePoint_left]
+  ext i j
+  cases i using Fin.cases with
+  | zero =>
+    have h := hrow (Pi.single j 1)
+    rw [mulVec_single_one, col_apply] at h
+    rw [h]
+    cases j using Fin.cases <;> simp [Fin.succ_ne_zero]
+  | succ i => cases j using Fin.cases <;> simp [hcol]
+
 /-- `K` is the stabilizer of the base point for the action of `SO₀(n, 1)` on `ℍⁿ`. -/
 theorem rotationSubgroup_eq_stabilizer (n : ℕ) :
     rotationSubgroup n =
