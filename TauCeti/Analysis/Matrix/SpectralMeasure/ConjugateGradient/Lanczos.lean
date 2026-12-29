@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Matrix.IterativeMethods.ConjugateGradient
 public import TauCeti.Analysis.Matrix.SpectralMeasure.Lanczos
 public import TauCeti.Analysis.OrthogonalPolynomials.GaussQuadrature
 import TauCeti.Algebra.Polynomial.DivX
+import TauCeti.Algebra.Polynomial.DivX.Aeval
 import TauCeti.Analysis.Matrix.SpectralMeasure.Krylov
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 
@@ -97,12 +98,11 @@ theorem eval_zero_monic_smul_residual (hA : A.PosDef) (hx : IsCGIterate A b x₀
   set r₀ := b - A *ᵥ x₀ with hr₀
   set p := monic (hA.isHermitian.vectorSpectralMeasure r₀) k with hp
   -- `w = p(0) (x − x₀) + q(A) r₀`, with `p = p(0) + X q`, lies in `K_k(A, r₀)`, and
-  -- `A w = p(A) r₀ − p(0) (b − A x)` is orthogonal to `K_k(A, r₀)`, so `w = 0`
+  -- `A w = p(A) r₀ − p(0) (b − A x)` is orthogonal to `K_k(A, r₀)`, so `A w = 0`
   set w := p.eval 0 • (x - x₀) + aeval A p.divX *ᵥ r₀ with hw
   have hAw : A *ᵥ w = aeval A p *ᵥ r₀ - p.eval 0 • (b - A *ᵥ x) := by
     have hpA : aeval A p *ᵥ r₀ = A *ᵥ (aeval A p.divX *ᵥ r₀) + p.eval 0 • r₀ := by
-      conv_lhs => rw [← X_mul_divX_add p]
-      rw [map_add, map_mul, aeval_X, aeval_C, add_mulVec, mulVec_mulVec,
+      rw [aeval_eq_mul_aeval_divX_add, add_mulVec, mulVec_mulVec,
         Algebra.algebraMap_eq_smul_one, smul_mulVec, one_mulVec, coeff_zero_eq_eval_zero]
     rw [hw, hpA, mulVec_add, mulVec_smul, hr₀, mulVec_sub]
     simp only [smul_sub]
@@ -118,10 +118,7 @@ theorem eval_zero_monic_smul_residual (hA : A.PosDef) (hx : IsCGIterate A b x₀
     rw [hAw, dotProduct_sub, dotProduct_smul, hx.star_dotProduct_residual_eq_zero hA hwK, smul_zero,
       sub_zero, hp, hA.isHermitian.aeval_monic_mulVec_eq_smul_lanczosVec, dotProduct_smul,
       star_dotProduct, star_lanczosVec_dotProduct_of_mem_krylov hwK, star_zero, smul_zero]
-  have hw0 : w = 0 := by
-    by_contra hne
-    exact (hA.dotProduct_mulVec_pos hne).ne' h0
-  rw [hw0, mulVec_zero] at hAw
+  rw [hA.posSemidef.dotProduct_mulVec_zero_iff.mp h0] at hAw
   exact (sub_eq_zero.1 hAw.symm).symm
 
 /-- **The residual polynomial of conjugate gradients.** For positive definite `A`, the scalar
