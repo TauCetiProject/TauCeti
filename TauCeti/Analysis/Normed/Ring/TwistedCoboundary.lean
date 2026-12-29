@@ -205,7 +205,7 @@ private theorem exists_norm_mul_map_sub_map_mul_le {f g : A →+* B} {J : AddSub
   · rw [mul_comm (max δ ε)]
     exact norm_mul_le_of_le hfw hxy
 
-omit [IsUltrametricDist A] in
+omit [IsUltrametricDist A] [IsUltrametricDist B] in
 /-- If `u k` tends to a unit `v` and the errors `b * g (u k) - f (u k) * (1 + x k)` tend to zero,
 then `x` converges. No completeness is needed. -/
 private theorem tendsto_of_tendsto_mul_map_sub_map_mul {f g : A →+* B} {b : B} {v : Aˣ}
@@ -215,14 +215,21 @@ private theorem tendsto_of_tendsto_mul_map_sub_map_mul {f g : A →+* B} {b : B}
     Tendsto x atTop (𝓝 (f ↑v⁻¹ * (b * g v) - 1)) := by
   have ha : Tendsto (fun k ↦ f ↑v⁻¹ * f (u k)) atTop (𝓝 1) := by
     simpa [← map_mul] using hf.const_mul (f ↑v⁻¹)
-  -- The factors `f v⁻¹ * f (u k)` tend to `1`, so they do not change norms for large `k`.
   have hd : Tendsto (fun k ↦ f ↑v⁻¹ * f (u k) * (x k - (f ↑v⁻¹ * (b * g v) - 1))) atTop (𝓝 0) := by
     have := (((hg.const_mul b).sub h).const_mul (f ↑v⁻¹)).sub (ha.mul_const (f ↑v⁻¹ * (b * g v)))
     rw [sub_zero, one_mul, sub_self] at this
     exact this.congr fun k ↦ by noncomm_ring
-  refine tendsto_iff_norm_sub_tendsto_zero.2 ((tendsto_zero_iff_norm_tendsto_zero.1 hd).congr' ?_)
-  filter_upwards [(tendsto_iff_norm_sub_tendsto_zero.1 ha).eventually_lt_const one_pos] with k hk
-  simpa using TauCeti.norm_one_add_mul_of_norm_lt_one hk (x k - (f ↑v⁻¹ * (b * g v) - 1))
+  -- The factors `a = f v⁻¹ * f (u k)` tend to `1`, so `‖z‖ ≤ 2 * ‖a * z‖` for large `k`.
+  refine tendsto_iff_norm_sub_tendsto_zero.2 (squeeze_zero' (.of_forall fun k ↦ norm_nonneg _) ?_
+    (by simpa using (tendsto_zero_iff_norm_tendsto_zero.1 hd).const_mul 2))
+  filter_upwards [(tendsto_iff_norm_sub_tendsto_zero.1 ha).eventually_lt_const one_half_pos]
+    with k hk
+  generalize f ↑v⁻¹ * f (u k) = a at hk ⊢
+  generalize x k - (f ↑v⁻¹ * (b * g v) - 1) = z
+  have h1 : ‖z‖ ≤ ‖a * z‖ + ‖(a - 1) * z‖ := by
+    simpa [sub_mul] using norm_sub_le (a * z) ((a - 1) * z)
+  have h2 : ‖(a - 1) * z‖ ≤ 1 / 2 * ‖z‖ := norm_mul_le_of_le hk.le le_rfl
+  linarith
 
 /-- **Elements near one as twisted coboundaries up to a closed subgroup.** Let `f, g : A →+* B` be
 continuous homomorphisms of ultrametric normed rings, with `A` complete, let `J` be a closed

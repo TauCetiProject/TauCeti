@@ -28,9 +28,9 @@ Matrices carry the elementwise sup norm (`Matrix.Norms.Elementwise`).
 * `Matrix.GeneralLinearGroup.exists_map_eq_mul_map`: for two bounded homomorphisms `f, g : A →+* B`
   such that every `y : B` is `f x - g x` with `‖x‖ ≤ C * ‖y‖`, a matrix `F` near the identity
   satisfies `f(h) = F * g(h)` for an invertible matrix `h` over `A`.
-* `Matrix.GeneralLinearGroup.exists_mul_eq_mul_one_add`: a version for homomorphisms `f, g` of
-  matrix rings and a closed additive subgroup `J` of the matrices over `B`, with
-  `F * g U = f U * (1 + X)` for some `X ∈ J`.
+* `Matrix.GeneralLinearGroup.exists_mul_map_eq_map_mul_one_add`: a version for
+  homomorphisms `f, g` of matrix rings and a closed additive subgroup `J` of the matrices over `B`,
+  with `F * g U = f U * (1 + X)` for some `X ∈ J`.
 * `Matrix.GeneralLinearGroup.exists_map_mul_map_eq`: the factorization, with an explicit bound for
   the distance to the identity and for the two factors.
 * `Matrix.GeneralLinearGroup.exists_pos_forall_exists_map_mul_map_eq`: under the hypotheses of the
@@ -39,7 +39,7 @@ Matrices carry the elementwise sup norm (`Matrix.Norms.Elementwise`).
 ## References
 
 * K. S. Kedlaya, R. Liu, *Relative p-adic Hodge theory: Foundations*, Lemma 2.7.2 and, for
-  `exists_mul_eq_mul_one_add`, the proof of Lemma 7.1.2.
+  `exists_mul_map_eq_map_mul_one_add`, the proof of Lemma 7.1.2.
 -/
 
 public section
@@ -95,7 +95,7 @@ Then `F * g U = f U * (1 + X)` for an invertible matrix `U` over `A` and some `X
 
 The homomorphisms need not be given by maps on entries: in the application to Frobenius modules, `g`
 is such a map followed by conjugation with a diagonal matrix. -/
-theorem exists_mul_eq_mul_one_add {A B : Type*} [NormedRing A] [IsUltrametricDist A]
+theorem exists_mul_map_eq_map_mul_one_add {A B : Type*} [NormedRing A] [IsUltrametricDist A]
     [CompleteSpace A] [NormedRing B] [IsUltrametricDist B] {f g : Matrix n n A →+* Matrix n n B}
     (hf : Continuous f) (hg : Continuous g) {J : AddSubgroup (Matrix n n B)}
     (hJ : IsClosed (J : Set (Matrix n n B))) {F : Matrix n n B} (hF : ‖F - 1‖ < 1) {κ : ℝ}

@@ -13,10 +13,11 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 # Integral functions on a punctured relative period disc
 
 Let `B_(0,r]` be the ring of functions on the punctured relative period disc with exponents in
-`(0, r]` (`TauCeti.RamifiedWittVector.PuncturedPeriodDiscRing`). The bounded ramified Witt vectors
-are the functions that extend across the locus `π = 0` with all Gauss norms finite. This file
-studies the closure of their image in `B_(0,r]`, the subring of *integral* functions, which is
-written `(⊥ : Subalgebra Wᵇ (D r)).topologicalClosure`. In it, `π` is not inverted.
+`(0, r]` (`TauCeti.RamifiedWittVector.PuncturedPeriodDiscRing`). The bounded ramified Witt vectors,
+which for perfect `A` are the sums `∑ πⁿ [aₙ]` with bounded digits `aₙ`, give functions that extend
+across the locus `π = 0`. This file studies the closure of their image in `B_(0,r]`, the subring of
+*integral* functions, which is written `(⊥ : Subalgebra Wᵇ (D r)).topologicalClosure`. In it, `π` is
+not inverted.
 
 For a Laurent series without negative powers of the variable, the norm on a circle does not increase
 when the radius decreases. Here the terms are `πⁱ [a]` with `i ≥ 0`, and the norm on the circle with

@@ -13,6 +13,7 @@ import Mathlib.Algebra.Ring.Action.ConjAct
 import TauCeti.Analysis.Matrix.Normed
 import TauCeti.Analysis.Matrix.Ultra.Factorization
 import TauCeti.RingTheory.WittVector.Ramified.RobbaRing.PuncturedDisc.Integral
+import TauCeti.Topology.Instances.Matrix
 import TauCeti.Topology.MetricSpace.Ultra.Completion
 
 /-!
@@ -25,10 +26,10 @@ the boundary circle. A change of basis `U` replaces `G` by `ρ(U)⁻¹ G φ(U)`,
 the restriction to the inner circle and the Frobenius from the outer to the inner circle
 (`TauCeti.RamifiedWittVector.boundaryRestrict`, `TauCeti.RamifiedWittVector.boundaryFrobenius`).
 
-Let the `q`-th power map of the coefficient algebra be surjective, and let `D` be the diagonal
-matrix of the powers `π ^ d i`. This file proves that if `‖G D - 1‖ < 1`, then a change of basis
+Let the `q`-th power map of the coefficient algebra be surjective, and let `Δ` be the diagonal
+matrix of the powers `π ^ d i`. This file proves that if `‖G Δ - 1‖ < 1`, then a change of basis
 over the fundamental annulus makes the Frobenius matrix extend to an invertible matrix over the
-punctured disc, of the form `(1 + π Y) D⁻¹`, where `Y` has integral entries. Only the matrix is
+punctured disc, of the form `(1 + π Y) Δ⁻¹`, where `Y` has integral entries. Only the matrix is
 extended. That the new basis comes from a basis of a module over the punctured disc is a different
 statement, which is not proved here. The result is a step in the construction of pure models of
 Frobenius modules by Kedlaya and Liu.
@@ -37,22 +38,22 @@ Frobenius modules by Kedlaya and Liu.
 
 * `TauCeti.RamifiedWittVector.exists_mul_boundaryFrobenius_eq_boundaryRestrict_mul`: the
   change of basis and the extended matrix, if the `q`-th power map is surjective and
-  `‖G D - 1‖ < 1`.
+  `‖G Δ - 1‖ < 1`.
 
 ## Implementation notes
 
-Write `F = G D` and `ψ(U) = D⁻¹ φ(U) D`. The equation is `F ψ(U) = ρ(U) (1 + π Y)`, and it is solved
-by successive approximation (`Matrix.GeneralLinearGroup.exists_mul_eq_mul_one_add`). In each step
-the entry with index `(i, j)` of the error is written, up to a much smaller error, as
+Write `F = G Δ` and `ψ(U) = Δ⁻¹ φ(U) Δ`. The equation is `F ψ(U) = ρ(U) (1 + π Y)`, and it is solved
+by successive approximation (`Matrix.GeneralLinearGroup.exists_mul_map_eq_map_mul_one_add`). In each
+step the entry with index `(i, j)` of the error is written, up to a much smaller error, as
 `π w + ρ(v) - πᵉ φ(v)` with `e = d j - d i`
 (`TauCeti.RamifiedWittVector.exists_norm_sub_algebraMap_add_boundaryRestrict_sub_lt`).
 
 Kedlaya and Liu assume in addition that `|d i - d j| ≤ h` for all `i` and `j` and that
-`‖G D - 1‖ < c ^ h`. Then they can take `v` to be the part of the error with nonpositive powers of
+`‖G Δ - 1‖ < c ^ h`. Then they can take `v` to be the part of the error with nonpositive powers of
 `π`, because `πᵉ φ(v)` is small. This fails for `e < 0` if the error is not small compared to
 `c ^ (-e)`, and in this case one can choose `v` so that `πᵉ φ(v)` cancels the error and `ρ(v)` is
 small. So the additional assumption is not needed. The bounds by `c ^ h` in their statement follow
-from the bounds by `‖G D - 1‖` here.
+from the bounds by `‖G Δ - 1‖` here.
 
 The matrix `Y` is first found over the boundary circle, and it extends to the punctured disc because
 the outer circle controls integral functions
@@ -115,29 +116,27 @@ private noncomputable def piIntegral : AddSubgroup B₀ :=
 
 variable {hpow hπ hc hr}
 
+private theorem mem_piIntegral {x : B₀} : x ∈ piIntegral hpow hπ hc hr ↔
+    ((intervalRingUniformizer hpow hπ hc hr hr)⁻¹ : B₀ˣ) * x ∈
+      (⊥ : Subalgebra Wᵇ B₀).topologicalClosure := Iff.rfl
+
 private theorem isClosed_piIntegral : IsClosed (piIntegral hpow hπ hc hr : Set B₀) :=
   (⊥ : Subalgebra Wᵇ B₀).isClosed_topologicalClosure.preimage (continuous_const_mul _)
 
-omit [Fintype ι] [DecidableEq ι] in
-private theorem isClosed_matrix_piIntegral :
-    IsClosed ((piIntegral hpow hπ hc hr).matrix (m := ι) (n := ι) : Set (Matrix ι ι B₀)) := by
-  rw [AddSubgroup.coe_matrix, Set.matrix_eq_pi]
-  exact (isClosed_set_pi fun _ _ ↦ isClosed_set_pi fun _ _ ↦ isClosed_piIntegral).preimage
-    continuous_id
-
 private theorem algebraMap_self_mul_mem_piIntegral (w : Wᵇ) :
     algebraMap O B₀ π * algebraMap Wᵇ B₀ w ∈ piIntegral hpow hπ hc hr := by
-  simpa [piIntegral, ← coe_intervalRingUniformizer] using
-    subset_closure (Set.mem_range_self w)
+  rw [mem_piIntegral, ← coe_intervalRingUniformizer, Units.inv_mul_cancel_left]
+  exact Subalgebra.algebraMap_mem _ w
 
 /-- An element of `piIntegral` is `π` times the restriction of an integral function on the
 punctured disc. -/
 private theorem exists_eq_of_mem_piIntegral {x : B₀} (hx : x ∈ piIntegral hpow hπ hc hr) :
     ∃ y ∈ (⊥ : Subalgebra Wᵇ D).topologicalClosure, algebraMap O B₀ π * res y = x := by
-  obtain ⟨y, hy, hyx⟩ := (map_puncturedDiscToInterval_topologicalClosure_bot hr).ge hx
+  obtain ⟨y, hy, hyx⟩ :=
+    (map_puncturedDiscToInterval_topologicalClosure_bot hr).ge (mem_piIntegral.1 hx)
   refine ⟨y, hy, ?_⟩
-  rw [← coe_intervalRingUniformizer]
-  exact (congrArg _ hyx).trans (Units.mul_inv_cancel_left _ _)
+  rw [RingHom.coe_coe] at hyx
+  rw [hyx, ← coe_intervalRingUniformizer, Units.mul_inv_cancel_left]
 
 /-- A matrix `1 + X` over the boundary circle, with `‖X‖ < 1` and with `X` divisible by `π` in the
 integral functions, comes from an invertible matrix over the punctured disc. -/
@@ -196,7 +195,7 @@ private theorem map_diagonal_inv_puncturedDiscUniformizer (d : ι → ℤ) :
   exact puncturedDiscToInterval_puncturedDiscUniformizer_zpow_inv hr le_rfl le_rfl (d i)
 
 variable (hpow hπ hc hr) in
-/-- The ring homomorphism `V ↦ D⁻¹ φ(V) D`, for the diagonal matrix `D` of the `π ^ d i`. -/
+/-- The ring homomorphism `V ↦ Δ⁻¹ φ(V) Δ`, for the diagonal matrix `Δ` of the `π ^ d i`. -/
 private noncomputable def conjFrobenius (d : ι → ℤ) : Matrix ι ι B₁ →+* Matrix ι ι B₀ :=
   (MulSemiringAction.toRingHom (ConjAct (GL ι B₀)) _ (ConjAct.toConjAct (Δ₀ d)⁻¹)).comp
     (boundaryFrobenius hpow hπ hc hr : B₁ →+* B₀).mapMatrix
@@ -249,15 +248,15 @@ private theorem exists_matrix_split (hA : Function.Surjective fun a : A ↦ a ^ 
 /-- **Annular basis approximation.** Suppose that the `q`-th power map of `A` is surjective, for
 instance that `A` is perfect. Let `G` be the matrix over the ring `B_[r,r]` of the boundary circle
 of the Frobenius on a basis `e` of a module over the fundamental annulus with exponents in
-`[r, q r]`, let `D` be the diagonal matrix with entries `π ^ d i`, `d i ∈ ℤ`, and suppose that
-`‖G D - 1‖ < 1`.
+`[r, q r]`, let `Δ` be the diagonal matrix with entries `π ^ d i`, `d i ∈ ℤ`, and suppose that
+`‖G Δ - 1‖ < 1`.
 
 Then there is an invertible matrix `U` over the fundamental annulus such that the Frobenius has on
 the basis `v j = ∑ i, U i j • e i` a matrix `G' = ρ(U)⁻¹ G φ(U)` that extends to the punctured disc
-with exponents in `(0, r]`, where it is invertible and satisfies `G' D = 1 + π Y` for a matrix `Y`
+with exponents in `(0, r]`, where it is invertible and satisfies `G' Δ = 1 + π Y` for a matrix `Y`
 of integral functions, that is, of elements of the closure of the bounded vectors. Moreover, `ρ(U)`
-and `D⁻¹ φ(U) D` are at most as far from `1` as `G D`. Since the Frobenius is isometric, the last
-bound is one for the restriction of `D⁻¹ U D` to the outer circle, with exponent `q r`. -/
+and `Δ⁻¹ φ(U) Δ` are at most as far from `1` as `G Δ`. Since the Frobenius is isometric, the last
+bound is one for the restriction of `Δ⁻¹ U Δ` to the outer circle, with exponent `q r`. -/
 theorem exists_mul_boundaryFrobenius_eq_boundaryRestrict_mul
     (hA : Function.Surjective fun a : A ↦ a ^ q) {G : Matrix ι ι B₀} {d : ι → ℤ}
     (hG : ‖G * (Δ₀ d : GL ι B₀) - 1‖ < 1) :
@@ -270,10 +269,11 @@ theorem exists_mul_boundaryFrobenius_eq_boundaryRestrict_mul
         ‖G * (Δ₀ d : GL ι B₀) - 1‖ ∧
       ‖(((Δ₀ d)⁻¹ : GL ι B₀) * (U : Matrix ι ι B₁).map (boundaryFrobenius hpow hπ hc hr) *
         (Δ₀ d : GL ι B₀) : Matrix ι ι B₀) - 1‖ ≤ ‖G * (Δ₀ d : GL ι B₀) - 1‖ := by
-  obtain ⟨U, X, hXJ, hUX, -, hU, hφU, hX⟩ := GeneralLinearGroup.exists_mul_eq_mul_one_add
+  obtain ⟨U, X, hXJ, hUX, -, hU, hφU, hX⟩ := GeneralLinearGroup.exists_mul_map_eq_map_mul_one_add
     (f := (boundaryRestrict hpow hπ hc hr : B₁ →+* B₀).mapMatrix)
     (g := conjFrobenius hpow hπ hc hr d) (continuous_id.matrix_map continuous_boundaryRestrict)
-    (continuous_conjFrobenius d) isClosed_matrix_piIntegral hG one_half_lt_one
+    (continuous_conjFrobenius d) (J := (piIntegral hpow hπ hc hr).matrix)
+    (by simpa only [AddSubgroup.coe_matrix] using isClosed_piIntegral.matrix) hG one_half_lt_one
     fun ε _ hεG Y hY ↦ exists_matrix_split hA d (hεG.trans_lt hG) Y hY
   obtain ⟨M, Y, hY, hMY, hMX⟩ := exists_GL_map_eq_one_add hXJ (hX.trans_lt hG)
   rw [conjFrobenius_apply] at hUX hφU
