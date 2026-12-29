@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.CombinatorialMap.SuccessorClosure.Successor
 import TauCeti.Dynamics.Ergodic.InducedMap.PeriodicPts
+import TauCeti.GroupTheory.Perm.Cycle.PeriodicOrbit
 import Mathlib.Logic.Equiv.Bool
 
 /-!
@@ -207,12 +208,8 @@ theorem closureTarget_injective {j : D} (hj : j ∈ A) (hjφ : j ∈ periodicPts
       obtain rfl | ⟨-, hx⟩ := (mem_closureCornerSet_iff (T := T) (ℓ := ℓ) (A := A)).1 hx
       · exact .refl _ _
       · exact T.faceOf_eq_faceOf_iff.1 (faceOf_eq_of_closureSucc_eq_some hx)
-    rw [← minimalPeriod_pos_iff_mem_periodicPts, hjx.minimalPeriod_eq,
-      minimalPeriod_pos_iff_mem_periodicPts] at hjφ
-    obtain ⟨n, hn, hnx⟩ := mem_periodicPts.1 hjφ
-    refine mk_mem_periodicPts hn ?_
-    have := LeftInverse.iterate T.facePerm.symm_apply_apply n x
-    rwa [hnx.eq] at this
+    rwa [← minimalPeriod_pos_iff_mem_periodicPts, Perm.minimalPeriod_symm, ← hjx.minimalPeriod_eq,
+      minimalPeriod_pos_iff_mem_periodicPts]
   exact fun x y h ↦ Subtype.ext <|
     (bijOn_inducedMap_of_subset_periodicPts hS).injOn x.property y.property <| by
       rw [inducedMap_eq_closureTarget_fst T ℓ A hj, h, ← inducedMap_eq_closureTarget_fst]
