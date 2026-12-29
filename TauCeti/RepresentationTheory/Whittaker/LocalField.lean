@@ -8,7 +8,6 @@ module
 public import Mathlib.NumberTheory.LocalField.Basic
 public import TauCeti.RepresentationTheory.Whittaker.Model
 import TauCeti.NumberTheory.LocalField.AddChar.PontryaginDual
-import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Elementary
 
 /-!
 # Whittaker functionals of `GLₙ` over a nonarchimedean local field
@@ -23,16 +22,15 @@ facts about the Whittaker functionals and Whittaker functions of `ρ`.
 * If `ρ` is smooth, a Whittaker function `W` vanishes at `diag(t₀, …, tₙ)` as soon as one of the
   ratios `tᵢ / tᵢ₊₁` is large. The reason is that `W` is invariant on the right under
   `1 + x Eᵢ,ᵢ₊₁` for small `x`, and moving this matrix to the left multiplies `W` by
-  `ψ (x tᵢ / tᵢ₊₁)`. This bound is used for the convergence of integrals of Whittaker functions over
-  the diagonal torus.
+  `ψ (x tᵢ / tᵢ₊₁)`. For topological rings this is
+  `Representation.exists_mem_nhds_zero_of_whittakerMap_diagonal_ne_zero`. The bound is used for the
+  convergence of integrals of Whittaker functions over the diagonal torus.
 
 ## Main results
 
 * `Representation.exists_whittakerFunctionals_equiv_of_continuous`,
   `Representation.rank_whittakerFunctionals_eq_of_continuous`,
   `Representation.isWhittakerGeneric_iff_of_continuous`: independence of the additive character.
-* `Representation.exists_mem_nhds_zero_of_whittakerMap_diagonal_ne_zero`: the constraint on the
-  support of a Whittaker function on the diagonal torus, over any commutative topological ring.
 * `Representation.exists_valuation_div_le_of_whittakerMap_diagonal_ne_zero`: the bound for the
   ratios `tᵢ / tᵢ₊₁` over a field with a valuative topology.
 
@@ -44,8 +42,7 @@ facts about the Whittaker functionals and Whittaker functions of `ρ`.
 
 public section
 
-open Matrix Module TauCeti TauCeti.UpperUnitriangularGroup ValuativeRel
-open scoped Topology
+open Matrix Module TauCeti ValuativeRel
 
 namespace Representation
 
@@ -95,28 +92,6 @@ end Independence
 section Support
 
 variable {k V : Type*} [CommRing k] [NoZeroDivisors k] [AddCommGroup V] [Module k V] {n : ℕ}
-
-/-- **The support of a Whittaker function on the torus.** For a vector `v` of a smooth
-representation there is a neighbourhood `U` of `0` such that, for every Whittaker functional, the
-Whittaker function of `v` can be nonzero at `diag(t₀, …, tₙ)` only if `ψ` is trivial on
-`tᵢ U tᵢ₊₁⁻¹` for every `i`. -/
-theorem exists_mem_nhds_zero_of_whittakerMap_diagonal_ne_zero {R : Type*} [CommRing R]
-    [TopologicalSpace R] [IsTopologicalRing R] (ρ : Representation k (GL (Fin (n + 1)) R) V)
-    [IsSmooth ρ] (ψ : AddChar R kˣ) (v : V) :
-    ∃ U ∈ 𝓝 (0 : R), ∀ (ℓ : ρ.whittakerFunctionals ψ) (t : Fin (n + 1) → Rˣ),
-      (whittakerMap ℓ v).val (GeneralLinearGroup.diagonal t) ≠ 0 →
-        ∀ (i : Fin n), ∀ x ∈ U, ψ (t i.castSucc * x * ↑(t i.succ)⁻¹) = 1 := by
-  have hU (i : Fin n) : ∀ᶠ x in 𝓝 (0 : R), ρ (transvectionUnit i.castSucc_lt_succ.ne x) v = v := by
-    have h := (ρ.isLocallyConstant_orbit v).comp_continuous
-      (continuous_transvectionUnit (R := R) i.castSucc_lt_succ.ne)
-    simpa using h.eventually_eq 0
-  refine ⟨_, Filter.eventually_all.2 hU, fun ℓ t ht i x hx ↦ ?_⟩
-  by_contra hne
-  have hconj := diagGL_mul_transvectionUnit_mul_inv i.castSucc_lt_succ.ne t x
-  rw [← coe_transvection i.castSucc_lt_succ (t i.castSucc * x * ↑(t i.succ)⁻¹)] at hconj
-  refine ht (whittakerMap_apply_eq_zero ℓ (hx i) (hconj ▸ Subtype.property _) ?_)
-  rw [hconj]
-  simpa [adjacentChar_apply] using (adjacentChar_transvection ψ 1 i _).trans_ne (by simpa using hne)
 
 /-- **Bound for the support of a Whittaker function on the torus.** Let `F` be a field with a
 valuative topology, for instance a nonarchimedean local field, and `ψ` a nontrivial additive

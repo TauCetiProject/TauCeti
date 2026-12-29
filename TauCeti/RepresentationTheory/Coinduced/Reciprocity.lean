@@ -19,12 +19,9 @@ representation of `H` on `W`. An `H`-equivariant map `f` from the restriction of
 and every `G`-equivariant map from `ρ` to the coinduced representation arises in this way from
 exactly one `f`, its composite with evaluation at `1`. Mathlib has this bijection as
 `Rep.resCoindHomEquiv`, for objects of the category `Rep k G` over a commutative ring and in one
-universe. Here it is stated for unbundled representations over a semiring. The semilinear analogue,
-for actions given by type classes and the inclusion of a submonoid, is in
-`TauCeti.RepresentationTheory.Coinduced.Semilinear.Reciprocity`.
-
-If `ρ` is irreducible and `f ≠ 0`, the corresponding map to the coinduced representation is
-injective, so it realizes `ρ` as a space of functions on `G`. Whittaker models are of this kind.
+universe. Here it is stated for unbundled representations over a commutative semiring, and the lift
+itself over any semiring. The semilinear analogue, for actions given by type classes and the
+inclusion of a submonoid, is in `TauCeti.RepresentationTheory.Coinduced.Semilinear.Reciprocity`.
 
 ## Main definitions
 
@@ -38,8 +35,6 @@ injective, so it realizes `ρ` as a space of functions on `G`. Whittaker models 
   is inverse to the lift.
 * `Representation.IntertwiningMap.ker_coindLift_le`: the kernel of the lift lies in the kernel
   of `f`.
-* `Representation.IntertwiningMap.coindLift_injective_of_ne_zero`: for irreducible `ρ`, the lift
-  of a nonzero map is injective.
 -/
 
 public section
@@ -138,20 +133,5 @@ theorem coindLiftEquiv_symm_apply (Φ : IntertwiningMap ρ (σ.coind φ)) :
   (rfl)
 
 end CommSemiring
-
-section Irreducible
-
-variable {k G H V W : Type*} [Field k] [Monoid G] [Monoid H] [AddCommGroup V] [Module k V]
-  [AddCommGroup W] [Module k W] {φ : H →* G} {ρ : Representation k G V}
-  {σ : Representation k H W}
-
-/-- **An irreducible representation embeds in the coinduction of each of its nonzero quotients
-under a submonoid**: if `ρ` is irreducible and `f ≠ 0`, then `v ↦ (g ↦ f (ρ g v))` is injective. -/
-theorem IntertwiningMap.coindLift_injective_of_ne_zero [ρ.IsIrreducible]
-    {f : IntertwiningMap (ρ.comp φ) σ} (hf : f ≠ 0) : Function.Injective f.coindLift :=
-  (IsIrreducible.injective_or_eq_zero _).resolve_right fun h ↦
-    hf ((coindLiftEquiv φ ρ σ).map_eq_zero_iff.1 h)
-
-end Irreducible
 
 end Representation
