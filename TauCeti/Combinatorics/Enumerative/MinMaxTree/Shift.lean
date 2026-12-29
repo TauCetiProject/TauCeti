@@ -54,8 +54,8 @@ with each other. The permutations obtained from `σ` by applying them repeatedly
   847–866.
 * The definitions and the statements follow `rightBlock`, `psi_eq_psiShift_mul`,
   `isExtremeFin_rightBlock`, `minMaxTree_psiShift_mul`, `minMaxTree_psi_shape`,
-  `rightBlock_psiShift_mul`, `psi_psi`, `rightBlock_laminar`, `psi_comm`, `card_rightBlock` and
-  `IsRelabelling.psi_apply_of_notMem` in
+  `rightBlock_psiShift_mul`, `psi_psi`, `rightBlock_laminar`, `psi_comm`, `card_rightBlock`,
+  `IsRelabelling.psi_apply_of_notMem` and `IsRelabelling.psi_apply_self_ne` in
   `EnumerativeCombinatorics/Permutation/CDIndex/PsiOperator.lean`, and `psi` in
   `EnumerativeCombinatorics/Permutation/CDIndex/MinMaxTree.lean`, of
   AxiomMath/EnumerativeCombinatorics by Colin Defant (Apache-2.0), commit
@@ -164,6 +164,11 @@ theorem minMaxShift_apply_of_notMem {σ : Perm (Fin n)} {i j : Fin n} (h : σ j 
     σ.minMaxShift i j = σ j := by
   rw [minMaxShift_apply, extremeShift_apply_of_notMem h]
 
+/-- The operator `ψ_i` does not change the letters before the position `i`. -/
+theorem minMaxShift_apply_of_lt {σ : Perm (Fin n)} {i j : Fin n} (h : j < i) :
+    σ.minMaxShift i j = σ j :=
+  minMaxShift_apply_of_notMem fun hj ↦ h.not_ge ((σ.apply_mem_minMaxBlock_iff i j).1 hj).1
+
 /-- The operator `ψ_i` permutes the letters in the block of `σ i`. -/
 @[simp]
 theorem minMaxShift_apply_mem_minMaxBlock_iff :
@@ -242,8 +247,14 @@ theorem minMaxShift_eq_self_iff :
     σ.minMaxShift i = σ ↔
       ((ofFn σ).minMaxTree.inorderSubtrees[(i : ℕ)]'(by simp)).right = .nil := by
   rw [minMaxShift_def, mul_eq_right, extremeShift_eq_one_iff, card_minMaxBlock,
-    ← inorder_eq_nil_iff, ← length_eq_zero_iff, length_inorder]
+    ← numNodes_eq_zero_iff]
   omega
+
+/-- If the operator `ψ_i` fixes a letter in the block of `σ i`, then it fixes `σ`. -/
+theorem minMaxShift_apply_eq_self_iff {σ : Perm (Fin n)} {i j : Fin n}
+    (h : σ j ∈ σ.minMaxBlock i) : σ.minMaxShift i j = σ j ↔ σ.minMaxShift i = σ := by
+  rw [minMaxShift_apply, extremeShift_apply_eq_self_iff h, minMaxShift_def, mul_eq_right,
+    extremeShift_eq_one_iff]
 
 /-- The operators `ψ_i` and `ψ_j` commute. -/
 theorem minMaxShift_comm :
