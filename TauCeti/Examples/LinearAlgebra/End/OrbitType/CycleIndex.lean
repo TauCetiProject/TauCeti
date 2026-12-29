@@ -75,8 +75,7 @@ theorem cycleIndex_invertible {V : Type*} [AddCommGroup V] [Module K V] [Finite 
     rw [← finsum_comp_eq_of_injective (Units.val_injective (α := End K V)) _ fun g hg ↦
       ite_eq_right fun ⟨u, hu⟩ ↦ hg ⟨u, hu⟩]
     simp
-  rw [cycleIndex_def, finsum_congr h, hsum, finsum_const, ← Nat.cast_smul_eq_nsmul ℚ,
-    inv_smul_smul₀ (Nat.cast_ne_zero.2 Nat.card_pos.ne')]
+  rw [cycleIndex_def, finsum_congr h, hsum, inv_natCard_smul_finsum_const]
 
 /-- With all weights `1`, the cycle index of the `2 × 2` matrices over a field with two elements is
 `16 / 6`. -/

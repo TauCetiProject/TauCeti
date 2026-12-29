@@ -107,19 +107,10 @@ theorem cycleMonomial_one (g : End K V) :
     g.cycleMonomial (fun _ _ ↦ 1 : MonicIrreducible K → (Σ m : ℕ, m.Partition) → M) = 1 :=
   finprod_one
 
-variable [FiniteDimensional K V]
-
-/-- If the weights of the empty partition are `1`, only finitely many factors of a cycle monomial
-differ from `1`. -/
-theorem hasFiniteMulSupport_orbitType (g : End K V)
-    {t : MonicIrreducible K → (Σ m : ℕ, m.Partition) → M} (ht : ∀ f μ, μ.1 = 0 → t f μ = 1) :
-    (fun f ↦ t f (orbitType g f)).HasFiniteMulSupport :=
-  g.finite_setOf_orbitType_fst_ne_zero.subset fun f hf h0 ↦ hf (ht f _ h0)
-
 /-- A homomorphism maps a cycle monomial to the cycle monomial for the images of the weights. -/
-theorem map_cycleMonomial {N F : Type*} [CommMonoid N] [FunLike F M N] [MonoidHomClass F M N]
-    (φ : F) (g : End K V) {t : MonicIrreducible K → (Σ m : ℕ, m.Partition) → M}
-    (ht : ∀ f μ, μ.1 = 0 → t f μ = 1) :
+theorem map_cycleMonomial [FiniteDimensional K V] {N F : Type*} [CommMonoid N] [FunLike F M N]
+    [MonoidHomClass F M N] (φ : F) (g : End K V)
+    {t : MonicIrreducible K → (Σ m : ℕ, m.Partition) → M} (ht : ∀ f μ, μ.1 = 0 → t f μ = 1) :
     φ (g.cycleMonomial t) = g.cycleMonomial fun f μ ↦ φ (t f μ) :=
   map_finprod φ (g.hasFiniteMulSupport_orbitType ht)
 
