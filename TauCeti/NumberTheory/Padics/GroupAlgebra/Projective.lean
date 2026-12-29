@@ -18,7 +18,7 @@ import TauCeti.Algebra.MonoidAlgebra.Basic
 import TauCeti.NumberTheory.Padics.GroupAlgebra.Reduction
 import TauCeti.NumberTheory.Padics.PadicInt.Basic
 import TauCeti.RingTheory.Jacobson.Basic
-import TauCeti.RingTheory.Jacobson.Finite
+import TauCeti.RingTheory.Jacobson.Integral
 
 /-!
 # Projective modules over finite `p`-adic group algebras

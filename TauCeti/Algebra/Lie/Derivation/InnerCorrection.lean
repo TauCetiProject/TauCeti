@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Algebra.InfiniteSum.Group
 public import TauCeti.Algebra.Algebra.DividedDifference
-public import TauCeti.Algebra.Lie.Derivation.Center
+public import TauCeti.Algebra.Lie.Derivation.Continuous
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle
 
 import TauCeti.Algebra.Lie.AdjointAction.Basic
@@ -29,7 +30,10 @@ fixes. Replacing `δ` by `δ + ad c` replaces `b h` by `b h + (a h c - c)`
 (`IsInnerCorrection.add_center`). Conversely two corrections of `δ` differ by a central cocycle
 (`IsInnerCorrection.sub_mem_center`). If `H` is a group which fixes the center, this cocycle is a
 homomorphism to a commutative group, so the corrections agree on the commutator subgroup of `H`
-(`IsInnerCorrection.apply_eq_of_mem_commutator`).
+(`IsInnerCorrection.apply_eq_of_mem_commutator`). If `A` has a topology and `H` acts continuously,
+the pairs are also closed under convergent series (`IsInnerCorrection.of_hasSum`), and a continuous
+derivation has a correction as soon as another one with the same outer class has
+(`IsInnerCorrection.exists_of_mkQ_eq`).
 
 Such pairs come from deformations (`isInnerCorrection_of_mul_eq`). Let `π : B → A` be a surjective
 ring homomorphism, equivariant for actions of `H`, and let `t : B` be central, left-regular and
@@ -190,6 +194,34 @@ theorem apply_eq_of_mem_commutator {G : Type*} [Group G] {a : G →* RingAut A} 
   exact sub_eq_zero.1 (Group.Abelianization.commutator_le_ker d hg)
 
 end IsInnerCorrection
+
+/-- **Corrections of a convergent series.** Let `H` act on `A` by continuous automorphisms. If the
+derivations `δ i` have the corrections `b i`, and the series `δ x = ∑ δ i x` and `b h = ∑ b i h`
+converge for all `x` and `h`, then `b` is a correction of `δ`. -/
+theorem IsInnerCorrection.of_hasSum {ι : Type*} [TopologicalSpace A] [IsTopologicalAddGroup A]
+    [SeparatelyContinuousMul A] [T2Space A] {a : H →* RingAut A} (ha : ∀ h, Continuous (a h))
+    {δ : ι → derivationLieAlgebra R A} {b : ι → H → A} (hb : ∀ i, IsInnerCorrection a (δ i) (b i))
+    {δ₀ : derivationLieAlgebra R A} {b₀ : H → A}
+    (hδ : ∀ x, HasSum (fun i ↦ (δ i : Module.End R A) x) ((δ₀ : Module.End R A) x))
+    (hb₀ : ∀ h, HasSum (b · h) (b₀ h)) : IsInnerCorrection a δ₀ b₀ := by
+  refine .of_apply_mul (fun h x ↦ ?_) fun g h ↦ ?_
+  · refine ((hδ x).map (a h) (ha h)).unique ?_
+    have hr := (hb₀ h).map (AddMonoidHom.mulRight (a h x)) (continuous_mul_const _)
+    have hl := (hb₀ h).map (AddMonoidHom.mulLeft (a h x)) (continuous_const_mul _)
+    exact ((hδ (a h x)).add (hr.sub hl)).congr_fun fun i ↦ (hb i).conj_apply h x
+  · exact (hb₀ (g * h)).unique <| ((hb₀ g).add ((hb₀ h).map (a g) (ha g))).congr_fun
+      fun i ↦ (hb i).apply_mul g h
+
+/-- **Corrections depend only on the outer class.** If a continuous derivation `D` has a correction
+`b`, so has every continuous derivation `D'` with the same outer class: for some `c`, the elements
+`b h + (a h c - c)` are a correction of `D'`. -/
+theorem IsInnerCorrection.exists_of_mkQ_eq [TopologicalSpace A] [IsTopologicalAddGroup A]
+    [SeparatelyContinuousMul A] {a : H →* RingAut A} {D D' : continuousDerivationLieAlgebra R A}
+    {b : H → A} (hb : IsInnerCorrection a (D : derivationLieAlgebra R A) b)
+    (hD : (LieIdeal.mkQ _ D : ContinuousOuterDerivation R A) = LieIdeal.mkQ _ D') :
+    ∃ c : A, IsInnerCorrection a (D' : derivationLieAlgebra R A) fun h ↦ b h + (a h c - c) := by
+  obtain ⟨c, rfl⟩ := ContinuousOuterDerivation.mkQ_eq_mkQ_iff.1 hD
+  exact ⟨c, by simpa using hb.add_innerDerivation c⟩
 
 /-- The inner derivation `ad c` has the correction `h ↦ a h c - c`. -/
 theorem isInnerCorrection_innerDerivation (a : H →* RingAut A) (c : A) :

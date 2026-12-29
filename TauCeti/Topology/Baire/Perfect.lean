@@ -31,7 +31,7 @@ compact subset of a Hausdorff space has an isolated point.
 * `TauCeti.isNowhereDense_singleton`: in a `T₁` space, a non-isolated point is nowhere dense.
 * `Set.Countable.isMeagre`: in a perfect `T₁` space, every countable set is meagre.
 * `TauCeti.not_countable_of_mem_residual`: in a nonempty perfect `T₁` Baire space, every comeagre
-  set is uncountable.
+  set is uncountable; `TauCeti.uncountable_of_perfectSpace`: so is the space itself.
 * `IsCompact.exists_not_accPt`: a nonempty countable compact subset of a Hausdorff space has a point
   at which it does not accumulate.
 
@@ -66,6 +66,11 @@ theorem not_countable_of_mem_residual [PerfectSpace X] [BaireSpace X] [Nonempty 
     (hs : s ∈ residual X) : ¬s.Countable :=
   fun h => not_isMeagre_of_mem_residual hs h.isMeagre
 
+variable (X) in
+/-- A nonempty perfect `T₁` Baire space is uncountable. -/
+theorem uncountable_of_perfectSpace [PerfectSpace X] [BaireSpace X] [Nonempty X] : Uncountable X :=
+  not_countable_iff.1 fun _ => not_countable_of_mem_residual (X := X) Filter.univ_mem countable_univ
+
 end TauCeti
 
 omit [T1Space X] in
@@ -78,5 +83,4 @@ theorem IsCompact.exists_not_accPt [T2Space X] {K : Set X} (hK : IsCompact K) (h
   have := hne.to_subtype
   have : PerfectSpace K := Topology.IsEmbedding.subtypeVal.preperfect_range.1 (by
     rwa [Subtype.range_coe])
-  exact TauCeti.not_countable_of_mem_residual (X := K) Filter.univ_mem
-    (Set.countable_univ_iff.2 hc.to_subtype)
+  exact (TauCeti.uncountable_of_perfectSpace K).not_countable hc.to_subtype

@@ -19,7 +19,8 @@ an integer multiple of `π` only changes the sign of the sine, so `|sin (x + k �
 (<https://github.com/bjbraams/lean-DLMF>), file
 `DLMF/AsymptoticApproximations/Basics/OrderSymbols.lean`. Likewise, at a multiple `y` of `π`,
 where `sin y = 0`, `cos (x - y) = cos x cos y`. Finally, `cos (k π) = (−1)ᵏ` holds for
-the complex cosine as for the real one, and at the half-odd multiples `(k + 1/2)π` of `π`,
+the complex cosine as for the real one, `sin (n (2π)) = 0` for the complex sine,
+and at the half-odd multiples `(k + 1/2)π` of `π`,
 `cos ((k + 1/2)π) = 0` and `sin ((k + 1/2)π) = (−1)ᵏ`.
 
 ## Main results
@@ -30,7 +31,8 @@ the complex cosine as for the real one, and at the half-odd multiples `(k + 1/2)
 * `Real.cos_two_mul_int_mul_pi_sub`: `cos (2 k π − x) = cos x`.
 * `Real.abs_sin_add_int_mul_pi`: `|sin (x + k π)| = |sin x|`.
 * `Real.cos_sub_of_sin_eq_zero`: `cos (x - y) = cos x cos y` at a multiple `y` of `π`.
-* `Complex.cos_int_mul_pi`: `cos (k π) = (−1)ᵏ` for complex `cos`.
+* `Complex.cos_int_mul_pi`, `Complex.cos_nat_mul_pi`: `cos (k π) = (−1)ᵏ` for complex `cos`.
+* `Complex.sin_nat_mul_two_pi`: `sin (n (2π)) = 0` for complex `sin`.
 * `Complex.cos_intCast_add_one_half_mul_pi`, `Complex.sin_intCast_add_one_half_mul_pi`:
   `cos ((k + 1/2)π) = 0` and `sin ((k + 1/2)π) = (−1)ᵏ` for complex `cos` and `sin`.
 -/
@@ -79,6 +81,15 @@ open scoped Real
 /-- `cos (n π) = (−1)ⁿ` for an integer `n`, the complex form of Mathlib's `Real.cos_int_mul_pi`. -/
 theorem cos_int_mul_pi (n : ℤ) : cos (n * π) = (-1) ^ n := by
   simpa using congrArg ((↑) : ℝ → ℂ) (Real.cos_int_mul_pi n)
+
+/-- `cos (n π) = (−1)ⁿ` for a natural number `n`, the complex form of Mathlib's
+`Real.cos_nat_mul_pi`. -/
+theorem cos_nat_mul_pi (n : ℕ) : cos (n * π) = (-1) ^ n := by
+  exact_mod_cast cos_int_mul_pi n
+
+/-- `sin (n (2π)) = 0` for a natural number `n`. -/
+theorem sin_nat_mul_two_pi (n : ℕ) : sin (n * (2 * π)) = 0 := by
+  simpa [mul_assoc, mul_left_comm] using sin_nat_mul_pi (2 * n)
 
 /-- `cos ((k + 1/2) π) = 0` for an integer `k`. -/
 theorem cos_intCast_add_one_half_mul_pi (k : ℤ) : cos (((k : ℂ) + 1 / 2) * π) = 0 := by

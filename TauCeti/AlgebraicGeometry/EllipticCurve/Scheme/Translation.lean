@@ -55,7 +55,7 @@ theorem nonempty_pointedWeierstrassAtlas_of_iso {R : Type u} [CommRing R]
   obtain ⟨e', he', h0⟩ := W.exists_pointed_iso_projModel_of_iso π s hs e he
   exact ⟨{
     index := PUnit
-    chart _ := .ofIsPullback (𝟙 _) W e'.inv (.of_horiz_isIso ⟨by simp [← he']⟩) (by simp [← h0])
+    chart _ := .ofModelIso W e' he' h0
     covers z := ⟨PUnit.unit, z, rfl⟩ }⟩
 
 end WeierstrassCurve

@@ -37,6 +37,9 @@ whenever `‖q - q₀‖ ≥ δ > 0`.
 
 ## Main declarations
 
+* `TauCeti.norm_add_smul_le_norm_sub_smul_iff`: the comparison `‖u + a v‖ ≤ ‖u - b v‖` for real
+  `a` and `b`, in a real or complex inner product space, as an inequality between `‖v‖²` and
+  `Re ⟪v, u⟫`.
 * `TauCeti.mul_norm_sq_add_mul_norm_sub_sq`: the completed-square identity above.
 * `TauCeti.sub_one_mul_norm_sub_center_sq`: the translated identity for weights `r` and `-1`
   when the two reference points have squared separation `(r - 1) ^ 2 * ρ ^ 2`.
@@ -86,6 +89,19 @@ public section
 open scoped ENNReal NNReal
 
 namespace TauCeti
+
+open scoped InnerProductSpace in
+/-- For real `a` and `b`, the inequality `‖u + a v‖ ≤ ‖u - b v‖` holds if and only if
+`(a² - b²) ‖v‖² ≤ -2 (a + b) Re ⟪v, u⟫`. The case `a = 1 - θ`, `b = θ` is the criterion behind the
+stability of the θ-method. -/
+theorem norm_add_smul_le_norm_sub_smul_iff {𝕜 E : Type*} [RCLike 𝕜] [SeminormedAddCommGroup E]
+    [InnerProductSpace 𝕜 E] (a b : ℝ) (u v : E) :
+    ‖u + (a : 𝕜) • v‖ ≤ ‖u - (b : 𝕜) • v‖ ↔
+      (a ^ 2 - b ^ 2) * ‖v‖ ^ 2 ≤ -2 * (a + b) * RCLike.re ⟪v, u⟫_𝕜 := by
+  rw [← sq_le_sq₀ (norm_nonneg _) (norm_nonneg _), norm_add_sq (𝕜 := 𝕜), norm_sub_sq (𝕜 := 𝕜)]
+  simp only [inner_smul_right, RCLike.re_ofReal_mul, norm_smul, mul_pow, RCLike.norm_ofReal,
+    sq_abs, inner_re_symm u v]
+  constructor <;> intro h <;> linarith
 
 open scoped RealInnerProductSpace
 

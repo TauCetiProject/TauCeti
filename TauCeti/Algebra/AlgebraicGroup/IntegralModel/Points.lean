@@ -41,6 +41,8 @@ integers of a completion outside `S`, these are the local integral points of the
 * `TauCeti.IntegralModel.mem_mrange_pointsMap_iff`,
   `TauCeti.IntegralModel.mem_mrange_pointsMap_iff_of_adjoin_eq_top`: its image consists of the
   points with values in `B` on the image of `A`, equivalently on the image of generators of `A`.
+* `TauCeti.IntegralModel.points_ext`: a point of `H` is determined by its values on the image of
+  `A`.
 -/
 
 public section
@@ -142,6 +144,16 @@ private noncomputable def restrictCoord (e : K ⊗[O] A ≃ₐc[K] H) (g : WithC
 private theorem restrictCoord_apply (e : K ⊗[O] A ≃ₐc[K] H) (g : WithConv (H →ₐ[K] L)) (a : A) :
     restrictCoord e g a = g (e (1 ⊗ₜ[O] a)) := by
   simp [restrictCoord]
+
+/-- **A point of the generic fibre is determined by its values on the coordinate ring `A` of the
+model**, that is, on the images of the elements `1 ⊗ a`. -/
+theorem points_ext (e : K ⊗[O] A ≃ₐc[K] H) {g g' : WithConv (H →ₐ[K] L)}
+    (h : ∀ a : A, g (e (1 ⊗ₜ[O] a)) = g' (e (1 ⊗ₜ[O] a))) : g = g' := by
+  have hres : restrictCoord e g = restrictCoord e g' :=
+    AlgHom.ext fun a ↦ by rw [restrictCoord_apply, restrictCoord_apply, h]
+  exact (BialgEquiv.mapDomainMulEquiv (A := L) e).injective <|
+    (AlgHom.baseChangePointsMulEquiv (k := O) (K := K) (A := A) (R := L)).symm.injective <|
+      WithConv.ofConv_injective hres
 
 /-- `IntegralModel.pointsMap` inverts `restrictCoord`: a point `x` of the model whose values in `L`
 are those of `restrictCoord e g` is sent to `g`. -/

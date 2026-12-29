@@ -51,7 +51,7 @@ theorem exists_norm_sub_ellipticInverse_le
       (dirichletLaplacianFormPair hΩ).IsSolutionMap ⊤ U →
       (dirichletLaplacianFormPair hΩ).IsSolutionMap (S h) Uh →
       ‖W1p0.valueL.comp Uh - W1p0.valueL.comp U‖ ≤ K * h ^ 2 := by
-  obtain ⟨C', hC', hR⟩ := exists_ritz_error_le le_rfl hreg hS
+  obtain ⟨C', hC', hR⟩ := exists_ritz_error_le le_rfl C hreg
   refine ⟨C' * max Creg 0, by positivity, fun h hh U Uh hU hUh ↦ ?_⟩
   refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun f ↦ ?_
   obtain ⟨z, hz, w, hw, hseminorm⟩ :=
@@ -69,7 +69,7 @@ theorem exists_norm_sub_ellipticInverse_le
       (hUh.form_apply f hv).trans (hU.form_apply f Submodule.mem_top).symm
   have hwValue : Wkp.value 2 w = W1p.value (U f : W1p volume Ω 2) := by
     rw [← Wkp.value_firstOrder, hw, hzU]
-  have hbound := hR h hh 2 one_le_two le_rfl (U f) w hwValue (Uh f) hRitz
+  have hbound := hR S hS h hh 2 one_le_two le_rfl (U f) w hwValue (Uh f) hRitz
   rw [sub_apply, ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
     ← map_sub, W1p0.valueL_apply, Submodule.coe_sub]
   calc

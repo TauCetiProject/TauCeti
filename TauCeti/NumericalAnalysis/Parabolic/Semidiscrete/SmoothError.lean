@@ -85,12 +85,12 @@ theorem exists_smooth_error_le (hΩ : IsBounded (Ω : Set (EuclideanSpace ℝ (F
   -- The initial value is the elliptic inverse of `-Δw`.
   let g := -Wkp.value 0 (Wkp.laplacianL 0 w)
   have hu0 : u 0 = U g := hU.eq_apply_of_mem Submodule.mem_top fun v _ ↦ by
-    rw [hform, hinc, dirichletFormH1L0_apply, W1p0.valueL_apply]
-    exact (isWeakSolutionDirichlet_iff_inner g _).1
-      (isWeakSolutionDirichlet_neg_laplacianL (k := 0) hw) v
+    rw [hform, hinc, dirichletFormH1L0_apply_eq_inner, W1p0.valueL_apply, inner_neg_left,
+      ← inner_gradient_firstOrder_eq_neg_inner_laplacianL,
+      W1p.value_injective ((Wkp.value_firstOrder 1 w).trans hw)]
   have hg : ‖g‖ ≤ d * Wkp.seminorm 2 2 le_rfl w := by
-    rw [norm_neg, ← Wkp.seminorm_zero_apply 0 le_rfl]
-    simpa only [finrank_euclideanSpace_fin] using Wkp.seminorm_laplacianL_le le_rfl w
+    rw [norm_neg, Wkp.seminorm_succ_self_apply 1]
+    simpa only [finrank_euclideanSpace_fin] using Wkp.norm_value_laplacianL_zero_le w
   obtain ⟨hxc, hxd, hxe⟩ := IsStrongSolution.continuousOn_and_apply_deriv_add_eq
     (P := P) (v := (P.inclusion ∘ u) 0) (by simpa only [hinc, hform] using hu) hU
     (by rw [hinc]; exact huc)

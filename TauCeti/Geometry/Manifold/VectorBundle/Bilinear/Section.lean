@@ -10,6 +10,7 @@ public import Mathlib.Geometry.Manifold.VectorBundle.Hom
 public import Mathlib.LinearAlgebra.Projection
 public import TauCeti.Geometry.Manifold.VectorBundle.Trivial
 import TauCeti.Geometry.Manifold.ContMDiff.FiniteDimension
+import TauCeti.Topology.VectorBundle.Trivialization
 
 /-!
 # `C^n` bilinear fields
@@ -19,7 +20,8 @@ Pairing two `C^n` sections with a `C^n` bilinear field gives a `C^n` function
 inputs of a `C^n` family of bilinear bundle maps, over any base map and within a set, preserves
 its regularity (`ContMDiffWithinAt.clm_bundle_flip`, with the variants `ContMDiffAt.clm_bundle_flip`
 and `ContMDiff.clm_bundle_flip`); this permits contraction of a smooth tensor
-in any input slot. Precomposing both inputs of a `C^n` bilinear field with a `C^n` field of
+in any input slot. On `C^n` sections of the bundle of bilinear maps `V₁ × V₂ → V₃` the interchange
+is `ContMDiffSection.flip`. Precomposing both inputs of a `C^n` bilinear field with a `C^n` field of
 continuous linear maps gives a `C^n` bilinear field (`ContMDiff.bilinearComp_bundle`).
 
 In particular the transpose of a `C^n` bilinear field is `C^n`. When two is nonzero in the
@@ -194,6 +196,45 @@ end Flip
 
 end BaseMap
 
+namespace ContMDiffSection
+
+variable {F₁ : Type*} [NormedAddCommGroup F₁] [NormedSpace 𝕜 F₁]
+  {V₁ : B → Type*} [TopologicalSpace (TotalSpace F₁ V₁)]
+  [∀ x, TopologicalSpace (V₁ x)] [∀ x, AddCommGroup (V₁ x)] [∀ x, Module 𝕜 (V₁ x)]
+  [FiberBundle F₁ V₁] [VectorBundle 𝕜 F₁ V₁]
+  {F₂ : Type*} [NormedAddCommGroup F₂] [NormedSpace 𝕜 F₂]
+  {V₂ : B → Type*} [TopologicalSpace (TotalSpace F₂ V₂)]
+  [∀ x, TopologicalSpace (V₂ x)] [∀ x, AddCommGroup (V₂ x)] [∀ x, Module 𝕜 (V₂ x)]
+  [FiberBundle F₂ V₂] [VectorBundle 𝕜 F₂ V₂]
+  {F₃ : Type*} [NormedAddCommGroup F₃] [NormedSpace 𝕜 F₃]
+  {V₃ : B → Type*} [TopologicalSpace (TotalSpace F₃ V₃)]
+  [∀ x, TopologicalSpace (V₃ x)] [∀ x, AddCommGroup (V₃ x)] [∀ x, Module 𝕜 (V₃ x)]
+  [∀ x, IsTopologicalAddGroup (V₃ x)] [∀ x, ContinuousSMul 𝕜 (V₃ x)]
+  [FiberBundle F₃ V₃] [VectorBundle 𝕜 F₃ V₃] {n : ℕ∞ω}
+
+/-- Interchanging the two variables of a `C^n` fibrewise bilinear map `b : V₁ × V₂ → V₃`. -/
+def flip (b : Cₛ^n⟮IB; F₁ →L[𝕜] F₂ →L[𝕜] F₃, fun x ↦ V₁ x →L[𝕜] V₂ x →L[𝕜] V₃ x⟯) :
+    Cₛ^n⟮IB; F₂ →L[𝕜] F₁ →L[𝕜] F₃, fun x ↦ V₂ x →L[𝕜] V₁ x →L[𝕜] V₃ x⟯ :=
+  -- Transfer normability without changing the topology or choosing fibre norms.
+  have := VectorBundle.isNormableSpace 𝕜 F₁ V₁
+  have := VectorBundle.isNormableSpace 𝕜 F₂ V₂
+  have := VectorBundle.isNormableSpace 𝕜 F₃ V₃
+  ⟨fun x ↦ (b x).flip, b.contMDiff.clm_bundle_flip⟩
+
+@[simp]
+theorem flip_apply (b : Cₛ^n⟮IB; F₁ →L[𝕜] F₂ →L[𝕜] F₃, fun x ↦ V₁ x →L[𝕜] V₂ x →L[𝕜] V₃ x⟯)
+    (x : B) (v : V₂ x) (u : V₁ x) : b.flip x v u = b x u v :=
+  (rfl)
+
+/-- Interchanging the variables twice recovers the original bilinear map. -/
+@[simp]
+theorem flip_flip (b : Cₛ^n⟮IB; F₁ →L[𝕜] F₂ →L[𝕜] F₃, fun x ↦ V₁ x →L[𝕜] V₂ x →L[𝕜] V₃ x⟯) :
+    b.flip.flip = b := by
+  ext x u v
+  simp
+
+end ContMDiffSection
+
 section SingleBundle
 
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
@@ -214,20 +255,15 @@ abbrev BilinearSection :=
 def transposeBilinearSection :
     BilinearSection IB F V G n →ₗ[𝕜]
       BilinearSection IB F V G n :=
-  -- Transfer normability without changing the topology or choosing fibre norms.
-  letI : ∀ x, IsNormableSpace 𝕜 (V x) := fun x ↦
-    (VectorBundle.continuousLinearEquivAt 𝕜 F V x).isNormableSpace
-  { toFun b := ⟨fun x ↦ (b x).flip, contMDiffOn_univ.1 fun x _ ↦
-      (b.contMDiff x).contMDiffWithinAt.clm_bundle_flip⟩
+  { toFun b := b.flip (V₃ := Bundle.Trivial B G)
     map_add' b c := by ext x v w; simp
     map_smul' a b := by ext x v w; simp }
 
 @[simp]
 theorem transposeBilinearSection_apply
     (b : BilinearSection IB F V G n)
-    (x : B) (v w : V x) : transposeBilinearSection b x v w = b x w v := by
-  -- The term-mode definition evaluates to the fibrewise flip.
-  rfl
+    (x : B) (v w : V x) : transposeBilinearSection b x v w = b x w v :=
+  b.flip_apply (V₃ := Bundle.Trivial B G) x v w
 
 /-- Transposing a `C^n` bilinear field twice recovers the original field. -/
 @[simp]
