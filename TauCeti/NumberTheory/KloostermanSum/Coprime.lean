@@ -52,7 +52,7 @@ finite commutative rings for characters that split along the factors. The charac
 ## References
 
 * H. Iwaniec and E. Kowalski, *Analytic Number Theory*, AMS Colloquium Publications 53, 2004,
-  §11.7.
+  Chapter 12, §12.3 (Kloosterman sums to prime-power moduli and twisted multiplicativity).
 -/
 
 public section
