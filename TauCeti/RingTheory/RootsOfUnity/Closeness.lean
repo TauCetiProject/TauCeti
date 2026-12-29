@@ -13,7 +13,7 @@ import Mathlib.RingTheory.AdicCompletion.Topology
 import Mathlib.RingTheory.Ideal.Quotient.Operations
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Eval
 import TauCeti.RingTheory.AdicCompletion.Basic
-import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
+import TauCeti.RingTheory.RootsOfUnity.PPower
 
 /-!
 # Adic closeness of roots of unity
@@ -42,8 +42,9 @@ of definition, with no separation hypothesis.
   `IsAdic.isTopologicallyNilpotent_sub_iff_exists_pow_prime_pow_eq`: two roots of unity are close
   exactly when they have a common `p ^ e`-th power.
 * `IsPrimitiveRoot.exists_sub_mem_radical_iff_ordCompl_eq`,
-  `IsAdic.exists_isTopologicallyNilpotent_sub_iff_ordCompl_eq`: close primitive roots exist exactly
-  for orders with the same prime-to-`p` part.
+  `IsAdic.exists_isTopologicallyNilpotent_sub_iff_ordCompl_eq`: in a ring with a primitive
+  `n`-th root of unity, a primitive `m`-th root of unity is close to one of them exactly when `m`
+  and `n` have the same prime-to-`p` part.
 * `Polynomial.IsRoot.isUnit_one_sub_of_cyclotomic_of_not_isPrimePow`: `1 - ω` is a unit when `ω`
   solves a cyclotomic equation of order other than one or a prime power.
 

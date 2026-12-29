@@ -17,9 +17,6 @@ import Mathlib.Algebra.Module.Torsion.Free
 import TauCeti.Algebra.Field.Basic
 import TauCeti.Algebra.Group.Action.Pow
 import TauCeti.Algebra.Polynomial.IterateComp
-import TauCeti.Data.Nat.Factorization.Basic
-import TauCeti.GroupTheory.OrderOfElement.PPart
-import TauCeti.RingTheory.RootsOfUnity.Coprime
 import Mathlib.NumberTheory.Cyclotomic.PrimitiveRoots
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Roots
 import TauCeti.RingTheory.Polynomial.Cyclotomic.RootEvaluation
@@ -56,10 +53,6 @@ when quantum binomial coefficients are evaluated at such a `q`.
 A primitive `r`-th root of unity with `3 ≤ r` gives an `r`-th root of unity avoiding `1` and any
 one prescribed value.
 
-Two primitive roots of unity with a common `p ^ e`-th power have orders with the same prime-to-`p`
-part. Conversely, given primitive roots of two such orders, the second can be chosen to share a
-`p ^ e`-th power with the first.
-
 The product of all `n`-th roots of unity is `(-1) ^ (n + 1)`, read off from the constant term of
 `X ^ n - 1`.
 
@@ -90,9 +83,6 @@ corresponds to the existence of primitive roots of unity of order `q ^ m`.
 
 ## Main results
 
-* `IsPrimitiveRoot.ordCompl_eq_of_pow_prime_pow_eq`,
-  `IsPrimitiveRoot.exists_pow_prime_pow_eq_of_ordCompl_eq`: primitive roots with a common
-  `p ^ e`-th power correspond to orders with the same prime-to-`p` part.
 * `IsPrimitiveRoot.zpow_intUnits_injective`: the two signs give different powers of a primitive
   root of order greater than two.
 * `IsPrimitiveRoot.inv_eq_self_iff`: a primitive `n`-th root of unity, `n ≠ 0`, is its own
@@ -182,38 +172,6 @@ theorem _root_.IsPrimitiveRoot.pow_mul_eq_pow_mul_mod {M : Type*} [CommMonoid M]
     {n a d : ℕ} (hζ : IsPrimitiveRoot ζ n) (had : a * d = n) (k : ℕ) :
     ζ ^ (a * k) = ζ ^ (a * (k % d)) := by
   rw [← pow_mod_orderOf ζ (a * k), ← hζ.eq_orderOf, ← had, Nat.mul_mod_mul_left]
-
-/-- Primitive roots of unity with a common `p ^ e`-th power have orders with the same
-prime-to-`p` part. -/
-theorem _root_.IsPrimitiveRoot.ordCompl_eq_of_pow_prime_pow_eq {M : Type*} [CommMonoid M]
-    {ζ ξ : M} {m n p e : ℕ} (hζ : IsPrimitiveRoot ζ m) (hξ : IsPrimitiveRoot ξ n) (hp : p.Prime)
-    (h : ζ ^ p ^ e = ξ ^ p ^ e) : ordCompl[p] m = ordCompl[p] n := by
-  have key {ζ ξ : M} {m n : ℕ} (hζ : IsPrimitiveRoot ζ m) (hξ : IsPrimitiveRoot ξ n)
-      (h : ζ ^ p ^ e = ξ ^ p ^ e) : ordCompl[p] m ∣ ordCompl[p] n := by
-    have hdvd : m ∣ p ^ e * n := hζ.dvd_of_pow_eq_one _ <| by
-      rw [pow_mul, h, pow_right_comm, hξ.pow_eq_one, one_pow]
-    simpa only [Nat.ordCompl_self_pow_mul _ _ hp] using Nat.ordCompl_dvd_ordCompl_of_dvd hdvd p
-  exact Nat.dvd_antisymm (key hζ hξ h) (key hξ hζ h.symm)
-
-/-- Let `ζ` be a primitive `m`-th and `ξ` a primitive `n`-th root of unity, where `m` and `n` have
-the same prime-to-`p` part. Then some primitive `n`-th root of unity has the same `p ^ e`-th power
-as `ζ`, for some `e`: the product of the `p`-free part of `ζ` and a power of `ξ`. -/
-theorem _root_.IsPrimitiveRoot.exists_pow_prime_pow_eq_of_ordCompl_eq {M : Type*} [CommMonoid M]
-    {ζ ξ : M} {m n p : ℕ} (hζ : IsPrimitiveRoot ζ m) (hξ : IsPrimitiveRoot ξ n)
-    (h : ordCompl[p] m = ordCompl[p] n) :
-    ∃ ζ' : M, IsPrimitiveRoot ζ' n ∧ ∃ e, ζ ^ p ^ e = ζ' ^ p ^ e := by
-  have hs : IsPrimitiveRoot (pFreePart p ζ) (ordCompl[p] n) :=
-    IsPrimitiveRoot.iff_orderOf.mpr (by rw [orderOf_pFreePart, ← hζ.eq_orderOf, h])
-  have ht : IsPrimitiveRoot (ξ ^ ordCompl[p] n) (ordProj[p] n) := by
-    rcases eq_or_ne n 0 with rfl | hn
-    · simp
-    · exact hξ.pow (Nat.pos_of_ne_zero hn) (by rw [mul_comm, Nat.ordProj_mul_ordCompl_eq_self])
-  refine ⟨ξ ^ ordCompl[p] n * pFreePart p ζ, ?_, m.factorization p + n.factorization p, ?_⟩
-  · simpa only [Nat.ordProj_mul_ordCompl_eq_self] using
-      ht.mul_of_coprime hs (Nat.coprime_ordProj_ordCompl n p)
-  · have hpow := pFreePart_pow_ordProj_orderOf p ζ
-    rw [← hζ.eq_orderOf] at hpow
-    rw [mul_pow, pow_add, pow_mul' (ξ ^ _), ht.pow_eq_one, one_pow, one_mul, pow_mul, pow_mul, hpow]
 
 /-- A primitive `r`-th root of unity `ζ` with `3 ≤ r` yields an `r`-th root of unity different
 from `1` and from any prescribed `v`: one of `ζ` and `ζ ^ 2` will do. -/

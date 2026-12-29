@@ -31,8 +31,11 @@ shift sends it to a series with constant coefficient `1/5`. An element of the in
 the orders one and two has an integral value at `-1`, so `(3 - 2q)⁻¹` does not come from there.
 
 Completeness of the coefficients is essential: no ring homomorphism `ℤ⟦X⟧ →+* ℤ` sends `X` to `-2`.
-In general, re-expansion relates a primitive `m`-th root of unity to some primitive `n`-th root
-whenever `m` and `n` have the same prime-to-`p` part.
+
+Let `B` be a domain, complete and Hausdorff for an adic topology whose ideal of definition contains
+the prime `p`, and suppose that `B` has a primitive `n`-th root of unity. If `m` and `n` have the
+same prime-to-`p` part, then re-expansion relates each primitive `m`-th root of unity in `B` to some
+primitive `n`-th root.
 -/
 
 public section
@@ -107,8 +110,10 @@ example (f : ℤ⟦X⟧ →+* ℤ) : f X ≠ -2 := fun hf ↦ by
   rw [map_sub, map_one, hf, Int.isUnit_iff] at this
   omega
 
-/-- If `m` and `n` have the same prime-to-`p` part, the expansion of a completed element at a
-primitive `m`-th root of unity determines its expansion at a suitable primitive `n`-th root. -/
+/-- Let `B` be a complete Hausdorff adic domain whose ideal of definition contains `p`, with a
+primitive `n`-th root of unity. If `m` and `n` have the same prime-to-`p` part, the expansion of a
+completed element at a primitive `m`-th root of unity in `B` determines its expansion at a suitable
+primitive `n`-th root. -/
 example {R B : Type*} [CommRing R] [CommRing B] [IsDomain B] [Algebra R B]
     [UniformSpace B] [IsUniformAddGroup B] [IsTopologicalRing B] [IsLinearTopology B B]
     [CompleteSpace B] [T2Space B]
