@@ -103,6 +103,7 @@ def rightHomotopyClassEquivOfCofibrationsEq (M₁ M₂ : ModelCategory C)
     (hcof : (letI := M₁; cofibrations C) = (letI := M₂; cofibrations C))
     {X Z : C} (hZ₁ : letI := M₁; IsFibrant Z) (hZ₂ : letI := M₂; IsFibrant Z) :
     (letI := M₁; RightHomotopyClass X Z) ≃ (letI := M₂; RightHomotopyClass X Z) :=
+  -- `RightHomotopyClass X Z` is by definition the quotient by the relation `RightHomotopyRel`.
   Quot.congrRight fun _ _ ↦
     ⟨rightHomotopyRel_of_cofibrations_ge M₁ M₂ hcof.ge hZ₁,
       rightHomotopyRel_of_cofibrations_ge M₂ M₁ hcof.le hZ₂⟩
@@ -113,6 +114,7 @@ lemma rightHomotopyClassEquivOfCofibrationsEq_mk (M₁ M₂ : ModelCategory C)
     {X Z : C} (hZ₁ : letI := M₁; IsFibrant Z) (hZ₂ : letI := M₂; IsFibrant Z) (g : X ⟶ Z) :
     rightHomotopyClassEquivOfCofibrationsEq M₁ M₂ hcof hZ₁ hZ₂
         (letI := M₁; RightHomotopyClass.mk g) = (letI := M₂; RightHomotopyClass.mk g) := by
+  -- `Quot.congrRight` sends the class of `g` to the class of `g` by definition.
   rfl
 
 @[simp]
@@ -121,6 +123,7 @@ lemma rightHomotopyClassEquivOfCofibrationsEq_symm_mk (M₁ M₂ : ModelCategory
     {X Z : C} (hZ₁ : letI := M₁; IsFibrant Z) (hZ₂ : letI := M₂; IsFibrant Z) (g : X ⟶ Z) :
     (rightHomotopyClassEquivOfCofibrationsEq M₁ M₂ hcof hZ₁ hZ₂).symm
         (letI := M₂; RightHomotopyClass.mk g) = (letI := M₁; RightHomotopyClass.mk g) := by
+  -- `Quot.congrRight` sends the class of `g` to the class of `g` by definition.
   rfl
 
 /-- The comparison of right homotopy classes for two model structures with the same cofibrations
@@ -235,30 +238,40 @@ lemma fibrations_eq (M₁ M₂ : ModelCategory C)
   exact le_antisymm (IsWeakFactorizationSystem.right_le_right_of_left_le_left htc.ge)
     (IsWeakFactorizationSystem.right_le_right_of_left_le_left htc.le)
 
+/-- Two structures of a category with fibrations are equal if they have the same fibrations. -/
+private lemma categoryWithFibrations_ext {M₁ M₂ : CategoryWithFibrations C}
+    (h : (letI := M₁; fibrations C) = (letI := M₂; fibrations C)) : M₁ = M₂ := by
+  cases M₁
+  cases M₂
+  -- By definition `fibrations C` is the only field of the structure.
+  exact congrArg CategoryWithFibrations.mk h
+
+/-- Two structures of a category with cofibrations are equal if they have the same cofibrations. -/
+private lemma categoryWithCofibrations_ext {M₁ M₂ : CategoryWithCofibrations C}
+    (h : (letI := M₁; cofibrations C) = (letI := M₂; cofibrations C)) : M₁ = M₂ := by
+  cases M₁
+  cases M₂
+  -- By definition `cofibrations C` is the only field of the structure.
+  exact congrArg CategoryWithCofibrations.mk h
+
+/-- Two structures of a category with weak equivalences are equal if they have the same weak
+equivalences. -/
+private lemma categoryWithWeakEquivalences_ext {M₁ M₂ : CategoryWithWeakEquivalences C}
+    (h : (letI := M₁; weakEquivalences C) = (letI := M₂; weakEquivalences C)) : M₁ = M₂ := by
+  cases M₁
+  cases M₂
+  -- By definition `weakEquivalences C` is the only field of the structure.
+  exact congrArg CategoryWithWeakEquivalences.mk h
+
 /-- Two model structures with the same fibrations, cofibrations and weak equivalences are equal. -/
 lemma eq_of_fibrations_eq_of_cofibrations_eq_of_weakEquivalences_eq (M₁ M₂ : ModelCategory C)
     (hF : (letI := M₁; fibrations C) = (letI := M₂; fibrations C))
     (hcof : (letI := M₁; cofibrations C) = (letI := M₂; cofibrations C))
     (hW : (letI := M₁; weakEquivalences C) = (letI := M₂; weakEquivalences C)) :
     M₁ = M₂ := by
-  have hF' : M₁.categoryWithFibrations = M₂.categoryWithFibrations := by
-    revert hF
-    cases M₁.categoryWithFibrations
-    cases M₂.categoryWithFibrations
-    intro hF
-    congr
-  have hC' : M₁.categoryWithCofibrations = M₂.categoryWithCofibrations := by
-    revert hcof
-    cases M₁.categoryWithCofibrations
-    cases M₂.categoryWithCofibrations
-    intro hcof
-    congr
-  have hW' : M₁.categoryWithWeakEquivalences = M₂.categoryWithWeakEquivalences := by
-    revert hW
-    cases M₁.categoryWithWeakEquivalences
-    cases M₂.categoryWithWeakEquivalences
-    intro hW
-    congr
+  have hF' := categoryWithFibrations_ext hF
+  have hC' := categoryWithCofibrations_ext hcof
+  have hW' := categoryWithWeakEquivalences_ext hW
   cases M₁
   cases M₂
   cases hF'
