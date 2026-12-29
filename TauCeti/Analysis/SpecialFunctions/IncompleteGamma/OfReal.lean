@@ -35,7 +35,7 @@ real `a` and `x` is `Complex.tricomiIncompleteGamma_ofReal_im`.
 
 ## References
 
-* NIST Digital Library of Mathematical Functions, §§8.2, 8.8, <https://dlmf.nist.gov/8.2>.
+* NIST Digital Library of Mathematical Functions, §8.2, <https://dlmf.nist.gov/8.2>.
 
 The proofs of the first two results are adapted from the lean-DLMF project
 (<https://github.com/bjbraams/lean-DLMF>), file `DLMF/IncompleteGamma/Regularized.lean`, and
@@ -64,8 +64,8 @@ theorem regularizedGamma_ofReal {s x : ℝ} (hs : 0 < s) (hx : 0 ≤ x) :
   rw [lowerIncompleteGamma_def] at h
   rw [TauCeti.regularizedGamma_eq_div, ofReal_div, ← h, ← Gamma_ofReal, mul_div_cancel_left₀ _ hG]
 
-/-- For `0 < s` and `0 ≤ x`, the real part of `Γ(s, x)` is `Γ(s) - γ(s, x)`, with Tau Ceti's real
-`TauCeti.lowerIncompleteGamma s x`. -/
+/-- **DLMF 8.2.3** in real form: for `0 < s` and `0 ≤ x`, the real part of `Γ(s, x)` is
+`Γ(s) - γ(s, x)`, with Tau Ceti's real `TauCeti.lowerIncompleteGamma s x`. -/
 theorem upperIncompleteGamma_ofReal_re_eq_sub {s x : ℝ} (hs : 0 < s) (hx : 0 ≤ x) :
     (upperIncompleteGamma s x).re = Real.Gamma s - TauCeti.lowerIncompleteGamma s x := by
   have h := congrArg re (partialGamma_add_upperIncompleteGamma (a := s) (by simpa using hs) hx)
