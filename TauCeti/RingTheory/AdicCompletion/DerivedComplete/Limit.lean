@@ -6,15 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.ModuleCat.Tower.DerivedLimit
-public import TauCeti.Algebra.Homology.DerivedCategory.ExactFunctor
-public import TauCeti.RingTheory.AdicCompletion.DerivedComplete
+public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Localization
 
 /-!
 # Derived limits of derived complete objects
 
-* `DerivedCategory.derivedComplete_derivedLimit` proves that derived completeness passes from
-  the stages of a tower to its derived limit. The fibre triangle reduces this to completeness
-  of the product complex, which can be checked on cohomology since products of modules are exact.
+* `DerivedCategory.derivedComplete_derivedLimit`: for any ideal of a commutative ring,
+  derived completeness passes from all stages of a tower to its derived limit.
+* `DerivedCategory.derivedCompleteAt_derivedLimit`: the same holds for derived completeness
+  at any multiplicative submonoid.
 
 ## References
 
@@ -39,28 +39,14 @@ variable {R : Type u} [CommRing R] [HasDerivedCategory.{w} (ModuleTower.{u} R)]
 theorem derivedComplete_derivedLimit {I : Ideal R} (M : DerivedCategory (ModuleTower.{u} R))
     (h : ∀ n : ℕ, derivedComplete I
       (((evaluation ℕᵒᵖ (ModuleCat.{u} R)).obj (op n)).mapDerivedCategory.obj M)) :
-    derivedComplete I ((derivedLimit R).obj M) := by
-  let P := productFunctor.{u} R
-  have := P.preservesFiniteLimits_of_preservesHomology
-  have := P.preservesFiniteColimits_of_preservesHomology
-  have hp : derivedComplete I (P.mapDerivedCategory.obj M) := by
-    refine derivedComplete_iff_isDerivedComplete_homology.2 fun i ↦ ?_
-    have hc : IsDerivedComplete I ((homologyFunctor _ i).obj M).Product := by
-      refine IsDerivedComplete.pi fun n ↦ ?_
-      let F := (evaluation ℕᵒᵖ (ModuleCat.{u} R)).obj (op n)
-      exact (derivedComplete_iff_isDerivedComplete_homology.1 (h n) i).of_linearEquiv
-        ((F.mapDerivedCategoryCompHomologyFunctorIso i).app M).toLinearEquiv
-    exact hc.of_linearEquiv
-      ((P.mapDerivedCategoryCompHomologyFunctorIso i).app M).symm.toLinearEquiv
-  let K := Q.objPreimage M
-  have hK : derivedComplete I (Q.obj ((productComplexFunctor R).obj K)) :=
-    (derivedComplete I).prop_of_iso
-      (P.mapDerivedCategory.mapIso (Q.objObjPreimageIso M).symm ≪≫
-        P.mapDerivedCategoryFactors.app K) hp
-  let e := ((derivedLimitFactors R).app K).symm ≪≫
-    (derivedLimit R).mapIso (Q.objObjPreimageIso M)
-  exact (derivedComplete I).prop_of_iso e
-    ((derivedComplete I).ext_of_isTriangulatedClosed₁ _
-      (homotopyLimitTriangle_distinguished K) hK hK)
+    derivedComplete I ((derivedLimit R).obj M) :=
+  (derivedComplete I).derivedLimit M h
+
+/-- If every stage is derived complete at the submonoid `S`, so is the derived limit. -/
+theorem derivedCompleteAt_derivedLimit {S : Submonoid R} (M : DerivedCategory (ModuleTower.{u} R))
+    (h : ∀ n : ℕ, derivedCompleteAt S
+      (((evaluation ℕᵒᵖ (ModuleCat.{u} R)).obj (op n)).mapDerivedCategory.obj M)) :
+    derivedCompleteAt S ((derivedLimit R).obj M) :=
+  (derivedCompleteAt S).derivedLimit M h
 
 end DerivedCategory
