@@ -49,11 +49,13 @@ base change along `d`, coherently for three composable morphisms
 `x` takes the base change of `f` along `a` to `u`
 (`CategoryTheory.Over.pullback_map_comp_pullbackCompIsoOfEq_hom_app`). In particular, morphisms
 which agree after base change along `b` agree after base change along `d`
-(`CategoryTheory.Over.pullback_map_eq_map_of_comp_eq`). For a cone `c` over a diagram `D`, the
-predicate `CategoryTheory.Limits.Cone.LiftsAlong` says that a morphism between base changes to the
-cone point is, up to these identifications, the base change of a morphism between base changes to a
-member of `D`. Lifts are stable under passage to later members
-(`CategoryTheory.Limits.Cone.LiftsAlong.precomp`) and under composition
+(`CategoryTheory.Over.pullback_map_eq_map_of_comp_eq`). If base change along `a` takes
+`f : b^* A ⟶ b^* B` to `u : d^* A ⟶ d^* B` up to these identifications, then the square they form
+with the identifications is cartesian (`CategoryTheory.Over.isPullback_of_pullback_map_comp_eq`).
+For a cone `c` over a diagram `D`, the predicate `CategoryTheory.Limits.Cone.LiftsAlong` says that
+a morphism between base changes to the cone point is, up to these identifications, the base change
+of a morphism between base changes to a member of `D`. Lifts are stable under passage to later
+members (`CategoryTheory.Limits.Cone.LiftsAlong.precomp`) and under composition
 (`CategoryTheory.Limits.Cone.liftsAlong_comp`). For a chosen lift,
 `CategoryTheory.Limits.Cone.overPullback_map_comp_eq_precomp` gives the comparison equation
 for its base change to a later member.
@@ -654,6 +656,17 @@ theorem pullback_map_eq_map_of_comp_eq (h : a ≫ b = d) {A B : Over Z} {u v : A
   rw [← cancel_epi ((pullbackCompIsoOfEq h).hom.app A), ← (pullbackCompIsoOfEq h).hom.naturality,
     ← (pullbackCompIsoOfEq h).hom.naturality]
   simp [huv]
+
+/-- For a commuting triangle `a ≫ b = d`, if base change along `a` takes `v : b^* A ⟶ b^* B` to
+`u : d^* A ⟶ d^* B` up to the comparison isomorphisms, then the square formed by the base change
+of `v` along `a`, `u` and the comparison isomorphisms of sources and targets is cartesian. -/
+theorem isPullback_of_pullback_map_comp_eq (h : a ≫ b = d) {A B : Over Z}
+    {v : (pullback b).obj A ⟶ (pullback b).obj B} {u : (pullback d).obj A ⟶ (pullback d).obj B}
+    (heq : (pullback a).map v ≫ (pullbackCompIsoOfEq h).hom.app B =
+      (pullbackCompIsoOfEq h).hom.app A ≫ u) :
+    IsPullback ((pullbackCompIsoOfEq h).hom.app A).left ((pullback a).map v).left u.left
+      ((pullbackCompIsoOfEq h).hom.app B).left :=
+  IsPullback.of_horiz_isIso ⟨by rw [← Over.comp_left, ← heq, Over.comp_left]⟩
 
 end Triangle
 

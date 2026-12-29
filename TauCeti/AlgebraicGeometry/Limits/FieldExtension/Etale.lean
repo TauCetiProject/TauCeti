@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Limits.FieldExtension.Morphism
 public import TauCeti.AlgebraicGeometry.Morphisms.RamificationLocus
+import TauCeti.AlgebraicGeometry.Descent.MorphismProperty
 import TauCeti.AlgebraicGeometry.Morphisms.RamificationLocus.BaseChange
 import TauCeti.CategoryTheory.Comma.Over.Pullback
 
@@ -16,8 +17,9 @@ import TauCeti.CategoryTheory.Comma.Over.Pullback
 Let `L / K` be a field extension and `E₀ ≤ E` intermediate fields. For schemes `A` and `B` over
 `Spec E₀`, write `A_E`, `B_E` and `A_L`, `B_L` for their base changes to `E` and to `L`. Since
 `Spec L ⟶ Spec E` is surjective, flat and quasi-compact, a morphism `v : A_E ⟶ B_E` over `Spec E`
-inherits from its base change `u : A_L ⟶ B_L` every property of morphisms that satisfies fpqc
-descent (`CategoryTheory.MorphismProperty.iff_of_overPullback_map_comp_eq`, in
+inherits from its base change `u : A_L ⟶ B_L` every property of morphisms that is stable under base
+change and satisfies fpqc descent
+(`CategoryTheory.MorphismProperty.iff_of_overPullback_map_comp_eq`, in
 `TauCeti.AlgebraicGeometry.Limits.FieldExtension.Morphism`): being finite, étale, smooth or proper
 holds for `v` exactly when it holds for `u`. This module shows the same for étaleness over
 an open `U` of `B`, expressed by the disjointness of the preimage of `U` from the non-étale locus
@@ -25,9 +27,10 @@ an open `U` of `B`, expressed by the disjointness of the preimage of `U` from th
 rests on the descent of étaleness over an open along a faithfully flat quasi-compact base change,
 `CategoryTheory.IsPullback.disjoint_preimage_nonEtaleLocus_iff`.
 
-Combined with the descent of finite morphisms to finitely generated intermediate fields
-(`AlgebraicGeometry.exists_fg_forall_le_forall_overPullback_map_comp_eq`), finitely many finite
-morphisms `uₘ : (Aₘ)_L ⟶ (Bₘ)_L`, each étale over an open `Uₘ` of `Bₘ`, are base changes of finite
+Combined with the descent of morphisms to finitely generated intermediate fields
+(`AlgebraicGeometry.exists_fg_forall_le_overPullback_map_comp_eq`), for schemes `Aₘ` quasi-compact
+and quasi-separated and `Bₘ` locally of finite type over `Spec E₀`, finitely many finite morphisms
+`uₘ : (Aₘ)_L ⟶ (Bₘ)_L`, each étale over an open `Uₘ` of `Bₘ`, are base changes of finite
 morphisms étale over the same opens, defined over every intermediate field containing both `E₀`
 and some intermediate field `E₁` finitely generated over `K`
 (`AlgebraicGeometry.exists_fg_forall_le_forall_isFinite_disjoint_preimage_nonEtaleLocus`).
@@ -45,7 +48,7 @@ constants creates no new branch points (`CategoryTheory.IsPullback.branchLocus_e
   over an intermediate field is étale over an open exactly when its base change to `L` is.
 * `AlgebraicGeometry.exists_fg_forall_le_forall_isFinite_disjoint_preimage_nonEtaleLocus`:
   finitely many finite morphisms étale over opens descend to finite morphisms étale over the same
-  opens, over every intermediate field containing a fixed finitely generated one.
+  opens, over every intermediate field containing `E₀` and a fixed finitely generated one.
 
 ## References
 
@@ -96,25 +99,25 @@ theorem disjoint_preimage_nonEtaleLocus_iff_of_overPullback_map_comp_eq (U : B.l
     rw [← Scheme.Hom.comp_preimage, ← Scheme.Hom.comp_preimage,
       Over.pullbackCompIsoOfEq_hom_app_left_fst]
     simp only [Over.pullback_obj_hom]
-  -- As above, `v` and `u` are both base changes of the base change of `v` to `L`.
-  rw [← (isPullback_of_overPullback_map_comp_eq heq).disjoint_preimage_nonEtaleLocus_iff, hpre,
+  -- The base change `v_L` of `v` to `L` is a common base change of `v` and `u`, along the fpqc
+  -- projection `Spec L ⟶ Spec E` and along the comparison isomorphisms respectively.
+  rw [← (Over.isPullback_of_pullback_map_comp_eq _ heq).disjoint_preimage_nonEtaleLocus_iff, hpre,
     (Over.isPullback_pullback_map_left (Spec.algebraMap E L)
       v).flip.disjoint_preimage_nonEtaleLocus_iff]
 
 end Reflection
 
 /-- **Finite morphisms étale over opens descend to finitely generated intermediate fields.** Let
-`L / K` be a field extension, `E₀` an intermediate field and `Aₘ`, `Bₘ` quasi-compact schemes
-locally of finite type over `Spec E₀`, for `m` in a finite type, with opens `Uₘ` of `Bₘ`. Let
-`uₘ : (Aₘ)_L ⟶ (Bₘ)_L` be finite morphisms over `Spec L`, each étale at every point over the
-preimage of `Uₘ`. There is an intermediate field `E₁` finitely generated over `K` such that for
-every intermediate field `E` containing `E₀` and `E₁`, each `uₘ` is the base change of a finite
-morphism `(Aₘ)_E ⟶ (Bₘ)_E` over `Spec E`, under the comparison isomorphisms
-`Over.pullbackCompIsoOfEq`, which is étale at every point over the preimage of `Uₘ`. -/
+`L / K` be a field extension, `E₀` an intermediate field and `Aₘ`, `Bₘ` schemes over `Spec E₀`,
+for `m` in a finite type, with `Aₘ` quasi-compact and quasi-separated, `Bₘ` locally of finite type
+and opens `Uₘ` of `Bₘ`. Let `uₘ : (Aₘ)_L ⟶ (Bₘ)_L` be finite morphisms over `Spec L`, each étale
+at every point over the preimage of `Uₘ`. There is an intermediate field `E₁` finitely generated
+over `K` such that for every intermediate field `E` containing `E₀` and `E₁`, each `uₘ` is the
+base change of a finite morphism `(Aₘ)_E ⟶ (Bₘ)_E` over `Spec E`, under the comparison
+isomorphisms `Over.pullbackCompIsoOfEq`, which is étale at every point over the preimage of `Uₘ`. -/
 theorem exists_fg_forall_le_forall_isFinite_disjoint_preimage_nonEtaleLocus {κ : Type*} [Finite κ]
     {A B : κ → Over (Spec (.of E₀))} [∀ m, QuasiCompact (A m).hom]
-    [∀ m, LocallyOfFiniteType (A m).hom] [∀ m, QuasiCompact (B m).hom]
-    [∀ m, LocallyOfFiniteType (B m).hom]
+    [∀ m, QuasiSeparated (A m).hom] [∀ m, LocallyOfFiniteType (B m).hom]
     (u : ∀ m, (Over.pullback (Spec.algebraMap E₀ L)).obj (A m) ⟶
       (Over.pullback (Spec.algebraMap E₀ L)).obj (B m)) (hu : ∀ m, IsFinite (u m).left)
     (U : ∀ m, (B m).left.Opens)
@@ -131,10 +134,12 @@ theorem exists_fg_forall_le_forall_isFinite_disjoint_preimage_nonEtaleLocus {κ 
           (Over.pullback (Spec.algebraMap E L)).map v ≫
               (Over.pullbackCompIsoOfEq (Spec.algebraMap_comp_map_inclusion h)).hom.app (B m) =
             (Over.pullbackCompIsoOfEq (Spec.algebraMap_comp_map_inclusion h)).hom.app (A m) ≫
-              u m :=
-  (exists_fg_forall_le_forall_overPullback_map_comp_eq u).imp fun _ ⟨hfg, H⟩ ↦
-    ⟨hfg, fun E h hE m ↦ (H E h hE m).imp fun _ ⟨hv, heq⟩ ↦
-      ⟨hv (hu m), (disjoint_preimage_nonEtaleLocus_iff_of_overPullback_map_comp_eq (U m) heq).mpr
-        (hU m), heq⟩⟩
+              u m := by
+  -- Descend each `uₘ`; finiteness and étaleness over `Uₘ` are then reflected from `L`.
+  choose E₁ hE₁ H using fun m ↦ exists_fg_forall_le_overPullback_map_comp_eq (K := K) (u m)
+  refine ⟨⨆ m, E₁ m, IntermediateField.fg_iSup hE₁, fun E h hE m ↦ ?_⟩
+  obtain ⟨v, heq⟩ := H m E h ((le_iSup E₁ m).trans hE)
+  exact ⟨v, (MorphismProperty.iff_of_overPullback_map_comp_eq @IsFinite heq).mpr (hu m),
+    (disjoint_preimage_nonEtaleLocus_iff_of_overPullback_map_comp_eq (U m) heq).mpr (hU m), heq⟩
 
 end AlgebraicGeometry
