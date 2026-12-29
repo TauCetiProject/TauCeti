@@ -40,9 +40,8 @@ Leaving out the trivial element has the effect that no cells are attached when `
 A smaller family of loops that generates `P` as a normal subgroup gives a space `X⁺` with fewer
 cells.
 
-This file does not show that `X → X⁺` satisfies the predicate `ContinuousMap.IsPlusConstruction`
-relative to `P`. Besides the kernel on fundamental groups, the predicate requires the map to be
-acyclic, which is not proved here.
+The predicate `ContinuousMap.IsPlusConstruction` requires, besides the kernel `P` on fundamental
+groups, that the map is acyclic. That `X → X⁺` is acyclic is not proved here.
 
 ## Main definitions
 
@@ -68,8 +67,8 @@ acyclic, which is not proved here.
   3-cells exactly when its composite with every attaching map is nullhomotopic.
 * `TauCeti.PlusConstruction.surjective_map_incl`, `TauCeti.PlusConstruction.ker_map_incl`: the map
   on fundamental groups is surjective with kernel `P`.
-* `TauCeti.PlusConstruction.ker_map_incl_subgroupLoops`: every perfect normal subgroup is the kernel
-  for some plus construction.
+* `TauCeti.PlusConstruction.ker_map_incl_subgroupLoops`: every perfect normal subgroup `P` is
+  the kernel for the loops `subgroupLoops P`.
 * `TauCeti.PlusConstruction.instCWType`: `X⁺` has CW type if `X` does.
 * `TauCeti.PlusConstruction.inclHomeomorphOfIsEmpty`: with no loops, `X⁺` is `X`. In particular
   this holds for the trivial subgroup (`TauCeti.PlusConstruction.inclHomeomorphBot`).
@@ -411,10 +410,10 @@ abbrev inclHomeomorphBot :
     X ≃ₜ PlusConstruction (subgroupLoops (⊥ : Subgroup (FundamentalGroup X x))) :=
   inclHomeomorphOfIsEmpty _
 
-/-- **Every perfect normal subgroup is the kernel for some attachment of 2-cells and 3-cells.** For a perfect normal
-subgroup `P` of the fundamental group of a path-connected Hausdorff space `X` of CW type, the kernel
-of `π₁(X, x) →* π₁(X⁺, x)` is `P`, where `X⁺` is the plus construction along loops representing the
-nontrivial elements of `P`. -/
+/-- **Every perfect normal subgroup is the kernel for some attachment of 2-cells and 3-cells.** For
+a perfect normal subgroup `P` of the fundamental group of a path-connected Hausdorff space `X` of CW
+type, the kernel of `π₁(X, x) →* π₁(X⁺, x)` is `P`, where `X⁺` is the plus construction along loops
+representing the nontrivial elements of `P`. -/
 theorem ker_map_incl_subgroupLoops [T2Space X] [CWType X] [PathConnectedSpace X] [P.Normal]
     [Group.IsPerfect P] : (FundamentalGroup.map (incl (subgroupLoops P)) x).ker = P :=
   (ker_map_incl _).trans (loopNormalClosure_subgroupLoops P)
