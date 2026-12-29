@@ -6,8 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Basic
+import Mathlib.Analysis.Calculus.Deriv.Mul
+import Mathlib.Analysis.Calculus.Deriv.Pow
+import Mathlib.Analysis.Calculus.Deriv.Slope
+import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.CondJensen
+import Mathlib.MeasureTheory.Function.ConditionalExpectation.Indicator
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.Indicator
+import TauCeti.MeasureTheory.Function.ConditionalExpectation.Order
+import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.Topology.Algebra.Order.QuadraticDiscriminant
 
@@ -23,7 +30,9 @@ The conditional second moments define a conditional `L²` seminorm `√E[u² | m
 the triangle inequality almost everywhere: `|√E[u² | m] - √E[w² | m]| ≤ √E[(u - w)² | m]`. It is
 square integrable, and when `m` is a sub-σ-algebra on which the measure is σ-finite it has the
 same `L²` seminorm as `u`; by the triangle inequality, `u ↦ √E[u² | m]` is `1`-Lipschitz in
-`L²`.
+`L²`. Along a line `s + t h` the conditional second moment is the quadratic
+`E[s² | m] + 2 t E[s h | m] + t² E[h² | m]`, and when `h` vanishes where `s` does its square root
+is differentiable at `t = 0` from the right in `L²`, with derivative `E[s h | m] / √E[s² | m]`.
 
 They bound the conditional mean of `f` on a null-measurable set `A` of finite measure by the
 conditional probability of `A` and the conditional second moment of `f` on `A`:
@@ -35,6 +44,8 @@ For a finite measure and a globally square-integrable, conditionally centered `f
 ## Main results
 
 * `MeasureTheory.MemLp.condExp_mul_sq_le`: the inequality for real functions.
+* `MeasureTheory.MemLp.condExp_add_smul_sq_ae_eq`: the conditional second moment of `s + t h`
+  as a quadratic in `t`.
 * `MeasureTheory.MemLp.abs_sqrt_condExp_sq_sub_le`: the conditional Minkowski inequality
   for real functions.
 * `MeasureTheory.memLp_sqrt_condExp_sq`, `MeasureTheory.MemLp.eLpNorm_sqrt_condExp_sq`: the
@@ -42,6 +53,10 @@ For a finite measure and a globally square-integrable, conditionally centered `f
   `u`.
 * `MeasureTheory.MemLp.eLpNorm_sqrt_condExp_sq_sub_le`: the conditional `L²` seminorm is
   `1`-Lipschitz in `L²`.
+* `MeasureTheory.MemLp.ae_condExp_sq_eq_zero_imp`: `E[h² | m]` vanishes where `E[s² | m]` does,
+  if `h` vanishes where `s` does.
+* `MeasureTheory.MemLp.tendsto_eLpNorm_slope_sqrt_condExp_sq`: the conditional `L²` seminorm is
+  differentiable in `L²` along a line.
 * `MeasureTheory.MemLp.norm_condExp_smul_sq_le`: the inequality for the product of a real function
   and a Banach-valued function.
 * `MeasureTheory.MemLp.norm_condExp_indicator_sq_le`: the inequality on a set.
@@ -58,7 +73,7 @@ Adapted from brownian-motion (https://github.com/RemyDegenne/brownian-motion), c
 
 public section
 
-open Set
+open Filter Set Topology
 open scoped ENNReal
 
 namespace MeasureTheory.MemLp
@@ -93,29 +108,41 @@ theorem condExp_mul_sq_le {u v : Ω → ℝ} (hu : MemLp u 2 P) (hv : MemLp v 2 
   filter_upwards [ae_all_iff.2 hq] with ω hω
   simpa using TauCeti.sq_le_mul_of_forall_rat_nonneg hω
 
+/-- The conditional second moment of `s + t h` is the quadratic
+`E[s² | m] + 2 t E[s h | m] + t² E[h² | m]`. -/
+theorem condExp_add_smul_sq_ae_eq {s h : Ω → ℝ} (hs : MemLp s 2 P) (hh : MemLp h 2 P)
+    (t : ℝ) :
+    P[(s + t • h) ^ 2 | m] =ᵐ[P]
+      fun z ↦ P[s ^ 2 | m] z + 2 * t * P[s * h | m] z + t ^ 2 * P[h ^ 2 | m] z := by
+  have heq : (s + t • h) ^ 2 = s ^ 2 + (2 * t) • (s * h) + (t ^ 2) • h ^ 2 := by
+    funext z
+    simp only [Pi.add_apply, Pi.pow_apply, Pi.mul_apply, Pi.smul_apply, smul_eq_mul]
+    ring
+  have hs2 : Integrable (s ^ 2) P := hs.integrable_sq
+  have hh2 : Integrable (h ^ 2) P := hh.integrable_sq
+  have hsh : Integrable (s * h) P := hs.integrable_mul hh
+  rw [heq]
+  filter_upwards [condExp_add (hs2.add (hsh.smul (2 * t))) (hh2.smul (t ^ 2)) m,
+    condExp_add hs2 (hsh.smul (2 * t)) m, condExp_smul (μ := P) (2 * t) (s * h) m,
+    condExp_smul (μ := P) (t ^ 2) (h ^ 2) m] with z h1 h2 h3 h4
+  rw [h1, Pi.add_apply, h2, Pi.add_apply, h3, h4]
+  simp only [Pi.smul_apply, smul_eq_mul]
+
 /-- **Conditional Minkowski inequality** for real functions: for square-integrable `u` and `w`,
 `|√E[u² | m] - √E[w² | m]| ≤ √E[(u - w)² | m]` almost everywhere. -/
 theorem abs_sqrt_condExp_sq_sub_le {u w : Ω → ℝ} (hu : MemLp u 2 P) (hw : MemLp w 2 P) :
     ∀ᵐ ω ∂P, |√(P[u ^ 2 | m] ω) - √(P[w ^ 2 | m] ω)| ≤ √(P[(u - w) ^ 2 | m] ω) := by
   have hv : MemLp (u - w) 2 P := hu.sub hw
-  have hw2 : Integrable (w ^ 2) P := hw.integrable_sq
-  have hv2 : Integrable ((u - w) ^ 2) P := hv.integrable_sq
-  have hwv : Integrable (w * (u - w)) P := hw.integrable_mul hv
   -- `u² = w² + 2 w (u - w) + (u - w)²`, and the cross term is controlled by Cauchy–Schwarz
-  have h_eq : u ^ 2 = w ^ 2 + (2 : ℝ) • (w * (u - w)) + (u - w) ^ 2 := by
-    ext ω
-    simp only [Pi.add_apply, Pi.pow_apply, Pi.mul_apply, Pi.smul_apply, Pi.sub_apply, smul_eq_mul]
-    ring
-  rw [h_eq]
-  filter_upwards [condExp_mul_sq_le (m := m) hw hv,
-    condExp_add (hw2.add (hwv.smul (2 : ℝ))) hv2 m, condExp_add hw2 (hwv.smul (2 : ℝ)) m,
-    condExp_smul (μ := P) (2 : ℝ) (w * (u - w)) m,
+  have hq := hw.condExp_add_smul_sq_ae_eq (m := m) hv 1
+  rw [one_smul, add_sub_cancel] at hq
+  filter_upwards [condExp_mul_sq_le (m := m) hw hv, hq,
     condExp_nonneg (μ := P) (m := m) (f := w ^ 2) (ae_of_all _ fun ω ↦ sq_nonneg (w ω)),
     condExp_nonneg (μ := P) (m := m) (f := (u - w) ^ 2)
       (ae_of_all _ fun ω ↦ sq_nonneg ((u - w) ω))]
-    with ω hcs h1 h2 h3 hw0 hv0
+    with ω hcs h1 hw0 hv0
   simp only [Pi.zero_apply] at hw0 hv0
-  rw [h1, Pi.add_apply, h2, Pi.add_apply, h3, Pi.smul_apply, smul_eq_mul]
+  rw [h1, mul_one, one_pow, one_mul]
   -- with `a = E[w²]`, `b = E[w (u - w)]`, `c = E[(u - w)²]` and `b² ≤ a c`, the quadratic
   -- `a + 2 b + c` lies between `(√a - √c)²` and `(√a + √c)²`
   set a := P[w ^ 2 | m] ω
@@ -183,6 +210,115 @@ theorem eLpNorm_sqrt_condExp_sq_sub_le {u w : Ω → ℝ} (hu : MemLp u 2 P) (hw
     (memLp_sqrt_condExp_sq w).aestronglyMeasurable) ?_
   filter_upwards [hu.abs_sqrt_condExp_sq_sub_le (m := m) hw] with ω hω
   simpa [Real.norm_eq_abs, abs_of_nonneg (Real.sqrt_nonneg _)] using hω
+
+/-- If `h` vanishes almost everywhere where `s` does, then `E[h² | m]` vanishes almost everywhere
+where `E[s² | m]` does. -/
+theorem ae_condExp_sq_eq_zero_imp {s h : Ω → ℝ} (hs : MemLp s 2 P)
+    (hsh : ∀ᵐ z ∂P, s z = 0 → h z = 0) :
+    ∀ᵐ z ∂P, P[s ^ 2 | m] z = 0 → P[h ^ 2 | m] z = 0 := by
+  by_cases hm : m ≤ mΩ
+  swap
+  · exact ae_of_all _ fun z _ ↦ by simp [condExp_of_not_le hm]
+  by_cases hσ : SigmaFinite (P.trim hm)
+  swap
+  · exact ae_of_all _ fun z _ ↦ by simp [condExp_of_not_sigmaFinite hm hσ]
+  have hN : MeasurableSet[m] {z | P[s ^ 2 | m] z = 0} :=
+    stronglyMeasurable_condExp.measurable (measurableSet_singleton 0)
+  have hpos := hs.integrable_sq.ae_pos_imp_condExp_pos hm
+    (ae_of_all _ fun z ↦ sq_nonneg (s z))
+  have hh0 : h ^ 2 =ᵐ[P.restrict {z | P[s ^ 2 | m] z = 0}] 0 := by
+    rw [EventuallyEq, ae_restrict_iff' (hm _ hN)]
+    filter_upwards [hpos, hsh] with z hz hz' hAz
+    have hs0 : s z = 0 := by
+      by_contra hne
+      exact (hz (by positivity)).ne' hAz
+    simp [hz' hs0]
+  exact ae_imp_of_ae_restrict (condExp_ae_eq_restrict_zero hN hh0)
+
+/-- For `a ≥ 0` with `b ^ 2 ≤ a c`, a value `x` within `t √c` of `√a` has difference quotient
+`t⁻¹ (x - √a)` within `2 √c` of `b / √a`. -/
+private theorem abs_inv_mul_sub_sqrt_sub_div_le {a b c t x : ℝ} (ha : 0 ≤ a)
+    (hb : b ^ 2 ≤ a * c) (ht : 0 < t) (hx : |x - √a| ≤ t * √c) :
+    |t⁻¹ * (x - √a) - b / √a| ≤ 2 * √c := by
+  have h1 : |t⁻¹ * (x - √a)| ≤ √c := by
+    rw [abs_mul, abs_inv, abs_of_pos ht, inv_mul_le_iff₀ ht]
+    exact hx
+  have h2 : |b / √a| ≤ √c := by
+    rcases ha.eq_or_lt with rfl | ha'
+    · simp
+    · rw [abs_div, abs_of_pos (Real.sqrt_pos.2 ha'), div_le_iff₀ (Real.sqrt_pos.2 ha'),
+        mul_comm, ← Real.sqrt_mul ha]
+      exact Real.abs_le_sqrt hb
+  calc _ ≤ |t⁻¹ * (x - √a)| + |b / √a| := abs_sub _ _
+    _ ≤ √c + √c := add_le_add h1 h2
+    _ = 2 * √c := by ring
+
+/-- For `a ≥ 0` with `b ^ 2 ≤ a c` and `c = 0` when `a = 0`, the difference quotients of
+`t ↦ √(a + 2 t b + t² c)` at `0` converge to `b / √a` from the right. -/
+private theorem tendsto_slope_sqrt_quadratic {a b c : ℝ} (ha : 0 ≤ a) (hb : b ^ 2 ≤ a * c)
+    (hac : a = 0 → c = 0) :
+    Tendsto (fun t : ℝ ↦ t⁻¹ * (√(a + 2 * t * b + t ^ 2 * c) - √a)) (𝓝[>] 0)
+      (𝓝 (b / √a)) := by
+  rcases ha.eq_or_lt with rfl | ha'
+  · obtain rfl := hac rfl
+    obtain rfl : b = 0 := by nlinarith [sq_nonneg b]
+    simp
+  · have h1 : HasDerivAt (fun t : ℝ ↦ a + 2 * t * b) (2 * b) 0 := by
+      simpa using (((hasDerivAt_id (0 : ℝ)).const_mul 2).mul_const b).const_add a
+    have h2 : HasDerivAt (fun t : ℝ ↦ t ^ 2 * c) 0 0 := by
+      simpa using (hasDerivAt_pow 2 (0 : ℝ)).mul_const c
+    have hd : HasDerivAt (fun t : ℝ ↦ a + 2 * t * b + t ^ 2 * c) (2 * b) 0 := by
+      convert h1.add h2 using 1
+      simp
+    have hs := (hd.sqrt (by simpa using ha'.ne')).tendsto_slope_zero_right
+    convert hs using 2 with t
+    · simp [smul_eq_mul]
+    · simp only [mul_zero, zero_mul, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow,
+        add_zero]
+      field_simp
+
+/-- **Differentiability of the conditional `L²` seminorm along a line.** For square-integrable
+`s` and `h`, with `h` vanishing where `s` does, the difference quotients at `0` of
+`t ↦ √E[(s + t h)² | m]`, written through the quadratic
+`E[s² | m] + 2 t E[s h | m] + t² E[h² | m]`, converge in `L²(P)` from the right to
+`E[s h | m] / √E[s² | m]`. -/
+theorem tendsto_eLpNorm_slope_sqrt_condExp_sq {s h : Ω → ℝ} (hs : MemLp s 2 P)
+    (hh : MemLp h 2 P) (hsh : ∀ᵐ z ∂P, s z = 0 → h z = 0) :
+    Tendsto (fun t : ℝ ↦ eLpNorm (fun z ↦ t⁻¹ * (√(P[s ^ 2 | m] z + 2 * t * P[s * h | m] z +
+      t ^ 2 * P[h ^ 2 | m] z) - √(P[s ^ 2 | m] z)) - P[s * h | m] z / √(P[s ^ 2 | m] z))
+      2 P) (𝓝[>] 0) (𝓝 0) := by
+  by_cases hm : m ≤ mΩ
+  swap
+  · simp [condExp_of_not_le hm]
+  have hmeas : ∀ F : Ω → ℝ, Measurable (P[F | m]) := fun F ↦
+    (stronglyMeasurable_condExp.mono hm).measurable
+  have hA0 := condExp_nonneg (μ := P) (m := m) (f := s ^ 2) (ae_of_all _ fun z ↦ sq_nonneg (s z))
+  have hC0 := condExp_nonneg (μ := P) (m := m) (f := h ^ 2) (ae_of_all _ fun z ↦ sq_nonneg (h z))
+  have hCS := hs.condExp_mul_sq_le (m := m) hh
+  refine TauCeti.tendsto_eLpNorm_sub_of_ae_tendsto (g := fun z ↦ P[s * h | m] z / √(P[s ^ 2 | m] z))
+    ENNReal.ofNat_ne_top (Eventually.of_forall fun t ↦ ?_) (memLp_sqrt_condExp_sq (m := m) h)
+    (C := 2) ?_ ?_
+  · exact Measurable.aestronglyMeasurable (by fun_prop (disch := exact hmeas _))
+  · -- domination: by the conditional Minkowski inequality, the quadratic is within `t √C` of `√A`
+    filter_upwards [self_mem_nhdsWithin] with t (ht : 0 < t)
+    have hth : s + t • h - s = t • h := by abel
+    have hsm : (t • h) ^ 2 = (t ^ 2) • h ^ 2 := by
+      funext z
+      simp only [Pi.pow_apply, Pi.smul_apply, smul_eq_mul]
+      ring
+    filter_upwards [hA0, hCS, hs.condExp_add_smul_sq_ae_eq (m := m) hh t,
+      condExp_smul (μ := P) (t ^ 2) (h ^ 2) m,
+      (hs.add (hh.const_smul t)).abs_sqrt_condExp_sq_sub_le (m := m) hs, hC0]
+      with z hAz hBz hqz hsmz hz hCz
+    rw [hqz, hth, hsm, hsmz, Pi.smul_apply, smul_eq_mul, Real.sqrt_mul (sq_nonneg t),
+      Real.sqrt_sq ht.le] at hz
+    have := ENNReal.ofReal_le_ofReal (abs_inv_mul_sub_sqrt_sub_div_le hAz hBz ht hz)
+    rw [ENNReal.ofReal_mul zero_le_two, ENNReal.ofReal_ofNat, ← Real.eNorm_eq_ofReal_abs,
+      ← Real.eNorm_eq_ofReal (Real.sqrt_nonneg _)] at this
+    exact_mod_cast this
+  · -- pointwise convergence, using `E[h² | m] = 0` where `E[s² | m] = 0`
+    filter_upwards [hA0, hCS, hs.ae_condExp_sq_eq_zero_imp hsh] with z hAz hBz hACz
+    exact tendsto_slope_sqrt_quadratic hAz hBz hACz
 
 variable [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F] {f : Ω → F} {A : Set Ω}
 

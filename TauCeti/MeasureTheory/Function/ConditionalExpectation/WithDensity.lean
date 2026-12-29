@@ -64,12 +64,12 @@ theorem condExp_toReal_smul_of_ae_eq_condExp_withDensity (hw : AEMeasurable w μ
       μ[fun x ↦ (w x).toReal • f x | m] := by
   by_cases hm : m ≤ mΩ
   swap
-  · simp only [condExp_of_not_le hm, Pi.zero_apply, zero_smul]
-    rfl
+  · filter_upwards with x
+    simp [condExp_of_not_le hm]
   by_cases hσ : SigmaFinite (μ.trim hm)
   swap
-  · simp only [condExp_of_not_sigmaFinite hm hσ, Pi.zero_apply, zero_smul]
-    rfl
+  · filter_upwards with x
+    simp [condExp_of_not_sigmaFinite hm hσ]
   have hmass := isFiniteMeasure_withDensity_iff.mp
     (inferInstance : IsFiniteMeasure (μ.withDensity w))
   have htop := ae_lt_top' hw hmass
