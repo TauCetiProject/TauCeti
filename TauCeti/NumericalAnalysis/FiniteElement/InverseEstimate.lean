@@ -12,7 +12,6 @@ public import Mathlib.MeasureTheory.Measure.Hausdorff
 public import TauCeti.NumericalAnalysis.FiniteElement.AffineScaling
 public import TauCeti.Analysis.MvPolynomial.PolynomialSpace
 import Mathlib.MeasureTheory.Function.LpSeminorm.Monotonicity
-import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Calculus.IteratedFDeriv.InverseEstimate
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Lp
 import TauCeti.Analysis.SpecialFunctions.Pow.Scaling
@@ -58,9 +57,9 @@ gives the local inverse estimate for polynomials (`TauCeti.exists_inverse_estima
 (`TauCeti.exists_abs_apply_le_mul_lpNorm`). For an affine function `A` and any constant `c`, the
 case `m = 0`, `l = 1`, `p = ∞`, `q = d` bounds `‖∇A‖_{L^d(K)}` by the largest value of `|A - c|` at
 the vertices of `K` (`TauCeti.exists_lpNorm_gradient_affine_le`). With `m = l = 1` and `q = ∞` it
-bounds, on a countable union `V` of cells of diameter at least `h`, a field `g` that is on each cell
-the gradient of a polynomial: `‖g‖_{L^∞(V)} ≤ C h ^ (-d/p) ‖g‖_{Lᵖ(V)}`, with no condition between
-different cells (`TauCeti.exists_eLpNorm_top_le_of_ae_eq_gradient`).
+bounds, on a countable union `V` of cells `K` with `h_K ≤ σ ρ_K` and `0 < h ≤ h_K`, a field `g`
+that is on each cell the gradient of a polynomial: `‖g‖_{L^∞(V)} ≤ C h ^ (-d/p) ‖g‖_{Lᵖ(V)}`, with
+no condition between different cells (`TauCeti.exists_eLpNorm_top_le_of_ae_eq_gradient`).
 
 The same two steps give the **discrete trace inequality** (`TauCeti.exists_discrete_trace`): for
 `1 ≤ p ≤ ∞`, a polynomial `v` of degree at most `k` and a facet `F` of a cell `K` with
@@ -305,10 +304,10 @@ theorem exists_lpNorm_gradient_affine_le {d : ℕ} [NeZero d] (σ : ℝ) :
 /-- **Inverse estimate for piecewise polynomial gradients in the maximum norm.** For `1 ≤ p ≤ ∞`
 there is a constant `C`, depending only on `d`, `k`, `p` and `σ`, such that
 `‖g‖_{L^∞(V)} ≤ C h ^ (-d/p) ‖g‖_{Lᵖ(V)}` for every countable union `V` of closed `d`-simplices `K`
-with `h_K ≤ σ ρ_K` and `h ≤ h_K`, and every field `g` that is almost everywhere on each of them the
-gradient of a polynomial of degree at most `k`. The simplices need not form a conforming mesh and
-may overlap, and the polynomials on different simplices are unrelated, so that `g` may be the broken
-gradient of a discontinuous function. -/
+with `h_K ≤ σ ρ_K` and `0 < h ≤ h_K`, and every field `g` that is almost everywhere on each of them
+the gradient of a polynomial of degree at most `k`. The simplices need not form a conforming mesh
+and may overlap, and the polynomials on different simplices are unrelated, so that `g` may be the
+broken gradient of a discontinuous function. -/
 theorem exists_eLpNorm_top_le_of_ae_eq_gradient {d : ℕ} [NeZero d] (k : ℕ) {p : ℝ≥0∞}
     (hp : 1 ≤ p) (σ : ℝ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ {ι : Type*} [Countable ι] (K : ι → Simplex ℝ (EuclideanSpace ℝ (Fin d)) d),

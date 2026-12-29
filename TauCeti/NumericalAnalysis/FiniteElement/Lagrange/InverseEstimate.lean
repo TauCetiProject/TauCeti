@@ -20,7 +20,7 @@ mesh, and zero for an empty mesh) and the constant is independent of the mesh. T
 for `p = ∞`: the same cellwise bounds combine in the essential supremum rather than in the sum
 of the integrals.
 
-On a union `V` of closed cells `K` whose diameters `h_K` are at least `h`, with inscribed balls of
+On a union `V` of closed cells `K` whose diameters satisfy `0 < h ≤ h_K`, with inscribed balls of
 diameter `ρ_K ≥ h_K / σ`, the gradient also satisfies the inverse estimate from `Lᵖ` to the maximum
 norm, `‖∇v‖_{L^∞(V)} ≤ C h ^ (-d/p) ‖∇v‖_{Lᵖ(V)}`. This is the case `g = ∇v` of
 `TauCeti.exists_eLpNorm_top_le_of_ae_eq_gradient`.
@@ -52,7 +52,7 @@ variable [NeZero d]
 /-- **Inverse estimate for the gradient in the maximum norm.** For `1 ≤ p ≤ ∞` there is a constant
 `C`, depending only on `d`, `k`, `p` and `σ`, such that
 `‖∇v‖_{L^∞(V)} ≤ C h ^ (-d/p) ‖∇v‖_{Lᵖ(V)}` for every Lagrange function `v` of degree at most `k`
-on a mesh and every union `V` of closed cells with `h_K ≤ σ ρ_K` and `h ≤ h_K`. -/
+on a mesh and every union `V` of closed cells with `h_K ≤ σ ρ_K` and `0 < h ≤ h_K`. -/
 theorem exists_eLpNorm_gradient_top_le (k : ℕ) {p : ℝ≥0∞} (hp : 1 ≤ p) (σ : ℝ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ (M : SimplicialMesh d) (s : Set (Fin M.numCells)),
       (∀ i ∈ s, (M.cell i).cellDiam ≤ σ * (M.cell i).cellInball) →

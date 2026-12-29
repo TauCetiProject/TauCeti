@@ -86,10 +86,10 @@ at most `|x - Re e| ^ s`.
 * `TauCeti.integrableOn_annulus_norm_sub_rpow`: every power of the distance to the centre is
   integrable on an annulus.
 * `TauCeti.integral_annulus_norm_rpow_neg_finrank`,
-  `TauCeti.integral_annulus_norm_sub_rpow_neg_finrank`: at the critical exponent `s = -d`, the
-  integral over the annulus `a < ‖x‖ < b` is `d * μ.real (ball 0 1) * log (b / a)`, with any
-  centre; `TauCeti.setLIntegral_enorm_sub_rpow_neg_finrank_le_of_subset_annulus`: the same bound for
-  the lower integral over any subset of the annulus.
+  `TauCeti.integral_annulus_norm_sub_rpow_neg_finrank`: at the critical exponent `s = -d` and for
+  `0 < a ≤ b`, the integral over the annulus `a < ‖x‖ < b` is `d * μ.real (ball 0 1) * log (b / a)`,
+  with any centre; `TauCeti.setLIntegral_enorm_sub_rpow_neg_finrank_le_of_subset_annulus`: the same
+  bound for the lower integral over any subset of the annulus.
 * `TauCeti.locallyIntegrable_norm_sub_rpow`: local integrability after translation.
 * `ContinuousOn.locallyIntegrable_of_isBoundedUnder_norm_rpow_mul_norm`: local integrability
   from a power bound near zero and continuity away from zero.
@@ -739,8 +739,10 @@ theorem integral_annulus_norm_sub_rpow_neg_finrank (x : E) {a b : ℝ} (ha : 0 <
   rw [hfun, integral_annulus_norm_rpow_neg_finrank ha hab]
 
 /-- The lower integral of the critical kernel `y ↦ ‖x - y‖ ^ (-dim E)` over a subset `A` of the
-annulus `a < ‖x - y‖ ≤ b`, `a > 0`, is at most `d * μ.real (ball 0 1) * log (b / a)`. The set `A`
-need not be measurable. -/
+annulus `a < ‖x - y‖ ≤ b`, `a > 0`, is at most
+`ENNReal.ofReal (d * μ.real (ball 0 1) * log (b / a))`. For `a ≤ b` the real number inside is
+nonnegative; for `b < a` the annulus is empty and the integral is `0`. The set `A` need not be
+measurable. -/
 theorem setLIntegral_enorm_sub_rpow_neg_finrank_le_of_subset_annulus {A : Set E} {x : E} {a b : ℝ}
     (ha : 0 < a) (hA : A ⊆ closedBall x b \ closedBall x a) :
     ∫⁻ y in A, ‖x - y‖ₑ ^ (-(Module.finrank ℝ E : ℝ)) ∂mu ≤

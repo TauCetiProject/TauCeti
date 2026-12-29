@@ -39,10 +39,11 @@ logarithm: for `n < r ≤ ∞`, with `K = TauCeti.rieszDiamConst μ 1 r ∞`, an
     + (n ω log (diam Ω / ε)) ^ (1 - 1/n) ‖∇u‖_{Lⁿ(Ω)})`.
 
 This is an inequality of Brezis–Gallouet type. The formal statement allows every `ε > 0`. For
-`ε > diam Ω` the logarithm is negative, the coefficient of `‖∇u‖_{Lⁿ(Ω)}` is only the
-`ENNReal.ofReal` of a real power of a negative number, and the first term alone is a bound. For
-finite element functions on a mesh of size `h`, an inverse estimate bounds the first term with
-`ε = h` by the norm in `Lⁿ`, which gives the discrete Sobolev inequality.
+`ε > diam Ω > 0` the logarithm is negative, the coefficient of `‖∇u‖_{Lⁿ(Ω)}` is only the
+`ENNReal.ofReal` of a real power of a negative number, and the first term alone is a bound. If
+`diam Ω = 0`, then `n = 0` and both sides vanish. For finite element functions on a mesh of size
+`h > 0`, an inverse estimate bounds the first term with `ε = h` by the norm in `Lⁿ`, which gives the
+discrete Sobolev inequality.
 
 ## Main declarations
 
@@ -217,9 +218,9 @@ measure, and let `n < r ≤ ∞` and `K = TauCeti.rieszDiamConst μ 1 r ∞`. Fo
 `|u - ⨍_S u| ≤ (diam Ω)ⁿ / (n μ(S)) (K ε ^ (1 - n/r) ‖∇u‖_{Lʳ(Ω)}
     + (n ω log (diam Ω / ε)) ^ (1 - 1/n) ‖∇u‖_{Lⁿ(Ω)})`.
 
-The statement also holds for `ε > diam Ω`, where the logarithm is negative and the coefficient of
-`‖∇u‖_{Lⁿ(Ω)}` is only the `ENNReal.ofReal` of a real power of a negative number; there the first
-term alone is a bound. -/
+The statement also holds for `ε > diam Ω > 0`, where the logarithm is negative and the coefficient
+of `‖∇u‖_{Lⁿ(Ω)}` is only the `ENNReal.ofReal` of a real power of a negative number; there the first
+term alone is a bound. If `diam Ω = 0`, then `n = 0` and both sides vanish. -/
 theorem W1p.ae_enorm_value_sub_setAverage_le_log_of_convex (hconv : Convex ℝ (Omega : Set E))
     (hb : Bornology.IsBounded (Omega : Set E)) (hS : S ⊆ (Omega : Set E)) (hS0 : mu S ≠ 0)
     {r : ℝ≥0∞} (hr : (finrank ℝ E : ℝ≥0∞) < r) {ε : ℝ} (hε : 0 < ε) (u : W1p mu Omega p) :

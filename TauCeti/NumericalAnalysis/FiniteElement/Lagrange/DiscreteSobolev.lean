@@ -21,7 +21,7 @@ import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.InverseEstimate
 
 In dimension `d ≥ 2` a function with gradient in `L^d` need not be bounded. For Lagrange finite
 element functions the failure is only logarithmic. Let `V` be a convex union of closed cells `K` of
-a simplicial mesh with `h_K ≤ σ ρ_K` and `h ≤ h_K`, where `h_K` is the diameter of the cell and
+a simplicial mesh with `h_K ≤ σ ρ_K` and `0 < h ≤ h_K`, where `h_K` is the diameter of the cell and
 `ρ_K` that of its inscribed ball, and let `H` be the diameter of `V`. This file proves the
 **discrete Sobolev inequality**
 
@@ -36,7 +36,8 @@ simplex with `H ≤ σ ρ_V`, it is (`Affine.Simplex.cellDiam_pow_div_measureRea
 In a nonoverlapping domain decomposition `V` is one of the subdomains, and the inequality is what
 makes the condition numbers of the two-level substructuring methods grow only like a power of
 `1 + log (H / h)`. The coarse component of such a method interpolates `v` at the vertices of the
-subdomains. When `V` is a simplex, the affine interpolant `A` of `v` at its vertices satisfies
+subdomains. When `V` is a simplex with `H ≤ σ ρ_V`, the affine interpolant `A` of `v` at its
+vertices satisfies
 
 `‖∇A‖_{L^d(V)} ≤ C (1 + log (H / h)) ^ (1 - 1/d) ‖∇v‖_{L^d(V)}`,
 
@@ -130,8 +131,8 @@ variable [NeZero d]
 
 /-- **The discrete Sobolev inequality.** There is a constant `C`, depending only on `d`, `k` and
 `σ`, with the following property. Let `V` be a convex union of closed cells of a simplicial mesh
-with `h_K ≤ σ ρ_K` and `h ≤ h_K`, and let `H` be its diameter. Every Lagrange function `v` of degree
-at most `k` on the mesh satisfies
+with `h_K ≤ σ ρ_K` and `0 < h ≤ h_K`, and let `H` be its diameter. Every Lagrange function `v` of
+degree at most `k` on the mesh satisfies
 
 `|v x - ⨍_V v| ≤ C (H ^ d / |V|) (1 + log (H / h)) ^ (1 - 1/d) ‖∇v‖_{L^d(V)}`
 
@@ -208,9 +209,9 @@ theorem exists_abs_sub_le_log (k : ℕ) (σ : ℝ) :
 /-- **Logarithmic stability of the interpolation at the vertices of a coarse simplex.** There is a
 constant `C`, depending only on `d`, `k` and `σ`, with the following property. Let `K` be a simplex
 with `h_K ≤ σ ρ_K` that is a union of cells of a mesh, which also satisfy this bound and have
-diameter at least `h`, and let `H` be the diameter of `K`. If `v` is a Lagrange function of degree
-at most `k` on the mesh and `A` is the affine function with the same values as `v` at the vertices
-of `K`, then `‖∇A‖_{L^d(K)} ≤ C (1 + log (H / h)) ^ (1 - 1/d) ‖∇v‖_{L^d(K)}`. -/
+diameter at least `h > 0`, and let `H` be the diameter of `K`. If `v` is a Lagrange function of
+degree at most `k` on the mesh and `A` is the affine function with the same values as `v` at the
+vertices of `K`, then `‖∇A‖_{L^d(K)} ≤ C (1 + log (H / h)) ^ (1 - 1/d) ‖∇v‖_{L^d(K)}`. -/
 theorem exists_lpNorm_gradient_affine_le_log (k : ℕ) (σ : ℝ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ (M : SimplicialMesh d) (s : Set (Fin M.numCells))
       (K : Simplex ℝ (EuclideanSpace ℝ (Fin d)) d), K.cellDiam ≤ σ * K.cellInball →

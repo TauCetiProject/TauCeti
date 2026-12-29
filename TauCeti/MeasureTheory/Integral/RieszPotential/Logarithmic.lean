@@ -18,7 +18,8 @@ Let `E` be a real normed space of finite dimension `n`, let `μ` be an additive 
 `ω = μ(B(0, 1))`. On a bounded set `A` the Riesz potential of order `α` of `f ∈ Lᵖ(A)` is bounded
 for `p > n / α` (`TauCeti.rieszPotential_restrict_le_of_subset_closedBall`), and at the critical
 exponent `p = n / α > 1` it need not be, because the kernel misses the dual space of `Lᵖ` by a
-logarithm. This file quantifies the failure. Over a set `A` in the annulus `ε < ‖x - y‖ ≤ D`,
+logarithm. This file quantifies the failure. Over a set `A` in the annulus `ε < ‖x - y‖ ≤ D`, where
+`0 < ε ≤ D`,
 
 `I_α f (x) ≤ (n ω log (D / ε)) ^ (1 - 1/p) ‖f‖_{Lᵖ(A)}`, `p = n / α`,
 
@@ -29,10 +30,11 @@ and if `A` lies in the closed ball of radius `D` around `x` and `f` also lies in
 
 where `K = TauCeti.rieszDiamConst μ α r ∞`. The higher norm enters with a factor that can be made
 small at the cost of a logarithm in the critical norm. The formal statement allows every `ε > 0`,
-with the second coefficient written as `ENNReal.ofReal` of the real power. For `ε > D` the logarithm
-is negative, so this coefficient no longer has the classical meaning, and the first term alone is
-already a bound. This is the estimate behind the inequalities
-of Brezis–Gallouet type for functions with gradient in `Lⁿ`, which is the case `α = 1`.
+with the second coefficient written as `ENNReal.ofReal` of the real power. For `ε > D` this
+coefficient no longer has the classical meaning (the logarithm is negative if also `D > 0`, and has
+the conventional value of `Real.log` at a nonpositive number if `D ≤ 0`), and the first term alone
+is already a bound. This is the estimate behind the inequalities of Brezis–Gallouet type for
+functions with gradient in `Lⁿ`, which is the case `α = 1`.
 
 ## Main declarations
 
@@ -60,10 +62,10 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   [TopologicalSpace F] [ContinuousENorm F] {A : Set E} {x : E} {D ε α : ℝ} {p : ℝ≥0∞}
 
 /-- **The Riesz potential at the critical exponent on an annulus.** Let `n` be the dimension, let
-`1 ≤ p ≤ ∞` and `α = n / p`, and let `A` lie in the annulus `ε < ‖x - y‖ ≤ D`, `ε > 0`. The
+`1 ≤ p ≤ ∞` and `α = n / p`, and let `A` lie in the annulus `ε < ‖x - y‖ ≤ D`. For `0 < ε ≤ D`, the
 potential of order `α` of `f` over `A` is at most
-`(n μ(B(0, 1)) log (D / ε)) ^ (1 - 1/p) ‖f‖_{Lᵖ(A)}` at `x`. Neither `A` nor `f` needs to be
-measurable. -/
+`(n μ(B(0, 1)) log (D / ε)) ^ (1 - 1/p) ‖f‖_{Lᵖ(A)}` at `x`. The statement also holds for `ε > D`,
+where `A` is empty and the potential is `0`. Neither `A` nor `f` needs to be measurable. -/
 theorem rieszPotential_restrict_le_log_of_subset_annulus (hε : 0 < ε)
     (hA : A ⊆ closedBall x D \ closedBall x ε) (hp : 1 ≤ p) (hα : finrank ℝ E * p.toReal⁻¹ = α)
     (f : E → F) :
@@ -103,9 +105,10 @@ theorem rieszPotential_restrict_le_log_of_subset_annulus (hε : 0 < ε)
 dimension, let `1 ≤ p ≤ ∞` and `α = n / p`, let `r ≥ 1` satisfy `n / r < α`, and let `A` lie in the
 closed ball of radius `D` around `x`. For `0 < ε ≤ D`, the potential of order `α` of `f` over `A`
 is at most `K ε ^ (α - n/r) ‖f‖_{Lʳ(A)} + (n μ(B(0, 1)) log (D / ε)) ^ (1 - 1/p) ‖f‖_{Lᵖ(A)}` at
-`x`, where `K = TauCeti.rieszDiamConst μ α r ∞`. The statement also holds for `ε > D`, where the
-logarithm is negative and the second coefficient is only the `ENNReal.ofReal` of a real power of a
-negative number: then `A` lies in the ball of radius `ε`, and the first term alone is a bound. -/
+`x`, where `K = TauCeti.rieszDiamConst μ α r ∞`. The statement also holds for `ε > D`: then `A` lies
+in the ball of radius `ε`, and the first term alone is a bound. The second coefficient has no
+classical meaning there; for `0 < D < ε` it is the `ENNReal.ofReal` of a real power of a number that
+is not positive, because the logarithm is negative. -/
 theorem rieszPotential_restrict_le_add_log_of_subset_closedBall {r : ℝ≥0∞} (hε : 0 < ε)
     (hA : A ⊆ closedBall x D) (hp : 1 ≤ p) (hα : finrank ℝ E * p.toReal⁻¹ = α) (hr : 1 ≤ r)
     (hαr : finrank ℝ E * r.toReal⁻¹ < α) (f : E → F) :
