@@ -14,6 +14,7 @@ import TauCeti.Geometry.Lie.Subgroup.FiniteIndex
 import TauCeti.Geometry.Lie.Subgroup.IdentityComponent
 import TauCeti.Geometry.Lie.Subgroup.NormalQuotient
 import TauCeti.Geometry.Manifold.GroupAction.EquivariantSlice
+import TauCeti.Geometry.Manifold.GroupAction.InvariantForm
 import TauCeti.Geometry.Manifold.GroupAction.NormalSubgroup
 import TauCeti.Geometry.Symplectic.Manifold.Distribution
 import TauCeti.Geometry.Symplectic.WeightDecomposition.Torus
@@ -28,10 +29,10 @@ Let `π : G → T`, `σ` and `μ` be a presentation of a symplectic toric orbifo
 `K = ker π` (`TauCeti.SmoothTwoForm.IsToricOrbifoldPresentation`), whose group `G` acts properly on
 `P`, and with `P / K` connected. The stabilizer `G_x` of `x ∈ P` is an extension of the isotropy
 group in `T` of the point `[x]` of the orbifold by the finite orbifold isotropy group `K_x`. This
-file proves that `G_x` is a torus, and that on the symplectic normal space
-`V = T_x P / ker σ_x`, which is the tangent space of the orbifold at `[x]`, it has `dim 𝔤_x`
-nontrivial weights, which map `G_x` bijectively onto the torus `Circle^(dim 𝔤_x)`, while its other
-weights are trivial. For toric manifolds, where `K_x` is trivial, this is Delzant's lemma.
+file proves that `G_x` is a torus, and that on the tangent space `V = T_x P ⧸ ker σ_x` of the
+orbifold at `[x]`, which is the normal space of the orbit `K • x`, it has `dim 𝔤_x` nontrivial
+weights, which map `G_x` bijectively onto the torus `Circle^(dim 𝔤_x)`, while its other weights are
+trivial. For toric manifolds, where `K_x` is trivial, this is Delzant's lemma.
 
 Passing from the isotropy group in `T` to its extension `G_x` is what makes the linear model a
 representation of a group: the isotropy group in `T` acts on the uniformizing chart `V` only up to
@@ -58,11 +59,12 @@ Each statement is in the namespace `TauCeti.SmoothTwoForm.IsToricOrbifoldPresent
 * `finrank_ker_bilinFormAt_add_finrank`: the null directions of `σ_x` have dimension
   `dim G - dim T`.
 * `eq_one_of_forall_mfderiv_smul_eq_add`, `exists_isCompl_ker_injective_contRepresentation`: the
-  isotropy group `G_x` acts faithfully on the symplectic normal space at `x`.
+  isotropy group `G_x` acts faithfully on the tangent space `T_x P ⧸ ker σ_x` of the orbifold.
 * `isTorus_stabilizer`: the isotropy group `G_x` is a torus.
-* `exists_isDarbouxBasis_bijective_stabilizer`: `G_x` acts on the symplectic normal space at `x` by
-  rotations of the planes of a Darboux basis, through characters of which `dim 𝔤_x` are the
-  coordinates of a bijection of `G_x` onto a torus, and the others are trivial.
+* `exists_isDarbouxBasis_bijective_stabilizer`: `G_x` acts on the tangent space
+  `T_x P ⧸ ker σ_x` of the orbifold by rotations of the planes of a Darboux basis, through
+  characters of which `dim 𝔤_x` are the coordinates of a bijection of `G_x` onto a torus, and the
+  others are trivial.
 * `stabilizer_eq_bot_of_isotropy_eq_bot`: `G_x` is trivial if its Lie algebra is.
 * `isMulCommutative_stabilizer_ker`: the orbifold isotropy groups are commutative.
 * `isCyclic_stabilizer_ker`: the orbifold isotropy groups are cyclic where `dim 𝔤_x = 1`.
@@ -169,15 +171,15 @@ end OrbitDirections
 
 variable [LieGroup IT ∞ T] [I.Boundaryless]
 
-/-! ### The action on the symplectic normal space -/
+/-! ### The action on the tangent space of the orbifold -/
 
 section Normal
 
 variable [IP.Boundaryless]
 
-/-- **Isotropy groups act faithfully on the symplectic normal space.** Suppose that `G` acts
+/-- **Isotropy groups act faithfully on the tangent space of the orbifold.** Suppose that `G` acts
 properly on `P` and that `P / K` is connected, where `K` is the kernel of `π`. If `g` fixes `x` and
-its differential acts trivially on `T_x P / ker σ_x`, then `g = 1`. Indeed `g` preserves every orbit
+its differential acts trivially on `T_x P ⧸ ker σ_x`, then `g = 1`. Indeed `g` preserves every orbit
 of `K`, so it lies in `K` since `T` acts effectively on `P / K`, and then it is `1` since the
 orbifold `P / K` is effective. -/
 theorem eq_one_of_forall_mfderiv_smul_eq_add (h : σ.IsToricOrbifoldPresentation I π μ)
@@ -203,10 +205,10 @@ theorem eq_one_of_forall_mfderiv_smul_eq_add (h : σ.IsToricOrbifoldPresentation
     (I := 𝓘(ℝ, _)) (g := (⟨g, hgK⟩ : π.ker)) (h.isotropy_ker_eq_bot d x)
     h.dense_setOf_stabilizer_ker_eq_bot hg hd)
 
-/-- **The isotropy representation on the symplectic normal space.** Suppose that `G` acts properly
-on `P` and that `P / K` is connected, where `K` is the kernel of `π`. The null directions of the
-form at `x` have a complement `V` in `T_x P` on which the stabilizer `G_x` acts, continuously and
-faithfully, by the differentials at `x` of its elements. -/
+/-- **The isotropy representation on the tangent space of the orbifold.** Suppose that `G` acts
+properly on `P` and that `P / K` is connected, where `K` is the kernel of `π`. The null directions
+of the form at `x` have a complement `V` in `T_x P` on which the stabilizer `G_x` acts, continuously
+and faithfully, by the differentials at `x` of its elements. -/
 theorem exists_isCompl_ker_injective_contRepresentation (h : σ.IsToricOrbifoldPresentation I π μ)
     [ProperSMul G P] [PreconnectedSpace (orbitRel.Quotient π.ker P)] (x : P) :
     ∃ (V : Submodule ℝ EP) (ρ : ContRepresentation ℝ (stabilizer G x) V),
@@ -261,7 +263,8 @@ private theorem finrank_normal_and_finrank_orbitTangent_inf
   exact ⟨by omega, by omega⟩
 
 omit [FiniteDimensional ℝ ET] [I.Boundaryless] in
-/-- The isotropy group fixes the orbit directions of `G` in the symplectic normal space. -/
+/-- The isotropy group fixes the orbit directions of `G` in a complement of the null directions of
+the form, that is, in the tangent space of the orbifold. -/
 private theorem apply_eq_self_of_mem_orbitTangent
     (h : σ.IsToricOrbifoldPresentation I π μ) {x : P} {V : Submodule ℝ EP}
     {ρ : ContRepresentation ℝ (stabilizer G x) V}
@@ -272,22 +275,6 @@ private theorem apply_eq_self_of_mem_orbitTangent
     ρ g w = w :=
   Submodule.eq_of_exists_mem_add hV.disjoint
     (hρ g w ▸ h.exists_mem_ker_mfderiv_smul_eq_add g.property hw)
-
-omit [FiniteDimensional ℝ ET] [LieGroup IT ∞ T] [I.Boundaryless] in
-/-- The isotropy group preserves the form on the symplectic normal space. -/
-private theorem bilinFormAt_apply_apply (h : σ.IsToricOrbifoldPresentation I π μ) {x : P}
-    {V : Submodule ℝ EP} {ρ : ContRepresentation ℝ (stabilizer G x) V}
-    (hρ : ∀ g v, (ρ g v : EP) = mfderiv IP IP (fun y : P ↦ (g : G) • y) x (v : EP))
-    (g : stabilizer G x) (u v : V) :
-    σ.bilinFormAt x (ρ g u : EP) (ρ g v : EP) = σ.bilinFormAt x (u : EP) (v : EP) := by
-  -- The base points `g • x` and `x` agree, and all tangent spaces are the model space `EP`.
-  have hgx (y : P) (hy : y = x) (u v : EP) : σ.bilinFormAt y u v = σ.bilinFormAt x u v := by rw [hy]
-  have h2 := SmoothForm.eval₂_mpullback (fun y : P ↦ (g : G) • y)
-    (ContMDiffSMul.contMDiff_const_smul (I := I) (g : G)) σ x (u : EP) (v : EP)
-  rw [h.mpullback_smul] at h2
-  rw [hρ, hρ]
-  exact (hgx _ g.property _ _).symm.trans
-    ((SmoothForm.bilinFormAt_apply ..).trans (h2.symm.trans (SmoothForm.bilinFormAt_apply ..).symm))
 
 /-- **The weights of a commutative open subgroup of the isotropy group.** Let `ρ` be the action of
 `G_x` on a complement `V` of the null directions of the form at `x`, and let `K` be a commutative
@@ -336,11 +323,16 @@ private theorem exists_isDarbouxBasis_of_isMulCommutative
   have hω₀ (u v : V) : ω₀ u v = σ.bilinFormAt x (u : EP) (v : EP) :=
     (restrictSymplecticForm_apply ..).trans (SmoothForm.bilinFormAt_apply ..).symm
   obtain ⟨hVdim, hWdim⟩ := h.finrank_normal_and_finrank_orbitTangent_inf hV
-  -- The orbit directions of `G` in `V` form an isotropic subspace fixed by `G_x`.
+  -- `G_x` preserves the form, and the orbit directions of `G` in `V` form an isotropic subspace
+  -- fixed by `G_x`.
+  have : ContMDiffConstSMul IP ∞ G P := ContMDiffSMul.contMDiffConstSMul I
   obtain ⟨n, b, χ, s, hb, hrot, hs, hcard, hbij⟩ := ω₀.exists_isDarbouxBasis_bijective_pi
     𝓘(ℝ, (Lie.lieSubalgebraOfSubgroup (I := J) K).toSubmodule) (ρ.restrict K.subtype)
     (hρc.comp continuous_subtypeVal) (hρi.comp Subtype.val_injective)
-    (fun g u v ↦ (hω₀ _ _).trans <| (h.bilinFormAt_apply_apply hρ g u v).trans (hω₀ u v).symm)
+    (fun g u v ↦ (restrictSymplecticForm_apply ..).trans <|
+      ((congrArg₂ (σ.eval₂ x) (hρ g u) (hρ g v)).trans <|
+        SmoothForm.eval₂_mfderiv_smul_of_mem_stabilizer (h.mpullback_smul g) g.val.property
+          (u : EP) (v : EP)).trans (restrictSymplecticForm_apply ..).symm)
     (W := ((InfinitesimalAction.fundamental I G IP P).orbitTangent x).comap V.subtype)
     (SymplecticForm.isIsotropic_iff.2 fun u hu v hv ↦
       (hω₀ u v).trans (h.bilinFormAt_eq_zero_of_mem_orbitTangent hu hv))

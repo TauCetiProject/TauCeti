@@ -22,9 +22,11 @@ and a faithful representation needs at least `dim K`. So exactly `dim K` charact
 and they are the coordinates of a bijection of `K` onto the torus `Circle^(dim K)`. As `K` is
 compact, it follows that `K` is connected.
 
-This is the linear input for the isotropy groups of symplectic toric manifolds and orbifolds. There
-`K` is an isotropy group acting on the symplectic normal space, and `W` consists of the orbit
-directions of the torus.
+This is the linear input for the isotropy groups of symplectic toric manifolds and orbifolds. For a
+manifold `M`, `K` is the isotropy group of a point `x`, acting on `V = T_x M`. For an orbifold
+presented as a quotient of a manifold `P` with a presymplectic form `σ`, `K` is an open subgroup of
+the isotropy group of `x ∈ P`, acting on the tangent space `V = T_x P ⧸ ker σ_x` of the orbifold. In
+both cases `W` is the image in `V` of the orbit directions.
 
 ## Main results
 

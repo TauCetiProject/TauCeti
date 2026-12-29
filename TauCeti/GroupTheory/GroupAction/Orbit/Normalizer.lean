@@ -40,10 +40,8 @@ invariant under `N`. -/
 theorem smul_smul_mem_orbit_iff {G X : Type*} [Group G] [MulAction G X] {N : Subgroup G}
     {g : G} (hg : g ∈ Subgroup.normalizer (N : Set G)) (n : N) (y : X) :
     g • n • y ∈ orbit N (n • y) ↔ g • y ∈ orbit N y := by
-  have h : g • n • y = (⟨g * n * g⁻¹, (Subgroup.mem_normalizer_iff.1 hg n).1 n.property⟩ : N) •
-      g • y := by
-    simp [Subgroup.smul_def, smul_smul]
-  rw [h, orbit_smul, ← orbit_eq_iff, orbit_smul, orbit_eq_iff]
+  rw [← orbit_eq_iff, ← N.image_smul_orbit_of_mem_normalizer hg, orbit_smul,
+    N.image_smul_orbit_of_mem_normalizer hg, orbit_eq_iff]
 
 /-- Whether an element of `G` preserves the `N`-orbit of `y` depends only on its coset `N g`. -/
 theorem inv_mul_smul_mem_orbit_iff {G X : Type*} [Group G] [MulAction G X] {N : Subgroup G}
