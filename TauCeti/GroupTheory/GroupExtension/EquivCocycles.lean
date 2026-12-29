@@ -71,17 +71,33 @@ theorem inl_equivCocycles_apply (hT : T.InducesAction) (f g : S.Equiv T) (e : E)
   rw [eq_div_iff_mul_eq']
   exact ((hT.existsUnique_twist f g).exists.choose_spec e).symm
 
-/-- Composition of extension automorphisms gives pointwise multiplication of cocycles. -/
-theorem equivCocycles_trans_apply (hS : S.InducesAction) (f g : S.Equiv S) (γ : Γ) :
+/-- The cocycle of the reference equivalence itself is trivial. -/
+@[simp]
+theorem equivCocycles_self_apply (hT : T.InducesAction) (f : S.Equiv T) (γ : Γ) :
+    (hT.equivCocycles f f).val γ = 1 := by
+  obtain ⟨e, rfl⟩ := S.rightHom_surjective γ
+  apply T.inl_injective
+  rw [inl_equivCocycles_apply, div_self', map_one]
+
+/-- Composing equivalences and their reference maps multiplies the cocycles pointwise. -/
+theorem equivCocycles_trans_apply {E'' : Type*} [Group E''] {U : GroupExtension B E'' Γ}
+    (hU : U.InducesAction) (hT : T.InducesAction) (f₀ f : S.Equiv T) (g₀ g : T.Equiv U) (γ : Γ) :
+    (hU.equivCocycles (f₀.trans g₀) (f.trans g)).val γ =
+      (hT.equivCocycles f₀ f).val γ * (hU.equivCocycles g₀ g).val γ := by
+  obtain ⟨e, rfl⟩ := S.rightHom_surjective γ
+  apply U.inl_injective
+  have hf := g.map_inl ((hT.equivCocycles f₀ f).val (S.rightHom e))
+  rw [inl_equivCocycles_apply, map_div] at hf
+  have hg := hU.inl_equivCocycles_apply g₀ g (f₀ e)
+  rw [f₀.rightHom_map] at hg
+  rw [map_mul, inl_equivCocycles_apply, ← hf, hg, div_mul_div_cancel]
+  rw [Equiv.trans_apply, Equiv.trans_apply]
+
+/-- Composition of extension automorphisms relative to the identity reference. -/
+theorem equivCocycles_refl_trans_apply (hS : S.InducesAction) (f g : S.Equiv S) (γ : Γ) :
     (hS.equivCocycles (Equiv.refl S) (f.trans g)).val γ =
       (hS.equivCocycles (Equiv.refl S) f).val γ *
-      (hS.equivCocycles (Equiv.refl S) g).val γ := by
-  obtain ⟨e, rfl⟩ := S.rightHom_surjective γ
-  apply S.inl_injective
-  rw [map_mul, inl_equivCocycles_apply, inl_equivCocycles_apply,
-    inl_equivCocycles_apply, Equiv.trans_apply, Equiv.refl_apply]
-  have h := g.map_inl ((hS.equivCocycles (Equiv.refl S) f).val (S.rightHom e))
-  rw [inl_equivCocycles_apply, Equiv.refl_apply, map_div] at h
-  rw [← h, div_mul_div_cancel]
+      (hS.equivCocycles (Equiv.refl S) g).val γ :=
+  hS.equivCocycles_trans_apply hS (Equiv.refl S) f (Equiv.refl S) g γ
 
 end GroupExtension.InducesAction
