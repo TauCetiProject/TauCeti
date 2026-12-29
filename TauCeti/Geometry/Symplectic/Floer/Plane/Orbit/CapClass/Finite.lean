@@ -154,7 +154,8 @@ theorem finite_range_capClass_of_floer (hω : ω.IsNondegenerate) (p : PSSPlane)
   rintro _ ⟨i, rfl⟩
   obtain ⟨Φ, ξ, hξ, hξp, hξΦ, hsrc, hconv⟩ := hend i
   exact ⟨_, (p.capClass_def a c (hv i).continuous (hγ i)).symm, fun φ ↦ p.abs_area_rawCap_le (hsm φ)
-    (hcl φ) (hv i) (hγ i) hξ hξp hξΦ hsrc hconv h
+    (hcl φ) (hv i) (hγ i) (.of_partialDiffeomorph (a := 0)
+      ((p.contMDiff_endLoopMap (hv i)).of_le (by simp)).contMDiffOn hξ hξp hξΦ hsrc hconv) h
     (.of_forall (hC φ ((hv i).of_le (by simp)) (hfloer i) (hE i)))⟩
 
 /-- **Finitely many classes of Floer PSS planes below every area level.** Let `ω` be a closed
@@ -218,7 +219,7 @@ theorem finite_setOf_vsub_capClass_area_lt_of_floer
   obtain ⟨B, hB⟩ := hH.exists_bound_of_continuous_uncurry one_ne_zero hHs.continuous
   -- A solution whose class has `ε a(A) < L` has energy at most a constant.
   obtain ⟨C, -, hC⟩ :=
-    hω.exists_integral_le_endSign_mul_action_add_area_add_of_pssPlanePerturbation_add (V := V)
+    hω.exists_integral_le_endSign_mul_action_add_area_add_of_pssPlanePerturbation_add
       (c := c) (hσ := hσ) (hdσ := hdσ) (a := a) (p := p) (IN := 𝓘(ℝ)) (A := {(0 : ℝ)})
       (δs := fun _ ↦ δs) (δt := fun _ ↦ δt) hH hHs₁ hB
       (hδs.comp (contMDiff_fst.snd.prodMk contMDiff_snd))
@@ -237,10 +238,10 @@ theorem finite_setOf_vsub_capClass_area_lt_of_floer
       hδt hD hU hDU hcore hs ht (fun z ↦ hJt z _) ((hv i).of_le (by simp)) (hfloer i) (hA i)
     rw [← ofReal_integral_eq_lintegral_ofReal hE (.of_forall fun z ↦
       floerEnergyDensity_nonneg hω (hJt z _) (hfloer i z))]
-    refine ENNReal.ofReal_le_ofReal ((hC 0 rfl y γ (v i) (hv i) (hγ i) Φ ξ hξ hξp hξΦ hsrc hconv ha
-      h hE (hA i) κ).trans ?_)
-    rw [mul_add]
-    gcongr
+    refine ENNReal.ofReal_le_ofReal ((hC 0 rfl y γ (v i) (hv i) (hγ i) _
+      (.of_partialDiffeomorph (a := 0) ((p.contMDiff_endLoopMap (hv i)).of_le (by simp)).contMDiffOn
+        hξ hξp hξΦ hsrc hconv) ha h hE κ).trans
+          (by rw [mul_add]; gcongr))
   -- Off the pole disc the datum is that of the plane.
   have hoff {δ : ℝ × ℝ → M → ℝ} (hδ : ∀ z ∉ D, δ z = 0) (w : ℂ) (z : ℝ × ℝ)
       (hz : Real.exp (2 * π * max T₀ 1) < ‖Complex.equivRealProdCLM.symm z‖) :
