@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.Category.FiniteHopfModuleCat.Abelian
 public import TauCeti.Algebra.Category.HopfModuleCat.Projective
-import Mathlib.CategoryTheory.ObjectProperty.Equivalence
 import TauCeti.Algebra.Category.FGModuleCat.Projective
 
 /-!
@@ -15,9 +14,10 @@ import TauCeti.Algebra.Category.FGModuleCat.Projective
 
 A finite-dimensional `H`-module that is projective over `H` is categorically projective.
 When `H` is finite-dimensional over `k`, a finitely generated `H`-module is finite-dimensional
-over `k` by restriction of scalars. The fully faithful inclusion `toFGModuleCat k H` is then
-an equivalence. It gives the converse to categorical projectivity and transports
-`FGModuleCat.enoughProjectives` from `TauCeti.Algebra.Category.FGModuleCat.Projective`.
+over `k` by restriction of scalars, so the fully faithful inclusion `toFGModuleCat k H` is an
+equivalence (an instance in `TauCeti.Algebra.Category.FiniteHopfModuleCat.Basic`). It gives the
+converse to categorical projectivity and transports `FGModuleCat.enoughProjectives` from
+`TauCeti.Algebra.Category.FGModuleCat.Projective`.
 
 No Hopf structure is used, only the algebra structure, as for the abelian structure of
 `FiniteHopfModuleCat k H`.
@@ -45,8 +45,8 @@ theorem projective_of_moduleProjective (M : FiniteHopfModuleCat k H)
 
 /-- A finite-dimensional module that is projective over `H`, bundled using `ofShrink`, is a
 projective object. -/
-theorem projective_ofShrink_of_projective (V : Type w) [AddCommGroup V] [Module k V] [Module H V]
-    [IsScalarTower k H V] [Module.Finite k V] [Module.Projective H V] :
+theorem projective_ofShrink_of_moduleProjective (V : Type w) [AddCommGroup V] [Module k V]
+    [Module H V] [IsScalarTower k H V] [Module.Finite k V] [Module.Projective H V] :
     Projective (ofShrink k H V) := by
   let _ : Module.Projective H (ofShrink k H V) :=
     Module.Projective.of_equiv (ofShrinkEquiv k H V).symm
@@ -54,16 +54,8 @@ theorem projective_ofShrink_of_projective (V : Type w) [AddCommGroup V] [Module 
 
 variable (k H) [Module.Finite k H]
 
-/-- Over a finite-dimensional algebra, the comparison with finitely generated modules
-is an equivalence. -/
-instance : (toFGModuleCat k H).IsEquivalence where
-  essSurj := by
-    rw [toFGModuleCat_eq_ιOfLE, ObjectProperty.essSurj_ιOfLE_iff]
-    rintro (M : HopfModuleCat k H) hM
-    let _ : Module.Finite H M := (ModuleCat.isFG_iff M).mp hM
-    exact (HopfModuleCat.isFinite k H).le_isoClosure M (Module.Finite.trans H M)
-
-/-- A projective object of `FiniteHopfModuleCat k H` is projective as an `H`-module. -/
+/-- Over a finite-dimensional algebra `H`, a projective object of `FiniteHopfModuleCat k H` is
+projective as an `H`-module. -/
 theorem moduleProjective_of_projective (M : FiniteHopfModuleCat k H) [Projective M] :
     Module.Projective H M := by
   let _ : Small.{u} H := Module.Finite.small k H
