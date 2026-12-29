@@ -80,6 +80,7 @@ instance isElliptic_curve_veluQuotient : (X.veluQuotient Φ).curve.IsElliptic :=
 
 /-- A multiple of the marked point of `X / Φ` vanishes exactly when the same multiple of the marked
 point of `X` lies in `Φ`. -/
+@[simp]
 theorem zsmul_veluQuotient_point_eq_zero_iff (n : ℤ) :
     n • (X.veluQuotient Φ).point = 0 ↔
       n • Point.equivBaseChangeSelf X.curve.toAffine X.point ∈ Φ := by
@@ -88,20 +89,26 @@ theorem zsmul_veluQuotient_point_eq_zero_iff (n : ℤ) :
   rw [veluQuotient_def]
   exact h.symm
 
+/-- The version of `zsmul_veluQuotient_point_eq_zero_iff` for natural multiples. -/
+@[simp]
+theorem nsmul_veluQuotient_point_eq_zero_iff (n : ℕ) :
+    n • (X.veluQuotient Φ).point = 0 ↔
+      n • Point.equivBaseChangeSelf X.curve.toAffine X.point ∈ Φ := by
+  simpa only [natCast_zsmul] using zsmul_veluQuotient_point_eq_zero_iff X Φ n
+
 variable {X Φ} in
 /-- If `Φ` meets the multiples of the marked point only in the point at infinity, then the marked
 point of `X / Φ` has the same order as that of `X`. -/
 theorem addOrderOf_veluQuotient_point
     (h : Disjoint Φ (AddSubgroup.zmultiples (Point.equivBaseChangeSelf X.curve.toAffine X.point))) :
     addOrderOf (X.veluQuotient Φ).point = addOrderOf X.point := by
-  refine Nat.dvd_antisymm ?_ ?_ <;> rw [addOrderOf_dvd_iff_nsmul_eq_zero, ← natCast_zsmul]
-  · rw [zsmul_veluQuotient_point_eq_zero_iff, ← map_zsmul, natCast_zsmul, addOrderOf_nsmul_eq_zero,
-      map_zero]
+  refine Nat.dvd_antisymm ?_ ?_ <;> rw [addOrderOf_dvd_iff_nsmul_eq_zero]
+  · rw [nsmul_veluQuotient_point_eq_zero_iff, ← map_nsmul, addOrderOf_nsmul_eq_zero, map_zero]
     exact Φ.zero_mem
-  · have := (zsmul_veluQuotient_point_eq_zero_iff X Φ _).mp
-      ((natCast_zsmul _ _).trans (addOrderOf_nsmul_eq_zero (X.veluQuotient Φ).point))
-    rw [← (Point.equivBaseChangeSelf X.curve.toAffine).map_eq_zero_iff, map_zsmul]
-    exact AddSubgroup.disjoint_def.mp h this (AddSubgroup.zsmul_mem_zmultiples _ _)
+  · have := (nsmul_veluQuotient_point_eq_zero_iff X Φ _).mp
+      (addOrderOf_nsmul_eq_zero (X.veluQuotient Φ).point)
+    rw [← (Point.equivBaseChangeSelf X.curve.toAffine).map_eq_zero_iff, map_nsmul]
+    exact AddSubgroup.disjoint_def.mp h this (AddSubgroup.nsmul_mem_zmultiples _ _)
 
 /-- Taking the quotient by `Φ` commutes with multiplying the marked point by an integer. -/
 theorem veluQuotient_mk_zsmul (W : WeierstrassCurve F) [W.IsElliptic] (P : W.toAffine.Point)

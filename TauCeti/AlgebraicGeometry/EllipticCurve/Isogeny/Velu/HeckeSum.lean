@@ -165,7 +165,7 @@ theorem val_heckeQuotient (X : exactOrder F N) (Φ : X.val.heckeSubgroups n) :
 
 /-- Corresponding quotients of `X` and `C • X` differ by a change of variables with the same scaling
 factor as `C`. -/
-theorem exists_smul_heckeQuotient_eq (C : VariableChange F) (X : exactOrder F N)
+theorem exists_smul_heckeQuotient_eq_heckeQuotient_smul (C : VariableChange F) (X : exactOrder F N)
     (Ψ : (C • X.val).heckeSubgroups n) :
     ∃ D : VariableChange F, D.u = C.u ∧
       D • heckeQuotient n X (heckeSubgroupsEquiv n X.val C Ψ) = heckeQuotient n (C • X) Ψ := by
@@ -197,7 +197,7 @@ theorem _root_.TauCeti.WeierstrassCurve.HasWeight.heckeSum {k : ℤ} {s : exactO
   rw [heckeSum_apply, heckeSum_apply, mul_left_comm, mul_finsum _ ((C.u ^ (-k) : Fˣ) : F)]
   congr 1
   refine finsum_eq_of_bijective (heckeSubgroupsEquiv n X.val C) (Equiv.bijective _) fun Ψ ↦ ?_
-  obtain ⟨D, hD, h⟩ := exists_smul_heckeQuotient_eq n C X Ψ
+  obtain ⟨D, hD, h⟩ := exists_smul_heckeQuotient_eq_heckeQuotient_smul n C X Ψ
   rw [← h, hs.apply_smul, hD]
 
 /-- **The Hecke sum commutes with the diamond operators**, for every `n ≥ 1`. -/
