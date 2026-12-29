@@ -45,6 +45,7 @@ In the namespace `TauCeti.SmoothTwoForm.IsFloerPairOfPants`:
 
 * `isFredholm_jetOperator_floerFrameConformalJetCoeff_and_index_eq_index`: the index is the Fredholm
   index of the linearized Floer operator.
+* `index_congr`: the index depends only on the values of the map on `S`.
 * `index_eq_index`: the index does not depend on the cap classes.
 * `even_index_sub`: the parity of the index.
 * `setIntegral_floerEnergyDensity_eq_mul_index_add_sum_augmentedAction_sub`: the energy of a Floer
@@ -110,6 +111,14 @@ theorem index_def (hu : IsFloerPairOfPants σ K J (fun q t ↦ (x q).val (q.endS
       CappedOrbit.hamiltonianGrading hσ hc (hHs .inf) ⟨x .inf, κ .inf⟩ -
       (Module.finrank ℝ E / 2 : ℕ) :=
   (rfl)
+
+/-- **The index of a Floer pair of pants depends only on its values on `S`.** -/
+theorem index_congr {u' : ℝ × ℝ → M}
+    (hu : IsFloerPairOfPants σ K J (fun q t ↦ (x q).val (q.endSign * t)) u)
+    (hu' : IsFloerPairOfPants σ K J (fun q t ↦ (x q).val (q.endSign * t)) u')
+    (h : EqOn u u' thricePuncturedSphereReal) (κ : ∀ q, OrbitCapClass a c (x q)) :
+    hu.index hσ hc hHs κ = hu'.index hσ hc hHs κ := by
+  rw [index_def, index_def, hu.productClass_congr hu' h]
 
 section Fredholm
 

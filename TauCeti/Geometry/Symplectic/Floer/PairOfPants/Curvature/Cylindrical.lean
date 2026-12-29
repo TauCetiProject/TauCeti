@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Curvature
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
+import TauCeti.Geometry.Manifold.ContMDiffMap.Extension
 import TauCeti.Geometry.Symplectic.Floer.Curvature.CompactSupport
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Cutoff
 
@@ -113,16 +114,12 @@ private theorem contMDiff_truncationCutoff_mul
       ContMDiffAt (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1
         (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x v) (z, x)) (T : ℝ) (v : ℂ) :
     ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1
-      (uncurry fun z x ↦ truncationCutoff T z * K (Complex.equivRealProdCLM.symm z) x v) := by
-  rintro ⟨z, x⟩
-  by_cases hz : z ∈ thricePuncturedSphereReal
-  · exact ((contDiff_truncationCutoff T).contMDiff.comp contMDiff_fst).contMDiffAt.smul
-      (hK z hz x v)
-  · have h0 : truncationCutoff T =ᶠ[𝓝 z] 0 := notMem_tsupport_iff_eventuallyEq.1 fun h ↦
-      hz (mem_thricePuncturedSphereReal_of_mem_tsupport_truncationCutoff h)
-    refine (contMDiffAt_const (c := (0 : ℝ))).congr_of_eventuallyEq ?_
-    filter_upwards [(continuous_fst.tendsto (z, x)).eventually h0] with p hp
-    simp only [uncurry, hp, Pi.zero_apply, zero_mul]
+      (uncurry fun z x ↦ truncationCutoff T z * K (Complex.equivRealProdCLM.symm z) x v) :=
+  ContMDiffOn.contMDiff_smul_fst_of_tsupport_subset
+    (g := uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x v)
+    (fun p hp ↦ (hK p.1 hp.1 p.2 v).contMDiffWithinAt) isOpen_thricePuncturedSphereReal
+    (contDiff_truncationCutoff T).contMDiff.contMDiffOn
+    fun _ h ↦ mem_thricePuncturedSphereReal_of_mem_tsupport_truncationCutoff h
 
 /-- Over the truncation `S_T`, cutting a perturbation off beyond the height `T + 1` does not change
 its curvature. -/

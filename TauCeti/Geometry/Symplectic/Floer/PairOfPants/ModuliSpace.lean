@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Positive
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.ModuliSpace
 import Mathlib.Geometry.Manifold.Metrizable
 import Mathlib.Geometry.Manifold.WhitneyEmbedding
-import Mathlib.Topology.Metrizable.ContinuousMap
 import TauCeti.Geometry.Symplectic.Floer.HalfCylinder.Closed
 import TauCeti.Geometry.Symplectic.Floer.HalfCylinder.EnergyCount
 import TauCeti.Geometry.Symplectic.Floer.HalfCylinder.Velocity
@@ -22,6 +21,7 @@ import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Curvature.Cylindrical
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Contractible
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.WeaklyExact
 import TauCeti.Geometry.Symplectic.Floer.Tameness
+import TauCeti.Topology.ContinuousMap.CompactConvergence.Sequential
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
 /-!
@@ -872,11 +872,7 @@ theorem isCompact_floerPairOfPantsSpace
       floerPairOfPantsSpace ω K J y = ∅) :
     IsCompact (floerPairOfPantsSpace ω K J x) := by
   have : MetrizableSpace M := Manifold.metrizableSpace I M
-  let := metrizableSpaceMetric M
-  have : LocallyCompactSpace thricePuncturedSphereReal :=
-    isOpen_thricePuncturedSphereReal.locallyCompactSpace
-  refine isCompact_iff_isSeqCompact.2 fun f hf ↦ ?_
-  choose u hu hfu using hf
+  refine isOpen_thricePuncturedSphereReal.isCompact_setOf_exists_forall_apply_eq fun u hu ↦ ?_
   obtain ⟨φ, hφ, y, v, hv, -, hconv, hlev⟩ :=
     exists_subseq_tendsto_isFloerPairOfPants hω hωe hK hKH hH hHs hJ hJt hJ₀ hJe hnd hx hu
   -- The limit has the asymptotic orbits `x`: otherwise the sequence would break.
@@ -886,10 +882,7 @@ theorem isCompact_floerPairOfPantsSpace
     obtain ⟨m, σ, γ, w, h0, hm, -, -, -, hw⟩ := hlev q
     rw [← h0, ← hm]
     exact Fin.induction .refl (fun i hi ↦ hi.tail ⟨w i, (hw i).1⟩) (Fin.last m)
-  refine ⟨_, hv.restrict_mem, φ, hφ, ContinuousMap.tendsto_iff_tendstoLocallyUniformly.2 ?_⟩
-  exact (tendstoLocallyUniformlyOn_iff_tendstoLocallyUniformly_comp_coe.1 <|
-    (isOpen_thricePuncturedSphereReal.tendstoLocallyUniformlyOn_iff_forall_tendsto_of_continuousOn
-      hv.contMDiffOn_one.continuousOn).2 hconv).congr fun n z ↦ (hfu (φ n) z).symm
+  exact ⟨φ, hφ, v, hv, hconv⟩
 
 /-- **Compactness from an action gap.** Under the hypotheses of `isCompact_floerPairOfPantsSpace`
 on the orbits, let `-C` be a lower bound on the integrated curvature of `K` along the maps of `S`

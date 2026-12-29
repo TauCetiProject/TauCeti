@@ -9,13 +9,12 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.ContractibleOrbi
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ModuliSpace.Index
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Index
 import Mathlib.Geometry.Manifold.Metrizable
-import Mathlib.Topology.Metrizable.ContinuousMap
 import TauCeti.Algebra.Order.BigOperators.Group.Finset
 import TauCeti.Data.Fin.Chain
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.End.Levels
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Curvature.Cylindrical
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ModuliSpace.BrokenLimit
-import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
+import TauCeti.Topology.ContinuousMap.CompactConvergence.Sequential
 
 /-!
 # Floer pairs of pants of small index do not bubble in monotone manifolds
@@ -475,18 +474,16 @@ theorem isCompact_setOf_isFloerPairOfPants_index_eq_zero (κ : ∀ q, OrbitCapCl
       (hu : IsFloerPairOfPants σ K J (fun q t ↦ (x q).val (q.endSign * t)) u),
       hu.index hσ hc hHs κ = 0 ∧ ∀ z, f z = u z} := by
   have : MetrizableSpace M := Manifold.metrizableSpace I M
-  let := metrizableSpaceMetric M
-  have : LocallyCompactSpace thricePuncturedSphereReal :=
-    isOpen_thricePuncturedSphereReal.locallyCompactSpace
-  refine isCompact_iff_isSeqCompact.2 fun f hf ↦ ?_
-  choose u hu hu₀ hfu using hf
-  obtain ⟨φ, hφ, v, hv, hv₀, hconv⟩ := exists_subseq_tendsto_isFloerPairOfPants_of_index_eq_zero hσ
-    ha hc hK hKH hH hHs hJ hJt hJe hnd hτ hmon hpants hind hind_eq hu κ hu₀
-  refine ⟨⟨thricePuncturedSphereReal.domRestrict v, hv.contMDiffOn_one.continuousOn.domRestrict⟩,
-    ⟨v, hv, hv₀, fun _ ↦ rfl⟩, φ, hφ, ContinuousMap.tendsto_iff_tendstoLocallyUniformly.2 ?_⟩
-  exact (tendstoLocallyUniformlyOn_iff_tendstoLocallyUniformly_comp_coe.1 <|
-    (isOpen_thricePuncturedSphereReal.tendstoLocallyUniformlyOn_iff_forall_tendsto_of_continuousOn
-      hv.contMDiffOn_one.continuousOn).2 hconv).congr fun n z ↦ (hfu (φ n) z).symm
+  have h := isOpen_thricePuncturedSphereReal.isCompact_setOf_exists_forall_apply_eq
+    (P := fun u : ℝ × ℝ → M ↦
+      ∃ hu : IsFloerPairOfPants σ K J (fun q t ↦ (x q).val (q.endSign * t)) u,
+        hu.index hσ hc hHs κ = 0) fun u hu ↦ by
+    choose hu hu₀ using hu
+    obtain ⟨φ, hφ, v, hv, hv₀, hconv⟩ :=
+      exists_subseq_tendsto_isFloerPairOfPants_of_index_eq_zero hσ ha hc hK hKH hH hHs hJ hJt hJe
+        hnd hτ hmon hpants hind hind_eq hu κ hu₀
+    exact ⟨φ, hφ, v, ⟨hv, hv₀⟩, hconv⟩
+  simpa only [exists_and_right] using h
 
 /-- **Floer pairs of pants of index one break at most once in a monotone manifold.** Under the
 assumptions of `exists_subseq_tendsto_isFloerPairOfPants_of_index_eq_zero`, a sequence of Floer
