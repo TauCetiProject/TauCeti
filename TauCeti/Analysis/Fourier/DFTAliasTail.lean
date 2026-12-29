@@ -49,20 +49,25 @@ private lemma hasSum_scaledCoeff (H : ℂ → ℂ) (ρ r : ℝ)
   simp only [scaledCoeff, sub_zero, smul_eq_mul, div_eq_mul_inv, mul_pow]
   ring
 
+/-- Rescaling by `r < ρ` maps the unit disc into the disc of radius `ρ`. -/
+private lemma diffContOnCl_comp_ofReal_mul (H : ℂ → ℂ) (ρ r : ℝ)
+    (hH : DiffContOnCl ℂ H (ball (0 : ℂ) ρ)) (hr : 0 ≤ r) (hrρ : r < ρ) :
+    DiffContOnCl ℂ (fun z ↦ H ((r : ℂ) * z)) (ball (0 : ℂ) 1) := by
+  simpa only [smul_eq_mul] using hH.comp_smul_ball (a := (r : ℂ)) (R := 1)
+    (hr.trans_lt hrρ) (by simpa [abs_of_nonneg hr] using hrρ.le)
+
 private lemma fourierCoeff_circleRestriction_nat (H : ℂ → ℂ) (ρ r : ℝ)
     (hH : DiffContOnCl ℂ H (ball (0 : ℂ) ρ)) (hr : 0 ≤ r) (hrρ : r < ρ)
     (n : ℕ) :
     AddCircle.fourierCoeffOn Real.two_pi_pos (circleRestriction H r) n = scaledCoeff H r n := by
-  have hscaled := hH.comp_mul_ball (a := (r : ℂ)) (R := 1)
-    (hr.trans_lt hrρ) (by simpa [abs_of_nonneg hr] using hrρ.le)
+  have hscaled := diffContOnCl_comp_ofReal_mul H ρ r hH hr hrρ
   exact hscaled.fourierCoeffOn_circleMap_eq_of_hasSum (hasSum_scaledCoeff H ρ r hH hr hrρ) n
 
 private lemma fourierCoeff_circleRestriction_neg (H : ℂ → ℂ) (ρ r : ℝ)
     (hH : DiffContOnCl ℂ H (ball (0 : ℂ) ρ)) (hr : 0 ≤ r) (hrρ : r < ρ)
     {n : ℤ} (hn : n < 0) :
     AddCircle.fourierCoeffOn Real.two_pi_pos (circleRestriction H r) n = 0 := by
-  have hscaled := hH.comp_mul_ball (a := (r : ℂ)) (R := 1)
-    (hr.trans_lt hrρ) (by simpa [abs_of_nonneg hr] using hrρ.le)
+  have hscaled := diffContOnCl_comp_ofReal_mul H ρ r hH hr hrρ
   have h := hscaled.fourierCoeff_comp_toCircle_eq_zero hn
   rw [TauCeti.fourierCoeff_comp_toCircle (fun w ↦ H ((r : ℂ) * w))] at h
   unfold circleRestriction
@@ -106,8 +111,7 @@ private lemma summable_circleRestriction (H : ℂ → ℂ) (ρ M r : ℝ)
 private lemma continuousOn_circleRestriction (H : ℂ → ℂ) (ρ r : ℝ)
     (hH : DiffContOnCl ℂ H (ball (0 : ℂ) ρ)) (hr : 0 ≤ r) (hrρ : r < ρ) :
     ContinuousOn (circleRestriction H r) (Set.Icc 0 (2 * π)) := by
-  have hscaled := hH.comp_mul_ball (a := (r : ℂ)) (R := 1)
-    (hr.trans_lt hrρ) (by simpa [abs_of_nonneg hr] using hrρ.le)
+  have hscaled := diffContOnCl_comp_ofReal_mul H ρ r hH hr hrρ
   refine hscaled.continuousOn_ball.comp (by fun_prop) ?_
   intro θ _hθ
   simp only [mem_closedBall_zero_iff, norm_circleMap_zero, abs_one, le_refl]

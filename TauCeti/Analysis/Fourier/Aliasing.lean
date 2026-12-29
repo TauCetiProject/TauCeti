@@ -35,8 +35,10 @@ there is no aliasing: `sampleDFT N f k = c_k` for `2|k| < N`.
 * `TauCeti.norm_sub_le_tsum_aliases`: the tail estimate shared by sample and translate aliasing.
 * `TauCeti.hasSum_sampleDFT_and_norm_sub_le`: the aliasing formula and its error bound.
 * `TauCeti.sampleDFT_eq_of_band`: no aliasing for band-limited data.
-* `TauCeti.tsum_norm_alias_le_geometric`: a geometric bound for the nonzero aliases of a
-  one-sided sequence.
+* `TauCeti.tsum_norm_alias_le_geometric`: for `0 ≤ k < N` and a one-sided sequence `c` with
+  `‖c n‖ ≤ M * q ^ n`, `0 ≤ q < 1`, the alias tail `∑_{l ≠ 0} ‖c (k + l * N)‖`, the sum of the
+  norms of `c (k + l * N)` over the nonzero offsets `l : ℤ`, is at most
+  `M * q ^ (k + N) / (1 - q ^ N)`.
 
 ## References
 
@@ -221,8 +223,9 @@ private lemma tsum_alias_error_le_geometric (err : ℤ → ℝ) (C p : ℝ)
       rw [tsum_geometric_of_lt_one hp0 hp1]
       ring
 
-/-- Geometric decay of a one-sided sequence in a seminormed additive commutative group bounds
-the sum of its nonzero aliases. -/
+/-- Let `c : ℤ → E` vanish at negative indices and satisfy `‖c n‖ ≤ M * q ^ n` for `n : ℕ`, with
+`0 ≤ q < 1`. For `0 ≤ k < N`, the alias tail `∑_{l ≠ 0} ‖c (k + l * N)‖`, the sum of the norms of
+`c (k + l * N)` over the nonzero offsets `l : ℤ`, is at most `M * q ^ (k + N) / (1 - q ^ N)`. -/
 theorem tsum_norm_alias_le_geometric {E : Type*} [SeminormedAddCommGroup E]
     (c : ℤ → E) (M q : ℝ)
     (N k : ℕ) (hq0 : 0 ≤ q) (hq1 : q < 1) (hk : k < N)

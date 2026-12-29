@@ -12,10 +12,11 @@ public import TauCeti.Analysis.Normed.Module.Ball
 /-!
 # Maps that are differentiable on a domain and continuous on its closure
 
-If `f` is differentiable on `ball 0 S` and continuous on its closure, then `z ↦ f (a * z)` is
-differentiable on `ball 0 R` and continuous on its closure when `0 < S` and `‖a‖ * R ≤ S`
-(`DiffContOnCl.comp_mul_ball`), over any nontrivially normed field. For `‖a‖ ≤ 1` the same ball
-can be used on both sides (`DiffContOnCl.comp_const_mul`).
+Let `F` be a normed space over a nontrivially normed field `𝕜`. If `f : F → E` is differentiable on
+`ball 0 S` and continuous on its closure, then `z ↦ f (a • z)` is differentiable on `ball 0 R` and
+continuous on its closure when `0 < S` and `‖a‖ * R ≤ S` (`DiffContOnCl.comp_smul_ball`). For
+`‖a‖ ≤ 1` the same ball can be used on both sides (`DiffContOnCl.comp_const_smul`). For `F = 𝕜`
+the action is multiplication, `a • z = a * z`.
 
 A map `Φ : E → Π i, F' i` is differentiable on `s` and continuous on `closure s` exactly when each
 coordinate is (`TauCeti.diffContOnCl_pi`). The assembly lemma
@@ -64,22 +65,22 @@ theorem forall_exists_diffContOnCl_iff [Fintype ι] {s t b : Set E} (P : ι → 
 end TauCeti
 
 /-- If `f` is differentiable on `ball 0 S` and continuous on its closure, then so is
-`z ↦ f (a * z)` on `ball 0 R` whenever `0 < S` and `‖a‖ * R ≤ S`. -/
-theorem DiffContOnCl.comp_mul_ball {𝕜 E : Type*} [NontriviallyNormedField 𝕜]
-    [NormedAddCommGroup E] [NormedSpace 𝕜 E] {f : 𝕜 → E} {R S : ℝ}
-    (hf : DiffContOnCl 𝕜 f (Metric.ball 0 S)) {a : 𝕜} (hS : 0 < S)
+`z ↦ f (a • z)` on `ball 0 R` whenever `0 < S` and `‖a‖ * R ≤ S`. -/
+theorem DiffContOnCl.comp_smul_ball {𝕜 E F : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+    {f : F → E} {R S : ℝ} (hf : DiffContOnCl 𝕜 f (Metric.ball 0 S)) {a : 𝕜} (hS : 0 < S)
     (ha : ‖a‖ * R ≤ S) :
-    DiffContOnCl 𝕜 (fun z ↦ f (a * z)) (Metric.ball 0 R) :=
-  hf.comp ((differentiable_id.const_mul a).diffContOnCl) fun _ hz ↦ by
-    simpa only [smul_eq_mul] using TauCeti.smul_mem_ball_zero_of_norm_mul_le hS ha hz
+    DiffContOnCl 𝕜 (fun z ↦ f (a • z)) (Metric.ball 0 R) :=
+  hf.comp ((differentiable_id.const_smul a).diffContOnCl) fun _ hz ↦
+    TauCeti.smul_mem_ball_zero_of_norm_mul_le hS ha hz
 
-/-- Precomposing with multiplication by `a`, for `‖a‖ ≤ 1`, preserves being differentiable on the
-ball `ball 0 R` and continuous on its closure, including when that ball is empty. -/
-theorem DiffContOnCl.comp_const_mul {𝕜 E : Type*} [NontriviallyNormedField 𝕜]
-    [NormedAddCommGroup E] [NormedSpace 𝕜 E] {f : 𝕜 → E} {R : ℝ}
-    (hf : DiffContOnCl 𝕜 f (Metric.ball 0 R)) {a : 𝕜} (ha : ‖a‖ ≤ 1) :
-    DiffContOnCl 𝕜 (fun z ↦ f (a * z)) (Metric.ball 0 R) := by
+/-- Precomposing with the scalar action of `a`, for `‖a‖ ≤ 1`, preserves being differentiable on
+the ball `ball 0 R` and continuous on its closure, including when that ball is empty. -/
+theorem DiffContOnCl.comp_const_smul {𝕜 E F : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+    {f : F → E} {R : ℝ} (hf : DiffContOnCl 𝕜 f (Metric.ball 0 R)) {a : 𝕜} (ha : ‖a‖ ≤ 1) :
+    DiffContOnCl 𝕜 (fun z ↦ f (a • z)) (Metric.ball 0 R) := by
   by_cases hR : 0 < R
-  · exact hf.comp_mul_ball hR (mul_le_of_le_one_left hR.le ha)
+  · exact hf.comp_smul_ball hR (mul_le_of_le_one_left hR.le ha)
   · rw [Metric.ball_eq_empty.mpr (le_of_not_gt hR)]
     exact ⟨differentiableOn_empty, by simp⟩
