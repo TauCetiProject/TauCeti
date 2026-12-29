@@ -51,8 +51,13 @@ theorem LinearMap.exists_baseChange_eq_iff {g : S ⊗[R] M →ₗ[S] S ⊗[R] N}
       (T := R) M hi
     obtain ⟨f, hf⟩ := (hex (g.restrictScalars R ∘ₗ TensorProduct.mk R S M 1)).1 (by
       ext m
-      change TauCeti.Amitsur.d₀ S N (g (1 ⊗ₜ m)) = 0
-      rw [TauCeti.Amitsur.d₀_def, LinearMap.sub_apply, h m, TensorProduct.mk_apply, sub_self])
+      simp only [LinearMap.compRight_apply, LinearMap.comp_apply, LinearMap.restrictScalars_apply,
+        TensorProduct.mk_apply, TauCeti.Amitsur.d₀_def, LinearMap.sub_apply, LinearMap.zero_apply,
+        h m, sub_self])
     refine ⟨f, ?_⟩
-    ext m
-    exact LinearMap.congr_fun hf m
+    apply TensorProduct.AlgebraTensorModule.ext
+    intro s m
+    rw [TensorProduct.tmul_eq_smul_one_tmul, map_smul, map_smul]
+    congr 1
+    simpa only [LinearMap.compRight_apply, LinearMap.comp_apply, LinearMap.restrictScalars_apply,
+      TensorProduct.mk_apply, LinearMap.baseChange_tmul] using LinearMap.congr_fun hf m
