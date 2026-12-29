@@ -261,7 +261,7 @@ theorem fundamentalCharacterTeichmuller_mk_eq_one_iff
 
 /-- Raising the Teichmüller character to the finite-field norm exponent gives the
 Teichmüller character for the restricted residue embeddings. -/
-theorem fundamentalCharacterTeichmuller_pow_norm {F' : Type*} [Field F'] [_root_.Finite F']
+theorem fundamentalCharacterTeichmuller_pow_div {F' : Type*} [Field F'] [_root_.Finite F']
     [Algebra F F'] (ι : F' →+* 𝓀[Unramified K]) (j : F' →+* ResidueField R)
     (x : inertiaSubgroup K ⧸ (wildInertiaSubgroup K).subgroupOf (inertiaSubgroup K)) :
     fundamentalCharacterTeichmuller ι j x ^ ((Nat.card F' - 1) / (Nat.card F - 1)) =

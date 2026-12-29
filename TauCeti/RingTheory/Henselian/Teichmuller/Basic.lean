@@ -338,9 +338,7 @@ Teichmüller lift in `S` of the image of `x` under the induced map of residue fi
 @[simp] theorem unitsMap_teichmuller (f : R →+* S) [IsLocalHom f] (x : (ResidueField R)ˣ) :
     Units.map (f : R →* S) (teichmuller R x) =
       teichmuller S (Units.map (ResidueField.map f : ResidueField R →* ResidueField S) x) := by
-  change Units.map f ((RingHom.id (ResidueField R)).teichmullerUnits x) =
-    (RingHom.id (ResidueField S)).teichmullerUnits (Units.map (ResidueField.map f) x)
-  rw [RingHom.unitsMap_teichmullerUnits, RingHom.comp_id]
+  rw [teichmuller, teichmuller, RingHom.unitsMap_teichmullerUnits, RingHom.comp_id]
   simpa only [RingHom.id_comp] using
     (RingHom.id (ResidueField S)).teichmullerUnits_comp_apply (ResidueField.map f) x
 
@@ -476,7 +474,7 @@ variable {F R : Type*} [Field F] [_root_.Finite F] [CommRing R] [HenselianLocalR
 Teichmüller lift on the entire residue field. -/
 theorem teichmullerUnits_apply_of_finite [_root_.Finite (ResidueField R)]
     (j : F →+* ResidueField R) (u : Fˣ) :
-    j.teichmullerUnits u = teichmuller R (Units.map j u) :=
-  (RingHom.id (ResidueField R)).teichmullerUnits_comp_apply j u
+    j.teichmullerUnits u = teichmuller R (Units.map j u) := by
+  rw [teichmuller, ← RingHom.teichmullerUnits_comp_apply, RingHom.id_comp]
 
 end RingHom
