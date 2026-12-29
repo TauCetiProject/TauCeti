@@ -102,8 +102,11 @@ lemma normConeInBar_d :
 lemma normConeInHochschild_zero_d :
     X.normConeInHochschild 0 ≫ X.normCone.d 1 0 =
       -((X.cyclicNorm 1).asHom ≫ X.normConeInBar 0) := by
-  rw [← Preadditive.neg_comp, ← cyclicNormHom_f]
-  exact inlX_d' (-(ChainComplex.truncate.map X.cyclicNormHom)) 1 0 rfl (by simp)
+  refine (inlX_d' (-(ChainComplex.truncate.map X.cyclicNormHom)) 1 0 rfl (by simp)).trans ?_
+  simp only [neg_f_apply, ChainComplex.truncate_map_f, cyclicNormHom_f, Preadditive.neg_comp,
+    normConeInBar]
+  -- the terms of the truncated complexes are those of `X` by definition
+  rfl
 
 /-- On the summands of the Hochschild complex, the differential of the norm cone is `(-N, -b)`. -/
 @[reassoc (attr := simp)]
@@ -111,10 +114,12 @@ lemma normConeInHochschild_succ_d :
     X.normConeInHochschild (n + 1) ≫ X.normCone.d (n + 1 + 1) (n + 1) =
       -((X.cyclicNorm (n + 1 + 1)).asHom ≫ X.normConeInBar (n + 1)) -
         X.hochschildBoundary (n + 1) ≫ X.normConeInHochschild n := by
-  rw [← Preadditive.neg_comp, sub_eq_neg_add, ← cyclicNormHom_f, ← hochschildComplex_d,
-    ← Preadditive.neg_comp (X.hochschildComplex.d _ _)]
-  rw [Preadditive.neg_comp (X.hochschildComplex.d _ _)]
-  exact inlX_d (-(ChainComplex.truncate.map X.cyclicNormHom)) (n + 1 + 1) (n + 1) n rfl rfl
+  refine (inlX_d (-(ChainComplex.truncate.map X.cyclicNormHom)) (n + 1 + 1) (n + 1) n rfl
+    rfl).trans ?_
+  simp only [neg_f_apply, ChainComplex.truncate_map_f, cyclicNormHom_f, ChainComplex.truncate_obj_d,
+    hochschildComplex_d, Preadditive.neg_comp, normConeInBar, normConeInHochschild, sub_eq_neg_add]
+  -- the terms of the truncated complexes are those of `X` by definition
+  rfl
 
 /-! ### The terms -/
 

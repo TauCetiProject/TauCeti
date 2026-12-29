@@ -98,26 +98,13 @@ theorem IsGeneralPosition.injective {x : ι → ℙ K V} (hx : IsGeneralPosition
     (Matrix.injective_pair_iff_ne.2 hne)).injective (a₁ := 0) (a₂ := 1) hij
   exact zero_ne_one this
 
-/-- At most two points of a family of pairwise distinct points are independent. -/
-private theorem linearIndepOn_rep_of_card_le_two {x : ι → ℙ K V} (hx : Function.Injective x)
-    {s : Finset ι} (hs : s.card ≤ 2) : LinearIndepOn K (fun i ↦ (x i).rep) (s : Set ι) := by
-  classical
-  obtain h | h | h : s.card = 0 ∨ s.card = 1 ∨ s.card = 2 := by omega
-  · simp [Finset.card_eq_zero.1 h]
-  · obtain ⟨i, rfl⟩ := Finset.card_eq_one.1 h
-    simpa using rep_ne_zero (x i)
-  · obtain ⟨i, j, hij, rfl⟩ := Finset.card_eq_two.1 h
-    rw [Finset.coe_pair, LinearIndepOn.pair_iff _ hij, ← LinearIndependent.pair_iff,
-      linearIndependent_pair_iff_ne]
-    exact hx.ne hij
-
 /-- If `V` has dimension two, points of the projective line `ℙ K V` are in general position exactly
 when they are pairwise distinct. -/
 theorem isGeneralPosition_iff_injective_of_rank_eq_two (h : Module.rank K V = 2)
     {x : ι → ℙ K V} : IsGeneralPosition x ↔ Function.Injective x :=
   ⟨fun hx ↦ hx.injective (h ▸ Cardinal.one_lt_two),
-    fun hx ↦ isGeneralPosition_iff_linearIndepOn.2 fun _ hs ↦
-      linearIndepOn_rep_of_card_le_two hx (by exact_mod_cast h ▸ hs)⟩
+    fun hx ↦ isGeneralPosition_iff.2 fun s hs ↦ (independent_iff_injective_of_card_le_two
+      (by rw [Fintype.card_coe]; exact_mod_cast h ▸ hs)).2 (hx.comp Subtype.val_injective)⟩
 
 /-- If `V` has dimension three, points of the projective plane `ℙ K V` are in general position
 exactly when they are pairwise distinct and no three of them are collinear. -/
@@ -142,7 +129,8 @@ theorem isGeneralPosition_iff_of_rank_eq_three (h : Module.rank K V = 3) {x : ι
     independent_iff.1 (hx.independent_comp (by simp [h]) (hinj hij hik hjk))⟩, fun ⟨hx, hc⟩ ↦
     isGeneralPosition_iff_linearIndepOn.2 fun s hs ↦ ?_⟩
   obtain hs | hs := Nat.le_succ_iff.1 (show s.card ≤ 2 + 1 by exact_mod_cast h ▸ hs)
-  · exact linearIndepOn_rep_of_card_le_two hx hs
+  · exact independent_iff.1 ((independent_iff_injective_of_card_le_two
+      (by simpa using hs)).2 (hx.comp Subtype.val_injective))
   · obtain ⟨i, j, k, hij, hik, hjk, rfl⟩ := Finset.card_eq_three.1 hs
     have := (linearIndepOn_univ_iff.2 ((key i j k).1 (hc i j k hij hik hjk))).image_of_comp
     convert this using 1

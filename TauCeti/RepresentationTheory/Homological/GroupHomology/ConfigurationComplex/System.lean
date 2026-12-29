@@ -177,9 +177,11 @@ def precyclic (S : ConfigurationSystem G X) : PrecyclicObject (Rep k G) where
     cases c using Fin.cases <;>
       simp [Fin.finRotate_symm_succ, Fin.finRotate_symm_zero, -finRotate_symm_apply]
 
+@[simp]
 theorem precyclic_δ (i : Fin (n + 2)) :
     (S.precyclic k).δ i = S.reindexHom k (Fin.succAboveEmb i) := rfl
 
+@[simp]
 theorem precyclic_t_asHom (n : ℕ) :
     ((S.precyclic k).t n).asHom = S.reindexHom k (finRotate (n + 1)).symm.toEmbedding := rfl
 
@@ -383,15 +385,30 @@ private theorem exists_mem_supported_canPrepend [S.HasCommonExtensions]
   obtain ⟨a, ha⟩ := HasCommonExtensions.exists_forall_cons_mem c.coeff.support
   exact ⟨a, mem_supported.2 fun x hx ↦ ha x hx⟩
 
+/-- The bar boundary of a chain is the alternating sum of all its faces but the last. -/
+private theorem barBoundary_hom_apply (c : MonoidAlgebra k (S.carrier (n + 2))) :
+    ((S.precyclic k).barBoundary n).hom c =
+      ∑ i : Fin (n + 1), (-1 : ℤ) ^ (i : ℕ) •
+        (S.reindexHom k (Fin.succAboveEmb i.castSucc)).hom c := by
+  simp only [PrecyclicObject.barBoundary_def, precyclic_δ, Rep.sum_hom, Rep.zsmul_hom,
+    Pi.smul_apply, Representation.IntertwiningMap.sum_apply,
+    Representation.IntertwiningMap.coe_zsmul]
+
+/-- The Hochschild boundary of a chain is the alternating sum of all its faces. -/
+private theorem hochschildBoundary_hom_apply (c : MonoidAlgebra k (S.carrier (n + 2))) :
+    ((S.precyclic k).hochschildBoundary n).hom c =
+      ∑ i : Fin (n + 2), (-1 : ℤ) ^ (i : ℕ) • (S.reindexHom k (Fin.succAboveEmb i)).hom c := by
+  simp only [PrecyclicObject.hochschildBoundary_def, precyclic_δ, Rep.sum_hom, Rep.zsmul_hom,
+    Pi.smul_apply, Representation.IntertwiningMap.sum_apply,
+    Representation.IntertwiningMap.coe_zsmul]
+
 /-- For the alternating sum of all the faces but the last, the cone contracts cycles. -/
 private theorem barBoundary_cone {a : X} {c : MonoidAlgebra k (S.carrier (n + 2))}
     (hc : c ∈ supported k k {x | CanPrepend a x}) :
     ((S.precyclic k).barBoundary (n + 1)).hom (S.cone k a (n + 2) c) =
       c - S.cone k a (n + 1) (((S.precyclic k).barBoundary n).hom c) := by
-  simp only [PrecyclicObject.barBoundary_def, precyclic_δ, Rep.sum_hom, Rep.zsmul_hom,
-    Pi.smul_apply, Representation.IntertwiningMap.sum_apply,
-    Representation.IntertwiningMap.coe_zsmul]
-  rw [Fin.sum_univ_succ, Fin.castSucc_zero, reindexHom_zero_cone hc, map_sum]
+  rw [barBoundary_hom_apply, barBoundary_hom_apply, Fin.sum_univ_succ, Fin.castSucc_zero,
+    reindexHom_zero_cone hc, map_sum]
   simp only [← Fin.succ_castSucc, reindexHom_succ_cone hc, map_zsmul, Fin.val_zero, pow_zero,
     one_smul, Fin.val_succ, pow_succ, mul_neg_one, neg_smul, Finset.sum_neg_distrib, sub_eq_add_neg]
 
@@ -400,10 +417,8 @@ private theorem hochschildBoundary_cone {a : X} {c : MonoidAlgebra k (S.carrier 
     (hc : c ∈ supported k k {x | CanPrepend a x}) :
     ((S.precyclic k).hochschildBoundary (n + 1)).hom (S.cone k a (n + 2) c) =
       c - S.cone k a (n + 1) (((S.precyclic k).hochschildBoundary n).hom c) := by
-  simp only [PrecyclicObject.hochschildBoundary_def, precyclic_δ, Rep.sum_hom, Rep.zsmul_hom,
-    Pi.smul_apply, Representation.IntertwiningMap.sum_apply,
-    Representation.IntertwiningMap.coe_zsmul]
-  rw [Fin.sum_univ_succ, reindexHom_zero_cone hc, map_sum]
+  rw [hochschildBoundary_hom_apply, hochschildBoundary_hom_apply, Fin.sum_univ_succ,
+    reindexHom_zero_cone hc, map_sum]
   simp only [reindexHom_succ_cone hc, map_zsmul, Fin.val_zero, pow_zero,
     one_smul, Fin.val_succ, pow_succ, mul_neg_one, neg_smul, Finset.sum_neg_distrib, sub_eq_add_neg]
 
@@ -421,7 +436,7 @@ theorem acyclic_barComplex [S.HasCommonExtensions] : (S.precyclic k).barComplex.
     obtain ⟨a, ha⟩ := exists_mem_supported_canPrepend c
     refine ⟨S.cone k a 1 c, ?_⟩
     have h : (S.precyclic k).barComplex.d 1 0 = S.reindexHom k (Fin.succAboveEmb 0) := by
-      simp [PrecyclicObject.barBoundary_def, precyclic_δ]
+      simp [PrecyclicObject.barBoundary_def]
     exact (congrArg (fun f ↦ f.hom (S.cone k a 1 c)) h).trans (reindexHom_zero_cone ha)
   | succ n =>
     refine ChainComplex.of_exactAt_succ _ _ (S.precyclic k).barBoundary_comp_barBoundary n
@@ -465,8 +480,7 @@ theorem inclusionHom_comp_permutationAugmentation (n : ℕ) :
 @[reassoc (attr := simp)]
 theorem hochschildBoundary_zero_comp_permutationAugmentation :
     (S.precyclic k).hochschildBoundary 0 ≫ permutationAugmentation k G (S.carrier 1) = 0 := by
-  simp [PrecyclicObject.hochschildBoundary_def, Fin.sum_univ_two, precyclic_δ,
-    Preadditive.add_comp]
+  simp [PrecyclicObject.hochschildBoundary_def, Fin.sum_univ_two, Preadditive.add_comp]
 
 /-- The bar boundary on the words of length `2` deletes the first entry, so it preserves the
 coefficient sum. -/
@@ -474,7 +488,7 @@ coefficient sum. -/
 theorem barBoundary_zero_comp_permutationAugmentation :
     (S.precyclic k).barBoundary 0 ≫ permutationAugmentation k G (S.carrier 1) =
       permutationAugmentation k G (S.carrier 2) := by
-  simp [PrecyclicObject.barBoundary_def, precyclic_δ]
+  simp [PrecyclicObject.barBoundary_def]
 
 /-- The augmentation of a system of configurations, sending every point to `1`, as a chain map from
 its Hochschild complex to `k` placed in degree `0`. -/
@@ -526,10 +540,7 @@ instance quasiIso_εToSingle₀ [S.HasCommonExtensions] : QuasiIso (S.εToSingle
   refine ⟨S.cone k a 1 c, ?_⟩
   have h₁ := reindexHom_succ_cone ha 0
   rw [reindexHom_carrier_zero (Classical.arbitrary _), hc, single_zero, map_zero] at h₁
-  simp only [PrecyclicObject.hochschildBoundary_def, precyclic_δ, Rep.sum_hom, Rep.zsmul_hom,
-    Pi.smul_apply, Representation.IntertwiningMap.sum_apply,
-    Representation.IntertwiningMap.coe_zsmul]
-  rw [Fin.sum_univ_succ, Fin.sum_univ_one]
+  rw [hochschildBoundary_hom_apply, Fin.sum_univ_succ, Fin.sum_univ_one]
   simpa [reindexHom_zero_cone ha] using h₁
 
 /-- The inclusion of the Hochschild complex of a system of configurations with common extensions in
