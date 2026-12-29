@@ -9,10 +9,10 @@ public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.BrownModel.BaseChange
 public import TauCeti.Geometry.Manifold.Morse.DG.Coefficients
 public import TauCeti.Geometry.Manifold.Morse.DG.Fibration
 public import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Representing
+import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Components
 import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Levels
 import TauCeti.Geometry.Manifold.Morse.DG.CriticalLevel.Representing
 import TauCeti.Geometry.Manifold.Morse.Stable.Existence
-import TauCeti.Geometry.Manifold.Topology
 import TauCeti.Topology.Homotopy.Extension.Finite
 
 /-!
@@ -61,8 +61,8 @@ the two spectral sequences from `E²` on, which is not claimed to be induced by 
   evaluations of its chains in the path space of `Y` form a Brown model
   (`TauCeti.IsAdaptedPseudoGradient.morseBrownModel`).
 * The space `Y` is path connected, since `f` has a critical point in every path component of `M`
-  (`TauCeti.pathConnectedSpace_of_forall_criticalPoints_eq`), so the fibration comparison of this
-  model is a quasi-isomorphism.
+  (`TauCeti.pathConnectedSpace_of_forall_criticalPoints_joined`), so the fibration comparison of
+  this model is a quasi-isomorphism.
 
 In homology, the comparison induces the isomorphism
 `TauCeti.IsAdaptedPseudoGradient.dgMorseFibrationHomologyIso` of the given Brown model. When `p` has
@@ -86,11 +86,6 @@ on which the loops act through `Φ`. So the latter is the homology of `Z` too
   `TauCeti.IsAdaptedPseudoGradient`: naturality of the chain map in maps over `Y`.
 * `homologyMap_dgMorseComplexFunctor_map_dgMorseFibrationHomologyIso_hom`, in the namespace
   `TauCeti.IsAdaptedPseudoGradient`: naturality of the isomorphism in maps over `Y`.
-* `TauCeti.exists_mem_criticalPoints_joined`: every path component of a compact boundaryless
-  manifold contains a critical point of any function.
-* `TauCeti.pathConnectedSpace_of_forall_criticalPoints_eq`: a space is path connected if a map from
-  a compact boundaryless manifold meets every path component and sends the critical points of some
-  function to one point.
 * `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.exists_brownModel_cocycle_eq`: the Barraud–Cornea
   cocycle of a representing chain system is the cocycle of a Brown model.
 * `exists_quasiIso_dgMorseComplex_naturality`, in the namespace
@@ -158,6 +153,15 @@ def dgMorseFibrationComparison (p : C(Z, Y)) :
     (fibrationLocalSystem R p y₀).isDGRightModule).hom ≫
       (N.copy _ hN).projFibrationComparisonCochainMap p
 
+/-- The fibration comparison of the DG Morse complex is the identification of the DG Morse complex
+with the row-finite twisted complex followed by the fibration comparison of the Brown model. -/
+theorem dgMorseFibrationComparison_def (p : C(Z, Y)) :
+    hX.dgMorseFibrationComparison hf hdense hθ hc hN p =
+      ((hX.barraudCorneaCocycle hf hdense hθ hc S).twistedCochainComplexIsoToRowFinite
+        (fibrationLocalSystem R p y₀).isDGRightModule).hom ≫
+          (N.copy _ hN).projFibrationComparisonCochainMap p :=
+  (rfl)
+
 /-- The fibration comparison of the DG Morse complex is a quasi-isomorphism when that of the Brown
 model is, as it is over a path-connected `Y` when the spaces and the ring lie in `Type`
 (`TauCeti.BrownModel.quasiIso_projFibrationComparisonCochainMap_of_pathConnectedSpace`). -/
@@ -188,8 +192,7 @@ theorem dgMorseComplexFunctor_map_comp_dgMorseFibrationComparison {p : C(Z, Y)} 
       (fibrationLocalSystem R p y₀).isDGRightModule (fibrationLocalSystem R q y₀).isDGRightModule
       (fibrationLocalSystemMap R l hl)
   have h₂ := (N.copy _ hN).coefficientCochainComplexMap_comp_projFibrationComparisonCochainMap l hl
-  exact (Category.assoc _ _ _).symm.trans <| (eq_whisker h₁.symm _).trans <|
-    (Category.assoc _ _ _).trans <| (whisker_eq _ h₂).trans (Category.assoc _ _ _).symm
+  exact ((CommSq.mk h₁.symm).vert_comp (CommSq.mk h₂)).w
 
 /-- **The fibration isomorphism of DG Morse homology**, for a Brown model `N` whose cocycle is the
 Barraud–Cornea cocycle of the chain system `S`, such as
@@ -227,7 +230,7 @@ theorem dgMorseFibrationHomologyIso_hom_eq_homologyMap (p : C(Z, Y))
         (((normalizedCubicalChainComplex R).obj (TopCat.of Z)).extendHomologyIso
           ComplexShape.embeddingDownNat rfl).hom := by
   rw [dgMorseFibrationHomologyIso_hom, BrownModel.fibrationHomologyIsoOfCocycleEq_hom]
-  exact (Category.assoc _ _ _).symm.trans (eq_whisker (homologyMap_comp _ _ _).symm _)
+  exact (homologyMap_comp_assoc _ _ _ _).symm
 
 /-- **Naturality of the fibration isomorphism in maps over `Y`.** For a map `l : Z → W` over `Y`,
 from `p` to `q`, the map of DG Morse homology induced by the morphism of DG local systems of `l`
@@ -242,15 +245,11 @@ theorem homologyMap_dgMorseComplexFunctor_map_dgMorseFibrationHomologyIso_hom {p
         (hX.dgMorseFibrationHomologyIso hf hdense hθ hc hN q n).hom =
       (hX.dgMorseFibrationHomologyIso hf hdense hθ hc hN p n).hom ≫
         homologyMap ((normalizedCubicalChainComplex R).map (TopCat.ofHom l)) n := by
-  have h₁ := (homologyMap_comp _ _ (-(n : ℤ))).symm.trans <|
-    (congrArg (homologyMap · (-(n : ℤ))) <|
-      hX.dgMorseComplexFunctor_map_comp_dgMorseFibrationComparison hf hdense hθ hc hN l hl).trans
-        (homologyMap_comp _ _ _)
+  have h₁ := (CommSq.mk (hX.dgMorseComplexFunctor_map_comp_dgMorseFibrationComparison hf hdense
+    hθ hc hN l hl)).map (homologyFunctor (ModuleCat R) _ (-(n : ℤ)))
   rw [dgMorseFibrationHomologyIso_hom_eq_homologyMap,
     dgMorseFibrationHomologyIso_hom_eq_homologyMap]
-  exact (Category.assoc _ _ _).symm.trans <| (eq_whisker h₁ _).trans <|
-    (Category.assoc _ _ _).trans <|
-      (whisker_eq _ (extendHomologyIso_hom_naturality ..)).trans (Category.assoc _ _ _).symm
+  exact (h₁.vert_comp (CommSq.mk (extendHomologyIso_hom_naturality ..))).w
 
 /-- **The fibration isomorphism for a transitive lifting function.** Let `Φ` be a transitive Moore
 lifting function for `p : Z → Y`, so that the Moore loops at `y₀` act on the fibre `p⁻¹(y₀)`. The DG
@@ -294,36 +293,6 @@ end BrownModel
 end IsAdaptedPseudoGradient
 
 /-! ### The fibration theorem -/
-
-/-- Every path component of a compact boundaryless manifold `M` contains a critical point of any
-function `f : M → ℝ`: it is itself a compact manifold, being open and closed in `M`
-(`TauCeti.criticalPoints_nonempty`). -/
-theorem exists_mem_criticalPoints_joined {E H M : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
-    [TopologicalSpace M] [ChartedSpace H M] [CompactSpace M] (f : M → ℝ) (x : M) :
-    ∃ m ∈ criticalPoints I f, Joined x m := by
-  have := I.locallyPathConnectedSpace_of_chartedSpace M
-  let U : TopologicalSpace.Opens M := ⟨pathComponent x, .pathComponent x⟩
-  have : Nonempty U := ⟨x, mem_pathComponent_self x⟩
-  have : CompactSpace U := isCompact_iff_compactSpace.1 (IsClosed.pathComponent x).isCompact
-  obtain ⟨m, hm⟩ := criticalPoints_nonempty (I := I) (f := (f ∘ Subtype.val : U → ℝ))
-  exact ⟨m, mem_criticalPoints_comp_subtypeVal.1 hm, m.property⟩
-
-/-- Let `θ` be a map out of a compact boundaryless manifold `M` which meets every path component of
-`Y` and sends all the critical points of a function `f` on `M` to one point `y₀`. Then `Y` is path
-connected, since every path component of `M` contains a critical point of `f`
-(`TauCeti.exists_mem_criticalPoints_joined`). -/
-theorem pathConnectedSpace_of_forall_criticalPoints_eq {E H M Y : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
-    [TopologicalSpace M] [ChartedSpace H M] [CompactSpace M] {f : M → ℝ}
-    [TopologicalSpace Y] {θ : C(M, Y)} {y₀ : Y}
-    (hθ : ∀ x : criticalPoints I f, θ x = y₀) (hY : ∀ y, ∃ x, Joined (θ x) y) :
-    PathConnectedSpace Y := by
-  have key (y : Y) : Joined y₀ y := by
-    obtain ⟨x, hx⟩ := hY y
-    obtain ⟨m, hm, hxm⟩ := exists_mem_criticalPoints_joined (I := I) f x
-    exact hθ ⟨m, hm⟩ ▸ (hxm.map θ.continuous).symm.trans hx
-  exact ⟨⟨y₀⟩, fun y z ↦ (key y).symm.trans (key z)⟩
 
 namespace IsAdaptedPseudoGradient
 
@@ -387,7 +356,8 @@ theorem exists_quasiIso_dgMorseComplex_naturality
             Ψ W q =
           Ψ Z p ≫ extendMap ((normalizedCubicalChainComplex k).map (TopCat.ofHom l))
             ComplexShape.embeddingDownNat := by
-  have := pathConnectedSpace_of_forall_criticalPoints_eq hθ hθw.exists_joined
+  have := pathConnectedSpace_of_forall_criticalPoints_joined (y₀ := y₀) (fun x ↦ by rw [hθ x])
+    hθw.exists_joined
   obtain ⟨N, hN⟩ := h.exists_brownModel_cocycle_eq hf hdense hθ hc hS hθw Unit
   exact ⟨fun _ _ p ↦ hX.dgMorseFibrationComparison hf hdense hθ hc hN p, fun _ _ _ ↦ inferInstance,
     fun _ _ _ _ _ _ l hl ↦

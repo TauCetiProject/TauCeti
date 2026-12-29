@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Homology.DG.Twisted.SpectralSequence
 public import TauCeti.Geometry.Manifold.Morse.DG.Fibration.Homology
 import TauCeti.Algebra.Homology.DG.Twisted.SpectralSequence.RowFinite
 import TauCeti.AlgebraicTopology.DGLocalSystem.Path.BrownModel.SpectralSequence.PathConnected
+import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Components
 
 /-!
 # The index spectral sequence of the DG Morse complex is the Serre spectral sequence
@@ -98,7 +99,8 @@ theorem exists_forall_isIso_hom_arbitraryBaseSerreSpectralSequence
         (fibrationLocalSystem k p y₀).differential (fibrationLocalSystem k p y₀).isDGRightModule ⟶
       (TopCat.ofHom p).arbitraryBaseSerreSpectralSequence k,
       ∀ (r : ℤ) (hr : 3 ≤ r), IsIso (φ.hom r) := by
-  have := pathConnectedSpace_of_forall_criticalPoints_eq hθ hθw.exists_joined
+  have := pathConnectedSpace_of_forall_criticalPoints_joined (y₀ := y₀) (fun x ↦ by rw [hθ x])
+    hθw.exists_joined
   obtain ⟨N, hN⟩ := h.exists_brownModel_cocycle_eq hf hdense hθ hc hS hθw Unit
   -- The cocycle of `N` is the row-finite form of the Barraud–Cornea cocycle.
   have key : ∀ m, N.cocycle = m → ∀ hm, ∃ φ : m.indexSpectralSequence
