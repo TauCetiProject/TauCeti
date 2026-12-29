@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Finiteness.Basic
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.LocallyFree
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.Pushforward.Basic
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Stalk
@@ -39,6 +40,8 @@ similarly pairs local generators on a common refinement, mirroring
   type is of finite type.
 * `SheafOfModules.isFiniteType_iff_exists_span_germ_eq_top`: on a topological space, finite type
   means that near every point the stalks are spanned by the germs of finitely many sections.
+* `SheafOfModules.finite_stalk_of_isFiniteType`: the stalks of a sheaf of modules of finite type are
+  finitely generated.
 -/
 
 public section
@@ -157,6 +160,14 @@ theorem isFiniteType_iff_exists_span_germ_eq_top :
     exact ⟨Y i, hi, n, s, (locallyGenerates_iff_forall_span_germ_eq_top s).mp hs⟩
   · obtain ⟨U, hx, n, s, hs⟩ := h x
     exact ⟨U, hx, _, inferInstance, s, hs⟩
+
+variable (M) in
+/-- The stalks of a sheaf of modules of finite type are finitely generated. -/
+theorem finite_stalk_of_isFiniteType [hM : M.IsFiniteType] (x : X) :
+    Module.Finite ↑(TopCat.Presheaf.stalk (C := CommRingCat.{u}) R.obj x)
+      ↑(TopCat.Presheaf.stalk M.val.presheaf x) :=
+  let ⟨_, hx, _, _, hs⟩ := isFiniteType_iff_exists_span_germ_eq_top.mp hM x
+  ⟨hs x hx ▸ Submodule.fg_span (Set.finite_range _)⟩
 
 end Stalks
 

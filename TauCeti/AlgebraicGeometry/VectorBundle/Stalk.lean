@@ -104,7 +104,8 @@ stalk of the underlying presheaf of modules. -/
 /-- The stalk of a finite locally free sheaf is a finitely generated module over the local
 ring. -/
 instance finite_stalk : Module.Finite (X.presheaf.stalk x) (E.obj.presheaf.stalk x) :=
-  SheafOfModules.finite_stalk_of_isFiniteLocallyFree (R := X.sheaf) E.property x
+  have : E.obj.IsFinitePresentation := E.property.2
+  E.obj.finite_stalk x
 
 /-- The stalk of a finite locally free sheaf is a free module over the local ring. -/
 instance free_stalk : Module.Free (X.presheaf.stalk x) (E.obj.presheaf.stalk x) :=
