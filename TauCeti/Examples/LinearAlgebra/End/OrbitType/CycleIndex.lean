@@ -17,8 +17,8 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Card
 These are checks of the cycle index `Module.End.cycleIndex` against direct counts, over a field with
 `q` elements.
 
-* For `1 × 1` matrices it is `∑ a, t (X - a) (1) / (q - 1)`: the matrix `a` has the single part `1`
-  at `X - a`.
+* For `1 × 1` matrices, and weights that are `1` at the empty partition, it is
+  `∑ a, t (X - a) (1) / (q - 1)`: the matrix `a` has the single part `1` at `X - a`.
 * The weights that are `0` at the nonempty partitions of `X`, and `1` otherwise, select the
   invertible endomorphisms, so the cycle index is `1`.
 * With all weights `1`, the cycle index of the `2 × 2` matrices over the field with two elements is
@@ -33,7 +33,8 @@ open Module Module.End TauCeti.Polynomial
 
 variable {K A : Type*} [Field K] [CommSemiring A] [Algebra ℚ A]
 
-/-- The cycle index of the `1 × 1` matrices is `∑ a, t (X - a) (1) / (q - 1)`. -/
+/-- For weights that are `1` at the empty partition, the cycle index of the `1 × 1` matrices is
+`∑ a, t (X - a) (1) / (q - 1)`. -/
 theorem cycleIndex_fin_one [Finite K] {t : MonicIrreducible K → (Σ m : ℕ, m.Partition) → A}
     (ht : ∀ f μ, μ.1 = 0 → t f μ = 1) :
     cycleIndex K (Fin 1 → K) t =

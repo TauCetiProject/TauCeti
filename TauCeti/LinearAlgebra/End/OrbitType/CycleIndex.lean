@@ -27,8 +27,9 @@ of all endomorphisms of `V`, divided by the order of `GL(V)`. For a finite field
 many endomorphisms there are of each orbit type, as the cycle index of the symmetric group records
 how many permutations there are of each cycle type.
 
-Kung's cycle index theorem (`Module.End.hasProd_cycleIndex`) says that the generating function of
-the cycle indices `Zₙ` of the spaces `Kⁿ` is a product over the monic irreducible polynomials:
+Kung's cycle index theorem (`Module.End.hasProd_cycleIndex`) is about a finite field `K` and weights
+that are `1` at the empty partition, `t f ∅ = 1` for all `f`. It says that the generating function
+of the cycle indices `Zₙ` of the spaces `Kⁿ` is a product over the monic irreducible polynomials:
 
 `∑ n, Zₙ * X ^ n = ∏ f, ∑ μ, t f μ / c_f(μ) * X ^ (|μ| * deg f)`,
 
@@ -51,8 +52,8 @@ or diagonalizable ones.
 * `Module.End.cycleIndex_eq_finsum_partition`: the class form of the cycle index, a sum over the
   orbit types.
 * `Module.End.hasProd_cycleIndex`: the cycle index theorem.
-* `Module.End.aeval_universalCycleIndex`: every cycle index is a specialization of the universal
-  one.
+* `Module.End.aeval_universalCycleIndex`: every cycle index whose weights are `1` at the empty
+  partition is a specialization of the universal one.
 
 ## References
 
@@ -107,7 +108,8 @@ theorem cycleMonomial_one (g : End K V) :
     g.cycleMonomial (fun _ _ ↦ 1 : MonicIrreducible K → (Σ m : ℕ, m.Partition) → M) = 1 :=
   finprod_one
 
-/-- A homomorphism maps a cycle monomial to the cycle monomial for the images of the weights. -/
+/-- If the weights are `1` at the empty partition, then a homomorphism maps a cycle monomial to the
+cycle monomial for the images of the weights. -/
 theorem map_cycleMonomial [FiniteDimensional K V] {N F : Type*} [CommMonoid N] [FunLike F M N]
     [MonoidHomClass F M N] (φ : F) (g : End K V)
     {t : MonicIrreducible K → (Σ m : ℕ, m.Partition) → M} (ht : ∀ f μ, μ.1 = 0 → t f μ = 1) :
@@ -220,7 +222,8 @@ theorem universalCycleIndex_def :
 
 variable [Finite K] [FiniteDimensional K V]
 
-/-- An algebra homomorphism maps a cycle index to the cycle index for the images of the weights. -/
+/-- If the weights are `1` at the empty partition, then an algebra homomorphism maps a cycle index
+to the cycle index for the images of the weights. -/
 theorem map_cycleIndex {B F : Type*} [CommSemiring B] [Algebra ℚ B] [FunLike F A B]
     [AlgHomClass F ℚ A B] (φ : F) {t : MonicIrreducible K → (Σ m : ℕ, m.Partition) → A}
     (ht : ∀ f μ, μ.1 = 0 → t f μ = 1) :
