@@ -146,8 +146,7 @@ theorem eventually_exists_mem_inner_add_eq_neg_mvfderiv [T2Space M]
   refine eventually_exists_mem_inner_eq_neg_mvfderiv hf hgX (hX.add_clm_apply_param hW)
     (p₀ := 0) (by ext x; simp) hK.isClosed (fun w x hx ↦ ?_)
     (eventually_forall_mvfderiv_add_lt_zero hf hX hW hK fun y hy ↦ hneg y (hKU hy)) h𝒲
-  rw [hWK x hx]
-  exact add_zero (X x)
+  rw [hWK x hx, zero_apply, add_zero]
 
 variable [CompactSpace M] [T2Space M]
 

@@ -106,6 +106,8 @@ theorem exists_isImmersion_range_eq_stableSet (hp : IsManifoldNondegenerateCriti
       (neg_eq_zero.2 (mgradient_eq_zero_iff.2 hcrit)) fun v hv ↦ by
         rw [vectorFieldChartDerivative_neg, criticalHessian_neg]
         refine (hpos v _ hv rfl).trans_eq ?_
+        -- `rw [map_neg]` and `simp` cannot rewrite here: the argument `D v` has type `E`, while
+        -- the Hessian expects `TangentSpace I p`, so `map_neg` is applied to the Hessian directly.
         exact ((neg_neg _).symm.trans (congrArg (fun L : E →L[ℝ] ℝ ↦ -L v)
           (map_neg (criticalHessian I f p) _).symm))
   refine ⟨ι, hι, hinj, h0, hr.trans (Set.ext fun y ↦ ?_)⟩

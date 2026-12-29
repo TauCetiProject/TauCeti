@@ -242,22 +242,13 @@ theorem isOpen_chartCkTopology_setOf_forall_span_negGradientFlow_eq_top {p q : M
         ∀ y, (∀ t ≤ a, φ t y ∈ A) → (∀ t ≥ b, φ t y ∈ B) →
           Submodule.span ℝ (mtangentConeAt I (φ.unstableSet p) y) ⊔
             Submodule.span ℝ (mtangentConeAt I (φ.stableSet q) y) = ⊤} := by
-  have : IsManifold I 1 M := .of_le (n := ∞) (by simp)
-  let e (x₀ : M) := trivializationAt (symmetricBilinearMaps ℝ E ℝ)
-    (fun x : M ↦ symmetricBilinearMaps ℝ (TangentSpace I x) ℝ) x₀
-  let U (x₀ : M) : Opens M := ⟨(e x₀).baseSet, (e x₀).open_baseSet⟩
-  have hU (x₀ : M) : (U x₀ : Set M) ⊆ (e x₀).baseSet := subset_rfl
-  have hcover (x : M) : ∃ i, x ∈ U i := ⟨x, mem_baseSet_trivializationAt _ _ x⟩
-  let := chartCkTopology (I := I) (M := M) k
-  let := frameTopology I (1 : ℕ∞) e U hU
-  have h := (isOpen_frameTopology_setOf_forall_span_negGradientFlow_eq_top hf (k := 1) le_rfl
-    e U hU hcover hp hq hA hB hAp hBq a b).preimage
-      (continuous_ofLE_chartCkTopology hk e U hU hcover)
-  convert h using 1
-  ext g
-  -- Both sides are the same predicate, of the flows of `g` and of `g.ofLE`, which agree.
-  rw [mem_ofPred_eq, ← g.negGradientFlow_ofLE hf le_rfl (by simp)]
-  rfl
+  have : IsManifold I 2 M := .of_le (n := ∞) (by simp)
+  simpa only [negGradientFlow_ofLE] using isOpen_chartCkTopology_of_forall_isOpen hk
+    (P := fun g ↦ let φ := g.negGradientFlow le_rfl hf
+      ∀ y, (∀ t ≤ a, φ t y ∈ A) → (∀ t ≥ b, φ t y ∈ B) →
+        Submodule.span ℝ (mtangentConeAt I (φ.unstableSet p) y) ⊔
+          Submodule.span ℝ (mtangentConeAt I (φ.stableSet q) y) = ⊤)
+    fun _ hg ↦ isOpen_setOf_forall_span_family hf hp hq hA hB hAp hBq a b hg
 
 /-- **The smooth Morse–Smale metrics form a `Gδ` set.** Let `f` be a `C²` function with
 nondegenerate critical points on a compact boundaryless manifold. The smooth metrics for which the

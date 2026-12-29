@@ -10,10 +10,11 @@ public import TauCeti.Geometry.Manifold.IntegralCurve.GlobalFlow
 public import TauCeti.Geometry.Manifold.TangentCone.Basic
 import TauCeti.Dynamics.Flow.Lyapunov
 import TauCeti.Geometry.Manifold.Flow.Complete
-import TauCeti.Geometry.Manifold.Flow.Locality
 import TauCeti.Geometry.Manifold.Flow.Parametric
 import TauCeti.Geometry.Manifold.Flow.ShiftPerturbation
 import TauCeti.Geometry.Manifold.Flow.StableTransversality
+import TauCeti.Geometry.Manifold.IntegralCurve.GlobalFlow.Locality
+import TauCeti.Geometry.Manifold.MFDeriv.Prod
 import TauCeti.Geometry.Manifold.Sard.Transversality.Basic
 import TauCeti.Topology.Order.Compact
 
@@ -39,14 +40,13 @@ the parameter and the time at all points of the level `c`
 (`ContMDiff.exists_forall_surjective_mfderiv_flowOf_add`). The unstable set of `p` near the level
 `c` is not changed by the perturbation, since its backward orbits lie above the support, and
 neither is the stable set of `q` below the level `b`
-(`TauCeti.mem_unstableSet_globalFlow_iff_of_eqOn`, `TauCeti.mem_stableSet_globalFlow_iff_of_eqOn`).
+(`TauCeti.mem_unstableSet_globalFlow_iff_of_eqOn`, `TauCeti.mem_stableSet_globalFlow_iff_of_eqOn` in
+`TauCeti.Geometry.Manifold.IntegralCurve.GlobalFlow.Locality`).
 By parametric transversality there are parameters `w` near `0` and times `t` near `1` for which the
 time-`t` map of `X + W · w` carries the first transversally to the second.
 
 ## Main results
 
-* `TauCeti.mem_stableSet_globalFlow_iff_of_eqOn`, `TauCeti.mem_unstableSet_globalFlow_iff_of_eqOn`:
-  whether a point lies in a stable or unstable set depends only on the field along its orbit.
 * `TauCeti.exists_frequently_span_unstableSet_sup_span_stableSet_eq_top`: a finite-dimensional
   family of perturbations supported near a level, which makes an unstable and a stable set
   transverse for parameters arbitrarily near `0`.
@@ -71,48 +71,6 @@ namespace TauCeti
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
-
-section Locality
-
-variable [CompleteSpace E] [T2Space M] [IsManifold I 1 M] [BoundarylessManifold I M]
-  {X Y : (x : M) → TangentSpace I x} (hX : CMDiff 1 (T% X)) (hY : CMDiff 1 (T% Y))
-  (hcX : IsCompleteVectorField X) (hcY : IsCompleteVectorField Y) {O : Set M} {p y : M}
-
-include hX hY hcX hcY
-
-/-- Two complete `C¹` fields which agree on an open set `O` have the same time-`t` map at `y` if the
-orbit of `y` for one of them stays in `O` at the times between `0` and `t`. -/
-private theorem globalFlow_apply_eq_of_eqOn (hO : IsOpen O) (hXY : EqOn Y X O) {t : ℝ}
-    (hy : ∀ s ∈ uIcc 0 t, globalFlow X hX hcX s y ∈ O) :
-    globalFlow Y hY hcY t y = globalFlow X hX hcX t y := by
-  have h := (hX.contMDiffOn (s := O)).flowOf_eq_of_eqOn hO hXY (hcX.mem_flowDomain t y)
-    fun s hs ↦ by
-      rw [flowOf_eq_globalFlow hX hcX]
-      exact hy s hs
-  rw [← flowOf_eq_globalFlow hX hcX, ← flowOf_eq_globalFlow hY hcY]
-  exact h.2
-
-/-- **The stable set depends only on the field along the orbits.** If two complete `C¹` fields agree
-on an open set containing the forward orbit of `y` for one of them, then `y` lies in the stable set
-of a point `p` for both of them or for neither. -/
-theorem mem_stableSet_globalFlow_iff_of_eqOn (hO : IsOpen O) (hXY : EqOn Y X O)
-    (hy : ∀ t, 0 ≤ t → globalFlow X hX hcX t y ∈ O) :
-    y ∈ (globalFlow Y hY hcY).stableSet p ↔ y ∈ (globalFlow X hX hcX).stableSet p := by
-  rw [Flow.mem_stableSet, Flow.mem_stableSet]
-  exact tendsto_congr' ((eventually_ge_atTop 0).mono fun t ht ↦
-    globalFlow_apply_eq_of_eqOn hX hY hcX hcY hO hXY fun s hs ↦ hy s (uIcc_of_le ht ▸ hs).1)
-
-/-- **The unstable set depends only on the field along the orbits.** If two complete `C¹` fields
-agree on an open set containing the backward orbit of `y` for one of them, then `y` lies in the
-unstable set of a point `p` for both of them or for neither. -/
-theorem mem_unstableSet_globalFlow_iff_of_eqOn (hO : IsOpen O) (hXY : EqOn Y X O)
-    (hy : ∀ t, t ≤ 0 → globalFlow X hX hcX t y ∈ O) :
-    y ∈ (globalFlow Y hY hcY).unstableSet p ↔ y ∈ (globalFlow X hX hcX).unstableSet p := by
-  rw [Flow.mem_unstableSet, Flow.mem_unstableSet]
-  exact tendsto_congr' ((eventually_le_atBot 0).mono fun t ht ↦
-    globalFlow_apply_eq_of_eqOn hX hY hcX hcY hO hXY fun s hs ↦ hy s (uIcc_of_ge ht ▸ hs).2)
-
-end Locality
 
 section Level
 
@@ -312,17 +270,20 @@ theorem exists_frequently_span_unstableSet_sup_span_stableSet_eq_top
       rw [hV0, flowOf_eq_globalFlow hX₁ hcX]
       exact (hs y hy).1, (hs y hy).2⟩
   refine frequently_iff.2 fun {V₀} hV₀ ↦ ?_
+  have hF := hΦ.comp (contMDiff_snd.prodMk (hιp.comp contMDiff_fst))
+  -- The family is transverse to `ιq`, since its derivative in the parameter is onto.
   obtain ⟨⟨w, t⟩, hwt, htrans⟩ := ContMDiff.exists_mem_forall_sup_range_mfderiv_eq_top
-    (F := fun z : P × ((Fin n → E) × ℝ) ↦ flowOf (V z.2.1) z.2.2 (ιp z.1))
-    (hΦ.comp (contMDiff_snd.prodMk (hιp.comp contMDiff_fst))) hιq
+    (F := fun z : P × ((Fin n → E) × ℝ) ↦ flowOf (V z.2.1) z.2.2 (ιp z.1)) hF hιq
     (WithTop.coe_le_coe.2 le_top) (isOpen_interior (s := B) |>.preimage hιp.continuous)
     (isOpen_interior (s := A ∩ Prod.fst ⁻¹' V₀))
     ⟨(0, 1), mem_interior_iff_mem_nhds.2 (inter_mem hA (continuousAt_fst.preimage_mem_nhds hV₀))⟩
-    fun u hu z hz ↦ (hAB z (interior_subset hz).1 _ (interior_subset hu)).2
+    fun u hu z hz _ _ ↦ top_unique <| le_sup_of_le_left fun v _ ↦ by
+      obtain ⟨r, rfl⟩ := (hAB z (interior_subset hz).1 _ (interior_subset hu)).2 v
+      exact ⟨(0, r), MDifferentiableAt.mfderiv_uncurry_apply_zero_mk
+        (f := fun u r ↦ flowOf (V r.1) r.2 (ιp u)) ((hF _).mdifferentiableAt (by simp)) r⟩
   refine ⟨w, (interior_subset hwt).2, fun hY hcY y hyp hyq ↦ ?_⟩
   have heq (x : M) (hx : x ∉ K) : X x + W x w = X x := by
-    rw [hWK x hx]
-    exact add_zero (X x)
+    rw [hWK x hx, zero_apply, add_zero]
   refine span_unstableSet_sup_span_stableSet_eq_top_of_level (b := b) (t := t) hX₁ hY hcX hcY hf
     (Flow.antitone_apply_of_lt hlt) hc₁.2 hqc hcp ?_ ?_ hιp.continuous hιq.continuous hrp hrq
     ?_ ?_ hyp hyq
