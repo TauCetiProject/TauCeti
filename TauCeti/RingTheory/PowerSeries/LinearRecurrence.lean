@@ -23,7 +23,7 @@ the coefficient of `X ^ (n + d)` in this product. No condition on the coefficien
   `∑_{i ≤ d} Qᵢ f(n + d - i)`.
 * `PowerSeries.coeff_coe_mul_mk_eq_zero_iff`: the coefficients of `Q * ∑ f(n) Xⁿ` vanish from
   `X ^ d` on if and only if `f` satisfies the recurrence.
-* `PowerSeries.sum_coeff_mul_natCast_eq_zero`: a recurrence for a function on `ℤ` restricts to `ℕ`.
+* `TauCeti.sum_coeff_mul_natCast_eq_zero`: a recurrence for a function on `ℤ` restricts to `ℕ`.
 * `PowerSeries.degree_lt_iff_of_coe_mul_mk_eq`: if `Q * ∑ f(n) Xⁿ` is a polynomial `P`, then `P` has
   degree less than `d` if and only if `f` satisfies the recurrence.
 * `PowerSeries.exists_coe_mul_mk_eq_iff`: `Q * ∑ f(n) Xⁿ` is a polynomial of degree less than `d` if
@@ -51,6 +51,19 @@ public section
 open Finset
 open scoped Polynomial
 
+namespace TauCeti
+
+/-- If a function `f` on `ℤ` satisfies the recurrence `∑_{i ≤ d} Qᵢ f(n + d - i) = 0` at every
+natural number `n`, with the subtraction in `ℤ`, then the restriction of `f` to `ℕ` satisfies it,
+with the subtraction in `ℕ`. -/
+theorem sum_coeff_mul_natCast_eq_zero {R : Type*} [Semiring R] {Q : R[X]} {d : ℕ} {f : ℤ → R}
+    (hf : ∀ n : ℕ, ∑ i ∈ range (d + 1), Q.coeff i * f (n + d - i) = 0) (n : ℕ) :
+    ∑ i ∈ range (d + 1), Q.coeff i * f (n + d - i : ℕ) = 0 := by
+  rw [← hf n]
+  exact sum_congr rfl fun i hi ↦ by rw [Nat.cast_sub (by grind), Nat.cast_add]
+
+end TauCeti
+
 namespace PowerSeries
 
 variable {R : Type*}
@@ -75,15 +88,6 @@ theorem coeff_coe_mul_mk_eq_zero_iff {Q : R[X]} {d : ℕ} (hQ : Q.natDegree ≤ 
   simp_rw [← coeff_add_coe_mul_mk hQ]
   exact ⟨fun h n ↦ h _ (Nat.le_add_left d n), fun h m hm ↦ by
     simpa [Nat.sub_add_cancel hm] using h (m - d)⟩
-
-/-- If a function `f` on `ℤ` satisfies the recurrence `∑_{i ≤ d} Qᵢ f(n + d - i) = 0` at every
-natural number `n`, with the subtraction in `ℤ`, then the restriction of `f` to `ℕ` satisfies it,
-with the subtraction in `ℕ`. -/
-theorem sum_coeff_mul_natCast_eq_zero {Q : R[X]} {d : ℕ} {f : ℤ → R}
-    (hf : ∀ n : ℕ, ∑ i ∈ range (d + 1), Q.coeff i * f (n + d - i) = 0) (n : ℕ) :
-    ∑ i ∈ range (d + 1), Q.coeff i * f (n + d - i : ℕ) = 0 := by
-  rw [← hf n]
-  exact sum_congr rfl fun i hi ↦ by rw [Nat.cast_sub (by grind), Nat.cast_add]
 
 /-- If `Q` is a polynomial of degree at most `d` and `Q * ∑ f(n) Xⁿ` is a polynomial `P`, then `P`
 has degree less than `d` if and only if `∑_{i ≤ d} Qᵢ f(n + d - i) = 0` for all `n`. -/

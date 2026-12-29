@@ -400,7 +400,7 @@ theorem isRational_mk_natCast_of_sum_coeff_mul_eq_zero {Q : K[X]} {d : ℕ} (hQ 
     (hQ0 : Q ≠ 0) {f : ℤ → K}
     (hf : ∀ n : ℕ, ∑ i ∈ Finset.range (d + 1), Q.coeff i * f (n + d - i) = 0) :
     IsRational (mk fun n : ℕ ↦ f n) :=
-  isRational_mk_of_sum_coeff_mul_eq_zero hQ hQ0 (sum_coeff_mul_natCast_eq_zero hf)
+  isRational_mk_of_sum_coeff_mul_eq_zero hQ hQ0 (TauCeti.sum_coeff_mul_natCast_eq_zero hf)
 
 /-- The inverse of a rational series over a field is rational. This includes the value `f⁻¹ = 0`
 for a series `f` with constant coefficient `0`. -/
