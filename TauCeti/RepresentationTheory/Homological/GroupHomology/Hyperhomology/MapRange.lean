@@ -28,8 +28,8 @@ augmentation suffices to pass from its hyperhomology to `H_n(G, k)`.
 
 * `MonoidHom.mem_range_groupHyperhomologyMap_of_groupHyperhomologyToCoinvariants_eq_zero`: the
   statement for the hyperhomology of arbitrary complexes of representations.
-* `TauCeti.configurationComplex.mem_range_groupHomologyMap_of_groupHomologyToCoinvariants_eq_zero`: the
-  statement for the homology of the groups, through complexes of ordered configurations.
+* `TauCeti.configurationComplex.mem_range_groupHomologyMap_of_groupHomologyToCoinvariants_eq_zero`:
+  the statement for the homology of the groups, through complexes of ordered configurations.
 
 ## References
 
@@ -141,7 +141,8 @@ injective words of length `p + 1`,
 * `H_n(G, C_1(P)) ⟶ H_n(H, C_1(X))` and `H_(n+1)(G, C_0(P)) ⟶ H_(n+1)(H, C_0(X))` are epimorphisms,
   and `H_n(G, C_0(P)) ⟶ H_n(H, C_0(X))` is a monomorphism. -/
 theorem mem_range_groupHomologyMap_of_groupHomologyToCoinvariants_eq_zero [Infinite X]
-    (i : P →ₑ[φ] X) (hi : Function.Injective i) {n : ℕ} (hrow : ∀ p q, p + q + 2 = n → Function.Exact
+    (i : P →ₑ[φ] X) (hi : Function.Injective i) {n : ℕ}
+    (hrow : ∀ p q, p + q + 2 = n → Function.Exact
       (homologyDifferential k H X (p + 3) (q + 1)).hom
       (homologyDifferential k H X (p + 2) (q + 1)).hom)
     (h₁ : Epi (groupHomology.map φ (configurationMap k 2 i hi) n))

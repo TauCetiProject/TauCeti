@@ -9,7 +9,7 @@ public import TauCeti.Algebra.Homology.SpectralSequence.Bicomplex.SecondPage
 public import TauCeti.RepresentationTheory.Homological.GroupHomology.Hyperhomology.Basic
 public import Mathlib.RepresentationTheory.Homological.GroupHomology.Functoriality
 import TauCeti.RepresentationTheory.Homological.GroupHomology.Functoriality
-import TauCeti.RepresentationTheory.Homological.GroupHomology.Naturality
+import TauCeti.RepresentationTheory.Homological.GroupHomology.Hyperhomology.Functoriality
 
 /-!
 # The first two pages of the spectral sequence of group hyperhomology
@@ -51,25 +51,6 @@ universe u
 variable {k G : Type u} [CommRing k] [Group G]
 
 namespace HomologicalComplex
-
-/-- The identification of the homology of the column `p` of the bicomplex computing group
-hyperhomology with the group homology of `C_p` is natural for the differentials of `C`. -/
-@[reassoc]
-lemma homologyMap_groupHyperhomologyBicomplex_d (C : ChainComplex (Rep.{u} k G) ℕ)
-    (p p' q : ℕ) :
-    homologyMap (C.groupHyperhomologyBicomplex.d p p') q ≫
-        (C.groupHyperhomologyBicomplexColumnHomologyIso p' q).hom =
-      (C.groupHyperhomologyBicomplexColumnHomologyIso p q).hom ≫
-        groupHomology.map (MonoidHom.id G) (C.d p p') q := by
-  have h : (groupHomology.inhomogeneousChainsIso (C.X p)).inv ≫
-      groupHomology.chainsMap (MonoidHom.id G) (C.d p p') =
-        (Rep.barComplex k G).coinvariantsTensorFunctor.map (C.d p p') ≫
-          (groupHomology.inhomogeneousChainsIso (C.X p')).inv := by
-    rw [Iso.inv_comp_eq, ← Category.assoc, Iso.eq_comp_inv]
-    exact TauCeti.groupHomology.inhomogeneousChainsIso_hom_naturality (C.d p p')
-  rw [groupHomology.map]
-  simp only [groupHyperhomologyBicomplexColumnHomologyIso_hom, groupHyperhomologyBicomplex_d,
-    ← homologyMap_comp, Category.assoc, Iso.inv_hom_id_assoc, h]
 
 /-- **The first differential of the spectral sequence of group hyperhomology.** Under the
 identifications `HomologicalComplex.groupHyperhomologySpectralSequenceFirstPageXIso` of the first
