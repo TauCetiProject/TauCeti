@@ -21,7 +21,7 @@ measure, then for every `ε > 0` there is an `x ∈ s` with `‖f x‖ < ε`. Th
 measurable (`MeasureTheory.MemLp.exists_mem_norm_lt_of_measure_eq_top`).
 
 Chebyshev's inequality normalized by the `Lᵖ` norm: if `0 < p < ∞` and `‖f‖_{Lᵖ}` is positive
-and finite, then `μ {x | c ‖f‖_{Lᵖ} ≤ ‖f x‖} ≤ c ^ (-p)` for every `c ∈ (0, ∞)`
+and finite, then `μ {x | c ‖f‖_{Lᵖ} ≤ ‖f x‖} ≤ c ^ (-p)` for every `c : ℝ≥0∞`
 (`MeasureTheory.meas_ge_mul_eLpNorm_le_inv_rpow`).
 -/
 
@@ -56,19 +56,16 @@ theorem MemLp.exists_mem_norm_lt_of_measure_eq_top {α E : Type*} [MeasurableSpa
 
 /-- **Chebyshev's inequality, normalized by the `Lᵖ` norm.** If `0 < p < ∞` and the `Lᵖ` norm of
 `f` is positive and finite, then the set where `‖f‖ₑ` is at least `c` times that norm has measure
-at most `c⁻¹ ^ p`, for every `c ∈ (0, ∞)`. -/
+at most `c⁻¹ ^ p`, for every `c : ℝ≥0∞`. -/
 theorem meas_ge_mul_eLpNorm_le_inv_rpow {α ε : Type*} [MeasurableSpace α] [TopologicalSpace ε]
     [ContinuousENorm ε] (μ : Measure α) {p : ℝ≥0∞} (hp_ne_zero : p ≠ 0) (hp_ne_top : p ≠ ∞)
-    {f : α → ε} (hf0 : eLpNorm f p μ ≠ 0) (hf : eLpNorm f p μ ≠ ∞) {c : ℝ≥0∞} (hc0 : c ≠ 0)
-    (hc : c ≠ ∞) :
-    μ {x | c * eLpNorm f p μ ≤ ‖f x‖ₑ} ≤ c⁻¹ ^ p.toReal :=
-  calc μ {x | c * eLpNorm f p μ ≤ ‖f x‖ₑ}
-      ≤ (c * eLpNorm f p μ)⁻¹ ^ p.toReal * eLpNorm f p μ ^ p.toReal :=
-        meas_ge_le_mul_pow_eLpNorm_eNorm μ hp_ne_zero hp_ne_top (mul_ne_zero hc0 hf0)
-          fun h ↦ absurd h (ENNReal.mul_ne_top hc hf)
-    _ = c⁻¹ ^ p.toReal := by
-        rw [← ENNReal.mul_rpow_of_nonneg _ _ ENNReal.toReal_nonneg,
-          ENNReal.mul_inv (.inl hc0) (.inl hc), mul_assoc, ENNReal.inv_mul_cancel hf0 hf,
-          mul_one]
+    {f : α → ε} (hf0 : eLpNorm f p μ ≠ 0) (hf : eLpNorm f p μ ≠ ∞) (c : ℝ≥0∞) :
+    μ {x | c * eLpNorm f p μ ≤ ‖f x‖ₑ} ≤ c⁻¹ ^ p.toReal := by
+  have h := mul_meas_ge_le_pow_eLpNorm' μ hp_ne_zero hp_ne_top (f := f) (c * eLpNorm f p μ)
+  rw [ENNReal.mul_rpow_of_nonneg _ _ ENNReal.toReal_nonneg, mul_comm (c ^ _), mul_assoc] at h
+  have hσ0 : eLpNorm f p μ ^ p.toReal ≠ 0 := (ENNReal.rpow_pos (pos_iff_ne_zero.2 hf0) hf).ne'
+  have hσ : eLpNorm f p μ ^ p.toReal ≠ ∞ := ENNReal.rpow_ne_top_of_nonneg ENNReal.toReal_nonneg hf
+  rw [ENNReal.inv_rpow, ENNReal.le_inv_iff_mul_le, mul_comm]
+  exact (ENNReal.mul_le_mul_iff_right hσ0 hσ).1 (by rwa [mul_one])
 
 end MeasureTheory

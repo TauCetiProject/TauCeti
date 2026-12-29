@@ -139,8 +139,7 @@ private theorem measure_compl_closedBall_mul_le (p : Seminorm ℝ E) {q : ℝ≥
             ← ENNReal.ofReal_mul hr.le]
           exact ENNReal.ofReal_le_ofReal hx.le
     _ ≤ (ENNReal.ofReal r)⁻¹ ^ q.toReal :=
-        meas_ge_mul_eLpNorm_le_inv_rpow μ hq hq' hσ0 hσ (ENNReal.ofReal_pos.2 hr).ne'
-          ENNReal.ofReal_ne_top
+        meas_ge_mul_eLpNorm_le_inv_rpow μ hq hq' hσ0 hσ (ENNReal.ofReal r)
     _ = ENNReal.ofReal (r ^ (-q.toReal)) := by
         rw [ENNReal.inv_rpow, ← ENNReal.rpow_neg, ENNReal.ofReal_rpow_of_pos hr]
 
