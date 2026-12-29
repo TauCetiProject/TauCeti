@@ -16,7 +16,9 @@ sums. Renaming the letters of words along a primitive-recursive map is an instan
 on a sum along maps depending primitive recursively on a parameter (`Sum.elim`) is primitive
 recursive, jointly in the parameter and the element of the sum (`Primrec₂.sumElim`). Selecting
 one of two paired values by the parity of a first component is primitive recursive
-(`Primrec.unpair_parity_select`), and so is `Bool.toNat` (`Primrec.bool_toNat`).
+(`Primrec.unpair_parity_select`), and so is `Bool.toNat` (`Primrec.bool_toNat`). Lexicographic
+comparison `Sum.Lex` on a sum is primitive recursive when the component relations are
+(`PrimrecRel.sum_lex`).
 -/
 
 public section
@@ -61,3 +63,26 @@ theorem sumElim {f : α → β → σ} {g : α → γ → σ} (hf : Primrec₂ f
   sumCasesOn snd (hf.comp (fst.comp fst) snd).to₂ (hg.comp (fst.comp fst) snd).to₂
 
 end Primrec₂
+
+namespace PrimrecRel
+
+/-- Lexicographic order `Sum.Lex r s` on `α ⊕ β` is primitive recursive when `r` and `s` are. -/
+theorem sum_lex {α β : Type*} [Primcodable α] [Primcodable β]
+    {r : α → α → Prop} {s : β → β → Prop} (hr : PrimrecRel r) (hs : PrimrecRel s) :
+    PrimrecRel (Sum.Lex r s) := by
+  let : DecidableRel r := Classical.decRel r
+  let : DecidableRel s := Classical.decRel s
+  have h1 : Primrec₂ fun (a : α) (y : α ⊕ β) =>
+      Sum.elim (fun a' => decide (r a a')) (fun _ => true) y :=
+    Primrec₂.sumElim hr.decide (Primrec.const true).to₂
+  have h2 : Primrec₂ fun (b : β) (y : α ⊕ β) =>
+      Sum.elim (fun _ => false) (fun b' => decide (s b b')) y :=
+    Primrec₂.sumElim (Primrec.const false).to₂ hs.decide
+  have hbool : Primrec₂ fun (x y : α ⊕ β) =>
+      Sum.elim (fun a => Sum.elim (fun a' => decide (r a a')) (fun _ => true) y)
+        (fun b => Sum.elim (fun _ => false) (fun b' => decide (s b b')) y) x :=
+    (Primrec₂.sumElim h1.swap h2.swap).swap
+  exact (Primrec.eq.comp hbool (Primrec.const true)).primrecRel.of_eq fun x y => by
+    rcases x with a | b <;> rcases y with a' | b' <;> simp
+
+end PrimrecRel

@@ -35,8 +35,9 @@ primitive recursive, the sum of a list are primitive recursive as well.
 
 Extracting `Fin n`-indexed tuples from lists with a default entry (`List.getD`), and `Fin.cons`,
 `Fin.snoc`, and `Fin.tail` on tuples are also primitive recursive. Ordered insertion
-(`Primrec.list_orderedInsert`) and lexicographic comparison (`PrimrecRel.list_lex`) are primitive
-recursive whenever the underlying comparison relation is.
+(`Primrec.list_orderedInsert`), insertion sort (`Primrec.list_insertionSort`), and lexicographic
+comparison (`PrimrecRel.list_lex`) are primitive recursive whenever the underlying comparison
+relation is.
 -/
 
 public section
@@ -143,6 +144,17 @@ theorem list_orderedInsert (r : α → α → Prop) [DecidableRel r] (hr : Primr
   induction l with
   | nil => simp [List.orderedInsert_nil]
   | cons b l ih => simp [List.orderedInsert_cons, ih]
+
+/-- Sorting a list with `List.insertionSort` is primitive recursive when the comparison relation
+is. -/
+theorem list_insertionSort (r : α → α → Prop) [DecidableRel r] (hr : PrimrecRel r) :
+    Primrec (List.insertionSort r) :=
+  (list_foldr .id (const [])
+    ((list_orderedInsert r hr).comp (fst.comp snd) (snd.comp snd)).to₂).of_eq fun l => by
+      dsimp only [id_eq]
+      induction l with
+      | nil => simp
+      | cons a l ih => simp [ih]
 
 end Primrec
 

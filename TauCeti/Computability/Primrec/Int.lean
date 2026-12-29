@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Computability.Primrec.Basic
+import TauCeti.Computability.Primrec.Basic
 
 /-!
 # Primitive-recursive integer arithmetic
@@ -68,24 +69,13 @@ theorem int_subNatNat : Primrec₂ Int.subNatNat :=
 
 /-- Addition on `ℤ` is primitive recursive. -/
 theorem int_add : Primrec₂ ((· + ·) : ℤ → ℤ → ℤ) := by
-  have h1 : Primrec₂ fun (m : ℕ) (n : ℕ ⊕ ℕ) =>
-      Sum.elim (fun k => ((m + k : ℕ) : ℤ)) (fun k => Int.subNatNat m (k + 1)) n :=
-    sumCasesOn snd
-      (int_natCast.comp (nat_add.comp (fst.comp fst) snd)).to₂
-      (int_subNatNat.comp (fst.comp fst) (succ.comp snd)).to₂
-  have h2 : Primrec₂ fun (m : ℕ) (n : ℕ ⊕ ℕ) =>
-      Sum.elim (fun k => Int.subNatNat k (m + 1)) (fun k => Int.negSucc (m + k + 1)) n :=
-    sumCasesOn snd
-      (int_subNatNat.comp snd (succ.comp (fst.comp fst))).to₂
-      (int_negSucc.comp (succ.comp (nat_add.comp (fst.comp fst) snd))).to₂
-  have h : Primrec₂ fun (a b : ℕ ⊕ ℕ) =>
-      Equiv.intEquivNatSumNat.symm a + Equiv.intEquivNatSumNat.symm b :=
-    (sumCasesOn fst
-      (h1.comp snd (snd.comp fst)).to₂
-      (h2.comp snd (snd.comp fst)).to₂).to₂.of_eq fun a b => by
-      cases a <;> cases b <;> rfl
+  have h1 := Primrec₂.sumElim (int_natCast.comp nat_add).to₂
+    (int_subNatNat.comp fst (succ.comp snd)).to₂
+  have h2 := Primrec₂.sumElim (int_subNatNat.comp snd (succ.comp fst)).to₂
+    (int_negSucc.comp (succ.comp nat_add)).to₂
+  have h := (Primrec₂.sumElim h1.swap h2.swap).swap
   exact (h.comp (intEquivNatSumNat.comp fst) (intEquivNatSumNat.comp snd)).to₂.of_eq
-    fun z w => by simp
+    fun z w => by cases z <;> cases w <;> rfl
 
 /-- Subtraction on `ℤ` is primitive recursive. -/
 theorem int_sub : Primrec₂ ((· - ·) : ℤ → ℤ → ℤ) :=
@@ -93,22 +83,15 @@ theorem int_sub : Primrec₂ ((· - ·) : ℤ → ℤ → ℤ) :=
 
 /-- Multiplication on `ℤ` is primitive recursive. -/
 theorem int_mul : Primrec₂ ((· * ·) : ℤ → ℤ → ℤ) := by
-  have hpos : Primrec₂ fun (m : ℕ) (n : ℕ ⊕ ℕ) =>
-      Sum.elim (fun k => ((m * k : ℕ) : ℤ)) (fun k => -(((m * (k + 1) : ℕ) : ℤ))) n :=
-    sumCasesOn snd
-      (int_natCast.comp (nat_mul.comp (fst.comp fst) snd)).to₂
-      (int_neg.comp (int_natCast.comp (nat_mul.comp (fst.comp fst) (succ.comp snd)))).to₂
-  have hneg : Primrec₂ fun (m : ℕ) (n : ℕ ⊕ ℕ) =>
-      Sum.elim (fun k => -((((m + 1) * k : ℕ) : ℤ))) (fun k => (((m + 1) * (k + 1) : ℕ) : ℤ)) n :=
-    sumCasesOn snd
-      (int_neg.comp (int_natCast.comp (nat_mul.comp (succ.comp (fst.comp fst)) snd))).to₂
-      (int_natCast.comp (nat_mul.comp (succ.comp (fst.comp fst)) (succ.comp snd))).to₂
+  have hpos := Primrec₂.sumElim (int_natCast.comp nat_mul).to₂
+    (int_neg.comp (int_natCast.comp (nat_mul.comp fst (succ.comp snd)))).to₂
+  have hneg := Primrec₂.sumElim
+    (int_neg.comp (int_natCast.comp (nat_mul.comp (succ.comp fst) snd))).to₂
+    (int_natCast.comp (nat_mul.comp (succ.comp fst) (succ.comp snd))).to₂
   have h : Primrec₂ fun (a b : ℕ ⊕ ℕ) =>
       Equiv.intEquivNatSumNat.symm a * Equiv.intEquivNatSumNat.symm b :=
-    (sumCasesOn fst
-      (hpos.comp snd (snd.comp fst)).to₂
-      (hneg.comp snd (snd.comp fst)).to₂).to₂.of_eq fun a b => by
-      cases a <;> cases b <;> simp [Equiv.intEquivNatSumNat,
+    (Primrec₂.sumElim hpos.swap hneg.swap).swap.of_eq fun a b => by
+      cases a <;> cases b <;> simp [Function.swap, Equiv.intEquivNatSumNat,
         Int.negSucc_eq, Int.ofNat_eq_natCast] <;> grind
   exact (h.comp (intEquivNatSumNat.comp fst) (intEquivNatSumNat.comp snd)).to₂.of_eq
     fun z w => by simp

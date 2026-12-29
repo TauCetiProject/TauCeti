@@ -49,19 +49,13 @@ theorem polyExpr_normalize_diff_squares :
     toMvPolynomial_const, map_one]
   ring
 
-/-- Mathlib's `Denumerable.ofNat (List ℕ)` is primitive recursive, visits every finite tuple, and
-in the zero-witness case (`m = 0`) visits `[]` at `0` while `X₀ - 2` vanishes for some
-`y : Fin 0 → ℕ` exactly when `x 0 = 2`. -/
-theorem denumerable_list_and_zero_witness (x : Fin 1 → ℕ) :
-    Primrec (Denumerable.ofNat (List ℕ)) ∧
-      (∀ {m : ℕ} (y : Fin m → ℕ), ∃ k, Denumerable.ofNat (List ℕ) k = List.ofFn y) ∧
-      Denumerable.ofNat (List ℕ) 0 = [] ∧
-      ((∃ y : Fin 0 → ℕ,
-        (sub (var (Sum.inl 0)) (const 2) : PolyExpr (Fin 1 ⊕ ℕ)).eval
-          (Nat.cast ∘ Sum.elim x fun j => if h : j < 0 then y ⟨j, h⟩ else 0) = 0) ↔
-        x 0 = 2) := by
-  refine ⟨Primrec.ofNat (List ℕ), fun y => ⟨Encodable.encode (List.ofFn y),
-      Denumerable.ofNat_encode _⟩, by simp, ?_⟩
+/-- In the zero-witness case (`m = 0`), `X₀ - 2` vanishes for some `y : Fin 0 → ℕ` exactly when
+`x 0 = 2`. -/
+theorem polyExpr_sub_two_zero_witness (x : Fin 1 → ℕ) :
+    (∃ y : Fin 0 → ℕ,
+      (sub (var (Sum.inl 0)) (const 2) : PolyExpr (Fin 1 ⊕ ℕ)).eval
+        (Nat.cast ∘ Sum.elim x fun j => if h : j < 0 then y ⟨j, h⟩ else 0) = 0) ↔
+      x 0 = 2 := by
   constructor
   · rintro ⟨_, hy⟩
     simp only [eval_sub, eval_var, eval_const, Function.comp_apply, Sum.elim_inl, sub_eq_zero] at hy
