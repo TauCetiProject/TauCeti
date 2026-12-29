@@ -96,7 +96,7 @@ theorem ker_mapHom_cellAttachmentIncl
   -- So it is a sum of images of attaching spheres, each a multiple of the class of a loop.
   have h₂ : h (Additive.ofMul g) ∈ G.toAddSubgroup.map h.toAddMonoidHom := by
     refine Submodule.iSup_induction _ (motive := (· ∈ G.toAddSubgroup.map h.toAddMonoidHom))
-      (ker_singularHomologyMap_cellAttachmentIncl_le φ ℤ (ModuleCat.of ℤ ℤ) h₁) ?_ (zero_mem _)
+      (ker_singularHomologyMap_cellAttachmentIncl_le φ (ModuleCat.of ℤ ℤ) h₁) ?_ (zero_mem _)
       fun _ _ ↦ add_mem
     rintro i _ ⟨b, rfl⟩
     obtain ⟨k, hk⟩ := AddSubgroup.mem_zmultiples_iff.1

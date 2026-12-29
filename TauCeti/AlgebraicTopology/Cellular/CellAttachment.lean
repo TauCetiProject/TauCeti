@@ -155,10 +155,11 @@ variable {X : TopCat.{w}} [T2Space X] {ι : Type w} {n : ℕ}
 
 open AlgebraicTopology
 
+variable {R} in
 /-- **Attaching `(n + 1)`-cells is onto on `Hₙ`.** The inclusion `X → Y` of a Hausdorff space into
 the space obtained by attaching `(n + 1)`-cells induces a surjection on `Hₙ(-; M)` for every module
 `M` of coefficients. -/
-theorem surjective_singularHomologyMap_cellAttachmentIncl {M : ModuleCat.{w} R} :
+theorem surjective_singularHomologyMap_cellAttachmentIncl (M : ModuleCat.{w} R) :
     Function.Surjective
       (((singularHomologyFunctor (ModuleCat.{w} R) n).obj M).map (cellAttachmentIncl φ)).hom := by
   rw [singularHomologyFunctor_obj_map]
@@ -169,6 +170,7 @@ theorem surjective_singularHomologyMap_cellAttachmentIncl {M : ModuleCat.{w} R} 
           -- The index type of the cells of `cellAttachmentAttachCells φ` is `ι` by definition.
           (Equiv.refl ι) n.lt_succ_self.ne)
 
+variable {R} in
 /-- **The homology killed by attaching cells comes from the boundaries of the disks.** For every
 module `M` of coefficients, the kernel of the map `Hₙ(X; M) → Hₙ(Y; M)` induced by attaching
 `(n + 1)`-cells along the maps `φ i` to a Hausdorff space `X` is the sum of the images of
@@ -191,10 +193,16 @@ theorem ker_singularHomologyMap_cellAttachmentIncl_eq_iSup (M : ModuleCat.{w} R)
   rw [LinearMap.range_eq_map, ← htop, Submodule.map_iSup]
   refine iSup_congr fun i ↦ ?_
   -- On a cell, the connecting morphism is natural.
-  rw [← LinearMap.range_comp]
-  exact congrArg (fun g ↦ LinearMap.range (ModuleCat.Hom.hom g))
-    (TopPair.singularHomologyδ_naturality M (cellAttachmentPairMap φ i) (n + 1) n).symm
+  have hδ : (diskBoundaryPair.{w} (n + 1)).singularHomologyδ M (n + 1) n ≫
+      SSet.homologyMap (TopCat.toSSet.map (φ i)) M n = χ i ≫ P.singularHomologyδ M (n + 1) n := by
+    rw [← TopPair.singularHomologyδ_naturality M (cellAttachmentPairMap φ i) (n + 1) n,
+      cellAttachmentPairMap_snd]
+  rw [hδ]
+  -- The left side has the connecting morphism as a map of the short complex of the exact sequence,
+  -- so `ModuleCat.hom_comp` does not rewrite the composite, and the lemma is applied as a term.
+  exact (LinearMap.range_comp _ _).symm
 
+variable {R} in
 /-- **The homology killed by attaching cells comes from the attaching spheres.** If `Y` is obtained
 from a Hausdorff space `X` by attaching `(n + 1)`-cells along maps `φ i : Sⁿ → X`, every class of
 `Hₙ(X; M)` that dies in `Hₙ(Y; M)` is a sum of images of classes of the spheres under the `φ i`. -/
@@ -206,6 +214,8 @@ theorem ker_singularHomologyMap_cellAttachmentIncl_le (M : ModuleCat.{w} R) :
   rw [ker_singularHomologyMap_cellAttachmentIncl_eq_iSup]
   refine iSup_mono fun i ↦ ?_
   rw [singularHomologyFunctor_obj_map]
+  -- The connecting morphism lands in the homology of the sphere only up to unfolding, so
+  -- `ModuleCat.hom_comp` does not rewrite the composite, and the lemma is applied as a term.
   exact LinearMap.range_comp_le_range _ _
 
 /-- **Attaching `(n + 1)`-cells kills exactly the attaching spheres in `Hₙ`.** The kernel of the
