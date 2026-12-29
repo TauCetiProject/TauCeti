@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Triangulated.Generators
+import TauCeti.CategoryTheory.ObjectProperty.Small
 
 /-!
-# Triangulated envelopes and exact functors
+# Triangulated envelopes: exact functors and smallness
 
 For a class `P` of objects of a pretriangulated category, `P.triangEnvelope` is the triangulated
 envelope of `P`: the retracts of the objects that finitely many extensions build from shifts of
@@ -21,11 +22,19 @@ This file proves that an exact functor respects triangulated envelopes. It also 
 triangulated target category, that the images of the objects of a generating class have the same
 envelope as the image of the functor.
 
+If the category is locally small and `P` is essentially small, then the triangulated envelope of `P`
+is essentially small, since up to isomorphism an extension is determined by its connecting
+morphism.
+
 ## Main results
 
 * `CategoryTheory.ObjectProperty.triangEnvelope_bot`: the empty class has empty envelope.
 * `CategoryTheory.Functor.triangEnvelope_map_triangEnvelope`: taking the envelope before mapping
   does not change the envelope of the image.
+* `CategoryTheory.ObjectProperty.essentiallySmall_extensionProduct` and
+  `CategoryTheory.ObjectProperty.essentiallySmall_triangEnvelope`: the extensions of objects of two
+  essentially small classes form an essentially small class, and the triangulated envelope of an
+  essentially small class is essentially small.
 * `CategoryTheory.Functor.triangEnvelope_essImage_eq_map`: if the target category is triangulated
   and `P` is a classical generator of `C`, then the images of the objects of `P` have the same
   triangulated envelope as the image of the functor.
@@ -34,6 +43,8 @@ envelope as the image of the functor.
 public section
 
 open CategoryTheory Limits Pretriangulated ZeroObject
+
+universe w
 
 namespace CategoryTheory
 
@@ -49,6 +60,39 @@ objects, so it is not a triangulated subcategory. -/
 @[simp]
 theorem triangEnvelope_bot : (⊥ : ObjectProperty C).triangEnvelope = ⊥ := by
   simp [triangEnvelope, triangEnvelopeIter]
+
+/-- In a locally small pretriangulated category, the extensions of the objects of an essentially
+small class by the objects of another one form an essentially small class: up to isomorphism, an
+extension is determined by its connecting morphism. -/
+instance essentiallySmall_extensionProduct [LocallySmall.{w} C] (P Q : ObjectProperty C)
+    [ObjectProperty.EssentiallySmall.{w} P] [ObjectProperty.EssentiallySmall.{w} Q] :
+    ObjectProperty.EssentiallySmall.{w} (P.extensionProduct Q) := by
+  obtain ⟨P', _, _, hP'⟩ := EssentiallySmall.exists_small_le.{w} P
+  obtain ⟨Q', _, _, hQ'⟩ := EssentiallySmall.exists_small_le.{w} Q
+  -- Choose one extension `Z j` for each connecting morphism `j` between representatives.
+  have hc (j : Σ (X : Subtype P') (Y : Subtype Q'), Shrink.{w} (Y.val ⟶ X.val⟦(1 : ℤ)⟧)) :=
+    distinguished_cocone_triangle₂ ((equivShrink _).symm j.2.2)
+  choose Z f g hT using hc
+  refine ⟨.ofObj Z, inferInstance, fun W hW ↦ ?_⟩
+  replace hW := monotone_extensionProduct_right _ hQ' _ (monotone_extensionProduct_left _ hP' _ hW)
+  rw [extensionProduct_isoClosure_left, extensionProduct_isoClosure_right] at hW
+  obtain ⟨X, Y, a, b, c, hT', hX, hY⟩ := hW
+  let j : Σ (X : Subtype P') (Y : Subtype Q'), Shrink.{w} (Y.val ⟶ X.val⟦(1 : ℤ)⟧) :=
+    ⟨⟨X, hX⟩, ⟨Y, hY⟩, equivShrink _ c⟩
+  exact ⟨Z j, ⟨j⟩, ⟨Triangle.π₂.mapIso (isoTriangleOfIso₁₃ _ _ hT' (hT j) (Iso.refl _) (Iso.refl _)
+    (by simp [j]))⟩⟩
+
+/-- In a locally small pretriangulated category, the triangulated envelope of an essentially small
+class of objects is essentially small. -/
+instance essentiallySmall_triangEnvelope [LocallySmall.{w} C] (P : ObjectProperty C)
+    [ObjectProperty.EssentiallySmall.{w} P] :
+    ObjectProperty.EssentiallySmall.{w} P.triangEnvelope := by
+  have (n : ℕ) : ObjectProperty.EssentiallySmall.{w} (P.triangEnvelopeIter n) := by
+    induction n with
+    | zero => rw [triangEnvelopeIter_zero]; infer_instance
+    | succ n ih => rw [triangEnvelopeIter_succ]; infer_instance
+  rw [triangEnvelope]
+  infer_instance
 
 end ObjectProperty
 
