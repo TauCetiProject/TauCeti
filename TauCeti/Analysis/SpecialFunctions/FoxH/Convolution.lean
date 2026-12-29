@@ -14,7 +14,6 @@ import TauCeti.Analysis.SpecialFunctions.Bessel.PositiveAxisK
 import TauCeti.Analysis.SpecialFunctions.FoxH.Mellin
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Basic
-import TauCeti.Analysis.SpecialFunctions.MacdonaldIntegral
 
 /-!
 # The Mellin convolution of two Fox H-functions
@@ -127,13 +126,11 @@ example {x : ℝ} (hx : 0 < x) :
     mellinConv (fun y ↦ Real.exp (-y)) (fun y ↦ Real.exp (-y)) x =
       2 * positiveAxisBesselK 0 (2 * √x) := by
   have hx' : 0 < 2 * √x := by positivity
-  rw [positiveAxisBesselK_eq_integral_cosh 0 hx', integral_exp_neg_mul_cosh_mul_cosh_Ioi hx',
-    mellinConv_def]
+  rw [positiveAxisBesselK_eq_cpow_mul_integral 0 hx', mellinConv_def]
   have h4 : (2 * √x) ^ 2 / 4 = x := by rw [mul_pow, Real.sq_sqrt hx.le]; ring
-  simp only [h4, neg_zero, cpow_zero, ← mul_assoc, zero_sub, cpow_neg_one]
-  norm_num
+  rw [neg_zero, cpow_zero, one_div, mul_inv_cancel_left₀ two_ne_zero]
   refine setIntegral_congr_fun measurableSet_Ioi fun y _ ↦ ?_
-  simp only [Complex.exp_add]
+  simp only [h4, zero_sub, cpow_neg_one, neg_add, Real.exp_add, ofReal_mul]
   ring
 
 /-- The left pole `0` of `Γ(s)²` is a double pole, and the residue of `Γ(s)² e^{-sw}` there is

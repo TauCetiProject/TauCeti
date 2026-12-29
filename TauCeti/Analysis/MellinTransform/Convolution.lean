@@ -14,6 +14,7 @@ import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.Analysis.Calculus.ContDiff.Indicator
 import TauCeti.Analysis.Fourier.Convolution
 import TauCeti.Analysis.MellinInversion
+import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.MeasureTheory.Group.Convolution.LIntegral
 
@@ -71,6 +72,10 @@ carried by `[0, ∞)`, it turns the multiplicative convolution `μ ∗ₘ ν` of
   `L(𝓜f(s), 𝓜g(s))`, with absolute convergence.
 * `TauCeti.hasMellin_mellinConv`: if `f` and `g` are Mellin convergent at `s`, the Mellin
   transform of `mellinConv f g` is `𝓜f(s) 𝓜g(s)`, with absolute convergence.
+* `MellinConvergent.integral_inv_smul_bilinear_mellinInv`: if `f` is Mellin convergent at `c`, `G`
+  is integrable on the line `Re s = c` and `L` is a continuous bilinear map, then
+  `∫₀^∞ L(f(y), (mellinInv c G)(x/y)) dy/y` is the inverse Mellin transform of `L(𝓜f(s), G(s))`
+  along that line at every `x > 0`.
 * `MellinConvergent.mellinConv_mellinInv`: if `f` is Mellin convergent at `c` and `G` is integrable
   on the line `Re s = c`, then `mellinConv f (mellinInv c G)` is the inverse Mellin transform of
   `𝓜f(s) G(s)` along that line at every `x > 0`.
@@ -363,6 +368,45 @@ theorem hasMellin_mellinConv {f g : ℝ → ℂ} {s : ℂ}
   simp only [mellinConv_def, ContinuousLinearMap.mul_apply', real_smul, ofReal_inv,
     div_eq_inv_mul]
 
+/-- **Bilinear Mellin convolution with an inverse Mellin transform.** Let `L` be a continuous
+bilinear map. If `f` is Mellin convergent at the real point `c` and `G` is integrable on the
+vertical line `Re s = c`, then for `x > 0` the multiplicative convolution along `L` of `f` with the
+inverse Mellin transform of `G` along that line is the inverse Mellin transform of
+`s ↦ L(𝓜f(s), G(s))`. The identity holds at every `x > 0`, with no continuity assumption on `f` or
+on the convolution. -/
+theorem _root_.MellinConvergent.integral_inv_smul_bilinear_mellinInv {E F H : Type*}
+    [NormedAddCommGroup E] [NormedAddCommGroup F] [NormedAddCommGroup H] [NormedSpace ℂ E]
+    [NormedSpace ℂ F] [NormedSpace ℂ H] [CompleteSpace E] [CompleteSpace F]
+    (L : E →L[ℂ] F →L[ℂ] H) {f : ℝ → E} {G : ℂ → F} {c x : ℝ}
+    (hf : MellinConvergent f c) (hG : VerticalIntegrable G c) (hx : 0 < x) :
+    ∫ y in Ioi 0, y⁻¹ • L (f y) (mellinInv c G (x / y)) =
+      mellinInv c (fun s ↦ L (mellin f s) (G s)) x := by
+  -- In logarithmic coordinates this is `Real.convolution_fourierInv_eq` for
+  -- `v ↦ e^{-cv} f(e^{-v})`.
+  obtain ⟨u, rfl⟩ : ∃ u, x = Real.exp (-u) := ⟨-Real.log x, by rw [neg_neg, Real.exp_log hx]⟩
+  have hmellin (ξ : ℝ) : mellin f (c + 2 * Real.pi * ξ * I) =
+      𝓕 (fun v : ℝ ↦ Real.exp (-c * v) • f (Real.exp (-v))) ξ := by
+    rw [mellin_eq_fourier]
+    simp [Real.pi_ne_zero]
+  have hF : Integrable fun v : ℝ ↦ Real.exp (-c * v) • f (Real.exp (-v)) :=
+    (mellinConvergent_ofReal_iff_integrable_exp_smul f c).mp hf
+  have hconv := Real.convolution_fourierInv_eq L hF hG.integrable_two_pi_mul u
+  have hlog := ContinuousLinearMap.integral_inv_smul_bilinear_eq_convolution
+    (L.bilinearRestrictScalars ℝ ℝ) f (mellinInv c G) u
+  simp only [ContinuousLinearMap.bilinearRestrictScalars_apply,
+    ContinuousLinearMap.coe_restrictScalars'] at hlog
+  rw [hlog, mellinInv_eq_fourierInv c _ (Real.exp_pos _), Real.log_exp, neg_neg, ← ofReal_neg,
+    ofReal_exp_cpow_smul, neg_mul_neg]
+  simp only [hmellin]
+  rw [← hconv, convolution_def, convolution_def, ← integral_smul]
+  refine integral_congr_ae (Eventually.of_forall fun v ↦ ?_)
+  have he : Real.exp (c * (u - v)) = Real.exp (c * u) * Real.exp (-c * v) := by
+    rw [← Real.exp_add]
+    ring_nf
+  simp only [mellinInv_eq_fourierInv c G (Real.exp_pos _), Real.log_exp, neg_neg, ← ofReal_neg,
+    ofReal_exp_cpow_smul, neg_mul_neg, he]
+  simp [mul_smul]
+
 /-- **Mellin convolution with an inverse Mellin transform.** If `f` is Mellin convergent at the
 real point `c` and `G` is integrable on the vertical line `Re s = c`, then for `x > 0` the Mellin
 convolution of `f` with the inverse Mellin transform of `G` along that line is the inverse Mellin
@@ -371,29 +415,9 @@ on `f` or on the convolution. -/
 theorem _root_.MellinConvergent.mellinConv_mellinInv {f : ℝ → ℂ} {G : ℂ → ℂ} {c x : ℝ}
     (hf : MellinConvergent f c) (hG : VerticalIntegrable G c) (hx : 0 < x) :
     mellinConv f (mellinInv c G) x = mellinInv c (fun s ↦ mellin f s * G s) x := by
-  -- In logarithmic coordinates this is `Real.convolution_fourierInv_eq` for
-  -- `v ↦ e^{-cv} f(e^{-v})`.
-  obtain ⟨u, rfl⟩ : ∃ u, x = Real.exp (-u) := ⟨-Real.log x, by rw [neg_neg, Real.exp_log hx]⟩
-  have hexp (v : ℝ) : ((Real.exp (-v) : ℝ) : ℂ) ^ (-c : ℂ) = Real.exp (c * v) := by
-    rw [← ofReal_neg, ← ofReal_cpow (Real.exp_pos _).le, ← Real.exp_mul, neg_mul_neg, mul_comm]
-  have hmellin (ξ : ℝ) : mellin f (c + 2 * Real.pi * ξ * I) =
-      𝓕 (fun v : ℝ ↦ Real.exp (-c * v) • f (Real.exp (-v))) ξ := by
-    rw [mellin_eq_fourier]
-    simp [Real.pi_ne_zero]
-  have hF : Integrable fun v : ℝ ↦ Real.exp (-c * v) • f (Real.exp (-v)) :=
-    (mellinConvergent_ofReal_iff_integrable_exp_smul f c).mp hf
-  have hconv := Real.convolution_fourierInv_eq (ContinuousLinearMap.mul ℂ ℂ) hF
-    hG.integrable_two_pi_mul u
-  rw [mellinInv_eq_fourierInv c _ (Real.exp_pos _), Real.log_exp, neg_neg, hexp,
-    mellinConv_exp_neg_eq_convolution]
-  simp only [hmellin]
-  simp only [ContinuousLinearMap.mul_apply'] at hconv
-  rw [← hconv, convolution_def, convolution_def, smul_eq_mul, ← integral_const_mul]
-  congr 1 with v
-  simp only [ContinuousLinearMap.mul_apply', mellinInv_eq_fourierInv c G (Real.exp_pos _),
-    Real.log_exp, neg_neg, hexp, smul_eq_mul, real_smul]
-  rw [show c * (u - v) = c * u + -c * v by ring, Real.exp_add, ofReal_mul]
-  ring
+  have h := hf.integral_inv_smul_bilinear_mellinInv (ContinuousLinearMap.mul ℂ ℂ) hG hx
+  simpa only [mellinConv_def, ContinuousLinearMap.mul_apply', real_smul, ofReal_inv,
+    div_eq_inv_mul] using h
 
 /-- The substitution `y = 1/t` turns `mellinConv (fun y ↦ f y⁻¹ / y) h x` into
 `∫₀^∞ f(t) h(xt) dt`. -/

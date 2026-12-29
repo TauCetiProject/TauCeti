@@ -558,6 +558,7 @@ theorem lineAvoidsPoles_append {c : ℝ} :
 
 /-- The concatenated parameters are separated exactly when each set is separated and no left pole
 of one is a right pole of the other. -/
+@[simp]
 theorem separated_append :
     (P.append Q).Separated ↔ (P.Separated ∧ Q.Separated) ∧
       Disjoint P.leftPoles Q.rightPoles ∧ Disjoint Q.leftPoles P.rightPoles := by
