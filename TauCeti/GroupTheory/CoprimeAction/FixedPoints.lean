@@ -332,7 +332,8 @@ theorem exists_mem_centralizer_inv_mul_mem_of_coprime {K H : Subgroup Γ}
   obtain ⟨c, hc, hgc⟩ := exists_mem_fixedPoints_subgroup_inv_mul_mem_of_coprime (S := S) (g := g)
     (Nat.card_congr e.toEquiv ▸ hcop)
     (hsolv.imp_left fun (_ : Group.IsSolvable K) ↦
-      Group.isSolvable_of_isSolvable_injective (f := e.symm.toMonoidHom) e.symm.injective)
+      Group.isSolvable_of_isSolvable_injective (f := e.symm.toMonoidHom)
+        (by simpa using e.symm.injective))
     fun s ↦ by
       obtain ⟨k, rfl⟩ := e.surjective s
       rw [he]

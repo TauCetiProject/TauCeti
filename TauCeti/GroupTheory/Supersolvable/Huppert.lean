@@ -6,12 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.Supersolvable.Basic
-public import Mathlib.GroupTheory.Sylow
 import TauCeti.GroupTheory.Commutator.Basic
 import TauCeti.GroupTheory.Coset.Card
 import TauCeti.GroupTheory.CoprimeAction.FixedPoints
 import TauCeti.GroupTheory.NormalSubgroup.FinitePower
-import TauCeti.GroupTheory.NormalSubgroup.MinimalNormal
 import TauCeti.GroupTheory.NormalSubgroup.PrimeOrder
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.Normal
 import TauCeti.GroupTheory.Subgroup.CyclicExtension
@@ -105,7 +103,7 @@ private theorem normal_sylow_of_forall_isCoatom [Finite G]
     P.card_eq_index_normalizer ▸ card_sylow_modEq_one p G
   have hM' : (normalizer (P : Set G)).relIndex M ≡ 1 [MOD p] := by
     have := (P.subtype hPM).card_eq_index_normalizer ▸ card_sylow_modEq_one p M
-    rwa [← Sylow.coe_coe, P.coe_subtype, ← subgroupOf_normalizer_eq hPM] at this
+    rwa [← Sylow.coe_coe, P.coe_subtype, ← subgroupOf_normalizer_eq hPM, ← relIndex] at this
   have hq := h M hM
   have hq1 : M.index ≡ 1 [MOD p] := by
     rw [← relIndex_mul_index hle] at hG
@@ -163,8 +161,8 @@ private theorem commute_of_coprime_orderOf {p : ℕ} (hp : p.Prime) {H : Type*} 
   have hmem : ⁅k, x⁆ ∈ L := by
     rwa [← commutatorElement_eq_one_iff_commute, ← map_commutatorElement, ← MonoidHom.mem_ker,
       QuotientGroup.ker_mk'] at hcomm
-  refine .of_commute_commutatorElement_of_coprime (mem_centralizer_iff.mp hkL _ hmem).symm
-    (hk.coprime_dvd_right (hLcard ▸ ?_))
+  refine .of_commute_commutatorElement_of_coprime ((commute_iff_eq _ _).mpr
+    (mem_centralizer_iff.mp hkL _ hmem).symm) (hk.coprime_dvd_right (hLcard ▸ ?_))
   exact orderOf_dvd_natCard L hmem
 
 /-- A step of Huppert's theorem. Let `P` be a normal `p`-subgroup with complement `K`, and `N ≤ P` a
@@ -262,7 +260,7 @@ private theorem natCard_eq_of_forall_isCoatom_le [Finite G] {p : ℕ} [hp : Fact
     [IsSupersolvable (G ⧸ N)] (hN : N.IsMinimalNormal) (hNP : N ≤ P)
     (hmax : ∀ M : Subgroup G, IsCoatom M → N ≤ M)
     (hmin : ∀ D : Subgroup G, D.Normal → D ≠ ⊥ → N ≤ D) : Nat.card N = p := by
-  have : Group.IsNilpotent P := P.isPGroup.isNilpotent
+  have : Group.IsNilpotent (P : Subgroup G) := P.isPGroup.isNilpotent
   have hPN : (P : Subgroup G) ≤ centralizer (N : Set G) := hN.le_centralizer_of_isNilpotent
   obtain ⟨K, hK⟩ := exists_right_complement'_of_coprime P.card_coprime_index
   have hcop : (Nat.card K).Coprime p := by
@@ -285,7 +283,7 @@ private theorem natCard_eq_of_forall_isCoatom_le [Finite G] {p : ℕ} [hp : Fact
   have hmem {k : G} (hk : k ∈ K) (hk' : π k ∈ commutator (G ⧸ N) ∨ ∃ a, π k = a ^ (p - 1)) :
       k ∈ centralizer (N : Set G) := by
     refine hK₀ (mem_inf.mpr ⟨hk, mem_comap.mpr (mem_centralizer_iff.mpr fun y hy ↦ ?_)⟩)
-    refine (commute_of_coprime_orderOf hp.out (P.isPGroup.map π) ?_ hk' hy).symm
+    refine (commute_of_coprime_orderOf hp.out (P.isPGroup.map π) ?_ hk' hy).symm.eq
     exact hcop.coprime_dvd_left ((orderOf_map_dvd π k).trans (orderOf_dvd_natCard K hk))
   refine natCard_eq_of_sup_eq_top hN (P.isPGroup.to_le hNP) hK.sup_eq_top hPN
     (fun a ha b hb ↦ ?_) fun a ha ↦ hmem (pow_mem ha _) (.inr ⟨π a, map_pow π a _⟩)
@@ -312,6 +310,7 @@ private theorem isSupersolvable_of_forall_isCoatom [Finite G]
   -- The Sylow subgroup `P` for the largest prime divisor `p` is normal.
   obtain ⟨p, hp, hpmax⟩ := (Nat.card G).primeFactors.exists_max_image id
     (Nat.nonempty_primeFactors.mpr Finite.one_lt_card)
+  simp only [id_eq] at hpmax
   have : Fact p.Prime := ⟨Nat.prime_of_mem_primeFactors hp⟩
   obtain ⟨P⟩ := (inferInstance : Nonempty (Sylow p G))
   have hPn : (P : Subgroup G).Normal := normal_sylow_of_forall_isCoatom (p := p) h (fun q hq hqd ↦

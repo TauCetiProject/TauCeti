@@ -262,8 +262,9 @@ theorem le_centralizer_of_isNilpotent {K : Subgroup G} [K.Normal] [Group.IsNilpo
       hN.ne_bot ((subgroupOf_eq_bot.mp h).eq_bot_of_le hNK)
   have hle : N ≤ (center K).map K.subtype := by
     refine (hN.le_or_disjoint inferInstance).resolve_right fun hdisj ↦ hbot (eq_bot_iff.mpr ?_)
-    exact fun z hz ↦ Subtype.ext (disjoint_def.mp hdisj (mem_subgroupOf.mp (mem_inf.mp hz).1)
-      (mem_map_of_mem K.subtype (mem_inf.mp hz).2))
+    refine fun z hz ↦ mem_bot.mpr (OneMemClass.coe_eq_one.mp
+      (disjoint_def.mp hdisj (mem_subgroupOf.mp (mem_inf.mp hz).1) ?_))
+    simpa only [subtype_apply] using mem_map_of_mem K.subtype (mem_inf.mp hz).2
   refine fun x hx ↦ mem_centralizer_iff.mpr fun y hy ↦ ?_
   obtain ⟨z, hz, rfl⟩ := mem_map.mp (hle hy)
   simpa using congr(($(mem_center_iff.mp hz ⟨x, hx⟩) : G)).symm

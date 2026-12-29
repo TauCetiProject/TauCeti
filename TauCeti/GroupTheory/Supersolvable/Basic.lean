@@ -174,8 +174,8 @@ end IsSupersolvable
 /-- Supersolvability is invariant under isomorphism. -/
 theorem _root_.MulEquiv.isSupersolvable_congr (e : G ≃* H) :
     IsSupersolvable G ↔ IsSupersolvable H :=
-  ⟨fun _ ↦ .of_surjective (f := e.toMonoidHom) e.surjective,
-    fun _ ↦ .of_injective (f := e.toMonoidHom) e.injective⟩
+  ⟨fun _ ↦ .of_surjective (f := e.toMonoidHom) (by simpa using e.surjective),
+    fun _ ↦ .of_injective (f := e.toMonoidHom) (by simpa using e.injective)⟩
 
 namespace IsSupersolvable
 
@@ -194,17 +194,16 @@ instance pi {ι : Type*} [Finite ι] {F : ι → Type*} [∀ i, Group (F i)]
   | of_equiv e ih =>
     intro F _ _
     have := ih (F := fun i ↦ F (e i))
-    refine of_injective (f := MonoidHom.mk' (fun x i ↦ x (e i)) fun _ _ ↦ rfl) fun x y h ↦ ?_
-    simp only [MonoidHom.mk'_apply] at h
-    exact funext (e.surjective.forall.mpr (congrFun h))
+    refine of_injective (f := MonoidHom.pi fun i ↦ Pi.evalMonoidHom F (e i)) fun x y h ↦ ?_
+    exact funext (e.surjective.forall.mpr fun i ↦ by simpa using congrFun h i)
   | h_empty => intros; infer_instance
   | h_option ih =>
     intro F _ _
     have := ih (F := fun i ↦ F (some i))
-    refine of_injective
-      (f := MonoidHom.mk' (fun x ↦ (x none, fun i ↦ x (some i))) fun _ _ ↦ rfl) fun x y h ↦ ?_
-    simp only [MonoidHom.mk'_apply, Prod.mk.injEq] at h
-    exact funext (Option.forall.mpr ⟨h.1, congrFun h.2⟩)
+    refine of_injective (f := (Pi.evalMonoidHom F none).prod
+      (MonoidHom.pi fun i ↦ Pi.evalMonoidHom F (some i))) fun x y h ↦ ?_
+    simp only [MonoidHom.prod_apply, Prod.mk.injEq, Pi.evalMonoidHom_apply] at h
+    exact funext (Option.forall.mpr ⟨h.1, fun i ↦ by simpa using congrFun h.2 i⟩)
 
 /-! ### Relation to solvable and nilpotent groups -/
 
@@ -269,7 +268,7 @@ theorem exists_isCyclic_normal_le [IsSupersolvable G] {N : Subgroup G} [hN : N.N
   have hx' : (x : G) ∈ A := by
     rw [← QuotientGroup.eq_one_iff, ← QuotientGroup.mk'_apply, ← coe_inclusion inf_le_right x,
       ← MonoidHom.subgroupMap_apply_coe, ← MonoidHom.comp_apply, hx, coe_one]
-  exact Subtype.ext (mem_bot.mp (hNA ▸ mem_inf.mpr ⟨(mem_inf.mp x.property).1, hx'⟩))
+  exact OneMemClass.coe_eq_one.mp (mem_bot.mp (hNA ▸ mem_inf.mpr ⟨(mem_inf.mp x.property).1, hx'⟩))
 
 /-- A minimal normal subgroup of a supersolvable group has prime order. -/
 theorem prime_card_of_isMinimalNormal [IsSupersolvable G] {N : Subgroup G}
@@ -290,7 +289,7 @@ theorem prime_card_of_isMinimalNormal [IsSupersolvable G] {N : Subgroup G}
 theorem prime_card_quotient_of_covBy [IsSupersolvable G] {M N : NormalSubgroup G} (h : M ⋖ N) :
     (Nat.card (N ⧸ (M : Subgroup G).subgroupOf N)).Prime := by
   have := prime_card_of_isMinimalNormal (NormalSubgroup.isMinimalNormal_map_mk'_of_covBy h)
-  rwa [← relIndex_ker, QuotientGroup.ker_mk'] at this
+  rwa [← relIndex_ker, QuotientGroup.ker_mk', relIndex, index_eq_card] at this
 
 /-! ### The commutator subgroup -/
 

@@ -5,12 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.GroupTheory.Abelianization.Defs
 public import Mathlib.GroupTheory.SpecificGroups.Cyclic
-public import Mathlib.Order.Atoms
 import TauCeti.GroupTheory.Index.Coatom
+import Mathlib.GroupTheory.Abelianization.Defs
 import Mathlib.GroupTheory.QuotientGroup.Simple
-import Mathlib.GroupTheory.SpecificGroups.Cyclic.Subgroup
 
 /-!
 # Cyclic normal subgroups
@@ -50,16 +48,18 @@ theorem index_prime_of_isCoatom_of_not_le_of_isCyclic {M C : Subgroup G} (hM : I
     refine ⟨fun h ↦ hCM (subgroupOf_eq_top.mp h), fun L hL ↦ ?_⟩
     have hLC : L.map C.subtype ≤ C := map_subtype_le L
     have : (L.map C.subtype).Normal := normal_of_le_of_isCyclic hLC
-    have hLM : ¬ L.map C.subtype ≤ M := fun h ↦ hL.not_ge fun x hx ↦
-      mem_subgroupOf.mpr (h (mem_map_of_mem _ hx))
+    have hLM : ¬ L.map C.subtype ≤ M := fun h ↦ hL.not_ge fun x hx ↦ by
+      rw [mem_subgroupOf, ← subtype_apply]
+      exact h (mem_map_of_mem _ hx)
     refine eq_top_iff.mpr fun x _ ↦ ?_
     obtain ⟨m, hm, l, hl, hml⟩ := mem_sup_of_normal_right.mp
       ((hM.not_le_iff_codisjoint.mp hLM).eq_top ▸ mem_top (x : G))
     obtain ⟨l', hl', rfl⟩ := mem_map.mp hl
+    rw [subtype_apply] at hml
     have hmC : m ∈ C := by
       rw [eq_mul_inv_of_mul_eq hml]
       exact mul_mem x.property (inv_mem l'.property)
-    have hx : x = ⟨m, hmC⟩ * l' := Subtype.ext (by rw [← hml, coe_mul, coe_subtype])
+    have hx : x = ⟨m, hmC⟩ * l' := Subtype.ext (by rw [← hml, coe_mul])
     rw [hx]
     exact mul_mem (hL.le (mem_subgroupOf.mpr hm)) hl'
   have : IsCyclic (C ⧸ M.subgroupOf C) :=

@@ -8,7 +8,6 @@ module
 public import TauCeti.GroupTheory.Supersolvable.Huppert
 public import Mathlib.Algebra.Group.PUnit
 public import Mathlib.GroupTheory.SpecificGroups.Alternating.KleinFour
-public import Mathlib.GroupTheory.SpecificGroups.Dihedral
 public import Mathlib.GroupTheory.SpecificGroups.Quaternion
 
 /-!
@@ -48,7 +47,7 @@ example : IsSupersolvable (Perm (Fin 3)) := by
 example : IsSupersolvable (DihedralGroup 4) := by
   have : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
   have : Group.IsNilpotent (DihedralGroup 4) :=
-    (IsPGroup.of_card (p := 2) (n := 3) (by rw [DihedralGroup.nat_card]; rfl)).isNilpotent
+    (IsPGroup.of_card (p := 2) (n := 3) (by rw [DihedralGroup.nat_card]; norm_num)).isNilpotent
   infer_instance
 
 /-- The quaternion group of order eight is supersolvable, being a finite `2`-group. -/
@@ -71,7 +70,7 @@ theorem not_isSupersolvable_alternatingGroup_fin_four :
       ∃ g, ∀ k < 6, c ^ 6 = 1 ∧ g * c * g⁻¹ ≠ c ^ k := by
     decide +kernel
   obtain ⟨g, hg⟩ := key c (Subgroup.zpowers_ne_bot.mp hCbot)
-  obtain ⟨k, hk⟩ := (mem_powers_iff_mem_zpowers.mpr
+  obtain ⟨k, hk⟩ := Submonoid.mem_powers_iff _ _ |>.mp (mem_powers_iff_mem_zpowers.mpr
     (hCn.conj_mem c (Subgroup.mem_zpowers c) g))
   refine (hg (k % 6) (Nat.mod_lt _ (by simp))).2 (hk.symm.trans ?_)
   exact pow_eq_pow_mod k (hg 0 (by simp)).1

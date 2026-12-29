@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.NormalSubgroup.MinimalNormal
-public import Mathlib.GroupTheory.Abelianization.Defs
 import TauCeti.GroupTheory.ExponentPrime.Eigenvector
 import TauCeti.GroupTheory.GroupAction.ConjAct
 
@@ -44,10 +43,14 @@ private theorem conj_eq_pow (hN : N.IsMinimalNormal) [IsMulCommutative N]
     { carrier := {y | y ∈ N ∧ g * y * g⁻¹ = y ^ m}
       one_mem' := ⟨N.one_mem, by simp⟩
       mul_mem' := fun {a b} ⟨ha, ha'⟩ ⟨hb, hb'⟩ ↦ ⟨N.mul_mem ha hb, by
-        have hab : Commute a b := setLike_mul_comm ha hb
+        have hab : Commute a b := (commute_iff_eq a b).mpr (setLike_mul_comm ha hb)
         rw [hab.mul_pow, ← ha', ← hb', conj_mul]⟩
       inv_mem' := fun {a} ⟨ha, ha'⟩ ↦ ⟨N.inv_mem ha, by rw [← conj_inv, ha', inv_pow]⟩ }
-  have hE : E.Normal := ⟨fun a ⟨ha, ha'⟩ h ↦ ⟨hN.normal.conj_mem a ha h, by
+  have hmemE {a : G} : a ∈ E ↔ a ∈ N ∧ g * a * g⁻¹ = a ^ m := Iff.rfl
+  have hE : E.Normal := by
+    refine ⟨fun a haE h ↦ ?_⟩
+    obtain ⟨ha, ha'⟩ := hmemE.mp haE
+    refine hmemE.mpr ⟨hN.normal.conj_mem a ha h, ?_⟩
     -- `⁅g, h⁆` centralizes `N`, so conjugation by `g` and by `h` commute on `N`.
     have hc := mem_centralizer_iff.mp
       (hcomm (commutator_mem_commutator (mem_top h⁻¹) (mem_top g⁻¹))) a ha
@@ -56,10 +59,10 @@ private theorem conj_eq_pow (hN : N.IsMinimalNormal) [IsMulCommutative N]
             rw [commutatorElement_def, commutatorElement_def]; group
         _ = h * (g * a * g⁻¹) * h⁻¹ := by
             rw [hc, commutatorElement_def, commutatorElement_def]; group
-    rw [hc', ha', conj_pow]⟩⟩
-  have hEN : E = N := (hN.eq_bot_or_eq hE fun _ h ↦ h.1).resolve_left fun h ↦
-    hx1 (mem_bot.mp (h ▸ (⟨hx, hgx⟩ : x ∈ E)))
-  exact (hEN ▸ hy : y ∈ E).2
+    rw [hc', ha', conj_pow]
+  have hEN : E = N := (hN.eq_bot_or_eq hE fun _ h ↦ (hmemE.mp h).1).resolve_left fun h ↦
+    hx1 (mem_bot.mp (h ▸ hmemE.mpr ⟨hx, hgx⟩))
+  exact (hmemE.mp (hEN ▸ hy)).2
 
 open scoped IsMulCommutative in
 /-- Let `N` be a finite minimal normal subgroup that is a `p`-group. If the commutators and the
@@ -76,7 +79,7 @@ theorem natCard_eq_prime_of_le_centralizer (hN : N.IsMinimalNormal) [Finite N]
     rwa [hN.exponent_eq_of_isPGroup hNp] at this
   have : Nontrivial N := (nontrivial_iff_ne_bot N).mpr hN.ne_bot
   obtain ⟨⟨x, hx⟩, hx1⟩ := exists_ne (1 : N)
-  have hx1' : x ≠ 1 := fun h ↦ hx1 (Subtype.ext h)
+  have hx1' : x ≠ 1 := fun h ↦ hx1 (OneMemClass.coe_eq_one.mp h)
   -- Every element of `G` acts on `N` as a power map, so `zpowers x` is normal.
   have hnormal : (zpowers x).Normal := by
     refine ⟨fun y hy g ↦ ?_⟩
@@ -94,7 +97,7 @@ theorem natCard_eq_prime_of_le_centralizer (hN : N.IsMinimalNormal) [Finite N]
     have hyN : y ∈ N := zpowers_le.mpr hx hy
     have hz' : g * z * g⁻¹ = (z : G) ^ m := by
       rw [← MulAut.conjNormal_apply, ← coe_pow, ← hz, MulEquiv.coe_toMonoidHom]
-    rw [hN.conj_eq_pow hcomm z.property (fun h ↦ hz1 (Subtype.ext h)) hz' hyN]
+    rw [hN.conj_eq_pow hcomm z.property (fun h ↦ hz1 (OneMemClass.coe_eq_one.mp h)) hz' hyN]
     exact pow_mem hy m
   have hNx := (hN.eq_bot_or_eq hnormal (zpowers_le.mpr hx)).resolve_left (zpowers_ne_bot.mpr hx1')
   rw [← hNx, Nat.card_zpowers]
