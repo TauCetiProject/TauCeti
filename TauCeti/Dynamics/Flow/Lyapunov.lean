@@ -48,7 +48,7 @@ the parameter space: the parametrization is then a homeomorphism onto the stable
   space with finitely many rest points, an orbit converges forward, and backward, in time to a rest
   point.
 * `Flow.apply_le_apply_of_neck`: a continuous function antitone along orbits does not increase from
-  one limit of a sequence of orbits to a later one, when the times between them tend to infinity.
+  one limit of a family of orbits to a later one, when the times between them tend to infinity.
 * `Flow.isGLB_of_mapClusterPt_of_antitone` and `Flow.apply_flow_eq_of_mapClusterPt_of_antitone`:
   at a cluster point of the forward orbit, the function takes the infimum of its values along the
   orbit, and it is constant along the orbit of this cluster point.
@@ -221,17 +221,19 @@ theorem unstableSet_eq_singleton_of_antitone (hg : ContinuousAt g x)
     fun y hy ↦ neg_lt_neg (hmin y hy)
 
 /-- **Values across a neck.** Let `φ (σ n) (z n) → a` and `φ (σ' n) (z n) → b` with
-`σ' n - σ n → ∞`. A continuous function antitone along orbits takes at every point of the orbit of
-`b` a value at most its value at every point of the orbit of `a`. -/
-theorem apply_le_apply_of_neck (hg : Continuous g) (hanti : ∀ x, Antitone fun t ↦ g (φ t x))
-    {z : ℕ → α} {σ σ' : ℕ → ℝ} {a b : α} (ha : Tendsto (fun n ↦ φ (σ n) (z n)) atTop (𝓝 a))
-    (hb : Tendsto (fun n ↦ φ (σ' n) (z n)) atTop (𝓝 b))
-    (hσ : Tendsto (fun n ↦ σ' n - σ n) atTop atTop) (s t : ℝ) : g (φ t b) ≤ g (φ s a) := by
+`σ' n - σ n → ∞`, along any nontrivial filter. A continuous function antitone along the orbits of
+the points `z n` takes at every point of the orbit of `b` a value at most its value at every point
+of the orbit of `a`. -/
+theorem apply_le_apply_of_neck {ι : Type*} {l : Filter ι} [l.NeBot] {z : ι → α} {σ σ' : ι → ℝ}
+    {a b : α} (hg : Continuous g) (hanti : ∀ n, Antitone fun t ↦ g (φ t (z n)))
+    (ha : Tendsto (fun n ↦ φ (σ n) (z n)) l (𝓝 a))
+    (hb : Tendsto (fun n ↦ φ (σ' n) (z n)) l (𝓝 b))
+    (hσ : Tendsto (fun n ↦ σ' n - σ n) l atTop) (s t : ℝ) : g (φ t b) ≤ g (φ s a) := by
   refine le_of_tendsto_of_tendsto
     ((hg.tendsto _).comp (φ.tendsto_apply_add_of_tendsto hb t))
     ((hg.tendsto _).comp (φ.tendsto_apply_add_of_tendsto ha s)) ?_
   filter_upwards [hσ.eventually_ge_atTop (s - t)] with n hn
-  exact hanti (z n) (by linarith)
+  exact hanti n (by linarith)
 
 end Limit
 

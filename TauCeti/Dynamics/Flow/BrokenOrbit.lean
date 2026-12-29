@@ -115,11 +115,11 @@ private theorem eq_of_neck [T2Space X] [SeqCompactSpace X] (hf : Continuous f)
     tendsto_natCast_atTop_atTop.comp hψ.tendsto_atTop
   -- The function is constant along the orbit of the limit `z`, which is therefore a rest point.
   have hzc (t : ℝ) : f (φ t z) = f y := le_antisymm
-    (ge_of_tendsto' ((hf.tendsto y).comp hay) fun s ↦ apply_le_apply_of_neck hf hanti
-      (ha.comp hnψ) hz (tendsto_atTop_mono
+    (ge_of_tendsto' ((hf.tendsto y).comp hay) fun s ↦ apply_le_apply_of_neck hf
+      (fun _ ↦ hanti _) (ha.comp hnψ) hz (tendsto_atTop_mono
         (fun k ↦ le_sub_iff_add_le'.2 (hρ (ψ k))) hψk) s t)
-    (hyy' ▸ le_of_tendsto' ((hf.tendsto y').comp hby) fun s ↦ apply_le_apply_of_neck hf hanti
-      hz (hb.comp hnψ) (tendsto_atTop_mono
+    (hyy' ▸ le_of_tendsto' ((hf.tendsto y').comp hby) fun s ↦ apply_le_apply_of_neck hf
+      (fun _ ↦ hanti _) hz (hb.comp hnψ) (tendsto_atTop_mono
         (fun k ↦ le_sub_comm.1 (hρ' (ψ k))) hψk) t s)
   have hzfix := hfix z fun t ↦ (hzc t).trans (φ.map_zero_apply z ▸ (hzc 0).symm)
   -- But `z` lies outside the open sets `U` and `V`, which cover the rest points.
@@ -141,7 +141,7 @@ private theorem mem_unstableSet_of_tendsto_of_forall_mem [T2Space X] [CompactSpa
   obtain ⟨σ', hσ', hpσ'⟩ := exists_tendsto_of_mem_unstableSet hp σ
   have hps : p ∈ φ.stableSet p := self_mem_stableSet_iff.2 (fixed_of_mem_unstableSet (hp 0))
   have hle : f y ≤ f p := le_of_tendsto' ((hf.tendsto y).comp hgy) fun t ↦ by
-    simpa using apply_le_apply_of_neck hf hanti hpσ' hg hσ' 0 t
+    simpa using apply_le_apply_of_neck hf (fun _ ↦ hanti _) hpσ' hg hσ' 0 t
   have hgu : g ∈ φ.unstableSet y := mem_unstableSet.2 hgy
   rwa [eq_of_neck hf hanti hfix hfin hpσ' hg hσ' hps hgu (hval y hy
     (le_of_mem_unstableSet_of_antitone hgu hf.continuousAt (hanti g)) hle).symm]
@@ -231,7 +231,7 @@ private theorem translate_or_neck [T2Space X] [CompactSpace X] [FirstCountableTo
     obtain ⟨y', hy', hlim'⟩ := exists_tendsto_atBot_of_finite hf (hanti g') hfix hfin
     have hgy : g ∈ φ.stableSet y := mem_stableSet.2 hlim
     have hgy' : g' ∈ φ.unstableSet y' := mem_unstableSet.2 hlim'
-    have hle (s t : ℝ) := apply_le_apply_of_neck hf hanti hg hg' h s t
+    have hle (s t : ℝ) := apply_le_apply_of_neck hf (fun _ ↦ hanti _) hg hg' h s t
     have hyy' : f y = f y' := hval y y' hy hy'
       ⟨ge_of_tendsto' ((hf.tendsto y).comp hlim) fun t ↦ by simpa using hle t 0,
         le_of_mem_stableSet_of_antitone hgy hf.continuousAt (hanti g)⟩
