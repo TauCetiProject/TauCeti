@@ -56,7 +56,7 @@ theorem smulInvariantMeasure_of_dense_sup_stabilizer
   obtain ⟨σ, hσ, hs⟩ := TauCeti.exists_measurable_orbit_section G y
     (continuous_id.smul continuous_const)
   let a : OrbitLift G y μ := OrbitLift.ofSection hσ hs hy
-  have := a.isLocallyFiniteMeasure_measure
+  have := a.isLocallyFiniteMeasure_measure (continuous_id.smul continuous_const)
   have := a.neZero_measure
   have : SMulInvariantMeasure N G a.measure := by
     constructor

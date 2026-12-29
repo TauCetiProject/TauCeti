@@ -32,17 +32,18 @@ namespace MulAction
 variable {G X : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   [LocallyCompactSpace G] [SigmaCompactSpace G]
   [TopologicalSpace X] [MeasurableSpace X]
-  [MulAction G X] [ContinuousSMul G X] {μ : Measure X} {y : X}
+  [MulAction G X] {μ : Measure X} {y : X}
   [SMulInvariantMeasure G X μ] [DiscreteTopology (stabilizer G y)]
 
 /-- If the stabilizer of `y` is discrete, the lift of a nonzero invariant measure
 that is finite on compact sets is a Haar measure on `G`. -/
 theorem OrbitLift.isHaarMeasure_measure [MeasurableSpace G] [BorelSpace G] [MeasurableConstSMul G X]
-    [IsFiniteMeasureOnCompacts μ] [NeZero μ] (a : OrbitLift G y μ) : a.measure.IsHaarMeasure := by
+    [IsFiniteMeasureOnCompacts μ] [NeZero μ] (a : OrbitLift G y μ)
+    (hc : Continuous (fun g : G ↦ g • y)) : a.measure.IsHaarMeasure := by
   have : Countable (stabilizer G y) :=
     Set.countable_univ_iff.mp
       ((stabilizer G y).locallyFinite_singleton.countable_univ fun _ ↦ Set.singleton_nonempty _)
-  have := a.isLocallyFiniteMeasure_measure
+  have := a.isLocallyFiniteMeasure_measure hc
   have := a.neZero_measure
   have : a.measure.IsMulLeftInvariant :=
     ⟨fun g ↦ a.map_mul_left_eq_self (measurePreserving_smul g μ)⟩

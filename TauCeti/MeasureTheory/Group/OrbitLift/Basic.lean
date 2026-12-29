@@ -14,14 +14,13 @@ import Mathlib.MeasureTheory.Constructions.Polish.Basic -- Measurable.tsum
 /-!
 # Lifting an orbit measure through a discrete stabilizer
 
-Count all the lifts of each point in the orbit. Integration of these
-counts gives a measure on the acting group. It is invariant
-under right multiplication by the stabilizer if right multiplication is measurable.
-For a countable stabilizer, left invariance passes in both directions through
-this construction when multiplication by a fixed element is measurable.
-The results that use the transversal of chosen
-representatives also assume that the diagonal of the group is measurable
-and that the group acts by measurable maps with measurable orbit maps.
+The lift is the sum of the pushforwards of the orbit measure by the section
+and its right translates by the stabilizer. Measurable right translations
+give invariance under right multiplication by stabilizer elements.
+For a countable stabilizer and measurable multiplication by fixed elements,
+integration against the lift amounts to integrating the sum over each fiber.
+The transversal is measurable if the diagonal of the group and the orbit
+map at the chosen point are measurable.
 
 ## References
 
@@ -116,16 +115,41 @@ theorem neZero_measure [NeZero μ] : NeZero a.measure := by
   simp only [Subgroup.coe_one, mul_one] at h₁
   exact (Measure.map_ne_zero_iff a.measurable_repr.aemeasurable).mpr (NeZero.ne μ) h₁
 
+open MulOpposite in
 /-- The lift is invariant under right multiplication by each stabilizer element. -/
-theorem map_mul_right_eq_self [MeasurableMul G] (s : stabilizer G y) :
+theorem map_mul_right_eq_self [MeasurableConstSMul Gᵐᵒᵖ G] (s : stabilizer G y) :
     a.measure.map (· * s.val) = a.measure := by
-  have hm : Measurable (· * s.val) := measurable_id.mul_const _
+  have hm : Measurable (· * s.val) := measurable_const_smul (op s.val)
   rw [measure, Measure.map_sum hm.aemeasurable]
   refine Eq.trans ?_ (Measure.sum_comp_equiv (Equiv.mulRight s) _)
   congr 1
   funext k
-  rw [Measure.map_map hm (a.measurable_repr.mul_const k.val)]
+  have hk : Measurable (fun x ↦ a.repr x * k.val) := a.measurable_repr.const_smul (op k.val)
+  rw [Measure.map_map hm hk]
   simp [Function.comp_def, mul_assoc]
+
+open MulOpposite in
+/-- On a measurable set where the orbit map is injective, the lift is bounded
+by the measure of the image. The image need not be measurable. -/
+theorem measure_le_of_injOn [MeasurableConstSMul Gᵐᵒᵖ G] {V : Set G} (hV : MeasurableSet V)
+    (hi : InjOn (fun g : G ↦ g • y) V) : a.measure V ≤ μ ((fun g : G ↦ g • y) '' V) := by
+  let B (s : stabilizer G y) := (fun x ↦ a.repr x * s.val) ⁻¹' V
+  have hr (s : stabilizer G y) : Measurable (fun x ↦ a.repr x * s.val) :=
+    a.measurable_repr.const_smul (op s.val)
+  have hm (s : stabilizer G y) : MeasurableSet (B s) := hr s hV
+  have hd : Pairwise (Function.onFun Disjoint B) := by
+    intro s t hst
+    refine disjoint_left.mpr fun x hs ht ↦ hst (Subtype.ext (mul_left_cancel (a := a.repr x) ?_))
+    apply hi hs ht
+    simp only [mul_smul, mem_stabilizer_iff.mp s.property, mem_stabilizer_iff.mp t.property]
+  rw [a.measure_def, Measure.sum_apply _ hV]
+  simp_rw [Measure.map_apply (hr _) hV]
+  refine (tsum_meas_le_meas_iUnion_of_disjoint μ hm hd).trans ?_
+  apply measure_mono_ae
+  filter_upwards [a.ae_mem_orbit] with x hx h
+  obtain ⟨s, hs⟩ := mem_iUnion.mp h
+  refine ⟨a.repr x * s.val, hs, ?_⟩
+  simp only [mul_smul, mem_stabilizer_iff.mp s.property, a.repr_smul x hx]
 
 variable [Countable (stabilizer G y)] [MeasurableMul G]
 
@@ -187,27 +211,30 @@ theorem measure_eq_of_injOn {V : Set G} {W : Set X} (hV : MeasurableSet V)
   exact (he x hx).mpr ⟨_, h, by
     simp only [mul_smul, mem_stabilizer_iff.mp s.property, a.repr_smul x hx]⟩
 
-/-- The set of the chosen representatives. It is measurable under the assumptions of
-`MulAction.OrbitLift.measurableSet_transversal`: the diagonal of `G` is measurable, and so are the
-maps `g ↦ g • x` and `x ↦ g • x`. -/
+/-- The set of chosen representatives. It is measurable when the diagonal of `G`
+and the orbit map at `y` are measurable. -/
 def transversal : Set G := {g | a.repr (g • y) = g}
 
 omit [Countable (stabilizer G y)] [MeasurableMul G] in
 @[simp] theorem mem_transversal {g : G} : g ∈ a.transversal ↔ a.repr (g • y) = g := by
   simp only [transversal, mem_ofPred_eq]
 
-variable [MeasurableEq G] [MeasurableSMul G X]
+variable [MeasurableEq G]
 
 omit [Countable (stabilizer G y)] [MeasurableMul G] in
-theorem measurableSet_transversal : MeasurableSet a.transversal :=
-  measurableSet_eq_fun (a.measurable_repr.comp (measurable_smul_const y)) measurable_id
+theorem measurableSet_transversal (hy : Measurable (fun g : G ↦ g • y)) :
+    MeasurableSet a.transversal :=
+  measurableSet_eq_fun (a.measurable_repr.comp hy) measurable_id
+
+variable [MeasurableSMul G X]
 
 /-- A translated transversal computes the measure of a translated measurable set. -/
 theorem measure_preimage_transversal (g : G) {W : Set X} (hW : MeasurableSet W) :
     a.measure ((g * ·) ⁻¹' (a.transversal ∩ (fun k : G ↦ k • y) ⁻¹' W)) =
       μ ((g • ·) ⁻¹' W) := by
   have hm : Measurable (g * ·) := measurable_id.const_mul _
-  apply a.measure_eq_of_injOn (hm (a.measurableSet_transversal.inter
+  apply a.measure_eq_of_injOn (hm (
+    (a.measurableSet_transversal (measurable_smul_const y)).inter
     (measurable_smul_const y hW))) (measurable_const_smul g hW)
   · intro k hk l hl hkl
     simp only [mem_preimage, mem_inter_iff, mem_transversal] at hk hl
@@ -239,7 +266,8 @@ theorem map_smul_of_map_mul_left {g : G} {c : ℝ≥0∞}
     (hg : a.measure.map (g * ·) = c • a.measure) :
     μ.map (g • ·) = c • μ := by
   ext W hW
-  have hV := a.measurableSet_transversal.inter (measurable_smul_const y hW)
+  have hV := (a.measurableSet_transversal (measurable_smul_const y)).inter
+    (measurable_smul_const y hW)
   have hm : Measurable (g * ·) := measurable_id.const_mul _
   rw [Measure.map_apply (measurable_const_smul g) hW, ← a.measure_preimage_transversal g hW,
     ← Measure.map_apply hm hV, hg, smul_apply, smul_apply]

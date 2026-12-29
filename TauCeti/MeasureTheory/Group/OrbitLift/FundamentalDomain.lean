@@ -25,9 +25,10 @@ namespace MulAction
 stabilizer in exactly one point. -/
 theorem OrbitLift.isFundamentalDomain_transversal {G X : Type*} [Group G]
     [MeasurableSpace G] [MeasurableEq G] [MeasurableSpace X] [MulAction G X]
-    [MeasurableSMul G X] {y : X} {μ : Measure X} (a : OrbitLift G y μ) (m : Measure G) :
+    {y : X} {μ : Measure X} (a : OrbitLift G y μ) (hy : Measurable (fun g : G ↦ g • y))
+    (m : Measure G) :
     IsFundamentalDomain (stabilizer G y).op a.transversal m := by
-  apply IsFundamentalDomain.mk' a.measurableSet_transversal.nullMeasurableSet
+  apply IsFundamentalDomain.mk' (a.measurableSet_transversal hy).nullMeasurableSet
   intro g
   have hk : g⁻¹ * a.repr (g • y) ∈ stabilizer G y := by
     rw [mem_stabilizer_iff, mul_smul, a.repr_smul _ ⟨g, rfl⟩, inv_smul_smul]

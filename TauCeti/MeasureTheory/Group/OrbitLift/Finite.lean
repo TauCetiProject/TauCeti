@@ -74,35 +74,20 @@ theorem OrbitLift.ofSection_repr_of_mem {x : X} (hx : x ∈ orbit G y) :
 
 end
 
-omit [Countable (stabilizer G y)] [T2Space G] [T2Space X] [OpensMeasurableSpace X] in
+omit [Countable (stabilizer G y)] [T2Space G] [T2Space X] [OpensMeasurableSpace X]
+  [ContinuousSMul G X] in
 /-- A lift through a discrete stabilizer is locally finite if the base measure
 is finite on compact sets. -/
-theorem OrbitLift.isLocallyFiniteMeasure_measure [IsFiniteMeasureOnCompacts μ] :
+theorem OrbitLift.isLocallyFiniteMeasure_measure [IsFiniteMeasureOnCompacts μ]
+    (hc : Continuous (fun g : G ↦ g • y)) :
     IsLocallyFiniteMeasure a.measure := by
   constructor
   intro g
   obtain ⟨V, hv, hgv, hi⟩ := TauCeti.isLocallyInjective_smul_const (H := G) (y := y) g
   obtain ⟨K, hK, hg, hk⟩ := exists_compact_subset hv hgv
-  have hc : Continuous (fun g : G ↦ g • y) := continuous_id.smul continuous_const
-  let B (s : stabilizer G y) := (fun x ↦ a.repr x * s.val) ⁻¹' interior K
-  have hm (s : stabilizer G y) : MeasurableSet (B s) :=
-    (a.measurable_repr.mul_const _) isOpen_interior.measurableSet
-  have hd : Pairwise (Function.onFun Disjoint B) := by
-    intro s t hst
-    refine disjoint_left.mpr fun x hs ht ↦ hst (Subtype.ext (mul_left_cancel (a := a.repr x) ?_))
-    apply hi (hk (interior_subset hs)) (hk (interior_subset ht))
-    simp only [mul_smul, mem_stabilizer_iff.mp s.property, mem_stabilizer_iff.mp t.property]
   refine ⟨interior K, isOpen_interior.mem_nhds hg, ?_⟩
-  rw [a.measure_def, Measure.sum_apply _ isOpen_interior.measurableSet]
-  simp_rw [Measure.map_apply (a.measurable_repr.mul_const _) isOpen_interior.measurableSet]
-  refine lt_of_le_of_lt ?_ ((hK.image hc).measure_lt_top (μ := μ))
-  rw [tsum_eq_iSup_sum]
-  refine iSup_le fun I ↦ ?_
-  rw [← measure_biUnion_finset (hd.set_pairwise I) (fun i _ ↦ hm i)]
-  apply measure_mono_ae
-  filter_upwards [a.ae_mem_orbit] with x hx h
-  obtain ⟨s, _, hs⟩ := mem_iUnion₂.mp h
-  refine ⟨a.repr x * s.val, interior_subset hs, ?_⟩
-  simp only [mul_smul, mem_stabilizer_iff.mp s.property, a.repr_smul x hx]
+  refine lt_of_le_of_lt (a.measure_le_of_injOn isOpen_interior.measurableSet
+    (hi.mono (interior_subset.trans hk))) ?_
+  exact lt_of_le_of_lt (measure_mono (image_mono interior_subset)) (hK.image hc).measure_lt_top
 
 end MulAction
