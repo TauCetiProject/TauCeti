@@ -46,8 +46,8 @@ For a Galois extension `M / K` and an open normal subgroup `U` of `Gal(M/K)`, th
   `IntermediateField.finrank_fixedField_ker_eq_prime`: the field cut out by a character with open
   kernel has degree the order of its image, so `p` for a nontrivial character of exponent `p` into
   a group with exactly `p` elements killed by `p`.
-* `TauCeti.faithfulSMul_quotient_fixedPointsSubfield`: the quotient by an open normal subgroup acts
-  faithfully on its fixed field, for any field extension.
+* `OpenNormalSubgroup.faithfulSMul_quotient_fixedPointsSubfield`: the quotient by an open normal
+  subgroup acts faithfully on its fixed field, for any field extension.
 * `InfiniteGalois.quotientOpenNormalSubgroupEquiv`: for `M / K` Galois, the quotient by an open
   normal subgroup is the Galois group of its fixed field.
 
@@ -151,7 +151,7 @@ theorem finrank_fixedField_ker_eq_prime {C : Type*} [CommGroup C] {p : ℕ}
 
 end IntermediateField
 
-namespace TauCeti
+namespace OpenNormalSubgroup
 
 variable {K L : Type*} [Field K] [Field L] [Algebra K L]
 
@@ -172,7 +172,7 @@ instance faithfulSMul_quotient_fixedPointsSubfield (U : OpenNormalSubgroup Gal(L
       simpa using congrArg Subtype.val (h ⟨x, hx'⟩)
     rw [AlgEquiv.mul_apply, ← h₁₂, AlgEquiv.aut_inv, AlgEquiv.symm_apply_apply]
 
-end TauCeti
+end OpenNormalSubgroup
 
 namespace InfiniteGalois
 

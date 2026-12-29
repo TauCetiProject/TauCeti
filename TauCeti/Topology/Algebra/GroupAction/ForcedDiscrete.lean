@@ -123,8 +123,12 @@ end Monoid
 instance {R : Type*} [Semiring R] (M : Type u) [AddCommGroup M] [Module R M] :
     Module R (ForcedDiscrete M) where
   toDistribMulAction := inferInstance
-  add_smul r s (x : M) := add_smul r s x
-  zero_smul (x : M) := zero_smul R x
+  add_smul r s x := by
+    obtain ⟨x, rfl⟩ := (addEquiv M).surjective x
+    simp only [smul_addEquiv, ← map_add, add_smul]
+  zero_smul x := by
+    obtain ⟨x, rfl⟩ := (addEquiv M).surjective x
+    simp only [smul_addEquiv, zero_smul, map_zero]
 
 section Group
 
