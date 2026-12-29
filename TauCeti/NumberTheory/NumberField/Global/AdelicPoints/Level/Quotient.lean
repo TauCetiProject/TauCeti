@@ -319,6 +319,17 @@ variable (U Kinf) in
 theorem isOpenQuotientMap_toClassSet : IsOpenQuotientMap (toClassSet U Kinf (R := R)) :=
   DoubleCoset.isOpenQuotientMap_quotientMap (isOpenQuotientMap_finiteProjection) _ _
 
+variable (U Kinf) in
+/-- The map from the level quotient to the class set is continuous. -/
+@[fun_prop]
+theorem continuous_toClassSet : Continuous (toClassSet U Kinf (R := R)) :=
+  (isOpenQuotientMap_toClassSet U Kinf).continuous
+
+variable (U Kinf) in
+/-- The map from the level quotient to the class set is surjective. -/
+theorem toClassSet_surjective : Function.Surjective (toClassSet U Kinf (R := R)) :=
+  (isOpenQuotientMap_toClassSet U Kinf).surjective
+
 /-- The map to the class set is compatible with the level maps. -/
 theorem toClassSet_levelMap (hU : U' ≤ U) (hK : Kinf' ≤ Kinf) (q : LevelQuotient U' Kinf') :
     toClassSet U Kinf (levelMap hU hK q) =
@@ -344,8 +355,8 @@ is a homeomorphism `G(K)\G(𝔸_K)/G(K_∞)U ≃ G(K)\G(𝔸_{K,f})/U`. -/
 noncomputable def classSetHomeomorph :
     LevelQuotient U ⊤ ≃ₜ ClassSet U :=
   (Equiv.ofBijective _ ⟨toClassSet_injective_top U,
-    (isOpenQuotientMap_toClassSet U ⊤).surjective⟩).toHomeomorphOfContinuousOpen
-    (isOpenQuotientMap_toClassSet U ⊤).continuous (isOpenQuotientMap_toClassSet U ⊤).isOpenMap
+    toClassSet_surjective U ⊤⟩).toHomeomorphOfContinuousOpen
+    (continuous_toClassSet U ⊤) (isOpenQuotientMap_toClassSet U ⊤).isOpenMap
 
 /-- The homeomorphism with the class set is the map forgetting the infinite component. -/
 @[simp]
