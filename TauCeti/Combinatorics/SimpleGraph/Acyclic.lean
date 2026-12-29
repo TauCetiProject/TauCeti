@@ -80,6 +80,7 @@ its finite subgraphs are.
 * `SimpleGraph.IsAcyclic.childCount_add_one`: in a forest, a vertex of finite degree reachable from
   the root, other than the root itself, has one more neighbour than it has children.
 * `SimpleGraph.IsTree.sum_degrees_eq`: the degrees of a finite tree sum to `2 (n - 1)`.
+* `SimpleGraph.isTree_fin_two_iff`: the only tree on `Fin 2` is the complete graph.
 * `SimpleGraph.IsTree.induce_compl_singleton_of_degree_eq_one`: deleting a leaf of a tree leaves a
   tree.
 * `SimpleGraph.IsTree.spanningCoe_sup_edge`: adding a leaf `ℓ` to a tree on `{ℓ}ᶜ` gives a tree.
@@ -653,6 +654,19 @@ theorem isAcyclic_iff_induce_and_induce_compl {V : Type*} {G : SimpleGraph V} {s
   by_cases hv : v ∈ s
   · exact key h hG.1 hv c
   · exact key (fun x hx y hy hxy ↦ h y (Set.notMem_compl_iff.mp hy) x hx hxy.symm) hG.2 hv c
+
+/-- The only tree on two vertices is the complete graph. -/
+theorem isTree_fin_two_iff {G : SimpleGraph (Fin 2)} : G.IsTree ↔ G = ⊤ := by
+  refine ⟨fun hG ↦ ?_, ?_⟩
+  · have h : G.Adj 0 1 := by
+      obtain ⟨w, hw⟩ := hG.connected.preconnected.exists_adj_of_nontrivial 0
+      obtain rfl : w = 1 := by have := hw.ne; omega
+      exact hw
+    ext a b
+    fin_cases a <;> fin_cases b <;> simp [h, h.symm]
+  · rintro rfl
+    rw [← pathGraph_two_eq_top]
+    exact isTree_pathGraph_add_one 1
 
 /-! ### Deleting and adding a leaf -/
 

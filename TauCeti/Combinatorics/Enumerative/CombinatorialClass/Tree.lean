@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Combinatorics.SimpleGraph.Acyclic
 public import TauCeti.Combinatorics.Enumerative.CombinatorialClass.Basic
-import Mathlib.Data.Fintype.Quotient
 import TauCeti.Combinatorics.SimpleGraph.Acyclic.Dissymmetry
 import TauCeti.Combinatorics.SimpleGraph.Maps
 
@@ -120,7 +119,7 @@ theorem equivalence_freeTreeRel (n : ℕ) : Equivalence (FreeTreeRel n) where
 theorem equivalence_edgeRootedTreeRel (n : ℕ) : Equivalence (EdgeRootedTreeRel n) where
   refl _ := ⟨Iso.refl, congrFun Sym2.map_id _⟩
   symm := fun ⟨φ, h⟩ ↦ ⟨φ.symm, by simp [← h, Sym2.map_map]⟩
-  trans := fun ⟨φ, h⟩ ⟨ψ, h'⟩ ↦ ⟨φ.trans ψ, by rw [← h', ← h, Sym2.map_map]; rfl⟩
+  trans := fun ⟨φ, h⟩ ⟨ψ, h'⟩ ↦ ⟨φ.trans ψ, by simp [← h', ← h, Sym2.map_map]⟩
 
 /-- `ArcRootedTreeRel n` is an equivalence relation. -/
 theorem equivalence_arcRootedTreeRel (n : ℕ) : Equivalence (ArcRootedTreeRel n) where
@@ -147,16 +146,29 @@ isomorphisms that preserve the edge and its orientation. -/
 @[expose] def arcRootedTrees : CombinatorialClass :=
   ⟨Σ n : ℕ, Quot (ArcRootedTreeRel n), fun t => t.1⟩
 
-/-! ### Counts and finiteness -/
+/-! ### Sizes, counts and finiteness -/
 
-private theorem count_sigma (X : ℕ → Type*) (n : ℕ) :
-    count ⟨Σ n, X n, fun t => t.1⟩ n = Nat.card (X n) := by
-  rw [count_def]
-  exact Nat.card_congr (Equiv.sigmaSubtype (β := X) n)
+/-- The size of a rooted tree is its number of vertices. -/
+@[simp]
+theorem size_rootedTrees (t : Σ n : ℕ, Quot (RootedTreeRel n)) : rootedTrees.size t = t.1 :=
+  rfl
 
-private theorem finiteSizes_sigma (X : ℕ → Type*) [∀ n, Finite (X n)] :
-    FiniteSizes ⟨Σ n, X n, fun t => t.1⟩ :=
-  (finiteSizes_iff _).2 fun n ↦ Finite.of_equiv (X n) (Equiv.sigmaSubtype (β := X) n).symm
+/-- The size of a free tree is its number of vertices. -/
+@[simp]
+theorem size_freeTrees (t : Σ n : ℕ, Quot (FreeTreeRel n)) : freeTrees.size t = t.1 :=
+  rfl
+
+/-- The size of an edge-rooted tree is its number of vertices. -/
+@[simp]
+theorem size_edgeRootedTrees (t : Σ n : ℕ, Quot (EdgeRootedTreeRel n)) :
+    edgeRootedTrees.size t = t.1 :=
+  rfl
+
+/-- The size of an arc-rooted tree is its number of vertices. -/
+@[simp]
+theorem size_arcRootedTrees (t : Σ n : ℕ, Quot (ArcRootedTreeRel n)) :
+    arcRootedTrees.size t = t.1 :=
+  rfl
 
 /-- The number of rooted trees of size `n` is the number of isomorphism classes of trees on `Fin n`
 with a root. -/

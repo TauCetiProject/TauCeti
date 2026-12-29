@@ -8,8 +8,8 @@ module
 public import Mathlib.Combinatorics.SimpleGraph.Acyclic
 import Mathlib.Combinatorics.SimpleGraph.DegreeSum
 import TauCeti.Combinatorics.SimpleGraph.Acyclic
-import TauCeti.Combinatorics.SimpleGraph.Dart.Basic
 import TauCeti.Combinatorics.SimpleGraph.Maps
+import TauCeti.Combinatorics.SimpleGraph.Metric
 
 /-!
 # The dissymmetry bijection of a finite tree
@@ -83,10 +83,6 @@ theorem IsTree.eq_of_adj_of_sum_dist_le (hG : G.IsTree) {a b c : V} (hab : G.Adj
   have := hG.two_mul_sum_dist_lt hab hac hbc
   omega
 
-/-- An isomorphism of graphs preserves the sum of the distances to all vertices. -/
-theorem Iso.sum_dist_apply (φ : G ≃g H) (v : V) : ∑ u, H.dist u (φ v) = ∑ u, G.dist u v :=
-  (Fintype.sum_equiv φ.toEquiv _ _ fun u ↦ (φ.dist_eq u v).symm).symm
-
 /-- The vertex or edge corresponding to an oriented edge: its source when the sum of the
 distances to all vertices is at most as large at the target, and the underlying edge otherwise. -/
 private noncomputable def dartToSum (G : SimpleGraph V) (d : G.Dart) : V ⊕ G.edgeSet :=
@@ -120,12 +116,11 @@ private theorem dartToSum_injective (hG : G.IsTree) : Function.Injective G.dartT
 private theorem map_dartToSum (φ : G ≃g H) (d : G.Dart) :
     Sum.map φ φ.mapEdgeSet (G.dartToSum d) = H.dartToSum (φ.toHom.mapDart d) := by
   unfold dartToSum
-  have h₁ : (φ.toHom.mapDart d).fst = φ d.fst := rfl
-  have h₂ : (φ.toHom.mapDart d).snd = φ d.snd := rfl
-  simp only [h₁, h₂, φ.sum_dist_apply]
+  simp only [Hom.mapDart_apply, Prod.map_fst, Prod.map_snd, RelEmbedding.coe_toRelHom,
+    RelIso.coe_toRelEmbedding, φ.sum_dist_eq]
   split_ifs
-  · rfl
-  · rfl
+  · simp
+  · simp [Subtype.ext_iff, ← Dart.sym2Mk_fst_snd]
 
 /-- The vertices and edges of a finite tree together are one more than its oriented edges. -/
 private theorem card_option_dart {V : Type*} [Finite V] {G : SimpleGraph V} (hG : G.IsTree) :

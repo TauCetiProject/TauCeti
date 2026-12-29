@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Enumerative.CombinatorialClass.Tree
+import TauCeti.Combinatorics.SimpleGraph.Acyclic
 import TauCeti.Combinatorics.SimpleGraph.Maps
 
 /-!
@@ -22,19 +23,6 @@ public section
 open SimpleGraph
 
 namespace TauCeti.CombinatorialClass
-
-/-- The only tree on two vertices is the complete graph. -/
-theorem isTree_fin_two_iff {G : SimpleGraph (Fin 2)} : G.IsTree ↔ G = ⊤ := by
-  refine ⟨fun hG ↦ ?_, ?_⟩
-  · have h : G.Adj 0 1 := by
-      obtain ⟨w, hw⟩ := hG.connected.preconnected.exists_adj_of_nontrivial 0
-      obtain rfl : w = 1 := by have := hw.ne; omega
-      exact hw
-    ext a b
-    fin_cases a <;> fin_cases b <;> simp [h, h.symm]
-  · rintro rfl
-    rw [← pathGraph_two_eq_top]
-    exact isTree_pathGraph_add_one 1
 
 /-! ### One vertex -/
 
