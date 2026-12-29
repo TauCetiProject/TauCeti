@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Topology.Covering.Quotient
 public import Mathlib.Topology.TietzeExtension
-public import TauCeti.Topology.CWComplex.Classical.CellAction
+public import TauCeti.Topology.CWComplex.Classical.CellAction.Basic
 public import TauCeti.Topology.CWComplex.Classical.Skeleton.Induction
 
 /-!

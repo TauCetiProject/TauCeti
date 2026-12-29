@@ -142,7 +142,7 @@ theorem _root_.TauCeti.UMD.CubeBound.eLpNorm_sum_haarFun_smul_le
   have hf : MemLp f p := memLp_finsetSum s fun k _ ↦
     (memLp_haarFun ∞ k).smul (memLp_const (p := p) (J (v k)))
   have hcoeff (k : ℕ) (hk : k ∈ s) : haarCoeff f k = J (v k) := by
-    exact haarCoeff_finsetSum_haarFun_smul s (fun j ↦ J (v j)) hk
+    simp only [f, haarCoeff_finsetSum_haarFun_smul, ite_eq_left hk]
   have h := (UMD.cubeBound_completion_iff.mpr hC).eLpNorm_sum_haarFun_smul_smul_haarCoeff_le
     hp1 hp hf s a ha
   have heq : (fun x : I ↦ ∑ k ∈ s, haarFun k x • a k • haarCoeff f k) =

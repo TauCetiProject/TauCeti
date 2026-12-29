@@ -298,8 +298,6 @@ theorem bigradedSimplyBlockedHomologyIsomorphic_of_commutationMovesTo {H : GridD
     (fun _ hA _ j ↦ (hA.bigradedSimplyBlockedHomologyIsomorphic_congr_blocked R j j _ j).mp
       (hA.bigradedSimplyBlockedHomologyIsomorphic_relabelColumns_finRotate R j))
     (fun h hA hB j ↦ hA.bigradedSimplyBlockedHomologyIsomorphic_of_isCommutation R hB h j j)
-    (fun _ hA _ j ↦ .refl hA j R)
-    (fun _ ih hA hB j ↦ (ih hB hA j).symm)
     (fun h _ ih ih' hA hB j ↦
       (ih hA (h.movesTo.isKnot_iff.mpr hA) j).trans
         (ih' (h.movesTo.isKnot_iff.mpr hA) hB j)) hG hH i
@@ -349,8 +347,6 @@ theorem bigradedSimplyBlockedHomologyIsomorphic_of_movesTo (hG' : G'.IsKnot) (h 
     (motive := fun A B ↦ ∀ (hA : A.2.IsKnot) (hB : B.2.IsKnot) (j : Fin A.1) (j' : Fin B.1),
       hA.BigradedSimplyBlockedHomologyIsomorphic j hB j' R)
     (fun h hA hB j j' ↦ hA.bigradedSimplyBlockedHomologyIsomorphic_of_isMove R hB h j j')
-    (fun _ hA _ j j' ↦ (hA.bigradedSimplyBlockedHomologyIsomorphic_columnChange R j j'))
-    (fun _ ih hA hB j j' ↦ (ih hB hA j' j).symm)
     (fun h _ ih ih' hA hB j j' ↦
       -- A knot grid has positive size, so the intermediate grid has a column to block.
       have hM := h.isKnot_iff.mpr hA

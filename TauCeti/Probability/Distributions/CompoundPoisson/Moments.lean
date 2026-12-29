@@ -9,11 +9,15 @@ public import TauCeti.Probability.Distributions.CompoundPoisson.Basic
 public import TauCeti.Probability.Moments.ConvolutionPower
 public import TauCeti.Probability.Moments.Mixture
 public import TauCeti.Probability.Moments.Covariance.Basic
+import TauCeti.Probability.HasLaw
 
 /-!
 # Absolute moments, means and covariances of compound Poisson laws
 
-A compound Poisson sum of rate `r` and jump law `μ` has mean `r • ∫ x, x ∂μ`.
+The integral of the identity against the compound Poisson law of rate `r` and jump law `μ` is
+`r • ∫ x, x ∂μ`. This identity holds unconditionally; it is the usual statement that the mean is
+the rate times the jump mean when `E` is complete and the identity is integrable against `μ`. In an
+incomplete space the Bochner integral is `0` by convention.
 Its covariance is `r` times the jump's uncentered second moment: the randomness of the
 number of jumps contributes the product of the jump means in addition to the jump covariance.
 In particular, its scalar variance is `r * ∫ x, x ^ 2 ∂μ`.
@@ -70,7 +74,7 @@ theorem memLp_id_compoundPoissonMeasure {p : ℝ≥0∞} (hp_top : p ≠ ∞)
   · have hmoment : 0 ≤ ∫ x, ‖x‖ ^ p.toReal ∂μ :=
       integral_nonneg fun _ ↦ Real.rpow_nonneg (norm_nonneg _) _
     apply (((integrable_natCast_rpow_poissonMeasure r p.toReal).add
-      (by simpa using (integrable_natCast_rpow_poissonMeasure r (1 : ℝ)))).mul_const
+      (integrable_natCast_poissonMeasure r)).mul_const
       (∫ x, ‖x‖ ^ p.toReal ∂μ)).mono' (by fun_prop)
     filter_upwards [] with n
     rw [Real.norm_of_nonneg (integral_nonneg fun _ ↦ Real.rpow_nonneg (norm_nonneg _) _)]
@@ -109,9 +113,10 @@ theorem integrable_id_compoundPoissonMeasure (hμ : Integrable id μ) (r : ℝ�
   exact memLp_id_compoundPoissonMeasure (by simp)
     (memLp_one_iff_integrable.2 hμ) r
 
-/-- The compound Poisson mean is the rate times the jump mean, including at rate zero. No
-integrability of the jump law is assumed: if it is not integrable, both sides are `0` by the
-convention for non-integrable functions. -/
+/-- The integral of the identity against a compound Poisson law is the rate times its integral
+against the jump law, including at rate zero. When `E` is complete and the jump law has a first
+moment, this says that the compound Poisson mean is the rate times the jump mean. Neither is
+assumed: without them both sides are `0` by the conventions for the Bochner integral. -/
 @[simp]
 theorem integral_id_compoundPoissonMeasure [NormedSpace ℝ E] (r : ℝ≥0) :
     ∫ x, x ∂compoundPoissonMeasure r μ = (r : ℝ) • ∫ x, x ∂μ := by
@@ -144,12 +149,15 @@ theorem memLp_two_id_compoundPoissonMeasure (hμ : MemLp id 2 μ) (r : ℝ≥0) 
 variable [NormedSpace ℝ E]
   {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → E} {r : ℝ≥0}
 
-/-- A compound Poisson random variable has mean equal to the rate times the jump mean. -/
-theorem integral_of_hasLaw_compoundPoissonMeasure (hμ : Integrable id μ)
+/-- The integral of a compound Poisson random variable is the rate times the integral of the
+identity against the jump law. When `E` is complete and the identity is integrable against the jump
+law, this says that the mean of the variable is the rate times the jump mean. Neither is assumed:
+the Bochner integral of a non-integrable function, and every Bochner integral into an incomplete
+space, is `0`. -/
+theorem _root_.ProbabilityTheory.HasLaw.integral_compoundPoissonMeasure
     (hX : HasLaw X (compoundPoissonMeasure r μ) P) :
     ∫ ω, X ω ∂P = (r : ℝ) • ∫ x, x ∂μ := by
-  simpa only [Function.id_comp, id_eq, integral_id_compoundPoissonMeasure] using
-    hX.integral_comp (integrable_id_compoundPoissonMeasure hμ r).aestronglyMeasurable
+  rw [hX.integral_eq', integral_id_compoundPoissonMeasure]
 
 end Normed
 

@@ -29,6 +29,9 @@ modules; the enveloping algebra need not be commutative.
 * `Module.Basis.mem_pbwFiltration_iff_pbwBasis_repr`: the basis is adapted to the PBW filtration,
   which in degree `k` is spanned by the basis vectors of total degree at most `k`.
 * `Module.Basis.pbwEquiv`: the linear equivalence with multivariate polynomials.
+* `Module.Basis.map_pbwBasis_of_apply_eq_smul`, `Module.Basis.pbwBasis_repr_map_of_apply_eq_smul`:
+  a Lie map sending `b' i` to `a i • b i` multiplies the PBW monomial `b'^α`, and the `α`-th PBW
+  coordinate, by `∏ i, a i ^ α i`.
 
 ## References
 
@@ -264,5 +267,31 @@ theorem map_pbwBasis (b : Basis ι R L) (c : Basis κ R M)
       (fun _ _ _ _ ↦ e.le_iff_le.symm)
   rw [pbwBasis_apply, map_pbwMonomial, pbwBasis_apply, ← hsort]
   simp only [pbwMonomial_def, List.map_map, Function.comp_def, h]
+
+section Rescale
+
+variable (b : Basis ι R L) (b' : Basis ι R M) {f : M →ₗ⁅R⁆ L} {a : ι → R}
+
+/-- **PBW monomials under a Lie map rescaling a basis.** If `f` sends the basis vector `b' i` to
+`a i • b i`, it sends the PBW monomial `b'^α` to `(∏ i, a i ^ α i) • b^α`. -/
+theorem map_pbwBasis_of_apply_eq_smul (h : ∀ i, f (b' i) = a i • b i) (α : ι →₀ ℕ) :
+    map R f (b'.pbwBasis α) = (α.prod fun i k => a i ^ k) • b.pbwBasis α := by
+  rw [pbwBasis_apply, map_pbwMonomial, pbwBasis_apply]
+  simp only [h]
+  rw [pbwMonomial_smul, ← Finsupp.prod_map_toMultiset, ← Multiset.prod_coe, ← Multiset.map_coe,
+    Multiset.sort_eq]
+
+/-- **PBW coordinates under a Lie map rescaling a basis.** If `f` sends `b' i` to `a i • b i`, the
+`α`-th PBW coordinate of `f u` is `∏ i, a i ^ α i` times the `α`-th PBW coordinate of `u`. -/
+theorem pbwBasis_repr_map_of_apply_eq_smul (h : ∀ i, f (b' i) = a i • b i)
+    (u : _root_.UniversalEnvelopingAlgebra R M) (α : ι →₀ ℕ) :
+    b.pbwBasis.repr (map R f u) α = (α.prod fun i k => a i ^ k) * b'.pbwBasis.repr u α := by
+  have key : (b.pbwBasis.coord α).comp (map R f).toLinearMap =
+      (α.prod fun i k => a i ^ k) • b'.pbwBasis.coord α := b'.pbwBasis.ext fun β => by
+    obtain rfl | hβ := eq_or_ne β α <;>
+      simp [map_pbwBasis_of_apply_eq_smul b b' h, *]
+  simpa using LinearMap.congr_fun key u
+
+end Rescale
 
 end Module.Basis

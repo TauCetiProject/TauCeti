@@ -165,6 +165,30 @@ noncomputable instance homogeneousSubcoalgebraCoalgebra (d : ℕ) :
     Module.Free.of_equiv (coordinateBialgebraAlgEquiv R ι).toLinearEquiv
   exact (homogeneousSubcoalgebra R ι d).coalgebra
 
+/-- The inclusion of the homogeneous matrix coordinates of degree `d` into all matrix coordinates,
+as a coalgebra map. -/
+noncomputable def homogeneousSubcoalgebraInclusion (d : ℕ) :
+    (homogeneousSubcoalgebra R ι d).toSubmodule →ₗc[R] coordinateBialgebra R ι :=
+  letI : Module.Free R (coordinateBialgebra R ι) :=
+    Module.Free.of_equiv (coordinateBialgebraAlgEquiv R ι).toLinearEquiv
+  (homogeneousSubcoalgebra R ι d).subtypeCoalgHom
+
+/-- The coalgebra map `homogeneousSubcoalgebraInclusion` is the inclusion of a submodule. -/
+@[simp]
+theorem homogeneousSubcoalgebraInclusion_apply (d : ℕ)
+    (p : (homogeneousSubcoalgebra R ι d).toSubmodule) :
+    homogeneousSubcoalgebraInclusion R ι d p = p :=
+  letI : Module.Free R (coordinateBialgebra R ι) :=
+    Module.Free.of_equiv (coordinateBialgebraAlgEquiv R ι).toLinearEquiv
+  (homogeneousSubcoalgebra R ι d).subtypeCoalgHom_apply p
+
+/-- The coalgebra map `homogeneousSubcoalgebraInclusion` is injective. -/
+theorem homogeneousSubcoalgebraInclusion_injective (d : ℕ) :
+    Function.Injective (homogeneousSubcoalgebraInclusion R ι d) :=
+  letI : Module.Free R (coordinateBialgebra R ι) :=
+    Module.Free.of_equiv (coordinateBialgebraAlgEquiv R ι).toLinearEquiv
+  (homogeneousSubcoalgebra R ι d).subtypeCoalgHom_injective
+
 /-- The monomial basis of the homogeneous matrix-coordinate coalgebra. -/
 noncomputable def homogeneousSubcoalgebraBasis (d : ℕ) :
     Module.Basis {s : (ι × ι) →₀ ℕ // s.degree = d} R

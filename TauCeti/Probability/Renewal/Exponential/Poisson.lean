@@ -9,6 +9,7 @@ public import TauCeti.Probability.Renewal.ArrivalMeasure
 public import TauCeti.Probability.PointProcess.Poisson.Construction
 public import TauCeti.MeasureTheory.Measure.NNReal
 import TauCeti.MeasureTheory.Measure.Typeclasses.Finite
+import TauCeti.Probability.IdentDistrib.Basic
 import TauCeti.Probability.Renewal.Exponential.Process
 import TauCeti.Probability.PointProcess.Poisson.Temporal
 
@@ -57,7 +58,7 @@ theorem isPoissonRandomMeasure_renewalArrivalMeasure_of_expMeasure
     IsPoissonRandomMeasure P (renewalArrivalMeasure T) ((r : ℝ≥0∞) • nnvolume) := by
   have hcount : ∀ᵐ ω ∂P, ∀ t,
       renewalArrivalMeasure T ω (Iic t) = (renewalCountNat T t ω : ℝ≥0∞) := by
-    filter_upwards [ae_tendsto_arrival_atTop_of_expMeasure hindep hlaw] with ω hω t
+    filter_upwards [ae_tendsto_arrival_atTop_of_expMeasure_of_le hlaw fun _ ↦ le_rfl] with ω hω t
     rw [renewalArrivalMeasure_Iic, natCast_renewalCountNat hω]
   exact (isPoissonRandomMeasure_smul_nnvolume_iff_count_increments
     (measurable_renewalArrivalMeasure hT) hcount).mpr
@@ -106,10 +107,10 @@ theorem identDistrib_renewalCountNat_nat_count_of_isPoissonRandomMeasure
     hindep hlaw hM).comp measurable_nat_count_path
   have hae : (fun ω t ↦ ⌊(renewalArrivalMeasure T ω (Ioc 0 t)).toNNReal⌋₊) =ᵐ[P]
       fun ω t ↦ renewalCountNat T t ω := by
-    filter_upwards [ae_renewalArrivalMeasure_Ioc_eq_of_expMeasure hindep hlaw] with ω hω
+    filter_upwards [ae_renewalArrivalMeasure_Ioc_eq_of_expMeasure hlaw] with ω hω
     funext t
     simp [hω t]
-  exact (IdentDistrib.of_ae_eq hcomp.aemeasurable_fst hae).symm.trans hcomp
+  exact hcomp.congr hae .rfl
 
 /-- **Equality of full extended count-process laws.** The extended renewal count path
 `renewalCount` has the same distribution as the cumulative initial-interval masses

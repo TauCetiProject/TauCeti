@@ -51,6 +51,8 @@ comparison `Jac (E, O) ≅ E` once an elliptic curve is known to be an abelian v
 * `AbelianVariety.IsAlbanese.inducedHom`: the homomorphism `J ⟶ A` through which the translate
   `x ↦ f(x) − f(x₀)` of an arbitrary morphism `f : X ⟶ A.toOver` factors; it does not depend on
   the base point (`AbelianVariety.IsAlbanese.inducedHom_pointedTranslate`);
+* `AbelianVariety.IsAlbanese.inducedHom_comp_inducedHom`: functoriality of the Albanese variety,
+  for arbitrary morphisms of schemes over `K` and arbitrary base points;
 * `AbelianVariety.isAlbanese_of_isIso`: a pointed isomorphism onto an abelian variety has the
   Albanese property;
 * `AbelianVariety.isAlbanese_id`: an abelian variety pointed at its identity is its own Albanese
@@ -329,6 +331,26 @@ lemma inducedHom_pointedTranslate (x₁ : 𝟙_ (Over (Spec (.of K))) ⟶ X) (f 
   ((h.pointedTranslate x₁).eq_inducedHom_iff.2 (by
     rw [← GrpObj.pointedTranslate_comp, fac_inducedHom,
       GrpObj.pointedTranslate_pointedTranslate])).symm
+
+/-- Translating a morphism `c : Y ⟶ A.toOver` to a base point of `Y` does not change the
+homomorphism induced by its composite with a morphism `φ : X ⟶ Y`. -/
+@[simp]
+lemma inducedHom_comp_pointedTranslate {Y : Over (Spec (.of K))} (φ : X ⟶ Y)
+    (y₀ : 𝟙_ (Over (Spec (.of K))) ⟶ Y) (c : Y ⟶ A.toOver) :
+    h.inducedHom (φ ≫ GrpObj.pointedTranslate y₀ c) = h.inducedHom (φ ≫ c) :=
+  h.eq_inducedHom_iff.2 (by
+    rw [fac_inducedHom, ← GrpObj.comp_pointedTranslate, GrpObj.pointedTranslate_pointedTranslate,
+      GrpObj.comp_pointedTranslate])
+
+/-- **Functoriality of the Albanese variety.** Let `a : X ⟶ J.toOver` and `b : Y ⟶ B.toOver` have
+the Albanese property for `x₀` and `y₀`. For a morphism `φ : X ⟶ Y`, which need not carry `x₀` to
+`y₀`, the homomorphism `J ⟶ B` induced by `φ ≫ b`, followed by the homomorphism induced by
+`c : Y ⟶ A.toOver`, is the homomorphism induced by `φ ≫ c`. -/
+@[reassoc]
+lemma inducedHom_comp_inducedHom {Y : Over (Spec (.of K))} {y₀ : 𝟙_ (Over (Spec (.of K))) ⟶ Y}
+    {b : Y ⟶ B.toOver} (h' : IsAlbanese y₀ b) (φ : X ⟶ Y) (c : Y ⟶ A.toOver) :
+    h.inducedHom (φ ≫ b) ≫ h'.inducedHom c = h.inducedHom (φ ≫ c) := by
+  rw [← inducedHom_comp_toOverHom, Category.assoc, fac_inducedHom, inducedHom_comp_pointedTranslate]
 
 omit h in
 /-- The induced homomorphism does not depend on the Albanese morphism: the homomorphisms induced

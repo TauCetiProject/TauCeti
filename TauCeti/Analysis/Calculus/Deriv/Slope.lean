@@ -35,6 +35,9 @@ zero and continuous nonnegative-rational scalar multiplication, so that `t / n` 
 both real and complex scalars qualify. This limit feeds the exponential power limit behind the
 Trotter product formula.
 
+The centered difference quotients `(2 * r)⁻¹ • (f (x + r) - f (x - r))` are means of the slopes on
+the two sides of `x`, so they converge to the derivative too as `r → 0`.
+
 For a real function, a positive one-sided derivative at `a` fixes the sign of `f x - f a` for
 `x` near `a` on that side: if the right derivative at `a` is positive, then `f a < f x` for every
 `x > a` close to `a`, and if the left derivative at `a` is positive, then `f x < f a` for every
@@ -61,6 +64,9 @@ vector `v`, then so does every slope of `f` between two distinct points of the s
 uniformly in a parameter, this shows that the difference quotients of a family `f t r` in `t`
 converge uniformly in `r` when its derivatives in `t` do.
 
+A real function squeezed between two functions with a common value and a common derivative at a
+point has that derivative too: its slopes lie between theirs.
+
 A function vanishing at `0` has derivative `a` at `0` within `s` exactly when `f(t) / t → a` as
 `t → 0` within `s \ {0}`; in particular a right derivative `a` gives `f(t) / t → a` as `t → 0⁺`.
 
@@ -76,6 +82,8 @@ at `x`.
 * `HasStrictDerivAt.tendsto_slope`: at a point of strict differentiability, slopes between two
   distinct nearby points converge to the derivative.
 * `HasDerivAt.tendsto_nsmul_sub_add_div`: `n • (f (x + t / n) - f x)` tends to `t • f'`.
+* `HasDerivAt.tendsto_centered_difference_quotient`: `(2 * r)⁻¹ • (f (x + r) - f (x - r))` tends
+  to `f'` as `r → 0`.
 * `HasDerivWithinAt.eventually_nhdsGT_lt_of_pos`,
   `HasDerivWithinAt.eventually_nhdsLT_lt_of_pos`: a positive right (left) derivative at `a`
   makes `f` larger (smaller) than `f a` just to the right (left) of `a`.
@@ -95,6 +103,8 @@ at `x`.
   `b (t - a) < 0` there.
 * `HasDerivWithinAt.tendsto_div_nhdsGT_zero`: `f(t) / t → a` at `0⁺` when `f 0 = 0` and
   `a` is the right derivative at `0`.
+* `TauCeti.hasDerivWithinAt_of_le_of_le`: a real function squeezed near `x` between two functions
+  that agree with it at `x` and have the same derivative there has that derivative too.
 * `TauCeti.hasDerivAt_neg_div_of_mul_add_eq_zero`: if `f d + q = 0` near `x`, with `f x = 0`,
   `q' (x) = κ` and `d → a ≠ 0` at `x`, then `f' (x) = -κ / a`.
 * `Convex.norm_slope_sub_le_of_norm_hasDerivWithin_sub_le`: a slope of `f` on a convex set is
@@ -159,6 +169,25 @@ theorem HasDerivAt.tendsto_nsmul_sub_add_div {𝕜 E : Type*} [NontriviallyNorme
   refine (((HasDerivAtFilter.tendsto_slope hf).comp hlim).const_smul t).congr' ?_
   filter_upwards with n
   simp [slope_def_module, smul_smul, mul_div_cancel₀ _ ht, Nat.cast_smul_eq_nsmul]
+
+/-- If `f` has derivative `f'` at `x`, then the centered difference quotients
+`(2 * r)⁻¹ • (f (x + r) - f (x - r))` tend to `f'` as `r → 0`. In characteristic two these
+quotients are all zero, so `2 ≠ 0` is needed. -/
+theorem HasDerivAt.tendsto_centered_difference_quotient {𝕜 E : Type*} [NontriviallyNormedField 𝕜]
+    [NeZero (2 : 𝕜)] [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E] [ContinuousAdd E]
+    [ContinuousSMul 𝕜 E] {f : 𝕜 → E} {f' : E} {x : 𝕜} (hf : HasDerivAt f f' x) :
+    Tendsto (fun r ↦ (2 * r)⁻¹ • (f (x + r) - f (x - r))) (𝓝[≠] 0) (𝓝 f') := by
+  -- `HasDerivAt` and `𝓝[≠] x` are by definition the filter forms used by `tendsto_slope`.
+  have hs : Tendsto (slope f x) (𝓝[≠] x) (𝓝 f') := HasDerivAtFilter.tendsto_slope hf
+  have ha : Tendsto (fun r ↦ x + r) (𝓝[≠] 0) (𝓝[≠] x) := by
+    simp [Tendsto]
+  have hb : Tendsto (fun r ↦ x - r) (𝓝[≠] 0) (𝓝[≠] x) := by
+    simp [Tendsto]
+  have h := ((hs.comp ha).add (hs.comp hb)).const_smul (2⁻¹ : 𝕜)
+  rw [← two_smul 𝕜 f', inv_smul_smul₀ (NeZero.ne (2 : 𝕜))] at h
+  refine h.congr fun r ↦ ?_
+  simp only [Function.comp_apply, slope_def_module, add_sub_cancel_left, sub_sub_cancel_left,
+    inv_neg, neg_smul, ← sub_eq_add_neg, ← smul_sub, sub_sub_sub_cancel_right, smul_smul, mul_inv]
 
 /-- If `f : ℝ → ℝ` has positive right derivative at `a`, then `f a < f x` for every `x > a`
 close to `a`. -/
@@ -317,6 +346,34 @@ theorem Convex.norm_slope_sub_le_of_norm_hasDerivWithin_sub_le {𝕜 E : Type*} 
 namespace TauCeti
 
 open Metric
+
+/-- **Squeeze theorem for derivatives.** If `l ≤ f ≤ u` near `x` within `s`, the three functions
+agree at `x`, and `l` and `u` both have derivative `c` at `x` within `s`, then so does `f`. -/
+theorem hasDerivWithinAt_of_le_of_le {f l u : ℝ → ℝ} {s : Set ℝ} {x c : ℝ}
+    (hl : HasDerivWithinAt l c s x) (hu : HasDerivWithinAt u c s x)
+    (hlf : ∀ᶠ y in 𝓝[s] x, l y ≤ f y) (hfu : ∀ᶠ y in 𝓝[s] x, f y ≤ u y)
+    (hlx : l x = f x) (hux : u x = f x) : HasDerivWithinAt f c s x := by
+  rw [hasDerivWithinAt_iff_tendsto_slope] at hl hu ⊢
+  have hmono : 𝓝[s \ {x}] x ≤ 𝓝[s] x := nhdsWithin_mono x sdiff_subset
+  have hev : ∀ᶠ y in 𝓝[s \ {x}] x, min (slope l x y) (slope u x y) ≤ slope f x y ∧
+      slope f x y ≤ max (slope l x y) (slope u x y) := by
+    filter_upwards [hmono hlf, hmono hfu, self_mem_nhdsWithin] with y hly hyu hy
+    have hyx : y - x ≠ 0 := sub_ne_zero.2 hy.2
+    simp only [slope_def_field, hlx, hux]
+    rcases hyx.lt_or_gt with hneg | hpos
+    · have h1 := div_le_div_of_nonpos_of_le hneg.le (sub_le_sub_right hly (f x))
+      have h2 := div_le_div_of_nonpos_of_le hneg.le (sub_le_sub_right hyu (f x))
+      exact ⟨(min_le_right _ _).trans h2, h1.trans (le_max_left _ _)⟩
+    · have h1 := div_le_div_of_nonneg_right (sub_le_sub_right hly (f x)) hpos.le
+      have h2 := div_le_div_of_nonneg_right (sub_le_sub_right hyu (f x)) hpos.le
+      exact ⟨(min_le_left _ _).trans h1, h2.trans (le_max_right _ _)⟩
+  have hmin := hl.min hu
+  have hmax := hl.max hu
+  rw [min_self] at hmin
+  rw [max_self] at hmax
+  exact tendsto_of_tendsto_of_tendsto_of_le_of_le' hmin hmax (hev.mono fun _ h ↦ h.1)
+    (hev.mono fun _ h ↦ h.2)
+
 
 /-- Let `f t r` depend on a variable `t` with derivative `f' t r` near `x`, and let `f' t`
 converge to `f' x` uniformly on `U` as `t → x`. Then the difference quotients

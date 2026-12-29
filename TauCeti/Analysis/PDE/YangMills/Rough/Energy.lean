@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.Bilinear
 public import TauCeti.Analysis.PDE.YangMills.Rough.Curvature
+public import TauCeti.Analysis.Sobolev.VectorD1p.Membership
+import TauCeti.Data.ENNReal.Holder
 import TauCeti.MeasureTheory.Function.LpSeminorm.HilbertSchmidt
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.MeasureTheory.Integral.Dilation
@@ -44,11 +46,15 @@ under the dilations `A ↦ c A(c ·)`; in dimension `d` a dilation multiplies it
 
 * `TauCeti.CompactMatrixStructureGroup.energy`: the energy, computed from any version of the
   curvature by `TauCeti.CompactMatrixStructureGroup.HasCurvatureOn.energy_eq`.
+* `TauCeti.CompactMatrixStructureGroup.HasCurvatureOn.toReal_energy_eq_integral`: a finite energy as
+  a Bochner integral.
 * `TauCeti.CompactMatrixStructureGroup.IsFiniteEnergyPotential`: finite-energy potentials, which
   are the rough potentials with square integrable curvature
   (`TauCeti.CompactMatrixStructureGroup.isFiniteEnergyPotential_iff`).
 * `HasCurvatureOn.memLpLoc_sqrt_half_bilinearHilbertSchmidtEnergy`, in the namespace
   `TauCeti.CompactMatrixStructureGroup`: `|F|` is in `L^{d/2}_loc` for a rough potential.
+* `TauCeti.CompactMatrixStructureGroup.isFiniteEnergyPotential_of_memD1p`: in dimension four,
+  potentials in `\dot H¹` have finite energy.
 * `TauCeti.CompactMatrixStructureGroup.energy_dilate`: the scaling of the energy.
 * `TauCeti.CompactMatrixStructureGroup.energy_Ad`: invariance under constant gauge
   transformations.
@@ -134,6 +140,37 @@ omit [BorelSpace E] in
 @[simp]
 theorem energy_zero : S.energy Ω 0 μ = 0 :=
   nonpos_iff_eq_zero.1 (hasCurvatureOn_zero.energy_le.trans_eq (by simp))
+
+namespace HasCurvatureOn
+
+omit [BorelSpace E] in
+private theorem aestronglyMeasurable_half_energy (h : S.HasCurvatureOn Ω A F μ) :
+    AEStronglyMeasurable (fun x => 2⁻¹ * (F x).bilinearHilbertSchmidtEnergy) (μ.restrict Ω) :=
+  (continuous_const.mul ContinuousLinearMap.continuous_bilinearHilbertSchmidtEnergy)
+    |>.comp_aestronglyMeasurable h.aestronglyMeasurable
+
+omit [MeasurableSpace E] [BorelSpace E] in
+private theorem half_energy_nonneg (T : E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra) :
+    0 ≤ 2⁻¹ * T.bilinearHilbertSchmidtEnergy :=
+  mul_nonneg (by norm_num) T.bilinearHilbertSchmidtEnergy_nonneg
+
+/-- **The energy as a Bochner integral** `∫_Ω |F|²`. Both sides are `0` if the energy is
+infinite. -/
+theorem toReal_energy_eq_integral (h : S.HasCurvatureOn Ω A F μ) :
+    (S.energy Ω A μ).toReal = ∫ x in Ω, 2⁻¹ * (F x).bilinearHilbertSchmidtEnergy ∂μ := by
+  rw [h.energy_eq, integral_eq_lintegral_of_nonneg_ae (.of_forall fun x => half_energy_nonneg (F x))
+    h.aestronglyMeasurable_half_energy]
+
+/-- The energy density of a potential of finite energy is integrable. -/
+theorem integrableOn_half_bilinearHilbertSchmidtEnergy (h : S.HasCurvatureOn Ω A F μ)
+    (hE : S.energy Ω A μ < ∞) :
+    IntegrableOn (fun x => 2⁻¹ * (F x).bilinearHilbertSchmidtEnergy) Ω μ := by
+  have hne := hE.ne
+  rw [h.energy_eq] at hne
+  exact (lintegral_ofReal_ne_top_iff_integrable h.aestronglyMeasurable_half_energy
+    (.of_forall fun x => half_energy_nonneg (F x))).1 hne
+
+end HasCurvatureOn
 
 /-- **Finite energy in terms of the operator norm**: the energy is finite exactly when the
 curvature is square integrable. -/
@@ -348,6 +385,14 @@ theorem isFiniteEnergyPotential_iff_of_finrank_eq_four
     rw [hE, eq_comm, ENNReal.eq_div_iff two_ne_zero ENNReal.ofNat_ne_top]
     norm_num
   rw [isFiniteEnergyPotential_iff, isRoughPotential_iff, h2]
+
+/-- **Potentials in `\dot H¹` have finite energy in dimension four**: if `A ∈ L⁴(Ω)` has a weak
+derivative in `L²(Ω)`, then `A` is a rough potential with square integrable curvature. -/
+theorem isFiniteEnergyPotential_of_memD1p [IsFiniteMeasureOnCompacts μ] (hE : finrank ℝ E = 4)
+    (hA : MemD1p 4 2 Ω A μ) : S.IsFiniteEnergyPotential Ω A μ := by
+  obtain ⟨D, hD, hD2⟩ := hA.exists_hasWeakFDerivOn
+  exact (isFiniteEnergyPotential_iff_of_finrank_eq_four hE).2
+    ⟨hA.memW1pLoc (by norm_num), _, hD.hasCurvatureOn, memLp_curvatureOfFDeriv hA.memLp hD2⟩
 
 end CompactMatrixStructureGroup
 

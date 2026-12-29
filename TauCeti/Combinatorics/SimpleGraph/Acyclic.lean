@@ -69,6 +69,8 @@ its finite subgraphs are.
   differs from every neighbour of its end.
 * `SimpleGraph.IsAcyclic.not_adj_of_adj_start_of_adj_end`: when both lie off the walk, such a
   neighbour of the start and a neighbour of the end are not adjacent.
+* `SimpleGraph.IsAcyclic.mem_support_of_dist_add_dist_eq`: in a forest, every walk from `u` to `v`
+  visits the vertices of their component that lie between `u` and `v`.
 * `SimpleGraph.IsAcyclic.existsUnique_adj_dist_lt`: in a forest every vertex reachable from a
   root, other than the root itself, has exactly one neighbour closer to the root.
 * `SimpleGraph.IsTree.card_filter_neighborFinset_dist_lt`: in a finite tree a root has no
@@ -418,6 +420,21 @@ theorem _root_.List.exists_perm_isOneDegenerateOrder {α : Type*} {G : SimpleGra
 
 
 /-! ### Distances in forests and trees -/
+
+/-- In a forest, let `w` be a vertex of the component of `u` that lies between `u` and `v`, that is,
+`dist u w + dist w v = dist u v`. Then every walk from `u` to `v` visits `w`. -/
+theorem IsAcyclic.mem_support_of_dist_add_dist_eq {V : Type*} {G : SimpleGraph V}
+    (hG : G.IsAcyclic) {u v w : V} (hw : G.dist u w + G.dist w v = G.dist u v)
+    (huw : G.Reachable u w) (p : G.Walk u v) : w ∈ p.support := by
+  classical
+  obtain ⟨q, hq⟩ := huw.exists_walk_length_eq_dist
+  obtain ⟨r, hr⟩ := (huw.symm.trans p.reachable).exists_walk_length_eq_dist
+  have hqr : (q.append r).IsPath :=
+    Walk.isPath_of_length_eq_dist _ (by rw [Walk.length_append, hq, hr, hw])
+  have := hG.subsingleton_path u v
+  have h : q.append r = p.bypass :=
+    congrArg Subtype.val (Subsingleton.elim (⟨_, hqr⟩ : G.Path u v) ⟨_, p.bypass_isPath⟩)
+  exact p.support_bypass_subset_support (h ▸ by simp)
 
 /-- In a forest, every vertex `x` other than a root `r` in its component has exactly one
 neighbour closer to `r`. -/

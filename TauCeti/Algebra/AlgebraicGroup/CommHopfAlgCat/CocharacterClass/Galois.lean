@@ -79,6 +79,16 @@ theorem scalarConjCocharacter_mul (σ τ : K ≃ₐ[k] K) (μ : baseChange (K :=
   CommHopfAlgCat.hom_ext <| by
     simp only [scalarConjCocharacter_hom, BialgHom.scalarConjCocharacter_mul]
 
+/-- Transport of cocharacters commutes with homomorphisms over the base ring: the transport of
+`f ∘ μ` is `f ∘ σ(μ)`. -/
+theorem scalarConjCocharacter_baseChangeMap_comp (σ : K ≃ₐ[k] K) (f : G ⟶ H)
+    (μ : baseChange (K := K) H ⟶ L) :
+    scalarConjCocharacter σ (baseChangeMap f ≫ μ) = baseChangeMap f ≫ scalarConjCocharacter σ μ :=
+  CommHopfAlgCat.hom_ext <| by
+    rw [scalarConjCocharacter_hom, CommHopfAlgCat.hom_comp, CommHopfAlgCat.hom_comp,
+      scalarConjCocharacter_hom, BialgHom.scalarConjCocharacter_comp, hom_baseChangeMap,
+      BialgHom.scalarConj_baseChange]
+
 /-- The transport of the cocharacter `Ad(g) ∘ μ` is `Ad(σ g) ∘ σ(μ)`. -/
 theorem scalarConjCocharacter_innerConjugation (σ : K ≃ₐ[k] K)
     (g : HopfAlgebra.points (H := baseChange (K := K) H) (CommAlgCat.of K K))
@@ -170,17 +180,6 @@ theorem smul_eq_self_of_span_groupLike [ConnectedSpace (PrimeSpectrum K)]
     (σ : K ≃ₐ[k] K) (X : CocharacterClass (baseChange (K := K) H)) : σ • X = X :=
   CocharacterClass.induction_on X fun μ ↦ by
     rw [smul_ofHom, scalarConjCocharacter_eq_self_of_span_groupLike hH]
-
-/-- Transport by a scalar automorphism commutes with a group homomorphism over the base ring. -/
-@[reassoc]
-theorem scalarConjCocharacter_baseChangeMap_comp (σ : K ≃ₐ[k] K) (f : G ⟶ H)
-    (μ : baseChange (K := K) H ⟶ L) :
-    scalarConjCocharacter σ (baseChangeMap (K := K) f ≫ μ) =
-      baseChangeMap (K := K) f ≫ scalarConjCocharacter σ μ := by
-  apply CommHopfAlgCat.hom_ext
-  simp only [scalarConjCocharacter_hom, CommHopfAlgCat.hom_ofHom, CommHopfAlgCat.hom_comp,
-    BialgHom.scalarConjCocharacter_comp]
-  rw [BialgHom.scalarConj_baseChange]
 
 /-- The class map induced by a group homomorphism over the base ring commutes with
 transport by scalar automorphisms. -/

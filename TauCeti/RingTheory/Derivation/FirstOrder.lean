@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Lie.OfAssociative
 public import Mathlib.RingTheory.Derivation.Basic
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
+import TauCeti.Algebra.Lie.OfAssociative
 
 /-!
 # First-order endomorphisms of a commutative algebra
@@ -42,11 +43,6 @@ attribute [local instance] LieRing.ofAssociativeRing
 namespace LinearMap
 
 variable {R A : Type*} [CommSemiring R] [CommRing A] [Algebra R A]
-
-/-- Commuting with multiplication measures the failure of linearity over the algebra. -/
-theorem lie_mulLeft_apply (D : Module.End R A) (a b : A) :
-    ⁅D, mulLeft R a⁆ b = D (a * b) - a * D b := by
-  simp [Ring.lie_def, mul_apply_eq_comp]
 
 /-- An endomorphism commuting with every multiplication operator is multiplication by its
 value at one. -/

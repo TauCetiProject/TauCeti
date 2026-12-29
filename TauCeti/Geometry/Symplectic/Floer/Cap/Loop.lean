@@ -451,6 +451,34 @@ protected theorem vsub_eq_zero_iff_eq {q' q : SphericalCapClass ω c γ} : q' -�
   | h D => rw [mk_vsub_mk, mk_eq_mk_iff, PeriodGroup.ext_iff, map_zero, map_zero,
       SphericalPeriodGroup.area_ofHomotopyGroup, SphericalPeriodGroup.chern_ofHomotopyGroup]
 
+/-- A cap class differs from itself by zero. Unlike the torsor lemma `vsub_self`, this needs no
+path-connectedness. -/
+@[simp]
+protected theorem vsub_self (q : SphericalCapClass ω c γ) : q -ᵥ q = 0 :=
+  SphericalCapClass.vsub_eq_zero_iff_eq.2 rfl
+
+/-- Exchanging two cap classes negates the class of the period group by which they differ. Unlike
+the torsor lemma `neg_vsub_eq_vsub_rev`, this needs no path-connectedness. -/
+protected theorem neg_vsub_eq_vsub_rev (q' q : SphericalCapClass ω c γ) :
+    -(q' -ᵥ q) = q -ᵥ q' := by
+  induction q' using induction_on with | h D' =>
+  induction q using induction_on with
+  | h D =>
+    have : Nonempty (RawCap γ) := ⟨D⟩
+    rw [mk_vsub_mk, mk_vsub_mk, ← map_neg, _root_.neg_vsub_eq_vsub_rev]
+
+/-- The classes of the period group by which cap classes differ add up. Unlike the torsor lemma
+`vsub_add_vsub_cancel`, this needs no path-connectedness. -/
+@[simp]
+protected theorem vsub_add_vsub_cancel (q₁ q₂ q₃ : SphericalCapClass ω c γ) :
+    (q₁ -ᵥ q₂) + (q₂ -ᵥ q₃) = q₁ -ᵥ q₃ := by
+  induction q₁ using induction_on with | h D₁ =>
+  induction q₂ using induction_on with | h D₂ =>
+  induction q₃ using induction_on with
+  | h D₃ =>
+    have : Nonempty (RawCap γ) := ⟨D₁⟩
+    rw [mk_vsub_mk, mk_vsub_mk, mk_vsub_mk, ← map_add, _root_.vsub_add_vsub_cancel]
+
 /-- **A map of cap classes covering a surjection of raw caps is a bijection** when it changes the
 class by which two cap classes differ by a map `φ` of the period group vanishing only at zero. -/
 theorem bijective_of_vsub {y : X} {γ' : Ω X y} {f : RawCap γ → RawCap γ'}
@@ -740,9 +768,9 @@ theorem congrLoop_vadd {x' : X} (hx : x = x') {γ' : Ω X x'} (hγ : ∀ t, γ t
   obtain rfl : γ = γ' := Path.ext (funext hγ)
   rw [congrLoop_refl, congrLoop_refl]
 
-/-- The class `A = D₀ + u − D₁ − D₂` of a pair of pants `u` relative to caps `D₁`, `D₂` of its
-inputs and `D₀` of its output is the class of the sphere `D₀ -ᵥ RawCap.glue₂ u D₁ D₂` by which
-the output cap differs from the glued cap. -/
+/-- The class `D₀ − u − D₁ − D₂` of a pair of pants `u` relative to caps `D₁`, `D₂` of its inputs
+and `D₀` of its output, oriented from the loop to the centre, is the class of the sphere
+`D₀ -ᵥ RawCap.glue₂ u D₁ D₂` by which the output cap differs from the glued cap. -/
 @[simp]
 theorem productClass_glue₂_mk [Nonempty (RawCap γ₀)]
     (u : (⟨γ₀⟩ : FundamentalGroupoid (Ω X x)) ⟶ ⟨γ₁.trans γ₂⟩) (D₁ : RawCap γ₁) (D₂ : RawCap γ₂)

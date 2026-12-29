@@ -27,9 +27,13 @@ is compact, are Mathlib's `CStarRing.norm_le_one_of_mem_unitary` and `isCompact_
 * `IsStarProjection.norm_eq_one`: a nonzero star projection of a C⋆-ring has norm `1`.
 * `CStarRing.norm_one_le`: `‖1‖ ≤ 1` in any unital C⋆-ring, including the trivial one, where
   Mathlib's `CStarRing.norm_one` (which needs `Nontrivial`) does not apply.
+* `CStarRing.norm_star_mul_sub_one_of_mem_unitary`: for unitary `u`, the distance from
+  `star u * x` to `1` equals the distance from `x` to `u`.
 * `CStarRing.norm_unitary_conj`: unitary conjugation preserves the norm in a C⋆-ring.
 * `CStarRing.norm_unitary_conj_sub`: unitary conjugation preserves the norm of a difference in a
   C⋆-ring.
+* `CStarRing.norm_star_mul_mul_sub_star_mul_mul_le`: the conjugates `star u * x * u` and
+  `star v * x * v` by unitary elements differ in norm by at most `2 * ‖x‖ * ‖u - v‖`.
 * `CStarRing.norm_average_unitary_conj_le`: an average of unitary conjugates is a contraction.
 * `CStarRing.norm_inv_norm_sq_smul_star_mul_self`: normalizing `x⋆ x` by `‖x‖ ^ 2` gives an
   element of norm `1`.
@@ -71,6 +75,13 @@ theorem norm_one_le : ‖(1 : E)‖ ≤ 1 := by
   · simp [Subsingleton.elim (1 : E) 0]
   · exact norm_one.le
 
+/-- For unitary `u`, left multiplication by `star u` takes the distance from `x` to `u` to
+the distance from `star u * x` to `1`. -/
+theorem norm_star_mul_sub_one_of_mem_unitary {u : E} (hu : u ∈ unitary E) (x : E) :
+    ‖star u * x - 1‖ = ‖x - u‖ := by
+  rw [← Unitary.star_mul_self_of_mem hu, ← mul_sub]
+  exact norm_mem_unitary_mul _ (Unitary.star_mem hu)
+
 /-- Conjugation by a unitary element in a C⋆-ring preserves the norm. -/
 @[simp]
 theorem norm_unitary_conj (u : unitary E) (x : E) :
@@ -82,6 +93,24 @@ theorem norm_unitary_conj (u : unitary E) (x : E) :
 theorem norm_unitary_conj_sub (u : unitary E) (x y : E) :
     ‖(u : E) * x * star (u : E) - (u : E) * y * star (u : E)‖ = ‖x - y‖ := by
   rw [← sub_mul, ← mul_sub, norm_unitary_conj]
+
+/-- In a C⋆-ring, the conjugates of `x` by unitary elements `u` and `v` differ in norm by at most
+`2 * ‖x‖ * ‖u - v‖`. -/
+theorem norm_star_mul_mul_sub_star_mul_mul_le {u v : E} (hu : u ∈ unitary E)
+    (hv : v ∈ unitary E) (x : E) :
+    ‖star u * x * u - star v * x * v‖ ≤ 2 * ‖x‖ * ‖u - v‖ := by
+  have h : star u * x * u - star v * x * v = star (u - v) * x * u + star v * (x * (u - v)) := by
+    rw [star_sub]
+    noncomm_ring
+  rw [h]
+  calc _ ≤ ‖star (u - v) * x‖ + ‖x * (u - v)‖ := by
+        refine (norm_add_le _ _).trans_eq ?_
+        rw [norm_mul_mem_unitary _ hu, norm_mem_unitary_mul _ (Unitary.star_mem hv)]
+    _ ≤ ‖u - v‖ * ‖x‖ + ‖x‖ * ‖u - v‖ := by
+        gcongr
+        · exact (norm_mul_le _ _).trans_eq (by rw [norm_star])
+        · exact norm_mul_le _ _
+    _ = 2 * ‖x‖ * ‖u - v‖ := by ring
 
 /-- In a C⋆-ring, an average of unitary conjugates is a contraction: it has norm at most `‖x‖`. -/
 theorem norm_average_unitary_conj_le {𝕜 ι : Type*} [RCLike 𝕜] [NormedAlgebra 𝕜 E] (x : E)

@@ -68,8 +68,7 @@ theorem hasCompleteTorAmplitude_quotient (hf : f ∈ nonZeroDivisors A) (I : Ide
   set R := (isRegular_iff_mem_nonZeroDivisors.2 hf).left
     |>.mulQuotientSpanSingletonShortComplex_shortExact.projectiveResolution
   let P := R.cochainComplex
-  have : P.IsKFlat :=
-    CochainComplex.isKFlat_of_boundedAbove_flat_moduleCat P 0 fun _ ↦ inferInstance
+  have : P.IsKFlat := ModuleCat.isKFlat_projectiveResolution_cochainComplex R
   let B := (complexBaseChange (Ideal.Quotient.mk I)).obj P
   -- the resolution, and so its reduction, vanishes outside the degrees `-1` and `0`
   have hB (m : ℤ) (hm : m < -1 ∨ 0 < m) : IsZero (B.X m) := by
@@ -105,8 +104,7 @@ theorem not_isZero_homology_derivedReduction_quotient (hf : f ∈ nonZeroDivisor
   set R := (isRegular_iff_mem_nonZeroDivisors.2 hf).left
     |>.mulQuotientSpanSingletonShortComplex_shortExact.projectiveResolution
   let P := R.cochainComplex
-  have : P.IsKFlat :=
-    CochainComplex.isKFlat_of_boundedAbove_flat_moduleCat P 0 fun _ ↦ inferInstance
+  have : P.IsKFlat := ModuleCat.isKFlat_projectiveResolution_cochainComplex R
   let F := ModuleCat.extendScalars.{u, u, u} (Ideal.Quotient.mk (Ideal.span {f}))
   let B := (complexBaseChange (Ideal.Quotient.mk (Ideal.span {f}))).obj P
   let e₁ : (singleFunctor _ 0).obj (ModuleCat.of A (A ⧸ Ideal.span {f})) ≅ Q.obj P :=

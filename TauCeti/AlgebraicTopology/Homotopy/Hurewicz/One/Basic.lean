@@ -242,6 +242,17 @@ lemma pathChain_sub_mem_boundaries₁_of_homotopy {a b : X} {γ γ' : Path a b}
   convert this using 1
   abel
 
+variable (R) in
+/-- **Subdividing a path.** The chains of the subpaths of `γ` from `s` to `t` and from `t` to `u`
+add up to the chain of the subpath from `s` to `u`, up to a boundary. -/
+lemma pathChain_subpath_add_sub_mem_boundaries₁ {a b : X} (γ : Path a b) (s t u : I) :
+    pathChain R (γ.subpath s t).toContinuousMap + pathChain R (γ.subpath t u).toContinuousMap -
+      pathChain R (γ.subpath s u).toContinuousMap ∈ boundaries₁ R X := by
+  have := add_mem (pathChain_add_sub_trans_mem_boundaries₁ R (γ.subpath s t) (γ.subpath t u))
+    (pathChain_sub_mem_boundaries₁_of_homotopy R (Path.Homotopy.subpathTransSubpath γ s t u))
+  convert this using 1
+  abel
+
 /-! ### The Hurewicz map -/
 
 variable (R X) in

@@ -8,6 +8,8 @@ module
 public import TauCeti.MeasureTheory.MeasurableSpace.Pi.Basic
 public import TauCeti.Probability.LatticeFieldTheory.GibbsMeasure
 
+import TauCeti.MeasureTheory.Group.Measure
+
 /-!
 # Finite-volume Gibbs measures on the configurations of all sites
 
@@ -28,6 +30,10 @@ zero to `V` with `Function.extend`, so that all these measures live on the one s
   zero (`ae_finiteVolumeGibbs_iff`). For a probability measure `ρ` it is that measure without
   coupling (`finiteVolumeGibbs_zero_left`). Expectations of almost everywhere strongly measurable
   functions are computed by `integral_finiteVolumeGibbs`.
+* `TauCeti.LatticeFieldTheory.finiteVolumeGibbs_map_comp_equiv`: relabelling the sites. Hence the
+  measure is invariant under the permutations of the sites that preserve the volume and the coupling
+  (`measurePreserving_comp_perm_finiteVolumeGibbs`). For an even single-site measure it is invariant
+  under the spin flip (`isNegInvariant_finiteVolumeGibbs`).
 -/
 
 public section
@@ -155,5 +161,65 @@ theorem IsAdmissible.isProbabilityMeasure_finiteVolumeGibbs (hρ : IsAdmissible 
     (J : Sym2 V → ℝ) (Λ : Finset V) : IsProbabilityMeasure (finiteVolumeGibbs J ρ Λ) := by
   have := hρ.isFiniteMeasure
   exact LatticeFieldTheory.isProbabilityMeasure_finiteVolumeGibbs (hρ.partitionFunction_ne_top _)
+
+/-! ### Relabelling and symmetries -/
+
+variable {W : Type*} [DecidableEq W]
+
+/-- The Gibbs measure in a finite volume depends only on the coupling between distinct sites of the
+volume. -/
+theorem finiteVolumeGibbs_congr {J' : Sym2 V → ℝ}
+    (h : ∀ x ∈ Λ, ∀ y ∈ Λ, x ≠ y → J s(x, y) = J' s(x, y)) :
+    finiteVolumeGibbs J ρ Λ = finiteVolumeGibbs J' ρ Λ := by
+  rw [finiteVolumeGibbs_def, finiteVolumeGibbs_def, gibbsMeasure_congr fun x y hxy ↦ ?_]
+  exact h x x.property y y.property (Subtype.coe_injective.ne hxy)
+
+/-- **Relabelling.** For a bijection `e : W ≃ V`, the image of the Gibbs measure in the volume `Λ`
+under `ω ↦ ω ∘ e` is the Gibbs measure in the volume `e⁻¹ Λ` of the coupling `J ∘ Sym2.map e`. -/
+theorem finiteVolumeGibbs_map_comp_equiv (e : W ≃ V) (J : Sym2 V → ℝ) (ρ : Measure ℝ)
+    (Λ : Finset V) :
+    (finiteVolumeGibbs J ρ Λ).map (fun ω ↦ ω ∘ e) =
+      finiteVolumeGibbs (J ∘ Sym2.map e) ρ (Λ.map e.symm.toEmbedding) := by
+  let e' : Λ.map e.symm.toEmbedding ≃ Λ := e.subtypeEquiv fun x ↦ by simp
+  have hJ : (J ∘ Sym2.map e) ∘ Sym2.map ((↑) : Λ.map e.symm.toEmbedding → W) =
+      (J ∘ Sym2.map ((↑) : Λ → V)) ∘ Sym2.map e' := by
+    funext z
+    simp [e', Function.comp_def, Sym2.map_map]
+  rw [finiteVolumeGibbs_def, finiteVolumeGibbs_def, hJ, ← gibbsMeasure_map_comp_equiv,
+    Measure.map_map (by fun_prop) (by fun_prop), Measure.map_map (by fun_prop) (by fun_prop)]
+  congr 1
+  funext φ x
+  by_cases hx : e x ∈ Λ
+  · have hx' : x ∈ Λ.map e.symm.toEmbedding := by simpa using hx
+    simp only [Function.comp_apply]
+    rw [Function.extend_val_apply hx, Function.extend_val_apply hx', Function.comp_apply,
+      Equiv.subtypeEquiv_apply]
+  · have hx' : x ∉ Λ.map e.symm.toEmbedding := by simpa using hx
+    simp only [Function.comp_apply]
+    rw [Function.extend_val_apply' hx, Function.extend_val_apply' hx', Pi.zero_apply, Pi.zero_apply]
+
+/-- **Symmetries.** The Gibbs measure in a finite volume is invariant under every permutation of
+the sites that preserves the volume and the coupling between distinct sites of the volume. -/
+theorem measurePreserving_comp_perm_finiteVolumeGibbs (e : Equiv.Perm V)
+    (hJ : ∀ x ∈ Λ, ∀ y ∈ Λ, x ≠ y → J s(e x, e y) = J s(x, y)) (hΛ : ∀ x, e x ∈ Λ ↔ x ∈ Λ) :
+    MeasurePreserving (fun ω : V → ℝ ↦ ω ∘ e) (finiteVolumeGibbs J ρ Λ)
+      (finiteVolumeGibbs J ρ Λ) := by
+  refine ⟨by fun_prop, ?_⟩
+  have hmap : Λ.map e.symm.toEmbedding = Λ := by
+    ext x
+    simpa using hΛ x
+  rw [finiteVolumeGibbs_map_comp_equiv, hmap]
+  exact finiteVolumeGibbs_congr hJ
+
+/-- **Spin flip.** For an even single-site measure, the Gibbs measure in every finite volume is
+invariant under `ω ↦ -ω`. -/
+instance isNegInvariant_finiteVolumeGibbs [SigmaFinite ρ] [ρ.IsNegInvariant] (J : Sym2 V → ℝ)
+    (Λ : Finset V) : (finiteVolumeGibbs J ρ Λ).IsNegInvariant := by
+  have hF : (fun φ : Λ → ℝ ↦ Function.extend Subtype.val φ (0 : V → ℝ)) =
+      ⇑(Function.ExtendByZero.hom ℝ (Subtype.val : Λ → V)) := by
+    ext φ x
+    rw [Function.ExtendByZero.hom_apply]
+  rw [finiteVolumeGibbs_def, hF]
+  exact Measure.isNegInvariant_map _ (hF ▸ Measurable.aemeasurable (by fun_prop))
 
 end TauCeti.LatticeFieldTheory

@@ -141,7 +141,7 @@ theorem hasDerivAt_relativeVolumeDensity_pullback_family_tangential_sub_meanCurv
   have hΦ₂ : ContMDiffAt (𝓘(ℝ).prod I) J 2 (uncurry Φ) (t₀, x) :=
     (hΦ _).of_le (add_le_add_left hn 1)
   have hsplit := sum_inner_alongMap_eq_tangential_sub_meanCurvature hcov hΦ₂.curry_right
-    (contMDiffAt_familyVariationField hΦ₂) hg b
+    (contMDiffAt_familyVariationField hΦ₂ (by norm_num)) hg b
   rw [← hsplit]
   simpa only [OrthonormalBasis.coe_toBasis] using
     hasDerivAt_relativeVolumeDensity_pullback_family h hh hcov ht hn hΦ hinj hx b.toBasis hb

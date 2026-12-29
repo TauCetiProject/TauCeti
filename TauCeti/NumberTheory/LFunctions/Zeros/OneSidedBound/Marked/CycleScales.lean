@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.AdmissibleData
+public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.ExceptionalPrimes.Basic
+public import TauCeti.NumberTheory.ThetaLift.FrobeniusCycle.LargeDegree
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.CycleBounds
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Host
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.RankBounds
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Row.Budget
 
@@ -94,5 +96,60 @@ theorem frobenius_cycle_degree_bounds (D : AdmissibleData P vacuumBound x) {p j 
     D.log_x₁_pow_le hlarge hm hm' (by exact_mod_cast hk.1) (by exact_mod_cast hk.2)
     D.host_place_count_le hn hp
     (by exact_mod_cast hp₁) hj hlen
+
+/-- **Large-degree condition on admissible data.** Any Frobenius cycle `T` satisfying the
+admissible-data numerical bounds (`3 ≤ T.p ≤ D.x₁`, `T.e ≤ D.ceilLogLifts T.p`,
+`2 ^ D.e ≤ T.e * N`, and `N ≤ f`) satisfies `IsLargeDegree` for the source rank
+`3 ^ D.e' + 1 - 2 ^ D.e`, degree `x * D.b`, block size `D.ceilLogLifts T.p`, and proportion
+`1 / ((2 ^ D.e) ^ 2 * f)`. Here `f = Fintype.card (InfinitePlace (P.hostField (22 * D.e)))` is the
+number of infinite places of the cyclotomic host of `D`. This repackages
+`frobenius_cycle_degree_bounds`. -/
+theorem isLargeDegree_of_frobeniusCycle (D : AdmissibleData P vacuumBound x) {W R : Type*}
+    [CommRing W] [IsLocalRing W] [CommRing R] {N : ℕ} (T : FrobeniusCycle W R N)
+    (hp3 : 3 ≤ T.p) (hp₁ : T.p ≤ D.x₁) (he : T.e ≤ D.ceilLogLifts T.p)
+    (hlen : 2 ^ D.e ≤ T.e * N) (hN : N ≤ Fintype.card (InfinitePlace (P.hostField (22 * D.e)))) :
+    T.IsLargeDegree (3 ^ D.e' + 1 - 2 ^ D.e) (x * D.b) (D.ceilLogLifts T.p)
+      (1 / ((2 ^ D.e : ℝ) ^ 2 * Fintype.card (InfinitePlace (P.hostField (22 * D.e))))) := by
+  have he' : T.e ≤ Nat.clog T.p (2 ^ D.e) := by rwa [← D.ceilLogLifts_def]
+  obtain ⟨hr, hrk, hθ, hq, hbound⟩ := D.frobenius_cycle_degree_bounds hp3 hp₁ he' hlen hN
+  have hqT : (T.q : ℝ) = (T.p : ℝ) ^ (T.e * N) := by
+    rw [T.q_def, T.P_def, ← pow_mul, Nat.cast_pow]
+  have hPT : (T.P : ℝ) = (T.p : ℝ) ^ T.e := by
+    rw [T.P_def, Nat.cast_pow]
+  rw [D.ceilLogLifts_def]
+  refine ⟨hr, hrk, by simpa using hθ.1, by simpa using hθ.2, ?_, ?_⟩
+  · exact_mod_cast (by simpa only [Nat.cast_mul, ← hqT] using hq :
+      ((x * D.b : ℕ) : ℝ) ^ 4 ≤ (T.q : ℝ))
+  · simpa only [hqT, hPT, Nat.cast_mul, Nat.cast_pow, Nat.cast_ofNat] using hbound
+
+/-- **Large-degree condition at an exceptional prime.** If `p ≤ D.x₁` is exceptional and `T` is a
+Frobenius cycle with `T.p = p`, `T.e = o₀(p)`, and `orderOf (u(-p)) = o₀(p) * N`, then `T`
+satisfies `IsLargeDegree` for the source rank `3 ^ D.e' + 1 - 2 ^ D.e`, degree `x * D.b`, block
+size `D.ceilLogLifts p`, and proportion `1 / ((2 ^ D.e) ^ 2 * f)`, where
+`f = Fintype.card (InfinitePlace (P.hostField (22 * D.e)))` is the number of infinite places of the
+cyclotomic host of `D`. This specializes `isLargeDegree_of_frobeniusCycle`. -/
+theorem IsExceptional.isLargeDegree_of_frobeniusCycle {D : AdmissibleData P vacuumBound x}
+    {W R : Type*} [CommRing W] [IsLocalRing W] [CommRing R] {p N : ℕ} (h : D.IsExceptional p)
+    (hp₁ : p ≤ D.x₁) (T : FrobeniusCycle W R N) (hTp : T.p = p) (hTe : T.e = P.o₀ p)
+    (h_order : orderOf (P.placeOfInt (22 * D.e) (-(p : ℤ))) = P.o₀ p * N) :
+    T.IsLargeDegree (3 ^ D.e' + 1 - 2 ^ D.e) (x * D.b) (D.ceilLogLifts p)
+      (1 / ((2 ^ D.e : ℝ) ^ 2 * Fintype.card (InfinitePlace (P.hostField (22 * D.e))))) := by
+  have hp : p.Prime := hTp ▸ T.prime
+  have hp3 : 3 ≤ T.p := hTp.symm ▸ (by decide : 3 ≤ 11).trans
+    (P.eleven_le_of_legendreSym_ne_one hp.ne_zero h.legendreSym_ne_one)
+  have hlen : 2 ^ D.e ≤ T.e * N := by
+    rw [hTe, ← h_order]
+    exact Nat.le_of_dvd (orderOf_pos _) (h.two_pow_dvd_orderOf_placeOfInt hp)
+  have hN_le : N ≤ Fintype.card (InfinitePlace (P.hostField (22 * D.e))) := by
+    have hle : N ≤ orderOf (P.placeOfInt (22 * D.e) (-(p : ℤ))) := by
+      rw [h_order]
+      exact Nat.le_mul_of_pos_left N h.odd_o₀.pos
+    have hcard : Fintype.card (ZMod (P.q₁ (22 * D.e)))ˣ =
+        Fintype.card (InfinitePlace (P.hostField (22 * D.e))) :=
+      (Fintype.card_congr (P.hostPlaceEquiv (22 * D.e))).symm
+    exact hle.trans (orderOf_le_card_univ.trans_eq hcard)
+  rw [← hTp]
+  exact D.isLargeDegree_of_frobeniusCycle T hp3 (hTp.symm ▸ hp₁)
+    (by rw [hTp, hTe]; exact h.o₀_le_ceilLogLifts) hlen hN_le
 
 end TauCeti.OneSidedBound.AdmissibleData

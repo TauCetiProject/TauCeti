@@ -9,7 +9,7 @@ public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
 public import Mathlib.Algebra.Category.ModuleCat.Projective
 public import Mathlib.AlgebraicTopology.ExtraDegeneracy
 public import Mathlib.CategoryTheory.Preadditive.Projective.Resolution
-public import TauCeti.RingTheory.HochschildHomology.Bar.Construction
+public import TauCeti.RingTheory.HochschildHomology.Bar.ChangeOfRings
 import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
 import TauCeti.AlgebraicTopology.SimplicialObject.ExtraDegeneracy
 import TauCeti.LinearAlgebra.PiTensorProduct.Projective
@@ -37,13 +37,14 @@ not a global instance; it is a local instance in this file.
 * `TauCeti.hochschildBarComplex`: the bar complex, a chain complex of `Aᵉ`-modules.
 * `TauCeti.hochschildBarπ`: its augmentation to `A`.
 * `TauCeti.hochschildBarExtraDegeneracy`: the contraction over `k`, as an extra degeneracy.
-* `TauCeti.hochschildBarChainsEquiv`: `Bₙ(A) ≃ Aᵉ ⊗[k] A^{⊗n}`.
 * `TauCeti.hochschildBarResolution`: the bar resolution of a `k`-projective algebra.
 * `TauCeti.hochschildBarComplexRestrictScalarsIso`: over `k`, the bar complex is the Hochschild
   chain complex with coefficients in `InnerBimodule k A`.
 * `TauCeti.hochschildBarRestrictScalarsπ`: the augmentation over `k`.
 * `TauCeti.hochschildBarChainsMap`, `TauCeti.hochschildBarComplexMap`: functoriality in the
   algebra, on the terms and on the bar complexes over `k`.
+* `TauCeti.hochschildBarComplexSemilinearMap`: functoriality in the algebra and the ground ring, as
+  a chain map to a restriction of scalars along the map of enveloping algebras.
 
 ## Main results
 
@@ -52,6 +53,10 @@ not a global instance; it is a local instance in this file.
   `k`.
 * `TauCeti.hochschildBarComplexMap_comp_hochschildBarRestrictScalarsπ`: the augmentation is natural
   in the algebra.
+* `TauCeti.hochschildBarπ_hochschildBarComplexSemilinearMap`: the augmentation is natural in the
+  algebra and the ground ring.
+* `TauCeti.hochschildBarChainsSemilinearMap_id_eq_hochschildBarChainsMap`: over a fixed ground ring,
+  the maps of terms induced by a change of rings are those of `TauCeti.hochschildBarChainsMap`.
 
 ## References
 
@@ -187,24 +192,6 @@ instance quasiIso_hochschildBarπ : QuasiIso (hochschildBarπ k A) :=
     (X := hochschildBarAugmented k A)
     ((hochschildBarExtraDegeneracy k A).map (forget (ModuleCat k)))
 
-/-- The terms of the bar complex are extended from `k`: `Bₙ(A) ≃ Aᵉ ⊗[k] A^{⊗n}`, sending
-`a₀ ⊗ ⋯ ⊗ aₙ₊₁` to `(a₀ ⊗ op aₙ₊₁) ⊗ (a₁ ⊗ ⋯ ⊗ aₙ)`. -/
-noncomputable def hochschildBarChainsEquiv (n : ℕ) :
-    hochschildBarChains k A n ≃ₗ[A ⊗[k] Aᵐᵒᵖ] (A ⊗[k] Aᵐᵒᵖ) ⊗[k] ⨂[k]^n A :=
-  TensorProduct.AlgebraTensorModule.congr (InnerBimodule.linearEquiv k A) (LinearEquiv.refl k _)
-
-/-- The equivalence `Bₙ(A) ≃ Aᵉ ⊗[k] A^{⊗n}` on pure tensors. -/
-@[simp]
-theorem hochschildBarChainsEquiv_tmul (n : ℕ) (x : InnerBimodule k A) (y : ⨂[k]^n A) :
-    hochschildBarChainsEquiv k A n (x ⊗ₜ y) = x.toEnveloping ⊗ₜ y :=
-  congrArg (· ⊗ₜ y) (InnerBimodule.linearEquiv_apply x)
-
-/-- The inverse equivalence `Aᵉ ⊗[k] A^{⊗n} ≃ Bₙ(A)` on pure tensors. -/
-@[simp]
-theorem hochschildBarChainsEquiv_symm_tmul (n : ℕ) (e : A ⊗[k] Aᵐᵒᵖ) (y : ⨂[k]^n A) :
-    (hochschildBarChainsEquiv k A n).symm (e ⊗ₜ y) = .of e ⊗ₜ y := by
-  simp [LinearEquiv.symm_apply_eq]
-
 /-- If `A` is projective over `k`, the terms of the bar complex are projective over the enveloping
 algebra. -/
 instance projective_hochschildBarChains [Module.Projective k A] (n : ℕ) :
@@ -213,8 +200,10 @@ instance projective_hochschildBarChains [Module.Projective k A] (n : ℕ) :
 
 /-- **The bar resolution.** If `A` is projective over `k`, the bar complex is a projective
 resolution of `A` as a module over its enveloping algebra. -/
--- Exposed so that its complex unfolds to the bar complex.
-@[expose, simps] noncomputable def hochschildBarResolution [Module.Projective k A] :
+-- Exposed, and reducible in implicit arguments, so that its complex unfolds to the bar complex in
+-- the types of morphisms.
+@[expose, simps, implicit_reducible]
+noncomputable def hochschildBarResolution [Module.Projective k A] :
     ProjectiveResolution (ModuleCat.of (A ⊗[k] Aᵐᵒᵖ) A) where
   complex := hochschildBarComplex k A
   projective n := (IsProjective.iff_projective _).1
@@ -282,6 +271,54 @@ theorem hochschildBarRestrictScalarsπ_f_zero_hom_apply (x : hochschildBarChains
 
 /-! ### Functoriality -/
 
+section ChangeOfRings
+
+variable {k A} {k' A' : Type u} [CommRing k'] [Ring A'] [Algebra k' A'] (σ : k →+* k')
+  (φ : A →+* A') (hφ : φ.comp (algebraMap k A) = (algebraMap k' A').comp σ)
+  (e : A ⊗[k] Aᵐᵒᵖ →+* A' ⊗[k'] A'ᵐᵒᵖ) (he : ∀ a b, e (a ⊗ₜ op b) = φ a ⊗ₜ op (φ b))
+
+/-- **The bar complex is natural in the ground ring**: the chain map induced by `φ : A → A'` over
+`σ : k → k'`, from the bar complex of `A` to the restriction of scalars of the bar complex of `A'`
+along the induced map of enveloping algebras. -/
+noncomputable def hochschildBarComplexSemilinearMap :
+    hochschildBarComplex k A ⟶
+      ((ModuleCat.restrictScalars e).mapHomologicalComplex _).obj (hochschildBarComplex k' A') where
+  f n := ModuleCat.semilinearMapAddEquiv e (ModuleCat.of _ (hochschildBarChains k A n))
+    (ModuleCat.of _ (hochschildBarChains k' A' n)) (hochschildBarChainsSemilinearMap σ φ hφ e he n)
+  comm' := by
+    rintro _ n rfl
+    refine ModuleCat.hom_ext (LinearMap.ext fun (x : hochschildBarChains k A (n + 1)) ↦ ?_)
+    -- Restriction of scalars does not change the underlying maps, so both sides are the composites
+    -- in `hochschildBarBoundary_hochschildBarChainsSemilinearMap`.
+    exact congr(ModuleCat.Hom.hom $(hochschildBarComplex_d k' A' n) _).trans <|
+      (hochschildBarBoundary_hochschildBarChainsSemilinearMap σ φ hφ e he n x).trans <|
+        congrArg (hochschildBarChainsSemilinearMap σ φ hφ e he n)
+          congr(ModuleCat.Hom.hom $(hochschildBarComplex_d k A n) x).symm
+
+/-- In degree `n`, the chain map of bar complexes induced by a change of rings is the map of bar
+chains. -/
+-- Not a simp lemma: `Functor.mapHomologicalComplex_obj_X` rewrites the type of the left-hand side.
+theorem hochschildBarComplexSemilinearMap_f_hom_apply (n : ℕ) (x : hochschildBarChains k A n) :
+    ((hochschildBarComplexSemilinearMap σ φ hφ e he).f n).hom x =
+      hochschildBarChainsSemilinearMap σ φ hφ e he n x :=
+  (rfl)
+
+/-- The chain map of bar complexes induced by a change of rings **lies over `φ`** through the
+augmentations of the bar complexes. -/
+theorem hochschildBarπ_hochschildBarComplexSemilinearMap (x : hochschildBarChains k A 0) :
+    ((hochschildBarπ k' A').f 0).hom (((hochschildBarComplexSemilinearMap σ φ hφ e he).f 0).hom x) =
+      φ (((hochschildBarπ k A).f 0).hom x) :=
+  -- Restriction of scalars along `e` does not change the underlying type, so an element of the
+  -- degree-zero term of the target is an element of `hochschildBarChains k' A' 0`. The steps are
+  -- composed as terms because `rw` does not identify the two types.
+  (hochschildBarπ_f_zero_hom_apply k' A' _).trans <|
+    (congrArg (hochschildBarAugmentation k' A')
+      (hochschildBarComplexSemilinearMap_f_hom_apply σ φ hφ e he 0 x)).trans <|
+    (hochschildBarAugmentation_hochschildBarChainsSemilinearMap σ φ hφ e he x).trans
+      congr(φ $(hochschildBarπ_f_zero_hom_apply k A x)).symm
+
+end ChangeOfRings
+
 section Map
 
 variable {k A} {B : Type u} [Ring B] [Algebra k B] (φ : A →ₐ[k] B)
@@ -297,6 +334,17 @@ theorem hochschildBarChainsMap_tmul_tprod {n : ℕ} (a b : A) (v : Fin n → A) 
     hochschildBarChainsMap φ n (.of (a ⊗ₜ op b) ⊗ₜ tprod k v) =
       .of (φ a ⊗ₜ op (φ b)) ⊗ₜ tprod k (φ ∘ v) := by
   rw [hochschildBarChainsMap, hochschildChainsMap_tmul_tprod, InnerBimodule.map_of_tmul]
+
+/-- Over a fixed ground ring, the map of bar chains induced by a change of rings is
+`TauCeti.hochschildBarChainsMap`. -/
+theorem hochschildBarChainsSemilinearMap_id_eq_hochschildBarChainsMap (n : ℕ)
+    (x : hochschildBarChains k A n) :
+    hochschildBarChainsSemilinearMap (RingHom.id k) (φ : A →+* B) (by ext; simp)
+        (Algebra.TensorProduct.map φ φ.op : A ⊗[k] Aᵐᵒᵖ →+* B ⊗[k] Bᵐᵒᵖ) (by simp) n x =
+      hochschildBarChainsMap φ n x := by
+  induction x using hochschildBarChains_induction with
+  | tmul a b v => simp
+  | add x y hx hy => simp only [map_add, hx, hy]
 
 /-- The identity of `A` induces the identity on bar chains. -/
 @[simp]
@@ -315,11 +363,8 @@ theorem hochschildBarChainsMap_comp {C : Type u} [Ring C] [Algebra k C] (ψ : B 
 theorem hochschildBarChainsMap_smul {n : ℕ} (e : A ⊗[k] Aᵐᵒᵖ) (x : hochschildBarChains k A n) :
     hochschildBarChainsMap φ n (e • x) =
       Algebra.TensorProduct.map φ φ.op e • hochschildBarChainsMap φ n x := by
-  induction x using hochschildBarChains_induction with
-  | tmul a b v =>
-    rw [hochschildBarChainsMap, TensorProduct.smul_tmul', hochschildChainsMap_tmul_tprod,
-      hochschildChainsMap_tmul_tprod, InnerBimodule.map_smul_enveloping, TensorProduct.smul_tmul']
-  | add x y hx hy => simp only [map_add, smul_add, hx, hy]
+  simp only [← hochschildBarChainsSemilinearMap_id_eq_hochschildBarChainsMap, map_smulₛₗ,
+    RingHom.coe_coe]
 
 /-- The maps of bar chains commute with the differential of the bar complex. -/
 theorem hochschildBarBoundary_hochschildBarChainsMap (n : ℕ) (x : hochschildBarChains k A (n + 1)) :
@@ -333,9 +378,8 @@ theorem hochschildBarBoundary_hochschildBarChainsMap (n : ℕ) (x : hochschildBa
 theorem hochschildBarAugmentation_hochschildBarChainsMap (x : hochschildBarChains k A 0) :
     hochschildBarAugmentation k B (hochschildBarChainsMap φ 0 x) =
       φ (hochschildBarAugmentation k A x) := by
-  induction x using hochschildBarChains_induction with
-  | tmul a b v => simp
-  | add x y hx hy => simp only [map_add, hx, hy]
+  rw [← hochschildBarChainsSemilinearMap_id_eq_hochschildBarChainsMap,
+    hochschildBarAugmentation_hochschildBarChainsSemilinearMap, RingHom.coe_coe]
 
 /-- The chain map `B•(A) ⟶ B•(B)` of bar complexes over `k` induced by an algebra homomorphism, in
 degree `n` the map `TauCeti.hochschildBarChainsMap`. The bar complexes are complexes of modules over
