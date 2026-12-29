@@ -76,6 +76,17 @@ theorem norm_inclusion_le (h : l ≤ k) (x : sobolevSpace Λ k) : ‖inclusion h
 theorem inclusion_injective (h : l ≤ k) : Injective (inclusion (Λ := Λ) h) := fun x y hxy ↦
   Subtype.ext (by simpa using congrArg Subtype.val hxy)
 
+/-- The inclusions compose. -/
+@[simp]
+theorem inclusion_inclusion {j : ℕ} (h : j ≤ l) (h' : l ≤ k) (x : sobolevSpace Λ k) :
+    inclusion h (inclusion h' x) = inclusion (h.trans h') x :=
+  Subtype.ext (by simp only [coe_inclusion])
+
+/-- The inclusion of `Hᵏ_Λ` in itself is the identity. -/
+@[simp]
+theorem inclusion_self (x : sobolevSpace Λ k) : inclusion le_rfl x = x :=
+  Subtype.ext (coe_inclusion _ _)
+
 /-! ### Derivatives -/
 
 /-- The class of the `i`-th weak derivative, for a chosen weak derivative family. -/

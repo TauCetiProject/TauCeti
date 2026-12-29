@@ -111,6 +111,14 @@ theorem baseChangePairing_tmul_tmul (a b : S) (m : M) (n : N) :
   simp [baseChangePairing, Algebra.smul_def]
   ring
 
+/-- The extended pairing is the extension of scalars `LinearMap.baseChange₂` followed by the
+identification `S ⊗[R] R ≃ S`. -/
+theorem baseChangePairing_eq_compr₂_baseChange₂ : p.baseChangePairing S =
+    (p.baseChange₂ S).compr₂ (AlgebraTensorModule.rid R S S).toLinearMap := by
+  refine TensorProduct.AlgebraTensorModule.ext fun a m ↦ ?_
+  refine TensorProduct.AlgebraTensorModule.ext fun b n ↦ ?_
+  simp [Algebra.smul_def, mul_comm]
+
 variable {S} in
 /-- Extending a pairing along an algebra map sends its value on two tensors to the
 value of the extended pairing on their images. -/
@@ -119,20 +127,9 @@ theorem baseChangePairing_rTensor_rTensor {T : Type*} [CommSemiring T] [Algebra 
     (f : S →ₐ[R] T) (x : S ⊗[R] M) (y : S ⊗[R] N) :
     p.baseChangePairing T (f.toLinearMap.rTensor M x) (f.toLinearMap.rTensor N y) =
       f (p.baseChangePairing S x y) := by
-  induction x using TensorProduct.inductionOn with
-  | add x₁ x₂ hx₁ hx₂ => simp only [map_add, LinearMap.add_apply, hx₁, hx₂]
-  | tmul a m =>
-    induction y using TensorProduct.inductionOn with
-    | add y₁ y₂ hy₁ hy₂ => simp only [map_add, hy₁, hy₂]
-    | tmul b n => simp
-
-/-- The extended pairing is the extension of scalars `LinearMap.baseChange₂` followed by the
-identification `S ⊗[R] R ≃ S`. -/
-theorem baseChangePairing_eq_compr₂_baseChange₂ : p.baseChangePairing S =
-    (p.baseChange₂ S).compr₂ (AlgebraTensorModule.rid R S S).toLinearMap := by
-  refine TensorProduct.AlgebraTensorModule.ext fun a m ↦ ?_
-  refine TensorProduct.AlgebraTensorModule.ext fun b n ↦ ?_
-  simp [Algebra.smul_def, mul_comm]
+  simp only [baseChangePairing_eq_compr₂_baseChange₂, compr₂_apply, ← rTensor_baseChange₂_apply]
+  -- The algebra tensor unitor has the same underlying map as the ordinary tensor unitor.
+  exact f.toLinearMap.rid_rTensor_apply _
 
 /-- Extending scalars commutes with swapping the two sides of a pairing. -/
 theorem flip_baseChangePairing :

@@ -72,7 +72,9 @@ theorem eq_of_sublist_pair_of_sublist_pair {l : List α} (hnd : l.Nodup) {x y : 
     · exact (cons.inj hr).1.trans (cons.inj hs).1.symm
 
 variable (adj) in
-/-- `l'` is a reordering of `l` in which only non-adjacent letters change their relative order. -/
+/-- `l'` is a reordering of `l` in which only non-adjacent letters change their relative order.
+Letters are compared by value, so the relation is meant for words without repeated letters: if `x`
+and `y` are adjacent, then `[x, y, x]` is not related to itself. -/
 def CommEquiv (l l' : List α) : Prop :=
   l.Perm l' ∧ ∀ x y, [x, y].Sublist l → [y, x].Sublist l' → ¬ adj x y
 

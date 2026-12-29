@@ -12,6 +12,8 @@ public import TauCeti.RingTheory.DedekindDomain.IntegralClosure
 public import TauCeti.RingTheory.DedekindDomain.PrimesAbove
 public import TauCeti.RingTheory.DedekindDomain.SInteger.Basic
 
+import TauCeti.RingTheory.DedekindDomain.SInteger.Unit.Factor
+
 /-!
 # `S`-integers in an extension of Dedekind domains
 
@@ -48,6 +50,10 @@ elements of `B`, so `𝒪_{L,T}` is spanned over `𝒪_{K,S}` by `B`.
   `𝒪_{K,S}`-span of the image of `B`.
 * `IsDedekindDomain.mem_integer_primesAbove_iff`: an element of `L` is a `T`-integer exactly when
   it is integral over `𝒪_{K,S}`.
+* `IsDedekindDomain.algebraMap_mem_integer_primesAbove_iff`,
+  `IsDedekindDomain.map_mem_unit_primesAbove_iff`: an element of `K` is an `S`-integer, and an
+  element of `Kˣ` an `S`-unit, exactly when its image in `L` is a `T`-integer, respectively a
+  `T`-unit.
 * `IsDedekindDomain.isIntegralClosure_integer_primesAbove`: `𝒪_{L,T}` is an integral closure of
   `𝒪_{K,S}` in `L`.
 * `IsDedekindDomain.finrank_integer_primesAbove`: the rank of `𝒪_{L,T}` over `𝒪_{K,S}` is
@@ -156,6 +162,37 @@ theorem mem_integer_primesAbove_iff {x : L} :
   obtain ⟨y, rfl⟩ := (IsIntegrallyClosed.isIntegral_iff (R := (primesAbove R B S).integer L)).mp
     (hx.tower_top (A := (primesAbove R B S).integer L))
   exact y.property
+
+/-- An element of `K` is an `S`-integer exactly when its image in `L` is a `T`-integer, for `T` the
+primes of `B` above `S`. -/
+theorem algebraMap_mem_integer_primesAbove_iff {x : K} :
+    algebraMap K L x ∈ (primesAbove R B S).integer L ↔ x ∈ S.integer K := by
+  refine ⟨fun hx ↦ ?_, fun hx ↦ algebraMap_mem_integer_primesAbove L S ⟨x, hx⟩⟩
+  have hint : IsIntegral (S.integer K) x :=
+    (isIntegral_algHom_iff (IsScalarTower.toAlgHom (S.integer K) K L)
+      (algebraMap K L).injective).mp ((mem_integer_primesAbove_iff L S).mp hx)
+  obtain ⟨y, rfl⟩ := (IsIntegrallyClosed.isIntegral_iff (R := S.integer K)).mp hint
+  exact y.property
+
+/-- An element of `Kˣ` is an `S`-unit exactly when its image in `Lˣ` is a `T`-unit, for `T` the
+primes of `B` above `S`. -/
+theorem map_mem_unit_primesAbove_iff {x : Kˣ} :
+    Units.map (algebraMap K L : K →* L) x ∈ (primesAbove R B S).unit L ↔ x ∈ S.unit K := by
+  -- An element and its inverse are integral on both sides at once.
+  have toK (y : Kˣ) (hy : Units.map (algebraMap K L : K →* L) y ∈ (primesAbove R B S).unit L) :
+      (y : K) ∈ S.integer K :=
+    (algebraMap_mem_integer_primesAbove_iff (B := B) L S).mp <| (Set.mem_integer_iff L _).mpr
+      fun w hw ↦ by simpa using ((Set.mem_unit_iff _ L).mp hy w hw).le
+  have toL (y : Kˣ) (hy : y ∈ S.unit K) :
+      ((Units.map (algebraMap K L : K →* L) y : Lˣ) : L) ∈ (primesAbove R B S).integer L :=
+    (algebraMap_mem_integer_primesAbove_iff (B := B) L S).mpr <| (Set.mem_integer_iff K S).mpr
+      fun v hv ↦ ((Set.mem_unit_iff S K).mp hy v hv).le
+  refine ⟨fun hx ↦ Set.mem_unit_of_mul_mem_unit S (toK x hx) (y := x⁻¹)
+    (toK _ (by simpa using inv_mem hx)) (by simp), fun hx ↦ ?_⟩
+  refine Set.mem_unit_of_mul_mem_unit _ (toL x hx)
+    (y := Units.map (algebraMap K L : K →* L) x⁻¹) (toL _ (inv_mem hx)) ?_
+  rw [← map_mul, mul_inv_cancel, map_one]
+  exact one_mem _
 
 /-- The `T`-integers of `L` are an integral closure of the `S`-integers of `K` in `L`. -/
 instance isIntegralClosure_integer_primesAbove :

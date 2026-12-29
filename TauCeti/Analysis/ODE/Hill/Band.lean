@@ -30,6 +30,8 @@ not used.
   (`TauCeti.deriv_hillDiscriminant_ne_zero_of_norm_lt_two`).
 * `TauCeti.hillMonodromy_eq_smul_of_deriv_hillDiscriminant_eq_zero`: for real `λ` with
   `Δ(λ) = ±2` and `Δ′(λ) = 0`, the monodromy matrix is `±I`.
+* `TauCeti.deriv_hillDiscriminant_eq_zero_of_hillMonodromy_eq_smul`: conversely, where the
+  monodromy matrix is scalar, `Δ′(λ) = 0`.
 * `TauCeti.iteratedDeriv_two_hillDiscriminant_of_hillMonodromy_eq_smul`: where the monodromy
   matrix is `s I`, `Δ′′(λ) = -2s (∫₀^π w_I² ∫₀^π w_II² - (∫₀^π w_I w_II)²)`.
 * `TauCeti.iteratedDeriv_two_hillDiscriminant_re_neg`,
@@ -217,6 +219,20 @@ theorem hillMonodromy_eq_smul_of_deriv_hillDiscriminant_eq_zero (hQ : Continuous
   ext i j
   fin_cases i <;> fin_cases j <;>
     simp [hillMonodromy_def, hf, hg, hf', hg', hb', hc', had]
+
+/-- Where the monodromy matrix is scalar, `Δ′(λ) = 0`, for any complex `λ`. This is the converse
+of `TauCeti.hillMonodromy_eq_smul_of_deriv_hillDiscriminant_eq_zero`. -/
+theorem deriv_hillDiscriminant_eq_zero_of_hillMonodromy_eq_smul (hQ : Continuous Q) {lam s : ℂ}
+    (hM : hillMonodromy Q lam = s • (1 : Matrix (Fin 2) (Fin 2) ℂ)) :
+    deriv (hillDiscriminant Q) lam = 0 := by
+  have hM' i j := congrFun (congrFun hM i) j
+  simp only [hillMonodromy_def] at hM'
+  have e00 : hillWI Q lam π = s := by simpa using hM' 0 0
+  have e01 : hillWII Q lam π = 0 := by simpa using hM' 0 1
+  have e10 : deriv (hillWI Q lam) π = 0 := by simpa using hM' 1 0
+  have e11 : deriv (hillWII Q lam) π = s := by simpa using hM' 1 1
+  rw [(hasDerivAt_hillDiscriminant hQ lam).deriv, e00, e01, e10, e11]
+  ring
 
 /-- The calculus behind `Δ′′` where `M(λ) = s I`. Let `A, B, C, D` be entire functions with
 `AD - CB = 1` whose derivatives are `A′ = AK - BI`, `B′ = AJ - BK`, `C′ = CK - DI`,

@@ -393,7 +393,9 @@ theorem forall_isTransverseConnectingMap_iff {ρ σ : ℝ}
   · rintro h y ⟨hyu, hys⟩
     obtain ⟨n, m, c, hc, hcy, hq, hqσ⟩ :=
       hX.exists_natCast_flow_toChart_symm_negativeExtend_eq φ ψ hφ hrT hf hρ hρr.le hσ hyu hys
-    refine (hX.span_mtangentConeAt_flow_sup_eq_top_iff m a b y).1 ?_
+    refine (Flow.span_mtangentConeAt_apply_sup_eq_top_iff
+      (fun t ↦ (hX.contMDiff_flow_apply t).of_le (by simp)) (Flow.isInvariant_unstableSet _ a)
+      (Flow.isInvariant_stableSet _ b) m y).1 ?_
     have hsb := (Flow.apply_mem_stableSet_iff hX.flow m).2 hys
     rw [← hcy] at hq hqσ hsb ⊢
     have h0 := (hX.connectingMap_eq_zero_iff_mem_stableSet φ ψ hψ hsT hq (hqσ.trans hσs)).2 hsb

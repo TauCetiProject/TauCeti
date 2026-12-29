@@ -40,7 +40,7 @@ evaluation at `x₀`, a homomorphism from the stabilizer to `G`
 statement that the based gauge group acts freely on connections, and it identifies the
 stabilizer of `A` with a subgroup of `G`. No flatness or irreducibility of `A` and no compactness
 of `G` or of the base is needed; as for the existence of horizontal lifts, `G` is modelled on a
-complete space and has no boundary. For the trivial bundle whose gauge group is the group of units
+complete space. For the trivial bundle whose gauge group is the group of units
 of the smooth functions into a normed algebra, the same statement is
 `TauCeti.eq_one_of_mgaugeAction_eq_self`, proved there by uniqueness for linear differential
 equations; here the bundle may be nontrivial and `G` is an arbitrary Lie group.
@@ -99,7 +99,7 @@ variable {B G : Type*}
 variable (A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1) in
 /-- **Evaluation of the stabilizer of a form at a point** `x₀` of the total space, a homomorphism
 to the structure group: the restriction of `TauCeti.PrincipalBundle.evalGauge x₀`. For a
-connection form over a preconnected base it is injective
+connection form over a preconnected base with complete group model it is injective
 (`TauCeti.PrincipalBundle.IsConnectionForm.evalGaugeStabilizer_injective`). -/
 def evalGaugeStabilizer (x₀ : ManifoldTotalSpace G P) : gaugeStabilizer A →* G :=
   (evalGauge G P IB IG x₀).comp (gaugeStabilizer A).subtype
@@ -186,23 +186,22 @@ end IsConnectionForm
 
 /-! ### Invariance under parallel transport and based gauge transformations -/
 
-variable [CompleteSpace EG] [T2Space G] [BoundarylessManifold IG G]
-
 namespace IsConnectionForm
 
 variable {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1}
 
 /-- **A gauge function fixing a connection form is invariant under parallel transport**: its
-value at the horizontal lift through `p₀` of a `C²` path is its value at `p₀`. -/
+value at the horizontal lift through `p₀` is its value at `p₀`. -/
 theorem apply_horizontalLift_of_mem_gaugeStabilizer (hA : IsConnectionForm A)
-    {u : gaugeGroup G P IB IG} (hu : u ∈ gaugeStabilizer A) {γ : ℝ → B}
-    (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ) {s : ℝ} {p₀ : ManifoldTotalSpace G P}
-    (hp₀ : proj G P p₀ = γ s) (t : ℝ) :
+    {u : gaugeGroup G P IB IG} (hu : u ∈ gaugeStabilizer A) (γ : ℝ → B) (s : ℝ)
+    (p₀ : ManifoldTotalSpace G P) (t : ℝ) :
     (u : ManifoldTotalSpace G P → G) (horizontalLift A γ s p₀ t) =
       (u : ManifoldTotalSpace G P → G) p₀ :=
-  hA.apply_horizontalLift_of_mfderiv_apply_eq_zero
+  apply_horizontalLift_of_mfderiv_apply_eq_zero A γ s p₀
     ((contMDiff_of_mem_gaugeGroup u.property).mdifferentiable (by simp))
-    (fun _ _ ↦ hA.mfderiv_apply_eq_zero_of_mem_gaugeStabilizer hu) hγ hp₀ t
+    (fun _ _ ↦ hA.mfderiv_apply_eq_zero_of_mem_gaugeStabilizer hu) t
+
+variable [CompleteSpace EG]
 
 /-- **A based gauge transformation fixing a connection is the identity.** Over a preconnected
 base, a gauge function which fixes the connection form `A` and takes the value `1` at one point of
@@ -212,9 +211,10 @@ theorem eq_one_of_mem_gaugeStabilizer_of_apply_eq_one [PreconnectedSpace B]
     {x₀ : ManifoldTotalSpace G P} (h : (u : ManifoldTotalSpace G P → G) x₀ = 1) : u = 1 := by
   refine Subtype.ext (funext fun y ↦ ?_)
   -- Transport `x₀` along a smooth path to the fibre of `y`, and compare in that fibre.
-  obtain ⟨γ, hγ, hp₀, g, hg⟩ := hA.exists_op_smul_horizontalLift_eq x₀ y
+  obtain ⟨γ, -, -, g, hg⟩ := hA.exists_op_smul_horizontalLift_eq x₀ y
+    (by simp [PreconnectedSpace.connectedComponent_eq_univ])
   rw [← hg, apply_op_smul_of_mem_gaugeGroup u.property,
-    hA.apply_horizontalLift_of_mem_gaugeStabilizer hu hγ hp₀, h]
+    hA.apply_horizontalLift_of_mem_gaugeStabilizer hu, h]
   simp
 
 /-- **Elements of the stabilizer of a connection form are determined by one value**, over a

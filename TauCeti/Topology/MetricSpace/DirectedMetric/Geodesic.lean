@@ -64,6 +64,24 @@ theorem isDirectedGeodesic_iff {X : Type*} (e : X × ℝ → X × ℝ → EReal)
     (γ : ℝ → X) (s t : ℝ) : IsDirectedGeodesic e γ s t ↔
       directedPathLength e γ s t = e (γ s, s) (γ t, t) := Iff.rfl
 
+/-- Directed length depends only on the path on the closed time interval. -/
+theorem _root_.Set.EqOn.directedPathLength_eq {X : Type*} {e : X × ℝ → X × ℝ → EReal}
+    {γ δ : ℝ → X} {s t : ℝ} (h : EqOn γ δ (Icc s t)) :
+    directedPathLength e γ s t = directedPathLength e δ s t := by
+  simp only [directedPathLength_def]
+  refine iInf_congr fun n ↦ iInf_congr fun τ ↦ iInf_congr fun hm ↦
+    iInf_congr fun hs ↦ iInf_congr fun ht ↦ ?_
+  have he (i : Fin (n + 2)) : γ (τ i) = δ (τ i) :=
+    h (hm.monotone.mem_Icc_of_map_zero_of_map_last hs ht i)
+  exact Finset.sum_congr rfl fun i _ ↦ by rw [he, he]
+
+/-- Agreement on an ordered closed interval preserves geodesicity there. -/
+theorem _root_.Set.EqOn.isDirectedGeodesic_iff {X : Type*} {e : X × ℝ → X × ℝ → EReal}
+    {γ δ : ℝ → X} {s t : ℝ} (h : EqOn γ δ (Icc s t)) (hst : s ≤ t) :
+    IsDirectedGeodesic e γ s t ↔ IsDirectedGeodesic e δ s t := by
+  rw [TauCeti.isDirectedGeodesic_iff, TauCeti.isDirectedGeodesic_iff, h.directedPathLength_eq,
+    h (left_mem_Icc.mpr hst), h (right_mem_Icc.mpr hst)]
+
 /-- A lower bound for directed path length is exactly a lower bound for every admissible
 partition sum. -/
 theorem le_directedPathLength_iff {X : Type*} {e : X × ℝ → X × ℝ → EReal}
@@ -107,6 +125,19 @@ theorem isDirectedGeodesic_iff_forall_sum_eq {X : Type*} {e : X × ℝ → X × 
   · intro hp
     exact le_antisymm (directedPathLength_le _ _ hst)
       (le_directedPathLength_iff.mpr fun n τ hτ hs ht ↦ (hp n τ hτ hs ht).ge)
+
+/-- Every path is geodesic for differences of a real potential on space-time.
+The increments telescope along any partition. Taking the time coordinate as the
+potential gives the elapsed time between the endpoints. -/
+theorem isDirectedGeodesic_sub {X : Type*} (u : X × ℝ → ℝ) (γ : ℝ → X)
+    {s t : ℝ} (hst : s < t) :
+    IsDirectedGeodesic (fun p q ↦ ↑(u q - u p)) γ s t := by
+  refine le_antisymm (directedPathLength_le _ _ hst) (le_directedPathLength_iff.mpr ?_)
+  intro n τ _ hs ht
+  rw [← EReal.coe_finsetSum]
+  have h := Fin.sum_univ_succ_sub_castSucc (fun i ↦ u (γ (τ i), τ i))
+  rw [hs, ht] at h
+  exact le_of_eq (congrArg (fun r : ℝ ↦ (r : EReal)) h.symm)
 
 /-- For an increasing time partition, the Dirichlet sum equals the endpoint value exactly
 when all spatial increments are proportional to their time increments. -/

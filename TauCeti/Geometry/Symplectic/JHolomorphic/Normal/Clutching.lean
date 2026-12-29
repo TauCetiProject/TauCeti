@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.RiemannSurface.FlatLine.Trivial
+public import TauCeti.Analysis.Complex.RiemannSurface.FlatLine.ZeroSection
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.FlatLine
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Pullback
 import TauCeti.Algebra.Module.ZLattice.AddChar
@@ -220,6 +221,22 @@ theorem trivialization_symm_mk (h : ∀ γ, ψ γ = Circle.exp (ℓ γ)) (z w : 
     (trivialization (n := n) ℓ h).symm (Quotient.mk _ z, w) =
       Quotient.mk _ (z, exp (ℓ z * I) * w) := by
   simp [trivialization, normalModelGauge_def]
+
+/-- The trivialization sends the zero section to the zero section `q ↦ (q, 0)` of the product
+line. -/
+@[simp]
+theorem trivialization_zeroSection (h : ∀ γ, ψ γ = Circle.exp (ℓ γ))
+    (q : AddAction.orbitRel.Quotient L ℂ) :
+    trivialization (n := n) ℓ h (zeroSection ψ q) = (q, 0) := by
+  obtain ⟨z, rfl⟩ := Quotient.mk_surjective q
+  simp
+
+/-- The inverse of the trivialization sends `(q, 0)` to the value of the zero section at `q`. -/
+@[simp]
+theorem trivialization_symm_zero (h : ∀ γ, ψ γ = Circle.exp (ℓ γ))
+    (q : AddAction.orbitRel.Quotient L ℂ) :
+    (trivialization (n := n) ℓ h).symm (q, 0) = zeroSection ψ q :=
+  (trivialization ℓ h).symm_apply_eq.2 (trivialization_zeroSection h q).symm
 
 /-- The trivialization is a map over the torus. -/
 @[simp]

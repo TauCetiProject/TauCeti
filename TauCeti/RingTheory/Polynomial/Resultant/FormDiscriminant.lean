@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Set.Card
 public import TauCeti.RingTheory.Polynomial.Resultant.Discriminant
+import TauCeti.RingTheory.Polynomial.DegreeLT
 import TauCeti.RingTheory.Polynomial.Resultant.Product
 import TauCeti.RingTheory.Polynomial.Resultant.RootCoordinates
 import TauCeti.Algebra.BigOperators.Finset.Pairs
@@ -34,6 +36,8 @@ hyperelliptic curve, where `G` has formal degree `2g + 2` but may have actual de
 ## Main results
 
 * `Polynomial.formDiscr_map`: compatibility with ring homomorphisms.
+* `Polynomial.natCard_subtype_aeval_universalDiscr`: a condition on the universal discriminant
+  cuts out as many coefficient tuples `(a₀, …, aₙ)` as polynomials of degree at most `n`.
 * `Polynomial.formDiscr_of_natDegree_eq`: in the generic degree it is `Polynomial.discr`.
 * `Polynomial.formDiscr_zero`, `Polynomial.formDiscr_one`: for `n ≤ 1` it is `1`.
 * `Polynomial.formDiscr_succ`, `Polynomial.formDiscr_succ_eq_coeff_sq_mul_discr`: the
@@ -198,6 +202,23 @@ theorem formDiscr_map (n : ℕ) (G : R[X]) (φ : R →+* S) :
     (G.map φ).formDiscr n = φ (G.formDiscr n) := by
   simp only [formDiscr, coeff_map]
   exact (MvPolynomial.comp_aeval_apply _ φ.toIntAlgHom _).symm
+
+/-- **Coefficient tuples as polynomials.** The tuple `(a₀, …, aₙ)` is the polynomial `Σ aᵢ Xⁱ` of
+degree at most `n`, and the universal discriminant evaluated at `a` is the discriminant of that
+polynomial as a binary form of degree `n`. So a condition on the discriminant cuts out as many
+coefficient tuples as polynomials of degree at most `n`. -/
+theorem natCard_subtype_aeval_universalDiscr (n : ℕ) (P : R → Prop) :
+    Nat.card {a : Fin (n + 1) → R // P (MvPolynomial.aeval a (universalDiscr n))} =
+      {G : R[X] | G.natDegree ≤ n ∧ P (G.formDiscr n)}.ncard := by
+  rw [← Nat.card_coe_set_eq]
+  refine Nat.card_congr (((degreeLTEquiv R (n + 1)).toEquiv.symm.subtypeEquiv
+    (q := fun G : degreeLT R (n + 1) ↦ P ((G : R[X]).formDiscr n)) fun a ↦ ?_).trans
+    ((Equiv.subtypeSubtypeEquivSubtypeInter (· ∈ degreeLT R (n + 1))
+      fun G ↦ P (G.formDiscr n)).trans (Equiv.subtypeEquivRight fun G ↦ ?_)))
+  · have h : (fun i : Fin (n + 1) ↦ ((degreeLTEquiv R (n + 1)).symm a : R[X]).coeff i) = a :=
+      _root_.funext fun i ↦ by rw [← degreeLTEquiv_apply, LinearEquiv.apply_symm_apply]
+    simp only [LinearEquiv.coe_toEquiv_symm, EquivLike.coe_coe, formDiscr_def, h]
+  · simp only [mem_degreeLT_succ_iff_natDegree_le, Set.mem_ofPred_eq]
 
 /-- In the generic degree the binary-form discriminant is Mathlib's `Polynomial.discr`. -/
 theorem formDiscr_of_natDegree_eq {n : ℕ} {G : R[X]} (hG : G.natDegree = n) :

@@ -41,6 +41,9 @@ the points of the curve `W.map f` over `S`, with no fields and no tower involved
   sends `(x, y)` to `(x ^ (p ^ n), y ^ (p ^ n))`.
 * `WeierstrassCurve.Affine.Point.mapAlong_add` and `mapAlong_zsmul`: over fields the transport is
   additive and commutes with integer multiples.
+* `WeierstrassCurve.Affine.Point.zsmul_mapAlong_ne_neg_zsmul_mapAlong`,
+  `zsmul_mapAlong_ne_mapAlong` and `zsmul_mapAlong_ne_neg_mapAlong`: over fields the transport
+  preserves the conditions `n • P ≠ -(n • P)`, `n • P ≠ P` and `n • P ≠ -P`.
 * `WeierstrassCurve.Affine.Point.mapAlongHom`: over fields, the transport as a group homomorphism,
   injective by `mapAlongHom_injective`.
 * `WeierstrassCurve.Affine.Point.mapAlongAddEquiv`: over a bijective homomorphism of fields, the
@@ -263,6 +266,27 @@ theorem _root_.WeierstrassCurve.Affine.Point.mapAlong_zsmul (n : ℤ) (P : W.toA
     WeierstrassCurve.Affine.Point.mapAlong f hf (n • P) =
       n • WeierstrassCurve.Affine.Point.mapAlong f hf P :=
   map_zsmul (WeierstrassCurve.Affine.Point.mapAlongHom f hf) n P
+
+/-- The condition `n • P ≠ -(n • P)` is preserved by the point map over fields. -/
+theorem _root_.WeierstrassCurve.Affine.Point.zsmul_mapAlong_ne_neg_zsmul_mapAlong {n : ℤ}
+    {P : W.toAffine.Point} (h : n • P ≠ -(n • P)) :
+    n • P.mapAlong f hf ≠ -(n • P.mapAlong f hf) := by
+  simpa only [Affine.Point.mapAlong_neg, Affine.Point.mapAlong_zsmul]
+    using (Affine.Point.mapAlong_injective f hf).ne h
+
+/-- The condition `n • P ≠ P` is preserved by the point map over fields. -/
+theorem _root_.WeierstrassCurve.Affine.Point.zsmul_mapAlong_ne_mapAlong {n : ℤ}
+    {P : W.toAffine.Point} (h : n • P ≠ P) :
+    n • P.mapAlong f hf ≠ P.mapAlong f hf := by
+  simpa only [Affine.Point.mapAlong_zsmul]
+    using (Affine.Point.mapAlong_injective f hf).ne h
+
+/-- The condition `n • P ≠ -P` is preserved by the point map over fields. -/
+theorem _root_.WeierstrassCurve.Affine.Point.zsmul_mapAlong_ne_neg_mapAlong {n : ℤ}
+    {P : W.toAffine.Point} (h : n • P ≠ -P) :
+    n • P.mapAlong f hf ≠ -P.mapAlong f hf := by
+  simpa only [Affine.Point.mapAlong_neg, Affine.Point.mapAlong_zsmul]
+    using (Affine.Point.mapAlong_injective f hf).ne h
 
 /-- **Over a bijective homomorphism of fields the point map is a group isomorphism**
 `W.Point ≃+ (W.map f).Point`. -/

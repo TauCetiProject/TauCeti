@@ -69,6 +69,8 @@ preadditive category is the constant sheaf with value a zero object.
   identity is the identity, and inverse images compose.
 * `TopCat.Sheaf.pullbackIdIso_eq`, `TopCat.Sheaf.pullbackCompIsoOfEq_eq`: these are
   `CategoryTheory.Functor.sheafPullbackId'` and `CategoryTheory.Functor.sheafPullbackComp'`.
+* `TopCat.Sheaf.preservesFiniteLimits_pullback`, `TopCat.Sheaf.pullback_additive`: the inverse image
+  is left exact and additive.
 * `TopCat.Sheaf.pullback_hom_ext`: morphisms out of an inverse image are determined after the unit.
 * `TopCat.Sheaf.pushforwardSpecializes`: for `f y ⤳ g (p y)` for every `y`, the restriction map
   `f_* G ⟶ g_* p_* G`.
@@ -87,6 +89,8 @@ preadditive category is the constant sheaf with value a zero object.
   `TopCat.Sheaf.pullbackToPushforwardOfCompEq_comp`.
 * `Topology.IsOpenEmbedding.sheafPullback_obj_obj_map`: the restriction maps of the restriction of
   a sheaf along an open embedding.
+* `Topology.IsOpenEmbedding.toPushforwardSheafPullback`: the morphism from a sheaf to the direct
+  image of its restriction along an open embedding.
 * `TopCat.Hom.preservesFiniteLimits_sheafPullback`: the inverse image of sheaves along a
   continuous map is left exact.
 * `TopCat.Hom.final_opensMap`: `Opens.map f` is final, so that the inverse image of a constant
@@ -230,6 +234,16 @@ variable [∀ X Y, FunLike (FA X Y) (CA X) (CA Y)] [ConcreteCategory.{w} A FA] [
 variable [HasLimits A] [PreservesLimits (CategoryTheory.forget A)]
 variable [PreservesFilteredColimits (CategoryTheory.forget A)]
 variable [(CategoryTheory.forget A).ReflectsIsomorphisms]
+
+/-- The inverse image of sheaves along a continuous map is left exact. -/
+instance preservesFiniteLimits_pullback (f : X ⟶ Y) : PreservesFiniteLimits (pullback A f) :=
+  -- Mathlib's instance for `Functor.sheafPullback`, named because the search for it times out
+  Functor.SmallCategories.instPreservesFiniteLimitsSheafSheafPullbackOfRepresentablyFlat
+    (Opens.map f) A _ _
+
+/-- The inverse image of sheaves with values in a preadditive category is additive. -/
+instance pullback_additive [Preadditive A] (f : X ⟶ Y) : (pullback A f).Additive :=
+  inferInstanceAs ((Opens.map f).sheafPullback A _ _).Additive
 
 /-- The inverse image of sheaves along the identity is the identity functor. -/
 noncomputable def pullbackIdIso (X : TopCat.{w}) : pullback A (𝟙 X) ≅ 𝟭 (X.Sheaf A) :=
@@ -441,6 +455,33 @@ theorem sheafPullback_obj_obj_map {C : Type u} [Category.{w} C] {X Y : TopCat.{w
     (hf : IsOpenEmbedding f) (F : Sheaf C X) {U V : (Opens Y)ᵒᵖ} (i : U ⟶ V) :
     ((hf.sheafPullback C).obj F).obj.map i = F.obj.map (hf.functor.map i.unop).op :=
   rfl
+
+section ToPushforward
+
+variable {C : Type u} [Category.{w} C] {X Y : TopCat.{w}} {f : Y ⟶ X} (hf : IsOpenEmbedding f)
+
+/-- The morphism from a sheaf `F` to the direct image of its restriction along the open embedding
+`f`, given over `V` by the restriction map `F(V) ⟶ F(f(f⁻¹ V))`. -/
+def toPushforwardSheafPullback (F : Sheaf C X) :
+    F ⟶ ((Opens.map f).sheafPushforwardContinuous C (Opens.grothendieckTopology X)
+      (Opens.grothendieckTopology Y)).obj ((hf.sheafPullback C).obj F) where
+  hom := Functor.whiskerRight (NatTrans.op hf.isOpenMap.adjunction.counit) F.obj
+
+@[simp]
+theorem toPushforwardSheafPullback_hom_app (F : Sheaf C X) (V : (Opens X)ᵒᵖ) :
+    (hf.toPushforwardSheafPullback F).hom.app V =
+      F.obj.map (hf.isOpenMap.adjunction.counit.app V.unop).op :=
+  (rfl)
+
+/-- The morphism `toPushforwardSheafPullback` is natural in the sheaf. -/
+@[reassoc]
+theorem toPushforwardSheafPullback_naturality {F G : Sheaf C X} (α : F ⟶ G) :
+    α ≫ hf.toPushforwardSheafPullback G = hf.toPushforwardSheafPullback F ≫
+      ((Opens.map f).sheafPushforwardContinuous C _ _).map ((hf.sheafPullback C).map α) := by
+  ext V : 3
+  exact (α.hom.naturality _).symm
+
+end ToPushforward
 
 end Topology.IsOpenEmbedding
 

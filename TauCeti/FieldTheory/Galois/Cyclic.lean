@@ -34,14 +34,20 @@ and a cyclic group has at most one subgroup of each index.
 * `AlgEquiv.apply_eq_self_iff_mem_range_algebraMap`: the fixed elements of a generator are exactly
   the scalars.
 * `AlgEquiv.mem_range_algebraMap_of_fixedField_pow`: the same descent for an element fixed by `σ`,
-  when `σ` generates the Galois group of the field fixed by `σ ^ r`.
+  when `σ` generates the Galois group of a field isomorphic to the field fixed by `σ ^ r`.
 * `AlgEquiv.relativeGenerator`: the corresponding generator over any intermediate field,
   with fixed points given by the image of the intermediate field and order equal to the
   degree of the top step.
 * `AlgEquiv.orderOf_eq_finrank_of_forall_mem_zpowers`: a generator of the Galois group has order
   the degree of the extension.
+* `IsGalois.of_finrank_le_orderOf`, `AlgEquiv.mem_zpowers_of_finrank_le_orderOf`: conversely, if an
+  automorphism of a finite extension has order at least the degree, the extension is Galois and the
+  automorphism generates its Galois group.
 * `AlgEquiv.mem_zpowers_of_prime_finrank`: in a finite Galois extension of prime degree, every
   automorphism other than `1` generates the Galois group.
+* `AlgEquiv.orderOf_eq_pow_succ_of_pow_ne_one`: in an extension of degree `p ^ (n + 1)`, an
+  automorphism whose `p ^ n`-th power is not `1` has order the degree of the extension. By
+  `AlgEquiv.isGalois_and_isCyclic_of_pow_ne_one`, the extension is then Galois and cyclic.
 
 Conversely, let `σ` be an automorphism of an arbitrary extension `L/F` whose fixed field is `F`,
 and let `n ≠ 0`. The extension `L/F` need not be finite or Galois. Then the field `F_n` fixed by
@@ -168,23 +174,29 @@ theorem orderOf_relativeGenerator : orderOf (σ.relativeGenerator M hσ) = finra
 
 end AlgEquiv
 
-/-- **Descent through the fixed field of a power**: let the field fixed by `σ ^ r` be Galois over
-`F`, and let `σ` restrict on it to a generator `τ` of its Galois group. Then each element of `L`
-fixed by `σ` comes from `F`. The extension `L / F` itself need not be Galois. -/
-theorem AlgEquiv.mem_range_algebraMap_of_fixedField_pow {F L : Type*} [Field F] [Field L]
-    [Algebra F L] (σ : L ≃ₐ[F] L) (r : ℕ)
-    [IsGalois F (IntermediateField.fixedField (Subgroup.zpowers (σ ^ r)))]
-    {τ : IntermediateField.fixedField (Subgroup.zpowers (σ ^ r)) ≃ₐ[F]
-      IntermediateField.fixedField (Subgroup.zpowers (σ ^ r))}
-    (hτ : Subgroup.zpowers τ = ⊤) (hτσ : ∀ y, (τ y : L) = σ y) {x : L} (hx : σ x = x) :
+/-- **Descent through the fixed field of a power**: let `e` identify the field fixed by `σ ^ r` with
+a Galois extension `M` of `F`, such that `σ` becomes a generator `τ` of `Gal(M/F)`. Then each
+element of `L` fixed by `σ` comes from `F`. The extension `L / F` itself need not be Galois. -/
+theorem AlgEquiv.mem_range_algebraMap_of_fixedField_pow {F L M : Type*} [Field F] [Field L]
+    [Field M] [Algebra F L] [Algebra F M] [IsGalois F M] (σ : L ≃ₐ[F] L) (r : ℕ) {τ : M ≃ₐ[F] M}
+    (hτ : Subgroup.zpowers τ = ⊤)
+    (e : IntermediateField.fixedField (Subgroup.zpowers (σ ^ r)) ≃ₐ[F] M)
+    (hτσ : ∀ y, (e.symm (τ (e y)) : L) = σ y) {x : L} (hx : σ x = x) :
     x ∈ (algebraMap F L).range := by
   have hmem : x ∈ IntermediateField.fixedField (Subgroup.zpowers (σ ^ r)) :=
     (IntermediateField.mem_fixedField_zpowers_iff _ _).2 (by
       rw [AlgEquiv.coe_pow]
       exact Function.iterate_fixed hx r)
-  obtain ⟨a, ha⟩ := (τ.apply_eq_self_iff_mem_range_algebraMap hτ ⟨x, hmem⟩).1
-    (Subtype.ext ((hτσ _).trans hx))
+  obtain ⟨a, ha⟩ := (τ.apply_eq_self_iff_mem_range_algebraMap hτ (e ⟨x, hmem⟩)).1
+    (e.symm.injective (Subtype.ext (by rw [hτσ, e.symm_apply_apply, hx])))
+  rw [← e.symm_apply_eq, e.symm.commutes] at ha
   exact ⟨a, congrArg Subtype.val ha⟩
+
+/-- A finite extension with an automorphism of order at least the degree `[L : F]` is Galois. -/
+theorem IsGalois.of_finrank_le_orderOf {F L : Type*} [Field F] [Field L] [Algebra F L]
+    [FiniteDimensional F L] {σ : Gal(L/F)} (hσ : finrank F L ≤ orderOf σ) : IsGalois F L :=
+  .of_card_aut_eq_finrank F L <| (Nat.card_eq_fintype_card.trans_le AlgEquiv.card_le).antisymm
+    (hσ.trans orderOf_le_card)
 
 namespace AlgEquiv
 
@@ -197,6 +209,17 @@ theorem orderOf_eq_finrank_of_forall_mem_zpowers {σ : Gal(L/F)}
   have := IsGalois.finiteDimensional_of_zpowers_eq_top σ ((Subgroup.eq_top_iff' _).2 hgen)
   (orderOf_eq_card_of_forall_mem_zpowers hgen).trans (IsGalois.card_aut_eq_finrank F L)
 
+omit [IsGalois F L] in
+/-- An automorphism `σ` of a finite extension `L / F` of order at least the degree `[L : F]`
+generates the automorphism group. The extension is then Galois, by
+`IsGalois.of_finrank_le_orderOf`. -/
+theorem mem_zpowers_of_finrank_le_orderOf [FiniteDimensional F L] {σ : Gal(L/F)}
+    (hσ : finrank F L ≤ orderOf σ) (τ : Gal(L/F)) : τ ∈ Subgroup.zpowers σ := by
+  have htop : Subgroup.zpowers σ = ⊤ := Subgroup.eq_top_of_le_card _ (by
+    rw [Nat.card_zpowers, Nat.card_eq_fintype_card]
+    exact AlgEquiv.card_le.trans hσ)
+  exact htop ▸ Subgroup.mem_top τ
+
 /-- In a finite Galois extension of prime degree, every automorphism `σ ≠ 1` generates the
 Galois group. -/
 theorem mem_zpowers_of_prime_finrank [FiniteDimensional F L] (hp : (finrank F L).Prime)
@@ -205,6 +228,26 @@ theorem mem_zpowers_of_prime_finrank [FiniteDimensional F L] (hp : (finrank F L)
   mem_zpowers_of_prime_card (IsGalois.card_aut_eq_finrank F L) hσ
 
 end AlgEquiv
+
+/-- **Automorphisms of maximal order in degree `p ^ (n + 1)`.** Let `E / F` have degree
+`p ^ (n + 1)`, for a prime `p`. If the `p ^ n`-th power of an automorphism `τ` of `E / F` is not the
+identity, then `τ` has order `p ^ (n + 1) = [E : F]`. -/
+theorem AlgEquiv.orderOf_eq_pow_succ_of_pow_ne_one {F E : Type*} [Field F] [Field E] [Algebra F E]
+    {p n : ℕ} [Fact p.Prime] (h : finrank F E = p ^ (n + 1)) {τ : Gal(E/F)}
+    (hτ : τ ^ p ^ n ≠ 1) : orderOf τ = p ^ (n + 1) := by
+  have : FiniteDimensional F E := finite_of_finrank_pos (h ▸ pow_pos (Fact.out : p.Prime).pos _)
+  exact orderOf_eq_prime_pow hτ <| orderOf_dvd_iff_pow_eq_one.1 <| (orderOf_dvd_natCard τ).trans <|
+    h ▸ TauCeti.natCard_algEquiv_dvd_finrank F E
+
+/-- **A criterion for an extension of degree `p ^ (n + 1)` to be cyclic.** Let `E / F` have degree
+`p ^ (n + 1)`, for a prime `p`. If `E / F` has an automorphism whose `p ^ n`-th power is not the
+identity, then `E / F` is a cyclic Galois extension. -/
+theorem AlgEquiv.isGalois_and_isCyclic_of_pow_ne_one {F E : Type*} [Field F] [Field E]
+    [Algebra F E] {p n : ℕ} [Fact p.Prime] (h : finrank F E = p ^ (n + 1)) {τ : Gal(E/F)}
+    (hτ : τ ^ p ^ n ≠ 1) : IsGalois F E ∧ IsCyclic Gal(E/F) := by
+  have : FiniteDimensional F E := finite_of_finrank_pos (h ▸ pow_pos (Fact.out : p.Prime).pos _)
+  have hle := (h.trans (orderOf_eq_pow_succ_of_pow_ne_one h hτ).symm).le
+  exact ⟨.of_finrank_le_orderOf hle, ⟨τ, mem_zpowers_of_finrank_le_orderOf hle⟩⟩
 
 open Algebra.IsQuadraticExtension in
 /-- A nonidentity automorphism of a quadratic extension generates its Galois group. -/

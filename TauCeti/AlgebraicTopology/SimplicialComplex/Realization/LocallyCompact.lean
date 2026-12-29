@@ -40,6 +40,8 @@ locally finite.
   only if every closed vertex star is finite.
 * `AbstractSimplicialComplex.finite_setOf_range_faceInclusion_inter_nonempty`: a compact subset of
   a locally compact realization meets finitely many closed simplices.
+* `AbstractSimplicialComplex.locallyFinite_range_faceInclusion`: the closed simplices of a weakly
+  locally compact realization form a locally finite family.
 * `AbstractSimplicialComplex.finite_setOf_mem_of_homeomorph`,
   `AbstractSimplicialComplex.finite_setOf_image_range_faceInclusion_inter_nonempty`: the same for
   a homeomorphism `|K| ≃ₜ X` onto a locally compact space, with the images of the closed
@@ -143,6 +145,13 @@ theorem finite_setOf_range_faceInclusion_inter_nonempty
   refine ⟨σ.property, w, hV _ hys hw, ?_⟩
   rw [faceInclusion_val] at hw
   exact StandardSimplex.support_subset y hw
+
+/-- The closed simplices in a weakly locally compact realization form a locally finite family. -/
+theorem locallyFinite_range_faceInclusion [WeaklyLocallyCompactSpace (Realization K)] :
+    LocallyFinite (fun σ : Face K ↦ range (faceInclusion K σ)) := by
+  intro x
+  obtain ⟨s, hsc, hs⟩ := exists_compact_mem_nhds x
+  exact ⟨s, hs, finite_setOf_range_faceInclusion_inter_nonempty hsc⟩
 
 /-- If `|K|` is homeomorphic to a weakly locally compact space, for instance a finite-dimensional
 manifold, then every vertex lies in only finitely many faces. -/

@@ -18,6 +18,8 @@ Functions of time on an interval `(a, b)` are often only given as elements of `L
 measure restricted to `(a, b)`. This file relates such data to interval integrals over subintervals
 `[s, t]` of `[a, b]`:
 
+* `TauCeti.intervalIntegral_restrict_of_uIoc_subset`: restricting a measure on `ℝ` to a set that
+  contains `Ι s t` does not change the interval integral over `s..t`;
 * `TauCeti.setIntegral_Ioo_eq_intervalIntegral`: on a subinterval `(s, t)`, integrals for the
   restricted measure are interval integrals;
 * `TauCeti.intervalIntegrable_of_integrable_restrict_Ioo`: integrability on `(a, b)` gives
@@ -50,6 +52,14 @@ open MeasureTheory Set Filter Topology
 open scoped ENNReal Interval
 
 namespace TauCeti
+
+/-- The interval integral over `s..t` does not change when the measure is restricted to a set
+containing `Ι s t`, for instance to an order-connected set containing `s` and `t`. -/
+theorem intervalIntegral_restrict_of_uIoc_subset {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] {μ : Measure ℝ} {I : Set ℝ} {s t : ℝ} (h : Ι s t ⊆ I) (g : ℝ → F) :
+    ∫ r in s..t, g r ∂μ.restrict I = ∫ r in s..t, g r ∂μ := by
+  simp only [intervalIntegral.intervalIntegral_eq_integral_uIoc,
+    Measure.restrict_restrict_of_subset h]
 
 variable {a b : ℝ}
 

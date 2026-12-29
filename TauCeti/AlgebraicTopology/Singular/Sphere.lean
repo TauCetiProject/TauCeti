@@ -45,10 +45,12 @@ coefficient object in degree `n` and vanishes in every other degree.
 The identification with the coefficient object, that is, the generator of `H_redₙ(Sⁿ)`, is
 determined by an orthonormal basis `b` indexed by `Fin (n + 1)`: the suspension isomorphisms are
 taken at the last basis vector, then at the last remaining one on the equator, and so on, down to
-the zero-sphere `{b 0, -b 0}` with generator `[-b 0] - [b 0]`.  The suspension isomorphism is
-natural under linear isometries carrying one pole to the other, so a linear isometry carrying the
-basis `b` to a basis `c` carries the generator determined by `b` to the generator determined by
-`c`.
+the zero-sphere `{b 0, -b 0}` with generator `[b 0] - [-b 0]`.  The suspension isomorphism out of
+`Hₙ₊₁` is taken with the sign `(-1) ^ n`, so that the generator is the boundary of a positively
+oriented simplex around the origin, the convention of Milnor and Stasheff.  The suspension
+isomorphism is natural under linear isometries carrying one pole to the other, so a linear isometry
+carrying the basis `b` to a basis `c` carries the generator determined by `b` to the generator
+determined by `c`.
 
 The generator depends on `b` only through its orientation.  A linear isometry negating `b 0` and
 fixing the other basis vectors fixes the last one, so it commutes with the suspension isomorphisms
@@ -478,67 +480,70 @@ theorem isZero_reducedSingularHomologyFunctor_sphere_of_ne {n k : ℕ} (h : finr
         (fun hkn ↦ hk (by omega))).of_iso (reducedSingularHomologySphereSuccIso R p k)
 
 /-- The recursion behind `TauCeti.reducedSingularHomologySphereIso`, with the space as an explicit
-argument so that it can vary along the induction on the dimension. -/
+argument so that it can vary along the induction on the dimension. The sign `(-1) ^ n` of the
+suspension step makes the generator the boundary of a positively oriented simplex. -/
 private def reducedSingularHomologySphereIsoAux :
     (n : ℕ) → (E : Type w) → [NormedAddCommGroup E] → [InnerProductSpace ℝ E] →
       OrthonormalBasis (Fin (n + 1)) ℝ E →
       ((reducedSingularHomologyFunctor R n).obj (TopCat.of (sphere (0 : E) 1)) ≅ R)
   | 0, _, _, _, b =>
     reducedSingularHomologySphereZeroIso R (by simp [finrank_eq_card_basis b.toBasis])
-      ⟨b 0, by simp⟩
+      (-⟨b 0, by simp⟩)
   | n + 1, _, _, _, b =>
-    reducedSingularHomologySphereSuccIso R ⟨b (Fin.last _), by simp⟩ n ≪≫
-      reducedSingularHomologySphereIsoAux n _ b.orthogonalLast
+    (-1 : ℤˣ) ^ n • (reducedSingularHomologySphereSuccIso R ⟨b (Fin.last _), by simp⟩ n ≪≫
+      reducedSingularHomologySphereIsoAux n _ b.orthogonalLast)
 
 /-- **The reduced homology of a sphere in its dimension.**  An orthonormal basis `b` of a real
 inner product space `E`, indexed by `Fin (n + 1)`, determines an isomorphism between the reduced
 singular homology of the unit sphere of `E` in degree `n` and one copy of the coefficient object,
 that is, a generator of `H_redₙ(Sⁿ)`.
 
-In degree zero the sphere is `{b 0, -b 0}` and the generator is the class `[-b 0] - [b 0]`
-(`TauCeti.reducedSingularHomologySphereIso_inv_ι`).  In positive degree the isomorphism is the
-suspension isomorphism `TauCeti.reducedSingularHomologySphereSuccIso` at the last basis vector,
-followed by the isomorphism for the equator determined by the remaining basis vectors
-`b.orthogonalLast` (`TauCeti.reducedSingularHomologySphereIso_succ`).  Linear isometries matching
-two bases carry one generator to the other
+In degree zero the sphere is `{b 0, -b 0}` and the generator is the class `[b 0] - [-b 0]`
+(`TauCeti.reducedSingularHomologySphereIso_inv_ι`).  In degree `n + 1` the isomorphism is
+`(-1) ^ n` times the suspension isomorphism `TauCeti.reducedSingularHomologySphereSuccIso` at the
+last basis vector, followed by the isomorphism for the equator determined by the remaining basis
+vectors `b.orthogonalLast` (`TauCeti.reducedSingularHomologySphereIso_succ`).  With these signs the
+generator is the boundary of a simplex around the origin that is positively oriented for `b`, the
+convention of Milnor and Stasheff, *Characteristic Classes*, §9.  Linear isometries matching two
+bases carry one generator to the other
 (`TauCeti.reducedSingularHomologySphereIso_hom_naturality`). -/
 def reducedSingularHomologySphereIso {n : ℕ} (b : OrthonormalBasis (Fin (n + 1)) ℝ E) :
     (reducedSingularHomologyFunctor R n).obj (TopCat.of (sphere (0 : E) 1)) ≅ R :=
   reducedSingularHomologySphereIsoAux R n E b
 
 /-- In degree zero, `TauCeti.reducedSingularHomologySphereIso` is the zero-sphere isomorphism
-`TauCeti.reducedSingularHomologySphereZeroIso` at the basis vector `b 0`. -/
+`TauCeti.reducedSingularHomologySphereZeroIso` at the point `-b 0`. -/
 @[simp]
 lemma reducedSingularHomologySphereIso_zero (b : OrthonormalBasis (Fin 1) ℝ E) :
     reducedSingularHomologySphereIso R b =
       reducedSingularHomologySphereZeroIso R (by simp [finrank_eq_card_basis b.toBasis])
-        ⟨b 0, by simp⟩ :=
+        (-⟨b 0, by simp⟩) :=
   (rfl)
 
-/-- In degree `n + 1`, `TauCeti.reducedSingularHomologySphereIso` is the suspension isomorphism at
-the last basis vector, followed by the isomorphism for the equator determined by the remaining
-basis vectors. -/
+/-- In degree `n + 1`, `TauCeti.reducedSingularHomologySphereIso` is `(-1) ^ n` times the
+suspension isomorphism at the last basis vector, followed by the isomorphism for the equator
+determined by the remaining basis vectors. -/
 @[simp]
 lemma reducedSingularHomologySphereIso_succ {n : ℕ} (b : OrthonormalBasis (Fin (n + 2)) ℝ E) :
     reducedSingularHomologySphereIso R b =
-      reducedSingularHomologySphereSuccIso R ⟨b (Fin.last _), by simp⟩ n ≪≫
-        reducedSingularHomologySphereIso R b.orthogonalLast :=
+      (-1 : ℤˣ) ^ n • (reducedSingularHomologySphereSuccIso R ⟨b (Fin.last _), by simp⟩ n ≪≫
+        reducedSingularHomologySphereIso R b.orthogonalLast) :=
   (rfl)
 
 /-- **The generator of the reduced homology of the zero-sphere** determined by an orthonormal basis
-`b` of a one-dimensional space is the class `[-b 0] - [b 0]`. -/
+`b` of a one-dimensional space is the class `[b 0] - [-b 0]`. -/
 -- Not a simp lemma: `reducedSingularHomologyι_zero_app` rewrites the degree-zero inclusion
 -- inside the left-hand side first, so this would fail the `simpNF` linter.
 @[reassoc]
 lemma reducedSingularHomologySphereIso_inv_ι (b : OrthonormalBasis (Fin 1) ℝ E) :
     (reducedSingularHomologySphereIso R b).inv ≫
         (reducedSingularHomologyι R 0).app (TopCat.of (sphere (0 : E) 1)) =
-      singularHomology₀Section R (X := TopCat.of (sphere (0 : E) 1)) (-⟨b 0, by simp⟩) -
-        singularHomology₀Section R (X := TopCat.of (sphere (0 : E) 1)) ⟨b 0, by simp⟩ :=
-  reducedSingularHomologySphereZeroIso_inv_ι R _ _
+      singularHomology₀Section R (X := TopCat.of (sphere (0 : E) 1)) ⟨b 0, by simp⟩ -
+        singularHomology₀Section R (X := TopCat.of (sphere (0 : E) 1)) (-⟨b 0, by simp⟩) := by
+  rw [reducedSingularHomologySphereIso_zero, reducedSingularHomologySphereZeroIso_inv_ι, neg_neg]
 
 /-- The degree-zero case of `TauCeti.reducedSingularHomologySphereIso_hom_naturality`, stated
-for the inverses: on the zero-sphere, `f` carries the class `[-b 0] - [b 0]` to `[-c 0] - [c 0]`. -/
+for the inverses: on the zero-sphere, `f` carries the class `[b 0] - [-b 0]` to `[c 0] - [-c 0]`. -/
 private lemma reducedSingularHomologySphereIso_inv_naturality_zero {F : Type w}
     [NormedAddCommGroup F] [InnerProductSpace ℝ F] (b : OrthonormalBasis (Fin 1) ℝ E)
     (c : OrthonormalBasis (Fin 1) ℝ F) (f : E →ₗᵢ[ℝ] F) (hf : ∀ i, f (b i) = c i) :
@@ -573,10 +578,11 @@ theorem reducedSingularHomologySphereIso_hom_naturality {F : Type w} [NormedAddC
     -- The suspension isomorphisms at the last basis vectors are natural, and the restriction of
     -- `f` to the equators matches the remaining basis vectors.
     rw [reducedSingularHomologySphereIso_succ, reducedSingularHomologySphereIso_succ,
+      Preadditive.smul_iso_hom, Preadditive.smul_iso_hom, Linear.comp_units_smul,
       Iso.trans_hom, Iso.trans_hom,
       reducedSingularHomologySphereSuccIso_hom_naturality_assoc R ⟨b (Fin.last _), by simp⟩ f
         ⟨c (Fin.last _), by simp⟩ (hf (Fin.last _))]
-    congr 1
+    congr 2
     exact ih _ _ _ fun i ↦ Subtype.ext (by simp [hf])
 
 end Dimension
@@ -600,7 +606,7 @@ private lemma reducedSingularHomologySphereIso_hom_neg_zero {F : Type w} [Normed
         -(reducedSingularHomologySphereIso R b).inv by
       rw [← cancel_epi (reducedSingularHomologySphereIso R b).inv, reassoc_of% this]
       simp
-    -- `f` carries the class `[-b 0] - [b 0]` to `[b 0] - [-b 0]`.
+    -- `f` carries the class `[b 0] - [-b 0]` to `[-b 0] - [b 0]`.
     rw [← cancel_mono ((reducedSingularHomologyι R 0).app _), Category.assoc,
       (reducedSingularHomologyι R 0).naturality, reducedSingularHomologySphereIso_inv_ι_assoc]
     simp only [Preadditive.neg_comp, reducedSingularHomologySphereIso_inv_ι, Preadditive.sub_comp,
@@ -610,10 +616,11 @@ private lemma reducedSingularHomologySphereIso_hom_neg_zero {F : Type w} [Normed
     -- `f` fixes the last basis vector, so it commutes with the suspension isomorphism there, and
     -- its restriction to the equator negates the first vector of `b.orthogonalLast`.
     have hlast : f (b (Fin.last _)) = b (Fin.last _) := h _ Fin.last_pos.ne'
-    rw [reducedSingularHomologySphereIso_succ, Iso.trans_hom,
+    rw [reducedSingularHomologySphereIso_succ, Preadditive.smul_iso_hom, Linear.comp_units_smul,
+      Iso.trans_hom,
       reducedSingularHomologySphereSuccIso_hom_naturality_assoc R ⟨b (Fin.last _), by simp⟩ f
         ⟨b (Fin.last _), by simp⟩ hlast,
-      ih _ _ ?_ ?_, Preadditive.comp_neg]
+      ih _ _ ?_ ?_, Preadditive.comp_neg, smul_neg]
     · apply Subtype.ext
       rw [LinearIsometry.coe_orthogonalComplementSingletonMap_apply, Submodule.coe_neg,
         OrthonormalBasis.coe_orthogonalLast_apply, Fin.castSucc_zero, h₀]
@@ -842,8 +849,9 @@ homeomorphism `TauCeti.diskBoundaryHomeomorph` with the unit sphere of
 `EuclideanSpace ℝ (ULift (Fin (n + 1)))` and the generator
 `TauCeti.reducedSingularHomologySphereIso` determined by the standard basis of that space, in its
 order.  The generator involves no choices: by `TauCeti.reducedSingularHomologySphereIso_succ` it
-is obtained from the class `[-e₀] - [e₀]` of the zero-sphere by suspending successively at the
-last standard basis vector. -/
+is obtained from the class `[e₀] - [-e₀]` of the zero-sphere by suspending successively at the
+last standard basis vector, where the suspension step out of degree `n + 1` is taken with the sign
+`(-1) ^ n`. -/
 def reducedSingularHomologyTopCatSphereIso (n : ℕ) :
     (reducedSingularHomologyFunctor R n).obj (TopCat.sphere.{w} n) ≅ R :=
   (diskBoundaryHomeomorph (n + 1)).toHomotopyEquiv.reducedSingularHomologyIso R n ≪≫

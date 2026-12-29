@@ -108,6 +108,8 @@ by `φ.order.toNat`, and in particular preserves the residue when `φ.order = 1`
   uniformizer `X`.
 * `PowerSeries.order_coe`, `PowerSeries.orderTop_coe` and `PowerSeries.orderTop_coe_of_ne_zero`:
   the order of a power series in `R⸨X⸩` agrees with its power series order.
+* `PowerSeries.zero_le_orderTop_coe` and `PowerSeries.zero_lt_orderTop_coe_iff`: this order is
+  nonnegative, and it is positive exactly when the constant coefficient vanishes.
 * `PowerSeries.coe_aeval_polynomial_powerSeries`: bivariate polynomial evaluation commutes with
   coercing `R⟦X⟧` into `R⸨X⸩`.
 * `PowerSeries.coe_derivative` and `PowerSeries.coe_hasseDeriv`: the derivative and the Hasse
@@ -174,6 +176,18 @@ theorem order_coe {R : Type*} [Semiring R] (f : R⟦X⟧) :
   · have hf' : (f : R⸨X⸩) ≠ 0 := (map_ne_zero_iff _ ofPowerSeries_injective).mpr hf
     exact WithTop.coe_inj.mp
       ((order_eq_orderTop_of_ne_zero hf').trans (orderTop_coe_of_ne_zero hf))
+
+/-- A power series has nonnegative order in `R⸨X⸩`. -/
+theorem zero_le_orderTop_coe {R : Type*} [Semiring R] (f : R⟦X⟧) : 0 ≤ (f : R⸨X⸩).orderTop :=
+  zero_le_orderTop_iff.mpr (by simp)
+
+/-- A power series has positive order in `R⸨X⸩` exactly when its constant coefficient vanishes. -/
+theorem zero_lt_orderTop_coe_iff {R : Type*} [Semiring R] {f : R⟦X⟧} :
+    0 < (f : R⸨X⸩).orderTop ↔ constantCoeff f = 0 := by
+  have h0 : (f : R⸨X⸩).coeff 0 = constantCoeff f := by simp [coeff_coe]
+  rw [← h0]
+  exact ⟨fun h ↦ coeff_eq_zero_of_lt_orderTop h,
+    fun h ↦ (zero_le_orderTop_coe f).lt_of_ne fun h' ↦ coeff_orderTop_ne h'.symm h⟩
 
 /-- Lifting bivariate evaluation `R[X][Y] → R⟦X⟧` into `R⸨X⸩`. -/
 @[simp]
@@ -407,6 +421,19 @@ theorem map_mapRingHom_map_algebraMap {R S n : Type*} [CommRing R] [CommRing S] 
         (GeneralLinearGroup.map (PowerSeries.map f) g) := by
   simp only [← GeneralLinearGroup.map_comp_apply, ← GeneralLinearGroup.map_comp,
     mapRingHom_comp_algebraMap]
+
+open Matrix in
+/-- A matrix over `R⸨X⸩` has the same image over `B⸨X⸩` directly and through an algebra map
+`A → B`. -/
+@[simp]
+theorem map_mapRingHom_map_mapRingHom_algebraMap {R A B n : Type*} [CommRing R] [CommRing A]
+    [CommRing B] [Algebra R A] [Algebra R B] [Fintype n] [DecidableEq n] (f : A →ₐ[R] B)
+    (g : GL n R⸨X⸩) :
+    GeneralLinearGroup.map (HahnSeries.mapRingHom (f : A →+* B))
+        (GeneralLinearGroup.map (HahnSeries.mapRingHom (algebraMap R A)) g) =
+      GeneralLinearGroup.map (HahnSeries.mapRingHom (algebraMap R B)) g := by
+  rw [← GeneralLinearGroup.map_comp_apply, ← GeneralLinearGroup.map_comp,
+    ← HahnSeries.mapRingHom_comp, f.comp_algebraMap]
 
 /-- The unit `X` of `R⸨X⸩`, the localization of `R⟦X⟧` at the powers of `X`, is `unitX`. -/
 -- Rewrite before simp normalizes the algebra-map expression indexing `IsUnit.unit`.
