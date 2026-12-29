@@ -9,6 +9,7 @@ public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Data.Nat.Log
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
+import Mathlib.Algebra.Order.Nonneg.Ring
 import Mathlib.Data.Nat.Choose.Sum
 import TauCeti.Analysis.SpecificLimits.NatPowLe
 
@@ -16,7 +17,7 @@ import TauCeti.Analysis.SpecificLimits.NatPowLe
 # Multiplicative maps that are additive up to a constant factor
 
 Let `f` be a multiplicative map from an ordered commutative semiring to `ℝ` with `f n = n` on
-natural numbers. If `f` is monotone on nonnegative elements and additive up to a constant factor,
+natural numbers. If, on nonnegative elements, `f` is monotone and additive up to a constant factor,
 `f (x + y) ≤ κ * max (f x) (f y)`, then `f` is additive on nonnegative elements
 (`TauCeti.map_add_of_map_add_le_mul_max`). An example that is not additive on all elements is the
 absolute value of `ℝ`, with `κ = 2`.
@@ -29,11 +30,15 @@ factors grow at most polynomially in `N`, so they do not survive `N`-th roots as
 
 ## Main results
 
-* `TauCeti.map_sum_le_pow_mul_of_card_le_two_pow`: a function that is additive up to a factor `κ`
-  is at most `κ ^ j * B` at a sum of at most `2 ^ j` terms on which it is at most `B`.
-* `TauCeti.pow_map_add_map_le`, `TauCeti.pow_map_add_le`: the two binomial comparisons, with values
-  in any ordered commutative semiring.
-* `TauCeti.map_add_of_map_add_le_mul_max`: additivity up to a constant factor implies additivity.
+* `TauCeti.map_sum_le_pow_mul_of_card_le_two_pow`: a function that is additive up to a factor
+  `κ ≥ 0` is at most `κ ^ j * B` at a sum of at most `2 ^ j` terms on which it is at most `B`, if it
+  is at most `B` at `0`.
+* `TauCeti.pow_map_add_map_le`: the lower bound for `f (x + y) ^ N`, with values in any ordered
+  commutative semiring.
+* `TauCeti.pow_map_add_le`: the upper bound for `f (x + y) ^ N`, with values in any linearly ordered
+  commutative semiring.
+* `TauCeti.map_add_of_map_add_le_mul_max`: for real values, additivity up to a constant factor
+  implies additivity on nonnegative elements.
 
 ## References
 
@@ -49,8 +54,8 @@ namespace TauCeti
 
 open Finset
 
-/-- If `f (x + y) ≤ κ * max (f x) (f y)` for all `x` and `y`, then `f` is at most `κ ^ j * B` at a
-sum of at most `2 ^ j` terms on each of which it is at most `B`, where also `f 0 ≤ B`. -/
+/-- Let `κ ≥ 0`. If `f (x + y) ≤ κ * max (f x) (f y)` for all `x` and `y`, and `f 0 ≤ B`, then `f` is
+at most `κ ^ j * B` at a sum of at most `2 ^ j` terms on each of which it is at most `B`. -/
 theorem map_sum_le_pow_mul_of_card_le_two_pow {α S T : Type*} [AddCommMonoid S] [Semiring T]
     [LinearOrder T] [IsOrderedRing T] {f : S → T} {κ B : T} (hκ : 0 ≤ κ)
     (hadd : ∀ x y, f (x + y) ≤ κ * max (f x) (f y)) (h0 : f 0 ≤ B) {j : ℕ} {s : Finset α}
@@ -109,21 +114,24 @@ theorem pow_map_add_le [LinearOrder T] [IsOrderedRing T] {f : S →* T} (hnat : 
 
 /-- **Additivity up to a constant factor implies additivity.** Let `f` be a multiplicative map from
 an ordered commutative semiring to `ℝ`, monotone on nonnegative elements, with `f n = n` on natural
-numbers. If `f (x + y) ≤ κ * max (f x) (f y)` for all `x` and `y`, then `f` is additive on
+numbers. If `f (x + y) ≤ κ * max (f x) (f y)` for all `x, y ≥ 0`, then `f` is additive on
 nonnegative elements. -/
 theorem map_add_of_map_add_le_mul_max [PartialOrder S] [IsOrderedRing S] {f : S →* ℝ}
     (hmono : MonotoneOn f (Set.Ici 0)) (hnat : ∀ n : ℕ, f n = n) {κ : ℝ}
-    (hadd : ∀ x y, f (x + y) ≤ κ * max (f x) (f y)) {x y : S} (hx : 0 ≤ x) (hy : 0 ≤ y) :
-    f (x + y) = f x + f y := by
+    (hadd : ∀ x y, 0 ≤ x → 0 ≤ y → f (x + y) ≤ κ * max (f x) (f y)) {x y : S} (hx : 0 ≤ x)
+    (hy : 0 ≤ y) : f (x + y) = f x + f y := by
   have hf0 : f 0 = 0 := by simpa using hnat 0
   have hf {z : S} (hz : 0 ≤ z) : 0 ≤ f z := hf0.symm.trans_le (hmono Set.self_mem_Ici hz hz)
-  have hκ : 0 ≤ κ := zero_le_one.trans (by simpa [hf0] using hadd 1 0)
+  have hκ : 0 ≤ κ := zero_le_one.trans (by simpa [hf0] using hadd 1 0 zero_le_one le_rfl)
   obtain ⟨k, hk⟩ := pow_unbounded_of_one_lt κ one_lt_two
   refine le_antisymm ?_ ?_
   · refine Real.le_of_eventually_pow_le_mul_pow_mul_pow (C := κ) (k := k)
       (add_nonneg (hf hx) (hf hy)) ?_
     filter_upwards [Filter.eventually_ne_atTop 0] with N hN
-    refine (pow_map_add_le hnat hadd (hf hx) (hf hy) N).trans ?_
+    -- The upper bound for the restriction of `f` to the semiring of nonnegative elements.
+    refine (pow_map_add_le (f := f.comp (Nonneg.coeRingHom : Nonneg S →+* S).toMonoidHom)
+      (x := ⟨x, hx⟩) (y := ⟨y, hy⟩) (by simpa using hnat)
+      (fun a b => hadd a b a.val_nonneg b.val_nonneg) (hf hx) (hf hy) N).trans ?_
     have hlog : (2 : ℝ) ^ Nat.log 2 N ≤ N := by exact_mod_cast Nat.pow_log_le_self 2 hN
     rw [pow_succ']
     gcongr ?_ * ?_ * _

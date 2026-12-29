@@ -11,6 +11,7 @@ public import TauCeti.LinearAlgebra.CoordTensor.BlockFamily
 public import TauCeti.LinearAlgebra.CoordTensor.Price.Basic
 import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.LinearAlgebra.CoordTensor.StrassenPreorder
+import TauCeti.NumberTheory.ArithmeticFunction.ErdosKataiMate
 
 /-!
 # Prices are logarithms of spectral points
@@ -22,8 +23,9 @@ at every party and both diagonal entries `1`. This file proves the normalisation
 * *Labels.* With at least one party, `H(Δ(q)) = δ · log₂ q` for every `q ≥ 1`
   (`TauCeti.IsPrice.apply_diagonal_one`). The label `Δ(q)` is the unit tensor `⟨q⟩`
   (`TauCeti.CoordTensor.diagonal_one_eq_unaryCast`), so `q ↦ H ⟨q⟩` is monotone and turns
-  products into sums; comparing `qᵏ` with the powers of `2` around it pins it down. For this
-  statement `K` may be any nontrivial commutative semiring.
+  products into sums, hence a multiple of the logarithm by the Erdős–Kátai–Máté theorem
+  (`TauCeti.exists_eq_mul_log_of_logarithmic`). For this statement `K` may be any nontrivial
+  commutative semiring.
 * *Scale zero.* If `δ = 0`, `H` vanishes on nonzero tensors
   (`TauCeti.IsPrice.apply_eq_zero_of_apply_diagonal_eq_zero`): a nonzero tensor `T` of tensor rank
   `r` is a restriction of `⟨r⟩`, so `0 ≤ H T ≤ δ · log₂ r = 0`.
@@ -79,58 +81,18 @@ private theorem apply_unaryCast_mul {m n : ℕ} (hm : m ≠ 0) (hn : n ≠ 0) :
   exact hH.apply_eq_of_antisymmRel h
     (h.1.coeff_ne_zero (coeff_unaryCast_ne_zero (mul_ne_zero hm hn)))
 
-/-- `n ↦ H ⟨n⟩` turns powers of a nonzero natural number into multiples. -/
-private theorem apply_unaryCast_pow {n : ℕ} (hn : n ≠ 0) (k : ℕ) :
-    H (Nat.unaryCast (n ^ k)) = k * H (Nat.unaryCast n) := by
-  induction k with
-  | zero =>
-    rw [pow_zero, Nat.cast_zero, zero_mul, hH.apply_eq_of_antisymmRel
-      antisymmRel_restrictLE_unaryCast_one coeff_one_ne_zero, hH.apply_one]
-  | succ k ih =>
-    rw [pow_succ, hH.apply_unaryCast_mul (pow_ne_zero k hn) hn, ih]
-    push_cast
-    ring
-
-/-- For every `k`, `k` times the distance between `H ⟨n⟩` and `δ · log₂ n`, with `δ = H ⟨2⟩`, is at
-most `δ`. -/
-private theorem mul_abs_apply_unaryCast_sub_le {n : ℕ} (hn : n ≠ 0) (k : ℕ) :
-    k * |H (Nat.unaryCast n) - H (Nat.unaryCast 2) * Real.logb 2 n| ≤ H (Nat.unaryCast 2) := by
-  -- With `L = ⌊log₂ nᵏ⌋`, `⟨2 ^ L⟩ ≤ ⟨nᵏ⟩ ≤ ⟨2 ^ (L + 1)⟩` gives `L · δ ≤ k · H ⟨n⟩ ≤ (L + 1) · δ`,
-  -- and `L ≤ k · log₂ n < L + 1`.
-  have hδ : 0 ≤ H (Nat.unaryCast 2) := hH.apply_one.symm.trans_le <|
-    hH.mono coeff_one_ne_zero (coeff_unaryCast_ne_zero two_ne_zero) <|
-      antisymmRel_restrictLE_unaryCast_one.2.trans (unaryCast_restrictLE_unaryCast one_le_two)
-  have hnk : n ^ k ≠ 0 := pow_ne_zero k hn
-  have h₁ : 2 ^ Nat.log 2 (n ^ k) ≤ n ^ k := Nat.pow_log_le_self 2 hnk
-  have h₂ : n ^ k ≤ 2 ^ (Nat.log 2 (n ^ k) + 1) := (Nat.lt_pow_succ_log_self one_lt_two _).le
-  have hA := hH.mono (coeff_unaryCast_ne_zero (pow_ne_zero _ two_ne_zero))
-    (coeff_unaryCast_ne_zero hnk) (unaryCast_restrictLE_unaryCast (F := K) (ι := ι) h₁)
-  have hB := hH.mono (coeff_unaryCast_ne_zero hnk)
-    (coeff_unaryCast_ne_zero (pow_ne_zero _ two_ne_zero))
-    (unaryCast_restrictLE_unaryCast (F := K) (ι := ι) h₂)
-  rw [hH.apply_unaryCast_pow two_ne_zero, hH.apply_unaryCast_pow hn] at hA hB
-  push_cast at hB
-  have hn' : (0 : ℝ) < n := by exact_mod_cast Nat.pos_of_ne_zero hn
-  have hC := Real.logb_le_logb_of_le one_lt_two (by positivity)
-    (by exact_mod_cast h₁ : ((2 : ℕ) : ℝ) ^ Nat.log 2 (n ^ k) ≤ (n : ℝ) ^ k)
-  have hD := Real.logb_le_logb_of_le one_lt_two (pow_pos hn' k)
-    (by exact_mod_cast h₂ : (n : ℝ) ^ k ≤ ((2 : ℕ) : ℝ) ^ (Nat.log 2 (n ^ k) + 1))
-  simp only [Real.logb_pow, Nat.cast_ofNat, Real.logb_self_eq_one one_lt_two, mul_one] at hC hD
-  push_cast at hD
-  have hC' := mul_le_mul_of_nonneg_left hC hδ
-  have hD' := mul_le_mul_of_nonneg_left hD hδ
-  rw [← abs_of_nonneg (Nat.cast_nonneg k : (0 : ℝ) ≤ k), ← abs_mul, abs_le]
-  constructor <;> nlinarith
-
 /-- With at least one party, a price gives the unit tensor `⟨n⟩`, `n ≠ 0`, the value `δ · log₂ n`,
 where `δ = H ⟨2⟩`. -/
 private theorem apply_unaryCast {n : ℕ} (hn : n ≠ 0) :
     H (Nat.unaryCast n) = H (Nat.unaryCast 2) * Real.logb 2 n := by
-  refine sub_eq_zero.1 (abs_eq_zero.1 (le_antisymm (le_of_not_gt fun hpos => ?_) (abs_nonneg _)))
-  obtain ⟨k, hk⟩ := exists_nat_gt (H (Nat.unaryCast 2) /
-    |H (Nat.unaryCast n) - H (Nat.unaryCast 2) * Real.logb 2 n|)
-  rw [div_lt_iff₀ hpos] at hk
-  linarith [hH.mul_abs_apply_unaryCast_sub_le hn k]
+  obtain ⟨c, hc⟩ := exists_eq_mul_log_of_logarithmic (f := fun n => H (Nat.unaryCast n))
+    (fun m n hm hn => hH.apply_unaryCast_mul hm.ne' hn.ne') fun ε hε => by
+      filter_upwards [Filter.eventually_ne_atTop 0] with n hn
+      linarith [hH.mono (coeff_unaryCast_ne_zero hn) (coeff_unaryCast_ne_zero n.succ_ne_zero)
+        (unaryCast_restrictLE_unaryCast n.le_succ)]
+  have h2 : Real.log 2 ≠ 0 := (Real.log_pos one_lt_two).ne'
+  rw [hc n (Nat.pos_of_ne_zero hn), hc 2 two_pos, Real.logb, Nat.cast_ofNat]
+  field_simp
 
 /-- **The value of a label.** With at least one party, a price gives the label `Δ(q)`, the diagonal
 tensor with one index of dimension `q ≠ 0` at every party and all diagonal entries `1`, the value

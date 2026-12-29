@@ -172,8 +172,8 @@ theorem mem_asymptoticSpectrum_of_map_add_le_mul_max (hP : IsStrassenPreorder le
       rw [← hP.toClasses_add, hf, hf, hf]
       exact hadd a b
   refine mem_asymptoticSpectrum_iff.2 ⟨fun a b => ?_, hmul, ?_, hmono⟩
-  · rw [← hf, hP.toClasses_add, map_add_of_map_add_le_mul_max (hfmono.monotoneOn _) hgnat hfadd
-      (hP.zero_le _) (hP.zero_le _), hf, hf]
+  · rw [← hf, hP.toClasses_add, map_add_of_map_add_le_mul_max (hfmono.monotoneOn _) hgnat
+      (fun x y _ _ => hfadd x y) (hP.zero_le _) (hP.zero_le _), hf, hf]
   · rw [← hf, hP.toClasses_one, map_one]
 
 end IsStrassenPreorder

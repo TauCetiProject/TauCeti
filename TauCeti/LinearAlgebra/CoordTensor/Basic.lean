@@ -297,10 +297,9 @@ theorem coeff_mul_eq_zero_iff [MulZeroClass F] [NoZeroDivisors F] {s t : CoordTe
     obtain ⟨x, hx⟩ := Function.ne_iff.1 hst.1
     obtain ⟨y, hy⟩ := Function.ne_iff.1 hst.2
     -- The index pairing `x p` with `y p` at every party, read back by `divNat` and `modNat`.
-    have hxy (p : ι) := finProdFinEquiv.symm_apply_apply (x p, y p)
-    simp only [finProdFinEquiv_symm_apply, Prod.ext_iff] at hxy
     have h' := congrFun h fun p => finProdFinEquiv (x p, y p)
-    simp only [coeff_mul, fun p => (hxy p).1, fun p => (hxy p).2, Pi.zero_apply] at h'
+    simp only [coeff_mul, Fin.divNat_finProdFinEquiv, Fin.modNat_finProdFinEquiv,
+      Pi.zero_apply] at h'
     exact mul_ne_zero hx hy h'
   · rintro (h | h) <;> funext z <;> simp [h]
 
