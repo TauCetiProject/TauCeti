@@ -312,8 +312,8 @@ theorem polytabloid_coeff_eq_zero_of_forall_ne (t : YoungTableau μ)
   simp [MonoidAlgebra.coeff_single, hne]
 
 /-- **The coefficient in `e_t` of the tabloid of a tableau with the columns of `t`** is the sign
-of the relabeling between the two tableaux. By
-`TauCeti.YoungTableau.polytabloid_coeff_tabloid_eq_zero` no other tabloid occurs in `e_t`. -/
+of the relabeling between the two tableaux. No other tabloid occurs in `e_t`, by
+`TauCeti.YoungTableau.polytabloid_coeff_tabloid_eq_zero_of_forall_rowIndex_ne`. -/
 theorem polytabloid_coeff_tabloid_of_colIndex_eq {t u : YoungTableau μ}
     (h : colIndex u = colIndex t) :
     (polytabloid (R := R) t).coeff (tabloid u) =
@@ -323,7 +323,7 @@ theorem polytabloid_coeff_tabloid_of_colIndex_eq {t u : YoungTableau μ}
 
 /-- The tabloid `{s}` does not occur in `e_t` when no tableau has both the columns of `t` and the
 rows of `s`. -/
-theorem polytabloid_coeff_tabloid_eq_zero {t s : YoungTableau μ}
+theorem polytabloid_coeff_tabloid_eq_zero_of_forall_rowIndex_ne {t s : YoungTableau μ}
     (h : ∀ u, colIndex u = colIndex t → rowIndex u ≠ rowIndex s) :
     (polytabloid (R := R) t).coeff (tabloid s) = 0 :=
   polytabloid_coeff_eq_zero_of_forall_ne t fun q hq hqs => by
