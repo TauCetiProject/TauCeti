@@ -33,8 +33,10 @@ subscheme of `G` through which `a` factors exactly when `a ∈ K(c)(T)`. As its 
 subgroup for every `T`, nonreduced ones included, it is a subgroup scheme.
 
 For a line bundle `L` with trivial cube class, `K(L)` is the kernel of the Mumford map `φ_L` to the
-dual. The construction here does not use the dual or its existence: for `L` ample on an abelian
-variety `A`, the scheme `K(L)` is what one divides `A` by in order to construct the dual.
+dual, when the latter exists as a separated scheme
+(`TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.Mumford.Kernel`). The construction here does not
+use the dual or its existence: for `L` ample on an abelian variety `A`, the scheme `K(L)` is what
+one divides `A` by in order to construct the dual.
 
 ## Main definitions
 
@@ -178,7 +180,7 @@ private theorem exists_grpObj_isMonHom_pairingKernelInclusion :
 
 /-- **The kernel `K(c)` of the pairing of `c` as a closed subgroup scheme** of a proper flat group
 scheme `G` with geometrically integral fibres over a locally Noetherian base. Its `T`-points are
-the subgroup `pairingKernel c T` (`mem_pairingKernel_iff_exists_comp_arrow`). For the class of a
+the subgroup `pairingKernel c T` (`exists_comp_pairingKernelScheme_arrow_iff`). For the class of a
 line bundle `L` on an abelian scheme it is the kernel `K(L)` of the Mumford map `φ_L`. -/
 noncomputable def pairingKernelScheme : ClosedSubgroupScheme (Grp.mk G) :=
   letI := (exists_grpObj_isMonHom_pairingKernelInclusion c).choose

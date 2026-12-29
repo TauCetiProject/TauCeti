@@ -54,9 +54,8 @@ private theorem kerBaseChangeEquivHomDualCokernelAux_apply_mk (d : M →ₗ[R] N
       φ.baseChange A (x : A ⊗[R] M) := by
   have h (y : A ⊗[R] M) : TauCeti.tensorEquivDualHom R M A (TensorProduct.comm R A M y) φ =
       φ.baseChange A y := by
-    induction y using TensorProduct.inductionOn with
-    | tmul a m => simp
-    | add y z hy hz => simp [hy, hz]
+    rw [TauCeti.tensorEquivDualHom_comm, LinearMap.tensorComponentEquiv_eq_flip_baseChange,
+      LinearMap.flip_apply]
   exact (TauCeti.kerRTensorEquivHomDualCokernel_apply_mk A d _ φ).trans (h x)
 
 /-- **Kernels after base change are corepresentable.** For a linear map `d : M → N` of projective

@@ -74,8 +74,8 @@ theorem exists_finite_projective_complex_cohomologyBaseChange
   let K := (cechComplexFunctor U).obj ((sectionsBasePresheafFunctor R).obj M)
   let θ := orderedCechComplexToExtend R U M
   let χ : P ⟶ K.extend embeddingUpNat := ψ ≫ θ
-  have hθ := homotopyEquivalences_orderedCechComplexToExtend R U M
-  have : QuasiIso θ := homotopyEquivalences_le_quasiIso _ _ _ hθ
+  have : QuasiIso θ := homotopyEquivalences_le_quasiIso _ _ _
+    (homotopyEquivalences_orderedCechComplexToExtend R U M)
   have : QuasiIso χ := inferInstanceAs (QuasiIso (ψ ≫ θ))
   let e (n : ℕ) : P.homology n ≃ₗ[R] K.homology n :=
     (asIso (HomologicalComplex.homologyMap χ (n : ℤ)) ≪≫
@@ -83,14 +83,9 @@ theorem exists_finite_projective_complex_cohomologyBaseChange
   refine ⟨P, fun n ↦ e n ≪≫ₗ homologyCechComplexLinearEquiv (S := R) U hU hcover M n, hP₀, hP,
     fun R' _ _ Y _ g H n ↦ ?_⟩
   have : QuasiIso (((ModuleCat.extendScalars (algebraMap R R')).mapHomologicalComplex
-      (.up ℤ)).map χ) := by
+      (.up ℤ)).map χ) :=
     have := hψ R' (algebraMap R R')
-    have : QuasiIso (((ModuleCat.extendScalars (algebraMap R R')).mapHomologicalComplex
-        (.up ℤ)).map θ) := homotopyEquivalences_le_quasiIso _ _ _
-      ((ModuleCat.extendScalars (algebraMap R R')).homotopyEquivalences_mapHomologicalComplex_map
-        θ hθ)
-    rw [Functor.map_comp]
-    infer_instance
+    quasiIso_extendScalars_map_comp_orderedCechComplexToExtend _ ψ
   obtain ⟨e₁, he₁⟩ :=
     HomologicalComplex.exists_linearEquiv_comp_homologyBaseChange_eq χ n R'
   let d := homologyCechComplexLinearEquiv (S := R) U hU hcover M n

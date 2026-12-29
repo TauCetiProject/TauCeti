@@ -64,6 +64,11 @@ An isomorphism `g^* M ≅ N` matching pulled-back sections of `M` with sections 
 Along equal morphisms, the identifications of pullbacks carry pulled-back sections to pulled-back
 sections (`Scheme.Modules.eqToHom_comp_app_pullbackSections`,
 `Scheme.Modules.pullbackCongr_comp_app_pullbackSections`).
+Over base rings, pullback of sections of `g^* M` along `h`, with values in sections of
+`(h ≫ g)^* M`, is semilinear for the ring homomorphism under `h`
+(`Scheme.Modules.pullbackCompSections`), and commutes with restriction and with pullback of
+sections of `M` (`Scheme.Modules.pullbackCompSections_map`,
+`Scheme.Modules.pullbackCompSections_pullbackSections`).
 
 ## References
 
@@ -884,6 +889,67 @@ lemma pullbackCompIsoId_hom_app_pullbackSectionsLE {X Y : Scheme.{u}} {f : X ⟶
     Scheme.Hom.pullbackSectionsLE_comp_hom, Scheme.Hom.pullbackSectionsLE_congr _ _ _ _ _ h]
   exact (congrArg _ (Scheme.Hom.pullbackSectionsLE_self (𝟙 X) M U s)).trans
     (Scheme.Hom.pullbackSections_id M U s)
+
+/-! ### Pullback of sections as modules over base rings -/
+
+section BaseRing
+
+variable {A B : Type u} [CommRing A] [CommRing B] {X Y Z : Scheme.{u}} [Y.Over (Spec (.of A))]
+  [Z.Over (Spec (.of B))]
+
+variable (A) in
+/-- The presheaf of `A`-modules of sections of `g^* M`, for `g : Y ⟶ X` with `Y` a scheme over
+`A`. -/
+abbrev pullbackSectionsPresheaf (g : Y ⟶ X) (M : X.Modules) : Y.Opensᵒᵖ ⥤ ModuleCat.{u} A :=
+  (sectionsBasePresheafFunctor A).obj ((pullback g).obj M)
+
+variable {f : A →+* B} {h : Z ⟶ Y}
+  (hh : h ≫ (Y ↘ Spec (.of A)) = (Z ↘ Spec (.of B)) ≫ Spec.map (CommRingCat.ofHom f))
+  (g : Y ⟶ X) (M : X.Modules)
+
+/-- Pulling back sections of `g^* M` along `h : Z ⟶ Y`, as sections of `(h ≫ g)^* M`. For `h` lying
+over the morphism `Spec B ⟶ Spec A` of `f : A → B`, this map is semilinear with respect to `f`. -/
+def pullbackCompSections {V : Y.Opens} {W : Z.Opens} (hW : W ≤ h ⁻¹ᵁ V) :
+    (pullbackSectionsPresheaf A g M).obj (op V) →ₛₗ[f]
+      (pullbackSectionsPresheaf B (h ≫ g) M).obj (op W) where
+  toFun s := ((pullbackComp h g).hom.app M).app W
+    (h.pullbackSectionsLE ((pullback g).obj M) V W hW s)
+  map_add' s t := (congrArg _ (map_add (h.pullbackSectionsLE _ V W hW) s t)).trans (map_add _ _ _)
+  map_smul' a s := by
+    refine (congrArg _ ((h.pullbackSectionsLE _ V W hW).map_smulₛₗ _ s)).trans ?_
+    refine (Hom.app_smul _ _ _).trans ?_
+    exact congrArg (HSMul.hSMul (β := Γ((pullback (h ≫ g)).obj M, W)) · _)
+      (Scheme.baseRingToStructurePresheaf_app_comp_appLE_apply hh hW a)
+
+/-- `pullbackCompSections` is pullback of sections along `h`, followed by the identification of
+`h^* g^* M` with `(h ≫ g)^* M`. -/
+lemma pullbackCompSections_apply {V : Y.Opens} {W : Z.Opens} (hW : W ≤ h ⁻¹ᵁ V)
+    (s : (pullbackSectionsPresheaf A g M).obj (op V)) :
+    pullbackCompSections hh g M hW s = ((pullbackComp h g).hom.app M).app W
+      (h.pullbackSectionsLE ((pullback g).obj M) V W hW s) :=
+  (rfl)
+
+/-- `pullbackCompSections` commutes with restriction. -/
+lemma pullbackCompSections_map {V V' : Y.Opens} {W W' : Z.Opens} (hW : W ≤ h ⁻¹ᵁ V)
+    (hW' : W' ≤ h ⁻¹ᵁ V') (i : V' ⟶ V) (j : W' ⟶ W)
+    (s : (pullbackSectionsPresheaf A g M).obj (op V)) :
+    pullbackCompSections hh g M hW' ((pullbackSectionsPresheaf A g M).map i.op s) =
+      (pullbackSectionsPresheaf B (h ≫ g) M).map j.op (pullbackCompSections hh g M hW s) := by
+  refine (congrArg (((pullbackComp h g).hom.app M).app W') ((h.pullbackSectionsLE_map _ _ _
+    (j.le.trans hW) i hW' s).trans (h.presheaf_map_pullbackSectionsLE _ _ _ hW j s).symm)).trans ?_
+  exact PresheafOfModules.naturality_apply ((pullbackComp h g).hom.app M).val j.op _
+
+/-- `pullbackCompSections` carries the pullback of a section of `M` along `g` to its pullback along
+`h ≫ g`. -/
+lemma pullbackCompSections_pullbackSections {W : X.Opens} (s : Γ(M, W)) :
+    pullbackCompSections hh g M (V := g ⁻¹ᵁ W) (W := (h ≫ g) ⁻¹ᵁ W) le_rfl
+      (g.pullbackSections M W s) = (h ≫ g).pullbackSections M W s := by
+  refine (congrArg (pullbackCompSections hh g M (V := g ⁻¹ᵁ W) (W := (h ≫ g) ⁻¹ᵁ W) le_rfl)
+    (g.pullbackSectionsLE_self M W s).symm).trans ?_
+  exact (Scheme.Hom.pullbackSectionsLE_comp_hom g M W h _ le_rfl le_rfl s).trans
+    ((h ≫ g).pullbackSectionsLE_self M W s)
+
+end BaseRing
 
 end AlgebraicGeometry.Scheme.Modules
 

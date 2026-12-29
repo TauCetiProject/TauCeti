@@ -7,8 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Cohomology.BaseChange.Canonical
 public import TauCeti.AlgebraicGeometry.Modules.BaseStalk
-import TauCeti.Algebra.Homology.Embedding.Extend
-import TauCeti.Algebra.Homology.ModuleCat.HomologyOfDEqZero
+import TauCeti.Algebra.Homology.ModuleCat.BaseChange.Comparison
 import TauCeti.AlgebraicGeometry.Cohomology.Cech.BaseChange.GlobalSections
 import TauCeti.AlgebraicGeometry.Cohomology.Cech.FiniteProjective
 import TauCeti.AlgebraicGeometry.Cohomology.Cech.Ordered
@@ -19,10 +18,11 @@ import TauCeti.LinearAlgebra.Dual.KernelBaseChange
 /-!
 # Global sections of a flat family are corepresentable
 
-Let `X` be a scheme over a Noetherian ring `R` and `M` a quasi-coherent sheaf on `X`, flat over `R`
-and with finite cohomology. The formation of `H⁰(X, M)` need not commute with base change, but the
-functor `A ↦ H⁰(X ×_R A, M_A)` on `R`-algebras is corepresented by a finite `R`-module `Q`: there
-are isomorphisms `Hom_R(Q, A) ≃ H⁰(X ×_R A, M_A)`, natural in the `R`-algebra `A`
+Let `X` be a quasi-compact scheme with affine diagonal over a Noetherian ring `R`, and `M` a
+quasi-coherent sheaf on `X`, flat over `R` and with finite cohomology. The formation of `H⁰(X, M)`
+need not commute with base change, but the functor `A ↦ H⁰(X ×_R A, M_A)` on `R`-algebras is
+corepresented by a finite `R`-module `Q`: there are isomorphisms
+`Hom_R(Q, A) ≃ H⁰(X ×_R A, M_A)`, natural in the `R`-algebra `A`
 (`TauCeti.AlgebraicGeometry.exists_finite_linearEquiv_cohomology_zero_pullback`). A map `A → B` of
 `R`-algebras acts on the left by composition, and on the right by pullback of cohomology along
 `X ×_R B ⟶ X ×_R A`. If `Q` is projective, then `H⁰(X, M)` is the dual of `Q` and its formation
@@ -54,72 +54,6 @@ open TauCeti.CategoryTheory
 universe u
 
 namespace TauCeti.AlgebraicGeometry
-
-section Kernel
-
-variable {R : Type u} [CommRing R] {P : CochainComplex (ModuleCat.{u} R) ℤ} [P.IsStrictlyGE 0]
-  {K : CochainComplex (ModuleCat.{u} R) ℕ} (χ : P ⟶ K.extend embeddingUpNat)
-
-/-- The degree-zero component of a map from a complex indexed by the integers to the extension by
-zero of a complex `K` indexed by the natural numbers. -/
-private noncomputable def zeroComponent : P.X 0 →ₗ[R] K.X 0 :=
-  (χ.f 0 ≫ (K.extendXIso embeddingUpNat (embeddingUpNat_f 0)).hom).hom
-
-/-- The comparison of `extendScalars` with the tensor product carries the extension of scalars of a
-morphism `φ` to its base change. -/
-private theorem baseChange_apply_extendScalarsAlgebraMapIso {A : Type u} [CommRing A] [Algebra R A]
-    {M N : ModuleCat.{u} R} (φ : M ⟶ N) (z : (ModuleCat.extendScalars (algebraMap R A)).obj M) :
-    φ.hom.baseChange A ((ModuleCat.extendScalarsAlgebraMapIso (S := A) M).hom z) =
-      (ModuleCat.extendScalarsAlgebraMapIso (S := A) N).hom
-        ((ModuleCat.extendScalars (algebraMap R A)).map φ z) :=
-  (ConcreteCategory.congr_hom (ModuleCat.extendScalarsAlgebraMapIso_hom_naturality φ) z).symm
-
-/-- If `P` is nonnegative and `χ` is a quasi-isomorphism in degree zero after extension of scalars
-to `A`, it induces a bijection on the kernels of the base changes to `A` of the first
-differentials. -/
-private theorem bijOn_ker_baseChange (A : Type u) [CommRing A] [Algebra R A]
-    [QuasiIsoAt (((ModuleCat.extendScalars (algebraMap R A)).mapHomologicalComplex (.up ℤ)).map χ)
-      0] :
-    Set.BijOn ((zeroComponent χ).baseChange A) (LinearMap.ker ((P.d 0 1).hom.baseChange A))
-      (LinearMap.ker ((K.d 0 1).hom.baseChange A)) := by
-  let F := ModuleCat.extendScalars.{u, u, u} (algebraMap R A)
-  let L : CochainComplex (ModuleCat.{u} R) ℤ := K.extend embeddingUpNat
-  let i (N : ModuleCat.{u} R) := (ModuleCat.extendScalarsAlgebraMapIso (S := A) N).toLinearEquiv
-  let e₀ := K.extendXIso embeddingUpNat (embeddingUpNat_f 0)
-  let e₁ := K.extendXIso embeddingUpNat (embeddingUpNat_f 1)
-  have hP : P.d (-1) 0 = 0 := (P.isZero_of_isStrictlyGE 0 (-1) (by simp)).eq_of_src _ _
-  have hL : L.d (-1) 0 = 0 := (L.isZero_of_isStrictlyGE 0 (-1) (by simp)).eq_of_src _ _
-  have hd : L.d 0 1 ≫ e₁.hom = e₀.hom ≫ K.d 0 1 :=
-    K.extend_d_comp_extendXIso_hom embeddingUpNat (embeddingUpNat_f 0) (embeddingUpNat_f 1)
-  have h := HomologicalComplex.bijOn_ker_of_quasiIsoAt (i := -1) (j := 0) (k := 1) _
-    (by simp) (by simp) ((F.mapHomologicalComplex (.up ℤ)).map χ)
-    (by rw [Functor.mapHomologicalComplex_obj_d, hP, F.map_zero])
-    (by rw [Functor.mapHomologicalComplex_obj_d, hL, F.map_zero])
-  -- Identify `extendScalars` with the tensor product, and `L` with `K` in degrees zero and one.
-  let β := (F.mapIso e₀).toLinearEquiv ≪≫ₗ i (K.X 0)
-  have h₁ : Set.BijOn (i (P.X 0)).symm (LinearMap.ker ((P.d 0 1).hom.baseChange A))
-      (LinearMap.ker (F.map (P.d 0 1)).hom) := by
-    refine (i (P.X 0)).symm.toEquiv.bijOn fun w ↦ ?_
-    obtain ⟨z, rfl⟩ := (i (P.X 0)).surjective w
-    refine Iff.trans ?_ (Eq.congr_left (baseChange_apply_extendScalarsAlgebraMapIso _ z)).symm
-    exact (iff_of_eq (congrArg (· ∈ LinearMap.ker (F.map (P.d 0 1)).hom)
-      ((i (P.X 0)).symm_apply_apply z))).trans (LinearEquiv.map_eq_zero_iff (i (P.X 1))).symm
-  have h₂ : Set.BijOn β (LinearMap.ker (F.map (L.d 0 1)).hom)
-      (LinearMap.ker ((K.d 0 1).hom.baseChange A)) := by
-    refine β.toEquiv.bijOn fun z ↦ ?_
-    have hz : F.map (K.d 0 1) (F.map e₀.hom z) = F.map e₁.hom (F.map (L.d 0 1) z) :=
-      ConcreteCategory.congr_hom ((F.map_comp _ _).symm.trans <| (F.congr_map hd.symm).trans
-        (F.map_comp _ _)) z
-    refine (Eq.congr_left (baseChange_apply_extendScalarsAlgebraMapIso _ (F.map e₀.hom z))).trans ?_
-    refine (LinearEquiv.map_eq_zero_iff (i (K.X 1))).trans ((Eq.congr_left hz).trans ?_)
-    exact LinearEquiv.map_eq_zero_iff (F.mapIso e₁).toLinearEquiv
-  refine (h₂.comp (h.comp h₁)).congr fun w _ ↦ ?_
-  obtain ⟨z, rfl⟩ := (i (P.X 0)).surjective w
-  refine Eq.trans ?_ (baseChange_apply_extendScalarsAlgebraMapIso (χ.f 0 ≫ e₀.hom) z).symm
-  refine congrArg (i (K.X 0)) (((congrArg _ (congrArg _ ((i (P.X 0)).symm_apply_apply z))).trans
-    (ConcreteCategory.congr_hom (F.map_comp (χ.f 0) e₀.hom) z).symm))
-
-end Kernel
 
 variable {R : Type u} [CommRing R] {X : Scheme.{u}} [X.Over (Spec (.of R))] (M : X.Modules)
 
@@ -162,26 +96,20 @@ private theorem exists_isNaturalFamily (hM : ∀ x : X, Module.Flat R (M.preshea
     exists_finite_projective_complex_cohomology_pullback U M hU hcover hM hfin
   have (i : ℤ) : Module.Finite R (P.X i) := (hP i).1
   have (i : ℤ) : Module.Projective R (P.X i) := (hP i).2
-  let θ := orderedCechComplexToExtend R U M
-  have hθ := homotopyEquivalences_orderedCechComplexToExtend R U M
-  let χ := ψ ≫ θ
+  let χ := ψ ≫ orderedCechComplexToExtend R U M
+  let χ₀ : P.X 0 →ₗ[R] _ :=
+    (χ.f 0 ≫ (HomologicalComplex.extendXIso _ embeddingUpNat (embeddingUpNat_f 0)).hom).hom
   have hχ (A : Type u) [CommRing A] [Algebra R A] :
-      Set.BijOn ((zeroComponent χ).baseChange A) (LinearMap.ker ((P.d 0 1).hom.baseChange A))
+      Set.BijOn (χ₀.baseChange A) (LinearMap.ker ((P.d 0 1).hom.baseChange A))
         (LinearMap.ker ((((cechComplexFunctor U).obj
           ((sectionsBasePresheafFunctor R).obj M)).d 0 1).hom.baseChange A)) := by
     have := hψ A (algebraMap R A)
     have : QuasiIso (((ModuleCat.extendScalars (algebraMap R A)).mapHomologicalComplex
-        (.up ℤ)).map θ) := homotopyEquivalences_le_quasiIso _ _ _
-      ((ModuleCat.extendScalars (algebraMap R A)).homotopyEquivalences_mapHomologicalComplex_map
-        θ hθ)
-    have : QuasiIso (((ModuleCat.extendScalars (algebraMap R A)).mapHomologicalComplex
-        (.up ℤ)).map χ) := by
-      rw [Functor.map_comp]
-      infer_instance
-    exact bijOn_ker_baseChange χ A
+      (.up ℤ)).map χ) := quasiIso_extendScalars_map_comp_orderedCechComplexToExtend _ ψ
+    exact HomologicalComplex.bijOn_ker_baseChange_extend_of_quasiIsoAt χ A
   -- `H⁰(Y, g^* M) ≃ ker (A ⊗ K⁰ → A ⊗ K¹) ≃ ker (A ⊗ P⁰ → A ⊗ P¹) ≃ Hom_R(Q, A)`.
   let κ (A : Type u) [CommRing A] [Algebra R A] :=
-    LinearEquiv.ofBijective (((zeroComponent χ).baseChange A).restrict (hχ A).mapsTo)
+    LinearEquiv.ofBijective ((χ₀.baseChange A).restrict (hχ A).mapsTo)
       (hχ A).bijective
   refine ⟨_, inferInstance, inferInstance, fun A _ _ Y _ g H ↦
     ((P.d 0 1).hom.kerBaseChangeEquivHomDualCokernel A).symm ≪≫ₗ κ A ≪≫ₗ
@@ -199,7 +127,7 @@ private theorem exists_isNaturalFamily (hM : ∀ x : X, Module.Flat R (M.preshea
   refine Subtype.ext ((cohomologyZeroPullbackEquivKer_cohomologyPullback H U M hU hcover f hh H'
     _).trans ?_)
   rw [LinearEquiv.apply_symm_apply]
-  exact LinearMap.rTensor_baseChange f _ (zeroComponent χ)
+  exact LinearMap.rTensor_baseChange f _ χ₀
 
 end
 

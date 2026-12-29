@@ -51,11 +51,10 @@ lemma homologyBaseChange_bijective_iff_cech_of_quasiIsoAt
           (CochainComplex.next ℕ n) S) := by
   let F := ModuleCat.extendScalars (algebraMap R S)
   let θ := orderedCechComplexToExtend R U M
-  have hθ := homotopyEquivalences_orderedCechComplexToExtend R U M
-  have : QuasiIso θ := homotopyEquivalences_le_quasiIso _ _ _ hθ
+  have : QuasiIso θ := homotopyEquivalences_le_quasiIso _ _ _
+    (homotopyEquivalences_orderedCechComplexToExtend R U M)
   have : QuasiIso ((F.mapHomologicalComplex (.up ℤ)).map θ) :=
-    homotopyEquivalences_le_quasiIso _ _ _
-      (F.homotopyEquivalences_mapHomologicalComplex_map θ hθ)
+    quasiIso_extendScalars_map_orderedCechComplexToExtend R U M _
   exact (HomologicalComplex.homologyBaseChange_bijective_iff_of_quasiIsoAt ψ
     (CochainComplex.prev ℤ (n : ℤ)) (CochainComplex.next ℤ (n : ℤ)) S).trans
     ((HomologicalComplex.homologyBaseChange_bijective_iff_of_quasiIsoAt θ

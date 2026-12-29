@@ -8,7 +8,8 @@ module
 public import TauCeti.AlgebraicGeometry.Cohomology.Cech.BaseChange.Basic
 public import TauCeti.AlgebraicGeometry.Cohomology.Module.Base
 public import TauCeti.AlgebraicGeometry.Cohomology.Pullback
-import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.DegreeZero
+public import TauCeti.AlgebraicGeometry.Modules.Pullback.Sections
+public import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.DegreeZero
 
 /-!
 # Global sections of the base changes of a sheaf as cocycles
@@ -19,7 +20,8 @@ of the Čech complex of `R`-modules of `M` for `U`. For every base change `g : Y
 an `R`-algebra `A`, the group `H⁰(Y, g^* M)` is the kernel of `A ⊗ K⁰ → A ⊗ K¹`
 (`TauCeti.AlgebraicGeometry.cohomologyZeroPullbackEquivKer`): by `cechComplexBaseChangeIso`, the
 Čech complex of `g^* M` for `g⁻¹ U` is `A ⊗ K`, and global sections are the Čech cocycles of
-degree zero.
+degree zero. The kernel element attached to a class is described by the Čech augmentation in
+`TauCeti.AlgebraicGeometry.cechComplexBaseChangeIso_hom_f_cohomologyZeroPullbackEquivKer`.
 
 These identifications are natural in `A`
 (`TauCeti.AlgebraicGeometry.cohomologyZeroPullbackEquivKer_cohomologyPullback`): for a map
@@ -47,11 +49,6 @@ universe u
 namespace TauCeti.AlgebraicGeometry
 
 variable {R : Type u} [CommRing R] {X : Scheme.{u}} [X.Over (Spec (.of R))]
-
-/-- The presheaf of `A`-modules of sections of `g^* M`, for a scheme `Y` over `A`. -/
-private abbrev pullbackSectionsPresheaf (A : Type u) [CommRing A] {Y : Scheme.{u}}
-    [Y.Over (Spec (.of A))] (g : Y ⟶ X) (M : X.Modules) : Y.Opensᵒᵖ ⥤ ModuleCat.{u} A :=
-  (sectionsBasePresheafFunctor A).obj ((Scheme.Modules.pullback g).obj M)
 
 /-- The coordinate of a degree-zero Čech cochain at an open of the cover. -/
 private def cochainCoord {A : Type u} [CommRing A] {Y : Scheme.{u}} {ι : Type u} (V : ι → Y.Opens)
@@ -110,49 +107,6 @@ private lemma coe_cohomologyZeroEquivCocycles (x : Cohomology N 0) :
   exact ConcreteCategory.congr_hom h _
 
 end Augmentation
-
-section Restriction
-
-variable {A B : Type u} [CommRing A] [CommRing B] {Y Z : Scheme.{u}} [Y.Over (Spec (.of A))]
-  [Z.Over (Spec (.of B))] {f : A →+* B} {h : Z ⟶ Y}
-  (hh : h ≫ (Y ↘ Spec (.of A)) = (Z ↘ Spec (.of B)) ≫ Spec.map (CommRingCat.ofHom f))
-  (g : Y ⟶ X) (M : X.Modules)
-
-/-- Pulling back sections of `g^* M` along `h : Z ⟶ Y`, as sections of `(h ≫ g)^* M`. It is
-semilinear for the actions of the base rings. -/
-private def pullbackCompSections {V : Y.Opens} {W : Z.Opens} (hW : W ≤ h ⁻¹ᵁ V) :
-    (pullbackSectionsPresheaf A g M).obj (op V) →ₛₗ[f]
-      (pullbackSectionsPresheaf B (h ≫ g) M).obj (op W) where
-  toFun s := ((pullbackComp h g).hom.app M).app W
-    (h.pullbackSectionsLE ((Scheme.Modules.pullback g).obj M) V W hW s)
-  map_add' s t := (congrArg _ (map_add (h.pullbackSectionsLE _ V W hW) s t)).trans (map_add _ _ _)
-  map_smul' a s := by
-    refine (congrArg _ ((h.pullbackSectionsLE _ V W hW).map_smulₛₗ _ s)).trans ?_
-    refine (Hom.app_smul _ _ _).trans ?_
-    exact congrArg (HSMul.hSMul (β := Γ((Scheme.Modules.pullback (h ≫ g)).obj M, W)) · _)
-      (Scheme.baseRingToStructurePresheaf_app_comp_appLE_apply hh hW a)
-
-/-- `pullbackCompSections` commutes with restriction. -/
-private lemma pullbackCompSections_map {V V' : Y.Opens} {W W' : Z.Opens} (hW : W ≤ h ⁻¹ᵁ V)
-    (hW' : W' ≤ h ⁻¹ᵁ V') (i : V' ⟶ V) (j : W' ⟶ W)
-    (s : (pullbackSectionsPresheaf A g M).obj (op V)) :
-    pullbackCompSections hh g M hW' ((pullbackSectionsPresheaf A g M).map i.op s) =
-      (pullbackSectionsPresheaf B (h ≫ g) M).map j.op (pullbackCompSections hh g M hW s) := by
-  refine (congrArg (((pullbackComp h g).hom.app M).app W') ((h.pullbackSectionsLE_map _ _ _
-    (j.le.trans hW) i hW' s).trans (h.presheaf_map_pullbackSectionsLE _ _ _ hW j s).symm)).trans ?_
-  exact PresheafOfModules.naturality_apply ((pullbackComp h g).hom.app M).val j.op _
-
-/-- `pullbackCompSections` carries the pullback of a section of `M` along `g` to its pullback along
-`h ≫ g`. -/
-private lemma pullbackCompSections_pullbackSections {W : X.Opens} (s : Γ(M, W)) :
-    pullbackCompSections hh g M (V := g ⁻¹ᵁ W) (W := (h ≫ g) ⁻¹ᵁ W) le_rfl
-      (g.pullbackSections M W s) = (h ≫ g).pullbackSections M W s := by
-  refine (congrArg (pullbackCompSections hh g M (V := g ⁻¹ᵁ W) (W := (h ≫ g) ⁻¹ᵁ W) le_rfl)
-    (g.pullbackSectionsLE_self M W s).symm).trans ?_
-  exact (Scheme.Hom.pullbackSectionsLE_comp_hom g M W h _ le_rfl le_rfl s).trans
-    ((h ≫ g).pullbackSectionsLE_self M W s)
-
-end Restriction
 
 variable {A : Type u} [CommRing A] [Algebra R A] {Y : Scheme.{u}} [Y.Over (Spec (.of A))]
   {g : Y ⟶ X}
@@ -255,6 +209,19 @@ private lemma cechZeroBaseChange_cohomologyZeroPullbackEquivKer (hcover : ⨆ i,
   ((cechZeroBaseChange H U M hU).apply_symm_apply _).trans <| coe_cohomologyZeroEquivCocycles _
     (by rw [← Scheme.Hom.preimage_iSup, hcover, Scheme.Hom.preimage_top]) _ x
 
+/-- **The value of `cohomologyZeroPullbackEquivKer`.** The kernel element attached to a class `x`
+corresponds, through `cechComplexBaseChangeIso`, to the Čech cochain of `x`: the image under the
+Čech augmentation of the global section of `g^* M` given by `x`. -/
+theorem cechComplexBaseChangeIso_hom_f_cohomologyZeroPullbackEquivKer (hcover : ⨆ i, U i = ⊤)
+    (x : Cohomology ((Scheme.Modules.pullback g).obj M) 0) :
+    (cechComplexBaseChangeIso H U M hU).hom.f 0
+        ((ModuleCat.extendScalarsAlgebraMapIso (S := A) _).inv
+          (cohomologyZeroPullbackEquivKer H U M hU hcover x : A ⊗[R] _)) =
+      cechAugmentation₀ (fun i ↦ g ⁻¹ᵁ U i) isTerminalTop
+        ((sectionsBasePresheafFunctor A).obj ((Scheme.Modules.pullback g).obj M))
+        (globalSectionsLinearEquivSectionsBaseTop A _ (cohomologyZeroBaseLinearEquiv A Y _ x)) :=
+  cechZeroBaseChange_cohomologyZeroPullbackEquivKer H U M hU hcover x
+
 /-- **Naturality in the algebra.** For a map `f : A → B` of `R`-algebras and the corresponding
 morphism `h : Z = X ×_R B ⟶ Y = X ×_R A` of base changes, `cohomologyZeroPullbackEquivKer` carries
 pullback of cohomology along `h`, followed by the identification `h^* g^* M ≅ (h ≫ g)^* M`, to the
@@ -284,7 +251,8 @@ theorem cohomologyZeroPullbackEquivKer_cohomologyPullback (hcover : ⨆ i, U i =
   let y := h.cohomologyPullback _ 0 x
   have hy := ConcreteCategory.congr_hom (cohomologyFunctor_map ((pullbackComp h g).hom.app M) 0) y
   refine (congrArg _ hy.symm).trans <| (cohomologyZeroEquiv_naturality _ y).trans <|
-    congrArg (((pullbackComp h g).hom.app M).app ⊤) ?_
+    (congrArg (((pullbackComp h g).hom.app M).app ⊤) ?_).trans
+      (pullbackCompSections_apply hh g M _ _).symm
   exact (h.cohomologyZeroEquiv_cohomologyPullback _ x).trans (h.pullbackSectionsLE_top _ _).symm
 
 end TauCeti.AlgebraicGeometry

@@ -245,11 +245,10 @@ private noncomputable def kernelComparisonCechArrowIso :
   let C := (cechComplexFunctor U).obj S
   let C' := C.extend embeddingUpNat
   let θ : orderedCechComplex R U M ⟶ C' := orderedCechComplexToExtend R U M
-  have hθ := homotopyEquivalences_orderedCechComplexToExtend R U M
-  have : QuasiIso θ := homotopyEquivalences_le_quasiIso _ _ _ hθ
+  have : QuasiIso θ := homotopyEquivalences_le_quasiIso _ _ _
+    (homotopyEquivalences_orderedCechComplexToExtend R U M)
   have : QuasiIso ((F.mapHomologicalComplex (.up ℤ)).map θ) :=
-    homotopyEquivalences_le_quasiIso _ _ _
-      (F.homotopyEquivalences_mapHomologicalComplex_map θ hθ)
+    quasiIso_extendScalars_map_orderedCechComplexToExtend R U M _
   let e₀ := C.extendXIso embeddingUpNat (embeddingUpNat_f 0)
   let e₁ := C.extendXIso embeddingUpNat (embeddingUpNat_f 1)
   have he : C'.d 0 1 ≫ e₁.hom = e₀.hom ≫ C.d 0 1 :=

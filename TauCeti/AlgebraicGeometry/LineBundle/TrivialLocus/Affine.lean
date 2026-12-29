@@ -17,8 +17,8 @@ import TauCeti.AlgebraicGeometry.Cohomology.Trivial
 import TauCeti.AlgebraicGeometry.LineBundle.FieldExtension
 import TauCeti.AlgebraicGeometry.LineBundle.Seesaw
 import TauCeti.AlgebraicGeometry.LineBundle.NonvanishingLocus
-import TauCeti.AlgebraicGeometry.Scheme.Basic
 import TauCeti.RingTheory.Finiteness.Nakayama.Basic
+import TauCeti.RingTheory.Ideal.Annihilator
 import TauCeti.RingTheory.PicardGroup.FiberRank
 
 /-!
@@ -66,38 +66,6 @@ open AlgebraicGeometry.Scheme.Modules TauCeti.AlgebraicGeometry.Scheme.Modules
 universe u
 
 namespace TauCeti.AlgebraicGeometry
-
-namespace InvertibleSheaf
-
-variable {R : Type u} [CommRing R] {X : Scheme.{u}} [X.Over (Spec (.of R))]
-
-/-- If `X ⟶ Spec R` has a section, then `R` acts faithfully on the global sections of a trivial
-line bundle on `X`. -/
-theorem faithfulSMul_cohomology_zero_of_mk_eq_one (L : InvertibleSheaf X)
-    (hL : LineBundleClass.mk L = 1) {e : Spec (.of R) ⟶ X}
-    (he : e ≫ (X ↘ Spec (.of R)) = 𝟙 _) : FaithfulSMul R (Cohomology L.obj 0) := by
-  obtain ⟨i⟩ := LineBundleClass.mk_eq_mk_iff.mp (hL.trans LineBundleClass.mk_trivial.symm)
-  let : Algebra R Γ(X, ⊤) := ((X.baseRingToStructurePresheaf R).app (.op ⊤)).hom.toAlgebra
-  have hinj : Function.Injective (baseRingToGlobalSections R X) := by
-    refine (funext (baseRingToGlobalSections_apply R X) : _ = _ ∘ _) ▸ ?_
-    exact (Scheme.Hom.leftInverse_appTop_of_comp_eq_id he).injective.comp
-      (ConcreteCategory.bijective_of_isIso (Scheme.ΓSpecIso (.of R)).inv).injective
-  have : FaithfulSMul R Γ(X, ⊤) := (faithfulSMul_iff_algebraMap_injective _ _).2 (by
-    rwa [RingHom.algebraMap_toAlgebra, Scheme.baseRingToStructurePresheaf_app_top])
-  rw [← Module.annihilator_eq_bot, (cohomologyBaseLinearEquivOfIso R i 0 ≪≫ₗ
-    trivialCohomologyZeroBaseLinearEquiv R X).annihilator_eq, Module.annihilator_eq_bot]
-  infer_instance
-
-end InvertibleSheaf
-
-/-- If `A` acts faithfully on a module isomorphic to that of the linear maps `Q → A`, the
-annihilator of `Q` vanishes in `A`. -/
-private theorem annihilator_le_ker_of_linearEquiv {R A Q M : Type*} [CommRing R] [CommRing A]
-    [Algebra R A] [AddCommGroup Q] [Module R Q] [AddCommGroup M] [Module A M] [FaithfulSMul A M]
-    (E : (Q →ₗ[R] A) ≃ₗ[A] M) : Module.annihilator R Q ≤ RingHom.ker (algebraMap R A) := by
-  have : FaithfulSMul A (Q →ₗ[R] A) := Module.annihilator_eq_bot.1 <|
-    E.annihilator_eq.trans (Module.annihilator_eq_bot.2 inferInstance)
-  exact Module.annihilator_le_ker_algebraMap
 
 /-- If the sections of a trivial line bundle over a field `K` are the linear maps `Q → K`, then `Q`
 has one-dimensional fibre at the corresponding point. -/
@@ -212,7 +180,9 @@ theorem InvertibleSheaf.mk_eq_one_of_fiberwise_trivial_of_faithfulSMul_cohomolog
   obtain ⟨Q, _, _, _, ⟨E⟩, hQ, hbij⟩ := exists_pointwiseCorepresents (R := R) L
   -- The module `Q` is faithful, with one-dimensional fibres, hence invertible.
   have : FaithfulSMul R Q :=
-    Module.annihilator_eq_bot.1 (eq_bot_iff.2 (annihilator_le_ker_of_linearEquiv E))
+    Module.annihilator_eq_bot.1 <| eq_bot_iff.2 <| by
+      simpa only [FaithfulSMul.ker_algebraMap_eq_bot] using
+        Module.annihilator_le_ker_algebraMap_of_linearEquiv E
   have : Module.Invertible R Q := .of_faithfulSMul_of_finrank_residueField_le_one fun m _ ↦
     (finrank_residueField_eq_one hQ (IsPullback.of_hasPullback _ _)
       ((LineBundleClass.mk L).pullback_eq_one_of_fiberwise_trivial _ hL _)).le
@@ -308,7 +278,8 @@ theorem InvertibleSheaf.exists_ideal_pullback_mk_eq_one_iff_le_ker (L : Invertib
     have := ((InvertibleSheaf.pullback g).obj L').faithfulSMul_cohomology_zero_of_mk_eq_one (by
       rw [← LineBundleClass.pullback_mk, ← LineBundleClass.inv_mk, LineBundleClass.pullback_inv, h,
         inv_one]) he'
-    exact sup_le (annihilator_le_ker_of_linearEquiv E) (annihilator_le_ker_of_linearEquiv E')
+    exact sup_le (Module.annihilator_le_ker_algebraMap_of_linearEquiv E)
+      (Module.annihilator_le_ker_algebraMap_of_linearEquiv E')
   · intro h
     -- It suffices to treat the closed subscheme of the ideal, through which `Spec A` factors.
     let I := Module.annihilator R Q ⊔ Module.annihilator R Q'

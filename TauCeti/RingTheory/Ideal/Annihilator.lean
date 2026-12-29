@@ -25,7 +25,8 @@ A nilpotent ideal of a nontrivial ring, at the other extreme, kills a nonzero el
 nonzero power does. By contrast, if no nonzero element kills an ideal, then none kills a power of
 it; this applies to invertible ideals. The top ideal is faithful, a product of faithful ideals is
 faithful. For a submodule and its quotient, the product of their annihilators annihilates the
-ambient module.
+ambient module. The annihilator of an `R`-module `M` vanishes in every `R`-algebra `A` acting
+faithfully on the linear maps `M → A`.
 
 Two proper ideals, each the annihilator of the other, are determined in a ring in which two primes
 intersect in zero: they are these two primes. For instance, on a reduced curve with two irreducible
@@ -39,6 +40,10 @@ components the only such pair consists of the ideals of the components.
   ring kills a nonzero element.
 * `Ideal.faithfulSMul_mul`: a product of faithful ideals is faithful.
 * `Ideal.annihilator_pow_eq_bot`: the powers of a faithful ideal have zero annihilator.
+* `Module.annihilator_le_ker_algebraMap`: if an `R`-algebra `A` acts faithfully on the `R`-linear
+  maps `M → A`, the annihilator of `M` vanishes in `A`;
+  `Module.annihilator_le_ker_algebraMap_of_linearEquiv` is the variant for a faithful `A`-module
+  isomorphic to these linear maps.
 * `Submodule.annihilator_mul_annihilator_quotient_le`: the product of annihilators in an extension.
 * `Ideal.eq_or_eq_of_annihilator_eq`: in a semiring in which two prime left ideals intersect in
   zero, two proper left ideals, each the annihilator of the other, are these two primes.
@@ -105,6 +110,25 @@ theorem Ideal.annihilator_pow_eq_bot {R : Type*} [CommSemiring R] (I : Ideal R) 
     FaithfulSMul.eq_of_smul_eq_smul (α := ↥(I ^ n)) fun a ↦ Subtype.ext ?_
   rw [Submodule.coe_smul, zero_smul, Submodule.coe_zero]
   exact Submodule.mem_annihilator.1 hb _ a.property
+
+/-- If an `R`-algebra `A`, not necessarily commutative, acts faithfully on the module of `R`-linear
+maps `M → A`, then the annihilator of `M` vanishes in `A`. -/
+theorem Module.annihilator_le_ker_algebraMap {R A M : Type*} [CommSemiring R] [Semiring A]
+    [Algebra R A] [AddCommMonoid M] [Module R M] [FaithfulSMul A (M →ₗ[R] A)] :
+    annihilator R M ≤ RingHom.ker (algebraMap R A) := by
+  refine fun r hr ↦ RingHom.mem_ker.2 (FaithfulSMul.eq_of_smul_eq_smul (α := M →ₗ[R] A) fun φ ↦ ?_)
+  ext x
+  rw [LinearMap.smul_apply, algebraMap_smul, ← φ.map_smul, mem_annihilator.1 hr, φ.map_zero,
+    zero_smul, LinearMap.zero_apply]
+
+/-- If an `R`-algebra `A` acts faithfully on a module isomorphic to that of the `R`-linear maps
+`M → A`, then the annihilator of `M` vanishes in `A`. -/
+theorem Module.annihilator_le_ker_algebraMap_of_linearEquiv {R A M N : Type*} [CommSemiring R]
+    [Semiring A] [Algebra R A] [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module A N]
+    [FaithfulSMul A N] (e : (M →ₗ[R] A) ≃ₗ[A] N) :
+    annihilator R M ≤ RingHom.ker (algebraMap R A) :=
+  have : FaithfulSMul A (M →ₗ[R] A) := .of_injective e.symm e.symm.injective
+  annihilator_le_ker_algebraMap
 
 /-- The product of the annihilators of a submodule and its quotient annihilates the
 ambient module. -/

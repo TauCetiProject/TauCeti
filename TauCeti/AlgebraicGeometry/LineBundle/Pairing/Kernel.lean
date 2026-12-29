@@ -26,8 +26,9 @@ pulled back from `T`, where `t_a` is the translation by `a`. So `a` lies in `K(c
 group of `T` is trivial. For a line bundle `L` on `G` with class `c`, the subgroups `K(c)(T)` are
 the kernels of the Mumford family `φ_L` from the points of `G` to its rigidified Picard functor
 (`TauCeti.GroupScheme.mumfordPicardMap_app_eq_one_iff`). For an abelian scheme they are the
-`T`-points of the kernel `K(L)` of the homomorphism `φ_L` to the dual. That this group functor is
-represented by a closed subgroup scheme is proved in
+`T`-points of the kernel `K(L)` of the homomorphism `φ_L` to the dual. For `G` proper and flat with
+geometrically integral fibres over a locally Noetherian scheme `S`, this group functor is
+represented by a closed subgroup scheme of `G`; this is proved in
 `TauCeti.AlgebraicGeometry.GroupScheme.Mumford.ClosedSubgroup`.
 
 ## Main definitions

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.ModuleCat.Basic
+import TauCeti.Logic.Equiv.Set
 
 /-!
 # Homology of a complex of modules next to a vanishing differential
@@ -157,11 +158,7 @@ theorem bijOn_ker_of_quasiIsoAt {L : HomologicalComplex (ModuleCat R) c} (φ : K
     rw [h, homologyMap_moduleCatKerHomologyClass]
     exact congrArg Subtype.val
       (L.homologyLinearEquivKerOfIncomingDEqZero_moduleCatKerHomologyClass hi hk hL _)
-  refine ⟨fun z hz ↦ he ⟨z, hz⟩ ▸ (e ⟨z, hz⟩).property, fun x hx y hy hxy ↦ ?_, fun y hy ↦ ?_⟩
-  · exact congrArg Subtype.val <| e.injective (a₁ := ⟨x, hx⟩) (a₂ := ⟨y, hy⟩) <|
-      Subtype.ext ((he ⟨x, hx⟩).trans (hxy.trans (he ⟨y, hy⟩).symm))
-  · obtain ⟨z, hz⟩ := e.surjective ⟨y, hy⟩
-    exact ⟨z, z.property, (he z).symm.trans (congrArg Subtype.val hz)⟩
+  exact Equiv.bijOn_of_coe_eq e.toEquiv he
 
 /-- **Homology with zero outgoing differential.** If the outgoing differential `K.d j k` vanishes,
 the homology in degree `j` is the cokernel of the incoming differential `K.d i j`, by the

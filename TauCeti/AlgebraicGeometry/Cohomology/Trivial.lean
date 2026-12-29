@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Cohomology.Module.Base
+public import TauCeti.AlgebraicGeometry.LineBundle.Class
 public import TauCeti.AlgebraicGeometry.LineBundle.TensorProduct
+import TauCeti.AlgebraicGeometry.Scheme.Basic
 
 /-!
 # Cohomology of the trivial line bundle and the structure sheaf
@@ -20,6 +22,8 @@ Over a base ring `R`, `H⁰(X, 𝒪_X)` is identified with the ring of global fu
 `R`-module (`AlgebraicGeometry.Scheme.Modules.trivialCohomologyZeroBaseLinearEquiv`). Over a
 field `k` it therefore has dimension one exactly when every global function is a constant
 (`TauCeti.AlgebraicGeometry.finrank_cohomology_zero_trivial_eq_one_iff_bijective`).
+If `X ⟶ Spec R` has a section, `R` acts faithfully on `H⁰(X, L)` for every trivial line bundle `L`
+(`TauCeti.AlgebraicGeometry.InvertibleSheaf.faithfulSMul_cohomology_zero_of_mk_eq_one`).
 -/
 
 public section
@@ -95,6 +99,23 @@ lemma _root_.AlgebraicGeometry.Scheme.Modules.trivialCohomologyZeroBaseLinearEqu
         ((cohomologyZeroBaseLinearEquiv R X (SheafOfModules.unit X.ringCatSheaf)).symm s) := by
   simp only [trivialCohomologyZeroBaseLinearEquiv, LinearEquiv.trans_symm, LinearEquiv.trans_apply,
     structureSheafSectionsBaseLinearEquiv_symm_apply]
+
+variable {R X} in
+/-- If `X ⟶ Spec R` has a section, then `R` acts faithfully on the global sections of a trivial
+line bundle on `X`. -/
+theorem InvertibleSheaf.faithfulSMul_cohomology_zero_of_mk_eq_one (L : InvertibleSheaf X)
+    (hL : LineBundleClass.mk L = 1) {e : Spec (.of R) ⟶ X}
+    (he : e ≫ (X ↘ Spec (.of R)) = 𝟙 _) : FaithfulSMul R (Cohomology L.obj 0) := by
+  obtain ⟨i⟩ := LineBundleClass.mk_eq_mk_iff.mp (hL.trans LineBundleClass.mk_trivial.symm)
+  let : Algebra R Γ(X, ⊤) := ((X.baseRingToStructurePresheaf R).app (.op ⊤)).hom.toAlgebra
+  have hinj : Function.Injective (baseRingToGlobalSections R X) := by
+    refine (funext (baseRingToGlobalSections_apply R X) : _ = _ ∘ _) ▸ ?_
+    exact (Scheme.Hom.leftInverse_appTop_of_comp_eq_id he).injective.comp
+      (ConcreteCategory.bijective_of_isIso (Scheme.ΓSpecIso (.of R)).inv).injective
+  have : FaithfulSMul R Γ(X, ⊤) := (faithfulSMul_iff_algebraMap_injective _ _).2 (by
+    rwa [RingHom.algebraMap_toAlgebra, Scheme.baseRingToStructurePresheaf_app_top])
+  exact .of_injective (cohomologyBaseLinearEquivOfIso R i 0 ≪≫ₗ
+    trivialCohomologyZeroBaseLinearEquiv R X).symm (LinearEquiv.injective _)
 
 end TauCeti.AlgebraicGeometry
 

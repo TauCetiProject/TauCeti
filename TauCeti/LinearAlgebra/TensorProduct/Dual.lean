@@ -243,6 +243,12 @@ theorem tensorEquivDualHom_tmul (n : N) (t : T) (φ : Dual B N) :
     tensorEquivDualHom B N T (n ⊗ₜ t) φ = φ n • t := by
   simp [tensorEquivDualHom]
 
+/-- After swapping the factors, `tensorEquivDualHom` is `LinearMap.tensorComponentEquiv`. -/
+@[simp]
+theorem tensorEquivDualHom_comm (x : T ⊗[B] N) :
+    tensorEquivDualHom B N T (TensorProduct.comm B T N x) = LinearMap.tensorComponentEquiv x := by
+  rw [tensorEquivDualHom, LinearEquiv.trans_apply, TensorProduct.comm_comm]
+
 /-- The isomorphism `tensorEquivDualHom` is natural in the finite projective module. -/
 @[simp]
 theorem tensorEquivDualHom_rTensor [Module.Finite B P] [Projective B P] (d : N →ₗ[B] P)
