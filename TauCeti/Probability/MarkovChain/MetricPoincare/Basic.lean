@@ -108,9 +108,21 @@ theorem pairEnergy_nonneg {π : V → ℝ} {K : X → X → ℝ} (hπ : ∀ x, 0
   Finset.sum_nonneg fun x _ => Finset.sum_nonneg fun y _ =>
     mul_nonneg (mul_nonneg (hπ x) (hπ y)) (hK _ _)
 
+/-- The pairwise energy for a symmetric kernel is symmetric in the two maps. -/
+theorem pairEnergy_comm (π : V → ℝ) {K : X → X → ℝ} (hK : ∀ a b, K a b = K b a) (f g : V → X) :
+    pairEnergy π K f g = pairEnergy π K g f := by
+  rw [pairEnergy_def, pairEnergy_def, Finset.sum_comm]
+  exact Finset.sum_congr rfl fun x _ => Finset.sum_congr rfl fun y _ => by
+    rw [hK, mul_comm (π y)]
+
 /-- Composing the maps with `φ` amounts to pulling back the kernel along `φ`. -/
 theorem pairEnergy_comp (π : V → ℝ) (K : X → X → ℝ) (φ : Y → X) (f g : V → Y) :
     pairEnergy π K (φ ∘ f) (φ ∘ g) = pairEnergy π (fun a b => K (φ a) (φ b)) f g := (rfl)
+
+/-- The pairwise energy for the squared distance, as an iterated weighted sum. -/
+theorem pairEnergy_distPow_two [PseudoMetricSpace X] (π : V → ℝ) (f g : V → X) :
+    pairEnergy π (distPow X 2) f g = ∑ x, π x * ∑ y, π y * dist (f x) (g y) ^ 2 := by
+  simp only [pairEnergy_def, distPow_two, Finset.mul_sum, mul_assoc]
 
 end TauCeti
 
