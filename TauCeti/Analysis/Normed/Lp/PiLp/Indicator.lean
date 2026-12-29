@@ -84,11 +84,8 @@ theorem norm_toLp_indicator_le_of_antitone {E : Type*} [SeminormedAddCommGroup E
     rw [PiLp.norm_toLp]
     refine (pi_norm_le_iff_of_nonneg (norm_nonneg _)).2 fun k ↦ ?_
     by_cases hk : n ≤ k
-    · obtain ⟨j, hj, hjs⟩ : ∃ j ∈ Iic k, j ∉ s := by
-        by_contra! h
-        have := card_le_card (s := Iic k) (t := s) h
-        rw [Fin.card_Iic] at this
-        omega
+    · obtain ⟨j, hj, hjs⟩ := exists_mem_notMem_of_card_lt_card (s := s) (t := Iic k)
+        (by rw [Fin.card_Iic]; omega)
       rw [Set.indicator_of_mem (by simpa using hk)]
       refine (hf (mem_Iic.1 hj)).trans ?_
       simpa [hjs] using PiLp.norm_apply_le (toLp ∞ ((s : Set (Fin m))ᶜ.indicator f)) j

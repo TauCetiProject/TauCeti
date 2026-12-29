@@ -8,12 +8,13 @@ module
 public import TauCeti.Analysis.Normed.Lp.PiLp.Matrix.CLM
 public import TauCeti.Analysis.Normed.Operator.SNumbers.Approximation
 public import TauCeti.Analysis.Normed.Operator.SNumbers.Gelfand
+import Mathlib.Analysis.Normed.Lp.LpEquiv
+import TauCeti.Analysis.Normed.Lp.Diagonal.Basic
 import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 import TauCeti.Analysis.Normed.Lp.PiLp.Indicator
 import TauCeti.Analysis.Normed.Lp.PiLp.Matrix.Diagonal
 import TauCeti.Analysis.Normed.Module.Submodule.FlatVector
 import TauCeti.Data.ENNReal.Holder
-import TauCeti.LinearAlgebra.Dimension.Submodule
 
 /-!
 # s-numbers of diagonal operators between finite `ℓ^p` spaces
@@ -37,8 +38,9 @@ be a subspace of codimension at most `n`. The families `e` with `(|σᵢ|^(r/q) 
 subspace of codimension at most `n`, so one of them satisfies `|eᵢ| ≤ 1` for all `i`, with equality
 off a set `s` of at most `n` indices. For `S = ∑ᵢ |σᵢ|^r |eᵢ|^p` the vector `x = (|σᵢ|^(r/q) eᵢ)ᵢ`
 satisfies `‖D_σ x‖ = S^(1/p)` and `‖x‖ ≤ S^(1/q)`. Hence `‖D_σ|_M‖ ≥ S^(1/r)`, which is at least the
-`ℓ^r` norm of `σ` off `s`. For `r = ∞` the weights are instead the inverses of the coefficients that
-exceed `‖D_σ|_M‖`.
+`ℓ^r` norm of `σ` off `s`. For `r = ∞` the scalars may form any nontrivially normed field: if
+`|σᵢ| ≥ c > 0` for more than `n` indices, then `D_σ` has a left inverse of norm at most `c⁻¹` on the
+span of the corresponding coordinate vectors, so `cₙ(D_σ) ≥ c`.
 
 If `q ≤ p`, then `‖D_σ‖ = max |σᵢ|`, and every s-number sequence satisfies `sₙ(D_σ) ≤ |σₙ|` when
 `|σ|` is nonincreasing. Equality fails in general for `q < p`.
@@ -47,6 +49,8 @@ If `q ≤ p`, then `‖D_σ‖ = max |σᵢ|`, and every s-number sequence satis
 
 * `TauCeti.isLeast_singularValue_matrixCLM_diagonal`: `aₙ(D_σ)` for `p ≤ q` and coefficients in any
   order.
+* `TauCeti.le_gelfandNumber_matrixCLM_diagonal`: `cₙ(D_σ) ≥ c` on `ℓ^p` when `|σᵢ| ≥ c` for more
+  than `n` indices, over any nontrivially normed field.
 * `TauCeti.gelfandNumber_matrixCLM_diagonal`: `cₙ(D_σ) = aₙ(D_σ)` for `p ≤ q`.
 * `TauCeti.singularValue_matrixCLM_diagonal_fin`,
   `TauCeti.singularValue_matrixCLM_diagonal_fin_eq_sum`: Pietsch's formula for nonincreasing `|σ|`.
@@ -68,7 +72,7 @@ The s-numbers of diagonal operators on one space `ℓ^p`, finite or infinite, ar
 
 public section
 
-open Finset Module
+open Finset
 open scoped ENNReal NNReal
 open WithLp (toLp ofLp)
 
@@ -76,7 +80,7 @@ universe u v
 
 namespace TauCeti
 
-section Upper
+section NontriviallyNormedField
 
 variable {𝕜 ι : Type*} [NontriviallyNormedField 𝕜] [Fintype ι] [DecidableEq ι]
   {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)]
@@ -104,38 +108,68 @@ theorem singularValue_matrixCLM_diagonal_le (r : ℝ≥0∞) [r.HolderTriple q p
       ‖toLp r ((s : Set ι)ᶜ.indicator σ)‖ :=
   (singularValue_matrixCLM_diagonal_le_norm_compl σ hs).trans (norm_matrixCLM_diagonal_le r _)
 
-end Upper
+/-- The Gelfand number at index `n` of a diagonal operator on `ℓ^p` is at least any lower bound on
+the moduli of the coefficients over a set of more than `n` indices. -/
+theorem le_gelfandNumber_matrixCLM_diagonal (σ : ι → 𝕜) {n : ℕ} {t : Finset ι} (ht : n < #t)
+    {c : ℝ≥0} (hc : ∀ i ∈ t, c ≤ ‖σ i‖₊) :
+    c ≤ (matrixCLM p p (Matrix.diagonal σ)).gelfandNumber n := by
+  rcases eq_zero_or_pos c with rfl | h0
+  · exact zero_le
+  -- Transport to `lp`, where `D_σ` has a left inverse `B` on a subspace `M` of dimension `#t`.
+  let e := lpPiLpₗᵢ (fun _ : ι ↦ 𝕜) 𝕜 (p := p)
+  let d : lp (fun _ : ι ↦ 𝕜) ∞ := (lpPiLpₗᵢ (fun _ : ι ↦ 𝕜) 𝕜).symm (toLp ∞ σ)
+  have hd : ⇑d = σ := coe_lpPiLpₗᵢ_symm _
+  have hD (x : lp (fun _ : ι ↦ 𝕜) p) :
+      e.symm (matrixCLM p p (Matrix.diagonal σ) (e x)) = lp.diagonalCLM d x := by
+    ext i
+    simp [e, hd, matrixCLM_diagonal_apply, coe_lpPiLpₗᵢ, coe_lpPiLpₗᵢ_symm]
+  obtain ⟨M, B, hM, hB, hBDA⟩ := lp.exists_comp_diagonalCLM_comp_subtypeL_eq_id (p := p) d t h0
+    (by simpa only [hd] using hc)
+  -- So the identity of `M`, whose Gelfand number at index `n < #t` is `1`, factors through `D_σ`.
+  have hid : (B ∘L (e.symm : PiLp p (fun _ : ι ↦ 𝕜) →L[𝕜] lp (fun _ : ι ↦ 𝕜) p)) ∘L
+      matrixCLM p p (Matrix.diagonal σ) ∘L
+        ((e : lp (fun _ : ι ↦ 𝕜) p →L[𝕜] PiLp p (fun _ : ι ↦ 𝕜)) ∘L M.subtypeL) =
+      ContinuousLinearMap.id 𝕜 M := by
+    rw [← hBDA]
+    exact ContinuousLinearMap.ext fun x ↦ congrArg B (hD x)
+  have hn : (n : Cardinal) < Module.rank 𝕜 M := by simpa [hM] using ht
+  have h1 := ContinuousLinearMap.gelfandNumber_comp_comp_le
+    (B ∘L (e.symm : PiLp p (fun _ : ι ↦ 𝕜) →L[𝕜] lp (fun _ : ι ↦ 𝕜) p))
+    (matrixCLM p p (Matrix.diagonal σ))
+    ((e : lp (fun _ : ι ↦ 𝕜) p →L[𝕜] PiLp p (fun _ : ι ↦ 𝕜)) ∘L M.subtypeL) n
+  rw [hid, ContinuousLinearMap.gelfandNumber_id hn,
+    ContinuousLinearMap.opNNNorm_comp_linearIsometryEquiv,
+    ContinuousLinearMap.opNNNorm_linearIsometryEquiv_comp] at h1
+  have hcB : c * ‖B‖₊ * ‖M.subtypeL‖₊ ≤ 1 :=
+    (mul_le_of_le_one_right' (by exact_mod_cast Submodule.norm_subtypeL_le M)).trans hB
+  calc c = c * 1 := (mul_one c).symm
+    _ ≤ c * (‖B‖₊ * (matrixCLM p p (Matrix.diagonal σ)).gelfandNumber n * ‖M.subtypeL‖₊) := by
+      gcongr
+    _ = c * ‖B‖₊ * ‖M.subtypeL‖₊ * (matrixCLM p p (Matrix.diagonal σ)).gelfandNumber n := by ring
+    _ ≤ (matrixCLM p p (Matrix.diagonal σ)).gelfandNumber n := mul_le_of_le_one_left' hcB
+
+/-- On one space `ℓ^p`, no subspace of codimension at most `n` does better than deleting the entries
+of `σ` whose modulus exceeds the Gelfand number of `D_σ`. -/
+private theorem exists_norm_toLp_top_indicator_compl_le (σ : ι → 𝕜) (n : ℕ) :
+    ∃ s : Finset ι, #s ≤ n ∧ ‖toLp ∞ ((s : Set ι)ᶜ.indicator σ)‖ ≤
+      (matrixCLM p p (Matrix.diagonal σ)).gelfandNumber n := by
+  set c := (matrixCLM p p (Matrix.diagonal σ)).gelfandNumber n
+  refine ⟨({i | c < ‖σ i‖₊} : Finset ι), ?_, ?_⟩
+  · by_contra! hn
+    obtain ⟨j, hj, hmin⟩ := exists_min_image ({i | c < ‖σ i‖₊} : Finset ι) (fun i ↦ ‖σ i‖₊)
+      (card_pos.1 (n.zero_le.trans_lt hn))
+    exact (mem_filter.1 hj).2.not_ge (le_gelfandNumber_matrixCLM_diagonal σ hn hmin)
+  · refine (PiLp.norm_toLp _).trans_le ((pi_norm_le_iff_of_nonneg c.coe_nonneg).2 fun i ↦ ?_)
+    by_cases hi : c < ‖σ i‖₊
+    · simp [hi]
+    · rw [Set.indicator_of_mem (by simpa using hi)]
+      exact NNReal.coe_le_coe.2 (not_lt.1 hi)
+
+end NontriviallyNormedField
 
 section RCLike
 
-variable {𝕜 ι : Type*} [RCLike 𝕜] [Fintype ι]
-
-/-- A subspace `M` of codimension at most `n` contains a vector `(wᵢ eᵢ)ᵢ` with `|eᵢ| ≤ 1` for all
-`i` and `|eᵢ| = 1` for all but at most `n` indices. -/
-private theorem exists_weighted_flat_mem {q : ℝ≥0∞} {n : ℕ}
-    {M : Submodule 𝕜 (PiLp q fun _ : ι ↦ 𝕜)} (hM : Module.rank 𝕜 (_ ⧸ M) ≤ n) (w : ι → 𝕜) :
-    ∃ e : ι → 𝕜, (∀ i, ‖e i‖ ≤ 1) ∧ #{i | ‖e i‖ ≠ 1} ≤ n ∧ toLp q (fun i ↦ w i * e i) ∈ M := by
-  let f : (ι → 𝕜) →ₗ[𝕜] PiLp q fun _ : ι ↦ 𝕜 :=
-    (WithLp.linearEquiv q 𝕜 (ι → 𝕜)).symm.toLinearMap ∘ₗ LinearMap.pi fun i ↦ w i • LinearMap.proj i
-  obtain ⟨e, heM, he, hcard⟩ := (M.comap f).exists_mem_forall_norm_le_one_and_finrank_le_card
-  have hf : f e = toLp q fun i ↦ w i * e i := by ext i; simp [f]
-  refine ⟨e, he, ?_, hf ▸ Submodule.mem_comap.1 heM⟩
-  have hquot : finrank 𝕜 ((ι → 𝕜) ⧸ M.comap f) ≤ n :=
-    finrank_le_of_rank_le (Submodule.rank_quotient_comap_le_of_le hM f)
-  have h1 := (M.comap f).finrank_quotient_add_finrank
-  have h2 := card_filter_add_card_filter_not (s := (univ : Finset ι)) (fun i ↦ ‖e i‖ = 1)
-  simp only [ne_eq]
-  rw [finrank_fintype_fun_eq_card] at h1
-  rw [card_univ] at h2
-  omega
-
-variable [DecidableEq ι]
-
-/-- On a subspace `M`, an operator is bounded by the norm of its restriction to `M`. -/
-private theorem norm_apply_le_of_mem {E F : Type*} [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
-    [SeminormedAddCommGroup F] [NormedSpace 𝕜 F] (T : E →L[𝕜] F) {M : Submodule 𝕜 E} {x : E}
-    (hx : x ∈ M) : ‖T x‖ ≤ ‖T ∘L M.subtypeL‖ * ‖x‖ := by
-  simpa using (T ∘L M.subtypeL).le_opNorm ⟨x, hx⟩
+variable {𝕜 ι : Type*} [RCLike 𝕜] [Fintype ι] [DecidableEq ι]
 
 /-- The lower bound for the restriction of `D_σ` to a subspace of codimension at most `n`, when
 `r < ∞`. -/
@@ -147,12 +181,19 @@ private theorem exists_norm_toLp_indicator_compl_le_of_ne_top {p q r : ℝ≥0�
   have hp0 : p ≠ 0 := (one_pos.trans_le (Fact.out : 1 ≤ p)).ne'
   have hr0 : r ≠ 0 := (hp0.bot_lt.trans_le (ENNReal.HolderTriple.le r q p)).ne'
   have hR : 0 < r.toReal := ENNReal.toReal_pos hr0 hr
-  obtain ⟨e, he, hcard, heM⟩ := exists_weighted_flat_mem hM
-    fun i ↦ ((‖σ i‖ ^ (r.toReal * q.toReal⁻¹) : ℝ) : 𝕜)
+  -- `f e` is the vector `(|σᵢ|^(r/q) eᵢ)ᵢ`.
+  let f : (ι → 𝕜) →ₗ[𝕜] PiLp q fun _ : ι ↦ 𝕜 :=
+    (WithLp.linearEquiv q 𝕜 (ι → 𝕜)).symm.toLinearMap ∘ₗ LinearMap.pi fun i ↦
+      ((‖σ i‖ ^ (r.toReal * q.toReal⁻¹) : ℝ) : 𝕜) • LinearMap.proj i
+  obtain ⟨e, he, hcard, heM⟩ :=
+    Submodule.exists_forall_norm_le_one_and_card_le_of_rank_quotient_le hM f
+  have hf : f e = toLp q fun i ↦ ((‖σ i‖ ^ (r.toReal * q.toReal⁻¹) : ℝ) : 𝕜) * e i := by
+    ext i; simp [f, RCLike.real_smul_eq_coe_mul]
+  rw [hf] at heM
   set D := matrixCLM q p (Matrix.diagonal σ)
   refine ⟨({i | ‖e i‖ ≠ 1} : Finset ι), hcard, le_trans ?_
     (rpow_sum_le_of_norm_matrixCLM_diagonal_le hp0 hr σ he (norm_nonneg (D ∘L M.subtypeL))
-      (norm_apply_le_of_mem D heM))⟩
+      (D.norm_apply_le_norm_comp_subtypeL_mul heM))⟩
   -- Where `‖e i‖ = 1`, the summand on the right is `‖σ i‖ ^ r`.
   classical
   rw [PiLp.norm_toLp_indicator_eq_sum hR, sum_filter]
@@ -162,52 +203,14 @@ private theorem exists_norm_toLp_indicator_compl_le_of_ne_top {p q r : ℝ≥0�
   · simp [hi]
   · simpa [hi] using by positivity
 
-/-- The lower bound for the restriction of `D_σ` to a subspace of codimension at most `n`, when
-`p = q` and hence `r = ∞`. -/
-private theorem exists_norm_toLp_top_indicator_compl_le {p : ℝ≥0∞} [Fact (1 ≤ p)]
-    (σ : ι → 𝕜) {n : ℕ} {M : Submodule 𝕜 (PiLp p fun _ : ι ↦ 𝕜)}
-    (hM : Module.rank 𝕜 (_ ⧸ M) ≤ n) :
-    ∃ s : Finset ι, #s ≤ n ∧ ‖toLp ∞ ((s : Set ι)ᶜ.indicator σ)‖ ≤
-      ‖matrixCLM p p (Matrix.diagonal σ) ∘L M.subtypeL‖ := by
-  set D := matrixCLM p p (Matrix.diagonal σ)
-  set c := ‖D ∘L M.subtypeL‖
-  set s : Finset ι := {i | c < ‖σ i‖} with hs
-  refine ⟨s, ?_, ?_⟩
-  · by_contra! hn
-    obtain ⟨e, -, hcard, heM⟩ := exists_weighted_flat_mem hM ((s : Set ι).indicator σ⁻¹)
-    -- Some coordinate of `e` in `s` has modulus one; take `j` in `s` with `‖σ j‖` least.
-    obtain ⟨i, his, hi⟩ : ∃ i ∈ s, ‖e i‖ = 1 := by
-      by_contra! h
-      exact (hn.trans_le (card_le_card fun i hi ↦ by simpa using h i hi)).not_ge hcard
-    obtain ⟨j, hjs, hj⟩ := s.exists_min_image (fun i ↦ ‖σ i‖) ⟨i, his⟩
-    set x : PiLp p fun _ : ι ↦ 𝕜 := toLp p _ with hx
-    have hcj : c < ‖σ j‖ := by simpa [hs] using hjs
-    have hσ (k : ι) (hk : k ∈ s) : σ k ≠ 0 :=
-      norm_pos_iff.1 (((norm_nonneg (D ∘L M.subtypeL)).trans_lt hcj).trans_le (hj k hk))
-    have hDx : ‖σ j‖ * ‖x‖ ≤ ‖D x‖ := by
-      rw [← norm_norm (σ j), ← norm_smul]
-      refine PiLp.norm_mono fun k ↦ ?_
-      by_cases hk : k ∈ s
-      · simp only [D, ofLp_matrixCLM, Matrix.mulVec_diagonal, PiLp.smul_apply, norm_smul,
-          norm_norm, norm_mul]
-        exact mul_le_mul_of_nonneg_right (hj k hk) (norm_nonneg _)
-      · simp [hx, hk]
-    have hx0 : 0 < ‖x‖ := PiLp.norm_pos_of_norm_apply_pos (i := i) <| by
-      simp [hx, his, hi, hσ i his]
-    exact ((mul_lt_mul_of_pos_right hcj hx0).trans_le hDx).not_ge
-      (norm_apply_le_of_mem D heM)
-  · refine (PiLp.norm_toLp _).trans_le ((pi_norm_le_iff_of_nonneg (norm_nonneg (D ∘L M.subtypeL))).2
-      fun i ↦ ?_)
-    by_cases hi : c < ‖σ i‖
-    · simp [hs, hi, c]
-    · rw [Set.indicator_of_mem (by simpa [hs] using hi)]
-      exact not_lt.1 hi
-
 /-- For `p ≤ q`, no subspace of codimension at most `n` does better than deleting entries. -/
 private theorem exists_norm_toLp_indicator_compl_le {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)]
     (r : ℝ≥0∞) [hr : r.HolderTriple q p] (σ : ι → 𝕜) (n : ℕ) :
     ∃ s : Finset ι, #s ≤ n ∧ ‖toLp r ((s : Set ι)ᶜ.indicator σ)‖ ≤
       (matrixCLM q p (Matrix.diagonal σ)).gelfandNumber n := by
+  rcases eq_or_ne r ∞ with rfl | hr'
+  · obtain rfl : p = q := by simpa using hr.inv_eq
+    exact exists_norm_toLp_top_indicator_compl_le σ n
   -- The least of the finitely many truncated norms bounds every restriction from below.
   obtain ⟨s, hs, hmin⟩ := ({s | #s ≤ n} : Finset (Finset ι)).exists_min_image
     (fun s ↦ ‖toLp r ((s : Set ι)ᶜ.indicator σ)‖) ⟨∅, by simp⟩
@@ -215,12 +218,7 @@ private theorem exists_norm_toLp_indicator_compl_le {p q : ℝ≥0∞} [Fact (1 
   have h0 : 0 ≤ ‖toLp r ((s : Set ι)ᶜ.indicator σ)‖ := PiLp.norm_nonneg' _
   lift ‖toLp r ((s : Set ι)ᶜ.indicator σ)‖ to ℝ≥0 using h0 with c
   refine NNReal.coe_le_coe.2 (ContinuousLinearMap.le_gelfandNumber_iff.2 fun M _ hM ↦ ?_)
-  obtain ⟨t, ht, hle⟩ : ∃ t : Finset ι, #t ≤ n ∧ ‖toLp r ((t : Set ι)ᶜ.indicator σ)‖ ≤
-      ‖matrixCLM q p (Matrix.diagonal σ) ∘L M.subtypeL‖ := by
-    rcases eq_or_ne r ∞ with rfl | hr'
-    · obtain rfl : p = q := by simpa using hr.inv_eq
-      exact exists_norm_toLp_top_indicator_compl_le σ hM
-    · exact exists_norm_toLp_indicator_compl_le_of_ne_top hr' σ hM
+  obtain ⟨t, ht, hle⟩ := exists_norm_toLp_indicator_compl_le_of_ne_top (p := p) hr' σ hM
   exact_mod_cast (hmin t (by simpa using ht)).trans hle
 
 section HolderTriple

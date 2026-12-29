@@ -14,13 +14,15 @@ import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 import TauCeti.Analysis.Normed.Lp.PiLp.ExponentComparison
 import TauCeti.Analysis.Normed.Lp.PiLp.Holder
 import TauCeti.Data.ENNReal.Holder
+import TauCeti.LinearAlgebra.Dimension.LinearMap
 
 /-!
 # Diagonal matrices between finite `Lᵖ` products
 
 For a finite family `σ` of scalars, `TauCeti.matrixCLM q p (Matrix.diagonal σ)` is the diagonal
-operator `D_σ x = (σᵢ xᵢ)ᵢ` from `ℓ^q(ι)` to `ℓ^p(ι)`. Its rank is the number of nonzero `σᵢ`
-(`TauCeti.rank_matrixCLM_diagonal`). Its norm depends on the order of the two exponents.
+operator `D_σ x = (σᵢ xᵢ)ᵢ` from `ℓ^q(ι)` to `ℓ^p(ι)` (`TauCeti.matrixCLM_diagonal_apply`). Its rank
+is the number of nonzero `σᵢ` (`TauCeti.rank_matrixCLM_diagonal`). Its norm depends on the order of
+the two exponents.
 
 * If `p ≤ q` and `1/p = 1/r + 1/q`, Hölder's inequality gives `‖D_σ‖ ≤ ‖σ‖_r`
   (`TauCeti.norm_matrixCLM_diagonal_le`). Over `ℝ` or `ℂ` this is an equality
@@ -33,12 +35,19 @@ operator `D_σ x = (σᵢ xᵢ)ᵢ` from `ℓ^q(ι)` to `ℓ^p(ι)`. Its rank is
 public section
 
 open Finset
-open scoped ENNReal Matrix
+open scoped ENNReal
 open WithLp (toLp ofLp)
 
 namespace TauCeti
 
 variable {𝕜 ι : Type*} [Fintype ι] {p q : ℝ≥0∞}
+
+/-- The operator `matrixCLM q p (Matrix.diagonal σ)` multiplies the `i`-th coordinate by `σ i`. -/
+theorem matrixCLM_diagonal_apply {R : Type*} [CommRing R] [TopologicalSpace R] [ContinuousAdd R]
+    [ContinuousMul R] [DecidableEq ι] (σ : ι → R) (x : PiLp q fun _ : ι ↦ R) :
+    matrixCLM q p (Matrix.diagonal σ) x = toLp p fun i ↦ σ i * x i := by
+  ext i
+  simp [Matrix.mulVec_diagonal]
 
 /-- The rank of a diagonal operator between finite `Lᵖ` products is the number of nonzero diagonal
 entries. -/
@@ -50,8 +59,7 @@ theorem rank_matrixCLM_diagonal [Field 𝕜] [TopologicalSpace 𝕜] [Continuous
         (Matrix.diagonal σ).mulVecLin ∘ₗ (WithLp.linearEquiv q 𝕜 (ι → 𝕜)).toLinearMap := by
     ext x : 1
     simp [Matrix.toLpLin_apply]
-  rw [h, LinearMap.rank, LinearMap.range_comp, LinearEquiv.range_comp,
-    LinearEquiv.rank_map_eq, ← LinearMap.rank, LinearMap.rank_diagonal]
+  rw [h, LinearMap.rank_equiv_comp_comp, LinearMap.rank_diagonal]
 
 section NontriviallyNormedField
 
@@ -62,9 +70,7 @@ variable [NontriviallyNormedField 𝕜] [DecidableEq ι] [Fact (1 ≤ p)] [Fact 
 theorem norm_matrixCLM_diagonal_le (r : ℝ≥0∞) [r.HolderTriple q p] (σ : ι → 𝕜) :
     ‖matrixCLM q p (Matrix.diagonal σ)‖ ≤ ‖toLp r σ‖ :=
   ContinuousLinearMap.opNorm_le_bound _ (PiLp.norm_nonneg' _) fun x ↦ by
-    have h : matrixCLM q p (Matrix.diagonal σ) x = toLp p fun i ↦ σ i • x i := by
-      ext i; simp [Matrix.mulVec_diagonal]
-    simpa [h] using PiLp.norm_toLp_smul_le r q (r := p) σ (ofLp x)
+    simpa [matrixCLM_diagonal_apply] using PiLp.norm_toLp_smul_le r q (r := p) σ (ofLp x)
 
 /-- A diagonal operator from `ℓ^q` to `ℓ^p` with `q ≤ p` has as norm the largest modulus of its
 diagonal entries. -/
@@ -75,14 +81,15 @@ theorem norm_matrixCLM_diagonal_of_le (hqp : q ≤ p) (σ : ι → 𝕜) :
     ((pi_norm_le_iff_of_nonneg (norm_nonneg _)).2 fun i ↦ ?_)
   · refine (PiLp.norm_le_mul_of_forall_norm_le_mul (y := toLp p (ofLp x)) (C := ‖σ‖)
       fun i ↦ ?_).trans ?_
-    · simpa [Matrix.mulVec_diagonal] using
+    · simpa [matrixCLM_diagonal_apply] using
         mul_le_mul_of_nonneg_right (norm_le_pi_norm σ i) (norm_nonneg (x i))
     · gcongr
       exact x.norm_toLp_ofLp_le_of_le (zero_lt_one.trans_le hq).ne' hqp
   · have h := (matrixCLM q p (Matrix.diagonal σ)).le_opNorm (PiLp.single q i (1 : 𝕜))
     rw [PiLp.norm_single, norm_one, mul_one] at h
     refine le_trans ?_ ((PiLp.norm_apply_le _ i).trans h)
-    simp [Matrix.mulVec_diagonal]
+    rw [matrixCLM_diagonal_apply]
+    simp
 
 end NontriviallyNormedField
 
@@ -146,10 +153,11 @@ theorem rpow_sum_le_of_norm_matrixCLM_diagonal_le {r : ℝ≥0∞} [r.HolderTrip
   have hR : 0 < r.toReal := hP.trans_le (ENNReal.toReal_mono hr hpr)
   have hinv := ENNReal.toReal_inv_add_inv_eq_inv hp (ENNReal.HolderTriple.inv_add_inv_eq_inv r q p)
   have hx := norm_toLp_weight_mul_le (r := r) hP (ENNReal.HolderTriple.le q r p) σ he
-  have hD : Matrix.diagonal σ *ᵥ (fun i ↦ ((‖σ i‖ ^ (r.toReal * q.toReal⁻¹) : ℝ) : 𝕜) * e i) =
-      fun i ↦ σ i * (((‖σ i‖ ^ (r.toReal * q.toReal⁻¹) : ℝ) : 𝕜) * e i) :=
-    funext fun i ↦ Matrix.mulVec_diagonal _ _ i
-  rw [matrixCLM_toLp, hD, norm_toLp_mul_weight_mul hP hR hinv.symm] at h
+  have hD : matrixCLM q p (Matrix.diagonal σ)
+      (toLp q fun i ↦ ((‖σ i‖ ^ (r.toReal * q.toReal⁻¹) : ℝ) : 𝕜) * e i) =
+      toLp p fun i ↦ σ i * (((‖σ i‖ ^ (r.toReal * q.toReal⁻¹) : ℝ) : 𝕜) * e i) :=
+    matrixCLM_diagonal_apply _ _
+  rw [hD, norm_toLp_mul_weight_mul hP hR hinv.symm] at h
   set S : ℝ := ∑ i, ‖σ i‖ ^ r.toReal * ‖e i‖ ^ p.toReal
   have hS : 0 ≤ S := sum_nonneg fun i _ ↦ by positivity
   rw [one_div]
