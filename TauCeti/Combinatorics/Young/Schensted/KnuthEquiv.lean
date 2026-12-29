@@ -129,6 +129,14 @@ theorem mem_rowsKnuthReadingWord {a : α} {rows : List (List α)} :
     a ∈ rows.rowsKnuthReadingWord ↔ ∃ row ∈ rows, a ∈ row := by
   rw [rows.rowsKnuthReadingWord_perm_flatten.mem_iff, mem_flatten]
 
+/-- A relation holds from each letter of the reading word to all later ones exactly when it holds
+from each entry of a row to the later entries of that row, and from the entries of each row to those
+of the higher rows. -/
+theorem pairwise_rowsKnuthReadingWord {R : α → α → Prop} {rows : List (List α)} :
+    rows.rowsKnuthReadingWord.Pairwise R ↔ (∀ row ∈ rows, row.Pairwise R) ∧
+      rows.Pairwise fun upper lower => ∀ a ∈ lower, ∀ b ∈ upper, R a b := by
+  simp [rowsKnuthReadingWord_def, pairwise_flatten, pairwise_reverse]
+
 /-- Reading words commute with relabelling the entries. -/
 @[simp]
 theorem rowsKnuthReadingWord_map (f : α → β) (rows : List (List α)) :

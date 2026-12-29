@@ -45,6 +45,8 @@ reverse row insertion from that cell (`TauCeti.reverseRowInsert`) undoes the las
   tableaux are the bottom and the top letters of the array.
 * `TauCeti.isTableauRows_robinsonSchenstedKnuth_snd`: the recording tableau of a two-line array is
   semistandard.
+* `TauCeti.getLast?_getD_robinsonSchenstedKnuth_snd`: the row of the last new cell is the highest
+  row of the recording tableau that ends in the last top letter.
 * `TauCeti.robinsonSchenstedKnuth_injOn` and `TauCeti.exists_robinsonSchenstedKnuth_eq_iff`: the
   correspondence is injective on two-line arrays, and its image consists of the pairs of
   semistandard tableaux of the same shape.
@@ -309,7 +311,7 @@ theorem isTableauRows_robinsonSchenstedKnuth_snd {ws : List (α × β)}
 
 /-- The last top letter of a two-line array is the entry recorded at the end of the row of the
 last new cell, and no higher row of the recording tableau ends in it. -/
-private theorem getLast?_getD_robinsonSchenstedKnuth_snd (ws : List (α × β)) (a : α) (b : β)
+theorem getLast?_getD_robinsonSchenstedKnuth_snd (ws : List (α × β)) (a : α) (b : β)
     (h : ((ws ++ [(a, b)]).map toLex).SortedLE) :
     ((robinsonSchenstedKnuth (ws ++ [(a, b)])).2.getD
         (rowInsertIndex b (robinsonSchenstedKnuth ws).1) []).getLast? = some a ∧
