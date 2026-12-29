@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.LinearAlgebra.Matrix.RowCol
-import Mathlib.Analysis.MeanInequalitiesPow
+import TauCeti.Analysis.MeanInequalities.Pow
 
 /-!
 # Poincaré constants of a finite Markov chain for maps into a metric space
@@ -100,7 +100,7 @@ theorem distPow_le_two_rpow_mul_add {X : Type*} [PseudoMetricSpace X] {p : ℝ} 
     (a b c : X) : distPow X p a c ≤ 2 ^ (p - 1) * (distPow X p a b + distPow X p b c) := by
   simp only [distPow_apply]
   refine (Real.rpow_le_rpow dist_nonneg (dist_triangle a b c) (by positivity)).trans ?_
-  exact_mod_cast NNReal.rpow_add_le_mul_rpow_add_rpow (nnDist a b) (nnDist b c) hp
+  exact Real.rpow_add_le_mul_rpow_add_rpow dist_nonneg dist_nonneg hp
 
 variable {V X Y : Type*} [Fintype V]
 

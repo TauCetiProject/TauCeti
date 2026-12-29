@@ -78,7 +78,7 @@ theorem IsPathFlow.kernelEnergy_distPow_le (hν : IsPathFlow κ π κ' π' ν) {
       B * κ.transitionMatrix.kernelEnergy (fun x => π.real {x}) (distPow X p) f f := by
   simpa only [Matrix.kernelEnergy_def, transitionMatrix_apply] using
     hν.sum_conductance_mul_le_of_weightedEdgeLoad_le (F := fun x y => distPow X p (f x) (f y))
-      (fun _ _ => distPow_nonneg _ _ _) (fun _ => distPow_self (by positivity) _)
+      (fun _ _ => distPow_nonneg _ _ _)
       (fun x y l hx hy => by
         simpa only [distPow_apply] using
           l.dist_rpow_le_length_consecutivePairs_rpow_mul_sum f hx hy hp) hB

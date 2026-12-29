@@ -99,7 +99,7 @@ theorem pairEnergy_prod_le {π₁ : V₁ → ℝ} {π₂ : V₂ → ℝ} (h₁ :
 /-- The mean energy of the slices `F (·, w)` in terms of the slices `F (i, ·)` and of the energy of
 `F` along `e`, when the steps of `e` in the first coordinate satisfy a Poincaré inequality. -/
 private theorem sum_mul_pairEnergy_le_mul_add {I W X : Type*} [Fintype I] [Fintype W]
-    [PseudoMetricSpace X] {u v K : ℝ} (hu : 0 ≤ u) (hv : 0 ≤ v)
+    [PseudoMetricSpace X] {u v K : ℝ} (hu : 0 ≤ u)
     (hv' : ∑ _w : W, v = 1) (hK : 0 ≤ K) {e : Equiv.Perm (I × W)}
     (he : ∀ A : I → X, pairEnergy (fun _ => u) (distPow X 2) A A ≤
       K * ∑ x : I × W, u * v * distPow X 2 (A x.1) (A (e x).1)) (F : I × W → X) :
@@ -107,6 +107,9 @@ private theorem sum_mul_pairEnergy_le_mul_add {I W X : Type*} [Fintype I] [Finty
       K * (6 * ∑ i, u * pairEnergy (fun _ => v) (distPow X 2) (fun w => F (i, w))
           (fun w => F (i, w)) +
         4 * ∑ x : I × W, u * v * distPow X 2 (F x) (F (e x))) := by
+  have hv : 0 ≤ v := by
+    by_contra! h
+    linarith [Finset.sum_nonpos fun (_ : W) (_ : _ ∈ Finset.univ) => h.le]
   have htri (a b c : X) : distPow X 2 a c ≤ 2 * (distPow X 2 a b + distPow X 2 b c) := by
     simpa [show (2 : ℝ) - 1 = 1 by norm_num] using
       distPow_le_two_rpow_mul_add one_le_two a b c
@@ -357,7 +360,7 @@ theorem pairEnergy_le_mul_kernelEnergy_one_kronecker_add_permMatrix {I W X : Typ
     Finset.sum_nonneg fun x _ => mul_nonneg (mul_nonneg hu hv) (distPow_nonneg _ _ _)
   have h2 : (2 : ℝ) ^ ((2 : ℝ) - 1) = 2 := by norm_num
   have hprod := pairEnergy_prod_le (fun _ => hu) hI (fun _ => hv) hW one_le_two F
-  have hslice := sum_mul_pairEnergy_le_mul_add hu hv hW hK he F
+  have hslice := sum_mul_pairEnergy_le_mul_add hu hW hK he F
   have htwo : ∑ i, u * pairEnergy (fun _ => v) (distPow X 2) (fun w => F (i, w))
       (fun w => F (i, w)) ≤ 2 * (E τ + E σ) := by
     rw [← Finset.sum_add_distrib, Finset.mul_sum]
