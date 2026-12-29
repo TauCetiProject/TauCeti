@@ -302,9 +302,9 @@ theorem abelianDeformationHomotopySection_eq_add_smul_sub (t : ℝ) :
     _root_.map_smul, map_sub, twoVectorEval_apply,
     abelianDeformationHomotopySection_apply_eq_deformationTargetEval, hT]
 
-/-- **`T₁ - T` has order zero**: it is the action of a bundle map. -/
-theorem abelianDeformationHomotopySection_one_sub_mem_differentialOperators_zero :
-    s.abelianDeformationHomotopySection o hQ b hs hso hjo 1 -
+/-- **`T_t - T` has order zero**: it is the action of a bundle map. -/
+theorem abelianDeformationHomotopySection_sub_mem_differentialOperators_zero (t : ℝ) :
+    s.abelianDeformationHomotopySection o hQ b hs hso hjo t -
         s.abelianDeformationSection o hQ b hs ∈
       differentialOperators ℝ C^∞⟮I, M; ℝ⟯ Γ¹ Γ(ℝ⊕Λ⁺) 0 := by
   have h := comp_mem_differentialOperators (m := 0) (k := 0)
@@ -312,19 +312,10 @@ theorem abelianDeformationHomotopySection_one_sub_mem_differentialOperators_zero
       ).toLinearMap.restrictScalars_mem_differentialOperators_zero)
     (comp_mem_differentialOperators (m := 0) (k := 0)
       (SeibergWitten.deformationTargetRescaleSection_mem_differentialOperators_zero oM)
-      (SeibergWitten.deformationHomotopySection_sub_mem_differentialOperators_zero oM j hjo 1))
+      (SeibergWitten.deformationHomotopySection_sub_mem_differentialOperators_zero oM j hjo t))
   rw [← s.abelianDeformationHomotopySection_zero hs hso hjo]
   simpa only [abelianDeformationHomotopySection, LinearMap.comp_sub,
     SeibergWitten.deformationHomotopySection_zero] using h
-
-/-- `T_t - T` has order zero. -/
-theorem abelianDeformationHomotopySection_sub_mem_differentialOperators_zero (t : ℝ) :
-    s.abelianDeformationHomotopySection o hQ b hs hso hjo t -
-        s.abelianDeformationSection o hQ b hs ∈
-      differentialOperators ℝ C^∞⟮I, M; ℝ⟯ Γ¹ Γ(ℝ⊕Λ⁺) 0 := by
-  rw [abelianDeformationHomotopySection_eq_add_smul_sub, add_sub_cancel_left]
-  exact Submodule.smul_mem _ t
-    (s.abelianDeformationHomotopySection_one_sub_mem_differentialOperators_zero hs hso hjo)
 
 /-- `T_t` has order one. -/
 theorem abelianDeformationHomotopySection_mem_differentialOperators_one (t : ℝ) :
