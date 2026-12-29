@@ -79,10 +79,11 @@ theorem addCommGrpCat_exists_homologyπ_eq (hc : ∀ j, ∃ i, c.Rel i j) {i j :
   refine ⟨z + ((homotopyCofiber φ).toCycles k i).hom ((inlX φ i k hk).hom a), ?_, ?_⟩
   · rw [map_add, ← AddCommGrpCat.comp_apply _ ((homotopyCofiber φ).homologyπ i),
       toCycles_comp_homologyπ, AddCommGrpCat.zero_apply, add_zero]
-  · rw [map_add, map_add, addCommGrpCat_iCycles_toCycles_apply,
-      addCommGrpCat_d_fstX_apply φ hk hij, ← AddCommGrpCat.comp_apply _ (fstX φ k i hk), inlX_fstX,
-      AddCommGrpCat.id_apply, ha, map_sub, ← AddCommGrpCat.comp_apply _ (K.iCycles j), liftCycles_i,
-      AddCommGrpCat.comp_apply]
+  · have h₁ := congr(($(inlX_fstX φ i k hk)).hom a)
+    rw [AddCommGrpCat.comp_apply, AddCommGrpCat.id_apply] at h₁
+    simp only [map_add, map_sub, addCommGrpCat_iCycles_toCycles_apply,
+      addCommGrpCat_d_fstX_apply φ hk hij, h₁, ha]
+    rw [← AddCommGrpCat.comp_apply _ (K.iCycles j), liftCycles_i, AddCommGrpCat.comp_apply]
     abel
 
 /-- **Cycles of the mapping cone with given coordinates.** A cycle `x` of `K` and an element `y` of

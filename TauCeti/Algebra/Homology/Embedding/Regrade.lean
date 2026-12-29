@@ -465,14 +465,16 @@ the cochain complex with the same terms is. -/
 theorem nonempty_homotopy_id_zero_restriction_iff (K : ChainComplex C ℤ) :
     Nonempty (Homotopy (𝟙 (K.restriction (embeddingUpIntDownIntSub n))) 0) ↔
       Nonempty (Homotopy (𝟙 K) 0) := by
-  -- A complex is contractible if and only if its zero endomorphism is a homotopy equivalence.
-  have h {ι : Type} {c : ComplexShape ι} (L : HomologicalComplex C c) :
-      Nonempty (Homotopy (𝟙 L) 0) ↔ homotopyEquivalences C c (0 : L ⟶ L) :=
-    ⟨fun ⟨h⟩ ↦ ⟨⟨0, 0, (Homotopy.ofEq (by simp)).trans h.symm,
-      (Homotopy.ofEq (by simp)).trans h.symm⟩, rfl⟩,
-      fun ⟨e, he⟩ ↦ ⟨e.homotopyHomInvId.symm.trans (.ofEq (by simp [he]))⟩⟩
-  have h₀ : restrictionMap (0 : K ⟶ K) (embeddingUpIntDownIntSub n) = 0 := by ext; simp
-  rw [h, h, ← homotopyEquivalences_restrictionMap_iff n, h₀]
+  refine ⟨fun ⟨h⟩ ↦ ?_, fun ⟨h⟩ ↦ ⟨(Homotopy.ofEq (restrictionMap_id _ _).symm).trans
+    ((h.restriction _).trans (.ofEq (by ext; simp)))⟩⟩
+  -- Regrading back gives `K`, up to the unit of the equivalence of categories.
+  let e : K ≅ (K.restriction (embeddingUpIntDownIntSub n)).restriction (embeddingDownUpSub ℤ n) :=
+    (regradeEquivalence C n).unitIso.app K
+  have h₀ {L L' : CochainComplex C ℤ} :
+      restrictionMap (0 : L ⟶ L') (embeddingDownUpSub ℤ n) = 0 := by ext; simp
+  exact ⟨(Homotopy.ofEq (by simp)).trans
+    ((((h.restriction (embeddingDownUpSub ℤ n)).compRight e.inv).compLeft e.hom).trans
+      (.ofEq (by simp [h₀])))⟩
 
 end Preadditive
 

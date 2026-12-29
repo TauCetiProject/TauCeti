@@ -64,6 +64,7 @@ private theorem exists_distinguished_mappingCone :
       (g : (quotient C _).obj (mappingCone φ.τ₂) ⟶ (quotient C _).obj (mappingCone φ.τ₃))
       (h : (quotient C _).obj (mappingCone φ.τ₃) ⟶
         ((quotient C _).obj (mappingCone φ.τ₁))⟦(1 : ℤ)⟧), Triangle.mk f g h ∈ distTriang _ :=
+  -- `mappingCone` is `homotopyCofiber` by definition, so these are the terms of `mapShortComplex`.
   ⟨_, _, _, trianglehOfDegreewiseSplit_distinguished _ fun n ↦
     homotopyCofiber.mapShortComplexSplitting (fun j ↦ ⟨j - 1, by simp⟩) φ (by simp) (σ₁ _) (σ₂ n)⟩
 

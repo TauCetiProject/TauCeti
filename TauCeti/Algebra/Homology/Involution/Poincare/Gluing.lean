@@ -317,6 +317,7 @@ private lemma exists_quotient_of_retraction {X B W : ChainComplex (ModuleCat.{v}
     ∃ (E : ChainComplex (ModuleCat.{v} R) ℤ) (π : W ⟶ E) (w : (antidiag X B ≫ f) ≫ π = 0)
       (_ : ∀ i, ((ShortComplex.mk _ π w).map (eval _ _ i)).Splitting) (h : X ⊞ B ⟶ E),
       foldMap X B ≫ h = f ≫ π := by
+  -- `ShortComplex.cokernelSequence i` is by definition the sequence of `i` and `cokernel.π i`.
   exact ⟨_, _, cokernel.condition _, cokernelSequenceSplitting _ r hr,
     (antidiagSplitting X B).s ≫ f ≫ cokernel.π _,
     (antidiagSplitting X B).g_s_comp_eq_of_f_comp_eq_zero _
@@ -362,10 +363,18 @@ private lemma pairingComplexMap_foldMap_boundaryChain :
         ((((J.pairingComplex _ _).homotopyFixedPointsπ (J.pairingTranspose _ _)
           (J.pairingTranspose_comp_pairingTranspose _ _)).f n).hom β) := by
   refine pairingComplex_X_ext fun a b h x y ↦ ?_
-  have hD {K : ChainComplex (ModuleCat.{v} R) ℤ} (ψ : K ⟶ X ⊞ (B ⊞ B)) :
-      ((J.formDualComplexMap ψ).f a).hom (((J.formDualComplexMap biprod.snd ≫
-        J.formDualComplexMap (foldMap _ _)).f a).hom x) =
-          ((J.formDualComplexMap (ψ ≫ foldMap _ _ ≫ biprod.snd)).f a).hom x := by
+  have hT {K : ChainComplex (ModuleCat.{v} R) ℤ} (ψ : K ⟶ X ⊞ (B ⊞ B))
+      (φ : (J.symmetricPairingComplex (J.formDualComplex K)).X n)
+      (y : (J.formDualComplex (X ⊞ (B ⊞ B))).X b) :
+      (((J.pairingComplex _ _).homotopyFixedPointsπ (J.pairingTranspose _ _)
+        (J.pairingTranspose_comp_pairingTranspose _ _)).f n).hom
+          (((J.symmetricPairingComplexMap (J.formDualComplexMap ψ)).f n).hom φ) a b ⟨h⟩
+            (((J.formDualComplexMap biprod.snd ≫ J.formDualComplexMap (foldMap _ _)).f a).hom x) y =
+        (((J.pairingComplex _ _).homotopyFixedPointsπ (J.pairingTranspose _ _)
+          (J.pairingTranspose_comp_pairingTranspose _ _)).f n).hom φ a b ⟨h⟩
+            (((J.formDualComplexMap (ψ ≫ foldMap _ _ ≫ biprod.snd)).f a).hom x)
+              (((J.formDualComplexMap ψ).f b).hom y) := by
+    rw [homotopyFixedPointsπ_f_symmetricPairingComplexMap_f_apply]
     simp [formDualComplexMap_comp]
   have h₁ : biprod.inl ≫ foldMap X B ≫ biprod.snd = 0 := by simp [foldMap]
   have h₂ : (biprod.inl ≫ biprod.inr) ≫ foldMap X B ≫ biprod.snd = 𝟙 _ := by simp [foldMap]
@@ -375,9 +384,7 @@ private lemma pairingComplexMap_foldMap_boundaryChain :
   simp only [boundaryChain, map_add, map_sub]
   rw [pairingComplex_X_add_apply, pairingComplex_X_sub_apply]
   simp only [LinearMap.add_apply, LinearMap.sub_apply, _root_.add_apply, _root_.sub_apply]
-  rw [homotopyFixedPointsπ_f_symmetricPairingComplexMap_f_apply,
-    homotopyFixedPointsπ_f_symmetricPairingComplexMap_f_apply,
-    homotopyFixedPointsπ_f_symmetricPairingComplexMap_f_apply, hD, hD, hD, h₁, h₂, h₃, h₄]
+  rw [hT, hT, hT, h₁, h₂, h₃, h₄]
   simp
 
 variable (φ : (J.symmetricPairingComplex (J.formDualComplex X)).cycles n)
@@ -483,6 +490,7 @@ theorem exists_boundary_eq_of_orthogonalSum_orthogonalSum_neg_self (P : J.Symmet
     (hφ : (homologyMap (J.symmetricPairingComplexMap (J.formDualComplexMap φ)) n).hom
       (X.orthogonalSum (B.orthogonalSum (-B))).form = P.boundary.form) :
     ∃ P' : J.SymmetricPoincarePair n, P'.boundary = X := by
+  -- Negation does not change the underlying complex, so `C` is `X ⊞ (B ⊞ B)` by definition.
   let C := (X.orthogonalSum (B.orthogonalSum (-B))).complex
   have hCf : ∀ i, Module.Finite R (C.X i) := (X.orthogonalSum (B.orthogonalSum (-B))).finite
   have hCp : ∀ i, Module.Projective R (C.X i) :=
