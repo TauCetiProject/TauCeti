@@ -61,15 +61,21 @@ bi-`T`-invariant function is one of the `D^l_{00}`, and so is every continuous `
 
 Convolution is Tau Ceti's `MeasureTheory.mconvolution`, `(f ⋆ₘ[μ] h) x = ∫ y, f y * h (y⁻¹ * x) ∂μ`.
 Commutativity is the general criterion
-`MeasureTheory.mconvolution_comm_of_forall_inv_mem_doubleCoset` for the inversion. The
-eigenfunction property comes from the general theory of spherical functions
-(`Subgroup.IsSphericalFunction.mconvolution_eq_smul`), applied to the normalized Haar measure of
-the torus, which is the image of `(2π)⁻¹ dt` on `(0, 2π]` under `t ↦ torusExp t`; for it the
-functional equation above is the defining identity of a spherical function, and
-`Subgroup.isSphericalFunction_iff` derives bi-invariance from the functional equation. For the
-converse, convolution with `D^l_{00}` gives `c_l φ = (∫ φ conj D^l_{00}) D^l_{00}` by
-commutativity; if every coefficient `∫ φ conj D^l_{00}` vanished, `φ` would be orthogonal to
-every matrix element, by bi-invariance, and hence zero by the Plancherel formula.
+`MeasureTheory.mconvolution_comm_of_forall_inv_mem_doubleCoset` for inversion.
+
+For integrable left `T`-invariant `f`, expanding `D^l_{0m}(y⁻¹ * x)` by matrix multiplication
+and integrating against `f y` leaves only the weight-zero term by torus orthogonality.
+This gives the same eigenvalue for every entry of the weight-zero row.
+For the converse in the zonal characterization, convolution with `D^l_{00}` gives
+`c_l φ = (∫ φ conj D^l_{00}) D^l_{00}` by commutativity. If every coefficient
+`∫ φ conj D^l_{00}` vanished, `φ` would be orthogonal to every matrix element by
+bi-invariance, and hence zero by the Plancherel formula.
+
+For the functional equation, normalized Haar measure on the torus is the image of
+`(2π)⁻¹ dt` on `(0, 2π]` under `t ↦ torusExp t`. Thus `Subgroup.isSphericalFunction_iff`
+makes a continuous solution with `φ 1 = 1` spherical, and
+`Subgroup.IsSphericalFunction.mconvolution_eq_smul` gives the eigenfunction property for
+continuous left `T`-invariant inputs.
 
 ## References
 
@@ -253,7 +259,7 @@ theorem exists_eq_matrixElement_iff_mconvolution_eq_smul {φ : SU2 → ℂ} (hφ
   refine ⟨?_, fun H ↦ ?_⟩
   · rintro ⟨l, rfl⟩ f hf hfT
     exact ⟨_, mconvolution_matrixElement_eq_smul l ⟨l, by omega⟩
-      (hf.integrable_of_hasCompactSupport (.of_compactSpace _)) fun t ht g ↦ hfT.mul_left g ht⟩
+      hf.integrable_of_compactSpace fun t ht g ↦ hfT.mul_left g ht⟩
   -- convolving with `D^l_{00}` gives `c_l • φ = a_l • D^l_{00}`, with `a_l = ∫ φ conj D^l_{00}`
   have key (l : ℕ) : ∃ c : ℂ, c • φ =
       (∫ g, φ g * conj (matrixElement (2 * l) ⟨l, by omega⟩ ⟨l, by omega⟩ g) ∂haarProb SU2) •
@@ -262,8 +268,8 @@ theorem exists_eq_matrixElement_iff_mconvolution_eq_smul {φ : SU2 → ℂ} (hφ
       (biInvariant_matrixElement_two_mul_self l)
     refine ⟨c, ?_⟩
     rw [← hc, mconvolution_comm_of_biInvariant _ (biInvariant_matrixElement_two_mul_self l) hφT,
-      mconvolution_matrixElement_eq_smul l _ (hφ.integrable_of_hasCompactSupport
-        (.of_compactSpace _)) (fun t ht g ↦ hφT.mul_left g ht), Measure.sphericalTransform_def]
+      mconvolution_matrixElement_eq_smul l _ hφ.integrable_of_compactSpace
+        (fun t ht g ↦ hφT.mul_left g ht), Measure.sphericalTransform_def]
     simp only [matrixElement_inv]
   by_contra hne
   simp only [not_exists] at hne
