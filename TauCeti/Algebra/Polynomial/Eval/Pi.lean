@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Polynomial.Eval.Coeff
-import Mathlib.Algebra.Polynomial.Eval.Degree
 
 /-!
 # Polynomial evaluation over products
@@ -46,14 +45,3 @@ namespace Polynomial
       ((piEquiv R).apply_symm_apply p)
 
 end Polynomial
-
-/-- A submodule containing all powers of a function contains every polynomial in it. -/
-theorem Submodule.eval_comp_mem_of_pow_mem {R X : Type*} [Semiring R]
-    (M : Submodule R (X → R)) {f : X → R} (hf : ∀ n : ℕ, (fun x => f x ^ n) ∈ M)
-    (p : Polynomial R) : (fun x => p.eval (f x)) ∈ M := by
-  have hp : (fun x => p.eval (f x)) =
-      ∑ n ∈ Finset.range (p.natDegree + 1), p.coeff n • (fun x => f x ^ n) := by
-    funext x
-    simp only [Polynomial.eval_eq_sum_range, Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
-  rw [hp]
-  exact M.sum_smul_mem _ fun n _ => hf n

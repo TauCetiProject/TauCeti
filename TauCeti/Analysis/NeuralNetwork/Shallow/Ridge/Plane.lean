@@ -9,7 +9,7 @@ public import TauCeti.Analysis.NeuralNetwork.Shallow.Ridge.Basic
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 import TauCeti.Algebra.BigOperators.Finset.Powerset
 import TauCeti.Algebra.MvPolynomial.Fin.Two
-import TauCeti.Algebra.Polynomial.Eval.Pi
+import TauCeti.Algebra.Polynomial.Eval.Mem
 import TauCeti.Analysis.LocallyConvex.SeparatingDual
 import TauCeti.Analysis.MvPolynomial.InnerProductSpace
 import TauCeti.Topology.ContinuousMap.CompactConvergence.Polynomial
@@ -77,7 +77,8 @@ theorem _root_.OrthonormalBasis.denseOnCompacts_ridgeSpan_of_forall_eval_eq_zero
       comp_mem_closureOnCompacts (e := fun x : E => ⟪c, x⟫) (by fun_prop) ?_
         (denseOnCompacts_polynomial_eval.mem_closureOnCompacts hh)
     rintro _ ⟨p, rfl⟩
-    exact (ridgeSpan Ω).eval_comp_mem_of_pow_mem (f := fun x => ⟪c, x⟫) (hpow c) p
+    exact (ridgeSpan Ω).eval_comp_mem_of_pow_mem (f := fun x => ⟪c, x⟫) p fun n _ =>
+      hpow c n
   exact denseOnCompacts_span_ridge.of_approx <| by
     simpa only [Submodule.coe_closureOnCompacts] using SetLike.coe_subset_coe.mpr hle
 
