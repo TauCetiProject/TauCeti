@@ -41,8 +41,9 @@ For a compact group and the value `0`, Sjamaar and Lerman prove that the pieces 
 manifolds (Theorem 2.1), that the bracket of two smooth functions is smooth (Proposition 3.1) and
 that the decomposition is a stratification (Theorem 6.11). For a proper action and a locally closed
 coadjoint orbit, Bates and Lerman prove that the reduced space is a locally finite union of
-symplectic manifolds whose inclusions are Poisson maps (Theorem 7), and that near each point it is
-isomorphic to the reduced space at `0` of the symplectic slice (Theorem 15).
+symplectic manifolds whose inclusions are Poisson maps (Theorem 7), and that a neighborhood of each
+point is isomorphic to a neighborhood of the image of the origin in the reduced space at `0` of the
+symplectic slice (Theorem 15).
 
 **Proof.** `X` is Hausdorff since `G` acts properly on `μ⁻¹(O)`. It is σ-compact, as a
 continuous image of the closed level `μ⁻¹(c)` of the σ-compact manifold `M`, and locally compact,
