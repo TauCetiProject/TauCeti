@@ -50,7 +50,9 @@ diagrams. This file develops the structure these functors form:
   functor is equivariant is an equivalence of categories with an action;
 * `MonoidalCategory.MonoidalLeftAction.actionRightLeftLinear`: the functor `c ↦ c ⊙ₗ m` is
   left-linear, with the action associators as lineators; for the action of a monoidal category on
-  itself this is `MonoidalCategory.tensorRightLeftLinear`, making `tensorRight X` left-linear.
+  itself this is `MonoidalCategory.tensorRightLeftLinear`, making `tensorRight X` left-linear;
+  for these lineators the natural isomorphisms `rightUnitorNatIso C` and `tensorRightTensor X Y`
+  are left-linear.
 
 The right-linear identity and composition instances are the right-action counterparts of
 the corresponding `LaxLeftLinear`, `OplaxLeftLinear` and `LeftLinear` instances in this module.
@@ -857,6 +859,27 @@ theorem tensorRight_μₗ (X c m : C) : μₗ (tensorRight X) c m = (α_ c m X).
 
 @[simp]
 theorem tensorRight_δₗ (X c m : C) : δₗ (tensorRight X) c m = (α_ c m X).hom := (rfl)
+
+/-- The right unitors `m ⊗ 𝟙_ C ≅ m` commute with the lineators of `tensorRightLeftLinear`: the
+natural isomorphism `rightUnitorNatIso C : tensorRight (𝟙_ C) ≅ 𝟭 C` is left-linear. -/
+instance rightUnitorNatIso_hom_isLeftLinear :
+    NatTrans.IsLeftLinear (rightUnitorNatIso C).hom C where
+  μₗ_comp_app c m := by
+    -- For the action of `C` on itself, `⊙ₗ` is `⊗` and `⊴ₗ` is `◁` by definition.
+    change (α_ c m (𝟙_ C)).inv ≫ (ρ_ (c ⊗ m)).hom = c ◁ (ρ_ m).hom ≫ 𝟙 (c ⊗ m)
+    simp
+
+/-- The associators `(m ⊗ X) ⊗ Y ≅ m ⊗ (X ⊗ Y)` commute with the lineators of
+`tensorRightLeftLinear` and of its composites: the natural isomorphism
+`tensorRightTensor X Y : tensorRight (X ⊗ Y) ≅ tensorRight X ⋙ tensorRight Y` is left-linear. -/
+instance tensorRightTensor_hom_isLeftLinear (X Y : C) :
+    NatTrans.IsLeftLinear (tensorRightTensor X Y).hom C where
+  μₗ_comp_app c m := by
+    -- For the action of `C` on itself, `⊙ₗ` is `⊗`, `⊴ₗ` is `◁`, and `tensorRight Y` maps `f`
+    -- to `f ▷ Y`, all by definition.
+    change (α_ c m (X ⊗ Y)).inv ≫ (α_ (c ⊗ m) X Y).inv =
+      c ◁ (α_ m X Y).inv ≫ (α_ c (m ⊗ X) Y).inv ≫ (α_ c m X).inv ▷ Y
+    exact pentagon_inv.symm
 
 section SelfAction
 

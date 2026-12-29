@@ -395,12 +395,6 @@ theorem ofCenterForgetIso_hom_app (X : Center C) :
 theorem ofCenterForgetIso_inv_app (X : Center C) :
     (ofCenterForgetIso (C := C)).inv.app X = 𝟙 _ := (rfl)
 
-theorem ofCenterForgetIso_hom_app_app (X : Center C) (m : C) :
-    ((ofCenterForgetIso (C := C)).hom.app X).app m = 𝟙 (m ⊗ X.1) := (rfl)
-
-theorem ofCenterForgetIso_inv_app_app (X : Center C) (m : C) :
-    ((ofCenterForgetIso (C := C)).inv.app X).app m = 𝟙 (m ⊗ X.1) := (rfl)
-
 variable (C) in
 /-- The unit of `TauCeti.RegularBimoduleFunctor.centerEquivalence`: an object `Z` of the centre
 is isomorphic to `𝟙 ⊗ Z` with the half-braiding recovered from `tensorRight Z`, by the inverse of

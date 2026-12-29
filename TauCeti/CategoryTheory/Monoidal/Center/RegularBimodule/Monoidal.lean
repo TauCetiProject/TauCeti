@@ -314,28 +314,15 @@ theorem monoidal_rightUnitor_inv (F : RegularBimoduleFunctor C) :
   change (rightUnitor F).inv.hom = _
   simp [rightUnitor]
 
-/-- The existing natural comparison commutes with the regular left lineators. -/
-private instance ofCenterUnitIso_leftLinear :
-    NatTrans.IsLeftLinear (F₁ := (𝟙_ (RegularBimoduleFunctor C)).toFunctor)
-      (F₂ := ((ofCenter C).obj (𝟙_ (Center C))).toFunctor)
-      (rightUnitorNatIso C).symm.hom C :=
-    { μₗ_comp_app := by
-        intro c m
-        -- Expose the copied monoidal-structure projection under the inducing functor.
-        -- The regular action and lifted natural-isomorphism wrappers are definitionally equal.
-        change μₗ (Functor.id C) c m ≫ (ρ_ (c ⊗ m)).inv =
-          c ◁ (ρ_ m).inv ≫ μₗ (tensorRight (𝟙_ C)) c m
-        simp only [Functor.LaxLeftLinear.id_μₗ, tensorRight_μₗ]
-        dsimp only [selfLeftAction_actionObj, selfLeftAction_actionHomRight]
-        simp }
-
 /-- The unit comparison for tensoring on the right, lifted to bimodule endofunctors. -/
 noncomputable def ofCenterUnitIso :
     𝟙_ (RegularBimoduleFunctor C) ≅ (ofCenter C).obj (𝟙_ (Center C)) :=
   let e : (𝟙_ (RegularBimoduleFunctor C)).toFunctor ≅
       ((ofCenter C).obj (𝟙_ (Center C))).toFunctor := (rightUnitorNatIso C).symm
+  -- The general instance is stated for the canonical lineators of `𝟭 C` and `tensorRight`,
+  -- with which those of these two bimodule endofunctors agree definitionally.
   @isoMk C _ _ _ _ e
-    (by exact ofCenterUnitIso_leftLinear (C := C)) (by
+    (by exact inferInstanceAs (NatTrans.IsLeftLinear (rightUnitorNatIso C).inv C)) (by
     intro m d
     -- Expose only the regular-action and natural-isomorphism projections for the lineator law.
     change μᵣ (Functor.id C) m d ≫ (ρ_ (m ⊗ d)).inv =
@@ -348,31 +335,15 @@ noncomputable def ofCenterUnitIso :
     dsimp only [selfRightAction_actionObj, Functor.flip_obj_obj, curriedTensor_obj_obj]
     monoidal)
 
-/-- The existing natural comparison commutes with the regular left lineators. -/
-private instance ofCenterTensorIso_leftLinear (X Y : Center C) :
-    NatTrans.IsLeftLinear (F₁ := ((ofCenter C).obj X ⊗ (ofCenter C).obj Y).toFunctor)
-      (F₂ := ((ofCenter C).obj (X ⊗ Y)).toFunctor)
-      (tensorRightTensor X.1 Y.1).symm.hom C :=
-    { μₗ_comp_app := by
-        intro c m
-        -- Expose the copied monoidal-structure projection under the inducing functor.
-        -- The regular action and lifted natural-isomorphism wrappers are definitionally equal.
-        change μₗ (tensorRight X.1 ⋙ tensorRight Y.1) c m ≫
-          (α_ (c ⊗ m) X.1 Y.1).hom =
-            c ◁ (α_ m X.1 Y.1).hom ≫ μₗ (tensorRight (X.1 ⊗ Y.1)) c m
-        simp only [Functor.LaxLeftLinear.comp_μₗ, Functor.comp_obj, tensorRight_μₗ]
-        dsimp only [selfLeftAction_actionObj, selfLeftAction_actionHomRight,
-          Functor.flip_obj_obj, curriedTensor_obj_obj, Functor.flip_obj_map,
-          curriedTensor_map_app]
-        simp }
-
 /-- The tensor comparison for tensoring on the right, lifted to bimodule endofunctors. -/
 noncomputable def ofCenterTensorIso (X Y : Center C) :
     (ofCenter C).obj X ⊗ (ofCenter C).obj Y ≅ (ofCenter C).obj (X ⊗ Y) :=
   let e : ((ofCenter C).obj X ⊗ (ofCenter C).obj Y).toFunctor ≅
       ((ofCenter C).obj (X ⊗ Y)).toFunctor := (tensorRightTensor X.1 Y.1).symm
+  -- The general instance is stated for the canonical lineators of `tensorRight` and its
+  -- composites, with which those of these two bimodule endofunctors agree definitionally.
   @isoMk C _ _ _ _ e
-    (by exact ofCenterTensorIso_leftLinear X Y) (by
+    (by exact inferInstanceAs (NatTrans.IsLeftLinear (tensorRightTensor X.1 Y.1).inv C)) (by
     intro m d
     -- Expose only the regular-action and natural-isomorphism projections for the lineator law.
     change μᵣ ((ofCenter C).obj X ⊗ (ofCenter C).obj Y).toFunctor m d ≫
@@ -390,25 +361,29 @@ theorem ofCenterUnitIso_hom_hom :
     (ofCenterUnitIso (C := C)).hom.hom = (rightUnitorNatIso C).inv := by
   unfold ofCenterUnitIso
   exact @isoMk_hom_hom C _ _ (𝟙_ (RegularBimoduleFunctor C))
-    ((ofCenter C).obj (𝟙_ (Center C))) _ (ofCenterUnitIso_leftLinear (C := C)) _
+    ((ofCenter C).obj (𝟙_ (Center C))) _
+    (inferInstanceAs (NatTrans.IsLeftLinear (rightUnitorNatIso C).inv C)) _
 
 theorem ofCenterUnitIso_inv_hom :
     (ofCenterUnitIso (C := C)).inv.hom = (rightUnitorNatIso C).hom := by
   unfold ofCenterUnitIso
   exact @isoMk_inv_hom C _ _ (𝟙_ (RegularBimoduleFunctor C))
-    ((ofCenter C).obj (𝟙_ (Center C))) _ (ofCenterUnitIso_leftLinear (C := C)) _
+    ((ofCenter C).obj (𝟙_ (Center C))) _
+    (inferInstanceAs (NatTrans.IsLeftLinear (rightUnitorNatIso C).inv C)) _
 
 theorem ofCenterTensorIso_hom_hom (X Y : Center C) :
     (ofCenterTensorIso X Y).hom.hom = (tensorRightTensor X.1 Y.1).inv := by
   unfold ofCenterTensorIso
   exact @isoMk_hom_hom C _ _ ((ofCenter C).obj X ⊗ (ofCenter C).obj Y)
-    ((ofCenter C).obj (X ⊗ Y)) _ (ofCenterTensorIso_leftLinear X Y) _
+    ((ofCenter C).obj (X ⊗ Y)) _
+    (inferInstanceAs (NatTrans.IsLeftLinear (tensorRightTensor X.1 Y.1).inv C)) _
 
 theorem ofCenterTensorIso_inv_hom (X Y : Center C) :
     (ofCenterTensorIso X Y).inv.hom = (tensorRightTensor X.1 Y.1).hom := by
   unfold ofCenterTensorIso
   exact @isoMk_inv_hom C _ _ ((ofCenter C).obj X ⊗ (ofCenter C).obj Y)
-    ((ofCenter C).obj (X ⊗ Y)) _ (ofCenterTensorIso_leftLinear X Y) _
+    ((ofCenter C).obj (X ⊗ Y)) _
+    (inferInstanceAs (NatTrans.IsLeftLinear (tensorRightTensor X.1 Y.1).inv C)) _
 
 @[simp]
 theorem ofCenterUnitIso_hom_hom_app (m : C) :
