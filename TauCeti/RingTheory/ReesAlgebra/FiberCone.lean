@@ -283,17 +283,10 @@ theorem aeval_fiberConeDegreeOne_map_residue_eq_zero_iff {ι : Type*} (x : ι �
   -- In the Rees algebra, substituting the monomials `xᵢ t` in `F` gives `F(x) t ^ ν`.
   have hRees : (MvPolynomial.aeval (fun i ↦ reesAlgebra.monomialDegreeOne (x i).property) F :
       reesAlgebra I).val = monomial ν (F.eval fun i ↦ (x i : R)) := by
-    have hx : (fun i ↦ (monomial 1 (x i : R))) =
-        (X : R[X]) • fun i ↦ algebraMap R R[X] (x i) := by
-      ext1 i
-      rw [Pi.smul_apply, ← C_mul_X_eq_monomial, smul_eq_mul, mul_comm, algebraMap_eq]
-    have haeval := MvPolynomial.aeval_algebraMap_apply R[X] (fun i ↦ (x i : R)) F
-    rw [Function.comp_def] at haeval
     rw [← Subalgebra.val_apply, MvPolynomial.comp_aeval_apply]
-    simp only [Subalgebra.val_apply, reesAlgebra.coe_monomialDegreeOne]
-    rw [hx, hF.aeval_smul_of_algebra, haeval,
-      algebraMap_eq, smul_eq_mul, mul_comm, C_mul_X_pow_eq_monomial,
-      MvPolynomial.aeval_eq_eval]
+    simpa only [Subalgebra.val_apply, reesAlgebra.coe_monomialDegreeOne, C_mul_X_eq_monomial,
+      C_mul_X_pow_eq_monomial, MvPolynomial.aeval_eq_eval] using
+      hF.aeval_C_mul_X fun i ↦ (x i : R)
   have hmk : MvPolynomial.aeval (fun i ↦ I.fiberConeDegreeOne (x i)) (F.map (residue R)) =
       Quotient.mk _ (MvPolynomial.aeval
         (fun i ↦ reesAlgebra.monomialDegreeOne (x i).property) F) := by
