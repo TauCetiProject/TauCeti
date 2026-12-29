@@ -7,7 +7,6 @@ module
 
 public import TauCeti.CategoryTheory.Bicategory.Functor.FilteredTwoColimit
 public import Mathlib.CategoryTheory.Linear.LinearFunctor
-public import Mathlib.CategoryTheory.Limits.Preserves.Finite
 import Mathlib.Algebra.Group.MinimalAxioms
 import Mathlib.Algebra.Module.MinimalAxioms
 import TauCeti.CategoryTheory.Bicategory.Functor.LocallyDiscrete.PushHom.Add
@@ -156,23 +155,6 @@ instance additive_ι (j : J) : (ι F j).Additive where
   map_add {U V f g} := by
     rw [ι_map_eq_homMk (f + g) (𝟙 j), Functor.map_add, homMk_add,
       ι_map_eq_homMk f (𝟙 j), ι_map_eq_homMk g (𝟙 j)]
-
-open Limits in
-/-- A finite family of objects can be moved to one stage, which supplies its product. -/
-instance hasFiniteProducts {I : Type u} [Category.{v} I] [IsFiltered I]
-    {G : LocallyDiscrete I ⥤ᵖ Cat.{v', u'}} [∀ i : I, HasFiniteProducts (G.obj (.mk i))]
-    [∀ i : I, PreservesFiniteProducts (ι G i)] :
-    HasFiniteProducts (FilteredTwoColimit G) where
-  out n := by
-    classical
-    constructor
-    intro K
-    let j (i : Fin n) := (K.obj ⟨i⟩).stage
-    obtain ⟨k, hk⟩ := IsFiltered.sup_objs_exists (Finset.univ.image j)
-    let a (i : Fin n) : j i ⟶ k := (hk (Finset.mem_image_of_mem j (Finset.mem_univ i))).some
-    let X (i : Fin n) := (G.map (a i).toLoc).toFunctor.obj (K.obj ⟨i⟩).obj
-    exact hasLimit_of_iso (F := Discrete.functor X ⋙ ι G k)
-      (Discrete.natIso (fun i ↦ (ιCompIso (F := G) (a i.as)).app (K.obj i).obj))
 
 variable (R : Type*) [Semiring R] [∀ j : J, Linear R (F.obj (.mk j))]
   [∀ {i j : J} (c : i ⟶ j), (F.map c.toLoc).toFunctor.Linear R]

@@ -7,8 +7,8 @@ module
 
 public import Mathlib.CategoryTheory.Abelian.Basic
 public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.AbelianImages
-public import Mathlib.CategoryTheory.Limits.Constructions.EpiMono
 public import Mathlib.CategoryTheory.Preadditive.LeftExact
+public import TauCeti.CategoryTheory.Bicategory.Functor.FilteredTwoColimit.Limits
 public import TauCeti.CategoryTheory.Bicategory.Functor.FilteredTwoColimit.Linear
 
 /-!
@@ -25,9 +25,9 @@ At that stage the image of the kernel is still a kernel, so the map factors ther
 Eventual cancellation gives uniqueness even for nonfaithful transitions.
 The dual argument treats cokernels. Neither argument assumes that the colimit is abelian.
 
-If the stages are abelian and the index category is nonempty, use a common stage
-for each finite product. Every arrow is isomorphic to an arrow from a stage.
-Its coimage-to-image comparison is therefore an isomorphism by exactness.
+If the index category is filtered, the stages are abelian and the transitions are exact,
+then the 2-colimit is abelian. To prove this, represent each arrow up to isomorphism at a stage
+and transport the coimage-to-image comparison along the exact stage functor.
 This comparison argument adapts Mathlib’s `CategoryTheory.abelianOfAdjunction`.
 -/
 
@@ -78,7 +78,8 @@ lemma preservesKernel_ι {X Y : F.obj (.mk j)} (f : X ⟶ Y) [HasKernel f]
   rw [Fork.ι_ofι] at hm
   rw [hm, homMk_pushHom]
 
-/-- A stage with finite limits maps left exactly into the colimit. -/
+/-- If a stage has finite limits and all outgoing transitions preserve them,
+its stage functor preserves finite limits. -/
 instance preservesFiniteLimits_ι
     [∀ {k : J} (a : j ⟶ k), PreservesFiniteLimits (F.map a.toLoc).toFunctor]
     [HasFiniteLimits (F.obj (.mk j))] :
@@ -121,7 +122,8 @@ lemma preservesCokernel_ι {X Y : F.obj (.mk j)} (f : X ⟶ Y) [HasCokernel f]
   rw [Cofork.π_ofπ] at hm
   rw [hm, homMk_pushHom]
 
-/-- A stage with finite colimits maps right exactly into the colimit. -/
+/-- If a stage has finite colimits and all outgoing transitions preserve them,
+its stage functor preserves finite colimits. -/
 instance preservesFiniteColimits_ι
     [∀ {k : J} (a : j ⟶ k), PreservesFiniteColimits (F.map a.toLoc).toFunctor]
     [HasFiniteColimits (F.obj (.mk j))] :
