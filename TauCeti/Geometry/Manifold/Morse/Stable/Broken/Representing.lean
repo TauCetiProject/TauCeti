@@ -16,6 +16,7 @@ import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.Relative.Totally
 import TauCeti.AlgebraicTopology.Singular.LocalHomology.Cubical.Coefficients
 import TauCeti.AlgebraicTopology.Singular.LocalHomology.Cubical.Prod
 import TauCeti.Data.Set.Prod
+import TauCeti.Geometry.Manifold.ModelTransport.Finrank
 import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Collar
 import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Corner.Chart
 import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Face.Basic
@@ -367,33 +368,42 @@ namespace IsMorseSmale
 
 section Representing
 
+universe u v
+
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  {M : Type} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M]
+  {M : Type u} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M]
   [CompactSpace M] [T2Space M]
-  {f : M → ℝ} {X : (x : M) → TangentSpace 𝓘(ℝ, E) x} {ι : Type} [Countable ι]
+  {f : M → ℝ} {X : (x : M) → TangentSpace 𝓘(ℝ, E) x} {ι : Type v} [Countable ι]
   {hX : IsAdaptedPseudoGradient f X} (h : hX.IsMorseSmale) (hf : IsMorse 𝓘(ℝ, E) f)
   {c : ι → ℝ} (hc : ∀ i (x : criticalPoints 𝓘(ℝ, E) f), c i ≠ f x)
   (hdense : ∀ x y : criticalPoints 𝓘(ℝ, E) f, Ioo (f y) (f x) ⊆ closure (range c))
 include h hf hc hdense
 
 /-- **Fundamental classes relative to the boundary**, for every pair of critical points. With
-coefficients in a commutative ring `k` whose only unit is `1`, such as `ZMod 2`, exactly one class
-of `H_{ind x - ind y - 1}(L(x, y), ∂L(x, y); k)` generates the local homology
+coefficients in a ring `k` whose only unit is `1`, such as `ZMod 2`, exactly one class of
+`H_{ind x - ind y - 1}(L(x, y), ∂L(x, y); k)` generates the local homology
 `H(L(x, y), L(x, y) ∖ {r}; k)` at every unbroken trajectory `r`, because the boundary is collared
 (`isCollared_morseBrokenTrajectorySpaceBoundary`). The degree is read as `0` when it is negative.
 When `k = ZMod 2` and no trajectory from `x` to `y` breaks, this is the mod `2` fundamental class of
-the closed manifold `L(x, y)`. -/
-theorem existsUnique_isFundamentalClassRel (k : Type) [CommRing k] [Subsingleton kˣ]
-    {x y : criticalPoints 𝓘(ℝ, E) f} :
+the closed manifold `L(x, y)`. The ring `k` need not be commutative, only Dedekind finite. -/
+theorem existsUnique_isFundamentalClassRel (k : Type (max u v)) [Ring k]
+    [IsDedekindFiniteMonoid k] [Subsingleton kˣ] {x y : criticalPoints 𝓘(ℝ, E) f} :
     ∃! μ : ((TopPair.ofSubset (X := TopCat.of (hX.morseBrokenTrajectorySpace c x y))
         (hX.morseBrokenTrajectorySpaceBoundary c x y)).cubicalChainComplex k).homology
         ((manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ) - manifoldMorseIndex 𝓘(ℝ, E) f y - 1).toNat,
       IsFundamentalClassRel μ := by
   have := h.compactSpace_morseBrokenTrajectorySpace hf hc x y
+  -- The unbroken trajectories are charted on `ℝ^(ind x - ind y - 1)`, here in the universe of
+  -- `L(x, y)`.
+  generalize hd : ((manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ) -
+    manifoldMorseIndex 𝓘(ℝ, E) f y - 1).toNat = d
   obtain ⟨C⟩ := h.nonempty_chartedSpace_compl_morseBrokenTrajectorySpaceBoundary hf hc hdense
-    (x := x) (y := y) (d := ((manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ) -
-      manifoldMorseIndex 𝓘(ℝ, E) f y - 1).toNat) fun _ ↦ by omega
-  exact TauCeti.existsUnique_isFundamentalClassRel k finrank_euclideanSpace_fin
+    (x := x) (y := y) (d := d) fun _ ↦ by omega
+  let := ChartedSpace.ofFinrankEq (𝕜 := ℝ) (E := EuclideanSpace ℝ (Fin d))
+    (E' := EuclideanSpace ℝ (ULift.{max u v} (Fin d)))
+    ↥(hX.morseBrokenTrajectorySpaceBoundary c x y)ᶜ
+    (by rw [finrank_euclideanSpace_ulift_fin, finrank_euclideanSpace_fin])
+  exact TauCeti.existsUnique_isFundamentalClassRel k (finrank_euclideanSpace_ulift_fin d)
     (IsOpen.isOpenEmbedding_subtypeVal
       (h.isClosed_morseBrokenTrajectorySpaceBoundary hf hc hdense x y).isOpen_compl)
     Subtype.range_coe
