@@ -90,7 +90,7 @@ theorem campbellMeasure_congr (h : N =ᵐ[P] N') : campbellMeasure P N = campbel
 theorem lintegral_campbellMeasure (hN : AEMeasurable N P) [SigmaFinite (intensity P N)]
     {g : X × Measure X → ℝ≥0∞} (hg : Measurable g) :
     ∫⁻ p, g p ∂campbellMeasure P N = ∫⁻ ω, ∫⁻ x, g (x, N ω) ∂N ω ∂P := by
-  rw [campbellMeasure, hN.lintegral_bind_map_prodMk hN hg]
+  rw [campbellMeasure, hN.lintegral_bind_map_prodMk hN hg.aemeasurable]
 
 /-- The Campbell measure of a rectangle `B × L` is `𝔼[N(B) 1{N ∈ L}]`, when the intensity is
 σ-finite. -/

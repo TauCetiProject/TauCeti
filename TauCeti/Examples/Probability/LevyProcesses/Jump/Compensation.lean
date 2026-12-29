@@ -17,12 +17,13 @@ import TauCeti.Topology.Instances.NNReal.UniformGrid
 The compensation formula `TauCeti.IsLevyProcess.lintegral_jumpPointMeasure_stopBefore` evaluated on
 two processes.
 
-* For the Poisson process of rate `r`, the mean number of jumps up to time `t` and the integral of
-  the Lévy measure `r δ₁` over `(0, t]` are both `r t`.
+* For the Poisson process of rate `r`, whose Lévy measure is `r δ₁`, the mean number of jumps up to
+  time `t` and the mass of `(0, t] × ℝ` for the compensator `ds ⊗ r δ₁` are both `r t`.
 * For Brownian motion both sides vanish, since the paths are continuous. The sum of the squares of
-  the increments along the uniform grid of `[a, b]` with `n` cells nevertheless tends to `b - a`. So
-  in the approximation of a sum `∑ f(ΔX_s)` over the jumps by sums of `f` over the increments along
-  grids (`IsCadlag.tendsto_sum_grid`), the condition that `f` vanishes near `0` cannot be dropped.
+  the increments along the uniform grid of `[a, b]` with `n` cells nevertheless tends to `b - a` in
+  probability as `n → ∞`. So in the pathwise approximation of a sum `∑ f(ΔX_s)` over the jumps by
+  sums of `f` over the increments along grids (`IsCadlag.tendsto_sum_grid`), the condition that `f`
+  vanishes near `0` cannot be dropped.
 
 ## References
 

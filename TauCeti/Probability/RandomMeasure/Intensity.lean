@@ -180,13 +180,13 @@ theorem _root_.AEMeasurable.map_prodMk {β : Type*} [MeasurableSpace β] {Y : Ω
 
 /-- Integration against the law of a point of `N` together with `Y`, for a random measure `N` with
 σ-finite intensity: `∫ g dC = 𝔼 ∫ g(x, Y) N(dx)` for the mixture `C` of `(N ω).map (x ↦ (x, Y ω))`
-and measurable `g ≥ 0`. For `Y = N` this is integration against the Campbell measure. -/
+and `g ≥ 0` almost everywhere measurable for `C`. For `Y = N` this is integration against the
+Campbell measure. -/
 theorem _root_.AEMeasurable.lintegral_bind_map_prodMk {β : Type*} [MeasurableSpace β] {Y : Ω → β}
     (hN : AEMeasurable N P) [SigmaFinite (intensity P N)] (hY : AEMeasurable Y P)
-    {g : X × β → ℝ≥0∞} (hg : Measurable g) :
-    ∫⁻ p, g p ∂P.bind (fun ω ↦ (N ω).map fun x ↦ (x, Y ω)) = ∫⁻ ω, ∫⁻ x, g (x, Y ω) ∂N ω ∂P := by
-  rw [lintegral_bind (hN.map_prodMk hY) hg.aemeasurable]
-  exact lintegral_congr fun ω ↦ lintegral_map hg measurable_prodMk_right
+    {g : X × β → ℝ≥0∞} (hg : AEMeasurable g (P.bind fun ω ↦ (N ω).map fun x ↦ (x, Y ω))) :
+    ∫⁻ p, g p ∂P.bind (fun ω ↦ (N ω).map fun x ↦ (x, Y ω)) = ∫⁻ ω, ∫⁻ x, g (x, Y ω) ∂N ω ∂P :=
+  lintegral_bind_map (hN.map_prodMk hY) (.of_forall fun _ ↦ measurable_prodMk_right.aemeasurable) hg
 
 /-- For a random measure `N` with σ-finite intensity, the mixture of `(N ω).map (x ↦ (x, Y ω))`
 gives a rectangle `B × L` the mass `𝔼[N(B) 1{Y ∈ L}]`. -/

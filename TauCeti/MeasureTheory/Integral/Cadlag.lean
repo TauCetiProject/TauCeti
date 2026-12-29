@@ -31,9 +31,9 @@ masses of these windows (`MeasureTheory.Measure.map_prodMap_sub_Ioc_prod`).
 
 If `μ` has no mass at time `0`, the windows `[0, t] × B` and `(0, t] × B` have the same measure,
 also after removing a null set of marks from `B`
-(`MeasureTheory.measure_Iic_prod_eq_measure_Ioc_prod_sdiff`). If moreover `μ` is finite on the
-windows `(0, t] × B` with `ν B < ∞`, for a σ-finite measure `ν` on `E`, then `μ` is σ-finite
-(`MeasureTheory.sigmaFinite_of_measure_Ioc_prod_lt_top`).
+(`MeasureTheory.measure_Iic_prod_eq_measure_Ioc_prod_sdiff`). If `μ` is finite on the windows
+`[0, t] × B` with `ν B < ∞`, for a σ-finite measure `ν` on `E`, then `μ` is σ-finite
+(`MeasureTheory.sigmaFinite_of_measure_Iic_prod_lt_top`).
 -/
 
 public section
@@ -169,15 +169,13 @@ theorem measure_Iic_prod_eq_measure_Ioc_prod_sdiff {N : Set E} (h0 : μ ({0} ×�
   simp only [mem_prod, mem_singleton_iff, mem_univ, and_true, true_and] at hp hp'
   simp [hp, hp', pos_iff_ne_zero]
 
-/-- A measure on `ℝ≥0 × E` which does not charge time `0`, and which is finite on the windows
-`(0, t] × B` with `B` measurable and `ν B < ∞`, for a σ-finite measure `ν`, is σ-finite. -/
-theorem sigmaFinite_of_measure_Ioc_prod_lt_top {ν : Measure E} [SigmaFinite ν]
-    (h0 : μ ({0} ×ˢ univ) = 0)
-    (h : ∀ (t : ℝ≥0) (B : Set E), MeasurableSet B → ν B < ∞ → μ (Ioc 0 t ×ˢ B) < ∞) :
+/-- A measure on `ℝ≥0 × E` which is finite on the windows `[0, t] × B` with `B` measurable and
+`ν B < ∞`, for a σ-finite measure `ν`, is σ-finite. It may charge time `0`. -/
+theorem sigmaFinite_of_measure_Iic_prod_lt_top {ν : Measure E} [SigmaFinite ν]
+    (h : ∀ (t : ℝ≥0) (B : Set E), MeasurableSet B → ν B < ∞ → μ (Iic t ×ˢ B) < ∞) :
     SigmaFinite μ := by
   refine ⟨⟨⟨fun n : ℕ ↦ Iic (n : ℝ≥0) ×ˢ spanningSets ν n, fun _ ↦ mem_univ _, fun n ↦ ?_, ?_⟩⟩⟩
-  · rw [measure_Iic_prod_eq_measure_Ioc_prod_sdiff (N := ∅) h0 (by simp), sdiff_empty]
-    exact h n _ (measurableSet_spanningSets ν n) (measure_spanningSets_lt_top ν n)
+  · exact h n _ (measurableSet_spanningSets ν n) (measure_spanningSets_lt_top ν n)
   · rw [iUnion_prod_of_monotone (fun _ _ h ↦ Iic_subset_Iic.2 (Nat.cast_le.2 h))
         (monotone_spanningSets ν),
       iUnion_Iic_of_not_bddAbove_range (not_bddAbove_of_tendsto_atTop tendsto_natCast_atTop_atTop),
