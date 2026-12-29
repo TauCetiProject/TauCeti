@@ -26,8 +26,8 @@ law, with the path law of `X`, and its path is independent of the σ-algebra `�
 Neither completeness nor right continuity of `ℱ` is assumed.
 
 The same holds at stopping times of the right-continuous hull `ℱ.rightCont`, since the increments
-are also independent of the past for this larger filtration. First entrance times into open sets
-are stopping times of the hull, but in general not of `ℱ`.
+are also independent of the past for this larger filtration. If every path is right-continuous,
+first entrance times into open sets are stopping times of the hull, but in general not of `ℱ`.
 
 At a fixed time `s`, the restarted process is a Lévy process in law without any path regularity
 (`TauCeti.IsLevyProcessInLaw.shift`), with the path law of `X`
