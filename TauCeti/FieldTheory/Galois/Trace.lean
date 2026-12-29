@@ -106,8 +106,8 @@ theorem algebraMap_norm_eq_prod (x : B) :
     Algebra.norm_eq_prod_automorphisms, map_prod]
   exact (Fintype.prod_equiv e _ _ fun g ↦ (he g x).symm).symm
 
-/-- Let `G` be a finite Galois group of a free extension `B/A` of domains such that the norm from `B`
-to `A` is surjective. Then the units of `B` that are fixed by `G` are products `∏ g • y`. -/
+/-- Let `G` be a finite Galois group of a free extension `B/A` of domains such that the norm from
+`B` to `A` is surjective. Then the units of `B` that are fixed by `G` are products `∏ g • y`. -/
 theorem exists_prod_smul_units_eq_of_norm_surjective
     (hN : Function.Surjective (Algebra.norm A : B → A)) (x : Bˣ) (hx : ∀ g : G, g • (x : B) = x) :
     ∃ y : Bˣ, ∏ g : G, g • (y : B) = x := by
