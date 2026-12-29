@@ -294,7 +294,7 @@ private theorem norm_coprod_endPreglue_le
     (hβ : ∀ s, |deriv (slowCutoff R) s| ≤ 1) (hδ : 0 ≤ δ) (hε : 0 ≤ ε)
     {M M' N : ℝ × ℝ → V × V × V →L[ℝ] W}
     (hM : MemLp M ∞ (volume.restrict U)) (hM' : MemLp M' ∞ (volume.restrict U))
-    (hN : MemLp N ∞ stripMeasure) (hB' : 0 ≤ B')
+    (hN : MemLp N ∞ stripMeasure)
     (hMB' : ∀ᵐ z ∂(volume.restrict U), ‖M' z‖ ≤ B')
     (hBd : ∀ᵐ z ∂(volume.restrict U), ‖M' z - M z‖ ≤ Bd)
     {ι₁ : S₁ →L[ℝ] Lp W 2 (volume.restrict U)} {ι₂ : S₂ →L[ℝ] Lp W 2 stripMeasure}
@@ -317,6 +317,7 @@ private theorem norm_coprod_endPreglue_le
   set y := cutoffL 2 (contDiff_slowCutoff R) (abs_slowCutoff_le_one R) hβ
     (translate 2 (CylinderSobolev.testSection V) (-(2 * R)) ξ₂)
   have hGR := (hM'.comp_quasiMeasurePreserving_top Φ.quasiMeasurePreserving_chart).clm_comp ∞ hβN
+  have hB' : 0 ≤ B' := nonneg_of_ae_norm_le_stripMeasure (Φ.quasiMeasurePreserving_chart.ae hMB')
   have hGRB : ∀ᵐ ζ ∂stripMeasure, ‖(M' (Φ.chart ζ)).comp (Φ.transferCoeff ρ β ζ)‖ ≤ B' * τ := by
     filter_upwards [Φ.quasiMeasurePreserving_chart.ae hMB', hτ] with ζ hζ hτζ
     exact (ContinuousLinearMap.opNorm_comp_le _ _).trans (mul_le_mul hζ hτζ (norm_nonneg _) hB')
@@ -614,9 +615,9 @@ private theorem eq_zero_of_endPreglue_eq
     (hβ : ∀ s, |deriv (slowCutoff R) s| ≤ 1) (hδ : 0 ≤ δ) (hε : 0 ≤ ε)
     {M M' N : ℝ × ℝ → V × V × V →L[ℝ] W}
     (hM : MemLp M ∞ (volume.restrict U)) (hM' : MemLp M' ∞ (volume.restrict U))
-    (hN : MemLp N ∞ stripMeasure) (hB' : 0 ≤ B')
+    (hN : MemLp N ∞ stripMeasure)
     (hMB' : ∀ᵐ z ∂(volume.restrict U), ‖M' z‖ ≤ B')
-    (hBd0 : 0 ≤ Bd) (hBd : ∀ᵐ z ∂(volume.restrict U), ‖M' z - M z‖ ≤ Bd)
+    (hBd : ∀ᵐ z ∂(volume.restrict U), ‖M' z - M z‖ ≤ Bd)
     {ι₁ : S₁ →L[ℝ] Lp W 2 (volume.restrict U)} {ι₂ : S₂ →L[ℝ] Lp W 2 stripMeasure}
     (hι₂ : ∀ σ, ∀ᵐ ζ ∂stripMeasure, ζ.1 < -T → ι₂ σ ζ = 0)
     (hcore : ∀ᵐ z ∂(volume.restrict U), (Φ.bandCoord z).1 < R → ‖M' z - M z‖ ≤ δ)
@@ -645,6 +646,8 @@ private theorem eq_zero_of_endPreglue_eq
   have hR0 : 0 < R := by linarith
   have hL0 : 0 ≤ L := (norm_nonneg _).trans (hL 0)
   have hτ0 : 0 ≤ τ := nonneg_of_ae_norm_le_stripMeasure hτ
+  have hB' : 0 ≤ B' := nonneg_of_ae_norm_le_stripMeasure (Φ.quasiMeasurePreserving_chart.ae hMB')
+  have hBd0 : 0 ≤ Bd := nonneg_of_ae_norm_le_stripMeasure (Φ.quasiMeasurePreserving_chart.ae hBd)
   set Nk := ‖((k₁, k₂) : (ConformalSobolev.H1 V U ρ × S₁) × (CylinderSobolev.H1 V × S₂))‖
   have hN₁ : ‖k₁‖ ≤ Nk :=
     norm_fst_le ((k₁, k₂) : (ConformalSobolev.H1 V U ρ × S₁) × (CylinderSobolev.H1 V × S₂))
@@ -653,7 +656,7 @@ private theorem eq_zero_of_endPreglue_eq
   have hξ₁ : ‖k₁.1‖ ≤ Nk := (norm_fst_le k₁).trans hN₁
   have hξ₂ : ‖k₂.1‖ ≤ Nk := (norm_fst_le k₂).trans hN₂
   -- The pregluing error is at most `e Nk`, so the pregluing is at most `‖Q‖ e Nk`.
-  have eA := Φ.norm_coprod_endPreglue_le hTr hβN hτ hR0 hRT hL hβ hδ hε hM hM' hN hB' hMB' hBd hι₂
+  have eA := Φ.norm_coprod_endPreglue_le hTr hβN hτ hR0 hRT hL hβ hδ hε hM hM' hN hMB' hBd hι₂
     hcore hGN (ξ₁ := k₁.1) (σ₁ := k₁.2) (ξ₂ := k₂.1) (σ₂ := k₂.2) (LinearMap.mem_ker.1 hk₁)
     (LinearMap.mem_ker.1 hk₂)
   have htR := (ht₁ R (by linarith) k₁ hk₁).trans (mul_le_mul_of_nonneg_left hN₁ hθ)
@@ -807,7 +810,7 @@ theorem exists_forall_ge_forall_endGluingKerMap_injective
   have h' := congrArg Subtype.val hk
   rw [coe_endGluingKerMap_apply, ZeroMemClass.coe_zero, sub_eq_zero] at h'
   obtain ⟨rfl, rfl⟩ := Φ.eq_zero_of_endPreglue_eq hTr hβN hτ hβ1 hρ (by linarith) (by linarith)
-    hRT hL hβ hδ0.le (by positivity) hM hM' hN hB'0 hMB' hBd0 hBdM hι₂ hcore hGN hθ0.le
+    hRT hL hβ hδ0.le (by positivity) hM hM' hN hMB' hBdM hι₂ hcore hGN hθ0.le
     (fun a' ha' ↦ (hR₁ a' (by linarith)).1) (hR₁ R (by linarith)).2 hsmall hk₁ hk₂ h'
   rfl
 

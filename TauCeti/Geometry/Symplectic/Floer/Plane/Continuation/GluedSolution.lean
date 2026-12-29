@@ -113,7 +113,8 @@ such that for every large `R` the map `w_R` is continuous, `ρ^(-1/2) ∂t w_R` 
 the defect of `w_R` lies in `Lᵖ` with norm at most `CF e^{-κ R}`. For jointly `C²` Hamiltonians `G`
 and `H` and `C¹` structures `J`, moreover the derivatives `J'` and `G'_R` of `J` and of the
 zeroth-order term `ρ^(-1/2) G_R` in the target point are continuous, the zeroth-order term itself is
-continuous, and the Hamiltonian vector fields of `K_R` are differentiable in the target point. -/
+continuous, and the Hamiltonian vector field of the `K_t` component of `K_R` is differentiable in the
+target point. -/
 private theorem exists_eventually_norm_le_and_continuousOn_preglueEnd_continuation
     (ω : SymplecticForm V) (hG : Periodic G 1) (hH : Periodic H 1)
     (hGs : ContDiff ℝ 2 (uncurry G)) (hHs : ContDiff ℝ 2 (uncurry H))
@@ -173,9 +174,6 @@ private theorem exists_eventually_norm_le_and_continuousOn_preglueEnd_continuati
           (Complex.equivRealProdCLM.symm z) y Complex.I))) (univ ×ˢ univ)) ∧
       ContinuousOn (uncurry J') (univ ×ˢ univ) ∧
       (∀ R, ContinuousOn (uncurry (G' R)) (univ ×ˢ univ)) ∧
-      (∀ R z y, DifferentiableAt ℝ (ω.hamiltonianVectorField
-        (fun y ↦ positive.continuationPerturbation G H (2 * R)
-          (Complex.equivRealProdCLM.symm z) y 1)) y) ∧
       ∀ R z y, DifferentiableAt ℝ (ω.hamiltonianVectorField
         (fun y ↦ positive.continuationPerturbation G H (2 * R)
           (Complex.equivRealProdCLM.symm z) y Complex.I)) y := by
@@ -196,7 +194,6 @@ private theorem exists_eventually_norm_le_and_continuousOn_preglueEnd_continuati
       ((ω.contDiff_of_hasDerivAt_hamiltonianVectorField (n := 1) hGs hx).of_le one_le_two) hxp hu hv
       hvp hR).continuous.continuousOn, hB'.mono fun R hR z _ ↦ hR z, hCF,
     fun R ↦ (hc R).1.continuousOn, (hc 0).2.1.continuousOn, fun R ↦ (hc R).2.2.continuousOn,
-    fun R z y ↦ ω.differentiable_hamiltonianVectorField_of_contDiff_uncurry (hK R 1) z y,
     fun R z y ↦ ω.differentiable_hamiltonianVectorField_of_contDiff_uncurry (hK R Complex.I) z y⟩
 
 /-- **The glued PSS planes with a continuation neck are transversal.** Under the hypotheses of
@@ -288,7 +285,7 @@ theorem exists_eventually_forall_norm_le_exists_rightInverse_fderiv_preglueEnd_c
                 (Complex.equivRealProdCLM.symm z) y Complex.I) z
               (preglueEnd x u v R z +
                 continuousValue p hasBoundedGeometry_cylindricalWeight ξ z) = 0 := by
-  obtain ⟨B', CF, hwc, hB', hCF, hGc, hJ'c, hG'c, -, hKt⟩ :=
+  obtain ⟨B', CF, hwc, hB', hCF, hGc, hJ'c, hG'c, hKt⟩ :=
     exists_eventually_norm_le_and_continuousOn_preglueEnd_continuation ω hG hH hGs hHs hJeq hx hxp
       hu huF hv hvp hvF hκ hux hdux hvx hdvx huB hvB hp.le hpt hJ1 hJ hG'
   exact ω.exists_eventually_forall_norm_le_exists_rightInverse_fderiv_floerConformalSection
@@ -444,7 +441,7 @@ theorem exists_pos_eventually_exists_rightInverse_ae_preglueEnd_add_sub_apply_eq
               (fun z y ↦ positive.continuationPerturbation G H (2 * R)
                 (Complex.equivRealProdCLM.symm z) y Complex.I)
               (preglueEnd x u v R) ξ) = k := by
-  obtain ⟨B', CF, hwc, hB', hCF, hGc, hJ'c, hG'c, -, hKt⟩ :=
+  obtain ⟨B', CF, hwc, hB', hCF, hGc, hJ'c, hG'c, hKt⟩ :=
     exists_eventually_norm_le_and_continuousOn_preglueEnd_continuation ω hG hH hGs hHs hJeq hx hxp
       hu huF hv hvp hvF hκ hux hdux hvx hdvx huB hvB hp.le hpt hJ1 hJ hG'
   exact ω.exists_pos_eventually_exists_rightInverse_ae_floerConformal_add_sub_apply_eq
@@ -595,7 +592,7 @@ theorem
                   (Complex.equivRealProdCLM.symm z) y Complex.I)
                 (preglueEnd x u v (R k)) ξ) →
             η = ξ := by
-  obtain ⟨B', CF, -, hB', hCF, hGc, hJ'c, hG'c, -, hKt⟩ :=
+  obtain ⟨B', CF, -, hB', hCF, hGc, hJ'c, hG'c, hKt⟩ :=
     exists_eventually_norm_le_and_continuousOn_preglueEnd_continuation ω hG hH hGs hHs hJeq hx hxp
       (hu.of_le one_le_two) huF (hv.of_le one_le_two) hvp hvF hκ hux hdux hvx hdvx huB hvB hp.le hpt
       hJ1 hJ hG'

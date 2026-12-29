@@ -417,7 +417,7 @@ private theorem eq_zero_of_endCut
       Φ.transferCoeff (V := V) ρ β ζ = Φ.transferCoeff ρ (fun _ ↦ 1) ζ)
     (hρ : ∀ ζ : ℝ × ℝ, a ≤ ζ.1 → 1 ≤ Φ.scale ζ * √(ρ (Φ.chart ζ)))
     (hχ : ∀ s, c < s → χ =ᶠ[𝓝 s] fun _ ↦ 1)
-    (hχN : MemLp (Φ.restrictCoeff (V := V) ρ χ) ∞ stripMeasure) {K : ℝ} (hK0 : 0 ≤ K)
+    (hχN : MemLp (Φ.restrictCoeff (V := V) ρ χ) ∞ stripMeasure) {K : ℝ}
     (hχK : ∀ ζ, ‖Φ.restrictCoeff (V := V) ρ χ ζ‖ ≤ K)
     (hy₀ : ∀ x, (y₀ x : Lp (V × V × V) 2 stripMeasure) =
       Φ.restrict ρ χ (x : Lp (V × V × V) 2 (volume.restrict U)))
@@ -425,7 +425,6 @@ private theorem eq_zero_of_endCut
     {R δ ε d B B' T : ℝ} (hR : 0 < R) (hRa : 2 * a ≤ R) (hRc : 2 * c < R)
     (hTR : 2 * T ≤ R) (hβ : ∀ s, |deriv (slowCutoff R) s| ≤ 1)
     (hd : ∀ s, |deriv (slowCutoff R) s| ≤ d) (hδ : 0 ≤ δ) (hε : 0 ≤ ε)
-    (hB0 : 0 ≤ B) (hB'0 : 0 ≤ B')
     {M M' N : ℝ × ℝ → V × V × V →L[ℝ] W} (hM : MemLp M ∞ (volume.restrict U))
     (hM' : MemLp M' ∞ (volume.restrict U)) (hN : MemLp N ∞ stripMeasure)
     (hMB : ∀ᵐ z ∂(volume.restrict U), ‖M z‖ ≤ B) (hNB : ∀ᵐ ζ ∂stripMeasure, ‖N ζ‖ ≤ B')
@@ -453,6 +452,9 @@ private theorem eq_zero_of_endCut
         (translate 2 (CylinderSobolev.testSection V) (2 * R) (cutoffL 2 (contDiff_slowCutoff R)
           (abs_slowCutoff_le_one R) hβ (y₀ v.1)), v.2.2))) :
     v = 0 := by
+  have hK0 : 0 ≤ K := (norm_nonneg _).trans (hχK 0)
+  have hB0 : 0 ≤ B := nonneg_of_ae_norm_le_stripMeasure (Φ.quasiMeasurePreserving_chart.ae hMB)
+  have hB'0 : 0 ≤ B' := nonneg_of_ae_norm_le_stripMeasure hNB
   have hv' : (((jetOperator 2 (volume.restrict U) M').comp
       (ConformalSobolev.H1 V U ρ).subtypeL).coprod (Φ.endGluedStabilizer ι₁ ι₂ R)) (v.1, v.2) =
         0 := hv
@@ -510,7 +512,7 @@ private theorem finiteDimensional_and_finrank_ker_endGluing_le_of_small
       Φ.transferCoeff (V := V) ρ β ζ = Φ.transferCoeff ρ (fun _ ↦ 1) ζ)
     (hρ : ∀ ζ : ℝ × ℝ, a ≤ ζ.1 → 1 ≤ Φ.scale ζ * √(ρ (Φ.chart ζ)))
     (hχ : ∀ s, c < s → χ =ᶠ[𝓝 s] fun _ ↦ 1)
-    (hχN : MemLp (Φ.restrictCoeff (V := V) ρ χ) ∞ stripMeasure) {K : ℝ} (hK0 : 0 ≤ K)
+    (hχN : MemLp (Φ.restrictCoeff (V := V) ρ χ) ∞ stripMeasure) {K : ℝ}
     (hχK : ∀ ζ, ‖Φ.restrictCoeff (V := V) ρ χ ζ‖ ≤ K)
     (hy₀ : ∀ x, (y₀ x : Lp (V × V × V) 2 stripMeasure) =
       Φ.restrict ρ χ (x : Lp (V × V × V) 2 (volume.restrict U)))
@@ -518,7 +520,6 @@ private theorem finiteDimensional_and_finrank_ker_endGluing_le_of_small
     {R δ ε d B B' T : ℝ} (hR : 0 < R) (hRa : 2 * a ≤ R) (hRc : 2 * c < R)
     (hTR : 2 * T ≤ R) (hβ : ∀ s, |deriv (slowCutoff R) s| ≤ 1)
     (hd : ∀ s, |deriv (slowCutoff R) s| ≤ d) (hδ : 0 ≤ δ) (hε : 0 ≤ ε)
-    (hB0 : 0 ≤ B) (hB'0 : 0 ≤ B')
     {M M' N : ℝ × ℝ → V × V × V →L[ℝ] W} (hM : MemLp M ∞ (volume.restrict U))
     (hM' : MemLp M' ∞ (volume.restrict U)) (hN : MemLp N ∞ stripMeasure)
     (hMB : ∀ᵐ z ∂(volume.restrict U), ‖M z‖ ≤ B) (hNB : ∀ᵐ ζ ∂stripMeasure, ‖N ζ‖ ≤ B')
@@ -547,8 +548,8 @@ private theorem finiteDimensional_and_finrank_ker_endGluing_le_of_small
         (ConformalSobolev.H1 V U ρ).subtypeL).coprod ι₁).ker +
         finrank ℝ (((jetOperator 2 stripMeasure N).comp
           (CylinderSobolev.H1 V).subtypeL).coprod ι₂).ker := by
-  have hzero (v) := Φ.eq_zero_of_endCut hTr hβN hτ hβ1 hρ hχ hχN hK0 hχK hy₀ hy₀K hR hRa hRc hTR
-    hβ hd hδ hε hB0 hB'0 hM hM' hN hMB hNB hι₁ hι₂ hcore hGN hsmall (v := v)
+  have hzero (v) := Φ.eq_zero_of_endCut hTr hβN hτ hβ1 hρ hχ hχN hχK hy₀ hy₀K hR hRa hRc hTR
+    hβ hd hδ hε hM hM' hN hMB hNB hι₁ hι₂ hcore hGN hsmall (v := v)
   -- The cut pieces.
   set y : ConformalSobolev.H1 V U ρ × (S₁ × S₂) →L[ℝ] CylinderSobolev.H1 V :=
     (cutoffL 2 (contDiff_slowCutoff R) (abs_slowCutoff_le_one R) hβ).comp
@@ -725,8 +726,6 @@ theorem exists_forall_ge_finiteDimensional_and_finrank_ker_endGluing_le (hρm : 
   obtain ⟨B', hB'⟩ : ∃ B, B = lpNorm N ∞ stripMeasure := ⟨_, rfl⟩
   have hK₁0 : 0 ≤ K₁ := hK₁ ▸ Q₁.opNorm_nonneg
   have hK₂0 : 0 ≤ K₂ := hK₂ ▸ by have := Q₂.opNorm_nonneg; positivity
-  have hB0 : 0 ≤ B := hB ▸ lpNorm_nonneg
-  have hB'0 : 0 ≤ B' := hB' ▸ lpNorm_nonneg
   have hMB : ∀ᵐ z ∂(volume.restrict U), ‖M z‖ ≤ B := hB ▸ ae_le_lpNorm_exponent_top hM
   have hNB : ∀ᵐ ζ ∂stripMeasure, ‖N ζ‖ ≤ B' := hB' ▸ ae_le_lpNorm_exponent_top hN
   obtain ⟨δ, hδ⟩ : ∃ δ : ℝ, δ = 1 / (4 * (K₁ + K₂ * (τ + 1) + 1)) := ⟨_, rfl⟩
@@ -743,9 +742,9 @@ theorem exists_forall_ge_finiteDimensional_and_finrank_ker_endGluing_le (hρm : 
   have hβ := abs_deriv_slowCutoff_le_one hR0 hL hRL
   have hGN := Φ.ae_norm_comp_sub_le Φ.quasiMeasurePreserving_chart hβ1 hτ (M := M) hR0
     (by linarith) hRT₁ hRT₂ hδ0.le hT₁ hT₂ hcore hend'
-  refine Φ.finiteDimensional_and_finrank_ker_endGluing_le_of_small hTr hβN hτ hβ1 hρ hχ1 hχN hK0
+  refine Φ.finiteDimensional_and_finrank_ker_endGluing_le_of_small hTr hβN hτ hβ1 hρ hχ1 hχN
     hχK hy₀ hy₀K hR0 (by linarith) (by linarith) hRT hβ (abs_deriv_slowCutoff_le hR0 hL) hδ0.le
-    (by positivity) hB0 hB'0 hM hM' hN hMB hNB hι₁ hι₂ hcore hGN hQ₁ hQ₂ ?_
+    (by positivity) hM hM' hN hMB hNB hι₁ hι₂ hcore hGN hQ₁ hQ₂ ?_
   rw [← hK₁, ← hK₂]
   exact cut_arith hK₁0 hK₂0 hτ0 hR0 hδ hε₀ hRB
 
