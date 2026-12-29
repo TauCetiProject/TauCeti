@@ -12,6 +12,7 @@ import TauCeti.Analysis.Normed.Ring.CompactMonoid
 import TauCeti.NumberTheory.LocalField.UnitFiltration.Basic
 import TauCeti.NumberTheory.LocalField.Uniformizer
 import TauCeti.RepresentationTheory.Smooth.Character
+import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 
 /-!
 # Tempered representations of `GL_n` over a local field
@@ -43,15 +44,17 @@ and the condition is a consequence of the unitarity of the central character.
 
 ## Main definitions
 
-* `Representation.HasUnitaryCentralCharacter ρ`: scalar matrices act through a unitary character.
+* `Representation.HasIotaUnitaryCentralCharacter ι ρ`: for a representation over a field `E` with an
+  embedding `ι : E →+* ℂ`, scalar matrices act through a character with values of absolute value `1`
+  at `ι`. For `E = ℂ` and `ι = RingHom.id ℂ` the central character is unitary.
 * `Representation.IsTempered ρ`: temperedness.
 * `Representation.SatisfiesStrictCasselmanCriterion ρ`: Casselman's strict criterion.
 
 ## Main results
 
-* `Representation.HasUnitaryCentralCharacter.norm_exponent_eq_one`: the exponents of a smooth
-  representation with unitary central character have absolute value `1` on the elements which are
-  compact modulo the centre.
+* `Representation.HasIotaUnitaryCentralCharacter.norm_exponent_eq_one`: the exponents of a smooth
+  representation with `ι`-unitary central character have absolute value `1` at `ι` on the elements
+  which are compact modulo the centre.
 * `Representation.SatisfiesStrictCasselmanCriterion.isTempered`: the strict criterion implies
   temperedness.
 * `Representation.isTempered_iff_forall_monotone`,
@@ -81,26 +84,30 @@ namespace Representation
 
 section CentralCharacter
 
-variable {F V W m : Type*} [CommRing F] [Fintype m] [DecidableEq m] [AddCommGroup V] [Module ℂ V]
-  [AddCommGroup W] [Module ℂ W] (ρ : Representation ℂ (GL m F) V)
+variable {E F V W m : Type*} [Field E] [CommRing F] [Fintype m] [DecidableEq m]
+  [AddCommGroup V] [Module E V] [AddCommGroup W] [Module E W] (ι : E →+* ℂ)
+  (ρ : Representation E (GL m F) V)
 
-/-- A complex representation of `GL m F` has a **unitary central character** if the scalar matrices
-act through a character with values of absolute value `1`. -/
-def HasUnitaryCentralCharacter : Prop :=
-  ∃ ω : Fˣ →* ℂˣ, (∀ z v, ρ (GeneralLinearGroup.scalar m z) v = (ω z : ℂ) • v) ∧
-    ∀ z, ‖(ω z : ℂ)‖ = 1
+/-- A representation of `GL m F` over a field `E` has an **`ι`-unitary central character** for a
+field embedding `ι : E →+* ℂ` if the scalar matrices act through a character `ω` with
+`|ι (ω z)| = 1` for all `z`. For a complex representation and `ι = RingHom.id ℂ` this says that the
+central character is unitary. -/
+def HasIotaUnitaryCentralCharacter : Prop :=
+  ∃ ω : Fˣ →* Eˣ, (∀ z v, ρ (GeneralLinearGroup.scalar m z) v = (ω z : E) • v) ∧
+    ∀ z, ‖ι (ω z)‖ = 1
 
-/-- Unfolding of `Representation.HasUnitaryCentralCharacter`. -/
-theorem hasUnitaryCentralCharacter_iff : ρ.HasUnitaryCentralCharacter ↔
-    ∃ ω : Fˣ →* ℂˣ, (∀ z v, ρ (GeneralLinearGroup.scalar m z) v = (ω z : ℂ) • v) ∧
-      ∀ z, ‖(ω z : ℂ)‖ = 1 :=
+/-- Unfolding of `Representation.HasIotaUnitaryCentralCharacter`. -/
+theorem hasIotaUnitaryCentralCharacter_iff : HasIotaUnitaryCentralCharacter ι ρ ↔
+    ∃ ω : Fˣ →* Eˣ, (∀ z v, ρ (GeneralLinearGroup.scalar m z) v = (ω z : E) • v) ∧
+      ∀ z, ‖ι (ω z)‖ = 1 :=
   .rfl
 
-variable {ρ}
+variable {ι ρ}
 
-/-- Equivalent representations have unitary central characters together. -/
-theorem Equiv.hasUnitaryCentralCharacter_iff {σ : Representation ℂ (GL m F) W} (e : ρ.Equiv σ) :
-    ρ.HasUnitaryCentralCharacter ↔ σ.HasUnitaryCentralCharacter := by
+/-- Equivalent representations have `ι`-unitary central characters together. -/
+theorem Equiv.hasIotaUnitaryCentralCharacter_iff {σ : Representation E (GL m F) W}
+    (e : ρ.Equiv σ) :
+    HasIotaUnitaryCentralCharacter ι ρ ↔ HasIotaUnitaryCentralCharacter ι σ := by
   refine exists_congr fun ω ↦ and_congr_left' (forall_congr' fun z ↦ ?_)
   refine (e.toLinearEquiv.surjective.forall.trans (forall_congr' fun v ↦ ?_)).symm
   have h : e.toLinearEquiv (ρ (GeneralLinearGroup.scalar m z) v) =
@@ -108,13 +115,13 @@ theorem Equiv.hasUnitaryCentralCharacter_iff {σ : Representation ℂ (GL m F) W
     IntertwiningMap.isIntertwining _ _ e.toIntertwiningMap _ v
   rw [← map_smul, ← h, e.toLinearEquiv.injective.eq_iff]
 
-/-- The line of a character `χ` of `GL m F` has a unitary central character exactly when `χ` has
-absolute value `1` on the scalar matrices. -/
+/-- The line of a character `χ` of `GL m F` has an `ι`-unitary central character exactly when `χ`
+has absolute value `1` at `ι` on the scalar matrices. -/
 @[simp]
-theorem hasUnitaryCentralCharacter_ofLinearCharacter_iff {χ : GL m F →* ℂˣ} :
-    (ofLinearCharacter χ).HasUnitaryCentralCharacter ↔
-      ∀ z, ‖(χ (GeneralLinearGroup.scalar m z) : ℂ)‖ = 1 :=
-  ⟨fun ⟨ω, hω, hω1⟩ z ↦ by simpa [hω1] using congrArg (fun x : ℂ ↦ ‖x‖) (hω z 1),
+theorem hasIotaUnitaryCentralCharacter_ofLinearCharacter_iff {χ : GL m F →* Eˣ} :
+    HasIotaUnitaryCentralCharacter ι (ofLinearCharacter χ) ↔
+      ∀ z, ‖ι (χ (GeneralLinearGroup.scalar m z))‖ = 1 :=
+  ⟨fun ⟨ω, hω, hω1⟩ z ↦ by simpa [hω1] using congrArg (fun x : E ↦ ‖ι x‖) (hω z 1),
     fun h ↦ ⟨χ.comp (GeneralLinearGroup.scalar m), by simp, h⟩⟩
 
 end CentralCharacter
@@ -128,86 +135,18 @@ namespace Representation
 
 open TauCeti
 
-variable [AddCommGroup V] [Module ℂ V] [AddCommGroup W] [Module ℂ W]
-  (ρ : Representation ℂ (GL m F) V)
-
-/-- A complex representation of `GL m F` is **tempered** if it is admissible, its central character
-is unitary, and every exponent `χ` along every ranking `b` satisfies `|χ a| ≤ δ_P(a) ^ (1/2)` on the
-negative cone, where `δ_P` is the modulus character of the block upper triangular subgroup `P` of
-`b`. The bound is stated for the squares; `Representation.IsTempered.norm_div_sqrt_le_one` is the
-form for normalised exponents. This is Casselman's criterion, taken as the definition. -/
-@[mk_iff]
-structure IsTempered : Prop extends IsAdmissible ρ where
-  /-- The central character is unitary. -/
-  hasUnitaryCentralCharacter : ρ.HasUnitaryCentralCharacter
-  /-- The squares of the absolute values of the exponents are at most the modulus on the negative
-  cone. -/
-  norm_sq_le ⦃r : ℕ⦄ (b : m → Fin r) (χ : (Fin r → Fˣ) →* ℂˣ) (hχ : IsBlockExponent ρ b χ)
-    (a : Fin r → Fˣ) (ha : a ∈ blockNegativeCone F b) :
-    ‖(χ a : ℂ)‖ ^ 2 ≤ blockScalarModulus F b a
-
-/-- A complex representation of `GL m F` **satisfies Casselman's strict criterion** if it is
-admissible, its central character is unitary, and every exponent `χ` along every ranking `b`
-satisfies `|χ a| < δ_P(a) ^ (1/2)` at every point of the negative cone, walls included, except those
-which are compact modulo the centre (`TauCeti.blockCompactModCenter`). Casselman proved that this
-characterises the admissible representations with unitary central character whose matrix
-coefficients are square-integrable modulo the centre. That theorem is not used here, and this
-file makes no statement about matrix coefficients. -/
-@[mk_iff]
-structure SatisfiesStrictCasselmanCriterion : Prop extends IsAdmissible ρ where
-  /-- The central character is unitary. -/
-  hasUnitaryCentralCharacter : ρ.HasUnitaryCentralCharacter
-  /-- The squares of the absolute values of the exponents are less than the modulus on the negative
-  cone, away from the elements which are compact modulo the centre. -/
-  norm_sq_lt ⦃r : ℕ⦄ (b : m → Fin r) (χ : (Fin r → Fˣ) →* ℂˣ) (hχ : IsBlockExponent ρ b χ)
-    (a : Fin r → Fˣ) (ha : a ∈ blockNegativeCone F b)
-    (ha' : a ∉ blockCompactModCenter F b) :
-    ‖(χ a : ℂ)‖ ^ 2 < blockScalarModulus F b a
-
-variable {ρ}
-
-/-- Equivalent representations are tempered together. -/
-theorem Equiv.isTempered_iff {σ : Representation ℂ (GL m F) W} (e : ρ.Equiv σ) :
-    ρ.IsTempered ↔ σ.IsTempered := by
-  simp only [Representation.isTempered_iff, e.isAdmissible_iff, e.hasUnitaryCentralCharacter_iff,
-    e.isBlockExponent_iff]
-
-/-- Equivalent representations satisfy Casselman's strict criterion together. -/
-theorem Equiv.satisfiesStrictCasselmanCriterion_iff {σ : Representation ℂ (GL m F) W}
-    (e : ρ.Equiv σ) :
-    ρ.SatisfiesStrictCasselmanCriterion ↔ σ.SatisfiesStrictCasselmanCriterion := by
-  simp only [Representation.satisfiesStrictCasselmanCriterion_iff, e.isAdmissible_iff,
-    e.hasUnitaryCentralCharacter_iff, e.isBlockExponent_iff]
-
-/-- The normalised form of the temperedness bound: an exponent divided by the square root of the
-modulus character has absolute value at most `1` on the negative cone. -/
-theorem IsTempered.norm_div_sqrt_le_one (h : ρ.IsTempered) {r : ℕ} {b : m → Fin r}
-    {χ : (Fin r → Fˣ) →* ℂˣ} (hχ : IsBlockExponent ρ b χ) {a : Fin r → Fˣ}
-    (ha : a ∈ blockNegativeCone F b) : ‖(χ a : ℂ)‖ / √(blockScalarModulus F b a : ℝ) ≤ 1 :=
-  div_le_one_of_le₀ (Real.le_sqrt_of_sq_le (h.norm_sq_le b χ hχ a ha)) (Real.sqrt_nonneg _)
-
-/-- The normalised form of Casselman's strict criterion: an exponent divided by the square root of
-the modulus character has absolute value less than `1` on the negative cone, away from the elements
-which are compact modulo the centre. -/
-theorem SatisfiesStrictCasselmanCriterion.norm_div_sqrt_lt_one
-    (h : ρ.SatisfiesStrictCasselmanCriterion) {r : ℕ} {b : m → Fin r} {χ : (Fin r → Fˣ) →* ℂˣ}
-    (hχ : IsBlockExponent ρ b χ) {a : Fin r → Fˣ} (ha : a ∈ blockNegativeCone F b)
-    (ha' : a ∉ blockCompactModCenter F b) :
-    ‖(χ a : ℂ)‖ / √(blockScalarModulus F b a : ℝ) < 1 :=
-  (div_lt_one (Real.sqrt_pos.2 (by exact_mod_cast blockScalarModulus_pos a))).2
-    (Real.lt_sqrt_of_sq_lt (h.norm_sq_lt b χ hχ a ha ha'))
-
 /-- **Exponents are unitary on the elements which are compact modulo the centre.** Let `χ` be an
-exponent of a smooth representation with unitary central character. If `a` is compact modulo the
-centre, then `|χ a| = 1`. -/
-theorem HasUnitaryCentralCharacter.norm_exponent_eq_one [IsSmooth ρ]
-    (hρ : ρ.HasUnitaryCentralCharacter) {b : m → α} {χ : (α → Fˣ) →* ℂˣ}
+exponent of a smooth representation with `ι`-unitary central character. If `a` is compact modulo the
+centre, then `|ι (χ a)| = 1`. -/
+theorem HasIotaUnitaryCentralCharacter.norm_exponent_eq_one {E : Type*} [Field E]
+    [AddCommGroup V] [Module E V] {ι : E →+* ℂ} {ρ : Representation E (GL m F) V} [IsSmooth ρ]
+    (hρ : HasIotaUnitaryCentralCharacter ι ρ) {b : m → α} {χ : (α → Fˣ) →* Eˣ}
     (hχ : IsBlockExponent ρ b χ) {a : α → Fˣ}
-    (ha : a ∈ blockCompactModCenter F b) : ‖(χ a : ℂ)‖ = 1 := by
+    (ha : a ∈ blockCompactModCenter F b) : ‖ι (χ a)‖ = 1 := by
   rw [mem_blockCompactModCenter_iff] at ha
   obtain ⟨ω, hω, hω1⟩ := hρ
   cases isEmpty_or_nonempty m with
-  | inl _ => rw [hχ.apply_congr (v := 1) isEmptyElim, map_one, Units.val_one, norm_one]
+  | inl _ => rw [hχ.apply_congr (v := 1) isEmptyElim, map_one, Units.val_one, map_one, norm_one]
   | inr h =>
     obtain ⟨i₀⟩ := h
     -- Up to the scalar `a (b i₀)`, the family `a` consists of units of the ring of integers.
@@ -232,19 +171,90 @@ theorem HasUnitaryCentralCharacter.norm_exponent_eq_one [IsSmooth ρ]
       rw [Subgroup.coe_pi]
       exact isCompact_univ_pi fun _ ↦ isCompact_unitFiltration 0
     have : CompactSpace U := isCompact_iff_compactSpace.1 hU
-    have hχc : Continuous χ :=
-      (isSmoothCharacter_iff_isLocallyConstant.1 hχ.isSmoothCharacter).continuous
-    have hu1 : ‖(χ u : ℂ)‖ = 1 := ContinuousMonoidHom.norm_apply_eq_one_of_compactSpace
-      (⟨χ.comp U.subtype, hχc.comp continuous_subtypeVal⟩ : U →ₜ* ℂˣ) ⟨u, huU⟩
-    rw [hau, Units.val_mul, norm_mul, hu1, hχ.apply_const (hω c), hω1, mul_one]
+    let ψ : (α → Fˣ) →* ℂˣ := (Units.map (ι : E →* ℂ)).comp χ
+    have hψ : Continuous ψ := (isSmoothCharacter_iff_isLocallyConstant.1
+      (hχ.isSmoothCharacter.unitsMap (ι : E →* ℂ))).continuous
+    have hu1 : ‖ι (χ u)‖ = 1 := by
+      simpa [ψ] using ContinuousMonoidHom.norm_apply_eq_one_of_compactSpace
+        (⟨ψ.comp U.subtype, hψ.comp continuous_subtypeVal⟩ : U →ₜ* ℂˣ) ⟨u, huU⟩
+    rw [hau, Units.val_mul, map_mul, norm_mul, hu1, hχ.apply_const (hω c), hω1, mul_one]
+
+variable [AddCommGroup V] [Module ℂ V] [AddCommGroup W] [Module ℂ W]
+  (ρ : Representation ℂ (GL m F) V)
+
+/-- A complex representation of `GL m F` is **tempered** if it is admissible, its central character
+is unitary, and every exponent `χ` along every ranking `b` satisfies `|χ a| ≤ δ_P(a) ^ (1/2)` on the
+negative cone, where `δ_P` is the modulus character of the block upper triangular subgroup `P` of
+`b`. The bound is stated for the squares; `Representation.IsTempered.norm_div_sqrt_le_one` is the
+form for normalised exponents. This is Casselman's criterion, taken as the definition. -/
+@[mk_iff]
+structure IsTempered : Prop extends IsAdmissible ρ where
+  /-- The central character is unitary. -/
+  hasIotaUnitaryCentralCharacter : HasIotaUnitaryCentralCharacter (RingHom.id ℂ) ρ
+  /-- The squares of the absolute values of the exponents are at most the modulus on the negative
+  cone. -/
+  norm_sq_le ⦃r : ℕ⦄ (b : m → Fin r) (χ : (Fin r → Fˣ) →* ℂˣ) (hχ : IsBlockExponent ρ b χ)
+    (a : Fin r → Fˣ) (ha : a ∈ blockNegativeCone F b) :
+    ‖(χ a : ℂ)‖ ^ 2 ≤ blockScalarModulus F b a
+
+/-- A complex representation of `GL m F` **satisfies Casselman's strict criterion** if it is
+admissible, its central character is unitary, and every exponent `χ` along every ranking `b`
+satisfies `|χ a| < δ_P(a) ^ (1/2)` at every point of the negative cone, walls included, except those
+which are compact modulo the centre (`TauCeti.blockCompactModCenter`). Casselman proved that this
+characterises the admissible representations with unitary central character whose matrix
+coefficients are square-integrable modulo the centre. That theorem is not used here, and this
+file makes no statement about matrix coefficients. -/
+@[mk_iff]
+structure SatisfiesStrictCasselmanCriterion : Prop extends IsAdmissible ρ where
+  /-- The central character is unitary. -/
+  hasIotaUnitaryCentralCharacter : HasIotaUnitaryCentralCharacter (RingHom.id ℂ) ρ
+  /-- The squares of the absolute values of the exponents are less than the modulus on the negative
+  cone, away from the elements which are compact modulo the centre. -/
+  norm_sq_lt ⦃r : ℕ⦄ (b : m → Fin r) (χ : (Fin r → Fˣ) →* ℂˣ) (hχ : IsBlockExponent ρ b χ)
+    (a : Fin r → Fˣ) (ha : a ∈ blockNegativeCone F b)
+    (ha' : a ∉ blockCompactModCenter F b) :
+    ‖(χ a : ℂ)‖ ^ 2 < blockScalarModulus F b a
+
+variable {ρ}
+
+/-- Equivalent representations are tempered together. -/
+theorem Equiv.isTempered_iff {σ : Representation ℂ (GL m F) W} (e : ρ.Equiv σ) :
+    ρ.IsTempered ↔ σ.IsTempered := by
+  simp only [Representation.isTempered_iff, e.isAdmissible_iff,
+    e.hasIotaUnitaryCentralCharacter_iff, e.isBlockExponent_iff]
+
+/-- Equivalent representations satisfy Casselman's strict criterion together. -/
+theorem Equiv.satisfiesStrictCasselmanCriterion_iff {σ : Representation ℂ (GL m F) W}
+    (e : ρ.Equiv σ) :
+    ρ.SatisfiesStrictCasselmanCriterion ↔ σ.SatisfiesStrictCasselmanCriterion := by
+  simp only [Representation.satisfiesStrictCasselmanCriterion_iff, e.isAdmissible_iff,
+    e.hasIotaUnitaryCentralCharacter_iff, e.isBlockExponent_iff]
+
+/-- The normalised form of the temperedness bound: an exponent divided by the square root of the
+modulus character has absolute value at most `1` on the negative cone. -/
+theorem IsTempered.norm_div_sqrt_le_one (h : ρ.IsTempered) {r : ℕ} {b : m → Fin r}
+    {χ : (Fin r → Fˣ) →* ℂˣ} (hχ : IsBlockExponent ρ b χ) {a : Fin r → Fˣ}
+    (ha : a ∈ blockNegativeCone F b) : ‖(χ a : ℂ)‖ / √(blockScalarModulus F b a : ℝ) ≤ 1 :=
+  div_le_one_of_le₀ (Real.le_sqrt_of_sq_le (h.norm_sq_le b χ hχ a ha)) (Real.sqrt_nonneg _)
+
+/-- The normalised form of Casselman's strict criterion: an exponent divided by the square root of
+the modulus character has absolute value less than `1` on the negative cone, away from the elements
+which are compact modulo the centre. -/
+theorem SatisfiesStrictCasselmanCriterion.norm_div_sqrt_lt_one
+    (h : ρ.SatisfiesStrictCasselmanCriterion) {r : ℕ} {b : m → Fin r} {χ : (Fin r → Fˣ) →* ℂˣ}
+    (hχ : IsBlockExponent ρ b χ) {a : Fin r → Fˣ} (ha : a ∈ blockNegativeCone F b)
+    (ha' : a ∉ blockCompactModCenter F b) :
+    ‖(χ a : ℂ)‖ / √(blockScalarModulus F b a : ℝ) < 1 :=
+  (div_lt_one (Real.sqrt_pos.2 (by exact_mod_cast blockScalarModulus_pos a))).2
+    (Real.lt_sqrt_of_sq_lt (h.norm_sq_lt b χ hχ a ha ha'))
 
 /-- **Standard parabolic subgroups suffice**: for a partial order on the indices, temperedness can
 be checked on the monotone rankings. For a linear order, these are the rankings whose block upper
 triangular subgroups contain the upper triangular subgroup. -/
 theorem isTempered_iff_forall_monotone [PartialOrder m] : ρ.IsTempered ↔
-    ρ.IsAdmissible ∧ ρ.HasUnitaryCentralCharacter ∧ ∀ ⦃r : ℕ⦄ (b : m → Fin r), Monotone b →
-      ∀ χ : (Fin r → Fˣ) →* ℂˣ, IsBlockExponent ρ b χ → ∀ a ∈ blockNegativeCone F b,
-        ‖(χ a : ℂ)‖ ^ 2 ≤ blockScalarModulus F b a :=
+    ρ.IsAdmissible ∧ HasIotaUnitaryCentralCharacter (RingHom.id ℂ) ρ ∧
+      ∀ ⦃r : ℕ⦄ (b : m → Fin r), Monotone b → ∀ χ : (Fin r → Fˣ) →* ℂˣ, IsBlockExponent ρ b χ →
+        ∀ a ∈ blockNegativeCone F b, ‖(χ a : ℂ)‖ ^ 2 ≤ blockScalarModulus F b a :=
   (isTempered_iff ρ).trans <| and_congr_right' <| and_congr_right' <| forall_congr' fun _ ↦
     forall_isBlockExponent_iff_forall_monotone fun e b χ ↦ by simp
 
@@ -252,9 +262,10 @@ theorem isTempered_iff_forall_monotone [PartialOrder m] : ρ.IsTempered ↔
 on the indices, it can be checked on the monotone rankings. -/
 theorem satisfiesStrictCasselmanCriterion_iff_forall_monotone [PartialOrder m] :
     ρ.SatisfiesStrictCasselmanCriterion ↔
-    ρ.IsAdmissible ∧ ρ.HasUnitaryCentralCharacter ∧ ∀ ⦃r : ℕ⦄ (b : m → Fin r), Monotone b →
-      ∀ χ : (Fin r → Fˣ) →* ℂˣ, IsBlockExponent ρ b χ → ∀ a ∈ blockNegativeCone F b,
-        a ∉ blockCompactModCenter F b → ‖(χ a : ℂ)‖ ^ 2 < blockScalarModulus F b a :=
+    ρ.IsAdmissible ∧ HasIotaUnitaryCentralCharacter (RingHom.id ℂ) ρ ∧
+      ∀ ⦃r : ℕ⦄ (b : m → Fin r), Monotone b → ∀ χ : (Fin r → Fˣ) →* ℂˣ, IsBlockExponent ρ b χ →
+        ∀ a ∈ blockNegativeCone F b, a ∉ blockCompactModCenter F b →
+          ‖(χ a : ℂ)‖ ^ 2 < blockScalarModulus F b a :=
   (satisfiesStrictCasselmanCriterion_iff ρ).trans <| and_congr_right' <| and_congr_right' <|
     forall_congr' fun _ ↦ forall_isBlockExponent_iff_forall_monotone fun e b χ ↦ by
       simp only [blockNegativeCone_comp_symm, blockCompactModCenter_comp_symm,
@@ -264,27 +275,29 @@ theorem satisfiesStrictCasselmanCriterion_iff_forall_monotone [PartialOrder m] :
 theorem SatisfiesStrictCasselmanCriterion.isTempered (h : ρ.SatisfiesStrictCasselmanCriterion) :
     ρ.IsTempered where
   toIsAdmissible := h.toIsAdmissible
-  hasUnitaryCentralCharacter := h.hasUnitaryCentralCharacter
+  hasIotaUnitaryCentralCharacter := h.hasIotaUnitaryCentralCharacter
   norm_sq_le r b χ hχ a ha := by
     have := h.toIsAdmissible
     by_cases ha' : a ∈ blockCompactModCenter F b
-    · rw [h.hasUnitaryCentralCharacter.norm_exponent_eq_one hχ ha', blockScalarModulus_eq_one ha']
-      simp
+    · have hχ1 := h.hasIotaUnitaryCentralCharacter.norm_exponent_eq_one hχ ha'
+      rw [RingHom.id_apply] at hχ1
+      simp [hχ1, blockScalarModulus_eq_one ha']
     · exact (h.norm_sq_lt b χ hχ a ha ha').le
 
 /-- **A representation of `GL₁`** satisfies Casselman's strict criterion exactly when it is
 admissible with unitary central character: there are no proper parabolic subgroups. -/
 theorem satisfiesStrictCasselmanCriterion_iff_of_subsingleton [Subsingleton m] :
-    ρ.SatisfiesStrictCasselmanCriterion ↔ ρ.IsAdmissible ∧ ρ.HasUnitaryCentralCharacter :=
-  ⟨fun h ↦ ⟨h.toIsAdmissible, h.hasUnitaryCentralCharacter⟩, fun ⟨h, hω⟩ ↦
+    ρ.SatisfiesStrictCasselmanCriterion ↔
+      ρ.IsAdmissible ∧ HasIotaUnitaryCentralCharacter (RingHom.id ℂ) ρ :=
+  ⟨fun h ↦ ⟨h.toIsAdmissible, h.hasIotaUnitaryCentralCharacter⟩, fun ⟨h, hω⟩ ↦
     ⟨h, hω, fun _ _ _ _ _ _ ha ↦ absurd (mem_blockCompactModCenter_iff.2 fun i j ↦ by
       rw [Subsingleton.elim i j]) ha⟩⟩
 
 /-- **A representation of `GL₁`** is tempered exactly when it is admissible with unitary central
 character: there are no proper parabolic subgroups. -/
 theorem isTempered_iff_of_subsingleton [Subsingleton m] :
-    ρ.IsTempered ↔ ρ.IsAdmissible ∧ ρ.HasUnitaryCentralCharacter :=
-  ⟨fun h ↦ ⟨h.toIsAdmissible, h.hasUnitaryCentralCharacter⟩, fun h ↦
+    ρ.IsTempered ↔ ρ.IsAdmissible ∧ HasIotaUnitaryCentralCharacter (RingHom.id ℂ) ρ :=
+  ⟨fun h ↦ ⟨h.toIsAdmissible, h.hasIotaUnitaryCentralCharacter⟩, fun h ↦
     (satisfiesStrictCasselmanCriterion_iff_of_subsingleton.2 h).isTempered⟩
 
 /-- **A character of `GL₁`** is tempered exactly when it is smooth and unitary. -/
@@ -292,7 +305,7 @@ theorem isTempered_iff_of_subsingleton [Subsingleton m] :
 theorem isTempered_ofLinearCharacter_iff [Subsingleton m] {χ : GL m F →* ℂˣ} :
     (ofLinearCharacter χ).IsTempered ↔ IsSmoothCharacter χ ∧
       ∀ z, ‖(χ (GeneralLinearGroup.scalar m z) : ℂ)‖ = 1 := by
-  rw [isTempered_iff_of_subsingleton, hasUnitaryCentralCharacter_ofLinearCharacter_iff,
+  rw [isTempered_iff_of_subsingleton, hasIotaUnitaryCentralCharacter_ofLinearCharacter_iff,
     ← isSmooth_ofLinearCharacter_iff]
   exact and_congr_left' ⟨fun _ ↦ inferInstance, fun _ ↦ inferInstance⟩
 
