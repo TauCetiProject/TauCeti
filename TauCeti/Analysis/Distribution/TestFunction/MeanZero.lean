@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Distribution.TestFunction.Lp
 import TauCeti.MeasureTheory.Function.Lp.Restriction
-import TauCeti.Topology.Algebra.Module.FiniteDimension
 
 /-!
 # Approximation by test functions of integral zero

@@ -157,10 +157,9 @@ theorem exists_divergenceL_eq_of_divergenceCLM (hp : p ≠ ∞)
   refine ⟨v, hv.trans (congrArg _ hw), (pi_norm_le_iff_of_nonneg (by positivity)).mpr ?_⟩
   intro i
   apply (enorm_le_coe_mul_enorm_iff _ _ (S * A)).mp
-  rw [TestFunction.ambientToLp_apply, Lp.eNorm_toLp,
-    eLpNorm_restrict_eq_of_support_subset φ.continuous.aestronglyMeasurable
-      ((subset_tsupport _).trans φ.tsupport_subset),
-    ENNReal.coe_mul, mul_assoc]
+  have hLp : TestFunction.ambientToLp ℝ p (μ.restrict Ω) φ = testFunctionLp p φ :=
+    Lp.ext ((TestFunction.coeFn_ambientToLp φ).trans (.symm (testFunctionLp_apply_ae p φ)))
+  rw [hLp, enorm_testFunctionLp_eq_eLpNorm, ENNReal.coe_mul, mul_assoc]
   exact (hS v i).trans (mul_le_mul_right ((hg i).2.trans hd) (S : ℝ≥0∞))
 
 /-- **Local criterion for the continuous Stokes inf-sup condition.** On a connected
