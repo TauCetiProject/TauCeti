@@ -144,8 +144,8 @@ theorem unitaryGroupOf.continuous_conjEquiv (ht : t ≠ 0)
 forms is continuous. -/
 theorem unitaryGroupOf.continuous_conjEquiv_symm (ht : t ≠ 0)
     (hb : star (b : Matrix n n R) * (t • A) * b = A') : Continuous (conjEquiv ht hb).symm :=
-  continuous_induced_rng.2 <| ((continuous_const (y := b)).mul continuous_subtypeVal |>.mul
-    (continuous_const (y := b⁻¹))).congr fun g ↦ Units.ext <| by simp [coe_units_inv]
+  continuous_induced_rng.2 <| ((IsTopologicalGroup.continuous_conj b).comp
+    continuous_subtypeVal).congr fun g ↦ Units.ext <| by simp [coe_units_inv]
 
 /-- The bijection `g ↦ a g b` between unitary groups of congruent forms
 (`Matrix.unitaryGroupOf.transport`) is continuous. -/

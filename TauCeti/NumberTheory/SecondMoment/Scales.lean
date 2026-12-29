@@ -98,14 +98,8 @@ theorem mul_coe_frameScaleUnit (v : InfinitePlace E) (a b : Fin (ϱ + 1)) :
 /-- The scale `1/√N` of the negative line `z` normalises the parameter `N` of the form to `1`. -/
 theorem star_frameScaleUnit_last_mul_mul (v : InfinitePlace E) :
     star (S.frameScaleUnit Φ v (Fin.last ϱ) : ℂ) * S.N * S.frameScaleUnit Φ v (Fin.last ϱ) = 1 := by
-  have hsc : ((Real.sqrt S.N : ℝ) : ℂ) ≠ 0 := by
-    simpa using (Real.sqrt_pos.2 (show (0 : ℝ) < S.N by exact_mod_cast S.prime_N.pos)).ne'
-  have hsq : ((Real.sqrt S.N : ℝ) : ℂ) ^ 2 = (S.N : ℂ) := by
-    rw [← Complex.ofReal_pow, Real.sq_sqrt (by positivity)]; norm_cast
-  have hx : (S.frameScaleUnit Φ v (Fin.last ϱ) : ℂ) = ((Real.sqrt S.N : ℝ) : ℂ)⁻¹ := by
-    simp [frameScaleUnit, Fin.val_last, Complex.ofReal_inv]
-  rw [star_coe_frameScaleUnit, hx, ← hsq]
-  field_simp
+  rw [star_coe_frameScaleUnit, mul_right_comm, mul_coe_frameScaleUnit]
+  simp [Fin.val_last, S.prime_N.ne_zero]
 
 /-- The diagonal change of coordinates at the infinite place `v` normalising the split Hermitian
 form of the data: it rescales the frame vector `eₐ` by `κ_v^{ϱ-a}/√N`, its dual by the inverse, the

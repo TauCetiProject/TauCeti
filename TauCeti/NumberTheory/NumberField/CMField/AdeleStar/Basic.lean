@@ -929,10 +929,8 @@ theorem completionEmbedding_infiniteAdeleHomeomorphPi_symm_apply (x : InfinitePl
 omit [CharZero E] [Algebra.IsIntegral ℚ E] [IsCMField E] in
 /-- The ring isomorphism `E_∞ ≃+* ∏_w ℂ` reading the component at each infinite place `w` through
 the embedding `Φ_w` of the CM type `Φ`. Its underlying map is `Φ.infiniteAdeleHomeomorphPi`. -/
-def infiniteAdeleRingEquivPi : InfiniteAdeleRing E ≃+* (InfinitePlace E → ℂ) where
-  __ := Φ.infiniteAdeleHomeomorphPi.toEquiv
-  map_mul' a b := funext fun w ↦ by simp
-  map_add' a b := funext fun w ↦ by simp
+def infiniteAdeleRingEquivPi : InfiniteAdeleRing E ≃+* (InfinitePlace E → ℂ) :=
+  RingEquiv.piCongrRight Φ.completionRingEquiv
 
 omit [CharZero E] [Algebra.IsIntegral ℚ E] [IsCMField E] in
 /-- As a function, `Φ.infiniteAdeleRingEquivPi` is `Φ.infiniteAdeleHomeomorphPi`. -/
