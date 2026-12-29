@@ -51,13 +51,12 @@ namespace TauCeti.Probability
 
 variable {Ω ι : Type*} [MeasurableSpace Ω] {P : Measure Ω} {W : ι → ℝ≥0 → Ω → ℝ}
 
-/-- The squared Bessel transition of the squared norm of a vector pre-Brownian motion started
-at `x` that is measurable at every time: for `a ≤ b`, `λ ≥ 0` and a measurable functional
-`G ≥ 0` of the path of `Z_h = ∑ᵢ (xᵢ + Wᵢ(h))²` on `[0, a]`,
+/-- The squared Bessel transition of the squared norm of a vector Brownian motion started at `x`:
+for `a ≤ b`, `λ ≥ 0` and a measurable functional `G ≥ 0` of the path of
+`Z_h = ∑ᵢ (xᵢ + Wᵢ(h))²` on `[0, a]`,
 `E[G e^{-λ Z_b}] = (1 + 2λ(b - a))^{-d/2} E[G exp(-λ Z_a / (1 + 2λ(b - a)))]`. -/
-private theorem IsPreBrownianVector.lintegral_mul_exp_neg_mul_sum_sq [Fintype ι]
-    (hW : IsPreBrownianVector W P) (hWm : ∀ i t, Measurable (W i t)) (x : ι → ℝ) {a b : ℝ≥0}
-    (hab : a ≤ b) {lam : ℝ}
+private theorem IsBrownianVector.lintegral_mul_exp_neg_mul_sum_sq [Fintype ι]
+    (hW : IsBrownianVector W P) (x : ι → ℝ) {a b : ℝ≥0} (hab : a ≤ b) {lam : ℝ}
     (hlam : 0 ≤ lam) {G : (Set.Iic a → ℝ) → ℝ≥0∞} (hG : Measurable G) :
     ∫⁻ ω, G (fun c : Set.Iic a ↦ ∑ i, (x i + W i c ω) ^ 2) *
         ENNReal.ofReal (Real.exp (-(lam * ∑ i, (x i + W i b ω) ^ 2))) ∂P =
@@ -69,7 +68,8 @@ private theorem IsPreBrownianVector.lintegral_mul_exp_neg_mul_sum_sq [Fintype ι
   -- Split the path into its past `Y` up to time `a` and the increment `Δ` over `[a, b]`.
   let Y : Ω → ι → Set.Iic a → ℝ := fun ω i u ↦ W i u ω
   let Δ : Ω → ι → ℝ := fun ω i ↦ W i b ω - W i a ω
-  have hY : Measurable Y := Measurable.of_eval fun i ↦ Measurable.of_eval fun u ↦ hWm i u
+  have hY : AEMeasurable Y P := AEMeasurable.of_eval fun i ↦
+    (Set.measurable_restrict (Set.Iic a)).comp_aemeasurable (hW.isBrownianReal i).aemeasurable_pi
   have hΔ := hW.hasLaw_sub_pi hab
   let F : (ι → Set.Iic a → ℝ) × (ι → ℝ) → ℝ≥0∞ := fun p ↦
     G (fun c ↦ ∑ i, (x i + p.1 i c) ^ 2) *
@@ -100,9 +100,9 @@ private theorem IsPreBrownianVector.lintegral_mul_exp_neg_mul_sum_sq [Fintype ι
           simp only [F, Y, Δ, add_add_sub_cancel]
     _ = ∫⁻ y, ∫⁻ z, F (y, z) ∂P.map Δ ∂P.map Y :=
       (hW.indepFun_sub_past hab).symm.lintegral_comp_prodMk_eq_lintegral_lintegral
-        hY.aemeasurable hΔ.aemeasurable hF
+        hY hΔ.aemeasurable hF
     _ = ∫⁻ y, H y ∂P.map Y := lintegral_congr hFH
-    _ = ∫⁻ ω, H (Y ω) ∂P := lintegral_map hH hY
+    _ = ∫⁻ ω, H (Y ω) ∂P := lintegral_map' hH.aemeasurable hY
     _ = _ := lintegral_const_mul' _ _ ENNReal.ofReal_ne_top
 
 /-- **Squared norms of Brownian motion are squared Bessel processes.** For a Brownian motion `W`
@@ -110,21 +110,16 @@ with `d` coordinates and a starting point `x`, the squared norm `h ↦ ∑ᵢ (x
 Brownian motion started at `x` has the squared Bessel law of dimension `d` from `∑ᵢ xᵢ²`, on the
 horizon `∞`. -/
 theorem IsBrownianVector.isBESQLaw_sum_sq [Fintype ι] (hW : IsBrownianVector W P) (x : ι → ℝ) :
-    IsBESQLaw P (Fintype.card ι) (∑ i, x i ^ 2) ⊤ (fun h ω ↦ ∑ i, (x i + W i h ω) ^ 2) := by
-  -- Pass to a version that is measurable at every time, continuous and starts at `0` everywhere.
-  choose V hVm hVc hV0 _ hVW using fun i ↦
-    (hW.isBrownianReal i).exists_stronglyMeasurable_continuous_indist
-  have hV' : IsPreBrownianVector V P := (hW.congr_indist fun i ↦ (hVW i).symm).toIsPreBrownianVector
-  refine IsBESQLaw.congr (Z := fun h ω ↦ ∑ i, (x i + V i h ω) ^ 2) ?_
-    ((ae_all_iff.2 hVW).mono fun ω hω h _ ↦ by simp only [hω])
-  exact
-    { aemeasurable := fun h _ ↦ by fun_prop (disch := exact (hVm _ h).measurable)
-      ae_continuousOn := ae_of_all _ fun ω ↦ Continuous.continuousOn <| by
-        fun_prop (disch := exact hVc _ ω)
-      ae_nonneg := fun _ _ ↦ ae_of_all _ fun _ ↦ by positivity
-      ae_eq_start := ae_of_all _ fun ω ↦ by simp [hV0]
-      lintegral_mul_exp := fun _ _ hab _ _ hlam _ hG ↦
-        hV'.lintegral_mul_exp_neg_mul_sum_sq (fun i t ↦ (hVm i t).measurable) x hab hlam.le hG }
+    IsBESQLaw P (Fintype.card ι) (∑ i, x i ^ 2) ⊤ (fun h ω ↦ ∑ i, (x i + W i h ω) ^ 2) where
+  aemeasurable h _ := by
+    have := fun i ↦ (hW.isBrownianReal i).aemeasurable h
+    fun_prop
+  ae_continuousOn := (ae_all_iff.2 hW.ae_continuous).mono fun ω hω ↦
+    Continuous.continuousOn <| by fun_prop (disch := exact hω _)
+  ae_nonneg _ _ := ae_of_all _ fun _ ↦ by positivity
+  ae_eq_start := (ae_all_iff.2 fun i ↦ (hW.isBrownianReal i).eval_zero_ae_eq_zero).mono
+    fun ω hω ↦ by simp [hω]
+  lintegral_mul_exp _ _ hab _ _ hlam _ hG := hW.lintegral_mul_exp_neg_mul_sum_sq x hab hlam.le hG
 
 end TauCeti.Probability
 
