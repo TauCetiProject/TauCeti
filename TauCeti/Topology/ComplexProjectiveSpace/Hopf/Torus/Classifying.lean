@@ -24,8 +24,9 @@ these functions sum to `∏ᵢ ‖xᵢ‖² = 1`. Where the function of index `�
 directions `((xᵢ)_{αᵢ} / |(xᵢ)_{αᵢ}|)ᵢ`, the fibre coordinate of the chart
 `TauCeti.ComplexProjectiveSpace.torusModelTrivialization α`, form an equivariant map to `T`. These
 are the weights and labels of an equivariant map `ETₙ → ET`
-(`TauCeti.ComplexProjectiveSpace.torusModelToMilnor`), which covers a map `(CPⁿ)^ι → BT`
-(`TauCeti.ComplexProjectiveSpace.torusModelClassifyingMap`).
+(`TauCeti.ComplexProjectiveSpace.torusModelToMilnor`, with coordinates
+`TauCeti.ComplexProjectiveSpace.exists_equiv_weight_label_torusModelToMilnor`), which covers a map
+`(CPⁿ)^ι → BT` (`TauCeti.ComplexProjectiveSpace.torusModelClassifyingMap`).
 
 Since `ETₙ` is `2n`-connected and `ET` is contractible, the map `(CPⁿ)^ι → BT` is
 `(2n + 1)`-connected (`TauCeti.ComplexProjectiveSpace.isNConnected_torusModelClassifyingMap`): the
@@ -98,6 +99,8 @@ private theorem torusModelProj_mem_of_modelWeight_pos {α : ι → Fin (n + 1)} 
 
 end Weight
 
+section Finite
+
 variable [Finite ι]
 
 /-- An enumeration of the charts of the finite torus model. -/
@@ -132,17 +135,47 @@ theorem torusModelToMilnor_op_smul (t : ι → sphere (0 : ℂ) 1) (x : ET ι n)
       rw [torusModelTrivialization_baseSet]
       exact torusModelProj_mem_of_modelWeight_pos hx) t) t x
 
+end Finite
+
+variable (ι n) in
+/-- **The coordinates of the map to Milnor's universal bundle**: for some enumeration `e` of the
+charts `α : ι → {0, …, n}` of the finite torus model, the weight of
+`TauCeti.ComplexProjectiveSpace.torusModelToMilnor` at the index `j` is `∏ᵢ |(xᵢ)_{(e j)ᵢ}|²`,
+and where this is positive its label is the fibre coordinate of the chart of index `e j`. -/
+theorem exists_equiv_weight_label_torusModelToMilnor [Fintype ι] :
+    ∃ e : Fin (Nat.card (ι → Fin (n + 1))) ≃ (ι → Fin (n + 1)),
+      (∀ (j : Fin (Nat.card (ι → Fin (n + 1)))) (x : ET ι n),
+        MilnorTotalSpace.weight j (torusModelToMilnor ι n x) =
+          ∏ i, ‖(x i : EuclideanSpace ℂ (Fin (n + 1))) (e j i)‖ ^ 2) ∧
+      ∀ (j : Fin (Nat.card (ι → Fin (n + 1)))) (x : ET ι n),
+        0 < MilnorTotalSpace.weight j (torusModelToMilnor ι n x) →
+          MilnorTotalSpace.label j (torusModelToMilnor ι n x) =
+            (torusModelTrivialization (e j) x).2 := by
+  refine ⟨chartEquiv ι n, fun j x ↦ ?_, fun j x hx ↦ ?_⟩
+  · refine (MilnorTotalSpace.weight_ofFinCoord _ _ _ _ _ j x).trans ?_
+    convert modelWeight_apply (chartEquiv ι n j) x
+  · exact MilnorTotalSpace.label_ofFinCoord _ _ _ _ _
+      (hx.trans_eq (MilnorTotalSpace.weight_ofFinCoord _ _ _ _ _ j x))
+
+variable [Finite ι]
+
+/-- The weights of the map to Milnor's universal bundle vanish at the indices at least the number
+of charts of the finite torus model. -/
+theorem weight_torusModelToMilnor_of_le {i : ℕ} (hi : Nat.card (ι → Fin (n + 1)) ≤ i)
+    (x : ET ι n) : MilnorTotalSpace.weight i (torusModelToMilnor ι n x) = 0 :=
+  MilnorTotalSpace.weight_ofFinCoord_of_le _ _ _ _ _ hi x
+
 /-! ### The classifying map -/
 
 variable (ι n) in
 /-- The composite `(S²ⁿ⁺¹)^ι → ET → BT`. -/
-private def torusModelToClassifyingSpace :
+private def torusModelToMilnorClassifyingSpace :
     C(ET ι n, MilnorClassifyingSpace (ι → sphere (0 : ℂ) 1)) :=
   ⟨fun x ↦ milnorClassifyingSpaceProj _ (torusModelToMilnor ι n x), by fun_prop⟩
 
 /-- The composite `(S²ⁿ⁺¹)^ι → ET → BT` is constant on the orbits of the torus. -/
-private theorem factorsThrough_torusModelToClassifyingSpace :
-    Function.FactorsThrough (torusModelToClassifyingSpace ι n) (torusModelProj ι n) := by
+private theorem factorsThrough_torusModelToMilnorClassifyingSpace :
+    Function.FactorsThrough (torusModelToMilnorClassifyingSpace ι n) (torusModelProj ι n) := by
   intro x y h
   obtain ⟨t, rfl⟩ := (torusModelProj_eq_torusModelProj_iff x y).1 h
   exact ((congrArg _ (torusModelToMilnor_op_smul t x)).trans
@@ -154,8 +187,8 @@ classifying space of the torus covered by `TauCeti.ComplexProjectiveSpace.torusM
 def torusModelClassifyingMap :
     C(ι → ComplexProjectiveSpace n, MilnorClassifyingSpace (ι → sphere (0 : ℂ) 1)) :=
   Topology.IsQuotientMap.lift (f := ⟨torusModelProj ι n, continuous_torusModelProj ι n⟩)
-    (isOpenQuotientMap_torusModelProj ι n).isQuotientMap (torusModelToClassifyingSpace ι n)
-    factorsThrough_torusModelToClassifyingSpace
+    (isOpenQuotientMap_torusModelProj ι n).isQuotientMap (torusModelToMilnorClassifyingSpace ι n)
+    factorsThrough_torusModelToMilnorClassifyingSpace
 
 /-- The classifying map sends the image of `x ∈ (S²ⁿ⁺¹)^ι` to the image of its class in Milnor's
 universal bundle. -/
@@ -165,8 +198,8 @@ theorem torusModelClassifyingMap_torusModelProj (x : ET ι n) :
       milnorClassifyingSpaceProj _ (torusModelToMilnor ι n x) :=
   DFunLike.congr_fun (Topology.IsQuotientMap.lift_comp
     (f := ⟨torusModelProj ι n, continuous_torusModelProj ι n⟩)
-    (isOpenQuotientMap_torusModelProj ι n).isQuotientMap (torusModelToClassifyingSpace ι n)
-    factorsThrough_torusModelToClassifyingSpace) x
+    (isOpenQuotientMap_torusModelProj ι n).isQuotientMap (torusModelToMilnorClassifyingSpace ι n)
+    factorsThrough_torusModelToMilnorClassifyingSpace) x
 
 variable (ι n) in
 /-- The map of `TauCeti.ComplexProjectiveSpace.torusModelToMilnor`, read on the total spaces of the

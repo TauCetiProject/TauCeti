@@ -25,8 +25,9 @@ Let `T = (S¹)^ι` be the torus of a finite type `ι`, let `BT` be Milnor's clas
 `H*(BT; k) = k[uᵢ : i ∈ ι]`
 
 (`TauCeti.EquivariantCohomology.torusEvenClassifyingCohomologyAlgEquiv` for the even cohomology
-ring, and `TauCeti.EquivariantCohomology.isZero_singularCohomology_classifyingSpace_torus_of_odd`
-for the odd degrees), and that the character `t ↦ ∏ᵢ tᵢ ^ aᵢ` has the class `∑ᵢ aᵢ uᵢ`
+ring, and
+`TauCeti.EquivariantCohomology.isZero_singularCohomology_milnorClassifyingSpace_torus_of_odd` for
+the odd degrees), and that the character `t ↦ ∏ᵢ tᵢ ^ aᵢ` has the class `∑ᵢ aᵢ uᵢ`
 (`TauCeti.EquivariantCohomology.weight_prod_torusCoordinate_zpow`).
 
 The torus acts on `ET` on the right, and on the finite models `(S²ⁿ⁺¹)^ι → (CPⁿ)^ι` by
@@ -65,7 +66,7 @@ In the namespace `TauCeti.EquivariantCohomology`:
 * `aeval_torusClass_homogeneousComponent` and `aeval_torusClass_mem_summand_iff`: evaluation at the
   classes `uᵢ` respects the gradings, and `H²ᵈ(BT; k)` corresponds to the homogeneous polynomials of
   degree `d`.
-* `isZero_singularCohomology_classifyingSpace_torus_of_odd`: `BT` has no odd cohomology.
+* `isZero_singularCohomology_milnorClassifyingSpace_torus_of_odd`: `BT` has no odd cohomology.
 * `weight_prod_torusCoordinate_zpow`: the class of the weight `a ∈ ℤ^ι` is `∑ᵢ aᵢ uᵢ`.
 * `weight_torus_injective`: in characteristic zero, a weight is determined by its class.
 * `nonzeroWeightSubmonoid_torus_le_nonZeroDivisors`: products of nonzero weights are nonzero
@@ -176,7 +177,7 @@ theorem isIso_singularCohomologyMap_torusModelClassifyingMap (R : Type) [Ring R]
 
 variable (ι) in
 /-- **The classifying space of a torus has no odd cohomology.** -/
-theorem isZero_singularCohomology_classifyingSpace_torus_of_odd {m : ℕ} (hm : Odd m) :
+theorem isZero_singularCohomology_milnorClassifyingSpace_torus_of_odd {m : ℕ} (hm : Odd m) :
     IsZero ((TopCat.of (MilnorClassifyingSpace (ι → sphere (0 : ℂ) 1))).singularCohomology
       (𝟙_ (ModuleCat.{0} k)) k (𝟙_ (ModuleCat.{0} k)) m) :=
   -- The coefficients `𝟙_ (ModuleCat k)` are `ModuleCat.of k k` by definition.
@@ -245,7 +246,7 @@ variable (ι) in
 `uᵢ ∈ H²(BT; k)` of the coordinate characters is an isomorphism of `k`-algebras
 `k[Xᵢ : i ∈ ι] ≃ ⨁ i, H²ⁱ(BT; k)`. With `k = ℤ` this is `H*(BT; ℤ) = ℤ[u₁, …, u_m]`; the odd
 cohomology vanishes
-(`TauCeti.EquivariantCohomology.isZero_singularCohomology_classifyingSpace_torus_of_odd`). -/
+(`TauCeti.EquivariantCohomology.isZero_singularCohomology_milnorClassifyingSpace_torus_of_odd`). -/
 def torusEvenClassifyingCohomologyAlgEquiv :
     MvPolynomial ι k ≃ₐ[k] EvenClassifyingCohomology (ι → sphere (0 : ℂ) 1) k :=
   AlgEquiv.ofBijective (aeval (torusClass k))
