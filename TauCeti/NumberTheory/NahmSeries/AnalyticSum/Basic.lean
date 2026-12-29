@@ -52,6 +52,7 @@ the sum, and the sum of a block diagonal datum is the product of the sums of the
 
 * `TauCeti.summable_exp_neg_quadraticExponent`: for positive definite `A`, the Gaussian series
   `∑_{n ∈ ℕ^ι} e^{-Q(n)}` converges, whatever `B` and `C`.
+* `TauCeti.tendsto_quadraticExponent_cofinite_atTop`: `Q(n)` tends to infinity on `ℕ^ι`.
 * `TauCeti.summable_norm_nahmSummand`, `TauCeti.summable_nahmSummand`,
   `TauCeti.hasSum_nahmSummand`: the Nahm sum converges absolutely on the upper half-plane.
 * `TauCeti.exists_summable_forall_norm_nahmSummand_le_of_isCompact`: it converges normally on
@@ -120,6 +121,15 @@ theorem summable_exp_neg_quadraticExponent {A : Matrix ι ι ℝ} (hA : A.PosDef
     sq] at hx' ⊢
   simp only [x] at hx' ⊢
   nlinarith
+
+/-- For a positive definite matrix `A`, the quadratic exponent `Q(n)` tends to infinity as `n`
+leaves the finite subsets of `ℕ^ι`. -/
+theorem tendsto_quadraticExponent_cofinite_atTop {A : Matrix ι ι ℝ} (hA : A.PosDef) (B : ι → ℝ)
+    (C : ℝ) :
+    Tendsto (fun n : ι → ℕ ↦ quadraticExponent A B C fun i ↦ (n i : ℝ)) cofinite atTop := by
+  have h := (summable_exp_neg_quadraticExponent hA B C).tendsto_cofinite_zero
+  rw [← tendsto_neg_atBot_iff]
+  exact Real.tendsto_exp_comp_nhds_zero.mp h
 
 /-! ### The Nahm summand -/
 

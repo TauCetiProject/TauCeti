@@ -40,11 +40,17 @@ for an `h`-periodic function an exponential bound on one vertical half-strip `0 
 bound at `i∞` (`TauCeti.UpperHalfPlane.isBigO_exp_of_periodic_of_strip_bound`), since every point
 is the translate of a point of the strip by an integer multiple of `h`.
 
+For `σ = [a, b; c, d]` in `SL(2, ℤ)` with `c ≠ 0`, a bound `C exp (M / Im z)` for `f` near the real
+line bounds `f ∘ σ` exponentially on such a half-strip
+(`TauCeti.UpperHalfPlane.norm_smul_le_exp_of_norm_le_exp_div_im`), because `|c z + d|` is comparable
+to `Im z` there (`TauCeti.UpperHalfPlane.norm_denom_mem_Icc`).
+
 -/
 
 public section
 
 open Asymptotics Filter Set UpperHalfPlane
+open scoped MatrixGroups
 
 namespace TauCeti.UpperHalfPlane
 
@@ -211,5 +217,57 @@ theorem isBigO_exp_of_periodic_of_strip_bound {E : Type*} [Norm E] {h : ℝ} {f 
     simpa only [Function.comp_apply, hτ, hτ₀, ofComplex_apply] using hfy
   rw [hfτ, Real.norm_of_nonneg (Real.exp_pos _).le, ← him]
   exact hbound τ₀ (hre ▸ hy.1) (hre ▸ hy.2.le) (him ▸ hτ)
+
+/-- For a matrix `σ = [a, b; c, d]` with `c ≠ 0`, the size of the automorphy factor `c τ + d` is
+comparable to `Im τ` on the half-strip `0 ≤ Re τ ≤ h`, `1 ≤ Im τ`. -/
+theorem norm_denom_mem_Icc {σ : SL(2, ℤ)} (hc : σ 1 0 ≠ 0) {h : ℝ} {τ : ℍ}
+    (h₀ : 0 ≤ τ.re) (h₁ : τ.re ≤ h) (hτ : 1 ≤ τ.im) :
+    ‖denom σ τ‖ ∈ Set.Icc τ.im ((|(σ 1 0 : ℝ)| * (h + 1) + |(σ 1 1 : ℝ)|) * τ.im) := by
+  have hc₁ : (1 : ℝ) ≤ |(σ 1 0 : ℝ)| := by exact_mod_cast Int.one_le_abs hc
+  rw [ModularGroup.denom_apply]
+  constructor
+  · have h := Complex.abs_im_le_norm (σ 1 0 * τ + σ 1 1)
+    simp only [Complex.add_im, Complex.mul_im, Complex.intCast_re, Complex.intCast_im, zero_mul,
+      add_zero, coe_im, abs_mul, abs_of_pos τ.im_pos] at h
+    exact (le_mul_of_one_le_left τ.im_pos.le hc₁).trans h
+  · have hnorm : ‖(τ : ℂ)‖ ≤ h + τ.im := (Complex.norm_le_abs_re_add_abs_im _).trans
+      (by rw [coe_re, coe_im, abs_of_nonneg h₀, abs_of_pos τ.im_pos]; gcongr)
+    refine (norm_add_le _ _).trans ?_
+    rw [norm_mul, Complex.norm_intCast, Complex.norm_intCast]
+    calc _ ≤ |(σ 1 0 : ℝ)| * (h + τ.im) + |(σ 1 1 : ℝ)| := by gcongr
+      _ ≤ |(σ 1 0 : ℝ)| * (h * τ.im + τ.im) + |(σ 1 1 : ℝ)| * τ.im := by
+        gcongr
+        · exact le_mul_of_one_le_right (h₀.trans h₁) hτ
+        · exact le_mul_of_one_le_right (abs_nonneg _) hτ
+      _ = _ := by ring
+
+/-- **From growth near the real line to growth at the cusps.** Let `‖f τ‖ ≤ C exp (M / Im τ)` for
+small `Im τ`, and let `σ = [a, b; c, d]` with `c ≠ 0`. Then `f (σ τ)` grows at most exponentially in
+`Im τ` on the half-strip `0 ≤ Re τ ≤ h`. -/
+theorem norm_smul_le_exp_of_norm_le_exp_div_im {E : Type*} [Norm E] {f : ℍ → E} {C M δ : ℝ}
+    (hδ : 0 < δ) (hf : ∀ τ : ℍ, τ.im < δ → ‖f τ‖ ≤ C * Real.exp (M / τ.im)) {σ : SL(2, ℤ)}
+    (hc : σ 1 0 ≠ 0) {h : ℝ} {τ : ℍ} (h₀ : 0 ≤ τ.re) (h₁ : τ.re ≤ h)
+    (hτ : max 1 (δ⁻¹ + 1) ≤ τ.im) :
+    ‖f (σ • τ)‖ ≤
+      |C| * Real.exp (|M| * (|(σ 1 0 : ℝ)| * (h + 1) + |(σ 1 1 : ℝ)|) ^ 2 * τ.im) := by
+  have hτ₁ : 1 ≤ τ.im := (le_max_left _ _).trans hτ
+  obtain ⟨hlow, hup⟩ := norm_denom_mem_Icc hc h₀ h₁ hτ₁
+  have hdn : 1 ≤ ‖denom σ τ‖ := hτ₁.trans hlow
+  have him : (σ • τ).im = τ.im / ‖denom σ τ‖ ^ 2 := by
+    rw [ModularGroup.im_smul_eq_div_normSq, Complex.normSq_eq_norm_sq]
+  have hsmall : (σ • τ).im < δ := by
+    rw [him, div_lt_iff₀ (by positivity)]
+    have h2 : 1 < δ * τ.im := by
+      rw [← mul_inv_cancel₀ hδ.ne']
+      exact mul_lt_mul_of_pos_left ((lt_add_one _).trans_le ((le_max_right _ _).trans hτ)) hδ
+    calc τ.im < δ * τ.im * τ.im := lt_mul_of_one_lt_left τ.im_pos h2
+      _ ≤ δ * ‖denom σ τ‖ ^ 2 := by rw [mul_assoc, ← sq]; gcongr
+  refine (hf _ hsmall).trans ?_
+  gcongr
+  · exact le_abs_self C
+  · rw [him, div_div_eq_mul_div, div_le_iff₀ τ.im_pos]
+    set A : ℝ := |(σ 1 0 : ℝ)| * (h + 1) + |(σ 1 1 : ℝ)|
+    calc M * ‖denom σ τ‖ ^ 2 ≤ |M| * (A * τ.im) ^ 2 := by gcongr; exact le_abs_self M
+      _ = _ := by ring
 
 end TauCeti.UpperHalfPlane
