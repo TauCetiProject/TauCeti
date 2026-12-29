@@ -67,6 +67,8 @@ the Hermitian metric of its half-spinor bundle (`TauCeti.AssociatedBundle.mvfder
 * `TauCeti.SpinCStructure.spinorCliffordMul_apply_neg_snd`: anticommutation with the chirality.
 * `TauCeti.SpinCStructure.spinorCovariantDerivative_def`: the `Spinᶜ` connection on `W` as a
   direct-sum connection.
+* `TauCeti.SpinCStructure.contMDiffCovariantDerivative_connectionForm`: the `Spinᶜ` connection on a
+  half-spinor bundle is smooth.
 * `TauCeti.SpinCStructure.contMDiffCovariantDerivative_spinorCovariantDerivative`: the `Spinᶜ`
   connection on `W` is smooth.
 * `TauCeti.SpinCStructure.isCliffordCompatible_spinorCovariantDerivative`: the `Spinᶜ`
@@ -102,7 +104,7 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [Fact (fin
   {b : OrthonormalBasis (Fin 4) ℝ V}
   {W : Type*} [NormedAddCommGroup W] [InnerProductSpace ℂ W] [FiniteDimensional ℂ W]
   {ρ : CliffordAlgebra Q →ₐ[ℝ] Module.End ℂ W}
-  {hρ : ∀ v, LinearMap.adjoint (ρ (ι Q v)) = -ρ (ι Q v)}
+  {hρ : ∀ v, LinearMap.adjoint (ρ (ι Q v)) = -ρ (ι Q v)} {ε : ℂ}
 
 /-! ### Clifford multiplication on `W = W⁺ ⊕ W⁻` -/
 
@@ -264,17 +266,26 @@ theorem spinorCovariantDerivative_apply (hcov : cov.IsMetricCompatible)
             A') (fun y ↦ (ψ y).2) x v) :=
   CovariantDerivative.prod_apply _ _ ψ x v
 
+variable (o hQ b ρ hρ ε) in
+/-- **The `Spinᶜ` connection on a half-spinor bundle is smooth**: the covariant derivative that the
+`Spinᶜ` connection form of a smooth metric connection `∇` on `E` and a connection form `A'` on the
+determinant circle bundle induces on `W^ε`. -/
+theorem contMDiffCovariantDerivative_connectionForm
+    (hcov : cov.IsMetricCompatible) (hA' : IsConnectionForm A') :
+    (AssociatedBundle.covariantDerivative (F := o.HalfSpinModel hQ b ρ hρ ε)
+      (s.connectionForm hs (cov.orthonormalFrameConnectionForm (EuclideanSpace ℝ (Fin 4)) hcov)
+        A')).ContMDiffCovariantDerivative ∞ :=
+  AssociatedBundle.contMDiffCovariantDerivative_covariantDerivative
+    (F := o.HalfSpinModel hQ b ρ hρ ε) (s.isConnectionForm_connectionForm hs _ A'
+      (cov.isConnectionForm_orthonormalFrameConnectionForm hcov) hA') ⊤
+
 /-- **The `Spinᶜ` connection on `W = W⁺ ⊕ W⁻` is smooth**, for a smooth metric connection `∇` on `E`
 and a connection form `A'` on the determinant circle bundle. -/
 theorem contMDiffCovariantDerivative_spinorCovariantDerivative
     (hcov : cov.IsMetricCompatible) (hA' : IsConnectionForm A') :
     (s.spinorCovariantDerivative o hQ b ρ hρ hs A' cov hcov).ContMDiffCovariantDerivative ∞ := by
-  have hω := s.isConnectionForm_connectionForm hs _ A'
-    (cov.isConnectionForm_orthonormalFrameConnectionForm hcov) hA'
-  have := AssociatedBundle.contMDiffCovariantDerivative_covariantDerivative
-    (F := o.HalfSpinModel hQ b ρ hρ 1) hω ⊤
-  have := AssociatedBundle.contMDiffCovariantDerivative_covariantDerivative
-    (F := o.HalfSpinModel hQ b ρ hρ (-(1 : ℂ))) hω ⊤
+  have := s.contMDiffCovariantDerivative_connectionForm o hQ b ρ hρ 1 hs A' cov hcov hA'
+  have := s.contMDiffCovariantDerivative_connectionForm o hQ b ρ hρ (-(1 : ℂ)) hs A' cov hcov hA'
   rw [spinorCovariantDerivative_def]
   exact CovariantDerivative.contMDiffCovariantDerivative_prod _ _
 

@@ -62,8 +62,6 @@ at each point, with `Δ = div ∘ grad`. If `D_A⁺ ψ = 0` on a closed manifold
 * `TauCeti.SpinCStructure.roughLaplacian_add_weitzenbockTerm_eq_zero`: `∇_A*∇_A ψ + R_F ψ = 0` if
   `D_A⁺ ψ = 0`.
 * `TauCeti.SpinCStructure.norm_weitzenbockTerm_le`: the bound `‖R_G‖ ≤ K`.
-* `TauCeti.SpinCStructure.contMDiffCovariantDerivative_connectionForm`: the `Spinᶜ` connection on a
-  half-spinor bundle is smooth.
 * `TauCeti.SpinCStructure.halfSpinorDiracOperator_halfSpinorDiracOperator_eq_of_selfDualPart_eq`:
   the formula under the curvature equation.
 * `TauCeti.SpinCStructure.re_inner_halfSpinorDiracOperator_halfSpinorDiracOperator_self`: the
@@ -297,23 +295,6 @@ theorem halfSpinorDiracOperator_halfSpinorDiracOperator_eq
       s.spinorCliffordMul_spinorCliffordMul hψ (stdOrthonormalBasis ℝ (TangentSpace IB x))]
   -- The twisting curvature is `i F / 2`, and `c(eᵢ) c(eⱼ)` preserves `W⁺`.
   simp only [hK, Prod.smul_fst, Prod.fst_sum, spinorCliffordMul_apply, smul_zero, Prod.smul_mk]
-
-omit [IB.Boundaryless] in
-variable (o hQ b ρ hρ ε A') in
-/-- **The `Spinᶜ` connection on a half-spinor bundle is smooth**: the covariant derivative that the
-`Spinᶜ` connection form of a smooth metric connection `∇` on `TB` and a connection form `A'` on the
-determinant circle bundle induces on `W^ε`. -/
-theorem contMDiffCovariantDerivative_connectionForm
-    (cov : CovariantDerivative IB EB (fun x : B ↦ TangentSpace IB x))
-    [CovariantDerivative.ContMDiffCovariantDerivative cov ∞]
-    (hcov : CovariantDerivative.IsMetricCompatible (V := fun x : B ↦ TangentSpace IB x) cov)
-    (hA' : IsConnectionForm A') :
-    (AssociatedBundle.covariantDerivative (F := o.HalfSpinModel hQ b ρ hρ ε)
-      (s.connectionForm hs (cov.orthonormalFrameConnectionForm (EuclideanSpace ℝ (Fin 4)) hcov)
-        A')).ContMDiffCovariantDerivative ∞ :=
-  AssociatedBundle.contMDiffCovariantDerivative_covariantDerivative
-    (F := o.HalfSpinModel hQ b ρ hρ ε) (s.isConnectionForm_connectionForm hs _ A'
-      (cov.isConnectionForm_orthonormalFrameConnectionForm hcov) hA') ⊤
 
 /-- **Harmonic spinors in Weitzenböck form**: if `D_A⁺ ψ = 0` for a smooth positive spinor `ψ`, then
 `∇_A*∇_A ψ + R_F ψ = 0` for the curvature term `R_F = Scal / 4 + C(F) / 2` of `F_A = i F`
