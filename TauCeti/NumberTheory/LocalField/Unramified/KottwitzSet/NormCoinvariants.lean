@@ -130,10 +130,7 @@ theorem torusNormKottwitzMulEquiv_eq_of_tower {L' : Type u} [Field L'] [Algebra 
     [IsScalarTower (Breve E) L L'] [IsScalarTower M L L'] (hφ' : ∃ φ : L' ≃ₐ[E] L',
       ∀ x, φ (algebraMap (Breve E) L' x) = algebraMap (Breve E) L' (frobenius E x)) :
     torusNormKottwitzMulEquiv hsplit hφ' = torusNormKottwitzMulEquiv hsplit hφ := by
-  have : IsScalarTower E L L' := .of_algebraMap_eq fun x ↦ by
-    rw [IsScalarTower.algebraMap_apply E (Breve E) L',
-      IsScalarTower.algebraMap_apply (Breve E) L L',
-      ← IsScalarTower.algebraMap_apply E (Breve E) L]
+  have : IsScalarTower E L L' := .to₁₃₄ E (Breve E) L L'
   have : FiniteDimensional L L' := .right (Breve E) L L'
   have : IsGalois L L' := .tower_top_of_isGalois (Breve E) L L'
   refine MulEquiv.ext fun c ↦ ?_

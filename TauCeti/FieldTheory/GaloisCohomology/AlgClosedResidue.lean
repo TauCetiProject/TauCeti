@@ -11,7 +11,6 @@ public import Mathlib.RingTheory.AdicCompletion.Basic
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
 public import Mathlib.RingTheory.Norm.Defs
-import TauCeti.FieldTheory.Galois.IsGaloisGroup
 import TauCeti.FieldTheory.Galois.Trace
 import TauCeti.FieldTheory.GaloisCohomology.FaithfulHilbert90
 import TauCeti.RepresentationTheory.Homological.TateCohomology.LinHom
@@ -59,26 +58,6 @@ universe u
 
 variable {K : Type*} {L X : Type u} [Field K] [Field L] [Algebra K L] [FiniteDimensional K L]
   [CommGroup X] [Group.FG X] [IsMulTorsionFree X] [MulDistribMulAction Gal(L/K) X]
-
-omit [FiniteDimensional K L] [CommGroup X] [Group.FG X] [IsMulTorsionFree X]
-  [MulDistribMulAction Gal(L/K) X] in
-/-- If the norm from `L` to the field fixed by a subgroup `S` of `Gal(L/K)` is surjective, then the
-units of `L` that are fixed by `S` are products `∏ s • y`. -/
-theorem _root_.Subgroup.exists_prod_smul_units_eq_of_norm_surjective (S : Subgroup Gal(L/K))
-    [Fintype S] (hN : Function.Surjective
-      (Algebra.norm (IntermediateField.fixedField S) : L → IntermediateField.fixedField S))
-    (x : Lˣ) (hx : ∀ s : S, s • x = x) :
-    ∃ y : Lˣ, ∏ s : S, s • y = x := by
-  let F := IntermediateField.fixedField S
-  obtain ⟨y, hy⟩ := hN
-    ⟨x, (IntermediateField.mem_fixedField_iff _ _).2 fun s hs ↦ by
-      simpa [Subgroup.smul_def] using congrArg Units.val (hx ⟨s, hs⟩)⟩
-  have hy' : ∏ s : S, s • y = x :=
-    (IsGaloisGroup.algebraMap_norm_eq_prod S F y).symm.trans (congrArg (algebraMap F L) hy)
-  have hy₀ : y ≠ 0 := by
-    rintro rfl
-    exact x.ne_zero (by rw [← hy', Finset.prod_eq_zero (Finset.mem_univ 1) (smul_zero _)])
-  exact ⟨.mk0 y hy₀, Units.ext (by rw [Units.coe_prod]; exact hy')⟩
 
 /-- **Cocycles of homomorphisms from a lattice to the units, for surjective norms.** Let `L/K` be a
 finite extension such that the norm from `L` to every intermediate field is surjective, and let `X`

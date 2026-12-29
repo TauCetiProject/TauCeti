@@ -280,17 +280,18 @@ end IsCocycle₂
 
 section Additive
 
-variable {G M : Type*} [CommGroup M]
+variable {G M : Type*}
 
 /-- Every invariant element of `Additive M` is a norm `∑ g • y` exactly when every invariant
 element of `M` is a norm `∏ g • y`. -/
-theorem forall_exists_sum_smul_eq_additive_iff [Monoid G] [Fintype G] [MulDistribMulAction G M] :
+theorem forall_exists_sum_smul_eq_additive_iff [Monoid G] [Fintype G] [CommMonoid M]
+    [MulDistribMulAction G M] :
     (∀ x : Additive M, (∀ g : G, g • x = x) → ∃ y : Additive M, ∑ g : G, g • y = x) ↔
       ∀ x : M, (∀ g : G, g • x = x) → ∃ y : M, ∏ g : G, g • y = x := by
   simp only [Additive.forall, Additive.exists, ← Additive.ofMul_smul, ← ofMul_prod,
     Additive.ofMul.injective.eq_iff]
 
-variable [Monoid G] [MulDistribMulAction G M] {f : G → Additive M}
+variable [Monoid G] [CommGroup M] [MulDistribMulAction G M] {f : G → Additive M}
 
 /-- A function to `Additive M` is a crossed homomorphism exactly when it is one to `M`. -/
 theorem isCocycle₁_additive_iff : IsCocycle₁ f ↔ IsMulCocycle₁ fun g ↦ (f g).toMul := by

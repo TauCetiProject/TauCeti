@@ -70,8 +70,10 @@ open scoped TensorProduct
 
 namespace TauCeti.MultiplicativeType
 
-variable {k L H : Type*} [CommRing k] [CommRing L] [IsDomain L] [Algebra k L] [CommRing H]
-  [HopfAlgebra k H] [Module.IsTorsionFree L (L ⊗[k] H)]
+section Semiring
+
+variable {k L H : Type*} [CommSemiring k] [CommRing L] [NoZeroDivisors L] [Algebra k L]
+  [CommSemiring H] [HopfAlgebra k H] [Module.IsTorsionFree L (L ⊗[k] H)]
   (hsplit : SplitsOver k L H)
 
 section Points
@@ -192,7 +194,7 @@ theorem twistedNorm_pointOfCocharacter {u : Lˣ}
 
 section Map
 
-variable {H' : Type*} [CommRing H'] [HopfAlgebra k H'] [Module.IsTorsionFree L (L ⊗[k] H')]
+variable {H' : Type*} [CommSemiring H'] [HopfAlgebra k H'] [Module.IsTorsionFree L (L ⊗[k] H')]
   (hsplit' : SplitsOver k L H') (φ : H →ₐc[k] H')
   {A : Type*} [CommSemiring A] [Algebra L A] [Algebra k A] [IsScalarTower k L A]
 
@@ -216,6 +218,12 @@ theorem mapDomain_pointOfCocharacter (u : Aˣ) (l : CocharacterGroup k L H') :
     splitPointsMulEquiv_pointOfCocharacter, MonoidHom.ofIntDual_comp, cocharacterMap_def]
 
 end Map
+
+end Semiring
+
+variable {k L H : Type*} [CommRing k] [CommRing L] [IsDomain L] [Algebra k L] [CommRing H]
+  [HopfAlgebra k H] [Module.IsTorsionFree L (L ⊗[k] H)] (hsplit : SplitsOver k L H)
+  {o : Lˣ →* Multiplicative ℤ} {σ : L ≃ₐ[k] L}
 
 section Classes
 

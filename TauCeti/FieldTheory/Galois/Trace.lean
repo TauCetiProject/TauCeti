@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.FieldTheory.Galois.Basic
 public import Mathlib.RingTheory.IsGaloisGroup.Defs
 public import Mathlib.RingTheory.Norm.Transitivity
 public import Mathlib.RingTheory.Trace.Basic
@@ -12,6 +13,7 @@ import Mathlib.FieldTheory.Galois.IsGaloisGroup
 import Mathlib.FieldTheory.Normal.Basic
 import Mathlib.LinearAlgebra.LinearIndependent.Basic
 import TauCeti.FieldTheory.Galois.Cyclic
+import TauCeti.FieldTheory.Galois.IsGaloisGroup
 import Mathlib.RingTheory.Localization.NormTrace
 import TauCeti.GroupTheory.Coset.Fiber
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.Basic
@@ -30,6 +32,9 @@ a tower `K ⊆ L ⊆ M`.
 * `IsGaloisGroup.algebraMap_trace_eq_sum`, `IsGaloisGroup.algebraMap_norm_eq_prod`: for a finite
   Galois group `G` of a free extension `B/A` of domains, the trace of `x` is the sum, and the norm
   of `x` is the product, of the `g • x` over `g : G`.
+* `Subgroup.exists_prod_smul_units_eq_of_norm_surjective`: for a finite subgroup `S` of `Gal(L/K)`
+  such that the norm from `L` to the fixed field of `S` is surjective, every unit of `L` fixed by
+  `S` is a product `∏ s • y`.
 * `AlgEquiv.algebraMap_trace_eq_sum_pow_of_orderOf_eq_finrank`: the trace of an element in a finite
   cyclic Galois extension is the sum of the powers of a generator;
   `AlgEquiv.algebraMap_norm_eq_prod_pow_of_orderOf_eq_finrank` is the product formula for the norm.
@@ -99,6 +104,24 @@ theorem algebraMap_norm_eq_prod (x : B) :
   exact (Fintype.prod_equiv e _ _ fun g ↦ (he g x).symm).symm
 
 end IsGaloisGroup
+
+/-- If the norm from `L` to the field fixed by a subgroup `S` of `Gal(L/K)` is surjective, then the
+units of `L` that are fixed by `S` are products `∏ s • y`. -/
+theorem Subgroup.exists_prod_smul_units_eq_of_norm_surjective {K L : Type*}
+    [Field K] [Field L] [Algebra K L] (S : Subgroup Gal(L/K)) [Fintype S] (hN : Function.Surjective
+      (Algebra.norm (IntermediateField.fixedField S) : L → IntermediateField.fixedField S))
+    (x : Lˣ) (hx : ∀ s : S, s • x = x) :
+    ∃ y : Lˣ, ∏ s : S, s • y = x := by
+  let F := IntermediateField.fixedField S
+  obtain ⟨y, hy⟩ := hN
+    ⟨x, (IntermediateField.mem_fixedField_iff _ _).2 fun s hs ↦ by
+      simpa [Subgroup.smul_def] using congrArg Units.val (hx ⟨s, hs⟩)⟩
+  have hy' : ∏ s : S, s • y = x :=
+    (IsGaloisGroup.algebraMap_norm_eq_prod S F y).symm.trans (congrArg (algebraMap F L) hy)
+  have hy₀ : y ≠ 0 := by
+    rintro rfl
+    exact x.ne_zero (by rw [← hy', Finset.prod_eq_zero (Finset.mem_univ 1) (smul_zero _)])
+  exact ⟨.mk0 y hy₀, Units.ext (by rw [Units.coe_prod]; exact hy')⟩
 
 namespace Algebra
 

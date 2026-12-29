@@ -18,6 +18,7 @@ import TauCeti.RepresentationTheory.Homological.TateCohomology.Functoriality
 import TauCeti.RepresentationTheory.Homological.TateCohomology.LowDegree
 import TauCeti.RepresentationTheory.Homological.TateCohomology.NakayamaRim
 import TauCeti.RepresentationTheory.Homological.TateCohomology.TrivialityCriterion
+import TauCeti.RepresentationTheory.NormSplit.Basic
 import TauCeti.RingTheory.PrincipalIdealDomain.Basic
 
 /-!
@@ -102,7 +103,7 @@ open _root_.Rep TauCeti.groupCohomology
 private noncomputable def conjRepresentation (k G M X : Type u) [CommRing k] [Group G]
     [AddCommGroup M] [Module k M] [DistribMulAction G M] [SMulCommClass G k M] [AddCommGroup X]
     [Module k X] [DistribMulAction G X] [SMulCommClass G k X] : Representation k G (X →ₗ[k] M) :=
-  Representation.linHom (ofDistribMulAction k G X).ρ (ofDistribMulAction k G M).ρ
+  (Representation.ofDistribMulAction k G X).linHom (Representation.ofDistribMulAction k G M)
 
 section Linear
 
@@ -110,16 +111,15 @@ variable {k G : Type u} [CommRing k] [Group G] {M X : Type u} [AddCommGroup M] [
   [DistribMulAction G M] [SMulCommClass G k M] [AddCommGroup X] [Module k X] [DistribMulAction G X]
   [SMulCommClass G k X]
 
-/-- The module of `ofDistribMulAction k G M` is `M` by definition, but it does not unfold to `M`
-reducibly, so `Representation.linHom_apply` cannot rewrite the action on maps `X → M`. This lemma
-states that action once. -/
 private theorem conjRepresentation_apply_apply (g : G) (f : X →ₗ[k] M) (x : X) :
-    conjRepresentation k G M X g f x = g • f (g⁻¹ • x) :=
-  rfl
+    conjRepresentation k G M X g f x = g • f (g⁻¹ • x) := by
+  simp only [conjRepresentation, Representation.linHom_apply, LinearMap.comp_apply,
+    Representation.ofDistribMulAction_apply_apply]
 
 private theorem conjRepresentation_norm_apply [Fintype G] (f : X →ₗ[k] M) (x : X) :
     (conjRepresentation k G M X).norm f x = ∑ g : G, g • f (g⁻¹ • x) := by
-  simp only [Representation.norm, LinearMap.sum_apply, conjRepresentation_apply_apply]
+  simp only [conjRepresentation, Representation.norm_linHom_apply,
+    Representation.ofDistribMulAction_apply_apply]
 
 variable [IsDomain k] [IsPrincipalIdealRing k] [CharZero k] [Module.Finite k X]
   [Module.Projective k X]
@@ -131,16 +131,14 @@ private theorem isZero_tateCohomology_conjRepresentation [Fintype G]
     (h₁ : ∀ (p : ℕ) [Fact p.Prime] (S : Subgroup G), IsPGroup p S →
       ∀ f : S → M, IsCocycle₁ f → IsCoboundary₁ f) (n : ℤ) :
     IsZero (tateCohomology (of (conjRepresentation k G M X)) n) := by
-  have := Fintype.ofFinite (⊤ : Subgroup G)
   have : Module.Finite k (ofDistribMulAction k G X).V := ‹Module.Finite k X›
   have : Module.Projective k (ofDistribMulAction k G X).V := ‹Module.Projective k X›
-  have h := isZero_res_linHom_of_isZero_res hk (ofDistribMulAction k G M)
-    (TateCohomology.isZero_res_ofDistribMulAction_of_forall_isPGroup h₀ h₁)
-    (ofDistribMulAction k G X) ⊤ n
-  -- `conjRepresentation` is by definition the representation on linear maps in `h`, and the
-  -- inclusion of `⊤` in `G` is by definition the homomorphism of `Subgroup.topEquiv`.
-  exact h.of_iso ((TateCohomology.resIso (Subgroup.topEquiv : (⊤ : Subgroup G) ≃* G) n).app
-    (of (conjRepresentation k G M X))).symm
+  -- `conjRepresentation` is by definition the representation on linear maps from
+  -- `ofDistribMulAction k G X` to `ofDistribMulAction k G M`.
+  exact TateCohomology.isZero_of_forall_isZero_res (of (conjRepresentation k G M X))
+    (isZero_res_linHom_of_isZero_res hk (ofDistribMulAction k G M)
+      (TateCohomology.isZero_res_ofDistribMulAction_of_forall_isPGroup h₀ h₁)
+      (ofDistribMulAction k G X)) n
 
 /-- **Cocycles of linear maps from a lattice.** Let `k` be a principal ideal domain of
 characteristic zero in which every prime number is a unit or generates a maximal ideal, and let a
@@ -182,8 +180,8 @@ theorem exists_linearMap_eq_sum_smul_of_forall_isPGroup
       ∀ f : S → M, IsCocycle₁ f → IsCoboundary₁ f)
     (b : X →ₗ[k] M) (hb : ∀ (g : G) x, b (g • x) = g • b x) :
     ∃ c : X →ₗ[k] M, ∀ x, b x = ∑ g : G, g • c (g⁻¹ • x) := by
-  have hinv : b ∈ (conjRepresentation k G M X).invariants := fun g ↦ LinearMap.ext fun x ↦ by
-    rw [conjRepresentation_apply_apply, hb, smul_inv_smul]
+  have hinv : b ∈ (conjRepresentation k G M X).invariants :=
+    (Representation.mem_linHom_invariants_iff_isIntertwining b).2 ⟨hb⟩
   have h := isZero_tateCohomology_conjRepresentation (X := X) hk h₀ h₁ 0
   obtain ⟨c, hc⟩ :=
     (TateCohomology.H0π_eq_zero_iff (M := of (conjRepresentation k G M X)) ⟨b, hinv⟩).1
@@ -239,7 +237,7 @@ theorem exists_addMonoidHom_eq_smul_sub_of_forall_isPGroup {G X M : Type u} [Gro
   have := Module.finite_uliftInt_of_addGroup_fg.{u} X
   have := Module.isTorsionFree_uliftInt.{u} X
   obtain ⟨b, hb⟩ := exists_linearMap_eq_smul_sub_of_forall_isPGroup
-    (fun _ hp ↦ .inr (ULift.isMaximal_span_natCast_int hp)) h₀ h₁
+    (fun _ hp ↦ .inr hp.isMaximal_span_natCast_uliftInt) h₀ h₁
     (fun g ↦ (c g).toULiftIntLinearMap)
     (by simpa only [AddMonoidHom.toULiftIntLinearMap_apply] using hc)
   exact ⟨b.toAddMonoidHom, by simpa only [AddMonoidHom.toULiftIntLinearMap_apply,
@@ -288,7 +286,7 @@ theorem exists_addMonoidHom_eq_sum_smul_of_forall_isPGroup
   have := Module.finite_uliftInt_of_addGroup_fg.{u} X
   have := Module.isTorsionFree_uliftInt.{u} X
   obtain ⟨c, hc⟩ := exists_linearMap_eq_sum_smul_of_forall_isPGroup
-    (fun _ hp ↦ .inr (ULift.isMaximal_span_natCast_int hp)) h₀ h₁
+    (fun _ hp ↦ .inr hp.isMaximal_span_natCast_uliftInt) h₀ h₁
     b.toULiftIntLinearMap (by simpa only [AddMonoidHom.toULiftIntLinearMap_apply] using hb)
   exact ⟨c.toAddMonoidHom, by simpa only [AddMonoidHom.toULiftIntLinearMap_apply,
     LinearMap.toAddMonoidHom_coe] using hc⟩
@@ -309,7 +307,7 @@ theorem exists_addMonoidHom_eq_sum_smul_sub_of_forall_isPGroup
   have := Module.finite_uliftInt_of_addGroup_fg.{u} X
   have := Module.isTorsionFree_uliftInt.{u} X
   obtain ⟨c, hc⟩ := exists_linearMap_eq_sum_smul_sub_of_forall_isPGroup
-    (fun _ hp ↦ .inr (ULift.isMaximal_span_natCast_int hp)) h₀ h₁
+    (fun _ hp ↦ .inr hp.isMaximal_span_natCast_uliftInt) h₀ h₁
     b.toULiftIntLinearMap (by simpa only [AddMonoidHom.toULiftIntLinearMap_apply] using hb)
   exact ⟨fun g ↦ (c g).toAddMonoidHom, by simpa only [AddMonoidHom.toULiftIntLinearMap_apply,
     LinearMap.toAddMonoidHom_coe] using hc⟩

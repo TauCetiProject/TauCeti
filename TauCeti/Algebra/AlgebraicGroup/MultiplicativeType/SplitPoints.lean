@@ -200,7 +200,7 @@ end Frobenius
 
 section Normal
 
-variable {k M L H : Type*} [Field k] [Field M] [Field L] [CommRing H] [HopfAlgebra k H]
+variable {k M L H : Type*} [Field k] [Field M] [Field L] [CommSemiring H] [HopfAlgebra k H]
   [Algebra k M] [Algebra k L] [Algebra M L] [IsScalarTower k M L] [Normal k M]
   (hsplit : SplitsOver k M H)
 
