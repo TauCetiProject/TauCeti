@@ -58,7 +58,7 @@ variable (X) in
 noncomputable def smallEtaleToOpens : smallEtale X ⥤ Opens X.obj where
   obj V := ⟨Set.range V.hom.hom.base, V.prop.isOpenMap.isOpen_range⟩
   map {V W} φ := homOfLE <| by
-    change Set.range V.hom.hom.base ⊆ Set.range W.hom.hom.base
+    simp only [← SetLike.coe_subset_coe, Opens.coe_mk]
     rw [← MorphismProperty.Over.w φ, comp_hom_base]
     exact Set.range_comp_subset_range _ _
 
