@@ -175,10 +175,9 @@ theorem summable_smul_chaosProj_of_abs_le (hW : IsIsonormal W P) {a : ℕ → �
 theorem chaosProj_tsum_smul (hW : IsIsonormal W P) {a : ℕ → ℝ} {F : Lp ℝ 2 P}
     (h : Summable fun n ↦ a n • chaosProj W P n F) (m : ℕ) :
     chaosProj W P m (∑' n, a n • chaosProj W P n F) = a m • chaosProj W P m F := by
-  rw [ContinuousLinearMap.map_tsum _ h, tsum_eq_single m fun n hn ↦ ?_, map_smul,
-    chaosProj_eq_self_iff.2 (chaosProj_apply_mem W P m F)]
-  rw [map_smul, hW.chaosProj_apply_eq_zero_of_ne_of_mem_wienerChaos hn.symm
-    (chaosProj_apply_mem W P n F), smul_zero]
+  have hm := hW.orthogonalFamily_wienerChaos.starProjection_eq_of_hasSum
+    (fun n ↦ Submodule.smul_mem _ (a n) (chaosProj_apply_mem W P n F)) h.hasSum m
+  rwa [← chaosProj_def] at hm
 
 /-- The sum of a series `∑ₙ aₙ Jₙ F` is a functional of `W`. -/
 theorem tsum_smul_chaosProj_mem_gaussianL2 (hW : IsIsonormal W P) (a : ℕ → ℝ) (F : Lp ℝ 2 P) :
