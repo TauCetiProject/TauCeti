@@ -86,6 +86,11 @@ theorem twistρEquivCharTwist_apply (v : LieCharacterTwist χ.lie V) :
     A.twistρEquivCharTwist χ ω v = ofTwist v :=
   (transportEquiv_symm_apply _ _ v).trans (linearEquiv_apply v)
 
+@[simp]
+theorem twistρEquivCharTwist_symm_apply (v : V) :
+    (A.twistρEquivCharTwist χ ω).symm v = toTwist χ.lie v :=
+  (transportEquiv_apply _ _ v).trans (linearEquiv_symm_apply v)
+
 variable {A} in
 /-- A submodule of the twist is stable exactly when it is stable for the untwisted action. -/
 @[simp]

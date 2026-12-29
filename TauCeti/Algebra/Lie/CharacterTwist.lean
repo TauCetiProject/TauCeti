@@ -22,7 +22,13 @@ whose module structure is transported from `M`, so that `χ` can be read off the
 Scalars preserve every submodule, so the twist has the same Lie submodules as `M`
 (`TauCeti.LieCharacterTwist.lieSubmoduleOrderIso`).
 
+The same formula twists a Lie homomorphism `f` from `L` into an associative algebra, to
+`x ↦ f x + χ x • 1`. For the action of `L` on `M` this is the action on the twist of `M`
+(`LieHom.charTwist_toEnd_apply`).
+
 ## Main definitions
+
+* `LieHom.charTwist f χ`: the twist of a homomorphism `f` into an associative algebra by `χ`.
 
 * `TauCeti.LieCharacterTwist χ M`: the twist of the Lie module `M` by the character `χ`.
 * `TauCeti.LieCharacterTwist.linearEquiv`: the identification of the underlying `R`-modules.
@@ -42,6 +48,36 @@ attribute [local instance 100] LieRing.ofAssociativeRing
 attribute [local instance] isLieAbelian_of_commRing
 
 variable {R L : Type*} [CommRing R] [LieRing L] [LieAlgebra R L]
+
+section LieHom
+
+variable {A : Type*} [Ring A] [Algebra R A]
+
+/-- **The twist of a Lie homomorphism `f` into an associative algebra by a character `χ`**: the map
+`x ↦ f x + χ x • 1`. It is again a homomorphism because `χ` kills every bracket and `1` is
+central. -/
+def _root_.LieHom.charTwist (f : L →ₗ⁅R⁆ A) (χ : LieCharacter R L) : L →ₗ⁅R⁆ A where
+  toLinearMap := f.toLinearMap + χ.toLinearMap.smulRight 1
+  map_lie' {x y} := by
+    simp [LieRing.of_associative_ring_bracket, add_mul, mul_add]
+    module
+
+@[simp]
+theorem _root_.LieHom.charTwist_apply (f : L →ₗ⁅R⁆ A) (χ : LieCharacter R L) (x : L) :
+    f.charTwist χ x = f x + χ x • 1 :=
+  (rfl)
+
+@[simp]
+theorem _root_.LieHom.charTwist_zero (f : L →ₗ⁅R⁆ A) : f.charTwist 0 = f :=
+  LieHom.ext fun _ ↦ by simp
+
+/-- Twisting by `χ` and then by `ψ` is twisting by the sum. -/
+@[simp]
+theorem _root_.LieHom.charTwist_charTwist (f : L →ₗ⁅R⁆ A) (χ ψ : LieCharacter R L) :
+    (f.charTwist χ).charTwist ψ = f.charTwist (ψ + χ) :=
+  LieHom.ext fun _ ↦ by simp [add_smul]; abel
+
+end LieHom
 
 /-- **The twist of a Lie module `M` by a Lie character `χ`**: a copy of the `R`-module `M`, with the
 bracket `⁅x, m⁆ + χ x • m`. The bracket is computed by `TauCeti.LieCharacterTwist.ofTwist_lie`. -/
@@ -186,6 +222,11 @@ instance : LieRingModule L (LieCharacterTwist χ M) where
 theorem ofTwist_lie (x : L) (m : LieCharacterTwist χ M) :
     ofTwist ⁅x, m⁆ = ⁅x, ofTwist m⁆ + χ x • ofTwist m :=
   (rfl)
+
+/-- The twist of the action on `M` is the action on the twist of `M`. -/
+theorem _root_.LieHom.charTwist_toEnd_apply (x : L) (m : M) :
+    (LieModule.toEnd R L M).charTwist χ x m = ofTwist ⁅x, toTwist χ m⁆ := by
+  simp
 
 /-- The bracket of `M`, computed in the twist. -/
 theorem toTwist_lie (x : L) (m : M) :

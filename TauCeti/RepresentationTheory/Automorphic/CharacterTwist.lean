@@ -120,6 +120,12 @@ theorem mulCharacter_apply (χ : smoothCharacters I G D) (f : adelicSmoothFuncti
     (p : G × D) : (mulCharacter χ f).val p = χ.val p * f.val p :=
   (rfl)
 
+@[simp]
+theorem mulCharacter_symm_apply (χ : smoothCharacters I G D) (f : adelicSmoothFunctions I G D)
+    (p : G × D) : ((mulCharacter χ).symm f).val p = (χ.val p : ℂ)⁻¹ * f.val p := by
+  rw [← LinearEquiv.coe_inv, ← map_inv, mulCharacter_apply]
+  simp
+
 /-- **Multiplication by `χ` twists right translation by `χ`.** -/
 theorem rightTranslate_mulCharacter [ContMDiffMul I ∞ G] [ContinuousConstSMul (ConjAct D) D]
     (χ : smoothCharacters I G D) (y : G × D) (f : adelicSmoothFunctions I G D) :
@@ -328,6 +334,14 @@ theorem hasModerateGrowth_mulCharacter {ht : G × D → ℝ} (h₀ : ∀ x, 0 �
     HasModerateGrowth ht (mulCharacter χ f).val :=
   (hχ.mul hf h₀).of_norm_le fun p ↦ by simp
 
+/-- Multiplication by a character of moderate growth whose inverse has moderate growth preserves
+and reflects moderate growth. -/
+theorem hasModerateGrowth_mulCharacter_iff {ht : G × D → ℝ} (h₀ : ∀ x, 0 ≤ ht x)
+    {χ : smoothCharacters I G D} (hχ : HasModerateGrowth ht fun p ↦ (χ.val p : ℂ))
+    (hχ' : HasModerateGrowth ht fun p ↦ (χ.val p : ℂ)⁻¹) {f : adelicSmoothFunctions I G D} :
+    HasModerateGrowth ht (mulCharacter χ f).val ↔ HasModerateGrowth ht f.val :=
+  ⟨fun hf ↦ (hχ'.mul hf h₀).of_norm_le fun p ↦ by simp, hasModerateGrowth_mulCharacter h₀ hχ⟩
+
 /-! ### Twists of spaces of functions -/
 
 /-- The finite part of a smooth character, as a homomorphism on the group of smooth characters. -/
@@ -392,7 +406,7 @@ inverse. Then the twist of `B` by `χ` is an irreducible admissible subquotient 
 For the space of automorphic forms and a character of moderate growth, together with its inverse, on
 the automorphic quotient, stability holds by `mulCharacter_mem_leftInvariant_iff`,
 `isGFinite_mulCharacter_iff`, `isCenterFinite_mulCharacter_iff` and
-`hasModerateGrowth_mulCharacter`. -/
+`hasModerateGrowth_mulCharacter_iff`. -/
 theorem isIrreducibleAdmissibleSubquotientOf_twist_iff_of_mem_range
     (χ : smoothCharacters I G D)
     {A : M.CommutingAction D} {B : N.CommutingAction D}

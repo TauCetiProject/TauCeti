@@ -44,23 +44,11 @@ namespace LieAlgebra.LieCharacter
 
 /-- The algebra endomorphism of `U(L)` extending `x ↦ x + χ x`. -/
 private noncomputable def shiftHom (χ : LieCharacter R L) : U →ₐ[R] U :=
-  lift R
-    { toLinearMap := (ι R : L →ₗ⁅R⁆ U).toLinearMap + (Algebra.linearMap R U).comp χ.toLinearMap
-      map_lie' := fun {x y} ↦ by
-        have h := Algebra.commutes (χ x) (ι R y : U)
-        have h' := Algebra.commutes (χ y) (ι R x : U)
-        have h'' := Algebra.commutes (χ x) (algebraMap R U (χ y))
-        simp only [LieHom.coe_toLinearMap, LinearMap.toFun_eq_coe, LinearMap.add_apply,
-          LinearMap.comp_apply, Algebra.linearMap_apply, lieCharacter_apply_lie, map_zero,
-          add_zero, LieHom.map_lie, LieRing.of_associative_ring_bracket, mul_add, add_mul, h, h',
-          h'']
-        abel }
+  lift R ((ι R : L →ₗ⁅R⁆ U).charTwist χ)
 
 private theorem shiftHom_ι (χ : LieCharacter R L) (x : L) :
     shiftHom χ (ι R x) = ι R x + algebraMap R U (χ x) := by
-  rw [shiftHom, lift_ι_apply]
-  -- The value of a homomorphism defined by a sum of linear maps is the sum by definition.
-  rfl
+  rw [shiftHom, lift_ι_apply, LieHom.charTwist_apply, Algebra.algebraMap_eq_smul_one]
 
 private theorem shiftHom_comp (χ ψ : LieCharacter R L) :
     (shiftHom χ).comp (shiftHom ψ) = shiftHom (χ + ψ) :=
