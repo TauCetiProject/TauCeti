@@ -58,9 +58,10 @@ The holonomy model is the quotient of `relationModuli 2 (-1) g`, a compact manif
 `6g - 6` when it is nonempty, by a finite group
 (`TauCeti.GaugeModuli.relationModuliSO3EquivCenterTwistQuotient`). The points of the model outside
 the image are the holonomies of the flat connections on the bundles with `w₂ ≠ 0` which are not
-isomorphic to `P`. That there are no such bundles, since all representations which do not lift to
-`SU(2)` have isomorphic flat bundles, is proved in
-`TauCeti.Geometry.Symplectic.GaugeModuli.RelationModel.SO3.FlatBundle`.
+isomorphic to `P`. All representations which do not lift to `SU(2)` have isomorphic flat bundles
+(`TauCeti.Geometry.Symplectic.GaugeModuli.RelationModel.SO3.FlatBundle`), so if `P` carries one flat
+connection, that is, if the image is nonempty, then the image is the whole model; this consequence
+is not stated here. That every bundle with `w₂ ≠ 0` carries a flat connection is not proved here.
 
 ## Main definitions
 

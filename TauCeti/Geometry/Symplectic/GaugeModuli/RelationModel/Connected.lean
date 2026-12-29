@@ -186,7 +186,7 @@ private theorem isPreconnected_relationSet_succ (hg : 1 ≤ g)
     negOne_ne_one (h.symm.trans (commutatorElement_one_left 1))
   let h (u : U) : SU2 := negOne * ⁅u.val.1, u.val.2⁆⁻¹
   have hZ : PreconnectedSpace ((commutatorProduct g).Pullback h) := by
-    refine preconnectedSpace_fiberProduct (u₀ := ⟨(1, 1), h11⟩)
+    refine IsProperMap.preconnectedSpace_pullback (u₀ := ⟨(1, 1), h11⟩)
       (continuous_commutatorProduct g).isProperMap
       (continuous_const.mul (hcomm.comp continuous_subtypeVal).inv) (fun x u hxu ↦ ?_) ?_
     · refine (map_nhds_commutatorProduct_of_not_commute

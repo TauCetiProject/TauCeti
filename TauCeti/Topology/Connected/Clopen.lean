@@ -41,7 +41,7 @@ source to be preconnected (`IsOpenMap.preconnectedSpace_of_isClosedMap`). For in
 proper map `F : X → G` and a continuous map `h : U → G` with `U` preconnected, the projection of the
 fibre product `X ×_G U` to `U` is closed, so `X ×_G U` is preconnected as soon as `F` is open at its
 points and one fibre of `F` over a value of `h` is preconnected
-(`TauCeti.preconnectedSpace_fiberProduct`).
+(`IsProperMap.preconnectedSpace_pullback`).
 -/
 
 public section
@@ -119,26 +119,10 @@ theorem IsOpenMap.preconnectedSpace_of_isClosedMap {β : Type*} [TopologicalSpac
   obtain ⟨x, hxb, hx⟩ := key hu.compl (nonempty_compl.2 h.2)
   exact hx (hb.subset_isClopen hu (key hu h.1) hxb)
 
-namespace TauCeti
-
-open Set.Notation in
-/-- When the frontier of `u` misses `v`, the points of `v` in `u` are those in the interior of `u`,
-so they form a clopen subset of `v`. This is `isClopen_preimage_val` without the assumption that
-`u` is open. -/
-theorem isClopen_preimage_val_of_disjoint_frontier {u v : Set α} (h : Disjoint (frontier u) v) :
-    IsClopen (v ↓∩ u) := by
-  have hu : v ↓∩ u = v ↓∩ interior u := by
-    ext x
-    refine ⟨fun hx ↦ ?_, fun hx ↦ interior_subset (s := u) hx⟩
-    by_contra hx'
-    exact h.notMem_of_mem_right x.property ⟨subset_closure hx, hx'⟩
-  rw [hu]
-  exact isClopen_preimage_val isOpen_interior (h.mono_left frontier_interior_subset)
-
 /-- **Fibre products along a map that is open at their points.** Let `F : X → G` be a proper map and
 `h : U → G` a continuous map from a preconnected space. If `F` is open at the points of `X ×_G U`
 and one fibre `F⁻¹(h u₀)` is preconnected, then `X ×_G U` is preconnected. -/
-theorem preconnectedSpace_fiberProduct {X U G : Type*} [TopologicalSpace X]
+theorem IsProperMap.preconnectedSpace_pullback {X U G : Type*} [TopologicalSpace X]
     [TopologicalSpace U] [TopologicalSpace G] [PreconnectedSpace U]
     {F : X → G} {h : U → G} (hF : IsProperMap F) (hh : Continuous h)
     (hopen : ∀ x u, F x = h u → 𝓝 (F x) ≤ Filter.map F (𝓝 x)) {u₀ : U}
@@ -162,5 +146,21 @@ theorem preconnectedSpace_fiberProduct {X U G : Type*} [TopologicalSpace X]
         (e.symm.surjective.denseRange.preconnectedSpace e.symm.continuous)) using 1
     ext q
     simp [Function.Pullback.fst, Function.Pullback.snd]
+
+namespace TauCeti
+
+open Set.Notation in
+/-- When the frontier of `u` misses `v`, the points of `v` in `u` are those in the interior of `u`,
+so they form a clopen subset of `v`. This is `isClopen_preimage_val` without the assumption that
+`u` is open. -/
+theorem isClopen_preimage_val_of_disjoint_frontier {u v : Set α} (h : Disjoint (frontier u) v) :
+    IsClopen (v ↓∩ u) := by
+  have hu : v ↓∩ u = v ↓∩ interior u := by
+    ext x
+    refine ⟨fun hx ↦ ?_, fun hx ↦ interior_subset (s := u) hx⟩
+    by_contra hx'
+    exact h.notMem_of_mem_right x.property ⟨subset_closure hx, hx'⟩
+  rw [hu]
+  exact isClopen_preimage_val isOpen_interior (h.mono_left frontier_interior_subset)
 
 end TauCeti
