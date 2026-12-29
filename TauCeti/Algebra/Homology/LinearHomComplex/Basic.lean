@@ -265,6 +265,34 @@ lemma linearHomComplexMap_f_apply (F G : CochainComplex C ℤ) (n : ℤ)
       ((z : Cochain F G n).map Φ : ModuleCat.of R (Cochain _ _ n)) :=
   (rfl)
 
+variable (R)
+
+/-- Applying an `R`-linear functor `Φ` commutes with precomposition: precomposing with `φ` and then
+applying `Φ` is applying `Φ` and then precomposing with `Φ φ`. -/
+@[reassoc]
+lemma linearHomComplexPrecomp_linearHomComplexMap (φ : F₁ ⟶ F₂) (G : CochainComplex C ℤ) :
+    linearHomComplexPrecomp R φ G ≫ linearHomComplexMap R Φ F₁ G =
+      linearHomComplexMap R Φ F₂ G ≫
+        linearHomComplexPrecomp R ((Φ.mapHomologicalComplex _).map φ) _ := by
+  ext n (z : ModuleCat.of R (Cochain F₂ G n))
+  simp only [HomologicalComplex.comp_f, ModuleCat.hom_comp, LinearMap.coe_comp,
+    Function.comp_apply]
+  rw [linearHomComplexPrecomp_f_apply, linearHomComplexMap_f_apply, linearHomComplexMap_f_apply,
+    linearHomComplexPrecomp_f_apply, Cochain.map_comp, Cochain.map_ofHom]
+
+/-- Applying an `R`-linear functor `Φ` commutes with postcomposition: postcomposing with `ψ` and
+then applying `Φ` is applying `Φ` and then postcomposing with `Φ ψ`. -/
+@[reassoc]
+lemma linearHomComplexPostcomp_linearHomComplexMap (F : CochainComplex C ℤ) (ψ : G₁ ⟶ G₂) :
+    linearHomComplexPostcomp R F ψ ≫ linearHomComplexMap R Φ F G₂ =
+      linearHomComplexMap R Φ F G₁ ≫
+        linearHomComplexPostcomp R _ ((Φ.mapHomologicalComplex _).map ψ) := by
+  ext n (z : ModuleCat.of R (Cochain F G₁ n))
+  simp only [HomologicalComplex.comp_f, ModuleCat.hom_comp, LinearMap.coe_comp,
+    Function.comp_apply]
+  rw [linearHomComplexPostcomp_f_apply, linearHomComplexMap_f_apply, linearHomComplexMap_f_apply,
+    linearHomComplexPostcomp_f_apply, Cochain.map_comp, Cochain.map_ofHom]
+
 end Map
 
 end Functoriality
