@@ -43,7 +43,7 @@ word is that of the list of rows of the tableau, in the sense of `List.rowsKnuth
   21382f1a5df31de0b713e59fd2bd0f8318cd6bfa, Apache-2.0. The word is
   `EnumerativeCombinatorics.SkewFilling.readingWord` in `EnumerativeCombinatorics/Definitions.lean`,
   there for a filling of any finite set of cells, and
-  `TauCeti.SkewSemistandardYoungTableau.knuthReadingWord_symm_botEquiv` is
+  `SemistandardYoungTableau.knuthReadingWord_symm_botEquiv` is
   `EnumerativeCombinatorics.SkewFilling.readingWord_ofSSYT` in
   `EnumerativeCombinatorics/YoungTableau/Knuth/KnuthReadingWord.lean`.
 -/
@@ -97,13 +97,6 @@ theorem knuthReadingWord_eq_rowsKnuthReadingWord (T : SkewSemistandardYoungTable
       (range' (inner.rowLen i) (outer.rowLen i - inner.rowLen i)).map (T i)) := by
   rw [knuthReadingWord_def, rowsKnuthReadingWord_def, ← map_reverse, flatMap_def]
 
-/-- The Knuth reading word of a semistandard tableau of straight shape `μ`, as a skew tableau of
-shape `μ / ⊥`, is that of its list of rows. -/
-theorem knuthReadingWord_symm_botEquiv {μ : YoungDiagram} (T : SemistandardYoungTableau μ) :
-    ((botEquiv μ).symm T).knuthReadingWord =
-      rowsKnuthReadingWord ((range (μ.colLen 0)).map fun i => (range (μ.rowLen i)).map (T i)) := by
-  simp [knuthReadingWord_eq_rowsKnuthReadingWord, range_eq_range', funext (botEquiv_symm_apply T _)]
-
 /-- The Knuth reading word contains each letter as often as the tableau does. -/
 @[simp]
 theorem count_knuthReadingWord (T : SkewSemistandardYoungTableau inner outer) (k : ℕ) :
@@ -152,3 +145,16 @@ theorem knuthReadingWord_inj {T U : SkewSemistandardYoungTableau inner outer} :
   knuthReadingWord_injective.eq_iff
 
 end TauCeti.SkewSemistandardYoungTableau
+
+namespace SemistandardYoungTableau
+
+open List TauCeti.SkewSemistandardYoungTableau
+
+/-- The Knuth reading word of a semistandard tableau of straight shape `μ`, as a skew tableau of
+shape `μ / ⊥`, is that of its list of rows. -/
+theorem knuthReadingWord_symm_botEquiv {μ : YoungDiagram} (T : SemistandardYoungTableau μ) :
+    ((botEquiv μ).symm T).knuthReadingWord =
+      rowsKnuthReadingWord ((range (μ.colLen 0)).map fun i => (range (μ.rowLen i)).map (T i)) := by
+  simp [knuthReadingWord_eq_rowsKnuthReadingWord, range_eq_range', funext (botEquiv_symm_apply T _)]
+
+end SemistandardYoungTableau
