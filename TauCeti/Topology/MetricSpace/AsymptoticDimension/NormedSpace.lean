@@ -106,7 +106,9 @@ theorem quasiIsometric_iff_finrank_eq [FiniteDimensional ℝ E] [FiniteDimension
     QuasiIsometric E F ↔ finrank ℝ E = finrank ℝ F :=
   ⟨fun h ↦ by simpa using h.asdim_eq, fun h ↦ (ContinuousLinearEquiv.ofFinrankEq h).quasiIsometric⟩
 
-/-- **The asymptotic dimension of a lattice** `ι → ℤ` is its rank. -/
+/-- **The asymptotic dimension of a lattice** `ι → ℤ`, with the supremum metric, is its rank. The
+index type is a `Fintype`, not only `Finite`, because the supremum metric is defined from that
+instance. -/
 @[simp]
 theorem asdim_pi_int {ι : Type*} [Fintype ι] : asdim (ι → ℤ) = Fintype.card ι := by
   have h : IsCoarseEquivalence fun (v : ι → ℤ) i ↦ (v i : ℝ) := by
