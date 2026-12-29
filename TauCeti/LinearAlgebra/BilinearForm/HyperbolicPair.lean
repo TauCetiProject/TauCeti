@@ -35,7 +35,7 @@ both lines, and its polar form pairs them perfectly: `polar (a (1 ⊗ v)) (c (1 
   (`LinearMap.BilinForm.sigPos_toQuadraticMap_baseChange_eq_one_of_isOfFinAddOrder_span`,
   `LinearMap.BilinForm.sigNeg_toQuadraticMap_baseChange_eq_one_of_isOfFinAddOrder_span`), by the
   signature of a form split by complementary totally isotropic subspaces
-  (`QuadraticForm.sigPos_eq_finrank_of_isCompl`).
+  (`QuadraticForm.sigPos_eq_finrank_of_codisjoint`).
 
 The vector `1 ⊗ t + L (1 ⊗ v)` has square `2L`
 (`LinearMap.BilinForm.baseChange_apply_tmul_add_smul_tmul_self`). Over a linearly ordered field,
@@ -315,9 +315,9 @@ theorem sigPos_toQuadraticMap_baseChange_eq_one_of_isOfFinAddOrder_span (hv : B 
     (hspan : ∀ x : H, ∃ a c : ℤ, IsOfFinAddOrder (x - (a • v + c • t))) :
     sigPos (B.baseChange 𝕜).toQuadraticMap = 1 := by
   have := finiteDimensional_tensorProduct_of_isOfFinAddOrder_span (𝕜 := 𝕜) ht hvt htv hspan
-  rw [QuadraticForm.sigPos_eq_finrank_of_isCompl _
+  rw [QuadraticForm.sigPos_eq_finrank_of_codisjoint _
       (nondegenerate_toQuadraticMap_baseChange_of_isOfFinAddOrder_span ht hvt htv hspan)
-      (isCompl_span_one_tmul ht hvt htv hspan)
+      (isCompl_span_one_tmul ht hvt htv hspan).codisjoint
       (isTotallyIsotropic_span_one_tmul hv)
       (isTotallyIsotropic_span_one_tmul ht),
     finrank_span_singleton (one_tmul_ne_zero hvt htv).1]

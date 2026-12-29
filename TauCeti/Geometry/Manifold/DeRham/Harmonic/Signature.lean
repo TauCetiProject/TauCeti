@@ -321,8 +321,9 @@ theorem sigPos_intersectionForm (hk : Even (k + 1)) :
       finrank ℝ ((harmonicForms o rfl).comap (SmoothForm.selfDualForms o).subtype) := by
   have := finiteDimensional_deRhamCohomology o (k := k + 1) (l := k + 1) rfl
   rw [← finrank_selfDualClasses o]
-  refine QuadraticForm.sigPos_eq_finrank_of_isCompl_of_posDef _
-    (isCompl_selfDualClasses_antiSelfDualClasses o hk) (posDef_restrict_selfDualClasses o)
+  refine QuadraticForm.sigPos_eq_finrank_of_codisjoint_of_posDef _
+    (isCompl_selfDualClasses_antiSelfDualClasses o hk).codisjoint
+    (posDef_restrict_selfDualClasses o)
     fun x hx ↦ ?_
   obtain rfl | hx0 := eq_or_ne x 0
   · simp
@@ -337,8 +338,8 @@ theorem sigNeg_intersectionForm (hk : Even (k + 1)) :
       finrank ℝ ((harmonicForms o rfl).comap (SmoothForm.antiSelfDualForms o).subtype) := by
   have := finiteDimensional_deRhamCohomology o (k := k + 1) (l := k + 1) rfl
   rw [← finrank_antiSelfDualClasses o]
-  refine QuadraticForm.sigNeg_eq_finrank_of_isCompl_of_negDef _
-    (isCompl_selfDualClasses_antiSelfDualClasses o hk).symm
+  refine QuadraticForm.sigNeg_eq_finrank_of_codisjoint_of_negDef _
+    (isCompl_selfDualClasses_antiSelfDualClasses o hk).symm.codisjoint
     (posDef_restrict_neg_antiSelfDualClasses o) fun x hx ↦ ?_
   obtain rfl | hx0 := eq_or_ne x 0
   · simp
