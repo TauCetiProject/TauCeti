@@ -136,13 +136,6 @@ private lemma sectionLift_fac_right {K : Type w} [LinearOrder K] {S T X Y : K �
   funext j
   exact congr_app (x.val (Opposite.op j)).fac_right ⟨j, le_rfl⟩
 
-/-- Inclusion of a closed interval into the strict interval of a later stage. -/
--- Restriction statements need the object values of this interval inclusion.
-@[expose]
-def iicToIio {i j : J} (h : i < j) : Set.Iic i →o Set.Iio j where
-  toFun k := ⟨k.val, lt_of_le_of_lt k.property h⟩
-  monotone' _ _ h := h
-
 /-- Restrict a partial lift on a strict interval to a smaller closed interval. -/
 private def restrictIicOfLT (d : LiftOn φ π a b sq (Set.Iio j)) {i : J} (h : i < j) :
     LiftOn φ π a b sq (Set.Iic i) where
@@ -175,8 +168,9 @@ private lemma restrictIicOfLT_extend {j : J} (d : LiftOn φ π a b sq (Set.Iio j
   apply LiftOn.ext
   apply NatTrans.ext
   funext ⟨k, hk⟩
-  rw [restrictIic_l_app, extend_l_app,
-    toLastFixed_app_of_lt _ _ _ _ (lt_of_le_of_lt hk h)]
+  rw [restrictIic_l_app, restrictIicOfLT_l_app,
+    extend_l_app_of_lt d hlift k (lt_of_le_of_lt hk h)]
+  -- Compute the interval inclusion `iicToIio` on the underlying value.
   rfl
 
 /-- The natural transformation obtained by gluing a compatible family. -/
@@ -232,21 +226,8 @@ namespace LiftOn
 variable {S T X Y : J ⥤ C} {φ : S ⟶ T} {π : X ⟶ Y} {a : S ⟶ X} {b : T ⟶ Y}
   {sq : a ≫ π = φ ≫ b} {I K : MorphismProperty C}
 
-/-- The order isomorphism between a closed interval and its successor's strict interval. -/
--- Successor reindexing statements need the object values of this interval equivalence.
-@[expose]
-def iicIioSuccEquiv [SuccOrder J] {j : J} (hj : ¬IsMax j) :
-    Set.Iic j ≃o Set.Iio (Order.succ j) where
-  toFun k := ⟨k.val, (Order.lt_succ_iff_of_not_isMax hj).2 k.property⟩
-  invFun k := ⟨k.val, (Order.lt_succ_iff_of_not_isMax hj).1 k.property⟩
-  left_inv k := Subtype.ext rfl
-  right_inv k := Subtype.ext rfl
-  map_rel_iff' := by
-    intro k l
-    rfl
-
 /-- Reindex a partial lift to the strict interval of the successor. -/
-def reindexSucc [SuccOrder J] {j : J} (hj : ¬IsMax j)
+private def reindexSucc [SuccOrder J] {j : J} (hj : ¬IsMax j)
     (d : LiftOn φ π a b sq (Set.Iic j)) : LiftOn φ π a b sq (Set.Iio (Order.succ j)) where
   l := Functor.whiskerLeft (iicIioSuccEquiv hj).symm.equivalence.functor d.l
   fac_left := by
@@ -262,31 +243,25 @@ def reindexSucc [SuccOrder J] {j : J} (hj : ¬IsMax j)
     change d.l.app ((iicIioSuccEquiv hj).symm k) ≫ π.app k.val = b.app k.val
     exact congr_app d.fac_right ((iicIioSuccEquiv hj).symm k)
 
+variable [HasColimitsOfSize.{w, w} C] [HasPushouts C]
+  (hφ : reedyLeft (⊤ : MorphismProperty J) I φ)
+  (hlift : ∀ {A B X' Y' : C} (i : A ⟶ B) (p : X' ⟶ Y'),
+    I i → K p → HasLiftingProperty i p)
+  (hπ : K.functorCategory J π)
+
+include hφ hlift hπ
+
 /-- Base lifting supplies the relative-latching lifting problem at every stage. -/
-private lemma hasLiftingProperty_relativeLatchingMap
-    [HasColimitsOfSize.{w, w} C] [HasPushouts C]
-    (hφ : reedyLeft (⊤ : MorphismProperty J) I φ)
-    (hlift : ∀ {A B X' Y' : C} (i : A ⟶ B) (p : X' ⟶ Y'),
-      I i → K p → HasLiftingProperty i p)
-    (hπ : K.functorCategory J π) (j : J) :
+private lemma hasLiftingProperty_relativeLatchingMap (j : J) :
     HasLiftingProperty (MorphismProperty.relativeLatchingMap ⊤ j φ) (π.app j) :=
   hlift _ _ ((reedyLeft_iff (⊤ : MorphismProperty J) I φ).1 hφ j) (hπ j)
 
 /-- The base partial lift at the least stage. -/
-private noncomputable def initial [OrderBot J] [HasColimitsOfSize.{w, w} C] [HasPushouts C]
-    (hφ : reedyLeft (⊤ : MorphismProperty J) I φ)
-    (hlift : ∀ {A B X' Y' : C} (i : A ⟶ B) (p : X' ⟶ Y'),
-      I i → K p → HasLiftingProperty i p)
-    (hπ : K.functorCategory J π) : LiftOn φ π a b sq (Set.Iic (⊥ : J)) :=
+private noncomputable def initial [OrderBot J] : LiftOn φ π a b sq (Set.Iic (⊥ : J)) :=
   empty.extend (hasLiftingProperty_relativeLatchingMap hφ hlift hπ _)
 
 /-- Successor and limit data for constructing a lift by transfinite recursion. -/
-private noncomputable def inductionData [SuccOrder J]
-    [HasColimitsOfSize.{w, w} C] [HasPushouts C]
-    (hφ : reedyLeft (⊤ : MorphismProperty J) I φ)
-    (hlift : ∀ {A B X' Y' : C} (i : A ⟶ B) (p : X' ⟶ Y'),
-      I i → K p → HasLiftingProperty i p)
-    (hπ : K.functorCategory J π) :
+private noncomputable def inductionData [SuccOrder J] :
     (liftPresheaf φ π a b sq).WellOrderInductionData where
   succ j hj d := by
     let d' := reindexSucc hj d
@@ -312,12 +287,8 @@ private noncomputable def inductionData [SuccOrder J]
 
 /-- A relative-latching map on a nonempty well order has the left lifting property against
 every levelwise map. -/
-private lemma hasLiftingProperty_of_reedyLeft_nonempty [OrderBot J] [SuccOrder J] [WellFoundedLT J]
-    [HasColimitsOfSize.{w, w} C] [HasPushouts C]
-    (hφ : reedyLeft (⊤ : MorphismProperty J) I φ)
-    (hlift : ∀ {A B X' Y' : C} (i : A ⟶ B) (p : X' ⟶ Y'),
-      I i → K p → HasLiftingProperty i p)
-    (hπ : K.functorCategory J π) : HasLiftingProperty φ π := by
+private lemma hasLiftingProperty_of_reedyLeft_nonempty [OrderBot J] [SuccOrder J]
+    [WellFoundedLT J] : HasLiftingProperty φ π := by
   refine ⟨fun {a b} sq ↦ ?_⟩
   let d := inductionData (a := a) (b := b) (sq := sq.w) hφ hlift hπ
   obtain ⟨x, _⟩ := d.surjective
@@ -329,12 +300,7 @@ private lemma hasLiftingProperty_of_reedyLeft_nonempty [OrderBot J] [SuccOrder J
 
 /-- A relative-latching map has the left lifting property against every levelwise map.
 The well order may be empty. -/
-lemma hasLiftingProperty_of_reedyLeft [WellFoundedLT J]
-    [HasColimitsOfSize.{w, w} C] [HasPushouts C]
-    (hφ : reedyLeft (⊤ : MorphismProperty J) I φ)
-    (hlift : ∀ {A B X' Y' : C} (i : A ⟶ B) (p : X' ⟶ Y'),
-      I i → K p → HasLiftingProperty i p)
-    (hπ : K.functorCategory J π) : HasLiftingProperty φ π := by
+lemma hasLiftingProperty_of_reedyLeft [WellFoundedLT J] : HasLiftingProperty φ π := by
   cases isEmpty_or_nonempty J with
   | inl hJ =>
       refine ⟨fun {a b} _ ↦ ?_⟩
@@ -372,7 +338,7 @@ variable {J : Type w} [LinearOrder J] {C : Type u} [Category.{v} C]
   {X Y : J ⥤ C} {φ : X ⟶ Y} {j : J}
 
 /-- Restrict a factorization to a smaller closed initial interval. -/
--- Restriction statements in the recursive construction need these component values.
+-- Component statements require the restricted intermediate diagram to compute.
 @[expose]
 def restrictIic (d : FactorizationOn φ (Set.Iic j)) {i : J} (h : i ≤ j) :
     FactorizationOn φ (Set.Iic i) where
@@ -388,18 +354,18 @@ def restrictIic (d : FactorizationOn φ (Set.Iic j)) {i : J} (h : i ≤ j) :
     exact fac_app d ⟨k.val, k.property.trans h⟩
 
 @[simp]
-private lemma restrictIic_Z_obj (d : FactorizationOn φ (Set.Iic j)) {i : J} (h : i ≤ j)
-    (k : Set.Iic i) : (d.restrictIic h).Z.obj k = d.Z.obj ⟨k.val, k.property.trans h⟩ := rfl
+lemma restrictIic_Z_obj (d : FactorizationOn φ (Set.Iic j)) {i : J} (h : i ≤ j)
+    (k : Set.Iic i) : (d.restrictIic h).Z.obj k = d.Z.obj ⟨k.val, k.property.trans h⟩ := (rfl)
 
 @[simp]
-private lemma restrictIic_i_app (d : FactorizationOn φ (Set.Iic j)) {i : J} (h : i ≤ j)
+lemma restrictIic_i_app (d : FactorizationOn φ (Set.Iic j)) {i : J} (h : i ≤ j)
     (k : Set.Iic i) :
-    (d.restrictIic h).i.app k = d.i.app ⟨k.val, k.property.trans h⟩ := rfl
+    (d.restrictIic h).i.app k = d.i.app ⟨k.val, k.property.trans h⟩ := (rfl)
 
 @[simp]
-private lemma restrictIic_p_app (d : FactorizationOn φ (Set.Iic j)) {i : J} (h : i ≤ j)
+lemma restrictIic_p_app (d : FactorizationOn φ (Set.Iic j)) {i : J} (h : i ≤ j)
     (k : Set.Iic i) :
-    (d.restrictIic h).p.app k = d.p.app ⟨k.val, k.property.trans h⟩ := rfl
+    (d.restrictIic h).p.app k = d.p.app ⟨k.val, k.property.trans h⟩ := (rfl)
 
 end FactorizationOn
 
@@ -514,79 +480,70 @@ private lemma stage_p_app (x : ((Set.Iio j).subtypeVal_monotone.functor.op ⋙
     (stage x i₂).p.app ⟨i₁.val, h⟩
   exact hc.symm
 
-/-- Glue intermediate diagrams on a strict interval. -/
--- Assembly statements about glued factorizations reduce through these components.
-@[expose]
-noncomputable def glueZ (x : ((Set.Iio j).subtypeVal_monotone.functor.op ⋙
-    factorizationPresheaf φ).sections) : Set.Iio j ⥤ C where
-  obj i := (stage x i).Z.obj ⟨i.val, le_rfl⟩
-  map {i₁ i₂} f := eqToHom (compareObj x (leOfHom f)) ≫
-    (stage x i₂).Z.map (homOfLE (leOfHom f) :
-      (⟨i₁.val, leOfHom f⟩ : Set.Iic i₂.val) ⟶ ⟨i₂.val, le_rfl⟩)
-  map_id i := by
-    dsimp
-    simp
-  map_comp {i₁ i₂ i₃} f g := by
-    have hcomp := (stage x i₃).Z.map_comp
-      (homOfLE (leOfHom f) : (⟨i₁.val, (leOfHom f).trans (leOfHom g)⟩ :
-          Set.Iic i₃.val) ⟶ ⟨i₂.val, leOfHom g⟩)
-      (homOfLE (leOfHom g) : (⟨i₂.val, leOfHom g⟩ : Set.Iic i₃.val) ⟶
-        ⟨i₃.val, le_rfl⟩)
-    rw [stage_Z_map_to_top x (leOfHom f) (leOfHom g)]
-    cat_disch
-
-
-/-- Glue the first factorization map. -/
--- Assembly statements about glued factorizations reduce through these components.
-@[expose]
-noncomputable def glueI (x : ((Set.Iio j).subtypeVal_monotone.functor.op ⋙
-    factorizationPresheaf φ).sections) : restriction X j ⟶ glueZ x where
-  app i := (stage x i).i.app ⟨i.val, le_rfl⟩
-  naturality {i₁ i₂} f := by
-    -- Unfold `glueI` and the map of `subsetDiagram`.
-    change (subsetDiagram X (Set.Iic i₂.val)).map
+private lemma glue_i_naturality (x : ((Set.Iio j).subtypeVal_monotone.functor.op ⋙
+    factorizationPresheaf φ).sections) {i₁ i₂ : Set.Iio j} (f : i₁ ⟶ i₂) :
+    (subsetDiagram X (Set.Iic i₂.val)).map
         (homOfLE (leOfHom f) : (⟨i₁.val, leOfHom f⟩ : Set.Iic i₂.val) ⟶
           ⟨i₂.val, le_rfl⟩) ≫ (stage x i₂).i.app ⟨i₂, le_rfl⟩ =
       (stage x i₁).i.app ⟨i₁, le_rfl⟩ ≫
         (eqToHom (compareObj x (leOfHom f)) ≫
           (stage x i₂).Z.map (homOfLE (leOfHom f) :
-            (⟨i₁.val, leOfHom f⟩ : Set.Iic i₂.val) ⟶ ⟨i₂.val, le_rfl⟩))
-    rw [(stage x i₂).i.naturality
-      (homOfLE (leOfHom f) : (⟨i₁.val, leOfHom f⟩ : Set.Iic i₂.val) ⟶
-        ⟨i₂.val, le_rfl⟩), stage_i_app x (leOfHom f)]
-    cat_disch
+            (⟨i₁.val, leOfHom f⟩ : Set.Iic i₂.val) ⟶ ⟨i₂.val, le_rfl⟩)) := by
+  rw [(stage x i₂).i.naturality
+    (homOfLE (leOfHom f) : (⟨i₁.val, leOfHom f⟩ : Set.Iic i₂.val) ⟶
+      ⟨i₂.val, le_rfl⟩), stage_i_app x (leOfHom f)]
+  cat_disch
 
-
-/-- Glue the second factorization map. -/
--- Assembly statements about glued factorizations reduce through these components.
-@[expose]
-noncomputable def glueP (x : ((Set.Iio j).subtypeVal_monotone.functor.op ⋙
-    factorizationPresheaf φ).sections) : glueZ x ⟶ restriction Y j where
-  app i := (stage x i).p.app ⟨i.val, le_rfl⟩
-  naturality {i₁ i₂} f := by
-    -- Unfold `glueP` and the map of `glueZ`.
-    change (eqToHom (compareObj x (leOfHom f)) ≫
+private lemma glue_p_naturality (x : ((Set.Iio j).subtypeVal_monotone.functor.op ⋙
+    factorizationPresheaf φ).sections) {i₁ i₂ : Set.Iio j} (f : i₁ ⟶ i₂) :
+    (eqToHom (compareObj x (leOfHom f)) ≫
         (stage x i₂).Z.map (homOfLE (leOfHom f) :
           (⟨i₁.val, leOfHom f⟩ : Set.Iic i₂.val) ⟶ ⟨i₂.val, le_rfl⟩)) ≫
         (stage x i₂).p.app ⟨i₂, le_rfl⟩ =
       (stage x i₁).p.app ⟨i₁, le_rfl⟩ ≫
         (subsetDiagram Y (Set.Iic i₂.val)).map
           (homOfLE (leOfHom f) : (⟨i₁.val, leOfHom f⟩ : Set.Iic i₂.val) ⟶
-            ⟨i₂.val, le_rfl⟩)
-    rw [Category.assoc, (stage x i₂).p.naturality
-      (homOfLE (leOfHom f) : (⟨i₁.val, leOfHom f⟩ : Set.Iic i₂.val) ⟶
-        ⟨i₂.val, le_rfl⟩), stage_p_app x (leOfHom f)]
-    cat_disch
-
+            ⟨i₂.val, le_rfl⟩) := by
+  rw [Category.assoc, (stage x i₂).p.naturality
+    (homOfLE (leOfHom f) : (⟨i₁.val, leOfHom f⟩ : Set.Iic i₂.val) ⟶
+      ⟨i₂.val, le_rfl⟩), stage_p_app x (leOfHom f)]
+  cat_disch
 
 /-- Glue a compatible family of factorizations on a strict interval. -/
--- Assembly statements about glued factorizations need these component values.
+-- Assembly's comparison-map statements require the glued intermediate objects to compute.
 @[expose]
 noncomputable def glue (x : ((Set.Iio j).subtypeVal_monotone.functor.op ⋙
     factorizationPresheaf φ).sections) : FactorizationOn φ (Set.Iio j) where
-  Z := glueZ x
-  i := glueI x
-  p := glueP x
+  Z :=
+    {
+    obj i := (stage x i).Z.obj ⟨i.val, le_rfl⟩
+    map {i₁ i₂} f := eqToHom (compareObj x (leOfHom f)) ≫
+      (stage x i₂).Z.map (homOfLE (leOfHom f) :
+        (⟨i₁.val, leOfHom f⟩ : Set.Iic i₂.val) ⟶ ⟨i₂.val, le_rfl⟩)
+    map_id i := by
+      dsimp
+      simp
+    map_comp {i₁ i₂ i₃} f g := by
+      have hcomp := (stage x i₃).Z.map_comp
+        (homOfLE (leOfHom f) : (⟨i₁.val, (leOfHom f).trans (leOfHom g)⟩ :
+            Set.Iic i₃.val) ⟶ ⟨i₂.val, leOfHom g⟩)
+        (homOfLE (leOfHom g) : (⟨i₂.val, leOfHom g⟩ : Set.Iic i₃.val) ⟶
+          ⟨i₃.val, le_rfl⟩)
+      rw [stage_Z_map_to_top x (leOfHom f) (leOfHom g)]
+      cat_disch
+    }
+  i :=
+    {
+    app i := (stage x i).i.app ⟨i.val, le_rfl⟩
+    naturality {_i₁ _i₂} f := by
+      exact glue_i_naturality x f
+    }
+  p :=
+    {
+    app i := (stage x i).p.app ⟨i.val, le_rfl⟩
+    naturality {_i₁ _i₂} f := by
+      exact glue_p_naturality x f
+    }
   fac := by
     apply NatTrans.ext
     funext i
@@ -595,30 +552,50 @@ noncomputable def glue (x : ((Set.Iio j).subtypeVal_monotone.functor.op ⋙
       (stage x i).p.app ⟨i.val, le_rfl⟩ = φ.app i.val
     exact fac_app (stage x i) ⟨i.val, le_rfl⟩
 
+/-- The intermediate object of glued data at a strict-prefix stage. -/
 @[simp]
-private lemma glue_i_app (x : ((Set.Iio j).subtypeVal_monotone.functor.op ⋙
+lemma glue_Z_obj (x : ((Set.Iio j).subtypeVal_monotone.functor.op ⋙
     factorizationPresheaf φ).sections) (i : Set.Iio j) :
-    (glue x).i.app i = (stage x i).i.app ⟨i.val, le_rfl⟩ := rfl
+    (glue x).Z.obj i = (stage x i).Z.obj ⟨i.val, le_rfl⟩ := (rfl)
 
+/-- The first component of glued data at a strict-prefix stage. -/
 @[simp]
-private lemma glue_p_app (x : ((Set.Iio j).subtypeVal_monotone.functor.op ⋙
+lemma glue_i_app (x : ((Set.Iio j).subtypeVal_monotone.functor.op ⋙
     factorizationPresheaf φ).sections) (i : Set.Iio j) :
-    (glue x).p.app i = (stage x i).p.app ⟨i.val, le_rfl⟩ := rfl
+    (glue x).i.app i = (stage x i).i.app ⟨i.val, le_rfl⟩ := (rfl)
+
+/-- The second component of glued data at a strict-prefix stage. -/
+@[simp]
+lemma glue_p_app (x : ((Set.Iio j).subtypeVal_monotone.functor.op ⋙
+    factorizationPresheaf φ).sections) (i : Set.Iio j) :
+    (glue x).p.app i = (stage x i).p.app ⟨i.val, le_rfl⟩ := (rfl)
 
 /-- Restrict a factorization on a strict interval to a smaller closed interval. -/
--- Restriction statements in the recursive construction need these component values.
+-- Component statements require the restricted intermediate diagram to compute.
 @[expose]
 def restrictIicOfLT (d : FactorizationOn φ (Set.Iio j)) {i : J} (h : i < j) :
     FactorizationOn φ (Set.Iic i) where
-  Z := (LiftOn.iicToIio h).toFunctor ⋙ d.Z
-  i := Functor.whiskerLeft (LiftOn.iicToIio h).toFunctor d.i
-  p := Functor.whiskerLeft (LiftOn.iicToIio h).toFunctor d.p
+  Z := (iicToIio h).toFunctor ⋙ d.Z
+  i := Functor.whiskerLeft (iicToIio h).toFunctor d.i
+  p := Functor.whiskerLeft (iicToIio h).toFunctor d.p
   fac := by
     apply NatTrans.ext
     funext k
     -- Unfold `FactorizationOn.restrictIicOfLT` and `subsetMap`.
-    change d.i.app (LiftOn.iicToIio h k) ≫ d.p.app (LiftOn.iicToIio h k) = φ.app k.val
-    exact fac_app d (LiftOn.iicToIio h k)
+    change d.i.app (iicToIio h k) ≫ d.p.app (iicToIio h k) = φ.app k.val
+    exact fac_app d (iicToIio h k)
+
+@[simp]
+lemma restrictIicOfLT_Z_obj (d : FactorizationOn φ (Set.Iio j)) {i : J} (h : i < j)
+    (k : Set.Iic i) : (d.restrictIicOfLT h).Z.obj k = d.Z.obj (iicToIio h k) := (rfl)
+
+@[simp]
+lemma restrictIicOfLT_i_app (d : FactorizationOn φ (Set.Iio j)) {i : J} (h : i < j)
+    (k : Set.Iic i) : (d.restrictIicOfLT h).i.app k = d.i.app (iicToIio h k) := (rfl)
+
+@[simp]
+lemma restrictIicOfLT_p_app (d : FactorizationOn φ (Set.Iio j)) {i : J} (h : i < j)
+    (k : Set.Iic i) : (d.restrictIicOfLT h).p.app k = d.p.app (iicToIio h k) := (rfl)
 
 /-- Heterogeneous equality of natural transformations from componentwise equality. -/
 lemma natTrans_heq_of_heq_app {D : Type w} [Category D] {F G H K : D ⥤ C}
@@ -632,42 +609,46 @@ lemma natTrans_heq_of_heq_app {D : Type w} [Category D] {F G H K : D ⥤ C}
   exact eq_of_heq (happ a)
 
 /-- Restricting glued factorizations recovers the corresponding section. -/
-lemma restrictIicOfLT_glue (x : ((Set.Iio j).subtypeVal_monotone.functor.op ⋙
+private lemma restrictIicOfLT_glue_Z (x : ((Set.Iio j).subtypeVal_monotone.functor.op ⋙
     factorizationPresheaf φ).sections) {i : J} (hi : i < j) :
-    (glue x).restrictIicOfLT hi = x.val (Opposite.op ⟨i, hi⟩) := by
-  have hZ : ((glue x).restrictIicOfLT hi).Z = (stage x ⟨i, hi⟩).Z := by
+    ((glue x).restrictIicOfLT hi).Z = (stage x ⟨i, hi⟩).Z := by
     refine CategoryTheory.Functor.hext
-      (fun a ↦ compareObj x (show LiftOn.iicToIio hi a ≤ ⟨i, hi⟩ from a.property)) ?_
+      (fun a ↦ compareObj x (show iicToIio hi a ≤ ⟨i, hi⟩ from a.property)) ?_
     intro a b f
-    -- Unfold `restrictIicOfLT`, `glueZ`, and `compareObj`.
+    -- Unfold `restrictIicOfLT`, the map of `glue`, and `compareObj`.
     change (eqToHom (compareObj x (leOfHom f)) ≫
-      (stage x (LiftOn.iicToIio hi b)).Z.map (homOfLE (leOfHom f) :
-        (⟨(LiftOn.iicToIio hi a).val, leOfHom f⟩ :
-          Set.Iic (LiftOn.iicToIio hi b).val) ⟶
-        ⟨(LiftOn.iicToIio hi b).val, le_rfl⟩)) ≍
+      (stage x (iicToIio hi b)).Z.map (homOfLE (leOfHom f) :
+        (⟨(iicToIio hi a).val, leOfHom f⟩ :
+          Set.Iic (iicToIio hi b).val) ⟶
+        ⟨(iicToIio hi b).val, le_rfl⟩)) ≍
       (stage x ⟨i, hi⟩).Z.map f
-    rw [stage_Z_map_to_top x (show LiftOn.iicToIio hi a ≤ LiftOn.iicToIio hi b from
-      leOfHom f) (show LiftOn.iicToIio hi b ≤ ⟨i, hi⟩ from b.property)]
+    rw [stage_Z_map_to_top x (show iicToIio hi a ≤ iicToIio hi b from
+      leOfHom f) (show iicToIio hi b ≤ ⟨i, hi⟩ from b.property)]
     simp only [eqToHom_trans_assoc, eqToHom_comp_heq_iff, comp_eqToHom_heq_iff]
     exact heq_of_eq (congrArg (fun q : a ⟶ b ↦ (stage x ⟨i, hi⟩).Z.map q)
       (Subsingleton.elim _ _))
+
+lemma restrictIicOfLT_glue (x : ((Set.Iio j).subtypeVal_monotone.functor.op ⋙
+    factorizationPresheaf φ).sections) {i : J} (hi : i < j) :
+    (glue x).restrictIicOfLT hi = x.val (Opposite.op ⟨i, hi⟩) := by
+  have hZ := restrictIicOfLT_glue_Z x hi
   apply FactorizationOn.ext hZ
   · refine natTrans_heq_of_heq_app rfl hZ _ _ ?_
     intro a
-    -- Unfold `restrictIicOfLT` and the first component of `glueI`.
-    change (stage x (LiftOn.iicToIio hi a)).i.app
-      ⟨(LiftOn.iicToIio hi a).val, le_rfl⟩ ≍
+    -- Unfold `restrictIicOfLT` and the first component of `glue`.
+    change (stage x (iicToIio hi a)).i.app
+      ⟨(iicToIio hi a).val, le_rfl⟩ ≍
       (stage x ⟨i, hi⟩).i.app a
-    rw [stage_i_app x (show LiftOn.iicToIio hi a ≤ ⟨i, hi⟩ from a.property)]
+    rw [stage_i_app x (show iicToIio hi a ≤ ⟨i, hi⟩ from a.property)]
     simp only [comp_eqToHom_heq_iff]
     rfl
   · refine natTrans_heq_of_heq_app hZ rfl _ _ ?_
     intro a
-    -- Unfold `restrictIicOfLT` and the second component of `glueP`.
-    change (stage x (LiftOn.iicToIio hi a)).p.app
-      ⟨(LiftOn.iicToIio hi a).val, le_rfl⟩ ≍
+    -- Unfold `restrictIicOfLT` and the second component of `glue`.
+    change (stage x (iicToIio hi a)).p.app
+      ⟨(iicToIio hi a).val, le_rfl⟩ ≍
       (stage x ⟨i, hi⟩).p.app a
-    rw [stage_p_app x (show LiftOn.iicToIio hi a ≤ ⟨i, hi⟩ from a.property)]
+    rw [stage_p_app x (show iicToIio hi a ≤ ⟨i, hi⟩ from a.property)]
     simp only [eqToHom_comp_heq_iff]
     rfl
 

@@ -30,12 +30,11 @@ open SmallObject SuccStruct
 variable {J : Type w} [LinearOrder J] {C : Type u} [Category.{v} C]
   {X Y : J ⥤ C} {φ : X ⟶ Y} {j : J} {I J' : MorphismProperty C}
 
-private lemma restrictIic_extend (d : FactorizationOn φ (Set.Iio j))
+private lemma restrictIic_extend_Z (d : FactorizationOn φ (Set.Iio j))
     [HasColimitsOfShape (latchingIndex (⊤ : MorphismProperty (Set.Iic j))
       (⟨j, le_rfl⟩ : Set.Iic j)).FullSubcategory C] [HasPushouts C]
     (hf : MapFactorizationData I J' (corner d)) {i : J} (hi : i < j) :
-    (d.extend hf).restrictIic hi.le = d.restrictIicOfLT hi := by
-  have hZ : ((d.extend hf).restrictIic hi.le).Z = (d.restrictIicOfLT hi).Z := by
+    ((d.extend hf).restrictIic hi.le).Z = (d.restrictIicOfLT hi).Z := by
     refine CategoryTheory.Functor.hext (fun a ↦ ofCocone_obj_eq (newCocone d hf)
       a.val (lt_of_le_of_lt a.property hi)) ?_
     intro a b f
@@ -62,6 +61,13 @@ private lemma restrictIic_extend (d : FactorizationOn φ (Set.Iio j))
             Set.Iio j) ⟶ ⟨b.val, lt_of_le_of_lt b.property hi⟩))
         (ofCocone_obj_eq (newCocone d hf) b.val
           (lt_of_le_of_lt b.property hi)).symm)
+
+private lemma restrictIic_extend (d : FactorizationOn φ (Set.Iio j))
+    [HasColimitsOfShape (latchingIndex (⊤ : MorphismProperty (Set.Iic j))
+      (⟨j, le_rfl⟩ : Set.Iic j)).FullSubcategory C] [HasPushouts C]
+    (hf : MapFactorizationData I J' (corner d)) {i : J} (hi : i < j) :
+    (d.extend hf).restrictIic hi.le = d.restrictIicOfLT hi := by
+  have hZ := restrictIic_extend_Z d hf hi
   apply FactorizationOn.ext hZ
   · refine natTrans_heq_of_heq_app rfl hZ _ _ ?_
     intro a

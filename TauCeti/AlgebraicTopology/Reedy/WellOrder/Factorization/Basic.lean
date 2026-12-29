@@ -60,6 +60,7 @@ namespace FactorizationOn
 
 variable {X Y : J ⥤ C} {φ : X ⟶ Y} {j : J}
 
+/-- The factorization equation at one index. -/
 lemma fac_app (d : FactorizationOn φ s) (a : s) :
     d.i.app a ≫ d.p.app a = φ.app a.val := by
   exact congr_app d.fac a
@@ -85,8 +86,6 @@ def topIio (s : J) (hs : s < j) : Set.Iio (⟨j, le_rfl⟩ : Set.Iic j) :=
   ⟨⟨s, hs.le⟩, hs⟩
 
 /-- The first factor of a strict-prefix factorization, extended to the top of `Set.Iic j`. -/
--- Assembly statements about this extended first factor need its component values.
-@[expose]
 noncomputable def topI (d : FactorizationOn φ (Set.Iio j)) :
     iicDiagram X j ⟶ ofCocone (targetCocone d) :=
   toLast d.i (targetCocone d) (φ.app j) (by
@@ -97,8 +96,16 @@ noncomputable def topI (d : FactorizationOn φ (Set.Iio j)) :
     rw [← Category.assoc, fac_app]
     exact φ.naturality (homOfLE hs.le))
 
+/-- The first extended factor at a stage below the new top. -/
 @[simp]
-private lemma topI_app_top (d : FactorizationOn φ (Set.Iio j)) :
+lemma topI_app_of_lt (d : FactorizationOn φ (Set.Iio j)) (s : J) (hs : s < j) :
+    (topI d).app ⟨s, hs.le⟩ = d.i.app ⟨s, hs⟩ ≫
+      (ofCoconeObjIso (targetCocone d) s hs).inv :=
+  toLast_app_of_lt d.i (targetCocone d) (φ.app j) _ s hs
+
+/-- The first extended factor at the new top. -/
+@[simp]
+lemma topI_app_top (d : FactorizationOn φ (Set.Iio j)) :
     (topI d).app ⟨j, le_rfl⟩ =
       φ.app j ≫ (ofCoconeObjIsoPt (targetCocone d)).inv :=
   toLast_app_top _ _ _ _
@@ -148,7 +155,7 @@ noncomputable def newCocone (d : FactorizationOn φ (Set.Iio j))
           (iicDiagram X j) ⟨j, le_rfl⟩) (latchingObjMap ⊤ ⟨j, le_rfl⟩ (topI d)) ≫ hf.i
       naturality s s' f := by
         dsimp
-        rw [show f = homOfLE (leOfHom f) from Subsingleton.elim _ _]
+        rw [Subsingleton.elim f (homOfLE (leOfHom f))]
         slice_lhs 1 2 => rw [← ofCoconeObjIso_inv_naturality]
         let g := (latchingIndexIioEquivalence (J := Set.Iic j) ⟨j, le_rfl⟩).functor.map
           (homOfLE (leOfHom f) : topIio s.val s.property ⟶ topIio s'.val s'.property)
@@ -158,16 +165,41 @@ noncomputable def newCocone (d : FactorizationOn φ (Set.Iio j))
             (iicDiagram X j) ⟨j, le_rfl⟩) (latchingObjMap ⊤ ⟨j, le_rfl⟩ (topI d)) ≫ hf.i)
         have h := congrArg (fun q ↦ (ofCoconeObjIso (targetCocone d)
           s.val s.property).inv ≫ q) w
+        -- Compute the composite latching diagram on the chosen index map.
         have hm : (latchingDiagram (⊤ : MorphismProperty (Set.Iic j)) ⟨j, le_rfl⟩ ⋙
           ofCocone (targetCocone d)).map g = (ofCocone (targetCocone d)).map
             (homOfLE (leOfHom f)) := rfl
         simp only [hm] at h
-        have hself {A B : C} (f : A ⟶ B) : f = f := rfl
-        convert h using 1 <;> simp only [Category.assoc, Category.comp_id] <;>
-          exact hself _ }
+        convert h using 1 <;> simp only [Category.assoc, Category.comp_id] <;> rfl }
+
+/-- A strict-prefix `newCocone` leg is the corresponding corner leg. -/
+lemma newCocone_ι_app_heq (d : FactorizationOn φ (Set.Iio j))
+    (hf : MapFactorizationData I J' (corner d))
+    (s : Set.Iio (⟨j, le_rfl⟩ : Set.Iic j)) :
+    ((colimit.ι (latchingDiagram (⊤ : MorphismProperty (Set.Iic j)) ⟨j, le_rfl⟩ ⋙
+      ofCocone (targetCocone d))
+      ((latchingIndexIioEquivalence (J := Set.Iic j) ⟨j, le_rfl⟩).functor.obj s) ≫
+        pushout.inr (MorphismProperty.latchingMap (⊤ : MorphismProperty (Set.Iic j))
+          (iicDiagram X j) ⟨j, le_rfl⟩) (latchingObjMap ⊤ ⟨j, le_rfl⟩ (topI d))) ≫ hf.i) ≍
+      (newCocone d hf).ι.app ⟨s.val.val, s.property⟩ := by
+  simp only [newCocone, ofCoconeObjIso, ofCocone.objIso, eqToIso]
+  apply (heq_eqToHom_comp_iff _ _ _).2
+  have hs : topIio s.val.val s.property = s := by
+    apply Subtype.ext
+    -- Both strict-prefix indices have the same underlying value.
+    rfl
+  have hcol := colimit.eqToHom_comp_ι_assoc
+    (latchingDiagram (⊤ : MorphismProperty (Set.Iic j)) ⟨j, le_rfl⟩ ⋙
+      ofCocone (targetCocone d))
+    (congrArg (fun q ↦ (latchingIndexIioEquivalence (J := Set.Iic j)
+      ⟨j, le_rfl⟩).functor.obj q) hs.symm)
+    (pushout.inr (MorphismProperty.latchingMap (⊤ : MorphismProperty (Set.Iic j))
+      (iicDiagram X j) ⟨j, le_rfl⟩) (latchingObjMap ⊤ ⟨j, le_rfl⟩ (topI d)) ≫ hf.i)
+  exact (heq_of_eq (Category.assoc _ _ _)).trans
+    ((heq_of_eq hcol.symm).trans (eqToHom_comp_heq _ _)).symm
 
 /-- Compatibility of the first map with the appended cocone. -/
-lemma compatible_i (d : FactorizationOn φ (Set.Iio j))
+private lemma compatible_i (d : FactorizationOn φ (Set.Iio j))
     (hf : MapFactorizationData I J' (corner d)) :
     ToLast.Compatible d.i (newCocone d hf)
       (pushout.inl (MorphismProperty.latchingMap (⊤ : MorphismProperty (Set.Iic j))
@@ -181,8 +213,8 @@ lemma compatible_i (d : FactorizationOn φ (Set.Iio j))
   slice_lhs 2 3 => rw [pushout.condition]
   slice_lhs 1 2 => rw [MorphismProperty.ι_latchingObjMap]
   have ht : (topI d).app u.obj.left = d.i.app ⟨s, hs⟩ ≫
-    (ofCoconeObjIso (targetCocone d) s hs).inv := by
-    exact toLast_app_of_lt d.i (targetCocone d) (φ.app j) _ s hs
+    (ofCoconeObjIso (targetCocone d) s hs).inv :=
+    topI_app_of_lt d s hs
   dsimp [newCocone]
   dsimp [u]
   rw [ht]
@@ -211,7 +243,7 @@ private lemma inr_corner_comp (d : FactorizationOn φ (Set.Iio j))
   simp [Category.assoc]
 
 /-- Compatibility of the second map with the appended cocone. -/
-lemma compatible_p (d : FactorizationOn φ (Set.Iio j))
+private lemma compatible_p (d : FactorizationOn φ (Set.Iio j))
     (hf : MapFactorizationData I J' (corner d)) :
     FromLast.Compatible d.p (newCocone d hf)
       (hf.p ≫ (ofCoconeObjIsoPt (targetCocone d)).hom) := by
@@ -233,7 +265,7 @@ lemma compatible_p (d : FactorizationOn φ (Set.Iio j))
 
 
 /-- The first natural transformation in an extension. -/
-noncomputable abbrev extendI (d : FactorizationOn φ (Set.Iio j))
+noncomputable def extendI (d : FactorizationOn φ (Set.Iio j))
     (hf : MapFactorizationData I J' (corner d)) :=
   toLast d.i (newCocone d hf)
     (pushout.inl (MorphismProperty.latchingMap (⊤ : MorphismProperty (Set.Iic j))
@@ -241,23 +273,26 @@ noncomputable abbrev extendI (d : FactorizationOn φ (Set.Iio j))
     (compatible_i d hf)
 
 /-- The second natural transformation in an extension. -/
-noncomputable abbrev extendP (d : FactorizationOn φ (Set.Iio j))
+noncomputable def extendP (d : FactorizationOn φ (Set.Iio j))
     (hf : MapFactorizationData I J' (corner d)) :=
   fromLast d.p (newCocone d hf)
     (hf.p ≫ (ofCoconeObjIsoPt (targetCocone d)).hom) (compatible_p d hf)
 
+/-- The first extended factor below the new stage. -/
 lemma extendI_app_of_lt (d : FactorizationOn φ (Set.Iio j))
     (hf : MapFactorizationData I J' (corner d)) (s : J) (hs : s < j) :
     (extendI d hf).app ⟨s, hs.le⟩ = d.i.app ⟨s, hs⟩ ≫
       (ofCoconeObjIso (newCocone d hf) s hs).inv :=
   toLast_app_of_lt _ _ _ _ _ _
 
+/-- The second extended factor below the new stage. -/
 lemma extendP_app_of_lt (d : FactorizationOn φ (Set.Iio j))
     (hf : MapFactorizationData I J' (corner d)) (s : J) (hs : s < j) :
     (extendP d hf).app ⟨s, hs.le⟩ = (ofCoconeObjIso (newCocone d hf) s hs).hom ≫
       d.p.app ⟨s, hs⟩ :=
   fromLast_app_of_lt _ _ _ _ _ _
 
+/-- The first extended factor at the new stage. -/
 lemma extendI_app_top (d : FactorizationOn φ (Set.Iio j))
     (hf : MapFactorizationData I J' (corner d)) :
     (extendI d hf).app ⟨j, by simp⟩ =
@@ -266,6 +301,7 @@ lemma extendI_app_top (d : FactorizationOn φ (Set.Iio j))
         (ofCoconeObjIsoPt (newCocone d hf)).inv :=
   toLast_app_top _ _ _ _
 
+/-- The second extended factor at the new stage. -/
 lemma extendP_app_top (d : FactorizationOn φ (Set.Iio j))
     (hf : MapFactorizationData I J' (corner d)) :
     (extendP d hf).app ⟨j, by simp⟩ = (ofCoconeObjIsoPt (newCocone d hf)).hom ≫
@@ -308,6 +344,7 @@ noncomputable abbrev extend (d : FactorizationOn φ (Set.Iio j))
             (⊤ : MorphismProperty (Set.Iic s)) (iicDiagram X s) ⟨s, le_rfl⟩)
             (latchingObjMap ⊤ ⟨s, le_rfl⟩ (topI d)) ≫ corner d) ≫
               (ofCoconeObjIsoPt (targetCocone d)).hom := by rw [hf.fac]
+        -- The point of `targetCocone` computes to `Y.obj s`, identifying this map.
         _ = (show X.obj s ⟶ (targetCocone d).pt from φ.app s) := by
           rw [pushout_inl_corner, topI_app_top]
           exact (Category.assoc _ _ _).trans <|

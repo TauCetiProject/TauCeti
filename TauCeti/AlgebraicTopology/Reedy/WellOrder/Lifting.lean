@@ -113,7 +113,7 @@ private lemma cornerSquare (d : LiftOn φ π a b sq (Set.Iio j))
 
 
 /-- The chosen lift of the corner square. -/
-noncomputable def newLift (d : LiftOn φ π a b sq (Set.Iio j))
+private noncomputable def newLift (d : LiftOn φ π a b sq (Set.Iio j))
     (hlift : HasLiftingProperty (MorphismProperty.relativeLatchingMap ⊤ j φ) (π.app j)) :
     T.obj j ⟶ X.obj j :=
   let _ := hlift
@@ -133,7 +133,7 @@ private lemma newLift_fac_right (d : LiftOn φ π a b sq (Set.Iio j))
   exact (cornerSquare d).fac_right
 
 /-- Compatibility of the lift with all earlier components. -/
-lemma compatible_newLift (d : LiftOn φ π a b sq (Set.Iio j))
+private lemma compatible_newLift (d : LiftOn φ π a b sq (Set.Iio j))
     (hlift : HasLiftingProperty (MorphismProperty.relativeLatchingMap ⊤ j φ) (π.app j)) :
     ToLast.Compatible d.l (fixedCocone X j) (newLift d hlift) := by
   intro s hs
@@ -161,8 +161,6 @@ lemma compatible_newLift (d : LiftOn φ π a b sq (Set.Iio j))
 
 
 /-- Extend a diagonal lift through one relative-latching lifting problem. -/
--- The public component equation `extend_l_app` needs the `l` field of this construction.
-@[expose]
 noncomputable def extend (d : LiftOn φ π a b sq (Set.Iio j))
     (hlift : HasLiftingProperty (MorphismProperty.relativeLatchingMap ⊤ j φ) (π.app j)) :
     LiftOn φ π a b sq (Set.Iic j) where
@@ -189,12 +187,19 @@ noncomputable def extend (d : LiftOn φ π a b sq (Set.Iio j))
       rw [NatTrans.comp_app, toLastFixed_app_top]
       exact newLift_fac_right d hlift
 
-@[simp]
-lemma extend_l_app (d : LiftOn φ π a b sq (Set.Iio j))
+private lemma extend_l_app (d : LiftOn φ π a b sq (Set.Iio j))
     (hlift : HasLiftingProperty (MorphismProperty.relativeLatchingMap ⊤ j φ) (π.app j))
     (k : Set.Iic j) :
     (d.extend hlift).l.app k =
-      (toLastFixed d.l (newLift d hlift) (compatible_newLift d hlift)).app k := rfl
+      (toLastFixed d.l (newLift d hlift) (compatible_newLift d hlift)).app k := (rfl)
+
+/-- Extending a diagonal lift preserves every component below the new stage. -/
+@[simp]
+lemma extend_l_app_of_lt (d : LiftOn φ π a b sq (Set.Iio j))
+    (hlift : HasLiftingProperty (MorphismProperty.relativeLatchingMap ⊤ j φ) (π.app j))
+    (i : J) (hi : i < j) :
+    (d.extend hlift).l.app ⟨i, hi.le⟩ = d.l.app ⟨i, hi⟩ := by
+  rw [extend_l_app, toLastFixed_app_of_lt]
 
 end LatchingColimits
 

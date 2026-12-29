@@ -52,16 +52,18 @@ private lemma prefixFactorization_restrictIicOfLT (x : (factorizationPresheaf φ
     (hi : i < j) : (prefixFactorization x j).restrictIicOfLT hi = x.val (Opposite.op i) := by
   exact restrictIicOfLT_glue (prefixSection x j) hi
 
+private noncomputable abbrev ExtendsPrefix (x : (factorizationPresheaf φ).sections) (j : J) :
+    Prop :=
+  ∃ hf : MapFactorizationData I J' (corner (prefixFactorization x j)),
+    x.val (Opposite.op j) = (prefixFactorization x j).extend hf
+
 section RecursiveStages
 
 variable [OrderBot J] [SuccOrder J] [WellFoundedLT J]
 
 private lemma transfiniteSection_eq_prefixFactorization_extend_isMin
     (j : J) (hj : IsMin j) :
-    ∃ hf : MapFactorizationData I J'
-        (corner (prefixFactorization (transfiniteSection (φ := φ) (I := I) (J' := J')) j)),
-      (transfiniteSection (φ := φ) (I := I) (J' := J')).val (Opposite.op j) =
-        (prefixFactorization (transfiniteSection (φ := φ) (I := I) (J' := J')) j).extend hf := by
+    ExtendsPrefix (I := I) (J' := J') (transfiniteSection (φ := φ) (I := I) (J' := J')) j := by
   let x := transfiniteSection (φ := φ) (I := I) (J' := J')
   obtain rfl : j = ⊥ := by simpa using hj
   have hpre : prefixFactorization x (⊥ : J) = empty := by
@@ -87,12 +89,7 @@ private lemma transfiniteSection_eq_prefixFactorization_extend_isMin
 
 private lemma transfiniteSection_eq_prefixFactorization_extend_succ
     (j : J) (hj : ¬IsMax j) :
-    ∃ hf : MapFactorizationData I J'
-        (corner (prefixFactorization (transfiniteSection (φ := φ) (I := I) (J' := J'))
-          (Order.succ j))),
-      (transfiniteSection (φ := φ) (I := I) (J' := J')).val (Opposite.op (Order.succ j)) =
-        (prefixFactorization (transfiniteSection (φ := φ) (I := I) (J' := J'))
-          (Order.succ j)).extend hf := by
+    ExtendsPrefix (I := I) (J' := J') (transfiniteSection (φ := φ) (I := I) (J' := J')) (Order.succ j) := by
   let x := transfiniteSection (φ := φ) (I := I) (J' := J')
   let e := (default : (inductionData (φ := φ) (I := I) (J' := J')).Extension
     (initial (φ := φ) (I := I) (J' := J')) (Order.succ j))
@@ -114,10 +111,7 @@ private lemma transfiniteSection_eq_prefixFactorization_extend_succ
 
 private lemma transfiniteSection_eq_prefixFactorization_extend_isSuccLimit
     (j : J) (hj : Order.IsSuccLimit j) :
-    ∃ hf : MapFactorizationData I J'
-        (corner (prefixFactorization (transfiniteSection (φ := φ) (I := I) (J' := J')) j)),
-      (transfiniteSection (φ := φ) (I := I) (J' := J')).val (Opposite.op j) =
-        (prefixFactorization (transfiniteSection (φ := φ) (I := I) (J' := J')) j).extend hf := by
+    ExtendsPrefix (I := I) (J' := J') (transfiniteSection (φ := φ) (I := I) (J' := J')) j := by
   let x := transfiniteSection (φ := φ) (I := I) (J' := J')
   let e := (default : (inductionData (φ := φ) (I := I) (J' := J')).Extension
     (initial (φ := φ) (I := I) (J' := J')) j)
@@ -144,10 +138,7 @@ private lemma transfiniteSection_eq_prefixFactorization_extend_isSuccLimit
 /-- Every stage of the recursive factorization is obtained by extending its canonical strict
 prefix. -/
 private lemma transfiniteSection_eq_prefixFactorization_extend (j : J) :
-    ∃ hf : MapFactorizationData I J'
-        (corner (prefixFactorization (transfiniteSection (φ := φ) (I := I) (J' := J')) j)),
-      (transfiniteSection (φ := φ) (I := I) (J' := J')).val (Opposite.op j) =
-        (prefixFactorization (transfiniteSection (φ := φ) (I := I) (J' := J')) j).extend hf := by
+    ExtendsPrefix (I := I) (J' := J') (transfiniteSection (φ := φ) (I := I) (J' := J')) j := by
   induction j using SuccOrder.limitRecOn with
   | isMin j hj => exact transfiniteSection_eq_prefixFactorization_extend_isMin j hj
   | succ j hj _ => exact transfiniteSection_eq_prefixFactorization_extend_succ j hj
@@ -272,20 +263,6 @@ private lemma totalI_comp_totalP (x : (factorizationPresheaf φ).sections) :
   exact fac_app (x.val (Opposite.op j)) ⟨j, le_rfl⟩
 
 
-omit [HasColimitsOfSize.{w, w} C]
-  [HasPushouts C] [HasFactorization I J'] in
-/-- Restricting the global intermediate diagram to a strict prefix agrees with its glued prefix. -/
-private lemma restriction_totalZ (x : (factorizationPresheaf φ).sections) (j : J) :
-    restriction (totalZ x) j = (prefixFactorization x j).Z := by
-  rfl
-
-omit [HasColimitsOfSize.{w, w} C]
-  [HasPushouts C] [HasFactorization I J'] in
-/-- Restricting the first global map agrees with the first map of its glued prefix. -/
-private lemma restrictionMap_totalI (x : (factorizationPresheaf φ).sections) (j : J) :
-    restrictionMap (totalI x) j = (prefixFactorization x j).i := by
-  rfl
-
 /-- The target latching diagrams agree under the closed-interval index comparison. -/
 private noncomputable def totalTargetLatchingDiagramIso
     (x : (factorizationPresheaf φ).sections) (j : J) :
@@ -361,7 +338,7 @@ private lemma totalI_app_iicTop (x : (factorizationPresheaf φ).sections) (j : J
   have ht : (topI d).app u.obj.left = d.i.app ⟨(e.inverse.obj u).val.val,
       (e.inverse.obj u).property⟩ ≫ (ofCoconeObjIso (targetCocone d)
         (e.inverse.obj u).val.val (e.inverse.obj u).property).inv :=
-    toLast_app_of_lt _ _ _ _ _ _
+    topI_app_of_lt d _ _
   have hcancel : (topI d).app u.obj.left ≫ (ofCoconeObjIso (targetCocone d)
       (e.inverse.obj u).val.val (e.inverse.obj u).property).hom =
       d.i.app ⟨(e.inverse.obj u).val.val, (e.inverse.obj u).property⟩ :=
@@ -515,32 +492,6 @@ private lemma inv_ι_totalTargetLatchingObjIso_hom_latchingMap
       s.val.val s.property) _).trans <|
     (MorphismProperty.ι_latchingMap (W := ⊤) (X := totalZ x) (j := j) _).trans
       (congrArg (fun q ↦ (totalZ x).map q) (Subsingleton.elim _ _))
-
-omit [HasFactorization I J'] in
-/-- A strict-prefix `newCocone` leg is the corresponding corner leg. -/
-private lemma newCocone_ι_app_heq (d : FactorizationOn φ (Set.Iio j))
-    (hf : MapFactorizationData I J' (corner d))
-    (s : Set.Iio (⟨j, le_rfl⟩ : Set.Iic j)) :
-    ((colimit.ι (latchingDiagram (⊤ : MorphismProperty (Set.Iic j)) ⟨j, le_rfl⟩ ⋙
-      ofCocone (targetCocone d))
-      ((latchingIndexIioEquivalence (J := Set.Iic j) ⟨j, le_rfl⟩).functor.obj s) ≫
-        pushout.inr (MorphismProperty.latchingMap (⊤ : MorphismProperty (Set.Iic j))
-          (iicDiagram X j) ⟨j, le_rfl⟩) (latchingObjMap ⊤ ⟨j, le_rfl⟩ (topI d))) ≫ hf.i) ≍
-      (newCocone d hf).ι.app ⟨s.val.val, s.property⟩ := by
-  simp only [newCocone, ofCoconeObjIso, ofCocone.objIso, eqToIso]
-  apply (heq_eqToHom_comp_iff _ _ _).2
-  have hs : topIio s.val.val s.property = s := by
-    apply Subtype.ext
-    rfl
-  have hcol := colimit.eqToHom_comp_ι_assoc
-    (latchingDiagram (⊤ : MorphismProperty (Set.Iic j)) ⟨j, le_rfl⟩ ⋙
-      ofCocone (targetCocone d))
-    (congrArg (fun q ↦ (latchingIndexIioEquivalence (J := Set.Iic j)
-      ⟨j, le_rfl⟩).functor.obj q) hs.symm)
-    (pushout.inr (MorphismProperty.latchingMap (⊤ : MorphismProperty (Set.Iic j))
-      (iicDiagram X j) ⟨j, le_rfl⟩) (latchingObjMap ⊤ ⟨j, le_rfl⟩ (topI d)) ≫ hf.i)
-  exact (heq_of_eq (Category.assoc _ _ _)).trans
-    ((heq_of_eq hcol.symm).trans (eqToHom_comp_heq _ _)).symm
 
 omit [HasFactorization I J'] in
 @[reassoc (attr := simp)]
