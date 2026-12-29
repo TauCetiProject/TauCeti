@@ -42,8 +42,9 @@ to a constant.
 * `TauCeti.LieSchwartzFunction.exists_forall_seminorm_convolution_le`: the seminorms of a
   convolution.
 * `TauCeti.LieSchwartzFunction.continuous_convolution`: convolution is jointly continuous.
-* `TauCeti.LieSchwartzFunction.leftDeriv_convolution`,
-  `TauCeti.LieSchwartzFunction.rightDeriv_convolution`: derivatives of a convolution.
+* `TauCeti.LieSchwartzFunction.invariantDeriv_convolution`: iterated derivatives of a convolution,
+  with the special cases `TauCeti.LieSchwartzFunction.leftDeriv_convolution` and
+  `TauCeti.LieSchwartzFunction.rightDeriv_convolution` of one derivative.
 * `TauCeti.LieSchwartzFunction.convolution_assoc`: associativity.
 * `TauCeti.LieSchwartzFunction.integral_convolution`: the integral is multiplicative.
 * `TauCeti.LieSchwartzFunction.involution_convolution`: the involution reverses products.
@@ -311,13 +312,21 @@ theorem continuous_convolution :
       exact ⟨{(i.1 + N, i.2.1, [])}, {(i.1, [], i.2.2)}, C, fun a b ↦ by
         simpa only [Finset.sum_singleton, seminormFamily_apply] using h i.2.1 i.2.2 a b⟩
 
+/-- **Iterated derivatives of a convolution**: left derivatives fall on the first factor and right
+derivatives on the second, `L_w R_v (a * b) = L_w a * R_v b`. -/
+theorem invariantDeriv_convolution (w v : List (GroupLieAlgebra I G))
+    (a b : LieSchwartzFunction I H) :
+    invariantDeriv w v (convolution hH a b) =
+      invariantDeriv w [] a ⋆ₘ[μ] invariantDeriv [] v b := by
+  rw [coe_convolution, invariantDeriv_mconvolution hH]
+
 /-- **Right derivatives of a convolution** fall on the second factor: `R_X (a * b) = a * R_X b`. -/
 theorem rightDeriv_convolution (X : GroupLieAlgebra I G) (a b : LieSchwartzFunction I H) :
     rightDeriv X (convolution hH a b) = convolution hH a (rightDeriv X b) := by
   have h (f : LieSchwartzFunction I H) : ⇑(rightDeriv X f) = invariantDeriv [] [X] f := by
     rw [coe_rightDeriv, invariantDeriv_cons_right f.contMDiff, invariantDeriv_nil_nil]
-  rw [← DFunLike.coe_fn_eq, h, coe_convolution, coe_convolution, invariantDeriv_mconvolution hH, h,
-    invariantDeriv_nil_nil]
+  rw [← DFunLike.coe_fn_eq, h, invariantDeriv_convolution, invariantDeriv_nil_nil,
+    coe_convolution, h]
 
 /-- **Left derivatives of a convolution** fall on the first factor: `L_X (a * b) = L_X a * b`. -/
 theorem leftDeriv_convolution [CompleteSpace E] (X : GroupLieAlgebra I G)
@@ -325,8 +334,8 @@ theorem leftDeriv_convolution [CompleteSpace E] (X : GroupLieAlgebra I G)
     leftDeriv X (convolution hH a b) = convolution hH (leftDeriv X a) b := by
   have h (f : LieSchwartzFunction I H) : ⇑(leftDeriv X f) = invariantDeriv [X] [] f := by
     rw [coe_leftDeriv, invariantDeriv_cons_left, invariantDeriv_nil_nil]
-  rw [← DFunLike.coe_fn_eq, h, coe_convolution, coe_convolution, invariantDeriv_mconvolution hH, h,
-    invariantDeriv_nil_nil]
+  rw [← DFunLike.coe_fn_eq, h, invariantDeriv_convolution, invariantDeriv_nil_nil,
+    coe_convolution, h]
 
 /-- Right translation of a convolution translates the second factor. -/
 theorem rightTranslate_convolution (y : G) (a b : LieSchwartzFunction I H) :

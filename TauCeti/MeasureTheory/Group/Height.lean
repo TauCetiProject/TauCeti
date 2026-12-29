@@ -28,6 +28,8 @@ functions of rapid decay with respect to `H` integrable against every power of `
 
 * `TauCeti.GroupHeight.hasIntegrableInvPow_iff_exists_rpow`: natural and real exponents give the
   same condition.
+* `TauCeti.GroupHeight.hasIntegrableInvPow_one_iff`: the constant height has an integrable negative
+  power exactly when the measure is finite.
 * `TauCeti.GroupHeight.HasIntegrableInvPow.isLocallyFiniteMeasure`,
   `TauCeti.GroupHeight.HasIntegrableInvPow.sigmaFinite`: the measure is then locally finite and
   `σ`-finite.
@@ -58,6 +60,15 @@ theorem hasIntegrableInvPow_def :
 the Haar measure of a compact group. -/
 theorem HasIntegrableInvPow.of_isFiniteMeasure [IsFiniteMeasure μ] : H.HasIntegrableInvPow μ :=
   ⟨0, by simp⟩
+
+/-- The constant height has an integrable negative power exactly when the measure is finite. So the
+condition fails for the constant height and the Haar measure of a noncompact group. -/
+@[simp]
+theorem hasIntegrableInvPow_one_iff :
+    (1 : GroupHeight G).HasIntegrableInvPow μ ↔ IsFiniteMeasure μ := by
+  refine ⟨fun ⟨N, hN⟩ ↦ ?_, fun _ ↦ .of_isFiniteMeasure⟩
+  simp only [one_apply, one_pow, inv_one] at hN
+  exact (integrable_const_iff_isFiniteMeasure one_ne_zero).1 hN
 
 variable [OpensMeasurableSpace G]
 

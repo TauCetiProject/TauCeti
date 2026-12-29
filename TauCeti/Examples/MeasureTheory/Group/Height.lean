@@ -13,13 +13,11 @@ import Mathlib.Analysis.SpecialFunctions.JapaneseBracket
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 
 /-!
-# Checks for heights with an integrable negative power
+# A height with an integrable negative power on a noncompact group
 
-* On a finite-dimensional real vector space `E`, written multiplicatively, `1 + ‖x‖` is a height
-  with an integrable negative power for every Haar measure. So the condition holds on groups which
-  are not compact.
-* The constant height `1` has an integrable negative power only for finite measures. So the
-  condition fails for the constant height and the Haar measure of a noncompact group.
+On a finite-dimensional real vector space `E`, written multiplicatively, `1 + ‖x‖` is a height with
+an integrable negative power for every Haar measure. So the condition holds on groups which are not
+compact.
 -/
 
 public section
@@ -52,15 +50,5 @@ theorem hasIntegrableInvPow_oneAddNorm (μ : Measure E) [μ.IsAddHaarMeasure] :
     _).aestronglyMeasurable measurable_ofAdd.aemeasurable).2 ?_
   exact (integrable_one_add_norm (μ := μ) (lt_add_one (finrank ℝ E : ℝ))).congr
     (.of_forall fun x ↦ by simp only [Function.comp_apply, oneAddNorm_ofAdd])
-
-/-- The constant height has an integrable negative power only for finite measures. -/
-theorem hasIntegrableInvPow_one_iff {G : Type*} [TopologicalSpace G] [Group G] [MeasurableSpace G]
-    {μ : Measure G} : (1 : GroupHeight G).HasIntegrableInvPow μ ↔ IsFiniteMeasure μ := by
-  refine ⟨fun h ↦ ?_, fun _ ↦ .of_isFiniteMeasure⟩
-  obtain ⟨N, hN⟩ := GroupHeight.hasIntegrableInvPow_def.1 h
-  have hN' : Integrable (fun _ : G ↦ (1 : ℝ)) μ :=
-    hN.congr (.of_forall fun x ↦ by
-      simp only [GroupHeight.one_apply, one_pow, inv_one])
-  exact (integrable_const_iff_isFiniteMeasure one_ne_zero).1 hN'
 
 end TauCeti.Examples.GroupHeight
