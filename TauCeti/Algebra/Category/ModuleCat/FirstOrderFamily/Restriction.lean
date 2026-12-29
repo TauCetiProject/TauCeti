@@ -272,6 +272,23 @@ theorem discreteReductionRestrictionIso_inv_app_hom (hD : Continuous (D : Module
       (reductionRestrictionIso he hfe D).inv.app Y.obj :=
   (rfl)
 
+/-- The isomorphism of the reductions in discrete modules has the values of that of all modules. -/
+theorem discreteReductionRestrictionIso_hom_app_hom_hom_apply
+    (hD : Continuous (D : Module.End k Λ)) (Y : (relativeDiscreteModules.{u} k Λ R).FullSubcategory)
+    (n : (moduleCatBaseChange Λ f).obj Y.obj) :
+    ((discreteReductionRestrictionIso he hfe hD).hom.app Y).hom.hom n =
+      ((reductionRestrictionIso he hfe D).hom.app Y.obj).hom n :=
+  congrArg (fun g ↦ g.hom n) (discreteReductionRestrictionIso_hom_app_hom he hfe hD Y)
+
+/-- The inverse isomorphism of the reductions in discrete modules has the values of that of all
+modules. -/
+theorem discreteReductionRestrictionIso_inv_app_hom_hom_apply
+    (hD : Continuous (D : Module.End k Λ)) (Y : (relativeDiscreteModules.{u} k Λ R).FullSubcategory)
+    (n : (moduleCatBaseChange Λ f).obj ((firstOrderRestriction he D).obj Y.obj)) :
+    ((discreteReductionRestrictionIso he hfe hD).inv.app Y).hom.hom n =
+      ((reductionRestrictionIso he hfe D).inv.app Y.obj).hom n :=
+  congrArg (fun g ↦ g.hom n) (discreteReductionRestrictionIso_inv_app_hom he hfe hD Y)
+
 end Discrete
 
 end CommAlgCat

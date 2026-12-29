@@ -46,8 +46,10 @@ detects the first-order variation of a central character: if a central element `
 * `CommAlgCat.IsFirstOrderThickening.extClass_eq_zero_iff`: the class vanishes exactly when the
   reduction map has a `Λ`-linear section.
 * `CommAlgCat.IsFirstOrderThickening.smul_eq_zero_of_extClass_eq_zero`: the obstruction coming from
-  the central character, deduced from
-  `CommAlgCat.smul_eq_zero_of_comp_moduleCatBaseChangeUnit_app_eq_id`.
+  an element of `Λ` which acts by a scalar, deduced from
+  `CommAlgCat.smul_eq_zero_of_comp_moduleCatBaseChangeUnit_app_eq_id`, and
+  `CommAlgCat.IsFirstOrderThickening.smul_eq_zero_of_extClass_eq_zero_of_centralCharacter`:
+  the obstruction coming from the central character.
 
 ## References
 
@@ -111,15 +113,14 @@ Not a simp lemma: `simp` first rewrites the objects `(F ⋙ G).obj Y` in the typ
 to `G.obj (F.obj Y)`, after which the left-hand side no longer matches. -/
 theorem mulLift_app_hom_tmul (Y : ModuleCat.{u} (R ⊗[k] Λ)) (y : Y) :
     ((h.mulLift Λ).app Y).hom (moduleCatBaseChangeTmul Λ f 1 y) = e • y := by
+  -- `ModuleCat.hom_comp` applies once `y` is regarded as an element of the `Λ`-module.
   have hy := LinearMap.congr_fun
     (congrArg ModuleCat.Hom.hom (h.moduleCatBaseChangeUnit_app_comp_mulLift_app Y))
     (show (forgetCoefficients Λ R).obj Y from y)
   rw [ModuleCat.hom_comp, LinearMap.comp_apply] at hy
-  have he : (e • 𝟙 Y).hom y = e • y := by simp
   exact (congrArg ((h.mulLift Λ).app Y).hom
     (moduleCatBaseChangeUnit_app_hom_apply Λ f Y y)).symm.trans
-      (hy.trans ((ModuleCat.restrictScalars.map_apply
-        (Algebra.TensorProduct.includeRight : Λ →ₐ[k] R ⊗[k] Λ).toRingHom (e • 𝟙 Y) y).trans he))
+      (hy.trans (forgetCoefficients_map_smul_id_hom_apply Λ Y e y))
 
 /-- The image `e • Y` of `mulLift` reduces to zero. -/
 @[reassoc (attr := simp)]
@@ -138,6 +139,22 @@ with maps `1 ⊗ y ↦ e • y` and `y ↦ 1 ⊗ y`. -/
 @[expose, simps] noncomputable def shortComplex (Y : ModuleCat.{u} (R ⊗[k] Λ)) :
     ShortComplex (ModuleCat.{u} Λ) :=
   ShortComplex.mk _ _ (h.mulLift_app_comp_moduleCatBaseChangeUnit_app Y)
+
+/-- The first map of `shortComplex` sends `1 ⊗ y` to `e • y`.
+
+Not a simp lemma: `simp` first rewrites the map by `shortComplex_f`. -/
+theorem shortComplex_f_hom_tmul (Y : ModuleCat.{u} (R ⊗[k] Λ)) (y : Y) :
+    (h.shortComplex Λ Y).f.hom (moduleCatBaseChangeTmul Λ f 1 y) = e • y := by
+  rw [shortComplex_f]
+  exact h.mulLift_app_hom_tmul Y y
+
+/-- The second map of `shortComplex` sends `y` to `1 ⊗ y`.
+
+Not a simp lemma: `simp` first rewrites the map by `shortComplex_g`. -/
+theorem shortComplex_g_hom_apply (Y : ModuleCat.{u} (R ⊗[k] Λ)) (y : Y) :
+    (h.shortComplex Λ Y).g.hom y = moduleCatBaseChangeTmul Λ f 1 y := by
+  rw [shortComplex_g]
+  exact moduleCatBaseChangeUnit_app_hom_apply Λ f Y y
 
 /-- The sequence `S ⊗[R] Y ⟶ Y ⟶ S ⊗[R] Y` is exact in the middle, for every module `Y`. -/
 theorem exact_shortComplex (Y : ModuleCat.{u} (R ⊗[k] Λ)) : (h.shortComplex Λ Y).Exact := by
@@ -158,11 +175,6 @@ theorem exact_shortComplex (Y : ModuleCat.{u} (R ⊗[k] Λ)) : (h.shortComplex �
   have : Mono φ.τ₃ := inferInstanceAs (Mono (𝟙 _))
   exact (ShortComplex.exact_iff_of_epi_of_isIso_of_mono φ).1
     (exact_moduleCatBaseChangeUnit_app Λ h.surjective h.map_eq_zero_iff Y)
-
-private theorem shortComplex_f_hom_tmul (Y : ModuleCat.{u} (R ⊗[k] Λ)) (y : Y) :
-    (h.shortComplex Λ Y).f.hom (moduleCatBaseChangeTmul Λ f 1 y) = e • y := by
-  rw [shortComplex_f]
-  exact h.mulLift_app_hom_tmul Y y
 
 /-- The sequence `S ⊗[R] Y ⟶ Y ⟶ S ⊗[R] Y` is short exact exactly when `Y` is flat to first
 order. -/
@@ -189,7 +201,7 @@ theorem shortExact_shortComplex_iff (Y : ModuleCat.{u} (R ⊗[k] Λ)) :
 end IsFirstOrderThickening
 
 /-- Let `f e = 0`, and let `Y` be a module over `R ⊗[k] Λ`, flat to first order along `e`, on which
-the center of `Λ` acts through `χ`. If `χ z = t + e * d` with `t` a constant and `y ↦ 1 ⊗ y` has a
+an element `l` of `Λ` acts by the scalar `t + e * d`, with `t` a constant. If `y ↦ 1 ⊗ y` has a
 `Λ`-linear section, then `f d` annihilates the base change of `Y` along `f`. -/
 theorem smul_eq_zero_of_comp_moduleCatBaseChangeUnit_app_eq_id {k : Type w} [CommRing k]
     {Λ : Type v} [Ring Λ] [Algebra k Λ] {R S : CommAlgCat.{u} k} {f : R ⟶ S} {e : R}
@@ -197,12 +209,16 @@ theorem smul_eq_zero_of_comp_moduleCatBaseChangeUnit_app_eq_id {k : Type w} [Com
     (hY : IsFlatToFirstOrder he Y)
     {s : (forgetCoefficients Λ S).obj ((moduleCatBaseChange Λ f).obj Y) ⟶
       (forgetCoefficients Λ R).obj Y} (hs : s ≫ (moduleCatBaseChangeUnit Λ f).app Y = 𝟙 _)
-    {χ : Subalgebra.center k Λ →ₐ[k] R} (hχ : relativeCentralCharacterModules χ Y)
-    {z : Subalgebra.center k Λ} {t : k} {d : R} (hz : χ z = algebraMap k R t + e * d)
+    {l : Λ} {t : k} {d : R}
+    (hl : ∀ y : Y, ((1 : R) ⊗ₜ[k] l) • y = (algebraMap k R t + e * d) • y)
     (n : (moduleCatBaseChange Λ f).obj Y) : f.hom d • n = 0 := by
-  -- After subtraction of the constant `t`, the character takes the value `e * d`.
-  let c : Subalgebra.center k Λ := z - algebraMap k _ t
-  have hc : χ c = e * d := by simp [c, hz]
+  -- After subtraction of the constant `t`, the element `l` acts by `e * d`.
+  let c : Λ := l - algebraMap k Λ t
+  have hc (y : Y) : ((1 : R) ⊗ₜ[k] c) • y = (e * d) • y := by
+    have ht : (1 : R) ⊗ₜ[k] algebraMap k Λ t = algebraMap R (R ⊗[k] Λ) (algebraMap k R t) := by
+      rw [Algebra.TensorProduct.algebraMap_apply, Algebra.algebraMap_self_apply,
+        Algebra.TensorProduct.tmul_one_eq_one_tmul]
+    rw [TensorProduct.tmul_sub, sub_smul, hl, ht, algebraMap_smul, add_smul, add_sub_cancel_left]
   let x : Y := s.hom n
   have hx : moduleCatBaseChangeTmul Λ f 1 x = n := by
     -- `ModuleCat.hom_comp` applies once `n` is regarded as an element of the `Λ`-module.
@@ -210,13 +226,12 @@ theorem smul_eq_zero_of_comp_moduleCatBaseChangeUnit_app_eq_id {k : Type w} [Com
       (show (forgetCoefficients Λ S).obj ((moduleCatBaseChange Λ f).obj Y) from n)
     rw [ModuleCat.hom_comp, LinearMap.comp_apply] at h
     exact (moduleCatBaseChangeUnit_app_hom_apply Λ f Y x).symm.trans h
-  have hcn : ((1 : S) ⊗ₜ[k] (c : Λ)) • n = 0 := by
-    rw [(relativeCentralCharacterModules_iff _ _).1
-      (relativeCentralCharacterModules_moduleCatBaseChange f hχ) c n, AlgHom.comp_apply, hc,
-      map_mul, hfe, zero_mul, zero_smul]
+  have hcn : ((1 : S) ⊗ₜ[k] c) • n = 0 := by
+    rw [← hx, tmul_smul_moduleCatBaseChangeTmul, hc, ← moduleCatBaseChangeTmul_smul, map_mul, hfe,
+      zero_mul, zero_mul, moduleCatBaseChangeTmul_zero_left]
   have hcx : e • d • x = 0 := by
-    rw [smul_smul, ← hc, ← (relativeCentralCharacterModules_iff _ _).1 hχ c x]
-    exact (forgetCoefficients_hom_one_tmul_smul Λ s (c : Λ) n).symm.trans
+    rw [smul_smul, ← hc]
+    exact (forgetCoefficients_hom_one_tmul_smul Λ s c n).symm.trans
       ((congrArg s.hom hcn).trans (map_zero _))
   obtain ⟨w, hw⟩ := (isFlatToFirstOrder_moduleCat_iff he Y).1 hY _ hcx
   rw [← hx, ← algebraMap_smul (S ⊗[k] Λ), algebraMap_smul_moduleCatBaseChangeTmul,
@@ -246,7 +261,30 @@ variable (Y) in
   zero := InducedCategory.hom_ext (h.mulLift_app_comp_moduleCatBaseChangeUnit_app Y.obj)
 
 variable (Y) in
+/-- The first map of `discreteShortComplex` is given by `mulLift`.
+
+Not a simp lemma: `simp` first rewrites the map by `discreteShortComplex_f`. -/
+theorem discreteShortComplex_f_hom_hom_apply (n : (moduleCatBaseChange Λ f).obj Y.obj) :
+    (h.discreteShortComplex Y).f.hom.hom n = ((h.mulLift Λ).app Y.obj).hom n :=
+  (rfl)
+
+variable (Y) in
+/-- The first map of `discreteShortComplex` sends `1 ⊗ y` to `e • y`. -/
+theorem discreteShortComplex_f_hom_hom_tmul (y : Y.obj) :
+    (h.discreteShortComplex Y).f.hom.hom (moduleCatBaseChangeTmul Λ f 1 y) = e • y :=
+  (h.discreteShortComplex_f_hom_hom_apply Y _).trans (h.mulLift_app_hom_tmul Y.obj y)
+
+variable (Y) in
+/-- The second map of `discreteShortComplex` sends `y` to `1 ⊗ y`.
+
+Not a simp lemma: `simp` first rewrites the map by `discreteShortComplex_g`. -/
+theorem discreteShortComplex_g_hom_hom_apply (y : Y.obj) :
+    (h.discreteShortComplex Y).g.hom.hom y = moduleCatBaseChangeTmul Λ f 1 y :=
+  moduleCatBaseChangeUnit_app_hom_apply Λ f Y.obj y
+
+variable (Y) in
 /-- Forgetting discreteness recovers the short complex of all `Λ`-modules. -/
+@[simp]
 theorem discreteShortComplex_map_ι :
     (h.discreteShortComplex Y).map (discreteModules Λ).ι = h.shortComplex Λ Y.obj :=
   (rfl)
@@ -322,16 +360,26 @@ theorem extClass_eq_zero_iff (hY : IsFlatToFirstOrder h.mul_self Y.obj) :
     ⟨fun ⟨s, hs⟩ ↦ ⟨s.hom, congrArg (·.hom) hs⟩,
       fun ⟨s, hs⟩ ↦ ⟨ObjectProperty.homMk s, InducedCategory.hom_ext hs⟩⟩
 
+/-- Let an element `l` of `Λ` act on the family `Y` by the scalar `t + e * d`, with `t` a constant.
+If the extension class of `Y` vanishes, then `f d` annihilates the reduction of `Y`. -/
+theorem smul_eq_zero_of_extClass_eq_zero (hY : IsFlatToFirstOrder h.mul_self Y.obj)
+    (h₀ : h.extClass hY = 0) {l : Λ} {t : k} {d : R}
+    (hl : ∀ y : Y.obj, ((1 : R) ⊗ₜ[k] l) • y = (algebraMap k R t + e * d) • y)
+    (n : (moduleCatBaseChange Λ f).obj Y.obj) : f.hom d • n = 0 :=
+  let ⟨_, hs⟩ := (h.extClass_eq_zero_iff hY).1 h₀
+  smul_eq_zero_of_comp_moduleCatBaseChangeUnit_app_eq_id h.mul_self h.map_eq_zero hY hs hl n
+
 /-- **First-order variation of the central character obstructs splitting.** Let the center of `Λ`
 act on the family `Y` through `χ`, and let `χ z = t + e * d` with `t` a constant. If the extension
 class of `Y` vanishes, then the variation `f d` of `χ z` annihilates the reduction of `Y`. -/
-theorem smul_eq_zero_of_extClass_eq_zero (hY : IsFlatToFirstOrder h.mul_self Y.obj)
-    (h₀ : h.extClass hY = 0) {χ : Subalgebra.center k Λ →ₐ[k] R}
+theorem smul_eq_zero_of_extClass_eq_zero_of_centralCharacter
+    (hY : IsFlatToFirstOrder h.mul_self Y.obj) (h₀ : h.extClass hY = 0)
+    {χ : Subalgebra.center k Λ →ₐ[k] R}
     (hχ : relativeCentralCharacterModules χ Y.obj) {z : Subalgebra.center k Λ} {t : k} {d : R}
     (hz : χ z = algebraMap k R t + e * d) (n : (moduleCatBaseChange Λ f).obj Y.obj) :
     f.hom d • n = 0 :=
-  let ⟨_, hs⟩ := (h.extClass_eq_zero_iff hY).1 h₀
-  smul_eq_zero_of_comp_moduleCatBaseChangeUnit_app_eq_id h.mul_self h.map_eq_zero hY hs hχ hz n
+  h.smul_eq_zero_of_extClass_eq_zero hY h₀
+    (fun y ↦ by rw [(relativeCentralCharacterModules_iff _ _).1 hχ z y, hz]) n
 
 end IsFirstOrderThickening
 

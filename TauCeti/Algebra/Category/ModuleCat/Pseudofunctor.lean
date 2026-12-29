@@ -280,6 +280,13 @@ lemma forgetCoefficients_smul_def (N : ModuleCat.{u} (R ⊗[k] Λ)) (l : Λ) (n 
     l • (show (forgetCoefficients Λ R).obj N from n) = ((1 : R) ⊗ₜ[k] l) • n :=
   ModuleCat.restrictScalars.smul_def' _ l n
 
+/-- Multiplication by `r` in `R`, as a map of the underlying `Λ`-modules, sends `n` to `r • n`. -/
+lemma forgetCoefficients_map_smul_id_hom_apply (N : ModuleCat.{u} (R ⊗[k] Λ)) (r : R) (n : N) :
+    ((forgetCoefficients Λ R).map (r • 𝟙 N)).hom n = r • n :=
+  have hn : (r • 𝟙 N).hom n = r • n := by simp
+  (ModuleCat.restrictScalars.map_apply
+    (Algebra.TensorProduct.includeRight : Λ →ₐ[k] R ⊗[k] Λ).toRingHom (r • 𝟙 N) n).trans hn
+
 /-- A `Λ`-linear map between the underlying `Λ`-modules of modules over `R ⊗[k] Λ` and `S ⊗[k] Λ`
 commutes with the actions of the elements `1 ⊗ l`. -/
 lemma forgetCoefficients_hom_one_tmul_smul {N : ModuleCat.{u} (R ⊗[k] Λ)}
@@ -385,9 +392,7 @@ lemma exact_moduleCatBaseChangeUnit_app {f : R ⟶ S} (hf : Function.Surjective 
   refine (ShortComplex.moduleCat_exact_iff _).2 fun n hn ↦ ?_
   obtain ⟨x, hx⟩ := (moduleCatBaseChangeTmul_one_eq_zero_iff Λ hf he n).1
     ((moduleCatBaseChangeUnit_app_hom_apply Λ f N n).symm.trans hn)
-  have hx' : (e • 𝟙 N).hom x = n := by simpa using hx
-  exact ⟨x, (ModuleCat.restrictScalars.map_apply
-    (Algebra.TensorProduct.includeRight : Λ →ₐ[k] R ⊗[k] Λ).toRingHom (e • 𝟙 N) x).trans hx'⟩
+  exact ⟨x, (forgetCoefficients_map_smul_id_hom_apply Λ N e x).trans hx⟩
 
 end Functor
 

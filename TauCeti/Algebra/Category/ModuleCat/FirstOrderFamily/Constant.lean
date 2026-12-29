@@ -77,7 +77,8 @@ theorem isFlatToFirstOrder_moduleCatBaseChange (he : ∀ r : R, e * r = 0 → e 
       h.mul_self, zero_smul, sub_zero]
   have hn₀ : n = 0 := by
     let := s.hom.toRingHom.toAlgebra
-    obtain ⟨c, hc⟩ := exists_linearMap_apply_eq_one_of_section hs h.map_eq_zero_iff he
+    let ε : R →ₐ[S] S := { f.hom.toRingHom with commutes' := ConcreteCategory.congr_hom hs }
+    obtain ⟨c, hc⟩ := ε.exists_linearMap_apply_eq_one h.map_eq_zero_iff he
     rw [moduleCatBaseChangeTmul_def] at hen
     -- The base change is `R ⊗[S] N`, by `moduleCatBaseChange_obj`, so `hen` is an equation there.
     have h₀ : TensorProduct.lid S N (c.rTensor N (e ⊗ₜ[S] n)) = 0 :=
