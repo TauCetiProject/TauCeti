@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.TopologicalCombinatorics.KuhnHeight
 public import TauCeti.Geometry.Convex.Polytope.NestedDilate
+import Mathlib.Algebra.Order.Antidiag.Pi
 import Mathlib.Tactic.Linarith
 import TauCeti.Algebra.Order.Field.Pi
 
@@ -25,8 +26,8 @@ are `j s_F` for `k = 2 j` and `m + j s_F` for `k = 2 j + 1`, where `s_F` is the 
 of `F`. A lower face lies, for some `p ∈ F`, on the facets at `p` of two consecutive simplices, and
 on each of the two it consists of points of one staircase cell of the Kuhn triangulation, translated
 by `boxLayer F m k`. The coordinates at `p` of the two facets differ by `m p` or `1 - m p`
-(`TauCeti.boxLayer_succ_sub`), which is less than `1`. In the source, this makes the index of the
-full-dimensional simplices of the subdivision smaller than that of `Δ`; indices are not treated
+(`TauCeti.boxLayer_succ_apply_sub`), which is less than `1`. In the source, this makes the index of
+the full-dimensional simplices of the subdivision smaller than that of `Δ`; indices are not treated
 here.
 
 The statement holds for all small perturbations of the heights, so they can be chosen generic, and
@@ -71,11 +72,11 @@ theorem boxLayer_apply_of_notMem (hi : i ∉ F) (k : ℕ) : boxLayer F m k i = 0
   simp [boxLayer, hi]
 
 @[simp]
-theorem boxLayer_two_mul (hi : i ∈ F) (j : ℕ) : boxLayer F m (2 * j) i = j := by
+theorem boxLayer_two_mul_apply (hi : i ∈ F) (j : ℕ) : boxLayer F m (2 * j) i = j := by
   simp [boxLayer, hi]
 
 @[simp]
-theorem boxLayer_two_mul_add_one (hi : i ∈ F) (j : ℕ) :
+theorem boxLayer_two_mul_add_one_apply (hi : i ∈ F) (j : ℕ) :
     boxLayer F m (2 * j + 1) i = j + m i := by
   simp [boxLayer, hi, show (2 * j + 1) / 2 = j by omega]
 
@@ -85,11 +86,12 @@ theorem boxLayer_zero : boxLayer F m 0 = 0 := by
   simp [boxLayer]
 
 /-- Consecutive points `boxLayer F m k` differ by `m p` or `1 - m p` at a coordinate `p ∈ F`. -/
-theorem boxLayer_succ_sub (hi : i ∈ F) (k : ℕ) :
+theorem boxLayer_succ_apply_sub (hi : i ∈ F) (k : ℕ) :
     boxLayer F m (k + 1) i - boxLayer F m k i = if Even k then m i else 1 - m i := by
   obtain ⟨j, rfl | rfl⟩ := k.even_or_odd'
   · simp [hi]
-  · rw [show 2 * j + 1 + 1 = 2 * (j + 1) by ring, boxLayer_two_mul hi, boxLayer_two_mul_add_one hi]
+  · rw [show 2 * j + 1 + 1 = 2 * (j + 1) by ring, boxLayer_two_mul_apply hi,
+      boxLayer_two_mul_add_one_apply hi]
     simp only [Nat.not_even_two_mul_add_one, ite_false]
     push_cast
     ring
@@ -102,16 +104,16 @@ theorem exists_boxLayer_eq (hm₀ : ∀ i ∉ F, m i = 0) (k : ℕ) :
     by_cases hi : i ∈ F <;> simp [hi]
   · refine ⟨fun i ↦ if i ∈ F then j else 0, .inr (funext fun i ↦ ?_)⟩
     by_cases hi : i ∈ F
-    · simp only [boxLayer_two_mul_add_one hi, Pi.add_apply, Function.comp_apply, hi, ite_true]
+    · simp only [boxLayer_two_mul_add_one_apply hi, Pi.add_apply, Function.comp_apply, hi, ite_true]
       exact add_comm _ _
     · simp [hi, hm₀]
 
 variable [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜]
 
 /-- The points `boxLayer F m k` increase strictly at the coordinates in `F`. -/
-theorem strictMono_boxLayer (hi : i ∈ F) (hm : 0 < m i ∧ m i < 1) :
+theorem strictMono_boxLayer_apply (hi : i ∈ F) (hm : 0 < m i ∧ m i < 1) :
     StrictMono (boxLayer F m · i) := strictMono_nat_of_lt_succ fun k ↦ by
-  rw [← sub_pos, boxLayer_succ_sub hi]
+  rw [← sub_pos, boxLayer_succ_apply_sub hi]
   split_ifs
   exacts [hm.1, sub_pos.2 hm.2]
 
@@ -138,36 +140,36 @@ theorem boxLayer_add_mem_boxGrid [DecidableEq ι] {F : Finset ι} {m : ι → �
   · exact ⟨hz, y + z, .inl (by rw [hy]; ext; simp)⟩
   · exact ⟨hz, y + z, .inr (by rw [hy]; ext; simp [add_assoc])⟩
 
+/-- There are finitely many points in `boxGrid`. -/
+theorem finite_boxGrid [CharZero 𝕜] (m : ι → 𝕜) (c : ℕ) : (boxGrid m c).Finite := by
+  classical
+  -- The coordinate sum of the vector of natural numbers is determined in both cases.
+  have hfin (a : 𝕜) : {z : ι → ℕ | ∑ i, (z i : 𝕜) = a}.Finite := by
+    obtain h | ⟨w, hw⟩ := {z : ι → ℕ | ∑ i, (z i : 𝕜) = a}.eq_empty_or_nonempty
+    · exact h ▸ Set.finite_empty
+    · refine (piAntidiag univ (∑ i, w i)).finite_toSet.subset fun z hz ↦ ?_
+      have : ∑ i, (z i : 𝕜) = ∑ i, (w i : 𝕜) := hz.trans hw.symm
+      simpa using (by exact_mod_cast this : ∑ i, z i = ∑ i, w i)
+  refine (((hfin c).image (Nat.cast ∘ · : (ι → ℕ) → ι → 𝕜)).union
+    ((hfin (c - ∑ i, m i)).image fun z ↦ m + Nat.cast ∘ z)).subset ?_
+  rintro _ ⟨hsum, z, rfl | rfl⟩
+  · exact .inl ⟨z, hsum, rfl⟩
+  · refine .inr ⟨z, eq_sub_of_add_eq' ?_, rfl⟩
+    simpa [sum_add_distrib] using hsum
+
 variable [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] {F : Finset ι} {m : ι → 𝕜} {c : ℕ}
 
 omit [Fintype ι] [IsStrictOrderedRing 𝕜] in
-private theorem nonneg_of_forall (hm : ∀ i ∈ F, 0 < m i ∧ m i < 1) (hm₀ : ∀ i ∉ F, m i = 0) :
+private theorem nonneg_of_forall (hm : ∀ i ∈ F, 0 < m i) (hm₀ : ∀ i ∉ F, m i = 0) :
     0 ≤ m := fun i ↦ by
   by_cases hi : i ∈ F
-  exacts [(hm i hi).1.le, (hm₀ i hi).ge]
+  exacts [(hm i hi).le, (hm₀ i hi).ge]
 
 /-- The points of `boxGrid` have nonnegative coordinates. -/
 theorem nonneg_of_mem_boxGrid (hm : 0 ≤ m) {x : ι → 𝕜} (hx : x ∈ boxGrid m c) : 0 ≤ x := by
   obtain ⟨-, z, rfl | rfl⟩ := hx
   · exact fun i ↦ Nat.cast_nonneg _
   · exact fun i ↦ add_nonneg (hm i) (Nat.cast_nonneg _)
-
-/-- There are finitely many points in `boxGrid`. -/
-theorem finite_boxGrid (hm : 0 ≤ m) (c : ℕ) : (boxGrid m c).Finite := by
-  classical
-  have hfin : {z : ι → ℕ | ∀ i, z i ≤ c}.Finite :=
-    Set.Finite.pi' fun _ ↦ Set.finite_Iic c
-  refine ((hfin.image (Nat.cast ∘ · : (ι → ℕ) → ι → 𝕜)).union
-    (hfin.image fun z ↦ m + Nat.cast ∘ z)).subset fun x hx ↦ ?_
-  have hle (i : ι) : x i ≤ c :=
-    hx.1 ▸ single_le_sum (fun i _ ↦ nonneg_of_mem_boxGrid hm hx i) (mem_univ i)
-  obtain ⟨-, z, rfl | rfl⟩ := hx
-  · exact .inl ⟨z, fun i ↦ Nat.cast_le.1 (hle i), rfl⟩
-  · refine .inr ⟨z, fun i ↦ ?_, rfl⟩
-    have h₁ := hle i
-    have h₂ := hm i
-    simp only [Pi.add_apply, Function.comp_apply, Pi.zero_apply] at h₁ h₂
-    exact_mod_cast (by linarith : (z i : 𝕜) ≤ c)
 
 /-- A face `F` with a non-degenerate box point has at least two vertices. -/
 private theorem nontrivial_of_sum_eq_natCast (hF : F.Nonempty) (hm : ∀ i ∈ F, 0 < m i ∧ m i < 1)
@@ -184,7 +186,7 @@ private theorem nontrivial_of_sum_eq_natCast (hF : F.Nonempty) (hm : ∀ i ∈ F
 variable [DecidableEq ι]
 
 /-- Every point of `boxGrid` lies on a facet of one of the nested simplices. -/
-theorem exists_mem_dilateFacet_boxLayer (hF : F.Nonempty) (hm : ∀ i ∈ F, 0 < m i ∧ m i < 1)
+theorem exists_mem_dilateFacet_boxLayer (hF : F.Nonempty) (hm : ∀ i ∈ F, 0 < m i)
     (hm₀ : ∀ i ∉ F, m i = 0) (hc : #F ∣ c) {x : ι → 𝕜} (hx : x ∈ boxGrid m c) :
     ∃ p ∈ F, ∃ k ≤ 2 * (c / #F), x ∈ dilateFacet (boxLayer F m) p k := by
   obtain ⟨J, rfl⟩ := hc
@@ -205,7 +207,7 @@ theorem exists_mem_dilateFacet_boxLayer (hF : F.Nonempty) (hm : ∀ i ∈ F, 0 <
       · simp [hi]
   · have hz : ∑ i, z i < #F * J := by
       have hpos : 0 < ∑ i, m i :=
-        sum_pos' (fun i _ ↦ nonneg_of_forall hm hm₀ i) ⟨p, mem_univ p, (hm p hp).1⟩
+        sum_pos' (fun i _ ↦ nonneg_of_forall hm hm₀ i) ⟨p, mem_univ p, hm p hp⟩
       simp only [Pi.add_apply, Function.comp_apply, sum_add_distrib] at hsum
       rw [← Nat.cast_lt (α := 𝕜), ← hsum, Nat.cast_sum]
       linarith
@@ -218,8 +220,8 @@ theorem exists_mem_dilateFacet_boxLayer (hF : F.Nonempty) (hm : ∀ i ∈ F, 0 <
 
 /-- A point of `boxGrid` on the facet at `p` of the `k`-th simplex exceeds `boxLayer F m k` by a
 vector of natural numbers that vanishes at `p`. -/
-theorem exists_eq_boxLayer_add_of_mem_dilateFacet (hm : ∀ i ∈ F, 0 < m i ∧ m i < 1)
-    (hm₀ : ∀ i ∉ F, m i = 0) {x : ι → 𝕜} (hx : x ∈ boxGrid m c) {p : ι} (hp : p ∈ F) {k : ℕ}
+theorem exists_eq_boxLayer_add_of_mem_dilateFacet (hm₀ : ∀ i ∉ F, m i = 0) {x : ι → 𝕜}
+    (hx : x ∈ boxGrid m c) {p : ι} (hmp : 0 < m p ∧ m p < 1) {k : ℕ}
     (hxp : x ∈ dilateFacet (boxLayer F m) p k) :
     ∃ z : ι → ℕ, z p = 0 ∧ x = boxLayer F m k + Nat.cast ∘ z := by
   obtain ⟨hxk, hxp⟩ := mem_dilateFacet.1 hxp
@@ -234,16 +236,16 @@ theorem exists_eq_boxLayer_add_of_mem_dilateFacet (hm : ∀ i ∈ F, 0 < m i ∧
       simp [this]
     · simp [Nat.cast_sub (hle i)]
   -- Otherwise `m p` would be an integer.
-  have hmp (a b : ℕ) (h : (a : 𝕜) = m p + b) : False := by
-    obtain ⟨h₀, h₁⟩ := hm p hp
+  have hne (a b : ℕ) (h : (a : 𝕜) = m p + b) : False := by
+    obtain ⟨h₀, h₁⟩ := hmp
     have hba : b < a := by exact_mod_cast (by linarith : (b : 𝕜) < a)
     have hab : a < b + 1 := by exact_mod_cast (by linarith : (a : 𝕜) < b + 1)
     omega
   obtain ⟨w, hw⟩ := exists_boxLayer_eq hm₀ k
   obtain rfl | rfl := hxy <;> obtain hw | hw := hw <;> rw [hw] at hxp
   · exact ⟨w, 0, by simpa using hw, by simp⟩
-  · exact (hmp _ _ hxp).elim
-  · exact (hmp _ _ hxp.symm).elim
+  · exact (hne _ _ hxp).elim
+  · exact (hne _ _ hxp.symm).elim
   · exact ⟨w, m, hw, rfl⟩
 
 /-- The corners of the nested simplices lie in `boxGrid`. -/
@@ -259,7 +261,7 @@ private theorem corner_mem_boxGrid (hm : ∀ i ∈ F, 0 < m i ∧ m i < 1) (hm�
     rw [← Nat.cast_le (α := 𝕜), ← hM, ← hL]
     refine sum_le_sum fun i _ ↦ ?_
     by_cases hi : i ∈ F
-    exacts [(strictMono_boxLayer hi (hm i hi)).monotone hk, by simp [hi]]
+    exacts [(strictMono_boxLayer_apply hi (hm i hi)).monotone hk, by simp [hi]]
   have hsingle : Pi.single q (∑ i, boxLayer F m L i - ∑ i, boxLayer F m k i) =
       (Nat.cast ∘ Pi.single q (c - M) : ι → 𝕜) := by
     ext i
@@ -287,28 +289,21 @@ private theorem exists_heights_forall_exists_pos (hm : ∀ i ∈ F, 0 < m i ∧ 
             x ∈ dilateFacet (boxLayer F m) p (l + 1) := by
   have hF : F.Nonempty := card_pos.1 (Nat.pos_of_dvd_of_pos hc hc₀)
   have hL : 0 < 2 * (c / #F) := by have := Nat.div_pos (Nat.le_of_dvd hc₀ hc) hF.card_pos; omega
-  have hmono : ∀ p ∈ F, StrictMono (boxLayer F m · p) := fun p hp ↦ strictMono_boxLayer hp (hm p hp)
-  have hm_nonneg := nonneg_of_forall hm hm₀
+  have hmono : ∀ p ∈ F, StrictMono (boxLayer F m · p) := fun p hp ↦
+    strictMono_boxLayer_apply hp (hm p hp)
   have hsum : ∑ i, boxLayer F m (2 * (c / #F)) i = c := by
     rw [← sum_subset (subset_univ F) fun i _ hi ↦ boxLayer_apply_of_notMem hi _,
-      sum_congr rfl fun i hi ↦ boxLayer_two_mul hi _, sum_const, nsmul_eq_mul, ← Nat.cast_mul,
+      sum_congr rfl fun i hi ↦ boxLayer_two_mul_apply hi _, sum_const, nsmul_eq_mul, ← Nat.cast_mul,
       Nat.mul_div_cancel' hc]
   obtain ⟨a, Φ, hΦ, hδ⟩ := exists_heights_forall_isLowerFace_subset_dilateFacet
     (nontrivial_of_sum_eq_natCast hF hm hm₀ hh) hL hmono boxLayer_zero
     fun k i hi ↦ boxLayer_apply_of_notMem hi k
-  refine ⟨a, Φ, hΦ, fun s ↦ ?_⟩
-  by_cases hFs : F ⊆ s
-  · refine hδ s _ ((finite_boxGrid hm_nonneg c).subset fun x hx ↦ hx.1) (fun x hx ↦
-      ⟨nonneg_of_mem_boxGrid hm_nonneg hx.1, hx.2, hx.1.1.trans hsum.symm,
-        exists_mem_dilateFacet_boxLayer hF hm hm₀ hc hx.1⟩) fun k hk q hq ↦
-      ⟨corner_mem_boxGrid hm hm₀ hh hk hsum q, fun i hi ↦ ?_⟩
-    have hiq : i ≠ q := fun h ↦ hi (h ▸ hq)
-    simp [hiq, boxLayer_apply_of_notMem (fun h ↦ hi (hFs h))]
-  · -- All points lie on the facet of the full simplex at a vertex of `F` outside `s`.
-    obtain ⟨p, hp, hps⟩ := not_subset.1 hFs
-    exact ⟨1, one_pos, fun ω _ S _ hS ↦ ⟨p, hp, 0, hL, fun x hx ↦ .inl <| mem_dilateFacet.2
-      ⟨by simpa using nonneg_of_mem_boxGrid hm_nonneg (hS.subset hx).1,
-        by simpa using (hS.subset hx).2 p hps⟩⟩⟩
+  refine ⟨a, Φ, hΦ, fun s ↦ hδ s _ ((finite_boxGrid m c).subset fun x hx ↦ hx.1) (fun x hx ↦
+    ⟨hx.2, hx.1.1.trans hsum.symm,
+      exists_mem_dilateFacet_boxLayer hF (fun i hi ↦ (hm i hi).1) hm₀ hc hx.1⟩) fun hFs k hk q hq ↦
+    ⟨corner_mem_boxGrid hm hm₀ hh hk hsum q, fun i hi ↦ ?_⟩⟩
+  have hiq : i ≠ q := fun h ↦ hi (h ▸ hq)
+  simp [hiq, boxLayer_apply_of_notMem (fun h ↦ hi (hFs h))]
 
 section Kuhn
 
@@ -396,7 +391,7 @@ theorem exists_heights_forall_isLowerFace_boxGrid (hm : ∀ i ∈ F, 0 < m i ∧
                 ∀ i, prefixSum i z = prefixSum i z' ∨ prefixSum i z = prefixSum i z' + 1 := by
   obtain ⟨a, Φ, hΦ, hface⟩ := exists_heights_forall_exists_pos hm hm₀ hh hc₀ hc
   choose δ hδ₀ hδ using hface
-  have := (finite_boxGrid (nonneg_of_forall hm hm₀) c).to_subtype
+  have := (finite_boxGrid m c).to_subtype
   obtain ⟨ε₀, hε₀, hsmall⟩ := exists_pos_forall_mul_lt
     (fun i : Finset (Fin n) × boxGrid m c ↦ |kuhnHeight (i.2 : Fin n → 𝕜)| + 1 / 2)
     (d := fun i ↦ δ i.1) fun i ↦ hδ₀ i.1
@@ -413,8 +408,8 @@ theorem exists_heights_forall_isLowerFace_boxGrid (hm : ∀ i ∈ F, 0 < m i ∧
       _ < δ s := hsmall ε hε hε' (s, ⟨x, hx.1⟩)
   obtain ⟨p, hp, l, hl, hSp⟩ := hδ s ω hclose S hS hSl
   refine ⟨p, hp, l, hl, fun x hx ↦ ?_, fun k hk z z' hz hz' hzS hzS' ↦ ?_⟩
-  · have key {k : ℕ} := exists_eq_boxLayer_add_of_mem_dilateFacet (k := k) hm hm₀
-      (hSl.subset hx).1 hp
+  · have key {k : ℕ} := exists_eq_boxLayer_add_of_mem_dilateFacet (k := k) hm₀
+      (hSl.subset hx).1 (hm p hp)
     obtain hxp | hxp := hSp x hx
     exacts [(key hxp).imp fun _ h ↦ h.imp_right .inl, (key hxp).imp fun _ h ↦ h.imp_right .inr]
   · refine prefixSum_eq_or_of_isLowerFace hm₀ hSl (a := a k) (ε := ε) (fun x hx hxs hxp ↦ ?_)

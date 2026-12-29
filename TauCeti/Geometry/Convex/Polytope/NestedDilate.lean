@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.BigOperators.Pi
 public import TauCeti.Geometry.Convex.Polytope.LowerFace
 import Mathlib.Algebra.BigOperators.Field
+import Mathlib.Data.Nat.Order.Lemmas
 import Mathlib.Tactic.Linarith
 import TauCeti.Algebra.Order.Field.Pi
 import TauCeti.Analysis.Convex.Combination
@@ -22,11 +23,11 @@ in `F` and end at a point `u L` of `Δ c` cut out nested simplices
 region between two consecutive simplices is a union of Cayley polytopes, one for each `p ∈ F`: the
 convex hull of the facets `x p = u k p` and `x p = u (k + 1) p` of the two simplices.
 
-This file constructs heights for which these Cayley polytopes are the cells. They are constant on
-the relevant facets of each simplex, and decrease fast from one simplex to the next. The result is
-stated for all small perturbations of these heights and for all faces of the simplex at once. This
-is the first step of index reduction for lattice triangulations: the points `u k` are the multiples
-of the sum of the vertices of a face and their translates by a box point.
+This file constructs heights for which every lower face lies in one of these Cayley polytopes, and
+this remains true for all small perturbations of the heights and on all faces of the simplex. The
+heights are constant on the relevant facets of each simplex, and decrease fast from one simplex to
+the next. This is the first step of index reduction for lattice triangulations: the points `u k` are
+the multiples of the sum of the vertices of a face and their translates by a box point.
 
 ## Main definitions
 
@@ -155,17 +156,6 @@ private theorem exists_heights_and_supporting [Finite ι] (hF : F.Nonempty) (hL 
     exact ((key p hp l hl k hk x hx.1).2.2 ⟨hx.2, hkl⟩).ge.trans
       (le_sup' (fun i : ι × ℕ => g i.1 i.2 x) (mk_mem_product hp (mem_range.2 hl)))
 
-omit [Field 𝕜] [IsStrictOrderedRing 𝕜] in
-/-- The last simplex that contains `x`. -/
-private theorem exists_le_and_not_succ_le {x : ι → 𝕜} (hx : u 0 ≤ x) (hxL : ¬ u L ≤ x) :
-    ∃ l < L, u l ≤ x ∧ ¬ u (l + 1) ≤ x := by
-  by_contra! h
-  have hall (k : ℕ) (hk : k ≤ L) : u k ≤ x := by
-    induction k with
-    | zero => exact hx
-    | succ k ih => exact h k (by omega) (ih (by omega))
-  exact hxL (hall L le_rfl)
-
 omit [IsStrictOrderedRing 𝕜] in
 private theorem monotone_of_forall_strictMono (hmono : ∀ p ∈ F, StrictMono (u · p))
     (hoff : ∀ k, ∀ i ∉ F, u k i = 0) : Monotone u := fun k k' h i => by
@@ -213,11 +203,11 @@ private theorem sum_div_smul_segment_corners {b b' w : ι → 𝕜} {N N' r : �
   simp only [smul_add, sum_add_distrib, ← sum_smul, ← sum_div, div_self hw₀, one_smul,
     ← Pi.single_smul, smul_eq_mul, div_mul_cancel₀ _ hw₀, univ_sum_single]
 
-/-- **The Cayley polytopes between nested simplices cover.** Let `u 0 = 0` and let the points `u k`
-increase strictly at the coordinates in `F` and vanish at the others. Every point `x ≥ 0` with the
-coordinate sum of `u L` lies, for some `p ∈ F` and `l < L`, in the convex hull of the corners
-`u k + (∑ i, u L i - ∑ i, u k i) e_q` with `q ≠ p` of the simplices with `k = l` and `k = l + 1`.
-Only corners with `x q ≠ 0` are needed. -/
+/-- **The Cayley polytopes between nested simplices cover.** Let `F` have at least two elements and
+let `L > 0`. Let `u 0 = 0` and let the points `u k` increase strictly at the coordinates in `F` and
+vanish at the others. Every point `x ≥ 0` with the coordinate sum of `u L` lies, for some `p ∈ F`
+and `l < L`, in the convex hull of the corners `u k + (∑ i, u L i - ∑ i, u k i) e_q` with `q ≠ p` of
+the simplices with `k = l` and `k = l + 1`. Only corners with `x q ≠ 0` are needed. -/
 theorem exists_mem_convexHull_corners (hF : F.Nontrivial) (hL : 0 < L)
     (hmono : ∀ p ∈ F, StrictMono (u · p)) (h0 : u 0 = 0) (hoff : ∀ k, ∀ i ∉ F, u k i = 0)
     {x : ι → 𝕜} (hx : 0 ≤ x) (hsum : ∑ i, x i = ∑ i, u L i) :
@@ -233,7 +223,10 @@ theorem exists_mem_convexHull_corners (hF : F.Nontrivial) (hL : 0 < L)
       ⟨L, .inr (by omega), q, hpq.symm, ?_, by simp⟩⟩
     simpa [h0] using (hmono q hq hL).ne'
   -- Otherwise `x` lies between two consecutive simplices.
-  obtain ⟨l, hlL, hl, hl'⟩ := exists_le_and_not_succ_le (h0.trans_le hx) hxL
+  obtain ⟨l, hl, hl'⟩ := Nat.exists_not_and_succ_of_not_zero_of_exists (p := fun k => ¬ u k ≤ x)
+    (not_not.2 (h0.trans_le hx)) ⟨L, hxL⟩
+  replace hl := not_not.1 hl
+  have hlL : l < L := not_le.1 fun h => hxL ((hle h).trans hl)
   obtain ⟨p, hp, r, hr0, hr1, hrx, hxp⟩ := exists_combination_le hmono hoff hx hl hl'
   refine ⟨p, hp, l, hlL, ?_⟩
   set w : ι → 𝕜 := x - ((1 - r) • u l + r • u (l + 1)) with hw
@@ -294,29 +287,40 @@ private theorem convexHull_subset_iUnion (hF : F.Nontrivial) (hL : 0 < L)
   obtain rfl | rfl := hk
   exacts [.inl hmem, .inr hmem]
 
-/-- **Heights that subdivide a simplex along nested dilates.** Let `u 0 = 0` and let the points
-`u k` increase strictly at the coordinates in `F` and vanish at the others. There are heights `Φ`,
-constant on the facets `x p = u k p`, `p ∈ F`, of the simplex `{x | u k ≤ x, ∑ i, x i = ∑ i, u L i}`
-for every `k ≤ L`, with the following property. Let `A` be a finite set of points on these facets,
-with support in `s`, that contains the corners `u k + (∑ i, u L i - ∑ i, u k i) e_q` with `q ∈ s`.
-Then every nonempty lower face of `A`, for all heights close enough to `Φ`, lies on the facets at
-one `p ∈ F` of two consecutive simplices.
+/-- **Heights that subdivide a simplex along nested dilates.** Let `F` have at least two elements
+and let `L > 0`. Let `u 0 = 0` and let the points `u k` increase strictly at the coordinates in `F`
+and vanish at the others. There are heights `Φ`, constant on the facets `x p = u k p`, `p ∈ F`, of
+the simplex `{x | u k ≤ x, ∑ i, x i = ∑ i, u L i}` for every `k ≤ L`, with the following property.
+Let `A` be a finite set of points on these facets, with support in `s`. If `F ⊆ s`, suppose that `A`
+contains the corners `u k + (∑ i, u L i - ∑ i, u k i) e_q` with `q ∈ s`. Then every nonempty lower
+face of `A`, for all heights close enough to `Φ`, lies on the facets at one `p ∈ F` of two
+consecutive simplices.
 
 The heights `Φ` do not depend on `s`, so they subdivide all faces of the simplex in a compatible
-way. -/
+way. A face `s` that does not contain `F` lies in the facet of the first simplex at every `p ∈ F`
+outside `s`, so no corners are needed there. -/
 theorem exists_heights_forall_isLowerFace_subset_dilateFacet (hF : F.Nontrivial) (hL : 0 < L)
     (hmono : ∀ p ∈ F, StrictMono (u · p)) (h0 : u 0 = 0) (hoff : ∀ k, ∀ i ∉ F, u k i = 0) :
     ∃ (h : ℕ → 𝕜) (Φ : (ι → 𝕜) → 𝕜), (∀ p ∈ F, ∀ k ≤ L, ∀ x ∈ dilateFacet u p k, Φ x = h k) ∧
       ∀ (s : Finset ι) (A : Set (ι → 𝕜)), A.Finite →
-        (∀ x ∈ A, 0 ≤ x ∧ (∀ i ∉ s, x i = 0) ∧ ∑ i, x i = ∑ i, u L i ∧
+        (∀ x ∈ A, (∀ i ∉ s, x i = 0) ∧ ∑ i, x i = ∑ i, u L i ∧
           ∃ p ∈ F, ∃ k ≤ L, x ∈ dilateFacet u p k) →
-        (∀ k ≤ L, ∀ q ∈ s, u k + Pi.single q (∑ i, u L i - ∑ i, u k i) ∈ A) →
+        (F ⊆ s → ∀ k ≤ L, ∀ q ∈ s, u k + Pi.single q (∑ i, u L i - ∑ i, u k i) ∈ A) →
         ∃ δ > 0, ∀ ω : (ι → 𝕜) → 𝕜, (∀ x ∈ A, |ω x - Φ x| < δ) →
           ∀ S : Finset (ι → 𝕜), S.Nonempty → A.IsLowerFace ω S →
             ∃ p ∈ F, ∃ l < L, ∀ x ∈ S, x ∈ dilateFacet u p l ∨ x ∈ dilateFacet u p (l + 1) := by
   classical
   obtain ⟨h, Φ, g, hΦ, hg⟩ := exists_heights_and_supporting hF.nonempty hL hmono
   refine ⟨h, Φ, hΦ, fun s A hA hAx hcorner => ?_⟩
+  have hA0 (x : ι → 𝕜) (hx : x ∈ A) : 0 ≤ x := by
+    obtain ⟨-, -, p, -, k, -, hxk⟩ := hAx x hx
+    exact (h0.ge.trans (monotone_of_forall_strictMono hmono hoff k.zero_le)).trans hxk.1
+  by_cases hFs : F ⊆ s
+  swap
+  · -- All points lie on the facet of the first simplex at an element of `F` outside `s`.
+    obtain ⟨p, hp, hps⟩ := not_subset.1 hFs
+    exact ⟨1, one_pos, fun ω _ S _ hS => ⟨p, hp, 0, hL, fun x hx => .inl
+      ⟨h0.trans_le (hA0 x (hS.subset hx)), by simp [h0, (hAx x (hS.subset hx)).1 p hps]⟩⟩⟩
   let cell (p : ι) (l : ℕ) : Finset (ι → 𝕜) :=
     hA.toFinset.filter fun x => x ∈ dilateFacet u p l ∨ x ∈ dilateFacet u p (l + 1)
   have hcell {p : ι} {l : ℕ} {x : ι → 𝕜} : x ∈ cell p l ↔
@@ -325,7 +329,7 @@ theorem exists_heights_forall_isLowerFace_subset_dilateFacet (hF : F.Nontrivial)
   have hlower : ∀ t ∈ {t | ∃ p ∈ F, ∃ l < L, cell p l = t}, A.IsLowerFace Φ t := by
     rintro _ ⟨p, hp, l, hl, rfl⟩
     refine Set.isLowerFace_iff_le.2 ⟨fun x hx => (hcell.1 hx).1, g p l, fun x hx => ?_⟩
-    obtain ⟨-, -, -, q, hq, k, hk, hxk⟩ := hAx x hx
+    obtain ⟨-, -, q, hq, k, hk, hxk⟩ := hAx x hx
     have hgk := hg p hp l hl k hk x hxk.1
     rw [hΦ q hq k hk x hxk, hcell, and_iff_right hx, hgk.2]
     refine ⟨hgk.1, ?_, fun hx' => ?_⟩
@@ -342,7 +346,7 @@ theorem exists_heights_forall_isLowerFace_subset_dilateFacet (hF : F.Nontrivial)
       ⋃ t ∈ {t | ∃ p ∈ F, ∃ l < L, cell p l = t}, convexHull 𝕜 (t : Set (ι → 𝕜)) := by
     intro x hx
     obtain ⟨p, hp, l, hl, hxl⟩ := convexHull_subset_iUnion hF hL hmono h0 hoff
-      (fun x hx => ⟨(hAx x hx).1, (hAx x hx).2.1, (hAx x hx).2.2.1⟩) hcorner hx
+      (fun x hx => ⟨hA0 x hx, (hAx x hx).1, (hAx x hx).2.1⟩) (hcorner hFs) hx
     exact Set.mem_iUnion₂.2 ⟨_, ⟨p, hp, l, hl, rfl⟩, convexHull_mono (fun y hy => hcell.2 hy) hxl⟩
   obtain ⟨δ, hδ, hδω⟩ := hA.exists_pos_forall_isLowerFace_subset hlower hcover
   refine ⟨δ, hδ, fun ω hω S hS hSl => ?_⟩
