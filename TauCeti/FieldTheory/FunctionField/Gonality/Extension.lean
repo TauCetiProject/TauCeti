@@ -18,9 +18,9 @@ a finite map of curves `X' → X`. The upper bound `gonality k F' ≤ [F' : F] �
 is `TauCeti.gonality_le_finrank_mul_gonality` in `Gonality.Basic`.
 
 This file proves the lower bound, Poonen's Proposition A.1(vii): a curve dominating another has
-at least its gonality. If `z ∈ F'` attains the gonality of `F'`, some coefficient `s` of the characteristic
-polynomial of `z` over `F` is transcendental over `k`, since otherwise `z` would be algebraic over
-`k`. The poles of `s` are bounded by the norm `N((z)_∞)` of the pole divisor of `z`
+at least its gonality. If `z ∈ F'` attains the gonality of `F'`, some coefficient `s` of its
+characteristic polynomial over `F` is transcendental over `k`; otherwise `z` would be algebraic
+over `k`. The poles of `s` are bounded by the norm `N((z)_∞)` of the pole divisor of `z`
 (`TauCeti.Divisor.coeff_charpoly_mem_riemannRochSpace_norm`), so
 `[F : k(s)] ≤ deg N((z)_∞) = deg (z)_∞ = [F' : k(z)]`.
 
