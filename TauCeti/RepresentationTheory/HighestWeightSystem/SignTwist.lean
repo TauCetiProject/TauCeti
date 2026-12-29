@@ -7,9 +7,9 @@ module
 
 public import TauCeti.RepresentationTheory.HighestWeightSystem.Basic
 
+import TauCeti.Algebra.Group.OffDiagonal
 import TauCeti.Algebra.Module.GradedModule.SignTwist
 import TauCeti.Data.Nat.Choose.Basic
-import Mathlib.SetTheory.Cardinal.Order
 import Mathlib.Tactic.LinearCombination
 
 /-!
@@ -47,18 +47,6 @@ section Signs
 
 variable {α : ι → Q}
 
-/-- For a linear order on `ι`, the sign `σᵢ^(pᵢ(αⱼ))` if `i < j`, and `1` otherwise. -/
-private def orderSign [LinearOrder ι] (α : ι → Q) (σ : ι → ℤˣ) (p : ι → Q →+ ℤ) (i j : ι) : ℤˣ :=
-  if i < j then σ i ^ p i (α j) else 1
-
-private theorem orderSign_mul_orderSign [LinearOrder ι] {σ : ι → ℤˣ} {p : ι → Q →+ ℤ}
-    (hσ : ∀ i, σ i ^ p i (α i) = 1) (hsymm : ∀ i j, σ i ^ p i (α j) = σ j ^ p j (α i)) (i j : ι) :
-    orderSign α σ p i j * orderSign α σ p j i = σ i ^ p i (α j) := by
-  obtain h | rfl | h := lt_trichotomy i j
-  · simp [orderSign, h, h.le]
-  · simp [orderSign, hσ]
-  · simp [orderSign, h, h.le, hsymm i j]
-
 /-- Let the `αᵢ` be linearly independent, `σᵢ` signs, `pᵢ : Q → ℤ` additive, `σᵢ^(pᵢ(αᵢ)) = 1` and
 `σᵢ^(pᵢ(αⱼ)) = σⱼ^(pⱼ(αᵢ))`. There are sign-valued functions `eᵢ`, `hᵢ` on `Q` with product
 `σᵢ^(pᵢ - 1)` and signs `θᵢⱼ`, `θᵢᵢ = 1`, such that `eᵢ` changes by `θᵢⱼ` and `hᵢ` by `θⱼᵢ` in the
@@ -71,7 +59,6 @@ theorem _root_.LinearIndependent.exists_signs_mul_eq_zpow (hα : LinearIndepende
       (∀ i j μ (z : ℤ), h i (μ + z • α j) = h i μ * θ j i ^ z) ∧
       ∀ i μ, e i μ * h i μ = σ i ^ (p i μ - 1) := by
   classical
-  obtain ⟨_, -⟩ := exists_wellFoundedLT (α := ι)
   -- `r μ` represents the coset of `μ` modulo the span of the `αᵢ`, and `n μ` has the coordinates of
   -- `μ - r μ`.
   let S := Submodule.span ℤ (Set.range α)
@@ -93,17 +80,22 @@ theorem _root_.LinearIndependent.exists_signs_mul_eq_zpow (hα : LinearIndepende
     Finsupp.prod_add_index' (fun _ => zpow_zero _) (fun _ => zpow_add _)
   have hPs (f : ι → ℤˣ) (j : ι) (z : ℤ) : P f (Finsupp.single j z) = f j ^ z :=
     Finsupp.prod_single_index (zpow_zero _)
-  let θ := orderSign α σ p
+  obtain ⟨θ, hθ1, -, hθ⟩ := exists_diag_eq_one_mul_swap_eq_of_symm (fun i j => σ i ^ p i (α j))
+    fun i j _ => hsymm i j
+  have hθ' (i j : ι) : θ i j * θ j i = σ i ^ p i (α j) := by
+    obtain rfl | hij := eq_or_ne i j
+    · rw [hθ1, hσ, one_mul]
+    · exact hθ i j hij
   have hPθ (i : ι) (n : ι →₀ ℤ) : P (θ i) n * P (fun j => θ j i) n =
       σ i ^ p i (Finsupp.linearCombination ℤ α n) := by
     induction n using Finsupp.induction_linear with
     | zero => simp [P]
     | add n n' h h' => rw [hP, hP, mul_mul_mul_comm, h, h', map_add, map_add, zpow_add]
     | single j z =>
-      rw [hPs, hPs, ← mul_zpow, orderSign_mul_orderSign hσ hsymm,
-        Finsupp.linearCombination_single, map_zsmul, ← zpow_mul, smul_eq_mul, mul_comm z]
+      rw [hPs, hPs, ← mul_zpow, hθ', Finsupp.linearCombination_single,
+        map_zsmul, ← zpow_mul, smul_eq_mul, mul_comm z]
   refine ⟨fun i μ => P (θ i) (n μ), fun i μ => σ i ^ (p i (r μ) - 1) * P (fun j => θ j i) (n μ), θ,
-    fun i => by simp [θ, orderSign], fun i j μ z => ?_, fun i j μ z => ?_, fun i μ => ?_⟩
+    hθ1, fun i j μ z => ?_, fun i j μ z => ?_, fun i μ => ?_⟩
   · dsimp only
     rw [hnadd, hP, hPs]
   · dsimp only

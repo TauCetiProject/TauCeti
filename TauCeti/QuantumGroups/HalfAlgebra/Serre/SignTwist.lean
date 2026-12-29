@@ -7,6 +7,8 @@ module
 
 public import TauCeti.QuantumGroups.HalfAlgebra.Serre.Grading
 
+import TauCeti.Algebra.Group.OffDiagonal
+
 /-!
 # The Serre relations at signs
 
@@ -44,24 +46,6 @@ open TauCeti.QuantizedEnvelopingAlgebra
 namespace TauCeti.SerrePresentation
 
 variable {ι X Y k : Type*} [AddCommGroup X] [AddCommGroup Y] [CommRing k] {D : CartanDatum ι X Y}
-
-/-- There are signs `σᵢⱼ` with `σᵢᵢ = 1` and prescribed symmetric products `σᵢⱼ σⱼᵢ = sᵢⱼ`. -/
-private theorem exists_signs {M : Type*} [Monoid M] {s : ι → ι → M} (hs : ∀ i j, s i j ^ 2 = 1)
-    (hsym : ∀ i j, i ≠ j → s i j = s j i) : ∃ σ : ι → ι → M, (∀ i, σ i i = 1) ∧
-      (∀ i j, σ i j ^ 2 = 1) ∧ ∀ i j, i ≠ j → σ i j * σ j i = s i j := by
-  classical
-  let r : ι → ι → Prop := WellOrderingRel
-  refine ⟨fun i j => if r i j then s i j else 1, fun i => ite_eq_right (irrefl i), fun i j => ?_,
-    fun i j hij => ?_⟩
-  · beta_reduce
-    split_ifs
-    · exact hs i j
-    · exact one_pow 2
-  · beta_reduce
-    rcases trichotomous_of r i j with h | h | h
-    · rw [ite_eq_left h, ite_eq_right (asymm h), mul_one]
-    · exact absurd h hij
-    · rw [ite_eq_right (asymm h), ite_eq_left h, one_mul, hsym i j hij]
 
 variable {c c₁ : ι → ℕ → k} {u : ι → k}
 
@@ -108,7 +92,7 @@ private theorem serreSumWithCoefficients_twist (hu : ∀ i, u i ^ 2 = 1)
       rw [hσ i j hij, D.serreLength_eq_toNat_add_one hij, Nat.add_sub_cancel])
     generalize D.serreLength i j = n at hr h1 ⊢
     have h0 : (P i ^ r) ((P i ^ (n - r)) x) = (P i ^ n) x := by
-      rw [← AlgHom.mul_apply, ← pow_add, Nat.add_sub_cancel' hr]
+      rw [← AlgHom.mul_apply, pow_mul_pow_sub _ hr]
     have h2 : (Q i ^ r) (Q j ((Q i ^ (n - r)) x)) = (σ i j ^ r * σ j i ^ (n - r)) •
         (generator D c i ^ r * generator D c j * generator D c i ^ (n - r) *
           P j ((P i ^ n) x)) := by
@@ -130,8 +114,12 @@ theorem exists_linearMap_twist (hu : ∀ i, u i ^ 2 = 1)
     (hc : ∀ i n, c i n = u i ^ n.choose 2 * c₁ i n) :
     ∃ E : HalfSerre D c₁ →ₗ[k] HalfSerre D c, ∀ l : List ι, ∃ t : k, t ^ 2 = 1 ∧
       E (l.map (generator D c₁)).prod = t • (l.map (generator D c)).prod := by
-  obtain ⟨σ, hσ1, hσ2, hσ⟩ := exists_signs (s := fun i j => u i ^ (-D.cartan i j).toNat)
-    (fun i j => by rw [← pow_mul, mul_comm, pow_mul, hu, one_pow]) hsym
+  obtain ⟨σ, hσ1, hσs, hσ⟩ := exists_diag_eq_one_mul_swap_eq_of_symm
+    (fun i j => u i ^ (-D.cartan i j).toNat) hsym
+  have hσ2 (i j : ι) : σ i j ^ 2 = 1 := by
+    rcases hσs i j with h | h
+    · rw [h, one_pow]
+    · rw [h, ← pow_mul, mul_comm, pow_mul, hu, one_pow]
   let P (i : ι) : HalfSerre D c →ₐ[k] HalfSerre D c :=
     lift D c (fun j => σ i j • generator D c j) fun a b hab => by
       rw [serreSumWithCoefficients_smul, serreSumWithCoefficients_generator D c hab, smul_zero]

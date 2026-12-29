@@ -10,13 +10,13 @@ public import Mathlib.Algebra.FreeAlgebra
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Basic
 public import TauCeti.QuantumGroups.QuantumInteger.CommutatorString
 
-import Mathlib.Data.Nat.Choose.Cast
 import Mathlib.Tactic.Abel
-import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
 import TauCeti.Algebra.Algebra.Bilinear
+import TauCeti.Algebra.Ring.Parity
 import TauCeti.Data.Nat.Choose.Basic
+import TauCeti.Data.Nat.Choose.Cast
 import TauCeti.RingTheory.GradedAlgebra.DirectSum
 
 /-!
@@ -493,7 +493,7 @@ private theorem neg_pow_pow_sub_eq {R : Type*} [CommRing R] {u : R} {n r : ℕ} 
     rw [← pow_mul, mul_comm, ht, ← two_mul, pow_mul, hu, one_pow]
   have h := pow_mul_pow_sub_eq_of_mul_eq_pow (a := -1) hr hu hb (neg_one_mul _ |>.trans (neg_neg _))
   rw [neg_pow (u ^ (n - 1)) n, hn, mul_one] at h
-  have hs : (-1 : R) ^ r * (-1) ^ r = 1 := by rw [← mul_pow, neg_one_mul, neg_neg, one_pow]
+  have hs := neg_one_pow_mul_neg_one_pow (α := R) r
   linear_combination (-1) ^ r * h - (-u ^ (n - 1)) ^ (n - r) * hs
 
 /-- **The iterated braided commutator.** If `u² = 1`, the value at `z` of the `n`-th power of the
@@ -525,13 +525,10 @@ theorem serreSumWithCoefficients_eq_smul_mulLeft_sub_smul_pow_apply [CharZero K]
   rw [serreSumWithCoefficients_def, mulLeft_sub_pow_smul_mulRight_pow_apply hu, smul_smul, smul_sum]
   generalize D.serreLength i j = n
   refine sum_congr rfl fun r hr => ?_
-  have h1 : (n.factorial : K)⁻¹ * n.choose r =
-      (r.factorial : K)⁻¹ * ((n - r).factorial : K)⁻¹ := by
-    have := Nat.cast_ne_zero (R := K).2 n.factorial_ne_zero
-    rw [Nat.cast_choose K (Nat.lt_succ_iff.1 (mem_range.1 hr))]
-    field_simp
+  have h1 := Nat.inv_factorial_mul_choose (K := K) n r (n - r)
+    (Nat.add_sub_cancel' (Nat.lt_succ_iff.1 (mem_range.1 hr)))
   have h2 : u ^ n.choose 2 * u ^ n.choose 2 = 1 := by rw [← mul_pow, ← pow_two, hu, one_pow]
-  have h3 : (-1 : K) ^ n * (-1) ^ n = 1 := by rw [← mul_pow, neg_one_mul, neg_neg, one_pow]
+  have h3 := neg_one_pow_mul_neg_one_pow (α := K) n
   simp only [smul_mul_assoc, mul_smul_comm, smul_smul]
   congr 1
   linear_combination
