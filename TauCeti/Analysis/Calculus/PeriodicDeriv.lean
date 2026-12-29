@@ -20,6 +20,7 @@ import Mathlib.Analysis.Calculus.LineDeriv.Basic
 import Mathlib.Analysis.Calculus.MeanValue
 public import Mathlib.Topology.EMetricSpace.Lipschitz
 import Mathlib.Topology.Instances.Real.Lemmas
+import TauCeti.Analysis.Calculus.ContDiff.CompactFamily
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 
 /-!
@@ -77,8 +78,10 @@ protected so that opening `Function.Periodic` does not shadow `deriv` and `logDe
   scalar from any division semiring acting on the codomain, passes to the Fréchet derivative.
 * `TauCeti.fderiv_apply_eq_zero_of_forall_periodic_smul`: a function invariant under all
   translations along a vector `v` has derivative vanishing on `v`.
-* `TauCeti.fderiv_add_snd_of_periodic_snd`: a map on a product of period `c` in the second
-  coordinate has a Fréchet derivative of period `c` in it.
+* `TauCeti.fderiv_add_snd_of_eventually_periodic_snd`: a map on a product which has period `c` in
+  the second coordinate, for first coordinates near `x`, has a Fréchet derivative of period `c` in
+  it at the points over `x`.
+* `TauCeti.fderiv_add_snd_of_periodic_snd`: its global form.
 * `TauCeti.exists_mem_Ico_fderiv_comp_add_right_eq`: for such a map on `E × ℝ`, translation in
   the first coordinate moves every point to `{0} × [0, c)` without changing the derivative.
 * `TauCeti.exists_eventually_forall_norm_fderiv_le`: the derivative of a map on `E × ℝ` of period
@@ -263,29 +266,13 @@ theorem Periodic.exists_forall_norm_le_and_lipschitzWith_fderiv_of_isCompact {E 
     {S : Set E} (hS : IsCompact S) (h0 : ∀ t, ∀ y ∉ S, f t y = 0) :
     ∃ C : NNReal, ∀ t, (∀ y, ‖f t y‖ ≤ C) ∧ (∀ y, ‖fderiv ℝ (f t) y‖ ≤ C) ∧
       LipschitzWith C (fderiv ℝ (f t)) := by
-  have hfd : ContDiff ℝ 1 (uncurry fun t ↦ fderiv ℝ (f t)) :=
-    ContDiff.fderiv (f := fun p : ℝ × E ↦ f p.1) (m := 2) (n := 1)
-      (hf.comp (contDiff_fst.fst.prodMk contDiff_snd)) contDiff_snd (by norm_num)
-  obtain ⟨C₁, hC₁⟩ := hper.exists_forall_lipschitzWith_of_isCompact hc (hf.of_le one_le_two) hS h0
-  obtain ⟨C₂, hC₂⟩ := Periodic.exists_forall_lipschitzWith_of_isCompact
-    (fun t ↦ by rw [hper t]) hc hfd hS fun t y hy ↦ by
-      have h : f t =ᶠ[nhds y] 0 := by
-        filter_upwards [hS.isClosed.isOpen_compl.mem_nhds hy] with z hz using h0 t z hz
-      rw [h.fderiv_eq, fderiv_zero, Pi.zero_apply]
-  obtain ⟨C₀, hC₀⟩ :=
-    (isCompact_Icc.prod hS).exists_bound_of_continuousOn hf.continuous.continuousOn
-  refine ⟨C₀.toNNReal ⊔ (C₁ ⊔ C₂), fun t ↦ ⟨fun y ↦ ?_, fun y ↦ ?_, (hC₂ t).weaken ?_⟩⟩
-  · by_cases hy : y ∈ S
-    · -- Reduce `t` modulo the period to `[0, c)`.
-      obtain ⟨t', ht', hft⟩ := hper.exists_mem_Ico₀ hc t
-      have h := hC₀ (t', y) ⟨Set.Ico_subset_Icc_self ht', hy⟩
-      rw [uncurry_apply_pair, ← hft] at h
-      exact h.trans ((Real.le_coe_toNNReal _).trans (mod_cast le_sup_left))
-    · rw [h0 t y hy, norm_zero]
-      exact NNReal.coe_nonneg _
-  · exact (norm_fderiv_le_of_lipschitz ℝ (hC₁ t)).trans
-      (mod_cast le_sup_left.trans le_sup_right)
-  · exact le_sup_right.trans le_sup_right
+  obtain ⟨C, hC⟩ := hf.exists_forall_norm_le_and_lipschitzWith_fderiv_of_isCompact
+    (isCompact_Icc (a := 0) (b := c)) hS fun t _ ↦ h0 t
+  refine ⟨C, fun t ↦ ?_⟩
+  -- Reduce `t` modulo the period to `[0, c)`.
+  obtain ⟨t', ht', hft⟩ := hper.exists_mem_Ico₀ hc t
+  rw [hft]
+  exact hC t' (Set.Ico_subset_Icc_self ht')
 
 /-- A continuously differentiable periodic function `f` of a real variable with nonzero period,
 read on a product `E × ℝ` through the second coordinate, is bounded together with its Fréchet
@@ -331,15 +318,27 @@ theorem fderiv_apply_eq_zero_of_forall_periodic_smul {𝕜 E F : Type*} [Nontriv
     exact (hd.hasFDerivAt.hasLineDerivAt v).unique hline
   · simp [fderiv_zero_of_not_differentiableAt hd]
 
+/-- **The derivative of a map on a product which is locally periodic in the second coordinate.** If
+`f (x', ·)` has period `c` for all `x'` near `x`, the Fréchet derivative of `f` at the points
+`(x, y)` has period `c` in `y`. -/
+theorem fderiv_add_snd_of_eventually_periodic_snd {𝕜 E F G : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+    [NormedAddCommGroup G] [NormedSpace 𝕜 G] {f : E × F → G} {c : F} {x : E}
+    (hf : ∀ᶠ x' in nhds x, Function.Periodic (fun y ↦ f (x', y)) c) (y : F) :
+    fderiv 𝕜 f (x, y + c) = fderiv 𝕜 f (x, y) := by
+  have h : ∀ᶠ z in nhds (x, y), f (z + (0, c)) = f z + 0 :=
+    (continuousAt_fst.eventually hf).mono fun ⟨x', y'⟩ hz ↦ by simpa using hz y'
+  simpa using fderiv_add_eq_of_eventually_apply_add_eq_add (𝕜 := 𝕜) h
+
 /-- A map on a product of period `c` in the second coordinate has a Fréchet derivative of period
-`c` in it. This is `Function.Periodic.fderiv` for the period `(0, c)`. -/
+`c` in it. This is `Function.Periodic.fderiv` for the period `(0, c)`, and the global form of
+`TauCeti.fderiv_add_snd_of_eventually_periodic_snd`. -/
 theorem fderiv_add_snd_of_periodic_snd {𝕜 E F G : Type*} [NontriviallyNormedField 𝕜]
     [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
     [NormedAddCommGroup G] [NormedSpace 𝕜 G] {f : E × F → G} {c : F}
     (hf : ∀ x y, f (x, y + c) = f (x, y)) (x : E) (y : F) :
-    fderiv 𝕜 f (x, y + c) = fderiv 𝕜 f (x, y) := by
-  have hp : Function.Periodic f (0, c) := fun ⟨p, q⟩ ↦ by simpa using hf p q
-  simpa using hp.fderiv (x, y)
+    fderiv 𝕜 f (x, y + c) = fderiv 𝕜 f (x, y) :=
+  fderiv_add_snd_of_eventually_periodic_snd (.of_forall hf) y
 
 /-- **Moving a point of a periodic map into one period.** For a map `u` on `E × ℝ` of period
 `c > 0` in the second coordinate, every point `z` is moved, by translation in the first coordinate

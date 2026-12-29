@@ -10,7 +10,6 @@ public import TauCeti.Combinatorics.SimpleGraph.KAryTree
 public import TauCeti.Probability.Distributions.SetBernoulli
 public import TauCeti.Probability.GaltonWatson.Survival.Binomial
 import Mathlib.Data.Set.Finite.List
-import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
 import TauCeti.MeasureTheory.MeasurableSpace.SetTrace
 import TauCeti.MeasureTheory.MeasurableSpace.SimpleGraph
 import TauCeti.MeasureTheory.Measure.Restrict
@@ -56,6 +55,8 @@ from the root to `w` lies in `ω`) are defined in `TauCeti.Combinatorics.SimpleG
 
 ## Main results
 
+* `TauCeti.Probability.hasLaw_setOf_adj_treePercolation`: the pairs of a word and a child of it
+  joined by an open edge form a Bernoulli random set.
 * `TauCeti.Probability.isGaltonWatson_treeGeneration`: the generation sizes of the open cluster of
   the root form a Galton–Watson process with offspring law `Bin(b, p)`.
 * `TauCeti.Probability.treePercolation_real_setOf_supp_infinite_eq_one_sub_extinctionProb`: the
@@ -388,6 +389,13 @@ private theorem map_openSlots_treePercolation (p : I) :
     hcomp, map_preimage_setBernoulli,
     show childEdge b ⁻¹' (kAryTree b).edgeSet = univ from eq_univ_of_forall childEdge_mem_edgeSet]
 
+/-- The pairs `(u, i)` whose edge from the word `u` to its child `u ++ [i]` is open form a Bernoulli
+random set: each pair belongs to it with probability `p`, independently of the others. -/
+theorem hasLaw_setOf_adj_treePercolation (b : ℕ) (p : I) :
+    HasLaw (fun G ↦ {x : List (Fin b) × Fin b | G.Adj x.1 (x.1 ++ [x.2])})
+      setBer(univ, p) (treePercolation b p) :=
+  ⟨measurable_openSlots.aemeasurable, map_openSlots_treePercolation p⟩
+
 /-- On a subgraph of the tree, the size of generation `n` of the open cluster of the root is the
 number of open words of length `n`. -/
 private theorem treeGeneration_eq_gen {G : SimpleGraph (List (Fin b))} (hG : G ≤ kAryTree b)
@@ -402,7 +410,7 @@ theorem isGaltonWatson_treeGeneration (b : ℕ) (p : I) :
     Measure.IsGaltonWatson (binomial b p) (fun n G ↦ treeGeneration b n G)
       (treePercolation b p) := by
   have hslots : HasLaw openSlots setBer(univ, p) (treePercolation b p) :=
-    ⟨measurable_openSlots.aemeasurable, map_openSlots_treePercolation p⟩
+    hasLaw_setOf_adj_treePercolation b p
   rw [Measure.isGaltonWatson_iff]
   refine ((Measure.isGaltonWatson_iff.1 (isGaltonWatson_gen p)).comp hslots).congr ?_
   filter_upwards [treePercolation_ae_le_kAryTree p] with G hG
@@ -414,11 +422,7 @@ generation of it is nonempty. -/
 theorem infinite_supp_connectedComponentMk_nil_iff {G : SimpleGraph (List (Fin b))}
     (hG : G ≤ kAryTree b) :
     (G.connectedComponentMk []).supp.Infinite ↔ ∀ n, treeGeneration b n G ≠ 0 := by
-  have hsupp :
-      (G.connectedComponentMk []).supp = {w | IsOpenWord {x | G.Adj x.1 (x.1 ++ [x.2])} w} :=
-    ext fun _ ↦ SimpleGraph.ConnectedComponent.mem_supp_connectedComponentMk_iff.trans
-      (reachable_nil_iff_isOpenWord hG)
-  rw [hsupp, infinite_setOf_isOpenWord_iff]
+  rw [supp_connectedComponentMk_nil_eq hG, infinite_setOf_isOpenWord_iff]
   exact forall_congr' fun n ↦ by rw [treeGeneration_eq_gen hG, gen_ne_zero_iff, openSlots]
 
 /-- The open cluster of the root is infinite with probability `1 - q`, where `q` is the extinction

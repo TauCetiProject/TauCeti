@@ -70,7 +70,7 @@ theorem dense_simpleFunc_inter (hθ : θ ∈ Ico 0 1) (hp₀ : p₀ ≠ ∞)
       ofInter θ u = z} :=
   C.dense_simpleFunc_inter_of_norm_le_rpow_mul_rpow P D (ofInter θ) (denseRange_ofInter θ)
     (c := 1) hθ
-    (fun u ↦ (norm_ofInter_le_rpow_mul_rpow ⟨hθ.1, hθ.2.le⟩ u).trans_eq (one_mul _).symm)
+    (fun u ↦ (norm_ofInter_le_rpow_mul_rpow θ u).trans_eq (one_mul _).symm)
     hp₀ hP hD
 
 end TauCeti.CompatibleCouple.ComplexMethodSpace
