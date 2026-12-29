@@ -11,6 +11,7 @@ public import Mathlib.Probability.Process.Stopping
 public import Mathlib.Topology.Order.Cadlag
 import TauCeti.MeasureTheory.Integral.Bochner.Fatou
 import TauCeti.Probability.Process.Indistinguishable
+import TauCeti.Probability.Process.MonotoneAE
 import TauCeti.Probability.Process.Predictable.Basic
 import TauCeti.Probability.Process.Progressive
 import TauCeti.Probability.Process.StoppedValue
@@ -32,8 +33,8 @@ file proves that `A` is indistinguishable from the predictable process `limsup B
 `E[B n_τ] → E[A_τ]` for every bounded stopping time `τ`, under the usual conditions
 (`Dense.indist_limsup_of_tendsto_integral_stoppedValue`).
 
-The time index is a conditionally complete linear order with a bottom element whose order topology
-is Polish.
+The time index is a conditionally complete linear order with a bottom element, a second countable
+order topology and a standard Borel σ-algebra, for instance one whose order topology is Polish.
 
 ## Main results
 
@@ -92,13 +93,11 @@ theorem limsup_stoppedValue_ae_eq_of_tendsto_integral
       (𝓝 (∫ ω, stoppedValue A τ ω ∂P)))
     (hlimd : Tendsto (fun n ↦ ∫ ω, B n d ω ∂P) atTop (𝓝 (∫ ω, A d ω ∂P))) :
     (fun ω ↦ limsup (fun n ↦ stoppedValue (B n) τ ω) atTop) =ᵐ[P] stoppedValue A τ := by
-  -- Almost surely, convergence holds simultaneously on a countable right-dense subset of `D`.
-  obtain ⟨E, hED, hEc, hE, hEi⟩ := hD.exists_countable_dense_subset_of_nhdsGT_eq_bot hDi
-  have hBE := (ae_ball_iff hEc).2 fun e he ↦ hBA e (hED he)
-  have hAmono : ∀ᵐ ω ∂P, Monotone (A · ω) := by
-    filter_upwards [ae_all_iff.2 hBmono, hArc, hBE] with ω h1 h2 h3
-    exact hE.monotone_of_isRightContinuous hEi h2 fun s hs t ht hst ↦
-      le_of_tendsto_of_tendsto' (h3 s hs) (h3 t ht) fun n ↦ h1 n hst
+  -- Almost surely, convergence holds simultaneously on a right-dense subset of `D`.
+  obtain ⟨E, -, hE, hEi, hBE⟩ := hD.exists_dense_subset_ae_forall_mem hDi hBA
+  have hAmono : ∀ᵐ ω ∂P, Monotone (A · ω) :=
+    hD.ae_monotone_of_tendsto_of_isRightContinuous hDi
+      ((ae_all_iff.2 hBmono).mono fun ω h ↦ .of_forall fun n ↦ (h n).monotoneOn D) hArc hBA
   -- Compare with the values at the time `d`.
   refine ae_limsup_eq_of_tendsto_integral (v := fun n ↦ B n d) (g := A d)
     (fun n ↦ (hB n).integrable_stoppedValue_of_ae_monotone (hBmono n) hτ hτd (hBbot n) (hBd n))
@@ -111,8 +110,8 @@ theorem limsup_stoppedValue_ae_eq_of_tendsto_integral
 end Stopping
 
 variable [ConditionallyCompleteLinearOrderBot ι] [TopologicalSpace ι] [OrderTopology ι]
-  [PolishSpace ι] [MeasurableSpace ι] [BorelSpace ι] {ℱ : Filtration ι mΩ}
-  {B : ℕ → ι → Ω → ℝ} {A : ι → Ω → ℝ} {D : Set ι}
+  [SecondCountableTopology ι] [MeasurableSpace ι] [BorelSpace ι] [StandardBorelSpace ι]
+  {ℱ : Filtration ι mΩ} {B : ℕ → ι → Ω → ℝ} {A : ι → Ω → ℝ} {D : Set ι}
 
 /-- **Identification of a limit of monotone processes.** For a right-continuous
 filtration with complete trims, let `B n` be progressive processes with almost surely nondecreasing
@@ -131,9 +130,8 @@ theorem indist_limsup_of_tendsto_integral_stoppedValue [SFinite P] [ℱ.IsRightC
     (fun t ω ↦ limsup (fun n ↦ B n t ω) atTop) ≡ᵐ[P] A := by
   refine IsStronglyProgressive.indist_of_stoppedValue_ae_eq_of_mem_Icc (.limsup hB) hA ?_
     fun T τ hτ hτT ↦ ?_
-  · obtain ⟨E, hED, hEc, hE, hEi⟩ := hD.exists_countable_dense_subset_of_nhdsGT_eq_bot hDi
-    filter_upwards [ae_all_iff.2 hBmono, hArc, (ae_ball_iff hEc).2 fun e he ↦ hBA e (hED he)]
-      with ω h1 h2 h3 s t hst
+  · obtain ⟨E, -, hE, hEi, hBE⟩ := hD.exists_dense_subset_ae_forall_mem hDi hBA
+    filter_upwards [ae_all_iff.2 hBmono, hArc, hBE] with ω h1 h2 h3 s t hst
     exact hE.limsup_mem_Icc_of_tendsto_of_monotone (hEi s) (hEi t) (.of_forall h1) (h2 s) (h2 t) h3
       hst
   · obtain ⟨d, hdD, hTd⟩ := closure_nonempty_iff.1 ⟨T, hD.mem_closure_inter_Ici_iff.2 (hDi T)⟩
@@ -142,12 +140,12 @@ theorem indist_limsup_of_tendsto_integral_stoppedValue [SFinite P] [ℱ.IsRightC
       (hlim T τ hτ hτT)
       (by simpa only [stoppedValue_const] using hlim d _ (isStoppingTime_const ℱ d) fun _ ↦ le_rfl)
 
-/-- **A limit of predictable nondecreasing processes is predictable.** Under the usual conditions,
-let `B n` be strongly predictable processes with almost surely nondecreasing paths, converging
-almost surely at each time of a right-dense set to a progressive process `A` with almost surely
-right-continuous paths and `A ⊥ = 0` almost surely. If `E[B n_τ] → E[A_τ]` for all bounded stopping
-times `τ`, then `A` is indistinguishable from a strongly predictable process starting at `0`, all of
-whose paths are nondecreasing and càdlàg. -/
+/-- **A limit of predictable nondecreasing processes admits an indistinguishable predictable
+version.** Under the usual conditions, let `B n` be strongly predictable processes with almost
+surely nondecreasing paths, converging almost surely at each time of a right-dense set to a
+progressive process `A` with almost surely right-continuous paths and `A ⊥ = 0` almost surely. If
+`E[B n_τ] → E[A_τ]` for all bounded stopping times `τ`, then `A` is indistinguishable from a
+strongly predictable process starting at `0`, all of whose paths are nondecreasing and càdlàg. -/
 theorem exists_isStronglyPredictable_indist_of_tendsto_integral_stoppedValue [SFinite P]
     [ℱ.IsRightContinuous] [ℱ.IsComplete P] (hD : Dense D) (hDi : ∀ t, 𝓝[>] t = ⊥ → t ∈ D)
     (hB : ∀ n, IsStronglyPredictable ℱ (B n)) (hBint : ∀ n t, Integrable (B n t) P)
@@ -166,11 +164,9 @@ theorem exists_isStronglyPredictable_indist_of_tendsto_integral_stoppedValue [SF
   let G : Set Ω := {ω | (∀ t, L t ω = A t ω) ∧ Monotone (A · ω) ∧ IsRightContinuous (A · ω) ∧
     A ⊥ ω = 0}
   have hG : ∀ᵐ ω ∂P, ω ∈ G := by
-    obtain ⟨E, hED, hEc, hE, hEi⟩ := hD.exists_countable_dense_subset_of_nhdsGT_eq_bot hDi
-    filter_upwards [hLA, hArc, hA0, ae_all_iff.2 hBmono,
-      (ae_ball_iff hEc).2 fun e he ↦ hBA e (hED he)] with ω h1 h2 h3 h4 h5
-    exact ⟨h1, hE.monotone_of_isRightContinuous hEi h2 fun s hs t ht hst ↦
-      le_of_tendsto_of_tendsto' (h5 s hs) (h5 t ht) fun n ↦ h4 n hst, h2, h3⟩
+    filter_upwards [hLA, hD.ae_monotone_of_tendsto_of_isRightContinuous hDi
+      ((ae_all_iff.2 hBmono).mono fun ω h ↦ .of_forall fun n ↦ (h n).monotoneOn D) hArc hBA,
+      hArc, hA0] with ω h1 h2 h3 h4 using ⟨h1, h2, h3, h4⟩
   have hGm : MeasurableSet[ℱ ⊥] G :=
     (Filtration.IsComplete.measurableSet_of_null (μ := P) (mem_ae_iff.1 hG) ⊥).of_compl
   have hpath (ω : Ω) : (ω ∈ G ∧ (fun t ↦ G.indicator (L t) ω) = (A · ω)) ∨

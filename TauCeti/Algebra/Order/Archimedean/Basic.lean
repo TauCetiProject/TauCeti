@@ -49,9 +49,9 @@ of the strip `ℝ × Y` commuting with the translation by a period `ℓ`, it giv
 period exceeding any prescribed distance. This shows that such maps are onto along horizontal
 lines, and that the inverse of a positive twist lift twists negatively.
 
-In such a group, a function bounded below cannot decrease by at least a fixed positive amount at
-every step of an infinite descending chain. So a nonempty set along which it increases by at least
-that amount between any two points has a least element.
+In an Archimedean partially ordered additive group, a function bounded below cannot decrease by at
+least a fixed positive amount at every step of an infinite descending chain. So a nonempty set along
+which it increases by at least that amount between any two points has a least element.
 
 ## Main results
 
@@ -376,14 +376,14 @@ end TauCeti
 /-- Let `f` be bounded below on a nonempty set `S`, with values in an Archimedean group. If `f`
 increases by at least `ε > 0` between any two points of `S`, then `S` has a least element. -/
 theorem Set.Nonempty.exists_isLeast_of_add_le {ι G : Type*} [LinearOrder ι] [AddCommGroup G]
-    [LinearOrder G] [IsOrderedAddMonoid G] [Archimedean G] {S : Set ι} (hS : S.Nonempty)
+    [PartialOrder G] [IsOrderedAddMonoid G] [Archimedean G] {S : Set ι} (hS : S.Nonempty)
     {f : ι → G} (hf : BddBelow (f '' S)) {ε : G} (hε : 0 < ε)
     (h : ∀ s ∈ S, ∀ t ∈ S, s < t → f s + ε ≤ f t) : ∃ a, IsLeast S a := by
   obtain ⟨c, hc⟩ := hf
   -- Descend from a point of `S`: each step lowers `f` by at least `ε`.
   have key (n : ℕ) : ∀ t ∈ S, f t < c + n • ε → ∃ a, IsLeast S a := by
     induction n with
-    | zero => exact fun t ht hlt ↦ absurd (hc (mem_image_of_mem f ht)) (by simpa using hlt)
+    | zero => exact fun t ht hlt ↦ absurd (hc (mem_image_of_mem f ht)) (by simpa using hlt.not_ge)
     | succ n ih =>
       intro t ht hlt
       by_cases hmin : ∀ s ∈ S, t ≤ s

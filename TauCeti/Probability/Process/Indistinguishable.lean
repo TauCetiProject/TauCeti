@@ -135,9 +135,10 @@ such that almost surely `A s ≤ L t ≤ A t` whenever `s < t`. If `L` and `A` a
 every bounded stopping time, then they are indistinguishable. In particular, `ℱ.IsComplete P`
 supplies the required trim completeness. -/
 theorem MeasureTheory.IsStronglyProgressive.indist_of_stoppedValue_ae_eq_of_mem_Icc {ι Ω : Type*}
-    [ConditionallyCompleteLinearOrderBot ι] [TopologicalSpace ι] [OrderTopology ι] [PolishSpace ι]
-    [MeasurableSpace ι] [BorelSpace ι] {mΩ : MeasurableSpace Ω} {P : Measure Ω} [SFinite P]
-    {ℱ : Filtration ι mΩ} [ℱ.IsRightContinuous] [∀ t, (P.trim (ℱ.le t)).IsComplete]
+    [ConditionallyCompleteLinearOrderBot ι] [TopologicalSpace ι] [OrderTopology ι]
+    [FirstCountableTopology ι] [(atTop : Filter ι).IsCountablyGenerated] [MeasurableSpace ι]
+    [OpensMeasurableSpace ι] [StandardBorelSpace ι] {mΩ : MeasurableSpace Ω} {P : Measure Ω}
+    [SFinite P] {ℱ : Filtration ι mΩ} [ℱ.IsRightContinuous] [∀ t, (P.trim (ℱ.le t)).IsComplete]
     {L A : ι → Ω → ℝ} (hL : IsStronglyProgressive ℱ L) (hA : IsStronglyProgressive ℱ A)
     (hLA : ∀ᵐ ω ∂P, ∀ s t, s < t → L t ω ∈ Icc (A s ω) (A t ω))
     (heq : ∀ (T : ι) (τ : Ω → WithTop ι), IsStoppingTime ℱ τ → (∀ ω, τ ω ≤ T) →
@@ -158,13 +159,11 @@ theorem MeasureTheory.IsStronglyProgressive.indist_of_stoppedValue_ae_eq_of_mem_
   refine le_antisymm (hω ⊥ t ht).2 (le_of_not_gt fun hlt ↦ ?_)
   -- Otherwise the section of some `J k` is nonempty. Its least element is the début, where `L = A`.
   obtain ⟨k, hk⟩ := exists_nat_one_div_lt (sub_pos.2 hlt)
-  have hbdd : BddBelow ((A · ω) '' {s | (s, ω) ∈ J k}) := ⟨A ⊥ ω, by
-    rintro _ ⟨s, -, rfl⟩
-    rcases eq_bot_or_bot_lt s with rfl | hs
-    · exact le_rfl
-    · exact (hω ⊥ s hs).1.trans (hω ⊥ s hs).2⟩
+  have hmono : Monotone (A · ω) :=
+    monotone_iff_forall_lt.2 fun s t hst ↦ (hω s t hst).1.trans (hω s t hst).2
   have hne : {s | (s, ω) ∈ J k}.Nonempty := ⟨t, (lt_sub_iff_add_lt'.1 hk :)⟩
-  obtain ⟨a, ha, hmin⟩ := hne.exists_isLeast_of_add_le hbdd Nat.one_div_pos_of_nat
+  obtain ⟨a, ha, hmin⟩ := hne.exists_isLeast_of_add_le
+    (hmono.map_bddBelow (OrderBot.bddBelow _)) Nat.one_div_pos_of_nat
     fun s _ t ht hst ↦ (add_le_add_left (hω s t hst).1 _).trans (le_of_lt ht)
   have hdebut : debut (J k) ω = a := debut_eq_of_isLeast ⟨ha, hmin⟩
   obtain ⟨m, hm⟩ := (hT.eventually_ge_atTop a).exists
