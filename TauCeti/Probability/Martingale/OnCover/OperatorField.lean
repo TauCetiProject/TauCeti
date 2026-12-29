@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Martingale.OnCover
-import TauCeti.Probability.Martingale.OnCover.IntervalSum
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.OperatorField
 import TauCeti.MeasureTheory.Function.LpSeminorm.OperatorField.Apply
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.OperatorField

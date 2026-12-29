@@ -5,12 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Order.Interval.Finset.Basic
 public import Mathlib.Order.SuccPred.Archimedean
 public import Mathlib.Probability.Martingale.Basic
 public import TauCeti.MeasureTheory.Function.ConditionalExpectation.Relative
 public import TauCeti.MeasureTheory.Function.ConditionalExpectation.Nonsplitting
 public import TauCeti.Probability.Process.Filtration.Comp
 public import TauCeti.Probability.Process.RunningMax
+import Mathlib.Order.Interval.Finset.SuccPred
+import Mathlib.Order.SuccPred.LinearLocallyFinite
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.MeasurePreserving
 import TauCeti.Probability.Martingale.Difference.Series
 
@@ -43,6 +46,13 @@ martingales. Adding an initial value to partial sums of martingale differences g
 on a cover. A martingale on a cover does not move on an earlier-level set on which the later
 σ-algebra adds no sets modulo null sets
 (`TauCeti.MartingaleOnCover.ae_eq_restrict_of_isNonsplitting`).
+
+On a locally finite linear time order, summing differences over `(k, n]` gives a process
+that vanishes up to time `k`. The criterion `TauCeti.martingaleOnCover_sum_Ioc_iff` tests
+only the differences after `k`, even when the time order has no first element. This allows
+one to construct transforms on the original filtration without reindexing at each starting
+time. For an initial value held fixed up to `k`, use
+`TauCeti.martingaleOnCover_add_sum_Ioc_iff`.
 
 On a σ-finite filtration indexed by `ℤ`, a single difference `D` revealed at time `j`, with
 `E[D | ℱ (j - 1)] = 0`, is a martingale on a cover (`TauCeti.martingaleOnCover_ite`), and a
@@ -396,6 +406,77 @@ theorem martingaleOnCover_sum_range {ℱ : Filtration ℕ m} {u : Ω → E} {d :
     (fun i j _ ↦ (hsum j).mono_measurableSpace (ℱ.mono (Nat.zero_le i))) fun n ↦ ?_
   refine (hc n).congr_left (Eventually.of_forall fun ω ↦ ?_)
   simp [Finset.sum_range_succ]
+
+section IntervalSum
+
+open Finset
+
+variable {ι : Type*} [LinearOrder ι] [LocallyFiniteOrder ι] {ℱ : Filtration ι m}
+  {k : ι} {d : ι → Ω → E}
+
+/-- The interval sums are a martingale on a cover exactly when each summand after the
+starting time is strongly measurable when revealed, σ-integrable at every level and has
+relative conditional mean zero at the immediately preceding level.
+
+The construction generalizes the interval-sum argument in
+`TauCeti.MartingaleOnCover.sum_Ioc_clm_apply_sub` (adapted proof from
+[Tau Ceti at 4deea3d](https://github.com/TauCetiProject/TauCeti/blob/4deea3d41f597524d7b6cdd6b61674423567a762/TauCeti/Probability/Martingale/OnCover/OperatorField.lean#L80)). -/
+theorem martingaleOnCover_sum_Ioc_iff :
+    MartingaleOnCover (fun n ω ↦ ∑ j ∈ Ioc k n, d j ω) ℱ μ ↔
+      ∀ j, k < j → StronglyMeasurable[ℱ j] (d j) ∧ (∀ t, SigmaIntegrable (ℱ t) (d j) μ) ∧
+        ∀ i, i ⋖ j → IsRelativeCondExp (ℱ.le i) μ (d j) 0 := by
+  let := LinearLocallyFiniteOrder.succOrder ι
+  let := LinearLocallyFiniteOrder.predOrder ι
+  let f := fun n ω ↦ ∑ j ∈ Ioc k n, d j ω
+  have jump {i j : ι} (hki : k ≤ i) (hij : i ⋖ j) : f j - f i = d j := by
+    have hset : Ioc k j = insert j (Ioc k i) := by
+      simpa only [succ_eq_of_covBy hij] using
+        (insert_Ioc_right_eq_Ioc_succ_of_not_isMax hki hij.lt.not_isMax).symm
+    funext ω
+    simp [f, hset, hij.lt.not_ge]
+  constructor
+  · intro hf j hj
+    rw [← jump (le_pred_of_lt hj) (pred_covBy_of_not_isMin hj.not_isMin)]
+    refine ⟨(hf.stronglyAdapted j).sub ((hf.stronglyAdapted _).mono (ℱ.mono (pred_le j))),
+      fun t ↦ (hf.sigmaIntegrable_of_linearOrder t j).sub (hf.sigmaIntegrable_of_linearOrder t _),
+      fun i hij ↦ ?_⟩
+    rw [pred_eq_of_covBy hij]
+    exact hf.isRelativeCondExp_sub hij.le
+  · intro hd
+    refine MartingaleOnCover.of_succ_sub (fun n ↦ ?_) (fun t n _ ↦ ?_) fun i ↦ ?_
+    · exact Finset.stronglyMeasurable_fun_sum _ fun j hj ↦
+        (hd j (mem_Ioc.mp hj).1).1.mono (ℱ.mono (mem_Ioc.mp hj).2)
+    · rw [← Finset.sum_fn]
+      exact Finset.sum_induction _ (fun u ↦ SigmaIntegrable (ℱ t) u μ) (fun _ _ ↦ .add)
+        (integrable_zero Ω E μ).sigmaIntegrable fun j hj ↦ (hd j (mem_Ioc.mp hj).1).2.1 t
+    · by_cases hi : IsMax i
+      · rw [succ_eq_iff_isMax.mpr hi, sub_self]
+        exact isRelativeCondExp_zero
+      rcases le_or_gt k i with hki | hik
+      · have hij := covBy_succ_of_not_isMax hi
+        rw [jump hki hij]
+        exact (hd _ (hki.trans_lt hij.lt)).2.2 i hij
+      · simp [Ioc_eq_empty_of_le (succ_le_of_lt hik), Ioc_eq_empty_of_le hik.le]
+
+/-- An initial value can be added to the interval sums exactly when it is strongly
+measurable and σ-integrable at every level and the summands satisfy the difference
+criterion. On an interval starting at `k` it suffices to check the initial value at `k`. -/
+theorem martingaleOnCover_add_sum_Ioc_iff {u : Ω → E} :
+    MartingaleOnCover (fun n ω ↦ u ω + ∑ j ∈ Ioc k n, d j ω) ℱ μ ↔
+      (∀ i, StronglyMeasurable[ℱ i] u) ∧ (∀ i, SigmaIntegrable (ℱ i) u μ) ∧
+      ∀ j, k < j → StronglyMeasurable[ℱ j] (d j) ∧ (∀ t, SigmaIntegrable (ℱ t) (d j) μ) ∧
+        ∀ i, i ⋖ j → IsRelativeCondExp (ℱ.le i) μ (d j) 0 := by
+  rw [← martingaleOnCover_sum_Ioc_iff]
+  constructor
+  · intro hf
+    have hu : MartingaleOnCover (fun _ ↦ u) ℱ μ := by
+      simpa only [Ioc_eq_empty_of_le (min_le_right _ k), sum_empty, add_zero] using hf.min_const k
+    refine ⟨hu.stronglyAdapted, fun i ↦ hu.sigmaIntegrable (i := i) le_rfl, ?_⟩
+    simpa only [Pi.sub_def, add_sub_cancel_left] using hf.sub hu
+  · rintro ⟨hm, hσ, hd⟩
+    exact (martingaleOnCover_const_fun hm hσ).add hd
+
+end IntervalSum
 
 /-- **A single martingale difference.** For an `ℱ j`-measurable integrable `D` with
 `E[D | ℱ (j - 1)] = 0`, the process indexed by `ℤ` that vanishes before time `j` and equals `D`
