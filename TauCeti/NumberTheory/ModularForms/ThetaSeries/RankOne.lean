@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.ModularForms.ThetaSeries.Functoriality
 public import TauCeti.NumberTheory.ModularForms.ThetaSeries.QExpansion
 public import Mathlib.NumberTheory.ModularForms.JacobiTheta.OneVariable
+import TauCeti.NumberTheory.ModularForms.JacobiTheta.OneVariable
 
 /-!
 # The theta series of the integers
@@ -17,6 +18,10 @@ Consequently the theta series of `√2 ℤ` is `jacobiTheta (2 τ)`. The period-
 has constant coefficient one, coefficient two at each positive square, and zero elsewhere.
 The coefficient two counts the two signs of a nonzero integer, as in Mathlib's
 `hasSum_nat_jacobiTheta`.
+
+The period-two cusp function of `jacobiTheta` is analytic at `0`
+(`TauCeti.analyticAt_cuspFunction_two_jacobiTheta`), so the expansion is also its Taylor series
+there.
 
 The comparison reindexes by `LinearEquiv.toSpanNonzeroSingleton`; the analytic series and its
 positive-square summation formula are Mathlib's `jacobiTheta` and `hasSum_nat_jacobiTheta`.
@@ -29,6 +34,21 @@ public section
 open Complex Function Submodule
 open UpperHalfPlane (qExpansion)
 open scoped Real UpperHalfPlane Pointwise
+
+namespace TauCeti
+
+/-- The period-two cusp function of Jacobi's theta function, in `q = exp (π i τ)`, is analytic at
+`q = 0`. -/
+theorem analyticAt_cuspFunction_two_jacobiTheta :
+    AnalyticAt ℂ (UpperHalfPlane.cuspFunction 2 fun τ : ℍ ↦ jacobiTheta τ) 0 := by
+  refine UpperHalfPlane.analyticAt_cuspFunction_zero two_pos
+    (UpperHalfPlane.periodic_comp_ofComplex fun τ ↦ ?_) (fun τ ↦ ?_) ?_
+  · simpa [add_comm] using periodic_jacobiTheta (τ : ℂ)
+  · exact (differentiableAt_jacobiTheta τ.im_pos).mdifferentiableAt.comp τ τ.mdifferentiable_coe
+  · exact (tendsto_jacobiTheta_comap_im_atTop.comp
+      UpperHalfPlane.tendsto_coe_atImInfty).isBigO_one ℝ
+
+end TauCeti
 
 namespace ZLattice
 
