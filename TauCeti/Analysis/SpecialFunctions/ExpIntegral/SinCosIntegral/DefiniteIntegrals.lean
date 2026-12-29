@@ -14,6 +14,7 @@ import TauCeti.Analysis.LaplaceTransform.PowerLog
 import TauCeti.Analysis.SpecialFunctions.Complex.Arctan
 import TauCeti.Analysis.SpecialFunctions.Complex.Log.Basic
 import TauCeti.Analysis.SpecialFunctions.ExpIntegral.LaplaceTransform
+import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 
 /-!
 # Definite integrals of the sine and cosine integrals
@@ -126,10 +127,6 @@ private def ci (x : ℝ) : ℝ := (cosIntegral x).re
 /-- The real function `si`. -/
 private def sit (x : ℝ) : ℝ := Real.sineIntegral x - π / 2
 
-private theorem hasDerivAt_sineIntegral {x : ℝ} (hx : x ≠ 0) :
-    HasDerivAt Real.sineIntegral (Real.sin x / x) x :=
-  Real.sinc_of_ne_zero hx ▸ Real.hasDerivAt_sineIntegral x
-
 private theorem hasDerivAt_sit {x : ℝ} (hx : x ≠ 0) : HasDerivAt sit (Real.sin x / x) x := by
   have h := hasDerivAt_re_sinIntegralTail hx
   simp only [sinIntegralTail_ofReal, ofReal_re] at h
@@ -155,13 +152,8 @@ private theorem tendsto_sit_atTop : Tendsto sit atTop (𝓝 0) := by
   refine ((continuous_re.tendsto _).comp tendsto_sinIntegralTail_ofReal_atTop).congr fun x ↦ ?_
   rw [Function.comp_apply, sinIntegralTail_ofReal, ofReal_re, sit]
 
-/-- `ci(x) = γ + ln |x| − Cin(x)`. -/
-private theorem ci_eq (x : ℝ) :
-    ci x = Real.eulerMascheroniConstant + Real.log x - (cosIntegralCin x).re :=
-  re_cosIntegral_ofReal x
-
 private theorem intervalIntegrable_ci (a b : ℝ) : IntervalIntegrable ci volume a b := by
-  rw [funext ci_eq]
+  rw [show ci = _ from funext re_cosIntegral_ofReal]
   exact ((intervalIntegrable_const (c := Real.eulerMascheroniConstant)).add
     intervalIntegral.intervalIntegrable_log').sub
     (continuous_re_cosIntegralCin.intervalIntegrable a b)
@@ -169,9 +161,7 @@ private theorem intervalIntegrable_ci (a b : ℝ) : IntervalIntegrable ci volume
 /-- The logarithmic singularity of `ci` at `0` is weaker than every power. -/
 private theorem tendsto_rpow_mul_ci {r : ℝ} (hr : 0 < r) :
     Tendsto (fun x ↦ x ^ r * ci x) (𝓝[>] 0) (𝓝 0) := by
-  have h₁ : Tendsto (fun x : ℝ ↦ x ^ r) (𝓝[>] 0) (𝓝 0) := by
-    simpa [Real.zero_rpow hr.ne'] using
-      ((Real.continuousAt_rpow_const 0 r (.inr hr.le)).tendsto.mono_left nhdsWithin_le_nhds)
+  have h₁ := tendsto_rpow_nhdsGT_zero hr
   have h₂ : Tendsto (fun x : ℝ ↦ Real.eulerMascheroniConstant - (cosIntegralCin x).re) (𝓝[>] 0)
       (𝓝 (Real.eulerMascheroniConstant - (cosIntegralCin (0 : ℝ)).re)) :=
     ((continuous_const.sub continuous_re_cosIntegralCin).tendsto 0).mono_left nhdsWithin_le_nhds
@@ -179,7 +169,7 @@ private theorem tendsto_rpow_mul_ci {r : ℝ} (hr : 0 < r) :
   rw [zero_mul, zero_add] at h
   refine h.congr' ?_
   filter_upwards with x
-  rw [ci_eq]
+  rw [ci, re_cosIntegral_ofReal]
   ring
 
 /-- If `|g(x)| ≤ |x|` for all `x`, then `g(x) ci(x) → 0` as `x → 0+`. -/
@@ -209,8 +199,9 @@ private theorem abs_mul_sit_le {x : ℝ} (hx : 0 < x) : |x * sit x| ≤ 1 := by
 
 private theorem hasDerivAt_sineIntegral_two_mul {x : ℝ} (hx : x ≠ 0) :
     HasDerivAt (fun x ↦ Real.sineIntegral (2 * x)) (Real.sin (2 * x) / x) x := by
-  refine ((hasDerivAt_sineIntegral (mul_ne_zero two_ne_zero hx)).comp x
+  refine ((Real.hasDerivAt_sineIntegral (2 * x)).comp x
     ((hasDerivAt_id x).const_mul 2)).congr_deriv ?_
+  rw [Real.sinc_of_ne_zero (mul_ne_zero two_ne_zero hx)]
   field_simp
 
 private theorem tendsto_sineIntegral_two_mul :
@@ -408,10 +399,10 @@ private theorem tendsto_ciMulSitPrimitive_atTop :
   simp only [sub_zero, add_zero, zero_add] at h
   refine h.congr' ?_
   filter_upwards [eventually_gt_atTop 0] with x hx
-  have h₁ := ci_eq x
-  have h₂ := ci_eq (2 * x)
+  have h₁ := re_cosIntegral_ofReal x
+  have h₂ := re_cosIntegral_ofReal (2 * x)
   rw [Real.log_mul two_ne_zero hx.ne'] at h₂
-  simp only [ciMulSitPrimitive, Function.comp_apply, id]
+  simp only [ciMulSitPrimitive, ci, Function.comp_apply, id]
   linear_combination h₁ - h₂
 
 /-- **DLMF 6.14.6**: `∫₀^∞ Ci(t)² dt = π/2`. -/
