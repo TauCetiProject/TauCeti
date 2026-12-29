@@ -65,7 +65,7 @@ theorem tensorRegularHomEquiv_smul (a : M.left) (m : M.carrier) :
       (regularEnd M.left (op a)).asHom ≫ tensorRegularHomEquiv h m := by
   refine FGModuleCat.hom_ext (LinearMap.ext_ring ?_)
   simp only [FGModuleCat.hom_hom_comp, LinearMap.comp_apply]
-  rw [regularEnd_apply, one_mul, tensorRegularHomEquiv_apply, tensorRegularHomEquiv_apply]
+  rw [regularEnd_apply, unop_op, one_mul, tensorRegularHomEquiv_apply, tensorRegularHomEquiv_apply]
   simp only [one_smul]
 
 /-- Source scalars act by postcomposition with the tensor of right multiplication. -/
@@ -75,7 +75,7 @@ theorem tensorRegularHomEquiv_op_smul (b : M.right) (m : M.carrier) :
   refine FGModuleCat.hom_ext (LinearMap.ext_ring ?_)
   simp only [FGModuleCat.hom_hom_comp, LinearMap.comp_apply]
   rw [tensorRegularHomEquiv_apply, tensorRegularHomEquiv_apply, tensorFunctor_map_tmul]
-  rw [regularEnd_apply]
+  rw [regularEnd_apply, unop_op]
   simp only [one_smul, one_mul, balance, smul_eq_mul, mul_one]
 
 end TauCeti.Species.Arrow

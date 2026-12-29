@@ -78,9 +78,10 @@ open MulOpposite
 noncomputable def regularEnd (D : Type v) [Ring D] : Dᵐᵒᵖ ≃+* End (of D D) :=
   (RingEquiv.moduleEndSelf D).trans (FGModuleCat.endRingEquiv (of D D)).symm
 
-@[simp]
-theorem regularEnd_apply {D : Type v} [Ring D] (a x : D) :
-    (regularEnd D (op a)).asHom.hom.hom x = x * a := by
+-- Evaluate before simp normalizes the carrier of the regular module.
+@[simp↓]
+theorem regularEnd_apply {D : Type v} [Ring D] (b : Dᵐᵒᵖ) (x : D) :
+    (regularEnd D b).asHom.hom.hom x = x * b.unop := by
   rw [regularEnd, RingEquiv.trans_apply, FGModuleCat.endRingEquiv_symm_apply]
   simp [RingEquiv.moduleEndSelf_apply]
 

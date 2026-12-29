@@ -99,19 +99,23 @@ private def projectivePresentation :
   have he (f : X ⟶ Y) : e f = f.right := by
     unfold e
     rw [AddEquiv.ofBijective_apply, Functor.mapAddHom_apply, snd_map]
-  let t := (tensorRegularHomEquiv h).trans e.symm
-  -- The right component has codomain the tensor of the regular module by freeObj_right.
-  have ht (x : M.carrier) : (t x).right = tensorRegularHomEquiv h x :=
+  let c := (Linear.homCongr ℤ (CategoryTheory.Iso.refl X.right)
+    (eqToIso (freeObj_right F)).symm).toAddEquiv
+  have hc (f : X.right ⟶ F.obj (of M.right M.right)) :
+      c f = f ≫ eqToHom (freeObj_right F).symm := by
+    simp [c, Linear.homCongr_apply]
+  let t := ((tensorRegularHomEquiv h).trans c).trans e.symm
+  have ht (x : M.carrier) : (t x).right = c (tensorRegularHomEquiv h x) :=
     (he _).symm.trans (e.apply_symm_apply _)
   refine ⟨sinkEnd F, freeEnd F, t, ?_, ?_⟩
   · intro a x
     apply e.injective
     rw [he, he, ht, Comma.comp_right, sinkEnd_right, ht]
-    exact tensorRegularHomEquiv_smul h a x
+    simp [hc, tensorRegularHomEquiv_smul]
   · intro b x
     apply e.injective
     rw [he, he, ht, Comma.comp_right, freeEnd_right, ht]
-    exact tensorRegularHomEquiv_op_smul h b x
+    simp [hc, F, tensorRegularHomEquiv_op_smul]
 
 section
 
@@ -139,7 +143,8 @@ private def inclusion :
   haveI : IsIso (kernel.ι (dualSource hr).hom) :=
     kernel.ι_of_zero ((isZero_regularAtSource_right (dualTensor hr)).eq_of_tgt _ _)
   eqToIso (Adjunction.commaSinkReflection_obj_left _ (dualSource hr)) ≪≫
-    asIso (kernel.ι (dualSource hr).hom)
+    asIso (kernel.ι (dualSource hr).hom) ≪≫
+      (dualTensor hr).mapIso (eqToIso (regularAtSource_left (dualTensor hr)))
 
 private theorem inclusion_natural (a : M.leftᵐᵒᵖ) :
     (reflectedEnd hr hs a).asHom.left ≫ (inclusion hr hs).hom =
@@ -147,8 +152,9 @@ private theorem inclusion_natural (a : M.leftᵐᵒᵖ) :
   simp only [reflectedEnd, RingEquiv.trans_apply, Functor.mapEndRingEquivOfBijective_apply_asHom,
     dualReflection, Adjunction.commaSinkReflection_map_left,
     inclusion, Iso.trans_hom, eqToIso.hom, asIso_hom, Category.assoc,
-    eqToHom_trans_assoc, eqToHom_refl, Category.id_comp, kernel.map, kernel.lift_ι,
-    sourceEnd_left (dualTensor hr) a]
+    eqToHom_trans_assoc, eqToHom_refl, Category.id_comp, kernel.map, kernel.lift_ι_assoc,
+    sourceEnd_left (dualTensor hr) a, Functor.mapIso_hom, Functor.map_comp, eqToHom_map,
+    eqToHom_trans, Category.comp_id]
 
 private def injectivePresentation :
     Presentation M ((dualReflection hr hs).obj (dualSource hr))
@@ -166,10 +172,12 @@ private def injectivePresentation :
   have he (f : X ⟶ Y) : e f = f.left := by
     unfold e
     rw [AddEquiv.ofBijective_apply, Functor.mapAddHom_apply, fst_map]
-  let c : ((dualTensor hr).obj (of M.left M.left) ⟶ Y.left) ≃+ (X.left ⟶ Y.left) :=
-    (Linear.homCongr ℤ i.symm (CategoryTheory.Iso.refl Y.left)).toAddEquiv
-  have hc (f : (dualTensor hr).obj (of M.left M.left) ⟶ Y.left) : c f = i.hom ≫ f := by
-    simp [c, Linear.homCongr_apply]
+  let j := eqToIso (regularAtSource_left (doubleDualTensor hs))
+  let c : ((dualTensor hr).obj (of M.left M.left) ⟶ of M.right M.right) ≃+ (X.left ⟶ Y.left) :=
+    (Linear.homCongr ℤ i.symm j.symm).toAddEquiv
+  have hc (f : (dualTensor hr).obj (of M.left M.left) ⟶ of M.right M.right) :
+      c f = i.hom ≫ f ≫ eqToHom (regularAtSource_left (doubleDualTensor hs)).symm := by
+    simp [c, j, Linear.homCongr_apply]
   let d := (tensorRegularHomEquiv h).trans (adj.homAddEquiv _ _).symm
   refine ⟨reflectedEnd hr hs, sourceEnd (doubleDualTensor hs), (d.trans c).trans e.symm, ?_, ?_⟩
   · intro a x
@@ -179,7 +187,9 @@ private def injectivePresentation :
     simp only [hc, d, AddEquiv.trans_apply, tensorRegularHomEquiv_smul,
       Adjunction.homAddEquiv_symm_apply,
       Adjunction.homEquiv_naturality_left_symm]
-    rw [← Category.assoc, ← Category.assoc, inclusion_natural hr hs]
+    rw [← Category.assoc (reflectedEnd hr hs (MulOpposite.op a)).asHom.left,
+      inclusion_natural hr hs]
+    simp only [Category.assoc, i, dualTensor]
   · intro b x
     apply e.injective
     simp only [AddEquiv.trans_apply, e.apply_symm_apply]
