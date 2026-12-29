@@ -11,7 +11,10 @@ public import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Framed
 public import TauCeti.RepresentationTheory.Continuous.Semisimplification
 import TauCeti.RepresentationTheory.Charpoly
 import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Continuity
+import TauCeti.RepresentationTheory.Continuous.Determinant.Basic
+import TauCeti.RepresentationTheory.Continuous.Equiv
 import TauCeti.RepresentationTheory.Semisimple
+import TauCeti.RepresentationTheory.Semisimplification
 
 /-!
 # The Brauer–Nesbitt theorem for continuous representations
@@ -26,8 +29,8 @@ characteristic polynomials agree
 
 Over a topological field, continuity can also be detected on characteristic polynomials: a
 semisimple representation with the characteristic polynomials of a continuous representation is
-continuous, and so are the factors when the characteristic polynomials are those of a sum of two
-semisimple representations.
+continuous, and so is a semisimple representation `σ` when the characteristic polynomials are those
+of `σ ⊕ τ` for some representation `τ`.
 
 ## Main results
 
@@ -39,13 +42,13 @@ semisimple representations.
   with the characteristic polynomials of a continuous representation is continuous.
 * `TauCeti.ContinuousRep.exists_toRepresentation_eq_of_charpoly_eq_mul`: semisimple factors of a
   continuous representation, in the sense of characteristic polynomials, are continuous.
-* `TauCeti.ContinuousRep.exists_ofGL_eq_of_charpoly_eq_mul`: the same for matrix representations,
+* `ContinuousMonoidHom.exists_ofGL_eq_of_charpoly_eq_mul`: the same for matrix representations,
   as continuous homomorphisms to `GL_n(k)`.
 -/
 
 public section
 
-open scoped MatrixGroups
+open scoped MatrixGroups MonoidAlgebra
 
 namespace TauCeti.ContinuousRep
 
@@ -93,42 +96,46 @@ theorem exists_toRepresentation_eq_of_charpoly_eq (ρ : ContinuousRep Γ k V)
     ρ.semisimplification.toRepresentation σ
       fun g ↦ (ρ.charpoly_semisimplification_apply g).trans (h g)
   -- The orbit maps of `σ` are linear images of those of the semisimplification of `ρ`.
-  refine ⟨ofOrbit σ fun w ↦ ((IsModuleTopology.continuous_of_linearMap e.toLinearMap).comp
-    (ρ.semisimplification.continuous_orbit (e.symm w))).congr fun g ↦ ?_,
-    toRepresentation_ofOrbit σ _⟩
-  simpa using Representation.IntertwiningMap.isIntertwining _ _ e.toIntertwiningMap g (e.symm w)
+  exact ⟨ofOrbit σ fun w ↦ e.continuous_linearMap_apply (l := LinearMap.id) (y := w) <|
+    (IsModuleTopology.continuous_of_linearMap e.toLinearMap).comp
+      (ρ.semisimplification.continuous_orbit (e.symm w)), toRepresentation_ofOrbit σ _⟩
 
 /-- **Continuity of semisimple factors.** If the characteristic polynomials of a continuous
-representation `ρ` are those of `σ ⊕ τ`, with `σ` and `τ` semisimple, then `σ` is continuous. -/
+representation `ρ` are those of `σ ⊕ τ`, with `σ` semisimple, then `σ` is continuous. The
+representation `τ` can be arbitrary. -/
 theorem exists_toRepresentation_eq_of_charpoly_eq_mul (ρ : ContinuousRep Γ k V)
     (σ : Representation k Γ W) (τ : Representation k Γ U) [σ.IsSemisimpleRepresentation]
-    [τ.IsSemisimpleRepresentation] (h : ∀ g, (ρ g).charpoly = (σ g).charpoly * (τ g).charpoly) :
+    (h : ∀ g, (ρ g).charpoly = (σ g).charpoly * (τ g).charpoly) :
     ∃ σ' : ContinuousRep Γ k W, σ'.toRepresentation = σ := by
-  let _ : TopologicalSpace U := moduleTopology k U
-  have : IsModuleTopology k U := ⟨rfl⟩
-  obtain ⟨π, hπ⟩ := exists_toRepresentation_eq_of_charpoly_eq ρ (σ.prod τ) fun g ↦ by
-    rw [Representation.charpoly_prod_apply, h]
+  let _ : TopologicalSpace (TauCeti.semisimplification k[Γ] τ.asModule) := moduleTopology k _
+  have : IsModuleTopology k (TauCeti.semisimplification k[Γ] τ.asModule) := ⟨rfl⟩
+  obtain ⟨π, hπ⟩ := exists_toRepresentation_eq_of_charpoly_eq ρ (σ.prod τ.semisimplification)
+    fun g ↦ by rw [Representation.charpoly_prod_apply, h, τ.charpoly_semisimplification_apply]
   refine ⟨ofOrbit σ fun w ↦ (continuous_fst.comp (π.continuous_orbit (w, 0))).congr fun g ↦ ?_,
     toRepresentation_ofOrbit σ _⟩
   rw [Function.comp_apply, ← coe_toRepresentation, hπ, Representation.prod_apply_apply]
 
 /-- **Continuity of semisimple factors, for matrix representations.** If the characteristic
-polynomials of a continuous homomorphism `R` to `GL_ι(k)` are those of `σ ⊕ τ`, with `σ` and `τ`
-semisimple and `σ` a representation on `n → k`, then `σ` is given by a continuous homomorphism to
-`GL_n(k)`. This includes continuity of the inverse matrices, although `Γ` is only a monoid. -/
-theorem exists_ofGL_eq_of_charpoly_eq_mul {ι n : Type*} [Fintype ι] [DecidableEq ι] [Fintype n]
-    [DecidableEq n] (R : Γ →ₜ* GL ι k) (σ : Representation k Γ (n → k)) (τ : Representation k Γ U)
-    [σ.IsSemisimpleRepresentation] [τ.IsSemisimpleRepresentation]
+polynomials of a continuous homomorphism `R` to `GL_ι(k)` are those of `σ ⊕ τ`, with `σ` a
+semisimple representation on `n → k` and `τ` arbitrary, then `σ` is given by a continuous
+homomorphism to `GL_n(k)`. This includes continuity of the inverse matrices, although `Γ` is only a
+monoid. -/
+theorem _root_.ContinuousMonoidHom.exists_ofGL_eq_of_charpoly_eq_mul {ι n : Type*} [Fintype ι]
+    [DecidableEq ι] [Fintype n] [DecidableEq n] (R : Γ →ₜ* GL ι k)
+    (σ : Representation k Γ (n → k)) (τ : Representation k Γ U) [σ.IsSemisimpleRepresentation]
     (h : ∀ g, (R g : Matrix ι ι k).charpoly = (σ g).charpoly * (τ g).charpoly) :
     ∃ r : Γ →ₜ* GL n k, Representation.ofGL (r : Γ →* GL n k) = σ := by
-  let _ : TopologicalSpace U := moduleTopology k U
-  have : IsModuleTopology k U := ⟨rfl⟩
-  replace h (g : Γ) : (ofFramed R g).charpoly = (σ g).charpoly * (τ g).charpoly :=
-    (charpoly_ofFramed_apply R g).trans (h g)
-  obtain ⟨σ', rfl⟩ := exists_toRepresentation_eq_of_charpoly_eq_mul (ofFramed R) σ τ h
-  obtain ⟨τ', rfl⟩ := exists_toRepresentation_eq_of_charpoly_eq_mul (ofFramed R) τ
-    σ'.toRepresentation fun g ↦ (h g).trans (mul_comm _ _)
-  -- The determinants of `σ` divide those of `R`, with the determinants of `τ` as quotients.
+  let _ : TopologicalSpace (TauCeti.semisimplification k[Γ] τ.asModule) := moduleTopology k _
+  have : IsModuleTopology k (TauCeti.semisimplification k[Γ] τ.asModule) := ⟨rfl⟩
+  replace h (g : Γ) : (ofFramed R g).charpoly =
+      (σ g).charpoly * (τ.semisimplification g).charpoly := by
+    rw [charpoly_ofFramed_apply, h, τ.charpoly_semisimplification_apply]
+  obtain ⟨σ', rfl⟩ := exists_toRepresentation_eq_of_charpoly_eq_mul (ofFramed R) σ
+    τ.semisimplification h
+  obtain ⟨τ', hτ'⟩ := exists_toRepresentation_eq_of_charpoly_eq_mul (ofFramed R)
+    τ.semisimplification σ'.toRepresentation fun g ↦ (h g).trans (mul_comm _ _)
+  rw [← hτ'] at h
+  -- The determinants of `σ` divide those of `R`, with the determinants of `τ'` as quotients.
   have hdet (g : Γ) : LinearMap.det (σ' g) * LinearMap.det (τ' g) =
       (Matrix.GeneralLinearGroup.det (R g) : k) := by
     rw [← LinearMap.det_prodMap, Matrix.GeneralLinearGroup.val_det_apply, ← Matrix.det_mulVecLin,
@@ -137,8 +144,7 @@ theorem exists_ofGL_eq_of_charpoly_eq_mul {ι n : Type*} [Fintype ι] [Decidable
       (Representation.charpoly_prod_apply _ _ g).trans (h g).symm
   obtain ⟨r, rfl⟩ := exists_ofFramed_eq_of_det_mul_eq σ'
     (Matrix.GeneralLinearGroup.continuous_det.comp R.continuous)
-    ((τ'.continuous_toMatrix (Module.finBasis k U)).matrix_det.congr
-      fun g ↦ LinearMap.det_toMatrix _ _) hdet
+    (by simpa only [LinearMap.projectiveDet_eq_det] using τ'.continuous_projectiveDet_apply) hdet
   exact ⟨r, (toRepresentation_ofFramed r).symm⟩
 
 end Continuity

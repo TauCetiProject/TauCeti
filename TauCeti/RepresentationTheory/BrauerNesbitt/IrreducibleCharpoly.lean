@@ -29,7 +29,7 @@ characteristic polynomial function `g ↦ (ρ g).charpoly`, an element of the mo
   product of irreducible ones.
 * `Representation.card_le_finrank_of_prod_eq_charpoly`: such a product has at most as many factors
   as the dimension of the representation.
-* `Representation.scaleRoots_mem_irreducibleCharpolys`: scaling the roots by the values of a
+* `MonoidHom.scaleRoots_mem_irreducibleCharpolys`: scaling the roots by the values of a
   character, which corresponds to twisting by it, preserves irreducibility.
 * `Multiset.exists_isSemisimpleRepresentation_charpoly_eq_prod`: every product of irreducible ones
   is the characteristic polynomial function of a semisimple representation.
@@ -64,6 +64,7 @@ theorem mem_irreducibleCharpolys_iff {P : G → k[X]} :
 
 /-- The characteristic polynomial function of an irreducible finite-dimensional representation,
 on any space, is irreducible. -/
+@[simp]
 theorem charpoly_mem_irreducibleCharpolys (ρ : Representation k G V) [h : ρ.IsIrreducible] :
     (fun g ↦ (ρ g).charpoly) ∈ irreducibleCharpolys k G :=
   let e := ρ.transportEquiv (finBasis k V).equivFun
@@ -79,12 +80,11 @@ theorem monic_of_mem_irreducibleCharpolys {P : G → k[X]} (hP : P ∈ irreducib
 theorem natDegree_pos_of_mem_irreducibleCharpolys {P : G → k[X]}
     (hP : P ∈ irreducibleCharpolys k G) (g : G) : 0 < (P g).natDegree := by
   obtain ⟨n, ρ, h, rfl⟩ := hP
-  have := h.nontrivial
-  simpa only [LinearMap.charpoly_natDegree] using finrank_pos (R := k) (M := Fin n → k)
+  simpa only [LinearMap.charpoly_natDegree] using h.finrank_pos
 
 /-- Scaling the roots of an irreducible characteristic polynomial function by the values of a
 character `χ` gives an irreducible one, that of the twist by `χ`. -/
-theorem scaleRoots_mem_irreducibleCharpolys (χ : G →* kˣ) {P : G → k[X]}
+theorem _root_.MonoidHom.scaleRoots_mem_irreducibleCharpolys (χ : G →* kˣ) {P : G → k[X]}
     (hP : P ∈ irreducibleCharpolys k G) :
     (fun g ↦ (P g).scaleRoots (χ g : k)) ∈ irreducibleCharpolys k G := by
   obtain ⟨n, ρ, hρ, rfl⟩ := hP

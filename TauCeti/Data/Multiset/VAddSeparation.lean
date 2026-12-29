@@ -34,7 +34,7 @@ The multiplicities in `X` are the limits of the multiplicities in `R a` along an
 index values tending to infinity: there the translate `a +ᵥ Y` has left every finite set. The three
 ingredients are stated separately:
 
-* `Multiset.exists_eventually_count_eq`: a family of multisets of bounded cardinality has a limit
+* `Ultrafilter.exists_eventually_count_eq`: a family of multisets of bounded cardinality has a limit
   along every ultrafilter, computed by multiplicities.
 * `Multiset.finite_setOf_smul_mem`: if the elements of a multiset have trivial stabilizer, then only
   finitely many translates of a given point lie in it.
@@ -65,8 +65,8 @@ theorem finite_setOf_smul_mem {s : Multiset I} (hs : ∀ x ∈ s, ∀ g : G, g �
   exact (mul_inv_eq_one.mp (hs _ ha (b * a⁻¹) (by rw [smul_smul, inv_mul_cancel_right, hab]))).symm
 
 /-- The multiplicity of `x` in the translate of `s` by `g` is that of `g⁻¹ • x` in `s`. -/
-@[to_additive /-- The multiplicity of `x` in the translate of `s` by `g` is that of `-g +ᵥ x` in
-`s`. -/]
+@[to_additive (attr := simp)
+/-- The multiplicity of `x` in the translate of `s` by `g` is that of `-g +ᵥ x` in `s`. -/]
 theorem count_map_smul [DecidableEq I] (s : Multiset I) (g : G) (x : I) :
     (s.map (g • ·)).count x = s.count (g⁻¹ • x) := by
   conv_lhs => rw [← smul_inv_smul g x]
@@ -76,8 +76,8 @@ end Translate
 
 /-- A family of multisets of bounded cardinality has a limit along an ultrafilter, computed by
 multiplicities. -/
-theorem exists_eventually_count_eq {I T : Type*} [DecidableEq I] (U : Ultrafilter T)
-    (R : T → Multiset I) {N : ℕ} (hN : ∀ m, (R m).card ≤ N) :
+theorem _root_.Ultrafilter.exists_eventually_count_eq {I T : Type*} [DecidableEq I]
+    (U : Ultrafilter T) (R : T → Multiset I) {N : ℕ} (hN : ∀ m, (R m).card ≤ N) :
     ∃ X : Multiset I, ∀ y, ∀ᶠ m in (U : Filter T), (R m).count y = X.count y := by
   have hlim (y : I) : ∃ v, ∀ᶠ m in (U : Filter T), (R m).count y = v := by
     obtain ⟨v, -, hv⟩ := (U.eventually_exists_mem_iff (P := fun v m ↦ (R m).count y = v)
@@ -122,7 +122,7 @@ theorem Set.Infinite.exists_eq_add_map_vadd {A I : Type*} [AddCommGroup A] [AddA
   have : Infinite M := hM.to_subtype
   let U : Ultrafilter M := hyperfilter M
   have hU : (U : Filter M) ≤ cofinite := hyperfilter_le_cofinite
-  obtain ⟨X, hX⟩ := exists_eventually_count_eq U R hN
+  obtain ⟨X, hX⟩ := U.exists_eventually_count_eq R hN
   have hXfree (y : I) (hy : y ∈ X) (a : A) (ha : a +ᵥ y = y) : a = 0 := by
     obtain ⟨m, hm⟩ := (hX y).exists
     exact hfree m y (count_pos.mp (hm ▸ count_pos.mpr hy)) a ha

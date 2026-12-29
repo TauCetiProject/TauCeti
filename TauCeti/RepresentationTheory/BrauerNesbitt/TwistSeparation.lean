@@ -31,8 +31,9 @@ have the same characteristic polynomials.
 indexed by an infinite set of integers, whose operators `ρ m g` are all invertible: the relation
 yields semisimple `σ` and `τ` with the characteristic polynomials of `ρ m` equal to those of
 `σ ⊕ τ ⊗ μ ^ m` for every `m`. Invertibility is automatic if `G` is a group. No assumption on the
-field is needed. The relation only involves characteristic polynomials, so in a topological
-situation it can be checked on a dense subset of `G`.
+field is needed. The relation only involves characteristic polynomials: if `G` is a topological
+monoid, `k` is a Hausdorff topological field, and `μ` and the `ρ m` are continuous, it can be
+checked on a dense subset of `G`.
 
 The proof factors the characteristic polynomials into irreducible ones and applies
 `Set.Infinite.exists_eq_add_map_vadd`. Since the operators are invertible, the factors have nonzero
@@ -62,14 +63,15 @@ private theorem twist_charpoly (χ : G →* kˣ) (ρ : Representation k G V) :
     twist χ (fun g ↦ (ρ g).charpoly) = fun g ↦ (charTwist χ ρ g).charpoly := by
   simp only [twist_apply, charTwist_apply, LinearMap.charpoly_smul_eq_scaleRoots]
 
+private theorem twist_zpow_add (μ : G →* kˣ) (m n : ℤ) (P : G → k[X]) :
+    twist (μ ^ (m + n)) P = twist (μ ^ m) (twist (μ ^ n) P) := by
+  simp only [twist_apply, ← scaleRoots_mul, ← Units.val_mul, pow_apply, ← zpow_add, add_comm m n]
+
 /-- The integers act on functions `G → k[X]` through the powers of a character. -/
 private noncomputable abbrev twistAddAction (μ : G →* kˣ) : AddAction ℤ (G → k[X]) where
   vadd n := twist (μ ^ n)
   zero_vadd P := (twist_apply (μ ^ (0 : ℤ)) P).trans (by simp)
-  add_vadd m n P := by
-    change twist (μ ^ (m + n)) P = twist (μ ^ m) (twist (μ ^ n) P)
-    simp only [twist_apply, ← scaleRoots_mul, ← Units.val_mul, pow_apply, ← zpow_add,
-      add_comm m n]
+  add_vadd := twist_zpow_add μ
 
 /-- If `μ` is a character of infinite order, then twisting by a nonzero power of `μ` fixes no
 irreducible characteristic polynomial function with nonzero constant coefficients. -/
@@ -77,9 +79,7 @@ private theorem eq_zero_of_twist_eq {μ : G →* kˣ} (hμ : ¬ IsOfFinOrder μ)
     (hP : P ∈ irreducibleCharpolys k G) (h₀ : ∀ g, (P g).coeff 0 ≠ 0) {n : ℤ}
     (hn : twist (μ ^ n) P = P) : n = 0 := by
   obtain ⟨l, θ, hθ, rfl⟩ := mem_irreducibleCharpolys_iff.mp hP
-  have hl : l ≠ 0 := by
-    have := hθ.nontrivial
-    simpa using (finrank_pos (R := k) (M := Fin l → k)).ne'
+  have hl : l ≠ 0 := by simpa using hθ.finrank_pos.ne'
   suffices h : μ ^ (n * l) = 1 from (mul_eq_zero.mp (injective_zpow_iff_not_isOfFinOrder.mpr hμ
     (h.trans (zpow_zero μ).symm))).resolve_right (mod_cast hl)
   refine MonoidHom.ext fun g ↦ Units.ext ?_
@@ -91,10 +91,10 @@ private theorem eq_zero_of_twist_eq {μ : G →* kˣ} (hμ : ¬ IsOfFinOrder μ)
   rw [pow_apply, zpow_mul, zpow_natCast, Units.val_pow_eq_pow_val, h₂, one_apply, Units.val_one]
 
 /-- **Separation of a fixed and a twisted part.** Let `μ` be a character of infinite order and `M`
-an infinite set of integers. If the characteristic polynomials of the representations `ρ m`, for
-`m ∈ M`, satisfy the three-term relation of a family `σ ⊕ τ ⊗ μ ^ m`, then there are semisimple
-`σ` and `τ` for which `ρ m` has the characteristic polynomials of `σ ⊕ τ ⊗ μ ^ m` for every
-`m ∈ M`. -/
+an infinite set of integers. Let `ρ m`, for `m ∈ M`, be representations of the monoid `G` on `V` all
+of whose operators `ρ m g` are invertible. If their characteristic polynomials satisfy the
+three-term relation of a family `σ ⊕ τ ⊗ μ ^ m`, then there are semisimple `σ` and `τ` for which
+`ρ m` has the characteristic polynomials of `σ ⊕ τ ⊗ μ ^ m` for every `m ∈ M`. -/
 theorem exists_charpoly_eq_mul_charpoly_charTwist_zpow {μ : G →* kˣ} (hμ : ¬ IsOfFinOrder μ)
     {M : Set ℤ} (hM : M.Infinite) (ρ : M → Representation k G V)
     (hunit : ∀ m g, IsUnit (ρ m g))
@@ -117,7 +117,7 @@ theorem exists_charpoly_eq_mul_charpoly_charTwist_zpow {μ : G →* kˣ} (hμ : 
   have hirr (m : M) (n : ℤ) (P) (hP : P ∈ (R m).map (twist (μ ^ n))) :
       P ∈ irreducibleCharpolys k G := by
     obtain ⟨Q, hQ, rfl⟩ := Multiset.mem_map.mp hP
-    exact twist_apply (μ ^ n) Q ▸ scaleRoots_mem_irreducibleCharpolys (μ ^ n) (hR m Q hQ)
+    exact twist_apply (μ ^ n) Q ▸ (μ ^ n).scaleRoots_mem_irreducibleCharpolys (hR m Q hQ)
   have hR' (m p q : M) :
       (R m).map (twist (μ ^ (q : ℤ))) + (R p).map (twist (μ ^ (m : ℤ))) +
           (R q).map (twist (μ ^ (p : ℤ))) =
@@ -141,7 +141,7 @@ theorem exists_charpoly_eq_mul_charpoly_charTwist_zpow {μ : G →* kˣ} (hμ : 
     have hP' : twist (μ ^ m₀) P ∈ irreducibleCharpolys k G := hR ⟨m₀, hm₀⟩ _ <| by
       rw [hXY]
       exact Multiset.mem_add.mpr (.inr (Multiset.mem_map_of_mem _ hP))
-    have h := scaleRoots_mem_irreducibleCharpolys (μ ^ (-m₀)) hP'
+    have h := (μ ^ (-m₀)).scaleRoots_mem_irreducibleCharpolys hP'
     rw [← twist_apply] at h
     exact neg_vadd_vadd m₀ P ▸ h
   obtain ⟨a, σ, hσ, hσX⟩ := X.exists_isSemisimpleRepresentation_charpoly_eq_prod hX

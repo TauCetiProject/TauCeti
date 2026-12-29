@@ -18,6 +18,7 @@ import TauCeti.RepresentationTheory.Continuous.BrauerNesbitt
 import TauCeti.RepresentationTheory.Semisimple.CharacterTwist
 import TauCeti.RingTheory.Polynomial.MovingFactor
 import TauCeti.RingTheory.Polynomial.ScaleRoots
+import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Scalar
 import TauCeti.Topology.Algebra.Polynomial.Basic
 import TauCeti.Topology.Instances.Matrix
 
@@ -43,7 +44,7 @@ algebraically closed of characteristic zero, the representations `R m` are semis
 * at a point of `D` the two factors are determined by the products for infinitely many `m`
   (`Polynomial.Monic.eq_and_eq_of_mul_scaleRoots_zpow_eq`);
 * `σ ⊕ τ ⊗ μ ^ m` is the semisimplification of the continuous representation `R m`, hence
-  continuous (`TauCeti.ContinuousRep.exists_ofGL_eq_of_charpoly_eq_mul`).
+  continuous (`ContinuousMonoidHom.exists_ofGL_eq_of_charpoly_eq_mul`).
 
 The hypothesis on `μ` cannot be dropped: if `μ` is trivial, then the `R m` only determine the
 product of the two characteristic polynomials.
@@ -174,19 +175,18 @@ theorem _root_.Dense.exists_charpoly_eq_prod_of_charpoly_eq_prod_mul_prod_zpow [
   obtain ⟨σ, τ, hσ, hτ, hστ, hD'⟩ :=
     exists_representation_charpoly_eq hD hμ hμD α β hM R hR hpoly
   obtain ⟨m, hm⟩ := hM.nonempty
-  obtain ⟨r, hrτ⟩ := ContinuousRep.exists_ofGL_eq_of_charpoly_eq_mul ⟨R ⟨m, hm⟩, hR ⟨m, hm⟩⟩
-    (Representation.charTwist (μ ^ m) τ) σ fun g ↦ (hστ ⟨m, hm⟩ g).trans (mul_comm _ _)
-  obtain ⟨r₁, rfl⟩ := ContinuousRep.exists_ofGL_eq_of_charpoly_eq_mul ⟨R ⟨m, hm⟩, hR ⟨m, hm⟩⟩
-    σ (Representation.charTwist (μ ^ m) τ) (hστ ⟨m, hm⟩)
+  obtain ⟨r, hrτ⟩ := ContinuousMonoidHom.exists_ofGL_eq_of_charpoly_eq_mul
+    ⟨R ⟨m, hm⟩, hR ⟨m, hm⟩⟩ (Representation.charTwist (μ ^ m) τ) σ
+    fun g ↦ (hστ ⟨m, hm⟩ g).trans (mul_comm _ _)
+  obtain ⟨r₁, rfl⟩ := ContinuousMonoidHom.exists_ofGL_eq_of_charpoly_eq_mul
+    ⟨R ⟨m, hm⟩, hR ⟨m, hm⟩⟩ σ (Representation.charTwist (μ ^ m) τ) (hστ ⟨m, hm⟩)
   -- Undo the twist by `μ ^ m` in the second representation.
   have hr₂ : Representation.ofGL ((μ ^ m)⁻¹.charTwist (r : G →* GL (Fin b) K)) = τ := by
     rw [Representation.ofGL_charTwist, hrτ, Representation.charTwist_inv_charTwist]
   subst hr₂
   simp only [Representation.ofGL_apply, toLin'_apply', charpoly_mulVecLin] at hD'
-  have hscalar : Continuous (GeneralLinearGroup.scalar (R := K) (Fin b)) :=
-    Continuous.units_map _ (continuous_pi fun _ ↦ continuous_id).matrix_diagonal
   refine ⟨r₁, _, r₁.continuous, ?_, hσ, hτ, hD'⟩
   rw [MonoidHom.coe_charTwist]
-  exact (hscalar.comp (hμ.zpow m).inv).mul r.continuous
+  exact (GeneralLinearGroup.continuous_scalar.comp (hμ.zpow m).inv).mul r.continuous
 
 end TauCeti
