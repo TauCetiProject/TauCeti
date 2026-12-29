@@ -12,6 +12,7 @@ import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Sinc
 import TauCeti.Analysis.Asymptotics.Expansion.LogCoordinate
 import TauCeti.Analysis.Calculus.Deriv.ChordGraph
+import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Complex.Polynomial.Conjugation
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
@@ -104,9 +105,6 @@ private theorem ofReal_ratioCoeff (k : ℕ) (x : ℝ) :
 private theorem norm_ratioCoeff_ofReal (k : ℕ) (x : ℝ) :
     ‖ratioCoeff k (x : ℂ)‖ = |ratioCoeff k x| := by
   rw [← ofReal_ratioCoeff, norm_real, Real.norm_eq_abs]
-
-private theorem norm_ofReal_sub_one (x : ℝ) : ‖(x : ℂ) - 1‖ = |x - 1| := by
-  rw [← ofReal_one, ← ofReal_sub, norm_real, Real.norm_eq_abs]
 
 /-- `s q_k′(s) = (s − 1) q_{k+1}(s)`, which is the recurrence DLMF 8.11.9. -/
 private theorem hasDerivAt_ratioCoeff [NontriviallyNormedField 𝕜] (k : ℕ) {s : 𝕜} (hs0 : s ≠ 0)
@@ -215,6 +213,13 @@ private def remainder (l : ℝ) (n : ℕ) (α v : ℂ) : ℂ :=
 
 variable {l : ℝ} {n : ℕ} {α : ℂ}
 
+/-- The normalizing factor times the exponential factor of `Γ(a, e^{α + v})`. -/
+private theorem exp_mul_exp_phase (l : ℝ) (α v : ℂ) :
+    cexp (-(cexp α * (α + (Real.log l - l)))) * cexp (cexp α * (α + v) - cexp (α + v)) =
+      cexp (cexp α * (v - cexp v - (Real.log l - l))) := by
+  rw [← exp_add, exp_add α v]
+  ring_nf
+
 /-- The remainder has an explicit derivative, of the order of the first neglected term. -/
 private theorem hasDerivAt_remainder (l : ℝ) (n : ℕ) (α : ℂ) {v : ℂ} (hv : cexp v ≠ 1) :
     HasDerivAt (remainder l n α)
@@ -243,12 +248,8 @@ private theorem hasDerivAt_remainder (l : ℝ) (n : ℕ) (α : ℂ) {v : ℂ} (h
     refine sum_congr rfl fun k _ => ?_
     rw [pow_succ]
     field_simp
-  have hexp : cexp (-(cexp α * (α + (Real.log l - l)))) *
-      cexp (cexp α * (α + v) - cexp (α + v)) =
-        cexp (cexp α * (v - cexp v - (Real.log l - l))) := by
-    rw [← exp_add, exp_add α v]
-    ring_nf
-  linear_combination (-1 : ℂ) * hexp - cexp (cexp α * (v - cexp v - (Real.log l - l))) * htel
+  linear_combination (-1 : ℂ) * exp_mul_exp_phase l α v -
+    cexp (cexp α * (v - cexp v - (Real.log l - l))) * htel
 
 /-- The increment of the remainder along a segment, by the mean value inequality. -/
 private theorem norm_remainder_sub_le {p d : ℂ} {s t : ℝ} (hst : s ≤ t)
@@ -276,13 +277,8 @@ private theorem norm_remainder_le {v : ℂ} {c S : ℝ} (hc : 0 ≤ c) (hac : (c
     ‖remainder l n α v‖ ≤
       Real.exp (cexp α * (v - cexp v - (Real.log l - l))).re *
         (((cexp (α + v)).re - c)⁻¹ + S) := by
-  have hexp : cexp (-(cexp α * (α + (Real.log l - l)))) *
-      cexp (cexp α * (α + v) - cexp (α + v)) =
-        cexp (cexp α * (v - cexp v - (Real.log l - l))) := by
-    rw [← exp_add, exp_add α v]
-    ring_nf
   have hΓ := norm_upperIncompleteGammaLog_le hc hac him hcv
-  rw [remainder, ← norm_exp, ← hexp]
+  rw [remainder, ← norm_exp, ← exp_mul_exp_phase]
   refine ((norm_sub_le _ _).trans (add_le_add ?_ ?_)).trans_eq (mul_add _ _ _).symm
   · rw [norm_mul, norm_mul, mul_assoc]
     gcongr
@@ -304,6 +300,13 @@ private theorem exp_mul_remainder_log (hl : 0 < l) (n : ℕ) (α : ℂ) :
   field_simp
 
 /-! ### Real ratios: the half-plane `Re a > 0` -/
+
+private theorem re_exp_mul_ofReal_phase (l : ℝ) (α : ℂ) (x : ℝ) :
+    (cexp α * (x - cexp x - (Real.log l - l))).re =
+      (cexp α).re * (x - Real.exp x - (Real.log l - l)) := by
+  rw [← re_mul_ofReal]
+  push_cast
+  rfl
 
 /-- The increment of the remainder along a real segment on one side of `v = 0`. -/
 private theorem norm_remainder_ofReal_sub_le {s t ε M : ℝ} (hst : s ≤ t)
@@ -333,21 +336,12 @@ private theorem norm_remainder_ofReal_sub_le {s t ε M : ℝ} (hst : s ≤ t)
     exact_mod_cast (Real.exp_eq_one_iff x).not.2 (h0 x hx)
   · have hre : (cexp α * (0 + (x : ℂ) * 1 - cexp (0 + x * 1) - (Real.log l - l))).re =
         A * (x - Real.exp x - (Real.log l - l)) := by
-      rw [hcast, ← re_mul_ofReal]
-      push_cast
-      ring_nf
-    rw [hre, hcast, norm_ofReal_sub_one, norm_ratioCoeff_ofReal, hε x hx, norm_one, mul_one]
+      simpa only [zero_add, mul_one] using re_exp_mul_ofReal_phase l α x
+    rw [hre, hcast, norm_ofReal_sub_one_eq_abs, norm_ratioCoeff_ofReal, hε x hx, norm_one, mul_one]
     have h1 : 0 ≤ ε * (Real.exp x - 1) := hε x hx ▸ abs_nonneg _
     calc _ = |ratioCoeff n (Real.exp x)| / ‖cexp α‖ ^ n * (ε * (Real.exp x - 1)) *
           Real.exp (A * (x - Real.exp x - (Real.log l - l))) := by ring
       _ ≤ _ := by gcongr; exact hM x hx
-
-private theorem re_exp_mul_ofReal_phase (l : ℝ) (α : ℂ) (x : ℝ) :
-    (cexp α * (x - cexp x - (Real.log l - l))).re =
-      (cexp α).re * (x - Real.exp x - (Real.log l - l)) := by
-  rw [← re_mul_ofReal]
-  push_cast
-  rfl
 
 /-- On the right half-plane the remainder vanishes as the ratio tends to `+∞`. -/
 private theorem tendsto_remainder_atTop (l : ℝ) (n : ℕ) (hα : |α.im| < π / 2) :
@@ -361,10 +355,9 @@ private theorem tendsto_remainder_atTop (l : ℝ) (n : ℕ) (hα : |α.im| < π 
     Real.tendsto_exp_atTop.const_mul_atTop hA
   have hphase : Tendsto (fun x : ℝ => (cexp α).re * (x - Real.exp x - (Real.log l - l)))
       atTop atBot := by
-    refine (tendsto_atBot_add_const_right _ _ (tendsto_atBot_mono' _ ?_ tendsto_neg_atTop_atBot)
-      ).const_mul_atBot hA
-    filter_upwards [eventually_ge_atTop 0] with x hx
-    linarith [Real.quadratic_le_exp_of_nonneg hx, sq_nonneg (x - 1)]
+    refine (tendsto_atBot_add_const_right _ _ (tendsto_atBot_mono (fun x => ?_)
+      tendsto_neg_atTop_atBot)).const_mul_atBot hA
+    linarith [Real.two_mul_le_exp (x := x)]
   have hlim := (Real.tendsto_exp_atBot.comp hphase).mul
     ((tendsto_atTop_add_const_right _ (-c) hx).inv_tendsto_atTop.add_const
       (∑ k ∈ range n, M / ‖cexp α‖ ^ (k + 1)))
@@ -377,7 +370,7 @@ private theorem tendsto_remainder_atTop (l : ℝ) (n : ℕ) (hα : |α.im| < π 
     rw [norm_div, norm_pow]
     gcongr
     refine (hM k (mem_range.1 hk).le _ ?_).1
-    rw [← ofReal_exp, norm_ofReal_sub_one]
+    rw [← ofReal_exp, norm_ofReal_sub_one_eq_abs]
     exact (by linarith [Real.add_one_le_exp x] : 1 ≤ Real.exp x - 1).trans (le_abs_self _)
   have h := norm_remainder_le (l := l) (le_max_right _ _) (le_max_left _ _) (by simpa using hα)
     (hxc.trans_eq (hre x).symm) hS
@@ -476,18 +469,20 @@ private theorem re_exp_mul_phase {σ ψ : ℝ} (hσ : σ = 1 ∨ σ = -1) (hα :
   rcases hσ with rfl | rfl <;>
     simp [mul_re, exp_re, exp_im, norm_exp, hα] <;> ring
 
+private theorem im_add_vertical {σ ψ : ℝ} (hα : α.im = σ * ψ) (x y : ℝ) :
+    (α + (x + y * (-σ * I))).im = σ * (ψ - y) := by
+  simp [hα]
+  ring
+
 private theorem re_exp_add_vertical {σ ψ : ℝ} (hσ : σ = 1 ∨ σ = -1) (hα : α.im = σ * ψ)
     (x y : ℝ) :
     (cexp (α + (x + y * (-σ * I)))).re = ‖cexp α‖ * (Real.exp x * Real.cos (ψ - y)) := by
-  have him : (α + (x + y * (-σ * I))).im = σ * (ψ - y) := by
-    simp [hα]
-    ring
   have hcos : Real.cos (σ * (ψ - y)) = Real.cos (ψ - y) := by
     rcases hσ with rfl | rfl
     · rw [one_mul]
     · rw [neg_one_mul, Real.cos_neg]
   have hre : (α + (x + y * (-σ * I))).re = α.re + x := by simp
-  rw [exp_re, him, hcos, hre, norm_exp, Real.exp_add, mul_assoc]
+  rw [exp_re, im_add_vertical hα, hcos, hre, norm_exp, Real.exp_add, mul_assoc]
 
 private theorem re_exp_eq {σ ψ : ℝ} (hσ : σ = 1 ∨ σ = -1) (hα : α.im = σ * ψ) :
     (cexp α).re = ‖cexp α‖ * Real.cos ψ := by
@@ -495,10 +490,7 @@ private theorem re_exp_eq {σ ψ : ℝ} (hσ : σ = 1 ∨ σ = -1) (hα : α.im 
 
 private theorem abs_im_add_vertical_lt {σ ψ : ℝ} (hσ : σ = 1 ∨ σ = -1) (hα : α.im = σ * ψ)
     {x y : ℝ} (h : |ψ - y| < π / 2) : |(α + (x + y * (-σ * I))).im| < π / 2 := by
-  have him : (α + (x + y * (-σ * I))).im = σ * (ψ - y) := by
-    simp [hα]
-    ring
-  rw [him, abs_mul, (abs_eq zero_le_one).2 hσ, one_mul]
+  rw [im_add_vertical hα, abs_mul, (abs_eq zero_le_one).2 hσ, one_mul]
   exact h
 
 private theorem norm_sum_ratioCoeff_le {v : ℂ} {M : ℝ} (hα : 1 ≤ ‖cexp α‖)
@@ -652,7 +644,7 @@ private theorem norm_remainder_log_sub_ofReal_le {η x₀ M : ℝ} (hl : 0 < l) 
     linarith [Real.add_one_le_exp x, hx.1]
   · have h := hM (Real.exp x) ?_
     · rwa [norm_ratioCoeff_ofReal] at h
-    · rw [norm_ofReal_sub_one]
+    · rw [norm_ofReal_sub_one_eq_abs]
       exact (sub_le_sub_right (Real.exp_le_exp.2 hx.1) 1).trans (le_abs_self _)
   · rw [Real.exp_log hl, sub_self, mul_zero, Real.exp_zero]
     calc _ = M / ‖cexp α‖ ^ n * ((1 - Real.exp ((cexp α).re *
@@ -728,6 +720,9 @@ private def verticalPhase (l ψ y : ℝ) : ℝ :=
   Real.cos ψ * (Real.log l - l * Real.cos y - (Real.log l - l)) +
     Real.sin ψ * (y - l * Real.sin y)
 
+private theorem verticalPhase_zero (l ψ : ℝ) : verticalPhase l ψ 0 = 0 := by
+  simp [verticalPhase]
+
 private theorem hasDerivAt_verticalPhase (l ψ y : ℝ) : HasDerivAt (verticalPhase l ψ)
     (Real.cos ψ * (l * Real.sin y) + Real.sin ψ * (1 - l * Real.cos y)) y := by
   refine ((((((Real.hasDerivAt_cos y).const_mul l).const_sub (Real.log l)).sub_const
@@ -760,8 +755,7 @@ private theorem verticalPhase_le {ψ y₁ : ℝ} (hl : 1 < l) (hy₁0 : 0 ≤ y�
     (fun y hy => (hasDerivAt_verticalPhase l ψ y).deriv ▸
       deriv_verticalPhase_le hl hy₁ hly₁ hcos hsin (interior_subset hy))
     0 ⟨le_rfl, hy₁0⟩ y₁ ⟨hy₁0, le_rfl⟩ hy₁0
-  have h0 : verticalPhase l ψ 0 = 0 := by simp [verticalPhase]
-  linarith
+  linarith [verticalPhase_zero l ψ]
 
 /-- The increment of the remainder along the segment, for `ph a` close to `±π/2`. -/
 private theorem norm_remainder_vertical_sub_log_le {σ ψ y₁ M : ℝ} (hσ : σ = 1 ∨ σ = -1)
@@ -778,8 +772,7 @@ private theorem norm_remainder_vertical_sub_log_le {σ ψ y₁ M : ℝ} (hσ : �
   have h := norm_remainder_vertical_sub_le (l := l) (α := α) hσ (Real.log_pos hl) hy₁0 hM
     (fun y => ((((hasDerivAt_verticalPhase l ψ y).const_mul r).exp.const_mul
       (M / r ^ n / (r * ν))).neg)) fun y hy => ?_
-  · have h0 : verticalPhase l ψ 0 = 0 := by simp [verticalPhase]
-    simp only [Pi.neg_apply, h0, mul_zero, Real.exp_zero, mul_one] at h
+  · simp only [Pi.neg_apply, verticalPhase_zero, mul_zero, Real.exp_zero, mul_one] at h
     refine h.trans ?_
     have h' : 0 ≤ M / r ^ n / (r * ν) * Real.exp (r * verticalPhase l ψ y₁) := by positivity
     calc _ ≤ M / r ^ n / (r * ν) := by linarith
