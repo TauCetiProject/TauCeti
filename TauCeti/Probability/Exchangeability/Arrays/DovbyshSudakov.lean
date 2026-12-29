@@ -15,13 +15,14 @@ import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Function.Lp.AverageProduct
 import TauCeti.MeasureTheory.Function.Lp.Curry.StronglyMeasurable
 import TauCeti.MeasureTheory.Function.Lp.Kernel
+import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.MeasurableSpace.Embedding
+import TauCeti.MeasureTheory.Measure.AEMeasurable
 import TauCeti.MeasureTheory.Measure.Measurability
+import TauCeti.MeasureTheory.Measure.Prod
 import TauCeti.Probability.Exchangeability.Arrays.AldousHoover.RowLaw
-import TauCeti.Probability.Exchangeability.Arrays.Gram
 import TauCeti.Probability.Kernel.ProbabilityMeasure
-import TauCeti.Probability.ProductMeasure.Integral
-import TauCeti.Probability.ProductMeasure.Prod
+import TauCeti.Probability.Process.Array.Gram
 import TauCeti.Probability.RandomField.GaussianField.Measurability
 
 /-!
@@ -92,14 +93,6 @@ namespace Probability
 
 /-! ### Second moments of a coded row -/
 
-/-- The second moments of the coordinates of a law on `ℕ → ℝ`. -/
-private noncomputable def secondMoment (P : ProbabilityMeasure (ℕ → ℝ)) (p : ℕ × ℕ) : ℝ :=
-  ∫ x, x p.1 * x p.2 ∂(P : Measure (ℕ → ℝ))
-
-private theorem measurable_secondMoment : Measurable secondMoment :=
-  Measurable.of_eval fun p ↦ (StronglyMeasurable.integral_probabilityMeasure
-    (by fun_prop : Measurable fun x : ℕ → ℝ ↦ x p.1 * x p.2).stronglyMeasurable).measurable
-
 /-- A jointly exchangeable positive semidefinite array is the array of second moments of a coded
 row, whose coordinates are square integrable. -/
 private theorem exists_map_secondMoment_eq {ρ : Measure (ℕ × ℕ → ℝ)} [IsProbabilityMeasure ρ]
@@ -107,7 +100,7 @@ private theorem exists_map_secondMoment_eq {ρ : Measure (ℕ × ℕ → ℝ)} [
     (hpsd : ∀ᵐ r ∂ρ, (Matrix.of fun i j ↦ r (i, j)).PosSemidef) :
     ∃ F : I × I × I × I → ℝ, Measurable F ∧
       ((volume : Measure I).prod (Measure.infinitePi fun _ : ℕ ↦ (volume : Measure I))).map
-        (fun z ↦ secondMoment (AldousHoover.separateRowLaw F z)) = ρ ∧
+        (fun z p ↦ ∫ x, x p.1 * x p.2 ∂(AldousHoover.separateRowLaw F z : Measure (ℕ → ℝ))) = ρ ∧
       ∀ᵐ z ∂(volume : Measure I).prod (Measure.infinitePi fun _ : ℕ ↦ (volume : Measure I)),
         ∀ l, MemLp (fun x : ℕ → ℝ ↦ x l) 2
           (AldousHoover.separateRowLaw F z : Measure (ℕ → ℝ)) := by
@@ -141,13 +134,14 @@ private theorem exists_map_secondMoment_eq {ρ : Measure (ℕ × ℕ → ℝ)} [
       _ = (ρ.map (pairReindex τ τ)).map γ := (Measure.map_map hγ (by fun_prop)).symm
       _ = ρ.map γ := by rw [hexch.map_pairReindex]
   refine ⟨F, hF, ?_, ?_⟩
-  · refine (Measure.map_map measurable_secondMoment
+  · have hM := TauCeti.MeasureTheory.measurable_integral_mul_eval (ι := ℕ) (𝕜 := ℝ)
+    refine (Measure.map_map hM
       (AldousHoover.measurable_separateRowLaw hF)).symm.trans ?_
-    rw [hFγ, Measure.map_map measurable_secondMoment hγ]
+    rw [hFγ, Measure.map_map hM hγ]
     refine (Measure.map_congr ?_).trans Measure.map_id
     filter_upwards [hpsd] with r hr
     funext p
-    simpa [secondMoment] using (hlaw hr).integral_eval_mul_eval p.1 p.2
+    simpa using (hlaw hr).integral_eval_mul_eval p.1 p.2
   · have hmeas : MeasurableSet {P : ProbabilityMeasure (ℕ → ℝ) |
         ∀ l, MemLp (fun x : ℕ → ℝ ↦ x l) 2 (P : Measure (ℕ → ℝ))} := by
       simpa only [samplingKernel_apply] using measurableSet_setOf_forall_memLp_kernel
@@ -159,40 +153,6 @@ private theorem exists_map_secondMoment_eq {ρ : Measure (ℕ × ℕ → ℝ)} [
       exact hpsd.mono fun r hr l ↦ (hlaw hr).memLp_eval l ENNReal.ofNat_ne_top
     rwa [← hFγ, ae_map_iff (AldousHoover.measurable_separateRowLaw hF).aemeasurable
       hmeas] at h
-
-/-- The second moments of a coded row. Two coordinates are conditionally independent given the row
-variable, so off the diagonal the cell variables can be integrated out first. -/
-private theorem secondMoment_separateRowLaw {F : I × I × I × I → ℝ} (hF : Measurable F) {w : I}
-    {v : ℕ → I} (h : ∀ l, MemLp (fun x : ℕ → ℝ ↦ x l) 2
-      (AldousHoover.separateRowLaw F (w, v) : Measure (ℕ → ℝ))) (p : ℕ × ℕ) :
-    (∀ l, MemLp (fun y : I × I ↦ F (w, y.1, v l, y.2)) 2 volume) ∧
-      secondMoment (AldousHoover.separateRowLaw F (w, v)) p =
-        if p.1 = p.2 then ∫ y : I × I, F (w, y.1, v p.1, y.2) ^ 2
-        else ∫ s, (∫ x, F (w, s, v p.1, x)) * ∫ x, F (w, s, v p.2, x) := by
-  have hf (l : ℕ) : Measurable fun y : I × I ↦ F (w, y.1, v l, y.2) := hF.comp (by fun_prop)
-  have hrow : Measurable fun (r : I × (ℕ → I)) j ↦ F (w, r.1, v j, r.2 j) :=
-    Measurable.of_eval fun j ↦ hF.comp (by fun_prop)
-  have hmem (l : ℕ) : MemLp (fun y : I × I ↦ F (w, y.1, v l, y.2)) 2 volume := by
-    have hl := h l
-    rw [AldousHoover.separateRowLaw_toMeasure,
-      memLp_map_measure_iff (measurable_pi_apply l).aestronglyMeasurable hrow.aemeasurable] at hl
-    have hpres := measurePreserving_prodMk_eval_infinitePi (μ := (volume : Measure I))
-      (fun _ : ℕ ↦ (volume : Measure I)) l
-    rw [Measure.volume_eq_prod, ← hpres.map_eq,
-      memLp_map_measure_iff (hf l).aestronglyMeasurable (by fun_prop)]
-    simpa only [Function.comp_def] using hl
-  refine ⟨hmem, ?_⟩
-  rw [secondMoment, AldousHoover.separateRowLaw_toMeasure, integral_map hrow.aemeasurable
-    ((measurable_pi_apply p.1).fun_mul (measurable_pi_apply p.2)).aestronglyMeasurable]
-  split_ifs with hp
-  · have hmap := integral_map (μ := (volume : Measure I).prod (Measure.infinitePi fun _ : ℕ ↦
-        (volume : Measure I))) (φ := fun r ↦ (r.1, r.2 p.1)) (by fun_prop)
-      ((hf p.1).pow_const 2).aestronglyMeasurable
-    rw [(measurePreserving_prodMk_eval_infinitePi _ p.1).map_eq] at hmap
-    rw [Measure.volume_eq_prod, hmap]
-    simp only [← hp, sq]
-  · exact integral_mul_eval_prod_infinitePi_of_ne (P := fun _ : ℕ ↦ (volume : Measure I)) hp
-      (hmem p.1) (hmem p.2)
 
 /-! ### The representation -/
 
@@ -241,26 +201,26 @@ theorem exists_measurable_map_gram_eq (hH : ¬ FiniteDimensional ℝ H)
   refine Measure.map_congr ?_
   filter_upwards [hF₂] with ⟨w, v⟩ hz
   funext p
-  obtain ⟨hmem, hM⟩ := secondMoment_separateRowLaw hF hz p
-  have hinner (k l : ℕ) : ⟪Φ (w, v k), Φ (w, v l)⟫_ℝ = ∫ s, h ((w, v k), s) * h ((w, v l), s) := by
-    rw [U.inner_map_map, curryLp_of_memLp (hfh (hmem k)), curryLp_of_memLp (hfh (hmem l)),
-      L2.toLp_inner_of_ae_eq _ (MemLp.coeFn_toLp _)]
-    simp only [Real.inner_apply]
-  rw [hM]
+  have hmem (l : ℕ) : MemLp (f (w, v l)) 2 ((volume : Measure I).prod volume) :=
+    (AldousHoover.memLp_eval_separateRowLaw_iff hF (w, v) l).1 (hz l)
   split_ifs with hp
   · -- `a` is nonnegative because averaging over the cell variable contracts the `L²` norm.
-    have hsq : ∫ y, f (w, v p.1) y ^ 2 = ‖(hmem p.1).toLp _‖ ^ 2 := by
-      rw [← real_inner_self_eq_norm_sq, L2.toLp_inner_of_ae_eq _ (MemLp.coeFn_toLp _)]
-      simp only [f, sq, Real.inner_apply]
+    have hsq : ‖(hmem p.1).toLp _‖ ^ 2 = ∫ y, f (w, v p.1) y ^ 2 := by
+      have h := (hmem p.1).norm_toLp_sq
+      simp only [Real.norm_eq_abs, sq_abs] at h
+      exact h
     have hle : ‖Φ (w, v p.1)‖ ≤ ‖(hmem p.1).toLp _‖ := by
-      rw [U.norm_map, curryLp_of_memLp (hfh (hmem p.1)), Lp.norm_toLp, Lp.norm_toLp]
-      exact ENNReal.toReal_mono (hmem p.1).eLpNorm_ne_top
-        (eLpNorm_integral_prod_left_le one_le_two (f (w, v p.1)))
+      rw [U.norm_map, curryLp_of_memLp (hfh (hmem p.1))]
+      simpa only [Lp.averageProduct_toLp] using Lp.norm_averageProduct_le ℝ ((hmem p.1).toLp _)
     have ha₀ : 0 ≤ (∫ y, f (w, v p.1) y ^ 2) - ‖Φ (w, v p.1)‖ ^ 2 := by
-      rw [hsq, sub_nonneg]
+      rw [← hsq, sub_nonneg]
       gcongr
-    rw [← hp, real_inner_self_eq_norm_sq, Real.coe_toNNReal _ ha₀, add_sub_cancel]
-  · rw [add_zero, hinner]
+    rw [← hp, AldousHoover.integral_mul_self_eval_separateRowLaw hF, real_inner_self_eq_norm_sq,
+      Real.coe_toNNReal _ ha₀, add_sub_cancel]
+  · rw [add_zero, AldousHoover.integral_mul_eval_separateRowLaw_of_ne hF (w, v) hp (hmem p.1)
+        (hmem p.2), U.inner_map_map, curryLp_of_memLp (hfh (hmem p.1)),
+      curryLp_of_memLp (hfh (hmem p.2)), L2.toLp_inner_of_ae_eq _ (MemLp.coeFn_toLp _)]
+    simp only [Real.inner_apply, h, f]
 
 /-- **The Dovbysh–Sudakov representation.** If `ρ` is the law of a jointly exchangeable array that
 is almost surely positive semidefinite, there is a Markov kernel `η` from the unit interval to
@@ -281,19 +241,17 @@ theorem exists_isMarkovKernel_eq_bind_map_gram (ρ : Measure (ℕ × ℕ → ℝ
   refine ⟨⟨fun w ↦ (volume : Measure I).map fun v ↦ (Φ (w, v), a (w, v)),
     TauCeti.MeasureTheory.measurable_map_of_measurable_uncurry hΦa⟩,
     ⟨fun w ↦ by dsimp; infer_instance⟩, ?_⟩
-  have hm : Measurable fun (z : I × (ℕ → I)) (p : ℕ × ℕ) ↦
-      ⟪Φ (z.1, z.2 p.1), Φ (z.1, z.2 p.2)⟫_ℝ +
-        if p.1 = p.2 then (a (z.1, z.2 p.1) : ℝ) else 0 :=
+  let G (w : I) (v : ℕ → I) (p : ℕ × ℕ) : ℝ :=
+    ⟪Φ (w, v p.1), Φ (w, v p.2)⟫_ℝ + if p.1 = p.2 then (a (w, v p.1) : ℝ) else 0
+  have hG : Measurable (Function.uncurry G) :=
     measurable_gram_add_diag.comp (f := fun (z : I × (ℕ → I)) l ↦ (Φ (z.1, z.2 l), a (z.1, z.2 l)))
       (by fun_prop)
-  rw [← hρ, Measure.prod_eq_of_sfinite,
-    Measure.map_bind Measurable.map_prodMk_left.aemeasurable hm.aemeasurable]
+  refine (hρ.symm.trans (Measure.map_uncurry_prod_eq_bind_map _ _ hG.aemeasurable)).trans ?_
   congr 1 with w : 1
   have hw : Measurable fun v ↦ (Φ (w, v), a (w, v)) := hΦa.comp measurable_prodMk_left
-  rw [Measure.map_map hm measurable_prodMk_left, Kernel.coe_mk,
-    ← Measure.infinitePi_map_pi (fun _ : ℕ ↦ (volume : Measure I)) fun _ ↦ hw,
+  rw [Kernel.coe_mk, ← Measure.infinitePi_map_pi (fun _ : ℕ ↦ (volume : Measure I)) fun _ ↦ hw,
     Measure.map_map measurable_gram_add_diag (by fun_prop)]
-  simp only [Function.comp_def]
+  simp only [Function.comp_def, G]
 
 /-- **The Dovbysh–Sudakov representation** in an infinite-dimensional real Hilbert space `H`,
 separable or not. If `ρ` is the law of a jointly exchangeable array that is almost surely positive
@@ -320,8 +278,8 @@ theorem exists_isMarkovKernel_eq_bind_map_gram_of_not_finiteDimensional
   refine ⟨η.map (Prod.map J id), Kernel.IsMarkovKernel.map _ hT.measurable, ?_⟩
   rw [hρ]
   congr 1 with t : 1
-  -- For nonseparable `H` the inner product need not be measurable on `H × H`. It is almost
-  -- everywhere measurable here, because the samples lie in the range of `J`.
+  -- For nonseparable `H` the inner product need not be measurable on `H × H`. This does not matter
+  -- here, because the samples lie in the range of the measurable embedding `J`.
   have hTs : MeasurableEmbedding (Pi.map fun _ : ℕ ↦ (Prod.map J id : ℓ²(ℕ, ℝ) × ℝ≥0 → H × ℝ≥0)) :=
     .piMap (fun _ ↦ hT) (Set.to_countable _)
   have hcomp : (fun (s : ℕ → H × ℝ≥0) (p : ℕ × ℕ) ↦
@@ -334,9 +292,7 @@ theorem exists_isMarkovKernel_eq_bind_map_gram_of_not_finiteDimensional
       (Measure.infinitePi fun _ : ℕ ↦ η t).map (Pi.map fun _ : ℕ ↦ Prod.map J id) := by
     simp only [Kernel.map_apply _ hT.measurable]
     exact (Measure.infinitePi_map_pi (fun _ : ℕ ↦ η t) fun _ ↦ hT.measurable).symm
-  rw [hmap, AEMeasurable.map_map_of_aemeasurable ?_ hTs.measurable.aemeasurable, hcomp]
-  rw [hTs.aemeasurable_map_iff, hcomp]
-  exact measurable_gram_add_diag.aemeasurable
+  rw [hmap, hTs.map_map_measure, hcomp]
 
 end Probability
 
