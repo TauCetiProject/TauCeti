@@ -5,15 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.Algebra.TopologicallyNilpotent
-public import Mathlib.Topology.Algebra.Valued.WithVal
 public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.LocallyAffinoid
 
+import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.Adic
 import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.Affinoid.Complete.Basic
 import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.Affinoid.Hom.Basic
 import TauCeti.AlgebraicGeometry.AdicSpace.Spa.StructurePresheaf.Stalk.ResidueField
-import TauCeti.Topology.Algebra.TopologicallyNilpotent.Basic
-import TauCeti.Topology.Algebra.Valued.WithVal
 
 /-!
 # Completed residue fields of pre-adic spaces
@@ -26,8 +23,8 @@ valuations, so it restricts to a map `K(f(x))⁺ →+* K(x)⁺` between the comp
 (`TauCeti.PreAdicSpace.Hom.completedValuationSubringMap`), which is bijective whenever the map of
 completed residue fields is surjective.
 
-On a locally affinoid pre-adic space `X`, any topologically nilpotent global section maps to a
-topologically nilpotent element of the valued residue field at every point
+On a locally affinoid pre-adic space `X`, any topologically nilpotent section over an open
+neighborhood `U` of `x` maps to a topologically nilpotent element of the valued residue field at `x`
 (`TauCeti.PreAdicSpace.isTopologicallyNilpotent_residue_germ`). Together with the
 valuation-theoretic continuity criterion
 `Valuation.isUniformInducing_withValMap_of_isTopologicallyNilpotent`, this yields continuity of
@@ -51,8 +48,8 @@ element of `k(x)`.
   valuations.
 * `TauCeti.PreAdicSpace.Hom.completedValuationSubringMap_bijective_of_surjective`: surjectivity on
   completed residue fields implies bijectivity on completed valuation subrings.
-* `TauCeti.PreAdicSpace.isTopologicallyNilpotent_residue_germ`: topologically nilpotent global
-  sections remain topologically nilpotent in residue fields.
+* `TauCeti.PreAdicSpace.isTopologicallyNilpotent_residue_germ`: topologically nilpotent sections on
+  open neighborhoods remain topologically nilpotent in residue fields.
 * `TauCeti.PreAdicSpace.Hom.continuous_withValMap_residueFieldMap_of_isTopologicallyNilpotent`:
   continuity of `f.residueFieldMap x` from a nonzero element mapping to a topologically nilpotent
   element.
@@ -211,14 +208,72 @@ private theorem isTopologicallyNilpotent_presentationLimit_residue
       (ValuationSpectrum.residueFieldToStalkResidueField_algebraMap P S.plus hAplus hP z b)
   rwa [hEq] at h
 
-/-- A topologically nilpotent global section of a locally affinoid pre-adic space has topologically
-nilpotent image in the valued residue field at every point. -/
+/-- Helper for `isTopologicallyNilpotent_residue_germ`: pull back a topologically nilpotent section
+over `U` to an affinoid open chart `g : Spa(A, A⁺) ⟶ X` landing inside `U`. -/
+private theorem isTopologicallyNilpotent_residue_germ_of_chart
+    {A : Type u} [CommRing A] [UniformSpace A] [IsUniformAddGroup A] [IsTopologicalRing A]
+    [CompleteSpace A] [T2Space A] [Huber.IsHuberRing A]
+    (S : Huber.Pair A) (P : Huber.PairOfDefinition A) (hP : P.ringOfDefinition ≤ S.plus)
+    (hAplus : ∀ ⦃b⦄, b ∈ S.plus → Huber.IsPowerBounded b)
+    {X : PreAdicSpace.{u}} {U : Opens X}
+    (g : ValuationSpectrum.presentationLimitPreAdicSpace P S.plus hAplus hP ⟶ X)
+    [IsOpenImmersion g] (hU : ⊤ ≤ (Opens.map g.base).obj U)
+    (z : ValuationSpectrum.presentationLimitPreAdicSpace P S.plus hAplus hP)
+    {a : (X.toPresheafedSpace.presheaf.obj (op U)).obj} (ha : IsTopologicallyNilpotent a) :
+    IsTopologicallyNilpotent (WithVal.toVal (X.valuation (g.base z)).valuation
+      (IsLocalRing.residue _
+        (X.toRingPresheafedSpace.presheaf.germ U (g.base z) (hU (Opens.mem_top z)) a))) := by
+  let Y' := ValuationSpectrum.presentationLimitPreAdicSpace P S.plus hAplus hP
+  let φTop : X.toPresheafedSpace.presheaf.obj (op U) ⟶ Y'.toPresheafedSpace.presheaf.obj (op ⊤) :=
+    g.toHom.c.app (op U) ≫ Y'.toPresheafedSpace.presheaf.map (homOfLE hU).op
+  let t : (Y'.toPresheafedSpace.presheaf.obj (op ⊤)).obj :=
+    (TopCommRingCat.isCompleteSeparated.ι.map φTop).val a
+  let b : A := (ValuationSpectrum.presentationLimitPreAdicSpaceTopIso P S.plus hAplus hP).hom.val t
+  have hb : IsTopologicallyNilpotent b :=
+    (ha.map (TopCommRingCat.isCompleteSeparated.ι.map φTop).property).map
+      (ValuationSpectrum.presentationLimitPreAdicSpaceTopIso P S.plus hAplus hP).hom.property
+  have ht : t = Y'.toRingPresheafedSpace.presheaf.map (homOfLE hU).op
+      ((toRingPresheafedSpaceHom g.toHom).c.app (op U) a) := by
+    have hmap : (TopCommRingCat.isCompleteSeparated.ι ⋙ forget₂ TopCommRingCat CommRingCat).map
+        φTop = (toRingPresheafedSpaceHom g.toHom).c.app (op U) ≫
+        Y'.toRingPresheafedSpace.presheaf.map (homOfLE hU).op := by
+      simp only [φTop, Functor.map_comp, toRingPresheafedSpaceHom, Functor.mapPresheaf_map_c,
+        Functor.mapPresheaf_obj_presheaf, Functor.comp_map]
+      rfl
+    -- `(forget₂ TopCommRingCat CommRingCat).map` preserves the underlying ring homomorphism `.val`.
+    exact (show (TopCommRingCat.isCompleteSeparated.ι.map φTop).val a =
+      ((TopCommRingCat.isCompleteSeparated.ι ⋙ forget₂ TopCommRingCat CommRingCat).map φTop) a
+      from rfl).trans (ConcreteCategory.congr_hom hmap a)
+  have := ValuationSpectrum.isLocalRing_stalk_presentationLimitPresheafInCommRingCat hAplus hP z
+  have hnilZ := isTopologicallyNilpotent_presentationLimit_residue S P hP hAplus z hb
+  have hgz : g.residueFieldMap z (IsLocalRing.residue _
+      (X.toRingPresheafedSpace.presheaf.germ U (g.base z) (hU (Opens.mem_top z)) a)) =
+      IsLocalRing.residue _ (ValuationSpectrum.presentationLimitGlobalGerm P S.plus z b) := by
+    rw [Hom.residueFieldMap_residue]
+    have h1 := RingHom.congr_fun
+      (ValuationSpectrum.presentationLimitAppTop_comp_germ P S.plus hAplus hP (𝟙 Y') z) b
+    rw [ValuationSpectrum.presentationLimitAppTop_id, PreAdicSpace.stalkMap_id] at h1
+    have h2 : (ValuationSpectrum.presentationLimitPreAdicSpaceTopIso P S.plus hAplus hP).inv b =
+        t :=
+      ValuationSpectrum.presentationLimitPreAdicSpaceTopIso_hom_inv_id_apply P S.plus hAplus hP t
+    have hres := TopCat.Presheaf.germ_res_apply Y'.toRingPresheafedSpace.presheaf
+      (homOfLE hU) z (Opens.mem_top z) ((toRingPresheafedSpaceHom g.toHom).c.app (op U) a)
+    exact congrArg (IsLocalRing.residue _)
+      ((Hom.stalkMap_germ_apply g U z (hU (Opens.mem_top z)) a).trans
+        (hres.symm.trans ((congrArg _ (ht.symm.trans h2.symm)).trans h1)))
+  exact isTopologicallyNilpotent_of_isOpenImmersion_residue g z
+    (k := IsLocalRing.residue _
+      (X.toRingPresheafedSpace.presheaf.germ U (g.base z) (hU (Opens.mem_top z)) a))
+    (hgz.symm ▸ hnilZ)
+
+/-- A topologically nilpotent section over an open neighborhood `U` of `x` in a locally affinoid
+pre-adic space has topologically nilpotent image in the valued residue field at `x`. -/
 theorem isTopologicallyNilpotent_residue_germ {X : PreAdicSpace.{u}} (hX : isLocallyAffinoid X)
-    {a : (X.toPresheafedSpace.presheaf.obj (op ⊤)).obj} (ha : IsTopologicallyNilpotent a)
-    (x : X) :
+    {U : Opens X} {x : X} (hx : x ∈ U)
+    {a : (X.toPresheafedSpace.presheaf.obj (op U)).obj} (ha : IsTopologicallyNilpotent a) :
     IsTopologicallyNilpotent (WithVal.toVal (X.valuation x).valuation
-      (IsLocalRing.residue _ (X.toRingPresheafedSpace.presheaf.germ ⊤ x (Opens.mem_top x) a))) := by
-  obtain ⟨V, hV, hxV⟩ := hX x
+      (IsLocalRing.residue _ (X.toRingPresheafedSpace.presheaf.germ U x hx a))) := by
+  obtain ⟨V, hV, hxV, hVU⟩ := Opens.isBasis_iff_nbhd.mp (isBasis_affinoidOpens hX) hx
   obtain ⟨A, _, _, _, _, _, _, _, S, P, hP, ⟨e⟩⟩ :=
     (isAffinoid_iff_exists_complete _).mp ((mem_propOpens_iff isAffinoid).mp hV)
   have hAplus : ∀ ⦃b⦄, b ∈ S.plus → Huber.IsPowerBounded b :=
@@ -232,37 +287,15 @@ theorem isTopologicallyNilpotent_residue_germ {X : PreAdicSpace.{u}} (hX : isLoc
       ConcreteCategory.congr_hom (congrArg (fun k ↦ k.base) e.hom_inv_id) ⟨x, hxV⟩
     rw [comp_base_apply, he, ofRestrict_base]
     rfl
-  let b : A := (ValuationSpectrum.presentationLimitPreAdicSpaceTopIso P S.plus hAplus hP).hom
-    (g.appTop a)
-  have hb : IsTopologicallyNilpotent b :=
-    (ha.map g.continuous_appTop).map
-      (ValuationSpectrum.presentationLimitPreAdicSpaceTopIso P S.plus hAplus hP).hom.property
-  have := ValuationSpectrum.isLocalRing_stalk_presentationLimitPresheafInCommRingCat hAplus hP z
-  have hnilZ := isTopologicallyNilpotent_presentationLimit_residue S P hP hAplus z hb
-  -- Identify the image of `a` at `z` with `b`, and reflect back along the open immersion `g`.
-  have hgz : g.residueFieldMap z
-      (IsLocalRing.residue _ (X.toRingPresheafedSpace.presheaf.germ ⊤ (g.base z)
-        (Opens.mem_top _) a)) =
-      IsLocalRing.residue _ (ValuationSpectrum.presentationLimitGlobalGerm P S.plus z b) := by
-    rw [Hom.residueFieldMap_residue]
-    have hgerm := Hom.stalkMap_germ_apply g ⊤ z (Opens.mem_top _) a
-    have h1 : (ValuationSpectrum.presentationLimitPreAdicSpace P S.plus hAplus hP
-        ).toRingPresheafedSpace.presheaf.germ ⊤ z (Opens.mem_top z)
-        ((ValuationSpectrum.presentationLimitPreAdicSpaceTopIso P S.plus hAplus hP).inv b) =
-        ValuationSpectrum.presentationLimitGlobalGerm P S.plus z b := by
-      have h := RingHom.congr_fun
-        (ValuationSpectrum.presentationLimitAppTop_comp_germ P S.plus hAplus hP (𝟙 _) z) b
-      rw [ValuationSpectrum.presentationLimitAppTop_id, PreAdicSpace.stalkMap_id] at h
-      exact h
-    have h2 : (ValuationSpectrum.presentationLimitPreAdicSpaceTopIso P S.plus hAplus hP).inv b =
-        (toRingPresheafedSpaceHom g.toHom).c.app (op ⊤) a :=
-      (ValuationSpectrum.presentationLimitPreAdicSpaceTopIso_hom_inv_id_apply P S.plus hAplus hP
-        (g.appTop a)).trans (by rw [Hom.appTop_def]; rfl)
-    exact congrArg (IsLocalRing.residue _) (hgerm.trans (h2 ▸ h1))
-  have hres := isTopologicallyNilpotent_of_isOpenImmersion_residue g z
-    (k := IsLocalRing.residue _ (X.toRingPresheafedSpace.presheaf.germ ⊤ (g.base z)
-      (Opens.mem_top _) a)) (hgz.symm ▸ hnilZ)
-  rwa [hz] at hres
+  have hU : ⊤ ≤ (Opens.map g.base).obj U := fun w _ ↦
+    hVU (by rw [comp_base_apply, ofRestrict_base]; exact (e.inv.base w).property)
+  have hres := isTopologicallyNilpotent_residue_germ_of_chart S P hP hAplus g hU z ha
+  have hgoal : ∀ (y : X) (hy : y ∈ U), g.base z = y →
+      IsTopologicallyNilpotent (WithVal.toVal (X.valuation y).valuation
+        (IsLocalRing.residue _ (X.toRingPresheafedSpace.presheaf.germ U y hy a))) := by
+    rintro _ _ rfl
+    exact hres
+  exact hgoal x hx hz
 
 /-- **Continuity of a residue-field map from a topologically nilpotent element.** If a nonzero
 element `ϖ` of `k(f(x))` maps to a topologically nilpotent element of `k(x)`, then

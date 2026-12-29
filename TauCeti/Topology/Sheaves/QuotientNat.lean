@@ -12,6 +12,7 @@ public import Mathlib.Topology.Sheaves.Functors
 public import Mathlib.Topology.Sheaves.Stalks
 public import TauCeti.RingTheory.Ideal.Maps
 
+import Mathlib.Topology.Sheaves.LocallySurjective
 import TauCeti.RingTheory.Ideal.Quotient.EquivOfEqKer
 import TauCeti.Topology.Sheaves.Stalks
 import TauCeti.Topology.Sheaves.Stalks.Support
@@ -75,16 +76,14 @@ the quotient ring carrier, matching `SheafOfModules.Submodule.quotientPresheaf`.
     (Ideal.quotientMap (Ideal.span {(m : F.obj _)}) (F.map i).hom Ideal.span_natCast_le_comap)
   map_id U := by
     apply CommRingCat.hom_ext
-    refine RingHom.ext fun x ↦ ?_
-    obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective x
-    -- `map_id` produces the `ofHom` evaluation of `quotientMap`; unfold it to `mk (F.map (𝟙 U) x)`.
-    exact congrArg (Ideal.Quotient.mk _) (by simp)
+    apply Ideal.Quotient.ringHom_ext
+    ext x
+    simp
   map_comp i j := by
     apply CommRingCat.hom_ext
-    refine RingHom.ext fun x ↦ ?_
-    obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective x
-    -- `map_comp` produces the `ofHom` evaluation of `quotientMap`; unfold it to `mk (F.map _ x)`.
-    exact congrArg (Ideal.Quotient.mk _) (by simp)
+    apply Ideal.Quotient.ringHom_ext
+    ext x
+    simp
 
 /-- The projection `F ⟶ quotientNatPresheaf F m`, given sectionwise by the quotient map. -/
 noncomputable def toQuotientNatPresheaf (F : X.Presheaf CommRingCat.{u}) (m : ℕ) :
@@ -104,12 +103,10 @@ theorem toQuotientNatPresheaf_app_apply (F : X.Presheaf CommRingCat.{u}) (m : �
 /-- The projection `F ⟶ quotientNatPresheaf F m` is surjective on every stalk. -/
 theorem stalkFunctor_map_toQuotientNatPresheaf_surjective
     (F : X.Presheaf CommRingCat.{u}) (m : ℕ) (x : X) :
-    Function.Surjective ((stalkFunctor CommRingCat.{u} x).map (toQuotientNatPresheaf F m)) := by
-  intro t
-  obtain ⟨U, hx, q, rfl⟩ := (quotientNatPresheaf F m).exists_germ_eq t
-  obtain ⟨s, rfl⟩ := Ideal.Quotient.mk_surjective q
-  refine ⟨F.germ U x hx s, ?_⟩
-  exact stalkFunctor_map_germ_apply U x hx (toQuotientNatPresheaf F m) s
+    Function.Surjective ((stalkFunctor CommRingCat.{u} x).map (toQuotientNatPresheaf F m)) :=
+  (TopCat.Presheaf.locally_surjective_iff_surjective_on_stalks _).mp
+    (CategoryTheory.Presheaf.isLocallySurjective_of_surjective _ _
+      (fun _ ↦ Ideal.Quotient.mk_surjective)) x
 
 /-- The kernel on the stalk at `x` of `F ⟶ quotientNatPresheaf F m` is the principal ideal `(m)`. -/
 theorem ker_stalkFunctor_map_toQuotientNatPresheaf
@@ -167,8 +164,8 @@ noncomputable def quotientNatPresheafLift
       ((Ideal.span_singleton_le_iff_mem (RingHom.ker (ψ.app U).hom)).mpr (hψ U)))
   naturality _ _ i := by
     apply CommRingCat.hom_ext
-    refine RingHom.ext fun x ↦ ?_
-    obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective x
+    apply Ideal.Quotient.ringHom_ext
+    ext x
     exact ψ.naturality_apply i x
 
 /-- `quotientNatPresheafLift` factors the given morphism through `toQuotientNatPresheaf`. -/
@@ -187,8 +184,8 @@ theorem quotientNatPresheaf_hom_ext
     {α β : quotientNatPresheaf F m ⟶ G}
     (h : toQuotientNatPresheaf F m ≫ α = toQuotientNatPresheaf F m ≫ β) :
     α = β := by
-  refine NatTrans.ext (funext fun U ↦ CommRingCat.hom_ext (RingHom.ext fun q ↦ ?_))
-  obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective q
+  refine NatTrans.ext (funext fun U ↦
+    CommRingCat.hom_ext (Ideal.Quotient.ringHom_ext (RingHom.ext fun x ↦ ?_)))
   exact ConcreteCategory.congr_hom (NatTrans.congr_app h U) x
 
 /-- The quotient sheaf `F ⧸ m`, defined as the sheafification of `U ↦ F(U) ⧸ (m)`. -/
@@ -248,8 +245,8 @@ noncomputable def quotientNatPresheafMap {F : Y.Presheaf CommRingCat.{u}}
       Ideal.span_natCast_le_comap)
   naturality _ _ i := by
     apply CommRingCat.hom_ext
-    refine RingHom.ext fun x ↦ ?_
-    obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective x
+    apply Ideal.Quotient.ringHom_ext
+    ext x
     exact congrArg (Ideal.Quotient.mk _) (φ.naturality_apply i x)
 
 /-- `quotientNatPresheafMap` commutes with the quotient projections. -/

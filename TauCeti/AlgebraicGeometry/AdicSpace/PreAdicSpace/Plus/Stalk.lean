@@ -107,10 +107,9 @@ theorem stalkFunctor_map_plusPresheafι_injective :
 /-- The canonical isomorphism between the stalk of the presheaf `𝒪_X⁺` at `x` and the subring
 `plusStalk X x` of `𝒪_{X,x}`. -/
 noncomputable def plusStalkEquiv : X.plusPresheaf.stalk x ≃+* X.plusStalk x :=
-  (RingEquiv.ofBijective
-    (((TopCat.Presheaf.stalkFunctor CommRingCat.{u} x).map X.plusPresheafι).hom.rangeRestrict)
-    ⟨fun _ _ h ↦ X.stalkFunctor_map_plusPresheafι_injective x (congrArg Subtype.val h),
-      RingHom.rangeRestrict_surjective _⟩).trans
+  (RingEquiv.ofLeftInverse
+    (f := ((TopCat.Presheaf.stalkFunctor CommRingCat.{u} x).map X.plusPresheafι).hom)
+    (Function.leftInverse_invFun (X.stalkFunctor_map_plusPresheafι_injective x))).trans
     (RingEquiv.subringCongr (X.plusStalk_def x).symm)
 
 /-- `plusStalkEquiv` sends a germ of `𝒪_X⁺` to its image in `𝒪_{X,x}`.

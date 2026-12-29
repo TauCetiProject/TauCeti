@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.AdicSpace.Padic.Basic
+public import TauCeti.AlgebraicGeometry.AdicSpace.Padic.ResidueField
 public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.Plus.Stalk
-public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.ResidueField
 public import TauCeti.Topology.Sheaves.QuotientNat
 
 import TauCeti.RingTheory.Valuation.ValuationSubring
@@ -20,9 +19,12 @@ For a pre-adic space `X` and `m : ℕ`, `TauCeti.PreAdicSpace.plusQuotientNatShe
 quotient sheaf `𝒪_X⁺ / m`. A morphism `f : X ⟶ Y` of pre-adic spaces induces a morphism of quotient
 sheaves `𝒪_Y⁺ / m ⟶ f_* (𝒪_X⁺ / m)` (`TauCeti.PreAdicSpace.Hom.plusQuotientNatSheafMap`).
 
-On a locally affinoid pre-adic space `X`, when `m` is invertible in the stalk `𝒪_{X,x}`, reduction
-modulo `m` ignores the maximal ideal of `𝒪_{X,x}` and completion does not alter `k(x)⁺ / m`, giving
-an isomorphism `(𝒪_X⁺)_x ⧸ (m) ≃+* K(x)⁺ ⧸ (m)`
+On a locally affinoid pre-adic space `X`, the composite of the integral stalk identification,
+reduction modulo the maximal ideal, and completion defines the completed residue map
+`(𝒪_X⁺)_x →+* K(x)⁺` (`TauCeti.PreAdicSpace.plusStalkCompletedResidue`). For any germ
+`ϖ ∈ (𝒪_X⁺)_x` whose image in `𝒪_{X,x}` is a unit, reduction modulo `ϖ` ignores the maximal ideal
+of `𝒪_{X,x}` and completion does not alter `k(x)⁺ / ϖ`, giving an isomorphism
+`(𝒪_X⁺)_x ⧸ (ϖ) ≃+* K(x)⁺ ⧸ (ϖ)`
 (`TauCeti.PreAdicSpace.plusStalkQuotientToCompletionEquiv`). This comparison is natural in `f`
 whenever the uncompleted residue-field map `k(f(x)) → k(x)` is continuous for the valuation
 topologies (`TauCeti.PreAdicSpace.Hom.plusStalkQuotientToCompletionEquiv_quotientMap`).
@@ -30,9 +32,10 @@ topologies (`TauCeti.PreAdicSpace.Hom.plusStalkQuotientToCompletionEquiv_quotien
 When `f` is a homeomorphism of locally affinoid pre-adic spaces over `Spa(ℚ_p, ℤ_p)` that induces a
 surjective (hence bijective, valuation-subring-preserving) map of completed residue fields
 `K(f(x)) →+* K(x)` for every `x ∈ X`, continuity of the uncompleted residue-field map
-`k(f(x)) → k(x)` follows automatically from the fact that `p` is a unit on `Y` and topologically
-nilpotent on `X`. Hence the stalk maps of `𝒪_Y⁺ / p^n ⟶ f_* (𝒪_X⁺ / p^n)` are isomorphisms, and
-since `f` is a homeomorphism, the sheaf morphism is an isomorphism
+`k(f(x)) → k(x)` follows automatically from
+`TauCeti.PreAdicSpace.Hom.continuous_withValMap_residueFieldMap_of_hom_spaPadic`. Hence the stalk
+maps of `𝒪_Y⁺ / p^n ⟶ f_* (𝒪_X⁺ / p^n)` are isomorphisms, and since `f` is a homeomorphism, the
+sheaf morphism is an isomorphism
 (`TauCeti.PreAdicSpace.Hom.isIso_plusQuotientNatSheafMap_pow_of_hom_spaPadic`).
 
 A more general version (`TauCeti.PreAdicSpace.Hom.isIso_plusQuotientNatSheafMap`) works for any
@@ -44,14 +47,16 @@ residue-field map `k(f(x)) → k(x)` is continuous for the valuation topologies 
 
 * `TauCeti.PreAdicSpace.plusQuotientNatSheaf`: the quotient sheaf `𝒪_X⁺ / m`.
 * `TauCeti.PreAdicSpace.Hom.plusQuotientNatSheafMap`: `𝒪_Y⁺ / m ⟶ f_* (𝒪_X⁺ / m)`.
-* `TauCeti.PreAdicSpace.plusStalkQuotientToCompletionEquiv`: `(𝒪_X⁺)_x ⧸ (m) ≃+* K(x)⁺ ⧸ (m)`.
+* `TauCeti.PreAdicSpace.plusStalkCompletedResidue`: the completed residue map `(𝒪_X⁺)_x →+* K(x)⁺`.
+* `TauCeti.PreAdicSpace.plusStalkQuotientToCompletionEquiv`: `(𝒪_X⁺)_x ⧸ (ϖ) ≃+* K(x)⁺ ⧸ (ϖ)`.
 
 ## Main results
 
 * `TauCeti.PreAdicSpace.Hom.plusQuotientNatSheafMap_def`: characterization via
   `TopCat.Presheaf.quotientNatSheafMap`.
-* `TauCeti.PreAdicSpace.Hom.continuous_withValMap_residueFieldMap_of_hom_spaPadic`: automatic
-  continuity of uncompleted residue-field maps over `Spa(ℚ_p, ℤ_p)`.
+* `TauCeti.PreAdicSpace.coe_plusStalkCompletedResidue` and
+  `TauCeti.PreAdicSpace.Hom.plusStalkCompletedResidue_stalkPushforward_plusPresheafMap`:
+  evaluation and naturality of `plusStalkCompletedResidue`.
 * `TauCeti.PreAdicSpace.plusStalkQuotientToCompletionEquiv_mk`: evaluation on quotient classes.
 * `TauCeti.PreAdicSpace.Hom.plusStalkQuotientToCompletionEquiv_quotientMap`: naturality of
   `plusStalkQuotientToCompletionEquiv` with respect to `completedValuationSubringMap`.
@@ -98,140 +103,140 @@ theorem Hom.plusQuotientNatSheafMap_def {X Y : PreAdicSpace.{u}} (f : X ⟶ Y) (
       TopCat.Presheaf.quotientNatSheafMap f.base f.plusPresheafMap m :=
   (rfl)
 
-/-- Applying the global-sections germ map at `x` to `(m : 𝒪_X(X))` yields `(m : 𝒪_{X,x})`.
-The ring carrier of `(X.toPresheafedSpace.presheaf.obj (op ⊤)).obj` agrees definitionally with
-`X.toRingPresheafedSpace.presheaf.obj (op ⊤)` after unfolding the forgetful functor from
-`CompleteSeparatedTopCommRingCat` to `CommRingCat`. -/
-private theorem germ_top_natCast (X : PreAdicSpace.{u}) (x : X) (m : ℕ) :
-    X.toRingPresheafedSpace.presheaf.germ ⊤ x (Opens.mem_top x)
-      (m : (X.toPresheafedSpace.presheaf.obj (op ⊤)).obj) =
-      (m : X.toRingPresheafedSpace.presheaf.stalk x) :=
-  map_natCast (X.toRingPresheafedSpace.presheaf.germ ⊤ x (Opens.mem_top x)).hom m
+/-- The canonical ring homomorphism `(𝒪_X⁺)_x →+* K(x)⁺` from the stalk of `𝒪_X⁺` at `x` to the
+valuation subring of the completed residue field `K(x)`. -/
+noncomputable def plusStalkCompletedResidue (X : PreAdicSpace.{u}) (x : X) :
+    X.plusPresheaf.stalk x →+*
+      (Valued.v : Valuation (X.valuation x).valuation.Completion _).valuationSubring :=
+  (Valued.valuationSubringToCompletion.comp
+    ((WithVal.equiv (X.valuation x).valuation).valuationSubringComap
+      (X.valuation x).valuation.valuationSubring).symm.toRingHom).comp
+    ((X.plusStalkResidue x).comp (X.plusStalkEquiv x).toRingHom)
 
-private theorem isUnit_natCast_stalk {X : PreAdicSpace.{u}} {m : ℕ}
-    (hm : IsUnit (m : (X.toPresheafedSpace.presheaf.obj (op ⊤)).obj)) (x : X) :
-    IsUnit (m : X.toRingPresheafedSpace.presheaf.stalk x) :=
-  germ_top_natCast X x m ▸
-    hm.map (X.toRingPresheafedSpace.presheaf.germ ⊤ x (Opens.mem_top x)).hom
+/-- Evaluation of `plusStalkCompletedResidue` in the completed residue field `K(x)`. -/
+theorem coe_plusStalkCompletedResidue (X : PreAdicSpace.{u}) (x : X)
+    (a : X.plusPresheaf.stalk x) :
+    ((X.plusStalkCompletedResidue x a :
+        (Valued.v : Valuation (X.valuation x).valuation.Completion _).valuationSubring) :
+      (X.valuation x).valuation.Completion) =
+      ((WithVal.toVal (X.valuation x).valuation
+        (IsLocalRing.residue _ (X.plusStalkEquiv x a).val) :
+          WithVal (X.valuation x).valuation) : (X.valuation x).valuation.Completion) := by
+  have h1 : X.plusStalkCompletedResidue x a =
+      Valued.valuationSubringToCompletion
+        (((WithVal.equiv (X.valuation x).valuation).valuationSubringComap
+          (X.valuation x).valuation.valuationSubring).symm
+          (X.plusStalkResidue x (X.plusStalkEquiv x a))) := rfl
+  -- `WithVal.equiv.symm` is `WithVal.toVal`, and `valuationSubringComap.symm` preserves underlying
+  -- elements; chain with `exact` to avoid implicit-transparency mismatch on the stalk carrier.
+  exact (congrArg Subtype.val h1).trans
+    ((Valued.coe_valuationSubringToCompletion _).trans
+      (congrArg (fun k ↦ ((WithVal.toVal (X.valuation x).valuation k :
+        WithVal (X.valuation x).valuation) : (X.valuation x).valuation.Completion))
+        (X.coe_plusStalkResidue (X.plusStalkEquiv x a))))
 
-/-- For any morphism `f : X ⟶ Y` of pre-adic spaces over `Spa(ℚ_p, ℤ_p)` with `X` locally affinoid,
-the induced residue-field map `k(f(x)) → k(x)` is continuous for the valuation topologies. -/
-theorem Hom.continuous_withValMap_residueFieldMap_of_hom_spaPadic
-    {p : ℕ} [Fact p.Prime] {X Y : PreAdicSpace.{0}} (hX : isLocallyAffinoid X)
-    (f : X ⟶ Y) (gY : Y ⟶ spaPadic p) (x : X) :
-    Continuous (WithVal.map (Y.valuation (f.base x)).valuation (X.valuation x).valuation
-      (f.residueFieldMap x)) := by
-  have hpY : IsUnit (p : IsLocalRing.ResidueField
-      (Y.toRingPresheafedSpace.presheaf.stalk (f.base x))) := by
-    have h1 := isUnit_natCast_stalk (isUnit_natCast_of_hom_spaPadic gY) (f.base x)
-    have heq := map_natCast (IsLocalRing.residue
-      (Y.toRingPresheafedSpace.presheaf.stalk (f.base x))) p
-    exact heq ▸ h1.map (IsLocalRing.residue _)
-  have hnil := isTopologicallyNilpotent_residue_germ hX
-    (isTopologicallyNilpotent_natCast_of_hom_spaPadicInt ((f ≫ gY) ≫ spaPadicToSpaPadicInt p)) x
-  have hresEq : IsLocalRing.residue _
-      (X.toRingPresheafedSpace.presheaf.germ ⊤ x (Opens.mem_top x)
-        (p : (X.toPresheafedSpace.presheaf.obj (op ⊤)).obj)) =
-      f.residueFieldMap x (p : IsLocalRing.ResidueField
-        (Y.toRingPresheafedSpace.presheaf.stalk (f.base x))) := by
-    rw [germ_top_natCast X x p, map_natCast, map_natCast]
-  exact f.continuous_withValMap_residueFieldMap_of_isTopologicallyNilpotent x hpY.ne_zero
-    (hresEq ▸ hnil)
+/-- `plusStalkCompletedResidue` is natural with respect to morphisms whose uncompleted residue-field
+map is continuous for the valuation topologies. -/
+theorem Hom.plusStalkCompletedResidue_stalkPushforward_plusPresheafMap
+    {X Y : PreAdicSpace.{u}} (f : X ⟶ Y) (x : X)
+    (hcont : Continuous (WithVal.map (Y.valuation (f.base x)).valuation
+      (X.valuation x).valuation (f.residueFieldMap x)))
+    (a : Y.plusPresheaf.stalk (f.base x)) :
+    X.plusStalkCompletedResidue x
+        (((TopCat.Presheaf.stalkFunctor CommRingCat.{u} (f.base x)).map f.plusPresheafMap ≫
+          TopCat.Presheaf.stalkPushforward CommRingCat.{u} f.base X.plusPresheaf x) a) =
+      f.completedValuationSubringMap x hcont (Y.plusStalkCompletedResidue (f.base x) a) := by
+  apply Subtype.ext
+  rw [coe_plusStalkCompletedResidue, Hom.coe_completedValuationSubringMap,
+    coe_plusStalkCompletedResidue, f.completedResidueFieldMap_coe x hcont,
+    WithVal.map_apply, WithVal.ofVal_toVal, f.residueFieldMap_residue x,
+    ← coe_plusStalkEquiv_stalkPushforward_plusPresheafMap f x a]
 
-/-- For a locally affinoid pre-adic space `X`, a point `x`, and `m : ℕ` invertible in `𝒪_{X,x}`,
-the residue map followed by completion identifies `(𝒪_X⁺)_x ⧸ (m)` with `K(x)⁺ ⧸ (m)`. -/
+/-- For a locally affinoid pre-adic space `X`, a point `x`, and a germ `ϖ ∈ (𝒪_X⁺)_x` whose image
+in `𝒪_{X,x}` is a unit, the completed residue map identifies `(𝒪_X⁺)_x ⧸ (ϖ)` with `K(x)⁺ ⧸ (ϖ)`. -/
 noncomputable def plusStalkQuotientToCompletionEquiv (X : PreAdicSpace.{u})
-    (hX : isLocallyAffinoid X) (x : X) (m : ℕ)
-    (hm : IsUnit (m : X.toRingPresheafedSpace.presheaf.stalk x)) :
-    X.plusPresheaf.stalk x ⧸ Ideal.span {(m : X.plusPresheaf.stalk x)} ≃+*
+    (hX : isLocallyAffinoid X) (x : X) (ϖ : X.plusPresheaf.stalk x)
+    (hϖ : IsUnit (X.plusStalkEquiv x ϖ).val) :
+    X.plusPresheaf.stalk x ⧸ Ideal.span {ϖ} ≃+*
       (Valued.v : Valuation (X.valuation x).valuation.Completion _).valuationSubring ⧸
-        Ideal.span {(m : (Valued.v : Valuation (X.valuation x).valuation.Completion _
-          ).valuationSubring)} :=
+        Ideal.span {X.plusStalkCompletedResidue x ϖ} :=
   let v := (X.valuation x).valuation
   let vSubW := (Valued.v : Valuation (WithVal v) _).valuationSubring
-  have hmplus : IsUnit ((m : X.plusStalk x) : X.toRingPresheafedSpace.presheaf.stalk x) := by
-    have heq : ((m : X.plusStalk x) : X.toRingPresheafedSpace.presheaf.stalk x) =
-        (m : X.toRingPresheafedSpace.presheaf.stalk x) := by push_cast; rfl
-    exact heq ▸ hm
-  have hm_ne : ((m : vSubW) : WithVal v) ≠ 0 := by
-    have h := (hm.map (IsLocalRing.residue _)).ne_zero
-    rw [map_natCast] at h
+  let ϖ' := X.plusStalkEquiv x ϖ
+  let ϖW : vSubW := ((WithVal.equiv v).valuationSubringComap v.valuationSubring).symm
+    (X.plusStalkResidue x ϖ')
+  have hϖ_ne : (ϖW : WithVal v) ≠ 0 := by
+    have h := (hϖ.map (IsLocalRing.residue _)).ne_zero
+    rw [← X.coe_plusStalkResidue ϖ'] at h
     intro h0
-    have h0' : (WithVal.equiv v).symm (m : IsLocalRing.ResidueField _) = 0 := by
-      rwa [map_natCast]
-    exact h ((WithVal.equiv v).symm.injective (by rwa [map_zero]))
-  let ePlus := Ideal.quotientEquiv (Ideal.span {(m : X.plusPresheaf.stalk x)})
-    (Ideal.span {(m : X.plusStalk x)}) (X.plusStalkEquiv x) (Ideal.map_span_natCast _ m).symm
-  let eRes := (Ideal.quotEquivOfEq (by
-        rw [pow_one] : Ideal.span {(m : X.plusStalk x)} =
-          Ideal.span {(m : X.plusStalk x) ^ 1})).trans
-      ((X.plusStalkQuotientEquiv x hX hmplus 1).trans
-        (Ideal.quotEquivOfEq (by
-          rw [pow_one, map_natCast] :
-            Ideal.span {X.plusStalkResidue x (m : X.plusStalk x) ^ 1} =
-              Ideal.span {(m : v.valuationSubring)})))
-  let eWith := Ideal.quotientEquiv (Ideal.span {(m : v.valuationSubring)})
-    (Ideal.span {(m : vSubW)}) ((WithVal.equiv v).valuationSubringComap v.valuationSubring).symm
-    (Ideal.map_span_natCast _ m).symm
-  let eComp := (Valued.valuationSubringQuotientCompletionEquiv (ϖ := (m : vSubW)) hm_ne).trans
-    (Ideal.quotEquivOfEq (by rw [map_natCast]))
-  ((ePlus.trans eRes).trans eWith).trans eComp
+    have h0' : (WithVal.equiv v).symm
+        (X.plusStalkResidue x ϖ' : IsLocalRing.ResidueField _) = 0 := h0
+    exact h ((WithVal.equiv v).symm.injective (h0'.trans (map_zero _).symm))
+  let ePlus := Ideal.quotientEquiv (Ideal.span {ϖ}) (Ideal.span {ϖ'}) (X.plusStalkEquiv x) (by
+    rw [Ideal.map_span, Set.image_singleton]; rfl)
+  let eRes := (Ideal.quotEquivOfEq (by rw [pow_one] : Ideal.span {ϖ'} = Ideal.span {ϖ' ^ 1})).trans
+    ((X.plusStalkQuotientEquiv x hX hϖ 1).trans
+      (Ideal.quotEquivOfEq (by rw [pow_one] :
+        Ideal.span {X.plusStalkResidue x ϖ' ^ 1} = Ideal.span {X.plusStalkResidue x ϖ'})))
+  let eWith := Ideal.quotientEquiv (Ideal.span {X.plusStalkResidue x ϖ'}) (Ideal.span {ϖW})
+    ((WithVal.equiv v).valuationSubringComap v.valuationSubring).symm (by
+      rw [Ideal.map_span, Set.image_singleton]; rfl)
+  ((ePlus.trans eRes).trans eWith).trans (Valued.valuationSubringQuotientCompletionEquiv hϖ_ne)
 
 /-- Evaluation of `plusStalkQuotientToCompletionEquiv` on quotient classes. -/
 theorem plusStalkQuotientToCompletionEquiv_mk (X : PreAdicSpace.{u})
-    (hX : isLocallyAffinoid X) (x : X) (m : ℕ)
-    (hm : IsUnit (m : X.toRingPresheafedSpace.presheaf.stalk x))
-    (a : X.plusPresheaf.stalk x) :
-    plusStalkQuotientToCompletionEquiv X hX x m hm (Ideal.Quotient.mk _ a) =
-      Ideal.Quotient.mk _ ⟨((WithVal.toVal (X.valuation x).valuation
-        (IsLocalRing.residue _ (X.plusStalkEquiv x a).val) :
-          WithVal (X.valuation x).valuation) : (X.valuation x).valuation.Completion),
-        (Valuation.mem_valuationSubring_iff _ _).mpr <| by
-          rw [Valued.valuedCompletion_apply, WithVal.valued_toVal]
-          exact (X.coe_plusStalkResidue (X.plusStalkEquiv x a) ▸
-            (Valuation.mem_valuationSubring_iff _ _).mp
-              (X.plusStalkResidue x (X.plusStalkEquiv x a)).property)⟩ := by
-  dsimp only [plusStalkQuotientToCompletionEquiv, RingEquiv.trans_apply]
-  rw [Ideal.quotientEquiv_mk, Ideal.quotEquivOfEq_mk, X.plusStalkQuotientEquiv_mk,
-    Ideal.quotEquivOfEq_mk]
-  erw [Ideal.quotientEquiv_mk]
-  rw [Valued.valuationSubringQuotientCompletionEquiv_mk, Ideal.quotEquivOfEq_mk]
-  refine congrArg (Ideal.Quotient.mk _) (Subtype.ext ?_)
-  rw [Valued.coe_valuationSubringToCompletion]
-  exact congrArg (fun k ↦ ((WithVal.toVal (X.valuation x).valuation k :
-    WithVal (X.valuation x).valuation) : (X.valuation x).valuation.Completion))
-    (X.coe_plusStalkResidue (X.plusStalkEquiv x a))
+    (hX : isLocallyAffinoid X) (x : X) (ϖ : X.plusPresheaf.stalk x)
+    (hϖ : IsUnit (X.plusStalkEquiv x ϖ).val) (a : X.plusPresheaf.stalk x) :
+    X.plusStalkQuotientToCompletionEquiv hX x ϖ hϖ (Ideal.Quotient.mk _ a) =
+      Ideal.Quotient.mk _ (X.plusStalkCompletedResidue x a) := by
+  unfold plusStalkQuotientToCompletionEquiv
+  -- `Ideal.quotientEquiv_mk` and `Ideal.quotEquivOfEq_mk` are definitional; rewrite only
+  -- `plusStalkQuotientEquiv_mk` and `valuationSubringQuotientCompletionEquiv_mk`.
+  exact (congrArg _ (congrArg _ (congrArg _
+      (X.plusStalkQuotientEquiv_mk hX hϖ 1 (X.plusStalkEquiv x a))))).trans
+    (Valued.valuationSubringQuotientCompletionEquiv_mk _ _)
 
-/-- Under `plusStalkQuotientToCompletionEquiv`, the stalk map of `f.plusPresheafMap` modulo `m`
-corresponds to the quotient map induced by `f.completedValuationSubringMap`. -/
+/-- Under `plusStalkQuotientToCompletionEquiv`, the stalk map of `f.plusPresheafMap` sending `ϖY`
+to `ϖX` corresponds to the quotient map induced by `f.completedValuationSubringMap`. -/
 theorem Hom.plusStalkQuotientToCompletionEquiv_quotientMap {X Y : PreAdicSpace.{u}}
-    (hX : isLocallyAffinoid X) (hY : isLocallyAffinoid Y) (f : X ⟶ Y) (m : ℕ) (x : X)
-    (hm : IsUnit (m : Y.toRingPresheafedSpace.presheaf.stalk (f.base x)))
+    (hX : isLocallyAffinoid X) (hY : isLocallyAffinoid Y) (f : X ⟶ Y) (x : X)
+    (ϖY : Y.plusPresheaf.stalk (f.base x)) (ϖX : X.plusPresheaf.stalk x)
+    (hϖeq : ((TopCat.Presheaf.stalkFunctor CommRingCat.{u} (f.base x)).map f.plusPresheafMap ≫
+      TopCat.Presheaf.stalkPushforward CommRingCat.{u} f.base X.plusPresheaf x) ϖY = ϖX)
+    (hϖY : IsUnit (Y.plusStalkEquiv (f.base x) ϖY).val)
     (hcont : Continuous (WithVal.map (Y.valuation (f.base x)).valuation
       (X.valuation x).valuation (f.residueFieldMap x)))
-    (q : Y.plusPresheaf.stalk (f.base x) ⧸
-      Ideal.span {(m : Y.plusPresheaf.stalk (f.base x))}) :
-    X.plusStalkQuotientToCompletionEquiv hX x m
-        (by simpa only [map_natCast] using hm.map (f.stalkMap x).hom)
-        (Ideal.quotientMap (Ideal.span {(m : X.plusPresheaf.stalk x)})
+    (q : Y.plusPresheaf.stalk (f.base x) ⧸ Ideal.span {ϖY}) :
+    X.plusStalkQuotientToCompletionEquiv hX x ϖX
+        (by
+          rw [← hϖeq, coe_plusStalkEquiv_stalkPushforward_plusPresheafMap]
+          exact hϖY.map (f.stalkMap x).hom)
+        (Ideal.quotientMap (Ideal.span {ϖX})
           ((TopCat.Presheaf.stalkFunctor CommRingCat.{u} (f.base x)).map f.plusPresheafMap ≫
             TopCat.Presheaf.stalkPushforward CommRingCat.{u} f.base X.plusPresheaf x).hom
-          Ideal.span_natCast_le_comap q) =
-      Ideal.quotientMap
-        (Ideal.span {(m : (Valued.v : Valuation (X.valuation x).valuation.Completion _
-          ).valuationSubring)})
-        (f.completedValuationSubringMap x hcont) Ideal.span_natCast_le_comap
-        (Y.plusStalkQuotientToCompletionEquiv hY (f.base x) m hm q) := by
+          (Ideal.span_singleton_le_iff_mem _ |>.mpr (by
+            rw [Ideal.mem_comap]
+            change ((TopCat.Presheaf.stalkFunctor CommRingCat.{u} (f.base x)).map
+                f.plusPresheafMap ≫
+              TopCat.Presheaf.stalkPushforward CommRingCat.{u} f.base X.plusPresheaf x) ϖY ∈
+              Ideal.span {ϖX}
+            rw [hϖeq]
+            exact Ideal.subset_span (Set.mem_singleton _))) q) =
+      Ideal.quotientMap (Ideal.span {X.plusStalkCompletedResidue x ϖX})
+        (f.completedValuationSubringMap x hcont)
+        (Ideal.span_singleton_le_iff_mem _ |>.mpr (by
+          rw [Ideal.mem_comap,
+            ← f.plusStalkCompletedResidue_stalkPushforward_plusPresheafMap x hcont ϖY, hϖeq]
+          exact Ideal.subset_span (Set.mem_singleton _)))
+        (Y.plusStalkQuotientToCompletionEquiv hY (f.base x) ϖY hϖY q) := by
   obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective q
   -- `(stalkFunctor _ _).obj` and `.stalk` agree definitionally, so `rw` at implicit
   -- transparency cannot match `Ideal.quotientMap_mk` directly.
   erw [Ideal.quotientMap_mk]
   rw [plusStalkQuotientToCompletionEquiv_mk, plusStalkQuotientToCompletionEquiv_mk,
     Ideal.quotientMap_mk]
-  refine congrArg (Ideal.Quotient.mk _) (Subtype.ext ?_)
-  rw [Hom.coe_completedValuationSubringMap, f.completedResidueFieldMap_coe x hcont,
-    WithVal.map_apply, WithVal.ofVal_toVal, f.residueFieldMap_residue x,
-    ← coe_plusStalkEquiv_stalkPushforward_plusPresheafMap f x a]
+  exact congrArg (Ideal.Quotient.mk _)
+    (f.plusStalkCompletedResidue_stalkPushforward_plusPresheafMap x hcont a)
 
 /-- For a morphism `f : X ⟶ Y` of locally affinoid pre-adic spaces, if `m` is invertible in
 `𝒪_{Y, f(x)}`, the uncompleted residue-field map `k(f(x)) → k(x)` is continuous for the valuation
@@ -248,22 +253,30 @@ private theorem Hom.bijective_quotientMap_plusStalk {X Y : PreAdicSpace.{u}}
         ((TopCat.Presheaf.stalkFunctor CommRingCat.{u} (f.base x)).map f.plusPresheafMap ≫
           TopCat.Presheaf.stalkPushforward CommRingCat.{u} f.base X.plusPresheaf x).hom
         Ideal.span_natCast_le_comap) := by
-  have hmX : IsUnit (m : X.toRingPresheafedSpace.presheaf.stalk x) := by
-    simpa only [map_natCast] using hm.map (f.stalkMap x).hom
-  let eKY := plusStalkQuotientToCompletionEquiv Y hY (f.base x) m hm
-  let eKX := plusStalkQuotientToCompletionEquiv X hX x m hmX
+  have hmY : IsUnit (Y.plusStalkEquiv (f.base x) (m : Y.plusPresheaf.stalk (f.base x))).val := by
+    simpa only [map_natCast, OneMemClass.coe_eq_one, Nat.cast_eq_one, SubringClass.coe_natCast]
+      using hm
+  have hmeq : ((TopCat.Presheaf.stalkFunctor CommRingCat.{u} (f.base x)).map f.plusPresheafMap ≫
+      TopCat.Presheaf.stalkPushforward CommRingCat.{u} f.base X.plusPresheaf x)
+      (m : Y.plusPresheaf.stalk (f.base x)) = (m : X.plusPresheaf.stalk x) := map_natCast _ m
+  let eKY := Y.plusStalkQuotientToCompletionEquiv hY (f.base x) (m : _) hmY
+  let eKX := X.plusStalkQuotientToCompletionEquiv hX x (m : _) (by
+    rw [← hmeq, coe_plusStalkEquiv_stalkPushforward_plusPresheafMap]
+    exact hmY.map (f.stalkMap x).hom)
   let eK := Ideal.quotientEquiv
-    (Ideal.span {(m : (Valued.v : Valuation (Y.valuation (f.base x)).valuation.Completion _
-      ).valuationSubring)})
-    (Ideal.span {(m : (Valued.v : Valuation (X.valuation x).valuation.Completion _
-      ).valuationSubring)})
+    (Ideal.span {Y.plusStalkCompletedResidue (f.base x) (m : _)})
+    (Ideal.span {X.plusStalkCompletedResidue x (m : _)})
     (RingEquiv.ofBijective _ (f.completedValuationSubringMap_bijective_of_surjective x hcont hsurj))
-    (Ideal.map_span_natCast _ m).symm
+    (by
+      rw [Ideal.map_span, Set.image_singleton]
+      exact (congrArg (fun z ↦ Ideal.span {z})
+        ((f.plusStalkCompletedResidue_stalkPushforward_plusPresheafMap x hcont (m : _)).symm.trans
+          (congrArg (X.plusStalkCompletedResidue x) hmeq))).symm)
   have hcomp : (eKX ∘ Ideal.quotientMap (Ideal.span {(m : X.plusPresheaf.stalk x)})
       ((TopCat.Presheaf.stalkFunctor CommRingCat.{u} (f.base x)).map f.plusPresheafMap ≫
         TopCat.Presheaf.stalkPushforward CommRingCat.{u} f.base X.plusPresheaf x).hom
       Ideal.span_natCast_le_comap) = eK ∘ eKY :=
-    funext (f.plusStalkQuotientToCompletionEquiv_quotientMap hX hY m x hm hcont)
+    funext (f.plusStalkQuotientToCompletionEquiv_quotientMap hX hY x (m : _) (m : _) hmeq hmY hcont)
   have hbij : Function.Bijective
       (eKX ∘ Ideal.quotientMap (Ideal.span {(m : X.plusPresheaf.stalk x)})
         ((TopCat.Presheaf.stalkFunctor CommRingCat.{u} (f.base x)).map f.plusPresheafMap ≫
@@ -309,8 +322,13 @@ theorem Hom.isIso_plusQuotientNatSheafMap_pow_of_hom_spaPadic
     IsIso (f.plusQuotientNatSheafMap (p ^ n)) :=
   f.isIso_plusQuotientNatSheafMap hX hY hf (p ^ n)
     (fun x ↦ by
+      have hp : IsUnit (p : Y.toRingPresheafedSpace.presheaf.stalk (f.base x)) :=
+        map_natCast (Y.toRingPresheafedSpace.presheaf.germ ⊤ (f.base x)
+          (Opens.mem_top _)).hom p ▸
+          (isUnit_natCast_of_hom_spaPadic gY).map
+            (Y.toRingPresheafedSpace.presheaf.germ ⊤ (f.base x) (Opens.mem_top _)).hom
       rw [Nat.cast_pow]
-      exact (isUnit_natCast_stalk (isUnit_natCast_of_hom_spaPadic gY) (f.base x)).pow n)
+      exact hp.pow n)
     (f.continuous_withValMap_residueFieldMap_of_hom_spaPadic hX gY)
     hsurj
 
