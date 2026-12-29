@@ -378,14 +378,8 @@ theorem eq_zero_of_mem_zeroLocus_waldschmidtDifferentialTranslateIdeal (b : Fin 
       ((n + 2) * S₀))) :
     x none = 0 := by
   by_contra hx0
-  have hpos : 0 < S.ncard := Nat.pos_of_ne_zero fun h ↦ by simp [h] at hcard
-  have hSfin : S.Finite := finite_of_ncard_pos hpos
+  obtain ⟨hSfin, -, hT₀⟩ := finite_and_nonempty_and_pos_of_lt_mul_ncard hS hcard
   have hfin : (S - S).Finite := hSfin.sub hSfin
-  obtain ⟨s₀, hs₀⟩ := (ncard_pos hSfin).mp hpos
-  have hT₀ : 0 < T₀ := by
-    have := hS s₀ hs₀ 0
-    have := abs_nonneg (s₀ 0)
-    omega
   -- A component `p` of largest dimension of some `Iᵣ` lying in `Z(I_{r+1})`, and a zero of `p` in
   -- the torus.
   obtain ⟨r, -, p, hp, hY, hnext, hmax⟩ :=

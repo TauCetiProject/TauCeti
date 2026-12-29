@@ -41,11 +41,15 @@ proper subspace containing the coefficient vector satisfies the residual inequal
   subspace rules it out, and for `U = Kᵐ` the ideal `p` lies in the coset ideal of `G` through its
   torus zero, which is zero, so `p = 0`, contradicting `F ∈ p` for `F ≠ 0`.
 
-The result, `TauCeti.lt_ringKrullDim_quotient_waldschmidtDifferentialTranslateIdeal`, is that the
-dimension hypothesis of Philippon's inequality fails at every step `r` and every such ideal `p`:
-`dim G* < dim K[z, Y] ⧸ I(r A, r S₀)`. The dimension argument of the zero estimate (W00, Theorem
-8.4), which produces a step `r` and an ideal `p` where this dimension inequality is reversed, is
-not proved here, nor is the reduction from a proper residual subspace `V` to this case.
+The core result, `TauCeti.false_of_ncard_mul_waldschmidtMultidegree_le`, is that Philippon's
+inequalities in the transverse and general cases do not both hold at the stabilizer of such an
+ideal `p`. Its corollary `TauCeti.lt_ringKrullDim_quotient_waldschmidtDifferentialTranslateIdeal`
+is that the dimension hypothesis of Philippon's inequality fails at every step `r` and every such
+ideal `p`: `dim G* < dim K[z, Y] ⧸ I(r A, r S₀)`. The zero estimate in this case `V = Kᵐ` is
+deduced from the core result in
+`TauCeti.NumberTheory.Transcendental.Waldschmidt.Interpolation.ZeroEstimate`, where Philippon's
+inequalities are proved at a component of largest dimension without the dimension hypothesis.
+The reduction from a proper residual subspace `V` to this case is not proved here.
 
 ## Main results
 
@@ -140,16 +144,11 @@ theorem waldschmidtMultidegree_top_lt_add_one_mul_ncard_mul_waldschmidtMultidegr
         (S - S)).ncard * U.waldschmidtMultidegree N ![T₀, 2 * T₁] := by
   have hSS : (S - S) ∩ {s | (fun i ↦ (s i : K)) ∈ (⊤ : Submodule K (Fin (n + 1) → K))} = S - S :=
     by simp
-  have hpos : 0 < S.ncard := Nat.pos_of_ne_zero fun h ↦ by simp [h] at hcard
   rw [Submodule.waldschmidtMultidegree_top_zero]
   simp only [Matrix.cons_val_zero, Matrix.cons_val_one]
   rcases eq_or_ne N 0 with rfl | hN
   · -- `U × 𝔾ₘ`: the count of `Obstruction.lean` for the classes modulo `U`.
-    obtain ⟨s₀, hs₀⟩ := (ncard_pos (finite_of_ncard_pos hpos)).mp hpos
-    have hT₀ : 0 < T₀ := by
-      have := hS s₀ hs₀ 0
-      have := abs_nonneg (s₀ 0)
-      omega
+    obtain ⟨-, -, hT₀⟩ := finite_and_nonempty_and_pos_of_lt_mul_ncard hS hcard
     have h := mul_pow_lt_add_one_mul_mul_pow_mul_ncard_image_mkQ_waldschmidtPoint b hT₀ hT₁ hS₀
       hcard hb hV U
     rw [hSS, finrank_top, finrank_fin_fun] at h
@@ -212,13 +211,7 @@ theorem false_of_ncard_mul_waldschmidtMultidegree_le (b : Fin (n + 1) → K)
           (Nat.card p.waldschmidtTorusStabilizer) ![T₀, 2 * T₁] ≤
       (⊤ : Submodule K (Fin (n + 1) → K)).waldschmidtMultidegree 0 ![T₀, 2 * T₁]) :
     False := by
-  have hpos : 0 < S.ncard := Nat.pos_of_ne_zero fun h ↦ by simp [h] at hcard
-  have hSfin : S.Finite := finite_of_ncard_pos hpos
-  obtain ⟨s₀, hs₀⟩ := (ncard_pos hSfin).mp hpos
-  have hT₀ : 0 < T₀ := by
-    have := hS s₀ hs₀ 0
-    have := abs_nonneg (s₀ 0)
-    omega
+  obtain ⟨hSfin, ⟨s₀, hs₀⟩, hT₀⟩ := finite_and_nonempty_and_pos_of_lt_mul_ncard hS hcard
   by_cases hD : ∃ Q ∈ p, waldschmidtDerivation Q ∉ p
   · exact (hle₁ hD).not_gt
       (waldschmidtMultidegree_top_lt_add_one_mul_ncard_mul_waldschmidtMultidegree b α hα hS hT₁
@@ -272,13 +265,7 @@ theorem lt_ringKrullDim_quotient_waldschmidtDifferentialTranslateIdeal (b : Fin 
         if Nat.card p.waldschmidtTorusStabilizer = 0 then 1 else 0 : ℕ) : WithBot ℕ∞) <
       ringKrullDim (MvPolynomial (Option (Fin (n + 1))) K ⧸
         waldschmidtDifferentialTranslateIdeal α b F (r • (S - S)) (r * S₀)) := by
-  have hpos : 0 < S.ncard := Nat.pos_of_ne_zero fun h ↦ by simp [h] at hcard
-  have hSfin : S.Finite := finite_of_ncard_pos hpos
-  obtain ⟨s₀, hs₀⟩ := (ncard_pos hSfin).mp hpos
-  have hT₀ : 0 < T₀ := by
-    have := hS s₀ hs₀ 0
-    have := abs_nonneg (s₀ 0)
-    omega
+  obtain ⟨hSfin, -, hT₀⟩ := finite_and_nonempty_and_pos_of_lt_mul_ncard hS hcard
   have hT : ∀ k, (![T₀, 2 * T₁] : Fin 2 → ℕ) k ≠ 0 := by
     simp only [Fin.forall_fin_two, Matrix.cons_val_zero, Matrix.cons_val_one]
     omega
