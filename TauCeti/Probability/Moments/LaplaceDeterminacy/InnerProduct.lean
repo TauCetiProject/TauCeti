@@ -32,6 +32,10 @@ As a consequence, a finite measure is determined by its integrals against the Ga
 * `MeasureTheory.Measure.ext_of_integral_exp_neg_mul_norm_sub_sq_eq`: finite measures with the
   same integrals against `y ↦ exp (-c ‖x - y‖²)` for all `x` near zero, where `c > 0` is fixed,
   are equal.
+* `MeasureTheory.Measure.ext_prod_of_integral_exp_neg_mul_norm_sub_sq_eq`: a finite measure on a
+  product of two such spaces is determined by its integrals against the products
+  `(u, v) ↦ exp (-c₁ ‖x - u‖²) exp (-c₂ ‖y - v‖²)`, for fixed `c₁, c₂ > 0` and
+  all `x` and `y` near zero.
 
 ## References
 
@@ -163,5 +167,53 @@ theorem Measure.ext_of_integral_exp_neg_mul_norm_sub_sq_eq [IsFiniteMeasure μ]
       rw [hlaplace, hlaplace, hu]
   rw [← withDensity_inv_same hw (ae_of_all μ hw0) (ae_of_all μ hwtop), heq,
     withDensity_inv_same hw (ae_of_all ν hw0) (ae_of_all ν hwtop)]
+
+/-- **Products of Gaussians determine a finite measure on a product.** For fixed `c₁, c₂ > 0`, two
+finite measures on `E × F` with the same integrals against
+`(u, v) ↦ exp (-c₁ ‖x - u‖²) exp (-c₂ ‖y - v‖²)` for all `x` and `y` near zero are equal. -/
+theorem Measure.ext_prod_of_integral_exp_neg_mul_norm_sub_sq_eq {F : Type*}
+    [SeminormedAddCommGroup F] [InnerProductSpace ℝ F] [MeasurableSpace F] [BorelSpace F]
+    [SecondCountableTopology F] {c₁ c₂ : ℝ} {ρ ρ' : Measure (E × F)} [IsFiniteMeasure ρ]
+    [IsFiniteMeasure ρ'] (hc₁ : 0 < c₁) (hc₂ : 0 < c₂)
+    (h : ∀ᶠ y in 𝓝 (0 : F), ∀ᶠ x in 𝓝 (0 : E),
+      ∫ p, exp (-(c₁ * ‖x - p.1‖ ^ 2)) * exp (-(c₂ * ‖y - p.2‖ ^ 2)) ∂ρ =
+      ∫ p, exp (-(c₁ * ‖x - p.1‖ ^ 2)) * exp (-(c₂ * ‖y - p.2‖ ^ 2)) ∂ρ') :
+    ρ = ρ' := by
+  let w (y : F) (p : E × F) : ENNReal := ENNReal.ofReal (exp (-(c₂ * ‖y - p.2‖ ^ 2)))
+  have hw (y : F) : Measurable (w y) := by fun_prop
+  have hw_one (y : F) (p : E × F) : w y p ≤ 1 := by
+    rw [ENNReal.ofReal_le_one, exp_le_one_iff, neg_nonpos]
+    positivity
+  have hfin (y : F) (σ : Measure (E × F)) [IsFiniteMeasure σ] :
+      IsFiniteMeasure (σ.withDensity (w y)) :=
+    isFiniteMeasure_withDensity ((lintegral_mono (hw_one y)).trans_lt (by simp)).ne
+  -- The first marginals with weight `w y` agree.
+  have h₁ : ∀ᶠ y in 𝓝 (0 : F),
+      (ρ.withDensity (w y)).map Prod.fst = (ρ'.withDensity (w y)).map Prod.fst := by
+    have hint (y : F) (σ : Measure (E × F)) (x : E) :
+        ∫ u, exp (-(c₁ * ‖x - u‖ ^ 2)) ∂(σ.withDensity (w y)).map Prod.fst =
+          ∫ p, exp (-(c₁ * ‖x - p.1‖ ^ 2)) * exp (-(c₂ * ‖y - p.2‖ ^ 2)) ∂σ := by
+      rw [integral_map (by fun_prop) (by fun_prop), integral_withDensity_eq_integral_toReal_smul
+        (hw y) (.of_forall fun _ ↦ ENNReal.ofReal_lt_top)]
+      refine integral_congr_ae (.of_forall fun p ↦ ?_)
+      simp only [w, ENNReal.toReal_ofReal (exp_pos _).le, smul_eq_mul, mul_comm]
+    exact h.mono fun y hy ↦ Measure.ext_of_integral_exp_neg_mul_norm_sub_sq_eq hc₁
+      (hy.mono fun x hx ↦ by rw [hint, hint, hx])
+  refine Measure.ext_prod fun {s t} hs ht ↦ ?_
+  -- The second marginals of the restrictions to `s × F` agree.
+  have h₂ : (ρ.restrict (Prod.fst ⁻¹' s)).map Prod.snd =
+      (ρ'.restrict (Prod.fst ⁻¹' s)).map Prod.snd := by
+    have hint (σ : Measure (E × F)) (y : F) :
+        ∫ v, exp (-(c₂ * ‖y - v‖ ^ 2)) ∂(σ.restrict (Prod.fst ⁻¹' s)).map Prod.snd =
+          ((σ.withDensity (w y)).map Prod.fst s).toReal := by
+      rw [integral_map (by fun_prop) (by fun_prop), Measure.map_apply measurable_fst hs,
+        withDensity_apply _ (measurable_fst hs), integral_eq_lintegral_of_nonneg_ae
+          (.of_forall fun _ ↦ (exp_pos _).le) (by fun_prop)]
+    exact Measure.ext_of_integral_exp_neg_mul_norm_sub_sq_eq hc₂
+      (h₁.mono fun y hy ↦ by rw [hint, hint, hy])
+  have h₃ := congrArg (· t) h₂
+  rw [Set.prod_eq, Set.inter_comm]
+  simpa only [Measure.map_apply measurable_snd ht, Measure.restrict_apply (measurable_snd ht)]
+    using h₃
 
 end MeasureTheory
