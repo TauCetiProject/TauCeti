@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import Mathlib.NumberTheory.NumberField.CanonicalEmbedding.Basic
 public import Mathlib.NumberTheory.NumberField.Discriminant.Defs
 public import Mathlib.NumberTheory.NumberField.InfinitePlace.Embeddings
+import Mathlib.RingTheory.IntegralClosure.IntegralRestrict
 import Mathlib.RingTheory.Localization.NormTrace
 import TauCeti.Analysis.InnerProductSpace.Gram.Hadamard
 import TauCeti.Analysis.InnerProductSpace.Gram.Projection
@@ -206,22 +207,27 @@ theorem inner_t2Vector_algebraMap (a : F) (x : K) :
   rw [ofReal_inner_t2Vector, ofReal_inner_t2Vector]
   have hfib (τ : F →+* ℂ) : τ (Algebra.trace F K x) =
       ∑ σ : K →+* ℂ with σ.comp (algebraMap F K) = τ, σ x := by
-    rw [τ.apply_trace_eq_finsum, ← finsum_mem_coe_finset]
-    congr
-    ext
-    simp
+    simp only [τ.apply_trace_eq_finsum, ← finsum_mem_coe_finset, Finset.coe_filter,
+      Finset.mem_univ, true_and]
   simp_rw [hfib, Finset.mul_sum]
   rw [← Finset.sum_fiberwise Finset.univ (fun σ : K →+* ℂ ↦ σ.comp (algebraMap F K))
     (fun σ ↦ conj (σ (algebraMap F K a)) * σ x)]
   refine Finset.sum_congr rfl fun τ _ ↦ Finset.sum_congr rfl fun σ hσ ↦ ?_
   rw [← (Finset.mem_filter.1 hσ).2, RingHom.comp_apply]
 
+/-- The real scalar action on the `T₂` space, which is `WithLp`'s, comes out of the `T₂` form. It is
+not reducibly the action of the inner product space, so `rw [real_inner_smul_right]` does not
+apply. -/
+private theorem inner_t2Vector_smul_right (x y : K) (c : ℝ) :
+    ⟪t2Vector K x, c • t2Vector K y⟫_ℝ = c * ⟪t2Vector K x, t2Vector K y⟫_ℝ := by
+  simp [PiLp.inner_apply, Finset.mul_sum, mul_assoc]
+
 /-- On `F`, the `T₂` form of `K` is `[K : F]` times the `T₂` form of `F`. -/
 theorem inner_t2Vector_algebraMap_algebraMap (a b : F) :
     ⟪t2Vector K (algebraMap F K a), t2Vector K (algebraMap F K b)⟫_ℝ =
       finrank F K * ⟪t2Vector F a, t2Vector F b⟫_ℝ := by
-  rw [inner_t2Vector_algebraMap, Algebra.trace_algebraMap, map_nsmul, ← Nat.cast_smul_eq_nsmul ℝ]
-  exact real_inner_smul_right _ _ _
+  rw [inner_t2Vector_algebraMap, Algebra.trace_algebraMap, map_nsmul, ← Nat.cast_smul_eq_nsmul ℝ,
+    inner_t2Vector_smul_right]
 
 variable (F K) in
 /-- The real span of the `T₂` vectors of the algebraic integers of `F`, inside the `T₂` space
@@ -244,12 +250,8 @@ private theorem t2Vector_sub_mem_orthogonal_spanT2 (x : K) :
   induction hw using Submodule.span_induction with
   | mem w hw =>
     obtain ⟨a, rfl⟩ := hw
-    rw [inner_sub_right, sub_eq_zero]
-    -- The scalar action is `WithLp`'s, which `rw` does not identify with the inner-product-space
-    -- action reducibly; the term `real_inner_smul_right` unifies them.
-    refine Eq.trans ?_ (real_inner_smul_right (t2Vector K (algebraMap F K a))
-      (t2Vector K (algebraMap F K (Algebra.trace F K x))) _).symm
-    rw [inner_t2Vector_algebraMap, inner_t2Vector_algebraMap_algebraMap]
+    rw [inner_sub_right, sub_eq_zero, inner_t2Vector_smul_right, inner_t2Vector_algebraMap,
+      inner_t2Vector_algebraMap_algebraMap]
     field_simp
   | zero => exact inner_zero_left _
   | add w w' _ _ h h' => rw [inner_add_left, h, h', add_zero]
@@ -265,8 +267,9 @@ private theorem sum_norm_sq_eq_norm_starProjection_sq_add (y : 𝓞 K) :
   set v := (1 / (finrank F K : ℝ)) • t2Vector K (algebraMap F K (Algebra.trace F K (y : K)))
   have horth := t2Vector_sub_mem_orthogonal_spanT2 (F := F) (y : K)
   have hv : v ∈ spanT2 F K := by
-    have ht : IsIntegral ℤ (Algebra.trace F K (y : K)) := Algebra.isIntegral_trace y.isIntegral_coe
-    exact Submodule.smul_mem _ _ (t2Vector_algebraMap_mem_spanT2 ⟨_, ht⟩)
+    have ht := t2Vector_algebraMap_mem_spanT2 (K := K) (Algebra.intTrace (𝓞 F) (𝓞 K) y)
+    rw [RingOfIntegers.coe_eq_algebraMap, Algebra.algebraMap_intTrace (L := K)] at ht
+    exact Submodule.smul_mem _ _ ht
   have hproj : (spanT2 F K)ᗮ.starProjection (t2Vector K y) = t2Vector K y - v :=
     Submodule.eq_starProjection_of_mem_orthogonal' horth
       (Submodule.le_orthogonal_orthogonal _ hv) (by abel)
@@ -293,18 +296,13 @@ private theorem det_gram_starProjection_spanT2 {b : Basis (Fin (finrank ℚ F)) 
   have hspan : Submodule.span ℝ (Set.range u) = spanT2 F K := by
     refine le_antisymm (Submodule.span_mono (Set.range_subset_iff.2 fun i ↦ ⟨b i, rfl⟩))
       (Submodule.span_le.2 (Set.range_subset_iff.2 fun a ↦ ?_))
-    let g : 𝓞 F →+ EuclideanSpace ℂ (K →+* ℂ) := (t2Vector K).comp
-      ((algebraMap F K).toAddMonoidHom.comp (algebraMap (𝓞 F) F).toAddMonoidHom)
-    -- Expand `a` in the basis `b` through the additive map `g`, which `map_sum` applies to.
-    change g a ∈ Submodule.span ℝ (Set.range u)
-    rw [← b.sum_repr a, map_sum]
-    exact Submodule.sum_mem _ fun i _ ↦ by
-      rw [map_zsmul]
-      exact zsmul_mem (Submodule.subset_span (Set.mem_range_self i)) _
+    rw [SetLike.mem_coe, ← b.sum_repr a]
+    simp only [map_sum, map_zsmul]
+    exact Submodule.sum_mem _ fun i _ ↦
+      zsmul_mem (Submodule.subset_span (Set.mem_range_self i)) _
   have hgu : gram ℝ u = (finrank F K : ℝ) • gram ℝ fun i ↦ t2Vector F (b i) := by
     ext i j
-    rw [Matrix.smul_apply, smul_eq_mul, gram_apply, gram_apply]
-    exact inner_t2Vector_algebraMap_algebraMap _ _
+    simp only [u, Matrix.smul_apply, smul_eq_mul, gram_apply, inner_t2Vector_algebraMap_algebraMap]
   have hfam : (fun i ↦ t2Vector K (e i : K)) =
       Sum.elim u fun j ↦ t2Vector K (e (.inr j) : K) := by
     funext i
@@ -318,6 +316,29 @@ private theorem det_gram_starProjection_spanT2 {b : Basis (Fin (finrank ℚ F)) 
   have := discr_ne_zero F
   have : 0 < finrank F K := finrank_pos
   rw [eq_div_iff (by positivity), mul_comm, ← hdet]
+
+/-- **The trace reduction.** Let `R` meet every class of `𝓞 F` modulo `[K : F]`. Replacing `θ₀` by
+`θ₀ - c` for a suitable `c ∈ 𝓞 F` changes `Tr_{K/F} θ₀` by `[K : F] c`, which puts it in `R`, and
+changes neither the projection away from `F` nor whether `θ₀` lies in `F`. -/
+private theorem exists_trace_mem_and_starProjection_eq {R : Set (𝓞 F)}
+    (hR : ∀ a : 𝓞 F, ∃ r ∈ R, a - r ∈ Ideal.span {(finrank F K : 𝓞 F)}) (θ₀ : 𝓞 K) :
+    ∃ θ : 𝓞 K, (∃ r ∈ R, Algebra.trace F K (θ : K) = r) ∧
+      (spanT2 F K)ᗮ.starProjection (t2Vector K θ) =
+        (spanT2 F K)ᗮ.starProjection (t2Vector K θ₀) ∧
+      ((θ : K) ∈ Set.range (algebraMap F K) → (θ₀ : K) ∈ Set.range (algebraMap F K)) := by
+  have : FiniteDimensional F K := Module.Finite.of_restrictScalars_finite ℚ F K
+  obtain ⟨r, hr, hdiv⟩ := hR (Algebra.intTrace (𝓞 F) (𝓞 K) θ₀)
+  obtain ⟨c, hc⟩ := Ideal.mem_span_singleton'.1 hdiv
+  have hc' := congrArg (algebraMap (𝓞 F) F) hc
+  rw [map_mul, map_sub, map_natCast, Algebra.algebraMap_intTrace (L := K)] at hc'
+  have hθ : ((θ₀ - algebraMap (𝓞 F) (𝓞 K) c : 𝓞 K) : K) = θ₀ - algebraMap F K c := by
+    simp [← IsScalarTower.algebraMap_apply]
+  refine ⟨θ₀ - algebraMap (𝓞 F) (𝓞 K) c, ⟨r, hr, ?_⟩, ?_, fun ⟨a, ha⟩ ↦ ⟨a + c, ?_⟩⟩
+  · rw [hθ, map_sub, Algebra.trace_algebraMap, nsmul_eq_mul]
+    linear_combination -hc'
+  · rw [hθ, map_sub, map_sub, (Submodule.starProjection_apply_eq_zero_iff (spanT2 F K)ᗮ).2
+      (Submodule.le_orthogonal_orthogonal _ (t2Vector_algebraMap_mem_spanT2 c)), sub_zero]
+  · rw [map_add, ha, hθ, sub_add_cancel]
 
 variable (F K) in
 /-- **The relative Hunter theorem** (Martinet). Let `m = [F : ℚ]` and `n = [K : ℚ]`, and let `Γ`
@@ -365,34 +386,15 @@ theorem hunter_relative {Γ : ℝ}
     rw [star_trivial, real_inner_self_eq_norm_sq] at h
     rw [h]
     simp only [θ₀, map_sum, map_zsmul, Int.cast_smul_eq_zsmul]
-  -- Replacing `θ₀` by `θ₀ - c` with `c ∈ 𝓞 F` changes `Tr_{K/F}` by `[K : F] c`, which puts it
-  -- in `R`, and changes neither `Q` nor whether it lies in `F`.
-  have hti : IsIntegral ℤ (Algebra.trace F K (θ₀ : K)) := Algebra.isIntegral_trace θ₀.isIntegral_coe
-  obtain ⟨t, ht⟩ : ∃ t : 𝓞 F, (t : F) = Algebra.trace F K (θ₀ : K) := ⟨⟨_, hti⟩, rfl⟩
-  obtain ⟨r, hr, hdiv⟩ := hR t
-  obtain ⟨c, hc⟩ := Ideal.mem_span_singleton'.1 hdiv
-  have hc' : (c : F) * finrank F K = Algebra.trace F K (θ₀ : K) - r := by
-    have h := congrArg (algebraMap (𝓞 F) F) hc
-    rw [map_mul, map_sub, map_natCast] at h
-    rw [← ht]
-    exact h
-  set θ := θ₀ - algebraMap (𝓞 F) (𝓞 K) c
-  have hθ : (θ : K) = θ₀ - algebraMap F K c := by simp [θ, ← IsScalarTower.algebraMap_apply]
-  have hQθ : (spanT2 F K)ᗮ.starProjection (t2Vector K θ) =
-      (spanT2 F K)ᗮ.starProjection (t2Vector K θ₀) := by
-    rw [hθ, map_sub, map_sub, (Submodule.starProjection_apply_eq_zero_iff (spanT2 F K)ᗮ).2
-      (Submodule.le_orthogonal_orthogonal _ (t2Vector_algebraMap_mem_spanT2 c)), sub_zero]
-  refine ⟨θ, fun ⟨a, ha⟩ ↦ hx0 (funext fun j ↦ ?_), ⟨r, hr, ?_⟩, ?_⟩
+  -- Shift `θ₀` by an element of `𝓞 F` to put its trace in `R`.
+  obtain ⟨θ, htr, hQθ, hmem⟩ := exists_trace_mem_and_starProjection_eq hR θ₀
+  refine ⟨θ, fun hθ ↦ hx0 (funext fun j ↦ ?_), htr, ?_⟩
   · -- `θ₀` is not in `F`, since its coordinates `x` off `𝓞 F` do not vanish.
-    have h1 := hrepr θ₀ ((RingOfIntegers.mem_range_algebraMap_iff_coe_mem_range θ₀).2
-      ⟨a + c, by rw [map_add, ha, hθ, sub_add_cancel]⟩) j
+    have h1 := hrepr θ₀ ((RingOfIntegers.mem_range_algebraMap_iff_coe_mem_range θ₀).2 (hmem hθ)) j
     simp only [θ₀, map_sum, map_zsmul, Basis.repr_self] at h1
     simpa [Finsupp.single_apply] using h1
-  · rw [hθ, map_sub, Algebra.trace_algebraMap, nsmul_eq_mul]
-    linear_combination -hc'
   · rw [sum_norm_sq_eq_norm_starProjection_sq_add (F := F), hQθ, hQ, ← hA]
     linarith
-
 
 /-! ### Hunter's theorem -/
 
@@ -417,27 +419,27 @@ theorem hunter {Γ : ℝ} (hΓ : ∀ A : Matrix (Fin (finrank ℚ K - 1)) (Fin (
   -- The integers `r` with `2 |r| ≤ n` meet every class of `ℤ` modulo `n`.
   have hR (a : 𝓞 ℚ) : ∃ r ∈ {r : 𝓞 ℚ | 2 * |(r : ℚ)| ≤ finrank ℚ K},
       a - r ∈ Ideal.span {(finrank ℚ K : 𝓞 ℚ)} := by
-    obtain ⟨k, rfl⟩ := RingOfIntegers.exists_intCast_eq_of_coe_mem_range (y := a) ⟨a, rfl⟩
+    obtain ⟨k, rfl⟩ := RingOfIntegers.exists_intCast_eq_of_coe_mem_range (y := a)
+      ⟨(a : ℚ), Algebra.algebraMap_self_apply _⟩
     obtain ⟨c, hc⟩ := Int.exists_two_mul_abs_sub_mul_le k hn.ne'
     rw [abs_of_pos hn] at hc
     refine ⟨((k - c * finrank ℚ K : ℤ) : 𝓞 ℚ), ?_,
       Ideal.mem_span_singleton'.2 ⟨c, by push_cast; ring⟩⟩
-    have hc' : (2 * |((k - c * finrank ℚ K : ℤ) : ℚ)|) ≤ ((finrank ℚ K : ℤ) : ℚ) := by
-      exact_mod_cast hc
-    simpa using hc'
+    rw [Set.mem_ofPred_eq, RingOfIntegers.coe_eq_algebraMap, map_intCast]
+    exact_mod_cast hc
   obtain ⟨θ, hθ, ⟨r, hr, htr⟩, hsum⟩ :=
     hunter_relative ℚ K (by rw [finrank_self, Nat.cast_one]; exact hΓ) hR
   -- Over `ℚ` the trace term is `(Tr θ) ^ 2 / n`, and `[K : ℚ] ^ 1 · |discr ℚ| = n`.
   simp only [eq_ratCast, Complex.norm_ratCast, sq_abs, Finset.sum_const, Finset.card_univ,
     Embeddings.card, finrank_self, one_smul, pow_one, Rat.numberField_discr, Int.cast_one,
-    abs_one, mul_one, Nat.cast_one] at hsum
-  have hle : 2 * |Algebra.trace ℚ K (θ : K)| ≤ finrank ℚ K := htr ▸ hr
+    abs_one, mul_one, Nat.cast_one, one_div_mul_eq_div] at hsum
+  have hle : 2 * |Algebra.trace ℚ K (θ : K)| ≤ finrank ℚ K := by
+    rw [htr]
+    exact Set.mem_ofPred_eq.mp hr
   rcases le_total 0 (Algebra.trace ℚ K (θ : K)) with h0 | h0
-  · refine ⟨θ, hθ, h0, by rw [abs_of_nonneg h0] at hle; linarith, ?_⟩
-    rw [one_div_mul_eq_div] at hsum
-    exact hsum
+  · refine ⟨θ, hθ, h0, by rw [abs_of_nonneg h0] at hle; linarith, hsum⟩
   · -- Replace `θ` by `-θ`: this negates the trace and leaves `T₂` unchanged.
-    have hneg : ((-θ : 𝓞 K) : K) = -(θ : K) := map_neg (algebraMap (𝓞 K) K) θ
+    have hneg : ((-θ : 𝓞 K) : K) = -(θ : K) := by simp only [map_neg]
     refine ⟨-θ, fun ⟨q, hq⟩ ↦ hθ ⟨-q, by rw [map_neg, hq, hneg, neg_neg]⟩, ?_, ?_, ?_⟩
     · rw [hneg, map_neg]
       linarith
@@ -445,7 +447,6 @@ theorem hunter {Γ : ℝ} (hΓ : ∀ A : Matrix (Fin (finrank ℚ K - 1)) (Fin (
       rw [abs_of_nonpos h0] at hle
       linarith
     · simp only [hneg, map_neg, norm_neg, Rat.cast_neg, neg_sq]
-      rw [one_div_mul_eq_div] at hsum
       exact hsum
 
 end TauCeti.NumberField

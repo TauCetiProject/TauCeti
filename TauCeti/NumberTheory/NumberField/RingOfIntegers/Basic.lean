@@ -97,18 +97,22 @@ theorem exists_basis_sum_algebraMap {F : Type*} (L : Type*) [Field F] [NumberFie
       (∀ i, e (.inl i) = algebraMap (𝓞 F) (𝓞 L) (b i)) ∧
       ∀ y ∈ Set.range (algebraMap (𝓞 F) (𝓞 L)), ∀ j, e.repr y (.inr j) = 0 := by
   let f : 𝓞 F →ₗ[ℤ] 𝓞 L := (Algebra.linearMap (𝓞 F) (𝓞 L)).restrictScalars ℤ
+  have hf (a : 𝓞 F) : f a = algebraMap (𝓞 F) (𝓞 L) a := by
+    simp only [f, LinearMap.restrictScalars_apply, Algebra.linearMap_apply]
+  have hfinj : Function.Injective f := by
+    simpa only [Function.Injective, hf] using algebraMap.injective F L
   -- The image of `𝓞 F` is the preimage of the `F`-subspace `F` of `L`.
   have hN : LinearMap.range f = ((LinearMap.range (Algebra.linearMap F L)).restrictScalars ℤ).comap
       ((Algebra.linearMap (𝓞 L) L).restrictScalars ℤ) := by
     ext y
-    simpa only [f, LinearMap.mem_range, Submodule.mem_comap, Submodule.restrictScalars_mem,
+    simpa only [hf, LinearMap.mem_range, Submodule.mem_comap, Submodule.restrictScalars_mem,
       LinearMap.restrictScalars_apply, Algebra.linearMap_apply, Set.mem_range]
       using mem_range_algebraMap_iff_coe_mem_range y
   have : IsTorsionFree ℤ (𝓞 L ⧸ LinearMap.range f) := by
     rw [hN]
     infer_instance
   have : Finite ι := Module.Finite.finite_basis b
-  let e₀ := (b.map (LinearEquiv.ofInjective f (algebraMap.injective F L))).sumQuot
+  let e₀ := (b.map (LinearEquiv.ofInjective f hfinj)).sumQuot
     (finBasis ℤ (𝓞 L ⧸ LinearMap.range f))
   have hq : finrank ℤ (𝓞 L ⧸ LinearMap.range f) = finrank ℚ L - finrank ℚ F := by
     have := finrank_eq_nat_card_basis e₀
@@ -117,11 +121,11 @@ theorem exists_basis_sum_algebraMap {F : Type*} (L : Type*) [Field F] [NumberFie
   refine ⟨e₀.reindex (Equiv.sumCongr (Equiv.refl _) (finCongr hq)), fun i ↦ ?_,
     fun y hy j ↦ ?_⟩
   · simp only [e₀, Basis.reindex_apply, Equiv.sumCongr_symm, Equiv.sumCongr_apply,
-      Equiv.refl_symm, Sum.map_inl, Equiv.refl_apply, Basis.sumQuot_inl, Basis.map_apply]
-    exact LinearEquiv.ofInjective_apply f (b i)
+      Equiv.refl_symm, Sum.map_inl, Equiv.refl_apply, Basis.sumQuot_inl, Basis.map_apply,
+      LinearEquiv.ofInjective_apply, hf]
   · have hy' : y ∈ LinearMap.range f := by
       obtain ⟨a, rfl⟩ := hy
-      exact ⟨a, Algebra.linearMap_apply _ _ a⟩
+      exact ⟨a, hf a⟩
     rw [Basis.repr_reindex_apply, Equiv.sumCongr_symm, Equiv.sumCongr_apply, Sum.map_inr]
     exact Basis.sumQuot_repr_inr_of_mem _ _ y hy' _
 
