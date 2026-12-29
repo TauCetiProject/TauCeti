@@ -146,7 +146,9 @@ theorem _root_.MonoidHom.isOpen_ker_iff_exists_finiteGaloisIntermediateField [No
     refine ⟨M, (χ.existsUnique_comp_eq_iff_ker_le _ ?_).mpr hM⟩
     exact AlgEquiv.restrictNormalHom_surjective L
   · rintro ⟨M, ψ, rfl, _⟩
-    exact M.toIntermediateField.isOpen_ker_comp_restrictNormalHom ψ.toAdditive
+    rw [← MonoidHom.comap_ker, Subgroup.coe_comap]
+    exact (isOpen_discrete _).preimage
+      (InfiniteGalois.restrictNormalHom_continuous M.toIntermediateField)
 
 omit H in
 /-- **The closure of a subgroup is detected at the finite Galois levels.** In a normal extension
