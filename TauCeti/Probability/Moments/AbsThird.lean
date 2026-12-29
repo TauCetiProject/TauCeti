@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Function.L1Space.Integrable
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+public import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.MeasureTheory.Integral.Average.Oscillation
@@ -31,10 +32,17 @@ Centring costs at most a constant factor: `E|X - E[X]|³ ≤ 8 E|X|³`, which is
 a bound on third absolute moments, uniform over a family of laws, gives one on third absolute
 central moments.
 
+For a centred `X` and an independent copy `X′`, integrating `|y - x|³ ≤ (y - x)² (|x| + |y|)`, where
+the terms `x|x|y` and `x y|y|` have mean `0`, gives
+
+    E|X′ - X|³ ≤ 2 (E|X|³ + E[X²] · E|X|) ≤ 4 E|X|³.
+
 ## Main results
 
 * `MeasureTheory.MemLp.integral_sq_mul_integral_abs_le_integral_abs_pow_three`:
   `E[X²] · E|X| ≤ E|X|³`.
+* `MeasureTheory.MemLp.integral_abs_sub_pow_three_prod_le`: for a centred `X` and an independent
+  copy `X′`, `E|X′ - X|³ ≤ 2 (E|X|³ + E[X²] · E|X|)`.
 * `MeasureTheory.AEStronglyMeasurable.memLp_three_and_integral_abs_sub_integral_pow_three_le`: for
   an almost everywhere strongly measurable `X`, a bound `C` on the lower integral of `|X|³` gives a
   finite third moment and `E|X - E[X]|³ ≤ 8 C`.
@@ -78,6 +86,58 @@ theorem integral_sq_mul_integral_abs_le_integral_abs_pow_three {X : Ω → ℝ} 
   simp only [hexp] at hnonneg
   rw [integral_add (by fun_prop) (by fun_prop), hA, hB] at hnonneg
   nlinarith
+
+/-- Let `X` be a centred real random variable with a finite third moment on a probability space, and
+`X′` an independent copy of `X`, realized as `X` of the second coordinate on the product of the
+space with itself. Then `E|X′ - X|³ ≤ 2 (E|X|³ + E[X²] · E|X|)`. -/
+theorem integral_abs_sub_pow_three_prod_le {X : Ω → ℝ} (hX : MemLp X 3 μ)
+    (hX0 : ∫ ω, X ω ∂μ = 0) :
+    ∫ z : Ω × Ω, |X z.2 - X z.1| ^ 3 ∂(μ.prod μ) ≤
+      2 * (∫ ω, |X ω| ^ 3 ∂μ + (∫ ω, X ω ^ 2 ∂μ) * ∫ ω, |X ω| ∂μ) := by
+  have h1 : Integrable X μ := hX.integrable (by norm_num)
+  have h2 : Integrable (fun ω => X ω ^ 2) μ := (hX.mono_exponent (by norm_num)).integrable_sq
+  have h3 : Integrable (fun ω => |X ω| ^ 3) μ := by
+    simpa only [Real.norm_eq_abs] using hX.integrable_norm_pow (by norm_num)
+  have h2' : Integrable (fun ω => X ω * |X ω|) μ :=
+    h2.mono (h1.aestronglyMeasurable.mul h1.abs.aestronglyMeasurable)
+      (.of_forall fun ω => by simp [sq])
+  have i1 : Integrable (fun z : Ω × Ω => |X z.1| ^ 3 + |X z.2| ^ 3) (μ.prod μ) :=
+    (h3.comp_fst μ).add (h3.comp_snd μ)
+  have i2 : Integrable (fun z : Ω × Ω => X z.1 ^ 2 * |X z.2| + |X z.1| * X z.2 ^ 2) (μ.prod μ) :=
+    (h2.mul_prod h1.abs).add (h1.abs.mul_prod h2)
+  have i3 : Integrable (fun z : Ω × Ω => X z.1 * |X z.1| * X z.2 + X z.1 * (X z.2 * |X z.2|))
+      (μ.prod μ) := (h2'.mul_prod h1).add (h1.mul_prod h2')
+  have i12 : Integrable (fun z : Ω × Ω => |X z.1| ^ 3 + |X z.2| ^ 3 +
+      (X z.1 ^ 2 * |X z.2| + |X z.1| * X z.2 ^ 2)) (μ.prod μ) := i1.add i2
+  have i123 : Integrable (fun z : Ω × Ω => |X z.1| ^ 3 + |X z.2| ^ 3 +
+      (X z.1 ^ 2 * |X z.2| + |X z.1| * X z.2 ^ 2) -
+        2 * (X z.1 * |X z.1| * X z.2 + X z.1 * (X z.2 * |X z.2|))) (μ.prod μ) :=
+    i12.sub (i3.const_mul 2)
+  have hle (z : Ω × Ω) : |X z.2 - X z.1| ^ 3 ≤ |X z.1| ^ 3 + |X z.2| ^ 3 +
+      (X z.1 ^ 2 * |X z.2| + |X z.1| * X z.2 ^ 2) -
+        2 * (X z.1 * |X z.1| * X z.2 + X z.1 * (X z.2 * |X z.2|)) := by
+    have h := mul_le_mul_of_nonneg_left (abs_sub (X z.2) (X z.1)) (sq_nonneg |X z.2 - X z.1|)
+    rw [← pow_succ, sq_abs] at h
+    refine h.trans_eq ?_
+    linear_combination (-|X z.1|) * sq_abs (X z.1) - |X z.2| * sq_abs (X z.2)
+  refine (integral_mono_of_nonneg (.of_forall fun z => by positivity) i123
+    (.of_forall hle)).trans_eq ?_
+  have e1 : ∫ z : Ω × Ω, (|X z.1| ^ 3 + |X z.2| ^ 3) ∂(μ.prod μ) = 2 * ∫ ω, |X ω| ^ 3 ∂μ := by
+    rw [integral_add (h3.comp_fst μ) (h3.comp_snd μ), integral_fun_fst fun ω => |X ω| ^ 3,
+      integral_fun_snd fun ω => |X ω| ^ 3]
+    simp [two_mul]
+  have e2 : ∫ z : Ω × Ω, (X z.1 ^ 2 * |X z.2| + |X z.1| * X z.2 ^ 2) ∂(μ.prod μ) =
+      2 * ((∫ ω, X ω ^ 2 ∂μ) * ∫ ω, |X ω| ∂μ) := by
+    rw [integral_add (h2.mul_prod h1.abs) (h1.abs.mul_prod h2),
+      integral_prod_mul (fun ω => X ω ^ 2) fun ω => |X ω|,
+      integral_prod_mul (fun ω => |X ω|) fun ω => X ω ^ 2]
+    ring
+  have e3 : ∫ z : Ω × Ω, (X z.1 * |X z.1| * X z.2 + X z.1 * (X z.2 * |X z.2|)) ∂(μ.prod μ) = 0 := by
+    rw [integral_add (h2'.mul_prod h1) (h1.mul_prod h2'),
+      integral_prod_mul (fun ω => X ω * |X ω|) X, integral_prod_mul X fun ω => X ω * |X ω|, hX0]
+    ring
+  rw [integral_sub i12 (i3.const_mul 2), integral_add i1 i2, integral_const_mul, e1, e2, e3]
+  ring
 
 end MeasureTheory.MemLp
 

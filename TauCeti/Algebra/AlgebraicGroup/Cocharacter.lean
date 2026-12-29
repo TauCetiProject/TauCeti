@@ -197,6 +197,12 @@ theorem pairing_zpow_left (m : M) (n : ℤ) (ψ : M →* Multiplicative ℤ) :
     pairing (m ^ n) ψ = n * pairing m ψ := by
   simp only [pairing_def, map_zpow, toAdd_zpow, smul_eq_mul]
 
+/-- The pairing negates under inverting the character: `⟨m⁻¹, ψ⟩ = -⟨m, ψ⟩`. -/
+@[simp]
+theorem pairing_inv_left (m : M) (ψ : M →* Multiplicative ℤ) :
+    pairing m⁻¹ ψ = -pairing m ψ := by
+  simp only [pairing_def, map_inv, toAdd_inv]
+
 /-- The pairing with a quotient of characters: `⟨m / m', ψ⟩ = ⟨m, ψ⟩ - ⟨m', ψ⟩`. -/
 @[simp]
 theorem pairing_div_left (m m' : M) (ψ : M →* Multiplicative ℤ) :

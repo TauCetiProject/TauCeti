@@ -19,7 +19,8 @@ induces a contravariant map on the de Rham complex and on de Rham cohomology. Th
 the class of a closed form to the class of its pullback, preserves identity maps, and reverses
 composition. In particular a diffeomorphism induces a linear equivalence on de Rham cohomology,
 `TauCeti.deRhamCohomology.equivOfDiffeomorph`. A constant map induces zero in positive degrees
-(`TauCeti.deRhamCohomology.map_const_eq_zero`).
+(`TauCeti.deRhamCohomology.map_const_eq_zero`), and a map with a smooth section induces an injection
+(`TauCeti.deRhamCohomology.map_injective_of_rightInverse`).
 
 Pullback also defines a cochain map of de Rham complexes, `TauCeti.deRhamComplex.map`, which
 induces the map on cohomology (`TauCeti.deRhamComplex.homologyMap_map`). It is stated for
@@ -180,6 +181,14 @@ theorem map_congr {f g : M → M'} (hf : ContMDiff I I' ∞ f) (hg : ContMDiff I
     (k : ℕ) : map f hf k = map g hg k := by
   subst h
   rfl
+
+/-- A smooth map `f` with a smooth section `g`, `f ∘ g = id`, induces an injective map on de Rham
+cohomology: pullback along `g` is a left inverse. -/
+theorem map_injective_of_rightInverse {f : M → M'} {g : M' → M} (hf : ContMDiff I I' ∞ f)
+    (hg : ContMDiff I' I ∞ g) (h : Function.RightInverse g f) (k : ℕ) :
+    Function.Injective (map f hf k) := by
+  refine Function.LeftInverse.injective (g := map g hg k) fun c ↦ ?_
+  rw [map_map, map_congr _ contMDiff_id h.comp_eq_id, map_id, LinearMap.id_apply]
 
 /-- A constant map induces zero on de Rham cohomology in positive degrees: its derivative
 vanishes, so it pulls every form of positive degree back to zero. -/

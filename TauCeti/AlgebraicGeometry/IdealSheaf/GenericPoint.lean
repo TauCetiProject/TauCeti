@@ -31,11 +31,23 @@ compare the class of an integral effective Cartier divisor with the class of a p
 
 public section
 
-open TopologicalSpace
+open CategoryTheory TopologicalSpace
 
 namespace AlgebraicGeometry.Scheme.IdealSheafData
 
 variable {X : Scheme} (I : X.IdealSheafData)
+
+/-- An integral closed subscheme is isomorphic over the ambient scheme to the reduced
+closure of the image of its generic point. -/
+theorem _root_.AlgebraicGeometry.Scheme.Hom.exists_isIso_subschemeι_closure_genericPoint
+    {W : Scheme} [IsIntegral W] (i : W ⟶ X) [IsClosedImmersion i] :
+    ∃ e : W ⟶ (vanishingIdeal ⟨closure {i (genericPoint W)}, isClosed_closure⟩).subscheme,
+      IsIso e ∧
+        e ≫ (vanishingIdeal ⟨closure {i (genericPoint W)}, isClosed_closure⟩).subschemeι = i := by
+  have hr : Set.range i = (⟨closure {i (genericPoint W)}, isClosed_closure⟩ : Closeds X) := by
+    rw [Closeds.coe_mk, ← Set.image_singleton, i.isClosedEmbedding.closure_image_eq,
+      (genericPoint_spec W).def, Set.image_univ]
+  exact ⟨_, i.isIso_lift_subschemeι_vanishingIdeal hr, IsClosedImmersion.lift_fac _ _ _⟩
 
 /-- An irreducible closed subscheme has support the closure of the image of its generic point. -/
 theorem support_eq_closure_subschemeι_genericPoint [IrreducibleSpace I.subscheme] :

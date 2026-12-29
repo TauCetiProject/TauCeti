@@ -43,6 +43,8 @@ is the opposite of the expected module. The pages are numbered as in
 * `TopCat.Hom.dressSpectralSequenceAbutmentIso`: its abutment is `H^n(E; M)`.
 * `TauCeti.TopCat.dressSpectralSequenceSecondPageXIsoCohomology`: for a Serre fibration, its second
   page is `H^s(B; H^q(F; M))`.
+* `TauCeti.TopCat.cohomologyEquivPageTwo`: for a Serre fibration, the second page of the filtration
+  of the bicomplex of modules by submodules, on which the products live, is `H^s(B; H^q(F; M))`.
 
 Each object of the spectral sequence stabilizes after finitely many pages to a graded piece of the
 finite filtration of the abutment, by
@@ -197,6 +199,35 @@ lemma dressSpectralSequenceSecondPageXIsoCohomology_hom (s q : ℕ) :
     (dressSpectralSequenceSecondPageXIsoCohomology hp R k M s q).hom =
       (p.dressSpectralSequenceSecondPageXIso R k M s q).hom ≫
         (cohomologyIsoSimplexLifts hp R k M q s).hom.op :=
+  (rfl)
+
+end TauCeti.TopCat
+
+/-! ### The second page of the filtration by submodules -/
+
+namespace TauCeti.TopCat
+
+variable {E B : TopCat.{u}} {p : E ⟶ B} (hp : serreFibrations p) {A : Type w} [Ring A]
+  (R : ModuleCat.{u} A) (k : Type w') [CommRing k] [Linear k (ModuleCat.{u} A)]
+  (M : ModuleCat.{u} A)
+
+/-- **The second page for a Serre fibration.** The second page of the filtration of the bicomplex
+`Cᵗ(simplexLifts p s; M)` by the simplicial degree is the cohomology of the base with values in the
+local system of the cohomology of the fibres: `Hˢ(B; Hᵗ(F; M)) ≅ E₂^{s,s+t}`. -/
+def cohomologyEquivPageTwo (s t n : ℕ) (h : s + t = n) :
+    cohomology (serreFiberCohomologyLocalSystem hp R k M t) s ≃ₗ[k]
+      (p.simplexLiftsBicomplex R k M).totalColumnFiltration.page 2 s n :=
+  (cohomologyIsoSimplexLifts hp R k M t s).toLinearEquiv ≪≫ₗ
+    p.simplexLifts.cohomologyEquivPageTwo R k M s t n h
+
+/-- The identification of the second page is that of the simplicial space of lifts, after the
+isomorphism `TauCeti.TopCat.cohomologyIsoSimplexLifts` from the cohomology of the base to the
+cohomology of the cosimplicial module `s ↦ Hᵗ(simplexLifts p s; M)`. -/
+lemma cohomologyEquivPageTwo_apply (s t n : ℕ) (h : s + t = n)
+    (x : cohomology (serreFiberCohomologyLocalSystem hp R k M t) s) :
+    cohomologyEquivPageTwo hp R k M s t n h x =
+      p.simplexLifts.cohomologyEquivPageTwo R k M s t n h
+        ((cohomologyIsoSimplexLifts hp R k M t s).hom x) :=
   (rfl)
 
 end TauCeti.TopCat

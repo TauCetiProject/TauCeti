@@ -110,9 +110,8 @@ private theorem exists_algebraMap_liftOfComplete_ne_zero (hk : Function.Surjecti
     ∃ a, algebraMap R k
       (AdicCompletion.liftOfComplete (P a : C →+* R) (Ideal.map_span_natCast _ p).le z) ≠ 0 := by
   -- Choose `y : C` congruent to `z` modulo `p`.
-  obtain ⟨y, hy⟩ :=
-    AdicCompletion.exists_sub_algebraMap_mem_map_pow (Submodule.fg_span_singleton _) 1 z
-  rw [pow_one, Ideal.map_span_natCast, Ideal.mem_span_singleton] at hy
+  obtain ⟨y, hy⟩ := AdicCompletion.exists_algebraMap_pow_dvd_sub z 1
+  rw [pow_one, map_natCast] at hy
   obtain ⟨w, hw⟩ := hy
   -- The reduction of `y` is nonzero, so `y` is nonzero at some residue point `a`.
   have hy' : y ∉ (RingHom.ker (algebraMap R k)).map (algebraMap R C) := by

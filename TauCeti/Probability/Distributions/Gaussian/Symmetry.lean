@@ -10,6 +10,7 @@ public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import TauCeti.MeasureTheory.Integral.OddSymmetric
 public import TauCeti.Analysis.Normed.Lp.PiLp.Sign
 public import Mathlib.Probability.Distributions.Gaussian.Real
+public import Mathlib.Probability.HasLaw
 import TauCeti.MeasureTheory.Measure.Interval
 
 /-!
@@ -147,6 +148,23 @@ instance isNegInvariant_gaussianReal_zero (v : ℝ≥0) : (gaussianReal 0 v).IsN
     gaussianReal 0 v (Iic 0) = 2⁻¹ :=
   have := nullSingletonClass_gaussianReal (μ := 0) hv
   (gaussianReal 0 v).measure_Iic_zero_eq_inv_two (measure_singleton 0)
+
+/-- A nondegenerate centered real Gaussian variable is positive with probability neither zero nor
+one, so the indicator of this event is not almost surely constant. -/
+theorem _root_.ProbabilityTheory.HasLaw.not_ae_eq_const_indicator_pos {Ω : Type*}
+    {mΩ : MeasurableSpace Ω} {P : Measure Ω} {X : Ω → ℝ} {v : ℝ≥0}
+    (hX : HasLaw X (gaussianReal 0 v) P) (hv : v ≠ 0) (c : ℝ) :
+    ¬ ({ω | 0 < X ω}.indicator 1 : Ω → ℝ) =ᵐ[P] fun _ ↦ c := fun h ↦ by
+  have h₂ : (2⁻¹ : ℝ≥0∞) ≠ 0 := by simp
+  by_cases hc : c = 0
+  · refine h₂ ((gaussianReal_zero_Ioi_zero hv).symm.trans ?_)
+    rw [← hX.map_eq, Measure.map_apply_of_aemeasurable hX.aemeasurable measurableSet_Ioi]
+    exact measure_eq_zero_iff_ae_notMem.2 <| h.mono fun ω hω (hlt : 0 < X ω) ↦ by
+      simp [hlt, hc] at hω
+  · refine h₂ ((gaussianReal_zero_Iio_zero hv).symm.trans ?_)
+    rw [← hX.map_eq, Measure.map_apply_of_aemeasurable hX.aemeasurable measurableSet_Iio]
+    refine measure_eq_zero_iff_ae_notMem.2 <| h.mono fun ω hω (hlt : X ω < 0) ↦ hc ?_
+    simpa [hlt.not_gt] using hω.symm
 
 /-- The standard Gaussian product law is invariant under reflection across a line. -/
 theorem measurePreserving_reflection_gaussianReal (θ : ℝ) :

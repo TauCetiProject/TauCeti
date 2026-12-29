@@ -54,9 +54,14 @@ space of `B`.
 * `IsLocalRing.subsingleton_relativeCotangentSpace_iff_surjective`: for `A` precomplete for `𝔪_A`
   and `B` Noetherian, with `A` onto the residue field of `B`, the relative cotangent space vanishes
   exactly when `A → B` is surjective.
+* `IsLocalRing.span_range_toRelativeCotangentSpace_eq_top_iff`: the classes of elements `b_i` of
+  `𝔪_B` span the relative cotangent space exactly when `𝔪_B ⊆ 𝔪_B ^ 2 + 𝔪_A B + (b_i)ᵢ`.
 * `IsLocalRing.relativeCotangentSpaceMap_id` and `IsLocalRing.relativeCotangentSpaceMap_comp`:
   functoriality.
 * `IsLocalRing.ker_relativeCotangentSpaceMap_of_surjective`: the quotient formula.
+* `IsLocalRing.relativeCotangentSpaceMap_injective_iff`: a surjection `g : B → B'` of local
+  `A`-algebras induces an isomorphism of relative cotangent spaces exactly when
+  `ker g ⊆ 𝔪_B ^ 2 + 𝔪_A B`.
 
 ## References
 
@@ -173,6 +178,45 @@ theorem subsingleton_relativeCotangentSpace_iff :
     (toRelativeCotangentSpace_surjective A B).forall]
   exact ⟨fun h x hx ↦ (toRelativeCotangentSpace_eq_zero_iff A B ⟨x, hx⟩).mp (h _),
     fun h x ↦ (toRelativeCotangentSpace_eq_zero_iff A B x).mpr (h x.property)⟩
+
+/-- **Generators of the relative cotangent space.** The classes of a family `b` of elements of
+`𝔪_B` span the relative cotangent space exactly when `𝔪_B ⊆ 𝔪_B ^ 2 + 𝔪_A B + (b i)ᵢ`. -/
+theorem span_range_toRelativeCotangentSpace_eq_top_iff {ι : Type*} (b : ι → maximalIdeal B) :
+    Submodule.span (ResidueField B) (Set.range fun i ↦ toRelativeCotangentSpace A B (b i)) = ⊤ ↔
+      maximalIdeal B ≤ maximalIdeal B ^ 2 ⊔ (maximalIdeal A).map (algebraMap A B) ⊔
+        Ideal.span (Set.range fun i ↦ (b i : B)) := by
+  set N : Submodule B (maximalIdeal B) := Submodule.span B (Set.range b)
+  have hN : N.map (maximalIdeal B).subtype = Ideal.span (Set.range fun i ↦ (b i : B)) := by
+    rw [Submodule.map_span, ← Set.range_comp]
+    rfl
+  have hW : (Submodule.span (ResidueField B)
+      (Set.range fun i ↦ toRelativeCotangentSpace A B (b i))).restrictScalars B =
+        N.map (toRelativeCotangentSpace A B) := by
+    rw [Submodule.restrictScalars_span B (ResidueField B) Ideal.Quotient.mk_surjective,
+      Submodule.map_span, ← Set.range_comp]
+    rfl
+  constructor
+  · intro h x hx
+    have hmem : toRelativeCotangentSpace A B ⟨x, hx⟩ ∈ N.map (toRelativeCotangentSpace A B) := by
+      rw [← hW, Submodule.restrictScalars_mem, h]
+      exact Submodule.mem_top
+    obtain ⟨y, hy, hyx⟩ := hmem
+    have hxy := (toRelativeCotangentSpace_eq_iff A B).mp hyx.symm
+    have hy' : (y : B) ∈ Ideal.span (Set.range fun i ↦ (b i : B)) :=
+      hN ▸ Submodule.mem_map_of_mem hy
+    rw [← sub_add_cancel x (y : B)]
+    exact Submodule.add_mem_sup hxy hy'
+  · intro h
+    refine eq_top_iff.mpr fun v _ ↦ ?_
+    obtain ⟨x, rfl⟩ := toRelativeCotangentSpace_surjective A B v
+    obtain ⟨k, hk, t, ht, hkt⟩ := Submodule.mem_sup.mp (h x.property)
+    rw [← hN] at ht
+    obtain ⟨y, hy, rfl⟩ := ht
+    have hxy : toRelativeCotangentSpace A B x = toRelativeCotangentSpace A B y := by
+      rw [toRelativeCotangentSpace_eq_iff, ← hkt]
+      simpa using hk
+    rw [hxy, ← Submodule.restrictScalars_mem B, hW]
+    exact Submodule.mem_map_of_mem hy
 
 /-- If `A → B` is surjective, the relative cotangent space vanishes. -/
 theorem subsingleton_relativeCotangentSpace_of_surjective
@@ -332,6 +376,24 @@ theorem ker_relativeCotangentSpaceMap_of_surjective [Algebra A B'] {g : B →+* 
     rw [SetLike.mem_coe, LinearMap.mem_ker,
       relativeCotangentSpaceMap_toRelativeCotangentSpace_eq_zero_iff hg]
     exact Ideal.mem_sup_right hx
+
+/-- **Minimality of a surjection.** For a surjective homomorphism `g : B → B'` of local
+`A`-algebras, the induced map of relative cotangent spaces is injective exactly when
+`ker g ⊆ 𝔪_B ^ 2 + 𝔪_A B`. Since it is always surjective, this is the condition for it to be an
+isomorphism. -/
+theorem relativeCotangentSpaceMap_injective_iff [Algebra A B'] {g : B →+* B'} [IsLocalHom g]
+    (hg : Function.Surjective g) (hfg : ∀ a, g (algebraMap A B a) = algebraMap A B' a) :
+    Function.Injective (relativeCotangentSpaceMap (RingHom.id A) g hfg) ↔
+      RingHom.ker g ≤ maximalIdeal B ^ 2 ⊔ (maximalIdeal A).map (algebraMap A B) := by
+  rw [← LinearMap.ker_eq_bot, ker_relativeCotangentSpaceMap_of_surjective hg,
+    Submodule.span_eq_bot]
+  constructor
+  · intro h x hx
+    -- The kernel of `g` lies in `𝔪_B`, as `B'` is nonzero.
+    have hx' : x ∈ maximalIdeal B := le_maximalIdeal (RingHom.ker_ne_top g) hx
+    exact (toRelativeCotangentSpace_eq_zero_iff A B ⟨x, hx'⟩).mp (h _ ⟨⟨x, hx'⟩, hx, rfl⟩)
+  · rintro h _ ⟨x, hx, rfl⟩
+    exact (toRelativeCotangentSpace_eq_zero_iff A B x).mpr (h hx)
 
 end Functoriality
 

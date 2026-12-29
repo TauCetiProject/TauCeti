@@ -8,6 +8,10 @@ module
 public import TauCeti.Combinatorics.Tree.Plane.HeightFunction
 public import TauCeti.Probability.GaltonWatson.ConditionedTree
 import TauCeti.Data.Finset.Max
+import TauCeti.MeasureTheory.Measure.Dirac
+import TauCeti.Probability.ConditionalProbability
+import TauCeti.Probability.GaltonWatson.HeightProcess
+import TauCeti.Probability.GaltonWatson.MaximalDiscrepancy
 import TauCeti.Probability.GaltonWatson.PrefixDomination
 import TauCeti.Probability.GaltonWatson.Regeneration
 import TauCeti.Probability.GaltonWatson.TailBounds
@@ -33,10 +37,16 @@ times the last probability, with a constant `C` that does not depend on `n` or `
 This is applied to the height process `H` of the forest. If a tree starts at time `m`, then from
 this time on `H` is the height process of the remaining offspring sequence, and `S` minus its
 running minimum `I` is the walk of the tree as long as it is explored. Hence, for all real `c` and
-`δ`, the probability that `|H k - c S k| > δ` for some `k < n`, for the tree conditioned to have at
-least `n` vertices, is at most `C` times the probability that `|H k - c (S k - I k)| > δ` for some
-`k < 2 n`, for the forest. For critical `ν` of finite variance the same holds, up to time `a n` with
-`a < 1`, for the tree conditioned to have exactly `n` vertices.
+`δ`, the probability that `|H k - c S k| > δ` for some vertex `k < K` of the tree conditioned to
+have at least `n` vertices is at most `C` times the probability that `|H k - c (S k - I k)| > δ` for
+some `k < n + K`, for the forest. For critical `ν` of finite variance and `a < 1`, the same bound,
+with `k ≤ a n` for the tree and `k < 2 n` for the forest, holds for the tree conditioned to have
+exactly `n` vertices.
+
+If `ν` has mean `1` and finite variance `σ² > 0`, then `H` is close to `(2 / σ²) (S - I)` for the
+forest, uniformly before time `A n` and at scale `√n`. So `H` is close to `(2 / σ²) S` for the tree
+conditioned to have at least `n` vertices, over its first `A n` vertices. As this tree has at least
+`A n` vertices with probability at most `C / √A`, for `A, n ≥ 1`, this holds over the whole tree.
 
 The proof of the first bound decomposes the walk at its first minimum on `[0, i]`, for each `i < n`:
 at this time a tree starts, and it has more vertices than there are steps left. Duquesne and Le Gall
@@ -49,10 +59,17 @@ vertices. This case is Theorem 2 of Kortchemski, whose Lemma 4 is about exactly 
 * `MeasureTheory.Measure.natCast_mul_infinitePi_forall_nonneg_inter_le`: the displayed bound.
 * `MeasureTheory.Measure.exists_cond_forall_nonneg_forestWalk_le`: a tree with at least `n` vertices
   is dominated by the forest.
-* `MeasureTheory.Measure.exists_cond_forestHeight_sub_le`: the height process against the walk, for
-  a tree with at least `n` vertices.
+* `MeasureTheory.Measure.exists_cond_exists_lt_forall_nonneg_forestHeight_sub_le`: the height
+  process against the walk, for the first `K` vertices of a tree with at least `n` vertices;
+  `MeasureTheory.Measure.exists_cond_forestHeight_sub_le` is the case `K = n`.
 * `MeasureTheory.Measure.exists_sizeConditionedLaw_heights_sub_le`: the same for a tree with exactly
   `n` vertices, up to time `a n`.
+* `MeasureTheory.Measure.tendsto_cond_exists_forall_nonneg_lt_abs_forestHeight_sub`: for critical
+  `ν` of finite positive variance `σ² > 0`, the heights of a tree with at least `n` vertices are
+  close to `2 / σ²` times its walk, over the whole tree;
+  `MeasureTheory.Measure.tendsto_cond_exists_lt_abs_forestHeight_sub` is the statement for its first
+  `n` vertices, and `MeasureTheory.Measure.tendsto_cond_pi_exists_lt_abs_forestHeight_sub` that for
+  a word of `n` independent offspring numbers.
 
 ## References
 
@@ -64,8 +81,8 @@ vertices. This case is Theorem 2 of Kortchemski, whose Lemma 4 is about exactly 
 
 public section
 
-open Finset ProbabilityTheory TauCeti
-open scoped ENNReal NNReal
+open Filter Finset ProbabilityTheory TauCeti
+open scoped ENNReal NNReal Topology
 
 namespace MeasureTheory.Measure
 
@@ -200,15 +217,60 @@ theorem exists_cond_forall_nonneg_forestWalk_le (hmean : 1 ≤ ν.offspringMean)
   rw [bgwLaw_setOf_le_vertexCount] at h
   set P := infinitePi fun _ : ℕ ↦ ν
   set F := {x : ℕ → ℕ | ∀ j < n, 0 ≤ forestWalk x j}
-  have hF : MeasurableSet F := by
-    have (j : ℕ) : Measurable fun x ↦ forestWalk x j := by fun_prop
-    measurability
   have h' : P (F ∩ E) ≤ P F * (C * P {x | ∃ m < n, (∀ j < m, forestWalk x m < forestWalk x j) ∧
       (∀ j < n, forestWalk x m ≤ forestWalk x (m + j)) ∧ (fun j ↦ x (m + j)) ∈ E}) :=
     (ENNReal.mul_le_mul_iff_right (by simpa using hn) (ENNReal.natCast_ne_top n)).1
       (h.trans_eq (by ring))
-  rw [cond_apply hF, ← ENNReal.div_eq_inv_mul]
+  rw [cond_apply measurableSet_setOf_forall_lt_le_forestWalk, ← ENNReal.div_eq_inv_mul]
   exact ENNReal.div_le_of_le_mul' h'
+
+/-- **The height process against the walk, for the first vertices of a tree with at least `n`
+vertices.** Let `ν` be an offspring law of mean at least `1` and finite variance, let `S` be the
+walk of a sequence of independent letters of law `ν`, `I` its running minimum and `H` its height
+process. The first tree coded by the sequence contains the vertex `k` when `S` is nonnegative up to
+time `k`. There is a constant `C` such that, for all `n`, `K`, `c` and `δ`, the probability that
+`|H k - c S k| > δ` for some vertex `k < K` of this tree, conditionally on `S` being nonnegative
+before time `n`, is at most `C` times the probability that `|H k - c (S k - I k)| > δ` for some
+`k < n + K`, without conditioning. -/
+theorem exists_cond_exists_lt_forall_nonneg_forestHeight_sub_le (hmean : 1 ≤ ν.offspringMean)
+    (hν : MemLp (fun k : ℕ ↦ (k : ℝ)) 2 ν) :
+    ∃ C : ℝ≥0, ∀ (n K : ℕ) (c δ : ℝ),
+      (infinitePi fun _ : ℕ ↦ ν)[|{x | ∀ j < n, 0 ≤ forestWalk x j}]
+          {x | ∃ k < K, (∀ j ≤ k, 0 ≤ forestWalk x j) ∧
+            δ < |forestHeight x k - c * forestWalk x k|} ≤
+        C * infinitePi (fun _ : ℕ ↦ ν) {x | ∃ k < n + K, δ < |forestHeight x k - c *
+          (forestWalk x k - (range (k + 1)).inf' nonempty_range_add_one (forestWalk x))|} := by
+  by_cases hP : IsProbabilityMeasure ν
+  swap
+  · exact ⟨0, fun n K c δ ↦ by simp [ProbabilityTheory.cond,
+      TauCeti.MeasureTheory.Measure.infinitePi_of_not_isProbabilityMeasure
+        (μ := fun _ : ℕ ↦ ν) fun h ↦ hP (h 0)]⟩
+  obtain ⟨C, hC⟩ := exists_cond_forall_nonneg_forestWalk_le hmean hν
+  refine ⟨max C 1, fun n K c δ ↦ ?_⟩
+  -- If a tree starts at time `m`, the minimum of the walk up to its vertex `m + k` is `S m`.
+  have key {x : ℕ → ℕ} {m k : ℕ} (hlt : ∀ j < m, forestWalk x m < forestWalk x j)
+      (h0 : ∀ j ≤ k, 0 ≤ forestWalk (fun j ↦ x (m + j)) j)
+      (hδ : δ < |forestHeight (fun j ↦ x (m + j)) k - c * forestWalk (fun j ↦ x (m + j)) k|) :
+      δ < |forestHeight x (m + k) - c * (forestWalk x (m + k) -
+        (range (m + k + 1)).inf' nonempty_range_add_one (forestWalk x))| := by
+    have h0' : forestWalkInf (fun j ↦ x (m + j)) k = 0 :=
+      le_antisymm ((forestWalkInf_le _ k.zero_le).trans_eq (forestWalk_zero _))
+        (le_forestWalkInf_iff.2 h0)
+    have hinf : (range (m + k + 1)).inf' nonempty_range_add_one (forestWalk x) =
+        forestWalk x m := by
+      rw [← forestWalkInf_def, forestWalkInf_add_of_forall_le fun j hj ↦ (hlt j hj).le, h0',
+        add_zero]
+    rwa [hinf, forestHeight_add_of_forall_lt hlt, forestWalk_add, Int.cast_add, add_sub_cancel_left]
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp only [not_lt_zero, IsEmpty.forall_iff, implies_true, Set.ofPred_true, cond_univ, zero_add]
+    refine (measure_mono ?_).trans (le_mul_of_one_le_left zero_le (by simp))
+    rintro x ⟨k, hk, h0, hδ⟩
+    have h := key (x := x) (m := 0) (k := k) (by simp)
+    simp only [zero_add] at h
+    exact ⟨k, hk, h h0 hδ⟩
+  · refine (hC n hn _).trans (mul_le_mul' (by simp) (measure_mono ?_))
+    rintro x ⟨m, hm, hlt, -, k, hk, h0, hδ⟩
+    exact ⟨m + k, by omega, key hlt h0 hδ⟩
 
 /-- **The height process against the walk, for a tree with at least `n` vertices.** Let `ν` be an
 offspring law of mean at least `1` and finite variance, let `S` be the walk of a sequence of
@@ -223,21 +285,12 @@ theorem exists_cond_forestHeight_sub_le (hmean : 1 ≤ ν.offspringMean)
           {x | ∃ k < n, δ < |forestHeight x k - c * forestWalk x k|} ≤
         C * infinitePi (fun _ : ℕ ↦ ν) {x | ∃ k < 2 * n, δ < |forestHeight x k - c *
           (forestWalk x k - (range (k + 1)).inf' nonempty_range_add_one (forestWalk x))|} := by
-  obtain ⟨C, hC⟩ := exists_cond_forall_nonneg_forestWalk_le hmean hν
+  obtain ⟨C, hC⟩ := exists_cond_exists_lt_forall_nonneg_forestHeight_sub_le hmean hν
   refine ⟨C, fun n c δ ↦ ?_⟩
-  rcases eq_or_ne n 0 with rfl | hn
-  · simp
-  refine (hC n hn _).trans (mul_le_mul_right (measure_mono ?_) _)
-  rintro x ⟨m, hm, hlt, hle, k, hk, hδ⟩
-  refine ⟨m + k, by omega, ?_⟩
-  -- The minimum of the walk up to time `m + k` is its value at the time `m`.
-  have hinf : (range (m + k + 1)).inf' nonempty_range_add_one (forestWalk x) = forestWalk x m := by
-    refine le_antisymm (inf'_le _ (mem_range.2 (by omega))) (le_inf' _ _ fun j hj ↦ ?_)
-    rcases lt_or_ge j m with hjm | hjm
-    · exact (hlt j hjm).le
-    · obtain ⟨i, rfl⟩ := Nat.exists_eq_add_of_le hjm
-      exact hle i (by rw [mem_range] at hj; omega)
-  rwa [hinf, forestHeight_add_of_forall_lt hlt, forestWalk_add, Int.cast_add, add_sub_cancel_left]
+  rw [two_mul]
+  refine (measure_mono_ae ?_).trans (hC n n c δ)
+  filter_upwards [ae_cond_mem measurableSet_setOf_forall_lt_le_forestWalk] with x hx
+  exact fun ⟨k, hk, hδ⟩ ↦ ⟨k, hk, fun j hj ↦ hx j (hj.trans_lt hk), hδ⟩
 
 /-- **The height function against the Łukasiewicz path, for a tree with `n` vertices.** Let `ν` be a
 critical offspring law of finite variance and let `a < 1`. There is a constant `C` such that, for
@@ -289,10 +342,140 @@ theorem exists_sizeConditionedLaw_heights_sub_le [IsProbabilityMeasure ν]
         refine (measure_mono ?_).trans (hC₁ n c δ)
         rintro x ⟨k, hk, hδ⟩
         refine ⟨k, hk.trans_lt hKn, ?_⟩
-        have hH : forestHeight (fun j ↦ ((List.range K).map x).getD j 0) k = forestHeight x k :=
-          dependsOn_forestHeight k fun j hj ↦ by
-            simp [List.getD_eq_getElem?_getD, (Set.mem_Iio.1 hj).trans_le hk]
-        rwa [hH, lukasiewiczPath_eq_forestWalk (x := x) (PiNat.mem_wordCylinder_map_range _ _)
-          (by simpa using hk)] at hδ
+        have hx : x ∈ PiNat.wordCylinder ((List.range K).map x) :=
+          PiNat.mem_wordCylinder_map_range _ _
+        have hk' : k ≤ ((List.range K).map x).length := by simpa using hk
+        rwa [forestHeight_getD_eq_forestHeight hx hk', lukasiewiczPath_eq_forestWalk hx hk'] at hδ
+
+/-! ### Critical trees with at least `n` vertices -/
+
+/-- For `A, n ≥ 1`, conditionally on being nonnegative before time `n`, the walk is nonnegative
+before time `A n` with probability at most `C / √A`. The second event says that the tree has at
+least `A n` vertices. -/
+private theorem exists_cond_forall_nonneg_mul_le (hcrit : ν.offspringMean = 1)
+    (hν : MemLp (fun k : ℕ ↦ (k : ℝ)) 2 ν) (h1 : ν {1} ≠ 1) :
+    ∃ C : ℝ, ∀ A n : ℕ, A ≠ 0 → n ≠ 0 →
+      (infinitePi fun _ : ℕ ↦ ν)[|{x | ∀ j < n, 0 ≤ forestWalk x j}]
+        {x | ∀ j < A * n, 0 ≤ forestWalk x j} ≤ ENNReal.ofReal (C / √A) := by
+  by_cases hP : IsProbabilityMeasure ν
+  swap
+  · exact ⟨0, fun A n _ _ ↦ by simp [ProbabilityTheory.cond,
+      TauCeti.MeasureTheory.Measure.infinitePi_of_not_isProbabilityMeasure
+        (μ := fun _ : ℕ ↦ ν) fun h ↦ hP (h 0)]⟩
+  obtain ⟨C, hC⟩ := exists_sqrt_mul_bgwLaw_real_setOf_mul_le_vertexCount_le hcrit hν h1
+  refine ⟨C, fun A n hA hn ↦ ?_⟩
+  have hpos : 0 < (infinitePi fun _ : ℕ ↦ ν).real {x | ∀ j < n, 0 ≤ forestWalk x j} := by
+    refine ENNReal.toReal_pos ?_ (measure_ne_top _ _)
+    rw [← bgwLaw_setOf_le_vertexCount]
+    exact bgwLaw_setOf_le_vertexCount_ne_zero (by simp [hcrit]) n
+  have hsub : {x | ∀ j < A * n, 0 ≤ forestWalk x j} ⊆ {x | ∀ j < n, 0 ≤ forestWalk x j} :=
+    fun x hx j hj ↦ hx j (hj.trans_le (Nat.le_mul_of_pos_left n (Nat.pos_of_ne_zero hA)))
+  rw [← ofReal_measureReal, cond_real_of_subset hsub]
+  refine ENNReal.ofReal_le_ofReal ?_
+  rw [div_le_div_iff₀ hpos (by positivity), mul_comm]
+  simpa only [measureReal_def, bgwLaw_setOf_le_vertexCount] using hC A n hn
+
+/-- **The heights of a large critical tree are close to a multiple of its walk.** Let `ν` be an
+offspring law of mean `1` and finite variance `σ² > 0`, let `S` be the walk of a sequence of
+independent letters of law `ν` and `H` its height process. The first tree coded by the sequence
+contains the vertex `k` when `S` is nonnegative up to time `k`. Conditionally on `S` being
+nonnegative before time `n`, that is, on this tree having at least `n` vertices, the probability
+that `|H k - (2 / σ²) S k| > ε √n` for some vertex `k` of the tree tends to `0`. All the vertices
+are taken into account, not only the first `n`. The hypothesis `0 < Var` includes that the variance
+is finite, as the variance is `0` by convention otherwise. -/
+theorem tendsto_cond_exists_forall_nonneg_lt_abs_forestHeight_sub (hcrit : ν.offspringMean = 1)
+    (hvar : 0 < Var[fun k : ℕ ↦ (k : ℝ); ν]) {ε : ℝ} (hε : 0 < ε) :
+    Tendsto (fun n : ℕ ↦ (infinitePi fun _ : ℕ ↦ ν)[|{x | ∀ j < n, 0 ≤ forestWalk x j}]
+      {x | ∃ k, (∀ j ≤ k, 0 ≤ forestWalk x j) ∧ ε * √n <
+        |forestHeight x k - 2 / Var[fun k : ℕ ↦ (k : ℝ); ν] * forestWalk x k|}) atTop (𝓝 0) := by
+  by_cases hP : IsProbabilityMeasure ν
+  swap
+  · simp [ProbabilityTheory.cond,
+      TauCeti.MeasureTheory.Measure.infinitePi_of_not_isProbabilityMeasure
+        (μ := fun _ : ℕ ↦ ν) fun h ↦ hP (h 0)]
+  have hν : MemLp (fun k : ℕ ↦ (k : ℝ)) 2 ν := memLp_two_of_variance_ne_zero .of_discrete hvar.ne'
+  -- The estimate for the forest at fixed times, and then uniformly in time.
+  have hfixed (t : ℝ≥0) := tendstoInMeasure_forestHeight_sub hcrit hvar
+    (k := fun n ↦ ⌊t * n⌋₊) (.of_bound t <| .of_forall fun n ↦ by
+      simpa using (by exact_mod_cast Nat.floor_le (zero_le (a := t * n)) :
+        (⌊t * n⌋₊ : ℝ) ≤ t * n))
+  have hforest (A : ℝ) := tendsto_infinitePi_exists_lt_abs_forestHeight_sub hcrit hν (fun t ↦ by
+    simpa [forestWalkInf_def] using hfixed t) A hε
+  obtain ⟨C, hC⟩ := exists_cond_exists_lt_forall_nonneg_forestHeight_sub_le hcrit.ge hν
+  obtain ⟨K, hK⟩ := exists_cond_forall_nonneg_mul_le hcrit hν fun h ↦
+    hvar.ne' (by rw [eq_dirac_of_measure_singleton_eq_one h, variance_dirac])
+  refine ENNReal.tendsto_nhds_zero.2 fun η hη ↦ ?_
+  have hη2 : 0 < η / 2 := ENNReal.half_pos hη.ne'
+  -- Choose `A` such that the tree has at least `A n` vertices with probability at most `η / 2`.
+  obtain ⟨A, hA0, hA⟩ : ∃ A : ℕ, A ≠ 0 ∧ ENNReal.ofReal (K / √A) ≤ η / 2 := by
+    have h : Tendsto (fun A : ℕ ↦ ENNReal.ofReal (K / √A)) atTop (𝓝 0) := by
+      simpa using ENNReal.tendsto_ofReal
+        ((Real.tendsto_sqrt_atTop.comp tendsto_natCast_atTop_atTop).const_div_atTop K)
+    exact ((eventually_ne_atTop 0).and (ENNReal.tendsto_nhds_zero.1 h _ hη2)).exists
+  -- The vertices before `A n` are controlled by the forest.
+  have hlim := ENNReal.Tendsto.const_mul (a := (C : ℝ≥0∞)) (hforest (1 + A))
+    (.inr ENNReal.coe_ne_top)
+  rw [mul_zero] at hlim
+  filter_upwards [eventually_ne_atTop 0, ENNReal.tendsto_nhds_zero.1 hlim _ hη2] with n hn hlim
+  calc _ ≤ (infinitePi fun _ : ℕ ↦ ν)[|{x | ∀ j < n, 0 ≤ forestWalk x j}]
+        ({x | ∃ k < A * n, (∀ j ≤ k, 0 ≤ forestWalk x j) ∧ ε * √n <
+          |forestHeight x k - 2 / Var[fun k : ℕ ↦ (k : ℝ); ν] * forestWalk x k|} ∪
+            {x | ∀ j < A * n, 0 ≤ forestWalk x j}) := by
+        refine measure_mono fun x ⟨k, h0, hk⟩ ↦ ?_
+        rcases lt_or_ge k (A * n) with hkn | hkn
+        · exact .inl ⟨k, hkn, h0, hk⟩
+        · exact .inr fun j hj ↦ h0 j (hj.le.trans hkn)
+    _ ≤ η / 2 + η / 2 := by
+        refine (measure_union_le _ _).trans (add_le_add ?_ ((hK A n hA0 hn).trans hA))
+        refine ((hC n (A * n) _ _).trans ?_).trans hlim
+        gcongr with x k
+        exact fun hk ↦ by linarith [(by exact_mod_cast hk.le : (k : ℝ) ≤ n + A * n)]
+    _ = η := ENNReal.add_halves η
+
+/-- **The heights of the first `n` vertices of a large critical tree are close to a multiple of its
+walk.** Let `ν` be an offspring law of mean `1` and finite variance `σ² > 0`, let `S` be the walk of
+a sequence of independent letters of law `ν` and `H` its height process. Conditionally on `S` being
+nonnegative before time `n`, that is, on the first tree having at least `n` vertices, the
+probability that `|H k - (2 / σ²) S k| > ε √n` for some `k < n` tends to `0`. -/
+theorem tendsto_cond_exists_lt_abs_forestHeight_sub (hcrit : ν.offspringMean = 1)
+    (hvar : 0 < Var[fun k : ℕ ↦ (k : ℝ); ν]) {ε : ℝ} (hε : 0 < ε) :
+    Tendsto (fun n : ℕ ↦ (infinitePi fun _ : ℕ ↦ ν)[|{x | ∀ j < n, 0 ≤ forestWalk x j}]
+      {x | ∃ k < n, ε * √n <
+        |forestHeight x k - 2 / Var[fun k : ℕ ↦ (k : ℝ); ν] * forestWalk x k|}) atTop (𝓝 0) := by
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
+    (tendsto_cond_exists_forall_nonneg_lt_abs_forestHeight_sub hcrit hvar hε) (fun _ ↦ zero_le)
+    fun n ↦ measure_mono_ae ?_
+  filter_upwards [ae_cond_mem measurableSet_setOf_forall_lt_le_forestWalk] with x hx
+  exact fun ⟨k, hk, hδ⟩ ↦ ⟨k, fun j hj ↦ hx j (hj.trans_lt hk), hδ⟩
+
+/-- **The heights of the first `n` vertices of a large critical tree are close to a multiple of its
+walk, for a word of `n` letters.** Let `ν` be an offspring law of mean `1` and finite variance
+`σ² > 0`, let `w` be a word of `n` independent letters of law `ν`, let `W` be its Łukasiewicz path
+and `H k` the height of the vertex `k` coded by `w`. Conditionally on `W` being nonnegative before
+time `n`, the probability that `|H k - (2 / σ²) W k| > ε √n` for some `k < n` tends to `0`. -/
+theorem tendsto_cond_pi_exists_lt_abs_forestHeight_sub [IsProbabilityMeasure ν]
+    (hcrit : ν.offspringMean = 1) (hvar : 0 < Var[fun k : ℕ ↦ (k : ℝ); ν]) {ε : ℝ} (hε : 0 < ε) :
+    Tendsto (fun n : ℕ ↦ (Measure.pi fun _ : Fin n ↦ ν)[|{w | ∀ k < n,
+        0 ≤ (List.ofFn w).lukasiewiczPath k}] {w | ∃ k < n, ε * √n <
+          |(forestHeight (fun j ↦ (List.ofFn w).getD j 0) k : ℝ) -
+            2 / Var[fun k : ℕ ↦ (k : ℝ); ν] * (List.ofFn w).lukasiewiczPath k|})
+      atTop (𝓝 0) := by
+  refine (tendsto_cond_exists_lt_abs_forestHeight_sub hcrit hvar hε).congr fun n ↦ ?_
+  have hmp := measurePreserving_infinitePi_pi_comp_of_injective (fun _ : ℕ ↦ ν)
+    (Fin.val_injective (n := n))
+  -- The walk and the heights before time `n` are those coded by the first `n` letters.
+  have hx (x : ℕ → ℕ) : x ∈ PiNat.wordCylinder (List.ofFn fun i : Fin n ↦ x i) :=
+    PiNat.mem_wordCylinder_ofFn_iff.2 rfl
+  have hW (x : ℕ → ℕ) {k : ℕ} (hk : k < n) :
+      (List.ofFn fun i : Fin n ↦ x i).lukasiewiczPath k = forestWalk x k :=
+    lukasiewiczPath_eq_forestWalk (hx x) (by simpa using hk.le)
+  have hH (x : ℕ → ℕ) {k : ℕ} (hk : k < n) :
+      forestHeight (fun j ↦ (List.ofFn fun i : Fin n ↦ x i).getD j 0) k = forestHeight x k :=
+    forestHeight_getD_eq_forestHeight (hx x) (by simpa using hk.le)
+  rw [← hmp.map_eq, ← map_cond_preimage hmp.aemeasurable
+    MeasurableSet.of_discrete.nullMeasurableSet, map_apply hmp.measurable .of_discrete]
+  congr 2 <;> ext x
+  · simp +contextual [hW]
+  · exact exists_congr fun k ↦ and_congr_right fun hk ↦ by rw [hW x hk, hH x hk]
 
 end MeasureTheory.Measure

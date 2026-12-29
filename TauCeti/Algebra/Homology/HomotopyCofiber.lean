@@ -7,6 +7,7 @@ module
 
 import Mathlib.CategoryTheory.Abelian.Refinements
 public import Mathlib.Algebra.Homology.HomotopyCofiber
+public import Mathlib.CategoryTheory.Preadditive.Comma
 public import TauCeti.Algebra.Homology.HomologySequenceLemmas
 public import TauCeti.Algebra.Homology.Homotopy
 public import TauCeti.Algebra.Homology.OneObject
@@ -71,6 +72,8 @@ is the contractible mapping cone of `𝟙 X₁`.
   belongs to.
 * `HomologicalComplex.homotopyCofiber.coneShortComplex`: the degreewise split short complex
   `G ⟶ homotopyCofiber φ ⟶ homotopyCofiber (F ⟶ 0)` of a mapping cone.
+* `HomologicalComplex.homotopyCofiber.arrowFunctor`: the mapping cone, as an additive functor on
+  morphisms of complexes.
 
 ## Main results
 
@@ -82,6 +85,8 @@ is the contractible mapping cone of `𝟙 X₁`.
   `sndX` is the second biproduct projection.
 * `HomologicalComplex.homotopyCofiber.fstX_inlX_zero`: the term of the mapping cone of `F ⟶ 0` is
   identified with a term of `F` by `fstX` and `inlX`.
+* `HomologicalComplex.homotopyCofiber.hom_ext_zero`: a morphism to the mapping cone of `F ⟶ 0` is
+  determined by its components in `F`.
 * `HomologicalComplex.homotopyCofiber.coneShortComplex_shortExact`: the short complex
   `G ⟶ homotopyCofiber φ ⟶ homotopyCofiber (F ⟶ 0)` is short exact.
 * `CategoryTheory.ShortComplex.Splitting.quasiIso_homotopyCofiberDesc`: the map from the mapping
@@ -291,6 +296,18 @@ lemma fstX_inlX_zero [HasZeroObject C] [HasHomotopyCofiber (0 : F ⟶ 0)] (i j :
   rw [← fstX_inlX_add_sndX_inrX (0 : F ⟶ 0) i j hij, h₀.eq_of_tgt (sndX _ i) 0, zero_comp,
     add_zero]
 
+/-- Morphisms to the mapping cone of `F ⟶ 0` agree if their components `fstX` in `F` do. -/
+lemma hom_ext_zero [HasZeroObject C] [HasHomotopyCofiber (0 : F ⟶ 0)] {K : HomologicalComplex C c}
+    {a b : K ⟶ homotopyCofiber (0 : F ⟶ 0)}
+    (h : ∀ i j (hij : c.Rel i j), a.f i ≫ fstX (0 : F ⟶ 0) i j hij =
+      b.f i ≫ fstX (0 : F ⟶ 0) i j hij) : a = b := by
+  ext i : 1
+  have h₀ : IsZero ((0 : HomologicalComplex C c).X i) :=
+    (eval C c i).map_isZero (Limits.isZero_zero _)
+  by_cases hi : c.Rel i (c.next i)
+  · exact ext_to_X (0 : F ⟶ 0) i _ hi (h _ _ hi) (h₀.eq_of_tgt _ _)
+  · exact ext_to_X' (0 : F ⟶ 0) i hi (h₀.eq_of_tgt _ _)
+
 end HomologicalComplex.homotopyCofiber
 
 /-! ### The mapping cone of an identity is contractible -/
@@ -442,7 +459,7 @@ lemma inlX_mapArrowHom_f (i j : ι) (hij : c.Rel j i) :
 
 /-- The projection of the map of cones induced by `α` onto the summand `G'` is `α.right` after
 the projection onto `G`. -/
-@[reassoc (attr := simp)]
+@[reassoc (attr := simp), elementwise (attr := simp)]
 lemma mapArrowHom_f_sndX (i : ι) :
     (mapArrowHom φ φ' hc α).f i ≫ sndX φ' i = sndX φ i ≫ α.right.f i := by
   by_cases hi : c.Rel i (c.next i)
@@ -451,7 +468,7 @@ lemma mapArrowHom_f_sndX (i : ι) :
 
 /-- The projection of the map of cones induced by `α` onto the summand `F'` is `α.left` after
 the projection onto `F`. -/
-@[reassoc (attr := simp)]
+@[reassoc (attr := simp), elementwise (attr := simp)]
 lemma mapArrowHom_f_fstX (i j : ι) (hij : c.Rel i j) :
     (mapArrowHom φ φ' hc α).f i ≫ fstX φ' i j hij = fstX φ i j hij ≫ α.left.f j :=
   ext_from_X φ j i hij (by simp) (by simp)
@@ -471,7 +488,35 @@ lemma mono_mapArrowHom_f (i : ι) [Mono (α.left.f (c.next i))] [Mono (α.right.
     simpa using hx =≫ fstX φ' i _ hi
   · exact ext_to_X' φ i hi (by simpa using h₂)
 
+/-- The map of cones induced by a morphism of arrows is additive in the morphism. -/
+@[simp]
+lemma mapArrowHom_add (α β : Arrow.mk φ ⟶ Arrow.mk φ') :
+    mapArrowHom φ φ' hc (α + β) = mapArrowHom φ φ' hc α + mapArrowHom φ φ' hc β := by
+  ext i : 1
+  obtain ⟨j, hij⟩ | hi : (∃ j, c.Rel i j) ∨ ¬c.Rel i (c.next i) := by grind
+  · exact ext_from_X φ j i hij (by simp) (by simp)
+  · exact ext_from_X' φ i hi (by simp)
+
 end MapArrowHom
+
+section Functor
+
+variable {C ι : Type*} [Category* C] [Preadditive C] [HasBinaryBiproducts C] (c : ComplexShape ι)
+  [DecidableRel c.Rel] (hc : ∀ j, ∃ i, c.Rel i j)
+
+/-- **The mapping cone functor** from morphisms of complexes to complexes. -/
+-- Exposed so that the `simps` lemmas are definitional.
+@[expose, simps]
+noncomputable def arrowFunctor : Arrow (HomologicalComplex C c) ⥤ HomologicalComplex C c where
+  obj φ := homotopyCofiber φ.hom
+  map α := mapArrowHom _ _ hc α
+  map_id φ := mapArrowHom_id φ.hom hc
+  map_comp α β := mapArrowHom_comp _ _ _ hc α β
+
+instance : (arrowFunctor (C := C) c hc).Additive where
+  map_add := mapArrowHom_add _ _ hc _ _
+
+end Functor
 
 section Identity
 

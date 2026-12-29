@@ -10,10 +10,13 @@ public import Mathlib.RingTheory.Valuation.Basic
 public import TauCeti.RingTheory.Isocrystal.DecentBasis
 import TauCeti.Algebra.Module.LinearMap.Iterate
 import TauCeti.GroupTheory.GroupAction.Hom
+import TauCeti.LinearAlgebra.Basis.Span.Extend
 import TauCeti.LinearAlgebra.Finsupp.SupportMinimal
 import TauCeti.LinearAlgebra.LinearIndependent.SpanEq
+import TauCeti.LinearAlgebra.TensorProduct.Map
 import TauCeti.Order.Monotone.FiberCard
 import TauCeti.Order.SupIndep
+import TauCeti.RingTheory.Valuation.Basic
 import TauCeti.RingTheory.Valuation.ZPow
 
 /-!
@@ -45,13 +48,23 @@ of an affine group.
 
 ## Main results
 
+* `LinearMap.slopeSpace_zero`: the slope space of slope `0` is spanned by the periodic vectors of
+  `Φ`, and does not depend on `π`.
 * `LinearMap.map_mem_slopeSpaceₛₗ`, `LinearMap.map_mem_slopeSpace`: maps that intertwine two
   semilinear endomorphisms preserve slopes.
 * `LinearMap.apply_apply_mem_slopeSpace_add`: if `σ` fixes `π ≠ 0`, slopes add under bilinear maps.
+* `LinearMap.slopeSpace_tensorProductMap`: if `σ` fixes `π ≠ 0` and the slope spaces of `Ψ` span,
+  the slope spaces of `Φ ⊗ Ψ` are the sums of the tensor products of those of `Φ` and `Ψ`.
 * `LinearMap.gradedMonoid_slopeSpace`: if `σ` fixes `π ≠ 0`, the slope spaces of a multiplicative
   semilinear endomorphism of an algebra multiply like the pieces of a grading by `ℚ`.
 * `LinearMap.iSup_slopeSpace_eq_top_of_injective`: if `σ` fixes `π` and the slope spaces of `Φ`
   span, then so do those of every subobject.
+* `LinearMap.exists_hasNewtonSlopes_of_iSup_slopeSpace_eq_top`: if `σ` fixes `π` and the slope
+  spaces of `Φ` span a finite-dimensional space, then `Φ` has Newton slopes.
+* `LinearEquiv.map_slopeSpaceₛₗ_of_semiconj`, `LinearEquiv.map_slopeSpace_of_semiconj`: isomorphisms
+  map slope spaces onto slope spaces.
+* `LinearMap.not_isOfFinOrder_of_iSupIndep_slopeSpace`: if the slope spaces with respect to a unit
+  `π` are independent, and `Φ` fixes a nonzero vector, then `π` has infinite order.
 
 The following assume that `σ` preserves a valuation `v` with `v π` neither `0` nor `1`.
 
@@ -103,6 +116,15 @@ theorem mem_slopeSpace_of_iterate_eq {r : ℕ} {a : ℤ} {x : V} (hr : 0 < r) (h
     (hx : Φ^[r] x = π ^ a • x) : x ∈ Φ.slopeSpace π q :=
   Submodule.subset_span ⟨r, a, hr, ha, hx⟩
 
+/-- The slope space of slope `0` is the span of the vectors `x` with `Φ ^ r x = x` for some `r > 0`.
+In particular it does not depend on `π`. -/
+theorem slopeSpace_zero (Φ : V →ₛₗ[σ] V) (π : L) :
+    Φ.slopeSpace π 0 = Submodule.span L (periodicPts Φ) := by
+  rw [slopeSpace_def]
+  congr 1
+  ext x
+  simp [mem_periodicPts, IsPeriodicPt, IsFixedPt]
+
 /-- A vector with `Φ x = π ^ m • x` has slope `m`. -/
 theorem mem_slopeSpace_intCast_of_apply_eq {m : ℤ} {x : V} (hx : Φ x = π ^ m • x) :
     x ∈ Φ.slopeSpace π m :=
@@ -147,6 +169,24 @@ theorem map_mem_slopeSpaceₛₗ (f : V →ₛₗ[τ] W') (hf : Semiconj f Φ Ψ
 theorem map_mem_slopeSpace {Ψ : W →ₛₗ[σ] W} (f : V →ₗ[L] W) (hf : Semiconj f Φ Ψ) {x : V}
     (hx : x ∈ Φ.slopeSpace π q) : f x ∈ Ψ.slopeSpace π q :=
   map_mem_slopeSpaceₛₗ f hf hx
+
+/-- A semilinear equivalence `e` along `τ : L → L'` that intertwines `Φ` and `Ψ` maps the slope
+spaces of `Φ` with respect to `π` onto those of `Ψ` with respect to `τ π`. -/
+theorem _root_.LinearEquiv.map_slopeSpaceₛₗ_of_semiconj {τ' : L' →+* L} [RingHomInvPair τ τ']
+    [RingHomInvPair τ' τ] (e : V ≃ₛₗ[τ] W') (he : Semiconj e Φ Ψ) (q : ℚ) :
+    (Φ.slopeSpace π q).map (e : V →ₛₗ[τ] W') = Ψ.slopeSpace (τ π) q := by
+  refine le_antisymm (Submodule.map_le_iff_le_comap.2 fun _ hx ↦
+    map_mem_slopeSpaceₛₗ (e : V →ₛₗ[τ] W') he hx) fun y hy ↦ ⟨e.symm y, ?_, e.apply_symm_apply y⟩
+  have h := map_mem_slopeSpaceₛₗ (e.symm : W' →ₛₗ[τ'] V)
+    (he.inverse_left e.left_inv e.right_inv) hy
+  rwa [RingHomInvPair.comp_apply_eq] at h
+
+/-- A linear equivalence that intertwines `Φ` and `Ψ` maps the slope spaces of `Φ` onto those of
+`Ψ`. -/
+theorem _root_.LinearEquiv.map_slopeSpace_of_semiconj {Ψ : W →ₛₗ[σ] W} (e : V ≃ₗ[L] W)
+    (he : Semiconj e Φ Ψ) (q : ℚ) :
+    (Φ.slopeSpace π q).map (e : V →ₗ[L] W) = Ψ.slopeSpace π q :=
+  e.map_slopeSpaceₛₗ_of_semiconj he q
 
 /-- If `σ` fixes `π`, then `Φ` preserves its slope spaces. -/
 theorem apply_mem_slopeSpace (hσπ : σ π = π) {x : V} (hx : x ∈ Φ.slopeSpace π q) :
@@ -197,6 +237,48 @@ theorem apply_apply_mem_slopeSpace_add (hσπ : σ π = π) (hπ : π ≠ 0) (B 
   refine mem_slopeSpace_of_iterate_eq (a := c + d) (Nat.mul_pos hr hs)
     (by rw [Int.cast_add, hc, hd, mul_add]) ?_
   rw [hiter, hx, hy, B.map_smul₂, map_smul, smul_smul, zpow_add₀ hπ]
+
+/-- **Slopes of a tensor product.** Let `σ` fix `π ≠ 0`, and let the slope spaces of `Ψ` span `W`.
+Then the slope space of slope `q` of `Φ ⊗ Ψ` is spanned by the tensors `x ⊗ y` such that the slopes
+of `x` and `y` have the sum `q`. -/
+theorem slopeSpace_tensorProductMap (hσπ : σ π = π) (hπ : π ≠ 0)
+    (hΨ : ⨆ r, Ψ.slopeSpace π r = ⊤) (q : ℚ) :
+    (TensorProduct.map Φ Ψ).slopeSpace π q = ⨆ r, Submodule.map₂ (TensorProduct.mk L V W)
+      (Φ.slopeSpace π r) (Ψ.slopeSpace π (q - r)) := by
+  classical
+  refine le_antisymm (slopeSpace_le_iff.2 fun n a z hn ha hz ↦ ?_) (iSup_le fun r ↦
+    Submodule.map₂_le.2 fun x hx y hy ↦ ?_)
+  · -- Expand `z` in a basis `e` of `W` with `Ψ ^ (r i) (e i) = π ^ (c i) • e i`.
+    let := Module.addCommMonoidToAddCommGroup L (M := W)
+    rw [iSup_slopeSpace] at hΨ
+    obtain ⟨e, he⟩ := (Module.Free.chooseBasis L W).exists_forall_mem_of_span_eq_top hΨ
+    choose r c hr hrc using he
+    obtain ⟨s, rfl⟩ := (TensorProduct.equivFinsuppOfBasisRight (M := V) e).symm.surjective z
+    rw [TensorProduct.equivFinsuppOfBasisRight_symm_apply] at hz ⊢
+    -- `N = n * m` is a common period of `z` and of the `e i` that occur in it.
+    let m := ∏ i ∈ s.support, r i
+    have hN : 0 < n * m := Nat.mul_pos hn (Finset.prod_pos fun i _ ↦ hr i)
+    have he (i) (hi : i ∈ s.support) : ∃ b : ℤ, Ψ^[n * m] (e i) = π ^ b • e i := by
+      obtain ⟨l, hl⟩ := (Finset.dvd_prod_of_mem r hi).mul_left n
+      exact ⟨c i * l, hl ▸ iterate_mul_apply_eq_zpow_smul hσπ (hrc i) l⟩
+    choose! b he using he
+    -- Comparing coefficients, each coefficient of `z` has a slope.
+    have hs (i) : Φ^[n * m] (s i) = π ^ (a * m - b i) • s i := by
+      rw [zpow_sub₀ hπ, div_eq_inv_mul, mul_smul,
+        ← TensorProduct.smul_iterate_apply_of_iterate_map_sum he
+          (iterate_mul_apply_eq_zpow_smul hσπ hz m) i, inv_smul_smul₀ (zpow_ne_zero _ hπ)]
+    have hN' : ((n * m : ℕ) : ℚ) ≠ 0 := Nat.cast_ne_zero.2 hN.ne'
+    refine Submodule.sum_mem _ fun i hi ↦ Submodule.mem_iSup_of_mem
+      (((a * m - b i : ℤ) : ℚ) / (n * m : ℕ)) (Submodule.apply_mem_map₂ _
+        (mem_slopeSpace_of_iterate_eq hN (mul_div_cancel₀ _ hN').symm (hs i))
+        (mem_slopeSpace_of_iterate_eq hN ?_ (he i hi)))
+    rw [mul_sub, mul_div_cancel₀ _ hN']
+    push_cast
+    rw [ha]
+    ring
+  · simpa only [TensorProduct.mk_apply, add_sub_cancel] using
+      apply_apply_mem_slopeSpace_add hσπ hπ (TensorProduct.mk L V W)
+        (fun x y ↦ (TensorProduct.map_tmul ..).symm) hx hy
 
 end Bilinear
 
@@ -288,8 +370,7 @@ private theorem exists_iterate_eq_smul_of_dvd (hv : ∀ x, v (σ x) = v x) (hπ 
   | succ m ih =>
     obtain ⟨c, d, hc, hd, h⟩ := ih
     refine ⟨a + c, σ^[r * m] (π ^ a) * d, by push_cast at hc ⊢; rw [hc, ha]; ring, ?_, ?_⟩
-    · have hvσ : v (σ^[r * m] (π ^ a)) = v (π ^ a) :=
-        congrFun (iterate_invariant (funext hv) _) _
+    · have hvσ : v (σ^[r * m] (π ^ a)) = v (π ^ a) := v.map_iterate_eq_of_forall_map_eq hv _ _
       rw [map_mul, hvσ, hd, map_zpow₀, zpow_add₀ ((map_ne_zero v).2 hπ)]
     · rw [Nat.mul_succ, iterate_add_apply, hx, TauCeti.iterate_map_smulₛₗ, h, smul_smul]
 
@@ -325,7 +406,7 @@ private theorem mem_span_image_of_iterate_eq (hv : ∀ x, v (σ x) = v x) (hπ :
   refine Submodule.sum_mem _ fun i hi ↦ Submodule.smul_mem _ _
     (Submodule.subset_span ⟨i, ?_, rfl⟩)
   have h := sub_eq_zero.1 (linearIndependent_iff'.1 hli _ _ hsum i hi)
-  have hvσ : v (σ^[N] (c i)) = v (c i) := congrFun (iterate_invariant (funext hv) _) _
+  have hvσ : v (σ^[N] (c i)) = v (c i) := v.map_iterate_eq_of_forall_map_eq hv _ _
   have heA : e i = A := v.eq_of_mul_eq_mul_of_map_eq_zpow ((map_ne_zero v).2 hπ) hvπ
     (Finsupp.mem_support_iff.1 hi) hvσ (hd i hi) hD h
   exact mul_left_cancel₀ hN (by rw [← he i hi, heA, hA])
@@ -458,6 +539,18 @@ theorem HasNewtonSlopes.eq_of_antitone [Finite ι] [LinearOrder ι] (hv : ∀ x,
 
 end Independence
 
+/-- If the slope spaces of `Φ` with respect to a unit `π` are independent, and `Φ` fixes a nonzero
+vector, then `π` has infinite order. -/
+theorem not_isOfFinOrder_of_iSupIndep_slopeSpace {V : Type*} [AddCommMonoid V] [Module L V]
+    {Φ : V →ₛₗ[σ] V} {π : Lˣ} (h : iSupIndep (Φ.slopeSpace (π : L))) {x : V} (hx : Φ x = x)
+    (hx0 : x ≠ 0) : ¬IsOfFinOrder π := fun hπ ↦ by
+  obtain ⟨n, hn, hπn⟩ := isOfFinOrder_iff_pow_eq_one.1 hπ
+  -- If `π ^ n = 1`, then `x` has slope `0` and slope `1`.
+  refine hx0 (Submodule.disjoint_def.1 (h.pairwiseDisjoint (zero_ne_one (α := ℚ))) x
+    (mem_slopeSpace_zero_of_apply_eq hx)
+    (mem_slopeSpace_of_iterate_eq (r := n) (a := n) hn (by simp) ?_))
+  rw [iterate_fixed hx, zpow_natCast, ← Units.val_pow_eq_pow_val, hπn, Units.val_one, one_smul]
+
 /-- If `Φ` has Newton slopes, then its slope spaces span. -/
 theorem HasNewtonSlopes.iSup_slopeSpace_eq_top {ι : Type*} {s : ι → ℚ}
     (h : Φ.HasNewtonSlopes π s) : ⨆ q, Φ.slopeSpace π q = ⊤ := by
@@ -465,6 +558,17 @@ theorem HasNewtonSlopes.iSup_slopeSpace_eq_top {ι : Type*} {s : ι → ℚ}
   rw [eq_top_iff, ← e.span_eq, Submodule.span_le]
   rintro _ ⟨i, rfl⟩
   exact Submodule.mem_iSup_of_mem (s i) (mem_slopeSpace_of_iterate_eq hr (ha i) (he i))
+
+/-- **Newton slopes from slope spaces.** If `σ` fixes `π` and the slope spaces of `Φ` span a
+finite-dimensional `V`, then `Φ` has Newton slopes. -/
+theorem exists_hasNewtonSlopes_of_iSup_slopeSpace_eq_top [FiniteDimensional L V] (hσπ : σ π = π)
+    (h : ⨆ q, Φ.slopeSpace π q = ⊤) :
+    ∃ s : Fin (finrank L V) → ℚ, Φ.HasNewtonSlopes π s := by
+  -- Choose a basis of `V` consisting of eigenvectors of iterates of `Φ`.
+  rw [iSup_slopeSpace] at h
+  obtain ⟨e, he⟩ := (finBasis L V).exists_forall_mem_of_span_eq_top h
+  choose r c hr he using he
+  exact ⟨_, hasNewtonSlopes_of_forall_iterate_eq hσπ e hr he⟩
 
 end AddCommGroup
 

@@ -66,6 +66,10 @@ of integrals `∫₀^∞ f(t) h(xt) dt` (DLMF §2.5(iii)) and of the distributio
   terms subtracted, each continuation is the Mellin integral split at `1`.
 * `TauCeti.mellinContAtZero_eq_mellin`, `TauCeti.mellinContAtTop_eq_mellin`: the continuations
   agree with `mellin f` wherever it converges absolutely.
+* `TauCeti.hasMellin_sub_sum_mellinContAtZero`, `TauCeti.hasMellin_sub_sum_mellinContAtTop`: to the
+  left of the candidate poles `-α_k`, `k < n`, respectively to the right of the candidate poles
+  `β_k`, `k < n`, the continuation is the Mellin transform of the remainder
+  `f(t) - ∑_{k<n} a_k t^{α_k}`, respectively `f(t) - ∑_{k<n} b_k t^{-β_k}`.
 * `TauCeti.mellinContAtZero_eq_of_le`, `TauCeti.mellinContAtTop_eq_of_le`: independence of the
   number of terms where the domains overlap. `TauCeti.mellinContAtTop_eq_of_le_of_isBigO`: the
   same at `+∞` from remainder bounds at the intermediate orders only.
@@ -183,6 +187,33 @@ theorem mellinContAtZero_succ [CompleteSpace E]
     integral_sub hint (integrableOn_Ioc_cpow_smul_cpow_smul hn _),
     integral_Ioc_cpow_smul_cpow_smul hn, Finset.sum_range_succ]
   abel
+
+/-- To the left of all the candidate poles `-α_k`, `k < n`, the continued transform is the Mellin
+transform of the remainder `f(t) - ∑_{k<n} a_k t^{α_k}` over the whole half-line. -/
+theorem hasMellin_sub_sum_mellinContAtZero [CompleteSpace E]
+    (h0 : IntegrableOn (fun t : ℝ ↦
+      (t : ℂ) ^ (z - 1) • (f t - ∑ k ∈ Finset.range n, (t : ℂ) ^ α k • a k)) (Ioc 0 1))
+    (h1 : IntegrableOn (fun t : ℝ ↦ (t : ℂ) ^ (z - 1) • f t) (Ioi 1))
+    (hz : ∀ k < n, (z + α k).re < 0) :
+    HasMellin (fun t : ℝ ↦ f t - ∑ k ∈ Finset.range n, (t : ℂ) ^ α k • a k) z
+      (mellinContAtZero f a α n z) := by
+  have hterm (k : ℕ) (hk : k ∈ Finset.range n) :
+      IntegrableOn (fun t : ℝ ↦ (t : ℂ) ^ (z - 1) • ((t : ℂ) ^ α k • a k)) (Ioi 1) :=
+    integrableOn_Ioi_cpow_smul_cpow_smul (hz k (Finset.mem_range.mp hk)) _
+  have h1' : IntegrableOn (fun t : ℝ ↦
+      (t : ℂ) ^ (z - 1) • (f t - ∑ k ∈ Finset.range n, (t : ℂ) ^ α k • a k)) (Ioi 1) := by
+    simp_rw [smul_sub, Finset.smul_sum]
+    exact h1.sub (integrable_finsetSum _ hterm)
+  refine ⟨by simpa only [MellinConvergent, Ioc_union_Ioi_eq_Ioi zero_le_one] using h0.union h1', ?_⟩
+  rw [mellin, ← Ioc_union_Ioi_eq_Ioi zero_le_one,
+    setIntegral_union (Ioc_disjoint_Ioi le_rfl) measurableSet_Ioi h0 h1', mellinContAtZero_def,
+    add_assoc]
+  congr 1
+  simp_rw [smul_sub, Finset.smul_sum]
+  rw [integral_sub h1 (integrable_finsetSum _ hterm), integral_finsetSum _ hterm,
+    Finset.sum_congr rfl fun k hk ↦
+      integral_Ioi_cpow_smul_cpow_smul (hz k (Finset.mem_range.mp hk)) _,
+    Finset.sum_neg_distrib, sub_neg_eq_add, add_comm]
 
 /-- The continued transforms through `n ≤ m` terms agree on the domain `-Re α_n < Re z` of the
 first, for an expansion at `0+` with `Re α_k` increasing. -/
@@ -503,6 +534,27 @@ theorem mellinContAtTop_succ [CompleteSpace E]
   rw [integrableOn_Ioc_cpow_smul_iff_integrableOn_Ioi_comp_inv, neg_neg]
   exact hint.congr_fun (fun t ht ↦ by rw [sub_sum_comp_inv (zero_lt_one.trans ht)])
     measurableSet_Ioi
+
+/-- To the right of all the candidate poles `β_k`, `k < n`, the continuation at `+∞` is the Mellin
+transform of the remainder `f(t) - ∑_{k<n} b_k t^{-β_k}` over the whole half-line. -/
+theorem hasMellin_sub_sum_mellinContAtTop [CompleteSpace E]
+    (h0 : IntegrableOn (fun t : ℝ ↦ (t : ℂ) ^ (z - 1) • f t) (Ioc 0 1))
+    (h1 : IntegrableOn (fun t : ℝ ↦
+      (t : ℂ) ^ (z - 1) • (f t - ∑ k ∈ Finset.range n, (t : ℂ) ^ (-β k) • b k)) (Ioi 1))
+    (hz : ∀ k < n, (β k).re < z.re) :
+    HasMellin (fun t : ℝ ↦ f t - ∑ k ∈ Finset.range n, (t : ℂ) ^ (-β k) • b k) z
+      (mellinContAtTop f b β n z) := by
+  have hinv : HasMellin (fun t : ℝ ↦ f t⁻¹ - ∑ k ∈ Finset.range n, (t : ℂ) ^ β k • b k) (-z)
+      (mellinContAtTop f b β n z) := by
+    rw [mellinContAtTop_eq_mellinContAtZero]
+    refine hasMellin_sub_sum_mellinContAtZero ?_
+      ((integrableOn_Ioc_cpow_smul_iff_integrableOn_Ioi_comp_inv f z).mp h0)
+      fun k hk ↦ by rw [add_re, neg_re]; linarith [hz k hk]
+    rw [integrableOn_Ioc_cpow_smul_iff_integrableOn_Ioi_comp_inv, neg_neg]
+    exact h1.congr_fun (fun t ht ↦ by rw [sub_sum_comp_inv (zero_lt_one.trans ht)])
+      measurableSet_Ioi
+  exact (hasMellin_congr fun t ht ↦ sub_sum_comp_inv ht n).mp
+    ⟨(mellinConvergent_comp_inv_iff _ z).mpr hinv.1, (mellin_comp_inv _ z).trans hinv.2⟩
 
 /-- The continuations at `+∞` through `n ≤ m` terms agree at `z` when, for every intermediate
 order `n ≤ k < m`, the remainder after `k` terms is `O(t^{-Re β_k})` at `+∞` and

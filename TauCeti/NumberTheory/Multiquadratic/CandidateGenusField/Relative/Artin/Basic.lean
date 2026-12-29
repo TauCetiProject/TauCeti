@@ -329,15 +329,13 @@ private theorem mk0_eq_one_of_absNorm_eq_sq
       Ideal.span {((TauCeti.rationalPrimeBelow v : ℕ) : 𝓞 (candidateGenusFieldBase hd))} :=
     TauCeti.asIdeal_eq_span_singleton_of_absNorm_eq_pow_finrank
       (by rw [hnorm, finrank_candidateGenusFieldBase hd hnsq])
-  have hane : ((TauCeti.rationalPrimeBelow v : ℕ) : 𝓞 (candidateGenusFieldBase hd)) ≠ 0 :=
-    Nat.cast_ne_zero.mpr hqprime.ne_zero
   have hpos : NumberField.IsTotallyPositive
       ((((TauCeti.rationalPrimeBelow v : ℕ) : 𝓞 (candidateGenusFieldBase hd)) :
         candidateGenusFieldBase hd)) := by
     have hcast := NumberField.isTotallyPositive_intCast (K := candidateGenusFieldBase hd)
       (n := (TauCeti.rationalPrimeBelow v : ℤ)) (by exact_mod_cast hqprime.pos)
     simpa using hcast
-  exact NarrowClassGroup.mk0_eq_one_of_isTotallyPositive hane hpos hspan
+  exact NarrowClassGroup.mk0_eq_one_of_isTotallyPositive hpos hspan
 
 /-- **The genus-field isomorphism sends every Frobenius to the class of the prime below it.**
 Let `v` be a height-one prime of the embedded quadratic base `K = ℚ(√d)` and let `Q` be a prime
