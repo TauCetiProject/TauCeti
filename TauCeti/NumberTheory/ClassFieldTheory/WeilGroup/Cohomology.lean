@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Discretization
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Tame.EulerCharacteristic
+import TauCeti.RepresentationTheory.Homological.GroupCohomology.Corestriction
 
 /-!
 # The cohomology of finite-wild quotients of the discretized Weil group
@@ -138,8 +139,10 @@ theorem finrank_H0_add_finrank_H2_quotient {k : Type u} [Field k] (hp : (p : k) 
     (A : Rep.{u} k (WeilDiscretization Δ ⧸ P.map (ofWild Δ))) [FiniteDimensional k A] :
     finrank k (groupCohomology.H0 A) + finrank k (groupCohomology.H2 A) =
       finrank k (groupCohomology.H1 A) :=
-  finrank_H0_add_finrank_H2_of_quotient _ (presentedGroupEquivQuotientKer P hΔ e) A
-    (isUnit_natCard_ker_quotientToTame hP p hp.isUnit).ne_zero
+  finrank_H0_add_finrank_H2_of_quotient _ (presentedGroupEquivQuotientKer P hΔ e) A fun i _ ↦
+    ModuleCat.isZero_iff_subsingleton.2 <|
+      _root_.groupCohomology.subsingleton_of_isUnit_natCard _
+        (isUnit_natCard_ker_quotientToTame hP p hp.isUnit) i
 
 section Duality
 
