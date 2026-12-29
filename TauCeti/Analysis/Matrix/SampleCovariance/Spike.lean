@@ -25,8 +25,8 @@ covariance is therefore an additive rank-one perturbation of the companion.
 More generally, let `T` be diagonal with entries `τ`, of which finitely many differ from `1`. Then
 the companion of `T^{1/2} X` is the companion of the rows with `τ = 1` plus a perturbation whose
 rank is at most the number of the other rows, and the spectral projectors of the sample covariance
-of `T^{1/2} X` can be read off from the functional calculus of its companion. Since `√τ = 0` for
-`τ ≤ 0`, a negative entry acts as `0`.
+of `T^{1/2} X` on sets without `0` can be read off from the functional calculus of its companion.
+Since `√τ = 0` for `τ ≤ 0`, a negative entry acts as `0`.
 
 ## Main results
 
@@ -38,7 +38,7 @@ of `T^{1/2} X` can be read off from the functional calculus of its companion. Si
 * `Matrix.conjTranspose_mul_self_diagonal_sqrt_mul`: the finite-rank decomposition of the companion
   of `T^{1/2} X`.
 * `Matrix.cfc_indicator_sampleCovariance_diagonal_sqrt_mul_apply`: the entries of the spectral
-  projectors of the sample covariance of `T^{1/2} X`.
+  projectors of the sample covariance of `T^{1/2} X` on sets without `0`.
 
 ## References
 

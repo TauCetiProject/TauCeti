@@ -51,8 +51,9 @@ is a multiple of `A - ρ`.
   eigenvalue in `Ω`; `Matrix.IsHermitian.cfc_indicator_eq_vecMulVec_of_mulVec_eq_smul` states this
   for coordinate vectors.
 * `Matrix.exists_mem_nhds_eventually_cfc_indicator_eq_vecMulVec`: if an ordered eigenvalue of a
-  family of matrices and its two neighbours converge, and the limit is simple, the spectral
-  projectors near it are eventually `e eᴴ` for the unit eigenvectors `e` with the same index.
+  family of matrices and its two neighbours, read as `0` where they are missing, converge, and the
+  limit is simple, the spectral projectors near it are eventually `e eᴴ` for the unit eigenvectors
+  `e` with the same index.
 * `Matrix.IsHermitian.l2_opNorm_cfc_indicator_le`, `Matrix.tendsto_l2_opNorm_cfc_indicator`: the
   norm of `cfc (Ω.indicator f) A` is small if `f` is small at the eigenvalues in `Ω`.
 * `Matrix.IsHermitian.cfc_indicator_one_mul_sub_smul_one`,
@@ -213,9 +214,11 @@ open Filter Topology Matrix in
 /-- **The spectral projector at a simple limit of eigenvalues.** Let `lam` be a real sequence such
 that `lam j > b` differs from all other `lam i`, and `lam i ≤ b` for `i ≥ r`. For `i = j` and its
 neighbours `i = j - 1` and `i = j + 1`, let the eigenvalue with index `i` of the Hermitian matrices
-`S k`, in decreasing order, tend to `lam i`; the other eigenvalues need not converge. Then `lam j`
-has a compact neighbourhood `O` above `b` that contains no other `lam i`, such that for all unit
-eigenvectors `e k` of `S k` with index `j`, the spectral projector of `S k` on `O` is eventually
+`S k`, in decreasing order, tend to `lam i`; the other eigenvalues need not converge. Here the
+eigenvalue with index `i` is read as `0` if `S k` has size at most `i`, so a neighbour that is
+eventually missing must have `lam i = 0`. Then `lam j` has a compact neighbourhood `O` above `b`
+that contains no other `lam i`, such that for all vectors `e k` that are eventually unit
+eigenvectors of `S k` with index `j`, the spectral projector of `S k` on `O` is eventually
 `e k (e k)ᴴ`. -/
 theorem Matrix.exists_mem_nhds_eventually_cfc_indicator_eq_vecMulVec {𝕜 κ : Type*} [RCLike 𝕜]
     {l : Filter κ} {ι : κ → Type*} [∀ k, Fintype (ι k)] [∀ k, DecidableEq (ι k)]

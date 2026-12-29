@@ -22,8 +22,8 @@ Let `B k = H k + U k diag(θ) (U k)ᴴ`, where the `U k` are bounded with a fixe
 the eigenvalues of the Hermitian matrices `H k` eventually lie below every `y > b`, and the
 compressed resolvents `(U k)ᴴ (H k - x)⁻¹ U k` tend to `s x • 1` for `x > b`. This file computes the
 limit of the compressions `(U k)ᴴ P U k` of the spectral projectors `P` of `B k` at an outlier
-`ρ₀ > b`: the diagonal matrix with entries `1 / (θ i ^ 2 * s' ρ₀)` at the indices `i` whose secular
-equation `1 + θ i * s x = 0` is solved by `ρ₀`, and `0` at the others.
+`ρ₀ > b` where `s` is differentiable: the diagonal matrix with entries `1 / (θ i ^ 2 * s' ρ₀)` at
+the indices `i` whose secular equation `1 + θ i * s x = 0` is solved by `ρ₀`, and `0` at the others.
 
 The proof uses no contour integral. Since `(B k - ρ₀) P` is small, the compression of `P` solves two
 linear equations up to small errors. By compactness it converges to the unique solution of the
@@ -35,7 +35,8 @@ limiting equations.
   the eigenvalues of `B k` near `ρ₀` tend to `ρ₀` and the compressed resolvents converge near `ρ₀`.
   Here `ρ₀` need not lie above the spectra of `H k`, but only stay away from them.
 * `TauCeti.tendsto_conjTranspose_mul_cfc_indicator_mul_of_tendsto_resolvent`: the limit on a compact
-  neighbourhood isolating `ρ₀` from the other outliers.
+  neighbourhood isolating `ρ₀` from the other outliers, under the sign conditions on the secular
+  functions `1 + θ i * s x` that locate the outliers.
 
 ## References
 
@@ -57,8 +58,9 @@ variable {𝕜 : Type*} [RCLike 𝕜] {κ : Type*} {l : Filter κ} {m : Type*} [
   {H : ∀ k, Matrix (ι k) (ι k) 𝕜} (hH : ∀ k, (H k).IsHermitian) {U : ∀ k, Matrix (ι k) m 𝕜}
   {θ : m → ℝ} {b C δ ρ₀ s' : ℝ} {s : ℝ → ℝ}
 
-/-- The two projector equations. Let `R` be the inverse of `A - ρ` and `B = A + U Θ Uᴴ`, and let
-`P` commute with `B - ρ` and `1 - P = G (B - ρ)`. -/
+/-- The two projector equations. Let `R` be the inverse of `A - ρ`, let `B = A + U Θ Uᴴ`, and let
+`1 - P = G (B - ρ)`. The equations relate the compressions `Uᴴ P U` and `Uᴴ G U` to those of `R` and
+`R²`, with error terms that contain `(B - ρ) P` and `P (B - ρ)`. -/
 private theorem projector_equations {n : Type*} [Fintype n] [DecidableEq n] {A : Matrix n n 𝕜}
     {ρ : 𝕜} {U : Matrix n m 𝕜} {Θ : Matrix m m 𝕜} {R P G : Matrix n n 𝕜} (h₁ : (A - ρ • 1) * R = 1)
     (h₂ : R * (A - ρ • 1) = 1) (hG : 1 - P = G * (A + U * Θ * Uᴴ - ρ • 1)) :
@@ -81,7 +83,7 @@ private theorem projector_equations {n : Type*} [Fintype n] [DecidableEq n] {A :
 
 /-- The two projector equations of `projector_equations` without the error terms, and with the
 compressions `Uᴴ R U` and `Uᴴ R² U` of the resolvent and of its square replaced by multiples of the
-identity, determine the compressed projector. -/
+identity, determine the compressed projector `Q = Uᴴ P U`, if it is Hermitian. -/
 private theorem eq_diagonal_of_projector_equations {Q T : Matrix m m 𝕜} {σ : ℝ}
     (hQ : Q.IsHermitian) (h₁ : (1 + (σ : 𝕜) • 1 * diagonal fun i ↦ (θ i : 𝕜)) * Q = 0)
     (h₂ : Q * (diagonal fun i ↦ (θ i : 𝕜)) * (s' : 𝕜) • 1 + (σ : 𝕜) • 1 -
@@ -115,8 +117,9 @@ private theorem eq_diagonal_of_projector_equations {Q T : Matrix m m 𝕜} {σ :
         (right_ne_zero_of_mul_eq_one h)
     · rw [← hQ.apply, hrow j i hj, star_zero]
 
-/-- The limit of matrices `Q` of a fixed size that satisfy the two projector equations of
-`projector_equations` up to errors tending to `0`. -/
+/-- The limit of bounded Hermitian matrices `Q` of a fixed size that satisfy the two projector
+equations of `projector_equations` up to errors tending to `0`, with a bounded matrix `T` in place
+of `Uᴴ G U` and coefficients `M` and `M₂` that tend to multiples of the identity. -/
 private theorem tendsto_of_projector_equations {Q M M₂ T E₁ E₂ : κ → Matrix m m 𝕜} {σ D D' : ℝ}
     (hQ : ∀ᶠ k in l, ‖Q k‖ ≤ D) (hT : ∀ᶠ k in l, ‖T k‖ ≤ D') (hQh : ∀ k, (Q k).IsHermitian)
     (hM : Tendsto M l (𝓝 ((σ : 𝕜) • 1))) (hM₂ : Tendsto M₂ l (𝓝 ((s' : 𝕜) • 1)))

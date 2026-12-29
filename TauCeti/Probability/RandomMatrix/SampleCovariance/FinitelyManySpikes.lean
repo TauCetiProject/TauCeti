@@ -222,7 +222,8 @@ variable {p : ℕ → ℕ} {a : ℕ × ℕ → ℂ}
 /-- The properties of an array `a` on which the limits of the spiked sample covariances depend. For
 every `r`, the companions of the rows `r, r + 1, …` have no eigenvalue above the edge of `MP_y` in
 the limit, more and more eigenvalues close to the edge, and a Marchenko–Pastur isotropic law in the
-directions of the rows `0, …, r - 1`. -/
+directions of the rows `0, …, r - 1`. Moreover, for large `n`, `p n > r` and these rows, divided by
+`√n`, have squared length at most `2`. -/
 private structure IsGoodArray (y : ℝ≥0) (p : ℕ → ℕ) (a : ℕ × ℕ → ℂ) : Prop where
   size (r : ℕ) : ∀ᶠ n in atTop, max (p n - r) 1 + r = p n
   edge (r : ℕ) (t : ℝ) (ht : (1 + √(y : ℝ)) ^ 2 < t) : ∀ᶠ n in atTop, ∀ j,

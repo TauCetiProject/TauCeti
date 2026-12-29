@@ -49,8 +49,8 @@ The limit of the corresponding matrix of sesquilinear forms is `m(t) • 1`.
   namespace `TauCeti.Probability`: the isotropic law in an independent direction, at every real
   point above the edge.
 * `ae_forall_tendsto_conjTranspose_mul_inv_sampleCovarianceCompanion_sub_smul_one_mul`, in the same
-  namespace: the isotropic law in the directions of finitely many further rows, at every real point
-  above the edge.
+  namespace: the isotropic law in the directions of finitely many further rows, for sub-Gaussian
+  entries, at every real point above the edge.
 
 ## References
 
