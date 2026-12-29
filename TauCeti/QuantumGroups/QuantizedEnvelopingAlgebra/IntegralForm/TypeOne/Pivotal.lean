@@ -53,6 +53,9 @@ depend on `y`, are the instances of `TypeOne.Rigid`.
 * G. Lusztig, *Quantum groups at roots of 1*, Geom. Dedicata 35 (1990), 89--113.
 * P. Etingof, S. Gelaki, D. Nikshych, V. Ostrik, *Tensor Categories*, Mathematical Surveys and
   Monographs 205, Section 4.7.
+* `TauCeti.QuantumGroups.UqSl2.Pivotal`: the rank-one precedent in this library. It constructs the
+  pivotal structure of `K⁻¹` on finite-dimensional `UqSl2 q`-modules over `ℂ` and computes its
+  traces. The statements and proofs here follow the same pattern.
 -/
 
 public noncomputable section
@@ -95,8 +98,9 @@ abbrev pivotalCategory : PivotalCategory (TypeOneModuleCat D k) :=
 
 variable {k}
 
-/-- The pivotal isomorphism of a type-1 module `M` sends `m` to the functional `φ ↦ φ(K_(-y) m)` on
-the dual of `M`. -/
+/-- For the pivotal structure of a coweight `y` with `⟨αᵢ, y⟩ = 2dᵢ` for all `i`, the pivotal
+isomorphism of a type-1 module `M` sends `m` to the functional `φ ↦ φ(K_(-y) m)` on the dual
+of `M`. -/
 theorem dualEquiv_pivotalIsoApp_hom_apply (M : TypeOneModuleCat D k) (m : M.obj)
     (φ : (M.objᘁ : FiniteHopfModuleCat k (IntegralFormBaseChange D k))) :
     letI := pivotalCategory k hy
@@ -114,7 +118,9 @@ theorem dualEquiv_pivotalIsoApp_hom_apply (M : TypeOneModuleCat D k) (m : M.obj)
   rw [FiniteHopfModuleCat.pivotalIsoApp_pivotalCategory,
     FiniteHopfModuleCat.dualEquiv_unitEvalIso_hom_apply, val_specializedKUnitsHom]
 
-/-- The right trace of an endomorphism `f` of a type-1 module is the trace of `K_(-y) f`. -/
+/-- For the pivotal structure of a coweight `y` with `⟨αᵢ, y⟩ = 2dᵢ` for all `i`, the right trace of
+an endomorphism `f` of a type-1 module is the trace of `K_(-y) f`. -/
+@[simp]
 theorem rightTrace_eq_smul {M : TypeOneModuleCat D k} (f : M ⟶ M) :
     letI := pivotalCategory k hy
     rightTrace f =
@@ -127,7 +133,9 @@ theorem rightTrace_eq_smul {M : TypeOneModuleCat D k} (f : M ⟶ M) :
   simp only [val_specializedKUnitsHom, ObjectProperty.smul_hom,
     ObjectProperty.FullSubcategory.id_hom, ObjectProperty.tensorUnit_obj]
 
-/-- The left trace of an endomorphism `f` of a type-1 module is the trace of `K_y f`. -/
+/-- For the pivotal structure of a coweight `y` with `⟨αᵢ, y⟩ = 2dᵢ` for all `i`, the left trace of
+an endomorphism `f` of a type-1 module is the trace of `K_y f`. -/
+@[simp]
 theorem leftTrace_eq_smul {M : TypeOneModuleCat D k} (f : M ⟶ M) :
     letI := pivotalCategory k hy
     leftTrace f =
@@ -140,7 +148,9 @@ theorem leftTrace_eq_smul {M : TypeOneModuleCat D k} (f : M ⟶ M) :
   simp only [val_inv_specializedKUnitsHom, neg_neg, ObjectProperty.smul_hom,
     ObjectProperty.FullSubcategory.id_hom, ObjectProperty.tensorUnit_obj]
 
-/-- The right dimension of a type-1 module is the trace of `K_(-y)`. -/
+/-- For the pivotal structure of a coweight `y` with `⟨αᵢ, y⟩ = 2dᵢ` for all `i`, the right
+dimension of a type-1 module is the trace of `K_(-y)`. -/
+@[simp]
 theorem rightDim_eq_smul (M : TypeOneModuleCat D k) :
     letI := pivotalCategory k hy
     rightDim M = LinearMap.trace k M.obj (Algebra.lsmul k k M.obj (specializedK D k (-y))) •
@@ -149,7 +159,9 @@ theorem rightDim_eq_smul (M : TypeOneModuleCat D k) :
   rw [← rightTrace_id, rightTrace_eq_smul hy, ObjectProperty.FullSubcategory.id_hom,
     FiniteHopfModuleCat.hom_hom_id, LinearMap.restrictScalars_id, LinearMap.comp_id]
 
-/-- The left dimension of a type-1 module is the trace of `K_y`. -/
+/-- For the pivotal structure of a coweight `y` with `⟨αᵢ, y⟩ = 2dᵢ` for all `i`, the left
+dimension of a type-1 module is the trace of `K_y`. -/
+@[simp]
 theorem leftDim_eq_smul (M : TypeOneModuleCat D k) :
     letI := pivotalCategory k hy
     leftDim M = LinearMap.trace k M.obj (Algebra.lsmul k k M.obj (specializedK D k y)) •
