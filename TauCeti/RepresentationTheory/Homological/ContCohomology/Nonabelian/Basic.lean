@@ -586,12 +586,25 @@ theorem Cocycle.mapEquiv_symm_apply (f : Cocycle G A') (g : G) :
 theorem Cocycle.mapEquiv_one : Cocycle.mapEquiv e he 1 = 1 :=
   Cocycle.map_one (ContinuousMonoidHom.id G) e.toContinuousMonoidHom he
 
+/-- The inverse coefficient isomorphism preserves the trivial cocycle. -/
+@[simp]
+theorem Cocycle.mapEquiv_symm_one : (Cocycle.mapEquiv e he).symm 1 = 1 :=
+  (Cocycle.mapEquiv e he).symm_apply_eq.mpr (Cocycle.mapEquiv_one e he).symm
+
 /-- A coefficient isomorphism intertwines the gauge actions on cocycles. -/
 @[simp]
 theorem Cocycle.mapEquiv_smul [ContinuousMul A] [ContinuousSMul G A]
     [ContinuousMul A'] [ContinuousSMul G A'] (a : A) (c : Cocycle G A) :
     Cocycle.mapEquiv e he (a • c) = e a • Cocycle.mapEquiv e he c :=
   Cocycle.map_smul (ContinuousMonoidHom.id G) e.toContinuousMonoidHom he a c
+
+/-- Inverse transport carries a gauge through the inverse coefficient isomorphism. -/
+@[simp]
+theorem Cocycle.mapEquiv_symm_smul [ContinuousMul A] [ContinuousSMul G A]
+    [ContinuousMul A'] [ContinuousSMul G A'] (a : A') (c : Cocycle G A') :
+    (Cocycle.mapEquiv e he).symm (a • c) = e.symm a • (Cocycle.mapEquiv e he).symm c := by
+  apply (Cocycle.mapEquiv e he).injective
+  simp
 
 /-- The bijection `H¹(G, A) ≃ H¹(G, A')` induced by an equivariant isomorphism of topological
 coefficient groups `e : A ≃ₜ* A'`. -/

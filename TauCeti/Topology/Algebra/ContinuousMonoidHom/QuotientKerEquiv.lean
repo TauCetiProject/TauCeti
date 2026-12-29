@@ -40,6 +40,8 @@ target. So the quotient of its source by its kernel is compact when the target i
 
 ## Main statements
 
+* `ContinuousMonoidHom.continuous_liftEquiv_symm_iff` characterizes continuity of the inverse
+  of the first isomorphism by the quotient topology on the target.
 * `TauCeti.QuotientGroup.continuous_rangeKerLift` and
   `TauCeti.QuotientAddGroup.continuous_rangeKerLift`: the kernel lift `G ⧸ f.ker →* f.range` of a
   continuous homomorphism is continuous, for the quotient topology on the source and the subspace
@@ -103,6 +105,22 @@ theorem quotientKerEquivOfSurjective_symm_apply (hf : IsStrictMap f) (hs : Funct
 end ContinuousMulEquiv
 
 namespace ContinuousMonoidHom
+
+open Topology in
+/-- For a continuous surjection with kernel `N`, the inverse of the induced isomorphism
+`G ⧸ N ≃* H` is continuous exactly when `H` has the quotient topology from `G`. -/
+theorem continuous_liftEquiv_symm_iff {G H : Type*} [Group G] [TopologicalSpace G]
+    [Group H] [TopologicalSpace H] (f : G →ₜ* H) (hf : Function.Surjective f)
+    {N : Subgroup G} [N.Normal] (hN : N = f.toMonoidHom.ker) :
+    Continuous (QuotientGroup.liftEquiv N hf hN).symm ↔ IsQuotientMap f := by
+  let e : G ⧸ N ≃ H := QuotientGroup.liftEquiv N hf hN
+  have he : ⇑f = e ∘ QuotientGroup.mk :=
+    funext fun x ↦ (QuotientGroup.liftEquiv_coe N hf hN x).symm
+  have hc : Continuous e := (QuotientGroup.isQuotientMap_mk N).continuous_iff.mpr
+    (he ▸ f.continuous)
+  rw [← MulEquiv.coe_toEquiv_symm, he, (QuotientGroup.isQuotientMap_mk N).of_comp_iff]
+  simpa only [isHomeomorph_iff_isQuotientMap_injective, e.injective, and_true, hc, true_and]
+    using e.isHomeomorph_iff.symm
 
 variable {G H : Type*} [Group G] [TopologicalSpace G] [CompactSpace G]
   [Group H] [TopologicalSpace H] [T2Space H]

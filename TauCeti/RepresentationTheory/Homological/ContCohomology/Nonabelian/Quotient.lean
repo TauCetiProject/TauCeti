@@ -7,7 +7,8 @@ module
 
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Nonabelian.ExactSequence
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Nonabelian.Twist
-import TauCeti.GroupTheory.QuotientGroup.KerEquiv
+import TauCeti.Topology.Algebra.ContinuousMonoidHom.QuotientKerEquiv
+import TauCeti.Topology.Algebra.Module.OpenQuotient
 
 /-!
 # Quotients of inner twists in continuous nonabelian cohomology
@@ -63,12 +64,11 @@ instance : MulDistribMulAction G (Twist c ⧸ ker c p h) :=
 
 /-- Joint continuity descends along the open projection, with no separation condition on
 the quotient. -/
-instance [IsTopologicalGroup A] [ContinuousSMul G A] :
-    ContinuousSMul G (Twist c ⧸ ker c p h) where
-  continuous_smul := by
-    rw [← (IsOpenQuotientMap.id.prodMap
-      (QuotientGroup.isOpenQuotientMap_mk (N := ker c p h))).continuous_comp_iff]
-    exact QuotientGroup.continuous_mk.comp continuous_smul
+instance [SeparatelyContinuousMul (Twist c)] [ContinuousSMul G (Twist c)] :
+    ContinuousSMul G (Twist c ⧸ ker c p h) :=
+  let f : Twist c →[G] (Twist c ⧸ ker c p h) :=
+    ⟨QuotientGroup.mk, fun g x ↦ (MulAction.Quotient.smul_mk _ g x).symm⟩
+  IsOpenQuotientMap.continuousSMul (f := f) QuotientGroup.isOpenQuotientMap_mk
 
 /-- The twisted kernel and its quotient form an extension of `G`-groups for every `p`.
 In particular, `IsGroupExtension.map_eq_one_iff_mem_range_map` gives exactness on `H¹`. -/
@@ -90,14 +90,13 @@ variable (hp : Function.Surjective p)
 the twist of the target by the image cocycle. -/
 noncomputable def quotientEquiv :
     (Twist c ⧸ ker c p h) ≃* Twist (c.map (ContinuousMonoidHom.id G) p h) :=
-  (QuotientGroup.quotientMulEquivOfEq (ker_def c p h)).trans
-    (QuotientGroup.quotientKerEquivOfSurjective _
-      ((map_surjective_iff c (ContinuousMonoidHom.id G) p h).mpr hp))
+  QuotientGroup.liftEquiv (ker c p h)
+    ((map_surjective_iff c (ContinuousMonoidHom.id G) p h).mpr hp) (ker_def c p h)
 
 @[simp]
 theorem quotientEquiv_apply_mk (x : Twist c) :
     quotientEquiv c p h hp x = map c (ContinuousMonoidHom.id G) p h x := by
-  simp [quotientEquiv, QuotientGroup.quotientMulEquivOfEq_mk]
+  simp [quotientEquiv]
 
 @[simp]
 theorem quotientEquiv_symm_apply_map (x : Twist c) :
@@ -129,15 +128,9 @@ theorem continuous_quotientEquiv : Continuous (quotientEquiv c p h hp) := by
 is the quotient topology from `A`. -/
 theorem continuous_quotientEquiv_symm_iff :
     Continuous (quotientEquiv c p h hp).symm ↔ IsQuotientMap p := by
-  let e := (quotientEquiv c p h hp).toEquiv
-  have he : ⇑(map c (ContinuousMonoidHom.id G) p h) = e ∘ QuotientGroup.mk :=
-    funext fun x ↦ (quotientEquiv_apply_mk c p h hp x).symm
-  rw [← isQuotientMap_map_iff c (ContinuousMonoidHom.id G) p h, he,
-    (QuotientGroup.isQuotientMap_mk _).of_comp_iff]
-  have hc : Continuous e := continuous_quotientEquiv c p h hp
-  have heq := e.isHomeomorph_iff.symm
-  simp only [isHomeomorph_iff_isQuotientMap_injective, e.injective, and_true, hc, true_and] at heq
-  exact heq
+  rw [← isQuotientMap_map_iff c (ContinuousMonoidHom.id G) p h, quotientEquiv]
+  exact (map c (ContinuousMonoidHom.id G) p h).continuous_liftEquiv_symm_iff
+    ((map_surjective_iff c (ContinuousMonoidHom.id G) p h).mpr hp) (ker_def c p h)
 
 end Surjective
 
