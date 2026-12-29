@@ -19,7 +19,7 @@ Conjugation acts on a cyclic normal subgroup `C` of a group `G` by power maps. T
 are recorded here, for an arbitrary group `G`:
 
 * `Subgroup.normal_of_le_of_isCyclic`: every subgroup of `C` is normal in `G`;
-* `Subgroup.prime_index_of_isCoatom_of_not_le_of_isCyclic`: a maximal subgroup of `G` that does not
+* `Subgroup.index_prime_of_isCoatom_of_not_le_of_isCyclic`: a maximal subgroup of `G` that does not
   contain `C` has prime index;
 * `Subgroup.commutator_le_centralizer_of_isCyclic`: the commutator subgroup of `G` centralizes
   `C`, because the automorphism group of a cyclic group is commutative.
@@ -42,7 +42,7 @@ theorem normal_of_le_of_isCyclic {L C : Subgroup G} [hC : C.Normal] [IsCyclic C]
   exact zpow_mem hx m
 
 /-- A maximal subgroup that does not contain a given cyclic normal subgroup has prime index. -/
-theorem prime_index_of_isCoatom_of_not_le_of_isCyclic {M C : Subgroup G} (hM : IsCoatom M)
+theorem index_prime_of_isCoatom_of_not_le_of_isCyclic {M C : Subgroup G} (hM : IsCoatom M)
     [C.Normal] [IsCyclic C] (hCM : ¬ C ≤ M) : M.index.Prime := by
   have hind := relIndex_eq_index_of_isCoatom_of_not_le hM hCM
   -- A subgroup of `C` that strictly contains `C ⊓ M` is all of `C`.

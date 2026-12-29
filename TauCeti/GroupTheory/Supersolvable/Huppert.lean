@@ -25,7 +25,7 @@ One direction holds for every supersolvable group, finite or not. The other is a
 
 ## Main results
 
-* `TauCeti.IsSupersolvable.prime_index_of_isCoatom`: maximal subgroups of a supersolvable group
+* `TauCeti.IsSupersolvable.index_prime_of_isCoatom`: maximal subgroups of a supersolvable group
   have prime index. The group may be infinite.
 * `TauCeti.isSupersolvable_iff_forall_isCoatom_index_prime`: **Huppert's criterion**, a finite group
   is supersolvable if and only if all of its maximal subgroups have prime index.
@@ -69,7 +69,7 @@ variable {G : Type*} [Group G]
 /-! ### Maximal subgroups of supersolvable groups -/
 
 /-- Maximal subgroups of a supersolvable group, finite or not, have prime index. -/
-theorem IsSupersolvable.prime_index_of_isCoatom [IsSupersolvable G] {M : Subgroup G}
+theorem IsSupersolvable.index_prime_of_isCoatom [IsSupersolvable G] {M : Subgroup G}
     (hM : IsCoatom M) : M.index.Prime := by
   obtain ⟨A, B, c, hA, hB, hc, hle, hnle⟩ :=
     exists_normal_eq_sup_zpowers_of_not_top (p := (· ≤ M)) bot_le fun h ↦ hM.1 (top_le_iff.mp h)
@@ -85,7 +85,7 @@ theorem IsSupersolvable.prime_index_of_isCoatom [IsSupersolvable G] {M : Subgrou
     rw [hM.2 _ hlt, comap_top]
   have := hB.map π hπ
   have := isCyclic_map_mk'_of_eq_sup_zpowers hc
-  have := prime_index_of_isCoatom_of_not_le_of_isCyclic hMπ (C := B.map π) fun h ↦
+  have := index_prime_of_isCoatom_of_not_le_of_isCyclic hMπ (C := B.map π) fun h ↦
     hnle (hcomap ▸ map_le_iff_le_comap.mp h)
   rwa [← index_comap_of_surjective _ hπ, hcomap] at this
 
@@ -122,7 +122,7 @@ is normal. -/
 theorem IsSupersolvable.normal_sylow_of_forall_prime_dvd_card_le [Finite G] [IsSupersolvable G]
     {p : ℕ} [Fact p.Prime] (hp : ∀ q, q.Prime → q ∣ Nat.card G → q ≤ p) (P : Sylow p G) :
     (P : Subgroup G).Normal :=
-  normal_sylow_of_forall_isCoatom (fun _ hM ↦ prime_index_of_isCoatom hM) hp P
+  normal_sylow_of_forall_isCoatom (fun _ hM ↦ index_prime_of_isCoatom hM) hp P
 
 /-! ### Huppert's criterion -/
 
@@ -293,7 +293,7 @@ private theorem natCard_eq_of_forall_isCoatom_le [Finite G] {p : ℕ} [hp : Fact
   exact commutator_mem_commutator (mem_top _) (mem_top _)
 
 /-- The prime index condition on maximal subgroups passes to quotients. -/
-private theorem prime_index_quotient (h : ∀ M : Subgroup G, IsCoatom M → M.index.Prime)
+private theorem index_prime_quotient (h : ∀ M : Subgroup G, IsCoatom M → M.index.Prime)
     (N : Subgroup G) [N.Normal] (M : Subgroup (G ⧸ N)) (hM : IsCoatom M) : M.index.Prime := by
   have hπ := QuotientGroup.mk'_surjective N
   exact index_comap_of_surjective M hπ ▸ h _ (isCoatom_comap_of_surjective hπ hM)
@@ -307,7 +307,7 @@ private theorem isSupersolvable_of_forall_isCoatom [Finite G]
   obtain _ | _ := subsingleton_or_nontrivial G
   · infer_instance
   have hquot (N : Subgroup G) [N.Normal] (hN : N ≠ ⊥) : IsSupersolvable (G ⧸ N) :=
-    ih _ (hcard ▸ card_quotient_lt_card_of_ne_bot N hN) (prime_index_quotient h N) rfl
+    ih _ (hcard ▸ card_quotient_lt_card_of_ne_bot N hN) (index_prime_quotient h N) rfl
   -- The Sylow subgroup `P` for the largest prime divisor `p` is normal.
   obtain ⟨p, hp, hpmax⟩ := (Nat.card G).primeFactors.exists_max_image id
     (Nat.nonempty_primeFactors.mpr Finite.one_lt_card)
@@ -342,6 +342,6 @@ private theorem isSupersolvable_of_forall_isCoatom [Finite G]
 subgroups has prime index. -/
 theorem isSupersolvable_iff_forall_isCoatom_index_prime [Finite G] :
     IsSupersolvable G ↔ ∀ M : Subgroup G, IsCoatom M → M.index.Prime :=
-  ⟨fun _ _ hM ↦ IsSupersolvable.prime_index_of_isCoatom hM, isSupersolvable_of_forall_isCoatom⟩
+  ⟨fun _ _ hM ↦ IsSupersolvable.index_prime_of_isCoatom hM, isSupersolvable_of_forall_isCoatom⟩
 
 end TauCeti
