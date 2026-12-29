@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonom
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Sobolev.FlatModuli.Basic
 import TauCeti.Geometry.Manifold.Topology
 import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.SectionTopology
-import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Sobolev.GaugeRegularity
+import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Sobolev.Gauge.Regularity
 import TauCeti.Topology.Algebra.ConstMulAction.Invariant
 
 /-!
@@ -43,6 +43,9 @@ of the moduli spaces.
   connections into Sobolev connections is continuous.
 * `TauCeti.AssociatedBundle.continuous_flatHolonomy_of_continuous_ofContMDiffSection`: the holonomy
   of smooth flat connections is continuous for the `H^s` topology.
+* `TauCeti.AssociatedBundle.continuousOn_range_weaklyFlatConnectionsOfSmooth`: a function of weakly
+  flat connections, given on the smooth ones by a continuous function of the holonomy
+  representation, is continuous on the smooth ones for the `H^s` topology.
 
 ## Implementation notes
 
@@ -160,17 +163,17 @@ theorem continuous_weaklyFlatConnectionsOfSmooth :
       (hsub.subtype_mk _)).congr fun α ↦
         (coe_weaklyFlatConnectionsOfSmooth hβ hΘ A B C hs ht α).symm
 
-/-! ### The homeomorphism of moduli spaces -/
-
-/-- The holonomy class of weakly flat connections, defined through the bijection with the moduli
-space of smooth flat connections, is continuous on smooth flat connections for the `H^s`
-topology. -/
-private theorem continuousOn_flatModuliHolonomy_symm_mk {b₀ : M}
-    {y₀ : ManifoldTotalSpace G P}
-    (hy₀ : ManifoldTotalSpace.proj G P y₀ = b₀) :
-    ContinuousOn (fun a ↦ flatModuliHolonomy I₀ IG hβ y₀ hy₀
-      ((flatModuliEquivSobolevFlatModuli hβ hΘ A B C hs ht).symm (Quotient.mk'' a)))
-      (range (weaklyFlatConnectionsOfSmooth hβ hΘ A B C hs ht)) := by
+/-- **Continuity on smooth flat connections, tested on holonomy representations.** Let `F` be a
+function of weakly flat connections of class `H^s` whose value at smooth flat connections is a
+continuous function of the holonomy representation. Then `F` is continuous on the smooth flat
+connections for the `H^s` topology. -/
+theorem continuousOn_range_weaklyFlatConnectionsOfSmooth {b₀ : M} {y₀ : ManifoldTotalSpace G P}
+    (hy₀ : ManifoldTotalSpace.proj G P y₀ = b₀) {Z : Type*} [TopologicalSpace Z]
+    {F : weaklyFlatConnections hβ hΘ A B C hs ht → Z} {φ : (FundamentalGroup M b₀ →* G) → Z}
+    (hφ : Continuous φ)
+    (hF : ∀ α, F (weaklyFlatConnectionsOfSmooth hβ hΘ A B C hs ht α) =
+      φ (flatHolonomy hβ y₀ hy₀ α)) :
+    ContinuousOn F (range (weaklyFlatConnectionsOfSmooth hβ hΘ A B C hs ht)) := by
   rw [continuousOn_iff_continuous_domRestrict]
   choose α hα using fun a : range (weaklyFlatConnectionsOfSmooth hβ hΘ A B C hs ht) ↦ a.property
   have hhol := continuous_flatHolonomy_of_continuous_ofContMDiffSection hβ B hs hy₀ (α := α)
@@ -179,12 +182,9 @@ private theorem continuousOn_flatModuliHolonomy_symm_mk {b₀ : M}
     (fun a ↦ (add_sub_cancel Θ (α a).val).symm) <| by
       simpa only [Function.comp_def, coe_weaklyFlatConnectionsOfSmooth] using
         continuous_subtypeVal.comp (continuous_subtypeVal.congr fun a ↦ (hα a).symm)
-  refine (continuous_quotient_mk'.comp hhol).congr fun a ↦ ?_
-  refine (MonoidHom.quotient_mk_eq_conjugacyClass _).trans
-    ((flatModuliHolonomy_mk hβ hy₀ (α a)).symm.trans (congrArg _ ?_))
-  exact (flatModuliEquivSobolevFlatModuli_symm_mk hβ hΘ A B C hs ht (α a)).symm.trans
-    (congrArg (fun b ↦ (flatModuliEquivSobolevFlatModuli hβ hΘ A B C hs ht).symm (Quotient.mk'' b))
-      (hα a))
+  exact (hφ.comp hhol).congr fun a ↦ (hF (α a)).symm.trans (congrArg F (hα a))
+
+/-! ### The homeomorphism of moduli spaces -/
 
 variable [PathConnectedSpace M]
 
@@ -199,7 +199,11 @@ private theorem continuous_flatModuliEquivSobolevFlatModuli_symm :
   refine isQuotientMap_quotient_mk'.continuous_iff.2 ?_
   refine continuous_of_forall_exists_smul_mem (Γ := sobolevGaugeTransformationGroup hΘ A B hs)
     (fun g a ↦ ?_)
-    (continuousOn_flatModuliHolonomy_symm_mk hβ hΘ A B C hs ht hy₀) fun a U hU ↦ ?_
+    (continuousOn_range_weaklyFlatConnectionsOfSmooth hβ hΘ A B C hs ht hy₀
+      (φ := MonoidHom.conjugacyClass)
+      (continuous_quotient_mk'.congr MonoidHom.quotient_mk_eq_conjugacyClass) fun α ↦
+        (congrArg _ (flatModuliEquivSobolevFlatModuli_symm_mk hβ hΘ A B C hs ht α)).trans
+          (flatModuliHolonomy_mk hβ hy₀ α)) fun a U hU ↦ ?_
   · exact congrArg (fun c ↦ flatModuliHolonomy I₀ IG hβ y₀ hy₀
       ((flatModuliEquivSobolevFlatModuli hβ hΘ A B C hs ht).symm c)) (Quotient.sound' ⟨g, rfl⟩)
   · obtain ⟨g, hg, α, hα⟩ := exists_smul_eq_weaklyFlatConnectionsOfSmooth hβ hΘ A B C hs ht a hU

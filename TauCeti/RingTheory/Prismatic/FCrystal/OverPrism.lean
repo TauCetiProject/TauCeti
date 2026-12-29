@@ -75,8 +75,8 @@ to `A`-modules is faithful and reflects isomorphisms.
 
 ## Main results
 
-* `TauCeti.Prismatic.FCrystal.OverPrism.frobenius_tensor_tmul` and
-  `TauCeti.Prismatic.FCrystal.OverPrism.frobenius_tensorUnit`: Frobenius on the tensor product
+* `TauCeti.Prismatic.FCrystal.OverPrism.tensor_frobenius_tmul` and
+  `TauCeti.Prismatic.FCrystal.OverPrism.tensorUnit_frobenius_apply`: Frobenius on the tensor product
   and the monoidal unit.
 * `TauCeti.Prismatic.FCrystal.OverPrism.unitIsoTensorUnit`: the rank-one unit is isomorphic to
   the monoidal unit.
@@ -296,31 +296,36 @@ def isoMkOfFrobenius (e : M.carrier ≅ N.carrier)
   isoMk_inv_hom_hom _ _
 
 /-- The Frobenius on a pure tensor is the tensor of the two Frobenii under scalar extension. -/
-@[simp] theorem frobenius_tensor_tmul (M N : OverPrism φ L) (m : M.carrier) (n : N.carrier) :
+@[simp] theorem tensor_frobenius_tmul (M N : OverPrism φ L) (m : M.carrier) (n : N.carrier) :
     (M ⊗ N).frobenius (m ⊗ₜ n) =
       Functor.LaxMonoidal.μ (ModuleCat.extendScalars (algebraMap A L)) M.carrier N.carrier
         (M.frobenius m ⊗ₜ N.frobenius n) := by
   refine (frobenius_apply (M ⊗ N) (m ⊗ₜ[A] n)).trans ?_
   rw [BaseChangeIdentifiedFiniteProjectiveModules.identification_tensorObj M N]
-  change Functor.LaxMonoidal.μ (ModuleCat.extendScalars (algebraMap A L)) M.carrier N.carrier
-    ((M.identification.hom ⊗ₘ N.identification.hom)
-      (Functor.OplaxMonoidal.δ (ModuleCat.extendScalars ((algebraMap A L).comp φ))
-        M.carrier N.carrier ((1 : L) ⊗ₜ[A,(algebraMap A L).comp φ] (m ⊗ₜ[A] n)))) = _
-  erw [ModuleCat.extendScalars_δ_tmul, ModuleCat.MonoidalCategory.tensorHom_tmul,
-    frobenius_apply M, frobenius_apply N]
+  simp only [Iso.trans_hom, Iso.symm_hom, Functor.Monoidal.μIso_inv,
+    tensorIso_hom, Functor.Monoidal.μIso_hom]
+  -- The input is in the scalar extension of the tensor of the carriers. The
+  -- identification uses the carrier of the tensor of crystals, so applying the
+  -- composite and evaluating its factors require unfolding the induced tensor.
+  erw [ModuleCat.comp_apply, ModuleCat.comp_apply, ModuleCat.extendScalars_δ_tmul,
+    ModuleCat.MonoidalCategory.tensorHom_tmul, frobenius_apply M, frobenius_apply N]
+  -- The two occurrences of μ use M.obj.obj and N.obj.obj on the left and
+  -- their abbreviations M.carrier and N.carrier on the right.
   rfl
 
 /-- The Frobenius of the monoidal unit sends `a` to `1 ⊗ φ a`. -/
-@[simp] theorem frobenius_tensorUnit (a : A) :
+@[simp] theorem tensorUnit_frobenius_apply (a : A) :
     (𝟙_ (OverPrism φ L)).frobenius a =
       ModuleCat.ExtendScalars.oneTmul (algebraMap A L) (ModuleCat.of A A) (φ a) := by
   refine (frobenius_apply (𝟙_ (OverPrism φ L)) a).trans ?_
   rw [BaseChangeIdentifiedFiniteProjectiveModules.identification_tensorUnit
     (a := (algebraMap A L).comp φ) (b := algebraMap A L)]
-  change Functor.LaxMonoidal.ε (ModuleCat.extendScalars (algebraMap A L))
-    (Functor.OplaxMonoidal.η (ModuleCat.extendScalars ((algebraMap A L).comp φ))
-      ((1 : L) ⊗ₜ[A,(algebraMap A L).comp φ] a)) = _
-  erw [ModuleCat.extendScalars_η_tmul, mul_one, ModuleCat.extendScalars_ε_apply]
+  rw [Iso.trans_hom, Iso.symm_hom, Functor.Monoidal.εIso_inv,
+    Functor.Monoidal.εIso_hom]
+  -- The input uses the carrier of the unit crystal. Applying the composite and
+  -- the counit requires unfolding this carrier to `ModuleCat.of A A`.
+  erw [ModuleCat.comp_apply, ModuleCat.extendScalars_η_tmul, mul_one,
+    ModuleCat.extendScalars_ε_apply]
   rw [ModuleCat.ExtendScalars.oneTmul_apply]
   refine (ModuleCat.ExtendScalars.one_tmul_smul (algebraMap A L) (ModuleCat.of A A)
     (φ a) (1 : A)).symm.trans ?_
@@ -397,7 +402,7 @@ def unitIsoTensorUnit : unit φ L ≅ 𝟙_ (OverPrism φ L) :=
     refine (ConcreteCategory.congr_hom
       ((ModuleCat.extendScalars (algebraMap A L)).map_id (ModuleCat.of A A))
       ((unit φ L).frobenius a)).trans ?_
-    exact (unit_frobenius_apply φ L a).trans (frobenius_tensorUnit (φ := φ) (L := L) a).symm)
+    exact (unit_frobenius_apply φ L a).trans (tensorUnit_frobenius_apply (φ := φ) (L := L) a).symm)
 
 @[simp] theorem unitIsoTensorUnit_hom_hom_hom :
     (unitIsoTensorUnit φ L).hom.hom.hom = 𝟙 (ModuleCat.of A A) :=
