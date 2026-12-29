@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.AlgebraicIndependent.Defs
 public import Mathlib.RingTheory.Finiteness.Basic
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 import Mathlib.RingTheory.AlgebraicIndependent.TranscendenceBasis
+import TauCeti.RingTheory.Finiteness.Range
 import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 import TauCeti.RingTheory.MvPolynomial.Ideal
 
@@ -23,8 +24,9 @@ powers. Over a domain, if moreover there are at most as many forms as variables,
 algebraically independent.
 
 When `R` is a field, the hypothesis on the powers says that the `F_i` have no common zero in
-projective space over an algebraic closure. The substitution then describes a finite morphism of
-projective spaces.
+projective space over an algebraic closure. The substitution describes a finite morphism of affine
+spaces, and, if there are finitely many forms and they all have the same degree, a finite morphism
+of projective spaces.
 
 ## Main results
 
@@ -32,8 +34,8 @@ projective spaces.
   without constant term, exist only if there are finitely many variables.
 * `TauCeti.MvPolynomial.finite_aeval_of_forall_X_pow_mem`: the substitution is a finite ring
   homomorphism.
-* `TauCeti.MvPolynomial.algebraicIndependent_of_forall_X_pow_mem`: at most `|J|` such forms are
-  algebraically independent.
+* `TauCeti.MvPolynomial.algebraicIndependent_of_forall_X_pow_mem`: if there are at most `|J|` such
+  forms, they are algebraically independent.
 -/
 
 public section
@@ -117,24 +119,17 @@ theorem finite_aeval_of_forall_X_pow_mem [Finite J] (hF : ∀ i, (F i).IsHomogen
   rw [← sum_homogeneousComponent p]
   exact Submodule.sum_mem _ fun n _ ↦ key n _ (homogeneousComponent_isHomogeneous _ _)
 
-/-- **At most `|J|` forms with a finite substitution are algebraically independent.** Let `F_i` be
-finitely many forms of positive degrees over a domain, at most as many as there are
-variables, such that a power of each variable lies in the ideal they generate. Then the `F_i`
-are algebraically independent. -/
+/-- **Algebraic independence of forms with a finite substitution.** Let `F_i` be finitely many forms
+of positive degrees over a domain, such that a power of each variable lies in the ideal they
+generate. If there are at most as many forms as variables, the `F_i` are algebraically
+independent. -/
 theorem algebraicIndependent_of_forall_X_pow_mem [IsDomain R] [Finite I]
     (hIJ : Nat.card I ≤ Nat.card J) (hF : ∀ i, (F i).IsHomogeneous (a i)) (ha : ∀ i, 0 < a i)
     (hX : ∀ j, ∃ N, (X j : MvPolynomial J R) ^ N ∈ Ideal.span (Set.range F)) :
     AlgebraicIndependent R F := by
   have := finite_of_forall_X_pow_mem (fun i ↦ (hF i).constantCoeff_eq_zero (ha i).ne') hX
-  have hfin := (finite_aeval_of_forall_X_pow_mem hF ha hX).to_isIntegral
-  have : Algebra.IsAlgebraic (Algebra.adjoin R (Set.range F)) (MvPolynomial J R) := by
-    rw [Algebra.adjoin_range_eq_range_aeval]
-    let φ : MvPolynomial I R →ₐ[R] MvPolynomial J R := aeval F
-    have hint : ((φ.range.val : φ.range →+* MvPolynomial J R).comp
-        (φ.rangeRestrict : MvPolynomial I R →+* φ.range)).IsIntegral := by
-      rw [← AlgHom.comp_toRingHom, AlgHom.val_comp_rangeRestrict]
-      exact hfin
-    exact ⟨fun p ↦ IsIntegral.isAlgebraic (hint.tower_top _ _ p)⟩
+  have : Module.Finite (Algebra.adjoin R (Set.range F)) (MvPolynomial J R) :=
+    (finite_aeval_iff_finite_adjoin F).mp (finite_aeval_of_forall_X_pow_mem hF ha hX)
   refine (Algebra.IsAlgebraic.isTranscendenceBasis_of_lift_le_trdeg_of_finite R F ?_).1
   rw [MvPolynomial.trdeg_of_isDomain, ← Nat.cast_card, ← Nat.cast_card]
   simpa using hIJ

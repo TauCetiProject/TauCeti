@@ -425,7 +425,7 @@ theorem isDominant_rationalMapOfForms_iff_aeval_ne_zero
   refine ⟨dense_iff_inter_open.mpr fun U hU ⟨y, hy⟩ ↦ ?_⟩
   obtain ⟨_, ⟨⟨⟨d, hd⟩, q⟩, rfl⟩, hyq, hqU⟩ :=
     TopologicalSpace.Opens.isBasis_iff_nbhd.mp (isBasis_basicOpen_pos ℬ)
-      (show y ∈ (⟨U, hU⟩ : (Proj ℬ).Opens) from hy)
+      (TopologicalSpace.Opens.mem_mk.mpr hy : y ∈ (⟨U, hU⟩ : (Proj ℬ).Opens))
   have hq : (q : MvPolynomial I R) ≠ 0 := fun h0 ↦ hyq (h0 ▸ zero_mem _)
   obtain ⟨z, hzq, hzF⟩ := hF'.inter_open_nonempty _ (basicOpen 𝒜 _).isOpen
     (dense_basicOpen_of_isDomain 𝒜 (h' d q q.property hq)).nonempty
