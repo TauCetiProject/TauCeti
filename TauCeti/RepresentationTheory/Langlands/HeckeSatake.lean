@@ -44,55 +44,20 @@ At a place unramified for all characters these are the Satake parameters. At ram
 places the formula uses the fixed uniformizer in `primeIdeleClass` and can depend on it. -/
 def heckeSatake (v : HeightOneSpectrum (𝓞 K)) (s : Multiset (HeckeCharacter K × ℕ)) :
     Multiset ℂ :=
-  (isobaricTwists s).map fun p =>
-    (p.1 (primeIdeleClass K v) : ℂ) * (Real.sqrt (Ideal.absNorm v.asIdeal) : ℂ) ^ p.2
+  evalIsobaricTwists (fun μ => (μ (primeIdeleClass K v) : ℂ))
+    (Real.sqrt (Ideal.absNorm v.asIdeal)) s
 
-/-- Evaluate the twists of the parameter at the chosen prime idele. -/
+/-- Specialize twist evaluation to the chosen prime idele and the square root of its norm. -/
 theorem heckeSatake_def (v : HeightOneSpectrum (𝓞 K)) (s : Multiset (HeckeCharacter K × ℕ)) :
-    heckeSatake v s = (isobaricTwists s).map fun p =>
-      (p.1 (primeIdeleClass K v) : ℂ) * (Real.sqrt (Ideal.absNorm v.asIdeal) : ℂ) ^ p.2 := (rfl)
-
-/-- An eigenvalue comes from a twist of one of the constituent blocks. -/
-@[simp]
-theorem mem_heckeSatake {v : HeightOneSpectrum (𝓞 K)} {z : ℂ}
-    {s : Multiset (HeckeCharacter K × ℕ)} :
-    z ∈ heckeSatake v s ↔ ∃ χ k, (∃ n, (χ, n) ∈ s ∧ k ∈ twistString n) ∧
-      (χ (primeIdeleClass K v) : ℂ) * (Real.sqrt (Ideal.absNorm v.asIdeal) : ℂ) ^ k = z := by
-  simp only [heckeSatake_def, Multiset.mem_map, Prod.exists, mem_isobaricTwists]
-
-/-- The empty sum has empty spectrum at every prime. -/
-@[simp]
-theorem heckeSatake_zero (v : HeightOneSpectrum (𝓞 K)) : heckeSatake v 0 = 0 := by
-  simp [heckeSatake_def]
-
-/-- Direct sums of parameters concatenate the local spectra, retaining multiplicities. -/
-@[simp]
-theorem heckeSatake_add (v : HeightOneSpectrum (𝓞 K)) (s t : Multiset (HeckeCharacter K × ℕ)) :
-    heckeSatake v (s + t) = heckeSatake v s + heckeSatake v t := by
-  simp [heckeSatake_def]
-
-/-- A single Hecke block contributes the prime idele value times its twist string. -/
-@[simp]
-theorem heckeSatake_singleton (v : HeightOneSpectrum (𝓞 K)) (p : HeckeCharacter K × ℕ) :
-    heckeSatake v {p} = (twistString p.2).map fun k =>
-      (p.1 (primeIdeleClass K v) : ℂ) * (Real.sqrt (Ideal.absNorm v.asIdeal) : ℂ) ^ k := by
-  simp [heckeSatake_def, Multiset.map_map]
-
-/-- Each block contributes its character value times the powers in its twist string. -/
-@[simp]
-theorem heckeSatake_cons (v : HeightOneSpectrum (𝓞 K)) (p : HeckeCharacter K × ℕ)
-    (s : Multiset (HeckeCharacter K × ℕ)) :
-    heckeSatake v (p ::ₘ s) =
-      ((twistString p.2).map fun k =>
-        (p.1 (primeIdeleClass K v) : ℂ) * (Real.sqrt (Ideal.absNorm v.asIdeal) : ℂ) ^ k) +
-        heckeSatake v s := by
-  rw [← singleton_add, heckeSatake_add, heckeSatake_singleton]
+    heckeSatake v s = evalIsobaricTwists (fun μ => (μ (primeIdeleClass K v) : ℂ))
+      (Real.sqrt (Ideal.absNorm v.asIdeal)) s := by
+  rw [heckeSatake]
 
 /-- For a single degree-one parameter the sole eigenvalue is the Hecke character
 evaluated at the prime idele class. -/
 theorem heckeSatake_degree_one (v : HeightOneSpectrum (𝓞 K)) (χ : HeckeCharacter K) :
     heckeSatake v {(χ, 0)} = {(χ (primeIdeleClass K v) : ℂ)} := by
-  simp [twistString_def, range_succ]
+  simp [heckeSatake_def, twistString_def, range_succ]
 
 /-- At an unramified prime, the eigenvalues of the Artin pullbacks are computed by
 evaluating the original characters at Frobenius. -/
@@ -101,10 +66,8 @@ theorem heckeSatake_map_ofArtin {v : HeightOneSpectrum (𝓞 K)} {σ : Gal(L/K)}
     (s : Multiset ((Gal(L/K) →* Circle) × ℕ)) :
     heckeSatake v (s.map (Prod.map HeckeCharacter.ofArtin id)) =
       characterSatake σ (Real.sqrt (Ideal.absNorm v.asIdeal)) s := by
-  simp only [heckeSatake_def, characterSatake_def, isobaricTwists_def,
-    Multiset.map_bind, Multiset.bind_map, Multiset.map_map,
-    Function.comp_def, Prod.map_fst, Prod.map_snd, id_eq,
-    HeckeCharacter.ofArtin_primeIdeleClass hv]
+  simp only [heckeSatake_def, characterSatake_def, evalIsobaricTwists_map,
+    Function.comp_def, HeckeCharacter.ofArtin_primeIdeleClass hv]
 
 /-- The Satake classes of the Hecke characters pulled back by reciprocity determine
 even the original Galois character blocks. No matching between eigenvalues at
