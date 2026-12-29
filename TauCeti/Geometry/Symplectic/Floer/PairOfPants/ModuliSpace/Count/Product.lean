@@ -62,7 +62,8 @@ In the namespace `TauCeti.SmoothTwoForm`:
 
 In the namespace `TauCeti.SmoothTwoForm`:
 
-* `pairOfPantsKernel_vadd`: the recapping law of the coefficients.
+* `pairOfPantsKernel_vadd`: the recapping law of the coefficients, with
+  `pairOfPantsKernel_vadd_left` and `pairOfPantsKernel_vadd_right` for one input and the output.
 * `pairOfPantsKernel_mem_novikovModule`: the product of two capped orbits is a completed
   combination.
 * `pairOfPantsProduct_apply_val`: the coefficients of a product.
@@ -179,12 +180,16 @@ variable (hσ hc hHs K J)
 /-- **The recapping law of the coefficients.** Recapping the inputs by `B₀` and `B₁`, and the output
 by `B₀ + B₁`, does not change the coefficients of the pair-of-pants product. -/
 theorem pairOfPantsKernel_vadd (B₀ B₁ : SphericalPeriodGroup a c)
-    (p₀ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H .zero t))
-    (p₁ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H .one t))
-    (p₂ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H .inf t)) :
-    pairOfPantsKernel hσ hc hHs K J ⟨p₀.1, B₀ +ᵥ p₀.2⟩ ⟨p₁.1, B₁ +ᵥ p₁.2⟩
-      ⟨p₂.1, (B₀ + B₁) +ᵥ p₂.2⟩ = pairOfPantsKernel hσ hc hHs K J p₀ p₁ p₂ := by
-  let p : ∀ q, CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H q t) := Puncture.rec p₀ p₁ p₂
+    (x₀ : contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H .zero t)) 1)
+    (κ₀ : OrbitCapClass a c x₀)
+    (x₁ : contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H .one t)) 1)
+    (κ₁ : OrbitCapClass a c x₁)
+    (x₂ : contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H .inf t)) 1)
+    (κ₂ : OrbitCapClass a c x₂) :
+    pairOfPantsKernel hσ hc hHs K J ⟨x₀, B₀ +ᵥ κ₀⟩ ⟨x₁, B₁ +ᵥ κ₁⟩ ⟨x₂, (B₀ + B₁) +ᵥ κ₂⟩ =
+      pairOfPantsKernel hσ hc hHs K J ⟨x₀, κ₀⟩ ⟨x₁, κ₁⟩ ⟨x₂, κ₂⟩ := by
+  let p : ∀ q, CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H q t) :=
+    Puncture.rec ⟨x₀, κ₀⟩ ⟨x₁, κ₁⟩ ⟨x₂, κ₂⟩
   let B : Puncture → SphericalPeriodGroup a c := Puncture.rec B₀ B₁ (B₀ + B₁)
   have h := pairOfPantsCount_vadd hσ hc hHs K J (fun q ↦ (p q).2) 0 B
   rw [show 0 + B .zero + B .one - B .inf = 0 by simp [B]] at h
@@ -192,17 +197,19 @@ theorem pairOfPantsKernel_vadd (B₀ B₁ : SphericalPeriodGroup a c)
     ((congrArg _ h).trans (pairOfPantsKernel_mk hσ hc hHs K J fun q ↦ (p q).2).symm)
 
 /-- Recapping the first input and the output by `B` does not change the coefficients. -/
-private theorem pairOfPantsKernel_vadd_left (B : SphericalPeriodGroup a c)
+@[simp]
+theorem pairOfPantsKernel_vadd_left (B : SphericalPeriodGroup a c)
     (y : contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H .zero t)) 1)
     (κ : OrbitCapClass a c y) (p₁ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H .one t))
     (z : contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H .inf t)) 1)
     (κ' : OrbitCapClass a c z) :
     pairOfPantsKernel hσ hc hHs K J ⟨y, B +ᵥ κ⟩ p₁ ⟨z, B +ᵥ κ'⟩ =
       pairOfPantsKernel hσ hc hHs K J ⟨y, κ⟩ p₁ ⟨z, κ'⟩ := by
-  simpa using pairOfPantsKernel_vadd hσ hc hHs K J B 0 ⟨y, κ⟩ p₁ ⟨z, κ'⟩
+  simpa using pairOfPantsKernel_vadd hσ hc hHs K J B 0 y κ p₁.1 p₁.2 z κ'
 
 /-- Recapping the second input and the output by `B` does not change the coefficients. -/
-private theorem pairOfPantsKernel_vadd_right (B : SphericalPeriodGroup a c)
+@[simp]
+theorem pairOfPantsKernel_vadd_right (B : SphericalPeriodGroup a c)
     (p₀ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H .zero t))
     (y : contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H .one t)) 1)
     (κ : OrbitCapClass a c y)
@@ -210,7 +217,7 @@ private theorem pairOfPantsKernel_vadd_right (B : SphericalPeriodGroup a c)
     (κ' : OrbitCapClass a c z) :
     pairOfPantsKernel hσ hc hHs K J p₀ ⟨y, B +ᵥ κ⟩ ⟨z, B +ᵥ κ'⟩ =
       pairOfPantsKernel hσ hc hHs K J p₀ ⟨y, κ⟩ ⟨z, κ'⟩ := by
-  simpa using pairOfPantsKernel_vadd hσ hc hHs K J 0 B p₀ ⟨y, κ⟩ ⟨z, κ'⟩
+  simpa using pairOfPantsKernel_vadd hσ hc hHs K J 0 B p₀.1 p₀.2 y κ z κ'
 
 /-- **The coefficients at a recapped output.** Relative to reference caps `κ_q`, the coefficient of
 the output recapped by `B` is the count of rigid Floer pairs of pants in the class `-B`. -/
@@ -224,6 +231,67 @@ theorem pairOfPantsKernel_vadd_inf
   simpa using h
 
 end Recapping
+
+section Action
+
+variable (hσ hc hHs) {T₀ : ℝ}
+  {Jq : Puncture → ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+  (ha : ∀ y b, a (hurewiczIntHom M y 1 b) = sphereIntegralHom y hσ₁ hdσ b)
+  (hK : ∀ z ∈ thricePuncturedSphereReal, ∀ (x : M) (v : ℂ),
+    ContMDiffAt (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) (⊤ : ℕ∞)
+      (uncurry fun z x ↦ K (equivRealProdCLM.symm z) x v) (z, x))
+  (hKH : ∀ q w x, T₀ ≤ q.endSign * (q.endCoord w).re →
+    K w x = H q (q.endCoord w).im x • q.endAngularForm w)
+  (hH : ∀ q, Periodic (H q) 1)
+  (hJ : ∀ α, ContDiffOn ℝ (⊤ : ℕ∞) (almostComplexInChartAt I α J)
+    (thricePuncturedSphereReal ×ˢ (extChartAt I α).target))
+  (hJt : ∀ z ∈ thricePuncturedSphereReal, ∀ x,
+    (hσ.isNondegenerate.symplecticFormAt x).Tames (J z x))
+  (hJe : ∀ q s t x, T₀ ≤ s → J (positiveEndChart q (s, t)) x = Jq q t x)
+
+include ha hK hKH hH hJ hJt hJe
+
+/-- **The action bound of the coefficients.** Suppose that the integrated curvature of `K` along
+every map `S → M` is at least `-C`. If the coefficient of `p_∞` in the product of `p_0` and `p_1` is
+nonzero, then `A(p_∞) ≤ A(p_0) + A(p_1) + C`. -/
+theorem hamiltonianAction_le_of_pairOfPantsKernel_ne_zero {C : ℝ}
+    (hC : ∀ u : ℝ × ℝ → M, ContinuousOn u thricePuncturedSphereReal →
+      -C ≤ ∫ z in thricePuncturedSphereReal, σ.hamiltonianCurvature
+        (fun z x ↦ K (equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I) z (u z))
+    (p₀ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H .zero t))
+    (p₁ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H .one t))
+    (p₂ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H .inf t))
+    (h : pairOfPantsKernel hσ hc hHs K J p₀ p₁ p₂ ≠ 0) :
+    CappedOrbit.hamiltonianAction hσ ha (hHs .inf) p₂ ≤
+      CappedOrbit.hamiltonianAction hσ ha (hHs .zero) p₀ +
+        CappedOrbit.hamiltonianAction hσ ha (hHs .one) p₁ + C := by
+  let p : ∀ q, CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H q t) := Puncture.rec p₀ p₁ p₂
+  obtain ⟨f, hf⟩ :=
+    nonempty_rigidFloerPairOfPantsSpace_of_pairOfPantsKernel_ne_zero (κ := fun q ↦ (p q).2) h
+  obtain ⟨u, hu, -, huA, -⟩ := mem_rigidFloerPairOfPantsSpace.1 hf
+  have := hu.hamiltonianAction_le_add_add_area_productClass_add hσ ha hK hKH hH hHs hJ hJt hJe
+    (hC u hu.contMDiffOn_one.continuousOn) fun q ↦ (p q).2
+  rwa [huA, map_zero, add_zero] at this
+
+/-- The coefficients of the pair-of-pants product satisfy the action bound of
+`TauCeti.SmoothTwoForm.hamiltonianAction_le_of_pairOfPantsKernel_ne_zero` for some constant. -/
+theorem exists_hamiltonianAction_le_of_pairOfPantsKernel_ne_zero :
+    ∃ C : ℝ, ∀ (p₀ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H .zero t))
+      (p₁ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H .one t))
+      (p₂ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H .inf t)),
+      pairOfPantsKernel hσ hc hHs K J p₀ p₁ p₂ ≠ 0 →
+        CappedOrbit.hamiltonianAction hσ ha (hHs .inf) p₂ ≤
+          CappedOrbit.hamiltonianAction hσ ha (hHs .zero) p₀ +
+            CappedOrbit.hamiltonianAction hσ ha (hHs .one) p₁ + C := by
+  obtain ⟨C, -, hC⟩ := hσ.isNondegenerate
+    |>.exists_abs_setIntegral_hamiltonianCurvature_le_of_eq_smul_endAngularForm
+      (fun z hz x v ↦ (hK z hz x v).of_le (by simp)) hKH hH (fun q ↦ (hHs q).of_le (by simp))
+      isCompact_univ
+  exact ⟨C, hamiltonianAction_le_of_pairOfPantsKernel_ne_zero hσ hc hHs ha hK hKH hH hJ hJt hJe
+    fun u _ ↦ (abs_le.1 (hC u (mapsTo_univ _ _))).1⟩
+
+end Action
 
 end Kernel
 
@@ -258,56 +326,12 @@ variable {E G : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensio
     (hσ.isNondegenerate.symplecticFormAt x).Tames (J z x))
   (hJe : ∀ q s t x, T₀ ≤ s → J (positiveEndChart q (s, t)) x = Jq q t x)
 
-include ha hK hKH hH hJ hJt hJe
-
-omit [PathConnectedSpace M] in
-/-- **The action bound of the coefficients.** Suppose that the integrated curvature of `K` along
-every map `S → M` is at least `-C`. If the coefficient of `p_∞` in the product of `p_0` and `p_1` is
-nonzero, then `A(p_∞) ≤ A(p_0) + A(p_1) + C`. -/
-theorem hamiltonianAction_le_of_pairOfPantsKernel_ne_zero {C : ℝ}
-    (hC : ∀ u : ℝ × ℝ → M, ContinuousOn u thricePuncturedSphereReal →
-      -C ≤ ∫ z in thricePuncturedSphereReal, σ.hamiltonianCurvature
-        (fun z x ↦ K (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I) z (u z))
-    (p₀ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H .zero t))
-    (p₁ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H .one t))
-    (p₂ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H .inf t))
-    (h : pairOfPantsKernel hσ hc hHs K J p₀ p₁ p₂ ≠ 0) :
-    CappedOrbit.hamiltonianAction hσ ha (hHs .inf) p₂ ≤
-      CappedOrbit.hamiltonianAction hσ ha (hHs .zero) p₀ +
-        CappedOrbit.hamiltonianAction hσ ha (hHs .one) p₁ + C := by
-  let p : ∀ q, CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H q t) := Puncture.rec p₀ p₁ p₂
-  obtain ⟨f, hf⟩ :=
-    nonempty_rigidFloerPairOfPantsSpace_of_pairOfPantsKernel_ne_zero (κ := fun q ↦ (p q).2) h
-  obtain ⟨u, hu, -, huA, -⟩ := mem_rigidFloerPairOfPantsSpace.1 hf
-  have := hu.hamiltonianAction_le_add_add_area_productClass_add hσ ha hK hKH hH hHs hJ hJt hJe
-    (hC u hu.contMDiffOn_one.continuousOn) fun q ↦ (p q).2
-  rwa [huA, map_zero, add_zero] at this
-
-omit [PathConnectedSpace M] in
-/-- The coefficients of the pair-of-pants product satisfy the action bound of
-`TauCeti.SmoothTwoForm.hamiltonianAction_le_of_pairOfPantsKernel_ne_zero` for some constant. -/
-theorem exists_hamiltonianAction_le_of_pairOfPantsKernel_ne_zero :
-    ∃ C : ℝ, ∀ (p₀ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H .zero t))
-      (p₁ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H .one t))
-      (p₂ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H .inf t)),
-      pairOfPantsKernel hσ hc hHs K J p₀ p₁ p₂ ≠ 0 →
-        CappedOrbit.hamiltonianAction hσ ha (hHs .inf) p₂ ≤
-          CappedOrbit.hamiltonianAction hσ ha (hHs .zero) p₀ +
-            CappedOrbit.hamiltonianAction hσ ha (hHs .one) p₁ + C := by
-  obtain ⟨C, -, hC⟩ := hσ.isNondegenerate
-    |>.exists_abs_setIntegral_hamiltonianCurvature_le_of_eq_smul_endAngularForm
-      (fun z hz x v ↦ (hK z hz x v).of_le (by simp)) hKH hH (fun q ↦ (hHs q).of_le (by simp))
-      isCompact_univ
-  exact ⟨C, hamiltonianAction_le_of_pairOfPantsKernel_ne_zero hσ ha hc hK hKH hH hHs hJ hJt hJe
-    fun u _ ↦ (abs_le.1 (hC u (mapsTo_univ _ _))).1⟩
-
 variable
   (hnd : ∀ q, ∀ y ∈ periodicSolutions (fun t ↦ σ.hamiltonianVectorField (H q t)) 1,
     IsNondegenerateFixedPt I
       (timeDependentFlowOf (fun t ↦ σ.hamiltonianVectorField (H q t)) 0 1) (y 0))
 
-include hnd
+include ha hK hKH hH hJ hJt hJe hnd
 
 /-- **The product of two capped orbits is a completed combination.** For capped input orbits `p_0`
 and `p_1` and every `T`, only finitely many capped output orbits of action at least `T` have a
@@ -375,7 +399,7 @@ def pairOfPantsProduct :
   novikovKernelProduct (CappedOrbit.hamiltonianAction_vadd_eq_sub hσ ha (hHs .zero))
     (CappedOrbit.hamiltonianAction_vadd_eq_sub hσ ha (hHs .one))
     (CappedOrbit.hamiltonianAction_vadd_eq_sub hσ ha (hHs .inf))
-    (exists_hamiltonianAction_le_of_pairOfPantsKernel_ne_zero hσ ha hc hK hKH hH hHs hJ hJt
+    (exists_hamiltonianAction_le_of_pairOfPantsKernel_ne_zero hσ hc hHs ha hK hKH hH hJ hJt
       hJe).choose_spec
     (pairOfPantsKernel_mem_novikovModule hσ ha hc hK hKH hH hHs hJ hJt hJe hnd)
     (pairOfPantsKernel_vadd_left hσ hc hHs K J) (pairOfPantsKernel_vadd_right hσ hc hHs K J)
@@ -448,7 +472,7 @@ theorem coeff_coordinates_pairOfPantsProduct_basis
   have (q : Puncture) := Fintype.ofFinite
     (contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H q t)) 1)
   obtain ⟨C, hn⟩ :=
-    exists_hamiltonianAction_le_of_pairOfPantsKernel_ne_zero hσ ha hc hK hKH hH hHs hJ hJt hJe
+    exists_hamiltonianAction_le_of_pairOfPantsKernel_ne_zero hσ hc hHs ha hK hKH hH hJ hJt hJe
   rw [pairOfPantsProduct_eq_kernelProduct hσ ha hc hK hKH hH hHs hJ hJt hJe hnd hn,
     coordinates_kernelProduct (CappedOrbit.hamiltonianAction_vadd_eq_sub hσ ha (hHs .zero))
       (CappedOrbit.hamiltonianAction_vadd_eq_sub hσ ha (hHs .one))
@@ -477,7 +501,7 @@ theorem pairOfPantsProduct_mem_potentialFiltration {C : ℝ}
       potentialFiltration (ZMod 2) (CappedOrbit.hamiltonianAction (c := c) hσ ha (hHs .inf))
         (D₀ + D₁ + C) := by
   rw [pairOfPantsProduct_eq_kernelProduct hσ ha hc hK hKH hH hHs hJ hJt hJe hnd
-    (hamiltonianAction_le_of_pairOfPantsKernel_ne_zero hσ ha hc hK hKH hH hHs hJ hJt hJe hC)]
+    (hamiltonianAction_le_of_pairOfPantsKernel_ne_zero hσ hc hHs ha hK hKH hH hJ hJt hJe hC)]
   exact kernelProduct_mem_potentialFiltration _ _ hf hg
 
 /-- **The product adds cochain degrees.** Let the capped orbits be graded by the cochain degree
@@ -496,7 +520,7 @@ theorem pairOfPantsProduct_mem_gradeBy {i j : ℤ}
         (fun p ↦ (Module.finrank ℝ E / 2 : ℕ) - CappedOrbit.hamiltonianGrading hσ hc (hHs .inf) p)
         (i + j) := by
   obtain ⟨C, hn⟩ :=
-    exists_hamiltonianAction_le_of_pairOfPantsKernel_ne_zero hσ ha hc hK hKH hH hHs hJ hJt hJe
+    exists_hamiltonianAction_le_of_pairOfPantsKernel_ne_zero hσ hc hHs ha hK hKH hH hJ hJt hJe
   rw [pairOfPantsProduct_eq_kernelProduct hσ ha hc hK hKH hH hHs hJ hJt hJe hnd hn,
     ← add_zero (i + j)]
   refine kernelProduct_mem_gradeBy hn _ (fun p₀ p₁ p₂ h ↦ ?_) hf hg
@@ -510,7 +534,7 @@ theorem continuous_pairOfPantsProduct : Continuous fun p :
       NovikovModule (ZMod 2) (CappedOrbit.hamiltonianAction (c := c) hσ ha (hHs .one)) ↦
         pairOfPantsProduct hσ ha hc hK hKH hH hHs hJ hJt hJe hnd p.1 p.2 := by
   obtain ⟨C, hn⟩ :=
-    exists_hamiltonianAction_le_of_pairOfPantsKernel_ne_zero hσ ha hc hK hKH hH hHs hJ hJt hJe
+    exists_hamiltonianAction_le_of_pairOfPantsKernel_ne_zero hσ hc hHs ha hK hKH hH hJ hJt hJe
   simpa only [pairOfPantsProduct_eq_kernelProduct hσ ha hc hK hKH hH hHs hJ hJt hJe hnd hn]
     using continuous_kernelProduct hn _
 
