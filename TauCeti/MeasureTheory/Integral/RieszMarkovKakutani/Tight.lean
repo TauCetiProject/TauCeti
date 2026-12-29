@@ -14,6 +14,7 @@ import Mathlib.MeasureTheory.Integral.BoundedContinuousFunction
 import Mathlib.MeasureTheory.Integral.Lebesgue.Basic
 import Mathlib.MeasureTheory.Integral.RieszMarkovKakutani.Real
 import TauCeti.MeasureTheory.Integral.Lebesgue.Basic
+import TauCeti.Topology.ContinuousMap.CompactlySupported
 import TauCeti.Topology.TietzeExtension
 
 /-!
@@ -157,19 +158,18 @@ private def compactUpperNNReal [T35Space E] (L : (E →ᵇ ℝ) →ₗ[ℝ] ℝ)
     C_c(K, ℝ≥0) →ₗ[ℝ≥0] ℝ≥0 where
   toFun g := Real.toNNReal (compactUpper L K g.toReal.toContinuousMap)
   map_add' g₁ g₂ := NNReal.eq <| by
-    have hadd : (g₁ + g₂).toReal.toContinuousMap =
-        g₁.toReal.toContinuousMap + g₂.toReal.toContinuousMap := by
-      ext x; simp
     rw [NNReal.coe_add, Real.coe_toNNReal _ (compactUpper_nonneg L hpos K _),
       Real.coe_toNNReal _ (compactUpper_nonneg L hpos K _),
-      Real.coe_toNNReal _ (compactUpper_nonneg L hpos K _), hadd]
+      Real.coe_toNNReal _ (compactUpper_nonneg L hpos K _),
+      CompactlySupportedContinuousMap.toReal_add,
+      CompactlySupportedContinuousMap.toContinuousMap_add]
     exact compactUpper_add L hpos hK (fun x ↦ by simp) (fun x ↦ by simp)
   map_smul' c g := NNReal.eq <| by
-    have hsmul : (c • g).toReal.toContinuousMap = (c : ℝ) • g.toReal.toContinuousMap := by
-      ext x; simp [NNReal.smul_def]
     rw [RingHom.id_apply, smul_eq_mul, NNReal.coe_mul,
       Real.coe_toNNReal _ (compactUpper_nonneg L hpos K _),
-      Real.coe_toNNReal _ (compactUpper_nonneg L hpos K _), hsmul]
+      Real.coe_toNNReal _ (compactUpper_nonneg L hpos K _),
+      CompactlySupportedContinuousMap.toReal_smul,
+      CompactlySupportedContinuousMap.toContinuousMap_smul, NNReal.smul_def]
     exact compactUpper_smul L hpos hK c.coe_nonneg g.toReal.toContinuousMap
 
 private theorem compactUpperNNReal_apply [T35Space E] (L : (E →ᵇ ℝ) →ₗ[ℝ] ℝ)
@@ -194,10 +194,8 @@ private theorem compactFunctional_apply_of_nonneg [T35Space E] (L : (E →ᵇ �
     compactFunctional L hpos hK g = compactUpper L K g.toContinuousMap := by
   rw [compactFunctional, CompactlySupportedContinuousMap.toRealPositiveLinear_apply,
     CompactlySupportedContinuousMap.nnrealPart_neg_eq_zero_of_nonneg hg, map_zero,
-    NNReal.coe_zero, sub_zero, compactUpperNNReal_apply]
-  congr 1
-  ext x
-  simp [Real.coe_toNNReal _ (hg x)]
+    NNReal.coe_zero, sub_zero, compactUpperNNReal_apply,
+    CompactlySupportedContinuousMap.toReal_nnrealPart_of_nonneg hg]
 
 /-- Monotonicity of `compactFunctional` under inclusion of compact sets. -/
 private theorem compactFunctional_comp_inclusion_le [T35Space E]

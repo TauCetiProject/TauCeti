@@ -5,41 +5,51 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Measure.Tight
+public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 public import Mathlib.Topology.MetricSpace.Completion
-import TauCeti.MeasureTheory.Measure.Tight.Basic
+import Mathlib.MeasureTheory.Function.AlmostCompactRange
 
 /-!
-# Tightness of measures pushed into the metric completion
+# Compact approximation in the metric completion
 
-A finite Borel measure `μ` on a pseudometric space `E` concentrated on a separable set `S`
-(meaning `μ S = μ univ`, with no measurability assumption on `S`) pushes forward to a tight
-measure on the metric completion `UniformSpace.Completion E`
-(`TopologicalSpace.IsSeparable.isTightMeasureSet_singleton_map_completion`).
+A finite measure `μ` on a nonempty pseudometric space `E` with measurable open sets that is
+concentrated on a separable set `S` (meaning `μ S = μ univ`, with no measurability assumption on
+`S`) makes the canonical inclusion `E → UniformSpace.Completion E` almost everywhere strongly
+measurable, and therefore admits nonempty compact subsets of `UniformSpace.Completion E` whose
+preimage complements have arbitrarily small `μ`-measure
+(`TopologicalSpace.IsSeparable.exists_isCompact_nonempty_completion_preimage_compl_lt`).
 
 ## Main results
 
-* `TopologicalSpace.IsSeparable.isTightMeasureSet_singleton_map_completion`: pushing a finite
-  Borel measure concentrated on a separable set into `UniformSpace.Completion E` gives a tight
-  measure.
+* `TopologicalSpace.IsSeparable.exists_isCompact_nonempty_completion_preimage_compl_lt`: a finite
+  measure on a nonempty pseudometric space concentrated on a separable set has nonempty compact
+  subsets of the metric completion whose preimage complements have arbitrarily small measure.
 -/
 
 public section
 
 open MeasureTheory Set
+open scoped ENNReal
 
-/-- Pushing a finite Borel measure on a pseudometric space concentrated on a separable set `S`
-into the metric completion `UniformSpace.Completion E` yields a tight measure. -/
-theorem TopologicalSpace.IsSeparable.isTightMeasureSet_singleton_map_completion {E : Type*}
-    [PseudoMetricSpace E] [MeasurableSpace E] [OpensMeasurableSpace E]
-    [MeasurableSpace (UniformSpace.Completion E)] [BorelSpace (UniformSpace.Completion E)]
+/-- For a finite measure `μ` on a nonempty pseudometric space `E` concentrated on a separable set
+`S` (meaning `μ S = μ univ`, with no measurability assumption on `S`), every `ε > 0` admits a
+nonempty compact subset `K ⊆ UniformSpace.Completion E` whose preimage complement has
+`μ`-measure `< ε`. -/
+theorem TopologicalSpace.IsSeparable.exists_isCompact_nonempty_completion_preimage_compl_lt
+    {E : Type*} [PseudoMetricSpace E] [Nonempty E] [MeasurableSpace E] [OpensMeasurableSpace E]
     {μ : Measure E} [IsFiniteMeasure μ] {S : Set E}
-    (hS : TopologicalSpace.IsSeparable S) (hμS : μ S = μ univ) :
-    IsTightMeasureSet {μ.map ((↑) : E → UniformSpace.Completion E)} := by
-  let ι : E → UniformSpace.Completion E := (↑)
-  have hι : Continuous ι := UniformSpace.Completion.continuous_coe E
-  refine (hS.image hι).closure.isTightMeasureSet_singleton ?_
-  rw [Measure.map_apply hι.measurable isClosed_closure.measurableSet,
-    Measure.map_apply hι.measurable .univ, preimage_univ]
-  exact le_antisymm (measure_mono (subset_univ _)) <|
-    hμS ▸ measure_mono fun x hx ↦ subset_closure (mem_image_of_mem ι hx)
+    (hS : TopologicalSpace.IsSeparable S) (hμS : μ S = μ univ) {ε : ℝ≥0∞} (hε : 0 < ε) :
+    ∃ K : Set (UniformSpace.Completion E), IsCompact K ∧ K.Nonempty ∧
+      μ (((↑) : E → UniformSpace.Completion E) ⁻¹' Kᶜ) < ε := by
+  have hμcl_eq : μ (closure S) = μ univ :=
+    le_antisymm (measure_mono (subset_univ _)) (hμS ▸ measure_mono subset_closure)
+  have hμcl : μ (closure S)ᶜ = 0 := by
+    rw [measure_compl isClosed_closure.measurableSet (measure_ne_top μ _), hμcl_eq, tsub_self]
+  have hι : AEStronglyMeasurable ((↑) : E → UniformSpace.Completion E) μ :=
+    (UniformSpace.Completion.continuous_coe E).comp_aestronglyMeasurable
+      (aestronglyMeasurable_id_of_isSeparable hS.closure hμcl)
+  obtain ⟨K, hK, hKμ⟩ := hι.exists_isCompact_measure_preimage_compl_le μ hε
+  let x₀ : UniformSpace.Completion E := (Classical.arbitrary E : UniformSpace.Completion E)
+  exact ⟨insert x₀ K, hK.insert x₀, insert_nonempty x₀ K,
+    (measure_mono (preimage_mono (compl_subset_compl.2 (subset_insert x₀ K)))).trans_lt
+      (by simpa only [preimage_compl] using hKμ)⟩

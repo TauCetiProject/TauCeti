@@ -6,18 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.ContinuousMap.Bounded.Normed
-public import Mathlib.Topology.Separation.CompletelyRegular
 import Mathlib.Topology.ContinuousMap.Compact
 import Mathlib.Topology.ContinuousMap.SecondCountableSpace
-import TauCeti.Topology.TietzeExtension
 
 /-!
 # Countable norm-controlled approximation of bounded continuous functions on compact sets
 
-On a Tychonoff (`T35Space`) space `E`, any countable family of second-countable compact sets
-`K i ⊆ E` admits a single countable family `ℱ ⊆ E →ᵇ ℝ` that approximates every `f : E →ᵇ ℝ`
-uniformly on each `K i` within `ε` by some `g ∈ ℱ` satisfying `‖g‖ ≤ ‖f‖ + ε`
-(`BoundedContinuousFunction.exists_countable_approx_on_compacts`).
+On an `R₁` space `E` (in particular, any pseudometric or Hausdorff space), any countable family
+of second-countable compact sets `K i ⊆ E` admits a single countable family `ℱ ⊆ E →ᵇ ℝ` that
+approximates every `f : E →ᵇ ℝ` uniformly on each `K i` within `ε` by some `g ∈ ℱ` satisfying
+`‖g‖ ≤ ‖f‖ + ε` (`BoundedContinuousFunction.exists_countable_approx_on_compacts`).
 
 ## Main results
 
@@ -33,10 +31,10 @@ open scoped BoundedContinuousFunction
 
 namespace BoundedContinuousFunction
 
-/-- Given a countable family of second-countable compact sets `K i` in a Tychonoff space `E`,
+/-- Given a countable family of second-countable compact sets `K i` in an `R₁` space `E`,
 there exists a countable family `ℱ ⊆ E →ᵇ ℝ` that approximates every `f : E →ᵇ ℝ` uniformly on
 each `K i` within `ε` by some `g ∈ ℱ` with `‖g‖ ≤ ‖f‖ + ε`. -/
-theorem exists_countable_approx_on_compacts {E ι : Type*} [TopologicalSpace E] [T35Space E]
+theorem exists_countable_approx_on_compacts {E ι : Type*} [TopologicalSpace E] [R1Space E]
     [Countable ι] (K : ι → Set E) (hK : ∀ i, IsCompact (K i))
     (hK_sc : ∀ i, SecondCountableTopology (K i)) :
     ∃ ℱ : Set (E →ᵇ ℝ), ℱ.Countable ∧
@@ -47,29 +45,19 @@ theorem exists_countable_approx_on_compacts {E ι : Type*} [TopologicalSpace E] 
         ∃ g ∈ D, (∀ x ∈ K i, |f x - g x| < ε) ∧ ‖g‖ ≤ ‖f‖ + ε := by
     have : CompactSpace (K i) := isCompact_iff_compactSpace.1 (hK i)
     have : SecondCountableTopology (K i) := hK_sc i
-    obtain ⟨S, hS_count, hS_dense⟩ := TopologicalSpace.exists_countable_dense C(K i, ℝ)
-    have hext (h : C(K i, ℝ)) :
-        ∃ g : E →ᵇ ℝ, ‖g‖ ≤ ‖h‖ ∧ ∀ x : K i, g x = h x := by
-      obtain ⟨g, hg_mem, hg_eq⟩ :=
-        (hK i).exists_boundedContinuousFunction_extension_forall_mem h (t := Icc (-‖h‖) ‖h‖)
-          (fun x ↦ abs_le.1 (by simpa only [Real.norm_eq_abs] using h.norm_coe_le_norm x))
-          (nonempty_Icc.2 (by linarith [norm_nonneg h]))
-      exact ⟨g, (norm_le (norm_nonneg h)).2 fun x ↦
-        by simpa only [Real.norm_eq_abs, abs_le] using mem_Icc.1 (hg_mem x), hg_eq⟩
-    choose ext h_norm h_res using hext
-    refine ⟨ext '' S, hS_count.image ext, fun f ε hε ↦ ?_⟩
-    let fK : C(K i, ℝ) := f.toContinuousMap.comp ⟨Subtype.val, continuous_subtypeVal⟩
-    obtain ⟨h, hhS, hdist⟩ := Metric.mem_closure_iff.1 (hS_dense fK) ε hε
-    refine ⟨ext h, mem_image_of_mem ext hhS, fun x hx ↦ ?_, ?_⟩
-    · rw [h_res h ⟨x, hx⟩, ← Real.dist_eq]
-      exact (ContinuousMap.dist_apply_le_dist ⟨x, hx⟩).trans_lt hdist
-    · have hfK_le : ‖fK‖ ≤ ‖f‖ :=
-        (ContinuousMap.norm_le fK (norm_nonneg f)).2 fun x ↦ f.norm_coe_le_norm x.val
-      have hh_le : ‖h‖ ≤ ‖fK‖ + ε := by
-        have := norm_sub_norm_le h fK
-        rw [← dist_eq_norm, dist_comm] at this
-        linarith
-      linarith [h_norm h]
+    let Φ : (E →ᵇ ℝ) → C(K i, ℝ) × ℝ :=
+      fun f ↦ (f.toContinuousMap.comp ⟨Subtype.val, continuous_subtypeVal⟩, ‖f‖)
+    obtain ⟨S, hS_count, hS_dense⟩ := TopologicalSpace.exists_countable_dense (Set.range Φ)
+    choose rep hrep using fun p : Set.range Φ ↦ p.property
+    refine ⟨rep '' S, hS_count.image rep, fun f ε hε ↦ ?_⟩
+    obtain ⟨p, hpS, hdist⟩ :=
+      Metric.mem_closure_iff.1 (hS_dense ⟨Φ f, mem_range_self f⟩) ε hε
+    rw [Subtype.dist_eq, Prod.dist_eq, max_lt_iff, ← hrep p] at hdist
+    refine ⟨rep p, mem_image_of_mem rep hpS, fun x hx ↦ ?_, ?_⟩
+    · rw [← Real.dist_eq]
+      exact (ContinuousMap.dist_apply_le_dist ⟨x, hx⟩).trans_lt hdist.1
+    · rw [Real.dist_eq, abs_sub_lt_iff] at hdist
+      linarith [hdist.2.2]
   choose D hD_count hD_approx using hex
   exact ⟨⋃ i, D i, Set.countable_iUnion hD_count, fun i f ε hε ↦
     let ⟨g, hgD, hfg, hgn⟩ := hD_approx i f hε

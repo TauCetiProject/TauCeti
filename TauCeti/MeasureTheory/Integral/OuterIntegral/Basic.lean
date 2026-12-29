@@ -12,6 +12,7 @@ public import TauCeti.MeasureTheory.Integral.OuterIntegral.LIntegral
 import Mathlib.Basic.Real.Pointwise
 import Mathlib.MeasureTheory.Integral.IntegrableOn
 import Mathlib.MeasureTheory.Integral.Lebesgue.Markov
+import Mathlib.Topology.MetricSpace.Thickening
 import TauCeti.Basic.ENNReal.Real
 import TauCeti.MeasureTheory.Integral.Bochner.Finset
 import TauCeti.MeasureTheory.Measure.AEMeasurable
@@ -56,6 +57,10 @@ real-valued function `f : α → ℝ`, the outer integral `TauCeti.outerIntegral
 * `TauCeti.abs_outerIntegral_sub_outerIntegral_le_of_lipschitzWith`: for a bounded `K`-Lipschitz
   `f`, the outer integrals of `f ∘ Y` and `f ∘ X` differ by at most
   `K η + 2 ‖f‖ μ(η ≤ dist Y X)`.
+* `IsCompact.exists_pos_abs_outerIntegral_sub_le`: if bounded continuous functions `f` and `g`
+  differ by `< η` on a nonempty compact set `K`, then there is `δ > 0` bounding
+  `|outerIntegral ν (f ∘ Y) - outerIntegral ν (g ∘ Y)|` uniformly over all finite measure spaces
+  and arbitrary maps `Y`.
 
 ## References
 
@@ -817,6 +822,37 @@ theorem abs_outerIntegral_sub_outerIntegral_le_of_lipschitzWith {E : Type*} [Pse
         linarith [f.dist_le_two_norm (Y ω) (X ω)]
       · rw [indicator_of_notMem hω, mul_zero, add_zero, ← Real.dist_eq]
         exact (hf.dist_le_mul _ _).trans (mul_le_mul_of_nonneg_left (not_le.1 hω).le K.coe_nonneg)
+
+omit [MeasurableSpace α] in
+/-- **Compact approximation bound for outer integrals.** If bounded continuous functions
+`f g : E →ᵇ ℝ` satisfy `|f x - g x| < η` on a nonempty compact subset `K` of a pseudometric space
+`E`, then there exists `δ > 0` such that for every finite measure space `(Ω₀, ν)` and every
+(not necessarily measurable) map `Y : Ω₀ → E`,
+`|outerIntegral ν (f ∘ Y) - outerIntegral ν (g ∘ Y)|` is at most
+`η * ν.real univ + ‖f - g‖ * ν.real {ω | δ ≤ infDist (Y ω) K}`. -/
+theorem _root_.IsCompact.exists_pos_abs_outerIntegral_sub_le {E : Type*} [PseudoMetricSpace E]
+    {K : Set E} (hK : IsCompact K) (hKne : K.Nonempty) (f g : E →ᵇ ℝ) {η : ℝ}
+    (hfg : ∀ x ∈ K, |f x - g x| < η) :
+    ∃ δ > 0, ∀ {Ω₀ : Type*} [MeasurableSpace Ω₀] (ν : Measure Ω₀) [IsFiniteMeasure ν]
+      (Y : Ω₀ → E), |outerIntegral ν (fun ω ↦ f (Y ω)) - outerIntegral ν (fun ω ↦ g (Y ω))| ≤
+        η * ν.real univ + ‖f - g‖ * ν.real {ω | δ ≤ Metric.infDist (Y ω) K} := by
+  have ⟨x₀, hx₀⟩ := hKne
+  have hη : 0 < η := (abs_nonneg _).trans_lt (hfg x₀ hx₀)
+  have hU_open : IsOpen {x : E | |f x - g x| < η} :=
+    isOpen_lt (f.continuous.sub g.continuous).abs continuous_const
+  obtain ⟨δ, hδ, hthick⟩ := hK.exists_thickening_subset_open hU_open hfg
+  refine ⟨δ, hδ, fun {Ω₀} _ ν _ Y ↦ ?_⟩
+  exact abs_outerIntegral_sub_le_of_abs_sub_le_add_indicator
+    (f.exists_comp_le ν Y) (f.exists_le_comp ν Y)
+    (b := ‖f - g‖) (norm_nonneg _) (S := {ω | δ ≤ Metric.infDist (Y ω) K}) fun ω ↦ by
+      by_cases hω : δ ≤ Metric.infDist (Y ω) K
+      · rw [indicator_of_mem hω, Pi.one_apply, mul_one]
+        have hle : |f (Y ω) - g (Y ω)| ≤ ‖f - g‖ := (f - g).norm_coe_le_norm (Y ω)
+        linarith
+      · rw [indicator_of_notMem hω, mul_zero, add_zero]
+        have hmem : Y ω ∈ Metric.thickening δ K :=
+          (Metric.mem_thickening_iff_infDist_lt hKne).2 (not_le.1 hω)
+        exact (hthick hmem).le
 
 end OuterIntegral
 

@@ -13,7 +13,7 @@ import TauCeti.Topology.ContinuousMap.Ascoli
 /-!
 # Rescaling and finite uniform nets for bounded Lipschitz functions
 
-This module records two basic properties of bounded Lipschitz functions:
+This module records three basic properties of bounded Lipschitz functions:
 
 * `LipschitzWith.exists_pos_smul_norm_le_one_lipschitzWith_one`: every bounded `K`-Lipschitz
   function `g : E →ᵇ F` on an extended pseudometric space is a positive scalar multiple of a
@@ -22,6 +22,9 @@ This module records two basic properties of bounded Lipschitz functions:
   completion of a pseudometric space `E`, the extensions of `L`-Lipschitz functions `E →ᵇ F`
   bounded by `C` into a proper normed space `F` admit a finite `η`-net in the uniform metric on
   `K`, by the Arzelà–Ascoli theorem.
+* `LipschitzWith.dist_le_of_completion_extension`: a pointwise distance estimate for two bounded
+  Lipschitz functions whose completion extensions are within `η` on a nonempty subset of the
+  metric completion.
 -/
 
 public section
@@ -83,3 +86,39 @@ theorem IsCompact.exists_finset_approx_completion_extension {E F : Type*} [Pseud
   obtain ⟨u, hut, hu⟩ := ht_cov f
   exact ⟨u, ht_fin.mem_toFinset.2 hut, fun y hy ↦ by
     simpa only [ext, mem_ofPred_eq] using hu y hy⟩
+
+/-- **Pointwise distance estimate from approximation on a subset of the completion.** If
+`f g : E →ᵇ F` are `L₁`- and `L₂`-Lipschitz functions into a Banach-like space (`CompleteSpace F`)
+whose extensions to `UniformSpace.Completion E` differ by at most `η` on a nonempty set
+`K ⊆ UniformSpace.Completion E`, then for every `x : E`,
+`dist (f x) (g x) ≤ (L₁ + L₂ + 1) * η + ‖f - g‖ * {z | η ≤ infDist z K}.indicator 1 x`. -/
+theorem LipschitzWith.dist_le_of_completion_extension {E F : Type*} [PseudoMetricSpace E]
+    [NormedAddCommGroup F] [CompleteSpace F] {f g : E →ᵇ F} {L₁ L₂ : ℝ≥0}
+    (hf : LipschitzWith L₁ f) (hg : LipschitzWith L₂ g)
+    {K : Set (UniformSpace.Completion E)} (hK : K.Nonempty) {η : ℝ}
+    (hfg : ∀ y ∈ K, dist (UniformSpace.Completion.extension f y)
+      (UniformSpace.Completion.extension g y) ≤ η) (x : E) :
+    dist (f x) (g x) ≤ ((L₁ : ℝ) + L₂ + 1) * η +
+      ‖f - g‖ * {z : E | η ≤ Metric.infDist (z : UniformSpace.Completion E) K}.indicator 1 x := by
+  have ⟨y₀, hy₀⟩ := hK
+  have hη : 0 ≤ η := dist_nonneg.trans (hfg y₀ hy₀)
+  by_cases hx : η ≤ Metric.infDist (x : UniformSpace.Completion E) K
+  · rw [indicator_of_mem hx, Pi.one_apply, mul_one]
+    have hle : dist (f x) (g x) ≤ ‖f - g‖ := by
+      simpa only [dist_eq_norm, FunLike.coe_sub, Pi.sub_apply] using
+        (f - g).norm_coe_le_norm x
+    have hnonneg : 0 ≤ ((L₁ : ℝ) + L₂ + 1) * η := by positivity
+    linarith
+  · rw [indicator_of_notMem hx, mul_zero, add_zero]
+    obtain ⟨y, hyK, hy⟩ := (Metric.infDist_lt_iff hK).1 (not_le.1 hx)
+    have hfl : dist (f x) (UniformSpace.Completion.extension f y) ≤ L₁ * η := by
+      have h := hf.completion_extension.dist_le_mul (x : UniformSpace.Completion E) y
+      rw [UniformSpace.Completion.extension_coe hf.uniformContinuous] at h
+      exact h.trans (mul_le_mul_of_nonneg_left hy.le L₁.coe_nonneg)
+    have hgl : dist (UniformSpace.Completion.extension g y) (g x) ≤ L₂ * η := by
+      have h := hg.completion_extension.dist_le_mul y (x : UniformSpace.Completion E)
+      rw [UniformSpace.Completion.extension_coe hg.uniformContinuous, dist_comm y] at h
+      exact h.trans (mul_le_mul_of_nonneg_left hy.le L₂.coe_nonneg)
+    have htri := dist_triangle4 (f x) (UniformSpace.Completion.extension f y)
+      (UniformSpace.Completion.extension g y) (g x)
+    linarith [hfg y hyK]

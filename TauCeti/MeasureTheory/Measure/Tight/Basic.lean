@@ -7,7 +7,6 @@ module
 
 public import Mathlib.MeasureTheory.Measure.Tight
 public import Mathlib.Topology.Metrizable.CompletelyMetrizable
-import Mathlib.MeasureTheory.Measure.RegularityCompacts
 import TauCeti.MeasureTheory.Measure.Continuity
 
 /-!
@@ -40,8 +39,6 @@ the finitely many exceptional members of a family for which a uniform tail bound
 * `TauCeti.isTightMeasureSet_of_forall_exists_finset_compl_closedBall_le`: in a complete
   pseudometric space, a set of measures is tight if for every `r > 0` and `ε > 0` finitely many
   closed `r`-balls leave mass at most `ε` uniformly.
-* `TopologicalSpace.IsSeparable.isTightMeasureSet_singleton`: a finite Borel measure on a
-  completely pseudometrizable space carried by a separable set is tight.
 * `TauCeti.isTightMeasureSet_of_finite_of_isTightMeasureSet_singleton`: a finite set of
   individually tight measures is tight in any topological space.
 * `TauCeti.isTightMeasureSet_of_finite`: a finite set of finite measures is tight.
@@ -171,35 +168,6 @@ theorem isTightMeasureSet_of_forall_exists_finset_compl_closedBall_le {β : Type
     ⟨(F m : Set β), (F m).finite_toSet, (iInter_subset _ m).trans fun y hy ↦ by
       simpa only [mem_iUnion, exists_prop, Finset.mem_coe, mem_ofPred_eq,
         Metric.mem_closedBall] using hy⟩).closure.isCompact_of_isClosed isClosed_closure
-
-/-- A finite Borel measure on a completely pseudometrizable space concentrated on a separable set
-`T` (meaning `ρ T = ρ univ`) is tight. -/
-theorem _root_.TopologicalSpace.IsSeparable.isTightMeasureSet_singleton {β : Type*}
-    [TopologicalSpace β] [TopologicalSpace.IsCompletelyPseudoMetrizableSpace β]
-    [MeasurableSpace β] [BorelSpace β] {ρ : Measure β} [IsFiniteMeasure ρ] {T : Set β}
-    (hT : TopologicalSpace.IsSeparable T) (hρT : ρ T = ρ univ) :
-    IsTightMeasureSet {ρ} := by
-  have hρcl_eq : ρ (closure T) = ρ univ :=
-    le_antisymm (measure_mono (subset_univ _)) (hρT ▸ measure_mono subset_closure)
-  have hρcl : ρ (closure T)ᶜ = 0 := by
-    rw [measure_compl isClosed_closure.measurableSet (measure_ne_top ρ _), hρcl_eq, tsub_self]
-  have : TopologicalSpace.IsCompletelyPseudoMetrizableSpace (closure T) :=
-    isClosed_closure.isCompletelyPseudoMetrizableSpace
-  have : SecondCountableTopology (closure T) := hT.closure.secondCountableTopology
-  let ν : Measure (closure T) := ρ.comap Subtype.val
-  have hmap : ν.map Subtype.val = ρ := by
-    rw [map_comap_subtypeVal isClosed_closure.measurableSet,
-      Measure.restrict_eq_self_of_ae_mem (mem_ae_iff.2 hρcl)]
-  refine isTightMeasureSet_singleton_of_innerRegularWRT fun s hs r hr ↦ ?_
-  have hreg := innerRegular_isCompact_isClosed_measurableSet_of_finite ν
-  rw [← hmap, Measure.map_apply measurable_subtypeVal hs] at hr
-  obtain ⟨K, hKs, ⟨hKc, hKcl⟩, hKμ⟩ := hreg (hs.preimage measurable_subtypeVal) r hr
-  have hcl : IsClosed ((Subtype.val : closure T → β) '' K) :=
-    isClosed_closure.isClosedEmbedding_subtypeVal.isClosedMap K hKcl
-  refine ⟨Subtype.val '' K, image_subset_iff.2 hKs, ⟨hKc.image continuous_subtypeVal, hcl⟩, ?_⟩
-  rw [← hmap, Measure.map_apply measurable_subtypeVal hcl.measurableSet,
-    preimage_image_eq _ Subtype.val_injective]
-  exact hKμ
 
 omit [TopologicalSpace.IsCompletelyPseudoMetrizableSpace α] [SecondCountableTopology α]
   [BorelSpace α] in
