@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Integral.Average
 public import Mathlib.MeasureTheory.Measure.Haar.Quotient
 public import TauCeti.MeasureTheory.Measure.Haar.Basic
 public import TauCeti.Topology.Algebra.Group.Quotient.Periodic
@@ -14,6 +15,8 @@ import Mathlib.MeasureTheory.Group.Integral
 import TauCeti.MeasureTheory.Measure.Haar.Unique
 -- Proof-only: fundamental domains have finite measure when the quotient is compact.
 import TauCeti.MeasureTheory.Group.FundamentalDomain.Compact
+-- Proof-only: in a commutative group, left and right translation have the same domains.
+import TauCeti.MeasureTheory.Group.FundamentalDomain.Op
 -- Proof-only: continuity of parametric integrals over a compact space.
 import TauCeti.MeasureTheory.Integral.ContinuousMap
 -- Proof-only: a group with a finite Haar measure is compact.
@@ -79,6 +82,8 @@ and so on).
   coset representatives, `Subgroup.quotientMean_add` and `Subgroup.quotientMean_sub`: linearity;
   `Subgroup.quotientMean_add_of_continuous` and `Subgroup.quotientMean_sub_of_continuous` for
   continuous invariant functions.
+* `Subgroup.quotientMean_eq_setAverage`: for commutative `G`, the mean over `G ⧸ H` is the average
+  over any fundamental domain of `H`.
 * `Subgroup.norm_quotientMean_le`: a mean of a function bounded in norm by `C` is bounded by `C`.
 * `Subgroup.quotientMean_comp_mul_left`: for `F` invariant under `H`, the mean of `x ↦ F (a x)` is
   the mean of `F`; `Subgroup.quotientMean_comp_mul_right` is the same for `x ↦ F (x a)`.
@@ -615,5 +620,41 @@ theorem quotientMean_integral {Y : Type*} [TopologicalSpace Y] [MeasurableSpace 
     integral_congr_ae (.of_forall fun y ↦ quotientMean_eq_integral_out H (haarMeasure ⊤) _)]
   exact integral_integral_swap (f := fun (q : G ⧸ H) y ↦ F q.out y)
     (.of_bound hcont.aestronglyMeasurable C (.of_forall fun p ↦ h_le _ _))
+
+end Subgroup
+
+namespace Subgroup
+
+open MeasureTheory.Measure
+
+variable {G E : Type*} [CommGroup G] [TopologicalSpace G] [IsTopologicalGroup G]
+  [LocallyCompactSpace G] [MeasurableSpace G] [BorelSpace G]
+  (H : Subgroup G) [Countable H] [CompactSpace (G ⧸ H)]
+  [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+/-- **The mean over a compact quotient is an average over a fundamental domain.** Let `H` be a
+countable subgroup of a commutative group `G` with compact quotient. The mean over `G ⧸ H` of a
+continuous function invariant under `H` is its average over any fundamental domain of `H`, for any
+Haar measure of `G`. -/
+@[to_additive /-- **The mean over a compact quotient is an average over a fundamental domain.** Let
+`H` be a countable subgroup of a commutative additive group `G` with compact quotient. The mean over
+`G ⧸ H` of a continuous function invariant under `H` is its average over any fundamental domain of
+`H`, for any additive Haar measure of `G`. -/]
+theorem quotientMean_eq_setAverage (μ : Measure G) [μ.IsHaarMeasure] {𝓕 : Set G}
+    (h𝓕 : IsFundamentalDomain H 𝓕 μ) {F : G → E} (hF : ∀ x, ∀ h ∈ H, F (x * h) = F x)
+    (hc : Continuous F) : H.quotientMean F = ⨍ x in 𝓕, F x ∂μ := by
+  let : MeasurableSpace (G ⧸ H) := borel _
+  have : BorelSpace (G ⧸ H) := ⟨rfl⟩
+  have h𝓕' := isFundamentalDomain_op_iff.2 h𝓕
+  have hfin : μ 𝓕 ≠ ∞ := h𝓕'.measure_lt_top_of_compactSpace_quotientGroup.ne
+  have hunfold : ∫ x in 𝓕, F x ∂μ = ∫ q, QuotientGroup.liftPeriodic H F hF q
+      ∂((μ.restrict 𝓕).map (QuotientGroup.mk : G → G ⧸ H)) := by
+    rw [integral_map QuotientGroup.continuous_mk.measurable.aemeasurable
+      ((QuotientGroup.continuous_liftPeriodic hc hF).stronglyMeasurable_of_hasCompactSupport
+        (.of_compactSpace _)).aestronglyMeasurable]
+    simp only [QuotientGroup.liftPeriodic_mk]
+  rw [setAverage_eq, quotientMean_eq_integral_lift H (haarMeasure ⊤) hF, hunfold,
+    h𝓕'.quotientMeasure_eq_smul (haarMeasure ⊤), integral_smul_measure, measureReal_def, smul_smul,
+    inv_mul_cancel₀ (ENNReal.toReal_ne_zero.2 ⟨h𝓕.measure_ne_zero (NeZero.ne μ), hfin⟩), one_smul]
 
 end Subgroup

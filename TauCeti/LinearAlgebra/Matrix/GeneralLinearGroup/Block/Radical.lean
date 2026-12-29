@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary
 public import TauCeti.LinearAlgebra.Matrix.Idempotent.Basic
 public import TauCeti.RingTheory.Idempotents.Radical
 
@@ -12,7 +13,10 @@ public import TauCeti.RingTheory.Idempotents.Radical
 # Block coordinates for a coordinate parabolic's unipotent radical
 
 Separating a coordinate subset from its complement puts the unipotent radical in the usual
-block form: identity diagonal blocks and a single arbitrary upper-right block.
+block form: identity diagonal blocks and a single arbitrary upper-right block
+(`Matrix.submatrix_sumCompl_radicalHom`). Conversely,
+`Matrix.coe_reindexGL_sumCompl_upperBlockGL_apply` gives the entries of a block unipotent matrix in
+the original coordinates.
 -/
 
 public section
@@ -40,5 +44,21 @@ theorem submatrix_sumCompl_radicalHom {R n : Type*} [Ring R] [Fintype n] [Decida
       Matrix.one_apply_ne hij]
   · simp [e, diagonal_mul, mul_diagonal, Set.indicator_of_notMem i.property,
       Matrix.one_apply, Subtype.coe_inj]
+
+/-- The entries of the block unipotent matrix `fromBlocks 1 X 0 1`, relabelled along
+`{i // p i} ⊕ {i // ¬ p i} ≃ n`: those of `X` in the rows with `p i` and the columns with `¬ p j`,
+and those of the identity matrix elsewhere. -/
+theorem coe_reindexGL_sumCompl_upperBlockGL_apply {R n : Type*} [Ring R] [Fintype n]
+    [DecidableEq n] (p : n → Prop) [DecidablePred p] (X : Matrix {i // p i} {i // ¬ p i} R)
+    (i j : n) :
+    ((Equiv.sumCompl p).reindexGL R (upperBlockGL X) : Matrix n n R) i j =
+      if h : p i ∧ ¬ p j then X ⟨i, h.1⟩ ⟨j, h.2⟩ else (1 : Matrix n n R) i j := by
+  rw [Equiv.coe_reindexGL, coe_upperBlockGL]
+  by_cases hi : p i <;> by_cases hj : p j
+  · simp [hi, hj, Matrix.one_apply]
+  · simp [hi, hj]
+  · have hij : i ≠ j := by rintro rfl; exact hi hj
+    simp [hi, hj, hij]
+  · simp [hi, hj, Matrix.one_apply]
 
 end Matrix

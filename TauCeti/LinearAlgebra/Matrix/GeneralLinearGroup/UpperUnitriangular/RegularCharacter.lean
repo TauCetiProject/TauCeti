@@ -70,6 +70,7 @@ yields a primitive additive character when `n ≥ 1`, and `U₁(F)` is trivial.
 * `TauCeti.UpperUnitriangularGroup.isRegularChar_iff`: over a finite commutative ring, for a
   given primitive `ψ` with values in an `RCLike` field, the regular characters are the
   `adjacentChar ψ a` with no vanishing coefficient.
+* `TauCeti.UpperUnitriangularGroup.adjacentChar_map`: compatibility with ring homomorphisms.
 * `TauCeti.UpperUnitriangularGroup.adjacentChar_comp_diagGLConj`: conjugation multiplies
   the `i`-th coefficient by `tᵢ tᵢ₊₁⁻¹`.
 * `TauCeti.UpperUnitriangularGroup.exists_comp_diagGLConj_eq`: the diagonal torus acts transitively
@@ -261,6 +262,21 @@ theorem isRegularChar_iff {ψ : AddChar R M} (hψ : ψ.IsPrimitive)
     exact (isRegularChar_adjacentChar_iff hψ a).2 ha
 
 end RCLike
+
+section Map
+
+variable {R : Type u} [CommRing R] {n : ℕ} {M : Type v} [Monoid M]
+
+/-- Adjacent characters and ring homomorphisms: for `f : R →+* S` and an additive character `ψ` of
+`S`, the character with coefficients `f a` at the matrix `f u` is the character of `ψ ∘ f` with
+coefficients `a` at `u`. -/
+theorem adjacentChar_map {S : Type*} [CommRing S] (f : R →+* S) (ψ : AddChar S M) (a : Fin n → R)
+    (u : upperUnitriangularGroup (Fin (n + 1)) R) :
+    adjacentChar ψ (f ∘ a) (map f u) =
+      adjacentChar (ψ.compAddMonoidHom (f : R →+ S)) a u := by
+  simp [adjacentChar_apply]
+
+end Map
 
 /-! ### Conjugation by the diagonal torus -/
 
