@@ -248,9 +248,9 @@ theorem lqrCostInf_eq_iff (x₀ : n → ℝ) (u : ℕ → m → ℝ) :
       ENNReal.ofReal_sum_of_nonneg fun i _ => hstage i]
     exact add_le_add le_rfl (ofReal_le_lqrCostInf hQ hR h _ _)
   rw [ENNReal.ofReal_le_ofReal_iff (hxP x₀), add_le_iff_nonpos_right] at hle
-  have hdk : d k = 0 := (sum_eq_zero_iff_of_nonneg fun i _ => hd i).1
-    (le_antisymm hle (sum_nonneg fun i _ => hd i)) k (self_mem_range_succ k)
-  exact sub_eq_zero.1 (hM.dotProduct_mulVec_eq_zero_iff.1 (by rwa [star_trivial]))
+  have hsum : ∑ i ∈ range (k + 1), d i = 0 := le_antisymm hle (sum_nonneg fun i _ => hd i)
+  exact sub_eq_zero.1 ((PosDef.sum_dotProduct_mulVec_eq_zero_iff fun _ _ => hM).1
+    (by simpa only [star_trivial] using hsum) k (self_mem_range_succ k))
 
 /-- **The infinite-horizon regulator: the least cost.** If `Q` is positive semidefinite, `R`
 positive definite and the iterates `(riccatiMap Aᵀ Bᵀ Q R)^[j] 0` converge to `P`, the least

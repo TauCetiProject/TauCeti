@@ -10,10 +10,9 @@ public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.Data.EReal.Basic
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.Topology.Semicontinuity.Defs
-import Mathlib.Analysis.Convex.Topology
 import Mathlib.Analysis.Normed.Affine.Convex
-import Mathlib.Topology.Instances.EReal.Lemmas
 import TauCeti.Analysis.Convex.EffectiveDomain.Basic
+import TauCeti.Topology.Algebra.Affine.Segment
 
 /-!
 # Local upper bounds of extended-real convex functions
@@ -40,22 +39,7 @@ open Set Filter Topology
 
 section
 variable {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E]
-  [ContinuousAdd E] [ContinuousSMul ℝ E] {f : E → EReal} {x x₀ : E} {M : ℝ}
-
-/-- For large dilation factors, the inverse image of `x₀` lies inside the given neighbourhood
-of the centre `x`, and dilation tends to `x₀` there. -/
-theorem TauCeti.eventually_mem_nhds_and_tendsto_dilation (x₀ : E) {U : Set E} (hU : U ∈ 𝓝 x) :
-    ∀ᶠ T : ℝ in atTop, U ∈ 𝓝 (x + T⁻¹ • (x₀ - x)) ∧
-      Tendsto (fun z ↦ x + T • (z - x)) (𝓝 (x + T⁻¹ • (x₀ - x))) (𝓝 x₀) := by
-  have hy : Tendsto (fun T : ℝ ↦ x + T⁻¹ • (x₀ - x)) atTop (𝓝 x) := by
-    simpa using tendsto_const_nhds.add ((tendsto_inv_atTop_zero (𝕜 := ℝ)).smul_const (x₀ - x))
-  filter_upwards [hy.eventually (eventually_eventually_nhds.2 hU), eventually_gt_atTop 0]
-    with T hT hT0
-  refine ⟨hT, ?_⟩
-  have h : Continuous fun z ↦ x + T • (z - x) := by
-    simp only [sub_eq_add_neg]
-    fun_prop
-  simpa [smul_smul, hT0.ne'] using h.tendsto (x + T⁻¹ • (x₀ - x))
+  [SeparatelyContinuousAdd E] [ContinuousSMul ℝ E] {f : E → EReal} {x x₀ : E} {M : ℝ}
 
 private theorem Convex.exists_inter_sublevel_mem_nhds_of_eventually_le
     (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2}) (hM : ∀ᶠ y in 𝓝 x₀, f y ≤ M)
@@ -64,7 +48,7 @@ private theorem Convex.exists_inter_sublevel_mem_nhds_of_eventually_le
   obtain ⟨r, hxr, hrc⟩ := EReal.exists_between_coe_real hc
   obtain ⟨T, hT, hU', hcont⟩ :=
     ((TauCeti.eventually_forall_apply_add_lt_of_convex_epigraph (V := E) (M := M) hrc).and
-      (TauCeti.eventually_mem_nhds_and_tendsto_dilation x₀ hU)).exists
+      (TauCeti.eventually_mem_nhds_and_tendsto_homothety x₀ hU)).exists
   refine ⟨T, inter_mem hU' ?_⟩
   filter_upwards [hcont.eventually hM] with z hz
   simpa only [mem_ofPred_eq, add_sub_cancel] using hT f hf x (z - x) hxr.le hz

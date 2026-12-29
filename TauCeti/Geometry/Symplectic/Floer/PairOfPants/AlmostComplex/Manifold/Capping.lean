@@ -205,8 +205,8 @@ theorem contMDiff_negativePlaneAlmostComplex {F G N : Type*} [NormedAddCommGroup
   have hS : f y₀ ≠ 0 ∧ f y₀ ≠ 1 :=
     ⟨fun h => by norm_num [h] at h₁, fun h => by norm_num [h] at h₁⟩
   simp only [negativePlaneAlmostComplex]
-  refine contMDiffAt_endWeightedAlmostComplex h₀ _ _ (c := fun _ => negativePlaneWeight) (hb y₀)
-    (fun q => ?_)
+  refine contMDiffAt_endWeightedAlmostComplex h₀ (fun _ => _) (fun _ => _)
+    (c := fun _ => negativePlaneWeight) (fun q => ?_)
     fun q => q.contMDiffAt_toEndomorphism_comp_im_endCoord hJp hJs (hf y₀) (hb y₀)
       (ne_endCenter hS q)
   -- Only the weight of the end `∞` is nonzero, and it is smooth off the center of that end.
@@ -413,6 +413,26 @@ theorem cappingAlmostComplex_eq_negativePlaneAlmostComplex (hq : q ≠ inf) {w :
     plumbedAlmostComplex_eq_inserted _ _ _ _ _ _ hq
       (update_self inf (Jb q) fun _ _ => J₀).symm hw h2,
     pairOfPantsAlmostComplex_update_inf h₀ (Jb q) (hJb q)]
+
+/-- **The plane in the plumbing chart.** On the part `s < L - 2` of the end of the plane, the
+capping structure at the image `ψ_L(w)` of `w` under the plumbing map is the negative plane
+structure at `w`, wherever `ψ_L(w)` is not a puncture. -/
+theorem cappingAlmostComplex_plumbingMap (hq : q ≠ inf) {w : ℂ}
+    (hw : q.plumbingMap L w ≠ 0 ∧ q.plumbingMap L w ≠ 1) (h2 : 2 - L < (inf.endCoord w).re) :
+    h₀.cappingAlmostComplex Jb hJb q L (q.plumbingMap L w) =
+      h₀.negativePlaneAlmostComplex (Jb q) (hJb q) w := by
+  rcases eq_or_ne w 1 with rfl | h1
+  · rw [cappingAlmostComplex_plumbingMap_one, negativePlaneAlmostComplex_eq_of_norm_le]
+    rw [norm_one]
+    linarith [Real.one_le_exp Real.two_pi_pos.le]
+  · have h0 : w ≠ 0 := by
+      rintro rfl
+      rw [plumbingMap_zero] at hw
+      cases q <;> simp_all
+    rw [cappingAlmostComplex_eq_negativePlaneAlmostComplex h₀ Jb hJb hq
+      ⟨hw, (q.plumbingMap_injective L).ne h1⟩
+      (by rw [re_endCoord_plumbingMap q L h0]; linarith),
+      plumbingMap_sub_endCenter_div_plumbingFactor]
 
 /-- **The capping structure is smooth.** For end structures which have period one in `t` and are
 `C^n` on `ℝ × M`, and neck lengths `L > 4`, the capping structure is `C^n` jointly in the neck

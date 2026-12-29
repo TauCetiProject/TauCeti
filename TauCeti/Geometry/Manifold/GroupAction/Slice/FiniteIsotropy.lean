@@ -68,8 +68,6 @@ induced maps of slices.
 
 ## Main results
 
-* `ProperSMul.finite_stabilizer_of_isotropy_eq_bot`: at a locally free point of a proper action,
-  the stabilizer is finite.
 * `ProperSMul.exists_slice_of_isotropy_eq_bot`: a slice with finite isotropy at a locally free
   point.
 * `ProperSMul.exists_isOpenMap_quotientMk_slice_of_isotropy_eq_bot`: its orbit-space chart.
@@ -102,21 +100,10 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 section Proper
 
-variable [TopologicalSpace G] [ChartedSpace H G] [LieGroup I ∞ G] [FiniteDimensional ℝ E]
-  [FiniteDimensional ℝ E'] [IsManifold I' ∞ M] [ContMDiffSMul I I' ∞ G M]
+variable [TopologicalSpace G] [ChartedSpace H G] [FiniteDimensional ℝ E]
+  [IsManifold I' ∞ M] [ContMDiffSMul I I' ∞ G M] [ProperSMul G M]
 
-variable [I'.Boundaryless] [T2Space M] [ProperSMul G M]
-
-variable (I) in
-/-- **Locally free points of proper actions have finite stabilizers.** If the isotropy algebra
-`𝔤_x` is trivial, the stabilizer of `x` is discrete, and it is compact since the action is
-proper, so it is finite. -/
-theorem _root_.ProperSMul.finite_stabilizer_of_isotropy_eq_bot {x : M}
-    (hx : (InfinitesimalAction.fundamental I G I' M).isotropy x = ⊥) :
-    (stabilizer G x : Set G).Finite := by
-  have : T2Space G := I.t2Space_of_lieGroup ∞
-  exact (ProperSMul.isCompact_stabilizer x).finite (SetLike.isDiscrete_iff_discreteTopology.2
-    (Lie.discreteTopology_stabilizer_iff_isotropy_eq_bot.2 hx))
+variable [LieGroup I ∞ G] [FiniteDimensional ℝ E'] [I'.Boundaryless]
 
 variable (I) in
 /-- **Slices with finite isotropy at locally free points.** Let `G` act properly, and let the

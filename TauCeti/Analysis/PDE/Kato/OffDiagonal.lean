@@ -64,6 +64,17 @@ theorem daviesGaffneyRate_mul {lam Lam : ℝ} (hLam : Lam ≠ 0) :
   rw [daviesGaffneyRate_def]
   field_simp
 
+/-- If `lam ≤ Lam`, then the Davies–Gaffney decay rate `c = √λ / (4 Λ)` satisfies
+`16 λ c² ≤ 1`. -/
+theorem mul_daviesGaffneyRate_sq_le_one {lam Lam : ℝ} (h : lam ≤ Lam) :
+    16 * lam * daviesGaffneyRate lam Lam ^ 2 ≤ 1 := by
+  rw [daviesGaffneyRate_def]
+  rcases le_total lam 0 with h0 | h0
+  · simp [Real.sqrt_eq_zero_of_nonpos h0]
+  · rw [div_pow, Real.sq_sqrt h0]
+    calc 16 * lam * (lam / (4 * Lam) ^ 2) = (lam / Lam) ^ 2 := by ring
+      _ ≤ 1 := pow_le_one₀ (div_nonneg h0 (h0.trans h)) (div_le_one_of_le₀ h (h0.trans h))
+
 /-- AM-GM bound for the Davies–Gaffney cross term with `α = daviesGaffneyRate lam Lam / t`:
 for `0 ≤ lam`, `2 * (daviesGaffneyRate lam Lam / t) * Lam * t ^ 2 * a * b ≤
 (lam / 4) * t ^ 2 * a ^ 2 + (1 / 4) * b ^ 2`. -/

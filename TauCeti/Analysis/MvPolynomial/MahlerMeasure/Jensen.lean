@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.MvPolynomial.MahlerMeasure
+import TauCeti.Algebra.MvPolynomial.Equiv
 import TauCeti.Analysis.Polynomial.MahlerMeasure.Circle
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.MeasurableSpace.Pi.Basic
@@ -29,6 +30,11 @@ Let `d` be the degree of `P` in `x_none`, and let `P_j` be a nonzero coefficient
 * `MvPolynomial.integrableOn_logMahlerMeasure_map_eval_torusPoint`: the logarithmic Mahler measure
   of the slice at `e^{2πi t}` is an integrable function of `t ∈ [0,1]^τ`.
 * `MvPolynomial.logMahlerMeasure_eq_integral_logMahlerMeasure`: its integral is `m(P)`.
+* `MvPolynomial.logMahlerMeasure_X_none_mul_add`: for `A, B ∈ ℂ[xᵢ : i ∈ τ]`,
+  `m(x_none A + B) = ∫_{[0,1]^τ} log max(‖A(e^{2πi t})‖, ‖B(e^{2πi t})‖) dt`;
+  `MvPolynomial.logMahlerMeasure_X_none_mul_add_of_le`,
+  `MvPolynomial.logMahlerMeasure_X_none_mul_add_of_ge`: so `m(x_none A + B)` is `m(B)` when
+  `‖A‖ ≤ ‖B‖` on the torus, and `m(A)` when `‖B‖ ≤ ‖A‖` on the torus.
 * `MvPolynomial.logMahlerMeasure_coeff_optionEquivLeft_le`: `m(P_j) ≤ log (d choose j) + m(P)` for a
   nonzero coefficient `P_j` of `x_none ^ j` in `P`, `d` the degree of `P` in `x_none`.
 * `MvPolynomial.logMahlerMeasure_leadingCoeff_le`: `m(c) ≤ m(P)` for the leading coefficient `c` of
@@ -106,6 +112,30 @@ theorem logMahlerMeasure_eq_integral_logMahlerMeasure (P : MvPolynomial (Option 
   simp only [← Polynomial.integral_log_norm_eval_exp_two_pi_I_mul]
   rw [← integral_prod _ (integrable_log_norm_eval_slice P)]
   simp only [← eval_torusPoint_piOptionEquivProd_symm, Prod.mk.eta]
+
+/-- **Polynomials linear in one variable**: for `A, B ∈ ℂ[xᵢ : i ∈ τ]`, the logarithmic Mahler
+measure of `x_none A + B` is the integral over `t ∈ [0,1]^τ` of
+`log max(‖A(e^{2πi t})‖, ‖B(e^{2πi t})‖)`. -/
+theorem logMahlerMeasure_X_none_mul_add (A B : MvPolynomial τ ℂ) :
+    logMahlerMeasure (X none * rename some A + rename some B) =
+      ∫ t in Set.univ.pi fun _ : τ ↦ Set.Icc (0 : ℝ) 1,
+        Real.log (max ‖eval (torusPoint t) A‖ ‖eval (torusPoint t) B‖) := by
+  rw [logMahlerMeasure_eq_integral_logMahlerMeasure]
+  congr 1
+  funext t
+  simp [Polynomial.logMahlerMeasure_eq_log_MahlerMeasure, mul_comm Polynomial.X]
+
+/-- If `‖A‖ ≤ ‖B‖` on the torus, then `m(x_none A + B) = m(B)`. -/
+theorem logMahlerMeasure_X_none_mul_add_of_le {A B : MvPolynomial τ ℂ}
+    (h : ∀ t, ‖eval (torusPoint t) A‖ ≤ ‖eval (torusPoint t) B‖) :
+    logMahlerMeasure (X none * rename some A + rename some B) = logMahlerMeasure B := by
+  simp_rw [logMahlerMeasure_X_none_mul_add, max_eq_right (h _), logMahlerMeasure_def]
+
+/-- If `‖B‖ ≤ ‖A‖` on the torus, then `m(x_none A + B) = m(A)`. -/
+theorem logMahlerMeasure_X_none_mul_add_of_ge {A B : MvPolynomial τ ℂ}
+    (h : ∀ t, ‖eval (torusPoint t) B‖ ≤ ‖eval (torusPoint t) A‖) :
+    logMahlerMeasure (X none * rename some A + rename some B) = logMahlerMeasure A := by
+  simp_rw [logMahlerMeasure_X_none_mul_add, max_eq_left (h _), logMahlerMeasure_def]
 
 /-- **The coefficient bound, one variable at a time**: for `P ∈ ℂ[x_none, xᵢ : i ∈ τ]` of degree `d`
 in `x_none` and a nonzero coefficient `P_j ∈ ℂ[xᵢ : i ∈ τ]` of `x_none ^ j` in `P`,

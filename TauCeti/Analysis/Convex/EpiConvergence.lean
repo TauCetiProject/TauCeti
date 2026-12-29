@@ -13,6 +13,7 @@ import Mathlib.Analysis.Normed.Affine.Convex
 import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 import TauCeti.Analysis.Convex.Hull
 import TauCeti.Analysis.Convex.LocalUpperBound
+import TauCeti.Topology.Algebra.Affine.Segment
 
 /-!
 # Epi-convergence of convex functions
@@ -58,7 +59,7 @@ namespace TauCeti
 /-- A convex function locally bounded above at some point that bounds the pointwise limsup on
 a dense set also bounds the upper epi-limit. The functions `f n` can be arbitrary. -/
 theorem _root_.Convex.gammaLimsup_le_of_dense_limsup_le {V : Type*} [AddCommGroup V]
-    [Module ℝ V] [TopologicalSpace V] [ContinuousAdd V] [ContinuousSMul ℝ V]
+    [Module ℝ V] [TopologicalSpace V] [SeparatelyContinuousAdd V] [ContinuousSMul ℝ V]
     {f : ℕ → V → EReal} {g : V → EReal} (hg : Convex ℝ {p : V × ℝ | g p.1 ≤ p.2})
     {x₀ : V} {M : ℝ} (hM : ∀ᶠ y in 𝓝 x₀, g y ≤ M) {D : Set V} (hD : Dense D)
     (hfD : ∀ x ∈ D, limsup (fun n ↦ f n x) atTop ≤ g x) : gammaLimsup f ≤ g := by
@@ -158,9 +159,9 @@ theorem epiTendsto_of_dense_tendsto (hf : ∀ᶠ n in atTop, Convex ℝ {p : E �
   refine EReal.ge_of_forall_gt_iff_ge.1 fun c hc ↦ le_liminf_of_le (by isBoundedDefault) ?_
   obtain ⟨c₂, hc₂, hc₂x⟩ := EReal.exists_between_coe_real hc
   -- Pick `T` and a point `d` of `D` near `x + T⁻¹ • (x₀ - x)` with `c₂ < g d`, so that
-  -- `u n + T • (d - u n)` is eventually near `x₀`, where `f n` is at most `M`.
+  -- the homothety centred at `u n` eventually sends `d` into the bounded region near `x₀`.
   obtain ⟨T, hT, hTx, hcont⟩ := ((eventually_forall_apply_add_lt_of_convex_epigraph (V := E)
-    (M := M) hc₂).and (eventually_mem_nhds_and_tendsto_dilation x₀ (hgl x c₂ hc₂x))).exists
+    (M := M) hc₂).and (eventually_mem_nhds_and_tendsto_homothety x₀ (hgl x c₂ hc₂x))).exists
   obtain ⟨d, hdD, hdg, hdV⟩ := hD.inter_nhds_nonempty
     (inter_mem hTx (hcont.eventually_mem (interior_mem_nhds.2 hV)))
   have hw : Tendsto (fun n ↦ u n + T • (d - u n)) atTop (𝓝 (x + T • (d - x))) :=

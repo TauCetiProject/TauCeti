@@ -185,7 +185,7 @@ end Embedding
 variable (K : Type) [Field K] [ValuativeRel K] [TopologicalSpace K]
   [IsNonarchimedeanLocalField K]
   (E : Type) [Field E] [ValuativeRel E] [TopologicalSpace E] [IsNonarchimedeanLocalField E]
-  [Algebra K E] [ValuativeExtension K E] [FiniteDimensional K E]
+  [Algebra K E] [FiniteDimensional K E]
   (iota : E →ₐ[K] SeparableClosure K)
 
 /-- Every class in `H²(U, (Eˢ)ˣ)` of an open subgroup `U ≤ G_E` is restricted from `Br E`. -/

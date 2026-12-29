@@ -57,6 +57,14 @@ and semistable when none has negative degree; `TauCeti.DualGraph.IsStable` and
   rational tails nor rational bridges.
 * `TauCeti.DualGraph.isSemistable_iff_forall_not_isRationalTail`: an unmarked graph of
   arithmetic genus at least one is semistable exactly when it has no rational tails.
+* `TauCeti.DualGraph.IsSemistable.two_mul_arithmeticGenus_sub_two_add_card_nonneg`: a semistable
+  graph of genus `g` with `n` markings has `2g - 2 + n ≥ 0`.
+* `TauCeti.DualGraph.IsSemistable.one_le_arithmeticGenus` and
+  `TauCeti.DualGraph.IsStable.two_le_arithmeticGenus`: a semistable graph with at most one marking
+  has arithmetic genus at least one, and an unmarked stable graph at least two. Hence
+  (`TauCeti.DualGraph.isSemistable_iff_of_isEmpty` and `TauCeti.DualGraph.isStable_iff_of_isEmpty`)
+  an unmarked graph is semistable exactly when its genus is at least one and it has no rational
+  tails, and stable exactly when its genus is at least two and it has no rational tails or bridges.
 * `TauCeti.DualGraph.isRationalTail_or_isRationalBridge_of_logCanonicalDegree_nonpos`: a vertex of
   nonpositive log-canonical degree other than the only vertex is a rational tail with at most one
   marking or an unmarked rational bridge.
@@ -69,7 +77,11 @@ and semistable when none has negative degree; `TauCeti.DualGraph.IsStable` and
 `TauCeti.DualGraph.reindex` reindexes the markings along a map `e : κ → ι`, keeping the curve and
 taking the `e i`-th marking as the new `i`-th marking. Along an equivalence it reorders the
 markings and preserves log-canonical degrees, stability and semistability; along
-`some : ι → Option ι` it forgets the marking `none`.
+`some : ι → Option ι` it forgets the marking `none`. Along an injection that misses `d` markings it
+does not increase the log-canonical degrees and lowers them by at most `d`; so a graph which is
+stable, respectively semistable, after reindexing along an injection is itself stable, respectively
+semistable (`TauCeti.DualGraph.IsStable.of_reindex` and
+`TauCeti.DualGraph.IsSemistable.of_reindex`): adding markings preserves both conditions.
 
 ## Implementation notes
 
@@ -633,6 +645,45 @@ theorem isStable_iff_forall_not_isRationalTail_and_not_isRationalBridge_of_isEmp
     (by rw [Fintype.card_eq_zero]; omega)]
   simp
 
+/-- A semistable graph of arithmetic genus `g` with `n` markings has `2g - 2 + n ≥ 0`. -/
+theorem IsSemistable.two_mul_arithmeticGenus_sub_two_add_card_nonneg [Fintype ι]
+    (hG : G.IsSemistable) : 0 ≤ 2 * (G.arithmeticGenus : ℤ) - 2 + Fintype.card ι := by
+  rw [← G.sum_logCanonicalDegree]
+  exact sum_nonneg fun v _ ↦ hG v
+
+/-- A semistable graph with at most one marking has arithmetic genus at least one. -/
+theorem IsSemistable.one_le_arithmeticGenus [Fintype ι] [Subsingleton ι] (hG : G.IsSemistable) :
+    1 ≤ G.arithmeticGenus := by
+  have hnn := hG.two_mul_arithmeticGenus_sub_two_add_card_nonneg
+  have hcard : Fintype.card ι ≤ 1 := Fintype.card_le_one_iff_subsingleton.mpr inferInstance
+  omega
+
+/-- An unmarked stable graph has arithmetic genus at least two. -/
+theorem IsStable.two_le_arithmeticGenus [Fintype ι] [IsEmpty ι] (hG : G.IsStable) :
+    2 ≤ G.arithmeticGenus := by
+  have hpos := hG.two_mul_arithmeticGenus_sub_two_add_card_pos
+  rw [Fintype.card_eq_zero, Nat.cast_zero] at hpos
+  omega
+
+/-- An unmarked graph is semistable exactly when its arithmetic genus is at least one and it has
+no rational tails. -/
+theorem isSemistable_iff_of_isEmpty [Fintype ι] [IsEmpty ι] :
+    G.IsSemistable ↔ 1 ≤ G.arithmeticGenus ∧ ∀ v, ¬ G.IsRationalTail v :=
+  ⟨fun h ↦ ⟨h.one_le_arithmeticGenus,
+      (isSemistable_iff_forall_not_isRationalTail h.one_le_arithmeticGenus).mp h⟩,
+    fun h ↦ (isSemistable_iff_forall_not_isRationalTail h.1).mpr h.2⟩
+
+/-- An unmarked graph is stable exactly when its arithmetic genus is at least two and it has
+neither rational tails nor rational bridges. -/
+theorem isStable_iff_of_isEmpty [Fintype ι] [IsEmpty ι] :
+    G.IsStable ↔
+      2 ≤ G.arithmeticGenus ∧ ∀ v, ¬ G.IsRationalTail v ∧ ¬ G.IsRationalBridge v :=
+  ⟨fun h ↦ ⟨h.two_le_arithmeticGenus,
+      (isStable_iff_forall_not_isRationalTail_and_not_isRationalBridge_of_isEmpty
+        h.two_le_arithmeticGenus).mp h⟩,
+    fun h ↦ (isStable_iff_forall_not_isRationalTail_and_not_isRationalBridge_of_isEmpty h.1).mpr
+      h.2⟩
+
 /-! ### Reindexing the markings -/
 
 section Reindex
@@ -710,6 +761,65 @@ theorem isSemistable_reindex_equiv_iff [Fintype ι] [Fintype κ] (e : κ ≃ ι)
   simp only [isSemistable_iff, logCanonicalDegree_reindex_equiv]
 
 end Reindex
+
+/-! ### Reindexing the markings along an injection -/
+
+section Injective
+
+variable {κ : Type*} [Fintype ι] [Fintype κ] (G) {e : κ → ι}
+
+/-- Reindexing the markings along an injection does not increase the number of markings on a
+vertex. -/
+theorem numMarkings_reindex_le (he : Function.Injective e) (x : G.Vertex) :
+    (G.reindex e).numMarkings x ≤ G.numMarkings x := by
+  rw [numMarkings_def, numMarkings_def]
+  exact card_le_card_of_injOn e (fun i hi ↦ by simpa using hi) he.injOn
+
+/-- Reindexing the markings along an injection does not increase the log-canonical degrees. -/
+theorem logCanonicalDegree_reindex_le (he : Function.Injective e) (x : G.Vertex) :
+    (G.reindex e).logCanonicalDegree x ≤ G.logCanonicalDegree x := by
+  have := G.numMarkings_reindex_le he x
+  rw [logCanonicalDegree_def, logCanonicalDegree_def, genus_reindex, valence_reindex]
+  omega
+
+/-- Reindexing the markings along an injection that misses `d` of them lowers the number of
+markings on a vertex by at most `d`. -/
+theorem numMarkings_le_numMarkings_reindex_add (he : Function.Injective e) (x : G.Vertex) :
+    G.numMarkings x ≤ (G.reindex e).numMarkings x + (Fintype.card ι - Fintype.card κ) := by
+  classical
+  rw [numMarkings_def, numMarkings_def, ← union_compl (univ.image e), filter_union, filter_image]
+  refine (card_union_le _ _).trans (add_le_add ?_ ?_)
+  · exact (card_image_of_injective _ he).le
+  · refine (card_filter_le _ _).trans_eq ?_
+    rw [card_compl, card_image_of_injective _ he, card_univ]
+
+/-- Reindexing the markings along an injection that misses `d` of them lowers the log-canonical
+degrees by at most `d`. -/
+theorem logCanonicalDegree_le_logCanonicalDegree_reindex_add (he : Function.Injective e)
+    (x : G.Vertex) :
+    G.logCanonicalDegree x ≤
+      (G.reindex e).logCanonicalDegree x + (Fintype.card ι - Fintype.card κ : ℕ) := by
+  have := G.numMarkings_le_numMarkings_reindex_add he x
+  rw [logCanonicalDegree_def, logCanonicalDegree_def, genus_reindex, valence_reindex]
+  omega
+
+variable {G}
+
+/-- **Adding markings preserves stability.** If a graph is stable after reindexing its markings
+along an injection, it is stable. -/
+theorem IsStable.of_reindex (hG : (G.reindex e).IsStable) (he : Function.Injective e) :
+    G.IsStable :=
+  (isStable_iff _).mpr fun x ↦
+    ((isStable_iff _).mp hG x).trans_le (G.logCanonicalDegree_reindex_le he x)
+
+/-- **Adding markings preserves semistability.** If a graph is semistable after reindexing its
+markings along an injection, it is semistable. -/
+theorem IsSemistable.of_reindex (hG : (G.reindex e).IsSemistable) (he : Function.Injective e) :
+    G.IsSemistable :=
+  (isSemistable_iff _).mpr fun x ↦
+    ((isSemistable_iff _).mp hG x).trans (G.logCanonicalDegree_reindex_le he x)
+
+end Injective
 
 end DualGraph
 

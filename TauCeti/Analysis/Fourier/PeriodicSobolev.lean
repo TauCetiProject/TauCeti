@@ -50,14 +50,16 @@ open scoped ENNReal NNReal
 namespace TauCeti
 
 /-- The periodic Sobolev seminorm `|u|_m = (∑ₖ |k|^{2m} |cₖ(u)|²)^{1/2}`, in `ℝ≥0∞`, with the
-Fourier coefficients `cₖ(u)` of `u` on `[0, 2π]`. -/
+Fourier coefficients `cₖ(u)` of `u` on `[0, 2π]`. If `u` is not integrable there, all coefficients
+are `0` by convention, and so is the value. -/
 def fourierSobolevSeminorm (m : ℕ) (u : ℝ → ℂ) : ℝ≥0∞ :=
   (∑' k : ℤ, ((‖(k : ℂ)‖₊ : ℝ≥0∞) ^ (2 * m) *
     (‖AddCircle.fourierCoeffOn Real.two_pi_pos u k‖₊ : ℝ≥0∞) ^ 2)) ^ (1 / 2 : ℝ)
 
 /-- The periodic Sobolev norm `‖u‖_l = (∑ₖ (1 + |k|^{2l}) |cₖ(u)|²)^{1/2}`, in `ℝ≥0∞`, with the
-Fourier coefficients `cₖ(u)` of `u` on `[0, 2π]`. At `k = 0` the weight is `1 + 0^{2l}`, which
-is `2` for `l = 0`. -/
+Fourier coefficients `cₖ(u)` of `u` on `[0, 2π]`. At `k = 0` the weight is `1 + 0^{2l}`, which is
+`2` for `l = 0`. If `u` is not integrable on `[0, 2π]`, all coefficients are `0` by convention, and
+so is the value. -/
 def fourierSobolevNorm (l : ℕ) (u : ℝ → ℂ) : ℝ≥0∞ :=
   (∑' k : ℤ, ((1 + (‖(k : ℂ)‖₊ : ℝ≥0∞) ^ (2 * l)) *
     (‖AddCircle.fourierCoeffOn Real.two_pi_pos u k‖₊ : ℝ≥0∞) ^ 2)) ^ (1 / 2 : ℝ)

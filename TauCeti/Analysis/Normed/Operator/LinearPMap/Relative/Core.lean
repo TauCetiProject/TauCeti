@@ -77,10 +77,9 @@ theorem HasCore.transfer_of_isRelativelyBounded
 to `A`, `S` is a core of `A` and `A + V` is closed, then `S` is a core of `A + V`. -/
 theorem HasCore.add_of_isRelativelyBounded {S : Submodule R E} (hS : A.HasCore S)
     (hAV : V.IsRelativelyBounded A a b) (hT : (A + V).IsClosed) : (A + V).HasCore S := by
-  have hA : A.IsRelativelyBounded A 0 1 := ⟨le_rfl, fun x ↦ by simp⟩
   have hcore : (A + V).HasCore A.domain := by
     simpa only [hT.closure_eq, hAV.domain_add] using (A + V).closureHasCore
-  exact hS.transfer_of_isRelativelyBounded hcore le_rfl (hA.add hAV) hT
+  exact hS.transfer_of_isRelativelyBounded hcore le_rfl ((isRelativelyBounded_refl A).add hAV) hT
 
 section Bounded
 

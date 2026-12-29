@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.TensorProduct.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.ModularForm
 public import TauCeti.AlgebraicGeometry.EllipticCurve.TateCurve.Basic
+public import TauCeti.Analysis.Complex.ModularForms.LevelOne.JInputs
 public import TauCeti.NumberTheory.ModularForms.Integral.Basic
 public import TauCeti.NumberTheory.ModularForms.LevelOne.QExpansion
 
@@ -74,6 +75,8 @@ complex uniformization of elliptic curves.
 * `TauCeti.map_tateCurve_c₄_eq_qExpansion_E₄`, `TauCeti.map_tateCurve_c₆_eq_neg_qExpansion_E₆`,
   `TauCeti.map_tateCurve_Δ_eq_qExpansion_discriminant`: the invariants `c₄`, `c₆` and `Δ` of the
   Tate curve are the `q`-expansions of `E₄`, `-E₆` and `Δ`.
+* `TauCeti.tateCurveLaurent_j_eq_laurentQExpansion_j`: the `j`-invariant of the Tate curve over
+  `ℂ⸨q⸩` is the Laurent `q`-expansion of the modular invariant `j`.
 * `WeierstrassCurve.IsIntegralModularForm.exists_qExpansion_eq_map_specialize_tateCurve`: an
   integral modular form of weight `k` has the Tate expansion of a level-one modular form of
   weight `k`.
@@ -130,6 +133,21 @@ theorem map_tateCurve_Δ_eq_qExpansion_discriminant :
   rw [TauCeti.ModularForm.qExpansion_discriminant_eq_E₄_cube_sub_E₆_sq, ← h]
   ext n
   simp [coeff_ofNat_mul]
+
+/-- The `j`-invariant of the Tate curve over `ℂ⸨q⸩` is the Laurent `q`-expansion of the modular
+invariant `j = E₄³ / Δ`. -/
+theorem tateCurveLaurent_j_eq_laurentQExpansion_j :
+    (tateCurveLaurent ℂ).j = UpperHalfPlane.laurentQExpansion 1 ModularForm.j := by
+  -- The power-series identity `(q j) · Δ = q · c₄³`, transported to Laurent series.
+  have h := congrArg (HahnSeries.ofPowerSeries ℤ ℂ)
+    ModularForm.qExpansion_qParam_mul_j_mul_qExpansion_discriminant
+  simp only [← map_tateCurve_Δ_eq_qExpansion_discriminant, ← map_tateCurve_c₄_eq_qExpansion_E₄,
+    map_mul, map_pow, ← tateCurveLaurent_Δ, ← tateCurveLaurent_c₄, HahnSeries.ofPowerSeries_X] at h
+  have hq : (HahnSeries.single (-1) 1 * HahnSeries.single 1 1 : LaurentSeries ℂ) = 1 := by simp
+  -- Cancel the discriminant.
+  rw [WeierstrassCurve.j_eq, ModularForm.laurentQExpansion_j,
+    inv_mul_eq_iff_eq_mul₀ (tateCurveLaurent ℂ).isUnit_Δ.ne_zero]
+  linear_combination (-(tateCurveLaurent ℂ).c₄ ^ 3) * hq - HahnSeries.single (-1) 1 * h
 
 /-- The polynomials in the Weierstrass coefficients whose Tate expansion is the `q`-expansion of a
 level-one modular form of weight `k`. They form a graded family under multiplication. -/

@@ -7,13 +7,15 @@ module
 
 public import Mathlib.Topology.Algebra.Affine
 public import Mathlib.Topology.Instances.Real.Lemmas
+import Mathlib.Topology.Algebra.Order.Field
 import Mathlib.Topology.Maps.Proper.Basic
 
 /-!
 # Segments in topological affine spaces
 
 The points `AffineMap.lineMap p q t` of the line through `p` and `q` tend to `p` as `t` tends to
-`0` (`AffineMap.tendsto_lineMap_zero`).
+`0` (`AffineMap.tendsto_lineMap_zero`). In a real vector space, this also describes the inverse
+images of a fixed point under homotheties of increasing ratio about `p`.
 
 The endpoints of a closed segment avoiding a closed set in a topological real affine
 space can be perturbed while keeping the segment disjoint from that set.
@@ -34,6 +36,25 @@ theorem AffineMap.tendsto_lineMap_zero {R V P : Type*} [Ring R] [TopologicalSpac
     [TopologicalSpace P] [IsTopologicalAddTorsor P] (p q : P) :
     Tendsto (fun t : R => lineMap p q t) (𝓝 0) (𝓝 p) := by
   simpa using (lineMap_continuous (R := R) (p := p) (q := q)).tendsto 0
+
+/-- For sufficiently large ratios, the inverse image of `x₀` under the homothety centred at
+`x` lies in the interior of `U`, and the homothety tends to `x₀` at that point. -/
+theorem TauCeti.eventually_mem_nhds_and_tendsto_homothety {E : Type*} [AddCommGroup E]
+    [Module ℝ E] [TopologicalSpace E] [SeparatelyContinuousAdd E] [ContinuousSMul ℝ E]
+    {x : E} (x₀ : E) {U : Set E} (hU : U ∈ 𝓝 x) :
+    ∀ᶠ T : ℝ in atTop, U ∈ 𝓝 (x + T⁻¹ • (x₀ - x)) ∧
+      Tendsto (fun z ↦ x + T • (z - x)) (𝓝 (x + T⁻¹ • (x₀ - x))) (𝓝 x₀) := by
+  have hy : Tendsto (fun T : ℝ ↦ x + T⁻¹ • (x₀ - x)) atTop (𝓝 x) := by
+    simpa [Function.comp_def] using ((SeparatelyContinuousAdd.continuous_const_add (a := x)).tendsto
+      ((0 : ℝ) • (x₀ - x))).comp
+      ((tendsto_inv_atTop_zero (𝕜 := ℝ)).smul_const (x₀ - x))
+  filter_upwards [hy.eventually (eventually_eventually_nhds.2 hU), eventually_gt_atTop 0]
+    with T hT hT0
+  refine ⟨hT, ?_⟩
+  have h : Continuous fun z ↦ x + T • (z - x) := by
+    simp only [sub_eq_add_neg]
+    fun_prop
+  simpa [smul_smul, hT0.ne'] using h.tendsto (x + T⁻¹ • (x₀ - x))
 
 /-- Avoiding a closed set along an entire closed segment is an open condition on its endpoints. -/
 theorem IsClosed.isOpen_setOf_lineMap_notMem

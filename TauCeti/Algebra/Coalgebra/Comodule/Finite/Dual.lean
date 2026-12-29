@@ -80,4 +80,13 @@ theorem forget₂_semimoduleCat_dual_obj (M : FGComoduleCat.{u, v, w} k H) [Modu
       SemimoduleCat.of k (Module.Dual k M) :=
   rfl
 
+variable {k H} in
+/-- The transport between the duals of a module with two equal comodule structures is the identity
+on functionals. -/
+theorem eqToHom_dual_apply {M : Type w} [AddCommMonoid M] [Module k M] [Module.Finite k M]
+    [Module.Projective k M] {c c' : Comodule k H M} (h : c = c') (φ : Module.Dual k M) :
+    eqToHom (congrArg (fun c : Comodule k H M ↦ dual k H (@of k _ H _ _ _ M _ _ c _)) h) φ = φ := by
+  subst h
+  exact ConcreteCategory.id_apply _
+
 end TauCeti.FGComoduleCat
