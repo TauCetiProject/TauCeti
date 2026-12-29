@@ -224,7 +224,7 @@ instance : S.twists.HasRightCalculusOfFractions where
 
 section Localization
 
-variable {D : Type*} [Category* D] (L : C ⥤ D) [L.IsLocalization S.twists]
+variable (S) {D : Type*} [Category* D] (L : C ⥤ D) [L.IsLocalization S.twists]
 
 /-- Every morphism `g : L X ⟶ L Y` in the localization at the twists is a fraction `f / s`, with
 `s : 𝟙_ C ⟶ U` in `S` and `f : X ⟶ Y ⊗ U`. -/

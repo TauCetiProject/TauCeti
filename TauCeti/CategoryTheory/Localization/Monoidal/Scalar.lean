@@ -125,7 +125,7 @@ theorem isLocalization_end_tensorUnit :
     rw [isUnit_iff_isIso, hL]
     infer_instance
   · obtain ⟨_, _, f, hs, h⟩ := MorphismProperty.exists_comp_map_eq_map
-      (S := scalarMorphisms (S : Set (End (𝟙_ C)))) L (η L ≫ z.asHom ≫ ε L)
+      (scalarMorphisms (S : Set (End (𝟙_ C)))) L (η L ≫ z.asHom ≫ ε L)
     obtain ⟨rfl, r, hr, rfl⟩ := exists_of_scalarMorphisms hs
     refine ⟨(.of (f ≫ (ρ_ _).hom), ⟨r, hr⟩), ?_⟩
     replace h := h =≫ L.map (ρ_ _).hom
@@ -137,7 +137,7 @@ theorem isLocalization_end_tensorUnit :
       have := congr(η L ≫ $(h).asHom ≫ ε L)
       simpa [hL] using this
     obtain ⟨_, _, hs, h⟩ := (MorphismProperty.map_eq_map_iff_exists_twist
-      (S := scalarMorphisms (S : Set (End (𝟙_ C)))) L _ _).1 h
+      (scalarMorphisms (S : Set (End (𝟙_ C)))) L _ _).1 h
     obtain ⟨rfl, r, hr, rfl⟩ := exists_of_scalarMorphisms hs
     replace h := h =≫ (ρ_ _).hom
     simp only [Category.assoc, eqToHom_refl, Category.comp_id, hρ] at h
