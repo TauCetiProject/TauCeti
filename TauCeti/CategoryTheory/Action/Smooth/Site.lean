@@ -62,6 +62,12 @@ theorem mem_jointlySurjectivePretopology_iff {R : Presieve X} :
         R f ∧ x ∈ Set.range ((forgetToType G).map f) :=
   Presieve.mem_comap_jointlySurjectivePrecoverage_iff _
 
+private theorem forgetToType_map_apply {Y : SmoothSet G} (f : X ⟶ Y) (x : X.obj.V) :
+    (forgetToType G).map f x = f.hom.toMulActionHom x := by
+  -- The inclusion of smooth actions followed by Action.forget retains the underlying map.
+  change f.hom.hom x = f.hom.toMulActionHom x
+  exact (Action.Hom.toMulActionHom_apply f.hom x).symm
+
 /-- A singleton covers a smooth set exactly when its underlying map is surjective. -/
 @[simp]
 theorem singleton_mem_jointlySurjectivePretopology_iff {X Y : SmoothSet G} {f : X ⟶ Y} :
@@ -71,7 +77,10 @@ theorem singleton_mem_jointlySurjectivePretopology_iff {X Y : SmoothSet G} {f : 
   -- uses toPretopology, which keeps the same covering presieves.
   change Presieve.singleton f ∈ Types.jointlySurjectivePrecoverage.comap (forgetToType G) Y ↔ _
   rw [Precoverage.mem_comap_iff, Presieve.map_singleton]
-  exact Types.singleton_mem_jointlySurjectivePrecoverage_iff
+  rw [Types.singleton_mem_jointlySurjectivePrecoverage_iff]
+  -- The objects of the forgetful functor are the action carriers.
+  exact iff_of_eq (congrArg (fun g : X.obj.V → Y.obj.V ↦ Function.Surjective g)
+    (funext (forgetToType_map_apply f)))
 
 /-- The presieve of maps whose image lies in a single orbit of the target. -/
 def orbitPresieve (Z : SmoothSet G) : Presieve Z :=
@@ -99,9 +108,7 @@ theorem orbitPresieve_mem_jointlySurjectivePretopology (Z : SmoothSet G) :
       (TauCeti.MulAction.orbitInclusion_apply G z w)
   refine ⟨W, i, orbitPresieve_iff.mpr ⟨z, fun w ↦ (hi w).symm ▸ (w : MulAction.orbit G z).property⟩,
     ⟨(⟨z, MulAction.mem_orbit_self z⟩ : MulAction.orbit G z), ?_⟩⟩
-  -- The forgetful functor takes the orbit inclusion to its underlying function.
-  change i.hom.hom (⟨z, MulAction.mem_orbit_self z⟩ : MulAction.orbit G z) = z
-  exact (Action.Hom.toMulActionHom_apply i.hom _).symm.trans (hi _)
+  exact (forgetToType_map_apply i _).trans (hi _)
 
 /-- A family of maps is a covering for the jointly surjective pretopology exactly when it is
 jointly surjective on underlying sets. -/
