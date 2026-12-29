@@ -193,8 +193,7 @@ theorem update_mul_mulSingle_eq_update_mul (f : ι → M) (i : ι) (x b : M) :
 subtracts from the updated value. -/]
 theorem update_div_mulSingle_eq_update_div {G : Type*} [DivInvOneMonoid G] (f : ι → G) (i : ι)
     (x b : G) : update f i x / Pi.mulSingle i b = update f i (x / b) := by
-  funext j
-  rcases eq_or_ne j i with rfl | h <;> simp [*]
+  simpa only [Pi.mulSingle, div_one] using (update_div f (1 : ι → G) i x b).symm
 
 end Function
 

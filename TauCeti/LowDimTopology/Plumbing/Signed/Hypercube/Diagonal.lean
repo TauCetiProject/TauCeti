@@ -9,6 +9,7 @@ public import TauCeti.LowDimTopology.Plumbing.Signed.Hypercube.Comparison
 import Mathlib.Data.Finset.Grade
 import TauCeti.Algebra.Group.Pi.Lemmas
 import TauCeti.Algebra.Ring.NegOnePow
+import TauCeti.Algebra.Ring.Parity
 import TauCeti.LowDimTopology.Plumbing.Cube.VertexWeight
 import TauCeti.RingTheory.PowerSeries.Zigzag.Splitting
 
@@ -120,8 +121,8 @@ private theorem nodeLine_arrow_eq_zigzagMap (hw : IsFaceMonotone w) {S : Finset 
         ((completedSignedWeightedHypercube R w hw).arrow S (insert v S) f) =
       PowerSeries.zigzagMap (lineIncrement w (insert v S)ᶜ v z) (edgeLine R v z f) := by
   funext k
-  have hsq : ((-1 : PowerSeries R) ^ #{u ∈ Sᶜ | u ≤ v}) * (-1) ^ #{u ∈ Sᶜ | u ≤ v} = 1 := by
-    rw [← mul_pow, neg_one_mul, neg_neg, one_pow]
+  have hsq : ((-1 : PowerSeries R) ^ #{u ∈ Sᶜ | u ≤ v}) * (-1) ^ #{u ∈ Sᶜ | u ≤ v} = 1 :=
+    neg_one_pow_mul_neg_one_pow _
   let u : ℤ → ℤ := fun t ↦ w ⟨update z v t, (insert v S)ᶜ⟩
   have hu (t : ℤ) : w ⟨update z v t, Sᶜ⟩ = max (u t) (u (t + 1)) := by
     rw [hmax, update_add_single_eq_update_add]
@@ -146,8 +147,8 @@ private theorem exists_comp_arrow_eq_id (hw : IsFaceMonotone w) {S : Finset V} {
     (hd : ∀ z, StrictMono (lineIncrement w (insert v S)ᶜ v z)) :
     ∃ K : ((V → ℤ) → PowerSeries R) →ₗ[PowerSeries R] (V → ℤ) → PowerSeries R,
       K ∘ₗ (completedSignedWeightedHypercube R w hw).arrow S (insert v S) = LinearMap.id := by
-  have hL (z : V → ℤ) := (PowerSeries.exists_isZigzagMinimum_of_strictMono
-    (hd z)).choose_spec.exists_comp_zigzagMap_eq_id (R := R)
+  have hL (z : V → ℤ) :=
+    (hd z).exists_isZigzagMinimum.choose_spec.exists_comp_zigzagMap_eq_id (R := R)
   choose L hL using hL
   refine ⟨LinearMap.pi fun x ↦ negOnePowCast (PowerSeries R) (x v + 1) •
     LinearMap.proj (x v + 1) ∘ₗ L x ∘ₗ nodeLine R #{u ∈ Sᶜ | u ≤ v} v x,
@@ -166,7 +167,7 @@ private theorem exists_arrow_comp_eq_id (hw : IsFaceMonotone w) {S : Finset V} {
     (hd : ∀ z, Antitone (lineIncrement w (insert v S)ᶜ v z)) :
     ∃ K : ((V → ℤ) → PowerSeries R) →ₗ[PowerSeries R] (V → ℤ) → PowerSeries R,
       (completedSignedWeightedHypercube R w hw).arrow S (insert v S) ∘ₗ K = LinearMap.id := by
-  have hL (z : V → ℤ) := PowerSeries.exists_zigzagMap_comp_eq_id_of_antitone (R := R) (hd z)
+  have hL (z : V → ℤ) := (hd z).exists_zigzagMap_comp_eq_id (R := R)
   choose L hL using hL
   -- Use the same right inverse at all points of a line.
   let K : ((V → ℤ) → PowerSeries R) →ₗ[PowerSeries R] (V → ℤ) → PowerSeries R :=
@@ -295,16 +296,15 @@ theorem exists_homotopyEquiv_completedSignedLatticeHypercube [Nonempty V]
               (PlumbingCube.rescale g {v}).toLinearMap ∘ₗ H.arrow ∅ {v} := hg hsingle
         rw [LinearMap.comp_assoc, LinearMap.comp_assoc, ← hgv, ← LinearMap.comp_assoc _ _ K, hK,
           LinearMap.id_comp, LinearEquiv.symm_comp]
-      obtain ⟨F, hF⟩ := ChainHypercube.exists_hom_of_comp_arrow_eq_id hf hO (hself {v})
-        (PlumbingCube.arrow_completedSignedWeightedHypercube_self hw univ) hK'
+      obtain ⟨F, hF⟩ := ChainHypercube.exists_hom_of_comp_arrow_eq_id hf hO (hself {v}) hK'
       exact ⟨F, fun S ↦ hF fun h' ↦ hne (h'.1.symm.trans h'.2)⟩
     · obtain ⟨K, hK⟩ := P.exists_arrow_completedSignedLatticeHypercube_comp_eq_id (R := R) k hnonneg
-      obtain ⟨F, hF⟩ := ChainHypercube.exists_hom_of_arrow_comp_eq_id hf hO (hself ∅)
+      obtain ⟨F, hF⟩ := ChainHypercube.exists_hom_of_arrow_comp_eq_id hf hO
         (PlumbingCube.arrow_completedSignedWeightedHypercube_self hw {v}ᶜ) hK
       exact ⟨F, fun S ↦ hF fun h' ↦ hne ((compl_eq_empty_iff _).1 (h'.2.symm.trans h'.1))⟩
   have hF' (S : Finset V) : F.arrow S S = (PlumbingCube.rescale g S).toLinearMap :=
     (hF S).trans (ite_eq_left rfl)
-  obtain ⟨E, rfl⟩ := PlumbingCube.exists_homotopyEquiv_hom_eq hw hself hF'
+  obtain ⟨E, rfl⟩ := ChainHypercube.HomotopyEquiv.exists_hom_eq_of_linearEquiv F _ hF'
   exact ⟨g, E, hF'⟩
 
 /-! ### Hypercubes that contract onto the lattice -/

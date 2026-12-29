@@ -358,18 +358,6 @@ theorem HasUnitFaceMaps.exists_homObstruction_rescale_eq (hw : IsFaceMonotone w)
     (arrow_completedSignedWeightedHypercube_self hw)
   exact ⟨g, homObstruction_rescale_eq hw hg⟩
 
-/-- A map from a hypercube with zero vertex differentials to the oriented hypercube of the weight,
-whose vertex components rescale the cubes by units, is the forward map of a homotopy equivalence of
-hypercubes. -/
-theorem exists_homotopyEquiv_hom_eq (hw : IsFaceMonotone w) (h₀ : ∀ S, H.arrow S S = 0)
-    {g : PlumbingCube V → (PowerSeries R)ˣ}
-    {F : ChainHypercube.Hom H (completedSignedWeightedHypercube R w hw)}
-    (hF : ∀ S, F.arrow S S = (rescale g S).toLinearMap) :
-    ∃ E : ChainHypercube.HomotopyEquiv H (completedSignedWeightedHypercube R w hw), E.hom = F :=
-  (ChainHypercube.HomotopyEquiv.exists_hom_eq_iff F).2 fun S ↦
-    ⟨.ofLinearEquiv (rescale g S) (by simp [h₀]), by
-      rw [hF, LinearHomotopyEquiv.ofLinearEquiv_hom]⟩
-
 /-- **A hypercube with unit face maps and no other arrows is the oriented hypercube of the weight**:
 there is a homotopy equivalence of hypercubes whose component at every vertex is the rescaling of
 the cubes by units. So the complex of the cubes does not depend on the choice of the signs, or more
@@ -390,7 +378,7 @@ theorem HasUnitFaceMaps.exists_homotopyEquiv (hw : IsFaceMonotone w) (h : HasUni
       · rfl
       · rw [h₀ S T hST, LinearMap.comp_zero, neg_zero]
   have hFself (S : Finset V) : F.arrow S S = (rescale g S).toLinearMap := by simp [hF]
-  obtain ⟨E, rfl⟩ := exists_homotopyEquiv_hom_eq hw hself hFself
+  obtain ⟨E, rfl⟩ := ChainHypercube.HomotopyEquiv.exists_hom_eq_of_linearEquiv F _ hFself
   exact ⟨g, E, hFself⟩
 
 end Comparison

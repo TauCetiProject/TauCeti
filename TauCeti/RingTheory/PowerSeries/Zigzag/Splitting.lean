@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.PowerSeries.Zigzag.Basic
+import Mathlib.Data.Int.Init
 import Mathlib.Order.Filter.AtTopBot.Basic
 import Mathlib.Order.Int.LeastGreatest
 import Mathlib.Order.SuccPred.Int
@@ -22,12 +23,11 @@ splits, that is, has a linear inverse on one side.
 * If the weight is unimodal with a minimum, and unbounded in both directions, the map has a linear
   left inverse (`PowerSeries.IsZigzagMinimum.exists_comp_zigzagMap_eq_id`): off the minimum, the
   equations of the zigzag have exactly one solution. This applies to strictly convex weights, whose
-  increments are strictly increasing (`PowerSeries.exists_isZigzagMinimum_of_strictMono`).
+  increments are strictly increasing (`StrictMono.exists_isZigzagMinimum`).
 * If the weight is concave, that is, if its increments are nonincreasing, the map has a linear right
-  inverse (`PowerSeries.exists_zigzagMap_comp_eq_id_of_antitone`). If the weight has a maximum, the
-  equations are solved by finite recursions running away from it. If the weight is strictly
-  monotone, they are solved by an `X`-adically convergent series in the direction in which it
-  increases.
+  inverse (`Antitone.exists_zigzagMap_comp_eq_id`). If the weight has a maximum, the equations are
+  solved by finite recursions running away from it. If the weight is strictly monotone, they are
+  solved by an `X`-adically convergent series in the direction in which it increases.
 
 In particular, for a quadratic weight one of the two applies, according to the sign of the leading
 coefficient. A one-sided inverse is more than injectivity or surjectivity, since the modules of all
@@ -37,8 +37,7 @@ the zigzag map.
 
 ## Main results
 
-* `PowerSeries.exists_isZigzagMinimum_of_strictMono`: a weight with strictly increasing increments
-  is unimodal.
+* `StrictMono.exists_isZigzagMinimum`: a weight with strictly increasing increments is unimodal.
 * `PowerSeries.IsZigzagMinimum.exists_comp_zigzagMap_eq_id`: the map of a unimodal zigzag has a
   linear left inverse.
 * `PowerSeries.exists_zigzagMap_comp_eq_id_of_maximum`: the map of a zigzag whose weight does not
@@ -46,8 +45,8 @@ the zigzag map.
 * `PowerSeries.zigzagMap_bijective_of_nonneg`, `PowerSeries.zigzagMap_bijective_of_nonpos`: the map
   of a zigzag with a monotone weight is bijective, if the weight increases infinitely often to the
   right, respectively to the left.
-* `PowerSeries.exists_zigzagMap_comp_eq_id_of_antitone`: the map of a zigzag with a concave weight
-  has a linear right inverse.
+* `Antitone.exists_zigzagMap_comp_eq_id`: the map of a zigzag with a concave weight has a linear
+  right inverse.
 -/
 
 public section
@@ -63,7 +62,8 @@ variable {R : Type*} [CommRing R] {d : ℤ → ℤ}
 /-- **A strictly convex weight is unimodal**: if the increments are strictly increasing, the weight
 has a minimum, does not increase before it, does not decrease after it, and is unbounded in both
 directions. -/
-theorem exists_isZigzagMinimum_of_strictMono (hd : StrictMono d) : ∃ j, IsZigzagMinimum d j := by
+theorem _root_.StrictMono.exists_isZigzagMinimum (hd : StrictMono d) :
+    ∃ j, IsZigzagMinimum d j := by
   obtain ⟨_, ⟨p, rfl⟩, hp⟩ := not_bddAbove_iff.1 hd.not_bddAbove_range_of_isSuccArchimedean 0
   obtain ⟨_, ⟨q, rfl⟩, hq⟩ := not_bddBelow_iff.1 hd.not_bddBelow_range_of_isPredArchimedean 0
   obtain ⟨j, hj, hmax⟩ := Int.exists_greatest_of_bdd (P := fun k ↦ d k ≤ 0)
@@ -96,44 +96,23 @@ by recursions running away from `j`, starting from the value `0` on the edge `j 
 theorem exists_zigzagMap_comp_eq_id_of_maximum {j : ℤ} (hl : ∀ k ≤ j, 0 ≤ d k)
     (hr : ∀ k, j < k → d k ≤ 0) :
     ∃ L : (ℤ → R⟦X⟧) →ₗ[R⟦X⟧] ℤ → R⟦X⟧, zigzagMap d ∘ₗ L = LinearMap.id := by
-  let r : ℕ → (ℤ → R⟦X⟧) →ₗ[R⟦X⟧] R⟦X⟧ := fun n ↦ n.rec 0 fun n f ↦
-    LinearMap.proj (j + 1 + n) - (X : R⟦X⟧) ^ (-d (j + 1 + n)).toNat • f
-  let l : ℕ → (ℤ → R⟦X⟧) →ₗ[R⟦X⟧] R⟦X⟧ := fun n ↦ n.rec (LinearMap.proj j) fun n f ↦
-    LinearMap.proj (j - n - 1) - (X : R⟦X⟧) ^ (d (j - n)).toNat • f
-  have hrs (n : ℕ) (b : ℤ → R⟦X⟧) :
-      r (n + 1) b = b (j + 1 + n) - X ^ (-d (j + 1 + n)).toNat * r n b := by
-    simp only [r, LinearMap.sub_apply, LinearMap.smul_apply, LinearMap.proj_apply, smul_eq_mul]
-  have hls (n : ℕ) (b : ℤ → R⟦X⟧) :
-      l (n + 1) b = b (j - n - 1) - X ^ (d (j - n)).toNat * l n b := by
-    simp only [l, LinearMap.sub_apply, LinearMap.smul_apply, LinearMap.proj_apply, smul_eq_mul]
-  let L : (ℤ → R⟦X⟧) →ₗ[R⟦X⟧] ℤ → R⟦X⟧ :=
-    LinearMap.pi fun k ↦ if j < k then r (k - j - 1).toNat else l (j - k).toNat
-  have hLr (n : ℕ) (b : ℤ → R⟦X⟧) : L b (j + 1 + n) = r n b := by
-    simp only [L, LinearMap.pi_apply, show j < j + 1 + (n : ℤ) by omega, ite_true,
-      show (j + 1 + (n : ℤ) - j - 1).toNat = n by omega]
-  have hLl (n : ℕ) (b : ℤ → R⟦X⟧) : L b (j - n) = l n b := by
-    simp only [L, LinearMap.pi_apply, show ¬j < j - (n : ℤ) by omega, ite_false,
-      show (j - (j - (n : ℤ))).toNat = n by omega]
-  refine ⟨L, LinearMap.ext fun b ↦ funext fun k ↦ ?_⟩
-  rw [LinearMap.comp_apply, LinearMap.id_apply, zigzagMap_apply]
-  rcases lt_trichotomy k j with hk | rfl | hk
-  · obtain ⟨n, rfl⟩ : ∃ n : ℕ, k = j - n - 1 := ⟨(j - k - 1).toNat, by omega⟩
-    have h₁ := hLl (n + 1) b
-    rw [show j - ((n + 1 : ℕ) : ℤ) = j - n - 1 by push_cast; ring, hls] at h₁
-    rw [sub_add_cancel, hLl, h₁, show (-d (j - n - 1)).toNat = 0 by
-      have := hl (j - n - 1) (by omega); omega]
-    ring
-  · have h₀ := hLl 0 b
-    have h₁ := hLr 0 b
-    simp only [Nat.cast_zero, sub_zero, add_zero] at h₀ h₁
-    rw [h₀, h₁, show (-d k).toNat = 0 by have := hl k le_rfl; omega]
-    simp [r, l]
-  · obtain ⟨n, rfl⟩ : ∃ n : ℕ, k = j + 1 + n := ⟨(k - j - 1).toNat, by omega⟩
-    have h₁ := hLr (n + 1) b
-    rw [show j + 1 + ((n + 1 : ℕ) : ℤ) = j + 1 + n + 1 by push_cast; ring, hrs] at h₁
-    rw [hLr, h₁, show (d (j + 1 + n + 1)).toNat = 0 by
-      have := hr (j + 1 + n + 1) (by omega); omega]
-    ring
+  let L (k : ℤ) : (ℤ → R⟦X⟧) →ₗ[R⟦X⟧] R⟦X⟧ := Int.inductionOn' k (j + 1) 0
+    (fun k _ f ↦ LinearMap.proj k - (X : R⟦X⟧) ^ (-d k).toNat • f)
+    fun k _ f ↦ LinearMap.proj (k - 1) - (X : R⟦X⟧) ^ (d k).toNat • f
+  refine ⟨LinearMap.pi L, LinearMap.ext fun b ↦ funext fun k ↦ ?_⟩
+  rw [LinearMap.comp_apply, LinearMap.id_apply, zigzagMap_apply, LinearMap.pi_apply,
+    LinearMap.pi_apply]
+  rcases le_or_gt k j with hk | hk
+  · have h : L (k + 1 - 1) =
+        LinearMap.proj (k + 1 - 1) - (X : R⟦X⟧) ^ (d (k + 1)).toNat • L (k + 1) :=
+      Int.inductionOn'_sub_one (by omega)
+    rw [add_sub_cancel_right] at h
+    rw [h, show (-d k).toNat = 0 by have := hl k hk; omega]
+    simp
+  · have h : L (k + 1) = LinearMap.proj k - (X : R⟦X⟧) ^ (-d k).toNat • L k :=
+      Int.inductionOn'_add_one (by omega)
+    rw [h, show (d (k + 1)).toNat = 0 by have := hr (k + 1) (by omega); omega]
+    simp
 
 /-- **The map of a zigzag with a nondecreasing weight is bijective** if the weight increases
 infinitely often to the right: the equations of the zigzag have exactly one solution, which is an
@@ -143,7 +122,7 @@ theorem zigzagMap_bijective_of_nonneg (h0 : ∀ k, 0 ≤ d k) (hpos : ∃ᶠ k i
   refine ⟨zigzagMap_injective (.of_forall h0) hpos, fun b ↦ ?_⟩
   -- Solve the recursion from every edge `k` on, and take the value at `k`.
   have hrec (k : ℤ) := existsUnique_forall_add_X_pow_mul_eq (R := R) (fun n : ℕ ↦ b (k + n))
-    (frequently_toNat_add_ne_zero hpos k)
+    (hpos.toNat_add_ne_zero k)
   choose s hs huniq using hrec
   have hshift (k : ℤ) : s k 1 = s (k + 1) 0 :=
     congrFun (huniq (k + 1) (fun n ↦ s k (n + 1)) fun n ↦ by
@@ -188,7 +167,7 @@ theorem zigzagMap_bijective_of_nonpos (h0 : ∀ k, d k ≤ 0) (hneg : ∃ᶠ k i
 /-- **The map of a zigzag with a concave weight has a linear right inverse**: if the increments of
 the weight are nonincreasing, the equations of the zigzag have a solution for all right hand sides,
 which can be chosen to depend linearly on them. -/
-theorem exists_zigzagMap_comp_eq_id_of_antitone (hd : Antitone d) :
+theorem _root_.Antitone.exists_zigzagMap_comp_eq_id (hd : Antitone d) :
     ∃ L : (ℤ → R⟦X⟧) →ₗ[R⟦X⟧] ℤ → R⟦X⟧, zigzagMap d ∘ₗ L = LinearMap.id := by
   have hsplit (h : Function.Bijective (zigzagMap (R := R) d)) :
       ∃ L : (ℤ → R⟦X⟧) →ₗ[R⟦X⟧] ℤ → R⟦X⟧, zigzagMap d ∘ₗ L = LinearMap.id :=
