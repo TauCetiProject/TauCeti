@@ -66,7 +66,7 @@ spanning statement. Over a complete `R`, Nakayama's lemma for complete rings giv
 * `TauCeti.IsDiscreteValuationRing.adjoinRootMinpolyEquiv`: the presentation
   `R[X] ⧸ (minpoly R π) ≃ A`.
 * `TauCeti.IsDiscreteValuationRing.exists_minpoly_eq_X_pow_add_C_mul`: the normal form
-  `minpoly R π = X ^ e + ϖ θ` of the presentation.
+  `φ = minpoly R π = X ^ e + ϖ θ` of the presentation, with `π φ'(π) = ϖ (π θ'(π) - e θ(π))`.
 * `TauCeti.IsDiscreteValuationRing.associated_mul_aeval_derivative_minpoly_iff`: for
   `φ = minpoly R π`, the elements `π φ'(π)` and `ϖ` generate the same ideal of `A` exactly when `e`
   is a unit in `A`.
@@ -330,14 +330,16 @@ theorem adjoinRootMinpolyEquiv_symm_gen {π : A} (hπ : Irreducible π) :
 
 /-- **The normal form of the Eisenstein presentation.** If `A` is finite over `R` and has the
 residue field of `R`, let `π` be a uniformizer of `A`, `ϖ` one of `R`, and `e` the ramification
-index. Then `minpoly R π = X ^ e + ϖ θ` with `deg θ < e` and `θ(0)` a unit, and
-`π ^ e = -ϖ θ(π)` with `θ(π)` a unit of `A`. -/
+index. Then `φ = minpoly R π` is `X ^ e + ϖ θ` with `deg θ < e` and `θ(0)` a unit,
+`π ^ e = -ϖ θ(π)` with `θ(π)` a unit of `A`, and `π φ'(π) = ϖ (π θ'(π) - e θ(π))`. -/
 theorem exists_minpoly_eq_X_pow_add_C_mul {π : A} (hπ : Irreducible π) {ϖ : R}
     (hϖ : Irreducible ϖ) :
     ∃ θ : R[X], minpoly R π = X ^ (maximalIdeal A).ramificationIdx R + C ϖ * θ ∧
       θ.degree < (maximalIdeal A).ramificationIdx R ∧ IsUnit (θ.coeff 0) ∧
       IsUnit (aeval π θ) ∧
-      π ^ (maximalIdeal A).ramificationIdx R = -(algebraMap R A ϖ * aeval π θ) := by
+      π ^ (maximalIdeal A).ramificationIdx R = -(algebraMap R A ϖ * aeval π θ) ∧
+      π * aeval π (derivative (minpoly R π)) = algebraMap R A ϖ *
+        (π * aeval π (derivative θ) - (maximalIdeal A).ramificationIdx R * aeval π θ) := by
   have : FaithfulSMul R A := faithfulSMul_of_isIntegral
   have hE := isEisensteinAt_minpoly hres hπ
   have hmo := minpoly_monic hres hπ
@@ -357,7 +359,8 @@ theorem exists_minpoly_eq_X_pow_add_C_mul {π : A} (hπ : Irreducible π) {ϖ : 
   have hπe : π ^ e = -(algebraMap R A ϖ * aeval π (C (v : R) * g)) := by
     rw [map_mul, aeval_C]
     linear_combination hroot
-  refine ⟨C (v : R) * g, by rw [hg, C_mul, mul_assoc], ?_, by simp [hg0], ?_, hπe⟩
+  have hθ : minpoly R π = X ^ e + C ϖ * (C (v : R) * g) := by rw [hg, C_mul, mul_assoc]
+  refine ⟨C (v : R) * g, hθ, ?_, by simp [hg0], ?_, hπe, ?_⟩
   · -- `ϖ v g = φ - X ^ e` has degree less than `e`.
     have hdegm : (minpoly R π).degree = (e : WithBot ℕ) := by
       rw [degree_eq_natDegree hmo.ne_zero, hdeg]
@@ -370,18 +373,7 @@ theorem exists_minpoly_eq_X_pow_add_C_mul {π : A} (hπ : Irreducible π) {ϖ : 
   · -- Cancelling `π ^ e` in `π ^ e = -u π ^ e θ(π)` gives `u θ(π) = -1`.
     exact isUnit_of_mul_eq_neg_mul (pow_ne_zero _ hπ.ne_zero) u hu isUnit_one
       (by linear_combination hπe)
-
-/-- **The derivative of the Eisenstein polynomial.** If `A` is finite over `R` and has the
-residue field of `R`, let `π` be a uniformizer of `A`, `ϖ` one of `R`, `φ` the minimal polynomial of
-`π`, and `e` the ramification index. Then `π φ'(π) = ϖ (π x - e u)` for some `x` and some unit
-`u`. -/
-private theorem exists_mul_aeval_derivative_minpoly_eq {π : A} (hπ : Irreducible π) {ϖ : R}
-    (hϖ : Irreducible ϖ) :
-    ∃ (x : A) (u : Aˣ), π * aeval π (derivative (minpoly R π)) =
-      algebraMap R A ϖ * (π * x - (maximalIdeal A).ramificationIdx R * u) := by
-  obtain ⟨θ, hθ, -, -, ⟨u, hu⟩, -⟩ := exists_minpoly_eq_X_pow_add_C_mul hres hπ hϖ
-  refine ⟨aeval π (derivative θ), u, ?_⟩
-  rw [hθ, mul_aeval_derivative_X_pow_add_C_mul θ (hθ ▸ minpoly.aeval R π), hu]
+  · rw [hθ, mul_aeval_derivative_X_pow_add_C_mul _ (hθ ▸ minpoly.aeval R π)]
 
 /-- **The tame case.** If `A` is finite over `R` and has the residue field of `R`, let `π` be a
 uniformizer of `A`, `ϖ` one of `R`, `φ` the minimal polynomial of `π`, and `e` the ramification
@@ -391,13 +383,13 @@ theorem associated_mul_aeval_derivative_minpoly_iff {π : A} (hπ : Irreducible 
     Associated (π * aeval π (derivative (minpoly R π))) (algebraMap R A ϖ) ↔
       IsUnit ((maximalIdeal A).ramificationIdx R : A) := by
   have : FaithfulSMul R A := faithfulSMul_of_isIntegral
-  obtain ⟨x, u, h⟩ := exists_mul_aeval_derivative_minpoly_eq hres hπ hϖ
+  obtain ⟨θ, -, -, -, hu, -, h⟩ := exists_minpoly_eq_X_pow_add_C_mul hres hπ hϖ
   have hϖA : algebraMap R A ϖ ≠ 0 := (FaithfulSMul.algebraMap_eq_zero_iff R A).not.mpr hϖ.ne_zero
   have hπ0 : residue A π = 0 := (hπ.residue_eq_zero_iff_dvd π).mpr dvd_rfl
   have hw (w : A) : Associated (algebraMap R A ϖ * w) (algebraMap R A ϖ) ↔ IsUnit w :=
     ⟨fun h ↦ isUnit_of_associated_mul h hϖA, associated_mul_unit_left _ w⟩
   rw [h, hw, ← residue_ne_zero_iff_isUnit, ← residue_ne_zero_iff_isUnit]
-  simp [hπ0]
+  simp [hπ0, (residue_ne_zero_iff_isUnit _).mpr hu]
 
 end Finite
 
