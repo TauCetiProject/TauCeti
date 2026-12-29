@@ -27,7 +27,7 @@ lattice, then two kinds of isometries constrain these values.
   weight `16`. So in these degrees the value on one codeword determines the form.
 
 In degree `24` the determinant is invariant, because the perfect group `Co₀` has no nontrivial
-homomorphism to `{±1}`.
+homomorphism to `{±1}` (`TauCeti.Sporadic.Co0.det_eq_one`).
 
 ## Main results
 
@@ -39,7 +39,6 @@ homomorphism to `{±1}`.
 * `TauCeti.Sporadic.Co0.finrank_invariantAlternatingForms_leechLattice_eight_le_one` and
   `TauCeti.Sporadic.Co0.finrank_invariantAlternatingForms_leechLattice_sixteen_le_one`: in degrees
   `8` and `16` the invariant forms have dimension at most one.
-* `TauCeti.Sporadic.Co0.det_eq_one`: every isometry of the Leech lattice has determinant one.
 * `TauCeti.Sporadic.Co0.finrank_invariantAlternatingForms_leechLattice_twentyFour`: in degree `24`
   the invariant forms are a line.
 
@@ -77,8 +76,9 @@ private theorem apply_single_eq_zero_of_sum_ne_zero
     rw [Finset.card_filter, Nat.cast_sum]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
     rcases (c (v k)).eq_zero_or_eq_one with hk | hk <;> simp [hk]
-  rw [hsingle, ω.map_smul_univ, Finset.prod_ite, Finset.prod_const_one, Finset.prod_const, one_mul,
-    hodd.neg_one_pow, neg_one_smul] at h
+  have hprod : ∏ k, (if c (v k) = 0 then (1 : ℚ) else -1) = -1 := by
+    simp [Finset.prod_ite, hodd.neg_one_pow]
+  simp only [hsingle, ω.map_smul_univ, hprod, neg_one_smul] at h
   exact self_eq_neg.mp h.symm
 
 /-- **An invariant alternating form of the Leech lattice vanishes on the coordinate vectors indexed
@@ -99,13 +99,6 @@ theorem invariantAlternatingForms_apply_single_eq_zero_of_indicator_notMem_code
   rw [← Finset.sum_filter]
   exact Finset.sum_congr (by ext; simp) fun _ _ ↦ rfl
 
-/-- The indicator of `g` distinct coordinates is a word of weight `g`. -/
-private theorem hammingNorm_indicator_range {v : Fin g → Fin 24} (hv : Function.Injective v) :
-    hammingNorm ((Set.range v).indicator (1 : Fin 24 → ZMod 2)) = g := by
-  classical
-  rw [← Set.image_univ, ← Finset.coe_univ, ← Finset.coe_image, Finset.hammingNorm_indicator_one,
-    Finset.card_image_of_injective _ hv, Finset.card_univ, Fintype.card_fin]
-
 /-- **The Leech lattice has no nonzero invariant alternating form of degree `g` unless `g` is `0`,
 `8`, `12`, `16` or `24`**, the weights of the Golay codewords. -/
 theorem invariantAlternatingForms_leechLattice_eq_bot
@@ -115,7 +108,7 @@ theorem invariantAlternatingForms_leechLattice_eq_bot
     (Pi.basisFun ℚ (Fin 24)).ext_alternating fun v hv ↦ ?_
   simp only [Pi.basisFun_apply]
   exact invariantAlternatingForms_apply_single_eq_zero_of_indicator_notMem_code hω hv fun hmem ↦
-    hg (hammingNorm_indicator_range hv ▸ hammingNorm_mem hmem)
+    hg (by simpa [hv] using hammingNorm_mem hmem)
 
 /-! ### Coordinate permutations -/
 
@@ -153,8 +146,7 @@ private theorem finrank_invariantAlternatingForms_leechLattice_le_one
     refine (Pi.basisFun ℚ (Fin 24)).ext_alternating fun v hv ↦ ?_
     simp only [Pi.basisFun_apply]
     by_cases hvcode : (Set.range v).indicator 1 ∈ BinaryGolay.code
-    · obtain ⟨σ, hσ⟩ := htrans ⟨_, hscode⟩ ⟨_, hvcode⟩ (hammingNorm_indicator_range hs)
-        (hammingNorm_indicator_range hv)
+    · obtain ⟨σ, hσ⟩ := htrans ⟨_, hscode⟩ ⟨_, hvcode⟩ (by simp [hs]) (by simp [hv])
       refine apply_single_eq_zero_of_perm hω hs σ (fun k ↦ ?_) h0
       have hk : (Set.range s).indicator 1 (s k) =
           (Set.range v).indicator (1 : Fin 24 → ZMod 2) ((σ : Equiv.Perm (Fin 24)) (s k)) := by
@@ -195,13 +187,7 @@ theorem finrank_invariantAlternatingForms_leechLattice_sixteen_le_one :
   finrank_invariantAlternatingForms_leechLattice_le_one fun _ _ ↦
     exists_permutationAut_smul_eq_of_hammingNorm_eq_sixteen
 
-/-! ### The determinant -/
-
-/-- **Every isometry of the Leech lattice has determinant one**, since `Co₀` is perfect. -/
-@[simp]
-theorem det_eq_one (e : Co0) : Isometry.det leechLattice e = 1 :=
-  MonoidHom.mem_ker.mp (Group.Abelianization.commutator_le_ker (Isometry.det leechLattice)
-    Group.IsPerfect.mem_commutator)
+/-! ### The top degree -/
 
 /-- **The invariant alternating forms of degree `24` of the Leech lattice are a line**, spanned by
 the determinant. -/
