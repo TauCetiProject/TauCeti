@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.NatAntidiagonal
 public import Mathlib.Algebra.Group.Commutator
 public import Mathlib.Algebra.Lie.OfAssociative
 public import Mathlib.RingTheory.Nilpotent.Defs
@@ -54,6 +55,8 @@ Lie bracket `⁅A, B⁆ = A * B - B * A` of the ring.
 * `TauCeti.Associative.pow_mul_eq_mul_pow_add_nsmul_of_commutator_eq`: the mirrored orientation,
   moving an element across a power standing to its left.
 * `TauCeti.Associative.pow_mul_eq_add_nsmul_mul_pow`: the mirrored shifted-factor form.
+* `TauCeti.Associative.mul_pow_succ_sub_pow_succ_mul`: the commutator of `x` with `y ^ (n + 1)` is
+  `∑_{a + b = n} y ^ a * (x * y - y * x) * y ^ b`, with no commutation hypothesis.
 * `TauCeti.Associative.iterate_commutator_pow_mul`: the factorial term and next vanishing
   iterate of a repeated right commutator.
 * `TauCeti.Associative.pow_eq_zero_of_commutator_eq`: the same power kills the first argument
@@ -245,6 +248,21 @@ theorem pow_mul_eq_add_nsmul_mul_pow {a x c : A} (h : x * a = (a + c) * x)
       rw [pow_mul_eq_mul_pow_add_nsmul_of_commutator_eq hxa
         (hc.symm.mul_right (Commute.refl x)), Nat.add_sub_cancel, add_mul,
         smul_mul_assoc, ← mul_assoc, (hc.symm.pow_left n).eq, mul_assoc, ← pow_succ]
+
+/-- **The commutator with a power** in a noncommutative ring:
+`x y^(n+1) - y^(n+1) x = ∑_{a + b = n} y^a (x y - y x) y^b`. -/
+theorem mul_pow_succ_sub_pow_succ_mul {A : Type*} [Ring A] (x y : A) (n : ℕ) :
+    x * y ^ (n + 1) - y ^ (n + 1) * x =
+      ∑ p ∈ Finset.antidiagonal n, y ^ p.1 * (x * y - y * x) * y ^ p.2 := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    have h : ∑ p ∈ Finset.antidiagonal (n + 1), y ^ p.1 * (x * y - y * x) * y ^ p.2 =
+        (x * y - y * x) * y ^ (n + 1) +
+          y * ∑ p ∈ Finset.antidiagonal n, y ^ p.1 * (x * y - y * x) * y ^ p.2 := by
+      simp [Finset.Nat.sum_antidiagonal_succ, Finset.mul_sum, pow_succ' y, mul_assoc]
+    rw [h, ← ih, pow_succ' y (n + 1)]
+    noncomm_ring
 
 end PowerCommutator
 
