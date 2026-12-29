@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.ConnectionLaplacian
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.SmoothFamily
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.ParameterFamily.Density
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Sobolev.DifferentialOperator
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.WithMetric
@@ -28,21 +29,24 @@ smooth in the parameter `p` and the point. Read the Sobolev spaces `H^r(M; E)` t
 and frame data whose chart cutoffs add up to `1`.
 
 * The extensions `H^r(M; E) → H^{r - 2}(M; E)` of `1 + ∇*∇_{g_p}` depend continuously on `p` in the
-  operator norm (`continuous_sectionChartSobolevExtension_id_add_complexSmoothRoughLaplacian` in the
-  namespace `CovariantDerivative`).
+  operator norm, also when `∇` varies in a smooth family
+  (`continuous_sectionChartSobolevExtension_id_add_complexSmoothRoughLaplacian` in the namespace
+  `TauCeti.Manifold.IsSmoothConnectionFamily`).
 * For all real `s ≥ 0` and `r`, the isomorphisms `H^r(M; E) ≃ H^{r + 2 s}(M; E)` extending the
   spectral powers `A_{g_p}^{-s}` from smooth sections, and their inverses, which extend `A_{g_p}^s`,
   depend continuously on `p` in the operator norm
   (`CovariantDerivative.exists_continuous_negPow_posPow_id_add_complexSmoothRoughLaplacian`).
 
-In particular, on a compact set of parameters these operators are bounded uniformly in `p`.
+In particular, on a compact set of parameters these operators are bounded uniformly in `p`. The case
+in which the connection and the Hermitian metric vary as well is
+`TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.ConnectionLaplacian.MetricFamily`.
 
 ## The argument
 
 The operators `1 + ∇*∇_{g_p}` are differential operators of order at most `2`, and they are jointly
 smooth in `p` and the point on every smooth section
-(`CovariantDerivative.contMDiff_uncurry_roughLaplacian_leviCivitaConnection`), so they are
-continuous in `p` on the Sobolev scale.
+(`contMDiff_roughLaplacian_leviCivitaConnection` in the namespace
+`TauCeti.Manifold.IsSmoothConnectionFamily`), so they are continuous in `p` on the Sobolev scale.
 
 The Hilbert space `L²(E, dV_{g_p})` in which the powers are defined varies with `p`. The volumes are
 `dV_{g_p} = J_p dV_{g_0}`, where the relative volume density
@@ -61,10 +65,82 @@ of densities are continuous
 
 public section
 
-open Bundle MeasureTheory TauCeti
+open Bundle CovariantDerivative MeasureTheory TauCeti TauCeti.Manifold
 open scoped ContDiff Manifold InnerProductSpace NNReal Distributions
 
 noncomputable section
+
+namespace TauCeti.Manifold.IsSmoothConnectionFamily
+
+variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
+  [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M]
+  {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [FiniteDimensional ℂ V]
+  {E : M → Type*} [TopologicalSpace (TotalSpace V E)] [∀ x, AddCommGroup (E x)]
+  [∀ x, Module ℂ (E x)] [∀ x, TopologicalSpace (E x)] [∀ x, IsTopologicalAddGroup (E x)]
+  [∀ x, ContinuousSMul ℂ (E x)] [FiberBundle V E] [VectorBundle ℝ V E] [VectorBundle ℂ V E]
+  [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)]
+  {Q : Type*} [NormedAddCommGroup Q] [NormedSpace ℝ Q]
+  {g : Q → ContMDiffRiemannianMetric 𝓘(ℝ, CoordinateSpace n) ∞ (CoordinateSpace n)
+    (TangentSpace 𝓘(ℝ, CoordinateSpace n) : M → Type _)}
+  {cov : Q → CovariantDerivative 𝓘(ℝ, CoordinateSpace n) V E}
+  [∀ p, ContMDiffCovariantDerivative (cov p) ∞]
+  (hs : IsSmoothConnectionFamily 𝓘(ℝ, Q) cov)
+  (hJ : ∀ (p : Q) (σ : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) (x : M)
+    (v : TangentSpace 𝓘(ℝ, CoordinateSpace n) x),
+    cov p (Complex.I • ⇑σ) x v = Complex.I • cov p σ x v)
+  (hg : ContMDiff (𝓘(ℝ, Q).prod 𝓘(ℝ, CoordinateSpace n)) (𝓘(ℝ, CoordinateSpace n).prod
+      𝓘(ℝ, CoordinateSpace n →L[ℝ] CoordinateSpace n →L[ℝ] ℝ)) ∞
+    (fun q : Q × M ↦ TotalSpace.mk' (CoordinateSpace n →L[ℝ] CoordinateSpace n →L[ℝ] ℝ)
+      (E := fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ]
+        TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) q.2 ((g q.1).inner q.2)))
+  {ι κ : Type*} [Fintype ι] [Fintype κ] {e : ι → OpenPartialHomeomorph M (CoordinateSpace n)}
+  (he : ∀ i, e i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+  (ψ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ))
+  (t : ι → Trivialization V (π V E)) [∀ i, MemTrivializationAtlas (t i)]
+  (ρ : ι → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (hρ : ∀ i, tsupport (ρ i) ⊆ (t i).baseSet)
+  (b : Module.Basis κ ℂ V)
+  (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
+  (hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((e i).symm y) = 1)
+
+include hs hg hψ hρψ in
+/-- **Connection Laplacians of smooth families are continuous on the Sobolev scale.** Let `g_p` be
+Riemannian metrics on `M`, indexed by a real normed space, whose inner products are jointly smooth
+in `p` and the point, and `∇ᵖ` a smooth family of complex-linear connections on `E`. For every real
+`r`, the extension `H^r(M; E) → H^{r - 2}(M; E)` of `1 + ∇ᵖ*∇ᵖ`, formed with the metric `g_p` and
+its Levi-Civita connection, depends continuously on `p` in the operator norm. -/
+theorem continuous_sectionChartSobolevExtension_id_add_complexSmoothRoughLaplacian (r : ℝ) :
+    Continuous fun p ↦
+      letI : RiemannianBundle (TangentSpace 𝓘(ℝ, CoordinateSpace n) : M → Type _) :=
+        ⟨(g p).toRiemannianMetric⟩
+      letI : IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) 1 (CoordinateSpace n)
+          (TangentSpace 𝓘(ℝ, CoordinateSpace n) : M → Type _) :=
+        IsContMDiffRiemannianBundle.of_le (n := ∞) (by simp)
+      sectionChartSobolevExtension he ψ t ρ hρ b he ψ t ρ hρ b (LinearMap.id +
+        (cov p).complexSmoothRoughLaplacian (leviCivitaConnection 𝓘(ℝ, CoordinateSpace n) M)
+          (hJ p)) r (r - 2) := by
+  refine continuous_sectionChartSobolevExtension_of_mem_differentialOperators (m := 2)
+    (fun p ↦ ?_) (fun u ↦ ?_) hψ hρψ (by norm_num)
+  · let : RiemannianBundle (TangentSpace 𝓘(ℝ, CoordinateSpace n) : M → Type _) :=
+      ⟨(g p).toRiemannianMetric⟩
+    let : IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) 1 (CoordinateSpace n)
+        (TangentSpace 𝓘(ℝ, CoordinateSpace n) : M → Type _) :=
+      IsContMDiffRiemannianBundle.of_le (n := ∞) (by simp)
+    exact add_mem (differentialOperators_mono (Nat.zero_le 2)
+        (mem_differentialOperators_zero_iff.2 fun _ _ ↦ rfl))
+      ((cov p).complexSmoothRoughLaplacian_mem_differentialOperators_two _ (hJ p))
+  · refine (ContMDiff.add_sectionAlong (u.contMDiff.comp contMDiff_snd)
+      (hs.contMDiff_roughLaplacian_leviCivitaConnection hg (σ := fun _ ↦ u)
+        (u.contMDiff.comp contMDiff_snd))).congr fun q ↦ ?_
+    let : RiemannianBundle (TangentSpace 𝓘(ℝ, CoordinateSpace n) : M → Type _) :=
+      ⟨(g q.1).toRiemannianMetric⟩
+    let : IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) 1 (CoordinateSpace n)
+        (TangentSpace 𝓘(ℝ, CoordinateSpace n) : M → Type _) :=
+      IsContMDiffRiemannianBundle.of_le (n := ∞) (by simp)
+    refine congrArg (TotalSpace.mk' V q.2) ?_
+    rw [(g q.1).leviCivitaConnection_def]
+    exact congrArg (u q.2 + ·) ((cov q.1).complexSmoothRoughLaplacian_apply _ (hJ q.1) u q.2)
+
+end TauCeti.Manifold.IsSmoothConnectionFamily
 
 namespace CovariantDerivative
 
@@ -76,67 +152,6 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
   {Q : Type*} [NormedAddCommGroup Q] [NormedSpace ℝ Q]
   {g : Q → ContMDiffRiemannianMetric 𝓘(ℝ, CoordinateSpace n) ∞ (CoordinateSpace n)
     (TangentSpace 𝓘(ℝ, CoordinateSpace n) : M → Type _)}
-
-section Sobolev
-
-variable [∀ x, NormedSpace ℂ (E x)] [FiberBundle V E] [VectorBundle ℝ V E] [VectorBundle ℂ V E]
-  [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)]
-  (cov : _root_.CovariantDerivative 𝓘(ℝ, CoordinateSpace n) V E)
-  [ContMDiffCovariantDerivative cov ∞]
-  (hJ : ∀ (σ : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) (x : M)
-    (v : TangentSpace 𝓘(ℝ, CoordinateSpace n) x), cov (Complex.I • ⇑σ) x v = Complex.I • cov σ x v)
-  (he : ∀ i, e i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
-  (ψ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ))
-  (t : ι → Trivialization V (π V E)) [∀ i, MemTrivializationAtlas (t i)]
-  (ρ : ι → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (hρ : ∀ i, tsupport (ρ i) ⊆ (t i).baseSet)
-  (b : Module.Basis κ ℂ V)
-  (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
-  (hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((e i).symm y) = 1)
-  (hg : ContMDiff (𝓘(ℝ, Q).prod 𝓘(ℝ, CoordinateSpace n)) (𝓘(ℝ, CoordinateSpace n).prod
-      𝓘(ℝ, CoordinateSpace n →L[ℝ] CoordinateSpace n →L[ℝ] ℝ)) ∞
-    (fun q : Q × M ↦ TotalSpace.mk' (CoordinateSpace n →L[ℝ] CoordinateSpace n →L[ℝ] ℝ)
-      (E := fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ]
-        TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) q.2 ((g q.1).inner q.2)))
-
-include hg hψ hρψ in
-/-- **The connection Laplacians of a smooth family of metrics are continuous on the Sobolev scale.**
-Let `g_p` be a family of Riemannian metrics on `M`, indexed by a real normed space, whose inner
-products are jointly smooth in `p` and the point, and `∇` a complex-linear connection on `E`. For
-every real `r`, the extension `H^r(M; E) → H^{r - 2}(M; E)` of `1 + ∇*∇`, formed with the metric
-`g_p` and its Levi-Civita connection, depends continuously on `p` in the operator norm. -/
-theorem continuous_sectionChartSobolevExtension_id_add_complexSmoothRoughLaplacian (r : ℝ) :
-    Continuous fun p ↦
-      letI : RiemannianBundle (TangentSpace 𝓘(ℝ, CoordinateSpace n) : M → Type _) :=
-        ⟨(g p).toRiemannianMetric⟩
-      letI : IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) 1 (CoordinateSpace n)
-          (TangentSpace 𝓘(ℝ, CoordinateSpace n) : M → Type _) :=
-        IsContMDiffRiemannianBundle.of_le (n := ∞) (by simp)
-      sectionChartSobolevExtension he ψ t ρ hρ b he ψ t ρ hρ b (LinearMap.id +
-        cov.complexSmoothRoughLaplacian (leviCivitaConnection 𝓘(ℝ, CoordinateSpace n) M) hJ)
-        r (r - 2) := by
-  -- For a smooth section `u`, both `u` and `∇*∇ u` are jointly smooth in the metric and the point.
-  refine continuous_sectionChartSobolevExtension_of_mem_differentialOperators (m := 2)
-    (fun p ↦ ?_) (fun u ↦ ?_) hψ hρψ (by norm_num)
-  · let : RiemannianBundle (TangentSpace 𝓘(ℝ, CoordinateSpace n) : M → Type _) :=
-      ⟨(g p).toRiemannianMetric⟩
-    let : IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) 1 (CoordinateSpace n)
-        (TangentSpace 𝓘(ℝ, CoordinateSpace n) : M → Type _) :=
-      IsContMDiffRiemannianBundle.of_le (n := ∞) (by simp)
-    exact add_mem (differentialOperators_mono (Nat.zero_le 2)
-        (mem_differentialOperators_zero_iff.2 fun _ _ ↦ rfl))
-      (cov.complexSmoothRoughLaplacian_mem_differentialOperators_two _ hJ)
-  · refine (ContMDiff.add_sectionAlong (u.contMDiff.comp contMDiff_snd)
-      (cov.contMDiff_uncurry_roughLaplacian_leviCivitaConnection hg u)).congr fun q ↦ ?_
-    let : RiemannianBundle (TangentSpace 𝓘(ℝ, CoordinateSpace n) : M → Type _) :=
-      ⟨(g q.1).toRiemannianMetric⟩
-    let : IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) 1 (CoordinateSpace n)
-        (TangentSpace 𝓘(ℝ, CoordinateSpace n) : M → Type _) :=
-      IsContMDiffRiemannianBundle.of_le (n := ∞) (by simp)
-    refine congrArg (TotalSpace.mk' V q.2) ?_
-    rw [(g q.1).leviCivitaConnection_def]
-    exact congrArg (u q.2 + ·) (cov.complexSmoothRoughLaplacian_apply _ hJ u q.2)
-
-end Sobolev
 
 section Powers
 
@@ -169,7 +184,7 @@ variable [CompactSpace M] [SecondCountableTopology M] [MeasurableSpace M] [Borel
 include hE hcov in
 /-- For one Riemannian metric, `P = 1 + ∇*∇` is an elliptic classical operator of order `2`, and its
 realization in `L²(E, dV)` is a strictly positive self-adjoint operator with compact resolvent. -/
-private theorem id_add_complexSmoothRoughLaplacian_isElliptic_and_isStrictlyPositive
+theorem id_add_complexSmoothRoughLaplacian_isElliptic_and_isStrictlyPositive
     [RiemannianBundle (TangentSpace 𝓘(ℝ, CoordinateSpace n) : M → Type _)]
     [IsContinuousRiemannianBundle (CoordinateSpace n)
       (TangentSpace 𝓘(ℝ, CoordinateSpace n) : M → Type _)]
@@ -285,8 +300,9 @@ theorem exists_continuous_negPow_posPow_id_add_complexSmoothRoughLaplacian (s : 
         ((g 0).contMDiff q.2) (hg q))
       (fun p ↦ (g 0).relativeVolumeDensity_pos (g p))
       (fun p ↦ (g 0).riemannianVolume_eq_withDensity_relativeVolumeDensity (g p))
-      (cov.continuous_sectionChartSobolevExtension_id_add_complexSmoothRoughLaplacian hJ he ψ t ρ
-        hρ b hψ hρψ hg) s r
+      ((isSmoothConnectionFamily_const cov
+        ).continuous_sectionChartSobolevExtension_id_add_complexSmoothRoughLaplacian (fun _ ↦ hJ) hg
+        he ψ t ρ hρ b hψ hρψ) s r
   exact ⟨L, fun p ↦ ⟨(H p).2.1, (H p).2.2.1, hL p, fun u ↦ ⟨_, hL' p u⟩⟩, hLc, hLc'⟩
 
 end Powers
