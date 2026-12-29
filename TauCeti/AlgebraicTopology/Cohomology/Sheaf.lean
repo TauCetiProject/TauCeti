@@ -681,7 +681,8 @@ theorem topOpenToGlobalSingularCochainPlusComplex_surjective (n : ℕ) :
 
 instance topOpenToGlobalSingularCochainPlusComplex_epi_f (n : ℕ) :
     Epi ((X.topOpenToGlobalSingularCochainPlusComplex R k M).f n) :=
-  (ModuleCat.epi_iff_surjective _).2 (X.topOpenToGlobalSingularCochainPlusComplex_surjective R k M n)
+  (ModuleCat.epi_iff_surjective _).2
+    (X.topOpenToGlobalSingularCochainPlusComplex_surjective R k M n)
 
 end PlusComparison
 end TopCat
