@@ -13,11 +13,11 @@ public import Mathlib.GroupTheory.Perm.DomMulAct
 public import TauCeti.Algebra.GroupAction.OrbitRelQuotient.Meeting
 public import TauCeti.Order.Partition.Fibre
 import Mathlib.Data.Sym.Card
-import TauCeti.Algebra.GroupAction.OrbitRelQuotient
 import TauCeti.Algebra.GroupAction.Prod
 import TauCeti.Combinatorics.Enumerative.ExponentialFormula.SetPartitions
 import TauCeti.Combinatorics.Enumerative.Partition.Basic
 import TauCeti.Data.Fintype.Fiber.Basic
+import TauCeti.Data.Setoid.Basic
 import TauCeti.Data.Sym.Card
 import TauCeti.GroupTheory.Perm.Basic
 import TauCeti.GroupTheory.Perm.FiberSubgroup
@@ -136,14 +136,12 @@ permutations of `N` on the maps `N → X` with the multisets of `#N` elements of
 theorem exists_equiv_orbits_source :
     ∃ e : orbitRel.Quotient (Equiv.Perm N)ᵈᵐᵃ (N → X) ≃ Sym X (Fintype.card N),
       ∀ f : N → X, (e (Quotient.mk _ f) : Multiset X) = univ.val.map f := by
-  obtain ⟨e, he⟩ := MulAction.exists_equiv_orbitRelQuotient (G := (Equiv.Perm N)ᵈᵐᵃ)
-    (f := fun f : N → X => (Sym.mk (univ.val.map f) (by simp) : Sym X (Fintype.card N)))
-    (fun f g => by
-      rw [orbitRel_domMulAct_iff_map_univ_eq, Sym.ext_iff, Sym.coe_mk, Sym.coe_mk])
-    fun s => by
-      obtain ⟨f, hf⟩ := Multiset.exists_map_univ_eq (X := N) (s : Multiset X) s.card_coe
-      exact ⟨f, Sym.ext ((Sym.coe_mk _ _).trans hf)⟩
-  exact ⟨e, fun f => by rw [he, Sym.coe_mk]⟩
+  refine ⟨Setoid.surjectiveKerEqEquiv _
+    ⟨fun f => Sym.mk (univ.val.map f) (by simp), fun s => ?_, Setoid.ext fun f g => ?_⟩,
+    fun f => by rw [Setoid.surjectiveKerEqEquiv_apply_mk, Sym.coe_mk]⟩
+  · obtain ⟨f, hf⟩ := Multiset.exists_map_univ_eq (X := N) (s : Multiset X) s.card_coe
+    exact ⟨f, Sym.ext ((Sym.coe_mk _ _).trans hf)⟩
+  · rw [Setoid.ker_def, orbitRel_domMulAct_iff_map_univ_eq, Sym.ext_iff, Sym.coe_mk, Sym.coe_mk]
 
 variable {N X} [Fintype X]
 
@@ -198,14 +196,13 @@ theorem exists_equiv_orbits_target :
     ∃ e : orbitRel.Quotient (Equiv.Perm X) (N → X) ≃
         {P : Finpartition (univ : Finset N) // #P.parts ≤ Fintype.card X},
       ∀ f : N → X, (e (Quotient.mk _ f)).val = fibrePartition f := by
-  obtain ⟨e, he⟩ := MulAction.exists_equiv_orbitRelQuotient (G := Equiv.Perm X)
-    (f := fun f : N → X => (⟨fibrePartition f, card_parts_fibrePartition_le f⟩ :
-      {P : Finpartition (univ : Finset N) // #P.parts ≤ Fintype.card X}))
-    (fun f g => by rw [orbitRel_perm_iff_fibrePartition_eq, Subtype.ext_iff])
-    fun ⟨P, hP⟩ => by
-      obtain ⟨f, hf⟩ := exists_fibrePartition_eq_iff.2 hP
-      exact ⟨f, Subtype.ext hf⟩
-  exact ⟨e, fun f => by rw [he]⟩
+  refine ⟨Setoid.surjectiveKerEqEquiv _
+    ⟨fun f => ⟨fibrePartition f, card_parts_fibrePartition_le f⟩, fun ⟨P, hP⟩ => ?_,
+      Setoid.ext fun f g => ?_⟩,
+    fun f => by rw [Setoid.surjectiveKerEqEquiv_apply_mk]⟩
+  · obtain ⟨f, hf⟩ := exists_fibrePartition_eq_iff.2 hP
+    exact ⟨f, Subtype.ext hf⟩
+  · rw [Setoid.ker_def, orbitRel_perm_iff_fibrePartition_eq, Subtype.ext_iff]
 
 omit [DecidableEq N] [DecidableEq X] in
 /-- **The twelvefold way, target relabelled** (Stanley, §1.9, entries 7, 8 and 9): up to
@@ -260,17 +257,6 @@ theorem orbitRel_relabel_iff_fibreSizes_eq {f g : N → X} :
     orbitRel_perm_iff_fibrePartition_eq.2 (fibrePartition_eq_iff.2 fun a b => ?_)⟩
   rw [← Setoid.ker_def (f := g), ← hσ, Setoid.comap_rel, Setoid.ker_def, comp_apply, comp_apply]
 
-/-- The fibre sizes of a map out of `N`, as a partition of `#N`. -/
-private def fibreSizesPartition (f : N → X) : (Fintype.card N).Partition where
-  parts := fibreSizes f
-  parts_pos := pos_of_mem_fibreSizes
-  parts_sum := sum_fibreSizes f
-
-/-- The parts of `fibreSizesPartition f` are the fibre sizes of `f`. -/
-private theorem parts_fibreSizesPartition (f : N → X) :
-    (fibreSizesPartition f).parts = fibreSizes f :=
-  rfl
-
 variable (N X)
 
 /-- **Both relabelled**: sending a map to its fibre sizes identifies the orbits of the relabelling
@@ -279,18 +265,16 @@ theorem exists_equiv_orbits_both :
     ∃ e : orbitRel.Quotient ((Equiv.Perm N)ᵈᵐᵃ × Equiv.Perm X) (N → X) ≃
         {p : (Fintype.card N).Partition // p.parts.card ≤ Fintype.card X},
       ∀ f : N → X, (e (Quotient.mk _ f)).val.parts = fibreSizes f := by
-  obtain ⟨e, he⟩ := MulAction.exists_equiv_orbitRelQuotient (G := (Equiv.Perm N)ᵈᵐᵃ × Equiv.Perm X)
-    (f := fun f : N → X => (⟨fibreSizesPartition f, by
-      rw [parts_fibreSizesPartition]; exact card_fibreSizes_le f⟩ :
-      {p : (Fintype.card N).Partition // p.parts.card ≤ Fintype.card X}))
-    (fun f g => by
-      rw [orbitRel_relabel_iff_fibreSizes_eq, Subtype.ext_iff, Nat.Partition.ext_iff,
-        parts_fibreSizesPartition, parts_fibreSizesPartition])
-    fun ⟨μ, hμ⟩ => by
-      obtain ⟨f, hf⟩ := exists_fibreSizes_eq_iff.2
-        ⟨fun h => (μ.parts_pos h).ne rfl, μ.parts_sum, hμ⟩
-      exact ⟨f, Subtype.ext (Nat.Partition.ext ((parts_fibreSizesPartition f).trans hf))⟩
-  exact ⟨e, fun f => by rw [he, parts_fibreSizesPartition]⟩
+  refine ⟨Setoid.surjectiveKerEqEquiv _
+    ⟨fun f => ⟨fibreSizesPartition f, by
+        rw [fibreSizesPartition_parts]; exact card_fibreSizes_le f⟩, fun ⟨μ, hμ⟩ => ?_,
+      Setoid.ext fun f g => ?_⟩,
+    fun f => by rw [Setoid.surjectiveKerEqEquiv_apply_mk, fibreSizesPartition_parts]⟩
+  · obtain ⟨f, hf⟩ := exists_fibreSizes_eq_iff.2
+      ⟨fun h => (μ.parts_pos h).ne rfl, μ.parts_sum, hμ⟩
+    exact ⟨f, Subtype.ext (Nat.Partition.ext ((fibreSizesPartition_parts f).trans hf))⟩
+  · rw [Setoid.ker_def, orbitRel_relabel_iff_fibreSizes_eq, Subtype.ext_iff,
+      Nat.Partition.ext_iff, fibreSizesPartition_parts, fibreSizesPartition_parts]
 
 omit [DecidableEq X] in
 /-- **The twelvefold way, both relabelled** (Stanley, §1.9, entries 10, 11 and 12): up to

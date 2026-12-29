@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Combinatorics.Enumerative.Partition.Basic
 public import Mathlib.Data.Set.Card
 public import TauCeti.Order.Partition.Finpartition
 public import TauCeti.Order.Partition.Setoid
@@ -35,6 +36,7 @@ the number of blocks, which reduces the count of such maps to a count of set par
 
 * `TauCeti.fibrePartition`: the partition of the source of a map into its nonempty fibres.
 * `TauCeti.fibreSizes`: the multiset of the sizes of the nonempty fibres of a map.
+* `TauCeti.fibreSizesPartition`: the fibre sizes of a map out of `α`, as a partition of `#α`.
 * `Finpartition.labelMap`: the map sending each point to the label of its block.
 * `Finpartition.labelledEquivMap`: injectively labelled partitions correspond to maps.
 * `Finpartition.labelledEquivFibreSizes`: the same with prescribed block sizes and fibre sizes.
@@ -218,6 +220,17 @@ theorem sum_fibreSizes (f : α → ι) : (fibreSizes f).sum = Fintype.card α :=
   classical
   rw [← map_card_parts_fibrePartition, ← card_univ, ← (fibrePartition f).sum_card_parts,
     sum_map_val]
+
+/-- The fibre sizes of a map out of `α`, as a partition of the integer `#α`. -/
+def fibreSizesPartition (f : α → ι) : (Fintype.card α).Partition where
+  parts := fibreSizes f
+  parts_pos := pos_of_mem_fibreSizes
+  parts_sum := sum_fibreSizes f
+
+/-- The parts of `fibreSizesPartition f` are the fibre sizes of `f`. -/
+@[simp]
+theorem fibreSizesPartition_parts (f : α → ι) : (fibreSizesPartition f).parts = fibreSizes f := by
+  rw [fibreSizesPartition]
 
 /-- A map has as many nonempty fibres as it has values. -/
 @[simp]

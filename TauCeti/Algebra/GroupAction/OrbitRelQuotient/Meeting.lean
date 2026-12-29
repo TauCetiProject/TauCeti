@@ -21,7 +21,7 @@ The count is usually computed by identifying the orbits with a concrete type `β
 `e : orbitRel.Quotient G T ≃ β` reads `P` as a predicate `Q` on `β`, then `orbitsMeeting G P` is
 the number of elements of `β` satisfying `Q` (`TauCeti.orbitsMeeting_eq_natCard_of_equiv`). Such an
 identification comes from any surjection `φ : T → β` that takes equal values exactly on the points
-of one orbit (`TauCeti.MulAction.exists_equiv_orbitRelQuotient`).
+of one orbit (`Setoid.surjectiveKerEqEquiv`).
 
 ## Main declarations
 
