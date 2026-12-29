@@ -12,8 +12,8 @@ import TauCeti.Geometry.Symplectic.Floer.Manifold.Germ
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Regularity
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.End.Levels
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Output
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.LoopLimit
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.MovingEnds
-import TauCeti.Geometry.Symplectic.Floer.Tameness
 
 /-!
 # Floer pairs of pants with a recentred output end
@@ -53,9 +53,11 @@ In the namespace `TauCeti.SmoothTwoForm.IsRecenteredFloerPairOfPants`:
 * `congr`: only the values of the map on `S` matter.
 * `contMDiffOn`: the solutions are smooth, for smooth `K` and `J`.
 * `setIntegral_floerEnergyDensity_nonneg`: the energy is nonnegative, for tame `J`.
-* `mem_periodicSolutions`: the asymptotic loops are orbits.
+* `mem_periodicSolutions_input` and `mem_periodicSolutions_output`: the asymptotic loops are orbits.
 * `hasLoopLimit_input` and `hasLoopLimit_output`: the loops of the solution converge to them in
   `C¹`.
+
+The statements about one end only assume that `K` and `J` are cylindrical on that end.
 
 ## References
 
@@ -163,8 +165,7 @@ theorem setIntegral_floerEnergyDensity_nonneg (hu : IsRecenteredFloerPairOfPants
     0 ≤ ∫ z in thricePuncturedSphereReal, ω.floerEnergyDensity
       (fun z x ↦ K (equivRealProdCLM.symm z) x 1)
       (fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I) u z :=
-  setIntegral_nonneg isOpen_thricePuncturedSphereReal.measurableSet fun z hz ↦
-    floerEnergyDensity_nonneg hω (hJt z hz _) (hu.isComplexLinearMap z hz)
+  hω.setIntegral_floerEnergyDensity_nonneg_of_floer hJt hu.isComplexLinearMap
 
 variable [FiniteDimensional ℝ E] [I.Boundaryless]
 
@@ -177,10 +178,7 @@ theorem contMDiffOn (hu : IsRecenteredFloerPairOfPants ω c K J x u) (hω : ω.I
     (hJ : ∀ α, ContDiffOn ℝ (⊤ : ℕ∞) (almostComplexInChartAt I α J)
       (thricePuncturedSphereReal ×ˢ (extChartAt I α).target)) :
     ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) u thricePuncturedSphereReal :=
-  have hX (v : ℂ) (α : M) := hω.contDiffOn_hamiltonianVectorFieldInChartAt (n := ⊤)
-    (fun z hz x ↦ hK z hz x v) α
-  ω.contMDiffOn_of_isComplexLinearMap_perturbedMFDeriv isOpen_thricePuncturedSphereReal hJ
-    (hX 1) (hX Complex.I) hu.contMDiffOn_one hu.isComplexLinearMap
+  hω.contMDiffOn_thricePuncturedSphereReal_of_floer hK hJ hu.contMDiffOn_one hu.isComplexLinearMap
 
 /-! ### Convergence to the orbits -/
 
@@ -209,33 +207,13 @@ private theorem mem_periodicSolutions_and_hasLoopLimit_of_floer (hω : ω.IsNond
       HasLoopLimit I (fun z ↦ w (z.1, q.endSign * z.2)) y := by
   have hH' := contMDiff_uncurry_positiveEndHamiltonian (hHs.of_le (m := 3) (by simp))
   have hHp := periodic_positiveEndHamiltonian hH
-  have hy : y ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H q t)) 1 := by
-    simpa only [endSign_mul_endSign_mul] using mem_periodicSolutions_comp_endSign_mul
-      (hω.mem_periodicSolutions_of_floer_of_tendsto_atTop hH' hHp hJ hJt hJp hw hwp hwf hwE hlim)
-  -- The loops are those of `w ∘ L`, for the linear map `L` multiplying the time by the sign.
-  let L : ℝ × ℝ →L[ℝ] ℝ × ℝ :=
-    (ContinuousLinearMap.fst ℝ ℝ ℝ).prod (q.endSign • ContinuousLinearMap.snd ℝ ℝ ℝ)
-  have hwL : (fun z : ℝ × ℝ ↦ w (z.1, q.endSign * z.2)) = w ∘ L := rfl
-  rw [hwL]
-  have hw₁ : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 w (Ioi a ×ˢ univ) := hw.of_le (by simp)
-  refine ⟨hy, .of_mem_periodicSolutions (hω.contMDiff_hamiltonianVectorField_uncurry le_rfl hHs) hy
-    (a := a) (hw₁.comp L.contDiff.contMDiff.contMDiffOn fun z hz ↦ ⟨hz, mem_univ _⟩) fun t ↦ ?_⟩
-  have hmap : Tendsto L (atTop ×ˢ 𝓝 t) (atTop ×ˢ 𝓝 (q.endSign * t)) :=
-    tendsto_id.prodMap ((continuous_const_mul q.endSign).tendsto t)
-  have h := (hω.tendsto_tangentBundle_mfderiv_atTop_of_floer hH' hHp hJ hJt hJp hw hwp hwf hwE
-    hlim (q.endSign * t) (0, q.endSign)).comp hmap
-  simp only [hamiltonianVectorField_positiveEndHamiltonian_endSign_mul, smul_smul, endSign_mul_self,
-    one_smul] at h
-  rw [endSign_mul_endSign_mul] at h
-  refine h.congr' ?_
-  filter_upwards [(eventually_gt_atTop a).prod_inl (𝓝 t)] with z hz
-  have hd : MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I w (L z) :=
-    (hw₁.contMDiffAt ((isOpen_Ioi.prod isOpen_univ).mem_nhds
-      (show L z ∈ Ioi a ×ˢ univ from ⟨hz, mem_univ _⟩))).mdifferentiableAt one_ne_zero
-  have hL : L (0, 1) = (0, q.endSign) := by simp [L]
-  rw [mfderiv_comp z hd L.differentiableAt.mdifferentiableAt, L.mfderiv_eq, ← hL]
-  -- Both sides are the derivative of `w` at `L z` applied to `L (0, 1)`.
-  rfl
+  have hx := hω.mem_periodicSolutions_of_floer_of_tendsto_atTop hH' hHp hJ hJt hJp hw hwp hwf hwE
+    hlim
+  constructor
+  · simpa only [endSign_mul_endSign_mul] using mem_periodicSolutions_comp_endSign_mul hx
+  · simpa only [endSign_mul_endSign_mul] using hω.hasLoopLimit_endSign_mul hHs hx
+      (hw.of_le (by simp)) (hω.tendsto_tangentBundle_mfderiv_atTop_of_floer hH' hHp hJ hJt hJp hw
+        hwp hwf hwE hlim)
 
 /-- The orbit and the `C¹` convergence at one end `q`, whose end chart is translated by `b`. The
 input ends have `b = 0` and the output end has `b = c`. -/
@@ -304,81 +282,111 @@ private theorem mem_periodicSolutions_and_hasLoopLimit_of_end
     (fun α ↦ (hJqs α).of_le (by simp)) hJqt hJqp hw hwp hwf hwE hwlim
 
 variable {H : Puncture → ℝ → M → ℝ} {T₀ T₁ : ℝ}
-  {Jq : Puncture → ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
-  (hu : IsRecenteredFloerPairOfPants ω c K J x u) (hω : ω.IsNondegenerate) (hc : |c| ≤ 1)
+  {Jq : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+  (hu : IsRecenteredFloerPairOfPants ω c K J x u) (hω : ω.IsNondegenerate)
   (hK : ∀ z ∈ thricePuncturedSphereReal, ∀ (x : M) (v : ℂ),
     ContMDiffAt (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) (⊤ : ℕ∞)
       (uncurry fun z x ↦ K (equivRealProdCLM.symm z) x v) (z, x))
-  (hKH : ∀ q ≠ .inf, ∀ w x, T₀ ≤ q.endSign * (q.endCoord w).re →
-    K w x = H q (q.endCoord w).im x • q.endAngularForm w)
-  (hKH' : ∀ w x, T₀ ≤ -(Puncture.inf.endCoord w).re →
-    K (w + c) x = H .inf (Puncture.inf.endCoord w).im x • Puncture.inf.endAngularForm w)
-  (hH : ∀ q, Periodic (H q) 1)
-  (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) (⊤ : ℕ∞) (uncurry (H q)))
   (hJ : ∀ α, ContDiffOn ℝ (⊤ : ℕ∞) (almostComplexInChartAt I α J)
     (thricePuncturedSphereReal ×ˢ (extChartAt I α).target))
   (hJt : ∀ z ∈ thricePuncturedSphereReal, ∀ x, (hω.symplecticFormAt x).Tames (J z x))
-  (hJe : ∀ q ≠ .inf, ∀ s t x, T₁ ≤ s → J (positiveEndChart q (s, t)) x = Jq q t x)
-  (hJe' : ∀ s t x, T₁ ≤ s → J (positiveEndChart .inf (s, t) + (c, 0)) x = Jq .inf t x)
 
-include hu hω hc hK hKH hKH' hH hHs hJ hJt hJe hJe'
+include hu hω hK hJ hJt
 
-/-- The orbits and the `C¹` convergence at all three ends, where the end chart of the output is
-translated by `c`. -/
-private theorem mem_periodicSolutions_and_hasLoopLimit (q : Puncture) :
+/-- The orbit and the `C¹` convergence at an input end. -/
+private theorem mem_periodicSolutions_and_hasLoopLimit_input {q : Puncture} (hq : q ≠ .inf)
+    (hKH : ∀ w x, T₀ ≤ q.endSign * (q.endCoord w).re →
+      K w x = H q (q.endCoord w).im x • q.endAngularForm w)
+    (hH : Periodic (H q) 1) (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) (⊤ : ℕ∞) (uncurry (H q)))
+    (hJe : ∀ s t x, T₁ ≤ s → J (positiveEndChart q (s, t)) x = Jq t x) :
     x q ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H q t)) 1 ∧
-      HasLoopLimit I
-        (fun z ↦ u (endChart q (q.endSign * z.1, z.2) + (if q = .inf then c else 0, 0))) (x q) := by
+      HasLoopLimit I (u ∘ endChart q) (x q) := by
   have hT : max T₀ T₁ ≤ max (max T₀ T₁) 0 := le_max_left _ _
-  rcases eq_or_ne q .inf with rfl | hq
-  · refine hu.mem_periodicSolutions_and_hasLoopLimit_of_end hω hK hJ hJt (T := max (max T₀ T₁) 0)
-      (Jq := Jq .inf) (fun w x hw ↦ ?_) (hH _) (hHs _) (fun ζ hζ ↦ ?_) (fun s t x hs ↦ ?_)
-      fun t ↦ ?_
-    · rw [endSign_inf, neg_one_mul] at hw
-      simpa using hKH' w x (((le_max_left _ _).trans hT).trans hw)
-    · simpa using positiveEndChart_inf_add_mem_thricePuncturedSphereReal hc
-        ((le_max_right _ _).trans_lt hζ)
-    · simpa using hJe' s t x (((le_max_right _ _).trans hT).trans hs)
-    · simpa [comp_def] using (hu.tendsto_output t).comp
-        (tendsto_neg_atTop_atBot.prodMk tendsto_const_nhds)
-  · have h0 : (if q = .inf then c else 0, (0 : ℝ)) = 0 := by simp [hq]
-    refine hu.mem_periodicSolutions_and_hasLoopLimit_of_end hω hK hJ hJt (T := max (max T₀ T₁) 0)
-      (Jq := Jq q) (fun w x hw ↦ ?_) (hH _) (hHs _) (fun ζ hζ ↦ ?_) (fun s t x hs ↦ ?_)
-      fun t ↦ ?_
-    · simpa [hq] using hKH q hq w x (((le_max_left _ _).trans hT).trans hw)
-    · rw [h0, add_zero]
-      exact positiveEndChart_mem_thricePuncturedSphereReal ((le_max_right _ _).trans_lt hζ)
-    · rw [h0, add_zero]
-      exact hJe q hq s t x (((le_max_right _ _).trans hT).trans hs)
-    · simp only [h0, add_zero, endSign_eq_one hq, one_mul]
-      exact (hu.tendsto_input q hq t).comp (tendsto_id.prodMk tendsto_const_nhds)
+  have h := hu.mem_periodicSolutions_and_hasLoopLimit_of_end hω hK hJ hJt (H := H) (q := q) (b := 0)
+    (T := max (max T₀ T₁) 0) (Jq := Jq)
+    (fun w x hw ↦ by simpa using hKH w x (((le_max_left _ _).trans hT).trans hw)) hH hHs
+    (fun ζ hζ ↦ by
+      simpa [Prod.mk_zero_zero] using
+        positiveEndChart_mem_thricePuncturedSphereReal ((le_max_right _ _).trans_lt hζ))
+    (fun s t x hs ↦ by
+      simpa [Prod.mk_zero_zero] using hJe s t x (((le_max_right _ _).trans hT).trans hs))
+    fun t ↦ by
+      simpa [Prod.mk_zero_zero, endSign_eq_one hq, comp_def] using
+        (hu.tendsto_input q hq t).comp (tendsto_id.prodMk tendsto_const_nhds)
+  simpa only [Prod.mk_zero_zero, add_zero, endSign_eq_one hq, one_mul, Prod.mk.eta,
+    comp_def] using h
 
-/-- **The asymptotic loops of a recentred Floer pair of pants are orbits.** Let `u` be a Floer pair
-of pants recentred at `c`, `|c| ≤ 1`, in a closed manifold, for smooth `K` and smooth tame `J`.
-Suppose that beyond some height `K` is `H_q(t) dt` and `J` is `J_q(t)` on the input ends and on the
-output end recentred at `c`, for smooth one-periodic Hamiltonians `H_q`. Then the asymptotic loop
-`x_q` of every end is a one-periodic orbit of `H_q`. -/
-theorem mem_periodicSolutions (q : Puncture) :
+/-- The orbit and the `C¹` convergence at the output end, whose end chart is translated by `c`. -/
+private theorem mem_periodicSolutions_and_hasLoopLimit_output (hc : |c| ≤ 1)
+    (hKH' : ∀ w x, T₀ ≤ -(Puncture.inf.endCoord w).re →
+      K (w + c) x = H .inf (Puncture.inf.endCoord w).im x • Puncture.inf.endAngularForm w)
+    (hH : Periodic (H .inf) 1)
+    (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) (⊤ : ℕ∞) (uncurry (H .inf)))
+    (hJe' : ∀ s t x, T₁ ≤ s → J (positiveEndChart .inf (s, t) + (c, 0)) x = Jq t x) :
+    x .inf ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H .inf t)) 1 ∧
+      HasLoopLimit I (fun z ↦ u (endChart .inf (-z.1, z.2) + (c, 0))) (x .inf) := by
+  have hT : max T₀ T₁ ≤ max (max T₀ T₁) 0 := le_max_left _ _
+  simpa using hu.mem_periodicSolutions_and_hasLoopLimit_of_end hω hK hJ hJt (H := H) (q := .inf)
+    (b := c) (T := max (max T₀ T₁) 0) (Jq := Jq)
+    (fun w x hw ↦ hKH' w x <| by
+      simpa using ((le_max_left _ _).trans hT).trans hw) hH hHs
+    (fun ζ hζ ↦ positiveEndChart_inf_add_mem_thricePuncturedSphereReal hc
+      ((le_max_right _ _).trans_lt hζ))
+    (fun s t x hs ↦ hJe' s t x (((le_max_right _ _).trans hT).trans hs))
+    fun t ↦ by
+      simpa [comp_def] using (hu.tendsto_output t).comp
+        (tendsto_neg_atTop_atBot.prodMk tendsto_const_nhds)
+
+/-- **The asymptotic loops of a recentred Floer pair of pants at the inputs are orbits.** Let `u` be
+a Floer pair of pants recentred at `c` in a closed manifold, for smooth `K` and smooth tame `J`, and
+let `q` be an input end. Suppose that beyond some height of the end `q` the perturbation `K` is
+`H_q(t) dt`, for a smooth one-periodic Hamiltonian `H_q`, and `J` does not depend on the height.
+Then `x_q` is a one-periodic orbit of `H_q`. Nothing is assumed on the other ends. -/
+theorem mem_periodicSolutions_input {q : Puncture} (hq : q ≠ .inf)
+    (hKH : ∀ w x, T₀ ≤ q.endSign * (q.endCoord w).re →
+      K w x = H q (q.endCoord w).im x • q.endAngularForm w)
+    (hH : Periodic (H q) 1) (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) (⊤ : ℕ∞) (uncurry (H q)))
+    (hJe : ∀ s t x, T₁ ≤ s → J (positiveEndChart q (s, t)) x = Jq t x) :
     x q ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H q t)) 1 :=
-  (hu.mem_periodicSolutions_and_hasLoopLimit hω hc hK hKH hKH' hH hHs hJ hJt hJe hJe' q).1
+  (hu.mem_periodicSolutions_and_hasLoopLimit_input hω hK hJ hJt hq hKH hH hHs hJe).1
+
+/-- **The asymptotic loop of a recentred Floer pair of pants at the output is an orbit.** Let `u` be
+a Floer pair of pants recentred at `c`, `|c| ≤ 1`, in a closed manifold, for smooth `K` and smooth
+tame `J`. Suppose that beyond some height of the output end recentred at `c` the perturbation `K` is
+`H_∞(t) dt`, for a smooth one-periodic Hamiltonian `H_∞`, and `J` does not depend on the height.
+Then `x_∞` is a one-periodic orbit of `H_∞`. Nothing is assumed on the input ends. -/
+theorem mem_periodicSolutions_output (hc : |c| ≤ 1)
+    (hKH' : ∀ w x, T₀ ≤ -(Puncture.inf.endCoord w).re →
+      K (w + c) x = H .inf (Puncture.inf.endCoord w).im x • Puncture.inf.endAngularForm w)
+    (hH : Periodic (H .inf) 1)
+    (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) (⊤ : ℕ∞) (uncurry (H .inf)))
+    (hJe' : ∀ s t x, T₁ ≤ s → J (positiveEndChart .inf (s, t) + (c, 0)) x = Jq t x) :
+    x .inf ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H .inf t)) 1 :=
+  (hu.mem_periodicSolutions_and_hasLoopLimit_output hω hK hJ hJt hc hKH' hH hHs hJe').1
 
 /-- **The loops of a recentred Floer pair of pants converge in `C¹` along the input ends.** In the
-setting of `mem_periodicSolutions`, the loops along an input end converge to the asymptotic orbit
-together with their velocities. -/
-theorem hasLoopLimit_input {q : Puncture} (hq : q ≠ .inf) :
-    HasLoopLimit I (u ∘ endChart q) (x q) := by
-  have h := (hu.mem_periodicSolutions_and_hasLoopLimit hω hc hK hKH hKH' hH hHs hJ hJt hJe hJe' q).2
-  simpa only [hq, ite_false, Prod.mk_zero_zero, add_zero, endSign_eq_one hq, one_mul,
-    Prod.mk.eta, comp_def] using h
+setting of `mem_periodicSolutions_input`, the loops along the input end `q` converge to the
+asymptotic orbit together with their velocities. -/
+theorem hasLoopLimit_input {q : Puncture} (hq : q ≠ .inf)
+    (hKH : ∀ w x, T₀ ≤ q.endSign * (q.endCoord w).re →
+      K w x = H q (q.endCoord w).im x • q.endAngularForm w)
+    (hH : Periodic (H q) 1) (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) (⊤ : ℕ∞) (uncurry (H q)))
+    (hJe : ∀ s t x, T₁ ≤ s → J (positiveEndChart q (s, t)) x = Jq t x) :
+    HasLoopLimit I (u ∘ endChart q) (x q) :=
+  (hu.mem_periodicSolutions_and_hasLoopLimit_input hω hK hJ hJt hq hKH hH hHs hJe).2
 
 /-- **The loops of a recentred Floer pair of pants converge in `C¹` along the output end.** In the
-setting of `mem_periodicSolutions`, the loops along the output end recentred at `c`, read with the
-height growing towards the puncture, converge to the asymptotic orbit together with their
+setting of `mem_periodicSolutions_output`, the loops along the output end recentred at `c`, read
+with the height growing towards the puncture, converge to the asymptotic orbit together with their
 velocities. -/
-theorem hasLoopLimit_output :
-    HasLoopLimit I (fun z ↦ u (endChart .inf (-z.1, z.2) + (c, 0))) (x .inf) := by
-  simpa using
-    (hu.mem_periodicSolutions_and_hasLoopLimit hω hc hK hKH hKH' hH hHs hJ hJt hJe hJe' .inf).2
+theorem hasLoopLimit_output (hc : |c| ≤ 1)
+    (hKH' : ∀ w x, T₀ ≤ -(Puncture.inf.endCoord w).re →
+      K (w + c) x = H .inf (Puncture.inf.endCoord w).im x • Puncture.inf.endAngularForm w)
+    (hH : Periodic (H .inf) 1)
+    (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) (⊤ : ℕ∞) (uncurry (H .inf)))
+    (hJe' : ∀ s t x, T₁ ≤ s → J (positiveEndChart .inf (s, t) + (c, 0)) x = Jq t x) :
+    HasLoopLimit I (fun z ↦ u (endChart .inf (-z.1, z.2) + (c, 0))) (x .inf) :=
+  (hu.mem_periodicSolutions_and_hasLoopLimit_output hω hK hJ hJt hc hKH' hH hHs hJe').2
 
 end Ends
 

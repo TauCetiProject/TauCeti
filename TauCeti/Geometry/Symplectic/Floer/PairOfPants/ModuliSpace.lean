@@ -79,6 +79,9 @@ In the namespace `TauCeti.SmoothTwoForm`:
 
 * `IsFloerPairOfPants.congr` and `mem_floerPairOfPantsSpace_iff_of_forall_apply_eq`: only the values
   on `S` matter, so membership in the moduli space can be tested on any extension of the map.
+* `IsNondegenerate.contMDiffOn_thricePuncturedSphereReal_of_floer` and
+  `IsNondegenerate.setIntegral_floerEnergyDensity_nonneg_of_floer`: solutions of the Floer equation
+  on `S` are smooth and have nonnegative energy, whatever their ends.
 * `IsFloerPairOfPants.mem_periodicSolutions`, `IsFloerPairOfPants.tendsto_tangentBundle_mfderiv`
   and `IsFloerPairOfPants.tendsto_curveVelocity_fst`: the asymptotic loops are orbits, and the
   convergence to them holds in `C¹`, in every closed manifold.
@@ -199,7 +202,40 @@ theorem IsFloerPairOfPants.restrict_mem (hu : IsFloerPairOfPants ω K J x u) :
       C(thricePuncturedSphereReal, M)) ∈ floerPairOfPantsSpace ω K J x :=
   ⟨u, hu, fun _ ↦ rfl⟩
 
+/-- The energy over `S` of a solution of the Floer equation is nonnegative, for almost complex
+structures tamed by `ω`. No condition on the ends is needed. -/
+theorem IsNondegenerate.setIntegral_floerEnergyDensity_nonneg_of_floer (hω : ω.IsNondegenerate)
+    (hJt : ∀ z ∈ thricePuncturedSphereReal, ∀ x, (hω.symplecticFormAt x).Tames (J z x))
+    (hfl : ∀ z ∈ thricePuncturedSphereReal,
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u z))
+        (ω.perturbedMFDeriv (fun z x ↦ K (equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I) u z).toLinearMap) :
+    0 ≤ ∫ z in thricePuncturedSphereReal, ω.floerEnergyDensity
+      (fun z x ↦ K (equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I) u z :=
+  setIntegral_nonneg isOpen_thricePuncturedSphereReal.measurableSet fun z hz ↦
+    floerEnergyDensity_nonneg hω (hJt z hz _) (hfl z hz)
+
 variable [FiniteDimensional ℝ E] [I.Boundaryless]
+
+/-- **`C¹` solutions of the Floer equation on `S` are smooth**, for smooth `K` and `J`, by elliptic
+regularity. No condition on the ends is needed. -/
+theorem IsNondegenerate.contMDiffOn_thricePuncturedSphereReal_of_floer (hω : ω.IsNondegenerate)
+    (hK : ∀ z ∈ thricePuncturedSphereReal, ∀ (x : M) (v : ℂ),
+      ContMDiffAt (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) (⊤ : ℕ∞)
+        (uncurry fun z x ↦ K (equivRealProdCLM.symm z) x v) (z, x))
+    (hJ : ∀ α, ContDiffOn ℝ (⊤ : ℕ∞) (almostComplexInChartAt I α J)
+      (thricePuncturedSphereReal ×ˢ (extChartAt I α).target))
+    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u thricePuncturedSphereReal)
+    (hfl : ∀ z ∈ thricePuncturedSphereReal,
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u z))
+        (ω.perturbedMFDeriv (fun z x ↦ K (equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I) u z).toLinearMap) :
+    ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) u thricePuncturedSphereReal :=
+  have hX (v : ℂ) (α : M) := hω.contDiffOn_hamiltonianVectorFieldInChartAt (n := ⊤)
+    (fun z hz x ↦ hK z hz x v) α
+  ω.contMDiffOn_of_isComplexLinearMap_perturbedMFDeriv isOpen_thricePuncturedSphereReal hJ
+    (hX 1) (hX Complex.I) hu hfl
 
 /-- **Floer pairs of pants are smooth** on `S`, for smooth `K` and `J`, by elliptic regularity. -/
 theorem IsFloerPairOfPants.contMDiffOn (hω : ω.IsNondegenerate)
@@ -210,10 +246,7 @@ theorem IsFloerPairOfPants.contMDiffOn (hω : ω.IsNondegenerate)
       (thricePuncturedSphereReal ×ˢ (extChartAt I α).target))
     (hu : IsFloerPairOfPants ω K J x u) :
     ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) u thricePuncturedSphereReal :=
-  have hX (v : ℂ) (α : M) := hω.contDiffOn_hamiltonianVectorFieldInChartAt (n := ⊤)
-    (fun z hz x ↦ hK z hz x v) α
-  ω.contMDiffOn_of_isComplexLinearMap_perturbedMFDeriv isOpen_thricePuncturedSphereReal hJ
-    (hX 1) (hX Complex.I) hu.contMDiffOn_one hu.isComplexLinearMap
+  hω.contMDiffOn_thricePuncturedSphereReal_of_floer hK hJ hu.contMDiffOn_one hu.isComplexLinearMap
 
 section Closed
 
@@ -401,10 +434,7 @@ theorem IsFloerPairOfPants.setIntegral_floerEnergyDensity_nonneg
     0 ≤ ∫ z in thricePuncturedSphereReal, ω.floerEnergyDensity
       (fun z x ↦ K (equivRealProdCLM.symm z) x 1)
       (fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I) u z :=
-  (hω.floerEnergyDensity_nonneg_and_nonneg_and_lintegral_le
-    isOpen_thricePuncturedSphereReal.measurableSet (K := fun _ ↦ K)
-    (J := fun _ ↦ J) (u := fun _ ↦ u) (fun _ ↦ hJt) (fun _ ↦ hu.isComplexLinearMap)
-    (fun _ ↦ hu.integrableOn) fun _ ↦ le_rfl).2.1
+  hω.setIntegral_floerEnergyDensity_nonneg_of_floer hJt hu.isComplexLinearMap
 
 section Ends
 
@@ -703,10 +733,7 @@ theorem exists_isFloerPairOfPants
   obtain ⟨N, e, he, hemb, hde⟩ := exists_embedding_euclidean_of_compact (I := I) (M := M)
   have he₁ : ContMDiff I 𝓘(ℝ, EuclideanSpace ℝ (Fin N)) 1 e := he.of_le (by simp)
   obtain ⟨hJq, hJqt, hJqp⟩ := hω.contDiffOn_and_tames_and_periodic_of_positiveEndChart hJ hJt hJe
-  have hX (v : ℂ) (α : M) := hω.contDiffOn_hamiltonianVectorFieldInChartAt (n := ⊤)
-    (fun z hz x ↦ hK z hz x v) α
-  have hsm := ω.contMDiffOn_of_isComplexLinearMap_perturbedMFDeriv isOpen_thricePuncturedSphereReal
-    hJ (hX 1) (hX Complex.I) hu hfl
+  have hsm := hω.contMDiffOn_thricePuncturedSphereReal_of_floer hK hJ hu hfl
   have hKH (q : Puncture) (w : ℂ) (x : M) (hw : max T₀ 2 ≤ q.endSign * (q.endCoord w).re) :=
     hKH q w x ((le_max_left _ _).trans hw)
   have hend (q : Puncture) : ∃ y ∈ periodicSolutions

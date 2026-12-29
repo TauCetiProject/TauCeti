@@ -42,10 +42,10 @@ compactness and gluing are needed only below one fixed energy.
 
 In the namespace `TauCeti.SmoothTwoForm`:
 
-* `exists_forall_abs_setIntegral_floerEnergyDensity_add_hamiltonianCurvature_sub_index_le`:
+* `exists_forall_abs_setIntegral_floerEnergyDensity_add_curvature_sub_div_two_mul_index_le`:
   the uniform estimate for recentred output ends.
-* `exists_forall_abs_setIntegral_floerEnergyDensity_exchangePerturbation_add_sub_index_le`: the
-  uniform estimate along the input-exchange family.
+* `exists_forall_abs_setIntegral_floerEnergyDensity_exchangePerturbation_sub_div_two_mul_index_le`:
+  the uniform estimate along the input-exchange family.
 * `exists_forall_setIntegral_floerEnergyDensity_exchangePerturbation_add_le_of_index_le`: the energy
   ceiling along the input-exchange family.
 * `exists_forall_le_index_of_exchangePerturbation_add`: the lower bound for the index.
@@ -68,64 +68,6 @@ open scoped Manifold
 namespace TauCeti.SmoothTwoForm
 
 open Floer TauCeti.ThricePuncturedSphere.Puncture
-
-/-- **The core-perturbed members of the input-exchange family are cylindrical data.** Let `δ` be a
-smooth perturbation vanishing off a subset `U` of the disc `|w| < 3` on which the signed
-longitudinal coordinate of every end is at most `1`, and let `0 ≤ c ≤ 1`. Then `K_c + δ` is smooth
-over `S`, and beyond the height `2` it is `H_q(t) dt` on the input ends and on the output end
-recentred at `c`. -/
-private theorem contMDiffAt_and_eq_smul_endAngularForm_exchangePerturbation_add
-    {E G M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace G]
-    {I : ModelWithCorners ℝ E G} [TopologicalSpace M] [ChartedSpace G M]
-    {H : Puncture → ℝ → M → ℝ} (hH : ∀ q, Periodic (H q) 1)
-    (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) (⊤ : ℕ∞) (uncurry (H q)))
-    {c : ℝ} (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1) {δs δt : ℝ × ℝ → M → ℝ}
-    (hδs : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) (⊤ : ℕ∞) (uncurry δs))
-    (hδt : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) (⊤ : ℕ∞) (uncurry δt)) {U : Set (ℝ × ℝ)}
-    (hcore : ∀ z ∈ U, ∀ q : Puncture, (positiveEndCoord q z).1 ≤ 1)
-    (hU3 : ∀ z ∈ U, ‖equivRealProdCLM.symm z‖ < 3)
-    (hs : ∀ z ∉ U, δs z = 0) (ht : ∀ z ∉ U, δt z = 0) :
-    (∀ z ∈ thricePuncturedSphereReal, ∀ (x : M) (v : ℂ),
-      ContMDiffAt (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) (⊤ : ℕ∞)
-        (uncurry fun z x ↦ (exchangePerturbation H c (equivRealProdCLM.symm z) x +
-          perturbationOfComponents δs δt (equivRealProdCLM.symm z) x) v) (z, x)) ∧
-      (∀ q ≠ .inf, ∀ w x, 2 ≤ q.endSign * (q.endCoord w).re →
-        exchangePerturbation H c w x + perturbationOfComponents δs δt w x =
-          H q (q.endCoord w).im x • q.endAngularForm w) ∧
-      ∀ w x, 2 ≤ -(Puncture.inf.endCoord w).re →
-        exchangePerturbation H c (w + c) x + perturbationOfComponents δs δt (w + c) x =
-          H .inf (Puncture.inf.endCoord w).im x • Puncture.inf.endAngularForm w := by
-  have hδ0 (w : ℂ) (hw : equivRealProdCLM w ∉ U) (y : M) :
-      perturbationOfComponents δs δt w y = 0 := by
-    ext v
-    rw [perturbationOfComponents_apply, hs _ hw, ht _ hw]
-    simp
-  refine ⟨fun z hz y v ↦ ?_, fun q hq w y hw ↦ ?_, fun w y hw ↦ ?_⟩
-  · have hKc := (contMDiffOn_uncurry_exchangePerturbation hH hHs c v (z, y) ⟨hz, mem_univ _⟩)
-      |>.contMDiffAt ((isOpen_thricePuncturedSphereReal.prod isOpen_univ).mem_nhds
-        ⟨hz, mem_univ _⟩)
-    refine (hKc.add ((contMDiffAt_const (c := v.re)).mul hδs.contMDiffAt |>.add
-      ((contMDiffAt_const (c := v.im)).mul hδt.contMDiffAt))).congr_of_eventuallyEq
-        (.of_forall fun q ↦ ?_)
-    simp [uncurry]
-  · rw [exchangePerturbation_eq_smul_endAngularForm hc₀ hc₁ hq hw, hδ0, add_zero]
-    intro hwU
-    have h := hcore _ hwU q
-    rw [fst_positiveEndCoord, ContinuousLinearEquiv.symm_apply_apply] at h
-    linarith
-  · rw [exchangePerturbation_add_eq_smul_endAngularForm hc₀ hc₁ hw, hδ0, add_zero]
-    -- The point `w + c` is off the disc `|w| < 3`, which contains `U`.
-    intro hwU
-    have h3 := hU3 _ hwU
-    rw [ContinuousLinearEquiv.symm_apply_apply] at h3
-    have hw0 : w ≠ 0 := by
-      rintro rfl
-      rw [← endCenter_inf, re_endCoord_endCenter, neg_zero] at hw
-      norm_num at hw
-    have hnorm := (lt_neg_re_endCoord_inf_iff (r := 1) hw0).1 (by linarith)
-    have hcn : ‖(c : ℂ)‖ ≤ 1 := by rwa [norm_real, Real.norm_of_nonneg hc₀]
-    linarith [norm_le_add_norm_add w (c : ℂ), Real.add_one_le_exp (2 * Real.pi * 1),
-      Real.two_le_pi]
 
 variable {E G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace G] {I : ModelWithCorners ℝ E G} [I.Boundaryless]
@@ -158,7 +100,7 @@ one-periodic Hamiltonians with finitely many contractible one-periodic orbits. T
 smooth `K` and all smooth `J` tamed by `σ` which beyond some heights are `H_q(t) dt` and `J_q(t)` on
 the input ends and on the output end recentred at `c`, and all Floer pairs of pants `u` recentred at
 `c` with contractible orbits. -/
-theorem exists_forall_abs_setIntegral_floerEnergyDensity_add_hamiltonianCurvature_sub_index_le :
+theorem exists_forall_abs_setIntegral_floerEnergyDensity_add_curvature_sub_div_two_mul_index_le :
     ∃ C : ℝ, ∀ (c : ℝ) (hc : |c| ≤ 1) (K : ℂ → M → ℂ →L[ℝ] ℝ) (T₀ T₁ : ℝ)
       (J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x))
       (Jq : Puncture → ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)),
@@ -192,7 +134,7 @@ theorem exists_forall_abs_setIntegral_floerEnergyDensity_add_hamiltonianCurvatur
   rw [hu.setIntegral_floerEnergyDensity_eq_mul_index_add_sum_augmentedAction_sub hσ hch hHs hc ha
     hmon hK hKH hKH' hH hJ hJt hJe hJe' κ, sub_add_cancel, add_sub_cancel_left]
   refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun q _ ↦ ?_)
-  rw [abs_mul, show |q.endSign| = 1 by cases q <;> simp, one_mul]
+  rw [abs_mul, abs_endSign, one_mul]
   exact hC q (x q)
 
 /-! ### The input-exchange family with core perturbations -/
@@ -224,7 +166,8 @@ a constant `C` such that `|E(u) - (τ / 2) (ind(u) + n)| ≤ C` for all `p ∈ A
 smooth `J` tamed by `σ` which beyond some height are `J_q(t)` on the input ends and on the output
 end recentred at `c`, and all Floer pairs of pants `u` recentred at `c` for `K_c + δ_p` and `J` with
 contractible orbits. -/
-theorem exists_forall_abs_setIntegral_floerEnergyDensity_exchangePerturbation_add_sub_index_le :
+theorem
+    exists_forall_abs_setIntegral_floerEnergyDensity_exchangePerturbation_sub_div_two_mul_index_le :
     ∃ C : ℝ, ∀ p ∈ A, ∀ (c : ℝ) (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1) (T₁ : ℝ)
       (J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x))
       (Jq : Puncture → ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)),
@@ -249,7 +192,7 @@ theorem exists_forall_abs_setIntegral_floerEnergyDensity_exchangePerturbation_ad
   choose B hB using fun q ↦
     (hH q).exists_bound_of_continuous_uncurry one_ne_zero (hHs q).continuous
   obtain ⟨C₁, hC₁⟩ :=
-    exists_forall_abs_setIntegral_floerEnergyDensity_add_hamiltonianCurvature_sub_index_le
+    exists_forall_abs_setIntegral_floerEnergyDensity_add_curvature_sub_div_two_mul_index_le
       hσ ha hch hmon hH hHs hfin
   obtain ⟨C₂, hC₂, hcurv⟩ := hσ.isNondegenerate
     |>.exists_lintegral_enorm_hamiltonianCurvature_exchangePerturbation_add_le hH hHs₁ hB
@@ -260,11 +203,15 @@ theorem exists_forall_abs_setIntegral_floerEnergyDensity_exchangePerturbation_ad
   have hslice : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) ((I'.prod 𝓘(ℝ, ℝ × ℝ)).prod I) (⊤ : ℕ∞)
       (fun q : (ℝ × ℝ) × M ↦ ((p, q.1), q.2)) :=
     (contMDiff_const.prodMk contMDiff_fst).prodMk contMDiff_snd
-  obtain ⟨hK, hKH, hKH'⟩ := contMDiffAt_and_eq_smul_endAngularForm_exchangePerturbation_add hH hHs
-    hc₀ hc₁ (δs := δs p) (δt := δt p) (hδs.comp hslice) (hδt.comp hslice)
-    hcore hU3 (fun z hz ↦ hs p hp z (hz <| hDU ·)) (fun z hz ↦ ht p hp z (hz <| hDU ·))
-  have h := hC₁ c ((abs_of_nonneg hc₀).trans_le hc₁) _ 2 T₁ J Jq hK hKH hKH' hJ hJt hJe hJe'
-    x κ u hu
+  have hsU (z : ℝ × ℝ) (hz : z ∉ U) := hs p hp z (hz <| hDU ·)
+  have htU (z : ℝ × ℝ) (hz : z ∉ U) := ht p hp z (hz <| hDU ·)
+  have h := hC₁ c ((abs_of_nonneg hc₀).trans_le hc₁) _ 2 T₁ J Jq
+    (fun z hz ↦ contMDiffAt_exchangePerturbation_add_perturbationOfComponents hH hHs c
+      (δs := δs p) (δt := δt p) (hδs.comp hslice) (hδt.comp hslice) hz)
+    (fun q hq w y hw ↦ exchangePerturbation_add_perturbationOfComponents_eq_smul_endAngularForm
+      hc₀ hc₁ hq (fun z hz ↦ hcore z hz q) hsU htU hw y)
+    (fun w y hw ↦ exchangePerturbation_add_perturbationOfComponents_add_eq_smul_endAngularForm
+      hc₀ hc₁ hU3 hsU htU hw y) hJ hJt hJe hJe' x κ u hu
   simp only [_root_.add_apply, perturbationOfComponents_apply, one_re, one_im, I_re, I_im, one_mul,
     zero_mul, add_zero, zero_add, ContinuousLinearEquiv.apply_symm_apply] at h
   -- The integrated curvature is at most the constant of the family.
@@ -276,10 +223,10 @@ theorem exists_forall_abs_setIntegral_floerEnergyDensity_exchangePerturbation_ad
   constructor <;> linarith [h.1, h.2, hR.1, hR.2]
 
 /-- **The energy ceiling along the input-exchange family.** In the setting of
-`exists_forall_abs_setIntegral_floerEnergyDensity_exchangePerturbation_add_sub_index_le`, let
-`τ ≥ 0`. For every index budget `N` one constant bounds the energies of all Floer pairs of pants of
-index at most `N` with contractible orbits, for all members `K_c + δ_p`, `c ∈ [0, 1]`, `p ∈ A`, of
-the family and all admissible `J`. -/
+`exists_forall_abs_setIntegral_floerEnergyDensity_exchangePerturbation_sub_div_two_mul_index_le`,
+let `τ ≥ 0`. For every index budget `N` one constant bounds the energies of all Floer pairs of pants
+of index at most `N` with contractible orbits, for all members `K_c + δ_p`, `c ∈ [0, 1]`, `p ∈ A`,
+of the family and all admissible `J`. -/
 theorem exists_forall_setIntegral_floerEnergyDensity_exchangePerturbation_add_le_of_index_le
     (hτ : 0 ≤ τ) (N : ℤ) :
     ∃ C : ℝ, ∀ p ∈ A, ∀ (c : ℝ) (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1) (T₁ : ℝ)
@@ -302,7 +249,7 @@ theorem exists_forall_setIntegral_floerEnergyDensity_exchangePerturbation_add_le
           (fun z y ↦ exchangePerturbation H c (equivRealProdCLM.symm z) y Complex.I +
             δt p z y) u z ≤ C := by
   obtain ⟨C, hC⟩ :=
-    exists_forall_abs_setIntegral_floerEnergyDensity_exchangePerturbation_add_sub_index_le
+    exists_forall_abs_setIntegral_floerEnergyDensity_exchangePerturbation_sub_div_two_mul_index_le
       hσ ha hch hmon hH hHs hfin hδs hδt hA hD hU hDU hcore hU3 hs ht
   refine ⟨τ / 2 * (N + (Module.finrank ℝ E / 2 : ℕ)) + C,
     fun p hp c hc₀ hc₁ T₁ J Jq hJ hJt hJe hJe' x κ u hu hN ↦ ?_⟩
@@ -311,10 +258,10 @@ theorem exists_forall_setIntegral_floerEnergyDensity_exchangePerturbation_add_le
 
 /-- **On a positively monotone manifold the index is bounded below along the input-exchange
 family.** In the setting of
-`exists_forall_abs_setIntegral_floerEnergyDensity_exchangePerturbation_add_sub_index_le`, let
-`τ > 0`. Since the energy is nonnegative, the index of all Floer pairs of pants with contractible
-orbits, for all members `K_c + δ_p`, `c ∈ [0, 1]`, `p ∈ A`, of the family and all admissible `J`, is
-at least a constant. -/
+`exists_forall_abs_setIntegral_floerEnergyDensity_exchangePerturbation_sub_div_two_mul_index_le`,
+let `τ > 0`. Since the energy is nonnegative, the index of all Floer pairs of pants with
+contractible orbits, for all members `K_c + δ_p`, `c ∈ [0, 1]`, `p ∈ A`, of the family and all
+admissible `J`, is at least a constant. -/
 theorem exists_forall_le_index_of_exchangePerturbation_add (hτ : 0 < τ) :
     ∃ m : ℤ, ∀ p ∈ A, ∀ (c : ℝ) (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1) (T₁ : ℝ)
       (J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x))
@@ -332,7 +279,7 @@ theorem exists_forall_le_index_of_exchangePerturbation_add (hτ : 0 < τ) :
           (fun q ↦ (x q).val) u),
         m ≤ hu.index hσ hch hHs ((abs_of_nonneg hc₀).trans_le hc₁) κ := by
   obtain ⟨C, hC⟩ :=
-    exists_forall_abs_setIntegral_floerEnergyDensity_exchangePerturbation_add_sub_index_le
+    exists_forall_abs_setIntegral_floerEnergyDensity_exchangePerturbation_sub_div_two_mul_index_le
       hσ ha hch hmon hH hHs hfin hδs hδt hA hD hU hDU hcore hU3 hs ht
   refine ⟨⌊-C / (τ / 2)⌋ - (Module.finrank ℝ E / 2 : ℕ),
     fun p hp c hc₀ hc₁ T₁ J Jq hJ hJt hJe hJe' x κ u hu ↦ ?_⟩

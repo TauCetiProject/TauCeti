@@ -40,6 +40,7 @@ on any cap.
 In the namespace `TauCeti.SmoothTwoForm.IsRecenteredFloerPairOfPants`:
 
 * `index_eq_index`: the index does not depend on the cap classes.
+* `index_congr`: the index depends only on the values of the map on `S`.
 * `index_zero`: at `c = 0` the index is that of a Floer pair of pants.
 * `setIntegral_floerEnergyDensity_eq_mul_index_add_sum_augmentedAction_sub`: the energy in terms of
   the index in a spherically monotone manifold.
@@ -87,21 +88,37 @@ read at cap classes `κ_q` of the orbits. Here `A_u` is the class of `u` relativ
 `2n` is the dimension of the manifold. -/
 def index (hu : IsRecenteredFloerPairOfPants σ c K J (fun q ↦ (x q).val) u) (hc : |c| ≤ 1)
     (κ : ∀ q, OrbitCapClass a ch (x q)) : ℤ :=
-  2 * PeriodGroup.chern _ _ (hu.productClass hc κ) +
-    CappedOrbit.hamiltonianGrading hσ hch (hHs .zero) ⟨x .zero, κ .zero⟩ +
-    CappedOrbit.hamiltonianGrading hσ hch (hHs .one) ⟨x .one, κ .one⟩ -
-    CappedOrbit.hamiltonianGrading hσ hch (hHs .inf) ⟨x .inf, κ .inf⟩ -
-    (Module.finrank ℝ E / 2 : ℕ)
+  pairOfPantsIndex hσ hch hHs (continuousOn_comp_exchangeMap hc hu.contMDiffOn_one.continuousOn)
+    (fun _ ↦ hu.tendsto_comp_exchangeMap_input) hu.tendsto_comp_exchangeMap_output κ
 
-/-- The defining equation of `TauCeti.SmoothTwoForm.IsRecenteredFloerPairOfPants.index`. -/
+/-- The index of a recentred Floer pair of pants is the index `TauCeti.Floer.pairOfPantsIndex` of
+`u ∘ Φ_c`. -/
+theorem index_eq_pairOfPantsIndex
+    (hu : IsRecenteredFloerPairOfPants σ c K J (fun q ↦ (x q).val) u) (hc : |c| ≤ 1)
+    (κ : ∀ q, OrbitCapClass a ch (x q)) :
+    hu.index hσ hch hHs hc κ = pairOfPantsIndex hσ hch hHs
+      (continuousOn_comp_exchangeMap hc hu.contMDiffOn_one.continuousOn)
+      (fun _ ↦ hu.tendsto_comp_exchangeMap_input) hu.tendsto_comp_exchangeMap_output κ :=
+  (rfl)
+
+/-- The index of a recentred Floer pair of pants in terms of its class relative to the cap
+classes. -/
 theorem index_def (hu : IsRecenteredFloerPairOfPants σ c K J (fun q ↦ (x q).val) u)
     (hc : |c| ≤ 1) (κ : ∀ q, OrbitCapClass a ch (x q)) :
     hu.index hσ hch hHs hc κ = 2 * PeriodGroup.chern _ _ (hu.productClass hc κ) +
       CappedOrbit.hamiltonianGrading hσ hch (hHs .zero) ⟨x .zero, κ .zero⟩ +
       CappedOrbit.hamiltonianGrading hσ hch (hHs .one) ⟨x .one, κ .one⟩ -
       CappedOrbit.hamiltonianGrading hσ hch (hHs .inf) ⟨x .inf, κ .inf⟩ -
-      (Module.finrank ℝ E / 2 : ℕ) :=
-  (rfl)
+      (Module.finrank ℝ E / 2 : ℕ) := by
+  rw [index_eq_pairOfPantsIndex, pairOfPantsIndex_def, productClass_eq_pairOfPantsClass]
+
+/-- **The index of a recentred Floer pair of pants depends only on its values on `S`.** -/
+theorem index_congr {u' : ℝ × ℝ → M}
+    (hu : IsRecenteredFloerPairOfPants σ c K J (fun q ↦ (x q).val) u)
+    (hu' : IsRecenteredFloerPairOfPants σ c K J (fun q ↦ (x q).val) u') (hc : |c| ≤ 1)
+    (h : EqOn u u' thricePuncturedSphereReal) (κ : ∀ q, OrbitCapClass a ch (x q)) :
+    hu.index hσ hch hHs hc κ = hu'.index hσ hch hHs hc κ := by
+  rw [index_def, index_def, hu.productClass_congr hu' hc h]
 
 /-- **Without recentring the index is that of a Floer pair of pants.** -/
 theorem index_zero (hu : IsRecenteredFloerPairOfPants σ 0 K J (fun q ↦ (x q).val) u)
@@ -161,30 +178,12 @@ theorem setIntegral_floerEnergyDensity_eq_mul_index_add_sum_augmentedAction_sub 
 
 variable [PathConnectedSpace M]
 
-/-- Changing one of the cap classes does not change the index. -/
-private theorem index_update (hu : IsRecenteredFloerPairOfPants σ c K J (fun q ↦ (x q).val) u)
-    (hc : |c| ≤ 1) (κ : ∀ q, OrbitCapClass a ch (x q)) (q : Puncture)
-    (k : OrbitCapClass a ch (x q)) :
-    hu.index hσ hch hHs hc (Function.update κ q k) = hu.index hσ hch hHs hc κ := by
-  obtain ⟨B, rfl⟩ : ∃ B : SphericalPeriodGroup a ch, B +ᵥ κ q = k := ⟨k -ᵥ κ q, vsub_vadd _ _⟩
-  rw [index_def, index_def]
-  cases q <;>
-  · simp only [productClass_update_zero, productClass_update_one, productClass_update_inf,
-      Function.update_self, ne_eq, reduceCtorEq, not_false_eq_true, Function.update_of_ne,
-      CappedOrbit.hamiltonianGrading, CappedOrbit.grading_vadd, PeriodGroup.degree_apply, map_sub,
-      map_add]
-    ring
-
 /-- **The index does not depend on the cap classes.** Recapping an orbit changes its grading by
 twice the first Chern number of the sphere glued in, and the class of the pair of pants
 accordingly. -/
 theorem index_eq_index (hu : IsRecenteredFloerPairOfPants σ c K J (fun q ↦ (x q).val) u)
     (hc : |c| ≤ 1) (κ κ' : ∀ q, OrbitCapClass a ch (x q)) :
-    hu.index hσ hch hHs hc κ = hu.index hσ hch hHs hc κ' := by
-  have h : κ = Function.update (Function.update (Function.update κ' .zero (κ .zero))
-      .one (κ .one)) .inf (κ .inf) := by
-    funext q
-    cases q <;> simp
-  rw [h, index_update, index_update, index_update]
+    hu.index hσ hch hHs hc κ = hu.index hσ hch hHs hc κ' :=
+  pairOfPantsIndex_eq_pairOfPantsIndex hσ hch hHs _ _ _ κ κ'
 
 end TauCeti.SmoothTwoForm.IsRecenteredFloerPairOfPants

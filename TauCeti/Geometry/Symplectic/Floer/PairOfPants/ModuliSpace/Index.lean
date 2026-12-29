@@ -35,11 +35,20 @@ perturbation and the augmented actions of the orbits (`TauCeti.Floer.augmentedAc
 This is the counterpart for pairs of pants of the index of a Floer trajectory
 (`TauCeti.SmoothTwoForm.IsFloerTrajectory.index`).
 
+The index and its independence of the caps do not involve the Floer equation, so they are stated for
+every continuous map of `S` whose loops along the ends converge to the orbits
+(`TauCeti.Floer.pairOfPantsIndex`).
+
 ## Main definitions
 
+* `TauCeti.Floer.pairOfPantsIndex`: the index of a map of the pair of pants with contractible
+  asymptotic orbits.
 * `TauCeti.SmoothTwoForm.IsFloerPairOfPants.index`: the index of a Floer pair of pants.
 
 ## Main results
+
+* `TauCeti.Floer.pairOfPantsIndex_congr`, `TauCeti.Floer.pairOfPantsIndex_eq_pairOfPantsIndex`: the
+  index of a map of the pair of pants depends only on its values on `S`, and not on the cap classes.
 
 In the namespace `TauCeti.SmoothTwoForm.IsFloerPairOfPants`:
 
@@ -63,9 +72,100 @@ public section
 
 noncomputable section
 
-open Complex Function MeasureTheory Set AlgebraicTopology HomotopyGroup
+open Complex Filter Function MeasureTheory Set Topology AlgebraicTopology HomotopyGroup
   TauCeti.ThricePuncturedSphere
 open scoped Manifold
+
+namespace TauCeti.Floer
+
+/-! ### The index of a map of the pair of pants -/
+
+section Map
+
+variable {E G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [TopologicalSpace G] {I : ModelWithCorners ℝ E G} [I.Boundaryless]
+  {M : Type} [TopologicalSpace M] [ChartedSpace G M] [IsManifold I ((⊤ : ℕ∞) : WithTop ℕ∞) M]
+  [CompactSpace M] [T2Space M] {σ : SmoothTwoForm I M}
+  {a : ((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ ℤ)).obj
+    (TopCat.of M) →+ ℝ}
+  {c : ((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ ℤ)).obj
+    (TopCat.of M) →+ ℤ}
+  {H : Puncture → ℝ → M → ℝ} {u u' : ℝ × ℝ → M}
+  {x : ∀ q, contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H q t)) 1}
+
+variable (hσ : σ.IsSymplectic)
+  (hc : ∀ y b, c (hurewiczIntHom M y 1 b) = hσ.isNondegenerate.firstChernHom y b)
+  (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) ((⊤ : ℕ∞) : WithTop ℕ∞) (uncurry (H q)))
+  (hu : ContinuousOn u thricePuncturedSphereReal)
+  (hin : ∀ q ≠ .inf, ∀ t : unitInterval,
+    Tendsto (u ∘ endChart q) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (orbitLoop (x q) t)))
+  (hout : ∀ t : unitInterval,
+    Tendsto (u ∘ endChart .inf) (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (orbitLoop (x .inf) t)))
+
+/-- The **index** `2 c₁(A_u) + μ(x_0, κ_0) + μ(x_1, κ_1) - μ(x_∞, κ_∞) - n` of a map `u` of the pair
+of pants, continuous on `S`, whose loops along the ends converge to contractible orbits `x_q` of the
+Hamiltonians `H_q`, read at cap classes `κ_q` of the orbits. Here `A_u` is the class of `u` relative
+to the `κ_q` (`TauCeti.Floer.pairOfPantsClass`) and `2n` is the dimension of the manifold. -/
+def pairOfPantsIndex (κ : ∀ q, OrbitCapClass a c (x q)) : ℤ :=
+  2 * PeriodGroup.chern _ _ (pairOfPantsClass hu hin hout κ) +
+    CappedOrbit.hamiltonianGrading hσ hc (hHs .zero) ⟨x .zero, κ .zero⟩ +
+    CappedOrbit.hamiltonianGrading hσ hc (hHs .one) ⟨x .one, κ .one⟩ -
+    CappedOrbit.hamiltonianGrading hσ hc (hHs .inf) ⟨x .inf, κ .inf⟩ -
+    (Module.finrank ℝ E / 2 : ℕ)
+
+/-- The defining equation of `TauCeti.Floer.pairOfPantsIndex`. -/
+theorem pairOfPantsIndex_def (κ : ∀ q, OrbitCapClass a c (x q)) :
+    pairOfPantsIndex hσ hc hHs hu hin hout κ =
+      2 * PeriodGroup.chern _ _ (pairOfPantsClass hu hin hout κ) +
+        CappedOrbit.hamiltonianGrading hσ hc (hHs .zero) ⟨x .zero, κ .zero⟩ +
+        CappedOrbit.hamiltonianGrading hσ hc (hHs .one) ⟨x .one, κ .one⟩ -
+        CappedOrbit.hamiltonianGrading hσ hc (hHs .inf) ⟨x .inf, κ .inf⟩ -
+        (Module.finrank ℝ E / 2 : ℕ) :=
+  (rfl)
+
+/-- **The index of a map of the pair of pants depends only on its values on `S`.** -/
+theorem pairOfPantsIndex_congr (hu' : ContinuousOn u' thricePuncturedSphereReal)
+    (hin' : ∀ q ≠ .inf, ∀ t : unitInterval,
+      Tendsto (u' ∘ endChart q) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (orbitLoop (x q) t)))
+    (hout' : ∀ t : unitInterval,
+      Tendsto (u' ∘ endChart .inf) (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (orbitLoop (x .inf) t)))
+    (h : EqOn u u' thricePuncturedSphereReal) (κ : ∀ q, OrbitCapClass a c (x q)) :
+    pairOfPantsIndex hσ hc hHs hu hin hout κ = pairOfPantsIndex hσ hc hHs hu' hin' hout' κ := by
+  rw [pairOfPantsIndex_def, pairOfPantsIndex_def,
+    pairOfPantsClass_congr hu hin hout κ hu' hin' hout' h]
+
+variable [PathConnectedSpace M]
+
+/-- Changing one of the cap classes does not change the index. -/
+private theorem pairOfPantsIndex_update (κ : ∀ q, OrbitCapClass a c (x q)) (q : Puncture)
+    (k : OrbitCapClass a c (x q)) :
+    pairOfPantsIndex hσ hc hHs hu hin hout (Function.update κ q k) =
+      pairOfPantsIndex hσ hc hHs hu hin hout κ := by
+  obtain ⟨B, rfl⟩ : ∃ B : SphericalPeriodGroup a c, B +ᵥ κ q = k := ⟨k -ᵥ κ q, vsub_vadd _ _⟩
+  rw [pairOfPantsIndex_def, pairOfPantsIndex_def]
+  cases q <;>
+  · simp only [pairOfPantsClass_update_zero, pairOfPantsClass_update_one,
+      pairOfPantsClass_update_inf, Function.update_self, ne_eq, reduceCtorEq, not_false_eq_true,
+      Function.update_of_ne, CappedOrbit.hamiltonianGrading, CappedOrbit.grading_vadd,
+      PeriodGroup.degree_apply, map_sub, map_add]
+    ring
+
+/-- **The index of a map of the pair of pants does not depend on the cap classes.** Recapping an
+orbit changes its grading by twice the first Chern number of the sphere glued in, and the class of
+the map accordingly. -/
+theorem pairOfPantsIndex_eq_pairOfPantsIndex (κ κ' : ∀ q, OrbitCapClass a c (x q)) :
+    pairOfPantsIndex hσ hc hHs hu hin hout κ = pairOfPantsIndex hσ hc hHs hu hin hout κ' := by
+  have h : κ = Function.update (Function.update (Function.update κ' .zero (κ .zero))
+      .one (κ .one)) .inf (κ .inf) := by
+    funext q
+    cases q <;> simp
+  rw [h, pairOfPantsIndex_update, pairOfPantsIndex_update, pairOfPantsIndex_update]
+
+end Map
+
+end TauCeti.Floer
+
+/-! ### The index of a Floer pair of pants -/
 
 namespace TauCeti.SmoothTwoForm.IsFloerPairOfPants
 
@@ -96,29 +196,34 @@ nondegenerate orbits it is the index of the linearized Floer operator at `u`
 `TauCeti.SmoothTwoForm.IsFloerPairOfPants`). -/
 def index (hu : IsFloerPairOfPants σ K J (fun q t ↦ (x q).val (q.endSign * t)) u)
     (κ : ∀ q, OrbitCapClass a c (x q)) : ℤ :=
-  2 * PeriodGroup.chern _ _ (hu.productClass κ) +
-    CappedOrbit.hamiltonianGrading hσ hc (hHs .zero) ⟨x .zero, κ .zero⟩ +
-    CappedOrbit.hamiltonianGrading hσ hc (hHs .one) ⟨x .one, κ .one⟩ -
-    CappedOrbit.hamiltonianGrading hσ hc (hHs .inf) ⟨x .inf, κ .inf⟩ -
-    (Module.finrank ℝ E / 2 : ℕ)
+  pairOfPantsIndex hσ hc hHs hu.contMDiffOn_one.continuousOn (fun _ ↦ hu.tendsto_input)
+    hu.tendsto_output κ
 
-/-- The defining equation of `TauCeti.SmoothTwoForm.IsFloerPairOfPants.index`. -/
+/-- The index of a Floer pair of pants is the index `TauCeti.Floer.pairOfPantsIndex` of the map. -/
+theorem index_eq_pairOfPantsIndex
+    (hu : IsFloerPairOfPants σ K J (fun q t ↦ (x q).val (q.endSign * t)) u)
+    (κ : ∀ q, OrbitCapClass a c (x q)) :
+    hu.index hσ hc hHs κ = pairOfPantsIndex hσ hc hHs hu.contMDiffOn_one.continuousOn
+      (fun _ ↦ hu.tendsto_input) hu.tendsto_output κ :=
+  (rfl)
+
+/-- The index of a Floer pair of pants in terms of its class relative to the cap classes. -/
 theorem index_def (hu : IsFloerPairOfPants σ K J (fun q t ↦ (x q).val (q.endSign * t)) u)
     (κ : ∀ q, OrbitCapClass a c (x q)) :
     hu.index hσ hc hHs κ = 2 * PeriodGroup.chern _ _ (hu.productClass κ) +
       CappedOrbit.hamiltonianGrading hσ hc (hHs .zero) ⟨x .zero, κ .zero⟩ +
       CappedOrbit.hamiltonianGrading hσ hc (hHs .one) ⟨x .one, κ .one⟩ -
       CappedOrbit.hamiltonianGrading hσ hc (hHs .inf) ⟨x .inf, κ .inf⟩ -
-      (Module.finrank ℝ E / 2 : ℕ) :=
-  (rfl)
+      (Module.finrank ℝ E / 2 : ℕ) := by
+  rw [index_eq_pairOfPantsIndex, pairOfPantsIndex_def, productClass_eq_pairOfPantsClass]
 
 /-- **The index of a Floer pair of pants depends only on its values on `S`.** -/
 theorem index_congr {u' : ℝ × ℝ → M}
     (hu : IsFloerPairOfPants σ K J (fun q t ↦ (x q).val (q.endSign * t)) u)
     (hu' : IsFloerPairOfPants σ K J (fun q t ↦ (x q).val (q.endSign * t)) u')
     (h : EqOn u u' thricePuncturedSphereReal) (κ : ∀ q, OrbitCapClass a c (x q)) :
-    hu.index hσ hc hHs κ = hu'.index hσ hc hHs κ := by
-  rw [index_def, index_def, hu.productClass_congr hu' h]
+    hu.index hσ hc hHs κ = hu'.index hσ hc hHs κ :=
+  pairOfPantsIndex_congr hσ hc hHs _ _ _ _ _ _ h κ
 
 section Fredholm
 
@@ -204,30 +309,13 @@ theorem even_index_sub (hu : IsFloerPairOfPants σ K J (fun q t ↦ (x q).val (q
 
 variable [PathConnectedSpace M]
 
-/-- Changing one of the cap classes does not change the index. -/
-private theorem index_update (hu : IsFloerPairOfPants σ K J (fun q t ↦ (x q).val (q.endSign * t)) u)
-    (κ : ∀ q, OrbitCapClass a c (x q)) (q : Puncture) (k : OrbitCapClass a c (x q)) :
-    hu.index hσ hc hHs (Function.update κ q k) = hu.index hσ hc hHs κ := by
-  obtain ⟨B, rfl⟩ : ∃ B : SphericalPeriodGroup a c, B +ᵥ κ q = k := ⟨k -ᵥ κ q, vsub_vadd _ _⟩
-  rw [index_def, index_def]
-  cases q <;>
-  · simp only [productClass_update_zero, productClass_update_one, productClass_update_inf,
-      Function.update_self, ne_eq, reduceCtorEq, not_false_eq_true, Function.update_of_ne,
-      CappedOrbit.hamiltonianGrading, CappedOrbit.grading_vadd, PeriodGroup.degree_apply, map_sub,
-      map_add]
-    ring
-
 /-- **The index does not depend on the cap classes.** Recapping an orbit changes its grading by
 twice the first Chern number of the sphere glued in, and the class of the pair of pants
 accordingly. -/
 theorem index_eq_index (hu : IsFloerPairOfPants σ K J (fun q t ↦ (x q).val (q.endSign * t)) u)
     (κ κ' : ∀ q, OrbitCapClass a c (x q)) :
-    hu.index hσ hc hHs κ = hu.index hσ hc hHs κ' := by
-  have h : κ = Function.update (Function.update (Function.update κ' .zero (κ .zero))
-      .one (κ .one)) .inf (κ .inf) := by
-    funext q
-    cases q <;> simp
-  rw [h, index_update, index_update, index_update]
+    hu.index hσ hc hHs κ = hu.index hσ hc hHs κ' :=
+  pairOfPantsIndex_eq_pairOfPantsIndex hσ hc hHs _ _ _ κ κ'
 
 /-- **The energy of a Floer pair of pants in a spherically monotone manifold.** Let `(M, σ)` be a
 closed connected symplectic manifold of dimension `2n` in which the area of every spherical class is
