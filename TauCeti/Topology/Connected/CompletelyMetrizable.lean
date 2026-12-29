@@ -155,12 +155,14 @@ private theorem exists_path_dist_le [CompleteSpace X] [LocallyConnectedSpace X] 
     hf.exists_refinement (hpos (n + 1))
   obtain ⟨f₀, hf₀, hf₀v⟩ := ChainStep.exists_forall_mem hv hvc hε hx hy
   let g (n : ℕ) : ℝ → X := Nat.rec f₀ next n
+  -- the recursion step, which holds by definition of `g`
+  have hg_succ (n : ℕ) : g (n + 1) = next n (g n) := rfl
   have hg (n : ℕ) : ChainStep (ε / 2 ^ n) x y (g n) := by
     induction n with
     | zero => simpa [g] using hf₀
-    | succ n ih => exact hnext n _ ih
+    | succ n ih => rw [hg_succ]; exact hnext n _ ih
   have hgg (t : ℝ) (n : ℕ) : dist (g n t) (g (n + 1) t) ≤ 2 * ε / 2 / 2 ^ n := by
-    simpa using (hdist n _ (hg n) t).le
+    simpa [hg_succ] using (hdist n _ (hg n) t).le
   -- their pointwise limit, with the prescribed values at the ends
   have hlim (t : ℝ) : ∃ p, Tendsto (g · t) atTop (𝓝 p) ∧ (t = 0 → p = x) ∧ (t = 1 → p = y) := by
     rcases eq_or_ne t 0 with rfl | h0
@@ -186,7 +188,7 @@ private theorem exists_path_dist_le [CompleteSpace X] [LocallyConnectedSpace X] 
   have hF3 (t : ℝ) : dist (F t) x ≤ 3 * ε := by
     have h0 : dist (f₀ t) (F t) ≤ 2 * ε := by simpa [g] using hgF 0 t
     linarith [dist_triangle_left (F t) x (f₀ t), hvε _ (hf₀v t) _ hx]
-  exact ⟨⟨⟨fun t ↦ F t, by fun_prop⟩, hF0 0 rfl, hF1 1 rfl⟩, fun t ↦ hF3 t⟩
+  exact ⟨⟨⟨fun t ↦ F t, by fun_prop⟩, hF0 _ Set.Icc.coe_zero, hF1 _ Set.Icc.coe_one⟩, fun t ↦ hF3 t⟩
 
 end PseudoMetric
 
