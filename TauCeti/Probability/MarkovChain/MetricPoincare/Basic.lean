@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.LinearAlgebra.Matrix.RowCol
+import TauCeti.Analysis.MeanInequalities.Pow
 
 /-!
 # Poincaré constants of a finite Markov chain for maps into a metric space
@@ -41,6 +42,8 @@ defined for two maps `f` and `g`; the Poincaré constant uses the case `g = f`. 
   only if `γ` satisfies the inequality.
 * `Matrix.poincareConstKernel_eq_zero_iff`: the constant is `0` if and only if no map has positive
   pairwise energy.
+* `Matrix.poincareConstKernel_le_ofReal_mul`: domination of the energies and of the pairwise
+  energies of two chains gives a comparison of their constants.
 * `Matrix.poincareConst_le_of_isometry`: an isometric embedding of targets does not decrease the
   constant.
 * `Matrix.poincareConstKernel_replicateRow`: the chain of independent draws from `π` has constant
@@ -91,6 +94,14 @@ theorem distPow_self {X : Type*} [PseudoMetricSpace X] {p : ℝ} (hp : p ≠ 0) 
     distPow X p a a = 0 := by
   rw [distPow_apply, dist_self, Real.zero_rpow hp]
 
+/-- For `1 ≤ p`, the kernel `d ^ p` satisfies the triangle inequality up to the factor
+`2 ^ (p - 1)`. -/
+theorem distPow_le_two_rpow_mul_add {X : Type*} [PseudoMetricSpace X] {p : ℝ} (hp : 1 ≤ p)
+    (a b c : X) : distPow X p a c ≤ 2 ^ (p - 1) * (distPow X p a b + distPow X p b c) := by
+  simp only [distPow_apply]
+  refine (Real.rpow_le_rpow dist_nonneg (dist_triangle a b c) (by positivity)).trans ?_
+  exact Real.rpow_add_le_mul_rpow_add_rpow dist_nonneg dist_nonneg hp
+
 variable {V X Y : Type*} [Fintype V]
 
 /-- The pairwise energy `Σ_{x,y} π x π y K (f x) (g y)` of two maps `f, g : V → X`, for weights `π`
@@ -111,6 +122,16 @@ theorem pairEnergy_nonneg {π : V → ℝ} {K : X → X → ℝ} (hπ : ∀ x, 0
 /-- Composing the maps with `φ` amounts to pulling back the kernel along `φ`. -/
 theorem pairEnergy_comp (π : V → ℝ) (K : X → X → ℝ) (φ : Y → X) (f g : V → Y) :
     pairEnergy π K (φ ∘ f) (φ ∘ g) = pairEnergy π (fun a b => K (φ a) (φ b)) f g := (rfl)
+
+/-- If `π x π y ≤ C π' x π' y` for all `x` and `y`, the pairwise energy for `π` of a nonnegative
+kernel is at most `C` times the one for `π'`. For positive weights `π'` the least such `C` is the
+largest of the ratios `π x π y / (π' x π' y)`. -/
+theorem pairEnergy_le_mul_pairEnergy {π π' : V → ℝ} {K : X → X → ℝ}
+    (hK : ∀ a b, 0 ≤ K a b) {C : ℝ} (hC : ∀ x y, π x * π y ≤ C * (π' x * π' y)) (f g : V → X) :
+    pairEnergy π K f g ≤ C * pairEnergy π' K f g := by
+  simp only [pairEnergy_def, Finset.mul_sum]
+  exact Finset.sum_le_sum fun x _ => Finset.sum_le_sum fun y _ =>
+    (mul_le_mul_of_nonneg_right (hC x y) (hK _ _)).trans_eq (mul_assoc _ _ _)
 
 end TauCeti
 
@@ -140,6 +161,25 @@ theorem kernelEnergy_nonneg {Q : Matrix V V ℝ} {π : V → ℝ} {K : X → X �
 theorem kernelEnergy_comp (Q : Matrix V V ℝ) (π : V → ℝ) (K : X → X → ℝ) (φ : Y → X)
     (f g : V → Y) :
     Q.kernelEnergy π K (φ ∘ f) (φ ∘ g) = Q.kernelEnergy π (fun a b => K (φ a) (φ b)) f g := (rfl)
+
+/-- The energy is additive in the matrix. -/
+theorem kernelEnergy_add (Q Q' : Matrix V V ℝ) (π : V → ℝ) (K : X → X → ℝ) (f g : V → X) :
+    (Q + Q').kernelEnergy π K f g = Q.kernelEnergy π K f g + Q'.kernelEnergy π K f g := by
+  simp only [kernelEnergy_def, Matrix.add_apply, mul_add, add_mul, Finset.sum_add_distrib]
+
+/-- The energy is homogeneous in the matrix. -/
+theorem kernelEnergy_smul (c : ℝ) (Q : Matrix V V ℝ) (π : V → ℝ) (K : X → X → ℝ) (f g : V → X) :
+    (c • Q).kernelEnergy π K f g = c * Q.kernelEnergy π K f g := by
+  simp only [kernelEnergy_def, Matrix.smul_apply, smul_eq_mul, Finset.mul_sum]
+  exact Finset.sum_congr rfl fun x _ => Finset.sum_congr rfl fun y _ => by ring
+
+/-- The energy along a sum of matrices is the sum of the energies. -/
+theorem kernelEnergy_sum {ι : Type*} (s : Finset ι) (Q : ι → Matrix V V ℝ) (π : V → ℝ)
+    (K : X → X → ℝ) (f g : V → X) :
+    (∑ i ∈ s, Q i).kernelEnergy π K f g = ∑ i ∈ s, (Q i).kernelEnergy π K f g := by
+  simp only [kernelEnergy_def, Matrix.sum_apply, Finset.mul_sum, Finset.sum_mul]
+  rw [Finset.sum_comm (s := s)]
+  exact Finset.sum_congr rfl fun x _ => Finset.sum_comm
 
 /-- The energy along the matrix all of whose rows are `π` is the pairwise energy. -/
 @[simp]
@@ -232,6 +272,30 @@ theorem poincareConstKernel_comp_le (Q : Matrix V V ℝ) (π : V → ℝ) (K : X
     Q.poincareConstKernel π (fun a b => K (φ a) (φ b)) ≤ Q.poincareConstKernel π K :=
   le_poincareConstKernel fun _ hγ => poincareConstKernel_le fun f => by
     simpa only [pairEnergy_comp, kernelEnergy_comp] using hγ (φ ∘ f)
+
+/-- **Domination.** If the energy of `Q'` for `π'` is at most `A` times that of `Q` for `π`, and
+the pairwise energy for `π` is at most `B` times that for `π'`, then the Poincaré constant of `Q`
+for `π` is at most `A * B` times that of `Q'` for `π'`. -/
+theorem poincareConstKernel_le_ofReal_mul {Q' : Matrix V V ℝ} {π' : V → ℝ}
+    {A B : ℝ} (hA : 0 < A) (hB : 0 ≤ B)
+    (hE : ∀ f : V → X, Q'.kernelEnergy π' K f f ≤ A * Q.kernelEnergy π K f f)
+    (hV : ∀ f : V → X, pairEnergy π K f f ≤ B * pairEnergy π' K f f) :
+    Q.poincareConstKernel π K ≤ ENNReal.ofReal (A * B) * Q'.poincareConstKernel π' K := by
+  rcases hB.eq_or_lt with rfl | hB
+  · rw [poincareConstKernel_eq_zero_iff.2 fun f => by simpa using hV f]
+    exact zero_le
+  by_cases h : Q'.poincareConstKernel π' K = ∞
+  · simp [h, ENNReal.mul_top, mul_pos hA hB]
+  set γ := Q'.poincareConstKernel π' K
+  rw [← ENNReal.coe_toNNReal h, ENNReal.ofReal, ← ENNReal.coe_mul]
+  refine poincareConstKernel_le fun f => ?_
+  calc pairEnergy π K f f ≤ B * pairEnergy π' K f f := hV f
+    _ ≤ B * (γ.toReal * Q'.kernelEnergy π' K f f) := by
+        gcongr; exact pairEnergy_le_toReal_poincareConstKernel_mul h f
+    _ ≤ B * (γ.toReal * (A * Q.kernelEnergy π K f f)) := by gcongr; exact hE f
+    _ = _ := by
+        rw [NNReal.coe_mul, Real.coe_toNNReal _ (by positivity), ENNReal.coe_toNNReal_eq_toReal]
+        ring
 
 /-- The matrix all of whose rows are `π`, the chain of independent draws from `π`, has Poincaré
 constant `1` as soon as some map has positive pairwise energy. -/
