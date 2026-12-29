@@ -125,6 +125,32 @@ theorem polynomialL2_self_nonneg (p : MvPolynomial ι ℝ) : 0 ≤ K.polynomialL
   rw [polynomialL2_apply]
   exact integral_nonneg fun _ ↦ mul_self_nonneg _
 
+/-- On a spanning simplex the intrinsic L² pairing detects the formal polynomial. -/
+@[simp] theorem polynomialL2_self_eq_zero_iff (hK : affineSpan ℝ (range K.points) = ⊤)
+    {p : MvPolynomial ι ℝ} : K.polynomialL2 p p = 0 ↔ p = 0 := by
+  rw [polynomialL2_apply]
+  simp_rw [← sq]
+  rw [K.setIntegral_sq_eq_zero_iff (p.contDiff_polynomialEvalₗ (n := 0)).continuous.continuousOn]
+  refine ⟨fun h ↦ polynomialEvalₗ_eq_of_eqOn_isOpen K.cellOpen.isOpen
+    (K.cellOpen_nonempty hK) ?_, ?_⟩
+  · rw [map_zero]
+    exact h.mono K.cellOpen_subset_closedInterior
+  · rintro rfl
+    rw [map_zero]
+    exact Set.eqOn_refl _ _
+
+/-- The sum of the component mass forms integrates the squared Euclidean norm of
+a polynomial field, also on lower-dimensional faces. -/
+theorem sum_polynomialL2_eq_setIntegral_norm_sq {κ : Type*} [Fintype κ]
+    (v : κ → MvPolynomial ι ℝ) :
+    ∑ l, K.polynomialL2 (v l) (v l) =
+      ∫ x in K.closedInterior,
+        ‖(WithLp.toLp 2 fun l ↦ polynomialEvalₗ ι (v l) x : EuclideanSpace ℝ κ)‖ ^ 2 ∂μHE[n] := by
+  simp only [polynomialL2_apply, PiLp.norm_sq_eq_of_L2, Real.norm_eq_abs,
+    sq_abs]
+  simp only [sq]
+  exact (integral_finsetSum _ fun _ _ ↦ K.integrableOn_polynomialEvalₗ_mul _ _).symm
+
 /-- The cell integral of the scalar product of two polynomial gradients, computed
 componentwise with the intrinsic measure on the simplex. -/
 noncomputable def polynomialGradientForm : LinearMap.BilinForm ℝ (MvPolynomial ι ℝ) :=

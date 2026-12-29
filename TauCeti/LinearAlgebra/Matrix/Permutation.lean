@@ -47,6 +47,8 @@ of Valiant's class `VNP` that sum over permutations.
 * `Equiv.Perm.permMatrix_nonneg`: every entry of a permutation matrix is nonnegative.
 * `Equiv.Perm.permMatrix_injective`, `Equiv.Perm.permMatrix_inj`: over a nontrivial coefficient
   ring, a permutation is determined by its permutation matrix.
+* `Matrix.eq_smul_permMatrix_of_apply_eq_zero`: a matrix with row sums `r` that vanishes off the
+  diagonal of `σ` is `r` times the permutation matrix of `σ`.
 * `Matrix.permMatrixHom_mul`, `Matrix.permMatrixHom_mul_apply`: multiplying on the left by
   `permMatrixHom σ` permutes rows by `σ.symm`.
 * `Matrix.mul_permMatrixHom`, `Matrix.mul_permMatrixHom_apply`: multiplying on the right by
@@ -111,6 +113,18 @@ exactly when they are equal. -/
 theorem permMatrix_inj {n R : Type*} [DecidableEq n] [MulZeroOneClass R] [Nontrivial R]
     {σ τ : Equiv.Perm n} : σ.permMatrix R = τ.permMatrix R ↔ σ = τ :=
   permMatrix_injective.eq_iff
+
+/-- A square matrix whose row sums are all equal to `r` and whose entries off the diagonal of the
+permutation `σ` are zero is `r` times the permutation matrix of `σ`. -/
+theorem _root_.Matrix.eq_smul_permMatrix_of_apply_eq_zero {n R : Type*} [Fintype n] [DecidableEq n]
+    [NonAssocSemiring R] {A : Matrix n n R} {r : R} {σ : Equiv.Perm n} (hA : ∀ i, ∑ j, A i j = r)
+    (h : ∀ i j, σ i ≠ j → A i j = 0) : A = r • σ.permMatrix R := by
+  refine Matrix.ext fun i j => ?_
+  have hr : A i (σ i) = r := by
+    rw [← hA i, Fintype.sum_eq_single (σ i) fun j hj => h i j hj.symm]
+  obtain rfl | hj := eq_or_ne (σ i) j
+  · simp [hr]
+  · simp [h i j hj, hj]
 
 /-- The matrix of a permutation of a finite type with `n` elements is a product of at most `n - 1`
 transposition matrices. -/

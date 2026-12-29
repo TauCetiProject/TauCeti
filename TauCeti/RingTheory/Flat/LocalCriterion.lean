@@ -610,6 +610,17 @@ theorem flat_quotSMulTop_iff_flat [IsNoetherianRing R] {S : Type*} [CommRing S]
     Flat (R ⧸ Ideal.span {x}) (QuotSMulTop x M) ↔ Flat R M :=
   ⟨fun _ ↦ Flat.of_flat_quotSMulTop hx reg, fun _ ↦ inferInstance⟩
 
+/-- For an `R`-algebra `S` and `x ∈ R`, the reduction `S ⧸ x S` is flat over `R ⧸ (x)` as soon as
+the quotient of `S` by the extended ideal `(x) S` is: the two are the same `R ⧸ (x)`-module. -/
+theorem Flat.quotSMulTop_of_flat_quotient_map {S : Type*} [CommRing S] [Algebra R S]
+    [Flat (R ⧸ Ideal.span {x}) (S ⧸ (Ideal.span {x}).map (algebraMap R S))] :
+    Flat (R ⧸ Ideal.span {x}) (QuotSMulTop x S) :=
+  .of_linearEquiv <| (Submodule.quotEquivOfEq _
+    (((Ideal.span {x}).map (algebraMap R S)).restrictScalars R)
+    (by rw [← Submodule.ideal_span_singleton_smul, Ideal.smul_top_eq_map]) ≪≫ₗ
+    Submodule.Quotient.restrictScalarsEquiv R _).extendScalarsOfSurjective
+    Ideal.Quotient.mk_surjective
+
 /-! ### Along a regular element of the algebra -/
 
 open Pointwise in
@@ -736,12 +747,7 @@ private theorem flat_of_isWeaklyRegular_map_algebraMap_aux (n : ℕ) :
       rwa [List.map_map] at this
     have : Flat (R ⧸ I) (S ⧸ J) := ih _ _ _ (by simpa using hn) hrs' hreg'
     -- Hence `S ⧸ x S` is flat over `R ⧸ (x)`, and the local criterion lifts this to `S`.
-    have eR : QuotSMulTop x S ≃ₗ[R] S ⧸ J :=
-      Submodule.quotEquivOfEq _ (J.restrictScalars R)
-        (by rw [← Submodule.ideal_span_singleton_smul, Ideal.smul_top_eq_map]) ≪≫ₗ
-        Submodule.Quotient.restrictScalarsEquiv R J
-    have : Flat (R ⧸ I) (QuotSMulTop x S) :=
-      .of_linearEquiv (eR.extendScalarsOfSurjective Ideal.Quotient.mk_surjective)
+    have : Flat (R ⧸ I) (QuotSMulTop x S) := Flat.quotSMulTop_of_flat_quotient_map
     exact Flat.of_flat_quotSMulTop_of_isLocalHom (S := S) hx
       ((isSMulRegular_algebraMap_iff (A := S)).1 reg)
 

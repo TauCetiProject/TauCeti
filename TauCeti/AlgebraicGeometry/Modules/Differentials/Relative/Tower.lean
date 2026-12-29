@@ -16,8 +16,10 @@ For morphisms of schemes `f : X ⟶ S` and `g : S ⟶ T`, the canonical map
 `TauCeti.AlgebraicGeometry.Modules.Differentials.Relative.Basic`, by the same construction as the
 two directions of the comparison isomorphism `relativeDifferentialsIsoOfDerivation`) sends `da` to
 `da` from `Ω_{X/T}` to `Ω_{X/S}`. This file shows that it is an epimorphism and proves its
-universal property: a morphism `Ω_{X/T} ⟶ M` factors through it exactly when it kills `d(f^* b)`
-for all local functions `b` on `S`. This is the right exactness of the cotangent sequence
+universal property: a morphism `Ω_{X/T} ⟶ M` that kills `d(f^* b)` for all local functions `b`
+on `S` factors uniquely through it. The canonical map kills these differentials by
+`relativeDifferentialsCompHom_app_d` and `Derivation'.d_hom_app`. This is the right exactness
+of the cotangent sequence
 `f^* Ω_{S/T} ⟶ Ω_{X/T} ⟶ Ω_{X/S} ⟶ 0` ([Stacks, Tag 01UX]), stated without the pullback of
 `Ω_{S/T}`.
 

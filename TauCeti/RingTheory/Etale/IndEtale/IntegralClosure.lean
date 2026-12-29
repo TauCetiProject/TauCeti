@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Smooth.IntegralClosure
 public import TauCeti.RingTheory.Etale.IndEtale
+import TauCeti.RingTheory.IntegralClosure.Transfer
 import TauCeti.RingTheory.Polynomial.Resultant.FreeMonic
 import TauCeti.RingTheory.TensorProduct.Maps
 
@@ -39,6 +40,8 @@ change it comes from `D ⊗[R] integralClosure R B`, and mapping to `S` finishes
 
 * `TensorProduct.toIntegralClosure_bijective_of_indEtale`: for an ind-étale `R`-algebra `S`,
   base change to `S` commutes with integral closure.
+* `IsIntegralClosure.tensorProduct_of_indEtale`: if `C` is the integral closure of `R` in `B`, then
+  `S ⊗[R] C` is the integral closure of `S` in `S ⊗[R] B`.
 
 ## References
 
@@ -150,3 +153,25 @@ theorem TensorProduct.toIntegralClosure_bijective_of_indEtale [IndEtale R S] :
   induction w with
   | tmul d c => simp [toIntegralClosure]
   | add w₁ w₂ h₁ h₂ => simp only [map_add, Subalgebra.coe_add, h₁, h₂]
+
+/-- **Ind-étale base change of an integral closure.** If `C` is the integral closure of `R` in `B`
+and `S` is an ind-étale `R`-algebra, then `S ⊗[R] C` is the integral closure of `S` in
+`S ⊗[R] B`. -/
+theorem IsIntegralClosure.tensorProduct_of_indEtale [IndEtale R S] (C : Type*) [CommRing C]
+    [Algebra R C] [Algebra C B] [IsScalarTower R C B] [IsIntegralClosure C R B] :
+    letI := (Algebra.TensorProduct.map (.id S S) (IsScalarTower.toAlgHom R C B)).toAlgebra
+    IsIntegralClosure (S ⊗[R] C) S (S ⊗[R] B) := by
+  let := (Algebra.TensorProduct.map (.id S S) (IsScalarTower.toAlgHom R C B)).toAlgebra
+  let e : S ⊗[R] C ≃ₐ[S] integralClosure S (S ⊗[R] B) :=
+    (Algebra.TensorProduct.congr .refl (IsIntegralClosure.equiv R C B (integralClosure R B))).trans
+      (.ofBijective _ TensorProduct.toIntegralClosure_bijective_of_indEtale)
+  have he : (integralClosure S (S ⊗[R] B)).val.comp e.toAlgHom =
+      Algebra.TensorProduct.map (.id S S) (IsScalarTower.toAlgHom R C B) := by
+    ext c
+    have hc : (equiv R C B (integralClosure R B) c : B) = algebraMap C B c :=
+      algebraMap_equiv R C B (integralClosure R B) c
+    simp [e, TensorProduct.toIntegralClosure, hc]
+  have hcl : IsIntegralClosure (integralClosure S (S ⊗[R] B)) S (S ⊗[R] B) := inferInstance
+  refine IsIntegralClosure.of_ringEquiv hcl e.symm.toRingEquiv (.refl S) (.refl _)
+    (fun r ↦ by rw [RingEquiv.refl_apply, RingEquiv.refl_apply]) fun x ↦ ?_
+  simpa [RingHom.algebraMap_toAlgebra] using DFunLike.congr_fun he (e.symm x)
