@@ -122,10 +122,11 @@ series over the stages. -/
 theorem isRingTowerLimit_proj :
     IsRingTowerLimit
       (fun N ↦ (mapAlgHom (stageRestrict (ι := ι) (k := k) N.le_succ)).toRingHom)
-      fun N ↦ (proj (ι := ι) (k := k) N).toRingHom where
-  comp_eq N := RingHom.ext fun x ↦ mem_compatibleLaurentSubalgebra.1 x.property N
-  existsUnique x hx := ⟨⟨x, mem_compatibleLaurentSubalgebra.2 hx⟩, fun _ ↦ rfl,
-    fun _ hy ↦ Subtype.ext (funext hy)⟩
+      fun N ↦ (proj (ι := ι) (k := k) N).toRingHom := by
+  -- The ring is, by definition, the ring `ringTowerLimit` of this tower.
+  have h : (fun N ↦ (proj (ι := ι) (k := k) N).toRingHom) = ringTowerLimit.π _ :=
+    funext fun N ↦ RingHom.ext fun x ↦ (ringTowerLimit.π_apply _ N x).symm
+  exact h ▸ isRingTowerLimit_ringTowerLimit _
 
 /-- A completed Laurent series is determined by its projections to the stages. -/
 theorem ext_proj {x y : ℱ} (h : ∀ N, proj N x = proj N y) : x = y :=
@@ -152,6 +153,12 @@ theorem proj_ofProj (x : ∀ N : ℕ, (Stage ι k N)⸨X⸩)
     (hx : ∀ N, mapAlgHom (stageRestrict N.le_succ) (x (N + 1)) = x N) (N : ℕ) :
     proj N (ofProj x hx) = x N :=
   (isRingTowerLimit_proj ι k).π_lift x hx N
+
+/-- Every completed Laurent series is the series with its own projections. -/
+@[simp]
+theorem ofProj_proj (x : ℱ) :
+    ofProj (fun N ↦ proj N x) (fun N ↦ mapAlgHom_stageRestrict_proj N.le_succ x) = x :=
+  ext_proj fun N ↦ proj_ofProj _ _ N
 
 /-! ### Constants and coefficients -/
 
@@ -224,11 +231,17 @@ theorem ofCoeff_coeff (x : ℱ) : ofCoeff (coeff · x) (tendsto_coeff_atBot x) =
   ext fun j ↦ coeff_ofCoeff _ _ j
 
 /-- A constant series has its only nonzero coefficient at the exponent `0`. -/
+@[simp]
 theorem coeff_algebraMap (a : 𝒜) (j : ℤ) :
     coeff j (algebraMap 𝒜 ℱ a) = if j = 0 then a else 0 :=
   LaurentCoordinateAlgebra.ext fun N ↦ by
     rw [proj_coeff, proj_algebraMap, HahnSeries.C_apply, HahnSeries.coeff_single]
     split_ifs <;> simp_all
+
+/-- The series `1` has its only nonzero coefficient at the exponent `0`. -/
+@[simp]
+theorem coeff_one (j : ℤ) : coeff j (1 : ℱ) = if j = 0 then 1 else 0 := by
+  rw [← map_one (algebraMap 𝒜 ℱ), coeff_algebraMap]
 
 /-- **The coefficients of a product** are the sums of the convergent convolution series. -/
 theorem hasSum_coeff_mul (x y : ℱ) (n : ℤ) :

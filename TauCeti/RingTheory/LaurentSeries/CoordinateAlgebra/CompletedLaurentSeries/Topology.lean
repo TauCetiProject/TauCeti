@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.LaurentSeries.CoordinateAlgebra.CompletedLaurentSeries.Basic
 public import TauCeti.RingTheory.LaurentSeries.Lattice
+import TauCeti.RingTheory.LaurentSeries.HahnModuleDerivative
 
 /-!
 # The topology of completed Laurent series over the coordinate algebra
@@ -34,9 +35,11 @@ continuous.
 The following are in the namespace `TauCeti.LaurentCoordinateAlgebra.CompletedLaurentSeries`, where
 the instances for a complete Hausdorff topological ring are given as well.
 
+* `isUniformInducing_proj`: the uniform structure is induced by the projections to the stages.
 * `hasBasis_nhds_zero_lattice`: the lattices form a basis of neighbourhoods of zero.
-* `continuous_coeff`, `continuous_algebraMap`, `continuous_derivative`, `continuous_mapCoeff`:
-  continuity of the coefficients, of the constants, of the derivative and of the specialisations.
+* `continuous_proj`, `continuous_coeff`, `continuous_algebraMap`, `continuous_derivative`,
+  `continuous_mapCoeff`: continuity of the projections, of the coefficients, of the constants, of
+  the derivative and of the specialisations.
 
 ## References
 
@@ -109,6 +112,14 @@ instance : UniformSpace ℱ :=
   .comap (fun x (N : ℕ) ↦ HahnModule.of k (proj N x)) inferInstance
 
 variable (ι k) in
+/-- **The uniform structure is the inverse limit one**, induced by the family of the projections to
+the modules of Laurent series over the stages. In particular a map to the completed Laurent series
+is continuous exactly when its composites with all these projections are. -/
+theorem isUniformInducing_proj :
+    IsUniformInducing fun (x : ℱ) (N : ℕ) ↦ HahnModule.of k (proj N x) :=
+  ⟨rfl⟩
+
+variable (ι k) in
 /-- The family of all projections, as a linear map to the product of the modules of Laurent series
 over the stages. -/
 private def toPi : ℱ →ₗ[k] ∀ N : ℕ, HahnModule ℤ k (Stage ι k N) :=
@@ -121,7 +132,7 @@ variable (ι k) in
 private theorem isUniformInducing_toPi : IsUniformInducing (toPi ι k) := by
   rw [show (toPi ι k : ℱ → _) = fun x N ↦ HahnModule.of k (proj N x) from
     funext fun x ↦ funext (toPi_apply x)]
-  exact ⟨rfl⟩
+  exact isUniformInducing_proj ι k
 
 instance : IsUniformAddGroup ℱ :=
   (isUniformInducing_toPi ι k).isUniformAddGroup (toPi ι k)
@@ -187,6 +198,11 @@ instance : IsTopologicalRing ℱ := by
 
 /-! ### Continuity -/
 
+/-- The projections to the modules of Laurent series over the stages are continuous. -/
+@[fun_prop]
+theorem continuous_proj (N : ℕ) : Continuous fun x : ℱ ↦ HahnModule.of k (proj N x) :=
+  (continuous_apply N).comp (isUniformInducing_proj ι k).uniformContinuous.continuous
+
 /-- **The coefficients are continuous.** -/
 @[fun_prop]
 theorem continuous_coeff (j : ℤ) : Continuous (coeff (ι := ι) (k := k) j) :=
@@ -206,14 +222,10 @@ theorem continuous_algebraMap : Continuous (algebraMap 𝒜 ℱ) :=
       (hasBasis_nhds_zero_lattice ι k)).2 fun ⟨N, M⟩ _ ↦ ⟨N, trivial, fun a (ha : _ = 0) j _ ↦ by
         rw [coeff_algebraMap]; split_ifs <;> simp [ha]⟩
 
-instance : ContinuousSMul 𝒜 ℱ where
-  continuous_smul := by
-    simp only [Algebra.smul_def]
-    exact ((continuous_algebraMap ι k).comp continuous_fst).mul continuous_snd
+instance : ContinuousSMul 𝒜 ℱ :=
+  continuousSMul_of_algebraMap _ _ (continuous_algebraMap ι k)
 
 instance : UniformContinuousConstSMul k ℱ :=
-  have : ContinuousConstSMul k ℱ := ⟨fun r ↦ by
-    simpa only [algebraMap_smul] using continuous_const_smul (T := ℱ) (algebraMap k 𝒜 r)⟩
   uniformContinuousConstSMul_of_continuousConstSMul k ℱ
 
 /-- The derivative lowers the exponent of a lattice by at most one. -/
@@ -225,23 +237,20 @@ variable (ι k) in
 /-- **The derivative is continuous.** -/
 @[fun_prop]
 theorem continuous_derivative : Continuous (derivative ι k) :=
-  continuous_of_continuousAt_zero _ <| by
-    rw [ContinuousAt, map_zero]
-    exact ((hasBasis_nhds_zero_lattice ι k).tendsto_iff (hasBasis_nhds_zero_lattice ι k)).2
-      fun ⟨N, M⟩ _ ↦ ⟨(N, M + 1), trivial, fun x hx ↦ by simpa using derivative_mem_lattice hx⟩
+  (isUniformInducing_proj ι k).isInducing.continuous_iff.2 <| continuous_pi fun N ↦
+    ((HahnModule.continuous_derivative k).comp (continuous_proj N)).congr fun x ↦ by
+      ext j : 2
+      simp
 
 /-- Specialisation along a character is continuous for the `t`-adic topology of the target. -/
 theorem continuous_mapCoeff {R : Type*} [CommRing R] [Algebra k R] (χ : 𝒜 →ₐ[k] R)
     (hχ : ∃ N, ∀ x, LaurentCoordinateAlgebra.proj N x = 0 → χ x = 0) :
     Continuous fun x : ℱ ↦ HahnModule.of k (mapCoeff χ hχ x) := by
-  let F : ℱ →ₗ[k] HahnModule ℤ k R :=
-    (HahnModule.ofLinearEquiv k).toLinearMap ∘ₗ (mapCoeff χ hχ).toLinearMap
-  have hF (x : ℱ) : F x = HahnModule.of k (mapCoeff χ hχ x) := by simp [F]
-  refine (continuous_of_continuousAt_zero F ?_).congr hF
-  rw [ContinuousAt, map_zero]
   obtain ⟨N, hN⟩ := id hχ
-  refine ((hasBasis_nhds_zero_lattice ι k).tendsto_iff
-    (HahnModule.hasBasis_nhds_zero_lattice k R)).2 fun M _ ↦ ⟨(N, M), trivial, fun x hx ↦ ?_⟩
-  simpa [hF, LaurentSeries.mem_lattice_iff] using fun j hj ↦ hN _ (hx j hj)
+  refine ((χ.comp (stageLift N)).toLinearMap.hahnModuleMap.continuous.comp
+    (continuous_proj N)).congr fun x ↦ ?_
+  ext j : 2
+  simpa [sub_eq_zero] using
+    hN (stageLift N (LaurentCoordinateAlgebra.proj N (coeff j x)) - coeff j x) (by simp)
 
 end TauCeti.LaurentCoordinateAlgebra.CompletedLaurentSeries

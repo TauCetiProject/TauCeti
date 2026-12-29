@@ -109,10 +109,10 @@ variable {S : Type*} [CommRing S] [Algebra R S]
 /-- **Every connection `∑ᵢ fᵢ + ∑ⱼ qⱼ pⱼ` is a specialisation of the universal oper**, along the
 evaluation of functions at the tuple `q` of Laurent series. -/
 @[simp]
-theorem mapValue_mapCoeff_eval_universalOper (q : κ → S⸨X⸩) (hq : ∃ N, IsPoleBound q N) :
-    Derivation.mapValue (mapCoeff (eval q hq)
-      (hq.imp fun _ hN _ ↦ eval_eq_zero_of_proj_eq_zero hq hN)) (universalOper e p) =
-        operOfCoords e p q := by
+theorem mapValue_mapCoeff_eval_universalOper (q : κ → S⸨X⸩) :
+    Derivation.mapValue (mapCoeff (eval q (exists_isPoleBound q))
+      ((exists_isPoleBound q).imp fun _ hN _ ↦ eval_eq_zero_of_proj_eq_zero _ hN))
+        (universalOper e p) = operOfCoords e p q := by
   rw [universalOper_def, mapValue_operOfCoords]
   congr 1 with j : 1
   simp
@@ -132,9 +132,15 @@ end Derivation
 namespace IsSl2Triple
 
 variable {k H : Type u} {ι : Type v} {M : Type w} {N : Type x} [Field k] [CharZero k]
-  [CommRing H] [HopfAlgebra k H] [Algebra.FiniteType k H] [AddCommGroup M] [AddCommGroup N]
+  [CommRing H] [HopfAlgebra k H] [AddCommGroup M] [AddCommGroup N]
   {π : H →ₐc[k] MonoidAlgebra k (Multiplicative M)}
-  [Finite ι] {P : RootDatum ι M N} {b : P.Base}
+  [Finite ι] {P : RootDatum ι M N} {b : P.Base} {κ : Type*} [Fintype κ]
+
+local notation "𝔤" => Module.Dual k (Bialgebra.CotangentSpace k H)
+
+section Fin
+
+variable [Module.Finite k (Bialgebra.CotangentSpace k H)]
   {e : ∀ i : b.support,
     k ≃ₗ[k] Derivation.adjointWeightSpace π (Multiplicative.ofAdd (-(P.root i)))}
   {e₀ : Module.Dual k (Bialgebra.CotangentSpace k H)}
@@ -142,30 +148,40 @@ variable {k H : Type u} {ι : Type v} {M : Type w} {N : Type x} [Field k] [CharZ
       (derivationComp (B := k) (π.cocharacter (P.twoWeylCocharacter b))
         ((MultiplicativeGroup.tangentLinearEquiv (R := k) (B := k)).symm 1)))
     e₀ (∑ i, (e i 1 : Module.Dual k (Bialgebra.CotangentSpace k H))))
-  (hspan : P.rootSpan ℤ = ⊤) {κ : Type*} [Fintype κ]
+include t
 
-local notation "𝔤" => Module.Dual k (Bialgebra.CotangentSpace k H)
-
-include t in
 /-- The universal oper has symbol `1`. -/
 theorem hasOperSymbol_one_universalOper {p : κ → 𝔤} (hp : ∀ j, p j ∈ (ad k 𝔤 e₀).ker) :
     HasOperSymbol e (universalOper e p) 1 :=
   t.hasOperSymbol_one_operOfCoords hp _
 
-include t in
 /-- The universal oper is an oper over the completed Laurent series. -/
 theorem isOper_universalOper {p : κ → 𝔤} (hp : ∀ j, p j ∈ (ad k 𝔤 e₀).ker) :
     IsOper e (universalOper e p) :=
   t.isOper_operOfCoords hp _
 
-variable (p : Module.Basis κ k (ad k (Module.Dual k (Bialgebra.CotangentSpace k H)) e₀).ker)
+end Fin
+
+section Algebraic
+
+variable [Algebra.FiniteType k H]
+  {e : ∀ i : b.support,
+    k ≃ₗ[k] Derivation.adjointWeightSpace π (Multiplicative.ofAdd (-(P.root i)))}
+  {e₀ : Module.Dual k (Bialgebra.CotangentSpace k H)}
+  (t : IsSl2Triple ((cotangentDualLieEquiv (R := k) (H := H)).symm
+      (derivationComp (B := k) (π.cocharacter (P.twoWeylCocharacter b))
+        ((MultiplicativeGroup.tangentLinearEquiv (R := k) (B := k)).symm 1)))
+    e₀ (∑ i, (e i 1 : Module.Dual k (Bialgebra.CotangentSpace k H))))
+  (hspan : P.rootSpan ℤ = ⊤)
+  (p : Module.Basis κ k (ad k (Module.Dual k (Bialgebra.CotangentSpace k H)) e₀).ker)
 
 /-- The Drinfeld–Sokolov coordinates of the universal oper, for the derivative `d/dt` of completed
 Laurent series, are the universal tuple. -/
 @[simp]
-theorem operCoords_universalOper (h : IsOper e (universalOper e fun j ↦ (p j : 𝔤))) :
-    t.operCoords hspan ((derivative κ k).restrictScalars k) p h = universalTuple k :=
-  t.operCoords_operOfCoords hspan _ p _ h
+theorem operCoords_universalOper :
+    t.operCoords hspan ((derivative κ k).restrictScalars k) p
+      (t.isOper_universalOper fun j ↦ (p j).property) = universalTuple k :=
+  t.operCoords_operOfCoords hspan _ p _ _
 
 variable {S : Type*} [CommRing S] [Algebra k S] [TopologicalSpace S] [DiscreteTopology S]
   {A : Derivation k H (Bialgebra.CounitAlgebra k H S⸨X⸩)}
@@ -200,5 +216,7 @@ theorem existsUnique_pointGauge_eq_mapValue_universalOper (hA : IsOper e A) :
   exact ((Equiv.refl _).prodCongr (continuousCharacterEquiv S).symm).bijective.existsUnique_iff.1
     (t.existsUnique_mem_operGaugeGroup_pointGauge_eq_operOfCoords hspan
       (relativeLaurentSeriesDerivation k S) p hA)
+
+end Algebraic
 
 end IsSl2Triple
