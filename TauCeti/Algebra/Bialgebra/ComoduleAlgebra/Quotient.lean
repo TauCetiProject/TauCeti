@@ -199,8 +199,13 @@ theorem fg_comap_span_singleton_of_finite {f : A} (hf : f ∈ coinvariants R H A
     (hfin : (coinvariantsMap q hq).Finite) :
     ((Ideal.span {f}).comap (algebraMap (coinvariants R H A) A)).FG := by
   classical
+  -- `AlgHom.Finite` is by definition finiteness of the ring homomorphism.
+  have hfin' : (coinvariantsMap q hq).toRingHom.Finite := hfin
   algebraize [(coinvariantsMap q hq).toRingHom]
-  have : Module.Finite (coinvariants R H A) (coinvariants R H C) := hfin
+  have halg (r : coinvariants R H A) :
+      ((algebraMap (coinvariants R H A) (coinvariants R H C) r : coinvariants R H C) : C) = q r := by
+    rw [RingHom.algebraMap_toAlgebra, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
+      coe_coinvariantsMap]
   obtain ⟨s, hs'⟩ := Module.Finite.fg_top (R := coinvariants R H A) (M := coinvariants R H C)
   -- If `l c` is a preimage of `c`, the elements `l c * f` for `c` in `s` generate the ideal.
   choose l hl using fun c : coinvariants R H C ↦ hs c
@@ -219,7 +224,7 @@ theorem fg_comap_span_singleton_of_finite {f : A} (hf : f ∈ coinvariants R H A
     apply Subtype.ext
     have h0 : (b - ∑ c : s, (r c : A) * l c) * f = 0 := (hker _).1 <| by
       rw [map_sub, map_sum, sub_eq_zero]
-      simpa [Algebra.smul_def, RingHom.algebraMap_toAlgebra, hl] using
+      simpa [Algebra.smul_def, halg, hl] using
         (congrArg Subtype.val hr).symm
     rw [sub_mul, sub_eq_zero, hb, Finset.sum_mul] at h0
     simpa [mul_assoc] using h0

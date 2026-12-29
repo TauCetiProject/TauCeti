@@ -131,9 +131,14 @@ theorem isIntegral_coinvariantsMap {A : Type w} {B : Type x} [CommRing A] [Algeb
     (a := a) (ha ▸ b.property)
   have h : coinvariantsMap f hf ⟨g, hg⟩ = b ^ d := Subtype.ext (by simp [hgd, ha])
   algebraize [(coinvariantsMap f hf).toRingHom]
-  refine IsIntegral.of_pow (R := coinvariants k H A) hd ?_
-  rw [← h]
-  exact isIntegral_algebraMap (x := (⟨g, hg⟩ : coinvariants k H A))
+  have halg : algebraMap (coinvariants k H A) (coinvariants k H B) =
+      (coinvariantsMap f hf).toRingHom := RingHom.algebraMap_toAlgebra _
+  have hint : IsIntegral (coinvariants k H A) (b ^ d) := by
+    rw [← h, ← RingHom.coe_coe (coinvariantsMap f hf), ← AlgHom.toRingHom_eq_coe, ← halg]
+    exact isIntegral_algebraMap
+  -- `IsIntegral` is by definition integrality along `algebraMap`.
+  rw [← halg]
+  exact IsIntegral.of_pow hd hint
 
 variable {A : Type w} [CommRing A] [Algebra k A] [ComoduleAlgebra k H A]
 
