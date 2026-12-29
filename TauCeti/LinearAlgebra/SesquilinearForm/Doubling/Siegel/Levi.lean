@@ -17,8 +17,9 @@ The restriction to the diagonal and the multiplier together give a homomorphism
 `LinearMap.siegelLeviProjection` on the Siegel parabolic of a doubled form. For a left-separating
 form its kernel is exactly the unipotent radical.
 
-For a signed hermitian space with perfect pairing over an algebra with involution, these two
-coordinates identify both the Levi subgroup and the quotient by the unipotent radical with
+For a signed hermitian space with perfect pairing, assume that `2` is invertible in the
+coefficient algebra and the involution fixes the multipliers from `Sˣ`. Then these coordinates
+identify both the Levi subgroup and the quotient by the unipotent radical with
 `GL(V) × Sˣ`. The inverse on the Levi sends `(d, c)` to the block map with antidiagonal block
 `c (d*)⁻¹` and diagonal block `d`. The multiplier is retained even when the module is zero.
 
@@ -107,22 +108,25 @@ theorem injective_siegelLeviProjection_inclusion (hB : B.SeparatingLeft) :
     ((congrArg (fun d : M ≃ₗ[R] M ↦ (d y, d y)) h.1).trans
       (siegelDiagHom_apply_diag (i m') y).symm)
 
+omit [Invertible (2 : R)] in
 /-- For a left-separating form the unipotent radical is the kernel of `(Δ, ν)`. -/
 theorem ker_siegelLeviProjection (hB : B.SeparatingLeft) :
     (B.siegelLeviProjection S).ker = (B.siegelRadical S).subgroupOf (B.siegelParabolic S) := by
   ext p
   rw [MonoidHom.mem_ker, Subgroup.mem_subgroupOf]
   refine ⟨fun hp ↦ ?_, B.siegelLeviProjection_eq_one_of_mem_siegelRadical S p⟩
-  obtain ⟨m, hm, n, hn, hmn⟩ := B.exists_mem_siegelLevi_mem_siegelRadical_mul_eq S p.property
-  let i := Subgroup.inclusion (B.siegelLevi_le_siegelParabolic S)
-  let u : B.siegelParabolic S := ⟨n, B.siegelRadical_le_siegelParabolic S hn⟩
-  have he : i ⟨m, hm⟩ * u = p := Subtype.ext hmn
-  rw [← he, map_mul, B.siegelLeviProjection_eq_one_of_mem_siegelRadical S u hn, mul_one] at hp
-  have hm1 : (⟨m, hm⟩ : B.siegelLevi S) = 1 :=
-    B.injective_siegelLeviProjection_inclusion S hB (hp.trans (map_one _).symm)
-  rw [hm1, map_one, one_mul] at he
-  rw [← he]
-  exact hn
+  simp only [siegelLeviProjection_apply, Prod.ext_iff, Prod.fst_one, Prod.snd_one] at hp
+  have hsim := (mem_siegelParabolic_iff.mp p.property).1
+  have hdiag (y : M) : p.val.1 (y, y) = (y, y) := by
+    simp [hp.1]
+  refine mem_siegelRadical_iff.mpr ⟨hsim, hp.2, hdiag, fun v ↦ ?_⟩
+  rw [mem_graph_iff, id_apply, eq_comm, ← sub_eq_zero]
+  apply hB
+  intro y
+  have h := mem_similitudeGroup_iff.mp hsim v (y, y)
+  rw [hdiag, hp.2, one_smul] at h
+  rw [map_sub, LinearMap.sub_apply, ← doubled_apply B _ (y, y)]
+  rw [map_sub, LinearMap.sub_apply, h, sub_self]
 
 end LinearMap
 
@@ -150,8 +154,8 @@ variable [Invertible (2 : K)] (S : Type*) [CommSemiring S] [Algebra S K]
   (hS : ∀ c : Sˣ, σ (algebraMap S K c) = algebraMap S K c)
 
 /-- **Levi coordinates.** The action on the diagonal and the multiplier give an isomorphism
-from the Siegel Levi subgroup to `GL(V) × Sˣ` when the form identifies `V` with its dual and
-the involution fixes the multipliers. -/
+from the Siegel Levi subgroup to `GL(V) × Sˣ` when `2` is invertible in `K`, the form identifies
+`V` with its dual, and the involution fixes the multipliers. -/
 noncomputable def siegelLeviEquiv : H.form.siegelLevi S ≃* (V ≃ₗ[K] V) × Sˣ := by
   let f := (H.form.siegelLeviProjection S).comp
     (Subgroup.inclusion (H.form.siegelLevi_le_siegelParabolic S))
@@ -168,7 +172,6 @@ noncomputable def siegelLeviEquiv : H.form.siegelLevi S ≃* (V ≃ₗ[K] V) × 
       map_mul' := map_mul f }
 
 /-- The forward isomorphism is the restriction of the parabolic projection. -/
-@[simp]
 theorem siegelLeviEquiv_apply (m : H.form.siegelLevi S) :
     H.siegelLeviEquiv hH S hS m = H.form.siegelLeviProjection S
       (Subgroup.inclusion (H.form.siegelLevi_le_siegelParabolic S) m) := (rfl)
@@ -184,7 +187,7 @@ theorem coe_siegelLeviEquiv_symm_apply (p : (V ≃ₗ[K] V) × Sˣ) :
 It allows a character of the parabolic to be evaluated directly on pairs `(d, c)`. -/
 noncomputable def siegelLeviSection : (V ≃ₗ[K] V) × Sˣ →* H.form.siegelParabolic S :=
   (Subgroup.inclusion (H.form.siegelLevi_le_siegelParabolic S)).comp
-    (H.siegelLeviEquiv hH S hS).symm.toMonoidHom
+    ((H.siegelLeviEquiv hH S hS).symm : _ →* _)
 
 theorem siegelLeviSection_apply (p : (V ≃ₗ[K] V) × Sˣ) :
     H.siegelLeviSection hH S hS p = Subgroup.inclusion (H.form.siegelLevi_le_siegelParabolic S)
@@ -196,14 +199,22 @@ theorem range_siegelLeviSection :
     (H.siegelLeviSection hH S hS).range =
       (H.form.siegelLevi S).subgroupOf (H.form.siegelParabolic S) := by
   rw [siegelLeviSection, MonoidHom.range_comp,
-    MonoidHom.range_eq_top.mpr (H.siegelLeviEquiv hH S hS).symm.surjective, Subgroup.map_top,
-    Subgroup.inclusion_range]
+    MulEquiv.range_eq_top, Subgroup.map_top, Subgroup.inclusion_range]
 
 /-- The diagonal action and multiplier recover the coordinates of a Levi representative. -/
 @[simp]
 theorem siegelLeviProjection_siegelLeviSection (p : (V ≃ₗ[K] V) × Sˣ) :
     H.form.siegelLeviProjection S (H.siegelLeviSection hH S hS p) = p := by
   rw [siegelLeviSection_apply, ← siegelLeviEquiv_apply H hH S hS, MulEquiv.apply_symm_apply]
+
+@[simp]
+theorem siegelDiagHom_siegelLeviSection (p : (V ≃ₗ[K] V) × Sˣ) :
+    H.form.siegelDiagHom S (H.siegelLeviSection hH S hS p) = p.1 :=
+  congrArg Prod.fst (H.siegelLeviProjection_siegelLeviSection hH S hS p)
+
+@[simp]
+theorem coe_siegelLeviSection_snd (p : (V ≃ₗ[K] V) × Sˣ) :
+    (H.siegelLeviSection hH S hS p).val.2 = p.2 := (rfl)
 
 include hH hS in
 /-- Every pair of coordinates occurs already on the Levi subgroup of the parabolic. -/
@@ -217,7 +228,6 @@ noncomputable def siegelParabolicQuotientEquiv :
   QuotientGroup.liftEquiv _ (H.surjective_siegelLeviProjection hH S hS)
     (H.form.ker_siegelLeviProjection S H.separatingLeft).symm
 
-@[simp]
 theorem siegelParabolicQuotientEquiv_mk (p : H.form.siegelParabolic S) :
     H.siegelParabolicQuotientEquiv hH S hS (QuotientGroup.mk p) =
       H.form.siegelLeviProjection S p :=
@@ -239,10 +249,8 @@ theorem siegelLeviAntidiag_involutive (c : Sˣ) (hc : σ (algebraMap S K c) = al
 omit [Invertible (2 : K)] in
 /-- The Weyl action on Levi coordinates, keeping the full similitude multiplier. -/
 noncomputable def siegelLeviWeyl : MulAut ((V ≃ₗ[K] V) × Sˣ) where
-  toFun p := (H.siegelLeviAntidiag hH p.1 (Units.map (algebraMap S K : S →* K) p.2), p.2)
-  invFun p := (H.siegelLeviAntidiag hH p.1 (Units.map (algebraMap S K : S →* K) p.2), p.2)
-  left_inv p := Prod.ext (H.siegelLeviAntidiag_involutive hH S p.2 (hS p.2) p.1) rfl
-  right_inv p := Prod.ext (H.siegelLeviAntidiag_involutive hH S p.2 (hS p.2) p.1) rfl
+  toEquiv := Equiv.prodCongrLeft fun c ↦
+    (H.siegelLeviAntidiag_involutive hH S c (hS c)).toPerm _
   map_mul' p q := Prod.ext (by simp [siegelLeviAntidiag_mul]) rfl
 
 omit [Invertible (2 : K)] in
