@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
-public import Mathlib.RepresentationTheory.Rep.Basic
 public import TauCeti.Algebra.Homology.ShortComplex.HomPair.Action
+public import TauCeti.RepresentationTheory.Intertwining
+public import TauCeti.RepresentationTheory.Rep.TensorShortExact
 
 /-!
 # The short exact sequence of representations for compatible triples
@@ -43,41 +43,77 @@ noncomputable def homPairShortComplex : ShortComplex (Rep.{v} ℤ G) :=
   { X₁ := Rep.ofDistribMulAction ℤ G (S.V ⟶ T.V)
     X₂ := Rep.ofDistribMulAction ℤ G ((S.V.X₂ ⟶ T.V.X₂) × (S.V.X₃ ⟶ T.V.X₃))
     X₃ := Rep.ofDistribMulAction ℤ G (S.V.X₂ ⟶ T.V.X₃)
-    f := Rep.ofHom ⟨(S.V.homPair T.V).toIntLinearMap,
-      fun g ↦ by
-        rw [← S.homPairEquivariant_toAddMonoidHom T]
-        exact LinearMap.ext fun φ ↦ map_smul (S.homPairEquivariant T) g φ⟩
-    g := Rep.ofHom ⟨(S.V.homPairDiff T.V).toIntLinearMap,
-      fun g ↦ by
-        rw [← S.homPairDiffEquivariant_toAddMonoidHom T]
-        exact LinearMap.ext fun p ↦ map_smul (S.homPairDiffEquivariant T) g p⟩
+    f := Rep.ofHom (S.homPairEquivariant T).toIntertwiningMap
+    g := Rep.ofHom (S.homPairDiffEquivariant T).toIntertwiningMap
     zero := by
-      have h (φ : S.V ⟶ T.V) : S.V.homPairDiff T.V (S.V.homPair T.V φ) = 0 := by
-        rw [homPair_apply, homPairDiff_apply, sub_eq_zero]
+      have h (φ : S.V ⟶ T.V) :
+          (S.homPairDiffEquivariant T).toIntertwiningMap
+            ((S.homPairEquivariant T).toIntertwiningMap φ) = 0 := by
+        rw [DistribMulActionHom.coe_toIntertwiningMap, DistribMulActionHom.coe_toIntertwiningMap,
+          homPairDiffEquivariant_apply, homPairEquivariant_apply, sub_eq_zero]
         exact φ.comm₂₃
       ext φ
       exact h φ }
+
+/-- The group acts on compatible triples by conjugation. -/
+@[simp]
+lemma homPairShortComplex_X₁_ρ_apply (g : G) (φ : S.V ⟶ T.V) :
+    (S.homPairShortComplex T).X₁.ρ g φ = (S.ρ g⁻¹).asHom ≫ φ ≫ (T.ρ g).asHom :=
+  S.homDistribMulAction_smul T g φ
+
+/-- The middle representation conjugates each component in its own degree. -/
+@[simp]
+lemma homPairShortComplex_X₂_ρ_apply (g : G)
+    (p : (S.V.X₂ ⟶ T.V.X₂) × (S.V.X₃ ⟶ T.V.X₃)) :
+    (S.homPairShortComplex T).X₂.ρ g p =
+      ((S.ρ g⁻¹).asHom.τ₂ ≫ p.1 ≫ (T.ρ g).asHom.τ₂,
+       (S.ρ g⁻¹).asHom.τ₃ ≫ p.2 ≫ (T.ρ g).asHom.τ₃) :=
+  S.homPairDistribMulAction_smul T g p
+
+/-- The last action uses the middle source and the last target component. -/
+@[simp]
+lemma homPairShortComplex_X₃_ρ_apply (g : G) (u : S.V.X₂ ⟶ T.V.X₃) :
+    (S.homPairShortComplex T).X₃.ρ g u = (S.ρ g⁻¹).asHom.τ₂ ≫ u ≫ (T.ρ g).asHom.τ₃ :=
+  homDistribMulAction_smul ((π₂.mapAction G).obj S) ((π₃.mapAction G).obj T) g u
 
 /-- The first arrow records the last two components of a morphism. -/
 @[simp]
 lemma homPairShortComplex_f_hom_apply (φ : S.V ⟶ T.V) :
     (S.homPairShortComplex T).f.hom φ = (φ.τ₂, φ.τ₃) :=
-  S.V.homPair_apply T.V φ
+  letI := S.homDistribMulAction T
+  letI := S.homPairDistribMulAction T
+  (congrFun (DistribMulActionHom.coe_toIntertwiningMap (S.homPairEquivariant T)) φ).trans
+    (S.homPairEquivariant_apply T φ)
 
 /-- The second arrow measures failure of the last square to commute. -/
 @[simp]
 lemma homPairShortComplex_g_hom_apply (p : (S.V.X₂ ⟶ T.V.X₂) × (S.V.X₃ ⟶ T.V.X₃)) :
     (S.homPairShortComplex T).g.hom p = p.1 ≫ T.V.g - S.V.g ≫ p.2 :=
-  S.V.homPairDiff_apply T.V p
+  letI := S.homPairDistribMulAction T
+  letI : DistribMulAction G (S.V.X₂ ⟶ T.V.X₃) :=
+    ((π₂.mapAction G).obj S).homDistribMulAction ((π₃.mapAction G).obj T)
+  (congrFun (DistribMulActionHom.coe_toIntertwiningMap (S.homPairDiffEquivariant T)) p).trans
+    (S.homPairDiffEquivariant_apply T p)
 
 /-- The sequence of representations is short exact when the target is short exact
 and the middle object of the source is projective. The source need not be exact. -/
 theorem homPairShortComplex_shortExact [Balanced C] [Mono T.V.f] [Epi T.V.g]
-    [Projective S.V.X₂] (hT : T.V.Exact) : (S.homPairShortComplex T).ShortExact where
-  exact := (forget₂ (Rep.{v} ℤ G) (ModuleCat ℤ)).reflects_exact_of_faithful _ <|
-    (ShortComplex.moduleCat_exact_iff _).2 fun p hp ↦
-      (S.V.exact_homPair_homPairDiff T.V hT p).mp hp
-  mono_f := (Rep.mono_iff_injective _).2 (S.V.homPair_injective T.V)
-  epi_g := (Rep.epi_iff_surjective _).2 (S.V.homPairDiff_surjective T.V)
+    [Projective S.V.X₂] (hT : T.V.Exact) : (S.homPairShortComplex T).ShortExact := by
+  have hf : ⇑(S.homPairShortComplex T).f.hom = ⇑(S.V.homPair T.V) := by
+    funext φ
+    exact (S.homPairShortComplex_f_hom_apply T φ).trans (S.V.homPair_apply T.V φ).symm
+  have hg : ⇑(S.homPairShortComplex T).g.hom = ⇑(S.V.homPairDiff T.V) := by
+    funext p
+    exact (S.homPairShortComplex_g_hom_apply T p).trans (S.V.homPairDiff_apply T.V p).symm
+  refine
+    { exact := (Rep.exact_iff_function_exact _).2 ?_
+      mono_f := (Rep.mono_iff_injective _).2 ?_
+      epi_g := (Rep.epi_iff_surjective _).2 ?_ }
+  · rw [hf, hg]
+    exact S.V.exact_homPair_homPairDiff T.V hT
+  · rw [hf]
+    exact S.V.homPair_injective T.V
+  · rw [hg]
+    exact S.V.homPairDiff_surjective T.V
 
 end Action
