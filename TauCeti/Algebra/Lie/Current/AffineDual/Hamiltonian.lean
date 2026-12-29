@@ -31,13 +31,13 @@ on connections (`TauCeti.CurrentAlgebra.affineHamiltonian`). It takes `K` to the
 bracket is the restriction of the Lie–Poisson bracket of the dual of `ĝ` to the hyperplane `K = 1`.
 
 The coordinate algebra of connections is the universal algebra of functions on the hyperplane: the
-continuous linear maps `ℓ` from `ĝ` to a complete Hausdorff linearly topologized `k`-algebra `S`
-with `ℓ K = 1` are the restrictions along `v ↦ H_v` of the continuous algebra homomorphisms to `S`,
-each of exactly one (`TauCeti.CurrentAlgebra.levelOneLiftEquiv`). This needs none of the three
-hypotheses above. If `κ` identifies `L` with its dual, it follows that the connections `d + A dt`
-over any commutative `k`-algebra `S` are the `S`-valued continuous linear functionals on `ĝ` of
-level one (`TauCeti.CurrentAlgebra.connectionFunctional_bijective`), for the discrete topology on
-`S`.
+continuous linear maps `ℓ` from `ĝ` to a complete Hausdorff linearly topologized commutative
+`k`-algebra `S` with `ℓ K = 1` are the restrictions along `v ↦ H_v` of the continuous algebra
+homomorphisms to `S`, each of exactly one (`TauCeti.CurrentAlgebra.levelOneLiftEquiv`). This needs
+none of the three hypotheses above. If `κ` identifies `L` with its dual, it follows that the
+connections `d + A dt` over any commutative `k`-algebra `S` are the `S`-valued continuous linear
+functionals on `ĝ` of level one (`TauCeti.CurrentAlgebra.connectionFunctional_bijective`), for the
+discrete topology on `S`.
 
 ## Main definitions
 
@@ -165,7 +165,7 @@ variable {S : Type*} [CommRing S] [Algebra k S] [UniformSpace S] [IsUniformAddGr
 
 /-- The continuous homomorphism from the functions on connections with `H_x ↦ ℓ x` for every current
 `x`, for a continuous linear map `ℓ` from the central extension to a complete Hausdorff linearly
-topologized algebra. If `ℓ` has level one, it extends `ℓ` along `v ↦ H_v`
+topologized commutative `k`-algebra. If `ℓ` has level one, it extends `ℓ` along `v ↦ H_v`
 (`TauCeti.CurrentAlgebra.levelOneLift_affineHamiltonian`). -/
 def levelOneLift (ℓ : ĝ →L[k] S) : LaurentCoordinateAlgebra ι k →ₐ[k] S :=
   lift _ (exists_forall_apply_mem b hκ hκs ℓ)
@@ -197,9 +197,9 @@ theorem levelOneLift_affineHamiltonian {ℓ : ĝ →L[k] S} (hℓ : ℓ (central
   simp [levelOneLift_hamiltonian, hℓ]
 
 /-- **The universal property of the functions on connections.** The continuous linear maps of level
-one from the central extension to a complete Hausdorff linearly topologized algebra `S` correspond
-to the continuous algebra homomorphisms from the functions on connections to `S`, by restriction
-along `v ↦ H_v`. -/
+one from the central extension to a complete Hausdorff linearly topologized commutative `k`-algebra
+`S` correspond to the continuous algebra homomorphisms from the functions on connections to `S`, by
+restriction along `v ↦ H_v`. -/
 def levelOneLiftEquiv : {ℓ : ĝ →L[k] S // ℓ (centralElement cκ) = 1} ≃
     {φ : LaurentCoordinateAlgebra ι k →ₐ[k] S // Continuous φ} where
   toFun ℓ := ⟨levelOneLift b hκ hκs ℓ.val, continuous_levelOneLift b hκ hκs ℓ.val⟩

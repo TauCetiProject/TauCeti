@@ -9,9 +9,9 @@ public import TauCeti.Algebra.Lie.Current.ResidueCocycle
 public import TauCeti.Algebra.Lie.Current.Topology
 public import TauCeti.RingTheory.HahnSeries.TensorProduct
 public import TauCeti.RingTheory.LaurentSeries.ContinuousDual.HahnModule
-import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.RestrictScalars
 import TauCeti.Algebra.Lie.Current.ContinuousCohomology
 import TauCeti.Algebra.Lie.Current.HahnModule
+import TauCeti.Topology.Algebra.Module.Equiv.RestrictScalars
 
 /-!
 # The continuous dual of the formal currents
@@ -120,11 +120,7 @@ theorem residueFunctional_bijective (hΦ : Function.Bijective Φ) :
     have hΦ' : (LinearEquiv.ofBijective Φ hΦ : V →ₗ[R] Dual R V) = Φ := by ext; simp
     rw [← hΦ', ← LinearEquiv.coe_baseChange]
     exact ((LinearEquiv.ofBijective Φ hΦ).baseChange R R⸨X⸩ _ _).bijective
-  -- `ContinuousLinearEquiv.restrictScalars` is only for equivalences of a module with itself.
-  let e : currentAlgebra R V ≃L[R] _root_.HahnModule ℤ R V := .ofContinuousLinearMap
-    ((hahnModuleEquiv R V : _ →L[R⸨X⸩] _).restrictScalars R)
-    (((hahnModuleEquiv R V).symm : _ →L[R⸨X⸩] _).restrictScalars R)
-    (by ext x : 1; simp) (by ext u : 1; simp)
+  let e := (hahnModuleEquiv R V).restrictScalars' R
   have h : ⇑(residueFunctional Φ) = (e.symm.arrowCongrEquiv (.refl R R)) ∘
       HahnModule.residueDualEquiv R V ∘ hahnModuleEquiv R (Dual R V) ∘
         LinearMap.baseChange R⸨X⸩ Φ := by

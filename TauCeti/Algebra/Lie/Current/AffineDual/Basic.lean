@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.Current.ContinuousDual
-public import TauCeti.Algebra.Lie.Current.ExtensionTopology
 public import TauCeti.Algebra.Lie.Current.MaurerCartan.Lift
+public import TauCeti.Algebra.Lie.Current.Positive
+public import TauCeti.Algebra.Lie.Extension.Topology
+public import TauCeti.Algebra.Lie.InvariantForm.Basic
 
 /-!
 # Formal connections and the dual of the affine central extension
