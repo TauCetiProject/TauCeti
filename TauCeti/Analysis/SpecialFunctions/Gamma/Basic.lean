@@ -15,6 +15,7 @@ public import TauCeti.Analysis.SpecialFunctions.Gamma.Reciprocal.Reflection
 import Mathlib.Analysis.Asymptotics.Lemmas
 import Mathlib.Analysis.SpecialFunctions.Gamma.BohrMollerup
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
+import TauCeti.Algebra.Ring.Parity
 import TauCeti.Analysis.Complex.Sector.Bounds
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.Complex.Sqrt
@@ -407,7 +408,7 @@ theorem inv_Gamma_mul_Gamma_add_natCast_mul_choose {a : ℂ} (ha : ∀ m : ℕ, 
     (Gamma a)⁻¹ * (Gamma (a + k) * Ring.choose c k) =
       (ascPochhammer ℂ k).eval a * (ascPochhammer ℂ k).eval (-c) / k ! * (-1) ^ k := by
   have hk : (k ! : ℂ) ≠ 0 := Nat.cast_ne_zero.2 k.factorial_ne_zero
-  have h1 : ((-1 : ℂ) ^ k) * (-1) ^ k = 1 := by rw [← mul_pow]; norm_num
+  have h1 := TauCeti.neg_one_pow_mul_neg_one_pow (α := ℂ) k
   rw [Gamma_add_natCast_eq_ascPochhammer_eval_mul ha,
     ← TauCeti.Ring.factorial_mul_choose_mul_neg_one_pow c k]
   field_simp [Gamma_ne_zero ha]
