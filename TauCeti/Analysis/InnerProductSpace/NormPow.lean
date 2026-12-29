@@ -10,6 +10,7 @@ public import Mathlib.Analysis.InnerProductSpace.NormPow
 public import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 public import TauCeti.Analysis.Calculus.ContDiff.Homogeneous
 public import Mathlib.LinearAlgebra.Trace
+public import Mathlib.Analysis.Normed.Module.Normalize
 public import Mathlib.Topology.MetricSpace.Holder
 import Mathlib.Analysis.InnerProductSpace.Projection.Reflection
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
@@ -20,6 +21,7 @@ import TauCeti.Analysis.Calculus.FDeriv.Norm
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.Normed.Module.Ball
+import TauCeti.Analysis.Normed.Module.Normalize.FDeriv
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Analysis.SpecialFunctions.Pow.Scaling
 import TauCeti.Analysis.InnerProductSpace.Harmonic.Isometry
@@ -1147,6 +1149,21 @@ theorem trace_rpow_smul_id_add_smulRight (p : ℝ) (x : E) :
     simp [LinearMap.trace_smulRight, mul_comm]
   rw [h]
   linear_combination Real.mul_rpow_sub_two_mul_sq p ‖x‖
+
+/-- Divergence of the unit radial field. At the origin both sides are zero by
+the conventions for the Fréchet derivative and division by zero. -/
+theorem trace_fderiv_normalize (x : E) :
+    LinearMap.trace ℝ E (fderiv ℝ NormedSpace.normalize x) =
+      (Module.finrank ℝ E - 1) / ‖x‖ := by
+  by_cases hx : x = 0
+  · subst x
+    simp
+  have h := fderiv_norm_rpow_smul_self_of_ne (-1) hx
+  simp only [Real.rpow_neg_one] at h
+  unfold NormedSpace.normalize
+  rw [h]
+  simpa only [Real.rpow_neg_one, sub_eq_add_neg, div_eq_mul_inv] using
+    trace_rpow_smul_id_add_smulRight (-1) x
 
 /-- The Laplacian of a real power of the norm is `p (p + dim E - 2) ‖x‖ ^ (p - 2)`. At the origin
 both sides are `2 dim E` for `p = 2` and `0` otherwise. -/

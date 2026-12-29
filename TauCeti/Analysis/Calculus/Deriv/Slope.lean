@@ -35,6 +35,9 @@ zero and continuous nonnegative-rational scalar multiplication, so that `t / n` 
 both real and complex scalars qualify. This limit feeds the exponential power limit behind the
 Trotter product formula.
 
+The centered difference quotients `(2 * r)⁻¹ • (f (x + r) - f (x - r))` are means of the slopes on
+the two sides of `x`, so they converge to the derivative too as `r → 0`.
+
 For a real function, a positive one-sided derivative at `a` fixes the sign of `f x - f a` for
 `x` near `a` on that side: if the right derivative at `a` is positive, then `f a < f x` for every
 `x > a` close to `a`, and if the left derivative at `a` is positive, then `f x < f a` for every
@@ -79,6 +82,8 @@ at `x`.
 * `HasStrictDerivAt.tendsto_slope`: at a point of strict differentiability, slopes between two
   distinct nearby points converge to the derivative.
 * `HasDerivAt.tendsto_nsmul_sub_add_div`: `n • (f (x + t / n) - f x)` tends to `t • f'`.
+* `HasDerivAt.tendsto_centered_difference_quotient`: `(2 * r)⁻¹ • (f (x + r) - f (x - r))` tends
+  to `f'` as `r → 0`.
 * `HasDerivWithinAt.eventually_nhdsGT_lt_of_pos`,
   `HasDerivWithinAt.eventually_nhdsLT_lt_of_pos`: a positive right (left) derivative at `a`
   makes `f` larger (smaller) than `f a` just to the right (left) of `a`.
@@ -164,6 +169,25 @@ theorem HasDerivAt.tendsto_nsmul_sub_add_div {𝕜 E : Type*} [NontriviallyNorme
   refine (((HasDerivAtFilter.tendsto_slope hf).comp hlim).const_smul t).congr' ?_
   filter_upwards with n
   simp [slope_def_module, smul_smul, mul_div_cancel₀ _ ht, Nat.cast_smul_eq_nsmul]
+
+/-- If `f` has derivative `f'` at `x`, then the centered difference quotients
+`(2 * r)⁻¹ • (f (x + r) - f (x - r))` tend to `f'` as `r → 0`. In characteristic two these
+quotients are all zero, so `2 ≠ 0` is needed. -/
+theorem HasDerivAt.tendsto_centered_difference_quotient {𝕜 E : Type*} [NontriviallyNormedField 𝕜]
+    [NeZero (2 : 𝕜)] [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E] [ContinuousAdd E]
+    [ContinuousSMul 𝕜 E] {f : 𝕜 → E} {f' : E} {x : 𝕜} (hf : HasDerivAt f f' x) :
+    Tendsto (fun r ↦ (2 * r)⁻¹ • (f (x + r) - f (x - r))) (𝓝[≠] 0) (𝓝 f') := by
+  -- `HasDerivAt` and `𝓝[≠] x` are by definition the filter forms used by `tendsto_slope`.
+  have hs : Tendsto (slope f x) (𝓝[≠] x) (𝓝 f') := HasDerivAtFilter.tendsto_slope hf
+  have ha : Tendsto (fun r ↦ x + r) (𝓝[≠] 0) (𝓝[≠] x) := by
+    simp [Tendsto]
+  have hb : Tendsto (fun r ↦ x - r) (𝓝[≠] 0) (𝓝[≠] x) := by
+    simp [Tendsto]
+  have h := ((hs.comp ha).add (hs.comp hb)).const_smul (2⁻¹ : 𝕜)
+  rw [← two_smul 𝕜 f', inv_smul_smul₀ (NeZero.ne (2 : 𝕜))] at h
+  refine h.congr fun r ↦ ?_
+  simp only [Function.comp_apply, slope_def_module, add_sub_cancel_left, sub_sub_cancel_left,
+    inv_neg, neg_smul, ← sub_eq_add_neg, ← smul_sub, sub_sub_sub_cancel_right, smul_smul, mul_inv]
 
 /-- If `f : ℝ → ℝ` has positive right derivative at `a`, then `f a < f x` for every `x > a`
 close to `a`. -/
