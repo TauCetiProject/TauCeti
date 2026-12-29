@@ -173,9 +173,8 @@ theorem not_isPseudoLimit_zero_of_natDegree_lt (hf : v.IsPseudoMinpoly a f)
   fun h ↦ (hf.natDegree_le h).not_gt hg
 
 /-- A minimal polynomial of a family is not `1`. -/
-theorem ne_one [NoMaxOrder ι] (hf : v.IsPseudoMinpoly a f) : f ≠ 1 := by
-  rintro rfl
-  simpa using hf.natDegree_pos
+theorem ne_one [NoMaxOrder ι] (hf : v.IsPseudoMinpoly a f) : f ≠ 1 :=
+  hf.monic.natDegree_pos.1 hf.natDegree_pos
 
 /-- The values along `a` of the remainder of a polynomial modulo a minimal polynomial are not
 eventually strictly decreasing. -/

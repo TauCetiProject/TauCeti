@@ -138,15 +138,10 @@ private theorem eventualValue_ne_zero [NoMaxOrder ι] (ha : v.IsPseudoCauchy a) 
   -- The terms of the family are eventually distinct, so `g` has infinitely many roots.
   refine hg₀ (g.eq_zero_of_infinite_isRoot ?_)
   have hinj : Set.InjOn a (Set.Ici (i₀ ⊔ i₁)) := by
-    have key : ∀ i ∈ Set.Ici (i₀ ⊔ i₁), ∀ j, i < j → a i ≠ a j := by
-      intro i hi j hij hne
-      obtain ⟨k, hk⟩ := exists_gt j
-      simpa [hne] using h₀ i j k (le_sup_left.trans hi) hij hk
-    intro i hi j hj hij
-    by_contra hne
-    rcases lt_or_gt_of_ne hne with hlt | hlt
-    · exact key i hi j hlt hij
-    · exact key j hj i hlt hij.symm
+    refine Set.injOn_iff_injective.2 (.of_lt_imp_ne ?_)
+    rintro ⟨i, hi⟩ ⟨j, _⟩ hij (hne : a i = a j)
+    obtain ⟨k, hk⟩ := exists_gt j
+    simpa [hne] using h₀ i j k (le_sup_left.trans hi) hij hk
   refine ((Set.Ici_infinite _).image hinj).mono ?_
   rintro _ ⟨i, hi, rfl⟩
   exact v.zero_iff.1 ((h₁ i (le_sup_right.trans hi)).trans h0)
@@ -458,14 +453,13 @@ theorem IsPseudoMinpoly.exists_algEquiv_adjoin {w : Valuation L Γ₁} [v.HasExt
   have hm' : f = minpoly K x' := minpoly.eq_of_irreducible_of_monic hirr hfx' hf.monic
   have hi : IsIntegral K x := ⟨f, hf.monic, hfx⟩
   have hi' : IsIntegral K x' := ⟨f, hf.monic, hfx'⟩
-  let e := (IntermediateField.adjoinRootEquivAdjoin K hi).symm.trans
-    ((AdjoinRoot.algEquivOfEq _ _ _ (hm.symm.trans hm')).trans
-      (IntermediateField.adjoinRootEquivAdjoin K hi'))
+  let e := (IntermediateField.adjoin.powerBasis hi).equivOfMinpoly
+    (IntermediateField.adjoin.powerBasis hi') (by
+      rw [IntermediateField.adjoin.powerBasis_gen, IntermediateField.adjoin.powerBasis_gen,
+        IntermediateField.minpoly_gen, IntermediateField.minpoly_gen, ← hm, ← hm'])
   have he : e (IntermediateField.AdjoinSimple.gen K x) =
-      IntermediateField.AdjoinSimple.gen K x' := by
-    rw [AlgEquiv.trans_apply, AlgEquiv.trans_apply,
-      IntermediateField.adjoinRootEquivAdjoin_symm_apply_gen, AdjoinRoot.algEquivOfEq_root,
-      IntermediateField.adjoinRootEquivAdjoin_apply_root]
+      IntermediateField.AdjoinSimple.gen K x' :=
+    PowerBasis.equivOfMinpoly_gen _ _ _
   exact ⟨e, he, isEquiv_comap_of_algEquiv hx hx' (fun g ↦ ⟨g %ₘ f,
     hf.not_isPseudoLimit_modByMonic_zero g, aeval_modByMonic_eq_self_of_root hfx⟩) e he⟩
 
