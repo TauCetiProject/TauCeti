@@ -6,18 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Fourier.FourierTransform
-public import Mathlib.Analysis.Convolution
-public import TauCeti.Analysis.PDE.PoissonIntegral.Euclidean
-import Mathlib.Analysis.Fourier.Convolution
-import Mathlib.Analysis.Fourier.Inversion
+public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 import Mathlib.Analysis.SpecialFunctions.Gaussian.FourierTransform
-import TauCeti.Analysis.Fourier.IntegrableUniqueness
 import TauCeti.MeasureTheory.Integral.Exp.Decay
 import TauCeti.MeasureTheory.Integral.RpowLaplace
 import TauCeti.Probability.Distributions.Levy.Transforms
 
 /-!
-# The Fourier transform of `e^{-2πa‖x‖}` and the Poisson kernel
+# The Fourier transform of `e^{-2πa‖x‖}`
 
 On a finite-dimensional real inner product space `V` of dimension `n`, with Mathlib's Fourier
 transform `𝓕 f ξ = ∫ e^{-2πi⟪x, ξ⟫} f x dx`, the exponential `e^{-2πa‖x‖}`, `a > 0`, has
@@ -25,17 +21,13 @@ transform
 
 `𝓕(e^{-2πa‖·‖})(ξ) = Γ((n + 1) / 2) / π ^ ((n + 1) / 2) · a / (a ^ 2 + ‖ξ‖ ^ 2) ^ ((n + 1) / 2)`,
 
-the Poisson kernel `P_a(ξ)` (`TauCeti.euclideanPoissonKernel`) written on `V`. Fourier inversion
-then gives `𝓕 P_t(ξ) = e^{-2πt‖ξ‖}` on `ℝⁿ` for `t > 0`, and the convolution theorem gives the
-semigroup law `P_s ⋆ P_t = P_{s+t}` for `s, t > 0`, as an identity of functions.
+the Poisson kernel `P_a(ξ)` written on `V`.
 
 ## Main results
 
 * `TauCeti.fourier_exp_neg_two_pi_mul_norm`: the transform of `e^{-2πa‖x‖}` for `a > 0`.
 * `TauCeti.fourier_exp_neg_two_pi_norm`: its case `a = 1`,
   `Γ((n + 1) / 2) π^{-(n + 1) / 2} (1 + ‖ξ‖ ^ 2)^{-(n + 1) / 2}`.
-* `TauCeti.fourier_euclideanPoissonKernel`: `𝓕 P_t(ξ) = e^{-2πt‖ξ‖}` for `t > 0`.
-* `TauCeti.convolution_euclideanPoissonKernel`: `P_s ⋆ P_t = P_{s+t}` for `s, t > 0`.
 
 ## Implementation notes
 
@@ -49,9 +41,7 @@ Subordination writes `e^{-2πa‖x‖}` as an average of Gaussians: it is the La
 ## References
 
 * L. Grafakos, *Classical Fourier Analysis*, 3rd ed., Graduate Texts in Mathematics 249,
-  Springer (2014), Exercise 2.2.11, p. 118, and Exercise 2.4.6, p. 144.
-* E. M. Stein and R. Shakarchi, *Fourier Analysis: An Introduction*, Princeton University Press
-  (2003), Chapter 5, Lemma 2.4, p. 150 (the case `n = 1`).
+  Springer (2014), Exercise 2.2.11, p. 118.
 -/
 
 public section
@@ -183,62 +173,5 @@ theorem fourier_exp_neg_two_pi_norm (ξ : V) :
   simp only [mul_one, one_pow] at h
   rw [h, rpow_neg pi_pos.le, rpow_neg (by positivity)]
   simp only [div_eq_mul_inv]
-
-/-- **The Fourier transform of the Poisson kernel.** For `t > 0`, the Euclidean Poisson kernel
-`P_t` on `ℝⁿ` has Fourier transform `𝓕 P_t(ξ) = e^{-2πt‖ξ‖}`. -/
-theorem fourier_euclideanPoissonKernel {n : ℕ} {t : ℝ} (ht : 0 < t)
-    (ξ : EuclideanSpace ℝ (Fin n)) :
-    𝓕 (fun x ↦ (euclideanPoissonKernel t x : ℂ)) ξ = exp (-(2 * π * t * ‖ξ‖)) := by
-  set g : EuclideanSpace ℝ (Fin n) → ℂ := fun x ↦ (exp (-(2 * π * t * ‖x‖)) : ℂ)
-  -- `P_t` is the Fourier transform of `g`, so its own transform is `g` by Fourier inversion.
-  have hg : 𝓕 g = fun ξ ↦ (euclideanPoissonKernel t ξ : ℂ) := funext fun ξ ↦ by
-    rw [fourier_exp_neg_two_pi_mul_norm ht, finrank_euclideanSpace_fin,
-      euclideanPoissonKernel_def]
-  have hgi : Integrable g := (integrable_exp_neg_mul_norm volume (by positivity)).ofReal
-  have hPi : Integrable (𝓕 g) := hg ▸ (integrable_euclideanPoissonKernel t).ofReal
-  have hgc : Continuous g := by fun_prop
-  rw [← hg, ← neg_neg ξ, ← Real.fourierInv_eq_fourier_neg, hgc.fourierInv_fourier_eq hgi hPi]
-  simp only [g, norm_neg]
-
-/-- **The semigroup law of the Poisson kernel.** For `s, t > 0`, the Euclidean Poisson kernels on
-`ℝⁿ` satisfy `P_s ⋆ P_t = P_{s+t}`, as an identity of functions. -/
-theorem convolution_euclideanPoissonKernel {n : ℕ} {s t : ℝ} (hs : 0 < s) (ht : 0 < t) :
-    convolution (euclideanPoissonKernel s : EuclideanSpace ℝ (Fin n) → ℝ)
-      (euclideanPoissonKernel t) (ContinuousLinearMap.mul ℝ ℝ) volume =
-      euclideanPoissonKernel (s + t) := by
-  set F := convolution (euclideanPoissonKernel s : EuclideanSpace ℝ (Fin n) → ℝ)
-    (euclideanPoissonKernel t) (ContinuousLinearMap.mul ℝ ℝ) volume
-  have hbdd : BddAbove (Set.range fun x : EuclideanSpace ℝ (Fin n) ↦
-      ‖euclideanPoissonKernel t x‖) := by
-    refine ⟨euclideanPoissonKernel t (0 : EuclideanSpace ℝ (Fin n)), ?_⟩
-    rintro _ ⟨x, rfl⟩
-    dsimp only
-    rw [norm_of_nonneg (euclideanPoissonKernel_nonneg ht.le x)]
-    exact euclideanPoissonKernel_le_of_norm_le ht.le (by simp)
-  have hFc : Continuous F := hbdd.continuous_convolution_right_of_integrable _
-    (integrable_euclideanPoissonKernel s) (continuous_euclideanPoissonKernel t)
-  -- The coercion of `F` to `ℂ` is the convolution of the coerced kernels.
-  have hcoe : (fun x ↦ (F x : ℂ)) = convolution (fun x ↦ (euclideanPoissonKernel s x : ℂ))
-      (fun x ↦ (euclideanPoissonKernel t x : ℂ)) (ContinuousLinearMap.mul ℂ ℂ) volume :=
-    funext fun x ↦ by
-      simp only [F, convolution_def, ContinuousLinearMap.mul_apply', ← Complex.ofReal_mul,
-        integral_complex_ofReal]
-  have hs' : Integrable fun x : EuclideanSpace ℝ (Fin n) ↦ (euclideanPoissonKernel s x : ℂ) :=
-    (integrable_euclideanPoissonKernel s).ofReal
-  have ht' : Integrable fun x : EuclideanSpace ℝ (Fin n) ↦ (euclideanPoissonKernel t x : ℂ) :=
-    (integrable_euclideanPoissonKernel t).ofReal
-  have hFi : Integrable fun x ↦ (F x : ℂ) :=
-    hcoe ▸ hs'.integrable_convolution (ContinuousLinearMap.mul ℂ ℂ) ht'
-  have hfour : 𝓕 (fun x ↦ (F x : ℂ)) = 𝓕 fun x ↦ (euclideanPoissonKernel (s + t) x : ℂ) :=
-    funext fun ξ ↦ by
-      rw [hcoe, Real.fourier_mul_convolution_eq hs' ht', fourier_euclideanPoissonKernel hs,
-        fourier_euclideanPoissonKernel ht, fourier_euclideanPoissonKernel (add_pos hs ht),
-        ← Complex.ofReal_mul, ← exp_add]
-      congr 2
-      ring
-  have hae : F =ᵐ[volume] euclideanPoissonKernel (s + t) :=
-    (hFi.ae_eq_of_fourier_eq (integrable_euclideanPoissonKernel (s + t)).ofReal hfour).mono
-      fun x hx ↦ Complex.ofReal_injective hx
-  exact (hFc.ae_eq_iff_eq volume (continuous_euclideanPoissonKernel _)).1 hae
 
 end TauCeti
