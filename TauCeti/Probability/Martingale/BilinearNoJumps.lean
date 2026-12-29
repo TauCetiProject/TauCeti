@@ -25,7 +25,7 @@ import TauCeti.Topology.Order.DenseGrid
 Let `p` and `q` be conjugate exponents in `(1, ∞)`, and let `X` and `Y` be martingales with values
 in Banach spaces, in `Lᵖ` and `L^q` respectively at every time. If the paths of `X` have no jumps
 and those of `Y` have bounded variation on every compact interval, then `B(X, Y)` is a martingale
-for every continuous bilinear map `B`
+for every continuous bilinear map `B` with values in a Banach space
 (`MeasureTheory.Martingale.bilin_of_hasNoJumps_of_boundedVariationOn`). In other words, `X` and `Y`
 have zero covariation. In general, the martingale property of `B(X, Y)` fails because of the
 products of the increments of `X` and `Y`; here their sums along finer and finer grids tend to zero.
@@ -309,11 +309,11 @@ private theorem integral_smul_bilin_sub_eq_zero [CompactIccSpace ι] (hX : Marti
     ∫ ω, h ω • (B (X t ω) (Y t ω) - B (X s ω) (Y s ω)) ∂P = 0 := by
   obtain ⟨u, hu, hu₀, hut, hmem, hdense⟩ := exists_seq_monotone_grid_mem_Ioo hst
   -- Both processes are dominated on the grids, which have countably many points.
-  obtain ⟨S, hS, hXS⟩ := hX.exists_memLp_forall_norm_le
+  obtain ⟨S, hS, hXS⟩ := hX.martingaleOnCover.exists_memLp_forall_norm_le
     (hXj.mono fun _ h r _ ↦ h.continuous.continuousWithinAt) hp
     (hXp t)
   replace hXS : ∀ᵐ ω ∂P, ∀ k i, ‖X (u k i) ω‖ ≤ S ω := hXS.mono fun ω h k i ↦ h _ (hmem k i).2
-  obtain ⟨R, hR, hYR⟩ := hY.exists_memLp_forall_mem_norm_le
+  obtain ⟨R, hR, hYR⟩ := hY.martingaleOnCover.exists_memLp_forall_mem_norm_le
     (Set.countable_range fun a : ℕ × ℕ ↦ u a.1 a.2) (Set.forall_mem_range.2 fun a ↦ (hmem _ _).2) hq
     (hYq t)
   replace hYR : ∀ᵐ ω ∂P, ∀ k i, ‖Y (u k i) ω‖ ≤ R ω := hYR.mono fun ω h k i ↦ h _ ⟨(k, i), rfl⟩
@@ -352,11 +352,11 @@ private theorem integral_smul_bilin_sub_eq_zero [CompactIccSpace ι] (hX : Marti
   exact (Set.indicator_of_notMem (not_lt.2 (hn.le.trans (by exact_mod_cast hm))) _).symm
 
 /-- **The product of a martingale without jumps and a martingale of finite variation is a
-martingale.** For a finite measure, let `X` and `Y` be martingales with values in `Lᵖ` and `L^q`,
-where `p` and `q` are conjugate exponents in `(1, ∞)`. If the paths of `X` almost surely have no
-jumps and those of `Y` almost surely have bounded variation on every compact interval, then
-`B(X, Y)` is a martingale for every continuous bilinear map `B`. The paths of `Y` need not be
-right-continuous. -/
+martingale.** For a finite measure, let `X` and `Y` be martingales with values in Banach spaces, in
+`Lᵖ` and `L^q` respectively at every time, where `p` and `q` are conjugate exponents in `(1, ∞)`. If
+the paths of `X` almost surely have no jumps and those of `Y` almost surely have bounded variation
+on every compact interval, then `B(X, Y)` is a martingale for every continuous bilinear map `B` with
+values in a Banach space. The paths of `Y` need not be right-continuous. -/
 theorem _root_.MeasureTheory.Martingale.bilin_of_hasNoJumps_of_boundedVariationOn
     [CompactIccSpace ι] [CompleteSpace G] (hX : Martingale X 𝓕 P) (hY : Martingale Y 𝓕 P)
     (B : E →L[ℝ] F →L[ℝ] G) (hp : 1 < p) (hq : 1 < q)
