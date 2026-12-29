@@ -13,6 +13,7 @@ public import TauCeti.AlgebraicGeometry.LineBundle.GlobalGeneration.Basic
 public import TauCeti.AlgebraicGeometry.LineBundle.Monoidal
 import TauCeti.AlgebraicGeometry.Cohomology.SectionsQuotient.Basic
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.CanonicalSection
+import TauCeti.AlgebraicGeometry.IdealSheaf.ResidueField
 import TauCeti.AlgebraicGeometry.IdealSheaf.Tensor.Sequence
 import TauCeti.AlgebraicGeometry.LineBundle.Affine.Nonvanishing
 import TauCeti.Topology.Sets.Opens
@@ -43,11 +44,11 @@ For a closed subscheme `V(I)`, the vanishing of `H¹(X, M ⊗ I)` lets every sec
 the restriction of a line bundle `M` lift to a global section on `X`, whose nonvanishing locus meets
 `V(I)` in that of the given section. When `I` cuts out an effective Cartier divisor `D`, the
 sections of `M ⊗ I = M(-D)` multiplied by the canonical section of `𝒪(D)` generate `M` off `D`, so
-that `M` is globally generated as soon as `M(-D)` and the restriction of `M` to `D` are. If `V(I)`
-is affine, each of its points has a section of the
-restriction generating there. If `V(I)` is the union of a closed point `x` and the complement of an
-affine open `U ∋ x`, some section of the restriction generates at `x` and vanishes off `U`, and the
-nonvanishing locus of its lift is an affine open neighbourhood of `x`.
+that `M` is globally generated as soon as `M(-D)` and the restriction of `M` to `D` are. If the
+restriction to `V(I)` is globally generated, for instance if `V(I)` is affine, each point of `V(I)`
+has a section of it generating there. If `V(I)` is the union of a closed point `x` and the
+complement of an affine open `U ∋ x`, some section of the restriction generates at `x` and vanishes
+off `U`, and the nonvanishing locus of its lift is an affine open neighbourhood of `x`.
 
 ## Main results
 
@@ -58,7 +59,10 @@ nonvanishing locus of its lift is an affine open neighbourhood of `x`.
 * `InvertibleSheaf.isGloballyGenerated_of_isEffectiveCartier`: global generation of `M` from that
   of `M(-D)` and of the restriction of `M` to `D`, when `H¹(X, M(-D)) = 0`.
 * `InvertibleSheaf.exists_mem_nonvanishingLocus_of_subsingleton_cohomology_one`:
-  lifting a section that generates at a point of an affine closed subscheme.
+  lifting a section that generates at a point of a closed subscheme on which the restriction of the
+  line bundle is globally generated.
+* `InvertibleSheaf.exists_mem_nonvanishingLocus_of_subsingleton_cohomology_one_closedPoint`:
+  the case of a closed point, with the ideal sheaf of its residue field.
 * `InvertibleSheaf.exists_isAffineOpen_nonvanishingLocus_of_subsingleton_cohomology_one`:
   for a closed point `x` of an affine open `U`, a section that does not vanish at `x` and whose
   nonvanishing locus is contained in `U`.
@@ -70,7 +74,7 @@ nonvanishing locus of its lift is an affine open neighbourhood of `x`.
   uses the same twisting argument.
 * [The Stacks Project, Lemma 30.3.1](https://stacks.math.columbia.edu/tag/01XF), whose proof lifts
   a function from the closed subset `{x} ∪ (X \ U)`.
-* The affine closed subscheme argument is adapted from
+* The closed subscheme argument and its case of a closed point are adapted from
   [QPainleve's ampleness criterion](https://github.com/q-painleve-lean/QPainleve/blob/fbf24d0498f093cb364f38006b99a5182db89c71/QPainleve/AlgebraicGeometry/Cohomology/AmpleCriterion.lean)
   (Apache-2.0), following [The Stacks Project, Tag 0B5P](https://stacks.math.columbia.edu/tag/0B5P).
 * Global generation from an effective Cartier divisor, by lifting sections on the divisor and
@@ -105,6 +109,21 @@ theorem exists_preimage_nonvanishingLocus_eq_of_subsingleton_cohomology_one (M :
     (I.surjective_pullbackSectionsLE_of_subsingleton_cohomology_one
       ((toFiniteLocallyFree X).obj M) hvan) g
 
+/-- **Sections nonvanishing along a closed subscheme.** Let `M` be a line bundle and `I` an ideal
+sheaf such that the restriction of `M` to `V(I)` is globally generated, as it is when `V(I)` is
+affine. If `H¹(X, M ⊗ I) = 0`, then every point of `V(I)` lies in the nonvanishing locus of a
+global section of `M`: a section of the restriction not vanishing there lifts to `X`. -/
+theorem exists_mem_nonvanishingLocus_of_subsingleton_cohomology_one (M : InvertibleSheaf X)
+    (I : X.IdealSheafData) (hgen : ((pullback I.subschemeι).obj M).IsGloballyGenerated)
+    (hvan : Subsingleton (Cohomology (M.obj ⊗ I.sheaf) 1)) {x : X} (hx : x ∈ I.support) :
+    ∃ z : Γ(M.obj, ⊤), x ∈ M.obj.nonvanishingLocus z := by
+  obtain ⟨y, rfl⟩ : x ∈ Set.range I.subschemeι := by rwa [I.range_subschemeι]
+  -- A section of the restriction of `M` to `V(I)` not vanishing at `y` ...
+  obtain ⟨t, ht⟩ := isGloballyGenerated_iff.mp hgen y
+  -- ... lifts to a global section `z` of `M`, as `H¹(X, M ⊗ I) = 0`.
+  obtain ⟨z, hz⟩ := M.exists_preimage_nonvanishingLocus_eq_of_subsingleton_cohomology_one I hvan t
+  exact ⟨z, hz.ge ht⟩
+
 /-- **Global generation is tested on an effective Cartier divisor.** Let `M` be a line bundle on
 `X` and `I = 𝒪(-D)` the ideal sheaf of an effective Cartier divisor `D`, such that `M(-D)` is
 globally generated and `H¹(X, M(-D)) = 0`. If the restriction of `M` to `D` is globally generated,
@@ -113,15 +132,11 @@ theorem isGloballyGenerated_of_isEffectiveCartier (M : InvertibleSheaf X) {I : X
     (hI : I.IsEffectiveCartier) (hvan : Subsingleton (Cohomology (M.obj ⊗ I.sheaf) 1))
     (hgen : (M ⊗ hI.toInvertibleSheaf).IsGloballyGenerated)
     (hD : ((pullback I.subschemeι).obj M).IsGloballyGenerated) : M.IsGloballyGenerated := by
-  rw [isGloballyGenerated_iff] at hgen hD ⊢
+  rw [isGloballyGenerated_iff] at hgen ⊢
   intro x
   by_cases hx : x ∈ I.support
   · -- On `D`, lift a section of the restriction.
-    obtain ⟨y, rfl⟩ : x ∈ Set.range I.subschemeι := by rwa [I.range_subschemeι]
-    obtain ⟨g, hg⟩ := hD y
-    obtain ⟨z, hz⟩ :=
-      M.exists_preimage_nonvanishingLocus_eq_of_subsingleton_cohomology_one I hvan g
-    exact ⟨z, hz.ge hg⟩
+    exact M.exists_mem_nonvanishingLocus_of_subsingleton_cohomology_one I hD hvan hx
   · -- Off `D`, multiply a section of `M(-D)` by the canonical section of `𝒪(D)`.
     obtain ⟨s, hs⟩ := hgen x
     obtain ⟨z, hz⟩ := hI.exists_nonvanishingLocus_eq_inf_support_compl
@@ -129,21 +144,22 @@ theorem isGloballyGenerated_of_isEffectiveCartier (M : InvertibleSheaf X) {I : X
       (by rw [LineBundleClass.mk_tensorObj, pow_one, mul_inv_cancel_right]) s
     exact ⟨z, hz.ge ⟨hs, hx⟩⟩
 
-/-- **Sections nonvanishing along an affine closed subscheme.** Let `M` be a line bundle and `I` an
-ideal sheaf cutting out an affine closed subscheme. If `H¹(X, M ⊗ I) = 0`, then every point of
-`V(I)` lies in the nonvanishing locus of a global section of `M`: a section of the restriction
-of `M` to the affine `V(I)` not vanishing there lifts to `X`. -/
-theorem exists_mem_nonvanishingLocus_of_subsingleton_cohomology_one (M : InvertibleSheaf X)
-    (I : X.IdealSheafData) [IsAffine I.subscheme]
-    (hvan : Subsingleton (Cohomology (M.obj ⊗ I.sheaf) 1)) {x : X} (hx : x ∈ I.support) :
+/-- **Sections nonvanishing at a closed point.** Let `M` be a line bundle and `x` a closed point of
+`X`, with ideal sheaf `𝔪ₓ = (X.fromSpecResidueField x).ker`. If `H¹(X, M ⊗ 𝔪ₓ) = 0`, then `x` lies
+in the nonvanishing locus of a global section of `M`. -/
+theorem exists_mem_nonvanishingLocus_of_subsingleton_cohomology_one_closedPoint
+    (M : InvertibleSheaf X) {x : X} (hx : IsClosed ({x} : Set X))
+    (hvan : Subsingleton (Cohomology (M.obj ⊗ (X.fromSpecResidueField x).ker.sheaf) 1)) :
     ∃ z : Γ(M.obj, ⊤), x ∈ M.obj.nonvanishingLocus z := by
-  obtain ⟨y, rfl⟩ : x ∈ Set.range I.subschemeι := by rwa [I.range_subschemeι]
-  -- A section of the restriction of `M` to the affine `V(I)` not vanishing at `y` ...
-  obtain ⟨t, ht⟩ := isGloballyGenerated_iff.mp
-    ((pullback I.subschemeι).obj M).isGloballyGenerated_of_isAffine y
-  -- ... lifts to a global section `z` of `M`, as `H¹(X, M ⊗ I) = 0`.
-  obtain ⟨z, hz⟩ := M.exists_preimage_nonvanishingLocus_eq_of_subsingleton_cohomology_one I hvan t
-  exact ⟨z, hz.ge ht⟩
+  -- The closed subscheme cut out by `𝔪ₓ` is the affine scheme `Spec κ(x)`, with support `{x}`.
+  have : IsClosedImmersion (X.fromSpecResidueField x) :=
+    isClosed_singleton_iff_isClosedImmersion.mp hx
+  have : IsAffine (X.fromSpecResidueField x).ker.subscheme :=
+    IsAffine.of_isIso (asIso (X.fromSpecResidueField x).toImage).inv
+  refine M.exists_mem_nonvanishingLocus_of_subsingleton_cohomology_one _
+    (isGloballyGenerated_of_isAffine _) hvan ?_
+  rw [← SetLike.mem_coe, Scheme.support_ker_fromSpecResidueField_of_isClosed hx]
+  exact Set.mem_singleton x
 
 /-- **Sections with small affine nonvanishing locus.** Let `x` be a closed point of an affine open
 `U`, and let `I` be an ideal sheaf whose support is `{x} ∪ (X \ U)`. If `H¹(X, M ⊗ I) = 0` for a

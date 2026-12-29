@@ -36,6 +36,8 @@ depends only on the component at the image of `γ` in `Q`.
   case of a reindexing of the tuples.
 * `TauCeti.InvariantWordAlgebra.ιCocycle_invariantsEquivPiCocycleInvariants`: the class of `f` at
   `γ` in the invariant word algebra is the class of the component of `f` at the image of `γ`.
+* `TauCeti.InvariantWordAlgebra.exists_val_eq_ite_right_eq`: the indicator function of a component
+  is an invariant function on tuples.
 
 ## References
 
@@ -133,6 +135,23 @@ theorem invariantsEquivPiCocycleInvariants_symm_apply
     ((invariantsEquivPiCocycleInvariants N φ hφ).symm F).val R x =
       (F fun i ↦ (x i).right).val R (CrossedCocycle.ofFreeGroup fun i ↦ (x i).left) :=
   (rfl)
+
+open scoped Classical in
+/-- **The indicator function of a component is invariant.** For `r : Fin n → Q`, the function on
+`n`-tuples in `N ⋊ Q` that is `1` at the tuples with second coordinates `r`, and `0` at the other
+tuples, is an invariant function. It is the idempotent of the component at `r`. -/
+theorem exists_val_eq_ite_right_eq (r : Fin n → Q) :
+    ∃ f : invariants N φ hφ n, ∀ (R : CommAlgCat.{a} k) (x : Fin n → (points N φ hφ).obj R),
+      f.val R x = if (fun i ↦ (x i).right) = r then 1 else 0 := by
+  refine ⟨(invariantsEquivPiCocycleInvariants N φ hφ).symm (Pi.single r 1), fun R x ↦ ?_⟩
+  rw [invariantsEquivPiCocycleInvariants_symm_apply]
+  -- The values of the invariant functions `1` and `0` are `1` and `0` by definition.
+  split_ifs with h
+  · subst h
+    rw [Pi.single_eq_same]
+    rfl
+  · rw [Pi.single_eq_of_ne h]
+    rfl
 
 /-- The substitution of words `t` in the tuples corresponds to the following operation on the
 products: the component at `q` is the pullback of the component at the values of the words `t` in

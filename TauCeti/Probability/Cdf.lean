@@ -656,8 +656,7 @@ theorem measureReal_Iio_le_iff_forall_cdf_le (ν : Measure ℝ) [IsProbabilityMe
 function between its endpoints. -/
 theorem measureReal_Ioc_eq_cdf_sub (ν : Measure ℝ) [IsProbabilityMeasure ν] {a b : ℝ}
     (hab : a ≤ b) : ν.real (Ioc a b) = cdf ν b - cdf ν a := by
-  rw [← Iic_sdiff_Iic, measureReal_sdiff (Iic_subset_Iic.2 hab) measurableSet_Iic, cdf_eq_real,
-    cdf_eq_real]
+  rw [cdf_eq_real, cdf_eq_real, measureReal_Ioc_eq_sub hab]
 
 /-- A probability measure with no mass below `c` has cdf zero at every point strictly below `c`. -/
 theorem cdf_eq_zero_of_lt_of_measure_Iio_eq_zero (ν : Measure ℝ) [IsProbabilityMeasure ν]

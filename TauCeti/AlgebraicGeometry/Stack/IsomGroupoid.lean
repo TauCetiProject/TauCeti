@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.AlgebraicSpace.Groupoid.Basic
 public import TauCeti.AlgebraicGeometry.Stack.Representable.Diagonal
 public import TauCeti.CategoryTheory.Sites.Descent.GroupoidObject.Isom
 
@@ -29,6 +30,8 @@ Lemma 94.16.1 (04T4)). It is the groupoid of the site-level construction
   arrows is an algebraic space if `U` is one and `x` is representable by algebraic spaces. This
   holds for every `x` if the diagonal of `X` is representable by algebraic spaces
   (`TauCeti.AlgebraicGeometry.StackInGroupoids.Hom.isAlgebraicSpace_isomGroupoid_R_of_diagonal`).
+* `TauCeti.AlgebraicGeometry.StackInGroupoids.Hom.isomGroupoidSpace`: the groupoid of isomorphisms
+  of `x` as a groupoid in algebraic spaces, when `U` and `U ×_X U` are algebraic spaces.
 
 ## References
 
@@ -84,6 +87,24 @@ theorem isAlgebraicSpace_isomGroupoid_R_of_diagonal (h : IsRepresentableBySpaces
     Spaces.IsAlgebraicSpace (isomGroupoid x).R :=
   isAlgebraicSpace_isomGroupoid_R
     (h.of_diagonal_of_isRepresentableBySpace ((isRepresentableBySpace_ofPresheaf_iff _).2 hU) x) hU
+
+/-- **The groupoid in algebraic spaces of isomorphisms** of a morphism `x : U ⟶ X` from an algebraic
+space to a stack in groupoids, when the space of arrows `U ×_X U` is an algebraic space, for
+instance when `x` is representable by algebraic spaces (`isAlgebraicSpace_isomGroupoid_R`) or the
+diagonal of `X` is (`isAlgebraicSpace_isomGroupoid_R_of_diagonal`) (Stacks, Lemma 94.16.1 (04T4)).
+Stacks in groupoids over schemes are absolute, so its base is the final presheaf.
+
+The body is exposed so that its presheaves of objects and of arrows are those of `isomGroupoid x`,
+which the stabilizers of its points need. -/
+@[expose, simps! toGroupoidObject toBase]
+def isomGroupoidSpace (x : (ofSheaf U).Hom X) (hU : Spaces.IsAlgebraicSpace U.obj)
+    (hR : Spaces.IsAlgebraicSpace (isomGroupoid x).R) :
+    Groups.Groupoid (Limits.terminal SchemePresheaf.{u}) where
+  toGroupoidObject := isomGroupoid x
+  isSpace_X := hU
+  isSpace_R := hR
+  toBase := Limits.terminal.from _
+  s_toBase := Limits.terminal.hom_ext _ _
 
 /-- The pseudofunctor of the groupoid of isomorphisms of a morphism to a stack in groupoids is a
 prestack. -/

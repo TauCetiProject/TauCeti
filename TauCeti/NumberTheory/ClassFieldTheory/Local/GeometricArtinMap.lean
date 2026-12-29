@@ -168,7 +168,7 @@ section Norm
 
 variable {K} (L : Type) [Field L] [Algebra K L] [FiniteDimensional K L]
   (iota : L →ₐ[K] SeparableClosure K) [ValuativeRel L] [TopologicalSpace L]
-  [IsNonarchimedeanLocalField L] [ValuativeExtension K L]
+  [IsNonarchimedeanLocalField L]
 
 /-- **Norm functoriality of the geometric local Artin map.** Let `L/K` be a finite extension of
 nonarchimedean local fields, embedded in `Kˢ` by `iota`. If `τ ∈ Gal(AlgebraicClosure L/L)`
@@ -191,10 +191,10 @@ variable {K} {K' : Type} [Field K'] [ValuativeRel K'] [TopologicalSpace K']
   [IsNonarchimedeanLocalField K']
 
 /-- **The geometric local Artin map is natural in the local field.** Let `e : K ≃+* K'` be a
-continuous isomorphism of nonarchimedean local fields and `e'` an extension of `e` to the algebraic
+ring isomorphism of nonarchimedean local fields and `e'` an extension of `e` to the algebraic
 closures. If `σ ∈ G_K` represents the geometric Artin symbol of `x ∈ Kˣ`, then its conjugate
 `σ' = e' ∘ σ ∘ e'⁻¹ ∈ G_{K'}` represents the geometric Artin symbol of `e x`. -/
-theorem geometricArtinMap_congr (e : K ≃+* K') (he : Continuous e)
+theorem geometricArtinMap_congr (e : K ≃+* K')
     (e' : AlgebraicClosure K ≃+* AlgebraicClosure K')
     (he' : ∀ c : K, e' (algebraMap K (AlgebraicClosure K) c) =
       algebraMap K' (AlgebraicClosure K') (e c))
@@ -211,7 +211,7 @@ theorem geometricArtinMap_congr (e : K ≃+* K') (he : Continuous e)
       have h₁ : σ.toRingEquiv (σ⁻¹.toRingEquiv y) = y := σ.apply_symm_apply y
       have h₂ : σ'.toRingEquiv (σ'⁻¹.toRingEquiv (e' y)) = e' y := σ'.apply_symm_apply (e' y)
       rw [← hσσ', h₁, h₂]
-  rw [geometricArtinMap_apply, ← artinMap_congr e he e' he' x σ⁻¹ σ'⁻¹ hinv (by
+  rw [geometricArtinMap_apply, ← artinMap_congr e e' he' x σ⁻¹ σ'⁻¹ hinv (by
     rw [QuotientGroup.mk_inv, hσ, geometricArtinMap_apply, inv_inv]), QuotientGroup.mk_inv,
     inv_inv]
 

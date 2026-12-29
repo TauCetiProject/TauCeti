@@ -179,7 +179,7 @@ theorem variance_condExp_one_sub_eval_prod_uniformOn_univ_of_hasLaw_bernoulliMea
   cases isEmpty_or_nonempty ι
   · simp [Measure.eq_zero_of_isEmpty]
   have := (hB (Classical.arbitrary ι)).isProbabilityMeasure
-  have hL (i : ι) : MemLp (B i) 2 P := (hB i).memLp_bernoulliMeasure 2
+  have hL (i : ι) : MemLp (B i) 2 P := (hB i).memLp_comp_bernoulliMeasure id 2
   have hint (i : ι) : Integrable (B i) P := (hL i).integrable one_le_two
   have hle : MeasurableSpace.comap (fun z : Ω × ι => ∑ i, B i z.1) inferInstance ≤
       (inferInstance : MeasurableSpace (Ω × ι)) :=
@@ -212,7 +212,7 @@ theorem integral_one_sub_eval_sq_prod_uniformOn_univ_of_hasLaw_bernoulliMeasure
   have := Fintype.ofFinite ι
   have := (hB (Classical.arbitrary ι)).isProbabilityMeasure
   rw [integral_eval_prod_uniformOn_univ (h := fun i ω => (1 - B i ω) ^ 2) fun i =>
-    ((memLp_const 1).sub ((hB i).memLp_bernoulliMeasure 2)).integrable_sq]
+    ((memLp_const 1).sub ((hB i).memLp_comp_bernoulliMeasure id 2)).integrable_sq]
   simp only [(hB _).integral_one_sub_sq_bernoulliMeasure, Finset.sum_const, Finset.card_univ,
     nsmul_eq_mul, smul_eq_mul]
   field_simp

@@ -81,10 +81,8 @@ theorem wassersteinEDist_map_sum_bernoulli_le {p : ι → unitInterval} {B : ι 
   -- the summands are `Xᵢ = (Bᵢ - pᵢ) / σ`, which take the values `qᵢ / σ` and `-pᵢ / σ`
   have hint (i : ι) (g : ℝ → ℝ) :
       ∫ ω, g ((B i ω - p i) / c) ∂P = p i * g ((1 - p i) / c) + (1 - p i) * g (-p i / c) := by
-    have h := (hB i).integral_comp (f := fun x => g ((x - p i) / c))
-      (integrable_bernoulliMeasure _ _ _ _).aestronglyMeasurable
-    rw [integral_bernoulliMeasure] at h
-    simpa only [Function.comp_apply, smul_eq_mul, zero_sub] using h
+    simpa only [smul_eq_mul, zero_sub] using
+      (hB i).integral_comp_bernoulliMeasure fun x => g ((x - p i) / c)
   have h1 (i : ι) : ∫ ω, (B i ω - p i) / c ∂P = 0 := (hint i id).trans (by simp only [id]; ring)
   have h2 (i : ι) : ∫ ω, ((B i ω - p i) / c) ^ 2 ∂P = p i * (1 - p i) / c ^ 2 :=
     (hint i (· ^ 2)).trans (by field_simp; ring)
@@ -99,9 +97,7 @@ theorem wassersteinEDist_map_sum_bernoulli_le {p : ι → unitInterval} {B : ι 
       field_simp
       ring)
   have hX (i : ι) : MemLp (fun ω => (B i ω - p i) / c) 3 P :=
-    (hB i).memLp_comp (f := fun y => (y - p i) / c)
-      ((integrable_norm_rpow_iff (by fun_prop) (by norm_num) (by norm_num)).1
-        (integrable_bernoulliMeasure _ _ _ _))
+    (hB i).memLp_comp_bernoulliMeasure (fun y => (y - p i) / c) 3
   have hvar : ∑ i, ∫ ω, ((B i ω - p i) / c) ^ 2 ∂P = 1 := by
     rw [Finset.sum_congr rfl fun i _ => h2 i, ← Finset.sum_div, ← hc2]
     exact div_self (by positivity)
@@ -155,7 +151,8 @@ theorem wassersteinEDist_map_sum_bernoulli_le_sqrt_add {p : ι → unitInterval}
   have := (hB i₀).isProbabilityMeasure
   have hs := Real.sqrt_pos.2 hσ
   have hsq := Real.sq_sqrt hσ.le
-  have hL (i : ι) : MemLp (B i) 2 P := (hB i).memLp_bernoulliMeasure 2
+  have hL (i : ι) : MemLp (B i) 2 P :=
+    (hB i).memLp_comp_bernoulliMeasure id 2
   have hS : AEMeasurable (fun ω => ∑ i, B i ω) P :=
     Finset.aemeasurable_fun_sum _ fun i _ => (hB i).aemeasurable
   have hvar (c : ι → ℝ) :

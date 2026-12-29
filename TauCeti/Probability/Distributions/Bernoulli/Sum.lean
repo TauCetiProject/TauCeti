@@ -75,8 +75,9 @@ variables need not be independent. -/
 theorem integral_sum_of_hasLaw_bernoulliMeasure {B : ι → Ω → ℝ}
     (hB : ∀ i ∈ s, HasLaw (B i) Ber(1, 0, p i) P) :
     ∫ ω, ∑ i ∈ s, B i ω ∂P = ∑ i ∈ s, (p i : ℝ) := by
-  rw [integral_finsetSum _ fun i hi =>
-    memLp_one_iff_integrable.1 ((hB i hi).memLp_bernoulliMeasure 1)]
+  have hint (i : ι) (hi : i ∈ s) : Integrable (B i) P :=
+    memLp_one_iff_integrable.1 ((hB i hi).memLp_comp_bernoulliMeasure id 1)
+  rw [integral_finsetSum _ hint]
   exact Finset.sum_congr rfl fun i hi => integral_of_hasLaw_bernoulliMeasure (hB i hi)
 
 end TauCeti.Probability
