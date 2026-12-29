@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.FilteredAlgebra.AssociatedGraded.ShiftedFree
 public import TauCeti.RingTheory.FilteredAlgebra.AssociatedGraded.Opposite
 public import TauCeti.RingTheory.GlobalDimension
 import Mathlib.RingTheory.Finiteness.Cardinality
+import TauCeti.RingTheory.Morita.GlobalDimension
 
 /-!
 # Global dimension of a complete filtered ring
@@ -29,7 +30,7 @@ open CategoryTheory
 
 namespace TauCeti.AlgFiltration
 
-universe u
+universe u v
 
 variable {A : Type u} [Ring A] {F : AlgFiltration A}
 
@@ -37,7 +38,7 @@ variable {A : Type u} [Ring A] {F : AlgFiltration A}
 quotient. The shifts can vary from generator to generator. -/
 private theorem hasProjectiveDimensionLE_quotient_of_initialSubmodule
     [IsNoetherianRing F.AssociatedGraded] (hF : IsCompleteFiltration F.ideal)
-    {ι : Type} [Finite ι] (w : ι → ℕ) (K : Submodule A (ι → A)) (n : ℕ)
+    {ι : Type v} [Finite ι] (w : ι → ℕ) (K : Submodule A (ι → A)) (n : ℕ)
     (h : HasProjectiveDimensionLE (ModuleCat.of F.AssociatedGraded
       ((ι → F.AssociatedGraded) ⧸ F.initialSubmodule w K)) n) :
     HasProjectiveDimensionLE (ModuleCat.of A ((ι → A) ⧸ K)) n := by
@@ -52,10 +53,22 @@ private theorem hasProjectiveDimensionLE_quotient_of_initialSubmodule
     rw [K.mkQ.hasProjectiveDimensionLE_succ_iff_ker K.mkQ_surjective, K.ker_mkQ]
     rw [(F.initialSubmodule w K).mkQ.hasProjectiveDimensionLE_succ_iff_ker
       (F.initialSubmodule w K).mkQ_surjective, Submodule.ker_mkQ] at h
-    obtain ⟨k, d, g, hg, hs⟩ := exists_strict_generators hF w K
+    have hfg : (F.initialSubmodule w K).FG := IsNoetherian.noetherian _
+    obtain ⟨k, d₀, g₀, hg₀, hs₀⟩ := exists_span_shiftedSymbol hfg
+    -- Keep the free index type in the universe of the induction hypothesis.
+    let d : ULift.{v} (Fin k) → ℕ := fun j => d₀ j.down
+    let g : ∀ j, F.shiftedPi w (d j) := fun j => g₀ j.down
+    have hg : F.initialSubmodule w K = Submodule.span F.AssociatedGraded
+        (Set.range fun j => F.shiftedSymbol w (d j) (g j)) := by
+      refine hs₀.trans (congrArg (Submodule.span F.AssociatedGraded) ?_)
+      exact (Equiv.ulift.{v}.surjective.range_comp
+        (fun j => F.shiftedSymbol w (d₀ j) (g₀ j))).symm
     let f := Fintype.linearCombination A fun j => (g j).val
     let L := Fintype.linearCombination F.AssociatedGraded
       fun j => F.shiftedSymbol w (d j) (g j)
+    have hs (i : ℕ) : (F.shiftedPi d i).map f = F.shiftedPi w i ⊓ K := by
+      rw [map_linearCombination_eq_inf_iInf_sup hF g (fun j => hg₀ j.down) hg.le,
+        iInf_sup_shiftedPi_eq hF hfg]
     have hf : LinearMap.range f = K := by
       simpa only [shiftedPi_zero, Submodule.map_top, top_inf_eq] using hs 0
     have hL : LinearMap.range L = F.initialSubmodule w K :=
@@ -63,7 +76,7 @@ private theorem hasProjectiveDimensionLE_quotient_of_initialSubmodule
     -- Present the two kernels by the same generators before and after taking symbols.
     rw [← hL] at h
     have hq : HasProjectiveDimensionLE (ModuleCat.of F.AssociatedGraded
-        ((Fin k → F.AssociatedGraded) ⧸ F.initialSubmodule d (LinearMap.ker f))) n := by
+        ((ULift.{v} (Fin k) → F.AssociatedGraded) ⧸ F.initialSubmodule d (LinearMap.ker f))) n := by
       rw [← ker_linearCombination_shiftedSymbol g (by intro i; rw [hf]; exact hs i)]
       exact hasProjectiveDimensionLT_of_iso L.quotKerEquivRange.toModuleIso.symm (n + 1)
     have := ih d (LinearMap.ker f) hq
@@ -75,24 +88,18 @@ of the graded quotient for any choice of generator weights. Both dimensions refe
 ordinary modules. -/
 theorem projectiveDimension_quotient_le_of_initialSubmodule
     [IsNoetherianRing F.AssociatedGraded] (hF : IsCompleteFiltration F.ideal)
-    {ι : Type} [Finite ι] (w : ι → ℕ) (K : Submodule A (ι → A)) :
+    {ι : Type v} [Finite ι] (w : ι → ℕ) (K : Submodule A (ι → A)) :
     projectiveDimension (ModuleCat.of A ((ι → A) ⧸ K)) ≤
       projectiveDimension (ModuleCat.of F.AssociatedGraded
         ((ι → F.AssociatedGraded) ⧸ F.initialSubmodule w K)) := by
-  induction h : projectiveDimension (ModuleCat.of F.AssociatedGraded
-      ((ι → F.AssociatedGraded) ⧸ F.initialSubmodule w K)) using WithBot.recBotCoe with
-  | bot =>
-    rw [le_bot_iff, projectiveDimension_eq_bot_iff, ModuleCat.isZero_iff_subsingleton,
-      Submodule.Quotient.subsingleton_iff]
-    rwa [projectiveDimension_eq_bot_iff, ModuleCat.isZero_iff_subsingleton,
-      Submodule.Quotient.subsingleton_iff, initialSubmodule_eq_top_iff hF] at h
-  | coe d =>
-    induction d with
-    | top => exact le_top
-    | coe n =>
-      exact (projectiveDimension_le_iff _ n).mpr
-        (hasProjectiveDimensionLE_quotient_of_initialSubmodule hF w K n
-          ((projectiveDimension_le_iff _ n).mp h.le))
+  apply projectiveDimension_le_projectiveDimension_iff.mpr
+  intro n h
+  cases n with
+  | zero =>
+    rw [hasProjectiveDimensionLT_zero_iff_isZero, ModuleCat.isZero_iff_subsingleton,
+      Submodule.Quotient.subsingleton_iff] at h ⊢
+    exact (initialSubmodule_eq_top_iff hF).mp h
+  | succ n => exact hasProjectiveDimensionLE_quotient_of_initialSubmodule hF w K n h
 
 /-- To bound global dimension it suffices to bound the projective dimensions of
 the graded quotients arising from finite presentations with all weights zero.
@@ -121,8 +128,7 @@ theorem globalDimension_mulOpposite_le_associatedGraded
     [IsNoetherianRing F.AssociatedGradedᵐᵒᵖ] (hF : IsCompleteFiltration F.ideal) :
     globalDimension.{u} Aᵐᵒᵖ ≤ globalDimension.{u} F.AssociatedGradedᵐᵒᵖ := by
   have := isNoetherianRing_of_ringEquiv _ F.associatedGradedOpEquiv.symm
-  let E := ModuleCat.restrictScalarsEquivalenceOfRingEquiv.{u} F.associatedGradedOpEquiv.symm
   exact (globalDimension_le_associatedGraded (isCompleteFiltration_op hF)).trans_eq
-    E.globalDimension_eq
+    F.associatedGradedOpEquiv.globalDimension_eq
 
 end TauCeti.AlgFiltration
