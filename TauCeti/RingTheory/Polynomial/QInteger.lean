@@ -29,6 +29,7 @@ every ring. For `m = 1` there are no such `p`, whereas `Φ_1 = X - 1`.
 ## Main results
 
 * `TauCeti.qInteger_X_eq_cyclotomic`: `[p]_X = Φ_p`.
+* `TauCeti.eval_cyclotomic_prime_eq_qInteger`: `Φ_p(q) = [p]_q`.
 * `TauCeti.qInteger_one_add_X_eq_cyclotomic_comp_X_add_one`: `[p]_{1 + X} = Φ_p(X + 1)`.
 * `TauCeti.qInteger_X_pow_eq_prod_cyclotomic`: `[n/d]_{X ^ d} = ∏ Φ_k`, over `k ∣ n` with `k ∤ d`.
 * `TauCeti.span_image_qInteger_X_pow_primeFactors_eq_span_cyclotomic`:
@@ -184,6 +185,13 @@ variable [Ring R]
 /-- For a prime `p`, the `q`-integer `[p]_X` is the cyclotomic polynomial `Φ_p`. -/
 theorem qInteger_X_eq_cyclotomic : QCrys.qInteger (X : R[X]) p = cyclotomic p R := by
   rw [cyclotomic_prime, QCrys.qInteger_eq_sum]
+
+/-- For a prime `p`, the value of the cyclotomic polynomial `Φ_p` at `q` is the `q`-integer
+`[p]_q`. -/
+@[simp]
+theorem eval_cyclotomic_prime_eq_qInteger (q : R) :
+    (cyclotomic p R).eval q = QCrys.qInteger q p := by
+  simp [cyclotomic_prime, QCrys.qInteger_eq_sum, eval_finsetSum, X_pow_eq_monomial]
 
 /-- For a prime `p`, the `q`-integer `[p]_{1 + X}` is the shifted cyclotomic polynomial
 `Φ_p(X + 1)`. -/

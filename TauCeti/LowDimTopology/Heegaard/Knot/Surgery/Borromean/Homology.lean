@@ -12,7 +12,7 @@ import Mathlib.RingTheory.MvPowerSeries.NoZeroDivisors
 import Mathlib.Tactic.Linarith
 import TauCeti.Algebra.Module.Torsion.Basic
 import TauCeti.LinearAlgebra.Dimension.Prod
-import TauCeti.RingTheory.PowerSeries.Zigzag
+import TauCeti.RingTheory.PowerSeries.Zigzag.Basic
 
 /-!
 # The homology of the surgery cone of the Borromean knots, for negative framings

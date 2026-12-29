@@ -110,7 +110,8 @@ A common factor `r ^ a` with `0 ≤ r` in the terms of a finite product comes ou
 `ofReal (r ^ (a * #s))`, whatever the signs of the other factors; this rescales product weights.
 For `0 ≤ x` and an arbitrary real exponent `p`,
 `ENNReal.ofReal (x ^ p) ≤ ENNReal.ofReal x ^ p`, extending `ENNReal.ofReal_rpow_of_pos` across
-`x = 0` where negative powers send `0` to `∞` in `ℝ≥0∞`.
+`x = 0` where negative powers send `0` to `∞` in `ℝ≥0∞`. For a nonzero natural `n`, the power
+`(n : ℝ≥0∞) ^ q` is `ENNReal.ofReal ((n : ℝ) ^ q)` for every real `q`.
 For `t > 0` and `r ≥ 0`, the power `ofReal t ^ r` times the Chebyshev factor
 `ofReal ((t / 2) ^ (-r)) * x ^ r` at half height is `(2 * x) ^ r`; this turns a weak-type bound
 used at height `t / 2` into one at height `t`.
@@ -213,6 +214,7 @@ finite average (`ENNReal.ofReal_sum_range_div_rpow`).
 * `ENNReal.div_ofReal_rpow_of_pos`: `(a / ofReal x) ^ p = a ^ p * ofReal (x ^ (-p))` for `0 < x`
   and any real `p`.
 * `ENNReal.ofReal_rpow_le`: `ofReal (x ^ p) ≤ ofReal x ^ p` for `0 ≤ x` and any real `p`.
+* `ENNReal.natCast_rpow_eq_ofReal`: `(n : ℝ≥0∞) ^ q = ofReal ((n : ℝ) ^ q)` for a natural `n ≠ 0`.
 * `ENNReal.min_le_rpow_one_sub_mul_rpow`: `min x y ≤ x ^ (1 - p) * y ^ p` for `p ∈ [0, 1]`.
 * `ENNReal.rpow_le_rpow_of_nonpos`: `x ≤ y` gives `y ^ z ≤ x ^ z` for `z ≤ 0`.
 * `ENNReal.rpow_le_rpow_neg_mul_of_le_mul`: `a ≤ c * b` gives `b ^ s ≤ c ^ (-s) * a ^ s` for
@@ -720,6 +722,13 @@ theorem ofReal_rpow_le {x p : ℝ} (hx : 0 ≤ x) :
   rcases hx.eq_or_lt with rfl | hx_pos
   · rcases eq_or_ne p 0 with rfl | hp <;> simp [Real.zero_rpow, *]
   · rw [ofReal_rpow_of_pos hx_pos]
+
+/-- For a natural number `n ≠ 0` and any real exponent `q`, the power `(n : ℝ≥0∞) ^ q` is the real
+power `(n : ℝ) ^ q`, cast to `ℝ≥0∞`. For `n = 0` and `q < 0` the left side is `∞` and the right side
+is `0`. -/
+theorem natCast_rpow_eq_ofReal {n : ℕ} (hn : n ≠ 0) (q : ℝ) :
+    (n : ℝ≥0∞) ^ q = ENNReal.ofReal ((n : ℝ) ^ q) := by
+  rw [← ofReal_natCast n, ofReal_rpow_of_pos (Nat.cast_pos.2 (Nat.pos_of_ne_zero hn))]
 
 /-- For `t > 0` and any real `r`, `ofReal t ^ r * (ofReal ((t / 2) ^ (-r)) * x ^ r) = (2 * x) ^ r`:
 the power `t ^ r` of a height cancels the factor `(t / 2) ^ (-r)` of Chebyshev's inequality at half
