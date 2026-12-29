@@ -58,6 +58,11 @@ morphism to a projective spectrum.
   five-term sequence.
 * `AlgebraicGeometry.Scheme.Hom.lerayFiveTermMap_surjective`: `H¹(Y, N) ⟶ H⁰(X, R¹ g_* N)` is
   surjective when `H²(X, g_* N) = 0`.
+* `AlgebraicGeometry.Scheme.Hom.lerayEdge_cohomologyMap`,
+  `AlgebraicGeometry.Scheme.Hom.lerayEdge_cohomologyδ`: the edge map is natural in `N` and commutes
+  with the connecting maps of a short exact sequence whose direct image is exact.
+* `AlgebraicGeometry.Scheme.Hom.lerayEdge_bijective_of_isZero_higherDirectImage`: the edge map in
+  degree `n` is bijective if `Rᵠ g_* N = 0` for `1 ≤ q ≤ n`.
 
 ## References
 
@@ -98,6 +103,34 @@ lemma lerayEdge_eq (n : ℕ) :
       ((Opens.map g.base).sheafPullbackConstantSheafIso AddCommGrpCat.{u} _ _ _).inv
       ((SheafOfModules.toSheaf Y.ringCatSheaf).obj N) n :=
   (rfl)
+
+/-- The edge map `Hⁿ(X, g_* N) ⟶ Hⁿ(Y, N)` is natural in the sheaf of modules `N`. -/
+theorem lerayEdge_cohomologyMap {N N' : Y.Modules} (φ : N ⟶ N') (n : ℕ)
+    (x : Cohomology ((Scheme.Modules.pushforward g).obj N) n) :
+    g.lerayEdge N' n (cohomologyMap ((Scheme.Modules.pushforward g).map φ) n x) =
+      cohomologyMap φ n (g.lerayEdge N n x) := by
+  simp only [lerayEdge_eq, cohomologyMap_eq]
+  exact CategoryTheory.Sheaf.H.lerayEdge_naturality _ _ ((toSheaf Y).map φ) _
+
+/-- **The edge maps commute with connecting maps.** If `S` and `g_* S` are short exact, the edge
+maps `Hⁿ(X, g_* S.Xᵢ) ⟶ Hⁿ(Y, S.Xᵢ)` for `i = 3, 1` commute with the connecting maps of `g_* S` and
+`S`. -/
+theorem lerayEdge_cohomologyδ {S : ShortComplex Y.Modules} (hS : S.ShortExact)
+    (hgS : (S.map (Scheme.Modules.pushforward g)).ShortExact) {n₀ n₁ : ℕ} (h : n₀ + 1 = n₁)
+    (x : Cohomology ((Scheme.Modules.pushforward g).obj S.X₃) n₀) :
+    g.lerayEdge S.X₁ n₁ (cohomologyδ hgS n₀ n₁ h x) =
+      cohomologyδ hS n₀ n₁ h (g.lerayEdge S.X₃ n₀ x) := by
+  rw [lerayEdge_eq, lerayEdge_eq, cohomologyδ_eq, cohomologyδ_eq]
+  exact CategoryTheory.Sheaf.H.lerayEdge_δ _ _ (shortExact_map_toSheaf hS) _ n₀ n₁ h _
+
+/-- The edge map `Hⁿ(X, g_* N) ⟶ Hⁿ(Y, N)` is bijective if `Rᵠ g_* N = 0` for `1 ≤ q ≤ n`. -/
+theorem lerayEdge_bijective_of_isZero_higherDirectImage {n : ℕ}
+    (hN : ∀ q < n, Limits.IsZero ((g.higherDirectImage (q + 1)).obj N)) :
+    Function.Bijective (g.lerayEdge N n) := by
+  rw [lerayEdge_eq]
+  exact CategoryTheory.Sheaf.H.lerayEdge_bijective_of_isZero_rightDerived _ _ fun q hq ↦
+    ((toSheaf X).map_isZero (hN q hq)).of_iso
+      (g.toSheafHigherDirectImageObjIsoSheafHigherDirectImage N _).symm
 
 /-- **A map `H¹(Y, N) ⟶ H⁰(X, R¹ g_* N)` for the five-term exact sequence** of a morphism of
 schemes `g : Y ⟶ X` and a sheaf of modules `N` on `Y`. It is defined using the chosen injective

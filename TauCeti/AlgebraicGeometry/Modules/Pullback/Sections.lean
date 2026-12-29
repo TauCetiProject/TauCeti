@@ -920,6 +920,16 @@ end AlgebraicGeometry.Scheme.Modules
 
 namespace AlgebraicGeometry.Scheme.Hom
 
+/-- The counit `f^* f_* N ⟶ N` of the pullback–pushforward adjunction sends the pullback of a
+section `s` of `f_* N` over `V` to `s`, a section of `N` over `f⁻¹ V`. -/
+lemma pullbackPushforwardAdjunction_counit_app_app_pullbackSections
+    {X Y : Scheme.{u}} (f : X ⟶ Y) (N : X.Modules) (V : Y.Opens) (s : Γ((pushforward f).obj N, V)) :
+    ((pullbackPushforwardAdjunction f).counit.app N).app (f ⁻¹ᵁ V)
+      (f.pullbackSections ((pushforward f).obj N) V s) = s := by
+  rw [← f.pullbackSectionsLE_self]
+  exact (pullbackPushforwardAdjunction_counit_app_app_pullbackSectionsLE f N V _ le_rfl s).trans
+    congr($(N.presheaf.map_id _) s)
+
 /-- The adjunct `g^* 𝒪_X ⟶ N` of the morphism `𝒪_X ⟶ g_* N` of a global section `s` of `g_* N` is
 the morphism `𝒪_Y ⟶ N` of `s` as a global section of `N`, under the identification
 `g^* 𝒪_X ≅ 𝒪_Y`. -/
