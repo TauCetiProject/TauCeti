@@ -16,7 +16,9 @@ essential image (`CategoryTheory.Functor.essImage_op`). Following a functor by a
 replaces its essential image by the inverse image along `e.inverse`
 (`CategoryTheory.Functor.essImage_comp_equivalence_functor`). Along a square of functors commuting
 up to a natural isomorphism `H ⋙ G ≅ F ⋙ K`, the functor `K` maps the essential image of `F` into
-that of `G` (`CategoryTheory.Functor.essImage.ofCompIso`).
+that of `G` (`CategoryTheory.Functor.essImage.ofCompIso`). The essential image of the inclusion of
+one full subcategory in a larger one is computed in
+`CategoryTheory.ObjectProperty.essImage_ιOfLE`.
 
 Natural transformations between functors out of the target of an essentially surjective functor are
 determined by their components on the image of that functor
@@ -63,6 +65,19 @@ theorem iSup_comp_obj (F : C ⥤ D) [F.EssSurj] {α : Type*} [SupSet α] {f : D 
     (Set.range_subset_iff.2 fun Y ↦ ⟨F.objPreimage Y, hf (F.objObjPreimageIso Y)⟩))
 
 end CategoryTheory.Functor
+
+namespace CategoryTheory.ObjectProperty
+
+variable {C : Type*} [Category* C] {P Q : ObjectProperty C}
+
+/-- For `h : P ≤ Q`, the essential image of the inclusion of the full subcategory on `P` in the one
+on `Q` consists of the objects isomorphic to an object satisfying `P`. -/
+lemma essImage_ιOfLE (h : P ≤ Q) : (ιOfLE h).essImage = P.isoClosure.inverseImage Q.ι := by
+  ext Y
+  exact ⟨fun ⟨X, ⟨e⟩⟩ ↦ ⟨X.obj, X.property, ⟨(Q.ι.mapIso e).symm⟩⟩,
+    fun ⟨X, hX, ⟨e⟩⟩ ↦ ⟨⟨X, hX⟩, ⟨Q.ι.preimageIso e.symm⟩⟩⟩
+
+end CategoryTheory.ObjectProperty
 
 namespace CategoryTheory.NatTrans
 

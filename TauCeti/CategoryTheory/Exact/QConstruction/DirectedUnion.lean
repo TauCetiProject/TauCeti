@@ -1,0 +1,144 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.CategoryTheory.Category.Cat
+public import Mathlib.CategoryTheory.Limits.Cones
+public import TauCeti.AlgebraicTopology.SimplicialSet.WeakEquivalence
+public import TauCeti.CategoryTheory.Exact.ExtensionClosed
+public import TauCeti.CategoryTheory.Exact.QConstruction.Functor
+import TauCeti.AlgebraicTopology.ClassifyingSpace.Category.FilteredColimit
+import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.FilteredColimit
+
+/-!
+# The Q-construction of a directed union of exact subcategories
+
+Let `E` be a small exact category and `P i` a directed family of extension-closed properties of its
+objects, increasing with `i`, such that every object satisfies some `P i`. Then the Q-construction
+of `E` is the colimit of the Q-constructions of the full exact subcategories on the `P i`: a
+Q-morphism `X ↞ M ↣ Y` is given by two conflations, and the finitely many objects in them satisfy a
+common `P i`.
+
+Classifying spaces turn filtered colimits of categories along homotopy equivalences into homotopy
+equivalences. So if the inclusions of the `i`-th subcategory in the later ones induce weak
+equivalences on Q-constructions, then so does its inclusion in `E`.
+
+## Main definitions
+
+* `TauCeti.ExactStructure.QConstruction.directedDiagram`: the diagram of the Q-constructions of the
+  subcategories.
+* `TauCeti.ExactStructure.QConstruction.directedCocone`: its cocone with point `Q(E)`.
+
+## Main results
+
+* `TauCeti.ExactStructure.QConstruction.nonempty_isColimit_directedCocone`: `Q(E)` is the colimit.
+* `TauCeti.ExactStructure.QConstruction.weakEquivalence_nerveMap_map_ι_of_monotone`: the inclusion
+  of a stage induces a weak equivalence of nerves of Q-constructions if the transitions out of it
+  do.
+
+## References
+
+* Daniel Quillen, *Higher algebraic K-theory: I*, in *Algebraic K-theory I*, Lecture Notes in
+  Mathematics **341** (1973), 85--147, §2, for the Q-construction of a filtered colimit of exact
+  categories, and §4, Corollary 1 of Theorem 3, for the application to resolutions.
+-/
+
+public section
+
+open CategoryTheory Limits ZeroObject HomotopicalAlgebra SSet.modelCategoryQuillen
+
+universe v u
+
+namespace TauCeti.ExactStructure.QConstruction
+
+variable {C : Type (max u v)} [Category.{v} C] [Preadditive C] [HasZeroObject C]
+  [HasBinaryBiproducts C] {E : ExactStructure C} {ι : Type (max u v)} [Preorder ι]
+  {P : ι → ObjectProperty C} [∀ i, (P i).ContainsZero] [∀ i, (P i).IsClosedUnderBinaryProducts]
+  (hP : ∀ i, E.IsExtensionClosed (P i)) (hmono : Monotone P)
+
+/-- The diagram of the Q-constructions of the full exact subcategories on an increasing family of
+extension-closed properties. -/
+@[expose, simps]
+noncomputable def directedDiagram : ι ⥤ Cat.{max u v, max u v} where
+  obj i := Cat.of (E.fullSubcategory (P i) (hP i)).QConstruction
+  map {i j} f := (map (E.isConflationExact_ιOfLE (hP i) (hP j) (hmono f.le))).toCatHom
+  map_id _ := Cat.ext (map_id _)
+  map_comp {i j k} f g := Cat.ext <|
+    map_comp (E.isConflationExact_ιOfLE (hP i) (hP j) (hmono f.le))
+      (E.isConflationExact_ιOfLE (hP j) (hP k) (hmono g.le))
+
+/-- The cocone over `directedDiagram` given by the inclusions of the subcategories, with point the
+Q-construction of the ambient exact category. -/
+@[expose, simps]
+noncomputable def directedCocone : Cocone (directedDiagram hP hmono) where
+  pt := Cat.of E.QConstruction
+  ι :=
+    { app i := (map (E.isConflationExact_ι (hP i))).toCatHom
+      naturality i j f := Cat.ext <|
+        (map_comp (E.isConflationExact_ιOfLE (hP i) (hP j) (hmono f.le))
+          (E.isConflationExact_ι (hP j))).symm }
+
+/-- **The Q-construction of a directed union.** If every object satisfies some `P i`, then the
+Q-construction of `E` is the colimit of the Q-constructions of the full exact subcategories on the
+properties `P i`. -/
+theorem nonempty_isColimit_directedCocone [IsDirectedOrder ι]
+    (hcover : ∀ X, ∃ i, P i X) : Nonempty (IsColimit (directedCocone hP hmono)) := by
+  have : Nonempty ι := ⟨(hcover 0).choose⟩
+  refine Cat.nonempty_isColimit_of_arrow (fun f ↦ ?_) fun j f g h ↦ ⟨j, 𝟙 j, ?_⟩
+  · -- The span `X ↞ M ↣ Y` of `f` belongs to conflations `K ↣ M ↠ X` and `M ↣ Y ↠ Z`.
+    obtain ⟨(X : E.QConstruction), (Y : E.QConstruction), f⟩ := f
+    obtain ⟨M, p, hp, i, hi, rfl⟩ := homMk_surjective (X := X.obj) (Y := Y.obj) f
+    obtain ⟨K, k, hkp, hK⟩ := (ConflationClass.isDeflation_iff E.toConflationClass _).1 hp
+    obtain ⟨Z, q, hiq, hZ⟩ := (ConflationClass.isInflation_iff E.toConflationClass _).1 hi
+    classical
+    choose s hs using hcover
+    obtain ⟨j, hj⟩ := Finset.exists_le {s X.obj, s Y.obj, s M, s K, s Z}
+    have hPj {A : C} (hA : s A ≤ j) : P j A := hmono hA A (hs A)
+    let X' : (P j).FullSubcategory := ⟨X.obj, hPj (hj _ (by simp))⟩
+    let Y' : (P j).FullSubcategory := ⟨Y.obj, hPj (hj _ (by simp))⟩
+    let M' : (P j).FullSubcategory := ⟨M, hPj (hj _ (by simp))⟩
+    let K' : (P j).FullSubcategory := ⟨K, hPj (hj _ (by simp))⟩
+    let Z' : (P j).FullSubcategory := ⟨Z, hPj (hj _ (by simp))⟩
+    let p' : M' ⟶ X' := ObjectProperty.homMk p
+    let i' : M' ⟶ Y' := ObjectProperty.homMk i
+    have hp' : (E.fullSubcategory (P j) (hP j)).IsDeflation p' :=
+      (ConflationClass.isDeflation_iff _ _).2
+        ⟨K', ObjectProperty.homMk k, ObjectProperty.hom_ext _ hkp,
+          (E.fullSubcategory_conflation_iff _ _).2 hK⟩
+    have hi' : (E.fullSubcategory (P j) (hP j)).IsInflation i' :=
+      (ConflationClass.isInflation_iff _ _).2
+        ⟨Z', ObjectProperty.homMk q, ObjectProperty.hom_ext _ hiq,
+          (E.fullSubcategory_conflation_iff _ _).2 hZ⟩
+    exact ⟨j, Arrow.mk (homMk p' hp' i' hi'),
+      congrArg Arrow.mk (map_map_homMk (E.isConflationExact_ι (hP j)) p' hp' i' hi')⟩
+  · -- The functor `Q(P j) ⥤ Q(E)` is faithful, and injective on objects.
+    have hinj {X Y : (E.fullSubcategory (P j) (hP j)).QConstruction}
+        (h : (map (E.isConflationExact_ι (hP j))).obj X =
+          (map (E.isConflationExact_ι (hP j))).obj Y) : X = Y :=
+      congrArg (mk _) (ObjectProperty.FullSubcategory.ext (congrArg obj h))
+    obtain ⟨X, Y, f⟩ := f
+    obtain ⟨X', Y', g⟩ := g
+    obtain rfl := hinj congr(($h).left)
+    obtain rfl := hinj congr(($h).right)
+    obtain rfl := (map (E.isConflationExact_ι (hP j))).map_injective (Arrow.mk_injective _ _ h)
+    rfl
+
+include hmono in
+/-- **Weak equivalences on Q-constructions pass to directed unions.** Let `P i` be a directed
+increasing family of extension-closed properties of the objects of `E`, such that every object
+satisfies some `P i`. If the inclusions of the exact subcategory on `P i` in the later ones induce
+weak equivalences of nerves of Q-constructions, then so does its inclusion in `E`. -/
+theorem weakEquivalence_nerveMap_map_ι_of_monotone [IsDirectedOrder ι]
+    (hcover : ∀ X, ∃ i, P i X) (i : ι)
+    (h : ∀ ⦃j⦄ (hij : i ≤ j), WeakEquivalence
+      (nerveMap (map (E.isConflationExact_ιOfLE (hP i) (hP j) (hmono hij))))) :
+    WeakEquivalence (nerveMap (map (E.isConflationExact_ι (hP i)))) :=
+  have ⟨hc⟩ := nonempty_isColimit_directedCocone hP hmono hcover
+  (weakEquivalence_iff _).2 <|
+    CategoryTheory.isWeakHomotopyEquivalence_classifyingSpaceMap_ι_app hc fun _ f ↦
+      (weakEquivalence_iff _).1 (h f.le)
+
+end TauCeti.ExactStructure.QConstruction

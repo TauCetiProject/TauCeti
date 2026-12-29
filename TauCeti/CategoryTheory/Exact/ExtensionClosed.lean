@@ -48,10 +48,12 @@ finite projective resolution, be treated as an exact category in its own right.
   `CategoryTheory.ObjectProperty.IsClosedUnderExtensions`.
 * `TauCeti.ExactStructure.isConflationExact_ι`,
   `TauCeti.ExactStructure.isConflationExact_ιOfLE`,
-  `TauCeti.ExactStructure.isConflationExact_lift`, and
-  `TauCeti.ExactStructure.reflectsConflations_ι`: the inclusion of the subcategory is
-  conflation-exact and reflects conflations, and a conflation-exact functor restricting to two
-  extension-closed properties remains conflation-exact on their full subcategories.
+  `TauCeti.ExactStructure.isConflationExact_lift`,
+  `TauCeti.ExactStructure.reflectsConflations_ι`, and
+  `TauCeti.ExactStructure.reflectsConflations_ιOfLE`: the inclusion of the subcategory is
+  conflation-exact and reflects conflations, and so is that of one subcategory in a larger one. A
+  conflation-exact functor restricting to two extension-closed properties remains conflation-exact
+  on their full subcategories.
 * `TauCeti.ExactStructure.isConflationExact_congrFullSubcategory_functor` and
   `TauCeti.ExactStructure.isConflationExact_congrFullSubcategory_inverse`: an exact equivalence
   restricts to an exact equivalence between corresponding extension-closed full subcategories.
@@ -406,6 +408,16 @@ theorem isConflationExact_congrFullSubcategory_inverse
 of the subcategory whose image is a conflation of `E` is a conflation of the induced structure. -/
 theorem reflectsConflations_ι : (E.fullSubcategory P hP).ReflectsConflations E P.ι where
   reflects_conflation hS := hS
+
+/-- The inclusion associated to an implication between two extension-closed object properties
+reflects conflations for their induced exact structures. -/
+theorem reflectsConflations_ιOfLE {Q : ObjectProperty C} [Q.ContainsZero]
+    [Q.IsClosedUnderBinaryProducts] (hQ : E.IsExtensionClosed Q) (h : P ≤ Q) :
+    (E.fullSubcategory P hP).ReflectsConflations (E.fullSubcategory Q hQ)
+      (ObjectProperty.ιOfLE h) where
+  reflects_conflation {S} hS := by
+    rw [fullSubcategory_conflation_iff] at hS ⊢
+    exact hS
 
 end FullSubcategory
 

@@ -71,8 +71,11 @@ an isomorphism, since simplices correspond to their spines.
   dimension.
 * `SSet.IsStrictSegal.of_isColimit`: a filtered colimit of strict Segal simplicial sets is strict
   Segal, for diagrams of any size.
-* `SSet.Truncated.isIso_of_bijective_app_one`: a morphism of strict Segal truncated simplicial sets
-  that is bijective on edges is an isomorphism.
+* `SSet.Truncated.isIso_of_bijective_app_one`, `SSet.IsStrictSegal.isIso_of_bijective_app_one`: a
+  morphism of strict Segal (truncated) simplicial sets that is bijective on edges is an isomorphism.
+* `SSet.IsStrictSegal.nonempty_isColimit_of_evaluation_one`: a cocone over a small filtered
+  diagram of strict Segal simplicial sets with strict Segal point is a colimit cocone if it is one
+  on edges.
 -/
 
 public section
@@ -417,6 +420,17 @@ theorem isIso_of_bijective_app_one [V.IsStrictSegal] [W.IsStrictSegal] (f : V �
 
 end Truncated
 
+/-- A morphism of strict Segal simplicial sets that is bijective on edges is an isomorphism. This is
+the untruncated version of `SSet.Truncated.isIso_of_bijective_app_one`. -/
+theorem IsStrictSegal.isIso_of_bijective_app_one {X Y : SSet.{u}} [X.IsStrictSegal]
+    [Y.IsStrictSegal] (f : X ⟶ Y) (h : Function.Bijective (f.app (op ⦋1⦌))) : IsIso f := by
+  rw [NatTrans.isIso_iff_isIso_app]
+  rintro ⟨n⟩
+  induction n using SimplexCategory.rec with | _ n
+  have := Truncated.isIso_of_bijective_app_one ((truncation (n + 1)).map f) h
+  -- The truncation of `f` has the same components as `f`, by definition.
+  exact inferInstanceAs (IsIso (((truncation (n + 1)).map f).app (op ⟨⦋n⦌, by simp⟩)))
+
 section Colimit
 
 variable {J : Type*} [Category* J] {F : J ⥤ SSet.{u}} {c : Cocone F} (hc : IsColimit c)
@@ -486,5 +500,24 @@ theorem IsStrictSegal.of_isColimit : c.pt.IsStrictSegal :=
       injective := ext_of_isColimit hc }).isStrictSegal
 
 end Colimit
+
+/-- **Filtered colimits of strict Segal simplicial sets are detected on edges.** A cocone over a
+small filtered (or empty) diagram of strict Segal simplicial sets whose point is strict Segal is a
+colimit cocone as soon as it is one on the sets of edges. -/
+theorem IsStrictSegal.nonempty_isColimit_of_evaluation_one {J : Type u} [SmallCategory J]
+    [IsFilteredOrEmpty J] {F : J ⥤ SSet.{u}} [∀ j, (F.obj j).IsStrictSegal] {c : Cocone F}
+    [c.pt.IsStrictSegal] (h : IsColimit (((evaluation _ _).obj (op ⦋1⦌)).mapCocone c)) :
+    Nonempty (IsColimit c) := by
+  have := IsStrictSegal.of_isColimit (colimit.isColimit F)
+  have h' := isColimitOfPreserves ((evaluation _ _).obj (op ⦋1⦌)) (colimit.isColimit F)
+  have hφ : ((colimit.isColimit F).desc c).app (op ⦋1⦌) =
+      (h'.coconePointUniqueUpToIso h).hom := h'.hom_ext fun j ↦ by
+    rw [IsColimit.comp_coconePointUniqueUpToIso_hom]
+    exact NatTrans.congr_app ((colimit.isColimit F).fac c j) _
+  have : IsIso ((colimit.isColimit F).desc c) := by
+    refine isIso_of_bijective_app_one _ ((isIso_iff_bijective _).1 ?_)
+    rw [hφ]
+    infer_instance
+  exact ⟨(colimit.isColimit F).ofPointIso⟩
 
 end SSet

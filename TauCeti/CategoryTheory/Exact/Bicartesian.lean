@@ -62,6 +62,8 @@ invertible in the middle.
 * `TauCeti.ExactStructure.bicartesianSq_of_isPushout_of_isInflation` and
   `TauCeti.ExactStructure.bicartesianSq_of_isPullback_of_isDeflation` bundle the conclusions as
   `CategoryTheory.BicartesianSq`.
+* `TauCeti.ExactStructure.exists_conflation_of_common_target`: the pullback of the deflations of
+  two conflations with the same third term is the middle term of two conflations.
 * `TauCeti.ExactStructure.conflation_shortComplex_iff_isPushout` and
   `TauCeti.ExactStructure.conflation_shortComplex'_iff_isPullback`: the biproduct criterion as an
   equivalence along an inflation, respectively a deflation.
@@ -202,6 +204,22 @@ theorem bicartesianSq_of_isPullback_of_isDeflation (E : ExactStructure C)
     BicartesianSq f g h i :=
   BicartesianSq.of_isPullback_isPushout hsq
     (E.isPushout_of_isPullback_of_isDeflation hh hsq)
+
+/-- **Two conflations with the same third term have a common pullback.** Given conflations
+`K ↪ A ↠ Z` and `K' ↪ B ↠ Z`, the pullback `W` of the two deflations is the middle term of
+conflations `K ↪ W ↠ B` and `K' ↪ W ↠ A`. -/
+theorem exists_conflation_of_common_target (E : ExactStructure C) {K A Z K' B : C} {i : K ⟶ A}
+    {p : A ⟶ Z} {w : i ≫ p = 0} (h : E.Conflation (ShortComplex.mk i p w)) {i' : K' ⟶ B}
+    {p' : B ⟶ Z} {w' : i' ≫ p' = 0} (h' : E.Conflation (ShortComplex.mk i' p' w')) :
+    ∃ (W : C) (a : W ⟶ A) (b : W ⟶ B) (j : K ⟶ W) (j' : K' ⟶ W) (hj : j ≫ b = 0)
+      (hj' : j' ≫ a = 0), IsPullback a b p p' ∧ E.Conflation (ShortComplex.mk j b hj) ∧
+        E.Conflation (ShortComplex.mk j' a hj') := by
+  have : HasPullback p p' := E.hasPullbacks_deflations.hasPullback p' (E.isDeflation_g h)
+  have sq := IsPullback.of_hasPullback p p'
+  have h₁ := E.conflation_baseChange h sq
+  have h₂ := E.conflation_baseChange h' sq.flip
+  rw [baseChange_def] at h₁ h₂
+  exact ⟨_, _, _, _, _, _, _, sq, h₁, h₂⟩
 
 /-! ### The bicartesian characterization -/
 
