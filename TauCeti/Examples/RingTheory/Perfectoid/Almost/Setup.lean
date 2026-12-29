@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import TauCeti.RingTheory.Perfectoid.AlmostSetup
+import TauCeti.RingTheory.Perfectoid.Almost.Setup
 import TauCeti.RingTheory.Perfectoid.Padic
 import TauCeti.RingTheory.Perfectoid.PseudoUniformizerRoots.Existence
 

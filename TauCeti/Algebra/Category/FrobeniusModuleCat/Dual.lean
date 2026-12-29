@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Monoidal.Rigid.OfEquivalence
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Basic
 public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.Dualizable
+import TauCeti.CategoryTheory.Monoidal.Rigid.Functor
 
 /-!
 # Duals of finite projective linearized Frobenius modules
@@ -45,6 +46,8 @@ category is symmetric monoidal, `M.dual` is also a left dual of `M`.
 * `TauCeti.FrobeniusModuleCat.evaluation_hom_f` and
   `TauCeti.FrobeniusModuleCat.coevaluation_hom_f`: the evaluation and coevaluation of the dual are
   those of the underlying modules.
+* `TauCeti.FrobeniusModuleCat.rightAdjointMate_hom_f` identifies the right mate of a morphism
+  with precomposition on linear forms.
 
 ## References
 
@@ -312,5 +315,30 @@ modules. -/
 theorem coevaluation_hom_f :
     (η_ M M.dual).hom.f = η_ M.carrier (ModuleCat.of S (Module.Dual S M.carrier)) :=
   homMkOfFrobenius_hom_f _ _
+
+variable {M} {N : FrobeniusModuleCat σ}
+  [Module.Finite S N.carrier] [Module.Projective S N.carrier]
+
+/-- The right mate of a morphism of finite projective Frobenius modules has underlying
+linear map given by precomposition. -/
+@[simp] theorem rightAdjointMate_hom_f (f : M ⟶ N) :
+    (fᘁ).hom.f = ModuleCat.ofHom f.hom.f.hom.dualMap := by
+  rw [TauCeti.rightAdjointMate_eq_rightMate, ← forget_map]
+  have h (A : FrobeniusModuleCat σ) [Module.Finite S A.carrier] [Module.Projective S A.carrier] :
+      ε_ A.carrier (ModuleCat.of S (Module.Dual S A.carrier)) =
+        Functor.LaxMonoidal.μ (forget σ) A.dual A ≫ (forget σ).map (ε_ A A.dual) ≫ 𝟙 _ := by
+    -- The forgetful functor preserves the tensor product and unit definitionally.
+    erw [forget_μ, Category.id_comp, Category.comp_id, forget_map, evaluation_hom_f]
+  exact ((forget σ).map_rightMate_of_evaluation (𝟙 _) M.exactPairingDual N.exactPairingDual
+    (ModuleCat.exactPairingDual M.carrier) (ModuleCat.exactPairingDual N.carrier)
+    (h M) (h N) f).trans (ModuleCat.rightMate_exactPairingDual f.hom.f)
+
+/-- The right mate of `f` sends a linear form `φ` on `N` to its precomposition with `f`. -/
+-- Simplify the application before rewriting the bundled morphism to ModuleCat.ofHom.
+@[simp↓] theorem rightAdjointMate_hom_f_apply (f : M ⟶ N) (φ : Module.Dual S N.carrier) :
+    (fᘁ).hom.f.hom φ = f.hom.f.hom.dualMap φ := by
+  rw [rightAdjointMate_hom_f]
+  -- The chosen dual carriers are definitionally the modules of linear forms.
+  exact LinearMap.congr_fun (ModuleCat.hom_ofHom f.hom.f.hom.dualMap) φ
 
 end TauCeti.FrobeniusModuleCat
