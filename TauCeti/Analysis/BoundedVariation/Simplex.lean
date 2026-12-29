@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.BoundedVariation.SurfaceArea
 public import TauCeti.Geometry.Euclidean.Altitude
 import Mathlib.Analysis.Convex.Measure
-import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.Analysis.BoundedVariation.LipschitzDomain.OuterNormal
 import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
 import TauCeti.Analysis.Calculus.FDeriv.Smul
