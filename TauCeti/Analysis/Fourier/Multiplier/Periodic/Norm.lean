@@ -77,8 +77,7 @@ theorem periodicMultiplierNorm_le_iff :
   have hc : Continuous fun t ↦ ∑ k ∈ s, mFourier k t • c k := by fun_prop
   have hf := (hc.memLp_of_hasCompactSupport (μ := volume) (p := p)
     (HasCompactSupport.of_compactSpace _)).eLpNorm_ne_top
-  obtain ⟨D, _⟩ := iInf_lt_iff.mp (h.trans_lt ENNReal.coe_lt_top)
-  have : Nonempty _ := ⟨D⟩
+  have := ENNReal.iInf_coe_lt_top.mp (h.trans_lt ENNReal.coe_lt_top)
   refine le_trans ?_ (mul_le_mul_left h _)
   rw [ENNReal.iInf_mul (by simp [hf])]
   exact le_iInf fun K ↦ K.property s c

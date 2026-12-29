@@ -94,7 +94,7 @@ theorem periodicMultiplierNorm_le_of_bwdDiff (hp : 1 < p)
   · intro s
     obtain rfl | rfl : s = ∅ ∨ s = {0} := by decide +revert
     · simp only [Finset.card_empty, pow_zero, one_smul, inwardDifference_empty]
-      exact ha.mono (fun _ ⟨k, hk⟩ ↦ ⟨k 0, hk⟩) (by simp [C])
+      exact ha.mono (Set.range_comp_subset_range (fun k : Fin 1 → ℤ ↦ k 0) a) (by simp [C])
     · refine hb.mono ?_ (by simp [C])
       rintro _ ⟨k, rfl⟩
       refine ⟨k 0, ?_⟩
