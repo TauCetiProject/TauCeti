@@ -9,6 +9,8 @@ public import Mathlib.Analysis.SpecialFunctions.Exponential
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
+import TauCeti.Analysis.Calculus.Deriv.CountableLevels
+import TauCeti.Analysis.Calculus.MeanValue.PolynomialGrowth
 import TauCeti.Analysis.SpecialFunctions.Exp.Decay
 
 /-!
@@ -20,7 +22,7 @@ For a spectral parameter `k : ℂ` the function `D_k(s) = ∫₀ˢ e^{2ikt} dt`,
 `m(x) = 1 + ∫_x^∞ D_k(y - x) q(y) m(y) dy` for the functions `m(x) = e^{-ikx} f(x)`, where `f` is a
 solution of `-f'' + q f = k² f` that behaves like `e^{ikx}` at `+∞`.
 
-For `Im k ≥ 0` and `s ≥ 0` the exponential in the integral is at most one, which gives
+For `Im k ≥ 0` and `s ≥ 0` the exponential in the integral has modulus at most one, which gives
 `‖D_k(s)‖ ≤ s` and `‖D_k(s)‖ ≤ 1 / ‖k‖`. Together they imply the bound
 `‖D_k(s)‖ ≤ (1 + s) / (1 + ‖k‖)`, which is uniform in `k`.
 
@@ -103,7 +105,8 @@ theorem norm_jostKernel_le {k : ℂ} (hk : 0 ≤ k.im) {s : ℝ} (hs : 0 ≤ s) 
 theorem norm_jostKernel_sub_le {k : ℂ} (hk : 0 ≤ k.im) {a x y : ℝ} (hax : a ≤ x) (hxy : x ≤ y) :
     ‖jostKernel k (y - x)‖ ≤ (1 + |a|) * (1 + |y|) := by
   refine (norm_jostKernel_le hk (sub_nonneg.2 hxy)).trans ?_
-  nlinarith [neg_abs_le a, le_abs_self y, mul_nonneg (abs_nonneg a) (abs_nonneg y)]
+  refine (sub_le_sub_left hax y).trans ((le_abs_self _).trans ?_)
+  simpa using norm_sub_le_one_add_norm_mul a y
 
 /-- For `Im k ≥ 0`, `k ≠ 0` and `s ≥ 0` the kernel is at most `1 / ‖k‖` in norm. -/
 theorem norm_jostKernel_le_inv_norm {k : ℂ} (hk : 0 ≤ k.im) (hk₀ : k ≠ 0) {s : ℝ} (hs : 0 ≤ s) :
@@ -133,19 +136,8 @@ theorem norm_jostKernel_le_div {k : ℂ} (hk : 0 ≤ k.im) {s : ℝ} (hs : 0 ≤
 
 /-- The kernel has at most countably many real zeros. -/
 theorem countable_jostKernel_eq_zero (k : ℂ) : {s : ℝ | jostKernel k s = 0}.Countable := by
-  rcases eq_or_ne k 0 with rfl | hk
-  · simp
-  · refine (countable_range fun n : ℤ ↦ ((n : ℂ) * Real.pi / k).re).mono fun s hs ↦ ?_
-    have h := two_mul_I_mul_jostKernel k s
-    rw [show jostKernel k s = 0 from hs, mul_zero, eq_comm, sub_eq_zero,
-      Complex.exp_eq_one_iff] at h
-    obtain ⟨n, hn⟩ := h
-    refine ⟨n, ?_⟩
-    have : (n : ℂ) * Real.pi = s * k := by
-      have hI : (2 * Complex.I) ≠ 0 := by simp
-      refine mul_left_cancel₀ hI ?_
-      linear_combination -hn
-    simp [this, hk]
+  refine (countable_setOf_eq_and_deriv_ne_zero (jostKernel k) 0).mono fun s hs ↦ ?_
+  exact ⟨hs, by simp [(hasDerivAt_jostKernel k s).deriv]⟩
 
 /-- For every `x`, the translated kernel `y ↦ D_k(y - x)` is nonzero for almost every `y`. -/
 theorem ae_jostKernel_sub_ne_zero (k : ℂ) (x : ℝ) : ∀ᵐ y : ℝ, jostKernel k (y - x) ≠ 0 :=

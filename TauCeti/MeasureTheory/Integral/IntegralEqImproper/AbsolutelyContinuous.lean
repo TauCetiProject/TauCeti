@@ -14,8 +14,8 @@ import TauCeti.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 # Tail integrals as absolutely continuous functions
 
 For `f` integrable on `(c, ∞)` the tail `x ↦ ∫ y in Ioi x, f y` is absolutely continuous on compact
-subintervals of `[c, ∞)`, with derivative `-f x` at almost every `x > c`. No continuity of `f` is
-needed; at a point of continuity the derivative is given by
+subintervals of `[c, ∞)`, with derivative `-f x` at almost every `x > c` if the values lie in a
+complete space. No continuity of `f` is needed; at a point of continuity the derivative is given by
 `MeasureTheory.IntegrableOn.hasDerivAt_integral_Ioi` in
 `TauCeti.MeasureTheory.Integral.IntegralEqImproper`.
 
@@ -45,8 +45,8 @@ theorem absolutelyContinuousOnInterval_integral_Ioi (hf : IntegrableOn f (Ioi c)
   exact h.congr fun x hx ↦ intervalIntegral.integral_interval_add_Ioi
     (hf.mono_set (Ioi_subset_Ioi ((le_min ha hb).trans hx.1))) (hf.mono_set (Ioi_subset_Ioi hb))
 
-/-- The tail integral of a function `f` integrable on `(c, ∞)` has derivative `-f x` at almost
-every `x > c`. -/
+/-- The tail integral of a function `f` integrable on `(c, ∞)`, with values in a complete space, has
+derivative `-f x` at almost every `x > c`. -/
 theorem ae_hasDerivAt_integral_Ioi [CompleteSpace E] (hf : IntegrableOn f (Ioi c)) :
     ∀ᵐ x, x ∈ Ioi c → HasDerivAt (fun x ↦ ∫ y in Ioi x, f y) (-f x) x := by
   have hn (n : ℕ) : c ≤ c + n := le_add_of_nonneg_right n.cast_nonneg

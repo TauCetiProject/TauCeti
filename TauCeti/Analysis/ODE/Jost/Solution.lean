@@ -12,6 +12,7 @@ import Mathlib.Analysis.Calculus.ContDiff.Deriv
 import Mathlib.Analysis.Calculus.Deriv.Shift
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.Algebra.Order.Group.Bounds
+import TauCeti.Analysis.SpecialFunctions.Complex.Exp.RealParameter
 import TauCeti.Analysis.SpecialFunctions.Exp.Decay
 import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Reparam
 import TauCeti.MeasureTheory.Function.L1Space.FirstMoment
@@ -28,11 +29,17 @@ file defines the Jost solution `f₊(x, k) = e^{ikx} m₊(x, k)` of
 where `m₊` is the solution, bounded on right half-lines, of the Volterra equation
 `TauCeti.IsJostVolterra`. The function `f₊` is continuously differentiable, `f₊'` is absolutely
 continuous on compact intervals, and the equation holds almost everywhere, which is the sense in
-which a potential that is merely integrable admits solutions. At `+∞`, `e^{-ikx} f₊(x, k) → 1` and
-`e^{-ikx} f₊'(x, k) → ik`.
+which a potential that is merely locally integrable admits solutions. At `+∞`,
+`e^{-ikx} f₊(x, k) → 1` and `e^{-ikx} f₊'(x, k) → ik`.
 
 The Jost solution `f₋(x, k) = e^{-ikx} m₋(x, k)`, normalized at `-∞`, is the reflection of the
-solution `f₊` of the reflected potential.
+solution `f₊` of the reflected potential. Its theory needs `∫_{-∞}^a (1 + |x|) ‖q(x)‖ dx < ∞` for
+every `a`, and no condition at `+∞`; that of `f₊` needs no condition at `-∞`.
+
+The functions are defined for all `q` and `k`, but the results below on `m₊` and `f₊` hold for
+`Im k ≥ 0` and `(1 + |x|) q(x)` integrable on every right half-line, and those on `m₋` and `f₋` for
+`Im k ≥ 0` and `(1 + |x|) q(x)` integrable on every left half-line, unless they are stated without
+these hypotheses.
 
 ## Main definitions and results
 
@@ -72,14 +79,18 @@ variable {q m : ℝ → ℂ} {k : ℂ}
 
 /-- The function `m₊(x, k) = e^{-ikx} f₊(x, k)`: the solution, bounded on every right half-line, of
 the Volterra equation `m(x) = 1 + ∫_x^∞ D_k(y - x) q(y) m(y) dy`. For `Im k ≥ 0` and
-`(1 + |x|) q(x)` integrable at `+∞` it exists and is unique, by
-`TauCeti.existsUnique_isJostVolterra`; otherwise the value is meaningless. -/
+`(1 + |x|) q(x)` integrable on every right half-line it exists and is unique, by
+`TauCeti.existsUnique_isJostVolterra`. Outside these hypotheses existence and uniqueness are not
+guaranteed: the definition chooses one such solution if there is any, and an arbitrary function
+otherwise. -/
 def modifiedJostPlus (q : ℝ → ℂ) (k : ℂ) : ℝ → ℂ :=
   Classical.epsilon fun m ↦ IsJostVolterra q k m ∧ ∀ a, BddAbove ((fun x ↦ ‖m x‖) '' Ici a)
 
 /-- The function `m₋(x, k) = e^{ikx} f₋(x, k)`, defined as the reflection of `m₊` for the reflected
-potential. It solves `m(x) = 1 + ∫_{-∞}^x D_k(x - y) q(y) m(y) dy`; see
-`TauCeti.isJostVolterraLeft_modifiedJostMinus`. -/
+potential. For `Im k ≥ 0` and `(1 + |x|) q(x)` integrable on every left half-line it is the
+solution, bounded on every left half-line, of `m(x) = 1 + ∫_{-∞}^x D_k(x - y) q(y) m(y) dy`; see
+`TauCeti.isJostVolterraLeft_modifiedJostMinus` and
+`TauCeti.IsJostVolterraLeft.eq_modifiedJostMinus`. -/
 def modifiedJostMinus (q : ℝ → ℂ) (k : ℂ) (x : ℝ) : ℂ :=
   modifiedJostPlus (fun y ↦ q (-y)) k (-x)
 
@@ -93,7 +104,8 @@ private theorem modifiedJostPlus_spec (hk : 0 ≤ k.im)
       ∀ a, BddAbove ((fun x ↦ ‖modifiedJostPlus q k x‖) '' Ici a) :=
   Classical.epsilon_spec (existsUnique_isJostVolterra hk hq).exists
 
-/-- `m₊` solves its Volterra equation. -/
+/-- For `Im k ≥ 0` and `(1 + |x|) q(x)` integrable on every right half-line, `m₊` solves its
+Volterra equation. -/
 theorem isJostVolterra_modifiedJostPlus (hk : 0 ≤ k.im)
     (hq : ∀ a, IntegrableOn (fun x ↦ (1 + |x|) • q x) (Ioi a)) :
     IsJostVolterra q k (modifiedJostPlus q k) :=
@@ -111,7 +123,8 @@ theorem IsJostVolterra.eq_modifiedJostPlus (hm : IsJostVolterra q k m) (hk : 0 �
     (hb : ∀ a, BddAbove ((fun x ↦ ‖m x‖) '' Ici a)) : m = modifiedJostPlus q k :=
   hm.unique hk hq hb (isJostVolterra_modifiedJostPlus hk hq) (bddAbove_norm_modifiedJostPlus hk hq)
 
-/-- `m₋` solves its Volterra equation. -/
+/-- For `Im k ≥ 0` and `(1 + |x|) q(x)` integrable on every left half-line, `m₋` solves its Volterra
+equation. -/
 theorem isJostVolterraLeft_modifiedJostMinus (hk : 0 ≤ k.im)
     (hq : ∀ a, IntegrableOn (fun x ↦ (1 + |x|) • q x) (Iio a)) :
     IsJostVolterraLeft q k (modifiedJostMinus q k) := by
@@ -166,13 +179,15 @@ theorem modifiedJostMinus_zero (k : ℂ) : modifiedJostMinus 0 k = 1 := by
 
 /-! ### The Jost solutions -/
 
-/-- The Jost solution `f₊(x, k) = e^{ikx} m₊(x, k)` of `-f'' + q f = k² f`, which behaves like
-`e^{ikx}` at `+∞`. -/
+/-- The function `f₊(x, k) = e^{ikx} m₊(x, k)`. For `Im k ≥ 0` and `(1 + |x|) q(x)` integrable on
+every right half-line it is the Jost solution of `-f'' + q f = k² f` that behaves like `e^{ikx}` at
+`+∞`; see `TauCeti.ae_hasDerivAt_deriv_jostPlus` and `TauCeti.tendsto_exp_mul_jostPlus`. -/
 def jostPlus (q : ℝ → ℂ) (k : ℂ) (x : ℝ) : ℂ :=
   Complex.exp (Complex.I * k * x) * modifiedJostPlus q k x
 
-/-- The Jost solution `f₋(x, k) = e^{-ikx} m₋(x, k)` of `-f'' + q f = k² f`, which behaves like
-`e^{-ikx}` at `-∞`. -/
+/-- The function `f₋(x, k) = e^{-ikx} m₋(x, k)`. For `Im k ≥ 0` and `(1 + |x|) q(x)` integrable on
+every left half-line it is the Jost solution of `-f'' + q f = k² f` that behaves like `e^{-ikx}` at
+`-∞`; see `TauCeti.ae_hasDerivAt_deriv_jostMinus` and `TauCeti.tendsto_exp_mul_jostMinus`. -/
 def jostMinus (q : ℝ → ℂ) (k : ℂ) (x : ℝ) : ℂ :=
   Complex.exp (-(Complex.I * k * x)) * modifiedJostMinus q k x
 
@@ -245,10 +260,7 @@ theorem hasDerivAt_jostPlus (hk : 0 ≤ k.im)
       (Complex.I * k * modifiedJostPlus q k x + deriv (modifiedJostPlus q k) x)) x := by
   have hm := ((isJostVolterra_modifiedJostPlus hk hq).hasDerivAt hk hq
     (bddAbove_norm_modifiedJostPlus hk hq) x).differentiableAt.hasDerivAt
-  have he : HasDerivAt (fun x : ℝ ↦ Complex.exp (Complex.I * k * x))
-      (Complex.exp (Complex.I * k * x) * (Complex.I * k)) x := by
-    simpa using ((hasDerivAt_id (x : ℂ)).const_mul (Complex.I * k)).cexp.comp_ofReal
-  exact (he.mul hm).congr_deriv (by ring)
+  exact ((Complex.hasDerivAt_exp_mul_ofReal (Complex.I * k) x).mul hm).congr_deriv (by ring)
 
 /-- The derivative of `f₊`, in terms of a tail integral with integrand independent of `x`. -/
 private theorem deriv_jostPlus (hk : 0 ≤ k.im)
@@ -303,7 +315,8 @@ theorem absolutelyContinuousOnInterval_deriv_jostPlus (hk : 0 ≤ k.im)
         (min a b)).absolutelyContinuousOnInterval_integral_Ioi (min_le_left a b)
           (min_le_right a b)))
 
-/-- **The Jost solution solves the Schrödinger equation.** The derivative of `f₊` has derivative
+/-- **The Jost solution solves the Schrödinger equation.** For `Im k ≥ 0` and `(1 + |x|) q(x)`
+integrable on every right half-line, the derivative of `f₊` has derivative
 `(q(x) - k²) f₊(x)` at almost every `x`, that is `-f₊'' + q f₊ = k² f₊` almost everywhere. -/
 theorem ae_hasDerivAt_deriv_jostPlus (hk : 0 ≤ k.im)
     (hq : ∀ a, IntegrableOn (fun x ↦ (1 + |x|) • q x) (Ioi a)) :
@@ -314,8 +327,8 @@ theorem ae_hasDerivAt_deriv_jostPlus (hk : 0 ≤ k.im)
   obtain ⟨n, hn⟩ := exists_nat_gt (-x)
   have hx := hx' n (neg_lt.1 hn)
   have he : HasDerivAt (fun x : ℝ ↦ Complex.exp (-(Complex.I * k * x)))
-      (Complex.exp (-(Complex.I * k * x)) * -(Complex.I * k)) x := by
-    simpa using ((hasDerivAt_id (x : ℂ)).const_mul (Complex.I * k)).neg.cexp.comp_ofReal
+      (-(Complex.I * k) * Complex.exp (-(Complex.I * k * x))) x := by
+    simpa only [neg_mul] using Complex.hasDerivAt_exp_mul_ofReal (-(Complex.I * k)) x
   have hf := (hasDerivAt_jostPlus hk hq x).differentiableAt.hasDerivAt
   refine ((hf.const_mul (Complex.I * k)).sub (he.mul hx)).congr_deriv ?_
   have h : Complex.exp (-(Complex.I * k * x)) * Complex.exp (2 * Complex.I * k * x) =
@@ -385,7 +398,8 @@ theorem absolutelyContinuousOnInterval_deriv_jostMinus (hk : 0 ≤ k.im)
     (integrableOn_moment_comp_neg_iff.2 hq) (-1 * a + 0) (-1 * b + 0)).comp_mul_add.neg
   exact h.congr fun x _ ↦ by simp [deriv_jostMinus]
 
-/-- **The Jost solution at `-∞` solves the Schrödinger equation.** The derivative of `f₋` has
+/-- **The Jost solution at `-∞` solves the Schrödinger equation.** For `Im k ≥ 0` and
+`(1 + |x|) q(x)` integrable on every left half-line, the derivative of `f₋` has
 derivative `(q(x) - k²) f₋(x)` at almost every `x`, that is `-f₋'' + q f₋ = k² f₋` almost
 everywhere. -/
 theorem ae_hasDerivAt_deriv_jostMinus (hk : 0 ≤ k.im)
