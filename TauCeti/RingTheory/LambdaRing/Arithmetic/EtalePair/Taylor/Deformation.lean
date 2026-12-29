@@ -13,7 +13,7 @@ import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Naturality
 import TauCeti.RingTheory.PowerSeries.Adic.Complete
 import TauCeti.RingTheory.PowerSeries.Evaluation
 import TauCeti.RingTheory.PowerSeries.Dvd
-import TauCeti.RingTheory.Smooth.AdicCompletion
+import TauCeti.RingTheory.Smooth.Adic.Completion
 import TauCeti.RingTheory.Unramified.AdicCompletion
 
 /-!

@@ -12,7 +12,7 @@ import Mathlib.RingTheory.AdicCompletion.Completeness
 import TauCeti.RingTheory.AdicCompletion.Nilpotent
 import TauCeti.RingTheory.Derivation.FormallyEtale
 import TauCeti.RingTheory.PowerSeries.Ideal
-import TauCeti.RingTheory.Smooth.AdicCompletion
+import TauCeti.RingTheory.Smooth.Adic.Completion
 
 /-!
 # Hasse–Schmidt derivations along formally unramified, smooth and étale extensions

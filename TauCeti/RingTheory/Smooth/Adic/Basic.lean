@@ -8,8 +8,8 @@ module
 public import Mathlib.RingTheory.AdicCompletion.RingHom
 public import TauCeti.Topology.Algebra.Nonarchimedean.AdicTopology.Basic
 
-import Mathlib.RingTheory.Ideal.Quotient.Nilpotent
 import Mathlib.RingTheory.MvPolynomial.Basic
+import TauCeti.RingTheory.Ideal.Quotient.Nilpotent
 
 /-!
 # Formal smoothness for an adic topology over a discrete base
@@ -71,9 +71,8 @@ private theorem exists_lift_small (h : AdicFormallySmooth R M) {C : Type max u v
   · intro D _ I K hIK hi hk _ f hf
     let e := DoubleQuot.quotQuotEquivQuotOfLEₐ R hIK
     obtain ⟨n, hn⟩ := hf
-    obtain ⟨g, hg, he⟩ := hk (e.symm.toAlgHom.comp f) ⟨n, fun x hx ↦ by
-      have hx : f x = 0 := hn hx
-      simp [hx]⟩
+    obtain ⟨g, hg, he⟩ := hk (e.symm.toAlgHom.comp f)
+      ⟨n, hn.trans_eq (ker_equiv_comp f.toRingHom e.symm.toRingEquiv).symm⟩
     obtain ⟨l, hl, rfl⟩ := hi g hg
     refine ⟨l, hl, ?_⟩
     apply_fun e.toAlgHom.comp at he
@@ -94,45 +93,46 @@ theorem exists_lift_of_range_le (h : AdicFormallySmooth R M) (p : C →ₐ[R] D)
   choose r hr using fun x ↦ (hr (f.mem_range_self x) : ∃ y, p y = f x)
   let a : MvPolynomial B R →ₐ[R] C := MvPolynomial.aeval r
   let q := p.comp a
-  let K := ker q.toRingHom
+  let K := ker (q : MvPolynomial B R →+* D)
   let e : (MvPolynomial B R ⧸ K) ≃ₐ[R] q.range := Ideal.quotientKerEquivRange q
   let t := f.codRestrict q.range fun x ↦ ⟨MvPolynomial.X x, by simpa [q, a] using hr x⟩
   let b : B →ₐ[R] MvPolynomial B R ⧸ K := e.symm.toAlgHom.comp t
   obtain ⟨n, hn⟩ := hf
-  have hb : M ^ n ≤ ker b.toRingHom := by
-    intro x hx
-    have ht : t x = 0 := Subtype.ext (mem_ker.mp (hn hx))
-    simp [b, ht]
-  -- Evaluation in C factors through the nilpotent thickening by K ^ k.
-  obtain ⟨k, hk⟩ := hp
-  let L := K ^ k
-  have hL : L ≤ ker a.toRingHom := by
-    have hK : K = (ker p.toRingHom).comap a.toRingHom := (comap_ker _ _).symm
-    dsimp only [L]
-    rw [hK]
-    exact (Ideal.le_comap_pow _ _).trans_eq (by rw [hk, Ideal.zero_eq_bot]; rfl)
-  have hKL : L ≤ K := fun x hx ↦ by
-    have ha : a x = 0 := hL hx
-    simp [K, q, ha]
+  have ht : ker f.toRingHom = ker t.toRingHom := by
+    have hval : q.range.val.comp t = f := AlgHom.val_comp_codRestrict ..
+    rw [← hval, AlgHom.toRingHom_eq_coe, AlgHom.comp_toRingHom]
+    exact ker_comp_of_injective _ (f := q.range.val.toRingHom) Subtype.val_injective
+  have hb : M ^ n ≤ ker b.toRingHom :=
+    (hn.trans_eq ht).trans_eq (ker_equiv_comp t.toRingHom e.symm.toRingEquiv).symm
+  -- Modulo the kernel of evaluation, K becomes a nilpotent ideal.
+  let L := ker a.toRingHom
+  have hKL : L ≤ K := (Ideal.ker_le_comap a.toRingHom).trans_eq
+    (comap_ker p.toRingHom a.toRingHom)
   let d : ((MvPolynomial B R ⧸ L) ⧸ K.map (mk L)) ≃ₐ[R] MvPolynomial B R ⧸ K :=
     DoubleQuot.quotQuotEquivQuotOfLEₐ R hKL
-  have hnil : IsNilpotent (K.map (mk L)) :=
-    ⟨k, by rw [← Ideal.map_pow, Ideal.map_quotient_self, Ideal.zero_eq_bot]⟩
-  obtain ⟨g, ⟨m, hm⟩, hg⟩ := h.exists_lift_small _ hnil (d.symm.toAlgHom.comp b)
-    ⟨n, fun x hx ↦ by
-      have hx : b x = 0 := hb hx
-      simp [hx]⟩
-  let l := liftₐ L a fun _ hx ↦ mem_ker.mp (hL hx)
-  refine ⟨l.comp g, ⟨m, fun x hx ↦ by
-    have hx : g x = 0 := hm hx
-    simp [hx]⟩, ?_⟩
+  obtain ⟨k, hk⟩ := hp
+  have hnil := Ideal.isNilpotent_map_mk_comap_pow a.toRingHom (ker p.toRingHom) k
+  rw [hk, Ideal.zero_eq_bot, ← ker_eq_comap_bot, comap_ker] at hnil
+  obtain ⟨g, ⟨m, hm⟩, hg⟩ := h.exists_lift_small (K.map (mk L)) hnil (d.symm.toAlgHom.comp b)
+    ⟨n, hb.trans_eq (ker_equiv_comp b.toRingHom d.symm.toRingEquiv).symm⟩
+  let l := liftₐ L a fun _ hx ↦ mem_ker.mp hx
+  refine ⟨l.comp g, ⟨m, hm.trans ((Ideal.ker_le_comap g.toRingHom).trans_eq
+    (comap_ker l.toRingHom g.toRingHom))⟩, ?_⟩
   have he : (factorₐ R hKL).comp g = b := by
     rw [← DoubleQuot.quotQuotEquivQuotOfLEₐ_comp_mkₐ, AlgHom.comp_assoc, hg,
       ← AlgHom.comp_assoc, AlgEquiv.comp_symm, AlgHom.id_comp]
   -- On polynomial representatives the first isomorphism theorem acts by q.
   have hq : p.comp l = (q.range.val.comp e.toAlgHom).comp (factorₐ R hKL) := by
     apply Ideal.Quotient.algHom_ext
-    rfl
+    have he' : e.toAlgHom.comp (mkₐ R K) = q.rangeRestrict := by
+      apply AlgHom.ext
+      intro x
+      rw [AlgHom.comp_apply, AlgEquiv.toAlgHom_apply, mkₐ_eq_mk]
+      dsimp only [e, Ideal.quotientKerEquivRange]
+      rw [AlgEquiv.trans_apply, Ideal.quotientEquivAlgOfEq_mk,
+        Ideal.quotientKerAlgEquivOfSurjective_mk]
+    simpa only [l, AlgHom.comp_assoc, liftₐ_comp, factorₐ_comp_mk, he'] using
+      (AlgHom.val_comp_rangeRestrict q).symm
   rw [← AlgHom.comp_assoc, hq, AlgHom.comp_assoc, he]
   ext x
   exact congrArg Subtype.val (e.apply_symm_apply (t x))
@@ -169,30 +169,31 @@ private theorem exists_next (h : AdicFormallySmooth R M)
     obtain ⟨k, hk⟩ := hJ
     have hker : ker (p.prod q).toRingHom ≤ J.map (mk L) := by
       have he : ker (q : C ⧸ L →+* C ⧸ J ⊔ L) = J.map (mk L) := by
-        rw [coe_factorₐ, factor_ker, Ideal.map_sup, Ideal.map_quotient_self, sup_bot_eq]
+        simpa only [DoubleQuot.quotLeftToQuotSup, q, coe_factorₐ, factor_ker, sup_comm L J] using
+          DoubleQuot.ker_quotLeftToQuotSup L J
       rw [← he]
-      exact fun x hx ↦ congrArg Prod.snd (mem_ker.mp hx)
+      exact fun x hx ↦ mem_ker.mpr (congrArg Prod.snd (mem_ker.mp hx))
     refine ⟨k * (n + 1), eq_bot_mono (Ideal.pow_right_mono hker _) ?_⟩
     rw [← Ideal.map_pow, pow_mul]
     exact Ideal.map_mk_eq_bot_of_le (Ideal.pow_right_mono hk _)
   have hr : (g.val.prod t).range ≤ (p.prod q).range := by
     rintro _ ⟨x, rfl⟩
     obtain ⟨y, hy, hy'⟩ := g.property.2 x
-    exact ⟨mk L y, Prod.ext hy' (by simp [t, ← hy, q])⟩
+    have hq : q (mk L y) = t x := by
+      simp only [q, t, AlgHom.comp_apply, ← hy, factorₐ_apply_mk]
+    exact ⟨mk L y, Prod.ext ((factorₐ_apply_mk R _ y).trans hy') hq⟩
   have ht : ∃ m : ℕ, M ^ m ≤ ker t.toRingHom := by
     obtain ⟨m, hm⟩ := hf
     have he := Ideal.pow_right_mono hm (n + 1)
-    rw [← Ideal.map_pow, ← Ideal.map_pow, ← pow_mul] at he
-    refine ⟨m * (n + 1), fun x hx ↦ ?_⟩
-    obtain ⟨y, hy, hy'⟩ := (Ideal.mem_map_iff_of_surjective _ mk_surjective).mp
-      (he (Ideal.mem_map_of_mem _ hx))
-    have hy' : mk J y = f x := hy'
-    simp [t, ← hy', eq_zero_iff_mem.mpr (Ideal.mem_sup_right hy : y ∈ J ⊔ L)]
+    rw [← Ideal.map_pow, ← Ideal.map_pow, ← pow_mul,
+      ← DoubleQuot.ker_quotLeftToQuotSup J L, Ideal.map_le_iff_le_comap, comap_ker] at he
+    exact ⟨m * (n + 1), he⟩
   obtain ⟨a, ha⟩ := g.property.1
   obtain ⟨b, hb⟩ := ht
   obtain ⟨l, hl, he⟩ := h.exists_lift_of_range_le _ hp _ hr
-    ⟨a + b, fun x hx ↦ Prod.ext (ha (Ideal.pow_le_pow_right (Nat.le_add_right a b) hx))
-      (hb (Ideal.pow_le_pow_right (Nat.le_add_left b a) hx))⟩
+    ⟨a + b, fun x hx ↦ mem_ker.mpr (Prod.ext
+      (mem_ker.mp (ha (Ideal.pow_le_pow_right (Nat.le_add_right a b) hx)))
+      (mem_ker.mp (hb (Ideal.pow_le_pow_right (Nat.le_add_left b a) hx))))⟩
   refine ⟨⟨l, hl, fun x ↦ ?_⟩, AlgHom.ext fun x ↦ congrArg Prod.fst (DFunLike.congr_fun he x)⟩
   have hx : q (l x) = t x := congrArg Prod.snd (DFunLike.congr_fun he x)
   obtain ⟨y, hy⟩ := mk_surjective (l x)
@@ -242,7 +243,7 @@ theorem lift_adic (h : AdicFormallySmooth R M) [IsAdicComplete I C]
     refine (IsAdic.continuous_iff_exists_pos_pow_map_le (I := M) (J := I)
       (f := l.toRingHom) rfl rfl).mpr ⟨n + 1, n.succ_pos, Ideal.map_le_iff_le_comap.mpr ?_⟩
     intro x hx
-    have hx' : (g 1).val x = 0 := hn (Ideal.pow_le_pow_right n.le_succ hx)
+    have hx' : (g 1).val x = 0 := mem_ker.mp (hn (Ideal.pow_le_pow_right n.le_succ hx))
     simpa using (eq_zero_iff_mem.mp ((hl 1 x).trans hx'))
   · obtain ⟨z, hz⟩ := mk_surjective (f x)
     rw [AlgHom.comp_apply, mkₐ_eq_mk, ← hz, Ideal.Quotient.eq]
@@ -268,12 +269,7 @@ theorem adicFormallySmooth_iff : AdicFormallySmooth R M ↔
     let := M.adicTopology
     let := (⊥ : TopologicalSpace D)
     have := discreteTopology_bot D
-    have hD : IsAdic (⊥ : Ideal D) := is_bot_adic_iff.mpr this
-    refine (IsAdic.continuous_iff_exists_pos_pow_map_le (I := M)
-      (f := f.toRingHom) rfl hD).trans ?_
-    simp only [Ideal.map_le_iff_le_comap]
-    exact ⟨fun ⟨n, _, hn⟩ ↦ ⟨n, hn⟩,
-      fun ⟨n, hn⟩ ↦ ⟨n + 1, n.succ_pos, (Ideal.pow_le_pow_right n.le_succ).trans hn⟩⟩
+    exact IsAdic.continuous_iff_exists_pow_le_ker (I := M) (f := f.toRingHom) rfl
   simp only [discrete, adicFormallySmooth_def]
 
 end TauCeti.Algebra

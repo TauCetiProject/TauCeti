@@ -13,7 +13,7 @@ import TauCeti.Algebra.MonoidAlgebra.Basic
 import TauCeti.RingTheory.AdicCompletion.Bijective
 import TauCeti.RingTheory.Perfect.Basic
 import TauCeti.RingTheory.QuotSMulTop
-import TauCeti.RingTheory.Smooth.AdicCompletion
+import TauCeti.RingTheory.Smooth.Adic.Completion
 import TauCeti.RingTheory.TensorProduct.Quotient
 import TauCeti.RingTheory.WittVector.Units
 
