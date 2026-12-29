@@ -49,6 +49,8 @@ supplied by the user, whose diagonal values are almost everywhere the integrals
 * `TauCeti.trace_integralOperatorL2_comp_eq_integral_integral`: the same as an iterated integral.
 * `TauCeti.trace_integralOperatorL2_comp_eq_integral_diag`: the diagonal trace formula
   `Tr (T_{K₁} T_{K₂}) = ∫ K (x, x) dμ(x)`.
+* `TauCeti.inner_compKernel_compKernel`: the exchange formula
+  `⟪K₁ ∘ L₁, K₂ ∘ L₂⟫ = ⟪K₂⋆ ∘ K₁, L₂ ∘ L₁⋆⟫` for composed kernels.
 
 ## References
 
@@ -125,5 +127,26 @@ theorem trace_integralOperatorL2_comp_eq_integral_diag (K₁ K₂ : Lp 𝕜 2 (�
     (integralOperatorL2 μ μ K₁ ∘L integralOperatorL2 μ μ K₂).trace = ∫ x, K (x, x) ∂μ := by
   rw [trace_integralOperatorL2_comp_eq_integral_integral]
   exact integral_congr_ae (hK.mono fun _ hx ↦ hx.symm)
+
+/-- **The exchange formula for composed kernels.** For `K₁ ∈ L²(μ ⊗ ν)`, `L₁ ∈ L²(ν ⊗ ρ)`,
+`K₂ ∈ L²(μ ⊗ σ)` and `L₂ ∈ L²(σ ⊗ ρ)`, the inner product `⟪K₁ ∘ L₁, K₂ ∘ L₂⟫` in `L²(μ ⊗ ρ)` is
+the inner product `⟪K₂⋆ ∘ K₁, L₂ ∘ L₁⋆⟫` in `L²(σ ⊗ ν)`. -/
+theorem inner_compKernel_compKernel {γ δ : Type*} {mγ : MeasurableSpace γ}
+    {mδ : MeasurableSpace δ} {ρ : Measure γ} {σ : Measure δ} [SigmaFinite ρ] [SigmaFinite σ]
+    (K₁ : Lp 𝕜 2 (μ.prod ν)) (L₁ : Lp 𝕜 2 (ν.prod ρ)) (K₂ : Lp 𝕜 2 (μ.prod σ))
+    (L₂ : Lp 𝕜 2 (σ.prod ρ)) :
+    ⟪compKernel K₁ L₁, compKernel K₂ L₂⟫_𝕜 =
+      ⟪compKernel (adjointKernel K₂) K₁, compKernel L₂ (adjointKernel L₁)⟫_𝕜 := by
+  -- Both sides are the trace of `T_{L₁}† T_{K₁}† T_{K₂} T_{L₂}`, up to a cyclic permutation.
+  simp only [← trace_adjoint_integralOperatorL2_comp, integralOperatorL2_compKernel,
+    ← adjoint_integralOperatorL2, ContinuousLinearMap.adjoint_comp,
+    ContinuousLinearMap.adjoint_adjoint, ContinuousLinearMap.comp_assoc]
+  rw [ContinuousLinearMap.trace_comp_comm]
+  · simp only [ContinuousLinearMap.comp_assoc]
+  · rw [← ContinuousLinearMap.comp_assoc, adjoint_integralOperatorL2,
+      ← integralOperatorL2_compKernel]
+    exact OperatorIdealFamily.comp_mem_traceClass
+      (integralOperatorL2_mem_finiteSubmodule_hilbertSchmidt _)
+      (integralOperatorL2_mem_finiteSubmodule_hilbertSchmidt _)
 
 end TauCeti
