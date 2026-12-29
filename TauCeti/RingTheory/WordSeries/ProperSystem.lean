@@ -25,7 +25,8 @@ Every proper system has exactly one solution. When series without constant terms
 the unknowns of `pₖ`, the coefficient at a word `w` only depends on the coefficients of these series
 at words shorter than `w`, so the solution is the limit of the successive approximations that start
 at `0`. The coefficients lie in an arbitrary commutative semiring, such as `ℕ`, and there may be
-infinitely many letters and unknowns.
+infinitely many letters and unknowns. Extending the scalars of the equations along `R → S` applies
+the scalar map to the coefficients of the solution.
 
 The constant term of a polynomial and its terms `c zⱼ` are together the value of an algebra
 homomorphism, the affine part, with values in the trivial square-zero extension of `R` by the free
@@ -46,6 +47,8 @@ properness of an explicit system can be checked on the letters and unknowns.
 * `TauCeti.WordSeries.coeff_substSystem_congr`: the dependence of the coefficients of a
   substitution on those of the substituted series.
 * `TauCeti.WordSeries.existsUnique_isSolution`: a proper system has exactly one solution.
+* `TauCeti.WordSeries.IsProperSystem.baseChange`, `TauCeti.WordSeries.IsSolution.baseChange`:
+  proper systems and their solutions under an extension of scalars.
 
 ## References
 
@@ -239,6 +242,42 @@ structure IsSolution (p : κ → FreeAlgebra R (ι ⊕ κ)) (r : κ → WordSeri
   eq_substSystem (k : κ) : r k = substSystem r (p k)
 
 variable {p : κ → FreeAlgebra R (ι ⊕ κ)}
+
+section BaseChange
+
+variable {S : Type*} [CommSemiring S] [Algebra R S]
+
+/-- Applying the scalar map to the coefficients of a substitution is the substitution, in the
+polynomial with extended scalars, of the series with extended scalars. -/
+@[simp] theorem map_substSystem (r : κ → WordSeries ι R) (q : FreeAlgebra R (ι ⊕ κ)) :
+    map (algebraMap R S) (substSystem r q) =
+      substSystem (fun k => map (algebraMap R S) (r k))
+        (FreeAlgebra.lift R (FreeAlgebra.ι S) q) := by
+  induction q using FreeAlgebra.induction with
+  | grade0 a =>
+    simp only [AlgHom.commutes, IsScalarTower.algebraMap_apply R S (FreeAlgebra S (ι ⊕ κ)),
+      algebraMap_eq_C, map_C]
+  | grade1 a => cases a <;> simp
+  | mul q q' hq hq' => simp only [map_mul, hq, hq']
+  | add q q' hq hq' => simp only [map_add, hq, hq']
+
+variable (S) in
+/-- Extending the scalars of the right sides of a proper system gives a proper system. -/
+theorem IsProperSystem.baseChange (hp : IsProperSystem p) :
+    IsProperSystem fun k => FreeAlgebra.lift R (FreeAlgebra.ι S) (p k) where
+  repr_one k := by simp [hp.repr_one]
+  repr_of_inr k j := by simp [hp.repr_of_inr]
+
+variable (S) in
+/-- Applying the scalar map to the coefficients of a solution of a system gives a solution of the
+system with extended scalars. -/
+theorem IsSolution.baseChange {r : κ → WordSeries ι R} (hr : IsSolution p r) :
+    IsSolution (fun k => FreeAlgebra.lift R (FreeAlgebra.ι S) (p k))
+      fun k => map (algebraMap R S) (r k) where
+  constantCoeff_eq_zero k := by simp [hr.constantCoeff_eq_zero]
+  eq_substSystem k := by rw [← map_substSystem, ← hr.eq_substSystem]
+
+end BaseChange
 
 /-- A proper system has at most one solution. -/
 theorem IsSolution.unique {r r' : κ → WordSeries ι R} (hr : IsSolution p r)

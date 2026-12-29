@@ -16,10 +16,13 @@ import Mathlib.Data.Fintype.EquivFin
 # Retracts
 
 This module extends `Mathlib.CategoryTheory.Retract` with two composition lemmas, the
-vanishing of morphisms from a retract, the finiteness of the endomorphisms of a retract, and the
-reflection of retracts along a fully faithful functor.
+uniqueness of the retract that splits an idempotent, the vanishing of morphisms from a retract, the
+finiteness of the endomorphisms of a retract, and the reflection of retracts along a fully faithful
+functor.
 
 * `CategoryTheory.Retract.r_comp_i_idempotent`: the ambient idempotence equation of a retract.
+* `CategoryTheory.Retract.isoOfIso`: an isomorphism that identifies the idempotents of two retracts
+  induces an isomorphism of the retracts.
 * `CategoryTheory.Retract.preimage_comp_preimage`: composition of preimages of transition maps
   between objects in the image of a fully faithful functor that share a common retract.
 * `CategoryTheory.Retract.hom_eq_zero`: if every morphism from `Y` to `Z` vanishes, then so does
@@ -40,6 +43,44 @@ variable {C : Type*} [Category* C]
 theorem r_comp_i_idempotent {X Y : C} (e : Retract X Y) :
     (e.r ≫ e.i) ≫ (e.r ≫ e.i) = e.r ≫ e.i := by
   simp only [Category.assoc, Retract.retract_assoc]
+
+/-- An isomorphism `e : Y ≅ Y'` that identifies the idempotent of a retract `X` of `Y` with that of
+a retract `X'` of `Y'` induces an isomorphism `X ≅ X'`. For `e` the identity, this says that the
+splitting of an idempotent is unique. -/
+def isoOfIso {X Y X' Y' : C} (h : Retract X Y) (h' : Retract X' Y') (e : Y ≅ Y')
+    (he : (h.r ≫ h.i) ≫ e.hom = e.hom ≫ h'.r ≫ h'.i) : X ≅ X' where
+  hom := h.i ≫ e.hom ≫ h'.r
+  inv := h'.i ≫ e.inv ≫ h.r
+  hom_inv_id := by
+    have h₁ : (h.i ≫ (e.hom ≫ h'.r ≫ h'.i) ≫ e.inv) ≫ h.r = 𝟙 X := by simp [← he]
+    simpa using h₁
+  inv_hom_id := by
+    have h₁ : (h'.i ≫ e.inv ≫ (h.r ≫ h.i) ≫ e.hom) ≫ h'.r = 𝟙 X' := by simp [he]
+    simpa using h₁
+
+@[simp]
+theorem isoOfIso_hom {X Y X' Y' : C} (h : Retract X Y) (h' : Retract X' Y') (e : Y ≅ Y')
+    (he : (h.r ≫ h.i) ≫ e.hom = e.hom ≫ h'.r ≫ h'.i) :
+    (h.isoOfIso h' e he).hom = h.i ≫ e.hom ≫ h'.r := (rfl)
+
+@[simp]
+theorem isoOfIso_inv {X Y X' Y' : C} (h : Retract X Y) (h' : Retract X' Y') (e : Y ≅ Y')
+    (he : (h.r ≫ h.i) ≫ e.hom = e.hom ≫ h'.r ≫ h'.i) :
+    (h.isoOfIso h' e he).inv = h'.i ≫ e.inv ≫ h.r := (rfl)
+
+/-- The isomorphism `isoOfIso` is compatible with the inclusions of the retracts. -/
+@[reassoc]
+theorem isoOfIso_hom_i {X Y X' Y' : C} (h : Retract X Y) (h' : Retract X' Y') (e : Y ≅ Y')
+    (he : (h.r ≫ h.i) ≫ e.hom = e.hom ≫ h'.r ≫ h'.i) :
+    (h.isoOfIso h' e he).hom ≫ h'.i = h.i ≫ e.hom := by
+  simp [← he]
+
+/-- The isomorphism `isoOfIso` is compatible with the retractions. -/
+@[reassoc]
+theorem r_isoOfIso_hom {X Y X' Y' : C} (h : Retract X Y) (h' : Retract X' Y') (e : Y ≅ Y')
+    (he : (h.r ≫ h.i) ≫ e.hom = e.hom ≫ h'.r ≫ h'.i) :
+    h.r ≫ (h.isoOfIso h' e he).hom = e.hom ≫ h'.r := by
+  simpa using he =≫ h'.r
 
 /-- If `Q` is a common retract of three objects in the image of a fully faithful functor `F`,
 the preimages of `s₁.r ≫ s₂.i` and `s₂.r ≫ s₃.i` compose to the preimage of `s₁.r ≫ s₃.i`. -/

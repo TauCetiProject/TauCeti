@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.Noetherian.Defs
 
 import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.RingTheory.Filtration
+import TauCeti.LinearAlgebra.Quotient.Map
 import TauCeti.RingTheory.Ideal.Extended
 
 /-!
@@ -20,6 +21,9 @@ For a finite module over a noetherian commutative ring:
 * the intersection of all positive powers of all maximal ideals acting on the module is zero
   (`Ideal.iInf_isMaximal_pow_smul_eq_bot`), where the quantifier over all maximal ideals is
   essential because the powers of one maximal ideal need not separate a nonlocal ring;
+* so an inclusion `N ≤ P` of submodules with `M ⧸ P` finite can be tested modulo `𝔪 ^ n • M`, for
+  all maximal ideals `𝔪` and all `n > 0`
+  (`Submodule.le_iff_forall_isMaximal_le_sup_pow_smul_top`);
 * every submodule `N` is closed in the `I`-adic topology for any ideal `I` contained in the
   Jacobson radical (`Ideal.iInf_sup_pow_smul_eq_of_le_jacobson`), and in particular every ideal `J`
   satisfies `⨅ n, J ⊔ I ^ n = J` (`Ideal.iInf_sup_pow_eq_of_le_jacobson`);
@@ -80,6 +84,19 @@ theorem iInf_isMaximal_pow_smul_eq_bot :
     (Submodule.mem_annihilator_span_singleton x _).mpr (by simp [sub_smul, hr])
   exact hm.ne_top ((Ideal.eq_top_iff_one m).mpr (by simpa using m.add_mem hsub r.property))
 
+omit [Module.Finite R M] in
+/-- Over a noetherian ring, an inclusion `N ≤ P` of submodules of `M` with `M ⧸ P` finite can be
+tested modulo `𝔪 ^ n • M`, for all maximal ideals `𝔪` and all `n > 0`. -/
+theorem _root_.Submodule.le_iff_forall_isMaximal_le_sup_pow_smul_top {N P : Submodule R M}
+    [Module.Finite R (M ⧸ P)] :
+    N ≤ P ↔ ∀ (m : Ideal R), m.IsMaximal → ∀ n : ℕ, 0 < n → N ≤ P ⊔ m ^ n • ⊤ := by
+  refine ⟨fun h m _ n _ ↦ h.trans le_sup_left, fun h x hx ↦ ?_⟩
+  -- As in `Ideal.mem_iInf_sup_pow_smul_iff`, pass to `M ⧸ P`: the class of `x` lies in every
+  -- `𝔪 ^ n • (M ⧸ P)`.
+  rw [← Submodule.Quotient.mk_eq_zero, ← Submodule.mem_bot R, ← iInf_isMaximal_pow_smul_eq_bot]
+  simp only [Submodule.mem_iInf]
+  exact fun m hm n hn ↦ Submodule.Quotient.mk_mem_smul_top_iff.mpr (h m hm n hn hx)
+
 /-- Positive powers of all maximal ideals of a noetherian ring have zero intersection. -/
 theorem iInf_isMaximal_pow_eq_bot :
     (⨅ (m : Ideal R) (_ : m.IsMaximal) (n : ℕ) (_ : 0 < n), m ^ n) = ⊥ := by
@@ -93,11 +110,8 @@ theorem mem_iInf_sup_pow_smul_iff (I : Ideal R) (N : Submodule R M) (x : M) :
   refine ⟨fun hx ↦ ?_, fun ⟨r, hr, hx⟩ ↦ (Submodule.mem_iInf _).mpr fun n ↦ ?_⟩
   · -- The class of `x` in `M ⧸ N` lies in every `I ^ n • (M ⧸ N)`; apply Krull's theorem there.
     have hmem : (Submodule.Quotient.mk x : M ⧸ N) ∈ (⨅ n : ℕ, I ^ n • ⊤ : Submodule R (M ⧸ N)) := by
-      refine (Submodule.mem_iInf _).mpr fun n ↦ ?_
-      obtain ⟨u, hu, v, hv, rfl⟩ := Submodule.mem_sup.mp ((Submodule.mem_iInf _).mp hx n)
-      rw [Submodule.Quotient.mk_add, (Submodule.Quotient.mk_eq_zero N).mpr hu, zero_add,
-        ← N.mkQ_apply]
-      exact Submodule.smul_top_le_comap_smul_top (I ^ n) N.mkQ hv
+      exact (Submodule.mem_iInf _).mpr fun n ↦
+        Submodule.Quotient.mk_mem_smul_top_iff.mpr ((Submodule.mem_iInf _).mp hx n)
     obtain ⟨⟨r, hr⟩, hrx⟩ := (I.mem_iInf_smul_pow_eq_bot_iff _).mp hmem
     refine ⟨r, hr, (Submodule.Quotient.mk_eq_zero N).mp ?_⟩
     rw [sub_smul, one_smul, Submodule.Quotient.mk_sub, Submodule.Quotient.mk_smul, hrx, sub_self]

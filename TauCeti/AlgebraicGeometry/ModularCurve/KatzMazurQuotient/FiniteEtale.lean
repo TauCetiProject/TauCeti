@@ -31,9 +31,7 @@ finite group (`ModuliProblem.RelRepData.fppfQuotient`). The action of `G` need n
 (`ModuliProblem.IsFppfQuotient.exists_isFinite_etale_surjective_app_eq`).
 
 On every representing scheme `ψ` is the categorical quotient by `G`. So `𝒬` is a Katz–Mazur quotient
-of `𝒫` (`ModuliProblem.IsFppfQuotient.katzMazurQuotientData`), and every `G`-invariant morphism from
-`𝒫` to a relatively representable moduli problem factors uniquely through `ψ`
-(`ModuliProblem.IsFppfQuotient.existsUnique_comp_eq`).
+of `𝒫` (`ModuliProblem.IsFppfQuotient.katzMazurQuotientData`).
 
 If `𝒬` is already known to be relatively representable, the sheaf conditions hold automatically
 (`ModuliProblem.IsFppfQuotient.of_relRepData`). Quotients can be taken in stages: the quotient of
@@ -379,14 +377,6 @@ theorem katzMazurQuotientData_relRep : (h.katzMazurQuotientData D).relRep = D :=
 @[simp]
 theorem katzMazurQuotientData_relRep' : (h.katzMazurQuotientData D).relRep' = D.fppfQuotient h :=
   (rfl)
-
-include h D in
-/-- **The universal property of the fppf quotient**: every `G`-invariant morphism from `𝒫` to a
-relatively representable moduli problem factors uniquely through `ψ : 𝒫 ⟶ 𝒬`. -/
-theorem existsUnique_comp_eq {P'' : ModuliProblem B} (D'' : P''.RelRepData) (φ : P ⟶ P'')
-    (hφ : ∀ g : G, (ρ g).asIso.hom ≫ φ = φ) : ∃! χ : Q ⟶ P'', ψ ≫ χ = φ :=
-  existsUnique_comp_eq_of_isCategoricalQuotient_mapRep
-    (D.isCategoricalQuotient_mapRep_fppfQuotient h) D'' φ hφ
 
 include h D in
 /-- **Structures of the quotient lift after a finite étale covering.** If `𝒬` is the fppf quotient
