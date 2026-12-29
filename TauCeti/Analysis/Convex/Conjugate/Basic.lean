@@ -73,6 +73,7 @@ the seminorm topology, since the inner product is continuous in each variable.
   `TauCeti.fenchelConjugate_galoisConnection` — `f⋆ ≤ g` and `g⋆ ≤ f` both say that the pair
   `(f, g)` satisfies the Fenchel–Young inequality; the conjugate for `B` and the conjugate for
   the transposed pairing `B.flip` form an antitone Galois connection;
+* `TauCeti.fenchelConjugate_iInf` — the conjugate of an infimum is the supremum of the conjugates;
 * `TauCeti.fenchelConjugate_flip_fenchelConjugate_le` — the biconjugate inequality `f⋆⋆ ≤ f`,
   `TauCeti.coe_add_le_fenchelConjugate_flip_fenchelConjugate` — every affine minorant
   `x ↦ ⟪x, y⟫ + c` of `f` lies below `f⋆⋆`, and
@@ -242,6 +243,16 @@ theorem fenchelConjugate_galoisConnection :
 /-- The conjugate reverses the pointwise order. -/
 theorem fenchelConjugate_antitone : Antitone (fenchelConjugate B) := fun _ _ h y =>
   (fenchelConjugate_galoisConnection B).monotone_u h y
+
+/-- **The conjugate of an infimum** is the supremum of the conjugates. -/
+theorem fenchelConjugate_iInf {ι : Sort*} (f : ι → E → EReal) (y : F) :
+    fenchelConjugate B (fun x ↦ ⨅ i, f i x) y = ⨆ i, fenchelConjugate B (f i) y := by
+  have hf : (fun x ↦ ⨅ i, f i x) = ⨅ i, f i := by
+    ext x
+    rw [iInf_apply]
+  have h := congrArg OrderDual.ofDual ((fenchelConjugate_galoisConnection B).u_iInf (f := f))
+  rw [ofDual_iInf] at h
+  simpa [hf] using congrFun h y
 
 /-- **The biconjugate inequality**: `f⋆⋆ ≤ f`, where the second conjugate is taken for the
 transposed pairing. -/

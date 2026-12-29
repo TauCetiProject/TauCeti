@@ -246,9 +246,7 @@ lemma bijective_of_injective_of_index_eq_zero (T : E →L[𝕜] F)
   have hcoker : finrank 𝕜 (F ⧸ T.range) = 0 := by
     have := T.index_of_injective hT
     omega
-  have hrange : T.range = ⊤ :=
-    Submodule.Quotient.subsingleton_iff.mp (finrank_zero_iff.mp hcoker)
-  exact ⟨hT, LinearMap.range_eq_top.1 hrange⟩
+  exact ⟨hT, (T : E →ₗ[𝕜] F).surjective_iff_finrank_coker_eq_zero.2 hcoker⟩
 
 /-- An operator with finite-dimensional cokernel whose index is the dimension of its kernel is
 surjective: the dimension of the cokernel is then `0`. This is the converse of

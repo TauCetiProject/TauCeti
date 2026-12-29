@@ -90,6 +90,18 @@ theorem antisymmetrizedHochschildChain_of_le_one {n : ℕ} (hn : n ≤ 1) (m : M
   rw [antisymmetrizedHochschildChain_apply, Fintype.sum_unique]
   simp [Subsingleton.elim (default : Equiv.Perm (Fin n)) 1]
 
+/-- The map of Hochschild chains induced by a ring homomorphism `φ : A → A'` over a homomorphism
+`σ : k → k'` of the ground rings and a `σ`-semilinear map `f` of the coefficients sends the
+antisymmetrized chain of `m; a₁, …, aₙ` to that of `f m; φ a₁, …, φ aₙ`. -/
+@[simp]
+theorem hochschildChainsSemilinearMap_antisymmetrizedHochschildChain {k' A' M' : Type u}
+    [CommRing k'] [Ring A'] [Algebra k' A'] [AddCommGroup M'] [Module k' M'] (σ : k →+* k')
+    (φ : A →+* A') (hφ : φ.comp (algebraMap k A) = (algebraMap k' A').comp σ) (f : M →ₛₗ[σ] M')
+    {n : ℕ} (m : M) (a : Fin n → A) :
+    hochschildChainsSemilinearMap σ φ hφ f n (antisymmetrizedHochschildChain k A M n m a) =
+      antisymmetrizedHochschildChain k' A' M' n (f m) (φ ∘ a) := by
+  simp [antisymmetrizedHochschildChain_apply, Units.smul_def, Function.comp_assoc]
+
 /-- The map of Hochschild chains induced by an algebra homomorphism `φ` and a map `f` of the
 coefficients sends the antisymmetrized chain of `m; a₁, …, aₙ` to that of
 `f m; φ a₁, …, φ aₙ`. -/
@@ -99,7 +111,8 @@ theorem hochschildChainsMap_antisymmetrizedHochschildChain {B N : Type u} [Ring 
     (a : Fin n → A) :
     hochschildChainsMap φ f n (antisymmetrizedHochschildChain k A M n m a) =
       antisymmetrizedHochschildChain k B N n (f m) (φ ∘ a) := by
-  simp [antisymmetrizedHochschildChain_apply, Units.smul_def, Function.comp_assoc]
+  rw [← hochschildChainsSemilinearMap_id_eq_hochschildChainsMap φ f φ.comp_algebraMap,
+    hochschildChainsSemilinearMap_antisymmetrizedHochschildChain, AlgHom.coe_toRingHom]
 
 /-- Antisymmetrized chains are linear in the coefficient, for the action of the algebra on chains
 through the coefficients. -/

@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Measure.WithDensity
 public import Mathlib.Probability.Kernel.Composition.MeasureCompProd
 import Mathlib.Probability.Kernel.Composition.Lemmas
 import TauCeti.MeasureTheory.Measure.Real
+import TauCeti.Probability.Kernel.Finite
 
 /-!
 # Operations on the base of a composition-product
@@ -51,6 +52,8 @@ in the kernel, and homogeneous in the base.
   gives the scaling factor `ν {j} / μ {j}` for real masses over `j` when `ν ≪ μ`.
 * `MeasureTheory.Measure.map_fst_restrict_compProd_eq_withDensity` — restricting `μ ⊗ₘ κ` to `A`
   and projecting onto the first coordinate gives `μ.withDensity (fun x ↦ κ x (Prod.mk x ⁻¹' A))`.
+* `MeasureTheory.Measure.sigmaFinite_compProd` — `μ ⊗ₘ κ` is σ-finite if `μ` is σ-finite and every
+  `κ x` is finite.
 * `MeasureTheory.Measure.setLIntegral_compProd_comp_fst_le` — for measurable sets `s` and `V` and
   a measurable `F : W → ℝ≥0∞`, if `κ a V ≤ M` for almost every `a ∈ s`, the integral of `F (p.1)`
   over `s ×ˢ V` against `μ ⊗ₘ κ` is at most `M` times that of `F` over `s`.
@@ -60,8 +63,6 @@ in the kernel, and homogeneous in the base.
   preserving from `μ ⊗ₘ κ` to `μ` without finiteness or Markov hypotheses.
 * `AEMeasurable.lintegral_compProd` — the inner integrals of the iterated integral of an almost
   everywhere measurable function against `μ ⊗ₘ κ` are almost everywhere measurable for `μ`.
-* `MeasureTheory.Measure.sigmaFinite_compProd` — `μ ⊗ₘ κ` is σ-finite if `μ` is σ-finite and `κ` is
-  a finite kernel.
 * `MeasureTheory.Measure.compProd_mono` — `μ ⊗ₘ κ` is monotone in `μ` and in `κ`.
 * `MeasureTheory.Measure.compProd_smul_left'` — `(c • μ) ⊗ₘ κ = c • (μ ⊗ₘ κ)` without
   s-finiteness hypotheses.
@@ -91,13 +92,6 @@ in the kernel, and homogeneous in the base.
 Apache 2.0, Copyright 2026 Anthropic, PBC), folder `grh`, file
 `src/Lib/DiscreteSeries/Bruhat/FourierKernels.lean` (`New.Floors.setLIntegral_comp_fst_le`), with
 the mass bound required only for almost every point of `s`.
-
-`MeasureTheory.Measure.sigmaFinite_compProd` is adapted from Statlib
-(https://github.com/stat-lib/statlib), commit `8c95743db43600d829d675bf3f8675be65e1ef10`,
-Apache 2.0, Copyright (c) 2024 Rémy Degenne: file
-`Statlib/ForMathlib/Probability/Kernel/Composition/RadonNikodym.lean` by Rémy Degenne and Lorenzo
-Luccioli, which is adapted from testing-lower-bounds
-(https://github.com/RemyDegenne/testing-lower-bounds).
 -/
 
 public section
@@ -168,19 +162,6 @@ theorem _root_.AEMeasurable.lintegral_compProd {μ : Measure W} [SFinite μ] {κ
   obtain ⟨g, hg, hfg⟩ := hf
   exact ⟨fun x ↦ ∫⁻ z, g (x, z) ∂κ x, hg.lintegral_kernel_prod_right',
     (ae_ae_of_ae_compProd hfg).mono fun x hx ↦ lintegral_congr_ae hx⟩
-
-/-- The composition-product of a σ-finite measure and a finite kernel is σ-finite. -/
-instance sigmaFinite_compProd {μ : Measure W} [SigmaFinite μ] {κ : Kernel W Z} [IsFiniteKernel κ] :
-    SigmaFinite (μ ⊗ₘ κ) := by
-  refine ⟨⟨⟨fun n ↦ spanningSets μ n ×ˢ Set.univ, fun _ ↦ trivial, fun n ↦ ?_, ?_⟩⟩⟩
-  · rw [compProd_apply_prod (measurableSet_spanningSets μ n) .univ]
-    calc ∫⁻ a in spanningSets μ n, κ a .univ ∂μ
-        ≤ ∫⁻ _ in spanningSets μ n, κ.bound ∂μ :=
-          lintegral_mono fun a ↦ κ.measure_le_bound a .univ
-      _ < ∞ := by
-          rw [setLIntegral_const]
-          exact ENNReal.mul_lt_top κ.bound_lt_top (measure_spanningSets_lt_top μ n)
-  · rw [← Set.iUnion_prod_const, iUnion_spanningSets, Set.univ_prod_univ]
 
 /-- The composition-product is monotone in the base measure and in the kernel. Only the larger base
 measure and the larger kernel have to be s-finite. -/
@@ -376,6 +357,15 @@ theorem map_fst_restrict_compProd_eq_withDensity (μ : Measure W) [SFinite μ]
     withDensity_apply _ hs, ← lintegral_indicator hs]
   refine lintegral_congr fun x ↦ ?_
   by_cases hx : x ∈ s <;> simp [Set.preimage_preimage, hx]
+
+/-- The composition-product of a σ-finite measure and a kernel of finite measures is σ-finite. The
+masses of the measures `κ x` need not be bounded uniformly in `x`. -/
+instance sigmaFinite_compProd (μ : Measure W) [SigmaFinite μ] (κ : Kernel W Z)
+    [∀ x, IsFiniteMeasure (κ x)] : SigmaFinite (μ ⊗ₘ κ) := by
+  have := κ.isSFiniteKernel_of_isFiniteMeasure
+  refine .of_map _ measurable_fst.aemeasurable ?_
+  rw [← restrict_univ (μ := μ ⊗ₘ κ), map_fst_restrict_compProd_eq_withDensity μ κ .univ]
+  exact .withDensity_of_ne_top' fun x ↦ measure_ne_top (κ x) _
 
 /-- The first marginal of `μ ⊗ₘ κ` is `μ` when `κ s` has mass one for `μ`-almost every `s`. -/
 theorem fst_compProd_of_ae_apply_univ (μ : Measure W) [SFinite μ] (κ : Kernel W Z)
