@@ -31,6 +31,8 @@ that are unchanged by padding.
 * `TauCeti.CoordTensor.coeff_pad`: the coordinates of `pad h T` are those of `T`, read through
   `padEquiv`.
 * `TauCeti.CoordTensor.coeff_pad_eq_zero_iff`: padding does not change whether a tensor is zero.
+* `TauCeti.CoordTensor.pad_mk_comp_padEquiv_symm`: every family of coordinates in the format of a
+  padded tensor is the padding of a tensor.
 * `TauCeti.CoordTensor.pad_one`, `TauCeti.CoordTensor.pad_mul`,
   `TauCeti.CoordTensor.pad_npowRec`: padding preserves the unit tensor, Kronecker products and
   Kronecker powers.
@@ -155,6 +157,18 @@ theorem coeff_pad (x : ∀ s, Fin ((pad h T).dim s)) :
 theorem coeff_pad_eq_zero_iff [Zero F] : (pad h T).coeff = 0 ↔ T.coeff = 0 := by
   simp only [funext_iff, Pi.zero_apply, coeff_pad]
   exact ⟨fun hx y => by simpa using hx ((padEquiv h T).symm y), fun hy x => hy _⟩
+
+/-- **Every tensor in the format of a padded tensor is itself padded.** A family `f` of
+coordinates in the format of `pad h T`, read on the index tuples of `T` through `padEquiv`, is a
+tensor on `S` whose padding is `f`. -/
+theorem pad_mk_comp_padEquiv_symm (f : (∀ s, Fin ((pad h T).dim s)) → F) :
+    pad h ⟨T.dim, f ∘ (padEquiv h T).symm⟩ = ⟨(pad h T).dim, f⟩ := by
+  -- By the definition of `pad`, the format of a padded tensor depends only on that of the tensor.
+  have hdim : (pad h ⟨T.dim, f ∘ (padEquiv h T).symm⟩).dim = (pad h T).dim := rfl
+  refine CoordTensor.ext hdim fun x => ?_
+  rw [coeff_pad]
+  refine congrArg f ((Equiv.symm_apply_eq _).2 (funext fun s => ?_))
+  rw [padEquiv_apply, padEquiv_apply, Fin.cast_cast]
 
 /-- Padding the unit tensor gives the unit tensor. -/
 @[simp]

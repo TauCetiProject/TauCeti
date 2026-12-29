@@ -72,6 +72,8 @@ width function `W` of a local price: for nonempty `S`, `W S` is the value of the
 * `TauCeti.CoordTensor.isBlockFamily_diagonal`, `TauCeti.CoordTensor.IsBlockFamily.mul_left`,
   `TauCeti.CoordTensor.IsBlockFamily.mul_right`: constructions of block families.
 * `TauCeti.CoordTensor.coeff_diagonal_eq_ite`: the coordinates of a diagonal tensor.
+* `TauCeti.CoordTensor.diagonal_mul_diagonal`, `TauCeti.CoordTensor.exists_npowRec_diagonal_eq`:
+  Kronecker products and Kronecker powers of diagonal tensors are diagonal.
 * `TauCeti.CoordTensor.isIntegralRestriction_sum_tag`: the ordinary sum of a family is an integral
   restriction of the sum of the tagged family.
 * `TauCeti.CoordTensor.kroneckerPi_mulVec_coeff_diagonal`: a restriction of a diagonal tensor.
@@ -301,6 +303,52 @@ theorem exists_injective_coeff_pad_diagonal_eq_comp {X : Type*} [DecidableEq X] 
   · simp only [Function.comp_apply, coeff_pad, coeff_diagonal, Fin.val_cast, hσ.forall]
 
 end AddCommMonoid
+
+section Mul
+
+variable [Fintype ι]
+
+/-- **The Kronecker product of two diagonal tensors is diagonal.** With one index of dimension `m`,
+respectively `n`, at every site, it is the diagonal tensor with one index of dimension `m * n` at
+every site whose diagonal is the Kronecker product `j ↦ c (j / n) * c' (j % n)` of the diagonals,
+in the order of `finProdFinEquiv`. -/
+theorem diagonal_mul_diagonal [NonUnitalNonAssocSemiring K] {m n : ℕ} (c : Fin m → K)
+    (c' : Fin n → K) :
+    diagonal (fun _ : ι => m) c * diagonal (fun _ => n) c' =
+      diagonal (fun _ => m * n) fun j => c j.divNat * c' j.modNat := by
+  refine CoordTensor.ext (funext fun s => by simp) fun x => ?_
+  rw [coeff_mul, coeff_diagonal, coeff_diagonal, coeff_diagonal, Finset.sum_mul_sum,
+    ← finProdFinEquiv.sum_comp, Fintype.sum_prod_type]
+  refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun i' _ => ?_
+  rw [ite_zero_mul_ite_zero, Fin.divNat_finProdFinEquiv, Fin.modNat_finProdFinEquiv]
+  refine if_congr ?_ rfl rfl
+  -- An index tuple is constant at `(i, i')` exactly when its quotients and remainders by `n` are
+  -- constant at `i` and at `i'`.
+  rw [← forall_and]
+  refine forall_congr' fun s => ?_
+  have hn : 0 < n := Nat.pos_of_ne_zero fun h => (h ▸ i').elim0
+  simp only [Fin.coe_divNat, Fin.coe_modNat, dim_diagonal, Fin.val_cast, finProdFinEquiv_apply_val]
+  rw [Nat.div_mod_unique hn]
+  exact ⟨fun h => h.1.symm, fun h => ⟨h.symm, i'.isLt⟩⟩
+
+/-- **The Kronecker powers of a diagonal tensor are diagonal.** For every `k`, there is one
+diagonal `c'`, of some length `n`, such that on every finite type of sites the `k`-th Kronecker
+power of the diagonal tensor with diagonal `c` is the diagonal tensor with diagonal `c'`. -/
+theorem exists_npowRec_diagonal_eq [NonAssocSemiring K] {q : ℕ} (c : Fin q → K) (k : ℕ) :
+    ∃ (n : ℕ) (c' : Fin n → K), ∀ (ι : Type*) [Fintype ι],
+      npowRec k (diagonal (fun _ : ι => q) c) = diagonal (fun _ => n) c' := by
+  induction k with
+  | zero =>
+    refine ⟨1, 1, fun ι _ => ?_⟩
+    rw [npowRec.eq_1]
+    refine CoordTensor.ext (funext fun s => by simp) fun x => ?_
+    simp [Fin.val_eq_zero]
+  | succ k ih =>
+    obtain ⟨n, c', hc'⟩ := ih
+    exact ⟨n * q, fun j => c' j.divNat * c j.modNat, fun ι _ => by
+      rw [npowRec.eq_2, hc', diagonal_mul_diagonal]⟩
+
+end Mul
 
 section Tag
 

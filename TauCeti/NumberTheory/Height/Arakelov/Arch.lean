@@ -73,6 +73,8 @@ the sum of the finite terms (`TauCeti.finsum_logb_iSup_normAbs_algebraMap`).
   infinite place.
 * `NumberField.InfinitePlace.apply_det_le_archNorm_pow_mul_archNorm_sub_pow`: the determinant
   near a matrix of low rank, at an infinite place.
+* `NumberField.InfinitePlace.sum_archNorm_map_intCast_mulVec_sq`: integer matrices whose Gram
+  matrices add up to `N` times the identity multiply the sum of the squared Euclidean norms by `N`.
 * `TauCeti.height2_eq_prod_archNorm_rpow_mul_finprod`: `height2` as a product over the places,
   in terms of `archNorm` and `normAbs`.
 * `TauCeti.logb_height2`: `log₂ height2 f = arch f + ∑_{v finite} log₂ max_i |f i|_v`.
@@ -192,6 +194,36 @@ theorem archNorm_eq_frobenius_norm_map (w : InfinitePlace K) (B : Matrix ι κ K
   rw [archNorm_def, ← sqrt_sq (norm_nonneg (B.map w.embedding)),
     Matrix.frobenius_norm_sq_eq_sum_norm_sq, Fintype.sum_prod_type]
   simp [norm_embedding_eq]
+
+open scoped Matrix in
+/-- **Averaging the Euclidean norm over a family of integer matrices.** Let `M e`, for `e` in a
+finite type, be integer matrices whose Gram matrices `(M e)ᵀ * M e` add up to `N` times the
+identity. Then the squared Euclidean norms at `w` of the images of any family `f` over `K` add up
+to `N ‖f‖_w²`. -/
+theorem sum_archNorm_map_intCast_mulVec_sq (w : InfinitePlace K) {Ξ : Type*} [Fintype Ξ]
+    [DecidableEq κ] (M : Ξ → Matrix ι κ ℤ) {N : ℕ}
+    (hM : ∑ e, (M e)ᵀ * M e = (N : Matrix κ κ ℤ)) (f : κ → K) :
+    ∑ e, w.archNorm ((M e).map (Int.cast : ℤ → K) *ᵥ f) ^ 2 = N * w.archNorm f ^ 2 := by
+  -- In `ℂ`, read as a real inner product space,
+  -- `‖∑ x, r x • u x‖² = ∑ x, ∑ x', r x r x' ⟪u x, u x'⟫`.
+  have hsq (r : κ → ℝ) : ‖∑ x, r x • w.embedding (f x)‖ ^ 2 =
+      ∑ x, ∑ x', r x * r x' * inner ℝ (w.embedding (f x)) (w.embedding (f x')) := by
+    simp_rw [← real_inner_self_eq_norm_sq, sum_inner, inner_sum, real_inner_smul_left,
+      real_inner_smul_right, mul_assoc]
+  have hM' (x x' : κ) : ∑ e, ∑ y, (M e y x : ℝ) * M e y x' = if x = x' then (N : ℝ) else 0 := by
+    have h := congrFun₂ hM x x'
+    simp only [Matrix.sum_apply, Matrix.mul_apply, Matrix.transpose_apply, Matrix.natCast_apply]
+      at h
+    exact_mod_cast h
+  have hN (x : κ) : (N : ℝ) * ‖w.embedding (f x)‖ ^ 2 = ∑ x', (if x = x' then (N : ℝ) else 0) *
+      inner ℝ (w.embedding (f x)) (w.embedding (f x')) := by
+    simp only [ite_mul, zero_mul, sum_ite_eq, mem_univ, ite_true, real_inner_self_eq_norm_sq]
+  simp_rw [archNorm_def, sq_sqrt (sum_nonneg fun _ _ => sq_nonneg _), ← norm_embedding_eq,
+    Matrix.mulVec, dotProduct, map_sum, map_mul, Matrix.map_apply, map_intCast,
+    ← Complex.ofReal_intCast, ← Complex.real_smul, hsq, mul_sum, hN, ← hM', sum_mul]
+  -- Exchange the order of summation.
+  exact (sum_congr rfl fun e _ => sum_comm.trans (sum_congr rfl fun x _ => sum_comm)).trans
+    (sum_comm.trans (sum_congr rfl fun x _ => sum_comm))
 
 variable [DecidableEq ι]
 
