@@ -13,14 +13,15 @@ import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
 /-!
 # Filter-based bilinear maps and tensor products of period-admissible representations
 
-For representations `ρ₁`, `ρ₂`, `ρ₃` of a monoid `G` over a field `F`, a commutative `F`-algebra
-`B` with a `G`-action by `F`-algebra endomorphisms, a subring `E` of `G`-invariant scalars, and a
-filter `l : Filter G`, a `G`-equivariant `F`-bilinear map `Φ : V₁ →ₗ[F] V₂ →ₗ[F] V₃` extends by
-scalars to a `B`-bilinear map on `B ⊗[F] Vᵢ` commuting with `periodAction B`, inducing an
-`E`-bilinear map on `periodInvariantsFilter B E l`. When `TensorProduct.lift Φ` is surjective,
-admissibility along `l` passes from `ρ₁` and `ρ₂` to `ρ₃`; in particular, admissibility along `l`
-is closed under tensor products. Moreover, the `B`-bilinear extension of `Φ` intertwines any
-`B`-linear endomorphisms agreeing with `φ ⊗ fᵢ` on `periodInvariantsFilter B E l`.
+For representations `ρ₁`, `ρ₂`, `ρ₃` of a monoid `G` over a commutative semiring `F`, a commutative
+`F`-algebra `B` with a `G`-action by `F`-algebra endomorphisms, a semiring `E` of `G`-invariant
+scalars, and a filter `l : Filter G`, a `G`-equivariant `F`-bilinear map
+`Φ : V₁ →ₗ[F] V₂ →ₗ[F] V₃` extends by scalars to a `B`-bilinear map on `B ⊗[F] Vᵢ` commuting with
+`periodAction B`, inducing an `E`-bilinear map on `periodInvariantsFilter B E l`. When
+`TensorProduct.lift Φ` is surjective, admissibility along `l` passes from `ρ₁` and `ρ₂` to `ρ₃`; in
+particular, admissibility along `l` is closed under tensor products. Moreover, the `B`-bilinear
+extension of `Φ` intertwines any `B`-linear endomorphisms agreeing with `φ ⊗ fᵢ` on
+`periodInvariantsFilter B E l`.
 
 ## Main definitions and results
 
@@ -58,10 +59,10 @@ open scoped TensorProduct
 
 namespace Representation
 
-variable {F G : Type*} (B E : Type*) {V₁ V₂ V₃ : Type*} [Field F] [Monoid G]
-  [CommRing B] [Algebra F B] [MulSemiringAction G B] [SMulCommClass G F B]
-  [AddCommGroup V₁] [Module F V₁] [AddCommGroup V₂] [Module F V₂]
-  [AddCommGroup V₃] [Module F V₃]
+variable {F G : Type*} (B E : Type*) {V₁ V₂ V₃ : Type*} [CommSemiring F] [Monoid G]
+  [CommSemiring B] [Algebra F B] [MulSemiringAction G B] [SMulCommClass G F B]
+  [AddCommMonoid V₁] [Module F V₁] [AddCommMonoid V₂] [Module F V₂]
+  [AddCommMonoid V₃] [Module F V₃]
   [CommSemiring E] [Algebra E B] [SMulCommClass F E B] [SMulCommClass G E B]
 
 /-- The `B`-bilinear scalar extension of a `G`-equivariant `F`-bilinear map `Φ` preserves

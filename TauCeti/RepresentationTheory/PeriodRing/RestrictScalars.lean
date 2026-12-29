@@ -1,0 +1,112 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.RepresentationTheory.PeriodRing.Admissible
+import TauCeti.RepresentationTheory.PeriodRing.Dual
+import TauCeti.RepresentationTheory.PeriodRing.Filter.Bilinear
+import TauCeti.RepresentationTheory.PeriodRing.Subrepresentation
+
+/-!
+# Admissibility of representations with coefficients in an extension field
+
+Fontaine's comparison map is defined for representations of `G` on vector spaces over the base
+field `F` of the period ring `B`. In arithmetic one meets representations with coefficients in an
+extension `K` of `F`, such as a finite extension or an algebraic closure of `ℚ_p`, and calls them
+`B`-admissible if the underlying `F`-linear representation (`Representation.restrictScalars`) is.
+The operations of linear algebra are then taken over `K`, and not over `F`. This file proves that
+tensor products, and duals of representations of finite dimension over `K`, preserve admissibility.
+
+* The tensor product `V ⊗[K] W` is an equivariant quotient of `V ⊗[F] W`.
+* If `V` is admissible and of finite dimension over `K`, some subrepresentation `W` of finite
+  dimension over `F` spans it over `K`. The `K`-linear dual of `V` then embeds equivariantly into
+  `Hom_F(W, K) = W* ⊗[F] K`, by restriction to `W`.
+
+Subrepresentations, quotients and direct sums do not involve the field of coefficients.
+
+## Main results
+
+* `Representation.periodComparison_surjective_restrictScalars_tprod`: the comparison map of
+  `V ⊗[K] W` is surjective if those of `V` and `W` are.
+* `Representation.periodComparison_bijective_restrictScalars_dual`: over a regular period ring, the
+  `K`-linear dual of an admissible representation of finite dimension over `K` is admissible. The
+  degree of `K` over `F` may be infinite.
+
+## References
+
+* J.-M. Fontaine, *Représentations p-adiques semi-stables*, Astérisque **223** (1994), Exp. III.
+* O. Brinon and B. Conrad, *CMI Summer School notes on p-adic Hodge theory* (2009), Ch. 5.
+* The proof for tensor products applies
+  `Representation.periodComparisonFilter_surjective_of_bilinear`, which is adapted from `grh-lean`
+  (https://github.com/lsernau/grh-lean at commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
+  Apache 2.0, Copyright 2026 Anthropic, PBC), file
+  `src/Lib/PadicHodge/Crystalline/Regularity.lean` (`New.Period.IsAdmissible.of_bilinear`); see
+  `TauCeti/RepresentationTheory/PeriodRing/Filter/Bilinear.lean`.
+-/
+
+public section
+
+open scoped TensorProduct
+
+namespace Representation
+
+/-- **Tensor products over the coefficient ring preserve admissibility.** If the comparison maps of
+two `K`-linear representations, read over the base `F` of the period ring, are surjective, then so
+is the comparison map of their tensor product over `K`. -/
+theorem periodComparison_surjective_restrictScalars_tprod {F G : Type*} (B E : Type*)
+    {K V W : Type*} [CommSemiring F] [Monoid G] [CommSemiring B] [Algebra F B]
+    [MulSemiringAction G B] [SMulCommClass G F B] [CommSemiring E] [Algebra E B]
+    [SMulCommClass F E B] [SMulCommClass G E B] [CommSemiring K] [Algebra F K]
+    [AddCommMonoid V] [Module F V] [Module K V] [IsScalarTower F K V]
+    [AddCommMonoid W] [Module F W] [Module K W] [IsScalarTower F K W]
+    {ρ : Representation K G V} {σ : Representation K G W}
+    (hρ : Function.Surjective ((ρ.restrictScalars F).periodComparison B E))
+    (hσ : Function.Surjective ((σ.restrictScalars F).periodComparison B E)) :
+    Function.Surjective (((ρ.tprod σ).restrictScalars F).periodComparison B E) := by
+  rw [← periodComparisonFilter_surjective_top_iff] at hρ hσ ⊢
+  exact periodComparisonFilter_surjective_of_bilinear B E ⊤
+    ((TensorProduct.mk K V W).restrictScalars₁₂ F F) (fun _ _ _ ↦ by simp)
+    (TensorProduct.mapOfCompatibleSMul_surjective K F F V W) hρ hσ
+
+/-- **Duals over the coefficient field preserve admissibility.** Let `B` be a regular period ring
+over `F` and let `ρ` be a finite-dimensional representation over an extension field `K` of `F`. If
+`ρ` is `B`-admissible, read over `F`, then so is its `K`-linear dual. The extension `K` of `F` may
+have infinite degree. -/
+theorem periodComparison_bijective_restrictScalars_dual {F G B E K V : Type*} [Field F] [Group G]
+    [CommRing B] [Algebra F B] [MulSemiringAction G B] [SMulCommClass G F B] [Field E]
+    [Algebra E B] [SMulCommClass F E B] [SMulCommClass G E B] [Field K] [Algebra F K]
+    [AddCommGroup V] [Module F V] [Module K V] [IsScalarTower F K V] [FiniteDimensional K V]
+    (h : TauCeti.IsRegularPeriodRing F E G B) {ρ : Representation K G V}
+    (hρ : Function.Surjective ((ρ.restrictScalars F).periodComparison B E)) :
+    Function.Bijective ((ρ.dual.restrictScalars F).periodComparison B E) := by
+  have := h.isDomain
+  -- A subrepresentation `W` over `F`, of finite dimension over `F` and spanning `V` over `K`.
+  obtain ⟨s, hs⟩ := Module.Finite.fg_top (R := K) (M := V)
+  obtain ⟨W, _, hsW⟩ := exists_finiteDimensional_subrepresentation_of_finset s fun v _ ↦
+    isGFinite_of_periodComparison_surjective hρ v
+  have hW : Function.Bijective (W.toRepresentation.periodComparison B E) :=
+    periodComparison_bijective_of_injective h hρ W.subtype W.subtype_injective
+  have htensor : Function.Bijective
+      ((W.toRepresentation.dual.tprod (trivial F G K)).periodComparison B E) := by
+    refine ⟨periodComparison_injective (V := Module.Dual F W.toSubmodule ⊗[F] K) _ h, ?_⟩
+    rw [← periodComparisonFilter_surjective_top_iff]
+    exact periodComparisonFilter_surjective_tprod B E ⊤
+      ((periodComparisonFilter_surjective_top_iff _).2 (periodComparison_bijective_dual _ h hW).2)
+      ((periodComparisonFilter_surjective_top_iff _).2 (periodComparison_surjective_trivial B E))
+  -- The representation on `Hom_F(W, K) = W* ⊗[F] K` is admissible.
+  have hhom := (periodComparison_bijective_iff_of_equiv B E
+    (Equiv.dualTensorHom W.toRepresentation (trivial F G K))).1 htensor
+  -- The dual of `V` embeds into it by restriction.
+  let T : Module.Dual K V →ₗ[F] W.toSubmodule →ₗ[F] K :=
+    LinearMap.lcomp F K W.toSubmodule.subtype ∘ₗ LinearMap.restrictScalarsₗ F K V K F
+  have hT (f : Module.Dual K V) (w : W.toSubmodule) : T f w = f w := rfl
+  refine periodComparison_bijective_of_injective h hhom.2
+    (LinearMap.intertwiningMap_of_isIntertwiningMap _ _ T fun g f ↦ ?_) fun f f' hff' ↦ ?_
+  · ext w
+    simp [hT, Module.Dual.transpose_apply]
+  · exact LinearMap.ext_on hs fun v hv ↦ LinearMap.congr_fun hff' ⟨v, hsW v hv⟩
+
+end Representation

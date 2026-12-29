@@ -5,18 +5,26 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RepresentationTheory.GFinite
 public import TauCeti.RepresentationTheory.PeriodRing.Admissible
 
-import Mathlib.RingTheory.Flat.Basic
+import Mathlib.Algebra.FiveLemma
+import TauCeti.LinearAlgebra.TensorProduct.Range
+import TauCeti.RepresentationTheory.Subrepresentation.Quotient
 
 /-!
 # Left exactness of period invariants and admissibility of subrepresentations
 
 For a regular period ring `B` with field of invariants `E` (`TauCeti.IsRegularPeriodRing`),
 Fontaine's functor `D_B(V) = (B ⊗[F] V)^G` (`Representation.periodInvariants`) is left exact on
-`0 → V₁ → V₂ → V₃`. Combined with `dim_E D_B(V) ≤ dim_F V` and
-`Representation.periodComparison_bijective_iff`, this yields closure of `B`-admissibility under
-subrepresentations and exactness of `D_B` on short exact sequences of admissible representations.
+`0 → V₁ → V₂ → V₃`. As the comparison map is always injective, this yields closure of
+`B`-admissibility under subrepresentations, with no finiteness assumption. Combined with
+`dim_E D_B(V) ≤ dim_F V` it yields exactness of `D_B` on short exact sequences of finite-dimensional
+admissible representations.
+
+Admissible representations of infinite dimension are unions of finite-dimensional ones: the finitely
+many period invariants needed to express `1 ⊗ v` only involve a finite-dimensional subspace, which
+then contains the orbit of `v`.
 
 ## Main results
 
@@ -27,8 +35,10 @@ subrepresentations and exactness of `D_B` on short exact sequences of admissible
   `dim_E D_B = dim_F` and `D_B(V₂) → D_B(V₃)` is surjective.
 * `Representation.periodInvariants.map_surjective_of_periodComparison_bijective`: `D_B` preserves
   surjectivity from a finite-dimensional `B`-admissible representation.
-* `Representation.periodComparison_bijective_of_injective`: subrepresentations of
-  finite-dimensional `B`-admissible representations are `B`-admissible.
+* `Representation.periodComparison_bijective_of_injective`: subrepresentations of `B`-admissible
+  representations are `B`-admissible.
+* `Representation.isGFinite_of_periodComparison_surjective`: every vector of a `B`-admissible
+  representation lies in a finite-dimensional subrepresentation.
 
 ## References
 
@@ -135,34 +145,55 @@ theorem periodInvariants.map_surjective_of_periodComparison_bijective [FiniteDim
   exact (finrank_periodInvariants_eq_and_map_surjective h hdim₂ i g
     (Submodule.injective_subtype _) hig hg_surj).right.right
 
-end Field
-
-end Monoid
-
-section Group
-
-variable {B E} [Group G] [MulSemiringAction G B] [SMulCommClass G F B]
-  [Field E] [Algebra E B] [SMulCommClass F E B] [SMulCommClass G E B]
-  {ρ₁ : Representation F G V₁} {ρ₂ : Representation F G V₂}
-
-/-- Every representation embedding equivariantly into a finite-dimensional `B`-admissible
-representation is `B`-admissible. -/
-theorem periodComparison_bijective_of_injective [FiniteDimensional F V₂]
-    (h : TauCeti.IsRegularPeriodRing F E G B)
-    (h₂ : Function.Bijective (ρ₂.periodComparison B E))
+/-- Every representation embedding equivariantly into a `B`-admissible representation is
+`B`-admissible. No finiteness is assumed. -/
+theorem periodComparison_bijective_of_injective (h : TauCeti.IsRegularPeriodRing F E G B)
+    (h₂ : Function.Surjective (ρ₂.periodComparison B E))
     (f : ρ₁.IntertwiningMap ρ₂) (hf_inj : Function.Injective f) :
     Function.Bijective (ρ₁.periodComparison B E) := by
-  have := FiniteDimensional.of_injective f.toLinearMap hf_inj
-  let q : ρ₂.IntertwiningMap f.range.quotient :=
-    { toLinearMap := f.range.toSubmodule.mkQ
-      isIntertwining' g := by ext v; exact (Subrepresentation.quotient_apply_mk f.range g v).symm }
-  have hfq : Function.Exact f q :=
-    LinearMap.exact_iff.mpr (Submodule.ker_mkQ f.range.toSubmodule)
-  exact (ρ₁.periodComparison_bijective_iff h).mpr
-    (finrank_periodInvariants_eq_and_map_surjective h
-      ((ρ₂.periodComparison_bijective_iff h).mp h₂) f q hf_inj hfq
-      (Submodule.mkQ_surjective f.range.toSubmodule)).left
+  let q := f.range.mkQ
+  have hfq : Function.Exact f q := by
+    rw [Subrepresentation.coe_mkQ]
+    exact f.toLinearMap.exact_map_mkQ_range
+  have hinv_exact : Function.Exact ((periodInvariants.map B E f).baseChange B)
+      ((periodInvariants.map B E q).baseChange B) :=
+    Module.Flat.lTensor_exact B (N := ρ₁.periodInvariants B E) (N' := ρ₂.periodInvariants B E)
+      (N'' := f.range.quotient.periodInvariants B E) (periodInvariants.exact B E f q hf_inj hfq)
+  -- The four lemma for the comparison maps from `0 → B ⊗ D_B(V₁) → B ⊗ D_B(V₂) → B ⊗ D_B(V₂ / V₁)`
+  -- to `0 → B ⊗ V₁ → B ⊗ V₂ → B ⊗ (V₂ / V₁)`.
+  exact ⟨ρ₁.periodComparison_injective h,
+    LinearMap.surjective_of_surjective_of_injective_of_left_exact _ _ _ _ _ _ _
+      (baseChange_comp_periodComparison B E f) (baseChange_comp_periodComparison B E q)
+      hinv_exact (Module.Flat.lTensor_exact B hfq) h₂ (periodComparison_injective _ h)
+      (Module.Flat.lTensor_preserves_injective_linearMap f.toLinearMap hf_inj)⟩
 
-end Group
+end Field
+
+section Finite
+
+variable {B E} [CommSemiring E] [Algebra E B] [SMulCommClass F E B] [SMulCommClass G E B]
+
+/-- **Admissible representations are locally finite.** If the comparison map of `ρ` is surjective,
+then every vector lies in a finite-dimensional subrepresentation. -/
+theorem isGFinite_of_periodComparison_surjective [Nontrivial B]
+    (hρ : Function.Surjective (ρ₁.periodComparison B E)) (v : V₁) : ρ₁.IsGFinite v := by
+  obtain ⟨t, ht⟩ := hρ (1 ⊗ₜ v)
+  obtain ⟨S, rfl⟩ := TensorProduct.exists_finset t
+  -- The invariants occurring in `1 ⊗ v = ∑ b • d` have coefficients in a finite-dimensional `W`.
+  obtain ⟨W, hW, hSW⟩ := TensorProduct.exists_finite_submodule_right_of_setFinite
+    ((fun p : B × ρ₁.periodInvariants B E ↦ (p.2 : B ⊗[F] V₁)) '' S) (S.finite_toSet.image _)
+  refine IsGFinite.of_forall_apply_mem (W := W) fun g ↦ ?_
+  have hmem : (1 : B) ⊗ₜ[F] ρ₁ g v ∈ LinearMap.range (W.subtype.baseChange B) := by
+    have hg := congrArg (ρ₁.periodAction B g) ht
+    rw [periodAction_tmul, smul_one] at hg
+    rw [← hg, map_sum, map_sum]
+    refine Submodule.sum_mem _ fun p hp ↦ ?_
+    rw [periodComparison_tmul, periodAction_smul, (mem_periodInvariants_iff ρ₁).1 p.2.property g]
+    exact Submodule.smul_mem _ _ (hSW ⟨p, hp, rfl⟩)
+  rwa [LinearMap.one_tmul_mem_range_baseChange_iff, Submodule.range_subtype] at hmem
+
+end Finite
+
+end Monoid
 
 end Representation

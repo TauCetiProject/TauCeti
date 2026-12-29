@@ -5,6 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Monoidal.Subcategory
+public import Mathlib.CategoryTheory.ObjectProperty.EpiMono
+public import Mathlib.CategoryTheory.ObjectProperty.FiniteProducts
 public import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Basic
 public import TauCeti.CategoryTheory.Monoidal.Rigid.Functor
 public import TauCeti.CategoryTheory.Monoidal.TensorPow.MonoidalFunctor
@@ -30,6 +33,10 @@ Tensor generation is weaker than generation under finite sums and subquotients a
 degree-one character of `𝔾ₘ` tensor-generates its representations, but its finite sums and
 subquotients only contain representations of weight one.
 
+A property of objects which is closed under tensor products, finite products, subobjects and
+quotients, and which holds for the tensor unit, `X` and `Xᘁ`, therefore holds for every object
+(`TauCeti.IsTensorGenerator.eq_top`).
+
 Tensor generation is invariant under monoidal equivalences, which lets a criterion proved for
 comodules be read on any category monoidally equivalent to them.
 
@@ -37,6 +44,8 @@ comodules be read on any category monoidally equivalent to them.
 
 * `TauCeti.IsTensorGenerator`: the object `X` tensor-generates with its right dual, unfolded by
   `TauCeti.isTensorGenerator_iff`.
+* `TauCeti.IsTensorGenerator.eq_top`: a property of objects closed under the operations of the
+  definition holds everywhere once it holds for the tensor unit, `X` and `Xᘁ`.
 * `CategoryTheory.Equivalence.isTensorGenerator_obj_iff` and
   `CategoryTheory.Equivalence.exists_isTensorGenerator_iff`: tensor generators correspond under a
   monoidal equivalence.
@@ -70,6 +79,21 @@ theorem isTensorGenerator_iff (X : C) [HasRightDual X] :
     IsTensorGenerator X ↔ ∀ Y : C, ∃ (ι : Type) (_ : Finite ι) (a b : ι → ℕ) (Z : C)
       (i : Z ⟶ ⨁ fun j ↦ tensorPow X (a j) ⊗ tensorPow Xᘁ (b j)) (p : Z ⟶ Y), Mono i ∧ Epi p :=
   Iff.rfl
+
+/-- **Testing a property on a tensor generator.** Let `X` tensor-generate `C`. If a property of
+objects is closed under tensor products, finite products, subobjects and quotients, contains the
+unit, and holds for `X` and its right dual, then it holds for every object. -/
+theorem IsTensorGenerator.eq_top {X : C} [HasRightDual X] (hX : IsTensorGenerator X)
+    {P : ObjectProperty C} [P.IsMonoidal] [P.IsClosedUnderFiniteProducts]
+    [P.IsClosedUnderSubobjects] [P.IsClosedUnderQuotients] (h : P X) (h' : P Xᘁ) : P = ⊤ := by
+  have hpow {Y : C} (hY : P Y) (n : ℕ) : P (tensorPow Y n) := by
+    induction n with
+    | zero => exact P.prop_unit
+    | succ n ih => exact ObjectProperty.prop_tensor hY ih
+  refine top_le_iff.1 fun Y _ ↦ ?_
+  obtain ⟨ι, _, a, b, Z, i, p, _, _⟩ := (isTensorGenerator_iff X).1 hX Y
+  exact P.prop_of_epi p <| P.prop_of_mono i <| P.prop_of_isLimit_fan (biproduct.isLimit _)
+    fun j ↦ ObjectProperty.prop_tensor (hpow h (a j)) (hpow h' (b j))
 
 end TauCeti
 
