@@ -12,6 +12,7 @@ public import Mathlib.Algebra.BigOperators.Finsupp.Basic
 public import Mathlib.Algebra.Group.Subgroup.Lattice
 public import Mathlib.Algebra.Group.TypeTags.Hom
 public import Mathlib.Data.Int.Cast.Lemmas
+public import Mathlib.GroupTheory.Exponent
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 import Mathlib.GroupTheory.Subgroup.Centralizer
 import Mathlib.LinearAlgebra.Dimension.Constructions
@@ -50,6 +51,9 @@ subgroup.
 
 * `TauCeti.closure_range_ofAdd_single`, `TauCeti.induction_on_ofAdd_single`: the standard
   generators `ofAdd (single i 1)` generate `Multiplicative (σ →₀ ℤ)`.
+* `TauCeti.eq_one_of_forall_monoidHom_finsupp_eq_one_iff`: homomorphisms to a group `G` detect
+  the trivial element of `Multiplicative (σ →₀ ℤ)` exactly when `σ` is empty or `G` has exponent
+  zero.
 * `TauCeti.finrank_additive_multiplicative_finsupp`: for finite `σ` the free abelian group
   `Multiplicative (σ →₀ ℤ)` has rank the cardinality of `σ`.
 * `TauCeti.freeAbelianLift_ofAdd_single`, `TauCeti.freeAbelianLift_unique`: the lift of a
@@ -169,6 +173,27 @@ theorem freeAbelianCharEquiv_comp {N : Type*} [CommGroup N] (ψ : M →* N)
     (χ : Multiplicative (σ →₀ ℤ) →* M) (i : σ) :
     freeAbelianCharEquiv (ψ.comp χ) i = ψ (freeAbelianCharEquiv χ i) :=
   (rfl)
+
+/-- Homomorphisms to a group `G`, not necessarily commutative, detect the trivial element of the
+free abelian group `Multiplicative (σ →₀ ℤ)` exactly when `σ` is empty or no positive power kills
+all of `G`. -/
+theorem eq_one_of_forall_monoidHom_finsupp_eq_one_iff {G : Type*} [Group G] :
+    (∀ x : Multiplicative (σ →₀ ℤ), (∀ χ : Multiplicative (σ →₀ ℤ) →* G, χ x = 1) → x = 1) ↔
+      IsEmpty σ ∨ Monoid.exponent G = 0 := by
+  constructor
+  · refine fun h ↦ or_iff_not_imp_left.mpr fun hσ ↦ ?_
+    obtain ⟨i⟩ := not_isEmpty_iff.mp hσ
+    have hx := h (.ofAdd (Finsupp.single i (Monoid.exponent G : ℤ))) fun χ ↦ by
+      rw [← Finsupp.smul_single_one, ofAdd_zsmul, map_zpow, zpow_natCast,
+        Monoid.pow_exponent_eq_one]
+    simpa using hx
+  · rintro (_ | hM) x hx
+    · exact Subsingleton.elim _ _
+    refine Multiplicative.toAdd.injective (Finsupp.ext fun i ↦ ?_)
+    have h (u : G) : u ^ x.toAdd i = 1 := by
+      simpa [zpowersHom_apply, FunLike.evalAddMonoidHom] using
+        hx ((zpowersHom G u).comp (FunLike.evalAddMonoidHom (σ →₀ ℤ) i).toMultiplicative)
+    simpa [hM] using Group.exponent_dvd_iff_forall_zpow_eq_one.mpr h
 
 /-! ### Generation by the standard generators -/
 
