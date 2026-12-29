@@ -9,7 +9,6 @@ public import Mathlib.Algebra.Algebra.Rat
 public import Mathlib.NumberTheory.Divisors
 public import Mathlib.RingTheory.PowerSeries.Expand
 public import Mathlib.RingTheory.PowerSeries.PiTopology
-public import Mathlib.RingTheory.PowerSeries.Substitution
 import Mathlib.Data.Nat.Cast.Field
 
 /-!
