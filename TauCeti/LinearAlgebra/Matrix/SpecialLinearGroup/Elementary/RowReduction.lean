@@ -26,7 +26,7 @@ field.
 
 ## Main results
 
-* `Valuation.exists_valuation_sub_mul_lt_of_mem_elementary`: a row of an elementary `2 × 2` matrix
+* `Valuation.exists_map_sub_mul_lt_of_mem_elementary`: a row of an elementary `2 × 2` matrix
   with two nonzero entries can be shortened.
 
 ## References
@@ -98,7 +98,7 @@ private theorem add_mul_and [Nontrivial Γ₀] (hv : ∀ x : R, x ≠ 0 → 1 �
       exact lt_mul_of_one_lt_right (pos_of_gt hlt) h1
 
 /-- A reducible row with two nonzero entries can be shortened. -/
-private theorem exists_valuation_sub_mul_lt (hv : ∀ x : R, x ≠ 0 → 1 ≤ v x) {a b : R}
+private theorem exists_map_sub_mul_lt (hv : ∀ x : R, x ≠ 0 → 1 ≤ v x) {a b : R}
     (h : IsReducibleRow v a b) (ha : a ≠ 0) (hb : b ≠ 0) :
     (∃ q, v (a - b * q) < v a) ∨ ∃ q, v (b - a * q) < v b := by
   induction h with
@@ -149,13 +149,13 @@ variable {R Γ₀ : Type*} [CommRing R] [LinearOrderedCommMonoidWithZero Γ₀]
 `exp (deg x)` on a polynomial ring over a field. If both entries `a`, `b` of a row of a product of
 elementary `2 × 2` matrices are nonzero, then subtracting a multiple of one entry from the other
 lowers the value of the latter. -/
-theorem exists_valuation_sub_mul_lt_of_mem_elementary (v : Valuation R Γ₀)
+theorem exists_map_sub_mul_lt_of_mem_elementary (v : Valuation R Γ₀)
     (hv : ∀ x : R, x ≠ 0 → 1 ≤ v x) (hu : ∀ x : R, v x = 1 → IsUnit x)
     {g : SpecialLinearGroup (Fin 2) R} (hg : g ∈ elementary (Fin 2) R) {i : Fin 2}
     (h0 : g i 0 ≠ 0) (h1 : g i 1 ≠ 0) :
     (∃ q, v (g i 0 - g i 1 * q) < v (g i 0)) ∨ ∃ q, v (g i 1 - g i 0 * q) < v (g i 1) :=
   have : Nontrivial R := nontrivial_of_ne _ _ h0
   have : Nontrivial Γ₀ := ⟨0, 1, fun h ↦ not_isUnit_zero (hu 0 (v.map_zero.trans h))⟩
-  (IsReducibleRow.of_mem_elementary hv hu hg i).exists_valuation_sub_mul_lt hv h0 h1
+  (IsReducibleRow.of_mem_elementary hv hu hg i).exists_map_sub_mul_lt hv h0 h1
 
 end Valuation

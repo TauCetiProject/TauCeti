@@ -28,7 +28,7 @@ The matrix becomes elementary when either variable is set to `0`: it is then a s
 
 The proof over a field `k` uses the total degree. In the first row `(1 + x * y, x ^ 2)` both
 entries have degree `2`, and no multiple of one entry can be subtracted from the other so that the
-degree drops. By `Valuation.exists_valuation_sub_mul_lt_of_mem_elementary` such a row does not
+degree drops. By `Valuation.exists_map_sub_mul_lt_of_mem_elementary` such a row does not
 occur in an elementary matrix. The general case follows by reducing the coefficients modulo a
 maximal ideal.
 
@@ -168,7 +168,7 @@ private theorem cohnMatrix_notMem_elementary_of_field (hij : i ≠ j) :
     lia
   have hone : (1 + X i * X j : MvPolynomial σ k) ≠ 0 := fun h ↦ by
     simpa [h] using totalDegree_one_add_X_mul_X (k := k) hij
-  have hred := v.exists_valuation_sub_mul_lt_of_mem_elementary (i := 0) ?_ ?_ hmem
+  have hred := v.exists_map_sub_mul_lt_of_mem_elementary (i := 0) ?_ ?_ hmem
     (by simpa using hone) (by simp)
   · simp only [coe_cohnMatrix, of_apply, cons_val', cons_val_zero, cons_val_one,
       cons_val_fin_one] at hred
