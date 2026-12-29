@@ -51,13 +51,15 @@ all of `U` for `((z + 1) / (z - 1))^s`, and on the right half-plane `0 < re z` f
   and `((z + 1) / (z - 1))^s` have logarithmic derivative `2 s / (1 - z²)`; for `s = μ / 2` these
   are the prefactors of the Legendre functions of the first kind.
 * `Complex.one_sub_sq_cpow_half_mul_one_add_div_one_sub_cpow`,
-  `Complex.one_sub_sq_cpow_neg_half_mul_one_add_div_one_sub_cpow`: raising the order of
-  `((1 + z) / (1 - z))^s` by `1 / 2` amounts to multiplying by `(1 + z) (1 - z²)^{-1/2}`, and
-  equivalently by `(1 - z²)^{1/2} / (1 - z)`, on `D`, and for the first form even off `[1, ∞)`.
+  `Complex.one_sub_sq_cpow_neg_half_mul_one_add_div_one_sub_cpow`:
+  off `[1, ∞)`, writing `q = (1 + z) / (1 - z)`, we have
+  `(1 - z²)^{1/2} q^{s+1/2} = (1 + z) q^s`, including at `z = -1`.
+  For `z ≠ -1` we also have `(1 - z²)^{-1/2} q^{s+1/2} = q^s / (1 - z)`.
 * `Complex.sub_one_cpow_half_mul_add_one_cpow_half_mul_add_one_div_sub_one_cpow`,
   `Complex.sub_one_cpow_neg_half_mul_add_one_cpow_neg_half_mul_add_one_div_sub_one_cpow`:
-  the same on `U` for `((z + 1) / (z - 1))^s`, with `(z - 1)^{±1/2} (z + 1)^{±1/2}` in place of
-  `(1 - z²)^{±1/2}`.
+  on `U`, raising the exponent of `((z + 1) / (z - 1))^s` by `1 / 2` multiplies it by
+  `(z + 1) (z - 1)^{-1/2} (z + 1)^{-1/2}`, equivalently by
+  `(z - 1)^{1/2} (z + 1)^{1/2} / (z - 1)`.
 
 ## References
 
@@ -191,6 +193,26 @@ theorem differentiableOn_sub_one_cpow_mul_add_one_cpow (s : ℂ) :
 
 /-! ### Half-order shifts of the prefactors -/
 
+private theorem half_shift_of_div_cpow {a b : ℂ} (ha : a ≠ 0) (hb : b ≠ 0)
+    (hs : (a / b) ^ (2⁻¹ : ℂ) = a ^ (2⁻¹ : ℂ) * b ^ (-2⁻¹ : ℂ)) (s : ℂ) :
+    b ^ (2⁻¹ : ℂ) * a ^ (2⁻¹ : ℂ) * (a / b) ^ (s + 2⁻¹) = a * (a / b) ^ s := by
+  have h := cpow_half_mul_self a
+  rw [one_div] at h
+  have h' : b ^ (2⁻¹ : ℂ) * b ^ (-2⁻¹ : ℂ) = 1 := by
+    rw [← cpow_add _ _ hb, add_neg_cancel, cpow_zero]
+  rw [cpow_add _ _ (div_ne_zero ha hb), hs]
+  linear_combination (a / b) ^ s * (b ^ (2⁻¹ : ℂ) * b ^ (-2⁻¹ : ℂ) * h + a * h')
+
+private theorem inv_half_shift {a b r x y : ℂ} (ha : a ≠ 0) (hr : r * r = b * a)
+    (h : r * x = a * y) : r⁻¹ * x = y / b := by
+  calc
+    r⁻¹ * x = (r * r)⁻¹ * (r * x) := by
+      by_cases h₀ : r = 0
+      · simp [h₀]
+      field_simp
+    _ = y / b := by
+      rw [hr, h, mul_inv, mul_assoc, ← mul_assoc a⁻¹, inv_mul_cancel₀ ha, one_mul, inv_mul_eq_div]
+
 /-- Wherever `1 - z ∈ slitPlane`, that is off `[1, ∞)` (in particular on the doubly cut plane),
 raising the order of `((1 + z) / (1 - z))^s` by `1 / 2` and multiplying by `(1 - z²)^{1/2}`
 gives `(1 + z) ((1 + z) / (1 - z))^s`. -/
@@ -198,70 +220,33 @@ theorem one_sub_sq_cpow_half_mul_one_add_div_one_sub_cpow {z : ℂ} (hz₁ : 1 -
     (s : ℂ) :
     (1 - z ^ 2) ^ (2⁻¹ : ℂ) * ((1 + z) / (1 - z)) ^ (s + 2⁻¹) =
       (1 + z) * ((1 + z) / (1 - z)) ^ s := by
+  rcases eq_or_ne (1 + z) 0 with h | hp
+  · rw [show 1 - z ^ 2 = (1 - z) * (1 + z) by ring, h]
+    simp
+  have hm := slitPlane_ne_zero hz₁
   by_cases hz₂ : 1 + z ∈ slitPlane
-  · have hm := slitPlane_ne_zero hz₁
-    have hp := slitPlane_ne_zero hz₂
-    have h₁ : (1 + z) ^ (2⁻¹ : ℂ) * (1 + z) ^ (2⁻¹ : ℂ) = 1 + z := by
-      rw [← cpow_add _ _ hp]
-      norm_num
-    have h₂ : (1 - z) ^ (2⁻¹ : ℂ) * (1 - z) ^ (-2⁻¹ : ℂ) = 1 := by
-      rw [← cpow_add _ _ hm]
-      simp
-    rw [one_sub_sq_cpow hz₁ hz₂, one_add_div_one_sub_cpow hz₁ hz₂,
-      one_add_div_one_sub_cpow hz₁ hz₂, neg_add, cpow_add _ _ hp, cpow_add _ _ hm]
-    linear_combination (1 + z) ^ s * (1 - z) ^ (-s) *
-      ((1 - z) ^ (2⁻¹ : ℂ) * (1 - z) ^ (-2⁻¹ : ℂ) * h₁ + (1 + z) * h₂)
-  -- Otherwise `z = x` is real with `x ≤ -1`, and both bases are nonpositive reals.
+  · rw [one_sub_sq_cpow hz₁ hz₂]
+    exact half_shift_of_div_cpow hp hm (one_add_div_one_sub_cpow hz₁ hz₂ _) s
+  -- On the remaining real ray the denominator is a positive real scaling factor.
   obtain ⟨hre, him⟩ : (1 + z).re ≤ 0 ∧ (1 + z).im = 0 := by
     simpa [mem_slitPlane_iff, not_or] using hz₂
   simp only [add_re, one_re, add_im, one_im, zero_add] at hre him
-  rw [show z = (z.re : ℂ) from Complex.ext rfl (by simpa using him)]
-  generalize z.re = x at hre
-  rcases (show x ≤ -1 by linarith).eq_or_lt with rfl | hx
-  · norm_num
-  have hx₁ : 1 - x ≠ 0 := (show (0 : ℝ) < 1 - x by linarith).ne'
-  have hb : 0 < -((1 + x) / (1 - x)) :=
-    neg_pos.2 (div_neg_of_neg_of_pos (by linarith) (by linarith))
-  have hkey : (-((1 - x ^ 2 : ℝ) : ℂ)) ^ (2⁻¹ : ℂ) *
-      (-(((1 + x) / (1 - x) : ℝ) : ℂ)) ^ (2⁻¹ : ℂ) = -(1 + x) := by
-    rw [← ofReal_neg, ← ofReal_neg, ← ofReal_mul_cpow (by nlinarith), ← ofReal_mul,
-      show -(1 - x ^ 2) * -((1 + x) / (1 - x)) = (-(1 + x)) ^ 2 by field_simp; ring, ofReal_pow,
-      sq_cpow_two_inv (by simp only [ofReal_re]; linarith)]
-    push_cast
-    ring
-  have hexp : cexp (Real.pi * I * 2⁻¹) * cexp (Real.pi * I * 2⁻¹) = -1 := by
-    rw [← Complex.exp_add, show (Real.pi : ℂ) * I * 2⁻¹ + Real.pi * I * 2⁻¹ = Real.pi * I by ring,
-      exp_pi_mul_I]
-  rw [show 1 - (x : ℂ) ^ 2 = ((1 - x ^ 2 : ℝ) : ℂ) by push_cast; ring,
-    show (1 + (x : ℂ)) / (1 - x) = (((1 + x) / (1 - x) : ℝ) : ℂ) by push_cast; ring,
-    ofReal_cpow_of_nonpos (by nlinarith), ofReal_cpow_of_nonpos
-      (div_nonpos_iff.2 (Or.inr ⟨by linarith, by linarith⟩)),
-    ofReal_cpow_of_nonpos (div_nonpos_iff.2 (Or.inr ⟨by linarith, by linarith⟩)),
-    cpow_add _ _ (neg_ne_zero.2 (ofReal_ne_zero.2 (neg_pos.1 hb).ne)), mul_add, Complex.exp_add]
-  linear_combination
-    cexp (Real.pi * I * 2⁻¹) * cexp (Real.pi * I * 2⁻¹) *
-        ((-(((1 + x) / (1 - x) : ℝ) : ℂ)) ^ s * cexp (Real.pi * I * s)) * hkey -
-      (1 + x) * ((-(((1 + x) / (1 - x) : ℝ) : ℂ)) ^ s * cexp (Real.pi * I * s)) * hexp
+  have hd : 1 - z = ((1 - z.re : ℝ) : ℂ) := by apply Complex.ext <;> simp [him]
+  have hn : 0 ≤ 1 - z.re := by linarith
+  rw [show 1 - z ^ 2 = (1 - z) * (1 + z) by ring, hd, ofReal_mul_cpow hn]
+  apply half_shift_of_div_cpow hp (hd ▸ hm)
+  rw [TauCeti.div_ofReal_cpow hn, div_eq_mul_inv, cpow_neg]
 
-/-- On the doubly cut plane, raising the order of `((1 + z) / (1 - z))^s` by `1 / 2` and
+/-- Off `[1, ∞)` with `z ≠ -1`, raising the order of `((1 + z) / (1 - z))^s` by `1 / 2` and
 multiplying by `(1 - z²)^{-1/2}` gives `((1 + z) / (1 - z))^s / (1 - z)`. -/
 theorem one_sub_sq_cpow_neg_half_mul_one_add_div_one_sub_cpow {z : ℂ}
-    (hz₁ : 1 - z ∈ slitPlane) (hz₂ : 1 + z ∈ slitPlane) (s : ℂ) :
+    (hz₁ : 1 - z ∈ slitPlane) (hz₂ : 1 + z ≠ 0) (s : ℂ) :
     (1 - z ^ 2) ^ (-2⁻¹ : ℂ) * ((1 + z) / (1 - z)) ^ (s + 2⁻¹) =
       ((1 + z) / (1 - z)) ^ s / (1 - z) := by
-  have hm := slitPlane_ne_zero hz₁
-  have hp := slitPlane_ne_zero hz₂
-  rw [eq_div_iff hm]
-  have h₁ : (1 + z) ^ (-2⁻¹ : ℂ) * (1 + z) ^ (2⁻¹ : ℂ) = 1 := by
-    rw [← cpow_add _ _ hp]
-    simp
-  have h₂ : (1 - z) * (1 - z) ^ (-2⁻¹ : ℂ) * (1 - z) ^ (-2⁻¹ : ℂ) = 1 := by
-    rw [mul_assoc, ← cpow_add _ _ hm]
-    norm_num [cpow_neg_one, hm]
-  rw [one_sub_sq_cpow hz₁ hz₂, one_add_div_one_sub_cpow hz₁ hz₂, one_add_div_one_sub_cpow hz₁ hz₂,
-    neg_add, cpow_add _ _ hp, cpow_add _ _ hm]
-  linear_combination (1 + z) ^ s * (1 - z) ^ (-s) *
-    ((1 - z) * (1 - z) ^ (-2⁻¹ : ℂ) * (1 - z) ^ (-2⁻¹ : ℂ) * h₁ + h₂)
+  rw [cpow_neg]
+  refine inv_half_shift hz₂ ?_ (one_sub_sq_cpow_half_mul_one_add_div_one_sub_cpow hz₁ s)
+  rw [← sq, cpow_ofNat_inv_pow]
+  ring
 
 /-- On the cut plane `ℂ \ (-∞, 1]`, raising the order of `((z + 1) / (z - 1))^s` by `1 / 2` and
 multiplying by `(z - 1)^{1/2} (z + 1)^{1/2}` gives `(z + 1) ((z + 1) / (z - 1))^s`. -/
@@ -271,16 +256,7 @@ theorem sub_one_cpow_half_mul_add_one_cpow_half_mul_add_one_div_sub_one_cpow {z 
       (z + 1) * ((z + 1) / (z - 1)) ^ s := by
   have hm := slitPlane_ne_zero hz
   have hp := slitPlane_ne_zero (add_one_mem_slitPlane_of_sub_one_mem_slitPlane hz)
-  have h₁ : (z + 1) ^ (2⁻¹ : ℂ) * (z + 1) ^ (2⁻¹ : ℂ) = z + 1 := by
-    rw [← cpow_add _ _ hp]
-    norm_num
-  have h₂ : (z - 1) ^ (2⁻¹ : ℂ) * (z - 1) ^ (-2⁻¹ : ℂ) = 1 := by
-    rw [← cpow_add _ _ hm]
-    simp
-  rw [add_one_div_sub_one_cpow hz, add_one_div_sub_one_cpow hz, neg_add, cpow_add _ _ hp,
-    cpow_add _ _ hm]
-  linear_combination (z + 1) ^ s * (z - 1) ^ (-s) *
-    ((z - 1) ^ (2⁻¹ : ℂ) * (z - 1) ^ (-2⁻¹ : ℂ) * h₁ + (z + 1) * h₂)
+  exact half_shift_of_div_cpow hp hm (add_one_div_sub_one_cpow hz _) s
 
 /-- On the cut plane `ℂ \ (-∞, 1]`, raising the order of `((z + 1) / (z - 1))^s` by `1 / 2` and
 multiplying by `(z - 1)^{-1/2} (z + 1)^{-1/2}` gives `((z + 1) / (z - 1))^s / (z - 1)`. -/
@@ -288,18 +264,9 @@ theorem sub_one_cpow_neg_half_mul_add_one_cpow_neg_half_mul_add_one_div_sub_one_
     (hz : z - 1 ∈ slitPlane) (s : ℂ) :
     (z - 1) ^ (-2⁻¹ : ℂ) * (z + 1) ^ (-2⁻¹ : ℂ) * ((z + 1) / (z - 1)) ^ (s + 2⁻¹) =
       ((z + 1) / (z - 1)) ^ s / (z - 1) := by
-  have hm := slitPlane_ne_zero hz
-  have hp := slitPlane_ne_zero (add_one_mem_slitPlane_of_sub_one_mem_slitPlane hz)
-  rw [eq_div_iff hm]
-  have h₁ : (z + 1) ^ (-2⁻¹ : ℂ) * (z + 1) ^ (2⁻¹ : ℂ) = 1 := by
-    rw [← cpow_add _ _ hp]
-    simp
-  have h₂ : (z - 1) * (z - 1) ^ (-2⁻¹ : ℂ) * (z - 1) ^ (-2⁻¹ : ℂ) = 1 := by
-    rw [mul_assoc, ← cpow_add _ _ hm]
-    norm_num [cpow_neg_one, hm]
-  rw [add_one_div_sub_one_cpow hz, add_one_div_sub_one_cpow hz, neg_add, cpow_add _ _ hp,
-    cpow_add _ _ hm]
-  linear_combination (z + 1) ^ s * (z - 1) ^ (-s) *
-    ((z - 1) * (z - 1) ^ (-2⁻¹ : ℂ) * (z - 1) ^ (-2⁻¹ : ℂ) * h₁ + h₂)
+  rw [cpow_neg, cpow_neg, ← mul_inv]
+  refine inv_half_shift (slitPlane_ne_zero (add_one_mem_slitPlane_of_sub_one_mem_slitPlane hz))
+    ?_ (sub_one_cpow_half_mul_add_one_cpow_half_mul_add_one_div_sub_one_cpow hz s)
+  rw [mul_mul_mul_comm, ← sq, ← sq, cpow_ofNat_inv_pow, cpow_ofNat_inv_pow]
 
 end Complex

@@ -17,9 +17,9 @@ The recurrences in the degree and the order of DLMF §14.10, for all complex deg
 orders `μ`: DLMF 14.10.1-14.10.5 for the Ferrers function `P^μ_ν = Complex.ferrersP ν μ`
 (upright in DLMF) on the doubly cut plane `ℂ \ ((-∞, -1] ∪ [1, ∞))`, and DLMF 14.10.3-14.10.7 for
 the associated Legendre function `P^μ_ν = Complex.associatedLegendreP ν μ` on the cut plane
-`ℂ \ (-∞, 1]`, where the square root of `z² - 1` is `(z - 1)^{1/2} (z + 1)^{1/2}`. The degree
-recurrence 14.10.3 holds at every `z`, because the power prefactor is common to its three terms,
-and 14.10.1, 14.10.2 for `ferrersP` hold for `z ∉ [1, ∞)`, where on `(-∞, -1]` the values are
+`ℂ \ (-∞, 1]`, where we use the product of principal roots `(z - 1)^{1/2} (z + 1)^{1/2}`.
+The degree recurrence 14.10.3 holds at every `z`, because the power prefactor is common to its three
+terms, and 14.10.1, 14.10.2 for `ferrersP` hold for `z ∉ [1, ∞)`, where on `(-∞, -1]` the values are
 junk. The derivative formulas 14.10.4 and 14.10.5 are stated as `HasDerivAt`.
 
 After the prefactors `((1 + z) / (1 - z))^{μ/2}`, respectively `((z + 1) / (z - 1))^{μ/2}`, are
@@ -66,16 +66,6 @@ namespace Complex
 local notation "𝐅" => regularizedGaussHypergeometric
 
 /-! ### Relations of the hypergeometric factor -/
-
-/-- The balanced relation `2 𝐅(-a, a; c; w) = 𝐅(1 - a, a; c; w) + 𝐅(-a, a + 1; c; w)`. -/
-private theorem regularizedGaussHypergeometric_balanced (a c w : ℂ) :
-    2 * 𝐅 (-a) a c w - 𝐅 (1 - a) a c w - 𝐅 (-a) (a + 1) c w = 0 := by
-  have h₁ := regularizedGaussHypergeometric_shift_b (-a) a c w
-  have h₂ := regularizedGaussHypergeometric_shift_b a (-a) c w
-  rw [regularizedGaussHypergeometric_comm a (-a), regularizedGaussHypergeometric_comm a (-a + 1),
-    regularizedGaussHypergeometric_comm (a + 1) (-a + 1)] at h₂
-  ring_nf at h₁ h₂ ⊢
-  linear_combination h₁ + h₂
 
 /-- The relation of the hypergeometric factors of three consecutive degrees. -/
 private theorem regularizedGaussHypergeometric_legendre_degree (ν c w : ℂ) :
@@ -142,7 +132,8 @@ theorem ferrersP_recurrence_14_10_1 (ν μ : ℂ) {z : ℂ} (hz₁ : 1 - z ∈ s
   rw [not_not] at hz₂
   have hm := slitPlane_ne_zero hz₁
   have hR : (1 + z) / (1 - z) ≠ 0 := div_ne_zero (slitPlane_ne_zero hz₂) hm
-  have hg := one_sub_sq_cpow_neg_half_mul_one_add_div_one_sub_cpow hz₁ hz₂ (μ / 2)
+  have hg := one_sub_sq_cpow_neg_half_mul_one_add_div_one_sub_cpow hz₁
+    (slitPlane_ne_zero hz₂) (μ / 2)
   have he := regularizedGaussHypergeometric_legendre_orders ν (1 - μ) ((1 - z) / 2)
   simp only [ferrersP_def]
   rw [show (μ + 2) / 2 = μ / 2 + 1 by ring, cpow_add _ _ hR, cpow_one,
@@ -192,6 +183,23 @@ theorem ferrersP_recurrence_14_10_3 (ν μ z : ℂ) :
   linear_combination ((1 + z) / (1 - z)) ^ (μ / 2) *
     regularizedGaussHypergeometric_legendre_degree' ν μ ((1 - z) / 2)
 
+private theorem hasDerivAt_legendre_product (ν μ : ℂ) {z : ℂ} (hz₂ : 1 + z ∈ slitPlane)
+    (hne : 1 - z ^ 2 ≠ 0) {p : ℂ → ℂ} (hp : HasDerivAt p (p z * (μ / (1 - z ^ 2))) z) :
+    HasDerivAt (fun y => p y * 𝐅 (ν + 1) (-ν) (1 - μ) ((1 - y) / 2))
+      (((ν + μ) * (p z * 𝐅 (ν - 1 + 1) (-(ν - 1)) (1 - μ) ((1 - z) / 2)) -
+        ν * z * (p z * 𝐅 (ν + 1) (-ν) (1 - μ) ((1 - z) / 2))) / (1 - z ^ 2)) z := by
+  have hF := (hasDerivAt_regularizedGaussHypergeometric (ν + 1) (-ν) (1 - μ)
+    (one_sub_one_sub_div_two_mem_slitPlane_iff.2 hz₂)).comp z
+    (((hasDerivAt_id z).const_sub 1).div_const 2)
+  refine (hp.mul hF).congr_deriv ?_
+  simp only [Function.comp_apply, id]
+  have he := regularizedGaussHypergeometric_legendre_derivative ν (1 - μ) ((1 - z) / 2)
+  rw [regularizedGaussHypergeometric_comm (ν + 1),
+    regularizedGaussHypergeometric_comm (ν - 1 + 1),
+    regularizedGaussHypergeometric_comm (ν + 1 + 1), show ν + 1 + 1 = ν + 2 by ring,
+    show -(ν - 1) = -ν + 1 by ring, show ν - 1 + 1 = ν by ring]
+  linear_combination (norm := (field_simp; ring)) p z * he / (1 - z ^ 2)
+
 /-- **DLMF 14.10.5**: on the doubly cut plane `ℂ \ ((-∞, -1] ∪ [1, ∞))`, for all complex `ν`, `μ`,
 `P^μ_ν` has derivative `((ν + μ) P^μ_{ν-1}(z) - ν z P^μ_ν(z)) / (1 - z²)` at `z`. -/
 theorem hasDerivAt_ferrersP_degree_sub_one (ν μ : ℂ) {z : ℂ} (hz₁ : 1 - z ∈ slitPlane)
@@ -199,19 +207,10 @@ theorem hasDerivAt_ferrersP_degree_sub_one (ν μ : ℂ) {z : ℂ} (hz₁ : 1 - 
     HasDerivAt (ferrersP ν μ)
       (((ν + μ) * ferrersP (ν - 1) μ z - ν * z * ferrersP ν μ z) / (1 - z ^ 2)) z := by
   have hne : 1 - z ^ 2 ≠ 0 := slitPlane_ne_zero (one_sub_sq_mem_slitPlane_iff.mpr ⟨hz₁, hz₂⟩)
-  have hF := (hasDerivAt_regularizedGaussHypergeometric (ν + 1) (-ν) (1 - μ)
-    (one_sub_one_sub_div_two_mem_slitPlane_iff.2 hz₂)).comp z
-    (((hasDerivAt_id z).const_sub 1).div_const 2)
-  have hd := (hasDerivAt_one_add_div_one_sub_cpow (μ / 2) hz₁ hz₂).mul hF
-  refine (hd.congr_of_eventuallyEq
-    (Filter.Eventually.of_forall fun y => ferrersP_def ν μ y)).congr_deriv ?_
-  simp only [Function.comp_apply, id]
-  have he := regularizedGaussHypergeometric_legendre_derivative ν (1 - μ) ((1 - z) / 2)
-  rw [ferrersP_def, ferrersP_def, regularizedGaussHypergeometric_comm (ν + 1),
-    regularizedGaussHypergeometric_comm (ν - 1 + 1),
-    regularizedGaussHypergeometric_comm (ν + 1 + 1), show ν + 1 + 1 = ν + 2 by ring,
-    show -(ν - 1) = -ν + 1 by ring, show ν - 1 + 1 = ν by ring]
-  linear_combination (norm := (field_simp; ring)) ((1 + z) / (1 - z)) ^ (μ / 2) * he / (1 - z ^ 2)
+  have hd := hasDerivAt_one_add_div_one_sub_cpow (μ / 2) hz₁ hz₂
+  rw [show 2 * (μ / 2) = μ by ring] at hd
+  rw [show ferrersP ν μ = _ from funext (ferrersP_def ν μ), ferrersP_def]
+  exact hasDerivAt_legendre_product ν μ hz₂ hne hd
 
 /-- **DLMF 14.10.4**: on the doubly cut plane `ℂ \ ((-∞, -1] ∪ [1, ∞))`, for all complex `ν`, `μ`,
 `P^μ_ν` has derivative `((μ - ν - 1) P^μ_{ν+1}(z) + (ν + 1) z P^μ_ν(z)) / (1 - z²)` at `z`. -/
@@ -242,7 +241,7 @@ theorem associatedLegendreP_recurrence_14_10_3 (ν μ z : ℂ) :
 
 /-- **DLMF 14.10.6**: on the cut plane `ℂ \ (-∞, 1]`, for all complex `ν`, `μ`,
 `P^{μ+2}_ν(z) + 2 (μ + 1) z (z² - 1)^{-1/2} P^{μ+1}_ν(z) - (ν - μ) (ν + μ + 1) P^μ_ν(z) = 0`, with
-`(z² - 1)^{-1/2} = (z - 1)^{-1/2} (z + 1)^{-1/2}` (principal powers). -/
+`(z² - 1)^{-1/2}` denoting the product of principal powers `(z - 1)^{-1/2} (z + 1)^{-1/2}`. -/
 theorem associatedLegendreP_recurrence_14_10_6 (ν μ : ℂ) {z : ℂ} (hz : z - 1 ∈ slitPlane) :
     associatedLegendreP ν (μ + 2) z +
       2 * (μ + 1) * z * ((z - 1) ^ (-2⁻¹ : ℂ) * (z + 1) ^ (-2⁻¹ : ℂ)) *
@@ -263,7 +262,7 @@ theorem associatedLegendreP_recurrence_14_10_6 (ν μ : ℂ) {z : ℂ} (hz : z -
 
 /-- **DLMF 14.10.7**: on the cut plane `ℂ \ (-∞, 1]`, for all complex `ν`, `μ`,
 `(z² - 1)^{1/2} P^{μ+1}_ν(z) - (ν - μ + 1) P^μ_{ν+1}(z) + (ν + μ + 1) z P^μ_ν(z) = 0`, with
-`(z² - 1)^{1/2} = (z - 1)^{1/2} (z + 1)^{1/2}` (principal powers). -/
+`(z² - 1)^{1/2}` denoting the product of principal powers `(z - 1)^{1/2} (z + 1)^{1/2}`. -/
 theorem associatedLegendreP_recurrence_14_10_7 (ν μ : ℂ) {z : ℂ} (hz : z - 1 ∈ slitPlane) :
     (z - 1) ^ (2⁻¹ : ℂ) * (z + 1) ^ (2⁻¹ : ℂ) * associatedLegendreP ν (μ + 1) z -
       (ν - μ + 1) * associatedLegendreP (ν + 1) μ z +
@@ -288,20 +287,11 @@ theorem hasDerivAt_associatedLegendreP_degree_sub_one (ν μ : ℂ) {z : ℂ}
   have hne : 1 - z ^ 2 ≠ 0 := by
     rw [show 1 - z ^ 2 = -((z - 1) * (z + 1)) by ring]
     exact neg_ne_zero.2 (mul_ne_zero (slitPlane_ne_zero hz) (slitPlane_ne_zero hp))
-  have hF := (hasDerivAt_regularizedGaussHypergeometric (ν + 1) (-ν) (1 - μ)
-    (one_sub_one_sub_div_two_mem_slitPlane_iff.2 (add_comm z 1 ▸ hp))).comp z
-    (((hasDerivAt_id z).const_sub 1).div_const 2)
-  have hd := (hasDerivAt_add_one_div_sub_one_cpow (μ / 2)
-    (add_one_div_sub_one_mem_slitPlane hz)).mul hF
-  refine (hd.congr_of_eventuallyEq
-    (Filter.Eventually.of_forall fun y => associatedLegendreP_def ν μ y)).congr_deriv ?_
-  simp only [Function.comp_apply, id]
-  have he := regularizedGaussHypergeometric_legendre_derivative ν (1 - μ) ((1 - z) / 2)
-  rw [associatedLegendreP_def, associatedLegendreP_def, regularizedGaussHypergeometric_comm (ν + 1),
-    regularizedGaussHypergeometric_comm (ν - 1 + 1),
-    regularizedGaussHypergeometric_comm (ν + 1 + 1), show ν + 1 + 1 = ν + 2 by ring,
-    show -(ν - 1) = -ν + 1 by ring, show ν - 1 + 1 = ν by ring]
-  linear_combination (norm := (field_simp; ring)) ((z + 1) / (z - 1)) ^ (μ / 2) * he / (1 - z ^ 2)
+  have hd := hasDerivAt_add_one_div_sub_one_cpow (μ / 2) (add_one_div_sub_one_mem_slitPlane hz)
+  rw [show 2 * (μ / 2) = μ by ring] at hd
+  rw [show associatedLegendreP ν μ = _ from funext (associatedLegendreP_def ν μ),
+    associatedLegendreP_def]
+  exact hasDerivAt_legendre_product ν μ (add_comm z 1 ▸ hp) hne hd
 
 /-- **DLMF 14.10.4** for `P^μ_ν` (DLMF §14.10(ii)): on the cut plane `ℂ \ (-∞, 1]`, for all
 complex `ν`, `μ`, `P^μ_ν` has derivative

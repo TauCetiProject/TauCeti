@@ -80,6 +80,17 @@ theorem regularizedGaussHypergeometric_contiguous_15_5_12 (a b c z : ℂ) :
     simpa only [sub_eq_add_neg, neg_mul, one_mul] using
       regularizedGaussHGFun_contiguous_15_5_12 a b c hw
 
+/-- Adapted from B. Braams, `lean-DLMF`, `DLMF/Legendre/HypergeometricRecurrences.lean`.
+The balanced relation `2 𝐅(-a, a; c; w) = 𝐅(1 - a, a; c; w) + 𝐅(-a, a + 1; c; w)`. -/
+theorem regularizedGaussHypergeometric_balanced (a c w : ℂ) :
+    2 * 𝐅 (-a) a c w - 𝐅 (1 - a) a c w - 𝐅 (-a) (a + 1) c w = 0 := by
+  have h₁ := regularizedGaussHypergeometric_shift_b (-a) a c w
+  have h₂ := regularizedGaussHypergeometric_shift_b a (-a) c w
+  rw [regularizedGaussHypergeometric_comm a (-a), regularizedGaussHypergeometric_comm a (-a + 1),
+    regularizedGaussHypergeometric_comm (a + 1) (-a + 1)] at h₂
+  ring_nf at h₁ h₂ ⊢
+  linear_combination h₁ + h₂
+
 /-- DLMF 15.5.13 for the regularized principal branch. -/
 theorem regularizedGaussHypergeometric_contiguous_15_5_13 (a b c z : ℂ) :
     (c - a - b) * 𝐅 a b c z +
