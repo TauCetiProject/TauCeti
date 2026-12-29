@@ -132,10 +132,11 @@ theorem closedBall_subset_closure_convexHull_of_forall_exists_dist_le {E : Type*
       exact (dist_triangle z y x).trans (by linarith)
     have h : u - ‖φ‖ * ε < φ z :=
       convexHull_min hsub (convex_halfSpace_gt φ.isLinear _) (hs hz')
-    simp
+    change -(φ z) ≤ ‖φ‖ * ε - u
     linarith
   have h := (StrongDual.re_apply_add_mul_norm_le_iff (f := -φ) hε).2 hball
-  simp at h
+  rw [norm_neg] at h
+  change -(φ y) + ε * ‖φ‖ ≤ ‖φ‖ * ε - u at h
   linarith
 
 end TauCeti

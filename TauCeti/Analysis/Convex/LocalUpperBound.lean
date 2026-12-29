@@ -24,18 +24,14 @@ every interior point of `D`: a small simplex around the point lies in `D`, and b
 at most the largest of its values at the vertices there. No hypothesis on the value `⊥` is needed.
 In a real topological vector space, a local upper bound implies upper semicontinuity at the
 point. If such a bound holds somewhere and `f x < c`, every neighbourhood of `x` contains a
-point of any given dense set where `f` is below `c`.
+nonempty open set on which `f` is below `c`.
 
 ## Main results
 
 * `Convex.upperSemicontinuousAt_of_eventually_le` and
-  `Convex.exists_mem_inter_apply_lt_of_dense_of_eventually_le` give these two consequences.
+  `Convex.interior_inter_sublevel_nonempty_of_eventually_le` give these two consequences.
 * `Convex.exists_eventually_le_real_of_mem_interior`: in finite dimension a convex function is
   bounded above by a real number near every interior point of its domain.
-* `Convex.upperSemicontinuousAt_of_mem_interior`: in finite dimension a convex function is upper
-  semicontinuous at every interior point of its domain.
-* `Convex.exists_mem_inter_apply_lt_of_dense`: if the domain has nonempty interior and
-  `f x < c`, every neighbourhood of `x` contains a point `d` of a given dense set with `f d < c`.
 -/
 
 public section
@@ -46,44 +42,47 @@ section
 variable {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E]
   [ContinuousAdd E] [ContinuousSMul ℝ E] {f : E → EReal} {x x₀ : E} {M : ℝ}
 
+/-- For large dilation factors, the inverse image of `x₀` lies inside the given neighbourhood
+of the centre `x`, and dilation tends to `x₀` there. -/
+theorem TauCeti.eventually_mem_nhds_and_tendsto_dilation (x₀ : E) {U : Set E} (hU : U ∈ 𝓝 x) :
+    ∀ᶠ T : ℝ in atTop, U ∈ 𝓝 (x + T⁻¹ • (x₀ - x)) ∧
+      Tendsto (fun z ↦ x + T • (z - x)) (𝓝 (x + T⁻¹ • (x₀ - x))) (𝓝 x₀) := by
+  have hy : Tendsto (fun T : ℝ ↦ x + T⁻¹ • (x₀ - x)) atTop (𝓝 x) := by
+    simpa using tendsto_const_nhds.add ((tendsto_inv_atTop_zero (𝕜 := ℝ)).smul_const (x₀ - x))
+  filter_upwards [hy.eventually (eventually_eventually_nhds.2 hU), eventually_gt_atTop 0]
+    with T hT hT0
+  refine ⟨hT, ?_⟩
+  have h : Continuous fun z ↦ x + T • (z - x) := by
+    simp only [sub_eq_add_neg]
+    fun_prop
+  simpa [smul_smul, hT0.ne'] using h.tendsto (x + T⁻¹ • (x₀ - x))
+
 /-- A convex function bounded above near a point is upper semicontinuous there. -/
 theorem Convex.upperSemicontinuousAt_of_eventually_le
     (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2}) (hM : ∀ᶠ y in 𝓝 x, f y ≤ M) :
     UpperSemicontinuousAt f x := by
   intro c hc
   obtain ⟨r, hxr, hrc⟩ := EReal.exists_between_coe_real hc
-  obtain ⟨T, hT⟩ :=
-    (TauCeti.eventually_forall_apply_add_lt_of_convex_epigraph (V := E) (M := M) hrc).exists
-  -- Points `z` near `x` are `x + d` with `x + T • d` still near `x`.
-  have hcont : Tendsto (fun z ↦ x + T • (z - x)) (𝓝 x) (𝓝 x) := by
-    have h : Continuous fun z ↦ x + T • (z - x) := by
-      simp only [sub_eq_add_neg]
-      fun_prop
-    simpa using h.tendsto x
+  obtain ⟨T, hT, _, hcont⟩ :=
+    ((TauCeti.eventually_forall_apply_add_lt_of_convex_epigraph (V := E) (M := M) hrc).and
+      (TauCeti.eventually_mem_nhds_and_tendsto_dilation x (univ_mem (f := 𝓝 x)))).exists
+  simp only [sub_self, smul_zero, add_zero] at hcont
   filter_upwards [hcont.eventually hM] with z hz
   simpa only [add_sub_cancel] using hT f hf x (z - x) hxr.le hz
 
 /-- If a convex function is bounded above near some point, every neighbourhood of a point in
-a strict sublevel set meets any given dense set within that same sublevel set. -/
-theorem Convex.exists_mem_inter_apply_lt_of_dense_of_eventually_le
+a strict sublevel set contains a nonempty open subset of that sublevel set. -/
+theorem Convex.interior_inter_sublevel_nonempty_of_eventually_le
     (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2}) (hM : ∀ᶠ y in 𝓝 x₀, f y ≤ M)
-    {D : Set E} (hD : Dense D) {c : EReal} (hc : f x < c) {U : Set E} (hU : U ∈ 𝓝 x) :
-    ∃ d ∈ D ∩ U, f d < c := by
+    {c : EReal} (hc : f x < c) {U : Set E} (hU : U ∈ 𝓝 x) :
+    (interior (U ∩ {y | f y < c})).Nonempty := by
   obtain ⟨r, hxr, hrc⟩ := EReal.exists_between_coe_real hc
-  -- Dilation about `x` sends a neighbourhood inside `U` into the bounded region near `x₀`.
-  have hy : Tendsto (fun T : ℝ ↦ x + T⁻¹ • (x₀ - x)) atTop (𝓝 x) := by
-    simpa using tendsto_const_nhds.add ((tendsto_inv_atTop_zero (𝕜 := ℝ)).smul_const (x₀ - x))
-  obtain ⟨T, hT, hU', hT0⟩ :=
+  obtain ⟨T, hT, hU', hcont⟩ :=
     ((TauCeti.eventually_forall_apply_add_lt_of_convex_epigraph (V := E) (M := M) hrc).and
-      ((hy.eventually (interior_mem_nhds.2 hU)).and (eventually_gt_atTop 0))).exists
-  have hcont : Tendsto (fun z ↦ x + T • (z - x)) (𝓝 (x + T⁻¹ • (x₀ - x))) (𝓝 x₀) := by
-    have h : Continuous fun z ↦ x + T • (z - x) := by
-      simp only [sub_eq_add_neg]
-      fun_prop
-    simpa [smul_smul, hT0.ne'] using h.tendsto (x + T⁻¹ • (x₀ - x))
-  obtain ⟨d, hdD, hdU, hdM⟩ := hD.inter_nhds_nonempty
-    (inter_mem (mem_interior_iff_mem_nhds.1 hU') (hcont.eventually hM))
-  exact ⟨d, ⟨hdD, hdU⟩, by simpa using hT f hf x (d - x) hxr.le hdM⟩
+      (TauCeti.eventually_mem_nhds_and_tendsto_dilation x₀ hU)).exists
+  refine ⟨_, mem_interior_iff_mem_nhds.2 (inter_mem hU' ?_)⟩
+  filter_upwards [hcont.eventually hM] with z hz
+  simpa only [mem_ofPred_eq, add_sub_cancel] using hT f hf x (z - x) hxr.le hz
 
 end
 
@@ -109,21 +108,3 @@ theorem Convex.exists_eventually_le_real_of_mem_interior
   · -- and the sublevel set `{y | f y ≤ M}` is convex.
     intro y₁ h₁ y₂ h₂ a c ha hc hac
     simpa [← add_mul, hac] using hf (x := (y₁, M)) (y := (y₂, M)) h₁ h₂ ha hc hac
-
-/-- **Convex functions are upper semicontinuous in the interior of their domain.** A function
-`f : E → EReal` with convex real epigraph on a finite-dimensional real normed space is upper
-semicontinuous at every interior point of its effective domain. -/
-theorem Convex.upperSemicontinuousAt_of_mem_interior
-    (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2}) (hx : x ∈ interior {x | f x ≠ ⊤}) :
-    UpperSemicontinuousAt f x := by
-  obtain ⟨M, hM⟩ := hf.exists_eventually_le_real_of_mem_interior hx
-  exact hf.upperSemicontinuousAt_of_eventually_le hM
-
-/-- If the effective domain of a finite-dimensional convex function has nonempty interior and
-`f x < c`, every neighbourhood of `x` contains a point `d` of any dense set with `f d < c`. -/
-theorem Convex.exists_mem_inter_apply_lt_of_dense (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2})
-    (hint : (interior {x | f x ≠ ⊤}).Nonempty) {D : Set E} (hD : Dense D) {c : EReal}
-    (hc : f x < c) {U : Set E} (hU : U ∈ 𝓝 x) : ∃ d ∈ D ∩ U, f d < c := by
-  obtain ⟨x₀, hx₀⟩ := hint
-  obtain ⟨M, hM⟩ := hf.exists_eventually_le_real_of_mem_interior hx₀
-  exact hf.exists_mem_inter_apply_lt_of_dense_of_eventually_le hM hD hc hU

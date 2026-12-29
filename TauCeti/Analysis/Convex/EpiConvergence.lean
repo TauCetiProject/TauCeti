@@ -65,11 +65,13 @@ theorem _root_.Convex.gammaLimsup_le_of_dense_limsup_le {V : Type*} [AddCommGrou
   intro x
   rw [gammaLimsup_def]
   refine iSup₂_le fun U hU ↦ EReal.le_of_forall_lt_iff_le.1 fun c hc ↦ ?_
-  obtain ⟨d, ⟨hdD, hdU⟩, hdc⟩ := hg.exists_mem_inter_apply_lt_of_dense_of_eventually_le hM hD hc hU
+  obtain ⟨d, hd, hdD⟩ := hD.inter_open_nonempty _ isOpen_interior
+    (hg.interior_inter_sublevel_nonempty_of_eventually_le hM hc hU)
+  obtain ⟨hdU, hdc⟩ := interior_subset hd
   calc limsup (fun n ↦ ⨅ y ∈ U, f n y) atTop ≤ limsup (fun n ↦ f n d) atTop :=
         limsup_le_limsup (Eventually.of_forall fun n ↦ iInf₂_le d hdU)
     _ ≤ g d := hfD d hdD
-    _ ≤ c := hdc.le
+    _ ≤ c := (show g d < c from hdc).le
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {f : ℕ → E → EReal} {g : E → EReal} {x : E}
@@ -156,20 +158,13 @@ theorem epiTendsto_of_dense_tendsto (hf : ∀ᶠ n in atTop, Convex ℝ {p : E �
   obtain ⟨c₂, hc₂, hc₂x⟩ := EReal.exists_between_coe_real hc
   -- Pick `T` and a point `d` of `D` near `x + T⁻¹ • (x₀ - x)` with `c₂ < g d`, so that
   -- `u n + T • (d - u n)` is eventually near `x₀`, where `f n` is at most `M`.
-  have hyT : Tendsto (fun T : ℝ ↦ x + T⁻¹ • (x₀ - x)) atTop (𝓝 x) := by
-    simpa using tendsto_const_nhds.add ((tendsto_inv_atTop_zero (𝕜 := ℝ)).smul_const (x₀ - x))
-  obtain ⟨T, hT, hTx, hT0⟩ := ((eventually_forall_apply_add_lt_of_convex_epigraph (V := E)
-    (M := M) hc₂).and ((hyT.eventually (interior_mem_nhds.2 (hgl x c₂ hc₂x))).and
-      (eventually_gt_atTop 0))).exists
-  have hW : interior {z | (c₂ : EReal) < g z} ∩ {d | x + T • (d - x) ∈ interior V} ∈
-      𝓝 (x + T⁻¹ • (x₀ - x)) := by
-    refine inter_mem (isOpen_interior.mem_nhds hTx) ((isOpen_interior.preimage
-      (by fun_prop)).mem_nhds ?_)
-    simpa [smul_smul, hT0.ne'] using mem_interior_iff_mem_nhds.2 hV
-  obtain ⟨d, hdD, hdg, hdV⟩ := hD.inter_nhds_nonempty hW
+  obtain ⟨T, hT, hTx, hcont⟩ := ((eventually_forall_apply_add_lt_of_convex_epigraph (V := E)
+    (M := M) hc₂).and (eventually_mem_nhds_and_tendsto_dilation x₀ (hgl x c₂ hc₂x))).exists
+  obtain ⟨d, hdD, hdg, hdV⟩ := hD.inter_nhds_nonempty
+    (inter_mem hTx (hcont.eventually_mem (interior_mem_nhds.2 hV)))
   have hw : Tendsto (fun n ↦ u n + T • (d - u n)) atTop (𝓝 (x + T • (d - x))) :=
     hu.add ((tendsto_const_nhds.sub hu).const_smul T)
-  filter_upwards [(hfD d hdD).eventually_const_lt (interior_subset hdg),
+  filter_upwards [(hfD d hdD).eventually_const_lt hdg,
     hw.eventually_mem (isOpen_interior.mem_nhds hdV), hM, hf] with n hn hwn hMn hfn
   by_contra! hlt
   have := hT (f n) hfn (u n) (d - u n) hlt.le (hMn _ (interior_subset hwn))
