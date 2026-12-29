@@ -26,6 +26,7 @@ simple graph has a positive definite form `2I - A` exactly when it is a Dynkin d
 ## Main results
 
 * `SimpleGraph.diagramGraph_graphCartanMatrix`: the diagram of `2I - A` is `G`.
+* `SimpleGraph.isSimplyLaced_graphCartanMatrix`: `2I - A` is simply laced.
 * `SimpleGraph.isFiniteType_graphCartanMatrix_of_posDef`: if `2I - A` is positive definite over a
   linear ordered field, then it is of finite type.
 * `SimpleGraph.exists_dynkinType_iso_of_isFiniteType_graphCartanMatrix`: a connected graph whose
@@ -69,6 +70,12 @@ theorem diagramGraph_graphCartanMatrix : diagramGraph (G.graphCartanMatrix ℤ) 
   · simp only [hij, hij.symm, ne_eq, not_false_eq_true, ↓reduceIte, true_and, G.adj_comm j i]
     split_ifs <;> simp_all
 
+/-- The generalized Cartan matrix `2I - A` of a simple graph is simply laced: its off-diagonal
+entries are `0` (no edge) or `-1` (an edge). -/
+theorem isSimplyLaced_graphCartanMatrix : (G.graphCartanMatrix ℤ).IsSimplyLaced := fun i j hij ↦ by
+  simp only [graphCartanMatrix_apply, hij, ↓reduceIte]
+  split_ifs <;> simp
+
 variable {G} [Finite V]
 
 /-- **A positive definite graph Cartan matrix is of finite type.** If `2I - A` is positive
@@ -103,11 +110,8 @@ theorem exists_dynkinType_iso_of_isFiniteType_graphCartanMatrix (hG : G.Connecte
     (h : IsFiniteType (G.graphCartanMatrix ℤ)) :
     ∃ t : DynkinType, t.Valid ∧ t.IsSimplyLaced ∧
       Nonempty (G ≃g diagramGraph t.cartanMatrix) := by
-  have hsl : (G.graphCartanMatrix ℤ).IsSimplyLaced := fun i j hij ↦ by
-    simp only [graphCartanMatrix_apply, hij, ↓reduceIte]
-    split_ifs <;> simp
-  obtain ⟨t, ⟨ht, hts, e, he⟩, -⟩ :=
-    h.existsUnique_dynkinType_of_isSimplyLaced ((diagramGraph_graphCartanMatrix G).symm ▸ hG) hsl
+  obtain ⟨t, ⟨ht, hts, e, he⟩, -⟩ := h.existsUnique_dynkinType_of_isSimplyLaced
+    ((diagramGraph_graphCartanMatrix G).symm ▸ hG) G.isSimplyLaced_graphCartanMatrix
   have hG' : G = (diagramGraph t.cartanMatrix).comap e := by
     rw [← diagramGraph_submatrix e.injective, ← diagramGraph_graphCartanMatrix G]
     exact congrArg diagramGraph (Matrix.ext he)
