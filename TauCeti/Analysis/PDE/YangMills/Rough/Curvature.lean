@@ -119,11 +119,14 @@ theorem curvatureOfFDeriv_apply_swap (v w : E) :
 /-- The curvature is a continuous function of the potential and its derivative at a point. -/
 theorem continuous_curvatureOfFDeriv :
     Continuous fun q : (E →L[ℝ] S.NormedLieAlgebra) × (E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra) =>
-      S.curvatureOfFDeriv q.1 q.2 :=
-  (continuous_snd.sub
-    ((ContinuousLinearMap.flipₗᵢ ℝ E E S.NormedLieAlgebra).continuous.comp continuous_snd)).add
-    (ContinuousLinearMap.continuous_bilinearComp.comp
-      (continuous_const.prodMk (continuous_fst.prodMk continuous_fst)))
+      S.curvatureOfFDeriv q.1 q.2 := by
+  have hflip := (ContinuousLinearMap.flipₗᵢ ℝ E E S.NormedLieAlgebra).continuous.comp
+    (continuous_snd (X := E →L[ℝ] S.NormedLieAlgebra))
+  have hbracket := ContinuousLinearMap.continuous_bilinearComp.comp
+    ((continuous_const (y := lieL ℝ S.NormedLieAlgebra S.NormedLieAlgebra)).prodMk
+      ((continuous_fst (X := E →L[ℝ] S.NormedLieAlgebra)
+        (Y := E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra)).prodMk continuous_fst))
+  exact (continuous_snd.sub hflip).add hbracket
 
 /-- The curvature depends in a locally Lipschitz way on the potential and its derivative. -/
 theorem norm_curvatureOfFDeriv_sub_le (a a' : E →L[ℝ] S.NormedLieAlgebra)
@@ -132,7 +135,7 @@ theorem norm_curvatureOfFDeriv_sub_le (a a' : E →L[ℝ] S.NormedLieAlgebra)
       2 * ‖D - D'‖ + ‖lieL ℝ S.NormedLieAlgebra S.NormedLieAlgebra‖ * (‖a - a'‖ * ‖a‖) +
         ‖lieL ℝ S.NormedLieAlgebra S.NormedLieAlgebra‖ * (‖a'‖ * ‖a - a'‖) := by
   set C := ‖lieL ℝ S.NormedLieAlgebra S.NormedLieAlgebra‖
-  have hC : 0 ≤ C := norm_nonneg _
+  have hC : 0 ≤ C := norm_nonneg (lieL ℝ S.NormedLieAlgebra S.NormedLieAlgebra)
   refine ContinuousLinearMap.opNorm_le_bound₂ _ (by positivity) fun v w => ?_
   have hlie (b c : E →L[ℝ] S.NormedLieAlgebra) :
       ‖⁅b v, c w⁆‖ ≤ C * (‖b‖ * ‖v‖) * (‖c‖ * ‖w‖) := by
@@ -157,7 +160,17 @@ theorem norm_curvatureOfFDeriv_sub_le (a a' : E →L[ℝ] S.NormedLieAlgebra)
 
 section LpSpaces
 
-variable {S} [MeasurableSpace E] {μ : Measure E} {p r : ℝ≥0∞} [ENNReal.HolderTriple p p r]
+variable {S} [MeasurableSpace E] {μ : Measure E}
+
+/-- The curvature of a measurable potential with a measurable derivative is measurable. -/
+theorem aestronglyMeasurable_curvatureOfFDeriv {a : E → E →L[ℝ] S.NormedLieAlgebra}
+    {D : E → E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra} (ha : AEStronglyMeasurable a μ)
+    (hD : AEStronglyMeasurable D μ) :
+    AEStronglyMeasurable (fun x => S.curvatureOfFDeriv (a x) (D x)) μ := by
+  have h := S.continuous_curvatureOfFDeriv.comp_aestronglyMeasurable (ha.prodMk hD)
+  exact h
+
+variable {p r : ℝ≥0∞} [ENNReal.HolderTriple p p r]
 
 /-- **The curvature of a potential in `Lᵖ` with derivative in `L^{p/2}` lies in `L^{p/2}`**, by
 Hölder's inequality for the bracket. -/
@@ -196,10 +209,6 @@ theorem eLpNorm_curvatureOfFDeriv_sub_le (hr : 1 ≤ r) {a a' : E → E →L[ℝ
         ‖lieL ℝ S.NormedLieAlgebra S.NormedLieAlgebra‖₊ *
           (eLpNorm a' p μ * eLpNorm (a - a') p μ) := by
   set C := ‖lieL ℝ S.NormedLieAlgebra S.NormedLieAlgebra‖₊
-  have hmeas {b : E → E →L[ℝ] S.NormedLieAlgebra} {G : E → E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra}
-      (hb : AEStronglyMeasurable b μ) (hG : AEStronglyMeasurable G μ) :
-      AEStronglyMeasurable (fun x => S.curvatureOfFDeriv (b x) (G x)) μ :=
-    S.continuous_curvatureOfFDeriv.comp_aestronglyMeasurable (hb.prodMk hG)
   have hmul {f g : E → E →L[ℝ] S.NormedLieAlgebra} (hf : AEStronglyMeasurable f μ)
       (hg : AEStronglyMeasurable g μ) :
       eLpNorm (fun x => (C : ℝ) * (‖f x‖ * ‖g x‖)) r μ ≤ C * (eLpNorm f p μ * eLpNorm g p μ) := by
@@ -208,16 +217,22 @@ theorem eLpNorm_curvatureOfFDeriv_sub_le (hr : 1 ≤ r) {a a' : E → E →L[ℝ
       (by simp only [Function.uncurry_def]; fun_prop) hf hg
       (.of_forall fun x => ?_)).trans_eq (mul_assoc _ _ _)
     exact ((Real.norm_of_nonneg (by positivity)).trans (mul_assoc _ _ _).symm).le
+  have hDD' : AEStronglyMeasurable (D - D') μ := hD.sub hD'
+  have hd : AEStronglyMeasurable (fun x => ‖(D - D') x‖) μ :=
+    AEStronglyMeasurable.norm (E := E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra) hDD'
   have h₁ : eLpNorm (fun x => 2 * ‖(D - D') x‖) r μ ≤ 2 * eLpNorm (D - D') r μ := by
-    simpa using eLpNorm_le_mul_eLpNorm_of_ae_le_mul (c := 2) (g := D - D')
-      (f := fun x => 2 * ‖(D - D') x‖) ((hD.sub hD').norm.const_mul 2)
+    simpa using eLpNorm_le_mul_eLpNorm_of_ae_le_mul (c := 2) (g := D - D') (hd.const_mul 2)
       (.of_forall fun x => (Real.norm_of_nonneg (by positivity)).le) r
   have h₂ := hmul (ha.sub ha') ha
   have h₃ := hmul ha' (ha.sub ha')
-  refine (eLpNorm_mono_real (g := (fun x => 2 * ‖(D - D') x‖) +
-    (fun x => (C : ℝ) * (‖(a - a') x‖ * ‖a x‖)) + fun x => (C : ℝ) * (‖a' x‖ * ‖(a - a') x‖))
-    ((hmeas ha hD).sub (hmeas ha' hD')) fun x =>
-      S.norm_curvatureOfFDeriv_sub_le (a x) (a' x) (D x) (D' x)).trans ?_
+  have hF : AEStronglyMeasurable
+      (fun x => S.curvatureOfFDeriv (a x) (D x) - S.curvatureOfFDeriv (a' x) (D' x)) μ :=
+    (aestronglyMeasurable_curvatureOfFDeriv ha hD).sub
+      (aestronglyMeasurable_curvatureOfFDeriv ha' hD')
+  refine (eLpNorm_mono_real (F := E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra)
+    (g := (fun x => 2 * ‖(D - D') x‖) + (fun x => (C : ℝ) * (‖(a - a') x‖ * ‖a x‖)) +
+      fun x => (C : ℝ) * (‖a' x‖ * ‖(a - a') x‖))
+    hF fun x => S.norm_curvatureOfFDeriv_sub_le (a x) (a' x) (D x) (D' x)).trans ?_
   exact (eLpNorm_add_le hr).trans
     (add_le_add ((eLpNorm_add_le hr).trans (add_le_add h₁ h₂)) h₃)
 
@@ -497,7 +512,7 @@ theorem HasCurvatureOn.aestronglyMeasurable [FiniteDimensional ℝ E]
   obtain ⟨D, hD, hFD⟩ := h
   have hD' := hD.locallyIntegrableOn_deriv.aestronglyMeasurable
   have ha := hD.locallyIntegrableOn.aestronglyMeasurable
-  exact (S.continuous_curvatureOfFDeriv.comp_aestronglyMeasurable (ha.prodMk hD')).congr hFD.symm
+  exact (aestronglyMeasurable_curvatureOfFDeriv ha hD').congr hFD.symm
 
 /-- **The curvature of a rough potential lies in `L^{d/2}_loc`**, in dimension `d`. The bracket
 `[A, A]` is locally `L^{d/2}` because `W^{1,d/2}_loc ⊆ L^d_loc`. -/

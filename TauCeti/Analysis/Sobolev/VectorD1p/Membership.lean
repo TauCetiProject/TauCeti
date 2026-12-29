@@ -66,7 +66,7 @@ theorem memD1p_top_iff : MemD1p q p ⊤ u μ ↔ MemLp u q μ ∧
 
 @[simp]
 theorem memD1p_zero [CompleteSpace V] : MemD1p q p Ω (0 : E → V) μ :=
-  ⟨MemLp.zero, 0, hasWeakFDerivOn_zero, MemLp.zero⟩
+  ⟨MemLp.zero, 0, hasWeakFDerivOn_zero, MemLp.zero (ε := E →L[ℝ] V)⟩
 
 namespace MemD1p
 

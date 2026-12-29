@@ -29,6 +29,8 @@ convergent integral for every finite-energy connection.
 
 * `TauCeti.CompactMatrixStructureGroup.HasCurvatureOn.characteristicNumber_negInner_eq`: the formula
   for `χ(A)` in an orthonormal frame.
+* `TauCeti.CompactMatrixStructureGroup.HasCurvatureOn.exists_ae_apply_ιMulti`: the curvature read as
+  a linear map on bivectors.
 * the theorem `characteristicNumber_negInner_eq_neg_integral_wedgeDensity` in the namespace
   `TauCeti.CompactMatrixStructureGroup.HasCurvatureOn`: the comparison with
   `LinearMap.BilinForm.wedgeDensity`.

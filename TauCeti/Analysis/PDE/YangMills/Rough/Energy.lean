@@ -46,6 +46,8 @@ under the dilations `A ↦ c A(c ·)`; in dimension `d` a dilation multiplies it
 
 * `TauCeti.CompactMatrixStructureGroup.energy`: the energy, computed from any version of the
   curvature by `TauCeti.CompactMatrixStructureGroup.HasCurvatureOn.energy_eq`.
+* `TauCeti.CompactMatrixStructureGroup.HasCurvatureOn.toReal_energy_eq_integral`: a finite energy as
+  a Bochner integral.
 * `TauCeti.CompactMatrixStructureGroup.IsFiniteEnergyPotential`: finite-energy potentials, which
   are the rough potentials with square integrable curvature
   (`TauCeti.CompactMatrixStructureGroup.isFiniteEnergyPotential_iff`).
@@ -141,11 +143,13 @@ theorem energy_zero : S.energy Ω 0 μ = 0 :=
 
 namespace HasCurvatureOn
 
+omit [BorelSpace E] in
 private theorem aestronglyMeasurable_half_energy (h : S.HasCurvatureOn Ω A F μ) :
     AEStronglyMeasurable (fun x => 2⁻¹ * (F x).bilinearHilbertSchmidtEnergy) (μ.restrict Ω) :=
   (continuous_const.mul ContinuousLinearMap.continuous_bilinearHilbertSchmidtEnergy)
     |>.comp_aestronglyMeasurable h.aestronglyMeasurable
 
+omit [MeasurableSpace E] [BorelSpace E] in
 private theorem half_energy_nonneg (T : E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra) :
     0 ≤ 2⁻¹ * T.bilinearHilbertSchmidtEnergy :=
   mul_nonneg (by norm_num) T.bilinearHilbertSchmidtEnergy_nonneg
@@ -384,8 +388,8 @@ theorem isFiniteEnergyPotential_iff_of_finrank_eq_four
 
 /-- **Potentials in `\dot H¹` have finite energy in dimension four**: if `A ∈ L⁴(Ω)` has a weak
 derivative in `L²(Ω)`, then `A` is a rough potential with square integrable curvature. -/
-theorem isFiniteEnergyPotential_of_memD1p (hE : finrank ℝ E = 4) (hA : MemD1p 4 2 Ω A μ) :
-    S.IsFiniteEnergyPotential Ω A μ := by
+theorem isFiniteEnergyPotential_of_memD1p [IsFiniteMeasureOnCompacts μ] (hE : finrank ℝ E = 4)
+    (hA : MemD1p 4 2 Ω A μ) : S.IsFiniteEnergyPotential Ω A μ := by
   obtain ⟨D, hD, hD2⟩ := hA.exists_hasWeakFDerivOn
   exact (isFiniteEnergyPotential_iff_of_finrank_eq_four hE).2
     ⟨hA.memW1pLoc (by norm_num), _, hD.hasCurvatureOn, memLp_curvatureOfFDeriv hA.memLp hD2⟩

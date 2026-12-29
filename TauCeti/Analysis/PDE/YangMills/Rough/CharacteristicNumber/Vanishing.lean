@@ -7,13 +7,12 @@ module
 
 public import TauCeti.Analysis.PDE.YangMills.Rough.CharacteristicNumber.DimensionFour
 public import TauCeti.Analysis.Sobolev.VectorD1p.Membership
-import TauCeti.Analysis.Calculus.Bilinear
 import TauCeti.Analysis.Calculus.LineDeriv.IntegrationByParts
 import TauCeti.Analysis.PDE.YangMills.Rough.CharacteristicNumber.Perturbation
 import TauCeti.Analysis.Sobolev.VectorD1p.Embedding
 import TauCeti.Data.ENNReal.Holder
 import TauCeti.MeasureTheory.Measure.Restrict
-import TauCeti.Topology.Algebra.Lie.Bracket
+import Mathlib.Analysis.InnerProductSpace.Calculus
 
 /-!
 # Vanishing of the characteristic number for potentials in `\dot H¹(ℝ⁴)`
@@ -75,7 +74,8 @@ private theorem inner_lie_lie_cancel (a₀ a₁ a₂ a₃ : S.NormedLieAlgebra) 
   have hJ : ⁅a₁, ⁅a₂, a₃⁆⁆ - ⁅a₂, ⁅a₁, a₃⁆⁆ + ⁅a₃, ⁅a₁, a₂⁆⁆ = 0 := by
     rw [leibniz_lie a₁ a₂ a₃, ← lie_skew a₃ ⁅a₁, a₂⁆]
     abel
-  rw [S.inner_lie_left, S.inner_lie_left, S.inner_lie_left, ← inner_sub_right, ← inner_add_right, hJ, inner_zero_right]
+  rw [S.inner_lie_left, S.inner_lie_left, S.inner_lie_left, ← inner_sub_right,
+    ← inner_add_right, hJ, inner_zero_right]
 
 /-! ### The transgression formula -/
 
@@ -173,7 +173,8 @@ private theorem fderiv_chernSimonsCoeff_apply (hA : ContDiff ℝ 2 A) (x u y z w
     rw [← S.inner_lie_left, real_inner_comm]
   have h₂ : ⟪A x y, ⁅fderiv ℝ A x u z, A x w⁆⟫ = -⟪fderiv ℝ A x u z, ⁅A x y, A x w⁆⟫ := by
     rw [← S.inner_lie_left, ← lie_skew, inner_neg_left, S.inner_lie_left]
-  simp only [transgressionDeriv, lieL_apply, zero_smul, add_zero, inner_add_right, h₁, h₂]
+  simp only [transgressionDeriv, lieL_apply, Pi.sub_apply, zero_smul, add_zero, inner_add_right,
+    h₁, h₂]
   ring
 
 /-- **The transgression formula in dimension four**: the density of `⟨F ∧ F⟩` is a divergence. -/
@@ -239,7 +240,8 @@ theorem characteristicNumber_negInner_eq_zero_of_memD1p (hA : MemD1p 4 2 ⊤ A �
   have hE : finrank ℝ E = 4 := by simp [finrank_eq_card_basis e.toBasis]
   have : Fact ((1 : ℝ≥0∞) ≤ 4) := ⟨by norm_num⟩
   have hexp : (4 : ℝ≥0∞)⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = 2⁻¹ := by
-    rw [hE, Nat.cast_ofNat, ENNReal.inv_four_add_inv_four]
+    rw [hE, Nat.cast_ofNat]
+    exact ENNReal.HolderTriple.inv_add_inv_eq_inv 4 4 2
   obtain ⟨u, hu⟩ := exists_valueL_ae_eq_iff_memD1p.2 hA
   rw [← VectorD1p.coeFn_valueTopL] at hu
   rw [← characteristicNumber_congr_ae hu]
@@ -265,7 +267,7 @@ theorem characteristicNumber_negInner_eq_zero_of_memD1p (hA : MemD1p 4 2 ⊤ A �
     rw [Function.comp_apply, ← hφ j, VectorD1p.weakFDerivTopL_ofTestFunctionₗ]
     exact (TestFunction.coeFn_ambientToLp_fderivCLM (k := ⊤) le_top (φ j)).sub .rfl
   -- The curvatures converge in `L²`.
-  set C : ℝ≥0∞ := ‖lieL ℝ S.NormedLieAlgebra S.NormedLieAlgebra‖₊
+  set C : ℝ≥0∞ := ((‖lieL ℝ S.NormedLieAlgebra S.NormedLieAlgebra‖₊ : ℝ≥0) : ℝ≥0∞)
   have hC : C ≠ ∞ := ENNReal.coe_ne_top
   have ha4 : eLpNorm a 4 μ ≠ ∞ := (Lp.memLp a).eLpNorm_ne_top
   have hφ4 (j : ℕ) : eLpNorm (φ j) 4 μ ≤ eLpNorm (⇑(φ j) - ⇑a) 4 μ + eLpNorm a 4 μ := by
@@ -297,8 +299,8 @@ theorem characteristicNumber_negInner_eq_zero_of_memD1p (hA : MemD1p 4 2 ⊤ A �
         fun x => S.curvatureOfFDeriv (a x) (D x)) 2 μ) atTop (𝓝 0) := by
     refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hbound
       (fun _ => bot_le) fun j => ?_
-    refine (eLpNorm_curvatureOfFDeriv_sub_le (p := 4) one_le_two (hφ1 j).continuous.aestronglyMeasurable
-      (Lp.aestronglyMeasurable a)
+    refine (eLpNorm_curvatureOfFDeriv_sub_le (p := 4) one_le_two
+      (hφ1 j).continuous.aestronglyMeasurable (Lp.aestronglyMeasurable a)
       ((hφ1 j).continuous_fderiv one_ne_zero).aestronglyMeasurable
       (Lp.aestronglyMeasurable D)).trans ?_
     exact add_le_add (add_le_add le_rfl
