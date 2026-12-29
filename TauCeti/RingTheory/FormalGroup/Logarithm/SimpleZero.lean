@@ -11,14 +11,21 @@ import TauCeti.RingTheory.PowerSeries.OpenDisc.Eval
 import TauCeti.RingTheory.PowerSeries.Order
 
 /-!
-# Simple zeros of integral formal logarithms
+# Taylor order of integral formal logarithms
 
-Let `F` be a formal group law over a commutative ring and let `f` map the coefficients
-into the closed unit ball of a complete normed commutative ring. At every point of
-the open unit ball, `FormalGroup.isUnit_evalAt_invariantDifferential` gives a unit
-value for the coefficient of the invariant differential. For a nontrivial target
-with a rational algebra structure, `FormalGroup.order_taylor_log_eq_one_iff`
-characterizes zeros of the logarithm by Taylor order one.
+For a coefficient map with bounded image in a normed commutative ring,
+`PowerSeries.isUnit_evalAt_map_of_isUnit` sends formal units to units at points of norm
+less than one in a complete normed algebra with bounded scalar action. For a formal group
+law over a commutative ring and a complete target ring, this gives a unit value for the
+invariant differential (`FormalGroup.isUnit_evalAt_invariantDifferential`).
+
+If the target is also a nontrivial rational algebra, `FormalGroup.order_taylor_log_eq_one_iff`
+characterizes vanishing of `PowerSeries.evalAt` of the logarithm by order one of its
+`PowerSeries.taylor` series. Since `evalAt` uses a totalized sum, it also vanishes for a
+divergent series. The analytic simple-zero interpretation requires convergence.
+For a complete normed field with a rational algebra structure and coefficient image in
+the closed unit ball, `FormalGroup.summable_coeff_log_mul_pow` gives convergence on the
+open unit ball.
 
 ## References
 
@@ -28,33 +35,45 @@ characterizes zeros of the logarithm by Taylor order one.
 
 public section
 
+namespace PowerSeries
+
+/-- If a coefficient map has bounded image, a formal unit evaluates to a unit at every
+point of norm less than one in a complete normed algebra with bounded scalar action. -/
+theorem isUnit_evalAt_map_of_isUnit {S R A : Type*} [Semiring S] [NormedCommRing R]
+    [NormedRing A] [Algebra R A] [IsBoundedSMul R A] [CompleteSpace A]
+    {f : S →+* R} (hf : BddAbove (Set.range fun x ↦ ‖f x‖)) {g : PowerSeries S}
+    (hg : IsUnit g) {a : A} (ha : ‖a‖ < 1) : IsUnit ((map f g).evalAt a) := by
+  have disc (u : PowerSeries S) : map f u ∈ OnOpenDisc.subring R 1 := by
+    apply OnOpenDisc.mem_subring.mpr
+    apply onOpenDisc_of_bddAbove_norm_coeff
+    simpa only [Function.comp_def, coeff_map] using
+      hf.range_comp_right (fun n ↦ coeff n u)
+  simpa only [OnOpenDisc.evalAtHom_apply, RingHom.codRestrict_apply] using
+    (hg.map ((map f).codRestrict (OnOpenDisc.subring R 1) disc)).map
+      (OnOpenDisc.evalAtHom R ha)
+
+end PowerSeries
+
 namespace FormalGroup
 
 open PowerSeries
 
 variable {R : Type*} [CommRing R] {A : Type*} [NormedCommRing A] [CompleteSpace A]
-    (F : FormalGroup R) (f : R →+* A) (hf : ∀ x, ‖f x‖ ≤ 1) {a : A}
+    (F : FormalGroup R) (f : R →+* A) (hf : BddAbove (Set.range fun x ↦ ‖f x‖)) {a : A}
 
 include hf
 
-/-- If the image of the coefficient ring lies in the closed unit ball, the invariant
-differential has unit coefficient at every point of the open unit ball. -/
+/-- If the coefficient map has bounded image in a complete normed commutative ring,
+the invariant differential has unit coefficient at every point of the open unit ball. -/
 theorem isUnit_evalAt_invariantDifferential (ha : ‖a‖ < 1) :
     IsUnit ((F.map f).invariantDifferential.evalAt a) := by
-  have disc (g : PowerSeries R) : (PowerSeries.map f g).OnOpenDisc 1 := by
-    refine onOpenDisc_of_bddAbove_norm_coeff ⟨1, ?_⟩
-    rintro _ ⟨n, rfl⟩
-    simpa only [coeff_map] using hf (coeff n g)
   rw [← F.map_invariantDifferential f]
-  have h : ∃ g, F.invariantDifferential * g = 1 :=
-    ⟨_, F.invariantDifferential_mul_subst_pderiv⟩
-  obtain ⟨g, hg⟩ := h
-  refine isUnit_iff_exists_inv.mpr ⟨(PowerSeries.map f g).evalAt a, ?_⟩
-  rw [← (disc _).evalAt_mul (disc _) ha, ← map_mul, hg, map_one, evalAt_one]
+  exact isUnit_evalAt_map_of_isUnit hf
+    (isUnit_iff_exists_inv.mpr ⟨_, F.invariantDifferential_mul_subst_pderiv⟩) ha
 
-/-- Over a nontrivial complete normed commutative rational algebra, if the coefficient
-map lands in the closed unit ball, the Taylor order of the logarithm at any point
-of the open unit ball is one exactly when its value is zero. -/
+/-- For a coefficient map with bounded image in a nontrivial complete normed commutative
+rational algebra and a point of norm less than one, the Taylor order of the formal logarithm
+is one exactly when its totalized evaluation vanishes. -/
 @[simp]
 theorem order_taylor_log_eq_one_iff [Algebra ℚ A] [Nontrivial A] (ha : ‖a‖ < 1) :
     (taylor a (F.map f).log).order = 1 ↔ (F.map f).log.evalAt a = 0 := by
