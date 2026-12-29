@@ -28,7 +28,7 @@ numbers for `s = 1`. So one computation covers both parities of `m`.
 * Put `q = √(st)`, and let `sin (dα) = 0` with `sin α ≠ 0`. The intersection matrix has the
   eigenvector `w_i = q⁻ⁱ (cos iα + B sin iα)` for the eigenvalue `θ = s - 1 + 2 q cos α`, for a
   suitable constant `B`. Biggs's formula then gives the multiplicity of `θ`
-  (`SimpleGraph.IsDistanceRegular.count_adjSpectrum_of_polygonArray`):
+  (`SimpleGraph.IsDistanceRegular.count_adjSpectrum_of_intersectionB_eq_of_intersectionC_eq`):
   `2 n s t (t + 1) sin² α / (d (1 + st - 2 q cos α) (s + t + 2 q cos α))`.
 * The multiplicities for `α` and `π - α` are nonzero integers. Adding and subtracting the two
   equations shows that `sin² α` is rational, and that `q cos α` is rational when `s > 1`.
@@ -41,8 +41,8 @@ numbers for `s = 1`. So one computation covers both parities of `m`.
 
 ## Main results
 
-* `SimpleGraph.IsDistanceRegular.count_adjSpectrum_of_polygonArray`: the multiplicities of the
-  eigenvalues `s - 1 + 2 √(st) cos α` for the intersection numbers above.
+* `SimpleGraph.IsDistanceRegular.count_adjSpectrum_of_intersectionB_eq_of_intersectionC_eq`: the
+  multiplicities of the eigenvalues `s - 1 + 2 √(st) cos α` for the intersection numbers above.
 * `SimpleGraph.IsGeneralizedPolygon.mem_of_isRegularOfDegree`: a regular generalized `m`-gon of
   degree at least `3` has `m ∈ {2, 3, 4, 6}`.
 * `SimpleGraph.IsGeneralizedPolygon.feit_higman`: the **Feit–Higman theorem**.
@@ -75,7 +75,7 @@ namespace IsDistanceRegular
 
 variable {V : Type*} [Fintype V] {G : SimpleGraph V} [DecidableRel G.Adj]
 
-section PolygonArray
+section IntersectionNumbers
 
 variable (hG : G.IsDistanceRegular) {s t : ℕ} (hs : 0 < s) (ht : 0 < t) (hd : 2 ≤ G.diam)
   (hb0 : G.intersectionB 0 = s * (t + 1))
@@ -203,7 +203,7 @@ of diameter `d` with `b_0 = s (t + 1)`, `b_i = st` and `c_i = 1` for `0 < i < d`
 `c_d = t + 1`, such as the point graph of a generalized `2d`-gon of order `(s, t)`, or, with
 `s = 1`, a generalized `d`-gon of order `(t, t)`. If `sin (dα) = 0` and `sin α ≠ 0`, then
 `s - 1 + 2 √(st) cos α` is an adjacency eigenvalue of `G` with the multiplicity given here. -/
-theorem count_adjSpectrum_of_polygonArray [DecidableEq V] {α : ℝ}
+theorem count_adjSpectrum_of_intersectionB_eq_of_intersectionC_eq [DecidableEq V] {α : ℝ}
     (hα : sin (G.diam * α) = 0) (hα' : sin α ≠ 0) :
     (G.adjSpectrum.count (s - 1 + 2 * √(s * t) * cos α) : ℝ) =
       2 * Fintype.card V * (s * t * (t + 1)) * sin α ^ 2 /
@@ -248,7 +248,7 @@ private lemma exists_rat_denominator_eq (ht : 0 < t) {α : ℝ} (hα : sin (G.di
       r * sin α ^ 2 := by
   classical
   have := hG.connected.nonempty
-  have h := hG.count_adjSpectrum_of_polygonArray hb0 hb hc hcd hα hα'
+  have h := hG.count_adjSpectrum_of_intersectionB_eq_of_intersectionC_eq hb0 hb hc hcd hα hα'
   have hN := mul_denominator_eq (sq_sqrt (by positivity : (0 : ℝ) ≤ s * t)) α
   set P := (1 + s * t - 2 * √(s * t) * cos α) * (s + t + 2 * √(s * t) * cos α)
   have hP : P ≠ 0 := by
@@ -316,7 +316,7 @@ private lemma diam_mem (ht : 1 < t) : G.diam ∈ ({2, 3, 4, 6} : Finset ℕ) := 
   simp only [mem_insert, mem_singleton]
   rcases h with h | h | h | h | h <;> field_simp at h <;> norm_cast at h <;> omega
 
-end PolygonArray
+end IntersectionNumbers
 
 end IsDistanceRegular
 
