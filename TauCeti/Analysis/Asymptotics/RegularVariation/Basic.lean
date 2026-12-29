@@ -12,6 +12,7 @@ import Mathlib.MeasureTheory.Integral.Indicator
 import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import TauCeti.MeasureTheory.Function.MeasurableLogarithm
+import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
 /-!
 # Regularly varying functions
@@ -57,6 +58,8 @@ and Tauberian theorems.
   (Bingham–Goldie–Teugels, Theorem 1.5.2; Resnick, Proposition 2.4). In particular
   `U (t x) ≤ C U t` for all large `t` and all such `x`
   (`TauCeti.IsRegularlyVarying.exists_pos_eventually_forall_mem_Icc_le_mul`).
+* `TauCeti.IsRegularlyVarying.tendsto_comp_div_of_tendsto_div`: if `U` is measurable and regularly
+  varying, `f i → ∞` and `g i / f i → c > 0`, then `U (g i) / U (f i) → c ^ ρ`.
 * `TauCeti.IsRegularlyVarying.comp_of_tendsto_div`: if `U` is measurable and regularly varying and
   `g t / t → c > 0`, then `U ∘ g` is regularly varying with the same index. This applies to the
   integer parts `g t = ⌊t⌋₊` and `g t = ⌈t⌉₊`, with `c = 1`.
@@ -451,20 +454,29 @@ theorem IsRegularlyVarying.tendstoUniformlyOn {ρ : ℝ} {U : ℝ → ℝ} (hU :
     _ ≤ 2 * (ε / (2 * (|M| + 1))) * (|M| + 1) := by gcongr; exact min_le_right _ _
     _ = ε := by field_simp
 
+/-- **Ratios at comparable arguments.** If `U` is measurable and regularly varying with index
+`ρ`, `f i → ∞` and `g i / f i → c` along a filter for some `c > 0`, then
+`U (g i) / U (f i) → c ^ ρ`. -/
+theorem IsRegularlyVarying.tendsto_comp_div_of_tendsto_div {ρ : ℝ} {U : ℝ → ℝ}
+    (h : IsRegularlyVarying ρ U) (hU : Measurable U) {c : ℝ} (hc : 0 < c)
+    {ι : Type*} {l : Filter ι} {f g : ι → ℝ} (hf : Tendsto f l atTop)
+    (hgf : Tendsto (fun i ↦ g i / f i) l (𝓝 c)) :
+    Tendsto (fun i ↦ U (g i) / U (f i)) l (𝓝 (c ^ ρ)) := by
+  have hIcc : Set.Icc (c / 2) (2 * c) ∈ 𝓝 c := Icc_mem_nhds (half_lt_self hc) (by linarith)
+  refine (((h.tendstoUniformlyOn hU (half_pos hc) (b := 2 * c)).comp_tendsto hf).tendsto_comp
+    (Real.continuousAt_rpow_const c ρ (Or.inl hc.ne')).continuousWithinAt
+    (by rwa [nhdsWithin_eq_nhds.2 hIcc])).congr' ?_
+  filter_upwards [hf.eventually (eventually_gt_atTop (0 : ℝ))] with i hfi
+  simp only [Function.comp_apply, mul_div_cancel₀ (g i) hfi.ne']
+
 /-- **Composition with an asymptotically linear function.** If `U` is measurable and regularly
 varying with index `ρ`, and `g t / t → c` as `t → ∞` for some `c > 0`, then `t ↦ U (g t)` is
 regularly varying with index `ρ`. No measurability of `g` is needed. -/
 theorem IsRegularlyVarying.comp_of_tendsto_div {ρ c : ℝ} {U g : ℝ → ℝ}
     (h : IsRegularlyVarying ρ U) (hU : Measurable U) (hc : 0 < c)
-    (hg : Tendsto (fun t ↦ g t / t) atTop (𝓝 c)) : IsRegularlyVarying ρ fun t ↦ U (g t) := by
-  have hIcc : Set.Icc (c / 2) (2 * c) ∈ 𝓝 c := Icc_mem_nhds (half_lt_self hc) (by linarith)
-  have hcomp := (h.tendstoUniformlyOn hU (half_pos hc) (b := 2 * c)).tendsto_comp
-    (Real.continuousAt_rpow_const c ρ (Or.inl hc.ne')).continuousWithinAt
-    (by rwa [nhdsWithin_eq_nhds.2 hIcc])
-  refine h.of_tendsto_div (k := c ^ ρ) ?_ (Real.rpow_pos_of_pos hc ρ)
-  refine hcomp.congr' ?_
-  filter_upwards [eventually_gt_atTop (0 : ℝ)] with t ht
-  rw [mul_div_cancel₀ (g t) ht.ne']
+    (hg : Tendsto (fun t ↦ g t / t) atTop (𝓝 c)) : IsRegularlyVarying ρ fun t ↦ U (g t) :=
+  h.of_tendsto_div (h.tendsto_comp_div_of_tendsto_div hU hc tendsto_id hg)
+    (Real.rpow_pos_of_pos hc ρ)
 
 /-- A measurable regularly varying function is comparable to itself on bounded ratios: for
 `0 < a` there is `C > 0` such that eventually `U (t x) ≤ C U t` for all `x ∈ [a, b]`. -/

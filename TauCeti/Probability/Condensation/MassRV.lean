@@ -126,8 +126,7 @@ namespace MassRV
 
 /-- Regularly varying masses are eventually positive. -/
 theorem eventually_pos (h : MassRV μ θ L) : ∀ᶠ k : ℕ in atTop, 0 < μ.real {k} := by
-  filter_upwards [h.tendsto_div.eventually_ne one_ne_zero] with k hk
-  exact measureReal_nonneg.lt_of_ne' fun h0 ↦ hk (by simp [h0])
+  simpa using tendsto_natCast_atTop_atTop.eventually h.isRegularlyVarying.eventually_pos
 
 /-- The parameter `θ` of a regularly varying mass function is unique, whatever the slow factors. -/
 theorem unique (h : MassRV μ θ L) (h' : MassRV μ θ' L') : θ = θ' := by

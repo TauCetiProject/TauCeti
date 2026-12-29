@@ -130,14 +130,8 @@ private theorem IsRegularlyVarying.tendsto_div_of_natCeil_of_pos
     (h : IsRegularlyVarying ρ fun x ↦ a ⌈x⌉₊) {r : ℝ} (hr : 0 < r) {ι : Type*} {l : Filter ι}
     {m n : ι → ℕ} (hn : Tendsto n l atTop) (hmn : Tendsto (fun i ↦ (m i : ℝ) / n i) l (𝓝 r)) :
     Tendsto (fun i ↦ a (m i) / a (n i)) l (𝓝 (r ^ ρ)) := by
-  have hunif := h.tendstoUniformlyOn (measurable_from_nat.comp Nat.measurable_ceil) (half_pos hr)
-    (b := 2 * r)
-  have hr' : Set.Icc (r / 2) (2 * r) ∈ 𝓝 r := Icc_mem_nhds (half_lt_self hr) (by linarith)
-  refine ((hunif.comp_tendsto (tendsto_natCast_atTop_atTop.comp hn)).tendsto_comp
-    (Real.continuousAt_rpow_const r ρ (Or.inl hr.ne')).continuousWithinAt
-    (by rwa [nhdsWithin_eq_nhds.2 hr'])).congr' ?_
-  filter_upwards [hn.eventually_gt_atTop 0] with i hni
-  simp [mul_div_cancel₀ _ (Nat.cast_ne_zero.2 hni.ne' : (n i : ℝ) ≠ 0)]
+  simpa using h.tendsto_comp_div_of_tendsto_div (measurable_from_nat.comp Nat.measurable_ceil) hr
+    (tendsto_natCast_atTop_atTop.comp hn) hmn
 
 /-- **Potter's bounds for a regularly varying sequence.** If `a` is regularly varying with index
 `ρ`, then for `ε > 0` and `C > 1` there is `N ≥ 1` such that `a n > 0` for `n ≥ N` and
