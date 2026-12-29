@@ -14,7 +14,7 @@ Mathlib's `Denumerable ℤ` instance encodes integers via `Equiv.intEquivNat`, w
 `Equiv.intEquivNatSumNat : ℤ ≃ ℕ ⊕ ℕ` followed by `Equiv.natSumNatEquivNat : ℕ ⊕ ℕ ≃ ℕ`. The
 latter matches the standard encoding of `ℕ ⊕ ℕ` (`Sum.inl n ↦ 2 * n`, `Sum.inr n ↦ 2 * n + 1`),
 so `Equiv.intEquivNatSumNat` and its inverse preserve codes and are therefore primitive recursive.
-From this we obtain primitive-recursiveness of the constructors `Int.ofNat` and `Int.negSucc` and
+From this we obtain primitive-recursiveness of the cast `(↑) : ℕ → ℤ` and `Int.negSucc` and
 of the ring operations negation, addition, subtraction and multiplication on `ℤ`.
 -/
 
@@ -32,8 +32,8 @@ and `ℤ`. -/
 theorem intEquivNatSumNat_symm : Primrec Equiv.intEquivNatSumNat.symm :=
   encode_iff.1 <| Primrec.encode.of_eq fun s => by cases s <;> rfl
 
-/-- `Int.ofNat` is primitive recursive. -/
-theorem int_ofNat : Primrec Int.ofNat :=
+/-- The coercion `(↑) : ℕ → ℤ` is primitive recursive. -/
+theorem int_natCast : Primrec ((↑) : ℕ → ℤ) :=
   (intEquivNatSumNat_symm.comp sumInl).of_eq fun _ => rfl
 
 /-- `Int.negSucc` is primitive recursive. -/
@@ -46,7 +46,7 @@ theorem int_neg : Primrec (Neg.neg : ℤ → ℤ) := by
     (nat_casesOn snd (const 0) (int_negSucc.comp snd).to₂).to₂.of_eq fun _ m => by
       cases m <;> rfl
   have hneg : Primrec₂ fun (_ : ℤ) (m : ℕ) => (m + 1 : ℤ) :=
-    (int_ofNat.comp (succ.comp snd)).to₂
+    (int_natCast.comp (succ.comp snd)).to₂
   exact (sumCasesOn intEquivNatSumNat hpos hneg).of_eq fun z => by
     cases z with
     | ofNat m => cases m <;> rfl
@@ -55,7 +55,7 @@ theorem int_neg : Primrec (Neg.neg : ℤ → ℤ) := by
 /-- Subtracting two natural numbers in `ℤ` is primitive recursive. -/
 theorem int_subNatNat : Primrec₂ Int.subNatNat :=
   (ite (nat_le.comp snd fst)
-    (int_ofNat.comp (nat_sub.comp fst snd))
+    (int_natCast.comp (nat_sub.comp fst snd))
     (int_negSucc.comp (pred.comp (nat_sub.comp snd fst)))).to₂.of_eq fun m n => by
     unfold Int.subNatNat
     cases h : n - m with
@@ -69,9 +69,9 @@ theorem int_subNatNat : Primrec₂ Int.subNatNat :=
 /-- Addition on `ℤ` is primitive recursive. -/
 theorem int_add : Primrec₂ ((· + ·) : ℤ → ℤ → ℤ) := by
   have h1 : Primrec₂ fun (m : ℕ) (n : ℕ ⊕ ℕ) =>
-      Sum.elim (fun k => Int.ofNat (m + k)) (fun k => Int.subNatNat m (k + 1)) n :=
+      Sum.elim (fun k => ((m + k : ℕ) : ℤ)) (fun k => Int.subNatNat m (k + 1)) n :=
     sumCasesOn snd
-      (int_ofNat.comp (nat_add.comp (fst.comp fst) snd)).to₂
+      (int_natCast.comp (nat_add.comp (fst.comp fst) snd)).to₂
       (int_subNatNat.comp (fst.comp fst) (succ.comp snd)).to₂
   have h2 : Primrec₂ fun (m : ℕ) (n : ℕ ⊕ ℕ) =>
       Sum.elim (fun k => Int.subNatNat k (m + 1)) (fun k => Int.negSucc (m + k + 1)) n :=
@@ -94,15 +94,15 @@ theorem int_sub : Primrec₂ ((· - ·) : ℤ → ℤ → ℤ) :=
 /-- Multiplication on `ℤ` is primitive recursive. -/
 theorem int_mul : Primrec₂ ((· * ·) : ℤ → ℤ → ℤ) := by
   have hpos : Primrec₂ fun (m : ℕ) (n : ℕ ⊕ ℕ) =>
-      Sum.elim (fun k => Int.ofNat (m * k)) (fun k => -(Int.ofNat (m * (k + 1)))) n :=
+      Sum.elim (fun k => ((m * k : ℕ) : ℤ)) (fun k => -(((m * (k + 1) : ℕ) : ℤ))) n :=
     sumCasesOn snd
-      (int_ofNat.comp (nat_mul.comp (fst.comp fst) snd)).to₂
-      (int_neg.comp (int_ofNat.comp (nat_mul.comp (fst.comp fst) (succ.comp snd)))).to₂
+      (int_natCast.comp (nat_mul.comp (fst.comp fst) snd)).to₂
+      (int_neg.comp (int_natCast.comp (nat_mul.comp (fst.comp fst) (succ.comp snd)))).to₂
   have hneg : Primrec₂ fun (m : ℕ) (n : ℕ ⊕ ℕ) =>
-      Sum.elim (fun k => -(Int.ofNat ((m + 1) * k))) (fun k => Int.ofNat ((m + 1) * (k + 1))) n :=
+      Sum.elim (fun k => -((((m + 1) * k : ℕ) : ℤ))) (fun k => (((m + 1) * (k + 1) : ℕ) : ℤ)) n :=
     sumCasesOn snd
-      (int_neg.comp (int_ofNat.comp (nat_mul.comp (succ.comp (fst.comp fst)) snd))).to₂
-      (int_ofNat.comp (nat_mul.comp (succ.comp (fst.comp fst)) (succ.comp snd))).to₂
+      (int_neg.comp (int_natCast.comp (nat_mul.comp (succ.comp (fst.comp fst)) snd))).to₂
+      (int_natCast.comp (nat_mul.comp (succ.comp (fst.comp fst)) (succ.comp snd))).to₂
   have h : Primrec₂ fun (a b : ℕ ⊕ ℕ) =>
       Equiv.intEquivNatSumNat.symm a * Equiv.intEquivNatSumNat.symm b :=
     (sumCasesOn fst

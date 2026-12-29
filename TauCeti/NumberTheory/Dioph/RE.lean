@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.Dioph.Coding
 public import TauCeti.NumberTheory.Dioph.NormalForm
 import Mathlib.Data.List.GetD
 import TauCeti.Computability.RE
+import TauCeti.Data.List.OfFn
 
 /-!
 # Diophantine sets are recursively enumerable
@@ -36,11 +37,15 @@ finite systems of polynomial equations with integer witnesses.
 * `TauCeti.primrecPred_polyExpr_eval_nat_eq_zero`,
   `TauCeti.primrecPred_polyExpr_eval_int_eq_zero`: zero-witness evaluation is primitive recursive.
 * `TauCeti.rePred_exists_polyExpr_eval_nat_eq_zero`: uniform witness search over `ℕ`.
-* `MvPolynomial.rePred_exists_eval_nat_eq_zero`: existence of a natural root of an integer
-  polynomial is recursively enumerable.
+* `MvPolynomial.rePred_exists_eval_nat_eq_zero`: for a fixed integer polynomial `p`, the set of
+  natural tuples `x` such that `p (x, y) = 0` has a natural solution `y` is recursively
+  enumerable.
 * `Dioph.rePred`: every Diophantine set `S : Set (Fin n → ℕ)` is recursively enumerable.
-* `TauCeti.rePred_exists_forall_mem_polyExpr_eval_int_eq_zero`,
-  `TauCeti.rePred_exists_mvPolynomial_int_eq_zero`: uniform finite-system witness search over `ℤ`.
+* `TauCeti.rePred_exists_forall_mem_polyExpr_eval_int_eq_zero`: uniform finite-system witness
+  search over `ℤ`.
+* `TauCeti.rePred_exists_forall_mvPolynomial_eval_int_eq_zero`: for a fixed finite system of
+  integer polynomials, the set of integer tuples `x` admitting an integer solution `y` is
+  recursively enumerable.
 
 ## References
 
@@ -56,14 +61,14 @@ namespace TauCeti
 tuple is primitive recursive. -/
 theorem primrecPred_polyExpr_eval_nat_eq_zero (n : ℕ) :
     PrimrecPred fun p : PolyExpr (Fin n) × (Fin n → ℕ) => p.1.eval (Nat.cast ∘ p.2) = 0 :=
-  Primrec.eq.comp ((PolyExpr.primrec_eval_fin_nat n).comp Primrec.snd Primrec.fst)
+  Primrec.eq.comp ((PolyExpr.primrec₂_eval_fin_nat n).comp Primrec.snd Primrec.fst)
     (Primrec.const 0)
 
 /-- In the zero-witness case over `ℤ`, testing whether a coded polynomial vanishes at an input
 tuple is primitive recursive. -/
 theorem primrecPred_polyExpr_eval_int_eq_zero (n : ℕ) :
     PrimrecPred fun p : PolyExpr (Fin n) × (Fin n → ℤ) => p.1.eval p.2 = 0 :=
-  Primrec.eq.comp ((PolyExpr.primrec_eval_fin n).comp Primrec.snd Primrec.fst)
+  Primrec.eq.comp ((PolyExpr.primrec₂_eval_fin n).comp Primrec.snd Primrec.fst)
     (Primrec.const 0)
 
 private theorem eval_sum_elim_natCast_list {n : ℕ} (e : PolyExpr (Fin n ⊕ ℕ))
@@ -74,35 +79,6 @@ private theorem eval_sum_elim_natCast_list {n : ℕ} (e : PolyExpr (Fin n ⊕ �
   ext (i | j)
   · rfl
   · simpa using List.getD_map l 0 (Nat.cast : ℕ → ℤ)
-
-private theorem getD_ofFn {A : Type*} {m : ℕ} (y : Fin m → A) (d : A) (j : ℕ) :
-    (List.ofFn y).getD j d = if h : j < m then y ⟨j, h⟩ else d := by
-  simp only [List.getD_eq_getElem?_getD, List.getElem?_ofFn]
-  split_ifs <;> rfl
-
-private theorem exists_list_length_eq_iff {A : Type*} (m : ℕ) (d : A)
-    (P : (ℕ → A) → Prop) :
-    (∃ l : List A, l.length = m ∧ P (fun j => l.getD j d)) ↔
-      ∃ y : Fin m → A, P (fun j => if h : j < m then y ⟨j, h⟩ else d) := by
-  rw [List.exists_iff_exists_tuple]
-  constructor
-  · rintro ⟨k, y, hk, hP⟩
-    rw [List.length_ofFn] at hk
-    subst hk
-    exact ⟨y, by simpa only [getD_ofFn] using hP⟩
-  · rintro ⟨y, hP⟩
-    exact ⟨m, y, List.length_ofFn, by simpa only [getD_ofFn] using hP⟩
-
-private theorem rePred_exists_fin_zeroExtend {ι A : Type*} [Primcodable ι] [Primcodable A]
-    [Zero A] {arity : ι → ℕ} (harity : Primrec arity)
-    {P : ι → (ℕ → A) → Prop}
-    (hP : PrimrecPred fun q : ι × List A => P q.1 fun j => q.2.getD j 0) :
-    REPred fun a : ι =>
-      ∃ y : Fin (arity a) → A, P a fun j => if h : j < arity a then y ⟨j, h⟩ else 0 := by
-  have hlen : PrimrecPred fun q : ι × List A => q.2.length = arity q.1 :=
-    Primrec.eq.comp (Primrec.list_length.comp Primrec.snd) (harity.comp Primrec.fst)
-  exact (REPred.exists (β := List A) (hlen.and hP).computablePred.to_re).of_eq fun a =>
-    exists_list_length_eq_iff (arity a) 0 (P a)
 
 /-- **Uniform witness search over `ℕ`.** Given a polynomial expression `e` in `n` free variables
 and natural-number witness variables, a witness arity `m`, and an input tuple `x : Fin n → ℕ`, the
@@ -117,20 +93,19 @@ theorem rePred_exists_polyExpr_eval_nat_eq_zero (n : ℕ) :
   have hcast : Primrec fun q : ((PolyExpr (Fin n ⊕ ℕ) × ℕ) × (Fin n → ℕ)) × List ℕ =>
       (fun i : Fin n => (q.1.2 i : ℤ), q.2.map (Nat.cast : ℕ → ℤ)) :=
     Primrec.pair
-      (Primrec.fin_curry.2 (Primrec.int_ofNat.comp
+      (Primrec.fin_curry.2 (Primrec.int_natCast.comp
         (Primrec.fin_app.comp (Primrec.snd.comp (Primrec.fst.comp Primrec.fst)) Primrec.snd)))
-      (Primrec.list_map Primrec.snd (Primrec.int_ofNat.comp Primrec.snd).to₂)
+      (Primrec.list_map Primrec.snd (Primrec.int_natCast.comp Primrec.snd).to₂)
   have heval : PrimrecPred fun q : ((PolyExpr (Fin n ⊕ ℕ) × ℕ) × (Fin n → ℕ)) × List ℕ =>
       q.1.1.1.eval (Sum.elim (fun i => (q.1.2 i : ℤ))
         fun j => (q.2.map (Nat.cast : ℕ → ℤ)).getD j 0) = 0 :=
     Primrec.eq.comp
-      ((PolyExpr.primrec_eval_sum_fin_list n).comp hcast
+      ((PolyExpr.primrec₂_eval_sum_fin_list n).comp hcast
         (Primrec.fst.comp (Primrec.fst.comp Primrec.fst)))
       (Primrec.const 0)
-  exact rePred_exists_fin_zeroExtend
-    (P := fun p w => p.1.1.eval (Nat.cast ∘ Sum.elim p.2 w) = 0)
-    (Primrec.snd.comp Primrec.fst)
-    (heval.of_eq fun q => by rw [eval_sum_elim_natCast_list])
+  exact (REPred.exists_ofFn (Primrec.snd.comp Primrec.fst).to_comp
+    (heval.of_eq fun q => by rw [eval_sum_elim_natCast_list]).computablePred.to_re).of_eq fun p =>
+      exists_congr fun y => by simp only [List.getD_ofFn]
 
 /-- For any integer polynomial `p` in `n` free variables and `m` witness variables, the set of
 natural tuples `x` for which `p (x, y) = 0` has a natural solution `y` is recursively
@@ -172,19 +147,19 @@ theorem rePred_exists_forall_mem_polyExpr_eval_int_eq_zero (n : ℕ) :
       (q : ((List (PolyExpr (Fin n ⊕ ℕ)) × ℕ) × (Fin n → ℤ)) × List ℤ) =>
       e.eval (Sum.elim q.1.2 fun j => q.2.getD j 0) = 0 :=
     Primrec.eq.comp
-      ((PolyExpr.primrec_eval_sum_fin_list n).comp (henv.comp Primrec.snd) Primrec.fst)
+      ((PolyExpr.primrec₂_eval_sum_fin_list n).comp (henv.comp Primrec.snd) Primrec.fst)
       (Primrec.const 0)
   have hall : PrimrecPred fun q : ((List (PolyExpr (Fin n ⊕ ℕ)) × ℕ) × (Fin n → ℤ)) × List ℤ =>
       ∀ e ∈ q.1.1.1, e.eval (Sum.elim q.1.2 fun j => q.2.getD j 0) = 0 :=
     heq.forall_mem_list.comp (Primrec.fst.comp (Primrec.fst.comp Primrec.fst)) Primrec.id
-  exact rePred_exists_fin_zeroExtend
-    (P := fun p w => ∀ e ∈ p.1.1, PolyExpr.eval (Sum.elim p.2 w) e = 0)
-    (Primrec.snd.comp Primrec.fst) hall
+  exact (REPred.exists_ofFn (Primrec.snd.comp Primrec.fst).to_comp
+    hall.computablePred.to_re).of_eq fun p =>
+      exists_congr fun y => by simp only [List.getD_ofFn]
 
 /-- For any finite system of integer polynomials in `n` free variables and `m` witness variables,
 the set of integer tuples `x` for which the system has an integer solution `y` is recursively
 enumerable. -/
-theorem rePred_exists_mvPolynomial_int_eq_zero {n m r : ℕ}
+theorem rePred_exists_forall_mvPolynomial_eval_int_eq_zero {n m r : ℕ}
     (p : Fin r → MvPolynomial (Fin n ⊕ Fin m) ℤ) :
     REPred fun x : Fin n → ℤ =>
       ∃ y : Fin m → ℤ, ∀ j : Fin r, MvPolynomial.eval (Sum.elim x y) (p j) = 0 := by

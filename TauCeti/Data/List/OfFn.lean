@@ -47,6 +47,10 @@ A list `w` is the word `ω 0, …, ω (w.length - 1)` of a sequence `ω` exactly
 the word `ω 0, …, ω (n - 1)` for any `n ≥ w.length`
 (`List.ofFn_eq_iff_prefix_ofFn`). In particular the words of the first `m` and of the first `n ≥ m`
 terms of `ω` are comparable (`List.ofFn_prefix_ofFn`).
+
+Reading `List.ofFn y` with a default (`List.getD_ofFn`) returns `y j` in bounds and the default
+otherwise, and existential quantification over lists of length `m` is equivalent to existential
+quantification over tuples `Fin m → α` (`List.exists_length_eq_iff`).
 -/
 
 public section
@@ -272,5 +276,25 @@ theorem eraseIdx_ofFn {α : Type*} {n : ℕ} (f : Fin (n + 1) → α) (i : Fin (
   rw [getElem_eraseIdx]
   simp only [List.getElem_ofFn, Fin.succAbove, Fin.lt_def]
   split_ifs <;> simp_all
+
+/-- Reading `List.ofFn y` at index `j` with default `d` returns `y ⟨j, h⟩` when `j < m` and `d`
+otherwise. -/
+theorem getD_ofFn {m : ℕ} (y : Fin m → α) (d : α) (j : ℕ) :
+    (ofFn y).getD j d = if h : j < m then y ⟨j, h⟩ else d := by
+  simp only [getD_eq_getElem?_getD, List.getElem?_ofFn]
+  split_ifs <;> rfl
+
+/-- Existential quantification over lists of length `m` is equivalent to existential quantification
+over tuples `Fin m → α`. -/
+theorem exists_length_eq_iff {m : ℕ} {P : List α → Prop} :
+    (∃ l : List α, l.length = m ∧ P l) ↔ ∃ f : Fin m → α, P (ofFn f) := by
+  rw [exists_iff_exists_tuple]
+  constructor
+  · rintro ⟨k, f, hm, hP⟩
+    rw [length_ofFn] at hm
+    subst hm
+    exact ⟨f, hP⟩
+  · rintro ⟨f, hP⟩
+    exact ⟨m, f, length_ofFn, hP⟩
 
 end List

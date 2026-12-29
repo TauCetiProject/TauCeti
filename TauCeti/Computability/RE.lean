@@ -7,9 +7,11 @@ module
 
 public import Mathlib.Computability.RE
 public import TauCeti.Data.Nat.Pairing
+import Mathlib.Computability.Primrec.List
 import TauCeti.Computability.Enumeration.Domain
 import TauCeti.Computability.Primrec.FiniteSet
 import TauCeti.Computability.Primrec.Pairing
+import TauCeti.Data.List.OfFn
 
 /-!
 # Closure properties of computable and c.e. predicates
@@ -26,8 +28,9 @@ computable pieces:
 * `ComputablePred.rePred_exists`: an unbounded existential quantifier over a computable predicate
   is c.e., by unbounded search;
 * `REPred.and`, `REPred.or`, `REPred.forall_mem_finset`, `REPred.exists_mem_finset`,
-  `REPred.exists`: closure of c.e. predicates under binary and finite conjunction/disjunction and
-  existential quantification over any primitive-codable type;
+  `REPred.exists`, `REPred.exists_ofFn`: closure of c.e. predicates under binary and finite
+  conjunction/disjunction and existential quantification over any primitive-codable type or
+  computable-arity finite tuple;
 * `REPred.exists_partrec_choice`: a c.e. relation is uniformized by a partial computable function;
 * `Partrec.rePred_mem_graph`, `Partrec.rePred_mem_ran`, `Partrec.rePred_mem_image`,
   `Partrec.rePred_mem_preimage`, `Computable.rePred_mem_range`, `Computable.rePred_mem_image`:
@@ -182,6 +185,17 @@ protected theorem «exists» {β : Type*} [Primcodable β] {r : α × β → Pro
     REPred fun x => ∃ y : β, r (x, y) := by
   obtain ⟨f, hf, hdom, -⟩ := hr.exists_partrec_choice
   exact hf.dom_re.of_eq hdom
+
+/-- C.e. predicates are closed under existential quantification over finite tuples
+`Fin (n x) → β` of computable arity `n x`, represented as `List.ofFn y`. -/
+theorem exists_ofFn {β : Type*} [Primcodable β] {n : α → ℕ} (hn : Computable n)
+    {r : α × List β → Prop} (hr : REPred r) :
+    REPred fun x => ∃ y : Fin (n x) → β, r (x, List.ofFn y) := by
+  have hlen : REPred fun q : α × List β => q.2.length = n q.1 :=
+    (Primrec.eq (α := ℕ)).computablePred.to_re.comp
+      ((Primrec.list_length.to_comp.comp Computable.snd).pair (hn.comp Computable.fst))
+  exact (REPred.exists (hlen.and hr)).of_eq fun x =>
+    List.exists_length_eq_iff (m := n x) (P := fun l => r (x, l))
 
 end REPred
 

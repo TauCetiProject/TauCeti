@@ -180,8 +180,9 @@ theorem list_lex {α : Type*} [Primcodable α] {r : α → α → Prop} (hr : Pr
   have h2 := (hpref.and hcmp).primrecRel.exists_mem_list.comp
     (Primrec.list_range.comp (Primrec.list_length.comp .fst)) Primrec.id
   refine (h1.or h2).primrecRel.of_eq fun l₁ l₂ => ?_
-  change _ ↔ l₁ < l₂
-  rw [List.lt_iff_exists]
+  -- Under the local `LT α := ⟨r⟩` instance, `· < ·` on `α` is `r`.
+  have hlex : List.Lex r l₁ l₂ ↔ l₁ < l₂ := (List.lt_iff_lex_lt l₁ l₂).symm
+  rw [hlex, List.lt_iff_exists]
   refine or_congr_right ⟨?_, ?_⟩
   · rintro ⟨i, hi, htake, hlt'⟩
     simp only [id_eq, List.mem_range, Option.bind_eq_some_iff, Option.map_eq_some_iff,
