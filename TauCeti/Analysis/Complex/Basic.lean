@@ -623,6 +623,11 @@ theorem tendsto_ofReal_nhdsGT_nhdsNE (a : ℝ) :
   continuous_ofReal.continuousWithinAt.tendsto_nhdsWithin
     fun x hx ↦ by simpa using hx.ne'
 
+/-- The coercion `ℝ → ℂ` tends to `0` as its argument tends to `0` from above. -/
+theorem tendsto_ofReal_nhdsGT_zero :
+    Filter.Tendsto (fun x : ℝ ↦ (x : ℂ)) (nhdsWithin 0 (Set.Ioi 0)) (nhds 0) :=
+  (continuous_ofReal.tendsto' 0 0 ofReal_zero).mono_left nhdsWithin_le_nhds
+
 /-- The square of `1 + i`. -/
 theorem one_add_I_sq : (1 + I) ^ 2 = 2 * I := by
   linear_combination I_sq

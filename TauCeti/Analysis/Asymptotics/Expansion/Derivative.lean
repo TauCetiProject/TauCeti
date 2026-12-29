@@ -10,6 +10,8 @@ public import TauCeti.Analysis.Asymptotics.Expansion.Basic
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import TauCeti.Analysis.SpecialFunctions.Pow.Deriv
+import TauCeti.Analysis.SpecialFunctions.Pow.NhdsZero
+import TauCeti.Topology.Algebra.Order.Field
 
 /-!
 # Differentiating an expansion in complex powers
@@ -45,12 +47,7 @@ theorem eq_zero_of_tendsto_smul_deriv {E : Type*} [NormedAddCommGroup E] [Normed
     {k k' : ℝ → E} {L e : E} (hd : ∀ᶠ v in 𝓝[>] (0 : ℝ), HasDerivAt k (k' v) v)
     (hk : Tendsto k (𝓝[>] 0) (𝓝 L)) (hk' : Tendsto (fun v => v • k' v) (𝓝[>] 0) (𝓝 e)) :
     e = 0 := by
-  have hdbl : Tendsto (fun v : ℝ => 2 * v) (𝓝[>] 0) (𝓝[>] 0) := by
-    refine tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩
-    · exact ((continuous_const.mul continuous_id).tendsto' 0 0 (mul_zero 2)).mono_left
-        nhdsWithin_le_nhds
-    · filter_upwards [self_mem_nhdsWithin] with v hv
-      exact mul_pos two_pos hv
+  have hdbl := TauCeti.tendsto_const_mul_nhdsGT_zero (two_pos : (0 : ℝ) < 2)
   -- `k(2v) - k(v) - (log 2) e` tends to `-(log 2) e`, because `k` converges.
   have h₁ : Tendsto (fun v => k (2 * v) - k v - Real.log 2 • e) (𝓝[>] 0)
       (𝓝 (L - L - Real.log 2 • e)) := ((hk.comp hdbl).sub hk).sub tendsto_const_nhds
@@ -96,27 +93,6 @@ theorem eq_zero_of_tendsto_smul_deriv {E : Type*} [NormedAddCommGroup E] [Normed
   exact (smul_eq_zero.1 h).resolve_left (Real.log_pos one_lt_two).ne'
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
-
-/-- If `f(v) = O(v^w)` as `v → 0+` and `Re z + Re w > 0`, then `v^z f(v) → 0`. -/
-private theorem tendsto_cpow_smul_of_isBigO {f : ℝ → E} {z w : ℂ}
-    (hf : f =O[𝓝[>] 0] fun v : ℝ => (v : ℂ) ^ w) (h : 0 < z.re + w.re) :
-    Tendsto (fun v : ℝ => (v : ℂ) ^ z • f v) (𝓝[>] 0) (𝓝 0) := by
-  have h1 : (fun v : ℝ => (v : ℂ) ^ z • f v) =O[𝓝[>] 0] fun v => v ^ (z.re + w.re) := by
-    obtain ⟨C, hC⟩ := hf.bound
-    refine IsBigO.of_bound C ?_
-    filter_upwards [hC, self_mem_nhdsWithin] with v hv hv0
-    replace hv0 : 0 < v := hv0
-    rw [Complex.norm_cpow_eq_rpow_re_of_pos hv0] at hv
-    rw [norm_smul, Complex.norm_cpow_eq_rpow_re_of_pos hv0,
-      Real.norm_of_nonneg (Real.rpow_nonneg hv0.le _), Real.rpow_add hv0]
-    calc v ^ z.re * ‖f v‖ ≤ v ^ z.re * (C * v ^ w.re) :=
-          mul_le_mul_of_nonneg_left hv (Real.rpow_nonneg hv0.le _)
-      _ = C * (v ^ z.re * v ^ w.re) := by ring
-  refine h1.trans_tendsto ?_
-  have h2 : Tendsto (fun v : ℝ => v ^ (z.re + w.re)) (𝓝 0) (𝓝 ((0 : ℝ) ^ (z.re + w.re))) :=
-    (Real.continuousAt_rpow_const 0 _ (Or.inr h.le)).tendsto
-  rw [Real.zero_rpow h.ne'] at h2
-  exact h2.mono_left nhdsWithin_le_nhds
 
 /-- The derivative of `v^{-b} r(v)`, multiplied by `v`, if `r′(v) = r' + v^{b-1} e`. -/
 private theorem smul_deriv_cpow_neg_smul {v : ℝ} (hv : 0 < v) (b : ℂ) (r r' e : E) :

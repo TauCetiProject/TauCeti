@@ -11,6 +11,7 @@ import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
+import TauCeti.Analysis.Calculus.IteratedDeriv.Basic
 
 /-!
 # Derivatives of iterated derivatives within a set
@@ -33,6 +34,8 @@ continuous `𝕜`-linear map vanishing on `f (z₀ + t • d)` for `t ∈ I` van
 
 * `ContDiffWithinAt.hasDerivAt_iteratedDerivWithin`: the pointwise statement.
 * `ContDiffOn.hasDerivAt_iteratedDerivWithin`: the same, from smoothness on all of `s`.
+* `ContDiffOn.hasDerivAt_iteratedDeriv_of_isOpen`: the same for the ordinary iterated derivatives of
+  a function smooth on an open set.
 * `ContDiffOn.iteratedDerivWithin_eq_of_isOpen`: for a function smooth on an open set `s`, the
   iterated derivatives within any uniquely differentiable set `t` agree with those within `s` on
   `s ∩ t`.
@@ -112,6 +115,14 @@ theorem ContDiffOn.hasDerivAt_iteratedDerivWithin (hg : ContDiffOn 𝕜 n g s) (
     HasDerivAt (iteratedDerivWithin k g s) (iteratedDerivWithin (k + 1) g s x) x :=
   (hg x (mem_of_mem_nhds hx)).hasDerivAt_iteratedDerivWithin hk hx
 
+/-- If `g` is `C^n` on an open set `s`, then for `k < n` the `k`-th iterated derivative of `g` has
+derivative at `x ∈ s` equal to the `(k+1)`-th iterated derivative. -/
+theorem ContDiffOn.hasDerivAt_iteratedDeriv_of_isOpen (hg : ContDiffOn 𝕜 n g s) (hk : k < n)
+    (hs : IsOpen s) (hx : x ∈ s) :
+    HasDerivAt (iteratedDeriv k g) (iteratedDeriv (k + 1) g x) x := by
+  rw [iteratedDeriv_succ]
+  exact ((hg.differentiableOn_iteratedDeriv hk hs).differentiableAt (hs.mem_nhds hx)).hasDerivAt
+
 /-- If `g` is `C^n` on an open set `s` and `k ≤ n`, then at a point `x ∈ s` the `k`-th iterated
 derivative within any uniquely differentiable set `t ∋ x` agrees with that within `s`: both are the
 ordinary `k`-th derivative at `x`. -/
@@ -133,15 +144,9 @@ theorem UniqueDiffOn.iteratedDeriv_eq_of_eqOn {f : 𝕜 → E} (hs : UniqueDiffO
 `k`-th iterated derivative of `G 0` within `s`. -/
 theorem IsOpen.eqOn_iteratedDerivWithin_of_hasDerivAt {G : ℕ → 𝕜 → E} (hs : IsOpen s)
     (hG : ∀ k, ∀ x ∈ s, HasDerivAt (G k) (G (k + 1) x) x) (k : ℕ) :
-    EqOn (iteratedDerivWithin k (G 0) s) (G k) s := by
-  induction k with
-  | zero =>
-    intro x _
-    rw [iteratedDerivWithin_zero]
-  | succ k ih =>
-    intro x hx
-    rw [iteratedDerivWithin_succ, derivWithin_congr ih (ih hx)]
-    exact (hG k x hx).hasDerivWithinAt.derivWithin (hs.uniqueDiffWithinAt hx)
+    EqOn (iteratedDerivWithin k (G 0) s) (G k) s := fun _ hx =>
+  (iteratedDerivWithin_of_isOpen hs hx).trans
+    (TauCeti.iteratedDeriv_eqOn_of_derivative_tower hs (fun j _ => hG j) hx)
 
 /-- If `G (k + 1)` is the derivative of `G k` on an open set `s` for every `k`, then `G 0` is `C^∞`
 on `s`. -/

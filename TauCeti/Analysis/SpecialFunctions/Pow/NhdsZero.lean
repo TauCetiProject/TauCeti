@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Asymptotics.AsymptoticEquivalent
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 
 /-!
@@ -17,6 +18,7 @@ This file compares powers of quantities that tend to zero.
 * In a normed group, `‖x‖ ^ b = o(‖x‖ ^ a)` as `x → 0` whenever `a < b` and `b ≠ 0`.
 * Principal complex powers preserve asymptotic equivalence, provided that the limiting function
   takes its values in the closed right half-plane, off the open negative real axis.
+* If `f(v) = O(v ^ w)` as `v → 0⁺` and `Re z + Re w > 0`, then `v ^ z f(v) → 0`.
 * As `t → 0` in `ℝ`, `1 - exp (i t)` is equivalent to `-i t`, whose principal real powers are
   `(-i t) ^ a = t ^ a exp (-i π a / 2)` for `t ≥ 0`.
 
@@ -28,6 +30,7 @@ of `-i t`.
 
 * `TauCeti.isLittleO_norm_rpow_norm_rpow_nhds_zero`: comparison of powers of the norm at `0`.
 * `Asymptotics.IsEquivalent.cpow_const`: complex powers of equivalent functions are equivalent.
+* `Asymptotics.tendsto_cpow_smul_of_isBigO`: a complex power times a function of power growth.
 * `TauCeti.isEquivalent_one_sub_exp_ofReal_mul_I`: `1 - exp (i t) ∼ -i t`.
 * `Complex.neg_ofReal_mul_I_cpow`: the principal powers of `-i t`, for `t ≥ 0`.
 * `Complex.norm_neg_ofReal_mul_I_cpow`: their modulus `|t| ^ a`, for all real `t`.
@@ -53,6 +56,17 @@ theorem Asymptotics.IsEquivalent.cpow_const {ι : Type*} {l : Filter ι} {f g : 
     have h1 := abs_le.1 (abs_arg_le_pi_div_two_iff.2 hgx)
     have h2 := abs_lt.1 (abs_arg_lt_pi_div_two_iff.2 (.inl hux))
     rw [hx, Pi.mul_apply, Pi.mul_apply, mul_cpow ⟨by linarith, by linarith⟩]
+
+/-- If `f(v) = O(v ^ w)` as `v → 0⁺` and `Re z + Re w > 0`, then `v ^ z f(v) → 0`. -/
+theorem Asymptotics.tendsto_cpow_smul_of_isBigO {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℂ E] {f : ℝ → E} {z w : ℂ} (hf : f =O[𝓝[>] 0] fun v : ℝ ↦ (v : ℂ) ^ w)
+    (h : 0 < z.re + w.re) : Tendsto (fun v : ℝ ↦ (v : ℂ) ^ z • f v) (𝓝[>] 0) (𝓝 0) := by
+  have hpos : ∀ᶠ v in 𝓝[>] (0 : ℝ), 0 < v := self_mem_nhdsWithin
+  refine (((TauCeti.isTheta_ofReal_cpow_rpow hpos z).isBigO.smul
+    (hf.trans_ofReal_cpow_rpow hpos rfl)).congr' .rfl ?_).trans_tendsto
+      (TauCeti.tendsto_rpow_nhdsGT_zero h)
+  filter_upwards [hpos] with v hv
+  exact (Real.rpow_add hv _ _).symm
 
 namespace Complex
 

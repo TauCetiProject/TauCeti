@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Asymptotics.LaplaceMethod.Coefficients
 import TauCeti.Analysis.Asymptotics.Expansion.ComplexPowerLog
 import TauCeti.Analysis.Asymptotics.Expansion.PowerSeries
 import TauCeti.Analysis.Calculus.Deriv.MeanValue
+import TauCeti.Analysis.Complex.Basic
 import TauCeti.RingTheory.PowerSeries.Derivative
 import TauCeti.RingTheory.PowerSeries.Lagrange.Burmann
 import TauCeti.Topology.Algebra.Order.Group
@@ -62,10 +63,6 @@ open scoped Topology
 
 namespace Asymptotics
 
-/-- The coercion `ℝ → ℂ` tends to `0` as `u → 0+`. -/
-private lemma tendsto_ofReal_nhdsGT_zero : Tendsto (fun u : ℝ => (u : ℂ)) (𝓝[>] 0) (𝓝 0) :=
-  (Complex.continuous_ofReal.tendsto' 0 0 Complex.ofReal_zero).mono_left nhdsWithin_le_nhds
-
 /-- Near the endpoint, the phase of Laplace's method is continuous and increasing: if
 `p(t) - p(a) ∼ ∑ pₛ (t - a) ^ (s + μ)` and `p′(t) ∼ ∑ (s + μ) pₛ (t - a) ^ (s + μ - 1)` as
 `t → a+` with `p₀ > 0`, and `p′` is the derivative of `p` on `(a, a + ε)`, then there is
@@ -82,7 +79,7 @@ private lemma exists_continuousOn_Icc_and_deriv_pos {p p' : ℝ → ℝ} {a ε �
   have hD := hasAsymptoticExpansion_div_rpow (g := p') (κ := μ - 1)
     (c := fun s => ((s : ℝ) + μ) * pc s) fun N => by simpa only [add_sub_assoc] using hp' N
   have hlim := (Complex.continuous_re.tendsto _).comp
-    (hD.tendsto_constantCoeff tendsto_ofReal_nhdsGT_zero)
+    (hD.tendsto_constantCoeff Complex.tendsto_ofReal_nhdsGT_zero)
   simp only [Function.comp_def, Complex.ofReal_re, constantCoeff_mk, CharP.cast_eq_zero,
     zero_add] at hlim
   obtain ⟨δ, hδ, hδs⟩ := mem_nhdsGT_iff_exists_Ioo_subset.1
@@ -124,7 +121,7 @@ private lemma exists_hasAsymptoticExpansion_inverse {Pr y : ℝ → ℝ} {μ p�
   set ℓ : ℂ := (Real.log p₀ : ℂ)
   have hPℓ : constantCoeff P = Complex.exp ℓ := hP.trans (Complex.exp_ofReal_log hp₀).symm
   have hlog : Complex.log (constantCoeff P) = ℓ := by rw [hP, ← Complex.ofReal_log hp₀.le]
-  have hw0 := tendsto_ofReal_nhdsGT_zero
+  have hw0 := Complex.tendsto_ofReal_nhdsGT_zero
   have hPos : ∀ᶠ u in 𝓝[>] (0 : ℝ), 0 < Pr u := by
     have h := (Complex.continuous_re.tendsto _).comp (hPr.tendsto_constantCoeff hw0)
     simp only [Function.comp_def, Complex.ofReal_re, hP] at h
@@ -203,7 +200,7 @@ private lemma hasAsymptoticExpansion_amplitude_of_inverse {Pr Dr y : ℝ → ℝ
       fun v => (y v : ℂ) ^ (lam - μ) * Qc (y v) / Dr (y v) := by
   have hPℓ : constantCoeff P = Complex.exp (Real.log p₀ : ℂ) :=
     hP.trans (Complex.exp_ofReal_log hp₀).symm
-  have hw0 := tendsto_ofReal_nhdsGT_zero
+  have hw0 := Complex.tendsto_ofReal_nhdsGT_zero
   have hw : Tendsto (fun v : ℝ => ((v ^ μ⁻¹ : ℝ) : ℂ)) (𝓝[>] 0) (𝓝 0) := by
     have h := ((Real.continuousAt_rpow_const 0 μ⁻¹ (Or.inr (inv_nonneg.2 hμ.le))).tendsto.comp
       (tendsto_id (x := 𝓝[>] (0 : ℝ)) |>.mono_right nhdsWithin_le_nhds))

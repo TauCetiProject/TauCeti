@@ -15,6 +15,7 @@ import TauCeti.Analysis.Asymptotics.Fourier.Watson
 import TauCeti.Analysis.Asymptotics.Lemmas
 import TauCeti.Analysis.Calculus.ContDiff.ClosedInterval
 import TauCeti.Analysis.Calculus.IteratedDeriv.Within
+import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.PowerBounds
 
 /-!
@@ -84,6 +85,17 @@ private theorem exists_contDiffOn_Ioi_eqOn {q : ℝ → ℂ} {b : ℝ} (hb : 0 <
   · beta_reduce
     rw [hχ0 t ht, ofReal_zero, zero_mul]
 
+/-- A function integrable on one of two adjacent intervals and zero inside the other is integrable
+on their union, with the same integral. The three endpoints may be in any order. -/
+private theorem intervalIntegrable_and_integral_eq_of_eqOn_zero {F : ℝ → ℂ} {a b c : ℝ}
+    (hF : IntervalIntegrable F volume a b) (h0 : EqOn (fun _ => (0 : ℂ)) F (uIoo b c)) :
+    IntervalIntegrable F volume a c ∧ ∫ t in a..c, F t = ∫ t in a..b, F t := by
+  have h2 : IntervalIntegrable F volume b c :=
+    (intervalIntegrable_const (c := (0 : ℂ))).congr_uIoo h0
+  refine ⟨hF.trans h2, ?_⟩
+  rw [← intervalIntegral.integral_add_adjacent_intervals hF h2,
+    ← intervalIntegral.integral_congr_uIoo h0, intervalIntegral.integral_zero, add_zero]
+
 /-- The Fourier analogue of Watson's lemma for an amplitude on `(0, ∞)` that vanishes beyond `b`,
 together with the integrability of the amplitude. -/
 private theorem intervalIntegrable_and_hasAsymptoticExpansion_of_eq_zero {g : ℝ → ℂ}
@@ -123,17 +135,13 @@ private theorem intervalIntegrable_and_hasAsymptoticExpansion_of_eq_zero {g : �
     exact hε.le
   · refine tendsto_const_nhds.congr' ?_
     filter_upwards [eventually_ge_atTop b] with T hT
-    have hz : EqOn (fun _ => (0 : ℂ)) (fun t : ℝ => cexp (((x * t : ℝ) : ℂ) * I) * g t)
-        (Ioo b T) := fun t ht => by
-      beta_reduce
-      rw [hg0 t ht.1, mul_zero]
     have h1 : IntervalIntegrable (fun t : ℝ => cexp (((x * t : ℝ) : ℂ) * I) * g t) volume 0 b :=
       hint.continuousOn_mul
         (by fun_prop : Continuous fun t : ℝ => cexp (((x * t : ℝ) : ℂ) * I)).continuousOn
-    have h2 : IntervalIntegrable (fun t : ℝ => cexp (((x * t : ℝ) : ℂ) * I) * g t) volume b T :=
-      (intervalIntegrable_const (c := (0 : ℂ))).congr_uIoo (by rwa [uIoo_of_le hT])
-    rw [← intervalIntegral.integral_add_adjacent_intervals h1 h2,
-      ← intervalIntegral.integral_congr_Ioo_of_le hT hz, intervalIntegral.integral_zero, add_zero]
+    refine (intervalIntegrable_and_integral_eq_of_eqOn_zero h1 fun t ht => ?_).2.symm
+    rw [uIoo_of_le hT] at ht
+    beta_reduce
+    rw [hg0 t ht.1, mul_zero]
 
 /-- The part of the amplitude supported away from `0`. Let `J` be a family of successive
 derivatives, continuous on `[c, b]`, with `J_s(c) = 0` for all `s`. Then
@@ -228,22 +236,24 @@ private theorem integral_cexp_mul_eq_add {q g h : ℝ → ℂ} {b d : ℝ} (hd0 
       (∫ t in (0 : ℝ)..b, cexp (((x * t : ℝ) : ℂ) * I) * g t) +
         ∫ t in d..b, cexp (((x * t : ℝ) : ℂ) * I) * h t := by
   have he : Continuous fun t : ℝ => cexp (((x * t : ℝ) : ℂ) * I) := by fun_prop
-  have hz' : EqOn (fun _ => (0 : ℂ)) (fun t : ℝ => cexp (((x * t : ℝ) : ℂ) * I) * h t)
-      (Ioo 0 d) := fun t ht => by
+  have h1 : IntervalIntegrable (fun t : ℝ => cexp (((x * t : ℝ) : ℂ) * I) * h t) volume d b :=
+    (he.continuousOn.mul hh).intervalIntegrable_of_Icc hdb.le
+  obtain ⟨h2, h3⟩ := intervalIntegrable_and_integral_eq_of_eqOn_zero (c := 0) h1.symm fun t ht => by
+    rw [uIoo_of_ge hd0.le] at ht
     beta_reduce
     rw [hz t ht, mul_zero]
-  have h1 : IntervalIntegrable (fun t : ℝ => cexp (((x * t : ℝ) : ℂ) * I) * h t) volume 0 d :=
-    (intervalIntegrable_const (c := (0 : ℂ))).congr_uIoo (by rwa [uIoo_of_le hd0.le])
-  have h2 : IntervalIntegrable (fun t : ℝ => cexp (((x * t : ℝ) : ℂ) * I) * h t) volume d b :=
-    (he.continuousOn.mul hh).intervalIntegrable_of_Icc hdb.le
-  have h3 : ∫ t in (0 : ℝ)..b, cexp (((x * t : ℝ) : ℂ) * I) * h t =
-      ∫ t in d..b, cexp (((x * t : ℝ) : ℂ) * I) * h t := by
-    rw [← intervalIntegral.integral_add_adjacent_intervals h1 h2,
-      ← intervalIntegral.integral_congr_Ioo_of_le hd0.le hz', intervalIntegral.integral_zero,
-      zero_add]
-  rw [← h3, ← intervalIntegral.integral_add (hgi.continuousOn_mul he.continuousOn) (h1.trans h2)]
+  rw [intervalIntegral.integral_symm b d, ← h3, ← intervalIntegral.integral_symm b 0,
+    ← intervalIntegral.integral_add (hgi.continuousOn_mul he.continuousOn) h2.symm]
   refine intervalIntegral.integral_congr_Ioo_of_le (hd0.trans hdb).le fun t ht => ?_
   rw [hq t ht, mul_add]
+
+/-- Of two powers of `x`, each is `O` of their sum as `x → +∞`. -/
+private theorem isBigO_rpow_rpow_add_rpow (u v : ℝ) :
+    (fun x : ℝ => x ^ u) =O[atTop] fun x : ℝ => x ^ u + x ^ v := by
+  refine Eventually.isBigO ?_
+  filter_upwards [eventually_ge_atTop 0] with x hx
+  rw [Real.norm_of_nonneg (Real.rpow_nonneg hx u)]
+  exact le_add_of_nonneg_right (Real.rpow_nonneg hx v)
 
 /-- **Fourier integrals over `(0, b)` with an algebraic singularity at `0`.** Let `Re α_s > 0`
 for all `s`, and let `q` be smooth on `(0, b)` with, for all `k` and `N`,
@@ -269,28 +279,13 @@ theorem isBigO_integral_cexp_mul_sub_sum_add_sum {q : ℝ → ℂ} {α c L : ℕ
       EventuallyEq.rfl) hg0
   have hJE := isBigO_integral_cexp_mul_add_sum_of_eq_zero hdb hJc hJd hJ0 M
   have hadd := integral_cexp_mul_eq_add hd0 hdb hgi (hJc 0) hsplit hJz
-  have hpos : ∀ᶠ x : ℝ in atTop, 0 < x := eventually_gt_atTop 0
-  have h1 : (fun x : ℝ => (∫ t in (0 : ℝ)..b, cexp (((x * t : ℝ) : ℂ) * I) * g t) -
-      ∑ s ∈ range N, (x : ℂ) ^ (-α s) • (cexp (π * I * α s / 2) * Gamma (α s) * c s))
-      =O[atTop] fun x : ℝ => x ^ (-(α N).re) + x ^ (-((M : ℝ) + 1)) := by
-    refine (hgE.isBigO N).trans (IsBigO.of_bound 1 ?_)
-    filter_upwards [hpos] with x hx
-    have h2 := Real.rpow_nonneg hx.le (-(α N).re)
-    have h3 := Real.rpow_nonneg hx.le (-((M : ℝ) + 1))
-    rw [norm_cpow_eq_rpow_re_of_pos hx, neg_re, one_mul, Real.norm_of_nonneg (add_nonneg h2 h3)]
-    linarith
-  have h2 : (fun x : ℝ => (∫ t in d..b, cexp (((x * t : ℝ) : ℂ) * I) * J 0 t) +
-      cexp (((x * b : ℝ) : ℂ) * I) * ∑ s ∈ range M, J s b * (I / x) ^ (s + 1))
-      =O[atTop] fun x : ℝ => x ^ (-(α N).re) + x ^ (-((M : ℝ) + 1)) := by
-    refine hJE.trans (IsBigO.of_bound 1 ?_)
-    filter_upwards [hpos] with x hx
-    have h2 := Real.rpow_nonneg hx.le (-(α N).re)
-    have h3 := Real.rpow_nonneg hx.le (-((M : ℝ) + 1))
-    have h4 : x⁻¹ ^ (M + 1) = x ^ (-((M : ℝ) + 1)) := by
-      rw [Real.rpow_neg hx.le, show (M : ℝ) + 1 = ((M + 1 : ℕ) : ℝ) by push_cast; ring,
-        Real.rpow_natCast, inv_pow]
-    rw [h4, one_mul, Real.norm_of_nonneg h3, Real.norm_of_nonneg (add_nonneg h2 h3)]
-    linarith
+  have h1 := ((hgE.isBigO N).trans_ofReal_cpow_rpow (eventually_gt_atTop 0) (neg_re _)).trans
+    (isBigO_rpow_rpow_add_rpow _ (-((M : ℝ) + 1)))
+  have h2 := (hJE.congr' .rfl (g₂ := fun x : ℝ => x ^ (-((M : ℝ) + 1))) (by
+    filter_upwards [eventually_ge_atTop 0] with x hx
+    rw [Real.rpow_neg hx, show (M : ℝ) + 1 = ((M + 1 : ℕ) : ℝ) by push_cast; ring,
+      Real.rpow_natCast, inv_pow])).trans (isBigO_rpow_rpow_add_rpow _ (-(α N).re))
+  simp only [add_comm (_ ^ (-((M : ℝ) + 1)))] at h2
   refine (h1.add h2).congr_left fun x => ?_
   simp only [hadd x, hJb, smul_eq_mul]
   ring
