@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.LinearPMap
 public import TauCeti.LinearAlgebra.LinearPMap.Shift
+import TauCeti.LinearAlgebra.LinearPMap.Basic
 
 /-!
 # The shift `c • x - A x` of a partial linear map as a linear map on its domain
@@ -29,6 +30,8 @@ the other.
   `subScalar A c`.
 * `LinearPMap.kerSmulSubEquiv` and `LinearPMap.range_smulSub`: the kernel of `smulSub c A` is
   linearly equivalent to that of `subScalar A c`, and the two shifts have the same range.
+* `LinearPMap.eq_iff_eq_zero_of_mem_graph_of_bijective_smulSub`: a bijective shift detects
+  proper extensions by their eigenvectors.
 * `LinearPMap.exists_linearMap_inverse_smul_sub`: a bijective shift has a linear two-sided inverse
   `E → E` with values in the domain of `A`.
 * `LinearPMap.surjective_neg_smul_sub_iff_surjective_add_smul`: the shift `x ↦ (-c) • x - A x` is
@@ -154,6 +157,18 @@ theorem exists_linearMap_inverse_smul_sub {A : E →ₗ.[R] E} {c : R}
     exact e.apply_symm_apply y
   · rw [hJ, ← smulSub_apply]
     exact congrArg Subtype.val (e.symm_apply_apply x)
+
+/-- If a shift of `A` is bijective, an extension equals `A` exactly when it has no nonzero
+eigenvector at that scalar. -/
+theorem eq_iff_eq_zero_of_mem_graph_of_bijective_smulSub {A B : E →ₗ.[R] E} {c : R}
+    (hAB : A ≤ B) (hc : Function.Bijective (A.smulSub c)) :
+    B = A ↔ ∀ x : E, (x, c • x) ∈ B.graph → x = 0 := by
+  simp_rw [← mem_ker_subScalar_iff_mem_graph]
+  rw [← Submodule.eq_bot_iff, ← ker_smulSub_eq_bot_iff, LinearMap.ker_eq_bot]
+  refine ⟨fun h ↦ h.symm ▸ hc.1, fun h ↦ ?_⟩
+  rw [funext (A.smulSub_apply c)] at hc
+  rw [funext (B.smulSub_apply c)] at h
+  exact (eq_of_le_of_smul_sub_surjective_of_injective hAB hc.2 h).symm
 
 end LinearPMap
 

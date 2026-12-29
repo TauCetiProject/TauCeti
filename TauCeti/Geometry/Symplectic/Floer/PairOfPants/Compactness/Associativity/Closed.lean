@@ -65,6 +65,11 @@ along the ends and the necks, and the long-neck end `L → ∞` are not treated 
 
 ## Main results
 
+* `contDiffOn_hamiltonianVectorFieldInChartAt_associativityPerturbation` and
+  `contDiffOn_hamiltonianVectorFieldInChartAt_associativityPerturbation_neckLength`, in the
+  namespace `TauCeti.SmoothTwoForm.IsNondegenerate`: the Hamiltonian vector fields of the family,
+  read in the charts of `M`, are smooth jointly in the parameter `τ`, the domain point and the
+  target point, for a fixed neck length, respectively jointly also in the neck length `L > 4`.
 * `…_off_finset_associativityPerturbation`, in the namespace
   `TauCeti.SmoothTwoForm.IsNondegenerate`, the case of the associativity family of
   `exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp_subseq_off_finset`: there is a
@@ -119,6 +124,34 @@ theorem contDiffOn_hamiltonianVectorFieldInChartAt_associativityPerturbation
   hω.contDiffOn_hamiltonianVectorFieldInChartAt (fun _ hq x ↦
     contMDiffAt_uncurry_associativityPerturbation_apply (n := n + 1) hH hHs hHout hHouts hG hGs hG'
       hG's hL w hq x) α
+
+omit [I.Boundaryless] [CompactSpace M] in
+/-- For `C^(n+1)` Hamiltonians, each component `((L, τ), z) ↦ K_{L,τ}(z)(w)` of the associativity
+family has, in every chart of `M`, a Hamiltonian vector field which is `C^n` jointly in the neck
+length `L > 4`, the parameter `τ`, the point `z` of the plane minus the input punctures and the
+target point. -/
+theorem contDiffOn_hamiltonianVectorFieldInChartAt_associativityPerturbation_neckLength
+    (hω : ω.IsNondegenerate) {n : ℕ∞} (hH : ∀ i, Periodic (H i) 1)
+    (hHs : ∀ i, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) (n + 1) (uncurry (H i)))
+    (hHout : Periodic Hout 1) (hHouts : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) (n + 1) (uncurry Hout))
+    (hG : Periodic G 1) (hGs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) (n + 1) (uncurry G))
+    (hG' : Periodic G' 1) (hG's : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) (n + 1) (uncurry G'))
+    (w : ℂ) (α : M) :
+    ContDiffOn ℝ n (ω.hamiltonianVectorFieldInChartAt α (uncurry fun (p : ℝ × ℝ) (z : ℝ × ℝ) x ↦
+        associativityPerturbation H Hout G G' p.1 p.2 (equivRealProdCLM.symm z) x w))
+      ({q : (ℝ × ℝ) × (ℝ × ℝ) | 4 < q.1.1 ∧ q.2 ∈
+        movingEndsDomain (associativityCenter (Real.exp (-(2 * π * q.1.1)) / 4) q.1.2)} ×ˢ
+          (extChartAt I α).target) := by
+  refine hω.contDiffOn_hamiltonianVectorFieldInChartAt (fun q hq x ↦ ?_) α
+  -- The coordinates `(((L, τ), z), x) ↦ ((L, τ), (z, x))` of the family are smooth.
+  have hψ : ContMDiffAt (𝓘(ℝ, (ℝ × ℝ) × (ℝ × ℝ)).prod I) (𝓘(ℝ, ℝ × ℝ).prod (𝓘(ℝ, ℂ).prod I)) (n + 1)
+      (fun p : ((ℝ × ℝ) × (ℝ × ℝ)) × M ↦ (p.1.1, (equivRealProdCLM.symm p.1.2, p.2)))
+      (q, x) :=
+    (contDiff_fst.contMDiff.contMDiffAt.comp _ contMDiffAt_fst).prodMk
+      ((equivRealProdCLM.symm.contDiff.contMDiff.contMDiffAt.comp _
+        (contDiff_snd.contMDiff.contMDiffAt.comp _ contMDiffAt_fst)).prodMk contMDiffAt_snd)
+  exact ((contMDiffAt_associativityPerturbation (n := n + 1) hH hHs hHout hHouts hG hGs hG' hG's
+    hq.1 hq.2 x).comp (q, x) hψ).clm_apply contMDiffAt_const
 
 /-- **Solutions along the associativity family in a closed manifold converge off finitely many
 bubbling points, uniformly over a compact window of parameters.** Let `ω` be a nondegenerate

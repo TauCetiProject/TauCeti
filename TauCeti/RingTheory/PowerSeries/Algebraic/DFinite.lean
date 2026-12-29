@@ -81,8 +81,8 @@ theorem exists_smul_iterate_derivative_mem_span_pow [IsDomain R] {f : K⟦X⟧} 
     (mem_nonZeroDivisors_of_ne_zero (leadingCoeff_ne_zero.mpr hP))
   obtain ⟨r, hr, hrf⟩ := exists_smul_derivative_mem_adjoin hPf hP'
   obtain ⟨s, hs, h⟩ := exists_smul_iterate_derivative_mem_adjoin hr hrf m
-  obtain ⟨t, ht, h'⟩ := Submodule.mem_saturation_iff.mp (hAN h)
-  exact ⟨t * s, mul_ne_zero (nonZeroDivisors.ne_zero ht) hs, by rwa [mul_smul]⟩
+  simpa only [Submodule.mem_saturation_iff, mem_nonZeroDivisors_iff_ne_zero] using
+    Submodule.mem_saturation_of_smul_mem (dvd_refl s) (mem_nonZeroDivisors_of_ne_zero hs) (hAN h)
 
 /-- **The order of an algebraic series.** If `R` is a commutative ring, `K` a domain that is an
 `R`-algebra, and `f ∈ K⟦X⟧` is a root of a nonzero `P ∈ R[X][Y]`, then `f` satisfies a linear

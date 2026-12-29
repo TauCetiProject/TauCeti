@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 public import TauCeti.Geometry.Manifold.VectorField.LieBracket
 import TauCeti.Geometry.Manifold.ContMDiffMap.ExtChartAt
 import TauCeti.Geometry.Manifold.ExtChartAt
-import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
+import TauCeti.Geometry.Manifold.MFDeriv.Chart.Trivialization
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.VectorBundle.LocalFrame
 
@@ -116,12 +116,9 @@ theorem _root_.Module.Basis.mvfderiv_localFrame_trivializationAt_eq_fderivWithin
     mvfderiv I g x ((trivializationAt E (TangentSpace I) x₀).localFrame b i x) =
       fderivWithin 𝕜 (g ∘ (extChartAt I x₀).symm) (range I) (extChartAt I x₀ x) (b i) := by
   have hx' : x ∈ (extChartAt I x₀).source := by rwa [extChartAt_source]
-  have hcomp := congrArg (fun L ↦ L (b i))
-    (fderivWithin_comp_extChartAt_symm (I := I) (f := g) x₀ hx')
   rw [← symmL_basis_eq_localFrame b i,
-    TangentBundle.symmL_trivializationAt_eq_core hx, tangentBundleCore_coordChange_achart,
-    mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply]
-  exact hcomp.symm
+    Bundle.Trivialization.symmL_apply _ (by rwa [TangentBundle.trivializationAt_baseSet])]
+  exact (TauCeti.fderivWithin_comp_extChartAt_symm_apply x₀ hx' (b i)).symm
 
 /-- At a point in the chart target, the derivative in a basis direction within the model range
 equals the manifold derivative along the local frame at the corresponding source point. -/

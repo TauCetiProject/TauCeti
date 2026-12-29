@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Homology.DerivedCategory.FullyFaithful
 public import Mathlib.Algebra.Homology.DerivedCategory.TStructure
 public import Mathlib.CategoryTheory.Triangulated.TStructure.TExact
 public import Mathlib.CategoryTheory.Triangulated.TStructure.TruncLEGT
+public import TauCeti.CategoryTheory.Triangulated.TStructure.Nondegenerate
 import TauCeti.Algebra.Homology.Embedding.StupidTrunc
 
 /-!
@@ -18,7 +19,8 @@ For the canonical t-structure `DerivedCategory.TStructure.t` on the derived cate
 abelian category, an object is `≥ n` (resp. `≤ n`) exactly when its cohomology vanishes in
 degrees `< n` (resp. `> n`) (Mathlib's `DerivedCategory.isGE_iff`, `DerivedCategory.isLE_iff`),
 and it is zero exactly when its cohomology vanishes in every degree
-(`DerivedCategory.isZero_iff_forall_isZero_homologyFunctor_obj`). This file records how the
+(`DerivedCategory.isZero_iff_forall_isZero_homologyFunctor_obj`). In particular the canonical
+t-structure is nondegenerate (`DerivedCategory.isNondegenerate_t`). This file records how the
 truncation functors act on cohomology and identifies the objects of the heart with the objects of
 `C`.
 
@@ -102,6 +104,14 @@ lemma isZero_iff_forall_isZero_homologyFunctor_obj (X : DerivedCategory C) :
   have : IsIso (0 : X ⟶ 0) := (isIso_iff C _).2 fun n ↦
     (h n).isIso ((homologyFunctor C n).map_isZero (isZero_zero _)) _
   exact (isZero_zero _).of_iso (asIso (0 : X ⟶ 0))
+
+/-- The canonical t-structure on `D(C)` is nondegenerate: an object which is `≤ n` for every `n`,
+or `≥ n` for every `n`, has no cohomology, so it is zero. -/
+instance isNondegenerate_t : (t : TStructure (DerivedCategory C)).IsNondegenerate where
+  isZero_of_forall_isLE X h := (isZero_iff_forall_isZero_homologyFunctor_obj X).2 fun n ↦
+    (isLE_iff X (n - 1)).1 (h (n - 1)) n (by omega)
+  isZero_of_forall_isGE X h := (isZero_iff_forall_isZero_homologyFunctor_obj X).2 fun n ↦
+    (isGE_iff X (n + 1)).1 (h (n + 1)) n (by omega)
 
 /-- An object with zero cohomology in every degree is zero. -/
 lemma isZero_of_isZero_homology {X : DerivedCategory C}
