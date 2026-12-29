@@ -16,8 +16,12 @@ import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Image
 # Inverting isogenies of abelian varieties with coefficients
 
 An isogeny of abelian varieties becomes an isomorphism with coefficients in any commutative
-ring in which its rank at the target identity is a unit. In particular, every isogeny becomes
-an isomorphism with rational coefficients.
+ring in which its rank at the target identity is a unit. Every isogeny becomes an isomorphism with
+rational coefficients, so an isogeny `f : A ⟶ B` identifies the rational endomorphism algebras
+(`AbelianVariety.IsIsogeny.end0AlgEquiv`, the rational case of
+`AbelianVariety.coefficientEndAlgEquiv`): the image of `α` is the rational endomorphism `β` of `B`
+with `α ≫ f = f ≫ β` (`AbelianVariety.IsIsogeny.intertwines_iff_end0AlgEquiv_eq` in
+`TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Equivariant`).
 
 Multiplication by a nonzero integer on a positive-dimensional abelian variety is an isogeny, hence
 nonzero, so the rational endomorphism algebra `End0 A` of such an abelian variety is nontrivial
@@ -69,6 +73,21 @@ theorem IsIsogeny.isIso_coefficientFunctor_map (R : Type v) [CommRing R] [Algebr
   have hpos : 0 < F.finrank B.zeroPoint :=
     F.one_le_finrank_iff_surjective.mpr hf.surjective B.zeroPoint
   exact hf.isIso_coefficientFunctor_map_of_isUnit_finrank R (isUnit_natCast_of_ne_zero ℚ hpos.ne')
+
+/-- **An isogeny identifies the rational endomorphism algebras**: it becomes an isomorphism with
+rational coefficients, and conjugation by that isomorphism is an algebra equivalence
+(`AbelianVariety.coefficientEndAlgEquiv`). -/
+noncomputable def IsIsogeny.end0AlgEquiv {f : A ⟶ B} (hf : IsIsogeny f) :
+    End0 A ≃ₐ[ℚ] End0 B :=
+  have := hf.isIso_coefficientFunctor_map ℚ
+  coefficientEndAlgEquiv ℚ f
+
+/-- The algebra equivalence induced by an isogeny is the rational case of
+`AbelianVariety.coefficientEndAlgEquiv`. The isomorphism instance is provided by
+`AbelianVariety.IsIsogeny.isIso_coefficientFunctor_map`. -/
+theorem IsIsogeny.end0AlgEquiv_def {f : A ⟶ B} (hf : IsIsogeny f)
+    [IsIso ((coefficientFunctor ℚ).map f)] : hf.end0AlgEquiv = coefficientEndAlgEquiv ℚ f :=
+  (rfl)
 
 /-- An endomorphism that is an isogeny maps to a unit of the scalar-extended endomorphism
 algebra if its rank is a unit in the coefficient ring. -/
