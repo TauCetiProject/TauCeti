@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Algebra.Group.TopologicalAbelianization
 public import TauCeti.Topology.Algebra.Group.ClosedSubgroup
 public import TauCeti.Topology.Algebra.Group.LowerCentralSeries.Closed
+public import TauCeti.Topology.Algebra.Group.Quotient.Basic
 
 /-!
 # The maximal quotient of nilpotency class at most `n`
@@ -121,7 +122,7 @@ theorem map_mk (f : G →* H) (hf : Continuous f) (x : G) :
 
 /-- The induced homomorphism is continuous. -/
 theorem continuous_map (f : G →* H) (hf : Continuous f) : Continuous (map (n := n) f hf) :=
-  (QuotientGroup.isQuotientMap_mk _).continuous_iff.mpr (QuotientGroup.continuous_mk.comp hf)
+  QuotientGroup.continuous_map _ _ f hf _
 
 /-- The identity induces the identity. -/
 @[simp]
@@ -129,6 +130,7 @@ theorem map_id : map (n := n) (MonoidHom.id G) continuous_id = MonoidHom.id _ :=
   QuotientGroup.monoidHom_ext _ (MonoidHom.ext (map_mk _ continuous_id))
 
 /-- The induced homomorphisms compose. -/
+@[simp]
 theorem map_comp {K : Type w} [Group K] [TopologicalSpace K] [IsTopologicalGroup K] (f : G →* H)
     (hf : Continuous f) (g : H →* K) (hg : Continuous g) :
     map (n := n) (g.comp f) (hg.comp hf) = (map g hg).comp (map f hf) :=
@@ -193,6 +195,23 @@ theorem lift_unique (hH : (⊤ : Subgroup H).lowerCentralSeries n = ⊥) (f : G 
     g = lift hH f hf :=
   QuotientGroup.monoidHom_ext _ (MonoidHom.ext hg)
 
+/-- Naturality in the source: the factorisation of `f ∘ u` is the factorisation of `f` precomposed
+with the homomorphism induced by `u`. -/
+theorem lift_comp_map {G' : Type w} [Group G'] [TopologicalSpace G'] [IsTopologicalGroup G']
+    (hH : (⊤ : Subgroup H).lowerCentralSeries n = ⊥) (f : G →* H) (hf : Continuous f) (u : G' →* G)
+    (hu : Continuous u) :
+    (lift hH f hf).comp (map u hu) = lift hH (f.comp u) (hf.comp hu) :=
+  lift_unique hH _ _ fun x ↦ by simp
+
+/-- Naturality in the target: postcomposing the factorisation of `f` with a continuous homomorphism
+of Hausdorff groups of class at most `n` gives the factorisation of the composite. -/
+theorem comp_lift {K : Type w} [Group K] [TopologicalSpace K] [T1Space K]
+    (hH : (⊤ : Subgroup H).lowerCentralSeries n = ⊥)
+    (hK : (⊤ : Subgroup K).lowerCentralSeries n = ⊥) (f : G →* H) (hf : Continuous f)
+    (v : H →* K) (hv : Continuous v) :
+    v.comp (lift hH f hf) = lift hK (v.comp f) (hv.comp hf) :=
+  lift_unique hK _ _ fun x ↦ by simp
+
 end maximalNilpotentQuotient
 
 /-- **The universal property of the maximal quotient of class at most `n`.** A continuous
@@ -236,8 +255,7 @@ variable (G) in
 /-- The maximal quotient of class at most `1` is the topological abelianization. -/
 noncomputable def maximalNilpotentQuotient.oneEquivTopologicalAbelianization :
     maximalNilpotentQuotient 1 G ≃ₜ* TopologicalAbelianization G :=
-  (ContinuousMulEquiv.refl G).quotientCongr _ _
-    ((Subgroup.map_id _).trans (closedLowerCentralSeries_one G))
+  quotientContinuousMulEquivOfEq (closedLowerCentralSeries_one G)
 
 /-- The identification of the maximal quotient of class at most `1` with the topological
 abelianization sends the class of `x` to its class. -/
@@ -245,14 +263,14 @@ abelianization sends the class of `x` to its class. -/
 theorem maximalNilpotentQuotient.oneEquivTopologicalAbelianization_mk (x : G) :
     oneEquivTopologicalAbelianization G (x : maximalNilpotentQuotient 1 G) =
       (x : TopologicalAbelianization G) :=
-  (ContinuousMulEquiv.refl G).quotientCongr_mk _ _ _ x
+  quotientContinuousMulEquivOfEq_mk _ x
 
 /-- The inverse identification of the topological abelianization with the maximal quotient of class
 at most `1` sends the class of `x` to its class. -/
 @[simp]
 theorem maximalNilpotentQuotient.oneEquivTopologicalAbelianization_symm_mk (x : G) :
     (oneEquivTopologicalAbelianization G).symm (x : TopologicalAbelianization G) =
-      (x : maximalNilpotentQuotient 1 G) :=
-  (ContinuousMulEquiv.refl G).quotientCongr_symm_mk _ _ _ x
+      (x : maximalNilpotentQuotient 1 G) := by
+  rw [ContinuousMulEquiv.symm_apply_eq, oneEquivTopologicalAbelianization_mk]
 
 end TauCeti

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.FieldTheory.Galois.Abelian.Maximal
 public import TauCeti.Topology.Algebra.Group.LowerCentralSeries.Quotient
+public import TauCeti.Topology.Algebra.Group.Quotient.Basic
 import TauCeti.GroupTheory.Nilpotent.LowerCentralSeries
 
 /-!
@@ -104,7 +105,8 @@ theorem _root_.AlgHom.lowerCentralSeries_gal_eq_bot_iff {L M : Type*} [Field L] 
 
 /-- The Galois group of a normal subextension `E` of a normal extension `Ω/K` has class at most `n`
 exactly when the automorphisms in `γ_n(Gal(Ω/K))` fix `E`. -/
-theorem lowerCentralSeries_gal_eq_bot_iff [Normal K Ω] (E : IntermediateField K Ω) [Normal K E] :
+theorem _root_.IntermediateField.lowerCentralSeries_gal_eq_bot_iff [Normal K Ω]
+    (E : IntermediateField K Ω) [Normal K E] :
     (⊤ : Subgroup Gal(E/K)).lowerCentralSeries n = ⊥ ↔
       closedLowerCentralSeries Gal(Ω/K) n ≤ E.fixingSubgroup := by
   rw [E.val.lowerCentralSeries_gal_eq_bot_iff, E.fieldRange_val]
@@ -196,12 +198,13 @@ theorem maximalNilpotentExtension_eq_fixedField_inf_separableClosure :
       fixedField (closedLowerCentralSeries Gal(Ω/K) n) ⊓ separableClosure K Ω := by
   set M := fixedField (closedLowerCentralSeries Gal(Ω/K) n) ⊓ separableClosure K Ω
   refine le_antisymm (le_inf ?_ (le_separableClosure K Ω _)) ?_
-  · exact (le_fixedField_iff_le_fixingSubgroup _ _).mpr ((lowerCentralSeries_gal_eq_bot_iff _).mp
-      (lowerCentralSeries_gal_maximalNilpotentExtension_eq_bot n K Ω))
+  · exact (le_fixedField_iff_le_fixingSubgroup _ _).mpr
+      ((maximalNilpotentExtension n K Ω).lowerCentralSeries_gal_eq_bot_iff.mp
+        (lowerCentralSeries_gal_maximalNilpotentExtension_eq_bot n K Ω))
   · have : Algebra.IsSeparable K M := (le_separableClosure_iff K Ω M).mp inf_le_right
     have : Normal K M := normal_inf (F := K) (K := Ω) _ _
     have : IsGalois K M := ⟨⟩
-    refine M.le_maximalNilpotentExtension ((lowerCentralSeries_gal_eq_bot_iff M).mpr ?_)
+    refine M.le_maximalNilpotentExtension (M.lowerCentralSeries_gal_eq_bot_iff.mpr ?_)
     exact (le_fixedField_iff_le_fixingSubgroup _ _).mp inf_le_left
 
 variable (n K Ω) in
@@ -219,9 +222,8 @@ quotient of class at most `n`**: for `Ω/K` normal, restriction induces an isomo
 groups `Gal(Ω/K) ⧸ γ_n ≃ₜ* Gal(K^(n)/K)`. -/
 def maximalNilpotentQuotientEquivMaximalNilpotentExtension :
     maximalNilpotentQuotient n Gal(Ω/K) ≃ₜ* Gal(maximalNilpotentExtension n K Ω/K) :=
-  ((ContinuousMulEquiv.refl Gal(Ω/K)).quotientCongr _ _ (by
-      rw [fixingSubgroup_maximalNilpotentExtension]
-      exact Subgroup.map_id _)).trans
+  (Subgroup.quotientContinuousMulEquivOfEq
+      (fixingSubgroup_maximalNilpotentExtension n K Ω).symm).trans
     (quotientFixingSubgroupEquiv K Ω (maximalNilpotentExtension n K Ω))
 
 /-- The isomorphism `Gal(Ω/K) ⧸ γ_n ≃ₜ* Gal(K^(n)/K)` sends the class of `σ` to its restriction. -/
@@ -231,8 +233,7 @@ theorem _root_.AlgEquiv.maximalNilpotentQuotientEquivMaximalNilpotentExtension_m
         (σ : maximalNilpotentQuotient n Gal(Ω/K)) =
       AlgEquiv.restrictNormalHom (maximalNilpotentExtension n K Ω) σ := by
   rw [maximalNilpotentQuotientEquivMaximalNilpotentExtension, ContinuousMulEquiv.trans_apply,
-    ContinuousMulEquiv.quotientCongr_mk, ContinuousMulEquiv.refl_apply,
-    quotientFixingSubgroupEquiv_mk]
+    Subgroup.quotientContinuousMulEquivOfEq_mk, quotientFixingSubgroupEquiv_mk]
 
 /-- The inverse isomorphism `Gal(K^(n)/K) ≃ₜ* Gal(Ω/K) ⧸ γ_n` sends the restriction of `σ` to the
 class of `σ`; with `AlgEquiv.restrictNormalHom_surjective` this computes it on every element. -/
