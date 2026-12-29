@@ -417,7 +417,7 @@ private theorem exists_forall_abs_mextDerivₗ_le [IsRiemannianManifold I M] {Λ
       ∀ x (u w : TangentSpace I x), |(mextDerivₗ I 1 θ).val x ![u, w]| ≤ K * r * ‖u‖ * ‖w‖ := by
   obtain ⟨C, hC, r₀, hr₀, h⟩ :=
     exists_forall_sqrt_alternatingFormInner_antiSelfDualPart_le_of_diracOperator_eq_zero o hQ hρ h₂
-      oM hcov hcomp hcd hJs hJp hτo hκc hκJ hP hPadj hPP hPJ hδ hΩω hkl hΩ hΩ₂ hPκ hΛ
+      oM hcov hcomp hcd hJs hJp hτo hκc hκJ hP hPadj hPP hPJ hδ hΩω hΩ hΩ₂ hPκ hΛ
   refine ⟨√6 / 2 * (1 / 2 + (Λ + 1)) + (1 + C + C), by positivity, r₀, hr₀,
     fun r hr hr₁ θ η χ hχ hχ₀ hD hF hη hdη hχ₂ x u w ↦ ?_⟩
   have hG := sqrt_alternatingFormInner_self_le_add_antiSelfDualPart (c := c) (J := J)
@@ -428,7 +428,7 @@ private theorem exists_forall_abs_mextDerivₗ_le [IsRiemannianManifold I M] {Λ
     (fun x ↦ inner_apply_eq_neg_inner_apply_of_isometry (κ x).toLinearIsometry (hκJ x))
     (fun x ↦ apply_apply_eq_neg_of_isometry (κ x).toLinearIsometry (hκJ x))
     oM (by linarith) (fun y u w ↦ add_hodgeStar_apply_eq_add_sub_smul (hF y u w)) x
-    (Z := (Λ + 1) * r) (by positivity)
+    (Z := (Λ + 1) * r)
     fun u w ↦ abs_sub_smul_apply_le (hΩω x) (hΩ₂ x) hr₁ (hη x u w)
   have hA := h r hr θ η χ hχ hχ₀ hD hF hη hdη x
   have hw : max (1 - ‖P x (χ x)‖ ^ 2) 0 ≤ 1 :=
@@ -595,7 +595,7 @@ theorem exists_forall_innerCovariantDerivative_add_mul_le_of_diracOperator_eq_ze
     hJp hτo hκc hκJ hP hPadj hPP hPJ hδ hΩω hkl hΩ hΩ₂ hPκ hΛ
   obtain ⟨B, hB, D, hD₀, L, hL, r₂, hr₂, hcoarse⟩ :=
     exists_forall_coarse_bounds_of_diracOperator_eq_zero o hQ hρ h₂ oM hcov hcomp hcd hJs hJp hτo
-      hκc hκJ hP hPadj hPP hPJ hδ hΩω hkl hΩ hΩ₂ hPκ hΛ
+      hκc hκJ hP hPadj hPP hPJ hδ hΩω hΩ hΩ₂ hPκ hΛ
   set q := 8 * (C₁ + Λ / 2 + (C_V + Λ / 2) * (1 + 3 * p))
   have hq : 0 ≤ q := by positivity
   set q' := 4 * C₁ + 4 * Λ + 3 * (1 + 3 * p)
@@ -612,7 +612,7 @@ theorem exists_forall_innerCovariantDerivative_add_mul_le_of_diracOperator_eq_ze
   obtain ⟨⟨hr₁, hr₂'⟩, hrB⟩ := hr
   have hr1 : 1 ≤ r := hr₂.trans hr₂'
   have hr₀ : 0 < r := by linarith
-  obtain ⟨hs, ht, hW, -⟩ := hcoarse r hr₂' θ η χ hχ hχ₀ hD hF hη
+  obtain ⟨hs, ht, hW, -⟩ := hcoarse r hr₂' θ η.val χ hχ hχ₀ hD hF hη
   have hχ₂ (x : M) : ‖χ x‖ ^ 2 ≤ 2 := by linarith [hs x, (div_le_one hr₀).2 hrB]
   exact innerCovariantDerivative_add_mul_le_of_bounds o hQ hρ h₂ oM hcov hcomp hcd hJs hJp hτo hκc
     hκJ hP hPadj hPP hδ hΩω hkl hPκ (b := b) (C := B + D) (p := p) (L := L) (K := K) hr1 hΛ hC_V₀

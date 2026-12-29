@@ -7,13 +7,13 @@ module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Projected.SolutionGradientBound
 public import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.RefinedAntiSelfDual
+public import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Solution
 import TauCeti.Analysis.InnerProductSpace.Symmetric.Projection
-import TauCeti.Analysis.PDE.SeibergWitten.CoarseBounds
+import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Curvature
 import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.UniformCurvature
 import TauCeti.Geometry.Manifold.Riemannian.Codifferential.AlmostKahler
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Metric.Lipschitz
 import TauCeti.LinearAlgebra.CliffordAlgebra.Hermitian.Basic
-import TauCeti.Topology.VectorBundle.Riemannian.OperatorNorm
 
 /-!
 # Taubes's Hermitian curvature theorem for solutions on a closed symplectic four-manifold
@@ -35,10 +35,11 @@ constants that depend neither on `r` nor on the solution:
 * Taubes's refined bound `|F⁻| ≤ (r / (4 √2)) (1 - |χ|²) + C`;
 * the Hermitian curvature theorem `F(v, j v) ≤ C |v|²`, which says that the Hermitian part of the
   real curvature form is bounded below by `-C g`;
-* the density bounds `a σ² ≤ E_r(B_σ(z)) ≤ b σ²` for the defect energy
-  `E_r(B) = (r / 4) ∫_B |1 - |χ|²|`, the lower one at the points where `|P χ|` is not close to `1`;
-* the bound `N / σ²` for the number of balls of radius `σ` that cover the set where `|P χ|` is not
-  close to `1`, which contains the zeros of `P χ`.
+* the density bounds for the defect energy `E_r(B) = (r / 4) ∫_B |1 - |χ|²|`: the upper bound
+  `E_r(B_σ(z)) ≤ b σ²` for `σ ≥ c₀ / √r`, and the lower bound `a σ² ≤ E_r(B_σ(z))` for
+  `c₀ / √r ≤ σ ≤ σ₀` at the points `z` where `|P χ|` is not close to `1`;
+* the bound `N / σ²`, for `2 c₀ / √r ≤ σ ≤ σ₀`, for the number of balls of radius `σ` that cover the
+  set where `|P χ|` is not close to `1`, which contains the zeros of `P χ`.
 
 ## The argument
 
@@ -58,11 +59,6 @@ two equations.
    gives `|∇ᴾ(P χ)| ≤ C √r` for the connection `∇ᴾ` which `∇'` induces on the image of `P`. This
    connection is metric, so `|P χ|` is `C √r`-Lipschitz for the Riemannian distance
    (`CovariantDerivative.IsMetricCompatible.lipschitzWith_norm`).
-
-## Main definitions
-
-* `TauCeti.SeibergWitten.IsLargeParameterSolution`: solutions of the equations with forcing bounded
-  by `Λ`.
 
 ## Main results
 
@@ -105,71 +101,6 @@ attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianB
 variable {U : Type*} [NormedAddCommGroup U] [InnerProductSpace ℝ U] [Fact (finrank ℝ U = 4)]
   {Q : QuadraticForm ℝ U} (o : Orientation ℝ U (Fin 4))
   {W : Type*} [NormedAddCommGroup W] [InnerProductSpace ℂ W]
-
-section Definition
-
-variable (ρ : CliffordAlgebra Q →ₐ[ℝ] Module.End ℂ W)
-  {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-  {M : Type*} [TopologicalSpace M] [T2Space M] [ChartedSpace H M] [IsManifold I ∞ M]
-  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
-  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-  {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
-  [∀ x, NormedAddCommGroup (V x)] [∀ x, InnerProductSpace ℝ (V x)]
-  [FiberBundle F V] [VectorBundle ℝ F V]
-
-/-- **Solutions of the Seiberg–Witten equations at parameter `r`, with bounded forcing.** Let `V` be
-a bundle of Clifford modules over an oriented Riemannian four-manifold, with a reference connection
-`∇ = cov`, a complex structure `J` and isometries `κ` of the fibres with a model Clifford module.
-The spinor `χ` and the one-form `θ` solve the Dirac equation `D' χ = 0` for the connection
-`∇' = ∇ + θ ⊗ J`, and the curvature equation `dθ + ⋆dθ = (r / 4) (σ_χ - ω₀) + η`, where `σ_χ` is the
-Clifford two-form of `χ` and `ω₀` is a fixed two-form, such as a symplectic form. The spinor `χ` is
-smooth and positive, and the forcing `η`, its covariant derivative `∇η` and `dd*η` are bounded
-by `Λ`. -/
-structure IsLargeParameterSolution (oM : Manifold.Orientation I M (Fin (2 + 2)))
-    (cov : _root_.CovariantDerivative I F V) (c : Π x : M, TangentSpace I x →L[ℝ] V x →L[ℝ] V x)
-    (J : Π x : M, V x →L[ℝ] V x) (κ : Π x : M, V x ≃ₗᵢ[ℝ] W) (ω₀ : SmoothForm I M ℝ 2) (r Λ : ℝ)
-    (θ : SmoothForm I M ℝ 1) (η : SmoothForm I M ℝ 2) (χ : Π x : M, V x) : Prop where
-  /-- The spinor is smooth. -/
-  contMDiff : CMDiff ∞ (T% χ)
-  /-- The spinor is positive. -/
-  mem_positiveHalfSpinors : ∀ x, κ x (χ x) ∈ positiveHalfSpinors o ρ
-  /-- The Dirac equation for the connection `∇ + θ ⊗ J`. -/
-  diracOperator_eq_zero : ∀ x, (cov.addOneForm (smulRightOneForm θ J)).diracOperator c χ x = 0
-  /-- The curvature equation. -/
-  add_hodgeStar_apply_eq : ∀ x (u w : TangentSpace I x),
-    (mextDerivₗ I 1 θ + SmoothForm.hodgeStar oM rfl (mextDerivₗ I 1 θ)).val x ![u, w] =
-      r / 4 * (cliffordTwoForm c J χ x u w - ω₀.val x ![u, w]) + η.val x ![u, w]
-  /-- The forcing is bounded. -/
-  abs_apply_le : ∀ x (u w : TangentSpace I x), |η.val x ![u, w]| ≤ Λ * ‖u‖ * ‖w‖
-  /-- The covariant derivative of the forcing is bounded. -/
-  abs_derivBilinearTensor_le : ∀ x (u w v : TangentSpace I x),
-    |(leviCivitaConnection I M).derivBilinearTensor (SmoothBundleForm.toBilinearSection η) x u w v|
-      ≤ Λ * ‖u‖ * ‖w‖ * ‖v‖
-  /-- The form `dd*η` is bounded. -/
-  abs_mextDerivₗ_codifferential_le : ∀ x (u w : TangentSpace I x),
-    |(mextDerivₗ I 1 (SmoothForm.codifferential oM rfl η)).val x ![u, w]| ≤ Λ * ‖u‖ * ‖w‖
-
-omit [VectorBundle ℝ F V] in
-variable {ρ} in
-/-- A solution with forcing bounded by `Λ` is a solution with forcing bounded by every `Λ' ≥ Λ`. -/
-theorem IsLargeParameterSolution.mono {oM : Manifold.Orientation I M (Fin (2 + 2))}
-    {cov : _root_.CovariantDerivative I F V} {c : Π x : M, TangentSpace I x →L[ℝ] V x →L[ℝ] V x}
-    {J : Π x : M, V x →L[ℝ] V x} {κ : Π x : M, V x ≃ₗᵢ[ℝ] W} {ω₀ : SmoothForm I M ℝ 2}
-    {r Λ Λ' : ℝ} {θ : SmoothForm I M ℝ 1} {η : SmoothForm I M ℝ 2} {χ : Π x : M, V x}
-    (h : IsLargeParameterSolution o ρ oM cov c J κ ω₀ r Λ θ η χ) (hΛ : Λ ≤ Λ') :
-    IsLargeParameterSolution o ρ oM cov c J κ ω₀ r Λ' θ η χ where
-  contMDiff := h.contMDiff
-  mem_positiveHalfSpinors := h.mem_positiveHalfSpinors
-  diracOperator_eq_zero := h.diracOperator_eq_zero
-  add_hodgeStar_apply_eq := h.add_hodgeStar_apply_eq
-  abs_apply_le x u w := (h.abs_apply_le x u w).trans (by gcongr)
-  abs_derivBilinearTensor_le x u w v := (h.abs_derivBilinearTensor_le x u w v).trans (by gcongr)
-  abs_mextDerivₗ_codifferential_le x u w :=
-    (h.abs_mextDerivₗ_codifferential_le x u w).trans (by gcongr)
-
-end Definition
 
 section Closed
 
@@ -225,20 +156,16 @@ private theorem mul_sq_le_and_abs_add_le {r D B T a f b s : ℝ} (hr : 1 ≤ r) 
     (ha : |a / 2 + r / 8 * max (1 - f ^ 2) 0| ≤ T) :
     r * b ^ 2 ≤ 2 * D ∧ |a / 2 + r / 8 * (1 - f ^ 2 + b ^ 2)| ≤ T + (2 * D + B) / 8 := by
   have hr0 : 0 < r := by linarith
-  have hw : max (1 - f ^ 2) 0 ≤ 1 := max_le (by linarith [sq_nonneg f]) zero_le_one
-  have hb' : r * b ^ 2 ≤ 2 * D := (le_div_iff₀' hr0).1 (sq_le_two_mul_div hr hD hw hb)
-  have hf : r * (f ^ 2 - 1) ≤ B := by
-    have h : f ^ 2 - 1 ≤ B / r := by linarith [sq_nonneg b]
-    rwa [le_div_iff₀ hr0, mul_comm] at h
-  have hb₀ : 0 ≤ r * b ^ 2 := by positivity
+  have hb' : r * b ^ 2 ≤ 2 * D :=
+    mul_le_two_mul_of_le_div_mul_add_div (sq_nonneg _) (sq_nonneg _) hr hb
   refine ⟨hb', ?_⟩
-  rw [abs_le] at ha ⊢
-  rcases le_total (1 - f ^ 2) 0 with h | h
-  · rw [max_eq_right h] at ha
-    have := mul_nonpos_of_nonneg_of_nonpos hr0.le h
-    constructor <;> linarith [ha.1, ha.2]
-  · rw [max_eq_left h] at ha
-    constructor <;> linarith [ha.1, ha.2]
+  have h := abs_mul_one_sub_add_sub_mul_max_le hr0.le (sq_nonneg b) hb' (hs ▸ hs₁)
+  have hm : max B (2 * D) ≤ 2 * D + B := max_le (by linarith) (by linarith)
+  calc |a / 2 + r / 8 * (1 - f ^ 2 + b ^ 2)|
+      = |(a / 2 + r / 8 * max (1 - f ^ 2) 0) +
+          (r / 8 * (1 - f ^ 2 + b ^ 2) - r / 8 * max (1 - f ^ 2) 0)| := by congr 1; ring
+    _ ≤ T + max B (2 * D) / 8 := (abs_add_le _ _).trans (add_le_add ha h)
+    _ ≤ T + (2 * D + B) / 8 := by gcongr
 
 variable [CompactSpace M] [I.Boundaryless] [IsRiemannianManifold I M] [MeasurableSpace M]
   [BorelSpace M] [ContMDiffCovariantDerivative cov ∞]
@@ -279,7 +206,7 @@ theorem exists_forall_norm_apply_le_add_of_isLargeParameterSolution {Λ : ℝ} (
         (j.kahlerTwoForm hjo.inner_apply_apply) r Λ θ η χ →
       ∀ x y, ‖P x (χ x)‖ ≤ ‖P y (χ y)‖ + C * √r * dist x y := by
   have hkl : 2 + 2 = finrank ℝ U := (Fact.out : finrank ℝ U = 4).symm
-  have hΩ (x : M) := hjo.hodgeStar_eq_self_of_inner_eq_kahlerTwoForm o hkl (hτo x) (hΩω x)
+  have hΩ (x : M) := hjo.hodgeStar_eq_self_of_inner_eq_kahlerTwoForm o (hτo x) (hΩω x)
   have hΩ₂ (x : M) :=
     SmoothAlmostComplexStructure.norm_sq_eq_two_of_inner_eq_kahlerTwoForm hjo.inner_apply_apply
       (hΩω x)
@@ -330,17 +257,16 @@ private theorem exists_forall_estimates {Λ : ℝ} (hΛ : 0 ≤ Λ) :
       (∀ x, ‖(cov.addOneForm (smulRightOneForm θ J)).roughLaplacian (leviCivitaConnection I M) χ x +
           (r / 4 * (‖χ x‖ ^ 2 - 1)) • χ x + (r / 2) • (χ x - P x (χ x))‖ ≤ K * ‖χ x‖) ∧
       r * ∫ x, |1 - ‖χ x‖ ^ 2| ∂riemannianVolume I M ≤ K := by
-  have hkl : 2 + 2 = finrank ℝ U := (Fact.out : finrank ℝ U = 4).symm
   obtain ⟨B, hB, D, hD, S, hS, r₀, hr₀, hbound⟩ :=
     exists_forall_coarse_bounds_of_diracOperator_eq_zero o hQ hρ h₂ oM hcov hcomp hcd hJs hJp hτo
       hκc hκJ hP hPadj hPP hPJ
       (hjo.codifferential_kahlerTwoForm ((SmoothForm.isClosed_iff_mextDerivₗ_eq_zero _).1 hω)) hΩω
-      hkl (fun x ↦ hjo.hodgeStar_eq_self_of_inner_eq_kahlerTwoForm o hkl (hτo x) (hΩω x))
+      (fun x ↦ hjo.hodgeStar_eq_self_of_inner_eq_kahlerTwoForm o (hτo x) (hΩω x))
       (fun x ↦ SmoothAlmostComplexStructure.norm_sq_eq_two_of_inner_eq_kahlerTwoForm
         hjo.inner_apply_apply (hΩω x)) hPκ hΛ
   refine ⟨S + 2 * D + B + 1, by positivity, r₀, hr₀, fun r hr θ η χ h ↦ ?_⟩
   have hr1 : 1 ≤ r := hr₀.trans hr
-  obtain ⟨hχ, hβ, hW, hint, hF⟩ := hbound r hr θ η χ h.contMDiff h.mem_positiveHalfSpinors
+  obtain ⟨hχ, hβ, hW, hint, hF⟩ := hbound r hr θ η.val χ h.contMDiff h.mem_positiveHalfSpinors
     h.diracOperator_eq_zero h.add_hodgeStar_apply_eq h.abs_apply_le
   have hest (x : M) := mul_sq_le_and_abs_add_le hr1 hD hB
     ((ContinuousLinearMap.isSymmetricProjection_of_apply (hPP x)
@@ -370,8 +296,7 @@ theorem exists_forall_isCoarselyBounded_of_isLargeParameterSolution {Λ : ℝ} (
       (∀ x y, ‖P x (χ x)‖ ≤ ‖P y (χ y)‖ + K * √r * dist x y) ∧
       defectMeasure (riemannianVolume I M) r (fun x ↦ ‖P x (χ x)‖)
         (fun x ↦ ‖χ x - P x (χ x)‖) univ ≤ ENNReal.ofReal K := by
-  have hkl : 2 + 2 = finrank ℝ U := (Fact.out : finrank ℝ U = 4).symm
-  have hΩ (x : M) := hjo.hodgeStar_eq_self_of_inner_eq_kahlerTwoForm o hkl (hτo x) (hΩω x)
+  have hΩ (x : M) := hjo.hodgeStar_eq_self_of_inner_eq_kahlerTwoForm o (hτo x) (hΩω x)
   have hΩ₂ (x : M) :=
     SmoothAlmostComplexStructure.norm_sq_eq_two_of_inner_eq_kahlerTwoForm hjo.inner_apply_apply
       (hΩω x)
@@ -383,7 +308,7 @@ theorem exists_forall_isCoarselyBounded_of_isLargeParameterSolution {Λ : ℝ} (
     exists_forall_sqrt_alternatingFormInner_antiSelfDualPart_le_of_diracOperator_eq_zero o hQ hρ h₂
       oM hcov hcomp hcd hJs hJp hτo hκc hκJ hP hPadj hPP hPJ
       (hjo.codifferential_kahlerTwoForm ((SmoothForm.isClosed_iff_mextDerivₗ_eq_zero _).1 hω))
-      hΩω hkl hΩ hΩ₂ hPκ hΛ
+      hΩω hΩ hΩ₂ hPκ hΛ
   refine ⟨K₁ + K₂ + K₃, by positivity, max r₁ (max r₂ r₃), le_max_of_le_left hr₁,
     fun r hr θ η χ h ↦ ?_⟩
   obtain ⟨hr₁', hr₂', hr₃'⟩ := by simpa only [max_le_iff] using hr

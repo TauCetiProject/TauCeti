@@ -215,7 +215,7 @@ private theorem alternatingFormInner_selfDualPart_mextDerivₗ (x : M) :
         ((SmoothForm.selfDualPart oM (mextDerivₗ I (F := ℝ) 1 θ)).val x) =
       ‖(2⁻¹ : ℝ) • (G x + o.hodgeStar hkl (G x))‖ ^ 2 := by
   rw [SmoothForm.coe_selfDualPart, mextDerivₗ_apply]
-  exact RoughForm.alternatingFormInner_selfDualPart_of_inner_eq (k := 2) o hkl oM (hτo x)
+  exact RoughForm.alternatingFormInner_selfDualPart_of_inner_eq (k := 2) o oM (hτo x)
     (forall_inner_ιMulti_two_comp_iff.2 (hG x))
 
 omit [T2Space M] [MeasurableSpace M] [BorelSpace M] in
@@ -227,7 +227,7 @@ private theorem alternatingFormInner_antiSelfDualPart_mextDerivₗ (x : M) :
         ((SmoothForm.antiSelfDualPart oM (mextDerivₗ I (F := ℝ) 1 θ)).val x) =
       ‖(2⁻¹ : ℝ) • (G x - o.hodgeStar hkl (G x))‖ ^ 2 := by
   rw [SmoothForm.coe_antiSelfDualPart, mextDerivₗ_apply]
-  exact RoughForm.alternatingFormInner_antiSelfDualPart_of_inner_eq (k := 2) o hkl oM (hτo x)
+  exact RoughForm.alternatingFormInner_antiSelfDualPart_of_inner_eq (k := 2) o oM (hτo x)
     (forall_inner_ιMulti_two_comp_iff.2 (hG x))
 
 /-- **The self-dual and anti-self-dual parts of the curvature of a twist have equal energy.** On a

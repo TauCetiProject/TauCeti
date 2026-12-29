@@ -276,24 +276,22 @@ carrying the orientation of `T_x M` to `oU`. A two-vector `Ω` of `U` representi
 `x`, `⟪Ω, τ u ∧ τ w⟫ = ω(u, w)`, satisfies `⋆Ω = Ω`. -/
 theorem hodgeStar_eq_self_of_inner_eq_kahlerTwoForm (hJo : J.IsCompatibleOrientation o)
     {U : Type*} [NormedAddCommGroup U] [InnerProductSpace ℝ U] [FiniteDimensional ℝ U]
-    [Fact (finrank ℝ U = 4)] (oU : Orientation ℝ U (Fin 4)) (hkl : 2 + 2 = finrank ℝ U) {x : M}
+    [Fact (finrank ℝ U = 4)] (oU : Orientation ℝ U (Fin 4)) {x : M}
     {τ : TangentSpace I x ≃ₗᵢ[ℝ] U}
     (hτo : Orientation.map (Fin (2 + 2)) τ.toLinearEquiv (o.orientationAt x) = oU) {Ω : ⋀[ℝ]^2 U}
     (hΩ : ∀ u w, ⟪Ω, exteriorPower.ιMulti ℝ 2 ![τ u, τ w]⟫ =
       (J.kahlerTwoForm hJo.inner_apply_apply).val x ![u, w]) :
-    oU.hodgeStar hkl Ω = Ω := by
-  obtain ⟨G, hG, hG', -⟩ := RoughForm.exists_inner_ιMulti_eq oU hkl o τ hτo
-    (J.kahlerTwoForm hJo.inner_apply_apply).val
-  have hG₂ := forall_inner_ιMulti_two_comp_iff.1 hG
-  have hG₂' := forall_inner_ιMulti_two_comp_iff.1 hG'
-  obtain rfl : G = Ω := exteriorPower.ext_inner_ιMulti_two fun u w ↦ by
-    obtain ⟨u, rfl⟩ := τ.surjective u
-    obtain ⟨w, rfl⟩ := τ.surjective w
-    rw [hΩ, hG₂]
+    oU.hodgeStar (Fact.out : finrank ℝ U = 4).symm Ω = Ω := by
+  have hkl : 2 + 2 = finrank ℝ U := (Fact.out : finrank ℝ U = 4).symm
+  have hstar := RoughForm.hodgeStar_eq_compContinuousLinearMap_of_inner_eq oU hkl o hτo
+    (forall_inner_ιMulti_two_comp_iff.2 hΩ)
+  rw [← SmoothForm.coe_hodgeStar, hJo.hodgeStar_kahlerTwoForm] at hstar
   refine exteriorPower.ext_inner_ιMulti_two fun u w ↦ ?_
   obtain ⟨u, rfl⟩ := τ.surjective u
   obtain ⟨w, rfl⟩ := τ.surjective w
-  rw [hΩ, hG₂', ← SmoothForm.coe_hodgeStar, hJo.hodgeStar_kahlerTwoForm]
+  rw [hΩ, hstar, ContinuousAlternatingMap.compContinuousLinearMap_apply_vecCons_two,
+    alternatingFormEquiv_apply]
+  rfl
 
 /-- **A closed Kähler form is coclosed**: on an oriented Riemannian four-manifold with a
 compatible almost complex structure `J` whose Kähler form `ω` is closed, `d*ω = 0`, since `ω` is

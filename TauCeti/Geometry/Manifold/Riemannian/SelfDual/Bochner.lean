@@ -90,7 +90,7 @@ oriented Riemannian four-manifold whose Riemann curvature satisfies `|R(u, w) z|
 at `x`, `|⟨∇*∇F⁻, F⁻⟩ - ⟨d d* F, F⁻⟩| ≤ 16 √6 C |F| |F⁻|` at `x`. -/
 theorem abs_alternatingFormInner_roughLaplacian_antiSelfDualPart_sub_le
     (o : Manifold.Orientation I M (Fin (2 + 2))) (F : SmoothForm I M ℝ 2)
-    (hd : mextDerivₗ I 2 F = 0) (x : M) {C : ℝ} (hC : 0 ≤ C)
+    (hd : mextDerivₗ I 2 F = 0) (x : M) {C : ℝ}
     (hR : ∀ u w z : TangentSpace I x, ‖(∇ᵀ).curvatureTensor x u w z‖ ≤ C * ‖u‖ * ‖w‖ * ‖z‖) :
     |alternatingFormInner (TangentSpace I x) 2
         ((∇Λ²).roughLaplacian ∇ᵀ (antiSelfDualPart o F).val x) ((antiSelfDualPart o F).val x) -
@@ -106,7 +106,6 @@ theorem abs_alternatingFormInner_roughLaplacian_antiSelfDualPart_sub_le
       RoughForm.antiSelfDualPart_antiSelfDualPart o even_two]
   set G := (antiSelfDualPart o F).val x
   set N := √(alternatingFormInner (TangentSpace I x) 2 (F.val x) (F.val x))
-  have hN : 0 ≤ N := Real.sqrt_nonneg _
   have hF (a c : TangentSpace I x) : |F.val x ![a, c]| ≤ N * ‖a‖ * ‖c‖ := by
     refine ((F.val x).le_opNorm ![a, c]).trans ?_
     rw [Fin.prod_univ_two, ← mul_assoc]
@@ -118,7 +117,7 @@ theorem abs_alternatingFormInner_roughLaplacian_antiSelfDualPart_sub_le
       ((∇Λ²).roughLaplacian ∇ᵀ F.val x - (mextDerivₗ I 1 (codifferential o rfl F)).val x)) ≤
         16 * √6 * C * N := by
     refine (ContinuousAlternatingMap.sqrt_alternatingFormInner_self_le_sqrt_six_mul hdim
-      (B := 16 * C * N) (mul_nonneg (by positivity) hN) fun u w ↦ ?_).trans_eq (by ring)
+      (B := 16 * C * N) fun u w ↦ ?_).trans_eq (by ring)
     rw [_root_.sub_apply, mextDerivₗ_codifferential_apply_eq_roughLaplacian_sub o rfl F hd x
         (stdOrthonormalBasis ℝ (TangentSpace I x)), sub_sub_cancel]
     refine (abs_sum_apply_curvatureTensor_le F x _ hR hF u w).trans_eq ?_
@@ -145,7 +144,7 @@ theorem neg_laplaceBeltrami_sqrt_alternatingFormInner_antiSelfDualPart_add_le
       16 * √6 * C * √(alternatingFormInner (TangentSpace I x) 2 (F.val x) (F.val x)) := by
   have hkato := neg_alternatingFormInner_roughLaplacian_div_sqrt_le (antiSelfDualPart o F) hε x
   have hW := (abs_le.1
-    (abs_alternatingFormInner_roughLaplacian_antiSelfDualPart_sub_le o F hd x hC hR)).2
+    (abs_alternatingFormInner_roughLaplacian_antiSelfDualPart_sub_le o F hd x hR)).2
   set G := (antiSelfDualPart o F).val x
   have hle : √(alternatingFormInner (TangentSpace I x) 2 G G) ≤
       √(alternatingFormInner (TangentSpace I x) 2 G G + ε) := Real.sqrt_le_sqrt (by linarith)

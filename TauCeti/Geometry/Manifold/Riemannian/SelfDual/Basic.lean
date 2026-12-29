@@ -912,7 +912,7 @@ section Frame
 open scoped InnerProductSpace
 
 variable {U : Type*} [NormedAddCommGroup U] [InnerProductSpace ℝ U] [FiniteDimensional ℝ U]
-  [Fact (finrank ℝ U = k + k)] (oU : Orientation ℝ U (Fin (k + k))) (hkl : k + k = finrank ℝ U)
+  [Fact (finrank ℝ U = k + k)] (oU : Orientation ℝ U (Fin (k + k)))
   (oM : Manifold.Orientation I M (Fin (k + k))) {x : M} {τ : TangentSpace I x ≃ₗᵢ[ℝ] U}
   {α : RoughForm I M ℝ k} {G : ⋀[ℝ]^k U}
 
@@ -923,8 +923,9 @@ theorem alternatingFormInner_selfDualPart_of_inner_eq
     (hτo : Orientation.map (Fin (k + k)) τ.toLinearEquiv (oM.orientationAt x) = oU)
     (hG : ∀ v, ⟪G, exteriorPower.ιMulti ℝ k (τ ∘ v)⟫_ℝ = α x v) :
     alternatingFormInner (TangentSpace I x) k (selfDualPart oM α x) (selfDualPart oM α x) =
-      ‖(2⁻¹ : ℝ) • (G + oU.hodgeStar hkl G)‖ ^ 2 := by
-  have h := alternatingFormInner_smul_add_smul_hodgeStar_of_inner_eq oU oM hkl hτo hG 2⁻¹ 2⁻¹
+      ‖(2⁻¹ : ℝ) • (G + oU.hodgeStar (Fact.out : finrank ℝ U = k + k).symm G)‖ ^ 2 := by
+  have h := alternatingFormInner_smul_add_smul_hodgeStar_of_inner_eq oU oM
+    (Fact.out : finrank ℝ U = k + k).symm hτo hG 2⁻¹ 2⁻¹
   rw [← smul_add, ← smul_add] at h
   simpa only [selfDualPart_apply, Pi.smul_apply, Pi.add_apply] using h
 
@@ -937,8 +938,9 @@ theorem alternatingFormInner_antiSelfDualPart_of_inner_eq
     (hG : ∀ v, ⟪G, exteriorPower.ιMulti ℝ k (τ ∘ v)⟫_ℝ = α x v) :
     alternatingFormInner (TangentSpace I x) k (antiSelfDualPart oM α x)
         (antiSelfDualPart oM α x) =
-      ‖(2⁻¹ : ℝ) • (G - oU.hodgeStar hkl G)‖ ^ 2 := by
-  have h := alternatingFormInner_smul_add_smul_hodgeStar_of_inner_eq oU oM hkl hτo hG 2⁻¹ (-2⁻¹)
+      ‖(2⁻¹ : ℝ) • (G - oU.hodgeStar (Fact.out : finrank ℝ U = k + k).symm G)‖ ^ 2 := by
+  have h := alternatingFormInner_smul_add_smul_hodgeStar_of_inner_eq oU oM
+    (Fact.out : finrank ℝ U = k + k).symm hτo hG 2⁻¹ (-2⁻¹)
   simp only [antiSelfDualPart_apply, Pi.smul_apply, Pi.sub_apply]
   rw [smul_sub, sub_eq_add_neg, ← neg_smul, smul_sub, sub_eq_add_neg, ← neg_smul]
   exact h

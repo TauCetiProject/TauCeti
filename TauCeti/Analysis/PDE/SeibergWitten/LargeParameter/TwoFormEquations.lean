@@ -192,7 +192,8 @@ section Closed
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
-  {M : Type*} [MetricSpace M] [CompactSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
+  {M : Type*} [TopologicalSpace M] [T2Space M] [CompactSpace M] [ChartedSpace H M]
+  [IsManifold I ∞ M]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
   [MeasurableSpace M] [BorelSpace M]
@@ -226,7 +227,8 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {ω₀ : SmoothForm I M ℝ 2} {Ω : M → ⋀[ℝ]^2 U}
   (hδ : SmoothForm.codifferential oM (show 1 + 1 + 2 = 2 + 2 from rfl) ω₀ = 0)
   (hΩω : ∀ x u w, ⟪Ω x, exteriorPower.ιMulti ℝ 2 ![τ x u, τ x w]⟫_ℝ = ω₀.val x ![u, w])
-  (hkl : 2 + 2 = finrank ℝ U) (hΩ : ∀ x, o.hodgeStar hkl (Ω x) = Ω x) (hΩ₂ : ∀ x, ‖Ω x‖ ^ 2 = 2)
+  (hΩ : ∀ x, o.hodgeStar (Fact.out : finrank ℝ U = 4).symm (Ω x) = Ω x)
+  (hΩ₂ : ∀ x, ‖Ω x‖ ^ 2 = 2)
   (hPκ : ∀ x (s : V x) (ψ : positiveHalfSpinors o ρ), κ x s = ψ →
     κ x (P x s) = cliffordProjection o ρ (Ω x) ψ)
   {c₁ c₂ : ℝ} (hP₁ : ∀ x, ‖cov.hom cov P x‖ ≤ c₁)
@@ -262,7 +264,8 @@ include hQ hρ h₂ hcov hcomp hcd hJs hJp hτo hκc hκJ hP hPadj hPP hPJ hδ h
 include hP₁ hP₂ in
 /-- **The coarse bounds for solutions of the equations of two-forms.** Let `C_V` bound the curvature
 of the reference connection `∇`, and let `c₁` and `c₂` bound `∇P` and `∇*∇P`. If `χ` solves the
-Dirac equation for `∇' = ∇ + θ ⊗ J` and `dθ + ⋆dθ = (r / 4) (σ_χ - ω₀) + η` with `|η| ≤ Λ`, then for
+Dirac equation for `∇' = ∇ + θ ⊗ J` and `dθ + ⋆dθ = (r / 4) (σ_χ - ω₀) + η` with `|η| ≤ Λ`, for a
+forcing `η` of which no regularity is assumed, then for
 every `C ≥ 2 n c₁ + c₂ + 8 C_V + (√2 / 2) √6 Λ` and `r > 0`, where `n = dim M`, and with
 `C' = 64 (C + 1)⁶` and `w₊ = max (1 - |P χ|²) 0`:
 
@@ -275,15 +278,15 @@ every `C ≥ 2 n c₁ + c₂ + 8 C_V + (√2 / 2) √6 Λ` and `r > 0`, where `n
   `r ≥ max 1 (max (32 C) (C² + 8 C))`. -/
 theorem coarse_bounds_of_diracOperator_eq_zero {C_V Λ C r : ℝ}
     (hC_V : ∀ x (u w : TangentSpace I x) (s : V x),
-      ‖cov.curvatureTensor x u w s‖ ≤ C_V * ‖u‖ * ‖w‖ * ‖s‖) (hΛ : 0 ≤ Λ)
+      ‖cov.curvatureTensor x u w s‖ ≤ C_V * ‖u‖ * ‖w‖ * ‖s‖)
     (hC : 2 * finrank ℝ E * c₁ + c₂ + (8 * C_V + √2 / 2 * (√6 * Λ)) ≤ C) (hr : 0 < r)
-    {θ : SmoothForm I M ℝ 1} {η : SmoothForm I M ℝ 2} {χ : Π y : M, V y} (hχ : CMDiff ∞ (T% χ))
+    {θ : SmoothForm I M ℝ 1} {η : RoughForm I M ℝ 2} {χ : Π y : M, V y} (hχ : CMDiff ∞ (T% χ))
     (hχ₀ : ∀ x, κ x (χ x) ∈ positiveHalfSpinors o ρ)
     (hD : ∀ x, (cov.addOneForm (smulRightOneForm θ J)).diracOperator c χ x = 0)
     (hF : ∀ x (u w : TangentSpace I x),
       (mextDerivₗ I 1 θ + SmoothForm.hodgeStar oM rfl (mextDerivₗ I 1 θ)).val x ![u, w] =
-        r / 4 * (cliffordTwoForm c J χ x u w - ω₀.val x ![u, w]) + η.val x ![u, w])
-    (hη : ∀ x (u w : TangentSpace I x), |η.val x ![u, w]| ≤ Λ * ‖u‖ * ‖w‖) :
+        r / 4 * (cliffordTwoForm c J χ x u w - ω₀.val x ![u, w]) + η x ![u, w])
+    (hη : ∀ x (u w : TangentSpace I x), |η x ![u, w]| ≤ Λ * ‖u‖ * ‖w‖) :
     haveI := contMDiffCovariantDerivative_addOneForm_smulRightOneForm
       (inferInstance : ContMDiffCovariantDerivative cov ∞) θ hJs
     (∀ x, ‖χ x‖ ^ 2 ≤ 1 + (C ^ 2 + 8 * C) / r) ∧
@@ -304,7 +307,8 @@ theorem coarse_bounds_of_diracOperator_eq_zero {C_V Λ C r : ℝ}
           r / 8 * max (1 - ‖P x (χ x)‖ ^ 2) 0| ≤
         64 * (C + 1) ^ 6 / 4 + √2 * (√6 * Λ) / 4) := by
   -- Read the curvature equation in the frames.
-  choose G η' hG _ hη' hF' using fun x ↦ exists_add_hodgeStar_eq (η := η.val)
+  have hkl : 2 + 2 = finrank ℝ U := (Fact.out : finrank ℝ U = 4).symm
+  choose G η' hG _ hη' hF' using fun x ↦ exists_add_hodgeStar_eq (η := η)
     (α := (mextDerivₗ I 1 θ).val) (κ := (κ x).toLinearIsometry) (χ₀ := ⟨κ x (χ x), hχ₀ x⟩)
     o hQ hkl oM (hτo x) (hκc x) (hκJ x) rfl (hΩω x)
     fun u w ↦ by
@@ -312,7 +316,7 @@ theorem coarse_bounds_of_diracOperator_eq_zero {C_V Λ C r : ℝ}
   simp only [mextDerivₗ_apply] at hG
   have hdim (x : M) : finrank ℝ (TangentSpace I x) = 4 := (oM.fact_finrank_tangentSpace x).out
   have hη'' (x : M) : ‖η' x‖ ≤ √6 * Λ := (hη' x).trans_le <|
-    ContinuousAlternatingMap.sqrt_alternatingFormInner_self_le_sqrt_six_mul (hdim x) hΛ (hη x)
+    ContinuousAlternatingMap.sqrt_alternatingFormInner_self_le_sqrt_six_mul (hdim x) (hη x)
   have hcl (x : M) := apply_apply_self_eq_neg_inner_smul_of_isometry hQ
     (τ := (τ x).toLinearIsometry) (κ := (κ x).toLinearIsometry) (hκc x)
   have hJc (x : M) := apply_apply_comm_of_isometry (κ := (κ x).toLinearIsometry) (hκc x) (hκJ x)
@@ -340,7 +344,7 @@ theorem coarse_bounds_of_diracOperator_eq_zero {C_V Λ C r : ℝ}
       hΩ hΩ₂ oM hδ hΩω hC hr,
     fun hr1 hr32 hrC x ↦ ⟨?_, ?_⟩⟩
   · rw [SmoothForm.coe_selfDualPart, mextDerivₗ_apply,
-      RoughForm.alternatingFormInner_selfDualPart_of_inner_eq (k := 2) o hkl oM (hτo x)
+      RoughForm.alternatingFormInner_selfDualPart_of_inner_eq (k := 2) o oM (hτo x)
         (forall_inner_ιMulti_two_comp_iff.2 (hG x)),
       Real.sqrt_sq (norm_nonneg _)]
     exact norm_smul_add_hodgeStar_le_of_diracOperator_eq_zero o hQ hkl hρ h₂ hcov θ hJs hJp hcl
@@ -366,13 +370,13 @@ constants `B`, `D`, `S` and `r₀` such that for `r ≥ r₀` every solution of 
 * `|F⁺| ≤ (r / (4 √2)) w₊ + S` and `|⟨F, ω₀⟩ / 2 + (r / 8) w₊| ≤ S`. -/
 theorem exists_forall_coarse_bounds_of_diracOperator_eq_zero {Λ : ℝ} (hΛ : 0 ≤ Λ) :
     ∃ B ≥ 0, ∃ D ≥ 0, ∃ S ≥ 0, ∃ r₀ ≥ 1, ∀ r, r₀ ≤ r →
-      ∀ (θ : SmoothForm I M ℝ 1) (η : SmoothForm I M ℝ 2) (χ : Π y : M, V y),
+      ∀ (θ : SmoothForm I M ℝ 1) (η : RoughForm I M ℝ 2) (χ : Π y : M, V y),
       CMDiff ∞ (T% χ) → (∀ x, κ x (χ x) ∈ positiveHalfSpinors o ρ) →
       (∀ x, (cov.addOneForm (smulRightOneForm θ J)).diracOperator c χ x = 0) →
       (∀ x (u w : TangentSpace I x),
         (mextDerivₗ I 1 θ + SmoothForm.hodgeStar oM rfl (mextDerivₗ I 1 θ)).val x ![u, w] =
-          r / 4 * (cliffordTwoForm c J χ x u w - ω₀.val x ![u, w]) + η.val x ![u, w]) →
-      (∀ x (u w : TangentSpace I x), |η.val x ![u, w]| ≤ Λ * ‖u‖ * ‖w‖) →
+          r / 4 * (cliffordTwoForm c J χ x u w - ω₀.val x ![u, w]) + η x ![u, w]) →
+      (∀ x (u w : TangentSpace I x), |η x ![u, w]| ≤ Λ * ‖u‖ * ‖w‖) →
       haveI := contMDiffCovariantDerivative_addOneForm_smulRightOneForm
         (inferInstance : ContMDiffCovariantDerivative cov ∞) θ hJs
       (∀ x, ‖χ x‖ ^ 2 ≤ 1 + B / r) ∧
@@ -411,9 +415,9 @@ theorem exists_forall_coarse_bounds_of_diracOperator_eq_zero {Λ : ℝ} (hΛ : 0
     fun r hr θ η χ hχ hχ₀ hD hF hη ↦ ?_⟩
   obtain ⟨hr1, hr32, hrC⟩ := by simpa only [max_le_iff] using hr
   obtain ⟨hχ₁, hβ, hW, hint, hF⟩ := coarse_bounds_of_diracOperator_eq_zero o hQ hρ h₂ oM hcov
-    hcomp hcd hJs hJp hτo hκc hκJ hP hPadj hPP hPJ hδ hΩω hkl hΩ hΩ₂ hPκ
+    hcomp hcd hJs hJp hτo hκc hκJ hP hPadj hPP hPJ hδ hΩω hΩ hΩ₂ hPκ
     (fun x ↦ hP₁ x (Set.mem_univ x)) (fun x ↦ hP₂ x (Set.mem_univ x))
-    (fun x ↦ hC_V x (Set.mem_univ x)) hΛ le_rfl (zero_lt_one.trans_le hr1) hχ hχ₀ hD hF hη
+    (fun x ↦ hC_V x (Set.mem_univ x)) le_rfl (zero_lt_one.trans_le hr1) hχ hχ₀ hD hF hη
   have hLS : L ≤ L + A + S₁ + S₂ := by linarith
   have hAS : A ≤ L + A + S₁ + S₂ := by linarith
   have hS₁S : S₁ ≤ L + A + S₁ + S₂ := by linarith
@@ -423,6 +427,60 @@ theorem exists_forall_coarse_bounds_of_diracOperator_eq_zero {Λ : ℝ} (hΛ : 0
     fun x ↦ ⟨(hF hr1 hr32 hrC x).1.trans ?_, (hF hr1 hr32 hrC x).2.trans hS₂S⟩⟩
   rw [add_assoc]
   exact add_le_add_right hS₁S _
+
+end Closed
+
+/-! ### The anti-self-dual part
+
+This bound uses the Riemannian distance, so here `M` is a metric space. -/
+
+section AntiSelfDual
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
+  {M : Type*} [MetricSpace M] [CompactSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
+  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
+  [MeasurableSpace M] [BorelSpace M]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+  {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
+  [∀ x, NormedAddCommGroup (V x)] [∀ x, InnerProductSpace ℝ (V x)]
+  [FiberBundle F V] [VectorBundle ℝ F V] [ContMDiffVectorBundle ∞ F V I]
+  [IsContMDiffRiemannianBundle I ∞ F V]
+  {c : Π x : M, TangentSpace I x →L[ℝ] V x →L[ℝ] V x} {J : Π x : M, V x →L[ℝ] V x}
+  -- The reference connection, and the frames in which the Clifford module is read.
+  {cov : _root_.CovariantDerivative I F V} [ContMDiffCovariantDerivative cov ∞]
+  (hQ : ∀ v, Q v = -‖v‖ ^ 2) (hρ : ∀ v, LinearMap.adjoint (ρ (ι Q v)) = -ρ (ι Q v))
+  (h₂ : finrank ℂ (positiveHalfSpinors o ρ) = 2)
+  (oM : Manifold.Orientation I M (Fin (2 + 2))) (hcov : cov.IsMetricCompatible)
+  (hcomp : ∀ x, cov.IsCliffordCompatibleAt (leviCivitaConnection I M) c x)
+  (hcd : ∀ {x : M} {Y : Π y : M, TangentSpace I y} {s : Π y : M, V y}, MDiffAt (T% Y) x →
+    MDiffAt (T% s) x → MDiffAt (T% (fun y ↦ c y (Y y) (s y))) x)
+  (hJs : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] F)) ∞
+    (fun y ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun z ↦ V z →L[ℝ] V z) y (J y)))
+  (hJp : ∀ x, cov.hom cov J x = 0) {τ : Π x : M, TangentSpace I x ≃ₗᵢ[ℝ] U}
+  (hτo : ∀ x, Orientation.map (Fin (2 + 2)) (τ x).toLinearEquiv (oM.orientationAt x) = o)
+  {κ : Π x : M, V x ≃ₗᵢ[ℝ] W} (hκc : ∀ x v s, κ x (c x v s) = ρ (ι Q (τ x v)) (κ x s))
+  (hκJ : ∀ x s, κ x (J x s) = Complex.I • κ x s)
+  -- The projection to the canonical line.
+  {P : Π x : M, V x →L[ℝ] V x}
+  (hP : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] F)) ∞
+    (fun x ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun y ↦ V y →L[ℝ] V y) x (P x)))
+  (hPadj : ∀ x u v, ⟪P x u, v⟫_ℝ = ⟪u, P x v⟫_ℝ) (hPP : ∀ x s, P x (P x s) = P x s)
+  (hPJ : ∀ x, (P x).comp (J x) = (J x).comp (P x))
+  -- The symplectic form, a coclosed self-dual form of norm `√2`.
+  {ω₀ : SmoothForm I M ℝ 2} {Ω : M → ⋀[ℝ]^2 U}
+  (hδ : SmoothForm.codifferential oM (show 1 + 1 + 2 = 2 + 2 from rfl) ω₀ = 0)
+  (hΩω : ∀ x u w, ⟪Ω x, exteriorPower.ιMulti ℝ 2 ![τ x u, τ x w]⟫_ℝ = ω₀.val x ![u, w])
+  (hΩ : ∀ x, o.hodgeStar (Fact.out : finrank ℝ U = 4).symm (Ω x) = Ω x)
+  (hΩ₂ : ∀ x, ‖Ω x‖ ^ 2 = 2)
+  (hPκ : ∀ x (s : V x) (ψ : positiveHalfSpinors o ρ), κ x s = ψ →
+    κ x (P x s) = cliffordProjection o ρ (Ω x) ψ)
+
+-- The Riemannian volume is defined for a continuous metric, which the smooth one is.
+attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundleTangentOfInfty
+
+include hQ hρ h₂ hcov hcomp hcd hJs hJp hτo hκc hκJ hP hPadj hPP hPJ hδ hΩω hΩ hΩ₂ hPκ
 
 /-- **Taubes's coarse bound on the anti-self-dual curvature, for solutions.** Let `M` be a closed
 oriented Riemannian four-manifold with a coclosed self-dual two-form `ω₀` of norm `√2`, such as the
@@ -457,7 +515,7 @@ theorem exists_forall_sqrt_alternatingFormInner_antiSelfDualPart_le_of_diracOper
         r / (4 * √2) * (1 + C / √r) * max (1 - ‖P x (χ x)‖ ^ 2) 0 + C := by
   obtain ⟨B, -, D, -, S, hS, r₁, hr₁, hcoarse⟩ :=
     exists_forall_coarse_bounds_of_diracOperator_eq_zero o hQ hρ h₂ oM hcov hcomp hcd hJs hJp hτo
-      hκc hκJ hP hPadj hPP hPJ hδ hΩω hkl hΩ hΩ₂ hPκ hΛ
+      hκc hκJ hP hPadj hPP hPJ hδ hΩω hΩ hΩ₂ hPκ hΛ
   obtain ⟨C', hC', r₀, hr₀, hbound⟩ :=
     exists_forall_sqrt_alternatingFormInner_antiSelfDualPart_le_of_integral_le (P := P) oM hcov
       hcomp hcd
@@ -473,7 +531,7 @@ theorem exists_forall_sqrt_alternatingFormInner_antiSelfDualPart_le_of_diracOper
     fun r hr θ η χ hχ hχ₀ hD hF hη hdη ↦ ?_⟩
   obtain ⟨⟨hr₀', hr₁'⟩, hrB⟩ := by simpa only [max_le_iff] using hr
   have hr1 : 1 ≤ r := hr₁.trans hr₁'
-  obtain ⟨hχ₁, -, hW, hint, -⟩ := hcoarse r hr₁' θ η χ hχ hχ₀ hD hF hη
+  obtain ⟨hχ₁, -, hW, hint, -⟩ := hcoarse r hr₁' θ η.val χ hχ hχ₀ hD hF hη
   have hχ₂ (x : M) : ‖χ x‖ ^ 2 ≤ 2 := by
     linarith [hχ₁ x, (div_le_one (zero_lt_one.trans_le hr1)).2 hrB]
   -- The terms of the curvature equation without `χ` form `ζ = η - (r / 4) ω₀`.
@@ -491,6 +549,6 @@ theorem exists_forall_sqrt_alternatingFormInner_antiSelfDualPart_le_of_diracOper
     gcongr
     nlinarith
 
-end Closed
+end AntiSelfDual
 
 end TauCeti.SeibergWitten
