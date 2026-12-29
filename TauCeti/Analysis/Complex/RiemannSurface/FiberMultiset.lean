@@ -61,6 +61,8 @@ functions of the values of the meromorphic function along the fibres of `β`.
 
 * `TauCeti.RiemannSurface.count_fiberMultiset` and `TauCeti.RiemannSurface.mem_fiberMultiset`: the
   multiplicity of a point in a finite fibre multiset is its local multiplicity.
+* `TauCeti.RiemannSurface.map_fiberMultiset_comp_val`: the fibre multiset of the restriction to an
+  open subset is the part of the fibre multiset in that subset.
 * `TauCeti.RiemannSurface.FiniteHolomorphicMap.card_fiberMultiset_of_isProperMap` and
   `TauCeti.RiemannSurface.FiniteHolomorphicMap.card_fiberMultiset`: every fibre multiset of a
   proper finite holomorphic map to a connected Riemann surface, for instance one with compact
@@ -140,6 +142,23 @@ theorem card_fiberMultiset (hy : (f ⁻¹' {y}).Finite) :
     Multiset.card (fiberMultiset f y) = fiberMultiplicitySum f y := by
   rw [fiberMultiset_eq_sum hy, fiberMultiplicitySum_eq_sum hy, Multiset.card_sum]
   simp only [Multiset.card_replicate]
+
+/-- The values of a function on the fibre multiset of the restriction of a map to an open
+subset `U` are its values on the part of the fibre in `U`, counted with local multiplicity. -/
+theorem map_fiberMultiset_comp_val {E : Type*} (U : TopologicalSpace.Opens X)
+    [DecidablePred (· ∈ U)] (hy : (f ⁻¹' {y}).Finite) (F : X → E) :
+    (fiberMultiset (fun x : U ↦ f x) y).map (fun x : U ↦ F x) =
+      ∑ x ∈ hy.toFinset with x ∈ U, Multiset.replicate (localMultiplicity f x) (F x) := by
+  have hy' : ((fun x : U ↦ f x) ⁻¹' {y}).Finite :=
+    Set.Finite.preimage (f := Subtype.val) Subtype.val_injective.injOn hy
+  have hfib : {x ∈ hy.toFinset | x ∈ U} =
+      hy'.toFinset.map (Function.Embedding.subtype (· ∈ U)) := by
+    ext x
+    simp [and_comm]
+  rw [hfib, Finset.sum_map, fiberMultiset_eq_sum hy', ← Multiset.coe_mapAddMonoidHom, map_sum]
+  refine Finset.sum_congr rfl fun x _ ↦ ?_
+  rw [Multiset.coe_mapAddMonoidHom, Multiset.map_replicate,
+    localMultiplicity_comp_val, Function.Embedding.subtype_apply]
 
 variable [IsManifold 𝓘(ℂ) 1 X] [IsManifold 𝓘(ℂ) 1 Y]
 
