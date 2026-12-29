@@ -96,11 +96,12 @@ theorem bounded_inf_homologyIn_derivedTensor_single_single (hX : X.dim < ⊤) (h
     (homologyIn_iff _).2 fun n ↦ ?_⟩ <;> obtain h₀ | h₀ := lt_or_ge 0 n
   · exact isZero_homology_derivedTensor_single_single_of_pos F G h₀
   · obtain ⟨m, rfl⟩ := Int.exists_eq_neg_ofNat h₀
-    -- `Tor_m` is by definition the homology in degree `-m`
+    rw [← derivedTor_obj_obj]
     exact isZero_derivedTor_of_dim_le hd F G (by simpa using hn)
   · exact ObjectProperty.prop_of_isZero _
       (isZero_homology_derivedTensor_single_single_of_pos F G h₀)
   · obtain ⟨m, rfl⟩ := Int.exists_eq_neg_ofNat h₀
+    rw [← derivedTor_obj_obj]
     exact cohSupported_anti h _ (cohSupported_sup_derivedTor hF hG m)
 
 /-- The derived tensor product of bounded objects with coherent homology formally supported on
@@ -150,14 +151,15 @@ theorem torPairing_of_of (hX : X.dim < ⊤) (h : ℒ ≤ 𝒥 ⊔ 𝒦)
   rw [torPairing_of_of_eq_homologyClass, DerivedCategory.homologyClass_eq_sum _ (s := s.map e)
     fun n hn ↦ ?_, Finset.sum_map]
   · refine Finset.sum_congr rfl fun n _ ↦ ?_
-    -- `Tor_n` is by definition the homology in degree `-n`
     have hsign : ((-(n : ℤ)).negOnePow : ℤ) = (-1) ^ n := by
       rw [Int.negOnePow_neg]
       simp [Int.negOnePow_def]
-    exact congrArg (· • _) hsign
+    exact congrArg₂ (· • AbelianK0.of ·) hsign
+      (ObjectProperty.FullSubcategory.ext (derivedTor_obj_obj n F.obj G.obj).symm)
   · obtain h₀ | h₀ := lt_or_ge 0 n
     · exact isZero_homology_derivedTensor_single_single_of_pos F.obj G.obj h₀
     · obtain ⟨m, rfl⟩ := Int.exists_eq_neg_ofNat h₀
+      rw [← derivedTor_obj_obj]
       exact hs m fun hm ↦ hn (Finset.mem_map_of_mem e hm)
 
 /-- `[F] · [G] = ∑ n ≤ d, (-1)ⁿ [Tor_n(F, G)]` if `X` has dimension at most `d`. -/

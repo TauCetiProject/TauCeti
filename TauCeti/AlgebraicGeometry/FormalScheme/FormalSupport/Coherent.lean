@@ -85,7 +85,7 @@ theorem cohSupported_unit :
 where `Y ∩ Z = V(𝒥 ⊔ 𝒦)`. -/
 theorem cohSupported_sup_tensorObj {F G : X.Modules} (hF : 𝒥.cohSupported F)
     (hG : 𝒦.cohSupported G) : (𝒥 ⊔ 𝒦).cohSupported (F ⊗ G) :=
-  cohSupported_iff.mpr ⟨((⟨F, hF.1⟩ : X.Coh) ⊗ (⟨G, hG.1⟩ : X.Coh)).property,
+  cohSupported_iff.mpr ⟨(SheafOfModules.isFinitePresentation X.ringCatSheaf).prop_tensor hF.1 hG.1,
     formallySupported_sup_tensorObj hF.2 hG.2⟩
 
 instance : 𝒥.cohSupported.ContainsZero := by
