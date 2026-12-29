@@ -8,7 +8,7 @@ module
 public import Mathlib.FieldTheory.PrimitiveElement
 public import Mathlib.FieldTheory.Relrank
 public import TauCeti.FieldTheory.Galois.FixedField
-import Mathlib.Algebra.Pointwise.Stabilizer
+import TauCeti.GroupTheory.GroupAction.Orbit.Finset
 import TauCeti.FieldTheory.Galois.IsGaloisGroup
 import TauCeti.RingTheory.Invariant.Basic
 
@@ -107,14 +107,6 @@ private theorem orbit_subset_rootSet_minpoly (hx : IsIntegral (fixedField U) x) 
     orbit U x ⊆ (minpoly (fixedField U) x).rootSet M := by
   rintro _ ⟨u, rfl⟩
   exact mem_rootSet.mpr ⟨minpoly.ne_zero hx, aeval_smul_eq_zero U (minpoly.aeval _ x) u⟩
-
-open scoped Pointwise in
-/-- The finite orbit of `x` is stable under each automorphism in the subgroup.
-This local step supplies the same stability hypothesis for the monic lift and integrality. -/
-private theorem smul_orbit_toFinset [DecidableEq M] (hx : (orbit U x).Finite) (u : U) :
-    u • hx.toFinset = hx.toFinset := by
-  refine mem_stabilizer_iff.mp (mem_stabilizer_finset'.mpr fun y hy ↦ ?_)
-  exact hx.mem_toFinset.mpr (mem_orbit_of_mem_orbit u (hx.mem_toFinset.mp hy))
 
 -- The product of `X - y` over a finite `U`-orbit is fixed by `U`, so it has a monic lift to
 -- `fixedField U` of the same degree.

@@ -16,6 +16,7 @@ public import TauCeti.Algebra.Polynomial.BigOperators
 public import TauCeti.Algebra.Ring.Action.Invariant
 import Mathlib.Algebra.Polynomial.Derivative
 import Mathlib.RingTheory.Ideal.GoingUp
+import Mathlib.RingTheory.Polynomial.Tower
 import TauCeti.Algebra.BigOperators.Finset.Average
 import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.Algebra.Polynomial.Lifts
@@ -189,9 +190,7 @@ theorem _root_.Finset.isIntegral_of_mem_of_forall_smul_eq {R B G : Type*} [CommR
     IsIntegral R x := by
   obtain ⟨q, hq, -, hm⟩ := lifts_and_natDegree_eq_and_monic
     (s.prod_X_sub_C_mem_lifts_of_forall_smul_eq (R := R) hs) (monic_prod_X_sub_C id s)
-  refine ⟨q, hm, ?_⟩
-  rw [← eval_map, hq, eval_prod]
-  exact Finset.prod_eq_zero hx (by simp)
+  exact ⟨q, hm, Polynomial.aeval_root_of_mapAlg_eq_multiset_prod_X_sub_C s.val hx hq⟩
 
 variable (R B G : Type*) [CommRing R] [CommRing B] [Algebra R B] [Group G] [MulSemiringAction G B]
   [SMulCommClass G R B] [Algebra.IsInvariant R B G] [FaithfulSMul R B]
