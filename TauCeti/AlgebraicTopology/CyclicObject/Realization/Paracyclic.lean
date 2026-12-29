@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicTopology.CyclicCategory.Simplex
 public import TauCeti.AlgebraicTopology.SimplicialSet.TopAdj
-import TauCeti.AlgebraicTopology.CyclicCategory.Relations
 import TauCeti.AlgebraicTopology.SimplicialSet.Realization.Desc
 
 /-!
@@ -88,18 +87,13 @@ private noncomputable def cutPt (x : X.obj (op (mk n))) (F : ParacyclicSimplex n
     (h : F.CutsAt j) : |fromSimplex.op ⋙ X| :=
   pt (X.map (cutHom n j).op x) (F.cut j h)
 
-private lemma ofSimplex_δ_apply (i : Fin (n + 2)) {r : ℕ} (hr : r ≤ n) :
-    ofSimplex (SimplexCategory.δ i) r = if r < (i : ℕ) then (r : ℤ) else r + 1 := by
-  rw [ofSimplex_eq]
-  exact fromSimplex_map_δ_apply_natCast i hr
-
 private lemma cutPt_eq_of_apply_eq_zero (x : X.obj (op (mk n))) {F : ParacyclicSimplex n} {j : ℤ}
     (h : F.CutsAt j) {w : StdSimplex ℝ (Fin (n + 1))} (hw : ofStdSimplex w = map (τZPow n j) F) :
     cutPt x F j h = pt (X.map (τZPow n (-j)).op x) w := by
   have hcomp : ofSimplex (SimplexCategory.δ (Fin.last (n + 1))) ≫ cutHom n j = τZPow n (-j) :=
     hom_ext_of_le fun r hr ↦ by
       have hr' : r ≤ n := hr
-      rw [ParacyclicCategory.comp_apply, ofSimplex_δ_apply _ hr',
+      rw [ParacyclicCategory.comp_apply, ofSimplex_δ_apply_natCast _ hr',
         ite_eq_left (by rw [Fin.val_last]; omega), cutHom_apply (by omega), τZPow_apply]
       ring
   rw [cutPt, cut_eq_map_succAbove_last h hw, ← hcomp, op_comp, Functor.map_comp_apply, pt_map]
@@ -113,7 +107,7 @@ private lemma cutPt_eq_of_apply_add_one_eq_zero (x : X.obj (op (mk n))) {F : Par
   have hcomp : ofSimplex (SimplexCategory.δ (0 : Fin (n + 2))) ≫ cutHom n j = τZPow n (-(j + 1)) :=
     hom_ext_of_le fun r hr ↦ by
       have hr' : r ≤ n := hr
-      rw [ParacyclicCategory.comp_apply, ofSimplex_δ_apply _ hr',
+      rw [ParacyclicCategory.comp_apply, ofSimplex_δ_apply_natCast _ hr',
         ite_eq_right (by simp), ← Nat.cast_succ, cutHom_apply (by omega), τZPow_apply]
       push_cast
       ring

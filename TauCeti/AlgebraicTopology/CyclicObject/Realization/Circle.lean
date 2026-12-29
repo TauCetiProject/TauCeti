@@ -9,7 +9,9 @@ public import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 public import Mathlib.CategoryTheory.Action.Basic
 public import Mathlib.CategoryTheory.Category.Pointed
 public import TauCeti.AlgebraicTopology.CyclicObject.Realization.Paracyclic
+public import TauCeti.AlgebraicTopology.SimplicialSet.Pointed.HomotopyGroup
 public import TauCeti.AlgebraicTopology.SimplicialSet.Realization.PiZero
+public import TauCeti.CategoryTheory.Action.FunctorLift
 
 /-!
 # The action of the circle on the realization of a cyclic set
@@ -48,6 +50,8 @@ The action is characterised by its values on the characteristic maps `realize x`
   cyclic set is trivial.
 * `TauCeti.ConnesCyclicObject.smul_realizationPoint`: the base point of the realization of a cyclic
   pointed set is fixed.
+* `TauCeti.ConnesCyclicObject.toTop_map_fromForgetIso_realizationPoint`: this base point is the one
+  of the realization of the underlying pointed simplicial set.
 
 ## References
 
@@ -290,22 +294,22 @@ action is jointly continuous, by `TauCeti.ConnesCyclicObject.continuous_realizat
 -- Exposed because the statements about the action and about the realizations of morphisms use that
 -- the space underlying `realization.obj X` is `|(toSimplicial _).obj X|`.
 @[expose]
-noncomputable def realization : ConnesCyclicObject (Type u) ⥤ Action TopCat.{u} Circle where
-  obj X :=
-    { V := |(toSimplicial (Type u)).obj X|
-      ρ :=
-        { toFun z := End.of (TopCat.ofHom ⟨(z • ·), continuous_const_smul z⟩)
-          map_one' := by ext p; exact one_smul _ p
-          map_mul' z w := by ext p; exact mul_smul z w p } }
-  map f :=
-    { hom := toTop.map ((toSimplicial (Type u)).map f)
-      comm z := by ext p; exact toTop_map_smul f z p }
+noncomputable def realization : ConnesCyclicObject (Type u) ⥤ Action TopCat.{u} Circle :=
+  -- In the proofs below, multiplication in `End` is composition, and the map given by `z` is
+  -- `z • ·`, by definition.
+  (toSimplicial (Type u) ⋙ toTop).toAction
+    (fun X ↦
+      { toFun z := End.of (TopCat.ofHom
+          ⟨fun p : |(toSimplicial (Type u)).obj X| ↦ z • p, continuous_const_smul z⟩)
+        map_one' := by ext p; exact one_smul Circle (α := |(toSimplicial (Type u)).obj X|) p
+        map_mul' z w := by ext p; exact mul_smul (β := |(toSimplicial (Type u)).obj X|) z w p })
+    fun z _ _ f ↦ by ext p; exact toTop_map_smul f z p
 
 /-- The space underlying the realization of a cyclic set. -/
 @[simp]
 lemma realization_obj_V (X : ConnesCyclicObject (Type u)) :
     (realization.obj X).V = |(toSimplicial (Type u)).obj X| :=
-  (rfl)
+  Functor.toAction_obj_V _ _ _ X
 
 /-- The endomorphism of the realization given by an element `z` of the circle is the action of
 `z`. -/
@@ -318,13 +322,13 @@ lemma realization_obj_ρ_apply (z : Circle) (p : |(toSimplicial (Type u)).obj X|
 @[simp]
 lemma realization_map_hom (f : X ⟶ Y) :
     (realization.map f).hom = toTop.map ((toSimplicial (Type u)).map f) :=
-  (rfl)
+  Functor.toAction_map_hom _ _ _ f
 
 /-- The space underlying the realization of a cyclic set is the realization of its underlying
 simplicial set, functorially. -/
 lemma realization_comp_forget :
     realization.{u} ⋙ Action.forget _ _ = toSimplicial (Type u) ⋙ toTop :=
-  (rfl)
+  Functor.toAction_comp_forget _ _ _
 
 /-- The action of the circle on the values of the functor `realization` is jointly continuous. -/
 lemma continuous_realization_ρ (X : ConnesCyclicObject (Type u)) :
@@ -368,6 +372,7 @@ private def pointHom : (Functor.const _).obj PUnit.{u + 1} ⟶ Z ⋙ forget Poin
   app a := ↾fun _ ↦ (Z.obj a).point
   naturality _ _ f := by
     ext
+    -- By definition, both sides are values of the map underlying `Z.map f` at base points.
     exact (Z.map f).map_point.symm
 
 /-- The base point of the realization of a cyclic pointed set: the vertex given by the base point of
@@ -381,6 +386,18 @@ lemma realizationPoint_def : realizationPoint Z =
     toTopPoint (X := (toSimplicial (Type u)).obj (Z ⋙ forget Pointed.{u}))
       (Z.obj (op (CyclicCategory.mk 0))).point :=
   (rfl)
+
+/-- The base point `realizationPoint Z` is the base point of the realization of the pointed
+simplicial set underlying `Z`. -/
+lemma toTop_map_fromForgetIso_realizationPoint :
+    toTop.map (PointedSSet.fromForgetIso.hom.app ((toSimplicial Pointed.{u}).obj Z))
+      (PointedSSet.fromSimplicialPointed.obj ((toSimplicial Pointed.{u}).obj Z)).realizationPoint =
+        realizationPoint Z := by
+  rw [PointedSSet.realizationPoint_def, realizationPoint_def]
+  -- The simplicial set underlying `Z ⋙ forget Pointed` is, by definition, that of the simplicial
+  -- pointed set underlying `Z`.
+  exact (toTop_map_toTopPoint _ _).trans
+    (congrArg toTopPoint (PointedSSet.fromForgetIso_hom_app_point _ _))
 
 /-- **The base point of the realization of a cyclic pointed set is fixed by the circle.** -/
 @[simp]

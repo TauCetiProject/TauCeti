@@ -190,8 +190,9 @@ lemma continuous_apply (x : ℤ) : Continuous fun F : ParacyclicSimplex n ↦ F 
   continuous_iff.1 continuous_id x
 
 instance : ContinuousVAdd ℝ (ParacyclicSimplex n) where
-  continuous_vadd := continuous_iff.2 fun x ↦
-    continuous_fst.add ((continuous_apply x).comp continuous_snd)
+  continuous_vadd := continuous_iff.2 fun x ↦ by
+    simp only [vadd_apply, vadd_eq_add]
+    exact continuous_fst.add ((continuous_apply x).comp continuous_snd)
 
 @[fun_prop]
 lemma continuous_map (f : mk m ⟶ mk n) : Continuous (map f) :=
@@ -492,6 +493,7 @@ lemma exists_cut_map {F : ParacyclicSimplex m} {j : ℤ} (h : F.CutsAt j) (f : m
         dsimp only
         omega }
   have hφ (k : Fin (m + 2)) : ((φ.toOrderHom k : ℕ) : ℤ) = f (j + k) - f j :=
+    -- The value of `φ` at `k` is the `toNat` of the right-hand side by definition.
     Int.toNat_of_nonneg (sub_nonneg.2 (hle k).1)
   refine ⟨φ, hom_ext_of_le fun r hr ↦ ?_, cut_map h f hφ⟩
   have hr' : r ≤ m + 1 := hr
