@@ -157,9 +157,7 @@ theorem IsProP.bijective_iff_bijective_cohomFpMap_one_and_injective_cohomFpMap_t
   refine ⟨(injective_iff_map_eq_one φ).2 fun g hg ↦ ?_, hs⟩
   -- The kernel `N` of `φ` is closed, normal and inside the Frattini subgroup of `G`.
   set N : Subgroup G := (φ : G →* H).ker
-  have hNc : IsClosed (N : Set G) := by
-    rw [MonoidHom.coe_ker]
-    exact isClosed_singleton.preimage φ.continuous
+  have hNc : IsClosed (N : Set G) := φ.isClosed_ker
   -- The explicit five-term sequence needs an action on `ZMod p`; the trivial one is installed.
   let := trivialZModAction p G
   have : ContinuousSMul G (ZMod p) := ⟨continuous_snd⟩
