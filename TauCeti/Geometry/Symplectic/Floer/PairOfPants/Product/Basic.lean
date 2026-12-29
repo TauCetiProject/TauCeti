@@ -6,17 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.PrescribedAction
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Product.CountMatrix
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal
-public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Differential
-public import Mathlib.LinearAlgebra.Matrix.Kronecker
-import TauCeti.Algebra.GroupWithZero.Basic
-import TauCeti.Algebra.GroupWithZero.Pi
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ConleyZehnder.FloerPairsOfPants
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Curvature.Cylindrical
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Regularity
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Rigid.Index
-import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Index
 
 /-!
@@ -160,11 +156,15 @@ Floer trajectory of the end data, whose ends are orbits in `B`, has all its valu
 def pairOfPantsMatrix (hH : ∀ r, ContDiff ℝ 2 (uncurry (H r))) :
     Matrix (ω.periodicOrbitsIn (H inf) B)
       (ω.periodicOrbitsIn (H zero) B × ω.periodicOrbitsIn (H one) B) (ZMod 2) :=
-  Matrix.of fun z p ↦ if floerDegree (hH zero) p.1 + floerDegree (hH one) p.2 =
-      floerDegree (hH inf) z + (Module.finrank ℝ V / 2 : ℕ) then
-    (ω.pairOfPantsCount K J p.1 p.2 z : ZMod 2) else 0
+  productCountMatrix hH (Module.finrank ℝ V / 2 : ℕ) (ω.pairOfPantsCount K J)
 
 variable {hH : ∀ r, ContDiff ℝ 2 (uncurry (H r))}
+
+variable (ω K J B hH) in
+/-- The matrix of the product is the matrix of the numbers of Floer pairs of pants. -/
+theorem pairOfPantsMatrix_def : ω.pairOfPantsMatrix K J (B := B) hH =
+    productCountMatrix hH (Module.finrank ℝ V / 2 : ℕ) (ω.pairOfPantsCount K J) :=
+  (rfl)
 
 /-- The entry of the product matrix at `(z, (x, y))`, for orbits of any degrees. -/
 theorem pairOfPantsMatrix_apply {p : ω.periodicOrbitsIn (H zero) B × ω.periodicOrbitsIn (H one) B} :
@@ -172,7 +172,7 @@ theorem pairOfPantsMatrix_apply {p : ω.periodicOrbitsIn (H zero) B × ω.period
       if floerDegree (hH zero) p.1 + floerDegree (hH one) p.2 =
         floerDegree (hH inf) z + (Module.finrank ℝ V / 2 : ℕ) then
       (ω.pairOfPantsCount K J p.1 p.2 z : ZMod 2) else 0 :=
-  (rfl)
+  productCountMatrix_apply
 
 /-- If the degrees satisfy `deg x + deg y = deg z + n`, the entry of the product matrix is the
 number of Floer pairs of pants modulo two. -/
@@ -220,18 +220,20 @@ output Hamiltonian `H_∞`. Its coefficients are the entries of
 `TauCeti.SymplecticForm.pairOfPantsMatrix`. -/
 def pairOfPantsProduct : (ω.periodicOrbitsIn (H zero) B → ZMod 2) →ₗ[ZMod 2]
     (ω.periodicOrbitsIn (H one) B → ZMod 2) →ₗ[ZMod 2] ω.periodicOrbitsIn (H inf) B → ZMod 2 :=
-  LinearMap.mk₂ (ZMod 2) (fun a b ↦ ω.pairOfPantsMatrix K J hH *ᵥ fun p ↦ a p.1 * b p.2)
-    (fun a a' b ↦ by simp only [Pi.add_apply, add_mul, ← mulVec_add]; rfl)
-    (fun c a b ↦ by simp only [Pi.smul_apply, smul_mul_assoc, ← mulVec_smul]; rfl)
-    (fun a b b' ↦ by simp only [Pi.add_apply, mul_add, ← mulVec_add]; rfl)
-    (fun c a b ↦ by simp only [Pi.smul_apply, mul_smul_comm, ← mulVec_smul]; rfl)
+  (ω.pairOfPantsMatrix K J hH).mulVecLin₂
 
 variable {a : ω.periodicOrbitsIn (H zero) B → ZMod 2} {b : ω.periodicOrbitsIn (H one) B → ZMod 2}
+
+variable (ω K J B hH) in
+/-- The product is the bilinear map with the product matrix. -/
+theorem pairOfPantsProduct_def :
+    ω.pairOfPantsProduct K J B hH = (ω.pairOfPantsMatrix K J hH).mulVecLin₂ :=
+  (rfl)
 
 /-- The product of two chains is the product matrix applied to their tensor product. -/
 theorem pairOfPantsProduct_apply : ω.pairOfPantsProduct K J B hH a b =
     ω.pairOfPantsMatrix K J hH *ᵥ fun p ↦ a p.1 * b p.2 :=
-  (rfl)
+  mulVecLin₂_apply _ a b
 
 /-- The coefficient of `z` in the product of the orbits `x` and `y`. -/
 @[simp]
@@ -239,36 +241,24 @@ theorem pairOfPantsProduct_single_single [DecidableEq (ω.periodicOrbitsIn (H ze
     [DecidableEq (ω.periodicOrbitsIn (H one) B)] :
     ω.pairOfPantsProduct K J B hH (Pi.single x 1) (Pi.single y 1) z =
       ω.pairOfPantsMatrix K J hH z (x, y) := by
-  rw [pairOfPantsProduct_apply, Pi.single_mul_single_prod, mul_one, mulVec_single_one,
-    col_apply]
+  rw [pairOfPantsProduct_def, mulVecLin₂_single_one_single_one]
+
+end Product
+
+section Broken
 
 variable {Je : Puncture → ℝ → V → AlmostComplexStructure V}
-  [Fintype (ω.periodicOrbitsIn (H inf) B)] [DecidableEq (ω.periodicOrbitsIn (H zero) B)]
-  [DecidableEq (ω.periodicOrbitsIn (H one) B)] [DecidableEq (ω.periodicOrbitsIn (H inf) B)]
+  [∀ r, Fintype (ω.periodicOrbitsIn (H r) B)] [∀ r, DecidableEq (ω.periodicOrbitsIn (H r) B)]
 
 variable (ω K J Je) in
 /-- **The number of once-broken pairs of pants** in `B` with inputs `x` and `y` and output `z`. A
 once-broken pair of pants consists of a Floer pair of pants and a connecting trajectory modulo
-translation, at one of the three ends, between different orbits:
-
-* at the output, a pair of pants from `x` and `y` to `z'` and a trajectory of `H_∞` from `z` to
-  `z'`;
-* at the first input, a pair of pants from `x'` and `y` to `z` and a trajectory of `H_0` from `x'`
-  to `x`;
-* at the second input, a pair of pants from `x` and `y'` to `z` and a trajectory of `H_1` from `y'`
-  to `y`.
-
-Trajectories go from the orbit at `s = -∞` to the orbit at `s = +∞`. Trajectories from an orbit to
-itself are excluded, since the stationary cylinder is one. The numbers are those of
+translation, at one of the three ends, between different orbits, as described at
+`TauCeti.SymplecticForm.brokenProductCount`. The numbers are those of
 `TauCeti.SymplecticForm.pairOfPantsCount` and `Nat.card`. -/
 def brokenPairOfPantsCount (x : ω.periodicOrbitsIn (H zero) B) (y : ω.periodicOrbitsIn (H one) B)
     (z : ω.periodicOrbitsIn (H inf) B) : ℕ :=
-  ∑ z' with z ≠ z', Nat.card (ω.ConnectingModuliSpace (H inf) (Je inf) B z z') *
-      ω.pairOfPantsCount K J x y z' +
-    (∑ x' with x' ≠ x, ω.pairOfPantsCount K J x' y z *
-      Nat.card (ω.ConnectingModuliSpace (H zero) (Je zero) B x' x) +
-    ∑ y' with y' ≠ y, ω.pairOfPantsCount K J x y' z *
-      Nat.card (ω.ConnectingModuliSpace (H one) (Je one) B y' y))
+  brokenProductCount (ω.pairOfPantsCount K J) Je x y z
 
 /-- The number of once-broken pairs of pants, as a sum over the orbits at which they break. -/
 theorem brokenPairOfPantsCount_def : ω.brokenPairOfPantsCount K J Je x y z =
@@ -278,9 +268,9 @@ theorem brokenPairOfPantsCount_def : ω.brokenPairOfPantsCount K J Je x y z =
         Nat.card (ω.ConnectingModuliSpace (H zero) (Je zero) B x' x) +
       ∑ y' with y' ≠ y, ω.pairOfPantsCount K J x y' z *
         Nat.card (ω.ConnectingModuliSpace (H one) (Je one) B y' y)) :=
-  (rfl)
+  brokenProductCount_def
 
-end Product
+end Broken
 
 end Defs
 
@@ -369,17 +359,36 @@ theorem pairOfPantsProduct_apply_eq_zero {C : ℝ}
     (hb : ∀ y : ω.periodicOrbitsIn (H one) B, β < ω.hamiltonianAction (H one) y → b y = 0)
     {z : ω.periodicOrbitsIn (H inf) B} (hz : α + β + C < ω.hamiltonianAction (H inf) z) :
     ω.pairOfPantsProduct K J B hHs a b z = 0 := by
-  rw [pairOfPantsProduct_apply, mulVec, dotProduct]
-  refine Finset.sum_eq_zero fun ⟨x, y⟩ _ ↦ by_contra fun hne ↦ hz.not_ge ?_
-  obtain ⟨u, hu⟩ := nonempty_floerPairsOfPantsWithEnds_of_pairOfPantsMatrix_ne_zero
-    (left_ne_zero_of_mul hne)
-  have h : ω.hamiltonianAction (H inf) z ≤
-      ω.hamiltonianAction (H zero) x + ω.hamiltonianAction (H one) y + C :=
-    hamiltonianAction_le_of_mem_floerPairsOfPantsWithEnds hKH hH hJt hKs hKt hJ hu
-      (hC _ u hu)
-  have hx := not_lt.1 (mt (ha x) (left_ne_zero_of_mul (right_ne_zero_of_mul hne)))
-  have hy := not_lt.1 (mt (hb y) (right_ne_zero_of_mul (right_ne_zero_of_mul hne)))
-  linarith
+  refine mulVecLin₂_productCountMatrix_apply_eq_zero (fun x y z h ↦ ?_) ha hb hz
+  obtain ⟨u, hu⟩ := nonempty_floerPairsOfPantsWithEnds_of_pairOfPantsCount_ne_zero h
+  exact hamiltonianAction_le_of_mem_floerPairsOfPantsWithEnds hKH hH hJt hKs hKt hJ hu (hC _ u hu)
+
+/-- **The energy of a pair of pants with prescribed ends is bounded by their actions.** If the
+absolute value of the integrated curvature along a Floer pair of pants `u` is at most `C`, then its
+energy is at most the sum of the actions of its inputs minus the action of its output plus `C`. -/
+theorem mem_floerPairsOfPants_of_mem_floerPairsOfPantsWithEnds {C : ℝ}
+    {x : ∀ r, ω.periodicOrbitsIn (H r) B} {u : ℝ × ℝ → V}
+    (hu : u ∈ ω.floerPairsOfPantsWithEnds K J x)
+    (hC : |∫ z in thricePuncturedSphereReal, ω.hamiltonianCurvature
+      (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) z (u z)| ≤ C) :
+    u ∈ ω.floerPairsOfPants K J H B
+      (ω.hamiltonianAction (H zero) (x zero) + ω.hamiltonianAction (H one) (x one) -
+        ω.hamiltonianAction (H inf) (x inf) + C)
+      fun r ↦ ω.hamiltonianAction (positiveEndHamiltonian H r) fun t ↦
+        (x r).val (r.endSign * t) := by
+  obtain ⟨E, hE⟩ := (mem_floerPairsOfPantsWithEnds.1 hu).1
+  obtain ⟨hint, hen⟩ :=
+    integrableOn_and_setIntegral_floerEnergyDensity_eq_of_mem_floerPairsOfPantsWithEnds hKH hH hJt
+      hKs hKt hJ hu
+  refine mem_floerPairsOfPants.2 ⟨contDiffOn_one_of_mem_floerPairsOfPants hE,
+    mapsTo_of_mem_floerPairsOfPants hE, fun _ ↦ isComplexLinearMap_of_mem_floerPairsOfPants hE, ?_,
+    tendsto_hamiltonianAction_of_mem_floerPairsOfPants hE⟩
+  rw [← ofReal_integral_eq_lintegral_ofReal hint (ae_restrict_of_forall_mem
+    isOpen_thricePuncturedSphereReal.measurableSet fun w hw ↦ ω.floerEnergyDensity_nonneg
+      (hJt w hw _ (mapsTo_of_mem_floerPairsOfPants hE hw))
+      (isComplexLinearMap_of_mem_floerPairsOfPants hE hw)), hen]
+  exact ENNReal.ofReal_le_ofReal (by linarith [neg_le_of_abs_le hC])
 
 end Action
 
@@ -390,9 +399,18 @@ variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDim
   {J : ℝ × ℝ → F → AlmostComplexStructure F} {Je : Puncture → ℝ → F → AlmostComplexStructure F}
   {B : Set F} {L : Puncture → ℝ≥0}
 
+variable (ω K J B) in
+/-- In a complex vector space, the matrix of the product is the matrix of the numbers of Floer pairs
+of pants in the degrees `deg x + deg y = deg z + dim_ℂ F`. -/
+theorem pairOfPantsMatrix_eq_productCountMatrix (hH : ∀ q, ContDiff ℝ 2 (uncurry (H q))) :
+    ω.pairOfPantsMatrix K J (B := B) hH =
+      productCountMatrix hH (Module.finrank ℂ F) (ω.pairOfPantsCount K J) := by
+  rw [pairOfPantsMatrix_def, finrank_real_of_complex, Nat.mul_div_cancel_left _ two_pos]
+
 /-- The sum of the Conley–Zehnder indices of the ends of a pair of pants, read in positive end
 charts, is the sum of the degrees of the inputs minus the degree of the output. -/
-private theorem sum_orbitConleyZehnderIndex_eq (hHs : ∀ q, ContDiff ℝ 2 (uncurry (H q)))
+theorem sum_orbitConleyZehnderIndex_positiveEndHamiltonian_eq
+    (hHs : ∀ q, ContDiff ℝ 2 (uncurry (H q)))
     (hH : ∀ q, Periodic (H q) 1)
     (hL : ∀ q, LipschitzWith (L q) (ω.timeDependentHamiltonianSuspension (H q)))
     (hnd : ∀ q, ∀ y : ℝ → F, Periodic y 1 →
@@ -469,7 +487,7 @@ theorem isFredholm_and_index_eq_of_mem_floerPairsOfPantsWithEnds
       (fun r ↦ hasDerivAt_comp_endSign_mul_positiveEndHamiltonian
         (periodicOrbitsIn.hasDerivAt (x r))) hux
   refine ⟨hf, ?_⟩
-  rw [sum_orbitConleyZehnderIndex_eq hHs hH hL hnd] at hi
+  rw [sum_orbitConleyZehnderIndex_positiveEndHamiltonian_eq hHs hH hL hnd] at hi
   exact_mod_cast hi
 
 /-- **The degrees of the ends of a regular pair of pants.** Under the assumptions of
@@ -536,25 +554,21 @@ theorem finite_image_domRestrict_floerPairsOfPantsWithEnds
     (fun r _ _ _ hv hns ↦ hv.surjective_floerSobolevOperator_of_positiveEndHamiltonian hns (hH r)
       (periodic_of_forall_positiveEndChart_eq_endSign_mul r (hJeq r)) (hregC r)) hx ?_).subset
         (image_mono fun u hu ↦ ⟨?_, (mem_floerPairsOfPantsWithEnds.1 hu).2⟩)
-  · rw [sum_orbitConleyZehnderIndex_eq hHs hH hL hnd, sub_eq_iff_eq_add']
+  · rw [sum_orbitConleyZehnderIndex_positiveEndHamiltonian_eq hHs hH hL hnd, sub_eq_iff_eq_add']
     exact_mod_cast hdeg
   · obtain ⟨E, hE⟩ := (mem_floerPairsOfPantsWithEnds.1 hu).1
-    have huB := mapsTo_of_mem_floerPairsOfPants hE
-    obtain ⟨hint, hen⟩ :=
-      integrableOn_and_setIntegral_floerEnergyDensity_eq_of_mem_floerPairsOfPantsWithEnds hKH hH
-        hJt (hKs.of_le (hle (n := 3))) (hKt.of_le (hle (n := 3))) (hJ.of_le (hle (n := 2))) hu
-    refine mem_floerPairsOfPants.2 ⟨contDiffOn_one_of_mem_floerPairsOfPants hE, huB,
-      fun _ ↦ isComplexLinearMap_of_mem_floerPairsOfPants hE, ?_,
-      tendsto_hamiltonianAction_of_mem_floerPairsOfPants hE⟩
-    rw [← ofReal_integral_eq_lintegral_ofReal hint (ae_restrict_of_forall_mem
-      isOpen_thricePuncturedSphereReal.measurableSet fun w hw ↦ ω.floerEnergyDensity_nonneg
-        (hJt w hw _ (huB hw)) (isComplexLinearMap_of_mem_floerPairsOfPants hE hw)), hen]
-    exact ENNReal.ofReal_le_ofReal (by linarith [neg_le_of_abs_le (hC u huB)])
+    exact mem_floerPairsOfPants_of_mem_floerPairsOfPantsWithEnds hKH hH hJt
+      (hKs.of_le (hle (n := 3))) (hKt.of_le (hle (n := 3))) (hJ.of_le (hle (n := 2))) hu
+      (hC u (mapsTo_of_mem_floerPairsOfPants hE))
 
 omit hreg in
 include hregC in
-/-- The degree increases along the connecting trajectories at each end. -/
-private theorem floerDegree_add_one_le_of_card_ne_zero {r : Puncture}
+/-- **The degree increases along the connecting trajectories at each end.** Under the assumptions of
+`TauCeti.SymplecticForm.isFredholm_and_index_eq_of_mem_floerPairsOfPantsWithEnds`, suppose that the
+linearized operator of every nonstationary connecting trajectory in `B` for `(H_r, J_r)` is
+surjective, for every end `r` (`hregC`). If the number of connecting trajectories between different
+orbits `x` and `y` is not zero, then `deg x + 1 ≤ deg y`. -/
+theorem floerDegree_add_one_le_of_card_connectingModuliSpace_ne_zero {r : Puncture}
     {x y : ω.periodicOrbitsIn (H r) B} (hxy : x ≠ y)
     (h : Nat.card (ω.ConnectingModuliSpace (H r) (Je r) B x y) ≠ 0) :
     floerDegree (hHs r) x + 1 ≤ floerDegree (hHs r) y := by
@@ -603,34 +617,12 @@ theorem floerMatrix_mul_pairOfPantsMatrix_add_apply
       ω.pairOfPantsMatrix K J hHs * (ω.floerMatrix (Je zero) B (hHs zero) ⊗ₖ 1 +
         1 ⊗ₖ ω.floerMatrix (Je one) B (hHs one)) : Matrix _ _ (ZMod 2)) z (x, y) =
       (ω.brokenPairOfPantsCount K J Je x y z : ZMod 2) := by
-  have hn : Module.finrank ℝ F / 2 = Module.finrank ℂ F := by
-    rw [finrank_real_of_complex, Nat.mul_div_cancel_left _ two_pos]
-  have hM {r} {x y : ω.periodicOrbitsIn (H r) B} (hxy : x ≠ y) :=
-    floerDegree_add_one_le_of_card_ne_zero (hHs := hHs) hω hKH hH hB hJeq hL hnd hKs hKt hJ hJc
-      hregC hxy
-  have hN {x y z} := floerDegree_add_finrank_le_of_pairOfPantsCount_ne_zero (hHs := hHs)
-    (x := x) (y := y) (z := z) hω hKH hH hB hJeq hL hnd hKs hKt hJ hJc hreg
-  have hc {m : ℕ} (hm : (m : ZMod 2) ≠ 0) : m ≠ 0 := by
-    rintro rfl
-    exact hm Nat.cast_zero
-  rw [Matrix.add_apply, Matrix.mul_apply, mul_kronecker_one_add_one_kronecker_apply,
-    brokenPairOfPantsCount]
-  simp only [Nat.cast_add, Nat.cast_sum, Finset.sum_filter]
-  refine congr_arg₂ _ (Finset.sum_congr rfl fun z' _ ↦ ?_) (congr_arg₂ _
-    (Finset.sum_congr rfl fun x' _ ↦ ?_) (Finset.sum_congr rfl fun y' _ ↦ ?_))
-  all_goals
-    split_ifs with hne
-    · rw [Nat.cast_mul, floerMatrix_apply, pairOfPantsMatrix_apply, hn]
-      refine ite_zero_mul_ite_zero_eq_mul fun h₀ ↦ ?_
-      have h₁ := left_ne_zero_of_mul h₀
-      have h₂ := right_ne_zero_of_mul h₀
-      -- The factor order differs between the ends; the types pick the right nonvanishing fact.
-      have h₃ := hM hne (hc ‹_›)
-      have h₄ := hN (hc ‹_›)
-      dsimp only at h₄ ⊢
-      omega
-    · obtain rfl := not_not.1 hne
-      simp
+  rw [pairOfPantsMatrix_eq_productCountMatrix]
+  exact floerMatrix_mul_productCountMatrix_add_apply
+    (fun _ _ _ ↦ floerDegree_add_one_le_of_card_connectingModuliSpace_ne_zero hω hKH hH hB hJeq hL
+      hnd hKs hKt hJ hJc hregC)
+    (fun _ _ _ ↦ floerDegree_add_finrank_le_of_pairOfPantsCount_ne_zero hω hKH hH hB hJeq hL hnd
+      hKs hKt hJ hJc hreg) h
 
 /-- **The Leibniz rule reduces to a parity of once-broken pairs of pants.** For regular data
 satisfying the assumptions of
@@ -648,32 +640,17 @@ theorem forall_floerMatrix_mulVec_pairOfPantsProduct_eq_iff :
         (z : ω.periodicOrbitsIn (H inf) B), floerDegree (hHs zero) x + floerDegree (hHs one) y =
           floerDegree (hHs inf) z + Module.finrank ℂ F + 1 →
           Even (ω.brokenPairOfPantsCount K J Je x y z) := by
-  have hn : Module.finrank ℝ F / 2 = Module.finrank ℂ F := by
-    rw [finrank_real_of_complex, Nat.mul_div_cancel_left _ two_pos]
-  have key {x y z} := floerMatrix_mul_pairOfPantsMatrix_add_apply (hHs := hHs) (x := x) (y := y)
-    (z := z) hω hKH hH hB hJeq hL hnd hKs hKt hJ hJc hreg hregC
-  simp only [pairOfPantsProduct_apply]
-  rw [forall_mulVec_mul_eq_iff_mul_eq_mul_kronecker]
-  simp_rw [← ZMod.natCast_eq_zero_iff_even]
-  refine ⟨fun h0 x y z h ↦ ?_, fun h0 ↦ Matrix.ext fun z ⟨x, y⟩ ↦ ?_⟩
-  · rw [← key h, h0, Matrix.add_apply, CharTwo.add_self_eq_zero]
-  by_cases h : floerDegree (hHs zero) x + floerDegree (hHs one) y =
-      floerDegree (hHs inf) z + Module.finrank ℂ F + 1
-  · rw [← CharTwo.add_eq_zero, ← Matrix.add_apply, key h, h0 x y z h]
-  · -- In the other degrees both sides vanish.
-    rw [mul_kronecker_one_add_one_kronecker_apply, Matrix.mul_apply, Finset.sum_eq_zero,
-      Finset.sum_eq_zero, Finset.sum_eq_zero, add_zero]
-    iterate 2
-      refine fun w _ ↦ by_contra fun hne ↦ h ?_
-      have h₁ := floerDegree_eq_add_one_of_floerMatrix_ne_zero (right_ne_zero_of_mul hne)
-      have h₂ := floerDegree_add_floerDegree_eq_of_pairOfPantsMatrix_ne_zero
-        (left_ne_zero_of_mul hne)
-      omega
-    refine fun z' _ ↦ by_contra fun hne ↦ h ?_
-    have h₁ := floerDegree_eq_add_one_of_floerMatrix_ne_zero (left_ne_zero_of_mul hne)
-    have h₂ := floerDegree_add_floerDegree_eq_of_pairOfPantsMatrix_ne_zero
-      (right_ne_zero_of_mul hne)
-    omega
+  simp only [pairOfPantsProduct_def]
+  rw [forall_mulVec_mulVecLin₂_eq_iff_mul_eq_mul_kronecker, ← sub_eq_zero, ZModModule.sub_eq_add,
+    pairOfPantsMatrix_eq_productCountMatrix,
+    ← productCountMatrix_zero (hH := hHs) (d := Module.finrank ℂ F + 1),
+    floerMatrix_mul_productCountMatrix_add_eq_iff (Je := Je)
+      (fun _ _ _ ↦ floerDegree_add_one_le_of_card_connectingModuliSpace_ne_zero hω hKH hH hB hJeq
+        hL hnd hKs hKt hJ hJc hregC)
+      (fun _ _ _ ↦ floerDegree_add_finrank_le_of_pairOfPantsCount_ne_zero hω hKH hH hB hJeq hL hnd
+        hKs hKt hJ hJc hreg)]
+  simp only [Pi.zero_apply, zero_add]
+  rfl
 
 end Regular
 
