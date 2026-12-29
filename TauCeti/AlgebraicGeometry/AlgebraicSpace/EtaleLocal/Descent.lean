@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.AlgebraicSpace.EtaleLocal
 public import TauCeti.AlgebraicGeometry.Morphisms.FpqcCover
 import TauCeti.AlgebraicGeometry.Sites.Etale.Covering
+import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Lift
 
 /-!
 # Fpqc descent of étale-local properties of morphisms of algebraic spaces
@@ -18,7 +19,10 @@ Let `f : F ⟶ h_S` be a morphism from an
 algebraic space to a scheme, and `q : S' ⟶ S` an fpqc cover, for instance the spectrum of a field
 extension or a surjective étale morphism. Then `f` has `P` étale locally if its base change along
 `q` does (`TauCeti.AlgebraicGeometry.Spaces.EtaleLocal.of_isPullback_yoneda_of_fpqc`), and
-conversely if `P` is stable under base change.
+conversely if `P` is stable under base change. If `P` is moreover stable under base change, then for
+a morphism `f : F ⟶ G` of algebraic spaces and a morphism `b : G' ⟶ G` representable by fpqc covers,
+`f` has `P` étale locally if its base change along `b` does
+(`TauCeti.AlgebraicGeometry.Spaces.EtaleLocal.of_pullback_snd_of_isFpqcCover`).
 -/
 
 public section
@@ -68,5 +72,23 @@ theorem iff_of_isPullback_yoneda [P.IsStableUnderBaseChange] {S S' : Scheme.{u}}
     (hF : ∃ (U : Scheme.{u}) (a : yoneda.obj U ⟶ F), EtaleAtlas a) :
     EtaleLocal P snd ↔ EtaleLocal P f :=
   ⟨of_isPullback_yoneda_of_fpqc q sq hF, fun h ↦ h.of_isPullback sq ⟨S', 𝟙 _, .of_isIso _⟩⟩
+
+/-- **Fpqc descent over an algebraic space.** Let `P` be moreover stable under base change, let
+`f : F ⟶ G` be a morphism of algebraic spaces and `b : G' ⟶ G` a morphism representable by fpqc
+covers. If the base change of `f` along `b` has `P` étale locally, then so does `f`. Of `F` and `G`
+only étale atlases and the representable diagonal of `G` are needed. -/
+theorem of_pullback_snd_of_isFpqcCover [P.IsStableUnderBaseChange] {F G G' : SchemePresheaf.{u}}
+    {b : G' ⟶ G} (hb : MorphismProperty.presheaf @IsFpqcCover b)
+    (hF : ∃ (U : Scheme.{u}) (a : yoneda.obj U ⟶ F), EtaleAtlas a)
+    (hG : ∃ (V : Scheme.{u}) (c : yoneda.obj V ⟶ G), EtaleAtlas c) (hG' : RepresentableDiagonal G)
+    {f : F ⟶ G} (h : EtaleLocal P (pullback.snd f b)) : EtaleLocal P f := by
+  obtain ⟨V, c, hc⟩ := hG
+  have := hb.property_snd c
+  -- Over the atlas `V` use the fpqc cover `V ×_G G' ⟶ V` of schemes.
+  refine (iff_pullback_snd_of_etaleAtlas hc).2 (of_isPullback_yoneda_of_fpqc (hb.rep.snd c)
+    (.of_hasPullback _ _) (hG'.exists_etaleAtlas_pullback hF
+      ⟨V, 𝟙 _, .of_isIso _⟩ f c) ?_)
+  exact h.of_isPullback (.lift_of_comp_eq (.of_hasPullback _ _) (.of_hasPullback f c)
+    (.of_hasPullback f b) (hb.rep.w c)) ⟨_, 𝟙 _, .of_isIso _⟩
 
 end TauCeti.AlgebraicGeometry.Spaces.EtaleLocal
