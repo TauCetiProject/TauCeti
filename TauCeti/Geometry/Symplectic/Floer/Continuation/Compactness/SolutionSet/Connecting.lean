@@ -23,8 +23,9 @@ on the cylinder. For two loops `x₋` and `x₊` and a set `B`, this file introd
 equation, of period one in `t` and with values in `B`, whose loops converge uniformly to `x₋` as
 `s → -∞` and to `x₊` as `s → ∞`. For data `(J_t, 0, H_t)` that do not depend on `s` these are the
 connecting trajectories of `(H, J)`
-(`TauCeti.SymplecticForm.mem_connectingCylinderSet_comp_snd_iff`). Every such cylinder has bounded
-image (`TauCeti.SymplecticForm.isBounded_range_of_mem_connectingCylinderSet`). A loop `x` that is an
+(`TauCeti.SymplecticForm.mem_connectingCylinderSet_comp_snd_iff`). A Floer cylinder determines its
+two ends (`TauCeti.SymplecticForm.eq_and_eq_of_mem_connectingCylinderSet`) and has bounded image
+(`TauCeti.SymplecticForm.isBounded_range_of_mem_connectingCylinderSet`). A loop `x` that is an
 orbit of every `H_{(s, ·)}` gives the stationary cylinder `(s, t) ↦ x(t)` from `x` to `x` for the
 data `(J, 0, H_{(s, t)})` (`TauCeti.SymplecticForm.comp_snd_mem_connectingCylinderSet`).
 
@@ -87,6 +88,14 @@ theorem mem_connectingCylinderSet {J : ℝ × ℝ → V → AlmostComplexStructu
         TendstoUniformly (fun s t ↦ u (s, t)) xm atBot ∧
         TendstoUniformly (fun s t ↦ u (s, t)) xp atTop :=
   .rfl
+
+/-- **A Floer cylinder determines its ends.** If `u` is a Floer cylinder from `x₋` to `x₊` and from
+`x₋'` to `x₊'`, then `x₋ = x₋'` and `x₊ = x₊'`. -/
+theorem eq_and_eq_of_mem_connectingCylinderSet {J : ℝ × ℝ → V → AlmostComplexStructure V}
+    {Ks Kt : ℝ × ℝ → V → ℝ} {xm' xp' : ℝ → V} (h : u ∈ ω.connectingCylinderSet J Ks Kt B xm xp)
+    (h' : u ∈ ω.connectingCylinderSet J Ks Kt B xm' xp') : xm = xm' ∧ xp = xp' :=
+  ⟨funext fun t ↦ tendsto_nhds_unique (h.2.1.tendsto_at t) (h'.2.1.tendsto_at t),
+    funext fun t ↦ tendsto_nhds_unique (h.2.2.tendsto_at t) (h'.2.2.tendsto_at t)⟩
 
 /-- **Floer cylinders between periodic loops are bounded.** A Floer cylinder whose loops converge
 uniformly to loops `x₋` and `x₊` at its ends has bounded image. -/
