@@ -495,13 +495,18 @@ theorem etaleMass_isTransitive_splittingSymbol (f e : ℕ) (hf : 0 < f) (he : 0 
   -- (`GaloisSet.tsum_splittingSymbol_eq_singleton`), and Serre's formula
   -- (`tsum_inertiaDegree_eq`) sums their weights to `e / q ^ (f * (e - 1))`.
   let i : Fin (f * e) := ⟨0, Nat.mul_pos hf he⟩
+  have hf0 : (f : ℝ≥0∞) ≠ 0 := Nat.cast_ne_zero.2 hf.ne'
+  have he0 : (e : ℝ≥0∞) ≠ 0 := Nat.cast_ne_zero.2 he.ne'
+  have hfac : ((f * e)! : ℝ≥0∞)⁻¹ * (f * e - 1)! * e = (f : ℝ≥0∞)⁻¹ := by
+    rw [ENNReal.inv_factorial_mul_factorial_pred (Nat.mul_pos hf he).ne', Nat.cast_mul,
+      ENNReal.mul_inv (.inl hf0) (.inr he0), ENNReal.inv_mul_cancel_right he0 (by finiteness)]
   rw [tsum_congr fun ρ ↦ by
       rw [ρ.val.discriminantExponent_of_isTransitive
         ((ρ.val.splittingSymbol_eq_singleton_iff i).1 ρ.property).1 i],
     GaloisSet.tsum_splittingSymbol_eq_singleton i
       fun L ↦ 1 / (Nat.card 𝓀[K] : ℝ≥0∞) ^ L.discriminantExponent,
-    tsum_inertiaDegree_eq hf.ne', div_eq_mul_inv, ← mul_assoc ((f * e - 1)! : ℝ≥0∞), ← mul_assoc,
-    ENNReal.inv_factorial_mul_factorial_pred_mul (Nat.mul_pos hf he).ne', one_div,
-    ENNReal.mul_inv (Or.inl (Nat.cast_ne_zero.2 hf.ne')) (Or.inl (ENNReal.natCast_ne_top f))]
+    tsum_inertiaDegree_eq hf.ne', one_div, ENNReal.mul_inv (.inl hf0) (.inl (by finiteness)),
+    ← hfac, div_eq_mul_inv]
+  ring
 
 end TauCeti
