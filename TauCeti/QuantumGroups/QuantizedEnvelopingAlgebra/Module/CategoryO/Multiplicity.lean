@@ -10,7 +10,7 @@ public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.GradedActi
 
 import Mathlib.Algebra.Exact.Basic
 import Mathlib.Algebra.Group.Submonoid.Finsupp
-import TauCeti.Algebra.DirectSum.Module
+import TauCeti.Algebra.DirectSum.Internal
 import TauCeti.Algebra.DirectSum.Submodule
 import TauCeti.Algebra.Module.Submodule.Finite
 import TauCeti.LinearAlgebra.Dimension.DirectSum
@@ -98,10 +98,8 @@ theorem weightSpace_directSum [DecidableEq A] (mu : X) :
 
 private theorem iSupIndep_map_lof_weightSpace [DecidableEq A] (mu : X) :
     iSupIndep fun a => (weightSpace D q (Q a) mu).map (lof K A Q a) :=
-  have h : toModule K A _ (lof K A Q) = LinearMap.id :=
-    DFinsupp.lsum_lsingle ℕ
-  (iSupIndep_range_of_toModule_injective (f := lof K A Q)
-    (h ▸ Function.injective_id)).mono fun _ => LinearMap.map_le_range
+  (isInternal_summand (R := K) (M := Q)).submodule_iSupIndep.mono fun a =>
+    LinearMap.map_le_range.trans (summand_def K Q a).ge
 
 /-- If `(⨁ₐ Qₐ)_μ` is finite-dimensional, then `μ` is a weight of only finitely many `Qₐ`. -/
 theorem finite_setOf_weightSpace_ne_bot_of_directSum (mu : X)

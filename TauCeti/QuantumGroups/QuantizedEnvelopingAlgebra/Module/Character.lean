@@ -18,8 +18,9 @@ import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.IrreducibleIntegr
 Let `U = QuantizedEnvelopingAlgebra D q` with `q` generic, for a Cartan datum of any symmetrizable
 type. The character of a `U`-module `M` with finite-dimensional weight spaces is the function
 `μ ↦ dim M_μ`. We prove that two semisimple modules in `O_int` with finite-dimensional weight spaces
-are isomorphic if and only if they have the same character. If there are finitely many simple roots,
-every module in `O_int` is semisimple (`InOint.isSemisimpleModule`).
+are isomorphic if and only if they have the same character, and that the character determines how
+often each `V(ν)` occurs in a decomposition. If there are finitely many simple roots, every module
+in `O_int` is semisimple (`InOint.isSemisimpleModule`).
 
 Such a module is a direct sum of modules `V(λ)` with `λ` dominant, and `V(λ)` occurs finitely often.
 The number of different `λ` can be infinite, and they need not lie in finitely many cones `ν - Q⁺`,
@@ -40,6 +41,11 @@ The character is additive on short exact sequences
 
 ## Main results
 
+* `TauCeti.QuantizedEnvelopingAlgebra.finite_fiber_of_linearEquiv_directSum`: in a direct sum of
+  modules `V(λ)`, `λ` dominant, with finite-dimensional weight spaces, each `V(ν)` occurs finitely
+  often.
+* `TauCeti.QuantizedEnvelopingAlgebra.natCard_fiber_eq_of_forall_finrank_weightSpace_eq`: the
+  character determines the multiplicities of the `V(ν)` in such a direct sum.
 * `InOint.nonempty_linearEquiv_iff_forall_finrank_weightSpace_eq`, in the namespace
   `TauCeti.QuantizedEnvelopingAlgebra`: the character determines the module.
 
@@ -70,10 +76,10 @@ section Multiplicity
 
 variable {κ κ' : Type*} {wt : κ → X} {wt' : κ' → X}
 
-private theorem weightSpace_self_ne_bot (hq : IsGenericQuantumParameter q)
-    (hlam : D.IsDominant lam) : weightSpace D q (V lam) lam ≠ ⊥ :=
+private theorem weightSpace_self_ne_bot (hq : q ≠ 0) (hlam : D.IsDominant lam) :
+    weightSpace D q (V lam) lam ≠ ⊥ :=
   (Submodule.ne_bot_iff _).mpr
-    ⟨_, highestVector_mem_weightSpace, highestVector_ne_zero hq.ne_zero hlam⟩
+    ⟨_, highestVector_mem_weightSpace, highestVector_ne_zero hq hlam⟩
 
 /-- If the multiplicities of `V(ν)` in two direct sums with the same character are different, then
 so are those of some `V(ν')` with `ν' ≠ ν` that has the weight `ν`. -/
@@ -143,7 +149,7 @@ private theorem natCard_eq_of_forall_finsum_finrank_eq (hq : IsGenericQuantumPar
   -- weights of the first module are weights of `V(x)`, so `x` is also in `T`.
   obtain ⟨γ, ⟨hγ, hw⟩, hmax⟩ := hG.exists_maximalFor Finsupp.degree _
     ⟨0, by rwa [map_zero, add_zero],
-      by rw [map_zero, add_zero]; exact weightSpace_self_ne_bot hq (hdom hne)⟩
+      by rw [map_zero, add_zero]; exact weightSpace_self_ne_bot hq.ne_zero (hdom hne)⟩
   obtain ⟨x, hx, hxw, hxne⟩ := exists_natCard_ne_of_natCard_ne hq hfin hfin' hch (hdom hγ) hγ
   obtain ⟨δ, hδ⟩ := exists_add_eq_of_weightSpace_ne_bot hq highestVector_mem_weightSpace
     e_smul_highestVector span_highestVector hxw
@@ -158,6 +164,36 @@ private theorem natCard_eq_of_forall_finsum_finrank_eq (hq : IsGenericQuantumPar
     (by rw [map_add]; exact Nat.le_add_right _ _)
   rw [map_add] at hle
   omega
+
+/-- If `M ≃ ⨁ₖ V(λₖ)` with `λₖ` dominant and `M_ν` is finite-dimensional, then `V(ν)` occurs only
+finitely often. -/
+theorem finite_fiber_of_linearEquiv_directSum (hq : q ≠ 0) (hwt : ∀ k, D.IsDominant (wt k))
+    (g : M ≃ₗ[QuantizedEnvelopingAlgebra D q] ⨁ k, V (wt k)) (nu : X)
+    [FiniteDimensional K (weightSpace D q M nu)] : Finite {k // wt k = nu} :=
+  ((g.finite_setOf_weightSpace_ne_bot nu).subset (t := {k | wt k = nu}) fun k hk =>
+    (show _ = nu from hk) ▸ weightSpace_self_ne_bot hq (hwt k)).to_subtype
+
+/-- **The character determines the multiplicities**: for generic `q`, let `M ≃ ⨁ₖ V(λₖ)` and
+`N ≃ ⨁ₖ V(λ'ₖ)` with all `λₖ` and `λ'ₖ` dominant. If `dim M_μ = dim N_μ < ∞` for all `μ`, then every
+`V(ν)` occurs equally often in both sums. These multiplicities are finite by
+`finite_fiber_of_linearEquiv_directSum`. -/
+theorem natCard_fiber_eq_of_forall_finrank_weightSpace_eq (hq : IsGenericQuantumParameter q)
+    (hwt : ∀ k, D.IsDominant (wt k)) (hwt' : ∀ k, D.IsDominant (wt' k))
+    (g : M ≃ₗ[QuantizedEnvelopingAlgebra D q] ⨁ k, V (wt k))
+    (g' : N ≃ₗ[QuantizedEnvelopingAlgebra D q] ⨁ k, V (wt' k))
+    [∀ mu, FiniteDimensional K (weightSpace D q M mu)]
+    [∀ mu, FiniteDimensional K (weightSpace D q N mu)]
+    (hch : ∀ mu, finrank K (weightSpace D q M mu) = finrank K (weightSpace D q N mu)) (nu : X) :
+    Nat.card {k // wt k = nu} = Nat.card {k // wt' k = nu} := by
+  have hV (lam mu : X) : FiniteDimensional K (weightSpace D q (V lam) mu) :=
+    finite_weightSpace_of_span_singleton_eq_top hq highestVector_mem_weightSpace
+      e_smul_highestVector span_highestVector mu
+  exact natCard_eq_of_forall_finsum_finrank_eq hq hwt hwt'
+    (fun mu => g.finite_setOf_weightSpace_ne_bot mu)
+    (fun mu => g'.finite_setOf_weightSpace_ne_bot mu)
+    (fun mu => (finrank_weightSpace_directSum mu).symm.trans <|
+      (g.finrank_weightSpace_eq mu).symm.trans <| (hch mu).trans <|
+        (g'.finrank_weightSpace_eq mu).trans (finrank_weightSpace_directSum mu)) nu
 
 variable (D q) in
 /-- A bijection that preserves the weights gives an isomorphism of direct sums of modules `V(λ)`. -/
@@ -184,22 +220,11 @@ theorem InOint.nonempty_linearEquiv_iff_forall_finrank_weightSpace_eq
   refine ⟨fun ⟨g⟩ => g.finrank_weightSpace_eq, fun hch => ?_⟩
   obtain ⟨s, wt, hwt, ⟨g⟩⟩ := hM.exists_linearEquiv_directSum_of_isSemisimpleModule hq
   obtain ⟨s', wt', hwt', ⟨g'⟩⟩ := hN.exists_linearEquiv_directSum_of_isSemisimpleModule hq
-  have hV (lam mu : X) : FiniteDimensional K (weightSpace D q (V lam) mu) :=
-    finite_weightSpace_of_span_singleton_eq_top hq highestVector_mem_weightSpace
-      e_smul_highestVector span_highestVector mu
-  have hfin (mu : X) := g.finite_setOf_weightSpace_ne_bot mu
-  have hfin' (mu : X) := g'.finite_setOf_weightSpace_ne_bot mu
-  have hcard := natCard_eq_of_forall_finsum_finrank_eq hq hwt hwt' hfin hfin' fun mu =>
-    (finrank_weightSpace_directSum mu).symm.trans <| (g.finrank_weightSpace_eq mu).symm.trans <|
-      (hch mu).trans <| (g'.finrank_weightSpace_eq mu).trans (finrank_weightSpace_directSum mu)
   -- Equal multiplicities give a bijection between the summands.
-  have hfib (x : X) : Finite {k // wt k = x} := ((hfin x).subset
-    (t := {k | wt k = x}) fun k hk =>
-      (show _ = x from hk) ▸ weightSpace_self_ne_bot hq (hwt k)).to_subtype
-  have hfib' (x : X) : Finite {k // wt' k = x} := ((hfin' x).subset
-    (t := {k | wt' k = x}) fun k hk =>
-      (show _ = x from hk) ▸ weightSpace_self_ne_bot hq (hwt' k)).to_subtype
-  let E (x : X) : {k // wt k = x} ≃ {k // wt' k = x} := (Finite.card_eq.mp (hcard x)).some
+  have hfib := finite_fiber_of_linearEquiv_directSum hq.ne_zero hwt g
+  have hfib' := finite_fiber_of_linearEquiv_directSum hq.ne_zero hwt' g'
+  let E (x : X) : {k // wt k = x} ≃ {k // wt' k = x} := (Finite.card_eq.mp
+    (natCard_fiber_eq_of_forall_finrank_weightSpace_eq hq hwt hwt' g g' hch x)).some
   obtain ⟨h⟩ :=
     nonempty_directSum_linearEquiv D q (Equiv.ofFiberEquiv E) (Equiv.ofFiberEquiv_map E)
   exact ⟨g.trans (h.trans g'.symm)⟩
