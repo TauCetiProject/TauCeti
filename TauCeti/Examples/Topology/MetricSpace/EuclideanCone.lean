@@ -14,6 +14,8 @@ import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import Mathlib.Data.ZMod.QuotientGroup
+import TauCeti.Analysis.InnerProductSpace.Sphere.Chord
+import TauCeti.Analysis.Normed.Group.AddCircle.Trigonometric
 
 /-!
 # Examples of Euclidean cones
@@ -58,6 +60,16 @@ def isometryEquivIci (Z : Type*) [PseudoMetricSpace Z] [Unique Z] :
     obtain ⟨s, hs, w, rfl⟩ := exists_eq_mk y
     rw [Unique.eq_default z, Unique.eq_default w, dist_mk_mk_same hr hs, Subtype.dist_eq]
     simp [hr, hs, Real.dist_eq]
+
+@[simp]
+theorem coe_isometryEquivIci_apply {Z : Type*} [PseudoMetricSpace Z] [Unique Z]
+    (x : EuclideanCone Z) : (isometryEquivIci Z x : ℝ) = radius x :=
+  (rfl)
+
+@[simp]
+theorem isometryEquivIci_symm_apply {Z : Type*} [PseudoMetricSpace Z] [Unique Z] (r : Ici (0 : ℝ)) :
+    (isometryEquivIci Z).symm r = mk (r : ℝ) default :=
+  (rfl)
 
 /-- The cone over two points at distance at least `π` is the line: the two rays over the points
 are the two half-lines. -/
@@ -105,16 +117,12 @@ section Chordal
 
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
 
-/-- Antipodal points of the chordal unit sphere are at distance `2`. -/
-private theorem dist_self_neg_sphere (u : sphere (0 : V) 1) : dist u (-u) = 2 := by
-  rw [Subtype.dist_eq, dist_eq_norm, coe_neg_sphere, sub_neg_eq_add, ← two_smul ℝ, norm_smul,
-    norm_eq_of_mem_sphere, Real.norm_ofNat, mul_one]
-
 /-- Over antipodal points of the chordal unit sphere, the points of the cone at radius `1` are at
 distance `2 sin 1`. -/
 theorem dist_mk_one_mk_one_neg (u : sphere (0 : V) 1) :
     dist (mk 1 u) (mk 1 (-u)) = 2 * sin 1 := by
-  rw [dist_mk_mk_eq_two_mul_sin zero_le_one, dist_self_neg_sphere, min_eq_right two_le_pi]
+  rw [dist_mk_mk_eq_two_mul_sin zero_le_one, dist_self_neg_sphere, mul_one,
+    min_eq_right two_le_pi]
   norm_num
 
 /-- The map `[r, u] ↦ r • u` from the cone over the chordal unit sphere is not an isometry when the
@@ -124,7 +132,7 @@ theorem not_isometry_chordal (u : sphere (0 : V) 1) (f : EuclideanCone (sphere (
   intro h
   have h2 := h.dist_eq (mk 1 u) (mk 1 (-u))
   rw [hf 1 _ one_pos, hf 1 _ one_pos, dist_mk_one_mk_one_neg, one_smul, one_smul,
-    ← Subtype.dist_eq, dist_self_neg_sphere] at h2
+    ← Subtype.dist_eq, dist_self_neg_sphere, mul_one] at h2
   linarith [sin_lt (x := 1) one_pos]
 
 end Chordal
@@ -186,25 +194,6 @@ private theorem norm_le_pi (θ : AddCircle (2 * π / k)) : ‖θ‖ ≤ π := by
     mul_div_cancel_left₀ _ (two_ne_zero' ℝ)]
   exact div_le_self pi_nonneg hk
 
-/-- The cosine of an angle is at most the cosine of its class modulo `2π / k`. -/
-private theorem cos_le_cos_norm (x : ℝ) : cos x ≤ cos ‖(x : AddCircle (2 * π / k))‖ := by
-  -- Replace `x` by its representative of least absolute value modulo `2π`.
-  set y := x - round ((2 * π)⁻¹ * x) * (2 * π)
-  have hy : |y| ≤ π := by
-    have h := AddCircle.norm_le_half_period (2 * π) (x := (x : AddCircle (2 * π))) (by positivity)
-    rwa [AddCircle.norm_eq, abs_of_nonneg two_pi_pos.le, mul_div_cancel_left₀ _ (two_ne_zero' ℝ)]
-      at h
-  have hcos : cos x = cos |y| := by rw [cos_abs, cos_sub_int_mul_two_pi]
-  have hxy : (x : AddCircle (2 * π / k)) = (y : AddCircle (2 * π / k)) := by
-    rw [← sub_eq_zero, ← AddCircle.coe_sub, AddCircle.coe_eq_zero_iff]
-    refine ⟨round ((2 * π)⁻¹ * x) * k, ?_⟩
-    have hk : (k : ℝ) ≠ 0 := NeZero.ne _
-    simp only [y, zsmul_eq_mul, Int.cast_mul, Int.cast_natCast]
-    field_simp
-    ring
-  rw [hcos, hxy]
-  exact cos_le_cos_of_nonneg_of_le_pi (norm_nonneg _) hy QuotientAddGroup.norm_mk_le_norm
-
 omit [NeZero k] in
 /-- Every rotation in the group moves the angular coordinate by a multiple of `2π / k`. -/
 private theorem zpow_smul_circleMap (n : ℤ) (s β : ℝ) :
@@ -242,7 +231,7 @@ private theorem dist_mk_circleMap {r s : ℝ} (hr : 0 ≤ r) (hs : 0 ≤ s) (α 
     rw [hcone, hn]
     refine le_trans ?_ (hsq n).ge
     gcongr
-    exact cos_le_cos_norm k _
+    exact cos_le_cos_norm_addCircle _ k
 
 /-- **The cone over the circle of length `2π / k` is the quotient of the plane by the group
 of rotations by multiples of `2π / k`**, with the distance between orbits. The point `[r, θ]`

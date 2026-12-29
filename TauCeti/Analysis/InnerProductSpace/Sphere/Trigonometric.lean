@@ -12,6 +12,7 @@ public import Mathlib.Geometry.Euclidean.Angle.Unoriented.Basic
 public import Mathlib.Topology.ContinuousMap.Algebra
 public import Mathlib.Topology.Homotopy.Basic
 import TauCeti.Analysis.InnerProductSpace.OrthogonalSpanSingleton
+import TauCeti.Analysis.InnerProductSpace.UnitVector
 
 /-!
 # Trigonometric combinations of orthogonal unit vectors
@@ -64,10 +65,9 @@ theorem exists_eq_cos_smul_add_sin_smul (h : 1 < Module.rank ℝ E)
   have hcos : inner ℝ (u : E) (v : E) = Real.cos (angle (u : E) v) :=
     inner_eq_cos_angle_of_norm_eq_one hu hv
   have hnorm : ‖(v : E) - inner ℝ (u : E) v • (u : E)‖ = Real.sin (angle (u : E) v) := by
-    rw [← sq_eq_sq₀ (norm_nonneg _) (sin_angle_nonneg _ _), norm_sub_sq_real, norm_smul, hu, hv,
-      real_inner_smul_right, real_inner_comm (u : E) (v : E), Real.sin_sq, ← hcos, mul_one,
-      Real.norm_eq_abs, sq_abs]
-    ring
+    rw [← sq_eq_sq₀ (norm_nonneg _) (sin_angle_nonneg _ _),
+      norm_sub_inner_smul_sq (𝕜 := ℝ) hu]
+    simp only [hv, one_pow, Real.norm_eq_abs, sq_abs, Real.sin_sq, hcos]
   by_cases hv0 : (v : E) - inner ℝ (u : E) v • (u : E) = 0
   · -- `v = ± u`: any unit vector orthogonal to `u` will do.
     obtain ⟨w, hw, huw⟩ := exists_norm_eq_one_inner_eq_zero_of_one_lt_rank h (u : E)

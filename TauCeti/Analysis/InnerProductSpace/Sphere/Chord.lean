@@ -6,16 +6,19 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Basic
+public import Mathlib.Analysis.Normed.Group.BallSphere
 public import Mathlib.Analysis.Real.Sqrt
 
 /-!
 # Chord-length characterization on spheres
 
-This file records a chord-length consequence of the parallelogram law
+This file records chord lengths on spheres, among them a consequence of the parallelogram law
 `parallelogram_law_with_norm` in a real inner product space:
 
 * `TauCeti.norm_sub_eq_two_mul_iff_of_mem_sphere`: two points on `Metric.sphere c R` lie at the
   diameter distance `2 R` if and only if they are antipodal across `c`, `y - c = -(x - c)`.
+* `TauCeti.dist_self_neg_sphere`: antipodal points of a sphere of radius `r` about zero in a real
+  seminormed space are at distance `2 r`.
 * `TauCeti.dist_smul_smul_of_norm_eq_one` and `TauCeti.dist_smul_smul_of_mem_sphere`:
   the distance between radial multiples of unit vectors in terms of the radii and chord distance.
 
@@ -52,6 +55,11 @@ theorem norm_sub_eq_two_mul_iff_of_mem_sphere [NormedAddCommGroup F] [InnerProdu
     rw [hadd, norm_zero] at hpar
     have hsq : ‖y - x‖ ^ 2 = (2 * R) ^ 2 := by nlinarith
     exact (pow_left_inj₀ (norm_nonneg _) (by positivity) two_ne_zero).1 hsq
+
+/-- Antipodal points of a sphere of radius `r` about zero are at distance `2 r`. -/
+theorem dist_self_neg_sphere {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E] {r : ℝ}
+    (x : Metric.sphere (0 : E) r) : dist x (-x) = 2 * r := by
+  simp [Subtype.dist_eq, dist_eq_norm, ← two_smul ℝ, norm_smul]
 
 /-- The distance between radial multiples of unit vectors is given by the two
 radii and the original chord distance. -/
