@@ -546,6 +546,20 @@ def discreteShortComplex : ShortComplex (discreteModules.{v} A).FullSubcategory 
   g := ObjectProperty.homMk (shortComplex δ M.obj).g
   zero := InducedCategory.hom_ext (shortComplex δ M.obj).zero
 
+/-- The first map of `discreteShortComplex` is the inclusion `u ↦ (u, 0)`.
+
+Not a simp lemma: `simp` first rewrites the map by `discreteShortComplex_f`. -/
+theorem discreteShortComplex_f_hom_hom_apply (u : M.obj) :
+    (discreteShortComplex hδ M).f.hom.hom u = inlHom δ M.obj u :=
+  (rfl)
+
+/-- The second map of `discreteShortComplex` is the projection `(u, v) ↦ v`.
+
+Not a simp lemma: `simp` first rewrites the map by `discreteShortComplex_g`. -/
+theorem discreteShortComplex_g_hom_hom_apply (x : DerivationExtension δ M.obj) :
+    (discreteShortComplex hδ M).g.hom.hom x = x.snd :=
+  (rfl)
+
 /-- The inclusion of discrete modules sends `discreteShortComplex` to `shortComplex`. -/
 @[simp]
 theorem discreteShortComplex_map_ι :
