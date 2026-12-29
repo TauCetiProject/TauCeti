@@ -43,9 +43,10 @@ This needs no bound on the index differences. It does not compare an arbitrary i
 representing chain system for `𝔬'` with the gauge of one for `𝔬`: the fundamental classes `μ`
 asked of these systems are not determined by `𝔬` when `L(x, y)` has closed components, such as
 circles in index difference two, whose orientations no boundary condition fixes. They are determined
-up to such a gauge when the chain systems extend to the compactified unstable manifolds
+up to such a gauge when cell chain systems over the representing chain systems represent fundamental
+classes of the compactified unstable manifolds relative to their boundaries
 (`IsMorseSmale.exists_units_smul_eq_of_cellChainSystem`, in
-`TauCeti.Geometry.Manifold.Morse.DG.CellUniqueness`).
+`TauCeti.Geometry.Manifold.Morse.DG.Cell.Uniqueness`).
 
 ## Main results
 

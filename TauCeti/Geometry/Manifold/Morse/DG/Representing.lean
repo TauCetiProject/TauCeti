@@ -64,7 +64,7 @@ is the uniqueness half of Barraud and Cornea's representing chain systems. Over 
 as `ℤ`, fundamental classes are not unique, and the same conclusion holds for the chain systems that
 extend to fundamental chains of the compactified unstable manifolds
 (`IsMorseSmale.nonempty_dgMorseComplex_iso_of_cellChainSystem`, in
-`TauCeti.Geometry.Manifold.Morse.DG.CellUniqueness`).
+`TauCeti.Geometry.Manifold.Morse.DG.Cell.Uniqueness`).
 
 Representing chain systems of the fundamental classes are also natural under diffeomorphisms. Let
 `σ : M → M'` be a diffeomorphism intertwining a pseudo-gradient `X` adapted to `f' ∘ σ` with a

@@ -19,9 +19,10 @@ compactified unstable manifold (a Latour cell). Suppose that `S` represents clas
 `μ x y ∈ H(M x y, ∂ M x y; k)` and `C` represents fundamental classes `ν x ∈ H(U x, ∂ U x; k)`, with
 coefficients in a commutative ring `k`. This file shows that `μ` is determined up to units of `k`
 attached to the generators: if `S'`, `C'`, `μ'`, `ν'` are other such data, there are units `u x`
-with `ν' x = (u x)⁻¹ • ν x` and `μ' x y = ((u x)⁻¹ * u y) • μ x y`
-(`TauCeti.CellChainSystem.IsRepresenting.exists_units_smul_eq`). So `S'` represents the same classes
-as the gauge transformation of `S` by `u` (`TauCeti.TwistingChainSystem.gauge`).
+with `ν' x = (u x)⁻¹ • ν x` for `0 ≤ ind x` and `μ' x y = ((u x)⁻¹ * u y) • μ x y` for
+`0 ≤ ind y < ind x` (`TauCeti.CellChainSystem.IsRepresenting.exists_units_smul_eq`). So `S'`
+represents the same classes as the gauge transformation of `S` by `u`
+(`TauCeti.TwistingChainSystem.gauge`).
 
 The proof compares the two systems at the interior points of the faces `M x y × U y` of `∂ U x`. The
 boundary of the chain of `U x` is the sum of the face chains, and near an interior point `a` of the
@@ -74,10 +75,12 @@ variable {P : Type*} [Fintype P] {ind : P → ℤ} {M : P → P → TopCat.{u}}
 
 /-- **The face condition holds for every representing cell chain system.** Let `S` be a twisting
 chain system representing classes `μ x y ∈ H(M x y, A x y; k)`, and let `C` be a cell chain system
-over `S` representing classes `ν x ∈ H(U x, B x; k)`. At a point `a` of the boundary `B x` lying on
-no other face than that of `y`, the cross product `μ x y × ν y`, pushed forward along the
-composition map `κ x y` to the local homology `H(B x, B x ∖ {a}; k)`, is the image of the boundary
-`∂ ν x`.
+over `S` representing classes `ν x ∈ H(U x, B x; k)`. Let `0 ≤ ind y < ind x`, and suppose that the
+composition maps `κ x y'` with `0 ≤ ind y' < ind x` land in `B x`. Let `a` be a point of `B x` that
+lies on no face `κ x y' (M x y' × U y')` with `y' ≠ y`, and suppose that `κ x y` maps the boundary
+`A x y × U y ∪ M x y × B y` of the product into `B x ∖ {a}`. Then the cross product `μ x y × ν y`,
+pushed forward along `κ x y` to the local homology `H(B x, B x ∖ {a}; k)`, is the image of the
+boundary `∂ ν x`.
 
 This is the converse of `TauCeti.CellChainSystem.exists_isRepresenting_of_faces`: the condition
 under which that theorem constructs a representing system is also necessary. -/
@@ -135,22 +138,19 @@ complement of an open subset `o x y (O x y)`. Let `C` and `C'` be cell chain sys
 `S'` representing fundamental classes `ν x` and `ν' x` of `H(U x, ∂ U x; k)`, where `∂ U x` is the
 complement of an open subset `j x (W x)`. Suppose that:
 
-* for `0 ≤ ind y < ind x`, `M x y` is compact Hausdorff with collared boundary `∂ M x y`, and
-  `O x y` is a manifold of dimension `ind x - ind y - 1`;
-* each `U x` is compact Hausdorff; for `0 ≤ ind x`, `W x` is a connected manifold of dimension
-  `ind x` and `∂ U x` is collared; for `0 < ind x`, `∂ U x` is a manifold of dimension `ind x - 1`;
+* all `M x y` are compact Hausdorff and all `O x y` are manifolds; for `0 ≤ ind y < ind x`, the
+  boundary `∂ M x y` is collared and `O x y` has dimension `ind x - ind y - 1`;
+* all `U x` are compact Hausdorff, all `W x` are connected manifolds and all `∂ U x` are manifolds;
+  for `0 ≤ ind x`, `W x` has dimension `ind x` and `∂ U x` is collared; for `0 < ind x`, `∂ U x` has
+  dimension `ind x - 1`;
 * for `0 ≤ ind y < ind x` the composition map `κ x y : M x y × U y → U x` lands in `∂ U x`, is
   injective on the interior `O x y × W y`, whose image misses the faces of every other `y'`, and
   carries the boundary of the product off the image of the interior.
 
-Then there are units `u x` of `k` with `ν' x = (u x)⁻¹ • ν x` and
-`μ' x y = ((u x)⁻¹ * u y) • μ x y`. Over `ℤ` the units are signs, comparing the orientations of the
-cells. No orientation or fundamental class of the spaces `M x y` is assumed.
-
-The units exist since `W x` is connected. At an interior point of the face of `y`, the face relation
-of `C'` reads `(u y)⁻¹ • μ' x y × ν y = (u x)⁻¹ • ∂ ν x`, that of `C` reads `μ x y × ν y = ∂ ν x`,
-and `∂ ν x` generates a free module of rank one. So `μ' x y` and `((u x)⁻¹ * u y) • μ x y` have the
-same local classes at every interior point of `M x y`, and are equal. -/
+Then there are units `u x` of `k` with `ν' x = (u x)⁻¹ • ν x` for `0 ≤ ind x` and
+`μ' x y = ((u x)⁻¹ * u y) • μ x y` for `0 ≤ ind y < ind x`. Over `ℤ` the units are signs, comparing
+the fundamental classes of the cells. The classes `μ x y` and `μ' x y` are not assumed to be
+fundamental classes. -/
 theorem CellChainSystem.IsRepresenting.exists_units_smul_eq
     [∀ x y, T2Space (M x y)] [∀ x y, CompactSpace (M x y)] [∀ x, T2Space (U x)]
     [∀ x, CompactSpace (U x)]

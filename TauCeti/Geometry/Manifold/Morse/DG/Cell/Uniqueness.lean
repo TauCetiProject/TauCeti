@@ -27,7 +27,7 @@ the orientations of the cells and up to homotopy.
 Let `(S, Γ)` and `(S', Γ')` be two such pairs, `S` representing classes `μ x y` and `S'` classes
 `μ' x y` of `H_{ind x - ind y - 1}(L(x, y), ∂L(x, y); k)`. There are units `u x` of `k`, signs if
 `k = ℤ`, with
-`ν' x = (u x)⁻¹ • ν x` and `μ' x y = ((u x)⁻¹ * u y) • μ x y`
+`ν' x = (u x)⁻¹ • ν x`, and `μ' x y = ((u x)⁻¹ * u y) • μ x y` for `ind y < ind x`
 (`IsMorseSmale.exists_units_smul_eq_of_cellChainSystem`). The units exist since the unstable
 manifolds are connected, and the second relation follows from the first on the faces
 `L(x, y) × Ū(y)` of the Latour cells. So the gauge transformation of `S` by `u`
@@ -213,7 +213,7 @@ commutative ring `k`, representing classes `μ x y` and `μ' x y` of
 `H_{ind x - ind y - 1}(L(x, y), ∂L(x, y); k)`. Suppose that cell chain systems over `S` and over
 `S'` represent fundamental classes `ν x` and `ν' x` of the Latour cells relative to their
 boundaries. Then there are units `u x` of `k`, attached to the critical points, with
-`ν' x = (u x)⁻¹ • ν x` and `μ' x y = ((u x)⁻¹ * u y) • μ x y`.
+`ν' x = (u x)⁻¹ • ν x`, and `μ' x y = ((u x)⁻¹ * u y) • μ x y` for `ind y < ind x`.
 
 For `k = ℤ` the units are the signs comparing the two fundamental classes of each cell, and the
 classes of the trajectory spaces change by the corresponding gauge factor `(u x)⁻¹ * u y`. The

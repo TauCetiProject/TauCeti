@@ -19,6 +19,7 @@ import TauCeti.Algebra.Homology.PrincipalIdealRing
 import TauCeti.AlgebraicTopology.Singular.LocalHomology.Cross.Basic
 import TauCeti.CategoryTheory.GradedObject.Monoidal
 import TauCeti.Geometry.Manifold.Instances.TopCatSphere
+import Mathlib.RingTheory.PicardGroup
 
 /-!
 # The fundamental class of a product of manifolds
@@ -878,9 +879,15 @@ theorem localHomologyRestriction_eq_smul_of_cross_eq_smul
                 cubicalHomologyKunnethPair k _ _ n).hom (μ ⊗ₜ μ₂)))) = L (loc μ) :=
     singularCubicalHomologyIso_inv_homologyMap_cubicalChainComplexMap_cubicalHomologyKunnethPair
       hpq μ μ₂ g hg r h
-  -- `L` sends the local class of `μ₁` to a generator, so it is injective.
-  have hL : Function.Injective L := L.injective_of_span_singleton_apply_eq_top e₁ e
-    (x := loc μ₁) (by rw [← key]; exact (ModuleCat.span_singleton_apply_eq_top_iff _).2 hμ)
+  -- `L` sends the local class of `μ₁` to a generator, so it is surjective, and hence injective.
+  have hspan : (k ∙ L (loc μ₁)) = ⊤ := by
+    rw [← key]
+    exact (ModuleCat.span_singleton_apply_eq_top_iff _).2 hμ
+  have hsurj : Function.Surjective L := LinearMap.range_eq_top.1 <| top_le_iff.1 <|
+    hspan ▸ (Submodule.span_singleton_le_iff_mem _ _).2 ⟨loc μ₁, rfl⟩
+  have := Module.Invertible.congr e₁.symm
+  have := Module.Invertible.congr e.symm
+  have hL : Function.Injective L := (Module.Invertible.bijective_of_surjective hsurj).injective
   exact hL ((key μ₁').symm.trans ((congrArg _ hc).trans ((map_smul _ _ _).trans
     ((congrArg (c • ·) (key μ₁)).trans (map_smul L _ _).symm))))
 

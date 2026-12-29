@@ -138,10 +138,7 @@ theorem span_singularHomologyToLocalHomology_eq_top_of_mem_closure [T2Space M]
 Let `j : M → X` be an open embedding of a manifold into a Hausdorff space, such as the interior of
 a manifold with boundary, let `θ ∈ Hₖ(X, X ∖ U; N)` for a subset `U` containing `j(M)`, and let
 `S ⊆ M` be preconnected. If the image of `θ` in the local homology `Hₖ(X, X ∖ {j x}; N)` vanishes
-at one point `x` of `S`, it vanishes at every point of `S`: near each point `j z`, the local classes
-of `θ` are the restrictions of its image along the image of a compact neighbourhood of `z`, to
-which every restriction is isomorphic by excision, so the set of points of `M` where they vanish is
-open and closed. -/
+at one point `x` of `S`, it vanishes at every point of `S`. -/
 theorem localHomologyRestriction_eq_zero_of_isOpenEmbedding {X : Type w} [TopologicalSpace X]
     [T2Space X] [ChartedSpace E M] [FiniteDimensional ℝ E] {j : M → X} (hj : IsOpenEmbedding j)
     {U : Set X} (hjU : ∀ x, j x ∈ U) {S : Set M} (hS : IsPreconnected S) {k : ℕ}

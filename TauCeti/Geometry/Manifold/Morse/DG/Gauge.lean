@@ -34,7 +34,7 @@ one choice of orientations into one for the other, with an isomorphic DG Morse c
 chain systems over which cell chain systems represent fundamental classes of the compactified
 unstable manifolds represent classes that differ by such a gauge
 (`IsMorseSmale.exists_units_smul_eq_of_cellChainSystem`, in
-`TauCeti.Geometry.Manifold.Morse.DG.CellUniqueness`).
+`TauCeti.Geometry.Manifold.Morse.DG.Cell.Uniqueness`).
 
 ## Main definitions
 
