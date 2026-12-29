@@ -61,7 +61,7 @@ theorem sum_smul_left_eq :
 variable {C D : Type*} [AddCommMonoid C] [Module R C] [Coalgebra R C]
   [AddCommMonoid D] [Module R D] [Coalgebra R D]
 
--- The nested representation in CoalgHom.map_convConj needs the right leg in its dependent
+-- The nested representation in TensorProduct.map_convConj needs the right leg in its dependent
 -- type. Projection rewrite lemmas alone leave a transport in the second representation.
 /-- Tensor two coproduct representations without assuming a multiplication on either factor. -/
 @[expose] def tensorRepr {c : C} {d : D} {ι κ : Type*} (r : Repr R c ι) (s : Repr R d κ) :

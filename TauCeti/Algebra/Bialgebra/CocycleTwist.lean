@@ -88,10 +88,10 @@ theorem mulCoalgHom_tmul_eq_sum {x y : H} {ι κ : Type*} (r : Repr R x ι) (s :
         ((σ.toUnits : WithConv (H ⊗[R] H →ₗ[R] R)) (r.left i ⊗ₜ s.left j) *
           (↑σ.toUnits⁻¹ : WithConv (H ⊗[R] H →ₗ[R] R)) ((r' i).right k ⊗ₜ (s' j).right l)) •
             ((r' i).left k * (s' j).left l) := by
-  have h := CoalgHom.convConj_apply_eq_sum σ.toUnits (Bialgebra.mulCoalgHom R H) (r.tmul s)
-    fun p ↦ (r' p.1).tmul (s' p.2)
+  have h := CoalgHom.convConj_apply_eq_sum σ.toUnits (Bialgebra.mulCoalgHom R H)
+    (Repr.tensorRepr r s) fun p ↦ Repr.tensorRepr (r' p.1) (s' p.2)
   rw [mulCoalgHom_def]
-  simpa [Coalgebra.Repr.tmul, Finset.sum_product] using h
+  simpa [Finset.sum_product] using h
 
 private theorem mulCoalgHom_comp_eq_id (j : H →ₗc[R] H ⊗[R] H)
     (hσ : ∀ x, (σ.toUnits : WithConv (H ⊗[R] H →ₗ[R] R)) (j x) = counit (R := R) x)
@@ -101,7 +101,7 @@ private theorem mulCoalgHom_comp_eq_id (j : H →ₗc[R] H ⊗[R] H)
     ext x
     simpa using hσ x
   rw [mulCoalgHom, CoalgHom.convConj_comp, hu, CoalgHom.convConj_one]
-  exact CoalgHom.ext hj
+  exact CoalgHom.ext fun x ↦ by simpa using hj x
 
 @[simp]
 theorem mulCoalgHom_one_tmul (x : H) : σ.mulCoalgHom (1 ⊗ₜ x) = x := by
@@ -119,8 +119,8 @@ theorem mulCoalgHom_assoc (x y z : H) :
   have h : σ.mulCoalgHom.comp (Coalgebra.TensorProduct.map σ.mulCoalgHom (.id R H)) =
       (σ.mulCoalgHom.comp (Coalgebra.TensorProduct.map (.id R H) σ.mulCoalgHom)).comp
         (Coalgebra.TensorProduct.assoc R R H H H).toCoalgHom := by
-    simp only [mulCoalgHom, CoalgHom.map_convConj_left, CoalgHom.map_convConj_right,
-      CoalgHom.convConj_comp_convConj]
+    simp only [mulCoalgHom, Coalgebra.TensorProduct.map_convConj_left,
+      Coalgebra.TensorProduct.map_convConj_right, CoalgHom.convConj_comp_convConj]
     rw [CoalgHom.convConj_comp]
     congr 1
     · ext1
@@ -160,6 +160,10 @@ theorem equiv_mul (x y : σ.Twist) :
 @[simp]
 theorem equiv_one : equiv σ (1 : σ.Twist) = 1 := (equiv σ).apply_symm_apply _
 
+@[simp]
+theorem equiv_symm_one : (equiv σ).symm 1 = 1 :=
+  (equiv σ).injective (((equiv σ).apply_symm_apply 1).trans (equiv_one (σ := σ)).symm)
+
 noncomputable instance : Semiring σ.Twist where
   left_distrib x y z := (equiv σ).injective (by simp [equiv_mul, TensorProduct.tmul_add])
   right_distrib x y z := (equiv σ).injective (by simp [equiv_mul, TensorProduct.add_tmul])
@@ -189,7 +193,10 @@ noncomputable instance : Bialgebra R σ.Twist :=
         mul_comm])
     (by
       have h := CoalgHomClass.map_comp_comul_apply (equiv σ).symm (1 : H)
-      rw [Bialgebra.comul_one, Algebra.TensorProduct.one_def] at h
+      rw [Bialgebra.comul_one, Algebra.TensorProduct.one_def, TensorProduct.map_tmul] at h
+      -- The linear tensor map leaves coerced linear maps. Expose the equivalence for rewriting.
+      change ((equiv σ).symm 1 ⊗ₜ[R] (equiv σ).symm 1) = comul ((equiv σ).symm 1) at h
+      rw [equiv_symm_one, ← Algebra.TensorProduct.one_def] at h
       exact h.symm)
     (fun {a b} ↦ by
       rw [← mulHom_tmul, ← CoalgHomClass.map_comp_comul_apply, TensorProduct.comul_tmul,
@@ -267,8 +274,9 @@ theorem IsGauge.convConj_mulCoalgHom (h : IsGauge σ τ v) (x y : H) :
       (Coalgebra.TensorProduct.map ((CoalgHom.id R H).convConj v)
         ((CoalgHom.id R H).convConj v)) := by
     have hid : Coalgebra.TensorProduct.map (CoalgHom.id R H) (CoalgHom.id R H) = .id R _ :=
-      congrArg BialgHom.toCoalgHom (TensorProduct.map_id R R H H)
-    simp only [mulCoalgHom, CoalgHom.map_convConj, CoalgHom.convConj_comp_convConj, hid]
+      CoalgHom.linearMapOfClass_injective (TensorProduct.ext' fun a b ↦ by simp)
+    simp only [mulCoalgHom, Coalgebra.TensorProduct.map_convConj,
+      CoalgHom.convConj_comp_convConj, hid]
     congr 1
     ext1
     simp [isGauge_iff.1 h, mul_assoc, ← map_mul]

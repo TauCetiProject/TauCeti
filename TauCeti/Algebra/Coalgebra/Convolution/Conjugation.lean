@@ -314,7 +314,8 @@ theorem id_convConj_comp_id_convConj (u v : (WithConv (A →ₗ[R] R))ˣ) :
   rw [convConj_comp_convConj, h, CoalgHom.id_comp]
 
 /-- Conjugation of both factors uses the exterior product of the functionals. -/
-theorem map_convConj (u : (WithConv (C →ₗ[R] R))ˣ) (v : (WithConv (D →ₗ[R] R))ˣ)
+theorem _root_.Coalgebra.TensorProduct.map_convConj
+    (u : (WithConv (C →ₗ[R] R))ˣ) (v : (WithConv (D →ₗ[R] R))ˣ)
     (f : C →ₗc[R] A) (g : D →ₗc[R] B) :
     Coalgebra.TensorProduct.map (f.convConj u) (g.convConj v) =
       (Coalgebra.TensorProduct.map f g).convConj (mulTensorUnits u v) := by
@@ -323,17 +324,21 @@ theorem map_convConj (u : (WithConv (C →ₗ[R] R))ˣ) (v : (WithConv (D →ₗ
   exact TensorProduct.map_convConj u v (f : C →ₗ[R] A) (g : D →ₗ[R] B)
 
 /-- Conjugation in the left factor of a tensor product of coalgebra homomorphisms. -/
-theorem map_convConj_left (u : (WithConv (C →ₗ[R] R))ˣ) (f : C →ₗc[R] A) (g : D →ₗc[R] B) :
+theorem _root_.Coalgebra.TensorProduct.map_convConj_left
+    (u : (WithConv (C →ₗ[R] R))ˣ) (f : C →ₗc[R] A) (g : D →ₗc[R] B) :
     Coalgebra.TensorProduct.map (f.convConj u) g = (Coalgebra.TensorProduct.map f g).convConj
       (Units.map (tensorCounitRight R R C D : _ →* _) u) :=
   by
-    simpa only [mulTensorUnits_one_right, convConj_one] using map_convConj u 1 f g
+    simpa only [mulTensorUnits_one_right, convConj_one] using
+      Coalgebra.TensorProduct.map_convConj u 1 f g
 
 /-- Conjugation in the right factor of a tensor product of coalgebra homomorphisms. -/
-theorem map_convConj_right (u : (WithConv (D →ₗ[R] R))ˣ) (f : C →ₗc[R] A) (g : D →ₗc[R] B) :
+theorem _root_.Coalgebra.TensorProduct.map_convConj_right
+    (u : (WithConv (D →ₗ[R] R))ˣ) (f : C →ₗc[R] A) (g : D →ₗc[R] B) :
     Coalgebra.TensorProduct.map f (g.convConj u) = (Coalgebra.TensorProduct.map f g).convConj
       (Units.map (tensorCounitLeft R R C D : _ →* _) u) :=
   by
-    simpa only [mulTensorUnits_one_left, convConj_one] using map_convConj 1 u f g
+    simpa only [mulTensorUnits_one_left, convConj_one] using
+      Coalgebra.TensorProduct.map_convConj 1 u f g
 
 end CoalgHom

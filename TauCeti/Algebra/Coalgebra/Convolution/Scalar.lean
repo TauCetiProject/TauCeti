@@ -107,19 +107,6 @@ theorem mulTensorUnits_one_left (u : (WithConv (N →ₗ[R] C))ˣ) :
   apply Units.ext
   simp
 
-variable {A B : Type*} [Semiring A] [Algebra R A] [Semiring B] [Algebra R B]
-
-/-- Extending the exterior product of two functionals to the tensor product of algebras gives
-the tensor product of their scalar extensions. -/
-theorem convPostcomp_mulTensor (s : WithConv (M →ₗ[R] R)) (t : WithConv (N →ₗ[R] R)) :
-    (Algebra.ofId R (A ⊗[R] B)).convPostcomp (mulTensor s t) =
-      toConv (map ((Algebra.ofId R A).convPostcomp s).ofConv
-        ((Algebra.ofId R B).convPostcomp t).ofConv) := by
-  apply ofConv_injective
-  ext c d
-  simp [mulTensor_apply_tmul, Algebra.algebraMap_eq_smul_one, Algebra.TensorProduct.one_def,
-    ← smul_tmul', smul_smul, mul_comm]
-
 end WithConv
 
 namespace TauCeti
