@@ -15,6 +15,7 @@ import Mathlib.NumberTheory.RamificationInertia.Galois
 import Mathlib.RingTheory.DedekindDomain.AdicValuation.Ramification
 import Mathlib.RingTheory.Ideal.Int
 import TauCeti.NumberTheory.GaussSum.Stickelberger
+import TauCeti.NumberTheory.MulChar.Cyclic
 import TauCeti.NumberTheory.NumberField.Cyclotomic.Ramification
 import TauCeti.NumberTheory.NumberField.Cyclotomic.Splitting
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Basic
@@ -174,8 +175,9 @@ private theorem intValuation_smul_stickelbergerPhi_of_liesOver (hm : 2 ≤ m) {p
     rw [← inertiaDeg_eq_finrank_zmod, inertiaDeg_eq_of_not_dvd p K P hpm]
   -- The Teichmüller character `ω` at `w`, and `χ_P` through `ω`.
   have : w.asIdeal.LiesOver (span {(p : ℤ)}) := LiesOver.trans w.asIdeal P (span {(p : ℤ)})
-  have : HasEnoughRootsOfUnity (𝓞 L) (Fintype.card (𝓞 K ⧸ P) - 1) := hcard ▸ ‹_›
-  obtain ⟨ω, hω⟩ := exists_mulChar_mk_eq w.asIdeal (algebraMap (𝓞 K ⧸ P) (𝓞 L ⧸ w.asIdeal))
+  have : HasEnoughRootsOfUnity (𝓞 L) (Nat.card (𝓞 K ⧸ P) - 1) := absNorm_eq_natCard P ▸ ‹_›
+  obtain ⟨ω, hω, -⟩ := (Ideal.Quotient.mk w.asIdeal).existsUnique_mulChar_comp_eq
+    (algebraMap (𝓞 K ⧸ P) (𝓞 L ⧸ w.asIdeal))
   have hχ := powerResidueSymbol_ringHomComp_eq_pow P w.asIdeal hPm hω
   -- The additive character `ψ(x) = ζ ^ Tr(x)`.
   let ψ := AddChar.traceChar (𝓞 K ⧸ P) hζ

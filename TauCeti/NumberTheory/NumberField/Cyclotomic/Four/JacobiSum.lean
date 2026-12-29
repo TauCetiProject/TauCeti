@@ -24,7 +24,7 @@ proof of biquadratic reciprocity rests.
 * If `χ ^ 4 = 1` and `q ≡ 1 (mod 4)`, then `-χ (-1) J(χ, χ)` is primary: it is congruent to `1`
   modulo `(1 + i) ^ 3`. This applies to the quartic residue symbol `χ = (· / P)_4` at a prime `P`
   of `𝓞 K` of odd norm, a character of order `4` (`Ideal.orderOf_powerResidueSymbol`) on a
-  residue field with `N P ≡ 1 (mod 4)` elements (`NumberField.dvd_absNorm_sub_one`).
+  residue field with `N P ≡ 1 (mod 4)` elements (`Ideal.dvd_absNorm_sub_one`).
 * If `χ` has order `4`, then complex conjugation inverts the values of `χ`, so it maps `J(χ, χ)`
   to `J(χ⁻¹, χ⁻¹)`, and `J(χ, χ) J(χ⁻¹, χ⁻¹) = q` (`jacobiSum_mul_jacobiSum_inv`) says that
   `J(χ, χ)` has norm `q`.

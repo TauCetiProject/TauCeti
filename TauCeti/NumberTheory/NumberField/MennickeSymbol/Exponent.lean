@@ -13,7 +13,7 @@ import Mathlib.NumberTheory.NumberField.Cyclotomic.Basic
 import TauCeti.Data.Nat.Factorization.PowDvd
 import TauCeti.NumberTheory.Chebotarev.Density.NormCongruence
 import TauCeti.NumberTheory.ClassFieldTheory.ClassFields.PrimesInProgressions
-import TauCeti.NumberTheory.NumberField.Ideal.RootsOfUnity
+import TauCeti.RingTheory.DedekindDomain.Ideal.RootsOfUnity
 import TauCeti.RingTheory.DedekindDomain.Localization.Basic
 import TauCeti.RingTheory.Ideal.Norm.AbsNorm
 import TauCeti.RingTheory.Ideal.Quotient.HasFiniteQuotients.Basic

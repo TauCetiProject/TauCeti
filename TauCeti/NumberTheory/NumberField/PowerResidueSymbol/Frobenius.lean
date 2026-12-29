@@ -74,7 +74,7 @@ theorem apply_eq_powerResidueSymbol_mul {P : Ideal (𝓞 K)} [P.IsMaximal]
   have hdvd : n ∣ Nat.card (𝓞 K ⧸ Q.under (𝓞 K)) - 1 := by
     rw [← (Ideal.LiesOver.over (P := Q) (p := P)), ← Submodule.cardQuot_apply,
       ← Ideal.absNorm_apply]
-    exact NumberField.dvd_absNorm_sub_one hP
+    exact Ideal.dvd_absNorm_sub_one hP
   have hfrob := Ideal.Quotient.eq.mpr (hσ.sub_pow_mul_mem hdvd hβ)
   rw [MulSemiringAction.toAlgHom_apply, huInt, map_mul, map_mul, map_pow,
     ← (Ideal.LiesOver.over (P := Q) (p := P)), ← Submodule.cardQuot_apply,

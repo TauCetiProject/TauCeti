@@ -87,7 +87,7 @@ open NumberField UniqueFactorizationMonoid
 
 namespace Ideal
 
-variable {K : Type*} [Field K] [NumberField K] {m : ℕ} [NeZero m] [HasEnoughRootsOfUnity (𝓞 K) m]
+variable {K : Type*} [Field K] [NumberField K] {m : ℕ} [HasEnoughRootsOfUnity (𝓞 K) m]
 
 open scoped Classical in
 variable (m) in
@@ -108,7 +108,7 @@ whose norm is prime to `m`. For `m ≥ 2`, `Φ(P) = g(χ_P, ψ)^m` is the `m`-th
 sum of `χ_P = (· / P)_m⁻¹` with any primitive additive character `ψ`
 (`Ideal.stickelbergerPhi_prime`); for `m = 1`, `Φ(P)` is just the Jacobi-sum expression of
 `Ideal.stickelbergerPhi_eq_mul_prod_jacobiSum`. -/
-noncomputable def stickelbergerPhi (A : Ideal (𝓞 K)) (m : ℕ) [NeZero m]
+noncomputable def stickelbergerPhi (A : Ideal (𝓞 K)) (m : ℕ)
     [HasEnoughRootsOfUnity (𝓞 K) m] : 𝓞 K :=
   ((normalizedFactors A).map (stickelbergerPhiAt m)).prod
 
@@ -236,7 +236,10 @@ private theorem map_stickelbergerPhi_of_isMaximal (P : Ideal (𝓞 K)) [P.IsMaxi
     σ (stickelbergerPhi P m) = stickelbergerPhi (P.map (σ : 𝓞 K →+* 𝓞 L)) m := by
   have hN : absNorm (P.map (σ : 𝓞 K →+* 𝓞 L)) = absNorm P := absNorm_map_of_ringEquiv σ P
   by_cases hP : (absNorm P).Coprime m
-  · let _ := Fintype.ofFinite (𝓞 K ⧸ P)
+  · have : NeZero m := ⟨by
+      rintro rfl
+      exact IsPrime.ne_top' (absNorm_eq_one_iff.mp (Nat.coprime_zero_right _ |>.mp hP))⟩
+    let _ := Fintype.ofFinite (𝓞 K ⧸ P)
     let _ := Fintype.ofFinite (𝓞 L ⧸ P.map (σ : 𝓞 K →+* 𝓞 L))
     -- `σ` carries `χ_P` to `χ_{σ P}` along the induced isomorphism `τ` of residue fields.
     let τ := quotientEquiv P (P.map (σ : 𝓞 K →+* 𝓞 L)) σ rfl
@@ -322,7 +325,7 @@ private theorem stickelbergerPhi_mul_apply_eq_absNorm_pow_of_isMaximal (P : Idea
   rw [← MulChar.ringHomComp_pow] at h₂
   apply hf
   -- `(g(χ, ψ) g(χ ^ (m - 1), ψ))^m = (χ(-1) N(P))^m`, and `χ(-1)^m = 1`.
-  rw [map_mul, h₁, h₂, ← mul_pow, h, mul_pow, ← MulChar.pow_apply' χ (NeZero.ne m),
+  rw [map_mul, h₁, h₂, ← mul_pow, h, mul_pow, ← MulChar.pow_apply' χ (by omega),
     ← hχ, pow_orderOf_eq_one, MulChar.one_apply (isUnit_one.neg), one_mul, map_pow, map_natCast,
     absNorm_eq_natCard, Nat.card_eq_fintype_card]
 

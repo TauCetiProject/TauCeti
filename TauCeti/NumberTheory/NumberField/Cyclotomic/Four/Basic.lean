@@ -9,7 +9,7 @@ public import Mathlib.NumberTheory.NumberField.Cyclotomic.Basic
 public import Mathlib.NumberTheory.NumberField.Cyclotomic.Galois
 public import TauCeti.NumberTheory.NumberField.Cyclotomic.Quadratic
 public import TauCeti.NumberTheory.NumberField.Cyclotomic.RootsOfUnity
-public import TauCeti.NumberTheory.NumberField.Ideal.RootsOfUnity
+public import TauCeti.RingTheory.DedekindDomain.Ideal.RootsOfUnity
 public import TauCeti.NumberTheory.NumberField.Quadratic.Norm
 public import TauCeti.NumberTheory.NumberField.WorkedExamples.GaussianRationals.Invariants
 public import TauCeti.RingTheory.RootsOfUnity.Basic
@@ -400,7 +400,7 @@ theorem prime_natCast_of_mod_four_eq_three {q : ℕ}
     interval_cases k
     · exact absurd (absNorm_eq_one_iff.mp (by rw [hPk, pow_zero])) hP.ne_top
     · rw [pow_one] at hPk
-      have h4 := NumberField.dvd_absNorm_sub_one (n := 4) (P := P) (by
+      have h4 := Ideal.dvd_absNorm_sub_one (n := 4) (P := P) (by
         rw [hPk, Nat.Coprime, Nat.gcd_comm, Nat.gcd_rec, hq3]
         rfl)
       omega

@@ -49,7 +49,7 @@ open NumberField
 namespace Ideal
 
 variable {K : Type*} [Field K] [NumberField K] {P : Ideal (𝓞 K)} [P.IsMaximal]
-  [Fintype (𝓞 K ⧸ P)] {n : ℕ} [NeZero n] [HasEnoughRootsOfUnity (𝓞 K) n]
+  [Fintype (𝓞 K ⧸ P)] {n : ℕ} [HasEnoughRootsOfUnity (𝓞 K) n]
 
 /-- **Jacobi sums of power residue symbols lie in the prime.** If `N P` is prime to `n` and
 `χ = (· / P)_n`, then `J(χ ^ a, χ ^ b) ≡ 0 (mod P)` whenever `a` and `b` are positive with
@@ -59,7 +59,10 @@ theorem jacobiSum_powerResidueSymbol_pow_mem (hP : (absNorm P).Coprime n) {a b :
     jacobiSum (powerResidueSymbol P n ^ a) (powerResidueSymbol P n ^ b) ∈ P := by
   let _ := Ideal.Quotient.field P
   set k := (absNorm P - 1) / n
-  have hk : k ≠ 0 := absNorm_sub_one_div_ne_zero hP
+  have hP₁ : 1 < absNorm P :=
+    one_lt_absNorm (Ring.ne_bot_of_isMaximal_of_not_isField ‹_› (RingOfIntegers.not_isField K))
+      IsPrime.ne_top'
+  have hk : k ≠ 0 := absNorm_sub_one_div_ne_zero hP₁ hP
   have hcard : Fintype.card (𝓞 K ⧸ P) - 1 = n * k := by
     rw [← Nat.card_eq_fintype_card, ← absNorm_eq_natCard,
       Nat.mul_div_cancel' (dvd_absNorm_sub_one hP)]

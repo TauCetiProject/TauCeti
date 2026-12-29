@@ -58,6 +58,7 @@ section Character
 variable {K : Type*} [Field K] [NumberField K]
   {n : ℕ} [NeZero n] [HasEnoughRootsOfUnity (𝓞 K) n]
 
+omit [NeZero n] in
 /-- A ray class character agreeing with a fixed-numerator power residue symbol on the primes
 outside the modulus agrees on every nonzero integral ideal prime to it. -/
 theorem RayClassCharacter.coe_idealClass_eq_powerResidueSymbolIdeal_of_prime
@@ -209,6 +210,7 @@ section Character
 variable {K : Type*} [Field K] [NumberField K]
   {n : ℕ} [NeZero n] [HasEnoughRootsOfUnity (𝓞 K) n]
 
+omit [NeZero n] in
 /-- The product of two fixed-numerator characters on a common modulus represents the product
 of their numerators. Characters originally at different moduli can be induced to a common
 multiple using `RayClassCharacter.induced`. -/
@@ -223,6 +225,7 @@ theorem RayClassCharacter.coe_mul_idealClass_eq_powerResidueSymbolIdeal
       (Ideal.Quotient.mk _ (a * b))) := by
   rw [mul_apply, Units.val_mul, hχ, hψ, map_mul, map_mul, map_mul]
 
+omit [NeZero n] in
 /-- On a common modulus, a character representing the symbol of `a * b` equals the product
 of characters representing the individual symbols of `a` and `b`. -/
 theorem RayClassCharacter.eq_mul_of_powerResidueSymbolIdeal
@@ -284,6 +287,7 @@ theorem RayClassCharacter.pow_eq_one_of_powerResidueSymbolIdeal
   (χ ^ n).eq_one_of_powerResidueSymbolIdeal_pow ι (a := a) fun I ↦ by
     rw [pow_apply, Units.val_pow_eq_pow_val, hχ I, map_pow, map_pow, map_pow]
 
+omit [NeZero n] in
 /-- Inducing a fixed-numerator character to a multiple of its modulus gives the fixed-numerator
 character of the same numerator at the larger modulus. -/
 theorem RayClassCharacter.coe_induced_idealClass_eq_powerResidueSymbolIdeal

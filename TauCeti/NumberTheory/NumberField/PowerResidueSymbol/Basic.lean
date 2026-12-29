@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.MulChar.Basic
-public import TauCeti.NumberTheory.NumberField.Ideal.RootsOfUnity
+public import Mathlib.NumberTheory.NumberField.Ideal.Basic
+public import TauCeti.RingTheory.DedekindDomain.Ideal.RootsOfUnity
 import TauCeti.FieldTheory.Finite.RootsOfUnity
 import TauCeti.NumberTheory.MulChar.Basic
 import TauCeti.NumberTheory.MulChar.Kernel
@@ -17,7 +18,7 @@ import TauCeti.RingTheory.Ideal.Norm.AbsNorm
 
 Let `K` be a number field whose ring of integers contains a primitive `n`-th root of unity, and
 let `P` be a maximal ideal of `𝓞 K` whose absolute norm `N P` is prime to `n`. Then
-`n ∣ N P - 1` (`NumberField.dvd_absNorm_sub_one`), and reduction modulo `P` identifies the
+`n ∣ N P - 1` (`Ideal.dvd_absNorm_sub_one`), and reduction modulo `P` identifies the
 `n`-th roots of unity of `𝓞 K` with those of the residue field (`Ideal.rootsOfUnityEquivQuot`).
 For `x ≠ 0` in `𝓞 K ⧸ P` the power `x ^ ((N P - 1) / n)` is an `n`-th root of unity of the
 residue field; the `n`-th power residue symbol `(x / P)_n` is its unique lift to an `n`-th root
@@ -65,7 +66,7 @@ open NumberField
 
 namespace Ideal
 
-variable {K : Type*} [Field K] [NumberField K] {P : Ideal (𝓞 K)} [P.IsMaximal] {n : ℕ} [NeZero n]
+variable {K : Type*} [Field K] [NumberField K] {P : Ideal (𝓞 K)} [P.IsMaximal] {n : ℕ}
   [HasEnoughRootsOfUnity (𝓞 K) n]
 
 variable (P n) in
@@ -104,7 +105,10 @@ theorem mk_powerResidueSymbol (hP : (absNorm P).Coprime n) {x : 𝓞 K ⧸ P} :
     Ideal.Quotient.mk P (powerResidueSymbol P n x) = x ^ ((absNorm P - 1) / n) := by
   let _ := Ideal.Quotient.field P
   obtain rfl | hx := eq_or_ne x 0
-  · rw [MulChar.map_zero, map_zero, zero_pow (absNorm_sub_one_div_ne_zero hP)]
+  · have hP₁ : 1 < absNorm P :=
+      one_lt_absNorm (Ring.ne_bot_of_isMaximal_of_not_isField ‹_› (RingOfIntegers.not_isField K))
+        IsPrime.ne_top'
+    rw [MulChar.map_zero, map_zero, zero_pow (absNorm_sub_one_div_ne_zero hP₁ hP)]
   lift x to (𝓞 K ⧸ P)ˣ using hx.isUnit
   rw [powerResidueSymbol_coe_unit hP, mk_coe_rootsOfUnityEquivQuot_symm_apply,
     Units.val_pow_eq_pow_val]
@@ -120,6 +124,8 @@ theorem powerResidueSymbol_pow_eq_one {x : 𝓞 K ⧸ P} (hx : x ≠ 0) :
       (mem_rootsOfUnity _ _).mp (SetLike.coe_mem _), Units.val_one]
   · rw [powerResidueSymbol_of_not_coprime hP, MulChar.one_apply hx.isUnit, one_pow]
 
+variable [NeZero n]
+
 /-- **Characterisation of the power residue symbol.** If `N P` is prime to `n` and `x ≠ 0`, then
 `(x / P)_n` is the unique `n`-th root of unity of `𝓞 K` congruent to `x ^ ((N P - 1) / n)` modulo
 `P`. The equivalence is stated for every `x`: at `x = 0` the symbol is `0` and `x ^ ((N P - 1) / n)`
@@ -133,7 +139,10 @@ theorem powerResidueSymbol_eq_iff (hP : (absNorm P).Coprime n) {x : 𝓞 K ⧸ P
   · -- Both sides are false: `μ` is a unit, so it is neither `0` nor in the proper ideal `P`.
     let _ := Ideal.Quotient.field P
     have hμu : IsUnit μ := IsUnit.of_pow_eq_one hμ (NeZero.ne n)
-    rw [zero_pow (absNorm_sub_one_div_ne_zero hP)] at h
+    have hP₁ : 1 < absNorm P :=
+      one_lt_absNorm (Ring.ne_bot_of_isMaximal_of_not_isField ‹_› (RingOfIntegers.not_isField K))
+        IsPrime.ne_top'
+    rw [zero_pow (absNorm_sub_one_div_ne_zero hP₁ hP)] at h
     exact absurd h ((hμu.map (Ideal.Quotient.mk P)).ne_zero)
   exact eq_of_pow_eq_one_of_mk_eq IsPrime.ne_top' hP (powerResidueSymbol_pow_eq_one hx) hμ
     (by rw [mk_powerResidueSymbol hP, h])
@@ -165,12 +174,16 @@ theorem powerResidueSymbol_pow_div {d : ℕ} [NeZero d] (h : (absNorm P).Coprime
     rw [powerResidueSymbol_of_not_coprime hPn, powerResidueSymbol_of_not_coprime hPd,
       ← MulChar.pow_apply' _ hnd, one_pow]
 
+omit [NeZero n] in
 /-- **The power residue symbol has order `n`** when `N P` is prime to `n`. -/
 theorem orderOf_powerResidueSymbol (hP : (absNorm P).Coprime n) :
     orderOf (powerResidueSymbol P n) = n := by
   let _ := Ideal.Quotient.field P
   have hdvd := dvd_absNorm_sub_one hP
-  have hN := absNorm_sub_one_ne_zero P
+  have hP₁ : 1 < absNorm P :=
+    one_lt_absNorm (Ring.ne_bot_of_isMaximal_of_not_isField ‹_› (RingOfIntegers.not_isField K))
+      IsPrime.ne_top'
+  have hN : absNorm P - 1 ≠ 0 := Nat.sub_ne_zero_of_lt hP₁
   -- The symbol takes a primitive `n`-th root of unity as value at a primitive `(N P - 1)`-st root
   -- of unity `g` of the residue field.
   obtain ⟨g, hg⟩ := TauCeti.exists_isPrimitiveRoot_of_dvd_natCard_sub_one (F := 𝓞 K ⧸ P)
@@ -178,7 +191,7 @@ theorem orderOf_powerResidueSymbol (hP : (absNorm P).Coprime n) :
   lift g to (𝓞 K ⧸ P)ˣ using hg.isUnit hN
   rw [IsPrimitiveRoot.coe_units_iff] at hg
   have hξ : IsPrimitiveRoot (powerResidueSymbol P n g) n := by
-    have h := hg.pow_of_dvd (absNorm_sub_one_div_ne_zero hP) (Nat.div_dvd_of_dvd hdvd)
+    have h := hg.pow_of_dvd (absNorm_sub_one_div_ne_zero hP₁ hP) (Nat.div_dvd_of_dvd hdvd)
     rw [Nat.div_div_self hdvd hN] at h
     rw [powerResidueSymbol_coe_unit hP, IsPrimitiveRoot.coe_units_iff,
       IsPrimitiveRoot.coe_submonoidClass_iff]
@@ -210,6 +223,7 @@ theorem exists_powerResidueSymbol_eq (hP : (absNorm P).Coprime n) {ζ : 𝓞 K} 
 theorem powerResidueSymbol_one : powerResidueSymbol P 1 = 1 :=
   orderOf_eq_one_iff.mp (orderOf_powerResidueSymbol (Nat.coprime_one_right _))
 
+omit [NeZero n] in
 /-- The `q`-th power of the power residue symbol of `P` is itself when `q` is positive and `n`
 divides `q - 1`. No condition on `N P` is needed, as the symbol is trivial when `N P` is not prime
 to `n`. -/
@@ -293,11 +307,12 @@ section Extension
 
 variable {L : Type*} [Field L] [NumberField L] [Algebra K L]
 
+omit [NeZero n] in
 /-- **The power residue symbol through a multiplicative lift at a prime above.** Let `𝔓` be a
 maximal ideal of `𝓞 L` over `P`, and let `ω` be a multiplicative
 character of `𝓞 K ⧸ P` with values in `𝓞 L` lifting the residue map `𝓞 K ⧸ P → 𝓞 L ⧸ 𝔓`, such
-as the Teichmüller character (`Ideal.exists_mulChar_mk_eq`). If `N P` is prime to `n`, then the
-`n`-th power residue symbol at `P`, read in `𝓞 L`, is `ω ^ ((N P - 1) / n)`. -/
+as the Teichmüller character (`RingHom.existsUnique_mulChar_comp_eq`). If `N P` is prime to `n`,
+then the `n`-th power residue symbol at `P`, read in `𝓞 L`, is `ω ^ ((N P - 1) / n)`. -/
 theorem powerResidueSymbol_ringHomComp_eq_pow (P : Ideal (𝓞 K)) [P.IsMaximal]
     (𝔓 : Ideal (𝓞 L)) [𝔓.IsMaximal] [𝔓.LiesOver P] (hP : (absNorm P).Coprime n)
     {ω : MulChar (𝓞 K ⧸ P) (𝓞 L)}

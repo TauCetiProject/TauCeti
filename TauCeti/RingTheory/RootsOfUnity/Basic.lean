@@ -47,12 +47,21 @@ Finally, for `n ∣ m` it records the power map from the `m`-th to the `n`-th ro
   (`TauCeti.mem_ker_rootsOfUnityPowOfDvd_iff`), and two elements have the same image exactly when
   their `(m / n)`-th powers agree (`TauCeti.rootsOfUnityPowOfDvd_eq_iff`).
 
+* `RingHom.rootsOfUnityEquiv`: for a commutative ring without zero divisors with enough `n`-th
+  roots of unity, a ring homomorphism into a commutative semiring domain where `n ≠ 0` induces an
+  isomorphism on `n`-th roots of unity (characterized by `RingHom.coe_rootsOfUnityEquiv_apply`
+  and `RingHom.map_coe_rootsOfUnityEquiv_symm_apply`).
+
 ## Main results
 
 * `rootsOfUnity.pow_eq_one`: an element of `rootsOfUnity k M` has `k`-th power `1` in that
   subgroup.
 * `rootsOfUnity.eq_of_mul_eq_mul_left`: in a monoid with zero and left cancellation, a nonzero
   multiple of a root of unity determines the root of unity.
+* `RingHom.eq_of_pow_eq_one_of_map_eq`, `RingHom.restrictRootsOfUnity_injective_of_natCast_ne_zero`:
+  in a commutative ring without zero divisors, two `n`-th roots of unity with the same image under
+  a ring homomorphism into a semiring where `n ≠ 0` are equal, so the induced map on `n`-th roots
+  of unity is injective.
 * `IsPrimitiveRoot.restrictRootsOfUnity`: a primitive root of unity stays primitive under an
   injective monoid homomorphism.
 * `IsPrimitiveRoot.algebraMap_units`: a primitive root of unity among the units of `R` stays
@@ -185,6 +194,110 @@ theorem mul_sub_one_ne_zero_of_pow_eq_one {n : ℕ} {ζ y : R}
   apply hy
   have hpow := congrArg (fun z : R ↦ z ^ n) (sub_eq_zero.mp h)
   simpa [mul_pow, hζ] using hpow
+
+/-- Two `n`-th roots of unity of a commutative ring without zero divisors that have the same image
+under a ring homomorphism into a non-associative semiring where `n ≠ 0` are equal. -/
+theorem _root_.RingHom.eq_of_pow_eq_one_of_map_eq {R S : Type*} [CommRing R] [NoZeroDivisors R]
+    [NonAssocSemiring S] (f : R →+* S) {n : ℕ} (hn : (n : S) ≠ 0) {μ ν : R} (hμ : μ ^ n = 1)
+    (hν : ν ^ n = 1) (h : f μ = f ν) : μ = ν := by
+  have hn₀ : n ≠ 0 := by rintro rfl; simp at hn
+  obtain ⟨u, rfl⟩ := IsUnit.of_pow_eq_one hν hn₀
+  by_contra hne
+  have hζne : μ * ↑u⁻¹ ≠ 1 := fun h1 ↦
+    hne (by simpa [mul_assoc] using congrArg (· * (u : R)) h1)
+  have hu : u ^ n = 1 := Units.ext (by simpa using hν)
+  have hζpow : (μ * ↑u⁻¹) ^ n = 1 := by
+    rw [mul_pow, hμ, one_mul, ← Units.val_pow_eq_pow_val, inv_pow, hu, inv_one, Units.val_one]
+  have hsum : ∑ i ∈ Finset.range n, (μ * ↑u⁻¹) ^ i = 0 := by
+    have : Nontrivial R := ⟨⟨μ, u, hne⟩⟩
+    let : IsDomain R := NoZeroDivisors.to_isDomain R
+    have hgeom := geom_sum_mul (μ * ↑u⁻¹) n
+    rw [hζpow, sub_self] at hgeom
+    exact (mul_eq_zero.mp hgeom).resolve_right (sub_ne_zero.mpr hζne)
+  have hfζ : f (μ * ↑u⁻¹) = 1 := by rw [map_mul, h, ← map_mul, Units.mul_inv, map_one]
+  have hfpow (i : ℕ) : f ((μ * ↑u⁻¹) ^ i) = 1 := by
+    induction i with
+    | zero => simp
+    | succ i ih => rw [pow_succ, map_mul, ih, hfζ, one_mul]
+  exact hn (by simpa [map_sum, hfpow] using congrArg f hsum)
+
+/-- A ring homomorphism from a commutative ring without zero divisors into a commutative semiring
+where `n ≠ 0` is injective on `n`-th roots of unity. -/
+theorem _root_.RingHom.restrictRootsOfUnity_injective_of_natCast_ne_zero {R S : Type*}
+    [CommRing R] [NoZeroDivisors R] [CommSemiring S] (f : R →+* S) {n : ℕ} (hn : (n : S) ≠ 0) :
+    Function.Injective (restrictRootsOfUnity f n) := fun x y hxy ↦
+  Subtype.ext <| Units.ext <| f.eq_of_pow_eq_one_of_map_eq hn
+    ((mem_rootsOfUnity' n _).mp x.property) ((mem_rootsOfUnity' n _).mp y.property) <| by
+      simpa [restrictRootsOfUnity_coe_apply] using
+        congrArg (fun z : rootsOfUnity n S ↦ ((z : Sˣ) : S)) hxy
+
+/-- A commutative semiring domain has at most `n` roots of unity of nonzero order `n`, and in
+particular finitely many: either `-1` exists and the ring-level bound `card_rootsOfUnity` applies,
+or `1` is the only `n`-th root of unity. -/
+private theorem finite_and_card_rootsOfUnity_le {S : Type*} [CommSemiring S] [IsDomain S]
+    (n : ℕ) [NeZero n] : Finite (rootsOfUnity n S) ∧ Nat.card (rootsOfUnity n S) ≤ n := by
+  by_cases hneg : ∃ a : S, a + 1 = 0
+  · obtain ⟨a, ha⟩ := hneg
+    let : Neg S := ⟨(a * ·)⟩
+    let : CommRing S :=
+      { ‹CommSemiring S›, ‹Neg S› with
+        zsmul := zsmulRec
+        neg_add_cancel x := by
+          -- Unfold the local `Neg S` instance `-x = a * x`.
+          change a * x + x = 0
+          calc a * x + x = (a + 1) * x := by rw [add_mul, one_mul]
+            _ = 0 := by rw [ha, zero_mul] }
+    exact ⟨inferInstance, card_rootsOfUnity S n⟩
+  · have hsub : Subsingleton (rootsOfUnity n S) := by
+      refine subsingleton_iff.mpr fun x y ↦ ?_
+      suffices ∀ z : rootsOfUnity n S, z = 1 by rw [this x, this y]
+      intro z
+      by_contra hz
+      have hz1 : ((z : Sˣ) : S) ≠ 1 := fun h ↦ hz (Subtype.ext (Units.ext h))
+      have hpow : ((z : Sˣ) : S) ^ n = 1 := (mem_rootsOfUnity' n _).mp z.property
+      have hmul : (∑ i ∈ Finset.range n, ((z : Sˣ) : S) ^ i) * ((z : Sˣ) : S) =
+          (∑ i ∈ Finset.range n, ((z : Sˣ) : S) ^ i) * 1 := by
+        obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (NeZero.ne n)
+        rw [mul_one, Finset.sum_mul, Finset.sum_range_succ, Finset.sum_range_succ']
+        simp only [← pow_succ, hpow, pow_zero, add_comm]
+      have hsum : ∑ i ∈ Finset.range n, ((z : Sˣ) : S) ^ i = 0 := by
+        by_contra hs
+        exact hz1 (mul_left_cancel₀ hs hmul)
+      obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (NeZero.ne n)
+      rw [Finset.sum_range_succ', pow_zero] at hsum
+      exact hneg ⟨_, hsum⟩
+    have : Unique (rootsOfUnity n S) := uniqueOfSubsingleton 1
+    exact ⟨Finite.of_subsingleton, by rw [Nat.card_unique]; exact NeZero.one_le⟩
+
+/-- **Reduction of roots of unity along a ring homomorphism.** If `R` has no zero divisors and has
+enough `n`-th roots of unity, and `f : R →+* S` is a ring homomorphism into a commutative semiring
+domain where `n ≠ 0`, then `f` restricts to an isomorphism between the `n`-th roots of unity of `R`
+and those of `S`. -/
+noncomputable def _root_.RingHom.rootsOfUnityEquiv {R S : Type*} [CommRing R] [NoZeroDivisors R]
+    [CommSemiring S] [IsDomain S] (f : R →+* S) (n : ℕ) [HasEnoughRootsOfUnity R n]
+    (hn : (n : S) ≠ 0) : rootsOfUnity n R ≃* rootsOfUnity n S :=
+  MulEquiv.ofBijective (restrictRootsOfUnity f n) <| by
+    have : NeZero n := ⟨fun h ↦ hn (by simp [h])⟩
+    obtain ⟨hfin, hcard⟩ := finite_and_card_rootsOfUnity_le (S := S) n
+    refine (f.restrictRootsOfUnity_injective_of_natCast_ne_zero hn).bijective_of_nat_card_le ?_
+    rwa [HasEnoughRootsOfUnity.natCard_rootsOfUnity R n]
+
+/-- The isomorphism `RingHom.rootsOfUnityEquiv` acts by applying `f`. -/
+@[simp]
+theorem _root_.RingHom.coe_rootsOfUnityEquiv_apply {R S : Type*} [CommRing R] [NoZeroDivisors R]
+    [CommSemiring S] [IsDomain S] (f : R →+* S) (n : ℕ) [HasEnoughRootsOfUnity R n]
+    (hn : (n : S) ≠ 0) (ζ : rootsOfUnity n R) :
+    ((f.rootsOfUnityEquiv n hn ζ : Sˣ) : S) = f ((ζ : Rˣ) : R) :=
+  restrictRootsOfUnity_coe_apply f ζ
+
+/-- The inverse of `RingHom.rootsOfUnityEquiv` lifts a root of unity of `S` to the unique root of
+unity of `R` mapping to it under `f`. -/
+@[simp]
+theorem _root_.RingHom.map_coe_rootsOfUnityEquiv_symm_apply {R S : Type*} [CommRing R]
+    [NoZeroDivisors R] [CommSemiring S] [IsDomain S] (f : R →+* S) (n : ℕ)
+    [HasEnoughRootsOfUnity R n] (hn : (n : S) ≠ 0) (ζ : rootsOfUnity n S) :
+    f (((f.rootsOfUnityEquiv n hn).symm ζ : Rˣ) : R) = ((ζ : Sˣ) : S) := by
+  rw [← f.coe_rootsOfUnityEquiv_apply n hn, MulEquiv.apply_symm_apply]
 
 /-- In a commutative ring without zero divisors, a root of unity that is congruent to `1` modulo an
 ideal not containing its order is equal to `1`. -/

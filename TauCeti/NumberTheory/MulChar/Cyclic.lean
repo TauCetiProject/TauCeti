@@ -6,11 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.MulChar.Lemmas
+public import Mathlib.RingTheory.RootsOfUnity.EnoughRootsOfUnity
 public import Mathlib.Topology.Instances.AddCircle.Defs
 import Mathlib.Algebra.Ring.GeomSum
+import Mathlib.FieldTheory.Finite.Basic
 import Mathlib.RingTheory.IntegralDomain
 import TauCeti.Algebra.AddCircle
 import TauCeti.NumberTheory.MulChar.Basic
+import TauCeti.RingTheory.RootsOfUnity.Basic
 
 /-!
 # Generators of the character group of a monoid with cyclic unit group
@@ -43,6 +46,10 @@ complex characters of order `d` exactly for `d ∣ #F - 1`.
 * `TauCeti.orderOf_ofRootOfUnity`: the character `ofRootOfUnity hζ hg` has the order of `ζ`.
 * `TauCeti.orderOf_ofRootOfUnity_of_isPrimitiveRoot`: for a primitive `n`-th root of unity `ζ`,
   it has order `n`.
+* `RingHom.existsUnique_mulChar_comp_eq`: a ring homomorphism from a finite field `F` to a
+  commutative semiring domain `S` lifts uniquely along a ring homomorphism `π : R →+* S` from a
+  commutative ring without zero divisors with enough `(#F - 1)`-th roots of unity to a
+  multiplicative character `ω : MulChar F R` (the Teichmüller character).
 * `MulChar.card_filter_pow_eq_one_and_ne_one_le`: with values in a domain and `Mˣ` finite and
   cyclic, at most `d - 1` nontrivial characters satisfy `χ ^ d = 1`.
 * `MulChar.zpowers_eq_top_of_orderOf_eq_card`: a character of order `#Mˣ` generates the group
@@ -269,6 +276,47 @@ theorem pow_ne_one_of_map_apply_eq {F R S : Type*} [Field F] [Fintype F] [CommMo
     ω ^ a ≠ 1 :=
   fun h ↦ Nat.not_dvd_of_pos_of_lt (Nat.pos_of_ne_zero ha0) ha
     ((pow_eq_one_iff_of_map_apply_eq hω).1 h)
+
+/-- **The Teichmüller character.** Let `F` be a finite field with `q` elements, `R` a commutative
+ring without zero divisors with enough `(q - 1)`-th roots of unity, `S` a commutative semiring
+domain, and `π : R →+* S` and `f : F →+* S` ring homomorphisms. Then `f` lifts uniquely to a
+multiplicative character `ω` of `F` with values in `R`: `π (ω x) = f x` for every `x`. On `x ≠ 0`,
+`ω x` is the unique `(q - 1)`-th root of unity of `R` mapping to `f x` under `π`. -/
+theorem _root_.RingHom.existsUnique_mulChar_comp_eq {R S : Type*} [CommRing R] [NoZeroDivisors R]
+    [CommSemiring S] [IsDomain S] (π : R →+* S) {F : Type*} [Field F] [Finite F] (f : F →+* S)
+    [HasEnoughRootsOfUnity R (Nat.card F - 1)] :
+    ∃! ω : MulChar F R, ∀ x, π (ω x) = f x := by
+  let _ : Fintype F := Fintype.ofFinite F
+  have : CharP S (ringChar F) := (f.charP_iff f.injective _).1 (ringChar.charP F)
+  obtain ⟨a, hp, ha⟩ := FiniteField.card F (ringChar F)
+  -- `Nat.card F = p ^ a`, so `p ∤ Nat.card F - 1` and `(Nat.card F - 1 : S) ≠ 0`.
+  have hn : ((Nat.card F - 1 : ℕ) : S) ≠ 0 := by
+    rw [Ne, CharP.cast_eq_zero_iff S (ringChar F), Nat.card_eq_fintype_card, ha]
+    intro hdvd
+    have h1 : 1 ≤ ringChar F ^ (a : ℕ) := Nat.one_le_pow _ _ hp.pos
+    have hsub := Nat.dvd_sub (dvd_pow_self _ a.ne_zero) hdvd
+    rw [Nat.sub_sub_self h1] at hsub
+    exact hp.not_dvd_one hsub
+  have hu_pow (u : Fˣ) : u ^ (Nat.card F - 1) = 1 := by
+    rw [← Nat.card_units]
+    exact pow_card_eq_one'
+  -- Every unit of `F` is a `(q - 1)`-th root of unity, and so is its image under `f`.
+  let φ : Fˣ →* rootsOfUnity (Nat.card F - 1) S :=
+    (Units.map f.toMonoidHom).codRestrict _ fun u ↦ by
+      rw [mem_rootsOfUnity, ← map_pow, hu_pow, map_one]
+  refine ⟨MulChar.ofUnitHom ((rootsOfUnity _ _).subtype.comp
+    ((π.rootsOfUnityEquiv _ hn).symm.toMonoidHom.comp φ)), fun x ↦ ?_, fun ω' hω' ↦ ?_⟩
+  · rcases eq_or_ne x 0 with rfl | hx
+    · rw [MulChar.map_zero, map_zero, map_zero]
+    lift x to Fˣ using hx.isUnit
+    rw [MulChar.ofUnitHom_coe]
+    simp [φ]
+  · refine MulChar.ext fun u ↦ ?_
+    refine π.eq_of_pow_eq_one_of_map_eq hn ?_ ?_ ?_
+    · rw [← map_pow, ← Units.val_pow_eq_pow_val, hu_pow, Units.val_one, MulChar.map_one]
+    · rw [← map_pow, ← Units.val_pow_eq_pow_val, hu_pow, Units.val_one, MulChar.map_one]
+    · rw [hω', MulChar.ofUnitHom_coe]
+      simp [φ]
 
 end FiniteField
 
