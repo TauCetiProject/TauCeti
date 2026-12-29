@@ -38,9 +38,7 @@ endomorphisms of the unit to those of `Y`. It is natural in `Y`
 right factor (`CategoryTheory.End.whiskerLeft_scalarRightHom`), and in a braided category also the
 action on the left factor (`CategoryTheory.End.scalarRightHom_whiskerRight`). Monoidal functors
 preserve it (`CategoryTheory.Functor.map_scalarRightHom`), and induce a homomorphism between the
-monoids of endomorphisms of the units (`CategoryTheory.Functor.mapEndTensorUnit`). More generally,
-the action `X ≅ X ⊗ 𝟙_ C ⟶ X ⊗ U` of a morphism `𝟙_ C ⟶ U` is natural in `X`
-(`CategoryTheory.MonoidalCategory.comp_rightUnitor_inv_comp_whiskerLeft`).
+monoids of endomorphisms of the units (`CategoryTheory.Functor.mapEndTensorUnit`).
 
 `TauCeti.CirclesCommuteAt d X` records agreement of the two actions of a particular scalar `d`
 on a particular object `X`. These objects form a replete monoidal full subcategory: agreement
@@ -135,18 +133,6 @@ theorem scalarRightHom_tensorUnit : scalarRightHom (𝟙_ C) = MonoidHom.id (End
   simp [scalarRightHom_apply_asHom, ← unitors_equal, ← unitors_inv_equal]
 
 end TauCeti
-
-namespace CategoryTheory
-
-/-- The action of a morphism `s : 𝟙_ C ⟶ U` from the unit on the objects is natural: it is
-`X ≅ X ⊗ 𝟙_ C ⟶ X ⊗ U` on `X`. -/
-@[reassoc]
-theorem MonoidalCategory.comp_rightUnitor_inv_comp_whiskerLeft {C : Type u} [Category.{v} C]
-    [MonoidalCategory C] {X Y U : C} (f : X ⟶ Y) (s : 𝟙_ C ⟶ U) :
-    f ≫ (ρ_ Y).inv ≫ Y ◁ s = (ρ_ X).inv ≫ X ◁ s ≫ f ▷ U := by
-  rw [rightUnitor_inv_naturality_assoc, whisker_exchange]
-
-end CategoryTheory
 
 namespace CategoryTheory.End
 

@@ -124,7 +124,7 @@ theorem isLocalization_end_tensorUnit :
       (MorphismProperty.twists_of_unit (scalarMorphisms_of_mem r.property))
     rw [isUnit_iff_isIso, hL]
     infer_instance
-  · obtain ⟨_, _, f, hs, h⟩ := MorphismProperty.exists_comp_map_eq_map
+  · obtain ⟨_, _, f, hs, h⟩ := MorphismProperty.exists_twist_comp_map_eq_map
       (scalarMorphisms (S : Set (End (𝟙_ C)))) L (η L ≫ z.asHom ≫ ε L)
     obtain ⟨rfl, r, hr, rfl⟩ := exists_of_scalarMorphisms hs
     refine ⟨(.of (f ≫ (ρ_ _).hom), ⟨r, hr⟩), ?_⟩

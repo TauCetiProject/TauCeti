@@ -8,6 +8,7 @@ module
 public import TauCeti.CategoryTheory.Monoidal.InvertibleObject
 public import TauCeti.CategoryTheory.Triangulated.ThickTensor.Prime.Basic
 public import TauCeti.CategoryTheory.Triangulated.ThickTensor.TensorNilpotent
+import TauCeti.CategoryTheory.Monoidal.Category
 import TauCeti.CategoryTheory.Monoidal.Preadditive.OfAdditive
 import TauCeti.CategoryTheory.Monoidal.Shift
 import TauCeti.CategoryTheory.Monoidal.TensorPow.Two

@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Localization.CalculusOfFractions
 public import TauCeti.CategoryTheory.Localization.Monoidal.Basic
 public import TauCeti.CategoryTheory.Monoidal.InvertibleObject
+import TauCeti.CategoryTheory.Monoidal.Category
 
 /-!
 # Localization at the twists of morphisms from the unit
@@ -41,7 +42,7 @@ the left twice
   isomorphisms contains `S.twists` exactly when it contains `S`.
 * `S.twists` has a left and a right calculus of fractions, and it is monoidal if `C` is braided
   (instances).
-* `CategoryTheory.MorphismProperty.exists_comp_map_eq_map` and
+* `CategoryTheory.MorphismProperty.exists_twist_comp_map_eq_map` and
   `CategoryTheory.MorphismProperty.map_eq_map_iff_exists_twist`: the morphisms of the localization
   are fractions with denominators in `S`.
 
@@ -228,7 +229,7 @@ variable (S) {D : Type*} [Category* D] (L : C ⥤ D) [L.IsLocalization S.twists]
 
 /-- Every morphism `g : L X ⟶ L Y` in the localization at the twists is a fraction `f / s`, with
 `s : 𝟙_ C ⟶ U` in `S` and `f : X ⟶ Y ⊗ U`. -/
-theorem exists_comp_map_eq_map {X Y : C} (g : L.obj X ⟶ L.obj Y) :
+theorem exists_twist_comp_map_eq_map {X Y : C} (g : L.obj X ⟶ L.obj Y) :
     ∃ (U : C) (s : 𝟙_ C ⟶ U) (f : X ⟶ Y ⊗ U), S s ∧
       g ≫ L.map ((ρ_ Y).inv ≫ Y ◁ s) = L.map f := by
   obtain ⟨⟨f, _, hs⟩, rfl⟩ := Localization.exists_leftFraction L S.twists g
