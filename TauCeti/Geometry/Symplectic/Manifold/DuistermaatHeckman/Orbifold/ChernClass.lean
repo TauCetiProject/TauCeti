@@ -23,8 +23,10 @@ them, and `T [i₁^* σ] - [i₀^* σ]` is the class of `⟨c₁ - c₀, dA⟩` 
 level (`TauCeti.SmoothTwoForm.IsMomentMap.gaussManinTransport_basicClass_of_connection`).
 
 This file expresses that difference through first Chern classes, without assuming the action on the
-level free. The principal bundle `P₀ → P₀ ⧸ G` exists only in the orbifold sense. To give its Chern
-classes a meaning in integral cohomology, let `N` be a Hausdorff manifold on which `G` acts freely,
+level free. The principal bundle `P₀ → P₀ ⧸ G` exists only in the orbifold sense, and its Chern
+classes live in the rational cohomology of `P₀ ⧸ G`; the formula with those classes is in
+`TauCeti.Geometry.Symplectic.Manifold.DuistermaatHeckman.Orbifold.RationalChernClass`. To work with
+integral cohomology, let `N` be a Hausdorff manifold on which `G` acts freely,
 and so properly, with `(N × P₀) ⧸ G` compact. Then `N × P₀ → (N × P₀) ⧸ G` is an honest principal
 bundle over a compact manifold, a finite-dimensional model of the Borel construction of `P₀`, and a
 basic class on `P₀` has integrals over the classes `z ∈ H₂((N × P₀) ⧸ G; ℤ)`
