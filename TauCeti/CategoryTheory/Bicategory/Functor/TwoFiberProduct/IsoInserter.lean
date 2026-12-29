@@ -500,6 +500,8 @@ lemma structureIso_map_app_obj_hom (k : (isoInserter.{u', v'} α β).obj X) :
         (b.app X).toFunctor.map (structureIso k).hom ≫
           (κβ.hom.as.app X).toNatTrans.app (((forget.{u', v'} α β).app X).toFunctor.obj k) := by
   rw [← iso_hom_as_app_toNatTrans_app k]
+  -- `map` is by definition `lift` of the pasted `2`-cell, and the components of a composite are the
+  -- composites of the components.
   exact (structureIso_lift_app_obj_hom α' β' (forget.{u', v'} α β ≫ a)
     (pasteIso (isoInserter.iso.{u', v'} α β) κα κβ) X k).trans
       (Pseudofunctor.StrongTrans.pasteIso_hom_as_app_toNatTrans_app _ _ _ X k)
@@ -513,6 +515,8 @@ lemma structureIso_map_app_obj_inv (k : (isoInserter.{u', v'} α β).obj X) :
         (b.app X).toFunctor.map (structureIso k).inv ≫
           (κα.hom.as.app X).toNatTrans.app (((forget.{u', v'} α β).app X).toFunctor.obj k) := by
   rw [← iso_inv_as_app_toNatTrans_app k]
+  -- `map` is by definition `lift` of the pasted `2`-cell, and the components of a composite are the
+  -- composites of the components.
   exact (structureIso_lift_app_obj_inv α' β' (forget.{u', v'} α β ≫ a)
     (pasteIso (isoInserter.iso.{u', v'} α β) κα κβ) X k).trans
       (Pseudofunctor.StrongTrans.pasteIso_inv_as_app_toNatTrans_app _ _ _ X k)

@@ -34,7 +34,7 @@ It is the iso-inserter of two morphisms `M^{k + 1} ⟶ ∏ j, R j`, so it is a s
 * `TauCeti.Stack.isoChain.structureIso_lift_lift_app_obj_hom`,
   `TauCeti.Stack.isoChain.structureIso_map_map_app_obj_hom`: for chains with an isomorphism between
   their first object, twisted by an endomorphism of `M`, and their last object, this isomorphism for
-  the image of a constant chain and for the image under a morphism of chains.
+  the image under `lift` and for the image under a morphism of chains.
 * `TauCeti.Stack.isoChain.homMk`, `TauCeti.Stack.isoChain.isoMk`, `TauCeti.Stack.isoChain.hom_ext`:
   modifications between morphisms into the pseudofunctor of chains.
 * `TauCeti.Stack.isoChain.isEquivalence_proj_app`: chains of length zero are objects of `M`.
@@ -297,18 +297,17 @@ lemma whiskerLeft_lift_step_hom (j : Fin k) :
 -- This lemma, its inverse form and the two lemmas `structureIso_map_map_app_obj_hom` and `_inv` are
 -- not `simp` lemmas: their left-hand sides are not in simp normal form, since `simp` rewrites them
 -- with the lemmas on the structure isomorphisms of `isoInserter.lift` and `isoInserter.map`.
-/-- Let `K ⟶ isoChain r` be the morphism given by the constant chain at `o : K ⟶ M`, with an
-isomorphism `e : o ≫ φ ≅ o` between its first object, twisted by `φ`, and its last object. The
-structure isomorphism of the image of `z` is the component of `e` at `z`. -/
-lemma structureIso_lift_lift_app_obj_hom (o : K ⟶ M) (φ : M ⟶ M) (e : o ≫ φ ≅ o)
+/-- Let `lift r a e : K ⟶ isoChain r` be given by the objects `a j : K ⟶ M` and the isomorphisms
+`e j`, and let `ε : a 0 ≫ φ ≅ a (Fin.last k)` be an isomorphism between its first object, twisted by
+`φ`, and its last object. The structure isomorphism of the image of `z` is the component of `ε` at
+`z`. -/
+lemma structureIso_lift_lift_app_obj_hom (φ : M ⟶ M) (ε : a 0 ≫ φ ≅ a (Fin.last k))
     (z : K.obj X) :
     (isoInserter.structureIso.{u', v'} (((isoInserter.lift.{u', v'}
-      (proj.{u', v'} r 0 ≫ φ) (proj.{u', v'} r (Fin.last k))
-      (lift r (fun _ ↦ o) fun _ ↦ Iso.refl _)
-      ((α_ _ _ _).symm ≪≫ whiskerRightIso (liftCompProj r (fun _ ↦ o) (fun _ ↦ Iso.refl _) 0) φ ≪≫
-        e ≪≫ (liftCompProj r (fun _ ↦ o) (fun _ ↦ Iso.refl _) (Fin.last k)).symm)).app
-          X).toFunctor.obj z)).hom =
-      (e.hom.as.app X).toNatTrans.app z := by
+      (proj.{u', v'} r 0 ≫ φ) (proj.{u', v'} r (Fin.last k)) (lift r a e)
+      ((α_ _ _ _).symm ≪≫ whiskerRightIso (liftCompProj r a e 0) φ ≪≫
+        ε ≪≫ (liftCompProj r a e (Fin.last k)).symm)).app X).toFunctor.obj z)).hom =
+      (ε.hom.as.app X).toNatTrans.app z := by
   refine (isoInserter.structureIso_lift_app_obj_hom.{u', v'} _ _ _ _ _ z).trans ?_
   have key {D D' : Type _} [Category D] [Category D'] (G : D ⥤ D') {A : D} {B : D'} {g : A ⟶ A}
       (hg : g = 𝟙 A) (x : G.obj A ⟶ B) {g' : B ⟶ B} (hg' : g' = 𝟙 B) :
@@ -316,24 +315,21 @@ lemma structureIso_lift_lift_app_obj_hom (o : K ⟶ M) (φ : M ⟶ M) (e : o ≫
     simp [hg, hg']
   -- The associator and the comparisons `liftCompProj` have identities as components.
   exact key (φ.app X).toFunctor
-    congr($(liftCompProj_hom_as_app r (fun _ ↦ o) (fun _ ↦ Iso.refl _) 0 X).toNatTrans.app z) _
-    congr($(liftCompProj_inv_as_app r (fun _ ↦ o) (fun _ ↦ Iso.refl _) (Fin.last k)
-      X).toNatTrans.app z)
+    congr($(liftCompProj_hom_as_app r a e 0 X).toNatTrans.app z) _
+    congr($(liftCompProj_inv_as_app r a e (Fin.last k) X).toNatTrans.app z)
 
 /-- The inverse of the structure isomorphism in `structureIso_lift_lift_app_obj_hom`. -/
-lemma structureIso_lift_lift_app_obj_inv (o : K ⟶ M) (φ : M ⟶ M) (e : o ≫ φ ≅ o)
+lemma structureIso_lift_lift_app_obj_inv (φ : M ⟶ M) (ε : a 0 ≫ φ ≅ a (Fin.last k))
     (z : K.obj X) :
     (isoInserter.structureIso.{u', v'} (((isoInserter.lift.{u', v'}
-      (proj.{u', v'} r 0 ≫ φ) (proj.{u', v'} r (Fin.last k))
-      (lift r (fun _ ↦ o) fun _ ↦ Iso.refl _)
-      ((α_ _ _ _).symm ≪≫ whiskerRightIso (liftCompProj r (fun _ ↦ o) (fun _ ↦ Iso.refl _) 0) φ ≪≫
-        e ≪≫ (liftCompProj r (fun _ ↦ o) (fun _ ↦ Iso.refl _) (Fin.last k)).symm)).app
-          X).toFunctor.obj z)).inv =
-      (e.inv.as.app X).toNatTrans.app z :=
+      (proj.{u', v'} r 0 ≫ φ) (proj.{u', v'} r (Fin.last k)) (lift r a e)
+      ((α_ _ _ _).symm ≪≫ whiskerRightIso (liftCompProj r a e 0) φ ≪≫
+        ε ≪≫ (liftCompProj r a e (Fin.last k)).symm)).app X).toFunctor.obj z)).inv =
+      (ε.inv.as.app X).toNatTrans.app z :=
   congrArg Iso.inv (Iso.ext
-    (β := ⟨_, _, Pseudofunctor.StrongTrans.hom_inv_id_as_app_toNatTrans_app e X z,
-      Pseudofunctor.StrongTrans.inv_hom_id_as_app_toNatTrans_app e X z⟩)
-    (structureIso_lift_lift_app_obj_hom r o φ e z))
+    (β := ⟨_, _, Pseudofunctor.StrongTrans.hom_inv_id_as_app_toNatTrans_app ε X z,
+      Pseudofunctor.StrongTrans.inv_hom_id_as_app_toNatTrans_app ε X z⟩)
+    (structureIso_lift_lift_app_obj_hom r a e φ ε z))
 
 end lift
 
@@ -378,6 +374,8 @@ lemma stepIso_map_app_obj_hom (x : (isoChain.{u', v'} r).obj X) (j : Fin k) :
           ((κ j).hom.as.app X).toNatTrans.app
             (((proj.{u', v'} r j.succ).app X).toFunctor.obj x) := by
   rw [← step_hom_as_app_toNatTrans_app x]
+  -- `map` is by definition `lift` of the pasted `2`-cell, and the components of a composite are the
+  -- composites of the components.
   exact (stepIso_lift_app_obj_hom r' (fun j ↦ proj.{u', v'} r j ≫ a)
     (fun j ↦ pasteIso (isoChain.step.{u', v'} r j) (κ j) (κ j)) X x j).trans
       (Pseudofunctor.StrongTrans.pasteIso_hom_as_app_toNatTrans_app _ _ _ X x)
@@ -393,6 +391,8 @@ lemma stepIso_map_app_obj_inv (x : (isoChain.{u', v'} r).obj X) (j : Fin k) :
           ((κ j).hom.as.app X).toNatTrans.app
             (((proj.{u', v'} r j.castSucc).app X).toFunctor.obj x) := by
   rw [← step_inv_as_app_toNatTrans_app x]
+  -- `map` is by definition `lift` of the pasted `2`-cell, and the components of a composite are the
+  -- composites of the components.
   exact (stepIso_lift_app_obj_inv r' (fun j ↦ proj.{u', v'} r j ≫ a)
     (fun j ↦ pasteIso (isoChain.step.{u', v'} r j) (κ j) (κ j)) X x j).trans
       (Pseudofunctor.StrongTrans.pasteIso_inv_as_app_toNatTrans_app _ _ _ X x)

@@ -12,7 +12,6 @@ public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.LocallyDis
 import TauCeti.AlgebraicGeometry.Modules.Pullback.Free
 import TauCeti.CategoryTheory.Bicategory.Functor.Cat
 import TauCeti.CategoryTheory.EqToHom
-import TauCeti.CategoryTheory.Functor.Basic
 
 /-!
 # The trivial vector bundle as a point of the stack of vector bundles

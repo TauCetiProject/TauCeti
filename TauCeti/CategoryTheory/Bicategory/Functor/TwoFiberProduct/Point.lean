@@ -69,6 +69,11 @@ lemma structureIso_hom (x : (twoFiberProduct.{u', v'} α q).obj X) :
     (structureIso x).hom =
       x.iso.hom ≫ (q.app X).toFunctor.map (eqToHom (Unique.eq_default x.snd)) := (rfl)
 
+/-- The inverse of `structureIso x`, as in `structureIso_hom`. -/
+lemma structureIso_inv (x : (twoFiberProduct.{u', v'} α q).obj X) :
+    (structureIso x).inv =
+      (q.app X).toFunctor.map (eqToHom (Unique.eq_default x.snd).symm) ≫ x.iso.inv := (rfl)
+
 /-- The isomorphism of `mk x φ` with the point is `φ`. -/
 @[simp]
 lemma structureIso_mk (x : F.obj X)
@@ -80,10 +85,51 @@ lemma structureIso_mk (x : F.obj X)
 /-- An object of the 2-fibre product is given by its underlying object and its isomorphism with the
 point. -/
 @[simp]
-lemma mk_structureIso (x : (twoFiberProduct.{u', v'} α q).obj X) : mk x.fst (structureIso x) = x := by
+lemma mk_structureIso (x : (twoFiberProduct.{u', v'} α q).obj X) :
+    mk x.fst (structureIso x) = x := by
   obtain ⟨x, s, φ⟩ := x
   obtain rfl := Unique.eq_default s
   exact congrArg (mk x) (structureIso_mk x φ)
+
+/-- The isomorphism with the point of the pullback of `x` along `f` is the pullback of that of `x`,
+up to the naturality isomorphisms of `α` and `q`. The last factor is the image under `q` of the
+equality between the pullback of the unique object and the unique object. -/
+@[simp]
+lemma structureIso_map_obj_hom {Y : LocallyDiscrete Cᵒᵖ} (f : X ⟶ Y)
+    (x : (twoFiberProduct.{u', v'} α q).obj X) :
+    (structureIso (((twoFiberProduct.{u', v'} α q).map f).toFunctor.obj x)).hom =
+      (α.naturality f).hom.toNatTrans.app x.fst ≫
+        (H.map f).toFunctor.map (structureIso x).hom ≫
+          (q.naturality f).inv.toNatTrans.app default ≫
+            (q.app Y).toFunctor.map (eqToHom (Unique.eq_default _)) := by
+  obtain ⟨y, φ, rfl⟩ : ∃ y φ, mk y φ = x := ⟨_, _, mk_structureIso x⟩
+  -- This is `mapIso_hom`, because the components of `mk y φ` are `y`, `default` and `φ` by
+  -- definition, and the third component of the pullback is `mapIso` by `map_obj_iso'`.
+  have h : (((twoFiberProduct.{u', v'} α q).map f).toFunctor.obj (mk y φ)).iso.hom =
+      (α.naturality f).hom.toNatTrans.app y ≫ (H.map f).toFunctor.map φ.hom ≫
+        (q.naturality f).inv.toNatTrans.app default :=
+    mapIso_hom α q f.as (mk y φ)
+  rw [structureIso_mk, structureIso_hom]
+  exact (congrArg (· ≫ _) h).trans
+    ((Category.assoc _ _ _).trans (congrArg (_ ≫ ·) (Category.assoc _ _ _)))
+
+/-- The inverse of the isomorphism with the point of the pullback of `x` along `f`, as in
+`structureIso_map_obj_hom`. -/
+@[simp]
+lemma structureIso_map_obj_inv {Y : LocallyDiscrete Cᵒᵖ} (f : X ⟶ Y)
+    (x : (twoFiberProduct.{u', v'} α q).obj X) :
+    (structureIso (((twoFiberProduct.{u', v'} α q).map f).toFunctor.obj x)).inv =
+      (q.app Y).toFunctor.map (eqToHom (Unique.eq_default _).symm) ≫
+        (q.naturality f).hom.toNatTrans.app default ≫
+          (H.map f).toFunctor.map (structureIso x).inv ≫
+            (α.naturality f).inv.toNatTrans.app x.fst := by
+  -- The right side of `structureIso_map_obj_hom` is the morphism of the following isomorphism.
+  let e := (Cat.Hom.toNatIso (α.naturality f)).app x.fst ≪≫
+    (H.map f).toFunctor.mapIso (structureIso x) ≪≫
+      ((Cat.Hom.toNatIso (q.naturality f)).app default).symm ≪≫
+        (q.app Y).toFunctor.mapIso (eqToIso (Unique.eq_default _))
+  exact (congrArg Iso.inv (Iso.ext (β := e) (structureIso_map_obj_hom f x))).trans
+    ((Category.assoc _ _ _).trans (Category.assoc _ _ _))
 
 /-- Morphisms of the 2-fibre product are compatible with the isomorphisms with the point. -/
 @[reassoc (attr := simp)]

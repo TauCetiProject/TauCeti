@@ -43,11 +43,11 @@ level structures `GlobalShtuka.LevelStructure` are not compared with the fibres 
 * `TauCeti.AlgebraicGeometry.shtukaLevelStack.isStack_fpqcTopology`,
   `TauCeti.AlgebraicGeometry.shtukaLevelStack.isStack_fppfTopology`: it is a stack;
 * `TauCeti.AlgebraicGeometry.shtukaLevelStack.forget`,
-  `TauCeti.AlgebraicGeometry.shtukaLevelStack.universalLevel`: the underlying shtuka and its level
-  structure;
+  `TauCeti.AlgebraicGeometry.shtukaLevelStack.universalLevelStructure`: the underlying shtuka and
+  its level structure;
 * `TauCeti.AlgebraicGeometry.shtukaLevelStack.mk`,
-  `TauCeti.AlgebraicGeometry.shtukaLevelStack.level`: a point is a shtuka with a trivialization of
-  its restriction to `N`;
+  `TauCeti.AlgebraicGeometry.shtukaLevelStack.levelStructure`: a point is a shtuka with a
+  trivialization of its restriction to `N`;
 * `TauCeti.AlgebraicGeometry.shtukaLevelStack.exists_forget_map_eq_iff`,
   `TauCeti.AlgebraicGeometry.shtukaLevelStack.isoMk`,
   `TauCeti.AlgebraicGeometry.shtukaLevelStack.faithful_forget_app`: morphisms of shtukas with level
@@ -183,7 +183,7 @@ lemma structureIso_trivial_app_obj_hom (T : LocallyDiscrete (Over S.left)ᵒᵖ)
         (((trivial ha n c x).app T).toFunctor.obj z)).hom =
       ((vectorBundleStack.freePointFrobeniusIso f S ha n).hom.as.app T).toNatTrans.app z :=
   -- As for `structureIso_restrict_app_obj_hom`, by the definition of `trivial`.
-  Stack.isoChain.structureIso_lift_lift_app_obj_hom.{u + 1, u} _ _ _ _ z
+  Stack.isoChain.structureIso_lift_lift_app_obj_hom.{u + 1, u} _ _ _ _ _ z
 
 /-- The inverse of the Frobenius isomorphism of the trivial shtuka, as in
 `structureIso_trivial_app_obj_hom`. -/
@@ -194,7 +194,7 @@ lemma structureIso_trivial_app_obj_inv (T : LocallyDiscrete (Over S.left)ᵒᵖ)
         (((trivial ha n c x).app T).toFunctor.obj z)).inv =
       ((vectorBundleStack.freePointFrobeniusIso f S ha n).inv.as.app T).toNatTrans.app z :=
   -- As for `structureIso_restrict_app_obj_hom`, by the definition of `trivial`.
-  Stack.isoChain.structureIso_lift_lift_app_obj_inv.{u + 1, u} _ _ _ _ z
+  Stack.isoChain.structureIso_lift_lift_app_obj_inv.{u + 1, u} _ _ _ _ _ z
 
 end Trivial
 
@@ -251,7 +251,7 @@ abbrev forget : shtukaLevelStack ha n i h ⟶ shtukaStack ha c n x :=
 
 /-- The universal level structure: a trivialization of the restriction to `N` of the universal
 shtuka. -/
-abbrev universalLevel :
+abbrev universalLevelStructure :
     forget ha n i h ≫ shtukaStack.restrictLevel ha n i h ≅
       Stack.twoFiberProduct.snd.{u + 1, u} _ _ ≫ shtukaStack.trivial ha n PEmpty.elim PEmpty.elim :=
   Stack.twoFiberProduct.iso.{u + 1, u} _ _
@@ -270,8 +270,9 @@ abbrev mk (z : (shtukaStack ha c n x).obj T)
 
 /-- The level structure of a point of the stack of shtukas with level structure: the trivialization
 of the restriction to `N` of its underlying shtuka. The point is recovered from its shtuka and its
-level structure by `Stack.twoFiberProduct.overPoint.mk_structureIso`. -/
-abbrev level (z : (shtukaLevelStack ha n i h).obj T) :
+level structure by `Stack.twoFiberProduct.overPoint.mk_structureIso`, and the level structure of a
+pullback is computed by `Stack.twoFiberProduct.overPoint.structureIso_map_obj_hom`. -/
+abbrev levelStructure (z : (shtukaLevelStack ha n i h).obj T) :
     ((shtukaStack.restrictLevel ha n i h).app T).toFunctor.obj
         (((forget ha n i h).app T).toFunctor.obj z) ≅
       ((shtukaStack.trivial ha n PEmpty.elim PEmpty.elim).app T).toFunctor.obj default :=
@@ -283,8 +284,9 @@ the trivializations. -/
 theorem exists_forget_map_eq_iff {z z' : (shtukaLevelStack ha n i h).obj T}
     (g : ((forget ha n i h).app T).toFunctor.obj z ⟶ ((forget ha n i h).app T).toFunctor.obj z') :
     (∃ g' : z ⟶ z', ((forget ha n i h).app T).toFunctor.map g' = g) ↔
-      ((shtukaStack.restrictLevel ha n i h).app T).toFunctor.map g ≫ (level z').hom =
-        (level z).hom :=
+      ((shtukaStack.restrictLevel ha n i h).app T).toFunctor.map g ≫ (levelStructure z').hom =
+        (levelStructure z).hom :=
+  -- The first projection sends objects and morphisms to their component `fst` by definition.
   Stack.twoFiberProduct.overPoint.exists_fst_eq_iff.{u + 1, u} g
 
 /-- An isomorphism of shtukas with level structure, from an isomorphism of the underlying shtukas
@@ -292,8 +294,9 @@ whose restriction to `N` commutes with the trivializations. The underlying isomo
 by `Stack.twoFiberProduct.overPoint.isoMk_hom_fst`. -/
 abbrev isoMk {z z' : (shtukaLevelStack ha n i h).obj T}
     (g : ((forget ha n i h).app T).toFunctor.obj z ≅ ((forget ha n i h).app T).toFunctor.obj z')
-    (hg : ((shtukaStack.restrictLevel ha n i h).app T).toFunctor.map g.hom ≫ (level z').hom =
-      (level z).hom) : z ≅ z' :=
+    (hg : ((shtukaStack.restrictLevel ha n i h).app T).toFunctor.map g.hom ≫
+      (levelStructure z').hom = (levelStructure z).hom) : z ≅ z' :=
+  -- As for `exists_forget_map_eq_iff`.
   Stack.twoFiberProduct.overPoint.isoMk.{u + 1, u} g hg
 
 variable (ha n i h) in

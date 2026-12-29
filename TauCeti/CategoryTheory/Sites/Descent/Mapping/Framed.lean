@@ -405,7 +405,7 @@ lemma framing_mk (E : (mapping F X).obj T)
   (rfl)
 
 /-- The framing is the isomorphism with the point of an object of the 2-fibre product. -/
-private lemma framing_eq_structureIso (x : (framedMapping F i G).obj T) :
+lemma framing_eq_structureIso (x : (framedMapping F i G).obj T) :
     framing x = twoFiberProduct.overPoint.structureIso.{u', v'} x :=
   -- The point is a constant functor, so the isomorphisms differ by an identity.
   Iso.ext <| (Category.comp_id _).symm.trans <|
@@ -434,6 +434,7 @@ lemma exists_map_eq_iff {x y : (framedMapping F i G).obj T}
     (∃ f : x ⟶ y, ((framedMappingForget F i G).app T).toFunctor.map f = a) ↔
       ((mappingRestrict F i).app T).toFunctor.map a ≫ (framing y).hom = (framing x).hom := by
   rw [framing_eq_structureIso, framing_eq_structureIso]
+  -- The first projection sends a morphism to its component `fst` by definition.
   exact twoFiberProduct.overPoint.exists_fst_eq_iff.{u', v'} a
 
 /-- The object underlying the pullback of a framed object is the pullback of the underlying
@@ -615,6 +616,7 @@ noncomputable def isoMk {x y : (framedMapping F i G).obj T}
     x ≅ y :=
   twoFiberProduct.overPoint.isoMk.{u', v'} a (by
     rw [framing_eq_structureIso, framing_eq_structureIso] at h
+    -- The first projection sends an object to its component `fst` by definition.
     exact h)
 
 /-- The isomorphism underlying `isoMk a h` is `a`. -/

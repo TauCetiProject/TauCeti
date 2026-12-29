@@ -556,8 +556,11 @@ private lemma pointModification_restrict_comp (x : (modificationChainStack n U).
             (((bundle n U j.castSucc).app (.mk (op T))).toFunctor.obj x)).iso.hom.hom ≫
         Scheme.Hom.pullbackOpenHom (((Over.fiberProduct S).map g).app T)
           (preimage_snd_le_preimage_fiberProduct_map_app T g (h j))
-          (pointModification x j).iso.hom.hom :=
-  (congrArg (fun q ↦ (restrictOpensHomEquiv (U' j) _ _ q).iso.hom.hom ≫ _)
+          (pointModification x j).iso.hom.hom := by
+  rw [pointModification_def, pointModification_def]
+  -- The bundles of the restriction are the restrictions of the bundles by definition
+  -- (`bundle_app_obj_restrict_app_obj`), so `rw` does not find the terms of the two lemmas.
+  exact (congrArg (fun q ↦ (restrictOpensHomEquiv (U' j) _ _ q).iso.hom.hom ≫ _)
     (stepIso_restrict_app_obj_hom n g h x j)).trans
       (restrictOpensHomEquiv_mappingRestrict_iso_hom_hom g (h j) (Stack.isoChain.stepIso x j).hom)
 
@@ -577,6 +580,8 @@ def restrictObjEquivIso :
       (fun j ↦ (Core.inclusion _ ⋙ FixedRank.toFiniteLocallyFree _ n).mapIso
         ((mappingRestrictObjEquivIso n g T).app
           (((bundle n U j).app (.mk (op T))).toFunctor.obj x)))
+      -- By definition, the modifications of `objEquiv` at a point are the morphisms of sheaves
+      -- underlying `pointModification`, and those of a pullback of chains are `pullbackOpenHom`.
       (pointModification_restrict_comp n g h T x))
     -- The `j`-th component of the naturality square is that of `mappingRestrictObjEquivIso` at the
     -- `j`-th component of `f`, by definition.

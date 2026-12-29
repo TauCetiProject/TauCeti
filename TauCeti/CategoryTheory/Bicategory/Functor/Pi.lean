@@ -623,8 +623,8 @@ def pointIso : φ ≅ ψ :=
   Pseudofunctor.StrongTrans.isoMk
     (fun X ↦ Cat.Hom.isoMk (NatIso.ofComponents (e X) fun {x y} g ↦ by
       obtain rfl : x = y := Subsingleton.elim (α := (terminal (C := C)).obj X) x y
-      rw [show g = 𝟙 _ from (instIsThinObj X x x).elim _ _, CategoryTheory.Functor.map_id, CategoryTheory.Functor.map_id,
-        Category.id_comp, Category.comp_id]))
+      rw [show g = 𝟙 _ from (instIsThinObj X x x).elim _ _, CategoryTheory.Functor.map_id,
+        CategoryTheory.Functor.map_id, Category.id_comp, Category.comp_id]))
     fun f ↦ by
       ext x
       exact he f x
