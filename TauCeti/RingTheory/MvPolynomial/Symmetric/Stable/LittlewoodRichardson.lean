@@ -9,6 +9,7 @@ public import TauCeti.Combinatorics.Young.LittlewoodRichardson.Basic
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Algebra
 import TauCeti.LinearAlgebra.Basis.NonnegRepr.Map
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.LittlewoodRichardson
+import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.HallInner
 
 /-!
 # The Littlewood–Richardson rule in the symmetric functions
@@ -95,32 +96,15 @@ theorem schurBasis_repr_of_stableSchur_mul_of_stableSchur {R : Type*} [CommRing 
     (schurBasis R).repr (of _ lam.card (stableSchur R (shapePartition lam)) *
         of _ μ.card (stableSchur R (shapePartition μ))) ⟨ν.card, shapePartition ν⟩ =
       Nat.card (LRTableau lam ν μ) := by
-  classical
-  have hcoord (ρ : (lam.card + μ.card).Partition) :
-      (schurBasis R).repr (of _ (lam.card + μ.card) (stableSchur R ρ))
-        ⟨ν.card, shapePartition ν⟩ = if ofPartition ρ = ν then 1 else 0 := by
-    rw [← schurBasis_apply ⟨_, ρ⟩, Module.Basis.repr_self, Finsupp.single_apply]
-    refine if_congr ⟨fun h => ?_, fun h => ?_⟩ rfl rfl
-    · rw [← ofPartition_shapePartition ν]
-      exact (congrArg (fun κ : Σ n : ℕ, n.Partition => ofPartition κ.2) h).symm
-    · have hsigma {n : ℕ} (hn : ν.card = n) :
-          (⟨ν.card, shapePartition ν⟩ : Σ n : ℕ, n.Partition) = ⟨n, ν.toPartition hn⟩ := by
-        subst hn
-        rw [toPartition_eq_shapePartition]
-      subst h
-      rw [hsigma (card_ofPartition ρ), toPartition_ofPartition]
-  rw [of_stableSchur_mul_of_stableSchur_eq_sum_natCard_lrTableau, map_sum, _root_.sum_apply]
-  simp only [map_nsmul, _root_.smul_apply, hcoord]
+  rw [schurBasis_repr_apply, ← hallInner_of_stableSchur_right, hallInner_comm,
+    of_stableSchur_mul_of_stableSchur_eq_sum_natCard_lrTableau]
   by_cases hcard : ν.card = lam.card + μ.card
-  · rw [Finset.sum_eq_single (ν.toPartition hcard) (fun ρ _ hρ => ?_) (by simp)]
-    · simp [ofPartition_toPartition]
-    · rw [ite_eq_right fun h => hρ ?_, smul_zero]
-      subst h
-      simp
+  · simp only [← Nat.cast_smul_eq_nsmul R]
+    rw [← of_stableSchur_toPartition ν hcard, hallInner_of_stableSchur_sum_smul,
+      ite_eq_left (Finset.mem_univ _), ofPartition_toPartition]
   · have := isEmpty_lrTableau_of_card_ne hcard
-    rw [Nat.card_of_isEmpty, Nat.cast_zero]
-    refine Finset.sum_eq_zero fun ρ _ => ?_
-    rw [ite_eq_right fun h => hcard (by rw [← h, card_ofPartition]), smul_zero]
+    simp only [map_sum, map_nsmul, hallInner_of_of_of_ne hcard, smul_zero, Finset.sum_const_zero,
+      Nat.card_of_isEmpty, Nat.cast_zero]
 
 end TauCeti.SymmetricFunction
 
