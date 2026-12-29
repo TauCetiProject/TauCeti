@@ -73,6 +73,8 @@ its finite subgraphs are.
   visits the vertices of their component that lie between `u` and `v`.
 * `SimpleGraph.IsAcyclic.existsUnique_adj_dist_lt`: in a forest every vertex reachable from a
   root, other than the root itself, has exactly one neighbour closer to the root.
+* `SimpleGraph.IsAcyclic.two_mul_dist_le`: in a forest, the distance to a fixed vertex is convex
+  along paths of length two.
 * `SimpleGraph.IsTree.card_filter_neighborFinset_dist_lt`: in a finite tree a root has no
   neighbour closer to it, and every other vertex has exactly one.
 * `SimpleGraph.IsTree.card_filter_dist_lt_add_card_filter_dist_gt`: no neighbour of a vertex of a
@@ -462,6 +464,23 @@ theorem IsAcyclic.existsUnique_adj_dist_lt {V : Type*} {G : SimpleGraph V} (hG :
     simpa only [Walk.snd_cons] using
       congrArg (fun p : G.Path x r ↦ (p : G.Walk x r).snd)
         ((hG.subsingleton_path x r).elim ⟨_, hq⟩ ⟨_, hp⟩)
+
+/-- In a forest, the distance to a vertex `w` is convex along a path `a - b - c`. -/
+theorem IsAcyclic.two_mul_dist_le {V : Type*} {G : SimpleGraph V} (hG : G.IsAcyclic)
+    {a b c : V} (hab : G.Adj b a) (hbc : G.Adj b c) (hac : a ≠ c) (w : V) :
+    2 * G.dist b w ≤ G.dist a w + G.dist c w := by
+  by_cases hw : G.Reachable w b
+  · obtain rfl | hbw := eq_or_ne b w
+    · simp
+    have ha := hG.dist_eq_dist_add_one_of_adj_of_reachable w hab hw
+    have hc := hG.dist_eq_dist_add_one_of_adj_of_reachable w hbc hw
+    have huniq := (hG.existsUnique_adj_dist_lt hw hbw).unique (y₁ := a) (y₂ := c)
+    simp only [hab, hbc, true_and] at huniq
+    rw [G.dist_comm (u := b), G.dist_comm (u := a), G.dist_comm (u := c)]
+    by_contra! hlt
+    exact hac (huniq (by omega) (by omega))
+  · rw [dist_eq_zero_of_not_reachable fun h ↦ hw h.symm]
+    exact Nat.zero_le _
 
 open Finset in
 /-- In a finite tree, a root `r` has no neighbour closer to `r`, and every other vertex has

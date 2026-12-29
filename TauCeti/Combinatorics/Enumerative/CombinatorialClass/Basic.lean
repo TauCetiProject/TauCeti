@@ -28,6 +28,8 @@ function is `∑ count(n) xⁿ`, a power series over any semiring.
 * `TauCeti.CombinatorialClass.atom`: one object, of size `1`.
 * `TauCeti.CombinatorialClass.sum A B`: the disjoint union of `A` and `B`.
 * `TauCeti.CombinatorialClass.prod A B`: the Cartesian product, sizes added.
+* `TauCeti.CombinatorialClass.sigma F`: the class whose objects of size `n` are the elements of
+  `F n`, for a family of types `F`.
 * `TauCeti.CombinatorialClass.seq A`: the sequence construction `SEQ(A)`, finite lists of
   objects, sizes added.
 
@@ -105,6 +107,10 @@ noncomputable def ogf (R : Type*) [Semiring R] : PowerSeries R :=
 @[expose] def prod : CombinatorialClass.{u} :=
   ⟨A.Carrier × B.Carrier, fun p => A.size p.1 + B.size p.2⟩
 
+/-- The class whose objects of size `n` are the elements of `F n`, for a family of types `F`. -/
+@[expose] def sigma (F : ℕ → Type u) : CombinatorialClass.{u} :=
+  ⟨Σ n, F n, Sigma.fst⟩
+
 /-- The **sequence construction** `SEQ(A)`: finite lists of objects; the size of a list is the
 sum of the sizes of its entries. -/
 @[expose] def seq : CombinatorialClass.{u} :=
@@ -153,6 +159,11 @@ theorem size_sum_inr (b : B.Carrier) : (A.sum B).size (Sum.inr b) = B.size b :=
 /-- The size of a pair in `A.prod B` is the sum of the sizes. -/
 @[simp]
 theorem size_prod (p : A.Carrier × B.Carrier) : (A.prod B).size p = A.size p.1 + B.size p.2 :=
+  rfl
+
+/-- The size of an element of `F n`, as an object of `sigma F`, is `n`. -/
+@[simp]
+theorem size_sigma (F : ℕ → Type u) (x : Σ n, F n) : (sigma F).size x = x.1 :=
   rfl
 
 /-- The size of a list in `SEQ(A)` is the sum of the sizes of its entries. -/
@@ -275,6 +286,19 @@ theorem ogf_sum (R : Type*) [Semiring R] (hA : A.FiniteSizes) (hB : B.FiniteSize
     (A.sum B).ogf R = A.ogf R + B.ogf R := by
   ext n
   simp [count_sum hA hB]
+
+/-! ### Families of types -/
+
+/-- The number of objects of `sigma F` of size `n` is the number of elements of `F n`. -/
+@[simp]
+theorem count_sigma (F : ℕ → Type u) (n : ℕ) : (sigma F).count n = Nat.card (F n) := by
+  rw [count_def]
+  exact Nat.card_congr (Equiv.sigmaSubtype n)
+
+/-- The class `sigma F` has finite sizes exactly when every `F n` is finite. -/
+@[simp]
+theorem finiteSizes_sigma_iff {F : ℕ → Type u} : (sigma F).FiniteSizes ↔ ∀ n, Finite (F n) :=
+  (finiteSizes_iff _).trans (forall_congr' fun n => (Equiv.sigmaSubtype n).finite_iff)
 
 /-! ### Products -/
 
