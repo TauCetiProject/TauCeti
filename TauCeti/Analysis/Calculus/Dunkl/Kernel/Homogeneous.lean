@@ -47,7 +47,7 @@ which the kernel is assembled.
 * `TauCeti.dunklKernelPart_smul`, `TauCeti.rename_dunklKernelPart_comp`: homogeneity and
   permutation equivariance in the spectral parameter, as identities of polynomials.
 * `TauCeti.eval_dunklKernelPart_comm`, `TauCeti.eval_comp_dunklKernelPart_comp`: symmetry in the
-  two arguments and invariance under simultaneous permutations.
+  two arguments and invariance under simultaneous reindexing.
 * `TauCeti.norm_eval_dunklKernelPart_le`: `|Kₘ(z, x)| ≤ √n! Mᵐ / m!`, where `n` is the number of
   variables and `M` bounds the pairings of `z` with the permutations of `x`.
 
@@ -109,10 +109,14 @@ theorem exists_dunklPairing_eq (hk : 0 ≤ RCLike.re k)
     ∃ p : MvPolynomial ι 𝕜, p.IsHomogeneous m ∧
       ∀ q (hq : q.IsHomogeneous m), dunklPairing k p q = φ ⟨q, hq⟩ := by
   let B : LinearMap.BilinForm 𝕜 (homogeneousSubmodule ι 𝕜 m) := (dunklPairing k).restrict _
+  have hBapply (p q : homogeneousSubmodule ι 𝕜 m) :
+      B p q = dunklPairing k (p : MvPolynomial ι 𝕜) q := by
+    simp only [B, LinearMap.BilinForm.restrict_apply, LinearMap.domRestrict_apply]
   have hB : B.Nondegenerate := .ofSeparatingLeft fun p hp ↦ Subtype.ext <|
-    eq_zero_of_forall_dunklPairing_eq_zero hk p.property fun q hq ↦ hp ⟨q, hq⟩
-  exact ⟨(B.toDual hB).symm φ, ((B.toDual hB).symm φ).property, fun q hq ↦
-    LinearMap.BilinForm.apply_toDual_symm_apply (hB := hB) φ ⟨q, hq⟩⟩
+    eq_zero_of_forall_dunklPairing_eq_zero hk p.property fun q hq ↦ by
+      rw [← hBapply p ⟨q, hq⟩, hp]
+  refine ⟨(B.toDual hB).symm φ, ((B.toDual hB).symm φ).property, fun q hq ↦ ?_⟩
+  rw [← hBapply _ ⟨q, hq⟩, LinearMap.BilinForm.apply_toDual_symm_apply]
 
 open Classical in
 /-- The part of degree `m` of the type-A Dunkl kernel, as a polynomial in the second argument: the
@@ -136,8 +140,9 @@ degree `m` at `z`. -/
 theorem dunklPairing_dunklKernelPart (hk : 0 ≤ RCLike.re k) (z : ι → 𝕜) {q : MvPolynomial ι 𝕜}
     (hq : q.IsHomogeneous m) : dunklPairing k (dunklKernelPart k m z) q = eval z q := by
   have h : ∃ p : MvPolynomial ι 𝕜, p.IsHomogeneous m ∧
-      ∀ q : MvPolynomial ι 𝕜, q.IsHomogeneous m → dunklPairing k p q = eval z q :=
-    exists_dunklPairing_eq hk ((aeval z).toLinearMap ∘ₗ (homogeneousSubmodule ι 𝕜 m).subtype)
+      ∀ q : MvPolynomial ι 𝕜, q.IsHomogeneous m → dunklPairing k p q = eval z q := by
+    simpa [aeval_eq_eval] using
+      exists_dunklPairing_eq hk ((aeval z).toLinearMap ∘ₗ (homogeneousSubmodule ι 𝕜 m).subtype)
   rw [dunklKernelPart, dite_eq_left h]
   exact h.choose_spec.2 q hq
 
@@ -229,10 +234,12 @@ theorem eval_dunklKernelPart_comm (hk : 0 ≤ RCLike.re k) (m : ℕ) (z x : ι �
   rw [← dunklPairing_dunklKernelPart hk x (isHomogeneous_dunklKernelPart k m z),
     ← dunklPairing_dunklKernelPart hk z (isHomogeneous_dunklKernelPart k m x), dunklPairing_comm]
 
-/-- **Invariance**: `Kₘ(z ∘ σ, x ∘ σ) = Kₘ(z, x)` for every permutation `σ` of the variables. -/
-theorem eval_comp_dunklKernelPart_comp (hk : 0 ≤ RCLike.re k) (m : ℕ) (σ : Perm ι)
-    (z x : ι → 𝕜) :
-    eval (x ∘ σ) (dunklKernelPart k m (z ∘ σ)) = eval x (dunklKernelPart k m z) := by
+/-- **Invariance**: `Kₘ(z ∘ e, x ∘ e) = Kₘ(z, x)` for every bijection `e` of the index types, for
+instance a permutation of the variables. -/
+@[simp]
+theorem eval_comp_dunklKernelPart_comp {τ : Type*} [Fintype τ] [DecidableEq τ]
+    (hk : 0 ≤ RCLike.re k) (m : ℕ) (e : ι ≃ τ) (z x : τ → 𝕜) :
+    eval (x ∘ e) (dunklKernelPart k m (z ∘ e)) = eval x (dunklKernelPart k m z) := by
   rw [← eval_rename, rename_dunklKernelPart_comp hk]
 
 /-- The Euler identity for `Kₘ₊₁(z, ·)` at the permutations of `x`: the Dunkl equations express the

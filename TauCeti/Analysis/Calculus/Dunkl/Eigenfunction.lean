@@ -8,21 +8,20 @@ module
 public import TauCeti.Analysis.Calculus.Dunkl.Basic
 public import Mathlib.Analysis.Convex.Star
 public import Mathlib.Analysis.SpecialFunctions.Exp
-import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.InnerProductSpace.Calculus
-import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+import TauCeti.Analysis.ODE.Gronwall.Forcing
 import TauCeti.Analysis.RCLike.Involution
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Pi.Basic
 
 /-!
 # Joint eigenfunctions of the type-A Dunkl operators
 
-A joint eigenfunction of the Dunkl operators with spectral parameter `z` is a function `f` with
-`Dᵢ f = zᵢ f` for every `i`. For multiplicities `k` with `0 ≤ re k` this file bounds such a
-function by its value at the origin, on every open set which is star-shaped about the origin and
-invariant under the permutations of the coordinates. In particular it is determined by that value.
-This is the uniqueness statement for the Dunkl kernel, the normalized joint eigenfunction, and its
-growth estimate.
+A joint eigenfunction of the Dunkl operators with spectral parameter `z` is a differentiable
+function `f` with `Dᵢ f = zᵢ f` for every `i`. For multiplicities `k` with `0 ≤ re k` this file
+bounds such a function by its value at the origin, on every open set which is star-shaped about the
+origin and invariant under the permutations of the coordinates. In particular it is determined by
+that value. This is the uniqueness statement for the Dunkl kernel, the normalized joint
+eigenfunction, and its growth estimate.
 
 The reflection terms of `∑ᵢ xᵢ Dᵢ` form, on the values of `f` on the orbit `σ ↦ f (x ∘ σ)` of a
 point, `k` times a positive semidefinite operator. Along a ray they therefore only decrease the sum
@@ -172,9 +171,9 @@ variable {k : 𝕜} {U : Set (ι → 𝕜)} {f g : (ι → 𝕜) → 𝕜} {z x 
 
 /-- **Growth of a joint eigenfunction of the Dunkl operators.** Let `0 ≤ re k` and let `U` be an
 open set which is star-shaped about the origin and invariant under the permutations of the
-coordinates. If `Dᵢ f = zᵢ f` on `U` for every `i`, then `|f x|` is at most `√n! e^M |f 0|`, where
-`n` is the number of coordinates and `M` bounds the real parts of the pairings `∑ᵢ zᵢ x_{σ i}` of
-`z` with the permutations of `x`. -/
+coordinates. If `f` is differentiable on `U` and `Dᵢ f = zᵢ f` there for every `i`, then for `x` in
+`U` the value `|f x|` is at most `√n! e^M |f 0|`, where `n` is the number of coordinates and `M`
+bounds the real parts of the pairings `∑ᵢ zᵢ x_{σ i}` of `z` with the permutations of `x`. -/
 theorem norm_le_of_dunklFun_eq (hk : 0 ≤ RCLike.re k) (hU : IsOpen U) (hstar : StarConvex ℝ 0 U)
     (hperm : ∀ σ : Perm ι, ∀ y ∈ U, y ∘ σ ∈ U) (hf : DifferentiableOn 𝕜 f U)
     (h : ∀ i, ∀ y ∈ U, dunklFun k i f y = z i * f y) (hx : x ∈ U) {M : ℝ}
@@ -184,45 +183,36 @@ theorem norm_le_of_dunklFun_eq (hk : 0 ≤ RCLike.re k) (hU : IsOpen U) (hstar :
     hstar.smul_mem (hperm σ x hx) ht.1 ht.2
   have hdiff {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) (σ : Perm ι) :
       DifferentiableAt 𝕜 f (t • (x ∘ σ)) := hf.differentiableAt (hU.mem_nhds (hmem ht σ))
-  have hcont : ContinuousOn (fun t ↦ Real.exp (-(2 * M) * t) * orbitSq f x t) (Icc 0 1) := by
-    refine ContinuousOn.mul (by fun_prop) (continuousOn_finsetSum _ fun σ _ ↦ ?_)
-    refine ((hf.continuousOn.comp (by fun_prop) fun t ht ↦ hmem ht σ).norm).pow 2
-  have hanti : AntitoneOn (fun t ↦ Real.exp (-(2 * M) * t) * orbitSq f x t) (Icc 0 1) := by
-    have hd {t : ℝ} (ht : t ∈ interior (Icc (0 : ℝ) 1)) :
-        ∃ d ≤ 0, HasDerivAt (fun t ↦ Real.exp (-(2 * M) * t) * orbitSq f x t) d t := by
-      rw [interior_Icc] at ht
-      have ht' := Ioo_subset_Icc_self ht
-      obtain ⟨S', hS', hle⟩ := hasDerivAt_orbitSq_le hk ht.1 (hdiff ht')
-        (fun σ i ↦ h i _ (hmem ht' σ)) hM
-      have he : HasDerivAt (fun t ↦ Real.exp (-(2 * M) * t))
-          (Real.exp (-(2 * M) * t) * -(2 * M)) t := by
-        simpa using ((hasDerivAt_id t).const_mul (-(2 * M))).exp
-      refine ⟨_, ?_, he.mul hS'⟩
-      nlinarith [mul_le_mul_of_nonneg_left hle (Real.exp_pos (-(2 * M) * t)).le]
-    refine antitoneOn_of_deriv_nonpos (convex_Icc 0 1) hcont
-      (fun t ht ↦ (hd ht).choose_spec.2.differentiableAt.differentiableWithinAt) fun t ht ↦ ?_
-    obtain ⟨d, hd0, hd⟩ := hd ht
-    rwa [hd.deriv]
-  have h01 := hanti (left_mem_Icc.2 zero_le_one) (right_mem_Icc.2 zero_le_one) zero_le_one
+  have hcont : ContinuousOn (orbitSq f x) (Icc 0 1) := by
+    unfold orbitSq
+    exact continuousOn_finsetSum _ fun σ _ ↦
+      ((hf.continuousOn.comp (by fun_prop) fun t ht ↦ hmem ht σ).norm).pow 2
+  have hd {t : ℝ} (ht : t ∈ Ioo (0 : ℝ) 1) := hasDerivAt_orbitSq_le hk ht.1
+    (hdiff (Ioo_subset_Icc_self ht)) (fun σ i ↦ h i _ (hmem (Ioo_subset_Icc_self ht) σ)) hM
+  have h01 : orbitSq f x 1 ≤ orbitSq f x 0 * Real.exp (2 * M) := by
+    simpa using le_mul_exp_add_integral_of_hasDerivWithinAt_le (f' := deriv (orbitSq f x))
+      (δ := 0) (K := 2 * M) zero_le_one hcont
+      (fun t ht ↦ by
+        obtain ⟨S', hS', -⟩ := hd ht
+        exact hS'.differentiableAt.hasDerivAt.hasDerivWithinAt)
+      MeasureTheory.integrableOn_zero fun t ht ↦ by
+        obtain ⟨S', hS', hle⟩ := hd ht
+        simpa [hS'.deriv] using hle
   have h0 : orbitSq f x 0 = (Fintype.card ι).factorial * ‖f 0‖ ^ 2 := by
     simp [orbitSq, Fintype.card_perm]
   have h1 : ‖f x‖ ^ 2 ≤ orbitSq f x 1 := by
     refine le_trans (by simp) (Finset.single_le_sum
       (f := fun σ : Perm ι ↦ ‖f ((1 : ℝ) • (x ∘ σ))‖ ^ 2) (fun _ _ ↦ by positivity)
       (Finset.mem_univ 1))
-  simp only [mul_one, mul_zero, Real.exp_zero, one_mul, h0] at h01
-  refine le_of_sq_le_sq ?_ (by positivity)
-  calc ‖f x‖ ^ 2 ≤ Real.exp M ^ 2 * (Real.exp (-(2 * M)) * orbitSq f x 1) := by
-        rw [← Real.exp_natCast_mul, ← mul_assoc, ← Real.exp_add]
-        simpa using h1
-    _ ≤ Real.exp M ^ 2 * ((Fintype.card ι).factorial * ‖f 0‖ ^ 2) := by gcongr
-    _ = (√(Fintype.card ι).factorial * Real.exp M * ‖f 0‖) ^ 2 := by
-        rw [mul_pow, mul_pow, Real.sq_sqrt (by positivity)]
-        ring
+  refine le_of_sq_le_sq ((h1.trans h01).trans_eq ?_) (by positivity)
+  rw [h0, mul_pow, mul_pow, Real.sq_sqrt (by positivity), ← Real.exp_natCast_mul]
+  push_cast
+  ring
 
-/-- **Uniqueness of joint eigenfunctions of the Dunkl operators.** For `0 ≤ re k`, two solutions of
-`Dᵢ f = zᵢ f` on an open set `U` which is star-shaped about the origin and invariant under the
-permutations of the coordinates agree on `U` as soon as they agree at the origin. -/
+/-- **Uniqueness of joint eigenfunctions of the Dunkl operators.** For `0 ≤ re k`, two
+differentiable solutions of the equations `Dᵢ f = zᵢ f`, for every `i`, on an open set `U` which is
+star-shaped about the origin and invariant under the permutations of the coordinates agree on `U` as
+soon as they agree at the origin. -/
 theorem eqOn_of_dunklFun_eq (hk : 0 ≤ RCLike.re k) (hU : IsOpen U) (hstar : StarConvex ℝ 0 U)
     (hperm : ∀ σ : Perm ι, ∀ y ∈ U, y ∘ σ ∈ U) (hf : DifferentiableOn 𝕜 f U)
     (hg : DifferentiableOn 𝕜 g U) (hf' : ∀ i, ∀ y ∈ U, dunklFun k i f y = z i * f y)

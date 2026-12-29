@@ -351,8 +351,8 @@ theorem hasSum_dunklFun {α : Type*} {F : α → (ι → 𝕜) → 𝕜} (k : �
     (hd : HasSum (fun a ↦ fderiv 𝕜 (F a) x) (fderiv 𝕜 f x)) :
     HasSum (fun a ↦ dunklFun k i (F a) x) (dunklFun k i f x) := by
   have hx : HasSum (fun a ↦ F a x) (f x) := by simpa using h i
-  simp only [dunklFun_apply]
-  exact (hd.mapL (ContinuousLinearMap.apply 𝕜 𝕜 (Pi.single i 1))).add
-    ((hasSum_sum fun j _ ↦ hasSum_swapDividedDiff i j hx (h j) hd).mul_left k)
+  simpa only [dunklFun_apply, ContinuousLinearMap.apply_apply] using
+    (hd.mapL (ContinuousLinearMap.apply 𝕜 𝕜 (Pi.single i 1))).add
+      ((hasSum_sum fun j _ ↦ hasSum_swapDividedDiff i j hx (h j) hd).mul_left k)
 
 end TauCeti
