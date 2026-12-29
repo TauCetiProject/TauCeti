@@ -28,12 +28,14 @@ absolute value `|·|_v` (`TauCeti.GlobalNumberFields.normAbs`), this is
 * A sample must also be a local price for `u` at the width of `H`, and this fails for `R` in
   general. If `H` is a local price for the trivial absolute value at the width `W` and `u` is
   nontrivial, then `R` is a local price for `u` at the width `W` exactly when `u` is nonarchimedean
-  and `W` vanishes on every nonempty set (`TauCeti.isLocalPrice_rawCost_iff`). Indeed, for
-  `W S > 0` and `0 < u(π) < 1`, the diagonal tensor `D_S(1, π)` has `H(D_S(1, π)) = W S` and entry
-  size `0`, so `R(D_S(1, π)) = W S`. A local price for `u` at the width `W` gives it the smaller
-  value `soft_(W S)(0, log₂ u(π)) = W S · log₂ (1 + u(π) ^ (1 / W S))`. If `W` vanishes on nonempty
-  sets, then `H` vanishes on nonzero tensors and `R` is the entry size, a local price for
-  nonarchimedean `u` at such widths.
+  and `W` vanishes on every nonempty set (`TauCeti.isLocalPrice_rawCost_iff`). Indeed, for nonempty
+  `S` with `W S > 0` and for `0 < u(π) < 1`, the diagonal tensor `D_S(1, π)` has
+  `H(D_S(1, π)) = W S` and entry size `0`, so `R(D_S(1, π)) = W S`. A local price for `u` at the
+  width `W` gives it the smaller value
+  `soft_(W S)(0, log₂ u(π)) = W S · log₂ (1 + u(π) ^ (1 / W S))`
+  (`TauCeti.IsLocalPrice.apply_diagonal_one_lt`). If `W` vanishes on nonempty sets, then `H`
+  vanishes on nonzero tensors and `R` is the entry size, a local price for nonarchimedean `u` at
+  such widths.
 * Hence, if `A` contains a number field `K` and `W S ≠ 0` for some nonempty `S`, the raw cost of a
   local price `H` for the trivial absolute value at the width `W` is not a sample of `H` at any
   finite place of `K` (`TauCeti.not_isSample_rawCost`).
@@ -93,52 +95,7 @@ theorem rawCost_le {S : Finset X} {T : CoordTensor A S} (hT : ∀ x, u (T.coeff 
   rw [WithBot.coe_le_zero]
   exact Real.logb_nonpos one_lt_two (u.nonneg _) (hT x)
 
-variable [DecidableEq X]
-
-/-- If `W S > 0` and `u(π) < 1`, a local price for `u` at the width `W` gives the diagonal tensor
-`D_S(1, π)` a value below `W S`. -/
-private theorem apply_diagonal_one_pi_lt {F : (S : Finset X) → CoordTensor A S → WithBot ℝ}
-    (hF : IsLocalPrice u W F) {S : Finset X} (hW : 0 < W S) {π : A} (hπ1 : u π < 1) :
-    F S (diagonal (fun _ => 2) ![1, π]) < ((W S : ℝ) : WithBot ℝ) := by
-  classical
-  rcases S.eq_empty_or_nonempty with rfl | hS
-  · -- On the empty set the only entry is `1 + π`, and `u (1 + π) ≤ 1`.
-    rw [hF.toIsFlexiblePrice.apply_eq_entrySize_of_subsingleton]
-    refine (entrySize_le_iff.2 fun x _ => ?_).trans_lt (WithBot.coe_pos.2 hW)
-    rw [WithBot.coe_le_zero]
-    refine Real.logb_nonpos one_lt_two (u.nonneg _) ?_
-    simpa [coeff_diagonal, Fin.sum_univ_two, hπ1.le] using hF.nonarchimedean 1 π
-  rw [hF.apply_diagonal hS _ _ fun j _ _ => j.isLt]
-  rcases eq_or_ne π 0 with rfl | hπ0
-  · -- For `π = 0` the only nonzero entry is `1`.
-    have hj (j : {j // ![(1 : A), 0] j ≠ 0}) : j.1 = 0 := by
-      obtain ⟨j, hj⟩ := j
-      fin_cases j
-      · rfl
-      · simp at hj
-    rw [softMax_eq_sup_of_subsingleton fun i _ j _ => Subtype.ext ((hj i).trans (hj j).symm),
-      Finset.sup_lt_iff (WithBot.bot_lt_coe _)]
-    intro j _
-    simpa [hj j] using hW
-  have hc (j : Fin 2) : ![1, π] j ≠ 0 := by
-    fin_cases j
-    · exact one_ne_zero
-    · exact hπ0
-  rw [softMax_subtype (c := fun j : Fin 2 => ((Real.logb 2 (u (![1, π] j)) : ℝ) : WithBot ℝ))
-      (fun j => ![1, π] j ≠ 0) fun j hj => absurd (hc j) hj,
-    softMax_coe_of_pos hW, WithBot.coe_lt_coe, Fin.sum_univ_two]
-  simp only [Matrix.cons_val_zero, Matrix.cons_val_one, map_one, Real.logb_one, zero_div,
-    Real.rpow_zero]
-  -- The term of `π` is `2 ^ (log₂ u(π) / W S) < 1`, so the sum is below `2`.
-  have hlt : (2 : ℝ) ^ (Real.logb 2 (u π) / W S) < 1 :=
-    Real.rpow_lt_one_of_one_lt_of_neg one_lt_two
-      (div_neg_of_neg_of_pos (Real.logb_neg one_lt_two (u.pos hπ0) hπ1) hW)
-  calc W S * Real.logb 2 (1 + (2 : ℝ) ^ (Real.logb 2 (u π) / W S))
-      < W S * Real.logb 2 2 := mul_lt_mul_of_pos_left
-        (Real.logb_lt_logb one_lt_two (by positivity) (by linarith)) hW
-    _ = W S := by rw [Real.logb_self_eq_one one_lt_two, mul_one]
-
-variable [DecidableEq A]
+variable [DecidableEq X] [DecidableEq A]
 
 /-- The raw cost at a nonarchimedean absolute value `u` of a flexible price for the trivial
 absolute value is a flexible price for `u`. -/
@@ -186,7 +143,7 @@ theorem isLocalPrice_rawCost_iff (hH : IsLocalPrice AbsoluteValue.trivial W H)
       refine le_add_of_nonneg_right ((le_of_eq ?_).trans
         (logb_abv_coeff_le_entrySize (by rw [hD]; exact one_ne_zero)))
       rw [hD, map_one, Real.logb_one, WithBot.coe_zero]
-    exact (hle.trans_lt (apply_diagonal_one_pi_lt hR hW hπ1)).false
+    exact (hle.trans_lt (hR.apply_diagonal_one_lt hW hπ1)).false
   · have hR : rawCost H u = fun _ T => T.entrySize u :=
       funext fun S => funext fun T => rawCost_eq_entrySize hH (hW S) T
     exact hR ▸ isLocalPrice_entrySize_iff.2 ⟨hv, hW⟩

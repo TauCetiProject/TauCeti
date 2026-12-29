@@ -240,9 +240,8 @@ theorem apply_eq_zero_of_trivial_of_subsingleton (hF : IsFlexiblePrice AbsoluteV
 
 omit hF in
 /-- **Adding a flexible price for the trivial absolute value.** If `H` is a flexible price for the
-trivial absolute value and `F` a flexible price for `v`, then `H + F` is a flexible price for `v`:
-an integral restriction for `v` is a restriction, which does not raise `H`, and `H` is invariant
-under nonzero scaling. -/
+trivial absolute value and `F` a flexible price for `v`, then `H + F` is a flexible price for `v`.
+-/
 theorem add_of_trivial {H : (S : Finset X) → CoordTensor K S → WithBot ℝ}
     (hH : IsFlexiblePrice AbsoluteValue.trivial H) (hF : IsFlexiblePrice v F) :
     IsFlexiblePrice v fun S T => H S T + F S T where
