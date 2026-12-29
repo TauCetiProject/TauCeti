@@ -16,7 +16,7 @@ For a simple random walk on the integers, the last zero `lastZero ξ (2 * n)` an
 positive `timePositive ξ (2 * n)` share the discrete arcsine law:
 
 * Up to time `4`, both take the values `0`, `2` and `4` with probabilities `3 / 8`, `1 / 4` and
-  `3 / 8`, and vanish on the odd values `1` and `3`.
+  `3 / 8`, and each of the odd values `1` and `3` with probability `0`.
 * Up to time `14`, the last zero is at most `7` with probability `1 / 2`, by symmetry of the
   discrete arcsine law about `7`.
 * In the limit, the last zero falls in the first half of the time interval with probability
@@ -36,70 +36,46 @@ namespace TauCeti.Examples.RandomWalk
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {ξ : ℕ → Ω → ℤ}
 
-/-- Up to time `4`, the last zero takes the values `0`, `2`, `4` with probabilities `3 / 8`,
-`1 / 4`, `3 / 8`, and never takes odd values. -/
+/-- Up to time `4`, both the last zero and the time spent positive take the values `0`, `2`, `4`
+with probabilities `3 / 8`, `1 / 4`, `3 / 8`, and the odd values `1`, `3` with probability `0`. -/
 example (h : IsSimpleRandomWalk P ξ) :
-    P {ω | lastZero ξ 4 ω = 0} = 3 / 8 ∧
+    (P {ω | lastZero ξ 4 ω = 0} = 3 / 8 ∧
       P {ω | lastZero ξ 4 ω = 1} = 0 ∧
       P {ω | lastZero ξ 4 ω = 2} = 1 / 4 ∧
       P {ω | lastZero ξ 4 ω = 3} = 0 ∧
-      P {ω | lastZero ξ 4 ω = 4} = 3 / 8 := by
-  have heven (k : ℕ) (hk : k ≤ 2) :
-      P {ω | lastZero ξ 4 ω = 2 * k} =
-        k.centralBinom / 4 ^ k * ((2 - k).centralBinom / 4 ^ (2 - k)) :=
-    h.measure_lastZero_eq_centralBinom (n := 2) hk
-  have hodd (m : ℕ) (hm : ¬ Even m) : P {ω | lastZero ξ 4 ω = m} = 0 :=
-    measure_mono_null (fun ω hω ↦ by
-      simp only [Set.mem_ofPred_eq] at hω ⊢
-      exact fun he ↦ hm (hω ▸ he)) (ae_iff.1 (h.ae_even_lastZero 4))
-  refine ⟨?_, hodd 1 (by decide), ?_, hodd 3 (by decide), ?_⟩
-  · refine (heven 0 (by omega)).trans ?_
-    rw [← ENNReal.toReal_eq_toReal_iff' (by finiteness) (by finiteness)]
-    norm_num [ENNReal.toReal_div, ENNReal.toReal_mul, Nat.centralBinom_eq_two_mul_choose,
-      Nat.choose]
-  · refine (heven 1 (by omega)).trans ?_
-    rw [← ENNReal.toReal_eq_toReal_iff' (by finiteness) (by finiteness)]
-    norm_num [ENNReal.toReal_div, ENNReal.toReal_mul, Nat.centralBinom_eq_two_mul_choose,
-      Nat.choose]
-  · refine (heven 2 (by omega)).trans ?_
-    rw [← ENNReal.toReal_eq_toReal_iff' (by finiteness) (by finiteness)]
-    norm_num [ENNReal.toReal_div, ENNReal.toReal_mul, Nat.centralBinom_eq_two_mul_choose,
-      Nat.choose]
-
-/-- Up to time `4`, the time spent positive takes the values `0`, `2`, `4` with probabilities
-`3 / 8`, `1 / 4`, `3 / 8`, and never takes odd values. -/
-example (h : IsSimpleRandomWalk P ξ) :
-    P {ω | timePositive ξ 4 ω = 0} = 3 / 8 ∧
+      P {ω | lastZero ξ 4 ω = 4} = 3 / 8) ∧
+    (P {ω | timePositive ξ 4 ω = 0} = 3 / 8 ∧
       P {ω | timePositive ξ 4 ω = 1} = 0 ∧
       P {ω | timePositive ξ 4 ω = 2} = 1 / 4 ∧
       P {ω | timePositive ξ 4 ω = 3} = 0 ∧
-      P {ω | timePositive ξ 4 ω = 4} = 3 / 8 := by
-  have heven (k : ℕ) (hk : k ≤ 2) :
-      P {ω | timePositive ξ 4 ω = 2 * k} =
-        k.centralBinom / 4 ^ k * ((2 - k).centralBinom / 4 ^ (2 - k)) :=
-    h.measure_timePositive_eq_centralBinom (n := 2) hk
-  have hodd (m : ℕ) (hm : ¬ Even m) : P {ω | timePositive ξ 4 ω = m} = 0 := by
-    rw [(h.hasLaw_timePositive 2).measure_eq (p := fun j ↦ j = m) (measurableSet_singleton m),
-      show {x : ℕ | x = m} = {m} from rfl,
-      Measure.map_apply (measurable_const_mul 2) (measurableSet_singleton m)]
-    have hpre : (2 * · : ℕ → ℕ) ⁻¹' {m} = ∅ :=
-      Set.eq_empty_of_forall_notMem fun k hk ↦ by
-        simp only [Set.mem_preimage, Set.mem_singleton_iff] at hk
-        exact hm ⟨k, by omega⟩
-    simp [hpre]
-  refine ⟨?_, hodd 1 (by decide), ?_, hodd 3 (by decide), ?_⟩
-  · refine (heven 0 (by omega)).trans ?_
-    rw [← ENNReal.toReal_eq_toReal_iff' (by finiteness) (by finiteness)]
-    norm_num [ENNReal.toReal_div, ENNReal.toReal_mul, Nat.centralBinom_eq_two_mul_choose,
-      Nat.choose]
-  · refine (heven 1 (by omega)).trans ?_
-    rw [← ENNReal.toReal_eq_toReal_iff' (by finiteness) (by finiteness)]
-    norm_num [ENNReal.toReal_div, ENNReal.toReal_mul, Nat.centralBinom_eq_two_mul_choose,
-      Nat.choose]
-  · refine (heven 2 (by omega)).trans ?_
-    rw [← ENNReal.toReal_eq_toReal_iff' (by finiteness) (by finiteness)]
-    norm_num [ENNReal.toReal_div, ENNReal.toReal_mul, Nat.centralBinom_eq_two_mul_choose,
-      Nat.choose]
+      P {ω | timePositive ξ 4 ω = 4} = 3 / 8) := by
+  have ⟨hw0, hw1, hw2⟩ :
+      ((0 : ℕ).centralBinom : ℝ≥0∞) / 4 ^ 0 *
+          (((2 - 0 : ℕ).centralBinom : ℝ≥0∞) / 4 ^ (2 - 0)) = 3 / 8 ∧
+        ((1 : ℕ).centralBinom : ℝ≥0∞) / 4 ^ 1 *
+          (((2 - 1 : ℕ).centralBinom : ℝ≥0∞) / 4 ^ (2 - 1)) = 1 / 4 ∧
+        ((2 : ℕ).centralBinom : ℝ≥0∞) / 4 ^ 2 *
+          (((2 - 2 : ℕ).centralBinom : ℝ≥0∞) / 4 ^ (2 - 2)) = 3 / 8 := by
+    refine ⟨?_, ?_, ?_⟩
+    all_goals
+      rw [← ENNReal.toReal_eq_toReal_iff' (by finiteness) (by finiteness)]
+      norm_num [ENNReal.toReal_div, ENNReal.toReal_mul, Nat.centralBinom_eq_two_mul_choose,
+        Nat.choose]
+  have hodd {T : Ω → ℕ} (hT : ∀ᵐ ω ∂P, Even (T ω)) (m : ℕ) (hm : ¬ Even m) :
+      P {ω | T ω = m} = 0 :=
+    measure_mono_null (fun ω hω ↦ by
+      simp only [Set.mem_ofPred_eq] at hω ⊢
+      exact fun he ↦ hm (hω ▸ he)) (ae_iff.1 hT)
+  exact ⟨⟨(h.measure_lastZero_eq_centralBinom (n := 2) (k := 0) (by omega)).trans hw0,
+      hodd (h.ae_even_lastZero 4) 1 (by decide),
+      (h.measure_lastZero_eq_centralBinom (n := 2) (k := 1) (by omega)).trans hw1,
+      hodd (h.ae_even_lastZero 4) 3 (by decide),
+      (h.measure_lastZero_eq_centralBinom (n := 2) (k := 2) (by omega)).trans hw2⟩,
+    ⟨(h.measure_timePositive_eq_centralBinom (n := 2) (k := 0) (by omega)).trans hw0,
+      hodd (h.ae_even_timePositive 2) 1 (by decide),
+      (h.measure_timePositive_eq_centralBinom (n := 2) (k := 1) (by omega)).trans hw1,
+      hodd (h.ae_even_timePositive 2) 3 (by decide),
+      (h.measure_timePositive_eq_centralBinom (n := 2) (k := 2) (by omega)).trans hw2⟩⟩
 
 /-- By symmetry of the discrete arcsine law, the last zero up to time `14` is at most `7` with
 probability `1 / 2`. -/
@@ -128,14 +104,11 @@ example (h : IsSimpleRandomWalk P ξ) :
             simp only [Set.mem_preimage, Set.mem_Iic, Set.mem_Ioi]
             omega
   have htwo : 2 * μ (Set.Iic 3) = 1 := by
-    have htot := measure_add_measure_compl (μ := μ) (s := Set.Iic 3) MeasurableSet.of_discrete
-    rw [measure_univ, Set.compl_Iic, ← hsymm, ← two_mul] at htot
+    have htot := prob_add_prob_compl (μ := μ) (s := Set.Iic 3) MeasurableSet.of_discrete
+    rw [Set.compl_Iic, ← hsymm, ← two_mul] at htot
     exact htot
   rw [hlaw]
-  refine (ENNReal.mul_right_inj (show (2 : ℝ≥0∞) ≠ 0 by simp)
-    (show (2 : ℝ≥0∞) ≠ ∞ by simp)).1 (htwo.trans ?_)
-  rw [← ENNReal.toReal_eq_toReal_iff' (by finiteness) (by finiteness)]
-  norm_num [ENNReal.toReal_mul, ENNReal.toReal_div]
+  exact (ENNReal.eq_div_iff two_ne_zero ENNReal.ofNat_ne_top).2 htwo
 
 /-- In the limit, the last zero is in the first half of the time interval with probability `1/2`. -/
 example (h : IsSimpleRandomWalk P ξ) :

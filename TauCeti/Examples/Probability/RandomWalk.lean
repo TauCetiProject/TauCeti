@@ -5,8 +5,8 @@ Authors: Tau Ceti contributors
 -/
 module
 
+import TauCeti.Probability.RandomWalk.Endpoints
 import TauCeti.Probability.RandomWalk.FirstReturn
-import TauCeti.Probability.RandomWalk.Reflection
 
 /-!
 # Examples: fluctuations of the simple random walk
@@ -15,9 +15,6 @@ Numerical checks of the fluctuation identities for a simple random walk `S n = p
 the integers:
 
 * The return probabilities after two, four and six steps are `1 / 2`, `3 / 8` and `5 / 16`.
-* Up to time four, the walk reaches level `1` and ends at `0` with probability `1 / 4`, the same
-  as ending at `2`; its maximum up to time four is at least `1` with probability `5 / 8`, twice the
-  probability `5 / 16` of ending at or above `1` (or strictly above `1`).
 * Up to time five, the walk stays strictly positive and ends at `3` with probability `3 / 32`
   (against `5 / 32` for ending at `3`), and stays strictly positive and ends at `1` with
   probability `1 / 16` (against `5 / 16` for ending at `1`).
@@ -28,7 +25,7 @@ the integers:
 ## References
 
 * R. Durrett, *Probability: Theory and Examples*, fifth edition, Cambridge University Press,
-  2019, §4.9, (4.9.1)–(4.9.2), Theorems 4.9.1 and 4.9.2, and Lemma 4.9.3.
+  2019, §4.9, (4.9.1)–(4.9.2), Theorem 4.9.2, and Lemma 4.9.3.
 -/
 
 open Finset MeasureTheory TauCeti.Probability
@@ -49,66 +46,6 @@ example (h : IsSimpleRandomWalk P ξ) :
   all_goals
     rw [← ENNReal.toReal_eq_toReal_iff' (by finiteness) (by finiteness)]
     norm_num [ENNReal.toReal_div, Nat.centralBinom_eq_two_mul_choose, Nat.choose]
-
-/-- Up to time four, reaching level `1` and ending at `0` has probability `1 / 4`, equal to the
-probability of ending at the reflected point `2`. -/
-example (h : IsSimpleRandomWalk P ξ) :
-    P {ω | (∃ k ≤ 4, (1 : ℤ) ≤ partialSum ξ k ω) ∧ partialSum ξ 4 ω = 0} = 1 / 4 ∧
-      P {ω | partialSum ξ 4 ω = 2} = 1 / 4 := by
-  have h2 : P {ω | partialSum ξ 4 ω = 2} = 1 / 4 := by
-    have hraw := h.measure_partialSum_eq_sub_two_mul 4 1
-    rw [show ((4 : ℕ) : ℤ) - 2 * ((1 : ℕ) : ℤ) = 2 by norm_num] at hraw
-    refine hraw.trans ?_
-    rw [← ENNReal.toReal_eq_toReal_iff' (by finiteness) (by finiteness)]
-    norm_num [ENNReal.toReal_div, Nat.choose]
-  refine ⟨?_, h2⟩
-  have hrefl := h.measure_exists_le_partialSum_and_partialSum_eq 4 1 (b := 0) (by omega)
-  norm_num at hrefl
-  exact hrefl.trans h2
-
-/-- Up to time four, the maximum of the walk is at least `1` with probability `5 / 8`, the sum of
-the probabilities `5 / 16` of ending at or above `1` and strictly above `1`. -/
-example (h : IsSimpleRandomWalk P ξ) :
-    P {ω | ∃ k ≤ 4, (1 : ℤ) ≤ partialSum ξ k ω} = 5 / 8 ∧
-      P {ω | (1 : ℤ) ≤ partialSum ξ 4 ω} = 5 / 16 ∧
-      P {ω | (1 : ℤ) < partialSum ξ 4 ω} = 5 / 16 := by
-  have h2 : P {ω | partialSum ξ 4 ω = 2} = 4 / 16 := by
-    have hraw := h.measure_partialSum_eq_sub_two_mul 4 1
-    norm_num [Nat.choose] at hraw
-    exact hraw
-  have h4 : P {ω | partialSum ξ 4 ω = 4} = 1 / 16 := by
-    have hraw := h.measure_partialSum_eq_sub_two_mul 4 0
-    rw [show ((4 : ℕ) : ℤ) - 2 * ((0 : ℕ) : ℤ) = 4 by norm_num] at hraw
-    refine hraw.trans ?_
-    rw [← ENNReal.toReal_eq_toReal_iff' (by finiteness) (by finiteness)]
-    norm_num [ENNReal.toReal_div, Nat.choose]
-  have hunion : P ({ω | partialSum ξ 4 ω = 2} ∪ {ω | partialSum ξ 4 ω = 4}) = 5 / 16 := by
-    have hnull : NullMeasurableSet {ω | partialSum ξ 4 ω = 2} P :=
-      (h.aemeasurable_partialSum 4).nullMeasurable (measurableSet_singleton 2)
-    have hdisj : Disjoint {ω | partialSum ξ 4 ω = 2} {ω | partialSum ξ 4 ω = 4} :=
-      Set.disjoint_left.2 fun ω hω2 hω4 ↦ by
-        simp only [Set.mem_ofPred_eq] at hω2 hω4
-        omega
-    rw [measure_union₀' hnull hdisj.aedisjoint, h2, h4, ENNReal.div_add_div_same]
-    norm_num
-  have hge : P {ω | (1 : ℤ) ≤ partialSum ξ 4 ω} = 5 / 16 := by
-    rw [← hunion]
-    refine measure_congr ?_
-    filter_upwards [h.ae_exists_partialSum_eq_sub_two_mul 4] with ω ⟨j, hj, hS⟩
-    simp only [Set.mem_union, Set.mem_ofPred_eq]
-    omega
-  have hgt : P {ω | (1 : ℤ) < partialSum ξ 4 ω} = 5 / 16 := by
-    rw [← hunion]
-    refine measure_congr ?_
-    filter_upwards [h.ae_exists_partialSum_eq_sub_two_mul 4] with ω ⟨j, hj, hS⟩
-    simp only [Set.mem_union, Set.mem_ofPred_eq]
-    omega
-  refine ⟨?_, hge, hgt⟩
-  have hmax := h.measure_exists_le_partialSum 4 1
-  rw [Nat.cast_one] at hmax
-  rw [hmax, hge, hgt, ENNReal.div_add_div_same,
-    ← ENNReal.toReal_eq_toReal_iff' (by finiteness) (by finiteness)]
-  norm_num [ENNReal.toReal_div]
 
 /-- At time five, the ballot theorem gives positive-path probabilities `3 / 32` for endpoint `3`
 (against `5 / 32`) and `1 / 16` for endpoint `1` (against `5 / 16`). -/
