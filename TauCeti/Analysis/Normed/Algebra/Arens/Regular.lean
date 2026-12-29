@@ -22,8 +22,9 @@ and `TauCeti.arensMulRev`.
   sequences `a`, `b` and every functional `f` the iterated limits of `f (a m * b n)` are equal
   whenever they exist. By `ContinuousLinearMap.isArensRegular_iff_isWeaklyCompact`, this holds iff
   all the operators `a ↦ (b ↦ f (a * b))` are weakly compact.
-* `TauCeti.not_isArensRegular_mul_of_forall_lt`: if `f (a m * b n)` takes one value for `m < n` and
-  another for `n < m`, for some bounded sequences `a` and `b`, then `A` is not Arens regular.
+* `ContinuousLinearMap.not_isArensRegular_mul_of_forall_lt`: if `f (a m * b n)` takes one value for
+  `m < n` and another for `n < m`, for some bounded sequences `a` and `b`, then `A` is not Arens
+  regular.
 * The topological center for the first product consists of the `F` for which left multiplication by
   `F` is weak-star continuous for `TauCeti.arensMul`, and the one for the second product of the `G`
   for which right multiplication by `G` is weak-star continuous for `TauCeti.arensMulRev`. In
@@ -101,12 +102,6 @@ theorem arensMulRev_mem_arensTopologicalCenter
   rw [mem_arensTopologicalCenter_mul_flip_iff_continuous] at *
   simpa [comp_def, arensMulRev_assoc] using hG.comp hF
 
-end TopologicalCenter
-
-variable {𝕜 A : Type*} [RCLike 𝕜] [NonUnitalSeminormedRing A]
-  [NormedSpace 𝕜 A] [IsScalarTower 𝕜 A A] [SMulCommClass 𝕜 A A]
-  {F G : StrongDual 𝕜 (StrongDual 𝕜 A)}
-
 /-- An element `F` lies in the topological center for the first Arens product iff the two products
 of `F` and `G` agree for every `G`. -/
 theorem mem_arensTopologicalCenter_mul_iff :
@@ -123,6 +118,11 @@ theorem mem_arensTopologicalCenter_mul_flip_iff :
   simp only [mem_arensTopologicalCenter_iff, ContinuousLinearMap.flip_flip, arensExtension_mul,
     arensExtension_mul_flip, flip_apply, eq_comm]
 
+end TopologicalCenter
+
+variable {𝕜 A : Type*} [RCLike 𝕜] [NonUnitalSeminormedRing A]
+  [NormedSpace 𝕜 A] [IsScalarTower 𝕜 A A] [SMulCommClass 𝕜 A A]
+
 /-- **The double-limit criterion for Arens regularity** of a normed algebra: `A` is Arens regular
 iff for all bounded sequences `a` and `b` and every continuous functional `f` the iterated limits
 of `f (a m * b n)` are equal whenever they exist. -/
@@ -135,20 +135,9 @@ theorem isArensRegular_mul_iff_forall_tendsto :
           α = β := by
   simp only [isArensRegular_iff_forall_tendsto, mul_apply']
 
-/-- An obstruction to Arens regularity: if for some functional `f` and bounded sequences `a` and `b`
-the value `f (a m * b n)` is `α` for `m < n` and `β ≠ α` for `n < m`, then `A` is not Arens
-regular. -/
-theorem not_isArensRegular_mul_of_forall_lt (f : StrongDual 𝕜 A) {a b : ℕ → A}
-    (ha : IsBounded (range a)) (hb : IsBounded (range b)) {α β : 𝕜} (hαβ : α ≠ β)
-    (hα : ∀ m n, m < n → f (a m * b n) = α) (hβ : ∀ m n, n < m → f (a m * b n) = β) :
-    ¬ (ContinuousLinearMap.mul 𝕜 A).IsArensRegular :=
-  not_isArensRegular_of_forall_lt f ha hb hαβ (by simpa only [mul_apply'] using hα)
-    (by simpa only [mul_apply'] using hβ)
-
 section WeaklyAlmostPeriodic
 
-variable {A : Type*} [NonUnitalNormedRing A] [NormedSpace 𝕜 A] [IsScalarTower 𝕜 A A]
-  [SMulCommClass 𝕜 A A] {f : StrongDual 𝕜 A}
+variable {f : StrongDual 𝕜 A}
 
 /-- A functional `f` on a normed algebra is weakly almost periodic iff the two Arens products of
 any two elements of the bidual agree at `f`. -/
@@ -176,6 +165,16 @@ namespace ContinuousLinearMap
 variable {𝕜 A B : Type*} [RCLike 𝕜]
   [NonUnitalSeminormedRing A] [NormedSpace 𝕜 A] [IsScalarTower 𝕜 A A] [SMulCommClass 𝕜 A A]
   [NonUnitalSeminormedRing B] [NormedSpace 𝕜 B] [IsScalarTower 𝕜 B B] [SMulCommClass 𝕜 B B]
+
+/-- An obstruction to Arens regularity: if for some functional `f` and bounded sequences `a` and `b`
+the value `f (a m * b n)` is `α` for `m < n` and `β ≠ α` for `n < m`, then `A` is not Arens
+regular. -/
+theorem not_isArensRegular_mul_of_forall_lt (f : StrongDual 𝕜 A) {a b : ℕ → A}
+    (ha : IsBounded (range a)) (hb : IsBounded (range b)) {α β : 𝕜} (hαβ : α ≠ β)
+    (hα : ∀ m n, m < n → f (a m * b n) = α) (hβ : ∀ m n, n < m → f (a m * b n) = β) :
+    ¬ (mul 𝕜 A).IsArensRegular :=
+  not_isArensRegular_of_forall_lt f ha hb hαβ (by simpa only [mul_apply'] using hα)
+    (by simpa only [mul_apply'] using hβ)
 
 /-- Arens regularity passes to subalgebras: an algebra with a continuous homomorphism, bounded
 below, into an Arens regular algebra is Arens regular. -/

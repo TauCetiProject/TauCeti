@@ -59,7 +59,7 @@ namespace ContinuousLinearMap
 attribute [local instance] strongDualSeminormedAddCommGroup strongDualNormedSpace
   strongBidualSeminormedAddCommGroup strongBidualNormedSpace
 
-section Defs
+section NontriviallyNormedField
 
 variable {𝕜 E F G : Type*} [NontriviallyNormedField 𝕜]
   [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
@@ -125,13 +125,6 @@ theorem inclusionInDoubleDual_mem_arensTopologicalCenter (B : E →L[𝕜] F →
   mem_arensTopologicalCenter_iff_continuous.2
     (B.continuous_toWeakDual_arensExtension_inclusionInDoubleDual_right x)
 
-end Defs
-
-variable {𝕜 E F G : Type*} [RCLike 𝕜]
-  [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
-  [SeminormedAddCommGroup F] [NormedSpace 𝕜 F]
-  [SeminormedAddCommGroup G] [NormedSpace 𝕜 G]
-
 /-! ### The topological center -/
 
 /-- An element `x` of the bidual lies in the topological center iff the two extensions agree at
@@ -173,6 +166,15 @@ private theorem forall_arensExtension_apply_eq_iff {B : E →L[𝕜] F →L[𝕜
     ext a
     simp
   simp only [arensExtension_apply, h₁, h₂]
+
+end NontriviallyNormedField
+
+variable {𝕜 E F G : Type*} [RCLike 𝕜]
+  [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [SeminormedAddCommGroup F] [NormedSpace 𝕜 F]
+  [SeminormedAddCommGroup G] [NormedSpace 𝕜 G]
+
+/-! ### The double-limit criterion -/
 
 /-- **The double-limit criterion for Arens regularity.** A bounded bilinear map `B` is Arens regular
 iff for all bounded sequences `a` and `b` and every continuous functional `f` the iterated limits
@@ -248,7 +250,8 @@ end Inheritance
 
 section WeaklyAlmostPeriodic
 
-variable {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+-- The dual of a seminormed space is a normed space. Mathlib's instance needs a normed space.
+attribute [local instance] normedAddCommGroup
 
 /-- The *weakly almost periodic functionals* of a bounded bilinear map `B`: the functionals `f` for
 which the operator `x ↦ (y ↦ f (B x y))` is weakly compact. -/
@@ -275,11 +278,12 @@ theorem mem_weaklyAlmostPeriodic_iff {B : E →L[𝕜] F →L[𝕜] G} {f : Stro
 
 /-- The weakly almost periodic functionals do not depend on the order of the two variables. -/
 @[simp]
-theorem weaklyAlmostPeriodic_flip {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
-    (B : E →L[𝕜] F →L[𝕜] G) : B.flip.weaklyAlmostPeriodic = B.weaklyAlmostPeriodic := by
+theorem weaklyAlmostPeriodic_flip (B : E →L[𝕜] F →L[𝕜] G) :
+    B.flip.weaklyAlmostPeriodic = B.weaklyAlmostPeriodic := by
   ext f
-  simp only [mem_weaklyAlmostPeriodic_iff, flip_flip]
-  exact ⟨fun h x y ↦ (h y x).symm, fun h y x ↦ (h x y).symm⟩
+  have h : B.flip.bilinearTranspose f = (B.bilinearTranspose f).flip := by ext; simp
+  rw [mem_weaklyAlmostPeriodic_iff_isWeaklyCompact, h, isWeaklyCompact_flip_iff,
+    mem_weaklyAlmostPeriodic_iff_isWeaklyCompact]
 
 /-- A functional `f` is weakly almost periodic iff for all bounded sequences `a` and `b` the
 iterated limits of `f (B (a m) (b n))` are equal whenever they exist. -/

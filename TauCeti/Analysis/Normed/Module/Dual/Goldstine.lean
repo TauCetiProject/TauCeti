@@ -40,7 +40,8 @@ bounded approximate identities and bounded approximate diagonals from bidual wit
 
 * `NormedSpace.closure_image_inclusionInDoubleDualWeak_closedBall`: Goldstine's theorem.
 * `NormedSpace.closure_image_inclusionInDoubleDualWeak_closedBall_zero_one`: its unit-ball form.
-* `NormedSpace.denseRange_inclusionInDoubleDualWeak`: `E` is weak-star dense in its bidual.
+* `NormedSpace.denseRange_inclusionInDoubleDualWeak`: `E` is weak-star dense in its bidual, over
+  any nontrivially normed field.
 * `ContinuousLinearMap.mem_closure_image_closedBall_of_precomp_precomp_eq`: if `‖Φ‖ ≤ r` and
   `T** Φ = J_F y`, then `y ∈ closure (T '' closedBall 0 r)`.
 * `StrongDual.exists_norm_le_and_forall_norm_sub_lt`: simultaneous norm approximation on a closed
@@ -122,13 +123,34 @@ theorem closure_image_inclusionInDoubleDualWeak_closedBall_zero_one :
       WeakDual.toStrongDual ⁻¹' closedBall 0 1 := by
   simpa using closure_image_inclusionInDoubleDualWeak_closedBall 𝕜 E 0 1
 
-/-- A normed space is weak-star dense in its bidual. -/
-theorem denseRange_inclusionInDoubleDualWeak : DenseRange (inclusionInDoubleDualWeak 𝕜 E) := by
+/-- A normed space over any nontrivially normed field is weak-star dense in its bidual. This needs
+no Hahn–Banach theorem, as the approximating vectors are not bounded in norm. -/
+theorem denseRange_inclusionInDoubleDualWeak (𝕜 E : Type*) [NontriviallyNormedField 𝕜]
+    [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] :
+    DenseRange (inclusionInDoubleDualWeak 𝕜 E) := by
+  classical
   intro φ
-  refine closure_mono (Set.image_subset_range _ (toWeakSpace 𝕜 E '' closedBall 0
-    ‖WeakDual.toStrongDual φ‖)) ?_
-  rw [closure_image_inclusionInDoubleDualWeak_closedBall, map_zero]
-  exact (mem_closedBall_zero_iff (E := StrongDual 𝕜 (StrongDual 𝕜 E))).2 le_rfl
+  -- The weak-star topology is that of pointwise convergence, so it suffices to find, for finitely
+  -- many functionals `f ∈ s`, a vector `x` with `f x = φ f` for all of them.
+  have hind : Topology.IsInducing fun (ψ : WeakDual 𝕜 (StrongDual 𝕜 E)) f ↦ ψ f :=
+    ⟨WeakDual.isWeak.eq_induced⟩
+  rw [hind.closure_eq_preimage_closure_image, mem_preimage, _root_.mem_closure_iff]
+  intro o ho hφ
+  obtain ⟨s, u, hu, hs⟩ := isOpen_pi_iff.1 ho _ hφ
+  obtain ⟨x, hx⟩ : (fun f : s ↦ φ f) ∈
+      LinearMap.range (LinearMap.pi fun f : s ↦ (f : StrongDual 𝕜 E).toLinearMap) := by
+    -- Otherwise a linear combination of the `f ∈ s` vanishes on `E` but not at `φ`.
+    by_contra h
+    obtain ⟨c, hc, hle⟩ := Submodule.exists_le_ker_of_notMem h
+    refine hc ?_
+    have h0 : ∑ f : s, (c fun g ↦ if f = g then 1 else 0) • (f : StrongDual 𝕜 E) = 0 := by
+      ext x
+      have := hle (LinearMap.mem_range_self _ x)
+      rw [LinearMap.mem_ker, LinearMap.pi_apply_eq_sum_univ] at this
+      simpa [mul_comm] using this
+    rw [LinearMap.pi_apply_eq_sum_univ]
+    simpa [mul_comm] using congr(φ $h0)
+  exact ⟨_, hs fun f hf ↦ by simpa using (congr_fun hx ⟨f, hf⟩) ▸ (hu f hf).2, _, ⟨_, rfl⟩, rfl⟩
 
 end NormedSpace
 

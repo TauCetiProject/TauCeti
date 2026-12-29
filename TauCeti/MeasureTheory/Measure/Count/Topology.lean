@@ -33,12 +33,6 @@ variable [DiscreteTopology X] [MeasurableSingletonClass X]
 instance count_isFiniteMeasureOnCompacts : IsFiniteMeasureOnCompacts (count : Measure X) where
   lt_top_of_isCompact _ hs := count_apply_lt_top.mpr hs.finite_of_discrete
 
-/-- Finite-measure sets for counting measure are already compact in a discrete space. -/
-instance count_innerRegularCompactLTTop : (count : Measure X).InnerRegularCompactLTTop where
-  innerRegular := by
-    intro s hs r hr
-    exact ⟨s, Set.Subset.rfl, (count_apply_lt_top.mp (lt_top_iff_ne_top.mpr hs.2)).isCompact, hr⟩
-
 /-- Counting measure is regular on a discrete space: every set is open, and an infinite set contains
 finite sets with arbitrarily many points. -/
 instance count_regular : (count : Measure X).Regular where

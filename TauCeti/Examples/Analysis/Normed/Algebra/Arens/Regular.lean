@@ -43,8 +43,7 @@ private theorem exists_apply_pointMass :
     𝕜 𝕜 count).toContinuousLinearEquiv.toContinuousLinearMap, fun k ↦ ?_⟩
   have h : ∫ x in {x | x.toAdd < 0}, (pointMass 𝕜 (ofAdd k)).ofConv x ∂count =
       if k < 0 then 1 else 0 := by
-    rw [coeFn_ofConv_pointMass, integral_indicator (measurableSet_singleton _),
-      Measure.restrict_restrict (measurableSet_singleton _)]
+    rw [ofConv_pointMass, setIntegral_indicatorConstLp (isOpen_discrete _).measurableSet]
     split_ifs with hk
     · rw [inter_eq_left.2 (by simpa using hk)]
       simp
@@ -60,7 +59,7 @@ theorem not_isArensRegular_mul_l1GroupAlgebra_int :
   obtain ⟨f, hf⟩ := exists_apply_pointMass (𝕜 := 𝕜)
   have hb (k : ℕ → ℤ) : IsBounded (range fun n ↦ pointMass 𝕜 (ofAdd (k n))) :=
     isBounded_iff_forall_norm_le.2 ⟨1, forall_mem_range.2 fun n ↦ (norm_pointMass _).le⟩
-  refine not_isArensRegular_mul_of_forall_lt f (hb fun m ↦ 2 * m) (hb fun n ↦ -2 * n - 1)
+  refine f.not_isArensRegular_mul_of_forall_lt (hb fun m ↦ 2 * m) (hb fun n ↦ -2 * n - 1)
     one_ne_zero (fun m n hmn ↦ ?_) fun m n hmn ↦ ?_
   · rw [pointMass_mul_pointMass, ← ofAdd_add, hf, ite_eq_left (by lia)]
   · rw [pointMass_mul_pointMass, ← ofAdd_add, hf, ite_eq_right (by lia)]

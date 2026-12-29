@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Complex.IntermediateScalars
 public import TauCeti.Analysis.Distribution.WaveFrontSet.TensorProduct
+public import TauCeti.Analysis.Normed.Algebra.RealField
 public import TauCeti.Geometry.Manifold.ModelWithCorners.ProdWithLp
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.TensorProduct
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet
@@ -100,7 +100,7 @@ open scoped ContDiff Manifold Topology CompactConvergenceCLM RealInnerProductSpa
 namespace TauCeti.BundleTest
 
 -- Tensor products of `𝕜`-valued functionals are defined for complete `𝕜`, which is automatic here.
-attribute [local instance] TauCeti.completeSpace_of_isScalarTower
+attribute [local instance] NormedField.completeSpace_of_normedSpace_real
 
 variable {E H : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]

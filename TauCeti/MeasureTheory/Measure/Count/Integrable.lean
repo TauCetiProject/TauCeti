@@ -19,12 +19,12 @@ public section
 
 namespace MeasureTheory
 
-/-- The restriction of any function to a point, extended by zero, is integrable for the counting
-measure. -/
+/-- The restriction of a function to a point where its value has finite norm, extended by zero, is
+integrable for the counting measure. -/
 theorem integrable_indicator_singleton_count {α E : Type*} [MeasurableSpace α]
-    [MeasurableSingletonClass α] [NormedAddCommGroup E] (a : α) (f : α → E) :
-    Integrable (({a} : Set α).indicator f) Measure.count :=
-  (integrableOn_singleton (by finiteness) (by simp)).integrable_indicator
+    [MeasurableSingletonClass α] [TopologicalSpace E] [ESeminormedAddMonoid E] (a : α) (f : α → E)
+    (hfa : ‖f a‖ₑ ≠ ⊤ := by finiteness) : Integrable (({a} : Set α).indicator f) Measure.count :=
+  (integrableOn_singleton hfa (by simp)).integrable_indicator
     (measurableSet_singleton a)
 
 end MeasureTheory

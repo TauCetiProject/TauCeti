@@ -15,8 +15,9 @@ import TauCeti.Analysis.Normed.Module.Dual.Helly
 Let `u : E →L[𝕜] StrongDual 𝕜 F` be a bounded operator into a dual space, that is, a bounded
 bilinear form `u x y` on `E × F`. Extending the form to the biduals of `E` and `F` requires a
 choice of order: for `x''` in the bidual of `E` and `y''` in the bidual of `F` one can apply `y''`
-to `y ↦ u x y` and then `x''` to the result, or `x''` to `x ↦ u x y` and then `y''`. This file shows
-that the following are equivalent:
+to `y ↦ u x y` and then `x''` to the result, or `x''` to `x ↦ u x y` and then `y''`. The following
+are equivalent, and this file adds the third to the equivalence of the first two, which is part of
+`TauCeti.Analysis.Normed.Operator.WeaklyCompact.Basic`:
 
 * `u` is weakly compact;
 * the two extensions agree for all `x''` and `y''`
@@ -99,37 +100,8 @@ theorem forall_apply_comp_eq_iff_forall_tendsto {u : E →L[𝕜] StrongDual �
     · refine tendsto_const_nhds.congr' ((eventually_gt_atTop n).mono fun m hm ↦ ?_)
       exact ((hr n m hm).1.trans (hc n).2.2).symm
 
-variable {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
-
-/-- A bounded operator `u` into a dual space is weakly compact iff the two extensions to the biduals
-of the bilinear form `u x y` agree. -/
-theorem isWeaklyCompact_iff_forall_apply_comp_eq {u : E →L[𝕜] StrongDual 𝕜 F} :
-    u.IsWeaklyCompact ↔
-      ∀ (x : StrongDual 𝕜 (StrongDual 𝕜 E)) (y : StrongDual 𝕜 (StrongDual 𝕜 F)),
-        x (y.comp u) = y (x.comp u.flip) := by
-  rw [isWeaklyCompact_iff_range_subset]
-  constructor
-  · intro h x y
-    -- `u** x` is evaluation at some `f`, and evaluating at the points of `F` gives `f`.
-    obtain ⟨f, hf⟩ := h ⟨x, rfl⟩
-    have key (z : StrongDual 𝕜 (StrongDual 𝕜 F)) : z f = x (z.comp u) := by
-      simpa using congr($hf z)
-    have hfx : f = x.comp u.flip := by
-      ext b
-      have hb : (inclusionInDoubleDual 𝕜 F b).comp u = u.flip b := by ext a; simp
-      simpa [hb] using key (inclusionInDoubleDual 𝕜 F b)
-    rw [← key, hfx]
-  · rintro h _ ⟨x, rfl⟩
-    exact ⟨x.comp u.flip, by ext y; simp [h x y]⟩
-
-/-- A bounded bilinear form defines a weakly compact operator in its first variable iff it does in
-its second variable. -/
-@[simp]
-theorem isWeaklyCompact_flip_iff {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
-    {u : E →L[𝕜] StrongDual 𝕜 F} :
-    (u.flip : F →L[𝕜] StrongDual 𝕜 E).IsWeaklyCompact ↔ u.IsWeaklyCompact := by
-  simp only [isWeaklyCompact_iff_forall_apply_comp_eq, flip_flip]
-  exact ⟨fun h x y ↦ (h y x).symm, fun h y x ↦ (h x y).symm⟩
+-- The dual of a seminormed space is a normed space. Mathlib's instance needs a normed space.
+attribute [local instance] normedAddCommGroup
 
 /-- **Grothendieck's double-limit criterion.** A bounded operator `u` into a dual space is weakly
 compact iff for all bounded sequences `a` and `b` the iterated limits of `u (a m) (b n)` are equal
@@ -146,18 +118,17 @@ theorem isWeaklyCompact_iff_forall_tendsto {u : E →L[𝕜] StrongDual 𝕜 F} 
 /-- **Grothendieck's double-limit criterion** for an operator `T` into a Banach space: `T` is weakly
 compact iff for all bounded sequences `a` of vectors and `g` of functionals the iterated limits of
 `g n (T (a m))` are equal whenever they exist. -/
-theorem isWeaklyCompact_iff_forall_tendsto_dual {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace 𝕜 E] [CompleteSpace F] {T : E →L[𝕜] F} :
+theorem isWeaklyCompact_iff_forall_tendsto_dual {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace 𝕜 F] [CompleteSpace F] {T : E →L[𝕜] F} :
     T.IsWeaklyCompact ↔
       ∀ (a : ℕ → E) (g : ℕ → StrongDual 𝕜 F), IsBounded (range a) → IsBounded (range g) →
         ∀ (p q : ℕ → 𝕜) (α β : 𝕜),
           (∀ m, Tendsto (fun n ↦ g n (T (a m))) atTop (𝓝 (p m))) → Tendsto p atTop (𝓝 α) →
           (∀ n, Tendsto (fun m ↦ g n (T (a m))) atTop (𝓝 (q n))) → Tendsto q atTop (𝓝 β) →
           α = β := by
-  -- By Gantmacher's theorem it suffices to treat the adjoint, which is the form `(g, x) ↦ g (T x)`.
-  rw [← isWeaklyCompact_precomp_iff, isWeaklyCompact_iff_forall_tendsto]
-  simp only [precomp_apply, comp_apply]
-  exact ⟨fun h a g ha hg p q α β hp hα hq hβ ↦ (h g a hg ha q p β α hq hβ hp hα).symm,
-    fun h g a hg ha q p β α hq hβ hp hα ↦ (h a g ha hg p q α β hp hα hq hβ).symm⟩
+  -- By Gantmacher's theorem it suffices to treat the adjoint, which is the form `(g, x) ↦ g (T x)`,
+  -- and by symmetry its flip.
+  rw [← isWeaklyCompact_precomp_iff, ← isWeaklyCompact_flip_iff, isWeaklyCompact_iff_forall_tendsto]
+  simp only [flip_apply, precomp_apply, comp_apply]
 
 end ContinuousLinearMap
