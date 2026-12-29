@@ -16,7 +16,7 @@ residue map is continuous (`ContinuousSMul A k_A`). The case of interest is the 
 on `k_A`, where continuity of the residue map says that the maximal ideal is open. The
 *raw reduction* of a continuous representation `ρ` of `Γ` on a finite `A`-module `M` is its
 extension of scalars `k_A ⊗[A] M` to `k_A`, a continuous representation over `k_A`. On a finite
-free module the characteristic polynomial and the determinant of `g` on the reduction are the
+free module the characteristic polynomial, trace and determinant of `g` on the reduction are the
 reductions modulo `𝔪_A` of those of `ρ g`, and over a finite residue field the reduction has
 finite image.
 
@@ -37,6 +37,8 @@ lattice, while its reduction to the discrete field `𝔽_3` is discontinuous.
 
 * `TauCeti.ContinuousRep.charpoly_reduction_apply`: the characteristic polynomial of `g` on
   the reduction is the reduction of `charpoly (ρ g)`.
+* `TauCeti.ContinuousRep.trace_reduction_apply`: the trace on the reduction is the residue of
+  the trace on the original module.
 * `TauCeti.ContinuousRep.linearMap_det_reduction_apply`: the determinant of `g` on the
   reduction is the residue of `det (ρ g)`.
 * `TauCeti.ContinuousRep.reduction_apply_of_forall_apply_eq_smul`: an element acting by a scalar
@@ -76,9 +78,16 @@ noncomputable abbrev reduction (ρ : ContinuousRep Γ A M) :
 
 /-- **The characteristic polynomial of the reduction** at `g` is the reduction modulo `𝔪_A` of
 the characteristic polynomial of `ρ g`. -/
+@[simp↓]
 theorem charpoly_reduction_apply [Module.Free A M] (ρ : ContinuousRep Γ A M) (g : Γ) :
     (ρ.reduction g).charpoly = (ρ g).charpoly.map (residue A) := by
   rw [charpoly_baseChange_apply, ResidueField.algebraMap_eq]
+
+/-- The trace on the raw reduction is the residue of the original trace. -/
+@[simp↓]
+theorem trace_reduction_apply [Module.Free A M] (ρ : ContinuousRep Γ A M) (g : Γ) :
+    LinearMap.trace (ResidueField A) _ (ρ.reduction g) = residue A (LinearMap.trace A M (ρ g)) := by
+  rw [baseChange_apply, LinearMap.trace_baseChange, ResidueField.algebraMap_eq]
 
 /-- **The determinant of the reduction** at `g` is the residue of the determinant of `ρ g`. -/
 theorem linearMap_det_reduction_apply [Module.Free A M] (ρ : ContinuousRep Γ A M) (g : Γ) :
