@@ -60,8 +60,12 @@ extension shows that its total map is a quasi-isomorphism of the total complexes
 * `TauCeti.ChainHypercube.exists_hom_of_homObstruction_eq_zero`: if the obstruction complexes
   have no homology from length `k` on, a family satisfying the relation below length `k` extends
   to a map of hypercubes.
-* `TauCeti.ChainHypercube.Hom.exists_arrow_self_eq`: in that case chain maps between the vertex
-  complexes extend to maps of hypercubes.
+* `TauCeti.ChainHypercube.exists_hom_of_comp_arrow_eq_id`,
+  `TauCeti.ChainHypercube.exists_hom_of_arrow_comp_eq_id`: a single obstruction, from `∅` to the
+  whole index set, can be removed if a first edge map of the source has a left inverse, or a last
+  edge map of the target has a right inverse.
+* `TauCeti.ChainHypercube.Hom.exists_arrow_self_eq`: if the obstruction complexes have no homology,
+  chain maps between the vertex complexes extend to maps of hypercubes.
 
 ## References
 
@@ -270,6 +274,135 @@ theorem exists_hom_arrow_eq_iff {f : ∀ S T, C S →ₗ[R] C' T}
   · rintro ⟨F, rfl⟩ S T
     rw [F.homObstruction_arrow, Pi.zero_apply, Pi.zero_apply]
   · exact fun h ↦ ⟨⟨f, hf, fun S T _ ↦ sub_eq_zero.1 (h S T)⟩, rfl⟩
+
+/-! ### An obstruction along the long diagonal
+
+Suppose that the only obstruction of a family of components is the one from `∅` to the whole index
+set, along the long diagonal of the cube, and that the vertex differentials next to it vanish. The
+obstruction can be removed by changing one component of length one less, if an edge map at one end
+of the diagonal has a one-sided inverse. -/
+
+section Diagonal
+
+variable [DecidableEq ι]
+
+omit [Fintype ι] in
+/-- A family with a single component vanishes at the other pairs. -/
+private theorem single_single_apply_eq_zero {A B : Finset ι} (φ : C A →ₗ[R] C' B)
+    {S T : Finset ι} (h : ¬(S = A ∧ T = B)) :
+    (Pi.single A (Pi.single B φ) : ∀ S T, C S →ₗ[R] C' T) S T = 0 := by
+  by_cases hS : S = A
+  · subst hS
+    rw [Pi.single_eq_same, Pi.single_eq_of_ne fun hT ↦ h ⟨rfl, hT⟩]
+  · rw [Pi.single_eq_of_ne hS, Pi.zero_apply]
+
+omit [Fintype ι] in
+/-- Adding a family with the single component `φ`, at the pair `(A, B)`, to a family without
+components off `S ⊆ T` gives another such family. -/
+private theorem add_single_single_apply_eq_zero {f : ∀ S T, C S →ₗ[R] C' T}
+    (hf : ∀ ⦃S T⦄, ¬S ⊆ T → f S T = 0) {A B : Finset ι} (hAB : A ⊆ B) (φ : C A →ₗ[R] C' B)
+    ⦃S T : Finset ι⦄ (hST : ¬S ⊆ T) :
+    (f + Pi.single A (Pi.single B φ) : ∀ S T, C S →ₗ[R] C' T) S T = 0 := by
+  rw [Pi.add_apply, Pi.add_apply, hf hST, zero_add]
+  exact single_single_apply_eq_zero φ fun h ↦ hST (h.1 ▸ h.2 ▸ hAB)
+
+omit [DecidableEq ι] in
+/-- **An obstruction along the long diagonal, and a first edge with a left inverse.** Suppose that
+the obstructions of a family `f` of components vanish except possibly the one from `∅` to the whole
+index set, that the differentials of `H` at `{v}` and of `H'` at the whole index set vanish, and
+that the edge map of `H` from `∅` to `{v}` has a linear left inverse. Then changing the component of
+`f` from `{v}` to the whole index set gives a map of hypercubes. -/
+theorem exists_hom_of_comp_arrow_eq_id {f : ∀ S T, C S →ₗ[R] C' T}
+    (hf : ∀ ⦃S T⦄, ¬S ⊆ T → f S T = 0)
+    (h : ∀ ⦃S T⦄, ¬(S = ∅ ∧ T = univ) → homObstruction H H' f S T = 0) {v : ι}
+    (hv : H.arrow {v} {v} = 0) (huniv : H'.arrow univ univ = 0) {K : C {v} →ₗ[R] C ∅}
+    (hK : K ∘ₗ H.arrow ∅ {v} = LinearMap.id) :
+    ∃ F : Hom H H', ∀ ⦃S T⦄, ¬(S = {v} ∧ T = univ) → F.arrow S T = f S T := by
+  classical
+  let φ : C {v} →ₗ[R] C' univ := homObstruction H H' f ∅ univ ∘ₗ K
+  let g : ∀ S T, C S →ₗ[R] C' T := Pi.single {v} (Pi.single univ φ)
+  have hg ⦃S T : Finset ι⦄ (hST : ¬(S = {v} ∧ T = univ)) : g S T = 0 :=
+    single_single_apply_eq_zero φ hST
+  have hgv : g {v} univ = φ := by simp [g]
+  obtain ⟨F, hF⟩ := (exists_hom_arrow_eq_iff (H := H) (H' := H')
+    (add_single_single_apply_eq_zero hf (subset_univ {v}) φ)).2 fun S T ↦ by
+      change homObstruction H H' (f + g) S T = 0
+      rw [homObstruction_add, Pi.add_apply, Pi.add_apply, homObstruction_def g]
+      -- The first sum vanishes, and the second one has at most the term at `{v}`.
+      rw [sum_eq_zero fun U _ ↦ ?_, zero_sub,
+        sum_eq_single {v} (fun U _ hU ↦ by rw [hg fun h ↦ hU h.1, zero_comp]) (by simp)]
+      · by_cases hT : T = univ
+        · subst hT
+          rw [hgv]
+          by_cases hS : S = ∅
+          · subst hS
+            rw [LinearMap.comp_assoc, hK, LinearMap.comp_id, add_neg_cancel]
+          · rw [h fun h' ↦ hS h'.1, zero_add, neg_eq_zero]
+            by_cases hSv : S = {v}
+            · subst hSv
+              rw [hv, comp_zero]
+            · rw [H.arrow_eq_zero fun h' ↦ (subset_singleton_iff.1 h').elim hS hSv, comp_zero]
+        · rw [h fun h' ↦ hT h'.2, hg fun h' ↦ hT h'.2, zero_comp, neg_zero, add_zero]
+      · by_cases hU : U = univ
+        · subst hU
+          by_cases hT : T = univ
+          · subst hT
+            rw [huniv, zero_comp]
+          · rw [H'.arrow_eq_zero fun h' ↦ hT (univ_subset_iff.1 h'), zero_comp]
+        · rw [hg fun h' ↦ hU h'.2, comp_zero]
+  refine ⟨F, fun S T hST ↦ ?_⟩
+  rw [hF, Pi.add_apply, Pi.add_apply, single_single_apply_eq_zero φ hST, add_zero]
+
+/-- **An obstruction along the long diagonal, and a last edge with a right inverse.** Suppose that
+the obstructions of a family `f` of components vanish except possibly the one from `∅` to the whole
+index set, that the differentials of `H` at `∅` and of `H'` at the complement of `{v}` vanish, and
+that the edge map of `H'` from the complement of `{v}` to the whole index set has a linear right
+inverse. Then changing the component of `f` from `∅` to the complement of `{v}` gives a map of
+hypercubes. -/
+theorem exists_hom_of_arrow_comp_eq_id {f : ∀ S T, C S →ₗ[R] C' T}
+    (hf : ∀ ⦃S T⦄, ¬S ⊆ T → f S T = 0)
+    (h : ∀ ⦃S T⦄, ¬(S = ∅ ∧ T = univ) → homObstruction H H' f S T = 0) {v : ι}
+    (hempty : H.arrow ∅ ∅ = 0) (hv : H'.arrow {v}ᶜ {v}ᶜ = 0) {K : C' univ →ₗ[R] C' {v}ᶜ}
+    (hK : H'.arrow {v}ᶜ univ ∘ₗ K = LinearMap.id) :
+    ∃ F : Hom H H', ∀ ⦃S T⦄, ¬(S = ∅ ∧ T = {v}ᶜ) → F.arrow S T = f S T := by
+  let φ : C ∅ →ₗ[R] C' {v}ᶜ := -(K ∘ₗ homObstruction H H' f ∅ univ)
+  let g : ∀ S T, C S →ₗ[R] C' T := Pi.single ∅ (Pi.single {v}ᶜ φ)
+  have hg ⦃S T : Finset ι⦄ (hST : ¬(S = ∅ ∧ T = {v}ᶜ)) : g S T = 0 :=
+    single_single_apply_eq_zero φ hST
+  have hgv : g ∅ {v}ᶜ = φ := by simp [g]
+  obtain ⟨F, hF⟩ := (exists_hom_arrow_eq_iff (H := H) (H' := H')
+    (add_single_single_apply_eq_zero hf (empty_subset {v}ᶜ) φ)).2 fun S T ↦ by
+      change homObstruction H H' (f + g) S T = 0
+      rw [homObstruction_add, Pi.add_apply, Pi.add_apply, homObstruction_def g]
+      -- The second sum vanishes, and the first one has at most the term at the complement of `v`.
+      rw [sum_eq_zero (f := fun U ↦ g U T ∘ₗ H.arrow S U) fun U _ ↦ ?_, sub_zero,
+        sum_eq_single {v}ᶜ (fun U _ hU ↦ by rw [hg fun h ↦ hU h.2, comp_zero]) (by simp)]
+      · by_cases hS : S = ∅
+        · subst hS
+          rw [hgv]
+          by_cases hT : T = univ
+          · subst hT
+            rw [comp_neg, ← LinearMap.comp_assoc, hK, LinearMap.id_comp, add_neg_cancel]
+          · rw [h fun h' ↦ hT h'.2, zero_add]
+            by_cases hTv : T = {v}ᶜ
+            · subst hTv
+              rw [hv, zero_comp]
+            · rw [H'.arrow_eq_zero fun h' ↦ ?_, zero_comp]
+              have hc : Tᶜ ⊆ {v} := compl_le_iff_compl_le.1 h'
+              rw [subset_singleton_iff, compl_eq_empty_iff] at hc
+              exact hc.elim hT fun h'' ↦ hTv (by rw [← h'', compl_compl])
+        · rw [h fun h' ↦ hS h'.1, hg fun h' ↦ hS h'.1, comp_zero, add_zero]
+      · by_cases hU : U = ∅
+        · subst hU
+          by_cases hS : S = ∅
+          · subst hS
+            rw [hempty, comp_zero]
+          · rw [H.arrow_eq_zero fun h' ↦ hS (subset_empty.1 h'), comp_zero]
+        · rw [hg fun h' ↦ hU h'.1, zero_comp]
+  refine ⟨F, fun S T hST ↦ ?_⟩
+  rw [hF, Pi.add_apply, Pi.add_apply, single_single_apply_eq_zero φ hST, add_zero]
+
+end Diagonal
 
 namespace Hom
 
