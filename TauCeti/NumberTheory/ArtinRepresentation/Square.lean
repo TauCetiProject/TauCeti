@@ -23,7 +23,7 @@ The actions are the second powers of `TauCeti.ContinuousRep`, on the usual symme
 and exterior powers with the norms from `open scoped TensorProduct.Norms.Projective`.
 Both commute with inflation, so a single finite Galois presentation computes the two
 characters. The splitting and trace identities use
-`Representation.tensorSquareEquivSymmetricExterior`, `Representation.char_symmetricSquare`
+`Representation.tprodSelfEquivSymmetricExterior`, `Representation.char_symmetricSquare`
 and `Representation.char_exteriorSquare`.
 
 See J.-P. Serre, *Linear Representations of Finite Groups*, §§2.1 and 13.2.
@@ -161,39 +161,32 @@ with the direct sum of the two squares as Galois representations. -/
 def tprodSelfEquivSymmetricExterior :
     (ρ.tprod ρ).toRepresentation.Equiv
       (ρ.symmetricSquare.prod ρ.exteriorSquare).toRepresentation :=
-  .mk (tensorProductEquivTensorSquare ℂ V ≪≫ₗ tensorSquareEquivSymmetricExterior ℂ V)
-    fun g ↦ by
-      -- First pass from binary tensors to the second tensor power, then use
-      -- equivariance of the algebraic splitting on that power.
-      simp only [toRepresentation_tprod, toRepresentation_prod, toRepresentation_symmetricSquare,
-        toRepresentation_exteriorSquare, Representation.tprod_apply, LinearEquiv.coe_trans,
-        LinearMap.comp_assoc, tensorProductEquivTensorSquare_comp_map]
-      rw [← Representation.tensorPower_apply,
-        ← ρ.toRepresentation.tensorSquareEquivSymmetricExterior_toLinearEquiv,
-        Representation.Equiv.toLinearEquiv_toLinearMap]
-      exact Representation.IntertwiningMap.isIntertwining_assoc _ _ g _
+  .mk ρ.toRepresentation.tprodSelfEquivSymmetricExterior.toLinearEquiv fun g ↦ by
+    rw [toRepresentation_tprod, toRepresentation_prod, toRepresentation_symmetricSquare,
+      toRepresentation_exteriorSquare]
+    exact ρ.toRepresentation.tprodSelfEquivSymmetricExterior.toIntertwiningMap.isIntertwining' g
 
 /-- The underlying linear map uses the binary tensor comparison followed by the
 canonical splitting of the second tensor power. -/
 @[simp]
 theorem tprodSelfEquivSymmetricExterior_toLinearEquiv :
     ρ.tprodSelfEquivSymmetricExterior.toLinearEquiv =
-      tensorProductEquivTensorSquare ℂ V ≪≫ₗ tensorSquareEquivSymmetricExterior ℂ V := by
-  rw [tprodSelfEquivSymmetricExterior, Representation.Equiv.toLinearEquiv_mk']
+      tensorProductEquivTensorSquare ℂ V ≪≫ₗ tensorSquareEquivSymmetricExterior ℂ V :=
+  ρ.toRepresentation.tprodSelfEquivSymmetricExterior_toLinearEquiv
 
 /-- A pure tensor maps to its symmetric class and its wedge. -/
 @[simp]
 theorem tprodSelfEquivSymmetricExterior_tmul (x y : V) :
     ρ.tprodSelfEquivSymmetricExterior (x ⊗ₜ[ℂ] y) =
-      (SymmetricPower.tprod ℂ ![x, y], exteriorPower.ιMulti ℂ 2 ![x, y]) := by
-  simp [tprodSelfEquivSymmetricExterior]
+      (SymmetricPower.tprod ℂ ![x, y], exteriorPower.ιMulti ℂ 2 ![x, y]) :=
+  ρ.toRepresentation.tprodSelfEquivSymmetricExterior_tmul x y
 
 /-- The inverse splitting adds the symmetric and antisymmetric representatives. -/
 @[simp]
 theorem tprodSelfEquivSymmetricExterior_symm_apply (z : (Sym[ℂ]^2V) × (⋀[ℂ]^2 V)) :
     ρ.tprodSelfEquivSymmetricExterior.symm z =
       (tensorProductEquivTensorSquare ℂ V).symm
-        (SymmetricPower.toTensorSquare ℂ V z.1 + exteriorPower.toTensorSquare ℂ V z.2) := by
-  simp [tprodSelfEquivSymmetricExterior]
+        (SymmetricPower.toTensorSquare ℂ V z.1 + exteriorPower.toTensorSquare ℂ V z.2) :=
+  ρ.toRepresentation.tprodSelfEquivSymmetricExterior_symm_apply z
 
 end TauCeti.ArtinRep
