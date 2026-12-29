@@ -6,11 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Map
-public import TauCeti.NumberTheory.LocalField.Unramified.Inertia.Basic
+public import TauCeti.NumberTheory.LocalField.Unramified.Inertia.SeparableClosure
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Decomposition
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.Embedding
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.Tame.Basic
+import TauCeti.RingTheory.Ideal.Pointwise
 
 /-!
 # Decomposition and inertia groups via the local completion
@@ -21,21 +22,29 @@ of the integral closure of `𝓞 K` in `K^alg` lying over `v`. An embedding
 `TauCeti.absoluteGaloisGroupMap τ : G_{K_v} → G_K` (read on Mathlib's absolute Galois groups
 through `TauCeti.absoluteGaloisGroupRestrictEquiv`).
 
-Choose an embedding `e : K^alg →+* PadicAlgCl p` whose pullback of
+Composing the two gives the *decomposition map* `v.decompositionMap τ : G_{K_v} → G_K`. This file
+shows that the decomposition and inertia groups of the primes `Q` over `v` are exactly the images of
+`G_{K_v}` and of its inertia group along the decomposition maps, as `τ` varies.
+
+For the embedding attached to `Q`, choose `e : K^alg →+* PadicAlgCl p` whose pullback of
 `PadicAlgCl.integerValuationSubring p` is the valuation subring at `Q`. It induces an isomorphism
 `G_{K_v} ≃ D_Q` that matches the inertia groups
 (`TauCeti.PadicAlgCl.absoluteGaloisGroupEquivDecompositionSubgroup`), and it embeds `K^alg` in
 `K_v^alg` (`TauCeti.PadicAlgCl.toAlgebraicClosureAdicCompletion`). For `τ` the restriction of that
-embedding to the separable closures (`AlgHom.restrictSeparableClosure`),
-`TauCeti.absoluteGaloisGroupMap τ` is this isomorphism. So every element `g` of `D_Q` is the
-image of some `σ ∈ G_{K_v}`, and if `g` lies in the inertia group `I_Q` then `σ` lies in
-`TauCeti.inertiaSubgroup K_v`.
+embedding to the separable closures (`AlgHom.restrictSeparableClosure`), the decomposition map is
+this isomorphism. Any other embedding differs from `τ` by an element of `G_K`, which conjugates the
+decomposition map and moves `Q`.
+
+## Main definitions
+
+* `IsDedekindDomain.HeightOneSpectrum.decompositionMap`: the map `G_{K_v} → G_K` along `τ`.
 
 ## Main results
 
-* `IsDedekindDomain.HeightOneSpectrum.exists_absoluteGaloisGroupMap_eq_of_mem_decompositionGroup`:
-  there is an embedding `τ : Kˢ →ₐ[K] K_vˢ` such that every element of `D_Q` is the image of some
-  `σ ∈ G_{K_v}`, with `σ ∈ I_{K_v}` if the element lies in `I_Q`.
+* `IsDedekindDomain.HeightOneSpectrum.exists_range_decompositionMap_eq`: for every prime `Q` over
+  `v` there is an embedding `τ` whose decomposition map has image `D_Q` and maps inertia onto `I_Q`.
+* `IsDedekindDomain.HeightOneSpectrum.exists_isMaximal_range_decompositionMap_eq`: for every
+  embedding `τ` there is a maximal ideal `Q` over `v` with these two properties.
 * `exists_decompositionGroup_eq_map_conj_range_absoluteGaloisGroup_map`, in the same namespace:
   `D_Q` is conjugate in `G_K` to the image of Mathlib's `Field.absoluteGaloisGroup.map`.
 -/
@@ -45,52 +54,135 @@ public section
 noncomputable section
 
 open NumberField PadicAlgCl TauCeti TauCeti.GaloisRep TauCeti.PadicAlgCl
+open scoped Pointwise
 
 namespace IsDedekindDomain.HeightOneSpectrum
 
 variable {K : Type*} [Field K] [NumberField K]
 
+variable (v : HeightOneSpectrum (𝓞 K))
+
+section DecompositionMap
+
+variable (τ : SeparableClosure K →ₐ[K] SeparableClosure (v.adicCompletion K))
+
+/-- **The decomposition map at a finite place.** For a finite place `v` of a number field `K` and an
+embedding `τ : Kˢ →ₐ[K] K_vˢ` of separable closures, the continuous homomorphism `G_{K_v} → G_K`
+given by restriction along `τ`, with values in Mathlib's `Field.absoluteGaloisGroup K`. Its image is
+a decomposition group above `v`
+(`IsDedekindDomain.HeightOneSpectrum.exists_isMaximal_range_decompositionMap_eq`). -/
+def decompositionMap : AbsoluteGaloisGroup (v.adicCompletion K) →ₜ* Field.absoluteGaloisGroup K :=
+  (absoluteGaloisGroupRestrictEquiv K).symm.toContinuousMonoidHom.comp (absoluteGaloisGroupMap τ)
+
+theorem decompositionMap_apply (σ : AbsoluteGaloisGroup (v.adicCompletion K)) :
+    v.decompositionMap τ σ =
+      (absoluteGaloisGroupRestrictEquiv K).symm (absoluteGaloisGroupMap τ σ) :=
+  (rfl)
+
+@[simp]
+theorem absoluteGaloisGroupRestrictEquiv_decompositionMap
+    (σ : AbsoluteGaloisGroup (v.adicCompletion K)) :
+    absoluteGaloisGroupRestrictEquiv K (v.decompositionMap τ σ) = absoluteGaloisGroupMap τ σ :=
+  (absoluteGaloisGroupRestrictEquiv K).apply_symm_apply _
+
+/-- **Changing the embedding conjugates the decomposition map**: precomposing `τ` with the
+restriction of `g ∈ G_K` to `Kˢ` replaces `v.decompositionMap τ σ` by `g⁻¹ * _ * g`. -/
+theorem decompositionMap_comp (g : Field.absoluteGaloisGroup K)
+    (σ : AbsoluteGaloisGroup (v.adicCompletion K)) :
+    v.decompositionMap (τ.comp (absoluteGaloisGroupRestrictEquiv K g :
+      SeparableClosure K →ₐ[K] SeparableClosure K)) σ = g⁻¹ * v.decompositionMap τ σ * g :=
+  (absoluteGaloisGroupRestrictEquiv K).injective <| by simp [absoluteGaloisGroupMap_comp]
+
+end DecompositionMap
+
 /-- **Decomposition and inertia groups arise from the local Galois group.** For a finite place `v`
 of a number field `K` and a prime `Q` of the integral closure of `𝓞 K` in `K^alg` lying over `v`,
-there is an embedding `τ : Kˢ →ₐ[K] K_vˢ` of separable closures such that every element of
-`decompositionGroup K Q` is the image of some `σ ∈ Field.absoluteGaloisGroup K_v`, with
-`σ ∈ inertiaSubgroup K_v` whenever `g ∈ inertiaGroup K Q`. -/
-theorem exists_absoluteGaloisGroupMap_eq_of_mem_decompositionGroup
-    (v : HeightOneSpectrum (𝓞 K))
+there is an embedding `τ : Kˢ →ₐ[K] K_vˢ` of separable closures whose decomposition map
+`G_{K_v} → G_K` has image `decompositionGroup K Q` and maps the inertia group of `K_v` onto
+`inertiaGroup K Q`. -/
+theorem exists_range_decompositionMap_eq
     (Q : Ideal (integralClosure (𝓞 K) (AlgebraicClosure K))) [Q.IsPrime] [Q.LiesOver v.asIdeal] :
     ∃ τ : SeparableClosure K →ₐ[K] SeparableClosure (v.adicCompletion K),
-      ∀ g ∈ decompositionGroup K Q,
-        ∃ σ : Field.absoluteGaloisGroup (v.adicCompletion K),
-          (absoluteGaloisGroupRestrictEquiv K).symm
-            (absoluteGaloisGroupMap τ (absoluteGaloisGroupRestrictEquiv _ σ)) = g ∧
-          (g ∈ inertiaGroup K Q → σ ∈ inertiaSubgroup (v.adicCompletion K)) := by
-  -- Realize the valuation subring at `Q` as the pullback of the integers along
-  -- `e : K^alg →+* PadicAlgCl p`; then `v` is the place of `K` induced by `e`.
+      (v.decompositionMap τ : AbsoluteGaloisGroup (v.adicCompletion K) →*
+        Field.absoluteGaloisGroup K).range = decompositionGroup K Q ∧
+      (separableClosureInertiaSubgroup (v.adicCompletion K)).map
+        (v.decompositionMap τ : AbsoluteGaloisGroup (v.adicCompletion K) →*
+          Field.absoluteGaloisGroup K) = inertiaGroup K Q := by
   have : Fact (ringChar (𝓞 K ⧸ v.asIdeal)).Prime := ⟨CharP.prime_ringChar _⟩
   obtain ⟨e, he, hv⟩ := ValuationSubring.exists_padicEmbedding_of_liesOver v Q
   rw [← hv]
-  -- Take `τ` along `K^alg → K_v^alg`, and lift `g ∈ D_Q` through `G_{K_v} ≃ D_Q`.
-  refine ⟨(toAlgebraicClosureAdicCompletion K e).restrictSeparableClosure, fun g hg ↦ ?_⟩
-  rw [decompositionGroup_eq_decompositionSubgroup, ← he] at hg
-  obtain ⟨σ, hσ⟩ := (absoluteGaloisGroupEquivDecompositionSubgroup K e).surjective ⟨g, hg⟩
-  refine ⟨σ,
-    (ContinuousMulEquiv.symm_apply_eq _).mpr
-      ((absoluteGaloisGroupMap_restrictSeparableClosure_eq_iff _).mpr fun x ↦ ?_), fun hgI ↦ ?_⟩
-  · -- The isomorphism `G_{K_v} ≃ D_Q` is intertwined with `K^alg → K_v^alg`.
-    have h := toAlgebraicClosureAdicCompletion_absoluteGaloisGroupEquivDecompositionSubgroup_apply
-      K e σ x
-    rw [hσ] at h
-    exact h.symm
-  · -- It matches the inertia groups.
-    rw [inertiaGroup_eq_map_inertiaSubgroup, ← he] at hgI
-    rw [mem_inertiaSubgroup_iff_absoluteGaloisGroupEquivDecompositionSubgroup_mem K e, hσ]
-    exact (Subgroup.mem_map_iff_mem (Subgroup.subtype_injective _)).mp hgI
+  refine ⟨(toAlgebraicClosureAdicCompletion K e).restrictSeparableClosure, ?_⟩
+  -- Along this embedding the decomposition map is the isomorphism `G_{K_v} ≃ D_Q`.
+  have hmap (σ : Field.absoluteGaloisGroup _) :
+      decompositionMap _ (toAlgebraicClosureAdicCompletion K e).restrictSeparableClosure
+        (absoluteGaloisGroupRestrictEquiv _ σ) =
+      (absoluteGaloisGroupEquivDecompositionSubgroup K e σ).val :=
+    (ContinuousMulEquiv.symm_apply_eq _).mpr <|
+      (absoluteGaloisGroupMap_restrictSeparableClosure_eq_iff _).mpr fun x ↦
+        (toAlgebraicClosureAdicCompletion_absoluteGaloisGroupEquivDecompositionSubgroup_apply
+          K e σ x).symm
+  have hD (g : Field.absoluteGaloisGroup K) (hg : g ∈ decompositionGroup K Q) :
+      ∃ σ, (absoluteGaloisGroupEquivDecompositionSubgroup K e σ).val = g := by
+    rw [decompositionGroup_eq_decompositionSubgroup, ← he] at hg
+    obtain ⟨σ, hσ⟩ := (absoluteGaloisGroupEquivDecompositionSubgroup K e).surjective ⟨g, hg⟩
+    exact ⟨σ, congrArg Subtype.val hσ⟩
+  -- It matches the inertia groups.
+  have hI (σ : Field.absoluteGaloisGroup _) : σ ∈ inertiaSubgroup _ ↔
+      (absoluteGaloisGroupEquivDecompositionSubgroup K e σ).val ∈ inertiaGroup K Q := by
+    rw [mem_inertiaSubgroup_iff_absoluteGaloisGroupEquivDecompositionSubgroup_mem K e,
+      inertiaGroup_eq_map_inertiaSubgroup, ← he]
+    exact (Subgroup.mem_map_iff_mem (Subgroup.subtype_injective _)).symm
+  refine ⟨SetLike.ext fun g ↦ ⟨?_, fun hg ↦ ?_⟩, SetLike.ext fun g ↦ ⟨?_, fun hg ↦ ?_⟩⟩
+  · rintro ⟨σ, rfl⟩
+    obtain ⟨σ, rfl⟩ := (absoluteGaloisGroupRestrictEquiv _).surjective σ
+    rw [decompositionGroup_eq_decompositionSubgroup, ← he]
+    exact (hmap σ).symm ▸ (absoluteGaloisGroupEquivDecompositionSubgroup K e σ).property
+  · obtain ⟨σ, rfl⟩ := hD g hg
+    exact ⟨_, hmap σ⟩
+  · rintro ⟨σ, hσ, rfl⟩
+    obtain ⟨σ, rfl⟩ := (absoluteGaloisGroupRestrictEquiv _).surjective σ
+    exact (hmap σ).symm ▸ (hI σ).1
+      (absoluteGaloisGroupRestrictEquiv_mem_separableClosureInertiaSubgroup_iff.1 hσ)
+  · obtain ⟨σ, rfl⟩ := hD g (Ideal.inertia_le_stabilizer Q hg)
+    exact ⟨_, absoluteGaloisGroupRestrictEquiv_mem_separableClosureInertiaSubgroup_iff.2
+      ((hI σ).2 hg), hmap σ⟩
+
+/-- **Every embedding induces a prime.** For a finite place `v` of a number field `K` and any
+embedding `τ : Kˢ →ₐ[K] K_vˢ` of separable closures, there is a maximal ideal `Q` of the integral
+closure of `𝓞 K` in `K^alg` over `v` such that the decomposition map `G_{K_v} → G_K` along `τ` has
+image `decompositionGroup K Q` and maps the inertia group of `K_v` onto `inertiaGroup K Q`. -/
+theorem exists_isMaximal_range_decompositionMap_eq
+    (τ : SeparableClosure K →ₐ[K] SeparableClosure (v.adicCompletion K)) :
+    ∃ Q : Ideal (integralClosure (𝓞 K) (AlgebraicClosure K)), Q.IsMaximal ∧
+      Q.under (𝓞 K) = v.asIdeal ∧
+      (v.decompositionMap τ : AbsoluteGaloisGroup (v.adicCompletion K) →*
+        Field.absoluteGaloisGroup K).range = decompositionGroup K Q ∧
+      (separableClosureInertiaSubgroup (v.adicCompletion K)).map
+        (v.decompositionMap τ : AbsoluteGaloisGroup (v.adicCompletion K) →*
+          Field.absoluteGaloisGroup K) = inertiaGroup K Q := by
+  obtain ⟨Q, hQ, hQv⟩ := Ideal.exists_maximal_ideal_liesOver_of_isIntegral
+    (S := integralClosure (𝓞 K) (AlgebraicClosure K)) v.asIdeal
+  obtain ⟨τ₀, hD, hI⟩ := v.exists_range_decompositionMap_eq Q
+  -- `τ` differs from the embedding `τ₀` attached to `Q` by some `g ∈ G_K`, and induces `g⁻¹ • Q`.
+  obtain ⟨h, rfl⟩ := τ₀.exists_comp_eq_of_normal τ
+  obtain ⟨g, rfl⟩ := (absoluteGaloisGroupRestrictEquiv K).surjective h
+  have hconj : (v.decompositionMap (τ₀.comp (absoluteGaloisGroupRestrictEquiv K g :
+        SeparableClosure K →ₐ[K] SeparableClosure K)) :
+      AbsoluteGaloisGroup (v.adicCompletion K) →* Field.absoluteGaloisGroup K) =
+      (MulAut.conj g⁻¹).toMonoidHom.comp (v.decompositionMap τ₀ :
+        AbsoluteGaloisGroup (v.adicCompletion K) →* Field.absoluteGaloisGroup K) :=
+    MonoidHom.ext fun σ ↦ by simp [decompositionMap_comp]
+  refine ⟨g⁻¹ • Q, inferInstance, ?_, ?_, ?_⟩
+  · rw [Ideal.under_smul, ← Ideal.over_def Q v.asIdeal]
+  · rw [hconj, MonoidHom.range_comp, hD]
+    exact (MulAction.stabilizer_smul_eq_stabilizer_map_conj g⁻¹ Q).symm
+  · rw [hconj, ← Subgroup.map_map, hI]
+    exact (Ideal.inertia_smul g⁻¹ Q).symm
 
 /-- **The decomposition group at `Q` is conjugate to the image of the local Galois group** under
 Mathlib's `Field.absoluteGaloisGroup.map`: there is `a ∈ G_K` such that `D_Q` is the conjugate by
 `a` of the image of `G_{K_v}`. -/
 theorem exists_decompositionGroup_eq_map_conj_range_absoluteGaloisGroup_map
-    (v : HeightOneSpectrum (𝓞 K))
     (Q : Ideal (integralClosure (𝓞 K) (AlgebraicClosure K))) [Q.IsPrime] [Q.LiesOver v.asIdeal] :
     ∃ a : Field.absoluteGaloisGroup K, decompositionGroup K Q =
       (Field.absoluteGaloisGroup.map (algebraMap K (v.adicCompletion K)) :
