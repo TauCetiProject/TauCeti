@@ -49,8 +49,10 @@ they are the orbit types of the conjugation action of `G` on the representations
   Sobolev gauge group acts freely on weakly flat connections.
 * `TauCeti.AssociatedBundle.map_evalSobolevGauge_sobolevGaugeStabilizer`: the values at `y₀` of the
   stabilizer form the centralizer of the holonomy representation.
-* `TauCeti.AssociatedBundle.sobolevFlatModuliStabilizerType_flatModuliHomeomorphSobolevFlatModuli`:
-  the homeomorphism between the smooth and the Sobolev moduli space preserves stabilizer types.
+* `TauCeti.AssociatedBundle.sobolevFlatModuliStabilizerType_flatModuliEquivSobolevFlatModuli`,
+  `TauCeti.AssociatedBundle.sobolevFlatModuliStabilizerType_flatModuliHomeomorphSobolevFlatModuli`:
+  the bijection and the homeomorphism between the smooth and the Sobolev moduli space preserve
+  stabilizer types.
 * `TauCeti.AssociatedBundle.orbitType_sobolevFlatModuliHolonomyHomeomorph`: the holonomy
   homeomorphism carries stabilizer types to orbit types of representations.
 
@@ -214,8 +216,8 @@ theorem map_evalSobolevGauge_sobolevGaugeStabilizer (a : weaklyFlatConnections h
     ← map_evalSobolevGauge_sobolevGaugeStabilizer_weaklyFlatConnectionsOfSmooth hβ hΘ A B C hs ht,
     hα, coe_smul_weaklyFlatConnections, sobolevGaugeStabilizer_sobolevGaugeAction_apply]
   refine Eq.trans ?_ (Subgroup.map_map_conj _ (evalSobolevGauge A _ y₀) u).symm
-  rw [evalSobolevGauge_apply, hu, map_one]
-  exact (Subgroup.map_id _).symm
+  rw [evalSobolevGauge_apply, hu, map_one, MulAut.one_def, MulEquiv.toMonoidHom_eq_coe,
+    MulEquiv.toMonoidHom_refl, Subgroup.map_id]
 
 /-- **Evaluation at `y₀` identifies the stabilizer of a weakly flat connection with the centralizer
 of its holonomy representation.** -/
@@ -235,6 +237,17 @@ theorem coe_sobolevGaugeStabilizerEquivCentralizer_apply
     (a : weaklyFlatConnections hβ hΘ A B C hs ht) (u : sobolevGaugeStabilizer hΘ A B hs a.val) :
     (sobolevGaugeStabilizerEquivCentralizer hβ hΘ A B C hs ht hy₀ a u : G) = u.val.val y₀ :=
   evalSobolevGauge_apply A _ y₀ u.val
+
+/-- The gauge function fixing a weakly flat connection attached to an element `g` of the
+centralizer of its holonomy representation takes the value `g` at `y₀`. -/
+@[simp]
+theorem sobolevGaugeStabilizerEquivCentralizer_symm_apply_apply
+    (a : weaklyFlatConnections hβ hΘ A B C hs ht)
+    (g : Subgroup.centralizer (range (framedSobolevFlatModuliHolonomyHomeomorph hβ hΘ A B C hs ht y₀
+      hy₀ (Quotient.mk'' a)).val)) :
+    ((sobolevGaugeStabilizerEquivCentralizer hβ hΘ A B C hs ht hy₀ a).symm g).val.val y₀ = g := by
+  rw [← coe_sobolevGaugeStabilizerEquivCentralizer_apply hβ hΘ A B C hs ht hy₀,
+    MulEquiv.apply_symm_apply]
 
 end Holonomy
 
@@ -260,6 +273,31 @@ theorem sobolevFlatModuliStabilizerType_mk (a : weaklyFlatConnections hβ hΘ A 
       Quotient.mk'' ((sobolevGaugeStabilizer hΘ A B hs a.val).map (evalSobolevGauge A _ y₀)) :=
   MulAction.orbitRelQuotientLift_mk a
 
+/-- **The bijection between the smooth and the Sobolev moduli space of flat connections preserves
+stabilizer types.** -/
+@[simp]
+theorem sobolevFlatModuliStabilizerType_flatModuliEquivSobolevFlatModuli
+    (c : flatModuli G P I₀ IG hβ) :
+    sobolevFlatModuliStabilizerType hβ hΘ A B C hs ht y₀
+        (flatModuliEquivSobolevFlatModuli hβ hΘ A B C hs ht c) =
+      flatModuliStabilizerType hβ y₀ c := by
+  obtain ⟨α, rfl⟩ := Quotient.mk''_surjective c
+  rw [flatModuliEquivSobolevFlatModuli_mk, sobolevFlatModuliStabilizerType_mk,
+    map_evalSobolevGauge_sobolevGaugeStabilizer_weaklyFlatConnectionsOfSmooth,
+    flatModuliStabilizerType_mk]
+
+/-- The stabilizer type of a weakly flat connection does not depend on the point of the total space
+within one connected component of the base. -/
+theorem sobolevFlatModuliStabilizerType_eq (y : ManifoldTotalSpace G P)
+    (hy : ManifoldTotalSpace.proj G P y ∈ connectedComponent (ManifoldTotalSpace.proj G P y₀)) :
+    sobolevFlatModuliStabilizerType hβ hΘ A B C hs ht y =
+      sobolevFlatModuliStabilizerType hβ hΘ A B C hs ht y₀ := by
+  funext c
+  obtain ⟨c, rfl⟩ := (flatModuliEquivSobolevFlatModuli hβ hΘ A B C hs ht).surjective c
+  rw [sobolevFlatModuliStabilizerType_flatModuliEquivSobolevFlatModuli,
+    sobolevFlatModuliStabilizerType_flatModuliEquivSobolevFlatModuli,
+    flatModuliStabilizerType_eq hβ y₀ y hy]
+
 variable [PathConnectedSpace M]
 
 /-- **The homeomorphism between the smooth and the Sobolev moduli space of flat connections
@@ -270,21 +308,8 @@ theorem sobolevFlatModuliStabilizerType_flatModuliHomeomorphSobolevFlatModuli
     sobolevFlatModuliStabilizerType hβ hΘ A B C hs ht y₀
         (flatModuliHomeomorphSobolevFlatModuli hβ hΘ A B C hs ht c) =
       flatModuliStabilizerType hβ y₀ c := by
-  obtain ⟨α, rfl⟩ := Quotient.mk''_surjective c
-  rw [flatModuliHomeomorphSobolevFlatModuli_mk, sobolevFlatModuliStabilizerType_mk,
-    map_evalSobolevGauge_sobolevGaugeStabilizer_weaklyFlatConnectionsOfSmooth,
-    flatModuliStabilizerType_mk]
-
-/-- The stabilizer type of a weakly flat connection does not depend on the point of the total space,
-over a connected base. -/
-theorem sobolevFlatModuliStabilizerType_eq (y : ManifoldTotalSpace G P) :
-    sobolevFlatModuliStabilizerType hβ hΘ A B C hs ht y =
-      sobolevFlatModuliStabilizerType hβ hΘ A B C hs ht y₀ := by
-  funext c
-  obtain ⟨c, rfl⟩ := (flatModuliHomeomorphSobolevFlatModuli hβ hΘ A B C hs ht).surjective c
-  rw [sobolevFlatModuliStabilizerType_flatModuliHomeomorphSobolevFlatModuli,
-    sobolevFlatModuliStabilizerType_flatModuliHomeomorphSobolevFlatModuli,
-    flatModuliStabilizerType_eq hβ y₀ y]
+  rw [← Homeomorph.coe_toEquiv, flatModuliHomeomorphSobolevFlatModuli_toEquiv,
+    sobolevFlatModuliStabilizerType_flatModuliEquivSobolevFlatModuli]
 
 /-- **The smooth and the Sobolev flat connections of stabilizer type `τ` have homeomorphic moduli
 spaces**: the restriction of `flatModuliHomeomorphSobolevFlatModuli` to the points of stabilizer
@@ -304,6 +329,17 @@ theorem coe_flatModuliStratumHomeomorph_apply
     (c : {c : flatModuli G P I₀ IG hβ // flatModuliStabilizerType hβ y₀ c = τ}) :
     (flatModuliStratumHomeomorph hβ hΘ A B C hs ht y₀ τ c).val =
       flatModuliHomeomorphSobolevFlatModuli hβ hΘ A B C hs ht c.val :=
+  (rfl)
+
+/-- The inverse homeomorphism of the points of stabilizer type `τ` is the restriction of the inverse
+of `flatModuliHomeomorphSobolevFlatModuli`. -/
+@[simp]
+theorem coe_flatModuliStratumHomeomorph_symm_apply
+    (τ : MulAction.orbitRel.Quotient (ConjAct G) (Subgroup G))
+    (c : {c : sobolevFlatModuli hβ hΘ A B C hs ht //
+      sobolevFlatModuliStabilizerType hβ hΘ A B C hs ht y₀ c = τ}) :
+    ((flatModuliStratumHomeomorph hβ hΘ A B C hs ht y₀ τ).symm c).val =
+      (flatModuliHomeomorphSobolevFlatModuli hβ hΘ A B C hs ht).symm c.val :=
   (rfl)
 
 /-- **The holonomy homeomorphism carries stabilizer types to orbit types of representations**: the

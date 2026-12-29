@@ -20,9 +20,9 @@ connections (`TauCeti.PrincipalBundle.flatModuliStabilizerType`). Its fibres are
 decomposition of the moduli space by stabilizer types, which separates the irreducible from the
 various reducible connections.
 
-Over a connected base the stabilizer type does not depend on `x₀`
-(`TauCeti.PrincipalBundle.flatModuliStabilizerType_eq`), and it is the conjugacy class of the
-centralizer of the holonomy representation
+The stabilizer type does not change when `x₀` moves within one connected component of the base
+(`TauCeti.PrincipalBundle.flatModuliStabilizerType_eq`). Over a connected base it is the conjugacy
+class of the centralizer of the holonomy representation
 (`TauCeti.PrincipalBundle.flatModuliStabilizerType_mk_eq_mk_centralizer`). That centralizer is the
 stabilizer of the representation under conjugation by `G`. So the holonomy map
 `flatModuli → Hom(π₁(B, b), G) / G` carries the decomposition by stabilizer types to the
@@ -40,8 +40,8 @@ in the gauge group.
 
 ## Main results
 
-* `TauCeti.PrincipalBundle.flatModuliStabilizerType_eq`: over a connected base it does not depend on
-  the point of the total space.
+* `TauCeti.PrincipalBundle.flatModuliStabilizerType_eq`: it does not depend on the point of the
+  total space within one connected component of the base.
 * `TauCeti.PrincipalBundle.flatModuliStabilizerType_mk_eq_mk_centralizer`: it is the class of the
   centralizer of the holonomy representation.
 * `TauCeti.PrincipalBundle.orbitType_flatModuliHolonomy`: it corresponds to the orbit type of the
@@ -76,45 +76,6 @@ variable {B G : Type*}
   [FiberBundle G P] [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P]
   [IsManifold IB ∞ B] [LieGroup IG ∞ G] [ContMDiffFiberBundle ∞ G P IB IG]
 
-/-! ### The image of the stabilizer in the structure group -/
-
-/-- The values at `x₀` of the gauge functions fixing a form are the image of its stabilizer under
-evaluation at `x₀`. -/
-theorem range_evalGaugeStabilizer_eq_map (φ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1)
-    (x₀ : ManifoldTotalSpace G P) :
-    (evalGaugeStabilizer φ x₀).range = (gaugeStabilizer φ).map (evalGauge G P IB IG x₀) := by
-  ext g
-  simp [Subgroup.mem_map]
-
-/-- The values at `x₀` of the gauge functions fixing `u • φ` are the conjugates by `u(x₀)` of the
-values of those fixing `φ`. -/
-theorem range_evalGaugeStabilizer_smul (u : gaugeGroup G P IB IG)
-    (φ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1) (x₀ : ManifoldTotalSpace G P) :
-    (evalGaugeStabilizer (u • φ) x₀).range =
-      (evalGaugeStabilizer φ x₀).range.map
-        (MulAut.conj ((u : ManifoldTotalSpace G P → G) x₀)).toMonoidHom := by
-  rw [range_evalGaugeStabilizer_eq_map, range_evalGaugeStabilizer_eq_map,
-    ← stabilizer_eq_gaugeStabilizer, ← stabilizer_eq_gaugeStabilizer,
-    MulAction.stabilizer_smul_eq_stabilizer_map_conj]
-  exact (Subgroup.map_map_conj _ (evalGauge G P IB IG x₀) u).trans (by rw [evalGauge_apply])
-
-/-- **Over a connected base the values of the stabilizer at two points are conjugate**: for a
-connection form `A` and points `x₀`, `y` of the total space, the values at `y` of the gauge
-functions fixing `A` form a conjugate of the subgroup of their values at `x₀`. -/
-theorem IsConnectionForm.exists_range_evalGaugeStabilizer_eq_map_conj [CompleteSpace EG]
-    [PreconnectedSpace B] {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1}
-    (hA : IsConnectionForm A) (x₀ y : ManifoldTotalSpace G P) :
-    ∃ g : G, (evalGaugeStabilizer A y).range =
-      (evalGaugeStabilizer A x₀).range.map (MulAut.conj g).toMonoidHom := by
-  obtain ⟨γ, -, -, g, rfl⟩ := hA.exists_op_smul_horizontalLift_eq x₀ y
-    (by simp [PreconnectedSpace.connectedComponent_eq_univ])
-  refine ⟨g⁻¹, ?_⟩
-  rw [MonoidHom.map_range]
-  congr 1
-  ext u
-  simp [apply_op_smul_of_mem_gaugeGroup u.val.property,
-    hA.apply_horizontalLift_of_mem_gaugeStabilizer u.property]
-
 /-! ### The stabilizer type -/
 
 variable [FiniteDimensional ℝ EG] [IB.Boundaryless] [IG.Boundaryless] {β : EG →L[ℝ] EG →L[ℝ] EG}
@@ -139,35 +100,21 @@ theorem flatModuliStabilizerType_mk (x₀ : ManifoldTotalSpace G P)
       Quotient.mk'' (evalGaugeStabilizer A.val x₀).range :=
   MulAction.orbitRelQuotientLift_mk A
 
-variable [PreconnectedSpace B]
-
-/-- **The stabilizer type does not depend on the point of the total space** over a connected
-base. -/
-theorem flatModuliStabilizerType_eq (x₀ y : ManifoldTotalSpace G P) :
+/-- **The stabilizer type does not depend on the point of the total space** within one connected
+component of the base. -/
+theorem flatModuliStabilizerType_eq (x₀ y : ManifoldTotalSpace G P)
+    (hy : ManifoldTotalSpace.proj G P y ∈ connectedComponent (ManifoldTotalSpace.proj G P x₀)) :
     flatModuliStabilizerType (P := P) (IB := IB) hβ y = flatModuliStabilizerType hβ x₀ := by
   have : CompleteSpace EG := FiniteDimensional.completeSpace ℝ EG
   funext c
   obtain ⟨A, rfl⟩ := Quotient.mk''_surjective c
   obtain ⟨g, hg⟩ := ((mem_flatConnectionForms_iff hβ).1
-    A.property).1.exists_range_evalGaugeStabilizer_eq_map_conj x₀ y
+    A.property).1.exists_range_evalGaugeStabilizer_eq_map_conj x₀ y hy
   rw [flatModuliStabilizerType_mk, flatModuliStabilizerType_mk]
   exact Quotient.sound' (mem_orbit_conjAct_iff.2 ⟨g, hg.symm⟩)
 
-variable [FiniteDimensional ℝ EB] {b : B} {x₀ : ManifoldTotalSpace G P}
+variable [PreconnectedSpace B] [FiniteDimensional ℝ EB] {b : B} {x₀ : ManifoldTotalSpace G P}
   (hx₀ : ManifoldTotalSpace.proj G P x₀ = b)
-
-/-- **The values at `x₀` of the stabilizer of a flat connection form the centralizer of its holonomy
-representation** based at `x₀`. -/
-theorem range_evalGaugeStabilizer_eq_centralizer_range_flatHolonomy
-    (A : flatConnectionForms G P IB IG hβ) :
-    (evalGaugeStabilizer A.val x₀).range =
-      Subgroup.centralizer (range (flatHolonomy hβ x₀ hx₀ A)) := by
-  have : CompleteSpace EG := FiniteDimensional.completeSpace ℝ EG
-  have : CompleteSpace EB := FiniteDimensional.completeSpace ℝ EB
-  obtain ⟨hA, hF⟩ := (mem_flatConnectionForms_iff hβ).1 A.property
-  rw [flatHolonomy_eq_holonomy hβ hx₀ A
-    (WithHorizontalLeafTopology.isQuotientCoveringMap_proj hA hF)]
-  exact hA.range_evalGaugeStabilizer_eq_centralizer_range_holonomy _ hx₀
 
 /-- **The stabilizer type of a flat connection is the conjugacy class of the centralizer of its
 holonomy representation.** -/

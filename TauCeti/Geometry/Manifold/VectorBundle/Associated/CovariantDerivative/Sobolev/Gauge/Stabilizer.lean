@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.IneffectiveKernel
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Stabilizer.Evaluation
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Sobolev.TransformationGroup
+import TauCeti.Algebra.Group.Subgroup.Map
 import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.SectionTopology
 
 /-!
@@ -112,11 +113,9 @@ theorem sobolevGaugeStabilizer_sobolevGaugeAction_apply (a : B.sobolevSpace s)
     (u : sobolevGaugeGroup (P := P) A (hs.trans (by linarith) : _ < 2 * (s + 1))) :
     sobolevGaugeStabilizer hΘ A B hs ((sobolevGaugeAction hΘ A B hs u).val a) =
       (sobolevGaugeStabilizer hΘ A B hs a).map (MulAut.conj u).toMonoidHom := by
-  ext v
-  rw [Subgroup.mem_map_equiv, MulAut.conj_symm_apply, mem_sobolevGaugeStabilizer_iff,
-    mem_sobolevGaugeStabilizer_iff]
-  simp only [← sobolevGaugeTransformationGroup_smul_def, map_mul, map_inv, mul_smul,
-    inv_smul_eq_iff]
+  rw [sobolevGaugeStabilizer, sobolevGaugeStabilizer, ← sobolevGaugeTransformationGroup_smul_def,
+    MulAction.stabilizer_smul_eq_stabilizer_map_conj]
+  exact Subgroup.comap_map_conj _ (sobolevGaugeAction hΘ A B hs) u
 
 /-- The image of the stabilizer of `Θ + a` in the group `sobolevGaugeTransformationGroup` of
 transformations of the space of connections is the stabilizer of `a` in that group. -/
@@ -167,6 +166,15 @@ theorem coe_gaugeStabilizerEquivSobolevGaugeStabilizer_apply (η : adTensorialFo
       ManifoldTotalSpace G P → G) = u.val.val :=
   (rfl)
 
+/-- The inverse isomorphism does not change the gauge function. -/
+@[simp]
+theorem coe_gaugeStabilizerEquivSobolevGaugeStabilizer_symm_apply (η : adTensorialForms G P I₀ IG 1)
+    (u : sobolevGaugeStabilizer hΘ A B hs
+      (B.ofContMDiffSection s (adTensorialOneFormsEquivSection η))) :
+    ((((gaugeStabilizerEquivSobolevGaugeStabilizer hΘ A B hs η).symm u : gaugeStabilizer _) :
+      gaugeGroup G P I₀ IG) : ManifoldTotalSpace G P → G) = u.val.val := by
+  rw [← coe_gaugeStabilizerEquivSobolevGaugeStabilizer_apply hΘ A B hs η, MulEquiv.apply_symm_apply]
+
 /-- The values at a point of the elements of the Sobolev stabilizer of a smooth connection are those
 of the elements of its smooth stabilizer. -/
 theorem map_evalSobolevGauge_sobolevGaugeStabilizer_ofContMDiffSection
@@ -191,9 +199,11 @@ theorem ker_sobolevGaugeAction :
         ∀ η, u ∈ sobolevGaugeStabilizer hΘ A B hs
           (B.ofContMDiffSection s (adTensorialOneFormsEquivSection η)) := by
     simp only [mem_sobolevGaugeStabilizer_iff, MonoidHom.mem_ker]
-    refine ⟨fun h η ↦ by rw [h]; rfl, fun h ↦ Subtype.ext (Homeomorph.ext (congrFun ?_))⟩
-    exact (denseRange_ofContMDiffSection_adTensorialOneFormsEquivSection B s).equalizer
-      (sobolevGaugeAction hΘ A B hs u).val.continuous continuous_id (funext h)
+    refine ⟨fun h η ↦ by rw [h, Subgroup.coe_one, Homeomorph.one_apply],
+      fun h ↦ Subtype.ext (Homeomorph.ext fun a ↦ ?_)⟩
+    rw [Subgroup.coe_one, Homeomorph.one_apply]
+    exact congrFun ((denseRange_ofContMDiffSection_adTensorialOneFormsEquivSection B s).equalizer
+      (sobolevGaugeAction hΘ A B hs u).val.continuous continuous_id (funext h)) a
   ext u
   simp only [key, mem_sobolevGaugeStabilizer_ofContMDiffSection_iff, Subgroup.mem_map]
   constructor
