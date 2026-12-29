@@ -24,9 +24,9 @@ needed. The inverse limit `lim_U ∧² (A ⧸ U)` over the open subgroups `U` of
 with it are canonically isomorphic. So the profinite exterior square may be recognized by its
 universal property, without reference to the inverse limit.
 
-An alternating map of two variables is written as an element of `A [⋀^Fin 2]→L[ℤ] W`. The group `A`
-only needs to be compact, since every continuous alternating map to a profinite group factors
-through its largest profinite quotient.
+An alternating map of two variables is written as an element of `A [⋀^Fin 2]→L[ℤ] W`. The inverse
+limit construction and existence theorem apply to any compact `A` with separately continuous
+addition.
 
 ## Main definitions
 

@@ -15,11 +15,11 @@ import TauCeti.Topology.Algebra.Module.Span
 /-!
 # Continuous linear maps into compact linearly topologized modules
 
-A compact Hausdorff module `N` with a linear topology is the inverse limit of its discrete quotients
-`N ⧸ V` by open submodules. So a continuous linear map into `N` can be constructed modulo each `V`.
-This file proves the version in which the map is prescribed on a family of topological generators
-of the source. The maps modulo the various `V` then need not be shown to be compatible: they agree
-on the generators.
+A compact Hausdorff module `N` with a linear topology and continuous addition and negation is the
+inverse limit of its discrete quotients `N ⧸ V` by open submodules. So a continuous linear map into
+`N` can be constructed modulo each `V`. This file treats the case where the source has separately
+continuous addition and the map is prescribed on a family of topological generators. The maps
+modulo the various `V` are compatible because they agree on the generators.
 
 ## Main results
 
@@ -30,10 +30,11 @@ on the generators.
 
 public section
 
-/-- Let `N` be a compact Hausdorff module with a linear topology, and let the elements `s i`
-generate a dense submodule of `M`. Suppose that for every open submodule `V` of `N` some linear map
-`M → N ⧸ V` with open kernel sends each `s i` to the class of `c i`. Then there is a unique
-continuous linear map `M → N` that sends each `s i` to `c i`. -/
+/-- Let `N` be a compact Hausdorff module with a linear topology and continuous addition and
+negation. Let the elements `s i` generate a dense submodule of `M`, where addition is separately
+continuous. Suppose that for every open submodule `V` of `N` some linear map `M → N ⧸ V` with open
+kernel sends each `s i` to the class of `c i`. Then there is a unique continuous linear map
+`M → N` that sends each `s i` to `c i`. -/
 theorem ContinuousLinearMap.existsUnique_forall_apply_eq_of_forall_isOpen {R M N I : Type*} [Ring R]
     [AddCommGroup M] [Module R M] [TopologicalSpace M] [SeparatelyContinuousAdd M]
     [AddCommGroup N] [Module R N] [TopologicalSpace N] [IsTopologicalAddGroup N]
