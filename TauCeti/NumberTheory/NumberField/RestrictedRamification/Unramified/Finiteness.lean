@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Decomposition
+public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Frobenius.Cohomology
 public import TauCeti.NumberTheory.NumberField.RestrictedRamification.Basic
 public import TauCeti.NumberTheory.NumberField.RestrictedRamification.Unramified.Inflation
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.ExplicitFunctoriality
@@ -26,7 +27,9 @@ a prime `Q` of the integral closure of `𝓞 F` in `F^alg` when its restriction 
 `I_Q` vanishes (the unramified condition of
 `TauCeti/RepresentationTheory/Homological/ContCohomology/Unramified.lean`). This file proves that
 only finitely many classes are unramified at every prime above every place outside `S`
-(`TauCeti.RestrictedRamification.finite_setOf_explicitRes1_inertiaGroup_eq_zero`).
+(`TauCeti.RestrictedRamification.finite_setOf_explicitRes1_inertiaGroup_eq_zero`); so the submodule
+`TauCeti.GaloisRep.unramifiedOutsideH1` of these classes is finite
+(`TauCeti.GaloisRep.finite_unramifiedOutsideH1`).
 
 It proves the same for the separable closure and the inertia groups given by embeddings
 `Fˢ → F_vˢ`, which are the ones used in local conditions of Selmer groups: the group
@@ -40,6 +43,8 @@ nontrivially on `V` at places outside `S`.
   to contain a given finite set, and `H¹(G_{F,T}, V)` is finite.
 * `TauCeti.RestrictedRamification.finite_setOf_explicitRes1_inertiaGroup_eq_zero`: the classes of
   `H¹(G_F, V)` unramified at every prime above a place outside a finite set form a finite set.
+* `TauCeti.GaloisRep.finite_unramifiedOutsideH1`: the same statement for the submodule
+  `TauCeti.GaloisRep.unramifiedOutsideH1`.
 * `TauCeti.RestrictedRamification.finite_unramifiedOutsideH1`: the group of classes unramified
   outside a finite set, for the inertia groups given by embeddings of separable closures, is finite.
 
@@ -180,3 +185,21 @@ theorem finite_unramifiedOutsideH1 (K : Type u) [Field K] [NumberField K]
     (AddSubgroup.inclusion_injective (unramifiedOutsideH1_mono K M hST))
 
 end TauCeti.RestrictedRamification
+
+namespace TauCeti.GaloisRep
+
+variable {F : Type u} [Field F] [NumberField F]
+
+/-- **The submodule of classes unramified outside a finite set is finite.** For a number field `F`,
+a finite set `T` of finite places and a finite discrete `G_F`-module `V` with a compatible action of
+a semiring `k`, the submodule `unramifiedOutsideH1 F k V T` of `H¹(G_F, V)` is finite. -/
+theorem finite_unramifiedOutsideH1 {T : Set (HeightOneSpectrum (𝓞 F))} (hT : T.Finite)
+    (k : Type*) [Semiring k] (V : Type u) [AddCommGroup V] [Finite V] [TopologicalSpace V]
+    [DiscreteTopology V] [DistribMulAction (Field.absoluteGaloisGroup F) V]
+    [ContinuousSMul (Field.absoluteGaloisGroup F) V] [Module k V]
+    [SMulCommClass (Field.absoluteGaloisGroup F) k V] [ContinuousConstSMul k V] :
+    Finite (unramifiedOutsideH1 F k V T) :=
+  ((RestrictedRamification.finite_setOf_explicitRes1_inertiaGroup_eq_zero T hT V).subset
+    fun _ hx ↦ mem_unramifiedOutsideH1_iff.1 hx).to_subtype
+
+end TauCeti.GaloisRep

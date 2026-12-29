@@ -36,7 +36,7 @@ the multiplication by the clutching loops.
 The main application is `X = ΣW` the reduced suspension of a space and `Y = SW` its unreduced
 suspension, covered by its two open cones; the clutching loops are then the meridians. This is the
 computation of the homology of `ΩΣW` of Bott and Samelson
-(`TauCeti.AlgebraicTopology.Homotopy.LoopSpace.BottSamelson`).
+(`TauCeti.AlgebraicTopology.Homotopy.LoopSpace.BottSamelson.Basic`).
 
 ## Main results
 
