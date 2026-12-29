@@ -20,6 +20,7 @@ import Mathlib.Order.Filter.AtTopBot.Basic
 import Mathlib.Order.SuccPred.Int
 import Mathlib.Order.WithBot
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Data.Fin.Basic
 import TauCeti.Data.Int.DivMod
 import TauCeti.Logic.Equiv.Fin.Rotate
 import TauCeti.RingTheory.Valuation.AddValuation
@@ -83,7 +84,8 @@ the coordinate of its leading index has strictly smaller valuation than all the 
   `b` by `ϖ ^ k b` replaces `m` by `m + k h` (`TauCeti.ADLV.superbasicFrobenius_add_mul`).
   The linear maps `b_n` compose as `b_n b_m = b_{n+m}`
   (`TauCeti.ADLV.superbasicFrobenius_id_superbasicFrobenius`), and commute with `b σ` when `σ`
-  fixes `ϖ` (`TauCeti.ADLV.superbasicFrobenius_superbasicFrobenius_id_comm`); so
+  fixes `ϖ` (`TauCeti.ADLV.superbasicFrobenius_superbasicFrobenius_id_comm`); in that case the
+  iterates of `b σ` are again superbasic Frobenii (`TauCeti.ADLV.superbasicFrobenius_iterate`). So
   `TauCeti.ADLV.leadingIndices_image_superbasicFrobenius`, `A(b_n M) = n + A(M)`, relates the
   leading indices of lattices in different determinant components.
 * `TauCeti.ADLV.isSemiModule_leadingIndices`: `A(M)` is a semi-module for every nonzero
@@ -399,6 +401,17 @@ theorem superbasicFrobenius_apply_add [NeZero h] (m : ℕ) (σ : K →+* K) (ϖ 
     superbasicFrobenius m σ ϖ x (j + Fin.ofNat h m) = ϖ ^ (((j : ℕ) + m) / h) * σ (x j) := by
   simp [superbasicFrobenius_apply]
 
+/-- In slope `1 / h`, the coordinate `k` of `b σ (x)` is `σ(x_{k-1})`, with an additional factor `ϖ`
+for `k = 0`. -/
+theorem superbasicFrobenius_one_apply [NeZero h] (σ : K →+* K) (ϖ : K) (x : Fin h → K)
+    (k : Fin h) :
+    superbasicFrobenius 1 σ ϖ x k = (if k = 0 then ϖ else 1) * σ (x (k - 1)) := by
+  obtain ⟨n, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero (NeZero.ne h)
+  have h1 : Fin.ofNat (n + 1) 1 = 1 := Fin.ext (by simp)
+  rw [superbasicFrobenius_apply, h1]
+  cases k using Fin.cases <;>
+    simp [Fin.succ_sub_one_eq_castSucc, Fin.succ_ne_zero, Nat.div_eq_of_lt]
+
 /-- Ring homomorphisms compatible with `σ` carry the superbasic Frobenius over `K` to that over
 `L`. -/
 theorem comp_superbasicFrobenius [NeZero h] {L : Type*} [CommRing L] {f : K →+* L} {σ : K →+* K}
@@ -535,6 +548,22 @@ theorem superbasicFrobenius_superbasicFrobenius_id_comm [NeZero h] {σ : K →+*
       superbasicFrobenius n (RingHom.id K) ϖ (superbasicFrobenius m σ ϖ x) := by
   rw [superbasicFrobenius_superbasicFrobenius_id hfix, superbasicFrobenius_id_superbasicFrobenius,
     add_comm]
+
+/-- If `σ` fixes `ϖ`, the `k`-th iterate of `b_m σ` is the superbasic Frobenius of slope `k m / h`
+for `σ ^ k`. -/
+theorem superbasicFrobenius_iterate [NeZero h] {σ : K →+* K} {ϖ : K} (hfix : σ ϖ = ϖ) (m k : ℕ)
+    (x : Fin h → K) :
+    (superbasicFrobenius m σ ϖ)^[k] x = superbasicFrobenius (k * m) (σ ^ k) ϖ x := by
+  induction k with
+  | zero => simp [superbasicFrobenius_zero, RingHom.one_def]
+  | succ k ih =>
+    have hk : superbasicFrobenius (k * m) (σ ^ k) ϖ x =
+        superbasicFrobenius (k * m) (RingHom.id K) ϖ ((σ ^ k) ∘ x) := by
+      ext j; simp
+    rw [Function.iterate_succ_apply', ih, hk, superbasicFrobenius_superbasicFrobenius_id hfix,
+      add_comm, ← Nat.succ_mul]
+    ext j
+    simp [pow_succ']
 
 end
 

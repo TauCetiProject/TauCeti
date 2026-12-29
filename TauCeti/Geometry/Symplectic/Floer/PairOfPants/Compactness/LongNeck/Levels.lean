@@ -305,7 +305,7 @@ theorem exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_cappedCompar
   have hband (k : ℕ) := floerBand_cappedComparison_neck hω h₀ hJ q hJp hH hHs hB (hR2 k)
     ((hu k).of_le (by norm_num)) (hfl k) (hA k) (harea k)
   obtain ⟨φ, hφ, m, σ, hσ, htop, hbot, hab, hheavy, hlight, γ, Z, v, μ, hγ, hv, hmatch⟩ :=
-    hlev (a := 2) (b := fun k ↦ R k + 1) (u := fun k ↦ u k ∘ positiveEndChart q)
+    hlev hδ le_rfl le_rfl (a := 2) (b := fun k ↦ R k + 1) (u := fun k ↦ u k ∘ positiveEndChart q)
       (tendsto_atTop_add_const_right _ 1 hR)
       (fun k ↦ ((hu k).comp (contDiff_positiveEndChart q (⊤ : ℕ∞)).contMDiff).contMDiffOn)
       (fun k s _ t ↦ by simp only [comp_apply, positiveEndChart_add_one])
