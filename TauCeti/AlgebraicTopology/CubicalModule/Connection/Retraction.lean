@@ -50,7 +50,9 @@ identity and zero.
   `TauCeti.CubicalModule.Connection`: every normalized cycle of positive dimension is homologous to
   one all of whose faces vanish.
 * `TauCeti.CubicalModule.Connection.coe_refineCube_naturality`,
-  `TauCeti.CubicalModule.Connection.coe_refineHomotopy_naturality`: naturality of `r` and `h`.
+  `TauCeti.CubicalModule.Connection.coe_refineHomotopy_naturality`: naturality of `r` and `h`; as
+  statements about complexes, `TauCeti.CubicalModule.Connection.refinedComplexRetraction_naturality`
+  and `TauCeti.CubicalModule.Connection.refinedComplexHomotopy_hom_naturality`.
 
 ## References
 
@@ -376,6 +378,28 @@ theorem refinedComplexRetraction_naturality :
       c.refinedComplexRetraction ≫ refinedComplexFunctor.map φ := by
   ext n x
   exact Subtype.ext (coe_refineCube_naturality φ hφ n x)
+
+/-- The homotopy from the retraction followed by the inclusion of the refined complex to the
+identity is natural for the morphisms of cubical modules commuting with the connections. -/
+@[reassoc]
+theorem refinedComplexHomotopy_hom_naturality (m n : ℕ) :
+    (normalizedComplexFunctor.map φ).f m ≫ c'.refinedComplexHomotopy.hom m n =
+      c.refinedComplexHomotopy.hom m n ≫ (normalizedComplexFunctor.map φ).f n := by
+  -- The values of `normalizedComplexFunctor` are the complexes `A.normalizedComplex` only by
+  -- unfolding, and so are its terms the modules `A.normalized m`. `rw` and `simp` do not see this,
+  -- so in both cases the equalities are composed as terms.
+  by_cases hmn : m + 1 = n
+  · subst hmn
+    refine ModuleCat.hom_ext (LinearMap.ext fun x : A.normalized m ↦ ?_)
+    refine (congrArg (c'.refinedComplexHomotopy.hom m (m + 1))
+      (normalizedComplexFunctor_map_f_apply φ m x)).trans ?_
+    refine (c'.refinedComplexHomotopy_hom_apply m _).trans (Eq.trans (Subtype.ext ?_)
+      ((congrArg ((normalizedComplexFunctor.map φ).f (m + 1))
+        (c.refinedComplexHomotopy_hom_apply m x)).trans
+          (normalizedComplexFunctor_map_f_apply φ (m + 1) _)).symm)
+    exact coe_refineHomotopy_naturality φ hφ m x
+  · rw [c'.refinedComplexHomotopy.zero m n hmn, c.refinedComplexHomotopy.zero m n hmn]
+    exact Limits.comp_zero.trans Limits.zero_comp.symm
 
 end Naturality
 

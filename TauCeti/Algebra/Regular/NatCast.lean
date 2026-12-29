@@ -37,8 +37,8 @@ open scoped nonZeroDivisors
 
 namespace TauCeti
 
-/-- Positive integers are regular in a semiring without additive torsion. -/
-theorem isRegular_natCast_of_ne_zero {S : Type*} [Semiring S] [IsAddTorsionFree S] {n : ℕ}
+/-- Positive integers are regular in a nonassociative semiring without additive torsion. -/
+theorem isRegular_natCast_of_ne_zero {S : Type*} [NonAssocSemiring S] [IsAddTorsionFree S] {n : ℕ}
     (hn : n ≠ 0) : IsRegular (n : S) :=
   isRegular_natCast.mpr fun a b h ↦ eq_of_nsmul_eq_nsmul_of_addCommute hn (AddCommute.all a b) h
 

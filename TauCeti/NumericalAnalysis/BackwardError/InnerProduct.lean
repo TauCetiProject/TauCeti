@@ -128,6 +128,16 @@ theorem nonneg (h : IsComputedDot rnd u x y s) (hn : n ≠ 0) : 0 ≤ u := by
   · exact absurd rfl hn
   · exact (hprod ⟨0, Nat.pos_of_ne_zero hn⟩).nonneg
 
+/-- A computed inner product whose exact products `xᵢ yᵢ` all vanish is `0`, whatever the order
+of the additions. -/
+theorem eq_zero (h : IsComputedDot rnd u x y s) (hxy : ∀ i, x i * y i = 0) : s = 0 := by
+  obtain ⟨-, rfl⟩ | ⟨t, -, hp, ht, rfl⟩ := isComputedDot_iff.1 h
+  · rfl
+  · refine FreeAddMagma.roundedEval_eq_zero ht fun i ↦ ?_
+    have hi := hp i
+    rw [hxy i] at hi ⊢
+    exact hi.eq_zero
+
 /-- **Relative perturbation form of a computed inner product.** For `n u < 1` the computed inner
 product is `∑ xᵢ yᵢ (1 + θᵢ)` with `|θᵢ| ≤ γₙ`: the rounding of the product contributes one
 factor `1 + δ` and the at most `n - 1` additions above a leaf contribute a factor within

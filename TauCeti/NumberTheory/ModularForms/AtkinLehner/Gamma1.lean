@@ -54,6 +54,10 @@ up to a scalar there. At `Q = N` the Fricke matrix gives the Fricke operator of
 * `TauCeti.atkinLehnerOperatorGamma1_injective`,
   `TauCeti.atkinLehnerOperatorGamma1Cusp_injective`: `W_Q` is injective, slashing by `W⁻¹` being
   its inverse on functions.
+* `TauCeti.coe_atkinLehnerOperatorGamma1_mul`,
+  `TauCeti.coe_atkinLehnerOperatorGamma1Cusp_mulModularForm`,
+  `TauCeti.coe_atkinLehnerOperatorGamma1_pow`: `W_Q` on products and powers,
+  `W_Q (f g) = Q · (W_Q f) (W_Q g)` and `W_Q (g ^ n) = Q ^ (n - 1) · (W_Q g) ^ n`.
 * `TauCeti.atkinLehnerOperatorGamma1_diamondOp`,
   `TauCeti.atkinLehnerOperatorGamma1Cusp_diamondOpCusp`: the diamond shift
   `W_Q ∘ ⟨d⟩ = ⟨ι_Q d⟩ ∘ W_Q`.
@@ -222,6 +226,40 @@ theorem atkinLehnerOperatorGamma1_coe_cuspForm (hQ : 0 < Q) (hQN : Q ∣ N)
   DFunLike.coe_injective <| by
     rw [coe_atkinLehnerOperatorGamma1, ModularFormClass.coe_modularForm,
       ModularFormClass.coe_modularForm, coe_atkinLehnerOperatorGamma1Cusp]
+
+/-- **`W_Q` on a product of modular forms**: `W_Q (f g) = Q · (W_Q f) (W_Q g)`, the factor `Q`
+being the determinant of `W` left over by the unnormalized slash in the weights `k`, `l` and
+`k + l`. -/
+theorem coe_atkinLehnerOperatorGamma1_mul (hQ : 0 < Q) (hQN : Q ∣ N)
+    (h : IsAtkinLehnerMatrix N Q M) {l : ℤ} (f : ModularForm ((Gamma1 N).map (mapGL ℝ)) k)
+    (g : ModularForm ((Gamma1 N).map (mapGL ℝ)) l) :
+    ⇑(atkinLehnerOperatorGamma1 hQ hQN h (k + l) (f.mul g)) =
+      (Q : ℂ) • (⇑(atkinLehnerOperatorGamma1 hQ hQN h k f) *
+        ⇑(atkinLehnerOperatorGamma1 hQ hQN h l g)) := by
+  rw [coe_atkinLehnerOperatorGamma1, ModularForm.coe_mul, ModularForm.mul_slash,
+    val_det_atkinLehnerGL, Nat.abs_cast, coe_atkinLehnerOperatorGamma1,
+    coe_atkinLehnerOperatorGamma1, ← Complex.coe_smul, Complex.ofReal_natCast]
+
+/-- **`W_Q` on the product of a cusp form and a modular form**:
+`W_Q (f g) = Q · (W_Q f) (W_Q g)`. -/
+theorem coe_atkinLehnerOperatorGamma1Cusp_mulModularForm (hQ : 0 < Q) (hQN : Q ∣ N)
+    (h : IsAtkinLehnerMatrix N Q M) {l : ℤ} (f : CuspForm ((Gamma1 N).map (mapGL ℝ)) k)
+    (g : ModularForm ((Gamma1 N).map (mapGL ℝ)) l) :
+    ⇑(atkinLehnerOperatorGamma1Cusp hQ hQN h (k + l) (f.mulModularForm g)) =
+      (Q : ℂ) • (⇑(atkinLehnerOperatorGamma1Cusp hQ hQN h k f) *
+        ⇑(atkinLehnerOperatorGamma1 hQ hQN h l g)) := by
+  rw [coe_atkinLehnerOperatorGamma1Cusp, CuspForm.coe_mulModularForm, ModularForm.mul_slash,
+    val_det_atkinLehnerGL, Nat.abs_cast, coe_atkinLehnerOperatorGamma1Cusp,
+    coe_atkinLehnerOperatorGamma1, ← Complex.coe_smul, Complex.ofReal_natCast]
+
+/-- **`W_Q` on a power of a modular form**: `W_Q (g ^ n) = Q ^ (n - 1) · (W_Q g) ^ n`. -/
+theorem coe_atkinLehnerOperatorGamma1_pow (hQ : 0 < Q) (hQN : Q ∣ N)
+    (h : IsAtkinLehnerMatrix N Q M) (g : ModularForm ((Gamma1 N).map (mapGL ℝ)) k) (n : ℕ) :
+    ⇑(atkinLehnerOperatorGamma1 hQ hQN h (n * k) (g.pow n)) =
+      (Q : ℂ) ^ ((n : ℤ) - 1) • ⇑(atkinLehnerOperatorGamma1 hQ hQN h k g) ^ n := by
+  rw [coe_atkinLehnerOperatorGamma1, ModularForm.coe_pow, ModularForm.pow_slash,
+    val_det_atkinLehnerGL, Nat.abs_cast, coe_atkinLehnerOperatorGamma1, ← Complex.coe_smul,
+    Complex.ofReal_zpow, Complex.ofReal_natCast]
 
 /-- **The Atkin–Lehner operator on `M_k(Γ₁(N))` is injective**: slashing by `W⁻¹` undoes it. -/
 theorem atkinLehnerOperatorGamma1_injective (hQ : 0 < Q) (hQN : Q ∣ N)

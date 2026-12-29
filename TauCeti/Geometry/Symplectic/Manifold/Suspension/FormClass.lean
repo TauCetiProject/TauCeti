@@ -54,20 +54,17 @@ periods of `Ω = ds ∧ dt + ω_v` are those of `t + L pr₂^* v`
 Since a real cohomology class is determined by its values on integral homology, this is the
 identity `[Ω] = t + L v` of real cohomology classes, read in `Hom(H₂(X_φ; ℤ), ℝ)`. By
 `TauCeti.SmoothMappingTorus.`
-`fiberPeriodHom_singularHomologyMap_fiberInclusion_intFundamentalClass_eq_neg_integralTopForm`,
-`L = -∫_M σ`: periods on the integral fundamental class of an oriented surface are minus
-integrals. For a class `v` pairing to `-1` with `ι_*[M]_ℤ`, that is to one with the opposite
-fibre class `-ι_*[M]_ℤ`, on which `σ` has period `∫_M σ`, this reads `[Ω] = t + (∫_M σ) v`
+`fiberPeriodHom_singularHomologyMap_fiberInclusion_intFundamentalClass_eq_integralTopForm`,
+`L = ∫_M σ`, so this reads `[Ω] = t + (∫_M σ) v`
 (`TauCeti.SmoothMappingTorus.`
-`closedFormHomologyPeriod_suspensionClosedForm_of_singularKronecker_eq_neg_one`).
+`closedFormHomologyPeriod_suspensionClosedForm_of_singularKronecker_eq_one`).
 
-**Signs.** The two normalizations of `v` are not interchangeable. For `v` pairing to one with
-`ι_*[M]_ℤ`, the canonical class is `κ = (2g - 2) pr₂^* v` modulo torsion
-(`TauCeti.SmoothMappingTorus.isOfFinAddOrder_suspensionCanonicalClass_sub_smul`), but
-`L = -∫_M σ` is negative for an area form `σ`. For `v` pairing to `-1`, the coefficient `∫_M σ` is
-positive, but then `κ = -(2g - 2) pr₂^* v` modulo torsion. So with these sign conventions no single
-`v` gives both `κ = (2g - 2) v` and a positive coefficient, as the chamber computations of
-`TauCeti.Geometry.Symplectic.Manifold.Suspension.Chamber` assume together.
+**Signs.** For the same `v`, pairing to one with `ι_*[M]_ℤ`, the canonical class is
+`κ = (2g - 2) pr₂^* v` modulo torsion
+(`TauCeti.SmoothMappingTorus.isOfFinAddOrder_suspensionCanonicalClass_sub_smul`), and the
+coefficient `∫_M σ` is positive for an area form `σ`. So one class `v` gives both normalizations
+that the chamber computations of `TauCeti.Geometry.Symplectic.Manifold.Suspension.Chamber` assume
+together.
 
 ## Main definitions
 
@@ -82,8 +79,8 @@ positive, but then `κ = -(2g - 2) pr₂^* v` modulo torsion. So with these sign
 * `TauCeti.SmoothMappingTorus.closedFormHomologyPeriod_suspensionClosedForm`: the periods of `Ω` are
   those of `t + L pr₂^* v`.
 * `TauCeti.SmoothMappingTorus.`
-  `closedFormHomologyPeriod_suspensionClosedForm_of_singularKronecker_eq_neg_one`: for `v` pairing
-  to `-1` with `ι_*[M]_ℤ`, the periods of `Ω` are those of `t + (∫_M σ) pr₂^* v`.
+  `closedFormHomologyPeriod_suspensionClosedForm_of_singularKronecker_eq_one`: for `v` pairing
+  to one with `ι_*[M]_ℤ`, the periods of `Ω` are those of `t + (∫_M σ) pr₂^* v`.
 
 ## References
 
@@ -354,16 +351,16 @@ include hφ hdet in
 /-- **The cohomology class of the suspension form is `t + (∫_M σ) v`.** Let `φ` be an
 orientation-preserving diffeomorphism of a closed connected oriented surface `M` with
 `det (1 - φ_*) ≠ 0` on `H₁(M; ℤ)` and let `σ` be a closed `φ`-invariant two-form on `M`. For a
-class `v ∈ H²(Y_φ; ℤ)` pairing to `-1` with `ι_*[M]_ℤ`, that is to one with the opposite fibre
-class `-ι_*[M]_ℤ`, on which the fiber form has period `∫_M σ`, the period of the suspension form
-`Ω = ds ∧ dt + ω_v` on every class `y ∈ H₂((ℝ / ℤ) × Y_φ; ℤ)` is
+class `v ∈ H²(Y_φ; ℤ)` pairing to one with the fibre class `ι_*[M]_ℤ`, on which the fiber form has
+period `∫_M σ`, the period of the suspension form `Ω = ds ∧ dt + ω_v` on every class
+`y ∈ H₂((ℝ / ℤ) × Y_φ; ℤ)` is
 `⟨t, y⟩ + (∫_M σ) ⟨pr₂^* v, y⟩`, for `t = [ds] ⌣ [dt]`. -/
-theorem closedFormHomologyPeriod_suspensionClosedForm_of_singularKronecker_eq_neg_one
+theorem closedFormHomologyPeriod_suspensionClosedForm_of_singularKronecker_eq_one
     {v : (TopCat.of (SmoothMappingTorus φ)).singularCohomology (𝟙_ (ModuleCat.{0} ℤ)) ℤ
       (𝟙_ (ModuleCat.{0} ℤ)) 2}
     (hv : (TopCat.of (SmoothMappingTorus φ)).singularKronecker ℤ 2 v
       (ContinuousMap.singularHomologyMap ℤ 2 (fiberInclusion φ)
-        ((o.toHomologicalOrientation hX).intFundamentalClass hX)) = -1)
+        ((o.toHomologicalOrientation hX).intFundamentalClass hX)) = 1)
     (y : ((singularChains ℤ).obj (TopCat.of (UnitAddCircle × SmoothMappingTorus φ))).homology 2) :
     closedFormHomologyPeriod (suspensionClosedForm hσ hσc) y =
       (TopCat.of UnitAddCircle ⊗ TopCat.of (SmoothMappingTorus φ)).singularKronecker ℤ 2
@@ -371,12 +368,8 @@ theorem closedFormHomologyPeriod_suspensionClosedForm_of_singularKronecker_eq_ne
         integralTopForm o σ *
           (TopCat.of UnitAddCircle ⊗ TopCat.of (SmoothMappingTorus φ)).singularKronecker ℤ 2
             (TopCat.singularCohomologyMap (CartesianMonoidalCategory.snd _ _) 2 v) y := by
-  have h := closedFormHomologyPeriod_verticalForm_mul_singularKronecker hφ hX hdet hσ hσc v y
-  rw [hv,
-    fiberPeriodHom_singularHomologyMap_fiberInclusion_intFundamentalClass_eq_neg_integralTopForm,
-    Int.cast_neg, Int.cast_one, mul_neg_one, neg_mul, neg_inj] at h
-  rw [suspensionClosedForm_eq_add, closedFormHomologyPeriod_add, add_apply,
-    closedFormHomologyPeriod_wedgeTimeForm, h]
+  rw [closedFormHomologyPeriod_suspensionClosedForm hφ hX hdet hσ hσc hv,
+    fiberPeriodHom_singularHomologyMap_fiberInclusion_intFundamentalClass_eq_integralTopForm]
 
 end Surface
 
