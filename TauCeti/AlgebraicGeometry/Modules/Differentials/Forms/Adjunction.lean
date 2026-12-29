@@ -101,8 +101,8 @@ def pullbackAmbientDeterminantIso :
       rw [pullbackFixedRank_obj, FiniteLocallyFreeSheaf.pullback_obj_obj,
         FiniteLocallyFreeSheaf.relativeDifferentials_obj])))
 
-/-- `pullbackAmbientDeterminantIso` is the comparison `pullbackDetIsoDeterminant` of `i^* det E` with
-`⋀ⁿ (i^* E)`, for `E = Ω_{P/R}`. -/
+/-- `pullbackAmbientDeterminantIso` is the comparison `pullbackDetIsoDeterminant` of `i^* det E`
+with `⋀ⁿ (i^* E)`, for `E = Ω_{P/R}`. -/
 theorem pullbackAmbientDeterminantIso_def :
     i.pullbackAmbientDeterminantIso R n =
       (ObjectProperty.ι _).mapIso (pullbackDetIsoDeterminant i
