@@ -172,12 +172,14 @@ theorem exists_apply_eq_pow_mul_of_kummerField_map_eq_top [Algebra F E] [IsScala
 `n`**, for `m ∣ n`. Let `L` contain the `n`-th roots of unity and let `E = L(Δ^{1/n})` for a
 subgroup `Δ` of `Fˣ`. If `v ∈ L` is an `m`-th power in `E`, every automorphism `σ` of `L/F` changes
 `v` by the `m`-th power of a nonzero element of `L`. -/
-theorem exists_apply_eq_pow_mul_of_dvd_of_kummerField_map_eq_top [Algebra F E]
-    [IsScalarTower F L E] {m : ℕ} (h : m ∣ n) {Δ : Subgroup Fˣ}
+theorem exists_apply_eq_pow_mul_of_dvd_of_kummerField_map_eq_top {m : ℕ} (h : m ∣ n)
+    {Δ : Subgroup Fˣ}
     (htop : kummerField E n (Δ.map (Units.map (algebraMap F L : F →* L))) = ⊤) {v : L} {x : E}
     (hx : x ^ m = algebraMap L E v) (σ : L ≃ₐ[F] L) : ∃ c : L, c ≠ 0 ∧ σ v = c ^ m * v := by
   rcases eq_or_ne v 0 with rfl | hv
   · exact ⟨1, one_ne_zero, by simp⟩
+  let := ((algebraMap L E).comp (algebraMap F L)).toAlgebra
+  have : IsScalarTower F L E := .of_algebraMap_eq' rfl
   obtain ⟨k, rfl⟩ := h
   obtain ⟨c, hc0, hc⟩ := exists_apply_eq_pow_mul_of_kummerField_map_eq_top htop
     (v := v ^ k) (x := x) (by rw [pow_mul, hx, map_pow]) σ

@@ -76,6 +76,7 @@ section Reduction
 
 variable {m : ℕ} {Δ : Subgroup Fˣ}
 
+omit [Algebra F E] [IsScalarTower F L E] in
 /-- **The classes that become trivial in a Kummer extension are invariant.** Let `L` contain the
 `n`-th roots of unity, let `E = L(Δ^{1/n})` for a subgroup `Δ` of `Fˣ`, and let `m ∣ n`. Then
 `Gal(L/F)` acts trivially on the kernel of `Lˣ ⧸ (Lˣ)ᵐ → Eˣ ⧸ (Eˣ)ᵐ`. -/
@@ -95,6 +96,7 @@ theorem powerClassRepresentation_apply_eq_self_of_powerClassMap_eq_zero
   have hσu : Units.map (σ : L →* L) u = Units.mk0 c hc0 ^ m * u := Units.ext (by simpa using hc)
   simp [hσu]
 
+omit [Algebra F E] [IsScalarTower F L E] in
 /-- **Classes in the inverse cyclotomic eigenspace are determined in a Kummer extension.** Let `L/F`
 be a Galois extension containing the `n`-th roots of unity, let `E = L(Δ^{1/n})` for a subgroup `Δ`
 of `Fˣ`, and let `m ∣ n` be such that `1` is the only `m`-th root of unity in `F`. Two classes in
