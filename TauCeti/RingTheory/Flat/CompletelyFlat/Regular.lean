@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.Flat.CompletelyFlat
 import Mathlib.RingTheory.Regular.Category
 import TauCeti.Algebra.Category.ModuleCat.Quotient
 import TauCeti.Algebra.Module.Torsion.Ideal.Power
+import TauCeti.LinearAlgebra.TensorProduct.Torsion
 import TauCeti.RingTheory.Flat.CompletelyFlat.Torsion
 
 /-!
@@ -49,7 +50,7 @@ flatness reflects it. There the hypothesis `Tor₁^A(A ⧸ I, B) = 0` of the con
 
 ## References
 
-* B. Bhatt and J. Lurie, *Absolute prismatic cohomology*, arXiv:2201.06120, Remark 2.1.8.
+* B. Bhatt and J. Lurie, *Absolute prismatic cohomology*, arXiv:2201.06120, Remark 2.4.4.
 -/
 
 public section
@@ -100,13 +101,12 @@ theorem IsCompletelyFaithfullyFlatModule.isSMulRegular_of_tensorProduct {a : A}
   have hinj : Function.Injective (K.subtype.rTensor M) :=
     K.shortExact_quotientShortComplex.rTensor_injective_of_isZero_Tor_one M
       (hTorT.of_iso (((Tor (ModuleCat.{u} A) 1).mapIso e.toModuleIso).app M))
-  -- Its image is killed by `a`, so it vanishes, and `K ⊗ M = 0`.
-  have hzero : K.subtype.rTensor M = 0 := by
-    refine TensorProduct.ext' fun k m ↦ ha ?_
-    simp only [LinearMap.rTensor_tmul, Submodule.subtype_apply, LinearMap.zero_apply, smul_zero]
-    rw [TensorProduct.smul_tmul', Submodule.smul_coe_torsionBy, TensorProduct.zero_tmul]
+  -- So `a` is a nonzerodivisor on `K ⊗ M`, which it kills, and `K ⊗ M = 0`.
+  have hK : IsSMulRegular (K ⊗[A] M) a := ha.of_injective _ hinj
+  have hKa : Module.IsTorsionBy A (K ⊗[A] M) a :=
+    TauCeti.isTorsionBy_tensorProduct_left (Submodule.torsionBy_isTorsionBy a)
   have : Subsingleton (K ⊗[A] M) :=
-    ⟨fun x y ↦ hinj (by simp only [hzero, LinearMap.zero_apply])⟩
+    ⟨fun x y ↦ hK ((hKa (x := x)).trans (hKa (x := y)).symm)⟩
   -- `K` is killed by `(a) + I`, so complete faithful flatness gives `K = 0`.
   have := h.subsingleton_of_tensorProduct (hN.torsionBy a)
   exact (isSMulRegular_iff_torsionBy_eq_bot N a).2 (Submodule.eq_bot_of_subsingleton (p := K))

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.Prismatic.Flat.Basic
 import Mathlib.RingTheory.Regular.IsSMulRegular
+import Mathlib.RingTheory.TensorProduct.Quotient
 import TauCeti.Algebra.Category.ModuleCat.Monoidal.Tor.Invertible
 import TauCeti.Algebra.Module.Torsion.QuotientLinearMap
 import TauCeti.RingTheory.Flat.CompletelyFlat.Regular
@@ -16,7 +17,7 @@ import TauCeti.RingTheory.Flat.CompletelyFlat.Regular
 
 A prism `(A, I)` is transversal when `A ⧸ I` has no `p`-torsion (`TauCeti.Prism.IsTransversal`).
 This file shows that flat maps of prisms `(A, I) → (B, J)` preserve transversality and that
-faithfully flat ones reflect it (Bhatt and Lurie, Remark 2.1.8, for the oriented case).
+faithfully flat ones reflect it (Bhatt and Lurie, Remark 2.4.4).
 
 Since `J = I B`, we have `B ⧸ J = A ⧸ I ⊗[A] B`. A flat map of prisms makes `B` a
 `(p, I)`-completely flat `A`-module, and a faithfully flat one makes it `(p, I)`-completely
@@ -38,7 +39,7 @@ faithful flatness reflects them when `Tor₁^A(N, B) = 0`
 ## References
 
 * B. Bhatt and J. Lurie, *Absolute prismatic cohomology*, arXiv:2201.06120, Definition 2.1.3 and
-  Remark 2.1.8.
+  Remark 2.4.4.
 -/
 
 public section
@@ -58,16 +59,13 @@ private lemma isTransversal_iff_isSMulRegular_tensorProduct (f : Hom P Q) :
     letI := f.toRingHom.toAlgebra
     Q.IsTransversal ↔ IsSMulRegular ((A ⧸ P.ideal) ⊗[A] (ModuleCat.of A B)) (p : A) := by
   let := f.toRingHom.toAlgebra
-  have h : P.ideal • (⊤ : Submodule A B) = Q.ideal.restrictScalars A := by
-    rw [Ideal.smul_top_eq_map, RingHom.algebraMap_toAlgebra, f.map_ideal_eq]
-  rw [LinearEquiv.isSMulRegular_congr (quotTensorEquivQuotSMul (ModuleCat.of A B) P.ideal),
-    LinearEquiv.isSMulRegular_congr (Submodule.quotEquivOfEq _ _ h),
-    LinearEquiv.isSMulRegular_congr (Submodule.Quotient.restrictScalarsEquiv A Q.ideal),
-    ← isSMulRegular_algebraMap_iff B, map_natCast]
+  let e := (Algebra.TensorProduct.quotIdealMapEquivQuotTensor B P.ideal).restrictScalars A
+  rw [← LinearEquiv.isSMulRegular_congr e.toLinearEquiv, ← isSMulRegular_algebraMap_iff B,
+    map_natCast, RingHom.algebraMap_toAlgebra, f.map_ideal_eq]
   exact Q.isTransversal_iff_isSMulRegular
 
-/-- **Flat maps of prisms preserve transversality** (Bhatt and Lurie, Remark 2.1.8, in the oriented
-case). If `(A, I) → (B, J)` is a flat map of prisms and `A ⧸ I` has no `p`-torsion, then neither has
+/-- **Flat maps of prisms preserve transversality** (Bhatt and Lurie, Remark 2.4.4). If
+`(A, I) → (B, J)` is a flat map of prisms and `A ⧸ I` has no `p`-torsion, then neither has
 `B ⧸ J`. -/
 theorem Hom.IsFlat.isTransversal {f : Hom P Q} (hf : f.IsFlat) (hP : P.IsTransversal) :
     Q.IsTransversal := by
@@ -77,9 +75,9 @@ theorem Hom.IsFlat.isTransversal {f : Hom P Q} (hf : f.IsFlat) (hP : P.IsTransve
       (P.ideal.isTorsionBySet_of_isScalarTower (A ⧸ P.ideal))
       (P.isTransversal_iff_isSMulRegular.1 hP)
 
-/-- **Faithfully flat maps of prisms reflect transversality** (Bhatt and Lurie, Remark 2.1.8, in the
-oriented case). If `(A, I) → (B, J)` is a faithfully flat map of prisms, then `A ⧸ I` has no
-`p`-torsion exactly when `B ⧸ J` has none. -/
+/-- **Faithfully flat maps of prisms reflect transversality** (Bhatt and Lurie, Remark 2.4.4).
+If `(A, I) → (B, J)` is a faithfully flat map of prisms, then `A ⧸ I` has no `p`-torsion exactly
+when `B ⧸ J` has none. -/
 theorem Hom.IsFaithfullyFlat.isTransversal_iff {f : Hom P Q} (hf : f.IsFaithfullyFlat) :
     P.IsTransversal ↔ Q.IsTransversal := by
   refine ⟨hf.isFlat.isTransversal, fun hQ ↦ ?_⟩
