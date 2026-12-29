@@ -147,18 +147,13 @@ private theorem riemannianEDist_negGradientFlow_le {b c θ : ℝ} (hc : 0 < c) (
       ENNReal.ofReal ((f x - b) ^ (1 - θ) / (c * (1 - θ))) := by
   have hsub : Icc 0 T ⊆ maximalIntegralCurveInterval (-mgradient I f) x := by
     simp [hcomp.maximalIntegralCurveInterval_eq_univ x]
-  have hbt : ∀ t ∈ Icc 0 T, b ≤ f (negGradientFlow hf hcomp t x) := fun t ht ↦
-    hb.trans (antitone_negGradientFlow hf hcomp x ht.2)
-  simp only [negGradientFlow_apply] at hloj hb hbt ⊢
+  simp only [negGradientFlow_apply] at hloj hb ⊢
   rw [Manifold.riemannianEDist_comm]
   refine (Manifold.riemannianEDist_le_pathELength
     (((contMDiffOn_maximalIntegralCurve_neg_mgradient hf).of_le one_le_two).mono hsub)
     maximalIntegralCurve_zero rfl hT).trans ?_
   have hlen := hf.pathELength_maximalIntegralCurve_neg_mgradient_le_rpow hθ hc hsub
-    (fun _ ↦ hb) fun t ht ↦ by
-      have hle := hbt t (Ico_subset_Icc_self ht)
-      rw [abs_of_nonneg (sub_nonneg.mpr hle)]
-      exact hloj t (Ico_subset_Icc_self ht) hle
+    (fun _ ↦ hb) fun t ht ↦ hloj t (Ico_subset_Icc_self ht)
   simpa only [maximalIntegralCurve_zero] using hlen
 
 variable {b c θ : ℝ} (hc : 0 < c) (hθ : θ < 1)

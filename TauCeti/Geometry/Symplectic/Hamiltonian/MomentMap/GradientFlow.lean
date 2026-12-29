@@ -51,7 +51,8 @@ the local inequalities.
 
 Now let `M` be compact and the metric `C¹`. The maximal integral curve `γ` of `-grad f` through
 any point is defined for all positive time and stays in the compact manifold `M`, and since the
-Łojasiewicz inequality holds near every critical point, `γ` converges to a single critical point
+Łojasiewicz inequality holds near every critical point `p` (it suffices where `f ≥ f p`),
+`γ` converges to a single critical point
 (`TauCeti.SmoothTwoForm.IsMomentMap.exists_tendsto_maximalIntegralCurve_neg_mgradient`), by
 Łojasiewicz's convergence theorem
 (`TauCeti.exists_tendsto_maximalIntegralCurve_neg_mgradient_of_lojasiewicz`). The critical
@@ -227,7 +228,10 @@ theorem exists_tendsto_maximalIntegralCurve_neg_mgradient (x : M) :
     IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I') (n := 1)
   obtain ⟨p, hp, hconv⟩ := exists_tendsto_maximalIntegralCurve_neg_mgradient_of_lojasiewicz
     (h.contMDiff_two_norm_apply_sq T) isCompact_univ (mapsTo_univ _ _)
-    fun y _ ↦ ⟨3 / 4, by norm_num, h.exists_mul_abs_sub_rpow_le_norm_mgradient hσ hG T y⟩
+    fun y _ ↦ by
+      obtain ⟨c, hc, hU⟩ := h.exists_mul_abs_sub_rpow_le_norm_mgradient hσ hG T y
+      exact ⟨3 / 4, by norm_num, c, hc, hU.mono fun z hz hle ↦ by
+        rwa [abs_of_nonneg (sub_nonneg.mpr hle)] at hz⟩
   exact ⟨p, hp.1, hconv⟩
 
 variable {C : Set M} {b : ℝ} (hC : IsCompact C) (hCb : ∀ p ∈ C, ‖T (μ p)‖ ^ 2 = b)
@@ -260,9 +264,11 @@ theorem exists_forall_eventually_pathELength_le_and_riemannianEDist_le :
   obtain ⟨c, hc, hloj⟩ := h.exists_mul_abs_sub_rpow_le_norm_mgradient_nhdsSet hσ hG T hC hCb
   refine ⟨c, hc, fun x p hp hcl ↦ ?_⟩
   have hfp : f p = b := hCb p hp
-  have hlojp : ∀ᶠ y in 𝓝 p, c * |f y - f p| ^ (3 / 4 : ℝ) ≤ ‖mgradient I' f y‖ := by
+  have hlojp : ∀ᶠ y in 𝓝 p, f p ≤ f y → c * (f y - f p) ^ (3 / 4 : ℝ) ≤
+      ‖mgradient I' f y‖ := by
     rw [hfp]
-    exact nhds_le_nhdsSet hp hloj
+    filter_upwards [nhds_le_nhdsSet hp hloj] with y hy hle
+    rwa [abs_of_nonneg (sub_nonneg.mpr hle)] at hy
   -- Łojasiewicz's bound `(f (γ t) - b) ^ (1 - 3 / 4) / (c * (1 - 3 / 4))` is the stated one.
   have hbound (e : ℝ) : e ^ (1 - 3 / 4 : ℝ) / (c * (1 - 3 / 4)) = 4 * e ^ (1 / 4 : ℝ) / c := by
     rw [show (1 - 3 / 4 : ℝ) = 1 / 4 by norm_num]

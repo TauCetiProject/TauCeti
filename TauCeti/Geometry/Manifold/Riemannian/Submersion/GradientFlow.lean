@@ -40,6 +40,11 @@ used to compare Morse–Bott and Morse homology of fibre bundles.
   that `M` is boundaryless. All other results allow boundaries on both sides, and the base may
   always have boundary.
 
+The local gradient inequalities at a base limit or cluster point `x` are one-sided. In forward
+time put `e y = g y - g x`. In backward time put `e y = g x - g y`, the energy difference for
+the reversed potential `-g`. In either direction the inequalities are needed only near `x` at
+image points `y` where `e y ≥ 0`.
+
 ## Main results
 
 * **Projection.** If `g` is differentiable along the projected curve, `f` maps an integral curve
@@ -65,28 +70,28 @@ used to compare Morse–Bott and Morse homology of fibre bundles.
   The correspondence sends `γ` to `(f ∘ γ, γ 0)`. The lift of `(c, z)` is the maximal trajectory
   of `V` through `z`.
 * **Convergence of trapped lifts.** Suppose `M` is boundaryless, `g` is `C²` at each image point
-  and the base trajectory has a cluster point `x` in forward or backward time. Assume a
-  Łojasiewicz inequality
-  `c * |g y - g x| ^ θ ≤ ‖grad g y‖` near `x` within the image, with `c > 0` and `θ < 1`. A lift
+  and the base trajectory has a cluster point `x` in forward or backward time. Assume the
+  one-sided Łojasiewicz inequality `c * (e y) ^ θ ≤ ‖grad g y‖` with `c > 0` and `θ < 1`. A lift
   trapped in a compact set in that time direction converges to a point of the fibre over `x`
   (`TauCeti.IsRiemannianSubmersion.exists_tendsto_maximalIntegralCurve_neg_mgradient_comp`,
   `TauCeti.IsRiemannianSubmersion.exists_tendsto_atBot_maximalIntegralCurve_neg_mgradient_comp`).
   Compactness gives a cluster point of the lift over `x`. The gradient norms agree, so the
   inequality pulls back.
-* **Exponential decay.** In the trapped setting, if `λ * |g y - g x| ≤ ‖grad g y‖²` near `x`
-  within the image for some `λ > 0`, as at a nondegenerate critical point, the Riemannian
-  distance to the limit has an exponential upper bound for all sufficiently large positive
-  times in the forward case and all sufficiently negative times in the backward case
+* **Exponential decay.** In the trapped setting, if the one-sided square-gradient inequality
+  `λ * e y ≤ ‖grad g y‖²` holds for some `λ > 0`, the Riemannian distance to the limit has an
+  exponential upper bound for all sufficiently large positive times in the forward case and
+  all sufficiently negative times in the backward case. This applies in particular at a
+  nondegenerate critical point
   (`TauCeti.IsRiemannianSubmersion.` +
   `exists_tendsto_and_riemannianEDist_le_mul_exp_maximalIntegralCurve_neg_mgradient_comp`,
   `TauCeti.IsRiemannianSubmersion.` +
   `exists_tendsto_atBot_and_riemannianEDist_le_mul_exp_maximalIntegralCurve_neg_mgradient_comp`).
 * **Tail length.** Suppose the base trajectory converges to `x`. For all sufficiently large
   times in the lifted domain, assume `g` is `C²` along projections of solution segments from
-  zero to that time. Assume lower semicontinuity and a local Łojasiewicz inequality with
-  `c > 0` and `θ < 1` at `x` within the image. These give a bound on the length after `t` for
-  all sufficiently large `t`. If the lift misses a nonnegative time, this length eventually
-  vanishes. Neither manifold needs to be compact
+  zero to that time. Assume lower semicontinuity at `x` within the image and the forward
+  one-sided inequality there with `c > 0` and `θ < 1`. These bound the length after `t` for all
+  sufficiently large `t`. If the lift misses a nonnegative time, this length eventually vanishes.
+  Neither manifold needs to be compact
   (`TauCeti.IsRiemannianSubmersion.` +
   `eventually_pathELength_maximalIntegralCurve_neg_mgradient_comp_le_rpow`). For `θ = 1 / 2`
   the length after `t` is at most a constant times the square root of the positive part of
@@ -94,7 +99,7 @@ used to compare Morse–Bott and Morse homology of fibre bundles.
   (`TauCeti.IsRiemannianSubmersion.` +
   `exists_pathELength_le_mul_sqrt_maximalIntegralCurve_neg_mgradient_comp`).
 * **Stable and unstable sets.** Suppose `M` is boundaryless, `g` is `C²` at each image point
-  and a local Łojasiewicz inequality with `c > 0` and `θ < 1` holds at `x` within the image.
+  and the one-sided inequality with `c > 0` and `θ < 1` holds at `x` in the chosen direction.
   For points over `x`, assume that eventually in the chosen time direction, existence on
   the base implies existence of the lift. Assume each lift over a trajectory converging to
   `x` has a compact trap in that direction. The points whose trajectories converge into the
@@ -472,14 +477,15 @@ include h hseg hx
 /-- **Łojasiewicz's tail-length bound for a lifted trajectory.** Suppose the trajectory `c`
 through `f z` converges to `x`. For all large times in the lifted domain, assume `g` is `C²`
 along projected solution segments from zero to that time. This need not hold at an unattained
-limit. Lower semicontinuity at `x` and the gradient inequality with `θ < 1` and `c₀ > 0` are
-only required within the image of `f`. For all sufficiently large `t` the length to any later
-time is at most the positive part of `(g (c t) - g x) ^ (1 - θ) / (c₀ * (1 - θ))`. If the
+limit. Assume lower semicontinuity at `x` within the image of `f`. Near `x` within the image
+require `c₀ * (g y - g x) ^ θ ≤ ‖grad g y‖` only where `g y ≥ g x`, with `θ < 1` and `c₀ > 0`.
+For all sufficiently large `t` the length to any later time is at most the positive part of
+`(g (c t) - g x) ^ (1 - θ) / (c₀ * (1 - θ))`. If the
 lift exists for all forward time, the excess is eventually nonnegative. Otherwise the length
 eventually vanishes regardless of the sign of the excess. -/
 theorem eventually_pathELength_maximalIntegralCurve_neg_mgradient_comp_le_rpow
     {θ c₀ : ℝ} (hθ : θ < 1) (hc₀ : 0 < c₀)
-    (hloj : ∀ᶠ y in 𝓝[range f] x, c₀ * |g y - g x| ^ θ ≤ ‖mgradient J g y‖)
+    (hloj : ∀ᶠ y in 𝓝[range f] x, g x ≤ g y → c₀ * (g y - g x) ^ θ ≤ ‖mgradient J g y‖)
     (hconv : Tendsto (maximalIntegralCurve (-mgradient J g) (f z)) atTop (𝓝 x)) :
     ∀ᶠ t in atTop, ∀ s,
       Manifold.pathELength I (maximalIntegralCurve (-mgradient I (g ∘ f)) z) t s ≤
@@ -525,12 +531,14 @@ theorem eventually_pathELength_maximalIntegralCurve_neg_mgradient_comp_le_rpow
 
 /-- **Square-root tail length.** Assume the base trajectory `c` converges to `x` and `g` is `C²`
 along projected solution segments from zero to all large times in the lifted domain. Under
-lower semicontinuity and the square-gradient inequality at `x` within the image, there is a
-constant `K > 0` such that for all sufficiently large `t` the length of the lift from `t` to
-any later time is at most `K * sqrt (g (c t) - g x)`. Here `Real.sqrt` is zero on negative
-inputs. If the lift misses a nonnegative time, its tail length eventually vanishes. -/
+lower semicontinuity at `x` within the image and the local square-gradient inequality there
+where `g y ≥ g x`, there is a constant `K > 0` such that for all sufficiently large `t` the
+length of the lift from `t` to any later time is at most `K * sqrt (g (c t) - g x)`. Here
+`Real.sqrt` is zero on negative inputs. If the lift misses a nonnegative time, its tail length
+eventually vanishes. -/
 theorem exists_pathELength_le_mul_sqrt_maximalIntegralCurve_neg_mgradient_comp
-    (hloj : ∃ lam > 0, ∀ᶠ y in 𝓝[range f] x, lam * |g y - g x| ≤ ‖mgradient J g y‖ ^ 2)
+    (hloj : ∃ lam > 0,
+      ∀ᶠ y in 𝓝[range f] x, g x ≤ g y → lam * (g y - g x) ≤ ‖mgradient J g y‖ ^ 2)
     (hconv : Tendsto (maximalIntegralCurve (-mgradient J g) (f z)) atTop (𝓝 x)) :
     ∃ K > 0, ∀ᶠ t in atTop, ∀ s,
       Manifold.pathELength I (maximalIntegralCurve (-mgradient I (g ∘ f)) z) t s ≤
@@ -539,7 +547,7 @@ theorem exists_pathELength_le_mul_sqrt_maximalIntegralCurve_neg_mgradient_comp
   refine ⟨(√lam * (1 / 2))⁻¹, by positivity, ?_⟩
   have hlen := h.eventually_pathELength_maximalIntegralCurve_neg_mgradient_comp_le_rpow hseg hx
     (by norm_num : (1 / 2 : ℝ) < 1) (Real.sqrt_pos.2 hlam)
-    (hU.mono fun y hy ↦ sqrt_mul_rpow_le_of_mul_le_sq hlam.le (norm_nonneg _) hy) hconv
+    (hU.mono fun y hy hle ↦ sqrt_mul_rpow_le_of_mul_le_sq hlam.le (norm_nonneg _) (hy hle)) hconv
   filter_upwards [hlen] with t ht s
   refine (ht s).trans_eq ?_
   rw [show (1 : ℝ) - 1 / 2 = 1 / 2 by norm_num, ← Real.sqrt_eq_rpow, div_eq_inv_mul]
@@ -569,11 +577,11 @@ include hcl hK hmem
 
 /-- **Convergence of a trapped lift.** Suppose `M` is boundaryless and `g` is `C²` at each image
 point. Let `x` be a cluster point of the forward base trajectory where a Łojasiewicz gradient
-inequality with exponent below one holds locally within the image.
+inequality with exponent below one holds locally at image points `y` with `g y ≥ g x`.
 If the forward lift stays in a compact set `K`, it converges to a point of `K` over `x`. -/
 theorem exists_tendsto_maximalIntegralCurve_neg_mgradient_comp
     (hloj : ∃ θ < (1 : ℝ), ∃ c > 0,
-      ∀ᶠ y in 𝓝[range f] x, c * |g y - g x| ^ θ ≤ ‖mgradient J g y‖) :
+      ∀ᶠ y in 𝓝[range f] x, g x ≤ g y → c * (g y - g x) ^ θ ≤ ‖mgradient J g y‖) :
     ∃ z' ∈ K, f z' = x ∧
       Tendsto (maximalIntegralCurve (-mgradient I (g ∘ f)) z) atTop (𝓝 z') := by
   have : IsManifold I 1 M := IsManifold.of_le one_le_two
@@ -590,17 +598,20 @@ theorem exists_tendsto_maximalIntegralCurve_neg_mgradient_comp
   refine ⟨p, hpK, hfp, tendsto_maximalIntegralCurve_neg_mgradient_of_mapClusterPt hgf hp ?_⟩
   obtain ⟨θ, hθ, c, hc, hU⟩ := hloj
   refine ⟨θ, hθ, c, hc, ?_⟩
-  refine h.eventually_norm_mgradient_comp (P := fun e v ↦ c * |e| ^ θ ≤ v)
-    (.of_forall fun y ↦ (hg y).mdifferentiableAt two_ne_zero) ?_
-  rwa [hfp]
+  simpa only [sub_nonneg] using h.eventually_norm_mgradient_comp
+    (p := p) (P := fun e v ↦ 0 ≤ e → c * e ^ θ ≤ v)
+    (.of_forall fun y ↦ (hg y).mdifferentiableAt two_ne_zero)
+    (by simpa only [sub_nonneg, hfp] using hU)
 
 /-- **Exponential convergence of a trapped lift.** Suppose `M` is boundaryless and `g` is `C²` at
-each image point. Under the square-gradient inequality within the image near a forward base
-cluster point, a forward lift trapped in compact `K` converges to a point of the fibre in `K`.
+each image point. Assume the square-gradient inequality near a forward base cluster point `x`
+at image points `y` with `g y ≥ g x`. A forward lift trapped in compact `K` converges to a point
+of the fibre in `K`.
 Its distance to this limit is at most `C * exp (-μ * t)` for some `μ, C > 0` and all
 sufficiently large `t`. -/
 theorem exists_tendsto_and_riemannianEDist_le_mul_exp_maximalIntegralCurve_neg_mgradient_comp
-    (hloj : ∃ lam > 0, ∀ᶠ y in 𝓝[range f] x, lam * |g y - g x| ≤ ‖mgradient J g y‖ ^ 2) :
+    (hloj : ∃ lam > 0,
+      ∀ᶠ y in 𝓝[range f] x, g x ≤ g y → lam * (g y - g x) ≤ ‖mgradient J g y‖ ^ 2) :
     ∃ z' ∈ K, f z' = x ∧
       Tendsto (maximalIntegralCurve (-mgradient I (g ∘ f)) z) atTop (𝓝 z') ∧
       ∃ μ > 0, ∃ C > 0, ∀ᶠ t in atTop,
@@ -611,14 +622,15 @@ theorem exists_tendsto_and_riemannianEDist_le_mul_exp_maximalIntegralCurve_neg_m
   obtain ⟨lam, hlam, hU⟩ := hloj
   obtain ⟨p, hpK, hfp, hp⟩ := h.exists_tendsto_maximalIntegralCurve_neg_mgradient_comp
     hg hcl hK hmem ⟨1 / 2, by norm_num, √lam, Real.sqrt_pos.2 hlam,
-      hU.mono fun y hy ↦ sqrt_mul_rpow_le_of_mul_le_sq hlam.le (norm_nonneg _) hy⟩
+      hU.mono fun y hy hle ↦ sqrt_mul_rpow_le_of_mul_le_sq hlam.le (norm_nonneg _) (hy hle)⟩
   have hgf := h.contMDiff_comp hg
   refine ⟨p, hpK, hfp, hp,
     exists_riemannianEDist_le_mul_exp_maximalIntegralCurve_neg_mgradient
       ⟨lam, hlam, ?_⟩ hp.mapClusterPt hgf⟩
-  refine h.eventually_norm_mgradient_comp (P := fun e v ↦ lam * |e| ≤ v ^ 2)
-    (.of_forall fun y ↦ (hg y).mdifferentiableAt two_ne_zero) ?_
-  rwa [hfp]
+  simpa only [sub_nonneg] using h.eventually_norm_mgradient_comp
+    (p := p) (P := fun e v ↦ 0 ≤ e → lam * e ≤ v ^ 2)
+    (.of_forall fun y ↦ (hg y).mdifferentiableAt two_ne_zero)
+    (by simpa only [sub_nonneg, hfp] using hU)
 
 end Forward
 
@@ -673,27 +685,28 @@ private theorem reverse_trapped_lift :
     simpa only [neg_neg] using (heq ⟨ht', hIci ht'⟩).symm
 
 /-- **Convergence of a backward lift.** Suppose `M` is boundaryless and `g` is `C²` at each image
-point. If a local Łojasiewicz inequality with exponent below one holds within the image at a
-backward base cluster point, a lift trapped in compact `K` in negative time converges to a
-point of `K` in the corresponding fibre. -/
+point. Suppose a Łojasiewicz inequality with exponent below one holds near a backward base
+cluster point `x` at image points `y` with `g y ≤ g x`, using the difference `g x - g y`. A lift
+trapped in compact `K` in negative time converges to a point of `K` over `x`. -/
 theorem exists_tendsto_atBot_maximalIntegralCurve_neg_mgradient_comp
     (hloj : ∃ θ < (1 : ℝ), ∃ c > 0,
-      ∀ᶠ y in 𝓝[range f] x, c * |g y - g x| ^ θ ≤ ‖mgradient J g y‖) :
+      ∀ᶠ y in 𝓝[range f] x, g y ≤ g x → c * (g x - g y) ^ θ ≤ ‖mgradient J g y‖) :
     ∃ z' ∈ K, f z' = x ∧
       Tendsto (maximalIntegralCurve (-mgradient I (g ∘ f)) z) atBot (𝓝 z') := by
   obtain ⟨hc, hm, heq⟩ := h.reverse_trapped_lift hg hcl hK hmem
   obtain ⟨p, hpK, hfp, hp⟩ := h.exists_tendsto_maximalIntegralCurve_neg_mgradient_comp
     (g := -g) (fun y ↦ (hg y).neg) hc hK hm (by
-      simpa only [Pi.neg_apply, neg_sub_neg, abs_sub_comm, mgradient_neg, norm_neg] using hloj)
+      simpa only [Pi.neg_apply, neg_sub_neg, neg_le_neg_iff, mgradient_neg, norm_neg] using hloj)
   exact ⟨p, hpK, hfp, (hp.comp tendsto_neg_atBot_atTop).congr' heq.symm⟩
 
 /-- **Exponential convergence of a backward lift.** Suppose `M` is boundaryless and `g` is `C²`
-at each image point. Under the square-gradient inequality within the image near a backward base
-cluster point, any lift trapped in compact `K` in negative time approaches a point of `K` in
-the limiting fibre. Its distance to this limit is at most `C * exp (μ * t)` for some `μ, C > 0`
-and all sufficiently negative `t`. -/
+at each image point. Assume `λ * (g x - g y) ≤ ‖grad g y‖²` for some `λ > 0` near a backward
+base cluster point `x` at image points `y` with `g y ≤ g x`. A lift trapped in compact `K` in
+negative time approaches a point of `K` over `x`. Its distance to this limit is at most
+`C * exp (μ * t)` for some `μ, C > 0` and all sufficiently negative `t`. -/
 theorem exists_tendsto_atBot_and_riemannianEDist_le_mul_exp_maximalIntegralCurve_neg_mgradient_comp
-    (hloj : ∃ lam > 0, ∀ᶠ y in 𝓝[range f] x, lam * |g y - g x| ≤ ‖mgradient J g y‖ ^ 2) :
+    (hloj : ∃ lam > 0,
+      ∀ᶠ y in 𝓝[range f] x, g y ≤ g x → lam * (g x - g y) ≤ ‖mgradient J g y‖ ^ 2) :
     ∃ z' ∈ K, f z' = x ∧
       Tendsto (maximalIntegralCurve (-mgradient I (g ∘ f)) z) atBot (𝓝 z') ∧
       ∃ μ > 0, ∃ C > 0, ∀ᶠ t in atBot,
@@ -703,7 +716,7 @@ theorem exists_tendsto_atBot_and_riemannianEDist_le_mul_exp_maximalIntegralCurve
   obtain ⟨p, hpK, hfp, hp, μ, hμ, C, hC, hrate⟩ :=
     h.exists_tendsto_and_riemannianEDist_le_mul_exp_maximalIntegralCurve_neg_mgradient_comp
       (g := -g) (fun y ↦ (hg y).neg) hc hK hm (by
-        simpa only [Pi.neg_apply, neg_sub_neg, abs_sub_comm, mgradient_neg, norm_neg] using hloj)
+        simpa only [Pi.neg_apply, neg_sub_neg, neg_le_neg_iff, mgradient_neg, norm_neg] using hloj)
   refine ⟨p, hpK, hfp, (hp.comp tendsto_neg_atBot_atTop).congr' heq.symm, μ, hμ, C, hC, ?_⟩
   filter_upwards [heq, tendsto_neg_atBot_atTop.eventually hrate] with t ht hbound
   rw [ht]
@@ -713,17 +726,15 @@ end Backward
 
 /-! ### Stable and unstable sets -/
 
-variable (hloj : ∃ θ < (1 : ℝ), ∃ c > 0,
-    ∀ᶠ y in 𝓝[range f] x, c * |g y - g x| ^ θ ≤ ‖mgradient J g y‖)
-include hloj
-
 /-- **The stable set of a fibre.** At points over `x`, require eventual forward existence
 upstairs whenever the base trajectory exists. For each trajectory converging to `x` downstairs,
 assume the forward lift stays in a compact set, which may depend on its starting point.
 If `M` is boundaryless, `g` is `C²` at each image point and a local Łojasiewicz inequality with
-exponent below one holds at `x` within the image, the stable set upstairs is a preimage under
-`f`. -/
+exponent below one holds near `x` at image points `y` with `g y ≥ g x`, the stable set upstairs
+is a preimage under `f`. -/
 theorem setOf_exists_tendsto_maximalIntegralCurve_neg_mgradient_comp
+    (hloj : ∃ θ < (1 : ℝ), ∃ c > 0,
+      ∀ᶠ y in 𝓝[range f] x, g x ≤ g y → c * (g y - g x) ^ θ ≤ ‖mgradient J g y‖)
     (hdom : ∀ z, f z = x → ∀ᶠ t in atTop, t ∈ maximalIntegralCurveInterval (-mgradient J g) x →
       t ∈ maximalIntegralCurveInterval (-mgradient I (g ∘ f)) z)
     (htrap : ∀ z, Tendsto (maximalIntegralCurve (-mgradient J g) (f z)) atTop (𝓝 x) →
@@ -746,9 +757,11 @@ theorem setOf_exists_tendsto_maximalIntegralCurve_neg_mgradient_comp
 upstairs whenever the base trajectory exists. For each trajectory converging to `x` downstairs,
 assume the backward lift stays in a compact set, which may depend on its starting point.
 If `M` is boundaryless, `g` is `C²` at each image point and a local Łojasiewicz inequality with
-exponent below one holds at `x` within the image, the unstable set upstairs is a preimage under
-`f`. -/
+exponent below one holds near `x` at image points `y` with `g y ≤ g x`, the unstable set upstairs
+is a preimage under `f`. -/
 theorem setOf_exists_tendsto_atBot_maximalIntegralCurve_neg_mgradient_comp
+    (hloj : ∃ θ < (1 : ℝ), ∃ c > 0,
+      ∀ᶠ y in 𝓝[range f] x, g y ≤ g x → c * (g x - g y) ^ θ ≤ ‖mgradient J g y‖)
     (hdom : ∀ z, f z = x → ∀ᶠ t in atBot, t ∈ maximalIntegralCurveInterval (-mgradient J g) x →
       t ∈ maximalIntegralCurveInterval (-mgradient I (g ∘ f)) z)
     (htrap : ∀ z, Tendsto (maximalIntegralCurve (-mgradient J g) (f z)) atBot (𝓝 x) →

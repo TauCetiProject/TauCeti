@@ -52,8 +52,12 @@ Assume now that `M` is Hausdorff and `C²`, the metric is `C¹` and `f` is `C²`
 maximal integral curve of `-grad f` through `x` and `p` a cluster point of `γ t` as `t → ∞`.
 **Łojasiewicz's convergence theorem**
 (`TauCeti.tendsto_maximalIntegralCurve_neg_mgradient_of_mapClusterPt`) gives convergence to `p`
-if `c * |f y - f p| ^ θ ≤ ‖grad f y‖` near `p` for some `c > 0` and `θ < 1`. It allows a
-boundary and requires neither criticality of `p` nor assumptions on the other critical points.
+if for some `c > 0` and `θ < 1` the following **one-sided** inequality holds near `p`:
+
+`c * (f y - f p) ^ θ ≤ ‖grad f y‖` whenever `f p ≤ f y`.
+
+The inequality need not hold below the limiting energy. The theorem allows a boundary and
+requires neither criticality of `p` nor assumptions on the other critical points.
 
 There are two cases for the energy excess `e t = f (γ t) - f p`.
 
@@ -78,9 +82,12 @@ Its remaining length tends to zero, so it converges to its cluster point `p`.
 
 ## Exponential decay
 
-Suppose the square-gradient inequality `lam * |f y - f p| ≤ ‖grad f y‖ ^ 2` holds near `p`
-with `lam > 0`. This includes nondegenerate critical points and points of Morse–Bott critical
-submanifolds
+Suppose `lam * (f y - f p) ≤ ‖grad f y‖ ^ 2` holds near `p` whenever `f p ≤ f y`, for some
+`lam > 0`. For example, the Euclidean potential `f(u,v) = u² - v⁴` satisfies this with
+`lam = 4` at the origin since `4 (u² - v⁴) ≤ 4 u² + 16 v⁶`. The two-sided inequality fails
+along `u = 0`, where the ratio of squared gradient norm to absolute energy difference is
+`16 v²` for `v ≠ 0`. Both forms hold at nondegenerate critical points and at points of
+Morse–Bott critical submanifolds
 (`SmoothEmbedding.IsNondegenerateCriticalSubmanifold.exists_mul_abs_sub_le_norm_mgradient_sq`).
 Taking `θ = 1 / 2` and `c = √lam` gives convergence as above. For a trajectory defined for all
 nonnegative times, `e' ≤ -lam * e` once the trajectory stays in that neighbourhood. Grönwall's
@@ -100,9 +107,9 @@ sense of `IsRiemannianManifold` it is the ambient extended distance.
 ## Compact trapping
 
 On a boundaryless manifold, a forward trajectory trapped in a compact set `K` exists for all
-nonnegative times and has a critical cluster point in `K`. If a Łojasiewicz inequality with
-`c > 0` and `θ < 1` holds near each critical point in `K`, with constants allowed to depend on
-the point, the trajectory converges to a critical point in `K`
+nonnegative times and has a critical cluster point in `K`. Suppose the one-sided inequality
+holds near each critical point `p` in `K` for `f y ≥ f p`, with `c > 0` and `θ < 1` allowed to
+depend on `p`. Then the trajectory converges to a critical point in `K`
 (`TauCeti.exists_tendsto_maximalIntegralCurve_neg_mgradient_of_lojasiewicz`), and with exponent
 `1 / 2` it does so exponentially fast, in the namespace `TauCeti`
 (`exists_tendsto_and_riemannianEDist_le_mul_exp_maximalIntegralCurve_neg_mgradient_of_lojasiewicz`).
@@ -126,7 +133,10 @@ converges exponentially fast to a critical point
   of critical points near each of which a Łojasiewicz inequality with `c > 0` holds.
 
 For maximal trajectories take a `C²` function and a `C¹` metric on a finite-dimensional Hausdorff
-`C²` manifold. The cluster-point estimates allow a boundary and do not require forward existence.
+`C²` manifold. All the local gradient inequalities below at a point `p` are one-sided, required
+only where `f y ≥ f p`. The two-sided square bound implies the one-sided bound by
+`TauCeti.exists_mul_sub_le_norm_mgradient_sq_of_abs`. The cluster-point estimates allow a
+boundary and do not require forward existence.
 
 * `TauCeti.exists_sub_le_mul_exp_maximalIntegralCurve_neg_mgradient`: for a maximal trajectory
   with a cluster point `p` satisfying the square-gradient inequality (exponent `1 / 2`),
@@ -142,10 +152,10 @@ For maximal trajectories take a `C²` function and a `C¹` metric on a finite-di
 * `IsMIntegralCurveOn.pathELength_neg_mgradient_le_of_lojasiewicz` and
   `IsMIntegralCurveOn.pathELength_neg_mgradient_le_rpow`: for a prescribed solution on `[a, b]`
   with `a < b`, assume `f` is differentiable along `γ` and put `e t = f (γ t) - c` for
-  `c ≤ f (γ b)`. If `c₀ * e t ^ θ ≤ ‖grad f (γ t)‖` on `[a, b)`, with `c₀ > 0` and `θ < 1`,
-  the first theorem bounds the length by the drop of `e ^ (1 - θ)` divided by `c₀ * (1 - θ)`.
-  The second uses `|e t|` in the gradient inequality and gives the simpler upper bound
-  `e a ^ (1 - θ) / (c₀ * (1 - θ))`. The hypotheses agree since `e t ≥ 0` on `[a, b]`.
+  `c ≤ f (γ b)`. Both theorems assume `c₀ * e t ^ θ ≤ ‖grad f (γ t)‖` for `a ≤ t < b` with
+  `c ≤ f (γ t)`, where `c₀ > 0` and `θ < 1`. Monotonicity gives this lower bound on `[a, b]`.
+  The first bounds the length by the drop of `e ^ (1 - θ)` divided by `c₀ * (1 - θ)`.
+  The second gives the simpler bound `e a ^ (1 - θ) / (c₀ * (1 - θ))`.
   For `b ≤ a` the length is zero and `ENNReal.ofReal` truncates negative bounds to zero.
   Both estimates work on finite-dimensional `C¹` manifolds with pointwise metrics, allowing
   boundaries and without a Hausdorff assumption.
@@ -154,8 +164,8 @@ For maximal trajectories take a `C²` function and a `C¹` metric on a finite-di
   `ContMDiff.pathELength_maximalIntegralCurve_neg_mgradient_le_rpow`.
 * `TauCeti.eventually_pathELength_maximalIntegralCurve_neg_mgradient_le_rpow` and
   `TauCeti.eventually_riemannianEDist_maximalIntegralCurve_neg_mgradient_le_rpow`: for a trajectory
-  with a cluster point `p` near which `c * |f y - f p| ^ θ ≤ ‖grad f y‖`, where `c > 0` and
-  `θ < 1`, the tail length after `t` and the distance from `γ t` to `p` are at most
+  with a cluster point `p` satisfying the one-sided gradient inequality with `c > 0` and `θ < 1`,
+  the tail length after `t` and the distance from `γ t` to `p` are at most
   `(f (γ t) - f p) ^ (1 - θ) / (c * (1 - θ))` for all sufficiently large `t`.
 * `TauCeti.tendsto_maximalIntegralCurve_neg_mgradient_of_mapClusterPt`: Łojasiewicz's convergence
   theorem, a maximal trajectory converges to a cluster point near which a Łojasiewicz inequality
@@ -203,13 +213,22 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   {f : M → ℝ} {p : M}
 
+/-- A two-sided square-gradient inequality gives the one-sided inequality used for forward
+convergence. Only points whose energy is at least the limiting energy are relevant. -/
+theorem exists_mul_sub_le_norm_mgradient_sq_of_abs
+    (h : ∃ lam > 0, ∀ᶠ y in 𝓝 p, lam * |f y - f p| ≤ ‖mgradient I f y‖ ^ 2) :
+    ∃ lam > 0, ∀ᶠ y in 𝓝 p, f p ≤ f y → lam * (f y - f p) ≤ ‖mgradient I f y‖ ^ 2 := by
+  obtain ⟨lam, hlam, hU⟩ := h
+  exact ⟨lam, hlam, hU.mono fun y hy hle ↦ by rwa [abs_of_nonneg (sub_nonneg.mpr hle)] at hy⟩
+
 -- A square-gradient inequality gives the exponent 1/2 in the convergence theorem.
 private theorem exists_lojasiewicz_of_sq
-    (hloj : ∃ lam > 0, ∀ᶠ y in 𝓝 p, lam * |f y - f p| ≤ ‖mgradient I f y‖ ^ 2) :
-    ∃ θ < (1 : ℝ), ∃ c > 0, ∀ᶠ y in 𝓝 p, c * |f y - f p| ^ θ ≤ ‖mgradient I f y‖ := by
+    (hloj : ∃ lam > 0, ∀ᶠ y in 𝓝 p, f p ≤ f y → lam * (f y - f p) ≤ ‖mgradient I f y‖ ^ 2) :
+    ∃ θ < (1 : ℝ), ∃ c > 0,
+      ∀ᶠ y in 𝓝 p, f p ≤ f y → c * (f y - f p) ^ θ ≤ ‖mgradient I f y‖ := by
   obtain ⟨lam, hlam, h⟩ := hloj
   exact ⟨1 / 2, by norm_num, √lam, Real.sqrt_pos.2 hlam,
-    h.mono fun z hz ↦ sqrt_mul_rpow_le_of_mul_le_sq hlam.le (norm_nonneg _) hz⟩
+    h.mono fun z hz hle ↦ sqrt_mul_rpow_le_of_mul_le_sq hlam.le (norm_nonneg _) (hz hle)⟩
 
 variable [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
 
@@ -310,18 +329,19 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
   (hγ : IsMIntegralCurveOn γ (-mgradient I f) (Icc a b))
   (hf : ∀ t ∈ Icc a b, MDifferentiableAt I 𝓘(ℝ) f (γ t))
   (hθ : θ < 1) (hc₀ : 0 < c₀) (hc : a < b → c ≤ f (γ b))
-include hγ hf hθ hc₀ hc
+  (hloj : ∀ t ∈ Ico a b, c ≤ f (γ t) → c₀ * (f (γ t) - c) ^ θ ≤ ‖mgradient I f (γ t)‖)
+include hγ hf hθ hc₀ hc hloj
 
 /-- **Łojasiewicz's length bound on a solution segment.** Let `γ` solve the negative gradient
 equation on `[a, b]` and put `e t = f (γ t) - c`. For `a < b`, assume `c ≤ f (γ b)` and
-`c₀ * e t ^ θ ≤ ‖grad f (γ t)‖` on `[a, b)`, with `c₀ > 0` and `θ < 1`. The length is at most
+`c₀ * e t ^ θ ≤ ‖grad f (γ t)‖` when `a ≤ t < b` and `c ≤ f (γ t)`, with `c₀ > 0` and `θ < 1`.
+The length is at most
 `(e a ^ (1 - θ) - e b ^ (1 - θ)) / (c₀ * (1 - θ))`. For `b ≤ a` the length is zero and
 `ENNReal.ofReal` truncates any negative right-hand side to zero.
 
 Differentiability of the potential along the solution suffices, even for a pointwise metric.
 The energy identity makes the squared speed integrable without assuming its continuity. -/
-theorem pathELength_neg_mgradient_le_of_lojasiewicz
-    (hloj : ∀ t ∈ Ico a b, c₀ * (f (γ t) - c) ^ θ ≤ ‖mgradient I f (γ t)‖) :
+theorem pathELength_neg_mgradient_le_of_lojasiewicz :
     Manifold.pathELength I γ a b ≤ ENNReal.ofReal
       (((f (γ a) - c) ^ (1 - θ) - (f (γ b) - c) ^ (1 - θ)) / (c₀ * (1 - θ))) := by
   rcases lt_or_ge a b with hab | hba
@@ -337,6 +357,7 @@ theorem pathELength_neg_mgradient_le_of_lojasiewicz
     (hγ.antitoneOn_comp_neg_mgradient isPreconnected_Icc hf ht (right_mem_Icc.mpr hab.le) ht.2))
   -- The derivative of the negative excess is nonnegative and hence integrable.
   have hsq : Integrable (fun t ↦ g t ^ 2) (volume.restrict (Ioc a b)) := by
+    apply IntegrableOn.integrable
     refine intervalIntegral.integrableOn_deriv_of_nonneg
       (g := -e) (fun t ht ↦ (he t ht).continuousWithinAt.neg) ?_ (fun _ _ ↦ sq_nonneg _)
     intro t ht
@@ -357,25 +378,23 @@ theorem pathELength_neg_mgradient_le_of_lojasiewicz
     ← ofReal_integral_eq_lintegral_ofReal hint (Eventually.of_forall fun _ ↦ norm_nonneg _),
     ← intervalIntegral.integral_of_le hab.le]
   exact ENNReal.ofReal_le_ofReal
-    (integral_le_rpow_sub_rpow_of_lojasiewicz hab.le hc₀ hθ he he₀ hloj)
+    (integral_le_rpow_sub_rpow_of_lojasiewicz hab.le hc₀ hθ he he₀ fun t ht ↦
+      hloj t ht (sub_nonneg.mp (he₀ t (Ico_subset_Icc_self ht))))
 
 /-- For a prescribed negative gradient solution on `[a, b]` with `a < b`, suppose `c ≤ f (γ b)`
-and `c₀ * |f (γ t) - c| ^ θ ≤ ‖grad f (γ t)‖` on `[a, b)`, with `c₀ > 0` and `θ < 1`. If `f` is
-differentiable along the solution, its length is at most `(f (γ a) - c) ^ (1 - θ) / (c₀ * (1 - θ))`.
+and `c₀ * (f (γ t) - c) ^ θ ≤ ‖grad f (γ t)‖` when `a ≤ t < b` and `c ≤ f (γ t)`, with `c₀ > 0`
+and `θ < 1`. If `f` is differentiable along the solution, its length is at most
+`(f (γ a) - c) ^ (1 - θ) / (c₀ * (1 - θ))`.
 The level `c` need not be attained. For `b ≤ a` the length is zero and `ENNReal.ofReal`
 truncates any negative right-hand side to zero. -/
-theorem pathELength_neg_mgradient_le_rpow
-    (hloj : ∀ t ∈ Ico a b, c₀ * |f (γ t) - c| ^ θ ≤ ‖mgradient I f (γ t)‖) :
+theorem pathELength_neg_mgradient_le_rpow :
     Manifold.pathELength I γ a b ≤ ENNReal.ofReal ((f (γ a) - c) ^ (1 - θ) / (c₀ * (1 - θ))) := by
   rcases lt_or_ge a b with hab | hba
   case inr => simp [pathELength_eq_zero_of_le hba]
-  refine (hγ.pathELength_neg_mgradient_le_of_lojasiewicz hf hθ hc₀ hc
-    fun t ht ↦ ?_).trans (ENNReal.ofReal_le_ofReal ?_)
-  · have hle : c ≤ f (γ t) := (hc hab).trans (hγ.antitoneOn_comp_neg_mgradient isPreconnected_Icc hf
-      (Ico_subset_Icc_self ht) (right_mem_Icc.mpr hab.le) ht.2.le)
-    simpa only [abs_of_nonneg (sub_nonneg.mpr hle)] using hloj t ht
-  · exact div_le_div_of_nonneg_right (sub_le_self _ (Real.rpow_nonneg (sub_nonneg.mpr (hc hab)) _))
-      (mul_pos hc₀ (sub_pos.mpr hθ)).le
+  refine (hγ.pathELength_neg_mgradient_le_of_lojasiewicz hf hθ hc₀ hc hloj).trans
+    (ENNReal.ofReal_le_ofReal ?_)
+  exact div_le_div_of_nonneg_right (sub_le_self _ (Real.rpow_nonneg (sub_nonneg.mpr (hc hab)) _))
+    (mul_pos hc₀ (sub_pos.mpr hθ)).le
 
 end IsMIntegralCurveOn
 
@@ -394,7 +413,8 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 
 /-- **Łojasiewicz's length bound.** Let `f` be `C²` and let the maximal integral curve `γ` of
 `-grad f` through `x` be defined on `[a, b]`. For `a < b`, assume `c ≤ f (γ b)` and
-`c₀ * (f (γ t) - c) ^ θ ≤ ‖grad f (γ t)‖` on `[a, b)`, with `c₀ > 0` and `θ < 1`.
+`c₀ * (f (γ t) - c) ^ θ ≤ ‖grad f (γ t)‖` when `a ≤ t < b` and `c ≤ f (γ t)`, with `c₀ > 0`
+and `θ < 1`.
 Then the Riemannian length of `γ` on `[a, b]` is at most
 `((f (γ a) - c) ^ (1 - θ) - (f (γ b) - c) ^ (1 - θ)) / (c₀ * (1 - θ))`.
 For `b ≤ a` the length is zero and `ENNReal.ofReal` truncates any negative right-hand side
@@ -403,8 +423,9 @@ theorem _root_.ContMDiff.pathELength_maximalIntegralCurve_neg_mgradient_le_of_lo
     (hf : ContMDiff I 𝓘(ℝ) 2 f) {a b c θ c₀ : ℝ} (hθ : θ < 1) (hc₀ : 0 < c₀)
     (hsub : Icc a b ⊆ maximalIntegralCurveInterval (-mgradient I f) x)
     (hc : a < b → c ≤ f (maximalIntegralCurve (-mgradient I f) x b))
-    (hloj : ∀ t ∈ Ico a b, c₀ * (f (maximalIntegralCurve (-mgradient I f) x t) - c) ^ θ ≤
-      ‖mgradient I f (maximalIntegralCurve (-mgradient I f) x t)‖) :
+    (hloj : ∀ t ∈ Ico a b, c ≤ f (maximalIntegralCurve (-mgradient I f) x t) →
+      c₀ * (f (maximalIntegralCurve (-mgradient I f) x t) - c) ^ θ ≤
+        ‖mgradient I f (maximalIntegralCurve (-mgradient I f) x t)‖) :
     Manifold.pathELength I (maximalIntegralCurve (-mgradient I f) x) a b ≤
       ENNReal.ofReal (((f (maximalIntegralCurve (-mgradient I f) x a) - c) ^ (1 - θ) -
         (f (maximalIntegralCurve (-mgradient I f) x b) - c) ^ (1 - θ)) / (c₀ * (1 - θ))) := by
@@ -415,7 +436,8 @@ theorem _root_.ContMDiff.pathELength_maximalIntegralCurve_neg_mgradient_le_of_lo
 
 /-- **Length bound above an energy level.** Let `f` be `C²` and let the maximal trajectory `γ` of
 `-grad f` exist on `[a, b]`. For `a < b`, assume `c ≤ f (γ b)` and
-`c₀ * |f (γ t) - c| ^ θ ≤ ‖grad f (γ t)‖` on `[a, b)`, where `c₀ > 0` and `θ < 1`.
+`c₀ * (f (γ t) - c) ^ θ ≤ ‖grad f (γ t)‖` when `a ≤ t < b` and `c ≤ f (γ t)`, where `c₀ > 0`
+and `θ < 1`.
 Then its length is at most `(f (γ a) - c) ^ (1 - θ) / (c₀ * (1 - θ))`.
 The level `c` need not be attained. For `b ≤ a` the length is zero and `ENNReal.ofReal`
 truncates any negative right-hand side to zero. -/
@@ -423,8 +445,9 @@ theorem _root_.ContMDiff.pathELength_maximalIntegralCurve_neg_mgradient_le_rpow
     (hf : ContMDiff I 𝓘(ℝ) 2 f) {a b c θ c₀ : ℝ} (hθ : θ < 1) (hc₀ : 0 < c₀)
     (hsub : Icc a b ⊆ maximalIntegralCurveInterval (-mgradient I f) x)
     (hc : a < b → c ≤ f (maximalIntegralCurve (-mgradient I f) x b))
-    (hloj : ∀ t ∈ Ico a b, c₀ * |f (maximalIntegralCurve (-mgradient I f) x t) - c| ^ θ ≤
-      ‖mgradient I f (maximalIntegralCurve (-mgradient I f) x t)‖) :
+    (hloj : ∀ t ∈ Ico a b, c ≤ f (maximalIntegralCurve (-mgradient I f) x t) →
+      c₀ * (f (maximalIntegralCurve (-mgradient I f) x t) - c) ^ θ ≤
+        ‖mgradient I f (maximalIntegralCurve (-mgradient I f) x t)‖) :
     Manifold.pathELength I (maximalIntegralCurve (-mgradient I f) x) a b ≤
       ENNReal.ofReal
         ((f (maximalIntegralCurve (-mgradient I f) x a) - c) ^ (1 - θ) / (c₀ * (1 - θ))) := by
@@ -436,17 +459,18 @@ theorem _root_.ContMDiff.pathELength_maximalIntegralCurve_neg_mgradient_le_rpow
 /-! ### Convergence to an ω-limit point with a Łojasiewicz inequality -/
 
 /-- **A trajectory cannot leave a Łojasiewicz ball once it is deep inside.** Let `f` stay above
-`f p` along the forward trajectory `γ` of `-grad f`, and let the Łojasiewicz inequality hold on the
-Riemannian ball of radius `r` about `p`. If at some time `t₀ ≥ 0` the point `γ t₀` lies within
-`r / 2` of `p` and the length bound `(f (γ t₀) - f p) ^ (1 - θ) / (c * (1 - θ))` is at most
-`r / 2`, then `γ`
-stays in the ball after `t₀`: at a first exit time `τ`, the length of `γ` on `[t₀, τ]` would be at
-most `r / 2`, which keeps `γ τ` inside the ball. -/
+`f p` along the forward trajectory `γ` of `-grad f`, and let the one-sided Łojasiewicz inequality
+hold on the Riemannian ball of radius `r` about `p` where `f ≥ f p`. If at some time `t₀ ≥ 0`
+the point `γ t₀` lies within `r / 2` of `p` and the length bound
+`(f (γ t₀) - f p) ^ (1 - θ) / (c * (1 - θ))` is at most `r / 2`, then `γ` stays in the ball after
+`t₀`. At a first exit time `τ`, the length of `γ` on `[t₀, τ]` would be at most `r / 2`, which
+keeps `γ τ` inside the ball. -/
 private theorem riemannianEDist_lt_of_lojasiewicz (hf : ContMDiff I 𝓘(ℝ) 2 f)
     (hx : Ici 0 ⊆ maximalIntegralCurveInterval (-mgradient I f) x)
     (hle : ∀ t ∈ Ici (0 : ℝ), f p ≤ f (maximalIntegralCurve (-mgradient I f) x t))
     {θ c : ℝ} (hθ : θ < 1) (hc : 0 < c) {r : ℝ≥0}
-    (hrU : ∀ y, Manifold.riemannianEDist I p y < r → c * |f y - f p| ^ θ ≤ ‖mgradient I f y‖)
+    (hrU : ∀ y, Manifold.riemannianEDist I p y < r → f p ≤ f y →
+      c * (f y - f p) ^ θ ≤ ‖mgradient I f y‖)
     {t₀ : ℝ} (ht₀0 : 0 ≤ t₀)
     (ht₀ : Manifold.riemannianEDist I p (maximalIntegralCurve (-mgradient I f) x t₀) < r / 2)
     (hL : ENNReal.ofReal ((f (maximalIntegralCurve (-mgradient I f) x t₀) - f p) ^ (1 - θ) /
@@ -481,7 +505,8 @@ private theorem riemannianEDist_lt_of_lojasiewicz (hf : ContMDiff I 𝓘(ℝ) 2 
 
 /-- **Łojasiewicz's convergence theorem.** If the maximal integral curve `γ` of `-grad f` through
 `x` has a cluster point `p` as `t → ∞` near which
-`c * |f y - f p| ^ θ ≤ ‖grad f y‖` for some `θ < 1` and `c > 0`, then `γ` converges to `p`.
+`c * (f y - f p) ^ θ ≤ ‖grad f y‖` whenever `f p ≤ f y`, for some `θ < 1` and `c > 0`, then `γ`
+converges to `p`.
 If the maximal interval misses a nonnegative time, the curve is eventually constant.
 
 The inequality holds with `θ = 1 / 2` near a nondegenerate critical point
@@ -492,7 +517,8 @@ where the critical points need not be isolated. -/
 theorem tendsto_maximalIntegralCurve_neg_mgradient_of_mapClusterPt
     (hf : ContMDiff I 𝓘(ℝ) 2 f)
     (hp : MapClusterPt p atTop (maximalIntegralCurve (-mgradient I f) x))
-    (hloj : ∃ θ < (1 : ℝ), ∃ c > 0, ∀ᶠ y in 𝓝 p, c * |f y - f p| ^ θ ≤ ‖mgradient I f y‖) :
+    (hloj : ∃ θ < (1 : ℝ), ∃ c > 0,
+      ∀ᶠ y in 𝓝 p, f p ≤ f y → c * (f y - f p) ^ θ ≤ ‖mgradient I f y‖) :
     Tendsto (maximalIntegralCurve (-mgradient I f) x) atTop (𝓝 p) := by
   by_cases hx : Ici 0 ⊆ maximalIntegralCurveInterval (-mgradient I f) x
   case neg =>
@@ -544,7 +570,7 @@ theorem tendsto_maximalIntegralCurve_neg_mgradient_of_mapClusterPt
 
 /-- **The energy relative to a cluster point with a square-gradient inequality decays
 exponentially.** If the maximal integral curve `γ` of `-grad f` through `x` has a cluster point `p`
-near which `lam * |f y - f p| ≤ ‖grad f y‖ ^ 2` for some `lam > 0`, then
+near which `lam * (f y - f p) ≤ ‖grad f y‖ ^ 2` whenever `f p ≤ f y`, for some `lam > 0`, then
 `f (γ t) - f p ≤ C * exp (-μ * t)` for some `μ, C > 0` and all large `t`. The inequality holds near
 a nondegenerate critical point
 (`TauCeti.IsManifoldNondegenerateCriticalPoint.exists_mul_abs_sub_le_norm_mgradient_sq`) and near a
@@ -552,7 +578,7 @@ point of a Morse–Bott critical submanifold
 (`SmoothEmbedding.IsNondegenerateCriticalSubmanifold.exists_mul_abs_sub_le_norm_mgradient_sq`).
 -/
 theorem exists_sub_le_mul_exp_maximalIntegralCurve_neg_mgradient (hf : ContMDiff I 𝓘(ℝ) 2 f)
-    (hloj : ∃ lam > 0, ∀ᶠ y in 𝓝 p, lam * |f y - f p| ≤ ‖mgradient I f y‖ ^ 2)
+    (hloj : ∃ lam > 0, ∀ᶠ y in 𝓝 p, f p ≤ f y → lam * (f y - f p) ≤ ‖mgradient I f y‖ ^ 2)
     (hp : MapClusterPt p atTop (maximalIntegralCurve (-mgradient I f) x)) :
     ∃ μ > 0, ∃ C > 0, ∀ᶠ t in atTop,
       f (maximalIntegralCurve (-mgradient I f) x t) - f p ≤ C * Real.exp (-(μ * t)) := by
@@ -574,20 +600,22 @@ theorem exists_sub_le_mul_exp_maximalIntegralCurve_neg_mgradient (hf : ContMDiff
   have hg : ∀ s ∈ Ici T, HasDerivAt g (-‖mgradient I f (γ s)‖ ^ 2) s := fun s hs ↦
     (hasDerivAt_comp_maximalIntegralCurve_neg_mgradient hf
       (hx ((hT T le_rfl).2.trans hs))).sub_const _
-  have hloj' : ∀ s ∈ Ici T, lam * |g s| ≤ ‖mgradient I f (γ s)‖ ^ 2 := fun s hs ↦ (hT s hs).1
   -- On `[T, ∞)` the energy `g` satisfies `g' = -‖grad f‖² ≤ -lam * g`, so it decays exponentially.
-  exact ⟨lam, hlam, exists_le_mul_exp_atTop_of_hasDerivAt_le_neg_mul (lam := lam) hg fun s hs ↦
-    by linarith [hloj' s hs, mul_le_mul_of_nonneg_left (le_abs_self (g s)) hlam.le]⟩
+  refine ⟨lam, hlam, exists_le_mul_exp_atTop_of_hasDerivAt_le_neg_mul (lam := lam) hg ?_⟩
+  intro s hs
+  rw [neg_mul]
+  exact neg_le_neg ((hT s hs).1 (le_comp_maximalIntegralCurve_neg_mgradient hf hx hp (hT s hs).2))
 
 /-- **Łojasiewicz's tail-length bound at a cluster point.** Suppose the maximal integral curve
-`γ` of `-grad f` through `x` has a cluster point `p` near which `c * |f y - f p| ^ θ ≤ ‖grad f y‖`,
+`γ` of `-grad f` through `x` has a cluster point `p` near which
+`c * (f y - f p) ^ θ ≤ ‖grad f y‖` whenever `f p ≤ f y`,
 with `c > 0` and `θ < 1`. Then for large `t` each piece of `γ` starting at time `t` has Riemannian
 length at most `(f (γ t) - f p) ^ (1 - θ) / (c * (1 - θ))`. If the same `c` and `θ` work near
 each point of a set of limits relative to its own value of `f`, the same coefficient works for
 all these trajectories. The starting time may depend on the trajectory. -/
 theorem eventually_pathELength_maximalIntegralCurve_neg_mgradient_le_rpow
     (hf : ContMDiff I 𝓘(ℝ) 2 f) {θ c : ℝ} (hθ : θ < 1)
-    (hc : 0 < c) (hloj : ∀ᶠ y in 𝓝 p, c * |f y - f p| ^ θ ≤ ‖mgradient I f y‖)
+    (hc : 0 < c) (hloj : ∀ᶠ y in 𝓝 p, f p ≤ f y → c * (f y - f p) ^ θ ≤ ‖mgradient I f y‖)
     (hp : MapClusterPt p atTop (maximalIntegralCurve (-mgradient I f) x)) :
     ∀ᶠ t in atTop, ∀ s,
       Manifold.pathELength I (maximalIntegralCurve (-mgradient I f) x) t s ≤
@@ -634,12 +662,13 @@ private theorem eventually_riemannianEDist_le_of_tail_length
       fun u hu ↦ hx (ht0.trans hu)) hconv ht
 
 /-- **Łojasiewicz's distance bound at a cluster point.** Suppose the maximal integral curve
-`γ` of `-grad f` through `x` has a cluster point `p` near which `c * |f y - f p| ^ θ ≤ ‖grad f y‖`,
+`γ` of `-grad f` through `x` has a cluster point `p` near which
+`c * (f y - f p) ^ θ ≤ ‖grad f y‖` whenever `f p ≤ f y`,
 with `c > 0` and `θ < 1`. Then for large `t` the Riemannian distance from `γ t` to `p` is at most
 `(f (γ t) - f p) ^ (1 - θ) / (c * (1 - θ))`. -/
 theorem eventually_riemannianEDist_maximalIntegralCurve_neg_mgradient_le_rpow
     (hf : ContMDiff I 𝓘(ℝ) 2 f) {θ c : ℝ} (hθ : θ < 1)
-    (hc : 0 < c) (hloj : ∀ᶠ y in 𝓝 p, c * |f y - f p| ^ θ ≤ ‖mgradient I f y‖)
+    (hc : 0 < c) (hloj : ∀ᶠ y in 𝓝 p, f p ≤ f y → c * (f y - f p) ^ θ ≤ ‖mgradient I f y‖)
     (hp : MapClusterPt p atTop (maximalIntegralCurve (-mgradient I f) x)) :
     ∀ᶠ t in atTop, Manifold.riemannianEDist I (maximalIntegralCurve (-mgradient I f) x t) p ≤
       ENNReal.ofReal
@@ -650,13 +679,14 @@ theorem eventually_riemannianEDist_maximalIntegralCurve_neg_mgradient_le_rpow
 
 section Square
 
-variable (hloj : ∃ lam > 0, ∀ᶠ y in 𝓝 p, lam * |f y - f p| ≤ ‖mgradient I f y‖ ^ 2)
+variable (hloj : ∃ lam > 0, ∀ᶠ y in 𝓝 p, f p ≤ f y → lam * (f y - f p) ≤ ‖mgradient I f y‖ ^ 2)
   (hp : MapClusterPt p atTop (maximalIntegralCurve (-mgradient I f) x))
 include hloj hp
 
 /-- **The tail length of a trajectory with a square-gradient inequality at a cluster point
 is controlled by the square root of its energy.** If the maximal integral curve `γ` of `-grad f`
-through `x` has a cluster point `p` near which `lam * |f y - f p| ≤ ‖grad f y‖ ^ 2` for
+through `x` has a cluster point `p` near which
+`lam * (f y - f p) ≤ ‖grad f y‖ ^ 2` whenever `f p ≤ f y`, for
 some `lam > 0`, then for some `K > 0` and all large `t`, every piece of `γ` starting at time `t`
 has Riemannian length at most `K * sqrt (f (γ t) - f p)`. -/
 theorem exists_pathELength_le_mul_sqrt_maximalIntegralCurve_neg_mgradient
@@ -669,15 +699,15 @@ theorem exists_pathELength_le_mul_sqrt_maximalIntegralCurve_neg_mgradient
   refine ⟨(√lam * (1 / 2))⁻¹, by positivity, ?_⟩
   filter_upwards [eventually_pathELength_maximalIntegralCurve_neg_mgradient_le_rpow hf
     (by norm_num : (1 / 2 : ℝ) < 1) (Real.sqrt_pos.2 hlam)
-    (hloj.mono fun y hy ↦ sqrt_mul_rpow_le_of_mul_le_sq hlam.le (norm_nonneg _) hy) hp]
+    (hloj.mono fun y hy hle ↦ sqrt_mul_rpow_le_of_mul_le_sq hlam.le (norm_nonneg _) (hy hle)) hp]
     with t ht s
   refine (ht s).trans_eq ?_
   rw [show (1 : ℝ) - 1 / 2 = 1 / 2 by norm_num, ← Real.sqrt_eq_rpow, div_eq_inv_mul]
 
 /-- **The Riemannian distance from a trajectory to its limit is controlled by the square root of
 its energy.** If the maximal integral curve `γ` of `-grad f` through `x` has a cluster point `p`
-near which `lam * |f y - f p| ≤ ‖grad f y‖ ^ 2` for some `lam > 0`, then for some
-`K > 0` and all large `t`, the Riemannian distance from `γ t` to `p` is at most
+near which `lam * (f y - f p) ≤ ‖grad f y‖ ^ 2` whenever `f p ≤ f y`, for some `lam > 0`, then
+for some `K > 0` and all large `t`, the Riemannian distance from `γ t` to `p` is at most
 `K * sqrt (f (γ t) - f p)`. -/
 theorem exists_riemannianEDist_le_mul_sqrt_maximalIntegralCurve_neg_mgradient
     (hf : ContMDiff I 𝓘(ℝ) 2 f) :
@@ -692,10 +722,10 @@ theorem exists_riemannianEDist_le_mul_sqrt_maximalIntegralCurve_neg_mgradient
 
 /-- **A trajectory with a square-gradient inequality at a cluster point converges
 exponentially fast in the Riemannian distance.** If the maximal integral curve `γ` of `-grad f`
-through `x` has a cluster point `p` near which `lam * |f y - f p| ≤ ‖grad f y‖ ^ 2` for
-some `lam > 0`, such as a nondegenerate critical point or a point of a Morse–Bott critical
-submanifold, then the Riemannian distance from `γ t` to `p` is at most `C * exp (-μ * t)` for some
-`μ, C > 0` and all large `t`.
+through `x` has a cluster point `p` near which
+`lam * (f y - f p) ≤ ‖grad f y‖ ^ 2` whenever `f p ≤ f y`, for some `lam > 0`, then the Riemannian
+distance from `γ t` to `p` is at most `C * exp (-μ * t)` for some `μ, C > 0` and all large `t`.
+This applies at nondegenerate critical points and points of Morse–Bott critical submanifolds.
 This is the manifold counterpart, for an arbitrary `C¹` metric, of the vector-space theorem
 `IsIntegralCurveOn.exists_norm_sub_le_mul_exp_atTop`. -/
 theorem exists_riemannianEDist_le_mul_exp_maximalIntegralCurve_neg_mgradient
@@ -722,15 +752,16 @@ variable [BoundarylessManifold I M]
 
 /-- **A trapped trajectory converges to a critical point with a Łojasiewicz inequality.** If the
 forward part of the maximal integral curve `γ` of `-grad f` through `x` stays in a compact set `K`,
-and near every critical point `y` of `f` in `K` the inequality `c * |f z - f y| ^ θ ≤ ‖grad f z‖`
-holds for some `θ < 1` and `c > 0`, then `γ` converges to a critical point in `K`. The critical
-points in `K` need not be isolated, and the exponent may depend on the critical point. -/
+and near every critical point `y` of `f` in `K` the inequality `c * (f z - f y) ^ θ ≤ ‖grad f z‖`
+holds whenever `f y ≤ f z`, for some `θ < 1` and `c > 0`, then `γ` converges to a critical point
+in `K`. The critical points need not be isolated, and the exponent can vary with the point. -/
 theorem exists_tendsto_maximalIntegralCurve_neg_mgradient_of_lojasiewicz {K : Set M}
     (hf : ContMDiff I 𝓘(ℝ) 2 f) (hK : IsCompact K)
     (hmem : MapsTo (maximalIntegralCurve (-mgradient I f) x)
       (maximalIntegralCurveInterval (-mgradient I f) x ∩ Ici 0) K)
     (hloj : ∀ y ∈ criticalPoints I f ∩ K,
-      ∃ θ < (1 : ℝ), ∃ c > 0, ∀ᶠ z in 𝓝 y, c * |f z - f y| ^ θ ≤ ‖mgradient I f z‖) :
+      ∃ θ < (1 : ℝ), ∃ c > 0,
+        ∀ᶠ z in 𝓝 y, f y ≤ f z → c * (f z - f y) ^ θ ≤ ‖mgradient I f z‖) :
     ∃ p ∈ criticalPoints I f ∩ K,
       Tendsto (maximalIntegralCurve (-mgradient I f) x) atTop (𝓝 p) := by
   have hx := Ici_subset_maximalIntegralCurveInterval_neg_mgradient hK hmem hf
@@ -745,16 +776,17 @@ theorem exists_tendsto_maximalIntegralCurve_neg_mgradient_of_lojasiewicz {K : Se
 /-- **A trapped trajectory converges exponentially fast to a critical point under a square-gradient
 inequality.** If the forward part of the maximal integral curve `γ` of `-grad f` through `x` stays
 in a compact set `K`, and near every critical point `y` of `f` in `K` the inequality
-`lam * |f z - f y| ≤ ‖grad f z‖ ^ 2` holds for some `lam > 0`, then `γ` converges to a critical
-point `p` in `K`, and the Riemannian distance from `γ t` to `p` is at most `C * exp (-μ * t)` for
-some `μ, C > 0` and all large `t`. The critical points in `K` need not be isolated. -/
+`lam * (f z - f y) ≤ ‖grad f z‖ ^ 2` holds whenever `f y ≤ f z`, for some `lam > 0`, then `γ`
+converges to a critical point `p` in `K`. The Riemannian distance from `γ t` to `p` is at most
+`C * exp (-μ * t)` for some `μ, C > 0` and all large `t`. The critical points in `K` need not be
+isolated. -/
 theorem
     exists_tendsto_and_riemannianEDist_le_mul_exp_maximalIntegralCurve_neg_mgradient_of_lojasiewicz
     {K : Set M} (hf : ContMDiff I 𝓘(ℝ) 2 f) (hK : IsCompact K)
     (hmem : MapsTo (maximalIntegralCurve (-mgradient I f) x)
       (maximalIntegralCurveInterval (-mgradient I f) x ∩ Ici 0) K)
     (hloj : ∀ y ∈ criticalPoints I f ∩ K,
-      ∃ lam > 0, ∀ᶠ z in 𝓝 y, lam * |f z - f y| ≤ ‖mgradient I f z‖ ^ 2) :
+      ∃ lam > 0, ∀ᶠ z in 𝓝 y, f y ≤ f z → lam * (f z - f y) ≤ ‖mgradient I f z‖ ^ 2) :
     ∃ p ∈ criticalPoints I f ∩ K,
       Tendsto (maximalIntegralCurve (-mgradient I f) x) atTop (𝓝 p) ∧
         ∃ μ > 0, ∃ C > 0, ∀ᶠ t in atTop,
@@ -799,7 +831,9 @@ theorem exists_tendsto_and_riemannianEDist_le_mul_exp_maximalIntegralCurve_neg_m
     IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := 1)
   exact
     exists_tendsto_and_riemannianEDist_le_mul_exp_maximalIntegralCurve_neg_mgradient_of_lojasiewicz
-      hf hK hmem fun y hy ↦ (hnd y hy).exists_mul_abs_sub_le_norm_mgradient_sq
+      hf hK hmem fun y hy ↦
+        exists_mul_sub_le_norm_mgradient_sq_of_abs
+          (hnd y hy).exists_mul_abs_sub_le_norm_mgradient_sq
 
 /-- **Negative gradient trajectories of a proper Morse function converge exponentially fast.** If
 `f` is a proper Morse function bounded below, the maximal integral curve of `-grad f` through any

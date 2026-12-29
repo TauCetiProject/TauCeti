@@ -22,8 +22,9 @@ import TauCeti.Topology.Algebra.Module.DualContinuity
 # Łojasiewicz's inequality for the norm square of a nonabelian moment map
 
 Let a compact Lie group `G`, not necessarily commutative or connected, act smoothly on a
-finite-dimensional symplectic manifold `(M, σ)` without boundary, preserving `σ`, with a
-coadjoint-equivariant moment map `μ : M → 𝔤*` (`TauCeti.SmoothTwoForm.IsEquivariantMomentMap`).
+finite-dimensional Hausdorff symplectic manifold `(M, σ)` with boundaryless model, preserving `σ`,
+with a coadjoint-equivariant moment map `μ : M → 𝔤*`
+(`TauCeti.SmoothTwoForm.IsEquivariantMomentMap`).
 Let `K : 𝔤* → 𝔤` be symmetric, positive definite and `Ad`-equivariant, such as the inverse of an
 `Ad`-invariant inner product on `𝔤`, and let `f = ‖μ‖² = ⟨μ, K μ⟩` (`TauCeti.momentNormSq`).
 This file proves that `f` satisfies Łojasiewicz's gradient inequality with exponent `3 / 4` near
@@ -33,11 +34,12 @@ every point `x₀`:
 
 for every continuous Riemannian metric on `M` (`exists_mul_abs_sub_rpow_le_norm_mgradient`), and
 in the preferred chart at `x₀`
-(`exists_mul_abs_sub_rpow_le_norm_fderiv_comp_extChartAt_symm`). As for a torus, it follows that
-on a compact `M` the negative gradient flow of `f` converges to a single critical point
-(`exists_tendsto_maximalIntegralCurve_neg_mgradient`), that `f` is constant on the connected
-components of its critical set (`momentNormSq_eq_of_isPreconnected`), and that the stable stratum
-of a compact set of critical points on which `f` is constant strong deformation retracts onto it
+(`exists_mul_abs_sub_rpow_le_norm_fderiv_comp_extChartAt_symm`). Thus `f` is constant on each
+connected component of its critical set (`momentNormSq_eq_of_isPreconnected`). On compact `M`
+with a `C¹` metric, each forward negative gradient trajectory converges to a critical point
+(`exists_tendsto_maximalIntegralCurve_neg_mgradient`). This only needs the inequality near each
+critical point `x₀` where `f x₀ ≤ f x`. Under the same assumptions the stable stratum of a
+compact set of critical points on which `f` is constant strong deformation retracts onto it
 (`exists_strong_deformation_retraction_negGradientStableSet`). These declarations are in the
 namespace `TauCeti.SmoothTwoForm.IsEquivariantMomentMap`. The statements for an arbitrary metric
 assume `M` σ-compact, as compact manifolds are, so that `M` carries a smooth metric preserved by
@@ -79,8 +81,11 @@ All in the namespace `TauCeti.SmoothTwoForm.IsEquivariantMomentMap`.
   `‖μ‖²` is constant.
 * `momentNormSq_eq_of_isPreconnected`: `‖μ‖²` is constant on each connected component of its
   critical set.
-* `exists_tendsto_maximalIntegralCurve_neg_mgradient`: on a compact manifold, every negative
-  gradient trajectory of `‖μ‖²` converges to a critical point.
+
+For the last two results assume `M` is compact and the metric is `C¹`.
+
+* `exists_tendsto_maximalIntegralCurve_neg_mgradient`: every forward negative gradient trajectory
+  of `‖μ‖²` converges to a critical point.
 * `exists_strong_deformation_retraction_negGradientStableSet`: the stable stratum of a compact set
   of critical points on which `‖μ‖²` is constant strong deformation retracts onto it.
 
@@ -329,7 +334,10 @@ theorem exists_tendsto_maximalIntegralCurve_neg_mgradient (x : M) :
   obtain ⟨p, hp, hconv⟩ := exists_tendsto_maximalIntegralCurve_neg_mgradient_of_lojasiewicz
     ((h.toIsMomentMap.contMDiff_momentNormSq (K := K)).of_le (by simp)) isCompact_univ
     (mapsTo_univ _ _)
-    fun y _ ↦ ⟨3 / 4, by norm_num, h.exists_mul_abs_sub_rpow_le_norm_mgradient hσ hG hK hKpos hKG y⟩
+    fun y _ ↦ by
+      obtain ⟨c, hc, hU⟩ := h.exists_mul_abs_sub_rpow_le_norm_mgradient hσ hG hK hKpos hKG y
+      exact ⟨3 / 4, by norm_num, c, hc, hU.mono fun z hz hle ↦ by
+        rwa [abs_of_nonneg (sub_nonneg.mpr hle)] at hz⟩
   exact ⟨p, hp.1, hconv⟩
 
 /-- **A stable stratum of the norm square of a nonabelian moment map deformation retracts onto its

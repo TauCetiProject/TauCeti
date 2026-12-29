@@ -20,8 +20,8 @@ manifold, a compact trap with finitely many critical points forces convergence t
 in that trap. In particular this applies to Morse functions, without compactness of the ambient
 manifold, and to proper bounded-below Morse functions without a separately supplied trap.
 
-If a forward curve has a cluster point `p` satisfying the square-gradient inequality
-`λ * |f y - f p| ≤ ‖grad f y‖²` locally for some `λ > 0`, then its Riemannian extended distance
+If a forward curve has a cluster point `p` satisfying the local square-gradient inequality
+`λ * (f y - f p) ≤ ‖grad f y‖²` whenever `f p ≤ f y`, for some `λ > 0`, then its extended distance
 `Manifold.riemannianEDist I` to that point is bounded by `C * exp (-c * t)` for some `C, c > 0`
 and every `t ≥ 0`. This intrinsic distance induces the topology of the manifold
 (`PseudoEMetricSpace.ofRiemannianMetric`), so it is continuous along the curve.
@@ -132,7 +132,7 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
 /-- Transfer the eventual maximal-flow estimate to a prescribed forward curve. -/
 private theorem eventually_riemannianEDist_neg_mgradient
     (hγ : IsMIntegralCurveOn γ (-mgradient I f) (Ici 0)) (hf : ContMDiff I 𝓘(ℝ) 2 f)
-    (hloj : ∃ lam > 0, ∀ᶠ y in 𝓝 p, lam * |f y - f p| ≤ ‖mgradient I f y‖ ^ 2)
+    (hloj : ∃ lam > 0, ∀ᶠ y in 𝓝 p, f p ≤ f y → lam * (f y - f p) ≤ ‖mgradient I f y‖ ^ 2)
     (hp : MapClusterPt p atTop γ) :
     ∃ c > 0, ∃ C > 0, ∀ᶠ t in atTop,
       Manifold.riemannianEDist I (γ t) p ≤ ENNReal.ofReal (C * Real.exp (-(c * t))) := by
@@ -154,12 +154,13 @@ private theorem eventually_riemannianEDist_neg_mgradient
   rwa [← sub_eq_add_neg, hpoint, exp_neg_mul_sub, mul_one, ← mul_assoc] at ht
 
 /-- If a cluster point of a prescribed forward negative-gradient curve satisfies a local
-square-gradient inequality, the Riemannian extended distance to it decays exponentially.
+square-gradient inequality where the energy is at least its value at that point, the Riemannian
+extended distance to it decays exponentially.
 The bound holds for every nonnegative time. The point may be a saddle or belong to a
 Morse–Bott critical submanifold. -/
 theorem IsMIntegralCurveOn.exists_riemannianEDist_le_mul_exp_of_mapClusterPt_neg_mgradient
     (hγ : IsMIntegralCurveOn γ (-mgradient I f) (Ici 0)) (hf : ContMDiff I 𝓘(ℝ) 2 f)
-    (hloj : ∃ lam > 0, ∀ᶠ y in 𝓝 p, lam * |f y - f p| ≤ ‖mgradient I f y‖ ^ 2)
+    (hloj : ∃ lam > 0, ∀ᶠ y in 𝓝 p, f p ≤ f y → lam * (f y - f p) ≤ ‖mgradient I f y‖ ^ 2)
     (hp : MapClusterPt p atTop γ) :
     ∃ C > 0, ∃ c > 0, ∀ t ≥ 0,
       Manifold.riemannianEDist I (γ t) p ≤ ENNReal.ofReal (C * Real.exp (-(c * t))) := by
@@ -206,15 +207,16 @@ theorem IsMorse.exists_riemannianEDist_le_mul_exp_of_mapClusterPt_neg_mgradient
   have : IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
     IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := 1)
   by_cases hcrit : p ∈ criticalPoints I f
-  · exact (hf.isManifoldNondegenerateCriticalPoint_of_mem_criticalPoints
-      hcrit).exists_mul_abs_sub_le_norm_mgradient_sq
+  · exact exists_mul_sub_le_norm_mgradient_sq_of_abs
+      (hf.isManifoldNondegenerateCriticalPoint_of_mem_criticalPoints
+        hcrit).exists_mul_abs_sub_le_norm_mgradient_sq
   have hne : mgradient I f p ≠ 0 := by rwa [Ne, mgradient_eq_zero_iff, ← mem_criticalPoints]
   refine ⟨1, one_pos, ?_⟩
-  have hlt := (hf2.continuous.sub continuous_const).abs.continuousAt.eventually_lt
+  have hlt := (hf2.continuous.sub continuous_const).continuousAt.eventually_lt
     (continuous_norm_sq_mgradient (hf2.of_le one_le_two)).continuousAt
-    (y₀ := p) (show |f p - f p| < ‖mgradient I f p‖ ^ 2 by
-      simpa only [sub_self, abs_zero] using pow_pos (norm_pos_iff.2 hne) 2)
-  simpa only [one_mul, Pi.sub_apply] using hlt.mono fun _ hy ↦ hy.le
+    (y₀ := p) (show f p - f p < ‖mgradient I f p‖ ^ 2 by
+      simpa only [sub_self] using pow_pos (norm_pos_iff.2 hne) 2)
+  exact hlt.mono fun _ hy _ ↦ by simpa only [one_mul, Pi.sub_apply] using hy.le
 
 end TauCeti
 

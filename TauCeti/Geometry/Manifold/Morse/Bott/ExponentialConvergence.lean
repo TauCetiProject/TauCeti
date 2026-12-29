@@ -45,7 +45,7 @@ trajectory with a cluster point `i s` converges to that point exponentially fast
 Riemannian distance
 (`exists_riemannianEDist_le_mul_exp_maximalIntegralCurve_neg_mgradient` in the same namespace), by
 the decay theorem `TauCeti.exists_riemannianEDist_le_mul_exp_maximalIntegralCurve_neg_mgradient`
-for cluster points satisfying the square-gradient inequality. Exponential decay at the two
+for cluster points satisfying the one-sided square-gradient inequality. Exponential decay at the two
 ends of a trajectory between critical components is used in the study of source and target
 maps for Morse–Bott trajectories.
 
@@ -159,7 +159,8 @@ theorem exists_riemannianEDist_le_mul_exp_maximalIntegralCurve_neg_mgradient [T2
   have : IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
     IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := 1)
   exact TauCeti.exists_riemannianEDist_le_mul_exp_maximalIntegralCurve_neg_mgradient
-    (hi.exists_mul_abs_sub_le_norm_mgradient_sq hn s) hs hf
+    (exists_mul_sub_le_norm_mgradient_sq_of_abs (hi.exists_mul_abs_sub_le_norm_mgradient_sq hn s))
+    hs hf
 
 end SmoothEmbedding.IsNondegenerateCriticalSubmanifold
 
@@ -210,7 +211,8 @@ theorem exists_tendsto_and_riemannianEDist_le_mul_exp_maximalIntegralCurve_neg_m
       hf2 (hp.isCompact_preimage_Iic hbdd (f x))
       ((hf2.mdifferentiable two_ne_zero).mapsTo_maximalIntegralCurve_neg_mgradient_preimage_Iic
         |>.mono_left inter_subset_right)
-      fun y hy ↦ h.exists_mul_abs_sub_le_norm_mgradient_sq hn hy.1
+      fun y hy ↦ exists_mul_sub_le_norm_mgradient_sq_of_abs
+        (h.exists_mul_abs_sub_le_norm_mgradient_sq hn hy.1)
   obtain ⟨a, s, rfl⟩ := h.mem_criticalPoints_iff.1 hpc.1
   exact ⟨a, s, hconv⟩
 
