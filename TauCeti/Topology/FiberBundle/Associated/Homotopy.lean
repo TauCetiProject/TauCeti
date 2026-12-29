@@ -157,8 +157,11 @@ theorem compTotalSpaceMapHomotopy_mk (f : F →[G] F') (g : F' →[G] F) (hf : C
     (hg : Continuous g) (H : Homotopy ⟨g ∘ f, hg.comp hf⟩ (ContinuousMap.id F))
     (hH : ∀ (s : unitInterval) (a : G) (v : F), H (s, a • v) = a • H (s, v))
     (s : unitInterval) {b : B} (p : P b) (v : F) :
-    compTotalSpaceMapHomotopy f g hf hg H hH (s, ⟨b, mk G p v⟩) = ⟨b, mk G p (H (s, v))⟩ :=
-  totalSpaceMap_mk _ p v
+    compTotalSpaceMapHomotopy f g hf hg H hH (s, ⟨b, mk G p v⟩) = ⟨b, mk G p (H (s, v))⟩ := by
+  rw [compTotalSpaceMapHomotopy, Homotopy.cast_apply]
+  -- The endpoints `g ∘ f` and `id` of `H` are by definition the functions underlying `g.comp f` and
+  -- `MulActionHom.id G`.
+  exact totalSpaceMapHomotopy_mk (f₀ := g.comp f) (f₁ := MulActionHom.id G) H hH s p v
 
 variable (P) in
 /-- **Equivariant homotopy equivalences induce homotopy equivalences of associated bundles.** Let

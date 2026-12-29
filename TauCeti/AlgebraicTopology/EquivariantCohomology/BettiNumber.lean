@@ -27,7 +27,6 @@ import TauCeti.Topology.CWComplex.Classical.ComplexProjective
 import TauCeti.Topology.ComplexProjectiveSpace.Hopf.Principal
 import TauCeti.Topology.FiberBundle.Associated.FiberInclusion
 import TauCeti.Topology.FiberBundle.Associated.TrivialAction
-import TauCeti.Topology.Homotopy.SerreFibration.FiberBundle
 import TauCeti.Topology.VectorBundle.Associated.Circle.Cover
 
 /-!
@@ -113,6 +112,8 @@ private theorem finite_and_finrank_borel_le (n m : ℕ)
       ∑ x ∈ Finset.antidiagonal m with Even x.1, finrank k Hk[x.2, TopCat.of M] := by
   let := cwComplex n
   have := finite_cwComplex (n := n)
+  -- The lemmas on fibre bundles have the coefficients `ModuleCat.of k k`, which is
+  -- `𝟙_ (ModuleCat k)` by definition.
   refine ⟨TopCat.finite_singularCohomology_totalSpace _ k k (𝟙_ (ModuleCat.{0} k)) fun q _ ↦ hM q,
     (TopCat.finrank_singularCohomology_totalSpace_le_sum _ k k (𝟙_ (ModuleCat.{0} k))
       fun q _ ↦ hM q).trans ?_⟩

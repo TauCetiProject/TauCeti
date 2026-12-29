@@ -48,7 +48,8 @@ private def singularHomologyProdLinearEquiv (n : ℕ) :
       (TopCat.of X ⊗ TopCat.of Y)) ≃ₗ[k]
     (((singularHomologyFunctor (ModuleCat.{w} k) n).obj (ModuleCat.of k k)).obj
       (TopCat.of (X × Y))) :=
-  -- In `TopCat`, the tensor product is by definition the product space.
+  -- In `TopCat`, the tensor product is by definition the product space. The left unitor applies to
+  -- `k ⊗ k` because `𝟙_ (ModuleCat k)` is `ModuleCat.of k k` by definition.
   (((singularHomologyFunctor (ModuleCat.{w} k) n).mapIso
     (λ_ (ModuleCat.of k k))).app (TopCat.of X ⊗ TopCat.of Y)).toLinearEquiv
 

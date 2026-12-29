@@ -25,8 +25,6 @@ cellular--singular comparison, gives:
   `bₙ - bₙ₋₁ + ⋯ ± b₀ ≤ (cₙ - cₙ₋₁ + ⋯ ± c₀) · rank M`, which need only finitely many cells
   through degree `n`
   (`TauCeti.sum_range_neg_one_pow_mul_finrank_singularHomology_complexBasePair_le`);
-* **the Betti numbers over even cells** `bᵢ = cᵢ` when there are no cells of odd dimension
-  (`TauCeti.bettiNumber_eq_natCard_cell_of_forall_odd_isEmpty`);
 * **the Morse polynomial identity**
   `∑ᵢ₌₀ⁿ cᵢ rank M · tⁱ = ∑ᵢ₌₀ⁿ bᵢ tⁱ + (1 + t) Q(t)` in `ℕ[t]` when there are no
   `(n + 1)`-cells, where the coefficient of `tⁱ` in `Q` is the rank of the cellular differential
@@ -37,6 +35,10 @@ The same statements for the ordinary singular homology of an absolute CW complex
 through the quotient map for the empty subspace.  When the cells of a CW model of a manifold
 correspond to the critical points of a Morse function, with an `i`-cell for each critical point of
 index `i`, these are the Morse inequalities for that function.
+
+For an absolute CW complex `C` without cells of odd dimension, the Betti number `bettiNumber k C i`,
+the rank of `Hᵢ(C; k)`, is the number `cᵢ` of `i`-cells
+(`TauCeti.bettiNumber_eq_natCard_cell_of_forall_odd_isEmpty`).
 
 ## References
 

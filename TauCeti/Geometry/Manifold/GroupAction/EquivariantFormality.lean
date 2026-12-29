@@ -129,6 +129,8 @@ theorem exists_lerayHirsch_torusBorel_bijective_of_sum_bettiNumber_fixedPoints_l
   have := I.secondCountableTopology
   have := ChartedSpace.secondCountable_of_sigmaCompact H M
   have := FiniteCWType.of_isManifold M I
+  -- The finiteness hypothesis of the Leray–Hirsch theorem has the coefficients `𝟙_ (ModuleCat k)`,
+  -- which is `ModuleCat.of k k` by definition.
   obtain ⟨e, he, h⟩ := exists_lerayHirsch_torusBorel_bijective_of_surjective (fun d ↦ ⇑(b d)) x₀
     (surjective_singularCohomologyMap_torusBorelFiberInclusion_of_sum_bettiNumber_fixedPoints_le I
       IK k φ hφ hfix hle x₀)

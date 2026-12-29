@@ -28,8 +28,10 @@ import TauCeti.Topology.FiberBundle.Separation
 
 Let the torus `T = (S¹)^ι` act continuously on a compact Hausdorff space `M` whose homology over a
 field `k` of characteristic zero is finite-dimensional, and suppose that an invariant open
-neighbourhood `V` of the fixed locus retracts equivariantly onto a space `A` with trivial action,
-such as `A = M^T`. Borel's inequality (`TauCeti.sum_bettiNumber_le_of_torus_homotopy`) says that
+neighbourhood `V` of the fixed locus has an equivariant deformation retraction onto a space `A` with
+trivial action, such as `A = M^T`: there are equivariant maps `i : A → V` and `r : V → A` with
+`r ∘ i = id`, and a homotopy through equivariant maps from `i ∘ r` to the identity of `V`. Borel's
+inequality (`TauCeti.sum_bettiNumber_le_of_torus_homotopy`) says that
 
 `∑ b_q(A; k) ≤ ∑ b_q(M; k)`.
 
@@ -194,7 +196,7 @@ private theorem sum_natCard_cell_mul_sum_bettiNumber_le
     ⟨totalSpaceMap j, totalSpaceMap_smul j hjT⟩ (isOpenEmbedding_totalSpaceMap j hj)
     (fun z hz ↦ ?_) (fun t z ↦ ?_) ⟨totalSpaceMap i, totalSpaceMap_smul i hiT⟩
     ⟨totalSpaceMap r, totalSpaceMap_smul r hrT⟩ (continuous_totalSpaceMap i hi)
-    (continuous_totalSpaceMap r hr) (fun z ↦ ?_) 
+    (continuous_totalSpaceMap r hr) (fun z ↦ ?_)
     (compTotalSpaceMapHomotopy r i hr hi H hH) (fun s t z ↦ ?_) hX).2 hD
       ((S ×ˢ s).image fun x ↦ x.1 + x.2)
   · -- The Betti numbers of `P ×_G A = B × A` are given by the Künneth formula.
@@ -295,9 +297,10 @@ include hψ hV hfix hA hri hH hM hD hle
 /-- **Fibre classes extend when the fixed locus has the total Betti number of the space.** Let `G`
 be a commutative group that is the image of a torus `(S¹)^ι` under a continuous homomorphism `ψ`,
 acting continuously on a compact Hausdorff space `M` with finite-dimensional homology over a field
-`k` of characteristic zero. Let an invariant open neighbourhood `V` of the fixed locus retract
-equivariantly onto a space `A` with trivial action, such as `A = M^G`, as in
-`TauCeti.finite_singularHomology_of_torus_homotopy`. Suppose that the Betti numbers of `M` vanish
+`k` of characteristic zero. Let an invariant open neighbourhood `V` of the fixed locus have an
+equivariant deformation retraction onto a space `A` with trivial action, such as `A = M^G`: there
+are equivariant maps `i : A → V` and `r : V → A` with `r ∘ i = id`, and a homotopy `H` through
+equivariant maps from `i ∘ r` to the identity of `V`. Suppose that the Betti numbers of `M` vanish
 outside the finite set `D` and that their sum is at most the sum of the Betti numbers of `A` in some
 finite set of degrees.
 
@@ -370,11 +373,12 @@ include hV hfix hA hri hH hM hD hle
 /-- **Every class of a torus space extends to its Borel construction when the fixed locus has the
 same total Betti number.** Let the torus `T = (S¹)^ι` act continuously on a compact Hausdorff space
 `M` with finite-dimensional homology over a field `k` of characteristic zero, and let an invariant
-open neighbourhood `V` of the fixed locus retract equivariantly onto a space `A` with trivial
-action, such as `A = M^T`. If the Betti numbers of `M` vanish outside the finite set `D`, and their
-sum is at most the sum of the Betti numbers of `A` in some finite set of degrees, then restriction
-along the fibre inclusion `v ↦ [x₀, v]`, `Hᵐ(ETₙ ×_T M; k) ⟶ Hᵐ(M; k)`, is surjective in every
-degree `m`. -/
+open neighbourhood `V` of the fixed locus have an equivariant deformation retraction onto a space
+`A` with trivial action, such as `A = M^T`: there are equivariant maps `i : A → V` and `r : V → A`
+with `r ∘ i = id`, and a homotopy `H` through equivariant maps from `i ∘ r` to the identity of `V`.
+If the Betti numbers of `M` vanish outside the finite set `D`, and their sum is at most the sum of
+the Betti numbers of `A` in some finite set of degrees, then restriction along the fibre inclusion
+`v ↦ [x₀, v]`, `Hᵐ(ETₙ ×_T M; k) ⟶ Hᵐ(M; k)`, is surjective in every degree `m`. -/
 theorem surjective_singularCohomologyMap_torusBorelFiberInclusion_of_sum_bettiNumber_le (m : ℕ) :
     Function.Surjective (_root_.TopCat.singularCohomologyMap (R := 𝟙_ (ModuleCat.{0} k)) (k := k)
       (M := 𝟙_ (ModuleCat.{0} k)) (TopCat.ofHom (torusBorelFiberInclusion M x₀)) m) := by
@@ -387,9 +391,11 @@ theorem surjective_singularCohomologyMap_torusBorelFiberInclusion_of_sum_bettiNu
 /-- **Rational equivariant formality of torus spaces from Betti numbers.** Let the torus
 `T = (S¹)^ι` act continuously on a compact Hausdorff space `M` with finite-dimensional homology over
 a field `k` of characteristic zero, and let an invariant open neighbourhood `V` of the fixed locus
-retract equivariantly onto a space `A` with trivial action, such as `A = M^T`. Suppose that the
-Betti numbers of `M` vanish outside the finite set `D`, and that their sum is at most the sum of the
-Betti numbers of `A` in some finite set of degrees.
+have an equivariant deformation retraction onto a space `A` with trivial action, such as `A = M^T`:
+there are equivariant maps `i : A → V` and `r : V → A` with `r ∘ i = id`, and a homotopy `H` through
+equivariant maps from `i ∘ r` to the identity of `V`. Suppose that the Betti numbers of `M` vanish
+outside the finite set `D`, and that their sum is at most the sum of the Betti numbers of `A` in
+some finite set of degrees.
 
 Then for all bases `b d` of `Hᵈ(M; k)` there exist lifts `e d` of `b d` along the fibre inclusion
 `v ↦ [x₀, v]` to classes of the finite Borel construction `ETₙ ×_T M` for which the Leray–Hirsch map
