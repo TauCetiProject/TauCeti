@@ -148,6 +148,11 @@ theorem hasRelativePosition_standard_diagonal :
     HasRelativePosition hξ a (standard B K n) (diagonal a hξ) :=
   ⟨1, one_smul _ _, one_smul _ _⟩
 
+/-- The lattices `diag(ξ^a) Bⁿ` and `diag(ξ^b) Bⁿ` are in relative position `b - a`. -/
+theorem hasRelativePosition_diagonal_diagonal (a b : n → ℤ) :
+    HasRelativePosition hξ (b - a) (diagonal a hξ) (diagonal b hξ) :=
+  ⟨_, diagGL_smul_standard a hξ, by rw [diagGL_smul_diagonal, add_sub_cancel]⟩
+
 /-- Exchanging the two lattices negates the relative position. -/
 theorem HasRelativePosition.symm (h : HasRelativePosition hξ a Λ Λ') :
     HasRelativePosition hξ (-a) Λ' Λ := by

@@ -32,9 +32,14 @@ namespace TauCeti
 
 namespace CStarInductiveLimit
 
+open NonUnitalStarAlgHom (ofClass)
+
 variable {ι : Type*} [Preorder ι] [IsDirectedOrder ι] [Nonempty ι] {A : ι → Type*}
-  [∀ i, NonUnitalCStarAlgebra (A i)] {f : ∀ i j, i ≤ j → A i →⋆ₙₐ[ℂ] A j}
-  [DirectedSystem A (f · · ·)] {B : Type*} [NonUnitalCStarAlgebra B] {g : ∀ i, A i →⋆ₙₐ[ℂ] B}
+  [∀ i, NonUnitalCStarAlgebra (A i)] {T : ∀ ⦃i j : ι⦄, i ≤ j → Type*} {f : ∀ _ _ h, T h}
+  [∀ i j (h : i ≤ j), FunLike (T h) (A i) (A j)]
+  [∀ i j (h : i ≤ j), NonUnitalAlgHomClass (T h) ℂ (A i) (A j)]
+  [∀ i j (h : i ≤ j), StarHomClass (T h) (A i) (A j)] [DirectedSystem A (f · · ·)] {B : Type*}
+  [NonUnitalCStarAlgebra B] {g : ∀ i, A i →⋆ₙₐ[ℂ] B}
 
 variable (hg : ∀ i j h a, g j (f i j h a) = g i a) (hg₀ : ∀ i a, g i a = 0 → of A f i a = 0)
   (hd : Dense (⋃ i, Set.range (g i)))
@@ -44,7 +49,7 @@ include hg hg₀ hd in
 of the stages onto the unitization of `B`. -/
 theorem lift_starMap_bijective :
     Function.Bijective (lift (A := fun i ↦ Unitization ℂ (A i))
-      (f := fun i j h ↦ (Unitization.starMap (f i j h)).toNonUnitalStarAlgHom)
+      (f := fun i j h ↦ (Unitization.starMap (ofClass (f i j h))).toNonUnitalStarAlgHom)
       (fun i ↦ (Unitization.starMap (g i)).toNonUnitalStarAlgHom)
       fun i j h a ↦ by ext <;> simp [hg]) := by
   refine ⟨(lift_injective_iff _ _).2 fun i a ha ↦ ?_, Set.range_eq_univ.1 ?_⟩
@@ -55,7 +60,7 @@ theorem lift_starMap_bijective :
     refine of_eq_zero_iff.2 fun ε hε ↦ ?_
     obtain ⟨j, h, hj⟩ := of_eq_zero_iff.1 (hg₀ i _ hx) ε hε
     refine ⟨j, h, ?_⟩
-    have : Unitization.starMap (f i j h) a = (f i j h a.snd : A j) := by ext <;> simp [hr]
+    have : Unitization.starMap (ofClass (f i j h)) a = (f i j h a.snd : A j) := by ext <;> simp [hr]
     exact (congrArg norm this).trans_lt (by rwa [Unitization.norm_inr])
   · -- the unitized maps have dense union of ranges, since the `g i` do
     rw [range_lift]
@@ -74,7 +79,7 @@ theorem lift_starMap_bijective :
 induced by the unitized maps `(g i)⁺ : (A i)⁺ → B⁺`. -/
 def unitizationEquiv :
     CStarInductiveLimit (fun i ↦ Unitization ℂ (A i))
-        (fun i j h ↦ (Unitization.starMap (f i j h)).toNonUnitalStarAlgHom) ≃⋆ₐ[ℂ]
+        (fun i j h ↦ (Unitization.starMap (ofClass (f i j h))).toNonUnitalStarAlgHom) ≃⋆ₐ[ℂ]
       Unitization ℂ B :=
   .ofBijective _ (lift_starMap_bijective hg hg₀ hd)
 

@@ -165,12 +165,6 @@ theorem homologyδ_homologyπ {a : M} {b : N} (hab : e b = f a) (hb : π b ∈ k
   simp [homologyδ, ← coneHomologyAddEquiv_homologyπ hd he hq hf hinj hπ hexact hπe hz hb,
     coneHomologyNegFst_mk]
 
-include he hf hinj in
-private theorem mem_ker_of_lift {a : M} {b : N} (hab : e b = f a) : a ∈ ker d := by
-  have hz : (-a, b) ∈ ker (mappingCone d e f) :=
-    mem_ker_mappingCone_of_add_eq_zero he hf hinj (by simp [hab])
-  simpa using neg_fst_mem_ker _ hz
-
 include he hf hinj hπ hexact hπe in
 /-- Every class of `H(q)` is the class of some `π b`, and then `e b = f a` for a cycle `a`. -/
 private theorem exists_homologyπ_eq (x : q.homology hq) :
@@ -180,7 +174,7 @@ private theorem exists_homologyπ_eq (x : q.homology hq) :
   obtain ⟨b, rfl⟩ := hπ p
   obtain ⟨a, ha⟩ := (hexact (e b)).mp <| by
     rw [← comp_apply, hπe, comp_apply, mem_ker.mp hp]
-  exact ⟨a, b, ha.symm, hp, rfl, mem_ker_of_lift he hf hinj ha.symm⟩
+  exact ⟨a, b, ha.symm, hp, rfl, mem_ker.mpr (apply_eq_zero_of_apply_eq he hf hinj ha.symm)⟩
 
 /-- **The connecting map is semilinear in the reverse direction**: `δ (σ s • x) = s • δ x`. -/
 theorem homologyδ_smul (s : S) (x : q.homology hq) :
@@ -294,7 +288,7 @@ theorem homologyδ_homologyMap_eq_add (u : M →ₗ[S] M) (hu : u ∘ₗ d = d �
         d.homologyπ hd c := by
   obtain ⟨z, hz⟩ := z
   obtain ⟨a, b, b', rfl, ha, hb', he'⟩ := hlift
-  have hda := mem_ker_of_lift he hf hinj ha
+  have hda : a ∈ ker d := mem_ker.mpr (apply_eq_zero_of_apply_eq he hf hinj ha)
   have hz' : π b' ∈ ker q := hb'.symm ▸ map_mem_ker_of_comp_eq v hv hz
   have hua := map_mem_ker_of_comp_eq u hu hda
   rw [homologyMap_homologyπ, homologyδ_homologyπ _ _ _ _ _ _ _ _ ha hz hda,
