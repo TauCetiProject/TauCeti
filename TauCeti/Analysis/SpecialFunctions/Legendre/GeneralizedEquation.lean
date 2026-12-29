@@ -157,15 +157,14 @@ namespace Complex
 `w(z) = (1 − z)^{−μ₁/2} (1 + z)^{−μ₂/2} 𝐅(ν + 1 − ½(μ₁ + μ₂), −ν − ½(μ₁ + μ₂); 1 − μ₁; (1 − z)/2)`
 solves `(1 − z²) w′′ − 2 z w′ + (ν (ν + 1) − μ₁² / (2 (1 − z)) − μ₂² / (2 (1 + z))) w = 0`, for
 all complex `ν`, `μ₁`, `μ₂`; here `𝐅 = regularizedGaussHypergeometric` is the principal branch of
-the regularized Gauss hypergeometric function and the powers are principal. The statement asks
-only `1 − z ∈ slitPlane`: on the cut `(−∞, −1]` the function `w` is `0` (the value of `𝐅` off its
-cut plane). Its zeros accumulate at each point of this ray, so `deriv w` vanishes there,
-and the same argument gives zero for `deriv^[2] w`. These values do not assert complex
-differentiability on the cut.
+the regularized Gauss hypergeometric function and the powers are principal. The statement assumes
+only `1 − z ∈ slitPlane`. On the cut `(−∞, −1]`, `w`, `deriv w` and `deriv^[2] w` all vanish.
+These values do not assert complex differentiability on the cut.
 
-Since the equation depends only on `μ₁²`, the companion solution follows from
-`generalizedLegendre_solution ν (-μ₁) μ₂ hz₁` by simplifying with `neg_neg`, `neg_add_eq_sub`,
-`sub_neg_eq_add` and `neg_sq`. The two solutions coincide when `μ₁ = 0`. -/
+Replacing `μ₁` by `−μ₁` gives the companion solution
+`(1 − z)^{μ₁/2} (1 + z)^{−μ₂/2} 𝐅(ν + 1 − ½(μ₂ − μ₁), −ν − ½(μ₂ − μ₁); 1 + μ₁; (1 − z)/2)`
+of the same equation, which depends on `μ₁` only through `μ₁²`. The two solutions are linearly
+dependent for `μ₁ ∈ ℤ` and coincide for `μ₁ = 0`. -/
 theorem generalizedLegendre_solution (ν μ₁ μ₂ : ℂ) {z : ℂ} (hz₁ : 1 - z ∈ slitPlane) :
     let w : ℂ → ℂ := fun z => (1 - z) ^ (-μ₁ / 2) * (1 + z) ^ (-μ₂ / 2) *
       regularizedGaussHypergeometric (ν + 1 - (μ₁ + μ₂) / 2) (-ν - (μ₁ + μ₂) / 2) (1 - μ₁)
@@ -179,7 +178,9 @@ theorem generalizedLegendre_solution (ν μ₁ μ₂ : ℂ) {z : ℂ} (hz₁ : 1
     exact TauCeti.generalizedLegendreEquation_of_hypergeometricEquation hz₁ hz₂
       (analyticOnNhd_regularizedGaussHypergeometric _ _ _ _ ht)
       (regularizedGaussHypergeometric_hypergeometricEquation _ _ _ ht)
-  -- Otherwise `z = x` is real with `x ≤ −1`, and `w`, `w′`, `w′′` vanish on `(−∞, −1]`.
+  -- On the real ray `(−∞, −1]`, the zero extension of `𝐅` makes `w` vanish. Its zeros
+  -- accumulate at each point of the ray, so `deriv w` vanishes there. Applying the same
+  -- argument to `deriv w` gives `deriv^[2] w = 0` on the ray.
   obtain ⟨x, hx, rfl⟩ : ∃ x : ℝ, x ≤ -1 ∧ (x : ℂ) = z := by
     rw [mem_slitPlane_iff_not_le_zero, not_not, le_def] at hz₂
     simp only [add_re, one_re, zero_re, add_im, one_im, zero_im, zero_add] at hz₂
