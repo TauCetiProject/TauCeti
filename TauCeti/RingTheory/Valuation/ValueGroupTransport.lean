@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Order.Group.Cyclic
 public import Mathlib.Algebra.Order.Hom.MonoidWithZero
 public import Mathlib.RingTheory.Valuation.Basic
+public import Mathlib.RingTheory.Valuation.Extension
 import Mathlib.Algebra.Order.Monoid.Submonoid
 import TauCeti.Algebra.GroupWithZero.Range
 
@@ -21,6 +22,9 @@ restricting a valuation along a ring homomorphism, and its rigidity for cyclic v
 equivalent valuations into a linearly ordered commutative group with zero whose value groups are
 the same cyclic subgroup of the units of the target are equal. That the value groups are
 isomorphic as ordered groups is not enough: equivalence always provides such an isomorphism.
+
+It also moves values from an extension to the base: an extension of `vK` some positive power of
+whose values are values of `vK` is equivalent to a valuation with values in the codomain of `vK`.
 
 ## Main results
 
@@ -37,6 +41,10 @@ isomorphic as ordered groups is not enough: equivalence always provides such an 
 * `Valuation.eq_of_isEquiv_of_valueGroup_eq`: two equivalent valuations into a linearly ordered
   commutative group with zero `Γ₀` whose value groups are equal and cyclic, as subgroups of `Γ₀ˣ`,
   are equal.
+* `Valuation.HasExtension.exists_isEquiv_map_algebraMap_eq_pow`: if `vL` extends `vK` and, for some
+  `n ≠ 0`, the `n`-th power of every value of `vL` is attained on `K`, then `vL` is equivalent to a
+  valuation with values in the codomain of `vK` that restricts to `vK ^ n` on `K`. Extensions that
+  admit a common such `n` thus become comparable, with the same restriction to `K`.
 
 -/
 
@@ -82,6 +90,38 @@ theorem valueGroup_comap_eq_of_forall_exists_map_eq [Ring R] [Ring S] (w : Valua
 theorem valueGroup_comap_eq_of_surjective [Ring R] [Ring S] (w : Valuation S Γ) {f : R →+* S}
     (hf : Function.Surjective f) : (w.comap f).valueGroup = w.valueGroup :=
   w.valueGroup_comap_eq_of_forall_exists_map_eq fun s _ ↦ (hf s).imp fun r hr ↦ by rw [hr]
+
+/-- **Extensions with values in the base value monoid.** Let `vL` extend `vK`, and suppose that
+the `n`-th power of every value of `vL` is the value of an element of `K`, where `n ≠ 0`. Then `vL`
+is equivalent to a valuation `u` with values in the codomain of `vK` that restricts to the `n`-th
+power of `vK`. Different extensions of `vK` thereby become comparable. -/
+theorem HasExtension.exists_isEquiv_map_algebraMap_eq_pow {K L Γ₀ Γ₁ : Type*}
+    [CommRing K] [Ring L] [Algebra K L]
+    [LinearOrderedCommMonoidWithZero Γ₀] [LinearOrderedCommMonoidWithZero Γ₁]
+    (vK : Valuation K Γ₀) (vL : Valuation L Γ₁) [vK.HasExtension vL] {n : ℕ} (hn : n ≠ 0)
+    (h : ∀ x : L, ∃ a : K, vL (algebraMap K L a) = vL x ^ n) :
+    ∃ u : Valuation L Γ₀, u.IsEquiv vL ∧ ∀ a : K, u (algebraMap K L a) = vK a ^ n := by
+  choose f hf using h
+  have hle {x y : L} : vK (f x) ≤ vK (f y) ↔ vL x ≤ vL y := by
+    rw [← val_map_le_iff vK vL, hf, hf, pow_le_pow_iff_left₀ zero_le zero_le hn]
+  let u : Valuation L Γ₀ :=
+    { toFun x := vK (f x)
+      map_zero' := by
+        rw [← map_zero vK, ← val_map_eq_iff vK vL]
+        simp only [hf, map_zero, zero_pow hn]
+      map_one' := by
+        rw [← map_one vK, ← val_map_eq_iff vK vL]
+        simp only [hf, map_one, one_pow]
+      map_mul' x y := by
+        rw [← map_mul, ← val_map_eq_iff vK vL]
+        simp only [hf, map_mul, mul_pow]
+      map_add_le_max' x y := by
+        simp only [le_max_iff, hle]
+        exact le_max_iff.1 (vL.map_add x y) }
+  have hu (x : L) : u x = vK (f x) := rfl
+  refine ⟨u, fun x y ↦ hle, fun a ↦ ?_⟩
+  rw [hu, ← map_pow, ← val_map_eq_iff vK vL]
+  simp only [hf, map_pow]
 
 end MonoidWithZero
 
