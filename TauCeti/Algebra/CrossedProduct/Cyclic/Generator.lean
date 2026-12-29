@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Algebra.Opposite
 public import TauCeti.Algebra.CrossedProduct.Cyclic.Basic
 import TauCeti.Algebra.Group.Semiconj
 
@@ -27,6 +28,8 @@ in every degree, without a separate case for `L = K`.
 * `TauCeti.CrossedProduct.cyclicGenerator hg b`: the element `Π`.
 * `TauCeti.CrossedProduct.cyclicLift`: the homomorphism to a `K`-algebra `R` given by
   `f : L →ₐ[K] R` and `u ∈ R` with `u f(x) = f(g x) u` and `u ^ d = b`.
+* `TauCeti.CrossedProduct.cyclicOpEquiv`: the opposite of the cyclic algebra `(L/K, g, b)` is
+  `(L/K, g, b⁻¹)`, with `Π` going to `Π⁻¹`.
 
 ## Main results
 
@@ -194,5 +197,95 @@ theorem cyclicLift_cyclicGenerator :
     simp only [hs, pow_one]
 
 end Lift
+
+/-! ### The opposite algebra -/
+
+section Op
+
+variable (hfin : IsOfFinOrder g)
+
+/-- For `b * b' = 1`, the homomorphism from `(L/K, g, b')` to the opposite of `(L/K, g, b)` that is
+the identity on `L` and sends `Π` to `Π⁻¹`. -/
+private def cyclicOpHom {b b' : Kˣ} (h : b * b' = 1) :
+    CrossedProduct (TwoCocycle.cyclic hg b') →ₐ[K] (CrossedProduct (TwoCocycle.cyclic hg b))ᵐᵒᵖ :=
+  haveI : NeZero (orderOf g) := ⟨hfin.orderOf_pos.ne'⟩
+  cyclicLift hg rfl ((inc _).toOpposite fun x y ↦ (Commute.all x y).map (inc _))
+    (.op ↑(isUnit_cyclicGenerator hg b).unit⁻¹)
+    (fun x ↦ by
+      -- In the cyclic algebra this is `x Π⁻¹ = Π⁻¹ g(x)`.
+      have hx : SemiconjBy ((isUnit_cyclicGenerator hg b).unit : CrossedProduct _)
+        (inc (TwoCocycle.cyclic hg b) x) (inc _ (g x)) := cyclicGenerator_mul_inc hg b x
+      simpa [← MulOpposite.op_mul] using hx.units_inv_symm_left.eq.symm)
+    (by
+      have hpow : (isUnit_cyclicGenerator hg b).unit ^ orderOf g =
+          Units.map (algebraMap K (CrossedProduct (TwoCocycle.cyclic hg b))).toMonoidHom b :=
+        Units.ext (by simpa using cyclicGenerator_pow_orderOf hg b hfin)
+      rw [← MulOpposite.op_pow, ← Units.val_pow_eq_pow_val, inv_pow, hpow, ← map_inv,
+        inv_eq_of_mul_eq_one_right h, MulOpposite.algebraMap_apply]
+      simp)
+
+private theorem cyclicOpHom_inc {b b' : Kˣ} (h : b * b' = 1) (x : L) :
+    cyclicOpHom hg hfin h (inc _ x) = .op (inc _ x) := by
+  simp [cyclicOpHom]
+
+private theorem cyclicOpHom_cyclicGenerator {b b' : Kˣ} (h : b * b' = 1) :
+    cyclicOpHom hg hfin h (cyclicGenerator hg b') =
+      .op ↑(isUnit_cyclicGenerator hg b).unit⁻¹ :=
+  haveI : NeZero (orderOf g) := ⟨hfin.orderOf_pos.ne'⟩
+  cyclicLift_cyclicGenerator ..
+
+private theorem opComm_cyclicOpHom_comp {b b' : Kˣ} (h : b * b' = 1) (h' : b' * b = 1) :
+    (AlgHom.opComm (cyclicOpHom hg hfin h')).comp (cyclicOpHom hg hfin h) = .id K _ := by
+  refine cyclic_algHom_ext hg (fun x ↦ by simp [cyclicOpHom_inc]) ?_
+  -- The homomorphism `F` for `b` sends `Π` to `op Π'⁻¹`, so it sends `Π⁻¹` to `op Π'`.
+  set u := (isUnit_cyclicGenerator hg b).unit
+  set u' := (isUnit_cyclicGenerator hg b').unit
+  have hF : cyclicOpHom hg hfin h' ↑u = .op ↑u'⁻¹ := cyclicOpHom_cyclicGenerator hg hfin h'
+  have hinv : (↑u'⁻¹ : CrossedProduct _) * (cyclicOpHom hg hfin h' ↑u⁻¹).unop = 1 := by
+    have h1 := congrArg MulOpposite.unop (congrArg (cyclicOpHom hg hfin h') u.inv_mul)
+    rwa [map_mul, map_one, MulOpposite.unop_mul, hF, MulOpposite.unop_op, MulOpposite.unop_one]
+      at h1
+  simpa [cyclicOpHom_cyclicGenerator, u'] using (Units.inv_mul_eq_one.1 hinv).symm
+
+/-- **The opposite of a cyclic algebra.** The opposite of `(L/K, g, b)` is `(L/K, g, b⁻¹)`: the
+isomorphism is the identity on `L` and sends the generator `Π` of `(L/K, g, b⁻¹)` to the inverse of
+the generator of `(L/K, g, b)`. The automorphism `g` has finite order. -/
+def cyclicOpEquiv :
+    CrossedProduct (TwoCocycle.cyclic hg b⁻¹) ≃ₐ[K] (CrossedProduct (TwoCocycle.cyclic hg b))ᵐᵒᵖ :=
+  .ofAlgHom (cyclicOpHom hg hfin (mul_inv_cancel b))
+    (AlgHom.opComm (cyclicOpHom hg hfin (inv_mul_cancel b)))
+    (AlgHom.ext fun a ↦ MulOpposite.unop_injective <| by
+      simpa using DFunLike.congr_fun
+        (opComm_cyclicOpHom_comp hg hfin (inv_mul_cancel b) (mul_inv_cancel b)) a.unop)
+    (opComm_cyclicOpHom_comp hg hfin (mul_inv_cancel b) (inv_mul_cancel b))
+
+/-- `cyclicOpEquiv` is the identity on `L`. -/
+@[simp]
+theorem cyclicOpEquiv_inc (x : L) : cyclicOpEquiv hg b hfin (inc _ x) = .op (inc _ x) := by
+  simp [cyclicOpEquiv, cyclicOpHom_inc]
+
+/-- `cyclicOpEquiv` sends the generator of `(L/K, g, b⁻¹)` to the inverse of the generator of
+`(L/K, g, b)`. -/
+@[simp]
+theorem cyclicOpEquiv_cyclicGenerator :
+    cyclicOpEquiv hg b hfin (cyclicGenerator hg b⁻¹) =
+      .op ↑(isUnit_cyclicGenerator hg b).unit⁻¹ := by
+  simp [cyclicOpEquiv, cyclicOpHom_cyclicGenerator]
+
+/-- The inverse of `cyclicOpEquiv` is the identity on `L`. -/
+@[simp]
+theorem cyclicOpEquiv_symm_op_inc (x : L) :
+    (cyclicOpEquiv hg b hfin).symm (.op (inc _ x)) = inc _ x := by
+  rw [AlgEquiv.symm_apply_eq, cyclicOpEquiv_inc]
+
+/-- The inverse of `cyclicOpEquiv` sends the generator of `(L/K, g, b)` to the inverse of the
+generator of `(L/K, g, b⁻¹)`. -/
+@[simp]
+theorem cyclicOpEquiv_symm_op_cyclicGenerator :
+    (cyclicOpEquiv hg b hfin).symm (.op (cyclicGenerator hg b)) =
+      ↑(isUnit_cyclicGenerator hg b⁻¹).unit⁻¹ := by
+  simp [cyclicOpEquiv, cyclicOpHom_cyclicGenerator]
+
+end Op
 
 end TauCeti.CrossedProduct
