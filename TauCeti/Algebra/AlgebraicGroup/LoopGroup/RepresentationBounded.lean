@@ -10,8 +10,6 @@ public import TauCeti.Algebra.AlgebraicGroup.LoopGroup.Coweight.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Dual
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.PointAction
 public import TauCeti.RingTheory.LaurentSeries.Lattice
-import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Annihilator
-import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Corestrict
 
 /-!
 # Loops with bounded poles in a representation
@@ -24,10 +22,12 @@ that `g` maps all matrix coefficients of `V` into `tᵃ R⟦t⟧` as the definit
 `representationBoundedLoops k H V R a`. It makes sense for every representation, without a basis
 and without a finiteness condition.
 
-The bounds add up for products of loops, and positive loops have the bound `0`; so the bound `a` is
-invariant under multiplication by positive loops on both sides. The bound of `g` on the dual
-representation is the bound of `g⁻¹` on `V`. The bound of the loop `t^ψ` of a cocharacter is read
-off from the weights of `V`.
+Positive loops have the bound `0` on every representation, and the bound `a` is invariant under
+multiplication by positive loops on the right. If `V` is projective over `k`, then the bounds add up
+for products of loops, so that the bound `a` is also invariant under multiplication by positive
+loops on the left. If `V` is finite and projective, the bound of `g` on the dual representation is
+the bound of `g⁻¹` on `V`. The loop `t^ψ` of a cocharacter has the bound `a` if `a ≤ ⟨x, ψ⟩` for all
+weights `x` of `V`; the converse holds if `V` is projective and `k → R` is injective.
 
 For a fixed loop `g` over `R` the bound is a closed condition: there is an ideal of `R` such that
 the image of `g` over an `R`-algebra has the bound exactly when the ideal maps to zero.
@@ -45,14 +45,17 @@ The sets here differ from the sets `poleBoundedLoops` of
 
 * `TauCeti.HopfAlgebra.mem_representationBoundedLoops_iff_toMatrix`: the description by the matrix
   of the loop in a finite basis of `V`.
-* `TauCeti.HopfAlgebra.mul_mem_representationBoundedLoops`: the bounds of a product add up.
+* `TauCeti.HopfAlgebra.mul_mem_representationBoundedLoops`: the bounds of a product add up, for
+  projective `V`.
 * `TauCeti.HopfAlgebra.mapValue_ofPowerSeriesAlg_mul_mem_representationBoundedLoops_iff` and
   `TauCeti.HopfAlgebra.mul_mapValue_ofPowerSeriesAlg_mem_representationBoundedLoops_iff`:
-  invariance under positive loops.
+  invariance under positive loops, on the left for projective `V`.
 * `TauCeti.HopfAlgebra.exists_ideal_forall_mapValue_mem_representationBoundedLoops_iff`: the bound
   is a closed condition.
-* `TauCeti.HopfAlgebra.mem_representationBoundedLoops_dual_iff`: the bound on the dual.
-* `TauCeti.HopfAlgebra.loopPoint_mem_representationBoundedLoops_iff`: the bound of `t^ψ`.
+* `TauCeti.HopfAlgebra.mem_representationBoundedLoops_dual_iff`: the bound on the dual of a
+  finite projective `V`.
+* `TauCeti.HopfAlgebra.loopPoint_mem_representationBoundedLoops_iff`: the bound of `t^ψ`, for
+  projective `V` and injective `k → R`.
 
 ## References
 
@@ -167,13 +170,15 @@ theorem exists_ideal_forall_mapValue_mem_representationBoundedLoops_iff
     (g.ofConv (matrixCoefficient φ v)).coeff n = r}, fun S _ _ f ↦ ?_⟩
   rw [mapValue_mapAlgHom_mem_representationBoundedLoops_iff]
   refine ⟨fun h r hr ↦ ?_, fun h φ v n hn ↦ h _ (Ideal.subset_span ⟨φ, v, n, hn, rfl⟩)⟩
-  refine (Ideal.span_le (I := RingHom.ker (f : R →+* S))).mpr ?_ hr
+  rw [← RingHom.coe_coe f, ← RingHom.mem_ker]
+  refine Ideal.span_le.mpr ?_ hr
   rintro _ ⟨φ, v, n, hn, rfl⟩
-  exact h φ v n hn
+  exact RingHom.mem_ker.mpr (h φ v n hn)
 
 end MapValue
 
-/-- **The bounds of a product add up.** -/
+/-- **The bounds of a product add up.** If `g` has the bound `a` and `h` the bound `b` on a
+projective representation `V`, then `g * h` has the bound `a + b`. -/
 theorem mul_mem_representationBoundedLoops [Module.Projective k V] {a b : ℤ}
     {g h : WithConv (H →ₐ[k] R⸨X⸩)} (hg : g ∈ representationBoundedLoops k H V R a)
     (hh : h ∈ representationBoundedLoops k H V R b) :
@@ -190,15 +195,19 @@ theorem mul_mem_representationBoundedLoops [Module.Projective k V] {a b : ℤ}
     have hc : h.ofConv c ∈ lattice k R b := hh c.property
     simpa using mul_mem_lattice (hg φ w) hc
 
+/-- A positive loop maps all of `H` to `R⟦t⟧`. -/
+private theorem ofConv_mapValue_ofPowerSeriesAlg_mem_lattice_zero (p : WithConv (H →ₐ[k] R⟦X⟧))
+    (c : H) : (AlgHom.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k) p).ofConv c ∈ lattice k R 0 :=
+  mem_lattice_iff.mpr (mem_range_mapValue_ofPowerSeriesAlg_iff.mp ⟨p, rfl⟩ c)
+
 /-- A positive loop has the bound `0` on every representation. -/
 theorem mapValue_ofPowerSeriesAlg_mem_representationBoundedLoops (p : WithConv (H →ₐ[k] R⟦X⟧)) :
     AlgHom.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k) p ∈
-      representationBoundedLoops k H V R 0 := by
-  intro φ v
-  rw [AlgHom.mapValue_apply]
-  exact mem_lattice_iff.mpr (mem_lattice_iff.mp (coe_powerSeries_mem_lattice_zero (R := R) _))
+      representationBoundedLoops k H V R 0 :=
+  fun _ _ ↦ ofConv_mapValue_ofPowerSeriesAlg_mem_lattice_zero p _
 
-/-- The bounds are invariant under multiplication by a positive loop on the left. -/
+/-- The bounds on a projective representation `V` are invariant under multiplication by a positive
+loop on the left. -/
 theorem mapValue_ofPowerSeriesAlg_mul_mem_representationBoundedLoops_iff [Module.Projective k V]
     {a : ℤ} (p : WithConv (H →ₐ[k] R⟦X⟧)) {g : WithConv (H →ₐ[k] R⸨X⸩)} :
     AlgHom.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k) p * g ∈
@@ -226,15 +235,12 @@ theorem mul_mapValue_ofPowerSeriesAlg_mem_representationBoundedLoops_iff
     induction coact (R := k) (C := H) v with
     | add x y hx hy => simpa only [map_add] using add_mem hx hy
     | tmul w c =>
-      have hc : (AlgHom.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k) q).ofConv c ∈ lattice k R 0 := by
-        rw [AlgHom.mapValue_apply]
-        exact mem_lattice_iff.mpr (mem_lattice_iff.mp (coe_powerSeries_mem_lattice_zero (R := R) _))
-      simpa using mul_mem_lattice (hg φ w) hc
+      simpa using mul_mem_lattice (hg φ w) (ofConv_mapValue_ofPowerSeriesAlg_mem_lattice_zero q c)
   exact ⟨fun h ↦ by simpa only [map_inv, mul_inv_cancel_right] using key p⁻¹ h, key p⟩
 
 attribute [local instance] Comodule.dual in
 /-- **The bound on the dual.** A loop `g` has the bound `a` on the dual of `V` exactly when `g⁻¹`
-has the bound `a` on `V`. -/
+has the bound `a` on `V`, for a finite projective representation `V`. -/
 theorem mem_representationBoundedLoops_dual_iff [Module.Finite k V] [Module.Projective k V] {a : ℤ}
     {g : WithConv (H →ₐ[k] R⸨X⸩)} :
     g ∈ representationBoundedLoops k H (Module.Dual k V) R a ↔
@@ -259,12 +265,8 @@ theorem loopPoint_apply_matrixCoefficient_of_mem_weightSpace {x : X} {v : V}
     (loopPoint R (π.cocharacter ψ)).ofConv (matrixCoefficient φ v) =
       HahnSeries.single (DiagonalizableGroup.pairing x ψ) (algebraMap k R (φ v)) := by
   -- The matrix coefficient restricts to the multiple `φ(v) x` of the character `x`.
-  have hπ : π (matrixCoefficient φ v) = φ v • MonoidAlgebra.single x 1 := by
-    let : Comodule k (MonoidAlgebra k X) V := Comodule.Corestrict π.toCoalgHom
-    refine (π.toCoalgHom.matrixCoefficient_corestrict φ v).symm.trans ?_
-    rw [matrixCoefficient_def, Comodule.corestrict_coact_apply,
-      DiagonalizableGroup.mem_weightSpace.mp hv]
-    simp
+  have hπ : π (matrixCoefficient φ v) = φ v • MonoidAlgebra.single x 1 :=
+    DiagonalizableGroup.map_matrixCoefficient_of_mem_weightSpace π.toCoalgHom hv φ
   have hx := congrArg Units.val (DiagonalizableGroup.pointsMulEquiv_loopPoint (k := k) R ψ x)
   rw [LaurentSeries.val_unitX_zpow, DiagonalizableGroup.pointsMulEquiv_apply,
     DiagonalizableGroup.charOfPoint_apply_coe] at hx

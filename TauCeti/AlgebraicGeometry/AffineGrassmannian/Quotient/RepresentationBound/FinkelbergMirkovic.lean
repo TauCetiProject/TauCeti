@@ -35,15 +35,16 @@ for all dominant `ν`.
 The torus is given by the coordinate map `π : H → k[M]` of a homomorphism `D(M) → G`, the roots by a
 root datum `P` with character lattice `M` and base `b`. The opposite Borel subgroup is the
 dynamic parabolic subgroup `P(-ψ)` of a cocharacter `ψ`. The relations between these data are
-hypotheses of the theorems that use them: the nontrivial adjoint weights are roots, `ψ` is positive
-on the simple roots, `D(M) → G` is a closed immersion, and the simple reflections are induced by
-elements of the Weyl group of `D(M)` in `G`.
+hypotheses of the theorems that use them, the statements about orbits: `G` is smooth and connected,
+the nontrivial adjoint weights are roots, `ψ` is positive on the simple roots, `D(M) → G` is a
+closed immersion, and the simple reflections are induced by elements of the Weyl group of `D(M)` in
+`G`.
 
-The bound contains the `L⁺G`-orbit of `t^lam` for every dominant `lam ≤ μ`. This is because the
-weights of `∇(ν)`, paired with a dominant coweight, lie between those of `w₀ ν` and `ν`. The
-relation to the closed Schubert variety of `μ`, the closure of the orbit of `t^μ`, is not treated
-here. For `GL_n` the bounds on the exterior powers of the standard representation are studied in
-`TauCeti.AlgebraicGeometry.AffineGrassmannian.Schubert.MinorBound`.
+Under these hypotheses the bound contains the `L⁺G`-orbit of `t^lam` for every dominant `lam ≤ μ`.
+This is because the weights of `∇(ν)`, paired with a dominant coweight, lie between those of `w₀ ν`
+and `ν`. The relation to the closed Schubert variety of `μ`, the closure of the orbit of `t^μ`, is
+not treated here. For `GL_n` the bounds on the exterior powers of the standard representation are
+studied in `TauCeti.AlgebraicGeometry.AffineGrassmannian.Schubert.MinorBound`.
 
 ## Main definitions
 
@@ -130,7 +131,7 @@ variable (b π ψ μ) in
 /-- The Finkelberg–Mirković bound is an fpqc sheaf. -/
 theorem isSheaf_finkelbergMirkovicBound : Presieve.IsSheaf (CommAlgCat.fpqcTopology k)
     (finkelbergMirkovicBound b π ψ μ).toFunctor :=
-  (isClosedSubfunctor_finkelbergMirkovicBound b π ψ μ).isSheaf_fpqcTopology
+  (isClosedSubfunctor_finkelbergMirkovicBound b π ψ μ).isSheaf_of_le le_rfl
     ((isSheaf_iff_isSheaf_of_type _ _).mp (loopGrassmannian k H).property)
 
 /-- The Finkelberg–Mirković bound is stable under positive loops. -/
@@ -167,7 +168,12 @@ theorem finkelbergMirkovicBound_eq_iInf_dual
         neg_smul_mem_dominantChamber_longestElement h, neg_smul_mem_dominantChamber_longestElement⟩
     simp only [hν, smul_neg, smul_smul_longestElement, neg_neg, map_neg, LinearMap.neg_apply]
 
-/-! ### The orbits of cocharacters -/
+/-! ### The orbits of cocharacters
+
+The theorems of this section share the following hypotheses, called the standing hypotheses in their
+docstrings. The group `G` is smooth and connected, `D(M) → G` is a closed immersion (`hπ`), the
+nontrivial adjoint weights are roots (`hroot`), `ψ` is positive on the simple roots (`hψ`), and the
+simple reflections are induced by elements of the Weyl group of `D(M)` in `G` (`hW`). -/
 
 section Orbit
 
@@ -180,8 +186,9 @@ variable [Algebra.Smooth k H] [ConnectedSpace (PrimeSpectrum H)] {hπ : Function
 
 include hroot hψ hW hlam
 
-/-- **The orbits of dominant cocharacters that satisfy the Finkelberg–Mirković bounds.** Let `lam`
-be a dominant coweight. The orbit of `t^lam` lies in the bound of `μ` exactly when
+/-- **The orbits of dominant cocharacters that satisfy the Finkelberg–Mirković bounds.** Under
+the standing hypotheses of this section, let `lam` be a dominant coweight. The orbit of `t^lam` lies
+in the bound of `μ` exactly when
 `⟨w₀ ν, μ⟩ ≤ ⟨w₀ ν, lam⟩` and `⟨ν, lam⟩ ≤ ⟨ν, μ⟩` for all dominant weights `ν` that extend to a
 character of the opposite Borel subgroup with nonzero induced representation `∇(ν)`. Here
 `⟨w₀ ν, lam⟩` and `⟨ν, lam⟩` are the extreme values of `lam` on the weights of `∇(ν)`. -/
@@ -219,8 +226,8 @@ theorem positiveLoopOrbit_loopPoint_le_finkelbergMirkovicBound_iff :
       (BialgHom.toLinearMap_le_of_weightSpace_oppositeParabolicInduced_ne_bot
         hroot hψ hχ hlam hy).trans (h hne).2⟩
 
-/-- **The orbit of `t^lam` satisfies the bounds of `μ`** if `lam` is dominant and
-`⟨ν, lam⟩ ≤ ⟨ν, μ⟩` for all dominant weights `ν`. -/
+/-- **The orbit of `t^lam` satisfies the bounds of `μ`**, under the standing hypotheses of this
+section, if `lam` is dominant and `⟨ν, lam⟩ ≤ ⟨ν, μ⟩` for all dominant weights `ν`. -/
 theorem positiveLoopOrbit_loopPoint_le_finkelbergMirkovicBound
     (h : ∀ ν ∈ dominantChamber P b, P.toLinearMap ν lam ≤ P.toLinearMap ν μ) :
     positiveLoopOrbit (loopPoint k (π.cocharacter (P.toLinearMap.coweightCocharacter lam))) ≤
@@ -230,9 +237,10 @@ theorem positiveLoopOrbit_loopPoint_le_finkelbergMirkovicBound
     fun ν hν _ _ _ ↦ ⟨?_, h ν hν⟩
   simpa using h _ (neg_smul_mem_dominantChamber_longestElement hν)
 
-/-- **The orbit of `t^lam` satisfies the bounds of `μ`** if `lam` is dominant and `μ - lam` is a sum
-of simple coroots. For `lam = μ` this says that the open Schubert cell of a dominant coweight `μ`
-lies in the Finkelberg–Mirković bound of `μ`. -/
+/-- **The orbit of `t^lam` satisfies the bounds of `μ`**, under the standing hypotheses of this
+section, if `lam` is dominant and `μ - lam` is a sum of simple coroots. For `lam = μ` this
+says that the open Schubert cell of a dominant coweight `μ` lies in the Finkelberg–Mirković bound of
+`μ`. -/
 theorem positiveLoopOrbit_loopPoint_le_finkelbergMirkovicBound_of_rootLE
     (h : P.flip.rootLE b.flip lam μ) :
     positiveLoopOrbit (loopPoint k (π.cocharacter (P.toLinearMap.coweightCocharacter lam))) ≤

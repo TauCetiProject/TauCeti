@@ -162,8 +162,7 @@ theorem IsClosedSubfunctor.iInf {ι : Sort*} {G : ι → Subfunctor F}
   choose I hI using fun i ↦ hG i A x
   refine ⟨⨆ i, I i, fun B φ ↦ ?_⟩
   rw [Subfunctor.iInf_obj, Set.mem_iInter]
-  simp_rw [hI]
-  exact (iSup_le_iff (a := RingHom.ker (φ.hom : A →+* B)) (f := I)).symm
+  simp_rw [hI, ← mem_closedSubfunctor_iff, mem_closedSubfunctor_iff_le_ker, iSup_le_iff]
 
 /-- Let `G` be a closed subfunctor of `F`, and let `H` consist of the points none of whose values in
 fields lies in `G`. Then `H` is open: for a point `x ∈ F(A)` and the ideal `J` of `A` cutting out

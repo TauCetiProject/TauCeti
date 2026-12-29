@@ -176,8 +176,7 @@ private theorem corestrict_coact_eq_tmul_one_iff :
   have hq : (Bialgebra.Quotient.mkBialgHom (R := R)
       (π.cocharacter ψ).unipotentDefiningHopfIdeal.toIdeal).toCoalgHom.toLinearMap =
       (Ideal.Quotient.mkₐ R (π.cocharacter ψ).unipotentDefiningHopfIdeal.toIdeal).toLinearMap :=
-    CommHopfAlgCat.mkQuotient_toLinearMap (_root_.CommHopfAlgCat.of R H)
-      (π.cocharacter ψ).unipotentDefiningHopfIdeal
+    Bialgebra.Quotient.mkBialgHom_toLinearMap _
   rw [Comodule.corestrict_coact_apply, ← LinearMap.lTensor_def, hq]
 
 /-- An injective morphism of representations preserves and reflects highest weight vectors. The

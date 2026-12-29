@@ -10,18 +10,20 @@ public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.Orbit
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.Points
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.OpenClosed.Subfunctor
 import TauCeti.AlgebraicGeometry.FunctorOfPoints.OpenClosed.Fpqc
-import TauCeti.CategoryTheory.Sites.Subsheaf
 
 /-!
 # Bounds on the loop Grassmannian given by a representation
 
 Let `G = Spec H` be an affine group over a commutative ring `k`, and `V` a representation of `G`. A
-point of the loop Grassmannian `Gr_G` over `R` is a `G`-torsor over `R⟦t⟧` with a trivialization
-over `R⸨t⸩`. Through `V` it gives a lattice in `V ⊗ R⸨t⸩`, which for the class of a loop `g` is
-`g (V ⊗ R⟦t⟧)`. This file defines the subfunctor `representationBound k H V a b` of `Gr_G` of the
-points whose lattice `Λ'` satisfies `Λ' ⊆ tᵃ Λ` and `Λ ⊆ tᵇ Λ'` for the standard lattice
-`Λ = V ⊗ R⟦t⟧`. The conditions are stated for loops: `g` has the bound `a`, and `g⁻¹` the bound
-`b`, in the sense of `TauCeti.HopfAlgebra.representationBoundedLoops`.
+point of the loop Grassmannian `Gr_G = LG/L⁺G` over `R` is, locally for the fpqc topology, the class
+of a loop `g`. Through `V` such a class gives the lattice `g (V ⊗ R⟦t⟧)` in `V ⊗ R⸨t⸩`. For smooth
+`G` one can interpret the point as a `G`-torsor over `R⟦t⟧` with a trivialization over `R⸨t⸩`
+(Zhu, Proposition 1.3.6); this is not used here.
+
+This file defines the subfunctor `representationBound k H V a b` of `Gr_G` of the points whose
+lattice `Λ'` satisfies `Λ' ⊆ tᵃ Λ` and `Λ ⊆ tᵇ Λ'` for the standard lattice `Λ = V ⊗ R⟦t⟧`. The
+conditions are stated for loops: `g` has the bound `a`, and `g⁻¹` the bound `b`, in the sense of
+`TauCeti.HopfAlgebra.representationBoundedLoops`.
 
 If `V` is projective over `k`, this is a closed subfunctor, stable under the positive loop group
 `L⁺G`. It contains the `L⁺G`-orbit of a loop `x` as soon as it contains the class of `x`. The bounds
@@ -46,6 +48,7 @@ are equations over the test ring itself, so they also restrict the points over n
 
 * M. Kisin, G. Pappas and R. Zhou, *Integral models of Shimura varieties with parahoric level
   structure, II*, Forum Math. Pi 14 (2026), e14, Definition 4.2.6 and Remark 4.2.8.
+* X. Zhu, *An introduction to affine Grassmannians and the geometric Satake equivalence*, §1.3.
 -/
 
 public section
@@ -154,14 +157,15 @@ theorem isSheaf_representationBound : Presieve.IsSheaf (CommAlgCat.fpqcTopology 
     mem_representationBoundedLoops_of_forall_mapValue _ hinj fun i ↦ (hB i).2⟩
 
 variable (k H V a b) in
-/-- **The bounds define a closed subfunctor of the loop Grassmannian.** For the class of a loop the
-bounds are equations in the coefficients of the loop, and every point is the class of a loop over a
-faithfully flat algebra. -/
+/-- **The bounds given by a projective representation define a closed subfunctor of the loop
+Grassmannian.** -/
 theorem isClosedSubfunctor_representationBound [Module.Projective k V] :
     IsClosedSubfunctor (representationBound k H V a b) := by
   refine isClosedSubfunctor_of_isSheaf_of_exists_faithfullyFlat
     ((isSheaf_iff_isSheaf_of_type _ _).mp (loopGrassmannian k H).property)
     (isSheaf_representationBound k H V a b) fun A z ↦ ?_
+  -- Every point is the class of a loop over a faithfully flat algebra, and for the class of a loop
+  -- the bounds are equations in the coefficients of the loop.
   obtain ⟨S, _, _, f, hf, g, hg⟩ :=
     exists_faithfullyFlat_loopGrassmannianMapValue_eq_loopGrassmannianClass (R := A) z
   obtain ⟨I, hI⟩ :=
@@ -172,31 +176,34 @@ theorem isClosedSubfunctor_representationBound [Module.Projective k V] :
   rw [loopGrassmannianMapValue_def] at hg
   rw [hg, loopGrassmannian_map_loopGrassmannianClass]
   refine loopGrassmannianClass_mem_representationBound_iff.trans ?_
-  rw [← map_inv, hI, hJ]
-  exact (sup_le_iff (a := I) (b := J) (c := RingHom.ker (ψ.hom : S →+* C))).symm
+  have hker (K : Ideal S) : (∀ s ∈ K, ψ.hom s = 0) ↔ K ≤ RingHom.ker (ψ.hom : S →+* C) := by
+    simp only [IsMemLE.le_iff_mem_imp_mem, RingHom.mem_ker, RingHom.coe_coe]
+  rw [← map_inv, hI, hJ, hker, hker, hker, sup_le_iff]
 
-/-- The bounds are stable under positive loops. -/
+/-- The bounds given by a projective representation are stable under positive loops. -/
 @[simp]
 theorem positiveLoopPerm_mem_representationBound_iff [Module.Projective k V]
     {A : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ} (p : WithConv (H →ₐ[k] A.unop.unop⟦X⟧))
     {z : (loopGrassmannian k H).obj.obj A} :
     positiveLoopPerm k H A p z ∈ (representationBound k H V a b).obj A ↔
       z ∈ (representationBound k H V a b).obj A := by
+  have hcancel {B : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ} (q : WithConv (H →ₐ[k] B.unop.unop⟦X⟧)) (z) :
+      positiveLoopPerm k H B q⁻¹ (positiveLoopPerm k H B q z) = z := by
+    rw [← Equiv.Perm.mul_apply, ← map_mul, inv_mul_cancel, map_one, Equiv.Perm.one_apply]
   have key (q : WithConv (H →ₐ[k] A.unop.unop⟦X⟧)) {z}
       (hz : z ∈ (representationBound k H V a b).obj A) :
       positiveLoopPerm k H A q z ∈ (representationBound k H V a b).obj A := by
     intro B f g hg
     let q' := AlgHom.mapValue (PowerSeries.mapAlgHom f.hom) q
     have := hz B f (AlgHom.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k) q'⁻¹ * g) <| by
-      rw [← positiveLoopPerm_loopGrassmannianClass, ← hg, loopGrassmannian_map_positiveLoopPerm,
-        map_inv]
-      exact (Equiv.Perm.inv_eq_iff_eq.mpr rfl).symm
+      rw [← positiveLoopPerm_loopGrassmannianClass, ← hg, loopGrassmannian_map_positiveLoopPerm]
+      exact (hcancel (B := op (op B)) q' _).symm
     rw [mul_inv_rev, map_inv, inv_inv] at this
     rwa [mul_mapValue_ofPowerSeriesAlg_mem_representationBoundedLoops_iff, ← map_inv,
       mapValue_ofPowerSeriesAlg_mul_mem_representationBoundedLoops_iff] at this
   refine ⟨fun h ↦ ?_, key p⟩
   have := key p⁻¹ h
-  rwa [map_inv, Equiv.Perm.inv_eq_iff_eq.mpr rfl] at this
+  rwa [hcancel] at this
 
 /-- The orbit of a loop `x` over the base ring under positive loops satisfies the bounds exactly
 when `x` has the bound `a` and `x⁻¹` has the bound `b`. -/
@@ -228,8 +235,8 @@ theorem positiveLoopOrbit_loopPoint_le_representationBound_iff [Module.Projectiv
       ∀ x, DiagonalizableGroup.weightSpace V π.toCoalgHom x ≠ ⊥ →
         a ≤ DiagonalizableGroup.pairing x ψ ∧ DiagonalizableGroup.pairing x ψ ≤ -b := by
   have hinv : (loopPoint k (π.cocharacter ψ))⁻¹ = loopPoint k (π.cocharacter ψ⁻¹) := by
-    rw [BialgHom.cocharacter_inv, loopPoint_def, loopPoint_def, pointsHom_oppositeCocharacter,
-      map_inv]
+    simpa only [BialgHom.cocharacterLoopHom_apply] using
+      (map_inv (BialgHom.cocharacterLoopHom k π) ψ).symm
   rw [positiveLoopOrbit_le_representationBound_iff, hinv,
     loopPoint_mem_representationBoundedLoops_iff, loopPoint_mem_representationBoundedLoops_iff,
     ← forall₂_and]

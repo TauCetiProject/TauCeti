@@ -16,7 +16,8 @@ import TauCeti.RingTheory.Flat.SubmoduleDescent
 
 Let `F` be a presheaf on the algebraic affine site `(CommAlgCat R)ᵒᵖ`. Membership of a point in a
 closed subfunctor of `F` is local for the fpqc topology, since a faithfully flat ring map is
-injective. Hence a closed subfunctor of an fpqc sheaf is an fpqc sheaf.
+injective. Hence a closed subfunctor of an fpqc sheaf is an fpqc sheaf, and the same holds for every
+coarser topology.
 
 Conversely, closedness of an fpqc subsheaf can be tested on faithfully flat covers. This is used for
 fpqc quotients such as the loop Grassmannian `LG/L⁺G`, whose points have explicit representatives
@@ -24,8 +25,8 @@ only over a cover. The equations of the subfunctor in terms of such a representa
 
 ## Main results
 
-* `TauCeti.FunctorOfPoints.IsClosedSubfunctor.isSheaf_fpqcTopology`: a closed subfunctor of an fpqc
-  sheaf is an fpqc sheaf.
+* `TauCeti.FunctorOfPoints.IsClosedSubfunctor.isSheaf_of_le`: a closed subfunctor of a sheaf for the
+  fpqc topology, or for a coarser topology, is a sheaf.
 * `TauCeti.FunctorOfPoints.isClosedSubfunctor_of_isSheaf_of_exists_faithfullyFlat`: an fpqc subsheaf
   is closed if it is cut out by an ideal at every point after a faithfully flat extension.
 
@@ -57,16 +58,16 @@ theorem IsClosedSubfunctor.mem_of_sieveOfSection_mem_fpqcTopology {G : Subfuncto
     simpa using (hI _ _).1 ((G.mem_sieveOfSection_iff x _).1 (hx i)) a ha
   simpa using this
 
-/-- A closed subfunctor of an fpqc sheaf is an fpqc sheaf. -/
-theorem IsClosedSubfunctor.isSheaf_fpqcTopology {G : Subfunctor F} (hG : IsClosedSubfunctor G)
-    (hF : Presieve.IsSheaf (fpqcTopology R) F) :
-    Presieve.IsSheaf (fpqcTopology R) G.toFunctor :=
-  (G.isSheaf_iff hF).2 fun _ _ hs ↦ hG.mem_of_sieveOfSection_mem_fpqcTopology hs
+/-- For a topology `J` coarser than the fpqc topology, a closed subfunctor of a `J`-sheaf is a
+`J`-sheaf. -/
+theorem IsClosedSubfunctor.isSheaf_of_le {J : GrothendieckTopology (CommAlgCat.{u} R)ᵒᵖ}
+    (hJ : J ≤ fpqcTopology R) {G : Subfunctor F} (hG : IsClosedSubfunctor G)
+    (hF : Presieve.IsSheaf J F) : Presieve.IsSheaf J G.toFunctor :=
+  (G.isSheaf_iff hF).2 fun _ _ hs ↦ hG.mem_of_sieveOfSection_mem_fpqcTopology (hJ _ hs)
 
 /-- **Closedness is local for the fpqc topology.** Let `G` be an fpqc subsheaf of an fpqc sheaf `F`.
 Suppose that every point `x ∈ F(A)` has a faithfully flat `A`-algebra `B` with an ideal `J` that
-cuts out where the image of `x` in `F(B)` lies in `G`. Then `G` is a closed subfunctor of `F`: the
-ideal `J` descends to `A`, because its two extensions to `B ⊗[A] B` cut out the same condition. -/
+cuts out where the image of `x` in `F(B)` lies in `G`. Then `G` is a closed subfunctor of `F`. -/
 theorem isClosedSubfunctor_of_isSheaf_of_exists_faithfullyFlat {G : Subfunctor F}
     (hF : Presieve.IsSheaf (fpqcTopology R) F) (hG : Presieve.IsSheaf (fpqcTopology R) G.toFunctor)
     (h : ∀ (A : CommAlgCat.{u} R) (x : F.obj (op (op A))), ∃ (B : CommAlgCat.{u} R) (φ : A ⟶ B),
@@ -79,7 +80,8 @@ theorem isClosedSubfunctor_of_isSheaf_of_exists_faithfullyFlat {G : Subfunctor F
   let : Algebra A B := φ.hom.toRingHom.toAlgebra
   have : IsScalarTower R A B := .of_algebraMap_eq fun r ↦ (φ.hom.commutes r).symm
   have : Module.FaithfullyFlat A B := hφ
-  -- The points of `Spec B` where `x` lies in `G` are stable under the descent datum.
+  -- The ideal `J` descends to `A`, because its two extensions to `B ⊗[A] B` cut out the same
+  -- condition.
   have hdesc : (J.comap (algebraMap A B)).map (algebraMap A B) = J := by
     refine J.map_comap_eq_of_map_includeLeft_le (Ideal.map_le_iff_le_comap.mpr fun b hb ↦ ?_)
     let K := J.map (Algebra.TensorProduct.includeRightRingHom : B →+* B ⊗[A] B)
@@ -115,8 +117,8 @@ theorem isClosedSubfunctor_of_isSheaf_of_exists_faithfullyFlat {G : Subfunctor F
   rw [hmem]
   refine ⟨fun h a ha ↦ hi.injective ?_, fun h ↦ ?_⟩
   · simpa using (hcomm a).symm.trans (h _ ha)
-  · suffices J ≤ RingHom.ker j.hom.toRingHom from this
-    rw [← hdesc, Ideal.map_le_iff_le_comap]
+  · rw [← mem_closedSubfunctor_iff, mem_closedSubfunctor_iff_le_ker, ← hdesc,
+      Ideal.map_le_iff_le_comap]
     intro a ha
     simpa [h a ha] using hcomm a
 

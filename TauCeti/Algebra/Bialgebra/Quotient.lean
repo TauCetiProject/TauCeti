@@ -58,6 +58,13 @@ variable [(J.restrictScalars R).IsCoideal]
 theorem mkBialgHom_toAlgHom :
     (mkBialgHom (R := R) J).toAlgHom = Ideal.Quotient.mkₐ R J := rfl
 
+/-- The linear map underlying the quotient bialgebra morphism is the quotient map. -/
+theorem mkBialgHom_toLinearMap :
+    ((mkBialgHom (R := R) J).toCoalgHom : H →ₗ[R] H ⧸ J) =
+      (Ideal.Quotient.mkₐ R J).toLinearMap := by
+  ext x
+  simp
+
 /-- The quotient bialgebra morphism is surjective. -/
 theorem mkBialgHom_surjective : Function.Surjective (mkBialgHom (R := R) J) := by
   intro q

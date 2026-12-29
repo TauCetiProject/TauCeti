@@ -168,13 +168,14 @@ theorem loopGrassmannianMapValue_smul (g : WithConv (H →ₐ[k] R⸨X⸩))
 
 /-- **Every point is the class of a loop over a faithfully flat algebra.** For a point `z` of `Gr_G`
 over `R` there is a faithfully flat `R`-algebra `S` such that the image of `z` over `S` is the class
-of a loop over `S`. By definition of the quotient `z` lifts to loops over finitely many algebras
-that cover `R`; they form one loop over the product of these algebras. -/
+of a loop over `S`. -/
 theorem exists_faithfullyFlat_loopGrassmannianMapValue_eq_loopGrassmannianClass
     (z : LoopGrassmannianPoints k H R) :
     ∃ (S : Type u) (_ : CommRing S) (_ : Algebra k S) (f : R →ₐ[k] S),
       f.toRingHom.FaithfullyFlat ∧
         ∃ g : WithConv (H →ₐ[k] S⸨X⸩), loopGrassmannianMapValue f z = loopGrassmannianClass g := by
+  -- By definition of the quotient `z` lifts to loops over finitely many algebras that cover `R`.
+  -- They form one loop over the product of these algebras.
   obtain ⟨n, B, f, hff, hlift⟩ := CommAlgCat.mem_fpqcTopology_iff.mp <|
     Presheaf.imageSieve_mem (CommAlgCat.fpqcTopology k) (loopGrassmannianProjection k H) z
   -- A term, not `rw`: the group `(loopGroup k H).obj R` is `WithConv (H →ₐ[k] R⸨X⸩)` only after
@@ -200,7 +201,10 @@ theorem exists_faithfullyFlat_loopGrassmannianMapValue_eq_loopGrassmannianClass
   rw [loopPiMulEquiv_apply_eq_mapValue] at hg
   refine Eq.trans ?_ ((loopGrassmannian_map_loopGrassmannianClass (p i) g).trans
     (congrArg _ hg)).symm
-  rw [loopGrassmannianMapValue_def, ← Functor.map_comp_apply]
+  have hfp : CommAlgCat.ofHom (AlgHom.pi fun i ↦ (f i).hom) ≫ p i = f i := by
+    ext x
+    exact AlgHom.pi_apply (R := k) (fun i ↦ (f i).hom) x i
+  rw [loopGrassmannianMapValue_def, ← Functor.map_comp_apply, ← op_comp, ← op_comp, hfp]
   exact hl i
 
 end MapValue
