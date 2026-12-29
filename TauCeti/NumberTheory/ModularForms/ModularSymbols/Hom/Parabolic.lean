@@ -255,7 +255,7 @@ end Res
 variable (ρ) in
 /-- For a trivial action on `V`, the character `Γ → V` of a parabolic class in `H¹(Γ, V)`. -/
 noncomputable def parabolicCharacter [ρ.IsTrivial] : parabolicH1 ρ →ₗ[R] (Additive Γ →+ V) :=
-  (H1IsoOfIsTrivial (Rep.of ρ)).hom.hom ∘ₗ Submodule.subtype _
+  (H1IsoOfIsTrivial (Rep.of ρ)).toLinearEquiv.toLinearMap.domRestrict (parabolicH1 ρ)
 
 /-- The character of a parabolic class is its image under
 `groupCohomology.H1IsoOfIsTrivial`. -/
@@ -265,8 +265,8 @@ theorem parabolicCharacter_apply [ρ.IsTrivial] (x : parabolicH1 ρ) :
 
 /-- For a trivial action, a parabolic class is determined by its character. -/
 theorem parabolicCharacter_injective [ρ.IsTrivial] : Function.Injective (parabolicCharacter ρ) :=
-  fun x y h ↦ Subtype.ext <| (H1IsoOfIsTrivial (Rep.of ρ)).toLinearEquiv.injective <| by
-    rwa [parabolicCharacter_apply, parabolicCharacter_apply] at h
+  -- by definition, the character is the value of a linear equivalence at the underlying class
+  (H1IsoOfIsTrivial (Rep.of ρ)).toLinearEquiv.injective.comp Subtype.val_injective
 
 @[simp]
 theorem parabolicCharacter_inj [ρ.IsTrivial] {x y : parabolicH1 ρ} :
@@ -278,16 +278,8 @@ theorem parabolicCharacter_inj [ρ.IsTrivial] {x y : parabolicH1 ρ} :
 theorem mem_range_parabolicCharacter_iff [ρ.IsTrivial] {ψ : Additive Γ →+ V} :
     ψ ∈ LinearMap.range (parabolicCharacter ρ) ↔
       ∀ γ : Γ, |(γ : SL(2, ℤ)).val.trace| = 2 → ψ (Additive.ofMul γ) = 0 := by
-  refine ⟨?_, fun h ↦ ?_⟩
-  · rintro ⟨x, rfl⟩
-    rw [parabolicCharacter_apply]
-    exact mem_parabolicH1_iff_of_isTrivial.1 x.property
-  · have he : (H1IsoOfIsTrivial (Rep.of ρ)).hom ((H1IsoOfIsTrivial (Rep.of ρ)).inv ψ) = ψ :=
-      Iso.inv_hom_id_apply _ _
-    refine ⟨⟨(H1IsoOfIsTrivial (Rep.of ρ)).inv ψ,
-      mem_parabolicH1_iff_of_isTrivial.2 fun γ hγ ↦ ?_⟩, ?_⟩
-    · rw [he, h γ hγ]
-    · rw [parabolicCharacter_apply, he]
+  rw [parabolicCharacter, LinearMap.range_domRestrict, Submodule.mem_map_equiv,
+    mem_parabolicH1_iff_of_isTrivial, ← Iso.toLinearEquiv_apply, LinearEquiv.apply_symm_apply]
 
 /-- The character of a parabolic class vanishes on the elements of trace `2` or `-2`. -/
 theorem parabolicCharacter_apply_ofMul_eq_zero [ρ.IsTrivial] (x : parabolicH1 ρ)

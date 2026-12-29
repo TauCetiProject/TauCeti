@@ -84,17 +84,14 @@ private theorem forall_mem_Gamma1_apply_eq_zero [Fact p.Prime] (hpN : p.Coprime 
   have : NeZero M := ⟨hM.ne'⟩
   -- so the kernel of `ψ` contains some `Γ(M)`, as well as the elements of `Γ₁(N)` of trace `2`
   have hker {g : Γ} :
-      g ∈ (AddMonoidHom.toMultiplicativeRight ψ).ker ↔ ψ (Additive.ofMul g) = 0 := by
-    rw [MonoidHom.mem_ker, AddMonoidHom.toMultiplicativeRight_apply_apply, ofAdd_eq_one]
+      g ∈ (AddMonoidHom.toMultiplicativeRight ψ).ker ↔ ψ (Additive.ofMul g) = 0 := by simp
   have hK : Gamma1 N ≤ (AddMonoidHom.toMultiplicativeRight ψ).ker.map Γ.subtype := by
     refine (Gamma1_le_closure_trace_eq_two_sup_Gamma N M).trans (sup_le ?_ fun γ hγ ↦ ?_)
     · refine (Subgroup.closure_le _).2 fun γ ⟨hγ, htr⟩ ↦ ⟨⟨γ, h₁ hγ⟩, ?_, rfl⟩
       exact hker.2 (hψ ⟨γ, h₁ hγ⟩ hγ htr)
     · have hγN := Gamma_le_Gamma_of_dvd hNM hγ
       exact ⟨⟨γ, hΓ hγN⟩, hker.2 (hψM ⟨γ, hγN⟩ hγ), rfl⟩
-  obtain ⟨g', hg', hgg'⟩ := hK hg
-  obtain rfl : g' = g := Subtype.ext hgg'
-  exact hker.1 hg'
+  exact hker.1 ((Subgroup.mem_map_iff_mem Γ.subtype_injective).1 (hK hg))
 
 /-- **Pairs of characters that agree along the two degeneracy maps.** Let `p` be a prime not
 dividing `N`, let `Γ₁(N) ≤ Γ ≤ Γ₀(N)`, and let `ψ` and `φ` be characters of `Γ` with values in an
@@ -113,9 +110,10 @@ theorem comp_inclusion_eq_comp_degeneracyConjHom_iff [Fact p.Prime] (hpN : p.Cop
       (hχ : ∀ g : Γ, (g : SL(2, ℤ)) ∈ Gamma1 N → χ (Additive.ofMul g) = 0)
       (g : ↥(Γ ⊓ Gamma0 p)) : χ (Additive.ofMul (degeneracyConjHom hpN h₁ h₀ g)) =
         χ (Additive.ofMul (Subgroup.inclusion inf_le_left g)) := by
-    have := hχ (degeneracyConjHom hpN h₁ h₀ g * (Subgroup.inclusion inf_le_left g)⁻¹)
-      (by simpa using conjScaleGamma0_mul_inv_mem_Gamma1 hpN (h₀ g.property.1) g.property.2)
-    rwa [ofMul_mul, ofMul_inv, map_add, map_neg, ← sub_eq_add_neg, sub_eq_zero] at this
+    have := hχ (degeneracyConjHom hpN h₁ h₀ g / Subgroup.inclusion inf_le_left g)
+      (by simpa [div_eq_mul_inv] using
+        conjScaleGamma0_mul_inv_mem_Gamma1 hpN (h₀ g.property.1) g.property.2)
+    rwa [ofMul_div, map_sub, sub_eq_zero] at this
   refine ⟨fun h ↦ ?_, fun ⟨hψφ, hψ₁⟩ ↦ AddMonoidHom.ext fun g ↦ hψφ ▸ (hconj hψ₁ g.toMul).symm⟩
   have hψ₁ := forall_mem_Gamma1_apply_eq_zero hpN h₁ h₀ hψ h
   -- `φ` is trivial on the matrices of `Γ₁(N)` with upper right entry divisible by `p`, hence on
@@ -124,8 +122,7 @@ theorem comp_inclusion_eq_comp_degeneracyConjHom_iff [Fact p.Prime] (hpN : p.Cop
     let K := (AddMonoidHom.toMultiplicativeRight
       (φ.comp (Subgroup.inclusion h₁).toAdditive)).ker
     have hK {γ : Gamma1 N} : γ ∈ K ↔ φ (Additive.ofMul (Subgroup.inclusion h₁ γ)) = 0 := by
-      rw [MonoidHom.mem_ker, AddMonoidHom.toMultiplicativeRight_apply_apply, ofAdd_eq_one,
-        AddMonoidHom.comp_apply, MonoidHom.toAdditive_apply_apply, toMul_ofMul]
+      simp [K]
     have htop : K = ⊤ := eq_top_of_forall_dvd_apply_zero_one hpN (Gamma_le_Gamma1 N) fun γ hγ ↦ by
       obtain ⟨δ, hδ, hδγ⟩ := exists_degeneracyConjHom_eq_of_dvd hpN h₁ h₀ γ.property hγ
       have hδγ' : Subgroup.inclusion h₁ γ = degeneracyConjHom hpN h₁ h₀ δ :=
