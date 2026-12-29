@@ -128,13 +128,6 @@ def oppositeCrossingSlot : Equiv.Perm (Fin 4) :=
 theorem oppositeCrossingSlot_apply (slot : Fin 4) : oppositeCrossingSlot slot = slot + 2 :=
   finCycle_apply 2 slot
 
-/-- Reading a crossing clockwise commutes with passing to the opposite slot. -/
-theorem neg_oppositeCrossingSlot (slot : Fin 4) :
-    -oppositeCrossingSlot slot = oppositeCrossingSlot (-slot) := by
-  rw [oppositeCrossingSlot_apply, oppositeCrossingSlot_apply]
-  revert slot
-  decide
-
 /-- The value of the opposite crossing slot. -/
 @[simp]
 theorem oppositeCrossingSlot_apply_val (slot : Fin 4) :
@@ -219,13 +212,6 @@ theorem slotSmoothing_ne (b : Bool) (slot : Fin 4) : slotSmoothing b slot ≠ sl
   revert slot
   cases b <;> decide
 
-/-- Reading a crossing clockwise exchanges its two local smoothings. -/
-theorem neg_slotSmoothing (c : Bool) (slot : Fin 4) :
-    -slotSmoothing c slot = slotSmoothing (!c) (-slot) := by
-  revert slot
-  cases c <;> simp only [Bool.not_false, Bool.not_true, slotSmoothing_true, slotSmoothing_false] <;>
-    decide
-
 /-- The local smoothing determines its Boolean choice. -/
 theorem slotSmoothing_injective : Function.Injective slotSmoothing := by
   intro b c
@@ -274,7 +260,27 @@ theorem oppositeCrossingSlot_ne (slot : Fin 4) :
     TauCeti.PDCode.oppositeCrossingSlot slot ≠ slot := by
   fin_cases slot <;> decide
 
+/-- Reading a crossing clockwise commutes with passing to the opposite slot. -/
+theorem neg_oppositeCrossingSlot (slot : Fin 4) :
+    -TauCeti.PDCode.oppositeCrossingSlot slot = TauCeti.PDCode.oppositeCrossingSlot (-slot) := by
+  rw [TauCeti.PDCode.oppositeCrossingSlot_apply, TauCeti.PDCode.oppositeCrossingSlot_apply]
+  revert slot
+  decide
+
 end Fin
+
+namespace Bool
+
+/-- Reading a crossing clockwise exchanges its two local smoothings. -/
+theorem neg_slotSmoothing (c : Bool) (slot : Fin 4) :
+    -TauCeti.PDCode.slotSmoothing c slot = TauCeti.PDCode.slotSmoothing (!c) (-slot) := by
+  revert slot
+  cases c <;>
+    simp only [Bool.not_false, Bool.not_true, TauCeti.PDCode.slotSmoothing_true,
+      TauCeti.PDCode.slotSmoothing_false] <;>
+    decide
+
+end Bool
 
 namespace TauCeti
 

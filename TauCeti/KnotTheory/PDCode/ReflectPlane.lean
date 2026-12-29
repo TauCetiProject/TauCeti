@@ -60,6 +60,14 @@ same unit. The writhes also agree, so the normalized brackets agree.
 * `TauCeti.OrientedPDCode.normalizedKauffmanBracket_reflectPlane`: its normalized bracket is that
   of the mirror.
 
+## Implementation notes
+
+The component transport below is modelled on the existing crossing-rotation formalization
+`TauCeti.KnotTheory.PDCode.RotateCrossing`, and in particular on
+`TauCeti.OrientedPDCode.rotateCrossingComponentEquiv`: the labelled component bijection
+`TauCeti.OrientedPDCode.reflectPlaneComponentEquiv` and its transport lemmas follow that
+template, with the slot rotation replaced by the slot reflection.
+
 ## References
 
 * M. Goussarov, M. Polyak, O. Viro, *Finite type invariants of classical and virtual knots*,
@@ -222,7 +230,8 @@ components. -/
   obtain ⟨x, rfl⟩ := D.reflectPlane.halfEdge.surjective h
   obtain ⟨⟨i, slot⟩, rfl⟩ := (crossingSlotEquiv n).surjective x
   rw [crossingTurn_crossing, crossing_apply, reflectPlane_halfEdge_apply,
-    reflectPlane_halfEdge_apply, crossingTurn_crossing, crossing_apply, neg_oppositeCrossingSlot]
+    reflectPlane_halfEdge_apply, crossingTurn_crossing, crossing_apply,
+    Fin.neg_oppositeCrossingSlot]
 
 /-- The reflection keeps the component traversal. -/
 @[simp] theorem componentPerm_reflectPlane : D.reflectPlane.componentPerm = D.componentPerm := by
@@ -246,7 +255,7 @@ with the other local smoothing at every crossing. -/
   obtain ⟨x, rfl⟩ := D.reflectPlane.halfEdge.surjective h
   obtain ⟨⟨i, slot⟩, rfl⟩ := (crossingSlotEquiv n).surjective x
   rw [smoothingTurn_crossing, crossing_apply, reflectPlane_halfEdge_apply,
-    reflectPlane_halfEdge_apply, smoothingTurn_crossing, crossing_apply, neg_slotSmoothing]
+    reflectPlane_halfEdge_apply, smoothingTurn_crossing, crossing_apply, Bool.neg_slotSmoothing]
 
 /-- Plane reflection preserves the local smoothing choice selected by a symbolic state. -/
 @[simp] theorem smoothingChoice_reflectPlane (s : Fin n → Bool) :
@@ -292,7 +301,7 @@ def reflectPlane (D : OrientedPDCode n) : OrientedPDCode n where
   orientation := D.orientation
   orientation_edgePair := D.orientation_edgePair
   orientation_oppositeCrossingSlot i slot := by
-    simp only [PDCode.reflectPlane_halfEdge_apply, PDCode.neg_oppositeCrossingSlot]
+    simp only [PDCode.reflectPlane_halfEdge_apply, Fin.neg_oppositeCrossingSlot]
     exact D.orientation_oppositeCrossingSlot i (-slot)
   crossinglessComponents := D.crossinglessComponents
   card_crossinglessComponents := D.card_crossinglessComponents
