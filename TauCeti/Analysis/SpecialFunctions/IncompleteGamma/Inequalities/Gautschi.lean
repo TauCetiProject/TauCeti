@@ -74,35 +74,27 @@ private theorem tendsto_gautschiLog (a c : ℝ) : Tendsto (gautschiLog a c) atTo
 /-- For `1 ≤ c`, once `gautschiLog` is nonnegative it is positive from then on. -/
 private theorem gautschiLog_pos (ha : 0 < a) (ha1 : a < 1) (hc : 1 ≤ c) (hy : 0 < y) (hyz : y < z)
     (h : 0 ≤ gautschiLog a c y) : 0 < gautschiLog a c z := by
-  have hz := hy.trans hyz
   have hP {w : ℝ} (hw : 0 < w) :
       0 < a * (1 - a) * c / (w * (w + c) * ((w + (c - a)) * (w + a * (c - 1)))) := by
     have h1 : 0 < w + (c - a) := by linarith
     have _ : 0 < w + a * (c - 1) := by nlinarith
     have _ : 0 < 1 - a := by linarith
     positivity
+  refine TauCeti.lt_of_tendsto_atTop_of_hasDerivAt_nonpos_imp_neg hyz
+    (fun w hw => (hasDerivAt_gautschiLog ha ha1 hc
+      (hy.trans_le hw)).continuousAt.continuousWithinAt)
+    (fun w hw => hasDerivAt_gautschiLog ha ha1 hc (hy.trans hw)) h (tendsto_gautschiLog a c)
+    fun u v hu huv hs => ?_
+  have hu := hy.trans hu
+  refine mul_neg_of_pos_of_neg (hP (hu.trans huv)) ?_
+  -- An affine function of `w > 0` with nonnegative constant term, not identically `0`, that is
+  -- nonpositive at `u` has negative slope.
+  have hs := nonpos_of_mul_nonpos_right hs (hP hu)
   have hk : 0 ≤ (c - a) * (c - 1) := mul_nonneg (by linarith) (by linarith)
-  rcases le_or_gt ((c - 2) * z + (c - a) * (c - 1)) 0 with hs | hs
-  · refine TauCeti.lt_of_tendsto_atTop_of_hasDerivAt_neg
-      (fun w hw => (hasDerivAt_gautschiLog ha ha1 hc
-        (hz.trans_le hw)).continuousAt.continuousWithinAt)
-      (fun w hw => hasDerivAt_gautschiLog ha ha1 hc (hz.trans hw)) (tendsto_gautschiLog a c)
-      fun w hw => mul_neg_of_pos_of_neg (hP (hz.trans hw)) ?_
-    have : c < 2 := by
-      by_contra! h2
-      rcases h2.eq_or_lt with rfl | h2 <;> nlinarith
-    nlinarith
-  · refine h.trans_lt (TauCeti.lt_of_hasDerivAt_pos hyz
-      (fun w hw => (hasDerivAt_gautschiLog ha ha1 hc
-        (hy.trans_le hw.1)).continuousAt.continuousWithinAt)
-      (fun w hw => hasDerivAt_gautschiLog ha ha1 hc (hy.trans hw.1))
-      fun w hw => mul_pos (hP (hy.trans hw.1)) ?_)
-    rcases le_or_gt 2 c with h2 | h2
-    · have hw := hy.trans hw.1
-      rcases hk.eq_or_lt with hk | hk
-      · nlinarith
-      · nlinarith [mul_nonneg (sub_nonneg.2 h2) hw.le]
-    · nlinarith [hw.2]
+  have hc2 : c < 2 := by
+    by_contra! h2
+    rcases h2.eq_or_lt with rfl | h2 <;> nlinarith
+  linarith [mul_pos (sub_pos.2 hc2) (sub_pos.2 huv)]
 
 /-- For `c = 2`, `gautschiLog` increases to `0`, so it is negative. -/
 private theorem gautschiLog_two_neg (ha : 0 < a) (ha1 : a < 1) (hy : 0 < y) :

@@ -11,7 +11,6 @@ import Mathlib.Analysis.Calculus.FDeriv.Extend
 import Mathlib.Analysis.Convex.Deriv
 import Mathlib.Analysis.Convex.Slope
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
-import Mathlib.Order.Monotone.Union
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.Exp.InvSubOne
 import TauCeti.Analysis.SpecialFunctions.Exp.Limits
@@ -94,19 +93,15 @@ theorem strictConcaveOn_log_div_one_sub_exp_neg :
 /-- `log (u / (1 - e^{-u}))` is strictly increasing on `ℝ`. -/
 theorem strictMono_log_div_one_sub_exp_neg :
     StrictMono fun u => log (u / (1 - exp (-u))) := by
-  have hc := continuous_log_div_one_sub_exp_neg
-  refine StrictMonoOn.Iic_union_Ici (a := 0)
-    (strictMonoOn_of_hasDerivWithinAt_pos (convex_Iic 0) hc.continuousOn
-      (fun u hu => (hasDerivAt_log_div_one_sub_exp_neg ?_).hasDerivWithinAt) fun u hu => ?_)
-    (strictMonoOn_of_hasDerivWithinAt_pos (convex_Ici 0) hc.continuousOn
-      (fun u hu => (hasDerivAt_log_div_one_sub_exp_neg ?_).hasDerivWithinAt) fun u hu => ?_)
-  · exact ne_of_lt (by simpa using hu)
-  · have hu : u < 0 := by simpa using hu
-    exact sub_pos.2 (one_div_lt_one_div_of_neg_of_lt (by simpa using hu)
-      (by linarith [add_one_lt_exp hu.ne]))
-  · exact ne_of_gt (by simpa using hu)
-  · have hu : 0 < u := by simpa using hu
-    exact sub_pos.2 (one_div_lt_one_div_of_lt hu (by linarith [add_one_lt_exp hu.ne']))
+  refine strictMono_of_hasDerivAt_pos hasDerivAt_log_div_one_sub_exp_neg_update fun u => ?_
+  rcases eq_or_ne u 0 with rfl | hu
+  · rw [Function.update_self]
+    exact one_half_pos
+  rw [Function.update_of_ne hu, sub_pos]
+  have h := add_one_lt_exp hu
+  rcases hu.lt_or_gt with hu | hu
+  · exact one_div_lt_one_div_of_neg_of_lt (by simpa using hu) (by linarith)
+  · exact one_div_lt_one_div_of_lt hu (by linarith)
 
 /-- `log (u / (1 - e^{-u})) / u` is strictly decreasing in `u ≠ 0`. -/
 theorem strictAntiOn_log_div_one_sub_exp_neg_div :
