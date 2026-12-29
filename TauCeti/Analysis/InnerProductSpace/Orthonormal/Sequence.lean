@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Orthonormal
-import Mathlib.Analysis.InnerProductSpace.Projection.FiniteDimensional
+import TauCeti.Analysis.InnerProductSpace.Projection.OrthogonalVector
 
 /-!
 # Orthonormal sequences in infinite-dimensional subspaces
@@ -26,25 +26,6 @@ open scoped InnerProductSpace
 namespace TauCeti
 
 variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
-
-/-- An infinite-dimensional subspace of an inner product space contains a unit vector orthogonal to
-every vector of a given finite set. -/
-theorem exists_mem_norm_eq_one_forall_inner_eq_zero {S : Submodule 𝕜 E}
-    (hS : ¬FiniteDimensional 𝕜 S) (t : Finset E) :
-    ∃ x ∈ S, ‖x‖ = 1 ∧ ∀ y ∈ t, ⟪y, x⟫_𝕜 = 0 := by
-  -- Otherwise the orthogonal projection onto the span `W` of `t` is injective on `S`.
-  set W := Submodule.span 𝕜 (t : Set E)
-  obtain ⟨x, hx, hx0⟩ : ∃ x : S, W.orthogonalProjectionOnto (x : E) = 0 ∧ x ≠ 0 := by
-    by_contra! h
-    refine hS (FiniteDimensional.of_injective
-      ((W.orthogonalProjectionOnto : E →ₗ[𝕜] W) ∘ₗ S.subtype)
-      ((injective_iff_map_eq_zero _).2 fun x hx ↦ h x hx))
-  have hx0' : (x : E) ≠ 0 := by simpa using hx0
-  rw [Submodule.orthogonalProjectionOnto_eq_zero_iff] at hx
-  refine ⟨(‖(x : E)‖⁻¹ : 𝕜) • (x : E), S.smul_mem _ x.property, norm_smul_inv_norm hx0',
-    fun y hy ↦ ?_⟩
-  rw [inner_smul_right, Submodule.inner_right_of_mem_orthogonal (Submodule.subset_span hy) hx,
-    mul_zero]
 
 /-- **Orthonormal sequences in infinite-dimensional subspaces.** If every `S n` is an
 infinite-dimensional subspace of an inner product space, there is an orthonormal sequence `u` with

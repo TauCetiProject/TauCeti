@@ -50,7 +50,7 @@ variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteS
 /-- **Check.** For the zero operator on `ℂ`, the constant sequence `1` consists of unit vectors of
 the domain with residual `0` at `z = 0`, but `⟪1, 1⟫ = 1` does not tend to zero, and `0` is not in
 the essential spectrum. -/
-theorem zero_complex_const_one :
+theorem not_tendsto_inner_one_and_zero_notMem_essentialSpectrum :
     ‖(1 : ℂ)‖ = 1 ∧ (0 : ℂ →ₗ.[ℂ] ℂ) ⟨1, Submodule.mem_top⟩ - (0 : ℂ) • (1 : ℂ) = 0 ∧
       ¬Tendsto (fun _ : ℕ ↦ ⟪(1 : ℂ), (1 : ℂ)⟫_ℂ) atTop (𝓝 0) ∧
         (0 : ℂ) ∉ (0 : ℂ →ₗ.[ℂ] ℂ).essentialSpectrum := by
@@ -144,13 +144,9 @@ theorem finrank_range_spectralPVM_diagInv (n : ℕ) {ε : ℝ} (hε : 0 < ε)
       have h2 := abs_sub_le (1 / ((m : ℝ) + 1)) s t
       rw [abs_sub_comm _ s] at h2
       linarith
-  have ht : {t} ⊆ Ioo (t - ε) (t + ε) := singleton_subset_iff.2 ⟨by linarith, by linarith⟩
-  have hP : P.proj (Ioo (t - ε) (t + ε)) measurableSet_Ioo =
-      P.proj {t} (measurableSet_singleton t) := by
-    rw [← add_zero (P.proj {t} _), ← h0, ← P.proj_union _ _ disjoint_sdiff_right]
-    exact P.proj_congr (union_sdiff_cancel ht).symm _ _
-  rw [hP, isSelfAdjoint_diagInv.range_spectralPVM_proj_singleton,
-    HilbertBasis.subScalar_diagonalPMap, HilbertBasis.finrank_ker_diagonalPMap]
+  rw [isSelfAdjoint_diagInv.spectralPVM_proj_Ioo_eq_singleton hε h0,
+    isSelfAdjoint_diagInv.range_spectralPVM_proj_singleton, HilbertBasis.subScalar_diagonalPMap,
+    HilbertBasis.finrank_ker_diagonalPMap]
   have hset : {m : ℕ | ((1 / ((m : ℝ) + 1) : ℝ) : ℂ) - (t : ℂ) = 0} = {n} := by
     ext m
     rw [mem_ofPred_eq, sub_eq_zero, Complex.ofReal_inj, mem_singleton_iff]

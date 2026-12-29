@@ -24,7 +24,7 @@ not weakly sequentially closed, and the norm is not weakly continuous.
 ## Main results
 
 * `Orthonormal.tendsto_inner_cofinite`: `⟪v i, x⟫ → 0` along the cofinite filter.
-* `Orthonormal.tendsto_inner_atTop`: `⟪x, eₙ⟫ → 0` for an orthonormal sequence.
+* `Orthonormal.tendsto_inner_left_atTop`: `⟪x, eₙ⟫ → 0` for an orthonormal sequence.
 * `Orthonormal.tendsto_toWeakSpace_cofinite`, `Orthonormal.tendsto_toWeakSpace_atTop`: an
   orthonormal family tends weakly to `0`.
 -/
@@ -51,7 +51,7 @@ theorem tendsto_inner_cofinite (hv : Orthonormal 𝕜 v) (x : E) :
 
 /-- For an orthonormal sequence `eₙ` and a vector `x`, the inner products `⟪x, eₙ⟫` tend to
 zero. -/
-theorem tendsto_inner_atTop {e : ℕ → E} (he : Orthonormal 𝕜 e) (x : E) :
+theorem tendsto_inner_left_atTop {e : ℕ → E} (he : Orthonormal 𝕜 e) (x : E) :
     Tendsto (fun n ↦ ⟪x, e n⟫_𝕜) atTop (𝓝 0) := by
   have h := (RCLike.continuous_conj.tendsto (0 : 𝕜)).comp
     (Nat.cofinite_eq_atTop ▸ he.tendsto_inner_cofinite x)

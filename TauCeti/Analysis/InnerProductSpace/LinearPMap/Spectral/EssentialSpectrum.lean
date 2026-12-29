@@ -40,6 +40,8 @@ ranges on the smaller punctured windows decrease to zero, so one of them is zero
 
 ## Main results
 
+* `IsSelfAdjoint.spectralPVM_proj_Ioo_eq_singleton`: if `P_A` vanishes on a punctured window around
+  `t`, its projection on the whole window is `P_A({t})`.
 * `IsSelfAdjoint.mem_pointSpectrum_of_not_accPt`: isolated points of the spectrum are eigenvalues.
 * `IsSelfAdjoint.isClosed_range_smulSub_iff`: `z I - A` has closed range exactly when `z` is not an
   accumulation point of the spectrum.
@@ -99,7 +101,7 @@ theorem accPt_ofReal_spectrum_iff (hA : IsSelfAdjoint A) (t : ℝ) :
 
 /-- If the spectral measure of a self-adjoint operator vanishes on a punctured window around `t`,
 then its projection on the whole window is that of the point `t`. -/
-private theorem spectralPVM_proj_Ioo_eq_singleton (hA : IsSelfAdjoint A) {t ε : ℝ} (hε : 0 < ε)
+theorem spectralPVM_proj_Ioo_eq_singleton (hA : IsSelfAdjoint A) {t ε : ℝ} (hε : 0 < ε)
     (h : (A.spectralPVM hA).proj (Ioo (t - ε) (t + ε) \ {t})
       (measurableSet_Ioo.diff (measurableSet_singleton t)) = 0) :
     (A.spectralPVM hA).proj (Ioo (t - ε) (t + ε)) measurableSet_Ioo =
@@ -160,7 +162,6 @@ private theorem exists_spectralPVM_proj_eq_zero_of_norm_le (hA : IsSelfAdjoint A
       (measurableSet_Ioo.diff (measurableSet_singleton t)) = 0 := by
   refine ⟨(2 * c)⁻¹, by positivity, ?_⟩
   set ε := (2 * c)⁻¹ with hε
-  have hε0 : 0 < ε := by positivity
   set B := Ioo (t - ε) (t + ε) \ {t}
   have hB : MeasurableSet B := measurableSet_Ioo.diff (measurableSet_singleton t)
   refine (ProjValMeasure.proj_eq_zero_iff_range_eq_bot _ hB).2
@@ -170,14 +171,13 @@ private theorem exists_spectralPVM_proj_eq_zero_of_norm_le (hA : IsSelfAdjoint A
     exact ProjValMeasure.proj_apply_proj _ _ _ _
   have hBε : ∀ s ∈ B, |s - t| ≤ ε := fun s hs ↦
     abs_sub_le_iff.2 ⟨by linarith [hs.1.2], by linarith [hs.1.1]⟩
-  have hgraph := hA.mem_graph_spectralCut B hB t ε hε0.le hBε x
-  rw [hx] at hgraph
-  obtain ⟨hxA, hAx⟩ := (exists_apply_eq_iff_mem_graph A).2 hgraph
+  have hxA : x ∈ A.domain := hA.range_spectralPVM_proj_le_domain hB
+    ((Metric.isBounded_Ioo _ _).subset sdiff_subset) ⟨y, hy⟩
   have h := hle ⟨x, by simpa using hxA⟩
     (hA.mem_orthogonal_ker_subScalar hB (fun h ↦ h.2 rfl) hx)
   have hnorm : ‖A.subScalar (t : ℂ) ⟨x, by simpa using hxA⟩‖ ≤ ε * ‖x‖ := by
-    rw [subScalar_apply, hAx, add_sub_cancel_right]
-    exact ContinuousLinearMap.le_of_opNorm_le _ (hA.norm_spectralCut_le _ _ _ _ _ _) x
+    rw [subScalar_apply, norm_sub_rev]
+    exact hA.norm_smul_sub_le_of_mem_range_spectralPVM_proj hB hBε (x := ⟨x, hxA⟩) ⟨y, hy⟩
   have : ‖x‖ ≤ 2⁻¹ * ‖x‖ := calc
     ‖x‖ ≤ c * (ε * ‖x‖) := h.trans (mul_le_mul_of_nonneg_left hnorm hc.le)
     _ = 2⁻¹ * ‖x‖ := by rw [hε]; field_simp

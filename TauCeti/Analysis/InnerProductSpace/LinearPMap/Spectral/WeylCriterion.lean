@@ -90,24 +90,16 @@ private theorem exists_orthonormal_of_mem_essentialSpectrum (hA : IsSelfAdjoint 
   have hpos (n : ℕ) : 0 < 1 / ((n : ℝ) + 1) := by positivity
   obtain ⟨u, hu, hmem⟩ := exists_orthonormal_forall_mem_of_not_finiteDimensional fun n : ℕ ↦
     (hA.ofReal_mem_essentialSpectrum_iff t).1 hz _ (hpos n)
-  -- On the range of `P_A((t - ε, t + ε))` the operator is defined and `‖A x - t x‖ ≤ ε ‖x‖`.
-  have hgraph (n : ℕ) : ∃ hn : u n ∈ A.domain,
-      ‖A ⟨u n, hn⟩ - (t : ℂ) • u n‖ ≤ 1 / ((n : ℝ) + 1) := by
-    have hcr : ∀ s ∈ Ioo (t - 1 / ((n : ℝ) + 1)) (t + 1 / ((n : ℝ) + 1)),
-        |s - t| ≤ 1 / ((n : ℝ) + 1) := fun s hs ↦
-      abs_sub_le_iff.2 ⟨by linarith [hs.2], by linarith [hs.1]⟩
-    have hg := hA.mem_graph_spectralCut _ measurableSet_Ioo t _ (hpos n).le hcr (u n)
-    obtain ⟨y, hy⟩ := hmem n
-    rw [← hy, ContinuousLinearMap.coe_coe, ProjValMeasure.proj_apply_proj] at hg
-    rw [← ContinuousLinearMap.coe_coe, hy] at hg
-    obtain ⟨hn, hAn⟩ := (exists_apply_eq_iff_mem_graph A).2 hg
-    refine ⟨hn, ?_⟩
-    rw [hAn, add_sub_cancel_right]
-    simpa [hu.1 n] using
-      ContinuousLinearMap.le_of_opNorm_le _ (hA.norm_spectralCut_le _ _ _ _ _ _) (u n)
-  choose hdom hle using hgraph
-  exact ⟨fun n ↦ ⟨u n, hdom n⟩, hu,
-    squeeze_zero_norm hle tendsto_one_div_add_atTop_nhds_zero_nat⟩
+  -- On the range of `P_A((t - ε, t + ε))` the operator is defined and `‖t x - A x‖ ≤ ε ‖x‖`.
+  have hdom (n : ℕ) : u n ∈ A.domain :=
+    hA.range_spectralPVM_proj_le_domain measurableSet_Ioo (Metric.isBounded_Ioo _ _) (hmem n)
+  refine ⟨fun n ↦ ⟨u n, hdom n⟩, hu,
+    squeeze_zero_norm (fun n ↦ ?_) tendsto_one_div_add_atTop_nhds_zero_nat⟩
+  have h := hA.norm_smul_sub_le_of_mem_range_spectralPVM_proj measurableSet_Ioo
+    (c := t) (r := 1 / ((n : ℝ) + 1))
+    (fun s hs ↦ abs_sub_le_iff.2 ⟨by linarith [hs.2], by linarith [hs.1]⟩)
+    (x := ⟨u n, hdom n⟩) (hmem n)
+  rwa [norm_sub_rev, hu.1 n, mul_one] at h
 
 /-- **Weyl's criterion with orthonormal sequences.** For a self-adjoint operator `A` on a complex
 Hilbert space, `z` lies in the essential spectrum exactly when the domain of `A` contains an
@@ -116,7 +108,7 @@ theorem mem_essentialSpectrum_iff_exists_orthonormal (hA : IsSelfAdjoint A) :
     z ∈ A.essentialSpectrum ↔ ∃ u : ℕ → A.domain, Orthonormal ℂ (fun n ↦ (u n : H)) ∧
       Tendsto (fun n ↦ A (u n) - z • (u n : H)) atTop (𝓝 0) :=
   ⟨hA.exists_orthonormal_of_mem_essentialSpectrum, fun ⟨_, hu, hlim⟩ ↦
-    hA.mem_essentialSpectrum_of_tendsto_inner hu.1 hu.tendsto_inner_atTop hlim⟩
+    hA.mem_essentialSpectrum_of_tendsto_inner hu.1 hu.tendsto_inner_left_atTop hlim⟩
 
 /-- **Weyl's criterion with singular sequences.** For a self-adjoint operator `A` on a complex
 Hilbert space, `z` lies in the essential spectrum exactly when there are unit vectors `u n` in the
@@ -128,6 +120,6 @@ theorem mem_essentialSpectrum_iff_exists_tendsto_inner (hA : IsSelfAdjoint A) :
   refine ⟨fun hz ↦ ?_, fun ⟨_, hu, hweak, hlim⟩ ↦
     hA.mem_essentialSpectrum_of_tendsto_inner hu hweak hlim⟩
   obtain ⟨u, hu, hlim⟩ := hA.exists_orthonormal_of_mem_essentialSpectrum hz
-  exact ⟨u, hu.1, hu.tendsto_inner_atTop, hlim⟩
+  exact ⟨u, hu.1, hu.tendsto_inner_left_atTop, hlim⟩
 
 end IsSelfAdjoint

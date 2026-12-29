@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Algebra.Module.LinearPMap
 public import TauCeti.LinearAlgebra.LinearPMap.Shift
+import TauCeti.Topology.Algebra.Module.LinearPMap.Basic
 
 /-!
 # Scalar shifts of closed partial linear maps
@@ -22,15 +23,11 @@ namespace LinearPMap
 
 variable {R S E : Type*} [CommRing R] [AddCommGroup E] [Module R E] [TopologicalSpace E]
 
-/-- A scalar shift `A - z I` of a closed operator `A` is closed: its graph is the preimage of the
-graph of `A` under the continuous map `(x, y) ↦ (x, y + z • x)`. -/
+/-- A scalar shift `A - z I` of a closed operator `A` is closed, as adding the continuous linear map
+`z I` to it gives `A` (`LinearPMap.IsClosed.of_vadd`). -/
 theorem IsClosed.subScalar [DistribSMul S E] [SMulCommClass R S E] [ContinuousConstSMul S E]
     [ContinuousAdd E] {A : E →ₗ.[R] E} (hA : A.IsClosed) (z : S) : (A.subScalar z).IsClosed := by
-  have h : ((A.subScalar z).graph : Set (E × E)) =
-      (fun p : E × E ↦ (p.1, p.2 + z • p.1)) ⁻¹' A.graph := by
-    ext ⟨x, y⟩
-    exact mem_graph_subScalar_iff
-  rw [LinearPMap.IsClosed, h]
-  exact hA.preimage (continuous_fst.prodMk (continuous_snd.add (continuous_fst.const_smul z)))
+  refine .of_vadd ⟨z • LinearMap.id, continuous_const_smul z⟩ ?_
+  simpa [subScalar] using hA
 
 end LinearPMap
