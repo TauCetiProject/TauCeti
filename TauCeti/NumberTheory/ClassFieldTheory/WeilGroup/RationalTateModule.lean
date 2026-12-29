@@ -72,7 +72,7 @@ namespace TauCeti.ClassFieldTheory
 
 open FormalGroup
 
-variable {K : Type} [NontriviallyNormedField K] [CompleteSpace K] [IsUltrametricDist K]
+variable {K : Type*} [NontriviallyNormedField K] [CompleteSpace K] [IsUltrametricDist K]
   [ValuativeRel K] [IsNonarchimedeanLocalField K] {π : 𝒪[K]} (hπ : Irreducible π) {f : 𝒪[K][X]}
   (hf : IsLubinTatePolynomial π (Nat.card 𝓀[K]) f)
 
@@ -98,9 +98,74 @@ theorem weilUniversalCover_apply {ϖ : Kˣ} (hϖ : (ϖ : K) = π) (w : WeilGroup
   rw [weilUniversalCover, Representation.charTwist_apply_apply, GaloisRep.weilUnramifiedHom_apply,
     inv_zpow', MonoidHom.comp_apply]
 
-/-! ### The action on the nonzero elements of the rational Tate module -/
+/-! ### The action on the tilt -/
+
+section Tilt
 
 variable {hπ hf}
+variable {T : Type*} [CommRing T] [Algebra 𝒪[K] T] [UniformSpace T] [IsUniformAddGroup T]
+  [CompleteSpace T] [T2Space T] [IsTopologicalRing T] [IsLinearTopology T T]
+  {p r : ℕ} [Fact p.Prime] [CharP T p] (hq : Nat.card 𝓀[K] = p ^ r)
+  (φ : CompletedIntegers K →A[𝒪[K]] T) (hT : algebraMap 𝒪[K] T π = 0)
+  (hker : ∀ U ∈ 𝓝 (0 : CompletedIntegers K), ∃ n : ℕ,
+    ((RingHom.ker (φ : CompletedIntegers K →+* T) ^ n : Ideal (CompletedIntegers K)) :
+      Set (CompletedIntegers K)) ⊆ U)
+  (hφ : IsOpenMap φ) (hφs : Function.Surjective φ)
+
+/-- **The Weil action on the tilt.** Let `φ : 𝒪_C → T` be a quotient as in
+`TauCeti.IsLubinTateSeries.universalCoverHomeomorphTopNilpotentPerfection`, which identifies the
+universal cover with the topologically nilpotent elements of the perfection of `T`, and let `β` be
+the action of `w` on `T`. Then `w` acts on these elements as `β` composed with the `-deg w`-th power
+of the `q`-Frobenius. The statement avoids negative powers by writing `deg w = b - a`. -/
+theorem coe_universalCoverHomeomorph_weilUniversalCover_pow (w : WeilGroup K) {a b : ℕ}
+    (hw : (weilDegree K w).toAdd = (b : ℤ) - a) (β : T →A[𝒪[K]] T)
+    (hβ : φ.comp ((weilToAbsolute K w).toCompletedIntegersEquiv :
+      CompletedIntegers K →A[𝒪[K]] CompletedIntegers K) = β.comp φ)
+    (x : CompletedUniversalCover hπ hf) :
+    (hf.isLubinTateSeries.universalCoverHomeomorphTopNilpotentPerfection hπ hq φ hT hker hφ hφs
+        (weilUniversalCover hπ hf w x) : Perfection T p) ^ (p ^ r) ^ b =
+      Perfection.map p (β : T →+* T)
+        (hf.isLubinTateSeries.universalCoverHomeomorphTopNilpotentPerfection hπ hq φ hT hker hφ hφs
+          x) ^ (p ^ r) ^ a := by
+  have := hπ.isLocalizationAway_fractionRing (K := K)
+  let _ := (hf.isLubinTateSeries.formalModule hπ).topNilpotentPointModule (CompletedIntegers K)
+  have := (hf.isLubinTateSeries.formalModule hπ).isScalarTower_universalCoverModule π
+    (CompletedIntegers K) K
+  have hpow (n : ℕ) (y : CompletedUniversalCover hπ hf) :
+      (hf.isLubinTateSeries.universalCoverHomeomorphTopNilpotentPerfection hπ hq φ hT hker hφ hφs
+        (π ^ n • y) : Perfection T p) =
+      (hf.isLubinTateSeries.universalCoverHomeomorphTopNilpotentPerfection hπ hq φ hT hker hφ hφs
+        y : Perfection T p) ^ (p ^ r) ^ n := by
+    induction n with
+    | zero => simp
+    | succ n ih =>
+      rw [pow_succ', mul_smul,
+        hf.isLubinTateSeries.coe_universalCoverHomeomorphTopNilpotentPerfection_smul, ih,
+        ← pow_mul, ← pow_succ]
+  obtain ⟨ϖ, hϖ⟩ : ∃ ϖ : Kˣ, (ϖ : K) = π :=
+    ⟨Units.mk0 (π : K) fun h ↦ hπ.ne_zero (Subtype.ext h), rfl⟩
+  have hunits : ϖ ^ b * ϖ ^ (-((b : ℤ) - a)) = ϖ ^ a := by
+    rw [← zpow_natCast, ← zpow_add, neg_sub, add_sub_cancel, zpow_natCast]
+  have hscalar : (π : K) ^ b * ((ϖ ^ (-((b : ℤ) - a)) : Kˣ) : K) = (π : K) ^ a := by
+    simpa only [Units.val_mul, Units.val_pow_eq_pow_val, hϖ] using congrArg Units.val hunits
+  have h : π ^ b • weilUniversalCover hπ hf w x =
+      π ^ a • galoisUniversalCover hπ hf (weilToAbsolute K w) x := by
+    rw [weilUniversalCover_apply hπ hf hϖ, hw, ← algebraMap_smul K (π ^ b),
+      ← algebraMap_smul K (π ^ a), smul_smul, map_pow, map_pow,
+      Algebra.algebraMap_ofSubsemiring_apply, hscalar]
+  rw [← hpow, h, hpow, galoisUniversalCover_apply,
+    hf.isLubinTateSeries.coe_universalCoverHomeomorphTopNilpotentPerfection_mapUniversalCover hπ hq
+      φ hT hker hφ hφs φ hT hker hφ hφs _ β hβ]
+
+end Tilt
+
+/-! ### The action on the nonzero elements of the rational Tate module -/
+
+section Reciprocity
+
+variable {K : Type} [NontriviallyNormedField K] [CompleteSpace K] [IsUltrametricDist K]
+  [ValuativeRel K] [IsNonarchimedeanLocalField K] {π : 𝒪[K]} {hπ : Irreducible π} {f : 𝒪[K][X]}
+  {hf : IsLubinTatePolynomial π (Nat.card 𝓀[K]) f}
 
 /-- **The Weil group acts on the rational Tate module through the reciprocity map**:
 `w ⋆ s = rec(w) • s`. -/
@@ -177,64 +242,6 @@ theorem existsUnique_exists_unit_smul_weilUniversalCover_eq_iff
     fun n hn ↦ ?_⟩
   exact ((hn w₀).1 ⟨1, by simp⟩).symm
 
-/-! ### The action on the tilt -/
-
-section Tilt
-
-variable {T : Type*} [CommRing T] [Algebra 𝒪[K] T] [UniformSpace T] [IsUniformAddGroup T]
-  [CompleteSpace T] [T2Space T] [IsTopologicalRing T] [IsLinearTopology T T]
-  {p r : ℕ} [Fact p.Prime] [CharP T p] (hq : Nat.card 𝓀[K] = p ^ r)
-  (φ : CompletedIntegers K →A[𝒪[K]] T) (hT : algebraMap 𝒪[K] T π = 0)
-  (hker : ∀ U ∈ 𝓝 (0 : CompletedIntegers K), ∃ n : ℕ,
-    ((RingHom.ker (φ : CompletedIntegers K →+* T) ^ n : Ideal (CompletedIntegers K)) :
-      Set (CompletedIntegers K)) ⊆ U)
-  (hφ : IsOpenMap φ) (hφs : Function.Surjective φ)
-
-/-- **The Weil action on the tilt.** Let `φ : 𝒪_C → T` be a quotient as in
-`TauCeti.IsLubinTateSeries.universalCoverHomeomorphTopNilpotentPerfection`, which identifies the
-universal cover with the topologically nilpotent elements of the perfection of `T`, and let `β` be
-the action of `w` on `T`. Then `w` acts on these elements as `β` composed with the `-deg w`-th power
-of the `q`-Frobenius. The statement avoids negative powers by writing `deg w = b - a`. -/
-theorem coe_universalCoverHomeomorph_weilUniversalCover_pow (w : WeilGroup K) {a b : ℕ}
-    (hw : (weilDegree K w).toAdd = (b : ℤ) - a) (β : T →A[𝒪[K]] T)
-    (hβ : φ.comp ((weilToAbsolute K w).toCompletedIntegersEquiv :
-      CompletedIntegers K →A[𝒪[K]] CompletedIntegers K) = β.comp φ)
-    (x : CompletedUniversalCover hπ hf) :
-    (hf.isLubinTateSeries.universalCoverHomeomorphTopNilpotentPerfection hπ hq φ hT hker hφ hφs
-        (weilUniversalCover hπ hf w x) : Perfection T p) ^ (p ^ r) ^ b =
-      Perfection.map p (β : T →+* T)
-        (hf.isLubinTateSeries.universalCoverHomeomorphTopNilpotentPerfection hπ hq φ hT hker hφ hφs
-          x) ^ (p ^ r) ^ a := by
-  have := hπ.isLocalizationAway_fractionRing (K := K)
-  let _ := (hf.isLubinTateSeries.formalModule hπ).topNilpotentPointModule (CompletedIntegers K)
-  have := (hf.isLubinTateSeries.formalModule hπ).isScalarTower_universalCoverModule π
-    (CompletedIntegers K) K
-  have hpow (n : ℕ) (y : CompletedUniversalCover hπ hf) :
-      (hf.isLubinTateSeries.universalCoverHomeomorphTopNilpotentPerfection hπ hq φ hT hker hφ hφs
-        (π ^ n • y) : Perfection T p) =
-      (hf.isLubinTateSeries.universalCoverHomeomorphTopNilpotentPerfection hπ hq φ hT hker hφ hφs
-        y : Perfection T p) ^ (p ^ r) ^ n := by
-    induction n with
-    | zero => simp
-    | succ n ih =>
-      rw [pow_succ', mul_smul,
-        hf.isLubinTateSeries.coe_universalCoverHomeomorphTopNilpotentPerfection_smul, ih,
-        ← pow_mul, ← pow_succ]
-  obtain ⟨ϖ, hϖ⟩ : ∃ ϖ : Kˣ, (ϖ : K) = π :=
-    ⟨Units.mk0 (π : K) fun h ↦ hπ.ne_zero (Subtype.ext h), rfl⟩
-  have hunits : ϖ ^ b * ϖ ^ (-((b : ℤ) - a)) = ϖ ^ a := by
-    rw [← zpow_natCast, ← zpow_add, neg_sub, add_sub_cancel, zpow_natCast]
-  have hscalar : (π : K) ^ b * ((ϖ ^ (-((b : ℤ) - a)) : Kˣ) : K) = (π : K) ^ a := by
-    simpa only [Units.val_mul, Units.val_pow_eq_pow_val, hϖ] using congrArg Units.val hunits
-  have h : π ^ b • weilUniversalCover hπ hf w x =
-      π ^ a • galoisUniversalCover hπ hf (weilToAbsolute K w) x := by
-    rw [weilUniversalCover_apply hπ hf hϖ, hw, ← algebraMap_smul K (π ^ b),
-      ← algebraMap_smul K (π ^ a), smul_smul, map_pow, map_pow,
-      Algebra.algebraMap_ofSubsemiring_apply, hscalar]
-  rw [← hpow, h, hpow, galoisUniversalCover_apply,
-    hf.isLubinTateSeries.coe_universalCoverHomeomorphTopNilpotentPerfection_mapUniversalCover hπ hq
-      φ hT hker hφ hφs φ hT hker hφ hφs _ β hβ]
-
-end Tilt
+end Reciprocity
 
 end TauCeti.ClassFieldTheory

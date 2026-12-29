@@ -10,7 +10,6 @@ public import TauCeti.Analysis.Normed.Field.CompletedAlgClosure.CompletedInteger
 public import TauCeti.NumberTheory.ClassFieldTheory.Local.LubinTate
 public import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
 public import TauCeti.RingTheory.FormalGroup.LubinTate.RationalTateModule
-import Mathlib.RingTheory.Localization.Module
 import TauCeti.Analysis.Normed.Field.IsAlgClosed
 import TauCeti.LinearAlgebra.Dimension.FinrankOne
 
@@ -40,8 +39,6 @@ Lubin–Tate character of local class field theory.
   `𝒪_C` is the Lubin–Tate character.
 * `TauCeti.ClassFieldTheory.finrank_completedRationalTateModule`: `V` is one-dimensional.
 * `TauCeti.ClassFieldTheory.existsUnique_units_smul_eq`: `V ∖ {0}` is a torsor under `Kˣ`.
-* `TauCeti.ClassFieldTheory.exists_unit_smul_smul_eq_iff`: the orbits of `𝒪[K]ˣ` on the multiples
-  of a nonzero vector.
 
 ## References
 
@@ -59,61 +56,18 @@ open Polynomial ValuativeRel
 
 namespace TauCeti.ClassFieldTheory
 
-/-- Two multiples `c • s` and `c' • s` of a nonzero vector over a nonarchimedean local field `K`
-differ by a unit of `𝒪[K]` exactly when `c` and `c'` have the same normalized valuation. -/
-theorem exists_unit_smul_smul_eq_iff {K V : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K]
-    [IsNonarchimedeanLocalField K] [AddCommGroup V] [Module K V] {s : V} (hs₀ : s ≠ 0)
-    (c c' : Kˣ) :
-    (∃ u : 𝒪[K]ˣ, ((u : 𝒪[K]) : K) • (c : K) • s = (c' : K) • s) ↔
-      normalizedValuation K c = normalizedValuation K c' := by
-  simp only [smul_smul, smul_left_inj hs₀]
-  have hunits (u : 𝒪[K]ˣ) : ((u : 𝒪[K]) : K) * c = c' ↔
-      Units.map (Subring.subtype 𝒪[K] : 𝒪[K] →* K) u = c' * c⁻¹ := by
-    simp [eq_mul_inv_iff_mul_eq, Units.ext_iff]
-  simp only [hunits]
-  rw [eq_comm, ← mul_inv_eq_one, ← map_inv, ← map_mul, ← MonoidHom.mem_ker,
-    ker_normalizedValuation, mem_unitFiltration_iff_exists]
-  simp [Units.ext_iff]
-
 open FormalGroup
 
-variable {K : Type} [NontriviallyNormedField K] [CompleteSpace K] [IsUltrametricDist K]
+variable {K : Type*} [NontriviallyNormedField K] [CompleteSpace K] [IsUltrametricDist K]
   [ValuativeRel K] [IsNonarchimedeanLocalField K] {π : 𝒪[K]} (hπ : Irreducible π) {f : 𝒪[K][X]}
   (hf : IsLubinTatePolynomial π (Nat.card 𝓀[K]) f)
 
 open CompletedIntegers
 
-/-! ### The Lubin–Tate character on `𝒪_C` -/
-
-/-- On `𝒪_C` the Lubin–Tate character of `σ` is its value on the class of `σ` in `G_K^ab`. -/
-theorem character_toCompletedIntegersEquiv (σ : Field.absoluteGaloisGroup K) :
-    hf.character 𝒪[K] hπ (fun m ↦ (hf.isMonicOfDegree_iterate m).monic.splits_map_completedIntegers)
-      (σ.toCompletedIntegersEquiv : CompletedIntegers K ≃ₐ[𝒪[K]] CompletedIntegers K) =
-        lubinTateCharacter hπ (σ : Field.absoluteGaloisGroupAbelianization K) := by
-  have : FaithfulSMul 𝒪[K] (AlgebraicClosure K) := .trans 𝒪[K] K _
-  have : FaithfulSMul 𝒪[K] (CompletedAlgClosure K) := .trans 𝒪[K] K _
-  have hC (m : ℕ) : ((f.comp^[m] X).map (algebraMap 𝒪[K] (CompletedAlgClosure K))).Splits :=
-    IsAlgClosed.splits _
-  rw [lubinTateCharacter_mk hπ hf]
-  -- Compare both sides with the character of `σ` on `C`.
-  refine (IsLubinTatePolynomial.character_eq_of_commutes (K' := K)
-    (σ' := (σ.toContinuousAlgEquiv : CompletedAlgClosure K ≃ₐ[K] CompletedAlgClosure K)) hπ hf _ hC
-    (val K) fun x ↦ ?_).symm.trans
-    (IsLubinTatePolynomial.character_eq_of_commutes hπ hf _ hC
-      ((CompletedAlgClosure.algebraicClosureEmbedding K).restrictScalars 𝒪[K]) fun x ↦ ?_)
-  · exact (σ.val_toCompletedIntegersEquiv x).symm
-  · rw [ContinuousAlgEquiv.coe_toAlgEquiv, AlgHom.restrictScalars_apply,
-      CompletedAlgClosure.algebraicClosureEmbedding_apply,
-      Field.absoluteGaloisGroup.toContinuousAlgEquiv_coe, AlgHom.restrictScalars_apply,
-      CompletedAlgClosure.algebraicClosureEmbedding_apply,
-      SpectralAlgClosure.absoluteGaloisGroupEquiv_apply, AlgEquiv.symm_apply_apply]
-    -- `Field.absoluteGaloisGroup K` is by definition the group of these automorphisms.
-    rfl
-
 /-! ### The Galois action on the universal cover -/
 
 /-- The points over `𝒪_C` of the universal cover of the Lubin–Tate formal module of `f`. -/
-abbrev CompletedUniversalCover : Type :=
+abbrev CompletedUniversalCover : Type _ :=
   (hf.isLubinTateSeries.formalModule hπ).universalCover π (CompletedIntegers K)
 
 /-- The universal cover of a Lubin–Tate formal module is a vector space over `K = 𝒪[K][1/π]`. -/
@@ -178,5 +132,40 @@ theorem existsUnique_units_smul_eq {s t : CompletedUniversalCover hπ hf}
     (fun h ↦ ht₀ (congrArg Subtype.val h)) fun h ↦ hs₀ (congrArg Subtype.val h)
   refine ⟨c, congrArg Subtype.val hc, fun d hd ↦ Units.ext <| smul_left_injective K hs₀ ?_⟩
   exact hd.trans (congrArg Subtype.val hc).symm
+
+/-! ### The Lubin–Tate character on `𝒪_C` -/
+
+section Character
+
+variable {K : Type} [NontriviallyNormedField K] [CompleteSpace K] [IsUltrametricDist K]
+  [ValuativeRel K] [IsNonarchimedeanLocalField K] {π : 𝒪[K]} (hπ : Irreducible π) {f : 𝒪[K][X]}
+  (hf : IsLubinTatePolynomial π (Nat.card 𝓀[K]) f)
+
+/-- On `𝒪_C` the Lubin–Tate character of `σ` is its value on the class of `σ` in `G_K^ab`. -/
+theorem character_toCompletedIntegersEquiv (σ : Field.absoluteGaloisGroup K) :
+    hf.character 𝒪[K] hπ (fun m ↦ (hf.isMonicOfDegree_iterate m).monic.splits_map_completedIntegers)
+      (σ.toCompletedIntegersEquiv : CompletedIntegers K ≃ₐ[𝒪[K]] CompletedIntegers K) =
+        lubinTateCharacter hπ (σ : Field.absoluteGaloisGroupAbelianization K) := by
+  have : FaithfulSMul 𝒪[K] (AlgebraicClosure K) := .trans 𝒪[K] K _
+  have : FaithfulSMul 𝒪[K] (CompletedAlgClosure K) := .trans 𝒪[K] K _
+  have hC (m : ℕ) : ((f.comp^[m] X).map (algebraMap 𝒪[K] (CompletedAlgClosure K))).Splits :=
+    IsAlgClosed.splits _
+  rw [lubinTateCharacter_mk hπ hf]
+  -- Compare both sides with the character of `σ` on `C`.
+  refine (IsLubinTatePolynomial.character_eq_of_commutes (K' := K)
+    (σ' := (σ.toContinuousAlgEquiv : CompletedAlgClosure K ≃ₐ[K] CompletedAlgClosure K)) hπ hf _ hC
+    (val K) fun x ↦ ?_).symm.trans
+    (IsLubinTatePolynomial.character_eq_of_commutes hπ hf _ hC
+      ((CompletedAlgClosure.algebraicClosureEmbedding K).restrictScalars 𝒪[K]) fun x ↦ ?_)
+  · exact (σ.val_toCompletedIntegersEquiv x).symm
+  · rw [ContinuousAlgEquiv.coe_toAlgEquiv, AlgHom.restrictScalars_apply,
+      CompletedAlgClosure.algebraicClosureEmbedding_apply,
+      Field.absoluteGaloisGroup.toContinuousAlgEquiv_coe, AlgHom.restrictScalars_apply,
+      CompletedAlgClosure.algebraicClosureEmbedding_apply,
+      SpectralAlgClosure.absoluteGaloisGroupEquiv_apply, AlgEquiv.symm_apply_apply]
+    -- `Field.absoluteGaloisGroup K` is by definition the group of these automorphisms.
+    rfl
+
+end Character
 
 end TauCeti.ClassFieldTheory

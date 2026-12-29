@@ -39,6 +39,8 @@ such as the count of its power classes, to the group of principal units `U(K,1)`
 
 * `TauCeti.ker_normalizedValuation` and `TauCeti.continuous_normalizedValuation`: the normalized
   valuation is a continuous homomorphism with kernel `U(K,0)`.
+* `TauCeti.exists_unit_smul_smul_eq_iff`: consequently, the orbits of `𝒪[K]ˣ` on the nonzero
+  multiples of a nonzero vector are distinguished by the normalized valuation.
 * `TauCeti.isLocallyConstant_normalizedAbsoluteValue_units`: consequently, the normalized
   absolute value is locally constant on `Kˣ`.
 * `TauCeti.normalizedValuation_comp_zpowersHom`: a uniformizer splits the normalized valuation.
@@ -112,6 +114,22 @@ theorem isLocallyConstant_normalizedAbsoluteValue_units :
 theorem normalizedValuation_coe_unitFiltration_zero (u : unitFiltration K 0) :
     normalizedValuation K u = 1 :=
   ((ker_normalizedValuation K).ge u.property : _)
+
+variable {K} in
+/-- Two multiples `c • s` and `c' • s` of a nonzero vector over a nonarchimedean local field `K`
+differ by a unit of `𝒪[K]` exactly when `c` and `c'` have the same normalized valuation. -/
+theorem exists_unit_smul_smul_eq_iff {V : Type*} [AddCommGroup V] [Module K V] {s : V} (hs₀ : s ≠ 0)
+    (c c' : Kˣ) :
+    (∃ u : 𝒪[K]ˣ, ((u : 𝒪[K]) : K) • (c : K) • s = (c' : K) • s) ↔
+      normalizedValuation K c = normalizedValuation K c' := by
+  simp only [smul_smul, smul_left_inj hs₀]
+  have hunits (u : 𝒪[K]ˣ) : ((u : 𝒪[K]) : K) * c = c' ↔
+      Units.map (Subring.subtype 𝒪[K] : 𝒪[K] →* K) u = c' * c⁻¹ := by
+    simp [eq_mul_inv_iff_mul_eq, Units.ext_iff]
+  simp only [hunits]
+  rw [eq_comm, ← mul_inv_eq_one, ← map_inv, ← map_mul, ← MonoidHom.mem_ker,
+    ker_normalizedValuation, mem_unitFiltration_iff_exists]
+  simp [Units.ext_iff]
 
 end NormalizedValuation
 

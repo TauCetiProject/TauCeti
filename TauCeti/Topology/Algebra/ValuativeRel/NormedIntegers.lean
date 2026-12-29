@@ -9,7 +9,10 @@ public import Mathlib.Topology.Algebra.Valued.ValuativeRel
 public import TauCeti.Topology.Algebra.Valued.Integer
 public import Mathlib.Topology.Algebra.Algebra.Equiv
 public import Mathlib.Topology.Algebra.TopologicallyNilpotent
+public import TauCeti.RingTheory.IntegralClosure.AbsolutelyIntegrallyClosed
 import Mathlib.RingTheory.Valuation.Integral
+import TauCeti.Analysis.Normed.Ring.UnitBall
+import TauCeti.Topology.Algebra.TopologicallyNilpotent.Basic
 import TauCeti.Topology.Algebra.ValuativeRel.Norm
 
 /-!
@@ -35,8 +38,10 @@ subalgebra here refers only to the norm.
 ## Main results
 
 * `IsIntegral.mem_normedIntegers`: elements integral over `𝒪[K]` have norm at most `1`.
-* `ContinuousAlgEquiv.norm_apply_le_one_iff`: continuous isomorphisms of normed fields preserve the
-  closed unit ball.
+* `TauCeti.isTopologicallyNilpotent_algebraMap_normedIntegers`: nonunits of `𝒪[K]` are topologically
+  nilpotent in the ring of integers.
+
+The ring of integers of an algebraically closed `L` is absolutely integrally closed, as an instance.
 -/
 
 public section
@@ -79,8 +84,12 @@ instance : IsLinearTopology (normedIntegers K L) (normedIntegers K L) :=
 
 instance : FaithfulSMul 𝒪[K] (normedIntegers K L) :=
   have : FaithfulSMul 𝒪[K] L := .trans 𝒪[K] K L
-  (faithfulSMul_iff_algebraMap_injective _ _).2 fun _ _ h ↦
-    FaithfulSMul.algebraMap_injective 𝒪[K] L (congrArg Subtype.val h)
+  .tower_bot 𝒪[K] (normedIntegers K L) L
+
+/-- Over an algebraically closed field `L` the ring of integers is absolutely integrally closed. -/
+instance [IsAlgClosed L] : IsAbsolutelyIntegrallyClosed (normedIntegers K L) :=
+  have : IsAbsolutelyIntegrallyClosed (Valued.integer L) := .of_isIntegrallyClosed_of_isAlgClosed L
+  inferInstanceAs (IsAbsolutelyIntegrallyClosed (Valued.integer L))
 
 /-- An element of `L` integral over the valuation ring of `K` lies in the ring of integers. -/
 theorem _root_.IsIntegral.mem_normedIntegers {x : L} (hx : IsIntegral 𝒪[K] x) :
@@ -94,10 +103,10 @@ theorem isTopologicallyNilpotent_algebraMap_normedIntegers
     IsTopologicallyNilpotent (algebraMap 𝒪[K] (normedIntegers K L) a) := by
   have h : IsTopologicallyNilpotent (a : K) := isTopologicallyNilpotent_of_valuation_lt_one <|
     Valuation.Integer.not_isUnit_iff_valuation_lt_one.1 ha
-  have h' := h.map (continuous_algebraMap K L)
-  refine tendsto_subtype_rng.2 (h'.congr fun n ↦ ?_)
-  rw [SubmonoidClass.coe_pow, Subalgebra.coe_algebraMap,
+  rw [← Topology.IsInducing.subtypeVal.isTopologicallyNilpotent_map_iff
+    (φ := (normedIntegers K L).val), Subalgebra.coe_val, Subalgebra.coe_algebraMap,
     IsScalarTower.algebraMap_apply 𝒪[K] K L, Algebra.algebraMap_ofSubsemiring_apply]
+  exact h.map (continuous_algebraMap K L)
 
 end TauCeti
 
@@ -105,44 +114,16 @@ namespace ContinuousAlgEquiv
 
 open TauCeti
 
-/-- A continuous isomorphism of rings with multiplicative norms preserves the open unit ball, the
-set of topologically nilpotent elements. -/
-theorem norm_apply_lt_one_iff {R L L' : Type*} [CommSemiring R] [NormedRing L] [NormMulClass L]
-    [NormedRing L'] [NormMulClass L'] [Algebra R L] [Algebra R L'] (σ : L ≃A[R] L') {x : L} :
-    ‖σ x‖ < 1 ↔ ‖x‖ < 1 := by
-  have hiff : IsTopologicallyNilpotent (σ x) ↔ IsTopologicallyNilpotent x :=
-    ⟨fun h ↦ by simpa using h.map (φ := σ.symm) σ.symm.continuous,
-      fun h ↦ h.map (φ := σ) σ.continuous⟩
-  exact tendsto_pow_atTop_nhds_zero_iff_norm_lt_one.symm.trans
-    (hiff.trans tendsto_pow_atTop_nhds_zero_iff_norm_lt_one)
-
-/-- A continuous isomorphism of normed division rings preserves the closed unit ball. -/
-theorem norm_apply_le_one_iff {R L L' : Type*} [CommSemiring R] [NormedDivisionRing L]
-    [NormedDivisionRing L'] [Algebra R L] [Algebra R L'] (σ : L ≃A[R] L') {x : L} :
-    ‖σ x‖ ≤ 1 ↔ ‖x‖ ≤ 1 := by
-  obtain rfl | hx := eq_or_ne x 0
-  · simp
-  rw [← not_lt, ← not_lt, ← inv_lt_one₀ (norm_pos_iff.2 hx), ← norm_inv,
-    ← inv_lt_one₀ (norm_pos_iff.2 ((map_ne_zero σ).2 hx)), ← norm_inv, ← map_inv₀,
-    norm_apply_lt_one_iff]
-
 variable {K : Type*} [NormedField K] [ValuativeRel K] [IsValuativeTopology K]
   {L L' : Type*} [NormedField L] [NormedAlgebra K L] [IsUltrametricDist L]
   [NormedField L'] [NormedAlgebra K L'] [IsUltrametricDist L']
 
 /-- A continuous isomorphism of normed extensions of `K` restricts to the rings of integers. -/
 def normedIntegersCongr (σ : L ≃A[K] L') : normedIntegers K L ≃A[𝒪[K]] normedIntegers K L' where
-  toFun x := ⟨σ x, mem_normedIntegers.2 <|
-    σ.norm_apply_le_one_iff.2 <| mem_normedIntegers.1 x.property⟩
-  invFun x := ⟨σ.symm x, mem_normedIntegers.2 <|
-    σ.symm.norm_apply_le_one_iff.2 <| mem_normedIntegers.1 x.property⟩
-  left_inv _ := Subtype.ext <| σ.symm_apply_apply _
-  right_inv _ := Subtype.ext <| σ.apply_symm_apply _
+  toHomeomorph := σ.toHomeomorph.subtype fun x ↦ by simp
   map_add' _ _ := Subtype.ext <| map_add σ _ _
   map_mul' _ _ := Subtype.ext <| map_mul σ _ _
   map_smul' a x := Subtype.ext <| by simp [Subring.smul_def]
-  continuous_toFun := (σ.continuous.comp continuous_subtypeVal).subtype_mk _
-  continuous_invFun := (σ.symm.continuous.comp continuous_subtypeVal).subtype_mk _
 
 /-- The restriction of `σ` to the rings of integers has the values of `σ`. -/
 @[simp]

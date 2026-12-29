@@ -86,6 +86,9 @@ instance : IsLinearTopology (CompletedIntegers K) (CompletedIntegers K) :=
   inferInstanceAs (IsLinearTopology (normedIntegers K (CompletedAlgClosure K))
     (normedIntegers K (CompletedAlgClosure K)))
 
+instance : IsAbsolutelyIntegrallyClosed (CompletedIntegers K) :=
+  inferInstanceAs (IsAbsolutelyIntegrallyClosed (normedIntegers K (CompletedAlgClosure K)))
+
 variable (K) in
 /-- The inclusion of `𝒪_C` in `C`. -/
 def val : CompletedIntegers K →ₐ[𝒪[K]] CompletedAlgClosure K :=
@@ -101,13 +104,9 @@ theorem isUniformEmbedding_val : IsUniformEmbedding (val K) := isUniformEmbeddin
 
 /-- The image of `𝒪_C` in `C` is the closed unit ball. -/
 theorem mem_range_val {x : CompletedAlgClosure K} : x ∈ (val K).range ↔ ‖x‖ ≤ 1 :=
-  ⟨fun ⟨y, hy⟩ ↦ hy ▸ mem_normedIntegers.1 y.property, fun hx ↦
-    ⟨⟨x, mem_normedIntegers.2 hx⟩, rfl⟩⟩
-
-/-- An element of `C` integral over the valuation ring of `K` lies in `𝒪_C`. -/
-theorem _root_.IsIntegral.mem_range_completedIntegers_val {x : CompletedAlgClosure K}
-    (hx : IsIntegral 𝒪[K] x) : x ∈ (val K).range :=
-  mem_range_val.2 (mem_normedIntegers.1 hx.mem_normedIntegers)
+  -- `val K` is by definition the inclusion of the subalgebra `normedIntegers K C`.
+  (SetLike.ext_iff.1 (normedIntegers K (CompletedAlgClosure K)).range_val x).trans
+    mem_normedIntegers
 
 /-- The nonunits of the valuation ring of `K` are topologically nilpotent in `𝒪_C`. -/
 theorem isTopologicallyNilpotent_algebraMap [MulArchimedean (ValueGroupWithZero K)] {a : 𝒪[K]}
@@ -116,14 +115,8 @@ theorem isTopologicallyNilpotent_algebraMap [MulArchimedean (ValueGroupWithZero 
 
 /-- Monic polynomials over the valuation ring of `K` split over `𝒪_C`. -/
 theorem _root_.Polynomial.Monic.splits_map_completedIntegers {g : 𝒪[K][X]} (hg : g.Monic) :
-    (g.map (algebraMap 𝒪[K] (CompletedIntegers K))).Splits := by
-  refine Splits.of_splits_map_of_injective
-    (i := (val K : CompletedIntegers K →+* CompletedAlgClosure K)) (val_injective K)
-    (IsAlgClosed.splits _) fun a ha ↦ ?_
-  -- The roots are integral over `𝒪[K]`, so they lie in `𝒪_C`.
-  rw [Polynomial.map_map, AlgHom.comp_algebraMap] at ha
-  exact IsIntegral.mem_range_completedIntegers_val
-    ⟨g, hg, by simpa [eval_map] using isRoot_of_mem_roots ha⟩
+    (g.map (algebraMap 𝒪[K] (CompletedIntegers K))).Splits :=
+  IsAbsolutelyIntegrallyClosed.splits (hg.map _)
 
 end CompletedIntegers
 
@@ -165,8 +158,7 @@ theorem toCompletedIntegersEquiv_mul_apply (σ τ : Field.absoluteGaloisGroup K)
 @[simp]
 theorem toCompletedIntegersEquiv_symm (σ : Field.absoluteGaloisGroup K) :
     σ.toCompletedIntegersEquiv.symm = σ⁻¹.toCompletedIntegersEquiv :=
-  ContinuousAlgEquiv.ext <| funext fun x ↦ by
-    rw [ContinuousAlgEquiv.symm_apply_eq, ← toCompletedIntegersEquiv_mul_apply, mul_inv_cancel,
-      toCompletedIntegersEquiv_one_apply]
+  σ.toContinuousAlgEquiv.normedIntegersCongr_symm.trans <|
+    congrArg ContinuousAlgEquiv.normedIntegersCongr σ.toContinuousAlgEquiv_symm
 
 end Field.absoluteGaloisGroup

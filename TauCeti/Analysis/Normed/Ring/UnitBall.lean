@@ -8,8 +8,10 @@ module
 public import TauCeti.Analysis.Normed.Ring.MulUnit
 public import TauCeti.Analysis.Normed.Ring.Ultra
 public import Mathlib.RingTheory.Henselian
+public import Mathlib.Topology.Algebra.Algebra.Equiv
 public import Mathlib.Topology.Algebra.TopologicallyNilpotent
 import TauCeti.RingTheory.Jacobson.Basic
+import TauCeti.Topology.Algebra.TopologicallyNilpotent.Basic
 
 /-!
 # The open-ball ideal and Neumann estimates in ultrametric normed rings
@@ -50,6 +52,9 @@ the valuation ring of a nonarchimedean field.
   norm, topological nilpotence is equivalent to norm less than one.
 * `TauCeti.norm_map_lt_one_of_continuousAt_zero`: a zero-preserving monoid homomorphism continuous
   at zero preserves norm less than one when the target seminorm is power-multiplicative.
+* `ContinuousAlgEquiv.norm_apply_lt_one_iff` and `ContinuousAlgEquiv.norm_apply_le_one_iff`:
+  continuous isomorphisms preserve the open unit ball when both norms are multiplicative, and the
+  closed unit ball between normed division rings.
 * `TauCeti.isLinearTopology_of_norm_le_one`: if every element of the ring has norm at most one,
   the norm topology of an ultrametric module over it is linear.
 * `TauCeti.norm_inverse_one_sub` and `TauCeti.norm_inverse_one_sub_sub_one`: the ultrametric
@@ -201,6 +206,32 @@ theorem norm_map_lt_one_of_continuousAt_zero {R S F : Type*} [SeminormedRing R] 
   apply (isTopologicallyNilpotent_iff_norm_lt_one_of_isPowMul hS).mp
   simpa only [IsTopologicallyNilpotent, Function.comp_def, map_pow, map_zero] using
     hf.tendsto.comp (tendsto_pow_atTop_nhds_zero_of_norm_lt_one hx)
+
+section ContinuousAlgEquiv
+
+variable {R L L' : Type*} [CommSemiring R]
+
+/-- A continuous isomorphism of rings with multiplicative norms preserves the open unit ball, the
+set of topologically nilpotent elements. -/
+@[simp]
+theorem _root_.ContinuousAlgEquiv.norm_apply_lt_one_iff [SeminormedRing L] [NormMulClass L]
+    [SeminormedRing L'] [NormMulClass L'] [Algebra R L] [Algebra R L'] (σ : L ≃A[R] L') {x : L} :
+    ‖σ x‖ < 1 ↔ ‖x‖ < 1 := by
+  rw [← tendsto_pow_atTop_nhds_zero_iff_norm_lt_one, ← tendsto_pow_atTop_nhds_zero_iff_norm_lt_one]
+  exact σ.toHomeomorph.isInducing.isTopologicallyNilpotent_map_iff (φ := σ)
+
+/-- A continuous isomorphism of normed division rings preserves the closed unit ball. -/
+@[simp]
+theorem _root_.ContinuousAlgEquiv.norm_apply_le_one_iff [NormedDivisionRing L]
+    [NormedDivisionRing L'] [Algebra R L] [Algebra R L'] (σ : L ≃A[R] L') {x : L} :
+    ‖σ x‖ ≤ 1 ↔ ‖x‖ ≤ 1 := by
+  obtain rfl | hx := eq_or_ne x 0
+  · simp
+  rw [← not_lt, ← not_lt, ← inv_lt_one₀ (norm_pos_iff.2 hx), ← norm_inv,
+    ← inv_lt_one₀ (norm_pos_iff.2 ((map_ne_zero σ).2 hx)), ← norm_inv, ← map_inv₀,
+    σ.norm_apply_lt_one_iff]
+
+end ContinuousAlgEquiv
 
 /-- **Linearity of the norm topology.** In an ultrametric seminormed module over a seminormed ring
 in which every element has norm at most one, the open balls about zero are submodules, so the norm
