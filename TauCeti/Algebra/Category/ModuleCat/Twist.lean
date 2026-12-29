@@ -329,15 +329,10 @@ def twistLinearEquiv (R : Type*) [CommSemiring R] [Algebra R A]
     (ha : ∀ h r, a h (algebraMap R A r) = algebraMap R A r) (c : Discrete H)
     (M : ModuleCat.{v} A) :
     letI := a.restrictScalarsMonoidalLeftAction.{v}
-    M ≃ₗ[R] ↑(c ⊙ₗ M : ModuleCat.{v} A) where
-  toFun := a.twistElem c
-  invFun x := x
-  map_add' := a.twistElem_add c
-  map_smul' r x := by
-    rw [RingHom.id_apply, ← algebraMap_smul A r x, ← algebraMap_smul A r (a.twistElem c x),
-      smul_twistElem, (RingEquiv.symm_apply_eq _).2 (ha c.as r).symm]
-  left_inv _ := rfl
-  right_inv _ := rfl
+    M ≃ₗ[R] ↑(c ⊙ₗ M : ModuleCat.{v} A) :=
+  -- `c ⊙ₗ M` is the restriction of scalars of `M` along `(a c.as).symm`, by definition.
+  ((a c.as).symm : A →+* A).restrictScalarsLinearEquiv
+    (fun r => (RingEquiv.symm_apply_eq _).2 (ha c.as r).symm) M
 
 open ModuleCat.Algebra in
 @[simp]
@@ -345,23 +340,24 @@ lemma twistLinearEquiv_apply (R : Type*) [CommSemiring R] [Algebra R A]
     (ha : ∀ h r, a h (algebraMap R A r) = algebraMap R A r) (c : Discrete H)
     {M : ModuleCat.{v} A} (x : M) :
     a.twistLinearEquiv R ha c M x = a.twistElem c x :=
-  (rfl)
+  -- `a.twistElem c x` is `x`, viewed in the restriction of scalars.
+  RingHom.restrictScalarsLinearEquiv_apply _ _ M x
 
 open ModuleCat.Algebra in
 @[simp]
 lemma twistLinearEquiv_symm_apply (R : Type*) [CommSemiring R] [Algebra R A]
     (ha : ∀ h r, a h (algebraMap R A r) = algebraMap R A r) (c : Discrete H)
     {M : ModuleCat.{v} A} (x : M) :
-    (a.twistLinearEquiv R ha c M).symm (a.twistElem c x) = x :=
-  (rfl)
+    (a.twistLinearEquiv R ha c M).symm (a.twistElem c x) = x := by
+  rw [LinearEquiv.symm_apply_eq, twistLinearEquiv_apply]
 
 open ModuleCat.Algebra in
 /-- If `H` acts by `R`-algebra automorphisms, twisting commutes with the action of `R`. -/
 lemma twistElem_smul {R : Type*} [CommSemiring R] [Algebra R A]
     (ha : ∀ h r, a h (algebraMap R A r) = algebraMap R A r) (c : Discrete H)
     {M : ModuleCat.{v} A} (r : R) (x : M) :
-    a.twistElem c (r • x) = r • a.twistElem c x :=
-  (a.twistLinearEquiv R ha c M).map_smul r x
+    a.twistElem c (r • x) = r • a.twistElem c x := by
+  rw [← a.twistLinearEquiv_apply R ha, map_smul, twistLinearEquiv_apply]
 
 /-- An additive equivalence `e : X ≃ Y` with `e (t x) = (a c t) (e x)` for `t : A`, viewed as an
 isomorphism from the twist of `X` by `c` to `Y`. -/

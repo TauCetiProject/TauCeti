@@ -107,8 +107,11 @@ theorem LatticeComplexification.eNorm_le_mul_eLpNorm_one_sum_smul [IsOrderedModu
     ‖u‖ₑ ≤ B * eLpNorm (fun ω ↦ ∑ i, φ i ω • x i) 1 P := by
   rcases eq_or_ne u 0 with rfl | hu
   · simp
-  obtain ⟨K, _, _, _, _, J, f, -, hJ, h₁, -, -, hf, hfnorm⟩ :=
-    L.exists_complexifyContinuousMap_norm_toLp_eq_one hs h hu
+  have : Fact (0 ≤ u) := ⟨h.nonneg⟩
+  obtain ⟨K, _, _, _, _, J, hi, hJ, h₁, -, hr⟩ :=
+    exists_continuousMap_principalOrderIdeal hu
+  obtain ⟨f, hf, hfnorm⟩ :=
+    (L.latticePower_modulus_iff_exists_norm_toLp_eq_one hi hJ h₁ hr hs).mp h
   refine eNorm_le_mul_eLpNorm_one_of_normalized hJ h₁ (fun g ↦ ?_) hf hfnorm hφ hB
   rw [← L.modulus_complexifyContinuousMap hJ, L.norm_modulus]
 
