@@ -8,6 +8,7 @@ module
 public import TauCeti.MeasureTheory.Integral.Entropy.Basic
 public import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
+import Mathlib.Probability.Moments.Basic
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.Exp.QuadraticBound
@@ -216,10 +217,9 @@ theorem integrable_mul_exp_of_entropy_exp_min_le [IsFiniteMeasure μ] (hf : AEMe
   obtain ⟨k, hk⟩ := ((tendsto_integral_exp_indicator_Ioi hf (log (μ.real Set.univ + 1))).eventually
     (gt_mem_nhds hlt)).exists
   have hmin (n : ℕ) : AEMeasurable (fun x ↦ min (f x) n) μ := hf.min aemeasurable_const
-  have hexp (n : ℕ) : Integrable (fun x ↦ exp (min (f x) n)) μ :=
-    (integrable_const (exp n)).mono' (hmin n).exp.aestronglyMeasurable (.of_forall fun x ↦ by
-      rw [norm_of_nonneg (exp_pos _).le]
-      exact exp_le_exp.2 (min_le_right _ _))
+  have hexp (n : ℕ) : Integrable (fun x ↦ exp (min (f x) n)) μ := by
+    simpa only [one_mul] using ProbabilityTheory.integrable_exp_mul_of_le 1 (n : ℝ)
+      zero_le_one (hmin n) (.of_forall fun _ ↦ min_le_right _ _)
   have hmul (n : ℕ) : Integrable (fun x ↦ min (f x) n * exp (min (f x) n)) μ :=
     integrable_mul_exp_self_of_ae_le (hmin n) (.of_forall fun x ↦ min_le_right _ _)
   have hlim : ∀ᵐ x ∂μ, Tendsto (fun n : ℕ ↦ min (f x) n * exp (min (f x) n) + exp (-1)) atTop

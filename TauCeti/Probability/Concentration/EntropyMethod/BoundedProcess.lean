@@ -96,7 +96,7 @@ namespace BoundedProcess
 
 /-- The exponential rate in the bounded process estimate is bounded by the Bernstein
 rate with variance factor `2 * (S + σ)` and scale `2`. -/
-theorem bernstein_rate_le {t S σ : ℝ}
+private theorem bernstein_rate_le {t S σ : ℝ}
     (ht : 0 < t) (ht' : 2 * t < 1) (hS : 0 ≤ S) (hσ : 0 ≤ σ) :
     t ^ 2 / (t - t ^ 2) * (t * σ + S * (exp t - 1)) ≤
       2 * (S + σ) * t ^ 2 / (2 * (1 - 2 * t)) := by

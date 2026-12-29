@@ -12,6 +12,7 @@ import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.Analysis.SpecificLimits.Basic
+import TauCeti.Analysis.SpecialFunctions.Artanh
 
 /-!
 # Quadratic upper bounds for the real exponential
@@ -225,36 +226,14 @@ theorem one_sub_rpow_neg_half_le_exp {u : ℝ} (hu0 : 0 ≤ u) (hu : u ≤ 1 / 2
   exact inv_anti₀ (exp_pos _) hexp
 
 /-- On the nonpositive half-line, the numerator of the derivative of the normalized
-exponential remainder is nonpositive. -/
+exponential remainder is nonpositive by `Real.one_sub_mul_exp_le_one_add_mul_exp_neg`. -/
 theorem sub_two_mul_exp_add_add_two_nonpos {x : ℝ} (hx : x ≤ 0) :
     (x - 2) * exp x + x + 2 ≤ 0 := by
-  let h : ℝ → ℝ := fun y ↦ (y - 2) * exp y + y + 2
-  let h' : ℝ → ℝ := fun y ↦ (y - 1) * exp y + 1
-  have hh' (y : ℝ) : HasDerivAt h' (y * exp y) y := by
-    have ha : HasDerivAt (fun z : ℝ ↦ (z - 1) * exp z) (1 * exp y + (y - 1) * exp y) y :=
-      ((hasDerivAt_id y).sub_const 1).mul (hasDerivAt_exp y)
-    convert ha.add_const 1 using 1
-    ring
-  have hh'_anti : AntitoneOn h' (Set.Iic 0) :=
-    antitoneOn_of_hasDerivWithinAt_nonpos (convex_Iic 0)
-      (fun y _ ↦ (hh' y).continuousAt.continuousWithinAt)
-      (fun y _ ↦ (hh' y).hasDerivWithinAt)
-      (fun y hy ↦ mul_nonpos_of_nonpos_of_nonneg (interior_subset hy) (exp_pos y).le)
-  have hh (y : ℝ) : HasDerivAt h (h' y) y := by
-    have ha : HasDerivAt (fun z : ℝ ↦ (z - 2) * exp z) (1 * exp y + (y - 2) * exp y) y :=
-      ((hasDerivAt_id y).sub_const 2).mul (hasDerivAt_exp y)
-    convert (ha.add (hasDerivAt_id y)).add_const 2 using 1
-    · ext z; dsimp [h]
-    · dsimp [h']; ring
-  have hh_mono : MonotoneOn h (Set.Iic 0) := by
-    refine monotoneOn_of_hasDerivWithinAt_nonneg (convex_Iic 0)
-      (fun y _ ↦ (hh y).continuousAt.continuousWithinAt)
-      (fun y _ ↦ (hh y).hasDerivWithinAt) (fun y hy ↦ ?_)
-    have hy0 : y ≤ 0 := interior_subset hy
-    have h0 : h' 0 = 0 := by simp [h']
-    have hle : h' 0 ≤ h' y := hh'_anti hy0 (by simp : (0 : ℝ) ∈ Set.Iic 0) hy0
-    linarith [h0, hle]
-  simpa [h] using hh_mono hx (by simp : (0 : ℝ) ∈ Set.Iic 0) hx
+  have h := one_sub_mul_exp_le_one_add_mul_exp_neg (u := -(x / 2)) (by linarith)
+  have he := mul_le_mul_of_nonneg_right h (exp_pos (x / 2)).le
+  rw [neg_neg, mul_assoc, mul_assoc (1 + _), ← exp_add, ← exp_add, neg_add_cancel,
+    exp_zero, add_halves] at he
+  linarith
 
 /-- On `{0}ᶜ`, the ratio `(exp x - x - 1) / x ^ 2` is monotone. -/
 theorem monotoneOn_exp_sub_sub_one_div_sq :
