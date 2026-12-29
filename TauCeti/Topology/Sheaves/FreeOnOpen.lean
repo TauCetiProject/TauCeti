@@ -72,26 +72,6 @@ noncomputable def pullbackFreeOnOpenIso (f : Y ⟶ X) (U : Opens X) :
   TauCeti.CategoryTheory.pullbackFreeModuleYonedaSheafIso (Opens.grothendieckTopology X) Λ
     (Opens.grothendieckTopology Y) (Opens.map f) U
 
-open TauCeti.CategoryTheory in
-/-- Under `pullbackFreeOnOpenIso`, a section `s` of `F` over the preimage of `U` corresponds to `s`
-as a section over `U` of the direct image of `F`.
-
-This is no `simp` lemma: `simp` rewrites the type of sections of the direct image on its left
-side. -/
-lemma freeModuleYonedaSheafSectionsEquivOfRing_homEquiv_pullbackFreeOnOpenIso_hom_comp
-    (f : Y ⟶ X) {U : Opens X}
-    {F : Y.Sheaf (ModuleCat.{u} Λ)}
-      (g : freeOnOpen Λ ((Opens.map f).obj U) ⟶ F) :
-    freeModuleYonedaSheafSectionsEquivOfRing (Opens.grothendieckTopology X) Λ U
-      ((pushforward (ModuleCat.{u} Λ) f).obj F)
-        ((pullbackPushforwardAdjunction (ModuleCat.{u} Λ) f).homEquiv _ _
-          ((pullbackFreeOnOpenIso Λ f U).hom ≫ g)) =
-      freeModuleYonedaSheafSectionsEquivOfRing (Opens.grothendieckTopology Y) Λ
-        ((Opens.map f).obj U) F g :=
-  -- The topological adjunction is the continuous functor adjunction for `Opens.map f`.
-  freeModuleYonedaSheafSectionsEquivOfRing_homEquiv_pullbackFreeModuleYonedaSheafIso_hom_comp
-    (Opens.grothendieckTopology X) Λ (Opens.grothendieckTopology Y) (Opens.map f) g
-
 variable (X) in
 /-- The free sheaf on the empty set is zero. -/
 lemma isZero_freeOnOpen_bot : IsZero (freeOnOpen Λ (⊥ : Opens X)) :=

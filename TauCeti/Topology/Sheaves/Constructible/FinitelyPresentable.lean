@@ -55,16 +55,14 @@ theorem isConstructible_freeOnOpen {U : Opens X} (hU : Topology.IsConstructible 
         (freeModuleYonedaSheafFunctor (Opens.grothendieckTopology _) Λ).mapIso (eqToIso ?_) ≪≫
         IsTerminal.freeModuleYonedaSheafIsoConstant (Opens.grothendieckTopology U) Λ
           (isTerminalTop (α := Opens U))⟩⟩
-    ext y
-    exact iff_of_true y.property (Opens.mem_top y)
+    exact Opens.inclusion'_map_eq_top U
   have h₂ : TopCat.Sheaf.IsFiniteConstantOn (X := X) (Λ := Λ)
       (freeOnOpen Λ U) (U : Set X)ᶜ := by
     refine isFiniteConstantOn_iff.2 (isFiniteConstant_iff.1 (isFiniteConstant_of_isZero
       ((isZero_freeOnOpen_bot Λ _).of_iso
         (pullbackFreeOnOpenIso Λ _ U ≪≫
           (freeModuleYonedaSheafFunctor (Opens.grothendieckTopology _) Λ).mapIso (eqToIso ?_)))))
-    ext y
-    exact iff_of_false y.property id
+    exact Opens.ext (Subtype.preimage_coe_compl' (U : Set X))
   refine isConstructible_iff.2 ⟨2, ![U, (U : Set X)ᶜ], Fin.forall_fin_two.2
     ⟨⟨hU, U.isOpen.isLocallyClosed⟩, hU.compl, U.isOpen.isClosed_compl.isLocallyClosed⟩, ?_, ?_,
     Fin.forall_fin_two.2 ⟨h₁, h₂⟩⟩

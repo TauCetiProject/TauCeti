@@ -8,16 +8,12 @@ module
 public import TauCeti.Algebra.Homology.DerivedCategory.Ext.FilteredColimit
 import TauCeti.Algebra.Homology.Ext.Biproduct
 import TauCeti.CategoryTheory.Sites.FilteredColimit
-import TauCeti.CategoryTheory.Sites.Limits
-public import TauCeti.CategoryTheory.Sites.SheafCohomology.Module
 public import Mathlib.Algebra.Category.ModuleCat.FilteredColimits
-import Mathlib.CategoryTheory.Limits.Preserves.Ulift
 public import Mathlib.CategoryTheory.Presentable.Finite
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.FreeResolution
 import TauCeti.CategoryTheory.Sites.SheafCohomology.LocalVanishing
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Terminal
 import TauCeti.CategoryTheory.Sites.Whiskering
-public import Mathlib.Algebra.Category.Grp.FilteredColimits
 public import Mathlib.CategoryTheory.Sites.LocallyBijective
 
 /-!
@@ -107,7 +103,7 @@ variable {J : GrothendieckTopology C} {B : ObjectProperty C}
 
 section Sections
 
-variable [HasSheafify J AddCommGrpCat.{v}] [J.WEqualsLocallyBijective AddCommGrpCat.{v}]
+variable [HasWeakSheafify J AddCommGrpCat.{v}] [J.WEqualsLocallyBijective AddCommGrpCat.{v}]
   {K : I ⥤ Sheaf J AddCommGrpCat.{v}} {c : Cocone K}
 
 /-- Over an object of `B`, a section of a member of a filtered diagram which vanishes in the
@@ -352,7 +348,7 @@ theorem preservesColimitsOfShape_functorH (h : IsFiniteCechBasis J B Cov) {T : C
 
 end Cohomology
 
-variable [HasSheafify J AddCommGrpCat.{v}]
+variable [HasWeakSheafify J AddCommGrpCat.{v}]
   [J.WEqualsLocallyBijective AddCommGrpCat.{v}]
 
 /-- On a finite Čech basis, sections of abelian sheaves over a basis object `U`

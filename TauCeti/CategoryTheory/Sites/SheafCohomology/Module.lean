@@ -112,10 +112,33 @@ def freeModuleYonedaSheafFunctor : C ⥤ Sheaf J (ModuleCat.{v} R) :=
   yoneda ⋙ (Functor.whiskeringRight _ _ _).obj (ModuleCat.free R) ⋙
     presheafToSheaf J (ModuleCat.{v} R)
 
+/-- The free module sheaf functor sheafifies the free module on the Yoneda presheaf. -/
+lemma freeModuleYonedaSheafFunctor_eq :
+    freeModuleYonedaSheafFunctor J R =
+      yoneda ⋙ (Functor.whiskeringRight _ _ _).obj (ModuleCat.free R) ⋙
+        presheafToSheaf J (ModuleCat.{v} R) :=
+  (rfl)
+
 /-- Morphisms from the free sheaf on `U` to `F` correspond to sections over `U`. -/
 def freeModuleYonedaSheafSectionsEquivOfRing (U : C) (F : Sheaf J (ModuleCat.{v} R)) :
     ((freeModuleYonedaSheafFunctor J R).obj U ⟶ F) ≃ F.obj.obj (op U) :=
   (ModuleCat.adj R).freeYonedaSectionsEquiv J U F
+
+/-- The classified section is the Yoneda evaluation of the two adjoint transposes.
+The transport identifies the free module sheaf with its defining sheafification. -/
+-- No simp attribute: expanding the adjunctions would hide the naturality rules.
+lemma freeModuleYonedaSheafSectionsEquivOfRing_apply (U : C) (F : Sheaf J (ModuleCat.{v} R))
+    (f : (freeModuleYonedaSheafFunctor J R).obj U ⟶ F) :
+    freeModuleYonedaSheafSectionsEquivOfRing J R U F f =
+      yonedaEquiv (((ModuleCat.adj R).whiskerRight Cᵒᵖ).homEquiv _ _
+        ((sheafificationAdjunction J (ModuleCat.{v} R)).homEquiv _ _
+          (eqToHom (congrArg (fun G => G.obj U) (freeModuleYonedaSheafFunctor_eq J R).symm) ≫
+            f))) := by
+  -- In this module the functor equality reduces to reflexivity.
+  have h : eqToHom (congrArg (fun G => G.obj U) (freeModuleYonedaSheafFunctor_eq J R).symm) ≫
+      f = f := Category.id_comp f
+  rw [h]
+  exact (ModuleCat.adj R).freeYonedaSectionsEquiv_apply J U F f
 
 /-- Postcomposition applies the morphism of sheaves to the section. -/
 @[simp]

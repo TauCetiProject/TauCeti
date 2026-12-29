@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Category.ModuleCat.Colimits
 public import Mathlib.Algebra.Category.ModuleCat.Limits
 public import Mathlib.Algebra.Category.ModuleCat.FilteredColimits
+public import Mathlib.CategoryTheory.ObjectProperty.ContainsZero
 public import Mathlib.RingTheory.Finiteness.Cardinality
 public import TauCeti.Topology.Sheaves.Functors
 public import TauCeti.Topology.Sheaves.Stalks.ConstantSheaf
@@ -294,6 +295,17 @@ theorem not_isConstructible_constantSheaf_finsupp [Nonempty X] [Nontrivial Λ] :
     (stalkConstantSheafIso (ModuleCat.of Λ (ℕ →₀ Λ)) (Classical.arbitrary X)).toLinearEquiv
   have := Module.Finite.finite_basis (Finsupp.basisSingleOne : Module.Basis ℕ Λ (ℕ →₀ Λ))
   not_finite ℕ
+
+/-- Constructibility of sheaves of modules is invariant under isomorphism. -/
+instance isClosedUnderIsomorphisms_isConstructible : ObjectProperty.IsClosedUnderIsomorphisms
+    (IsConstructible : ObjectProperty (X.Sheaf (ModuleCat.{u} Λ))) :=
+  ⟨fun e h ↦ h.of_iso e⟩
+
+/-- The zero sheaf is constructible. -/
+instance containsZero_isConstructible : ObjectProperty.ContainsZero
+    (IsConstructible : ObjectProperty (X.Sheaf (ModuleCat.{u} Λ))) :=
+  have h := isZero_zero (CategoryTheory.Sheaf (Opens.grothendieckTopology X) (ModuleCat.{u} Λ))
+  ⟨_, h, isConstructible_of_isZero h⟩
 
 end Constructible
 

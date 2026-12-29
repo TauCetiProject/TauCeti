@@ -22,7 +22,8 @@ satisfy `P`.
 
 * `TauCeti.HasConstructibleStratification`: the predicate.
 * `TauCeti.HasConstructibleStratification.of_finite`: a partition indexed by any finite type
-  gives a constructible stratification when each piece is constructible and satisfies the property.
+  gives a constructible stratification when each piece is constructible, locally closed, and
+  satisfies the property.
 * `TauCeti.hasConstructibleStratification_iff_exists_fin`: the same condition for families indexed
   by `Fin n`, whose members may be empty.
 * `TauCeti.FiniteStratification.isConstructible_and_of_le`: for a property that passes to smaller
