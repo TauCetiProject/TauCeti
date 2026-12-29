@@ -35,8 +35,8 @@ For compact `S₁` and `S₂` and finitely many coincidences, the homological in
 `f_*[S₁] · g_*[S₂]` is the sum of the intersection indices. It is therefore at least the number of
 coincident pairs, and it vanishes only for disjoint curves.
 
-When one of the curves is embedded, the first statement also follows from a tube around that curve
-(`ncard_preimage_range_le_intersectionForm_mapFundamentalClass` in the namespace
+When one of the curves is embedded, the bound on the number of coincidences also follows from a tube
+around that curve (`ncard_preimage_range_le_intersectionForm_mapFundamentalClass` in the namespace
 `TauCeti.EmbeddedPseudoholomorphicCurve`). A curve with critical points has no
 such tube, and the argument here is local at each coincidence.
 
@@ -45,11 +45,15 @@ such tube, and the argument here is local at each coincidence.
 In charts of the Riemann surfaces at `a` and `b`, a chart of `X` at `f(a)` and a complex frame of
 the tangent space there, the two curves become discs in `ℂ²` that are holomorphic for a structure
 equal to `i` at the intersection point. All these coordinates are compatible with the complex
-orientations, so the intersection index is the local index of the difference of the two discs,
-which is positive by `TauCeti.localIndex_pos_of_eventually_eq_sub_of_cauchyRiemann`.
+orientations, so the intersection index is the local index of the difference of the two discs
+(`TauCeti.exists_eventuallyEq_and_intersectionIndex_eq`, for arbitrary continuous maps), which is
+positive by `TauCeti.localIndex_pos_of_eventually_eq_sub_of_cauchyRiemann`.
 
 ## Main results
 
+* `TauCeti.exists_eventuallyEq_and_intersectionIndex_eq`: the intersection index of two continuous
+  maps of Riemann surfaces into `X` is a local index in `ℂ²`, computed in the charts and in a
+  complex frame.
 * `TauCeti.intersectionIndex_pos_of_isPseudoholomorphic`: the intersection index at an isolated
   coincidence is positive.
 * `TauCeti.intersectionIndex_pos_iff_of_isPseudoholomorphic`,
@@ -175,27 +179,9 @@ variable {E X : Type} {H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Fi
   {J : SmoothAlmostComplexStructure I X}
 
 /-- The product of the complex orientations of the two factors of `ℂ²`. -/
-private def orientationSq : HomologicalOrientation (ℂ × ℂ) (ℂ × ℂ) (2 + 2) :=
+private abbrev orientationSq : HomologicalOrientation (ℂ × ℂ) (ℂ × ℂ) (2 + 2) :=
   (complexHomologicalOrientation ℂ).prod Complex.finrank_real_complex
     (complexHomologicalOrientation ℂ)
-
-/-- The constant structure on `E` given by `J` at `x₀`. -/
-private abbrev constAt (J : SmoothAlmostComplexStructure I X) (x₀ : X) :
-    SmoothAlmostComplexStructure 𝓘(ℝ, E) E :=
-  AlmostComplexStructure.constSmooth (V := E) (J.almostComplexStructureAt x₀)
-
-/-- A map `ℂ → E` with derivative complex linear for the complex structure `K` of `E`, as a map of
-almost complex manifolds. -/
-private theorem mfderiv_apply_commute_of_hasFDerivAt (K : AlmostComplexStructure E) {F : ℂ → E}
-    {ψ : ℂ →L[ℝ] E} {z : ℂ} (hF : HasFDerivAt F ψ z)
-    (hψ : ∀ w, ψ (Complex.I * w) = K (ψ w)) (w : TangentSpace 𝓘(ℝ, ℂ) z) :
-    mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, E) F z (ofComplexManifold ℂ ℂ z w) =
-      K.constSmooth (F z) (mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, E) F z w) := by
-  have h : IsPseudoholomorphicAt (ofComplexManifold ℂ ℂ) K.constSmooth F z :=
-    isPseudoholomorphicAt_of_hasMFDerivAt hF.hasMFDerivAt fun w ↦
-      (congrArg ψ (ofComplexManifold_apply (E := ℂ) z w)).trans
-        ((hψ w).trans (AlmostComplexStructure.constSmooth_apply K (F z) (ψ w)).symm)
-  exact h.mfderiv_apply_commute w
 
 /-- A complex frame `ℂ² ≃ E` has local index one for the complex orientations. -/
 private theorem localIndex_frame_eq_one (hE : finrank ℝ E = 4) (K : AlmostComplexStructure E)
@@ -213,43 +199,25 @@ private theorem localIndex_frame_eq_one (hE : finrank ℝ E = 4) (K : AlmostComp
   have hinj : Injective (mfderiv (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) 𝓘(ℝ, E) Φ v) := by
     rw [hd]
     exact Φ.injective
+  -- A map `ℂ → E` with complex-linear derivative is pseudoholomorphic for the structure `K`.
+  have hK {F : ℂ → E} {ψ : ℂ →L[ℝ] E} {z : ℂ} (hF : HasFDerivAt F ψ z)
+      (hψ : ∀ w, ψ (Complex.I • w) = K (ψ w)) :
+      IsPseudoholomorphicAt (ofComplexManifold ℂ ℂ) K.constSmooth F z := by
+    rw [ofComplexManifold_self_eq_constSmooth, isPseudoholomorphicAt_constSmooth_iff,
+      isConstStructureJHolomorphicAt_iff]
+    exact ⟨ψ, hF, (isComplexLinearMap_iff_apply _ _ _).2 fun w ↦ by simpa using hψ w⟩
   rw [horient]
   refine Manifold.Orientation.localIndex_toHomologicalOrientation_of_isOrientationPreservingAt _ hE
     _ _ _ ((ofComplexManifold ℂ ℂ).isOrientationPreservingAt_prod_orientation
       Complex.finrank_real_complex (ofComplexManifold ℂ ℂ) Complex.finrank_real_complex hE
       (x := v.1) (y := v.2)
-      (mfderiv_apply_commute_of_hasFDerivAt K ((Φ.hasFDerivAt (x := (v.1, v.2))).comp v.1
-        (hasFDerivAt_prodMk_left v.1 v.2)) fun w ↦ by simpa using (hΦ (w, 0)).symm)
+      (hK ((Φ.hasFDerivAt (x := (v.1, v.2))).comp v.1 (hasFDerivAt_prodMk_left v.1 v.2)) fun w ↦
+        by simpa using (hΦ (w, 0)).symm).mfderiv_apply_commute
       (fun ν ↦ ⟨0, ?_⟩) hinj)
   -- The derivative along the second factor is exactly complex linear.
   rw [map_zero, eq_comm, sub_eq_zero]
-  exact (mfderiv_apply_commute_of_hasFDerivAt K ((Φ.hasFDerivAt (x := (v.1, v.2))).comp v.2
-    (hasFDerivAt_prodMk_right v.1 v.2)) (fun w ↦ by simpa using (hΦ (0, w)).symm) ν).symm
-
-/-- The preferred chart of `X` at `x₀` has local index one there, for the complex orientation of
-`X` and the orientation of `E` given by `J` at `x₀`. -/
-private theorem localIndex_chart_eq_one (hE : finrank ℝ E = 4) (x₀ : X) {S : Opens X}
-    {φS : C(S, E)} (hφS : ∀ x, φS x = extChartAt I x₀ x) (hx₀ : x₀ ∈ S) :
-    (((J.orientation hE).toHomologicalOrientation hE).comap S.isOpenEmbedding').localIndex
-      (((constAt J x₀).orientation hE).toHomologicalOrientation hE) φS ⟨x₀, hx₀⟩ = 1 := by
-  have hfun : ⇑φS = extChartAt I x₀ ∘ (Subtype.val : S → X) := funext hφS
-  have hext : HasMFDerivAt I 𝓘(ℝ, E) (extChartAt I x₀) x₀ (ContinuousLinearMap.id ℝ E) :=
-    hasMFDerivAt_extChartAt_self x₀
-  have hval : HasMFDerivAt I I (Subtype.val : S → X) ⟨x₀, hx₀⟩
-      (mfderiv I I (Subtype.val : S → X) ⟨x₀, hx₀⟩) :=
-    (contMDiff_subtypeVal.mdifferentiableAt one_ne_zero).hasMFDerivAt
-  have hd := HasMFDerivAt.comp (x := (⟨x₀, hx₀⟩ : S)) (g := extChartAt I x₀)
-    (f := (Subtype.val : S → X)) hext hval
-  have hextJ : IsPseudoholomorphicAt J (constAt J x₀) (extChartAt I x₀) x₀ :=
-    isPseudoholomorphicAt_of_hasMFDerivAt hext fun w ↦
-      ((AlmostComplexStructure.constSmooth_apply (V := E) (J.almostComplexStructureAt x₀)
-        (extChartAt I x₀ x₀) w).trans (J.almostComplexStructureAt_apply x₀ w)).symm
-  have hJ := hextJ.comp (isPseudoholomorphic_iff.1 (J.isPseudoholomorphic_subtype_val S) ⟨x₀, hx₀⟩)
-  rw [Manifold.Orientation.comap_subtypeVal_toHomologicalOrientation, restrict_orientation]
-  rw [← hfun] at hJ hd
-  refine localIndex_toHomologicalOrientation_orientation_eq_one hE hE φS hJ.mfderiv_apply_commute ?_
-  rw [hd.mfderiv]
-  exact Manifold.mfderiv_subtype_val_injective _
+  exact ((hK ((Φ.hasFDerivAt (x := (v.1, v.2))).comp v.2 (hasFDerivAt_prodMk_right v.1 v.2)) fun w ↦
+    by simpa using (hΦ (0, w)).symm).mfderiv_apply_commute ν).symm
 
 variable {S₁ S₂ : Type} [TopologicalSpace S₁] [T2Space S₁] [ChartedSpace ℂ S₁]
   [IsManifold 𝓘(ℂ) ∞ S₁] [TopologicalSpace S₂] [T2Space S₂] [ChartedSpace ℂ S₂]
@@ -302,19 +270,26 @@ private theorem exists_eventuallyEq_and_localIndex_prod_eq {W : Opens (S₁ × S
     comap_complexHomologicalOrientation_of_mem_maximalAtlas
       (IsManifold.chart_mem_maximalAtlas b) hV₂]
 
-/-- **The intersection index in a complex frame.** Let `f` and `g` be continuous maps of Riemann
-surfaces with `f a = g b = x₀`, and let `Φ : ℂ² ≃ E` be a complex frame for `J` at `x₀`. Then the
-intersection index at `(a, b)` is the local index of a continuous map of `ℂ²` which near the chart
-image of `(a, b)` is the difference of the two maps read in charts and in the frame. -/
-private theorem exists_eventuallyEq_and_intersectionIndex_eq (hE : finrank ℝ E = 4) (f : C(S₁, X))
+/-- **The intersection index in charts and a complex frame.** Let `f` and `g` be continuous maps
+from Riemann surfaces to an almost complex four-manifold `X` with `f a = g b = x₀`, and let
+`Φ : ℂ² ≃ E` be a complex frame for `J` at `x₀`. Read `f` in the preferred charts at `a` and `x₀`
+and in the frame, and `g` in the preferred charts at `b` and `x₀` and in the frame. The intersection
+index of `f` and `g` at `(a, b)`, for the complex orientations, is the local index, for the product
+orientation of `ℂ²`, of a continuous map `G : ℂ² → ℂ²` that near the chart image of `(a, b)` is the
+difference `(z, w) ↦ f(z) - g(w)` of the two readings. -/
+theorem exists_eventuallyEq_and_intersectionIndex_eq (hE : finrank ℝ E = 4) (f : C(S₁, X))
     (g : C(S₂, X)) {a : S₁} {b : S₂} (hab : f a = g b) (Φ : (ℂ × ℂ) ≃L[ℝ] E)
     (hΦ : ∀ v, J.toEndomorphism (f a) (Φ v) = Φ (Complex.I • v)) :
     ∃ G : C(ℂ × ℂ, ℂ × ℂ), (G =ᶠ[𝓝 (chartAt ℂ a a, chartAt ℂ b b)] fun q ↦
-        frameCurve I (f a) Φ f a q.1 - frameCurve I (f a) Φ g b q.2) ∧
+        Φ.symm (extChartAt I (f a) (f ((chartAt ℂ a).symm q.1))) -
+          Φ.symm (extChartAt I (f a) (g ((chartAt ℂ b).symm q.2)))) ∧
       ((complexHomologicalOrientation S₁).prod Complex.finrank_real_complex
         (complexHomologicalOrientation S₂)).intersectionIndex
           ((J.orientation hE).toHomologicalOrientation hE) (f.comp .fst) (g.comp .snd) (a, b) =
-        orientationSq.localIndex orientationSq G (chartAt ℂ a a, chartAt ℂ b b) := by
+        ((complexHomologicalOrientation ℂ).prod Complex.finrank_real_complex
+          (complexHomologicalOrientation ℂ)).localIndex
+            ((complexHomologicalOrientation ℂ).prod Complex.finrank_real_complex
+              (complexHomologicalOrientation ℂ)) G (chartAt ℂ a a, chartAt ℂ b b) := by
   let φ : OpenPartialHomeomorph X E :=
     (extChartPartialDiffeomorph I ∞ (f a)).toOpenPartialHomeomorph
   have hφ (x : X) : φ x = extChartAt I (f a) x :=
@@ -335,16 +310,18 @@ private theorem exists_eventuallyEq_and_intersectionIndex_eq (hE : finrank ℝ E
   let ΦC : C(ℂ × ℂ, E) := ⟨Φ, Φ.continuous⟩
   let oP := (complexHomologicalOrientation S₁).prod Complex.finrank_real_complex
     (complexHomologicalOrientation S₂)
-  let oE := ((constAt J (f a)).orientation hE).toHomologicalOrientation hE
+  let oE := ((J.almostComplexStructureAt (f a)).constSmooth (V := E).orientation hE)
+    |>.toHomologicalOrientation hE
   have h₁ := oP.intersectionIndex_eq_localIndex_sub
     ((J.orientation hE).toHomologicalOrientation hE) (f.comp .fst) (g.comp .snd) hE oE (φ := φ)
     (S := S) subset_rfl (φS := φS) (fun _ ↦ rfl) (p := (a, b)) hS
-    (localIndex_chart_eq_one hE (f a) (fun x ↦ hφ x) hS) hab (W := W) hW (δ := ΦC.comp δ)
+    (J.localIndex_extChartAt_eq_one hE φS (fun x ↦ hφ x) hS) hab (W := W) hW (δ := ΦC.comp δ)
     (.of_forall fun q ↦ Φ.apply_symm_apply _)
   have h₂ := (oP.comap W.isOpenEmbedding').localIndex_comp orientationSq oE hE (f := δ) (g := ΦC)
     (x := ⟨(a, b), hW⟩) (eventually_mem_nhdsWithin.mono fun z hz h ↦ hz (Φ.injective h))
   obtain ⟨G, hG, hGi⟩ := exists_eventuallyEq_and_localIndex_prod_eq hW δ (ψ := fun q ↦
-    frameCurve I (f a) Φ f a q.1 - frameCurve I (f a) Φ g b q.2) (by
+    Φ.symm (extChartAt I (f a) (f ((chartAt ℂ a).symm q.1))) -
+      Φ.symm (extChartAt I (f a) (g ((chartAt ℂ b).symm q.2)))) (by
       have h₁ : ∀ᶠ q in 𝓝 (⟨(a, b), hW⟩ : W), q.val.1 ∈ (chartAt ℂ a).source :=
         (by fun_prop : Continuous fun q : W ↦ q.val.1).continuousAt.eventually_mem
           (chart_source_mem_nhds ℂ a)
@@ -352,7 +329,7 @@ private theorem exists_eventuallyEq_and_intersectionIndex_eq (hE : finrank ℝ E
         (by fun_prop : Continuous fun q : W ↦ q.val.2).continuousAt.eventually_mem
           (chart_source_mem_nhds ℂ b)
       filter_upwards [h₁, h₂] with q hq₁ hq₂
-      simp [frameCurve, δ, hφ, (chartAt ℂ a).left_inv hq₁, (chartAt ℂ b).left_inv hq₂])
+      simp [δ, hφ, (chartAt ℂ a).left_inv hq₁, (chartAt ℂ b).left_inv hq₂])
   refine ⟨G, hG, h₁.trans (h₂.trans ?_)⟩
   rw [localIndex_frame_eq_one hE (J.almostComplexStructureAt (f a)) Φ
     fun v ↦ (J.almostComplexStructureAt_apply (f a) (Φ v)).trans (hΦ v), one_mul]

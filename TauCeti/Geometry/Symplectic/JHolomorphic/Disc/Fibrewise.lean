@@ -522,7 +522,8 @@ theorem exists_pos_forall_contDiffOn_uncurry_pseudoholomorphicDisc {J : F → F 
   obtain ⟨r, hr, t₀, ht₀, hsmall⟩ := exists_pos_forall_rescaledSmall (n := 1)
     (J := fun _ : ℝ ↦ J) (p₀ := 0)
     (by
-      norm_num
+      have h3 : ((1 : ℕ) : WithTop ℕ∞) + 2 = 3 := by norm_num
+      rw [h3]
       exact ContDiffAt.comp ((0 : ℝ), (0 : F)) (g := J) hJ contDiffAt_snd)
     (.of_forall fun _ ↦ hJ0) ((continuous_snd.tendsto ((0 : ℝ), (0 : F))).eventually hJJ) hη
   refine ⟨t₀, ht₀, fun t ht ↦ ?_⟩
@@ -536,8 +537,9 @@ theorem exists_pos_forall_contDiffOn_uncurry_pseudoholomorphicDisc {J : F → F 
 /-- **Dependence of the discs on the first jet.** If `J` is of class `C²` near `0`, with `J(0) = i`
 and `J(x)² = -1` near `0`, then for every sufficiently small rescaling factor `t > 0` the difference
 of the discs with first jets `ξ` and `ξ'` is close to that of the complex lines: it differs from
-`z ↦ z (ξ - ξ')` by at most `|z| ‖ξ - ξ'‖ / 8` on the disc of radius `t / 2`. In particular discs
-with different first jets meet there only at the centre. -/
+`z ↦ z (ξ - ξ')` by at most `|z| ‖ξ - ξ'‖ / 8` on the disc of radius `t / 2`. In particular
+`u_ξ(z) ≠ u_ξ'(z)` for `0 < |z| < t / 2` when `ξ ≠ ξ'`, where `u_ξ` is the disc with first jet
+`ξ`. -/
 theorem exists_pos_forall_norm_pseudoholomorphicDisc_sub_sub_le {J : F → F →L[ℝ] F}
     (hJ : ContDiffAt ℝ 2 J 0) (hJ0 : ∀ v, J 0 v = I • v)
     (hJJ : ∀ᶠ x in 𝓝 (0 : F), ∀ v, J x (J x v) = -v) :
