@@ -7,7 +7,7 @@ module
 /- AI assistance: aided by Muse Spark and Codex -/
 
 public import Mathlib.CategoryTheory.Abelian.Basic
-public import Mathlib.CategoryTheory.Monoidal.Mon
+public import Mathlib.CategoryTheory.Monoidal.Internal.Limits
 public import Mathlib.CategoryTheory.Monoidal.Preadditive
 public import Mathlib.CategoryTheory.Preadditive.Biproducts
 public import Mathlib.CategoryTheory.Simple
@@ -45,80 +45,48 @@ variable {C : Type u} [Category.{v} C] [MonoidalCategory C] [HasZeroMorphisms C]
 variable {J : Type w} (A : J → Mon C)
 variable [HasBiproduct (fun j => (A j).X)]
 
-/-- The underlying object of the product monoid is the biproduct of the factors. -/
-abbrev biproductObj : C := ⨁ fun j => (A j).X
-
-/-- The product monoid structure on the biproduct, with componentwise multiplication. -/
-@[instance_reducible]
-def biproductMonObj : MonObj (biproductObj A) where
-  one := biproduct.lift fun j => η[(A j).X]
-  mul := biproduct.lift fun j =>
-    (biproduct.π (fun i => (A i).X) j ⊗ₘ biproduct.π (fun i => (A i).X) j) ≫ μ[(A j).X]
-  one_mul := by
-    apply biproduct.hom_ext
-    intro j
-    simp only [Category.assoc, biproduct.lift_π, whiskerRight_comp_tensorHom_assoc,
-      MonObj.one_mul_hom]
-  mul_one := by
-    apply biproduct.hom_ext
-    intro j
-    simp only [Category.assoc, biproduct.lift_π, whiskerLeft_comp_tensorHom_assoc,
-      MonObj.mul_one_hom]
-  mul_assoc := by
-    apply biproduct.hom_ext
-    intro j
-    simp only [Category.assoc, biproduct.lift_π, whiskerRight_comp_tensorHom_assoc,
-      whiskerLeft_comp_tensorHom_assoc]
-    rw [← tensorHom_comp_whiskerRight_assoc, ← tensorHom_comp_whiskerLeft_assoc,
-      ← associator_naturality_assoc, ← MonObj.mul_assoc]
+local notation "forgetDiagramIso" A => Discrete.compNatIsoDiscrete A (Mon.forget _)
+local notation "forgetBiproductCone" A =>
+  Functor.obj (Cone.postcompose (Iso.inv (forgetDiagramIso A)))
+    (Bicone.toCone (biproduct.bicone (fun j => Mon.X (A j))))
+local notation "forgetBiproductIsLimit" A =>
+  Equiv.symm (IsLimit.postcomposeInvEquiv (forgetDiagramIso A) _)
+    (biproduct.isLimit (fun j => Mon.X (A j)))
 
 /-- The product of the given monoid objects, realized on their biproduct. -/
-abbrev biproductMon : Mon C :=
-  letI := biproductMonObj A
-  Mon.mk (biproductObj A)
+@[reducible]
+def biproductMon : Mon C where
+  X := ⨁ fun j => (A j).X
+  mon := (Mon.limit (Discrete.functor A) (forgetBiproductCone A) (forgetBiproductIsLimit A)).mon
 
 /-- Projection from the biproduct monoid to one of its factors. -/
 def biproductMonπ (j : J) : biproductMon A ⟶ A j :=
-  Mon.Hom.mk' (biproduct.π (fun i => (A i).X) j)
-    (biproduct.lift_π _ _) (biproduct.lift_π _ _)
+  (Mon.limitCone (Discrete.functor A) (forgetBiproductCone A)
+    (forgetBiproductIsLimit A)).π.app (Discrete.mk j)
 
 @[simp]
 theorem biproductMonπ_hom (j : J) :
-    (biproductMonπ A j).hom = biproduct.π (fun i => (A i).X) j := rfl
+    (biproductMonπ A j).hom = biproduct.π (fun i => (A i).X) j := by
+  simp [biproductMonπ, Cone.postcompose]
+  rfl
 
 @[reassoc, simp]
 theorem biproductMon_one_π (j : J) :
-    (biproductMonObj A).one ≫ biproduct.π (fun i => (A i).X) j = η[(A j).X] :=
-  biproduct.lift_π _ _
+    (biproductMon A).mon.one ≫ biproduct.π (fun i => (A i).X) j = η[(A j).X] := by
+  rw [← biproductMonπ_hom A j]
+  exact IsMonHom.one_hom _
 
 @[reassoc]
 theorem biproductMon_mul_π (j : J) :
-    (biproductMonObj A).mul ≫ biproduct.π (fun i => (A i).X) j =
+    (biproductMon A).mon.mul ≫ biproduct.π (fun i => (A i).X) j =
       (biproduct.π (fun i => (A i).X) j ⊗ₘ biproduct.π (fun i => (A i).X) j) ≫
-        μ[(A j).X] :=
-  biproduct.lift_π _ _
+        μ[(A j).X] := by
+  rw [← biproductMonπ_hom A j]
+  exact IsMonHom.mul_hom _
 
 /-- The biproduct realizes the categorical product of the monoid objects. -/
-def biproductMonIsLimit : IsLimit (Fan.mk (biproductMon A) (biproductMonπ A)) := by
-  refine Fan.IsLimit.mk _ (fun s => ?_) (fun s j => ?_) (fun s f hf => ?_)
-  · let t := biproduct.lift fun j => (s.proj j).hom
-    refine Mon.Hom.mk' t ?_ ?_
-    · apply biproduct.hom_ext
-      intro j
-      simp only [Category.assoc, t, biproduct.lift_π, biproductMon_one_π, IsMonHom.one_hom]
-    · apply biproduct.hom_ext
-      intro j
-      simp only [Category.assoc, t, biproduct.lift_π, biproductMon_mul_π,
-        tensorHom_comp_tensorHom_assoc, IsMonHom.mul_hom]
-  · apply Mon.Hom.ext
-    exact biproduct.lift_π _ _
-  · apply Mon.Hom.ext
-    apply biproduct.hom_ext
-    intro j
-    have h := congrArg Mon.Hom.hom (hf j)
-    change f.hom ≫ biproduct.π (fun i => (A i).X) j = (s.proj j).hom at h
-    rw [biproduct.lift_π]
-    exact h
+def biproductMonIsLimit : IsLimit (Fan.mk (biproductMon A) (biproductMonπ A)) :=
+  Mon.limitConeIsLimit (Discrete.functor A) (forgetBiproductCone A) (forgetBiproductIsLimit A)
 
 end CategoryTheory.Mon
 
@@ -132,7 +100,7 @@ variable [HasBiproduct (fun j => (A j).X)]
 /-- Multiplication on the left of a summand uses only that summand's projection. -/
 @[reassoc]
 theorem biproductMon_whiskerLeft_ι_mul (j : J) :
-    ((biproductMon A).X ◁ biproduct.ι (fun i => (A i).X) j) ≫ (biproductMonObj A).mul =
+    ((biproductMon A).X ◁ biproduct.ι (fun i => (A i).X) j) ≫ (biproductMon A).mon.mul =
       (biproduct.π (fun i => (A i).X) j ▷ (A j).X) ≫
         μ[(A j).X] ≫ biproduct.ι (fun i => (A i).X) j := by
   apply biproduct.hom_ext
@@ -146,7 +114,7 @@ theorem biproductMon_whiskerLeft_ι_mul (j : J) :
 /-- Multiplication on the right of a summand uses only that summand's projection. -/
 @[reassoc]
 theorem biproductMon_ι_whiskerRight_mul (j : J) :
-    (biproduct.ι (fun i => (A i).X) j ▷ (biproductMon A).X) ≫ (biproductMonObj A).mul =
+    (biproduct.ι (fun i => (A i).X) j ▷ (biproductMon A).X) ≫ (biproductMon A).mon.mul =
       ((A j).X ◁ biproduct.π (fun i => (A i).X) j) ≫
         μ[(A j).X] ≫ biproduct.ι (fun i => (A i).X) j := by
   apply biproduct.hom_ext
@@ -160,7 +128,7 @@ theorem biproductMon_ι_whiskerRight_mul (j : J) :
 /-- Left multiplication by the unit of the chosen factor is the summand projector. -/
 theorem biproductMon_componentUnit_mul (j : J) :
     ((η[(A j).X] ≫ biproduct.ι (fun i => (A i).X) j) ▷ (biproductMon A).X) ≫
-        (biproductMonObj A).mul =
+        (biproductMon A).mon.mul =
       (λ_ (biproductMon A).X).hom ≫
         biproduct.π (fun i => (A i).X) j ≫ biproduct.ι (fun i => (A i).X) j := by
   rw [comp_whiskerRight_assoc, biproductMon_ι_whiskerRight_mul,
@@ -277,11 +245,6 @@ abbrev idealProjectorIdempotent (I : TwoSidedIdeal (biproductMon A)) (j : J) :
     IsIdempotentElem (End.of (idealProjector A I j)) :=
   congrArg End.of (idealProjector_idempotent A I j)
 
-/-- The split projectors exhibit the ideal as a biproduct of its components. -/
-def idealSummandBiconeIsBilimit [Fintype J] (I : TwoSidedIdeal (biproductMon A)) :
-    (completeIdealProjectors A I).imageBicone.IsBilimit :=
-  (completeIdealProjectors A I).imageBiconeIsBilimit
-
 /-- The split summand of the ideal maps into the corresponding factor. -/
 def idealSummandArrow (I : TwoSidedIdeal (biproductMon A)) (j : J) :
     (idealProjectorIdempotent A I j).image ⟶ (A j).X :=
@@ -302,11 +265,8 @@ theorem imageπ_comp_idealSummandArrow (I : TwoSidedIdeal (biproductMon A)) (j :
     idealProjector_arrow_assoc]
   simp
 
-instance (I : TwoSidedIdeal (biproductMon A)) (j : J) : Mono (idealSummandArrow A I j) := by
-  constructor
-  intro Z f g h
-  have hw := congrArg (· ≫ biproduct.ι (fun i => (A i).X) j) h
-  simpa only [Category.assoc, idealSummandArrow_comp_ι, cancel_mono] using hw
+instance (I : TwoSidedIdeal (biproductMon A)) (j : J) : Mono (idealSummandArrow A I j) :=
+  mono_of_mono_fac (idealSummandArrow_comp_ι A I j)
 
 /-- The monomorphism from the split summand represents the image of the ideal under projection. -/
 theorem mk_idealSummandArrow_eq_image [Balanced C] [HasImages C] [HasEqualizers C]
@@ -355,7 +315,7 @@ def idealComponent (I : TwoSidedIdeal (biproductMon A)) (j : J) : TwoSidedIdeal 
     simp only [Category.assoc]
     simp only [imageπ_comp_idealSummandArrow, act, Subobject.factorThru_arrow_assoc, Category.assoc]
     change (ι ▷ S.image) ≫ (P ◁ S.imageι) ≫ (P ◁ I.val.arrow) ≫
-      (biproductMonObj A).mul ≫ _ = _
+      (biproductMon A).mon.mul ≫ _ = _
     rw [biproductMon_mul_π A j, ← whiskerLeft_comp_assoc, whiskerLeft_comp_tensorHom_assoc,
       whiskerRight_comp_tensorHom_assoc]
     simp [ι, idealSummandArrow]
@@ -367,7 +327,7 @@ def idealComponent (I : TwoSidedIdeal (biproductMon A)) (j : J) : TwoSidedIdeal 
     simp only [Category.assoc]
     simp only [imageπ_comp_idealSummandArrow, act, Subobject.factorThru_arrow_assoc, Category.assoc]
     change (S.image ◁ ι) ≫ (S.imageι ▷ P) ≫ (I.val.arrow ▷ P) ≫
-      (biproductMonObj A).mul ≫ _ = _
+      (biproductMon A).mon.mul ≫ _ = _
     rw [biproductMon_mul_π A j, ← comp_whiskerRight_assoc, whiskerRight_comp_tensorHom_assoc,
       whiskerLeft_comp_tensorHom_assoc]
     simp [ι, idealSummandArrow]
@@ -409,7 +369,7 @@ def idealBiproduct (I : ∀ j, TwoSidedIdeal (A j)) : TwoSidedIdeal (biproductMo
   · let action := biproduct.lift fun j => (φ j ⊗ₘ ψ j) ≫ l j
     apply (Subobject.mk_factors_iff _ _).mpr
     refine ⟨action, ?_⟩
-    change action ≫ m = (biproductObj A ◁ m) ≫ (biproductMonObj A).mul
+    change action ≫ m = ((biproductMon A).X ◁ m) ≫ (biproductMon A).mon.mul
     apply biproduct.hom_ext
     intro j
     simp only [Category.assoc, m, idealBiproductArrow, biproduct.map_π,
@@ -420,7 +380,7 @@ def idealBiproduct (I : ∀ j, TwoSidedIdeal (A j)) : TwoSidedIdeal (biproductMo
   · let action := biproduct.lift fun j => (ψ j ⊗ₘ φ j) ≫ r j
     apply (Subobject.mk_factors_iff _ _).mpr
     refine ⟨action, ?_⟩
-    change action ≫ m = (m ▷ biproductObj A) ≫ (biproductMonObj A).mul
+    change action ≫ m = (m ▷ (biproductMon A).X) ≫ (biproductMon A).mon.mul
     apply biproduct.hom_ext
     intro j
     simp only [Category.assoc, m, idealBiproductArrow, biproduct.map_π,
@@ -437,14 +397,9 @@ theorem idealComponent_idealBiproduct (I : ∀ j, TwoSidedIdeal (A j)) (j : J) :
   let m := idealBiproductArrow A I
   let π := biproduct.π (fun i => (A i).X) j
   change imageSubobject ((Subobject.mk m).arrow ≫ π) = _
-  calc
-    _ = imageSubobject ((Subobject.underlyingIso m).hom ≫ m ≫ π) :=
-      congrArg (fun f => imageSubobject f) (Subobject.underlyingIso_hom_comp_eq_mk_assoc m π).symm
-    _ = imageSubobject (m ≫ π) := imageSubobject_comp_eq_of_epi _ _
-    _ = imageSubobject (biproduct.π (fun j => ((I j).val : C)) j ≫ (I j).val.arrow) :=
-      congrArg (fun f => imageSubobject f) (biproduct.map_π (fun j => (I j).val.arrow) j)
-    _ = (I j).val := by
-      rw [imageSubobject_comp_eq_of_epi, imageSubobject_mono, Subobject.mk_arrow]
+  rw [← Subobject.exists_eq_imageSubobject, Subobject.exists_mk_eq_imageSubobject,
+    show m ≫ π = _ from biproduct.map_π (fun i => (I i).val.arrow) j,
+    imageSubobject_comp_eq_of_epi, imageSubobject_mono, Subobject.mk_arrow]
 
 @[simp]
 theorem idealBiproduct_idealComponent (I : TwoSidedIdeal (biproductMon A)) :
@@ -453,7 +408,8 @@ theorem idealBiproduct_idealComponent (I : TwoSidedIdeal (biproductMon A)) :
   let S := fun j => (idealProjectorIdempotent A I j).image
   let Y := fun j => ((idealComponent A I j).val : C)
   let e₁ : (I.val : C) ≅ ⨁ S :=
-    (idealSummandBiconeIsBilimit A I).isLimit.conePointUniqueUpToIso (biproduct.isLimit S)
+    (completeIdealProjectors A I).imageBiconeIsBilimit.isLimit.conePointUniqueUpToIso
+      (biproduct.isLimit S)
   let e₀ : ∀ j, S j ≅ Y j := fun j =>
     (Subobject.underlyingIso (idealSummandArrow A I j)).symm
   let e₂ : (⨁ S) ≅ ⨁ Y := biproduct.mapIso e₀
@@ -486,12 +442,8 @@ omit [Finite J] in
 theorem idealComponent_mono (j : J) : Monotone (fun I => idealComponent A I j) := by
   intro I K h
   change (idealComponent A I j).val ≤ (idealComponent A K j).val
-  rw [idealComponent_eq_image, idealComponent_eq_image]
-  have hw : I.val.arrow ≫ biproduct.π (fun i => (A i).X) j =
-      Subobject.ofLE I.val K.val h ≫ K.val.arrow ≫ biproduct.π (fun i => (A i).X) j := by
-    simp
-  rw [hw]
-  exact imageSubobject_comp_le _ _
+  simpa only [idealComponent_eq_pullback] using
+    (Subobject.pullback (biproduct.ι (fun i => (A i).X) j)).monotone h
 
 omit [MonoidalPreadditive C] in
 /-- Assembling the component ideals is monotone for the pointwise order. -/
@@ -567,10 +519,7 @@ def idealMul (I K : TwoSidedIdeal R) : TwoSidedIdeal R := by
       Subobject.factorThru_arrow _ _ _
     rw [← hl, ← whiskerRight_comp_tensorHom_assoc]
     apply Subobject.factors_of_factors_right
-    exact Subobject.factors_of_factors_right _ (by
-      change S.Factors M
-      rw [← he]
-      exact Subobject.factors_comp_arrow e)
+    exact imageSubobject_factors_comp_self M _
   · let r := K.val.factorThru _ K.property.2
     have hE : Epi (e ▷ R.X) := inferInstanceAs (Epi ((tensorRight R.X).map e))
     rw [← S.factors_comp_iff_of_epi (e ▷ R.X), ← comp_whiskerRight_assoc]
@@ -580,10 +529,7 @@ def idealMul (I K : TwoSidedIdeal R) : TwoSidedIdeal R := by
       Subobject.factorThru_arrow _ _ _
     rw [← hr, ← whiskerLeft_comp_tensorHom_assoc]
     apply Subobject.factors_of_factors_right
-    exact Subobject.factors_of_factors_right _ (by
-      change S.Factors M
-      rw [← he]
-      exact Subobject.factors_comp_arrow e)
+    exact imageSubobject_factors_comp_self M _
 
 end IdealProduct
 
@@ -659,12 +605,12 @@ theorem idealMul_idealBiproduct (I K : ∀ j, TwoSidedIdeal (A j)) :
   let e : ∀ j, X j ⊗ Y j ⟶ ((M j).val : C) := fun j =>
     factorThruImageSubobject (idealMulMap (A j) (I j) (K j))
   let p := biproduct.map e
-  have h₁ : (a ⊗ₘ b) ≫ f = (m ⊗ₘ n) ≫ (biproductMonObj A).mul := by
+  have h₁ : (a ⊗ₘ b) ≫ f = (m ⊗ₘ n) ≫ (biproductMon A).mon.mul := by
     change (a ⊗ₘ b) ≫
       ((Subobject.mk m).arrow ⊗ₘ (Subobject.mk n).arrow) ≫ _ = _
     rw [tensorHom_comp_tensorHom_assoc]
     simp [a, b]
-  have h₂ : (m ⊗ₘ n) ≫ (biproductMonObj A).mul = d ≫ p ≫ q := by
+  have h₂ : (m ⊗ₘ n) ≫ (biproductMon A).mon.mul = d ≫ p ≫ q := by
     apply biproduct.hom_ext
     intro j
     simp only [Category.assoc, biproductMon_mul_π, tensorHom_comp_tensorHom_assoc,
@@ -717,15 +663,7 @@ instance : OrderBot (TwoSidedIdeal R) where
 theorem idealBot_val : (⊥ : TwoSidedIdeal R).val = ⊥ := rfl
 
 instance : OrderTop (TwoSidedIdeal R) where
-  top := by
-    let T : Subobject R.X := ⊤
-    refine ⟨T, ?_⟩
-    obtain ⟨s, _, hs⟩ := ((Subobject.isIso_arrow_iff_eq_top T).mpr rfl).out
-    have hf {X : C} (f : X ⟶ R.X) : T.Factors f :=
-      (Subobject.factors_iff T f).mpr ⟨f ≫ s, by
-        change (f ≫ s) ≫ T.arrow = f
-        simp [hs]⟩
-    exact ⟨hf _, hf _⟩
+  top := ⟨⊤, Subobject.top_factors _, Subobject.top_factors _⟩
   le_top _ := show _ ≤ (⊤ : Subobject R.X) from le_top
 
 omit [Abelian C] [MonoidalPreadditive C] in
@@ -747,7 +685,7 @@ theorem idealMul_top_top : idealMul R ⊤ ⊤ = ⊤ := by
   let sectionMap := (λ_ R.X).inv ≫ (η[R.X] ▷ R.X)
   have hm : IsSplitEpi μ[R.X] := IsSplitEpi.mk' ⟨sectionMap, by simp [sectionMap]⟩
   have ha : IsIso (⊤ : TwoSidedIdeal R).val.arrow :=
-    (Subobject.isIso_arrow_iff_eq_top (⊤ : Subobject R.X)).mpr rfl
+    Subobject.top_arrow_isIso
   have ht : IsIso ((⊤ : TwoSidedIdeal R).val.arrow ⊗ₘ (⊤ : TwoSidedIdeal R).val.arrow) :=
     inferInstance
   apply TwoSidedIdeal.ext
@@ -821,14 +759,6 @@ theorem isNilpotentIdeal_iff_components (I : TwoSidedIdeal (biproductMon A)) :
       (Finset.le_sup (f := n) (Finset.mem_univ j)) (hn j)
 
 end ComponentPowers
-
-/-- The product of an empty family of monoids has zero underlying object. -/
-theorem isZero_biproductMon_of_isEmpty
-    [HasZeroMorphisms C] {J : Type w} [IsEmpty J] (A : J → Mon C)
-    [HasBiproduct (fun j => (A j).X)] : IsZero (biproductMon A).X := by
-  apply (IsZero.iff_id_eq_zero _).mpr
-  apply biproduct.hom_ext
-  exact isEmptyElim
 
 section SimpleFactors
 
@@ -1024,17 +954,19 @@ def biproductRegularι (j : J) :
     restrictRegularBimod (biproductMonπ A j) ⟶ Bimod.regular (biproductMon A) where
   hom := biproduct.ι (fun i => (A i).X) j
   left_act_hom := by
+    simp only [restrictRegularBimod, biproductMonπ_hom]
     let ι := biproduct.ι (fun i => (A i).X) j
     let π := biproduct.π (fun i => (A i).X) j
     change ((π ▷ (A j).X) ≫ μ[(A j).X]) ≫ ι =
-      (biproductObj A ◁ ι) ≫ (biproductMonObj A).mul
+      ((biproductMon A).X ◁ ι) ≫ (biproductMon A).mon.mul
     rw [Category.assoc]
     exact (biproductMon_whiskerLeft_ι_mul A j).symm
   right_act_hom := by
+    simp only [restrictRegularBimod, biproductMonπ_hom]
     let ι := biproduct.ι (fun i => (A i).X) j
     let π := biproduct.π (fun i => (A i).X) j
     change (((A j).X ◁ π) ≫ μ[(A j).X]) ≫ ι =
-      (ι ▷ biproductObj A) ≫ (biproductMonObj A).mul
+      (ι ▷ (biproductMon A).X) ≫ (biproductMon A).mon.mul
     rw [Category.assoc]
     exact (biproductMon_ι_whiskerRight_mul A j).symm
 
@@ -1043,12 +975,14 @@ def biproductRegularπ (j : J) :
     Bimod.regular (biproductMon A) ⟶ restrictRegularBimod (biproductMonπ A j) where
   hom := biproduct.π (fun i => (A i).X) j
   left_act_hom := by
+    simp only [restrictRegularBimod, biproductMonπ_hom]
     let p := biproduct.π (fun i => (A i).X) j
-    change (biproductMonObj A).mul ≫ p = (biproductObj A ◁ p) ≫ (p ▷ (A j).X) ≫ μ[(A j).X]
+    change (biproductMon A).mon.mul ≫ p = ((biproductMon A).X ◁ p) ≫ (p ▷ (A j).X) ≫ μ[(A j).X]
     rw [biproductMon_mul_π, tensorHom_def'_assoc]
   right_act_hom := by
+    simp only [restrictRegularBimod, biproductMonπ_hom]
     let p := biproduct.π (fun i => (A i).X) j
-    change (biproductMonObj A).mul ≫ p = (p ▷ biproductObj A) ≫ ((A j).X ◁ p) ≫ μ[(A j).X]
+    change (biproductMon A).mon.mul ≫ p = (p ▷ (biproductMon A).X) ≫ ((A j).X ◁ p) ≫ μ[(A j).X]
     rw [biproductMon_mul_π, tensorHom_def_assoc]
 
 @[simp]
