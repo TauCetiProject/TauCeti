@@ -253,9 +253,7 @@ theorem restrictScalars_smul {R S : Type*} [CommRing R] [CommRing S] [Algebra R 
     [Algebra R Ω] [IsScalarTower R S Ω] (σ : Ω ≃ₐ[S] Ω) (B : ValuationSubring Ω) :
     σ.restrictScalars R • B = σ • B := by
   ext x
-  rw [mem_pointwise_smul_iff_inv_smul_mem, mem_pointwise_smul_iff_inv_smul_mem,
-    ← AlgEquiv.restrictScalarsHom_apply, ← map_inv, AlgEquiv.restrictScalarsHom_apply,
-    AlgEquiv.smul_def, AlgEquiv.smul_def, AlgEquiv.restrictScalars_apply]
+  simp only [mem_smul_pointwise_iff_exists, AlgEquiv.smul_def, AlgEquiv.restrictScalars_apply]
 
 /-- A field automorphism lies in the decomposition group of `A` exactly when its restriction of
 scalars does. This is not tagged `simp`, as `simp` proves it from `mem_decompositionGroup_iff` and

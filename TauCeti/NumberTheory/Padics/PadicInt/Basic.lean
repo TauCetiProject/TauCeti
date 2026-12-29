@@ -380,8 +380,7 @@ variable (O : Type*) [Semiring O] [Algebra ℤ_[p] O] in
 `p`-part `p ^ v_p(m)` of `m`: the other factor of `m` is a unit of `ℤ_[p]`. -/
 theorem pow_factorization_smul_eq_zero {V : Type*} [AddCommMonoid V] [Module O V] {x : V}
     {m : ℕ} (hm : m ≠ 0) (hx : m • x = 0) : p ^ m.factorization p • x = 0 := by
-  have hp : ¬p ∣ m / p ^ m.factorization p :=
-    (Nat.Prime.coprime_iff_not_dvd Fact.out).mp (Nat.coprime_ordCompl Fact.out hm)
+  have hp : ¬p ∣ m / p ^ m.factorization p := Nat.not_dvd_ordCompl Fact.out hm
   have hu : IsUnit ((m / p ^ m.factorization p : ℕ) : O) := by
     simpa using (isUnit_natCast_iff.mpr hp).map (algebraMap ℤ_[p] O)
   have hx' : ((m / p ^ m.factorization p : ℕ) : O) • (p ^ m.factorization p • x) = 0 := by

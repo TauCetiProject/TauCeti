@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.ClassFieldTheory.Global.TameProductFormula
+public import TauCeti.NumberTheory.ClassFieldTheory.Global.ProductFormula
 public import TauCeti.RingTheory.Valuation.Discrete.Order
 import TauCeti.NumberTheory.LocalField.Uniformizer
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.Embedding
@@ -99,14 +99,16 @@ theorem lift_finiteIdeleArtinMap_eq_zpow {G : Type*} [CommGroup G] [TopologicalS
         K e τ⁻¹).prop, residue_absoluteGaloisGroupEquivDecompositionSubgroup_smul_eq_pow K e
           (ClassFieldTheory.isArithFrobeniusLift_inv_of_mk_eq_geometricArtinMap_uniformizer Kᵥ
             hπ τ hτ)⟩
-    have hχ := hI _ (hFrob.inv_mul_mem_inertiaGroup _ A hφ)
-    rw [map_mul, map_inv, inv_mul_eq_one, map_inv, Subgroup.coe_inv, map_inv] at hχ
-    rw [hfπ, MonoidHom.comp_apply, (isUniformizer_def π).mp hπ, zpowersHom_apply, toAdd_ofAdd,
-      zpow_one, ← hχ, inv_inv]
+    have hχ : (χ (absoluteGaloisGroupEquivDecompositionSubgroup K e τ : Ω ≃ₐ[K] Ω))⁻¹ = χ φ := by
+      simpa only [map_mul, map_inv, Subgroup.coe_inv, inv_mul_eq_one] using
+        hI _ (hFrob.inv_mul_mem_inertiaGroup _ A hφ)
+    have hgπ : g π = (χ φ)⁻¹ := by
+      simp only [g, MonoidHom.comp_apply, (isUniformizer_def π).mp hπ, zpowersHom_apply,
+        toAdd_ofAdd, zpow_one]
+    rw [hfπ, hgπ, ← hχ, inv_inv]
   have h := DFunLike.congr_fun hfg x
   simp only [f, g, MonoidHom.comp_apply, ContinuousMonoidHom.coe_toMonoidHom,
-    MonoidHom.coe_ofClass, zpowersHom_apply] at h
-  rw [zpow_neg, ← inv_zpow]
+    MonoidHom.coe_ofClass, zpowersHom_apply, inv_zpow'] at h
   exact h
 
 end TauCeti.PadicAlgCl

@@ -165,10 +165,11 @@ theorem LiesOver.ord_eq_of_valuation_eq_zpow [NumberField K] (h : A.LiesOver v) 
     (hx : x ≠ 0) (hπ : v.valuation K π = WithZero.exp (-1)) {k : ℤ}
     (hk : A.valuation (algebraMap K Ω x) = A.valuation (algebraMap K Ω π) ^ k) :
     (v.valuation K).ord x = k := by
-  have hkK : v.valuation K x = v.valuation K (π ^ k) := (h.isEquiv.eq_iff (r := x)).mp (by
-    rw [Valuation.comap_apply, Valuation.comap_apply, map_zpow₀, map_zpow₀, hk])
-  rw [Valuation.ord_eq_iff_valuation_eq_exp_neg _ ((Valuation.ne_zero_iff _).mpr hx), hkK,
-    map_zpow₀, hπ, ← WithZero.exp_zsmul, smul_neg, smul_eq_mul, mul_one]
+  refine (Valuation.ord_eq_iff_valuation_eq_exp_neg _ ((Valuation.ne_zero_iff _).mpr hx)).mpr ?_
+  calc v.valuation K x = v.valuation K (π ^ k) := (h.isEquiv.eq_iff (r := x)).mp (by
+        rw [Valuation.comap_apply, Valuation.comap_apply, map_zpow₀, map_zpow₀, hk])
+    _ = WithZero.exp (-1) ^ k := by rw [map_zpow₀, hπ]
+    _ = WithZero.exp (-k) := by rw [← WithZero.exp_zsmul, smul_neg, zsmul_one, Int.cast_id]
 
 /-- **A valuation subring nontrivial on `K` lies over some prime of `K`**: the centre of its
 valuation on `𝓞 K` is a nonzero prime, bundled as a `HeightOneSpectrum`. -/

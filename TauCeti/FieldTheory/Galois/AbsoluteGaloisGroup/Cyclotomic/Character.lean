@@ -49,7 +49,9 @@ subgroup of `K(ζ)` for a primitive `N`-th root of unity `ζ`, that is the autom
 to a divisor of `N`, and surjectivity when the `N`-th cyclotomic polynomial is irreducible over `K`.
 On the units of `AlgebraicClosure K` written additively, `σ` multiplies the `N`-torsion by
 `χ_N(σ)` (`smul_eq_val_localModularCyclotomicCharacter_nsmul`), and conjugate elements have the same
-character (`localModularCyclotomicCharacter_conj`).
+character (`localModularCyclotomicCharacter_conj`). For elements of `Gal(AlgebraicClosure K/K)`,
+which is `Field.absoluteGaloisGroup K` only by definition, the homomorphism laws are
+`localModularCyclotomicCharacter_mul` and `localModularCyclotomicCharacter_inv`.
 For `N = p ^ k` it is the reduction of `localCyclotomicCharacter p K` modulo `p ^ k`
 (`toZModPow_localCyclotomicCharacter`, and on units
 `unitsToZModPow_comp_localCyclotomicCharacter`).
@@ -213,15 +215,27 @@ theorem smul_eq_val_localModularCyclotomicCharacter_nsmul (σ : Gal(AlgebraicClo
   -- the value of `σ` as an algebra automorphism is that of `σ.toRingEquiv`, by definition
   exact localModularCyclotomicCharacter_spec K N σ hmem
 
+/-- The mod `N` cyclotomic character is multiplicative on `Gal(AlgebraicClosure K/K)`. Its source
+`Field.absoluteGaloisGroup K` is that group only by definition, so `rw [map_mul]` does not apply to
+elements of `Gal(AlgebraicClosure K/K)`; this form does. -/
+theorem localModularCyclotomicCharacter_mul (σ τ : Gal(AlgebraicClosure K/K)) :
+    localModularCyclotomicCharacter K N (σ * τ : Gal(AlgebraicClosure K/K)) =
+      localModularCyclotomicCharacter K N σ * localModularCyclotomicCharacter K N τ :=
+  map_mul (localModularCyclotomicCharacter K N) σ τ
+
+/-- The mod `N` cyclotomic character commutes with inverses on `Gal(AlgebraicClosure K/K)`; see
+`localModularCyclotomicCharacter_mul`. -/
+theorem localModularCyclotomicCharacter_inv (σ : Gal(AlgebraicClosure K/K)) :
+    localModularCyclotomicCharacter K N (σ⁻¹ : Gal(AlgebraicClosure K/K)) =
+      (localModularCyclotomicCharacter K N σ)⁻¹ :=
+  map_inv (localModularCyclotomicCharacter K N) σ
+
 /-- The mod `N` cyclotomic character takes the same value at conjugate elements. -/
 theorem localModularCyclotomicCharacter_conj (σ τ : Gal(AlgebraicClosure K/K)) :
     localModularCyclotomicCharacter K N (τ * σ * τ⁻¹ : Gal(AlgebraicClosure K/K)) =
       localModularCyclotomicCharacter K N σ := by
-  have h (σ τ : Field.absoluteGaloisGroup K) : localModularCyclotomicCharacter K N (τ * σ * τ⁻¹) =
-      localModularCyclotomicCharacter K N σ := by
-    rw [map_mul, map_mul, map_inv, mul_inv_cancel_comm]
-  -- `Field.absoluteGaloisGroup K` is `Gal(AlgebraicClosure K/K)` only by unfolding its definition
-  exact h σ τ
+  rw [localModularCyclotomicCharacter_mul, localModularCyclotomicCharacter_mul,
+    localModularCyclotomicCharacter_inv, mul_inv_cancel_comm]
 
 /-- If `σ ζ = ζ ^ c` for every `N`-th root of unity `ζ`, then `c = χ_N(σ)`. -/
 theorem localModularCyclotomicCharacter_unique (σ : Field.absoluteGaloisGroup K) {c : ZMod N}
@@ -331,6 +345,9 @@ a primitive `N`-th root of unity `ζ`. -/
 theorem localModularCyclotomicCharacter_eq_one_iff_mem_fixingSubgroup
     (g : Gal(AlgebraicClosure K/K)) :
     localModularCyclotomicCharacter K N g = 1 ↔ g ∈ K⟮ζ⟯.fixingSubgroup :=
+  -- as in `ker_localModularCyclotomicCharacter_eq_fixingSubgroup`, the memberships are compared
+  -- through `Iff.trans`, since `Field.absoluteGaloisGroup K` is `Gal(AlgebraicClosure K/K)` only by
+  -- definition
   MonoidHom.mem_ker.symm.trans
     (SetLike.ext_iff.mp (ker_localModularCyclotomicCharacter_eq_fixingSubgroup K hζ) g)
 

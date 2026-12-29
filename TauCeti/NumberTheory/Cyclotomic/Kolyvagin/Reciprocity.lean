@@ -85,17 +85,6 @@ local notation "Ω" => AlgebraicClosure ℚ
 /-- `χ M` is the cyclotomic character mod `M` on `Gal(Ω/ℚ)`. -/
 local notation "χ" => localModularCyclotomicCharacter ℚ
 
-/-- `χ M` is multiplicative on `Gal(Ω/ℚ)`. Its source `Field.absoluteGaloisGroup ℚ` is `Gal(Ω/ℚ)`
-only by definition, so `rw [map_mul]` does not apply to elements of `Gal(Ω/ℚ)`; this form does. -/
-private theorem localModularCyclotomicCharacter_mul (M : ℕ) [NeZero M] (g h : Gal(Ω/ℚ)) :
-    χ M (g * h) = χ M g * χ M h :=
-  map_mul (χ M) g h
-
-/-- `χ M` commutes with inverses on `Gal(Ω/ℚ)`; see `localModularCyclotomicCharacter_mul`. -/
-private theorem localModularCyclotomicCharacter_inv (M : ℕ) [NeZero M] (g : Gal(Ω/ℚ)) :
-    χ M (g⁻¹ : Gal(Ω/ℚ)) = (χ M g)⁻¹ :=
-  map_inv (χ M) g
-
 section Places
 
 variable {O V : Type*} [CommRing O] {l : ℕ} [Fact l.Prime] [Algebra ℤ_[l] O] [AddCommGroup V]
@@ -117,14 +106,16 @@ private theorem pow_sub_one_smul_apply_eq_zero {X : Set Gal(Ω/ℚ)} {R : Set (G
     ((a : O) ^ e - 1) • Z g = 0 := by
   obtain ⟨v, hv, hlv⟩ := B.exists_liesOver_of_valuation_natCast_lt_one (K := ℚ)
     (Fact.out : l.Prime).ne_zero hB
-  -- an element `τ` of inertia at `B` with `cyc(τ) = a`; it fixes the `N`-th roots of unity
+  -- an element `τ` of inertia at `B` with `cyc(τ) = a`; it fixes the `N`-th roots of unity.
+  -- `localCyclotomicCharacter l ℚ` is a homomorphism on `Field.absoluteGaloisGroup ℚ`, which is
+  -- `Gal(Ω/ℚ)` only by definition, so its lemmas are applied as terms, not by `rw`
   obtain ⟨τ, hτI, hτc⟩ :=
     ValuationSubring.exists_mem_inertiaSubgroup_coe_cyclotomicCharacter_eq_intCast hB
       (a := a) (by exact_mod_cast hal)
   rw [← ValuationSubring.inertiaGroup_algEquiv_eq_map_inertiaSubgroup] at hτI
   have hτa : (localCyclotomicCharacter l ℚ τ : ℤ_[l]) = a :=
-    ((congrArg Units.val (localCyclotomicCharacter_apply l ℚ τ)).trans hτc).trans
-      (Int.cast_natCast a)
+    (congrArg Units.val (localCyclotomicCharacter_apply l ℚ τ)).trans
+      (hτc.trans (Int.cast_natCast a))
   have hτN := localModularCyclotomicCharacter_eq_one_of_mem_inertiaGroup hB hτI ha hτa
   have hτD := B.inertiaGroup_le_decompositionGroup Gal(Ω/ℚ) hτI
   -- the commutator `⁅τ, g⁆` lies in the local set above `l` and fixes the `N`-th roots of unity
@@ -138,8 +129,9 @@ private theorem pow_sub_one_smul_apply_eq_zero {X : Set Gal(Ω/ℚ)} {R : Set (G
           (MulAction.mem_stabilizer_iff.mpr ((B.mem_decompositionGroup_iff _).mp hcD))),
       (localCyclotomicCharacter_apply l ℚ _).symm.trans
         ((localCyclotomicCharacter l ℚ).map_commutatorElement_eq_one τ g)⟩
-  have hNc : χ N (⁅τ, g⁆ : Gal(Ω/ℚ)) = 1 :=
-    (χ N).map_commutatorElement_eq_one τ g
+  have hNc : χ N (⁅τ, g⁆ : Gal(Ω/ℚ)) = 1 := by
+    rw [commutatorElement_def, localModularCyclotomicCharacter_mul,
+      localModularCyclotomicCharacter_conj, localModularCyclotomicCharacter_inv, mul_inv_cancel]
   -- `Z ⁅τ, g⁆ = Υ⁻¹(τ) Z(g) - Z(g)`, and it vanishes
   have hgs : ∀ x, ((cyclotomicPowDirichlet ℚ l e ψ)⁻¹ g : O) • Z x = Z x :=
     fun x ↦ inv_cyclotomicPowDirichlet_smul_eq_self hg (hT x)
@@ -198,8 +190,6 @@ private theorem apply_eq_zero_of_mem_inertiaGroup_of_valuation_natCast_lt_one {V
 
 section Translates
 
-open _root_.IntermediateField
-
 variable {M : ℕ} [NeZero M] {μ : Ω} (hμ : IsPrimitiveRoot μ M) {q : ℕ} (hq : q.Prime)
   {𝔅 : ValuationSubring Ω} (h𝔅 : 𝔅.valuation (q : Ω) < 1) {s : (ZMod M)ˣ → Gal(Ω/ℚ)}
   (hs : ∀ u, χ M (s u) = u) {w : (ZMod M)ˣ → HeightOneSpectrum (𝓞 ℚ⟮μ⟯)}
@@ -215,18 +205,21 @@ private theorem injective_of_liesOver_inv_smul (hqM : M ∣ q - 1) : Function.In
   -- an automorphism `g'` over `ℚ(μ)` carries `(s u)⁻¹ • 𝔅` to `(s u')⁻¹ • 𝔅`
   obtain ⟨g', hg'⟩ := ValuationSubring.exists_algEquiv_smul_eq_of_comap_eq_of_isGalois
     ((hw u).comap_eq.trans (by rw [huu]; exact (hw u').comap_eq.symm))
-  have hD : s u' * g'.restrictScalars ℚ * (s u)⁻¹ ∈ 𝔅.decompositionGroup Gal(Ω/ℚ) := by
-    rw [ValuationSubring.mem_decompositionGroup_iff,
-      mul_smul (s u' * g'.restrictScalars ℚ) (s u)⁻¹ 𝔅,
-      mul_smul (s u') (g'.restrictScalars ℚ) ((s u)⁻¹ • 𝔅), ValuationSubring.restrictScalars_smul,
-      hg', smul_inv_smul (s u') 𝔅]
+  have hD : (s u' * g'.restrictScalars ℚ * (s u)⁻¹) • 𝔅 = 𝔅 := calc
+    (s u' * g'.restrictScalars ℚ * (s u)⁻¹) • 𝔅
+        = s u' • g'.restrictScalars ℚ • (s u)⁻¹ • 𝔅 := by
+          rw [mul_smul (s u' * g'.restrictScalars ℚ) (s u)⁻¹ 𝔅,
+            mul_smul (s u') (g'.restrictScalars ℚ) ((s u)⁻¹ • 𝔅)]
+    _ = s u' • (s u')⁻¹ • 𝔅 := by rw [ValuationSubring.restrictScalars_smul, hg']
+    _ = 𝔅 := smul_inv_smul (s u') 𝔅
   have h1 : χ M (s u' * g'.restrictScalars ℚ * (s u)⁻¹) = 1 :=
     (localModularCyclotomicCharacter_apply ℚ _ _).trans
-      (ValuationSubring.modularCyclotomicCharacter_eq_one_of_mem_decompositionGroup hq h𝔅 hqM _ hD)
-  rw [localModularCyclotomicCharacter_mul, localModularCyclotomicCharacter_mul, hs,
-    localModularCyclotomicCharacter_restrictScalars_eq_one hμ, mul_one,
-    localModularCyclotomicCharacter_inv, hs, mul_inv_eq_one] at h1
-  exact h1.symm
+      (ValuationSubring.modularCyclotomicCharacter_eq_one_of_mem_decompositionGroup hq h𝔅 hqM _
+        ((𝔅.mem_decompositionGroup_iff _).mpr hD))
+  have h2 : u' * u⁻¹ = 1 := by
+    simpa only [localModularCyclotomicCharacter_mul, localModularCyclotomicCharacter_inv, hs,
+      localModularCyclotomicCharacter_restrictScalars_eq_one hμ, mul_one] using h1
+  exact (mul_inv_eq_one.mp h2).symm
 
 /-- Every place of `ℚ(μ)` above `q` lies below one of the translates `(s u)⁻¹ • 𝔅`, with `s u`
 acting on `μ_M` by `u`. -/
@@ -284,12 +277,9 @@ private theorem sum_zsmul_toAdd_eq_zero (hqM : q ≡ 1 [MOD M]) {φ : Gal(Ω/ℚ
       TauCeti.NumberField.absNorm_eq_of_modEq_one hqM]
   -- the Frobenius elements
   have hFrob : ∀ u, ((s u)⁻¹ • 𝔅).IsFrob (Ω ≃ₐ[ℚ⟮μ⟯] Ω) (Nat.card (𝓞 ℚ⟮μ⟯ ⧸ (w u).asIdeal))
-      (φ' u) := fun u ↦ by
-    have h := (ValuationSubring.IsFrob.conj _ _ hφ (s u)⁻¹).comap (f := RingHom.id Ω)
-      (σ := φ' u) fun x ↦ by
-        rw [← hφ' u, RingHom.id_apply, RingHom.id_apply, AlgEquiv.smul_def, AlgEquiv.smul_def,
-          AlgEquiv.restrictScalars_apply]
-    rwa [ValuationSubring.comap_id, ← hcard u] at h
+      (φ' u) := fun u ↦ ValuationSubring.isFrob_restrictScalars_iff (R := ℚ) |>.mp <| by
+    rw [hφ' u, hcard u]
+    exact ValuationSubring.IsFrob.conj _ _ hφ (s u)⁻¹
   -- the places above `q` are the `w u`
   have hplaces : ∀ v ∉ Set.range w, ∀ B : ValuationSubring Ω, B.LiesOver v →
       (∀ g ∈ B.decompositionGroup (Ω ≃ₐ[ℚ⟮μ⟯] Ω), χ' g = 1) ∨
@@ -311,8 +301,9 @@ private theorem sum_zsmul_toAdd_eq_zero (hqM : q ≡ 1 [MOD M]) {φ : Gal(Ω/ℚ
       (w u))]
   have h := (ValuationSubring.valuation_pointwise_smul_smul_eq_iff 𝔅 (s u)⁻¹
     (a := s u • (y : Ω)) (b := (q : Ω) ^ k u)).mpr (by rw [AlgEquiv.smul_def, hk, map_zpow₀])
-  rwa [inv_smul_smul, AlgEquiv.smul_def, map_zpow₀, map_natCast, map_zpow₀,
-    ← map_natCast (algebraMap ℚ⟮μ⟯ Ω)] at h
+  rw [inv_smul_smul] at h
+  rw [IntermediateField.algebraMap_apply, map_natCast]
+  simpa only [AlgEquiv.smul_def, map_zpow₀, map_natCast] using h
 
 end Translates
 
@@ -412,7 +403,7 @@ private theorem two_smul_apply_eq_zero_of_forall_apply_eq_conj {g : Gal(Ω/ℚ)}
     {σ : Ω →+* ℂ} (hσ : ∀ x, σ (g x) = conj (σ x)) : (2 : O) • Z g = 0 := by
   have hinv : g * g = 1 := AlgEquiv.ext
     (ComplexEmbedding.isConj_apply_apply (RingHom.ext fun x ↦ (hσ x).symm))
-  have h1 : Z 1 = 0 := by simpa using hadd 1 1 (map_one (χ M))
+  have h1 : Z 1 = 0 := by simpa using hadd g 1 hg
   rw [two_smul, ← hadd g g hg, hinv, h1]
 
 end Character
@@ -507,7 +498,7 @@ theorem sum_mul_smul_apply_eq_zero {R : Set (Gal(Ω/ℚ) →₀ O)} {Z : Gal(Ω/
     ((localModularCyclotomicCharacter_conj ℚ (N * m) φ (s u)⁻¹).trans hφM)
   have key := sum_zsmul_toAdd_eq_zero hμ hq h𝔅 hs hqm hφ χ' hχloc hreal hI
     (y := ⟨y, mem_adjoin_of_forall_localModularCyclotomicCharacter_eq_one hμ hy⟩)
-    (fun h ↦ hy0 (congrArg Subtype.val h)) hplaces k hk φ' hφ'
+    (fun h ↦ hy0 (by simpa using congrArg (algebraMap ℚ⟮μ⟯ Ω) h)) hplaces k hk φ' hφ'
   -- evaluate: `χ'(φ' u) = 2 (aᵉ - 1) Υ(s u) Z(φ) = 2 (aᵉ - 1) uᵉ ψ(u) Z(φ)`
   simp only [hχ', hφ', toAdd_ofAdd,
     apply_inv_mul_mul_inv_inv_eq_smul hZ hT hNM hφM (hs _)] at key
