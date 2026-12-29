@@ -591,9 +591,8 @@ lemma exists_comp_moduleCatBaseChangeUnit_app_eq_id_of_iso {N : ModuleCat.{u} (S
     (moduleCatBaseChangeUnit Λ f).naturality i.hom
   rw [Category.assoc, Category.assoc, hi,
     moduleCatBaseChangeUnit_app_comp_moduleCatBaseChangeUnit_app_of_section_assoc Λ hs N,
-    ← Functor.map_comp, ← Functor.map_comp, Category.assoc, Iso.hom_inv_id_app_assoc,
-    ← Functor.map_comp, i.inv_hom_id, CategoryTheory.Functor.map_id]
-  exact CategoryTheory.Functor.map_id _ _
+    ← Functor.map_comp, ← Functor.map_comp]
+  simp [← Functor.map_comp]
 
 end Section
 

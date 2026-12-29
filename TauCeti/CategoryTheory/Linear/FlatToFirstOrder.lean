@@ -73,8 +73,8 @@ theorem IsFlatToFirstOrder.of_iso {Y Z : C} (h : IsFlatToFirstOrder he Y) (i : Y
   have hi : i.hom ≫ (e • 𝟙 Z) = (e • 𝟙 Y) ≫ i.hom := by simp
   (ShortComplex.exact_iff_of_iso (ShortComplex.isoMk i i i hi hi)).1 h
 
-variable {D : Type*} [Category* D] [Preadditive D] [Linear R D] (F : C ⥤ D) [F.Additive]
-  [F.Linear R]
+variable {D : Type*} [Category* D] [Preadditive D] [Linear R D] (F : C ⥤ D)
+  [F.PreservesZeroMorphisms] [F.Linear R]
 
 /-- A linear functor carries multiplication by `e` to multiplication by `e`. -/
 private def scalarSquareZeroComplexMapIso (Y : C) :

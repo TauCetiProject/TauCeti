@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.ModuleCat.FirstOrderFamily.Basic
+import TauCeti.RingTheory.Ideal.IsAugmentation
 
 /-!
 # Constant first-order families
@@ -48,6 +49,41 @@ namespace IsFirstOrderThickening
 variable {k : Type w} [CommRing k] {Λ : Type v} [Ring Λ] [Algebra k Λ] {R S : CommAlgCat.{u} k}
   {f : R ⟶ S} {e : R} (h : IsFirstOrderThickening f e) {s : S ⟶ R} (hs : s ≫ f = 𝟙 S)
 
+include h hs in
+-- As `S`-modules, `S` is isomorphic to `ker f` by `a ↦ s a * e`, and `ker f` is a direct summand of
+-- `R`. So `N → R ⊗[S] N`, `n ↦ e ⊗ n`, is injective.
+private theorem eq_zero_of_moduleCatBaseChangeTmul_eq_zero (he : ∀ r : R, e * r = 0 → e ∣ r)
+    {N : ModuleCat.{u} (S ⊗[k] Λ)} {n : N} (hn : moduleCatBaseChangeTmul Λ s e n = 0) :
+    n = 0 := by
+  let := s.hom.toRingHom.toAlgebra
+  have hfs (a : S) : f.hom (algebraMap S R a) = a := ConcreteCategory.congr_hom hs a
+  let ε : R →ₐ[S] S := { f.hom.toRingHom with commutes' := hfs }
+  let φ : S →ₗ[S] RingHom.ker (ε : R →+* S) := LinearMap.toSpanSingleton S _ ⟨e, h.map_eq_zero⟩
+  have hφ (a : S) : (φ a : R) = e * algebraMap S R a := by
+    simp [φ, Algebra.smul_def, mul_comm]
+  have hbij : Function.Bijective φ := by
+    refine ⟨(injective_iff_map_eq_zero φ).2 fun a ha ↦ ?_, fun x ↦ ?_⟩
+    · rw [← hfs a, h.map_eq_zero_iff]
+      exact he _ ((hφ a).symm.trans (congrArg Subtype.val ha))
+    · obtain ⟨r, hr⟩ := (h.map_eq_zero_iff x).1 x.property
+      obtain ⟨r', hr'⟩ := (h.map_eq_zero_iff (r - algebraMap S R (f.hom r))).1 (by
+        rw [map_sub, hfs, sub_self])
+      refine ⟨f.hom r, Subtype.ext ?_⟩
+      rw [hφ, hr, ← sub_eq_zero, ← mul_sub, ← neg_sub, hr', mul_neg, ← mul_assoc, h.mul_self,
+        zero_mul, neg_zero]
+  let ι : RingHom.ker (ε : R →+* S) →ₗ[S] R := (RingHom.ker (ε : R →+* S)).subtype.restrictScalars S
+  have hι : Function.Injective (ι.rTensor N ∘ (LinearEquiv.ofBijective φ hbij).rTensor N) :=
+    (ε.rTensor_subtype_ker_injective N).comp (LinearEquiv.injective _)
+  have h₁ : ι.rTensor N ((LinearEquiv.ofBijective φ hbij).rTensor N ((1 : S) ⊗ₜ[S] n)) =
+      e ⊗ₜ[S] n := by
+    simp [ι, hφ]
+  rw [moduleCatBaseChangeTmul_def] at hn
+  -- The base change is `R ⊗[S] N`, by `moduleCatBaseChange_obj`, so `hn` is an equation there.
+  have hn' : e ⊗ₜ[S] n = (0 : R ⊗[S] N) := hn
+  have h₂ : (1 : S) ⊗ₜ[S] n = 0 := hι (by
+    rw [Function.comp_apply, h₁, hn', Function.comp_apply, map_zero, map_zero])
+  simpa using congrArg (TensorProduct.lid S N) h₂
+
 include hs in
 /-- If every element killed by `e` is a multiple of `e`, constant families are flat to first order.
 The hypothesis fails for `e = 0`, where only the zero module is flat to first order. -/
@@ -75,17 +111,8 @@ theorem isFlatToFirstOrder_moduleCatBaseChange (he : ∀ r : R, e * r = 0 → e 
       rw [← algebraMap_smul (R ⊗[k] Λ), algebraMap_smul_moduleCatBaseChangeTmul, mul_one]
     rw [← h₁, ← sub_sub_cancel x (moduleCatBaseChangeTmul Λ s 1 n), ← hw, smul_sub, hx, smul_smul,
       h.mul_self, zero_smul, sub_zero]
-  have hn₀ : n = 0 := by
-    let := s.hom.toRingHom.toAlgebra
-    let ε : R →ₐ[S] S := { f.hom.toRingHom with commutes' := ConcreteCategory.congr_hom hs }
-    obtain ⟨c, hc⟩ := ε.exists_linearMap_apply_eq_one h.map_eq_zero_iff he
-    rw [moduleCatBaseChangeTmul_def] at hen
-    -- The base change is `R ⊗[S] N`, by `moduleCatBaseChange_obj`, so `hen` is an equation there.
-    have h₀ : TensorProduct.lid S N (c.rTensor N (e ⊗ₜ[S] n)) = 0 :=
-      (congrArg (fun y ↦ TensorProduct.lid S N (c.rTensor N y)) hen).trans
-        ((congrArg (TensorProduct.lid S N) (c.rTensor N).map_zero).trans (map_zero _))
-    simpa [hc] using h₀
-  exact ⟨w, by rw [hw, hn₀, moduleCatBaseChangeTmul_zero_right, sub_zero]⟩
+  exact ⟨w, by rw [hw, h.eq_zero_of_moduleCatBaseChangeTmul_eq_zero hs he hen,
+    moduleCatBaseChangeTmul_zero_right, sub_zero]⟩
 
 section Discrete
 

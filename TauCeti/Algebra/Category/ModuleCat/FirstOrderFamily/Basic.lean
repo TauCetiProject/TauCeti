@@ -76,28 +76,34 @@ variable {k : Type w} [CommRing k] {Λ : Type v} [Ring Λ] [Algebra k Λ]
 variable {f : R ⟶ S} {e : R} (h : IsFirstOrderThickening f e)
 include h
 
--- The component of `mulLift`, kept separate so that its defining equation is available when
--- naturality is proved.
-private theorem exists_mulLift (Y : ModuleCat.{u} (R ⊗[k] Λ)) :
-    ∃ m : (forgetCoefficients Λ S).obj ((moduleCatBaseChange Λ f).obj Y) ⟶
-        (forgetCoefficients Λ R).obj Y,
-      (moduleCatBaseChangeUnit Λ f).app Y ≫ m = (forgetCoefficients Λ R).map (e • 𝟙 Y) := by
+/-- The component of `mulLift`: multiplication by `e` descends to the cokernel of itself. -/
+private noncomputable def mulLiftApp (Y : ModuleCat.{u} (R ⊗[k] Λ)) :
+    (forgetCoefficients Λ S).obj ((moduleCatBaseChange Λ f).obj Y) ⟶
+      (forgetCoefficients Λ R).obj Y :=
   have := epi_moduleCatBaseChangeUnit_app Λ h.surjective Y
-  exact ⟨_, (exact_moduleCatBaseChangeUnit_app Λ h.surjective h.map_eq_zero_iff Y).g_desc _ (by
-    rw [← Functor.map_comp]
-    simp [smul_smul, h.mul_self])⟩
+  (exact_moduleCatBaseChangeUnit_app Λ h.surjective h.map_eq_zero_iff Y).desc
+    ((forgetCoefficients Λ R).map (e • 𝟙 Y)) (by
+      rw [← Functor.map_comp]
+      simp [smul_smul, h.mul_self])
+
+@[reassoc]
+private theorem moduleCatBaseChangeUnit_app_comp_mulLiftApp (Y : ModuleCat.{u} (R ⊗[k] Λ)) :
+    (moduleCatBaseChangeUnit Λ f).app Y ≫ h.mulLiftApp Y =
+      (forgetCoefficients Λ R).map (e • 𝟙 Y) :=
+  have := epi_moduleCatBaseChangeUnit_app Λ h.surjective Y
+  (exact_moduleCatBaseChangeUnit_app Λ h.surjective h.map_eq_zero_iff Y).g_desc _ _
 
 variable (Λ) in
 /-- The `Λ`-linear maps `S ⊗[R] Y ⟶ Y`, `1 ⊗ y ↦ e • y`, natural in `Y`: multiplication by `e`
 factors through the reduction because `e * e = 0`. -/
 noncomputable def mulLift :
     moduleCatBaseChange Λ f ⋙ forgetCoefficients Λ S ⟶ forgetCoefficients Λ R where
-  app Y := (h.exists_mulLift Y).choose
+  app Y := h.mulLiftApp Y
   naturality Y Z φ := by
     have := epi_moduleCatBaseChangeUnit_app Λ h.surjective Y
     rw [← cancel_epi ((moduleCatBaseChangeUnit Λ f).app Y),
-      reassoc_of% (h.exists_mulLift Y).choose_spec, ← NatTrans.naturality_assoc,
-      (h.exists_mulLift Z).choose_spec, ← Functor.map_comp, ← Functor.map_comp]
+      moduleCatBaseChangeUnit_app_comp_mulLiftApp_assoc, ← NatTrans.naturality_assoc,
+      moduleCatBaseChangeUnit_app_comp_mulLiftApp, ← Functor.map_comp, ← Functor.map_comp]
     simp
 
 /-- The reduction map followed by `mulLift` is multiplication by `e`. -/
@@ -105,7 +111,7 @@ noncomputable def mulLift :
 theorem moduleCatBaseChangeUnit_app_comp_mulLift_app (Y : ModuleCat.{u} (R ⊗[k] Λ)) :
     (moduleCatBaseChangeUnit Λ f).app Y ≫ (h.mulLift Λ).app Y =
       (forgetCoefficients Λ R).map (e • 𝟙 Y) :=
-  (h.exists_mulLift Y).choose_spec
+  h.moduleCatBaseChangeUnit_app_comp_mulLiftApp Y
 
 /-- `mulLift` sends `1 ⊗ y` to `e • y`.
 
