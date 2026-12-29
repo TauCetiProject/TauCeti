@@ -5,16 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Regular.RegularSequence
 public import TauCeti.RingTheory.WittVector.Ramified.StrictLift.Basic
 public import TauCeti.RingTheory.WittVector.Ramified.Uniformizer
 
-import TauCeti.RingTheory.AdicCompletion.Basic
-import TauCeti.RingTheory.AdicCompletion.Quotient
 import TauCeti.RingTheory.Jacobson.Basic
 import TauCeti.RingTheory.LocalRing.MaximalIdeal.Basic
-import TauCeti.RingTheory.Regular.PrimePair
-import TauCeti.RingTheory.WittVector.Ramified.Complete
 import TauCeti.RingTheory.WittVector.Ramified.Jacobson
 
 /-!
@@ -43,8 +38,9 @@ be an `𝔽_q`-algebra.
 * If `ξ_0` lies in the Jacobson radical of `A`, then `y ξ` is distinguished exactly when `ξ` is and
   `y_0` is a unit
   (`TauCeti.RamifiedWittVector.isDistinguished_mul_iff_of_coeff_zero_mem_jacobson`), because
-  `(y ξ)_1 = y_0 ^ q ξ_1 + y_1 ξ_0 ^ q`. For `A` perfect this says that `y` is a unit, so a
-  distinguished multiple of `ξ` generates the same ideal.
+  `(y ξ)_1 = y_0 ^ q ξ_1 + y_1 ξ_0 ^ q`. In this case `y` is a unit, so a distinguished multiple of
+  `ξ` generates the same ideal. It suffices that `π` lies in the Jacobson radical of `A`, instead of
+  `π = 0`.
 
 The `p`-typical case `O = ℤ_p`, `π = p` is `WittVector.IsDistinguished` in
 `TauCeti.RingTheory.WittVector.Primitive.Basic`, which this file generalizes. The naming is that of
@@ -63,21 +59,10 @@ the `p`-typical file, and the proofs of the Teichmüller form and of the product
   criterion.
 * `TauCeti.RamifiedWittVector.IsDistinguished.mem_nonZeroDivisors`: distinguished elements are
   nonzerodivisors if `A` is reduced and `π` vanishes in it.
-
-The following results on the quotient `W_π(A) ⧸ (ξ)` all assume that `π` vanishes in `A`.
-
-* `TauCeti.RamifiedWittVector.isWeaklyRegular_pair_algebraMap_self`: the pair `(π, ξ)` is weakly
-  regular if `A` is perfect and `ξ_0` is a nonzerodivisor of `A`.
-* `TauCeti.RamifiedWittVector.isAdicComplete_quotient_span_singleton`: if the `q`-power map of `A`
-  is surjective and `ξ_0` is a nonzerodivisor of `A`, then `W_π(A) ⧸ (ξ)` is `π`-adically complete.
-* `TauCeti.RamifiedWittVector.mk_algebraMap_self_mem_nonZeroDivisors`: if moreover every nilpotent
-  element of `A` is divisible by all powers of `ξ_0`, for instance if `A` is reduced, then
-  `W_π(A) ⧸ (ξ)` has no `π`-torsion.
-* `TauCeti.RamifiedWittVector.IsDistinguished.associated_mk_teichmuller`: if the `q`-power map of
-  `A` is surjective and `ξ` is distinguished, then `[ξ_0]` and `π` are associated in
-  `W_π(A) ⧸ (ξ)`.
-* `TauCeti.RamifiedWittVector.map_span_algebraMap_self_teichmuller_coeff_zero`: if the `q`-power map
-  of `A` is surjective, then the images of `(π, [ξ_0])` and `(π)` in `W_π(A) ⧸ (ξ)` agree.
+* `TauCeti.RamifiedWittVector.IsDistinguished.associated_mk_teichmuller`: if `π` vanishes in `A`,
+  the `q`-power map of `A` is surjective and `ξ` is distinguished, then `[ξ_0]` and `π` are
+  associated in `W_π(A) ⧸ (ξ)`. Results on this quotient for more general `ξ` are in
+  `TauCeti.RingTheory.WittVector.Ramified.Quotient`.
 
 ## References
 
@@ -178,6 +163,19 @@ theorem isDistinguished_algebraMap_add_teichmuller_mul {ϖ : A} (hϖ : ϖ ∈ Ri
   rw [← isDistinguished_map_iff (Ideal.Quotient.mkₐ O (Ideal.span {ϖ}))]
   simp [map_teichmuller, h₀]
 
+/-- **Distinguishedness of a product.** If `π` and `ξ_0` lie in the Jacobson radical of `A`, then
+`y ξ` is distinguished exactly when `y_0` is a unit and `ξ` is distinguished. Here `y_0` is a unit
+exactly when `y` is (`isUnit_iff_isUnit_coeff_zero`). -/
+theorem isDistinguished_mul_iff_of_coeff_zero_mem_jacobson
+    (hπ : algebraMap O A π ∈ Ring.jacobson A) {ξ : W A} (hξ : ξ.coeff 0 ∈ Ring.jacobson A)
+    (y : W A) : (y * ξ).IsDistinguished ↔ IsUnit (y.coeff 0) ∧ ξ.IsDistinguished := by
+  have h : y.coeff 1 * ξ.coeff 0 ^ q + algebraMap O A π * (y.coeff 1 * ξ.coeff 1) ∈
+      Ring.jacobson A :=
+    add_mem (Ideal.mul_mem_left _ _ (Ideal.pow_mem_of_mem _ hξ _ Nat.card_pos))
+      (Ideal.mul_mem_right _ _ hπ)
+  rw [isDistinguished_iff, isDistinguished_iff, mul_coeff_one, add_assoc,
+    Ring.isUnit_add_iff_of_mem_jacobson h, IsUnit.mul_iff, isUnit_pow_iff Nat.card_pos.ne']
+
 section Residual
 
 variable (hπ : algebraMap O A π = 0)
@@ -197,18 +195,6 @@ theorem isDistinguished_teichmuller_add_algebraMap_mul_iff (a : A) (u : W A) :
   rw [isDistinguished_iff, add_coeff_one_of_coeff_zero_eq_zero _ (by simp [hπ]),
     coeff_teichmuller_of_ne_zero a one_ne_zero, zero_add, coeff_succ_algebraMap_mul hπ,
     isUnit_pow_iff Nat.card_pos.ne']
-
-/-- **Distinguishedness of a product.** If `π` vanishes in `A` and `ξ_0` lies in the Jacobson
-radical, then `y ξ` is distinguished exactly when `y_0` is a unit and `ξ` is distinguished. If `A`
-is perfect, `y_0` is a unit exactly when `y` is (`isStrictLift_ghostComponent_zero`,
-`IsStrictLift.isUnit_apply_iff`). -/
-theorem isDistinguished_mul_iff_of_coeff_zero_mem_jacobson {ξ : W A}
-    (hξ : ξ.coeff 0 ∈ Ring.jacobson A) (y : W A) :
-    (y * ξ).IsDistinguished ↔ IsUnit (y.coeff 0) ∧ ξ.IsDistinguished := by
-  have h : y.coeff 1 * ξ.coeff 0 ^ q ∈ Ring.jacobson A :=
-    Ideal.mul_mem_left _ _ (Ideal.pow_mem_of_mem _ hξ _ Nat.card_pos)
-  rw [isDistinguished_iff, isDistinguished_iff, mul_coeff_one, hπ, zero_mul, add_zero,
-    Ring.isUnit_add_iff_of_mem_jacobson h, IsUnit.mul_iff, isUnit_pow_iff Nat.card_pos.ne']
 
 /-- An element killed by a distinguished element has nilpotent, hence zero, zeroth coordinate. -/
 private theorem IsDistinguished.coeff_zero_eq_zero_of_mul_eq_zero [IsReduced A] {ξ x : W A}
@@ -268,22 +254,6 @@ theorem IsDistinguished.dvd_algebraMap_mul_teichmuller (hA : Function.Surjective
   refine (Units.dvd_mul_left (u := u)).1 ⟨teichmuller a, ?_⟩
   linear_combination -(teichmuller a : W A) * hu - h₀
 
-/-! ### The quotient by a distinguished element -/
-
-/-- If `π` vanishes in `A`, the `q`-power map of `A` is surjective and `ξ_0` is a nonzerodivisor of
-`A`, then `W_π(A) ⧸ (ξ)` is `π`-adically complete. -/
-theorem isAdicComplete_quotient_span_singleton (hA : Function.Surjective fun a : A ↦ a ^ q)
-    {ξ : W A} (hξ₀ : ξ.coeff 0 ∈ nonZeroDivisors A) :
-    IsAdicComplete (Ideal.span {Ideal.Quotient.mk (Ideal.span {ξ}) (algebraMap O (W A) π)})
-      (W A ⧸ Ideal.span {ξ}) := by
-  have := isAdicComplete_span_algebraMap_self (π := π) hπ
-  have h := IsAdicComplete.quotient_span_singleton (I := Ideal.span {algebraMap O (W A) π})
-    (ξ := ξ) fun n x hx ↦ by
-      rw [Ideal.span_singleton_pow, Ideal.mem_span_singleton,
-        pow_dvd_iff_truncate_eq_zero hπ hA] at hx ⊢
-      exact truncate_eq_zero_of_truncate_mul_eq_zero hπ hξ₀ hx
-  rwa [Ideal.map_span, Set.image_singleton] at h
-
 /-- **`[ξ_0]` and `π` are associated modulo a distinguished element `ξ`** if `π` vanishes in `A` and
 the `q`-power map of `A` is surjective. -/
 theorem IsDistinguished.associated_mk_teichmuller (hA : Function.Surjective fun a : A ↦ a ^ q)
@@ -295,65 +265,6 @@ theorem IsDistinguished.associated_mk_teichmuller (hA : Function.Surjective fun 
   simp only [Units.coe_map, MonoidHom.coe_ofClass, Units.val_neg, ← map_mul]
   rw [Ideal.Quotient.mk_eq_mk_iff_sub_mem, Ideal.mem_span_singleton']
   exact ⟨-1, by linear_combination -hu⟩
-
-/-- **The images of `(π, [ξ_0])` and of `(π)` in `W_π(A) ⧸ (ξ)` agree** for every Witt vector `ξ`
-if `π` vanishes in `A` and the `q`-power map of `A` is surjective. -/
-theorem map_span_algebraMap_self_teichmuller_coeff_zero
-    (hA : Function.Surjective fun a : A ↦ a ^ q) (ξ : W A) :
-    (Ideal.span {algebraMap O (W A) π, teichmuller (ξ.coeff 0)}).map
-        (Ideal.Quotient.mk (Ideal.span {ξ})) =
-      Ideal.span {Ideal.Quotient.mk (Ideal.span {ξ}) (algebraMap O (W A) π)} := by
-  rw [Ideal.map_span, Set.image_pair, Ideal.span_pair_eq_span_left_iff_dvd]
-  -- `ξ ≡ [ξ_0]` modulo `π`
-  obtain ⟨u, hu⟩ := (algebraMap_dvd_iff_coeff_zero_eq_zero hπ hA
-    (x := teichmuller (ξ.coeff 0) - ξ)).2 (by simp)
-  refine ⟨Ideal.Quotient.mk _ u, ?_⟩
-  rw [← map_mul, ← hu, map_sub, Ideal.Quotient.mk_singleton_self, sub_zero]
-
-/-- **`W_π(A) ⧸ (ξ)` has no `π`-torsion** if `π` vanishes in `A`, the `q`-power map of `A` is
-surjective, `ξ_0` is a nonzerodivisor of `A`, and every nilpotent element of `A` is divisible by all
-powers of `ξ_0`. The last condition holds if `A` is reduced, for instance perfect. -/
-theorem mk_algebraMap_self_mem_nonZeroDivisors (hA : Function.Surjective fun a : A ↦ a ^ q)
-    {ξ : W A} (hξ₀ : ξ.coeff 0 ∈ nonZeroDivisors A)
-    (hnil : ∀ a : A, IsNilpotent a → ∀ n, ξ.coeff 0 ^ n ∣ a) :
-    Ideal.Quotient.mk (Ideal.span {ξ}) (algebraMap O (W A) π) ∈
-      nonZeroDivisors (W A ⧸ Ideal.span {ξ}) := by
-  have := isAdicComplete_quotient_span_singleton hπ hA hξ₀
-  refine mem_nonZeroDivisors_iff_left.2 fun z hz ↦ ?_
-  obtain ⟨z, rfl⟩ := Ideal.Quotient.mk_surjective z
-  rw [← map_mul, Ideal.Quotient.eq_zero_iff_mem, Ideal.mem_span_singleton] at hz
-  obtain ⟨y, hy⟩ := hz
-  -- `π z = ξ y` implies `y = π y'`, and `z - ξ y'` is killed by `π`
-  obtain ⟨y', rfl⟩ := (algebraMap_dvd_iff_coeff_zero_eq_zero hπ hA).2 <|
-    mem_nonZeroDivisors_iff_left.1 hξ₀ _ <| by
-      rw [← mul_coeff_zero, ← hy, mul_coeff_zero, algebraMap_coeff_zero, hπ, zero_mul]
-  have ht : algebraMap O (W A) π * (z - ξ * y') = 0 := by linear_combination hy
-  -- so the coordinates of `z - ξ y'` are nilpotent, and it lies in all the `(π, [ξ_0]) ^ n`
-  have hcoeff (i : ℕ) : IsNilpotent ((z - ξ * y').coeff i) :=
-    ⟨q, by rw [← coeff_succ_algebraMap_mul hπ, ht, zero_coeff]⟩
-  have hmk : Ideal.Quotient.mk (Ideal.span {ξ}) z =
-      Ideal.Quotient.mk (Ideal.span {ξ}) (z - ξ * y') := by simp
-  rw [hmk]
-  refine IsHausdorff.eq_zero_of_forall_pow_dvd (Ideal.Quotient.mk (Ideal.span {ξ})
-    (algebraMap O (W A) π)) fun n ↦ ?_
-  rw [← Ideal.mem_span_singleton, ← Ideal.span_singleton_pow,
-    ← map_span_algebraMap_self_teichmuller_coeff_zero hπ hA ξ, ← Ideal.map_pow]
-  exact Ideal.mem_map_of_mem _ <|
-    mem_span_algebraMap_self_teichmuller_pow_of_forall_dvd hπ hA fun i _ ↦ hnil _ (hcoeff i) _
-
-variable [PerfectRing A (Nat.card (ResidueField O))]
-
-/-- **The pair `(π, ξ)` is weakly regular** if `π` vanishes in `A`, `A` is perfect and `ξ_0` is a
-nonzerodivisor of `A`. -/
-theorem isWeaklyRegular_pair_algebraMap_self {ξ : W A} (hξ₀ : ξ.coeff 0 ∈ nonZeroDivisors A) :
-    RingTheory.Sequence.IsWeaklyRegular (W A) [algebraMap O (W A) π, ξ] := by
-  have hρ := isStrictLift_ghostComponent_zero (π := π) hπ
-  refine RingTheory.Sequence.isWeaklyRegular_pair_of_dvd_mul_left
-    (isRegular_iff_mem_nonZeroDivisors.2 hρ.mem_nonZeroDivisors).left.isSMulRegular fun x hx ↦ ?_
-  -- `W_π(A) ⧸ (π)` is `A`, and the image of `ξ` in it is `ξ_0`
-  rw [← hρ.apply_eq_zero_iff, ghostComponent_zero] at hx ⊢
-  rw [mul_coeff_zero] at hx
-  exact mem_nonZeroDivisors_iff_left.1 hξ₀ _ hx
 
 end Residual
 

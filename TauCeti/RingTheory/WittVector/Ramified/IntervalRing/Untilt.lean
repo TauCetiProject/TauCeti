@@ -16,7 +16,9 @@ import TauCeti.Analysis.Normed.Unbundled.RingSeminorm.UnitClosedBall
 import TauCeti.RingTheory.AdicCompletion.Basic
 import TauCeti.RingTheory.AdicCompletion.Pi
 import TauCeti.RingTheory.AdicCompletion.Principal
+import TauCeti.RingTheory.Localization.Ideal
 import TauCeti.RingTheory.WittVector.Ramified.Complete
+import TauCeti.RingTheory.WittVector.Ramified.Quotient
 import TauCeti.Topology.MetricSpace.Ultra.Completion
 
 /-!
@@ -194,7 +196,7 @@ private theorem exists_eq_of_norm_le
   -- after multiplication by powers of `π` and `[ξ₀]`, `z` becomes an integral Witt vector `w` whose
   -- size puts it into a power of `(π, [ξ₀])`
   obtain ⟨n, y, w, hy, hw⟩ := exists_algebraMap_self_pow_mul_eq_and_boundedTeichmuller_pow_mul_eq
-    (hA' := hA') hA'' h.isUnit_coeff_zero (h.map_coeff_zero_lt_one hc.2 hρ0.le) z
+    (hA' := hA') hA'' (h.map_coeff_zero_lt_one hc.2 hρ0.le) z
   have hbdd (x : Wᵇ) {σ : ℝ} (hσ : 0 < σ) : HasGaussNorm f c σ (x : W A) :=
     hasGaussNorm_of_mem_boundedSubalgebra _ _ hπ x.property hc.1.le hc.2.le hσ.le
   have hyρ : gaussNorm f c ρ (y : W A) ≤ c ^ (n + k + 1) := by
@@ -240,17 +242,19 @@ private theorem mem_span_of_toIntervalLocalization_eq_mul
     (hq : Function.Surjective fun a : A' ↦ a ^ q) (h : IsDistinguishedAt f c ρ ξ)
     (hρ : 0 < ρ) {x : W A'} {l : L} (hx : ιL x = ιL ξ * l) : x ∈ span {ξ} := by
   have hπ' : algebraMap O A' π = 0 := Subtype.ext (by simpa using hπ)
-  obtain ⟨n, y, w, hy, hw⟩ := exists_algebraMap_self_pow_mul_eq_and_boundedTeichmuller_pow_mul_eq
-    (hA' := hA') hA'' h.isUnit_coeff_zero (h.map_coeff_zero_lt_one hc.2 hρ.le) l
-  have hxw : ιL (algebraMap O _ π ^ n * teichmuller (ξ.coeff 0) ^ n * x) = ιL (ξ * w) := by
-    have hw' : ιL w = ιL (teichmuller (ξ.coeff 0)) ^ n * (algebraMap O L π ^ n * l) := by
-      simp only [hy, toIntervalLocalization_apply, ← hw, mapBounded_teichmuller, map_mul, map_pow]
-    simp only [map_mul, map_pow, AlgHom.commutes, hx, hw']
-    ring
-  simp only [toIntervalLocalization_apply] at hxw
-  obtain ⟨m, hm⟩ := IsLocalization.Away.exists_of_eq (algebraMap O Wᵇ π) hxw
-  simp only [← AlgHom.commutes (mapBounded _ _ hπ hA'), ← map_pow, ← map_mul] at hm
-  replace hm := congrArg (Ideal.Quotient.mk (span {ξ})) (mapBounded_injective _ _ hπ hA' hm)
+  let := (mapBounded _ _ hπ hA' : W A' →ₐ[O] Wᵇ).toRingHom.toAlgebra
+  have hmap := AlgHom.algebraMap_toAlgebra_apply (mapBounded _ _ hπ hA' : W A' →ₐ[O] Wᵇ)
+  have : IsLocalization.Away (teichmuller (ξ.coeff 0) : W A') Wᵇ :=
+    isLocalizationAway_boundedSubalgebra _ _ hπ hA' hA'' h.isUnit_coeff_zero
+      (h.map_coeff_zero_lt_one hc.2 hρ.le)
+  rw [toIntervalLocalization_apply, toIntervalLocalization_apply] at hx
+  -- `ξ` divides `[ξ₀] ^ n π ^ m x` in `W(A')`
+  obtain ⟨m, hm⟩ := (IsLocalization.Away.algebraMap_dvd_algebraMap_iff (S := L)
+    (algebraMap O Wᵇ π)).1 (Dvd.intro l hx.symm)
+  rw [← AlgHom.commutes (mapBounded _ _ hπ hA'), ← map_pow, ← map_mul, ← hmap, ← hmap] at hm
+  obtain ⟨n, hn⟩ := (IsLocalization.Away.algebraMap_dvd_algebraMap_iff
+    (teichmuller (ξ.coeff 0))).1 hm
+  rw [← Ideal.mem_span_singleton, ← Ideal.Quotient.eq_zero_iff_mem] at hn
   -- `π` and `[ξ₀]` are associated nonzerodivisors modulo `ξ`
   have hreg := mk_algebraMap_self_mem_nonZeroDivisors hπ' hq h.coeff_zero_mem_nonZeroDivisors
     fun a ha n ↦ h.coeff_zero_pow_dvd hA'' hc hρ <|
@@ -258,10 +262,9 @@ private theorem mem_span_of_toIntervalLocalization_eq_mul
         (pow_nonneg (apply_nonneg f _) _)
   obtain ⟨u, hu⟩ := h.isDistinguished.associated_mk_teichmuller hπ' hq
   rw [← Ideal.Quotient.eq_zero_iff_mem]
-  refine mem_nonZeroDivisors_iff_left.1 (mul_mem (pow_mem hreg (m + n))
-    (pow_mem (hu ▸ mul_mem hreg u.isUnit.mem_nonZeroDivisors) n)) _ ?_
-  simp only [map_mul, map_pow, Ideal.Quotient.mk_singleton_self, zero_mul, mul_zero] at hm
-  linear_combination hm
+  refine mem_nonZeroDivisors_iff_left.1 (mul_mem
+    (pow_mem (hu ▸ mul_mem hreg u.isUnit.mem_nonZeroDivisors) n) (pow_mem hreg m)) _ ?_
+  simpa only [map_mul, map_pow, mul_assoc] using hn
 
 include hA'' in
 /-- A sequence of bounded vectors with `π` inverted that starts at `0` and has increments
@@ -340,7 +343,7 @@ theorem toIntervalRing_mem_span_iff
     (hq : Function.Surjective fun a : A' ↦ a ^ q) (h : IsDistinguishedAt f c ρ ξ)
     (hρ : ρ ∈ Set.uIcc r s) {x : W A'} : ιB x ∈ span {ιB ξ} ↔ x ∈ span {ξ} := by
   have := isAdicComplete_quotient_span_singleton (π := π) (A := A')
-    (Subtype.ext (by simpa using hπ)) hq h.coeff_zero_mem_nonZeroDivisors
+    (Subtype.ext (by simpa using hπ)) h.coeff_zero_mem_nonZeroDivisors
   refine ⟨fun hx ↦ ?_, fun hx ↦ ?_⟩
   · -- the class of `x` is divisible by all powers of `π` in `W(A') ⧸ (ξ)`
     rw [← Ideal.Quotient.eq_zero_iff_mem]

@@ -11,7 +11,6 @@ public import TauCeti.RingTheory.Huber.Completion.Basic
 public import TauCeti.RingTheory.Huber.Normed
 public import TauCeti.RingTheory.WittVector.Ramified.GaussNorm.Bounded
 
-import TauCeti.Algebra.Algebra.Hom
 import TauCeti.Algebra.Group.Action.Pow
 import TauCeti.RingTheory.Localization.Completion
 
@@ -485,26 +484,18 @@ theorem norm_toIntervalRing_verschiebung_pow_le (n : ℕ) (x : W A') :
   rw [toIntervalRing_apply, norm_algebraMap_intervalRing, coe_mapBounded]
   exact max_le (h hr) (h hs)
 
-/-- **Denominators.** Suppose that `A⁺` contains `{f < 1}`, and let `ϖ ∈ A⁺` be a unit of `A` with
-`f(ϖ) < 1`. Every element of the ring of bounded vectors with `π` inverted becomes a bounded vector
-after multiplication by a power of `π`, and an integral one after further multiplication by the same
-power of `[ϖ]`. -/
+/-- **Denominators.** Suppose that `A⁺` contains `{f < 1}`, and let `f(ϖ) < 1`. Every element of the
+ring of bounded vectors with `π` inverted becomes a bounded vector after multiplication by a power
+of `π`, and an integral one after further multiplication by the same power of `[ϖ]`. -/
 theorem exists_algebraMap_self_pow_mul_eq_and_boundedTeichmuller_pow_mul_eq
-    (hA'' : ∀ a, f a < 1 → a ∈ A') {ϖ : A'} (hϖ : IsUnit (ϖ : A)) (h1 : f (ϖ : A) < 1) (l : L) :
+    (hA'' : ∀ a, f a < 1 → a ∈ A') {ϖ : A} (h1 : f ϖ < 1) (l : L) :
     ∃ (n : ℕ) (y : Wᵇ) (w : W A'), algebraMap O L π ^ n * l = algebraMap Wᵇ L y ∧
-      boundedTeichmuller _ _ hπ (ϖ : A) ^ n * y = mapBounded _ _ hπ hA' w := by
-  let := (mapBounded (π := π) (f := f)
-    (hpow.isNonarchimedean_of_algebraMap_eq_zero (le_of_eq Fact.out) hπ)
-    (hpow.apply_algebraMap_le_one_of_algebraMap_eq_zero (le_of_eq Fact.out) hπ) hπ hA'
-    ).toRingHom.toAlgebra
-  have := isLocalizationAway_boundedSubalgebra (π := π) (f := f)
-    (hpow.isNonarchimedean_of_algebraMap_eq_zero (le_of_eq Fact.out) hπ)
-    (hpow.apply_algebraMap_le_one_of_algebraMap_eq_zero (le_of_eq Fact.out) hπ) hπ hA' hA'' hϖ h1
+      boundedTeichmuller _ _ hπ ϖ ^ n * y = mapBounded _ _ hπ hA' w := by
   obtain ⟨m, y, hy⟩ := IsLocalization.Away.surj (algebraMap O Wᵇ π) l
-  obtain ⟨n, w, hw⟩ := IsLocalization.Away.surj (teichmuller ϖ : W A') y
-  simp only [AlgHom.algebraMap_toAlgebra_apply, mapBounded_teichmuller] at hw
+  obtain ⟨n, w, hw⟩ := exists_boundedTeichmuller_pow_mul_eq_mapBounded _ _ hπ hA' hA'' h1 y
   rw [← IsScalarTower.algebraMap_apply O Wᵇ L] at hy
-  refine ⟨m + n, algebraMap O Wᵇ π ^ n * y, algebraMap O _ π ^ n * teichmuller ϖ ^ m * w, ?_, ?_⟩
+  refine ⟨m + n, algebraMap O Wᵇ π ^ n * y,
+    algebraMap O _ π ^ n * teichmuller ⟨ϖ, hA'' ϖ h1⟩ ^ m * w, ?_, ?_⟩
   · simp only [map_mul, map_pow, ← hy, ← IsScalarTower.algebraMap_apply O Wᵇ L]
     ring
   · simp only [map_mul, map_pow, ← hw, mapBounded_teichmuller, AlgHom.commutes]

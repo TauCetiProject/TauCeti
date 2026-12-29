@@ -181,18 +181,20 @@ theorem IsDistinguishedAt.frobenius (hπ : algebraMap O A π = 0) {f : A → ℝ
 variable {F : Type*} [FunLike F A ℝ] [RingSeminormClass F A ℝ] {f : F} {c r s ρ : ℝ}
   {ξ : RamifiedWittVector π A'}
 
-/-- **Multiplication by a unit does not change the exponent.** Let `π = 0` in `A` and `f ≤ 1` on
-`A'`. If `ξ` has exponent `ρ` and `ξ₀` lies in the Jacobson radical of `A'`, then `y ξ` has exponent
-`ρ` for every `y` such that `y₀` is a unit of `A'`. -/
-theorem IsDistinguishedAt.mul_left (hπ : algebraMap O A π = 0) (hA' : ∀ a ∈ A', f a ≤ 1)
-    (h : IsDistinguishedAt f c ρ ξ) (hξ₀ : ξ.coeff 0 ∈ Ring.jacobson A') {y : W A'}
-    (hy : IsUnit (y.coeff 0)) : IsDistinguishedAt f c ρ (y * ξ) := by
+/-- **Multiplication by a unit does not change the exponent.** Let `f ≤ 1` on `A'`, and let `π` lie
+in the Jacobson radical of `A'`, for instance `π = 0` in `A`. If `ξ` has exponent `ρ` and `ξ₀` also
+lies in the Jacobson radical, then `y ξ` has exponent `ρ` for every `y` such that `y₀` is a unit
+of `A'`. -/
+theorem IsDistinguishedAt.mul_left (hπ : algebraMap O A' π ∈ Ring.jacobson A')
+    (hA' : ∀ a ∈ A', f a ≤ 1) (h : IsDistinguishedAt f c ρ ξ)
+    (hξ₀ : ξ.coeff 0 ∈ Ring.jacobson A') {y : W A'} (hy : IsUnit (y.coeff 0)) :
+    IsDistinguishedAt f c ρ (y * ξ) := by
   have hmul := RingSeminorm.apply_mul_eq_of_isUnit hA' hy
   have h₀ : ((y * ξ).coeff 0 : A) = (y.coeff 0 : A) * (ξ.coeff 0 : A) := by
     rw [mul_coeff_zero, Subalgebra.coe_mul]
   exact {
-    isDistinguished := (isDistinguished_mul_iff_of_coeff_zero_mem_jacobson
-      (Subtype.ext (by simpa using hπ)) hξ₀ y).2 ⟨hy, h.isDistinguished⟩
+    isDistinguished :=
+      (isDistinguished_mul_iff_of_coeff_zero_mem_jacobson hπ hξ₀ y).2 ⟨hy, h.isDistinguished⟩
     isUnit_coeff_zero := h₀ ▸ (hy.map A'.val).mul h.isUnit_coeff_zero
     map_coeff_zero_mul a := by rw [h₀, mul_assoc, hmul, hmul, h.map_coeff_zero_mul]
     map_coeff_zero_rpow := by rw [h₀, hmul, h.map_coeff_zero_rpow] }
