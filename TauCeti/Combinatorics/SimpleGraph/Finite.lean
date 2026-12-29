@@ -21,7 +21,8 @@ import TauCeti.GroupTheory.Perm.Basic
 /-!
 # Finite simple graphs
 
-A nonempty graph with finitely many edges has an edge minimizing any linearly ordered weight.
+A nonempty graph with finitely many edges has an edge minimizing any linearly ordered weight, and
+an oriented edge maximizing any linearly ordered weight on ordered pairs.
 
 On a finite vertex set, `G ↦ G.edgeFinset` maps the graphs between `F` and `H` bijectively onto
 the finsets of pairs between `F.edgeFinset` and `H.edgeFinset`. Consequently a product or sum over
@@ -37,6 +38,8 @@ an interval of the Boolean lattice `Finset (Sym2 V)`, where the finset interval 
 * `SimpleGraph.card_commonNeighbors_eq_one_iff` — two vertices have exactly one common neighbour
   if and only if exactly one vertex is adjacent to both.
 * `SimpleGraph.exists_minimum_weight_edge` — a finite nonempty edge set has a minimum-weight edge.
+* `SimpleGraph.exists_adj_forall_adj_le` — a finite nonempty edge set has an oriented edge
+  maximizing a weight on ordered pairs.
 * `SimpleGraph.Iso.sum_neighborFinset_comp` — neighbour sums commute with graph isomorphisms.
 * `SimpleGraph.Iso.map_degree_univ` — graph isomorphisms preserve the multiset of degrees.
 * `SimpleGraph.sum_neighborFinset_comm` — swapping the order of summation in a double sum over
@@ -133,6 +136,20 @@ theorem exists_minimum_weight_edge (G : SimpleGraph V) [Finite G.edgeSet] (hG : 
   induction e using Sym2.inductionOn with
   | _ u v =>
     exact ⟨u, v, G.mem_edgeSet.1 (mem_edgeFinset.1 he), fun e he' ↦ hmin e (mem_edgeFinset.2 he')⟩
+
+/-- A graph with a finite nonempty edge set has an edge `xy`, taken with an orientation, that
+maximizes a weight `f x y` on ordered pairs among all edges. -/
+theorem exists_adj_forall_adj_le (G : SimpleGraph V) [Finite G.edgeSet] (hG : G ≠ ⊥)
+    [LinearOrder K] (f : V → V → K) : ∃ x y, G.Adj x y ∧ ∀ a b, G.Adj a b → f a b ≤ f x y := by
+  -- Maximize the symmetric weight `max (f a b) (f b a)`, then orient the edge found.
+  obtain ⟨u, v, huv, hmax⟩ := G.exists_minimum_weight_edge hG (K := Kᵒᵈ)
+    (Sym2.lift ⟨fun a b ↦ OrderDual.toDual (max (f a b) (f b a)),
+      fun a b ↦ by simp only [max_comm]⟩)
+  have key (a b : V) (hab : G.Adj a b) : f a b ≤ max (f u v) (f v u) :=
+    (le_max_left _ _).trans (OrderDual.toDual_le_toDual.1 (hmax s(a, b) hab))
+  rcases le_total (f v u) (f u v) with h | h
+  · exact ⟨u, v, huv, fun a b hab ↦ (key a b hab).trans_eq (max_eq_left h)⟩
+  · exact ⟨v, u, huv.symm, fun a b hab ↦ (key a b hab).trans_eq (max_eq_right h)⟩
 
 /-- Summing a pulled-back function over neighbours commutes with a graph isomorphism. -/
 theorem Iso.sum_neighborFinset_comp {W R : Type*} [Fintype V] [Fintype W]

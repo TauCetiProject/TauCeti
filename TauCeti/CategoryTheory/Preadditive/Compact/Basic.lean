@@ -117,25 +117,30 @@ theorem sigmaComparisonAddHom_of [dec : DecidableEq J] (j : J) (g : G ⟶ X j) :
   subst dec
   simp [sigmaComparisonAddHom, Preadditive.rightComp]
 
+/-- The comparison for the additive Hom functor is postcomposition on each summand. -/
+private theorem preadditiveCoyoneda_comparison [DecidableEq J] :
+    (DirectSum.toAddMonoid fun j ↦
+      ((preadditiveCoyoneda.obj (op G)).map (Sigma.ι X j)).hom) = sigmaComparisonAddHom G X :=
+  DirectSum.addHom_ext fun j g ↦ by
+    rw [DirectSum.toAddMonoid_of]
+    -- The additive Hom functor acts on maps by postcomposition by definition.
+    exact (sigmaComparisonAddHom_of G X j g).symm
+
 /-- Postcomposing the comparison with the coproduct projection reads the corresponding
 coordinate. -/
 @[simp]
 theorem sigmaComparisonAddHom_comp_π [DecidableEq J] (a : ⨁ j, (G ⟶ X j)) (j : J) :
     sigmaComparisonAddHom G X a ≫ Sigma.π X j = a j := by
-  induction a using DirectSum.induction_on with
-  | zero => simp
-  | of i g =>
-    by_cases h : i = j
-    · subst i
-      simp
-    · simp [Sigma.ι_π_of_ne X h, DirectSum.of_apply, h]
-  | add a b ha hb => simp [Preadditive.add_comp, ha, hb]
+  have h := AddCommGrpCat.map_π_toAddMonoid X (preadditiveCoyoneda.obj (op G)) j a
+  rw [preadditiveCoyoneda_comparison] at h
+  -- The additive Hom functor acts on maps by postcomposition by definition.
+  exact h
 
 /-- The comparison is injective because its coordinates recover the original family. -/
 theorem sigmaComparisonAddHom_injective : Function.Injective (sigmaComparisonAddHom G X) := by
   classical
-  intro a b h
-  exact DFinsupp.ext fun j ↦ by simpa using congrArg (· ≫ Sigma.π X j) h
+  rw [← preadditiveCoyoneda_comparison]
+  exact AddCommGrpCat.toAddMonoid_map_sigmaι_injective X (preadditiveCoyoneda.obj (op G))
 
 /-- The comparison commutes with precomposition in the source object. -/
 theorem sigmaComparisonAddHom_precomp {G' : C} (f : G' ⟶ G) (a : ⨁ j, (G ⟶ X j)) :
@@ -155,15 +160,7 @@ theorem preservesColimit_preadditiveCoyoneda_obj_iff {J : Type v}
     PreservesColimit (Discrete.functor X) (preadditiveCoyoneda.obj (op G)) ↔
       Function.Surjective (sigmaComparisonAddHom G X) := by
   classical
-  have hcomp : (DirectSum.toAddMonoid fun j ↦
-      ((preadditiveCoyoneda.obj (op G)).map (Sigma.ι X j)).hom) = sigmaComparisonAddHom G X :=
-    DirectSum.addHom_ext fun j g ↦ by
-      rw [DirectSum.toAddMonoid_of]
-      -- Mathlib has no simp lemma for the action of `preadditiveCoyoneda.obj (op G)` on maps; by
-      -- definition it sends `g` to `g ≫ Sigma.ι X j`, which is the summand formula. The source
-      -- `⨁ j, (preadditiveCoyoneda.obj (op G)).obj (X j)` of the left side unfolds to the source
-      -- `⨁ j, (G ⟶ X j)` of the comparison, so the two maps have the same type by definition.
-      exact (sigmaComparisonAddHom_of G X j g).symm
+  have hcomp := preadditiveCoyoneda_comparison G X
   -- Definitional again: the Hom groups `(preadditiveCoyoneda.obj (op G)).obj (X j)` and
   -- `(preadditiveCoyoneda.obj (op G)).obj (∐ X)` unfold to `G ⟶ X j` and `G ⟶ ∐ X`, so the
   -- rewrite by `hcomp` applies to the comparison of the general criterion.

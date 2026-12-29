@@ -52,8 +52,8 @@ namespace Field.absoluteGaloisGroup
 automorphism to `C`. -/
 def toAdicPointHom (σ : Field.absoluteGaloisGroup K) :
     ofNormedField (CompletedAlgClosure K) ⟶ ofNormedField (CompletedAlgClosure K) :=
-  comapOfPair _ _ (Pair.powerBoundedHom σ.toContinuousAlgEquiv.toAlgEquiv.toRingHom
-    σ.toContinuousAlgEquiv.continuous)
+  comapOfNormedField σ.toContinuousAlgEquiv.toAlgEquiv.toRingHom
+    σ.toContinuousAlgEquiv.continuous
 
 /-- Recovering the ring map of `σ.toAdicPointHom` gives the continuous extension of `σ`. -/
 @[simp]

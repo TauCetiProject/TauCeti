@@ -12,8 +12,11 @@ public import Mathlib.Algebra.BigOperators.Finsupp.Basic
 public import Mathlib.Algebra.Group.Subgroup.Lattice
 public import Mathlib.Algebra.Group.TypeTags.Hom
 public import Mathlib.Data.Int.Cast.Lemmas
+public import Mathlib.LinearAlgebra.Dimension.Finrank
 import Mathlib.GroupTheory.Subgroup.Centralizer
+import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.LinearAlgebra.Finsupp.VectorSpace
+import Mathlib.LinearAlgebra.FreeModule.StrongRankCondition
 import TauCeti.Algebra.Group.Subgroup.Closure
 
 /-!
@@ -47,6 +50,8 @@ subgroup.
 
 * `TauCeti.closure_range_ofAdd_single`, `TauCeti.induction_on_ofAdd_single`: the standard
   generators `ofAdd (single i 1)` generate `Multiplicative (σ →₀ ℤ)`.
+* `TauCeti.finrank_additive_multiplicative_finsupp`: for finite `σ` the free abelian group
+  `Multiplicative (σ →₀ ℤ)` has rank the cardinality of `σ`.
 * `TauCeti.freeAbelianLift_ofAdd_single`, `TauCeti.freeAbelianLift_unique`: the lift of a
   commuting family sends `a` times the generator indexed by `i` to `c i ^ a`, and is the unique
   such extension.
@@ -190,6 +195,14 @@ theorem induction_on_ofAdd_single {p : Multiplicative (σ →₀ ℤ) → Prop}
   | one => exact one
   | mul a b _ _ ha hb => exact mul a b ha hb
   | inv a _ ha => exact inv a ha
+
+/-- The free abelian group `Multiplicative (σ →₀ ℤ)` on a finite type `σ` has rank the cardinality
+of `σ`. -/
+@[simp]
+theorem finrank_additive_multiplicative_finsupp (σ : Type*) [Fintype σ] :
+    Module.finrank ℤ (Additive (Multiplicative (σ →₀ ℤ))) = Fintype.card σ :=
+  (AddEquiv.additiveMultiplicative (σ →₀ ℤ)).toIntLinearEquiv.finrank_eq.trans
+    (Module.finrank_finsupp_self ℤ)
 
 /-! ### Lifting a commuting family -/
 

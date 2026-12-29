@@ -34,6 +34,7 @@ The empty set is a truncation set; a nonempty truncation set contains `1`.
 * `TauCeti.BigWitt.TruncationSet.withoutMultiples S N`: the elements of `S` divisible by no
   element of `N`.
 * `⊥` and `⊤`: the empty truncation set and the set of all positive integers.
+* `S ⊓ T`: the intersection of two truncation sets.
 
 ## References
 
@@ -133,6 +134,26 @@ instance : OrderTop TruncationSet where
 
 theorem eq_bot_iff_one_notMem : S = ⊥ ↔ 1 ∉ S := by
   rw [one_mem_iff_nonempty, Set.not_nonempty_iff_eq_empty, ← coe_bot, SetLike.coe_set_eq]
+
+/-! ### Intersections -/
+
+/-- The intersection of two truncation sets is their infimum. -/
+instance : SemilatticeInf TruncationSet where
+  inf S T :=
+    { carrier := S ∩ T
+      positive _ hn := S.pos_of_mem hn.1
+      divisor_closed hn _ hd := ⟨S.mem_of_dvd hn.1 hd, T.mem_of_dvd hn.2 hd⟩ }
+  inf_le_left _ _ _ hn := hn.1
+  inf_le_right _ _ _ hn := hn.2
+  le_inf _ _ _ h₁ h₂ _ hn := ⟨h₁ hn, h₂ hn⟩
+
+@[simp]
+theorem mem_inf : n ∈ S ⊓ T ↔ n ∈ S ∧ n ∈ T :=
+  Iff.rfl
+
+@[simp]
+theorem coe_inf (S T : TruncationSet) : ((S ⊓ T : TruncationSet) : Set ℕ) = (S : Set ℕ) ∩ T :=
+  rfl
 
 /-- The truncation set of positive indices at most `N`. -/
 def Ioc (N : ℕ) : TruncationSet where
@@ -322,6 +343,11 @@ theorem bot_div (n : ℕ) : (⊥ : TruncationSet) / n = ⊥ := by
 
 theorem div_le_div (h : S ≤ T) (n : ℕ) : S / n ≤ T / n :=
   fun _ he ↦ h (mem_div.1 he)
+
+/-- Dividing by `n` commutes with intersections. -/
+@[simp]
+theorem inf_div (S T : TruncationSet) (n : ℕ) : (S ⊓ T) / n = S / n ⊓ T / n := by
+  ext; simp
 
 /-- The quotient `S / n` is contained in `S`. -/
 theorem div_le_self (S : TruncationSet) (n : ℕ) : S / n ≤ S :=

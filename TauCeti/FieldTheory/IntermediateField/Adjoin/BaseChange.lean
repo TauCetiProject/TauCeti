@@ -7,12 +7,18 @@ module
 
 public import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
 public import Mathlib.FieldTheory.Normal.Defs
+public import Mathlib.FieldTheory.PurelyInseparable.Basic
 public import Mathlib.Algebra.Polynomial.Lifts
+import Mathlib.FieldTheory.Galois.Basic
 import Mathlib.FieldTheory.Normal.Basic
+import Mathlib.FieldTheory.PurelyInseparable.PerfectClosure
 import TauCeti.Algebra.TensorProduct.CommonOverfield
+import TauCeti.FieldTheory.Galois.Compositum
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Defs
 import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 import TauCeti.FieldTheory.IntermediateField.LinearDisjoint
+import TauCeti.FieldTheory.IntermediateField.Map
+import TauCeti.FieldTheory.Normal.FixedField
 
 /-!
 # Scalar extension of a generated field extension
@@ -26,15 +32,23 @@ if a surjective `K₁`-algebra homomorphism `K₁ ⊗[K] L →ₐ[K₁] E` restr
 (`TauCeti.IntermediateField.adjoin_image_eq_top_of_surjective_tensorProduct`).
 
 Any two extensions `K₁` and `L` of `K` have a compositum `E`, generated over `L` by the image of
-`K₁` (`TauCeti.IntermediateField.exists_field_adjoin_image_eq_top`). If `K₁ / K` is normal, then so
-is `E / L` (`TauCeti.IntermediateField.normal_of_adjoin_image_eq_top`). If `K₁ / K` is finite, then
-`[E : L] ≤ [K₁ : K]` (`TauCeti.IntermediateField.finrank_le_of_adjoin_image_eq_top`). When the two
-degrees agree and are prime to `[L : K]`, the image of any set of generators of `K₁ / K` generates
-`E / L` (`TauCeti.IntermediateField.adjoin_image_eq_top_of_coprime_finrank`).
+`K₁` (`TauCeti.IntermediateField.exists_field_adjoin_image_eq_top`). If `K₁ / K` is normal or purely
+inseparable, then so is `E / L` (`TauCeti.IntermediateField.normal_of_adjoin_image_eq_top`,
+`TauCeti.IntermediateField.isPurelyInseparable_of_adjoin_image_eq_top`). If `K₁ / K` is algebraic,
+then the rank of `E / L` is at most that of `K₁ / K`
+(`TauCeti.IntermediateField.lift_rank_le_of_adjoin_image_eq_top`). If `K₁ / K` is finite, then
+so is `E / L` (`TauCeti.IntermediateField.finiteDimensional_of_adjoin_image_eq_top`), and
+`[E : L] ≤ [K₁ : K]` (`TauCeti.IntermediateField.finrank_le_of_adjoin_image_eq_top`). If `K₁ / K` is
+normal, then `[E : L]` divides `[K₁ : K]`
+(`TauCeti.IntermediateField.finrank_dvd_of_adjoin_image_eq_top`). When the two degrees agree and are
+prime to `[L : K]`, the image of any set of generators of `K₁ / K` generates `E / L`
+(`TauCeti.IntermediateField.adjoin_image_eq_top_of_coprime_finrank`).
 
 In particular, for fields `K ⊆ L ⊆ Ω`, the canonical inclusion `K(α) → L(α)` makes `L(α)` a field
 quotient of `K(α) ⊗[K] L` whenever `α` is algebraic over `L`
-(`TauCeti.IntermediateField.surjective_adjoinBaseChange_tensorProduct`).
+(`TauCeti.IntermediateField.surjective_adjoinBaseChange_tensorProduct`). If `α` lies in a field `M`
+between `K` and `Ω`, the inclusion `M → Ω` restricts in the same way to a homomorphism from the
+subfield `K(α)` of `M` to `L(α)` (`TauCeti.IntermediateField.adjoinAlgebraMapBaseChange`).
 
 If `E = F(x)` and the minimal polynomial of an integral generator `x` over `F` lifts to `k`,
 then the multiplication map `F ⊗[k] k(x) → E` is an algebra equivalence
@@ -81,22 +95,44 @@ theorem surjective_productLeftAlgHom_of_adjoin_image_eq_top (K : Type*) {K₁ L 
   have hx : x ∈ S := htop ▸ Algebra.mem_top
   exact (AlgHom.mem_range ψ).mp hx
 
+/-- **The rank does not increase under base change.** If `K₁ / K` is algebraic and `E` is generated
+over `L` by the image of a set `s ⊆ K₁`, then the rank of `E / L` is at most that of `K₁ / K`. -/
+theorem lift_rank_le_of_adjoin_image_eq_top {K L : Type*} {K₁ : Type u} {E : Type v} [Field K]
+    [Field K₁] [Field L] [Field E] [Algebra K K₁] [Algebra K L] [Algebra K E] [Algebra K₁ E]
+    [Algebra L E] [IsScalarTower K K₁ E] [IsScalarTower K L E] [Algebra.IsAlgebraic K K₁]
+    {s : Set K₁} (hgen : IntermediateField.adjoin L (algebraMap K₁ E '' s) = ⊤) :
+    Cardinal.lift.{u} (Module.rank L E) ≤ Cardinal.lift.{v} (Module.rank K K₁) := by
+  -- `E` is generated over `L` by the image `C` of `K₁`, which is an intermediate field of `E / K`.
+  let e := (IsScalarTower.toAlgHom K K₁ E).equivFieldRange
+  let C := (IsScalarTower.toAlgHom K K₁ E).fieldRange
+  have : Algebra.IsAlgebraic K C := e.isAlgebraic
+  have hC : adjoin L (C : Set E) = ⊤ :=
+    top_unique (hgen ▸ adjoin.mono L _ _ (by rintro _ ⟨x, -, rfl⟩; exact ⟨x, rfl⟩))
+  have h := adjoin_rank_le_of_isAlgebraic_right L C
+  rw [hC, rank_top'] at h
+  rw [e.toLinearEquiv.lift_rank_eq]
+  exact Cardinal.lift_le.2 h
+
+/-- **Finiteness is stable under base change.** If `K₁ / K` is finite and `E` is generated over `L`
+by the image of a set `s ⊆ K₁`, then `E / L` is finite. -/
+theorem finiteDimensional_of_adjoin_image_eq_top (K : Type*) {K₁ L E : Type*} [Field K] [Field K₁]
+    [Field L] [Field E] [Algebra K K₁] [Algebra K L] [Algebra K E] [Algebra K₁ E] [Algebra L E]
+    [IsScalarTower K K₁ E] [IsScalarTower K L E] [FiniteDimensional K K₁] {s : Set K₁}
+    (hgen : IntermediateField.adjoin L (algebraMap K₁ E '' s) = ⊤) : FiniteDimensional L E :=
+  Module.rank_lt_aleph0_iff.1 <| Cardinal.lift_lt_aleph0.1 <|
+    (lift_rank_le_of_adjoin_image_eq_top (K := K) hgen).trans_lt
+      (Cardinal.lift_lt_aleph0.2 (Module.rank_lt_aleph0 K K₁))
+
 /-- **Degrees do not increase under base change.** If `K₁ / K` is finite and `E` is generated over
 `L` by the image of a set `s ⊆ K₁`, then `[E : L] ≤ [K₁ : K]`. -/
 theorem finrank_le_of_adjoin_image_eq_top {K K₁ L E : Type*} [Field K] [Field K₁] [Field L]
     [Field E] [Algebra K K₁] [Algebra K L] [Algebra K E] [Algebra K₁ E] [Algebra L E]
     [IsScalarTower K K₁ E] [IsScalarTower K L E] [FiniteDimensional K K₁] {s : Set K₁}
     (hgen : IntermediateField.adjoin L (algebraMap K₁ E '' s) = ⊤) :
-    Module.finrank L E ≤ Module.finrank K K₁ := by
-  -- `E` is generated over `L` by the image `C` of `K₁`, which is an intermediate field of `E / K`.
-  let e := (IsScalarTower.toAlgHom K K₁ E).equivFieldRange
-  let C := (IsScalarTower.toAlgHom K K₁ E).fieldRange
-  have : FiniteDimensional K C := .of_surjective e.toLinearMap e.surjective
-  have hC : adjoin L (C : Set E) = ⊤ :=
-    top_unique (hgen ▸ adjoin.mono L _ _ (by rintro _ ⟨x, -, rfl⟩; exact ⟨x, rfl⟩))
-  have h := adjoin_rank_le_of_isAlgebraic_right L C
-  rw [hC, rank_top', ← Module.finrank_eq_rank K C, ← e.toLinearEquiv.finrank_eq] at h
-  exact Module.finrank_le_of_rank_le h
+    Module.finrank L E ≤ Module.finrank K K₁ :=
+  Module.finrank_le_of_rank_le <| by
+    simpa only [← Module.finrank_eq_rank K K₁, Cardinal.lift_natCast,
+      Cardinal.lift_le_natCast_iff] using lift_rank_le_of_adjoin_image_eq_top (K := K) hgen
 
 /-- **Normality is stable under base change.** If `K₁ / K` is normal and `E` is generated over `L`
 by the image of a set `s ⊆ K₁`, then `E / L` is normal. -/
@@ -118,6 +154,100 @@ theorem normal_of_adjoin_image_eq_top {K K₁ L E : Type*} [Field K] [Field K₁
   · exact Polynomial.map_ne_zero (minpoly.ne_zero (Normal.isIntegral ‹_› y))
   · rw [IsScalarTower.algebraMap_eq K L E, ← Polynomial.map_map, Polynomial.map_dvd_map']
     exact minpoly.dvd _ _ (by simp [Polynomial.aeval_algebraMap_apply])
+
+/-- **Pure inseparability is stable under base change.** If `K₁ / K` is purely inseparable and `E`
+is generated over `L` by the image of a set `s ⊆ K₁`, then `E / L` is purely inseparable. -/
+theorem isPurelyInseparable_of_adjoin_image_eq_top (K : Type*) {K₁ L E : Type*} [Field K]
+    [Field K₁] [Field L] [Field E] [Algebra K K₁] [Algebra K L] [Algebra K E] [Algebra K₁ E]
+    [Algebra L E] [IsScalarTower K K₁ E] [IsScalarTower K L E] [IsPurelyInseparable K K₁]
+    {s : Set K₁} (hgen : IntermediateField.adjoin L (algebraMap K₁ E '' s) = ⊤) :
+    IsPurelyInseparable L E := by
+  obtain ⟨q, _⟩ := ExpChar.exists K
+  have := expChar_of_injective_algebraMap (algebraMap K L).injective q
+  rw [isPurelyInseparable_iff_perfectClosure_eq_top, eq_top_iff, ← hgen, adjoin_le_iff]
+  rintro _ ⟨x, -, rfl⟩
+  obtain ⟨n, y, hy⟩ := IsPurelyInseparable.pow_mem K q x
+  exact (mem_perfectClosure_iff_pow_mem q).2 ⟨n, algebraMap K L y, by
+    rw [← IsScalarTower.algebraMap_apply, IsScalarTower.algebraMap_apply K K₁ E, hy, map_pow]⟩
+
+/-- The case of a Galois extension `K₁ / K`: then `E / L` is Galois, and its Galois group embeds
+into that of `K₁ / K` by restriction. -/
+private theorem finrank_dvd_of_adjoin_image_eq_top_of_isGalois {K K₁ L E : Type*} [Field K]
+    [Field K₁] [Field L] [Field E] [Algebra K K₁] [Algebra K L] [Algebra K E] [Algebra K₁ E]
+    [Algebra L E] [IsScalarTower K K₁ E] [IsScalarTower K L E] [FiniteDimensional K K₁]
+    [IsGalois K K₁] {s : Set K₁} (hgen : IntermediateField.adjoin L (algebraMap K₁ E '' s) = ⊤) :
+    Module.finrank L E ∣ Module.finrank K K₁ := by
+  have := finiteDimensional_of_adjoin_image_eq_top K hgen
+  -- `E` is the compositum of the images of `L` and `K₁`.
+  have hsup : (IsScalarTower.toAlgHom K L E).fieldRange ⊔
+      (IsScalarTower.toAlgHom K K₁ E).fieldRange = ⊤ := by
+    rw [← AlgHom.adjoin_range_eq_top_iff_fieldRange_sup_fieldRange_eq_top,
+      IsScalarTower.coe_toAlgHom', ← top_le_iff, ← hgen]
+    exact adjoin.mono L _ _ (Set.image_subset_range _ _)
+  have : IsGalois L E := .tower_top_of_fieldRange_sup_fieldRange_eq_top hsup
+  rw [← IsGalois.card_aut_eq_finrank, ← IsGalois.card_aut_eq_finrank]
+  exact Subgroup.card_dvd_of_injective _
+    (restrictRestrictAlgEquivMapHom_injective_of_sup_eq_top hsup)
+
+/-- The case of a purely inseparable extension `K₁ / K`: then `E / L` is purely inseparable, and
+both degrees are powers of the exponential characteristic. -/
+private theorem finrank_dvd_of_adjoin_image_eq_top_of_isPurelyInseparable {K K₁ L E : Type*}
+    [Field K] [Field K₁] [Field L] [Field E] [Algebra K K₁] [Algebra K L] [Algebra K E]
+    [Algebra K₁ E] [Algebra L E] [IsScalarTower K K₁ E] [IsScalarTower K L E]
+    [FiniteDimensional K K₁] [IsPurelyInseparable K K₁] {s : Set K₁}
+    (hgen : IntermediateField.adjoin L (algebraMap K₁ E '' s) = ⊤) :
+    Module.finrank L E ∣ Module.finrank K K₁ := by
+  have := finiteDimensional_of_adjoin_image_eq_top K hgen
+  obtain ⟨q, _⟩ := ExpChar.exists K
+  have := expChar_of_injective_algebraMap (algebraMap K L).injective q
+  have := isPurelyInseparable_of_adjoin_image_eq_top K hgen
+  obtain ⟨m, hm⟩ := IsPurelyInseparable.finrank_eq_pow L E q
+  obtain ⟨k, hk⟩ := IsPurelyInseparable.finrank_eq_pow K K₁ q
+  have hle := finrank_le_of_adjoin_image_eq_top (K := K) hgen
+  rw [hm, hk] at hle ⊢
+  obtain rfl | hq := (expChar_is_prime_or_one K q).symm
+  · simp
+  · exact pow_dvd_pow q ((Nat.pow_le_pow_iff_right hq.one_lt).1 hle)
+
+/-- **Degrees of normal extensions divide under base change.** If `K₁ / K` is normal and `E` is
+generated over `L` by the image of a set `s ⊆ K₁`, then `[E : L]` divides `[K₁ : K]`. If `K₁ / K` is
+infinite this holds because `Module.finrank K K₁ = 0`. For `K₁ / K` not normal it fails: if `K₁` and
+`L` are the subfields of `ℂ` generated over `ℚ` by two different cube roots of `2`, then
+`[E : L] = 2` and `[K₁ : K] = 3`. -/
+theorem finrank_dvd_of_adjoin_image_eq_top {K K₁ L E : Type*} [Field K] [Field K₁] [Field L]
+    [Field E] [Algebra K K₁] [Algebra K L] [Algebra K E] [Algebra K₁ E] [Algebra L E]
+    [IsScalarTower K K₁ E] [IsScalarTower K L E] [Normal K K₁] {s : Set K₁}
+    (hgen : IntermediateField.adjoin L (algebraMap K₁ E '' s) = ⊤) :
+    Module.finrank L E ∣ Module.finrank K K₁ := by
+  by_cases hfin : FiniteDimensional K K₁
+  swap
+  · exact Module.finrank_of_not_finite hfin ▸ dvd_zero _
+  -- `K₁` is Galois over a purely inseparable extension `P` of `K`; let `L'` be generated by `P`.
+  let P := fixedField (⊤ : Subgroup Gal(K₁/K))
+  have : IsPurelyInseparable K P := isPurelyInseparable_fixedField_top K K₁
+  let L' := adjoin L (Set.range (algebraMap P E))
+  have := finiteDimensional_of_adjoin_image_eq_top K hgen
+  let : Algebra P L' := ((algebraMap P E).codRestrict L' fun x ↦
+    subset_adjoin L _ ⟨x, rfl⟩).toAlgebra
+  have : IsScalarTower P L' E := .of_algebraMap_eq fun _ ↦ rfl
+  have : IsScalarTower K P L' := .of_algebraMap_eq fun x ↦
+    Subtype.ext (IsScalarTower.algebraMap_apply K P E x)
+  have h₁ : Module.finrank L L' ∣ Module.finrank K P := by
+    -- The image of `P` in `L'` consists of the elements that lie in the image of `P` in `E`.
+    have hP : algebraMap P L' '' Set.univ = Subtype.val ⁻¹' Set.range (algebraMap P E) := by
+      ext y
+      simp [Subtype.ext_iff, ← IntermediateField.algebraMap_apply,
+        ← IsScalarTower.algebraMap_apply P L' E]
+    refine finrank_dvd_of_adjoin_image_eq_top_of_isPurelyInseparable (s := Set.univ) ?_
+    rw [hP, adjoin_preimage_val_eq_top]
+  have h₂ : Module.finrank L' E ∣ Module.finrank P K₁ := by
+    have : IsGalois P K₁ := IsGalois.of_fixed_field K₁ (⊤ : Subgroup Gal(K₁/K))
+    refine finrank_dvd_of_adjoin_image_eq_top_of_isGalois (s := s)
+      (restrictScalars_injective L ?_)
+    rw [restrictScalars_top, ← top_le_iff, ← hgen]
+    exact adjoin_le_iff.2 (subset_adjoin L' _)
+  rw [← Module.finrank_mul_finrank L L' E, ← Module.finrank_mul_finrank K P K₁]
+  exact mul_dvd_mul h₁ h₂
 
 /-- If `φ : K₁ ⊗[K] L →ₐ[K₁] E` is a surjective `K₁`-algebra homomorphism sending `1 ⊗ l` to
 `algebraMap L E l`, and `s` generates `K₁` over `K`, then the image of `s` generates `E` over
@@ -216,6 +346,41 @@ theorem isScalarTower_adjoinBaseChange (α : Ω) :
   letI := (adjoinBaseChange K L α).toAlgebra
   .of_algebraMap_eq fun _ ↦ by
     simp [RingHom.algebraMap_toAlgebra]
+
+section AlgebraMap
+
+variable {M : Type*} (Ω) [Field M] [Algebra K M] [Algebra M Ω] [IsScalarTower K M Ω]
+
+/-- For `α` in a field `M` between `K` and `Ω`, the homomorphism `K(α) → L(α)` from the subfield
+`K(α)` of `M` to the subfield `L(α)` of `Ω` that is the restriction of `M → Ω`. -/
+noncomputable def adjoinAlgebraMapBaseChange (α : M) : K⟮α⟯ →ₐ[K] L⟮algebraMap M Ω α⟯ :=
+  (adjoinBaseChange K L (algebraMap M Ω α)).comp
+    (adjoinSimpleAlgebraMapEquiv K Ω α : K⟮α⟯ →ₐ[K] K⟮algebraMap M Ω α⟯)
+
+/-- The homomorphism `adjoinAlgebraMapBaseChange K L Ω α` acts on elements by `algebraMap M Ω`. -/
+@[simp]
+theorem coe_adjoinAlgebraMapBaseChange (α : M) (x : K⟮α⟯) :
+    (adjoinAlgebraMapBaseChange K L Ω α x : Ω) = algebraMap M Ω x := by
+  simp [adjoinAlgebraMapBaseChange]
+
+/-- The homomorphism `adjoinAlgebraMapBaseChange K L Ω α` sends the distinguished generator to the
+distinguished generator. -/
+@[simp]
+theorem adjoinAlgebraMapBaseChange_gen (α : M) :
+    adjoinAlgebraMapBaseChange K L Ω α (AdjoinSimple.gen K α) =
+      AdjoinSimple.gen L (algebraMap M Ω α) :=
+  Subtype.ext (by simp)
+
+/-- The `K(α)`-algebra structure on `L(α)` induced by `adjoinAlgebraMapBaseChange` is compatible
+with the maps to `Ω`. -/
+theorem isScalarTower_adjoinAlgebraMapBaseChange (α : M) :
+    letI := (adjoinAlgebraMapBaseChange K L Ω α).toAlgebra
+    IsScalarTower K⟮α⟯ L⟮algebraMap M Ω α⟯ Ω :=
+  letI := (adjoinAlgebraMapBaseChange K L Ω α).toAlgebra
+  .of_algebraMap_eq fun x ↦ by
+    simp [RingHom.algebraMap_toAlgebra, IsScalarTower.algebraMap_apply K⟮α⟯ M Ω]
+
+end AlgebraMap
 
 /-- Multiplication into the compositum, with its `K(α)`-algebra structure induced by the
 canonical inclusion. -/

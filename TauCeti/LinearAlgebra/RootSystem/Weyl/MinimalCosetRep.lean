@@ -7,12 +7,12 @@ module
 
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.ParabolicQuotient
 
+import TauCeti.LinearAlgebra.RootSystem.CoweightLattice.Automorphism
 import TauCeti.LinearAlgebra.RootSystem.Indivisible
 import TauCeti.LinearAlgebra.RootSystem.Inversions.DominantChamber
 import TauCeti.LinearAlgebra.RootSystem.Inversions.Flip
-import TauCeti.LinearAlgebra.RootSystem.Weyl.DotAction
+import TauCeti.LinearAlgebra.RootSystem.Inversions.Functional
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Face
-import TauCeti.LinearAlgebra.RootSystem.Weyl.Orbit.DominantRepresentative
 
 /-!
 # Root signs at the orbit weights of a dominant weight
@@ -43,7 +43,9 @@ inversions of a unique Weyl-group element `w`
 (`TauCeti.existsUnique_inversions_eq_setOf_isPos_and_coroot'_neg`), and `w x` is dominant. This
 `w` is the shortest element carrying `x` into the dominant chamber. The same holds for a coweight
 and the roots pairing negatively with it
-(`TauCeti.existsUnique_inversions_eq_setOf_isPos_and_root'_neg`).
+(`TauCeti.existsUnique_inversions_eq_setOf_isPos_and_root'_neg`). Both are cases of the statement
+for functionals with values in an ordered group
+(`RootPairing.existsUnique_inversions_eq_setOf_isPos_and_map_root_neg`).
 
 In the Morse theory of a height function `f_X = ⟨·, X⟩` on a coadjoint orbit, the critical point
 at `w λ` has index twice the number of positive roots `β` with `⟨X, β^∨⟩ ⟨w λ, β^∨⟩ > 0`. For `X`
@@ -213,33 +215,43 @@ section ToDominant
 
 omit [P.IsReduced]
 
+omit [Finite ι] [P.IsCrystallographic] in
+/-- **The inversions of `w` are the positive roots pairing negatively with the coweight `x`**
+exactly when `w x` is dominant and no inversion of `w` is orthogonal to `x`. -/
+theorem inversions_eq_setOf_isPos_and_root'_neg_iff {w : P.weylGroup} {x : N} :
+    inversions P b w = {i | b.IsPos i ∧ P.root' i x < 0} ↔
+      (w : P.Aut).coweightEquiv.symm x ∈ dominantChamber P.flip b.flip ∧
+        ∀ i ∈ inversions P b w, P.root' i x ≠ 0 := by
+  have h (i : ι) : P.toLinearMap.flip x (w⁻¹ • P.root i) =
+      P.root' i ((w : P.Aut).coweightEquiv.symm x) := by
+    obtain ⟨j, rfl⟩ := (P.weylGroupToPerm w).surjective i
+    rw [← weylGroup_apply_root, inv_smul_smul, weylGroupToPerm_apply,
+      Equiv.root'_coweightEquiv_symm_apply, _root_.Equiv.symm_apply_apply, LinearMap.flip_apply]
+  refine (inversions_eq_setOf_isPos_and_map_root_neg_iff
+    (f := (P.toLinearMap.flip x).toAddMonoidHom)).trans (and_congr_left' ?_)
+  simp only [mem_dominantChamber_flip_iff, LinearMap.toAddMonoidHom_coe, h]
+
+variable (P b) in
+/-- **For every coweight `x` there is a unique Weyl-group element whose inversions are the positive
+roots pairing negatively with `x`.** It carries `x` into the dominant chamber, by
+`TauCeti.inversions_eq_setOf_isPos_and_root'_neg_iff`. -/
+theorem existsUnique_inversions_eq_setOf_isPos_and_root'_neg (x : N) :
+    ∃! w : P.weylGroup, inversions P b w = {i | b.IsPos i ∧ P.root' i x < 0} :=
+  existsUnique_inversions_eq_setOf_isPos_and_map_root_neg b (P.toLinearMap.flip x).toAddMonoidHom
+
 /-- **The inversions of `w` are the positive roots pairing negatively with the weight `x`** exactly
 when `w x` is dominant and no inversion of `w` is orthogonal to `x`. -/
 theorem inversions_eq_setOf_isPos_and_coroot'_neg_iff {w : P.weylGroup} {x : M} :
     inversions P b w = {i | b.IsPos i ∧ P.coroot' i x < 0} ↔
       w • x ∈ dominantChamber P b ∧ ∀ i ∈ inversions P b w, P.coroot' i x ≠ 0 := by
-  let := P.indexNeg
-  refine ⟨fun h ↦ ⟨(mem_dominantChamber P b _).mpr fun i hi ↦ ?_, fun i hi ↦ (h.le hi).2.ne⟩,
-    fun ⟨hdom, hne⟩ ↦ ?_⟩
-  · -- Write the simple root as `w αⱼ`. If `αⱼ` is negative, then `-αⱼ` is an inversion of `w`.
-    obtain ⟨j, rfl⟩ := (P.weylGroupToPerm w).surjective i
-    have hpos := b.isPos_of_mem_support hi
-    rw [coroot'_weylGroupToPerm_smul]
-    by_contra! hj
-    by_cases hj' : b.IsPos j
-    · exact ((mem_inversions P b w j).mp (h.ge ⟨hj', hj⟩)).2 hpos
-    · have hmem : -j ∈ inversions P b w := by
-        rw [mem_inversions, P.weylGroupToPerm_neg, Base.IsPos.neg_iff_not, Base.IsPos.neg_iff_not,
-          not_not]
-        exact ⟨hj', hpos⟩
-      have hneg := (h.le hmem).2
-      rw [P.indexNeg_neg, coroot'_reflectionPerm_self, LinearMap.neg_apply] at hneg
-      linarith
-  · have := b.isReduced
-    have hmin := (isMinimalCosetRep_iff_forall_mem_inversions_inv_coroot'_smul_ne_zero hdom
-      (w := w⁻¹)).mpr (by simpa only [inv_inv, inv_smul_smul] using hne)
-    simpa only [inv_inv, inv_smul_smul] using
-      (setOf_isPos_and_coroot'_smul_neg_eq_inversions_inv hdom hmin).symm
+  have := b.isReduced
+  have := b.flip.isReduced
+  have h : (P.weylGroupFlipEquiv w : P.flip.Aut).coweightEquiv.symm x = w • x := by
+    rw [coe_weylGroupFlipEquiv_apply, Equiv.coweightEquiv_autFlip, LinearEquiv.symm_symm,
+      Subgroup.smul_def, ← Equiv.weightHom_apply_eq_smul, Equiv.weightHom_apply]
+  simpa only [inversions_weylGroupFlipEquiv, Base.isPos_flip_iff, flip_root', h,
+    RootPairing.flip_flip, Base.flip_flip] using
+    inversions_eq_setOf_isPos_and_root'_neg_iff (b := b.flip) (w := P.weylGroupFlipEquiv w) (x := x)
 
 variable (P b) in
 /-- **For every weight `x` there is a unique Weyl-group element whose inversions are the positive
@@ -248,41 +260,10 @@ roots pairing negatively with `x`.** It carries `x` into the dominant chamber, b
 theorem existsUnique_inversions_eq_setOf_isPos_and_coroot'_neg (x : M) :
     ∃! w : P.weylGroup, inversions P b w = {i | b.IsPos i ∧ P.coroot' i x < 0} := by
   have := b.isReduced
-  obtain ⟨u, hu⟩ := P.dominantRepresentative_mem_orbit b x
-  have hdom := P.dominantRepresentative_mem_dominantChamber b x
-  rw [← hu] at hdom
-  -- The minimal representative `v` with `v (u x) = x` has the required inverse.
-  obtain ⟨v, ⟨hv, hvx⟩, -⟩ := existsUnique_isMinimalCosetRep_smul_eq hdom u⁻¹
-  have hinv := setOf_isPos_and_coroot'_smul_neg_eq_inversions_inv hdom hv
-  simp only [hvx, inv_smul_smul] at hinv
-  refine ⟨v⁻¹, hinv.symm, fun w hw ↦ inversionsFinset_injective P b (Finset.ext fun i ↦ ?_)⟩
-  rw [mem_inversionsFinset, mem_inversionsFinset, ← hinv]
-  exact Set.ext_iff.mp hw i
-
-/-- **The inversions of `w` are the positive roots pairing negatively with the coweight `x`**
-exactly when `w x` is dominant and no inversion of `w` is orthogonal to `x`. -/
-theorem inversions_eq_setOf_isPos_and_root'_neg_iff {w : P.weylGroup} {x : N} :
-    inversions P b w = {i | b.IsPos i ∧ P.root' i x < 0} ↔
-      (w : P.Aut).coweightEquiv.symm x ∈ dominantChamber P.flip b.flip ∧
-        ∀ i ∈ inversions P b w, P.root' i x ≠ 0 := by
-  have := b.isReduced
   have := b.flip.isReduced
-  simpa only [inversions_weylGroupFlipEquiv, Base.isPos_flip_iff, weylGroupFlipEquiv_smul,
-    ← P.flip.flip_root', RootPairing.flip_flip] using
-    inversions_eq_setOf_isPos_and_coroot'_neg_iff (b := b.flip) (w := P.weylGroupFlipEquiv w)
-      (x := x)
-
-variable (P b) in
-/-- **For every coweight `x` there is a unique Weyl-group element whose inversions are the positive
-roots pairing negatively with `x`.** It carries `x` into the dominant chamber, by
-`TauCeti.inversions_eq_setOf_isPos_and_root'_neg_iff`. -/
-theorem existsUnique_inversions_eq_setOf_isPos_and_root'_neg (x : N) :
-    ∃! w : P.weylGroup, inversions P b w = {i | b.IsPos i ∧ P.root' i x < 0} := by
-  have := b.isReduced
-  have := b.flip.isReduced
-  simpa only [P.weylGroupFlipEquiv.bijective.existsUnique_iff, inversions_weylGroupFlipEquiv,
-    Base.isPos_flip_iff, ← P.flip.flip_root', RootPairing.flip_flip] using
-    existsUnique_inversions_eq_setOf_isPos_and_coroot'_neg P.flip b.flip x
+  have h := existsUnique_inversions_eq_setOf_isPos_and_root'_neg P.flip b.flip x
+  rw [P.weylGroupFlipEquiv.bijective.existsUnique_iff] at h
+  simpa only [inversions_weylGroupFlipEquiv, Base.isPos_flip_iff, flip_root'] using h
 
 end ToDominant
 

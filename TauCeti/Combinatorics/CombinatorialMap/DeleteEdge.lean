@@ -281,9 +281,8 @@ private theorem coe_deleteEdge_facePerm_apply [Finite D] (d : ({r, M.α r}ᶜ : 
     · exact openFacePerm_self.symm
     · exact openFacePerm_α.symm
   · rw [openFacePerm_of_mem d.property, facePerm_apply]
-  · obtain ⟨n, hn, h⟩ := mem_periodicPts.1 (M.σ.injective.mem_periodicPts (M.α d))
-    exact positiveReturnTime_ne_top_iff.2
-      ⟨n, hn, h.eq.symm ▸ M.mapsTo_α_compl_pair r d.property⟩
+  · exact positiveReturnTime_ne_top_of_mem_periodicPts (M.σ.injective.mem_periodicPts (M.α d))
+      (M.mapsTo_α_compl_pair r d.property)
 
 private theorem sameCycle_facePerm_deleteEdge_iff [Finite D] {d d' : ({r, M.α r}ᶜ : Set D)} :
     (M.deleteEdge r).facePerm.SameCycle d d' ↔ (openFacePerm M r).SameCycle d d' :=
@@ -648,7 +647,7 @@ private theorem σ_ne_of_faceOf_ne
 omit [Finite D] in
 /-- If a remaining dart starts at the vertex of `r`, then the rotation does not exchange `r` and
 `α r`. -/
-private theorem not_σ_exchange
+theorem not_σ_eq_α_and_σ_α_eq
     (hv : ∃ d : ({r, M.α r}ᶜ : Set D), M.vertexOf d = M.vertexOf r) :
     ¬ (M.σ r = M.α r ∧ M.σ (M.α r) = r) := by
   rintro ⟨h, h'⟩
@@ -666,7 +665,7 @@ remaining dart also starts at the vertex of `α r`. -/
 theorem exists_vertexOf_eq_α_of_faceOf_ne (hr : M.faceOf r ≠ M.faceOf (M.α r))
     (hv : ∃ d : ({r, M.α r}ᶜ : Set D), M.vertexOf d = M.vertexOf r) :
     ∃ d : ({r, M.α r}ᶜ : Set D), M.vertexOf d = M.vertexOf (M.α r) := by
-  obtain ⟨d, hd, h⟩ := Perm.exists_mem_compl_pair_sameCycle (not_σ_exchange hv)
+  obtain ⟨d, hd, h⟩ := Perm.exists_mem_compl_pair_sameCycle (not_σ_eq_α_and_σ_α_eq hv)
     fun _ ↦ (σ_ne_of_faceOf_ne hr).2
   exact ⟨⟨d, hd⟩, M.vertexOf_eq_vertexOf_iff.2 h⟩
 
@@ -713,7 +712,7 @@ theorem faceCount_deleteEdge_add_one (hr : M.faceOf r ≠ M.faceOf (M.α r))
     (hv : ∃ d : ({r, M.α r}ᶜ : Set D), M.vertexOf d = M.vertexOf r) :
     (M.deleteEdge r).faceCount + 1 = M.faceCount := by
   classical
-  have h := faceCount_deleteEdge_add_eq_orbitCount (not_σ_exchange hv)
+  have h := faceCount_deleteEdge_add_eq_orbitCount (not_σ_eq_α_and_σ_α_eq hv)
   rw [ite_eq_right (σ_ne_of_faceOf_ne hr).1, ite_eq_right (σ_ne_of_faceOf_ne hr).2, add_zero,
     add_zero] at h
   rw [h, openFacePerm, orbitCount_swap_mul_add_one_of_not_sameCycle (not_sameCycle_facePerm hr),

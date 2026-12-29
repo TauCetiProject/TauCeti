@@ -7,11 +7,16 @@ module
 
 public import Mathlib.Probability.Process.Indistinguishable
 public import Mathlib.Probability.Process.Predictable
+public import Mathlib.Probability.Process.Stopping
 public import Mathlib.Topology.Order.Cadlag
+public import TauCeti.Topology.Order.Announces
 import Mathlib.Topology.Order.AtTopBotIxx
 import TauCeti.Probability.Process.Predictable.Basic
+import TauCeti.Probability.Process.Progressive
+import TauCeti.Topology.Order.Cadlag.Jumps
+import TauCeti.Probability.Process.StoppedValue
 import TauCeti.Topology.Order.LeftRightLim
-import TauCeti.Topology.Order.LeftStep
+import TauCeti.Topology.Order.LeftStep.Basic
 
 /-!
 # The left-limit process
@@ -31,6 +36,10 @@ The left-limit process of a strongly adapted process whose paths have left limit
 for every second-countable time index. In particular this holds for càdlàg processes, and for every
 adapted process in discrete time.
 
+The jump of `X` at `t` is `X t - X₋ t`, which is `0` at the least time. The jumps of a strongly
+adapted càdlàg process form a strongly progressive process, and up to any time each path has only
+finitely many jumps of norm larger than a given `c > 0`.
+
 ## Main definitions
 
 * `MeasureTheory.leftLimProcess X`: the left-limit process `X₋`.
@@ -40,12 +49,19 @@ adapted process in discrete time.
 * `MeasureTheory.tendsto_coe_Iio_leftLimProcess`, `MeasureTheory.leftLimProcess_eq_of_tendsto`:
   `X₋ t` is the limit of `X s` along the times `s < t`.
 * `MeasureTheory.leftLimProcess_eq_pred`: `X₋ t = X (Order.pred t)` in discrete time, and in
-  particular `X₋ n = X (n - 1)` on `ℕ` (`MeasureTheory.leftLimProcess_nat`).
+  particular `X₋ n = X (n - 1)` on `ℕ` (`MeasureTheory.leftLimProcess_nat`). In densely ordered
+  time, `X₋` is given by `Function.leftLim` (`MeasureTheory.leftLimProcess_eq_leftLim`).
 * `MeasureTheory.leftLimProcess_mem_of_isClosed`: if `t` is not the least time and the path has a
   left limit at `t`, then `X₋ t` belongs to every closed set which contains the path strictly before
   `t`.
+* `MeasureTheory.tendsto_stoppedValue_leftLimProcess`: along times which announce `τ`, the values of
+  a path converge to the value of `X₋` at `τ`.
 * `MeasureTheory.StronglyAdapted.isStronglyPredictable_leftLimProcess`: the left-limit process of a
   strongly adapted process whose paths have left limits is predictable.
+* `MeasureTheory.StronglyAdapted.isStronglyProgressive_jump`: the jumps of a strongly adapted càdlàg
+  process form a strongly progressive process.
+* `IsCadlag.finite_setOf_lt_norm_jump`: up to any time, a càdlàg path has only finitely many jumps
+  of norm larger than `c > 0`.
 
 ## References
 
@@ -94,6 +110,12 @@ the path in the sense of Mathlib. -/
 theorem leftLimProcess_of_not_covBy (h : ∀ s, ¬ s ⋖ t) (X : ι → Ω → E) (ω : Ω) :
     leftLimProcess X t ω = Function.leftLim (X · ω) t :=
   dite_eq_right (not_exists.2 h)
+
+/-- In densely ordered time, the left-limit process is the strict left limit of the paths in the
+sense of Mathlib. -/
+theorem leftLimProcess_eq_leftLim [DenselyOrdered ι] (X : ι → Ω → E) :
+    leftLimProcess X = fun t ω ↦ Function.leftLim (X · ω) t :=
+  funext₂ fun _ ω ↦ leftLimProcess_of_not_covBy (fun _ ↦ not_covBy_of_denselyOrdered) X ω
 
 /-- At the least time, the left-limit process is the process itself. -/
 theorem leftLimProcess_of_isMin (ht : IsMin t) (X : ι → Ω → E) : leftLimProcess X t = X t := by
@@ -163,6 +185,29 @@ theorem tendsto_coe_Iio_leftLimProcess (hX : ∃ l, Tendsto (X · ω) (𝓝[<] t
     exact hs.tendsto_coe_Iio_atTop (X · ω)
   · rw [leftLimProcess_of_not_covBy (not_exists.1 hcov)]
     exact (tendsto_comp_coe_Iio_atTop (not_exists.1 hcov)).2 (tendsto_leftLim_of_tendsto hX)
+
+/-- Let `ω` be a sample point at which the times `σ n` announce `τ`. If `τ ω = t` is finite and the
+path of `X` has a left limit at `t`, then the values of the path at the times `σ n` converge to the
+value of the left-limit process at `τ`. -/
+theorem tendsto_stoppedValue_leftLimProcess [OrderBot ι] {σ : ℕ → Ω → WithTop ι}
+    {τ : Ω → WithTop ι} (h : TauCeti.Announces (σ · ω) (τ ω)) (ht : τ ω = t)
+    (hX : ∃ l, Tendsto (X · ω) (𝓝[<] t) (𝓝 l)) :
+    Tendsto (fun n ↦ stoppedValue X (σ n) ω) atTop (𝓝 (stoppedValue (leftLimProcess X) τ ω)) := by
+  rw [stoppedValue_of_eq ht]
+  rw [ht] at h
+  rcases eq_bot_or_bot_lt t with rfl | h0
+  · have hσ (n : ℕ) : σ n ω = (⊥ : ι) := le_bot_iff.1 (h.le n)
+    simp only [stoppedValue_of_eq (hσ _), leftLimProcess_bot]
+    exact tendsto_const_nhds
+  · have hlt := h.lt (WithTop.coe_lt_coe.2 h0)
+    choose u hu using fun n ↦ WithTop.ne_top_iff_exists.1 (hlt n).ne_top
+    have hut (n : ℕ) : u n < t := WithTop.coe_lt_coe.1 (hu n ▸ hlt n)
+    have hlim : Tendsto (fun n ↦ (⟨u n, hut n⟩ : Iio t)) atTop atTop := by
+      refine tendsto_atTop.2 fun x ↦ ?_
+      filter_upwards [h.eventually_le (WithTop.coe_lt_coe.2 x.property)] with n hn
+      exact Subtype.coe_le_coe.1 (WithTop.coe_le_coe.1 (hu n ▸ hn))
+    simp only [stoppedValue_of_eq (hu _).symm]
+    exact (tendsto_coe_Iio_leftLimProcess hX).comp hlim
 
 /-- If a path converges to `l` along the times strictly before `t`, and there are such times, then
 the left-limit process at `t` is `l`. -/
@@ -298,5 +343,29 @@ theorem StronglyAdapted.isStronglyPredictable_leftLimProcess_of_isCadlag
   hX.isStronglyPredictable_leftLimProcess fun ω ↦ (hc ω).tendsto_nhdsLT
 
 end Predictable
+
+section Jump
+
+/-- Up to any time, a càdlàg path has only finitely many jumps `X s - X₋ s` of norm larger than
+`c > 0`. The jump at a time with an immediate predecessor is measured from the value there. -/
+theorem _root_.IsCadlag.finite_setOf_lt_norm_jump {ι Ω E : Type*}
+    [ConditionallyCompleteLinearOrderBot ι] [TopologicalSpace ι] [OrderTopology ι]
+    [SeminormedAddCommGroup E] {X : ι → Ω → E} {ω : Ω} (hX : IsCadlag (X · ω)) {c : ℝ} (hc : 0 < c)
+    (t : ι) : ({s | c < ‖X s ω - leftLimProcess X s ω‖} ∩ Iic t).Finite := by
+  simpa only [dist_eq_norm_sub'] using hX.finite_setOf_dist_gt_of_tendsto_coe_Iio
+    (fun s ↦ tendsto_coe_Iio_leftLimProcess (hX.tendsto_nhdsLT s)) hc t
+
+/-- The jumps `X t - X₋ t` of a strongly adapted càdlàg process form a strongly progressive
+process. -/
+theorem StronglyAdapted.isStronglyProgressive_jump [OrderBot ι] [TopologicalSpace ι]
+    [OrderTopology ι] [SecondCountableTopology ι] [MeasurableSpace ι] [OpensMeasurableSpace ι]
+    {mΩ : MeasurableSpace Ω} {𝓕 : Filtration ι mΩ} [TopologicalSpace E]
+    [TopologicalSpace.PseudoMetrizableSpace E] [AddGroup E] [ContinuousSub E] {X : ι → Ω → E}
+    (hX : StronglyAdapted 𝓕 X) (hXc : ∀ ω, IsCadlag (X · ω)) :
+    IsStronglyProgressive 𝓕 fun t ω ↦ X t ω - leftLimProcess X t ω :=
+  (hX.isStronglyProgressive_of_isRightContinuous fun ω ↦ (hXc ω).isRightContinuous).sub
+    (hX.isStronglyPredictable_leftLimProcess_of_isCadlag hXc).isStronglyProgressive
+
+end Jump
 
 end MeasureTheory

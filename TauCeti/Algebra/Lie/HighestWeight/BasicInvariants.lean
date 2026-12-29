@@ -170,11 +170,9 @@ theorem exists_bijective_aeval_lieInvariants_dual_of_lieInvariants {κ : Type*}
         homogeneousSubmodule K (Dual K L) (d k)) ∧
         Function.Bijective (MvPolynomial.aeval (R := K) g) := by
   -- The Killing identification `S(L) ≃ S(L*)` carries `S(L)^L` onto `S(L*)^L`, preserving degrees.
-  let e := ((killingSymmetricEquiv K L).subalgebraMap (lieInvariants K L L)).trans
-    (Subalgebra.equivOfEq _ _ (map_killingSymmetricEquiv_lieInvariants K L))
-  refine ⟨e ∘ f, fun k ↦ ?_, (MvPolynomial.bijective_aeval_algEquiv_comp_iff e).mpr hbij⟩
-  simp only [e, Function.comp_apply, AlgEquiv.trans_apply, Subalgebra.equivOfEq_apply,
-    AlgEquiv.subalgebraMap_apply_coe, killingSymmetricEquiv_apply]
+  refine ⟨killingLieInvariantsEquiv K L ∘ f, fun k ↦ ?_,
+    (MvPolynomial.bijective_aeval_algEquiv_comp_iff _).mpr hbij⟩
+  rw [Function.comp_apply, coe_killingLieInvariantsEquiv_apply, killingSymmetricEquiv_apply]
   exact map_mem_homogeneousSubmodule _ (hf k)
 
 /-- **Chevalley's theorem for the invariant polynomial functions on `L`, with the sum of the

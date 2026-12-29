@@ -54,6 +54,8 @@ function at negative integers: applied to the Bernoulli kernel `t / (e^t - 1)` i
 * `TauCeti.IsSmoothExpDecay.normalizedMellinContinuation_neg_nat`: `L_f(-n) = (-1)ⁿ f⁽ⁿ⁾(0)`.
 * `TauCeti.IsSmoothExpDecay.eq_normalizedMellinContinuation`: uniqueness among entire functions
   agreeing with `M(f, s) / Γ(s)` on `0 < Re s`.
+* `TauCeti.IsSmoothExpDecay.of_eventuallyEq_zero`: the hypotheses for a function smooth on `[0, ∞)`
+  and vanishing near `+∞`, such as a test function.
 * `TauCeti.isSmoothExpDecay_ofReal`, `TauCeti.isSmoothExpDecay_ofReal_of_contDiff`: the
   hypotheses for a real function viewed as a complex one.
 * `TauCeti.exists_normalizedMellinContinuation`: the existence statement, with the decay given by
@@ -147,6 +149,18 @@ theorem of_bound (hsmooth : ContDiffOn ℝ ∞ f (Ici 0))
     obtain ⟨C, c, hc, h⟩ := hdecay n
     refine ⟨c, hc, IsBigO.of_bound C <| h.mono fun t ht ↦ ?_⟩
     rwa [Real.norm_of_nonneg (Real.exp_pos _).le]
+
+/-- A function that is smooth on `[0, ∞)` and vanishes near `+∞` satisfies `IsSmoothExpDecay`. In
+particular this holds for a smooth compactly supported function on `ℝ`, by
+`HasCompactSupport.eventuallyEq_zero_atTop`. -/
+theorem of_eventuallyEq_zero (hsmooth : ContDiffOn ℝ ∞ f (Ici 0)) (h : f =ᶠ[atTop] 0) :
+    IsSmoothExpDecay f where
+  contDiffOn := hsmooth
+  isBigO_exp n := by
+    obtain ⟨M, hM⟩ := eventually_atTop.1 h
+    refine ⟨1, one_pos, (isBigO_zero _ _).congr' ?_ EventuallyEq.rfl⟩
+    filter_upwards [eventually_gt_atTop M] with t ht
+    exact (iteratedDerivWithin_eq_zero_of_lt (fun w hw ↦ hM w hw.le) n (Ici 0) ht).symm
 
 /-- Sums preserve smoothness with exponentially decaying derivatives. -/
 theorem add (hf : IsSmoothExpDecay f) (hg : IsSmoothExpDecay g) : IsSmoothExpDecay (f + g) where

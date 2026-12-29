@@ -123,8 +123,7 @@ theorem relNorm_mk (L : Type*) [AddCommGroup L] [Module R L] [Module S L] [IsSca
     [Module.Invertible S L] [Module.Finite R L] [Module.Projective R L] :
     relNorm R (Pic.mk S L) =
       Pic.mk R (projectiveDeterminant R L) * (Pic.mk R (projectiveDeterminant R S))⁻¹ := by
-  have hL : finrank S L = 1 := by
-    simpa using Module.Invertible.rankAtStalk_eq_one (R := S) (M := L) ⊥
+  have hL : finrank S L = 1 := Module.Invertible.finrank_eq_one_of_isDomain
   rw [mk_projectiveDeterminant_restrictScalars R (S := S) L, hL, pow_one, mul_inv_cancel_right,
     mk_projectiveDeterminant_of_invertible]
 

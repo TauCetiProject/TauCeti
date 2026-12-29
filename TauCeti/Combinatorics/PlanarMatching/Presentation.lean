@@ -42,6 +42,8 @@ functors out of `TLDiagCat`.
 
 ## Main results
 
+* `TauCeti.TLDiagCat.mk_succ_eq_comp_scalarRightHom`: adding a closed circle to a diagram composes
+  it with the scalar action of the closed circle on its target.
 * `TauCeti.TLDiagCat.circlesCommuteAt`: in `TLDiagCat`, every endomorphism of the empty boundary
   acts in the same way on the left and on the right of every object.
 * `TauCeti.TLDiagCat.circlesCommuteAt_of_sendsSelfDuality`: a strong monoidal functor out of
@@ -78,6 +80,29 @@ private theorem circlesCommuteAt_circle (X : TLDiagCat) : CirclesCommuteAt circl
   ext : 1
   · simp [TLDiagram.matching_tensor]
   · simp
+
+/-- The scalar action of the closed circle on `X` is the diagram with straight strands and one
+circle. -/
+private theorem scalarRightHom_circle (X : TLDiagCat) :
+    (scalarRightHom X (End.of circle)).asHom = Hom.mk ⟨PlanarMatching.nested X.as, 1⟩ := by
+  rw [scalarRightHom_apply_asHom]
+  ext : 1
+  simp only [rightUnitor_hom, rightUnitor_inv, diagram_comp, diagram_eqToHom, diagram_whiskerLeft,
+    diagram_circle]
+  ext : 1
+  · simp [TLDiagram.matching_tensor]
+  · simp
+
+/-- A diagram with one more closed circle is the diagram followed by the scalar action of the
+closed circle on its target. -/
+theorem mk_succ_eq_comp_scalarRightHom {n m : ℕ} (x : PlanarMatching (n + m)) (c : ℕ) :
+    (Hom.mk ⟨x, c + 1⟩ : of n ⟶ of m) =
+      Hom.mk ⟨x, c⟩ ≫ (scalarRightHom (of m) (End.of circle)).asHom := by
+  rw [scalarRightHom_circle]
+  ext : 1
+  refine TLDiagram.ext ?_ ?_
+  · simp [PlanarMatching.glueMiddle_append_nested]
+  · simp [PlanarMatching.glueMiddleCircles_append_nested]
 
 /-- **Closed circles are central in the Temperley–Lieb diagram category**: every endomorphism of
 the empty boundary acts in the same way on the left and on the right of every object. -/
