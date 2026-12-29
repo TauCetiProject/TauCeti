@@ -7,7 +7,7 @@ module
 
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 public import TauCeti.RingTheory.MvPolynomial.Rescale
-import Mathlib.Data.Finsupp.Fintype
+import Mathlib.Algebra.MvPolynomial.Coeff
 
 /-!
 # Cyclic invariants of the plane with opposite weights
@@ -17,11 +17,16 @@ The fixed monomials have exponents congruent modulo `d`. Factoring out the commo
 remainder gives the generators `u^d`, `v^d` and `uv` of the invariant algebra.
 Their relation `u^d * v^d = (uv)^d` follows from `mul_pow`. This is the invariant
 calculation for the cyclic quotient surface singularity of type `A_(d-1)`.
+
+See P. Hacking and Y. Prokhorov, *Smoothable del Pezzo surfaces with quotient
+singularities*, arXiv:0808.1550v2, p. 5.
 -/
 
 public section
 
-namespace MvPolynomial
+open MvPolynomial
+
+namespace IsPrimitiveRoot
 
 variable {R : Type*} [CommSemiring R] [IsCancelMulZero R] {ζ : Rˣ} {d : ℕ}
 
@@ -33,7 +38,7 @@ theorem modEq_of_rescale_inv_eq_self (hζ : IsPrimitiveRoot ζ d)
   rw [coeff_rescale, Finsupp.prod_fintype _ _ (by simp), Fin.prod_univ_two] at h
   rw [hζ.eq_orderOf, ← pow_eq_pow_iff_modEq, ← mul_inv_eq_one, ← inv_pow]
   apply Units.ext
-  simpa using mul_right_cancel₀ (mem_support_iff.mp hm) (h.trans (one_mul _).symm)
+  simpa using (mul_eq_right₀ (mem_support_iff.mp hm)).mp h
 
 /-- The invariant algebra for the cyclic action with weights `(1, -1)` is generated
 by the two pure powers and the product of the coordinates. -/
@@ -42,11 +47,12 @@ theorem equalizer_rescale_inv_eq_adjoin (hζ : IsPrimitiveRoot ζ d) :
       Algebra.adjoin R ({X 0 ^ d, X 1 ^ d, X 0 * X 1} : Set (MvPolynomial (Fin 2) R)) := by
   apply le_antisymm
   · intro p hp
+    rw [AlgHom.mem_equalizer, AlgHom.id_apply] at hp
     rw [p.as_sum]
     apply Subalgebra.sum_mem
     intro m hm
-    have he : m 0 % d = m 1 % d := modEq_of_rescale_inv_eq_self hζ hp hm
-    rw [monomial_eq, Finsupp.prod_fintype _ _ (by simp), Fin.prod_univ_two]
+    have he : m 0 % d = m 1 % d := hζ.modEq_of_rescale_inv_eq_self hp hm
+    rw [monomial_fin_two, mul_assoc, ← algebraMap_eq]
     apply Subalgebra.mul_mem _ (Subalgebra.algebraMap_mem _ _)
     have split (x : MvPolynomial (Fin 2) R) (i : ℕ) :
         x ^ i = x ^ (i % d) * (x ^ d) ^ (i / d) := by
@@ -66,4 +72,4 @@ theorem equalizer_rescale_inv_eq_adjoin (hζ : IsPrimitiveRoot ζ d) :
     · simp only [map_mul, rescale_X, Matrix.cons_val_zero, Matrix.cons_val_one]
       rw [mul_mul_mul_comm, ← map_mul, Units.mul_inv, map_one, one_mul]
 
-end MvPolynomial
+end IsPrimitiveRoot
