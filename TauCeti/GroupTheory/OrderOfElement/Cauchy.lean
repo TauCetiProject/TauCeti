@@ -7,6 +7,7 @@ module
 
 public import Mathlib.GroupTheory.Perm.Cycle.Type
 public import Mathlib.GroupTheory.Exponent
+import Mathlib.GroupTheory.Torsion
 import TauCeti.Data.Nat.Cast.Prime
 
 /-!
@@ -27,10 +28,11 @@ finite groups: there it controls the orders of all finite subgroups at once.
 
 ## Main results
 
-* `TauCeti.isUnit_natCard_iff_forall_isUnit_orderOf`: `#G` is a unit of `k` exactly when the
-  order of every element of `G` is.
-* `TauCeti.isUnit_natCard_of_isUnit_exponent`: for a finite monoid `G`, `#G` is a unit of `k`
-  if the exponent of `G` is.
+* `TauCeti.isUnit_natCard_iff_forall_isUnit_orderOf` and
+  `TauCeti.isUnit_natCard_iff_forall_isUnit_addOrderOf`: the order of a finite group is a unit
+  of `k` exactly when every element order is a unit of `k`.
+* `TauCeti.isUnit_natCard_of_isUnit_exponent` and `IsUnit.natCard_of_addExponent`: the
+  cardinality of a finite monoid is a unit of `k` if its exponent is a unit of `k`.
 * `Subgroup.natCast_orderOf_ne_zero`, and its additive counterpart: if the order of a subgroup is
   nonzero in a semiring, then so is the order of each of its elements.
 * `Group.not_dvd_natCard_of_pow_eq_one` and `AddGroup.not_dvd_natCard_of_nsmul_eq_zero`: a prime
@@ -44,6 +46,9 @@ namespace TauCeti
 /-- **The order of a finite group is invertible exactly when the orders of its elements are.** For
 a finite group `G` and a semiring `k`, `#G` is a unit of `k` exactly when the order of every
 element of `G` is a unit of `k`. -/
+@[to_additive (dont_translate := k) isUnit_natCard_iff_forall_isUnit_addOrderOf
+  /-- The order of a finite additive group `G` is a unit of a semiring `k` exactly when the
+  additive order of every element of `G` is a unit of `k`. -/]
 theorem isUnit_natCard_iff_forall_isUnit_orderOf {G k : Type*} [Group G] [Finite G] [Semiring k] :
     IsUnit (Nat.card G : k) ↔ ∀ g : G, IsUnit (orderOf g : k) := by
   refine ⟨fun h g ↦ h.natCast_of_dvd (orderOf_dvd_natCard g), fun h ↦ ?_⟩
@@ -55,12 +60,15 @@ theorem isUnit_natCard_iff_forall_isUnit_orderOf {G k : Type*} [Group G] [Finite
 /-- **The cardinality of a finite monoid is invertible when its exponent is.** If the exponent of
 a finite monoid `G` is a unit of a semiring `k`, then so is `#G`. Unless `k` is trivial, the
 exponent must be nonzero, so every element of `G` has finite order and `G` is a group. -/
+@[to_additive (dont_translate := k) _root_.IsUnit.natCard_of_addExponent
+  /-- If the exponent of a finite additive monoid `G` is a unit of a semiring `k`, then so is
+  the cardinality of `G`. -/]
 theorem isUnit_natCard_of_isUnit_exponent {G k : Type*} [Monoid G] [Finite G] [Semiring k]
     (h : IsUnit (Monoid.exponent G : k)) : IsUnit (Nat.card G : k) := by
   by_cases he : Monoid.exponent G = 0
   · exact h.natCast_of_dvd (by simp [he])
   have hG := Monoid.exponent_ne_zero.mp he
-  let : Group G := groupOfIsUnit fun _ ↦ hG.isOfFinOrder.isUnit
+  let : Group G := IsMulTorsion.group fun _ ↦ hG.isOfFinOrder
   exact isUnit_natCard_iff_forall_isUnit_orderOf.2 fun g ↦
     h.natCast_of_dvd (Monoid.order_dvd_exponent g)
 
