@@ -14,9 +14,9 @@ The sum of a family of formal power series is algebraic when every coefficient r
 finitely many nonzero contributions. The coefficientwise `finsum` is defined for every
 family and returns zero at coefficients with infinite support.
 
-Reindexing a family along an equivalence preserves both the coefficientwise finiteness
-condition and the sum. This applies to sums indexed by occupation profiles and their
-equivalent descending tail-count chains.
+Reindexing a family along an injective map preserves the coefficientwise finiteness
+condition, and reindexing it along an equivalence preserves the sum. This applies to sums
+indexed by occupation profiles and their equivalent descending tail-count chains.
 
 ## References
 
@@ -30,7 +30,7 @@ equivalent descending tail-count chains.
 
 public section
 
-namespace PowerSeries.LocallyFiniteSum
+namespace TauCeti.LocallyFinitePowerSeriesSum
 
 open scoped BigOperators
 
@@ -44,6 +44,13 @@ variable {ι : Type v} {κ : Type w}
 /-- Every coefficient of the family has finite support in the summand index. -/
 def IsCoefficientwiseFinite (F : ι → PowerSeries R) : Prop :=
   ∀ n, (Function.support fun i => PowerSeries.coeff n (F i)).Finite
+
+/-- A family is coefficientwise finite exactly when, for every `n`, only finitely many members
+have a nonzero `n`th coefficient. -/
+theorem isCoefficientwiseFinite_iff {F : ι → PowerSeries R} :
+    IsCoefficientwiseFinite F ↔
+      ∀ n, (Function.support fun i => PowerSeries.coeff n (F i)).Finite :=
+  Iff.rfl
 
 /-- A finite bounding set for each coefficient's support certifies coefficientwise finiteness. -/
 theorem isCoefficientwiseFinite_of_mem_finset (F : ι → PowerSeries R)
@@ -59,19 +66,23 @@ sum of its nonzero contributions. -/
 def sum (F : ι → PowerSeries R) : PowerSeries R :=
   PowerSeries.mk fun n => ∑ᶠ i, PowerSeries.coeff n (F i)
 
+/-- The `n`th coefficient of the coefficientwise sum is the `finsum` of the `n`th coefficients of
+the summands. No finiteness hypothesis is needed: when infinitely many of them are nonzero, both
+sides are zero. -/
 @[simp]
 theorem coeff_sum (F : ι → PowerSeries R) (n : ℕ) :
     PowerSeries.coeff n (sum F) = ∑ᶠ i, PowerSeries.coeff n (F i) := by
   rw [sum, PowerSeries.coeff_mk]
 
-/-- Coefficientwise finite support is preserved by an equivalence of index types. -/
-theorem isCoefficientwiseFinite_comp_equiv (e : κ ≃ ι) (F : ι → PowerSeries R)
-    (hF : IsCoefficientwiseFinite F) :
-    IsCoefficientwiseFinite (fun k => F (e k)) :=
-  fun n => (hF n).preimage e.injective.injOn
+/-- Coefficientwise finite support is preserved by reindexing along an injective map, in
+particular by passing to a subfamily or along an equivalence. -/
+theorem isCoefficientwiseFinite_comp_of_injective (F : ι → PowerSeries R) {g : κ → ι}
+    (hg : Function.Injective g) (hF : IsCoefficientwiseFinite F) :
+    IsCoefficientwiseFinite (fun k => F (g k)) :=
+  fun n => (hF n).preimage hg.injOn
 
 /-- Coefficientwise sums are invariant under an arbitrary equivalence of summand indices. -/
-theorem sum_comp_equiv (e : κ ≃ ι) (F : ι → PowerSeries R) :
+theorem sum_comp_equiv (F : ι → PowerSeries R) (e : κ ≃ ι) :
     sum (fun k => F (e k)) = sum F := by
   apply PowerSeries.ext
   intro n
@@ -97,4 +108,4 @@ theorem sum_congr {F G : ι → PowerSeries R} (h : ∀ i, F i = G i) :
 
 end
 
-end PowerSeries.LocallyFiniteSum
+end TauCeti.LocallyFinitePowerSeriesSum
