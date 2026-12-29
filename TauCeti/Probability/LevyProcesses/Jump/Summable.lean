@@ -47,10 +47,11 @@ Poisson process
 If `σ² = 0`, then `X` follows the line `s ↦ d s` until its first jump: `X s = d s` for all `s ≤ t`
 with probability `exp (-t ν(ℝ))`
 (`TauCeti.IsLevyProcess.measure_forall_eq_drift_mul_eq_expNeg`), so `X t = d t` with at least this
-probability (`TauCeti.IsLevyProcess.expNeg_le_measure_eq_drift_mul`). In particular, a compound
+probability (`TauCeti.IsLevyProcessInLaw.expNeg_le_measure_eq_drift_mul`). In particular, a compound
 Poisson process vanishes on `[0, t]` with probability `exp (-t ν(ℝ))`
 (`TauCeti.IsLevyProcess.measure_forall_eq_zero_eq_expNeg`), and the law of `X t` has an atom at `0`
-of at least this mass (`TauCeti.IsLevyProcess.expNeg_le_measure_eq_zero`).
+of at least this mass (`TauCeti.IsLevyProcessInLaw.expNeg_le_measure_eq_zero`). The two bounds on
+the law of `X t` hold for every Lévy process in law, whatever its paths.
 
 The law of `X t` without its jumps comes from the joint exponential formula for `X t` and its jumps
 (`TauCeti.IsLevyProcess.integral_cexp_add_finsum_mem_jump`), which gives the characteristic function
@@ -364,16 +365,6 @@ theorem measure_forall_eq_drift_mul_eq_expNeg (hX : IsLevyProcess X P)
     by_contra hne
     exact hp ⟨hps.1, hne⟩
 
-/-- **The probability that a Lévy process without Gaussian part lies on its drift.** Let `X` be a
-Lévy process with triplet `(b, 0, ν)` and let `d = b - ∫ x 1_{|x| ≤ 1} dν`. Then `X t = d t` with
-probability at least `exp (-t ν(ℝ))`, which is positive if `ν` is finite. -/
-theorem expNeg_le_measure_eq_drift_mul (hX : IsLevyProcess X P)
-    (hT : HasLevyTriplet (P.map (X 1)) T) (hσ : T.gaussVar = 0) (t : ℝ≥0) :
-    ENNReal.expNeg (t * T.levyMeasure univ) ≤
-      P {ω | X t ω = (T.drift - ∫ x, Real.truncate 1 x ∂T.levyMeasure) * t} :=
-  (hX.measure_forall_eq_drift_mul_eq_expNeg hT hσ t).symm.trans_le
-    (measure_mono fun _ h ↦ h t le_rfl)
-
 /-- **A compound Poisson process stays at `0` until its first jump.** Let `X` be a Lévy process with
 triplet `(b, 0, ν)`, where `b = ∫ x 1_{|x| ≤ 1} dν`. Then `X` vanishes on `[0, t]` with probability
 `exp (-t ν(ℝ))`. If `ν` is infinite, this is `0` for `t > 0` and `1` for `t = 0`. -/
@@ -383,15 +374,33 @@ theorem measure_forall_eq_zero_eq_expNeg (hX : IsLevyProcess X P)
     P {ω | ∀ s ≤ t, X s ω = 0} = ENNReal.expNeg (t * T.levyMeasure univ) := by
   simpa [hb] using hX.measure_forall_eq_drift_mul_eq_expNeg hT hσ t
 
-/-- **A compound Poisson process has an atom at `0` at every time.** Let `X` be a Lévy process with
-triplet `(b, 0, ν)`, where `b = ∫ x 1_{|x| ≤ 1} dν`. Then `X t = 0` with probability at least
-`exp (-t ν(ℝ))`, which is positive if `ν` is finite. -/
-theorem expNeg_le_measure_eq_zero (hX : IsLevyProcess X P)
+end IsLevyProcess
+
+namespace IsLevyProcessInLaw
+
+/-- **The probability that a Lévy process without Gaussian part lies on its drift.** Let `X` be a
+Lévy process in law with triplet `(b, 0, ν)` and let `d = b - ∫ x 1_{|x| ≤ 1} dν`. Then `X t = d t`
+with probability at least `exp (-t ν(ℝ))`, which is positive if `ν` is finite. Nothing is assumed of
+the paths. -/
+theorem expNeg_le_measure_eq_drift_mul (hX : IsLevyProcessInLaw X P)
+    (hT : HasLevyTriplet (P.map (X 1)) T) (hσ : T.gaussVar = 0) (t : ℝ≥0) :
+    ENNReal.expNeg (t * T.levyMeasure univ) ≤
+      P {ω | X t ω = (T.drift - ∫ x, Real.truncate 1 x ∂T.levyMeasure) * t} := by
+  -- A càdlàg modification follows its drift until its first jump.
+  obtain ⟨Y, -, hY, hYX⟩ := hX.exists_isLevyProcess_modification
+  rw [← hY.measure_forall_eq_drift_mul_eq_expNeg (by rwa [Measure.map_congr (hYX 1)]) hσ t]
+  refine measure_mono_ae ?_
+  filter_upwards [hYX t] with ω hω h using hω.symm.trans (h t le_rfl)
+
+/-- **A compound Poisson process has an atom at `0` at every time.** Let `X` be a Lévy process in
+law with triplet `(b, 0, ν)`, where `b = ∫ x 1_{|x| ≤ 1} dν`. Then `X t = 0` with probability at
+least `exp (-t ν(ℝ))`, which is positive if `ν` is finite. Nothing is assumed of the paths. -/
+theorem expNeg_le_measure_eq_zero (hX : IsLevyProcessInLaw X P)
     (hT : HasLevyTriplet (P.map (X 1)) T) (hσ : T.gaussVar = 0)
     (hb : T.drift = ∫ x, Real.truncate 1 x ∂T.levyMeasure) (t : ℝ≥0) :
     ENNReal.expNeg (t * T.levyMeasure univ) ≤ P {ω | X t ω = 0} := by
   simpa [hb] using hX.expNeg_le_measure_eq_drift_mul hT hσ t
 
-end IsLevyProcess
+end IsLevyProcessInLaw
 
 end TauCeti
