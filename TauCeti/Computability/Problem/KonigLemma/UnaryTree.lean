@@ -302,16 +302,13 @@ theorem kl_strongWeihrauchReducible_wkl_compProd_tj :
   obtain ⟨cj, hcj⟩ :=
     exists_code_computesCharFun_jump_exists_answers primrec_unaryBinaryPred.to_comp
   obtain ⟨cR, hcR⟩ := exists_code_computesCharFun_join_right
-  obtain ⟨j, hj⟩ := exists_code_computesCharFun_join
   let e_bin : Code := cj.subst cR
   obtain ⟨c0, hc0⟩ := exists_code_computesCharFun_const (A := (∅ : Set ℕ))
     ⟨inferInstance, Computable.const false⟩
-  obtain ⟨cs, hcs⟩ := exists_code_computesCharFun_const (A := {e_bin.encodeCode})
-    (Primrec.eq.comp Primrec.id (Primrec.const e_bin.encodeCode)).computablePred
+  obtain ⟨cenc, hcenc⟩ := exists_code_computesCharFun_encodeCompProdInst c0 .oracle e_bin
   obtain ⟨cdec, hcdec⟩ :=
     exists_code_computesCharFun_of_total_sound_answers primrec_decodeUnaryStepOpt.to_comp
-  refine strongWeihrauchReducible_iff.2
-    ⟨j (j c0 .oracle) cs, cdec.subst cR, fun X hX => ?_⟩
+  refine strongWeihrauchReducible_iff.2 ⟨cenc, cdec.subst cR, fun X hX => ?_⟩
   obtain ⟨T, hT, hfin, rfl⟩ := Problem.mem_instances_kl.1 hX
   have he_bin : ComputesCharFun (((∅ : Set ℕ).join (encodeNatTree T)).join
       (encodeNatTree T).jump).oracle e_bin (encodeTree (unaryBinaryTree T)) :=
@@ -319,9 +316,7 @@ theorem kl_strongWeihrauchReducible_wkl_compProd_tj :
   refine ⟨encodeCompProdInst ∅ (encodeNatTree T) e_bin,
     (Problem.encodeCompProdInst_mem_instances_wkl_compProd_tj he_bin).2
       (isInfiniteBinaryTree_unaryBinaryTree hT.infinite),
-    by
-      rw [encodeCompProdInst_def]
-      exact hj _ _ _ _ _ (hj _ _ _ _ _ (hc0 _) (computesCharFun_oracle _)) (hcs _),
+    hcenc (hc0 _) (computesCharFun_oracle _),
     fun YV hYV => ?_⟩
   obtain ⟨-, g, hg, rfl⟩ := (Problem.mem_solutions_wkl_compProd_tj he_bin).1 hYV
   obtain ⟨f, hf, hfcomp⟩ := computesCharFun_decodeUnary_of_isPath hT.isTree hfin hg hcdec

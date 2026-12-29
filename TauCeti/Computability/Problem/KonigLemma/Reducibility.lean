@@ -701,20 +701,15 @@ theorem wkl_strongWeihrauchReducible_kl : Problem.wkl ≤_sW Problem.kl := by
   refine StrongWeihrauchReducible.trans ?_ wkl_compProd_tj_strongWeihrauchReducible_kl
   obtain ⟨cL, hcL⟩ := exists_code_computesCharFun_join_left
   obtain ⟨cR, hcR⟩ := exists_code_computesCharFun_join_right
-  obtain ⟨j, hj⟩ := exists_code_computesCharFun_join
   let e : Code := cL.subst cL
-  obtain ⟨cs, hcs⟩ := exists_code_computesCharFun_const (A := {e.encodeCode})
-    (Primrec.eq.comp Primrec.id (Primrec.const e.encodeCode)).computablePred
-  refine strongWeihrauchReducible_iff.2 ⟨j (j .oracle .oracle) cs, cR, fun X hX => ?_⟩
+  obtain ⟨cenc, hcenc⟩ := exists_code_computesCharFun_encodeCompProdInst .oracle .oracle e
+  refine strongWeihrauchReducible_iff.2 ⟨cenc, cR, fun X hX => ?_⟩
   have he : ∀ Y : Set ℕ, ComputesCharFun ((X.join X).join Y).oracle e X :=
     fun Y => (hcL (X.join X) Y).subst (hcL X X)
   refine ⟨encodeCompProdInst X X e,
     Problem.encodeCompProdInst_mem_instances_compProd.2
       ⟨by simp, fun Y _ => ⟨X, hX, he Y⟩⟩,
-    by
-      rw [encodeCompProdInst_def]
-      exact hj _ _ _ _ _ (hj _ _ _ _ _ (computesCharFun_oracle X) (computesCharFun_oracle X))
-        (hcs _),
+    hcenc (computesCharFun_oracle X) (computesCharFun_oracle X),
     fun S hS => ?_⟩
   obtain ⟨Z', U', e', heq, -, Y, -, W, -, he', V, hV, rfl⟩ := Problem.mem_solutions_compProd.1 hS
   obtain ⟨rfl, hU', rfl⟩ := encodeCompProdInst_inj.1 heq
@@ -729,21 +724,16 @@ theorem tj_strongWeihrauchReducible_kl : Problem.tj ≤_sW Problem.kl := by
   refine StrongWeihrauchReducible.trans ?_ wkl_compProd_tj_strongWeihrauchReducible_kl
   obtain ⟨Φ_id, _, hΦ_id⟩ := strongWeihrauchReducible_iff.1 id_strongWeihrauchReducible_wkl
   obtain ⟨cL, hcL⟩ := exists_code_computesCharFun_join_left
-  obtain ⟨j, hj⟩ := exists_code_computesCharFun_join
   let e : Code := Φ_id.subst (cL.subst cL)
-  obtain ⟨cs, hcs⟩ := exists_code_computesCharFun_const (A := {e.encodeCode})
-    (Primrec.eq.comp Primrec.id (Primrec.const e.encodeCode)).computablePred
-  refine strongWeihrauchReducible_iff.2 ⟨j (j .oracle .oracle) cs, cL, fun X _ => ?_⟩
+  obtain ⟨cenc, hcenc⟩ := exists_code_computesCharFun_encodeCompProdInst .oracle .oracle e
+  refine strongWeihrauchReducible_iff.2 ⟨cenc, cL, fun X _ => ?_⟩
   obtain ⟨W, hW, hWX, -⟩ := hΦ_id X (by simp)
   have he : ∀ Y : Set ℕ, ComputesCharFun ((X.join X).join Y).oracle e W :=
     fun Y => ((hcL (X.join X) Y).subst (hcL X X)).subst hWX
   refine ⟨encodeCompProdInst X X e,
     Problem.encodeCompProdInst_mem_instances_compProd.2
       ⟨by simp, fun Y _ => ⟨W, hW, he Y⟩⟩,
-    by
-      rw [encodeCompProdInst_def]
-      exact hj _ _ _ _ _ (hj _ _ _ _ _ (computesCharFun_oracle X) (computesCharFun_oracle X))
-        (hcs _),
+    hcenc (computesCharFun_oracle X) (computesCharFun_oracle X),
     fun S hS => ?_⟩
   obtain ⟨Z', U', e', heq, -, Y, hY, _, -, -, V, -, rfl⟩ := Problem.mem_solutions_compProd.1 hS
   obtain ⟨rfl, rfl, rfl⟩ := encodeCompProdInst_inj.1 heq
@@ -806,12 +796,8 @@ theorem kl_not_computableReducible_tj : ¬ (Problem.kl ≤_c Problem.tj) := by
   obtain ⟨S, hS, hSred⟩ := hback X'.jump (Problem.mem_solutions_tj.2 rfl)
   obtain ⟨-, g, hg, rfl⟩ := (Problem.mem_solutions_wkl_compProd_tj he).1 hS
   have hXcomp : TuringReducible X.oracle (∅ : Set ℕ).oracle := by
-    dsimp only [X]
-    rw [encodeCompProdInst_def]
-    exact Set.join_turingReducible
-      (Set.join_turingReducible (TuringReducible.refl _) (TuringReducible.refl _))
-      ((Set.turingReducible_empty_iff {e.encodeCode}).2
-        (Primrec.eq.comp Primrec.id (Primrec.const e.encodeCode)).computablePred)
+    obtain ⟨cX, hcX⟩ := exists_code_computesCharFun_encodeCompProdInst .oracle .oracle e
+    exact (hcX (computesCharFun_oracle ∅) (computesCharFun_oracle ∅)).turingReducible
   have hX'j : TuringReducible X'.jump.oracle (∅ : Set ℕ).jump.oracle :=
     Set.turingReducible_jump_jump (hX'X.trans hXcomp)
   have hgj : TuringReducible (pathSet g).oracle (∅ : Set ℕ).jump.oracle :=

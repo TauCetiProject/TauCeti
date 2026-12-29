@@ -41,6 +41,9 @@ two-call adaptive Weihrauch reducibility (`weihrauchReducible_compProd_iff`).
 ## Main results
 
 * `TauCeti.ReverseMathematics.encodeCompProdInst_inj`: injectivity of `encodeCompProdInst`.
+* `TauCeti.ReverseMathematics.exists_code_computesCharFun_encodeCompProdInst`: uniform
+  characteristic-oracle program computing `encodeCompProdInst Z U e` from programs for `Z` and
+  `U` and a fixed second-stage program `e`.
 * `TauCeti.ReverseMathematics.mem_encodeCompProdInst`,
   `TauCeti.ReverseMathematics.two_mul_mem_encodeCompProdInst`,
   `TauCeti.ReverseMathematics.two_mul_add_one_mem_encodeCompProdInst`: membership characterization
@@ -115,6 +118,20 @@ theorem encodeCompProdInst_inj {Z₁ U₁ Z₂ U₂ : Set ℕ} {e₁ e₂ : Code
       Z₁ = Z₂ ∧ U₁ = U₂ ∧ e₁ = e₂ := by
   simp only [encodeCompProdInst_def, Set.join_inj, Set.singleton_eq_singleton_iff,
     ← Code.encodeCode_eq, Encodable.encode_inj, and_assoc]
+
+/-- Given programs `cZ` and `cU` computing `Z` and `U` relative to an oracle `O`, and a fixed
+second-stage program `e`, there is a single program uniformly computing
+`encodeCompProdInst Z U e` relative to `O`. -/
+theorem exists_code_computesCharFun_encodeCompProdInst (cZ cU e : Code) :
+    ∃ c : Code, ∀ {O : ℕ →. ℕ} {Z U : Set ℕ},
+      ComputesCharFun O cZ Z → ComputesCharFun O cU U →
+        ComputesCharFun O c (encodeCompProdInst Z U e) := by
+  obtain ⟨j, hj⟩ := exists_code_computesCharFun_join
+  obtain ⟨cs, hcs⟩ := exists_code_computesCharFun_const (A := {e.encodeCode})
+    (Primrec.eq.comp Primrec.id (Primrec.const e.encodeCode)).computablePred
+  exact ⟨j (j cZ cU) cs, fun hZ hU => by
+    rw [encodeCompProdInst_def]
+    exact hj _ _ _ _ _ (hj _ _ _ _ _ hZ hU) (hcs _)⟩
 
 /-- Extract the inner indicator prefix `(List.range (l.length / 4)).map (U.indicator 1)` from a
 finite indicator prefix `l` of `encodeCompProdInst Z U e`. -/
@@ -326,7 +343,6 @@ theorem weihrauchReducible_compProd_iff {P Q R : Problem} :
             ComputesCharFun ((X.join Y).join V).oracle Ψ S := by
   obtain ⟨cL, hcL⟩ := exists_code_computesCharFun_join_left
   obtain ⟨cR, hcR⟩ := exists_code_computesCharFun_join_right
-  obtain ⟨j, hj⟩ := exists_code_computesCharFun_join
   obtain ⟨m, hm⟩ := exists_code_computesCharFun_join_map
   obtain ⟨cA, hcA⟩ := exists_code_computesCharFun_join_assoc
   obtain ⟨cAs, hcAs⟩ := exists_code_computesCharFun_join_assoc_symm
@@ -334,7 +350,7 @@ theorem weihrauchReducible_compProd_iff {P Q R : Problem} :
   · intro h
     obtain ⟨Φ, Ψ, h⟩ := weihrauchReducible_iff.1 h
     obtain ⟨ce, hce⟩ := exists_code_eval_compProd
-    refine ⟨cR.subst (cL.subst Φ), ce.subst (j (Φ.subst cL) cR), Ψ.subst cA, fun X hX => ?_⟩
+    refine ⟨cR.subst (cL.subst Φ), ce.subst (m Φ .oracle), Ψ.subst cA, fun X hX => ?_⟩
     obtain ⟨X', hX', hΦ, hback⟩ := h X hX
     obtain ⟨Z, U, e, rfl, hU, hall⟩ := Problem.mem_instances_compProd.1 hX'
     have hL : ComputesCharFun (encodeCompProdInst Z U e).oracle cL (Z.join U) :=
@@ -342,30 +358,24 @@ theorem weihrauchReducible_compProd_iff {P Q R : Problem} :
     refine ⟨U, hU, (hΦ.subst hL).subst (hcR Z U), fun Y hY => ?_⟩
     obtain ⟨W, hW, he⟩ := hall Y hY
     refine ⟨W, hW, ?_, fun V hV => ?_⟩
-    · have hjXY : ComputesCharFun (X.join Y).oracle (j (Φ.subst cL) cR)
-          ((encodeCompProdInst Z U e).join Y) :=
-        hj _ _ _ _ _ ((hcL X Y).subst hΦ) (hcR X Y)
-      exact hjXY.subst (hce Z U Y W e he)
+    · exact (hm _ _ _ _ _ _ hΦ (computesCharFun_oracle Y)).subst (hce Z U Y W e he)
     · obtain ⟨S, hS, hΨ⟩ := hback (Y.join V)
         (Problem.join_mem_solutions_compProd.2 ⟨hall, hY, W, hW, he, hV⟩)
       exact ⟨S, hS, (hcA X Y V).subst hΨ⟩
   · rintro ⟨Φ₁, Φ₂, Ψ, h⟩
     let cext : Code := m cL .oracle
     let e₂ : Code := Φ₂.subst cext
-    obtain ⟨csing, hcsing⟩ := exists_code_computesCharFun_const (A := {e₂.encodeCode})
-      (Primrec.eq.comp Primrec.id (Primrec.const e₂.encodeCode)).computablePred
-    refine weihrauchReducible_iff.2 ⟨j (j .oracle Φ₁) csing, Ψ.subst cAs, fun X hX => ?_⟩
+    obtain ⟨cenc, hcenc⟩ := exists_code_computesCharFun_encodeCompProdInst .oracle Φ₁ e₂
+    refine weihrauchReducible_iff.2 ⟨cenc, Ψ.subst cAs, fun X hX => ?_⟩
     obtain ⟨U, hU, hΦ₁, hback⟩ := h X hX
     have hext : ∀ Y : Set ℕ, ComputesCharFun ((X.join U).join Y).oracle cext (X.join Y) :=
       fun Y => hm _ _ _ _ _ _ (hcL X U) (computesCharFun_oracle Y)
     have hall : ∀ Y ∈ R.solutions U, ∃ W ∈ Q.instances,
         ComputesCharFun ((X.join U).join Y).oracle e₂ W := fun Y hY =>
       let ⟨W, hW, hΦ₂, _⟩ := hback Y hY; ⟨W, hW, (hext Y).subst hΦ₂⟩
-    have hinst : ComputesCharFun X.oracle (j (j .oracle Φ₁) csing) (encodeCompProdInst X U e₂) := by
-      rw [encodeCompProdInst_def]
-      exact hj _ _ _ _ _ (hj _ _ _ _ _ (computesCharFun_oracle X) hΦ₁) (hcsing _)
     refine ⟨encodeCompProdInst X U e₂,
-      Problem.encodeCompProdInst_mem_instances_compProd.2 ⟨hU, hall⟩, hinst, fun YV hYV => ?_⟩
+      Problem.encodeCompProdInst_mem_instances_compProd.2 ⟨hU, hall⟩,
+      hcenc (computesCharFun_oracle X) hΦ₁, fun YV hYV => ?_⟩
     obtain ⟨Z', U', e', heq, -, Y, hY, W, -, he₂, V, hV, rfl⟩ :=
       Problem.mem_solutions_compProd.1 hYV
     obtain ⟨rfl, rfl, rfl⟩ := encodeCompProdInst_inj.1 heq
@@ -382,14 +392,15 @@ theorem WeihrauchReducible.compProd {Q₁ Q₂ P₁ P₂ : Problem} (hQ : Q₁ �
   obtain ⟨cL, hcL⟩ := exists_code_computesCharFun_join_left
   obtain ⟨cR, hcR⟩ := exists_code_computesCharFun_join_right
   obtain ⟨j, hj⟩ := exists_code_computesCharFun_join
+  obtain ⟨m, hm⟩ := exists_code_computesCharFun_join_map
   obtain ⟨ce, hce⟩ := exists_code_eval_compProd
   let cU : Code := cR.subst cL
-  let cUY₂ : Code := j (cU.subst cL) cR
+  let cUY₂ : Code := m cU .oracle
   let cY₁ : Code := ΨP.subst cUY₂
   let cW₁ : Code := ce.subst (j cL cY₁)
   refine weihrauchReducible_compProd_iff.2
     ⟨ΦP.subst cU, ΦQ.subst cW₁,
-      j (cY₁.subst cL) (ΨQ.subst (j (cW₁.subst cL) cR)), fun X hX => ?_⟩
+      j (cY₁.subst cL) (ΨQ.subst (m cW₁ .oracle)), fun X hX => ?_⟩
   obtain ⟨Z, U, e, rfl, hU, hall⟩ := Problem.mem_instances_compProd.1 hX
   obtain ⟨U₂, hU₂, hΦP, hbackP⟩ := hP U hU
   have hXU : ComputesCharFun (encodeCompProdInst Z U e).oracle cU U := by
@@ -400,17 +411,17 @@ theorem WeihrauchReducible.compProd {Q₁ Q₂ P₁ P₂ : Problem} (hQ : Q₁ �
   obtain ⟨W₁, hW₁, he⟩ := hall Y₁ hY₁
   obtain ⟨W₂, hW₂, hΦQ, hbackQ⟩ := hQ W₁ hW₁
   have hUY₂ : ComputesCharFun ((encodeCompProdInst Z U e).join Y₂).oracle cUY₂ (U.join Y₂) :=
-    hj _ _ _ _ _ ((hcL _ Y₂).subst hXU) (hcR _ Y₂)
+    hm _ _ _ _ _ _ hXU (computesCharFun_oracle Y₂)
   have hY₁_code : ComputesCharFun ((encodeCompProdInst Z U e).join Y₂).oracle cY₁ Y₁ :=
     hUY₂.subst hΨP
   have hW₁_code : ComputesCharFun ((encodeCompProdInst Z U e).join Y₂).oracle cW₁ W₁ :=
     (hj _ _ _ _ _ (hcL _ Y₂) hY₁_code).subst (hce Z U Y₁ W₁ e he)
   refine ⟨W₂, hW₂, hW₁_code.subst hΦQ, fun V₂ hV₂ => ?_⟩
   obtain ⟨V₁, hV₁, hΨQ⟩ := hbackQ V₂ hV₂
-  have hXY₂ := hcL ((encodeCompProdInst Z U e).join Y₂) V₂
   exact ⟨Y₁.join V₁,
     Problem.join_mem_solutions_compProd.2 ⟨hall, hY₁, W₁, hW₁, he, hV₁⟩,
-    hj _ _ _ _ _ (hXY₂.subst hY₁_code) ((hj _ _ _ _ _ (hXY₂.subst hW₁_code) (hcR _ V₂)).subst hΨQ)⟩
+    hj _ _ _ _ _ ((hcL _ V₂).subst hY₁_code)
+      ((hm _ _ _ _ _ _ hW₁_code (computesCharFun_oracle V₂)).subst hΨQ)⟩
 
 /-- The compositional product respects Weihrauch equivalence. -/
 theorem WeihrauchEquivalent.compProd {Q₁ Q₂ P₁ P₂ : Problem} (hQ : Q₁ ≡_W Q₂) (hP : P₁ ≡_W P₂) :
