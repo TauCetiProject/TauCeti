@@ -680,15 +680,40 @@ theorem tendsto_sum_Icc_vonMangoldt_div_mul_log_sub_log_log :
 
 /-! ### Mertens's third theorem and Euler-product bounds -/
 
+private theorem prod_one_sub_inv_inv_eq_exp_sum {S : Finset ℕ} (hS : 1 ∉ S) :
+    (∏ p ∈ S, (1 - (p : ℝ)⁻¹)⁻¹) =
+      Real.exp (∑ p ∈ S, -Real.log (1 - (p : ℝ)⁻¹)) := by
+  rw [Real.exp_sum]
+  refine prod_congr rfl fun p hp ↦ ?_
+  by_cases hp0 : p = 0
+  · simp [hp0]
+  have hp1 : (1 : ℝ) < p := by
+    have : p ≠ 1 := fun h ↦ hS (h ▸ hp)
+    exact_mod_cast (show 1 < p by omega)
+  rw [Real.exp_neg, Real.exp_log (sub_pos.mpr (inv_lt_one_of_one_lt₀ hp1))]
+
+/-- For any finite selection of primes above `x`, the reciprocal Euler product lies between
+the exponential of the harmonic sum and that value times `exp (mertensPrimeTail x)`.
+The correction is uniform in the selection, even if it omits primes inside an interval. -/
+theorem prod_one_sub_inv_inv_mem_Icc {S : Finset ℕ} {x : ℝ}
+    (hS : ∀ p ∈ S, p.Prime ∧ x < (p : ℝ)) :
+    (∏ p ∈ S, (1 - (p : ℝ)⁻¹)⁻¹) ∈ Set.Icc (Real.exp (∑ p ∈ S, (p : ℝ)⁻¹))
+      (Real.exp ((∑ p ∈ S, (p : ℝ)⁻¹) + mertensPrimeTail x)) := by
+  have h1 : 1 ∉ S := fun hp ↦ Nat.not_prime_one (hS 1 hp).1
+  rw [prod_one_sub_inv_inv_eq_exp_sum h1, Set.mem_Icc, Real.exp_le_exp, Real.exp_le_exp]
+  constructor
+  · exact sum_le_sum fun p hp ↦
+      (sub_pos.mp (Real.neg_log_one_sub_inv_sub_inv_pos (mod_cast (hS p hp).1.one_lt))).le
+  rw [add_comm, ← sub_le_iff_le_add, ← sum_sub_distrib]
+  refine le_trans ?_ ((summable_mertensPrimeTail_term x).sum_le_tsum S
+    (fun n _ ↦ mertensPrimeTail_term_nonneg x n))
+  exact sum_le_sum fun p hp ↦ le_of_eq (ite_eq_left (hS p hp)).symm
+
 /-- The partial Euler product `∏_{p ≤ N} (1 - p⁻¹)⁻¹` equals `exp (∑_{p ≤ N} -log (1 - p⁻¹))`. -/
 theorem prod_primesLE_one_sub_inv_inv_eq_exp_sum (N : ℕ) :
     (∏ p ∈ Nat.primesLE N, (1 - (p : ℝ)⁻¹)⁻¹) =
-      Real.exp (∑ p ∈ Nat.primesLE N, -Real.log (1 - (p : ℝ)⁻¹)) := by
-  rw [Real.exp_sum]
-  refine prod_congr rfl fun p hp ↦ ?_
-  have hp1 : (1 : ℝ) < p := mod_cast (Nat.one_lt_of_mem_primesLE hp)
-  have hpos : 0 < 1 - (p : ℝ)⁻¹ := sub_pos.mpr (inv_lt_one_of_one_lt₀ hp1)
-  rw [Real.exp_neg, Real.exp_log hpos]
+      Real.exp (∑ p ∈ Nat.primesLE N, -Real.log (1 - (p : ℝ)⁻¹)) :=
+  prod_one_sub_inv_inv_eq_exp_sum fun hp ↦ Nat.not_prime_one (Nat.mem_primesLE.mp hp).2
 
 /-- The partial product `∏_{p ≤ N} (1 - p⁻¹)` equals `exp (-(∑_{p ≤ N} -log (1 - p⁻¹)))`. -/
 theorem prod_primesLE_one_sub_inv_eq_exp_neg_sum (N : ℕ) :
