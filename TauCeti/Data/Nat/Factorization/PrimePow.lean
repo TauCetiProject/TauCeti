@@ -73,12 +73,11 @@ theorem pow_mul_prime_pow_eq_iff {n p u v u' v' : ℕ} (hp : p.Prime) (hn : n �
     by_contra! hall
     exact hnp _ (eq_prime_pow_of_unique_prime_dvd hn fun hq hqn ↦ hall _ hq hqn)
   have hu : u = u' := by
-    have h1 := congrArg (·.factorization q) h
-    simp only [Nat.factorization_mul (pow_ne_zero _ hn) (pow_ne_zero _ hp.ne_zero),
-      Nat.factorization_pow, add_apply, smul_apply, smul_eq_mul,
-      Nat.factorization_eq_zero_of_not_dvd ((Nat.prime_dvd_prime_iff_eq hq hp).not.2 hqp),
-      mul_zero, add_zero] at h1
-    exact Nat.eq_of_mul_eq_mul_right (hq.factorization_pos_of_dvd hn hqn) h1
+    -- Compare the exponents of `q`, which divides `n` but not `p`.
+    have hpq : p.factorization q = 0 :=
+      Nat.factorization_eq_zero_of_not_dvd ((Nat.prime_dvd_prime_iff_eq hq hp).not.2 hqp)
+    have hnq : n.factorization q ≠ 0 := (hq.factorization_pos_of_dvd hn hqn).ne'
+    simpa [Nat.factorization_mul, hn, hp.ne_zero, hpq, hnq] using congrArg (·.factorization q) h
   subst hu
   exact ⟨rfl, Nat.pow_right_injective hp.two_le
     (Nat.eq_of_mul_eq_mul_left (Nat.pow_pos (Nat.pos_of_ne_zero hn)) h)⟩

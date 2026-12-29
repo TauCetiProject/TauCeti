@@ -34,7 +34,8 @@ primality test, whose polynomial congruences say that the elements `ξ + j` lie 
 
 ## Main results
 
-* `TauCeti.Computational.aksSubstitution_comp`: `σ_k ∘ σ_j = σ_(k * j)`.
+* `TauCeti.Computational.aksSubstitution_comp`: `σ_k ∘ σ_j = σ_(k * j)`;
+  `TauCeti.Computational.aksSubstitution_aksSubstitution` is the applied form.
 * `TauCeti.Computational.aksSubstitution_eq_iff`: `σ_k = σ_j` exactly when `k ≡ j` modulo `r`.
 * `TauCeti.Computational.aksSubstitution_frobenius`: over `ZMod p`, `σ_p a = a ^ p`.
 * `TauCeti.Computational.mem_aksPowerCompatible_mul`: membership in `D(k)` and in `D(j)` implies
@@ -60,9 +61,8 @@ variable (R : Type*) [CommRing R] (r k j : ℕ)
 endomorphism of `R`-algebras taking the class of `g(X)` to the class of `g(X ^ k)`. -/
 def aksSubstitution :
     AdjoinRoot (X ^ r - 1 : R[X]) →ₐ[R] AdjoinRoot (X ^ r - 1 : R[X]) :=
-  AdjoinRoot.liftAlgHom _ (Algebra.ofId R _) (AdjoinRoot.root _ ^ k) (by
-    rw [eval₂_sub, eval₂_X_pow, eval₂_one, ← pow_mul, mul_comm, pow_mul,
-      AdjoinRoot.root_X_pow_sub_one_pow, one_pow, sub_self])
+  AdjoinRoot.liftAlgHom _ (Algebra.ofId R _) (AdjoinRoot.root _ ^ k)
+    (by simp [pow_right_comm _ k r])
 
 /-- The substitution `σ_k` takes the class `ξ` of `X` to `ξ ^ k`. -/
 @[simp]
@@ -82,9 +82,16 @@ theorem aksSubstitution_one : aksSubstitution R r 1 = AlgHom.id R _ :=
   AdjoinRoot.algHom_ext (by simp)
 
 /-- Substitutions compose by multiplying their exponents: `σ_k ∘ σ_j = σ_(k * j)`. -/
+@[simp]
 theorem aksSubstitution_comp :
     (aksSubstitution R r k).comp (aksSubstitution R r j) = aksSubstitution R r (k * j) :=
   AdjoinRoot.algHom_ext (by simp [pow_mul])
+
+/-- Applying `σ_j` and then `σ_k` is applying `σ_(k * j)`. -/
+@[simp]
+theorem aksSubstitution_aksSubstitution (a : AdjoinRoot (X ^ r - 1 : R[X])) :
+    aksSubstitution R r k (aksSubstitution R r j a) = aksSubstitution R r (k * j) a :=
+  DFunLike.congr_fun (aksSubstitution_comp R r k j) a
 
 variable {R r k j}
 
@@ -110,12 +117,10 @@ theorem aksSubstitution_bijective (h : k.Coprime r) :
     · exact ⟨1, by rw [mul_one, Nat.coprime_zero_right k |>.1 h]⟩
     · obtain ⟨m, -, hm⟩ := Nat.exists_mul_mod_eq_of_coprime 1 h hr
       exact ⟨m, hm⟩
-  have hkm : (aksSubstitution R r k).comp (aksSubstitution R r m) = AlgHom.id R _ := by
-    rw [aksSubstitution_comp, aksSubstitution_congr hm, aksSubstitution_one]
-  have hmk : (aksSubstitution R r m).comp (aksSubstitution R r k) = AlgHom.id R _ := by
-    rw [aksSubstitution_comp, mul_comm, aksSubstitution_congr hm, aksSubstitution_one]
+  have hσ : aksSubstitution R r (k * m) = AlgHom.id R _ := by
+    rw [aksSubstitution_congr hm, aksSubstitution_one]
   exact Function.bijective_iff_has_inverse.2
-    ⟨aksSubstitution R r m, DFunLike.congr_fun hmk, DFunLike.congr_fun hkm⟩
+    ⟨aksSubstitution R r m, fun a ↦ by simp [mul_comm m k, hσ], fun a ↦ by simp [hσ]⟩
 
 variable (R) in
 /-- For `k` coprime to `r`, the substitution `σ_k` as an automorphism of the `R`-algebra
@@ -141,15 +146,14 @@ modulo `r`. -/
 theorem aksSubstitutionEquiv_symm_apply {m : ℕ} (h : k.Coprime r) (hm : k * m ≡ 1 [MOD r])
     (a : AdjoinRoot (X ^ r - 1 : R[X])) :
     (aksSubstitutionEquiv R h).symm a = aksSubstitution R r m a := by
-  rw [AlgEquiv.symm_apply_eq, aksSubstitutionEquiv_apply, ← AlgHom.comp_apply,
-    aksSubstitution_comp, aksSubstitution_congr hm, aksSubstitution_one, AlgHom.id_apply]
+  simp [AlgEquiv.symm_apply_eq, aksSubstitution_congr (R := R) hm]
 
 /-- Over `ZMod p`, with `p` prime, the substitution `σ_p` is the Frobenius map `a ↦ a ^ p`. -/
 theorem aksSubstitution_frobenius {p : ℕ} [Fact p.Prime]
     (a : AdjoinRoot (X ^ r - 1 : (ZMod p)[X])) :
     aksSubstitution (ZMod p) r p a = a ^ p := by
   obtain ⟨g, rfl⟩ := AdjoinRoot.mk_surjective a
-  rw [aksSubstitution_mk, ← expand_aeval, ZMod.expand_card, AdjoinRoot.aeval_eq, map_pow]
+  simp [← expand_aeval, ZMod.expand_card]
 
 variable (R r k) in
 /-- The elements `a` of `R[X] ⧸ (X ^ r - 1)` on which the substitution `σ_k` is the `k`-th power
@@ -168,7 +172,7 @@ theorem mem_aksPowerCompatible_mul {a : AdjoinRoot (X ^ r - 1 : R[X])}
     (hk : a ∈ aksPowerCompatible R r k) (hj : a ∈ aksPowerCompatible R r j) :
     a ∈ aksPowerCompatible R r (k * j) := by
   rw [mem_aksPowerCompatible] at *
-  rw [← aksSubstitution_comp, AlgHom.comp_apply, hj, map_pow, hk, pow_mul]
+  rw [← aksSubstitution_aksSubstitution, hj, map_pow, hk, pow_mul]
 
 /-- If `σ_k a = a ^ k`, then `σ_(k ^ u) a = a ^ (k ^ u)` for every `u`. -/
 theorem mem_aksPowerCompatible_pow {a : AdjoinRoot (X ^ r - 1 : R[X])}
@@ -189,7 +193,7 @@ theorem root_add_natCast_mem_aksPowerCompatible_iff {c : ℕ} :
         aksPowerCompatible R r k ↔
       (AdjoinRoot.root (X ^ r - 1 : R[X]) + (c : AdjoinRoot (X ^ r - 1 : R[X]))) ^ k =
         AdjoinRoot.root (X ^ r - 1 : R[X]) ^ k + (c : AdjoinRoot (X ^ r - 1 : R[X])) := by
-  rw [mem_aksPowerCompatible, map_add, aksSubstitution_root, map_natCast, eq_comm]
+  simpa using eq_comm
 
 end TauCeti.Computational
 

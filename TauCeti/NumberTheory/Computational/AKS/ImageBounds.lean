@@ -138,30 +138,17 @@ theorem card_map_aksPowerCompatible_le [Fact p.Prime] [NeZero r] (hn : n ≠ 0) 
 
 /-! ### The lower bound -/
 
-/-- The product of the linear polynomials `X + (i + 1)` for `i` in a finite set. -/
-private def linearProd (p : ℕ) (A : Finset ℕ) : (ZMod p)[X] :=
-  ∏ i ∈ A, (X + C ((i + 1 : ℕ) : ZMod p))
-
-/-- The degree of `linearProd p A` is the number of its factors. -/
-private theorem natDegree_linearProd [Fact p.Prime] (A : Finset ℕ) :
-    (linearProd p A).natDegree = A.card := by
-  rw [linearProd, natDegree_prod_of_monic _ _ fun _ _ ↦ monic_X_add_C _]
-  simp only [natDegree_X_add_C, Finset.sum_const, smul_eq_mul, mul_one]
-
-/-- Sets of indices below `p` are determined by their products of linear polynomials: `-(i + 1)` is
-a root of `linearProd p A` exactly when `i ∈ A`. -/
-private theorem subset_of_linearProd_eq [Fact p.Prime] {A B : Finset ℕ}
-    (hA : A ⊆ Finset.range p) (hB : B ⊆ Finset.range p) (h : linearProd p A = linearProd p B) :
-    A ⊆ B := by
+/-- Sets of indices below `p` are determined by the products of the linear polynomials `X + (i + 1)`
+over them, which are the nodal polynomials of the nodes `-(i + 1)`. -/
+private theorem subset_of_nodal_eq [Fact p.Prime] {A B : Finset ℕ}
+    (hA : A ⊆ Finset.range p) (hB : B ⊆ Finset.range p)
+    (h : Lagrange.nodal A (fun i ↦ -((i + 1 : ℕ) : ZMod p)) =
+      Lagrange.nodal B (fun i ↦ -((i + 1 : ℕ) : ZMod p))) : A ⊆ B := by
   intro i hi
-  have h0 : (linearProd p B).eval (-((i + 1 : ℕ) : ZMod p)) = 0 := by
-    rw [← h, linearProd, eval_prod]
-    exact Finset.prod_eq_zero hi (by simp)
-  rw [linearProd, eval_prod, Finset.prod_eq_zero_iff] at h0
-  obtain ⟨j, hj, hij⟩ := h0
-  have hij' : (i : ZMod p) = j := by
-    simp only [eval_add, eval_X, eval_C, Nat.cast_add, Nat.cast_one] at hij
-    linear_combination -hij
+  by_contra hiB
+  refine Lagrange.eval_nodal_not_at_node (fun j hj hij ↦ hiB ?_)
+    (h ▸ Lagrange.eval_nodal_at_node hi)
+  have hij' : (i : ZMod p) = j := by simpa using hij
   rw [ZMod.natCast_eq_natCast_iff] at hij'
   exact hij'.eq_of_lt_of_lt (Finset.mem_range.1 (hA hi)) (Finset.mem_range.1 (hB hj)) ▸ hj
 
@@ -182,9 +169,8 @@ private theorem eq_of_map_mk_eq [Fact p.Prime] [NeZero r]
   -- For `a` the class of a polynomial `q`, the value of `q` at `ζ ^ k` is `τ (σ_k a) = τ a ^ k`.
   have hval {q : (ZMod p)[X]} (hq : AdjoinRoot.mk _ q ∈ aksPowerCompatible (ZMod p) r n)
       (u v : ℕ) : aeval (ζ ^ (n ^ u * p ^ v)) q = τ (AdjoinRoot.mk _ q) ^ (n ^ u * p ^ v) := by
-    rw [← map_pow τ (AdjoinRoot.mk _ q),
-      ← mem_aksPowerCompatible.1 (mem_aksPowerCompatible_pow_mul_pow hq u v),
-      aksSubstitution_mk, ← aeval_algHom_apply, map_pow]
+    have := mem_aksPowerCompatible.1 (mem_aksPowerCompatible_pow_mul_pow hq u v)
+    simpa [← aeval_algHom_apply] using congrArg τ this
   -- The evaluation points are the powers of `ζ` with exponent in `C`.
   let e : C ↪ F := ⟨fun c ↦ ζ ^ (c : ZMod r).val, fun c d hcd ↦ Subtype.ext <|
     ZMod.val_injective r (hτ.pow_inj (ZMod.val_lt _) (ZMod.val_lt _) hcd)⟩
@@ -202,7 +188,7 @@ private theorem eq_of_map_mk_eq [Fact p.Prime] [NeZero r]
     refine pow_eq_pow_of_modEq ?_ hτ.pow_eq_one
     rw [← ZMod.natCast_eq_natCast_iff]
     simp
-  rw [hpow, eval_map_algebraMap, eval_map_algebraMap, hval hf, hval hg, h]
+  simp only [hpow, eval_map_algebraMap, hval hf, hval hg, h]
 
 /-- **The lower bound.** Let `p ≥ r` be prime and suppose that `(ξ + j) ^ n = ξ ^ n + j` in
 `(ZMod p)[X] ⧸ (X ^ r - 1)` for `1 ≤ j ≤ ℓ`, where `ξ` is the class of `X`. Let `t` be the number
@@ -229,16 +215,18 @@ theorem two_pow_min_sub_one_le_card_map_aksPowerCompatible [Fact p.Prime] [NeZer
   have hfin : Finite ((aksPowerCompatible (ZMod p) r n).map τ) := by
     rw [← SetLike.coe_sort_coe, Submonoid.coe_map]
     infer_instance
-  -- The products over subsets of the first `m` factors lie in `D(n)`.
+  -- The products of `ξ + (i + 1)` over subsets of the first `m` indices `i` lie in `D(n)`.
+  let v : ℕ → ZMod p := fun i ↦ -((i + 1 : ℕ) : ZMod p)
   have hmem {A : Finset ℕ} (hA : A ⊆ Finset.range m) :
-      AdjoinRoot.mk _ (linearProd p A) ∈ aksPowerCompatible (ZMod p) r n := by
-    rw [linearProd, map_prod]
+      AdjoinRoot.mk _ (Lagrange.nodal A v) ∈ aksPowerCompatible (ZMod p) r n := by
+    rw [Lagrange.nodal_eq, map_prod]
     refine Submonoid.prod_mem _ fun i hi ↦ ?_
     have hi' : i + 1 ≤ ℓ := (Finset.mem_range.1 (hA hi)).trans_le (min_le_right _ _)
-    rw [map_add, AdjoinRoot.mk_X, C_eq_natCast, map_natCast]
-    exact root_add_natCast_mem_aksPowerCompatible_iff.2 (h _ (by omega) hi')
-  have hlt (A : (Finset.range m).ssubsets) : (linearProd p A).natDegree < t := by
-    rw [natDegree_linearProd]
+    have hX : X - C (v i) = X + ((i + 1 : ℕ) : (ZMod p)[X]) := by
+      simp only [v, C_neg, sub_neg_eq_add, C_eq_natCast]
+    simpa [hX] using root_add_natCast_mem_aksPowerCompatible_iff.2 (h _ (by omega) hi')
+  have hlt (A : (Finset.range m).ssubsets) : (Lagrange.nodal (A : Finset ℕ) v).natDegree < t := by
+    rw [Lagrange.natDegree_nodal]
     simpa using (Finset.card_lt_card (Finset.mem_ssubsets.1 A.property)).trans_le
       ((Finset.card_range m).le.trans (min_le_left _ _))
   have hsub (A : (Finset.range m).ssubsets) : (A : Finset ℕ) ⊆ Finset.range m :=
@@ -247,15 +235,15 @@ theorem two_pow_min_sub_one_le_card_map_aksPowerCompatible [Fact p.Prime] [NeZer
     (hsub A).trans (Finset.range_subset_range.2 hmp)
   -- Products over different proper subsets have different images.
   let φ : (Finset.range m).ssubsets → (aksPowerCompatible (ZMod p) r n).map τ := fun A ↦
-    ⟨τ (AdjoinRoot.mk _ (linearProd p A)), Submonoid.mem_map_of_mem _ (hmem (hsub A))⟩
+    ⟨τ (AdjoinRoot.mk _ (Lagrange.nodal (A : Finset ℕ) v)),
+      Submonoid.mem_map_of_mem _ (hmem (hsub A))⟩
   have hφ : Function.Injective φ := fun A B hAB ↦ by
     have := eq_of_map_mk_eq hτ (hmem (hsub A)) (hmem (hsub B)) (hlt A) (hlt B)
       (congrArg Subtype.val hAB)
-    exact Subtype.ext ((subset_of_linearProd_eq (hsubp A) (hsubp B) this).antisymm
-      (subset_of_linearProd_eq (hsubp B) (hsubp A) this.symm))
+    exact Subtype.ext ((subset_of_nodal_eq (hsubp A) (hsubp B) this).antisymm
+      (subset_of_nodal_eq (hsubp B) (hsubp A) this.symm))
   have hcard : Nat.card (Finset.range m).ssubsets = 2 ^ m - 1 := by
-    rw [Nat.card_eq_fintype_card, Fintype.card_coe, ← Finset.Iio_eq_ssubsets,
-      Finset.card_Iio_finset, Finset.card_range]
+    rw [Nat.card_eq_finsetCard, ← Finset.Iio_eq_ssubsets, Finset.card_Iio_finset, Finset.card_range]
   exact hcard ▸ Nat.card_le_card_of_injective φ hφ
 
 /-! ### Comparison of the two bounds -/
