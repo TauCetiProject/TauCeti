@@ -9,9 +9,7 @@ public import TauCeti.RingTheory.DividedPowers.Padic.PrincipalEnvelope
 public import Mathlib.RingTheory.Regular.RegularSequence
 import TauCeti.RingTheory.DividedPowers.Padic.PrincipalEnvelope.Universal
 import TauCeti.Algebra.Algebra.Subalgebra.Lattice
-import TauCeti.Algebra.Regular.NatCast
 import TauCeti.NumberTheory.Padics.FractionField
-import TauCeti.NumberTheory.Padics.PadicInt.Basic
 import TauCeti.RingTheory.DividedPowers.DPMorphism
 import TauCeti.RingTheory.DividedPowers.Subring
 import TauCeti.RingTheory.DividedPowers.Padic.PrincipalEnvelope.Map

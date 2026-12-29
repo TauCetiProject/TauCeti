@@ -13,7 +13,6 @@ public import Mathlib.FieldTheory.KrullTopology
 public import Mathlib.Topology.Defs.Filter
 
 import TauCeti.RepresentationTheory.PeriodRing.ScalarCharacter
-import TauCeti.RingTheory.Perfectoid.Cyclotomic.RootSystem
 import TauCeti.RingTheory.Perfectoid.PeriodRing.Period.Galois
 
 /-!

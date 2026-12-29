@@ -10,8 +10,6 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Analysis.SpecialFunctions.Log.Base
 public import Mathlib.Data.Finsupp.Weight
 import Mathlib.Algebra.BigOperators.Field
-import Mathlib.Analysis.SpecificLimits.Basic
-import Mathlib.Data.Nat.Digits.Lemmas
 import TauCeti.Data.Nat.Factorial.Basic
 import TauCeti.NumberTheory.Padics.Basic
 import TauCeti.NumberTheory.Padics.PadicInt.Basic

@@ -7,11 +7,9 @@ module
 
 public import TauCeti.RingTheory.DividedPowers.Padic.PrincipalEnvelope.XiAdic.Completion
 public import TauCeti.RingTheory.Perfectoid.AMax.IdealEnvelope.AdicCompletion
-import TauCeti.RingTheory.AdicCompletion.Basic
 import TauCeti.RingTheory.AdicCompletion.Localization.Quotient
 import TauCeti.RingTheory.DividedPowers.Padic.PrincipalEnvelope.XiAdic.Injective
 import TauCeti.RingTheory.Perfectoid.AMax.IdealEnvelope.Approximation
-import TauCeti.RingTheory.Perfectoid.AMax.IdealEnvelope.Divisibility
 
 /-!
 # The completed divided-power envelope embeds in the completed maximal envelope

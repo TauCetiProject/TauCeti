@@ -8,7 +8,6 @@ module
 public import TauCeti.RingTheory.AdicCompletion.Algebra
 public import Mathlib.RingTheory.Localization.Away.Basic
 public import Mathlib.Algebra.Regular.SMul
-import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.RingTheory.Localization.Away.Subalgebra
 
 /-!

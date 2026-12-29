@@ -18,14 +18,12 @@ import TauCeti.RingTheory.Jacobson.FrobeniusFactorization
 import TauCeti.RingTheory.Perfectoid.AMax.IdealEnvelope.Mu.Principal
 import TauCeti.RingTheory.Perfectoid.Chart.Cyclotomic.Divisibility
 import TauCeti.RingTheory.Perfectoid.Chart.Divisibility
-import TauCeti.RingTheory.Perfectoid.Cyclotomic.Period.Basic
 import TauCeti.RingTheory.Perfectoid.Cyclotomic.Regular
 import TauCeti.RingTheory.Perfectoid.FontaineTheta
 import TauCeti.RingTheory.PowerSeries.Adic.Hom
 import TauCeti.RingTheory.PowerSeries.Evaluation
 import TauCeti.RingTheory.PowerSeries.Matrix.Basic
 import TauCeti.RingTheory.PowerSeries.Matrix.CongruenceSpan
-import TauCeti.RingTheory.WittVector.MapEquiv
 import TauCeti.RingTheory.WittVector.Units
 
 /-!

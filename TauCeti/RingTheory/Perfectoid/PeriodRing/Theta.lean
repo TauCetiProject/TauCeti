@@ -12,7 +12,6 @@ import TauCeti.RingTheory.Ideal.ApproxKernel
 import TauCeti.RingTheory.Localization.Away.NatCast.Map
 import TauCeti.RingTheory.Perfectoid.AMax.IdealEnvelope.Approximation
 import TauCeti.RingTheory.Perfectoid.AMax.IdealEnvelope.Mu.Principal
-import TauCeti.RingTheory.Perfectoid.AMax.IdealEnvelope.Principal
 import TauCeti.RingTheory.Perfectoid.AMax.IdealEnvelope.Reduction
 import TauCeti.RingTheory.Perfectoid.Cyclotomic.Level
 

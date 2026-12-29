@@ -10,7 +10,6 @@ public import TauCeti.RingTheory.Perfectoid.Cyclotomic.Period.Basic
 public import TauCeti.RingTheory.Perfectoid.Cyclotomic.TateModule
 public import TauCeti.RingTheory.Perfectoid.PeriodRing.ACris.Basic
 public import TauCeti.RingTheory.RootsOfUnity.PadicTateTwist
-import TauCeti.Algebra.Ring.Action.End
 import TauCeti.NumberTheory.Padics.Module
 import TauCeti.NumberTheory.Padics.PadicInt.Basic
 import TauCeti.RingTheory.AdicCompletion.Basic

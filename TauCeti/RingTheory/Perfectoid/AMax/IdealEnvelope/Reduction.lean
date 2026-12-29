@@ -8,10 +8,7 @@ module
 public import TauCeti.RingTheory.Perfectoid.AMax.IdealEnvelope.Principal
 import TauCeti.RingTheory.AdicCompletion.Basic
 import TauCeti.RingTheory.AdicCompletion.Multiplicity
-import TauCeti.RingTheory.AdicCompletion.Principal
-import TauCeti.RingTheory.AdicCompletion.Algebra
 import TauCeti.RingTheory.Ideal.AffineBlowup.RegularPair
-import TauCeti.RingTheory.Perfectoid.AMax.IdealEnvelope.Approximation
 import TauCeti.RingTheory.Regular.PrimePair
 
 /-!
