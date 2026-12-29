@@ -10,9 +10,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvatu
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.ComplexStructure.DBar
 public import TauCeti.Geometry.Symplectic.Complex.Module.Basic
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Metric
-import TauCeti.Analysis.Complex.Wirtinger.Similarity.Hurwitz
-import TauCeti.Analysis.PDE.SeibergWitten.HolomorphicGauge
-import TauCeti.Analysis.PDE.SeibergWitten.RadialGauge
+import TauCeti.Analysis.PDE.SeibergWitten.ZeroSet.Hurwitz
 import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Smooth
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.HermitianLine.UnitFrame
 import TauCeti.Geometry.Manifold.VectorBundle.UnitSection.Contractible
@@ -44,10 +42,11 @@ functions of one complex variable, by restricting `α` to discs.
 The conclusion is that a section which is very small at `z` and has no zero within `ρ / √r` of `z`
 is small on the whole ball of radius `R / √r` about `z`, for any prescribed `R`.
 
+The statement for a connection form with bounded curvature on a disc of `ℂ` is
+`TauCeti.SeibergWitten.exists_forall_norm_le_of_norm_covariantDBar_le`.
+
 ## Main results
 
-* `TauCeti.SeibergWitten.exists_forall_norm_le_of_norm_covariantDBar_le`: the statement for a
-  connection form with bounded curvature on a disc.
 * `TauCeti.SeibergWitten.exists_forall_norm_le_of_forall_mem_ball_ne_zero`: the statement on balls
   of radius `R / √r` in a closed manifold.
 
@@ -66,62 +65,6 @@ noncomputable section
 
 namespace TauCeti.SeibergWitten
 
-/-- **A nearly holomorphic section with bounded curvature.** Given radii `R' < R` and `ρ > 0`,
-bounds `C` and `M`, and `δ > 0`, there is `ε > 0` with the following property. Let `b` be a `C²`
-connection form on the disc `|z| < R` with `‖db‖ ≤ C` and `f` a `C¹` section with `‖f‖ ≤ M` and
-`‖∂bar_a f (1)‖ ≤ ε` for `a = i b`. If `f` has no zeros on `|z| < ρ` and `‖f 0‖ ≤ ε`, then
-`‖f‖ ≤ δ` on `|z| ≤ R'`.
-
-No bound on `b` itself is needed: in the radial gauge `b` is bounded by its curvature. -/
-theorem exists_forall_norm_le_of_norm_covariantDBar_le {R R' ρ : ℝ} (C M : ℝ) {δ : ℝ}
-    (hR' : R' < R) (hρ : 0 < ρ) (hδ : 0 < δ) :
-    ∃ ε > 0, ∀ (b : ℂ → ℂ [⋀^Fin 1]→L[ℝ] ℝ) (f : ℂ → ℂ), ContDiffOn ℝ 2 b (ball 0 R) →
-      ContDiffOn ℝ 1 f (ball 0 R) → (∀ z ∈ ball 0 R, ‖extDeriv b z‖ ≤ C) →
-      (∀ z ∈ ball 0 R, ‖f z‖ ≤ M) →
-      (∀ z ∈ ball 0 R, ‖covariantDBar (AlmostComplexStructure.ofComplexModule ℂ) b f z 1‖ ≤ ε) →
-      (∀ z ∈ ball 0 ρ, f z ≠ 0) → ‖f 0‖ ≤ ε → ∀ z ∈ closedBall 0 R', ‖f z‖ ≤ δ := by
-  obtain ⟨ε, hε, h⟩ :=
-    exists_forall_norm_le_of_norm_conjWirtingerDeriv_sub_mul_le (C * R) M hR' hρ hδ
-  refine ⟨ε, hε, fun b f hb hf hC hM hfε hne hf₀ z hz ↦ ?_⟩
-  have hR : 0 < R := (dist_nonneg.trans (mem_closedBall.1 hz)).trans_lt hR'
-  have hs : StarConvex ℝ (0 : ℂ) (ball 0 R) := (convex_ball 0 R).starConvex (mem_ball_self hR)
-  have hC₀ : 0 ≤ C := (norm_nonneg _).trans (hC 0 (mem_ball_self hR))
-  have hb₁ : ContDiffOn ℝ 1 b (ball 0 R) := hb.of_le (by norm_num)
-  -- Pass to the radial gauge, where the connection form is `c`, with `‖c‖ ≤ C R`.
-  set c := poincareHomotopy 0 (extDeriv b)
-  set u : ℂ → ℂ := fun w ↦ cexp (radialPhase 0 b w * I)
-  have hu (w : ℂ) : ‖u w‖ = 1 := norm_exp_ofReal_mul_I _
-  have hu₁ : ContDiffOn ℝ 1 u (ball 0 R) :=
-    ((ofRealCLM.contDiff.comp_contDiffOn (contDiffOn_radialPhase hs isOpen_ball hb₁)).mul
-      contDiffOn_const).cexp
-  have hc : ContDiffOn ℝ 1 c (ball 0 R) := hs.contDiffOn_poincareHomotopy isOpen_ball
-    (contDiffOn_extDeriv hb isOpen_ball (by norm_num))
-  have hcC (w : ℂ) (hw : w ∈ ball 0 R) : ‖c w‖ ≤ C * R := by
-    refine (norm_poincareHomotopy_le (n := 1) (B := C) fun y hy ↦
-      hC y (hs.segment_subset hw hy)).trans ?_
-    have hw' : ‖w - 0‖ ≤ R := by simpa using (mem_ball_zero_iff.1 hw).le
-    calc C * ‖w - 0‖ / ((1 : ℕ) + 1) ≤ C * ‖w - 0‖ := div_le_self (by positivity) (by simp)
-      _ ≤ C * R := by gcongr
-  have hdbar (w : ℂ) (hw : w ∈ ball 0 R) : conjWirtingerDeriv (fun w ↦ u w * f w) w 1 -
-      -connectionZeroOneForm c w 1 * (u w * f w) =
-        u w * covariantDBar (AlmostComplexStructure.ofComplexModule ℂ) b f w 1 := by
-    have hfw : DifferentiableAt ℝ f w :=
-      (hf.differentiableOn one_ne_zero w hw).differentiableAt (isOpen_ball.mem_nhds hw)
-    rw [neg_mul, sub_neg_eq_add, ← covariantDBar_ofComplexModule_apply]
-    simp only [covariantDBar_apply]
-    rw [covariantDeriv_poincareHomotopy_exp_mul hs isOpen_ball hb₁ hfw hw]
-    simp only [smul_apply, smul_eq_mul, u]
-    ring
-  have key := h 0 (fun w ↦ u w * f w) (fun w ↦ -connectionZeroOneForm c w 1) (hu₁.mul hf)
-    (contDiffOn_connectionZeroOneForm_apply hc 1).neg
-    (fun w hw ↦ by
-      rw [norm_neg]
-      simpa using (norm_connectionZeroOneForm_apply_le c w 1).trans (by simpa using hcC w hw))
-    (fun w hw ↦ by simpa [hu] using hM w hw)
-    (fun w hw ↦ by rw [hdbar w hw, norm_mul, hu, one_mul]; exact hfε w hw)
-    (fun w hw ↦ mul_ne_zero (exp_ne_zero _) (hne w hw)) (by simpa [hu] using hf₀) z hz
-  simpa [hu] using key
-
 section Manifold
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
@@ -134,37 +77,30 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [IsContMDiffRiemannianBundle I ∞ F V]
   {JV : Π x : M, V x →L[ℝ] V x}
 
-section Frame
-
-variable {cov : _root_.CovariantDerivative I F V} {e : Π x : M, V x} {U : Set M}
-  {θ : SmoothForm I M ℝ 1} {D : ℂ → M} {b : ℂ → ℂ [⋀^Fin 1]→L[ℝ] ℝ} {w : ℂ}
-
 omit [FiniteDimensional ℝ E] [T2Space M] in
-/-- **The covariant derivative along a map in a unit frame.** Let `e` be a section of length one on
-an open set `U`, with phase form `θ`. The coordinate of a section `α` along `D`, differentiated with
-the pulled-back connection form `D^*θ`, is the coordinate of `∇α ∘ dD`. -/
-private theorem covariantDeriv_frameCoord_comp (hL : cov.IsHermitianLine JV) {α : Π x : M, V x}
-    (hα : CMDiff ∞ (T% α)) (he : CMDiff ∞ (T% e)) (hU : IsOpen U) (he₁ : ∀ y ∈ U, ‖e y‖ = 1)
-    (hθ : ∀ x (v : TangentSpace I x), θ.val x ![v] = cov.phaseForm JV e x v)
-    (hb : b = mpullback 𝓘(ℝ, ℂ) I D θ.val) (hD : MDifferentiableAt 𝓘(ℝ, ℂ) I D w)
-    (hDU : D w ∈ U) (ξ : ℂ) :
-    covariantDeriv b (fun w ↦ frameCoord (JV (D w)) (e (D w)) (α (D w))) w ξ =
-      frameCoord (JV (D w)) (e (D w)) (cov α (D w) (mfderiv 𝓘(ℝ, ℂ) I D w ξ)) := by
-  have hz := hL.contMDiff_frameCoord he hα
-  have hbξ : b w (fun _ ↦ ξ) = cov.phaseForm JV e (D w) (mfderiv 𝓘(ℝ, ℂ) I D w ξ) := by
-    rw [hb, ← hθ, ← Matrix.cons_fin_one ξ ![]]
-    exact mpullback_apply_one D θ.val w ξ
-  have hd : fderiv ℝ (fun w ↦ frameCoord (JV (D w)) (e (D w)) (α (D w))) w ξ =
-      mvfderiv I (fun y ↦ frameCoord (JV y) (e y) (α y)) (D w) (mfderiv 𝓘(ℝ, ℂ) I D w ξ) := by
-    refine Eq.trans ?_ (mvfderiv_comp_apply w (hz.mdifferentiableAt (by simp)) hD ξ)
-    -- Mathlib identifies the tangent spaces of `ℂ` definitionally with `ℂ`.
-    rw [mvfderiv_eq_fderiv]
+/-- In a unit frame `e` along a map `D` from `ℂ`, with phase form `θ`, `∂bar` of the coordinate of
+`α ∘ D` for the connection form `D^*θ` is the coordinate of `(∇_{dD(1)} α + J ∇_{dD(i)} α) / 2`. -/
+private theorem covariantDBar_frameCoord_comp_apply_one {cov : _root_.CovariantDerivative I F V}
+    (hL : cov.IsHermitianLine JV) {α e : Π x : M, V x} {D : ℂ → M} {p : ℂ}
+    (hα : MDiffAt (T% α) (D p)) (he : MDiffAt (T% e) (D p)) (he₁ : ∀ᶠ y in 𝓝 (D p), ‖e y‖ = 1)
+    (θ : RoughForm I M ℝ 1)
+    (hθ : ∀ v : TangentSpace I (D p), θ (D p) ![v] = cov.phaseForm JV e (D p) v)
+    (hD : MDifferentiableAt 𝓘(ℝ, ℂ) I D p) {b : ℂ → ℂ [⋀^Fin 1]→L[ℝ] ℝ}
+    (hb : b = mpullback 𝓘(ℝ, ℂ) I D θ) :
+    covariantDBar (AlmostComplexStructure.ofComplexModule ℂ) b
+        (fun w ↦ frameCoord (JV (D w)) (e (D w)) (α (D w))) p 1 =
+      frameCoord (JV (D p)) (e (D p)) (cov α (D p) (mfderiv 𝓘(ℝ, ℂ) I D p (1 : ℂ)) +
+        JV (D p) (cov α (D p) (mfderiv 𝓘(ℝ, ℂ) I D p Complex.I))) / 2 := by
+  -- The covariant derivative for `D^*θ` computes `∇α ∘ dD` in the frame `e`.
+  have hcov (ξ : ℂ) : covariantDeriv b (fun w ↦ frameCoord (JV (D w)) (e (D w)) (α (D w))) p ξ =
+      frameCoord (JV (D p)) (e (D p)) (cov α (D p) (mfderiv 𝓘(ℝ, ℂ) I D p ξ)) := by
+    rw [hL.frameCoord_apply_mfderiv_eq_fderiv_add he hα he₁ θ hθ hD, covariantDeriv_apply, hb,
+      ← Matrix.cons_fin_one ξ ![], real_smul, smul_eq_mul]
+    -- The two sides differ only by the identification of the tangent spaces of `ℂ` with `ℂ`.
     rfl
-  rw [hL.frameCoord_apply_eq_mvfderiv_add (he.mdifferentiableAt (by simp))
-    (hα.mdifferentiableAt (by simp)) (eventually_of_mem (hU.mem_nhds hDU) he₁),
-    covariantDeriv_apply, hd, hbξ, real_smul, smul_eq_mul]
-
-end Frame
+  rw [covariantDBar_apply, hcov, hcov, AlmostComplexStructure.ofComplexModule_apply, smul_eq_mul,
+    mul_one, frameCoord_add_right,
+    frameCoord_apply_right (hL.inner_apply_left _) (hL.apply_apply _)]
 
 /-- **A nearly holomorphic section of a Hermitian line along a disc.** The case of
 `exists_forall_norm_le_of_norm_covariantDBar_le` for the pullback of a section `α` of a Hermitian
@@ -194,8 +130,6 @@ private theorem exists_forall_norm_comp_le_of_norm_apply_add_le {R R' ρ : ℝ} 
   obtain ⟨b, hb⟩ : ∃ b : ℂ → ℂ [⋀^Fin 1]→L[ℝ] ℝ,
     b = mpullback 𝓘(ℝ, ℂ) I D θ.val := ⟨_, rfl⟩
   have hDp (p : ℂ) (hp : p ∈ ball 0 R) := hD.contMDiffAt (isOpen_ball.mem_nhds hp)
-  have hcov (p : ℂ) (hp : p ∈ ball 0 R) := covariantDeriv_frameCoord_comp hL hα he hU he₁ hθ hb
-    ((hDp p hp).mdifferentiableAt (by simp)) (hDU hp)
   rw [← hnorm (hDU (closedBall_subset_ball hR' hw))]
   refine h b (fun w ↦ frameCoord (JV (D w)) (e (D w)) (α (D w))) (fun p hp ↦ ?_) ?_ (fun p hp ↦ ?_)
     (fun p hp ↦ (hnorm (hDU hp) _).trans_le (hN p hp)) (fun p hp ↦ ?_) (fun p hp ↦ ?_)
@@ -216,34 +150,14 @@ private theorem exists_forall_norm_comp_le_of_norm_apply_add_le {R R' ρ : ℝ} 
     rw [← hb, show ![v 0, v 1] = v from FinVec.etaExpand_eq v] at hv
     rw [hv, Fin.prod_univ_two, ← mul_assoc, Real.norm_eq_abs]
     exact (hC p hp _ _).trans (by gcongr; exact le_max_left _ _)
-  · rw [covariantDBar_apply, hcov p hp, hcov p hp, AlmostComplexStructure.ofComplexModule_apply,
-      smul_eq_mul, mul_one, ← frameCoord_apply_right (hL.inner_apply_left _) (hL.apply_apply _),
-      ← frameCoord_add_right, norm_div, hnorm (hDU hp), Complex.norm_ofNat, div_le_iff₀' two_pos]
-    exact hbar p hp
+  · -- `∂bar` of the coordinate is the coordinate of `(∇₁α + J ∇ᵢα) / 2`.
+    rw [covariantDBar_frameCoord_comp_apply_one hL (hα.mdifferentiableAt (by simp))
+      (he.mdifferentiableAt (by simp)) (eventually_of_mem (hU.mem_nhds (hDU hp)) he₁) θ.val
+      (hθ _) ((hDp p hp).mdifferentiableAt (by simp)) hb, norm_div, hnorm (hDU hp),
+      Complex.norm_ofNat]
+    linarith [hbar p hp]
   · rw [← norm_ne_zero_iff, hnorm (hDU (ball_subset_ball hρR hp)), norm_ne_zero_iff]
     exact hne p hp
-
-omit [FiniteDimensional ℝ E] [T2Space M] in
-/-- If `∇α` and `∂bar_∇ α` are bounded at a point, `∇α` is complex linear up to a small error on
-tangent vectors `v` and `v'` with `v'` near `J v`:
-`∇_v α + J ∇_{v'} α = 2 ∂bar_∇ α (v) + J ∇_{v' - J v} α`. -/
-private theorem norm_apply_add_apply_le [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-    {J : SmoothAlmostComplexStructure I M} {cov : _root_.CovariantDerivative I F V}
-    (hL : cov.IsHermitianLine JV) {α : Π x : M, V x} {y : M} {A B a c : ℝ}
-    (hA : ‖cov α y‖ ≤ A) (hB : ‖cov.covariantDBar JV J α y‖ ≤ B) {v v' : TangentSpace I y}
-    (hv : ‖v‖ ≤ a) (hv' : ‖v' - J y v‖ ≤ c) :
-    ‖cov α y v + JV y (cov α y v')‖ ≤ A * c + 2 * B * a := by
-  have hsplit : cov α y v + JV y (cov α y v') =
-      JV y (cov α y (v' - J y v)) + (2 : ℝ) • cov.covariantDBar JV J α y v := by
-    rw [cov.covariantDBar_apply, map_sub, map_sub]
-    module
-  rw [hsplit]
-  refine (norm_add_le _ _).trans (add_le_add ?_ ?_)
-  · rw [hL.norm_apply]
-    exact (cov α y).le_of_opNorm_le_of_le hA hv'
-  · rw [norm_smul, Real.norm_ofNat, mul_assoc]
-    gcongr
-    exact (cov.covariantDBar JV J α y).le_of_opNorm_le_of_le hB hv
 
 end Manifold
 
@@ -322,8 +236,9 @@ theorem exists_forall_norm_le_of_forall_mem_ball_ne_zero {K ρ R δ : ℝ} (N : 
       _ = K * C ^ 2 * (√r * t) ^ 2 * ‖ξ‖ * ‖η‖ := by rw [mul_pow, hsq]; ring
       _ = _ := by rw [hst]; ring
   · obtain ⟨-, hd, hdJ⟩ := hgeom w hw
-    refine (norm_apply_add_apply_le hL (hdα _) (hdbar _) (a := C * t)
-      (by simpa using hd 1) hdJ).trans ?_
+    refine (cov.norm_covariantDerivative_add_le_of_norm_covariantDBar_le JV J α
+      (fun a ↦ (hL.norm_apply _ a).le) (hdα _) (hdbar _) (a := C * t) (by simpa using hd 1)
+      hdJ).trans ?_
     calc _ = (√r * t) * (K * C * t) + 2 * (K * C * t) := by ring
       _ = 3 * K * C * t := by rw [hst]; ring
       _ ≤ √r * (2 * ε) * t := by gcongr

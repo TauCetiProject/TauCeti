@@ -21,6 +21,9 @@ computes `∇` in this trivialization: with the phase form `θ(v) = ⟪J e, ∇_
 * `∇_v e = θ(v) J e` (`CovariantDerivative.IsHermitianLine.apply_eq_phaseForm_smul`);
 * the coordinate of `∇_v σ` is `(d + i θ)(v)` applied to the coordinate of `σ`
   (`CovariantDerivative.IsHermitianLine.frameCoord_apply_eq_mvfderiv_add`);
+* along a map `D` from a normed space, the coordinate of `∇_{dD(ξ)} σ` is `(d + i D^*θ)(ξ)` applied
+  to the coordinate of `σ ∘ D`
+  (`CovariantDerivative.IsHermitianLine.frameCoord_apply_mfderiv_eq_fderiv_add`);
 * along a map `D` from a normed space, `d(D^*θ)` is the pullback of the curvature form of `∇`
   (`CovariantDerivative.IsHermitianLine.extDeriv_mpullback_eq_lineCurvatureForm`).
 
@@ -124,6 +127,30 @@ theorem frameCoord_apply_eq_mvfderiv_add (hL : cov.IsHermitianLine J) {e σ : Π
   apply Complex.ext
   · simp [← hre, h₁]
   · simp [← him, h₂]
+
+/-- **A unitary connection along a map, in a unit frame.** Let `D` be a map from a normed space,
+differentiable at `w`, and let `e` be a section of a Hermitian line of length one near `D w`, with
+phase form `θ` at `D w`. The coordinate of `∇_{dD(ξ)} σ` in the frame `e` is
+`dz(ξ) + i (D^*θ)(ξ) z` for the coordinate `z` of `σ ∘ D`: the connection `d + i D^*θ` on the
+trivial line computes the pullback of `∇`. -/
+theorem frameCoord_apply_mfderiv_eq_fderiv_add (hL : cov.IsHermitianLine J) {e σ : Π x : M, V x}
+    {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] {D : E' → M} {w : E'}
+    (he : MDiffAt (T% e) (D w)) (hσ : MDiffAt (T% σ) (D w)) (he₁ : ∀ᶠ y in 𝓝 (D w), ‖e y‖ = 1)
+    (θ : RoughForm I M ℝ 1)
+    (hθ : ∀ v : TangentSpace I (D w), θ (D w) ![v] = cov.phaseForm J e (D w) v)
+    (hD : MDifferentiableAt 𝓘(ℝ, E') I D w) (ξ : E') :
+    frameCoord (J (D w)) (e (D w)) (cov σ (D w) (mfderiv 𝓘(ℝ, E') I D w ξ)) =
+      fderiv ℝ (fun w ↦ frameCoord (J (D w)) (e (D w)) (σ (D w))) w ξ +
+        mpullback 𝓘(ℝ, E') I D θ w ![ξ] *
+          (Complex.I * frameCoord (J (D w)) (e (D w)) (σ (D w))) := by
+  have hd : fderiv ℝ (fun w ↦ frameCoord (J (D w)) (e (D w)) (σ (D w))) w ξ =
+      mvfderiv I (fun y ↦ frameCoord (J y) (e y) (σ y)) (D w) (mfderiv 𝓘(ℝ, E') I D w ξ) := by
+    refine Eq.trans ?_ (mvfderiv_comp_apply w (hL.mdifferentiableAt_frameCoord he hσ) hD ξ)
+    -- Mathlib identifies the tangent spaces of `E'` definitionally with `E'`.
+    rw [mvfderiv_eq_fderiv]
+    rfl
+  rw [hL.frameCoord_apply_eq_mvfderiv_add he hσ he₁, hd,
+    (mpullback_apply_one D θ w ξ).trans (hθ _)]
 
 /-- **The curvature form pulled back along a map, in a unit frame.** Let `e` be a section of a
 Hermitian line of length one on an open set `U`, with phase form `θ`, and let `D` be a map from a
