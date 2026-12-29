@@ -202,8 +202,7 @@ theorem exists_holderOnWith_gradient_closure_of_sub_mem_w1p0Submodule {E : Type*
   · refine (hwK.add (hDgK.of_le hD hβα)).mono_const ?_
     have hw₀ : 0 ≤ C₀ * (KG + (Ka * Mg + Lam.toNNReal * Kg) +
         (eLpNorm f q (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))))).toReal +
-          ‖u - g‖) := by
-      positivity
+          ‖u - g‖) := by positivity
     rw [← NNReal.coe_le_coe]
     push_cast [Real.coe_toNNReal _ hw₀, ← hDβdef]
     refine le_trans ?_ (Real.le_coe_toNNReal _)

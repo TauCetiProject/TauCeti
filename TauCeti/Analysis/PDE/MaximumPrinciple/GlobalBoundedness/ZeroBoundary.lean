@@ -127,6 +127,39 @@ private theorem exists_ae_abs_value_le_of_mem_w1p0Submodule [mu.IsAddHaarMeasure
   nlinarith [mul_nonneg hV₁ (ENNReal.toReal_nonneg (a := eLpNorm F r (mu.restrict Ω))),
     mul_nonneg hV₂ (ENNReal.toReal_nonneg (a := eLpNorm f (r / 2 : ℝ≥0) (mu.restrict Ω)))]
 
+/-- The gradient bound of
+`TauCeti.PDE.exists_ae_abs_value_le_and_norm_le_of_mem_w1p0Submodule`: a supremum bound `C₀ Q` for
+the weak solution `w`, together with `‖f‖_{L¹} ≤ k₁ λ Q` and `‖F‖_{L²} ≤ k₂ λ Q`, bounds
+`‖∇w‖_{L²}` by a multiple of `Q`. -/
+private theorem norm_gradient_le_of_ae_abs_value_le [mu.IsAddHaarMeasure]
+    {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {c f : EuclideanSpace ℝ ι → ℝ}
+    {F : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {lam Lam gamma C₀ k₁ k₂ Q : ℝ} {w : W1p mu Ω 2}
+    (hell : UniformlyEllipticOn (Ω : Set (EuclideanSpace ℝ ι)) a lam Lam)
+    (ha : AEStronglyMeasurable a (mu.restrict Ω)) (hc : AEStronglyMeasurable c (mu.restrict Ω))
+    (hcb : ∀ x ∈ Ω, ‖c x‖ ≤ gamma) (hc0 : ∀ x ∈ Ω, 0 ≤ c x)
+    (hf : MemLp f 1 (mu.restrict Ω)) (hF : MemLp F 2 (mu.restrict Ω))
+    (hw0 : w ∈ w1p0Submodule mu Ω 2)
+    (hw : ∀ v : W1p0 mu Ω 2, energyFormH1 a 0 c w (v : W1p mu Ω 2) =
+      ∫ x in Ω, f x * W1p.value (v : W1p mu Ω 2) x ∂mu -
+        ∫ x in Ω, ⟪F x, W1p.gradient (v : W1p mu Ω 2) x⟫_ℝ ∂mu)
+    (hC₀ : 0 ≤ C₀) (hk₁ : 0 ≤ k₁) (hk₂ : 0 ≤ k₂) (hQ : 0 ≤ Q)
+    (hsup : ∀ᵐ x ∂mu.restrict Ω, |W1p.value w x| ≤ C₀ * Q)
+    (hfQ : (eLpNorm f 1 (mu.restrict Ω)).toReal ≤ k₁ * (lam * Q))
+    (hFQ : (eLpNorm F 2 (mu.restrict Ω)).toReal ≤ k₂ * (lam * Q)) :
+    ‖W1p.gradient w‖ ≤ (k₁ * C₀ + k₂ + 1) * Q := by
+  -- Test the equation with `w` itself.
+  have henergy := (hell.mul_norm_gradient_sq_le_energyFormH1_self_of_zero_drift ha hc
+    (fun _ _ => rfl) hcb hc0 w).trans ((hw ⟨w, hw0⟩).trans_le
+      (setIntegral_mul_sub_setIntegral_inner_le hf hF hsup))
+  -- Absorb the term linear in `‖∇w‖`.
+  have h := le_mul_of_mul_sq_le (S := ‖W1p.gradient w‖) one_pos (mul_nonneg hk₁ hC₀) hk₂ hQ ?_
+  · rwa [div_one, add_comm k₂] at h
+  rw [one_mul]
+  refine le_of_mul_le_mul_left ?_ hell.pos
+  calc _ ≤ _ := henergy
+    _ ≤ k₁ * (lam * Q) * (C₀ * Q) + k₂ * (lam * Q) * ‖W1p.gradient w‖ := by gcongr
+    _ = _ := by ring
+
 /-- **A weak solution with zero boundary values is bounded by its data.** Let `n ≥ 1` be the
 dimension, let `r > max 2 n`, and let `Ω` be open with finite measure. There is `C ≥ 0`, depending
 only on `n`, `r`, `Ω` and the additive Haar measure `mu`, with the following property. Let `a` be
@@ -162,15 +195,8 @@ theorem exists_ae_abs_value_le_and_norm_le_of_mem_w1p0Submodule [mu.IsAddHaarMea
     isFiniteMeasure_restrict.2 hΩ
   obtain ⟨C₀, hC₀, H₀⟩ := exists_ae_abs_value_le_of_mem_w1p0Submodule hr2 hrd hΩ
   have h1r : (1 : ℝ≥0∞) ≤ ((r / 2 : ℝ≥0) : ℝ≥0∞) := by
-    rw [ENNReal.one_le_coe_iff, ← NNReal.coe_le_coe]
-    push_cast
-    linarith
-  have h2r : (2 : ℝ≥0∞) ≤ (r : ℝ≥0∞) := by
-    have : (2 : ℝ≥0) ≤ r := by
-      rw [← NNReal.coe_le_coe]
-      push_cast
-      linarith
-    exact_mod_cast this
+    exact_mod_cast (one_le_div₀ (zero_lt_two' ℝ)).2 hr2.le
+  have h2r : (2 : ℝ≥0∞) ≤ (r : ℝ≥0∞) := by exact_mod_cast hr2.le
   obtain ⟨k₁, hk₁⟩ := exists_memLp_and_toReal_eLpNorm_le (E := ℝ)
     (μ := mu.restrict (Ω : Set (EuclideanSpace ℝ ι))) h1r
   obtain ⟨k₂, hk₂⟩ := exists_memLp_and_toReal_eLpNorm_le (E := EuclideanSpace ℝ ι)
@@ -189,22 +215,10 @@ theorem exists_ae_abs_value_le_and_norm_le_of_mem_w1p0Submodule [mu.IsAddHaarMea
   set Q := (Nf + NF) / lam with hQdef
   have hQ : 0 ≤ Q := by positivity
   have hNQ : Nf + NF = lam * Q := by rw [hQdef, mul_div_cancel₀ _ hlam.ne']
-  -- Test the equation with `w` itself.
-  have henergy := (hell.mul_norm_gradient_sq_le_energyFormH1_self_of_zero_drift ha hc
-    (fun _ _ => rfl) hcb hc0 w).trans ((hw ⟨w, hw0⟩).trans_le
-      (setIntegral_mul_sub_setIntegral_inner_le (hk₁ hf).1 (hk₂ hF).1 hsup))
-  have hgrad : ‖W1p.gradient w‖ ≤ (k₁ * C₀ + k₂ + 1) * Q := by
-    have h := le_mul_of_mul_sq_le (S := ‖W1p.gradient w‖) one_pos (mul_nonneg k₁.coe_nonneg hC₀)
-      k₂.coe_nonneg hQ ?_
-    · rwa [div_one, add_comm (k₂ : ℝ)] at h
-    rw [one_mul]
-    refine le_of_mul_le_mul_left ?_ hlam
-    calc _ ≤ _ := henergy
-      _ ≤ k₁ * (lam * Q) * (C₀ * Q) + k₂ * (lam * Q) * ‖W1p.gradient w‖ := by
-        gcongr
-        · exact (hk₁ hf).2.trans (by gcongr; linarith)
-        · exact (hk₂ hF).2.trans (by gcongr; linarith)
-      _ = _ := by ring
+  have hgrad : ‖W1p.gradient w‖ ≤ (k₁ * C₀ + k₂ + 1) * Q :=
+    norm_gradient_le_of_ae_abs_value_le hell ha hc hcb hc0 (hk₁ hf).1 (hk₂ hF).1 hw0 hw hC₀
+      k₁.coe_nonneg k₂.coe_nonneg hQ hsup ((hk₁ hf).2.trans (by gcongr; linarith))
+      ((hk₂ hF).2.trans (by gcongr; linarith))
   have hval : ‖W1p.value w‖ ≤ V * (C₀ * Q) := Lp.norm_le_of_ae_bound (by positivity) hsup
   refine ⟨hsup.mono fun x hx => hx.trans ?_, (W1p.norm_le_norm_value_add_norm_gradient w).trans ?_⟩
   · gcongr
