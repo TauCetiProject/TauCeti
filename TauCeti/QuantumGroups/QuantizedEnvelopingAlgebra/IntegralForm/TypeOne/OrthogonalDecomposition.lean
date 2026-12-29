@@ -59,30 +59,26 @@ theorem isOrthogonalDecomposition_hasWeightsIn {f : X →+ T} (hf : ∀ i, f (D.
     M.property.hom_eq_zero N.property ((Set.disjoint_singleton.mpr hst).preimage f) g
   exists_sum_eq_id M := by
     classical
-    let U := IntegralFormBaseChange D k
     let P := toralDegreeSubmodule k M.obj f hf
-    let _ : DirectSum.Decomposition P :=
-      (M.property.isInternal_toralDegreeSubmodule hf).chooseDecomposition
+    let G : InternalGrading (IntegralFormBaseChange D k) M.obj T :=
+      ⟨P, M.property.isInternal_toralDegreeSubmodule hf⟩
+    let _ : DirectSum.Decomposition P := G.isInternal.chooseDecomposition
     have hfin (t : T) : Module.Finite k (P t) :=
       inferInstanceAs (Module.Finite k ((P t).restrictScalars k))
-    -- Only finitely many of the submodules `P t` are nonzero.
-    have : IsNoetherian U M.obj := isNoetherian_of_tower k inferInstance
-    have hS : {t | P t ≠ ⊥}.Finite :=
-      WellFoundedGT.finite_ne_bot_of_iSupIndep (iSupIndep_toralDegreeSubmodule hf)
+    have : Module.Finite (IntegralFormBaseChange D k) M.obj := .of_restrictScalars_finite k _ _
     let N (t : T) : TypeOneModuleCat D k :=
       ⟨FiniteHopfModuleCat.of (P t), M.property.submodule (P t)⟩
     have hN (t : T) : HasWeightsIn (f ⁻¹' {t}) (N t) := hasWeightsIn_iff.mpr fun μ hμ =>
       by_contra fun h => hμ (toralWeightSpace_toralDegreeSubmodule_eq_bot hf h)
     -- The inclusions `i t` of the submodules `P t` and the projections `p t` onto them.
-    let i (t : T) : N t ⟶ M := ObjectProperty.homMk (ObjectProperty.homMk (HopfModuleCat.ofHom
-      (P t).subtype))
-    let p (t : T) : M ⟶ N t := ObjectProperty.homMk (ObjectProperty.homMk (HopfModuleCat.ofHom
-      (DirectSum.component U T (fun t => P t) t ∘ₗ
-        (DirectSum.decomposeLinearEquiv P).toLinearMap)))
+    let i (t : T) : N t ⟶ M := ObjectProperty.homMk (FiniteHopfModuleCat.ofHom (P t).subtype)
+    let p (t : T) : M ⟶ N t := ObjectProperty.homMk (FiniteHopfModuleCat.ofHom
+      (DirectSum.component _ T (fun t => P t) t ∘ₗ
+        (DirectSum.decomposeLinearEquiv P).toLinearMap))
     -- By definition, `i t` and `p t` are these linear maps on elements.
     have hi (t : T) (m : P t) : (i t).hom.hom.hom m = (m : M.obj) := rfl
     have hp (t : T) (m : M.obj) : (p t).hom.hom.hom m = DirectSum.decompose P m t := rfl
-    refine ⟨fun t => ⟨N t, hN t⟩, i, p, hS.toFinset, fun t => ?_, ?_⟩
+    refine ⟨fun t => ⟨N t, hN t⟩, i, p, G.finite_piece_ne_bot.toFinset, fun t => ?_, ?_⟩
     · refine ObjectProperty.hom_ext _ (FiniteHopfModuleCat.hom_ext (LinearMap.ext fun m => ?_))
       rw [ObjectProperty.FullSubcategory.comp_hom, FiniteHopfModuleCat.hom_hom_comp,
         LinearMap.comp_apply, hi, hp]
@@ -94,11 +90,7 @@ theorem isOrthogonalDecomposition_hasWeightsIn {f : X →+ T} (hf : ∀ i, f (D.
       simp only [Functor.comp_map, ObjectProperty.ι_map, ObjectProperty.FullSubcategory.comp_hom,
         ObjectProperty.FullSubcategory.id_hom, FiniteHopfModuleCat.hom_hom_id,
         FiniteHopfModuleCat.hom_hom_comp, LinearMap.comp_apply, LinearMap.id_apply, hi, hp]
-      refine (Finset.sum_subset (fun t ht => hS.mem_toFinset.mpr fun h => ?_)
-        fun t _ ht => ?_).symm.trans (DirectSum.sum_support_decompose P m)
-      · exact DFinsupp.mem_support_iff.mp ht
-          (Subtype.ext ((Submodule.eq_bot_iff _).mp h _ (DirectSum.decompose P m t).property))
-      · rw [DFinsupp.notMem_support_iff.mp ht, Submodule.coe_zero]
+      exact G.sum_decompose_toFinset G.finite_piece_ne_bot m
 
 /-- **The `Ext` groups between type-1 modules with weights in different fibres of `f` vanish**, for
 a homomorphism `f` from the weight lattice to an abelian group that vanishes on the simple roots. -/
