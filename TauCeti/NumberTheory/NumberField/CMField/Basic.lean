@@ -11,6 +11,7 @@ public import Mathlib.NumberTheory.NumberField.CMField
 public import TauCeti.Analysis.Complex.Basic
 public import TauCeti.FieldTheory.Galois.Hilbert90
 public import TauCeti.RingTheory.Norm.Quadratic
+import TauCeti.Algebra.BigOperators.ZPow
 import TauCeti.FieldTheory.Galois.Restriction
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
@@ -59,6 +60,9 @@ Hilbert's Theorem 90, and then `x / bⁿ` is fixed by complex conjugation.
   only if it holds under one complex embedding.
 * `RingHom.map_star_mul_self`, `RingHom.map_star_dotProduct_self`: under a complex embedding,
   `star z * z` and `star v ⬝ᵥ v` become squared norms.
+* `RingHom.norm_sq_of_mul_star_eq`, `RingHom.norm_prod_zpow_sq_of_mul_star_eq`: for `π` in a CM
+  field with `π * star π = N`, every complex embedding gives `‖φ π‖ ^ 2 = N`, and for `N > 0`
+  any finite product of integer powers `∏ i, φ i π ^ b i` has squared norm `N ^ ∑ i, b i`.
 * `NumberField.IsCMField.im_complexEmbedding_eq_zero_of_complexConj_eq`,
   `NumberField.IsCMField.re_complexEmbedding_eq_zero_of_complexConj_eq_neg`: an element fixed
   (negated) by complex conjugation is real (purely imaginary) under every complex embedding,
@@ -228,6 +232,28 @@ theorem _root_.RingHom.map_star_mul_self (φ : K →+* ℂ) (z : K) :
     φ (star z * z) = ((‖φ z‖ ^ 2 : ℝ) : ℂ) := by
   rw [map_mul, star_eq_complexConj, complexEmbedding_complexConj, Complex.conj_mul',
     Complex.ofReal_pow]
+
+variable {K} in
+/-- At a complex embedding `φ` of a CM field, if `π * star π = (N : K)` then
+`‖φ π‖ ^ 2 = (N : ℝ)`. -/
+theorem _root_.RingHom.norm_sq_of_mul_star_eq (φ : K →+* ℂ) {π : K} {N : ℕ}
+    (hπ : π * star π = (N : K)) : ‖φ π‖ ^ 2 = (N : ℝ) := by
+  have h := φ.map_star_mul_self π
+  rw [mul_comm, hπ, map_natCast] at h
+  exact_mod_cast h.symm
+
+variable {K} in
+/-- **Squared modulus of a product of powers under complex embeddings.** If `π` in a CM field `K`
+satisfies `π * star π = (N : K)` for a positive natural number `N`, then for any finite family of
+complex embeddings `φ : ι → K →+* ℂ` and integer exponents `b : ι → ℤ`, the squared modulus of
+`∏ i, φ i π ^ b i` is `(N : ℝ) ^ ∑ i, b i`. -/
+theorem _root_.RingHom.norm_prod_zpow_sq_of_mul_star_eq {ι : Type*} [Fintype ι]
+    (φ : ι → K →+* ℂ) {π : K} {N : ℕ} (hN : 0 < N) (hπ : π * star π = (N : K)) (b : ι → ℤ) :
+    ‖∏ i, φ i π ^ b i‖ ^ 2 = (N : ℝ) ^ ∑ i, b i := by
+  rw [norm_prod, ← Finset.prod_pow,
+    ← Finset.prod_zpow_eq_zpow_sum_of_isUnit _ (Nat.cast_pos.mpr hN).ne'.isUnit]
+  refine Finset.prod_congr rfl fun i _ ↦ ?_
+  rw [_root_.norm_zpow, ← zpow_natCast, zpow_comm, zpow_natCast, (φ i).norm_sq_of_mul_star_eq hπ]
 
 variable {K} in
 open Matrix in

@@ -23,7 +23,8 @@ the standard definite space of rank `n + 1` along the finite adelic block inclus
 Weyl coordinates defines a linear map `TauCeti.CMType.branchingRestriction` to the coinduced
 functions of weight `(κ₀, e)` on rank `n`. It is equivariant for right translation along
 `blockSuccHom E n`, preserves algebraic modular forms, and carries forms of a level `(K, χ)` to
-forms of any level `J ≤ K.comap (blockSuccHom E n)`.
+forms of level `(J, χ')` for any `J ≤ K.comap (blockSuccHom E n)`, where `χ'` is `χ` pulled back
+along `blockSuccHom E n` (`χ' k = χ (blockSuccHom E n k)`).
 
 When `br` has integer entries:
 * at every complex ring homomorphism `σ : ℂ →+* ℂ`, a Gram operator norm bound on `br` yields the
@@ -87,6 +88,35 @@ local notation "X₀" => FramedHermitianSpace.standard E (Fin n)
 local notation "ρ₁" => Φ.schurWeightRep (n + 1) ν e
 local notation "ρ₀" => Φ.schurWeightRep n κ₀ e
 
+/-- Rational block inclusion on the standard definite unitary group. -/
+private def standardBlockSuccHom (E : Type*) [Field E] [NumberField E] [IsCMField E] (n : ℕ) :
+    unitaryGroupOf (FramedHermitianSpace.standard E (Fin n)).gram →*
+      unitaryGroupOf (FramedHermitianSpace.standard E (Fin (n + 1))).gram :=
+  ((glBlockSucc E n).comp
+    (unitaryGroupOf (FramedHermitianSpace.standard E (Fin n)).gram).subtype).codRestrict
+      (unitaryGroupOf (FramedHermitianSpace.standard E (Fin (n + 1))).gram) fun γ ↦ by
+        rw [MonoidHom.comp_apply, Subgroup.coe_subtype, FramedHermitianSpace.gram_standard,
+          unitaryGroupOf_one]
+        exact glBlockSucc_mem_unitarySubgroup E n <| by
+          simpa only [FramedHermitianSpace.gram_standard, unitaryGroupOf_one] using γ.property
+
+private theorem coe_standardBlockSuccHom (E : Type*) [Field E] [NumberField E] [IsCMField E]
+    (n : ℕ) (γ : unitaryGroupOf (FramedHermitianSpace.standard E (Fin n)).gram) :
+    (standardBlockSuccHom E n γ : GL (Fin (n + 1)) E) = glBlockSucc E n γ :=
+  rfl
+
+private theorem finiteRationalEmbedding_comp_standardBlockSuccHom (E : Type*) [Field E]
+    [NumberField E] [IsCMField E] (n : ℕ) :
+    (FramedHermitianSpace.standard E (Fin (n + 1))).finiteRationalEmbedding.comp
+        (standardBlockSuccHom E n) =
+      (blockSuccHom E n).comp
+        (FramedHermitianSpace.standard E (Fin n)).finiteRationalEmbedding :=
+  MonoidHom.ext fun γ ↦ Subtype.ext <| by
+    rw [MonoidHom.comp_apply, MonoidHom.comp_apply, coe_blockSuccHom,
+      FramedHermitianSpace.coe_finiteRationalEmbedding_standard,
+      FramedHermitianSpace.coe_finiteRationalEmbedding_standard, coe_standardBlockSuccHom]
+    exact RingHom.map_glBlockSucc (algebraMap E (FiniteAdeleRing (𝓞 E) E)) (γ : GL (Fin n) E)
+
 /-- **Corank-one branching restriction** of coinduced functions on the standard definite space of
 rank `n + 1` to rank `n`: evaluate at `blockSuccHom E n g` and apply the branching matrix `br` to
 the Weyl coordinates. -/
@@ -98,40 +128,27 @@ def branchingRestriction
         (prodSchurRep (R := ℂ) (N := fun _ ↦ n) κ₀ e g : Matrix _ _ ℂ) * br) :
     coindV (X₁).finiteRationalEmbedding ((X₁).coefficientRep ρ₁) →ₗ[ℂ]
       coindV (X₀).finiteRationalEmbedding ((X₀).coefficientRep ρ₀) :=
-  let α : unitaryGroupOf (X₀).gram →* unitaryGroupOf (X₁).gram :=
-    ((glBlockSucc E n).comp (unitaryGroupOf (X₀).gram).subtype).codRestrict
-      (unitaryGroupOf (X₁).gram) fun γ ↦ by
-        rw [MonoidHom.comp_apply, Subgroup.coe_subtype, FramedHermitianSpace.gram_standard,
-          unitaryGroupOf_one]
-        exact glBlockSucc_mem_unitarySubgroup E n <| by
-          simpa only [FramedHermitianSpace.gram_standard, unitaryGroupOf_one] using γ.property
-  let hcomm : (X₁).finiteRationalEmbedding.comp α =
-      (blockSuccHom E n).comp (X₀).finiteRationalEmbedding :=
-    MonoidHom.ext fun γ ↦ Subtype.ext <| by
-      rw [MonoidHom.comp_apply, MonoidHom.comp_apply, coe_blockSuccHom,
-        FramedHermitianSpace.coe_finiteRationalEmbedding_standard,
-        FramedHermitianSpace.coe_finiteRationalEmbedding_standard]
-      exact RingHom.map_glBlockSucc (algebraMap E (FiniteAdeleRing (𝓞 E) E)) (γ : GL (Fin n) E)
-  let f : Representation.IntertwiningMap (((X₁).coefficientRep ρ₁).comp α)
-      ((X₀).coefficientRep ρ₀) :=
+  let f : Representation.IntertwiningMap
+      (((X₁).coefficientRep ρ₁).comp (standardBlockSuccHom E n)) ((X₀).coefficientRep ρ₀) :=
     { toLinearMap :=
         (WeylCoord.toCoords (fun _ ↦ n + 1) ν).symm.arrowCongr
           (WeylCoord.toCoords (fun _ ↦ n) κ₀).symm (Matrix.toLin' br)
       isIntertwining' γ := LinearMap.ext fun x ↦ WeylCoord.ext <| by
         simp only [LinearMap.comp_apply, MonoidHom.comp_apply]
         rw [WeylCoord.coords_arrowCongr_toLin',
-          Φ.coords_coefficientRep_schurWeightRep_standard ν e (α γ),
+          Φ.coords_coefficientRep_schurWeightRep_standard ν e (standardBlockSuccHom E n γ),
           Φ.coords_coefficientRep_schurWeightRep_standard κ₀ e γ,
           WeylCoord.coords_arrowCongr_toLin', mulVec_mulVec]
         have hmap : (fun τ ↦ GeneralLinearGroup.map (ComplexEmbedding.conjugate (Φ.embedding τ))
-              (α γ : GL (Fin (n + 1)) E)) =
+              (standardBlockSuccHom E n γ : GL (Fin (n + 1)) E)) =
             fun τ ↦ glBlockSucc ℂ n (GeneralLinearGroup.map
               (ComplexEmbedding.conjugate (Φ.embedding τ)) (γ : GL (Fin n) E)) := by
           funext τ
-          exact RingHom.map_glBlockSucc _ _
+          rw [coe_standardBlockSuccHom, RingHom.map_glBlockSucc]
         rw [hmap, hbr, ← mulVec_mulVec] }
   ((coindMap (X₀).finiteRationalEmbedding f).comp
-    (coindPrecomp (τ := ((X₁).coefficientRep ρ₁).comp α) hcomm (fun _ ↦ rfl))).toLinearMap
+    (coindPrecomp (τ := ((X₁).coefficientRep ρ₁).comp (standardBlockSuccHom E n))
+      (finiteRationalEmbedding_comp_standardBlockSuccHom E n) (fun _ ↦ rfl))).toLinearMap
 
 variable {Φ n ν κ₀ e}
 
@@ -147,8 +164,11 @@ theorem branchingRestriction_apply
     (ψ : coindV (X₁).finiteRationalEmbedding ((X₁).coefficientRep ρ₁))
     (g : finiteAdelicUnitaryGroup E (Fin n)) :
     (Φ.branchingRestriction n ν κ₀ e br hbr ψ).val g =
-      WeylCoord.ofCoords (br *ᵥ (ψ.val (blockSuccHom E n g)).coords) := by
-  simp [branchingRestriction]
+      WeylCoord.ofCoords (br *ᵥ (ψ.val (blockSuccHom E n g)).coords) :=
+  WeylCoord.ext <| by
+    simp only [branchingRestriction, IntertwiningMap.coe_toLinearMap, IntertwiningMap.comp_apply,
+      coe_coindMap_apply_apply, coindPrecomp_apply, IntertwiningMap.coe_mk,
+      WeylCoord.coords_arrowCongr_toLin']
 
 /-- In coordinates, `branchingRestriction` multiplies the value at `blockSuccHom E n g` by `br`. -/
 theorem coords_branchingRestriction_apply
@@ -324,8 +344,8 @@ theorem weylGauge_smul_branchingRestriction_le_of_mul_eq_smul
   have hgd : padicComponents p σp (blockSuccHom E n g * d)⁻¹ =
       fun τ ↦ (padicComponents p σp d τ)⁻¹ * glBlockSucc F n (padicComponents p σp g⁻¹ τ) := by
     funext τ
-    rw [_root_.mul_inv_rev, map_mul, Pi.mul_apply, map_inv, Pi.inv_apply,
-      ← map_inv (blockSuccHom E n), padicComponents_blockSuccHom]
+    simp only [_root_.mul_inv_rev, map_mul, map_inv, Pi.mul_apply, Pi.inv_apply,
+      padicComponents_blockSuccHom]
   rw [weylGauge_apply, weylGauge_apply, comp_coords_smul_branchingRestriction j c ψ g,
     mulVec_smul, hgd]
   exact Matrix.norm_smul_mulVec_mulVec_le_of_mul_eq_smul
@@ -395,9 +415,10 @@ theorem weylGauge_smul_branchingRestriction_le_of_diag
       weylGauge (N := fun _ ↦ n + 1) j ν e (padicComponents p σp) (blockSuccHom E n g * d)
         (ψ.val (blockSuccHom E n g)).coords := by
   refine weylGauge_smul_branchingRestriction_le_of_mul_eq_smul p j (fun g' ↦ ?_) hc ψ g
-  convert hbrF g' (fun τ ↦ (s τ)⁻¹) using 4
-  funext τ
-  rw [hd τ, ← map_inv GeneralLinearGroup.diagonal, Fin.inv_snoc, inv_one]
+  have hd_inv (τ : InfinitePlace E) :
+      (padicComponents p σp d τ)⁻¹ = GeneralLinearGroup.diagonal (Fin.snoc 1 (s τ)⁻¹) := by
+    rw [hd τ, ← map_inv GeneralLinearGroup.diagonal, Fin.inv_snoc, inv_one]
+  simpa only [hd_inv] using hbrF g' (fun τ ↦ (s τ)⁻¹)
 
 /-- **Integrality preservation under diagonal shift.** Under the hypotheses of
 `weylGauge_smul_branchingRestriction_le_of_diag`, if `ψ` is integral at `d`, then

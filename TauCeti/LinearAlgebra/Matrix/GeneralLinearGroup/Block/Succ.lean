@@ -8,7 +8,9 @@ module
 public import Mathlib.Algebra.Star.Unitary
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import TauCeti.LinearAlgebra.Matrix.BlockSucc
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Diagonal
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Equivalence
 
 /-!
 # The upper-left block embedding of a general linear group in the next one
@@ -37,6 +39,8 @@ linear matrices.
 * `TauCeti.glBlockSucc_mem_unitarySubgroup`: the block inclusion preserves the unitary subgroup.
 * `TauCeti.glBlockSucc_injective`: the block inclusion is injective.
 * `TauCeti.glBlockSucc_diagGL`: it matches the chains of diagonal tori, appending a `1`.
+* `TauCeti.reindexGL_fromBlocksGL_one`: reindexing `fromBlocksGL (g, 1)` along `finSumUnitEquiv n`
+  gives `glBlockSucc k n g`.
 * `TauCeti.det_glBlockSucc`: it preserves determinants.
 * `RingHom.map_glBlockSucc`: it commutes with ring homomorphisms of the entries.
 -/
@@ -108,6 +112,14 @@ theorem glBlockSucc_diagGL (t : Fin n → kˣ) :
   rw [coe_glBlockSucc, GeneralLinearGroup.coe_diagonal_apply,
     GeneralLinearGroup.coe_diagonal_apply, blockSucc_diagonal]
   exact congrArg Matrix.diagonal (Fin.comp_snoc Units.val t 1).symm
+
+/-- Reindexing the block-diagonal matrix `diag(g, 1)` along `finSumUnitEquiv n` gives
+`glBlockSucc k n g`. -/
+theorem reindexGL_fromBlocksGL_one (g : GL (Fin n) k) :
+    (finSumUnitEquiv n).reindexGL k (fromBlocksGL (g, (1 : GL Unit k))) = glBlockSucc k n g :=
+  Units.ext <| by
+    rw [Equiv.coe_reindexGL, coe_fromBlocksGL, coe_glBlockSucc]
+    simpa only [Units.val_one] using submatrix_fromBlocks_finSumUnitEquiv_symm g.val
 
 end Semiring
 

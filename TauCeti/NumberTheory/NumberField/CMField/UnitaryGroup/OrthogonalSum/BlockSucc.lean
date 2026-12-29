@@ -45,7 +45,10 @@ Adapted from the block embedding `New.G.blockEmb` (a sum followed by a reindexin
 `src/Lib/Adelic/AutomorphicForms/BlockPeriods.lean` of
 <https://github.com/leanprover-community/riemann-hypothesis> at commit `bc0e48a9c6` (Apache 2.0),
 which descends from grh-lean (<https://github.com/lsernau/grh-lean>, Apache 2.0, Copyright 2026
-Anthropic, PBC), and `New.Data.borderU` of `grh/src/New/UpperBound/Objects/Columns.lean`.
+Anthropic, PBC). `TauCeti.finiteAdelicUnitaryGroup.blockSuccHom` is adapted from `New.Data.borderU`
+in `grh/src/New/UpperBound/Objects/Columns.lean` of
+<https://github.com/lsernau/grh-lean> at revision `72fead102f663d5c7a407964a13dc0cf9d977207`
+(Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -92,11 +95,9 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
 `glBlockSucc z`. -/
 theorem coe_blockSuccEquiv_sumHom {n : ℕ} (z : infiniteAdelicUnitaryGroup E (1 : Fin n → ℤˣ)) :
     (blockSuccEquiv E n (sumHom E 1 1 (z, 1)) : GL (Fin (n + 1)) (InfiniteAdeleRing E)) =
-      glBlockSucc _ n (z : GL (Fin n) (InfiniteAdeleRing E)) :=
-  Units.ext <| by
-    rw [coe_blockSuccEquiv, Equiv.coe_reindexGL, coe_sumHom, coe_fromBlocksGL, coe_glBlockSucc]
-    simpa only [OneMemClass.coe_one, Units.val_one] using
-      submatrix_fromBlocks_finSumUnitEquiv_symm _
+      glBlockSucc _ n (z : GL (Fin n) (InfiniteAdeleRing E)) := by
+  rw [coe_blockSuccEquiv, coe_sumHom, OneMemClass.coe_one]
+  exact reindexGL_fromBlocksGL_one _ _ _
 
 end infiniteAdelicUnitaryGroup
 
@@ -143,12 +144,9 @@ theorem reindexGL_sumHom_one (g : finiteAdelicUnitaryGroup E (Fin n)) :
     (finSumUnitEquiv n).reindexGL (FiniteAdeleRing (𝓞 E) E)
         (finiteAdelicUnitaryGroup.sumHom E (Fin n) Unit (g, 1) :
           GL (Fin n ⊕ Unit) (FiniteAdeleRing (𝓞 E) E)) =
-      (blockSuccHom E n g : GL (Fin (n + 1)) (FiniteAdeleRing (𝓞 E) E)) :=
-  Units.ext <| by
-    rw [Equiv.coe_reindexGL, finiteAdelicUnitaryGroup.coe_sumHom, coe_fromBlocksGL,
-      coe_blockSuccHom, coe_glBlockSucc]
-    simpa only [OneMemClass.coe_one, Units.val_one] using
-      submatrix_fromBlocks_finSumUnitEquiv_symm _
+      (blockSuccHom E n g : GL (Fin (n + 1)) (FiniteAdeleRing (𝓞 E) E)) := by
+  rw [finiteAdelicUnitaryGroup.coe_sumHom, OneMemClass.coe_one, coe_blockSuccHom]
+  exact reindexGL_fromBlocksGL_one _ _ _
 
 /-- The finite block inclusion is injective. -/
 theorem blockSuccHom_injective : Function.Injective (blockSuccHom E n) := fun g h hgh ↦

@@ -11,7 +11,6 @@ public import TauCeti.NumberTheory.NumberField.ComplexConjugation.CMField
 import Mathlib.Data.Sym.Sym2
 import TauCeti.Algebra.Algebra.Pi
 import TauCeti.Algebra.Algebra.Prod
-import TauCeti.Algebra.BigOperators.ZPow
 import TauCeti.NumberTheory.NumberField.CMField.Basic
 
 /-!
@@ -786,15 +785,10 @@ theorem norm_map_prod_embedding_star_zpow_sq [CharZero E] [Algebra.IsIntegral �
     [Fintype (InfinitePlace E)] {π : E} {N : ℕ} (hN : 0 < N) (hπ : π * star π = (N : E))
     (b : InfinitePlace E → ℤ) (σ : ℂ →+* ℂ) :
     ‖σ (∏ τ, Φ.embedding τ (star π) ^ (-b τ))‖ ^ 2 = (N : ℝ) ^ (-∑ τ, b τ) := by
-  have hplace (τ : InfinitePlace E) : ‖σ (Φ.embedding τ (star π))‖ ^ 2 = (N : ℝ) := by
-    have h := (σ.comp (Φ.embedding τ)).map_star_mul_self (star π)
-    rw [star_star, hπ, map_natCast] at h
-    exact_mod_cast h.symm
-  rw [map_prod, norm_prod, ← Finset.prod_pow, ← Finset.sum_neg_distrib,
-    ← Finset.prod_zpow_eq_zpow_sum_of_isUnit _ (Nat.cast_pos.mpr hN).ne'.isUnit]
-  refine Finset.prod_congr rfl fun τ _ ↦ ?_
-  rw [map_zpow₀, norm_zpow, ← zpow_natCast, ← _root_.zpow_mul, mul_comm, _root_.zpow_mul,
-    zpow_natCast, hplace τ]
+  rw [map_prod, ← Finset.sum_neg_distrib]
+  simpa only [map_zpow₀, RingHom.comp_apply] using
+    RingHom.norm_prod_zpow_sq_of_mul_star_eq (fun τ ↦ σ.comp (Φ.embedding τ)) hN
+      (by rwa [star_star, mul_comm]) (fun τ ↦ -b τ)
 
 /-- The number of infinite places is the size of the CM type. -/
 theorem card_infinitePlace : Nat.card (InfinitePlace E) = Nat.card Φ :=
