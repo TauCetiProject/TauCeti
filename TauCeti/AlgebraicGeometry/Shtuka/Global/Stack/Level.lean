@@ -174,9 +174,9 @@ lemma forget_app_map_map_map {T' : LocallyDiscrete (Over S.left)ᵒᵖ} (g : T �
         (((forget ha n i h).app T).toFunctor.map b) := (rfl)
 
 /-- The level structure of a point of the stack of shtukas with level structure: the trivialization
-of the restriction to `N` of its underlying shtuka. The point is recovered from its shtuka and its
-level structure by `mk_levelStructure`, and the level structure of a pullback is computed by
-`levelStructure_map_obj_hom`. -/
+of the restriction to `N` of its underlying shtuka. By `mk_levelStructure`, every point has the form
+`mk z φ`, so `levelStructure_mk` determines the level structure of any point. That of a pullback is
+computed by `levelStructure_map_obj_hom`. -/
 def levelStructure (z : (shtukaLevelStack ha n i h).obj T) :
     ((shtukaStack.restrictLevel ha n i h).app T).toFunctor.obj
         (((forget ha n i h).app T).toFunctor.obj z) ≅
