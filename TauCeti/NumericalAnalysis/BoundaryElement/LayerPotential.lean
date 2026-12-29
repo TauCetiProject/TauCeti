@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import TauCeti.Analysis.InnerProductSpace.Laplacian.ParametricIntegral
 public import TauCeti.Analysis.PDE.FundamentalSolution.InnerProductSpace.Basic
+import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 import Mathlib.MeasureTheory.Function.SpecialFunctions.Inner
 import TauCeti.Analysis.Calculus.Gradient.ParametricIntegral
@@ -381,10 +382,9 @@ theorem inner_gradient_singleLayerPotential (hF : finrank ℝ F = 2 ∨ finrank 
     ⟪n, ∇ (singleLayerPotential σ φ) x⟫ = adjointDoubleLayer σ (fun _ ↦ n) φ x := by
   have hint := integrable_smul_divergenceKernel_sub hK.isClosed hσ hφ hx
   rw [(hasGradientAt_singleLayerPotential hF hK hσ hφ hx).gradient, inner_neg_right,
-    ← innerSL_apply_apply ℝ, ← (innerSL ℝ n).integral_comp_comm hint, adjointDoubleLayer_def,
-    ← integral_neg]
+    ← integral_inner hint n, adjointDoubleLayer_def, ← integral_neg]
   refine integral_congr_ae (.of_forall fun y ↦ ?_)
-  simp only [doubleLayerKernel_def, innerSL_apply_apply]
+  simp only [doubleLayerKernel_def]
   rw [← neg_sub x y, divergenceKernel_neg, inner_neg_right, inner_smul_right]
   ring
 

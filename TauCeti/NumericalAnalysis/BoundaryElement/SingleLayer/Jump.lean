@@ -8,11 +8,7 @@ module
 public import TauCeti.Analysis.Sobolev.Fractional.Boundary
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.C2Domain.Basic
 public import TauCeti.NumericalAnalysis.BoundaryElement.LayerPotential
-import Mathlib.MeasureTheory.Function.L2Space
-import TauCeti.Analysis.Normed.Lp.ProdLp
-import TauCeti.Analysis.Sobolev.LipschitzDomain.SurfaceMeasure.Growth
 import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
-import TauCeti.NumericalAnalysis.BoundaryElement.DoubleLayer.Integrable
 import TauCeti.NumericalAnalysis.BoundaryElement.DoubleLayer.Jump
 import TauCeti.NumericalAnalysis.BoundaryElement.NormalDerivative
 import TauCeti.Topology.MetricSpace.Bounded
@@ -43,8 +39,6 @@ derivative.
 
 ## Main results
 
-* `Set.IsC2Domain.inner_gradient_singleLayerPotential_eq`: off the boundary,
-  `⟪n, ∇ S φ z⟫ = ∫ ⟪ν y - n, G(z - y)⟫ φ y dσ(y) - D φ z` for every vector `n`.
 * `Set.IsC2Domain.tendsto_normalDerivative_singleLayerPotential_of_memLp_top`: the jump relation at
   a boundary point at which an essentially bounded density is continuous along the boundary.
 * `Set.IsC2Domain.tendsto_normalDerivative_singleLayerPotential`: the jump relation, for a density
@@ -67,36 +61,6 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 namespace Set.IsC2Domain
 
 variable {φ : WithLp 2 (ℝ × E) → ℝ} {x : WithLp 2 (ℝ × E)}
-
-/-- **The normal derivative of the single-layer potential off the boundary**, written with the
-double-layer potential. On a `C²` domain with compact frontier in the plane or in space, for a
-density `φ` essentially bounded on the boundary, a point `z` off the boundary and any vector `n`,
-`⟪n, ∇ S φ z⟫ = ∫ ⟪ν y - n, G(z - y)⟫ φ y dσ(y) - D φ z`, where
-`G = TauCeti.divergenceKernel volume`. -/
-theorem inner_gradient_singleLayerPotential_eq (hΩ : Ω.IsC2Domain)
-    (hc : IsCompact (frontier Ω)) (hdim : finrank ℝ E = 1 ∨ finrank ℝ E = 2)
-    (hφ : MemLp φ ∞ (boundaryMeasure Ω)) {z : WithLp 2 (ℝ × E)} (hz : z ∉ frontier Ω)
-    (n : WithLp 2 (ℝ × E)) :
-    ⟪n, gradient (singleLayerPotential (boundaryMeasure Ω) φ) z⟫ =
-      (∫ y, ⟪Ω.outerUnitNormal y - n, divergenceKernel volume (z - y)⟫ * φ y
-        ∂boundaryMeasure Ω) -
-        doubleLayerPotential (boundaryMeasure Ω) Ω.outerUnitNormal φ z := by
-  have := (hΩ.isLipschitzDomainWith one_pos).isFiniteMeasure_boundaryMeasure hc
-  have hF : finrank ℝ (WithLp 2 (ℝ × E)) = 2 ∨ finrank ℝ (WithLp 2 (ℝ × E)) = 3 := by
-    have : finrank ℝ (WithLp 2 (ℝ × E)) = finrank ℝ E + 1 := by simp [Nat.add_comm]
-    omega
-  have hvec := integrable_smul_divergenceKernel_sub isClosed_frontier
-    (boundaryMeasure_compl_frontier Ω) (hφ.integrable le_top) hz
-  have hsplit : ∀ y, ⟪Ω.outerUnitNormal y - n, divergenceKernel volume (z - y)⟫ * φ y =
-      doubleLayerKernel Ω.outerUnitNormal z y * φ y -
-        ⟪n, φ y • divergenceKernel volume (z - y)⟫ := fun y ↦ by
-    rw [doubleLayerKernel_def, inner_sub_left, real_inner_smul_right]
-    ring
-  rw [(hasGradientAt_singleLayerPotential hF hc (boundaryMeasure_compl_frontier Ω)
-      (hφ.integrable le_top) hz).gradient, inner_neg_right, ← integral_inner hvec n,
-    funext hsplit, integral_sub (hΩ.integrable_doubleLayerKernel_mul hc hφ z)
-      (hvec.const_inner n), doubleLayerPotential_def]
-  ring
 
 /-- **The jump relation of the normal derivative of the single-layer potential of a bounded
 density.** Let `Ω` be a bounded `C²` domain in the plane or in space and let `φ` be essentially
