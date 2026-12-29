@@ -6,57 +6,56 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.RCLike.Sqrt
-public import TauCeti.Analysis.LaplaceTransform.Basic
 public import TauCeti.Analysis.SpecialFunctions.Erf.Complex
-import Mathlib.Analysis.Calculus.ParametricIntervalIntegral
-import Mathlib.Analysis.Complex.SqrtDeriv
 import Mathlib.Analysis.SpecialFunctions.Gaussian.FourierTransform
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
 import TauCeti.Analysis.Complex.Sector.RealPart
-import TauCeti.Analysis.Complex.SlitPlane
-import TauCeti.Analysis.Complex.Sqrt.Sector
+import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.Analysis.LaplaceTransform.HalfPowerGaussian
 import TauCeti.Analysis.SpecialFunctions.Erf.NormBounds
-import TauCeti.Analysis.SpecialFunctions.Exp.Decay
-import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.Basic.Complex.Basic
-import TauCeti.MeasureTheory.Integral.Exp.Decay
 
 /-!
 # Gaussian integrals expressed through the error functions
 
-This file evaluates the integrals of DLMF §7.7(i), 7.7.3–7.7.9, whose integrands are Gaussians
-`e^{−at²}` times elementary functions. The parameters are complex, square roots are principal, and
-`erf`, `erfc` are the entire functions `TauCeti.Complex.erf` and `TauCeti.Complex.erfc`.
+This file evaluates the integrals DLMF 7.7.3 and 7.7.5–7.7.8, whose integrands are exponentials of
+quadratic polynomials in `t`, times `1/(t² + 1)` in 7.7.5, and with a further term `−b²/t²` in the
+exponent in 7.7.7 and 7.7.8. The parameters are complex, square roots are principal, and `erf`,
+`erfc` are the entire functions `TauCeti.Complex.erf` and `TauCeti.Complex.erfc`. The other
+integrals of DLMF §7.7(i) are elsewhere: 7.7.4 is a Laplace transform,
+`TauCeti.hasLaplace_one_div_sqrt_add_sq`, and 7.7.9, the integral of `erf` itself, is
+`TauCeti.Complex.integral_mul_erf_ofReal_mul`.
 
-The incomplete integral of the exponential of a quadratic polynomial, DLMF 7.7.6, is the basic one:
-completing the square gives the primitive `erfc (√a t + b/√a)`, which tends to `0` as `t → ∞`. Its
-case `x = 0`, `b = −iz` is the half-line Fourier integral DLMF 7.7.3, with Dawson's integral. The
-integrals DLMF 7.7.4 and 7.7.7 have similar primitives, and DLMF 7.7.8 is the Laplace transform of
-`(πu)^{−1/2} e^{−b²/u}` after the substitution `u = t²`. DLMF 7.7.5 holds for every complex `a`,
-since both sides are entire functions of `√a`; it is proved by differentiating in `√a`.
+The incomplete integral of the exponential of a quadratic polynomial, DLMF 7.7.6, is the basic one.
+For `Re a > 0`, completing the square gives the primitive
+`−(√π/(2√a)) e^{(b² − ac)/a} erfc (√a t + b/√a)` of `e^{−(at² + 2bt + c)}`, which tends to `0` as
+`t → ∞`. Its case `x = 0`, `b = −iz`, `c = 0` is the half-line Fourier integral DLMF 7.7.3, with
+Dawson's integral. DLMF 7.7.7 has a similar primitive, and DLMF 7.7.8 is `√π/2` times the Laplace
+transform of `(πu)^{−1/2} e^{−b²/u}` at `a²`, by the substitution `u = t²`. DLMF 7.7.5 holds for
+every complex `a`, since both sides are entire functions of `√a`; it is proved by differentiating
+in `√a`.
 
 ## Main results
 
-* `TauCeti.integral_Ioi_cexp_neg_quadratic`: DLMF 7.7.6,
-  `∫ₓ^∞ e^{−(at² + 2bt + c)} dt = ½ √(π/a) e^{(b² − ac)/a} erfc (√a x + b/√a)`.
-* `TauCeti.integral_Ioi_cexp_neg_mul_sq_add_two_mul_I_mul`: DLMF 7.7.3,
-  `∫₀^∞ e^{−at² + 2izt} dt = ½ √(π/a) e^{−z²/a} + (i/√a) F(z/√a)`.
-* `TauCeti.hasLaplace_one_div_sqrt_add_sq`: DLMF 7.7.4,
-  `∫₀^∞ e^{−at} / √(t + z²) dt = √(π/a) e^{az²} erfc (√a z)`.
-* `TauCeti.integral_cexp_neg_mul_sq_div_sq_add_one`: DLMF 7.7.5,
+* `TauCeti.integral_Ioi_cexp_neg_quadratic`: DLMF 7.7.6, for `Re a > 0`, complex `b`, `c` and
+  real `x`,
+  `∫ₓ^∞ e^{−(at² + 2bt + c)} dt = (√π/(2√a)) e^{(b² − ac)/a} erfc (√a x + b/√a)`.
+* `TauCeti.integral_Ioi_cexp_neg_mul_sq_add_two_mul_I_mul`: DLMF 7.7.3, for `Re a > 0` and
+  complex `z`,
+  `∫₀^∞ e^{−at² + 2izt} dt = (√π/(2√a)) e^{−z²/a} + (i/√a) F(z/√a)`.
+* `TauCeti.integral_cexp_neg_mul_sq_div_sq_add_one`: DLMF 7.7.5, for every complex `a`,
   `∫₀¹ e^{−at²} / (t² + 1) dt = (π/4) e^a (1 − (erf √a)²)`.
-* `TauCeti.integral_Ioi_cexp_neg_sq_mul_sq_sub_sq_div_sq`,
-  `TauCeti.integral_Ioi_zero_cexp_neg_sq_mul_sq_sub_sq_div_sq`: DLMF 7.7.7 and 7.7.8, the
-  integrals of `e^{−a²t² − b²/t²}` over `(x, ∞)` and over `(0, ∞)`.
-* `TauCeti.Complex.integral_mul_erf_ofReal_mul`, `TauCeti.Real.integral_erf`: DLMF 7.7.9,
-  `∫₀ˣ erf t dt = x erf x + (e^{−x²} − 1)/√π`, along complex segments and on the real line.
+* `TauCeti.integral_Ioi_cexp_neg_sq_mul_sq_sub_sq_div_sq`: DLMF 7.7.7, the integral of
+  `e^{−a²t² − b²/t²}` over `(x, ∞)`, for `|ph a| < π/4`, complex `b` and `x > 0`.
+* `TauCeti.integral_Ioi_zero_cexp_neg_sq_mul_sq_sub_sq_div_sq`: DLMF 7.7.8, the same integral over
+  `(0, ∞)`, for `|ph a| < π/4` and `|ph b| ≤ π/4` or `b = 0`.
 
 ## References
 
 * *NIST Digital Library of Mathematical Functions*, [§7.7(i)](https://dlmf.nist.gov/7.7.i),
-  7.7.3–7.7.9.
+  7.7.3 and 7.7.5–7.7.8.
 -/
 
 public section
@@ -146,90 +145,6 @@ theorem integral_Ioi_cexp_neg_mul_sq_add_two_mul_I_mul (ha : 0 < a.re) (z : ℂ)
 
 end Quadratic
 
-/-! ### The Laplace transform of `1 / √(t + z²)` -/
-
-section Laplace
-
-variable {a z : ℂ}
-
-private theorem sqrt_mul_sqrt_ofReal_add_sq (a z : ℂ) (t : ℝ) :
-    (sqrt a * sqrt (t + z ^ 2)) ^ 2 = a * t + a * z ^ 2 := by
-  rw [mul_pow, sq_sqrt, sq_sqrt, mul_add]
-
-private theorem hasDerivAt_erfc_sqrt_mul_sqrt (ha : a ≠ 0) {t : ℝ}
-    (ht : (t : ℂ) + z ^ 2 ∈ slitPlane) :
-    HasDerivAt (fun t : ℝ ↦ -(√π / sqrt a * cexp (a * z ^ 2)) *
-      Complex.erfc (sqrt a * sqrt (t + z ^ 2))) (cexp (-a * t) • (1 / sqrt (t + z ^ 2))) t := by
-  have hα0 : sqrt a ≠ 0 := sqrt_eq_zero_iff.not.2 ha
-  have hs0 : sqrt (t + z ^ 2) ≠ 0 := sqrt_eq_zero_iff.not.2 (slitPlane_ne_zero ht)
-  have hπ : (√π : ℂ) ≠ 0 := Complex.ofReal_sqrt_ne_zero Real.pi_pos
-  have h1 : HasDerivAt (fun w : ℂ ↦ sqrt (w + z ^ 2)) (1 / (2 * sqrt (t + z ^ 2))) (t : ℂ) := by
-    refine ((hasDerivAt_sqrt ht).comp_add_const (t : ℂ) (z ^ 2)).congr_deriv ?_
-    rw [show (-1 / 2 : ℂ) = -2⁻¹ by norm_num, cpow_neg, ← sqrt]
-    field_simp
-  refine (((Complex.hasDerivAt_erfc _).comp (t : ℂ)
-    (h1.const_mul (sqrt a))).comp_ofReal.const_mul _).congr_deriv ?_
-  have he : cexp (a * z ^ 2) * cexp (-(sqrt a * sqrt (t + z ^ 2)) ^ 2) = cexp (-a * t) := by
-    rw [← Complex.exp_add, sqrt_mul_sqrt_ofReal_add_sq]
-    congr 1
-    ring
-  rw [← he, smul_eq_mul]
-  field_simp
-
-private theorem tendsto_erfc_sqrt_mul_sqrt_atTop (ha : 0 < a.re) (z : ℂ) :
-    Tendsto (fun t : ℝ ↦ Complex.erfc (sqrt a * sqrt (t + z ^ 2))) atTop (𝓝 0) := by
-  refine squeeze_zero_norm' ?_
-    (Real.tendsto_const_mul_exp_neg_mul_atTop (Real.exp (-(a * z ^ 2).re)) ha)
-  filter_upwards [eventually_ge_atTop |(z ^ 2).re|] with t ht
-  have hs : |(sqrt (t + z ^ 2)).im| ≤ (sqrt (t + z ^ 2)).re := abs_im_sqrt_le_re_iff.2 (by
-    rw [add_re, ofReal_re]
-    linarith [neg_abs_le (z ^ 2).re])
-  refine (Complex.norm_erfc_le_exp_neg_sq_re ?_).trans_eq ?_
-  · rw [mul_re, sub_nonneg]
-    refine (le_abs_self _).trans ?_
-    rw [abs_mul]
-    gcongr
-    · exact sqrt_re_nonneg a
-    · exact abs_im_sqrt_le_re_iff.2 ha.le
-  · rw [sqrt_mul_sqrt_ofReal_add_sq, add_re, re_mul_ofReal, ← Real.exp_add]
-    congr 1
-    ring
-
-/-- **DLMF 7.7.4**, the Laplace transform of `1/√(t + z²)`: for `Re a > 0` and `Re z > 0`, with
-principal square roots, `∫₀^∞ e^{−at} / √(t + z²) dt = (√π/√a) e^{az²} erfc (√a z)`. -/
-theorem hasLaplace_one_div_sqrt_add_sq (ha : 0 < a.re) (hz : 0 < z.re) :
-    HasLaplace (fun t : ℝ ↦ 1 / sqrt (t + z ^ 2)) a
-      (√π / sqrt a * cexp (a * z ^ 2) * Complex.erfc (sqrt a * z)) := by
-  have hzs : sqrt (z ^ 2) = z := sqrt_sq_of_re_pos hz
-  have hmem {t : ℝ} (ht : 0 ≤ t) : (t : ℂ) + z ^ 2 ∈ slitPlane :=
-    ofReal_add_mem_slitPlane ((sqrt_re_pos_iff _).1 (by rwa [hzs])) ht
-  -- `Re √(t + z²) ≥ Re z`, since `|t + z²| + t ≥ |z²|`
-  have hre {t : ℝ} (ht : 0 ≤ t) : z.re ≤ (sqrt (t + z ^ 2)).re := by
-    have h := norm_sub_le ((t : ℂ) + z ^ 2) t
-    rw [add_sub_cancel_left, norm_real, Real.norm_of_nonneg ht] at h
-    rw [← congrArg re hzs, sqrt, cpow_inv_two_re, sqrt, cpow_inv_two_re, add_re, ofReal_re]
-    exact Real.sqrt_le_sqrt (by linarith)
-  have hint : IntegrableOn (fun t : ℝ ↦ cexp (-a * t) • (1 / sqrt (t + z ^ 2))) (Ioi 0) := by
-    refine integrableOn_Ioi_of_norm_le_mul_exp_neg_mul (C := 1 / z.re) ha
-      (ContinuousOn.aestronglyMeasurable (fun t (ht : 0 < t) ↦ ?_) measurableSet_Ioi)
-      fun t (ht : 0 < t) ↦ ?_
-    · have hs : ContinuousAt (fun t : ℝ ↦ sqrt (t + z ^ 2)) t :=
-        (differentiableAt_sqrt (hmem ht.le)).continuousAt.comp
-          (f := fun t : ℝ ↦ (t : ℂ) + z ^ 2) (by fun_prop)
-      exact ((by fun_prop : ContinuousAt (fun t : ℝ ↦ cexp (-a * t)) t).smul
-        (continuousAt_const.div hs
-          (ne_zero_of_re_pos (hz.trans_le (hre ht.le))))).continuousWithinAt
-    · rw [norm_smul, neg_mul, Complex.norm_exp_neg_mul_ofReal, norm_div, norm_one, mul_comm]
-      gcongr
-      exact (hre ht.le).trans (re_le_norm _)
-  refine HasLaplace.intro hint ?_
-  rw [integral_Ioi_of_hasDerivAt_of_tendsto'
-    (fun t ht ↦ hasDerivAt_erfc_sqrt_mul_sqrt (ne_zero_of_re_pos ha) (hmem ht)) hint
-    ((tendsto_erfc_sqrt_mul_sqrt_atTop ha z).const_mul _), ofReal_zero, zero_add, hzs]
-  ring
-
-end Laplace
-
 /-! ### The Gaussian against `1 / (t² + 1)` on the unit interval -/
 
 /-- The derivative in `w` of `e^{−w²} ∫₀¹ e^{−w²t²}/(t² + 1) dt`. -/
@@ -239,34 +154,28 @@ private theorem hasDerivAt_integral_cexp_neg_sq_mul_div (w : ℂ) :
   have hden (t : ℝ) : (t : ℂ) ^ 2 + 1 ≠ 0 := by
     rw [add_comm]
     exact _root_.Complex.one_add_ofReal_sq_ne_zero t
-  have hF (w : ℂ) : Continuous fun t : ℝ ↦ cexp (-(w ^ 2 * (t ^ 2 + 1))) / (t ^ 2 + 1) :=
-    Continuous.div (by fun_prop) (by fun_prop) hden
-  have hF' : Continuous fun p : ℂ × ℝ ↦ -2 * p.1 * cexp (-(p.1 ^ 2 * ((p.2 : ℂ) ^ 2 + 1))) := by
-    fun_prop
-  obtain ⟨C, hC⟩ := ((isCompact_closedBall w 1).prod isCompact_Icc).exists_bound_of_continuousOn
-    (s := Metric.closedBall w 1 ×ˢ Icc (0 : ℝ) 1) hF'.continuousOn
-  refine (intervalIntegral.hasDerivAt_integral_of_dominated_loc_of_deriv_le
-    (F' := fun (w : ℂ) (t : ℝ) ↦ -2 * w * cexp (-(w ^ 2 * (t ^ 2 + 1)))) (bound := fun _ ↦ C)
-    (Metric.ball_mem_nhds w one_pos) (.of_forall fun v ↦ (hF v).aestronglyMeasurable)
-    ((hF w).intervalIntegrable _ _)
-    (hF'.comp (by fun_prop : Continuous fun t : ℝ ↦ (w, t))).aestronglyMeasurable
-    (ae_of_all _ fun t ht v hv ↦ ?_) intervalIntegrable_const
-    (ae_of_all _ fun t _ v _ ↦ ?_)).2.congr_deriv ?_
-  · rw [uIoc_of_le zero_le_one] at ht
-    exact hC (v, t) ⟨Metric.ball_subset_closedBall hv, ht.1.le, ht.2⟩
-  · refine ((((hasDerivAt_pow 2 v).mul_const ((t : ℂ) ^ 2 + 1)).fun_neg.cexp).div_const
+  have hd (t : ℝ) : HasDerivAt (fun w : ℂ ↦ cexp (-(w ^ 2 * (t ^ 2 + 1))) / (t ^ 2 + 1))
+      (-2 * w * cexp (-(w ^ 2 * (t ^ 2 + 1)))) w := by
+    refine ((((hasDerivAt_pow 2 w).mul_const ((t : ℂ) ^ 2 + 1)).fun_neg.cexp).div_const
       ((t : ℂ) ^ 2 + 1)).congr_deriv ?_
     have := hden t
     push_cast
     field_simp
-  · have hpt (t : ℝ) : -2 * w * cexp (-(w ^ 2 * (t ^ 2 + 1))) =
-        -2 * cexp (-w ^ 2) * (w * cexp (-((t : ℂ) * w) ^ 2)) := by
-      rw [show -(w ^ 2 * ((t : ℂ) ^ 2 + 1)) = -w ^ 2 + -((t : ℂ) * w) ^ 2 by ring, Complex.exp_add]
-      ring
-    have hπ : (√π : ℂ) ≠ 0 := Complex.ofReal_sqrt_ne_zero Real.pi_pos
-    rw [Complex.erf_def]
-    simp only [hpt, intervalIntegral.integral_const_mul]
-    field_simp
+  have h := hasDerivAt_intervalIntegral_smul_of_analyticAt (p := w) (x₀ := 0) (x₁ := 1)
+    (g := fun _ ↦ 1) (f := fun q : ℂ × ℂ ↦ cexp (-(q.1 ^ 2 * (q.2 ^ 2 + 1))) / (q.2 ^ 2 + 1))
+    (fun t _ ↦ (((analyticAt_fst.fun_pow 2).fun_mul
+      ((analyticAt_snd.fun_pow 2).fun_add analyticAt_const)).fun_neg.cexp).fun_div
+        ((analyticAt_snd.fun_pow 2).fun_add analyticAt_const) (hden t)) intervalIntegrable_const
+  simp only [one_smul, (hd _).deriv] at h
+  refine h.congr_deriv ?_
+  have hpt (t : ℝ) : -2 * w * cexp (-(w ^ 2 * (t ^ 2 + 1))) =
+      -2 * cexp (-w ^ 2) * (w * cexp (-((t : ℂ) * w) ^ 2)) := by
+    rw [show -(w ^ 2 * ((t : ℂ) ^ 2 + 1)) = -w ^ 2 + -((t : ℂ) * w) ^ 2 by ring, Complex.exp_add]
+    ring
+  have hπ : (√π : ℂ) ≠ 0 := Complex.ofReal_sqrt_ne_zero Real.pi_pos
+  rw [Complex.erf_def]
+  simp only [hpt, intervalIntegral.integral_const_mul]
+  field_simp
 
 /-- **DLMF 7.7.5**: `∫₀¹ e^{−at²} / (t² + 1) dt = (π/4) e^a (1 − (erf √a)²)`. DLMF assumes
 `Re a > 0`, but the formula holds for every complex `a`. -/
@@ -315,8 +224,9 @@ private theorem hasDerivAt_erfc_mul_add_div (a b : ℂ) {t : ℝ} (ht : 0 < t) :
       (-(2 / √π * (a - b / t ^ 2)) * cexp (-a ^ 2 * t ^ 2 - b ^ 2 / t ^ 2)) t := by
   have ht0 : (t : ℂ) ≠ 0 := ofReal_ne_zero.2 ht.ne'
   have h : HasDerivAt (fun w : ℂ ↦ a * w + b / w) (a - b / t ^ 2) (t : ℂ) := by
-    refine (((hasDerivAt_id (t : ℂ)).const_mul a).add
-      ((hasDerivAt_inv ht0).const_mul b)).congr_deriv ?_
+    refine (((hasDerivAt_id (t : ℂ)).const_mul a).fun_add
+      ((hasDerivAt_const (t : ℂ) b).fun_div (hasDerivAt_id (t : ℂ)) ht0)).congr_deriv ?_
+    simp only [id_eq]
     field_simp
     ring
   refine (((Complex.hasDerivAt_erfc _).comp (t : ℂ) h).comp_ofReal.const_mul _).congr_deriv ?_
@@ -410,37 +320,5 @@ theorem integral_Ioi_zero_cexp_neg_sq_mul_sq_sub_sq_div_sq (ha : |a.im| < a.re)
   field_simp
 
 end Reciprocal
-
-/-! ### The integral of the error function -/
-
-/-- **DLMF 7.7.9 along complex segments**: `∫₀ᶻ erf t dt = z erf z + (e^{−z²} − 1)/√π` for every
-complex `z`, with the integral along the segment from `0` to `z`, written `∫₀¹ z erf (sz) ds`. -/
-theorem Complex.integral_mul_erf_ofReal_mul (z : ℂ) :
-    ∫ s in (0 : ℝ)..1, z * Complex.erf (s * z) =
-      z * Complex.erf z + (cexp (-z ^ 2) - 1) / √π := by
-  have hd (w : ℂ) : HasDerivAt (fun w : ℂ ↦ w * Complex.erf w + (cexp (-w ^ 2) - 1) / √π)
-      (Complex.erf w) w := by
-    refine (((hasDerivAt_id w).mul (Complex.hasDerivAt_erf w)).add
-      (((hasDerivAt_pow 2 w).fun_neg.cexp.sub_const 1).div_const (√π : ℂ))).congr_deriv ?_
-    simp only [id_eq]
-    push_cast
-    ring
-  have h := intervalIntegral.integral_unitInterval_deriv_eq_sub (z₀ := 0) (z₁ := z)
-    (Complex.differentiable_erf.continuous.comp (by fun_prop)).continuousOn fun s _ ↦ hd _
-  simpa [intervalIntegral.integral_const_mul] using h
-
-/-- **DLMF 7.7.9**: `∫₀ˣ erf t dt = x erf x + (e^{−x²} − 1)/√π` for real `x`. -/
-theorem Real.integral_erf (x : ℝ) :
-    ∫ t in (0 : ℝ)..x, Real.erf t = x * Real.erf x + (Real.exp (-x ^ 2) - 1) / √π := by
-  have hd (t : ℝ) : HasDerivAt (fun t : ℝ ↦ t * Real.erf t + (Real.exp (-t ^ 2) - 1) / √π)
-      (Real.erf t) t := by
-    refine (((hasDerivAt_id t).mul (Real.hasDerivAt_erf t)).add
-      (((hasDerivAt_pow 2 t).fun_neg.exp.sub_const 1).div_const √π)).congr_deriv ?_
-    simp only [id_eq]
-    push_cast
-    ring
-  rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (fun t _ ↦ hd t)
-    (Real.continuous_erf.intervalIntegrable _ _)]
-  simp
 
 end TauCeti

@@ -16,8 +16,9 @@ The principal square root has nonnegative real part, and its real part is strict
 exactly on the slit plane. Hence `√(z²) = z` for `Re z > 0` (`Complex.sqrt_sq_of_re_pos`), and
 `‖√z - √w‖ Re √w ≤ ‖z - w‖` for all `z` and `w`
 (`Complex.norm_sqrt_sub_sqrt_mul_sqrt_re_le`), where `Re √w ≥ √(‖w‖ / 2)` if `Re w ≥ 0`
-(`Complex.sqrt_norm_div_two_le_sqrt_re`). These facts control the branches in algebraic
-transformations involving sums of principal roots. The file also records the values
+(`Complex.sqrt_norm_div_two_le_sqrt_re`). Translating by a real `t ≥ 0` does not decrease the
+real part of the root (`Complex.sqrt_re_le_sqrt_ofReal_add_re`). These facts control the branches
+in algebraic transformations involving sums of principal roots. The file also records the values
 `√i = e^{π i / 4}` and `√(-i τ) = (√i)⁻¹ √τ` for `τ` in the open upper half-plane, the half-power
 `(c i) ^ (1 / 2) = √|c| e^{π i sgn(c) / 4}` of a real multiple of `i`
 (`Complex.ofReal_mul_I_cpow_one_half`), the splitting `√(r z) = √r √z`
@@ -178,6 +179,15 @@ theorem norm_sqrt (z : ℂ) : ‖sqrt z‖ = √‖z‖ := by
 `√(‖z‖ / 2)`: the argument of `√z` lies in `[-π / 4, π / 4]`. -/
 theorem sqrt_norm_div_two_le_sqrt_re {z : ℂ} (hz : 0 ≤ z.re) : √(‖z‖ / 2) ≤ (sqrt z).re := by
   rw [sqrt, cpow_inv_two_re]
+  exact Real.sqrt_le_sqrt (by linarith)
+
+/-- Translation by a nonnegative real number does not decrease the real part of the principal
+square root. -/
+theorem sqrt_re_le_sqrt_ofReal_add_re {t : ℝ} (ht : 0 ≤ t) (w : ℂ) :
+    (sqrt w).re ≤ (sqrt (t + w)).re := by
+  have h := norm_sub_le ((t : ℂ) + w) t
+  rw [add_sub_cancel_left, norm_real, Real.norm_of_nonneg ht] at h
+  rw [sqrt, cpow_inv_two_re, sqrt, cpow_inv_two_re, add_re, ofReal_re]
   exact Real.sqrt_le_sqrt (by linarith)
 
 /-- The modulus of the difference of two principal square roots, times the real part of the second

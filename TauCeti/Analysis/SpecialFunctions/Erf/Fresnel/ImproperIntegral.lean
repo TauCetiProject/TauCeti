@@ -97,16 +97,6 @@ theorem tendsto_fresnelS_atTop : Tendsto (fun x : ℝ ↦ fresnelS x) atTop (�
 
 /-! ### The improper integrals -/
 
-/-- `−ℱ` is a primitive of `e^{πiz²/2}`. -/
-private theorem hasDerivAt_neg_fresnelTail (z : ℂ) :
-    HasDerivAt (fun z ↦ -fresnelTail z) (cexp (π * I * z ^ 2 / 2)) z := by
-  have h := (((hasDerivAt_fresnelC z).add ((hasDerivAt_fresnelS z).const_mul I)).const_sub
-    ((1 + I) / 2)).neg
-  refine (h.congr_of_eventuallyEq (.of_forall fun w ↦ ?_)).congr_deriv ?_
-  · simp [fresnelTail_def]
-  · rw [show (π : ℂ) * I * z ^ 2 / 2 = π * z ^ 2 / 2 * I by ring, Complex.exp_mul_I]
-    ring
-
 /-- **DLMF 7.2.6**: `ℱ(z) = ∫_z^∞ e^{πit²/2} dt` for every complex `z`, where the improper integral
 is the limit as `R → +∞` of the integral along the segment from `z` to the real number `R`. -/
 theorem tendsto_segment_integral_fresnelTail (z : ℂ) :
@@ -116,7 +106,7 @@ theorem tendsto_segment_integral_fresnelTail (z : ℂ) :
       fresnelTail z - fresnelTail R := by
     have h := intervalIntegral.integral_unitInterval_deriv_eq_sub (z₀ := z) (z₁ := R - z)
       (f' := fun w ↦ cexp (π * I * w ^ 2 / 2)) (Continuous.continuousOn (by fun_prop))
-      fun s _ ↦ hasDerivAt_neg_fresnelTail _
+      fun s _ ↦ (hasDerivAt_fresnelTail _).fun_neg.congr_deriv (neg_neg _)
     simp only [smul_eq_mul, Complex.real_smul, add_sub_cancel] at h
     rw [intervalIntegral.integral_const_mul, h]
     ring
@@ -127,13 +117,14 @@ theorem tendsto_segment_integral_fresnelTail (z : ℂ) :
 the integrals over `[x, R]` as `R → +∞`. -/
 theorem tendsto_intervalIntegral_fresnelTail (x : ℝ) :
     Tendsto (fun R : ℝ ↦ ∫ t in x..R, cexp (π * I * t ^ 2 / 2)) atTop (𝓝 (fresnelTail x)) := by
-  have h (R : ℝ) : ∫ t in x..R, cexp (π * I * t ^ 2 / 2) = fresnelTail x - fresnelTail R := by
-    rw [intervalIntegral.integral_eq_sub_of_hasDerivAt
-      (fun t _ ↦ (hasDerivAt_neg_fresnelTail t).comp_ofReal)
-      (Continuous.intervalIntegrable (by fun_prop) _ _)]
-    ring
-  simp only [h]
-  simpa using tendsto_fresnelTail_atTop.const_sub (fresnelTail x)
+  refine (tendsto_segment_integral_fresnelTail x).congr fun R ↦ ?_
+  have h := intervalIntegral.smul_integral_comp_add_mul (a := 0) (b := 1)
+    (fun t : ℝ ↦ cexp (π * I * t ^ 2 / 2)) (R - x) x
+  rw [mul_zero, add_zero, mul_one, add_sub_cancel] at h
+  rw [← h, intervalIntegral.integral_const_mul, Complex.real_smul, ofReal_sub]
+  refine congrArg _ (intervalIntegral.integral_congr fun s _ ↦ ?_)
+  push_cast
+  ring_nf
 
 /-- **DLMF 7.7.12**: `g(z) + i f(z) = e^{−πiz²/2} ∫_z^∞ e^{πit²/2} dt` for every complex `z`, where
 the improper integral is the limit as `R → +∞` of the integral along the segment from `z` to the

@@ -35,7 +35,7 @@ second comes from the half-line integral `√π e^{z²} erfc z = ∫₀^∞ e^{�
   `TauCeti.Complex.norm_erfc_le_two_add_exp_neg_sq_re`: the three bounds.
 * `TauCeti.Complex.tendsto_erfc_nhds_zero_of_tendsto_re_atTop`: the limit.
 * `TauCeti.Complex.tendsto_erfc_mul_add_div_atTop`: `erfc (at + b/t) → 0` as `t → ∞`, for
-  `|ph a| ≤ π/4`.
+  `a ≠ 0` with `|ph a| ≤ π/4`.
 
 ## References
 

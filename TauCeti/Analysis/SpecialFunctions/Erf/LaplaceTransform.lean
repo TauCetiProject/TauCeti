@@ -11,6 +11,7 @@ public import TauCeti.Analysis.SpecialFunctions.Erf.Complex
 import Mathlib.Analysis.Complex.SqrtDeriv
 import Mathlib.Analysis.SpecialFunctions.Sqrt
 import TauCeti.Analysis.Complex.Sector.RealPart
+import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.Complex.Sqrt.Sector
 import TauCeti.Analysis.LaplaceTransform.Elementary
 import TauCeti.Analysis.SpecialFunctions.Complex.Exp.RealParameter
@@ -25,9 +26,10 @@ import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 
 This file evaluates the integrals over `(0, ∞)` of exponentials against the complex error
 functions `erf` and `erfc` in DLMF §7.14(i). The transforms are stated with `TauCeti.HasLaplace`,
-so each one includes the absolute convergence of the integral.
+so each one includes the absolute convergence of the integral. It also evaluates the Laplace
+transform of `1/√(t + z²)`, DLMF 7.7.4, whose value is an `erfc`.
 
-Two families are treated.
+Two families of transforms of `erf` and `erfc` are treated.
 
 * **Linear argument.** For `|ph b| ≤ π/4` the transform of `erfc (bt)` at `s ≠ 0` is
   `(1 − e^{s²/(4b²)} erfc (s/(2b))) / s`. On imaginary `s` this is the Fourier transform DLMF
@@ -55,11 +57,13 @@ The sector `|ph b| ≤ π/4` is written `|Im b| ≤ Re b`, and the open sector `
 * `TauCeti.hasLaplace_erfc_sqrt_add_sqrt_div`: DLMF 7.14.4.
 * `TauCeti.hasLaplace_erfc_neg_sqrt_add_sqrt_div`: DLMF 7.14.4_5.
 * `TauCeti.Real.integral_erfc_mul`: `∫₀^∞ erfc (bt) dt = 1/(b√π)` for real `b > 0`.
+* `TauCeti.hasLaplace_one_div_sqrt_add_sq`: DLMF 7.7.4, for `Re a > 0` and `Re z > 0`,
+  `∫₀^∞ e^{−at} / √(t + z²) dt = (√π/√a) e^{az²} erfc (√a z)`.
 
 ## References
 
 * *NIST Digital Library of Mathematical Functions*, [§7.14(i)](https://dlmf.nist.gov/7.14.i),
-  7.14.1–7.14.4_5.
+  7.14.1–7.14.4_5, and [§7.7(i)](https://dlmf.nist.gov/7.7.i), 7.7.4.
 -/
 
 public section
@@ -541,5 +545,82 @@ theorem hasLaplace_erf_sqrt_of_re_nonneg (ha : 0 < a.re) (hb : 0 ≤ b.re) :
   exact hasLaplace_erf_sqrt ha hab
 
 end Sqrt
+
+/-! ### The Laplace transform of `1 / √(t + z²)` -/
+
+section InvSqrt
+
+variable {a z : ℂ}
+
+private theorem sqrt_mul_sqrt_ofReal_add_sq (a z : ℂ) (t : ℝ) :
+    (sqrt a * sqrt (t + z ^ 2)) ^ 2 = a * t + a * z ^ 2 := by
+  rw [mul_pow, sq_sqrt, sq_sqrt, mul_add]
+
+private theorem hasDerivAt_erfc_sqrt_mul_sqrt (ha : a ≠ 0) {t : ℝ}
+    (ht : (t : ℂ) + z ^ 2 ∈ slitPlane) :
+    HasDerivAt (fun t : ℝ ↦ -(√π / sqrt a * cexp (a * z ^ 2)) *
+      Complex.erfc (sqrt a * sqrt (t + z ^ 2))) (cexp (-a * t) • (1 / sqrt (t + z ^ 2))) t := by
+  have hα0 : sqrt a ≠ 0 := sqrt_eq_zero_iff.not.2 ha
+  have hs0 : sqrt (t + z ^ 2) ≠ 0 := sqrt_eq_zero_iff.not.2 (slitPlane_ne_zero ht)
+  have hπ : (√π : ℂ) ≠ 0 := Complex.ofReal_sqrt_ne_zero Real.pi_pos
+  have h1 : HasDerivAt (fun w : ℂ ↦ sqrt (w + z ^ 2)) (1 / (2 * sqrt (t + z ^ 2))) (t : ℂ) := by
+    refine ((hasDerivAt_sqrt ht).comp_add_const (t : ℂ) (z ^ 2)).congr_deriv ?_
+    rw [show (-1 / 2 : ℂ) = -2⁻¹ by norm_num, cpow_neg, ← sqrt]
+    field_simp
+  refine (((Complex.hasDerivAt_erfc _).comp (t : ℂ)
+    (h1.const_mul (sqrt a))).comp_ofReal.const_mul _).congr_deriv ?_
+  have he : cexp (a * z ^ 2) * cexp (-(sqrt a * sqrt (t + z ^ 2)) ^ 2) = cexp (-a * t) := by
+    rw [← Complex.exp_add, sqrt_mul_sqrt_ofReal_add_sq]
+    congr 1
+    ring
+  rw [← he, smul_eq_mul]
+  field_simp
+
+private theorem tendsto_erfc_sqrt_mul_sqrt_atTop (ha : 0 < a.re) (z : ℂ) :
+    Tendsto (fun t : ℝ ↦ Complex.erfc (sqrt a * sqrt (t + z ^ 2))) atTop (𝓝 0) := by
+  refine squeeze_zero_norm' ?_
+    (Real.tendsto_const_mul_exp_neg_mul_atTop (Real.exp (-(a * z ^ 2).re)) ha)
+  filter_upwards [eventually_gt_atTop |(z ^ 2).re|] with t ht
+  have hw : 0 < ((t : ℂ) + z ^ 2).re := by
+    rw [add_re, ofReal_re]
+    linarith [neg_abs_le (z ^ 2).re]
+  refine (Complex.norm_erfc_le_exp_neg_sq_re ?_).trans_eq ?_
+  · rw [← sqrt_mul_of_re_pos ha hw]
+    exact sqrt_re_nonneg _
+  · rw [sqrt_mul_sqrt_ofReal_add_sq, add_re, re_mul_ofReal, ← Real.exp_add]
+    congr 1
+    ring
+
+/-- **DLMF 7.7.4**, the Laplace transform of `1/√(t + z²)`: for `Re a > 0` and `Re z > 0`, with
+principal square roots, `∫₀^∞ e^{−at} / √(t + z²) dt = (√π/√a) e^{az²} erfc (√a z)`. -/
+theorem hasLaplace_one_div_sqrt_add_sq (ha : 0 < a.re) (hz : 0 < z.re) :
+    HasLaplace (fun t : ℝ ↦ 1 / sqrt (t + z ^ 2)) a
+      (√π / sqrt a * cexp (a * z ^ 2) * Complex.erfc (sqrt a * z)) := by
+  have hzs : sqrt (z ^ 2) = z := sqrt_sq_of_re_pos hz
+  have hmem {t : ℝ} (ht : 0 ≤ t) : (t : ℂ) + z ^ 2 ∈ slitPlane :=
+    ofReal_add_mem_slitPlane ((sqrt_re_pos_iff _).1 (by rwa [hzs])) ht
+  have hre {t : ℝ} (ht : 0 ≤ t) : z.re ≤ (sqrt (t + z ^ 2)).re := by
+    have h := sqrt_re_le_sqrt_ofReal_add_re ht (z ^ 2)
+    rwa [hzs] at h
+  have hint : IntegrableOn (fun t : ℝ ↦ cexp (-a * t) • (1 / sqrt (t + z ^ 2))) (Ioi 0) := by
+    refine integrableOn_Ioi_of_norm_le_mul_exp_neg_mul (C := 1 / z.re) ha
+      (ContinuousOn.aestronglyMeasurable (fun t (ht : 0 < t) ↦ ?_) measurableSet_Ioi)
+      fun t (ht : 0 < t) ↦ ?_
+    · have hs : ContinuousAt (fun t : ℝ ↦ sqrt (t + z ^ 2)) t :=
+        (differentiableAt_sqrt (hmem ht.le)).continuousAt.comp
+          (f := fun t : ℝ ↦ (t : ℂ) + z ^ 2) (by fun_prop)
+      exact ((by fun_prop : ContinuousAt (fun t : ℝ ↦ cexp (-a * t)) t).smul
+        (continuousAt_const.div hs
+          (ne_zero_of_re_pos (hz.trans_le (hre ht.le))))).continuousWithinAt
+    · rw [norm_smul, neg_mul, Complex.norm_exp_neg_mul_ofReal, norm_div, norm_one, mul_comm]
+      gcongr
+      exact (hre ht.le).trans (re_le_norm _)
+  refine HasLaplace.intro hint ?_
+  rw [integral_Ioi_of_hasDerivAt_of_tendsto'
+    (fun t ht ↦ hasDerivAt_erfc_sqrt_mul_sqrt (ne_zero_of_re_pos ha) (hmem ht)) hint
+    ((tendsto_erfc_sqrt_mul_sqrt_atTop ha z).const_mul _), ofReal_zero, zero_add, hzs]
+  ring
+
+end InvSqrt
 
 end TauCeti
