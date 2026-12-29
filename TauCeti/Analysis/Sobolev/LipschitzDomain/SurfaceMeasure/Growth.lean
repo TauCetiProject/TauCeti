@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Sobolev.Fractional.Boundary
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.SurfaceMeasure.Basic
+import TauCeti.Analysis.InnerProductSpace.OfLinearIsometry
 import TauCeti.Analysis.Normed.Lp.ProdLp
 import TauCeti.MeasureTheory.Integral.DistRpow
 import TauCeti.MeasureTheory.Measure.Typeclasses.Finite
@@ -27,6 +28,13 @@ a ball of radius `r` of `E`, and the surface measure of the chart patch is at mo
 `(L + 1)^m` times the volume of its tangential image
 (`Set.IsLipschitzChartWith.map_snd_euclideanHausdorffMeasure_frontier_inter_le`).
 
+The surface measure is also bounded from below: for a Lipschitz domain of a `d`-dimensional normed
+space with compact frontier, the balls of radius `r ≤ R` centred on the boundary have surface
+measure at least `c r^(d - 1)`, for every `R`. In a chart, the graph over the ball of radius
+`r / (L + 1)` of `E` lies in the ball of radius `r`, and it projects onto the ball of `E`, so that
+its surface measure is at least the measure of that ball. The two bounds say that the boundary is a
+regular set of dimension `d - 1` in the sense of Ahlfors.
+
 ## Main results
 
 * `Set.IsLipschitzDomainWith.exists_euclideanHausdorffMeasure_frontier_inter_closedBall_le`:
@@ -46,12 +54,14 @@ a ball of radius `r` of `E`, and the surface measure of the chart patch is at mo
   `|x - y|^(α - m)` over the whole boundary is bounded uniformly in `x`.
 * `Set.IsLipschitzDomainWith.exists_forall_lintegral_infDist_mul_rpow_le`: the integral of
   `dist(x, ∂Ω) |x - y|^(-m - 1)` over the boundary is bounded uniformly in `x`.
+* `Set.IsLipschitzDomain.exists_forall_ofReal_mul_rpow_le_boundaryMeasure_closedBall`: the lower
+  growth bound `c r^(d - 1) ≤ σ (B(x, r))` for `x ∈ ∂Ω` and `r ≤ R`.
 -/
 
 public section
 
 open MeasureTheory Metric Module Set
-open scoped ENNReal NNReal
+open scoped ENNReal NNReal Topology
 
 namespace Set
 
@@ -262,5 +272,124 @@ theorem IsLipschitzDomainWith.exists_forall_lintegral_infDist_mul_rpow_le {F : T
     rw [sub_add_cancel_left, Real.rpow_neg_one, inv_div]
   have hB : δ * (B * (2 / δ)) = B * 2 := by field_simp
   rw [hpow, hB]
+
+section LowerGrowth
+
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [MeasurableSpace F] [BorelSpace F]
+  {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {Ω : Set F}
+
+/-- Near a frontier point lying in a Lipschitz chart, balls centred on the frontier carry surface
+measure bounded below by a power of the radius: the graph over the ball of radius `r / (L + 1)` of
+the tangential space lies in the ball of radius `r`, and it projects onto that ball. -/
+private theorem IsLipschitzChart.exists_forall_ofReal_mul_pow_le_frontier_inter_closedBall
+    [FiniteDimensional ℝ E] {L : ℝ≥0} {e : F ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E)} {φ : E → ℝ} {a b : ℝ}
+    (hc : Ω.IsLipschitzChart e φ L a b) {x₀ : F} (hx₀ : e x₀ ∈ normalCylinder a b) :
+    ∃ V ∈ 𝓝 x₀, ∃ c > 0, ∃ R > 0, ∀ x ∈ V ∩ frontier Ω, ∀ r, 0 ≤ r → r ≤ R →
+      ENNReal.ofReal (c * r ^ finrank ℝ E) ≤ μHE[finrank ℝ E] (frontier Ω ∩ closedBall x r) := by
+  obtain ⟨δ, hδ, hball⟩ := Metric.isOpen_iff.1
+    ((isOpen_normalCylinder a b).preimage e.continuous) x₀ hx₀
+  let _ : MeasurableSpace E := borel E
+  have _ : BorelSpace E := ⟨rfl⟩
+  let m : Measure E := μHE[finrank ℝ E]
+  have hm : m (closedBall 0 1) ≠ ∞ := measure_closedBall_lt_top.ne
+  have hm0 : 0 < (m (closedBall 0 1)).toReal :=
+    ENNReal.toReal_pos (measure_closedBall_pos _ _ one_pos).ne' hm
+  have hL : (0 : ℝ) < L + 1 := by positivity
+  refine ⟨ball x₀ (δ / 2), ball_mem_nhds _ (half_pos hδ),
+    ((L + 1 : ℝ)⁻¹) ^ finrank ℝ E * (m (closedBall 0 1)).toReal, by positivity,
+    δ / 4, by positivity, fun x hx r hr hrR ↦ ?_⟩
+  -- The boundary point over the tangential parameter `y`.
+  let q : E → F := fun y ↦ e.symm (normalGraphEmbedding φ y)
+  have hxC : e x ∈ normalCylinder a b := hball (ball_subset_ball (by linarith) hx.1)
+  have hqx : q (e x).snd = x := by
+    refine e.symm_apply_eq.2 ((WithLp.ext_iff 2).2 (Prod.ext ?_ (by simp)))
+    simpa using (hc.fst_apply_eq_of_mem_frontier hx.2 hxC).symm
+  have hsub : closedBall (e x).snd (r / (L + 1)) ⊆
+      (fun z ↦ (e z).snd) '' (frontier Ω ∩ closedBall x r) := by
+    refine fun y hy ↦ ⟨q y, ?_, by simp [q]⟩
+    have hdist : q y ∈ closedBall x r := by
+      have h : dist (q y) (q (e x).snd) ≤ (L + 1) * dist y (e x).snd :=
+        hc.lipschitzWith_boundaryParametrization.dist_le_mul y (e x).snd
+      rw [hqx] at h
+      exact h.trans ((le_div_iff₀' hL).1 (mem_closedBall.1 hy))
+    have hqC : e (q y) ∈ normalCylinder a b := hball <|
+      mem_ball.2 <| (dist_triangle _ x _).trans_lt <| by
+        linarith [mem_closedBall.1 hdist, mem_ball.1 hx.1]
+    have hmem : q y ∈ frontier Ω ∩ e ⁻¹' normalCylinder a b :=
+      hc.image_boundaryParametrization ▸ ⟨y, by simpa [q] using hqC, rfl⟩
+    exact ⟨hmem.1, hdist⟩
+  have hsnd : LipschitzWith 1 fun z ↦ (e z).snd := .of_dist_le_mul fun z w ↦ by
+    rw [NNReal.coe_one, one_mul, ← e.dist_map z w, dist_eq_norm, dist_eq_norm]
+    exact WithLp.norm_snd_le _ (e z - e w)
+  calc ENNReal.ofReal (((L + 1 : ℝ)⁻¹) ^ finrank ℝ E * (m (closedBall 0 1)).toReal *
+        r ^ finrank ℝ E)
+      = m (closedBall (e x).snd (r / (L + 1))) := by
+        rw [Measure.addHaar_closedBall' m (e x).snd (by positivity), mul_right_comm,
+          ← mul_pow, inv_mul_eq_div, ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_toReal hm]
+    _ ≤ m ((fun z ↦ (e z).snd) '' (frontier Ω ∩ closedBall x r)) := measure_mono hsub
+    _ ≤ _ := by simpa using hsnd.lipschitzOnWith.euclideanHausdorffMeasure_image_le (finrank ℝ E)
+
+/-- A frontier point of a Lipschitz domain has a neighbourhood in which small balls centred on the
+frontier carry surface measure bounded below by a multiple of `r ^ (d - 1)`. -/
+private theorem IsLipschitzDomain.exists_nhds_forall_ofReal_mul_pow_le_boundaryMeasure_closedBall
+    [FiniteDimensional ℝ F] (hΩ : Ω.IsLipschitzDomain E) {x₀ : F} (hx₀ : x₀ ∈ frontier Ω) :
+    ∃ V ∈ 𝓝 x₀, ∃ c > 0, ∃ R > 0, ∀ x ∈ V ∩ frontier Ω, ∀ r, 0 ≤ r → r ≤ R →
+      ENNReal.ofReal (c * r ^ (finrank ℝ F - 1)) ≤ boundaryMeasure Ω (closedBall x r) := by
+  obtain ⟨e, φ, L, a, b, hc, hxC⟩ := isLipschitzDomain_iff_exists_mem_normalCylinder.1 hΩ x₀ hx₀
+  have _ : FiniteDimensional ℝ E := e.linearIsometryEquiv.finiteDimensional_snd
+  obtain ⟨V, hV, c, hc0, R, hR, h⟩ :=
+    hc.exists_forall_ofReal_mul_pow_le_frontier_inter_closedBall hxC
+  refine ⟨V, hV, c, hc0, R, hR, fun x hx r hr hrR ↦ ?_⟩
+  rw [boundaryMeasure_def, Measure.restrict_apply measurableSet_closedBall, inter_comm,
+    ← e.linearIsometryEquiv.finrank_snd]
+  exact h x hx r hr hrR
+
+/-- **Lower growth of the surface measure.** If `Ω` is a Lipschitz domain of a `d`-dimensional
+normed space with compact frontier, then for every `R` there is a constant `c > 0` such that every
+closed ball of radius `r ≤ R` centred on the frontier carries surface measure at least
+`c r^(d - 1)`. -/
+theorem IsLipschitzDomain.exists_forall_ofReal_mul_rpow_le_boundaryMeasure_closedBall
+    (hΩ : Ω.IsLipschitzDomain E) (hc : IsCompact (frontier Ω)) (R : ℝ) :
+    ∃ c > 0, ∀ x ∈ frontier Ω, ∀ r, 0 ≤ r → r ≤ R →
+      ENNReal.ofReal (c * r ^ ((finrank ℝ F : ℝ) - 1)) ≤ boundaryMeasure Ω (closedBall x r) := by
+  rcases (frontier Ω).eq_empty_or_nonempty with hfr | ⟨x₀, hx₀⟩
+  · exact ⟨1, one_pos, by simp [hfr]⟩
+  obtain ⟨e, -⟩ := isLipschitzDomain_iff_exists_mem_normalCylinder.1 hΩ x₀ hx₀
+  have := hΩ.finiteDimensional_of_isCompact_frontier hc ⟨x₀, hx₀⟩
+  have : FiniteDimensional ℝ F := e.linearIsometryEquiv.symm.toLinearEquiv.finiteDimensional
+  have : Nontrivial F := e.toEquiv.nontrivial
+  obtain ⟨c, hc0, R₀, hR₀, h⟩ : ∃ c > 0, ∃ R₀ > 0, ∀ x ∈ frontier Ω ∩ frontier Ω, ∀ r, 0 ≤ r →
+      r ≤ R₀ → ENNReal.ofReal (c * r ^ (finrank ℝ F - 1)) ≤
+        boundaryMeasure Ω (closedBall x r) := by
+    refine hc.induction_on (p := fun s ↦ ∃ c > 0, ∃ R₀ > 0, ∀ x ∈ s ∩ frontier Ω, ∀ r, 0 ≤ r →
+      r ≤ R₀ → ENNReal.ofReal (c * r ^ (finrank ℝ F - 1)) ≤ boundaryMeasure Ω (closedBall x r))
+      ⟨1, one_pos, 1, one_pos, by simp⟩ ?_ ?_ ?_
+    · rintro s t hst ⟨c, hc0, R₀, hR₀, h⟩
+      exact ⟨c, hc0, R₀, hR₀, fun x hx ↦ h x ⟨hst hx.1, hx.2⟩⟩
+    · rintro s t ⟨c, hc0, R₀, hR₀, h⟩ ⟨c', hc0', R₀', hR₀', h'⟩
+      refine ⟨min c c', lt_min hc0 hc0', min R₀ R₀', lt_min hR₀ hR₀', fun x hx r hr hrR ↦ ?_⟩
+      rcases hx.1 with hxs | hxt
+      · refine le_trans (ENNReal.ofReal_le_ofReal ?_) (h x ⟨hxs, hx.2⟩ r hr (le_min_iff.1 hrR).1)
+        gcongr
+        exact min_le_left _ _
+      · refine le_trans (ENNReal.ofReal_le_ofReal ?_) (h' x ⟨hxt, hx.2⟩ r hr (le_min_iff.1 hrR).2)
+        gcongr
+        exact min_le_right _ _
+    · intro x hx
+      obtain ⟨V, hV, h⟩ := hΩ.exists_nhds_forall_ofReal_mul_pow_le_boundaryMeasure_closedBall hx
+      exact ⟨V, mem_nhdsWithin_of_mem_nhds hV, h⟩
+  -- A ball of radius `r ≤ R` contains the ball of radius `θ r`, where `θ = R₀ / max R₀ R ≤ 1`.
+  have hM : 0 < max R₀ R := lt_max_of_lt_left hR₀
+  refine ⟨c * (R₀ / max R₀ R) ^ (finrank ℝ F - 1), by positivity, fun x hx r hr hrR ↦ ?_⟩
+  have hdim : ((finrank ℝ F : ℝ) - 1) = ((finrank ℝ F - 1 : ℕ) : ℝ) := by
+    rw [Nat.cast_sub finrank_pos, Nat.cast_one]
+  rw [hdim, Real.rpow_natCast, mul_assoc, ← mul_pow]
+  have hθ : R₀ / max R₀ R * r ≤ R₀ := by
+    rw [div_mul_eq_mul_div, div_le_iff₀ hM]
+    exact mul_le_mul_of_nonneg_left (hrR.trans (le_max_right _ _)) hR₀.le
+  exact (h x ⟨hx, hx⟩ _ (by positivity) hθ).trans <| measure_mono <| closedBall_subset_closedBall <|
+    mul_le_of_le_one_left hr ((div_le_one hM).2 (le_max_left _ _))
+
+end LowerGrowth
 
 end Set
