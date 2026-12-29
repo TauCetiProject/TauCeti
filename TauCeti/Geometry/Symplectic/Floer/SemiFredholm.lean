@@ -197,25 +197,18 @@ theorem IsCylindricalNearEnds.exists_isCompact_forall_mem_and_comp_eq
   · exact Function.Periodic.apply_fract (f := fun t ↦ Kt (_, t)) (hKtper _) z.2
 
 /-- Two choices of Floer data that are cylindrical near the ends with the same end data and radius
-`R` agree at the points `(s, t)` with `s ∉ [-|R|, |R|]`. -/
-theorem IsCylindricalNearEnds.eq_of_notMem_Icc
+`R` agree at the points `(s, t)` with `s ∉ (-R, R)`. -/
+theorem IsCylindricalNearEnds.eq_of_notMem_Ioo
     {J' : ℝ × ℝ → V → AlmostComplexStructure V} {Ks' Kt' : ℝ × ℝ → V → ℝ} {u' : ℝ × ℝ → V}
     (hcyl : IsCylindricalNearEnds J Ks Kt Jm Jp Hm Hp R u)
     (hcyl' : IsCylindricalNearEnds J' Ks' Kt' Jm Jp Hm Hp R u') {z : ℝ × ℝ}
-    (hz : z.1 ∉ Icc (-|R|) |R|) : J z = J' z ∧ Ks z = Ks' z ∧ Kt z = Kt' z := by
-  have hR := le_abs_self R
-  rw [mem_Icc, not_and_or, not_le, not_le] at hz
-  have hs : z.1 ∉ Ioo (-R) R := fun h ↦ by rcases hz with hz | hz <;> linarith [h.1, h.2]
-  refine ⟨?_, (hcyl.hamiltonianS_eq_zero z hs).trans (hcyl'.hamiltonianS_eq_zero z hs).symm, ?_⟩ <;>
-    rcases hz with hz | hz
-  · have h : z.1 ≤ -R := by linarith
-    rw [hcyl.almostComplex_eq_of_le_neg z h, hcyl'.almostComplex_eq_of_le_neg z h]
-  · have h : R ≤ z.1 := by linarith
-    rw [hcyl.almostComplex_eq_of_le z h, hcyl'.almostComplex_eq_of_le z h]
-  · have h : z.1 ≤ -R := by linarith
-    rw [hcyl.hamiltonianT_eq_of_le_neg z h, hcyl'.hamiltonianT_eq_of_le_neg z h]
-  · have h : R ≤ z.1 := by linarith
-    rw [hcyl.hamiltonianT_eq_of_le z h, hcyl'.hamiltonianT_eq_of_le z h]
+    (hz : z.1 ∉ Ioo (-R) R) : J z = J' z ∧ Ks z = Ks' z ∧ Kt z = Kt' z := by
+  refine ⟨?_, (hcyl.hamiltonianS_eq_zero z hz).trans (hcyl'.hamiltonianS_eq_zero z hz).symm, ?_⟩ <;>
+    rw [mem_Ioo, not_and_or, not_lt, not_lt] at hz <;> rcases hz with h | h
+  · rw [hcyl.almostComplex_eq_of_le_neg z h, hcyl'.almostComplex_eq_of_le_neg z h]
+  · rw [hcyl.almostComplex_eq_of_le z h, hcyl'.almostComplex_eq_of_le z h]
+  · rw [hcyl.hamiltonianT_eq_of_le_neg z h, hcyl'.hamiltonianT_eq_of_le_neg z h]
+  · rw [hcyl.hamiltonianT_eq_of_le z h, hcyl'.hamiltonianT_eq_of_le z h]
 
 /-- Floer data cylindrical near the ends with radius `R` are cylindrical near the ends with every
 larger radius. -/

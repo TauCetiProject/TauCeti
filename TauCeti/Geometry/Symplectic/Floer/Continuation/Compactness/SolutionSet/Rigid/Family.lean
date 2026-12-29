@@ -184,7 +184,8 @@ private theorem floerParameterDeriv_eq_zero_of_notMem_Icc (hO : IsOpen O)
     ω.floerParameterDeriv (fun p z y ↦ (J p z y).toLinearMap.toContinuousLinearMap) Ks Kt u p₀ z =
       0 :=
   ω.floerParameterDeriv_eq_zero u (Filter.mem_of_superset (hO.mem_nhds hp₀) fun q hq ↦ by
-    obtain ⟨hJq, hKsq, hKtq⟩ := (hcyl q hq).eq_of_notMem_Icc (hcyl p₀ hp₀) hz
+    obtain ⟨hJq, hKsq, hKtq⟩ := (hcyl q hq).eq_of_notMem_Ioo (hcyl p₀ hp₀) fun h ↦
+      hz ⟨(neg_le_neg (le_abs_self R)).trans h.1.le, h.2.le.trans (le_abs_self R)⟩
     exact ⟨by simp only [hJq], hKsq, hKtq⟩)
 
 omit [NormedAddCommGroup P] [NormedSpace ℝ P] in
@@ -196,7 +197,8 @@ private theorem floerOperator_eq_zero_of_notMem_Icc
     (hz : z.1 ∉ Icc (-|R|) |R|) :
     ω.floerOperator (fun z y ↦ (J p' z y).toLinearMap.toContinuousLinearMap) (Ks p') (Kt p') w z =
       0 := by
-  obtain ⟨hJz, hKsz, hKtz⟩ := (hcyl p hp).eq_of_notMem_Icc (hcyl p' hp') hz
+  obtain ⟨hJz, hKsz, hKtz⟩ := (hcyl p hp).eq_of_notMem_Ioo (hcyl p' hp') fun h ↦
+    hz ⟨(neg_le_neg (le_abs_self R)).trans h.1.le, h.2.le.trans (le_abs_self R)⟩
   rw [← ω.floerOperator_congr_data (J := fun z y ↦ (J p z y).toLinearMap.toContinuousLinearMap) w
     (by simp only [hJz]) hKsz hKtz]
   exact (ω.floerOperator_eq_zero_iff (J p) _ _ w z).2
@@ -215,23 +217,25 @@ variable (hO : IsOpen O)
   (hJper : ∀ p ∈ O, ∀ s t, J p (s, t + 1) = J p (s, t)) (hB : IsCompact B)
   (hJt : ∀ p ∈ O, ∀ z, ∀ x ∈ B, ω.Tames (J p z x))
   {p₀ : P} (hp₀ : p₀ ∈ O) {v : ℝ × ℝ → V}
-  (hv : v ∈ ω.floerCylinderSet (J p₀) (Ks p₀) (Kt p₀) B E)
-include hO hcyl hKs hKt hJ hp₀ hv
+include hO hcyl hKs hKt hJ hp₀
 
-/-- The parameter derivative of the family along a cylinder is square integrable. -/
-theorem memLp_floerParameterDeriv_of_mem_floerCylinderSet :
+/-- The parameter derivative, along a `C¹` map `v`, of a family of data that are cylindrical near
+the ends with common end data is in every `Lʳ` of the cylinder, since the data depend on the
+parameter over a compact part of the cylinder only. -/
+theorem memLp_floerParameterDeriv_of_isCylindricalNearEnds (hv : ContDiff ℝ 1 v) (r : ℝ≥0∞) :
     MemLp (ω.floerParameterDeriv (fun p z y ↦ (J p z y).toLinearMap.toContinuousLinearMap) Ks Kt v
-      p₀) 2 stripMeasure :=
+      p₀) r stripMeasure :=
   ω.memLp_floerParameterDeriv (L := Icc (-|R|) |R| ×ˢ Icc 0 1)
     (MeasurableSet.univ.prod measurableSet_Icc) (isCompact_Icc.prod isCompact_Icc)
     (fun z _ ↦ hJ.contDiffAt_prod_prod_univ hO isOpen_univ hp₀ (mem_univ z) _ (by simp))
     (fun z _ ↦ hKs.contDiffAt_prod_prod_univ hO isOpen_univ hp₀ (mem_univ z) _ (by simp))
     (fun z _ ↦ hKt.contDiffAt_prod_prod_univ hO isOpen_univ hp₀ (mem_univ z) _ (by simp))
-    (fun _ _ ↦ (contDiff_of_mem_floerCylinderSet (n := 1) hv).contDiffAt)
+    (fun _ _ ↦ hv.contDiffAt)
     (fun _ hz hzL ↦ floerParameterDeriv_eq_zero_of_notMem_Icc hO hcyl hp₀ v
-      fun h ↦ hzL ⟨h, hz.2⟩) 2
+      fun h ↦ hzL ⟨h, hz.2⟩) r
 
-include hKsper hKtper hJper hB hJt
+variable (hv : v ∈ ω.floerCylinderSet (J p₀) (Ks p₀) (Kt p₀) B E)
+include hv hKsper hKtper hJper hB hJt
 
 /-- **The linearized equation of the family, globally on the cylinder.** Let `w_k` be Floer
 cylinders at parameters `p_k → p₀` that converge uniformly to a Floer cylinder `v` at `p₀`, with
@@ -460,7 +464,8 @@ theorem eventually_eq_and_eq_of_injective_floerCylinderExtendedOperator [Complet
   -- The extended operator is bounded below, so the pointwise bound makes `(ξ, p - p₀)` vanish.
   obtain ⟨hx, hpk⟩ := hker x (p k - p₀) (by
     filter_upwards [coeFn_floerCylinderExtendedOperator hM
-        (memLp_floerParameterDeriv_of_mem_floerCylinderSet hO hcyl hKs hKt hJ hp₀ hv) x (p k - p₀),
+        (memLp_floerParameterDeriv_of_isCylindricalNearEnds hO hcyl hKs hKt hJ hp₀
+          (contDiff_of_mem_floerCylinderSet hv) 2) x (p k - p₀),
       hxz, ae_restrict_mem (MeasurableSet.univ.prod measurableSet_Icc)] with z h₁ h₂ hz
     rw [h₁, h₂, floerJetCoeff_jet]
     exact hk z hz)
