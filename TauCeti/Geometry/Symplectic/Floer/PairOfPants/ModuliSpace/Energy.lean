@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Cap.Asymptotic.LoopLimit
 public import TauCeti.Geometry.Symplectic.Floer.Cap.Orbit
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ModuliSpace.Class
-import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Manifold
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.LoopLimit
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.CapClass.LoopLimit
 
 /-!
@@ -96,22 +96,12 @@ theorem IsFloerPairOfPants.hasLoopLimit (hu : IsFloerPairOfPants ω K J x u)
     (hJe : ∀ q s t x, T₀ ≤ s → J (positiveEndChart q (s, t)) x = Jq q t x) (q : Puncture) :
     HasLoopLimit I (fun z ↦ u (endChart q (q.endSign * z.1, z.2)))
       fun t ↦ x q (q.endSign * t) := by
-  have hx := mem_periodicSolutions_comp_endSign_mul
+  have h := hω.hasLoopLimit_endSign_mul (hHs q)
     (hu.mem_periodicSolutions hω hK hKH hH hHs hJ hJt hJe q)
-  -- In the end chart the end is `u ∘ φ'_q` with the time `±t` of the end.
-  have he : (fun z : ℝ × ℝ ↦ u (endChart q (q.endSign * z.1, z.2))) =
-      fun z ↦ (u ∘ positiveEndChart q) (z.1, q.endSign * z.2) :=
-    funext fun z ↦ by simp only [comp_apply, endChart_eq_positiveEndChart]
-  rw [he]
-  refine .comp_mul_of_mem_periodicSolutions (a := 0)
-    (hω.contMDiff_hamiltonianVectorField_uncurry le_rfl (hHs q)) hx
     (hu.contMDiffOn_one.comp (contDiff_positiveEndChart q 1).contMDiff.contMDiffOn
-      fun z hz ↦ positiveEndChart_mem_thricePuncturedSphereReal hz) fun t ↦ ?_
-  have h := hu.tendsto_tangentBundle_mfderiv hω hK hKH hH hHs hJ hJt hJe q (q.endSign * t)
-    (0, q.endSign)
-  simp only [hamiltonianVectorField_positiveEndHamiltonian_endSign_mul, smul_smul, endSign_mul_self,
-    one_smul] at h
-  exact h
+      fun _ hz ↦ positiveEndChart_mem_thricePuncturedSphereReal hz.1)
+    fun t ↦ hu.tendsto_tangentBundle_mfderiv hω hK hKH hH hHs hJ hJt hJe q t (0, q.endSign)
+  simpa only [endChart_eq_positiveEndChart, comp_apply] using h
 
 end LoopLimit
 
