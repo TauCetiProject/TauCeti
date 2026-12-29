@@ -22,13 +22,14 @@ Let `H k` be Hermitian matrices of any sizes whose eigenvalues eventually lie be
 and let `B k = H k + U k diag(θ) (U k)ᴴ` with a fixed number of columns in `U k`. Suppose that the
 compressed resolvents `(U k)ᴴ (H k - x)⁻¹ U k` tend to `s x • 1` for `x > b`, and that the secular
 function `1 + θ i * s x` is negative for `b < x < ρ i` and positive for `x > max b (ρ i)`. Then the
-outliers of `B k`, its eigenvalues that stay separated from the edge `b`, tend to the points
-`ρ i > b`, counted with multiplicity. Other eigenvalues of `B k` may lie above `b`, but these tend
-to `b`.
+outliers of `B k`, its eigenvalues that stay above some `y > b`, tend to the points `ρ i > b`,
+counted with multiplicity, and all other eigenvalues of `B k` eventually lie below every `y > b`.
+Suppose in addition that for every `y < b` the number of eigenvalues of `H k` greater than `y` tends
+to infinity. Then each eigenvalue of `B k` of fixed index beyond the outliers tends to the edge `b`.
 
 The proof counts eigenvalues by inertia: test vectors `(H - x)⁻¹ U a` show that `B k` has at least
 as many eigenvalues above `x` as there are `ρ i > x`, and completing a square shows that it has at
-most as many. The convergence to the edge follows from rank interlacing with `H k`.
+most as many. The lower bound at the edge comes from the additional hypothesis by rank interlacing.
 
 ## Main results
 
@@ -37,11 +38,11 @@ most as many. The convergence to the edge follows from rank interlacing with `H 
   `ρ i > x`.
 * `TauCeti.eventually_forall_eigenvalues_notMem_of_tendsto_resolvent`: a compact set above `b`
   without points `ρ i` eventually contains no eigenvalue.
-* `TauCeti.tendsto_eigenvalues₀_of_rank_sub_le`: for any perturbation of rank at most `r`, the
-  eigenvalue with index `r` tends to the edge.
-* `TauCeti.tendsto_eigenvalues₀_of_tendsto_resolvent`: the limits of the ordered eigenvalues, both
-  at the outliers and at the edge, with the form `_of_antitone` for outliers listed in decreasing
-  order.
+* `TauCeti.tendsto_eigenvalues₀_of_rank_sub_le`: under the additional hypothesis, the eigenvalue
+  with index `r` of any perturbation of rank at most `r` tends to the edge.
+* `TauCeti.tendsto_eigenvalues₀_of_tendsto_resolvent`: the limits of the ordered eigenvalues, at the
+  outliers and, under the additional hypothesis, at the edge, with the form `_of_antitone` for
+  outliers listed in decreasing order.
 
 ## References
 

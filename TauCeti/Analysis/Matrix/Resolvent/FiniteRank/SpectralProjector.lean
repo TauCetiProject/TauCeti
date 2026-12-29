@@ -18,11 +18,12 @@ import TauCeti.LinearAlgebra.Matrix.SecularEquation
 /-!
 # Spectral projectors of finite-rank perturbations at their outliers
 
-Let `B k = H k + U k diag(θ) (U k)ᴴ` be perturbations of a fixed rank of Hermitian matrices whose
-compressed resolvents `(U k)ᴴ (H k - x)⁻¹ U k` tend to `s x • 1` for `x` above the edge `b`. This
-file computes the limit of the compressions `(U k)ᴴ P U k` of the spectral projectors `P` of `B k`
-at an outlier `ρ₀ > b`: the diagonal matrix with entries `1 / (θ i ^ 2 * s' ρ₀)` at the indices `i`
-whose secular equation `1 + θ i * s x = 0` is solved by `ρ₀`, and `0` at the others.
+Let `B k = H k + U k diag(θ) (U k)ᴴ`, where the `U k` are bounded with a fixed number of columns,
+the eigenvalues of the Hermitian matrices `H k` eventually lie below every `y > b`, and the
+compressed resolvents `(U k)ᴴ (H k - x)⁻¹ U k` tend to `s x • 1` for `x > b`. This file computes the
+limit of the compressions `(U k)ᴴ P U k` of the spectral projectors `P` of `B k` at an outlier
+`ρ₀ > b`: the diagonal matrix with entries `1 / (θ i ^ 2 * s' ρ₀)` at the indices `i` whose secular
+equation `1 + θ i * s x = 0` is solved by `ρ₀`, and `0` at the others.
 
 The proof uses no contour integral. Since `(B k - ρ₀) P` is small, the compression of `P` solves two
 linear equations up to small errors. By compactness it converges to the unique solution of the
