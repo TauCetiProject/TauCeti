@@ -7,8 +7,8 @@ module
 
 public import Mathlib.Analysis.Calculus.InverseFunctionTheorem.ApproximatesLinearOn
 public import Mathlib.Analysis.Calculus.FDeriv.Defs
-import Mathlib.Analysis.Calculus.FDeriv.Add
 import Mathlib.Analysis.Calculus.InverseFunctionTheorem.FDeriv
+import TauCeti.Analysis.Calculus.InverseFunctionTheorem
 
 /-!
 # Uniform linear approximation along a compact set
@@ -39,8 +39,8 @@ theorem IsCompact.exists_approximatesLinearOn_ball {𝕜 E F : Type*} [Nontrivia
     obtain ⟨V, hV, happ⟩ := (hg x x.property).approximates_deriv_on_nhds (Or.inr hc2)
     obtain ⟨U, hU, hUo, hxU⟩ := _root_.mem_nhds_iff.mp hV
     have happ := happ.mono_set hU
-    exact ⟨U, hUo, hxU, happ, fun y hy ↦ ((hg y hy.1).hasFDerivAt.sub
-      (g' x).hasFDerivAt).le_of_lipschitzOn (hUo.mem_nhds hy.2) happ.lipschitzOnWith⟩
+    exact ⟨U, hUo, hxU, happ, fun y hy ↦
+      happ.norm_sub_le_of_hasFDerivAt (hUo.mem_nhds hy.2) (hg y hy.1).hasFDerivAt⟩
   choose U hUo hxU happ hnorm using hloc
   obtain ⟨δ, hδ, hball⟩ := lebesgue_number_lemma_of_metric hs hUo
     fun x hx ↦ mem_iUnion.mpr ⟨⟨x, hx⟩, hxU _⟩

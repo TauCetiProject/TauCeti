@@ -11,6 +11,7 @@ import TauCeti.Analysis.ODE.ExistUnique
 import TauCeti.Analysis.ODE.Gluing
 import TauCeti.Analysis.ODE.SingularPerturbation.InitialLayer
 import TauCeti.Analysis.ODE.SingularPerturbation.ReducedSolution
+import TauCeti.Order.Interval.Set.Piecewise
 
 /-!
 # Tikhonov's theorem
@@ -29,7 +30,7 @@ converges to `(x₀, h ∘ x₀)` as `ε → 0`, uniformly in the slow variable,
 
 ## Main results
 
-* `TauCeti.eventually_exists_isIntegralCurveOn_slowFastField_and_norm_sub_le`: on the whole
+* `LocallyLipschitz.eventually_exists_isIntegralCurveOn_slowFastField_and_norm_sub_le`: on the whole
   interval `[0, T]` the fast component is uniformly close to `h (x₀ t) + (Y (t / ε) - h ξ)`, which
   corrects the reduced solution by the initial layer.
 * `TauCeti.tikhonov`: **Tikhonov's theorem**, the convergence to `(x₀, h ∘ x₀)`.
@@ -44,7 +45,7 @@ Fix a large fast time `S`. On `[0, ε S]` the solution stays within `O(ε)` of t
 (`LocallyLipschitz.exists_isIntegralCurveOn_slowFastField_and_dist_le`). So at time `ε S` it is
 close to `(ξ, h ξ)`, and hence to the reduced solution, which has hardly moved. From then on it
 follows the reduced solution
-(`TauCeti.exists_eventually_forall_mem_closedBall_exists_isIntegralCurveOn_slowFastField_dist_le`).
+(`LocallyLipschitz.exists_eventually_forall_exists_isIntegralCurveOn_slowFastField_dist_le`).
 
 ## References
 
@@ -65,6 +66,19 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace
   {f : E × F × ℝ → E} {g : E × F × ℝ → F} {h : E → F} {x₀ : ℝ → E} {Y : ℝ → F}
   {U : Set E} {T : ℝ}
 
+/-- A continuous curve hardly moves during the initial layer. -/
+private theorem eventually_dist_le_of_le_mul {X : Type*} [PseudoMetricSpace X] {p : ℝ → X}
+    (hp : ContinuousOn p (Icc 0 T)) {e : ℝ} (he : 0 < e) (S : ℝ) :
+    ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ t ∈ Icc 0 T, t ≤ ε * S → dist (p t) (p 0) ≤ e := by
+  rcases lt_or_ge T 0 with hT | hT
+  · simp [Icc_eq_empty_of_lt hT]
+  obtain ⟨d, hd, hpd⟩ := Metric.continuousWithinAt_iff.mp (hp 0 (left_mem_Icc.mpr hT)) e he
+  filter_upwards [(continuous_mul_const S).continuousWithinAt.eventually_lt_const
+    ((zero_mul S).trans_lt hd)] with ε hε t ht hts
+  refine (hpd ht ?_).le
+  rw [Real.dist_0_eq_abs, abs_of_nonneg ht.1]
+  exact hts.trans_lt hε
+
 /-- For small `ε` the solution from `(x₀ 0, Y 0)` exists on `[0, T]`. It is close to the layer
 solution up to a time `ε S`, during which the reduced solution hardly moves, and close to the
 reduced solution afterwards. -/
@@ -72,7 +86,7 @@ private theorem exists_eventually_isIntegralCurveOn_layer_and_reduced (hf : Loca
     (hg : LocallyLipschitz g) (hU : IsOpen U) (hgU : ∀ x ∈ U, ContDiffAt ℝ 1 g (x, h x, 0))
     (hh : ContinuousOn h U) (hroot : ∀ x ∈ U, g (x, h x, 0) = 0)
     (hstab : ∀ x ∈ U, Tendsto (fun σ : ℝ ↦ NormedSpace.exp (σ • fastJacobian g h x)) atTop (𝓝 0))
-    (hT : 0 < T) (hx₀ : IsIntegralCurveOn x₀ (fun _ x ↦ f (x, h x, 0)) (Icc 0 T))
+    (hx₀ : IsIntegralCurveOn x₀ (fun _ x ↦ f (x, h x, 0)) (Icc 0 T))
     (hx₀U : ∀ t ∈ Icc 0 T, x₀ t ∈ U)
     (hY : IsIntegralCurveOn Y (fun _ y ↦ g (x₀ 0, y, 0)) (Ici 0))
     (hlim : Tendsto Y atTop (𝓝 (h (x₀ 0)))) {ρ : ℝ} (hρ : 0 < ρ) (S₀ : ℝ) :
@@ -81,55 +95,49 @@ private theorem exists_eventually_isIntegralCurveOn_layer_and_reduced (hf : Loca
       (∀ t ∈ Icc 0 T, t ≤ ε * S → dist (γ t) (x₀ 0, Y (t / ε)) ≤ ρ ∧
         dist (x₀ t, h (x₀ t)) (x₀ 0, h (x₀ 0)) ≤ ρ) ∧
       ∀ t ∈ Icc 0 T, ε * S ≤ t → dist (γ t) (x₀ t, h (x₀ t)) ≤ ρ := by
-  have h0 : (0 : ℝ) ∈ Icc 0 T := left_mem_Icc.mpr hT.le
+  rcases le_or_gt T 0 with hT | hT
+  · refine ⟨max S₀ 1, le_max_left _ _, ?_⟩
+    filter_upwards [self_mem_nhdsWithin] with ε hε
+    have ht0 {t : ℝ} (ht : t ∈ Icc 0 T) : t = 0 := le_antisymm (ht.2.trans hT) ht.1
+    refine ⟨fun _ ↦ (x₀ 0, Y 0), rfl, fun t _ ↦ hasDerivWithinAt_iff_hasFDerivWithinAt.mpr
+      (.of_subsingleton (subsingleton_Icc_of_ge hT)), fun t ht _ ↦ by simp [ht0 ht, hρ.le],
+      fun t ht hts ↦ ?_⟩
+    exact absurd (hts.trans_eq (ht0 ht)) (mul_pos hε (by positivity)).not_ge
   have hx₀c : ContinuousOn x₀ (Icc 0 T) := hx₀.continuousOn
   have hp : ContinuousOn (fun t ↦ (x₀ t, h (x₀ t))) (Icc 0 T) :=
     hx₀c.prodMk (hh.comp hx₀c hx₀U)
   obtain ⟨r, hr, hred⟩ :=
-    exists_eventually_forall_mem_closedBall_exists_isIntegralCurveOn_slowFastField_dist_le
-      hf hg hU hgU hh hroot hstab hx₀ hx₀U hρ
+    hf.exists_eventually_forall_exists_isIntegralCurveOn_slowFastField_dist_le
+      hU hgU hh hroot hstab hx₀ hx₀U hρ
   let e := min ρ (r / 3)
   have he : 0 < e := by positivity
   obtain ⟨S, hSS₀, hS, hYS⟩ := ((eventually_ge_atTop S₀).and ((eventually_ge_atTop 0).and
     (hlim.eventually (closedBall_mem_nhds _ he)))).exists
   obtain ⟨K, hK, hlayer⟩ := hf.exists_isIntegralCurveOn_slowFastField_and_dist_le hg hS
     (hY.mono Icc_subset_Ici_self)
-  obtain ⟨d, hd, hpd⟩ := Metric.continuousWithinAt_iff.mp (hp 0 h0) e he
-  have hsmall : ∀ᶠ ε in 𝓝[>] (0 : ℝ), ε * S < min d T := by
-    have : Tendsto (fun ε : ℝ ↦ ε * S) (𝓝[>] 0) (𝓝 (0 * S)) :=
-      (continuous_mul_const S).continuousWithinAt
-    rw [zero_mul] at this
-    exact this.eventually_lt_const (lt_min hd hT)
   refine ⟨S, hSS₀, ?_⟩
-  filter_upwards [hred, hlayer, hsmall, Ioo_mem_nhdsGT (div_pos he hK)] with
-    ε hred ⟨⟨γ₁, hγ₁0, hγ₁⟩, hest⟩ hεS ⟨hε, hεK⟩
+  filter_upwards [hred, hlayer, eventually_dist_le_of_le_mul hp he S,
+    (continuous_mul_const S).continuousWithinAt.eventually_lt_const ((zero_mul S).trans_lt hT),
+    Ioo_mem_nhdsGT (div_pos he hK)] with ε hred ⟨⟨γ₁, hγ₁0, hγ₁⟩, hest⟩ hpt hεS ⟨hε, hεK⟩
   have hest' (t : ℝ) (ht : t ∈ Icc 0 (ε * S)) : dist (γ₁ t) (x₀ 0, Y (t / ε)) ≤ e :=
     (hest γ₁ hγ₁0 hγ₁ t ht).trans ((lt_div_iff₀' hK).mp hεK).le
-  have hpt (t : ℝ) (ht : t ∈ Icc 0 (ε * S)) :
-      dist (x₀ t, h (x₀ t)) (x₀ 0, h (x₀ 0)) ≤ e := by
-    have ht' := ht.2.trans_lt hεS
-    exact (hpd ⟨ht.1, (ht'.trans_le (min_le_right _ _)).le⟩ (by
-      rw [Real.dist_0_eq_abs, abs_of_nonneg ht.1]; exact ht'.trans_le (min_le_left _ _))).le
   have hs0 : 0 ≤ ε * S := mul_nonneg hε.le hS
-  have hsr : ε * S ∈ Icc 0 (ε * S) := right_mem_Icc.mpr hs0
   -- At the end of the layer the solution is close enough to the reduced solution.
   have hend : γ₁ (ε * S) ∈ closedBall (x₀ (ε * S), h (x₀ (ε * S))) r := by
-    have h1 := hest' _ hsr
+    have h1 := hest' _ (right_mem_Icc.mpr hs0)
     rw [mul_div_cancel_left₀ _ hε.ne'] at h1
     have h2 : dist (x₀ 0, Y S) (x₀ 0, h (x₀ 0)) ≤ e := by
       rw [Prod.dist_eq, dist_self]; exact max_le he.le hYS
-    have h3 := (dist_comm _ _).trans_le (hpt _ hsr)
+    have h3 := (dist_comm _ _).trans_le (hpt _ ⟨hs0, hεS.le⟩ le_rfl)
     have h4 : e ≤ r / 3 := min_le_right _ _
     exact (dist_triangle4 _ _ _ _).trans (by linarith)
-  obtain ⟨γ₂, hγ₂s, hγ₂, hγ₂d⟩ := hred _ ⟨hs0, (hεS.trans_le (min_le_right _ _)).le⟩ _ hend
+  obtain ⟨γ₂, hγ₂s, hγ₂, hγ₂d⟩ := hred _ ⟨hs0, hεS.le⟩ _ hend
   refine ⟨_, ?_, hγ₁.ite_Icc hγ₂ hγ₂s.symm, fun t ht hts ↦ ?_, fun t ht hts ↦ ?_⟩
   · simpa [hs0] using hγ₁0
   · simp only [hts, ite_true]
     exact ⟨(hest' t ⟨ht.1, hts⟩).trans (min_le_left _ _),
-      (hpt t ⟨ht.1, hts⟩).trans (min_le_left _ _)⟩
-  · rcases hts.eq_or_lt with rfl | hts
-    · simpa [hγ₂s] using hγ₂d _ ⟨le_rfl, ht.2⟩
-    · simpa [hts.not_ge] using hγ₂d t ⟨hts.le, ht.2⟩
+      (hpt t ht hts).trans (min_le_left _ _)⟩
+  · exact (congrArg (dist · _) (eqOn_ite_le_Ici hγ₂s.symm hts)).trans_le (hγ₂d t ⟨hts, ht.2⟩)
 
 /-- **Tikhonov's theorem, uniformly up to the initial time.** Let `f` and `g` be locally Lipschitz,
 and let `y = h x` be a critical manifold over an open set `U`, with `h` continuous on `U`, along
@@ -139,12 +147,12 @@ equation `Y' = g (x₀ 0, Y, 0)` tend to `h (x₀ 0)`. Then, for every `δ > 0` 
 small `ε > 0`, the system `x' = f`, `ε y' = g` has a solution on `[0, T]` from `(x₀ 0, Y 0)`, and
 every such solution `(x, y)` stays within `δ` of `x₀ t` in the slow variable and of
 `h (x₀ t) + (Y (t / ε) - h (x₀ 0))` in the fast variable, for all `t ∈ [0, T]`. -/
-theorem eventually_exists_isIntegralCurveOn_slowFastField_and_norm_sub_le
-    (hf : LocallyLipschitz f)
-    (hg : LocallyLipschitz g) (hU : IsOpen U) (hgU : ∀ x ∈ U, ContDiffAt ℝ 1 g (x, h x, 0))
+theorem _root_.LocallyLipschitz.eventually_exists_isIntegralCurveOn_slowFastField_and_norm_sub_le
+    (hf : LocallyLipschitz f) (hg : LocallyLipschitz g) (hU : IsOpen U)
+    (hgU : ∀ x ∈ U, ContDiffAt ℝ 1 g (x, h x, 0))
     (hh : ContinuousOn h U) (hroot : ∀ x ∈ U, g (x, h x, 0) = 0)
     (hstab : ∀ x ∈ U, Tendsto (fun σ : ℝ ↦ NormedSpace.exp (σ • fastJacobian g h x)) atTop (𝓝 0))
-    (hT : 0 ≤ T) (hx₀ : IsIntegralCurveOn x₀ (fun _ x ↦ f (x, h x, 0)) (Icc 0 T))
+    (hx₀ : IsIntegralCurveOn x₀ (fun _ x ↦ f (x, h x, 0)) (Icc 0 T))
     (hx₀U : ∀ t ∈ Icc 0 T, x₀ t ∈ U)
     (hY : IsIntegralCurveOn Y (fun _ y ↦ g (x₀ 0, y, 0)) (Ici 0))
     (hlim : Tendsto Y atTop (𝓝 (h (x₀ 0)))) {δ : ℝ} (hδ : 0 < δ) :
@@ -154,19 +162,14 @@ theorem eventually_exists_isIntegralCurveOn_slowFastField_and_norm_sub_le
       ∀ γ : ℝ → E × F, γ 0 = (x₀ 0, Y 0) →
         IsIntegralCurveOn γ (fun _ ↦ slowFastField f g ε) (Icc 0 T) → ∀ t ∈ Icc 0 T,
           ‖(γ t).1 - x₀ t‖ ≤ δ ∧ ‖(γ t).2 - h (x₀ t) - (Y (t / ε) - h (x₀ 0))‖ ≤ δ := by
-  rcases hT.eq_or_lt with rfl | hT
-  · refine .of_forall fun ε ↦ ⟨⟨fun _ ↦ (x₀ 0, Y 0), rfl, fun t _ ↦
-      hasDerivWithinAt_iff_hasFDerivWithinAt.mpr (.of_subsingleton (by simp))⟩,
-      fun γ hγ0 _ t ht ↦ ?_⟩
-    obtain rfl : t = 0 := by simpa using ht
-    simp [hγ0, hδ.le]
   obtain ⟨S₀, hS₀⟩ := eventually_atTop.mp (hlim.eventually (closedBall_mem_nhds _ (half_pos hδ)))
   obtain ⟨S, hS, hsol⟩ := exists_eventually_isIntegralCurveOn_layer_and_reduced hf hg hU hgU hh
-    hroot hstab hT hx₀ hx₀U hY hlim (half_pos hδ) S₀
+    hroot hstab hx₀ hx₀U hY hlim (half_pos hδ) S₀
   filter_upwards [hsol, self_mem_nhdsWithin] with ε ⟨γ₀, hγ₀0, hγ₀, hearly, hlate⟩ hε
   refine ⟨⟨γ₀, hγ₀0, hγ₀⟩, fun γ hγ0 hγ t ht ↦ ?_⟩
   have heq := hγ.eqOn_of_lipschitzOnWith hγ₀ isPreconnected_Icc
-    (fun u _ ↦ hf.slowFastField hg ε (γ u)) (left_mem_Icc.mpr hT.le) (hγ0.trans hγ₀0.symm)
+    (fun u _ ↦ hf.slowFastField hg ε (γ u)) (left_mem_Icc.mpr (ht.1.trans ht.2))
+    (hγ0.trans hγ₀0.symm)
   rw [heq ht]
   simp only [Prod.dist_eq, max_le_iff] at hearly hlate
   rcases le_total t (ε * S) with hts | hts
@@ -191,7 +194,7 @@ theorem tikhonov (hf : LocallyLipschitz f)
     (hg : LocallyLipschitz g) (hU : IsOpen U) (hgU : ∀ x ∈ U, ContDiffAt ℝ 1 g (x, h x, 0))
     (hh : ContinuousOn h U) (hroot : ∀ x ∈ U, g (x, h x, 0) = 0)
     (hstab : ∀ x ∈ U, Tendsto (fun σ : ℝ ↦ NormedSpace.exp (σ • fastJacobian g h x)) atTop (𝓝 0))
-    (hT : 0 ≤ T) (hx₀ : IsIntegralCurveOn x₀ (fun _ x ↦ f (x, h x, 0)) (Icc 0 T))
+    (hx₀ : IsIntegralCurveOn x₀ (fun _ x ↦ f (x, h x, 0)) (Icc 0 T))
     (hx₀U : ∀ t ∈ Icc 0 T, x₀ t ∈ U)
     (hY : IsIntegralCurveOn Y (fun _ y ↦ g (x₀ 0, y, 0)) (Ici 0))
     (hlim : Tendsto Y atTop (𝓝 (h (x₀ 0)))) {d : ℝ} (hd : 0 < d) :
@@ -201,8 +204,8 @@ theorem tikhonov (hf : LocallyLipschitz f)
       IsIntegralCurveOn γ (fun _ ↦ slowFastField f g ε) (Icc 0 T) →
       (∀ t ∈ Icc 0 T, ‖(γ t).1 - x₀ t‖ ≤ δ) ∧ ∀ t ∈ Icc d T, ‖(γ t).2 - h (x₀ t)‖ ≤ δ := by
   have hmain {δ : ℝ} (hδ : 0 < δ) :=
-    eventually_exists_isIntegralCurveOn_slowFastField_and_norm_sub_le
-      hf hg hU hgU hh hroot hstab hT hx₀ hx₀U hY hlim hδ
+    hf.eventually_exists_isIntegralCurveOn_slowFastField_and_norm_sub_le
+      hg hU hgU hh hroot hstab hx₀ hx₀U hY hlim hδ
   refine ⟨(hmain one_pos).mono fun ε h ↦ h.1, fun δ hδ ↦ ?_⟩
   obtain ⟨S, hS⟩ := eventually_atTop.mp (hlim.eventually (closedBall_mem_nhds _ (half_pos hδ)))
   have hlarge : ∀ᶠ ε in 𝓝[>] (0 : ℝ), S ≤ d / ε :=

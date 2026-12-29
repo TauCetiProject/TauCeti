@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.ODE.Basic
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.Shift
+import TauCeti.Order.Interval.Set.Piecewise
 
 /-!
 # Gluing solutions of an ODE across a window
@@ -136,10 +137,7 @@ theorem _root_.IsIntegralCurveOn.ite_Icc {v : ℝ → F → F} {γ₁ γ₂ : �
     IsIntegralCurveOn (fun t ↦ if t ≤ b then γ₁ t else γ₂ t) v (Icc a c) := by
   set γ : ℝ → F := fun t ↦ if t ≤ b then γ₁ t else γ₂ t
   have hγ₁ : EqOn γ γ₁ (Icc a b) := fun t ht ↦ ite_eq_left ht.2
-  have hγ₂ : EqOn γ γ₂ (Icc b c) := fun t ht ↦ by
-    rcases ht.1.eq_or_lt with rfl | hbt
-    · exact (ite_eq_left le_rfl).trans h
-    · exact ite_eq_right hbt.not_ge
+  have hγ₂ : EqOn γ γ₂ (Icc b c) := (eqOn_ite_le_Ici h).mono Icc_subset_Ici_self
   -- Away from a closed interval the derivative within it is unconstrained.
   have hpiece {γ' : ℝ → F} {l r : ℝ} (h' : IsIntegralCurveOn γ' v (Icc l r))
       (heq : EqOn γ γ' (Icc l r)) (t : ℝ) : HasDerivWithinAt γ (v t (γ t)) (Icc l r) t := by

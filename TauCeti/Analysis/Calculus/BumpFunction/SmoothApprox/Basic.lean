@@ -9,8 +9,9 @@ public import TauCeti.Analysis.Calculus.BumpFunction.Convolution
 public import TauCeti.Topology.MetricSpace.Lipschitz.Extension
 import TauCeti.Analysis.Convolution.Basic
 import TauCeti.Topology.MetricSpace.Lipschitz.Compact
-import Mathlib.Analysis.Calculus.BumpFunction.SmoothApprox
 import Mathlib.Analysis.Calculus.ContDiff.Convolution
+import Mathlib.Analysis.Calculus.ContDiff.RCLike
+import Mathlib.Geometry.Manifold.SmoothApprox
 
 /-!
 # Smooth approximation retaining Lipschitz constants
@@ -331,6 +332,7 @@ theorem IsCompact.exists_seq_contDiff_tendstoUniformlyOn_of_lipschitzOnWith [Fin
   · obtain ⟨V, hV, hfV⟩ := hf x hx L hL
     exact (tendsto_add_atTop_nat N).eventually (hgρ x hx L V hV hfV)
 
+omit [CompleteSpace F] in
 /-- A curve which is continuous on a compact interval is uniformly close, on this interval, to a
 curve which is Lipschitz there. -/
 theorem ContinuousOn.exists_lipschitzOnWith_norm_sub_le_Icc {B : ℝ → F} {a b : ℝ}
@@ -338,11 +340,8 @@ theorem ContinuousOn.exists_lipschitzOnWith_norm_sub_le_Icc {B : ℝ → F} {a b
     ∃ A : ℝ → F, ∃ q : ℝ≥0, LipschitzOnWith q A (Icc a b) ∧ ∀ t ∈ Icc a b, ‖A t - B t‖ ≤ η := by
   rcases lt_or_ge b a with hab | hab
   · exact ⟨B, 0, by simp [Icc_eq_empty_of_lt hab]⟩
-  have huc : UniformContinuous fun t ↦ B (projIcc a b hab t) :=
-    (CompactSpace.uniformContinuous_of_continuous hB.domRestrict).comp
-      (LipschitzWith.projIcc hab).uniformContinuous
-  obtain ⟨A, hA, hAB⟩ := huc.exists_contDiff_dist_le hη
-  obtain ⟨q, hq⟩ := ((hA.of_le (by simp)).locallyLipschitz.locallyLipschitzOn
-    (s := Icc a b)).exists_lipschitzOnWith_of_compact isCompact_Icc
+  have hc : Continuous fun t ↦ B (projIcc a b hab t) := hB.domRestrict.comp continuous_projIcc
+  obtain ⟨A, hA, hAB, -⟩ := hc.exists_contDiff_approx 1 continuous_const fun _ ↦ hη
+  obtain ⟨q, hq⟩ := hA.contDiffOn.exists_lipschitzOnWith (by simp) (convex_Icc a b) isCompact_Icc
   refine ⟨A, q, hq, fun t ht ↦ ?_⟩
   simpa only [projIcc_of_mem hab ht, dist_eq_norm] using (hAB t).le
