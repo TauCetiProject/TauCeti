@@ -131,8 +131,8 @@ theorem exp_smul_eq_exp_smul_sum_of_pow_eq_zero {𝕜 B : Type*} [RCLike 𝕜] [
 
 /-- If `a ^ n = 0`, then `‖exp a‖` is at most a constant times `(1 + ‖a‖) ^ n`. The constant depends
 only on `n` and `‖1‖`. -/
-theorem norm_exp_le_of_pow_eq_zero (𝕜 : Type*) {A : Type*} [RCLike 𝕜] [NormedRing A]
-    [NormedAlgebra 𝕜 A] {a : A} {n : ℕ} (ha : a ^ n = 0) :
+theorem norm_exp_le_of_pow_eq_zero {A : Type*} [NormedRing A] [NormedAlgebra ℚ A] {a : A} {n : ℕ}
+    (ha : a ^ n = 0) :
     ‖exp a‖ ≤ n * ((1 + ‖(1 : A)‖) * (1 + ‖a‖) ^ n) := by
   have hone : 1 ≤ 1 + ‖a‖ := le_add_of_nonneg_right (norm_nonneg a)
   have hpow {i : ℕ} (hi : i < n) : ‖a ^ i‖ ≤ (1 + ‖(1 : A)‖) * (1 + ‖a‖) ^ n := by
@@ -143,11 +143,11 @@ theorem norm_exp_le_of_pow_eq_zero (𝕜 : Type*) {A : Type*} [RCLike 𝕜] [Nor
         _ ≤ (1 + ‖a‖) ^ i := by gcongr; linarith
         _ ≤ (1 + ‖a‖) ^ n := pow_le_pow_right₀ hone hi.le
         _ ≤ _ := le_mul_of_one_le_left (by positivity) (le_add_of_nonneg_right (norm_nonneg _))
-  rw [exp_eq_sum_of_pow_eq_zero 𝕜 ha]
+  rw [exp_eq_sum_of_pow_eq_zero ℚ ha]
   refine (norm_sum_le_of_le _ fun i hi ↦ ?_).trans_eq (by rw [sum_const, card_range, nsmul_eq_mul])
   refine (norm_smul_le _ _).trans ((mul_le_of_le_one_left (norm_nonneg _) ?_).trans
     (hpow (mem_range.1 hi)))
-  rw [norm_inv, RCLike.norm_natCast]
+  rw [norm_inv, ← Rat.norm_cast_real, Rat.cast_natCast, Real.norm_natCast]
   exact inv_le_one_of_one_le₀ (by exact_mod_cast i.factorial_pos)
 
 /-- **The exponential on a finite-dimensional local algebra is governed by its scalar part.** Let
@@ -179,7 +179,7 @@ theorem exists_norm_exp_le_of_isLocalRing {B : Type*} [NormedCommRing B] [Normed
         rw [Complex.exp_eq_exp_ℂ, algebraMap_exp_comm, ← exp_add, add_sub_cancel]
     _ ≤ ‖Complex.exp (χ x)‖ * ‖(1 : B)‖ * (k * ((1 + ‖(1 : B)‖) * (D * (1 + ‖x‖)) ^ k)) := by
         refine (norm_mul_le _ _).trans (mul_le_mul (norm_algebraMap B _).le
-          ((norm_exp_le_of_pow_eq_zero ℂ (hnil x)).trans ?_) (norm_nonneg _) (by positivity))
+          ((norm_exp_le_of_pow_eq_zero (hnil x)).trans ?_) (norm_nonneg _) (by positivity))
         gcongr
         exact hn x
     _ = _ := by rw [mul_pow]; ring
