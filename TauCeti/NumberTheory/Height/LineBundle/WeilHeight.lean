@@ -12,7 +12,6 @@ public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveOver.Basic
 public import TauCeti.AlgebraicGeometry.Scheme.OverPoints.BaseChange
 public import TauCeti.NumberTheory.Height.LineBundle.Basic
 import TauCeti.AlgebraicGeometry.LineBundle.GlobalGeneration.Presentation
-import TauCeti.AlgebraicGeometry.LineBundle.GlobalGeneration.Pullback
 import TauCeti.AlgebraicGeometry.LineBundle.GlobalGeneration.TensorProduct
 import TauCeti.AlgebraicGeometry.LineBundle.SectionLift
 
@@ -214,8 +213,11 @@ private theorem weilHeight_pullback_mk (K' : Type u) [Field K'] [Height.Generali
       HeightClass.mk fun y : Points (R := Ω) (X' ↘ Spec (.of K')) ↦
         L.sectionsHeight K' s (y.val ≫ f) := by
   have hΦ := f.isSectionLift_of_iso (eqToIso (InvertibleSheaf.pullback_obj_obj f L).symm)
-  rw [LineBundleClass.pullback_mk,
-    weilHeight_mk K' Ω _ (L.iSup_nonvanishingLocus_pullbackSectionsLE_eq_top s hs f)]
+  have hs' : ⨆ i, ((InvertibleSheaf.pullback f).obj L).obj.nonvanishingLocus
+      ((eqToIso (InvertibleSheaf.pullback_obj_obj f L).symm).hom.app ⊤
+        (f.pullbackSectionsLE L.obj ⊤ ⊤ f.preimage_top.ge (s i))) = ⊤ := by
+    simp only [hΦ.nonvanishingLocus_apply, ← Scheme.Hom.preimage_iSup, hs, Scheme.Hom.preimage_top]
+  rw [LineBundleClass.pullback_mk, weilHeight_mk K' Ω _ hs']
   exact congrArg HeightClass.mk
     (funext fun y ↦ InvertibleSheaf.sectionsHeight_comp_isSectionLift K' hΦ y.val)
 

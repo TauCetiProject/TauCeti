@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveOver.Ample
 public import TauCeti.AlgebraicGeometry.Scheme.OverPoints
 public import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 public import TauCeti.NumberTheory.Height.LineBundle.ProjectiveSpace
+import TauCeti.NumberTheory.Height.Affine
 
 /-!
 # Tests of Weil heights of line bundles
@@ -127,11 +128,8 @@ example {F : Type u} [Field F] (h2 : (2 : F) ≠ 0) (w : AbsoluteValue F ℝ) {x
     have h₂ := h.eval_section (.inr i)
     simp only [Sum.elim_inl, Sum.elim_inr] at h₁ h₂
     rw [← h₂, h.eval_smul, h₁, map_ofNat]
-  have ha : (⨆ i, w ((Scheme.ΓSpecIso (.of F)).hom (a i))) ≠ 0 := by
-    obtain ⟨i, hi⟩ := Function.ne_iff.mp
-      ((h.comp_sections Sum.inl).ΓSpecIso_hom_comp_ne_zero hs)
-    exact ((w.pos hi).trans_le
-      (Finite.le_ciSup (fun i ↦ w ((Scheme.ΓSpecIso (.of F)).hom (a i))) i)).ne'
+  have ha : (⨆ i, w ((Scheme.ΓSpecIso (.of F)).hom (a i))) ≠ 0 :=
+    (Height.iSup_apply_pos_iff.2 ((h.comp_sections Sum.inl).ΓSpecIso_hom_comp_ne_zero hs)).ne'
   simp only [hb, map_mul, map_ofNat]
   rw [← Real.mul_iSup_of_nonneg (w.nonneg 2), Real.log_mul (w.ne_zero h2) ha]
 

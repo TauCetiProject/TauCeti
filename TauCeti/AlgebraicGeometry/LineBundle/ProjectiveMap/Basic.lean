@@ -421,9 +421,10 @@ theorem exists_surjective_coordinateRingHom_eq_comp (i : I) :
       (MvPolynomial.aeval (R := R) (TauCeti.MvPolynomial.awayXRatio (R := R) i)) := by
     rw [← AlgHom.range_eq_top, ← Algebra.adjoin_range_eq_range_aeval,
       TauCeti.MvPolynomial.adjoin_range_awayXRatio]
-  have hsection : Function.Surjective (Proj.awayToSection A (MvPolynomial.X i)).hom :=
-    (ConcreteCategory.bijective_of_isIso (Proj.basicOpenIsoAway A (MvPolynomial.X i)
-      (MvPolynomial.X_mem_homogeneousSubmodule i) one_pos).hom).surjective
+  have hsection : Function.Surjective (Proj.awayToSection A (MvPolynomial.X i)).hom := by
+    simpa only [Proj.basicOpenIsoAway_hom] using
+      (ConcreteCategory.bijective_of_isIso (Proj.basicOpenIsoAway A (MvPolynomial.X i)
+        (MvPolynomial.X_mem_homogeneousSubmodule i) one_pos).hom).surjective
   refine ⟨(Proj.awayToSection A (MvPolynomial.X i)).hom.comp
     (MvPolynomial.aeval (R := R) (TauCeti.MvPolynomial.awayXRatio (R := R) i)).toRingHom,
     hsection.comp hratio, RingHom.ext fun p ↦ ?_⟩

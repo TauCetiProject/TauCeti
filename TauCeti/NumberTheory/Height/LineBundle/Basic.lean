@@ -14,6 +14,7 @@ public import TauCeti.NumberTheory.Height.GeneralizedGlobalField.NormalizedHeigh
 import all Mathlib.NumberTheory.Height.Basic
 import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.Integral
 import TauCeti.Analysis.AbsoluteValue.Nonarchimedean
+import TauCeti.NumberTheory.Height.Affine
 import TauCeti.NumberTheory.Height.GeneralizedGlobalField.Extension.NormalizedHeight
 import TauCeti.NumberTheory.Height.GeneralizedGlobalField.IntegralEquation
 import TauCeti.RingTheory.MvPolynomial.Abv.IntegralEquation
@@ -235,16 +236,6 @@ private theorem exists_monic_eval₂_eq_zero_of_field_aux {I J : Type u} {s : I 
     · simp
   · simp
 
-/-- For sections without common zero the largest absolute value of the homogeneous coordinates of a
-point is positive. -/
-private theorem iSup_abv_pos {ι : Type*} [Finite ι] {s : ι → Γ(L.obj, ⊤)} {F : Type u} [Field F]
-    (w : AbsoluteValue F ℝ) {x : Spec (.of F) ⟶ X} {v : ι → Γ(Spec (.of F), ⊤)}
-    (hs : ⨆ i, L.obj.nonvanishingLocus (s i) = ⊤) (h : x.IsHomogeneousCoordinates L.obj s v) :
-    0 < ⨆ i, w ((Scheme.ΓSpecIso (.of F)).hom (v i)) := by
-  obtain ⟨i, hi⟩ := Function.ne_iff.mp (h.ΓSpecIso_hom_comp_ne_zero hs)
-  exact (w.pos hi).trans_le
-    (Finite.le_ciSup (fun i ↦ w ((Scheme.ΓSpecIso (.of F)).hom (v i))) i)
-
 variable {ι κ : Type*} [Finite ι] [Finite κ] {s : ι → Γ(L.obj, ⊤)}
   (hs : ⨆ i, L.obj.nonvanishingLocus (s i) = ⊤) (t : κ → Γ(L.obj, ⊤))
 
@@ -387,9 +378,10 @@ theorem exists_abs_log_iSup_abv_div_le [Height.AdmissibleAbsValues K] {t : κ �
     by_cases h : c₁ v = 0
     · exact .inr ⟨hv, fun h' ↦ hvc (by simp [h, h'])⟩
     · exact .inl ⟨hv, h⟩
-  · have ha := L.iSup_abv_pos w hs (hx.comp_sections Sum.inl)
-    have hb := L.iSup_abv_pos w ht (hx.comp_sections Sum.inr)
-    simp only [Sum.elim_inl, Sum.elim_inr, Function.comp_apply] at ha hb
+  · have ha : 0 < ⨆ i, w ((Scheme.ΓSpecIso (.of F)).hom (a i)) :=
+      Height.iSup_apply_pos_iff.2 ((hx.comp_sections Sum.inl).ΓSpecIso_hom_comp_ne_zero hs)
+    have hb : 0 < ⨆ j, w ((Scheme.ΓSpecIso (.of F)).hom (b j)) :=
+      Height.iSup_apply_pos_iff.2 ((hx.comp_sections Sum.inr).ΓSpecIso_hom_comp_ne_zero ht)
     have hx' : x.val.IsHomogeneousCoordinates L.obj (Sum.elim t s) (Sum.elim b a) := by
       convert hx.comp_sections Sum.swap using 1 <;> ext (_ | _) <;> rfl
     have k₁ := Real.log_le_log hb (hc₁ v w x hx)
