@@ -642,6 +642,7 @@ private noncomputable def laxLeftLinearRestrictScalarsOfUnits :
       obtain rfl := Discrete.ext (Discrete.eq_of_hom p)
       obtain rfl : p = 𝟙 _ := Subsingleton.elim _ _
       rw [id_actionHomLeft, id_actionHomLeft, CategoryTheory.Functor.map_id]
+      -- `rw` does not identify the values of the composite functors with the twisted modules.
       exact (Category.id_comp _).trans (Category.comp_id _).symm
     μₗ_naturality_right c _ _ g := (f.restrictScalarsTwistIso (hu c.as)).hom.naturality g
     μₗ_associativity c c' M := by
@@ -653,13 +654,20 @@ private noncomputable def laxLeftLinearRestrictScalarsOfUnits :
       have hx : b.twistElem c' ((b (c.as * c'.as)).symm (u (c.as * c'.as) : B) • x) =
           (b c.as).symm (u c.as : B) • b.twistElem c' ((b c'.as).symm (u c'.as : B) • x) := by
         rw [b.smul_twistElem, smul_smul, key]
-      -- Evaluate both composites at `x`. Restriction of scalars does not change the underlying map
-      -- of the associator, and neither does `c ⊙ₗ -` change that of the comparison for `c'`.
+      -- Evaluate both composites at `x`. The lemmas are applied as terms, since `rw` does not
+      -- identify the underlying types of a module and of its restriction of scalars. Restriction
+      -- of scalars does not change the underlying map of the associator.
       exact (congrArg (αₗ c c' M).hom.hom <|
         f.restrictScalarsTwistIso_hom_app_twistElem (hu (c.as * c'.as)) M x).trans <|
           (b.actionAssocIso_hom_twistElem c c' _).trans <| (congrArg (b.twistElem c) hx).trans <|
           .symm <| (congrArg ((f.restrictScalarsTwistIso (hu c.as)).hom.app (c' ⊙ₗ M)).hom <|
-            f.restrictScalarsTwistIso_hom_app_twistElem (hu c'.as) M x).trans <|
+            (congrArg (c ⊴ₗ (f.restrictScalarsTwistIso (hu c'.as)).hom.app M).hom <|
+              a.actionAssocIso_hom_twistElem c c' (X := (ModuleCat.restrictScalars f).obj M)
+                x).trans <|
+            (a.actionHomRight_hom_twistElem c ((f.restrictScalarsTwistIso (hu c'.as)).hom.app M)
+              (a.twistElem c' (X := (ModuleCat.restrictScalars f).obj M) x)).trans <|
+            congrArg (a.twistElem c) <|
+              f.restrictScalarsTwistIso_hom_app_twistElem (hu c'.as) M x).trans <|
             f.restrictScalarsTwistIso_hom_app_twistElem (hu c.as) (c' ⊙ₗ M) _
     μₗ_unitality M := by
       refine ModuleCat.hom_ext <| LinearMap.ext fun (x : M) ↦ ?_
@@ -679,6 +687,7 @@ private lemma isIso_μₗ_restrictScalarsOfUnits (c : Discrete H) (M : ModuleCat
     letI := b.restrictScalarsMonoidalLeftAction.{v}
     letI := f.laxLeftLinearRestrictScalarsOfUnits.{v} hu hmul
     IsIso (μₗ (ModuleCat.restrictScalars.{v} f) c M) :=
+  -- The lineator is by definition a component of the natural isomorphism.
   ((f.restrictScalarsTwistIso (hu c.as)).app M).isIso_hom
 
 /-- **Restriction of scalars is equivariant up to a cocycle of units.** Suppose that a ring
@@ -750,11 +759,14 @@ lemma isLeftLinear_restrictScalarsIsoOfUnit_hom {g : A →+* B} {u' : H → Bˣ}
   have key : (b c.as).symm (w : B) * (b c.as).symm (u c.as : B) =
       (b c.as).symm (u' c.as : B) * w := by
     rw [← map_mul, ← hwu, map_mul, RingEquiv.symm_apply_apply]
+  -- Evaluate both composites at `x`. The lemmas are applied as terms, since `rw` does not
+  -- identify the underlying types of a module and of its restriction of scalars.
   refine (congrArg ((f.restrictScalarsIsoOfUnit g w hw).hom.app (c ⊙ₗ M)).hom
     (f.restrictScalarsTwistIso_hom_app_twistElem (hu c.as) M x)).trans <|
     (f.restrictScalarsIsoOfUnit_hom_app_apply g w hw (c ⊙ₗ M) _).trans <| .trans ?_ <| .symm <|
-    (congrArg ((g.restrictScalarsTwistIso (hu' c.as)).hom.app M).hom
-      (f.restrictScalarsIsoOfUnit_hom_app_apply g w hw M x)).trans
+    (congrArg ((g.restrictScalarsTwistIso (hu' c.as)).hom.app M).hom <|
+      (a.actionHomRight_hom_twistElem c ((f.restrictScalarsIsoOfUnit g w hw).hom.app M) x).trans <|
+        congrArg (a.twistElem c) (f.restrictScalarsIsoOfUnit_hom_app_apply g w hw M x)).trans
         (g.restrictScalarsTwistIso_hom_app_twistElem (hu' c.as) M ((w : B) • x))
   rw [b.smul_twistElem, smul_smul, smul_smul, key]
 

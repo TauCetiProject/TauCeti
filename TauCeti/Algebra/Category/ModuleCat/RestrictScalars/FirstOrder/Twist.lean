@@ -64,9 +64,8 @@ include ha hb in
 private lemma oneAddSmulUnit_mul_apply (h : H) (x : B) :
     ↑(oneAddSmulUnit he (-b h)) * a h ((firstOrderAlgEquiv e he D).toRingHom x) =
       (firstOrderAlgEquiv e he D).toRingHom (a h x) * ↑(oneAddSmulUnit he (-b h)) := by
-  -- The underlying ring homomorphism evaluates by the algebra equivalence.
-  change _ * a h (firstOrderAlgEquiv e he D x) = firstOrderAlgEquiv e he D (a h x) * _
-  simp only [val_oneAddSmulUnit, firstOrderAlgEquiv_apply, map_add,
+  simp only [RingEquiv.coe_toRingHom, AlgEquiv.coe_toRingEquiv, val_oneAddSmulUnit,
+    firstOrderAlgEquiv_apply, map_add,
     map_smul_of_commutes (a h) (map_mul (a h)) (ha h),
     hb.conj_apply, Ring.lie_def, add_mul, mul_add, one_mul, mul_one, mul_sub, smul_neg, neg_mul,
     mul_neg, smul_mul_assoc, mul_smul_comm, smul_add, smul_sub, smul_smul, he, zero_smul]
