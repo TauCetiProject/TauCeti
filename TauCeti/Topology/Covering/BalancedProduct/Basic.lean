@@ -47,7 +47,8 @@ there for an abstract presentation of `E / H` rather than for a fixed model.
   Along a path of labels whose steps are carried to central translates by `l`, the classes of the
   endpoints differ by a power of `l` (`TauCeti.BalancedProduct.mk_inv_prod_ofFn_smul`).
 * `TauCeti.BalancedProduct.projContinuousMap`: the projection `⟦e, a⟧ ↦ q e` as a continuous map.
-* `TauCeti.BalancedProduct.orbitProj`: the projection `⟦e, a⟧ ↦ ⟦a⟧` onto the orbit space of `A`.
+* `TauCeti.BalancedProduct.orbitProj`: the projection `⟦e, a⟧ ↦ ⟦a⟧` onto the orbit space of `A`,
+  also as a continuous map `TauCeti.BalancedProduct.orbitProjContinuousMap`.
 * `TauCeti.isQuotientCoveringMap_quotientMk_of_smul_disjoint`: an action with locally pairwise
   disjoint translates presents its orbit space as a quotient covering map.
 * `TauCeti.BalancedProduct.isQuotientCoveringMap_mk`: the class map `E × A → E ×_G A` is one such.
@@ -420,6 +421,25 @@ theorem continuous_mk [TopologicalSpace E] [TopologicalSpace A] :
 theorem continuous_orbitProj [TopologicalSpace E] [TopologicalSpace A] :
     Continuous (orbitProj : BalancedProduct G E A → MulAction.orbitRel.Quotient G A) :=
   continuous_snd.quotient_map' _
+
+/-- The projection `⟦e, a⟧ ↦ ⟦a⟧` onto the orbit space of the labels as a continuous map. When `E`
+is a free `G`-space, it is the comparison map from the corresponding model of the Borel construction
+of `A` to the orbit space of `A`. -/
+def orbitProjContinuousMap (G E A : Type*) [Group G] [MulAction G E] [MulAction G A]
+    [TopologicalSpace E] [TopologicalSpace A] :
+    C(BalancedProduct G E A, MulAction.orbitRel.Quotient G A) :=
+  ⟨orbitProj, continuous_orbitProj⟩
+
+/-- As a function, `orbitProjContinuousMap` is `TauCeti.BalancedProduct.orbitProj`. -/
+theorem coe_orbitProjContinuousMap [TopologicalSpace E] [TopologicalSpace A] :
+    ⇑(orbitProjContinuousMap G E A) = orbitProj :=
+  (rfl)
+
+/-- The continuous projection onto the orbit space of the labels sends `⟦e, a⟧` to `⟦a⟧`. -/
+@[simp]
+theorem orbitProjContinuousMap_mk [TopologicalSpace E] [TopologicalSpace A] (e : E) (a : A) :
+    orbitProjContinuousMap G E A (mk G e a) = Quotient.mk (MulAction.orbitRel G A) a :=
+  orbitProj_mk e a
 
 section Covering
 

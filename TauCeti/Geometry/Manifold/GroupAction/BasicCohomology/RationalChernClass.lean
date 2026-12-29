@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.GroupAction.BasicCohomology.Borel
+public import TauCeti.Topology.Covering.BalancedProduct.Basic
 public import TauCeti.Topology.VectorBundle.Associated.Circle.Character.OrbitSpace
+import TauCeti.Geometry.Manifold.GroupAction.LocallyFree.Connection
 import TauCeti.Geometry.Manifold.GroupAction.LocallyFree.Exponent
 
 /-!
@@ -25,7 +27,7 @@ the bundle.
   (`TauCeti.singularCohomologyMap_orbitRationalFirstChernClass_orbitRelFiber`). For `X = N × M` this
   identifies the class read on the finite Borel model `(N × M) ⧸ G` with the rational first Chern
   class of the orbifold bundle
-  (`TauCeti.singularCohomologyMap_borelProjection_orbitRationalFirstChernClass`).
+  (`TauCeti.singularCohomologyMap_orbitProjContinuousMap_orbitRationalFirstChernClass`).
 * **Curvature.** Let `A` be a connection form of the action, a `𝔤`-valued one-form with
   `(g • ·)^* A = Ad(g) ∘ A` and `A(ξ_M) = -ξ`, and let `ν = ∑ᵢ tᵢ L_{χᵢ}` be a real combination of
   the real weights `L_χ = Im (dχ)` of characters. For every class `z ∈ H₂((N × M) ⧸ G; ℤ)` of a
@@ -62,24 +64,6 @@ namespace TauCeti
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 attribute [local instance] ContMDiffMul.boundarylessManifold
 
-/-- **A connection form forces local freeness.** If a one-form `A` with values in the Lie algebra
-satisfies `A(ξ_M) = -ξ` at `x`, then the isotropy algebra of the action at `x` is trivial. -/
-theorem isotropy_eq_bot_of_apply_fundamentalVectorField_eq_neg
-    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
-    {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-    {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G]
-    {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [CompleteSpace E']
-    {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'}
-    {M : Type*} [TopologicalSpace M] [ChartedSpace H' M] [IsManifold I' ∞ M] [MulAction G M]
-    [ContMDiffSMul I I' ∞ G M] {A : SmoothForm I' M E 1} {x : M}
-    (hA : ∀ ξ : GroupLieAlgebra I G, A.val x ![fundamentalVectorField I' ξ x] = -ξ) :
-    (InfinitesimalAction.fundamental I G I' M).isotropy x = ⊥ := by
-  refine (LieSubalgebra.eq_bot_iff _).2 fun ξ hξ ↦ ?_
-  rw [InfinitesimalAction.mem_isotropy_iff, InfinitesimalAction.fundamental_apply] at hξ
-  have h := hA ξ
-  rw [hξ, (A.val x).map_coord_zero 0 rfl] at h
-  exact neg_eq_zero.1 h.symm
-
 variable {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {G : Type} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G]
@@ -87,22 +71,6 @@ variable {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensiona
   {H' : Type} [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'} [I'.Boundaryless]
 
 /-! ### Comparison with honest principal bundles -/
-
-variable (G) in
-/-- The projection `(N × M) ⧸ G → M ⧸ G`, `[n, x] ↦ [x]`, from the orbit space of the diagonal
-action onto that of the second factor. When `N` is a free `G`-space it is the comparison map from
-the corresponding model of the Borel construction of `M` to the orbit space of `M`. -/
-def borelProjection (N M : Type*) [TopologicalSpace N] [MulAction G N] [TopologicalSpace M]
-    [MulAction G M] : C(MulAction.orbitRel.Quotient G (N × M), MulAction.orbitRel.Quotient G M) :=
-  ⟨(MulActionHom.snd G N M).orbitRelQuotientMap,
-    (MulActionHom.snd G N M).continuous_orbitRelQuotientMap continuous_snd⟩
-
-omit [TopologicalSpace G] in
-@[simp]
-theorem borelProjection_mk {N M : Type*} [TopologicalSpace N] [MulAction G N] [TopologicalSpace M]
-    [MulAction G M] (p : N × M) :
-    borelProjection G N M (Quotient.mk _ p) = Quotient.mk _ p.2 :=
-  (MulActionHom.snd G N M).orbitRelQuotientMap_mk p
 
 section Comparison
 
@@ -156,25 +124,33 @@ bundle.** Let a compact Lie group `G` act smoothly and locally freely on a compa
 smoothly, properly and freely on `N`. For every character `χ` of `G`, the pullback along
 `(N × M) ⧸ G → M ⧸ G` of the rational first Chern class of `χ` on the orbifold `M ⧸ G` is the image
 in `H²((N × M) ⧸ G; ℚ)` of the integral first Chern class of the line bundle `(N × M) ×_χ ℂ`. -/
-theorem singularCohomologyMap_borelProjection_orbitRationalFirstChernClass
+theorem singularCohomologyMap_orbitProjContinuousMap_orbitRationalFirstChernClass
     (hfree : ∀ x : M, (InfinitesimalAction.fundamental I G I' M).isotropy x = ⊥)
     (χ : G →ₜ* Circle) :
     haveI := ContMDiffSMul.continuousSMul (I := I) (I' := I') (G := G) (M := M) ∞
     letI := orbitRelFiberBundle I G (J.prod I') (N × M)
     haveI := principalBundle_orbitRelFiber (I := I) (G := G) (I' := J.prod I') (M := N × M)
-    TopCat.singularCohomologyMap (TopCat.ofHom (borelProjection G N M)) 2
+    TopCat.singularCohomologyMap (TopCat.ofHom (BalancedProduct.orbitProjContinuousMap G N M)) 2
         (orbitRationalFirstChernClass M χ) =
       TopCat.integralToRational _ 2
         (PrincipalBundle.characterFirstChernClass (orbitRelFiber G (N × M)) χ) := by
   have := ContMDiffSMul.continuousSMul (I := I) (I' := I') (G := G) (M := M) ∞
   obtain ⟨k, hk, hkχ⟩ := exists_ne_zero_forall_hasLocalEquivariantMaps_pow hfree
+  have hsnd : BalancedProduct.orbitProjContinuousMap G N M =
+      ⟨(MulActionHom.snd G N M).orbitRelQuotientMap,
+        (MulActionHom.snd G N M).continuous_orbitRelQuotientMap continuous_snd⟩ :=
+    ContinuousMap.ext <| BalancedProduct.ind fun n x ↦
+      (BalancedProduct.orbitProjContinuousMap_mk n x).trans
+        ((MulActionHom.snd G N M).orbitRelQuotientMap_mk (n, x)).symm
+  rw [hsnd]
   exact singularCohomologyMap_orbitRationalFirstChernClass_orbitRelFiber I (J.prod I') hk (hkχ χ)
     (MulActionHom.snd G N M) continuous_snd
 
-/-- **Values of the rational first Chern class on classes from a Borel model.** For a locally free
-action on `M`, the value of the rational first Chern class of `χ` on the image in `H₂(M ⧸ G; ℤ)` of
+/-- **Values of the rational first Chern class on classes from a Borel model.** Let `G` and `M` be
+compact, let `G` act smoothly and locally freely on `M`, and let `G` act smoothly, properly and
+freely on `N`. The value of the rational first Chern class of `χ` on the image in `H₂(M ⧸ G; ℤ)` of
 a class `z ∈ H₂((N × M) ⧸ G; ℤ)` is the integer `⟨c₁((N × M) ×_χ ℂ), z⟩`. -/
-theorem singularKronecker_orbitRationalFirstChernClass_map_borelProjection
+theorem singularKronecker_orbitRationalFirstChernClass_map_orbitProjContinuousMap
     (hfree : ∀ x : M, (InfinitesimalAction.fundamental I G I' M).isotropy x = ⊥)
     (χ : G →ₜ* Circle) (z : secondHomology (MulAction.orbitRel.Quotient G (N × M))) :
     haveI := ContMDiffSMul.continuousSMul (I := I) (I' := I') (G := G) (M := M) ∞
@@ -183,16 +159,15 @@ theorem singularKronecker_orbitRationalFirstChernClass_map_borelProjection
     ((TopCat.of (MulAction.orbitRel.Quotient G M)).singularKronecker ℤ 2
         (orbitRationalFirstChernClass M χ)).hom
           ((((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ (ULift.{0} ℤ))).map
-            (TopCat.ofHom (borelProjection G N M))).hom z) =
+            (TopCat.ofHom (BalancedProduct.orbitProjContinuousMap G N M))).hom z) =
       (((TopCat.of (MulAction.orbitRel.Quotient G (N × M))).singularKronecker ℤ 2
         (PrincipalBundle.characterFirstChernClass (orbitRelFiber G (N × M)) χ)).hom z).down := by
   have := ContMDiffSMul.continuousSMul (I := I) (I' := I') (G := G) (M := M) ∞
   let _ := orbitRelFiberBundle I G (J.prod I') (N × M)
   have := principalBundle_orbitRelFiber (I := I) (G := G) (I' := J.prod I') (M := N × M)
   rw [← TopCat.singularKronecker_integralToRational,
-    ← singularCohomologyMap_borelProjection_orbitRationalFirstChernClass J N hfree χ,
-    TopCat.singularKronecker_naturality]
-  rfl
+    ← singularCohomologyMap_orbitProjContinuousMap_orbitRationalFirstChernClass J N hfree χ,
+    TopCat.singularKronecker_naturality, ModuleCat.hom_comp, LinearMap.comp_apply]
 
 /-- **Chern–Weil theory for the orbifold principal bundle of a locally free action.** Let a compact
 Lie group `G` act smoothly on a compact manifold `M`, with a connection form `A`: a `𝔤`-valued
@@ -224,10 +199,10 @@ theorem basicCohomology.borelAreaHom_curvaturePairing_eq_orbitRationalFirstChern
           (orbitRationalFirstChernClass M (χ i))).hom
             ((((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj
               (ModuleCat.of ℤ (ULift.{0} ℤ))).map
-                (TopCat.ofHom (borelProjection G N M))).hom z) : ℚ)) := by
+                (TopCat.ofHom (BalancedProduct.orbitProjContinuousMap G N M))).hom z) : ℚ)) := by
   have hfree (x : M) := isotropy_eq_bot_of_apply_fundamentalVectorField_eq_neg (hA x)
   rw [basicCohomology.borelAreaHom_curvaturePairing J N hAinv hA s χ t hνχ z]
-  simp only [singularKronecker_orbitRationalFirstChernClass_map_borelProjection J N hfree,
+  simp only [singularKronecker_orbitRationalFirstChernClass_map_orbitProjContinuousMap J N hfree,
     Rat.cast_intCast]
 
 end Borel

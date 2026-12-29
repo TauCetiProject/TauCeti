@@ -139,6 +139,8 @@ nondegenerate form every component of the moment map Poisson-commutes with the i
   cocycle vanishes at one point is coadjoint-equivariant.
 * `TauCeti.SmoothTwoForm.IsMomentMap.mfderiv_momentDefect_apply_eq_zero`: for an element acting
   symplectically, the defect of a moment map has vanishing differential in the point.
+* `TauCeti.SmoothTwoForm.IsMomentMap.coadjointRepresentation_eq_self_of_differential_surjective`:
+  the coadjoint action is trivial if a moment map is invariant near a regular point.
 * `TauCeti.SmoothTwoForm.IsMomentMap.momentDefect_eq_of_connectedComponent_eq`: on any manifold,
   the defect of a momentum map at an element acting symplectically is constant on each connected
   component of `M`.
@@ -382,6 +384,30 @@ theorem mfderiv_momentDefect_apply_eq_zero
   rw [momentDefect_apply_eq_sub]
   exact (h.comp (Lie.tangentAd (I := I) g⁻¹ : GroupLieAlgebra I G →ₗ⁅ℝ⁆ GroupLieAlgebra I G))
     |>.mfderiv_sub_eq_zero (isMomentMap_comp_smul h hg) ξ x
+
+/-- **An invariant moment map with a regular point forces the coadjoint action to be trivial.** If
+`g` acts by a symplectomorphism, `μ (g • y) = μ y` for `y` near `x`, and the differential of the
+moment map `μ` at `x` is surjective onto `𝔤*`, then `Ad*_g` is the identity: the components of the
+defect are `μ_ξ - μ_{Ad_{g⁻¹} ξ}` near `x`, and their differentials at `x` vanish. -/
+theorem coadjointRepresentation_eq_self_of_differential_surjective
+    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ) {g : G}
+    (hg : SmoothForm.mpullback (fun x : M ↦ g • x) (ContMDiffSMul.contMDiff_const_smul (I := I) g)
+      σ = σ) {x : M} (hμ : ∀ᶠ y in nhds x, μ (g • y) = μ y)
+    (hx : Function.Surjective (h.differential x)) (ν : Module.Dual ℝ (GroupLieAlgebra I G)) :
+    Lie.coadjointRepresentation ℝ I G g ν = ν := by
+  obtain ⟨v, rfl⟩ := hx ν
+  ext ξ
+  have hloc : (fun y ↦ momentDefect μ g y ξ) =ᶠ[nhds x]
+      fun y ↦ μ y (ξ - Lie.adjointContinuousLinearMap (I := I) g⁻¹ ξ) := by
+    filter_upwards [hμ] with y hy
+    rw [momentDefect_def, hy, LinearMap.sub_apply, Lie.coadjointRepresentation_apply, map_sub]
+  have hv : h.differential x v (ξ - Lie.adjointContinuousLinearMap (I := I) g⁻¹ ξ) = 0 := by
+    rw [h.differential_apply, ← hloc.mvfderiv_eq,
+      mvfderiv_eq_zero_iff.2 (h.mfderiv_momentDefect_apply_eq_zero hg ξ x)]
+    rfl
+  rw [map_sub, sub_eq_zero] at hv
+  rw [Lie.coadjointRepresentation_apply]
+  exact hv.symm
 
 /-- **The defect of a momentum map is constant on the connected components of the manifold.** If
 `μ` is a momentum map of the action by fundamental vector fields and `g` acts by a

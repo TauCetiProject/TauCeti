@@ -40,6 +40,7 @@ All declarations are in the namespace `TauCeti.SmoothTwoForm.IsMomentMap`.
 
 * `contMDiff_toContinuousLinearMap`, `mfderiv_toContinuousLinearMap_apply`: a moment map read
   in the continuous dual is smooth, with differential `dμ_x`.
+* `isotropy_eq_bot_of_map_smul`: the action on a regular level of a moment map is locally free.
 * `exists_forall_fderiv_eq_and_val_fundamentalVectorField_eq`: for a differentiable function `ψ`
   on `𝔤*`, `σ(ξ_M, ·) = d(ψ ∘ μ)` with `ξ = dψ(μ x)`.
 * `surjective_mfderiv_toContinuousLinearMap_iff`: where `σ` is nondegenerate, a moment map is a
@@ -118,6 +119,23 @@ theorem mfderiv_toContinuousLinearMap_apply
       (NormedSpace.fromTangentSpace_symm_apply _ _)).trans
     ((h.differential_apply x v ξ).symm.trans
       (congrFun (LinearMap.coe_toContinuousLinearMap' (h.differential x v)) ξ).symm))
+
+omit [FiniteDimensional ℝ E] in
+/-- **Regular levels are locally free.** Let `i : P → M` be `G`-equivariant and differentiable at
+`p`, for instance the inclusion of a level of the moment map. If the differential of the moment map
+at `i p` is surjective onto `𝔤*`, then the isotropy algebra of the action on `P` at `p` is trivial.
+The form need not be nondegenerate. -/
+theorem isotropy_eq_bot_of_map_smul [CompleteSpace E]
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
+    {K : Type*} [TopologicalSpace K] {J : ModelWithCorners ℝ F K}
+    {P : Type*} [TopologicalSpace P] [ChartedSpace K P] [IsManifold J ∞ P] [MulAction G P]
+    [ContMDiffSMul I J ∞ G P]
+    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ) {i : P → M} {p : P}
+    (hi : MDifferentiableAt J I' i p) (hiG : ∀ g : G, i (g • p) = g • i p)
+    (hp : Surjective (h.differential (i p))) :
+    (InfinitesimalAction.fundamental I G J P).isotropy p = ⊥ :=
+  le_bot_iff.1 ((isotropy_fundamental_le_of_map_smul hi hiG).trans
+    (h.isotropy_eq_bot_of_differential_surjective hp).le)
 
 /-- **The components of a moment map are Hamiltonians of orbit directions.** For a differentiable
 function `ψ` on `𝔤*`, the derivative of `ψ` at `μ(x)` is an element `ξ ∈ 𝔤`, and

@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.GroupAction.BasicCohomology.Borel
 public import TauCeti.Geometry.Symplectic.Manifold.DuistermaatHeckman.BasicCohomology
 import TauCeti.Geometry.Manifold.GroupAction.LocallyFree.Connection
+import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.LocallyFree
 import TauCeti.LinearAlgebra.Dual.Basis
 
 /-!
@@ -159,12 +160,10 @@ theorem borelAreaHom_gaussManinTransport_basicClass (hσ : σ.IsClosed)
   -- The action on the level over the regular value `c₀` is locally free, so it has a connection.
   obtain ⟨A, hAinv, hA⟩ :=
     exists_mpullback_smul_eq_mapCoeff_and_apply_fundamentalVectorField_eq_neg (I := I) (G := G)
-      (I' := I') (M := P₀) fun p ↦ le_bot_iff.1 <|
-        (isotropy_fundamental_le_of_map_smul
-          ((hi₀.contMDiff p).mdifferentiableAt (by simp)) (hi₀G · p)).trans
-            (h.isotropy_eq_bot_of_differential_surjective (hreg _ (by
-              rw [mem_singleton_iff.1 (hi₀μ.subset (mem_range_self p))]
-              exact left_mem_segment ℝ c₀ c₁))).le
+      (I' := I') (M := P₀) fun p ↦ h.isotropy_eq_bot_of_map_smul
+        ((hi₀.contMDiff p).mdifferentiableAt (by simp)) (hi₀G · p) (hreg _ (by
+          rw [mem_singleton_iff.1 (hi₀μ.subset (mem_range_self p))]
+          exact left_mem_segment ℝ c₀ c₁))
   rw [h.gaussManinTransport_basicClass_of_connection hμG b hμp hreg hi₀ hi₁ hi₀G hi₁G hi₀μ hi₁μ hσ
     hσinv hcG hAinv hA, map_add, add_apply,
     basicCohomology.borelAreaHom_curvaturePairing J' N hAinv hA s χ t hc z, sub_eq_add_neg]

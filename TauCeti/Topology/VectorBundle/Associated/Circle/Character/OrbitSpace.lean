@@ -28,8 +28,9 @@ This file constructs that class.
 
 `TauCeti.orbitFirstChernClass h ∈ H²(M / G; ℤ)`
 
-is its first Chern class. For a compact group acting on a normal Hausdorff space the condition says
-that `χ` is trivial on all stabilizers (`TauCeti.hasLocalEquivariantMaps_iff_stabilizer_le_ker`).
+is its first Chern class. For a continuous character of a compact group acting continuously on a
+normal Hausdorff space the condition says that `χ` is trivial on all stabilizers
+(`TauCeti.hasLocalEquivariantMaps_iff_stabilizer_le_ker`).
 
 **The rational class.** If the stabilizers are finite of bounded exponent, then a power `χᵏ` with
 `k ≠ 0` is trivial on all of them, although `χ` is not. The orbifold line bundle `M ×_χ ℂ` has the
@@ -113,28 +114,6 @@ theorem HasLocalEquivariantMaps.pow_of_forall_stabilizer_pow_eq_one (hχ : Conti
 
 end Compact
 
-section Algebra
-
-variable {G M T : Type*} [Group G] [MulAction G M] [TopologicalSpace M] [CommGroup T]
-  [TopologicalSpace T] [IsTopologicalGroup T] {χ ψ : G →* T}
-
-/-- Local equivariant maps for `χ` and `ψ` give ones for `χ * ψ`. -/
-theorem HasLocalEquivariantMaps.mul (h : HasLocalEquivariantMaps M χ)
-    (h' : HasLocalEquivariantMaps M ψ) : HasLocalEquivariantMaps M (χ * ψ) :=
-  (h.prod h').comp (χ := MonoidHom.fst T T * MonoidHom.snd T T) continuous_mul
-
-/-- Local equivariant maps for `χ` give ones for its powers. -/
-theorem HasLocalEquivariantMaps.pow (h : HasLocalEquivariantMaps M χ) (k : ℕ) :
-    HasLocalEquivariantMaps M (χ ^ k) :=
-  h.comp (χ := powMonoidHom k) (continuous_pow k)
-
-/-- Local equivariant maps for `χ` give ones for its inverse. -/
-theorem HasLocalEquivariantMaps.inv (h : HasLocalEquivariantMaps M χ) :
-    HasLocalEquivariantMaps M χ⁻¹ :=
-  h.comp (χ := invMonoidHom) continuous_inv
-
-end Algebra
-
 /-! ### The integral class -/
 
 section Integral
@@ -198,6 +177,38 @@ theorem OrbitExtension.singularCohomologyMap_characterFirstChernClass {T : Type}
       (hΦ.congr fun p ↦ (MapFiber.totalSpaceHomeomorph_apply
         ⟨f p.proj, ⟨Φ p, hΦf p⟩⟩).symm))
 
+/-- **Naturality of the characters of `M ×_ρ T`.** Let `φ : M → M'` be equivariant along
+`σ : G → G'` and `τ : T → T'` a homomorphism with `τ ∘ ρ = ρ' ∘ σ`, both continuous. If characters
+`ψ` of `T` and `ψ'` of `T'` satisfy `ψ' ∘ τ = ψ`, then the first Chern class of `ψ'` on
+`M' ×_ρ' T' → M' / G'` pulls back along `M / G → M' / G'` to that of `ψ` on `M ×_ρ T → M / G`. -/
+theorem OrbitExtension.singularCohomologyMap_orbitRelQuotientMap_characterFirstChernClass
+    {G' : Type*} [Group G'] {M' : Type} [TopologicalSpace M'] [MulAction G' M']
+    [ContinuousConstSMul G' M'] {T T' : Type} [Group T] [TopologicalSpace T] [IsTopologicalGroup T]
+    [Group T'] [TopologicalSpace T'] [IsTopologicalGroup T'] {ρ : G →* T} {ρ' : G' →* T'}
+    {σ : G → G'} (h : HasLocalEquivariantMaps M ρ) (h' : HasLocalEquivariantMaps M' ρ')
+    (φ : M →ₑ[σ] M') (hφ : Continuous φ) {τ : T →* T'} (hτ : Continuous τ)
+    (hτρ : ∀ g, τ (ρ g) = ρ' (σ g)) {ψ : T →ₜ* Circle} {ψ' : T' →ₜ* Circle}
+    (hψ : ∀ t, ψ' (τ t) = ψ t) :
+    letI := OrbitExtension.fiberBundle h
+    haveI := OrbitExtension.principalBundle h
+    letI := OrbitExtension.fiberBundle h'
+    haveI := OrbitExtension.principalBundle h'
+    TopCat.singularCohomologyMap (TopCat.ofHom
+        ⟨φ.orbitRelQuotientMap, φ.continuous_orbitRelQuotientMap hφ⟩) 2
+        (PrincipalBundle.characterFirstChernClass (OrbitExtension.Fiber ρ' M') ψ') =
+      PrincipalBundle.characterFirstChernClass (OrbitExtension.Fiber ρ M) ψ := by
+  let _ := OrbitExtension.fiberBundle h
+  have := OrbitExtension.principalBundle h
+  exact OrbitExtension.singularCohomologyMap_characterFirstChernClass h' (OrbitExtension.Fiber ρ M)
+    (θ := τ) (Φ := fun p ↦ OrbitExtension.map φ τ hτρ p.snd.val)
+    ((OrbitExtension.continuous_map _ _ _ hφ hτ).comp
+      ((MapFiber.totalSpaceHomeomorph T (OrbitExtension.proj ρ M)).continuous.congr
+        MapFiber.totalSpaceHomeomorph_apply))
+    (fun p ↦ (OrbitExtension.proj_map _ _ _ _).trans
+      (congrArg φ.orbitRelQuotientMap p.snd.property))
+    (fun _ p t ↦ (congrArg _ (MapFiber.coe_smul OrbitExtension.proj_smul _ _)).trans
+      (OrbitExtension.map_op_smul _ _ _ t p.val)) hψ
+
 /-- **The characters of the principal bundle `M ×_ρ T → M / G`.** Let `ρ : G → T` have local
 equivariant maps. The first Chern class of the character `χ` of the principal `T`-bundle
 `M ×_ρ T → M / G` is that of the character `χ ∘ ρ` of `G` on the orbit space. -/
@@ -207,21 +218,14 @@ theorem OrbitExtension.characterFirstChernClass_eq {T : Type} [Group T] [Topolog
     haveI := OrbitExtension.principalBundle h
     PrincipalBundle.characterFirstChernClass (OrbitExtension.Fiber ρ M) χ =
       orbitFirstChernClass (h.comp (χ := (χ : T →* Circle)) (map_continuous χ)) := by
-  let _ := OrbitExtension.fiberBundle h
-  have := OrbitExtension.principalBundle h
-  have H := OrbitExtension.singularCohomologyMap_characterFirstChernClass
-    (h.comp (χ := (χ : T →* Circle)) (map_continuous χ)) (OrbitExtension.Fiber ρ M)
-    (χ := χ) (ψ := ContinuousMonoidHom.id Circle) (f := ContinuousMap.id _) (θ := χ)
-    (Φ := fun p ↦ OrbitExtension.map (MulActionHom.id G) (χ : T →* Circle) (fun _ ↦ rfl) p.snd.val)
-    ((OrbitExtension.continuous_map _ _ _ continuous_id (map_continuous χ)).comp
-      ((MapFiber.totalSpaceHomeomorph T (OrbitExtension.proj ρ M)).continuous.congr
-        MapFiber.totalSpaceHomeomorph_apply))
-    (fun p ↦ by
-      obtain ⟨_, p, rfl⟩ := p
-      induction p with | mk x t => simp)
-    (fun _ p t ↦ (congrArg _ (MapFiber.coe_smul OrbitExtension.proj_smul _ _)).trans
-      (OrbitExtension.map_op_smul _ _ _ t p.val)) fun _ ↦ rfl
-  rw [← H, ← orbitFirstChernClass_def, TopCat.ofHom_id, TopCat.singularCohomologyMap_id,
+  have H := OrbitExtension.singularCohomologyMap_orbitRelQuotientMap_characterFirstChernClass h
+    (h.comp (χ := (χ : T →* Circle)) (map_continuous χ)) (MulActionHom.id G) continuous_id
+    (map_continuous χ) (fun _ ↦ rfl) (ψ := χ) (ψ' := ContinuousMonoidHom.id Circle) fun _ ↦ rfl
+  have hid : (⟨(MulActionHom.id G (X := M)).orbitRelQuotientMap,
+      (MulActionHom.id G).continuous_orbitRelQuotientMap continuous_id⟩ :
+        C(orbitRel.Quotient G M, orbitRel.Quotient G M)) = ContinuousMap.id _ :=
+    ContinuousMap.ext fun q ↦ by simp
+  rw [← H, ← orbitFirstChernClass_def, hid, TopCat.ofHom_id, TopCat.singularCohomologyMap_id,
     ModuleCat.id_apply]
 
 /-- **Naturality of the first Chern class of a character on an orbit space.** Let `φ : M → M'` be
@@ -236,19 +240,9 @@ theorem singularCohomologyMap_orbitRelQuotientMap_orbitFirstChernClass {G' : Typ
     TopCat.singularCohomologyMap (TopCat.ofHom
         ⟨φ.orbitRelQuotientMap, φ.continuous_orbitRelQuotientMap hφ⟩) 2 (orbitFirstChernClass h') =
       orbitFirstChernClass h := by
-  let _ := OrbitExtension.fiberBundle h
-  have := OrbitExtension.principalBundle h
   rw [orbitFirstChernClass_def h', orbitFirstChernClass_def h]
-  exact OrbitExtension.singularCohomologyMap_characterFirstChernClass h' (OrbitExtension.Fiber χ M)
-    (θ := id)
-    (Φ := fun p ↦ OrbitExtension.map φ (MonoidHom.id Circle) (fun g ↦ (hσ g).symm) p.snd.val)
-    ((OrbitExtension.continuous_map _ _ _ hφ continuous_id).comp
-      ((MapFiber.totalSpaceHomeomorph Circle (OrbitExtension.proj χ M)).continuous.congr
-        MapFiber.totalSpaceHomeomorph_apply))
-    (fun p ↦ (OrbitExtension.proj_map _ _ _ _).trans
-      (congrArg φ.orbitRelQuotientMap p.snd.property))
-    (fun _ p t ↦ (congrArg _ (MapFiber.coe_smul OrbitExtension.proj_smul _ _)).trans
-      (OrbitExtension.map_op_smul _ _ _ t p.val)) fun _ ↦ rfl
+  exact OrbitExtension.singularCohomologyMap_orbitRelQuotientMap_characterFirstChernClass h h' φ hφ
+    (τ := MonoidHom.id Circle) continuous_id (fun g ↦ (hσ g).symm) fun _ ↦ rfl
 
 section Characters
 
@@ -328,11 +322,12 @@ open Classical in
 variable (M) in
 /-- **The rational first Chern class of a character on an orbit space.** Let `G` act on `M`, and
 let `χ : G → U(1)` be a character some power `χᵏ` of which, with `k ≠ 0`, has local equivariant
-maps; this is automatic for a compact group acting on a normal Hausdorff space with finite
-stabilizers, finitely many up to conjugacy. This is the class `c₁(M ×_{χᵏ} ℂ) / k ∈ H²(M / G; ℚ)`,
-the rational first Chern class of the orbifold line bundle `M ×_χ ℂ` over `M / G`. It does not
-depend on `k` (`TauCeti.eq_orbitRationalFirstChernClass_iff`). By convention it is `0` when no
-nonzero power of `χ` has local equivariant maps. -/
+maps; this is automatic for a continuous character of a compact group acting continuously on a
+normal Hausdorff space with finite stabilizers, finitely many up to conjugacy. This is the class
+`c₁(M ×_{χᵏ} ℂ) / k ∈ H²(M / G; ℚ)`, the rational first Chern class of the orbifold line bundle
+`M ×_χ ℂ` over `M / G`. It does not depend on `k` (`TauCeti.eq_orbitRationalFirstChernClass_iff`).
+By convention it is `0` when no nonzero power of `χ` has local equivariant maps
+(`TauCeti.orbitRationalFirstChernClass_of_not_exists`). -/
 def orbitRationalFirstChernClass (χ : G →* Circle) :
     (TopCat.of (orbitRel.Quotient G M)).singularCohomology (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ
       (ModuleCat.of ℤ ℚ) 2 :=
@@ -342,6 +337,13 @@ def orbitRationalFirstChernClass (χ : G →* Circle) :
   else 0
 
 variable {χ ψ : G →* Circle} {k : ℕ}
+
+/-- The rational first Chern class is zero, by convention, for a character no nonzero power of which
+has local equivariant maps. -/
+theorem orbitRationalFirstChernClass_of_not_exists
+    (h : ¬∃ k : ℕ, k ≠ 0 ∧ HasLocalEquivariantMaps M (χ ^ k)) :
+    orbitRationalFirstChernClass M χ = 0 := by
+  rw [orbitRationalFirstChernClass, dite_eq_right h]
 
 /-- **The rational first Chern class and the powers of a character.** If `χᵏ` has local equivariant
 maps, then `k` times the rational first Chern class of `χ` is the image in rational cohomology of
@@ -402,9 +404,33 @@ theorem orbitRationalFirstChernClass_one :
     orbitRationalFirstChernClass M (1 : G →* Circle) = 0 := by
   rw [orbitRationalFirstChernClass_eq_integralToRational .one, orbitFirstChernClass_one, map_zero]
 
+/-- The `n`-th power of a character has `n` times its rational first Chern class. -/
+theorem orbitRationalFirstChernClass_pow (χ : G →* Circle) (n : ℕ) :
+    orbitRationalFirstChernClass M (χ ^ n) = n • orbitRationalFirstChernClass M χ := by
+  obtain rfl | hn := eq_or_ne n 0
+  · rw [pow_zero, orbitRationalFirstChernClass_one, zero_smul]
+  by_cases H : ∃ k : ℕ, k ≠ 0 ∧ HasLocalEquivariantMaps M (χ ^ k)
+  · obtain ⟨k, hk, h⟩ := H
+    have h' : HasLocalEquivariantMaps M ((χ ^ n) ^ k) := pow_right_comm χ k n ▸ h.pow n
+    rw [eq_comm, eq_orbitRationalFirstChernClass_iff hk h', smul_comm,
+      nsmul_orbitRationalFirstChernClass h, ← map_nsmul, ← orbitFirstChernClass_pow]
+    exact congrArg _ (orbitFirstChernClass_congr _ (pow_right_comm χ k n))
+  · rw [orbitRationalFirstChernClass_of_not_exists H, smul_zero,
+      orbitRationalFirstChernClass_of_not_exists]
+    rintro ⟨k, hk, h⟩
+    exact H ⟨n * k, mul_ne_zero hn hk, pow_mul χ n k ▸ h⟩
+
 /-- The inverse of a character has the negative of its rational first Chern class. -/
-theorem orbitRationalFirstChernClass_inv (hk : k ≠ 0) (h : HasLocalEquivariantMaps M (χ ^ k)) :
+@[simp]
+theorem orbitRationalFirstChernClass_inv (χ : G →* Circle) :
     orbitRationalFirstChernClass M χ⁻¹ = -orbitRationalFirstChernClass M χ := by
+  by_cases H : ∃ k : ℕ, k ≠ 0 ∧ HasLocalEquivariantMaps M (χ ^ k)
+  swap
+  · rw [orbitRationalFirstChernClass_of_not_exists H, neg_zero,
+      orbitRationalFirstChernClass_of_not_exists]
+    rintro ⟨k, hk, h⟩
+    exact H ⟨k, hk, by simpa using h.inv⟩
+  obtain ⟨k, hk, h⟩ := H
   have h' : HasLocalEquivariantMaps M (χ⁻¹ ^ k) := inv_pow χ k ▸ h.inv
   rw [eq_neg_iff_add_eq_zero, ← orbitRationalFirstChernClass_mul hk hk h' h, inv_mul_cancel,
     orbitRationalFirstChernClass_one]
@@ -412,16 +438,17 @@ theorem orbitRationalFirstChernClass_inv (hk : k ≠ 0) (h : HasLocalEquivariant
 /-- **Naturality of the rational first Chern class of a character on an orbit space.** Let
 `φ : M → M'` be continuous and equivariant along `σ : G → G'`, and let the characters `χ` of `G` and
 `χ'` of `G'` satisfy `χ' (σ g) = χ g`. If a nonzero power of `χ'` has local equivariant maps on
-`M'`, and the same power of `χ` on `M`, then the rational first Chern class of `χ'` pulls back along
-`M / G → M' / G'` to that of `χ`. -/
+`M'`, then the rational first Chern class of `χ'` pulls back along `M / G → M' / G'` to that of
+`χ`. -/
 theorem singularCohomologyMap_orbitRelQuotientMap_orbitRationalFirstChernClass {G' : Type*}
     [Group G'] {M' : Type} [TopologicalSpace M'] [MulAction G' M'] [ContinuousConstSMul G' M']
-    {σ : G → G'} {χ' : G' →* Circle} (hk : k ≠ 0) (h : HasLocalEquivariantMaps M (χ ^ k))
+    {σ : G → G'} {χ' : G' →* Circle} (hk : k ≠ 0)
     (h' : HasLocalEquivariantMaps M' (χ' ^ k)) (φ : M →ₑ[σ] M') (hφ : Continuous φ)
     (hσ : ∀ g, χ' (σ g) = χ g) :
     TopCat.singularCohomologyMap (TopCat.ofHom
         ⟨φ.orbitRelQuotientMap, φ.continuous_orbitRelQuotientMap hφ⟩) 2
         (orbitRationalFirstChernClass M' χ') = orbitRationalFirstChernClass M χ := by
+  have h : HasLocalEquivariantMaps M (χ ^ k) := h'.comap φ hφ fun g ↦ by simp [hσ g]
   rw [eq_orbitRationalFirstChernClass_iff hk h, ← map_nsmul, nsmul_orbitRationalFirstChernClass h',
     ← TopCat.integralToRational_singularCohomologyMap,
     singularCohomologyMap_orbitRelQuotientMap_orbitFirstChernClass h h' φ hφ
@@ -439,8 +466,7 @@ theorem nsmul_singularKronecker_orbitRationalFirstChernClass
       (((TopCat.of (orbitRel.Quotient G M)).singularKronecker ℤ 2
         (orbitFirstChernClass h)).hom z).down := by
   rw [← TopCat.singularKronecker_integralToRational, ← nsmul_orbitRationalFirstChernClass h,
-    map_nsmul]
-  rfl
+    map_nsmul, ModuleCat.hom_nsmul, LinearMap.smul_apply]
 
 end Rational
 
