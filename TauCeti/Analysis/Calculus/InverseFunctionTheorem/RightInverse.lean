@@ -7,20 +7,19 @@ module
 
 public import Mathlib.Analysis.Calculus.FDeriv.Defs
 public import Mathlib.Analysis.Normed.Module.ContinuousInverse
-import Mathlib.Analysis.Calculus.FDeriv.Add
-import Mathlib.Analysis.Calculus.FDeriv.Comp
-import Mathlib.Analysis.Calculus.FDeriv.Linear
-import Mathlib.Analysis.Calculus.InverseFunctionTheorem.FDeriv
+import Mathlib.Topology.MetricSpace.HausdorffDistance
+import TauCeti.Analysis.Calculus.InverseFunctionTheorem
 
 /-!
 # Local right inverses of maps with a split strict derivative
 
 Let `f : E → F` have strict derivative `f'` at `a`, and suppose that `f'` has a continuous linear
-right inverse `R`, for instance because `f'` is onto a finite-dimensional space. Then `f` has a
-local right inverse near `f a` which tends to `a`
-(`HasStrictFDerivAt.exists_tendsto_eventually_apply_eq`). The inverse function theorem applies to
-the restriction `y ↦ f (a + R y)` of `f` to an affine section, a map from `F` to itself with
-derivative the identity at `0`. Only `F` needs to be complete, unlike in the implicit function
+right inverse, for instance because `f'` is onto a finite-dimensional space. Then `f` has a local
+right inverse near `f a` which tends to `a`
+(`HasStrictFDerivAt.exists_tendsto_eventually_apply_eq`). Indeed `f` is open at `a`
+(`HasStrictFDerivAt.map_nhds_eq_of_hasRightInverse`), so the distance from `a` to the fibre of `f`
+over `y` tends to `0` as `y` tends to `f a`, and the right inverse chooses a point of each fibre
+which almost attains this distance. Only `F` needs to be complete, unlike in the implicit function
 theorem `HasStrictFDerivAt.implicitFunction`, which also needs `E` to be complete.
 -/
 
@@ -39,17 +38,26 @@ there is a map `g` with `f (g y) = y` for all `y` near `f a` which tends to `a` 
 theorem HasStrictFDerivAt.exists_tendsto_eventually_apply_eq [CompleteSpace F] {f : E → F}
     {f' : E →L[𝕜] F} {a : E} (hf : HasStrictFDerivAt f f' a) (h : f'.HasRightInverse) :
     ∃ g : F → E, Tendsto g (𝓝 (f a)) (𝓝 a) ∧ ∀ᶠ y in 𝓝 (f a), f (g y) = y := by
-  obtain ⟨R, hR⟩ := h
-  have hf0 : HasStrictFDerivAt f f' (a + R 0) := by simpa using hf
-  -- The restriction of `f` to the affine section `y ↦ a + R y` has derivative the identity.
-  have hc : HasStrictFDerivAt (fun y : F ↦ f (a + R y))
-      ((ContinuousLinearEquiv.refl 𝕜 F : F ≃L[𝕜] F) : F →L[𝕜] F) 0 := by
-    convert hf0.comp (0 : F) (R.hasStrictFDerivAt.const_add a) using 1
-    ext y
-    exact (hR y).symm
-  have h1 := hc.localInverse_tendsto
-  have h2 := hc.eventually_right_inverse
-  simp only [map_zero, add_zero] at h1 h2
-  refine ⟨fun y ↦ a + R (hc.localInverse _ _ _ y), ?_, h2⟩
-  have h3 := ((R.continuous.tendsto 0).comp h1).const_add a
-  rwa [map_zero, add_zero] at h3
+  have hmap := hf.map_nhds_eq_of_hasRightInverse h
+  -- Since `f` is open at `a`, the fibres of `f` over points near `f a` come close to `a`.
+  have hd : Tendsto (fun y ↦ Metric.infDist a (f ⁻¹' {y})) (𝓝 (f a)) (𝓝 0) := by
+    refine Metric.tendsto_nhds.2 fun ε hε ↦ ?_
+    have h1 : f '' Metric.ball a ε ∈ 𝓝 (f a) := hmap ▸ image_mem_map (Metric.ball_mem_nhds a hε)
+    filter_upwards [h1] with y ⟨x, hx, hxy⟩
+    rw [Real.dist_0_eq_abs, abs_of_nonneg Metric.infDist_nonneg]
+    exact (Metric.infDist_le_dist_of_mem (show x ∈ f ⁻¹' {y} from hxy)).trans_lt
+      (Metric.mem_ball'.1 hx)
+  -- Choose in each fibre a point which almost attains the distance to `a`.
+  have hex : ∀ᶠ y in 𝓝 (f a), ∃ x, f x = y ∧
+      dist x a ≤ Metric.infDist a (f ⁻¹' {y}) + dist y (f a) := by
+    have h1 : Set.range f ∈ 𝓝 (f a) := hmap ▸ range_mem_map
+    filter_upwards [h1] with y ⟨x, hx⟩
+    rcases eq_or_ne y (f a) with rfl | hy
+    · exact ⟨a, rfl, by simpa using Metric.infDist_nonneg⟩
+    · obtain ⟨x', hx', hlt⟩ := (Metric.infDist_lt_iff (s := f ⁻¹' {y}) ⟨x, hx⟩).1
+        (lt_add_of_pos_right (Metric.infDist a (f ⁻¹' {y})) (dist_pos.2 hy))
+      exact ⟨x', hx', (dist_comm x' a).trans_le hlt.le⟩
+  obtain ⟨g, hg⟩ := hex.choice
+  refine ⟨g, tendsto_iff_dist_tendsto_zero.2 ?_, hg.mono fun _ hy ↦ hy.1⟩
+  refine squeeze_zero' (.of_forall fun _ ↦ dist_nonneg) (hg.mono fun _ hy ↦ hy.2) ?_
+  simpa using hd.add (tendsto_iff_dist_tendsto_zero.1 (tendsto_id (x := 𝓝 (f a))))

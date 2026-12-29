@@ -24,14 +24,15 @@ coordinates of `ξ` with a fixed smooth map `Θ`, the exponential reading
 (`TauCeti.SobolevSection.expReading`). For any map `Θ` which is `C¹` at `(z₀, 0)`, and for small
 `ξ`, such composites are uniformly close to `Θ (z₀, 0)` on a small disc, and by the chain rule
 their weak derivatives are uniformly bounded in `L^p`
-(`TauCeti.SobolevSection.exists_forall_eventually_comp_coord`).
+(`TauCeti.SobolevSection.exists_eventually_dist_comp_coord_le_and_eLpNorm_weakFDeriv_le`).
 
 ## Main results
 
 * `TauCeti.SobolevSection.tendsto_expChart`: the maps `exp_u ξ` converge to `u` locally uniformly as
   `ξ → 0` in `W^{1,p}`.
-* `TauCeti.SobolevSection.exists_forall_eventually_comp_coord`: uniform bounds for the composites
-  of a `C¹` map with the graphs of the coordinates of small sections of class `W^{1,p}`.
+* `TauCeti.SobolevSection.exists_eventually_dist_comp_coord_le_and_eLpNorm_weakFDeriv_le`:
+  uniform bounds for the composites of a `C¹` map with the graphs of the coordinates of small
+  sections of class `W^{1,p}`.
 
 ## References
 
@@ -105,9 +106,9 @@ omit [ContMDiffVectorBundle 1 F V 𝓘(ℝ, ℂ)] in
 /-- Let `Θ` be a map which is `C¹` at `(z₀, 0)`. On a ball about `z₀`, and for all small `ξ` in
 `W^{1,p}`, the composites `z ↦ Θ (z, ξ z)` are close to `Θ (z₀, 0)`, differ from `z ↦ Θ (z, 0)` by
 a multiple of `‖ξ‖`, and have weak derivatives bounded in `L^p`. -/
-theorem exists_forall_eventually_comp_coord (h : HasContinuousRepresentatives A volume p 1)
-    {i : Fin A.n} {z₀ : ℂ} (hz₀ : z₀ ∈ A.image i) {Θ : ℂ × F → G}
-    (hΘ : ContDiffAt ℝ 1 Θ (z₀, 0)) {r : ℝ} (hr : 0 < r) :
+theorem exists_eventually_dist_comp_coord_le_and_eLpNorm_weakFDeriv_le
+    (h : HasContinuousRepresentatives A volume p 1) {i : Fin A.n} {z₀ : ℂ}
+    (hz₀ : z₀ ∈ A.image i) {Θ : ℂ × F → G} (hΘ : ContDiffAt ℝ 1 Θ (z₀, 0)) {r : ℝ} (hr : 0 < r) :
     ∃ ρ > 0, ball z₀ ρ ⊆ A.image i ∧ ∃ B C : ℝ≥0, ∀ᶠ ξ in 𝓝 (0 : SobolevSection A volume p 1),
       (∀ z ∈ ball z₀ ρ, dist (Θ (z, A.coord i (toSection ξ) z)) (Θ (z₀, 0)) ≤ r ∧
         dist (Θ (z, A.coord i (toSection ξ) z)) (Θ (z, 0)) ≤ C * ‖ξ‖) ∧
@@ -200,6 +201,26 @@ def expReading (i : Fin A.n) (q : ℂ × E') : N :=
   (Manifold.riemannianExpGraphTube hu hU hr
     ((A.triv i).toOpenPartialHomeomorph.symm ((A.chart i).symm q.1, q.2))).2
 
+omit [IsManifold 𝓘(ℂ) ∞ S] in
+/-- The value of the exponential reading at `(z, w)` is `exp_{u y} (v)`, where `(y, v)` is the
+vector of `u^* TN` with coordinates `(z, w)` in the bundle chart `i`. -/
+theorem expReading_apply (i : Fin A.n) (z : ℂ) (w : E') :
+    expReading hu hU hr i (z, w) =
+      Manifold.riemannianExp I' N
+        (u ((A.triv i).toOpenPartialHomeomorph.symm ((A.chart i).symm z, w)).proj)
+        ((A.triv i).toOpenPartialHomeomorph.symm ((A.chart i).symm z, w)).snd := by
+  rw [expReading, Manifold.riemannianExpGraphTube_apply]
+
+omit [IsManifold 𝓘(ℂ) ∞ S] [FiniteDimensional ℝ E'] [I'.Boundaryless] [T2Space N]
+  [RiemannianBundle (fun y : N ↦ TangentSpace I' y)]
+  [IsContMDiffRiemannianBundle I' ∞ E' (fun y : N ↦ TangentSpace I' y)] in
+/-- The vector over `y` with coordinates `0` in the bundle chart `i` is the zero vector. -/
+private theorem triv_symm_mk_zero {i : Fin A.n} {y : S} (hy : y ∈ (A.triv i).baseSet) :
+    (A.triv i).toOpenPartialHomeomorph.symm (y, (0 : E')) =
+      TotalSpace.mk' E' (E := (u : S → N) *ᵖ (TangentSpace I' : N → Type _)) y 0 :=
+  (congrArg (A.triv i).toOpenPartialHomeomorph.symm ((A.triv i).zeroSection ℝ hy).symm).trans
+    ((A.triv i).toOpenPartialHomeomorph.left_inv ((A.triv i).mem_source.2 hy))
+
 /-- At the coordinate `z` of a point `y` of the bundle chart `i`, the exponential reading of the
 coordinates of `ξ` is `exp_u ξ (y)`. -/
 theorem expReading_coord (h : HasContinuousRepresentatives A volume p 1) (i : Fin A.n)
@@ -215,7 +236,7 @@ theorem expReading_coord (h : HasContinuousRepresentatives A volume p 1) (i : Fi
     exact (congrArg (A.triv i).toOpenPartialHomeomorph.symm
       ((A.triv i).mk_proj_snd' (x := ⟨_, toSection ξ ((A.chart i).symm z)⟩) hb)).trans
         ((A.triv i).toOpenPartialHomeomorph.left_inv ((A.triv i).mem_source.2 hb))
-  rw [expReading, hz', expChart_apply, Manifold.riemannianExpGraphTube_apply]
+  rw [expReading_apply, hz', expChart_apply]
 
 /-- The exponential reading in the bundle chart `i` is smooth at the zero vector over every point of
 the domain of the chart. -/
@@ -237,10 +258,7 @@ theorem contMDiffAt_expReading (huU : ∀ x, u x ∈ U) {i : Fin A.n} {x : S}
     ((A.triv i).open_target.mem_nhds hmem)).comp (A.chart i x, (0 : E')) h1
   have hzero : (A.triv i).toOpenPartialHomeomorph.symm ((A.chart i).symm (A.chart i x), (0 : E')) =
       TotalSpace.mk' E' (E := (u : S → N) *ᵖ (TangentSpace I' : N → Type _)) x 0 := by
-    rw [(A.chart i).left_inv hxs]
-    exact (congrArg (A.triv i).toOpenPartialHomeomorph.symm
-      ((A.triv i).zeroSection ℝ hxb).symm).trans
-        ((A.triv i).toOpenPartialHomeomorph.left_inv ((A.triv i).mem_source.2 hxb))
+    rw [(A.chart i).left_inv hxs, triv_symm_mk_zero hxb]
   have hsrc : (A.triv i).toOpenPartialHomeomorph.symm ((A.chart i).symm (A.chart i x), (0 : E')) ∈
       (Manifold.riemannianExpGraphTube hu hU hr).source := by
     rw [hzero, Manifold.mem_riemannianExpGraphTube_source]
@@ -250,16 +268,19 @@ theorem contMDiffAt_expReading (huU : ∀ x, u x ∈ U) {i : Fin A.n} {x : S}
       (A.chart i x, (0 : E')) h2
   exact contMDiffAt_snd.comp (A.chart i x, (0 : E')) h3
 
-private theorem expReading_zero (hp : (finrank ℝ ℂ : ℝ≥0∞) < p) {i : Fin A.n} {z : ℂ}
+omit [IsManifold 𝓘(ℂ) ∞ S] in
+private theorem expReading_zero {i : Fin A.n} {z : ℂ}
     (hz : z ∈ A.image i) : expReading hu hU hr i (z, 0) = u ((A.chart i).symm z) := by
-  have h := expReading_coord (p := p) hu hU hr (.of_finrank_lt hp) i 0 hz
-  rwa [A.coord_eq_zero hz (congrFun (toSection_zero (.of_finrank_lt hp)) _), expChart_zero] at h
+  rw [expReading_apply, triv_symm_mk_zero (A.dom_subset_baseSet i (A.symm_mem_dom hz))]
+  exact Manifold.riemannianExp_zero _
 
+omit [IsManifold 𝓘(ℂ) ∞ S] in
 /-- The exponential reading in the bundle chart `i` sends the zero vector over a point `x` of the
 domain of the chart to `u x`. -/
-theorem expReading_apply_zero (hp : (finrank ℝ ℂ : ℝ≥0∞) < p) {i : Fin A.n} {x : S}
+@[simp]
+theorem expReading_apply_zero {i : Fin A.n} {x : S}
     (hx : x ∈ A.dom i) : expReading hu hU hr i (A.chart i x, 0) = u x := by
-  rw [expReading_zero (p := p) hu hU hr hp (A.mem_image.2 (mem_image_of_mem _ hx)),
+  rw [expReading_zero hu hU hr (A.mem_image.2 (mem_image_of_mem _ hx)),
     (A.chart i).left_inv (A.dom_subset_chart_source i hx)]
 
 /-- **Uniform convergence in the exponential chart.** The maps `exp_u ξ` converge to `u` as `ξ → 0`
@@ -277,7 +298,7 @@ theorem tendsto_expChart (hp : (finrank ℝ ℂ : ℝ≥0∞) < p) (huU : ∀ x,
   have h := (contMDiffAt_expReading hu hU hr huU hx).continuousAt.tendsto.comp
     (((tendsto_snd.comp hc).prodMk_nhds
       ((tendsto_coord_toSection (.of_finrank_lt hp) hxi).comp hc)))
-  rw [expReading_zero (p := p) hu hU hr hp hxi, (A.chart i).left_inv hxs] at h
+  rw [expReading_zero hu hU hr hxi, (A.chart i).left_inv hxs] at h
   refine h.congr' ?_
   filter_upwards [tendsto_snd.eventually ((A.isOpen_dom i).mem_nhds hx)] with q hq
   simp only [Function.comp_apply]

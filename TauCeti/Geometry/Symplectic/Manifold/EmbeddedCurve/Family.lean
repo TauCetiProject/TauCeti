@@ -71,7 +71,8 @@ variable {E H X : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
   [CompactSpace S] [ConnectedSpace S]
   (G : Type*) [NormedAddCommGroup G] [NormedSpace ℂ G] [FiniteDimensional ℂ G]
   [Fact (finrank ℝ E = 2 * finrank ℂ G)]
-  (J : ContMDiffAlmostComplexStructureFamily I X 𝓘(ℝ, ℂ) ℂ ⊤) {τ₀ : ℂ}
+  {W : Type*} [NormedAddCommGroup W] [NormedSpace ℂ W] [FiniteDimensional ℝ W]
+  (J : ContMDiffAlmostComplexStructureFamily I X 𝓘(ℝ, W) W ⊤) {τ₀ : W}
   (f : SmoothEmbedding 𝓘(ℝ, ℂ) I ∞ S X)
   (hf : IsPseudoholomorphic (ofComplexManifold ℂ S) (J.freezeSmooth τ₀) f)
 
@@ -81,10 +82,10 @@ local instance instVectorBundleRealEmbeddedCurveFamily :
   VectorBundle.restrictScalars ℝ ℂ G _
 
 /-- **Regular embedded curves of genus zero persist.** Let `J_τ` be a smooth family of almost
-complex structures on a closed manifold `X` parametrized by `τ` in `ℂ`, and let `f : S → X` be an
-embedded `J_{τ₀}`-holomorphic curve of genus zero, stated as `0 < χ(S)`, with linearized operator
-onto. Then for every `τ` near `τ₀` there is an embedded `J_τ`-holomorphic curve `S → X` homotopic to
-`f`. -/
+complex structures on a closed manifold `X` parametrized by `τ` in a finite-dimensional complex
+vector space `W`, and let `f : S → X` be an embedded `J_{τ₀}`-holomorphic curve of genus zero,
+stated as `0 < χ(S)`, with linearized operator onto. Then for every `τ` near `τ₀` there is an
+embedded `J_τ`-holomorphic curve `S → X` homotopic to `f`. -/
 theorem SmoothEmbedding.eventually_exists_isPseudoholomorphic_freezeSmooth (hχ : 0 < eulerChar S)
     (hsurj : Surjective (linearizedCauchyRiemannSmoothL G (f := f.toContMDiffMap) hf)) :
     ∀ᶠ τ in 𝓝 τ₀, ∃ f' : SmoothEmbedding 𝓘(ℝ, ℂ) I ∞ S X,
@@ -113,11 +114,13 @@ local notation "B[" J ", " hE "]" => HomologicalOrientation.intersectionForm
     (SmoothAlmostComplexStructure.orientation J hE)) hE rfl
 
 /-- **Embedded pseudoholomorphic spheres of square at least `-1` persist.** Let `J_τ` be a smooth
-family of almost complex structures on a closed four-manifold `X` parametrized by `τ` in `ℂ`, and
-let `C` be an embedded `J_{τ₀}`-holomorphic sphere with `C · C ≥ -1`. Then for every `τ` near `τ₀`
-there is an embedded `J_τ`-holomorphic sphere in the class of `C`. -/
+family of almost complex structures on a closed four-manifold `X` parametrized by `τ` in a
+finite-dimensional complex vector space `W`, and let `C` be an embedded `J_{τ₀}`-holomorphic sphere
+with `C · C ≥ -1`. Then for every `τ` near `τ₀` there is an embedded `J_τ`-holomorphic sphere in the
+class of `C`. -/
 theorem EmbeddedPseudoholomorphicCurve.eventually_exists_homologyClass_eq
-    (J : ContMDiffAlmostComplexStructureFamily I X 𝓘(ℝ, ℂ) ℂ ⊤) {τ₀ : ℂ}
+    {W : Type*} [NormedAddCommGroup W] [NormedSpace ℂ W] [FiniteDimensional ℝ W]
+    (J : ContMDiffAlmostComplexStructureFamily I X 𝓘(ℝ, W) W ⊤) {τ₀ : W}
     (C : EmbeddedPseudoholomorphicCurve (J.freezeSmooth τ₀)) (hE : finrank ℝ E = 4)
     (hg : RiemannSurface.genus C.carrier = 0)
     (hC : -1 ≤ B[J.freezeSmooth τ₀, hE] C.homologyClass C.homologyClass) :

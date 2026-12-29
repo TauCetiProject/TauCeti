@@ -38,7 +38,7 @@ differential of `g` along `f` is a smooth bundle map `f^*(TN, J) → (g ∘ f)^*
 (`TauCeti.targetDifferentialSection`), complex linear on the fibres. It is injective, surjective
 or exact on a fibre when the manifold derivatives are
 (`TauCeti.targetDifferentialSection_injective`, `TauCeti.targetDifferentialSection_surjective`,
-`TauCeti.targetDifferentialSection_exact`), and it intertwines the linearized Cauchy–Riemann
+`TauCeti.exact_targetDifferentialSection`), and it intertwines the linearized Cauchy–Riemann
 operators
 (`TauCeti.linearizedCauchyRiemannOperator_targetDifferentialSection`). If it is onto on the fibres,
 for instance when `g` is a submersion, and `f` is regular, that is `D_f` is onto, then `g ∘ f` is
@@ -293,7 +293,7 @@ theorem targetDifferentialSection_surjective (hg : ∀ x, IsPseudoholomorphicAt 
 /-- For maps `ι : N₀ → N` and `g : N → N'` pseudoholomorphic along a curve `f` in `N₀`, the
 differentials of `ι` and `g` along `f` form an exact sequence of bundle maps at `x` if the manifold
 derivatives of `ι` at `f x` and of `g` at `ι (f x)` do. -/
-theorem targetDifferentialSection_exact {E₀ H₀ N₀ : Type*} [NormedAddCommGroup E₀]
+theorem exact_targetDifferentialSection {E₀ H₀ N₀ : Type*} [NormedAddCommGroup E₀]
     [NormedSpace ℝ E₀] [FiniteDimensional ℝ E₀] [TopologicalSpace H₀]
     {I₀ : ModelWithCorners ℝ E₀ H₀} [TopologicalSpace N₀] [ChartedSpace H₀ N₀]
     [IsManifold I₀ ∞ N₀] (G₀ : Type*) [NormedAddCommGroup G₀] [NormedSpace ℂ G₀]
@@ -305,6 +305,8 @@ theorem targetDifferentialSection_exact {E₀ H₀ N₀ : Type*} [NormedAddCommG
     Function.Exact (targetDifferentialSection G₀ G ι f hι x)
       (targetDifferentialSection G G' g (ι.comp f) hg x) := by
   intro v
+  -- The vectors of the pullback fibres are tangent vectors of `N` and `N'` only by unfolding the
+  -- pullback bundles, so the evaluation lemmas are applied as terms.
   constructor
   · intro hv
     obtain ⟨w, hw⟩ := (h ((pullbackComplexStructure J (ι.comp f)).fiberEquiv x v)).1 <|

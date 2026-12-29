@@ -250,8 +250,7 @@ theorem exists_tendsto_isPseudoholomorphic_apply_eq
     refine ((tendsto_fderiv_expChart_of_isPseudoholomorphic (u := ⟨u, u.contMDiff.continuous⟩)
       u.contMDiff hU hr hp (by norm_num) huU J hi).comp (hg.prodMap tendsto_id)).congr' ?_
     filter_upwards [tendsto_fst.eventually hV] with q hq
-    simp only [comp_apply, Prod.map_fst, Prod.map_snd, id_eq]
+    simp only [comp_apply, Prod.map_fst, Prod.map_snd, id_eq, ContinuousMap.coe_mk]
     rw [hq]
-    rfl
 
 end TauCeti

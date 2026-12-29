@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.MapChart.Exponential
 public import TauCeti.Geometry.Symplectic.Manifold.CauchyRiemann
 import TauCeti.Analysis.Complex.CauchyRiemann.Weak.Compactness.Autonomous
+import TauCeti.Geometry.Manifold.ExtChartAt
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.MapChart.Convergence
 import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Chart
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
@@ -111,12 +112,12 @@ private theorem contDiffOn_and_fderiv_add_eq_zero {J : SmoothAlmostComplexStruct
       (extChartAt I' y).map_source (hfΩ z hz)
     rw [h1, J.inChart_inChart y hm, add_neg_cancel]
 
-private theorem contDiffAt_extChartAt_comp_expReading (hp : (finrank ℝ ℂ : ℝ≥0∞) < p)
-    (huU : ∀ x, u x ∈ U) {i : Fin A.n} {x : S} (hx : x ∈ A.dom i) :
+private theorem contDiffAt_extChartAt_comp_expReading (huU : ∀ x, u x ∈ U) {i : Fin A.n} {x : S}
+    (hx : x ∈ A.dom i) :
     ContDiffAt ℝ 1 (extChartAt I' (u x) ∘ expReading hu hU hr i) (A.chart i x, 0) := by
   refine contMDiffAt_iff_contDiffAt.1 (ContMDiffAt.comp _ ?_
     ((contMDiffAt_expReading hu hU hr huU hx).of_le (by simp)))
-  rw [expReading_apply_zero (p := p) hu hU hr hp hx]
+  rw [expReading_apply_zero hu hU hr hx]
   exact contMDiffAt_extChartAt
 
 /-- For `ξ` near `0`, the map `exp_u ξ` sends a fixed ball about the coordinate of `x` to the chart
@@ -130,7 +131,7 @@ private theorem exists_eventually_forall_expChart_mem_source (hp : (finrank ℝ 
   have h := (contMDiffAt_expReading hu hU hr huU hx).continuousAt.tendsto.comp
     (tendsto_snd.prodMk_nhds
       (tendsto_coord_toSection hc (A.mem_image.2 (mem_image_of_mem _ hx))))
-  rw [expReading_apply_zero (p := p) hu hU hr hp hx] at h
+  rw [expReading_apply_zero hu hU hr hx] at h
   obtain ⟨P, hP, Q, hQ, hPQ⟩ := eventually_prod_iff.1
     (h.eventually (extChartAt_source_mem_nhds (I := I') (u x)))
   obtain ⟨ρ, hρ, hρQ⟩ := Metric.eventually_nhds_iff_ball.1 hQ
@@ -141,9 +142,9 @@ private theorem exists_eventually_forall_expChart_mem_source (hp : (finrank ℝ 
 /-- Near `x`, the pseudoholomorphic curves `exp_u ξ` with `ξ` near `0` satisfy the hypotheses of
 `TauCeti.tendstoLocallyUniformlyOn_fderiv_of_fderiv_add_eq_zero_of_eLpNorm_fderiv_le` with uniform
 constants. -/
-private theorem exists_forall_eventually_reading (hp : (finrank ℝ ℂ : ℝ≥0∞) < p)
-    (huU : ∀ x, u x ∈ U) (J : SmoothAlmostComplexStructure I' N) {i : Fin A.n} {x : S}
-    (hx : x ∈ A.dom i) {r' : ℝ} (hr' : 0 < r') :
+private theorem exists_eventually_dist_reading_le_and_eLpNorm_fderiv_le
+    (hp : (finrank ℝ ℂ : ℝ≥0∞) < p) (huU : ∀ x, u x ∈ U) (J : SmoothAlmostComplexStructure I' N)
+    {i : Fin A.n} {x : S} (hx : x ∈ A.dom i) {r' : ℝ} (hr' : 0 < r') :
     letI e := expChart (A := A) (p := p) hu (.of_finrank_lt hp) hU hr
     letI f := fun ξ ↦ extChartAt I' (u x) ∘ e ξ ∘ (extChartAt 𝓘(ℝ, ℂ) (A.center i)).symm
     ∃ ρ > 0, ∃ B C : ℝ≥0, ∀ᶠ ξ in 𝓝 (0 : SobolevSection A volume p 1),
@@ -156,9 +157,11 @@ private theorem exists_forall_eventually_reading (hp : (finrank ℝ ℂ : ℝ≥
         eLpNorm (fderiv ℝ (f ξ)) p (volume.restrict (ball (A.chart i x) ρ)) ≤ B := by
   have hc := HasContinuousRepresentatives.of_finrank_lt (A := A) (μ := volume) hp
   have hxi : A.chart i x ∈ A.image i := A.mem_image.2 (mem_image_of_mem _ hx)
-  have hval := expReading_apply_zero (p := p) hu hU hr hp hx
-  obtain ⟨ρ₁, hρ₁, hρ₁i, B, C, hev⟩ := exists_forall_eventually_comp_coord hc hxi
-    (contDiffAt_extChartAt_comp_expReading (p := p) hu hU hr hp huU hx) hr'
+  have hval : (extChartAt I' (u x) ∘ expReading hu hU hr i) (A.chart i x, 0) =
+      extChartAt I' (u x) (u x) := by rw [Function.comp_apply, expReading_apply_zero hu hU hr hx]
+  obtain ⟨ρ₁, hρ₁, hρ₁i, B, C, hev⟩ :=
+    exists_eventually_dist_comp_coord_le_and_eLpNorm_weakFDeriv_le hc hxi
+      (contDiffAt_extChartAt_comp_expReading hu hU hr huU hx) hr'
   -- On a smaller ball, the curves stay in the chart at `u x`.
   obtain ⟨ρ₂, hρ₂, hsource⟩ := exists_eventually_forall_expChart_mem_source (p := p) hu hU hr hp huU
     hx
@@ -168,20 +171,22 @@ private theorem exists_forall_eventually_reading (hp : (finrank ℝ ℂ : ℝ≥
   filter_upwards [hev, hsource] with ξ ⟨hξ, D, hD, hDB⟩ hsrc hsm hJξ
   have hread (ζ : SobolevSection A volume p 1) {z : ℂ} (hz : z ∈ ball (A.chart i x) ρ₁) :
       (extChartAt I' (u x) ∘ expReading hu hU hr i) (z, A.coord i (toSection ζ) z) =
-        extChartAt I' (u x) (expChart hu hc hU hr ζ ((A.chart i).symm z)) :=
-    congrArg (extChartAt I' (u x)) (expReading_coord hu hU hr hc i ζ (hρ₁i hz))
+        (extChartAt I' (u x) ∘ expChart hu hc hU hr ζ ∘
+          (extChartAt 𝓘(ℝ, ℂ) (A.center i)).symm) z := by
+    simp only [Function.comp_apply]
+    rw [expReading_coord hu hU hr hc i ζ (hρ₁i hz), extChartAt_model_symm_eq_chartAt_symm]
   have hread₀ {z : ℂ} (hz : z ∈ ball (A.chart i x) ρ₁) :
       (extChartAt I' (u x) ∘ expReading hu hU hr i) (z, 0) =
-        extChartAt I' (u x) (expChart hu hc hU hr (0 : SobolevSection A volume p 1)
-          ((A.chart i).symm z)) := by
+        (extChartAt I' (u x) ∘ expChart hu hc hU hr (0 : SobolevSection A volume p 1) ∘
+          (extChartAt 𝓘(ℝ, ℂ) (A.center i)).symm) z := by
     rw [← hread 0 hz, A.coord_eq_zero (hρ₁i hz) (congrFun (toSection_zero hc) _)]
   obtain ⟨hf, hCR⟩ := contDiffOn_and_fderiv_add_eq_zero hsm hJξ
-    ((hsub₁.trans hρ₁i).trans (image_subset_extChartAt_target i)) fun z hz ↦
-      hsrc z (ball_subset_ball (min_le_right _ _) hz) (hρ₁i (hsub₁ hz))
+    ((hsub₁.trans hρ₁i).trans (image_subset_extChartAt_target i)) fun z hz ↦ by
+      rw [extChartAt_model_symm_eq_chartAt_symm]
+      exact hsrc z (ball_subset_ball (min_le_right _ _) hz) (hρ₁i (hsub₁ hz))
   refine ⟨hf, fun z hz ↦ ⟨?_, hCR z hz, ?_⟩, ?_⟩
   · have h := (hξ z (hsub₁ hz)).1
-    rw [hread ξ (hsub₁ hz), Function.comp_apply, hval] at h
-    exact h
+    rwa [hread ξ (hsub₁ hz), hval] at h
   · have h := (hξ z (hsub₁ hz)).2
     rwa [hread ξ (hsub₁ hz), hread₀ (hsub₁ hz)] at h
   · -- The weak derivative of a `C¹` map is its derivative.
@@ -215,11 +220,11 @@ theorem tendsto_fderiv_expChart_of_isPseudoholomorphic (hp : (finrank ℝ ℂ : 
   set f := fun ξ ↦ extChartAt I' (u x) ∘ e ξ ∘ (extChartAt 𝓘(ℝ, ℂ) (A.center i)).symm with hfdef
   obtain ⟨ε, hε, hεt⟩ := Metric.isOpen_iff.1 (isOpen_extChartAt_target (I := I') (u x)) _
     (mem_extChartAt_target (I := I') (u x))
-  obtain ⟨ρ, hρ, B, C, hev⟩ := exists_forall_eventually_reading (A := A) (p := p) hu hU hr hp huU J
-    hx (half_pos hε)
+  obtain ⟨ρ, hρ, B, C, hev⟩ := exists_eventually_dist_reading_le_and_eLpNorm_fderiv_le
+    (A := A) (p := p) hu hU hr hp huU J hx (half_pos hε)
   have hf₀ : extChartAt I' (u x) ∘ u ∘ (extChartAt 𝓘(ℝ, ℂ) (A.center i)).symm = f 0 := by
     simp only [hfdef, e, expChart_zero]
-  rw [hf₀]
+  rw [hf₀, extChartAt_model_apply_eq_chartAt_apply]
   refine tendsto_of_seq_tendsto fun q hq ↦ ?_
   have hq₁ := (tendsto_fst.comp hq).mono_right (nhdsWithin_le_nhds)
   have hq₁' := (tendsto_fst.comp hq).eventually self_mem_nhdsWithin

@@ -64,7 +64,7 @@ variable [IsManifold I 1 M] [IsManifold I' 1 N] {x c : M} {A : E →L[ℝ] E'}
 
 omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ E'] in
 /-- Near `x`, for `i` near `l`, the derivative of the reading of `u i` in the charts at `c` and at
-`u₀ x` is injective only if the manifold derivative of `u i` is. -/
+`u₀ x` is injective if and only if the manifold derivative of `u i` is. -/
 private theorem eventually_injective_fderiv_iff_injective_mfderiv (hc : x ∈ (chartAt H c).source)
     (hu : Tendsto (fun q : ι × M ↦ u q.1 q.2) (l ×ˢ 𝓝 x) (𝓝 (u₀ x)))
     (hdiff : ∀ᶠ i in l, MDifferentiable I I' (u i)) :
@@ -74,7 +74,8 @@ private theorem eventually_injective_fderiv_iff_injective_mfderiv (hc : x ∈ (c
   filter_upwards [tendsto_snd.eventually ((chartAt H c).open_source.mem_nhds hc),
     hu.eventually ((chartAt H' (u₀ x)).open_source.mem_nhds (mem_chart_source H' (u₀ x))),
     tendsto_fst.eventually hdiff] with q hq hq' hd
-  exact (hd q.2).injective_fderiv_extChartAt_comp_extChartAt_symm_iff hq hq'
+  simpa only [I.range_eq_univ, fderivWithin_univ] using
+    (hd q.2).injective_fderivWithin_extChartAt_comp_extChartAt_symm_iff hq hq'
 
 /-- Near `x`, and for `i` near `l`, the maps `u i` are immersions and are injective on one
 neighbourhood of `x`, if their readings in charts at `x` and `u₀ x` converge in `C¹` to a map with
@@ -98,7 +99,8 @@ private theorem eventually_injective_mfderiv_and_eq (hc : x ∈ (chartAt H c).so
       hA)] with q hq hq'
     exact hq.1 hq'
   obtain ⟨t, ht, hinj⟩ := exists_mem_nhds_eventually_injOn_of_tendsto_fderiv
-    (f := fun i ↦ extChartAt I' (u₀ x) ∘ u i ∘ (extChartAt I c).symm) hA hd
+    (f := fun i ↦ extChartAt I' (u₀ x) ∘ u i ∘ (extChartAt I c).symm)
+    (.of_injective_of_finiteDimensional hA) hd
   have hfst : Tendsto (fun q : ι × (M × M) ↦ q.2.1) (l ×ˢ 𝓝 (x, x)) (𝓝 x) :=
     continuousAt_fst.tendsto.comp tendsto_snd
   have hsnd : Tendsto (fun q : ι × (M × M) ↦ q.2.2) (l ×ˢ 𝓝 (x, x)) (𝓝 x) :=
@@ -132,9 +134,10 @@ theorem eventually_injective_and_forall_injective_mfderiv [IsManifold I 1 M] [Is
   have himm (x : M) : (∀ᶠ q : ι × M in l ×ˢ 𝓝 x, Injective (mfderiv I I' (u q.1) q.2)) ∧
       ∀ᶠ q : ι × (M × M) in l ×ˢ 𝓝 (x, x), u q.1 q.2.1 = u q.1 q.2.2 → q.2.1 = q.2.2 := by
     obtain ⟨c, hc, hc'⟩ := hd x
-    exact eventually_injective_mfderiv_and_eq hc (hu x) hdiff
-      (((hu₀ x).injective_fderiv_extChartAt_comp_extChartAt_symm_iff hc
-        (mem_chart_source H' (u₀ x))).2 (himm₀ x)) hc'
+    have h := (hu₀ x).injective_fderivWithin_extChartAt_comp_extChartAt_symm_iff hc
+      (mem_chart_source H' (u₀ x))
+    rw [I.range_eq_univ, fderivWithin_univ] at h
+    exact eventually_injective_mfderiv_and_eq hc (hu x) hdiff (h.2 (himm₀ x)) hc'
   have h₁ : ∀ᶠ i in l, ∀ x, Injective (mfderiv I I' (u i) x) := by
     have h : {q : ι × M | Injective (mfderiv I I' (u q.1) q.2)} ∈ l ×ˢ 𝓝ˢ (univ : Set M) :=
       isCompact_univ.mem_prod_nhdsSet_of_forall fun x _ ↦ (himm x).1

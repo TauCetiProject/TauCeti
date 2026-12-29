@@ -156,7 +156,7 @@ theorem exists_mem_ker_linearizedCauchyRiemannSmoothL_clmApplyLinearMap_eq
         fun _ ↦ hg.isPseudoholomorphicAt _).clmApplyLinearMap ξ = ν := by
   have hι' (x : S) : IsPseudoholomorphicAt J₀ J ι (f x) := hι.isPseudoholomorphicAt _
   have hg' (x : S) : IsPseudoholomorphicAt J J' g (ι (f x)) := hg.isPseudoholomorphicAt _
-  have hE (x : S) := targetDifferentialSection_exact G G' G₀ hι' hg' (hex x)
+  have hE (x : S) := exact_targetDifferentialSection G G' G₀ hι' hg' (hex x)
   have hL (x : S) := targetDifferentialSection_hasLeftInverse G₀ G hι' (hinj x)
   -- The connecting map lands in the cokernel of `D_f`, which vanishes.
   have hrow : Exact
@@ -205,7 +205,7 @@ theorem linearizedCauchyRiemannSmoothL_surjective_of_exact
     (exact_smoothZeroOneSectionsMap (targetDifferentialSection G₀ G ι f hι')
       (targetDifferentialSection_I_smul G₀ G hι') (targetDifferentialSection G G' g (ι.comp f) hg')
       (targetDifferentialSection_I_smul G G' hg')
-      (fun x ↦ targetDifferentialSection_exact G G' G₀ hι' hg' (hex x))
+      (fun x ↦ exact_targetDifferentialSection G G' G₀ hι' hg' (hex x))
       fun x ↦ targetDifferentialSection_hasLeftInverse G₀ G hι' (hinj x))
     ((LinearMap.exact_zero_iff_surjective _ _).2
       (smoothZeroOneSectionsMap_surjective_of_surjective _

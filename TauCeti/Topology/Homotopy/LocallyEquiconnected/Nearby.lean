@@ -11,13 +11,13 @@ public import TauCeti.Topology.Homotopy.LocallyEquiconnected.Basic
 /-!
 # Nearby maps into a locally equiconnected space are homotopic
 
-Let `X` be a locally equiconnected space, with an equiconnecting map `l` on a neighbourhood `W` of
+Let `X` be a locally equiconnected space, with an equiconnecting map `c` on a neighbourhood `W` of
 the diagonal. Two maps `f, g : Z → X` with `(f z, g z) ∈ W` for all `z` are homotopic through the
-connecting paths `t ↦ l (f z, g z) t` (`TauCeti.IsEquiconnecting.homotopic`). If `Z` is compact and
+connecting paths `t ↦ c (f z, g z) t` (`TauCeti.IsEquiconnecting.homotopic`). If `Z` is compact and
 maps `u i : Z → X` converge uniformly to `u₀`, then they are eventually `W`-close to `u₀`, hence
 homotopic to it (`TauCeti.eventually_homotopic_of_tendsto`). Uniform convergence is expressed
-without a uniform structure on `X`, as the convergence of `u i z'` to `u₀ z` as `i → l` and
-`z' → z`.
+without a uniform structure on `X`, as the convergence of `u i z'` to `u₀ z` as `i` tends to
+a filter `l` and `z'` to `z`.
 
 ## References
 
