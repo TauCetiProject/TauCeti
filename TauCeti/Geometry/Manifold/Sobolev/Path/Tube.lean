@@ -6,8 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Manifold.ContMDiff.Constructions
+public import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
 public import TauCeti.Analysis.Sobolev.GraphStep.LineSuperposition
+import TauCeti.Analysis.Calculus.ParametricFDeriv
 import TauCeti.Geometry.Manifold.ContMDiff.Atlas
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
+import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.SmoothIsotopy.Velocity.Curve
 
 /-!
@@ -31,10 +35,16 @@ The change of coordinates between two tubes with the same ends is smooth, statio
 fixes the origin there (`TauCeti.IsPathTube.exists_isStationaryAtEnds_pathTubeTransition`): these
 are the maps whose superposition operators act smoothly on Sobolev paths.
 
+A tube `Θ` identifies the tangent space of `N` at `n` with `E` at each time `s` for which `(s, n)`
+lies in its image, by the derivative of the fibre component of `Θ⁻¹ (s, ·)`
+(`TauCeti.pathTubeTangentCoord`). The derivative in the fibre of the change of coordinates between
+two tubes changes these coordinates.
+
 ## Main definitions
 
 * `TauCeti.IsPathTube`: tubes from `x` to `y`.
 * `TauCeti.pathTubeTransition`: the change of coordinates between two tubes, in the fibre `E`.
+* `TauCeti.pathTubeTangentCoord`: the coordinates of tangent vectors of `N` in a tube.
 
 ## Main results
 
@@ -43,6 +53,10 @@ are the maps whose superposition operators act smoothly on Sobolev paths.
 * `TauCeti.IsPathTube.contDiffOn_pathTubeTransition`,
   `TauCeti.IsPathTube.exists_isStationaryAtEnds_pathTubeTransition`: the change of coordinates
   between two tubes with the same ends is smooth, stationary near `±∞`, and fixes the origin there.
+* `TauCeti.IsPathTube.isInvertible_pathTubeTangentCoord`,
+  `TauCeti.IsPathTube.fderiv_pathTubeTransition_apply`: the coordinates of tangent vectors in a tube
+  are an isomorphism, and the change of coordinates between two tubes changes them by its derivative
+  in the fibre.
 
 ## References
 
@@ -191,6 +205,79 @@ theorem exists_isStationaryAtEnds_pathTubeTransition (h : IsPathTube J x y Θ)
     simp only [pathTubeTransition, OpenPartialHomeomorph.trans_apply]
     rw [hval hv.1, h.apply_mk hv.1]
     exact (h'.target_and_symm hs' s _).2 hv.2
+
+end IsPathTube
+
+/-! ### Coordinates of tangent vectors in a tube -/
+
+/-- The coordinates in a tube `Θ`, at time `s`, of the tangent vectors at `n`: the derivative at `n`
+of the fibre component of `Θ⁻¹ (s, ·)`. -/
+def pathTubeTangentCoord (J : ModelWithCorners ℝ E H)
+    (Θ : OpenPartialHomeomorph (ℝ × E) (ℝ × N)) (s : ℝ) (n : N) : TangentSpace J n →L[ℝ] E :=
+  mvfderiv J (fun m ↦ (Θ.symm (s, m)).2) n
+
+/-- The coordinates of tangent vectors in a tube, as a derivative. -/
+theorem pathTubeTangentCoord_def (Θ : OpenPartialHomeomorph (ℝ × E) (ℝ × N)) (s : ℝ) (n : N) :
+    pathTubeTangentCoord J Θ s n = mvfderiv J (fun m ↦ (Θ.symm (s, m)).2) n :=
+  (rfl)
+
+namespace IsPathTube
+
+variable {Θ Θ' : OpenPartialHomeomorph (ℝ × E) (ℝ × N)}
+
+/-- The inverse of a tube at a fixed time, as a partial diffeomorphism from `N` to `E`. -/
+private def symmSlice (h : IsPathTube J x y Θ) (s : ℝ) : PartialDiffeomorph J 𝓘(ℝ, E) N E ∞ where
+  toFun m := (Θ.symm (s, m)).2
+  invFun v := (Θ (s, v)).2
+  source := {m | (s, m) ∈ Θ.target}
+  target := {v | (s, v) ∈ Θ.source}
+  map_source' m hm := by
+    rw [mem_ofPred_eq, ← h.symm_apply_mk hm]
+    exact Θ.map_target hm
+  map_target' v hv := by
+    rw [mem_ofPred_eq, ← h.apply_mk hv]
+    exact Θ.map_source hv
+  left_inv' m hm := by rw [← h.symm_apply_mk hm, Θ.right_inv hm]
+  right_inv' v hv := by rw [← h.apply_mk hv, Θ.left_inv hv]
+  open_source := Θ.open_target.preimage (Continuous.prodMk_right s)
+  open_target := Θ.open_source.preimage (Continuous.prodMk_right s)
+  contMDiffOn_toFun := contMDiff_snd.comp_contMDiffOn (h.contMDiffOn_symm.comp
+    (contMDiff_const.prodMk contMDiff_id).contMDiffOn fun _ hm ↦ hm)
+  contMDiffOn_invFun := contMDiff_snd.comp_contMDiffOn (h.contMDiffOn.comp
+    (contMDiff_const.prodMk contMDiff_id).contMDiffOn fun _ hv ↦ hv)
+
+/-- The fibre component of the inverse of a tube is differentiable at every time. -/
+theorem mdifferentiableAt_symm_mk (h : IsPathTube J x y Θ) {s : ℝ} {n : N}
+    (hn : (s, n) ∈ Θ.target) : MDifferentiableAt J 𝓘(ℝ, E) (fun m ↦ (Θ.symm (s, m)).2) n :=
+  (h.symmSlice s).mdifferentiableAt (by simp) hn
+
+/-- The coordinates of tangent vectors in a tube are an isomorphism. -/
+theorem isInvertible_pathTubeTangentCoord (h : IsPathTube J x y Θ) {s : ℝ} {n : N}
+    (hn : (s, n) ∈ Θ.target) : (pathTubeTangentCoord J Θ s n).IsInvertible := by
+  rw [pathTubeTangentCoord_def]
+  exact (h.symmSlice s).isInvertible_mvfderiv (by simp) hn
+
+/-- The derivative in the fibre of the change of coordinates between two tubes changes the
+coordinates of tangent vectors. -/
+theorem fderiv_pathTubeTransition_apply (h : IsPathTube J x y Θ)
+    (h' : IsPathTube J x y Θ') {s : ℝ} {n : N} (hn : (s, n) ∈ Θ.target)
+    (hn' : (s, n) ∈ Θ'.target) (v : TangentSpace J n) :
+    fderiv ℝ (pathTubeTransition Θ Θ') (s, (Θ.symm (s, n)).2)
+      (0, pathTubeTangentCoord J Θ s n v) = pathTubeTangentCoord J Θ' s n v := by
+  have hmem : (s, (Θ.symm (s, n)).2) ∈ (Θ.trans Θ'.symm).source := by
+    rw [← h.symm_apply_mk hn, Θ.trans_source, Θ'.symm_source]
+    exact ⟨Θ.map_target hn, by rwa [mem_preimage, Θ.right_inv hn]⟩
+  have hd := hasFDerivAt_timeSlice (((h.contDiffOn_pathTubeTransition h').contDiffAt
+    ((Θ.trans Θ'.symm).open_source.mem_nhds hmem)).differentiableAt (by simp))
+  have heq : (fun m ↦ (Θ'.symm (s, m)).2) =ᶠ[𝓝 n]
+      (fun w ↦ pathTubeTransition Θ Θ' (s, w)) ∘ fun m ↦ (Θ.symm (s, m)).2 := by
+    filter_upwards [(Continuous.prodMk_right s).continuousAt.preimage_mem_nhds
+      (Θ.open_target.mem_nhds hn)] with m hm
+    rw [Function.comp_apply, pathTubeTransition_apply, ← h.symm_apply_mk hm, Θ.right_inv hm]
+  rw [pathTubeTangentCoord_def, pathTubeTangentCoord_def, heq.mvfderiv_eq,
+    mvfderiv_comp_apply_of_differentiableAt (x := n) hd.differentiableAt
+      (h.mdifferentiableAt_symm_mk hn),
+    hd.fderiv, spatialFDeriv_apply]
 
 end IsPathTube
 
