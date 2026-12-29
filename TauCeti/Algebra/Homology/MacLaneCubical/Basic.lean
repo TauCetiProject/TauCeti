@@ -422,7 +422,10 @@ noncomputable def macLaneComplexCompIso (G : D ⥤ E) [G.Additive] :
       exact (Category.id_comp _).trans ((F.map_d G A n).symm.trans (Category.comp_id _).symm))
     fun {A B} f ↦ by
       ext n
-      -- The components of the isomorphism are identities by definition of `isoOfComponents`.
+      -- The components of the isomorphism are identities by definition of `isoOfComponents`. The
+      -- projection lemma `HomologicalComplex.Hom.isoOfComponents_hom_f` does not fire here: the
+      -- family `Iso.refl (G.obj (F.obj _))` has the type its pattern needs only after unfolding
+      -- `macLaneComplex`, so `rw` and `simp` cannot match it.
       change G.map (F.map (cubePowerMap f n)) ≫ 𝟙 (G.obj (F.obj (cubePower B n))) =
         𝟙 (G.obj (F.obj (cubePower A n))) ≫ G.map (F.map (cubePowerMap f n))
       rw [Category.comp_id, Category.id_comp]
@@ -480,7 +483,9 @@ noncomputable def compMacLaneComplexIso :
     fun {A B} f ↦ by
       ext n
       -- The components of the isomorphism are `F.map (H.mapCubePowerIso _ n).hom` by definition of
-      -- `isoOfComponents`.
+      -- `isoOfComponents`. As above, `HomologicalComplex.Hom.isoOfComponents_hom_f` cannot match
+      -- the family `F.mapIso (H.mapCubePowerIso _ n)`, whose type agrees with the one its pattern
+      -- needs only after unfolding `macLaneComplex`.
       change F.map (H.map (cubePowerMap f n)) ≫ F.map (H.mapCubePowerIso B n).hom =
         F.map (H.mapCubePowerIso A n).hom ≫ F.map (cubePowerMap (H.map f) n)
       rw [← F.map_comp, ← F.map_comp, mapCubePowerIso_hom_naturality]
