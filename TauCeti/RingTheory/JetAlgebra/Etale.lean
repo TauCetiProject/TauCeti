@@ -44,7 +44,7 @@ inverse of the comparison map. Both arguments treat jets and arcs uniformly.
 Since localizations are formally étale, the algebra of Hasse–Schmidt derivations of a localization
 `M⁻¹A` is the localization of that of `A` at the elements `a⁽⁰⁾` for `a ∈ M`. When `A` itself is
 formally unramified over `R`, all jets and arcs are constant: the projection
-`A → HasseSchmidtAlgebra R A n` is bijective.
+`A → HasseSchmidtAlgebra R A n` is an isomorphism, with inverse the constant-jet map.
 
 ## Main definitions
 
@@ -53,6 +53,8 @@ formally unramified over `R`, all jets and arcs are constant: the projection
 * `TauCeti.HasseSchmidtAlgebra.tensorComparison`: the comparison map.
 * `TauCeti.HasseSchmidtAlgebra.tensorEquivOfFormallyEtale`: étale base change, as an isomorphism
   `A' ⊗[A] HasseSchmidtAlgebra R A n ≃ₐ[A'] HasseSchmidtAlgebra R A' n`.
+* `TauCeti.HasseSchmidtAlgebra.projectionEquivOfFormallyUnramified`: the projection as an
+  isomorphism `A ≃ₐ[R] HasseSchmidtAlgebra R A n` for `A` formally unramified over `R`.
 
 ## Main results
 
@@ -298,6 +300,36 @@ theorem projection_bijective_of_formallyUnramified [Algebra.FormallyUnramified R
   refine eq_top_of_formallyUnramified (A := R) (fun a ↦ ⟨a, by simp⟩)
     fun k r ↦ ⟨if k = 0 then algebraMap R A r else 0, ?_⟩
   split_ifs with hk <;> simp [hk]
+
+variable {R A n}
+
+/-- If `A` is formally unramified over `R`, the projection is also a left inverse of the
+constant-jet map. -/
+@[simp]
+theorem jetCoord_constantJet_of_formallyUnramified [Algebra.FormallyUnramified R A]
+    (x : HasseSchmidtAlgebra R A n) : jetCoord R n (constantJet R A n x) 0 = x := by
+  obtain ⟨a, rfl⟩ := (projection_bijective_of_formallyUnramified R A n).surjective x
+  simp
+
+variable (R A n) in
+/-- **Jets and arcs of a formally unramified algebra are constant** (Vojta, Lemma 3.3), as an
+isomorphism: if `A` is formally unramified over `R`, then `a ↦ a⁽⁰⁾` identifies `A` with
+`HasseSchmidtAlgebra R A n`, that is, `J_n(Spec A) = Spec A`. Its two directions are the projection
+and the constant-jet map. -/
+def projectionEquivOfFormallyUnramified [Algebra.FormallyUnramified R A] :
+    A ≃ₐ[R] HasseSchmidtAlgebra R A n :=
+  .ofAlgHom (projection R A n) (constantJet R A n) (AlgHom.ext fun x ↦ by simp)
+    constantJet_comp_projection
+
+@[simp]
+theorem projectionEquivOfFormallyUnramified_apply [Algebra.FormallyUnramified R A] (a : A) :
+    projectionEquivOfFormallyUnramified R A n a = jetCoord R n a 0 := by
+  simp [projectionEquivOfFormallyUnramified]
+
+@[simp]
+theorem projectionEquivOfFormallyUnramified_symm_apply [Algebra.FormallyUnramified R A]
+    (x : HasseSchmidtAlgebra R A n) :
+    (projectionEquivOfFormallyUnramified R A n).symm x = constantJet R A n x := (rfl)
 
 end Projection
 
