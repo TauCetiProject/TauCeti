@@ -129,14 +129,17 @@ private theorem ideleClassCohomologyEquiv_symm_ideleClassInfl
     induction c using Additive.rec with | ofMul c => ?_
     have h := ideleClassEquiv_ideleClassExtension L M (e := (φ : L ≃+* E)) (f := (φ' : M ≃+* E'))
       (K' := E) (L' := E') (fun x ↦ Subtype.ext (hφ x)) c
-    have hc : (ideleClassInflHom K L M).hom (Additive.ofMul c) =
-        Additive.ofMul (ideleClassExtension L M c) :=
-      Rep.mapOfMulDistribMulAction_hom_apply _ _ _ _
-    replace h := (congrArg (fun z ↦ ideleClassEquiv (φ' : M ≃+* E') (Additive.toMul z)) hc).trans h
-    exact ((congrArg (fun c ↦ (ideleClassLevelEquiv hE' (.ofMul c) : (globalFormation K).toRep.V))
-      h).trans (coe_ideleClassLevelEquiv_ideleClassExtension hE hE' _)).trans
-        (T.repHom_hom_apply_coe _ (ideleClassLevelEquiv hE
-          (.ofMul (ideleClassEquiv (φ : L ≃+* E) c)))).symm
+    have hc : Additive.toMul (α := IdeleClassGroup (𝓞 M) M)
+        ((ideleClassInflHom K L M).hom (Additive.ofMul c)) = ideleClassExtension L M c :=
+      congrArg Additive.toMul (Rep.mapOfMulDistribMulAction_hom_apply _ _ _ _)
+    -- Evaluate the composites of coefficient maps at the idele class `c`.
+    change (ideleClassLevelEquiv hE' (.ofMul (ideleClassEquiv (φ' : M ≃+* E')
+        (Additive.toMul (α := IdeleClassGroup (𝓞 M) M)
+          ((ideleClassInflHom K L M).hom (Additive.ofMul c))))) : (globalFormation K).toRep.V) =
+      (T.repHom (globalFormation K)).hom
+        (ideleClassLevelEquiv hE (.ofMul (ideleClassEquiv (φ : L ≃+* E) c)))
+    rw [hc, h, coe_ideleClassLevelEquiv_ideleClassExtension hE hE']
+    exact (T.repHom_hom_apply_coe _ _).symm
 
 /-- **Inflation of idele classes is inflation in the idele-class formation**: for `K ⊆ L ⊆ M`, read
 through `globalLayerCohomologyEquiv` for an embedding of `M` into `Kˢ` and its restriction to `L`,
@@ -168,10 +171,14 @@ theorem ideleClassInv_ideleClassInfl (x : groupCohomology (ideleClassRep K L) 2)
 
 variable (K L M)
 
+omit [NumberField K] in
 /-- **Inflation `H²(Gal(L/K), C_L) → H²(Gal(M/K), C_M)` is injective.** -/
-theorem ideleClassInfl_two_injective : Function.Injective (ideleClassInfl K L M 2) := fun x y h ↦
-  ideleClassInv_injective K L <| by
-    rw [← ideleClassInv_ideleClassInfl (M := M), h, ideleClassInv_ideleClassInfl]
+theorem ideleClassInfl_two_injective : Function.Injective (ideleClassInfl K L M 2) := by
+  have : CharZero K := (algebraMap K L).charZero
+  have : NumberField K := .of_tower ℚ L K
+  intro x y h
+  refine ideleClassInv_injective K L ?_
+  rw [← ideleClassInv_ideleClassInfl (M := M), h, ideleClassInv_ideleClassInfl]
 
 /-- **Inflation of the fundamental class**: the inflation to `M` of the fundamental class of `L/K`
 is `[M:L]` times the fundamental class of `M/K`. -/

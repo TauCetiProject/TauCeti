@@ -24,8 +24,8 @@ in which `W_{L/K}` acts on the idele class group `C_L` by conjugation through `G
 product, and proves that it is determined up to an equivalence of extensions by its class.
 
 The group `W_{L/K}` carries the topology for which `C_L`, with its own topology, is an open
-subgroup. It is a locally compact topological group, and the projection to the finite discrete
-group `Gal(L/K)` is continuous.
+subgroup. It is a locally compact Hausdorff topological group, and the projection to the finite
+discrete group `Gal(L/K)` is continuous.
 
 ## Main definitions
 
@@ -99,6 +99,9 @@ instance : IsTopologicalGroup (RelativeGlobalWeilGroup K L) :=
 
 instance : LocallyCompactSpace (RelativeGlobalWeilGroup K L) :=
   inferInstanceAs (LocallyCompactSpace (relativeGlobalWeilFactorSet K L).Extension)
+
+instance : T2Space (RelativeGlobalWeilGroup K L) :=
+  inferInstanceAs (T2Space (relativeGlobalWeilFactorSet K L).Extension)
 
 /-- **`C_L` is an open subgroup of `W_{L/K}`**, with the topology of the idele class group. -/
 theorem isOpenEmbedding_inl_relativeGlobalWeilExtension :

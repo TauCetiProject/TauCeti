@@ -24,9 +24,10 @@ Let `1 → M → E → G → 1` and `1 → A → E' → Q → 1` be extensions w
 over `q` is a *transfer homomorphism* if on this inverse image it is the transfer, read in `A`
 through `i`. On `M` it is then the norm `m ↦ ∏ h : H, h • m`.
 
-If `i` identifies `A` with the elements of `M` fixed by `H`, then a transfer homomorphism exists as
-soon as the class of `E'` inflates to `|H|` times the class of `E` and inflation is injective on
-`H²`. It is unique up to conjugation by `A` if `H¹(Q, A) = 0`. These are the hypotheses that the
+Suppose that `q` is surjective, and that `i` is injective and equivariant along `q`. If the image of
+`i` contains the elements of `M` fixed by `H`, then a transfer homomorphism exists as soon as the
+class of `E'` inflates to `|H|` times the class of `E` and inflation is injective on `H²`. It is
+unique up to conjugation by `A` if `H¹(Q, A) = 0`. These are the hypotheses that the
 fundamental classes of a class formation satisfy, and transfer homomorphisms are the transition maps
 `W_{M/K} → W_{L/K}` between the relative Weil groups of a tower `K ⊆ L ⊆ M`.
 
@@ -40,11 +41,12 @@ fundamental classes of a class formation satisfy, and transfer homomorphisms are
 * `GroupExtension.IsTransferHom.conj`, `GroupExtension.IsTransferHom.exists_eq_conj`: uniqueness up
   to conjugation by the kernel.
 * `GroupExtension.IsTransferHom.map_eq_prod_smul`: on the kernel it is the norm.
-* `GroupExtension.IsTransferHom.comp`: transitivity.
+* `GroupExtension.IsTransferHom.comp`: transitivity, for `q` surjective.
 
 ## References
 
-* E. Artin, J. Tate, *Class Field Theory*, Chapter XIV, Sections 2-6.
+* E. Artin, J. Tate, *Class Field Theory*, Chapter XIII (group extensions) and Chapter XV (Weil
+  groups).
 * J. Tate, *Number theoretic background*, in *Automorphic Forms, Representations and L-functions*,
   Proc. Sympos. Pure Math. 33, Part 2, Section 1.
 -/
@@ -144,10 +146,10 @@ theorem exists_eq_conj [MulDistribMulAction Q A] (h : S.IsTransferHom T q i φ)
   rw [map_inv, inv_inv, mul_assoc, hconj, ← mul_assoc, ← map_inv, ← map_mul, ← div_eq_inv_mul]
   rw [hφ e, ofSurjective_rightHom, MonoidHom.comp_apply, ha]
 
-/-- **Transitivity.** The composite of two transfer homomorphisms is a transfer homomorphism, over
-the composite of the homomorphisms of quotient groups. -/
-theorem comp [Finite r.ker] [Finite (r.comp q).ker] (h : S.IsTransferHom T q i φ)
-    (h' : T.IsTransferHom U r j ψ) (hq : Function.Surjective q) :
+/-- **Transitivity.** If `q` is surjective, the composite of a transfer homomorphism over `q` and a
+transfer homomorphism over `r` is a transfer homomorphism over `r ∘ q`. -/
+theorem comp [Finite r.ker] [Finite (r.comp q).ker] (h' : T.IsTransferHom U r j ψ)
+    (h : S.IsTransferHom T q i φ) (hq : Function.Surjective q) :
     S.IsTransferHom U (r.comp q) (i.comp j) (ψ.comp φ) := by
   refine ⟨by rw [← MonoidHom.comp_assoc, h'.rightHom_comp, MonoidHom.comp_assoc, h.rightHom_comp,
     MonoidHom.comp_assoc], fun x b hb ↦ ?_⟩
@@ -176,7 +178,9 @@ theorem comp [Finite r.ker] [Finite (r.comp q).ker] (h : S.IsTransferHom T q i �
   have hτ : (T.restrict r.ker).transfer x' = ∏ k, a k :=
     τ.transfer_eq_prod fun k ↦ Subtype.ext <| by
       rw [Subgroup.coe_mul, Subgroup.coe_mul, restrict_inl, ← ha]
-      exact (map_mul φ _ _).symm.trans ((congrArg φ (hz k).symm).trans (map_mul φ _ _))
+      -- Evaluate the section `τ` and the element `x'`.
+      change φ (σ k) * φ x = φ (z k) * φ (σ (k * y))
+      rw [← map_mul, ← map_mul, hz]
   rw [MonoidHom.comp_apply, h'.map_eq_transfer x' b hb, hτ, map_prod,
     transfer_restrict_ker_comp q r σ hσ x y z hz]
   exact Fintype.prod_congr _ _ hia
@@ -242,9 +246,11 @@ private theorem map_cohomologyClass_mapFactorSet
   rw [key]
   refine DFunLike.congr_fun (congrArg ModuleCat.Hom.hom (groupCohomology.map_congr (by simp)
     (LinearMap.ext fun (x : Additive A) ↦ ?_) 2)) _
-  have hx := Rep.resOfMulDistribMulActionHom_hom_apply q (fun _ _ ↦ rfl) x
-  exact (Rep.mapOfMulDistribMulAction_hom_apply q i hi x).trans
-    ((congrArg i'.toRepHom.hom hx).trans (i'.toRepHom_hom_apply x)).symm
+  -- Evaluate the composite of the two coefficient maps at `x`.
+  change (Rep.mapOfMulDistribMulAction q i hi).hom x =
+    i'.toRepHom.hom ((Rep.resOfMulDistribMulActionHom q fun _ _ ↦ rfl).hom x)
+  rw [Rep.mapOfMulDistribMulAction_hom_apply, Rep.resOfMulDistribMulActionHom_hom_apply]
+  exact (i'.toRepHom_hom_apply x).symm
 
 variable {q i}
 
@@ -266,14 +272,14 @@ theorem exists_isTransferHom (hS : S.InducesAction) (hT : T.InducesAction)
     ofMulEquivKer hsurj (MulEquiv.subgroupCongr (MonoidHom.comap_ker q S.rightHom))
   have hS'l : S'.inl = (q.ker.comap S.rightHom).subtype := by
     rw [ofMulEquivKer_inl]
-    rfl
+    exact MonoidHom.ext fun x ↦ MulEquiv.subgroupCongr_apply (MonoidHom.comap_ker q S.rightHom) x
   have hS'r : S'.rightHom = q.comp S.rightHom := ofMulEquivKer_rightHom hsurj _
   -- the transfer has values fixed by `ker q`, so it factors through `A`
   let f : q.ker.comap S.rightHom →* A := (MonoidHom.ofInjective hinj).symm.toMonoidHom.comp
     ((S.restrict q.ker).transfer.codRestrict i.range fun x ↦ hfix _ fun g hg ↦
       (hS.restrict q.ker).smul_transfer ⟨g, hg⟩ x)
-  have hif (x) : i (f x) = (S.restrict q.ker).transfer x :=
-    MonoidHom.apply_ofInjective_symm hinj _
+  have hif (x) : i (f x) = (S.restrict q.ker).transfer x := by
+    simp [f, MonoidHom.apply_ofInjective_symm]
   have hf (e n) : f (S'.conjAct e n) = S'.rightHom e • f n := hinj <| by
     rw [hif, hS'r, MonoidHom.comp_apply, hi, hif, ← hS.transfer_restrict_conjNormal]
     congr 1

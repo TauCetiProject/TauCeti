@@ -137,6 +137,7 @@ theorem ideleClassEquiv_ideleClassExtension {K' L' : Type*} [Field K'] [NumberFi
   rw [ideleClassExtension_mk, ideleClassEquiv_mk, ideleClassEquiv_mk, ideleClassExtension_mk]
   refine congrArg _ (Units.ext ?_)
   rw [Units.coe_map, coe_ideleExtension, coe_ideleExtension, Units.coe_map]
+  -- `RingEquiv.toMonoidHom` is an abbreviation, so its coercion is that of the ring equivalence.
   exact adeleEquiv_adeleExtension K L hef _
 
 variable {K L} in
@@ -157,7 +158,7 @@ private theorem ideleClassExtension_injective_of_isGalois [IsGalois K L] :
   have hfix (σ : L ≃ₐ[K] L) : σ (y : L) = y := by
     have h : σ • y = y := IdeleGroup.unitEmbedding_injective (𝓞 L) L <| by
       rw [← smul_unitEmbedding, hy, smul_ideleExtension]
-    exact congrArg Units.val h
+    simpa [AlgEquiv.smul_units_def] using congrArg Units.val h
   obtain ⟨c, hc⟩ := (IsGalois.mem_range_algebraMap_iff_fixed (F := K) (y : L)).2 hfix
   have hc0 : c ≠ 0 := by
     rintro rfl

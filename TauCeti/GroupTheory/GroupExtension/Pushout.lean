@@ -72,7 +72,7 @@ theorem Section.exists_hom_mapFactorSet (s : S.Section) (hs : s 1 = 1) (f : N 鈫
     rw [MonoidHom.comp_apply, MonoidHom.comp_apply, 伪.mul_inl, hf, s.rightHom_section,
       伪.canonicalSection_apply]
   路 intro q r
-    rw [伪.canonicalSection_mul]; rfl
+    rw [伪.canonicalSection_mul, MonoidHom.comp_apply, s.mapFactorSet_apply]
   路 ext d
     路 simp
     路 simp

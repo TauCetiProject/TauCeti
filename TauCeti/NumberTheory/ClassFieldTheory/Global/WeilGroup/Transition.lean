@@ -39,7 +39,7 @@ All in the namespace `TauCeti.ClassFieldTheory`:
 
 ## References
 
-* E. Artin, J. Tate, *Class Field Theory*, Chapter XIV, Sections 2-6, and Chapter XV.
+* E. Artin, J. Tate, *Class Field Theory*, Chapter XV.
 * J. Tate, *Number theoretic background*, in *Automorphic Forms, Representations and L-functions*,
   Proc. Sympos. Pure Math. 33, Part 2, Section 1.
 -/
@@ -53,25 +53,9 @@ open scoped AdeleGaloisAction
 
 namespace TauCeti.ClassFieldTheory
 
-variable (K L M : Type) [Field K] [Field L] [Field M] [NumberField M] [Algebra K L] [Algebra K M]
-  [Algebra L M] [IsScalarTower K L M] [IsGalois K L]
-
-/-- The group `Gal(M/L)`, as the kernel of the restriction `Gal(M/K) → Gal(L/K)`. -/
-private def galEquivKerRestrictNormalHom :
-    Gal(M/L) ≃* (AlgEquiv.restrictNormalHom L : Gal(M/K) →* Gal(L/K)).ker :=
-  (algEquivEquivEmbeddingSubgroup K L M).trans <| MulEquiv.subgroupCongr <|
-    (range_restrictScalarsHom_eq_embeddingSubgroup K L M).symm.trans
-      (AlgEquiv.range_restrictScalarsHom_eq_ker_restrictNormalHom K L M)
-
-private theorem galEquivKerRestrictNormalHom_smul (σ : Gal(M/L)) (c : IdeleClassGroup (𝓞 M) M) :
-    (galEquivKerRestrictNormalHom K L M σ : Gal(M/K)) • c = σ • c := by
-  rw [galEquivKerRestrictNormalHom, MulEquiv.trans_apply, MulEquiv.subgroupCongr_apply,
-    coe_algEquivEquivEmbeddingSubgroup_apply, ideleClass_smul_eq_ideleClassEquiv,
-    ideleClass_smul_eq_ideleClassEquiv]
-  -- Restriction of scalars from `L` to `K` does not change the underlying ring automorphism.
-  rfl
-
-variable [NumberField K] [NumberField L] [IsGalois K M]
+variable (K L M : Type) [Field K] [Field L] [Field M] [NumberField K] [NumberField L]
+  [NumberField M] [Algebra K L] [Algebra K M] [Algebra L M] [IsScalarTower K L M] [IsGalois K L]
+  [IsGalois K M]
 
 private theorem exists_isTransferHom_relativeGlobalWeilExtension :
     ∃ φ : RelativeGlobalWeilGroup K M →* RelativeGlobalWeilGroup K L,
@@ -89,11 +73,14 @@ private theorem exists_isTransferHom_relativeGlobalWeilExtension :
     (funext (ideleClassInfl_apply K L M 2) ▸ ideleClassInfl_two_injective K L M)
     σ (normalizeSection_one _) τ (normalizeSection_one _) ?_
   · refine (mem_range_ideleClassExtension_iff L M).2 fun g ↦ ?_
-    rw [← galEquivKerRestrictNormalHom_smul K]
-    exact hc _ (Subtype.property _)
+    rw [← ideleClass_restrictScalars_smul K]
+    refine hc _ ?_
+    rw [← AlgEquiv.range_restrictScalarsHom_eq_ker_restrictNormalHom]
+    exact ⟨g, rfl⟩
   · rw [cohomologyClass_factorSet_relativeGlobalWeilExtension,
       cohomologyClass_factorSet_relativeGlobalWeilExtension,
-      ← Nat.card_congr (galEquivKerRestrictNormalHom K L M).toEquiv, IsGalois.card_aut_eq_finrank]
+      ← (AlgEquiv.restrictNormalHom L).finrank_eq_natCard_ker_of_restrictNormalHom (L := L) (M := M)
+        (MulEquiv.refl Gal(M/K)) (MonoidHom.id _) Function.injective_id fun _ ↦ rfl]
     exact (ideleClassInfl_apply K L M 2 _).symm.trans
       (ideleClassInfl_ideleClassFundamentalClass K L M)
 
@@ -110,15 +97,20 @@ private theorem map_inl_of_isTransferHom
   have h := (hφ.apply_eq_inl_iff (ideleClassExtension_injective L M)
     (((relativeGlobalWeilExtension K M).restrict _).inl c) (ideleClassNormMap L M c)).2 ?_
   · rwa [restrict_inl] at h
-  -- Both sides are the product of the conjugates of `c` under `Gal(M/L)`.
+  -- Both sides are the product of the conjugates of `c` under `Gal(M/L)`, which is the kernel of
+  -- the restriction `Gal(M/K) → Gal(L/K)`.
+  let e := (AlgEquiv.restrictNormalHom L).kerEquivOfRestrictNormalHom (L := L) (M := M)
+    (MulEquiv.refl Gal(M/K)) (MonoidHom.id _) Function.injective_id fun _ ↦ rfl
+  have he (σ) : (e σ).restrictScalars K = σ :=
+    MonoidHom.restrictScalars_kerEquivOfRestrictNormalHom _ _ _ _ _ σ
   rw [((inducesAction_relativeGlobalWeilExtension K M).restrict _).transfer_inl,
-    ← Fintype.prod_equiv (galEquivKerRestrictNormalHom K L M).toEquiv (fun σ ↦ σ • c) _
-      fun σ ↦ (galEquivKerRestrictNormalHom_smul K L M σ c).symm]
+    Fintype.prod_equiv e.toEquiv _ (fun σ ↦ σ • c) fun σ ↦ by
+      rw [MulEquiv.toEquiv_eq_coe, MulEquiv.coe_toEquiv, ← ideleClass_restrictScalars_smul K,
+        he, Subgroup.smul_def]]
   induction c using QuotientGroup.induction_on with | H a => ?_
   rw [ideleClassExtension_ideleClassNormMap]
   refine Finset.prod_congr rfl fun σ _ ↦ ?_
-  rw [ideleClass_smul_mk]
-  exact congrArg _ (Units.ext (coe_idele_smul σ a).symm)
+  rw [ideleClass_smul_mk, idele_smul_def]
 
 /-- **The transition map `W_{M/K} → W_{L/K}`** between the relative Weil groups of a tower
 `K ⊆ L ⊆ M` of number fields with `L/K` and `M/K` Galois. It is a choice of a continuous
@@ -188,8 +180,8 @@ theorem exists_relativeGlobalWeilTransition_comp_eq_conj (N : Type) [Field N] [N
       relativeGlobalWeilTransition K L M (relativeGlobalWeilTransition K M N w) =
         (relativeGlobalWeilExtension K L).inl c * relativeGlobalWeilTransition K L N w *
           ((relativeGlobalWeilExtension K L).inl c)⁻¹ := by
-  have h := (isTransferHom_relativeGlobalWeilTransition K M N).comp
-    (isTransferHom_relativeGlobalWeilTransition K L M) (AlgEquiv.restrictNormalHom_surjective N)
+  have h := (isTransferHom_relativeGlobalWeilTransition K L M).comp
+    (isTransferHom_relativeGlobalWeilTransition K M N) (AlgEquiv.restrictNormalHom_surjective N)
   simp only [← IsScalarTower.AlgEquiv.restrictNormalHom_comp, ideleClassExtension_comp] at h
   exact exists_eq_conj_relativeGlobalWeilTransition h
 
