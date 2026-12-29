@@ -358,20 +358,9 @@ theorem surjective_smul_of_le_nonvanishingLocus {U : X.Opens} {s : Γ(M, U)}
     have hs := (mem_nonvanishingLocus_iff_of_mem x.property).mp (h x.property)
     obtain ⟨a, ha⟩ := (Submodule.span_singleton_eq_top_iff _ _).mp hs
         (M.presheaf.germ U x x.property m)
-    obtain ⟨W, hxW, r, rfl⟩ := X.presheaf.exists_germ_eq a
-    let p : W ⊓ U ⟶ W := homOfLE inf_le_left
-    let q : W ⊓ U ⟶ U := homOfLE inf_le_right
-    have hxWU : (x : X) ∈ W ⊓ U := ⟨hxW, x.property⟩
-    have ha' : M.presheaf.germ (W ⊓ U) x hxWU
-        (X.presheaf.map p.op r • M.presheaf.map q.op s) =
-          M.presheaf.germ (W ⊓ U) x hxWU (M.presheaf.map q.op m) := by
-      rw [germ_smul, TopCat.Presheaf.germ_res_apply, TopCat.Presheaf.germ_res_apply,
-        TopCat.Presheaf.germ_res_apply]
-      exact ha
-    obtain ⟨N, hxN, k, k', hk⟩ := M.presheaf.germ_eq _ hxWU hxWU _ _ ha'
-    rw [Subsingleton.elim k' k] at hk
-    refine ⟨N, hxN, k ≫ q, X.presheaf.map (k ≫ p).op r, ?_⟩
-    simpa only [map_smul, op_comp, Functor.map_comp, ConcreteCategory.comp_apply] using hk
+    obtain ⟨N, hN, _, hxN, r, hr⟩ :=
+      M.exists_smul_map_eq_map_of_smul_germ_eq x.property x.property ha
+    exact ⟨N, hxN, homOfLE hN, r, hr⟩
   choose N hxN k r hr using hloc
   have hcover : U ≤ iSup N := fun x hx ↦ Opens.mem_iSup.mpr ⟨⟨x, hx⟩, hxN ⟨x, hx⟩⟩
   -- The local coefficients agree on overlaps, because `s` is a nonzerodivisor there.
