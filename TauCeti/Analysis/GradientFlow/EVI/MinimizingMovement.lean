@@ -250,7 +250,7 @@ theorem exists_isEVISolution {x₀ x₁ : X} {τ₀ : ℝ≥0} (hφ : LowerSemic
     obtain ⟨y, -, ψ, hψ, hy⟩ := (hcpt c (Metric.isBounded_iff_ediam_ne_top.2 hv)).tendsto_subseq
       fun n ↦ subset_closure ⟨mem_range_self n, hc n⟩
     exact ⟨y, ψ, hψ, hy⟩
-  obtain ⟨u, hu, hu0, -⟩ := exists_isGeneralizedMinimizingMovement_nhds hφ hseq hτ₀ h₀
+  obtain ⟨u, hu, hu0, -⟩ := hφ.exists_isGeneralizedMinimizingMovement_nhds hseq hτ₀ h₀
     (edist_ne_top _ _) hx₀
   exact ⟨u, hu.isEVISolution hφ hconv fun z ↦
     apply_ne_bot_of_moreauYosida_ne_bot (edist_ne_top x₁ z) h₀, hu0⟩

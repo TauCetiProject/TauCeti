@@ -86,7 +86,8 @@ definition here allows approximating initial data, but not nonuniform partitions
   at its initial point.
 * `TauCeti.exists_isGeneralizedMinimizingMovement`: existence of generalized minimizing
   movements, with `1/2`-Hölder continuity on bounded time intervals.
-* `TauCeti.exists_isGeneralizedMinimizingMovement_nhds`: the same for the convergence of the metric,
+* `LowerSemicontinuous.exists_isGeneralizedMinimizingMovement_nhds`:
+  the same for the convergence of the metric,
   on a pseudo-extended metric space.
 * `TauCeti.exists_eventually_forall_le_apply_and_edist_le_of_forall_mem_moreauYosidaResolvent`:
   a priori bounds on energies and distances, uniform along minimizing movement sequences whose
@@ -720,7 +721,8 @@ distance from `x₁` starts a generalized minimizing movement `u`, with `u 0 = x
 `TauCeti.exists_isGeneralizedMinimizingMovement` allows other convergences, but asks points at
 distance `0` to be equal. Here it is applied on the separation quotient, and the minimizing movement
 sequences obtained there are lifted to `X`. -/
-theorem exists_isGeneralizedMinimizingMovement_nhds (hφ : LowerSemicontinuous φ)
+theorem _root_.LowerSemicontinuous.exists_isGeneralizedMinimizingMovement_nhds
+    (hφ : LowerSemicontinuous φ)
     (hcpt : ∀ (c : ℝ) ⦃v : ℕ → X⦄, Metric.ediam (range v) ≠ ⊤ → (∀ n, φ (v n) ≤ c) →
       ∃ y, ∃ θ : ℕ → ℕ, StrictMono θ ∧ Tendsto (v ∘ θ) atTop (𝓝 y))
     {τ₀ : ℝ≥0} (hτ₀ : 0 < τ₀) {x₁ : X} (h₀ : moreauYosida φ τ₀ x₁ ≠ ⊥) {x₀ : X}
@@ -736,10 +738,7 @@ theorem exists_isGeneralizedMinimizingMovement_nhds (hφ : LowerSemicontinuous �
   have hψmk x : ψ (mk x) = φ x := SeparationQuotient.lift_mk _ x
   have hψs q : φ (s q) = ψ q := by rw [← hψmk, hs]
   have hmk : Isometry mk := SeparationQuotient.edist_mk
-  have hss : Isometry s := fun q r ↦ by rw [← hmk.edist_eq, hs, hs]
-  have htend {ι : Type} {F : Filter ι} {v : ι → X} {y : X}
-      (h : Tendsto (mk ∘ v) F (𝓝 (mk y))) : Tendsto v F (𝓝 y) :=
-    SeparationQuotient.isInducing_mk.tendsto_nhds_iff.2 h
+  have hss : Isometry s := hmk.right_inv hs
   -- A generalized minimizing movement on the quotient, from the class of `x₀`.
   obtain ⟨u, hu, hu0, hC⟩ := exists_isGeneralizedMinimizingMovement (φ := ψ) (x₀ := mk x₀)
     (x₁ := mk x₁) (fun _ ↦ pure_le_nhds _) (fun _ _ _ _ hv hw ↦ (hv.edist hw).liminf_eq.ge)
@@ -761,8 +760,9 @@ theorem exists_isGeneralizedMinimizingMovement_nhds (hφ : LowerSemicontinuous �
     · simp only [w, Function.update_self, hu0]
     · simp only [w, Function.update_of_ne ht, Function.comp_apply, hs]
   refine ⟨w, isGeneralizedMinimizingMovement_iff.2 ⟨τ, fun k ↦ s ∘ U k, hτ, hτ0, fun k n ↦ ?_,
-    htend (by simpa only [Function.comp_def, hs] using hU0),
-    ⟨S, fun k ↦ (hψs _).trans_le (hS k)⟩, fun t ht ↦ htend ?_⟩, Function.update_self .., fun T ↦ ?_⟩
+    hmk.tendsto_nhds_iff.2 (by simpa only [Function.comp_def, hs] using hU0),
+    ⟨S, fun k ↦ (hψs _).trans_le (hS k)⟩, fun t ht ↦ hmk.tendsto_nhds_iff.2 ?_⟩,
+    Function.update_self .., fun T ↦ ?_⟩
   · obtain ⟨h1, h2⟩ := mem_moreauYosidaResolvent_iff.1 (hU k n)
     refine mem_moreauYosidaResolvent_iff.2 ⟨(hss _ _).trans_ne h1, fun z hz ↦ ?_⟩
     have hz' : edist (s (U k n)) z = edist (U k n) (mk z) := by rw [← hmk.edist_eq, hs]
