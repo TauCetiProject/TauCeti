@@ -41,6 +41,8 @@ the critical point and the survival probability of that cluster are computed.
   for every offspring law, including those of infinite mean.
 * `TauCeti.Probability.pgf_thinLaw`: for a finite measure `ν`, on `[-1, 1]` the generating
   function of the thinned law is `s ↦ f(1 - p + p s)`, where `f` is the generating function of `ν`.
+* `TauCeti.Probability.thinLaw_real_singleton_zero`: for a finite measure `ν`, the thinned law has
+  mass `f(1 - p)` at `0`.
 * `TauCeti.Probability.iteratedDeriv_pgf_thinLaw`: its `n`-th derivative on `(-1, 1)` is
   `s ↦ pⁿ f⁽ⁿ⁾(1 - p + p s)`.
 * `TauCeti.Probability.thinLaw_real_singleton`, `TauCeti.Probability.thinLaw_real_Iio`: the mass at
@@ -152,6 +154,13 @@ theorem pgf_thinLaw [IsFiniteMeasure ν] {s : ℝ} (hs : |s| ≤ 1) :
   rw [Measure.integral_bind (measurable_of_countable _).aemeasurable hint]
   refine integral_congr_ae (Filter.Eventually.of_forall fun k ↦ ?_)
   simpa [pgf_def] using pgf_binomial k p s
+
+/-- For a finite measure `ν`, the mass at `0` of the thinned law is `f(1 - p)`, where `f` is the
+generating function of `ν`: no individual is kept. -/
+@[simp]
+theorem thinLaw_real_singleton_zero [IsFiniteMeasure ν] :
+    (thinLaw p ν).real {0} = pgf id ν (1 - p) := by
+  rw [← pgf_zero, pgf_thinLaw _ _ (by simp), mul_zero, add_zero]
 
 /-- For a finite measure `ν` with generating function `f`, the `n`-th derivative on `(-1, 1)` of the
 generating function of the thinned law is `s ↦ pⁿ f⁽ⁿ⁾(1 - p + p s)`. -/
