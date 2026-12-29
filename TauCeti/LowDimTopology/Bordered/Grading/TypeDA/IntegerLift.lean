@@ -66,8 +66,9 @@ gradings (`TauCeti.LowDimTopology.Bordered.Grading.TypeA.IntegerLift`,
 In `M ⊠ P` the tensor product is taken over the ground ring `R` on the generators of `P`, as in
 `TauCeti.LowDimTopology.Bordered.TypeDA.Basic`, so its elements are all the row vectors `Y → M`.
 The box tensor product `M ⊠_I P` over the ring of idempotents of `B`
-(`TauCeti.TypeDAStructure.typeABoxTensorModule`) is constructed without a grading; its grading and
-its `ℤ`-cochain specialization are not formalised.
+(`TauCeti.TypeDAStructure.typeABoxTensorModule`) is constructed, for a strictly unital `M` and
+idempotents that are cycles, without a grading; its grading and its `ℤ`-cochain specialization are
+not formalised.
 
 ## Main definitions
 
