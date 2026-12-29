@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.DividedPowers.Padic.IdealEnvelope.Augmentation
-public import TauCeti.RingTheory.Localization.Away.Basic
+public import TauCeti.RingTheory.Localization.Away.NatCast.Algebra
 
 /-!
 # Principal presentations after inverting `p`
@@ -51,32 +51,9 @@ local notation "Phat" => periodPDEnvelopeCompletion p A ξ
 completed envelope of `I` as the completed divided-power envelope of `ξ`.
 
 Roadmap section: PadicPeriodRings §5.1. -/
-def localizationAwayPresentation (h : I = span {ξ}) :
+abbrev localizationAwayPresentation (h : I = span {ξ}) :
     Localization.Away (p : Dhat) ≃ₐ[A] Localization.Away (p : Phat) :=
-  IsLocalization.algEquivOfAlgEquiv (M := .powers (p : Dhat)) (T := .powers (p : Phat)) _ _
-    (presentation p h) (by rw [Submonoid.map_powers, map_natCast])
-
-@[simp]
-theorem localizationAwayPresentation_algebraMap (h : I = span {ξ}) (x : Dhat) :
-    localizationAwayPresentation p h (algebraMap Dhat (Localization.Away (p : Dhat)) x) =
-      algebraMap Phat (Localization.Away (p : Phat)) (presentation p h x) := by
-  rw [localizationAwayPresentation, IsLocalization.algEquivOfAlgEquiv_eq]
-
-@[simp]
-theorem localizationAwayPresentation_symm_algebraMap (h : I = span {ξ}) (x : Phat) :
-    (localizationAwayPresentation p h).symm (algebraMap Phat (Localization.Away (p : Phat)) x) =
-      algebraMap Dhat (Localization.Away (p : Dhat)) ((presentation p h).symm x) := by
-  rw [AlgEquiv.symm_apply_eq, localizationAwayPresentation_algebraMap, AlgEquiv.apply_symm_apply]
-
-/-- The localized presentation is the map induced by the presentation on the localizations at
-`p`. -/
-theorem localizationAwayPresentation_apply (h : I = span {ξ}) (x : Localization.Away (p : Dhat)) :
-    localizationAwayPresentation p h x =
-      Localization.awayNatCastMap p (presentation p h : Dhat →+* Phat) x := by
-  have he : (localizationAwayPresentation p h : _ →+* Localization.Away (p : Phat)) =
-      Localization.awayNatCastMap p (presentation p h : Dhat →+* Phat) :=
-    IsLocalization.ringHom_ext (Submonoid.powers (p : Dhat)) (RingHom.ext fun y ↦ by simp)
-  exact RingHom.congr_fun he x
+  Localization.awayNatCastEquivₐ p (presentation p h)
 
 /-- For generators `ξ` of `I` and `η` of `J`, the localized presentations carry the localization of
 the map induced by a map of pairs `(A, I) → (B, J)` to that of the map of principal envelopes. The
@@ -89,7 +66,7 @@ theorem localizationAwayPresentation_map (f : A →+* B) (hf : I ≤ J.comap f)
           (f.mapPeriodPDEnvelope (p := p) (ξ := ξ) (η := η) (mem_span_singleton.mp
             (hJ ▸ (hf (I.span_singleton_le_iff_mem.mp hI.ge) : f ξ ∈ J)))))
         (localizationAwayPresentation p hI x) := by
-  simp only [localizationAwayPresentation_apply]
+  simp only [Localization.coe_awayNatCastEquivₐ]
   exact Localization.awayNatCastMap_apply_eq_of_comp_eq p
     (RingHom.ext (presentation_map p f hf hI hJ)) x
 
@@ -104,7 +81,7 @@ theorem localizationAwayPresentation_wittFrobenius {S : Type*} [CommRing S]
           (_root_.WittVector.isFrobeniusLift_frobenius p S)) x) =
       Localization.awayNatCastMap p (periodPDEnvelopeCompletion.wittFrobenius p S ξ)
         (localizationAwayPresentation p hL x) := by
-  simp only [localizationAwayPresentation_apply]
+  simp only [Localization.coe_awayNatCastEquivₐ]
   exact Localization.awayNatCastMap_apply_eq_of_comp_eq p (presentation_wittFrobenius p hL) x
 
 /-- The localized presentation by a generator is compatible with the localizations of the
@@ -116,7 +93,7 @@ theorem localizationAwayPresentation_augment {T : Type*} [CommRing T]
         (RingHom.mem_ker.mp (hf (I.span_singleton_le_iff_mem.mp h.ge))) hp)
         (localizationAwayPresentation p h x) =
       Localization.awayNatCastMap p (augment p f hf hp) x := by
-  rw [localizationAwayPresentation_apply, ← RingHom.comp_apply, ← Localization.awayNatCastMap_comp]
+  rw [Localization.coe_awayNatCastEquivₐ, ← RingHom.comp_apply, ← Localization.awayNatCastMap_comp]
   congr 2
   exact RingHom.ext (augment_presentation p f hf hp h)
 

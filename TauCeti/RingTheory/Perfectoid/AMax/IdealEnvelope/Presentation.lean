@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RingTheory.Localization.Away.NatCast.Algebra
 public import TauCeti.RingTheory.Perfectoid.AMax.IdealEnvelope.Functoriality
 public import TauCeti.RingTheory.Perfectoid.AMax.IdealEnvelope.Principal
 public import TauCeti.RingTheory.Regular.Pair
@@ -154,39 +155,10 @@ theorem equivOfPresentation_symm_divP (x : I) :
 /-- The isomorphism obtained from `equivOfPresentation e` by inverting `p`.
 
 Roadmap section: PadicPeriodRings §5.2. -/
-def localizationAwayEquivOfPresentation :
+abbrev localizationAwayEquivOfPresentation :
     Localization.Away (p : AdicCompletion (span {(p : P)}) P) ≃ₐ[A]
       Localization.Away (p : Completion p I) :=
-  IsLocalization.algEquivOfAlgEquiv (M := .powers (p : AdicCompletion (span {(p : P)}) P))
-    (T := .powers (p : Completion p I)) _ _ (equivOfPresentation e)
-    (by rw [Submonoid.map_powers, map_natCast])
-
-@[simp]
-theorem localizationAwayEquivOfPresentation_algebraMap (x : AdicCompletion (span {(p : P)}) P) :
-    localizationAwayEquivOfPresentation e (algebraMap _ _ x) =
-      algebraMap (Completion p I) (Localization.Away (p : Completion p I))
-        (equivOfPresentation e x) := by
-  rw [localizationAwayEquivOfPresentation, IsLocalization.algEquivOfAlgEquiv_eq]
-
-@[simp]
-theorem localizationAwayEquivOfPresentation_symm_algebraMap (x : Completion p I) :
-    (localizationAwayEquivOfPresentation e).symm (algebraMap _ _ x) =
-      algebraMap _ (Localization.Away (p : AdicCompletion (span {(p : P)}) P))
-        ((equivOfPresentation e).symm x) := by
-  rw [AlgEquiv.symm_apply_eq, localizationAwayEquivOfPresentation_algebraMap,
-    AlgEquiv.apply_symm_apply]
-
-/-- The localized presentation is the localization of the completed one. -/
-theorem localizationAwayEquivOfPresentation_apply
-    (x : Localization.Away (p : AdicCompletion (span {(p : P)}) P)) :
-    localizationAwayEquivOfPresentation e x =
-      Localization.awayNatCastMap p (equivOfPresentation e : _ →+* Completion p I) x := by
-  refine RingHom.congr_fun (f := (localizationAwayEquivOfPresentation e :
-      Localization.Away (p : AdicCompletion (span {(p : P)}) P) →+*
-        Localization.Away (p : Completion p I)))
-    (IsLocalization.ringHom_ext (Submonoid.powers (p : AdicCompletion (span {(p : P)}) P))
-      (RingHom.ext fun y ↦ ?_)) x
-  simp
+  Localization.awayNatCastEquivₐ p (equivOfPresentation e)
 
 /-- **Localized presentations are compatible with functoriality.** Let `e` and `e'` be presentations
 of `A[I/p]` and `B[J/p]`. If a ring homomorphism `ψ` between the completions extends `f : A →+* B`,
@@ -199,7 +171,7 @@ theorem localizationAwayEquivOfPresentation_awayNatCastMap {Q : Type*} [CommRing
     (x : Localization.Away (p : AdicCompletion (span {(p : P)}) P)) :
     localizationAwayEquivOfPresentation e' (Localization.awayNatCastMap p ψ x) =
       Localization.awayNatCastMap p (map p f hf) (localizationAwayEquivOfPresentation e x) := by
-  simp only [localizationAwayEquivOfPresentation_apply]
+  simp only [Localization.coe_awayNatCastEquivₐ]
   exact Localization.awayNatCastMap_apply_eq_of_comp_eq p (RingHom.ext
     (algEquiv_apply_eq_map (equivOfPresentation e) (equivOfPresentation e') f hf hψ)) x
 

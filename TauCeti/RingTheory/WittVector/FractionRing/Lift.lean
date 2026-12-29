@@ -66,7 +66,7 @@ theorem liftAway_algebraMap (f : W k →+* A) (x : W k) :
 /-- `liftAway p f` is the only ring homomorphism extending `f`. -/
 theorem eq_liftAway {f : W k →+* A} {g : K(p, k) →+* Localization.Away (p : A)}
     (hg : ∀ x, g (algebraMap (W k) K(p, k) x) = algebraMap A _ (f x)) : g = liftAway p f :=
-  IsLocalization.ringHom_ext (Submonoid.powers (p : W k)) (RingHom.ext fun x ↦ by simp [hg])
+  (IsLocalization.map_unique _ g hg).symm
 
 /-- If `f : W(k) →+* A` sends the constants from `ℤ_[p]` to the scalars from `ℤ_[p]`, then
 `liftAway p f` sends the constants from `ℚ_[p]` to the scalars from `ℚ_[p]`. -/
@@ -83,9 +83,9 @@ theorem liftAway_padicMap [Algebra ℤ_[p] A] [Algebra ℚ_[p] (Localization.Awa
 /-- Extending `f` and then applying the localization of `h` is extending `h ∘ f`. -/
 @[simp]
 theorem awayNatCastMap_liftAway (h : A →+* B) (f : W k →+* A) (x : K(p, k)) :
-    Localization.awayNatCastMap p h (liftAway p f x) = liftAway p (h.comp f) x :=
-  RingHom.congr_fun (f := (Localization.awayNatCastMap p h).comp (liftAway p f))
-    (eq_liftAway p fun x ↦ by simp) x
+    Localization.awayNatCastMap p h (liftAway p f x) = liftAway p (h.comp f) x := by
+  rw [Localization.awayNatCastMap_def p h (Submonoid.powers_le.mpr (by simp))]
+  exact IsLocalization.map_map _ _ x
 
 /-- If `h : A →+* A` restricts to the Frobenius of `W(k)` along `f`, then its localization restricts
 to the Frobenius of `K(p, k)` along `liftAway p f`. -/

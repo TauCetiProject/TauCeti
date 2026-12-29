@@ -66,8 +66,7 @@ theorem toRingHom_mul (g h : M) :
 /-- A ring endomorphism `f` of `S` which commutes with the action of a monoid `M` gives an action of
 `Multiplicative ℕ × M`, in which `(n, g)` acts by `f ^ n ∘ g`.
 
-The construction is modelled on `WittVector.frobeniusPowSMulHom` in
-`TauCeti/RingTheory/WittVector/Action.lean`, where `f` is the Witt vector Frobenius. -/
+For the Witt vector Frobenius `f` this is `WittVector.frobeniusPowSMulHom`. -/
 def powProdHom (f : S →+* S) (hf : ∀ (g : M) (x : S), f (g • x) = g • f x) :
     Multiplicative ℕ × M →* S →+* S :=
   MonoidHom.noncommCoprod (powersHom (S →+* S) f)

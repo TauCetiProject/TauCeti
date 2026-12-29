@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Perfectoid.AMax.IdealEnvelope
+import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 import TauCeti.Algebra.Regular.SMul
 import TauCeti.RingTheory.AdicCompletion.Localization.Subalgebra
 import TauCeti.RingTheory.AdicCompletion.Regular.Basic
@@ -87,10 +88,9 @@ theorem natCast_mul_divP (x : I) :
   exact Subtype.ext (Localization.algebraMap_mul_divBy (x : A) (p : A))
 
 /-- `A[I/p]` is generated as an `A`-algebra by the fractions `x / p` with `x ∈ I`. -/
-theorem adjoin_range_divP : Algebra.adjoin A (Set.range (divP p I)) = ⊤ := by
-  apply Subalgebra.map_injective (f := (periodMaxEnvelopeOfIdeal p I).val) Subtype.val_injective
-  rw [AlgHom.map_adjoin, ← Set.range_comp, Algebra.map_top, Subalgebra.range_val]
-  exact ((affineBlowup_def I (p : A) _).trans (congrArg _ (Set.image_eq_range _ _))).symm
+theorem adjoin_range_divP : Algebra.adjoin A (Set.range (divP p I)) = ⊤ :=
+  Algebra.adjoin_range_eq_top_of_adjoin_range_coe_eq _
+    ((affineBlowup_def I (p : A) _).trans (congrArg _ (Set.image_eq_range _ _))).symm
 
 namespace Completion
 

@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.DividedPowers.Padic.IdealEnvelope
 public import TauCeti.RingTheory.DividedPowers.Padic.PrincipalEnvelope.CompletedDividedPowers
 public import TauCeti.RingTheory.DividedPowers.Padic.PrincipalEnvelope.Universal
+import TauCeti.Algebra.Regular.SMul
 import TauCeti.RingTheory.AdicCompletion.AlgHom
 import TauCeti.RingTheory.AdicCompletion.Localization.Subalgebra
 import TauCeti.RingTheory.AdicCompletion.Regular.Basic
@@ -70,8 +71,7 @@ theorem isSMulRegular_natCast : IsSMulRegular Dhat (p : Dhat) :=
 theorem algebraMap_localizationAway_injective :
     Function.Injective (algebraMap Dhat (Localization.Away (p : Dhat))) :=
   IsLocalization.injective _ (Submonoid.powers_le.mpr
-    (isRegular_iff_mem_nonZeroDivisors.mp
-      (isLeftRegular_iff_isRegular.mp (isLeftRegular_iff.mpr (isSMulRegular_natCast p I)))))
+    ((isSMulRegular_iff_mem_nonZeroDivisors _).mp (isSMulRegular_natCast p I)))
 
 variable {I} in
 /-- A ring homomorphism from the completed ideal envelope to a `p`-adically separated ring without

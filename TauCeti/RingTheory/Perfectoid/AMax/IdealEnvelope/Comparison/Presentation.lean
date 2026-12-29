@@ -143,8 +143,7 @@ theorem localizationAwayEquivOfPresentation_eq_completionToMax
         (completionToMax p I : _ →+* Completion p I) := RingHom.ext fun y ↦ by
     simpa using algEquiv_apply_eq_completionToMax p (presentation p hξ).symm
       (equivOfPresentation e) hg (presentation p hξ y)
-  rw [localizationAwayEquivOfPresentation_apply,
-    periodPDEnvelopeOfIdeal.Completion.localizationAwayPresentation_apply, ← RingHom.comp_apply,
+  rw [Localization.coe_awayNatCastEquivₐ, Localization.coe_awayNatCastEquivₐ, ← RingHom.comp_apply,
     ← RingHom.comp_apply, ← Localization.awayNatCastMap_comp, ← Localization.awayNatCastMap_comp,
     he]
 
@@ -166,8 +165,7 @@ theorem localizationAwayPresentation_frobeniusLiftToPD (φ : A →+* A)
     RingHom.ext fun z ↦ by
       simp [← algEquiv_apply_eq_frobeniusLiftToPD p (presentation p hξ).symm
         (equivOfPresentation e) φ hφ hg]
-  rw [localizationAwayEquivOfPresentation_apply,
-    periodPDEnvelopeOfIdeal.Completion.localizationAwayPresentation_apply, ← RingHom.comp_apply,
+  rw [Localization.coe_awayNatCastEquivₐ, Localization.coe_awayNatCastEquivₐ, ← RingHom.comp_apply,
     ← RingHom.comp_apply, ← Localization.awayNatCastMap_comp, ← Localization.awayNatCastMap_comp,
     he]
 

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.DividedPowers.Padic.FontaineThetaReduction
+import TauCeti.Algebra.Ring.Frobenius.Lift
 import TauCeti.RingTheory.WittVector.Frobenius.Basic
 
 /-!
@@ -54,13 +55,10 @@ private theorem natCast_quotient_factorialDvdPowIdeal_eq_zero
 private theorem mk_comp_frobenius_pow (f : WittVector p (PreTilt A p) →+* D) (k : ℕ)
     (x : WittVector p (PreTilt A p)) :
     Ideal.Quotient.mk (factorialDvdPowIdeal D) (f.comp (WittVector.frobenius ^ k) x) =
-      Ideal.Quotient.mk (factorialDvdPowIdeal D) (f x) ^ p ^ k := by
-  induction k with
-  | zero => simp
-  | succ k ih =>
-    rw [pow_succ', pow_succ, pow_mul, ← ih]
-    exact (WittVector.isFrobeniusLift_frobenius p _).map_apply_eq_pow
-      (natCast_quotient_factorialDvdPowIdeal_eq_zero f) ((Ideal.Quotient.mk _).comp f) _
+      Ideal.Quotient.mk (factorialDvdPowIdeal D) (f x) ^ p ^ k :=
+  ((Ideal.Quotient.mk (factorialDvdPowIdeal D)).comp f).map_pow_endomorphism_apply
+    ((WittVector.isFrobeniusLift_frobenius p _).map_apply_eq_pow
+      (natCast_quotient_factorialDvdPowIdeal_eq_zero f) _) k x
 
 variable [IsAdicComplete (Ideal.span {(p : A)}) A] {f : WittVector p (PreTilt A p) →+* D}
   (hf : RingHom.ker (fontaineTheta A p) ≤ (factorialDvdPowIdeal D).comap f)

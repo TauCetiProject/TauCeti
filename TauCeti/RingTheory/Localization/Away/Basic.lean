@@ -852,6 +852,12 @@ noncomputable def awayNatCastMap {R S : Type*} [CommSemiring R] [CommSemiring S]
   IsLocalization.map (M := Submonoid.powers (n : R)) (T := Submonoid.powers (n : S))
     (Localization.Away (n : S)) f (Submonoid.powers_le.mpr (by simp))
 
+/-- `awayNatCastMap n f` is the map between the localizations at the powers of `n` induced by
+`f`. -/
+theorem awayNatCastMap_def {R S : Type*} [CommSemiring R] [CommSemiring S] (n : ℕ) (f : R →+* S)
+    (h : Submonoid.powers (n : R) ≤ (Submonoid.powers (n : S)).comap f) :
+    awayNatCastMap n f = IsLocalization.map (Localization.Away (n : S)) f h := (rfl)
+
 @[simp]
 theorem awayNatCastMap_algebraMap {R S : Type*} [CommSemiring R] [CommSemiring S]
     (n : ℕ) (f : R →+* S) (x : R) :

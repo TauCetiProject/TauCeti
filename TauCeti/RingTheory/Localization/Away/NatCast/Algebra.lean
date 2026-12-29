@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Module.LocalizedModule.IsLocalization
+import Mathlib.RingTheory.Localization.Algebra
 public import TauCeti.RingTheory.Localization.Away.Basic
 
 /-!
@@ -22,12 +23,12 @@ scalars from `R` respects the scalars from `K`. The case used for `p`-adic perio
 * `Localization.awayNatCastAlgebra`: the `K`-algebra structure on `A[1/n]`.
 * `Localization.awayNatCastMapₐ`: the `K`-algebra map `A[1/n] → B[1/n]` induced by an `R`-algebra
   map `A → B`.
+* `Localization.awayNatCastEquivₐ`: the isomorphism `A[1/n] ≃ B[1/n]` induced by an isomorphism
+  `A ≃ B` of `R`-algebras.
 
 ## Main results
 
 * `Localization.isScalarTower_awayNatCastAlgebra`: it extends the `R`-algebra structure.
-* `Localization.awayNatCastMap_algebraMap_of_isLocalization`: the maps `A[1/n] → B[1/n]` induced
-  by maps respecting the scalars from `R` respect the scalars from `K`.
 * `Localization.isLocalizedModule_toAlgHom_awayNatCast`: `A → A[1/n]` is the localization of `A` at
   the powers of `n`, as a map of `R`-modules.
 
@@ -48,13 +49,16 @@ section Algebra
 
 variable (A : Type*) [CommSemiring A] [Algebra R A]
 
+/-- For an `R`-algebra `A`, the ring `A[1/n]` is the localization of `A` at the image of the powers
+of `n` in `R`. -/
+local instance : IsLocalization (Algebra.algebraMapSubmonoid A (Submonoid.powers (n : R)))
+    (Localization.Away (n : A)) :=
+  isLocalization_algebraMapSubmonoid_powers_natCast n (algebraMap R A)
+
 /-- If `K = R[1/n]` and `A` is an `R`-algebra, then `A[1/n]` is a `K`-algebra. For example, `A[1/p]`
 is a `ℚ_[p]`-algebra for a `ℤ_[p]`-algebra `A`. This is not an instance: `A[1/n]` may already have
 a `K`-algebra structure, for instance when `A` is itself a `K`-algebra. -/
 noncomputable abbrev awayNatCastAlgebra : Algebra K (Localization.Away (n : A)) :=
-  haveI : IsLocalization (Algebra.algebraMapSubmonoid A (Submonoid.powers (n : R)))
-      (Localization.Away (n : A)) :=
-    isLocalization_algebraMapSubmonoid_powers_natCast n (algebraMap R A)
   localizationAlgebra (Submonoid.powers (n : R)) A
 
 /-- For `K = R[1/n]`, the `K`-algebra structure `Localization.awayNatCastAlgebra` on `A[1/n]`
@@ -62,51 +66,60 @@ extends the `R`-algebra structure. -/
 theorem isScalarTower_awayNatCastAlgebra :
     letI := awayNatCastAlgebra R K n A
     IsScalarTower R K (Localization.Away (n : A)) :=
-  haveI : IsLocalization (Algebra.algebraMapSubmonoid A (Submonoid.powers (n : R)))
-      (Localization.Away (n : A)) :=
-    isLocalization_algebraMapSubmonoid_powers_natCast n (algebraMap R A)
   isScalarTower_localizationAlgebra (Submonoid.powers (n : R)) A
 
 /-- For an `R`-algebra `A`, the map `A → A[1/n]` is the localization of the `R`-module `A` at the
 powers of the natural number `n` in `R`. -/
 theorem isLocalizedModule_toAlgHom_awayNatCast :
     IsLocalizedModule (Submonoid.powers (n : R))
-      (IsScalarTower.toAlgHom R A (Localization.Away (n : A))).toLinearMap := by
-  refine isLocalizedModule_iff_isLocalization.mpr ?_
-  rw [Algebra.algebraMapSubmonoid, Submonoid.map_powers, map_natCast]
-  infer_instance
+      (IsScalarTower.toAlgHom R A (Localization.Away (n : A))).toLinearMap :=
+  isLocalizedModule_iff_isLocalization.mpr inferInstance
 
 end Algebra
 
-variable {K} {A B : Type*} [CommSemiring A] [CommSemiring B] [Algebra R A] [Algebra R B]
-  [Algebra K (Localization.Away (n : A))] [Algebra K (Localization.Away (n : B))]
+variable {R} {A B : Type*} [CommSemiring A] [CommSemiring B] [Algebra R A] [Algebra R B]
+
+section Map
+
+variable [Algebra K (Localization.Away (n : A))] [Algebra K (Localization.Away (n : B))]
   [IsScalarTower R K (Localization.Away (n : A))] [IsScalarTower R K (Localization.Away (n : B))]
 
-/-- Let `K = R[1/n]`. If `f : A →+* B` respects the scalars from `R`, then
-`awayNatCastMap n f : A[1/n] →+* B[1/n]` respects the scalars from `K`. -/
-theorem awayNatCastMap_algebraMap_of_isLocalization (f : A →+* B)
-    (hf : ∀ r, f (algebraMap R A r) = algebraMap R B r) (c : K) :
-    awayNatCastMap n f (algebraMap K (Localization.Away (n : A)) c) =
-      algebraMap K (Localization.Away (n : B)) c := by
-  refine RingHom.congr_fun (f := (awayNatCastMap n f).comp (algebraMap K _))
-    (IsLocalization.ringHom_ext (Submonoid.powers (n : R)) (RingHom.ext fun r ↦ ?_)) c
-  simp only [RingHom.comp_apply, ← IsScalarTower.algebraMap_apply R K]
-  rw [IsScalarTower.algebraMap_apply R A, awayNatCastMap_algebraMap, hf,
-    ← IsScalarTower.algebraMap_apply]
-
-variable {R}
-
-variable (K) in
 /-- Let `K = R[1/n]`. An `R`-algebra map `f : A → B` induces a `K`-algebra map
 `A[1/n] → B[1/n]`. -/
 noncomputable def awayNatCastMapₐ (f : A →ₐ[R] B) :
-    Localization.Away (n : A) →ₐ[K] Localization.Away (n : B) where
-  __ := awayNatCastMap n (f : A →+* B)
-  commutes' := awayNatCastMap_algebraMap_of_isLocalization R n (f : A →+* B) f.commutes
+    Localization.Away (n : A) →ₐ[K] Localization.Away (n : B) :=
+  IsLocalization.mapₐ (Submonoid.powers (n : R)) K _ _ f
 
 @[simp]
 theorem coe_awayNatCastMapₐ (f : A →ₐ[R] B) :
     ⇑(awayNatCastMapₐ K n f) = awayNatCastMap n (f : A →+* B) :=
-  (rfl)
+  congrArg DFunLike.coe <| IsLocalization.map_unique
+    (Algebra.algebraMapSubmonoid_le_comap (Submonoid.powers (n : R)) f)
+    (awayNatCastMap n (f : A →+* B)) (awayNatCastMap_algebraMap n (f : A →+* B))
+
+end Map
+
+section Equiv
+
+/-- An isomorphism `A ≃ B` of `R`-algebras induces an isomorphism `A[1/n] ≃ B[1/n]` of
+`R`-algebras. -/
+noncomputable def awayNatCastEquivₐ (e : A ≃ₐ[R] B) :
+    Localization.Away (n : A) ≃ₐ[R] Localization.Away (n : B) :=
+  IsLocalization.algEquivOfAlgEquiv (M := .powers (n : A)) (T := .powers (n : B)) _ _ e
+    (by rw [Submonoid.map_powers, map_natCast])
+
+@[simp]
+theorem coe_awayNatCastEquivₐ (e : A ≃ₐ[R] B) :
+    ⇑(awayNatCastEquivₐ n e) = awayNatCastMap n (e : A →+* B) := by
+  rw [awayNatCastMap_def n _ (Submonoid.powers_le.mpr (by simp))]
+  rfl
+
+@[simp]
+theorem coe_awayNatCastEquivₐ_symm (e : A ≃ₐ[R] B) :
+    ⇑(awayNatCastEquivₐ n e).symm = awayNatCastMap n (e.symm : B →+* A) := by
+  rw [awayNatCastMap_def n _ (Submonoid.powers_le.mpr (by simp))]
+  rfl
+
+end Equiv
 
 end Localization
