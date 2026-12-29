@@ -40,6 +40,8 @@ curves; it does not compute the coefficients.
 * `TauCeti.IsAdaptedPseudoGradient.IsCriticalPairing.intCohomologyPoincareDualEquiv_vsub_mem_range`:
   the Poincaré dual of the difference of the two classes is carried by every open neighbourhood of
   these trajectories.
+* `TauCeti.IsAdaptedPseudoGradient.IsCriticalPairing.vectorFieldClass_eq_of_homologyMap_eq_zero`:
+  the two classes agree if these trajectories have a homologically trivial neighbourhood.
 
 ## References
 
@@ -241,6 +243,27 @@ theorem intCohomologyPoincareDualEquiv_vsub_mem_range (oM : HomologicalOrientati
   rw [hyV, hyW]
   exact VectorFieldClass.intCohomologyPoincareDualEquiv_vsub_mem_range s o 𝓘(ℝ, E) hd hd oM hK
     ((NonvanishingHomotopicOn.refl hV.continuousOn fun x _ ↦ hV₀ x).congr (fun _ _ ↦ rfl) hVW) N hKN
+
+/-- **Critical pairings which differ by homologically trivial curves have the same class.** Let `y`
+and `y'` be critical pairings for a Morse function on a closed oriented Riemannian three-manifold
+`M`, and let the open set `N` contain the closures of the trajectories which belong to only one of
+the two. If the inclusion of `N` is zero on `H₁(-; ℤ)`, then `y` and `y'` give the same class of
+nowhere vanishing vector fields. -/
+theorem vectorFieldClass_eq_of_homologyMap_eq_zero (oM : HomologicalOrientation M E 3)
+    (s : VectorBundleOrientation E (TangentSpace 𝓘(ℝ, E) : M → Type) (Fin 3))
+    (h : hX.IsCriticalPairing y) (h' : hX.IsCriticalPairing y') (hf : IsMorse 𝓘(ℝ, E) f)
+    (hd : finrank ℝ E = 3) (N : Opens M)
+    (hyN : ∀ i, (∀ j, y i ∉ hX.flow.orbit (y' j)) → closure (hX.flow.orbit (y i)) ⊆ N)
+    (hyN' : ∀ j, (∀ i, y' j ∉ hX.flow.orbit (y i)) → closure (hX.flow.orbit (y' j)) ⊆ N)
+    (hN₀ : ((singularHomologyFunctor (ModuleCat.{0} ℤ) 1).obj (𝟙_ (ModuleCat.{0} ℤ))).map
+      (TopCat.ofHom ⟨Subtype.val, continuous_subtypeVal⟩ : TopCat.of N ⟶ TopCat.of M) = 0) :
+    h.vectorFieldClass hf hd = h'.vectorFieldClass hf hd := by
+  obtain ⟨V, W, hV, hV₀, hW, hW₀, K, hK, hKN, hVW, hyV, hyW⟩ :=
+    h.exists_vectorFieldClass_eq_mk_eqOn_compl h' hf hd N.isOpen hyN hyN'
+  rw [hyV, hyW]
+  exact VectorFieldClass.mk_eq_mk_of_nonvanishingHomotopicOn_compl s 𝓘(ℝ, E) hd hd oM hK
+    ((NonvanishingHomotopicOn.refl hV.continuousOn fun x _ ↦ hV₀ x).congr (fun _ _ ↦ rfl) hVW) N
+    hKN hN₀
 
 end Difference
 

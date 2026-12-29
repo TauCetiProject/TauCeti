@@ -152,14 +152,9 @@ theorem spinCIsoClass_eq_of_homologyMap_eq_zero (hx : hX.IsHeegaardGenerator c x
     hx.spinCIsoClass s o hz hc hf hd = hx'.spinCIsoClass s o hz' hc hf hd := by
   refine (hx.spinCIsoClass_eq_iff s o hz hx' hz' hc hf hd).2 ?_
   rw [vectorFieldClass_def, vectorFieldClass_def]
-  obtain ⟨V, W, hV, hV₀, hW, hW₀, K, hK, hKN, hVW, hyV, hyW⟩ :=
-    (hx.isCriticalPairing hz hc hd).exists_vectorFieldClass_eq_mk_eqOn_compl
-      (hx'.isCriticalPairing hz' hc hd) hf hd N.isOpen
-      (fun y hy ↦ hN y (.inl ⟨y.property, fun hy' ↦ hy ⟨y, hy'⟩ (hX.flow.mem_orbit_self _)⟩))
-      fun y hy ↦ hN y (.inr ⟨y.property, fun hy' ↦ hy ⟨y, hy'⟩ (hX.flow.mem_orbit_self _)⟩)
-  rw [hyV, hyW]
-  exact VectorFieldClass.mk_eq_mk_of_nonvanishingHomotopicOn_compl s 𝓘(ℝ, E) hd hd oM hK
-    ((NonvanishingHomotopicOn.refl hV.continuousOn fun x _ ↦ hV₀ x).congr (fun _ _ ↦ rfl) hVW) N
-    hKN hN₀
+  exact (hx.isCriticalPairing hz hc hd).vectorFieldClass_eq_of_homologyMap_eq_zero oM s
+    (hx'.isCriticalPairing hz' hc hd) hf hd N
+    (fun y hy ↦ hN y (.inl ⟨y.property, fun hy' ↦ hy ⟨y, hy'⟩ (hX.flow.mem_orbit_self _)⟩))
+    (fun y hy ↦ hN y (.inr ⟨y.property, fun hy' ↦ hy ⟨y, hy'⟩ (hX.flow.mem_orbit_self _)⟩)) hN₀
 
 end TauCeti.IsAdaptedPseudoGradient.IsHeegaardGenerator
