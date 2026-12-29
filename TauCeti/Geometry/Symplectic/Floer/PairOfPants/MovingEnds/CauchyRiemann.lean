@@ -67,14 +67,18 @@ namespace TauCeti.Floer
 variable {ι : Type*} [Fintype ι] {c a : ι → ℂ}
 
 /-- **The gradient in the metric of a sphere with moving input ends, read in an end chart.** At a
-point `ψ_e(ζ)` of the end `e`, beyond the height `0`, the gradient of a differentiable map `w` is at
-most `√ρ` times the derivative of `w ∘ ψ_e` at `ζ`, for the cylindrical weight `ρ`. -/
+point `ψ_e(ζ)` of the end `e`, beyond the height `0`, the gradient of a map `w` is at most `√ρ`
+times the derivative of `w ∘ ψ_e` at `ζ`, for the cylindrical weight `ρ`. -/
 theorem norm_fderiv_le_norm_fderiv_comp_movingEndChart_mul_sqrt_movingEndsWeight
     {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W] (ha : ∀ i, a i ≠ 0) (e : Option ι)
-    {w : ℝ × ℝ → W} {ζ : ℝ × ℝ} (hζ : 0 ≤ ζ.1)
-    (hw : DifferentiableAt ℝ w (movingEndChart c a e ζ)) :
+    {w : ℝ × ℝ → W} {ζ : ℝ × ℝ} (hζ : 0 ≤ ζ.1) :
     ‖fderiv ℝ w (movingEndChart c a e ζ)‖ ≤
       ‖fderiv ℝ (w ∘ movingEndChart c a e) ζ‖ * √(movingEndsWeight c (movingEndChart c a e ζ)) := by
+  -- Where `w` is not differentiable its derivative is `0`.
+  by_cases hw : DifferentiableAt ℝ w (movingEndChart c a e ζ)
+  swap
+  · rw [fderiv_zero_of_not_differentiableAt hw, norm_zero]
+    positivity
   -- The chart is that of a conformal band chart whose conformal factor `r √ρ` is at least `π`.
   obtain ⟨Φ, hΦ, hπ⟩ : ∃ Φ : ConformalBandChart {z : ℝ × ℝ | ∀ i,
       Complex.equivRealProdCLM.symm z ≠ c i}, Φ.chart = movingEndChart c a e ∧
@@ -127,8 +131,7 @@ theorem exists_forall_norm_le_and_norm_fderiv_le_mul_sqrt_movingEndsWeight {W : 
     have hBe : B e ≤ B' := hB' ⟨e, rfl⟩
     refine ⟨h₀.trans hBe,
       (norm_fderiv_le_norm_fderiv_comp_movingEndChart_mul_sqrt_movingEndsWeight ha e
-        ((hT T le_rfl).2.trans hζ.1.le) ((hw.contDiffAt (hρ.isOpen.mem_nhds hz)).differentiableAt
-          one_ne_zero)).trans ?_⟩
+        ((hT T le_rfl).2.trans hζ.1.le)).trans ?_⟩
     gcongr
     exact h₁.trans hBe
   have hmax (h : ‖w z‖ ≤ B' ∧ ‖fderiv ℝ w z‖ ≤ B' * √(movingEndsWeight c z)) :
@@ -193,7 +196,8 @@ private theorem differentiableAt_and_floerOperator_comp_realChart_eq_zero (ω : 
     (Kt' := fun z y ↦ puncturedSpherePerturbation c a H Hout (Complex.equivRealProdCLM.symm z) y
       Complex.I) u hK.1 hK.2] at hF
   exact ⟨hud.comp ζ hψ, ω.floerOperator_comp_eq_zero_of_perturbationPullback (H := H i)
-    hψ hψJ hJeq (hK' 1) (hK' Complex.I) hKs₀ hKtH hud hF⟩
+    hψ hψJ hJeq ((hK' 1).differentiable two_ne_zero _)
+    ((hK' Complex.I).differentiable two_ne_zero _) hKs₀ hKtH hud hF⟩
 
 /-- A solution of the Floer equation on the output end of a sphere with moving input ends, read in
 the positive end chart, solves the equation of the cylindrical end data beyond the height `2`. -/
@@ -223,7 +227,8 @@ private theorem differentiableAt_and_floerOperator_comp_positiveEndChart_inf_eq_
     (Kt' := fun z y ↦ puncturedSpherePerturbation c a H Hout (Complex.equivRealProdCLM.symm z) y
       Complex.I) u hK.1 hK.2] at hF
   exact ⟨hud.comp ζ hψ, ω.floerOperator_comp_eq_zero_of_perturbationPullback
-    (H := fun t y ↦ -Hout (-t) y) hψ hψJ hJeq (hK' 1) (hK' Complex.I) hKs₀ hKtH hud hF⟩
+    (H := fun t y ↦ -Hout (-t) y) hψ hψJ hJeq ((hK' 1).differentiable two_ne_zero _)
+    ((hK' Complex.I).differentiable two_ne_zero _) hKs₀ hKtH hud hF⟩
 
 /-- **The linearized operator on a sphere with moving input ends is a Cauchy–Riemann operator.**
 Let the ends, the Hamiltonians, the data `(J, K_s, K_t)` and the map `u` be as in
@@ -296,7 +301,7 @@ theorem isCauchyRiemannField_floerConformalJetCoeff_of_movingEnds (ω : Symplect
   -- In the chart of an end the structures are `J_e(t)` along `u ∘ ψ_e`, which solves the end
   -- equation.
   have hend (i : ι) := ω.exists_eventually_norm_le_and_norm_fderiv_le_of_floerOperator_eq_zero
-    (H := H i) (R := max R₁ 2) (hHs i) (hJe i) (hx i)
+    (H := H i) (R := max R₁ 2) ((hHs i).of_le one_le_two) (hJe i)
     (fun ζ hζ ↦ have h := max_lt_iff.1 hζ
       ω.differentiableAt_and_floerOperator_comp_realChart_eq_zero (hH i) (hHs i) (ha i) hsep hout
         h.2 (hJeq i ζ h.1) (hK i ζ h.1) hu (hF i ζ h.1)) (hux i) (hδ i)
@@ -304,7 +309,8 @@ theorem isCauchyRiemannField_floerConformalJetCoeff_of_movingEnds (ω : Symplect
       realChart fun z ↦ c i + a i * zero.cylindricalEndLift z)
     fun ζ hζ ↦ by rw [comp_apply, comp_apply, hJeq i ζ (max_lt_iff.1 hζ).1]
   have hendout := ω.exists_eventually_norm_le_and_norm_fderiv_le_of_floerOperator_eq_zero
-    (H := fun t y ↦ -Hout (-t) y) (R := max R₁ 2) hHouts.uncurry_neg_comp_neg hJout hxout
+    (H := fun t y ↦ -Hout (-t) y) (R := max R₁ 2) (hHouts.uncurry_neg_comp_neg.of_le one_le_two)
+    hJout
     (fun ζ hζ ↦ have h := max_lt_iff.1 hζ
       ω.differentiableAt_and_floerOperator_comp_positiveEndChart_inf_eq_zero hHout hHouts hout
         h.2 (hJoutq ζ h.1) (hKout ζ h.1) hu (hFout ζ h.1)) huxout hδout

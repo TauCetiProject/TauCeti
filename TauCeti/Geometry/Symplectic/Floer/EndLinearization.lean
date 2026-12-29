@@ -292,14 +292,14 @@ theorem tendstoUniformlyOn_sliceDefect_of_floerOperator_eq_zero (ω : Symplectic
 
 /-- **The structures along a cylindrical end are bounded in `C¹`.** Let `v` be a map which beyond a
 height `R` is differentiable and solves the Floer equation of `(J_t, 0, H_t)`, for a `C¹` family of
-structures and a jointly `C²` Hamiltonian, with loops converging uniformly on `[0, 1]` and slice
+structures and a jointly `C¹` Hamiltonian, with loops converging uniformly on `[0, 1]` and slice
 defects tending uniformly to zero. If `w(s, t) = J_t(v(s, t))` beyond the height `R`, then far out,
 over the band `t ∈ [0, 1]`, `w` is bounded with bounded derivative. -/
 theorem exists_eventually_norm_le_and_norm_fderiv_le_of_floerOperator_eq_zero
-    (ω : SymplecticForm V) {H : ℝ → V → ℝ} (hH : ContDiff ℝ 2 (Function.uncurry H))
+    (ω : SymplecticForm V) {H : ℝ → V → ℝ} (hH : ContDiff ℝ 1 (Function.uncurry H))
     {J : ℝ → V → AlmostComplexStructure V}
     (hJ : ContDiff ℝ 1 fun p : ℝ × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
-    {v : ℝ × ℝ → V} {x : ℝ → V} (hx : ContinuousOn x (Icc 0 1)) {R : ℝ}
+    {v : ℝ × ℝ → V} {x : ℝ → V} {R : ℝ}
     (hv : ∀ ζ : ℝ × ℝ, R < ζ.1 → DifferentiableAt ℝ v ζ ∧
       ω.floerOperator (fun p y ↦ (J p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
         (fun p ↦ H p.2) v ζ = 0)
@@ -310,7 +310,11 @@ theorem exists_eventually_norm_le_and_norm_fderiv_le_of_floerOperator_eq_zero
     (hw : ∀ ζ : ℝ × ℝ, R < ζ.1 → w ζ = (J ζ.2 (v ζ)).toLinearMap.toContinuousLinearMap) :
     ∃ B, ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1, ‖w (s, t)‖ ≤ B ∧ ‖fderiv ℝ w (s, t)‖ ≤ B := by
   set j : ℝ × V → V →L[ℝ] V := fun p ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap
-  have hX := (ω.contDiff_hamiltonianVectorField_uncurry (n := 1) hH).continuous
+  have hX := (ω.contDiff_hamiltonianVectorField_uncurry (n := 0) (by simpa using hH)).continuous
+  -- The limit loop is continuous, as a uniform limit of the loops of `v`.
+  have hx : ContinuousOn x (Icc 0 1) := hvx.continuousOn ((eventually_gt_atTop R).frequently.mono
+    fun s hs t _ ↦ ((hv (s, t) hs).1.continuousAt.comp
+      (continuous_const.prodMk continuous_id).continuousAt).continuousWithinAt)
   -- Far out, everything that enters the chain rule is bounded.
   obtain ⟨B₀, hB₀⟩ := isCompact_Icc.exists_eventually_forall_norm_le_of_tendstoUniformlyOn hx
     hJ.continuous hvx

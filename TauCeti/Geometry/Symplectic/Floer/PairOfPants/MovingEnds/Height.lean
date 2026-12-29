@@ -390,9 +390,9 @@ theorem areaMeasure_abs_movingEndsHeight_sub_le (c : ι → ℂ) (x : ℝ) :
   have hG4 : Real.exp 4 = G ^ 2 := by rw [hG, ← Real.exp_natCast_mul]; norm_num
   let S (b : ℂ) (Q M : ℝ) : Set (ℝ × ℝ) :=
     {z | ‖Complex.equivRealProdCLM.symm z - b‖ ^ 2 ≤ Q ∧ movingEndsWeight c z ≤ M}
-  have hS (b : ℂ) {Q M : ℝ} (hQ : 0 ≤ Q) (hM : 0 ≤ M) (h : M * Q ≤ 256 * N ^ 2 * Real.exp 4) :
+  have hS (b : ℂ) {Q M : ℝ} (h : M * Q ≤ 256 * N ^ 2 * Real.exp 4) :
       ConformalSobolev.areaMeasure U (movingEndsWeight c) (S b Q M) ≤ A :=
-    ConformalSobolev.areaMeasure_le_of_forall_norm_sub_sq_le hQ hM h fun _ hz ↦ hz
+    ConformalSobolev.areaMeasure_le_of_forall_norm_sub_sq_le h fun _ hz ↦ hz
   calc _ ≤ ConformalSobolev.areaMeasure U (movingEndsWeight c)
         (S 0 (G * Y) (N ^ 2 * G / Y) ∪ ⋃ i, (S (c i) (G * Y) (16 * N ^ 2 * G / Y) ∪
           S (c i) (16 * N * G * (1 + ‖c i‖ ^ 2) ^ 2 / Y)
@@ -401,10 +401,9 @@ theorem areaMeasure_abs_movingEndsHeight_sub_le (c : ι → ℂ) (x : ℝ) :
         simpa only [S, mem_union, mem_iUnion, mem_ofPred, sub_zero] using
           norm_sq_le_or_exists_norm_sub_sq_le_of_abs_movingEndsHeight_sub_le hz.1 hN hG hY hz.2
     _ ≤ A + ∑ _i : ι, (A + A) := by
-        refine (measure_union_le _ _).trans (add_le_add (hS 0 (by positivity) (by positivity) ?_)
+        refine (measure_union_le _ _).trans (add_le_add (hS 0 ?_)
           ((measure_iUnion_fintype_le _ _).trans (Finset.sum_le_sum fun i _ ↦
-            (measure_union_le _ _).trans (add_le_add (hS _ (by positivity) (by positivity) ?_)
-              (hS _ (by positivity) (by positivity) ?_)))))
+            (measure_union_le _ _).trans (add_le_add (hS _ ?_) (hS _ ?_)))))
         · rw [hG4]
           field_simp
           norm_num

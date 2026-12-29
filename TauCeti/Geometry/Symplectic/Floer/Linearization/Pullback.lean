@@ -427,7 +427,8 @@ theorem floerOperator_comp_eq_zero_of_perturbationPullback (ω : SymplecticForm 
     (hψ : DifferentiableAt ℝ ψ ζ)
     (hψJ : IsComplexLinearMap (AlmostComplexStructure.product ℝ)
       (AlmostComplexStructure.product ℝ) (fderiv ℝ ψ ζ : ℝ × ℝ →ₗ[ℝ] ℝ × ℝ))
-    (hJζ : J (ψ ζ) = Je ζ.2) (hKs : ContDiff ℝ 2 (Ks (ψ ζ))) (hKt : ContDiff ℝ 2 (Kt (ψ ζ)))
+    (hJζ : J (ψ ζ) = Je ζ.2) (hKs : DifferentiableAt ℝ (Ks (ψ ζ)) (u (ψ ζ)))
+    (hKt : DifferentiableAt ℝ (Kt (ψ ζ)) (u (ψ ζ)))
     (hKs₀ : perturbationPullback ψ Ks Kt stdComplexLineReal ζ = 0)
     (hKtH : perturbationPullback ψ Ks Kt stdComplexLineImag ζ = H ζ.2)
     (hu : DifferentiableAt ℝ u (ψ ζ))
@@ -435,8 +436,7 @@ theorem floerOperator_comp_eq_zero_of_perturbationPullback (ω : SymplecticForm 
       (ω.perturbedFDeriv Ks Kt u (ψ ζ) : ℝ × ℝ →ₗ[ℝ] V)) :
     ω.floerOperator (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
       (fun p ↦ H p.2) (u ∘ ψ) ζ = 0 := by
-  have h := ω.isComplexLinearMap_perturbedFDeriv_perturbationPullback hψ hu
-    (hKs.differentiable two_ne_zero _) (hKt.differentiable two_ne_zero _) hψJ hF
+  have h := ω.isComplexLinearMap_perturbedFDeriv_perturbationPullback hψ hu hKs hKt hψJ hF
   rw [hJζ, ω.perturbedFDeriv_congr (Ks' := fun _ _ ↦ 0) (Kt' := fun p ↦ H p.2) (u ∘ ψ) hKs₀
     hKtH] at h
   exact (ω.floerOperator_eq_zero_iff (fun p ↦ Je p.2) _ _ _ _).2 h

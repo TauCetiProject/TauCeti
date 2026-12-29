@@ -159,17 +159,26 @@ Lebesgue measure on `U`. -/
 theorem areaMeasure_absolutelyContinuous : areaMeasure U ρ ≪ volume.restrict U :=
   withDensity_absolutelyContinuous _ _
 
-/-- A set on which `|w - b|² ≤ Q` and `ρ ≤ M` has area at most `π M Q` in the metric `ρ |dw|²`. -/
-theorem areaMeasure_le_of_forall_norm_sub_sq_le {S : Set (ℝ × ℝ)} {b : ℂ}
-    {Q M A : ℝ} (hQ : 0 ≤ Q) (hM : 0 ≤ M) (hA : M * Q ≤ A)
+/-- A set on which `|w - b|² ≤ Q` and `ρ ≤ M` has area at most `π A` in the metric `ρ |dw|²`, for
+every `A ≥ M Q`. -/
+theorem areaMeasure_le_of_forall_norm_sub_sq_le {S : Set (ℝ × ℝ)} {b : ℂ} {Q M A : ℝ}
+    (hA : M * Q ≤ A)
     (hS : ∀ z ∈ S, ‖Complex.equivRealProdCLM.symm z - b‖ ^ 2 ≤ Q ∧ ρ z ≤ M) :
     areaMeasure U ρ S ≤ ENNReal.ofReal A * NNReal.pi := by
+  rcases S.eq_empty_or_nonempty with rfl | ⟨z₀, hz₀⟩
+  · simp
+  have hQ : 0 ≤ Q := (sq_nonneg _).trans (hS z₀ hz₀).1
   have hsub : S ⊆ Complex.equivRealProdCLM.symm ⁻¹' Metric.closedBall b √Q := fun z hz ↦ by
     rw [mem_preimage, mem_closedBall_iff_norm]
     exact Real.le_sqrt_of_sq_le (hS z hz).1
   rw [areaMeasure_def, withDensity_apply']
-  calc _ ≤ ∫⁻ _ in S, ENNReal.ofReal M ∂volume.restrict U :=
-        setLIntegral_mono measurable_const fun z hz ↦ ENNReal.ofReal_le_ofReal (hS z hz).2
+  have hρM : ∫⁻ z in S, ENNReal.ofReal (ρ z) ∂volume.restrict U ≤
+      ∫⁻ _ in S, ENNReal.ofReal M ∂volume.restrict U :=
+    setLIntegral_mono measurable_const fun z hz ↦ ENNReal.ofReal_le_ofReal (hS z hz).2
+  -- If `M < 0` the density vanishes on `S`.
+  rcases lt_or_ge M 0 with hM | hM
+  · exact hρM.trans (by simp [ENNReal.ofReal_of_nonpos hM.le])
+  calc _ ≤ ∫⁻ _ in S, ENNReal.ofReal M ∂volume.restrict U := hρM
     _ ≤ ENNReal.ofReal M * volume (Metric.closedBall b √Q) := by
       rw [setLIntegral_const, ← Complex.measurePreserving_equivRealProdCLM_symm.measure_preimage
         measurableSet_closedBall.nullMeasurableSet]
