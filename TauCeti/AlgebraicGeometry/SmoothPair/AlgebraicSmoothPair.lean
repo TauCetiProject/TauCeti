@@ -7,9 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.AffineSpace.RelativeNormalCrossings
 public import TauCeti.AlgebraicGeometry.NormalCrossings.AlgebraicChart
-import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 import TauCeti.AlgebraicGeometry.IdealSheaf.Affine
-import TauCeti.AlgebraicGeometry.IdealSheaf.Reduced
 import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 import TauCeti.AlgebraicGeometry.SmoothPair.AlgebraicChart.RelativeTransversality
 
