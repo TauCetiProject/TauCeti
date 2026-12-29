@@ -68,10 +68,12 @@ theorem wallWordNormal_mul (ρ : Γ →+ Λ) (d : S → Γ) (m : S → Λ →+ �
 
 /-- A word normal annihilates every vector annihilated by all leaf normals. -/
 theorem wallWordNormal_apply_eq_zero (ρ : Γ →+ Λ) (d : S → Γ) (m : S → Λ →+ ℤ)
-    {v : Λ} (hm : ∀ s, m s v = 0) (w : FreeMagma S) : wallWordNormal ρ d m w v = 0 := by
+    {v : Λ} (w : FreeMagma S) (hm : ∀ s ∈ w.leaves, m s v = 0) : wallWordNormal ρ d m w v = 0 := by
   induction w with
-  | ih1 s => exact hm s
-  | ih2 u w hu hw => simp [hu, hw]
+  | ih1 s => simpa using hm
+  | ih2 u w hu hw =>
+    simp only [FreeMagma.leaves_mul, List.mem_append] at hm
+    simp [hu fun s hs => hm s (.inl hs), hw fun s hs => hm s (.inr hs)]
 
 namespace DirectedWallSpaces
 
@@ -81,35 +83,37 @@ variable [CommRing R] [LieRing L] [LieAlgebra R L]
 
 /-- The evaluation of a homogeneous wall word belongs to the wall space with its recursively
 specified degree and normal. -/
-theorem lieTreeEval_mem_wall (ha : ∀ s, a s ∈ H.wall (d s) (m s)) (w : FreeMagma S) :
+theorem lieTreeEval_mem_wall (w : FreeMagma S) (ha : ∀ s ∈ w.leaves, a s ∈ H.wall (d s) (m s)) :
     lieTreeEval a w ∈ H.wall (w.weight d) (wallWordNormal ρ d m w) := by
   induction w with
-  | ih1 s => simpa using ha s
+  | ih1 s => simpa using ha
   | ih2 u v hu hv =>
-    simpa only [lieTreeEval_mul, wallWordNormal_mul, FreeMagma.weight_mul] using H.bracket_mem hu hv
+    simp only [FreeMagma.leaves_mul, List.mem_append] at ha
+    simpa only [lieTreeEval_mul, wallWordNormal_mul, FreeMagma.weight_mul] using
+      H.bracket_mem (hu fun s hs => ha s (.inl hs)) (hv fun s hs => ha s (.inr hs))
 
 /-- A wall Lie word with at least two leaves vanishes if every leaf normal annihilates the
 geometric direction of its total degree. -/
-theorem lieTreeEval_eq_zero_of_normal_direction_eq_zero (ha : ∀ s, a s ∈ H.wall (d s) (m s))
-    (w : FreeMagma S) (hw : 2 ≤ w.length) (hm : ∀ s, m s (ρ (w.weight d)) = 0) :
+theorem lieTreeEval_eq_zero_of_normal_direction_eq_zero (w : FreeMagma S)
+    (ha : ∀ s ∈ w.leaves, a s ∈ H.wall (d s) (m s)) (hw : 2 ≤ w.length)
+    (hm : ∀ s ∈ w.leaves, m s (ρ (w.weight d)) = 0) :
     lieTreeEval a w = 0 := by
   cases w with
   | of s => simp [FreeMagma.length] at hw
   | mul u v =>
-    have htotal (s : S) : m s (ρ (u.weight d + v.weight d)) = 0 := by
-      simpa only [FreeMagma.mul_eq, FreeMagma.weight_mul] using hm s
-    have hnormal (z : FreeMagma S) :
-        wallWordNormal ρ d m z (ρ (u.weight d + v.weight d)) = 0 :=
-      wallWordNormal_apply_eq_zero ρ d m htotal z
-    simpa only [FreeMagma.mul_eq, lieTreeEval_mul] using
-      H.lie_eq_zero_of_normal_total_eq_zero (H.lieTreeEval_mem_wall d m a ha u)
-        (H.lieTreeEval_mem_wall d m a ha v) (hnormal u) (hnormal v)
+    simp only [FreeMagma.mul_eq, FreeMagma.leaves_mul, List.mem_append, FreeMagma.weight_mul]
+      at ha hm
+    simpa only [FreeMagma.mul_eq, lieTreeEval_mul] using H.lie_eq_zero_of_normal_total_eq_zero
+      (H.lieTreeEval_mem_wall d m a u fun s hs => ha s (.inl hs))
+      (H.lieTreeEval_mem_wall d m a v fun s hs => ha s (.inr hs))
+      (wallWordNormal_apply_eq_zero ρ d m u fun s hs => hm s (.inl hs))
+      (wallWordNormal_apply_eq_zero ρ d m v fun s hs => hm s (.inr hs))
 
 /-- A wall Lie word with at least two leaves and zero geometric direction vanishes. -/
-theorem lieTreeEval_eq_zero_of_direction_eq_zero (ha : ∀ s, a s ∈ H.wall (d s) (m s))
-    (w : FreeMagma S) (hw : 2 ≤ w.length) (hdegree : ρ (w.weight d) = 0) :
-    lieTreeEval a w = 0 :=
-  H.lieTreeEval_eq_zero_of_normal_direction_eq_zero d m a ha w hw (by simp [hdegree])
+theorem lieTreeEval_eq_zero_of_direction_eq_zero (w : FreeMagma S)
+    (ha : ∀ s ∈ w.leaves, a s ∈ H.wall (d s) (m s)) (hw : 2 ≤ w.length)
+    (hdegree : ρ (w.weight d) = 0) : lieTreeEval a w = 0 :=
+  H.lieTreeEval_eq_zero_of_normal_direction_eq_zero d m a w ha hw (by simp [hdegree])
 
 /-- A wall Lie word with at least two leaves vanishes if the image of its total geometric
 direction in the real vector space `V` of an integral lattice `i : Λ → V` lies in a real
@@ -118,12 +122,12 @@ theorem lieTreeEval_eq_zero_of_direction_mem {Λ V : Type*} [AddCommGroup Λ] [A
     [Module ℝ V] {i : Λ →+ V} {ρ : Γ →+ Λ} {ℒ : Γ → Submodule R L}
     (H : DirectedWallSpaces ρ ℒ) (hi : Toric.IsIntegralLattice i) (W : Submodule ℝ V)
     (d : S → Γ) (m : S → Λ →+ ℤ) (a : S → L)
-    (hm : ∀ s, ∀ x ∈ W, hi.realCharacter (m s) x = 0)
-    (ha : ∀ s, a s ∈ H.wall (d s) (m s)) (w : FreeMagma S) (hw : 2 ≤ w.length)
+    (w : FreeMagma S) (hm : ∀ s ∈ w.leaves, ∀ x ∈ W, hi.realCharacter (m s) x = 0)
+    (ha : ∀ s ∈ w.leaves, a s ∈ H.wall (d s) (m s)) (hw : 2 ≤ w.length)
     (hdegree : i (ρ (w.weight d)) ∈ W) :
     lieTreeEval a w = 0 :=
-  H.lieTreeEval_eq_zero_of_normal_direction_eq_zero d m a ha w hw fun s => by
-    simpa [hi.realCharacter_apply] using hm s _ hdegree
+  H.lieTreeEval_eq_zero_of_normal_direction_eq_zero d m a w ha hw fun s hs => by
+    simpa [hi.realCharacter_apply] using hm s hs _ hdegree
 
 end DirectedWallSpaces
 
