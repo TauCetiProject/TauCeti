@@ -108,6 +108,7 @@ def obstructionCrossEquiv (hIJ : I ⊆ J) {r : ℕ} (hr : finrank ℝ ((α : ↥
       (o'.property.bijective_localHomologySdiffCross _ hIJ hr m))
 
 /-- `TauCeti.ImplicitAtlas.obstructionCrossEquiv` is the product of normal classes with `o'`. -/
+@[simp]
 theorem obstructionCrossEquiv_apply (hIJ : I ⊆ J) {r : ℕ}
     (hr : finrank ℝ ((α : ↥(J \ I)) → E α) = r)
     (o' : LocalOrientation ((α : ↥(J \ I)) → E α) 0 r) {m m' : ℕ} (hm : r + m = m')
@@ -168,6 +169,7 @@ def orientationLineTransition (hIJ : I ⊆ J) {x : kuranishiZeroSet 𝒜.kuranis
 /-- **Characterization of the transition.** The transition of `ℓ` takes the value `o' × ℓ o` at
 `o' × o`, for all classes `o'` of `E_(J ∖ I)` and `o` of `E_I`, where `ℓ o` is moved to the lift
 `ψ_IJ y` by the lift transport and then multiplied by `o'` through the coordinate change. -/
+@[simp]
 theorem orientationLineTransition_apply (hIJ : I ⊆ J) {x : kuranishiZeroSet 𝒜.kuranishi ∅ I}
     {y : kuranishiZeroSet 𝒜.kuranishi ∅ J} (hx : x.val ∈ 𝒜.regLocus I)
     (h : 𝒜.footprintMap (Finset.empty_subset I) x = 𝒜.footprintMap (Finset.empty_subset J) y)
@@ -193,7 +195,7 @@ theorem orientationLineTransition_apply (hIJ : I ⊆ J) {x : kuranishiZeroSet �
         (𝒜.localHomologyCoordinateChange hIJ (𝒜.liftToZeroSet I y)
           (𝒜.footprintLift_mem_regLocus hIJ hx h) o₀.val n
           (𝒜.liftTransport (𝒜.footprintMap_eq_footprintLift hIJ h) n (ℓ o))) := by
-    simp [orientationLineTransition, ← ho₀]
+    simp [orientationLineTransition, ← ho₀, -obstructionCrossEquiv_apply]
   obtain ⟨c, rfl⟩ := (isLocalOrientation_iff _ _ _).1 o₀.property o'
   rw [obstructionCrossEquiv_apply] at key
   rw [localHomologySdiffCross_zsmul_left, localHomologyCoordinateChange_zsmul, map_zsmul, map_zsmul,
