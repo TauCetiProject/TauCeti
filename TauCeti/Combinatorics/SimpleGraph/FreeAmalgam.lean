@@ -26,11 +26,15 @@ without `n`-cliques gives a graph without `n`-cliques.
 * `SimpleGraph.freeAmalgamGlue F i`: the map from the vertices of `G i` to those of the amalgam.
 * `SimpleGraph.freeAmalgamInl F`, `SimpleGraph.freeAmalgamEmbedding F i`: the embeddings of `E` and
   `G i` in the free amalgam.
+* `SimpleGraph.freeAmalgamLift F f g h`: the homomorphism from the free amalgam given by
+  homomorphisms `f` from `E` and `g i` from `G i` which agree on the identified vertices.
 
 ## Main results
 
 * `SimpleGraph.freeAmalgamEmbedding_comp_induce`: the two embeddings agree on the part of `G i` on
   `S i`.
+* `SimpleGraph.freeAmalgam_hom_ext`: a homomorphism from the free amalgam is determined by its
+  values on `E` and on the graphs `G i`.
 * `SimpleGraph.cliqueFree_freeAmalgam_iff`: the free amalgam has no `n`-clique if and only if `E`
   and all `G i` have none.
 -/
@@ -158,6 +162,55 @@ theorem freeAmalgamEmbedding_comp_induce (i : ι) :
     (freeAmalgamEmbedding F i).comp (Embedding.induce (S i)) = (freeAmalgamInl F).comp (F i) := by
   ext w : 1
   exact freeAmalgamGlue_of_mem F w.prop
+
+section Lift
+
+variable {X : Type*} {H : SimpleGraph X}
+
+/-- The universal property of the free amalgam: homomorphisms `f` from `E` and `g i` from the
+graphs `G i` to a graph `H`, such that `g i` agrees with `f` on the vertices of `G i` identified
+with vertices of `E`, define a homomorphism from the free amalgam to `H`. -/
+def freeAmalgamLift (f : E →g H) (g : ∀ i, G i →g H) (h : ∀ i (w : S i), g i w = f (F i w)) :
+    freeAmalgam F →g H where
+  toFun := Sum.elim f fun x ↦ g x.1 x.2
+  map_rel' {x y} hxy := by
+    have hg (i : ι) (w : W i) :
+        Sum.elim f (fun x : Σ i, ↥(S i)ᶜ ↦ g x.1 x.2) (freeAmalgamGlue F i w) = g i w := by
+      by_cases hw : w ∈ S i
+      · simpa [freeAmalgamGlue_of_mem F hw] using (h i ⟨w, hw⟩).symm
+      · simp [freeAmalgamGlue_of_notMem F hw]
+    obtain ⟨u, v, huv, rfl, rfl⟩ | ⟨i, v, w, hvw, rfl, rfl⟩ := (freeAmalgam_adj F).1 hxy
+    · exact f.map_adj huv
+    · simpa only [hg] using (g i).map_adj hvw
+
+variable (f : E →g H) (g : ∀ i, G i →g H) (h : ∀ i (w : S i), g i w = f (F i w))
+
+@[simp]
+theorem freeAmalgamLift_inl (u : U) : freeAmalgamLift F f g h (.inl u) = f u := (rfl)
+
+@[simp]
+theorem freeAmalgamLift_inr (x : Σ i, ↥(S i)ᶜ) :
+    freeAmalgamLift F f g h (.inr x) = g x.1 x.2 := (rfl)
+
+@[simp]
+theorem freeAmalgamLift_glue (i : ι) (w : W i) :
+    freeAmalgamLift F f g h (freeAmalgamGlue F i w) = g i w := by
+  by_cases hw : w ∈ S i
+  · rw [freeAmalgamGlue_of_mem F hw, freeAmalgamLift_inl, ← h i ⟨w, hw⟩]
+  · rw [freeAmalgamGlue_of_notMem F hw, freeAmalgamLift_inr]
+
+variable {F} in
+/-- Two homomorphisms from the free amalgam are equal if they agree on `E` and on all the graphs
+`G i`. -/
+@[ext]
+theorem freeAmalgam_hom_ext {φ ψ : freeAmalgam F →g H} (hinl : ∀ u, φ (.inl u) = ψ (.inl u))
+    (hglue : ∀ i w, φ (freeAmalgamGlue F i w) = ψ (freeAmalgamGlue F i w)) : φ = ψ := by
+  refine RelHom.ext ?_
+  rintro (u | ⟨i, w, hw⟩)
+  · exact hinl u
+  · simpa only [freeAmalgamGlue_of_notMem F hw] using hglue i w
+
+end Lift
 
 /-- The free amalgam has no `n`-clique if and only if `E` and all the graphs `G i` have none: a
 clique of the free amalgam lies in `E` or in one of the graphs `G i`. -/

@@ -93,10 +93,12 @@ private theorem exists_partite_step (A : SimpleGraph V) (T : SimpleGraph P) {ε 
       rw [comap_adj, comap_adj, hδ, hδ]
       exact hG h
     refine ⟨?_, fun n hn ↦ (cliqueFree_freeAmalgam_iff F).2 ⟨(hE hle).2 n ?_, fun _ ↦ hn⟩⟩
-    · intro x y hxy
-      obtain ⟨u, v, h, rfl, rfl⟩ | ⟨f, v, w, h, rfl, rfl⟩ := (freeAmalgam_adj F).1 hxy
-      · exact (hE hle).1 h
-      · simpa only [comap_adj, hπ'] using hG h
+    · let L : freeAmalgam F →g T := freeAmalgamLift F ⟨ε ∘ ρ, fun h ↦ (hE hle).1 h⟩
+        (fun _ ↦ ⟨π, fun h ↦ hG h⟩) fun f w ↦ ((congrArg ε (f.prop w)).trans (hδ w)).symm
+      have hL : ⇑L = π' := by
+        ext (u | x)
+        exacts [freeAmalgamLift_inl .., freeAmalgamLift_inr ..]
+      exact fun x y hxy ↦ hL ▸ L.map_adj hxy
     · exact hn.comap (Embedding.induce S).isContained
   · obtain ⟨f, hf, hfχ⟩ := hχ fun e ↦ χ ((freeAmalgamInl F).comp e)
     refine ⟨freeAmalgamEmbedding F ⟨f, hf⟩, fun w ↦ by rw [freeAmalgamEmbedding_apply, hπ'],
