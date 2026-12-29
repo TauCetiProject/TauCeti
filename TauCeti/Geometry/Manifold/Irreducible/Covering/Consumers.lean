@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Irreducible.Covering
+public import TauCeti.Geometry.Manifold.Irreducible.Covering.Basic
 public import TauCeti.Geometry.Manifold.Orientation.Basic
 
 /-!

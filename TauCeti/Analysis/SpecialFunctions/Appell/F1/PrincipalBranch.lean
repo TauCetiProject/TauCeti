@@ -38,12 +38,17 @@ The principal branch `Complex.regularizedAppellF1` is the value of that continua
   series on the bidisc.
 * `Complex.regularizedAppellF1_swap`, `Complex.appellF1_swap`: exchanging the variables together
   with `β` and `β′`.
+* `Complex.regularizedAppellF1_conj`, `Complex.appellF1_conj` give conjugation for all parameters
+  and variables, including off the principal domain.
+
+The conjugation proof adapts the arguments of `Complex.regularizedGaussHypergeometric_conj`
+and `Complex.regularizedAppellF1_swap`.
 
 ## References
 
 * K. Matsumoto, Appell and Lauricella hypergeometric functions, Chapter 3 of T. H. Koornwinder
   and J. V. Stokman (eds.), *Encyclopedia of Special Functions: The Askey–Bateman Project*,
-  Vol. II, Cambridge University Press, 2020, Thm. 3.4.1.
+  Vol. II, Cambridge University Press, 2020, §3.3 and Thm. 3.4.1.
 * NIST *Digital Library of Mathematical Functions*, Release 1.2.8, 16.15.1,
   <https://dlmf.nist.gov/16.15>.
 -/
@@ -179,5 +184,42 @@ theorem regularizedAppellF1_swap (a b b' c x y : ℂ) :
 theorem appellF1_swap (a b b' c x y : ℂ) :
     appellF1 a b b' c x y = appellF1 a b' b c y x := by
   rw [appellF1_def, appellF1_def, regularizedAppellF1_swap]
+
+open ComplexConjugate
+
+/-- **Conjugation**: `𝐅₁` at conjugate parameters and variables is the conjugate of `𝐅₁`, for all
+parameters and all `(x, y)`. -/
+theorem regularizedAppellF1_conj (a b b' c x y : ℂ) :
+    regularizedAppellF1 (conj a) (conj b) (conj b') (conj c) (conj x) (conj y) =
+      conj (regularizedAppellF1 a b b' c x y) := by
+  have hc (w : ℂ) : 1 - conj w ∈ slitPlane ↔ 1 - w ∈ slitPlane := by
+    simpa using conj_mem_slitPlane (z := 1 - w)
+  have hmem {p : ℂ × ℂ} : (conj p.1, conj p.2) ∈ appellDomain1 ↔ p ∈ appellDomain1 := by
+    simp only [mem_appellDomain1, hc]
+  -- `p ↦ conj 𝐅₁(α; β, β′; γ; conj p)` continues the series at the conjugate parameters
+  set F : ℂ × ℂ → ℂ := fun p ↦ regularizedAppellF1 a b b' c p.1 p.2
+  have hg : IsAppellContinuation appellDomain1
+      (fun p ↦ regularizedAppellF1Series (conj a) (conj b) (conj b') (conj c) p.1 p.2)
+      (star ∘ F ∘ star) := by
+    refine ⟨fun p hp ↦ ?_, fun p hp ↦ ?_⟩
+    · have h := ((isAppellContinuation_regularizedAppellF1 a b b' c).analyticOnNhd (star p)
+        (by simpa [star_def] using hmem.2 hp)).star_star
+      rwa [star_star] at h
+    · have hb : (conj p.1, conj p.2) ∈ appellBidisc := by
+        simpa using appellSimplex_subset_appellBidisc hp
+      simp only [Function.comp_apply, F, Prod.fst_star, Prod.snd_star, star_def]
+      rw [regularizedAppellF1_eq_series _ _ _ _ hb, ← regularizedAppellF1Series_conj, conj_conj,
+        conj_conj]
+  have h := hg.regularizedAppellF1_eq_of_eq_zero (fun p hp ↦ by
+    simp [F, regularizedAppellF1_of_notMem_appellDomain1 (mt hmem.1 hp)])
+    (conj x, conj y)
+  simpa [F, star_def] using h
+
+/-- **Conjugation** for the classical principal branch: `F₁` at conjugate parameters and
+variables is the conjugate of `F₁`. -/
+theorem appellF1_conj (a b b' c x y : ℂ) :
+    appellF1 (conj a) (conj b) (conj b') (conj c) (conj x) (conj y) =
+      conj (appellF1 a b b' c x y) := by
+  simp only [appellF1_def, map_mul, regularizedAppellF1_conj, Gamma_conj]
 
 end Complex
