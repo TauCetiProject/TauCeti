@@ -53,7 +53,8 @@ The constant that this gives is far from optimal, and we do not record its value
 ## Main statements
 
 * `TauCeti.Probability.randomTranspositionEigenvalue_le_one_sub_div` and
-  `TauCeti.Probability.randomTranspositionEigenvalue_le_one_sub`: the two bounds for `r_μ`.
+  `TauCeti.Probability.randomTranspositionEigenvalue_le_one_sub_mul_div_sq`: the two bounds for
+  `r_μ`.
 * `TauCeti.Probability.exists_tvDist_mconvolutionPower_randomTransposition_le`: the
   **Diaconis–Shahshahani bound**.
 
@@ -95,7 +96,7 @@ theorem randomTranspositionEigenvalue_le_one_sub_div (μ : n.Partition) {j : ℕ
 
 /-- If `j` is the number of cells of `μ` below the first row, then the eigenvalue `r_μ` is at most
 `1 - 2 j (n - j + 1) / n²`. -/
-theorem randomTranspositionEigenvalue_le_one_sub (μ : n.Partition) {j : ℕ}
+theorem randomTranspositionEigenvalue_le_one_sub_mul_div_sq (μ : n.Partition) {j : ℕ}
     (hj : (ofPartition μ).rowLen 0 + j = n) :
     randomTranspositionEigenvalue μ ≤ 1 - 2 * j * (n - j + 1) / n ^ 2 := by
   rcases eq_or_ne n 0 with rfl | hn
@@ -356,7 +357,7 @@ private theorem randomTranspositionEigenvalue_pow_le_of_nonneg {μ : n.Partition
     exact hμ (μ.card_parts_le_one_iff.1 (by omega))
   exact pow_le_exp_mul_exp_decayExponent (by omega) (Nat.sub_le _ _) hc hN hr
     (randomTranspositionEigenvalue_le_one_sub_div μ (by omega))
-    (randomTranspositionEigenvalue_le_one_sub μ (by omega))
+    (randomTranspositionEigenvalue_le_one_sub_mul_div_sq μ (by omega))
 
 /-- The decay of the term of a partition `μ` with `r_μ ≤ 0`, through `-r_μ = r_ν - 2/n` for the
 conjugate partition `ν`. -/
@@ -375,7 +376,8 @@ private theorem neg_randomTranspositionEigenvalue_pow_le [NeZero n] {μ : n.Part
   have hle : (ofPartition μ.conjugate).rowLen 0 ≤ n := by
     simpa only [card_ofPartition] using (ofPartition μ.conjugate).rowLen_le_card 0
   have h1 := randomTranspositionEigenvalue_le_one_sub_div μ.conjugate (Nat.add_sub_cancel' hle)
-  have h2 := randomTranspositionEigenvalue_le_one_sub μ.conjugate (Nat.add_sub_cancel' hle)
+  have h2 := randomTranspositionEigenvalue_le_one_sub_mul_div_sq μ.conjugate
+    (Nat.add_sub_cancel' hle)
   rcases Nat.eq_zero_or_pos (n - (ofPartition μ.conjugate).rowLen 0) with hj | hj
   · -- Here `μ = (1ⁿ)`, and `|r_μ| = 1 - 2/n` suffices.
     rw [hj, Nat.cast_zero, zero_div, sub_zero] at h1
