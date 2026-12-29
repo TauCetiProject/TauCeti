@@ -71,7 +71,7 @@ theorem isNoetherianObject_of_discreteTopology (hW : W.HasHNProperty)
     obtain ⟨G⟩ := hW.nonempty_hnFiltration (cokernel (g n).arrow)
     have hn : (W.centralCharge (AbelianK0.of (g n : C))).im = 0 := hg₀ n
     refine ⟨⟨_, AbelianK0.of (g n : C), hg₀ n, rfl⟩,
-      W.re_centralCharge_mem_Icc_of_im_eq_zero (g n) G hb hn, ?_⟩
+      W.re_centralCharge_mem_Icc_of_im_eq_zero (g n).arrow G hb hn, ?_⟩
     simpa [hn] using Complex.re_add_im (W.centralCharge (AbelianK0.of (g n : C))))
   exact hzero _ j (fun n ↦ W.zeroCharge_def.mpr (hj₀ n)) hj
 

@@ -238,30 +238,30 @@ theorem muMinus_le_slope (F : W.HNFiltration X) : W.muMinus X ≤ W.slope X := b
     (hb.trans (W.slope_factor_mem_Icc F (Finset.mem_range.mp hi)).1)
 
 open TauCeti in
-/-- If the quotient `X/A` admits a filtration and `A` has real charge, that charge lies between
-`Re Z(X) + b Im Z(X)` and zero for any finite `b ≤ μ⁻(X)`. -/
-theorem re_centralCharge_mem_Icc_of_im_eq_zero (A : Subobject X)
-    (G : W.HNFiltration (cokernel A.arrow)) {b : ℝ} (hb : (b : WithTop ℝ) ≤ W.muMinus X)
-    (hA : (W.centralCharge (AbelianK0.of (A : C))).im = 0) :
-    (W.centralCharge (AbelianK0.of (A : C))).re ∈
+/-- If a monomorphism `i : A ⟶ X` has a filtered cokernel and `A` has real charge, that charge
+lies between `Re Z(X) + b Im Z(X)` and zero for any finite `b ≤ μ⁻(X)`. -/
+theorem re_centralCharge_mem_Icc_of_im_eq_zero {A : C} (i : A ⟶ X) [Mono i]
+    (G : W.HNFiltration (cokernel i)) {b : ℝ} (hb : (b : WithTop ℝ) ≤ W.muMinus X)
+    (hA : (W.centralCharge (AbelianK0.of A)).im = 0) :
+    (W.centralCharge (AbelianK0.of A)).re ∈
       Set.Icc ((W.centralCharge (AbelianK0.of X)).re +
         b * (W.centralCharge (AbelianK0.of X)).im) 0 := by
-  have hμ : W.muMinus X ≤ W.muMinus (cokernel A.arrow) := by
-    refine W.muMinus_le_of_epi_of_bddBelow (cokernel.π A.arrow)
-      ⟨W.muMinus (cokernel A.arrow), ?_⟩
+  have hμ : W.muMinus X ≤ W.muMinus (cokernel i) := by
+    refine W.muMinus_le_of_epi_of_bddBelow (cokernel.π i)
+      ⟨W.muMinus (cokernel i), ?_⟩
     rintro _ ⟨B, f, hB, hf, rfl⟩
-    by_cases h : A.arrow ≫ f = 0
-    · refine W.muMinus_le_slope_of_ne_zero G hB (f := cokernel.desc A.arrow f h) ?_
-      exact fun he ↦ hf (by simpa using congrArg (cokernel.π A.arrow ≫ ·) he)
-    · have hne : ¬ IsZero (A : C) := fun hz ↦ h (hz.eq_of_src _ _)
+    by_cases h : i ≫ f = 0
+    · refine W.muMinus_le_slope_of_ne_zero G hB (f := cokernel.desc i f h) ?_
+      exact fun he ↦ hf (by simpa using congrArg (cokernel.π i ≫ ·) he)
+    · have hne : ¬ IsZero A := fun hz ↦ h (hz.eq_of_src _ _)
       exact (le_top.trans_eq (W.slope_eq_top_iff.mpr hA).symm).trans
         ((isSemistable_of_im_eq_zero hne hA).slope_le_of_ne_zero hB h)
   have hq := W.coe_le_slope_iff.mp (hb.trans (hμ.trans (W.muMinus_le_slope G)))
   constructor
-  · rw [AbelianK0.of_eq_add_of_cokernel A.arrow, map_add, Complex.add_re, Complex.add_im,
+  · rw [AbelianK0.of_eq_add_of_cokernel i, map_add, Complex.add_re, Complex.add_im,
       hA, zero_add]
     linarith
-  · have h := (W.coe_le_slope_iff (X := (A : C)) (b := 0)).mp
+  · have h := (W.coe_le_slope_iff (X := A) (b := 0)).mp
       (by rw [W.slope_eq_top_iff.mpr hA]; exact le_top)
     simpa using h
 
