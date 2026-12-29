@@ -10,7 +10,6 @@ public import TauCeti.AlgebraicGeometry.AlgebraicSpace.QuasiCompact
 public import TauCeti.AlgebraicGeometry.AlgebraicSpace.UniversallyClosed
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 import TauCeti.AlgebraicGeometry.AlgebraicSpace.EtaleLocal.Descent
-import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Basic
 
 /-!
 # Proper morphisms of algebraic spaces

@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicGeometry.AlgebraicSpace.Basic
 public import TauCeti.AlgebraicGeometry.Morphisms.FpqcCover
 import Mathlib.AlgebraicGeometry.Morphisms.UniversallyOpen
-import TauCeti.AlgebraicGeometry.Morphisms.Etale.Basic
 
 /-!
 # Morphisms representable by fpqc covers
