@@ -7,12 +7,15 @@ module
 
 public import Mathlib.LinearAlgebra.Charpoly.Basic
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
+public import Mathlib.RingTheory.TensorProduct.Finite
 public import TauCeti.Algebra.Polynomial.Roots
 public import TauCeti.LinearAlgebra.End.Aeval
 
 import TauCeti.Algebra.Polynomial.RingDivision
 import TauCeti.LinearAlgebra.Charpoly.Aeval.Basic
 import TauCeti.LinearAlgebra.Charpoly.CoprimeFactor
+import TauCeti.LinearAlgebra.Charpoly.Quotient
+import TauCeti.LinearAlgebra.Charpoly.TensorProduct
 import TauCeti.LinearAlgebra.Eigenspace.Aeval
 
 /-!
@@ -45,7 +48,10 @@ polynomial of `F` splits and each of its roots satisfies some predicate of the f
   covering the roots of a split characteristic polynomial.
 * `LinearMap.map_ker_aeval_rootsFactor_le`: equivariant maps preserve the kernels.
 * `Module.End.le_ker_aeval_rootsFactor`: the kernel contains every `F`-stable subspace on which
-  the characteristic polynomial of `F` splits and all its roots satisfy `P`.
+  the characteristic polynomial of `F` splits and all its roots satisfy `P`;
+  `Module.End.le_ker_aeval_rootsFactor_iff` is the resulting characterisation.
+* `Module.End.map₂_mk_ker_aeval_rootsFactor_le`: the tensor product of two such kernels lies in the
+  kernel for `F ⊗ G` attached to a predicate satisfied by the products of the eigenvalues.
 -/
 
 public section
@@ -103,6 +109,14 @@ theorem ker_aeval_rootsFactor_eq_top_iff (hs : F.charpoly.Splits) :
       (by simpa using hα)
   · rw [rootsFactor_eq_self F.charpoly_monic hs h, LinearMap.aeval_self_charpoly,
       LinearMap.ker_zero]
+
+/-- If the kernel of `rootsFactor P F.charpoly` at `F` is the whole space, the characteristic
+polynomial of `F` splits. -/
+theorem splits_charpoly_of_ker_aeval_rootsFactor_eq_top
+    (h : LinearMap.ker (aeval F (rootsFactor P F.charpoly)) = ⊤) : F.charpoly.Splits := by
+  refine splits_iff_card_roots.2 (F.charpoly.card_roots'.antisymm ?_)
+  rw [LinearMap.charpoly_natDegree, ← finrank_top K V, ← h, finrank_ker_aeval_rootsFactor]
+  exact Multiset.countP_le_card _ _
 
 /-- The kernel of `rootsFactor P F.charpoly` at `F` is the sum of the maximal generalized
 eigenspaces of `F` at the eigenvalues `α` satisfying `P`. -/
@@ -166,6 +180,60 @@ theorem le_ker_aeval_rootsFactor {U : Submodule K V} (hU : U ≤ U.comap F)
     (by ext; simp)
   rwa [(ker_aeval_rootsFactor_eq_top_iff hs).2 h, Submodule.map_top, Submodule.range_subtype]
     at this
+
+/-- An `F`-stable subspace `U` lies in the kernel of `rootsFactor P F.charpoly` at `F` exactly when
+the characteristic polynomial of `F` on `U` splits and has all its roots satisfying `P`. -/
+theorem le_ker_aeval_rootsFactor_iff {U : Submodule K V} (hU : U ≤ U.comap F) :
+    U ≤ LinearMap.ker (aeval F (rootsFactor P F.charpoly)) ↔
+      (F.restrict hU).charpoly.Splits ∧ ∀ α ∈ (F.restrict hU).charpoly.roots, P α := by
+  refine ⟨fun h ↦ ?_, fun h ↦ le_ker_aeval_rootsFactor hU h.1 h.2⟩
+  have hdvd := LinearMap.charpoly_dvd_of_injective_of_comp_eq_comp (F.restrict hU)
+    (F.restrict (mapsTo_ker_aeval F (rootsFactor P F.charpoly))) (Submodule.inclusion h)
+    (Submodule.inclusion_injective h) (by ext; simp)
+  rw [charpoly_restrict_ker_aeval_rootsFactor] at hdvd
+  have h0 : rootsFactor P F.charpoly ≠ 0 := rootsFactor_ne_zero P F.charpoly
+  refine ⟨(splits_rootsFactor P F.charpoly).of_dvd h0 hdvd, fun α hα ↦ ?_⟩
+  have hα' := Multiset.mem_of_le (roots.le_of_dvd h0 hdvd) hα
+  rw [roots_rootsFactor] at hα'
+  exact (Multiset.mem_filter.1 hα').2
+
+/-- **Tensor products.** If `a * b` satisfies `R` whenever `a` satisfies `P` and `b` satisfies `Q`,
+then the tensor product of the part of `F` cut out by `P` and the part of `G` cut out by `Q` lies in
+the part of `F ⊗ G` cut out by `R`. -/
+theorem map₂_mk_ker_aeval_rootsFactor_le {W : Type*} [AddCommGroup W] [Module K W]
+    [FiniteDimensional K W] {G : End K W} {Q R : K → Prop} [DecidablePred Q] [DecidablePred R]
+    (h : ∀ a b, P a → Q b → R (a * b)) :
+    Submodule.map₂ (TensorProduct.mk K V W)
+        (LinearMap.ker (aeval F (rootsFactor P F.charpoly)))
+        (LinearMap.ker (aeval G (rootsFactor Q G.charpoly))) ≤
+      LinearMap.ker (aeval (TensorProduct.map F G)
+        (rootsFactor R (TensorProduct.map F G).charpoly)) := by
+  -- Every eigenvalue on the tensor product of the two parts is a product `a * b` as in `h`.
+  let F' := F.restrict (mapsTo_ker_aeval F (rootsFactor P F.charpoly))
+  let G' := G.restrict (mapsTo_ker_aeval G (rootsFactor Q G.charpoly))
+  have hF : F'.charpoly = rootsFactor P F.charpoly := charpoly_restrict_ker_aeval_rootsFactor
+  have hG : G'.charpoly = rootsFactor Q G.charpoly := charpoly_restrict_ker_aeval_rootsFactor
+  have hF' : (F'.charpoly.map (algebraMap K K)).Splits := by
+    simpa [hF] using splits_rootsFactor P F.charpoly
+  have hG' : (G'.charpoly.map (algebraMap K K)).Splits := by
+    simpa [hG] using splits_rootsFactor Q G.charpoly
+  have htop : LinearMap.ker (aeval (TensorProduct.map F' G')
+      (rootsFactor R (TensorProduct.map F' G').charpoly)) = ⊤ := by
+    refine (ker_aeval_rootsFactor_eq_top_iff ?_).2 fun c hc ↦ ?_
+    · have hFG : ((TensorProduct.map F' G').charpoly.map (algebraMap K K)).Splits := by
+        rw [LinearMap.map_charpoly_tensorProduct hF' hG']
+        exact Splits.multisetProd fun p hp ↦ by
+          obtain ⟨c, -, rfl⟩ := Multiset.mem_map.1 hp
+          exact Splits.X_sub_C c
+      simpa using hFG
+    · have hc' : c ∈ (TensorProduct.map F' G').charpoly.aroots K := by simpa using hc
+      rw [LinearMap.aroots_charpoly_tensorProduct hF' hG', hF, hG] at hc'
+      obtain ⟨⟨a, b⟩, hab, rfl⟩ := Multiset.mem_map.1 hc'
+      simp only [aroots_def, Algebra.algebraMap_self, map_id, roots_rootsFactor,
+        Multiset.mem_product, Multiset.mem_filter] at hab
+      exact h a b hab.1.2 hab.2.2
+  rw [← TensorProduct.range_mapIncl, LinearMap.range_eq_map, ← htop]
+  exact LinearMap.map_ker_aeval_rootsFactor_le _ (TensorProduct.ext' fun _ _ ↦ by simp [F', G'])
 
 end Module.End
 
