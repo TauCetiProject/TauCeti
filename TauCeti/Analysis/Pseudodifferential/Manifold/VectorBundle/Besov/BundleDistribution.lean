@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.DensityTranspose.LocalRegularity
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.Besov
 public import TauCeti.Geometry.Manifold.VectorBundle.Holder.Zygmund
+import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.WaveFrontSet.BundleDistribution
 import TauCeti.Analysis.Normed.Ring.PseudoUniformizer
 import TauCeti.Topology.Algebra.OpenMapping.FSpace
 
@@ -29,14 +30,16 @@ spaces `𝒞^s = B^s_{∞,∞}`, and for positive non-integer `s = k + α` the H
   spaces `C^{k,α}` (`IsLocallyCkHolderAt.extendBundleDistributionCLM_sectionPseudodifferentialCLM`).
 * `TauCeti.IsSectionClassicalElliptic.isLocallyMemBesovAt_of_extendBundleDistributionCLM`
   (**local Besov elliptic regularity**): if `P` is elliptic and `P u` is `B^{s - m}_{p,q}` near
-  `x`, then `u` is `B^s_{p,q}` near `x`.
+  `x`, then `u` is `B^s_{p,q}` near `x`; similarly for the little Besov spaces `b^s_{p,∞}`
+  (`TauCeti.IsSectionClassicalElliptic.isLocallyMemLittleBesovAt_of_extendBundleDistributionCLM`).
 * `TauCeti.IsSectionClassicalElliptic.isLocallyCkHolderAt_of_extendBundleDistributionCLM` (the
   **local Schauder theorem**): if `P` is elliptic of integer order `m = j - k` and `P u` is
   `C^{k,α}` near `x`, `0 < α < 1`, then `u` is `C^{j,α}` near `x`.
 * On a compact manifold, the global forms for the Besov spaces of square chart partitions
   (`MemBesov.extendBundleDistributionCLM_sectionPseudodifferentialCLM` and
-  `memBesov_extendBundleDistributionCLM_iff`, in the namespace `TauCeti.SquareChartPartition`) and
-  for the Hölder spaces `C^{k,α}(E)` of finite bundle atlases
+  `memBesov_extendBundleDistributionCLM_iff`, in the namespace `TauCeti.SquareChartPartition`), for
+  their little Besov spaces (`memLittleBesov_extendBundleDistributionCLM_iff`) and for the Hölder
+  spaces `C^{k,α}(E)` of finite bundle atlases
   (`TauCeti.FiniteBundleAtlas.MemHolderSection`). The operator `P` maps the distributional section
   of every `C^{j,α}` section of `E`, not only of the smooth ones, to the distributional section of a
   `C^{k,α'}` section of `F` whenever `k + α' + m ≤ j + α`
@@ -68,7 +71,9 @@ These statements are known for the transpose `T ↦ T ∘ P`
 invariant notion of local regularity of `P u`, among them being `B^s_{p,q}` near a point, is the
 same notion for the transpose by a classical pseudodifferential operator `Q : Γ(F) → Γ(E)` of order
 `m`, elliptic when `P` is, of a functional with the regularity of `u`
-(`TauCeti.BundleTest.exists_isLocallyAt_extendBundleDistributionCLM_iff`). The Hölder statements
+(`TauCeti.BundleTest.exists_isLocallyAt_extendBundleDistributionCLM_iff`). Little Besov elliptic
+regularity follows from the mapping theorem and a parametrix `Q`, as `u = Q (P u) - (Q ∘ P - 1) u`
+and `Q ∘ P - 1` maps distributional sections to smooth sections. The Hölder statements
 follow from the identification of `C^{k,α}` with `B^{k+α}_{∞,∞}`, locally
 (`TauCeti.BundleTest.isLocallyCkHolderAt_iff_isLocallyMemBesovAt`) and for sections of a compact
 manifold
@@ -216,6 +221,45 @@ theorem isLocallyMemBesovAt_extendBundleDistributionCLM_iff
   ⟨hPe.isLocallyMemBesovAt_of_extendBundleDistributionCLM hP,
     fun h ↦ h.extendBundleDistributionCLM_sectionPseudodifferentialCLM hP⟩
 
+omit [Fact (1 ≤ q)] in
+/-- **Local little Besov elliptic regularity of distributional sections.** On a σ-compact manifold
+of positive dimension, let `P : Γ(E) → Γ(F)` be an elliptic classical pseudodifferential operator of
+order `m`. If the image `P u` of a distributional section `u` of `E` is `b^{s - m}_{p,∞}` near a
+point `x`, then `u` is `b^s_{p,∞}` near `x`, for every real `s` and `1 ≤ p ≤ ∞`. For `p = ∞` this is
+elliptic regularity on the local little Hölder–Zygmund spaces. -/
+theorem isLocallyMemLittleBesovAt_of_extendBundleDistributionCLM
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hPe : IsSectionClassicalElliptic m P)
+    {u : BundleDistribution 𝓘(ℝ, CoordinateSpace n) M V E} {x : M}
+    (h : IsLocallyMemLittleBesovAt φ (s - m) p
+      ((sectionPseudodifferentialCLM P hP).extendBundleDistributionCLM u) x) :
+    IsLocallyMemLittleBesovAt φ s p u x := by
+  obtain ⟨Q, hQ, -, hRs⟩ :=
+    hPe.exists_comp_sub_id_mem_sectionSmoothingPseudodifferentialOperators hP
+  have hR :=
+    sectionSmoothingPseudodifferentialOperators_le_sectionClassicalPseudodifferentialOperators 0 hRs
+  -- `u = Q (P u) - (Q ∘ P - 1) u`, where the second term is smooth.
+  rw [← sub_sub_cancel ((sectionPseudodifferentialCLM Q hQ).extendBundleDistributionCLM
+      ((sectionPseudodifferentialCLM P hP).extendBundleDistributionCLM u)) u,
+    extendBundleDistributionCLM_sectionPseudodifferentialCLM_comp_sub hP hQ hR u]
+  refine .sub ?_ (isLocallyMemLittleBesovAt_of_notMem_singularSupport ?_)
+  · simpa using h.extendBundleDistributionCLM_sectionPseudodifferentialCLM hQ
+  · rw [singularSupport_extendBundleDistributionCLM_sectionPseudodifferentialCLM_eq_empty hR hRs u]
+    exact Set.notMem_empty x
+
+omit [Fact (1 ≤ q)] in
+/-- **Elliptic operators lose exactly their order on the little Besov scale of distributional
+sections.** On a σ-compact manifold of positive dimension, let `P : Γ(E) → Γ(F)` be an elliptic
+classical pseudodifferential operator of order `m`. A distributional section `u` of `E` is
+`b^s_{p,∞}` near `x` exactly when `P u` is `b^{s - m}_{p,∞}` near `x`. -/
+theorem isLocallyMemLittleBesovAt_extendBundleDistributionCLM_iff
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hPe : IsSectionClassicalElliptic m P)
+    {u : BundleDistribution 𝓘(ℝ, CoordinateSpace n) M V E} {x : M} :
+    IsLocallyMemLittleBesovAt φ (s - m) p
+        ((sectionPseudodifferentialCLM P hP).extendBundleDistributionCLM u) x ↔
+      IsLocallyMemLittleBesovAt φ s p u x :=
+  ⟨hPe.isLocallyMemLittleBesovAt_of_extendBundleDistributionCLM hP,
+    fun h ↦ h.extendBundleDistributionCLM_sectionPseudodifferentialCLM hP⟩
+
 omit [Fact (1 ≤ p)] [Fact (1 ≤ q)] in
 /-- **The local Schauder theorem for distributional sections.** On a σ-compact manifold of positive
 dimension, let `P : Γ(E) → Γ(F)` be an elliptic classical pseudodifferential operator of integer
@@ -309,6 +353,22 @@ theorem MemLittleBesov.extendBundleDistributionCLM_sectionPseudodifferentialCLM
   (B.memLittleBesov_iff_forall_isLocallyMemLittleBesovAt φ).2 fun x ↦
     ((A.memLittleBesov_iff_forall_isLocallyMemLittleBesovAt φ).1 hu
       x).extendBundleDistributionCLM_sectionPseudodifferentialCLM hP
+
+omit [Fact (1 ≤ q)] in
+/-- **Little Besov elliptic regularity of distributional sections.** Let `A` and `B` be square chart
+partitions of the dual-density bundles of `E` and `F`, and let `P : Γ(E) → Γ(F)` be an elliptic
+classical pseudodifferential operator of order `m`. The image `P u` of a distributional section `u`
+of `E` is `b^{s - m}_{p,∞}` with respect to `B` exactly when `u` is `b^s_{p,∞}` with respect to
+`A`, for every real `s` and `1 ≤ p ≤ ∞`. -/
+theorem memLittleBesov_extendBundleDistributionCLM_iff
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hPe : IsSectionClassicalElliptic m P)
+    {u : BundleDistribution 𝓘(ℝ, CoordinateSpace n) M V E} :
+    B.MemLittleBesov φ (s - m) p
+        ((sectionPseudodifferentialCLM P hP).extendBundleDistributionCLM u) ↔
+      A.MemLittleBesov φ s p u := by
+  rw [B.memLittleBesov_iff_forall_isLocallyMemLittleBesovAt φ,
+    A.memLittleBesov_iff_forall_isLocallyMemLittleBesovAt φ]
+  exact forall_congr' fun _ ↦ hPe.isLocallyMemLittleBesovAt_extendBundleDistributionCLM_iff hP
 
 /-- The image under `P` of an element of the Besov space `B^s_{p,q}` of `A`, as an element of the
 Besov space `B^{s - m}_{p,q}` of `B`, as a linear map. -/

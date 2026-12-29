@@ -49,8 +49,9 @@ vanishes, as `Λ` is symmetric.
   embedding on finite measures, if the spectral measure charges every nonempty open set.
 * `Matrix.PosSemidef.isCharacteristic_iff_isOpenPosMeasure`: the Fourier criterion.
 * `Matrix.PosSemidef.isCharacteristic_of_isUniversalKernel` and
-  `TauCeti.isCharacteristic_exp_neg_mul_sq_norm`: universal kernels on compact spaces and the
-  Gaussian kernels `exp (-c ‖x - y‖²)` with `c > 0` are characteristic.
+  `TauCeti.isCharacteristic_exp_neg_mul_sq_norm`: universal kernels on compact spaces whose
+  closed sets have outer approximations (`HasOuterApproxClosed`), for instance on compact metrizable
+  spaces, and the Gaussian kernels `exp (-c ‖x - y‖²)` with `c > 0` are characteristic.
 
 ## References
 
@@ -94,7 +95,9 @@ theorem IsCharacteristic.mmd_eq_zero_iff {hk : Matrix.PosSemidef k} (h : hk.IsCh
   rw [Matrix.PosSemidef.mmd_eq_zero_iff]
   exact ⟨h inferInstance inferInstance hμ hν, fun h ↦ h ▸ rfl⟩
 
-/-- A universal kernel on a compact space is characteristic. -/
+/-- A universal kernel is characteristic on a compact space whose closed sets have outer
+approximations by continuous functions (`HasOuterApproxClosed`), for instance on a compact
+metrizable space. -/
 theorem isCharacteristic_of_isUniversalKernel [TopologicalSpace X] [CompactSpace X]
     [BorelSpace X] [HasOuterApproxClosed X] (hk : Matrix.PosSemidef k)
     (hku : TauCeti.IsUniversalKernel k) : hk.IsCharacteristic :=
@@ -123,8 +126,9 @@ theorem integrable_kolmogorovFeature_of_charFun [OpensMeasurableSpace E]
 
 /-- **The spectral form of the MMD**: `MMD(μ, ν)² = ∫ ‖φ_μ - φ_ν‖² dΛ` for the characteristic
 functions and the spectral measure `Λ` of the kernel. -/
-theorem mmd_sq_eq_integral_charFun [BorelSpace E] [IsFiniteMeasure Λ] (hk : Matrix.PosSemidef k)
-    (hΛ : ∀ x y, (k x y : ℂ) = charFun Λ (x - y)) [IsFiniteMeasure μ] [IsFiniteMeasure ν] :
+theorem mmd_sq_eq_integral_charFun [OpensMeasurableSpace E] [IsFiniteMeasure Λ]
+    (hk : Matrix.PosSemidef k) (hΛ : ∀ x y, (k x y : ℂ) = charFun Λ (x - y))
+    [IsFiniteMeasure μ] [IsFiniteMeasure ν] :
     hk.mmd μ ν ^ 2 = ∫ q, ‖charFun μ q - charFun ν q‖ ^ 2 ∂Λ := by
   have hi (α : Measure E) [IsFiniteMeasure α] := hk.integrable_kolmogorovFeature_of_charFun hΛ α
   have hkc := TauCeti.continuous_uncurry_of_charFun hΛ
@@ -151,7 +155,7 @@ end Spectral
 
 section Separation
 
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [MeasurableSpace E]
+variable {E : Type*} [SeminormedAddCommGroup E] [InnerProductSpace ℝ E] [MeasurableSpace E]
   [BorelSpace E] [SecondCountableTopology E] {μ ν Λ : Measure E} [IsFiniteMeasure Λ]
   {k : E → E → ℝ}
 

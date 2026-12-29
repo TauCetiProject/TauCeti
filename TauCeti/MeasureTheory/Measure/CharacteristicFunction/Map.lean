@@ -35,7 +35,7 @@ open scoped RealInnerProductSpace
 
 namespace MeasureTheory
 
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [MeasurableSpace E]
+variable {E : Type*} [SeminormedAddCommGroup E] [InnerProductSpace ℝ E] [MeasurableSpace E]
   [OpensMeasurableSpace E]
 
 /-- The characteristic function of the law of `⟪y, u⟫` is that of `P` along the line `ℝ u`. -/
@@ -53,8 +53,14 @@ theorem _root_.AEMeasurable.charFun_map_sub_const [BorelSpace E] {Ω : Type*} [M
   have h : (P.map fun ω ↦ X ω - m) = (P.map X).map (· + -m) := by
     rw [AEMeasurable.map_map_of_aemeasurable (by fun_prop) hX]
     simp only [Function.comp_def, sub_eq_add_neg]
-  rw [h, charFun_map_add_const, mul_comm]
-  simp
+  rw [h, charFun_apply, integral_map (by fun_prop) (by fun_prop), charFun_apply,
+    ← integral_const_mul]
+  refine integral_congr_ae (.of_forall fun x ↦ ?_)
+  beta_reduce
+  rw [← Complex.exp_add, inner_add_left, inner_neg_left]
+  congr 1
+  push_cast
+  ring
 
 /-- For a σ-finite measure `Q`, the image of the product measure `Measure.pi fun _ : ι ↦ Q` under
 `p ↦ ∑ i, p i` (for a probability law `Q`, the law of the sum of independent draws from `Q`) has

@@ -31,7 +31,7 @@ open scoped ComplexConjugate RealInnerProductSpace
 namespace MeasureTheory.Measure
 
 variable {E : Type*} [SeminormedAddCommGroup E] [InnerProductSpace ℝ E] [MeasurableSpace E]
-  [BorelSpace E] [SecondCountableTopology E] (μ ν Λ : Measure E) [IsFiniteMeasure μ]
+  [OpensMeasurableSpace E] [SecondCountableTopology E] (μ ν Λ : Measure E) [IsFiniteMeasure μ]
   [IsFiniteMeasure ν] [IsFiniteMeasure Λ]
 
 /-- The kernel `φ_Λ(x - y)` integrated against `μ ⊗ ν` is the integral of `φ_μ · conj φ_ν` against
@@ -49,9 +49,15 @@ theorem integral_charFun_sub_prod :
   rw [integral_integral_swap hint]
   refine integral_congr_ae (.of_forall fun q ↦ ?_)
   beta_reduce
-  rw [← charFun_map_sub_prod μ ν q, charFun_apply,
-    integral_map (by fun_prop) (Continuous.aestronglyMeasurable (by fun_prop))]
-  simp only [real_inner_comm q]
+  -- The exponential of the difference is a product of functions of `x` and of `y`.
+  rw [charFun_apply, charFun_apply, ← integral_conj, ← integral_prod_mul]
+  refine integral_congr_ae (.of_forall fun z ↦ ?_)
+  beta_reduce
+  rw [← Complex.exp_conj, ← Complex.exp_add, inner_sub_right, real_inner_comm q, real_inner_comm q]
+  congr 1
+  simp only [map_mul, Complex.conj_ofReal, Complex.conj_I]
+  push_cast
+  ring
 
 /-- **The energy of a difference of measures.** For finite measures `μ`, `ν` and `Λ` the integral
 of `‖φ_μ - φ_ν‖²` against `Λ` is the double integral of `φ_Λ(x - y)` against

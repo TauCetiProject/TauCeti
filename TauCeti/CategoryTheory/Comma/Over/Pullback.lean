@@ -71,7 +71,12 @@ It also establishes faithfulness and epimorphism preservation for the base-chang
 
 The underlying morphism of the transpose along `Over.map s ⊣ Over.pullback s` of a morphism into a
 base change is its composite with the first pullback projection
-(`CategoryTheory.Over.mapPullbackAdj_homEquiv_symm_left`). For a monomorphism `g`, the unit of
+(`CategoryTheory.Over.mapPullbackAdj_homEquiv_symm_left`). Conversely, the transpose `A ⟶ s^* B` of
+`φ : s_! A ⟶ B` has components `φ` and the structure morphism of `A`
+(`CategoryTheory.Over.mapPullbackAdj_homEquiv_left_fst`,
+`CategoryTheory.Over.mapPullbackAdj_homEquiv_left_snd`), and it is an isomorphism exactly when the
+square formed by `φ` and `s` is cartesian
+(`CategoryTheory.Over.isIso_mapPullbackAdj_homEquiv_iff`). For a monomorphism `g`, the unit of
 `Over.map g ⊣ Over.pullback g` is an isomorphism
 (`CategoryTheory.Over.isIso_mapPullbackAdj_unit_app`). Base change along `f` is bijective on
 morphisms out of `A` exactly when precomposition with the counit of `Over.map f ⊣ Over.pullback f`
@@ -680,6 +685,41 @@ theorem mapPullbackAdj_homEquiv_symm_left {X Y : C} (s : Y ⟶ X) [HasPullbacksA
     (((mapPullbackAdj s).homEquiv T G).symm p).left = p.left ≫ pullback.fst G.hom s := by
   rw [Adjunction.homEquiv_counit]
   simp
+
+section Transpose
+
+variable {X Y : C} (s : Y ⟶ X) [HasPullbacksAlong s] {A : Over Y} {B : Over X}
+  (φ : (Over.map s).obj A ⟶ B)
+
+/-- The first component of the transpose `A ⟶ s^* B` of `φ : s_! A ⟶ B` is `φ`. -/
+@[reassoc (attr := simp)]
+theorem mapPullbackAdj_homEquiv_left_fst :
+    ((mapPullbackAdj s).homEquiv A B φ).left ≫ pullback.fst B.hom s = φ.left := by
+  rw [← mapPullbackAdj_homEquiv_symm_left, Equiv.symm_apply_apply]
+
+/-- The second component of the transpose `A ⟶ s^* B` of `φ : s_! A ⟶ B` is the structure morphism
+of `A`. -/
+@[reassoc (attr := simp)]
+theorem mapPullbackAdj_homEquiv_left_snd :
+    ((mapPullbackAdj s).homEquiv A B φ).left ≫ pullback.snd B.hom s = A.hom :=
+  Over.w ((mapPullbackAdj s).homEquiv A B φ)
+
+/-- The transpose `A ⟶ s^* B` of `φ : s_! A ⟶ B` is an isomorphism if and only if `φ` exhibits `A`
+as the pullback of `B` along `s`. -/
+theorem isIso_mapPullbackAdj_homEquiv_iff :
+    IsIso ((mapPullbackAdj s).homEquiv A B φ) ↔ IsPullback φ.left A.hom B.hom s := by
+  have hfst := mapPullbackAdj_homEquiv_left_fst s φ
+  have hsnd := mapPullbackAdj_homEquiv_left_snd s φ
+  refine ⟨fun _ ↦ ?_, fun h ↦ ?_⟩
+  · exact .of_iso_pullback ⟨Over.w φ⟩ (asIso ((mapPullbackAdj s).homEquiv A B φ).left) hfst hsnd
+  · have e : (Over.forget Y).map ((mapPullbackAdj s).homEquiv A B φ) = h.isoPullback.hom :=
+      pullback.hom_ext (hfst.trans h.isoPullback_hom_fst.symm)
+        (hsnd.trans h.isoPullback_hom_snd.symm)
+    have : IsIso ((Over.forget Y).map ((mapPullbackAdj s).homEquiv A B φ)) :=
+      e ▸ h.isoPullback.isIso_hom
+    exact isIso_of_reflects_iso _ (Over.forget Y)
+
+end Transpose
 
 /-- Base change `Over.pullback f : Over Y ⥤ Over X` preserves epimorphisms whenever `Over.forget Y`
 does and epimorphisms in `C` are stable under base change. -/

@@ -44,6 +44,10 @@ constant on a nonempty set `W₁` whose affine span is a fiber of `ν`, then `ke
   and `u`.
 * `TauCeti.span_range_succ_vsub_zero_eq_vectorSpan`: the edge vectors `p j.succ -ᵥ p 0` of a
   family `p : Fin (n + 1) → P` span its vector span.
+* `TauCeti.vectorSpan_union_of_mem`: the vector span of a union, from the vector spans of the two
+  sets and one difference between their points.
+* `TauCeti.span_range_sumElim_vsub`: the differences of two sets with a point of each span the sum
+  of the two vector spans.
 * `TauCeti.vectorSpan_add`: the vector span of the Minkowski sum of two nonempty sets is the sum
   of their vector spans.
 * `AffineEquiv.finrank_vectorSpan_image`: an affine equivalence preserves the dimension of the
@@ -180,6 +184,21 @@ theorem direction_affineSpan_prod_eq_iff {s t : Set P} {u : Set Q}
     simpa only [Submodule.prod_map_fst] using
       congrArg (Submodule.map (LinearMap.fst k V E)) h
   · exact fun h => congrArg (fun S : Submodule k V => S.prod (vectorSpan k u)) h
+
+/-- The vector span of a union is spanned by the vector spans of the two sets and any one difference
+between their points. -/
+theorem vectorSpan_union_of_mem {s t : Set P} {p q : P} (hp : p ∈ s) (hq : q ∈ t) :
+    vectorSpan k (s ∪ t) = vectorSpan k s ⊔ vectorSpan k t ⊔ Submodule.span k {q -ᵥ p} := by
+  simp_rw [← direction_affineSpan, AffineSubspace.span_union,
+    AffineSubspace.direction_sup (mem_affineSpan k hp) (mem_affineSpan k hq)]
+
+/-- The differences of the other points of `s` with a point `p ∈ s`, together with those of the
+other points of `t` with a point `q ∈ t`, span the sum of the two vector spans. -/
+theorem span_range_sumElim_vsub {s t : Set P} {p q : P} (hp : p ∈ s) (hq : q ∈ t) :
+    Submodule.span k (Set.range (Sum.elim (fun x : ↥(s \ {p}) ↦ (x : P) -ᵥ p)
+      fun y : ↥(t \ {q}) ↦ (y : P) -ᵥ q)) = vectorSpan k s ⊔ vectorSpan k t := by
+  rw [vectorSpan_eq_span_vsub_set_right_ne k hp, vectorSpan_eq_span_vsub_set_right_ne k hq,
+    ← Submodule.span_union, Set.Sum.elim_range, Set.image_eq_range, Set.image_eq_range]
 
 /-- The vector span of the Minkowski sum of two nonempty sets is the sum of their vector
 spans. -/

@@ -41,7 +41,9 @@ the pairs `(f, v)` with `D v = f`. By Rellich's theorem the range of `D` is then
 formal adjoint involved. Its kernel consists of smooth sections, and the cokernel of `D` on smooth
 sections is finite-dimensional (`TauCeti.IsSectionElliptic.finiteDimensional_coker`). The image in
 `H^t(W)` of a finite-dimensional complement of the smooth range, plus the range of `D`, is closed
-and contains the smooth sections, which are dense, so it is all of `H^t(W)`.
+and contains the smooth sections, which are dense, so it is all of `H^t(W)`. So the index of `D` on
+Sobolev spaces is its index `dim ker D - dim (Γ(W) ⧸ D Γ(V))` on smooth sections
+(`TauCeti.IsSectionElliptic.index_sobolevDifferentialOperatorCLM_eq_index`).
 
 **The Fredholm alternative.** Let `μ` be a finite measure on `M` with a smooth positive density and
 `D'` a formal adjoint of `D` for `μ` and smooth Riemannian metrics on `V` and `W`. Then
@@ -96,6 +98,8 @@ points of conjugation in complex ones, are studied in
   Fredholm on Sobolev spaces.
 * `TauCeti.IsSectionElliptic.index_sobolevDifferentialOperatorCLM_eq_of_sub_mem`: lower-order
   perturbations do not change their index.
+* `TauCeti.IsSectionElliptic.index_sobolevDifferentialOperatorCLM_eq_index`: their index is the
+  index of `D` on smooth sections.
 * `TauCeti.IsSectionElliptic.index_sobolevDifferentialOperatorCLM`: their index is
   `dim ker D - dim ker D'`.
 * `TauCeti.IsSectionElliptic.isTopCompl_range_ker_sobolevDifferentialOperatorCLM_of_disjoint`,
@@ -444,6 +448,24 @@ theorem index_sobolevDifferentialOperatorCLM_eq_of_sub_mem (hDe : IsSectionEllip
       (by rw [← h]; gcongr))
   rwa [add_sub_cancel] at hindex
 
+omit [CompactSpace M] in
+/-- **The index on Sobolev spaces is the index on smooth sections.** The index of an elliptic
+operator `D : H^(t + m)(V) → H^t(W)` is the index `dim ker D - dim (Γ(W) ⧸ D Γ(V))` of `D` acting
+on smooth sections (`LinearMap.index`). No measure or metric is involved. In particular it does not
+depend on the order `t` or on the chart partitions. -/
+theorem index_sobolevDifferentialOperatorCLM_eq_index [SigmaCompactSpace M]
+    (hDe : IsSectionElliptic ⟨D, hD⟩) (h : t + m = s) :
+    (A.sobolevDifferentialOperatorCLM B hD h.le).index = D.index := by
+  -- `M` is compact, being covered by the compact supports of the finitely many cutoffs of `A`.
+  have := A.compactSpace
+  have := finiteDimensional_coker hD hDe
+  obtain ⟨K, hK⟩ := (LinearMap.range D).exists_isCompl
+  rw [ContinuousLinearMap.index_eq_finrank_sub_of_isCompl _
+      (hDe.isCompl_range_sobolevDifferentialOperatorCLM_map A B h hK),
+    hDe.ker_sobolevDifferentialOperatorCLM A B h.le, LinearMap.index_eq_finrank_sub_of_isCompl _ hK,
+    ← (Submodule.equivMapOfInjective _ (A.ofContMDiffSection_injective s) _).finrank_eq,
+    ← (Submodule.equivMapOfInjective _ (B.ofContMDiffSection_injective t) _).finrank_eq]
+
 end Fredholm
 
 /-! ### The Fredholm alternative -/
@@ -497,12 +519,9 @@ theorem index_sobolevDifferentialOperatorCLM
     (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ) (hDe : IsSectionElliptic ⟨D, hD⟩)
     (hDD' : D.IsFormalAdjoint D' μ) (h : t + m = s) :
     (A.sobolevDifferentialOperatorCLM B hD h.le).index =
-      (Module.finrank ℝ (LinearMap.ker D) : ℤ) - Module.finrank ℝ (LinearMap.ker D') := by
-  rw [ContinuousLinearMap.index_eq_finrank_sub_of_isCompl _
-      (hDe.isCompl_range_sobolevDifferentialOperatorCLM A B hμ hDD' h),
-    hDe.ker_sobolevDifferentialOperatorCLM A B h.le,
-    ← (Submodule.equivMapOfInjective _ (A.ofContMDiffSection_injective s) _).finrank_eq,
-    ← (Submodule.equivMapOfInjective _ (B.ofContMDiffSection_injective t) _).finrank_eq]
+      (Module.finrank ℝ (LinearMap.ker D) : ℤ) - Module.finrank ℝ (LinearMap.ker D') :=
+  (hDe.index_sobolevDifferentialOperatorCLM_eq_index A B h).trans
+    (index_eq_finrank_sub_of_isFormalAdjoint hμ hD hDe hDD')
 
 end FredholmAlternative
 

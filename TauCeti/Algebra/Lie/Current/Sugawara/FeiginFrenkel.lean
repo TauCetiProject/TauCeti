@@ -300,13 +300,13 @@ theorem slTwoFeiginFrenkelEquiv_symm_coord (j : ℤ) :
 theorem dense_adjoin_range_slTwoSugawaraMode :
     Dense (Algebra.adjoin K (Set.range fun n : ℤ ↦
       (⟨slTwoSugawaraMode Φ hΦ hΦs a n, slTwoSugawaraMode_mem_center h n⟩ : Z)) : Set Z) := by
-  let e := (slTwoFeiginFrenkelEquiv (hΦ := hΦ) (hΦs := hΦs) h).symm
-  have hd := e.surjective.denseRange.dense_image e.continuous
-    (LaurentCoordinateAlgebra.dense_adjoin_range_coord (ι := Unit) (k := K))
-  refine hd.mono (Set.image_subset_iff.2 ?_)
-  refine Algebra.adjoin_le (S := (Algebra.adjoin K _).comap e.toAlgEquiv.toAlgHom) ?_
-  rintro _ ⟨⟨⟨⟩, j⟩, rfl⟩
-  exact Algebra.subset_adjoin ⟨-j - 2, (slTwoFeiginFrenkelEquiv_symm_coord h j).symm⟩
+  refine (dense_adjoin_range_sugawaraMode (sugawaraCenterHom_slTwo_bijective h).2).mono
+    (Algebra.adjoin_le ?_)
+  rintro _ ⟨n, rfl⟩
+  beta_reduce
+  rw [← criticalSugawaraMode_def hΦ hΦs h, ← inv_smul_smul₀ (two_ne_zero (α := K))
+    (criticalSugawaraMode hΦ hΦs h n), two_smul_criticalSugawaraMode]
+  exact Subalgebra.smul_mem _ (Algebra.subset_adjoin (Set.mem_range_self n)) _
 
 /-- **Uniqueness of the Feigin--Frenkel isomorphism for `sl₂`**: a continuous algebra homomorphism
 from the critical center to the coordinate algebra of Laurent series with `Sₙ ↦ q_{-n-2}` for all

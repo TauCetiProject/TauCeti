@@ -53,6 +53,8 @@ the bracket is jointly continuous, so is the reduced bracket for the quotient to
 * `TauCeti.PoissonBracket.mem_normalizer_span_iff`,
   `TauCeti.PoissonBracket.mem_normalizer_closure_span_iff`: membership in the normalizer is tested
   on generators, or on topological generators.
+* `TauCeti.PoissonBracket.IsPoissonHom.map_mem_normalizer_iff`: compatibility of normalizers with
+  surjective Poisson homomorphisms.
 * `TauCeti.PoissonBracket.isCoisotropic_iff_subset_normalizer`: coisotropic ideals are those
   contained in their normalizers.
 * `TauCeti.PoissonBracket.IsCoisotropic.apply_mem_sup`: for coisotropic ideals `I` and `J`, the
@@ -186,6 +188,20 @@ variable (I) in
 /-- The Poisson bracket on the normalizer of an ideal, the restriction of the given bracket. -/
 abbrev normalizerBracket : PoissonBracket R (π.normalizer I) :=
   π.restrict (π.normalizer I) fun _ ha _ ↦ π.apply_mem_normalizer ha
+
+variable {π} in
+/-- **Normalizers and Poisson homomorphisms.** For a surjective Poisson homomorphism `f`, an element
+`b` lies in the normalizer of the preimage of an ideal `J` exactly when `f b` lies in the normalizer
+of `J`. -/
+theorem IsPoissonHom.map_mem_normalizer_iff {f : A →ₐ[R] B}
+    (hf : IsPoissonHom π ρ f) (hs : Function.Surjective f) {J : Ideal B} {b : A} :
+    f b ∈ ρ.normalizer J ↔ b ∈ π.normalizer (J.comap f) := by
+  refine ⟨fun h a ha ↦ ?_, fun h c hc ↦ ?_⟩
+  · rw [Ideal.mem_comap, RingHom.coe_coe, hf.map_apply]
+    exact h _ ha
+  · obtain ⟨a, rfl⟩ := hs c
+    rw [← hf.map_apply]
+    exact h a hc
 
 /-- Membership in the normalizer can be tested on generators of the ideal. -/
 theorem mem_normalizer_span_iff {s : Set A} {b : A} :
