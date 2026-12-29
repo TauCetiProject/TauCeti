@@ -14,6 +14,7 @@ public import TauCeti.NumberTheory.Padics.WeightSpace.Basic
 public import TauCeti.NumberTheory.Padics.WeightSpace.Specialization
 public import TauCeti.Topology.Algebra.ContinuousMonoidHom.Units
 import Mathlib.NumberTheory.Padics.Complex
+import TauCeti.NumberTheory.Padics.Complex.PadicIntAlgebra
 import TauCeti.NumberTheory.Padics.FractionField
 
 /-!
@@ -292,6 +293,9 @@ theorem measureFun_eq_specialization (ν : D(ℤ_[p]ˣ, ℤ_[p])) (κ : WeightSp
 over `ℚ_p` takes values in the closed unit ball of `K`, its ring of integers. -/
 theorem WeightSpace.norm_specialization_le_one (κ : WeightSpace p K)
     (x : completedGroupAlgebra ℤ_[p] ℤ_[p]ˣ) : ‖κ.specialization x‖ ≤ 1 := by
+  -- `norm_measureFun_le_one` asks for a `NontriviallyNormedField`; the image of `p`, of norm
+  -- `p⁻¹`, provides one. `ofNormNeOne` keeps the given `NormedField K`, so the measure function
+  -- below is the same under both instances.
   have hp : ‖algebraMap ℚ_[p] K p‖ = (p : ℝ)⁻¹ := by rw [norm_algebraMap', Padic.norm_p]
   let : NontriviallyNormedField K := .ofNormNeOne ⟨algebraMap ℚ_[p] K p,
     (map_ne_zero _).2 (Nat.cast_ne_zero.2 (Fact.out : p.Prime).ne_zero),
@@ -333,6 +337,13 @@ example : Function.Injective (measurePairing (p := p) ℂ_[p]) :=
 /-- Over `ℂ_p`, the measure function of an integral measure is bounded by one. -/
 example (ν : D(ℤ_[p]ˣ, ℤ_[p])) (κ : WeightSpace p ℂ_[p]) : ‖measureFun ℂ_[p] ν κ‖ ≤ 1 :=
   norm_measureFun_le_one ν κ
+
+/-- Over `ℂ_p`, the measure function of an integral measure is its specialisation, which takes
+values in the ring of integers. -/
+example (ν : D(ℤ_[p]ˣ, ℤ_[p])) (κ : WeightSpace p ℂ_[p]) :
+    measureFun ℂ_[p] ν κ = κ.specialization (completedGroupAlgebraEquiv ν) ∧
+      ‖κ.specialization (completedGroupAlgebraEquiv ν)‖ ≤ 1 :=
+  ⟨measureFun_eq_specialization ν κ, WeightSpace.norm_specialization_le_one κ _⟩
 
 end Examples
 
