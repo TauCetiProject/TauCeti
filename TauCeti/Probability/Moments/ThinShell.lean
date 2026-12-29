@@ -135,11 +135,15 @@ theorem MeasureTheory.Measure.directionalThinShellWidth_eq_norm_integral_div
   rw [real_inner_comm, ← integral_inner h3]
   simp only [real_inner_smul_right, real_inner_comm (u : E), mul_comm]
 
-/-- The directional width bounds the mixed third moment in each unit direction. -/
-theorem MeasureTheory.Measure.integral_inner_mul_norm_sq_le_directionalThinShellWidth
+namespace MeasureTheory.Measure
+
+/-- The mixed third moment in any direction is bounded by the product of its norm,
+the square root of the dimension and the directional width. -/
+theorem integral_inner_mul_norm_sq_le_norm_mul_sqrt_mul_directionalThinShellWidth
     (μ : Measure E) (hn : 0 < finrank ℝ E) (h3 : Integrable (fun x ↦ ‖x‖ ^ 2 • x) μ)
-    {u : E} (hu : ‖u‖ = 1) :
-    (∫ x, ⟪x, u⟫ * ‖x‖ ^ 2 ∂μ) ≤ Real.sqrt (finrank ℝ E) * μ.directionalThinShellWidth := by
+    (u : E) :
+    (∫ x, ⟪x, u⟫ * ‖x‖ ^ 2 ∂μ) ≤
+      ‖u‖ * (Real.sqrt (finrank ℝ E) * μ.directionalThinShellWidth) := by
   have := Module.finite_of_finrank_pos hn
   have hn' : 0 < Real.sqrt (finrank ℝ E) := by positivity
   rw [μ.directionalThinShellWidth_eq_norm_integral_div h3, mul_div_cancel₀ _ hn'.ne']
@@ -147,7 +151,9 @@ theorem MeasureTheory.Measure.integral_inner_mul_norm_sq_le_directionalThinShell
     _ = ⟪u, ∫ x, ‖x‖ ^ 2 • x ∂μ⟫ := by
       rw [← integral_inner h3]
       simp only [real_inner_smul_right, real_inner_comm u, mul_comm]
-    _ ≤ _ := by simpa only [hu, one_mul] using real_inner_le_norm u (∫ x, ‖x‖ ^ 2 • x ∂μ)
+    _ ≤ _ := real_inner_le_norm u _
+
+end MeasureTheory.Measure
 
 namespace TauCeti.IsCenteredWithCovariance
 
