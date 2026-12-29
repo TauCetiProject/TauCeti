@@ -34,6 +34,9 @@ from the masses of the cylinders at height `h`, and the cylinders determine a fi
 
 ## Main statements
 
+* `MeasureTheory.Measure.isBGW_iff_measure_inter_preimage_pi`: for a probability measure, the
+  branching property is a product formula for the events that the root has `k` children and the
+  subtrees at these children lie in given measurable sets.
 * `MeasureTheory.Measure.IsBGW.measure_truncate_succ`: under the branching property, the
   event that the truncation at height `h + 1` is `node () ts` has mass `ν {ts.length}` times the
   product of the masses of the events that the truncation at height `h` is `ts[i]`.
@@ -165,6 +168,25 @@ theorem measure_preimage_rootDegree_singleton_inter_preimage_pi (hμ : μ.IsBGW 
       ((hμ.measure_preimage_rootDegree_singleton _).trans hν)
   · rw [← cond_mul_eq_inter hk, ← map_apply hc (.univ_pi hS), hμ.map_cond_rootDegree hν, pi_pi,
       hμ.measure_preimage_rootDegree_singleton, mul_comm]
+
+/-- **The branching property on rectangles.** A probability measure `μ` has the branching property
+with offspring law `ν` exactly when, for every `k` and all measurable sets `S i`, the root has `k`
+children and the subtree at each child `[i + 1]` lies in `S i` with probability `ν {k} ∏ μ (S i)`.
+-/
+theorem _root_.MeasureTheory.Measure.isBGW_iff_measure_inter_preimage_pi [IsProbabilityMeasure μ] :
+    μ.IsBGW ν ↔ ∀ (k : ℕ) (S : Fin k → Set LocallyFiniteTree), (∀ i, MeasurableSet (S i)) →
+      μ (rootDegree ⁻¹' {k} ∩
+          (fun (T : LocallyFiniteTree) (i : Fin k) ↦ T.child ((i : ℕ) + 1)) ⁻¹' Set.univ.pi S) =
+        ν {k} * ∏ i, μ (S i) := by
+  refine ⟨fun hμ k S hS ↦ hμ.measure_preimage_rootDegree_singleton_inter_preimage_pi hS,
+    fun h ↦ ?_⟩
+  have hroot (k : ℕ) : μ (rootDegree ⁻¹' {k}) = ν {k} := by
+    simpa using h k (fun _ ↦ Set.univ) fun _ ↦ .univ
+  refine isBGW_iff.2 ⟨ext_of_singleton fun k ↦ ?_, fun k hk ↦ (pi_eq fun S hS ↦ ?_).symm⟩
+  · rw [map_apply measurable_rootDegree (measurableSet_singleton k), hroot]
+  · rw [map_apply (by fun_prop) (.univ_pi hS),
+      cond_apply (measurable_rootDegree (measurableSet_singleton k)), h k S hS, hroot, ← mul_assoc,
+      ENNReal.inv_mul_cancel hk (hroot k ▸ measure_ne_top _ _), one_mul]
 
 /-- **The cylinder recursion.** Under the branching property, the event that the truncation at
 height `h + 1` is the root with children `ts` has mass `ν {ts.length}` times the product over `i` of

@@ -107,6 +107,15 @@ theorem isComplexLinearMap_of_mem_floerCylinderSet (hu : u ∈ ω.floerCylinderS
       (ω.perturbedFDeriv Ks Kt u z : ℝ × ℝ →ₗ[ℝ] V) :=
   (mem_floerCylinderSet.1 hu).2.2.2.1 z
 
+/-- An element `u` of the set of Floer cylinders solves the Floer equation in coordinates,
+`∂_s u - X_{K_s}(u) + J (∂_t u - X_{K_t}(u)) = 0`. -/
+theorem floer_eq_zero_of_mem_floerCylinderSet (hu : u ∈ ω.floerCylinderSet J Ks Kt B E)
+    (z : ℝ × ℝ) :
+    fderiv ℝ u z stdComplexLineReal - ω.hamiltonianVectorField (Ks z) (u z) +
+      J z (u z) (fderiv ℝ u z stdComplexLineImag - ω.hamiltonianVectorField (Kt z) (u z)) = 0 :=
+  (ω.isComplexLinearMap_perturbedFDeriv_iff _ _ _ u z).1
+    (isComplexLinearMap_of_mem_floerCylinderSet hu z)
+
 /-- An element of the set of Floer cylinders of energy at most `E` has energy at most `E` over the
 strip `ℝ × [0, 1]`. -/
 theorem setLIntegral_floerEnergyDensity_le_of_mem_floerCylinderSet
