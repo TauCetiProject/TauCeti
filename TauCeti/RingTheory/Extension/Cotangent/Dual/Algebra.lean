@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Extension.Basic
-public import TauCeti.RingTheory.Extension.Cotangent.Dual
+public import TauCeti.RingTheory.Extension.Cotangent.Dual.Basic
 public import TauCeti.RingTheory.Extension.Cotangent.Projective
 public import TauCeti.RingTheory.Extension.Smooth
 import TauCeti.LinearAlgebra.Dual.Transpose

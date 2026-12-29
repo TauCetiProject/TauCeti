@@ -135,7 +135,6 @@ def equivOfFormallySmooth : P.H1DualCotangentComplex ≃ₗ[S] P'.H1DualCotangen
       (by rw [← map_comp, map_eq _ (.id _), map_id]) ≪≫ₗ
     .ofBijective _ (map_toInfinitesimal_bijective P')
 
-@[simp]
 theorem equivOfFormallySmooth_symm :
     (equivOfFormallySmooth P P').symm = equivOfFormallySmooth P' P :=
   (rfl)

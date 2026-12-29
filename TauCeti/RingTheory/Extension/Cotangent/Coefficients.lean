@@ -131,6 +131,11 @@ theorem changeScalars_symm :
       changeScalars T :=
   (rfl)
 
+@[simp]
+theorem changeScalars_changeScalars (x : P.coeffH1Cotangent T N) :
+    changeScalars T (changeScalars T' x) = x :=
+  (rfl)
+
 end ChangeScalars
 
 section MapCoeff
@@ -383,7 +388,6 @@ def equivOfFormallySmooth : P₁.coeffH1Cotangent T N ≃ₗ[T] P₂.coeffH1Cota
       (by ext1 x; rw [LinearMap.comp_apply, ← map_comp_apply, map_eq T N _ (.id _), map_id]) ≪≫ₗ
     .symm (.ofBijective _ (map_toInfinitesimal_bijective T N P₂))
 
-@[simp]
 theorem equivOfFormallySmooth_symm :
     (equivOfFormallySmooth T N P₁ P₂).symm = equivOfFormallySmooth T N P₂ P₁ :=
   (rfl)

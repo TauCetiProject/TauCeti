@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Functoriality
-public import TauCeti.RingTheory.CotangentComplex.Dual
+public import TauCeti.RingTheory.Extension.Cotangent.Dual.Algebra
 import TauCeti.Algebra.Bialgebra.SymmetricAlgebra.BaseChange
 import TauCeti.LinearAlgebra.SymmetricAlgebra.Basic
 
@@ -41,6 +41,8 @@ derived tensor product with the full cotangent complex is made in this file.
 * `TauCeti.Algebra.SingularityAlgebra.coe_pointsEquiv_comp`: the points are natural in the algebra.
 * `TauCeti.Algebra.SingularityAlgebra.pointsEquiv_lift_comp_baseChangeEquiv_symm`: base change
   along a smooth map is compatible with the description of the points.
+* `TauCeti.Algebra.SingularityAlgebra.baseChangeEquiv_trans`: the base change isomorphisms are
+  transitive in towers.
 * `TauCeti.Algebra.SingularityAlgebra.algebraMap_bijective_of_formallySmooth`: the singularity
   algebra of a formally smooth algebra `S` is `S`.
 
@@ -167,6 +169,43 @@ theorem baseChangeEquiv_symm_ι (φ : Algebra.H1DualCotangentComplex R T) :
   obtain ⟨x, rfl⟩ := (H1DualCotangentComplex.equivBaseChange R S T).symm.surjective φ
   rw [AlgEquiv.symm_apply_eq, H1DualCotangentComplex.toBaseChange_equivBaseChange_symm]
   exact (LinearMap.congr_fun h x).symm
+
+/-- For `T = S`, `baseChangeEquiv` is the canonical isomorphism. -/
+@[simp]
+theorem baseChangeEquiv_self :
+    baseChangeEquiv R S S = Algebra.TensorProduct.lid S (SingularityAlgebra R S) := by
+  refine AlgEquiv.coe_toAlgHom_injective (Algebra.TensorProduct.ext (by ext) ?_)
+  refine SymmetricAlgebra.algHom_ext (LinearMap.ext fun φ ↦ ?_)
+  have h : (H1DualCotangentComplex.equivBaseChange R S S).symm (1 ⊗ₜ φ) = φ := by
+    rw [← H1DualCotangentComplex.toBaseChange_self,
+      H1DualCotangentComplex.equivBaseChange_symm_toBaseChange]
+  simp [h]
+
+/-- The isomorphisms `baseChangeEquiv` are transitive for a tower `S → T → U` of smooth maps. -/
+theorem baseChangeEquiv_trans (U : Type*) [CommRing U] [Algebra R U] [Algebra S U] [Algebra T U]
+    [IsScalarTower R T U] [IsScalarTower S T U] [Smooth T U]
+    (x : U ⊗[T] (T ⊗[S] SingularityAlgebra R S)) :
+    haveI := HasFiniteProjectiveConormal.of_smooth R S T
+    haveI : IsScalarTower R S U := .to₁₂₄ R S T U
+    haveI : Smooth S U := .comp S T U
+    baseChangeEquiv R T U (Algebra.TensorProduct.map (.id U U) (baseChangeEquiv R S T).toAlgHom x) =
+      baseChangeEquiv R S U (Algebra.TensorProduct.cancelBaseChange S T U U _ x) := by
+  have := HasFiniteProjectiveConormal.of_smooth R S T
+  have : IsScalarTower R S U := .to₁₂₄ R S T U
+  have : Smooth S U := .comp S T U
+  suffices h : (baseChangeEquiv R T U).toAlgHom.comp
+      (Algebra.TensorProduct.map (.id U U) (baseChangeEquiv R S T).toAlgHom) =
+        (baseChangeEquiv R S U).toAlgHom.comp
+          (Algebra.TensorProduct.cancelBaseChange S T U U _).toAlgHom from DFunLike.congr_fun h x
+  refine Algebra.TensorProduct.ext (by ext) (Algebra.TensorProduct.ext (by ext) ?_)
+  refine SymmetricAlgebra.algHom_ext (LinearMap.ext fun φ ↦ ?_)
+  have h : (H1DualCotangentComplex.equivBaseChange R T U).symm
+      (1 ⊗ₜ (H1DualCotangentComplex.equivBaseChange R S T).symm (1 ⊗ₜ φ)) =
+        (H1DualCotangentComplex.equivBaseChange R S U).symm (1 ⊗ₜ φ) := by
+    rw [LinearEquiv.eq_symm_apply, H1DualCotangentComplex.equivBaseChange_apply,
+      H1DualCotangentComplex.toBaseChange_trans (T := T)]
+    simp
+  simp [h]
 
 omit [IsScalarTower R S T] in
 /-- **Smooth base change on points.** Let `T` be smooth over `S`, and let `A` be a `T`-algebra. A
