@@ -92,9 +92,7 @@ variable {R V V' H : Type*} [Semiring R] [AddCommMonoid V] [Module R V] [AddComm
 def comapTranslation (J : AutomorphyFactor (Multiplicative L') V' H) (f : L →+ L') (F : V → V')
     (hF : ∀ (l : L) (z : V), F (z + l) = F z + f l) : AutomorphyFactor (Multiplicative L) V H :=
   J.comap f.toMultiplicative F fun g z ↦ by
-    rw [Submodule.multiplicative_smul_eq_add, Submodule.multiplicative_smul_eq_add,
-      add_comm _ z, hF, AddMonoidHom.coe_toMultiplicative, Function.comp_apply,
-      Function.comp_apply, toAdd_ofAdd, add_comm]
+    simpa [Submodule.vadd_def, add_comm] using hF (toAdd g) z
 
 /-- The values of the pull-back, written additively. -/
 @[simp]
