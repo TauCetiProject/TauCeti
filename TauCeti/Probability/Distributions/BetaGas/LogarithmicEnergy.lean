@@ -425,11 +425,9 @@ theorem isCompact_setOf_lintegral_logarithmicConfinement_le {V : ℝ → ℝ}
   refine (isCompact_closure_of_isTightMeasureSet (S := S) ?_).of_isClosed_subset
     hclosed subset_closure
   refine isTightMeasureSet_of_lintegral_le
-    (V := fun x ↦ ENNReal.ofReal (logarithmicConfinement V x - b)) (fun _ _ ↦
-      ((measurable_logarithmicConfinement hV.measurable).sub
-        measurable_const).ennreal_ofReal.aemeasurable) (fun r ↦ ?_) hB ?_
+    (V := fun x ↦ ENNReal.ofReal (logarithmicConfinement V x - b)) (fun r ↦ ?_) hB ?_
   · obtain ⟨K, hK, hK'⟩ := mem_cocompact.1 (hconf.eventually_gt_atTop (b + r))
-    refine ⟨K, hK, fun x hx ↦ by_contra fun hxK ↦ ?_⟩
+    refine ⟨K, hK, hK.measurableSet, fun x hx ↦ by_contra fun hxK ↦ ?_⟩
     have hlt : b + r < logarithmicConfinement V x := hK' hxK
     have hle := (ENNReal.ofReal_le_iff_le_toReal ENNReal.coe_ne_top).1 hx
     rw [ENNReal.coe_toReal] at hle
