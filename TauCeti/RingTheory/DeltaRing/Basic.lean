@@ -570,6 +570,12 @@ theorem frobenius_sub_pow (x : A) : frobenius p A x - x ^ p = p * delta p x := b
   rw [frobenius_apply]
   ring
 
+/-- If `p = u a + v b`, then `φ x - v b δ x = x ^ p + u a δ x`. -/
+theorem frobenius_sub_mul_delta_eq {x a b u v : A} (hab : (p : A) = u * a + v * b) :
+    frobenius p A x - v * (b * delta p x) = x ^ p + u * (a * delta p x) := by
+  rw [frobenius_apply]
+  linear_combination delta p x * hab
+
 /-- In a `δ`-ring that is a `ℚ`-algebra,
 `δ (p ^ (-a) x) = p ^ (-(a + 1)) φ x - p ^ (-(p a + 1)) x ^ p`. -/
 theorem delta_inv_pow_smul [Algebra ℚ A] (a : ℕ) (x : A) :

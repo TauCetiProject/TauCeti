@@ -18,6 +18,7 @@ meets another orbit only if that orbit passes through `y`.
 
 ## Main results
 
+* `Function.periodicPts_id`: every point is a periodic point of the identity.
 * `Function.nodup_map_iterate_range_minimalPeriod`: the iterates before the first return are
   distinct. For a nonperiodic point the minimal period is zero and the list is empty.
 * `Function.iterate_apply_ne_of_isFixedPt`: no point of the orbit of a point of least period
@@ -46,6 +47,11 @@ theorem nodup_map_iterate_range_minimalPeriod {α : Type*} (f : α → α) (a : 
   simpa only [periodicOrbit_def, Cycle.nodup_coe_iff] using nodup_periodicOrbit (f := f) (x := a)
 
 variable {α : Type*} {f : α → α} {x p : α}
+
+/-- Every point is a periodic point of the identity. -/
+@[simp]
+theorem periodicPts_id : periodicPts (id : α → α) = Set.univ :=
+  Set.eq_univ_of_forall fun x ↦ mk_mem_periodicPts one_pos (is_periodic_id 1 x)
 
 /-- A periodic point of `f` is a periodic point of every iterate of `f`. -/
 theorem mem_periodicPts_iterate (hx : x ∈ periodicPts f) (n : ℕ) : x ∈ periodicPts f^[n] := by

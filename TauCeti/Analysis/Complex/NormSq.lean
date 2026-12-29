@@ -25,7 +25,8 @@ as the square of that (`Complex.eNorm_pow_four_eq_ofReal_normSq_sq`), and record
 nonnegative real number `r` has extended norm `ENNReal.ofReal r` in `ℂ` (`Complex.eNorm_of_nonneg`).
 It also writes the inverse of `x ± y i` in coordinates, with denominator
 `normSq (x ± y i) = x² + y²` (`Complex.inv_ofReal_add_ofReal_mul_I`,
-`Complex.inv_ofReal_sub_ofReal_mul_I`). Under a ring homomorphism to `ℂ`, a square root of an
+`Complex.inv_ofReal_sub_ofReal_mul_I`), and the distance from `i` to a real point `r` is
+`√(1 + r²)` (`Complex.norm_I_sub_ofReal`). Under a ring homomorphism to `ℂ`, a square root of an
 integer `D` has norm `√|D|` (`RingHom.norm_apply_eq_sqrt_abs_of_sq_eq_intCast`).
 
 ## Main results
@@ -163,6 +164,13 @@ theorem inv_ofReal_sub_ofReal_mul_I (x y : ℝ) :
     ((x : ℂ) - y * I)⁻¹ =
       ((x / (x ^ 2 + y ^ 2) : ℝ) : ℂ) + ((y / (x ^ 2 + y ^ 2) : ℝ) : ℂ) * I := by
   simpa [sub_eq_add_neg, neg_div] using inv_ofReal_add_ofReal_mul_I x (-y)
+
+/-- The distance from `i` to a real point `r` is `√(1 + r²)`. -/
+theorem norm_I_sub_ofReal (r : ℝ) : ‖I - r‖ = √(1 + r ^ 2) := by
+  rw [norm_def, normSq_apply]
+  congr 1
+  simp
+  ring
 
 /-- The transformation `z ↦ z / (z - 1)` has modulus greater than one precisely to the right of
 the line `re z = 1 / 2`, except at `1`, where Lean's division by zero gives zero. -/

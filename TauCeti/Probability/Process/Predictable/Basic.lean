@@ -51,6 +51,10 @@ such as `ℝ≥0`, where left-continuous strongly adapted processes, and in part
 are strongly predictable. This supplies predictability of continuous asset processes and hence of
 Borel functions of time and those assets.
 
+If the filtration carries almost surely no information before a random time `τ`, a predictable set
+coincides almost surely, on the event `{⊥ < τ}`, with a deterministic set of times up to and
+including `τ` (`MeasureTheory.Filtration.exists_ae_prodMk_mem_iff_of_measurableSet_predictable`).
+
 Predictable sets are measurable in the ambient time-product sigma-algebra. A sample-space
 map measurable at each time induces a measurable map of predictable sigma-algebras.
 
@@ -312,6 +316,42 @@ theorem MeasureTheory.Filtration.measurable_prodMk_predictable {ι Ω : Type*}
   · rw [MeasurableSpace.map_def, mk_preimage_prod_right_eq_if]
     split_ifs with hi
     exacts [ℱ.mono (le_of_lt hi) _ hA, @MeasurableSet.empty _ (ℱ t)]
+
+/-- Suppose that before the random time `τ` occurs, the filtration carries almost surely no
+information: every event known at time `s` almost surely contains `{s < τ}` or is almost surely
+disjoint from it. Then a predictable set coincides almost surely with a deterministic set of times
+`T`, up to and including the time `τ`, on the event `{⊥ < τ}`. -/
+theorem MeasureTheory.Filtration.exists_ae_prodMk_mem_iff_of_measurableSet_predictable
+    {ι Ω : Type*} {m : MeasurableSpace Ω} [Preorder ι] [OrderBot ι] {ℱ : Filtration ι m}
+    {τ : Ω → WithTop ι} {P : Measure Ω}
+    (hℱ : ∀ (s : ι) (A : Set Ω), MeasurableSet[ℱ s] A →
+      {ω | s < τ ω} ≤ᵐ[P] A ∨ AEDisjoint P A {ω | s < τ ω})
+    {B : Set (ι × Ω)} (hB : MeasurableSet[ℱ.predictable] B) :
+    ∃ T : Set ι, ∀ᵐ ω ∂P, (⊥ : ι) < τ ω → ∀ t : ι, t ≤ τ ω → ((t, ω) ∈ B ↔ t ∈ T) := by
+  -- An event known at time `s` is almost surely constant on `{s < τ}`.
+  have key {s : ι} {A : Set Ω} (hA : MeasurableSet[ℱ s] A) :
+      ∃ p : Prop, ∀ᵐ ω ∂P, s < τ ω → (ω ∈ A ↔ p) := by
+    obtain h | h := hℱ s A hA
+    · exact ⟨True, h.mono fun ω hω hs ↦ iff_true_intro (hω hs)⟩
+    · exact ⟨False, (measure_eq_zero_iff_ae_notMem.1 h).mono fun ω hω hs ↦
+        iff_false_intro fun hωA ↦ hω ⟨hωA, hs⟩⟩
+  induction B, hB using MeasurableSpace.generateFrom_induction with
+  | hC _ hs _ =>
+    obtain ⟨A, hA, rfl⟩ | ⟨i, A, hA, rfl⟩ := hs
+    · obtain ⟨p, hp⟩ := key hA
+      refine ⟨{t | t = ⊥ ∧ p}, hp.mono fun ω hω hbot t _ ↦ ?_⟩
+      simp [hω hbot]
+    · obtain ⟨p, hp⟩ := key hA
+      refine ⟨{t | i < t ∧ p}, hp.mono fun ω hω _ t ht ↦ ?_⟩
+      exact and_congr_right fun hit ↦ hω ((WithTop.coe_lt_coe.2 hit).trans_le ht)
+  | empty => exact ⟨∅, by simp⟩
+  | compl _ _ ih =>
+    obtain ⟨T, hT⟩ := ih
+    exact ⟨Tᶜ, hT.mono fun ω hω hbot t ht ↦ not_congr (hω hbot t ht)⟩
+  | iUnion _ _ ih =>
+    choose T hT using ih
+    refine ⟨⋃ n, T n, (ae_all_iff.2 hT).mono fun ω hω hbot t ht ↦ ?_⟩
+    simp only [mem_iUnion, hω _ hbot t ht]
 
 /-- The value of a strongly predictable process at a time `t` is strongly measurable for `ℱ t`.
 Unlike `MeasureTheory.IsStronglyPredictable.stronglyAdapted`, this needs no topology on the time

@@ -206,8 +206,9 @@ theorem piContinuousMulEquivSphere_apply {ι : Type*} (z : ι → Circle) (i : �
 
 @[simp]
 theorem piContinuousMulEquivSphere_symm_apply {ι : Type*} (z : ι → sphere (0 : ℂ) 1) (i : ι) :
-    (piContinuousMulEquivSphere ι).symm z i = continuousMulEquivSphere.symm (z i) :=
-  ContinuousMulEquiv.piCongrRight_symm_apply _ z i
+    (piContinuousMulEquivSphere ι).symm z i = continuousMulEquivSphere.symm (z i) := by
+  rw [piContinuousMulEquivSphere, ContinuousMulEquiv.piCongrRight_symm,
+    ContinuousMulEquiv.piCongrRight_apply]
 
 /-- The unit sphere `sphere (0 : ℂ) 1` is path-connected, being homeomorphic to `Circle`. -/
 instance pathConnectedSpace_sphere : PathConnectedSpace (sphere (0 : ℂ) 1) :=

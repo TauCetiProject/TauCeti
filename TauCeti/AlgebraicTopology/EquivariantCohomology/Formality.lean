@@ -16,10 +16,10 @@ import TauCeti.AlgebraicTopology.Cellular.EulerCharacteristic.MorseInequalities
 import TauCeti.AlgebraicTopology.Cohomology.Fibration.FiberBundle
 import TauCeti.AlgebraicTopology.Cohomology.UniversalCoefficient.Field
 import TauCeti.AlgebraicTopology.EquivariantCohomology.BettiNumber
-import TauCeti.AlgebraicTopology.Homotopy.Relative.CellDimension
 import TauCeti.AlgebraicTopology.Singular.Kunneth.BettiNumber
 import TauCeti.Analysis.Complex.Circle.Basic
 import TauCeti.Topology.Algebra.ConstMulAction
+import TauCeti.Topology.CWComplex.Classical.PathComponent
 import TauCeti.Topology.FiberBundle.Associated.CommutingAction
 import TauCeti.Topology.FiberBundle.Associated.Homotopy
 import TauCeti.Topology.FiberBundle.Proper
