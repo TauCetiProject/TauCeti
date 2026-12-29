@@ -9,7 +9,11 @@ public import Mathlib.Topology.Algebra.IsUniformGroup.Defs
 public import Mathlib.Topology.UniformSpace.Uniformizable
 
 /-!
-# Complete regularity of topological groups
+# Separation and complete regularity of groups
+
+A group with separately continuous multiplication is Hausdorff as soon as one point has a
+Hausdorff neighborhood (`SeparatelyContinuousMul.t2Space_of_mem_nhds`). This applies to groups
+charted over a Hausdorff model space, even without continuous inversion.
 
 The right uniformity of a topological group induces its original topology. Uniformizability
 therefore makes every topological group completely regular, and a T0 topological group is T35.
@@ -33,6 +37,31 @@ of `1` to pairwise disjoint sets
 public section
 
 open Topology
+
+/-- A group with separately continuous multiplication is Hausdorff if one point has a
+Hausdorff neighborhood. Continuity of inversion is not required. -/
+@[to_additive /-- An additive group with separately continuous addition is Hausdorff if one point
+has a Hausdorff neighborhood. Continuity of negation is not required. -/]
+theorem SeparatelyContinuousMul.t2Space_of_mem_nhds {G : Type*} [Group G] [TopologicalSpace G]
+    [SeparatelyContinuousMul G] {U : Set G} [T2Space U] {c : G} (hU : U ∈ 𝓝 c) : T2Space G := by
+  refine t2Space_iff_disjoint_nhds.mpr fun x y hxy ↦ ?_
+  by_contra h
+  -- A common point of these neighborhoods lets us translate both points into the interior of U.
+  have hV (g : G) : {z | c * (g⁻¹ * z) ∈ interior U} ∈ 𝓝 g :=
+    ((continuous_id.const_mul g⁻¹).const_mul c).continuousAt.preimage_mem_nhds
+      (by simpa using interior_mem_nhds.mpr hU)
+  obtain ⟨z, hx, hy⟩ := Set.not_disjoint_iff.mp
+    (fun hd ↦ h (Filter.disjoint_of_disjoint_of_mem hd (hV x) (hV y)))
+  -- This homeomorphism takes x and y to the two points of U found above, in reverse order.
+  let e := (Homeomorph.mulRight (y⁻¹ * z)).trans (Homeomorph.mulLeft (c * x⁻¹))
+  have h₁ : e x ∈ interior U := by simpa [e, ← mul_assoc] using hy
+  have h₂ : e y ∈ interior U := by simpa [e, mul_assoc] using hx
+  have hd : Disjoint (𝓝 (⟨e x, interior_subset h₁⟩ : U)) (𝓝 (⟨e y, interior_subset h₂⟩ : U)) :=
+    disjoint_nhds_nhds.mpr fun he ↦ hxy (e.injective (congrArg Subtype.val he))
+  rw [← Filter.disjoint_map Subtype.val_injective,
+    map_nhds_subtypeVal, nhdsWithin_eq_nhds.mpr (mem_interior_iff_mem_nhds.mp h₁),
+    map_nhds_subtypeVal, nhdsWithin_eq_nhds.mpr (mem_interior_iff_mem_nhds.mp h₂)] at hd
+  exact h ((Filter.disjoint_map e.injective).mp (by rwa [e.map_nhds_eq, e.map_nhds_eq]))
 
 namespace IsTopologicalGroup
 

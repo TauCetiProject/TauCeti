@@ -307,6 +307,12 @@ theorem tendstoUniformly_comp_realChart_positive (p : PSSPlane) {X : Type*} [Uni
   simpa only [comp_def, ← p.realChart_positive_cylindricalEndLift_eq] using
     h.comp fun t ↦ p.endSign * t
 
+/-- The end lift of the negative plane at `(-s, -t)` is that of the positive plane at `(s, t)`. -/
+theorem realChart_negative_cylindricalEndLift_neg (s t : ℝ) :
+    realChart negative.cylindricalEndLift (-s, -t) =
+      realChart positive.cylindricalEndLift (s, t) := by
+  simp [realChart_apply, cylindricalEndLift_negative, ← map_neg]
+
 /-- The end lift in real coordinates has period one in the angular coordinate. -/
 @[simp]
 theorem realChart_cylindricalEndLift_add_one (p : PSSPlane) (s t : ℝ) :

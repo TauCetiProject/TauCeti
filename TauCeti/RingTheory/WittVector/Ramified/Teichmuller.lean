@@ -226,6 +226,19 @@ theorem sum_verschiebung_pow_teichmuller_add (x : W A) (n : ℕ) :
     rw [← h, map_add, ← mul_apply_eq_comp, ← pow_succ, Finset.sum_range_succ, add_assoc]
     simp [add_assoc, add_comm 1]
 
+/-- The coordinates of a finite sum `∑ V ^ i [y_i]` for `i < m` are `y_0, …, y_{m-1}, 0, 0, …`. -/
+@[simp]
+theorem coeff_sum_verschiebung_pow_teichmuller (y : ℕ → A) (m n : ℕ) :
+    (∑ i ∈ Finset.range m, (verschiebung ^ i) (teichmuller (y i)) : W A).coeff n =
+      if n < m then y n else 0 := by
+  have h := sum_verschiebung_pow_teichmuller_add (mk fun i ↦ if i < m then y i else 0 : W A) m
+  have h0 : (mk fun i ↦ (mk fun i ↦ if i < m then y i else 0 : W A).coeff (m + i) : W A) = 0 := by
+    ext; simp
+  rw [h0, map_zero, add_zero] at h
+  rw [← coeff_mk (π := π) (fun i ↦ if i < m then y i else 0) n, ← h]
+  refine congrArg (coeff · n) (Finset.sum_congr rfl fun i hi ↦ ?_)
+  simp [Finset.mem_range.1 hi]
+
 /-- **The projection formula for Teichmüller representatives**:
 `[a] V ^ n x = V ^ n ([a ^ q ^ n] x)`. -/
 theorem teichmuller_mul_verschiebung_pow (a : A) (n : ℕ) (x : W A) :

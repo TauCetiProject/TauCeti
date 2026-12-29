@@ -47,6 +47,7 @@ rationals.
   terms of `padicRealValuation p`.
 * `TauCeti.one_le_padicRealValuation_natCast`: a natural number divisible by `p` has valuation at
   least one, as used to read off Eisenstein Newton polygons over `ℚ_[p]`.
+* `TauCeti.padicRealValuation_ratCast`: on nonzero rationals the valuation is `padicValRat p`.
 * `TauCeti.NormedRing.PseudoUniformizer.isCommensurable_padic`: the norm of `ℚ_[p]` is
   commensurable with every multiplicative pseudo-uniformiser.
 * `TauCeti.NormedRing.PseudoUniformizer.ratAddValuation_eq_map_padicAddValuation`: the rational
@@ -168,5 +169,13 @@ theorem one_le_padicRealValuation_natCast {n : ℕ} (hn : p ∣ n) :
     1 ≤ padicRealValuation p (n : ℚ_[p]) := by
   simpa using (pow_dvd_iff_le_padicRealValuation_intCast (p := p) 1 (n : ℤ)).mp
     (by simpa using Int.natCast_dvd_natCast.mpr hn)
+
+/-- On a nonzero rational number, `padicRealValuation p` is `padicValRat p` viewed as a real
+number. At `0` the valuation is `⊤`. -/
+@[simp]
+theorem padicRealValuation_ratCast {x : ℚ} (hx : x ≠ 0) :
+    padicRealValuation p (x : ℚ_[p]) = (((padicValRat p x : ℤ) : ℝ) : WithTop ℝ) := by
+  rw [padicRealValuation_eq_map, Padic.addValuation.apply (by exact_mod_cast hx),
+    WithTop.map_coe, Padic.valuation_ratCast]
 
 end TauCeti
