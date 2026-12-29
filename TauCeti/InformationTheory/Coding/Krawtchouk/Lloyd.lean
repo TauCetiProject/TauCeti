@@ -16,6 +16,7 @@ import Mathlib.Data.Matrix.Mul
 import TauCeti.Data.Matrix.DotProduct
 import TauCeti.InformationTheory.Coding.Krawtchouk.Kernel
 import TauCeti.InformationTheory.Hamming.Ball
+import TauCeti.InformationTheory.Hamming.Perfect
 
 /-!
 # Lloyd's theorem for perfect codes in Hamming space
@@ -220,8 +221,8 @@ private theorem exists_sum_aeval_adjOne_apply_pos_and_eq_zero [DecidableEq ι] [
     {C : Finset (ι → α)} {t : ℕ} (hC : IsPerfectSet hammingRel {i | (i : ℕ) ≤ t} C) {P : ℤ[X]}
     (hPm : P.Monic) (hPt : P.natDegree < t) (ht : t ≤ Fintype.card ι) :
     ∃ x y : ι → α, 0 < ∑ c ∈ C, aeval adjOne P x c ∧ ∑ c ∈ C, aeval adjOne P y c = 0 := by
-  have hperfect : (C : Set (ι → α)).IsPerfectCode t :=
-    isPerfectSet_hammingRel_iff_isPerfectCode.1 hC
+  have hperfect : (C : Set (ι → α)).IsPerfectCode t := by
+    simpa only [Set.isPerfectCode_iff, Finset.mem_coe] using isPerfectSet_hammingRel_iff.1 hC
   obtain ⟨c₀, hc₀set, -⟩ := hperfect.exists_mem_hammingDist_le fun _ ↦ Classical.arbitrary α
   have hc₀ : c₀ ∈ C := Finset.mem_coe.mp hc₀set
   have hfar (x : ι → α) (hx : hammingDist x c₀ ≤ t) (c : ι → α) (hc : c ∈ C) (hne : c ≠ c₀) :

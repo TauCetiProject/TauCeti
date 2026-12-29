@@ -8,7 +8,6 @@ module
 public import Mathlib.InformationTheory.Hamming
 public import TauCeti.Combinatorics.AssociationScheme.Basic
 public import TauCeti.Combinatorics.AssociationScheme.PerfectSet
-public import TauCeti.InformationTheory.Hamming.Perfect
 import TauCeti.Combinatorics.SimpleGraph.DistanceRegular.Hamming
 import TauCeti.InformationTheory.Hamming.Ball
 
@@ -151,12 +150,6 @@ code of radius `t`: every word is within Hamming distance `t` of exactly one of 
 theorem isPerfectSet_hammingRel_iff {C : Finset (ι → α)} {t : ℕ} :
     IsPerfectSet hammingRel {i | (i : ℕ) ≤ t} C ↔ ∀ y, ∃! c, c ∈ C ∧ hammingDist y c ≤ t := by
   simp only [isPerfectSet_iff, mem_filter_univ, hammingRel_val, hammingDist_comm]
-
-/-- The perfect-set condition in the Hamming scheme is equivalent to the perfect-code
-condition on the underlying set of words. -/
-theorem isPerfectSet_hammingRel_iff_isPerfectCode {C : Finset (ι → α)} {t : ℕ} :
-    IsPerfectSet hammingRel {i | (i : ℕ) ≤ t} C ↔ (C : Set (ι → α)).IsPerfectCode t := by
-  simp only [isPerfectSet_hammingRel_iff, Set.isPerfectCode_iff, Finset.mem_coe]
 
 /-- In a perfect code of radius `t`, every word is within distance `t` of exactly one codeword. -/
 theorem card_filter_hammingDist_le_eq_one_of_isPerfectSet {C : Finset (ι → α)} {t : ℕ}
