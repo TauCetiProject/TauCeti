@@ -80,8 +80,8 @@ functions `Scheme.Hom.pushforwardStructureAlgebra f`.
   `pullbackPushforwardAdjunction`, `pushforwardId`, and `pushforwardComp`;
 * `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.pullbackPushforwardIso`: the base change
   isomorphism for the direct image along a finite locally free morphism;
-* `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.monObjPushforwardUnit`: the monoid structure
-  on `f_* 𝒪_X`, with underlying unit and multiplication `one_pushforward_unit_hom` and
+* `AlgebraicGeometry.Scheme.Hom.monObjPushforwardUnit`: the monoid structure on `f_* 𝒪_X`,
+  with underlying unit and multiplication `one_pushforward_unit_hom` and
   `mul_pushforward_unit_hom`;
 * `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.rank_pushforward_apply`: if `E` has rank `n` at
   all points over `y`, the rank of `f_* E` at `y` is `n` times Mathlib's rank
@@ -575,7 +575,7 @@ variable (f : X ⟶ Y) [IsFinite f] [Flat f] [LocallyOfFinitePresentation f]
 /-- For a finite locally free morphism `f : X ⟶ Y`, the direct image `f_* 𝒪_X` is a monoid
 object of vector bundles on `Y`: its multiplication and unit are those of the algebra of regular
 functions `AlgebraicGeometry.Scheme.Hom.pushforwardStructureAlgebra f`. -/
-instance monObjPushforwardUnit :
+instance _root_.AlgebraicGeometry.Scheme.Hom.monObjPushforwardUnit :
     MonObj ((pushforward f).obj (𝟙_ (FiniteLocallyFreeSheaf X))) :=
   letI : MonObj ((Scheme.Modules.isFiniteLocallyFree Y).ι.obj
       ((pushforward f).obj (𝟙_ (FiniteLocallyFreeSheaf X)))) :=
@@ -589,7 +589,7 @@ instance monObjPushforwardUnit :
 `AlgebraicGeometry.Scheme.Hom.pushforwardStructureAlgebra f`, which is the map `𝒪_Y ⟶ f_* 𝒪_X` on
 regular functions induced by `f`
 (`AlgebraicGeometry.Scheme.Hom.pushforwardStructureAlgebra_one`). -/
-theorem one_pushforward_unit_hom :
+theorem _root_.AlgebraicGeometry.Scheme.Hom.one_pushforward_unit_hom :
     η[(pushforward f).obj (𝟙_ (FiniteLocallyFreeSheaf X))].hom =
       η[f.pushforwardStructureAlgebra.X] ≫
         eqToHom (f.pushforwardStructureAlgebra_X.trans (pushforward_obj_obj f (𝟙_ _)).symm) :=
@@ -599,7 +599,7 @@ theorem one_pushforward_unit_hom :
 
 /-- On underlying modules, the multiplication of `f_* 𝒪_X` is that of the algebra of regular
 functions `AlgebraicGeometry.Scheme.Hom.pushforwardStructureAlgebra f`. -/
-theorem mul_pushforward_unit_hom :
+theorem _root_.AlgebraicGeometry.Scheme.Hom.mul_pushforward_unit_hom :
     μ[(pushforward f).obj (𝟙_ (FiniteLocallyFreeSheaf X))].hom =
       (eqToHom ((pushforward_obj_obj f (𝟙_ _)).trans f.pushforwardStructureAlgebra_X.symm) ⊗ₘ
           eqToHom ((pushforward_obj_obj f (𝟙_ _)).trans f.pushforwardStructureAlgebra_X.symm)) ≫

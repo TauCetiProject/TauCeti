@@ -11,11 +11,9 @@ public import TauCeti.AlgebraicGeometry.LineBundle.Ample
 import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.AlgebraicGeometry.AbelianVariety.FaithfullyFlat
 import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Ample
+import TauCeti.AlgebraicGeometry.AbelianVariety.PullbackMulBy
 import TauCeti.AlgebraicGeometry.AbelianVariety.TateModule.Rank
 import TauCeti.AlgebraicGeometry.Cohomology.SplitVanishing
-import TauCeti.AlgebraicGeometry.LineBundle.Cube.Pullback
-import TauCeti.AlgebraicGeometry.LineBundle.Cube.Theorem
-import TauCeti.AlgebraicGeometry.LineBundle.LocalRing
 import TauCeti.AlgebraicGeometry.Modules.GlobalSections
 import TauCeti.AlgebraicGeometry.VectorBundle.Trace
 
@@ -80,13 +78,8 @@ theorem subsingleton_cohomology_of_isAmple_of_symmetric (A : AbelianVariety K)
   let split := g.traceRetract (fun y ↦ (deg_eq_finrank hg y).symm) hunit
   -- By the theorem of the cube, `[ℓ]` pulls the symmetric class of `L` back to its `ℓ²`-th power.
   have hcube : pullback g (LineBundleClass.mk L) = LineBundleClass.mk L ^ (ℓ ^ 2 - 1 + 1) := by
-    have hu : pullback η[A.toOver].left (LineBundleClass.mk L) = 1 :=
-      Subsingleton.elim (α := LineBundleClass (Spec (.of K))) _ _
     rw [Nat.sub_add_cancel (Nat.one_le_pow _ _ hℓ.pos), ← zpow_natCast, Nat.cast_pow]
-    simp only [g]
-    rw [Hom.toSchemeHom, mulBy_eq_zpow, toOverHom_zpow, Hom.toOverHom_id,
-      pullback_zpow_of_cubeClass_eq_one_of_symmetric (cubeClass_eq_one _) hu hsym,
-      Over.id_left, pullback_id]
+    exact pullback_toSchemeHom_mulBy_of_symmetric A hsym ℓ
   have : IsProper A.toOver.hom := A.isProper
   refine InvertibleSheaf.subsingleton_cohomology_of_split_pushforward_of_isAmple L A.toOver.hom g
     (𝟙_ _) split (ℓ ^ 2 - 1) hcube

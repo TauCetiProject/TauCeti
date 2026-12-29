@@ -15,9 +15,9 @@ public import TauCeti.CategoryTheory.Monoidal.Pivotal.PartialTrace
 A monoid object `M` of a pivotal category `C` acts on itself by right multiplication, and taking
 the left partial trace of this action over the acted-upon factor gives the *trace*
 `TauCeti.MonObj.trace M : M ⟶ 𝟙_ C`, the categorical version of the algebra trace
-`x ↦ tr(y ↦ y x)` of a finite algebra over a ring. Precomposed with the unit `η[M] : 𝟙_ C ⟶ M` it
-gives the trace of the identity, which is the dimension `TauCeti.leftDim M`
-(`TauCeti.MonObj.one_comp_trace`).
+`x ↦ tr(y ↦ y x)` of a finite locally free algebra over a commutative ring. Precomposed with the
+unit `η[M] : 𝟙_ C ⟶ M` it gives the trace of the identity, which is the dimension
+`TauCeti.leftDim M` (`TauCeti.MonObj.one_comp_trace`).
 
 Consequently, if the dimension of `M` is invertible, the unit of `M` is split by the trace
 rescaled by the inverse dimension (`TauCeti.MonObj.unitRetract`). For a finite locally free
@@ -58,16 +58,26 @@ unit `η[M] : 𝟙_ C ⟶ M` with the trace `M ⟶ 𝟙_ C` is the dimension `le
 @[reassoc (attr := simp)]
 theorem one_comp_trace (M : C) [MonObj M] : η[M] ≫ trace M = leftDim M := by
   -- Right multiplication by the unit is the identity, whose trace is the dimension of `M`.
-  rw [trace_def, ← leftPartialTrace_whiskerLeft_comp, MonObj.mul_one_assoc,
-    Iso.hom_inv_id, leftPartialTrace_id, unitors_inv_equal, unitors_equal, rightUnitor_naturality,
-    Iso.inv_hom_id_assoc]
+  rw [trace_def, ← leftPartialTrace_whiskerLeft_comp, MonObj.mul_one_assoc, Iso.hom_inv_id,
+    leftPartialTrace_id]
+  simp [unitors_equal, unitors_inv_equal]
 
 /-- **The unit of a monoid object of invertible dimension splits.** If the dimension of `M` is
 invertible, the unit `η[M] : 𝟙_ C ⟶ M` has the retraction `trace M ≫ (leftDim M)⁻¹`. -/
-@[expose, simps]
 noncomputable def unitRetract (M : C) [MonObj M] [IsIso (leftDim M)] : Retract (𝟙_ C) M where
   i := η[M]
   r := trace M ≫ inv (leftDim M)
   retract := by rw [one_comp_trace_assoc, IsIso.hom_inv_id]
+
+/-- The inclusion of the splitting is the unit of the monoid. -/
+@[simp]
+theorem unitRetract_i (M : C) [MonObj M] [IsIso (leftDim M)] : (unitRetract M).i = η[M] :=
+  (rfl)
+
+/-- The retraction of the splitting is the trace followed by the inverse of the dimension. -/
+@[simp]
+theorem unitRetract_r (M : C) [MonObj M] [IsIso (leftDim M)] :
+    (unitRetract M).r = trace M ≫ inv (leftDim M) :=
+  (rfl)
 
 end TauCeti.MonObj
