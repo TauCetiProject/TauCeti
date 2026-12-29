@@ -63,7 +63,7 @@ private theorem eq_of_fst_eq_two {A : FinAbPGroupClass} (h : A.1 = 2) :
   exact hμ.imp (congrArg _) fun h ↦ by rw [h, columnClass_def]
 
 /-- The classes of size `3` are `(3)`, `(2, 1)` and `(1, 1, 1)`. -/
-private theorem eq_of_fst_eq_three {A : FinAbPGroupClass} (h : A.1 = 3) :
+theorem eq_of_fst_eq_three {A : FinAbPGroupClass} (h : A.1 = 3) :
     A = ⟨3, .indiscrete 3⟩ ∨ A = ⟨3, Nat.Partition.singletonSecondRow 1⟩ ∨ A = columnClass 3 := by
   obtain ⟨n, μ⟩ := A
   subst h
@@ -212,14 +212,14 @@ private theorem single_apply_of_fst_ne {A L : FinAbPGroupClass} (h : L.1 ≠ A.1
   Finsupp.single_eq_of_ne fun hL ↦ h (congrArg Sigma.fst hL)
 
 /-- The classes `(2, 1)` and `(1, 1, 1)` are different. -/
-private theorem twoOne_ne_oneOneOne :
+theorem twoOne_ne_oneOneOne :
     (⟨3, Nat.Partition.singletonSecondRow 1⟩ : FinAbPGroupClass) ≠ columnClass 3 := by
   intro h
   have := congrArg (fun A : FinAbPGroupClass ↦ Multiset.card A.2.parts) h
   simp at this
 
 /-- `u_{(1)} u_{(1)} = u_{(2)} + (p + 1) u_{(1,1)}`. -/
-example {p : ℕ} (hp : p.Prime) :
+theorem hallMul_one_one {p : ℕ} (hp : p.Prime) :
     hallMul p (single (columnClass 1) 1) (single (columnClass 1) 1) =
       single ⟨2, .indiscrete 2⟩ 1 + single (columnClass 2) (p + 1 : ℤ) := by
   refine hallMul_single_one_single_one_eq hp (fun L hL ↦ ?_) fun L hL ↦ ?_
@@ -232,7 +232,7 @@ example {p : ℕ} (hp : p.Prime) :
     simp [single_apply_of_fst_ne, hL]
 
 /-- `u_{(1)} u_{(2)} = u_{(3)} + p u_{(2,1)}`. -/
-example {p : ℕ} (hp : p.Prime) :
+theorem hallMul_one_two {p : ℕ} (hp : p.Prime) :
     hallMul p (single (columnClass 1) 1) (single ⟨2, .indiscrete 2⟩ 1) =
       single ⟨3, .indiscrete 3⟩ 1 + single ⟨3, Nat.Partition.singletonSecondRow 1⟩ (p : ℤ) := by
   refine hallMul_single_one_single_one_eq hp (fun L hL ↦ ?_) fun L hL ↦ ?_

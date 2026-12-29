@@ -38,6 +38,8 @@ meant for Lusztig's operators on type-1 modules: with `w = Eⱼ^(m)` for `j ≠ 
   and `Kᵢ⁻¹`, if `w` has weight `a` for `Kᵢ`.
 * `TauCeti.QuantizedEnvelopingAlgebra.qCommString_succ_mul_f_sub`: the commutator of `s_(r+1)` and
   `Fᵢ`, if `w` commutes with `Fᵢ` and has weight `a` for `Kᵢ`, and `[r + 1]ᵢ! ≠ 0`.
+* `TauCeti.QuantizedEnvelopingAlgebra.qCommString_succ_mul_fK_sub`: under the same hypotheses, the
+  twisted commutator of `s_(r+1)` and `Fᵢ Kᵢ` is `-[-a - r]ᵢ s_r`.
 * `TauCeti.QuantizedEnvelopingAlgebra.quantumDividedPower_f_mul_qCommString_eq_sum`: the
   expansion of `Fᵢ^(b) s_t`, if `w` commutes with `Fᵢ` and has weight `-R` for `Kᵢ`, `t ≤ R`, and
   `[b]ᵢ!` and `[t]ᵢ!` are nonzero.
@@ -158,6 +160,23 @@ theorem qCommString_succ_mul_f_sub (hF : w * f D q i = f D q i * w)
         (quantumFactorial_ne_zero_of_le (Nat.le_succ _) hr)
       convert h using 3
       all_goals push_cast; ring_nf
+
+/-- The twisted commutator of a string term with `Fᵢ Kᵢ`: if `w` commutes with `Fᵢ` and has weight
+`a` for `Kᵢ`, and `[r+1]ᵢ! ≠ 0`, then
+`s_(r+1) Fᵢ Kᵢ - qᵢ^(-(a + 2(r+1))) Fᵢ Kᵢ s_(r+1) = -[-a-r]ᵢ s_r`. -/
+theorem qCommString_succ_mul_fK_sub (hF : w * f D q i = f D q i * w)
+    (hK : simpleK D q i * w = qi ^ a • (w * simpleK D q i)) (r : ℕ)
+    (hr : quantumFactorial qi (r + 1) ≠ 0) :
+    S (r + 1) * (f D q i * simpleK D q i) -
+        qi ^ (-(a + 2 * ((r : ℤ) + 1))) • ((f D q i * simpleK D q i) * S (r + 1)) =
+      -quantumInteger qi (-a - r) • S r := by
+  have hq : qi ≠ 0 := ne_zero_of_quantumFactorial_ne_zero r.succ_ne_zero hr
+  have hlow := congrArg (· * simpleK D q i) (qCommString_succ_mul_f_sub hF hK r hr)
+  have hexp : qi ^ (-(a + 2 * ((r : ℤ) + 1))) * qi ^ (a + 2 * ((r + 1 : ℕ) : ℤ)) = 1 := by
+    rw [← zpow_add₀ hq, Nat.cast_succ, neg_add_cancel, zpow_zero]
+  simp only [sub_mul, smul_mul_assoc, mul_assoc, simpleKInv_mul_simpleK, mul_one] at hlow
+  rw [mul_assoc (f D q i), simpleK_mul_qCommString hK, mul_smul_comm, smul_smul, hexp, one_smul]
+  exact hlow
 
 /-! ### Products with divided powers of `Fᵢ` -/
 
