@@ -124,9 +124,7 @@ theorem tendsto_tsum_mul_pow_div_iff (ha : ∀ n, 0 ≤ a n)
   obtain ⟨b, hb⟩ := hLm
   have hm : Measurable (fun t : Ici b ↦ (t : ℝ) ^ ρ * L t) :=
     (show Measurable (fun t : Ici b ↦ (t : ℝ) ^ ρ) by fun_prop).mul hb
-  rw [← hG.tendsto_tsum_mul_pow_div_iff ⟨b, hm⟩ hρ ha hsum c]
-  refine tendsto_congr' ?_
-  filter_upwards [Ioo_mem_nhdsLT zero_lt_one] with x hx
-  rw [inv_rpow (sub_pos.2 hx.2).le, rpow_neg (sub_pos.2 hx.2).le]
+  simpa only [Real.rpow_neg_eq_inv_rpow] using
+    hG.tendsto_tsum_mul_pow_div_iff ⟨b, hm⟩ hρ ha hsum c
 
 end TauCeti
