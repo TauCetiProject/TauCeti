@@ -11,6 +11,7 @@ import Mathlib.MeasureTheory.Function.StronglyMeasurable.Lp
 import TauCeti.Analysis.SpecialFunctions.Integrals.ExpPower
 import TauCeti.Analysis.SpecialFunctions.Integrals.Frullani.Exp
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.MeanZero
 import TauCeti.MeasureTheory.Integral.Prod.Marginal
 import TauCeti.MeasureTheory.Integral.RpowLaplace
@@ -40,7 +41,10 @@ open MeasureTheory Real Set Filter
 
 namespace TauCeti.RieszGasKernel
 
-/-- Normalization factor in the Mellin transform of the spatial Gaussian, positive for `-2 < s`. -/
+/-- The constant `c_s = 2π^(-s/2) Γ(1 + s/2)` in the scale representation
+`∫₀^∞ compensatedGaussian s ‖x‖ t dt = c_s g_s(x)` for `-2 < s`.
+For `s ≠ 0` in this range it is `s` times the Mellin factor `π^(-s/2) Γ(s/2)`,
+compensating for the factor `1/s` in the gas kernel. -/
 def gaussianConstant (s : ℝ) := π ^ (-(s / 2)) * 2 * Gamma (s / 2 + 1)
 
 /-- Formula for the normalization in the Gaussian representation. -/
@@ -50,7 +54,7 @@ theorem gaussianConstant_def (s : ℝ) :
 /-- The normalization at the logarithmic exponent. -/
 @[simp] theorem gaussianConstant_zero : gaussianConstant 0 = 2 := by simp [gaussianConstant_def]
 
-/-- The Mellin factor is strictly positive above the lower threshold. -/
+/-- The Gaussian normalization is positive for `-2 < s`, including the logarithmic case. -/
 theorem gaussianConstant_pos {s : ℝ} (hs : -2 < s) : 0 < gaussianConstant s :=
   mul_pos (by positivity) (Gamma_pos_of_pos (by linarith))
 
@@ -141,7 +145,7 @@ private theorem not_integrableOn_compensatedGaussian_zero :
 
 variable {E : Type*}
 
-/-- For `-2 < s`, all three kernels have the same Mellin normalization.
+/-- For `-2 < s`, the same scale formula holds for all three kernels.
 At radius zero both sides vanish, by the convention for divergent integrals when `0 ≤ s`. -/
 theorem integral_compensatedGaussian [SeminormedAddGroup E] {s : ℝ} (hs : -2 < s) (x : E) :
     ∫ t in Ioi (0 : ℝ), compensatedGaussian s ‖x‖ t =
@@ -197,11 +201,15 @@ theorem abs_integral_compensatedGaussian (s r : ℝ) :
       intro t (ht : 0 < t)
       rw [compensatedGaussian_of_pos h]
       positivity
-  rcases hsign with h | h
-  · rw [abs_of_nonneg (setIntegral_nonneg measurableSet_Ioi h)]
-    exact setIntegral_congr_fun measurableSet_Ioi fun t ht ↦ (abs_of_nonneg (h t ht)).symm
-  · rw [abs_of_nonpos (setIntegral_nonpos measurableSet_Ioi h), ← integral_neg]
-    exact setIntegral_congr_fun measurableSet_Ioi fun t ht ↦ (abs_of_nonpos (h t ht)).symm
+  by_cases hi : IntegrableOn (compensatedGaussian s r) (Ioi 0)
+  · apply (abs_integral_eq_integral_abs_iff hi).mpr
+    exact hsign.imp (ae_restrict_of_forall_mem measurableSet_Ioi)
+      (ae_restrict_of_forall_mem measurableSet_Ioi)
+  · have hm : Measurable (compensatedGaussian s r) := by
+      unfold compensatedGaussian gaussianOffset
+      split_ifs <;> fun_prop
+    rw [integral_undef hi, abs_zero]
+    exact (integral_undef (mt (integrable_norm_iff hm.aestronglyMeasurable).mp hi)).symm
 
 variable [NormedAddGroup E] [MeasurableSpace E] [OpensMeasurableSpace E] {μ : Measure E} {s : ℝ}
     {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {f : E → F}

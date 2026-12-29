@@ -10,6 +10,7 @@ import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import TauCeti.Analysis.SpecialFunctions.Pow.Integral
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Integral.Prod.Marginal
 
 /-!
@@ -196,14 +197,16 @@ theorem integrable_rpow_mul_exp_neg_mul_smul_prod (hα : -1 < α)
     Integrable (Function.uncurry fun x s : ℝ ↦ (s ^ α * exp (-(x * s))) • g x)
       ((volume.restrict (Ioi 0)).prod (volume.restrict (Ioi 0))) := by
   have hK : Measurable (Function.uncurry fun x s : ℝ ↦ s ^ α * exp (-(x * s))) := by fun_prop
-  refine hK.aestronglyMeasurable.integrable_uncurry_smul_of_integrable_integral_smul ?_ ?_ ?_
-  · filter_upwards [ae_restrict_mem measurableSet_Ioi] with x (hx : 0 < x) _
+  have hi : ∀ᵐ x ∂volume.restrict (Ioi (0 : ℝ)),
+      IntegrableOn (fun s ↦ s ^ α * exp (-(x * s))) (Ioi 0) := by
+    filter_upwards [ae_restrict_mem measurableSet_Ioi] with x (hx : 0 < x)
     simpa only [IntegrableOn, add_sub_cancel_right] using
       integrableOn_rpow_mul_exp_neg_mul_Ioi (a := α + 1) (by linarith) hx
-  · filter_upwards with x _
-    have h (s : ℝ) (hs : 0 < s) : 0 ≤ s ^ α * exp (-(x * s)) := by positivity
-    rw [Real.norm_of_nonneg (setIntegral_nonneg measurableSet_Ioi h)]
-    exact setIntegral_congr_fun measurableSet_Ioi fun s hs ↦ (Real.norm_of_nonneg (h s hs)).symm
+  refine hK.aestronglyMeasurable.integrable_uncurry_smul_of_integrable_integral_smul
+    (hi.mono fun _ hx _ ↦ hx) ?_ ?_
+  · filter_upwards [hi] with x hx _
+    refine (abs_integral_eq_integral_abs_iff hx).mpr (.inl ?_)
+    exact ae_restrict_of_forall_mem measurableSet_Ioi fun s (hs : 0 < s) ↦ by positivity
   · refine (hint.smul (Gamma (α + 1))).congr ?_
     filter_upwards [ae_restrict_mem measurableSet_Ioi] with x (hx : 0 < x)
     rw [Pi.smul_apply, integral_rpow_mul_exp_neg_mul_Ioi_eq hα hx, smul_smul, mul_comm]
@@ -261,9 +264,9 @@ theorem integral_smul_eq_setIntegral_Ioi_integral_smul {X : Type*} [MeasurableSp
     hKk.mono fun x hx ↦ congrArg (· • f x) hx.symm
   refine (integral_congr_ae he).trans ?_
   refine hK.aestronglyMeasurable.integral_smul_eq_integral_integral_smul
-    (hKint.mono fun _ hx _ ↦ hx) (.of_forall fun x _ ↦ ?_) (hkf.congr he)
-  rw [Real.norm_of_nonneg (setIntegral_nonneg measurableSet_Ioi (hK₀ x))]
-  exact setIntegral_congr_fun measurableSet_Ioi fun t ht ↦ (Real.norm_of_nonneg (hK₀ x t ht)).symm
+    (hKint.mono fun _ hx _ ↦ hx) ?_ (hkf.congr he)
+  exact hKint.mono fun x hx _ ↦ (abs_integral_eq_integral_abs_iff hx).mpr
+    (.inl (ae_restrict_of_forall_mem measurableSet_Ioi (hK₀ x)))
 
 /-- **The Laplace transform of sine.** For `0 < s`, the Laplace transform of `sin` on the
 positive half-line is `1 / (1 + s ^ 2)`. -/

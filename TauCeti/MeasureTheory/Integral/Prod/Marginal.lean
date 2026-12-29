@@ -6,6 +6,7 @@ Authors: Bora Basa
 module
 
 public import Mathlib.MeasureTheory.Integral.Prod
+import TauCeti.MeasureTheory.Measure.Prod.AESection
 
 /-!
 # Integrability and Fubini for a weighted marginal
@@ -22,7 +23,31 @@ to the compensated Gaussian representation of the logarithmic and power kernels.
 
 public section
 
-namespace MeasureTheory.AEStronglyMeasurable
+open MeasureTheory in
+/-- For product-almost every `(x, y)`, if `K (x, ·)` vanishes `ν`-almost everywhere,
+then `K (x, y) = 0`. -/
+theorem AEMeasurable.ae_eq_zero_of_ae_eq_zero_section
+    {X Y Z : Type*} [MeasurableSpace X] [MeasurableSpace Y]
+    [Zero Z] [MeasurableSpace Z] [MeasurableSingletonClass Z]
+    {μ : Measure X} {ν : Measure Y} {K : X × Y → Z} (hK : AEMeasurable K (μ.prod ν)) :
+    ∀ᵐ p ∂μ.prod ν, Function.curry K p.1 =ᵐ[ν] 0 → K p = 0 := by
+  by_cases hν : SFinite ν
+  case neg => simp [Measure.prod_eq_zero_of_not_sfinite hν]
+  let g := hK.mk K
+  have h : ∀ᵐ p ∂μ.prod ν, Function.curry g p.1 =ᵐ[ν] 0 → g p = 0 := by
+    refine (Measure.ae_prod_iff_ae_ae ?_).mpr (.of_forall fun x ↦ ?_)
+    · have he : MeasurableSet {p | g p = 0} := hK.measurable_mk (measurableSet_singleton 0)
+      have hm := TauCeti.measurableSet_setOfPred_ae (ν := ν) (P := fun x y ↦ g (x, y) = 0) he
+      exact (hm.preimage measurable_fst).imp he
+    · dsimp only
+      exact Filter.eventually_imp_distrib_left.mpr fun hx ↦ hx
+  have he := Measure.ae_ae_eq_curry_of_prod hK.ae_eq_mk
+  filter_upwards [hK.ae_eq_mk, h, Measure.quasiMeasurePreserving_fst.ae he] with p hp h₀ hx hK₀
+  exact hp.trans (h₀ (hx.symm.trans hK₀))
+
+namespace MeasureTheory
+
+namespace AEStronglyMeasurable
 
 /-- Let `K` be a real or complex kernel, a.e. strongly measurable for the product measure.
 For almost every `x` with `f x ≠ 0`, suppose that `K x` is integrable and the norm of its
@@ -40,25 +65,11 @@ theorem integrable_uncurry_smul_of_integrable_integral_smul
     Integrable (Function.uncurry fun x y ↦ K x y • f x) (μ.prod ν) := by
   by_cases hν : SFinite ν
   case neg => simp [Measure.prod_eq_zero_of_not_sfinite hν]
-  -- Use a measurable representative only to detect null sections, independently of the test.
-  have hz : ∀ᵐ p ∂μ.prod ν, K p.1 =ᵐ[ν] 0 → K p.1 p.2 = 0 := by
-    let g := hK.mk _
-    have hg : Measurable g := hK.stronglyMeasurable_mk.measurable
-    have h : ∀ᵐ p ∂μ.prod ν, Function.curry g p.1 =ᵐ[ν] 0 → g p = 0 := by
-      refine (Measure.ae_prod_iff_ae_ae ?_).mpr (.of_forall fun x ↦ ?_)
-      · have he := measurableSet_eq_fun hg (measurable_const (a := 0))
-        have hm := measurable_measure_prodMk_left (ν := ν) he.compl
-        exact ((measurableSet_eq_fun (hm.comp measurable_fst)
-          measurable_const).mem.imp he.mem).setOf
-      · dsimp only
-        exact Filter.eventually_imp_distrib_left.mpr fun hx ↦ hx
-    have he : ∀ᵐ x ∂μ, K x =ᵐ[ν] Function.curry g x := Measure.ae_ae_eq_curry_of_prod hK.ae_eq_mk
-    filter_upwards [hK.ae_eq_mk, h, Measure.quasiMeasurePreserving_fst.ae he] with p hp h₀ hx hK₀
-    exact hp.trans (h₀ (hx.symm.trans hK₀))
   have hmeas : AEStronglyMeasurable (Function.uncurry fun x y ↦ K x y • f x) (μ.prod ν) := by
     have h := hK.integral_prod_right'.inv₀.smul hf.aestronglyMeasurable
     refine (hK.smul h.comp_fst).congr ?_
-    filter_upwards [hz, Measure.quasiMeasurePreserving_fst.ae (hi.and ha)] with ⟨x, y⟩ hxy hx
+    filter_upwards [hK.aemeasurable.ae_eq_zero_of_ae_eq_zero_section,
+      Measure.quasiMeasurePreserving_fst.ae (hi.and ha)] with ⟨x, y⟩ hxy hx
     simp only [Pi.smul_apply', Pi.inv_apply, Function.uncurry_apply_pair]
     by_cases hfx : f x = 0
     · simp [hfx]
@@ -67,7 +78,8 @@ theorem integrable_uncurry_smul_of_integrable_integral_smul
         rw [← hx.2 hfx, hx0, norm_zero]
       have he := (integral_eq_zero_iff_of_nonneg (fun t ↦ norm_nonneg (K x t))
         (hx.1 hfx).norm).mp hzero
-      rw [hxy (he.mono fun _ ht ↦ norm_eq_zero.mp ht), zero_smul, zero_smul]
+      have hKy : K x y = 0 := hxy (he.mono fun _ ht ↦ norm_eq_zero.mp ht)
+      rw [hKy, zero_smul, zero_smul]
     · rw [inv_smul_smul₀ hx0]
   refine (integrable_prod_iff hmeas).mpr ⟨?_, hf.norm.congr ?_⟩
   · filter_upwards [hi] with x hx
@@ -79,9 +91,7 @@ theorem integrable_uncurry_smul_of_integrable_integral_smul
     · simp [h]
     simp only [Function.uncurry_apply_pair, norm_smul, hx h, integral_mul_const]
 
-end MeasureTheory.AEStronglyMeasurable
-
-namespace MeasureTheory
+end AEStronglyMeasurable
 
 variable {X Y E : Type*} [MeasurableSpace X] [MeasurableSpace Y]
   [NormedAddCommGroup E] [NormedSpace ℝ E] {μ : Measure X} {ν : Measure Y}

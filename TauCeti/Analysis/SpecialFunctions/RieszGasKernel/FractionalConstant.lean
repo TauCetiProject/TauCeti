@@ -8,7 +8,20 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 
-/-! Normalization of the fractional Laplacian of a Riesz gas kernel. -/
+/-!
+# Fractional Laplacian normalization of the Riesz gas kernel
+
+For `-2 < s < d` in positive dimension, the intended distributional identity on `ℝ^d` is
+`(-Δ)^((d-s)/2) g_s = κ_{d,s} δ₀`, where `(-Δ)^σ` has Fourier multiplier `|2πξ|^(2σ)`.
+Here `g_s(x) = ‖x‖^(-s)/s` for `s ≠ 0` and `g₀(x) = -log ‖x‖` away from the origin.
+
+This file defines `κ_{d,s}` and proves its closed forms and positivity. The denominator
+`2 Γ(1 + s/2)` agrees with `s Γ(s/2)` for nonzero `s` in this range and equals two at
+`s = 0`, so the same formula covers the logarithmic kernel.
+
+For the form of the identity in the range `d - 2 < s < d`, see S. Serfaty,
+*Lectures on Coulomb and Riesz gases*, arXiv:2407.21194, (1.1.12).
+-/
 
 public section
 noncomputable section
@@ -16,7 +29,9 @@ open Real
 
 namespace TauCeti
 
-/-- The normalization for the fractional Laplacian of the gas kernel. -/
+/-- The coefficient `κ_{d,s}` of the Dirac mass in `(-Δ)^((d-s)/2) g_s = κ_{d,s} δ₀` on
+`ℝ^d` for dimension `d ≥ 1` and `-2 < s < d`. Here `(-Δ)^σ` has multiplier `|2πξ|^(2σ)`.
+This coefficient generally differs from the extension constant `gasKernelExtensionConstant`. -/
 def gasKernelFractionalConstant (d : ℕ) (s : ℝ) : ℝ :=
   (2 * π) ^ ((d : ℝ) - s) * (π ^ (s - (d : ℝ) / 2) * Gamma (((d : ℝ) - s) / 2) /
     (2 * Gamma (s / 2 + 1)))
