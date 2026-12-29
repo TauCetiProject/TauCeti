@@ -8,6 +8,8 @@ module
 public import TauCeti.Analysis.PDE.SeibergWitten.GaugeAction.Proper
 public import Mathlib.Topology.Algebra.ProperAction.Basic
 import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
+import TauCeti.Geometry.Symplectic.AlmostComplex
+import TauCeti.Topology.Algebra.ProperAction.Basic
 
 /-!
 # The Seiberg–Witten configurations of Sobolev class modulo gauge
@@ -36,7 +38,7 @@ space of gauge orbits is Hausdorff.
 
 ## Main results
 
-* The instance `ProperSMul` of the gauge group on configurations.
+* The instances `ProperSMul` of the gauge group on configurations and on the irreducible ones.
 * `TauCeti.SeibergWitten.SobolevGaugeGroup.stabilizer_eq_bot`,
   `TauCeti.SeibergWitten.SobolevGaugeGroup.stabilizer_eq_range_const`: the stabilizers.
 * `TauCeti.SeibergWitten.SobolevGaugeGroup.t2Space_quotient`,
@@ -60,23 +62,9 @@ namespace TauCeti.SeibergWitten
 
 open BundleDistribution SquareChartPartition TauCeti.Manifold CovariantDerivative
 
-/-- If `J² = -1` and `x v + y J v = v` for some `v ≠ 0`, then `x = 1` and `y = 0`. -/
-private theorem eq_one_and_eq_zero_of_smul_add_smul_eq {Z : Type*} [AddCommGroup Z] [Module ℝ Z]
-    (J : Z →ₗ[ℝ] Z) (hJ : ∀ v, J (J v) = -v) {x y : ℝ} {v : Z} (hv : v ≠ 0)
-    (h : x • v + y • J v = v) : x = 1 ∧ y = 0 := by
-  have h₁ : (x - 1) • v + y • J v = 0 := by
-    rw [sub_smul, one_smul, sub_add_eq_add_sub, h, sub_self]
-  -- Multiply `(x - 1) + y J` by its conjugate.
-  have h₂ : ((x - 1) * (x - 1) + y * y) • v = 0 := by
-    have h₃ := congrArg J h₁
-    rw [map_add, map_smul, map_smul, hJ, map_zero] at h₃
-    calc ((x - 1) * (x - 1) + y * y) • v
-        = (x - 1) • ((x - 1) • v + y • J v) - y • ((x - 1) • J v + y • -v) := by module
-      _ = 0 := by rw [h₁, h₃, smul_zero, smul_zero, sub_zero]
-  have h₄ := (smul_eq_zero.1 h₂).resolve_right hv
-  constructor <;> nlinarith [mul_self_nonneg (x - 1), mul_self_nonneg y]
+section General
 
-variable {n : ℕ} {M : Type} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
+variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
   [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [CompactSpace M]
   {ι κ ν : Type*} [Fintype ι] [Fintype κ] [Fintype ν]
   {A : SquareChartPartition ι 𝓘(ℝ, CoordinateSpace n) (ℝ →L[ℝ] ℝ)
@@ -125,16 +113,17 @@ theorem const_smul (z : Circle) (p : B.sobolevSpace s × C.sobolevSpace s) :
   rw [const_apply, ofSmooth_smul, sobolevCircleTransform_apply, sobolevCircleLogDeriv_def,
     ContMDiffMap.circleLogDeriv_const, map_zero, map_zero, smul_zero, sub_zero]
   refine congrArg (Prod.mk _) ((C.denseRange_ofContMDiffSection s).induction_on
-    (p := fun ψ ↦ C.sobolevSpaceMapEquiv C (circleSMulSectionEquiv (ContMDiffMap.const z)) s ψ =
+    (p := fun ψ ↦ C.sobolevSpaceMapEquiv C (ContMDiffMap.const z).circleSMulSectionEquiv s ψ =
       (z : ℂ).re • ψ + (z : ℂ).im • C.sobolevComplexStructureL s ψ) p.2
     (isClosed_eq (ContinuousLinearEquiv.continuous _) ((continuous_const_smul _).add
       ((continuous_const_smul _).comp (C.sobolevComplexStructureL s).continuous))) fun σ ↦ ?_)
-  have hσ : circleSMulSectionEquiv (ContMDiffMap.const z) σ = (z : ℂ).re • σ +
+  have hσ : (ContMDiffMap.const z).circleSMulSectionEquiv σ = (z : ℂ).re • σ +
       (z : ℂ).im • ContMDiffSection.clmApply ⟨_, contMDiff_smulIEquiv_bundle⟩ σ := by
     ext x
-    simp only [circleSMulSectionEquiv_apply, ContMDiffMap.const_apply, ContMDiffSection.coe_add,
-      ContMDiffSection.coe_smul, Pi.add_apply, Pi.smul_apply, ContMDiffSection.clmApply_apply,
-      ContMDiffSection.coeFn_mk, ContinuousLinearEquiv.coe_coe, Complex.smulIEquiv_apply]
+    simp only [ContMDiffMap.circleSMulSectionEquiv_apply, ContMDiffMap.const_apply,
+      ContMDiffSection.coe_add, ContMDiffSection.coe_smul, Pi.add_apply, Pi.smul_apply,
+      ContMDiffSection.clmApply_apply, ContMDiffSection.coeFn_mk, ContinuousLinearEquiv.coe_coe,
+      Complex.smulIEquiv_apply]
     have h (w : ℂ) (v : W x) : w • v = w.re • v + w.im • Complex.I • v := by
       have hw : w = w.re • (1 : ℂ) + w.im • Complex.I := by
         simp [Complex.real_smul]
@@ -147,9 +136,15 @@ theorem const_smul (z : Circle) (p : B.sobolevSpace s × C.sobolevSpace s) :
 private theorem eq_one_of_const_smul_eq {z : Circle} {p : B.sobolevSpace s × C.sobolevSpace s}
     (hp : p.2 ≠ 0) (h : const A s z • p = p) : z = 1 := by
   rw [const_smul] at h
-  have hz := eq_one_and_eq_zero_of_smul_add_smul_eq (C.sobolevComplexStructureL s).toLinearMap
-    (fun _ ↦ sobolevComplexStructureL_sobolevComplexStructureL _) hp (Prod.ext_iff.1 h).2
-  exact Circle.ext (Complex.ext (by simpa using hz.1) (by simpa using hz.2))
+  -- `p.2` and `i p.2` are linearly independent.
+  have h₁ : ((z : ℂ).re - 1) • p.2 + (z : ℂ).im • AlmostComplexStructure.ofLinearMap
+      (C.sobolevComplexStructureL s) (fun _ ↦ sobolevComplexStructureL_sobolevComplexStructureL _)
+        p.2 = 0 := by
+    rw [AlmostComplexStructure.ofLinearMap_apply, sub_smul, one_smul, sub_add_eq_add_sub]
+    exact sub_eq_zero.2 (congrArg Prod.snd h)
+  have hz := LinearIndependent.pair_iff.1
+    ((AlmostComplexStructure.ofLinearMap _ _).linearIndependent_pair hp) _ _ h₁
+  exact Circle.ext (Complex.ext (by simpa [sub_eq_zero] using hz.1) (by simpa using hz.2))
 
 /-! ### Irreducible configurations -/
 
@@ -190,6 +185,35 @@ theorem mem_irreducibleConfigurations {p : B.sobolevSpace s × C.sobolevSpace s}
 theorem isOpen_irreducibleConfigurations :
     IsOpen (irreducibleConfigurations A B s C : Set (B.sobolevSpace s × C.sobolevSpace s)) :=
   isOpen_ne.preimage continuous_snd
+
+end SobolevGaugeGroup
+
+end General
+
+section Connected
+
+variable {n : ℕ} {M : Type} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
+  [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [CompactSpace M]
+  {ι κ ν : Type*} [Fintype ι] [Fintype κ] [Fintype ν]
+  {A : SquareChartPartition ι 𝓘(ℝ, CoordinateSpace n) (ℝ →L[ℝ] ℝ)
+    fun x : M ↦ Trivial M ℝ x →L[ℝ] DensityBundle 𝓘(ℝ, CoordinateSpace n) M x}
+  {B : SquareChartPartition κ 𝓘(ℝ, CoordinateSpace n) ((CoordinateSpace n →L[ℝ] ℝ) →L[ℝ] ℝ)
+    fun x : M ↦ (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] Trivial M ℝ x) →L[ℝ]
+      DensityBundle 𝓘(ℝ, CoordinateSpace n) M x} {s : ℝ}
+
+local notation "I₀" => 𝓘(ℝ, CoordinateSpace n)
+
+namespace SobolevGaugeGroup
+
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedSpace ℂ F]
+  [FiniteDimensional ℝ F]
+  {W : M → Type*} [TopologicalSpace (TotalSpace F W)] [∀ x, NormedAddCommGroup (W x)]
+  [∀ x, InnerProductSpace ℝ (W x)] [∀ x, Module ℂ (W x)] [∀ x, IsScalarTower ℝ ℂ (W x)]
+  [∀ x, ContinuousConstSMul ℂ (W x)] [FiberBundle F W] [VectorBundle ℝ F W] [VectorBundle ℂ F W]
+  [ContMDiffVectorBundle ∞ F W 𝓘(ℝ, CoordinateSpace n)]
+  {C : SquareChartPartition ν 𝓘(ℝ, CoordinateSpace n) (F →L[ℝ] ℝ)
+    fun x : M ↦ W x →L[ℝ] DensityBundle 𝓘(ℝ, CoordinateSpace n) M x}
+  [hs : Fact (finrank ℝ (CoordinateSpace n) < 2 * s)]
 
 /-! ### Properness of the action -/
 
@@ -246,25 +270,22 @@ theorem stabilizer_eq_range_const {p : B.sobolevSpace s × C.sobolevSpace s} (hp
       ← hp]
 
 /-- The gauge group acts freely on the irreducible configurations. -/
-theorem stabilizer_irreducibleConfigurations (p : irreducibleConfigurations A B s C) :
+theorem stabilizer_irreducibleConfigurations_eq_bot (p : irreducibleConfigurations A B s C) :
     MulAction.stabilizer (SobolevGaugeGroup A s) p = ⊥ := by
   rw [SubMulAction.stabilizer_of_subMul, stabilizer_eq_bot p.property]
+
+/-- **The gauge group acts properly on the irreducible configurations.** -/
+instance : ProperSMul (SobolevGaugeGroup A s) (irreducibleConfigurations A B s C) :=
+  Topology.IsEmbedding.subtypeVal.properSMul fun _ _ ↦ rfl
 
 /-- **The quotient of the irreducible configurations by the gauge group is Hausdorff.** -/
 instance t2Space_quotient_irreducibleConfigurations :
     T2Space (MulAction.orbitRel.Quotient (SobolevGaugeGroup A s)
-      (irreducibleConfigurations A B s C)) := by
-  let φ : MulAction.orbitRel.Quotient (SobolevGaugeGroup A s) (irreducibleConfigurations A B s C) →
-      MulAction.orbitRel.Quotient (SobolevGaugeGroup A s) (B.sobolevSpace s × C.sobolevSpace s) :=
-    Quotient.map' Subtype.val fun _ _ h ↦ h.imp fun _ hg ↦ congrArg Subtype.val hg
-  have hφ : Continuous φ :=
-    continuous_quot_lift _ (continuous_quotient_mk'.comp continuous_subtypeVal)
-  have hinj : Function.Injective φ := by
-    rintro ⟨p⟩ ⟨q⟩ h
-    obtain ⟨g, hg⟩ := Quotient.exact' h
-    exact Quotient.sound' ⟨g, Subtype.ext hg⟩
-  exact @T2Space.of_injective_continuous _ _ _ _ t2Space_quotient φ hinj hφ
+      (irreducibleConfigurations A B s C)) :=
+  t2Space_quotient_mulAction_of_properSMul
 
 end SobolevGaugeGroup
+
+end Connected
 
 end TauCeti.SeibergWitten

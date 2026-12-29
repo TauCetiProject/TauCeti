@@ -45,6 +45,8 @@ The change of `a` is governed by the logarithmic derivative
 
 * `TauCeti.SeibergWitten.SobolevGaugeGroup.ofSmooth_injective`: smooth maps embed.
 * `TauCeti.SeibergWitten.SobolevGaugeGroup.isOpenMap_exp`: the exponential map is open.
+* `TauCeti.SeibergWitten.SobolevGaugeGroup.hom_ext`: homomorphisms out of the gauge group are
+  determined on the smooth maps and on the maps `e^{i f}`.
 * `TauCeti.SeibergWitten.SobolevGaugeGroup.smul_fst`: the action on one-forms.
 * The instances `MulAction` and `ContinuousSMul` of the gauge group on configurations.
 
@@ -85,7 +87,7 @@ def gaugeRelationHom : Multiplicative C^∞⟮I₀, M; ℝ⟯ →*
     C^∞⟮I₀, M; 𝓡 1, Circle⟯ × Multiplicative (A.sobolevSpace (s + 1)) :=
   (MonoidHom.mk' (fun g ↦ g.toAdd.circleExp) fun g h ↦
     ContMDiffMap.circleExp_add g.toAdd h.toAdd).prod
-      (AddMonoidHom.toMultiplicative (-smoothToSobolev A (s + 1)))
+      (AddMonoidHom.toMultiplicative (-(smoothToSobolev A (s + 1)).toAddMonoidHom))
 
 /-- The relation of a smooth function `g` is `(e^{i g}, -g)`. -/
 theorem gaugeRelationHom_ofAdd (g : C^∞⟮I₀, M; ℝ⟯) :
@@ -194,6 +196,17 @@ theorem lift_exp {G : Type*} [Group G] (φ : C^∞⟮I₀, M; 𝓡 1, Circle⟯ 
     (f : Multiplicative (A.sobolevSpace (s + 1))) : lift φ χ hc h (exp A s f) = χ f :=
   (congrArg (· * χ f) (map_one φ)).trans (one_mul _)
 
+/-- **Homomorphisms out of the gauge group are determined** by their values on the smooth
+circle-valued maps and on the maps `e^{i f}`. -/
+@[ext]
+theorem hom_ext {G : Type*} [Monoid G] {φ ψ : SobolevGaugeGroup A s →* G}
+    (h₁ : φ.comp (ofSmooth A s) = ψ.comp (ofSmooth A s))
+    (h₂ : φ.comp (exp A s) = ψ.comp (exp A s)) : φ = ψ := by
+  ext g
+  obtain ⟨v, f, rfl⟩ := exists_eq_ofSmooth_mul_exp g
+  rw [map_mul, map_mul, ← MonoidHom.comp_apply, h₁, ← MonoidHom.comp_apply φ, h₂,
+    MonoidHom.comp_apply, MonoidHom.comp_apply]
+
 /-- A function on `G × P` is continuous when its restrictions to the sets `v e^{i f}`, for fixed
 smooth `v`, are. -/
 theorem continuous_of_forall_ofSmooth_mul_exp {P Y : Type*} [TopologicalSpace P]
@@ -280,6 +293,12 @@ def toPermHom : SobolevGaugeGroup A s →* Equiv.Perm (B.sobolevSpace s × C.sob
 instance : MulAction (SobolevGaugeGroup A s) (B.sobolevSpace s × C.sobolevSpace s) :=
   MulAction.compHom _ (toPermHom B C)
 
+/-- The permutation of a gauge transformation is its action. -/
+@[simp]
+theorem toPermHom_apply (g : SobolevGaugeGroup A s) (p : B.sobolevSpace s × C.sobolevSpace s) :
+    toPermHom B C g p = g • p :=
+  (rfl)
+
 variable {B C}
 
 /-- Smooth maps act by `v · (a, ψ) = (a - 2 λ_v, v ψ)`. -/
@@ -297,10 +316,9 @@ logarithmic derivative of `g`. -/
 theorem smul_fst (g : SobolevGaugeGroup A s) (p : B.sobolevSpace s × C.sobolevSpace s) :
     (g • p).1 = p.1 - (2 : ℝ) • (logDeriv B g).toAdd := by
   obtain ⟨v, f, rfl⟩ := exists_eq_ofSmooth_mul_exp g
-  rw [mul_smul, exp_smul, ofSmooth_smul, map_mul, logDeriv_ofSmooth, logDeriv_exp, toAdd_mul,
-    toAdd_ofAdd, toAdd_ofAdd, toAdd_ofAdd, smul_add, sobolevCircleTransform_apply,
-    sobolevGaugeTransform_apply]
-  exact (sub_add_eq_sub_sub_swap _ _ _).symm
+  simp only [mul_smul, exp_smul, ofSmooth_smul, map_mul, logDeriv_ofSmooth, logDeriv_exp,
+    toAdd_mul, toAdd_ofAdd, sobolevCircleTransform_apply, sobolevGaugeTransform_apply, smul_add]
+  abel
 
 /-- The action of the gauge group on configurations is jointly continuous. -/
 instance : ContinuousSMul (SobolevGaugeGroup A s) (B.sobolevSpace s × C.sobolevSpace s) where

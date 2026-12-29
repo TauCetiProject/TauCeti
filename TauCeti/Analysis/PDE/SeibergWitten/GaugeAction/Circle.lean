@@ -8,10 +8,10 @@ module
 public import TauCeti.Analysis.PDE.SeibergWitten.GaugeAction.Sobolev
 public import TauCeti.Geometry.Manifold.DifferentialForm.DegreeOne
 public import TauCeti.Geometry.Manifold.DifferentialForm.LogDeriv
-public import TauCeti.Geometry.Manifold.VectorBundle.Section.Trivial
+public import TauCeti.Geometry.Manifold.Riemannian.Laplacian.Differential
+public import TauCeti.Geometry.Manifold.VectorBundle.Section.CircleSMul
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.DifferentialOperator.Equiv
 import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
-import TauCeti.Geometry.Manifold.VectorBundle.Scalar
 
 /-!
 # Smooth circle-valued maps acting on Sobolev configurations
@@ -31,8 +31,6 @@ and they commute.
 
 ## Main definitions
 
-* `TauCeti.circleSMulSectionEquiv`: multiplication of smooth sections by a smooth circle-valued map.
-* `TauCeti.SeibergWitten.smoothToSobolev`: the inclusion of the smooth functions into `H^s`.
 * `TauCeti.SeibergWitten.sobolevCircleLogDeriv`: the class of `λ_v` in `H^s(T*M)`.
 * `TauCeti.SeibergWitten.sobolevCircleTransform`: the action `(a, ψ) ↦ (a - 2 λ_v, v ψ)`.
 
@@ -58,42 +56,6 @@ open scoped Manifold ContDiff
 
 namespace TauCeti
 
-/-! ### Smooth circle-valued maps acting on sections -/
-
-section Section
-
-variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
-  {I : ModelWithCorners ℝ E H} {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
-  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedSpace ℂ F]
-  {W : M → Type*} [TopologicalSpace (TotalSpace F W)] [∀ x, AddCommGroup (W x)]
-  [∀ x, Module ℝ (W x)] [∀ x, Module ℂ (W x)] [∀ x, IsScalarTower ℝ ℂ (W x)]
-  [∀ x, TopologicalSpace (W x)] [FiberBundle F W] [VectorBundle ℝ F W] [VectorBundle ℂ F W]
-
-/-- **Multiplication of smooth sections by a smooth circle-valued map** `v`: the automorphism
-`σ ↦ v σ` of the module of smooth sections of a complex vector bundle over the smooth real
-functions, with inverse `σ ↦ v⁻¹ σ`. -/
-def circleSMulSectionEquiv (v : C^∞⟮I, M; 𝓡 1, Circle⟯) :
-    Cₛ^∞⟮I; F, W⟯ ≃ₗ[C^∞⟮I, M; ℝ⟯] Cₛ^∞⟮I; F, W⟯ where
-  toFun σ := ⟨fun x ↦ (v x : ℂ) • σ x, v.contMDiff_coe_circle.smul_totalSpace σ.contMDiff⟩
-  invFun σ := ⟨fun x ↦ ((v⁻¹) x : ℂ) • σ x,
-    (v⁻¹).contMDiff_coe_circle.smul_totalSpace σ.contMDiff⟩
-  map_add' σ τ := ContMDiffSection.ext fun x ↦ smul_add (v x : ℂ) (σ x) (τ x)
-  map_smul' f σ := ContMDiffSection.ext fun x ↦ by
-    simp only [RingHom.id_apply, ContMDiffSection.smul_apply, ContMDiffSection.coeFn_mk]
-    exact smul_comm (v x : ℂ) (f x) (σ x)
-  left_inv σ := ContMDiffSection.ext fun x ↦ by
-    simp [ContMDiffSection.coeFn_mk, smul_smul]
-  right_inv σ := ContMDiffSection.ext fun x ↦ by
-    simp [ContMDiffSection.coeFn_mk, smul_smul]
-
-/-- The automorphism `σ ↦ v σ` is computed in each fibre. -/
-@[simp]
-theorem circleSMulSectionEquiv_apply (v : C^∞⟮I, M; 𝓡 1, Circle⟯) (σ : Cₛ^∞⟮I; F, W⟯) (x : M) :
-    circleSMulSectionEquiv v σ x = (v x : ℂ) • σ x :=
-  (rfl)
-
-end Section
-
 namespace SeibergWitten
 
 open BundleDistribution SquareChartPartition TauCeti.Manifold CovariantDerivative
@@ -116,27 +78,7 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
 
 local notation "I₀" => 𝓘(ℝ, CoordinateSpace n)
 
-/-! ### Smooth functions and one-forms in Sobolev spaces -/
-
-/-- The inclusion of the smooth real functions into `H^s`. -/
-def smoothToSobolev : C^∞⟮I₀, M; ℝ⟯ →+ A.sobolevSpace s :=
-  (A.ofContMDiffSection s).toAddMonoidHom.comp
-    (ContMDiffSection.trivialEquiv (F := ℝ) (𝕜 := ℝ)).symm.toLinearMap.toAddMonoidHom
-
-/-- The element of `H^s` of a smooth function is that of the corresponding section of the trivial
-line bundle. -/
-theorem smoothToSobolev_apply (g : C^∞⟮I₀, M; ℝ⟯) :
-    smoothToSobolev A s g = A.ofContMDiffSection s (ContMDiffSection.trivialEquiv.symm g) :=
-  (rfl)
-
-/-- A smooth function is determined by its element of `H^s`. -/
-theorem smoothToSobolev_injective : Function.Injective (smoothToSobolev A s) :=
-  (A.ofContMDiffSection_injective s).comp ContMDiffSection.trivialEquiv.symm.injective
-
-/-- The smooth functions are dense in `H^s`. -/
-theorem denseRange_smoothToSobolev : DenseRange (smoothToSobolev A s) :=
-  (congrArg Dense (ContMDiffSection.trivialEquiv.symm.surjective.range_comp
-    (A.ofContMDiffSection s))).mpr (A.denseRange_ofContMDiffSection s)
+/-! ### The logarithmic derivative -/
 
 /-- **The logarithmic derivative of a smooth circle-valued map in `H^s`**: the element of
 `H^s(T*M)` of the smooth one-form `λ_v = -i dlog v`. -/
@@ -154,8 +96,7 @@ theorem sobolevCircleLogDeriv_def (v : C^∞⟮I₀, M; 𝓡 1, Circle⟯) :
 theorem sobolevCircleLogDeriv_mul (v w : C^∞⟮I₀, M; 𝓡 1, Circle⟯) :
     sobolevCircleLogDeriv B s (v * w) =
       sobolevCircleLogDeriv B s v + sobolevCircleLogDeriv B s w := by
-  rw [sobolevCircleLogDeriv_def, ContMDiffMap.circleLogDeriv_mul, map_add, map_add]
-  rfl
+  simp only [sobolevCircleLogDeriv_def, ContMDiffMap.circleLogDeriv_mul, map_add]
 
 /-- The logarithmic derivative of the constant map `1` vanishes. -/
 @[simp]
@@ -179,46 +120,44 @@ theorem sobolevCircleLogDeriv_circleExp (g : C^∞⟮I₀, M; ℝ⟯) :
 def sobolevCircleTransform (v : C^∞⟮I₀, M; 𝓡 1, Circle⟯)
     (p : B.sobolevSpace s × C.sobolevSpace s) : B.sobolevSpace s × C.sobolevSpace s :=
   (p.1 - (2 : ℝ) • sobolevCircleLogDeriv B s v,
-    C.sobolevSpaceMapEquiv C (circleSMulSectionEquiv v) s p.2)
+    C.sobolevSpaceMapEquiv C v.circleSMulSectionEquiv s p.2)
 
 /-- The defining formula `v · (a, ψ) = (a - 2 λ_v, v ψ)`. -/
 theorem sobolevCircleTransform_apply (v : C^∞⟮I₀, M; 𝓡 1, Circle⟯)
     (p : B.sobolevSpace s × C.sobolevSpace s) :
     sobolevCircleTransform B C s v p = (p.1 - (2 : ℝ) • sobolevCircleLogDeriv B s v,
-      C.sobolevSpaceMapEquiv C (circleSMulSectionEquiv v) s p.2) :=
+      C.sobolevSpaceMapEquiv C v.circleSMulSectionEquiv s p.2) :=
   (rfl)
 
 /-- A smooth circle-valued map acts by a continuous transformation. -/
 theorem continuous_sobolevCircleTransform (v : C^∞⟮I₀, M; 𝓡 1, Circle⟯) :
     Continuous (sobolevCircleTransform B C s v) :=
   (continuous_fst.sub continuous_const).prodMk
-    ((C.sobolevSpaceMapEquiv C (circleSMulSectionEquiv v) s).continuous.comp continuous_snd)
+    ((C.sobolevSpaceMapEquiv C v.circleSMulSectionEquiv s).continuous.comp continuous_snd)
 
 /-- The constant map `1` acts trivially. -/
 @[simp]
 theorem sobolevCircleTransform_one (p : B.sobolevSpace s × C.sobolevSpace s) :
     sobolevCircleTransform B C s 1 p = p := by
-  have h : circleSMulSectionEquiv (F := F) (W := W) (1 : C^∞⟮I₀, M; 𝓡 1, Circle⟯) =
+  have h : ContMDiffMap.circleSMulSectionEquiv (F := F) (W := W) (1 : C^∞⟮I₀, M; 𝓡 1, Circle⟯) =
       .refl _ _ := by
     ext σ x
     simp
   rw [sobolevCircleTransform_apply, h, sobolevSpaceMapEquiv_refl, sobolevCircleLogDeriv_one,
-    smul_zero, sub_zero]
-  rfl
+    smul_zero, sub_zero, ContinuousLinearEquiv.refl_apply]
 
 /-- **The group law**: `v w` acts as `w` followed by `v`. -/
 theorem sobolevCircleTransform_mul (v w : C^∞⟮I₀, M; 𝓡 1, Circle⟯)
     (p : B.sobolevSpace s × C.sobolevSpace s) :
     sobolevCircleTransform B C s (v * w) p =
       sobolevCircleTransform B C s v (sobolevCircleTransform B C s w p) := by
-  have h : circleSMulSectionEquiv (F := F) (W := W) (v * w) =
-      (circleSMulSectionEquiv w).trans (circleSMulSectionEquiv v) := by
+  have h : ContMDiffMap.circleSMulSectionEquiv (F := F) (W := W) (v * w) =
+      w.circleSMulSectionEquiv.trans v.circleSMulSectionEquiv := by
     ext σ x
     simp [mul_smul]
   simp only [sobolevCircleTransform_apply]
   rw [h, ← C.sobolevSpaceMapEquiv_trans C, sobolevCircleLogDeriv_mul, smul_add,
-    sub_add_eq_sub_sub_swap]
-  rfl
+    sub_add_eq_sub_sub_swap, ContinuousLinearEquiv.trans_apply]
 
 variable {s} [∀ x, ContinuousConstSMul ℂ (W x)]
 
@@ -233,13 +172,11 @@ theorem sobolevCircleTransform_circleExp (hs : finrank ℝ (CoordinateSpace n) <
   · exact (contDiff_sobolevGaugeTransform (k := 0) A B C hs).continuous.comp
       (Continuous.prodMk_right _)
   · simp only [Function.comp_apply, Prod.map_apply]
-    rw [smoothToSobolev_apply, sobolevGaugeTransform_ofContMDiffSection A B C hs
-      (ζ := circleSMulSectionEquiv g.circleExp σ), sobolevCircleTransform_apply,
-      sobolevSpaceMapEquiv_ofContMDiffSection, map_sub, map_smul,
+    rw [smoothToSobolev_apply, sobolevGaugeTransform_ofContMDiffSection A B C hs _ _
+      (ζ := g.circleExp.circleSMulSectionEquiv σ) (fun x ↦ by simp [Circle.coe_exp]),
+      sobolevCircleTransform_apply, sobolevSpaceMapEquiv_ofContMDiffSection, map_sub, map_smul,
       sobolevCircleLogDeriv_circleExp A, smoothToSobolev_apply,
       sobolevCovariantDerivativeCLM_ofContMDiffSection]
-    intro x
-    simp [Circle.coe_exp]
 
 /-- The actions of a smooth circle-valued map and of `e^{i f}` commute. -/
 theorem sobolevCircleTransform_sobolevGaugeTransform_comm
