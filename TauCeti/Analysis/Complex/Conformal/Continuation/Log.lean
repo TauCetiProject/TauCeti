@@ -74,9 +74,9 @@ private theorem isAnalyticContinuationAlong_logBranch_exp :
   let U := {v : ℂ | v / Complex.exp a ∈ Complex.slitPlane}
   have hU : IsOpen U :=
     Complex.isOpen_slitPlane.preimage (continuous_id.div_const (Complex.exp a))
-  have hLc : ContinuousOn (Complex.logBranch a) U := fun v hv ↦
+  have hLc : ContinuousOn (Complex.logBranch a) U := fun _ hv ↦
     (Complex.analyticAt_logBranch hv).continuousAt.continuousWithinAt
-  have hEq : EqOn (Complex.exp ∘ Complex.logBranch a) id U := fun v hv ↦
+  have hEq : EqOn (Complex.exp ∘ Complex.logBranch a) id U := fun _ hv ↦
     Complex.exp_logBranch a (fun h ↦ Complex.slitPlane_ne_zero hv (by simp [h]))
   have hnear : ∀ᶠ u in 𝓝 a, Complex.exp u ∈ U :=
     Complex.continuous_exp.continuousAt.eventually (hU.mem_nhds (hslit a))

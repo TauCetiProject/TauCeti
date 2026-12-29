@@ -185,10 +185,9 @@ theorem logBranch_ofReal_add (x : ℝ) (a : ℂ) {v : ℂ} (hv : v ≠ 0) :
 /-- Near any point of an open set, a continuous branch `L` of `log ∘ g` coincides with the
 branch of the logarithm based at `L z₀`, composed with `g`: continuity confines `L z - L z₀` to
 the strip on which that branch inverts `Complex.exp`. -/
-open Set in
 theorem eventuallyEq_logBranch_comp {X : Type*} [TopologicalSpace X] {U : Set X}
-    (hU : IsOpen U) {L g : X → ℂ} (hL : ContinuousOn L U) (hEq : EqOn (Complex.exp ∘ L) g U)
-    {z₀ : X} (hz₀ : z₀ ∈ U) :
+    (hU : IsOpen U) {L g : X → ℂ} (hL : ContinuousOn L U)
+    (hEq : Set.EqOn (Complex.exp ∘ L) g U) {z₀ : X} (hz₀ : z₀ ∈ U) :
     L =ᶠ[nhds z₀] logBranch (L z₀) ∘ g := by
   set w₀ : ℂ := L z₀ with hw₀
   -- `L` is continuous at `z₀` in the ambient sense, `U` being open.
@@ -210,8 +209,8 @@ theorem eventuallyEq_logBranch_comp {X : Type*} [TopologicalSpace X] {U : Set X}
 theorem logBranch_log_eventuallyEq {z : ℂ} (h : z ∈ slitPlane) :
     logBranch (log z) =ᶠ[nhds z] log :=
   (eventuallyEq_logBranch_comp isOpen_slitPlane (g := id)
-    (fun w hw ↦ (continuousAt_clog hw).continuousWithinAt)
-    (fun w hw ↦ exp_log (slitPlane_ne_zero hw)) h).symm
+    (fun _ hw ↦ (continuousAt_clog hw).continuousWithinAt)
+    (fun _ hw ↦ exp_log (slitPlane_ne_zero hw)) h).symm
 
 /-- Changing the prescribed logarithm by an integral period translates the whole branch. -/
 theorem logBranch_add_int_mul_two_pi_mul_I (a v : ℂ) (n : ℤ) :
