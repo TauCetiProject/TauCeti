@@ -295,13 +295,14 @@ theorem IsMorseBott.exists_isSmoothEmbedding_connectedComponentIn [I.Boundaryles
 
 /-- **A Morse–Bott function has a Morse–Bott family.** On a boundaryless manifold modelled on a
 finite-dimensional space, the connected components of the critical set of a Morse–Bott function,
-each an embedded submanifold of `M` modelled on a subspace `L a` of the model space, form a
-Morse–Bott family of `f`. -/
+each a smooth manifold modelled on a subspace `L a` of the model space and smoothly embedded in `M`,
+form a Morse–Bott family of `f`. -/
 theorem IsMorseBott.exists_isMorseBottFamily [I.Boundaryless] [FiniteDimensional ℝ E]
     [IsManifold I ∞ M] (hf : IsMorseBott I f) :
     ∃ (ι : Type u) (L : ι → Submodule ℝ E) (S : ι → Set M) (_ : ∀ a, ChartedSpace (L a) (S a))
       (i : ∀ a, SmoothEmbedding 𝓘(ℝ, L a) I ∞ (S a) M),
-      (∀ a, ⇑(i a) = Subtype.val) ∧ IsMorseBottFamily i f := by
+      (∀ a, IsManifold 𝓘(ℝ, L a) ∞ (S a)) ∧ (∀ a, ⇑(i a) = Subtype.val) ∧
+        IsMorseBottFamily i f := by
   have : IsManifold I 2 M := .of_le (n := ∞) (by simp)
   -- The pieces are the connected components of the critical set, each with a chosen point.
   let ι := {C : Set M // ∃ x ∈ criticalPoints I f, connectedComponentIn (criticalPoints I f) x = C}
@@ -312,7 +313,7 @@ theorem IsMorseBott.exists_isMorseBottFamily [I.Boundaryless] [FiniteDimensional
     let ⟨_, V, _, _, _, _, hV⟩ := hf.exists_sliceChart_connectedComponentIn (hx a)
     (⟨V, hV⟩ : ∃ V : Submodule ℝ E,
       Module.finrank ℝ V = Module.finrank ℝ (criticalHessian I f (x a)).ker)
-  choose C _ hemb using fun a ↦
+  choose C hC hemb using fun a ↦
     hf.exists_isSmoothEmbedding_connectedComponentIn (hx a) (L a) (hL a)
   let i (a : ι) :
       SmoothEmbedding 𝓘(ℝ, L a) I ∞ (connectedComponentIn (criticalPoints I f) (x a)) M :=
@@ -325,7 +326,7 @@ theorem IsMorseBott.exists_isMorseBottFamily [I.Boundaryless] [FiniteDimensional
     ⟨⟨x a, mem_connectedComponentIn (hx a)⟩⟩
   have (a : ι) : PreconnectedSpace (connectedComponentIn (criticalPoints I f) (x a)) :=
     Subtype.preconnectedSpace isPreconnected_connectedComponentIn
-  refine ⟨ι, L, _, C, i, hi, IsMorseBottFamily.of_pairwise_disjoint
+  refine ⟨ι, L, _, C, i, hC, hi, IsMorseBottFamily.of_pairwise_disjoint
     (by simp) hf.contMDiff (fun a ↦ ?_) (fun a b hab ↦ ?_) fun y hy ↦ ?_⟩
   · -- Each piece is a critical submanifold along which the Hessian's kernel has its dimension.
     let := C a
@@ -353,7 +354,7 @@ theorem isMorseBott_iff_exists_isMorseBottFamily [I.Boundaryless] [FiniteDimensi
       ∃ (ι : Type u) (L : ι → Submodule ℝ E) (S : ι → Set M) (_ : ∀ a, ChartedSpace (L a) (S a))
         (i : ∀ a, SmoothEmbedding 𝓘(ℝ, L a) I ∞ (S a) M), IsMorseBottFamily i f := by
   refine ⟨fun hf ↦ ?_, fun ⟨ι, L, S, C, i, h⟩ ↦ h.isMorseBott le_rfl⟩
-  obtain ⟨ι, L, S, C, i, -, h⟩ := hf.exists_isMorseBottFamily
+  obtain ⟨ι, L, S, C, i, -, -, h⟩ := hf.exists_isMorseBottFamily
   exact ⟨ι, L, S, C, i, h⟩
 
 /-- **Morse functions are Morse–Bott**: their critical submanifolds are their critical points. -/
