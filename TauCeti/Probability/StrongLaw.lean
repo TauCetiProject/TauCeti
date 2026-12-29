@@ -27,7 +27,8 @@ Mathlib's `ProbabilityTheory.strong_law_ae` takes a sequence of pairwise indepen
 distributed, integrable random variables on an abstract probability space. We apply it to an
 i.i.d. sequence with common law `P` (`TauCeti.IsIndependentIdenticallyDistributed`). For a
 `P`-integrable statistic `s` with values in a real Banach space, the sample means converge almost
-surely to `∫ s dP`. For real-valued `s`, we also prove convergence in measure to the same limit.
+surely to `∫ s dP`. For the same Banach-valued statistics we also prove convergence in measure
+and convergence in probability under the finite powers `Measure.pi fun _ : Fin n ↦ P`.
 For `0 < r < ∞`, the `L^r` norms of the sample means of a pairwise independent, identically
 distributed `L^{max r 1}` sequence converge to the norm of the mean.
 The strong law on the canonical model is the special case where the sequence consists of the
@@ -246,9 +247,7 @@ omit [MeasurableSpace E] [BorelSpace E] in
 /-- **The weak law of large numbers for samples of size `n`.** For a probability measure `P` and
 a `P`-integrable statistic `s` with values in a real Banach space, the sample mean
 `n⁻¹ ∑ᵢ s (xᵢ)` of `x : Fin n → α` under `Measure.pi fun _ : Fin n ↦ P` converges in
-probability to `∫ s dP`. These laws live on different spaces as `n` grows; the first `n`
-coordinates of `P^{⊗ℕ}` have law `Measure.pi fun _ : Fin n ↦ P`, so this follows from
-`TauCeti.tendstoInMeasure_sampleMean_of_iid`. -/
+probability to `∫ s dP`. These laws live on different spaces as `n` grows. -/
 theorem tendstoInProbability_sampleMean_pi (P : Measure α) [IsProbabilityMeasure P] {s : α → E}
     (hint : Integrable s P) :
     TendstoInProbability (fun n : ℕ ↦ Measure.pi fun _ : Fin n ↦ P)

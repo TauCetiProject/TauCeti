@@ -8,8 +8,8 @@ module
 public import TauCeti.Probability.StrongLaw
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.InProbability
-import TauCeti.MeasureTheory.Integral.Bochner.Sup
-import TauCeti.MeasureTheory.Integral.Log.Truncated
+import TauCeti.MeasureTheory.Function.L1Space.Integrable
+import TauCeti.MeasureTheory.Integral.Log.Max
 import TauCeti.Topology.Semicontinuity.Basic
 
 /-!
@@ -33,7 +33,7 @@ every `x`. Its positive part is computed in `ℝ≥0∞` so that its integrabili
 condition.
 
 The proof follows Wald. For `θ ≠ θ₀`, the information inequality in the truncated form
-`MeasureTheory.integral_max_log_sub_lt_zero_withDensity` gives
+`MeasureTheory.integral_max_log_sub_neg_one_lt_zero_withDensity` gives
 `∫ max (log (p θ / p θ₀)) (-1) dP₀ < 0`; this needs no integrability of `log p θ` or `log p θ₀`.
 Upper semicontinuity and monotone convergence carry the strict inequality to the supremum over a
 small ball about `θ`. Finitely many such balls cover the compact set `{θ | ε ≤ dist θ θ₀}`, and
@@ -144,7 +144,7 @@ private theorem exists_ball_integral_lt_zero [MetricSpace Θ] [CompactSpace Θ]
       (Eventually.of_forall fun k ↦ Metric.mem_ball_self (hr0 k))).max tendsto_const_nhds
   have hgi := integrable_max_log_sub_withDensity hm.aemeasurable hm₀.aemeasurable
     (ae_of_all _ hpos) (ae_of_all _ hpos₀) (hnorm.trans_lt ENNReal.one_lt_top) (-1)
-  have hglt := integral_max_log_sub_lt_zero_withDensity hm.aemeasurable hm₀.aemeasurable
+  have hglt := integral_max_log_sub_neg_one_lt_zero_withDensity hm.aemeasurable hm₀.aemeasurable
     (ae_of_all _ hpos) (ae_of_all _ hpos₀) (hnorm.trans_eq measure_univ.symm) hne
   obtain ⟨k, hk⟩ := ((integral_tendsto_of_tendsto_of_antitone hZi hgi hanti hlim).eventually
     (gt_mem_nhds hglt)).exists

@@ -28,6 +28,8 @@ stated for an `ℝ≥0∞`- or `ℝ≥0`-valued density, so applying them to suc
   measure iff its scalar product with `ρ` is integrable against `μ`;
 * `TauCeti.MeasureTheory.integrable_of_eq_withDensity`: if the measure is finite, `ρ` is integrable
   against `μ`;
+* `TauCeti.MeasureTheory.integrable_div_withDensity_ofReal` gives integrability of a density ratio
+  under the denominator's law.
 * `TauCeti.MeasureTheory.integral_withDensity_ofReal`: integration against the measure is
   integration of the `ρ`-weighted integrand against `μ`;
 * `TauCeti.MeasureTheory.isProbabilityMeasure_withDensity_ofReal`: if `ρ` has integral `1`, the
@@ -107,6 +109,19 @@ theorem integrable_of_eq_withDensity {ν : Measure α} [IsFiniteMeasure ν]
   have h1 : Integrable (fun _ => (1 : ℝ)) ν := integrable_const 1
   rw [hν, integrable_withDensity_ofReal_iff hρ hnn] at h1
   simpa using h1
+
+/-- If the nonnegative density `q` has finite mass and `p` is positive almost everywhere,
+then `q / p` is integrable under the measure with density `p`. -/
+theorem integrable_div_withDensity_ofReal {q p : α → ℝ} (hq : AEMeasurable q μ)
+    (hp : AEMeasurable p μ) (hqnn : 0 ≤ᵐ[μ] q) (hppos : ∀ᵐ x ∂μ, 0 < p x)
+    (hnorm : μ.withDensity (fun x ↦ ENNReal.ofReal (q x)) Set.univ < ⊤) :
+    Integrable (fun x ↦ q x / p x) (μ.withDensity fun x ↦ ENNReal.ofReal (p x)) := by
+  let : IsFiniteMeasure (μ.withDensity fun x ↦ ENNReal.ofReal (q x)) := ⟨hnorm⟩
+  have hint : Integrable q μ := integrable_of_eq_withDensity rfl hq hqnn
+  rw [integrable_withDensity_ofReal_iff hp (hppos.mono fun _ hx ↦ hx.le)]
+  refine hint.congr ?_
+  filter_upwards [hppos] with x hx
+  exact (mul_div_cancel₀ _ hx.ne').symm
 
 /-- For a measure presented by a real-valued density `ρ`, integration is integration of the
 `ρ`-weighted integrand against the reference measure. This is the integral counterpart of
