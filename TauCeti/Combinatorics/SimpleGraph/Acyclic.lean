@@ -75,11 +75,18 @@ its finite subgraphs are.
   neighbour closer to it, and every other vertex has exactly one.
 * `SimpleGraph.IsTree.card_filter_dist_lt_add_card_filter_dist_gt`: no neighbour of a vertex of a
   tree is at its distance from a root.
+* `SimpleGraph.IsAcyclic.two_mul_sum_dist_lt`: the sum of the distances to all vertices is strictly
+  convex along the paths of a finite forest.
+* `SimpleGraph.IsAcyclic.eq_of_adj_of_sum_dist_le`: a vertex of a finite forest has at most one
+  neighbour whose sum of distances to all vertices is at most its own.
 * `SimpleGraph.childCount`: the number of children of a vertex in a rooted graph, that is, of
   neighbours farther from the root.
 * `SimpleGraph.IsAcyclic.childCount_add_one`: in a forest, a vertex of finite degree reachable from
   the root, other than the root itself, has one more neighbour than it has children.
 * `SimpleGraph.IsTree.sum_degrees_eq`: the degrees of a finite tree sum to `2 (n - 1)`.
+* `SimpleGraph.IsTree.card_dart_add_one`: the oriented edges of a finite tree are one fewer than
+  its vertices and edges together.
+* `SimpleGraph.isTree_fin_two_iff`: the only tree on `Fin 2` is the complete graph.
 * `SimpleGraph.IsTree.induce_compl_singleton_of_degree_eq_one`: deleting a leaf of a tree leaves a
   tree.
 * `SimpleGraph.IsTree.spanningCoe_sup_edge`: adding a leaf `ℓ` to a tree on `{ℓ}ᶜ` gives a tree.
@@ -468,6 +475,16 @@ theorem IsTree.sum_degrees_eq {V : Type*} {G : SimpleGraph V} [Fintype V] [Decid
   rw [sum_degrees_eq_twice_card_edges]
   omega
 
+/-- The oriented edges of a finite tree are one fewer than its vertices and edges together. -/
+theorem IsTree.card_dart_add_one {V : Type*} [Finite V] {G : SimpleGraph V} (hG : G.IsTree) :
+    Nat.card G.Dart + 1 = Nat.card V + Nat.card G.edgeSet := by
+  classical
+  have := Fintype.ofFinite V
+  have := hG.card_edgeFinset
+  rw [Nat.card_eq_fintype_card, G.dart_card_eq_twice_card_edges, Nat.card_eq_fintype_card,
+    Nat.card_eq_fintype_card, ← edgeFinset_card]
+  omega
+
 open Finset in
 /-- In a finite tree, the neighbours of `x` split into those closer to a root `r` and those
 farther from `r`: no neighbour is at the same distance. -/
@@ -480,6 +497,37 @@ theorem IsTree.card_filter_dist_lt_add_card_filter_dist_gt {V : Type*} {G : Simp
   congr 2
   refine filter_congr fun y hy ↦ ?_
   have hne := hG.dist_ne_of_adj r ((mem_neighborFinset G x y).1 hy)
+  omega
+
+open Finset in
+/-- The sum of the distances to all vertices is strictly convex along the paths of a finite forest:
+at a vertex `a` it is less than the average of its values at two different neighbours of `a`.
+Vertices outside the component of `a` do not contribute, since their distance to it is `0`. -/
+theorem IsAcyclic.two_mul_sum_dist_lt {V : Type*} {G : SimpleGraph V} [Fintype V]
+    (hG : G.IsAcyclic) {a b c : V} (hab : G.Adj a b) (hac : G.Adj a c) (hbc : b ≠ c) :
+    2 * ∑ u, G.dist u a < ∑ u, G.dist u b + ∑ u, G.dist u c := by
+  rw [mul_sum, ← sum_add_distrib]
+  refine sum_lt_sum (fun u _ ↦ ?_) ⟨a, mem_univ a, ?_⟩
+  · by_cases hua : G.Reachable u a
+    · have hb := hG.dist_eq_dist_add_one_of_adj_of_reachable u hab hua
+      have hc := hG.dist_eq_dist_add_one_of_adj_of_reachable u hac hua
+      by_contra! hlt
+      -- Otherwise one neighbour is closer to `u` than `a`, and so is the other.
+      have hau : a ≠ u := by
+        rintro rfl
+        simp at hlt
+      exact hbc ((hG.existsUnique_adj_dist_lt hua hau).unique ⟨hab, by omega⟩ ⟨hac, by omega⟩)
+    · simp [dist_eq_zero_of_not_reachable hua]
+  · simp [dist_eq_one_iff_adj.2 hab, dist_eq_one_iff_adj.2 hac]
+
+/-- A vertex of a finite forest has at most one neighbour whose sum of distances to all vertices is
+at most its own. -/
+theorem IsAcyclic.eq_of_adj_of_sum_dist_le {V : Type*} {G : SimpleGraph V} [Fintype V]
+    (hG : G.IsAcyclic) {a b c : V} (hab : G.Adj a b) (hac : G.Adj a c)
+    (hb : ∑ u, G.dist u b ≤ ∑ u, G.dist u a) (hc : ∑ u, G.dist u c ≤ ∑ u, G.dist u a) :
+    b = c := by
+  by_contra hbc
+  have := hG.two_mul_sum_dist_lt hab hac hbc
   omega
 
 /-- The number of children of the vertex `v` in the graph `G` rooted at `r`: the number of
@@ -653,6 +701,20 @@ theorem isAcyclic_iff_induce_and_induce_compl {V : Type*} {G : SimpleGraph V} {s
   by_cases hv : v ∈ s
   · exact key h hG.1 hv c
   · exact key (fun x hx y hy hxy ↦ h y (Set.notMem_compl_iff.mp hy) x hx hxy.symm) hG.2 hv c
+
+/-- The only tree on two vertices is the complete graph. -/
+@[simp]
+theorem isTree_fin_two_iff {G : SimpleGraph (Fin 2)} : G.IsTree ↔ G = ⊤ := by
+  refine ⟨fun hG ↦ ?_, ?_⟩
+  · have h : G.Adj 0 1 := by
+      obtain ⟨w, hw⟩ := hG.connected.preconnected.exists_adj_of_nontrivial 0
+      obtain rfl : w = 1 := by have := hw.ne; omega
+      exact hw
+    ext a b
+    fin_cases a <;> fin_cases b <;> simp [h, h.symm]
+  · rintro rfl
+    rw [← pathGraph_two_eq_top]
+    exact isTree_pathGraph_add_one 1
 
 /-! ### Deleting and adding a leaf -/
 
