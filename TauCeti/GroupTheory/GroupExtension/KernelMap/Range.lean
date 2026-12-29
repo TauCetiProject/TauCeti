@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.GroupTheory.GroupExtension.KernelMap
+public import TauCeti.GroupTheory.GroupExtension.KernelMap.Basic
 public import Mathlib.Algebra.Group.Subgroup.Pointwise
 
 /-!
@@ -27,16 +27,16 @@ variable {G M N E E' : Type*} [Group G] [Group M] [Group N] [Group E] [Group E']
     (hright : T.rightHom.comp φ = S.rightHom)
 
 /-- The map of kernels accounts for the entire kernel of the middle map. -/
+@[simp]
 theorem map_inl_ker_kernelMap :
     (S.kernelMap T φ hright).ker.map S.inl = φ.ker := by
-  rw [← MonoidHom.ker_comp_of_injective _ _ T.inl_injective,
-    show T.inl.comp (S.kernelMap T φ hright) = φ.comp S.inl from
-      MonoidHom.ext (S.inl_kernelMap T φ hright),
+  rw [← MonoidHom.ker_comp_of_injective _ _ T.inl_injective, S.inl_comp_kernelMap T φ hright,
     ← MonoidHom.comap_ker, Subgroup.map_comap_eq, S.range_inl_eq_ker_rightHom,
     ← hright, ← MonoidHom.comap_ker]
   exact inf_eq_right.mpr (MonoidHom.ker_le_comap _ _)
 
 /-- Injectivity can be checked on the induced map of kernels. -/
+@[simp]
 theorem kernelMap_injective_iff :
     Function.Injective (S.kernelMap T φ hright) ↔ Function.Injective φ := by
   rw [← MonoidHom.ker_eq_bot_iff, ← MonoidHom.ker_eq_bot_iff,
@@ -46,20 +46,15 @@ theorem kernelMap_injective_iff :
 /-- The image meets the target kernel in the image of the induced kernel map. -/
 theorem range_inf_range_inl :
     φ.range ⊓ T.inl.range = (S.kernelMap T φ hright).range.map T.inl := by
-  rw [← MonoidHom.range_comp,
-    show T.inl.comp (S.kernelMap T φ hright) = φ.comp S.inl from
-      MonoidHom.ext (S.inl_kernelMap T φ hright),
+  rw [← MonoidHom.range_comp, S.inl_comp_kernelMap T φ hright,
     MonoidHom.range_comp, S.range_inl_eq_ker_rightHom,
     ← hright, ← MonoidHom.comap_ker, Subgroup.map_comap_eq, T.range_inl_eq_ker_rightHom]
 
-include hright in
-/-- Every target element factors as a kernel element times an image element. -/
-theorem inl_range_mul_range :
+/-- A map surjective on the quotient and the kernel inclusion together cover the target. -/
+theorem range_inl_mul_range_eq_univ (h : Function.Surjective (T.rightHom.comp φ)) :
     (T.inl.range : Set E') * (φ.range : Set E') = Set.univ := by
-  rw [← Subgroup.coe_mul_of_right_le_normalizer_left T.inl.range φ.range
-      (by rw [Subgroup.normalizer_eq_top]; exact le_top),
-    T.range_inl_eq_ker_rightHom, sup_comm, ← Subgroup.comap_map_eq,
-    ← MonoidHom.range_comp, hright, MonoidHom.range_eq_top_of_surjective _ S.rightHom_surjective,
-    Subgroup.comap_top, Subgroup.coe_top]
+  rw [← Subgroup.normal_mul T.inl.range φ.range, T.range_inl_eq_ker_rightHom,
+    sup_comm, ← Subgroup.comap_map_eq, ← MonoidHom.range_comp,
+    MonoidHom.range_eq_top_of_surjective _ h, Subgroup.comap_top, Subgroup.coe_top]
 
 end GroupExtension
