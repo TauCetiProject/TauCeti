@@ -148,18 +148,30 @@ private theorem IsReduced.cholesky_diag_lt (hN : N.IsUpperUnitriangular) (hd : �
 
 /-- The Cholesky coordinates `dᵢ` of a reduced form decrease by less than a factor `C²`. -/
 private theorem IsReduced.cholesky_lt (hN : N.IsUpperUnitriangular) (hd : ∀ i, 0 < d i)
-    (h : IsReduced C (Nᵀ * diagonal d * N)) (hC : 0 < C) {i j : Fin n} (hij : i < j) :
-    d i < C ^ 2 * d j :=
-  calc d i ≤ _ := hN.le_transpose_mul_diagonal_mul_apply_self fun k _ ↦ (hd k).le
+    (h : IsReduced C (Nᵀ * diagonal d * N)) {i j : Fin n} (hij : i < j) :
+    d i < C ^ 2 * d j := by
+  have hle : d i ≤ (Nᵀ * diagonal d * N) i i :=
+    hN.le_transpose_mul_diagonal_mul_apply_self fun k _ ↦ (hd k).le
+  have hC : 0 < C := pos_of_mul_pos_left
+    ((hd i).trans_le (hle.trans (h.cholesky_diag_lt hN hd i).le)) (hd i).le
+  calc d i ≤ _ := hle
     _ < C * _ := h.diag_lt hij
     _ < C * (C * d j) := mul_lt_mul_of_pos_left (h.cholesky_diag_lt hN hd j) hC
     _ = C ^ 2 * d j := by ring
 
 /-- One step of the bound for the rows of `N`: bounds on the earlier rows bound row `i`. -/
 private theorem IsReduced.abs_cholesky_apply_le (hN : N.IsUpperUnitriangular)
-    (hd : ∀ i, 0 < d i) (h : IsReduced C (Nᵀ * diagonal d * N)) (hC : 0 < C) {M : ℝ}
-    {i j : Fin n} (hij : i < j) (hM : ∀ k l, k < i → k < l → |N k l| ≤ M) :
+    (hd : ∀ i, 0 < d i) (h : IsReduced C (Nᵀ * diagonal d * N)) {M : ℝ} {i j : Fin n} (hM : ∀ k l, k < i → k < l → |N k l| ≤ M) :
     |N i j| ≤ C ^ 2 + n * (C ^ 2 * M ^ 2) := by
+  have hC : 1 < C := (lt_mul_iff_one_lt_left (hd i)).1 <|
+    (hN.le_transpose_mul_diagonal_mul_apply_self fun k _ ↦ (hd k).le).trans_lt
+      (h.cholesky_diag_lt hN hd i)
+  obtain hji | hij := le_or_gt j i
+  · have hN1 : |N i j| ≤ 1 := by
+      obtain rfl | hji := hji.eq_or_lt
+      · simp [hN.apply_diag]
+      · simp [hN.isUpperTriangular hji]
+    exact hN1.trans ((one_le_pow₀ hC.le).trans (le_add_of_nonneg_right (by positivity)))
   have hrest : |∑ k ∈ univ.erase i, N k i * d k * N k j| ≤ n * (C ^ 2 * M ^ 2 * d i) := by
     have hdi := hd i
     have hcard : (#(univ.erase i) : ℝ) ≤ n :=
@@ -170,12 +182,12 @@ private theorem IsReduced.abs_cholesky_apply_le (hN : N.IsUpperUnitriangular)
           hN.isUpperTriangular.abs_sum_mul_mul_apply_le (by positivity)
             (fun k hk hki ↦ ⟨hM k i (hlt hk hki) (hlt hk hki),
               hM k j (hlt hk hki) ((hlt hk hki).trans hij)⟩)
-            fun k hk hki ↦ ⟨(hd k).le, (h.cholesky_lt hN hd hC (hlt hk hki)).le⟩
+            fun k hk hki ↦ ⟨(hd k).le, (h.cholesky_lt hN hd (hlt hk hki)).le⟩
       _ ≤ n * (M ^ 2 * C ^ 2) * d i := by gcongr
       _ = _ := by ring
   have hentry : |(Nᵀ * diagonal d * N) i j| ≤ C ^ 2 * d i :=
     ((h.abs_apply_lt i j).trans
-      (mul_lt_mul_of_pos_left (h.cholesky_diag_lt hN hd i) hC)).le.trans_eq (by ring)
+      (mul_lt_mul_of_pos_left (h.cholesky_diag_lt hN hd i) (by linarith))).le.trans_eq (by ring)
   rw [hN.transpose_mul_diagonal_mul_apply] at hentry
   refine le_of_mul_le_mul_left ?_ (hd i)
   calc d i * |N i j| = |d i * N i j| := by rw [abs_mul, abs_of_pos (hd i)]
@@ -210,12 +222,12 @@ theorem exists_bound_of_isReduced (n : ℕ) (C : ℝ) :
       refine ⟨max M (C ^ 2 + n * (C ^ 2 * M ^ 2)), fun N d hN hd h i j hi hij ↦ ?_⟩
       obtain hi | rfl := Nat.lt_succ_iff_lt_or_eq.1 hi
       · exact (hM N d hN hd h i j hi hij).trans (le_max_left _ _)
-      · exact (h.abs_cholesky_apply_le hN hd hC hij fun k l hk ↦ hM N d hN hd h k l hk).trans
+      · exact (h.abs_cholesky_apply_le hN hd fun k l hk ↦ hM N d hN hd h k l hk).trans
           (le_max_right _ _)
   obtain ⟨M, hM⟩ := key n
   refine ⟨max M (C ^ 2), lt_max_of_lt_right (by positivity), fun N d hN hd h i j hij ↦
     ⟨(hM N d hN hd h i j i.isLt hij).trans (le_max_left _ _), ?_⟩⟩
-  exact (h.cholesky_lt hN hd hC hij).le.trans
+  exact (h.cholesky_lt hN hd hij).le.trans
     (mul_le_mul_of_nonneg_right (le_max_right _ _) (hd j).le)
 
 /-- **Bounds in Cholesky coordinates give reduced forms.** For fixed `n` and `R` there is one

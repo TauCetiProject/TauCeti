@@ -44,10 +44,15 @@ theorem isReduced_fin_one_iff {C : ℝ} (hC : 1 < C) (b : Matrix (Fin 1) (Fin 1)
   have hlt : b 0 0 < C * b 0 0 := lt_mul_of_one_lt_left hb hC
   simp [RealSiegel.isReduced_iff, Fin.forall_fin_one, abs_of_pos hb, hlt]
 
-/-- The matrix taking `i` to `x + iy` lies in `Σ₂(u, t)` exactly when `|x| ≤ u` and `t ≤ y`. -/
-theorem mem_standardDomain_two_iff {u t x y : ℝ} (hy : 0 < y) {g : GL (Fin 2) ℝ}
+/-- The matrix taking `i` to `x + iy` lies in `Σ₂(u, t)` exactly when `|x| ≤ u` and `t ≤ y`. Here
+`0 < y`, because the matrix is invertible. -/
+theorem mem_standardDomain_two_iff {u t x y : ℝ} {g : GL (Fin 2) ℝ}
     (hg : (g : Matrix (Fin 2) (Fin 2) ℝ) = !![√y, x / √y; 0, 1 / √y]) :
     g ∈ standardDomain 2 u t ↔ |x| ≤ u ∧ t ≤ y := by
+  have hy : 0 < y := by
+    by_contra! hy
+    have hdet := (isUnit_iff_isUnit_det _).1 g.isUnit
+    simp [hg, Real.sqrt_eq_zero_of_nonpos hy] at hdet
   have hv : (!![1, x; 0, 1] : Matrix (Fin 2) (Fin 2) ℝ).IsUpperUnitriangular := by
     simp [isUpperUnitriangular_iff, Fin.forall_fin_two]
   have ha : ∀ i, 0 < ![√y, 1 / √y] i := by simp [Fin.forall_fin_two, hy]

@@ -35,9 +35,10 @@ namespace Matrix
 
 variable {m R : Type*} [LinearOrder m] [CommRing R] {N : Matrix m m R}
 
-/-- Let `N` be upper triangular, and suppose that `|N k i|` and `|N k j|` are at most `r` and
-`0 ≤ d k ≤ q * d i` for the `k ≤ i` in a finite set `s`. Then the part of the entry `(i, j)` of
-`Nᵀ * diagonal d * N` coming from `s` is at most `#s * (r ^ 2 * q) * d i` in absolute value. -/
+/-- Let `N` be upper triangular and `0 ≤ q * d i`, and suppose that `|N k i|` and `|N k j|` are at
+most `r` and `0 ≤ d k ≤ q * d i` for the `k ≤ i` in a finite set `s`. Then the part of the entry
+`(i, j)` of `Nᵀ * diagonal d * N` coming from `s` is at most `#s * (r ^ 2 * q) * d i` in absolute
+value. -/
 theorem IsUpperTriangular.abs_sum_mul_mul_apply_le [LinearOrder R] [IsOrderedRing R]
     (hN : N.IsUpperTriangular) {d : m → R} {r q : R} {i j : m} {s : Finset m}
     (hqd : 0 ≤ q * d i) (hr : ∀ k ∈ s, k ≤ i → |N k i| ≤ r ∧ |N k j| ≤ r)
