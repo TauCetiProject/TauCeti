@@ -24,12 +24,13 @@ trajectories (`TauCeti.IsAdaptedPseudoGradient.morseBrokenTrajectorySpace`) form
 systems of the trajectory spaces take homological orientations of these complements as input
 (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.exists_isRepresenting_of_boundaryOrientation`).
 This file constructs such orientations in every index difference at least two, from orientations
-of the unstable manifolds. The other inputs of that theorem are not proved here: that these
+of the unstable manifolds. The remaining input of that theorem is not proved here: that these
 orientations satisfy relation (5.11) of Barraud, Damian, Humilière and Oancea on the faces of the
-boundary, and that in index difference at least three the boundary `∂L(x, y)` is a manifold of
-dimension `ind x - ind y - 2` (in index difference two it is discrete). The boundary is collared in
-`L(x, y)` in every index difference
-(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.isCollared_morseBrokenTrajectorySpaceBoundary`).
+boundary. In every index difference the boundary `∂L(x, y)` is a manifold of dimension
+`ind x - ind y - 2` (in the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale`,
+`nonempty_chartedSpace_morseBrokenTrajectorySpaceBoundary`, in
+`TauCeti.Geometry.Manifold.Morse.Stable.Broken.Corner.Chart`), and it is collared in `L(x, y)`
+(`isCollared_morseBrokenTrajectorySpaceBoundary`).
 
 * **The unbroken trajectories are a level slice.** The complement `L(x, y) ∖ ∂L(x, y)` is the set
   of records of the unbroken trajectories from `x` to `y`
@@ -142,7 +143,7 @@ noncomputable def morseTrajectoryHomologicalOrientation :
     HomologicalOrientation ↥(hX.morseBrokenTrajectorySpaceBoundary c x y)ᶜ F (n + 1) :=
   letI := linearSliceChartedSpace e he hcover
   haveI := isManifold_linearSliceChartedSpace e he hs hi hcover
-  (((levelSliceOrientation hφx hφy e he hcover hs hi hMS hf (ne_of_mem_preimage_Ioo i) hk ox
+  (((levelSliceOrientation hφx hφy e he hcover hs hi hMS hf (ne_of_mem_Ioo_apply i.property) hk ox
     oy).reindex (finCongr hF)).toHomologicalOrientation hF).comap
       (hX.morseBrokenTrajectorySpaceLevelHomeomorph i).isOpenEmbedding
 
@@ -160,7 +161,7 @@ theorem localOrientationEquiv_morseTrajectoryHomologicalOrientation_apply
         (morseTrajectoryHomologicalOrientation hφx hφy e he hcover hs hi hMS hf hk ox oy hF w) =
       localOrientationOfManifoldOrientation
         ((levelSliceOrientation hφx hφy e he hcover hs hi hMS hf
-          (ne_of_mem_preimage_Ioo i) hk ox oy).reindex
+          (ne_of_mem_Ioo_apply i.property) hk ox oy).reindex
           (finCongr hF)) hF
         (hX.morseBrokenTrajectorySpaceLevelHomeomorph i w) := by
   let := linearSliceChartedSpace e he hcover

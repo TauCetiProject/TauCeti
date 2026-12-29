@@ -69,7 +69,10 @@ symmetric operator `A`: the increment of `F - ⟪·, y + A z⟫` is that of a qu
 dominates its perturbation on a sphere (`LinearMap.lt_on_sphere_of_abs_increment_le`).
 
 The quadratic form of an operator `B` differs from `‖v‖²` by at most `‖B - 1‖ ‖v‖²`
-(`ContinuousLinearMap.abs_inner_apply_sub_norm_sq_le`). For `‖T‖ ≤ 1 / 2` the operator `1 + T`,
+(`ContinuousLinearMap.abs_inner_apply_sub_norm_sq_le`). A real bilinear form within operator norm
+distance `ε` of the inner product dominates `(1 - ε) ‖v‖²` on the diagonal
+(`ContinuousLinearMap.one_sub_mul_norm_sq_le_of_norm_sub_innerSL_le`).
+For `‖T‖ ≤ 1 / 2` the operator `1 + T`,
 invertible by the Neumann series (`Units.oneSub`), has inverse with quadratic form at least
 `2 / 25 ‖v‖²` (`ContinuousLinearMap.mul_norm_sq_le_inner_inverse_one_add_of_norm_le`). So for
 finitely many bounded fields `Hᵢ` of self-adjoint operators, the inverses `(1 + ∑ cᵢ Hᵢ x)⁻¹` are
@@ -489,6 +492,22 @@ theorem sub_norm_mul_norm_sq_le_inner {A : F →L[ℝ] F} {κ : ℝ}
   have h₂ : inner ℝ (D v) v = inner ℝ (A v) v + inner ℝ ((D - A) v) v := by
     rw [← inner_add_left]; simp
   nlinarith [hA v]
+
+/-- A continuous real bilinear form at operator norm distance at most `ε` from the inner
+product dominates `1 - ε` times the squared norm on the diagonal. -/
+theorem one_sub_mul_norm_sq_le_of_norm_sub_innerSL_le
+    {V : Type*} [SeminormedAddCommGroup V] [InnerProductSpace ℝ V]
+    (B : V →L[ℝ] V →L[ℝ] ℝ) {ε : ℝ}
+    (hB : let J : V →L[ℝ] V →L[ℝ] ℝ := innerSL ℝ; ‖B - J‖ ≤ ε) (v : V) :
+    (1 - ε) * ‖v‖ ^ 2 ≤ B v v := by
+  let J : V →L[ℝ] V →L[ℝ] ℝ := innerSL ℝ
+  have h := (B - J).le_opNorm₂ v v
+  rw [sub_apply, sub_apply] at h
+  have hJ : J v v = ‖v‖ ^ 2 := real_inner_self_eq_norm_sq v
+  rw [hJ, Real.norm_eq_abs] at h
+  have h' := h.trans (mul_le_mul_of_nonneg_right
+    (mul_le_mul_of_nonneg_right hB (norm_nonneg v)) (norm_nonneg v))
+  nlinarith [(abs_le.mp h').1]
 
 /-- The quadratic form of an operator `B` differs from `‖v‖²` by at most `‖B - 1‖ ‖v‖²`. -/
 theorem abs_inner_apply_sub_norm_sq_le (B : F →L[ℝ] F) (v : F) :

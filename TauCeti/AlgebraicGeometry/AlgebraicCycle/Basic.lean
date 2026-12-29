@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.AlgebraicCycle.Basic
 public import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
+public import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
 public import TauCeti.Topology.LocallyFinsupp.LocallyFiniteSum
 import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
@@ -36,6 +37,8 @@ This file records basic support and coefficient lemmas for Mathlib's pushforward
 * `AlgebraicCycle.locallyFinite_support_map` and `AlgebraicCycle.map_locallyFiniteSum`: the
   pushforward preserves local finiteness of families of supports and commutes with locally finite
   sums.
+* `AlgebraicCycle.map_height_apply_of_isPreimmersion`: along a quasi-compact preimmersion which
+  preserves the height of a point, the pushforward transports the coefficient at that point.
 * `AlgebraicCycle.map_height_apply_of_isClosedImmersion`: along a closed immersion, the pushforward
   with height weights transports coefficients, since closed immersions preserve heights and have
   residue degree one. Consequently it is injective, supported on the image of the support and
@@ -43,6 +46,8 @@ This file records basic support and coefficient lemmas for Mathlib's pushforward
   `AlgebraicCycle.support_map_height_of_isClosedImmersion`,
   `AlgebraicCycle.map_height_comp_of_isClosedImmersion`, the last for a closed immersion followed
   by any quasi-compact morphism).
+* `AlgebraicCycle.map_height_single_genericPoint_vanishingIdeal_closure_singleton`: the point cycle
+  `r [v]` is the pushforward of `r` times the fundamental cycle of the reduced closure of `v`.
 -/
 
 public section
@@ -236,6 +241,16 @@ section ClosedImmersion
 
 variable {X W : Scheme.{u}}
 
+/-- Along a quasi-compact preimmersion that preserves the height of `y`, Mathlib's pushforward of
+cycles with height weights transports the coefficient at `y`: preimmersions have residue degree
+one. -/
+lemma map_height_apply_of_isPreimmersion (i : W ⟶ X) [IsPreimmersion i] [QuasiCompact i]
+    {y : W} (hi : height (i y) = height y) (c : AlgebraicCycle W R) :
+    map i height height c (i y) = c y := by
+  rw [map, Function.locallyFinsupp.map_apply, ← Set.image_singleton,
+    i.isEmbedding.injective.preimage_image, finsum_mem_singleton]
+  simp [mapCoeff, hi]
+
 section
 
 variable (i : W ⟶ X) [IsClosedImmersion i]
@@ -243,10 +258,8 @@ variable (i : W ⟶ X) [IsClosedImmersion i]
 /-- Along a closed immersion, Mathlib's pushforward of cycles with height weights transports
 coefficients: closed immersions preserve heights and have residue degree one. -/
 lemma map_height_apply_of_isClosedImmersion (c : AlgebraicCycle W R) (y : W) :
-    map i height height c (i y) = c y := by
-  rw [map, Function.locallyFinsupp.map_apply, ← Set.image_singleton,
-    i.isClosedEmbedding.injective.preimage_image, finsum_mem_singleton]
-  simp [mapCoeff]
+    map i height height c (i y) = c y :=
+  map_height_apply_of_isPreimmersion i (i.height_apply_eq_height y) c
 
 /-- Along a closed immersion, the pushforward with height weights is supported on the image of the
 support. -/
@@ -281,6 +294,17 @@ lemma map_height_single_of_isClosedImmersion [DecidableEq W] [DecidableEq X] (y 
       ite_eq_right fun h ↦ hx ⟨y, h.symm⟩]
 
 end
+
+open Scheme.IdealSheafData in
+/-- The point cycle `r [v]` is the pushforward of the point cycle of the generic point of the
+reduced closure of `v`. -/
+lemma map_height_single_genericPoint_vanishingIdeal_closure_singleton [DecidableEq X] (v : X)
+    [DecidableEq (vanishingIdeal ⟨closure {v}, isClosed_closure⟩).subscheme] (r : R) :
+    map (vanishingIdeal ⟨closure {v}, isClosed_closure⟩).subschemeι height height
+        (Function.locallyFinsuppWithin.single (genericPoint _) r) =
+      Function.locallyFinsuppWithin.single v r := by
+  rw [map_height_single_of_isClosedImmersion,
+    subschemeι_genericPoint_vanishingIdeal_closure_singleton]
 
 /-- The pushforward with height weights along a closed immersion followed by a quasi-compact
 morphism is the composite of the pushforwards: the closed immersion preserves heights and has

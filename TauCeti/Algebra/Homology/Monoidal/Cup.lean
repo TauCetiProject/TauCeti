@@ -57,6 +57,8 @@ same rule for products of cochains (`TauCeti.CochainComplex.δ_moduleCatHomology
 * `TauCeti.ChainComplex.cup`: the cup product on cohomology, with
   `TauCeti.ChainComplex.cup_homologyπ` computing it on classes of cocycles and
   `TauCeti.ChainComplex.cup_naturality` its naturality.
+* `TauCeti.ChainComplex.homologyMap_moduleCatHomologyMap₂_eq_cup`: cochain maps carrying a product
+  of cochains to the cup product do so on cohomology.
 * `TauCeti.ChainComplex.cup_homologyMap_linearYonedaObjMap_left`,
   `TauCeti.ChainComplex.cup_homologyMap_linearYonedaObjMap_right` and
   `TauCeti.ChainComplex.homologyMap_linearYonedaObjMap_cup`: changing the coefficients of either
@@ -247,6 +249,27 @@ lemma cup_homologyπ (p q n : ℕ) (h : p + q = n) (a : (A.linearYonedaObj k M).
         ((B.linearYonedaObj k N).homologyπ q b) =
       (E.linearYonedaObj k P).homologyπ n (cupCycles k D μ p q n h a b) :=
   TauCeti.CochainComplex.moduleCatHomologyMap₂_homologyπ _ _ p q n h a b
+
+/-- Cochain maps `f₁`, `f₂` and `f₀` to complexes `Hom(-, -)` which carry a product `ν` of cochains
+to the cup product of cochains, `f₀ (ν a b) = f₁ a ⌣ f₂ b`, carry the product on cohomology induced
+by `ν` to the cup product on cohomology. -/
+lemma homologyMap_moduleCatHomologyMap₂_eq_cup {K₁ K₂ K₀ : CochainComplex (ModuleCat k) ℕ}
+    (ν : ∀ p q n : ℕ, p + q = n → K₁.X p →ₗ[k] K₂.X q →ₗ[k] K₀.X n)
+    (hν : ∀ (p q n : ℕ) (h : p + q = n) (a : K₁.X p) (b : K₂.X q),
+      (K₀.d n (n + 1)).hom (ν p q n h a b) =
+        ν (p + 1) q (n + 1) ((Nat.succ_add p q).trans (congrArg Nat.succ h))
+            ((K₁.d p (p + 1)).hom a) b +
+          (-1 : ℤ) ^ p • ν p (q + 1) (n + 1) ((Nat.add_succ p q).trans (congrArg Nat.succ h)) a
+            ((K₂.d q (q + 1)).hom b))
+    (f₁ : K₁ ⟶ A.linearYonedaObj k M) (f₂ : K₂ ⟶ B.linearYonedaObj k N)
+    (f₀ : K₀ ⟶ E.linearYonedaObj k P)
+    (hf : ∀ (p q n : ℕ) (h : p + q = n) (a : K₁.X p) (b : K₂.X q),
+      (f₀.f n).hom (ν p q n h a b) =
+        cupCochain k D μ p q n h ((f₁.f p).hom a) ((f₂.f q).hom b))
+    (p q n : ℕ) (h : p + q = n) (α : K₁.homology p) (β : K₂.homology q) :
+    homologyMap f₀ n (TauCeti.CochainComplex.moduleCatHomologyMap₂ ν hν p q n h α β) =
+      cup k D μ p q n h (homologyMap f₁ p α) (homologyMap f₂ q β) :=
+  TauCeti.CochainComplex.homologyMap_moduleCatHomologyMap₂ ν hν _ _ f₁ f₂ f₀ hf p q n h α β
 
 /-- **Naturality of the cup product on cohomology** along a map of diagonals: if chain maps
 `e : E' ⟶ E`, `f : A' ⟶ A` and `g : B' ⟶ B` satisfy `e ≫ D = D' ≫ (f ⊗ g)`, then the cup product

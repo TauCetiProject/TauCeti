@@ -11,6 +11,7 @@ public import Mathlib.Probability.Process.Stopping
 public import Mathlib.Topology.Order.Cadlag
 import TauCeti.Probability.HasLaw
 import TauCeti.Probability.Independence.Basic
+import TauCeti.Probability.Independence.RestrictedLaw
 import TauCeti.Probability.Process.StoppedValue
 import TauCeti.Probability.Process.StoppingApproximation
 
@@ -50,6 +51,11 @@ the restarted increment process `t ↦ stoppedValue X (fun ω' ↦ τ ω' + t) �
   `IsStoppingTime.hasLaw_stoppedValue_add_const_sub_stoppedValue`, and
   `IsStoppingTime.indep_stoppedValue_add_const_sub_stoppedValue`: restarted increment path laws and
   independence for right-continuous group-valued processes indexed by `ℝ≥0`.
+* `IsStoppingTime.map_restrict_prodMk_stoppedValue_add_const_sub_stoppedValue_eq_prod`: for such a
+  process whose increment paths after each fixed time have the law `ν` and are independent of the
+  past, a finite measure `P`, and an event `A` known at time `τ`, the joint law under `P` restricted
+  to `A ∩ {τ ≠ ⊤}` of a random variable known at time `τ` and the restarted increment path is the
+  product of the law of this variable under the same restriction and `ν`.
 
 ## References
 
@@ -168,7 +174,7 @@ theorem indep_stoppedValue_of_countable_range [IsZeroOrProbabilityMeasure P]
     (hlaw : ∀ s, HasLaw (U s) ν P)
     (hind : ∀ s, Indep (.comap (U s) inferInstance) (ℱ s) P) :
     Indep (.comap (stoppedValue U τ) inferInstance) hτ.measurableSpace P :=
-  indep_comap_of_forall_hasLaw_restrict_inter hτ.measurableSpace_le hfin fun _ hA ↦
+  indep_comap_of_forall_hasLaw_restrict_inter hfin fun _ hA ↦
     hτ.hasLaw_restrict_stoppedValue_of_countable_range hc hlaw hind hA
 
 /-- At a countable-range stopping time `τ`, if every deterministic shifted increment path
@@ -220,7 +226,7 @@ theorem indep_stoppedValue_add_const_sub_stoppedValue_of_countable_range
       (.comap (fun ω (t : ι) ↦ stoppedValue X (fun ω' ↦ τ ω' + t) ω - stoppedValue X τ ω)
         inferInstance)
       hτ.measurableSpace P :=
-  indep_comap_of_forall_hasLaw_restrict_inter hτ.measurableSpace_le hfin fun _ hA ↦
+  indep_comap_of_forall_hasLaw_restrict_inter hfin fun _ hA ↦
     hτ.hasLaw_restrict_stoppedValue_add_const_sub_stoppedValue_of_countable_range hc hlaw hind hA
 
 end CountableRange
@@ -283,7 +289,7 @@ theorem indep_stoppedValue [IsZeroOrProbabilityMeasure P] (hτ : IsStoppingTime 
     (hlaw : ∀ s, HasLaw (U s) ν P)
     (hind : ∀ s, Indep (.comap (U s) inferInstance) (ℱ s) P) :
     Indep (.comap (stoppedValue U τ) inferInstance) hτ.measurableSpace P :=
-  indep_comap_of_forall_hasLaw_restrict_inter hτ.measurableSpace_le hfin fun _ hA ↦
+  indep_comap_of_forall_hasLaw_restrict_inter hfin fun _ hA ↦
     hτ.hasLaw_restrict_stoppedValue hrc hlaw hind hA
 
 /-- At an arbitrary stopping time `τ` on a filtration indexed by `ℝ≥0`, for an almost-surely
@@ -363,8 +369,31 @@ theorem indep_stoppedValue_add_const_sub_stoppedValue
       (.comap (fun ω (t : ℝ≥0) ↦ stoppedValue X (fun ω' ↦ τ ω' + t) ω - stoppedValue X τ ω)
         inferInstance)
       hτ.measurableSpace P :=
-  indep_comap_of_forall_hasLaw_restrict_inter hτ.measurableSpace_le hfin fun _ hA ↦
+  indep_comap_of_forall_hasLaw_restrict_inter hfin fun _ hA ↦
     hτ.hasLaw_restrict_stoppedValue_add_const_sub_stoppedValue hrc hlaw hind hA
+
+/-- **Strong Markov property as a product law.** Let `P` be a finite measure, let `τ` be a stopping
+time on a filtration indexed by `ℝ≥0`, and let `X` be an almost-surely right-continuous process in a
+second-countable pseudo-metrizable Borel additive group with continuous subtraction, whose
+deterministic shifted increment paths share a law `ν` and are independent of `ℱ s`. Let `Z` be a
+random variable that is known at time `τ`. Under `P` restricted to `A ∩ {τ ≠ ⊤}` with
+`A ∈ hτ.measurableSpace`, the joint law of `Z` and the restarted increment path is the product of
+the law of `Z` and `ν`. -/
+theorem map_restrict_prodMk_stoppedValue_add_const_sub_stoppedValue_eq_prod
+    {E α : Type*} [TopologicalSpace E] [SecondCountableTopology E]
+    [TopologicalSpace.PseudoMetrizableSpace E] [AddGroup E] [ContinuousSub E]
+    [MeasurableSpace E] [BorelSpace E] [MeasurableSpace α] [IsFiniteMeasure P]
+    {ν : Measure (ℝ≥0 → E)} {X : ℝ≥0 → Ω → E} (hτ : IsStoppingTime ℱ τ)
+    (hrc : ∀ᵐ ω ∂P, IsRightContinuous (X · ω))
+    (hlaw : ∀ s, HasLaw (fun ω t ↦ X (s + t) ω - X s ω) ν P)
+    (hind : ∀ s, Indep (.comap (fun ω t ↦ X (s + t) ω - X s ω) inferInstance) (ℱ s) P)
+    {Z : Ω → α} (hZ : Measurable[hτ.measurableSpace] Z)
+    {A : Set Ω} (hA : MeasurableSet[hτ.measurableSpace] A) :
+    (P.restrict (A ∩ {ω | τ ω ≠ ⊤})).map (fun ω ↦ (Z ω, fun t : ℝ≥0 ↦
+        stoppedValue X (fun ω' ↦ τ ω' + t) ω - stoppedValue X τ ω)) =
+      ((P.restrict (A ∩ {ω | τ ω ≠ ⊤})).map Z).prod ν :=
+  map_restrict_prodMk_eq_prod_of_forall_hasLaw_restrict_inter hτ.measurableSpace_le
+    (fun _ hB ↦ hτ.hasLaw_restrict_stoppedValue_add_const_sub_stoppedValue hrc hlaw hind hB) hZ hA
 
 end NNReal
 

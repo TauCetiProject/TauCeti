@@ -46,6 +46,11 @@ theory of the linearized operator:
   (`TauCeti.SymplecticForm.IsConnectingTrajectory.tendstoUniformlyOn_sliceDefect`), which is the
   asymptotic condition in the Fredholm theory of the linearized operator.
 
+For a broken trajectory, a connecting trajectory `u` from `x₀` to `x` followed by one `v` from `x`
+to `x₁`, the two decay estimates hold at a common rate and with a common constant
+(`TauCeti.SymplecticForm.exists_pos_eventually_norm_sub_add_norm_fderiv_sub_le_exp`), as the
+estimates for the pre-glued maps assume.
+
 ## References
 
 * D. Salamon, *Lectures on Floer homology*, in *Symplectic geometry and topology*, IAS/Park City
@@ -286,5 +291,61 @@ theorem tendstoUniformlyOn_sliceDefect (h : ω.IsConnectingTrajectory H J K x₀
       (.of_forall fun s t _ ↦ h.floerOperator_eq_zero (s, t)) (hzero tendsto_abs_atTop_atTop)⟩
 
 end IsConnectingTrajectory
+
+/-- **The exponential decay of a broken trajectory.** Let `u` and `v` be connecting trajectories
+from `x₀` to `x` and from `x` to `x₁` between nondegenerate orbits, in a compact set `K` on which
+`ω` tames `J`. Then `u` and `v` converge to their ends exponentially in `C¹`, at a common rate `κ`
+and with a common constant. -/
+theorem exists_pos_eventually_norm_sub_add_norm_fderiv_sub_le_exp
+    {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+    {ω : SymplecticForm V} {H : ℝ → V → ℝ} {J : ℝ → V → AlmostComplexStructure V}
+    {K : Set V} {L : ℝ≥0} {x₀ x x₁ : ℝ → V} {u v : ℝ × ℝ → V}
+    (hu : ω.IsConnectingTrajectory H J K x₀ x u) (hv : ω.IsConnectingTrajectory H J K x x₁ v)
+    (hH : ContDiff ℝ 3 (uncurry H)) (hHper : Periodic H 1)
+    (hJ : ContDiff ℝ 2 (fun p : ℝ × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
+    (hJper : Periodic J 1) (hK : IsCompact K) (hJt : ∀ t, ∀ y ∈ K, ω.Tames (J t y))
+    (hL : LipschitzWith L (ω.timeDependentHamiltonianSuspension H))
+    (hx₀ : ∀ t, HasDerivAt x₀ (ω.hamiltonianVectorField (H t) (x₀ t)) t)
+    (hnd₀ : IsNondegenerateFixedPt 𝓘(ℝ, V) (ω.timeDependentHamiltonianFlow H hL 0 1) (x₀ 0))
+    (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t)
+    (hnd : IsNondegenerateFixedPt 𝓘(ℝ, V) (ω.timeDependentHamiltonianFlow H hL 0 1) (x 0))
+    (hx₁ : ∀ t, HasDerivAt x₁ (ω.hamiltonianVectorField (H t) (x₁ t)) t)
+    (hnd₁ : IsNondegenerateFixedPt 𝓘(ℝ, V) (ω.timeDependentHamiltonianFlow H hL 0 1) (x₁ 0)) :
+    ∃ κ > 0, ∃ C,
+      (∀ᶠ s in atBot, ∀ t ∈ Icc (0 : ℝ) 1, ‖u (s, t) - x₀ t‖ + ‖fderiv ℝ u (s, t) -
+        (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (x₀ t))‖ ≤
+          C * Real.exp (κ * s)) ∧
+      (∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1, ‖u (s, t) - x t‖ + ‖fderiv ℝ u (s, t) -
+        (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (x t))‖ ≤
+          C * Real.exp (-(κ * s))) ∧
+      (∀ᶠ s in atBot, ∀ t ∈ Icc (0 : ℝ) 1, ‖v (s, t) - x t‖ + ‖fderiv ℝ v (s, t) -
+        (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (x t))‖ ≤
+          C * Real.exp (κ * s)) ∧
+      ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1, ‖v (s, t) - x₁ t‖ + ‖fderiv ℝ v (s, t) -
+        (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (x₁ t))‖ ≤
+          C * Real.exp (-(κ * s)) := by
+  obtain ⟨κ₁, hκ₁, C₁, R₁, h₁⟩ := hu.exists_pos_norm_sub_add_norm_fderiv_sub_le_exp hH hHper hJ
+    hJper hK hJt hL hx₀ hnd₀ hx hnd
+  obtain ⟨κ₂, hκ₂, C₂, R₂, h₂⟩ := hv.exists_pos_norm_sub_add_norm_fderiv_sub_le_exp hH hHper hJ
+    hJper hK hJt hL hx hnd hx₁ hnd₁
+  -- Weaken both estimates to the smaller rate and the larger constant.
+  have hle {κ' C' : ℝ} (hκ' : min κ₁ κ₂ ≤ κ') (hC' : C' ≤ max |C₁| |C₂|) (s : ℝ) :
+      C' * Real.exp (-(κ' * |s|)) ≤ max |C₁| |C₂| * Real.exp (-(min κ₁ κ₂ * |s|)) := by
+    gcongr
+  have hC₁ : C₁ ≤ max |C₁| |C₂| := (le_abs_self _).trans (le_max_left _ _)
+  have hC₂ : C₂ ≤ max |C₁| |C₂| := (le_abs_self _).trans (le_max_right _ _)
+  refine ⟨min κ₁ κ₂, lt_min hκ₁ hκ₂, max |C₁| |C₂|, ?_, ?_, ?_, ?_⟩
+  · filter_upwards [eventually_le_atBot (-R₁), eventually_le_atBot 0] with s hs hs0 t ht
+    simpa [abs_of_nonpos hs0] using
+      ((h₁ s t ht).1 hs).trans (hle (min_le_left _ _) hC₁ s)
+  · filter_upwards [eventually_ge_atTop R₁, eventually_ge_atTop 0] with s hs hs0 t ht
+    simpa [abs_of_nonneg hs0] using
+      ((h₁ s t ht).2 hs).trans (hle (min_le_left _ _) hC₁ s)
+  · filter_upwards [eventually_le_atBot (-R₂), eventually_le_atBot 0] with s hs hs0 t ht
+    simpa [abs_of_nonpos hs0] using
+      ((h₂ s t ht).1 hs).trans (hle (min_le_right _ _) hC₂ s)
+  · filter_upwards [eventually_ge_atTop R₂, eventually_ge_atTop 0] with s hs hs0 t ht
+    simpa [abs_of_nonneg hs0] using
+      ((h₂ s t ht).2 hs).trans (hle (min_le_right _ _) hC₂ s)
 
 end TauCeti.SymplecticForm

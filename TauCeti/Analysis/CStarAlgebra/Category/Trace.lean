@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.CStarAlgebra.Category.Closure
+public import TauCeti.Analysis.CStarAlgebra.Category.Dimension
 public import TauCeti.Analysis.CStarAlgebra.State.TraceKernel
 public import TauCeti.Analysis.CStarAlgebra.TracialFunctional
 import TauCeti.Analysis.CStarAlgebra.Category.Standard
@@ -17,7 +18,8 @@ Closing an endomorphism of `X` with a standard solution of the conjugate equatio
 endomorphism of the tensor unit whether the coevaluation or the evaluation is used, and the result
 does not depend on the standard solution. When the unit is nonzero and its endomorphisms are the
 scalars, this is a faithful positive trace on the C*-algebra `End X`, the canonical trace of `X`.
-It is not normalized: its value at the identity is the squared norm of the coevaluation.
+It is not normalized: its value at the identity is the squared norm of the coevaluation, which is
+the intrinsic dimension of `X`.
 
 The canonical traces of different objects are compatible:
 
@@ -40,11 +42,16 @@ identity of `X` and using two standard solutions for `X`.
 * `CategoryTheory.ExactPairing.IsStandard.trace`: the canonical trace, as a
   `TauCeti.PositiveTracialFunctional`;
 * `CategoryTheory.ExactPairing.IsStandard.isFaithfulTrace_trace`: it is faithful;
+* `CategoryTheory.ExactPairing.IsStandard.trace_one_eq_intrinsicDimension`: its value at the
+  identity is the intrinsic dimension;
 * `CategoryTheory.ExactPairing.IsStandard.trace_eq`: it does not depend on the standard solution;
 * `CategoryTheory.ExactPairing.IsStandard.trace_comp_comm`: the trace property for arrows between
   two objects;
 * `CategoryTheory.ExactPairing.IsStandard.trace_tensor_tensorHom`: multiplicativity on tensor
-  products.
+  products;
+* `CategoryTheory.ExactPairing.IsStandard.intrinsicDimension_tensor`: over a tensor unit with
+  scalar endomorphisms, intrinsic dimension is multiplicative on tensor products of objects with
+  standard solutions.
 
 ## References
 
@@ -122,6 +129,10 @@ theorem trace_apply_eq_evaluationFunctional (a : End X) :
 @[simp] theorem trace_one : hP.trace hC 1 = (‖η_ X Y‖ : ℂ) ^ 2 := by
   rw [trace_apply_eq_coevaluationFunctional, coevaluationFunctional_one]
 
+/-- The canonical trace takes the intrinsic dimension of `X` as its value at the identity. -/
+theorem trace_one_eq_intrinsicDimension : hP.trace hC 1 = (intrinsicDimension X : ℂ) := by
+  rw [trace_one, hP.intrinsicDimension_eq_norm_coevaluation_sq, Complex.ofReal_pow]
+
 /-- The canonical trace is faithful. -/
 theorem isFaithfulTrace_trace : (hP.trace hC).toPositiveContinuousLinearMap.IsFaithfulTrace := by
   refine PositiveContinuousLinearMap.isFaithfulTrace_iff_eq_zero_of_nonneg.2 fun a ha h ↦ ?_
@@ -177,6 +188,25 @@ theorem trace_tensor_eq_partialEvaluationClosure (a : End (X ⊗ Z)) :
 @[simp] theorem trace_tensor_tensorHom (a : End X) (b : End Z) :
     (hP.tensor hQ).trace hC (End.of (a.asHom ⊗ₘ b.asHom)) = hP.trace hC a * hQ.trace hC b := by
   simp only [trace_apply_eq_coevaluationFunctional, coevaluationFunctional_tensor_tensorHom]
+
+include hP hQ in
+/-- Over a tensor unit with scalar endomorphisms, the intrinsic dimension of a tensor product of
+objects with standard solutions of the conjugate equations is the product of their intrinsic
+dimensions. -/
+theorem intrinsicDimension_tensor (hC : Function.Surjective (algebraMap ℂ (End (𝟙_ C)))) :
+    intrinsicDimension (X ⊗ Z) = intrinsicDimension X * intrinsicDimension Z := by
+  by_cases h0 : Limits.IsZero (𝟙_ C)
+  · -- Over a zero unit, every coevaluation is zero, and so is every intrinsic dimension.
+    simp [(hP.tensor hQ).intrinsicDimension_eq_norm_coevaluation_sq,
+      hP.intrinsicDimension_eq_norm_coevaluation_sq, h0.norm_hom_left]
+  · -- Otherwise, evaluate the canonical trace of the tensor product at the identity.
+    have hC' := End.bijective_algebraMap_iff.2 ⟨hC, h0⟩
+    have hone : End.of ((1 : End X).asHom ⊗ₘ (1 : End Z).asHom) = 1 := by
+      ext
+      simp
+    have key := hP.trace_tensor_tensorHom hQ hC' 1 1
+    simp only [hone, trace_one_eq_intrinsicDimension] at key
+    exact_mod_cast key
 
 end IsStandard
 

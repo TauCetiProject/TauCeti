@@ -7,13 +7,12 @@ module
 
 public import Mathlib.Analysis.CStarAlgebra.Unitary.Connected
 public import Mathlib.Topology.Algebra.Star.Unitary
+import TauCeti.Analysis.Normed.Module.Sphere
 import TauCeti.Analysis.RCLike.Basic
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.RealImaginaryPart
-import Mathlib.Analysis.Normed.Module.Connected
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.NormNum
-import Mathlib.Topology.Separation.Connected
 
 /-!
 # Unitary paths from spectral cuts
@@ -153,9 +152,7 @@ theorem Unitary.joined_one_of_notMem_spectrum (u : unitary A) {z : ℂ} (hz : z 
 theorem Unitary.joined_one_of_finite_spectrum (u : unitary A)
     (h : (spectrum ℂ (u : A)).Finite) : Joined 1 u := by
   have hinf : (Metric.sphere (0 : ℂ) 1).Infinite :=
-    IsPreconnected.infinite_of_nontrivial (isConnected_sphere (E := ℂ)
-      (by rw [Complex.rank_real_complex]; norm_num) 0 zero_le_one).isPreconnected
-      ⟨1, by simp, -1, by simp, by norm_num⟩
+    Metric.infinite_sphere (by rw [Complex.rank_real_complex]; norm_num) 0 one_pos
   obtain ⟨z, hz, hzu⟩ := hinf.exists_notMem_finite h
   exact Unitary.joined_one_of_notMem_spectrum u
     (TauCeti.RCLike.mem_unitary_iff_norm_eq_one.2 (by simpa using hz)) hzu

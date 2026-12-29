@@ -22,8 +22,8 @@ counterparts. The stable inclusion is fully faithful: every ambient projectively
 morphism between subcategory objects already factors through a projective of the subcategory.
 It is a triangle functor by `StableConflationExact.stableFunctorIsTriangulated`, applied to
 `IsFrobeniusSubcategory.stableConflationExact_ι` and `.isFrobenius`.
-The shift comparisons and triangulated structures are the existing Happel constructions;
-they are installed locally as in that theorem.
+The shifts and triangulated structures are the existing ones on the stable categories
+(`stableHasShift`, `stablePretriangulated`); they are installed locally as in that theorem.
 
 ## References
 

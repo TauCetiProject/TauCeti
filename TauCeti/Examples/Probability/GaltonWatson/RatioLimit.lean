@@ -54,9 +54,8 @@ ratio limit says that the quotients of consecutive Catalan numbers tend to `4`. 
 example : Tendsto (fun j : ℕ ↦ (catalan (j + 1) : ℝ) / (4 * catalan j)) atTop (𝓝 1) := by
   have h := (ENNReal.tendsto_toReal ENNReal.one_ne_top).comp
     (tendsto_bgwLaw_vertexCount_ratio _ offspringMean_geometricMeasure_half
-      (by
-        rw [Probability.geometricMeasure_half_singleton]
-        exact (pow_lt_one₀ zero_le ENNReal.one_half_lt_one two_ne_zero).ne) 1)
+      (Probability.geometricMeasure_singleton_ne_one unitInterval.half_ne_zero
+        unitInterval.half_ne_one 1) 1)
   refine h.congr fun j ↦ ?_
   simp only [Function.comp_apply, offspringSpan_geometricMeasure_half, one_mul, ENNReal.toReal_div,
     ← measureReal_def, measureReal_bgwLaw_geometricMeasure_half]

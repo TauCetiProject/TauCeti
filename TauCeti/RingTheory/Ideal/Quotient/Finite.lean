@@ -6,11 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Algebra.Subalgebra.Lattice
+public import Mathlib.RingTheory.Ideal.Cotangent
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import Mathlib.RingTheory.Noetherian.Defs
 import TauCeti.Algebra.Module.Submodule.Finite
+import TauCeti.Algebra.Order.Monoid.Unbundled.Pow
 import TauCeti.RingTheory.Ideal.Extended
 import TauCeti.RingTheory.Ideal.Operations
+import Mathlib.GroupTheory.FiniteAbelian.Basic
 import Mathlib.LinearAlgebra.TensorProduct.Quotient
 import Mathlib.RingTheory.Noetherian.Basic
 import Mathlib.RingTheory.TensorProduct.Finite
@@ -57,6 +60,8 @@ the base field.
   is finitely generated over `R`.
 * `Ideal.moduleFinite_quotient_pow`: the powers of a finitely generated ideal with module-finite
   quotient have module-finite quotients.
+* `Ideal.moduleFinite_map_mk_pow`, `Ideal.finite_map_mk_pow`: if `I / I ^ 2` is module-finite,
+  respectively finite, then so are the ideals `I / I ^ s` of `R ⧸ I ^ s`.
 * `Ideal.fg_of_le_of_finite_quotient`: over a noetherian base, an ideal containing a finitely
   generated ideal with module-finite quotient is finitely generated.
 
@@ -302,3 +307,78 @@ theorem fg_of_le_of_finite_quotient {A R : Type*} [CommRing A] [CommRing R] [Alg
   rwa [Submodule.ker_mkQ, inf_eq_right.mpr hJI]
 
 end Ideal
+
+/-- If `I / I ^ 2` is a finite module over a commutative semiring `A`, then so is the image
+`I / I ^ s` of `I` in `R ⧸ I ^ s` for every `s`. Neither `R ⧸ I` nor `I` need be finite over `A`. -/
+instance Ideal.moduleFinite_map_mk_pow (A : Type*) {R : Type*} [CommSemiring A] [CommRing R]
+    [Algebra A R] (I : Ideal R) [Module.Finite A I.Cotangent] (s : ℕ) :
+    Module.Finite A (I.map (Ideal.Quotient.mk (I ^ s))) := by
+  let J : Submodule A R := I.restrictScalars A
+  have hJ {j : ℕ} (hj : j ≠ 0) : (I ^ j).restrictScalars A = J ^ j :=
+    Submodule.restrictScalars_pow hj
+  -- Representatives of generators of `I / I ^ 2` span a finite module `N₁` with `J ≤ N₁ ⊔ J ^ 2`.
+  obtain ⟨N₁, hN₁, hN₁J, hJN₁⟩ : ∃ N : Submodule A R, N.FG ∧ N ≤ J ∧ J ≤ N ⊔ J ^ 2 := by
+    obtain ⟨N, hN, hNt⟩ := (Module.Finite.fg_top (R := A)).exists_fg_map_eq_of_le_range
+      (f := I.toCotangent.restrictScalars A)
+      (LinearMap.range_eq_top.2 I.toCotangent_surjective).ge
+    refine ⟨N.map (I.subtype.restrictScalars A), hN.map _, ?_, fun x hx ↦ ?_⟩
+    · rintro _ ⟨x, -, rfl⟩
+      exact x.property
+    · obtain ⟨y, hy, hxy⟩ : I.toCotangent ⟨x, hx⟩ ∈ N.map (I.toCotangent.restrictScalars A) :=
+        hNt ▸ Submodule.mem_top
+      rw [← hJ two_ne_zero]
+      exact Submodule.mem_sup.2
+        ⟨y, ⟨y, hy, rfl⟩, x - y, I.toCotangent_eq.1 hxy.symm, add_sub_cancel _ _⟩
+  -- If `J ≤ N ⊔ J ^ (m + 1)` then `J ^ 2 ≤ N * N ⊔ J ^ (m + 2)`.
+  have hN (m : ℕ) : ∃ N : Submodule A R, N.FG ∧ N ≤ J ∧ J ≤ N ⊔ J ^ (m + 1) := by
+    induction m with
+    | zero => exact ⟨⊥, Submodule.fg_bot, bot_le, by simp⟩
+    | succ m ih =>
+      obtain ⟨N, hN, hNJ, hJN⟩ := ih
+      refine ⟨N₁ ⊔ N * N, hN₁.sup (hN.mul hN), sup_le hN₁J ((mul_le_mul' hNJ hNJ).trans ?_),
+        hJN₁.trans ?_⟩
+      · rw [← sq, ← hJ two_ne_zero]
+        exact Ideal.pow_le_self two_ne_zero
+      · rw [sup_assoc]
+        gcongr
+        calc J ^ 2 ≤ (N ⊔ J ^ (m + 1)) * J := by rw [sq]; gcongr
+          _ = N * J ⊔ J ^ (m + 2) := by rw [Submodule.sup_mul, ← pow_succ]
+          _ ≤ N * (N ⊔ J ^ (m + 1)) ⊔ J ^ (m + 2) := by gcongr
+          _ = N * N ⊔ (N * J ^ (m + 1) ⊔ J ^ (m + 2)) := by rw [Submodule.mul_sup, sup_assoc]
+          _ ≤ N * N ⊔ J ^ (m + 2) := by
+            gcongr
+            exact sup_le ((mul_le_mul_left hNJ _).trans_eq (pow_succ' J _).symm) le_rfl
+  obtain ⟨N, hN, hNJ, hJN⟩ := hN s
+  let φ := (Ideal.Quotient.mkₐ A (I ^ s)).toLinearMap
+  refine (Submodule.finite_iff_fg_restrictScalars _).2 ?_
+  convert hN.map φ
+  refine le_antisymm (fun y hy ↦ ?_) ?_
+  · obtain ⟨x, hx, rfl⟩ := (Ideal.mem_map_iff_of_surjective _ Ideal.Quotient.mk_surjective).1 hy
+    obtain ⟨a, ha, b, hb, rfl⟩ := Submodule.mem_sup.1 (hJN hx)
+    rw [← hJ s.succ_ne_zero] at hb
+    refine ⟨a, ha, Ideal.Quotient.eq.2 ?_⟩
+    simpa using Ideal.pow_le_pow_right s.le_succ hb
+  · rintro _ ⟨x, hx, rfl⟩
+    exact Ideal.mem_map_of_mem _ (hNJ hx)
+
+/-- **Finiteness of `I / I ^ s`.** If `I / I ^ 2` is finite, then so is the image `I / I ^ s` of `I`
+in `R ⧸ I ^ s` for every `s`. The quotient `R ⧸ I` may be infinite. -/
+instance Ideal.finite_map_mk_pow {R : Type*} [CommRing R] (I : Ideal R) [Finite I.Cotangent]
+    (s : ℕ) : Finite (I.map (Ideal.Quotient.mk (I ^ s))) := by
+  -- `n ^ s I ⊆ I * I ^ s` for `n = |I / I ^ 2|`.
+  have key : Ideal.span {(Nat.card I.Cotangent : R)} ^ s * I ≤ I * I ^ s := by
+    refine TauCeti.pow_mul_le_mul_pow ?_ s
+    rw [← sq, Ideal.span_singleton_mul_le_iff]
+    intro x hx
+    have := card_nsmul_eq_zero' (x := I.toCotangent ⟨x, hx⟩)
+    rw [← map_nsmul, Ideal.toCotangent_eq_zero] at this
+    simpa using this
+  refine Module.finite_of_fg_torsion _ fun {y} ↦ ?_
+  obtain ⟨y, hy⟩ := y
+  obtain ⟨x, hx, rfl⟩ := (Ideal.mem_map_iff_of_surjective _ Ideal.Quotient.mk_surjective).1 hy
+  refine ⟨⟨(Nat.card I.Cotangent ^ s : ℕ),
+    mem_nonZeroDivisors_of_ne_zero (by exact_mod_cast pow_ne_zero s Nat.card_pos.ne')⟩, ?_⟩
+  refine Subtype.ext ?_
+  have hx' := Ideal.mul_le_right
+      (key (Ideal.mul_mem_mul (Ideal.pow_mem_pow (Ideal.mem_span_singleton_self _) s) hx))
+  simpa [Submonoid.mk_smul, zsmul_eq_mul] using Ideal.Quotient.eq_zero_iff_mem.2 hx'

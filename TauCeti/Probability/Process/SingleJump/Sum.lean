@@ -188,39 +188,27 @@ variable [AddCommMonoid E] [TopologicalSpace E]
 /-- At a time `s` with a successor `t`, the sum of single jumps is the sum of the jumps which occur
 strictly before `t`. -/
 theorem sumSingleJump_of_covBy [LinearOrder ι] (hst : s ⋖ t) :
-    sumSingleJump T ξ s ω = ∑' k, {ω | T k ω < t}.indicator (ξ k) ω := by
-  refine tsum_congr fun k ↦ ?_
-  rw [singleJump_eq_indicator]
-  congr 1
-  ext ω'
-  cases h : T k ω' with
-  | top => simp [h]
-  | coe a => simp [h, hst.lt_iff_le_left]
+    sumSingleJump T ξ s ω = ∑' k, {ω | T k ω < t}.indicator (ξ k) ω :=
+  tsum_congr fun k ↦ singleJump_of_covBy (T k) (ξ k) ω hst
 
 /-- At a time `t` where no jump occurs, the sum of single jumps is the sum of the jumps which occur
 strictly before `t`: it does not jump at `t`. -/
 theorem sumSingleJump_of_forall_ne [PartialOrder ι] (h : ∀ k, T k ω ≠ t) :
-    sumSingleJump T ξ t ω = ∑' k, {ω | T k ω < t}.indicator (ξ k) ω := by
-  classical
-  refine tsum_congr fun k ↦ ?_
-  simp [singleJump_apply, indicator_apply, lt_iff_le_and_ne, h k]
+    sumSingleJump T ξ t ω = ∑' k, {ω | T k ω < t}.indicator (ξ k) ω :=
+  tsum_congr fun k ↦ by simp [singleJump_eq_indicator_lt_add_indicator_eq, h k]
 
 /-- The value at `t` of a sum of single jumps is the sum of the jumps which occur strictly before
 `t` plus the sum of the jumps which occur at `t`. -/
 theorem sumSingleJump_eq_add [PartialOrder ι] (hT : {k | T k ω ≤ t}.Finite) :
     sumSingleJump T ξ t ω =
       ∑' k, {ω | T k ω < t}.indicator (ξ k) ω + ∑' k, {ω | T k ω = t}.indicator (ξ k) ω := by
-  classical
   have hnot {k : κ} (hk : k ∉ hT.toFinset) : ¬ T k ω ≤ t := fun h ↦ hk (hT.mem_toFinset.2 h)
-  rw [sumSingleJump_eq_sum hT,
+  rw [sumSingleJump_eq_sum_singleJump hT le_rfl,
     tsum_eq_sum fun k hk ↦ indicator_of_notMem (fun h ↦ hnot hk (le_of_lt h)) _,
     tsum_eq_sum fun k hk ↦ indicator_of_notMem (fun h ↦ hnot hk (le_of_eq h)) _,
     ← Finset.sum_add_distrib]
-  refine Finset.sum_congr rfl fun k hk ↦ ?_
-  have hle : T k ω ≤ t := hT.mem_toFinset.1 hk
-  rcases hle.lt_or_eq with h | h
-  · simp [h, h.ne]
-  · simp [h]
+  exact Finset.sum_congr rfl fun k _ ↦
+    singleJump_eq_indicator_lt_add_indicator_eq (T k) (ξ k) t ω
 
 /-- If `T k` is the only one of the times equal to `t`, the value at `t` of the sum of single jumps
 is the sum of the jumps which occur strictly before `t` plus `ξ k`: for `t ≠ ⊥`, the jump at `t` is

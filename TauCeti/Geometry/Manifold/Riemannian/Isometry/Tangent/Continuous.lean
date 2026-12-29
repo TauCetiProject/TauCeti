@@ -30,7 +30,8 @@ points on a uniformly normal neighbourhood. One `t` serves for all `(x, v)` near
 For the compact-open topology on the isometries `M ≃ᵢ N` of the Riemannian distances,
 evaluation is jointly continuous and every such isometry is a smooth Riemannian
 isometry, so the tangent map `(e, v) ↦ de v` is continuous on `(M ≃ᵢ N) × TM`
-(`IsometryEquiv.continuous_tangentMap`).
+(`IsometryEquiv.continuous_tangentMap`). The distances are extended, so `M` and `N` may be
+disconnected.
 
 On a compact Riemannian manifold `M`, pick one point and one orthonormal tangent frame in each of
 the finitely many connected components. Evaluating an isometry at these points and frames is
@@ -186,12 +187,12 @@ namespace IsometryEquiv
 variable
   {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
-  {M : Type*} [MetricSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
+  {M : Type*} [EMetricSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] [IsRiemannianManifold I M]
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
   {H' : Type*} [TopologicalSpace H'] {J : ModelWithCorners ℝ F H'} [J.Boundaryless]
-  {N : Type*} [MetricSpace N] [ChartedSpace H' N] [IsManifold J ∞ N]
+  {N : Type*} [EMetricSpace N] [ChartedSpace H' N] [IsManifold J ∞ N]
   [RiemannianBundle (fun y : N ↦ TangentSpace J y)]
   [IsContMDiffRiemannianBundle J ∞ F (fun y : N ↦ TangentSpace J y)] [IsRiemannianManifold J N]
 

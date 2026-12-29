@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Center.Reduced
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.IdentityComponent
 public import TauCeti.RingTheory.TensorProduct.Reduced
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.RationalPoint
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Comap
 import TauCeti.Algebra.Coalgebra.Cocommutative
 
 /-!
@@ -283,9 +284,8 @@ theorem mem_reducedConnectedCenter (I : HopfIdeal k H) (x : H) :
 /-- The reduced connected center of a closed subgroup is contained in that subgroup. The
 inequality is reversed on defining ideals. -/
 theorem le_reducedConnectedCenter (I : HopfIdeal k H) : I ≤ I.reducedConnectedCenter := by
-  rw [← toIdeal_le_toIdeal, reducedConnectedCenter, comapOfSurjective_toIdeal]
-  conv_lhs => rw [← CommHopfAlgCat.mkQuotient_ker H.obj I]
-  exact Ideal.ker_le_comap _
+  rw [reducedConnectedCenter]
+  exact CommHopfAlgCat.le_comapOfSurjective_mkQuotient _
 
 /-- The ambient reduced connected center of `N` is trivial exactly when the intrinsic reduced
 connected center of `N` is trivial. -/

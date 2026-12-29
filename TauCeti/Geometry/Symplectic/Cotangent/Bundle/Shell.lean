@@ -11,7 +11,7 @@ import TauCeti.Topology.FiberBundle.Separation
 /-!
 # Shells of covectors: the outward direction on a disconnected boundary
 
-Let `M` be a smooth Riemannian manifold without boundary, with cotangent bundle `T*M`, canonical
+Let `M` be a smooth Riemannian manifold, with cotangent bundle `T*M`, canonical
 form `ω = -dλ` and radial field `Z = p ∂_p`, the Liouville field of the primitive `-λ`, whose flow
 is the fibre dilation `ψ_t(p) = e^t p` (`TauCeti.flowOf_vectorBundleEulerField`). Every cosphere
 bundle `{‖p‖ = c}`, `c > 0`, is transverse to `Z`, since the norm of covectors differentiates `Z`
@@ -44,9 +44,9 @@ the outward ones too.
   `TauCeti.IsLiouvilleDomain.flowOf_notMem` for this outward component.
 
 Neither closed set is a Liouville domain for `-λ`, as no nonempty set of nonzero covectors is
-(`TauCeti.CotangentBundle.not_isLiouvilleDomain_of_forall_snd_ne_zero`). For a compact `M` the
-outer boundary component of a shell still bounds one: the closed codisc bundle `{‖p‖ ≤ b}` of
-radius `b > 0`, which contains the zero section and has boundary `{‖p‖ = b}`
+(`TauCeti.CotangentBundle.not_isLiouvilleDomain_of_forall_snd_ne_zero`). When `M` is compact
+and boundaryless, the outer boundary component of a shell still bounds one. The closed codisc
+bundle `{‖p‖ ≤ b}` of radius `b > 0` contains the zero section and has boundary `{‖p‖ = b}`
 (`TauCeti.CotangentBundle.isLiouvilleDomain_setOf_norm_snd_le`,
 `TauCeti.CotangentBundle.frontier_setOf_norm_snd_le`). This is how the conclusion of Corollary E
 for a shell is reached through its outer component.
@@ -78,7 +78,7 @@ namespace TauCeti
 namespace CotangentBundle
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I (⊤ : ℕ∞) M] [T2Space M]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I (⊤ : ℕ∞) E (fun x : M ↦ TangentSpace I x)]

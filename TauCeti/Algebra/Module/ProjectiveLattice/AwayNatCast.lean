@@ -45,14 +45,19 @@ the transition maps of the functor of lattices of the Witt vector affine Grassma
   coordinatewise image of the lattice.
 * `TauCeti.ProjectiveLattice.toSubmodule_awayNatCastBaseChange_le_iff`: it lies in a submodule
   exactly when the coordinatewise image of every vector of the lattice does.
-* `TauCeti.ProjectiveLattice.awayNatCastBaseChangeEquiv`: it is isomorphic to `B' ⊗[B] Λ`.
+* `TauCeti.ProjectiveLattice.awayNatCastBaseChangeEquiv`: it is isomorphic to `B' ⊗[B] Λ`,
+  naturally in `B'` (`TauCeti.ProjectiveLattice.awayNatCastBaseChangeEquiv_rTensor`).
 * `TauCeti.ProjectiveLattice.compLeft_mem_awayNatCastBaseChange_iff`: whether it contains the image
   of a vector is detected by the linear functionals on the lattice.
 * `TauCeti.ProjectiveLattice.awayNatCastBaseChange_mono`: inclusions are preserved.
 * `TauCeti.ProjectiveLattice.awayNatCastBaseChange_id`,
   `TauCeti.ProjectiveLattice.awayNatCastBaseChange_comp`: functoriality.
+* `TauCeti.ProjectiveLattice.awayNatCastBaseChange_bijective`: base change along a bijective ring
+  map is bijective.
 * `TauCeti.ProjectiveLattice.awayNatCastBaseChange_standard`: the standard lattice is preserved.
-* `TauCeti.ProjectiveLattice.awayNatCastBaseChange_GL_smul`: compatibility with `GL ι (B[1/n])`.
+* `TauCeti.ProjectiveLattice.awayNatCastBaseChange_GL_smul`: compatibility with `GL ι (B[1/n])`,
+  in particular with the multiples `n^k Λ`
+  (`TauCeti.ProjectiveLattice.awayNatCastBaseChange_scalar_smul`).
 * `TauCeti.ProjectiveLattice.smul_mem_awayNatCastBaseChange`,
   `TauCeti.ProjectiveLattice.IsBoundedBy.awayNatCastBaseChange`: pole bounds are preserved.
 
@@ -206,6 +211,33 @@ theorem awayNatCastBaseChangeEquiv_tmul
   refine (baseChangeEquiv_tmul _ _ _ b x).trans (congrArg (b • ·) (funext fun i ↦ ?_))
   simp [RingHom.algebraMap_toAlgebra]
 
+/-- **The comparison is natural.** Let `f : B →+* B'` and `f' : B →+* B''` be ring maps and
+`φ : B' → B''` a map of `B`-algebras for the algebra structures they define. The comparison for `f'`
+composed with `φ ⊗ Λ` is the comparison for `f` followed by the coordinatewise map
+`B'[1/n]^ι → B''[1/n]^ι` induced by `φ`. -/
+theorem awayNatCastBaseChangeEquiv_rTensor {B'' : Type*} [CommRing B'']
+    [FaithfulSMul B'' (Localization.Away (n : B''))] (f' : B →+* B'')
+    (Λ : ProjectiveLattice B (Localization.Away (n : B)) (ι → Localization.Away (n : B))) :
+    letI := f.toAlgebra
+    letI := f'.toAlgebra
+    ∀ (φ : B' →ₐ[B] B'') (z : B' ⊗[B] Λ.toSubmodule),
+      (Λ.awayNatCastBaseChangeEquiv f' (φ.toLinearMap.rTensor _ z) :
+          ι → Localization.Away (n : B'')) =
+        (Localization.awayNatCastMap n (φ : B' →+* B'')).compLeft ι
+          (Λ.awayNatCastBaseChangeEquiv f z) := by
+  let := f.toAlgebra
+  let := f'.toAlgebra
+  intro φ z
+  have hφ : (φ : B' →+* B'').comp f = f' := φ.comp_algebraMap
+  induction z with
+  | add z w hz hw => simp only [map_add, Submodule.coe_add, hz, hw]
+  | tmul b x =>
+    rw [LinearMap.rTensor_tmul, awayNatCastBaseChangeEquiv_tmul, awayNatCastBaseChangeEquiv_tmul,
+      Localization.compLeft_awayNatCastMap_smul]
+    refine congrArg (φ b • ·) (funext fun i ↦ ?_)
+    simp only [← hφ, Localization.awayNatCastMap_comp, RingHom.compLeft_apply,
+      Function.comp_apply, RingHom.comp_apply]
+
 /-- **Membership in a base change is detected by linear functionals.** Let `v` be a vector with
 `n ^ m • v ∈ Λ`. The coordinatewise image of `v` lies in the base change of `Λ` along `f` exactly
 when, for every linear functional `g` on `Λ`, the image `f (g (n ^ m • v))` is divisible by
@@ -297,6 +329,23 @@ theorem awayNatCastBaseChange_comp (g : B' →+* B'')
   simp only [toSubmodule_awayNatCastBaseChange, ← coe_toSubmodule]
   exact Localization.span_compLeft_awayNatCastMap_comp_image n f g ι _
 
+/-- Base change of lattices along a bijective ring map is bijective. -/
+theorem awayNatCastBaseChange_bijective (hf : Function.Bijective f) :
+    Function.Bijective (awayNatCastBaseChange f :
+      ProjectiveLattice B (Localization.Away (n : B)) (ι → Localization.Away (n : B)) → _) := by
+  have : FaithfulSMul B (Localization.Away (n : B)) := by
+    refine (faithfulSMul_iff_algebraMap_injective _ _).mpr
+      (Function.Injective.of_comp (f := Localization.awayNatCastMap n f) ?_)
+    simpa only [Function.comp_def, Localization.awayNatCastMap_algebraMap] using
+      (FaithfulSMul.algebraMap_injective B' (Localization.Away (n : B'))).comp hf.1
+  let e := RingEquiv.ofBijective f hf
+  refine Function.bijective_iff_has_inverse.mpr
+    ⟨awayNatCastBaseChange (e.symm : B' →+* B), fun Λ ↦ ?_, fun Λ ↦ ?_⟩
+  · have h : (e.symm : B' →+* B).comp f = RingHom.id B := e.symm_toRingHom_comp_toRingHom
+    rw [← awayNatCastBaseChange_comp, h, awayNatCastBaseChange_id]
+  · have h : f.comp (e.symm : B' →+* B) = RingHom.id B' := e.toRingHom_comp_symm_toRingHom
+    rw [← awayNatCastBaseChange_comp, h, awayNatCastBaseChange_id]
+
 /-- The base change of the standard lattice is the standard lattice. -/
 @[simp]
 theorem awayNatCastBaseChange_standard [FaithfulSMul B (Localization.Away (n : B))] :
@@ -320,6 +369,17 @@ theorem awayNatCastBaseChange_GL_smul [Fintype ι] [DecidableEq ι]
   have := Localization.isScalarTower_awayNatCastMap n f
   have := Localization.isLocalization_algebraMapSubmonoid_powers_natCast n f
   exact baseChange_GL_smul (B' := B') (Submonoid.powers (n : B)) g Λ
+
+/-- Base change along `f : B →+* B'` carries the multiple `n^k Λ` of a lattice `Λ` to the multiple
+`n^k` of its base change. -/
+theorem awayNatCastBaseChange_scalar_smul [Fintype ι] [DecidableEq ι] (k : ℤ)
+    (hB : IsUnit (algebraMap B (Localization.Away (n : B)) n))
+    (hB' : IsUnit (algebraMap B' (Localization.Away (n : B')) n))
+    (Λ : ProjectiveLattice B (Localization.Away (n : B)) (ι → Localization.Away (n : B))) :
+    (GeneralLinearGroup.scalar ι (hB.unit ^ k) • Λ).awayNatCastBaseChange f =
+      GeneralLinearGroup.scalar ι (hB'.unit ^ k) • Λ.awayNatCastBaseChange f := by
+  rw [awayNatCastBaseChange_GL_smul, GeneralLinearGroup.map_scalar, map_zpow,
+    Localization.unitsMap_awayNatCastMap_unit n f hB hB']
 
 /-- Base change preserves bounds: if `Λ` is bounded by `s`, its base change along `f` is bounded by
 `f s`. -/

@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Asymptotics.Theta
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 import Mathlib.Analysis.SpecialFunctions.Arcosh
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic
@@ -38,6 +40,7 @@ Every open interval of length greater than `π` contains a zero of cosine
 (`TauCeti.exists_cos_eq_zero_of_pi_lt_sub`).
 For `a ≥ -π / 2`, the sine on the interval `[a, π - a]`, symmetric about `π / 2`, is smallest at the
 endpoints (`Real.sin_le_sin_of_mem_Icc`), and only there (`Real.sin_lt_sin_of_mem_Ioo`).
+For `|x| ≤ 3π / 2`, `x² cos x ≤ sin² x` (`Real.sq_mul_cos_le_sin_sq`).
 A combination `a cos t + b sin t` is bounded by `|a| + |b|`
 (`Real.abs_mul_cos_add_mul_sin_le`).
 If `cos (2πr) < cos (2πx)` with `r ≥ 0`, then `x` lies within `r` of an integer
@@ -83,6 +86,8 @@ following Theorem 2.2.
 For `c : ℂ` and `|Im z| ≤ a`, the lower bound `‖c‖ - Real.cosh a ≤ ‖c - Complex.cos z‖`
 bounds the norm of `1 / (c - Complex.cos z)` by `1 / (‖c‖ - Real.cosh a)` when
 `Real.cosh a < ‖c‖`.
+On horizontal lines `sin (π z) / π` is bounded (`Complex.isBigO_sin_pi_mul_add_mul_ofReal_div_pi`)
+and, off the real axis, bounded away from zero (`Complex.isTheta_sin_pi_mul_add_mul_ofReal_div_pi`).
 -/
 
 public section
@@ -112,6 +117,39 @@ theorem Real.sin_lt_sin_of_mem_Ioo {a x : ℝ} (ha : -(π / 2) ≤ a) (hx : x �
   rw [← sub_pos, sin_sub_sin]
   exact mul_pos (mul_pos zero_lt_two (sin_pos_of_pos_of_lt_pi (by linarith) (by linarith)))
     (cos_pos_of_mem_Ioo ⟨by linarith, by linarith⟩)
+
+/-- The bound `x² cos x ≤ sin² x` for `|x| ≤ 3π/2`. It says that `1 / sin x - 1 / x` has nonnegative
+derivative between `0` and `π`; see `Real.monotoneOn_inv_sin_sub_inv`. -/
+theorem Real.sq_mul_cos_le_sin_sq {x : ℝ} (hx : |x| ≤ 3 * π / 2) : x ^ 2 * cos x ≤ sin x ^ 2 := by
+  wlog hx₀ : 0 ≤ x generalizing x
+  · simpa using this (x := -x) (by rwa [abs_neg]) (by linarith)
+  rw [abs_of_nonneg hx₀] at hx
+  rcases le_or_gt (π / 2) x with h | h
+  · exact (mul_nonpos_of_nonneg_of_nonpos (sq_nonneg x)
+      (cos_nonpos_of_pi_div_two_le_of_le h (by linarith))).trans (sq_nonneg _)
+  -- With `s = x / 2`, combine `s cos s ≤ sin s` with `cos 2s = cos² s - sin² s ≤ cos⁴ s`.
+  have hcos : 0 < cos (x / 2) := cos_pos_of_mem_Ioo ⟨by linarith, by linarith⟩
+  have hcosx : 0 ≤ cos x := cos_nonneg_of_mem_Icc ⟨by linarith, h.le⟩
+  have htan : x / 2 * cos (x / 2) ≤ sin (x / 2) := by
+    rw [← le_div_iff₀ hcos, ← tan_eq_sin_div_cos]
+    exact le_tan (by linarith) (by linarith)
+  have hsq : (x / 2) ^ 2 * cos (x / 2) ^ 2 ≤ sin (x / 2) ^ 2 := by
+    rw [← mul_pow]
+    gcongr
+  have hc : cos x = cos (x / 2) ^ 2 - sin (x / 2) ^ 2 := by
+    rw [← cos_two_mul', mul_div_cancel₀ x two_ne_zero]
+  have hs : sin x = 2 * sin (x / 2) * cos (x / 2) := by
+    rw [← sin_two_mul, mul_div_cancel₀ x two_ne_zero]
+  have h₁ := sin_sq_add_cos_sq (x / 2)
+  refine le_of_mul_le_mul_right ?_ (pow_pos hcos 2)
+  calc x ^ 2 * cos x * cos (x / 2) ^ 2
+      = 4 * ((x / 2) ^ 2 * cos (x / 2) ^ 2) * cos x := by ring
+    _ ≤ 4 * sin (x / 2) ^ 2 * cos x := by gcongr
+    _ ≤ 4 * sin (x / 2) ^ 2 * (cos (x / 2) ^ 2 * cos (x / 2) ^ 2) := by
+        gcongr
+        rw [hc]
+        nlinarith [sq_nonneg (sin (x / 2) ^ 2)]
+    _ = sin x ^ 2 * cos (x / 2) ^ 2 := by rw [hs]; ring
 
 /-- A circle of positive perimeter `2πR` has positive radius `R`. This recovers the radius from
 the instance `Fact (0 < 2 * Real.pi * R)` that makes `AddCircle (2 * Real.pi * R)` usable. -/
@@ -572,6 +610,28 @@ theorem norm_cos_le_cosh_im (z : ℂ) : ‖cos z‖ ≤ Real.cosh z.im := by
 /-- The norm of the complex sine is at most `Real.cosh z.im`. -/
 theorem norm_sin_le_cosh_im (z : ℂ) : ‖sin z‖ ≤ Real.cosh z.im := by
   simpa [cos_pi_div_two_sub] using norm_cos_le_cosh_im (π / 2 - z)
+
+open Asymptotics Filter
+
+/-- The normalized sine is bounded along every horizontal line, including the real axis. -/
+theorem isBigO_sin_pi_mul_add_mul_ofReal_div_pi {l : Filter ℝ} (a : ℂ) (b : ℝ) :
+    (fun t : ℝ => sin (π * (a + b * (t : ℂ))) / π) =O[l] fun _ => (1 : ℝ) := by
+  refine isBigO_iff.mpr ⟨Real.exp |π * a.im| / π, Eventually.of_forall fun t => ?_⟩
+  rw [norm_div, norm_real, Real.norm_eq_abs, abs_of_pos Real.pi_pos, norm_one, mul_one]
+  apply div_le_div_of_nonneg_right _ Real.pi_pos.le
+  simpa using norm_sin_le_exp_abs_im (π * (a + b * (t : ℂ)))
+
+/-- Off the real axis the normalized sine on a horizontal line is also bounded away from zero. -/
+theorem isTheta_sin_pi_mul_add_mul_ofReal_div_pi {l : Filter ℝ} {a : ℂ} (ha : a.im ≠ 0) (b : ℝ) :
+    (fun t : ℝ => sin (π * (a + b * (t : ℂ))) / π) =Θ[l] fun _ => (1 : ℝ) := by
+  have hp := abs_pos.mpr (Real.sinh_ne_zero.mpr (mul_ne_zero Real.pi_pos.ne' ha))
+  refine ⟨isBigO_sin_pi_mul_add_mul_ofReal_div_pi a b,
+    isBigO_iff.mpr ⟨π / |Real.sinh (π * a.im)|, Eventually.of_forall fun t => ?_⟩⟩
+  rw [norm_one, norm_div, norm_real, Real.norm_eq_abs, abs_of_pos Real.pi_pos]
+  have hl : |Real.sinh (π * a.im)| ≤ ‖sin (π * (a + b * (t : ℂ)))‖ := by
+    simpa using abs_sinh_im_le_norm_sin (π * (a + b * (t : ℂ)))
+  field_simp
+  exact hl
 
 /-- On a vertical line with `Real.sin z.re ≠ 0`, the norm of cotangent is bounded independently
 of the imaginary part. -/

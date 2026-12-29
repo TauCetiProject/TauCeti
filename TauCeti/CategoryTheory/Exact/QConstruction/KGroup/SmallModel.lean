@@ -52,6 +52,9 @@ are instances of the constructions for exact equivalences in
 * `TauCeti.ExactStructure.SmallKGroup.equivOfModel_symm_trans_equivOfModel`,
   `TauCeti.ExactStructure.SmallKGroup.kGroupMap_equivOfModel`: the cocycle law and naturality of
   the identifications with the K-groups of small exact models.
+* `TauCeti.ExactStructure.subsingleton_smallKGroup`: the K-groups of a zero exact category vanish.
+* `TauCeti.ExactStructure.SmallKGroup.map_eq_one_of_isZero`: a functor whose values are zero objects
+  induces the trivial maps.
 * `TauCeti.ExactStructure.SmallKGroup.map_exactK0MulEquiv`: naturality in degree zero.
 
 ## References
@@ -93,6 +96,13 @@ abbrev SmallKTheorySpace : Type w :=
 model has the same K-groups. -/
 abbrev SmallKGroup (n : ℕ) : Type w :=
   (SmallExactModel.ofEssentiallySmall.{w} E).exactStructure.KGroup n
+
+/-- **The K-groups of a zero exact category vanish**, for an essentially small exact category. -/
+theorem subsingleton_smallKGroup (h : ∀ X : C, IsZero X) (n : ℕ) :
+    Subsingleton (E.SmallKGroup.{w} n) :=
+  let M := SmallExactModel.ofEssentiallySmall.{w} E
+  M.exactStructure.subsingleton_kGroup
+    (fun Y ↦ .of_full_of_faithful_of_isZero M.exactEquiv.equiv.inverse Y (h _)) n
 
 variable {E}
 
@@ -136,6 +146,13 @@ theorem map_eq_of_iso (hF : E.IsConflationExact E' F) (hG : E.IsConflationExact 
     (n : ℕ) : map.{w} hF n = map hG n := by
   simp only [map_def]
   exact ExactEquiv.kGroupMap_eq_of_iso _ _ hF hG α n
+
+/-- **A functor whose values are zero objects induces the trivial maps of K-groups.** -/
+theorem map_eq_one_of_isZero (hF : E.IsConflationExact E' F) (h : ∀ X, IsZero (F.obj X)) (n : ℕ) :
+    map.{w} hF n = 1 := by
+  rw [map_def, ExactEquiv.kGroupMap_def]
+  exact KGroup.map_eq_one_of_isZero _ (fun _ ↦
+    (SmallExactModel.ofEssentiallySmall.{w} E').exactEquiv.equiv.functor.map_isZero (h _)) n
 
 /-- **Commuting squares.** A square of conflation-exact functors that commutes up to a natural
 isomorphism gives a commuting square of maps of K-groups. -/
@@ -290,6 +307,7 @@ theorem exactK0MulEquiv_symm_loopClass (X : C) :
 
 /-- **Naturality in degree zero.** The identifications of `K₀` with the Grothendieck groups carry
 the map `[X] ↦ [F X]` to the map of K-groups of `F`. -/
+@[simp]
 theorem map_exactK0MulEquiv {F : C ⥤ D} [F.Additive] (hF : E.IsConflationExact E' F)
     (x : ExactK0.{w} E) :
     map hF 0 (exactK0MulEquiv E (Multiplicative.ofAdd x)) =

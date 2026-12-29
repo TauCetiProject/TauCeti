@@ -14,7 +14,10 @@ public import TauCeti.RingTheory.Ideal.MinimalPrime.Finite
 /-!
 # Localizations and total quotient rings of reduced rings
 
-Every localization of a reduced ring is reduced (`IsLocalization.isReduced`).
+Every localization of a reduced ring is reduced (`IsLocalization.isReduced`). Conversely, a
+primary ideal `I` is prime as soon as it is reduced after localizing at a submonoid disjoint from
+it, for instance at one prime containing it (`Ideal.IsPrimary.isPrime_of_isReduced_localization`):
+reducedness of a primary ideal can be checked at a single point of its zero locus.
 
 A prime ideal of a reduced Noetherian ring consists of zero divisors exactly when it is minimal
 (`Ideal.mem_minimalPrimes_iff_disjoint_nonZeroDivisors`). Consequently the total quotient ring
@@ -39,6 +42,18 @@ theorem IsLocalization.isReduced [IsReduced A] (M : Submonoid A) (S : Type*) [Co
     [Algebra A S] [IsLocalization M S] : IsReduced S :=
   let e := IsLocalization.algEquiv M S (Localization M)
   isReduced_of_injective e e.injective
+
+/-- **A primary ideal that is reduced at one point is prime.** Let `I` be a primary ideal of `A`
+and `S` the localization of `A` at a submonoid `M` disjoint from `I`, for instance at a prime
+containing `I`. If `S ⧸ I S` is reduced, then `I` is prime, so `I = √I`. An element of `√I` becomes
+nilpotent, hence zero, in `S ⧸ I S`, and `I S` contracts to `I` since `I` is primary. -/
+theorem Ideal.IsPrimary.isPrime_of_isReduced_localization {I : Ideal A} (hI : I.IsPrimary)
+    (M : Submonoid A) (S : Type*) [CommRing S] [Algebra A S] [IsLocalization M S]
+    (hM : Disjoint (M : Set A) I) [IsReduced (S ⧸ I.map (algebraMap A S))] : I.IsPrime := by
+  refine (le_antisymm (fun g hg ↦ ?_) I.le_radical : I.radical = I) ▸ Ideal.isPrime_radical hI
+  rw [← IsLocalization.under_map_of_isPrimary_disjoint M S hI hM, Ideal.under, Ideal.mem_comap]
+  exact (Ideal.isRadical_iff_quotient_reduced _).2 ‹_›
+    (Ideal.map_radical_le _ (Ideal.mem_map_of_mem _ hg))
 
 namespace IsFractionRing
 
