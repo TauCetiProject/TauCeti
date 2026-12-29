@@ -62,7 +62,8 @@ private theorem diagonalSymbol_eq_prodMul (k : ℕ) : diagonalSymbol 𝕜 k =
     prodMul (linftyIndicator Measure.count 𝕜 {k} (measurableSet_singleton k))
       (linftyIndicator Measure.count 𝕜 {k} (measurableSet_singleton k)) := by
   have h : ∀ᵐ n ∂(Measure.count : Measure ℕ),
-      linftyIndicator Measure.count 𝕜 {k} (measurableSet_singleton k) n = if n = k then 1 else 0 := by
+      linftyIndicator Measure.count 𝕜 {k} (measurableSet_singleton k) n =
+        if n = k then 1 else 0 := by
     filter_upwards [coeFn_linftyIndicator (μ := Measure.count) (R := 𝕜)
       (measurableSet_singleton k)] with n hn
     rw [hn]
