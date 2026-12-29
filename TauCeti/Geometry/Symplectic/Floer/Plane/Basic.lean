@@ -603,6 +603,16 @@ theorem eq_perturbation_of_forall_eq_smul_endAngularForm {K : ℂ → M → ℂ 
   exact funext fun x ↦ (hKH w x h0 ((le_max_left _ _).trans hw)).trans
     (perturbation_eq_smul_endAngularForm ((le_max_right _ _).trans hw) x).symm
 
+/-- **The negative perturbation far out on the end, in the coordinates of the positive plane.** At a
+point `w` with `2 ≤ s`, for the end coordinate `s + i t` of the positive plane, the perturbation of
+the negative plane given by `H` is the angular form of the positive plane scaled by `-H(-t)`. This
+is `TauCeti.Floer.PSSPlane.perturbation_negative` far out on the end. -/
+theorem perturbation_negative_eq_smul_endAngularForm_positive {w : ℂ}
+    (hw : 2 ≤ (positive.endCoord w).re) (x : M) :
+    negative.perturbation H w x = -H (-(positive.endCoord w).im) x • positive.endAngularForm w := by
+  rw [perturbation_negative]
+  exact positive.perturbation_eq_smul_endAngularForm (by simpa using hw) x
+
 /-- The perturbation is supported outside the closed pole disc: where it is nonzero,
 `exp (2π) < ‖w‖`. -/
 theorem exp_lt_norm_of_perturbation_ne_zero {w : ℂ} {x : M} (h : p.perturbation H w x ≠ 0) :

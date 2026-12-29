@@ -253,52 +253,6 @@ theorem lintegral_floerEnergyDensity_pssPlanePerturbation_eq (ω : SymplecticFor
       (Complex.equivRealProdCLM.symm.toHomeomorph.isCompact_preimage.2 (isCompact_closedBall _ _)))
     (tendsto_integral_floerEnergyDensity_closedBall ω hH hHs hu ha)
 
-/-- **The energy bound for a PSS plane.** Under the hypotheses of
-`SymplecticForm.lintegral_floerEnergyDensity_pssPlanePerturbation_eq`, if moreover `|H| ≤ B`, then
-the energy of `u` is at most `ε a + B`. -/
-theorem lintegral_floerEnergyDensity_pssPlanePerturbation_le (ω : SymplecticForm V)
-    (hH : Periodic H 1) (hHs : ContDiff ℝ 1 (uncurry H)) {B : ℝ} (hB : ∀ t x, |H t x| ≤ B)
-    {u : ℝ × ℝ → V} (hu : ContDiff ℝ 2 u)
-    {J : ℝ × ℝ → AlmostComplexStructure V} (hJ : ∀ z, ω.Tames (J z))
-    (hfloer : ∀ z, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z)
-      (ω.perturbedFDeriv
-        (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)
-        u z : ℝ × ℝ →ₗ[ℝ] V))
-    {a : ℝ} (ha : Tendsto (fun R ↦ ω.hamiltonianAction H (fun t ↦ u (Complex.equivRealProdCLM
-      (p.cylindricalEndLift (↑(p.endSign * R) + ↑t * Complex.I))))) atTop (𝓝 a)) :
-    ∫⁻ z, ENNReal.ofReal (ω.floerEnergyDensity
-        (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) u z) ≤
-      ENNReal.ofReal (p.endSign * a + B) := by
-  rw [lintegral_floerEnergyDensity_pssPlanePerturbation_eq ω hH hHs hu hJ hfloer ha]
-  refine ENNReal.ofReal_le_ofReal ?_
-  linarith [neg_abs_le (∫ z, ω.hamiltonianCurvature
-      (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) z (u z)),
-    ω.abs_integral_hamiltonianCurvature_pssPlanePerturbation_le (p := p) hH hHs hB u]
-
-/-- **The action bound for a PSS plane.** Under the hypotheses of
-`SymplecticForm.lintegral_floerEnergyDensity_pssPlanePerturbation_eq`, if moreover `|H| ≤ B`, then
-the limiting action `a` of the end satisfies `-B ≤ ε a`: on the negative plane `a ≤ B`, and on the
-positive plane `-B ≤ a`. This is the limit `R → ∞` of
-`SymplecticForm.neg_le_endSign_mul_hamiltonianAction_pssPlanePerturbation`. -/
-theorem neg_le_endSign_mul_of_tendsto_hamiltonianAction_pssPlanePerturbation
-    (ω : SymplecticForm V) (hH : Periodic H 1) (hHs : ContDiff ℝ 1 (uncurry H)) {B : ℝ}
-    (hB : ∀ t x, |H t x| ≤ B) {u : ℝ × ℝ → V} (hu : ContDiff ℝ 2 u)
-    {J : ℝ × ℝ → AlmostComplexStructure V} (hJ : ∀ z, ω.Tames (J z))
-    (hfloer : ∀ z, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z)
-      (ω.perturbedFDeriv
-        (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)
-        u z : ℝ × ℝ →ₗ[ℝ] V))
-    {a : ℝ} (ha : Tendsto (fun R ↦ ω.hamiltonianAction H (fun t ↦ u (Complex.equivRealProdCLM
-      (p.cylindricalEndLift (↑(p.endSign * R) + ↑t * Complex.I))))) atTop (𝓝 a)) :
-    -B ≤ p.endSign * a :=
-  ge_of_tendsto (ha.const_mul _) <| eventually_atTop.2 ⟨2, fun _ hR ↦
-    neg_le_endSign_mul_hamiltonianAction_pssPlanePerturbation ω hH hHs hB hu hR
-      (fun z _ ↦ hJ z) fun z _ ↦ hfloer z⟩
-
 /-! ### One-sided bounds of the Hamiltonian along the plane -/
 
 /-- **The integrated curvature in end coordinates.** Let `K` be the perturbation of a PSS plane
@@ -428,6 +382,53 @@ theorem neg_integral_le_endSign_mul_of_tendsto_hamiltonianAction_pssPlanePerturb
       Complex.equivRealProdCLM.symm.continuous.measurable) fun z _ ↦
         ω.floerEnergyDensity_nonneg (hJ z) (hfloer z)
   linarith [neg_integral_hamiltonianCurvature_pssPlanePerturbation_le ω hH hHs hu.continuous hh hle]
+
+/-! ### Bounds of the Hamiltonian in absolute value -/
+
+/-- **The energy bound for a PSS plane.** Under the hypotheses of
+`SymplecticForm.lintegral_floerEnergyDensity_pssPlanePerturbation_eq`, if moreover `|H| ≤ B`, then
+the energy of `u` is at most `ε a + B`. -/
+theorem lintegral_floerEnergyDensity_pssPlanePerturbation_le (ω : SymplecticForm V)
+    (hH : Periodic H 1) (hHs : ContDiff ℝ 1 (uncurry H)) {B : ℝ} (hB : ∀ t x, |H t x| ≤ B)
+    {u : ℝ × ℝ → V} (hu : ContDiff ℝ 2 u)
+    {J : ℝ × ℝ → AlmostComplexStructure V} (hJ : ∀ z, ω.Tames (J z))
+    (hfloer : ∀ z, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z)
+      (ω.perturbedFDeriv
+        (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)
+        u z : ℝ × ℝ →ₗ[ℝ] V))
+    {a : ℝ} (ha : Tendsto (fun R ↦ ω.hamiltonianAction H (fun t ↦ u (Complex.equivRealProdCLM
+      (p.cylindricalEndLift (↑(p.endSign * R) + ↑t * Complex.I))))) atTop (𝓝 a)) :
+    ∫⁻ z, ENNReal.ofReal (ω.floerEnergyDensity
+        (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) u z) ≤
+      ENNReal.ofReal (p.endSign * a + B) := by
+  simpa using lintegral_floerEnergyDensity_pssPlanePerturbation_le_of_forall_le ω hH hHs hu
+    intervalIntegrable_const
+    (fun t _ z ↦ (neg_le_abs _).trans (by rw [abs_mul, abs_endSign, one_mul]; exact hB t (u z))) hJ
+    hfloer ha
+
+/-- **The action bound for a PSS plane.** Under the hypotheses of
+`SymplecticForm.lintegral_floerEnergyDensity_pssPlanePerturbation_eq`, if moreover `|H| ≤ B`, then
+the limiting action `a` of the end satisfies `-B ≤ ε a`: on the negative plane `a ≤ B`, and on the
+positive plane `-B ≤ a`. This is the limit `R → ∞` of
+`SymplecticForm.neg_le_endSign_mul_hamiltonianAction_pssPlanePerturbation`. -/
+theorem neg_le_endSign_mul_of_tendsto_hamiltonianAction_pssPlanePerturbation
+    (ω : SymplecticForm V) (hH : Periodic H 1) (hHs : ContDiff ℝ 1 (uncurry H)) {B : ℝ}
+    (hB : ∀ t x, |H t x| ≤ B) {u : ℝ × ℝ → V} (hu : ContDiff ℝ 2 u)
+    {J : ℝ × ℝ → AlmostComplexStructure V} (hJ : ∀ z, ω.Tames (J z))
+    (hfloer : ∀ z, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z)
+      (ω.perturbedFDeriv
+        (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)
+        u z : ℝ × ℝ →ₗ[ℝ] V))
+    {a : ℝ} (ha : Tendsto (fun R ↦ ω.hamiltonianAction H (fun t ↦ u (Complex.equivRealProdCLM
+      (p.cylindricalEndLift (↑(p.endSign * R) + ↑t * Complex.I))))) atTop (𝓝 a)) :
+    -B ≤ p.endSign * a := by
+  simpa using neg_integral_le_endSign_mul_of_tendsto_hamiltonianAction_pssPlanePerturbation ω hH
+    hHs hu intervalIntegrable_const
+    (fun t _ z ↦ (neg_le_abs _).trans (by rw [abs_mul, abs_endSign, one_mul]; exact hB t (u z))) hJ
+    hfloer ha
 
 end SymplecticForm
 

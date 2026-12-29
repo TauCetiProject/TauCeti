@@ -134,13 +134,10 @@ theorem isFredholm_and_index_eq_finrank_sub_orbitConleyZehnderIndex_of_mem_negat
   -- The negative plane given by `H` is the positive one given by `-H(-t)`.
   have h := isFredholm_and_index_eq_finrank_add_orbitConleyZehnderIndex_of_mem_floerPlanes
     (T₀ := max T₀ 2) (Je := fun t ↦ Je (-t)) hω
-    (fun w x _ hw ↦ by
-      rw [perturbation_negative]
-      exact positive.perturbation_eq_smul_endAngularForm
-        (by simpa using (le_max_right _ _).trans hw) x) hH' hHs₂.uncurry_neg_comp_neg hB
-    (fun ζ hζ ↦ by
-      rw [← hJeq (-ζ.1, -ζ.2) (neg_le_neg ((le_max_left _ _).trans hζ)),
-        realChart_negative_cylindricalEndLift_neg]) hL'
+    (fun w x _ hw ↦ perturbation_negative_eq_smul_endAngularForm_positive
+      ((le_max_right _ _).trans hw) x) hH' hHs₂.uncurry_neg_comp_neg hB
+    (fun ζ hζ ↦ apply_realChart_positive_cylindricalEndLift_eq_of_negative hJeq
+      ((le_max_left _ _).trans hζ)) hL'
     (ω.forall_isNondegenerateFixedPt_timeDependentHamiltonianFlow_reverse hL hL' hHs₂ hH hnd)
     (contDiff_uncurry_perturbation (n := 4) hH hHs 1)
     (contDiff_uncurry_perturbation (n := 4) hH hHs Complex.I) hJ hJc hE
@@ -148,6 +145,35 @@ theorem isFredholm_and_index_eq_finrank_sub_orbitConleyZehnderIndex_of_mem_negat
       simpa only [comp_def, ← realChart_negative_cylindricalEndLift_neg] using
         (hux.tendsto_at (-t)).comp tendsto_neg_atTop_atBot
   rwa [ω.orbitConleyZehnderIndex_comp_neg hHs₂ hH hx hxp, ← sub_eq_add_neg] at h
+
+/-- **Regular negative PSS planes end at orbits of degree at most `n`.** Under the hypotheses of the
+index theorem above, if the linearized operator along a negative PSS plane `u` in `B` ending at the
+orbit `x` is surjective, the degree of `x` is at most the complex dimension of `F`: the difference
+is the index of the operator, which is the dimension of its kernel. -/
+theorem floerDegree_le_finrank_of_mem_negativePSSPlanes (hω : ∀ v w, ω v w = (inner ℂ v w).im)
+    (hH : Periodic H 1) (hHs : ContDiff ℝ 4 (uncurry H)) (hB : IsCompact B)
+    (hJeq : ∀ ζ : ℝ × ℝ, ζ.1 ≤ -T₀ → J (realChart negative.cylindricalEndLift ζ) = Je ζ.2)
+    {L : ℝ≥0} (hL : LipschitzWith L (ω.timeDependentHamiltonianSuspension H))
+    (hnd : ∀ y : ℝ → F, Periodic y 1 →
+      (∀ t, HasDerivAt y (ω.hamiltonianVectorField (H t) (y t)) t) → (∀ t, y t ∈ B) →
+      IsNondegenerateFixedPt 𝓘(ℝ, F) (ω.timeDependentHamiltonianFlow H hL 0 1) (y 0))
+    (hJ : ContDiff ℝ 3
+      (fun p : (ℝ × ℝ) × F ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
+    (hJc : ∀ z x, ω.Compatible (J z x)) {hH₂ : ContDiff ℝ 2 (uncurry H)}
+    {x : ω.periodicOrbitsIn H B} {u : ℝ × ℝ → F} (hu : u ∈ ω.negativePSSPlanes J H B x)
+    (hsurj : Surjective (ω.floerConformalSobolevOperator univ cylindricalWeight
+      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+      (fun z x ↦ negative.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ negative.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) u)) :
+    floerDegree hH₂ x ≤ Module.finrank ℂ F := by
+  have hind :=
+    (isFredholm_and_index_eq_finrank_sub_orbitConleyZehnderIndex_of_mem_negativePSSPlanes hω hH
+      hHs hB hJeq hL hnd hJ hJc (periodicOrbitsIn.continuous x) hu).2
+  rw [ContinuousLinearMap.index_of_surjective _ hsurj, Int.cast_natCast,
+    ← intCast_floerDegree hH₂ hL x (hnd _ (periodicOrbitsIn.periodic x)
+      (periodicOrbitsIn.hasDerivAt x) (periodicOrbitsIn.apply_mem x))] at hind
+  have h : (0 : ℝ) ≤ Module.finrank ℂ F - floerDegree hH₂ x := hind ▸ Nat.cast_nonneg _
+  exact_mod_cast sub_nonneg.1 h
 
 variable (hω : ∀ v w, ω v w = (inner ℂ v w).im) (hH : Periodic H 1)
   (hHs : ContDiff ℝ (⊤ : ℕ∞) (uncurry H)) (hB : IsCompact B)
@@ -171,26 +197,6 @@ variable (hω : ∀ v w, ω v w = (inner ℂ v w).im) (hH : Periodic H 1)
       (fun w y ↦ (Je (-w.2) y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
       (fun w x ↦ -H (-w.2) x) v))
   {hH₂ : ContDiff ℝ 2 (uncurry H)}
-
-include hω hH hHs hB hJeq hnd hJ hJc hreg in
-/-- **Regular negative PSS planes end at orbits of degree at most `n`.** If the linearized operators
-of the negative PSS planes in `B` are surjective and there is one ending at the orbit `x`, the
-degree of `x` is at most the complex dimension of `F`: the difference is the index of the operator,
-which is the dimension of its kernel. -/
-theorem floerDegree_le_finrank_of_nonempty_negativePSSPlanes {x : ω.periodicOrbitsIn H B}
-    (hx : (ω.negativePSSPlanes J H B x).Nonempty) :
-    floerDegree hH₂ x ≤ Module.finrank ℂ F := by
-  have hle {n : ℕ} : (n : WithTop ℕ∞) ≤ ((⊤ : ℕ∞) : WithTop ℕ∞) := mod_cast le_top
-  obtain ⟨u, hu⟩ := hx
-  have hind :=
-    (isFredholm_and_index_eq_finrank_sub_orbitConleyZehnderIndex_of_mem_negativePSSPlanes hω hH
-      (hHs.of_le (hle (n := 4))) hB hJeq hL hnd (hJ.of_le (hle (n := 3))) hJc
-      (periodicOrbitsIn.continuous x) hu).2
-  rw [ContinuousLinearMap.index_of_surjective _ (hreg x u hu), Int.cast_natCast,
-    ← intCast_floerDegree hH₂ hL x (hnd _ (periodicOrbitsIn.periodic x)
-      (periodicOrbitsIn.hasDerivAt x) (periodicOrbitsIn.apply_mem x))] at hind
-  have h : (0 : ℝ) ≤ Module.finrank ℂ F - floerDegree hH₂ x := hind ▸ Nat.cast_nonneg _
-  exact_mod_cast sub_nonneg.1 h
 
 include hω hH hHs hB hJeq hnd hJ hJc hreg hregEnd in
 /-- **The unit chain counts finite sets.** Suppose that the linearized operators of the negative PSS
@@ -251,8 +257,8 @@ private theorem floerDegree_add_one_le_of_reversed {x y : ω.periodicOrbitsIn H 
     simpa using (congrFun h (-t)).symm
   -- The reversed structures `J_e(-t)` are those on the end of the plane read as a positive end.
   have hJeq' (ζ : ℝ × ℝ) (hζ : T₀ ≤ ζ.1) :
-      J (realChart positive.cylindricalEndLift ζ) = Je (-ζ.2) := by
-    rw [← hJeq (-ζ.1, -ζ.2) (neg_le_neg hζ), realChart_negative_cylindricalEndLift_neg]
+      J (realChart positive.cylindricalEndLift ζ) = Je (-ζ.2) :=
+    apply_realChart_positive_cylindricalEndLift_eq_of_negative hJeq hζ
   have h := hu.orbitConleyZehnderIndex_add_one_le hns hω
     (hHs.of_le (hle (n := 3))).uncurry_neg_comp_neg hH'
     (contDiff_uncurry_endStructure_of_eq (Je := fun t ↦ Je (-t)) (fun ζ hζ ↦ hJeq' ζ hζ.le)
@@ -299,12 +305,13 @@ theorem floerMatrix_mulVec_pssUnitChain_apply [Fintype (ω.periodicOrbitsIn H B)
     -- Otherwise there are no trajectories or no planes.
     rcases isEmpty_or_nonempty (ω.ConnectingModuliSpace H Je B z y) with _ | _
     · simp
-    rcases (ω.negativePSSPlanes J H B y).eq_empty_or_nonempty with h | h
+    rcases (ω.negativePSSPlanes J H B y).eq_empty_or_nonempty with h | ⟨u, hu⟩
     · simp [h]
+    have hle {n : ℕ} : (n : WithTop ℕ∞) ≤ ((⊤ : ℕ∞) : WithTop ℕ∞) := mod_cast le_top
     have h₁ := floerDegree_add_one_le_of_reversed (hH₂ := hH₂) hω hH hHs hB hJeq hL hnd hJ hJc
       hregEnd (Ne.symm hyz)
-    have h₂ := floerDegree_le_finrank_of_nonempty_negativePSSPlanes (hH₂ := hH₂) hω hH hHs hB hJeq
-      hL hnd hJ hJc hreg h
+    have h₂ := floerDegree_le_finrank_of_mem_negativePSSPlanes (hH₂ := hH₂) hω hH
+      (hHs.of_le (hle (n := 4))) hB hJeq hL hnd (hJ.of_le (hle (n := 3))) hJc hu (hreg y u hu)
     omega
 
 include hω hH hHs hB hJeq hnd hJ hJc hreg hregEnd in

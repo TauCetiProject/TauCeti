@@ -315,6 +315,15 @@ theorem realChart_negative_cylindricalEndLift_neg (s t : ℝ) :
       realChart positive.cylindricalEndLift (s, t) := by
   simp [realChart_apply, cylindricalEndLift_negative, ← map_neg]
 
+/-- A function on the plane which is `g(t)` at the image of `(s, t)` under the end lift of the
+negative plane for `s ≤ -T₀` is `g(-t)` at the image of `(s, t)` under that of the positive plane
+for `s ≥ T₀`. -/
+theorem apply_realChart_positive_cylindricalEndLift_eq_of_negative {X : Type*} {f : ℝ × ℝ → X}
+    {g : ℝ → X} {T₀ : ℝ}
+    (hfg : ∀ ζ : ℝ × ℝ, ζ.1 ≤ -T₀ → f (realChart negative.cylindricalEndLift ζ) = g ζ.2)
+    {ζ : ℝ × ℝ} (hζ : T₀ ≤ ζ.1) : f (realChart positive.cylindricalEndLift ζ) = g (-ζ.2) := by
+  rw [← hfg (-ζ.1, -ζ.2) (neg_le_neg hζ), realChart_negative_cylindricalEndLift_neg]
+
 /-- The end lift in real coordinates has period one in the angular coordinate. -/
 @[simp]
 theorem realChart_cylindricalEndLift_add_one (p : PSSPlane) (s t : ℝ) :
