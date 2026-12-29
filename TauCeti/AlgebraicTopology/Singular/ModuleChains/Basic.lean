@@ -303,6 +303,12 @@ theorem singularChains_d_pathChain {X : TopCat.{u}} (g : C(I, X)) :
     TopCat.δ_one_simplex₁]
   simp [sub_eq_add_neg]
 
+/-- The boundary of the chain of a `Path` from `x` to `y` is the chain of `y` minus that of `x`. -/
+theorem singularChains_d_pathChain_toContinuousMap {X : TopCat.{u}} {x y : X} (β : Path x y) :
+    ((singularChains k).obj X).d 1 0 (pathChain k β.toContinuousMap) =
+      pointChain k y - pointChain k x := by
+  rw [singularChains_d_pathChain, Path.coe_toContinuousMap, β.source, β.target]
+
 /-- Pushing the chain of a path forward along a continuous map gives the chain of the composite. -/
 -- Not a simp lemma: `TauCeti.singularChainComplexFunctor_obj_map` rewrites the chain map inside
 -- the left-hand side first, so the `simpNF` linter rejects it.
