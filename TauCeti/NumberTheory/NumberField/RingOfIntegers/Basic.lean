@@ -34,8 +34,8 @@ is an integer, and about descent of integral elements along field extensions.
   height-one prime has characteristic zero.
 * `NumberField.RingOfIntegers.algebraMap_surjective_of_eq_top`: if a subfield `F` of `K` is all
   of `K`, the map `𝓞 F → 𝓞 K` is surjective.
-* `NumberField.RingOfIntegers.exists_basis_sum_algebraMap`: for number fields `F ⊆ K`, a
-  `ℤ`-basis of `𝓞 F` extends to a `ℤ`-basis of `𝓞 K`.
+* `NumberField.RingOfIntegers.exists_basis_sum_algebraMap`: for an extension `L / F` of
+  number fields, every `ℤ`-basis of `𝓞 F` extends to a `ℤ`-basis of `𝓞 L`.
 * `IntermediateField.toSubalgebra_le_of_forall_isIntegral_mem`: an embedded number field lies
   in a rational subalgebra if all its algebraic integers lie there.
 * `Submodule.exists_zsmul_mem_of_mem_span`: a vector in the `K`-span of an `𝓞 K`-module has a
@@ -88,13 +88,12 @@ theorem algebraMap_surjective_of_eq_top {F : Subfield K} (hF : F = ⊤) :
   (mem_range_algebraMap_iff_coe_mem_range z).2 ⟨⟨z, hF ▸ Subfield.mem_top _⟩, rfl⟩
 
 open Module in
-/-- **An integral basis adapted to a subfield.** For number fields `F ⊆ K`, `𝓞 F` is the
-preimage of `F` in `𝓞 K`, so `𝓞 K / 𝓞 F` is torsion-free. Hence a `ℤ`-basis `b` of `𝓞 F` extends
-to a `ℤ`-basis `e` of `𝓞 K`, and the coordinates of `e` off `b` vanish on `𝓞 F`. -/
-theorem exists_basis_sum_algebraMap (F L : Type*) [Field F] [NumberField F] [Field L]
-    [NumberField L] [Algebra F L] :
-    ∃ (b : Basis (Fin (finrank ℚ F)) ℤ (𝓞 F))
-      (e : Basis (Fin (finrank ℚ F) ⊕ Fin (finrank ℚ L - finrank ℚ F)) ℤ (𝓞 L)),
+/-- **An integral basis adapted to a subfield.** For an extension `L / F` of number fields, every
+`ℤ`-basis `b` of `𝓞 F` extends to a `ℤ`-basis `e` of `𝓞 L`: each `e (inl i)` is the image of `b i`,
+and the `inr` coordinates in `e` vanish on the image of `𝓞 F`. -/
+theorem exists_basis_sum_algebraMap {F : Type*} (L : Type*) [Field F] [NumberField F] [Field L]
+    [NumberField L] [Algebra F L] (b : Basis ι ℤ (𝓞 F)) :
+    ∃ e : Basis (ι ⊕ Fin (finrank ℚ L - finrank ℚ F)) ℤ (𝓞 L),
       (∀ i, e (.inl i) = algebraMap (𝓞 F) (𝓞 L) (b i)) ∧
       ∀ y ∈ Set.range (algebraMap (𝓞 F) (𝓞 L)), ∀ j, e.repr y (.inr j) = 0 := by
   let f : 𝓞 F →ₗ[ℤ] 𝓞 L := (Algebra.linearMap (𝓞 F) (𝓞 L)).restrictScalars ℤ
@@ -106,14 +105,14 @@ theorem exists_basis_sum_algebraMap (F L : Type*) [Field F] [NumberField F] [Fie
   have : IsTorsionFree ℤ (𝓞 L ⧸ LinearMap.range f) := by
     rw [hN]
     infer_instance
-  let b := finBasisOfFinrankEq ℤ (𝓞 F) (rank F)
+  have : Finite ι := Module.Finite.finite_basis b
   let e₀ := (b.map (LinearEquiv.ofInjective f (algebraMap.injective F L))).sumQuot
     (finBasis ℤ (𝓞 L ⧸ LinearMap.range f))
   have hq : finrank ℤ (𝓞 L ⧸ LinearMap.range f) = finrank ℚ L - finrank ℚ F := by
-    have := finrank_eq_card_basis e₀
-    rw [rank, Fintype.card_sum, Fintype.card_fin, Fintype.card_fin] at this
+    have := finrank_eq_nat_card_basis e₀
+    rw [rank, Nat.card_sum, Nat.card_fin, ← finrank_eq_nat_card_basis b, rank] at this
     omega
-  refine ⟨b, e₀.reindex (Equiv.sumCongr (Equiv.refl _) (finCongr hq)), fun i ↦ ?_,
+  refine ⟨e₀.reindex (Equiv.sumCongr (Equiv.refl _) (finCongr hq)), fun i ↦ ?_,
     fun y hy j ↦ ?_⟩
   · simp only [e₀, Basis.reindex_apply, Equiv.sumCongr_symm, Equiv.sumCongr_apply,
       Equiv.refl_symm, Sum.map_inl, Equiv.refl_apply, Basis.sumQuot_inl, Basis.map_apply]

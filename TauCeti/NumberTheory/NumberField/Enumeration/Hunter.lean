@@ -52,10 +52,10 @@ The proof works in the lattice `𝓞 K / 𝓞 F`, of rank `n - m`. On `F` the `T
 times that of `F`, and the projection of `t2Vector K x` to the real span of `F` is the vector of
 `Tr_{K/F} x / m'` (`TauCeti.NumberField.inner_t2Vector_algebraMap`). So the quadratic form
 `Q(x) = T₂(x) - T₂_F (Tr_{K/F} x) / m'` is the squared norm of the projection of `t2Vector K x` away
-from `F`; it vanishes on `𝓞 F` and descends to `𝓞 K / 𝓞 F`. Since `𝓞 K ∩ F = 𝓞 F`, a `ℤ`-basis of
-`𝓞 F` extends to one of `𝓞 K` (`NumberField.RingOfIntegers.exists_basis_sum_algebraMap`). The `T₂`
-Gram determinant of `𝓞 F` inside `K` is `m' ^ m |discr F|`, so the Gram matrix `A` of `Q` on the
-complementary basis vectors has determinant `|discr K| / (m' ^ m |discr F|)`
+from `F`; it vanishes on `𝓞 F` and descends to `𝓞 K / 𝓞 F`. Since `𝓞 K ∩ F = 𝓞 F`, every `ℤ`-basis
+of `𝓞 F` extends to one of `𝓞 K` (`NumberField.RingOfIntegers.exists_basis_sum_algebraMap`). The
+`T₂` Gram determinant of `𝓞 F` inside `K` is `m' ^ m |discr F|`, so the Gram matrix `A` of `Q` on
+the complementary basis vectors has determinant `|discr K| / (m' ^ m |discr F|)`
 (`Matrix.det_gram_sumElim_eq_mul_det_gram_starProjection`), and `A` is positive definite.
 Admissibility gives `x ≠ 0` with `xᵀ A x ≤ Γ (det A) ^ (1/(n-m))`. Finally `θ ↦ θ - c` with
 `c ∈ 𝓞 F` changes `Tr_{K/F} θ` by `m' c` and leaves `Q` unchanged, which puts the trace in `R`.
@@ -346,7 +346,8 @@ theorem hunter_relative {Γ : ℝ}
             (1 / ((finrank ℚ K : ℝ) - finrank ℚ F)) := by
   -- In a basis `e` of `𝓞 K` adapted to `𝓞 F`, the `e (inr j)` form a basis of `𝓞 K / 𝓞 F`, in
   -- which `Q` has a positive definite Gram matrix `A`.
-  obtain ⟨b, e, he, hrepr⟩ := RingOfIntegers.exists_basis_sum_algebraMap F K
+  obtain ⟨e, he, hrepr⟩ := RingOfIntegers.exists_basis_sum_algebraMap K
+    (finBasisOfFinrankEq ℤ (𝓞 F) (RingOfIntegers.rank F))
   set A := gram ℝ fun j ↦ (spanT2 F K)ᗮ.starProjection (t2Vector K (e (.inr j)))
   have hA := det_gram_starProjection_spanT2 he
   have hApos : A.PosDef := by
@@ -378,7 +379,7 @@ theorem hunter_relative {Γ : ℝ}
     rw [← ht]
     exact h
   set θ := θ₀ - algebraMap (𝓞 F) (𝓞 K) c
-  have hθ : (θ : K) = θ₀ - algebraMap F K c := rfl
+  have hθ : (θ : K) = θ₀ - algebraMap F K c := by simp [θ, ← IsScalarTower.algebraMap_apply]
   have hQθ : (spanT2 F K)ᗮ.starProjection (t2Vector K θ) =
       (spanT2 F K)ᗮ.starProjection (t2Vector K θ₀) := by
     rw [hθ, map_sub, map_sub, (Submodule.starProjection_apply_eq_zero_iff (spanT2 F K)ᗮ).2
@@ -403,9 +404,9 @@ positive definite real symmetric matrix `A` of size `n - 1` has a nonzero intege
 `xᵀ A x ≤ Γ (det A) ^ (1/(n-1))`. Then `K` has an algebraic integer `θ ∉ ℚ` with
 `0 ≤ Tr θ ≤ n / 2` and `∑_σ ‖σ θ‖ ^ 2 ≤ (Tr θ) ^ 2 / n + Γ (|discr K| / n) ^ (1/(n-1))`.
 
-This is `hunter_relative` for `F = ℚ`, with the trace in `[-n/2, n/2]` and `θ` replaced by `-θ`
-if its trace is negative. In degree one the hypothesis on `Γ` fails (the empty matrix is positive
-definite and has no nonzero integer vector), so the statement needs no hypothesis `2 ≤ n`. -/
+It is the case `F = ℚ` of `hunter_relative`. In degree one the hypothesis on `Γ` fails (the empty
+matrix is positive definite and has no nonzero integer vector), so the statement needs no hypothesis
+`2 ≤ n`. -/
 theorem hunter {Γ : ℝ} (hΓ : ∀ A : Matrix (Fin (finrank ℚ K - 1)) (Fin (finrank ℚ K - 1)) ℝ,
       A.PosDef → ∃ x : Fin (finrank ℚ K - 1) → ℤ, x ≠ 0 ∧
         (fun i ↦ (x i : ℝ)) ⬝ᵥ A *ᵥ (fun i ↦ (x i : ℝ)) ≤
