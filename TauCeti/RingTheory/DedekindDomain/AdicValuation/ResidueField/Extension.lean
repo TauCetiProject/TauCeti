@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.Basic
 public import Mathlib.RingTheory.Algebraic.Basic
 import Mathlib.RingTheory.Algebraic.Integral
+import TauCeti.RingTheory.Valuation.LocalizationAtCenter
 
 /-!
 # Residues at a height-one prime from the residues of the ring
@@ -28,13 +29,8 @@ If `B` is integral over `A` and the residues of `A` are the images of a ring map
 then `ℓ` is algebraic over `k`. When `π` is surjective and `u` contains the image of its kernel,
 the residue map of `A` factors through `π`.
 
-The results on maps and on `A` take the algebra structure of `O` over `B` as a hypothesis, since
-there is no such instance in general. The inclusion of `B` in `L` gives one, as a definition.
-
 ## Main definitions
 
-* `IsDedekindDomain.HeightOneSpectrum.valuationSubringAlgebra`: the algebra structure of `O` over
-  `B` given by the inclusion of `B` in `L`.
 * `IsDedekindDomain.HeightOneSpectrum.quotientEquivResidueField`: the isomorphism of `B ⧸ u` with
   the residue field at `u`.
 
@@ -62,34 +58,6 @@ namespace IsDedekindDomain.HeightOneSpectrum
 variable {B L : Type*} [CommRing B] [IsDedekindDomain B] [Field L] [Algebra B L]
   [IsFractionRing B L] (u : HeightOneSpectrum B)
 
-section Quotient
-
-/-- The algebra structure of the valuation ring at `u` over `B` that is given by the inclusion of
-`B` in `L`. It is not an instance: the results on residues at `u` take any algebra structure that is
-compatible with `L`, and this one is
-(`IsDedekindDomain.HeightOneSpectrum.isScalarTower_valuationSubring`). -/
-@[implicit_reducible]
-noncomputable def valuationSubringAlgebra : Algebra B (u.valuation L).valuationSubring :=
-  ((algebraMap B L).codRestrict (u.valuation L).valuationSubring u.valuation_le_one).toAlgebra
-
-attribute [local instance] valuationSubringAlgebra
-
-/-- The algebra map of `IsDedekindDomain.HeightOneSpectrum.valuationSubringAlgebra` sends `b` to its
-image in `L`, as an element of the valuation ring at `u`. -/
-@[simp]
-theorem algebraMap_valuationSubring (b : B) :
-    algebraMap B (u.valuation L).valuationSubring b = ⟨algebraMap B L b, u.valuation_le_one b⟩ := by
-  rw [RingHom.algebraMap_toAlgebra]
-  exact Subtype.ext (RingHom.codRestrict_apply _ _ _ b)
-
-/-- The algebra structure `IsDedekindDomain.HeightOneSpectrum.valuationSubringAlgebra` is compatible
-with the inclusions of `B` and of the valuation ring at `u` in `L`. -/
-theorem isScalarTower_valuationSubring : IsScalarTower B (u.valuation L).valuationSubring L :=
-  .of_algebraMap_eq fun b ↦ by
-    rw [u.algebraMap_valuationSubring, ValuationSubring.algebraMap_apply]
-
-attribute [local instance] isScalarTower_valuationSubring
-
 variable (L) in
 /-- **The residue field at `u` is `B ⧸ u`**: the isomorphism of `B ⧸ u` with the residue field of
 the valuation ring of `L` at `u` that is induced by the inclusion of `B` in that ring
@@ -97,8 +65,8 @@ the valuation ring of `L` at `u` that is induced by the inclusion of `B` in that
 noncomputable def quotientEquivResidueField :
     (B ⧸ u.asIdeal) ≃+* ResidueField (u.valuation L).valuationSubring :=
   haveI := u.isMaximal
-  (IsLocalization.AtPrime.equivQuotMaximalIdeal u.asIdeal
-    (u.valuation L).valuationSubring).toRingEquiv
+  (RingEquiv.ofBijective _ u.asIdeal.bijective_algebraMap_quotient_residueField).trans
+    u.isCenteredAt_valuationSubring.residueFieldEquiv
 
 /-- The isomorphism of `B ⧸ u` with the residue field at `u` sends the class of `b` to the residue
 of `b`. -/
@@ -106,14 +74,10 @@ of `b`. -/
 theorem quotientEquivResidueField_mk (b : B) :
     u.quotientEquivResidueField L (Ideal.Quotient.mk u.asIdeal b) =
       residue (u.valuation L).valuationSubring ⟨algebraMap B L b, u.valuation_le_one b⟩ := by
-  have := u.isMaximal
-  rw [quotientEquivResidueField]
-  -- `ResidueField` and `residue` are by definition the quotient by the maximal ideal and its
-  -- quotient map, which are what `equivQuotMaximalIdeal_apply_mk` is stated with.
-  exact (IsLocalization.AtPrime.equivQuotMaximalIdeal_apply_mk u.asIdeal _ b).trans
-    (congrArg (residue _) (u.algebraMap_valuationSubring b))
-
-end Quotient
+  rw [quotientEquivResidueField, RingEquiv.trans_apply, RingEquiv.ofBijective_apply,
+    Ideal.algebraMap_quotient_residueField_mk,
+    ValuationSubring.IsCenteredAt.residueFieldEquiv_apply,
+    ValuationSubring.IsCenteredAt.residueFieldMap_algebraMap]
 
 variable [Algebra B (u.valuation L).valuationSubring]
   [IsScalarTower B (u.valuation L).valuationSubring L]

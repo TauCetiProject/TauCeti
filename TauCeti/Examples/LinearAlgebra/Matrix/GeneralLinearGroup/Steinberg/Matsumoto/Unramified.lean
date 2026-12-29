@@ -32,17 +32,18 @@ namespace TauCeti.Examples.AlgebraicK2Unramified
 open AlgebraicK2 IsDedekindDomain SymbolGroup
 
 /-- The rational number `n ≠ 0` as a unit. -/
-abbrev u (n : ℕ) [NeZero n] : ℚˣ := Units.mk0 n (Nat.cast_ne_zero.2 (NeZero.ne n))
+private abbrev u (n : ℕ) [NeZero n] : ℚˣ := Units.mk0 n (Nat.cast_ne_zero.2 (NeZero.ne n))
 
 /-- The family of the `p`-adic valuations of `ℚ`. -/
-noncomputable abbrev padic (p : Nat.Primes) : Valuation ℚ (WithZero (Multiplicative ℤ)) :=
+private noncomputable abbrev padic (p : Nat.Primes) : Valuation ℚ (WithZero (Multiplicative ℤ)) :=
   Rat.padicValuation p
 
 /-- A Steinberg symbol is ramified for the `p`-adic valuations if its tame symbol at some `p`, read
 in `ZMod p`, is not `1`. -/
 theorem notMem_of_ratTameHom_ne_one {a b : ℚˣ} (p : Nat.Primes)
     (h : ((ratTameHom p (symbol a b)).toMul : ZMod p) ≠ 1) :
-    steinbergSymbol a b (.all _ _) ∉ unramifiedSubgroup padic := fun hab ↦ h <| by
+    steinbergSymbol a b (.all _ _) ∉
+      unramifiedSubgroup fun p : Nat.Primes ↦ Rat.padicValuation p := fun hab ↦ h <| by
   rw [ratTameHom_apply, ← Valuation.algebraicK2TameSymbolHom_equivAlgebraicK2,
     equivAlgebraicK2_symbol, toMul_ofMul, toMul_ofMul, mem_unramifiedSubgroup_iff.1 hab p,
     map_one, Units.val_one]

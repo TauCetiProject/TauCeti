@@ -43,9 +43,9 @@ of a Dedekind domain and the places of a function field are such families.
 * `TauCeti.AlgebraicK2.unramifiedSubgroup_eq_iInf_range`: for surjective valuations, the
   unramified subgroup is the intersection of the images of `K₂` of the valuation rings.
 * `TauCeti.AlgebraicK2.map_mem_unramifiedOutside`, `TauCeti.AlgebraicK2.map_mem_unramifiedSubgroup`:
-  restriction along a homomorphism of fields `F → E` preserves unramified classes, if for each
-  valuation on `E` at which this is claimed there is a surjective member of the family on `F` whose
-  integral elements go to integral elements.
+  restriction along a homomorphism of fields `F → E` preserves unramified classes, if each valuation
+  on `E` at which this is claimed is integral on the image of `F`, or there is a surjective member
+  of the family on `F` whose integral elements go to integral elements.
 * `TauCeti.AlgebraicK2.ker_totalTameSymbolHom`: the kernel of the total tame symbol is the
   unramified subgroup.
 * `TauCeti.AlgebraicK2.exists_finite_mem_unramifiedOutside`: for a family of finite character,
@@ -208,29 +208,31 @@ section Restriction
 
 variable {E : Type*} [Field E] {w : κ → Valuation E ℤᵐ⁰} {f : F →+* E}
 
-/-- **Restriction preserves unramified classes.** Let `f : F → E` be a homomorphism of fields and
-`w` a family of valuations on `E`. Suppose that for each `w j` there is a surjective member `v i`
-whose integral elements `f` carries to integral elements of `w j`. Then `K₂(F) → K₂(E)` carries
-unramified classes to unramified classes. -/
-theorem map_mem_unramifiedSubgroup
-    (h : ∀ j, ∃ i, Function.Surjective (v i) ∧ ∀ r, v i r ≤ 1 → w j (f r) ≤ 1) {x : AlgebraicK2 F}
-    (hx : x ∈ unramifiedSubgroup v) : map f x ∈ unramifiedSubgroup w := by
-  refine mem_unramifiedSubgroup_iff.2 fun j ↦ ?_
-  obtain ⟨i, hi, hij⟩ := h j
-  exact (v i).algebraicK2TameSymbolHom_map_eq_one (w j) hi hij (mem_unramifiedSubgroup_iff.1 hx i)
-
 /-- **Restriction preserves the classes unramified outside a set.** Let `f : F → E` be a
 homomorphism of fields and `w` a family of valuations on `E`. Suppose that for each `w j` with
-`j ∉ T` there is a surjective member `v i` with `i ∉ S` whose integral elements `f` carries to
-integral elements of `w j`. Then `K₂(F) → K₂(E)` carries the classes unramified outside `S` to
-classes unramified outside `T`. -/
+`j ∉ T` either all values of `f` are integral, or there is a surjective member `v i` with `i ∉ S`
+whose integral elements `f` carries to integral elements of `w j`. Then `K₂(F) → K₂(E)` carries the
+classes unramified outside `S` to classes unramified outside `T`. -/
 theorem map_mem_unramifiedOutside {T : Set κ}
-    (h : ∀ j ∉ T, ∃ i ∉ S, Function.Surjective (v i) ∧ ∀ r, v i r ≤ 1 → w j (f r) ≤ 1)
+    (h : ∀ j ∉ T, (∀ r, w j (f r) ≤ 1) ∨
+      ∃ i ∉ S, Function.Surjective (v i) ∧ ∀ r, v i r ≤ 1 → w j (f r) ≤ 1)
     {x : AlgebraicK2 F} (hx : x ∈ unramifiedOutside v S) : map f x ∈ unramifiedOutside w T := by
   refine mem_unramifiedOutside_iff.2 fun j hj ↦ ?_
-  obtain ⟨i, hiS, hi, hij⟩ := h j hj
-  exact (v i).algebraicK2TameSymbolHom_map_eq_one (w j) hi hij
-    (mem_unramifiedOutside_iff.1 hx i hiS)
+  obtain hf | ⟨i, hiS, hi, hij⟩ := h j hj
+  · exact (w j).algebraicK2TameSymbolHom_map_of_forall_le_one f hf x
+  · exact (v i).algebraicK2TameSymbolHom_map_eq_one (w j) hi hij
+      (mem_unramifiedOutside_iff.1 hx i hiS)
+
+/-- **Restriction preserves unramified classes.** Let `f : F → E` be a homomorphism of fields and
+`w` a family of valuations on `E`. Suppose that for each `w j` either all values of `f` are
+integral, or there is a surjective member `v i` whose integral elements `f` carries to integral
+elements of `w j`. Then `K₂(F) → K₂(E)` carries unramified classes to unramified classes. -/
+theorem map_mem_unramifiedSubgroup
+    (h : ∀ j, (∀ r, w j (f r) ≤ 1) ∨
+      ∃ i, Function.Surjective (v i) ∧ ∀ r, v i r ≤ 1 → w j (f r) ≤ 1)
+    {x : AlgebraicK2 F} (hx : x ∈ unramifiedSubgroup v) : map f x ∈ unramifiedSubgroup w := by
+  rw [← unramifiedOutside_empty] at hx ⊢
+  exact map_mem_unramifiedOutside (by simpa using h) hx
 
 end Restriction
 

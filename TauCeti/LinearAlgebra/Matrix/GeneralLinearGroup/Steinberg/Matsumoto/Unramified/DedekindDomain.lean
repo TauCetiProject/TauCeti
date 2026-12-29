@@ -9,7 +9,7 @@ public import Mathlib.RingTheory.DedekindDomain.SInteger
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Steinberg.Matsumoto.Unramified.Basic
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.ResidueField.Extension
 
-import TauCeti.RingTheory.DedekindDomain.SelmerGroup
+import TauCeti.RingTheory.Valuation.Discrete.LocalizationAtCenter
 
 /-!
 # The unramified subgroup of `K₂` of the fraction field of a Dedekind domain
@@ -40,8 +40,8 @@ carries the classes unramified outside `S` to classes unramified outside the pri
 
 ## Main results
 
-* `IsDedekindDomain.HeightOneSpectrum.algebraicK2TameHom_steinbergSymbol_of_ord_eq_one`: `∂_𝔭` sends
-  `{a, t}` to the class of `a`, for `a ∈ R` outside `𝔭` and `t` of order one at `𝔭`.
+* `IsDedekindDomain.HeightOneSpectrum.coe_algebraicK2TameHom_steinbergSymbol_of_ord_eq_one`: `∂_𝔭`
+  sends `{a, t}` to the class of `a`, for `a ∈ R` outside `𝔭` and `t` of order one at `𝔭`.
 * `TauCeti.AlgebraicK2.map_algebraMap_mem_unramifiedSubgroup`: the image of `K₂(R)` is unramified.
 * `TauCeti.AlgebraicK2.map_algebraMap_integer_mem_unramifiedOutside`: the image of `K₂` of the ring
   of `S`-integers is unramified outside `S`.
@@ -50,6 +50,8 @@ carries the classes unramified outside `S` to classes unramified outside the pri
   homomorphism of Dedekind domains preserves unramified classes.
 * `TauCeti.AlgebraicK2.ker_totalTameHom`: the kernel of `K₂(F) → ⨁ 𝔭, (R ⧸ 𝔭)ˣ` is the
   unramified subgroup.
+* `TauCeti.AlgebraicK2.exists_finite_mem_unramifiedOutside_valuation`: every class of `K₂(F)` is
+  unramified outside a finite set of primes.
 
 ## References
 
@@ -96,7 +98,7 @@ theorem algebraicK2TameHom_eq_one_iff {x : AlgebraicK2 F} :
 
 /-- The tame symbol at `𝔭` sends `{a, t}` to the class of `a`, for `a ∈ R` outside `𝔭` and `t` of
 order one at `𝔭`. -/
-theorem algebraicK2TameHom_steinbergSymbol_of_ord_eq_one {a : R} (ha : a ∉ 𝔭.asIdeal) {f t : Fˣ}
+theorem coe_algebraicK2TameHom_steinbergSymbol_of_ord_eq_one {a : R} (ha : a ∉ 𝔭.asIdeal) {f t : Fˣ}
     (hf : (f : F) = algebraMap R F a) (ht : (𝔭.valuation F).ord (t : F) = 1) (h : Commute f t) :
     (𝔭.algebraicK2TameHom (steinbergSymbol f t h) : R ⧸ 𝔭.asIdeal) = Ideal.Quotient.mk _ a := by
   have hfu : f ∈ (𝔭.valuation F).valuationSubring.unitGroup := by
@@ -105,10 +107,12 @@ theorem algebraicK2TameHom_steinbergSymbol_of_ord_eq_one {a : R} (ha : a ∉ �
   have key := congrArg Units.val
     (𝔭.map_quotientEquivResidueField_algebraicK2TameHom (steinbergSymbol f t h))
   rw [(𝔭.valuation F).algebraicK2TameSymbolHom_steinbergSymbol_coe_of_ord_eq_one ⟨f, hfu⟩ ht h,
-    ValuationSubring.coe_unitGroupToResidueFieldUnits_apply] at key
+    ValuationSubring.coe_unitGroupToResidueFieldUnits_apply, ← IsLocalRing.residue_def,
+    Units.coe_map, MonoidHom.coe_ofClass] at key
   refine (𝔭.quotientEquivResidueField F).injective (key.trans ?_)
   rw [quotientEquivResidueField_mk]
-  exact congrArg (IsLocalRing.residue _) (Subtype.ext hf)
+  exact congrArg (IsLocalRing.residue _)
+    (Subtype.ext ((ValuationSubring.coe_unitGroupMulEquiv_apply _ _).trans hf))
 
 /-- The tame symbol at `𝔭` is onto `(R ⧸ 𝔭)ˣ`. -/
 theorem algebraicK2TameHom_surjective :
@@ -169,10 +173,10 @@ theorem map_algebraMap_mem_unramifiedOutside_of_mem {S : Set (HeightOneSpectrum 
     (hx : x ∈ unramifiedOutside (fun 𝔭 : HeightOneSpectrum A ↦ 𝔭.valuation F) S) :
     map (algebraMap F E) x ∈ unramifiedOutside (fun 𝔓 : HeightOneSpectrum B ↦ 𝔓.valuation E)
       {𝔓 | ∃ 𝔭 ∈ S, 𝔓.asIdeal.LiesOver 𝔭.asIdeal} := by
-  refine mem_unramifiedOutside_iff.2 fun 𝔓 h𝔓 ↦ ?_
+  refine map_mem_unramifiedOutside (fun 𝔓 h𝔓 ↦ ?_) hx
   by_cases h : 𝔓.asIdeal.under A = ⊥
   · -- `𝔓` lies over the zero ideal, so its valuation is trivial on `F`.
-    refine (𝔓.valuation E).algebraicK2TameSymbolHom_map_of_forall_le_one _ (fun r ↦ ?_) x
+    refine .inl fun r ↦ ?_
     obtain ⟨a, b, hb, rfl⟩ := IsFractionRing.div_surjective (A := A) r
     have hb' : algebraMap A B b ∉ 𝔓.asIdeal := fun hmem ↦
       nonZeroDivisors.ne_zero hb ((Submodule.eq_bot_iff _).1 h b hmem)
@@ -182,10 +186,8 @@ theorem map_algebraMap_mem_unramifiedOutside_of_mem {S : Set (HeightOneSpectrum 
     exact 𝔓.valuation_le_one _
   · let 𝔭 : HeightOneSpectrum A := ⟨𝔓.asIdeal.under A, inferInstance, h⟩
     have : 𝔓.asIdeal.LiesOver 𝔭.asIdeal := Ideal.over_under 𝔓.asIdeal
-    exact (𝔭.valuation F).algebraicK2TameSymbolHom_map_eq_one (𝔓.valuation E)
-      (𝔭.valuation_surjective F)
-      (fun r ↦ (𝔭.valuation_algebraMap_le_one_iff_of_liesOver 𝔓 r).2)
-      (mem_unramifiedOutside_iff.1 hx 𝔭 fun h𝔭 ↦ h𝔓 ⟨𝔭, h𝔭, this⟩)
+    exact .inr ⟨𝔭, fun h𝔭 ↦ h𝔓 ⟨𝔭, h𝔭, this⟩, 𝔭.valuation_surjective F,
+      fun r ↦ (𝔭.valuation_algebraMap_le_one_iff_of_liesOver 𝔓 r).2⟩
 
 /-- **Restriction preserves unramified classes.** Let `A → B` be a homomorphism of Dedekind domains
 that extends to the fraction fields `F → E`. A class of `K₂(F)` that is unramified at every prime of
@@ -213,8 +215,7 @@ def totalTameHom :
   (DirectSum.map fun 𝔭 : HeightOneSpectrum R ↦
     (Units.mapEquiv (𝔭.quotientEquivResidueField F).symm.toMulEquiv).toMonoidHom.toAdditive).comp
     (totalTameSymbolHom (fun 𝔭 : HeightOneSpectrum R ↦ 𝔭.valuation F)
-      fun f ↦ (HeightOneSpectrum.finite_setOfPred_valuation_ne_one f.ne_zero).subset
-        fun _ h𝔭 h ↦ h𝔭 (by simp [Valuation.ord_def, h]))
+      fun f ↦ HeightOneSpectrum.finite_setOf_ord_valuation_ne_zero (f : F))
 
 /-- The coordinate at `𝔭` of the total tame symbol is the tame symbol at `𝔭`. -/
 @[simp]
@@ -242,6 +243,13 @@ theorem ker_totalTameHom :
 theorem totalTameHom_map_algebraMap (x : AlgebraicK2 R) :
     totalTameHom R (.ofMul (map (algebraMap R F) x)) = 0 :=
   (totalTameHom_eq_zero_iff R).2 (map_algebraMap_mem_unramifiedSubgroup x)
+
+/-- Every class of `K₂(F)` is unramified outside a finite set of primes of `R`. -/
+theorem exists_finite_mem_unramifiedOutside_valuation (x : AlgebraicK2 F) :
+    ∃ S : Set (HeightOneSpectrum R), S.Finite ∧
+      x ∈ unramifiedOutside (fun 𝔭 : HeightOneSpectrum R ↦ 𝔭.valuation F) S :=
+  exists_finite_mem_unramifiedOutside _
+    (fun f ↦ HeightOneSpectrum.finite_setOf_ord_valuation_ne_zero (f : F)) x
 
 end Total
 
