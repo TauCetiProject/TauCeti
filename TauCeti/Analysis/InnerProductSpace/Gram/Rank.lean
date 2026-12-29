@@ -28,7 +28,8 @@ space the Gram matrix still factors through `Fintype.linearCombination 𝕜 v`, 
 most the dimension of the span of the family (`Matrix.rank_gram_le`).
 
 For equiangular lines, where the Gram matrix is `I + α S` for a Seidel matrix `S`, the kernel
-dimension is the multiplicity of the Seidel eigenvalue `-1/α`.
+dimension is the dimension of the eigenspace of `-1/α` in `S` (so `-1/α` is an eigenvalue when
+`r < n`).
 
 When the Gram matrix is essentially idempotent (`G * G = c • G`), taking traces and using
 `rank G = r` yields `c * r = ∑ i, ‖v i‖ ^ 2`

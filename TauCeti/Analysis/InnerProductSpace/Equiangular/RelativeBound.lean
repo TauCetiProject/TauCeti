@@ -24,12 +24,13 @@ eigenvalues, attains equality:
 
 Conversely, let `x` be a real equiangular family with angle `α ≠ 0` attaining the bound,
 `n (1 - d α²) = d (1 - α²)`, and let `S` be the Seidel matrix of its sign graph. The family is a
-tight frame (`TauCeti.frameOperator_eq_smul_id_of_card_mul_eq`), so its Gram matrix `I + α S` is
-`n / d` times a projection of rank `d`, so the family spans the space and its Seidel spectrum
-follows immediately from the general essentially-idempotent results in
+tight frame (`TauCeti.frameOperator_eq_smul_id_of_card_mul_eq`), so when `n > 0` its Gram matrix
+`I + α S` is `n / d` times a projection of rank `d`, the family spans the space, and its Seidel
+spectrum follows immediately from the general essentially-idempotent results in
 `TauCeti.Analysis.InnerProductSpace.Equiangular.SeidelSpectrum`. Hence `(S - ρ I) (S - (-α⁻¹) I) = 0`
-for `ρ = (n - d) / (α d)`, the eigenvalue `-1/α` has multiplicity `n - d`, and, when `d α² < 1`, the
-eigenvalue `ρ` has multiplicity `d`. If moreover `d + 1 < n` and `n ≠ 2 d`, then `ρ` and `-1/α`
+for `ρ = (n - d) / (α d)`, the eigenspace of `-1/α` has dimension `n - d` (so `-1/α` is an
+eigenvalue when `d < n`), and, when `d α² < 1`, the eigenspace of `ρ` has dimension `d` (so `ρ`
+is an eigenvalue when `d > 0`). If moreover `d + 1 < n` and `n ≠ 2 d`, then `ρ` and `-1/α`
 are odd integers (`TauCeti.IsEquiangular.exists_odd_intCast_eq_div_of_gram_mul_gram`,
 `TauCeti.IsEquiangular.exists_odd_intCast_eq_neg_inv_of_gram_mul_gram`). Both hypotheses
 are needed: the icosahedron has `n = 2 d` and `ρ = √5`, and three lines at `60°` in the plane have
@@ -42,7 +43,8 @@ are needed: the icosahedron has `n = 2 d` and `ρ = √5`, and three lines at `6
   at equality, `(S - ρ I) (S + α⁻¹ I) = 0`.
 * `TauCeti.IsEquiangular.finrank_eigenspace_seidelMatrix_div_of_card_mul_eq` and
   `TauCeti.IsEquiangular.finrank_eigenspace_seidelMatrix_neg_inv_of_card_mul_eq`: at equality,
-  `ρ` has multiplicity `d` and `-1/α` has multiplicity `n - d`.
+  the eigenspace of `ρ` has dimension `d` (when `d α² < 1`) and the eigenspace of `-1/α` has
+  dimension `n - d`.
 * `TauCeti.IsEquiangular.exists_odd_intCast_eq_of_card_mul_eq`: at equality with `d + 1 < n` and
   `n ≠ 2 d`, both eigenvalues are odd integers.
 
@@ -115,8 +117,8 @@ theorem IsEquiangular.seidelMatrix_sub_smul_one_mul_eq_zero_of_card_mul_eq
 
 /-- **Equality in the relative bound: the multiplicity of `-1/α`.** Let `x` be an equiangular
 family of `n` unit vectors of a real inner product space of dimension `d` with nonzero angle `α`,
-attaining the relative bound: `n (1 - d α²) = d (1 - α²)`. Then `-1/α` is an eigenvalue of
-multiplicity `n - d` of the Seidel matrix of its sign graph. -/
+attaining the relative bound: `n (1 - d α²) = d (1 - α²)`. Then the eigenspace of `-1/α` in the
+Seidel matrix of its sign graph has dimension `n - d` (so `-1/α` is an eigenvalue when `d < n`). -/
 theorem IsEquiangular.finrank_eigenspace_seidelMatrix_neg_inv_of_card_mul_eq
     (hx : IsEquiangular ℝ x α) (hα : α ≠ 0)
     (hn : (Fintype.card ι : ℝ) * (1 - finrank ℝ E * α ^ 2) = finrank ℝ E * (1 - α ^ 2)) :
@@ -138,9 +140,9 @@ theorem IsEquiangular.finrank_eigenspace_seidelMatrix_neg_inv_of_card_mul_eq
 
 /-- **Equality in the relative bound: the multiplicity of `ρ`.** Let `x` be an equiangular family
 of `n` unit vectors of a real inner product space of dimension `d` with nonzero angle `α` and
-`d α² < 1`, attaining the relative bound: `n (1 - d α²) = d (1 - α²)`. Then
-`ρ = (n - d) / (α d)` is an eigenvalue of multiplicity `d` of the Seidel matrix of its sign
-graph. -/
+`d α² < 1`, attaining the relative bound: `n (1 - d α²) = d (1 - α²)`. Then the eigenspace of
+`ρ = (n - d) / (α d)` in the Seidel matrix of its sign graph has dimension `d` (so `ρ` is an
+eigenvalue when `d > 0`). -/
 theorem IsEquiangular.finrank_eigenspace_seidelMatrix_div_of_card_mul_eq
     (hx : IsEquiangular ℝ x α) (hα : α ≠ 0) (hd : (finrank ℝ E : ℝ) * α ^ 2 < 1)
     (hn : (Fintype.card ι : ℝ) * (1 - finrank ℝ E * α ^ 2) = finrank ℝ E * (1 - α ^ 2)) :

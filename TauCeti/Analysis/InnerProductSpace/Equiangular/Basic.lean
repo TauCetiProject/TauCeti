@@ -59,8 +59,8 @@ switching, and its spectrum is determined (`SimpleGraph.charpoly_seidelMatrix_sw
   of the Gram matrix.
 * `TauCeti.IsEquiangular.posSemidef_seidelMatrix_add_inv_smul_one`: `S + α⁻¹ I` is positive
   semidefinite when `α > 0`.
-* `TauCeti.IsEquiangular.finrank_eigenspace_seidelMatrix`: the eigenvalue `-1/α` of `S` has
-  multiplicity `n - r`.
+* `TauCeti.IsEquiangular.finrank_eigenspace_seidelMatrix`: the eigenspace of `-1/α` in `S` has
+  dimension `n - r` (so `-1/α` is an eigenvalue when `r < n`).
 * `TauCeti.signGraph_piecewise_neg`: changing signs switches the sign graph.
 * `TauCeti.IsEquiangular.linearIndependent_norm_inner_sq`: for `α < 1`, the rows of the real
   matrix `(‖⟪x i, x j⟫‖ ^ 2)` are linearly independent, for any index type.
@@ -312,8 +312,8 @@ variable [Fintype ι] [NormedAddCommGroup E] [InnerProductSpace ℝ E] {x : ι �
   [DecidableRel (signGraph x).Adj]
 
 /-- For an equiangular family of `n` vectors of a real inner product space with nonzero angle
-`α`, spanning a subspace of dimension `r`, the eigenvalue `-1/α` of the Seidel matrix of the sign
-graph has multiplicity `n - r`. -/
+`α`, spanning a subspace of dimension `r`, the eigenspace of `-1/α` in the Seidel matrix of the
+sign graph has dimension `n - r` (so `-1/α` is an eigenvalue when `r < n`). -/
 theorem IsEquiangular.finrank_eigenspace_seidelMatrix (hx : IsEquiangular ℝ x α) (hα : α ≠ 0) :
     finrank ℝ (Module.End.eigenspace ((signGraph x).seidelMatrix ℝ).mulVecLin (-α⁻¹)) =
       Fintype.card ι - finrank ℝ (Submodule.span ℝ (Set.range x)) := by
