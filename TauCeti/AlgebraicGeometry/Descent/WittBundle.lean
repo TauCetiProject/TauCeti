@@ -9,7 +9,6 @@ public import TauCeti.AlgebraicGeometry.Descent.TruncatedWittBundle
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Module.Prestack
 public import TauCeti.AlgebraicGeometry.Sites.Perfect.V
 public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.LocallyDiscrete
-public import TauCeti.CategoryTheory.Sites.Descent.StrongTrans
 
 /-!
 # v-descent of morphisms of Witt vector bundles
@@ -34,6 +33,7 @@ not treated here; for the coarser fpqc topology and truncated Witt vectors it is
   test category.
 * `TauCeti.truncatedWittBundle p n`, `TauCeti.wittBundle p`: the pseudofunctors of truncated Witt
   vector bundles of length `n` and of Witt vector bundles on perfect affine schemes.
+* `TauCeti.wittBundleTruncate p n`: reduction to length `n` as a strong transformation.
 * `TauCeti.isPrestack_truncatedWittBundle`, `TauCeti.isPrestack_wittBundle`: they are prestacks for
   the v-topology.
 * `TauCeti.isPrestack_comp_perfectTruncatedWittVector`,
@@ -179,10 +179,8 @@ end Descent
 
 open scoped Pseudofunctor.StrongTrans
 
--- Expose the component formula for the definitional equality in wittBundleTruncate_app.
 /-- Reduction of Witt vector bundles to length `n` on perfect affine schemes. Its naturality
 isomorphisms compare reduction before and after extension of scalars. -/
-@[expose]
 noncomputable def wittBundleTruncate : wittBundle.{u} p ⟶ truncatedWittBundle p n :=
   let α : perfectWittVector.{u} p ⟶ perfectTruncatedWittVector p n :=
     Functor.whiskerLeft (isPerfectFpAlgebra p).ι
@@ -190,6 +188,17 @@ noncomputable def wittBundleTruncate : wittBundle.{u} p ⟶ truncatedWittBundle 
         CommAlgCat.intEquivalence.inverse)
   (CommAlgCat.finiteProjective (ULift.{u} ℤ)).fullsubcategory.mapNatTrans
     (NatTrans.op (NatTrans.op α))
+
+/-- Rewrite reduction in terms of the transformation induced by Witt truncation. -/
+theorem wittBundleTruncate_def :
+    wittBundleTruncate.{u} p n =
+      let α : perfectWittVector.{u} p ⟶ perfectTruncatedWittVector p n :=
+        Functor.whiskerLeft (isPerfectFpAlgebra p).ι
+          (Functor.whiskerRight (CommRingCat.wittVectorTruncate p n)
+            CommAlgCat.intEquivalence.inverse)
+      (CommAlgCat.finiteProjective (ULift.{u} ℤ)).fullsubcategory.mapNatTrans
+        (NatTrans.op (NatTrans.op α)) :=
+  (rfl)
 
 /-- On each fibre reduction is extension of scalars along Witt truncation. -/
 @[simp]
@@ -200,16 +209,5 @@ theorem wittBundleTruncate_app
         (CommAlgCat.intEquivalence.inverse.map
           ((CommRingCat.wittVectorTruncate p n).app X.as.unop.unop.obj)).op.op.toLoc :=
   (rfl)
-
-/-- Forming descent data for a family of perfect affine schemes and reducing Witt vector
-bundles to length `n` commute up to natural isomorphism. The family need not be a cover. -/
-noncomputable def wittBundleTruncateDescentIso {ι : Type*}
-    {A : (isPerfectFpAlgebra.{u} p).FullSubcategory}
-    {B : ι → (isPerfectFpAlgebra.{u} p).FullSubcategory} (f : ∀ i, A ⟶ B i) :
-    (wittBundle p).toDescentData (fun i ↦ (f i).op) ⋙
-      (wittBundleTruncate p n).mapDescentData (fun i ↦ (f i).op) ≅
-    ((wittBundleTruncate p n).app (.mk (op (op A)))).toFunctor ⋙
-      (truncatedWittBundle p n).toDescentData (fun i ↦ (f i).op) :=
-  (wittBundleTruncate p n).toDescentDataCompMapDescentDataIso _
 
 end TauCeti
