@@ -142,7 +142,7 @@ private theorem exists_forall_norm_comp_le_of_norm_apply_add_le {R R' ρ : ℝ} 
       rw [hb, mpullbackWithin_eq_mpullback (isOpen_ball.uniqueMDiffOn q hq)
         ((hDp q hq).mdifferentiableAt (by simp))]
     exact h₁.congr h₂ (h₂ p hp)
-  · exact (((hL.contMDiff_frameCoord he hα).contMDiffOn (s := univ)).comp hD
+  · exact (((hL.contMDiff.frameCoord he hα).contMDiffOn (s := univ)).comp hD
       (mapsTo_univ _ _)).contDiffOn.of_le (by simp)
   · refine (extDeriv b p).opNorm_le_bound (le_max_right _ _) fun v ↦ ?_
     have hv := hL.extDeriv_mpullback_eq_lineCurvatureForm he hU he₁ θ hθ
