@@ -1,0 +1,182 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.RingTheory.Derivation.DualNumber
+public import Mathlib.Algebra.Group.Commutator
+public import Mathlib.RingTheory.Derivation.Lie
+import Mathlib.Tactic.LinearCombination
+
+/-!
+# First-order automorphisms with a parameter in the algebra
+
+Let `d` be an `R`-derivation of a commutative `R`-algebra `A` and let `s ∈ A` have square zero, with
+`s * d s = 0`. Then `a ↦ a + s * d a` is an automorphism of the `R`-algebra `A`, the first-order
+automorphism `1 + s d` (`Derivation.firstOrderAut`). For two parameters `s` and `t` that are
+killed by both `s d` and `t d'` the group commutator is `⁅1 + s d, 1 + t d'⁆ = 1 + s t ⁅d, d'⁆`
+(`Derivation.commutatorElement_firstOrderAut`).
+
+For `A = B[ε]`, `s = ε` and a derivation of `B` extended coefficientwise this is the infinitesimal
+automorphism `Derivation.toDualNumberAut`. The automorphism
+`TauCeti.derivationLieAlgebra.firstOrderAlgEquiv` is the variant for an algebra that need not be
+commutative and a parameter in the base ring. Here the parameter lies in the algebra, so that the
+base ring stays `R` when infinitesimal parameters are adjoined to `A`.
+
+## Main definitions
+
+* `Derivation.firstOrderAut s hs d hd`: the automorphism `1 + s d`.
+
+## Main results
+
+* `Derivation.firstOrderAut_add`: `1 + s (d + d') = (1 + s d) (1 + s d')`.
+* `Derivation.firstOrderAut_eps_mapCoeffsToDualNumber`: the comparison with the infinitesimal
+  automorphisms of the dual numbers.
+* `Derivation.commutatorElement_firstOrderAut`: the commutator of two first-order automorphisms.
+
+## References
+
+* R. Hartshorne, *Deformation Theory*, Chapter 1, for infinitesimal automorphisms as derivations.
+-/
+
+public section
+
+open DualNumber
+open scoped commutatorElement
+
+namespace Derivation
+
+variable {R A : Type*} [CommRing R] [CommRing A] [Algebra R A]
+
+/-- **The first-order automorphism** `1 + s d`, `a ↦ a + s * d a`, of a derivation `d`, for `s` of
+square zero with `s * d s = 0`. Its inverse is `1 - s d`. -/
+def firstOrderAut (s : A) (hs : s * s = 0) (d : Derivation R A A) (hd : s * d s = 0) :
+    A ≃ₐ[R] A where
+  toFun a := a + s * d a
+  invFun a := a - s * d a
+  left_inv a := by
+    simp only [map_add, leibniz, smul_eq_mul]
+    linear_combination (-d (d a)) * hs - d a * hd
+  right_inv a := by
+    simp only [map_sub, leibniz, smul_eq_mul]
+    linear_combination (-d (d a)) * hs - d a * hd
+  map_mul' a b := by
+    simp only [leibniz, smul_eq_mul]
+    linear_combination (-(d a * d b)) * hs
+  map_add' a b := by simp only [map_add]; ring
+  map_smul' r a := by simp
+
+variable (s : A) (hs : s * s = 0)
+
+@[simp]
+theorem firstOrderAut_apply (d : Derivation R A A) (hd : s * d s = 0) (a : A) :
+    firstOrderAut s hs d hd a = a + s * d a :=
+  (rfl)
+
+@[simp]
+theorem firstOrderAut_symm_apply (d : Derivation R A A) (hd : s * d s = 0) (a : A) :
+    (firstOrderAut s hs d hd).symm a = a - s * d a :=
+  (rfl)
+
+/-- The first-order automorphism of the zero derivation is the identity. -/
+@[simp]
+theorem firstOrderAut_zero :
+    firstOrderAut s hs (0 : Derivation R A A) (by simp) = 1 := by
+  ext a
+  simp
+
+/-- Sums of derivations go to composites: `1 + s (d + d') = (1 + s d) (1 + s d')`. -/
+theorem firstOrderAut_add (d d' : Derivation R A A) (hd : s * d s = 0) (hd' : s * d' s = 0) :
+    firstOrderAut s hs (d + d') (by rw [add_apply, mul_add, hd, hd', add_zero]) =
+      firstOrderAut s hs d hd * firstOrderAut s hs d' hd' := by
+  ext a
+  simp only [firstOrderAut_apply, AlgEquiv.mul_apply, add_apply, map_add, leibniz, smul_eq_mul]
+  linear_combination (-d (d' a)) * hs - d' a * hd
+
+/-- The first-order automorphism of `-d` is the inverse of that of `d`. -/
+theorem firstOrderAut_neg (d : Derivation R A A) (hd : s * d s = 0) :
+    firstOrderAut s hs (-d) (by rw [neg_apply, mul_neg, hd, neg_zero]) =
+      (firstOrderAut s hs d hd)⁻¹ := by
+  ext a
+  simp [AlgEquiv.aut_inv, sub_eq_add_neg]
+
+/-- **First-order automorphisms and algebra maps.** An algebra map `f` with `f s = t` intertwines
+`1 + s d` and `1 + t d'` if it intertwines `d` and `d'`. -/
+theorem map_firstOrderAut {B : Type*} [CommRing B] [Algebra R B] (f : A →ₐ[R] B)
+    (d : Derivation R A A) (hd : s * d s = 0) (t : B) (ht : t * t = 0) (d' : Derivation R B B)
+    (hd' : t * d' t = 0) (hst : f s = t) (h : ∀ a, f (d a) = d' (f a)) (a : A) :
+    f (firstOrderAut s hs d hd a) = firstOrderAut t ht d' hd' (f a) := by
+  simp [hst, h]
+
+/-- For the parameter `ε` of the dual numbers and a derivation of `A` extended coefficientwise, the
+first-order automorphism is the infinitesimal automorphism `a + b ε ↦ a + (b + d a) ε`. -/
+theorem firstOrderAut_eps_mapCoeffsToDualNumber (d : Derivation R A A) :
+    firstOrderAut (ε : A[ε]) eps_mul_eps d.mapCoeffsToDualNumber (by simp) =
+      d.toDualNumberAut := by
+  ext z <;> simp
+
+/-- A first-order automorphism `1 + s d` commutes with a derivation `D` that kills `s` exactly when
+`s` kills the values of `⁅d, D⁆`. -/
+theorem firstOrderAut_comm_iff {D : Derivation R A A} (hD : D s = 0) (d : Derivation R A A)
+    (hd : s * d s = 0) :
+    (∀ a, firstOrderAut s hs d hd (D a) = D (firstOrderAut s hs d hd a)) ↔
+      ∀ a, s * ⁅d, D⁆ a = 0 := by
+  refine forall_congr' fun a ↦ ?_
+  simp only [firstOrderAut_apply, map_add, leibniz, hD, smul_eq_mul, mul_zero, add_zero,
+    add_right_inj, commutator_apply, mul_sub, sub_eq_zero]
+
+section Commutator
+
+variable {s} {t : A} (ht : t * t = 0) {d d' : Derivation R A A}
+  (hds : s * d s = 0) (hdt : s * d t = 0) (hds' : t * d' s = 0) (hdt' : t * d' t = 0)
+include hds hdt hds' hdt'
+
+omit hdt' in
+/-- If `s d` and `t d'` kill `s` and `s d` kills `t`, then `s t ⁅d, d'⁆` kills `s`. -/
+theorem mul_mul_commutator_apply_left_eq_zero : s * t * ⁅d, d'⁆ s = 0 := by
+  have h := congrArg d hds'
+  have h' := congrArg d' hds
+  simp only [leibniz, smul_eq_mul, map_zero] at h h'
+  rw [commutator_apply]
+  linear_combination s * h - t * h' - d' s * hdt + d s * hds'
+
+omit hds in
+/-- If `s d` and `t d'` kill `t` and `t d'` kills `s`, then `s t ⁅d, d'⁆` kills `t`. -/
+theorem mul_mul_commutator_apply_right_eq_zero : s * t * ⁅d, d'⁆ t = 0 := by
+  have h := congrArg d hdt'
+  have h' := congrArg d' hdt
+  simp only [leibniz, smul_eq_mul, map_zero] at h h'
+  rw [commutator_apply]
+  linear_combination s * h - t * h' - d' t * hdt + d t * hds'
+
+/-- If `s d` and `t d'` kill `s` and `t`, then so does `s t ⁅d, d'⁆`; in particular it kills
+`s t`. -/
+theorem mul_mul_commutator_apply_mul_eq_zero : s * t * ⁅d, d'⁆ (s * t) = 0 := by
+  rw [leibniz, smul_eq_mul, smul_eq_mul]
+  linear_combination s * mul_mul_commutator_apply_right_eq_zero hdt hds' hdt' +
+    t * mul_mul_commutator_apply_left_eq_zero hds hdt hds'
+
+/-- **The commutator of two first-order automorphisms**: if the derivations `s d` and `t d'` kill
+the square-zero parameters `s` and `t`, then `⁅1 + s d, 1 + t d'⁆ = 1 + s t ⁅d, d'⁆`. -/
+theorem commutatorElement_firstOrderAut :
+    ⁅firstOrderAut s hs d hds, firstOrderAut t ht d' hdt'⁆ =
+      firstOrderAut (s * t) (by rw [mul_mul_mul_comm, hs, zero_mul]) ⁅d, d'⁆
+        (mul_mul_commutator_apply_mul_eq_zero hds hdt hds' hdt') := by
+  have hs' := mul_mul_commutator_apply_left_eq_zero hds hdt hds'
+  have ht' := mul_mul_commutator_apply_right_eq_zero hdt hds' hdt'
+  rw [commutatorElement_def, mul_inv_eq_iff_eq_mul, mul_inv_eq_iff_eq_mul]
+  ext a
+  have h : a + s * d a + t * d' (a + s * d a) = a + s * d a + t * d' a + s * t * d' (d a) := by
+    simp only [map_add, leibniz, smul_eq_mul]
+    linear_combination d a * hds'
+  simp only [firstOrderAut_apply, AlgEquiv.mul_apply, h]
+  simp only [map_add, leibniz, smul_eq_mul]
+  linear_combination d' a * hdt - (d a + t * d' (d a)) * hs' -
+    (d' a + s * d' (d a)) * ht' - (t * ⁅d, d'⁆ (d a) + t * t * ⁅d, d'⁆ (d' (d a))) * hs -
+    s * ⁅d, d'⁆ (d' a) * ht - s * t * commutator_apply (D1 := d) (D2 := d') (a := a)
+
+end Commutator
+
+end Derivation
