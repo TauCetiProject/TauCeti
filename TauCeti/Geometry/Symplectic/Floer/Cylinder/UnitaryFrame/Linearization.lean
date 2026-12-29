@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.Cylinder.Transversality
+public import TauCeti.Topology.VectorBundle.Tendsto
 import TauCeti.Algebra.Ring.Periodic
 import TauCeti.Geometry.Symplectic.Floer.Cylinder.UnitaryFrame
 
@@ -139,8 +140,8 @@ theorem exists_isUnitaryCylinderFrame_isUnitaryOrbitEnd :
   obtain ⟨χ, Θ₀, Θ₁, Ψ₀, Ψ₁, hχs, hχ, ⟨hΘ₀, hχ₀⟩, hΘ₁, hχ₁⟩ :=
     hσ.exists_isUnitaryCylinderFrame_isUnitaryOrbitFrame (F := F) hn hF
       (periodic_of_eventually_eq hKtp hKt₀) (periodic_of_eventually_eq hKtp hKt₁) hH₀ hH₁ hJω hJp hJ
-      hJ₀ hJ₁ hJJ₀ hJJ₁ hu hup (fun t ht ↦ tendsto_of_tendsto_tangentBundle (hus₀ t ht))
-      fun t ht ↦ tendsto_of_tendsto_tangentBundle (hus₁ t ht)
+      hJ₀ hJ₁ hJJ₀ hJJ₁ hu hup (fun t ht ↦ Bundle.tendsto_base_of_tendsto_mk (hus₀ t ht))
+      fun t ht ↦ Bundle.tendsto_base_of_tendsto_mk (hus₁ t ht)
   have hud := hu.mdifferentiable (zero_lt_one.trans_le h14).ne'
   exact ⟨χ, Θ₀, Θ₁, Ψ₀, Ψ₁, hχs, hχ,
     .of_floer hJJ₀ (fun t _ ↦ (hJ₀ _).of_le h14) hKs₀ hKt₀ (hX hH₀) hud hfl₀ hus₀ hΘ₀ hχ₀,
@@ -295,9 +296,9 @@ theorem exists_isUnitaryCylinderFrame_isFredholm_and_index_eq
             2 * PeriodGroup.chern _ _ (κ₀ -ᵥ OrbitCapClass.transportAlong
               (cylinderLoopHomotopy hu.continuous (fun s ↦ by simpa using (hup (s, 0)).symm)
                 (tendsto_cylinderLoops_of_tendsto hu.continuous
-                  fun t ht ↦ tendsto_of_tendsto_tangentBundle (hus₀ t ht))
+                  fun t ht ↦ Bundle.tendsto_base_of_tendsto_mk (hus₀ t ht))
                 (tendsto_cylinderLoops_of_tendsto hu.continuous
-                  fun t ht ↦ tendsto_of_tendsto_tangentBundle (hus₁ t ht))) κ₁) := by
+                  fun t ht ↦ Bundle.tendsto_base_of_tendsto_mk (hus₁ t ht))) κ₁) := by
   have h14 : (1 : WithTop ℕ∞) ≤ n :=
     (by norm_num : (1 : WithTop ℕ∞) ≤ 4).trans (WithTop.coe_le_coe.2 hn)
   have h6 : (n : WithTop ℕ∞) + 2 ≤ ((⊤ : ℕ∞) : WithTop ℕ∞) :=

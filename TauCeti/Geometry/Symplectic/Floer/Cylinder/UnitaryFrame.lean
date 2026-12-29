@@ -7,8 +7,10 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Cylinder.End
 import TauCeti.Geometry.Manifold.Instances.AddCircle
+import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Frame
 import TauCeti.Geometry.Symplectic.Floer.EndLinearization.OrbitFrame.Existence
 import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.UnitaryFrame.Cylinder
+import TauCeti.Topology.Instances.AddCircle.Coe
 import TauCeti.Topology.Instances.Real.Periodic
 
 /-!
@@ -110,7 +112,8 @@ private theorem exists_unitary_frame_eq_orbitFrame [FiniteDimensional ℝ F]
     obtain ⟨s, θ⟩ := y
     obtain ⟨t, rfl⟩ := QuotientAddGroup.mk_surjective θ
     exact ⟨t, rfl, hfW s hy.le t⟩
-  obtain ⟨ψ, hψ, hψΘ⟩ := exists_contMDiffOn_frame_eq_of_isInvertible hF hΘ
+  obtain ⟨ψ, hψ, hψΘ⟩ := exists_contMDiffOn_frame_eq_of_isInvertible
+    (fun _ ↦ (ContinuousLinearEquiv.ofFinrankEq hF : F ≃L[ℝ] E)) hΘ
     (S := {y : ℝ × AddCircle (1 : ℝ) | T < ε * y.1}) contMDiff_snd.contMDiffOn hf.contMDiffOn
     (fun y hy ↦ (hyW y hy).choose_spec.2.2) fun y hy ↦ by
       obtain ⟨t, ht, -, hW⟩ := hyW y hy
@@ -201,14 +204,6 @@ end End
 
 /-! ### Frames along the whole cylinder -/
 
-/-- A map of the plane which is one-periodic in the second coordinate is read off from a map of
-the cylinder `ℝ × S¹`. -/
-private theorem exists_eq_comp_coe {α : Type*} {u : ℝ × ℝ → α} (hu : ∀ z, u (z + (0, 1)) = u z) :
-    ∃ f : ℝ × AddCircle (1 : ℝ) → α, u = fun z ↦ f (z.1, z.2) :=
-  ⟨fun y ↦ Periodic.lift (f := fun t ↦ u (y.1, t)) (c := 1)
-    (fun t ↦ by simpa using hu (y.1, t)) y.2,
-      funext fun z ↦ (Periodic.lift_coe (f := fun t ↦ u (z.1, t)) _ z.2).symm⟩
-
 namespace SmoothTwoForm.IsSymplectic
 
 variable [T2Space M] [I.Boundaryless] {H₀ H₁ : ℝ → M → ℝ}
@@ -263,11 +258,12 @@ theorem exists_isUnitaryCylinderFrame_isUnitaryOrbitFrame (hσ : σ.IsSymplectic
           Θ₁ Ψ₁ ∧ ∀ᶠ s in atTop, ∀ t v, χ (s, t) v = Θ₁ t (u (s, t)) v := by
   have : Fact (finrank ℝ E = 2 * finrank ℂ F) := ⟨hF.symm.trans (finrank_real_of_complex F)⟩
   -- Read `u` and `J` on the cylinder.
-  obtain ⟨f, rfl⟩ := exists_eq_comp_coe hup
-  obtain ⟨J, rfl⟩ := exists_eq_comp_coe hJp
+  obtain ⟨f, rfl⟩ := AddCircle.exists_eq_comp_prodMap_id_coe fun s t ↦ by simpa using hup (s, t)
+  obtain ⟨J, rfl⟩ := AddCircle.exists_eq_comp_prodMap_id_coe fun s t ↦ by simpa using hJp (s, t)
   have hJω' (y : ℝ × AddCircle (1 : ℝ)) (q : M) :
       (hσ.isNondegenerate.symplecticFormAt q).Compatible (J y q) := by
-    obtain ⟨s, ⟨t⟩⟩ := y
+    obtain ⟨s, θ⟩ := y
+    obtain ⟨t, rfl⟩ := QuotientAddGroup.mk_surjective θ
     exact hJω (s, t) q
   have hcoe : ContMDiff (𝓘(ℝ, ℝ).prod 𝓘(ℝ, ℝ)) 𝓘(ℝ, ℝ × ℝ) n fun z : ℝ × ℝ ↦ (z.1, z.2) :=
     contMDiff_fst.prodMk_space contMDiff_snd

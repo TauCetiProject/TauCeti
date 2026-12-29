@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Cap.Orbit
 public import TauCeti.Geometry.Symplectic.Floer.Cylinder.Frame
 public import TauCeti.Geometry.Symplectic.Floer.EndLinearization.Frame
 public import TauCeti.Geometry.Symplectic.Floer.EndLinearization.OrbitFrame.Basic
+import TauCeti.Topology.VectorBundle.Tendsto
 
 /-!
 # Ends of cylinders converging to Hamiltonian orbits, in unitary frames
@@ -79,15 +80,6 @@ section Loops
 
 variable {l : Filter ℝ} {H : ℝ → M → ℝ}
   {x : contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H t)) 1}
-
-/-- Tangent vectors along a map which converge in the tangent bundle have converging base points.
-This is how the convergence of the velocities `∂_s u` of a map `u` of the cylinder gives that of `u`
-itself. -/
-theorem tendsto_of_tendsto_tangentBundle {α : Type*} {l : Filter α} {f : α → M}
-    {w : ∀ a, TangentSpace I (f a)} {y : M} {w' : TangentSpace I y}
-    (h : Tendsto (fun a ↦ (⟨f a, w a⟩ : TangentBundle I M)) l (𝓝 ⟨y, w'⟩)) :
-    Tendsto f l (𝓝 y) :=
-  ((FiberBundle.continuous_proj E (TangentSpace I : M → Type _)).tendsto _).comp h
 
 /-- If a map `u` of the cylinder converges along `l` to an orbit, at every angle within `[0, 1]`,
 then it converges to the loop of the orbit, jointly with the angle in the unit interval. -/
@@ -203,7 +195,7 @@ omit [T2Space M] [BoundarylessManifold I M] in
 theorem tendsto_map (h : IsUnitaryOrbitEnd σ J Ks Kt u χ l H J' x.val Θ Ψ) (t : 𝕀) :
     Tendsto (fun z : ℝ × 𝕀 ↦ u (z.1, z.2)) (l ×ˢ 𝓝 t) (𝓝 (orbitLoop x t)) :=
   tendsto_orbitLoop_of_tendsto
-    (fun t ht ↦ tendsto_of_tendsto_tangentBundle (h.tendsto_curveVelocity_fst t ht)) t
+    (fun t ht ↦ Bundle.tendsto_base_of_tendsto_mk (h.tendsto_curveVelocity_fst t ht)) t
 
 omit [T2Space M] [BoundarylessManifold I M] in
 /-- At an end converging to an orbit the loops of the map converge to the loop of the orbit. -/

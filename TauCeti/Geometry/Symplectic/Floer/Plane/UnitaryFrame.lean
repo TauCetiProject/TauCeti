@@ -13,10 +13,10 @@ public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Family
 public import TauCeti.Geometry.Symplectic.Manifold.ConleyZehnder
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition.Truncation
 import TauCeti.Geometry.Manifold.Flow.TimeDependent.Complete
+import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Frame
 import TauCeti.Geometry.Symplectic.Floer.EndLinearization.OrbitFrame.Existence
 import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.UnitaryFrame.Matching
-import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
-import TauCeti.Topology.Compactness.Compact
+import TauCeti.Topology.Instances.Real.Periodic
 
 /-!
 # Unitary frames along a PSS plane which are orbit frames on the end
@@ -212,30 +212,23 @@ variable [T2Space M] [I.Boundaryless] {H : ℝ → M → ℝ}
 omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] [T2Space M] [I.Boundaryless] in
 /-- **Uniform convergence along the end.** If the end loops of `u` converge to a one-periodic curve
 `y`, then far out on the end the points `(t, u(φ(ε s, t)))` lie in any given neighbourhood of the
-graph of `y` in `S¹ × M`, for all angles `t`. -/
+graph of `y` in `S¹ × M`, for all angles `t`
+(`TauCeti.eventually_forall_mem_of_periodic_of_tendsto_nhdsWithin_Icc`). -/
 private theorem exists_forall_mem_of_tendsto_endLoopMap (p : PSSPlane) {y : ℝ → M}
+    (hy : Periodic y 1)
     (hux : ∀ t : 𝕀, Tendsto (p.endLoopMap u) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (y t)))
     {W : Set (AddCircle (1 : ℝ) × M)} (hW : IsOpen W)
     (hyW : ∀ t : ℝ, ((t : AddCircle (1 : ℝ)), y t) ∈ W) (T₀ : ℝ) :
     ∃ T, T₀ ≤ T ∧ ∀ ζ : ℝ × ℝ, T ≤ p.endSign * ζ.1 →
       ((ζ.2 : AddCircle (1 : ℝ)), u (realChart p.cylindricalEndLift ζ)) ∈ W := by
-  have hev : ∀ᶠ s : ℝ in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
-      ((t : AddCircle (1 : ℝ)), p.endLoopMap u (s, t)) ∈ W :=
-    isCompact_Icc.eventually_forall_mem_of_tendsto_prod_nhds
-      (g := fun t : ℝ ↦ ((t : AddCircle (1 : ℝ)), y t)) hW
-      (fun t ht ↦ (((AddCircle.contMDiff_coe 1 0).continuous.tendsto t).comp
-        tendsto_snd).prodMk_nhds (hux ⟨t, ht⟩)) fun t _ ↦ hyW t
-  obtain ⟨T, hT⟩ := eventually_atTop.1 hev
+  obtain ⟨T, hT⟩ := eventually_atTop.1 <|
+    eventually_forall_mem_of_periodic_of_tendsto_nhdsWithin_Icc one_pos (p.periodic_endLoopMap u)
+      hy (fun t ht ↦ (hux ⟨t, ht⟩).mono_left (prod_mono_right _ nhdsWithin_le_nhds)) hW hyW
   refine ⟨max T₀ T, le_max_left _ _, fun ζ hζ ↦ ?_⟩
-  -- Both coordinates have period one in the angle, so the angle can be taken in `[0, 1)`.
-  have hper : Periodic (fun t : ℝ ↦ ((t : AddCircle (1 : ℝ)), p.endLoopMap u (p.endSign * ζ.1, t)))
-      1 := fun t ↦ Prod.ext (AddCircle.coe_add_period 1 t) (p.periodic_endLoopMap u _ t)
-  obtain ⟨t, ht, hζt⟩ := hper.exists_mem_Ico₀ one_pos ζ.2
-  have h := hT _ ((le_max_right _ _).trans hζ) t (Ico_subset_Icc_self ht)
   have hζu : p.endLoopMap u (p.endSign * ζ.1, ζ.2) = u (realChart p.cylindricalEndLift ζ) := by
     rw [endLoopMap_apply, ← mul_assoc, endSign_mul_endSign, one_mul, ← realChart_mk]
   rw [← hζu]
-  exact hζt ▸ h
+  exact hT _ ((le_max_right _ _).trans hζ) ζ.2
 
 omit [T2Space M] [I.Boundaryless] in
 /-- **The frame on the end read from a frame near the orbit.** Let `Θ` be a family of maps
@@ -284,7 +277,8 @@ private theorem exists_unitary_frame_of_orbitFrame (p : PSSPlane)
         ((AddCircle.contMDiff_coe 1 n).comp contMDiff_fst)
         (norm_pos_iff.1 ((Real.exp_pos _).trans (mem_endPart.1 hz))) 0)
       (Complex.equivRealProdCLM.symm.contDiff.contMDiff.contMDiffAt.prodMk contMDiffAt_const)
-  obtain ⟨ψ, hψs, hψa⟩ := exists_contMDiffOn_frame_eq_of_isInvertible hF hΘ (S := endPart T)
+  obtain ⟨ψ, hψs, hψa⟩ := exists_contMDiffOn_frame_eq_of_isInvertible
+    (fun _ ↦ (ContinuousLinearEquiv.ofFinrankEq hF : F ≃L[ℝ] E)) hΘ (S := endPart T)
     (fun z hz ↦ (hacm hz).contMDiffWithinAt) hu.contMDiffOn (fun z hz ↦ haW hz) fun z hz ↦ by
       obtain ⟨ζ, hζ, -, rfl⟩ := p.exists_realChart_cylindricalEndLift_eq (mem_endPart.1 hz)
       rw [ha ζ]
@@ -355,7 +349,7 @@ theorem exists_contMDiff_unitary_frame_isUnitaryOrbitFrame [CompactSpace M] (p :
     (mem_timeDependentFlowDomain.2 <| IsCompleteVectorField.mem_flowDomain
       (isCompleteVectorField_timeDependentSuspensionField_of_compactSpace hX) _ _)
     ((hflow 1).trans (by simpa using hper 0))
-  obtain ⟨T, hT₀, hTW⟩ := p.exists_forall_mem_of_tendsto_endLoopMap hux hW
+  obtain ⟨T, hT₀, hTW⟩ := p.exists_forall_mem_of_tendsto_endLoopMap hper hux hW
     (fun t ↦ hflow t ▸ hxW t) T₀
   obtain ⟨ψ, hψ, hψJ, hψσ, hψΘ⟩ := p.exists_unitary_frame_of_orbitFrame hF
     (J := fun z ↦ J z (u z)) (fun ζ hζ ↦ hJe ζ (hT₀.trans hζ) _) hu hTW hΘs hΘW

@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.EndLinearization.OrbitFrame.Existence
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Pullback
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.UnitaryFrame
+import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Frame
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 import TauCeti.Topology.Instances.Real.Periodic
 
@@ -256,7 +257,8 @@ private theorem exists_isPairOfPantsFrame_eq_orbitFrame (hσ : σ.IsSymplectic)
           (g (positiveEndCoord .inf z).2 v) := by
   classical
   -- The frames `ψ_q = Θ_q(t)(u)` along the ends, and `ρ_q` along the orbits.
-  choose ψ hψs hψ' using fun q ↦ exists_contMDiffOn_frame_eq_of_isInvertible hF (hΘ q)
+  choose ψ hψs hψ' using fun q ↦ exists_contMDiffOn_frame_eq_of_isInvertible
+    (fun _ ↦ (ContinuousLinearEquiv.ofFinrankEq hF : F ≃L[ℝ] E)) (hΘ q)
     (fun z hz ↦ (contMDiffAt_coe_snd_positiveEndCoord q (mem_endRegion.1 hz).1).contMDiffWithinAt)
     (hus.mono fun z hz ↦ mem_thricePuncturedSphereReal_of_pos_fst_positiveEndCoord
       (hT.trans_lt (mem_endRegion.1 hz).2))

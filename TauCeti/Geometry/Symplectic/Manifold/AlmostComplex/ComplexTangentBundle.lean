@@ -11,7 +11,6 @@ public import TauCeti.Topology.VectorBundle.Complex.Structure
 public import TauCeti.Topology.VectorBundle.Contractible
 public import TauCeti.Topology.VectorBundle.Pullback.Hom
 import TauCeti.Topology.Algebra.Module.ComplexSmulI
-import TauCeti.Topology.Algebra.Module.Equiv.RestrictScalars
 
 /-!
 # The tangent bundle of an almost complex manifold as a complex vector bundle
@@ -232,17 +231,11 @@ theorem exists_continuous_frame (J : ContMDiffAlmostComplexStructure I n M)
       ∀ y v, φ y (Complex.I • v) = J (f y) (φ y v) := by
   have : CompleteSpace G := FiniteDimensional.completeSpace ℂ G
   -- A frame of the complex vector bundle `(TM, J)` along `f`, read as real frames of `TM`.
-  set Jc := J.toContinuousComplexStructure
-  obtain ⟨ψ, hψ⟩ := _root_.TauCeti.exists_continuous_frame (𝕜 := ℂ) (F := G) (E := Jc.Fiber) hf
-  let φ : ∀ y, G ≃L[ℝ] TangentSpace I (f y) := fun y ↦
-    ((ψ y).restrictScalars' ℝ).trans (Jc.fiberEquiv (f y))
-  have hφ (y : Y) (v : G) : φ y v = Jc.fiberEquiv (f y) (ψ y v) := by
-    simp only [φ, ContinuousLinearEquiv.trans_apply, ContinuousLinearEquiv.coe_restrictScalars']
-  refine ⟨φ, ((Jc.totalSpaceHomeomorph G).continuous.comp hψ).congr fun q ↦ ?_, fun y v ↦ ?_⟩
-  · simp only [Function.comp_apply, Bundle.ContinuousComplexStructure.totalSpaceHomeomorph_apply,
-      hφ]
-  · rw [hφ, hφ, map_smul, Bundle.ContinuousComplexStructure.fiberEquiv_I_smul]
-    exact J.toContinuousComplexStructure_apply (f y) _
+  obtain ⟨ψ, hψ⟩ := _root_.TauCeti.exists_continuous_frame (𝕜 := ℂ) (F := G)
+    (E := J.toContinuousComplexStructure.Fiber) hf
+  obtain ⟨φ, hφ, hφJ, -⟩ :=
+    J.toContinuousComplexStructure.exists_continuous_frame_of_fiber_frame G hψ
+  exact ⟨φ, hφ, fun y v ↦ (hφJ y v).trans (J.toContinuousComplexStructure_apply (f y) _)⟩
 
 end Frame
 
@@ -369,19 +362,11 @@ theorem exists_continuous_frame_of_pullbackContinuousComplexStructure {G : Type*
       Continuous (fun q : Y × G ↦ (⟨g q.1, χ q.1 q.2⟩ : TangentBundle I M)) ∧
       (∀ y v, χ y (Complex.I • v) = K y (χ y v)) ∧
       ∀ y v, χ y v = (pullbackContinuousComplexStructure g K hK).fiberEquiv y (φ y v) := by
-  let χ (y : Y) : G ≃L[ℝ] TangentSpace I (g y) :=
-    ((φ y).restrictScalars' ℝ).trans ((pullbackContinuousComplexStructure g K hK).fiberEquiv y)
-  have hχ (y : Y) (v : G) :
-      χ y v = (pullbackContinuousComplexStructure g K hK).fiberEquiv y (φ y v) := by
-    refine (ContinuousLinearEquiv.trans_apply _ _ _).trans ?_
-    exact congrArg _ (congrFun (ContinuousLinearEquiv.coe_restrictScalars' ℝ (φ y)) v)
-  refine ⟨χ, ((Pullback.continuous_lift E (TangentSpace I) (g : Y → M)).comp
-    ((pullbackContinuousComplexStructure g K hK).continuous_totalSpaceMk_fiberEquiv G
-      (g := Prod.fst) hφ)).congr fun q ↦ ?_, fun y v ↦ ?_, hχ⟩
-  · rw [Function.comp_apply, hχ]
-    exact Pullback.lift_mk _ _ _
-  · rw [hχ, hχ, map_smul, Bundle.ContinuousComplexStructure.fiberEquiv_I_smul,
-      pullbackContinuousComplexStructure_apply]
+  obtain ⟨χ, hχ, hχK, hχφ⟩ :=
+    (pullbackContinuousComplexStructure g K hK).exists_continuous_frame_of_fiber_frame G
+      (g := id) hφ
+  exact ⟨χ, ((Pullback.continuous_lift E (TangentSpace I) (g : Y → M)).comp hχ).congr
+    fun q ↦ Pullback.lift_mk _ _ _, hχK, hχφ⟩
 
 end Pullback
 
