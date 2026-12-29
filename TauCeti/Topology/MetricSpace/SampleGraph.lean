@@ -7,16 +7,17 @@ module
 
 public import Mathlib.Analysis.Normed.Group.Basic
 public import Mathlib.Topology.MetricSpace.Lipschitz
+public import TauCeti.Topology.MetricSpace.Length
 
 /-!
 # Graph approximation of geodesic distances
 
-Let `S` be a sample of points of a space `M` and `ι : M → E` a map into a seminormed group. The
-`ε`-neighbourhood graph on `S` joins two points whose images are at distance at most `ε`, and an
-edge is weighted by the distance of the images of its ends. Its shortest-path distance
-`sampleGraphEDist ι S ε a b` is the Isomap estimate of the intrinsic distance of `a` and `b`.
+Let `S` be a sample of points of a space `M` and `ι : M → E` a map into a seminormed group.
+The Isomap estimate `sampleGraphEDist ι S ε a b` is the infimum of walk lengths from `a` to `b`
+with each step of embedded length at most `ε`. Only interior vertices must belong to `S`.
+The endpoints may lie outside the sample.
 
-If every two points of `M` are joined by a geodesic segment, `ι` is `1`-Lipschitz and `S` is a
+If a geodesic segment joins `a` to `b`, `ι` is `1`-Lipschitz and `S` is a
 `δ`-net of `M` with `4 δ ≤ ε` and `0 < ε`, then the graph distance is at most
 `(1 + 4 δ / ε) d(a, b)`. If `d(x, y) ≤ C ‖ι x - ι y‖` whenever `‖ι x - ι y‖ ≤ ε`, with `C > 0`,
 then `d(a, b)` is at most `C` times the graph distance; on a geodesic space, with `ι`
@@ -41,11 +42,11 @@ then `d(a, b)` is at most `C` times the graph distance; on a geodesic space, wit
   points in `S` and steps of embedded length at most `ε` bounds the graph distance by its length.
 * `TauCeti.dist_le_mul_walkLength`, `TauCeti.ofReal_dist_le_mul_sampleGraphEDist`: the lower
   bound under a local chord–arc condition.
-* `TauCeti.sampleGraphEDist_le_ofReal_of_dist_le`: the graph distance along a path that stays
+* `LipschitzWith.sampleGraphEDist_le_ofReal_of_dist_le`: the graph distance along a path that stays
   within `δ` of a path with steps at most `h`.
-* `TauCeti.sampleGraphEDist_le_ofReal_mul_dist`: the upper bound on a geodesic space sampled by
-  a `δ`-net.
-* `TauCeti.sampleGraphEDist_bounds`: both bounds together.
+* `LipschitzWith.sampleGraphEDist_le_ofReal_mul_dist`: the upper bound along a segment for
+  a `δ`-net. Supply `IsGeodesicSpace.exists_isGeodesicSegment a b` in a geodesic space.
+* `LipschitzWith.sampleGraphEDist_bounds`: both bounds together.
 
 ## References
 
@@ -88,16 +89,23 @@ theorem walkLength_cons (ι : M → E) (a b c : M) (l : List M) :
     walkLength ι a b (c :: l) = ‖ι a - ι c‖ + walkLength ι c b l := by
   simp [walkLength_def]
 
-/-- The length of a walk is nonnegative. -/
-theorem walkLength_nonneg (ι : M → E) (a b : M) (l : List M) : 0 ≤ walkLength ι a b l := by
+/-- The embedded chord between the endpoints is no longer than any walk joining them. -/
+theorem norm_sub_le_walkLength (ι : M → E) (a b : M) (l : List M) :
+    ‖ι a - ι b‖ ≤ walkLength ι a b l := by
   induction l generalizing a with
   | nil => simp
-  | cons c l ih => simpa using add_nonneg (norm_nonneg _) (ih c)
+  | cons c l ih =>
+    rw [walkLength_cons]
+    have h := dist_triangle (ι a) (ι c) (ι b)
+    simp only [dist_eq_norm] at h
+    exact h.trans (add_le_add le_rfl (ih c))
 
-/-- The shortest-path distance from `a` to `b` in the `ε`-neighbourhood graph on the sample `S`,
-with edges weighted by the distance of the images under `ι`: the infimum of the lengths of the
-walks from `a` to `b` with interior vertices in `S` and every step of embedded length at most
-`ε`. It is `∞` when there is no such walk. -/
+/-- The length of a walk is nonnegative. -/
+theorem walkLength_nonneg (ι : M → E) (a b : M) (l : List M) : 0 ≤ walkLength ι a b l :=
+  (norm_nonneg _).trans (norm_sub_le_walkLength ι a b l)
+
+/-- The infimum of embedded lengths of walks from `a` to `b` with each embedded step at most
+`ε`. Only the interior vertices must belong to `S`. The infimum is `∞` if no such walk exists. -/
 def sampleGraphEDist (ι : M → E) (S : Set M) (ε : ℝ) (a b : M) : ℝ≥0∞ :=
   ⨅ (l : List M) (_ : (∀ u ∈ l, u ∈ S) ∧
       List.IsChain (fun u v ↦ ‖ι u - ι v‖ ≤ ε) (a :: l ++ [b])),
@@ -124,6 +132,29 @@ theorem sampleGraphEDist_le_ofReal_walkLength {ι : M → E} {S : Set M} {ε : �
     sampleGraphEDist ι S ε a b ≤ ENNReal.ofReal (walkLength ι a b l) :=
   iInf₂_le l ⟨hl, hchain⟩
 
+/-- The graph distance is infinite exactly when there is no admissible walk. -/
+theorem sampleGraphEDist_eq_top_iff {ι : M → E} {S : Set M} {ε : ℝ} {a b : M} :
+    sampleGraphEDist ι S ε a b = ∞ ↔ ¬ ∃ l : List M, (∀ u ∈ l, u ∈ S) ∧
+      List.IsChain (fun u v ↦ ‖ι u - ι v‖ ≤ ε) (a :: l ++ [b]) := by
+  simp [sampleGraphEDist_def, iInf_eq_top]
+
+/-- An admissible direct edge realizes the graph distance, regardless of the sample. -/
+theorem sampleGraphEDist_eq_of_norm_sub_le {ι : M → E} {ε : ℝ} {a b : M}
+    (S : Set M) (hab : ‖ι a - ι b‖ ≤ ε) :
+    sampleGraphEDist ι S ε a b = ENNReal.ofReal ‖ι a - ι b‖ := by
+  apply le_antisymm
+  · rw [← walkLength_nil]
+    exact sampleGraphEDist_le_ofReal_walkLength (by simp) (by simpa using hab)
+  · exact le_sampleGraphEDist_iff.2 fun l _ _ ↦
+      ENNReal.ofReal_le_ofReal (norm_sub_le_walkLength ι a b l)
+
+/-- At nonnegative radius, the graph distance from any point to itself vanishes. -/
+@[simp]
+theorem sampleGraphEDist_self (ι : M → E) (S : Set M) {ε : ℝ} (hε : 0 ≤ ε) (a : M) :
+    sampleGraphEDist ι S ε a a = 0 := by
+  rw [sampleGraphEDist_eq_of_norm_sub_le S (by simpa using hε)]
+  simp
+
 /-- A discrete path `p 0, p 1, …, p (n + 1)` whose interior points lie in `S` and whose steps
 have embedded length at most `ε` bounds the sample graph distance from `p 0` to `p (n + 1)` by
 its embedded length. -/
@@ -131,30 +162,26 @@ theorem sampleGraphEDist_le_ofReal_sum (ι : M → E) {S : Set M} {ε : ℝ} (p 
     (hS : ∀ k < n, p (k + 1) ∈ S) (hstep : ∀ k ≤ n, ‖ι (p k) - ι (p (k + 1))‖ ≤ ε) :
     sampleGraphEDist ι S ε (p 0) (p (n + 1)) ≤
       ENNReal.ofReal (∑ k ∈ range (n + 1), ‖ι (p k) - ι (p (k + 1))‖) := by
-  -- The walk through `p 1, …, p n` is admissible and has the stated length.
-  suffices key : ∀ (n : ℕ) (p : ℕ → M), (∀ k < n, p (k + 1) ∈ S) →
-      (∀ k ≤ n, ‖ι (p k) - ι (p (k + 1))‖ ≤ ε) →
-      (∀ u ∈ (List.range n).map (fun k ↦ p (k + 1)), u ∈ S) ∧
-      List.IsChain (fun u v ↦ ‖ι u - ι v‖ ≤ ε)
-        (p 0 :: (List.range n).map (fun k ↦ p (k + 1)) ++ [p (n + 1)]) ∧
-      walkLength ι (p 0) (p (n + 1)) ((List.range n).map fun k ↦ p (k + 1)) =
-        ∑ k ∈ range (n + 1), ‖ι (p k) - ι (p (k + 1))‖ by
-    obtain ⟨h₁, h₂, h₃⟩ := key n p hS hstep
-    rw [← h₃]
-    exact sampleGraphEDist_le_ofReal_walkLength h₁ h₂
-  intro n
-  induction n with
-  | zero => intro p _ h; simpa using h 0 le_rfl
-  | succ n ih =>
-    intro p hS h
-    obtain ⟨h₁, h₂, h₃⟩ := ih (fun k ↦ p (k + 1)) (fun k hk ↦ hS (k + 1) (by omega))
-      (fun k hk ↦ h (k + 1) (by omega))
-    rw [List.range_succ_eq_map, List.map_cons, List.map_map, Function.comp_def]
-    simp only [Nat.succ_eq_add_one]
-    refine ⟨?_, ?_, ?_⟩
-    · simpa [hS 0 (by omega)] using h₁
-    · exact List.IsChain.cons_cons (h 0 (by omega)) h₂
-    · rw [walkLength_cons, sum_range_succ' _ (n + 1), h₃, add_comm]
+  have hlen : walkLength ι (p 0) (p (n + 1)) ((List.range n).map fun k ↦ p (k + 1)) =
+      ∑ k ∈ range (n + 1), ‖ι (p k) - ι (p (k + 1))‖ := by
+    clear hS hstep
+    induction n generalizing p with
+    | zero => simp
+    | succ n ih =>
+      rw [List.range_succ_eq_map, List.map_cons, List.map_map, Function.comp_def,
+        walkLength_cons, sum_range_succ' _ (n + 1), add_comm]
+      exact congrArg (· + _) (ih fun k ↦ p (k + 1))
+  rw [← hlen]
+  apply sampleGraphEDist_le_ofReal_walkLength
+  · intro u hu
+    obtain ⟨k, hk, rfl⟩ := List.mem_map.1 hu
+    exact hS k (List.mem_range.1 hk)
+  · have hc : List.IsChain (fun u v ↦ ‖ι u - ι v‖ ≤ ε) ((List.range (n + 2)).map p) := by
+      rw [List.isChain_map, List.isChain_range_succ]
+      exact fun k hk ↦ hstep k (Nat.le_of_lt_succ hk)
+    rw [List.range_succ, List.range_succ_eq_map] at hc
+    simpa only [List.map_append,
+      List.map_cons, List.map_nil, List.map_map, Function.comp_def, List.cons_append] using hc
 
 /-! ### The lower bound -/
 
@@ -197,7 +224,8 @@ theorem ofReal_dist_le_mul_sampleGraphEDist {ι : M → E} {ε C : ℝ} (hC₀ :
 `h`, and let `p` agree with `x` at both ends and stay within `δ ≥ 0` of `x` at the interior
 indices, where it lies in `S`. If `ι` is `1`-Lipschitz and `2 δ + h ≤ ε`, then the sample graph
 distance from `p 0` to `p (n + 1)` is at most `(n + 1) h + 2 n δ`. -/
-theorem sampleGraphEDist_le_ofReal_of_dist_le {ι : M → E} (hι : LipschitzWith 1 ι) {S : Set M}
+theorem _root_.LipschitzWith.sampleGraphEDist_le_ofReal_of_dist_le {ι : M → E}
+    (hι : LipschitzWith 1 ι) {S : Set M}
     {δ ε h : ℝ} (p x : ℕ → M) (n : ℕ) (hS : ∀ k < n, p (k + 1) ∈ S) (hδ : 0 ≤ δ)
     (hpx : ∀ k < n, dist (p (k + 1)) (x (k + 1)) ≤ δ) (h₀ : p 0 = x 0)
     (h₁ : p (n + 1) = x (n + 1)) (hx : ∀ k ≤ n, dist (x k) (x (k + 1)) ≤ h)
@@ -227,22 +255,21 @@ theorem sampleGraphEDist_le_ofReal_of_dist_le {ι : M → E} (hι : LipschitzWit
       ≤ ∑ k ∈ range (n + 1), (dist (p k) (x k) + h + dist (p (k + 1)) (x (k + 1))) :=
         sum_le_sum fun k hk ↦ hstep k (by simpa [Nat.lt_succ_iff] using hk)
     _ ≤ (n + 1) * h + 2 * (n * δ) := by
-        rw [sum_add_distrib, sum_add_distrib, sum_range_succ' (fun k ↦ dist (p k) (x k)),
-          sum_range_succ (fun k ↦ dist (p (k + 1)) (x (k + 1))), sum_const, card_range,
-          nsmul_eq_mul, Nat.cast_add_one, h₀, h₁, dist_self, dist_self]
+        simp only [sum_add_distrib]
+        rw [sum_range_succ' (fun k ↦ dist (p k) (x k)),
+          sum_range_succ (fun k ↦ dist (p (k + 1)) (x (k + 1)))]
+        simp [h₀, h₁]
         linarith
 
-/-- **Upper bound for the sample graph distance.** Let every two points of `M` be joined by a
-geodesic segment, let `ι` be `1`-Lipschitz and let `S` be a `δ`-net of `M` with `4 δ ≤ ε` and
-`0 < ε`. Then the sample graph distance from `a` to `b` is at most `(1 + 4 δ / ε) d(a, b)`, for
-all points `a` and `b` of `M`. -/
-theorem sampleGraphEDist_le_ofReal_mul_dist {ι : M → E} (hι : LipschitzWith 1 ι)
-    (hgeod : ∀ x y : M, ∃ γ : ℝ → M, γ 0 = x ∧ γ (dist x y) = y ∧
-      ∀ s ∈ Set.Icc 0 (dist x y), ∀ t ∈ Set.Icc 0 (dist x y), dist (γ s) (γ t) = |s - t|)
-    {S : Set M} {δ ε : ℝ} (hnet : ∀ x, ∃ s ∈ S, dist x s ≤ δ) (hε : 0 < ε) (hδε : 4 * δ ≤ ε)
-    (a b : M) :
+/-- **Upper bound for the sample graph distance.** Let a geodesic segment join `a` to `b`, let
+`ι` be `1`-Lipschitz and let `S` be a `δ`-net of `M` with `4 δ ≤ ε` and `0 < ε`. Then the sample
+graph distance from `a` to `b` is at most `(1 + 4 δ / ε) d(a, b)`. -/
+theorem _root_.LipschitzWith.sampleGraphEDist_le_ofReal_mul_dist {ι : M → E}
+    (hι : LipschitzWith 1 ι)
+    {a b : M} (hgeod : ∃ γ, IsGeodesicSegment γ a b)
+    {S : Set M} {δ ε : ℝ} (hnet : ∀ x, ∃ s ∈ S, dist x s ≤ δ) (hε : 0 < ε) (hδε : 4 * δ ≤ ε) :
     sampleGraphEDist ι S ε a b ≤ ENNReal.ofReal ((1 + 4 * δ / ε) * dist a b) := by
-  obtain ⟨γ, hγ0, hγd, hγ⟩ := hgeod a b
+  obtain ⟨γ, hγ⟩ := hgeod
   choose s hsS hs using hnet
   have hδ : 0 ≤ δ := dist_nonneg.trans (hs a)
   -- Cut the geodesic into `n + 1` pieces of length `h ≤ ε / 2`, with `n ≤ 2 d(a, b) / ε`.
@@ -258,16 +285,17 @@ theorem sampleGraphEDist_le_ofReal_mul_dist {ι : M → E} (hι : LipschitzWith 
   have hnd : n * ε ≤ 2 * dist a b :=
     (le_div_iff₀ hε).1 (Nat.floor_le (by positivity))
   -- The division points `x k`, and the path `p` that replaces the interior ones by net points.
-  let x : ℕ → M := fun k ↦ γ (k * h)
+  let x : ℕ → M := fun k ↦ γ (k / (n + 1 : ℝ))
   let p : ℕ → M := fun k ↦ if k = 0 ∨ k = n + 1 then x k else s (x k)
-  have hx0 : x 0 = a := by simp [x, hγ0]
-  have hxn : x (n + 1) = b := by simp only [x]; rw [Nat.cast_add_one, hd, hγd]
+  have hx0 : x 0 = a := by simp [x, hγ.source]
+  have hxn : x (n + 1) = b := by simp [x, hn1.ne', hγ.target]
   have hxx (k : ℕ) (hk : k ≤ n) : dist (x k) (x (k + 1)) ≤ h := by
-    have hmem (j : ℕ) (hj : j ≤ n + 1) : (j : ℝ) * h ∈ Set.Icc 0 (dist a b) :=
-      ⟨by positivity, hd ▸ mul_le_mul_of_nonneg_right (by exact_mod_cast hj) (by positivity)⟩
-    rw [hγ _ (hmem k (by omega)) _ (hmem (k + 1) (by omega))]
-    simp [← sub_mul, abs_of_nonneg (show 0 ≤ h by positivity)]
-  have key := sampleGraphEDist_le_ofReal_of_dist_le hι (S := S) (ε := ε) (h := h) p x n
+    have hmem (j : ℕ) (hj : j ≤ n + 1) : (j : ℝ) / (n + 1) ∈ Set.Icc 0 1 :=
+      ⟨by positivity, (div_le_one hn1).2 (by exact_mod_cast hj)⟩
+    rw [hγ.dist_eq _ (hmem k (by omega)) _ (hmem (k + 1) (by omega))]
+    rw [← sub_div, abs_div, abs_of_pos hn1]
+    simp [h, div_eq_mul_inv, mul_comm]
+  have key := hι.sampleGraphEDist_le_ofReal_of_dist_le (S := S) (ε := ε) (h := h) p x n
     (fun k hk ↦ by simpa [p, show k ≠ n by omega] using hsS (x (k + 1))) hδ
     (fun k hk ↦ by simpa [p, show k ≠ n by omega, dist_comm] using hs (x (k + 1)))
     (by simp [p]) (by simp [p]) hxx (by linarith)
@@ -280,34 +308,28 @@ theorem sampleGraphEDist_le_ofReal_mul_dist {ι : M → E} (hι : LipschitzWith 
   rw [le_div_iff₀ hε]
   nlinarith
 
-/-- **Graph geodesics approximate intrinsic distances.** Let every two points of `M` be joined by
-a geodesic segment, let `ι` be `1`-Lipschitz, and let `S` be a `δ`-net of `M` with `4 δ ≤ ε` and
-`0 < ε`. Then the sample graph distance from `a` to `b` is at most `(1 + 4 δ / ε) d(a, b)`, and,
-if `d(x, y) ≤ (1 + η) ‖ι x - ι y‖` whenever `‖ι x - ι y‖ ≤ ε`, then `d(a, b)` is at most
-`1 + η` times the sample graph distance. -/
-theorem sampleGraphEDist_bounds {ι : M → E} (hι : LipschitzWith 1 ι)
-    (hgeod : ∀ x y : M, ∃ γ : ℝ → M, γ 0 = x ∧ γ (dist x y) = y ∧
-      ∀ s ∈ Set.Icc 0 (dist x y), ∀ t ∈ Set.Icc 0 (dist x y), dist (γ s) (γ t) = |s - t|)
-    (S : Set M) {δ ε : ℝ} (hε : 0 < ε) (hδε : 4 * δ ≤ ε) (hnet : ∀ x, ∃ s ∈ S, dist x s ≤ δ)
-    (a b : M) :
+/-- **Graph geodesics approximate intrinsic distances.** Let a geodesic segment join `a` to `b`,
+let `ι` be `1`-Lipschitz, and let `S` be a `δ`-net of `M` with `4 δ ≤ ε` and `0 < ε`. Then the
+sample graph distance from `a` to `b` is at most `(1 + 4 δ / ε) d(a, b)`, and, if
+`d(x, y) ≤ (1 + η) ‖ι x - ι y‖` whenever `‖ι x - ι y‖ ≤ ε`, then `d(a, b)` is at most `1 + η`
+times the sample graph distance. -/
+theorem _root_.LipschitzWith.sampleGraphEDist_bounds {ι : M → E}
+    (hι : LipschitzWith 1 ι)
+    {a b : M} (hgeod : ∃ γ, IsGeodesicSegment γ a b)
+    (S : Set M) {δ ε : ℝ} (hε : 0 < ε) (hδε : 4 * δ ≤ ε) (hnet : ∀ x, ∃ s ∈ S, dist x s ≤ δ) :
     sampleGraphEDist ι S ε a b ≤ ENNReal.ofReal ((1 + 4 * δ / ε) * dist a b) ∧
     ∀ η : ℝ, (∀ x y, ‖ι x - ι y‖ ≤ ε → dist x y ≤ (1 + η) * ‖ι x - ι y‖) →
       ENNReal.ofReal (dist a b) ≤ ENNReal.ofReal (1 + η) * sampleGraphEDist ι S ε a b := by
-  refine ⟨sampleGraphEDist_le_ofReal_mul_dist hι hgeod hnet hε hδε a b, fun η hC ↦ ?_⟩
+  have hub := hι.sampleGraphEDist_le_ofReal_mul_dist hgeod hnet hε hδε
+  refine ⟨hub, fun η hC ↦ ?_⟩
   rcases lt_or_ge 0 (1 + η) with hη | hη
   · exact ofReal_dist_le_mul_sampleGraphEDist hη hC S a b
-  -- For `1 + η ≤ 0` the condition fails for the points `a ≠ γ t` at a small distance `t`.
-  suffices hab : dist a b = 0 by simp [hab]
-  by_contra hne
-  obtain ⟨γ, hγ0, -, hγ⟩ := hgeod a b
-  set t := min (dist a b) ε
-  have ht : 0 < t := lt_min (dist_nonneg.lt_of_ne' hne) hε
-  have hdt := hγ 0 ⟨le_rfl, dist_nonneg⟩ t ⟨ht.le, min_le_left _ _⟩
-  rw [hγ0, zero_sub, abs_neg, abs_of_pos ht] at hdt
-  have hlip : ‖ι a - ι (γ t)‖ ≤ t := by
-    simpa [← dist_eq_norm, hdt] using hι.dist_le_mul a (γ t)
-  have := hC a (γ t) (hlip.trans (min_le_right _ _))
-  nlinarith [norm_nonneg (ι a - ι (γ t))]
+  -- The finite upper bound supplies a walk, even when the factor is nonpositive.
+  have hfin := hub.trans_lt ENNReal.ofReal_lt_top
+  obtain ⟨l, _, hl⟩ := not_not.mp (mt sampleGraphEDist_eq_top_iff.mpr hfin.ne)
+  have hd := (dist_le_mul_walkLength hC hl).trans
+    (mul_nonpos_of_nonpos_of_nonneg hη (walkLength_nonneg ι a b l))
+  simp [ENNReal.ofReal_of_nonpos hd]
 
 end PseudoMetricSpace
 
