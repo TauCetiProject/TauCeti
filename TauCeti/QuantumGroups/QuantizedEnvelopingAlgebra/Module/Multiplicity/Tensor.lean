@@ -9,23 +9,22 @@ public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.Irreducibl
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.TensorProduct
 
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.CategoryO.HighestWeight
-import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.CategoryO.Multiplicity
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.CategoryO.TensorProduct
-import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.Character
+import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.CompleteReducibility
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.HighestWeight.CharacterFormula
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.IrreducibleIntegrable.Integrable
+import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.Multiplicity.ParameterIndependence
 
 /-!
 # Tensor product multiplicities do not depend on the generic parameter
 
 Consider a Cartan datum of any symmetrizable type with finitely many simple roots, and two generic
-parameters `q ∈ K` and `q' ∈ K'`, where `K` and `K'` can be different fields. The character of the
-module `V(λ)` is the same for `q` and `q'`, and the character determines a module in `O_int`. So a
-module in `O_int` for `q` and one for `q'` with the same finite weight multiplicities are direct
-sums of modules `V(λ)` for the same family of weights `λ`, and each `V(ν)` occurs equally often in
-both.
+parameters `q ∈ K` and `q' ∈ K'`, where `K` and `K'` can be different fields. The module
+`V(λ) ⊗ V(μ)` has the same character for `q` and `q'`. So it is a direct sum of modules `V(ν)`, `ν`
+dominant, for the same family of weights `ν`, and in any two decompositions into modules `V(ν)` with
+all `ν` dominant, one for `q` and one for `q'`, each `V(ν)` occurs equally often. This uses the
+comparison of modules with the same character in `Module/Multiplicity/ParameterIndependence.lean`.
 
-This applies to `V(λ) ⊗ V(μ)`: each `V(ν)` occurs in it with the same multiplicity for `q` and `q'`.
 The number of different `ν` can be infinite, but every multiplicity is finite
 (`finite_fiber_of_linearEquiv_directSum`).
 
@@ -33,16 +32,13 @@ The number of different `ν` can be infinite, but every multiplicity is finite
 
 All names are in the namespace `TauCeti.QuantizedEnvelopingAlgebra`.
 
-* `nonempty_linearEquiv_directSum_of_forall_finrank_weightSpace_eq`: if `M ≃ ⨁ₖ V(λₖ)` for `q`, and
-  `N` in `O_int` for `q'` has the character of `M`, then `N ≃ ⨁ₖ V(λₖ)` for `q'`.
-* `natCard_fiber_eq_natCard_fiber_of_forall_finrank_weightSpace_eq`: in direct sums of modules
-  `V(λ)` for `q` and for `q'` with the same character, each `V(ν)` occurs equally often.
 * `finrank_weightSpace_tensor_irreducibleIntegrable_eq_finrank`: `V(λ) ⊗ V(μ)` has the same
   character for `q` and `q'`.
 * `exists_tensor_irreducibleIntegrable_linearEquiv_directSum`: `V(λ) ⊗ V(μ) ≃ ⨁ₖ V(νₖ)` for `q` and
   `q'`, with one family of dominant weights `νₖ`.
 * `natCard_fiber_eq_of_tensor_irreducibleIntegrable_linearEquiv_directSum`: **the multiplicity of
-  `V(ν)` in `V(λ) ⊗ V(μ)` is the same for `q` and `q'`**, for any two decompositions.
+  `V(ν)` in `V(λ) ⊗ V(μ)` is the same for `q` and `q'`**, for any two decompositions into
+  modules with dominant weights.
 
 ## References
 
@@ -58,70 +54,6 @@ namespace TauCeti.QuantizedEnvelopingAlgebra
 
 variable {ι X Y K K' : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K] [Field K']
   [DecidableEq ι] [Finite ι] {D : CartanDatum ι X Y} {q : K} {q' : K'}
-
-/-! ### Modules with the same character -/
-
-section Character
-
-variable {M : Type*} [AddCommGroup M] [Module K M] [Module (QuantizedEnvelopingAlgebra D q) M]
-  [IsScalarTower K (QuantizedEnvelopingAlgebra D q) M]
-  {N : Type*} [AddCommGroup N] [Module K' N] [Module (QuantizedEnvelopingAlgebra D q') N]
-  [IsScalarTower K' (QuantizedEnvelopingAlgebra D q') N]
-  {κ κ' : Type*} {wt : κ → X} {wt' : κ' → X}
-
-/-- **Modules with the same character for two generic parameters have the same decomposition.** Let
-`M ≃ ⨁ₖ V(λₖ)` for the parameter `q ∈ K`, and let `N` be a module in `O_int` for `q' ∈ K'`. If
-`dim M_μ = dim N_μ < ∞` for all `μ`, then `N ≃ ⨁ₖ V(λₖ)` for `q'`. -/
-theorem nonempty_linearEquiv_directSum_of_forall_finrank_weightSpace_eq
-    (hq : IsGenericQuantumParameter q) (hq' : IsGenericQuantumParameter q')
-    (g : M ≃ₗ[QuantizedEnvelopingAlgebra D q] ⨁ k, IrreducibleIntegrable D q (wt k))
-    (hN : InOint D q' N) [∀ mu, FiniteDimensional K (weightSpace D q M mu)]
-    [∀ mu, FiniteDimensional K' (weightSpace D q' N mu)]
-    (hch : ∀ mu, finrank K (weightSpace D q M mu) = finrank K' (weightSpace D q' N mu)) :
-    Nonempty (N ≃ₗ[QuantizedEnvelopingAlgebra D q'] ⨁ k, IrreducibleIntegrable D q' (wt k)) := by
-  have hV (k : κ) := (IrreducibleIntegrable.isCategoryO D hq (wt k)).finiteDimensional_weightSpace
-  have hV' (k : κ) :=
-    (IrreducibleIntegrable.isCategoryO D hq' (wt k)).finiteDimensional_weightSpace
-  have hO : InOint D q' (⨁ k, IrreducibleIntegrable D q' (wt k)) :=
-    .directSum fun k => inOint_irreducibleIntegrable hq'
-  -- Every weight occurs in finitely many summands for `q`, so also for `q'`.
-  have hfin (mu : X) :
-      {k | weightSpace D q' (IrreducibleIntegrable D q' (wt k)) mu ≠ ⊥}.Finite := by
-    refine (g.finite_setOf_weightSpace_ne_bot mu).subset fun k hk hbot => hk ?_
-    rw [← Submodule.finrank_eq_zero, ← finrank_weightSpace_irreducibleIntegrable_eq_finrank hq hq',
-      hbot, finrank_bot]
-  have := hN.isSemisimpleModule hq'
-  have := hO.isSemisimpleModule hq'
-  refine (hN.nonempty_linearEquiv_iff_forall_finrank_weightSpace_eq hO hq'
-    (hfN := fun mu => finiteDimensional_weightSpace_directSum mu (hfin mu))).mpr fun mu => ?_
-  exact (hch mu).symm.trans <| (g.finrank_weightSpace_eq mu).trans <|
-    (finrank_weightSpace_directSum mu).trans <| (finsum_congr fun k =>
-      finrank_weightSpace_irreducibleIntegrable_eq_finrank hq hq' (wt k) mu).trans
-        (finrank_weightSpace_directSum mu).symm
-
-/-- **The character determines the multiplicities, for two generic parameters**: let
-`M ≃ ⨁ₖ V(λₖ)` for `q ∈ K` and `N ≃ ⨁ₖ V(λ'ₖ)` for `q' ∈ K'`, with all `λₖ` and `λ'ₖ` dominant. If
-`dim M_μ = dim N_μ < ∞` for all `μ`, then every `V(ν)` occurs equally often in both sums. For one
-parameter this is `natCard_fiber_eq_of_forall_finrank_weightSpace_eq`, which does not need that
-there are finitely many simple roots. -/
-theorem natCard_fiber_eq_natCard_fiber_of_forall_finrank_weightSpace_eq
-    (hq : IsGenericQuantumParameter q) (hq' : IsGenericQuantumParameter q')
-    (hwt : ∀ k, D.IsDominant (wt k)) (hwt' : ∀ k, D.IsDominant (wt' k))
-    (g : M ≃ₗ[QuantizedEnvelopingAlgebra D q] ⨁ k, IrreducibleIntegrable D q (wt k))
-    (g' : N ≃ₗ[QuantizedEnvelopingAlgebra D q'] ⨁ k, IrreducibleIntegrable D q' (wt' k))
-    [∀ mu, FiniteDimensional K (weightSpace D q M mu)]
-    [∀ mu, FiniteDimensional K' (weightSpace D q' N mu)]
-    (hch : ∀ mu, finrank K (weightSpace D q M mu) = finrank K' (weightSpace D q' N mu)) (nu : X) :
-    Nat.card {k // wt k = nu} = Nat.card {k // wt' k = nu} := by
-  have hN : InOint D q' N :=
-    (InOint.directSum fun k => inOint_irreducibleIntegrable hq').of_surjective
-      g'.symm.toLinearMap g'.symm.surjective
-  obtain ⟨h⟩ := nonempty_linearEquiv_directSum_of_forall_finrank_weightSpace_eq hq hq' g hN hch
-  exact natCard_fiber_eq_of_forall_finrank_weightSpace_eq hq' hwt hwt' h g' (fun _ => rfl) nu
-
-end Character
-
-/-! ### Tensor products -/
 
 /-- **The character of `V(λ) ⊗ V(μ)` is the same for any two generic parameters** `q ∈ K` and
 `q' ∈ K'`. -/
