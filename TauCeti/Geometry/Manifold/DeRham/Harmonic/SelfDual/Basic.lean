@@ -41,6 +41,8 @@ elliptic theory.
 
 * `TauCeti.exists_mem_selfDualForms_sub_hodgeLaplacian_mem_harmonicForms`: a self-dual form is
   the Hodge Laplacian of a self-dual form up to a harmonic form.
+* `TauCeti.harmonicProjection_mem_selfDualForms`: the harmonic projection of a self-dual form is
+  self-dual.
 * `TauCeti.mem_harmonicForms_iff_mextDeriv_eq_zero_of_mem_selfDualForms`: a self-dual form is
   harmonic exactly when it is closed.
 * `TauCeti.finiteDimensional_comap_subtype_selfDualForms_harmonicForms`: the harmonic self-dual
@@ -141,6 +143,19 @@ theorem exists_mem_selfDualForms_sub_hodgeLaplacian_mem_harmonicForms
     refine ⟨0, zero_mem _, ?_⟩
     rw [hγ0, map_zero, sub_zero]
     exact zero_mem _
+
+/-- The harmonic projection of a self-dual form is self-dual. -/
+theorem harmonicProjection_mem_selfDualForms [MeasurableSpace M] [BorelSpace M]
+    [SecondCountableTopology M]
+    (o : Manifold.Orientation 𝓘(ℝ, CoordinateSpace n) M (Fin ((k + 1) + (k + 1))))
+    {φ : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ (k + 1)} (hφ : φ ∈ SmoothForm.selfDualForms o) :
+    (harmonicProjection o (show k + 1 + 1 + k = (k + 1) + (k + 1) by omega) rfl φ :
+      SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ (k + 1)) ∈ SmoothForm.selfDualForms o := by
+  obtain ⟨β, hβ, h⟩ := exists_mem_selfDualForms_sub_hodgeLaplacian_mem_harmonicForms o hφ
+  have := coe_harmonicProjection_of_mem o (show k + 1 + 1 + k = (k + 1) + (k + 1) by omega) rfl h
+  rw [map_sub, harmonicProjection_hodgeLaplacian, sub_zero] at this
+  rw [this]
+  exact sub_mem hφ (SmoothForm.hodgeLaplacian_mem_selfDualForms o hβ)
 
 /-- **The harmonic self-dual forms are finite-dimensional.** On a compact oriented Riemannian
 manifold of dimension `2 (k + 1)` without boundary, modelled on `ℝⁿ`, the smooth self-dual
