@@ -115,31 +115,35 @@ lemma chainCons_cons_cons_zero (y u : P) (R : Fin n → P) :
 
 section Desc
 
-variable {M : Type u} [AddCommGroup M] [Module k M]
+variable {M : Type*} [AddCommGroup M] [Module k M]
 
 /-- Linear maps out of the reduced chains of `B^cy(P)` agree if they agree on the generators. -/
 lemma chain_hom_ext {f g : (chainComplex k P).X n →ₗ[k] M}
     (h : ∀ x, f (chainMk k x) = g (chainMk k x)) : f = g :=
-  congrArg ModuleCat.Hom.hom (reducedFree_hom_ext (X := (reducedCyclicBar P).obj (op (.mk n)))
-    (f := ofHom f) (g := ofHom g) (mk_surjective.forall.2 h))
+  LinearMap.ext_on_range (span_range_reducedFreeMk k ((reducedCyclicBar P).obj (op (.mk n))))
+    (mk_surjective.forall.2 h)
 
 /-- The linear map out of the reduced chains of `B^cy(P)` with given values on the generators, for a
-function on tuples which vanishes if some entry does. -/
-def chainDesc (f : (Fin (n + 1) → P) → M) (hf : ∀ x i, x i = 0 → f x = 0) :
+function on tuples which vanishes if some entry does. As for `Pointed.smashPow.lift`, the hypothesis
+is not needed to define the map, only to compute it on every generator (`chainDesc_mk`). -/
+def chainDesc (f : (Fin (n + 1) → P) → M) (_hf : ∀ x i, x i = 0 → f x = 0) :
     (chainComplex k P).X n →ₗ[k] M :=
-  (reducedFreeDesc (X := (reducedCyclicBar P).obj (op (.mk n))) (M := .of k M)
-    ((objIso (op (.mk n))).hom ≫ Pointed.smashPow.lift (X := Pointed.of (0 : P)) f hf)).hom
+  ReducedFreeModule.lift k (a := ((reducedCyclicBar P).obj (op (.mk n))).point)
+      ⟨elim 0 f, LinearMap.mem_ker.2 (elim_point (a := .mk n) 0 f)⟩ ∘ₗ
+    (reducedFreeEquiv k ((reducedCyclicBar P).obj (op (.mk n)))).toLinearMap
 
 /-- The linear map `chainDesc f hf` has the value `f x` on the generator of the tuple `x`. This is
 not a `simp` lemma, since `simp` unfolds the module `(chainComplex k P).X n` on the left-hand side.
 -/
 lemma chainDesc_mk (f : (Fin (n + 1) → P) → M) (hf : ∀ x i, x i = 0 → f x = 0)
-    (x : Fin (n + 1) → P) : chainDesc f hf (chainMk k x) = f x :=
-  (reducedFreeDesc_mk _ _).trans <|
-    (congrArg (Pointed.smashPow.lift (X := Pointed.of (0 : P)) (W := (forgetToPointed k).obj
-      (.of k M)) f hf).toFun (objIso_hom_mk (a := .mk n) x)).trans <|
-    Pointed.smashPow.lift_mk (X := Pointed.of (0 : P)) (W := (forgetToPointed k).obj (.of k M))
-      f hf x
+    (x : Fin (n + 1) → P) : chainDesc f hf (chainMk k x) = f x := by
+  refine (congrArg (ReducedFreeModule.lift k (M := M) _) (reducedFreeEquiv_mk _)).trans
+    ((ReducedFreeModule.lift_mk k _ _).trans ?_)
+  by_cases h : ∃ i, x i = 0
+  · obtain ⟨i, hi⟩ := h
+    exact (congrArg _ ((mk_eq_point_iff (a := .mk n)).2 ⟨i, hi⟩)).trans
+      ((elim_point (a := .mk n) 0 f).trans (hf x i hi).symm)
+  · exact elim_mk (a := .mk n) 0 f (not_exists.1 h)
 
 end Desc
 
@@ -351,7 +355,7 @@ lemma weightPartChainι_mem_weightChains (n : ℕ)
 
 section Homology
 
-variable {k w m} {N : Type u} [AddCommGroup N] [Module k N]
+variable {k w m} {N : Type*} [AddCommGroup N] [Module k N]
   (φ : (chainComplex k P).X n →ₗ[k] N) (Z : Submodule k N)
   (hφ : ∀ y ∈ weightChains k (n + 1) w m, φ ((chainComplex k P).d (n + 1) n y) = 0)
   (hZ : ∀ a, a ∈ Z ↔ ∃ z ∈ weightChains k n w m,
