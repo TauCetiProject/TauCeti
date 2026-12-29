@@ -10,6 +10,7 @@ public import TauCeti.NumericalAnalysis.InformationComplexity.MinimalError
 public import TauCeti.NumericalAnalysis.InformationComplexity.Tractability
 import Mathlib.Analysis.PSeries
 import Mathlib.Order.Interval.Set.Nat
+import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 
 /-!
 # Tractability of linear problems: the tail-constant criterion
@@ -120,11 +121,6 @@ end ContinuousLinearMap
 
 namespace TauCeti
 
-/-- For `d ≥ 1`, the power `(d : ℝ≥0∞) ^ q` is the real power `d ^ q`, cast to `ℝ≥0∞`. -/
-private theorem natCast_rpow_eq_ofReal {d : ℕ} (hd : 1 ≤ d) (q : ℝ) :
-    (d : ℝ≥0∞) ^ q = ENNReal.ofReal ((d : ℝ) ^ q) := by
-  rw [← ENNReal.ofReal_natCast d, ENNReal.ofReal_rpow_of_pos (by exact_mod_cast hd)]
-
 section Definitions
 
 variable {E G : ℕ → Type*} [∀ d, SeminormedAddCommGroup (E d)] [∀ d, NormedSpace ℝ (E d)]
@@ -208,7 +204,8 @@ theorem linearComplexity_le_of_tailConstant {C₁ q₁ q₂ τ : ℝ} (hτ : 0 <
   have hd1 : (1 : ℝ≥0∞) ≤ d := by exact_mod_cast hd
   -- The indices below the tail number at most `C₁ d^{q₁}`.
   have hK : ((K - 1 : ℕ) : ℝ≥0∞) ≤ ENNReal.ofReal C₁ * (d : ℝ≥0∞) ^ q₁ := by
-    rw [natCast_rpow_eq_ofReal hd, ← ENNReal.ofReal_mul' (by positivity), ← ENNReal.ofReal_natCast]
+    rw [ENNReal.natCast_rpow_eq_ofReal (Nat.one_le_iff_ne_zero.1 hd),
+      ← ENNReal.ofReal_mul' (by positivity), ← ENNReal.ofReal_natCast]
     rcases le_or_gt (C₁ * (d : ℝ) ^ q₁) 0 with hle | hpos
     · simp [K, Nat.ceil_eq_zero.2 hle]
     · have := Nat.ceil_le_floor_add_one (C₁ * (d : ℝ) ^ q₁)
@@ -259,7 +256,8 @@ private theorem linearComplexity_le_ofReal_of_tailConstant_ne_top {C₁ q₁ q�
   have hc : ENNReal.ofReal C₁ + tailConstant S C₁ q₁ q₂ τ ^ τ ≠ ⊤ :=
     ENNReal.add_ne_top.2 ⟨ENNReal.ofReal_ne_top, ENNReal.rpow_ne_top_of_nonneg hτ.le hC₂⟩
   rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_mul ENNReal.toReal_nonneg,
-    ENNReal.ofReal_toReal hc, ← natCast_rpow_eq_ofReal hd, ← neg_mul]
+    ENNReal.ofReal_toReal hc, ← ENNReal.natCast_rpow_eq_ofReal (Nat.one_le_iff_ne_zero.1 hd),
+    ← neg_mul]
   exact linearComplexity_le_of_tailConstant hτ hd hε
 
 end Definitions
@@ -369,8 +367,9 @@ private theorem tailConstant_ne_top_of_forall_le {S : ∀ d, E d →L[ℝ] G d} 
         exact tsum_le_tsum hterm
     _ = ENNReal.ofReal ((C ^ 2) ^ (1 / p)) * Z ^ (1 / p) := by
         rw [ENNReal.mul_rpow_of_nonneg _ _ (by positivity),
-          ENNReal.ofReal_rpow_of_nonneg (sq_nonneg _) (by positivity), natCast_rpow_eq_ofReal hd,
-          mul_right_comm, ← ENNReal.ofReal_mul (by positivity), key]
+          ENNReal.ofReal_rpow_of_nonneg (sq_nonneg _) (by positivity),
+          ENNReal.natCast_rpow_eq_ofReal (Nat.one_le_iff_ne_zero.1 hd), mul_right_comm,
+          ← ENNReal.ofReal_mul (by positivity), key]
 
 /-- **Polynomial tractability criterion** (Novak–Wozniakowski, Theorem 5.1). The family `S d` is
 polynomially tractable, for the absolute error on unit balls with all continuous linear
