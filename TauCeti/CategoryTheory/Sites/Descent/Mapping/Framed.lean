@@ -8,6 +8,7 @@ module
 public import TauCeti.CategoryTheory.Aut.Torsor
 public import TauCeti.CategoryTheory.Bicategory.Functor.TwoFiberProduct
 public import TauCeti.CategoryTheory.Bicategory.Functor.Pi
+public import TauCeti.CategoryTheory.Bicategory.Functor.TwoFiberProduct.Point
 public import TauCeti.CategoryTheory.Sites.Descent.Mapping.Basic
 import TauCeti.CategoryTheory.Aut.Conjugation
 import TauCeti.CategoryTheory.Bicategory.Functor.Cat
@@ -284,18 +285,10 @@ lemma mappingConstRestrictIso_comp_hom {N'' : Over B} {G'' : F.obj (.mk (op N''.
 identification `e` of the pullback of `G` along `j` with `G'`. -/
 noncomputable def mappingPointRestrictIso :
     mappingPoint F N G ≫ mappingRestrict F j ≅ mappingPoint F N' G' :=
-  Pseudofunctor.StrongTrans.isoMk
-    (fun T ↦ Cat.Hom.isoMk (NatIso.ofComponents (fun _ ↦ mappingConstRestrictIso F j e T)
-      (fun _ ↦ by
-        -- Both points are constant functors, by definition of `terminal.point`.
-        change ((mappingRestrict F j).app T).toFunctor.map (𝟙 (mappingConst F N G T)) ≫
-          (mappingConstRestrictIso F j e T).hom =
-            (mappingConstRestrictIso F j e T).hom ≫ 𝟙 (mappingConst F N' G' T)
-        simp only [CategoryTheory.Functor.map_id, Category.id_comp, Category.comp_id])))
-    (fun g ↦ by
-      ext
-      rw [Cat.Hom₂.comp_app, Cat.Hom₂.comp_app, Pseudofunctor.StrongTrans.comp_naturality_hom_app]
-      exact mappingConstRestrictIso_naturality F j e g)
+  -- Both points are constant functors, by definition of `terminal.point`.
+  Stack.terminal.pointIso (fun T _ ↦ mappingConstRestrictIso F j e T) fun g _ ↦ by
+    rw [Pseudofunctor.StrongTrans.comp_naturality_hom_app]
+    exact mappingConstRestrictIso_naturality F j e g
 
 /-- The components of `mappingPointRestrictIso` are the identifications
 `mappingConstRestrictIso`. -/
@@ -395,7 +388,7 @@ noncomputable def framing (x : (framedMapping F i G).obj T) :
 noncomputable def mk (E : (mapping F X).obj T)
     (φ : ((mappingRestrict F i).app T).toFunctor.obj E ≅ mappingConst F N G T) :
     (framedMapping F i G).obj T :=
-  ⟨E, default, φ⟩
+  twoFiberProduct.overPoint.mk.{u', v'} E φ
 
 /-- The object underlying `mk E φ` is `E`. -/
 @[simp]
@@ -411,20 +404,26 @@ lemma framing_mk (E : (mapping F X).obj T)
     framing (mk E φ) = φ :=
   (rfl)
 
+/-- The framing is the isomorphism with the point of an object of the 2-fibre product. -/
+private lemma framing_eq_structureIso (x : (framedMapping F i G).obj T) :
+    framing x = twoFiberProduct.overPoint.structureIso.{u', v'} x :=
+  -- The point is a constant functor, so the isomorphisms differ by an identity.
+  Iso.ext <| (Category.comp_id _).symm.trans <|
+    (congrArg ((framing x).hom ≫ ·) (mappingPoint_app_map F N G T
+      (eqToHom (Unique.eq_default x.snd))).symm).trans
+        (twoFiberProduct.overPoint.structureIso_hom.{u', v'} x).symm
+
 /-- A framed object is given by its underlying object and its framing. -/
 @[simp]
 lemma mk_framing (x : (framedMapping F i G).obj T) :
-    mk (((framedMappingForget F i G).app T).toFunctor.obj x) (framing x) = x := by
-  obtain ⟨E, s, φ⟩ := x
-  obtain rfl := Subsingleton.elim s default
-  rfl
+    mk (((framedMappingForget F i G).app T).toFunctor.obj x) (framing x) = x :=
+  (congrArg (mk _) (framing_eq_structureIso x)).trans
+    (twoFiberProduct.overPoint.mk_structureIso.{u', v'} x)
 
 variable (F i G T) in
 /-- A morphism of framed objects is determined by the underlying morphism. -/
 instance faithful_framedMappingForget_app :
     ((framedMappingForget F i G).app T).toFunctor.Faithful :=
-  have : ((mappingPoint F N G).app T).toFunctor.Faithful :=
-    ⟨fun _ ↦ Subsingleton.elim (α := _ ⟶ _) _ _⟩
   twoFiberProduct.faithful_fst_app (mappingRestrict F i) (mappingPoint F N G) T
 
 /-- A morphism between the underlying objects is a morphism of framed objects if and only if it
@@ -434,12 +433,8 @@ lemma exists_map_eq_iff {x y : (framedMapping F i G).obj T}
       ((framedMappingForget F i G).app T).toFunctor.obj y) :
     (∃ f : x ⟶ y, ((framedMappingForget F i G).app T).toFunctor.map f = a) ↔
       ((mappingRestrict F i).app T).toFunctor.map a ≫ (framing y).hom = (framing x).hom := by
-  refine ⟨?_, fun h ↦ ⟨⟨a, eqToHom (Subsingleton.elim _ _), ?_⟩, rfl⟩⟩
-  · rintro ⟨f, rfl⟩
-    exact f.w.trans ((congrArg (_ ≫ ·) (mappingPoint_app_map F N G T f.snd)).trans
-      (Category.comp_id _))
-  · exact h.trans ((Category.comp_id _).symm.trans
-      (congrArg (_ ≫ ·) (mappingPoint_app_map F N G T (eqToHom _)).symm))
+  rw [framing_eq_structureIso, framing_eq_structureIso]
+  exact twoFiberProduct.overPoint.exists_fst_eq_iff.{u', v'} a
 
 /-- The object underlying the pullback of a framed object is the pullback of the underlying
 object. -/
@@ -618,9 +613,9 @@ noncomputable def isoMk {x y : (framedMapping F i G).obj T}
       ((framedMappingForget F i G).app T).toFunctor.obj y)
     (h : ((mappingRestrict F i).app T).toFunctor.map a.hom ≫ (framing y).hom = (framing x).hom) :
     x ≅ y :=
-  CategoricalPullback.mkIso a (eqToIso (Subsingleton.elim _ _))
-    (h.trans ((Category.comp_id _).symm.trans
-      (congrArg (_ ≫ ·) (mappingPoint_app_map F N G T (eqToIso _).hom).symm)))
+  twoFiberProduct.overPoint.isoMk.{u', v'} a (by
+    rw [framing_eq_structureIso, framing_eq_structureIso] at h
+    exact h)
 
 /-- The isomorphism underlying `isoMk a h` is `a`. -/
 @[simp]
@@ -629,7 +624,7 @@ lemma framedMappingForget_app_mapIso_isoMk {x y : (framedMapping F i G).obj T}
       ((framedMappingForget F i G).app T).toFunctor.obj y)
     (h : ((mappingRestrict F i).app T).toFunctor.map a.hom ≫ (framing y).hom = (framing x).hom) :
     ((framedMappingForget F i G).app T).toFunctor.mapIso (isoMk a h) = a :=
-  Iso.ext rfl
+  Iso.ext (twoFiberProduct.overPoint.isoMk_hom_fst.{u', v'} a _)
 
 /-- The morphism underlying `isoMk a h` is `a`. -/
 @[simp]
@@ -731,7 +726,7 @@ lemma isEquivalence_framedMappingForget_app (T : LocallyDiscrete (Over B)ᵒᵖ)
     (h : ∀ x y : (mapping F N).obj T, Nonempty (Unique (x ⟶ y))) :
     ((framedMappingForget F i G).app T).toFunctor.IsEquivalence :=
   have : ((mappingPoint F N G).app T).toFunctor.IsEquivalence :=
-    { faithful := ⟨fun _ ↦ Subsingleton.elim (α := _ ⟶ _) _ _⟩
+    { faithful := terminal.faithful_app _ T
       full := ⟨fun {x y} _ ↦
         ⟨eqToHom (Subsingleton.elim x y), (h _ _).some.instSubsingleton.elim _ _⟩⟩
       essSurj := ⟨fun _ ↦ ⟨default, ⟨(h _ _).some.default, (h _ _).some.default,

@@ -90,51 +90,6 @@ end fstCompπIsoSnd
 
 end twoFiberProduct
 
-section pasteIso
-
-variable {M M' R R' : Pseudofunctor (LocallyDiscrete Cᵒᵖ) Cat.{v', max u' v'}} {a₀ a₁ : K ⟶ M}
-  {r₀ r₁ : M ⟶ R} {r₀' r₁' : M' ⟶ R'} (e : a₀ ≫ r₀ ≅ a₁ ≫ r₁) {a : M ⟶ M'} {b : R ⟶ R'}
-  (κ₀ : r₀ ≫ b ≅ a ≫ r₀') (κ₁ : r₁ ≫ b ≅ a ≫ r₁')
-
-/-- An invertible `2`-cell `e : a₀ ≫ r₀ ≅ a₁ ≫ r₁` followed by `b : R ⟶ R'`, and pasted with
-invertible `2`-cells `κ₀` and `κ₁` which commute `b` past `r₀` and `r₁`. -/
-def pasteIso : (a₀ ≫ a) ≫ r₀' ≅ (a₁ ≫ a) ≫ r₁' :=
-  α_ a₀ a r₀' ≪≫ whiskerLeftIso a₀ κ₀.symm ≪≫ (α_ a₀ r₀ b).symm ≪≫ whiskerRightIso e b ≪≫
-    α_ a₁ r₁ b ≪≫ whiskerLeftIso a₁ κ₁ ≪≫ (α_ a₁ a r₁').symm
-
-/-- The components of `pasteIso e κ₀ κ₁` are the images under `b` of the components of `e`,
-conjugated by the components of `κ₀` and `κ₁`. -/
-@[simp]
-lemma pasteIso_hom_as_app_toNatTrans_app (X : LocallyDiscrete Cᵒᵖ) (x : K.obj X) :
-    ((pasteIso e κ₀ κ₁).hom.as.app X).toNatTrans.app x =
-      (κ₀.inv.as.app X).toNatTrans.app ((a₀.app X).toFunctor.obj x) ≫
-        (b.app X).toFunctor.map ((e.hom.as.app X).toNatTrans.app x) ≫
-          (κ₁.hom.as.app X).toNatTrans.app ((a₁.app X).toFunctor.obj x) := by
-  -- `change` evaluates the associators and the whiskerings.
-  change 𝟙 _ ≫ (κ₀.inv.as.app X).toNatTrans.app ((a₀.app X).toFunctor.obj x) ≫ 𝟙 _ ≫
-    (b.app X).toFunctor.map ((e.hom.as.app X).toNatTrans.app x) ≫ 𝟙 _ ≫
-      (κ₁.hom.as.app X).toNatTrans.app ((a₁.app X).toFunctor.obj x) ≫ 𝟙 _ = _
-  simp only [Category.id_comp]
-  -- The last identity lives over an object that is only definitionally the target of `κ₁`.
-  exact congrArg (_ ≫ _ ≫ ·) (Category.comp_id _)
-
-/-- The components of the inverse of `pasteIso e κ₀ κ₁`, as in
-`pasteIso_hom_as_app_toNatTrans_app`. -/
-@[simp]
-lemma pasteIso_inv_as_app_toNatTrans_app (X : LocallyDiscrete Cᵒᵖ) (x : K.obj X) :
-    ((pasteIso e κ₀ κ₁).inv.as.app X).toNatTrans.app x =
-      (κ₁.inv.as.app X).toNatTrans.app ((a₁.app X).toFunctor.obj x) ≫
-        (b.app X).toFunctor.map ((e.inv.as.app X).toNatTrans.app x) ≫
-          (κ₀.hom.as.app X).toNatTrans.app ((a₀.app X).toFunctor.obj x) := by
-  -- As for `pasteIso_hom_as_app_toNatTrans_app`, with the composite in the inverse order.
-  change ((((((𝟙 _ ≫ (κ₁.inv.as.app X).toNatTrans.app ((a₁.app X).toFunctor.obj x)) ≫ 𝟙 _) ≫
-    (b.app X).toFunctor.map ((e.inv.as.app X).toNatTrans.app x)) ≫ 𝟙 _) ≫
-      (κ₀.hom.as.app X).toNatTrans.app ((a₀.app X).toFunctor.obj x)) ≫ 𝟙 _) = _
-  simp only [Category.comp_id, Category.id_comp]
-  exact Category.assoc (obj := R'.obj X) _ _ _
-
-end pasteIso
-
 variable (α β : F ⟶ H)
 
 /-- The **iso-inserter** of two strong transformations `α β : F ⟶ H`: the pseudofunctor of objects
@@ -547,7 +502,7 @@ lemma structureIso_map_app_obj_hom (k : (isoInserter.{u', v'} α β).obj X) :
   rw [← iso_hom_as_app_toNatTrans_app k]
   exact (structureIso_lift_app_obj_hom α' β' (forget.{u', v'} α β ≫ a)
     (pasteIso (isoInserter.iso.{u', v'} α β) κα κβ) X k).trans
-      (pasteIso_hom_as_app_toNatTrans_app _ _ _ X k)
+      (Pseudofunctor.StrongTrans.pasteIso_hom_as_app_toNatTrans_app _ _ _ X k)
 
 /-- The inverse of the structure isomorphism of the image of `k` under `map a b κα κβ`, as in
 `structureIso_map_app_obj_hom`. -/
@@ -560,7 +515,7 @@ lemma structureIso_map_app_obj_inv (k : (isoInserter.{u', v'} α β).obj X) :
   rw [← iso_inv_as_app_toNatTrans_app k]
   exact (structureIso_lift_app_obj_inv α' β' (forget.{u', v'} α β ≫ a)
     (pasteIso (isoInserter.iso.{u', v'} α β) κα κβ) X k).trans
-      (pasteIso_inv_as_app_toNatTrans_app _ _ _ X k)
+      (Pseudofunctor.StrongTrans.pasteIso_inv_as_app_toNatTrans_app _ _ _ X k)
 
 /-- The object underlying `map a b κα κβ` is the underlying object followed by `a`. -/
 def mapCompForget :

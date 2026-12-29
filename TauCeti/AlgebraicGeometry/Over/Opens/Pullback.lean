@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.Pullbacks
 public import TauCeti.AlgebraicGeometry.Over.Opens
 public import TauCeti.CategoryTheory.Comma.Over.FiberProduct
+import TauCeti.AlgebraicGeometry.Scheme.Opens
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Map
 
 /-!
@@ -79,9 +80,7 @@ lemma preimage_snd_le_preimage_fiberProduct_map_app :
       pullback.snd T.hom Y.hom ≫ g.left := by
     rw [← Over.fiberProductSnd_eq, ← Over.fiberProductSnd_eq]
     exact Over.fiberProduct_map_app_comp_fiberProductSnd g T
-  exact ((Scheme.Hom.preimage_mono _ h).trans_eq
-    (Scheme.Hom.comp_preimage _ g.left V).symm).trans_eq
-      ((congrArg (· ⁻¹ᵁ V) hg.symm).trans (Scheme.Hom.comp_preimage _ _ V))
+  exact (CommSq.mk hg).preimage_le_preimage_of_le h
 
 /-- The identification of the preimage of `V` with `T ×_B V` is natural: for a morphism `g : Y ⟶ X`
 over `B` and opens `W ⊆ g⁻¹ V`, the restriction of `T ×_B Y ⟶ T ×_B X` to the preimages of `W` and

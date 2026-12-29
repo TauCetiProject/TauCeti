@@ -9,6 +9,7 @@ public import Mathlib.CategoryTheory.Bicategory.Functor.LocallyDiscrete
 public import Mathlib.CategoryTheory.Bicategory.FunctorBicategory.Pseudo
 public import Mathlib.CategoryTheory.Bicategory.Strict.Pseudofunctor
 public import Mathlib.CategoryTheory.Groupoid
+public import TauCeti.CategoryTheory.Bicategory.Basic
 public import TauCeti.CategoryTheory.Category.Cat
 
 /-!
@@ -28,7 +29,9 @@ Whiskering preserves identities and composites up to the invertible modification
 `Pseudofunctor.whiskerLeftId` and `Pseudofunctor.whiskerLeftComp`, whose components are
 identities. The file also records `Pseudofunctor.StrongTrans.isoApp`, the component
 `η.app a ≅ θ.app a` of an invertible modification `η ≅ θ`, analogous to `Iso.app` for natural
-isomorphisms. Conversely, `StrongTrans.isIso_of_isIso_app` proves that a modification is
+isomorphisms, and, for values in `Cat`, the components of a pasting of invertible modifications
+(`Pseudofunctor.StrongTrans.pasteIso_hom_as_app_toNatTrans_app`). Conversely,
+`StrongTrans.isIso_of_isIso_app` proves that a modification is
 invertible whenever all its components are invertible. Consequently, strong transformations into
 a `Cat`-valued pseudofunctor whose fibres are groupoids form a groupoid
 (`Pseudofunctor.isGroupoid_hom`).
@@ -125,6 +128,42 @@ lemma StrongTrans.inv_hom_id_as_app_toNatTrans_app {F G : B ⥤ᵖ Cat.{v₃, u�
     (e : η ≅ θ) (a : B) (x : F.obj a) :
     (e.inv.as.app a).toNatTrans.app x ≫ (e.hom.as.app a).toNatTrans.app x = 𝟙 _ :=
   Cat.Hom.inv_hom_id_toNatTrans_app (isoApp e a) x
+
+section pasteIso
+
+variable {K M M' R R' : B ⥤ᵖ Cat.{v₃, u₃}} {a₀ a₁ : K ⟶ M} {r₀ r₁ : M ⟶ R} {r₀' r₁' : M' ⟶ R'}
+  (e : a₀ ≫ r₀ ≅ a₁ ≫ r₁) {a : M ⟶ M'} {b : R ⟶ R'} (κ₀ : r₀ ≫ b ≅ a ≫ r₀')
+  (κ₁ : r₁ ≫ b ≅ a ≫ r₁')
+
+/-- For pseudofunctors to `Cat`, the components of `pasteIso e κ₀ κ₁` are the images under `b` of
+the components of `e`, conjugated by the components of `κ₀` and `κ₁`. -/
+@[simp]
+lemma StrongTrans.pasteIso_hom_as_app_toNatTrans_app (X : B) (x : K.obj X) :
+    ((pasteIso e κ₀ κ₁).hom.as.app X).toNatTrans.app x =
+      (κ₀.inv.as.app X).toNatTrans.app ((a₀.app X).toFunctor.obj x) ≫
+        (b.app X).toFunctor.map ((e.hom.as.app X).toNatTrans.app x) ≫
+          (κ₁.hom.as.app X).toNatTrans.app ((a₁.app X).toFunctor.obj x) := by
+  rw [pasteIso_hom]
+  -- `change` evaluates the associators and the whiskerings.
+  change 𝟙 _ ≫ (κ₀.inv.as.app X).toNatTrans.app ((a₀.app X).toFunctor.obj x) ≫ 𝟙 _ ≫
+    (b.app X).toFunctor.map ((e.hom.as.app X).toNatTrans.app x) ≫ 𝟙 _ ≫
+      (κ₁.hom.as.app X).toNatTrans.app ((a₁.app X).toFunctor.obj x) ≫ 𝟙 _ = _
+  simp only [Category.id_comp]
+  -- The last identity lives over an object that is only definitionally the target of `κ₁`.
+  exact congrArg (_ ≫ _ ≫ ·) (Category.comp_id _)
+
+/-- The components of the inverse of `pasteIso e κ₀ κ₁`, as in
+`StrongTrans.pasteIso_hom_as_app_toNatTrans_app`. -/
+@[simp]
+lemma StrongTrans.pasteIso_inv_as_app_toNatTrans_app (X : B) (x : K.obj X) :
+    ((pasteIso e κ₀ κ₁).inv.as.app X).toNatTrans.app x =
+      (κ₁.inv.as.app X).toNatTrans.app ((a₁.app X).toFunctor.obj x) ≫
+        (b.app X).toFunctor.map ((e.inv.as.app X).toNatTrans.app x) ≫
+          (κ₀.hom.as.app X).toNatTrans.app ((a₀.app X).toFunctor.obj x) := by
+  rw [← Iso.symm_hom, pasteIso_symm]
+  exact StrongTrans.pasteIso_hom_as_app_toNatTrans_app e.symm κ₁ κ₀ X x
+
+end pasteIso
 
 /-- A modification of strong transformations is invertible if all its components are. -/
 lemma StrongTrans.isIso_of_isIso_app {F G : B ⥤ᵖ C} {η θ : F ⟶ G} (Θ : η ⟶ θ)

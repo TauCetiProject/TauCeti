@@ -380,7 +380,7 @@ lemma stepIso_map_app_obj_hom (x : (isoChain.{u', v'} r).obj X) (j : Fin k) :
   rw [← step_hom_as_app_toNatTrans_app x]
   exact (stepIso_lift_app_obj_hom r' (fun j ↦ proj.{u', v'} r j ≫ a)
     (fun j ↦ pasteIso (isoChain.step.{u', v'} r j) (κ j) (κ j)) X x j).trans
-      (pasteIso_hom_as_app_toNatTrans_app _ _ _ X x)
+      (Pseudofunctor.StrongTrans.pasteIso_hom_as_app_toNatTrans_app _ _ _ X x)
 
 /-- The inverses of the isomorphisms of the image of a chain `x` under `map a b κ`, as in
 `stepIso_map_app_obj_hom`. -/
@@ -395,7 +395,7 @@ lemma stepIso_map_app_obj_inv (x : (isoChain.{u', v'} r).obj X) (j : Fin k) :
   rw [← step_inv_as_app_toNatTrans_app x]
   exact (stepIso_lift_app_obj_inv r' (fun j ↦ proj.{u', v'} r j ≫ a)
     (fun j ↦ pasteIso (isoChain.step.{u', v'} r j) (κ j) (κ j)) X x j).trans
-      (pasteIso_inv_as_app_toNatTrans_app _ _ _ X x)
+      (Pseudofunctor.StrongTrans.pasteIso_inv_as_app_toNatTrans_app _ _ _ X x)
 
 /-- The `j`-th object of `map a b κ` is the `j`-th object followed by `a`. -/
 def mapCompProj (j : Fin (k + 1)) :

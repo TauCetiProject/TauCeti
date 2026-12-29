@@ -200,26 +200,37 @@ lemma freeVectorBundlePoint_app_toFunctor (T : LocallyDiscrete Cᵒᵖ) :
       (Functor.const _).obj (freeVectorBundle n (Φ.obj T.as.unop)) :=
   Stack.terminal.point_app_toFunctor _ _ _ _ T
 
+/-- The naturality isomorphisms of `freeVectorBundlePoint n Φ` are the inverses of the
+identifications of the pullbacks of free sheaves. -/
+@[simp]
+lemma freeVectorBundlePoint_naturality_hom_app {T T' : LocallyDiscrete Cᵒᵖ} (g : T ⟶ T')
+    (z : (Stack.terminal.{u + 1, u} (C := C)).obj T) :
+    ((freeVectorBundlePoint n Φ).naturality g).hom.toNatTrans.app z =
+      (mapFreeVectorBundleIso n (Φ.map g.as.unop)).inv :=
+  Stack.terminal.point_naturality_hom_app _ _ _ _ g z
+
+/-- The inverses of the naturality isomorphisms of `freeVectorBundlePoint n Φ` are the
+identifications of the pullbacks of free sheaves. -/
+@[simp]
+lemma freeVectorBundlePoint_naturality_inv_app {T T' : LocallyDiscrete Cᵒᵖ} (g : T ⟶ T')
+    (z : (Stack.terminal.{u + 1, u} (C := C)).obj T) :
+    ((freeVectorBundlePoint n Φ).naturality g).inv.toNatTrans.app z =
+      (mapFreeVectorBundleIso n (Φ.map g.as.unop)).hom :=
+  Stack.terminal.point_naturality_inv_app _ _ _ _ g z
+
 /-- **Pullback of the free sheaves along a natural transformation** `α : Ψ ⟶ Φ`: the pullbacks along
 the morphisms `α T` of the free sheaves on the schemes `Φ T` are the free sheaves on the schemes
 `Ψ T`. -/
 noncomputable def freeVectorBundlePointIso (α : Ψ ⟶ Φ) :
     freeVectorBundlePoint n Φ ≫ (vectorBundlePseudofunctor n).core.mapNatTrans (NatTrans.op α) ≅
       freeVectorBundlePoint n Ψ :=
-  Pseudofunctor.StrongTrans.isoMk
-    (fun T ↦ Cat.Hom.isoMk (NatIso.ofComponents
-      (fun _ ↦ mapFreeVectorBundleIso n (α.app T.as.unop)) fun _ ↦
-        -- Both points are constant functors, by definition of `Stack.terminal.point`.
-        (Functor.comp_eq_map_comp_of_eq_id
-          ((vectorBundlePseudofunctor n).core.map (α.app T.as.unop).op.toLoc).toFunctor
-          (mapFreeVectorBundleIso n (α.app T.as.unop)).hom rfl rfl).symm))
-    (fun g ↦ by
-      ext
-      rw [Cat.Hom₂.comp_app, Cat.Hom₂.comp_app, Pseudofunctor.StrongTrans.comp_naturality_hom_app]
-      -- The components of the whiskerings and of the points are the terms of the lemma by
-      -- definition.
-      exact mapFreeVectorBundleIso_hom_comp_mapFreeVectorBundleIso_inv n (α.app _)
-        (Φ.map g.as.unop) (Ψ.map g.as.unop) (α.app _) (α.naturality g.as.unop).symm)
+  -- Both points are constant functors, by definition of `Stack.terminal.point`.
+  Stack.terminal.pointIso (fun T _ ↦ mapFreeVectorBundleIso n (α.app T.as.unop)) fun g _ ↦ by
+    rw [Pseudofunctor.StrongTrans.comp_naturality_hom_app]
+    -- The naturality isomorphisms of `mapNatTrans` are comparisons of commutative squares and those
+    -- of the points are the terms of the lemma, by definition.
+    exact mapFreeVectorBundleIso_hom_comp_mapFreeVectorBundleIso_inv n (α.app _)
+      (Φ.map g.as.unop) (Ψ.map g.as.unop) (α.app _) (α.naturality g.as.unop).symm
 
 /-- The components of `freeVectorBundlePointIso` are the identifications of the pullbacks of free
 sheaves. -/

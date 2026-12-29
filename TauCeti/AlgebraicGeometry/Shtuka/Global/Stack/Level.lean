@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Shtuka.Global.Level
 public import TauCeti.AlgebraicGeometry.Shtuka.Global.Stack.Basic
+public import TauCeti.CategoryTheory.Bicategory.Functor.TwoFiberProduct.Point
 import TauCeti.CategoryTheory.Sites.Descent.Pi
 import TauCeti.CategoryTheory.Sites.Descent.TwoFiberProduct
 import TauCeti.CategoryTheory.Sites.Descent.Core
@@ -44,7 +45,11 @@ level structures `GlobalShtuka.LevelStructure` are not compared with the fibres 
 * `TauCeti.AlgebraicGeometry.shtukaLevelStack.forget`,
   `TauCeti.AlgebraicGeometry.shtukaLevelStack.universalLevel`: the underlying shtuka and its level
   structure;
+* `TauCeti.AlgebraicGeometry.shtukaLevelStack.mk`,
+  `TauCeti.AlgebraicGeometry.shtukaLevelStack.level`: a point is a shtuka with a trivialization of
+  its restriction to `N`;
 * `TauCeti.AlgebraicGeometry.shtukaLevelStack.exists_forget_map_eq_iff`,
+  `TauCeti.AlgebraicGeometry.shtukaLevelStack.isoMk`,
   `TauCeti.AlgebraicGeometry.shtukaLevelStack.faithful_forget_app`: morphisms of shtukas with level
   structure are the morphisms of shtukas compatible with the level structures.
 
@@ -148,72 +153,26 @@ section Trivial
 
 variable (c : I → Fin m) (x : I → (S ⟶ Over.mk f))
 
-/-- The trivial chain `𝒪^n = 𝒪^n = ⋯ = 𝒪^n`, as a point of the Hecke stack. -/
-@[expose]
-def trivialChain : Stack.terminal ⟶ heckeStack c n x :=
-  Stack.isoChain.lift.{u + 1, u} _ (fun _ ↦ Descent.freeVectorBundlePoint n _) fun _ ↦ Iso.refl _
-
-/-- The bundles of the trivial chain are the free sheaves of rank `n`. -/
-def trivialChainCompBundle (j : Fin (m + 1)) :
-    trivialChain n c x ≫ heckeStack.bundle c n x j ≅ Descent.freeVectorBundlePoint n _ :=
-  Stack.isoChain.liftCompProj.{u + 1, u} _ (fun _ ↦ Descent.freeVectorBundlePoint n _)
-    (fun _ ↦ Iso.refl _) j
-
-/-- The components of `trivialChainCompBundle` are identities. -/
-@[simp]
-lemma trivialChainCompBundle_hom_as_app (j : Fin (m + 1)) (T : LocallyDiscrete (Over S.left)ᵒᵖ) :
-    (trivialChainCompBundle n c x j).hom.as.app T = 𝟙 _ :=
-  Stack.isoChain.liftCompProj_hom_as_app.{u + 1, u} _ _ _ j T
-
-/-- The components of the inverse of `trivialChainCompBundle` are identities. -/
-@[simp]
-lemma trivialChainCompBundle_inv_as_app (j : Fin (m + 1)) (T : LocallyDiscrete (Over S.left)ᵒᵖ) :
-    (trivialChainCompBundle n c x j).inv.as.app T = 𝟙 _ :=
-  Stack.isoChain.liftCompProj_inv_as_app.{u + 1, u} _ _ _ j T
-
 /-- The **trivial shtuka**, as a point of the stack of shtukas: all its bundles are `𝒪^n`, its
 modifications are identities, and its Frobenius isomorphism is the identification of the Frobenius
 twist of `𝒪^n` with `𝒪^n`. -/
 @[expose]
 def trivial : Stack.terminal ⟶ shtukaStack ha c n x :=
-  Stack.isoInserter.lift.{u + 1, u} _ _ (trivialChain n c x)
-    ((α_ _ _ _).symm ≪≫ whiskerRightIso (trivialChainCompBundle n c x 0) _ ≪≫
+  Stack.isoInserter.lift.{u + 1, u} _ _
+    (modificationChainStack.trivial n (Y := Over.mk (pullback.fst S.hom f)) (legsCompl c x))
+    ((α_ _ _ _).symm ≪≫ whiskerRightIso (modificationChainStack.trivialCompBundle n
+        (Y := Over.mk (pullback.fst S.hom f)) (legsCompl c x) 0) _ ≪≫
       vectorBundleStack.freePointFrobeniusIso f S ha n ≪≫
-        (trivialChainCompBundle n c x (Fin.last m)).symm)
+        (modificationChainStack.trivialCompBundle n
+          (Y := Over.mk (pullback.fst S.hom f)) (legsCompl c x) (Fin.last m)).symm)
 
 /-- The chain of the trivial shtuka is the trivial chain. -/
 @[simp]
 lemma chain_app_obj_trivial_app_obj (T : LocallyDiscrete (Over S.left)ᵒᵖ)
     (z : (Stack.terminal.{u + 1, u} (C := Over S.left)).obj T) :
     ((chain ha c n x).app T).toFunctor.obj (((trivial ha n c x).app T).toFunctor.obj z) =
-      ((trivialChain n c x).app T).toFunctor.obj z := (rfl)
-
-/-- The bundles of the trivial chain are the free sheaves of rank `n`. -/
-@[simp]
-lemma bundle_app_obj_trivialChain_app_obj (j : Fin (m + 1)) (T : LocallyDiscrete (Over S.left)ᵒᵖ)
-    (z : (Stack.terminal.{u + 1, u} (C := Over S.left)).obj T) :
-    ((heckeStack.bundle c n x j).app T).toFunctor.obj
-        (((trivialChain n c x).app T).toFunctor.obj z) =
-      Descent.freeVectorBundle n (((Over.fiberProduct S.left).obj
-        (Over.mk (pullback.fst S.hom f))).obj T.as.unop) := (rfl)
-
-/-- The modifications of the trivial chain are identities. -/
-@[simp]
-lemma stepIso_trivialChain_app_obj_hom (T : LocallyDiscrete (Over S.left)ᵒᵖ)
-    (z : (Stack.terminal.{u + 1, u} (C := Over S.left)).obj T) (j : Fin m) :
-    (Stack.isoChain.stepIso.{u + 1, u} (((trivialChain n c x).app T).toFunctor.obj z) j).hom =
-      𝟙 _ :=
-  -- `trivialChain` is by definition the morphism `isoChain.lift` given by identities.
-  Stack.isoChain.stepIso_lift_app_obj_hom.{u + 1, u} _ _ _ T z j
-
-/-- The inverses of the modifications of the trivial chain are identities. -/
-@[simp]
-lemma stepIso_trivialChain_app_obj_inv (T : LocallyDiscrete (Over S.left)ᵒᵖ)
-    (z : (Stack.terminal.{u + 1, u} (C := Over S.left)).obj T) (j : Fin m) :
-    (Stack.isoChain.stepIso.{u + 1, u} (((trivialChain n c x).app T).toFunctor.obj z) j).inv =
-      𝟙 _ :=
-  -- As for `stepIso_trivialChain_app_obj_hom`.
-  Stack.isoChain.stepIso_lift_app_obj_inv.{u + 1, u} _ _ _ T z j
+      ((modificationChainStack.trivial n (Y := Over.mk (pullback.fst S.hom f))
+        (legsCompl c x)).app T).toFunctor.obj z := (rfl)
 
 /-- The Frobenius isomorphism of the trivial shtuka is the identification of the Frobenius twist
 of the free bundle with the free bundle. -/
@@ -300,27 +259,23 @@ abbrev universalLevel :
 variable {ha n i h} {T : LocallyDiscrete (Over S.left)ᵒᵖ}
 
 /-- The point of the stack of shtukas with level structure given by a point `z` of the stack of
-shtukas and a trivialization `φ` of its restriction to `N`. -/
-@[expose]
-def mk (z : (shtukaStack ha c n x).obj T)
+shtukas and a trivialization `φ` of its restriction to `N`. Its underlying shtuka and level
+structure are computed by `Stack.twoFiberProduct.overPoint.mk_fst` and
+`Stack.twoFiberProduct.overPoint.structureIso_mk`. -/
+abbrev mk (z : (shtukaStack ha c n x).obj T)
     (φ : ((shtukaStack.restrictLevel ha n i h).app T).toFunctor.obj z ≅
       ((shtukaStack.trivial ha n PEmpty.elim PEmpty.elim).app T).toFunctor.obj default) :
     (shtukaLevelStack ha n i h).obj T :=
-  ⟨z, default, φ⟩
+  Stack.twoFiberProduct.overPoint.mk.{u + 1, u} z φ
 
-/-- The shtuka underlying `mk z φ` is `z`. -/
-@[simp]
-lemma mk_fst (z : (shtukaStack ha c n x).obj T)
-    (φ : ((shtukaStack.restrictLevel ha n i h).app T).toFunctor.obj z ≅
-      ((shtukaStack.trivial ha n PEmpty.elim PEmpty.elim).app T).toFunctor.obj default) :
-    (mk z φ).fst = z := (rfl)
-
-/-- The level structure of `mk z φ` is `φ`. -/
-@[simp]
-lemma mk_iso (z : (shtukaStack ha c n x).obj T)
-    (φ : ((shtukaStack.restrictLevel ha n i h).app T).toFunctor.obj z ≅
-      ((shtukaStack.trivial ha n PEmpty.elim PEmpty.elim).app T).toFunctor.obj default) :
-    (mk z φ).iso = φ := (rfl)
+/-- The level structure of a point of the stack of shtukas with level structure: the trivialization
+of the restriction to `N` of its underlying shtuka. The point is recovered from its shtuka and its
+level structure by `Stack.twoFiberProduct.overPoint.mk_structureIso`. -/
+abbrev level (z : (shtukaLevelStack ha n i h).obj T) :
+    ((shtukaStack.restrictLevel ha n i h).app T).toFunctor.obj
+        (((forget ha n i h).app T).toFunctor.obj z) ≅
+      ((shtukaStack.trivial ha n PEmpty.elim PEmpty.elim).app T).toFunctor.obj default :=
+  Stack.twoFiberProduct.overPoint.structureIso.{u + 1, u} z
 
 /-- **Morphisms of shtukas with level structure.** A morphism between the underlying shtukas comes
 from a morphism of shtukas with level structure if and only if its restriction to `N` commutes with
@@ -328,25 +283,25 @@ the trivializations. -/
 theorem exists_forget_map_eq_iff {z z' : (shtukaLevelStack ha n i h).obj T}
     (g : ((forget ha n i h).app T).toFunctor.obj z ⟶ ((forget ha n i h).app T).toFunctor.obj z') :
     (∃ g' : z ⟶ z', ((forget ha n i h).app T).toFunctor.map g' = g) ↔
-      ((shtukaStack.restrictLevel ha n i h).app T).toFunctor.map g ≫
-          ((universalLevel ha n i h).hom.as.app T).toNatTrans.app z' =
-        ((universalLevel ha n i h).hom.as.app T).toNatTrans.app z ≫
-          ((shtukaStack.trivial ha n PEmpty.elim PEmpty.elim).app T).toFunctor.map
-            (eqToHom (Subsingleton.elim _ _)) := by
-  constructor
-  · rintro ⟨g', rfl⟩
-    exact g'.w.trans (congrArg (_ ≫ ·)
-      (congrArg ((shtukaStack.trivial ha n PEmpty.elim PEmpty.elim).app T).toFunctor.map
-        (Subsingleton.elim _ _)))
-  · exact fun hg ↦ ⟨⟨g, eqToHom (Subsingleton.elim _ _), hg⟩, rfl⟩
+      ((shtukaStack.restrictLevel ha n i h).app T).toFunctor.map g ≫ (level z').hom =
+        (level z).hom :=
+  Stack.twoFiberProduct.overPoint.exists_fst_eq_iff.{u + 1, u} g
 
+/-- An isomorphism of shtukas with level structure, from an isomorphism of the underlying shtukas
+whose restriction to `N` commutes with the trivializations. The underlying isomorphism is computed
+by `Stack.twoFiberProduct.overPoint.isoMk_hom_fst`. -/
+abbrev isoMk {z z' : (shtukaLevelStack ha n i h).obj T}
+    (g : ((forget ha n i h).app T).toFunctor.obj z ≅ ((forget ha n i h).app T).toFunctor.obj z')
+    (hg : ((shtukaStack.restrictLevel ha n i h).app T).toFunctor.map g.hom ≫ (level z').hom =
+      (level z).hom) : z ≅ z' :=
+  Stack.twoFiberProduct.overPoint.isoMk.{u + 1, u} g hg
+
+variable (ha n i h) in
 /-- **A morphism of shtukas with level structure is determined by the morphism of shtukas**: the
-functor forgetting the level structure is faithful. -/
+functor forgetting the level structure is faithful. This is not an instance, because instance search
+already finds it. -/
 theorem faithful_forget_app (T : LocallyDiscrete (Over S.left)ᵒᵖ) :
     ((forget ha n i h).app T).toFunctor.Faithful :=
-  have : ((shtukaStack.trivial ha n (PEmpty.elim : PEmpty.{1} → Fin m)
-      (PEmpty.elim : PEmpty.{1} → (S ⟶ Over.mk N.hom))).app T).toFunctor.Faithful :=
-    ⟨fun _ ↦ Subsingleton.elim _ _⟩
   inferInstance
 
 end shtukaLevelStack

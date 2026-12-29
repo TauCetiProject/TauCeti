@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.Descent.FiniteLocallyFreeSheaf.Free
 public import TauCeti.AlgebraicGeometry.Stack.VectorBundle.Basic
 public import TauCeti.AlgebraicGeometry.VectorBundle.ModificationChain.Basic
 public import TauCeti.CategoryTheory.Bicategory.Functor.TwoFiberProduct.IsoChain
@@ -38,6 +39,7 @@ If `Y` is the product of `S` with a curve and `U_j` is the complement of the gra
 * `TauCeti.AlgebraicGeometry.modificationChainStack.restrict`: restriction of chains along a
   morphism `Y' ⟶ Y`, which on points is `TauCeti.AlgebraicGeometry.ModificationChain.pullback`
   (`TauCeti.AlgebraicGeometry.modificationChainStack.restrictObjEquivIso`);
+* `TauCeti.AlgebraicGeometry.modificationChainStack.trivial`: the trivial chain `𝒪^n = ⋯ = 𝒪^n`;
 * `TauCeti.AlgebraicGeometry.modificationChainStack.isEquivalence_bundle_app`: a chain of length
   zero is a vector bundle.
 
@@ -114,7 +116,112 @@ def restrict (h : ∀ j, U' j ≤ g.left ⁻¹ᵁ U j) :
     (fun j ↦ Pseudofunctor.mappingRestrict _ (Scheme.overOpensMap g (h j))) fun j ↦
       Pseudofunctor.mappingRestrictIsoOfCommSq _ ⟨Scheme.overOpensMap_comp_overOpensι g (h j)⟩
 
+variable (h : ∀ j, U' j ≤ g.left ⁻¹ᵁ U j) {T : LocallyDiscrete (Over S)ᵒᵖ}
+
+/-- The bundles of the restriction of a chain are the restrictions of its bundles. -/
+@[simp]
+lemma bundle_app_obj_restrict_app_obj (j : Fin (k + 1)) (z : (modificationChainStack n U).obj T) :
+    ((bundle n U' j).app T).toFunctor.obj (((restrict n g h).app T).toFunctor.obj z) =
+      ((Pseudofunctor.mappingRestrict _ g).app T).toFunctor.obj
+        (((bundle n U j).app T).toFunctor.obj z) := (rfl)
+
+/-- The morphisms of bundles of the restriction of a morphism of chains are the restrictions of its
+morphisms of bundles. -/
+@[simp]
+lemma bundle_app_map_restrict_app_map (j : Fin (k + 1)) {z z' : (modificationChainStack n U).obj T}
+    (a : z ⟶ z') :
+    ((bundle n U' j).app T).toFunctor.map (((restrict n g h).app T).toFunctor.map a) =
+      ((Pseudofunctor.mappingRestrict _ g).app T).toFunctor.map
+        (((bundle n U j).app T).toFunctor.map a) := (rfl)
+
+/-- The modifications of the restriction of a chain are the restrictions of its modifications, up to
+the comparison of the two restrictions along the square of `Y' ⟶ Y` and the opens. -/
+@[simp]
+lemma stepIso_restrict_app_obj_hom (z : (modificationChainStack n U).obj T) (j : Fin k) :
+    (Stack.isoChain.stepIso.{u + 1, u} (((restrict n g h).app T).toFunctor.obj z) j).hom =
+      ((Pseudofunctor.mappingRestrictIsoOfCommSq (Descent.vectorBundlePseudofunctor n).core
+          ⟨Scheme.overOpensMap_comp_overOpensι g (h j)⟩).inv.as.app T).toNatTrans.app
+            (((bundle n U j.castSucc).app T).toFunctor.obj z) ≫
+        ((Pseudofunctor.mappingRestrict _ (Scheme.overOpensMap g (h j))).app T).toFunctor.map
+          (Stack.isoChain.stepIso.{u + 1, u} z j).hom ≫
+        ((Pseudofunctor.mappingRestrictIsoOfCommSq (Descent.vectorBundlePseudofunctor n).core
+          ⟨Scheme.overOpensMap_comp_overOpensι g (h j)⟩).hom.as.app T).toNatTrans.app
+            (((bundle n U j.succ).app T).toFunctor.obj z) :=
+  -- `restrict` is by definition the morphism `isoChain.map` in the lemma.
+  Stack.isoChain.stepIso_map_app_obj_hom.{u + 1, u} _ _ _ z j
+
+/-- The inverses of the modifications of the restriction of a chain, as in
+`stepIso_restrict_app_obj_hom`. -/
+@[simp]
+lemma stepIso_restrict_app_obj_inv (z : (modificationChainStack n U).obj T) (j : Fin k) :
+    (Stack.isoChain.stepIso.{u + 1, u} (((restrict n g h).app T).toFunctor.obj z) j).inv =
+      ((Pseudofunctor.mappingRestrictIsoOfCommSq (Descent.vectorBundlePseudofunctor n).core
+          ⟨Scheme.overOpensMap_comp_overOpensι g (h j)⟩).inv.as.app T).toNatTrans.app
+            (((bundle n U j.succ).app T).toFunctor.obj z) ≫
+        ((Pseudofunctor.mappingRestrict _ (Scheme.overOpensMap g (h j))).app T).toFunctor.map
+          (Stack.isoChain.stepIso.{u + 1, u} z j).inv ≫
+        ((Pseudofunctor.mappingRestrictIsoOfCommSq (Descent.vectorBundlePseudofunctor n).core
+          ⟨Scheme.overOpensMap_comp_overOpensι g (h j)⟩).hom.as.app T).toNatTrans.app
+            (((bundle n U j.castSucc).app T).toFunctor.obj z) :=
+  -- As for `stepIso_restrict_app_obj_hom`.
+  Stack.isoChain.stepIso_map_app_obj_inv.{u + 1, u} _ _ _ z j
+
 end Restrict
+
+section Trivial
+
+-- The body is exposed for the same reason as that of `Stack.isoChain.lift`.
+/-- The **trivial chain** `𝒪^n = 𝒪^n = ⋯ = 𝒪^n`, as a point of the stack of chains. -/
+@[expose]
+def trivial : Stack.terminal ⟶ modificationChainStack n U :=
+  Stack.isoChain.lift.{u + 1, u} _ (fun _ ↦ Descent.freeVectorBundlePoint n _) fun _ ↦ Iso.refl _
+
+-- The body is exposed so that the lemmas `Stack.isoChain.structureIso_lift_lift_app_obj_hom` and
+-- `_inv`, which are stated with `Stack.isoChain.liftCompProj`, apply to the trivial shtuka.
+/-- The bundles of the trivial chain are the free sheaves of rank `n`, as an isomorphism of points
+of the stack of vector bundles. -/
+@[expose]
+def trivialCompBundle (j : Fin (k + 1)) :
+    trivial n U ≫ bundle n U j ≅ Descent.freeVectorBundlePoint n _ :=
+  Stack.isoChain.liftCompProj.{u + 1, u} _ (fun _ ↦ Descent.freeVectorBundlePoint n _)
+    (fun _ ↦ Iso.refl _) j
+
+/-- The components of `trivialCompBundle` are identities. -/
+@[simp]
+lemma trivialCompBundle_hom_as_app (j : Fin (k + 1)) (T : LocallyDiscrete (Over S)ᵒᵖ) :
+    (trivialCompBundle n U j).hom.as.app T = 𝟙 _ :=
+  Stack.isoChain.liftCompProj_hom_as_app.{u + 1, u} _ _ _ j T
+
+/-- The components of the inverse of `trivialCompBundle` are identities. -/
+@[simp]
+lemma trivialCompBundle_inv_as_app (j : Fin (k + 1)) (T : LocallyDiscrete (Over S)ᵒᵖ) :
+    (trivialCompBundle n U j).inv.as.app T = 𝟙 _ :=
+  Stack.isoChain.liftCompProj_inv_as_app.{u + 1, u} _ _ _ j T
+
+/-- The bundles of the trivial chain are the free sheaves of rank `n`. -/
+@[simp]
+lemma bundle_app_obj_trivial_app_obj (j : Fin (k + 1)) (T : LocallyDiscrete (Over S)ᵒᵖ)
+    (z : (Stack.terminal.{u + 1, u} (C := Over S)).obj T) :
+    ((bundle n U j).app T).toFunctor.obj (((trivial n U).app T).toFunctor.obj z) =
+      Descent.freeVectorBundle n (((Over.fiberProduct S).obj Y).obj T.as.unop) := (rfl)
+
+/-- The modifications of the trivial chain are identities. -/
+@[simp]
+lemma stepIso_trivial_app_obj_hom (T : LocallyDiscrete (Over S)ᵒᵖ)
+    (z : (Stack.terminal.{u + 1, u} (C := Over S)).obj T) (j : Fin k) :
+    (Stack.isoChain.stepIso.{u + 1, u} (((trivial n U).app T).toFunctor.obj z) j).hom = 𝟙 _ :=
+  -- `trivial` is by definition the morphism `isoChain.lift` given by identities.
+  Stack.isoChain.stepIso_lift_app_obj_hom.{u + 1, u} _ _ _ T z j
+
+/-- The inverses of the modifications of the trivial chain are identities. -/
+@[simp]
+lemma stepIso_trivial_app_obj_inv (T : LocallyDiscrete (Over S)ᵒᵖ)
+    (z : (Stack.terminal.{u + 1, u} (C := Over S)).obj T) (j : Fin k) :
+    (Stack.isoChain.stepIso.{u + 1, u} (((trivial n U).app T).toFunctor.obj z) j).inv = 𝟙 _ :=
+  -- As for `stepIso_trivial_app_obj_hom`.
+  Stack.isoChain.stepIso_lift_app_obj_inv.{u + 1, u} _ _ _ T z j
+
+end Trivial
 
 section Fibre
 
@@ -450,9 +557,8 @@ private lemma pointModification_restrict_comp (x : (modificationChainStack n U).
         Scheme.Hom.pullbackOpenHom (((Over.fiberProduct S).map g).app T)
           (preimage_snd_le_preimage_fiberProduct_map_app T g (h j))
           (pointModification x j).iso.hom.hom :=
-  -- The isomorphisms of the restricted chain are those of `Stack.isoChain.stepIso_map_app_obj_hom`.
   (congrArg (fun q ↦ (restrictOpensHomEquiv (U' j) _ _ q).iso.hom.hom ≫ _)
-    (Stack.isoChain.stepIso_map_app_obj_hom.{u + 1, u} _ _ _ x j)).trans
+    (stepIso_restrict_app_obj_hom n g h x j)).trans
       (restrictOpensHomEquiv_mappingRestrict_iso_hom_hom g (h j) (Stack.isoChain.stepIso x j).hom)
 
 /-- **Restriction of chains is pullback of chains.** On points over `T`, the morphism of stacks
