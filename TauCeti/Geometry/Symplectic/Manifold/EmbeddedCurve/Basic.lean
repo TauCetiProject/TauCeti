@@ -10,12 +10,15 @@ public import TauCeti.AlgebraicTopology.Singular.MinimalGenus
 public import TauCeti.Geometry.Manifold.Complex.AlmostComplexStructure
 public import TauCeti.Geometry.Manifold.Complex.FundamentalClass
 public import TauCeti.Geometry.Symplectic.JHolomorphic.ConfigurationCount
+import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.Geometry.Manifold.Complex.Analytic
 import TauCeti.Geometry.Manifold.Diffeomorph.Regularity
 import TauCeti.Geometry.Manifold.Diffeomorph.RestrictScalars
 import TauCeti.Geometry.Manifold.Immersion.Basic
 import TauCeti.Geometry.Manifold.ModelWithCorners.Perfect
 import TauCeti.Geometry.Manifold.MFDeriv.Basic
+import TauCeti.Geometry.Manifold.MFDeriv.IsInvertible
+import TauCeti.Geometry.Manifold.SmoothEmbedding.Basic
 
 /-!
 # Embedded pseudoholomorphic curves, their classes and their configurations
@@ -36,6 +39,10 @@ almost complex manifold `(X, J)` modelled on a real normed space.
   fundamental class of `Σ` for its complex orientation (`TauCeti.complexFundamentalClass`). Read
   with integer coefficients it is the image `u_*[Σ]_ℤ` of the integral fundamental class
   (`TauCeti.EmbeddedPseudoholomorphicCurve.uliftIntHomologyIso_homologyClass`).
+* **Immersed surfaces inside an embedded curve have invariant tangent planes.** Where a `C¹` map
+  from a surface into the image of `u` is immersive, its tangent plane is that of `u`, so it is
+  invariant under `J`
+  (`TauCeti.EmbeddedPseudoholomorphicCurve.mapsTo_range_mfderiv_of_range_subset`).
 * **Two parametrizations of one image differ by a biholomorphism.** If `u : Σ → X` and
   `u' : Σ' → X` are embedded pseudoholomorphic curves with the same image, then `e = u'⁻¹ ∘ u` is
   a homeomorphism; it is `C¹` because `u'` is an immersion (`ContMDiff.iff_comp_isImmersion`),
@@ -236,6 +243,30 @@ variable [T2Space X]
 continuous map from a compact space to a Hausdorff one is a topological embedding. -/
 theorem isSmoothEmbedding : Manifold.IsSmoothEmbedding 𝓘(ℝ, ℂ) I 1 C.toFun :=
   ⟨C.isImmersion, (C.continuous.isClosedEmbedding C.injective).isEmbedding⟩
+
+/-- **Immersed surfaces in an embedded curve have invariant tangent planes.** If a `C¹` map `w` from
+a surface takes its values in the image of an embedded pseudoholomorphic curve and has injective
+differential at `y`, then the image of that differential is invariant under `J`: it is the tangent
+plane of the curve. -/
+theorem mapsTo_range_mfderiv_of_range_subset {S : Type*} [TopologicalSpace S] [ChartedSpace ℂ S]
+    {w : S → X} (hw : ContMDiff 𝓘(ℝ, ℂ) I 1 w) (hwC : range w ⊆ range C.toFun) {y : S}
+    (hinj : Function.Injective (mfderiv 𝓘(ℝ, ℂ) I w y)) :
+    MapsTo (J (w y)) (range (mfderiv 𝓘(ℝ, ℂ) I w y)) (range (mfderiv 𝓘(ℝ, ℂ) I w y)) := by
+  -- Factor `w` through the curve, by a differentiable map `ψ` of surfaces.
+  choose ψ hψ using range_subset_iff.1 hwC
+  obtain rfl : C.toFun ∘ ψ = w := funext hψ
+  have hcomp := mfderiv_comp y (C.isImmersion.contMDiff.mdifferentiableAt one_ne_zero)
+    ((C.isSmoothEmbedding.contMDiff_iff_comp.2 hw).mdifferentiableAt one_ne_zero)
+  -- The differential of `ψ` is an injective endomorphism of the plane, hence surjective.
+  have hsurj : Function.Surjective (mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ψ y) := by
+    rw [hcomp] at hinj
+    exact ((isInvertible_mfderiv_iff_injective rfl).2 (Function.Injective.of_comp hinj)).surjective
+  have hrange : range (mfderiv 𝓘(ℝ, ℂ) I (C.toFun ∘ ψ) y) =
+      range (mfderiv 𝓘(ℝ, ℂ) I C.toFun (ψ y)) := by
+    rw [hcomp]
+    exact hsurj.range_comp _
+  rw [hrange]
+  exact (C.isPseudoholomorphic.isPseudoholomorphicAt (ψ y)).mapsTo_range_mfderiv
 
 /-- The reparametrization between two embedded pseudoholomorphic curves with the same image, as a
 homeomorphism of the parametrizing surfaces. -/
