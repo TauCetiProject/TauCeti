@@ -49,6 +49,10 @@ measure `Z` and the stochastic integrals `∫ g dZ` of the classical spectral re
 
 ## Main results
 
+* `TauCeti.IsInnerStationary.norm_sub_sq_eq_autocov`: the autocovariance gives the increments,
+  `‖X t - X s‖² = 2 (‖X 0‖² - Re C(t - s))`.
+* `TauCeti.IsInnerStationary.autocov_zero_eq_zero_iff`: a stationary family is zero exactly when
+  its autocovariance vanishes at lag `0`.
 * `TauCeti.IsInnerStationary.continuousAt_autocov_zero_iff`: a stationary family is continuous
   at `0` exactly when its autocovariance is.
 * `TauCeti.IsInnerStationary.autocov_eq_integral_spectralMeasure`: the spectral measure
@@ -136,6 +140,14 @@ theorem _root_.Continuous.autocov (hX : Continuous X) : Continuous (autocov X) :
 theorem IsInnerStationary.inner_eq_autocov (hX : IsInnerStationary ℂ X) (s t : ℝ) :
     ⟪X s, X t⟫_ℂ = autocov X (t - s) := by
   rw [isInnerStationary_iff.1 hX s t, autocov_def]
+
+/-- The squared increments of a stationary family are given by its autocovariance:
+`‖X t - X s‖² = 2 (‖X 0‖² - Re C(t - s))`. -/
+theorem IsInnerStationary.norm_sub_sq_eq_autocov (hX : IsInnerStationary ℂ X) (s t : ℝ) :
+    ‖X t - X s‖ ^ 2 = 2 * (‖X 0‖ ^ 2 - (autocov X (t - s)).re) := by
+  rw [norm_sub_rev, @norm_sub_sq ℂ, hX.inner_eq_autocov, hX.norm_apply_eq s, hX.norm_apply_eq t,
+    RCLike.re_eq_complex_re]
+  ring
 
 /-- Reversing time conjugates the autocovariance of a stationary family. -/
 @[simp]
@@ -298,6 +310,16 @@ end Seminormed
 section Normed
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E] {X : ℝ → E}
+
+/-- A stationary family with values in a normed space is the zero family if and only if its
+autocovariance vanishes at lag `0`. It is a `simp↓` lemma so that it applies before
+`TauCeti.autocov_zero` rewrites the left side. -/
+@[simp↓]
+theorem IsInnerStationary.autocov_zero_eq_zero_iff (hX : IsInnerStationary ℂ X) :
+    autocov X 0 = 0 ↔ X = 0 := by
+  rw [autocov_def, inner_self_eq_zero]
+  refine ⟨fun h ↦ funext fun t ↦ norm_eq_zero.1 ?_, fun h ↦ congrFun h 0⟩
+  rw [hX.norm_apply_eq, h, norm_zero]
 
 /-- **Only tones have a point mass as spectral measure.** A stationary family continuous at `0` has
 the spectral measure `‖X 0‖² δ_ν` exactly when it is the tone `X t = exp (2πiνt) • X 0`. -/
