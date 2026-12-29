@@ -497,6 +497,23 @@ theorem ne_one_of_mul_mul_mem_reflectionCoset {i : ι} {u u' u'' : G}
     (Subgroup.le_normalizer (mul_mem hu' hu''))] at hm
   exact D.U_ne_of_root_eq_neg (by simp) hm
 
+/-- The outer factors in (DR4) are unique: if `u' u u''` and `v' u v''` both lie in `M a`, with
+`u', u'', v', v'' ∈ U (-a)`, then `u' = v'`. -/
+theorem eq_of_mul_mul_mem_reflectionCoset {i : ι} {u u' u'' v' v'' : G}
+    (hu' : u' ∈ D.U (P.reflectionPerm i i)) (hu'' : u'' ∈ D.U (P.reflectionPerm i i))
+    (hv' : v' ∈ D.U (P.reflectionPerm i i)) (hv'' : v'' ∈ D.U (P.reflectionPerm i i))
+    (h : u' * u * u'' ∈ D.reflectionCoset i) (h' : v' * u * v'' ∈ D.reflectionCoset i) :
+    u' = v' := by
+  rw [← mul_inv_eq_one]
+  refine D.eq_one_of_mem_normalizer (mul_mem hu' (inv_mem hv')) ?_
+  -- With `m = u' u u''` and `n = v' u v''`, the quotient `u' v'⁻¹` is the product of
+  -- `m (u''⁻¹ v'') m⁻¹ ∈ U a` and `m n⁻¹ ∈ T`.
+  rw [P.reflectionPerm_reflectionPerm_self, show u' * v'⁻¹ =
+    u' * u * u'' * (u''⁻¹ * v'') * (u' * u * u'')⁻¹ * (u' * u * u'' * (v' * u * v'')⁻¹) by group]
+  exact mul_mem (Subgroup.le_normalizer
+    (D.mul_mul_inv_mem_U_of_mem_reflectionCoset h (mul_mem (inv_mem hu'') hv'')))
+    (D.le_normalizer i (D.mul_inv_mem_T h' h))
+
 /-- `T` meets every root subgroup trivially. -/
 @[simp]
 theorem T_inf_U_eq_bot (i : ι) : D.T ⊓ D.U i = ⊥ :=

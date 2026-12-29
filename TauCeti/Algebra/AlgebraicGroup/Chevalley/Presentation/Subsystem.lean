@@ -171,7 +171,7 @@ theorem range_steinbergRootSubgroup_le_normalizer_steinbergSubsystemSubgroup {ε
         simpa only [one_nsmul] using
           (t.root_rationalRootSystem_eq_nsmul_add_iff ht ε γ δ 1).mpr (by rwa [one_nsmul])
       have hlin := (t.rationalRootSystem ht).linearIndependent_of_add_mem_range_root' ⟨δ, hδQ⟩
-      refine commutatorElement_mem_of_root_eq_add hδ (fun δ j k hj hk hδ' w => ?_) _ _
+      refine commutatorElement_mem_of_root_eq_add hδ fun δ j k hj hk hδ' w _ => ?_
       rw [← steinbergRootSubgroup_ofAdd]
       exact steinbergRootSubgroup_mem_steinbergSubsystemSubgroup
         (hS γ γ.property hlin δ j k hj hk hδ') _
@@ -228,7 +228,7 @@ theorem mem_steinbergSubsystemSubgroup_iff_exists_list_prod {S : Set (Fin t.numR
   by_cases hsum : R.root r + R.root s ∈ Set.range R.root
   · -- The commutator is a product of generators at roots of larger degree.
     obtain ⟨γ, hγ⟩ := hsum
-    refine commutatorElement_mem_of_root_eq_add hγ (fun δ j k hj hk hδ w => ?_) u v
+    refine commutatorElement_mem_of_root_eq_add hγ fun δ j k hj hk hδ w _ => ?_
     have hmax := max_lt_degree_of_root_eq_nsmul_add degree hr hs hj hk hδ
     have hδS : δ ∈ l.toFinset := by
       rw [List.mem_toFinset, hlS, ← hS]
