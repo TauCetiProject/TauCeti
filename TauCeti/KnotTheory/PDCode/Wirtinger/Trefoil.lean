@@ -67,13 +67,13 @@ private theorem trefoil_overSlot (i : Fin 3) : rightHandedTrefoilPDCode.overSlot
 
 private theorem trefoil_underIn (i : Fin 3) :
     rightHandedTrefoilPDCode.underIn i = crossingSlotEquiv 3 (i, 1) := by
-  rw [underIn_eq_ite, trefoil_overSlot, zero_add, crossing_rightHandedTrefoilPDCode,
+  rw [underIn_eq_ite, trefoil_overSlot, zero_add, rightHandedTrefoilPDCode_crossing,
     rightHandedTrefoilPDCode_orientation_crossing]
   simp
 
 private theorem trefoil_underOut (i : Fin 3) :
     rightHandedTrefoilPDCode.underOut i = crossingSlotEquiv 3 (i, 3) := by
-  rw [underOut_eq_ite, trefoil_overSlot, zero_add, crossing_rightHandedTrefoilPDCode,
+  rw [underOut_eq_ite, trefoil_overSlot, zero_add, rightHandedTrefoilPDCode_crossing,
     rightHandedTrefoilPDCode_orientation_crossing]
   simp
 
@@ -87,11 +87,11 @@ noncomputable def rightHandedTrefoilPDCodeWirtingerToPerm :
       rw [rightHandedTrefoilPDCode_edgePair_apply, trefoilColour_crossingSlotEquiv,
         trefoilColour_crossingSlotEquiv, rightHandedTrefoilArc_rightHandedTrefoilArcPair])
     (fun i ↦ by
-      rw [trefoil_overSlot, crossing_rightHandedTrefoilPDCode, crossing_rightHandedTrefoilPDCode,
+      rw [trefoil_overSlot, rightHandedTrefoilPDCode_crossing, rightHandedTrefoilPDCode_crossing,
         trefoilColour_crossingSlotEquiv, trefoilColour_crossingSlotEquiv]
       fin_cases i <;> simp [rightHandedTrefoilArc])
     (fun i ↦ by
-      rw [trefoil_overSlot, trefoil_underIn, trefoil_underOut, crossing_rightHandedTrefoilPDCode,
+      rw [trefoil_overSlot, trefoil_underIn, trefoil_underOut, rightHandedTrefoilPDCode_crossing,
         rightHandedTrefoilPDCode_crossingSign, trefoilColour_crossingSlotEquiv,
         trefoilColour_crossingSlotEquiv, trefoilColour_crossingSlotEquiv]
       fin_cases i <;> decide)

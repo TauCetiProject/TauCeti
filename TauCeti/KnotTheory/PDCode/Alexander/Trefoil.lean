@@ -60,7 +60,7 @@ private theorem alexanderWeight_rightHandedTrefoilPDCode (i : Fin 3) (slot : Fin
     rightHandedTrefoilPDCode.alexanderWeight i slot = ![1, T 1, 1, T (-1)] slot := by
   fin_cases slot <;> first
     | exact alexanderWeight_of_isOver _ (by simp)
-    | rw [alexanderWeight_of_not_isOver _ (by simp), crossing_rightHandedTrefoilPDCode,
+    | rw [alexanderWeight_of_not_isOver _ (by simp), rightHandedTrefoilPDCode_crossing,
         rightHandedTrefoilPDCode_orientation_crossing, rightHandedTrefoilPDCode_crossingSign]
       simp
 
@@ -69,7 +69,7 @@ arc where that arc passes over its crossing. -/
 private theorem alexanderGenerator_rightHandedTrefoilPDCode (p : Fin 3 × Fin 4) :
     gen p = gen (rightHandedTrefoilArc p, 0) := by
   have hover (i : Fin 3) : gen (i, 2) = gen (i, 0) := by
-    simpa [crossing_rightHandedTrefoilPDCode] using
+    simpa [rightHandedTrefoilPDCode_crossing] using
       rightHandedTrefoilPDCode.alexanderGenerator_crossing_add_two_of_isOver (i := i) (slot := 0)
         (by simp)
   have harc (p : Fin 3 × Fin 4) : gen (rightHandedTrefoilArcPair.val p) = gen p := by
@@ -93,7 +93,7 @@ private theorem alexanderGenerator_rightHandedTrefoilPDCode_relations :
     gen (1, 0) = (T 1 : ℤ[T;T⁻¹]) • gen (2, 0) + (1 - T 1 : ℤ[T;T⁻¹]) • gen (0, 0) ∧
       gen (2, 0) = (T 1 : ℤ[T;T⁻¹]) • gen (0, 0) + (1 - T 1 : ℤ[T;T⁻¹]) • gen (1, 0) := by
   have h (i : Fin 3) := rightHandedTrefoilPDCode.alexanderGenerator_crossing_add_two i 1
-  simp only [crossing_rightHandedTrefoilPDCode, alexanderWeight_rightHandedTrefoilPDCode,
+  simp only [rightHandedTrefoilPDCode_crossing, alexanderWeight_rightHandedTrefoilPDCode,
     Fin.reduceAdd] at h
   have h0 := h 0
   have h1 := h 1
@@ -138,7 +138,7 @@ private theorem exists_surjective_alexanderModule_rightHandedTrefoilPDCode :
           v (.inl (rightHandedTrefoilPDCode.crossing i slot)) +
         (1 - rightHandedTrefoilPDCode.alexanderWeight i slot) •
           v (.inl (rightHandedTrefoilPDCode.crossing i (slot + 1))) := by
-    simp only [crossing_rightHandedTrefoilPDCode, alexanderWeight_rightHandedTrefoilPDCode]
+    simp only [rightHandedTrefoilPDCode_crossing, alexanderWeight_rightHandedTrefoilPDCode]
     fin_cases i <;> fin_cases slot <;>
       simp only [v, arc, rightHandedTrefoilArc, hsmul, Sum.elim_inl, Equiv.symm_apply_apply,
         Fin.isValue,
