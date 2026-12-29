@@ -199,7 +199,10 @@ theorem balancedGammaOneLiftsEquiv_left_comp (T : Over X.base)
         ((gammaOneEquiv X β).property.quotient.toEllipticCurveGeom.generatorLocus
           (gammaOneEquiv X β).property.dualKernel N).subschemeι =
       (balancedGammaOneEquiv _ α.val).dualPoint.left ≫ m :=
-  EllipticCurveGeom.BalancedGammaOneStructure.liftsEquiv_left_comp _ _ _ ⟨_, _⟩ hm
+  -- the value of `balancedGammaOneLiftsEquiv` at `α` is that of `liftsEquiv` at the balanced
+  -- structure of `α`, by definition
+  EllipticCurveGeom.BalancedGammaOneStructure.liftsEquiv_left_comp _ _ _
+    ⟨balancedGammaOneEquiv _ α.val, _⟩ hm
 
 /-- The second point of the balanced structure on `E_T` attached to a morphism `y` from `T` to the
 scheme of generators, followed by the morphism `m` between the quotients compatible with the
@@ -229,7 +232,8 @@ theorem balancedGammaOneLiftsEquiv_map {T T' : Over X.base} (k : T' ⟶ T)
     balancedGammaOneLiftsEquiv X β T'
         ⟨(balancedGammaOne B N).map (X.baseChangeFunctor.map k).op α.val, hα⟩ =
       k ≫ balancedGammaOneLiftsEquiv X β T α :=
-  -- the value of the correspondence at `α` is that of `liftsEquiv` at the balanced structure of `α`
+  -- the value of the correspondence at `α` is that of `liftsEquiv` at the balanced structure of
+  -- `α`, by definition
   EllipticCurveGeom.BalancedGammaOneStructure.liftsEquiv_pullback
     _ _ (gammaOneEquiv X β).property _ _
     (X.baseChangeFunctor.map k).isPullback (X.baseChangeFunctor.map k).zero_total
@@ -262,9 +266,10 @@ theorem universalBalancedLift_dualPoint_left_comp
       (X.baseChangeFunctorHom _).total ≫ (gammaOneEquiv X β).property.quotient.π) :
     (balancedGammaOneEquiv _ (universalBalancedLift X β)).dualPoint.left ≫ m =
       ((gammaOneEquiv X β).property.quotient.toEllipticCurveGeom.generatorLocus
-        (gammaOneEquiv X β).property.dualKernel N).subschemeι :=
-  (balancedGammaOneLiftsEquiv_symm_apply_dualPoint_left_comp X β _ (𝟙 _) hm).trans
-    (Category.id_comp _)
+        (gammaOneEquiv X β).property.dualKernel N).subschemeι := by
+  -- `universalBalancedLift X β` is the structure which corresponds to `𝟙 _`, by definition
+  refine (balancedGammaOneLiftsEquiv_symm_apply_dualPoint_left_comp X β _ (𝟙 _) hm).trans ?_
+  rw [Over.id_left, Category.id_comp]
 
 /-- The pull-back of the universal balanced structure along a morphism `k` from `T` to the scheme of
 generators of `E[N]/⟨P⟩` is the balanced structure on `E_T` which corresponds to `k`. -/

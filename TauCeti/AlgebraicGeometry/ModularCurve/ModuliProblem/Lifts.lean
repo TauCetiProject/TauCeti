@@ -307,8 +307,14 @@ noncomputable def ofLifts : P.RelRepData where
         (fun T α hα ↦ by
           rw [tensorRepresentableBy_homEquiv,
             Functor.RepresentableBy.uliftYoneda_homEquiv_apply] at hα
+          -- `φ ▷ _` applies `φ` to the first component of a pair and keeps the second, by
+          -- definition, so the components of `hα` are the hypotheses on `α.1` and `α.2`
           obtain ⟨k, hk, huniq⟩ := h X T α.1 (congrArg Prod.fst hα)
-          refine ⟨k, Prod.ext hk ?_, fun k' hk' ↦ huniq k' (congrArg Prod.fst hk')⟩
+          refine ⟨k, Prod.ext ((Functor.Monoidal.tensorObj_map_apply_fst _ _).trans hk) ?_,
+            fun k' hk' ↦ huniq k' ((Functor.Monoidal.tensorObj_map_apply_fst _ _).symm.trans
+              (congrArg Prod.fst hk'))⟩
+          rw [Functor.Monoidal.tensorObj_map_apply_snd]
+          -- the presheaf `yoneda.obj X ⋙ uliftFunctor` acts on arrows by composition, by definition
           exact (congrArg ULift.up
             (EllObj.baseChangeFunctor_map_baseChangeFunctorHom_assoc k _)).trans
               (congrArg Prod.snd hα).symm))

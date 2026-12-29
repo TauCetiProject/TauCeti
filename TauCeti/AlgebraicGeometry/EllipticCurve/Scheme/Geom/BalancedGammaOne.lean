@@ -150,6 +150,7 @@ theorem pullback_dualPoint_left_comp (α : E.BalancedGammaOneStructure N)
     (hm : (α.pullback hg h₀).isOfExactOrder.quotient.π ≫ m = g ≫ α.isOfExactOrder.quotient.π) :
     (α.pullback hg h₀).dualPoint.left ≫ m = f ≫ α.dualPoint.left := by
   rw [SubgroupQuotient.eq_baseChangeHom _ hg h₀ (multiplesDivisor_pointsPullback hg h₀ _ N) _ hm]
+  -- the second point of `α.pullback hg h₀` is the base change of that of `α`, by definition
   exact pointsPullback_left_comp _ _ _
 
 /-- The base change along the identity is the identity. -/
@@ -243,6 +244,8 @@ theorem liftsEquiv_left_comp
         (hP.quotient.toEllipticCurveGeom.generatorLocus hP.dualKernel N).subschemeι =
       α.val.dualPoint.left ≫ m := by
   rw [hP.quotient.eq_baseChangeHom hg₁ h₁ (multiplesDivisor_of_point_eq hg₁ h₁ α.property) _ hm]
+  -- `liftsEquiv` sends `α` to the value of `generatorPointsEquivOfIsPullback` at the second point
+  -- of `α`, by definition
   exact closedSubschemePointsEquiv_apply_left_comp _ _ _ _ _
 
 /-- The second point of the balanced structure attached to a morphism `y` from `T` to the scheme of

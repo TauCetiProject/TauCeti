@@ -222,8 +222,9 @@ noncomputable def fibreRepresentableBy : (P.fibre X).RepresentableBy (Over.mk p)
       right_inv α := (congrArg (fun f ↦ (R.homEquiv f).1) (fibreLift_fibrePoint hp R hg α)).trans
         (congrArg Prod.fst (R.homEquiv.apply_symm_apply _)) }
   homEquiv_comp k t :=
-    congrArg Prod.fst ((congrArg R.homEquiv (fibreLift_naturality hp k t)).trans
-      (R.homEquiv_comp _ _))
+    -- the maps of `P.fibre X` are those of `P` along base changes, by definition of `fibre`
+    (congrArg Prod.fst ((congrArg R.homEquiv (fibreLift_naturality hp k t)).trans
+      (R.homEquiv_comp _ _))).trans (Functor.Monoidal.tensorObj_map_apply_fst _ _)
 
 /-- The `𝒫`-structure on `X_T` attached to a morphism `t` from `T` to the base of `W` is the one
 classified by the arrow `X_T ⟶ W` over `X` with morphism of bases `t`. -/
