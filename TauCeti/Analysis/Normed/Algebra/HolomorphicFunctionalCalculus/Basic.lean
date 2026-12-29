@@ -415,8 +415,8 @@ namespace ContinuousLinearMap
 
 open TauCeti
 
-/-- An element that commutes with `φ (a, b)` commutes with `φ (f(a), f(b))`. It is stated for
-general algebras, because in algebras of operators unification is slow. -/
+-- Stated for general algebras, because unification is slow in algebras of operators.
+/-- An element that commutes with `φ (a, b)` commutes with `φ (f(a), f(b))`. -/
 private theorem commute_map_holomorphicCalculus_prodMk {A B C : Type*} [NormedRing A]
     [NormedAlgebra ℂ A] [CompleteSpace A] [NormedRing B] [NormedAlgebra ℂ B] [CompleteSpace B]
     [NormedRing C] [NormedAlgebra ℂ C] [CompleteSpace C] {φ : A × B →ₐ[ℂ] C} (hφ : Continuous φ)

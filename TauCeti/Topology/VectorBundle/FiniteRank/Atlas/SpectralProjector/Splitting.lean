@@ -165,7 +165,7 @@ theorem spectralRetract_r_spectralRestrict (h : SpectrumAvoids f (frontier U)) :
 /-- All eigenvalues of the restriction of `f` to its spectral subbundle for `U` lie in `U`. -/
 theorem spectrumAvoids_spectralRestrict_compl_right (h : SpectrumAvoids f (frontier U)) :
     SpectrumAvoids (spectralRestrict h) Uᶜ := by
-  have h' : SpectrumAvoids (spectralRestrict h) (frontier U) := 
+  have h' : SpectrumAvoids (spectralRestrict h) (frontier U) :=
     h.of_comp_eq (spectralRetract h).finiteRankAtlas_fiberMap_i_injective (spectralRestrict_i h)
   -- By naturality, the spectral projector of the restriction is the identity.
   have hP : spectralProjector (spectralRestrict h) U h' = 𝟙 _ := by
