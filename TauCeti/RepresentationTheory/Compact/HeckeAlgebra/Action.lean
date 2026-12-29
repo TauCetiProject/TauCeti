@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.Compact.ContinuousGFinite
 public import TauCeti.RepresentationTheory.Compact.HeckeAlgebra.Idempotent
+public import TauCeti.RepresentationTheory.Continuous.GFinite.Algebraic
 import TauCeti.RepresentationTheory.Compact.Character.Isotypic.Skeleton
 
 /-!

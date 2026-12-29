@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.Compact.Character.Projection
 public import TauCeti.RepresentationTheory.Compact.PeterWeyl
 public import TauCeti.RepresentationTheory.Compact.BiregularRepresentation
+import TauCeti.RepresentationTheory.Compact.Character.Isotypic.Basic
 
 /-!
 # The isotypic blocks of `L²(G)`
@@ -669,7 +670,7 @@ theorem peterWeylBlockAveraging_eq_of_equiv {model model' : IrrepModel 𝕜 G}
 
 /-- **The character averaging operator fixes the matrix coefficients of its own model.** The
 kernel `dim V_π · conj χ_π` acts on the carrier of `π` as the identity, by
-`ContRepresentation.finrank_smul_integratedOperator_star_character_self`. -/
+`ContRepresentation.integratedOperator_isotypicKernel_self`. -/
 theorem peterWeylBlockAveraging_matrixCoeffLp_self [IsAlgClosed 𝕜] (model : IrrepModel 𝕜 G)
     (v w : EuclideanSpace 𝕜 (Fin model.dim)) :
     peterWeylBlockAveraging model
@@ -678,15 +679,15 @@ theorem peterWeylBlockAveraging_matrixCoeffLp_self [IsAlgClosed 𝕜] (model : I
   have hop : ContRepresentation.integratedOperator model.rep model.continuous_rep
       ((model.dim : 𝕜) • star (ContRepresentation.character model.rep model.continuous_rep))
       = ContinuousLinearMap.id 𝕜 (EuclideanSpace 𝕜 (Fin model.dim)) := by
-    rw [ContRepresentation.integratedOperator_smul]
-    simpa using ContRepresentation.finrank_smul_integratedOperator_star_character_self
-      model.rep model.continuous_rep model.isIrreducible
+    simpa only [ContRepresentation.isotypicKernel_eq_smul_star_character,
+      finrank_euclideanSpace_fin] using ContRepresentation.integratedOperator_isotypicKernel_self
+        model.rep model.continuous_rep model.isIrreducible
   rw [peterWeylBlockAveraging, convolutionOperator_matrixCoeffLp, hop]
   simp
 
 /-- **The character averaging operator kills the matrix coefficients of an inequivalent model.**
 The kernel `dim V_π · conj χ_π` acts as zero on the carrier of a model inequivalent to `π`, by
-`ContRepresentation.integratedOperator_star_character_eq_zero`; Schur's lemma is what turns
+`ContRepresentation.integratedOperator_isotypicKernel_eq_zero`; Schur's lemma is what turns
 inequivalence into the vanishing of every intertwiner. No algebraic closedness is needed here: it
 is the *identity* on a model's own block, not the vanishing on the others, that holds only over an
 algebraically closed `𝕜`. -/
@@ -702,13 +703,10 @@ theorem peterWeylBlockAveraging_matrixCoeffLp_eq_zero
   have hop : ContRepresentation.integratedOperator model'.rep model'.continuous_rep
       ((model.dim : 𝕜) • star (ContRepresentation.character model.rep model.continuous_rep))
       = 0 := by
-    rw [ContRepresentation.integratedOperator_smul,
-      ContRepresentation.integratedOperator_star_character_eq_zero model.rep model.continuous_rep
-        model'.rep model'.continuous_rep
-        (fun φ => by
-          simp [ContRepresentation.eq_zero_of_isEmpty_equiv model'.isIrreducible
-            model.isIrreducible hne' φ]),
-      smul_zero]
+    simpa only [ContRepresentation.isotypicKernel_eq_smul_star_character,
+      finrank_euclideanSpace_fin] using ContRepresentation.integratedOperator_isotypicKernel_eq_zero
+        model'.rep model'.continuous_rep model'.isIrreducible model.rep model.continuous_rep
+        model.isIrreducible hne'
   rw [peterWeylBlockAveraging, convolutionOperator_matrixCoeffLp, hop]
   simp
 

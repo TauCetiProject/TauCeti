@@ -8,7 +8,8 @@ module
 public import Mathlib.Analysis.RCLike.Basic
 public import TauCeti.RepresentationTheory.GKModule.Compatible
 public import Mathlib.RepresentationTheory.Semisimple
-public import TauCeti.RepresentationTheory.Compact.ContinuousGFinite
+public import TauCeti.RepresentationTheory.Continuous.GFinite.Algebraic
+import TauCeti.RepresentationTheory.Compact.Semisimple
 import TauCeti.RepresentationTheory.GKModule.Subquotient
 
 /-!

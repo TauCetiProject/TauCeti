@@ -10,6 +10,8 @@ public import TauCeti.RepresentationTheory.Continuous.Conjugate
 public import TauCeti.RepresentationTheory.Continuous.TensorProduct
 public import TauCeti.RepresentationTheory.Continuous.Transport
 public import TauCeti.LinearAlgebra.Span.FiniteRange
+import Mathlib.Analysis.InnerProductSpace.ProdL2
+import TauCeti.RepresentationTheory.Continuous.Prod
 
 /-!
 # The representative ring of a monoid with a topology
@@ -58,7 +60,8 @@ anyway, since Haar averaging unitarizes.
 Neither `TauCeti.IsRepresentative` nor `TauCeti.representativeSubmodule` exposes its
 implementation. What downstream arguments need of them is supplied by
 `TauCeti.isRepresentative_iff`, which produces a representation from a representative function, and
-`TauCeti.representativeSubmodule_eq_span`, which is what an induction over the span runs on.
+`TauCeti.mem_representativeSubmodule_iff`, by which every element of the span is itself a
+representative function: a sum of matrix coefficients is one of the direct sum.
 
 **Point separation is deliberately absent.** That `𝓡(G)` separates the points of a compact `G` is
 equivalent to the Peter-Weyl theorem, so it cannot be recorded at this stage without circularity;
@@ -76,11 +79,14 @@ it is a corollary of the analytic density theorem, proved in
 
 * `TauCeti.isRepresentative_iff` and `TauCeti.representativeSubmodule_eq_span`: the elimination
   principles for the two definitions.
+* `TauCeti.mem_representativeSubmodule_iff`: the elements of `𝓡(G)` are the representative
+  functions, not only their linear combinations.
 * `TauCeti.matrixCoeff_mem_representativeSubmodule`: every matrix coefficient of a
   finite-dimensional continuous representation lies in `𝓡(G)`.
-* `TauCeti.IsRepresentative.mul`, `TauCeti.IsRepresentative.star`,
+* `TauCeti.IsRepresentative.add`, `TauCeti.IsRepresentative.mul`, `TauCeti.IsRepresentative.star`,
   `TauCeti.isRepresentative_one`, `TauCeti.isRepresentative_zero`: the representative functions
-  themselves are closed under multiplication and conjugation and contain the constants and `0`.
+  themselves are closed under addition, multiplication and conjugation and contain the constants and
+  `0`.
 * `TauCeti.mul_mem_representativeSubmodule`, `TauCeti.star_mem_representativeSubmodule`: the same
   closure properties for their span.
 * `ContRepresentation.character_mem_representativeSubmodule`: characters lie in `𝓡(G)`.
@@ -221,6 +227,37 @@ variable (𝕜 G) in
 theorem one_mem_representativeSubmodule : (1 : C(G, 𝕜)) ∈ representativeSubmodule 𝕜 G :=
   mem_representativeSubmodule_of_isRepresentative (isRepresentative_one 𝕜 G)
 
+/-- **A sum of representative functions is representative**: the sum of a matrix coefficient of `π`
+and one of `ρ` is a matrix coefficient of `π ⊕ ρ`. -/
+theorem IsRepresentative.add {a b : C(G, 𝕜)} (ha : IsRepresentative a)
+    (hb : IsRepresentative b) : IsRepresentative (a + b) := by
+  obtain ⟨n, π, hπ, v, w, rfl⟩ := ha
+  obtain ⟨m, ρ, hρ, v', w', rfl⟩ := hb
+  -- The direct sum, on the `ℓ²` product of the two spaces.
+  let e := (WithLp.prodContinuousLinearEquiv 2 𝕜 (EuclideanSpace 𝕜 (Fin n))
+    (EuclideanSpace 𝕜 (Fin m))).symm
+  have h : matrixCoeff π hπ v w + matrixCoeff ρ hρ v' w' =
+      matrixCoeff (e.congr (π.prod ρ))
+        (ContinuousLinearEquiv.continuous_congr e (π.continuous_prod ρ hπ hρ))
+        (e (v, v')) (e (w, w')) := by
+    ext g
+    simp [e, matrixCoeff_apply]
+  rw [h]
+  exact isRepresentative_matrixCoeff _ _ _ _
+
+/-- **The elements of `𝓡(G)` are the representative functions**: every linear combination of matrix
+coefficients is a single matrix coefficient. -/
+theorem mem_representativeSubmodule_iff {f : C(G, 𝕜)} :
+    f ∈ representativeSubmodule 𝕜 G ↔ IsRepresentative f := by
+  refine ⟨fun hf ↦ ?_, mem_representativeSubmodule_of_isRepresentative⟩
+  induction hf using Submodule.span_induction with
+  | mem _ hf => exact hf
+  | zero => exact isRepresentative_zero 𝕜 G
+  | add f₁ f₂ _ _ h₁ h₂ => exact h₁.add h₂
+  | smul c f _ hf =>
+    obtain ⟨n, π, hπ, v, w, rfl⟩ := hf
+    exact ⟨n, π, hπ, v, c • w, (matrixCoeff_smul_right π hπ v c w).symm⟩
+
 /-- **A product of representative functions is representative**: the product of a matrix coefficient
 of `π` and one of `ρ` is a matrix coefficient of `π ⊗ ρ`. -/
 theorem IsRepresentative.mul {a b : C(G, 𝕜)} (ha : IsRepresentative a)
@@ -241,24 +278,14 @@ theorem IsRepresentative.star {a : C(G, 𝕜)} (ha : IsRepresentative a) :
 
 /-- **`𝓡(G)` is closed under multiplication.** -/
 theorem mul_mem_representativeSubmodule {a b : C(G, 𝕜)} (ha : a ∈ representativeSubmodule 𝕜 G)
-    (hb : b ∈ representativeSubmodule 𝕜 G) : a * b ∈ representativeSubmodule 𝕜 G := by
-  induction ha, hb using Submodule.span_induction₂ with
-  | mem_mem x y hx hy => exact mem_representativeSubmodule_of_isRepresentative (hx.mul hy)
-  | zero_left y _ => simp
-  | zero_right x _ => simp
-  | add_left x y z _ _ _ ihx ihy => rw [add_mul]; exact add_mem ihx ihy
-  | add_right x y z _ _ _ ihy ihz => rw [mul_add]; exact add_mem ihy ihz
-  | smul_left c x y _ _ ih => rw [smul_mul_assoc]; exact Submodule.smul_mem _ c ih
-  | smul_right c x y _ _ ih => rw [mul_smul_comm]; exact Submodule.smul_mem _ c ih
+    (hb : b ∈ representativeSubmodule 𝕜 G) : a * b ∈ representativeSubmodule 𝕜 G :=
+  mem_representativeSubmodule_iff.2
+    ((mem_representativeSubmodule_iff.1 ha).mul (mem_representativeSubmodule_iff.1 hb))
 
 /-- **`𝓡(G)` is closed under the involution of `C(G, 𝕜)`.** -/
 theorem star_mem_representativeSubmodule {a : C(G, 𝕜)} (ha : a ∈ representativeSubmodule 𝕜 G) :
-    star a ∈ representativeSubmodule 𝕜 G := by
-  induction ha using Submodule.span_induction with
-  | mem x hx => exact mem_representativeSubmodule_of_isRepresentative hx.star
-  | zero => simp
-  | add x y _ _ ihx ihy => rw [star_add]; exact add_mem ihx ihy
-  | smul c x _ ih => rw [star_smul]; exact Submodule.smul_mem _ _ ih
+    star a ∈ representativeSubmodule 𝕜 G :=
+  mem_representativeSubmodule_iff.2 (mem_representativeSubmodule_iff.1 ha).star
 
 variable (𝕜 G) in
 /-- **The representative ring as a `*`-subalgebra of `C(G, 𝕜)`.** The span of the matrix

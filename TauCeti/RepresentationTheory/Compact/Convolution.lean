@@ -265,8 +265,9 @@ theorem convolutionCLM_toLp_comm {k : C(G, 𝕜)} (hk : ∀ g h : G, k (h * g * 
     ← integral_inv_eq_self (fun z ↦ f z * k (z⁻¹ * x)),
     ← integral_mul_left_eq_self (fun z ↦ f z⁻¹ * k (z⁻¹⁻¹ * x)) x⁻¹]
   refine integral_congr_ae (.of_forall fun z ↦ ?_)
-  have h := hk z x⁻¹
-  simp_all [mul_comm]
+  -- The arguments of `k` on the two sides are conjugate by `x⁻¹`.
+  have h : k (x⁻¹ * z * x) = k z := by simpa only [inv_inv] using hk z x⁻¹
+  simp only [mul_inv_rev, inv_inv, h, mul_comm (k z)]
 
 /-- **Integrating against a convolution**: for a continuous function `F` with values in a normed
 space, `∫ x, (k * f) x • F x = ∫ z, k z • ∫ y, f y • F (z * y)`. -/

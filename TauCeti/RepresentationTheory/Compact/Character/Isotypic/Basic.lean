@@ -45,7 +45,8 @@ Mathlib's `isotypicComponent` of type `sigma`.
   through its isomorphism type.
 * `ContRepresentation.integratedOperator_isotypicKernel_self`,
   `ContRepresentation.integratedOperator_isotypicKernel_eq_zero`: the kernel of an irreducible acts
-  as the identity on it and as zero on every inequivalent irreducible.
+  as the identity on it, over an algebraically closed field, and as zero on every inequivalent
+  irreducible.
 * `ContRepresentation.isotypicProjector_apply_subtype_of_equiv`: the projector is the identity on
   an irreducible subrepresentation of `rho` of the selected isomorphism type.
 * `ContRepresentation.isotypicProjector_apply_subtype_of_not_equiv`: it vanishes on an irreducible
@@ -288,7 +289,8 @@ private theorem isotypicProjector_apply_coe (sigma : ContRepresentation k G W)
 
 variable [IsAlgClosed k]
 
-/-- **The isotypic kernel of an irreducible acts as the identity on it.** -/
+/-- **The isotypic kernel of an irreducible acts as the identity on it**, over an algebraically
+closed field. -/
 theorem integratedOperator_isotypicKernel_self
     (hirrRho : Representation.IsIrreducible rho.toRepresentation) :
     integratedOperator rho hrho (isotypicKernel rho hrho) = ContinuousLinearMap.id k V := by

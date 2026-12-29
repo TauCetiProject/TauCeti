@@ -349,11 +349,10 @@ omit [MeasurableSpace G] [BorelSpace G] in
 theorem modelSubmodule_eq_representativeSubmodule (h : IsIrrepSkeleton models) :
     modelSubmodule models = representativeSubmodule 𝕜 G := by
   refine le_antisymm (modelSubmodule_le_iff.2 fun i v w ↦
-    matrixCoeff_mem_representativeSubmodule _ _ v w) ?_
-  · rw [representativeSubmodule_eq_span]
-    refine Submodule.span_le.2 fun f hf ↦ ?_
-    obtain ⟨n, π, hπ, hu, v, w, rfl⟩ := isRepresentative_iff_exists_isUnitary.1 hf
-    exact h.matrixCoeff_mem hπ hu v w
+    matrixCoeff_mem_representativeSubmodule _ _ v w) fun f hf ↦ ?_
+  obtain ⟨n, π, hπ, hu, v, w, rfl⟩ :=
+    isRepresentative_iff_exists_isUnitary.1 (mem_representativeSubmodule_iff.1 hf)
+  exact h.matrixCoeff_mem hπ hu v w
 
 /-! ### Density -/
 

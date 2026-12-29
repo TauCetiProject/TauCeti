@@ -34,8 +34,6 @@ It is a type of its own because `𝓡(G)` already carries the pointwise product
 ## Main statements
 
 * `TauCeti.CompactHeckeAlgebra.mul_apply`: the product is convolution.
-* `TauCeti.CompactHeckeAlgebra.integratedOperator_mul`: a continuous representation integrates to a
-  multiplicative action of the algebra.
 * `TauCeti.CompactHeckeAlgebra.commute_of_forall_conj`: class functions are central.
 
 ## References
@@ -57,7 +55,6 @@ variable (𝕜 G : Type*) [RCLike 𝕜] [Group G] [TopologicalSpace G]
 /-- The **Hecke algebra `R(G)` of a compact group**: the representative functions on `G`, with
 convolution for probability Haar measure as multiplication
 (`TauCeti.CompactHeckeAlgebra.mul_apply`). It is a nonunital `𝕜`-algebra. -/
-@[ext]
 structure CompactHeckeAlgebra where
   /-- A representative function, as an element of the Hecke algebra. -/
   ofRepresentative ::
@@ -70,7 +67,7 @@ variable {𝕜 G} in
 /-- An element of the Hecke algebra is determined by its underlying representative function. -/
 theorem toRepresentative_injective :
     Function.Injective (toRepresentative : CompactHeckeAlgebra 𝕜 G → _) :=
-  fun _ _ ↦ CompactHeckeAlgebra.ext
+  fun ⟨_⟩ ⟨_⟩ h ↦ congrArg ofRepresentative h
 
 instance : Zero (CompactHeckeAlgebra 𝕜 G) := ⟨⟨0⟩⟩
 instance : Add (CompactHeckeAlgebra 𝕜 G) := ⟨fun a b ↦ ⟨a.toRepresentative + b.toRepresentative⟩⟩
@@ -137,7 +134,8 @@ theorem coe_toContinuousMap (a : CompactHeckeAlgebra 𝕜 G) : ⇑(toContinuousM
   (rfl)
 
 /-- Elements of the Hecke algebra with the same values are equal. -/
-theorem ext_apply {a b : CompactHeckeAlgebra 𝕜 G} (h : ∀ x, a x = b x) : a = b :=
+@[ext]
+theorem ext {a b : CompactHeckeAlgebra 𝕜 G} (h : ∀ x, a x = b x) : a = b :=
   DFunLike.ext _ _ h
 
 @[simp]
@@ -182,22 +180,15 @@ theorem mul_apply (a b : CompactHeckeAlgebra 𝕜 G) (x : G) :
   rw [← coe_toContinuousMap, toContinuousMap_mul, convolutionCLM_toLp_apply]
   simp
 
-/-- **Associativity**, tested on a matrix coefficient of a unitary representation `π`, on which a
-product acts through `π(a * b) = π(a) ∘ π(b)`. -/
+/-- **Associativity**: the last factor is a matrix coefficient of a unitary representation `π`, on
+which a product acts through `π(a * b) = π(a) ∘ π(b)`. -/
 private theorem mul_assoc' (a b c : CompactHeckeAlgebra 𝕜 G) : a * b * c = a * (b * c) := by
   refine toContinuousMap_injective ?_
   simp only [toContinuousMap_mul]
-  have hc := c.toContinuousMap_mem
-  rw [representativeSubmodule_eq_span] at hc
-  generalize toContinuousMap 𝕜 G c = f at hc
-  induction hc using Submodule.span_induction with
-  | mem f hf =>
-    obtain ⟨n, π, hπ, hu, v, w, rfl⟩ := isRepresentative_iff_exists_isUnitary.1 hf
-    simp only [ContRepresentation.convolutionCLM_toLp_matrixCoeff hπ hu,
-      ContRepresentation.integratedOperator_convolutionCLM_toLp, ContinuousLinearMap.comp_apply]
-  | zero => simp
-  | add f₁ f₂ _ _ h₁ h₂ => simp only [map_add, h₁, h₂]
-  | smul c f _ h => simp only [map_smul, h]
+  obtain ⟨n, π, hπ, hu, v, w, hc⟩ := isRepresentative_iff_exists_isUnitary.1
+    (mem_representativeSubmodule_iff.1 c.toContinuousMap_mem)
+  simp only [hc, ContRepresentation.convolutionCLM_toLp_matrixCoeff hπ hu,
+    ContRepresentation.integratedOperator_convolutionCLM_toLp, ContinuousLinearMap.comp_apply]
 
 noncomputable instance : NonUnitalRing (CompactHeckeAlgebra 𝕜 G) where
   left_distrib _ _ _ := toContinuousMap_injective <| by simp [toContinuousMap_mul]
@@ -211,15 +202,6 @@ instance : IsScalarTower 𝕜 (CompactHeckeAlgebra 𝕜 G) (CompactHeckeAlgebra 
 
 instance : SMulCommClass 𝕜 (CompactHeckeAlgebra 𝕜 G) (CompactHeckeAlgebra 𝕜 G) where
   smul_comm _ _ _ := toContinuousMap_injective <| by simp [toContinuousMap_mul]
-
-/-- **The integrated action is multiplicative**: `π(a * b) = π(a) ∘ π(b)`. -/
-theorem integratedOperator_mul {V : Type*} [NormedAddCommGroup V] [NormedSpace 𝕜 V]
-    [NormedSpace ℝ V] [SMulCommClass ℝ 𝕜 V] (π : ContRepresentation 𝕜 G V) (hπ : Continuous π)
-    (a b : CompactHeckeAlgebra 𝕜 G) :
-    π.integratedOperator hπ (toContinuousMap 𝕜 G (a * b)) =
-      (π.integratedOperator hπ (toContinuousMap 𝕜 G a)).comp
-        (π.integratedOperator hπ (toContinuousMap 𝕜 G b)) := by
-  rw [toContinuousMap_mul, ContRepresentation.integratedOperator_convolutionCLM_toLp]
 
 /-- **Class functions are central** in the Hecke algebra. -/
 theorem commute_of_forall_conj {a : CompactHeckeAlgebra 𝕜 G}

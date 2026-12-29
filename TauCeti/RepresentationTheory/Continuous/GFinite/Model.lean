@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
 public import Mathlib.RepresentationTheory.Continuous.Basic
 public import TauCeti.RepresentationTheory.GFinite
@@ -26,10 +27,18 @@ This reduces statements about `G`-finite vectors of a representation on a genera
 instance on a locally convex space with no norm, to statements about finite-dimensional normed
 continuous representations, along an intertwiner.
 
+When the representation space has no topology, continuity is asked of the matrix coefficients
+`g ↦ f (ρ g v)` against the algebraic dual. A finite-dimensional representation of this kind over
+`ℝ` or `ℂ` is transported by a basis to a continuous representation on a Euclidean space
+(`Representation.exists_equiv_contRepresentation_of_continuous`).
+
 ## Main statements
 
 * `ContRepresentation.exists_model_of_isGFinite`: every `G`-finite vector is the image `T x` of a
   vector of a continuous representation on `Fin n → k` along a continuous intertwiner `T`.
+* `Representation.exists_equiv_contRepresentation_of_continuous`: a finite-dimensional
+  representation with continuous matrix coefficients has an operator-norm continuous model on a
+  Euclidean space.
 -/
 
 public section
@@ -67,3 +76,30 @@ theorem exists_model_of_isGFinite (π : ContRepresentation k G E)
   exact e.continuous.comp (continuous_subrepresentation_apply hπ _)
 
 end ContRepresentation
+
+namespace Representation
+
+/-- **A continuous Euclidean model.** A finite-dimensional representation whose matrix coefficients
+`g ↦ f (ρ g v)` are continuous is transported by a linear equivalence to an operator-norm continuous
+representation on a Euclidean space. -/
+theorem exists_equiv_contRepresentation_of_continuous {𝕜 G V : Type*} [RCLike 𝕜] [Monoid G]
+    [TopologicalSpace G] [AddCommGroup V] [Module 𝕜 V] [FiniteDimensional 𝕜 V]
+    (ρ : Representation 𝕜 G V)
+    (hρ : ∀ (f : Module.Dual 𝕜 V) (v : V), Continuous fun g => f (ρ g v)) :
+    ∃ (T : V ≃ₗ[𝕜] EuclideanSpace 𝕜 (Fin (Module.finrank 𝕜 V)))
+      (π : ContRepresentation 𝕜 G (EuclideanSpace 𝕜 (Fin (Module.finrank 𝕜 V)))),
+      Continuous π ∧ ∀ g v, π g (T v) = T (ρ g v) := by
+  let b := Module.finBasis 𝕜 V
+  let T : V ≃ₗ[𝕜] EuclideanSpace 𝕜 (Fin (Module.finrank 𝕜 V)) :=
+    b.equivFun.trans (EuclideanSpace.equiv _ 𝕜).symm.toLinearEquiv
+  let π : ContRepresentation 𝕜 G (EuclideanSpace 𝕜 (Fin (Module.finrank 𝕜 V))) := .ofMonoidHom
+    { toFun g := LinearMap.toContinuousLinearMap (T.conj (ρ g))
+      map_one' := by ext; simp
+      map_mul' g h := by ext; simp }
+  refine ⟨T, π, continuous_clm_apply.mpr fun y => ?_, fun g v =>
+    -- `π g` is `T ∘ ρ g ∘ T⁻¹` by definition.
+    congrArg (fun w => T (ρ g w)) (T.symm_apply_apply v)⟩
+  refine (EuclideanSpace.equiv _ 𝕜).symm.continuous.comp (continuous_pi fun i => ?_)
+  exact hρ (b.coord i) (T.symm y)
+
+end Representation

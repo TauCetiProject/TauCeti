@@ -19,26 +19,33 @@ finite-dimensional continuous representation `σ` of `G` defines the element
 
 `e_σ = dim(σ) · conj(χ_σ)`
 
-of `R(G)`. It is central, and depends on `σ` only up to equivalence. Over an algebraically closed
-field `e_σ` is idempotent for irreducible `σ`, and `e_σ * e_τ = 0` for inequivalent irreducible `σ`
-and `τ`. For a finite set `S` of pairwise inequivalent irreducible models the sum
-`e_S = ∑_{σ ∈ S} e_σ` is an idempotent with `e_S * e_T = e_{S ∩ T}`.
+of `R(G)`. It is central, and depends on `σ` only up to equivalence. Over `ℝ` and over `ℂ`,
+`e_σ * e_τ = 0` for inequivalent irreducible `σ` and `τ`.
 
-When the models run through a skeleton of the unitary dual, every element of `R(G)` is fixed by some
-`e_S`. So `R(G)` is an idempotented algebra, with the `e_S` as local units.
+The other results need an algebraically closed field. Then `e_σ` is idempotent for irreducible `σ`,
+and for a finite set `S` of pairwise inequivalent irreducible models the sum
+`e_S = ∑_{σ ∈ S} e_σ` is an idempotent with `e_S * e_T = e_{S ∩ T}`. When the models run through a
+skeleton of the unitary dual, every element of `R(G)` is fixed by some `e_S`. So `R(G)` is an
+idempotented algebra, with the `e_S` as local units.
 
 ## Main definitions
 
-* `TauCeti.CompactHeckeAlgebra.compactTypeIdempotent σ hσ`: the element `e_σ`.
+* `ContRepresentation.compactTypeIdempotent σ hσ`: the element `e_σ`.
 * `TauCeti.CompactHeckeAlgebra.finiteTypeIdempotent models S`: the element `e_S`.
 
 ## Main statements
 
-* `TauCeti.CompactHeckeAlgebra.mul_compactTypeIdempotent_of_integratedOperator_eq_smul`: if `a` acts
+* `ContRepresentation.mul_compactTypeIdempotent_of_integratedOperator_eq_smul`: if `a` acts
   on `σ` by the scalar `c`, then `a * e_σ = c • e_σ`.
-* `TauCeti.CompactHeckeAlgebra.isIdempotentElem_compactTypeIdempotent`,
-  `TauCeti.CompactHeckeAlgebra.compactTypeIdempotent_mul_of_isEmpty_equiv`: the `e_σ` are orthogonal
-  idempotents.
+* `ContRepresentation.compactTypeIdempotent_mul_compactTypeIdempotent_eq_zero`: `e_σ * e_τ = 0` for
+  inequivalent irreducible `σ` and `τ`.
+
+Over an algebraically closed field:
+
+* `ContRepresentation.isIdempotentElem_compactTypeIdempotent`: `e_σ` is idempotent for irreducible
+  `σ`.
+* `ContRepresentation.compactTypeIdempotent_mul_matrixCoeff`: `e_σ` fixes the matrix coefficients of
+  an irreducible `σ`.
 * `TauCeti.CompactHeckeAlgebra.finiteTypeIdempotent_mul`: `e_S * e_T = e_{S ∩ T}`.
 * `TauCeti.CompactHeckeAlgebra.exists_finiteTypeIdempotent_mul_eq_self`: every element has a local
   unit `e_S`.
@@ -54,22 +61,20 @@ When the models run through a skeleton of the unitary dual, every element of `R(
 
 public section
 
-open MeasureTheory ContRepresentation
+open MeasureTheory TauCeti
 
-namespace TauCeti
+namespace ContRepresentation
 
-namespace CompactHeckeAlgebra
+open CompactHeckeAlgebra
 
 variable {𝕜 G : Type*} [RCLike 𝕜] [Group G] [TopologicalSpace G]
-
-section CompactType
 
 variable {W W' : Type*} [NormedAddCommGroup W] [NormedSpace 𝕜 W] [FiniteDimensional 𝕜 W]
   [NormedAddCommGroup W'] [NormedSpace 𝕜 W'] [FiniteDimensional 𝕜 W']
 
 /-- The element `e_σ = dim(σ) · conj(χ_σ)` of the Hecke algebra of a compact group, for a
 finite-dimensional continuous representation `σ`. For irreducible `σ` over an algebraically closed
-field it is an idempotent (`TauCeti.CompactHeckeAlgebra.isIdempotentElem_compactTypeIdempotent`). -/
+field it is an idempotent (`ContRepresentation.isIdempotentElem_compactTypeIdempotent`). -/
 noncomputable def compactTypeIdempotent (σ : ContRepresentation 𝕜 G W) (hσ : Continuous σ) :
     CompactHeckeAlgebra 𝕜 G :=
   ofRepresentative ⟨isotypicKernel σ hσ, isotypicKernel_mem_representativeSubmodule σ hσ⟩
@@ -80,6 +85,7 @@ theorem toContinuousMap_compactTypeIdempotent (σ : ContRepresentation 𝕜 G W)
   toContinuousMap_ofRepresentative _
 
 /-- The value `e_σ g = dim(σ) · conj(χ_σ g)`. -/
+@[simp]
 theorem compactTypeIdempotent_apply (σ : ContRepresentation 𝕜 G W) (hσ : Continuous σ) (g : G) :
     compactTypeIdempotent σ hσ g = (Module.finrank 𝕜 W : 𝕜) * star (character σ hσ g) := by
   rw [← coe_toContinuousMap, toContinuousMap_compactTypeIdempotent, isotypicKernel_apply]
@@ -95,7 +101,7 @@ theorem compactTypeIdempotent_eq_of_equiv {σ : ContRepresentation 𝕜 G W} (h�
 theorem compactTypeIdempotent_ne_zero [Nontrivial W] (σ : ContRepresentation 𝕜 G W)
     (hσ : Continuous σ) : compactTypeIdempotent σ hσ ≠ 0 := fun h ↦ by
   have h1 := DFunLike.congr_fun h 1
-  simp [compactTypeIdempotent_apply, Module.finrank_pos.ne'] at h1
+  simp [Module.finrank_pos.ne'] at h1
 
 variable [IsTopologicalGroup G] [CompactSpace G] [MeasurableSpace G] [BorelSpace G]
 
@@ -142,7 +148,7 @@ theorem mul_compactTypeIdempotent_of_integratedOperator_eq_smul [NormedSpace ℝ
 section Irreducible
 
 /-- **Orthogonality**: `e_σ * e_τ = 0` for inequivalent irreducible `σ` and `τ`. -/
-theorem compactTypeIdempotent_mul_of_isEmpty_equiv {σ : ContRepresentation 𝕜 G W}
+theorem compactTypeIdempotent_mul_compactTypeIdempotent_eq_zero {σ : ContRepresentation 𝕜 G W}
     (hσ : Continuous σ) (hσirr : σ.toRepresentation.IsIrreducible)
     {τ : ContRepresentation 𝕜 G W'} (hτ : Continuous τ) (hτirr : τ.toRepresentation.IsIrreducible)
     (hne : IsEmpty (_root_.ContRepresentation.Equiv σ τ)) :
@@ -156,7 +162,7 @@ theorem compactTypeIdempotent_mul_of_isEmpty_equiv {σ : ContRepresentation 𝕜
 
 variable [IsAlgClosed 𝕜]
 
-/-- **The element `e_σ` is idempotent** for irreducible `σ`. -/
+/-- **The element `e_σ` is idempotent** for irreducible `σ`, over an algebraically closed field. -/
 theorem isIdempotentElem_compactTypeIdempotent {σ : ContRepresentation 𝕜 G W} (hσ : Continuous σ)
     (hσirr : σ.toRepresentation.IsIrreducible) : IsIdempotentElem (compactTypeIdempotent σ hσ) := by
   let : NormedSpace ℝ W := NormedSpace.restrictScalars ℝ 𝕜 W
@@ -165,13 +171,41 @@ theorem isIdempotentElem_compactTypeIdempotent {σ : ContRepresentation 𝕜 G W
   simpa [IsIdempotentElem] using mul_compactTypeIdempotent_of_integratedOperator_eq_smul hσ
     (a := compactTypeIdempotent σ hσ) (c := 1) fun v ↦ by simp [h1]
 
+/-- **The element `e_σ` fixes the matrix coefficients of `σ`**, for an irreducible `σ` over an
+algebraically closed field. -/
+theorem compactTypeIdempotent_mul_matrixCoeff {V : Type*} [NormedAddCommGroup V]
+    [InnerProductSpace 𝕜 V] [FiniteDimensional 𝕜 V] {σ : ContRepresentation 𝕜 G V}
+    (hσ : Continuous σ) (hσirr : σ.toRepresentation.IsIrreducible) (v w : V) :
+    compactTypeIdempotent σ hσ *
+        ofRepresentative ⟨matrixCoeff σ hσ v w, matrixCoeff_mem_representativeSubmodule σ hσ v w⟩ =
+      ofRepresentative
+        ⟨matrixCoeff σ hσ v w, matrixCoeff_mem_representativeSubmodule σ hσ v w⟩ := by
+  let : NormedSpace ℝ V := NormedSpace.restrictScalars ℝ 𝕜 V
+  have : IsScalarTower ℝ 𝕜 V := .restrictScalars _ _ _
+  have : CompleteSpace V := FiniteDimensional.completeSpace 𝕜 V
+  -- Replace `σ` by an equivalent unitary representation.
+  obtain ⟨e, hu⟩ := exists_isUnitary_congr σ hσ
+  have hσ' := ContinuousLinearEquiv.continuous_congr e hσ
+  obtain ⟨φ⟩ := nonempty_equiv_iff.1 ⟨σ.congrEquiv e⟩
+  refine toContinuousMap_injective ?_
+  rw [toContinuousMap_mul, compactTypeIdempotent_eq_of_equiv hσ hσ' φ,
+    toContinuousMap_compactTypeIdempotent, toContinuousMap_ofRepresentative, Submodule.coe_mk,
+    ← ContinuousLinearEquiv.matrixCoeff_congr_adjoint e hσ', convolutionCLM_toLp_matrixCoeff hσ' hu,
+    integratedOperator_isotypicKernel_self _ hσ'
+      (ContinuousLinearEquiv.isIrreducible_congr e hσirr),
+    ContinuousLinearMap.id_apply]
+
 end Irreducible
 
-end CompactType
+end ContRepresentation
 
 /-! ### Finite sets of types -/
 
-section FiniteType
+namespace TauCeti.CompactHeckeAlgebra
+
+open _root_.ContRepresentation
+
+variable {𝕜 G : Type*} [RCLike 𝕜] [Group G] [TopologicalSpace G]
 
 variable {ι : Type*} (models : ι → IrrepModel 𝕜 G)
 
@@ -204,7 +238,8 @@ theorem commute_finiteTypeIdempotent (S : Finset ι) (a : CompactHeckeAlgebra �
 
 variable [IsAlgClosed 𝕜] {models}
 
-/-- **The product of two finite-type idempotents**: `e_S * e_T = e_{S ∩ T}`. -/
+/-- **The product of two finite-type idempotents**: `e_S * e_T = e_{S ∩ T}`, over an algebraically
+closed field. -/
 theorem finiteTypeIdempotent_mul [DecidableEq ι]
     (h : Pairwise fun i j ↦ IsEmpty (_root_.ContRepresentation.Equiv (models i).rep (models j).rep))
     (S T : Finset ι) :
@@ -216,12 +251,12 @@ theorem finiteTypeIdempotent_mul [DecidableEq ι]
     split_ifs with hij
     · subst hij
       exact isIdempotentElem_compactTypeIdempotent _ (models i).isIrreducible
-    · exact compactTypeIdempotent_mul_of_isEmpty_equiv _ (models i).isIrreducible _
+    · exact compactTypeIdempotent_mul_compactTypeIdempotent_eq_zero _ (models i).isIrreducible _
         (models j).isIrreducible (h hij)
   simp only [finiteTypeIdempotent_def, Finset.sum_mul_sum, hij, Finset.sum_ite_eq,
     Finset.sum_ite_mem]
 
-/-- `e_S * e_T = e_S` for `S ⊆ T`. -/
+/-- `e_S * e_T = e_S` for `S ⊆ T`, over an algebraically closed field. -/
 theorem finiteTypeIdempotent_mul_of_subset
     (h : Pairwise fun i j ↦ IsEmpty (_root_.ContRepresentation.Equiv (models i).rep (models j).rep))
     {S T : Finset ι} (hST : S ⊆ T) :
@@ -230,14 +265,15 @@ theorem finiteTypeIdempotent_mul_of_subset
   classical
   rw [finiteTypeIdempotent_mul h, Finset.inter_eq_left.2 hST]
 
-/-- The element `e_S` is idempotent. -/
+/-- The element `e_S` is idempotent, over an algebraically closed field. -/
 theorem isIdempotentElem_finiteTypeIdempotent
     (h : Pairwise fun i j ↦ IsEmpty (_root_.ContRepresentation.Equiv (models i).rep (models j).rep))
     (S : Finset ι) : IsIdempotentElem (finiteTypeIdempotent models S) :=
   finiteTypeIdempotent_mul_of_subset h subset_rfl
 
-/-- For every finite `S` there is a finite `T` such that `e_T` fixes `e_{σ_i}` for all `i ∈ S`. No
-inequivalence of the models is assumed: `T` has one index for each class met by `S`. -/
+/-- Over an algebraically closed field, for every finite `S` there is a finite `T` such that `e_T`
+fixes `e_{σ_i}` for all `i ∈ S`. No inequivalence of the models is assumed: `T` has one index for
+each class met by `S`. -/
 private theorem exists_forall_finiteTypeIdempotent_mul_eq (models : ι → IrrepModel 𝕜 G)
     (S : Finset ι) : ∃ T, ∀ i ∈ S,
       finiteTypeIdempotent models T *
@@ -264,9 +300,9 @@ private theorem exists_forall_finiteTypeIdempotent_mul_eq (models : ι → Irrep
     (commute_finiteTypeIdempotent _ R _).eq, finiteTypeIdempotent_mul_of_subset hp
       (Finset.singleton_subset_iff.2 (Finset.mem_image_of_mem _ hi))]
 
-/-- **Vectors of finitely many types are fixed by some `e_S`.** Let the Hecke algebra act on a
-module `M` through `φ`. A sum of vectors in the images of the `e_{σ_i}` is fixed by `e_S` for some
-finite `S`. -/
+/-- **Vectors of finitely many types are fixed by some `e_S`.** Let the Hecke algebra over an
+algebraically closed field act on a module `M` through `φ`. A sum of vectors in the images of the
+`e_{σ_i}` is fixed by `e_S` for some finite `S`. -/
 theorem exists_finiteTypeIdempotent_apply_eq_self_of_mem_iSup
     {M : Type*} [AddCommGroup M] [Module 𝕜 M]
     (φ : CompactHeckeAlgebra 𝕜 G →ₙₐ[𝕜] Module.End 𝕜 M) {m : M}
@@ -284,8 +320,8 @@ theorem exists_finiteTypeIdempotent_apply_eq_self_of_mem_iSup
     rw [LinearMap.mem_eqLocus, ← mul_apply_eq_comp, ← map_mul, hT i hi, LinearMap.id_apply]
   exact LinearMap.mem_eqLocus.1 (hle hS)
 
-/-- **The finite-type idempotents are local units**: for a skeleton of the unitary dual, every
-element of the Hecke algebra is fixed by some `e_S`. -/
+/-- **The finite-type idempotents are local units**: over an algebraically closed field, for a
+skeleton of the unitary dual, every element of the Hecke algebra is fixed by some `e_S`. -/
 theorem exists_finiteTypeIdempotent_mul_eq_self (h : IsIrrepSkeleton models)
     (a : CompactHeckeAlgebra 𝕜 G) : ∃ S, finiteTypeIdempotent models S * a = a := by
   let φ : CompactHeckeAlgebra 𝕜 G →ₙₐ[𝕜] Module.End 𝕜 (CompactHeckeAlgebra 𝕜 G) :=
@@ -295,21 +331,18 @@ theorem exists_finiteTypeIdempotent_mul_eq_self (h : IsIrrepSkeleton models)
   have hle : modelSubmodule models ≤ (⨆ i, LinearMap.range
       (φ (compactTypeIdempotent (models i).rep (models i).continuous_rep))).map
         (toContinuousMap 𝕜 G) := by
-    refine modelSubmodule_le_iff.2 fun i v w ↦ ⟨ofRepresentative ⟨_,
+    refine modelSubmodule_le_iff.2 fun i v w ↦ Submodule.mem_map.2 ⟨ofRepresentative ⟨_,
       matrixCoeff_mem_representativeSubmodule _ (models i).continuous_rep v w⟩,
-      Submodule.mem_iSup_of_mem i ⟨ofRepresentative ⟨_,
-        matrixCoeff_mem_representativeSubmodule _ (models i).continuous_rep v w⟩,
-        toContinuousMap_injective ?_⟩, toContinuousMap_ofRepresentative _⟩
-    rw [NonUnitalAlgHom.coe_lmul_eq_mul, LinearMap.mul_apply', toContinuousMap_mul,
-      toContinuousMap_compactTypeIdempotent, toContinuousMap_ofRepresentative,
-      convolutionCLM_toLp_matrixCoeff _ (models i).isUnitary,
-      integratedOperator_isotypicKernel_self _ _ (models i).isIrreducible,
-      ContinuousLinearMap.id_apply]
+      Submodule.mem_iSup_of_mem i ?_, toContinuousMap_ofRepresentative _⟩
+    rw [← compactTypeIdempotent_mul_matrixCoeff _ (models i).isIrreducible,
+      ← LinearMap.mul_apply' (R := 𝕜), ← NonUnitalAlgHom.coe_lmul_eq_mul]
+    exact LinearMap.mem_range_self _ _
   rw [h.modelSubmodule_eq_representativeSubmodule] at hle
   obtain ⟨b, hb, hba⟩ := hle a.toContinuousMap_mem
   rwa [toContinuousMap_injective hba] at hb
 
-/-- Finitely many elements of the Hecke algebra have a common local unit `e_S`. -/
+/-- Over an algebraically closed field, finitely many elements of the Hecke algebra have a common
+local unit `e_S`. -/
 theorem exists_finiteTypeIdempotent_forall_mul_eq_self (h : IsIrrepSkeleton models)
     (s : Finset (CompactHeckeAlgebra 𝕜 G)) :
     ∃ S, ∀ a ∈ s, finiteTypeIdempotent models S * a = a := by
@@ -319,7 +352,7 @@ theorem exists_finiteTypeIdempotent_forall_mul_eq_self (h : IsIrrepSkeleton mode
   rw [← hF a, ← mul_assoc, (commute_finiteTypeIdempotent models _ _).eq,
     finiteTypeIdempotent_mul_of_subset h.pairwise_isEmpty_equiv (Finset.subset_biUnion_of_mem F ha)]
 
-/-- **The Hecke algebra of a compact group is idempotented.** -/
+/-- **The Hecke algebra of a compact group is idempotented**, over an algebraically closed field. -/
 instance instIsIdempotented : IsIdempotented (CompactHeckeAlgebra 𝕜 G) where
   exists_isIdempotentElem s := by
     have h := isIrrepSkeleton_model 𝕜 G
@@ -327,8 +360,4 @@ instance instIsIdempotented : IsIdempotented (CompactHeckeAlgebra 𝕜 G) where
     exact ⟨_, isIdempotentElem_finiteTypeIdempotent h.pairwise_isEmpty_equiv S, fun a ha ↦
       ⟨hS a ha, (commute_finiteTypeIdempotent _ S a).eq.symm.trans (hS a ha)⟩⟩
 
-end FiniteType
-
-end CompactHeckeAlgebra
-
-end TauCeti
+end TauCeti.CompactHeckeAlgebra

@@ -220,15 +220,10 @@ continuous `k` and every `f` in `𝓡(G)`. -/
 theorem convolutionCLM_toLp_mem_representativeSubmodule (k : C(G, 𝕜)) {f : C(G, 𝕜)}
     (hf : f ∈ representativeSubmodule 𝕜 G) :
     convolutionCLM k (ContinuousMap.toLp 2 (haarProb G) 𝕜 f) ∈ representativeSubmodule 𝕜 G := by
-  rw [representativeSubmodule_eq_span] at hf
-  induction hf using Submodule.span_induction with
-  | mem f hf =>
-    obtain ⟨n, π, hπ, hu, v, w, rfl⟩ := isRepresentative_iff_exists_isUnitary.1 hf
-    rw [ContRepresentation.convolutionCLM_toLp_matrixCoeff hπ hu]
-    exact matrixCoeff_mem_representativeSubmodule π hπ _ _
-  | zero => simp
-  | add f₁ f₂ _ _ h₁ h₂ => simpa only [map_add] using add_mem h₁ h₂
-  | smul c f _ h => simpa only [map_smul] using Submodule.smul_mem _ c h
+  obtain ⟨n, π, hπ, hu, v, w, rfl⟩ :=
+    isRepresentative_iff_exists_isUnitary.1 (mem_representativeSubmodule_iff.1 hf)
+  rw [ContRepresentation.convolutionCLM_toLp_matrixCoeff hπ hu]
+  exact matrixCoeff_mem_representativeSubmodule π hπ _ _
 
 /-- **Convolving a finite sum of eigenvectors lies in the representative ring `𝓡(G)`.** Each
 nonzero eigenvalue contributes a matrix coefficient, and the zero eigenspace contributes
