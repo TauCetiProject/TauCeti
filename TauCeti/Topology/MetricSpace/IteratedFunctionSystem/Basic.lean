@@ -248,6 +248,14 @@ theorem wordRatio_le_one (w : List ι) : F.wordRatio w ≤ 1 := by
   | nil => simp
   | cons i w ih => simpa using mul_le_one (F.ratio_le_one i) ih
 
+/-- The ratio of a nonempty word is less than one. -/
+theorem wordRatio_lt_one {w : List ι} (hw : w ≠ []) : F.wordRatio w < 1 := by
+  cases w with
+  | nil => exact absurd rfl hw
+  | cons i w =>
+    rw [wordRatio_cons]
+    exact mul_lt_one_of_lt_of_le (F.ratio_lt_one i) (F.wordRatio_le_one w)
+
 /-- The ratio of a word of length `n` is at most the `n`-th power of the largest ratio. -/
 theorem wordRatio_le_maxRatio_pow (w : List ι) : F.wordRatio w ≤ F.maxRatio ^ w.length := by
   induction w with
