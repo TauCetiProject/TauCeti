@@ -120,8 +120,10 @@ include h𝒜 in
 `i` has some `j ≥ i` such that every generator at `j` has larger index than every generator at
 `i`, then every colimit of the cohomology of the system vanishes, in every degree and for every
 coefficient module. The Floer complexes of the Hamiltonians `a |z|²` on the ball `D²ⁿ` have a
-single generator whose index rises with the slope, so once they are assembled into a continuation
-system (not done here), this gives `SH_*(D²ⁿ; 𝓕) = 0`. -/
+single generator whose index rises with the slope. Their mod-two counts are assembled into a
+continuation system in
+`TauCeti.Geometry.Symplectic.Complex.ImInner.BallSymplecticHomology.FloerSystem`, and this theorem
+gives `SH_*(D²ⁿ; 𝓕) = 0` for it. -/
 theorem isZero_of_isColimit_homologyFunctor
     (hS : ∀ i, ∃ j, i ≤ j ∧ ∀ x y, S.ind i x < S.ind j y) (n : ℤ)
     {c : Cocone (S.homologyFunctor hM n)} (hc : IsColimit c) : IsZero c.pt :=

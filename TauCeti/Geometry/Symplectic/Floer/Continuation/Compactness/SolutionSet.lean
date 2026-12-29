@@ -10,6 +10,7 @@ import TauCeti.Analysis.Calculus.PeriodicDeriv
 import TauCeti.Geometry.Symplectic.Floer.Compactness.NoBubbling
 import TauCeti.Geometry.Symplectic.Floer.Compactness.NoBubbling.Subsequence
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Translation
+import TauCeti.Geometry.Symplectic.Floer.Translation.Basic
 import TauCeti.MeasureTheory.Integral.Lebesgue.ReProdIm
 
 /-!
@@ -22,7 +23,9 @@ Hamiltonian perturbation and `J(z, x)` a smooth family of almost complex structu
 at most `E` over the fundamental strip `ℝ × [0, 1]`, form the set
 `TauCeti.SymplecticForm.floerCylinderSet`. Its main examples are continuation cylinders between two
 Hamiltonians, whose data are cylindrical outside a compact part of the cylinder
-(`TauCeti.Floer.isCylindricalNearEnds_continuationHomotopy`).
+(`TauCeti.Floer.isCylindricalNearEnds_continuationHomotopy`). If `K_s = 0` and `J` is tamed by `ω`
+on `B`, a solution of energy zero is stationary, `u(s, t) = u(0, t)`, also when `K_t` depends on `s`
+(`TauCeti.SymplecticForm.apply_eq_apply_zero_of_mem_floerCylinderSet_zero`).
 
 Let `B` be compact, with `J` tamed by `ω` on `B`. A symplectic vector space contains no holomorphic
 spheres, so the energy of these solutions does not concentrate at a point. This file draws two
@@ -131,6 +134,20 @@ theorem floerCylinderSet_mono {B' : Set V} {E' : ℝ} (hB : B ⊆ B') (hE : E �
     isComplexLinearMap_of_mem_floerCylinderSet hu,
     (setLIntegral_floerEnergyDensity_le_of_mem_floerCylinderSet hu).trans
       (ENNReal.ofReal_le_ofReal hE)⟩
+
+/-- **Floer cylinders of zero energy are stationary.** Let `K_{(s, t)}` be a `C¹` family of
+Hamiltonians, which may depend on `s`, and let `J` be tamed by `ω` on `B`. A Floer cylinder `u` in
+`B` for the data `(J, 0, K)` with energy at most zero satisfies `u(s, t) = u(0, t)`. -/
+theorem apply_eq_apply_zero_of_mem_floerCylinderSet_zero (hKt : ContDiff ℝ 1 (uncurry Kt))
+    (hJt : ∀ z, ∀ x ∈ B, ω.Tames (J z x)) (hu : u ∈ ω.floerCylinderSet J (fun _ _ ↦ 0) Kt B 0)
+    (s t : ℝ) : u (s, t) = u (0, t) :=
+  ω.apply_eq_apply_zero_of_lintegral_floerEnergyDensity_eq_zero hKt isOpen_univ
+    (contDiff_of_mem_floerCylinderSet (n := 1) hu).contDiffOn (subset_univ _)
+    (fun z _ ↦ hJt z _ (mem_of_mem_floerCylinderSet hu z))
+    (fun z _ ↦ isComplexLinearMap_of_mem_floerCylinderSet hu z)
+    (periodic_of_mem_floerCylinderSet hu)
+    (le_antisymm ((setLIntegral_floerEnergyDensity_le_of_mem_floerCylinderSet hu).trans_eq
+      ENNReal.ofReal_zero) zero_le) s t
 
 /-- The energy of a Floer cylinder of energy at most `E` over a set `S × (-1, 2)`, which lies in
 three periods, is at most `3 E`. -/

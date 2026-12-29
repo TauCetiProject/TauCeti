@@ -10,6 +10,8 @@ public import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.Solutio
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Basic
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.SolutionSet.Ends
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Homotopy
+import TauCeti.Geometry.Symplectic.Floer.Translation.Basic
+import TauCeti.Geometry.Symplectic.Hamiltonian.Variation
 import TauCeti.Topology.UniformSpace.UniformConvergence.Bounded
 
 /-!
@@ -22,7 +24,9 @@ equation, of period one in `t` and with values in `B`, whose loops converge unif
 `s → -∞` and to `x₊` as `s → ∞`. For data `(J_t, 0, H_t)` that do not depend on `s` these are the
 connecting trajectories of `(H, J)`
 (`TauCeti.SymplecticForm.mem_connectingCylinderSet_comp_snd_iff`). Every such cylinder has bounded
-image (`TauCeti.SymplecticForm.isBounded_range_of_mem_connectingCylinderSet`).
+image (`TauCeti.SymplecticForm.isBounded_range_of_mem_connectingCylinderSet`). A loop `x` that is an
+orbit of every `H_{(s, ·)}` gives the stationary cylinder `(s, t) ↦ x(t)` from `x` to `x` for the
+data `(J, 0, H_{(s, t)})` (`TauCeti.SymplecticForm.comp_snd_mem_connectingCylinderSet`).
 
 Let now `K_s = 0` and `K_t = H_{(s, t)}`, a homotopy that is `H₋` for `s ≤ -R` and `H₊` for `s ≥ R`,
 let `B` be compact with `J` tamed by `ω` on `B`, and let `x₋` and `x₊` be orbits of `H₋` and `H₊`.
@@ -109,6 +113,30 @@ theorem mem_connectingCylinderSet_comp_snd_iff {J : ℝ → V → AlmostComplexS
     exact ⟨⟨_, mem_floerCylinderSet.2 ⟨h.contDiff, fun s t ↦ h.periodic s t, h.mem,
       h.isComplexLinearMap, (ENNReal.ofReal_toReal h.lintegral_floerEnergyDensity_ne_top).ge⟩⟩,
       h.tendstoUniformly_atBot, h.tendstoUniformly_atTop⟩
+
+/-- **The stationary cylinder over a common orbit.** If `x` is a one-periodic orbit in `B` of every
+Hamiltonian `H_{(s, ·)}` of a smooth family, the map `(s, t) ↦ x(t)` is a Floer cylinder from `x`
+to `x` for the data `(J, 0, H_{(s, t)})`, whatever `J` is. -/
+theorem comp_snd_mem_connectingCylinderSet {J : ℝ × ℝ → V → AlmostComplexStructure V}
+    {H : ℝ × ℝ → V → ℝ} {x : ℝ → V}
+    (hH : ContDiff ℝ (⊤ : ℕ∞) (uncurry H)) (hper : Periodic x 1)
+    (hx : ∀ s t, HasDerivAt x (ω.hamiltonianVectorField (H (s, t)) (x t)) t) (hxB : ∀ t, x t ∈ B) :
+    (fun z ↦ x z.2) ∈ ω.connectingCylinderSet J (fun _ _ ↦ 0) H B x x := by
+  -- At `z = (s, t)` the data are those of the `s`-independent Hamiltonian `H_{(s, ·)}`.
+  have hzero (z : ℝ × ℝ) : ω.perturbedFDeriv (fun _ _ ↦ 0) H (fun w ↦ x w.2) z = 0 := by
+    refine (ω.perturbedFDeriv_congr (Kt' := fun w ↦ H (z.1, w.2)) _ rfl rfl).trans
+      (ContinuousLinearMap.ext fun v ↦ ?_)
+    rw [perturbedFDeriv_comp_snd_apply (H := fun t ↦ H (z.1, t)) (hx z.1 z.2).differentiableAt,
+      (hx z.1 z.2).deriv, sub_self, smul_zero, zero_apply]
+  have hxs : ContDiff ℝ (⊤ : ℕ∞) x := ω.contDiff_of_hasDerivAt_hamiltonianVectorField (n := ⊤)
+    (H := fun t ↦ H (0, t))
+    (hH.comp ((contDiff_const.prodMk contDiff_fst).prodMk contDiff_snd)) (hx 0)
+  refine mem_connectingCylinderSet.2 ⟨⟨0, mem_floerCylinderSet.2 ⟨hxs.comp contDiff_snd,
+    fun _ t ↦ hper t, fun z ↦ hxB z.2, fun z ↦ ?_, ?_⟩⟩, ?_, ?_⟩
+  · rw [hzero, isComplexLinearMap_stdComplexLine_iff]
+    simp
+  · simp [floerEnergyDensity_def, hzero]
+  all_goals exact TendstoUniformly.const_left
 
 end Defs
 

@@ -93,30 +93,6 @@ section Generators
 
 variable {a : ℝ} {B : Set G}
 
-/-- **The generators at a non-resonant slope.** For `a ∉ π ℤ` the constant orbit at the origin is
-the only one-periodic orbit of `a ‖z‖²` with values in a set `B` containing the origin. -/
-theorem periodicOrbitsIn_mul_norm_sq (ha : ∀ k : ℤ, a ≠ k * Real.pi) (hB : 0 ∈ B) :
-    (imInnerSymplecticForm G).periodicOrbitsIn (fun _ y ↦ a * ‖y‖ ^ 2) B = {0} := by
-  refine eq_singleton_iff_unique_mem.2 ⟨mem_periodicOrbitsIn.2 ⟨fun _ ↦ rfl,
-    hasDerivAt_const_zero_hamiltonianVectorField_mul_norm_sq a, fun _ ↦ hB⟩, fun x hx ↦ ?_⟩
-  obtain ⟨hper, hx, -⟩ := mem_periodicOrbitsIn.1 hx
-  exact eq_zero_of_hasDerivAt_hamiltonianVectorField_mul_norm_sq_of_periodic
-    imInnerSymplecticForm_apply_ofComplexModule_eq_inner ha hx hper
-
-/-- At a non-resonant slope there is at most one generator. -/
-theorem subsingleton_periodicOrbitsIn_mul_norm_sq (ha : ∀ k : ℤ, a ≠ k * Real.pi) :
-    Subsingleton ((imInnerSymplecticForm G).periodicOrbitsIn (fun _ y ↦ a * ‖y‖ ^ 2) B) :=
-  subsingleton_coe _ |>.2 <| (subsingleton_singleton (a := (0 : ℝ → G))).anti <|
-    (periodicOrbitsIn_mono (subset_univ B)).trans
-      (periodicOrbitsIn_mul_norm_sq ha (mem_univ 0)).subset
-
-/-- The `Fintype` structure on the set of one-periodic orbits of `a ‖z‖²` at a non-resonant slope,
-where there is at most one. It depends on the hypothesis on `a`, so it is not an instance. -/
-noncomputable abbrev fintypePeriodicOrbitsInMulNormSq (ha : ∀ k : ℤ, a ≠ k * Real.pi) :
-    Fintype ((imInnerSymplecticForm G).periodicOrbitsIn (fun _ y ↦ a * ‖y‖ ^ 2) B) :=
-  haveI := subsingleton_periodicOrbitsIn_mul_norm_sq (G := G) (B := B) ha
-  Fintype.ofFinite _
-
 /-- **The degree of the generator.** At a slope `a ∉ π ℤ` the one-periodic orbit of `a ‖z‖²` has
 Floer degree `-n (2 ⌊a / π⌋ + 1)`, for `n` the complex dimension. -/
 theorem floerDegree_mul_norm_sq (ha : ∀ k : ℤ, a ≠ k * Real.pi)
@@ -248,18 +224,20 @@ theorem mulNormSqTwistingCocycle_m {a : ℝ} (ha : ∀ k : ℤ, a ≠ k * Real.p
       ((imInnerSymplecticForm G).floerMatrix J univ (contDiff_uncurry_mul_norm_sq ℂ a) x y) :=
   (rfl)
 
-variable [Nontrivial G] (h : IsDGAlgebra 𝒜 d) {a b : ℝ} (hab : a ≤ b)
+variable (h : IsDGAlgebra 𝒜 d) {a b : ℝ}
   (ha : ∀ k : ℤ, a ≠ k * Real.pi) (hb : ∀ k : ℤ, b ≠ k * Real.pi)
   {Jm Jp : ℝ → G → AlmostComplexStructure G}
-  (hJm : ContDiff ℝ (⊤ : ℕ∞) fun p : ℝ × G ↦ (Jm p.1 p.2).toLinearMap.toContinuousLinearMap)
-  (hJp : ContDiff ℝ (⊤ : ℕ∞) fun p : ℝ × G ↦ (Jp p.1 p.2).toLinearMap.toContinuousLinearMap)
   (hJmt : ∀ t x, (imInnerSymplecticForm G).Tames (Jm t x))
   (hJpt : ∀ t x, (imInnerSymplecticForm G).Tames (Jp t x))
 
-include hab ha hb hJm hJp in
+include ha hb in
 /-- The mod-two continuation matrix of the homotopies from `(J₋, a ‖z‖²)` to `(J₊, b ‖z‖²)`, for
 solutions with values in all of `G`. -/
-private theorem continuationMatrix_continuationAlmostComplex_mul_norm_sq_apply (x y) :
+private theorem continuationMatrix_continuationAlmostComplex_mul_norm_sq_apply [Nontrivial G]
+    (hab : a ≤ b)
+    (hJm : ContDiff ℝ (⊤ : ℕ∞) fun p : ℝ × G ↦ (Jm p.1 p.2).toLinearMap.toContinuousLinearMap)
+    (hJp : ContDiff ℝ (⊤ : ℕ∞) fun p : ℝ × G ↦ (Jp p.1 p.2).toLinearMap.toContinuousLinearMap)
+    (x y) :
     (imInnerSymplecticForm G).continuationMatrix
       (continuationAlmostComplex imInnerSymplecticForm_compatible Jm Jp hJmt hJpt) (fun _ _ ↦ 0)
       (continuationHomotopy (fun _ y ↦ a * ‖y‖ ^ 2) fun _ y ↦ b * ‖y‖ ^ 2)
@@ -274,8 +252,8 @@ private theorem continuationMatrix_continuationAlmostComplex_mul_norm_sq_apply (
 variable [Fintype ((imInnerSymplecticForm G).periodicOrbitsIn (fun _ y ↦ a * ‖y‖ ^ 2) univ)]
   [Fintype ((imInnerSymplecticForm G).periodicOrbitsIn (fun _ y ↦ b * ‖y‖ ^ 2) univ)]
 
-/-- **The continuation cocycle from `a ‖z‖²` to `b ‖z‖²`**, for slopes `a ≤ b` outside `π ℤ` and
-smooth families `J₋`, `J₊` of tame almost complex structures. Its entries are the mod-two counts of
+/-- **The continuation cocycle from `a ‖z‖²` to `b ‖z‖²`**, for slopes outside `π ℤ` and families
+`J₋`, `J₊` of tame almost complex structures. Its entries are the mod-two counts of
 `TauCeti.SymplecticForm.continuationMatrix` for the continuation homotopies from `(J₋, a ‖z‖²)` to
 `(J₊, b ‖z‖²)` and solutions with values in all of `G`. -/
 noncomputable def mulNormSqContinuationCocycle :
@@ -287,11 +265,15 @@ noncomputable def mulNormSqContinuationCocycle :
     (contDiff_uncurry_mul_norm_sq ℂ a) (contDiff_uncurry_mul_norm_sq ℂ b) univ
     ⟨x, mem_periodicOrbitsIn.1 x.property⟩ ⟨y, mem_periodicOrbitsIn.1 y.property⟩)
   mem_graded x y := by
-    rw [continuationMatrix_continuationAlmostComplex_mul_norm_sq_apply hab ha hb hJm hJp]
-    split_ifs with hfl
-    · rw [floerDegree_mul_norm_sq ha, floerDegree_mul_norm_sq hb, hfl, sub_self]
-      exact SetLike.algebraMap_mem_graded 𝒜 1
-    · simp
+    -- Only cylinders between orbits of the same index are counted.
+    by_cases hxy : (imInnerSymplecticForm G).orbitConleyZehnderIndex
+        (contDiff_uncurry_mul_norm_sq ℂ a) (periodicOrbitsIn.continuous x) =
+      (imInnerSymplecticForm G).orbitConleyZehnderIndex
+        (contDiff_uncurry_mul_norm_sq ℂ b) (periodicOrbitsIn.continuous y)
+    · rw [floerDegree_def, floerDegree_def, hxy, sub_self]
+      exact SetLike.algebraMap_mem_graded 𝒜 _
+    · rw [continuationMatrix_apply_of_ne hxy, map_zero]
+      exact zero_mem _
   continuation := by
     simp [floerMatrix_mul_norm_sq ha, floerMatrix_mul_norm_sq hb,
       h.map_algebraMap]
@@ -299,7 +281,7 @@ noncomputable def mulNormSqContinuationCocycle :
 /-- The entries of the continuation cocycle from `a ‖z‖²` to `b ‖z‖²` are the entries of the
 continuation matrix. -/
 theorem mulNormSqContinuationCocycle_ν (x y) :
-    (mulNormSqContinuationCocycle h hab ha hb hJm hJp hJmt hJpt).ν x y =
+    (mulNormSqContinuationCocycle h ha hb hJmt hJpt).ν x y =
       algebraMap (ZMod 2) A ((imInnerSymplecticForm G).continuationMatrix
         (continuationAlmostComplex imInnerSymplecticForm_compatible Jm Jp hJmt hJpt) (fun _ _ ↦ 0)
         (continuationHomotopy (fun _ y ↦ a * ‖y‖ ^ 2) fun _ y ↦ b * ‖y‖ ^ 2)
@@ -307,27 +289,35 @@ theorem mulNormSqContinuationCocycle_ν (x y) :
         ⟨x, mem_periodicOrbitsIn.1 x.property⟩ ⟨y, mem_periodicOrbitsIn.1 y.property⟩) :=
   (rfl)
 
-/-- **The value of the continuation cocycle.** The entry from `a ‖z‖²` to `b ‖z‖²` is `1` if no
-multiple of `π` lies between `a` and `b`, and `0` otherwise. -/
+variable [Nontrivial G] (hab : a ≤ b)
+  (hJm : ContDiff ℝ (⊤ : ℕ∞) fun p : ℝ × G ↦ (Jm p.1 p.2).toLinearMap.toContinuousLinearMap)
+  (hJp : ContDiff ℝ (⊤ : ℕ∞) fun p : ℝ × G ↦ (Jp p.1 p.2).toLinearMap.toContinuousLinearMap)
+
+include hab hJm hJp in
+/-- **The value of the continuation cocycle.** For slopes `a ≤ b` and smooth `J₋` and `J₊`, the
+entry from `a ‖z‖²` to `b ‖z‖²` is `1` if no multiple of `π` lies between `a` and `b`, and `0`
+otherwise. -/
 @[simp]
 theorem mulNormSqContinuationCocycle_ν_eq_ite (x y) :
-    (mulNormSqContinuationCocycle h hab ha hb hJm hJp hJmt hJpt).ν x y =
+    (mulNormSqContinuationCocycle h ha hb hJmt hJpt).ν x y =
       if ⌊a / Real.pi⌋ = ⌊b / Real.pi⌋ then 1 else 0 := by
   rw [mulNormSqContinuationCocycle_ν,
-    continuationMatrix_continuationAlmostComplex_mul_norm_sq_apply hab ha hb hJm hJp]
+    continuationMatrix_continuationAlmostComplex_mul_norm_sq_apply ha hb hJmt hJpt hab hJm hJp]
   split_ifs <;> simp
 
+include hJm in
 /-- **The continuation cocycle from `(J, a ‖z‖²)` to itself is the Kronecker cocycle**, since the
 constant cylinder at the origin is counted. -/
 theorem mulNormSqContinuationCocycle_self [DecidableEq
       ((imInnerSymplecticForm G).periodicOrbitsIn (fun _ y ↦ a * ‖y‖ ^ 2) univ)] :
-    mulNormSqContinuationCocycle h le_rfl ha ha hJm hJm hJmt hJmt =
+    mulNormSqContinuationCocycle h ha ha hJmt hJmt =
       .refl h.map_one_eq_zero (mulNormSqTwistingCocycle (𝒜 := 𝒜) ha Jm) := by
   have := subsingleton_periodicOrbitsIn_mul_norm_sq (G := G) (B := univ) ha
   ext x y
-  rw [mulNormSqContinuationCocycle_ν_eq_ite, ContinuationCocycle.refl_ν, Subsingleton.elim y x,
-    Matrix.one_apply_eq, ite_eq_left rfl]
+  rw [mulNormSqContinuationCocycle_ν_eq_ite h ha ha hJmt hJmt le_rfl hJm hJm,
+    ContinuationCocycle.refl_ν, Subsingleton.elim y x, Matrix.one_apply_eq, ite_eq_left rfl]
 
+include hab hJm hJp in
 /-- **The continuation cocycles of the ball compose strictly.** For slopes `a ≤ b ≤ c` outside
 `π ℤ`, the composite of the cocycles from `a ‖z‖²` to `b ‖z‖²` and from `b ‖z‖²` to `c ‖z‖²` is the
 cocycle from `a ‖z‖²` to `c ‖z‖²`: no multiple of `π` lies between `a` and `c` exactly when none
@@ -337,16 +327,19 @@ theorem mulNormSqContinuationCocycle_comp {c : ℝ} (hbc : b ≤ c) (hc : ∀ k 
     (hJq : ContDiff ℝ (⊤ : ℕ∞) fun p : ℝ × G ↦ (Jq p.1 p.2).toLinearMap.toContinuousLinearMap)
     (hJqt : ∀ t x, (imInnerSymplecticForm G).Tames (Jq t x))
     [Fintype ((imInnerSymplecticForm G).periodicOrbitsIn (fun _ y ↦ c * ‖y‖ ^ 2) univ)] :
-    (mulNormSqContinuationCocycle h hab ha hb hJm hJp hJmt hJpt).comp h
-        (mulNormSqContinuationCocycle h hbc hb hc hJp hJq hJpt hJqt) =
-      mulNormSqContinuationCocycle h (hab.trans hbc) ha hc hJm hJq hJmt hJqt := by
+    (mulNormSqContinuationCocycle h ha hb hJmt hJpt).comp h
+        (mulNormSqContinuationCocycle h hb hc hJpt hJqt) =
+      mulNormSqContinuationCocycle h ha hc hJmt hJqt := by
   have := subsingleton_periodicOrbitsIn_mul_norm_sq (G := G) (B := univ) hb
   ext x z
   -- The only generator at the slope `b` is the origin.
   let y : (imInnerSymplecticForm G).periodicOrbitsIn (fun _ y ↦ b * ‖y‖ ^ 2) univ :=
     ⟨0, (periodicOrbitsIn_mul_norm_sq hb (mem_univ 0)).superset rfl⟩
-  rw [ContinuationCocycle.comp_ν_apply, Fintype.sum_subsingleton _ y]
-  simp only [mulNormSqContinuationCocycle_ν_eq_ite, ite_zero_mul_ite_zero, mul_one]
+  rw [ContinuationCocycle.comp_ν_apply, Fintype.sum_subsingleton _ y,
+    mulNormSqContinuationCocycle_ν_eq_ite h ha hb hJmt hJpt hab hJm hJp,
+    mulNormSqContinuationCocycle_ν_eq_ite h hb hc hJpt hJqt hbc hJp hJq,
+    mulNormSqContinuationCocycle_ν_eq_ite h ha hc hJmt hJqt (hab.trans hbc) hJm hJq,
+    ite_zero_mul_ite_zero, mul_one]
   have h₁ : ⌊a / Real.pi⌋ ≤ ⌊b / Real.pi⌋ := by gcongr
   have h₂ : ⌊b / Real.pi⌋ ≤ ⌊c / Real.pi⌋ := by gcongr
   exact if_congr (by omega) rfl rfl
@@ -380,12 +373,11 @@ noncomputable def mulNormSq : ContinuationSystem.{w, 0, uA, uG} 𝒜 d h ι :=
   { P := fun i ↦ (imInnerSymplecticForm G).periodicOrbitsIn (fun _ y ↦ a i * ‖y‖ ^ 2) univ
     ind := fun i x ↦ -floerDegree (contDiff_uncurry_mul_norm_sq ℂ (a i)) x
     m := fun i ↦ mulNormSqTwistingCocycle (ha i) (J i)
-    ν := fun i j hij ↦ mulNormSqContinuationCocycle h (hmono hij) (ha i) (ha j) (hJ i) (hJ j)
-      (hJt i) (hJt j)
+    ν := fun i j _ ↦ mulNormSqContinuationCocycle h (ha i) (ha j) (hJt i) (hJt j)
     nonempty_refl := fun i ↦
-      ⟨.ofEq (mulNormSqContinuationCocycle_self h (ha i) (hJ i) (hJt i)).symm⟩
-    nonempty_comp := fun i j k hij hjk ↦ ⟨.ofEq (mulNormSqContinuationCocycle_comp h (hmono hij)
-      (ha i) (ha j) (hJ i) (hJ j) (hJt i) (hJt j) (hmono hjk) (ha k) (hJ k) (hJt k))⟩ }
+      ⟨.ofEq (mulNormSqContinuationCocycle_self h (ha i) (hJt i) (hJ i)).symm⟩
+    nonempty_comp := fun i j k hij hjk ↦ ⟨.ofEq (mulNormSqContinuationCocycle_comp h (ha i) (ha j)
+      (hJt i) (hJt j) (hmono hij) (hJ i) (hJ j) (hmono hjk) (ha k) (hJ k) (hJt k))⟩ }
 
 @[simp]
 theorem mulNormSq_P (i : ι) : (mulNormSq h hmono ha hJ hJt).P i =
@@ -409,8 +401,8 @@ theorem mulNormSq_m (i : ι) :
 theorem mulNormSq_ν {i j : ι} (hij : i ≤ j) :
     letI := fintypePeriodicOrbitsInMulNormSq (G := G) (B := univ) (ha i)
     letI := fintypePeriodicOrbitsInMulNormSq (G := G) (B := univ) (ha j)
-    (mulNormSq h hmono ha hJ hJt).ν hij = mulNormSqContinuationCocycle h (hmono hij) (ha i) (ha j)
-      (hJ i) (hJ j) (hJt i) (hJt j) :=
+    (mulNormSq h hmono ha hJ hJt).ν hij = mulNormSqContinuationCocycle h (ha i) (ha j)
+      (hJt i) (hJt j) :=
   (rfl)
 
 /-- **The transition cocycles of the Floer continuation system of the ball.** The entry of the
@@ -423,7 +415,7 @@ theorem mulNormSq_ν_apply {i j : ι} (hij : i ≤ j) (x y) :
   let := fintypePeriodicOrbitsInMulNormSq (G := G) (B := univ) (ha i)
   let := fintypePeriodicOrbitsInMulNormSq (G := G) (B := univ) (ha j)
   rw [mulNormSq_ν]
-  exact mulNormSqContinuationCocycle_ν_eq_ite ..
+  exact mulNormSqContinuationCocycle_ν_eq_ite _ _ _ _ _ (hmono hij) (hJ i) (hJ j) ..
 
 /-- **The Floer continuation system of the ball is graded by the Hamiltonians `a i ‖z‖²`**: its
 generators are one-periodic orbits, with minus their Floer degrees, which are minus their
