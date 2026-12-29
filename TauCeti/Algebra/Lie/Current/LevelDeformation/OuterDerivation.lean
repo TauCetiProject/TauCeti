@@ -25,22 +25,22 @@ differential `dz` to the class of `δ_x`, to this deformation.
 
 A continuous derivation of `Û` is determined by its values on the modes `z ⊗ tᵏ`. So one can
 identify `δ_x`, and with it `θ (dz)`, by computing the commutators of a single lift `x` with the
-modes modulo `ℏ²` (`TauCeti.CurrentAlgebra.completedCotangentToOuterDerivation_d_eq_mkQ`).
+modes modulo `ℏ²` (`TauCeti.CurrentAlgebra.centerCotangentToOuterDerivation_d_eq_mkQ`).
 
 ## Main definitions
 
 * `TauCeti.CurrentAlgebra.completedCenterPoissonBracket`: the Poisson bracket on the center of `Û`.
 * `TauCeti.CurrentAlgebra.levelDividedDerivation`: the map `x ↦ δ_x`.
-* `TauCeti.CurrentAlgebra.completedCotangentToOuterDerivation`: the morphism `θ`.
+* `TauCeti.CurrentAlgebra.centerCotangentToOuterDerivation`: the morphism `θ`.
 
 ## Main results
 
 * `TauCeti.CurrentAlgebra.continuous_levelDividedDerivation`: the derivations `δ_x` are continuous.
 * `TauCeti.CurrentAlgebra.levelDividedDerivation_eq_of_commutator_eq`: a continuous derivation which
   agrees with `δ_x` on the modes is `δ_x`.
-* `TauCeti.CurrentAlgebra.completedCotangentToOuterDerivation_d_of_levelDividedDerivation_eq`:
+* `TauCeti.CurrentAlgebra.centerCotangentToOuterDerivation_d_of_levelDividedDerivation_eq`:
   `θ (dz)` is the class of `δ_x` for any lift `x` of `z`.
-* `TauCeti.CurrentAlgebra.completedCotangentToOuterDerivation_d_eq_mkQ`: the resulting computation
+* `TauCeti.CurrentAlgebra.centerCotangentToOuterDerivation_d_eq_mkQ`: the resulting computation
   of `θ (dz)`.
 
 ## References
@@ -98,7 +98,7 @@ theorem continuous_levelDividedDerivation
 of `Û` to the continuous outer derivations of `Û`: it sends `dz` to the class of `δ_x` for any lift
 `x` of `z` to `A_ℏ`. It is the instance of `AlgHom.cotangentToOuterDerivation` for the deformation
 in the level, and a morphism of Lie–Rinehart algebras over the center. -/
-abbrev completedCotangentToOuterDerivation :
+abbrev centerCotangentToOuterDerivation :
     LieRinehartAlgebra.Hom (.id K (Subalgebra.center K Û))
       (completedCenterPoissonBracket Φ hΦ hΦs a).Cotangent (ContinuousOuterDerivation K Û) :=
   (levelSpecialization Φ hΦ hΦs a).cotangentToOuterDerivation (levelParameter Φ hΦ hΦs a)
@@ -130,11 +130,11 @@ theorem levelDividedDerivation_eq_of_commutator_eq
 
 /-- **The value of `θ` at `dz`** is the class of the derivation `δ_x`, for any lift `x ∈ A_ℏ` of the
 central element `z` of `Û`. -/
-theorem completedCotangentToOuterDerivation_d_of_levelDividedDerivation_eq
+theorem centerCotangentToOuterDerivation_d_of_levelDividedDerivation_eq
     {z : Subalgebra.center K Û} {x : (Subalgebra.center K Û).comap (levelSpecialization Φ hΦ hΦs a)}
     (hx : levelSpecialization Φ hΦ hΦs a x = z) {D : continuousDerivationLieAlgebra K Û}
     (hD : levelDividedDerivation Φ hΦ hΦs a x = D) :
-    completedCotangentToOuterDerivation Φ hΦ hΦs a
+    centerCotangentToOuterDerivation Φ hΦ hΦs a
         ((completedCenterPoissonBracket Φ hΦ hΦs a).d z) = LieIdeal.mkQ _ D := by
   have hz : (levelSpecialization Φ hΦ hΦs a).subalgebraComap _ x = z :=
     Subtype.ext ((AlgHom.subalgebraComap_coe_apply _ _ x).trans hx)
@@ -146,7 +146,7 @@ theorem completedCotangentToOuterDerivation_d_of_levelDividedDerivation_eq
 `x ∈ A_ℏ` be a lift of the central element `z` of `Û`, and let `D` be a continuous derivation of
 `Û`. If for every mode `y ⊗ tᵏ` there is `q ∈ A_ℏ` with `[x, y ⊗ tᵏ] = ℏ q` whose specialization is
 `D (y ⊗ tᵏ)`, then `θ (dz)` is the class of `D`. -/
-theorem completedCotangentToOuterDerivation_d_eq_mkQ {z : Subalgebra.center K Û}
+theorem centerCotangentToOuterDerivation_d_eq_mkQ {z : Subalgebra.center K Û}
     {x : LevelDeformation Φ hΦ hΦs a} (hx : levelSpecialization Φ hΦ hΦs a x = z)
     (D : continuousDerivationLieAlgebra K Û)
     (h : ∀ (k : ℤ) (y : L), ∃ q, levelParameter Φ hΦ hΦs a * q =
@@ -156,9 +156,9 @@ theorem completedCotangentToOuterDerivation_d_eq_mkQ {z : Subalgebra.center K Û
       levelSpecialization Φ hΦ hΦs a q = ((D : derivationLieAlgebra K Û) : Module.End K Û)
         (toCompletedEnveloping Φ hΦ hΦs a
           (envelopingι c a (HahnSeries.single k (1 : K) ⊗ₜ[K] y)))) :
-    completedCotangentToOuterDerivation Φ hΦ hΦs a
+    centerCotangentToOuterDerivation Φ hΦ hΦs a
         ((completedCenterPoissonBracket Φ hΦ hΦs a).d z) = LieIdeal.mkQ _ D :=
-  completedCotangentToOuterDerivation_d_of_levelDividedDerivation_eq
+  centerCotangentToOuterDerivation_d_of_levelDividedDerivation_eq
     (x := ⟨x, (Subalgebra.mem_comap _ _ _).2 (hx ▸ z.property)⟩) hx <|
       levelDividedDerivation_eq_of_commutator_eq (mem_continuousDerivationLieAlgebra.1 D.property) h
 

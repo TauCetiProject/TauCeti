@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Limits
-public import Mathlib.CategoryTheory.Limits.ConcreteCategory.Basic
 public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Module
 
 /-!
@@ -37,49 +36,63 @@ open TauCeti
 
 universe u v w t
 
-/-- If the forgetful functor preserves the limit of `F` and every module in `F` is
-derived `I`-complete, then so is the vertex of any limiting cone. -/
+/-- If every module in `F` is derived `I`-complete, then so is the vertex of any limiting cone. -/
 theorem CategoryTheory.Limits.IsLimit.isDerivedComplete {R : Type u} [CommRing R] {I : Ideal R}
     {J : Type v} [Category.{w} J]
     {F : J ⥤ ModuleCat.{t} R}
-    [PreservesLimit F (forget (ModuleCat.{t} R))] {c : Cone F}
+    {c : Cone F}
     (hc : IsLimit c) (h : ∀ j, IsDerivedComplete I (F.obj j)) :
     IsDerivedComplete I c.pt := by
   rw [isDerivedComplete_iff]
   intro f hf
-  let L := isLimitOfPreserves (forget (ModuleCat R)) hc
-  let e := Types.isLimitEquivSections L
-  have ext := Concrete.isLimit_ext F hc
-  constructor
-  · intro x y he
+  -- Both inverse identities use the same coordinate lifts and their projection formulas.
+  let inv (j : J) := (LinearEquiv.ofBijective (telescope (F.obj j) f)
+    ((h j).bijective hf)).symm
+  let p (j : J) : (ℕ → c.pt) →ₗ[R] (ℕ → F.obj j) := (c.π.app j).hom.compLeft ℕ
+  let d (n : ℕ) : Cone F :=
+    { pt := ModuleCat.of R (ℕ → c.pt)
+      π :=
+        { app := fun j ↦ ModuleCat.ofHom
+            ((LinearMap.proj n).comp ((inv j).toLinearMap.comp (p j)))
+          naturality := fun i j g ↦ by
+            refine ModuleCat.hom_ext (LinearMap.ext fun x ↦ ?_)
+            simp only [ModuleCat.hom_comp, ModuleCat.hom_ofHom, LinearMap.comp_apply,
+              LinearMap.proj_apply, LinearEquiv.coe_toLinearMap]
+            -- The constant functor acts by the identity on the sequence module.
+            change inv j (p j x) n = (F.map g).hom (inv i (p i x) n)
+            have hn : p j x = fun k ↦ (F.map g).hom (p i x k) :=
+              funext fun k ↦ by simpa [p] using c.π.naturality_apply g (x k)
+            rw [hn]
+            exact (congrFun (telescope_symm_compLeft ((h i).bijective hf)
+              ((h j).bijective hf) (F.map g).hom (p i x)) n) } }
+  let y (x : ℕ → c.pt) (n : ℕ) := (hc.lift (d n)).hom x
+  have hp (j : J) (x : ℕ → c.pt) : p j (y x) = inv j (p j x) :=
+    funext fun n ↦ DFunLike.congr_fun (congrArg ModuleCat.Hom.hom (hc.fac (d n) j)) x
+  have ht (j : J) (x : ℕ → c.pt) :
+      p j (telescope c.pt f x) = telescope (F.obj j) f (p j x) :=
+    funext fun n ↦ (telescope_apply_compLeft f (c.π.app j).hom x n).symm
+  have coord (n : ℕ) (g : (ℕ → c.pt) →ₗ[R] c.pt)
+      (hg : ∀ x j, (c.π.app j).hom (g x) = p j x n) (x : ℕ → c.pt) : g x = x n := by
+    have eq : ModuleCat.ofHom g = ModuleCat.ofHom (LinearMap.proj n) := by
+      apply hc.hom_ext
+      intro j
+      exact ModuleCat.hom_ext (LinearMap.ext fun z ↦ hg z j)
+    exact DFunLike.congr_fun (congrArg ModuleCat.Hom.hom eq) x
+  have left : Function.LeftInverse y (telescope c.pt f) := by
+    intro x
     funext n
-    apply ext
-    intro j
-    have H := (h j).bijective hf
-    have hxy : telescope (F.obj j) f (fun k ↦ c.π.app j (x k)) =
-        telescope (F.obj j) f (fun k ↦ c.π.app j (y k)) := by
-      funext k
-      rw [telescope_apply_compLeft f (c.π.app j).hom x,
-        telescope_apply_compLeft f (c.π.app j).hom y]
-      exact congrArg (c.π.app j).hom (congrFun he k)
-    exact congrFun (H.injective hxy) n
-  · intro x
-    let y (j : J) := (LinearEquiv.ofBijective (telescope (F.obj j) f)
-      ((h j).bijective hf)).symm (fun n ↦ c.π.app j (x n))
-    let s (n : ℕ) : (F ⋙ forget (ModuleCat R)).sections :=
-      ⟨fun j ↦ y j n, fun {i j} g ↦ by
-        have hn : (fun k ↦ c.π.app j (x k)) =
-            fun k ↦ (F.map g).hom (c.π.app i (x k)) :=
-          funext fun k ↦ by
-            simpa using c.π.naturality_apply g (x k)
-        have hy : y j = fun k ↦ (F.map g).hom (y i k) := by
-          dsimp only [y]
-          rw [hn, telescope_symm_compLeft ((h i).bijective hf) ((h j).bijective hf)]
-        exact (congrFun hy n).symm⟩
-    refine ⟨fun n ↦ e.symm (s n), funext fun n ↦ ext _ _ fun j ↦ ?_⟩
-    refine (telescope_apply_compLeft f (c.π.app j).hom (fun k ↦ e.symm (s k)) n).symm.trans ?_
-    have hπ : (fun k ↦ c.π.app j (e.symm (s k))) = y j :=
-      funext fun k ↦ Types.isLimitEquivSections_symm_apply L (s k) j
-    rw [hπ]
-    exact congrFun ((LinearEquiv.ofBijective (telescope (F.obj j) f)
-      ((h j).bijective hf)).apply_symm_apply _) n
+    refine coord n ((hc.lift (d n)).hom.comp (telescope c.pt f)) (fun z j ↦ ?_) x
+    -- The composite evaluates to the nth lift, and p is the pointwise projection.
+    change p j (y (telescope c.pt f z)) n = p j z n
+    rw [hp, ht]
+    exact congrFun ((inv j).apply_symm_apply (p j z)) n
+  refine ⟨left.injective, fun x ↦ ⟨y x, funext fun n ↦ ?_⟩⟩
+  rw [telescope_apply f (y x) n]
+  refine coord n ((hc.lift (d n)).hom - f • (hc.lift (d (n + 1))).hom) (fun z j ↦ ?_) x
+  -- The difference of consecutive lifts is the telescope coordinate by definition.
+  change (c.π.app j).hom (y z n - f • y z (n + 1)) = p j z n
+  rw [← telescope_apply f (y z) n]
+  -- The pointwise projection p evaluates to the given projection at n.
+  change p j (telescope c.pt f (y z)) n = p j z n
+  rw [ht, hp]
+  exact congrFun ((inv j).symm_apply_apply (p j z)) n

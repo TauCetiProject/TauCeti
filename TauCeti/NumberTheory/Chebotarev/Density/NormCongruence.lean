@@ -67,6 +67,8 @@ modulo `p`, as in the choice of auxiliary level in Calegari–Geraghty, §3.
 * `infinite_frobeniusPrimeSet_inter_setOf_natCast_absNorm_eq_one`: if `ζ + ζ⁻¹ ∈ K` and `ζ ∉ L`
   for a primitive `m`-th root of unity `ζ ∈ M`, infinitely many primes have Artin class `[σ]` in
   `L` and norm `≡ 1 (mod m)`, for every `σ`.
+* `infinite_setOf_natCast_absNorm_ne_one`: if `K` has no primitive `m`-th root of unity,
+  infinitely many primes have norm `≢ 1 (mod m)`.
 * `exists_pos_hasDirichletDensity_frobeniusPrimeSet_inter_setOf_natCast_absNorm_eq_pow`: when
   `Φ_m` is irreducible over `K`, `σ` lies in the commutator subgroup and the residue is an `n`-th
   power as above, that density is positive.
@@ -204,6 +206,34 @@ theorem infinite_frobeniusPrimeSet_inter_setOf_natCast_absNorm_eq_one {ζ : M}
     ⟨⟨ρ, hρL ▸ IsConj.refl _, (hζ.autToPow_eq_one_iff ρ).mpr hρζ⟩⟩
   simpa using (hasDirichletDensity_frobeniusPrimeSet_inter_setOf_natCast_absNorm_eq hζ σ 1).infinite
     (div_ne_zero (Nat.cast_ne_zero.mpr Nat.card_pos.ne') (Nat.cast_ne_zero.mpr Nat.card_pos.ne'))
+
+omit [NeZero m] in
+variable (K) in
+/-- **Infinitely many primes of norm `≢ 1 (mod m)`.** If the number field `K` has no primitive
+`m`-th root of unity, then infinitely many primes of `𝓞 K` have absolute norm not congruent to `1`
+modulo `m`. Conversely, if `K` has a primitive `m`-th root of unity, then every prime not
+dividing `m` has norm `≡ 1 (mod m)`. -/
+theorem infinite_setOf_natCast_absNorm_ne_one (hK : ¬ ∃ ζ : K, IsPrimitiveRoot ζ m) :
+    {𝔭 : IsDedekindDomain.HeightOneSpectrum (𝓞 K) |
+      (Ideal.absNorm 𝔭.asIdeal : ZMod m) ≠ 1}.Infinite := by
+  have : NeZero m := ⟨by rintro rfl; exact hK ⟨0, .zero⟩⟩
+  let M := CyclotomicField m K
+  have hζ := IsCyclotomicExtension.zeta_spec m K M
+  have : IsGalois K M := IsCyclotomicExtension.isGalois {m} K M
+  -- Some `ρ ∈ Gal(M/K)` moves `ζ`, so its cyclotomic character `τ` is not `1`.
+  obtain ⟨ρ, hρ⟩ : ∃ ρ : Gal(M/K), ρ (IsCyclotomicExtension.zeta m K M) ≠
+      IsCyclotomicExtension.zeta m K M := by
+    by_contra! h
+    obtain ⟨x, hx⟩ := IntermediateField.mem_bot.mp ((IsGalois.mem_bot_iff_fixed (F := K) _).mpr h)
+    exact hK ⟨x, IsPrimitiveRoot.of_map_of_injective (hx ▸ hζ) (algebraMap K M).injective⟩
+  have hτ : hζ.autToPow K ρ ≠ 1 := mt (hζ.autToPow_eq_one_iff ρ).mp hρ
+  have : Nonempty {ρ' : Gal(M/K) |
+      IsConj (ρ'.restrictNormal K) 1 ∧ hζ.autToPow K ρ' = hζ.autToPow K ρ} :=
+    ⟨⟨ρ, by rw [Subsingleton.elim (ρ.restrictNormal K) 1], rfl⟩⟩
+  refine ((hasDirichletDensity_frobeniusPrimeSet_inter_setOf_natCast_absNorm_eq hζ (1 : Gal(K/K))
+    (hζ.autToPow K ρ)).infinite (div_ne_zero (Nat.cast_ne_zero.mpr Nat.card_pos.ne')
+      (Nat.cast_ne_zero.mpr Nat.card_pos.ne'))).mono fun 𝔭 h𝔭 h1 ↦ hτ (Units.ext ?_)
+  simpa using h𝔭.2.symm.trans h1
 
 end Compositum
 

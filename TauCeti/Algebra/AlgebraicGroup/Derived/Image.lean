@@ -6,8 +6,6 @@ Authors: Codex
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Derived.Functoriality
-import TauCeti.Algebra.AlgebraicGroup.Derived.Smooth
-import TauCeti.Algebra.AlgebraicGroup.GeometricallyReduced.FaithfullyFlat
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.DominantPoints
 
 /-!
@@ -21,14 +19,12 @@ of `K` is the derived defining ideal of `H`.
 
 The ideal equality uses the universal property of the derived subgroup and injectivity of the
 tensor square of `f`. It requires neither finite type nor smoothness, and preserves the full
-scheme structure. For finite-type groups over any field, the induced morphism is surjective
-on points valued in any algebraically closed extension field. Over an algebraically closed
-base field, it is also faithfully flat when the target group is reduced. These results let
-derived-subgroup constructions pass through quotient homomorphisms.
+scheme structure. For finite-type groups, the induced morphism is surjective on points valued
+in any algebraically closed extension field. These results let derived-subgroup constructions
+pass through quotient homomorphisms.
 
 The construction uses the existing restriction map in
-`TauCeti.Algebra.AlgebraicGroup.Derived.Functoriality` and the smoothness theorem in
-`TauCeti.Algebra.AlgebraicGroup.Derived.Smooth`.
+`TauCeti.Algebra.AlgebraicGroup.Derived.Functoriality`.
 
 ## References
 
@@ -125,22 +121,5 @@ theorem comap_comap_mkQuotient_derivedDefiningIdeal (f : H ⟶ K) (J : HopfIdeal
   have key := congrArg (fun φ ↦ φ.hom x) (mkQuotient_comp_quotientMap I J f hIJ)
   simp only [_root_.CommHopfAlgCat.hom_comp, BialgHom.comp_apply] at key
   rw [key]
-
-section AlgClosed
-
-variable {H K : _root_.CommHopfAlgCat.{u} k}
-variable [IsAlgClosed k] [Algebra.FiniteType k H] [Algebra.FiniteType k K] [IsReduced H]
-
-/-- Over an algebraically closed field, a schematically dominant homomorphism between
-finite-type affine groups with reduced target restricts to a faithfully flat homomorphism
-of derived subgroups. The source group need not be reduced. -/
-theorem faithfullyFlat_derivedMap (f : H ⟶ K) (hf : Function.Injective f.hom) :
-    (derivedMap f).hom.toAlgHom.toRingHom.FaithfullyFlat := by
-  let _ := (smoothCommHopfAlgProperty_iff _).mp
-    (smoothCommHopfAlgProperty_quotient_derivedDefiningIdeal H)
-  exact (faithfullyFlat_iff_injective_of_isGeometricallyReduced (derivedMap f)).mpr
-    (derivedMap_injective f hf)
-
-end AlgClosed
 
 end TauCeti.CommHopfAlgCat
