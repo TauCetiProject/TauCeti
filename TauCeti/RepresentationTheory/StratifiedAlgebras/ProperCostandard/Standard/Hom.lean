@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.ProperCostandard.Support
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.Standard.Head
-import TauCeti.CategoryTheory.Abelian.Projective.Cover
+import TauCeti.CategoryTheory.Abelian.Projective.Cover.Basic
 
 /-!
 # Maps from standards to proper costandards

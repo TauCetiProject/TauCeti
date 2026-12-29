@@ -7,7 +7,7 @@ Authors: The Tau Ceti contributors, Jin-Cheng Guu
 module
 /- AI assistance: aided by Muse Spark, Codex, and Claude. -/
 
-public import TauCeti.CategoryTheory.Abelian.Projective.Cover
+public import TauCeti.CategoryTheory.Abelian.Projective.Cover.Basic
 public import TauCeti.CategoryTheory.Abelian.Subobject.JordanHolder
 public import Mathlib.CategoryTheory.Linear.Basic
 public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas

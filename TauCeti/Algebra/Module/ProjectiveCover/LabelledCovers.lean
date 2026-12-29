@@ -14,7 +14,7 @@ import Mathlib.RingTheory.Finiteness.Small
 import Mathlib.RingTheory.SimpleModule.WedderburnArtin
 import Mathlib.RingTheory.SimpleRing.Matrix
 import TauCeti.Algebra.Category.ModuleCat.Simple
-import TauCeti.CategoryTheory.Abelian.Projective.Cover
+import TauCeti.CategoryTheory.Abelian.Projective.Cover.Basic
 import TauCeti.RingTheory.Semisimple.Wedderburn.Jacobson
 
 /-!
