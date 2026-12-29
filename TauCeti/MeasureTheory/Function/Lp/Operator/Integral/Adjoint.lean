@@ -486,8 +486,7 @@ private theorem integral_inner_adjoint_apply_eq (T : Lp H 2 ν →L[𝕜] Lp K 2
           hgi.apply_of_norm_le hky
             (fun z hz ↦ (LinearIsometryEquiv.norm_map _ _).trans_le (hM z hz y hyt)) hg
         simp_rw [← adjoint_inner_left (k _ y)]
-        rw [← inner_conj_symm, ← integral_inner hint, ← integral_conj]
-        simp_rw [inner_conj_symm]
+        exact integral_inner_left hint (φ y)
       · simp [hy hyt]
 
 omit [NormedSpace ℝ K] in
@@ -510,8 +509,8 @@ private theorem memLp_indicator_integral_adjoint_apply {k : V → W → H →L[�
     (((Lp.memLp g).integrable_of_ae_notMem_eq_zero one_le_two hs hg).norm.const_mul M) ?_
   filter_upwards [hg] with z hz
   by_cases hzs : z ∈ s
-  · refine (le_opNorm _ _).trans (mul_le_mul_of_nonneg_right ?_ (norm_nonneg _))
-    exact (LinearIsometryEquiv.norm_map _ _).trans_le (hM z hzs x hx)
+  · exact (adjoint (k z x)).le_of_opNorm_le
+      ((LinearIsometryEquiv.norm_map _ _).trans_le (hM z hzs x hx)) (g z)
   · simp [hz hzs]
 
 /-- If `T` acts on inputs supported in `t` by integration on `s`, its adjoint acts on inputs
