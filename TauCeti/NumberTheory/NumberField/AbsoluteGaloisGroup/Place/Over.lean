@@ -39,7 +39,7 @@ at `v`
 `ValuationSubring.LiesOver.valuation_algebraMap_eq_one_iff`,
 `ValuationSubring.LiesOver.algebraMap_mem_nonunits_iff`), its uniformisers are those of `v`
 (`ValuationSubring.LiesOver.irreducible_iff`), and the order at `v` can be read off the valuation
-of `A` (`ValuationSubring.LiesOver.ord_eq_of_valuation_eq_zpow`); every `v` has a
+of `A` (`ValuationSubring.LiesOver.ord_eq_iff_valuation_eq_zpow`); every `v` has a
 place of `Ω` above it (`IsDedekindDomain.HeightOneSpectrum.exists_liesOver`); a
 valuation subring whose valuation is nontrivial on `K` lies over some `v`
 (`ValuationSubring.exists_liesOver`), so for `Ω` algebraic over `K` every valuation subring
@@ -159,18 +159,17 @@ theorem LiesOver.irreducible_iff [NumberField K] (h : A.LiesOver v) {π : K}
     Irreducible (⟨π, hπ⟩ : A.comap (algebraMap K Ω)) ↔ v.valuation K π = WithZero.exp (-1) :=
   v.irreducible_iff_valuation_eq_exp_neg_one_of_eq h.comap_eq _
 
-/-- **The order at `v`, read at a place over `v`.** If `A` lies over `v`, `π` is a uniformiser at
-`v` and `x ∈ K` has the valuation of `π ^ k` at `A`, then `x` has order `k` at `v`. -/
-theorem LiesOver.ord_eq_of_valuation_eq_zpow [NumberField K] (h : A.LiesOver v) {x π : K}
-    (hπ : v.valuation K π = WithZero.exp (-1)) {k : ℤ}
-    (hk : A.valuation (algebraMap K Ω x) = A.valuation (algebraMap K Ω π) ^ k) :
-    (v.valuation K).ord x = k := by
-  have hvx : v.valuation K x = WithZero.exp (-k) := calc
-    v.valuation K x = v.valuation K (π ^ k) := (h.isEquiv.eq_iff (r := x)).mp (by
-        rw [Valuation.comap_apply, Valuation.comap_apply, map_zpow₀, map_zpow₀, hk])
-    _ = WithZero.exp (-1) ^ k := by rw [map_zpow₀, hπ]
-    _ = WithZero.exp (-k) := by rw [← WithZero.exp_zsmul, smul_neg, zsmul_one, Int.cast_id]
-  exact (Valuation.ord_eq_iff_valuation_eq_exp_neg _ (hvx.trans_ne WithZero.exp_ne_zero)).mpr hvx
+/-- **The order at `v`, read at a place over `v`.** If `A` lies over `v` and `π` is a uniformiser
+at `v`, then a nonzero `x ∈ K` has order `k` at `v` exactly when it has the valuation of `π ^ k`
+at `A`. -/
+theorem LiesOver.ord_eq_iff_valuation_eq_zpow [NumberField K] (h : A.LiesOver v) {x π : K}
+    (hx : x ≠ 0) (hπ : v.valuation K π = WithZero.exp (-1)) {k : ℤ} :
+    (v.valuation K).ord x = k ↔
+      A.valuation (algebraMap K Ω x) = A.valuation (algebraMap K Ω π) ^ k := by
+  have hπk : v.valuation K (π ^ k) = WithZero.exp (-k) := by
+    rw [map_zpow₀, hπ, ← WithZero.exp_zsmul, smul_neg, zsmul_one, Int.cast_id]
+  rw [Valuation.ord_eq_iff_valuation_eq_exp_neg _ ((v.valuation K).ne_zero_iff.mpr hx), ← hπk,
+    ← h.isEquiv.eq_iff, Valuation.comap_apply, Valuation.comap_apply, map_zpow₀, map_zpow₀]
 
 /-- **A valuation subring nontrivial on `K` lies over some prime of `K`**: the centre of its
 valuation on `𝓞 K` is a nonzero prime, bundled as a `HeightOneSpectrum`. -/

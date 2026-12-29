@@ -373,16 +373,16 @@ theorem exists_restrictScalars_eq_of_localModularCyclotomicCharacter_eq_one
     ⟨g, (localModularCyclotomicCharacter_eq_one_iff_mem_fixingSubgroup hζ g).mp hg⟩,
     K⟮ζ⟯.restrictScalars_fixingSubgroupEquiv _⟩
 
-/-- Over a perfect field `K`, an element of `AlgebraicClosure K` fixed by every element of `G_K`
-with trivial cyclotomic character mod `N` lies in `K(ζ)`, for a primitive `N`-th root of
-unity `ζ`. -/
-theorem mem_adjoin_of_forall_localModularCyclotomicCharacter_eq_one [PerfectField K]
-    {y : AlgebraicClosure K}
-    (hy : ∀ g : Gal(AlgebraicClosure K/K), localModularCyclotomicCharacter K N g = 1 → g y = y) :
-    y ∈ K⟮ζ⟯ := by
+/-- Over a perfect field `K`, an element of `AlgebraicClosure K` lies in `K(ζ)`, for a primitive
+`N`-th root of unity `ζ`, exactly when it is fixed by every element of `G_K` with trivial
+cyclotomic character mod `N`. -/
+theorem mem_adjoin_iff_forall_localModularCyclotomicCharacter_eq_one [PerfectField K]
+    {y : AlgebraicClosure K} :
+    y ∈ K⟮ζ⟯ ↔
+      ∀ g : Gal(AlgebraicClosure K/K), localModularCyclotomicCharacter K N g = 1 → g y = y := by
   rw [← InfiniteGalois.fixedField_fixingSubgroup K⟮ζ⟯, mem_fixedField_iff]
-  exact fun g hg ↦
-    hy g ((localModularCyclotomicCharacter_eq_one_iff_mem_fixingSubgroup hζ g).mpr hg)
+  exact forall_congr' fun g ↦
+    imp_congr_left (localModularCyclotomicCharacter_eq_one_iff_mem_fixingSubgroup hζ g).symm
 
 end Adjoin
 

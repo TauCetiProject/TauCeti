@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.ClassFieldTheory.Global.UnramifiedProductFormula
+public import TauCeti.NumberTheory.ClassFieldTheory.Global.Cyclotomic.SplitPrimeProductFormula
 public import TauCeti.NumberTheory.DirichletCharacter.GaloisCharacter.CyclotomicPow
 public import TauCeti.NumberTheory.GaloisRepresentation.Selmer.EvenOddCocycles
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle.Selmer.Basic
@@ -14,14 +14,9 @@ import TauCeti.FieldTheory.KrullTopology
 import TauCeti.GroupTheory.Commutator.Basic
 import TauCeti.NumberTheory.Cyclotomic.Inertia
 import TauCeti.NumberTheory.Cyclotomic.Place.Decomposition
-import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.AboveLevel
+import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Inertia.AboveLevel
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.CyclotomicInertia
-import TauCeti.NumberTheory.NumberField.Cyclotomic.Ramification
-import TauCeti.NumberTheory.NumberField.Cyclotomic.Splitting
-import TauCeti.NumberTheory.NumberField.PrimeIdeal
 import TauCeti.NumberTheory.Padics.PadicInt.Basic
-import TauCeti.RingTheory.Valuation.CharZero
-import TauCeti.RingTheory.Valuation.InfiniteGalois
 import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.InertiaSubgroup
 import TauCeti.RingTheory.Valuation.ResidueCharacteristic
 
@@ -45,14 +40,14 @@ reciprocity law (`TauCeti.GaloisRep.sum_mul_smul_apply_eq_zero`) says that
 the sum running over the units `u` mod `N m`, with `k_u = ord_𝔅 (s_u y)` for an element `s_u`
 acting on `μ_{N m}` by `u`.
 
-The proof applies the product formula on valuations
-(`TauCeti.GaloisRep.unramifiedProductFormula`) over `L = ℚ(μ_{N m})`, in which `q` splits
-completely, to the character `2 (aᵉ - 1) Z` of `Gal(Ω/L)`. The places of `L` above `q` are the
-places below `s_u⁻¹ 𝔅`, with Frobenius elements `s_u⁻¹ φ s_u`, at which `Z` takes the value
-`Υ(s_u) Z(φ) = uᵉ ψ(u) Z(φ)`. At the places above `l` the factor `aᵉ - 1` kills the local
-symbols: for an element `τ` of inertia with `cyc(τ) = a`, the commutators `[τ, g]` lie in the
-local set above `l`, which gives `(aᵉ - 1) Z(g) = 0` on the decomposition group. The factor `2`
-kills the real places when `N m ≤ 2`, and otherwise `L` is totally imaginary.
+The proof applies the product formula on valuations over `L = ℚ(μ_{N m})`, in which `q` splits
+completely (`TauCeti.GaloisRep.unramifiedProductFormula_adjoin_of_modEq_one`), to the character
+`2 (aᵉ - 1) Z` of `Gal(Ω/L)`. The places of `L` above `q` are the places below `s_u⁻¹ 𝔅`, with
+Frobenius elements `s_u⁻¹ φ s_u`, at which `Z` takes the value `Υ(s_u) Z(φ) = uᵉ ψ(u) Z(φ)`. At
+the places above `l` the factor `aᵉ - 1` kills the local symbols: for an element `τ` of inertia
+with `cyc(τ) = a`, the commutators `[τ, g]` lie in the local set above `l`, which gives
+`(aᵉ - 1) Z(g) = 0` on the decomposition group. The factor `2` kills the real places when
+`N m ≤ 2`, and otherwise `L` is totally imaginary.
 
 ## Main results
 
@@ -76,7 +71,7 @@ PBC). No code was adapted: the proof here goes through the product formula on fi
 public section
 
 open IsDedekindDomain NumberField
-open scoped Pointwise commutatorElement ComplexConjugate
+open scoped commutatorElement ComplexConjugate
 
 namespace TauCeti.GaloisRep
 
@@ -104,8 +99,6 @@ private theorem pow_sub_one_smul_apply_eq_zero {X : Set Gal(Ω/ℚ)} {R : Set (G
     (hal : ¬ l ∣ a) {g : Gal(Ω/ℚ)} (hgB : g ∈ B.decompositionGroup Gal(Ω/ℚ))
     (hg : χ (N * l ^ n) g = 1) :
     ((a : O) ^ e - 1) • Z g = 0 := by
-  obtain ⟨v, hv, hlv⟩ := B.exists_liesOver_of_valuation_natCast_lt_one (K := ℚ)
-    (Fact.out : l.Prime).ne_zero hB
   -- an element `τ` of inertia at `B` with `cyc(τ) = a`; it fixes the `N`-th roots of unity.
   -- `localCyclotomicCharacter l ℚ` is a homomorphism on `Field.absoluteGaloisGroup ℚ`, which is
   -- `Gal(Ω/ℚ)` only by definition, so its lemmas are applied as terms, not by `rw`
@@ -123,10 +116,8 @@ private theorem pow_sub_one_smul_apply_eq_zero {X : Set Gal(Ω/ℚ)} {R : Set (G
     rw [commutatorElement_def]
     exact mul_mem (mul_mem (mul_mem hτD hgB) (inv_mem hτD)) (inv_mem hgB)
   have hker : ⁅τ, g⁆ ∈ cyclotomicKerAbove l ℚ Ω :=
-    mem_cyclotomicKerAbove_iff.mpr ⟨decompositionSubgroup_subset_decompositionAbove
-      (T := {v | (l : 𝓞 ℚ) ∈ v.asIdeal}) hlv hv
-        (SetLike.mem_coe.mpr
-          (MulAction.mem_stabilizer_iff.mpr ((B.mem_decompositionGroup_iff _).mp hcD))),
+    mem_cyclotomicKerAbove_iff.mpr
+      ⟨(mem_decompositionAbove_natCast_mem_iff (Fact.out : l.Prime).ne_zero).mpr ⟨B, hB, hcD⟩,
       (localCyclotomicCharacter_apply l ℚ _).symm.trans
         ((localCyclotomicCharacter l ℚ).map_commutatorElement_eq_one τ g)⟩
   have hNc : χ N (⁅τ, g⁆ : Gal(Ω/ℚ)) = 1 := by
@@ -157,165 +148,18 @@ section Reciprocity
 
 open _root_.IntermediateField
 
-/-- A cocycle vanishing on the inertia elements fixing `μ_N` at the places not above `l` vanishes
-on those of the inertia group of any place `B ≠ Ω` at which `l` is a unit. -/
-private theorem apply_eq_zero_of_mem_inertiaGroup {V : Type*} [AddCommGroup V] {l N : ℕ}
-    [NeZero N] {Z : Gal(Ω/ℚ) → V}
-    (hX : ∀ g ∈ inertiaAbove ℚ Ω {v | (l : 𝓞 ℚ) ∉ v.asIdeal}, χ N g = 1 → Z g = 0)
-    {B : ValuationSubring Ω} (hB : B.valuation (l : Ω) = 1) (hBt : B ≠ ⊤) {g : Gal(Ω/ℚ)}
-    (hg : g ∈ B.inertiaGroup Gal(Ω/ℚ)) (hgN : χ N g = 1) : Z g = 0 := by
-  obtain ⟨v, hv⟩ := B.exists_liesOver_of_ne_top (K := ℚ) hBt
-  have hlv : (l : 𝓞 ℚ) ∉ v.asIdeal := by
-    rw [← (B.liesOver_iff.mp hv l), ValuationSubring.mem_nonunits_iff, map_natCast, hB]
-    exact lt_irrefl 1
-  rw [ValuationSubring.inertiaGroup_algEquiv_eq_map_inertiaSubgroup] at hg
-  exact hX g (map_inertiaSubgroup_subset_inertiaAbove (T := {v | (l : 𝓞 ℚ) ∉ v.asIdeal}) hlv hv hg)
-    hgN
-
-/-- A cocycle vanishing on the inertia elements fixing `μ_N` at the places not above `l` vanishes
-on those of the inertia group of any place above a prime `q` not dividing `l`. -/
-private theorem apply_eq_zero_of_mem_inertiaGroup_of_valuation_natCast_lt_one {V : Type*}
-    [AddCommGroup V] {l N : ℕ} [NeZero N] {Z : Gal(Ω/ℚ) → V}
-    (hX : ∀ g ∈ inertiaAbove ℚ Ω {v | (l : 𝓞 ℚ) ∉ v.asIdeal}, χ N g = 1 → Z g = 0) {q : ℕ}
-    (hq : q.Prime) (hql : ¬ q ∣ l) {B : ValuationSubring Ω} (hB : B.valuation (q : Ω) < 1)
-    {g : Gal(Ω/ℚ)} (hg : g ∈ B.inertiaGroup Gal(Ω/ℚ)) (hgN : χ N g = 1) : Z g = 0 := by
-  obtain ⟨v, hv, -⟩ := B.exists_liesOver_of_valuation_natCast_lt_one (K := ℚ) hq.ne_zero hB
-  refine apply_eq_zero_of_mem_inertiaGroup hX ?_
-    (hv.ne_top_of_ne_bot (FaithfulSMul.algebraMap_injective _ _) v.ne_bot) hg hgN
-  rwa [B.valuation_natCast_eq_one_iff,
-    (B.ringChar_residueField_eq_iff_valuation_lt_one hq).mpr hB]
-
-section Translates
-
-variable {M : ℕ} [NeZero M] {μ : Ω} (hμ : IsPrimitiveRoot μ M) {q : ℕ} (hq : q.Prime)
-  {𝔅 : ValuationSubring Ω} (h𝔅 : 𝔅.valuation (q : Ω) < 1) {s : (ZMod M)ˣ → Gal(Ω/ℚ)}
-  (hs : ∀ u, χ M (s u) = u) {w : (ZMod M)ˣ → HeightOneSpectrum (𝓞 ℚ⟮μ⟯)}
-  (hw : ∀ u, ((s u)⁻¹ • 𝔅).LiesOver (w u))
-include hμ hq h𝔅 hs hw
-
-/-- For `q ≡ 1 mod M`, the places of `ℚ(μ)` below the translates `(s u)⁻¹ • 𝔅`, with `s u` acting
-on `μ_M` by `u`, are distinct. -/
-private theorem injective_of_liesOver_inv_smul (hqM : M ∣ q - 1) : Function.Injective w := by
-  have : IsCyclotomicExtension {M} ℚ ℚ⟮μ⟯ := hμ.intermediateField_adjoin_isCyclotomicExtension ℚ
-  have := IsCyclotomicExtension.numberField {M} ℚ ℚ⟮μ⟯
-  intro u u' huu
-  -- an automorphism `g'` over `ℚ(μ)` carries `(s u)⁻¹ • 𝔅` to `(s u')⁻¹ • 𝔅`
-  obtain ⟨g', hg'⟩ := ValuationSubring.exists_algEquiv_smul_eq_of_comap_eq_of_isGalois
-    ((hw u).comap_eq.trans (by rw [huu]; exact (hw u').comap_eq.symm))
-  have hD : (s u' * g'.restrictScalars ℚ * (s u)⁻¹) • 𝔅 = 𝔅 := calc
-    (s u' * g'.restrictScalars ℚ * (s u)⁻¹) • 𝔅
-        = s u' • g'.restrictScalars ℚ • (s u)⁻¹ • 𝔅 := by
-          rw [mul_smul (s u' * g'.restrictScalars ℚ) (s u)⁻¹ 𝔅,
-            mul_smul (s u') (g'.restrictScalars ℚ) ((s u)⁻¹ • 𝔅)]
-    _ = s u' • (s u')⁻¹ • 𝔅 := by rw [ValuationSubring.restrictScalars_smul, hg']
-    _ = 𝔅 := smul_inv_smul (s u') 𝔅
-  have h1 : χ M (s u' * g'.restrictScalars ℚ * (s u)⁻¹) = 1 :=
-    (localModularCyclotomicCharacter_apply ℚ _ _).trans
-      (ValuationSubring.modularCyclotomicCharacter_eq_one_of_mem_decompositionGroup hq h𝔅 hqM _
-        ((𝔅.mem_decompositionGroup_iff _).mpr hD))
-  have h2 : u' * u⁻¹ = 1 := by
-    simpa only [localModularCyclotomicCharacter_mul, localModularCyclotomicCharacter_inv, hs,
-      localModularCyclotomicCharacter_restrictScalars_eq_one hμ, mul_one] using h1
-  exact (mul_inv_eq_one.mp h2).symm
-
-/-- Every place of `ℚ(μ)` above `q` lies below one of the translates `(s u)⁻¹ • 𝔅`, with `s u`
-acting on `μ_M` by `u`. -/
-private theorem mem_range_of_liesOver {v : HeightOneSpectrum (𝓞 ℚ⟮μ⟯)} {B : ValuationSubring Ω}
-    (hB : B.LiesOver v) (hqB : B.valuation (q : Ω) < 1) : v ∈ Set.range w := by
-  -- the places of `Ω` above `q` are conjugate
-  obtain ⟨g, hg⟩ := ValuationSubring.exists_algEquiv_smul_eq_of_comap_eq_of_isGalois
-    (ValuationSubring.comap_algebraMap_rat_eq_of_natCast_mem_nonunits hq
-      (𝔅.mem_nonunits_iff.mpr h𝔅) (B.mem_nonunits_iff.mpr hqB))
-  obtain ⟨u₀, hu₀⟩ : ∃ u₀, χ M g * u₀ = 1 := ⟨_, mul_inv_cancel _⟩
-  -- `g * s u₀` fixes `μ`, and carries `(s u₀)⁻¹ • 𝔅` to `B`
-  obtain ⟨g', hg'⟩ := exists_restrictScalars_eq_of_localModularCyclotomicCharacter_eq_one hμ
-    (g := g * s u₀) (by rw [localModularCyclotomicCharacter_mul, hs, hu₀])
-  have hB' : g' • (s u₀)⁻¹ • 𝔅 = B := by
-    rw [← ValuationSubring.restrictScalars_smul (R := ℚ), hg',
-      mul_smul g (s u₀) ((s u₀)⁻¹ • 𝔅), smul_inv_smul (s u₀) 𝔅, hg]
-  exact ⟨u₀, ValuationSubring.LiesOver.unique B
-    (hB' ▸ ValuationSubring.LiesOver.smul_algEquiv _ (hw u₀) g') hB⟩
-
-omit hw in
-/-- **The product formula over `ℚ(μ_M)` at a split prime.** Let `q ≡ 1 mod M` be a prime, `φ` an
-arithmetic Frobenius element at a place `𝔅` of `Ω` above `q`, and `φ' u` automorphisms over
-`ℚ(μ)` restricting to `(s u)⁻¹ φ (s u)`, with `s u` acting on `μ_M` by `u`. Let `χ'` be a locally
-constant character of `Gal(Ω/ℚ(μ))`, trivial at complex conjugations and on the inertia groups
-above `q`, and at every other place of `Ω` trivial on the decomposition group or on the inertia
-group with `y` a unit there. If `k u` is the order of `s u y` at `𝔅`, then
-`∑_u k u • χ'(φ' u) = 0`. -/
-private theorem sum_zsmul_toAdd_eq_zero (hqM : q ≡ 1 [MOD M]) {φ : Gal(Ω/ℚ)}
-    (hφ : 𝔅.IsFrob Gal(Ω/ℚ) q φ) {V : Type*} [AddCommGroup V]
-    (χ' : (Ω ≃ₐ[ℚ⟮μ⟯] Ω) →* Multiplicative V) (hχ : IsLocallyConstant χ')
-    (hreal : ∀ g : Ω ≃ₐ[ℚ⟮μ⟯] Ω, ∀ σ : Ω →+* ℂ, (∀ x, σ (g x) = conj (σ x)) → χ' g = 1)
-    (hI : ∀ B : ValuationSubring Ω, B.valuation (q : Ω) < 1 →
-      ∀ g ∈ B.inertiaGroup (Ω ≃ₐ[ℚ⟮μ⟯] Ω), χ' g = 1)
-    {y : ℚ⟮μ⟯} (hy : y ≠ 0)
-    (hoff : ∀ B : ValuationSubring Ω, B ≠ ⊤ → B.valuation (q : Ω) = 1 →
-      (∀ g ∈ B.decompositionGroup (Ω ≃ₐ[ℚ⟮μ⟯] Ω), χ' g = 1) ∨
-        ((∀ g ∈ B.inertiaGroup (Ω ≃ₐ[ℚ⟮μ⟯] Ω), χ' g = 1) ∧ B.valuation (y : Ω) = 1))
-    (k : (ZMod M)ˣ → ℤ) (hk : ∀ u, 𝔅.valuation (s u y) = 𝔅.valuation (q : Ω) ^ k u)
-    (φ' : (ZMod M)ˣ → Ω ≃ₐ[ℚ⟮μ⟯] Ω)
-    (hφ' : ∀ u, (φ' u).restrictScalars ℚ = (s u)⁻¹ * φ * (s u)⁻¹⁻¹) :
-    ∑ u, k u • (χ' (φ' u)).toAdd = 0 := by
-  classical
-  have : IsCyclotomicExtension {M} ℚ ℚ⟮μ⟯ := hμ.intermediateField_adjoin_isCyclotomicExtension ℚ
-  have : NumberField ℚ⟮μ⟯ := IsCyclotomicExtension.numberField {M} ℚ _
-  have : Fact q.Prime := ⟨hq⟩
-  -- the places `w u` of `ℚ(μ)` below `(s u)⁻¹ • 𝔅`, with residue fields of `q` elements
-  have hAq : ∀ u, ((s u)⁻¹ • 𝔅).valuation (q : Ω) < 1 := fun u ↦
-    isAboveLevel_iff.mp ((isAboveLevel_smul_iff _).mpr (isAboveLevel_iff.mpr h𝔅))
-  choose w hw hwq using fun u ↦
-    ((s u)⁻¹ • 𝔅).exists_liesOver_of_valuation_natCast_lt_one (K := ℚ⟮μ⟯) hq.ne_zero (hAq u)
-  have hwL : ∀ u, (w u).asIdeal.LiesOver (Ideal.span {(q : ℤ)}) := fun u ↦
-    (NumberField.liesOver_span_natCast_iff (w u).isPrime.ne_top).mpr (hwq u)
-  have hcard : ∀ u, Nat.card (𝓞 ℚ⟮μ⟯ ⧸ (w u).asIdeal) = q := fun u ↦ by
-    rw [← Submodule.cardQuot_apply, ← Ideal.absNorm_apply,
-      TauCeti.NumberField.absNorm_eq_of_modEq_one hqM]
-  -- the Frobenius elements
-  have hFrob : ∀ u, ((s u)⁻¹ • 𝔅).IsFrob (Ω ≃ₐ[ℚ⟮μ⟯] Ω) (Nat.card (𝓞 ℚ⟮μ⟯ ⧸ (w u).asIdeal))
-      (φ' u) := fun u ↦ ValuationSubring.isFrob_restrictScalars_iff (R := ℚ) |>.mp <| by
-    rw [hφ' u, hcard u]
-    exact ValuationSubring.IsFrob.conj _ _ hφ (s u)⁻¹
-  -- the places above `q` are the `w u`
-  have hplaces : ∀ v ∉ Set.range w, ∀ B : ValuationSubring Ω, B.LiesOver v →
-      (∀ g ∈ B.decompositionGroup (Ω ≃ₐ[ℚ⟮μ⟯] Ω), χ' g = 1) ∨
-        ((∀ g ∈ B.inertiaGroup (Ω ≃ₐ[ℚ⟮μ⟯] Ω), χ' g = 1) ∧ v.valuation ℚ⟮μ⟯ y = 1) := by
-    intro v hv B hB
-    rcases ((B.valuation_le_one_iff _).mpr (natCast_mem B q)).lt_or_eq with hqB | hqB
-    · exact absurd (mem_range_of_liesOver hμ hq h𝔅 hs hw hB hqB) hv
-    · exact (hoff B (hB.ne_top_of_ne_bot (FaithfulSMul.algebraMap_injective _ _) v.ne_bot)
-        hqB).imp_right fun h ↦
-          ⟨h.1, (ValuationSubring.LiesOver.valuation_algebraMap_eq_one_iff B hB y).mp h.2⟩
-  have key := unramifiedProductFormula w (fun u ↦ (s u)⁻¹ • 𝔅) φ' χ' hy hχ
-    (fun g σ hσ _ ↦ hreal g σ hσ)
-    (injective_of_liesOver_inv_smul hμ hq h𝔅 hs hw ((Nat.modEq_iff_dvd' hq.one_le).mp hqM.symm))
-    hw (fun u ↦ hI _ (hAq u)) hFrob hplaces
-  -- the orders of `y` at the places `w u`
-  refine Eq.trans (Finset.sum_congr rfl fun u _ ↦ ?_) key
-  rw [ValuationSubring.LiesOver.ord_eq_of_valuation_eq_zpow _ (hw u)
-    (IsCyclotomicExtension.Rat.valuation_natCast_eq_exp_neg_one (hq.not_dvd_of_modEq_one hqM)
-      (w u))]
-  have h := (ValuationSubring.valuation_pointwise_smul_smul_eq_iff 𝔅 (s u)⁻¹
-    (a := s u • (y : Ω)) (b := (q : Ω) ^ k u)).mpr (by rw [AlgEquiv.smul_def, hk, map_zpow₀])
-  rw [inv_smul_smul] at h
-  rw [IntermediateField.algebraMap_apply, map_natCast]
-  simpa only [AlgEquiv.smul_def, map_zpow₀, map_natCast] using h
-
-end Translates
-
 variable {O V : Type*} [CommRing O] {l : ℕ} [Fact l.Prime] [Algebra ℤ_[l] O] [AddCommGroup V]
   [Module O V] {N e m : ℕ} [NeZero N] [NeZero m] {ψ : DirichletCharacter O N}
 
-/-- At the conjugate of `φ ∈ Gal(Ω/ℚ(μ_{N m}))` by `s⁻¹`, for `s` acting on `μ_{N m}` by `u`, a
+/-- At the conjugate `s⁻¹ φ s` of `φ ∈ Gal(Ω/ℚ(μ_{N m}))`, for `s` acting on `μ_{N m}` by `u`, a
 cocycle `Z` for `Υ⁻¹` with values in `lⁿ`-torsion takes the value `uᵉ ψ(u) Z(φ)`. -/
-private theorem apply_inv_mul_mul_inv_inv_eq_smul {X : Set Gal(Ω/ℚ)} {R : Set (Gal(Ω/ℚ) →₀ O)}
+private theorem apply_inv_mul_mul_eq_smul {X : Set Gal(Ω/ℚ)} {R : Set (Gal(Ω/ℚ) →₀ O)}
     {Z : Gal(Ω/ℚ) → V} {n : ℕ}
     (hZ : Z ∈ cocycleSelmerModule O V
       (fun g : Gal(Ω/ℚ) ↦ ((cyclotomicPowDirichlet ℚ l e ψ)⁻¹ g : O)) X R)
     (hT : ∀ g, l ^ n • Z g = 0) (hNM : N * l ^ n ∣ N * m) {φ : Gal(Ω/ℚ)} (hφ : χ (N * m) φ = 1)
     {s : Gal(Ω/ℚ)} {u : (ZMod (N * m))ˣ} (hs : χ (N * m) s = u) :
-    Z (s⁻¹ * φ * s⁻¹⁻¹) =
+    Z (s⁻¹ * φ * s) =
       (((u : ZMod (N * m)).val ^ e : ℕ) * ψ (u : ZMod (N * m)).val : O) • Z φ := by
   have hρ : ∀ x : Field.absoluteGaloisGroup ℚ,
       (cyclotomicPowDirichlet ℚ l e ψ)⁻¹ x⁻¹ = cyclotomicPowDirichlet ℚ l e ψ x :=
@@ -323,6 +167,7 @@ private theorem apply_inv_mul_mul_inv_inv_eq_smul {X : Set Gal(Ω/ℚ)} {R : Set
   have h1 : Z (s⁻¹ * φ * s⁻¹⁻¹) = ((cyclotomicPowDirichlet ℚ l e ψ)⁻¹ s⁻¹ : O) • Z φ :=
     apply_conj_of_mem_cocycleSelmerModule hZ (fun h ↦ inv_cyclotomicPowDirichlet_smul_eq_self
       (localModularCyclotomicCharacter_eq_one_of_dvd hNM hφ) (hT h)) s⁻¹
+  rw [inv_inv] at h1
   rw [h1, congrArg Units.val (hρ s), cyclotomicPowDirichlet_smul (g := s)
     (a := (u : ZMod (N * m)).val) (coe_localModularCyclotomicCharacter_eq_of_dvd hNM
       (by rw [hs]; exact (ZMod.natCast_zmod_val _).symm)) (hT φ)]
@@ -353,8 +198,8 @@ private theorem forall_mem_decompositionGroup_smul_apply_eq_zero_or {R : Set (Ga
         ha hal hg (localModularCyclotomicCharacter_eq_one_of_dvd hNM hgM), smul_zero]
   refine (hoff B hl hqB).imp (fun hD g hg _ ↦ by rw [hD g hg, smul_zero])
     fun hy1 ↦ ⟨fun g hg hgM ↦ ?_, hy1⟩
-  rw [apply_eq_zero_of_mem_inertiaGroup (fun g h1 h2 ↦ hX g ⟨Or.inl h1, h2⟩) hl hBt hg
-    (localModularCyclotomicCharacter_eq_one_of_dvd (dvd_mul_right N m) hgM), smul_zero]
+  rw [hX g ⟨Or.inl (mem_inertiaAbove_natCast_notMem_iff.mpr ⟨B, hBt, hl, hg⟩),
+    localModularCyclotomicCharacter_eq_one_of_dvd (dvd_mul_right N m) hgM⟩, smul_zero]
 
 /-- A cocycle `Z` for `Υ⁻¹` with values in `lⁿ`-torsion is additive in its first argument on the
 elements fixing `μ_{N m}`, on which `Υ⁻¹` acts trivially. -/
@@ -367,17 +212,14 @@ private theorem apply_mul_eq_add {X : Set Gal(Ω/ℚ)} {R : Set (Gal(Ω/ℚ) →
   rw [apply_mul_of_mem_cocycleSelmerModule hZ, inv_cyclotomicPowDirichlet_smul_eq_self
     (localModularCyclotomicCharacter_eq_one_of_dvd hNM hg) (hT h)]
 
-section Character
-
-variable {M : ℕ} [NeZero M] {Z : Gal(Ω/ℚ) → V}
-  (hadd : ∀ g h : Gal(Ω/ℚ), χ M g = 1 → Z (g * h) = Z g + Z h)
-include hadd
-
-/-- A locally constant map `Z` on `Gal(Ω/ℚ)`, additive on the elements fixing `μ_M`, gives the
-locally constant character `g ↦ c • Z g` of `Gal(Ω/ℚ(μ))`, for `μ` a primitive `M`-th root of
-unity. -/
-private theorem exists_monoidHom_eq_ofAdd_smul {μ : Ω} (hμ : IsPrimitiveRoot μ M)
-    (hloc : IsLocallyConstant Z) (c : O) :
+/-- A cocycle `Z` for `Υ⁻¹` with values in `lⁿ`-torsion gives the locally constant character
+`g ↦ c • Z g` of `Gal(Ω/ℚ(μ_{N m}))`. -/
+private theorem exists_monoidHom_eq_ofAdd_smul {X : Set Gal(Ω/ℚ)} {R : Set (Gal(Ω/ℚ) →₀ O)}
+    {Z : Gal(Ω/ℚ) → V} {n : ℕ}
+    (hZ : Z ∈ cocycleSelmerModule O V
+      (fun g : Gal(Ω/ℚ) ↦ ((cyclotomicPowDirichlet ℚ l e ψ)⁻¹ g : O)) X R)
+    (hT : ∀ g, l ^ n • Z g = 0) (hNM : N * l ^ n ∣ N * m) {μ : Ω} (hμ : IsPrimitiveRoot μ (N * m))
+    (c : O) :
     ∃ χ' : (Ω ≃ₐ[ℚ⟮μ⟯] Ω) →* Multiplicative V, IsLocallyConstant χ' ∧
       ∀ g, χ' g = Multiplicative.ofAdd (c • Z (g.restrictScalars ℚ)) := by
   let χ' : (Ω ≃ₐ[ℚ⟮μ⟯] Ω) →* Multiplicative V :=
@@ -386,24 +228,14 @@ private theorem exists_monoidHom_eq_ofAdd_smul {μ : Ω} (hμ : IsPrimitiveRoot 
         have hg := localModularCyclotomicCharacter_restrictScalars_eq_one hμ g
         rw [← AlgEquiv.restrictScalarsHom_apply] at hg
         simp only [Function.comp_apply]
-        rw [map_mul, hadd _ _ hg, smul_add, ofAdd_add]
+        rw [map_mul, apply_mul_eq_add hZ hT hNM _ _ hg, smul_add, ofAdd_add]
   have hχ' : ⇑χ' = (fun z ↦ Multiplicative.ofAdd (c • z)) ∘ Z ∘ AlgEquiv.restrictScalarsHom ℚ :=
     MonoidHom.mk'_apply _ _
   refine ⟨χ', ?_, fun g ↦ by
     rw [hχ', Function.comp_apply, Function.comp_apply, AlgEquiv.restrictScalarsHom_apply]⟩
   rw [hχ']
-  exact (hloc.comp_continuous (AlgEquiv.continuous_restrictScalarsHom ℚ ℚ⟮μ⟯ Ω)).comp _
-
-/-- A map `Z` on `Gal(Ω/ℚ)`, additive on the elements fixing `μ_M`, is killed by `2` at the complex
-conjugations fixing `μ_M`, as they have order `2`. -/
-private theorem two_smul_apply_eq_zero_of_forall_apply_eq_conj {g : Gal(Ω/ℚ)} (hg : χ M g = 1)
-    {σ : Ω →+* ℂ} (hσ : ∀ x, σ (g x) = conj (σ x)) : (2 : O) • Z g = 0 := by
-  have hinv : g * g = 1 := AlgEquiv.ext
-    (ComplexEmbedding.isConj_apply_apply (RingHom.ext fun x ↦ (hσ x).symm))
-  have h1 : Z 1 = 0 := by simpa using hadd g 1 hg
-  rw [two_smul, ← hadd g g hg, hinv, h1]
-
-end Character
+  exact ((mem_cocycleSelmerModule_iff.mp hZ).1.comp_continuous
+    (AlgEquiv.continuous_restrictScalarsHom ℚ ℚ⟮μ⟯ Ω)).comp _
 
 /-- **The character `2 (aᵉ - 1) Z` of `Gal(Ω/ℚ(μ_{N m}))`.** It is locally constant, trivial at
 complex conjugations and unramified above a prime `q ≠ l`. At every other place it is trivial on
@@ -427,21 +259,28 @@ private theorem exists_monoidHom_eq_ofAdd_two_mul_smul {R : Set (Gal(Ω/ℚ) →
       ∀ B : ValuationSubring Ω, B ≠ ⊤ → B.valuation (q : Ω) = 1 →
         (∀ g ∈ B.decompositionGroup (Ω ≃ₐ[ℚ⟮μ⟯] Ω), χ' g = 1) ∨
           ((∀ g ∈ B.inertiaGroup (Ω ≃ₐ[ℚ⟮μ⟯] Ω), χ' g = 1) ∧ B.valuation y = 1) := by
-  obtain ⟨hloc, -, hX, -⟩ := mem_cocycleSelmerModule_iff.mp hZ
-  have hadd := apply_mul_eq_add hZ hT hNM
-  obtain ⟨χ', hχloc, hχ'⟩ := exists_monoidHom_eq_ofAdd_smul hadd hμ hloc (2 * ((a : O) ^ e - 1))
+  obtain ⟨-, -, hX, -⟩ := mem_cocycleSelmerModule_iff.mp hZ
+  obtain ⟨χ', hχloc, hχ'⟩ :=
+    exists_monoidHom_eq_ofAdd_smul hZ hT hNM hμ (2 * ((a : O) ^ e - 1))
   have hr := localModularCyclotomicCharacter_restrictScalars_eq_one hμ
   have hχ1 : ∀ g, (2 * ((a : O) ^ e - 1)) • Z (g.restrictScalars ℚ) = 0 → χ' g = 1 :=
     fun g h ↦ by rw [hχ', h, ofAdd_zero]
   refine ⟨χ', hχloc, hχ', fun g σ hσ ↦ hχ1 g ?_, fun B hqB g hg ↦ hχ1 g ?_, fun B hBt hqB ↦ ?_⟩
-  · -- complex conjugations
-    rw [mul_comm, mul_smul, two_smul_apply_eq_zero_of_forall_apply_eq_conj hadd (hr g) hσ,
-      smul_zero]
-  · -- the inertia groups above `q`
-    rw [apply_eq_zero_of_mem_inertiaGroup_of_valuation_natCast_lt_one
-      (fun g h1 h2 ↦ hX g ⟨Or.inl h1, h2⟩) hq hql hqB
-      (ValuationSubring.restrictScalars_mem_inertiaGroup_iff.mpr hg)
-      (localModularCyclotomicCharacter_eq_one_of_dvd (dvd_mul_right N m) (hr g)), smul_zero]
+  · -- complex conjugations have order `2`, so the factor `2` kills `Z` there
+    have hadd := apply_mul_eq_add hZ hT hNM (g.restrictScalars ℚ)
+    have hgg : g.restrictScalars ℚ * g.restrictScalars ℚ = 1 := AlgEquiv.ext
+      (ComplexEmbedding.isConj_apply_apply (RingHom.ext fun x ↦ (hσ x).symm))
+    have h1 : Z 1 = 0 := by simpa using hadd 1 (hr g)
+    rw [mul_comm, mul_smul, two_smul, ← hadd _ (hr g), hgg, h1, smul_zero]
+  · -- at a place above `q`, the prime `l ≠ q` is a unit
+    obtain ⟨v, hv, -⟩ := B.exists_liesOver_of_valuation_natCast_lt_one (K := ℚ) hq.ne_zero hqB
+    have hBt := hv.ne_top_of_ne_bot (FaithfulSMul.algebraMap_injective _ _) v.ne_bot
+    have hlB : B.valuation (l : Ω) = 1 := by
+      rwa [B.valuation_natCast_eq_one_iff,
+        (B.ringChar_residueField_eq_iff_valuation_lt_one hq).mpr hqB]
+    rw [hX _ ⟨Or.inl (mem_inertiaAbove_natCast_notMem_iff.mpr
+      ⟨B, hBt, hlB, ValuationSubring.restrictScalars_mem_inertiaGroup_iff.mpr hg⟩),
+      localModularCyclotomicCharacter_eq_one_of_dvd (dvd_mul_right N m) (hr g)⟩, smul_zero]
   · -- the other places, through the restriction to `Gal(Ω/ℚ)`
     exact (forall_mem_decompositionGroup_smul_apply_eq_zero_or hZ hT hNM ha hal hoff hBt hqB).imp
       (fun h g hg ↦ hχ1 g
@@ -479,7 +318,7 @@ theorem sum_mul_smul_apply_eq_zero {R : Set (Gal(Ω/ℚ) →₀ O)} {Z : Gal(Ω/
   -- `Z` takes values in `lⁿ`-torsion, `n = v_l(m)`; for `n = 0` it vanishes
   set n := m.factorization l
   have hT : ∀ g, l ^ n • Z g = 0 :=
-    fun g ↦ PadicInt.pow_factorization_smul_eq_zero O (NeZero.ne m) (hm g)
+    fun g ↦ (PadicInt.pow_factorization_smul_eq_zero_iff O (NeZero.ne m)).mpr (hm g)
   rcases Nat.eq_zero_or_pos n with hn | hn
   · rw [show Z φ = 0 by simpa [hn] using hT φ, smul_zero]
   have hNM : N * l ^ n ∣ N * m := Nat.mul_dvd_mul_left N (Nat.ordProj_dvd m l)
@@ -492,13 +331,16 @@ theorem sum_mul_smul_apply_eq_zero {R : Set (Gal(Ω/ℚ) →₀ O)} {Z : Gal(Ω/
     (ValuationSubring.modularCyclotomicCharacter_eq_one_of_mem_decompositionGroup hq h𝔅
       ((Nat.modEq_iff_dvd' hq.one_le).mp hqm.symm) _ hφ.mem_decompositionGroup)
   choose φ' hφ' using fun u ↦ exists_restrictScalars_eq_of_localModularCyclotomicCharacter_eq_one hμ
-    ((localModularCyclotomicCharacter_conj ℚ (N * m) φ (s u)⁻¹).trans hφM)
-  have key := sum_zsmul_toAdd_eq_zero hμ hq h𝔅 hs hqm hφ χ' hχloc hreal hI
-    (y := ⟨y, mem_adjoin_of_forall_localModularCyclotomicCharacter_eq_one hμ hy⟩)
-    (fun h ↦ hy0 (by simpa using congrArg (algebraMap ℚ⟮μ⟯ Ω) h)) hplaces k hk φ' hφ'
+    (g := (s u)⁻¹ * φ * s u) (by rw [localModularCyclotomicCharacter_mul,
+      localModularCyclotomicCharacter_mul, hφM, mul_one, localModularCyclotomicCharacter_inv,
+      inv_mul_cancel])
+  have key := unramifiedProductFormula_adjoin_of_modEq_one hμ hq hqm h𝔅 hφ hs hφ' χ' hχloc
+    (y := ⟨y, (mem_adjoin_iff_forall_localModularCyclotomicCharacter_eq_one hμ).mpr hy⟩)
+    (fun h ↦ hy0 (by simpa using congrArg (algebraMap ℚ⟮μ⟯ Ω) h))
+    (fun g σ hσ _ ↦ hreal g σ hσ) hI hplaces hk
   -- evaluate: `χ'(φ' u) = 2 (aᵉ - 1) Υ(s u) Z(φ) = 2 (aᵉ - 1) uᵉ ψ(u) Z(φ)`
   simp only [hχ', hφ', toAdd_ofAdd,
-    apply_inv_mul_mul_inv_inv_eq_smul hZ hT hNM hφM (hs _)] at key
+    apply_inv_mul_mul_eq_smul hZ hT hNM hφM (hs _)] at key
   rw [Finset.sum_mul, Finset.sum_smul, ← key]
   refine Finset.sum_congr rfl fun u _ ↦ ?_
   rw [← Int.cast_smul_eq_zsmul O, smul_smul, smul_smul]
