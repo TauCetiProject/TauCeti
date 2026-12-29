@@ -31,8 +31,9 @@ The pairing is complex bilinear, so the dual weight is reflected without conjuga
 No reflexivity or representation of the full Bochner dual is needed. The argument uses
 `MeasureTheory.Integrable.integral_bilin_fourierInv_smul_eq` for the weighted pairing and
 `MeasureTheory.AEStronglyMeasurable.eLpNorm_le_of_forall_enorm_integral_apply_fourierInv_le`
-to norm the bounded sum in the double dual. Thus only the unweighted inverse transforms
-need to be known to lie in `Lᵖ` in advance.
+to norm the bounded sum in the double dual. The Steinhaus moment form assumes that each
+unweighted inverse transform lies in `Lᵖ`. The product-space form deduces this from finiteness
+of the randomized sum's joint `Lᵖ` seminorm over space and independent circle phases.
 
 ## References
 
@@ -150,5 +151,44 @@ theorem eLpNorm_sum_fourierInv_smul_le_of_dual_randomized_bound
   · -- The canonical embedding evaluates each test functional at the sum.
     exact enorm_pairing_sum_weighted_fourierInv_le hpq hw ha hap hbound hv hvi hvq
       (hdual v hv hvi hvq)
+
+/-- **Weighted synthesis on the product space.** Suppose the reflected weights `wᵢ(-ξ)`
+satisfy a joint estimate over space and phases with constant `C` on dual tests at the
+exponent `q` conjugate to `p`.
+For essentially bounded weights `wᵢ` and integrable pieces `aᵢ` indexed by any finite type,
+`‖∑ᵢ 𝓕⁻(wᵢ aᵢ)‖ₚ` is at most `C` times the joint `Lᵖ` seminorm of `∑ᵢ zᵢ 𝓕⁻ aᵢ` over space
+and independent circle phases `zᵢ`. Finiteness of this seminorm implies `𝓕⁻ aᵢ ∈ Lᵖ` for
+each `i`. -/
+theorem eLpNorm_sum_fourierInv_smul_le_of_dual_prod_bound
+    {p q : ℝ} (hpq : p.HolderConjugate q) {ι : Type*} [Fintype ι]
+    {ν : Measure Circle} [IsProbabilityMeasure ν] [ν.IsMulLeftInvariant]
+    {w : ι → V → ℂ} (hw : ∀ i, MemLp (w i) ∞ volume) {C : ℝ≥0}
+    (hdual : ∀ v : V → StrongDual ℂ X, Integrable v → Integrable (𝓕⁻ v) →
+      MemLp (𝓕⁻ v) (.ofReal q) volume →
+      eLpNorm (fun z : V × (ι → Circle) ↦ ∑ i, (z.2 i : ℂ) •
+        𝓕⁻ (fun ξ ↦ w i (-ξ) • v ξ) z.1) (.ofReal q) (volume.prod (Measure.pi fun _ ↦ ν)) ≤
+          C * eLpNorm (𝓕⁻ v) (.ofReal q) volume)
+    {a : ι → V → X} (ha : ∀ i, Integrable (a i))
+    (hfin : eLpNorm (fun z : V × (ι → Circle) ↦ ∑ i, (z.2 i : ℂ) • 𝓕⁻ (a i) z.1)
+      (.ofReal p) (volume.prod (Measure.pi fun _ ↦ ν)) < ∞) :
+    eLpNorm (∑ i, 𝓕⁻ (fun ξ ↦ w i ξ • a i ξ)) (.ofReal p) volume ≤
+      C * eLpNorm (fun z : V × (ι → Circle) ↦ ∑ i, (z.2 i : ℂ) • 𝓕⁻ (a i) z.1)
+        (.ofReal p) (volume.prod (Measure.pi fun _ ↦ ν)) := by
+  let e := Fintype.equivFin ι
+  have hp := (Real.holderConjugate_iff.mp hpq).1.le
+  have hmeas (i : ι) := (ha i).continuous_fourierInv.aestronglyMeasurable (μ := volume)
+  rw [eLpNorm_sum_circle_smul_prod_eq_eLpNorm_steinhausMoment e hmeas] at hfin ⊢
+  rw [← e.symm.sum_comp, Finset.sum_fn]
+  refine eLpNorm_sum_fourierInv_smul_le_of_dual_randomized_bound hpq
+    (fun j ↦ hw (e.symm j)) ?_ (fun j ↦ ha (e.symm j)) fun j ↦ ?_
+  · intro v hv hvi hvq
+    have hvi' (i : ι) : Integrable (fun ξ ↦ w i (-ξ) • v ξ) :=
+      hv.smul_of_top_right ((hw i).comp_measurePreserving (Measure.measurePreserving_neg volume))
+    have hb := hdual v hv hvi hvq
+    rw [eLpNorm_sum_circle_smul_prod_eq_eLpNorm_steinhausMoment e
+      (fun i ↦ (hvi' i).continuous_fourierInv.aestronglyMeasurable)] at hb
+    exact hb
+  · exact memLp_of_eLpNorm_steinhausMoment_lt_top hp (by simpa using zero_lt_one.trans_le hp)
+      (hmeas (e.symm j)) hfin
 
 end TauCeti

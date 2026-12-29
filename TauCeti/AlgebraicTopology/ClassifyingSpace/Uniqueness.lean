@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicTopology.ClassifyingSpace.Comparison
 public import TauCeti.AlgebraicTopology.ClassifyingSpace.EilenbergMacLane
 public import TauCeti.AlgebraicTopology.ClassifyingSpace.Functoriality
 public import TauCeti.Topology.CWComplex.Classical.CWType
 public import TauCeti.Topology.Homotopy.HomotopyGroup.WeakHomotopyEquivalence
-import TauCeti.AlgebraicTopology.ClassifyingSpace.Comparison
 import TauCeti.AlgebraicTopology.ClassifyingSpace.MapsToAspherical
 import TauCeti.AlgebraicTopology.EilenbergMacLane.Homotopic
 import TauCeti.AlgebraicTopology.EilenbergMacLane.WeakHomotopyEquivalence
@@ -58,6 +58,19 @@ pointed maps from a path-connected Hausdorff CW complex to `classifyingSpace G`:
 by the homomorphism they induce on fundamental groups, up to homotopy relative to the base point
 (`TauCeti.homotopicRel_of_classifyingSpaceFundamentalGroupMulEquiv_mapOfEq_eq`).
 
+Aspherical Hausdorff CW complexes are compared with the cellular model in the same way. For a
+presentation `e : PresentedGroup R ≃* G`, the cellular classifying space
+`TauCeti.cellularClassifyingSpace R` is an aspherical Hausdorff CW complex, and a choice of a
+based homotopy equivalence with it is fixed as
+`TauCeti.IsAspherical.homotopyEquivCellularClassifyingSpace`. Its forward map is pointed and
+induces `Ψ` under `e` and `TauCeti.cellularClassifyingSpaceFundamentalGroupMulEquiv R`, and it is
+the unique such map up to homotopy relative to the base point
+(`TauCeti.IsAspherical.homotopicRel_homotopyEquivCellularClassifyingSpace`). Followed by the
+comparison `TauCeti.cellularHomotopyEquivClassifyingSpace R e` of the two models, it is the
+comparison with Milnor's model up to homotopy relative to the base point
+(`TauCeti.IsAspherical.
+homotopicRel_classifyingSpaceHomotopyEquiv_cellularHomotopyEquivClassifyingSpace_comp`).
+
 For spaces merely of CW type, the cellular classifying space `C` of a presentation of `π₁(X, x)` is
 homotopy equivalent to both spaces by homotopy equivalences `f : C ≃ₕ X` and `g : C ≃ₕ Y` whose
 forward maps are pointed and realize an identification `ψ` and `φ ∘ ψ`
@@ -100,6 +113,11 @@ for abelian `G`, which need not have CW type.
   (`TauCeti.IsAspherical.homotopicRel_classifyingSpaceHomotopyEquiv`), and up to free homotopy
   among the maps inducing the identification after a change of base point
   (`TauCeti.IsAspherical.homotopic_classifyingSpaceHomotopyEquiv`).
+* `TauCeti.IsAspherical.homotopyEquivCellularClassifyingSpace`: a fixed based homotopy equivalence
+  with the cellular classifying space of a presentation of `G`, unique up to pointed homotopy
+  (`TauCeti.IsAspherical.homotopicRel_homotopyEquivCellularClassifyingSpace`) and, followed by
+  `TauCeti.cellularHomotopyEquivClassifyingSpace`, homotopic relative to the base point to
+  `TauCeti.IsAspherical.classifyingSpaceHomotopyEquiv`.
 
 ## References
 
@@ -115,7 +133,7 @@ open scoped Topology Topology.Homotopy ContinuousMap
 
 open FundamentalGroup
 
-universe u v
+universe u v w
 
 namespace TauCeti
 
@@ -407,6 +425,157 @@ theorem homotopicRel_classifyingSpaceMap_comp_classifyingSpaceHomotopyEquiv {H :
         classifyingSpaceFundamentalGroupMulEquiv_mapOfEq_classifyingSpaceHomotopyEquiv, hφ]
 
 end ClassifyingSpaceHomotopyEquiv
+
+section HomotopyEquivCellularClassifyingSpace
+
+variable {G : Type v} [Group G] {S : Type w} (R : Set (FreeGroup S)) (e : PresentedGroup R ≃* G)
+  {X : Type u} [TopologicalSpace X] [T2Space X] [Topology.CWComplex (Set.univ : Set X)] {x : X}
+  (hX : IsAspherical X x) (Ψ : FundamentalGroup X x ≃* G)
+
+include hX in
+/-- **Based homotopy equivalence of an aspherical CW complex with the cellular classifying space.**
+An aspherical Hausdorff CW complex `X` whose fundamental group at `x` is identified with `G` by `Ψ`
+is homotopy equivalent to `cellularClassifyingSpace R`, for a presentation
+`e : PresentedGroup R ≃* G`, via a based homotopy equivalence: its forward map sends `x` to
+`cellularClassifyingSpaceBasepoint R` and induces `Ψ` under `e` and
+`cellularClassifyingSpaceFundamentalGroupMulEquiv R`, its homotopy inverse sends the base point
+back to `x` and induces the inverse identification, and both compositions are homotopic to the
+identity relative to the base points. -/
+theorem exists_basedHomotopyEquiv_cellularClassifyingSpace :
+    ∃ (F : X ≃ₕ cellularClassifyingSpace R) (hF : F.toFun x = cellularClassifyingSpaceBasepoint R)
+      (hFinv : F.invFun (cellularClassifyingSpaceBasepoint R) = x),
+      (F.invFun.comp F.toFun).HomotopicRel (.id X) {x} ∧
+      (F.toFun.comp F.invFun).HomotopicRel (.id (cellularClassifyingSpace R))
+        {cellularClassifyingSpaceBasepoint R} ∧
+      (∀ a, mapOfEq F.toFun hF a =
+        (cellularClassifyingSpaceFundamentalGroupMulEquiv R).symm (e.symm (Ψ a))) ∧
+      ∀ b, mapOfEq F.invFun hFinv b =
+        Ψ.symm (e (cellularClassifyingSpaceFundamentalGroupMulEquiv R b)) := by
+  obtain ⟨F, hF, hFinv, hleft, hright, hFφ, hFinvφ⟩ := hX.exists_basedHomotopyEquiv
+    (isEilenbergMacLaneSpaceOne_cellularClassifyingSpace R).isAspherical
+    (Ψ.trans (e.symm.trans (cellularClassifyingSpaceFundamentalGroupMulEquiv R).symm))
+  refine ⟨F, hF, hFinv, hleft, hright, fun a ↦ ?_, fun b ↦ ?_⟩
+  · rw [hFφ, MulEquiv.coe_toMonoidHom, MulEquiv.trans_apply, MulEquiv.trans_apply]
+  · rw [hFinvφ, MulEquiv.coe_toMonoidHom, MulEquiv.symm_trans_apply, MulEquiv.symm_trans_apply,
+      MulEquiv.symm_symm, MulEquiv.symm_symm]
+
+/-- **The comparison of an aspherical CW complex with the cellular classifying space.** For an
+aspherical Hausdorff CW complex `X` whose fundamental group at `x` is identified with `G` by `Ψ`,
+and a presentation `e : PresentedGroup R ≃* G`, this is a homotopy equivalence
+`X ≃ₕ cellularClassifyingSpace R` whose forward map sends `x` to
+`cellularClassifyingSpaceBasepoint R`
+(`TauCeti.IsAspherical.homotopyEquivCellularClassifyingSpace_toFun_basepoint`) and induces `Ψ`
+under `e` and `cellularClassifyingSpaceFundamentalGroupMulEquiv R`
+(`TauCeti.IsAspherical.mapOfEq_homotopyEquivCellularClassifyingSpace_toFun_apply`). It is a based
+homotopy equivalence: its inverse is pointed
+(`TauCeti.IsAspherical.homotopyEquivCellularClassifyingSpace_invFun_basepoint`) and induces the
+inverse identification
+(`TauCeti.IsAspherical.mapOfEq_homotopyEquivCellularClassifyingSpace_invFun_apply`), and both
+compositions are homotopic to the identity relative to the base points.
+
+It is chosen by `TauCeti.IsAspherical.exists_basedHomotopyEquiv_cellularClassifyingSpace`, but its
+forward map is determined up to homotopy relative to `{x}` by its first two properties
+(`TauCeti.IsAspherical.homotopicRel_homotopyEquivCellularClassifyingSpace`). It goes in the
+opposite direction to `TauCeti.cellularClassifyingSpaceHomotopyEquiv`, whose inverse need not be
+pointed. -/
+noncomputable def homotopyEquivCellularClassifyingSpace : X ≃ₕ cellularClassifyingSpace R :=
+  (hX.exists_basedHomotopyEquiv_cellularClassifyingSpace R e Ψ).choose
+
+/-- The comparison `TauCeti.IsAspherical.homotopyEquivCellularClassifyingSpace` is pointed. -/
+@[simp]
+theorem homotopyEquivCellularClassifyingSpace_toFun_basepoint :
+    (hX.homotopyEquivCellularClassifyingSpace R e Ψ).toFun x =
+      cellularClassifyingSpaceBasepoint R :=
+  (hX.exists_basedHomotopyEquiv_cellularClassifyingSpace R e Ψ).choose_spec.choose
+
+/-- The homotopy inverse of the comparison
+`TauCeti.IsAspherical.homotopyEquivCellularClassifyingSpace` is pointed. -/
+@[simp]
+theorem homotopyEquivCellularClassifyingSpace_invFun_basepoint :
+    (hX.homotopyEquivCellularClassifyingSpace R e Ψ).invFun (cellularClassifyingSpaceBasepoint R) =
+      x :=
+  (hX.exists_basedHomotopyEquiv_cellularClassifyingSpace R e Ψ).choose_spec.choose_spec.choose
+
+/-- The comparison `TauCeti.IsAspherical.homotopyEquivCellularClassifyingSpace` followed by its
+homotopy inverse is homotopic to the identity relative to the base point. -/
+theorem homotopyEquivCellularClassifyingSpace_invFun_comp_toFun_homotopicRel :
+    ((hX.homotopyEquivCellularClassifyingSpace R e Ψ).invFun.comp
+      (hX.homotopyEquivCellularClassifyingSpace R e Ψ).toFun).HomotopicRel (.id X) {x} :=
+  (hX.exists_basedHomotopyEquiv_cellularClassifyingSpace R e Ψ).choose_spec.choose_spec
+    |>.choose_spec.1
+
+/-- The homotopy inverse of the comparison
+`TauCeti.IsAspherical.homotopyEquivCellularClassifyingSpace` followed by the comparison is
+homotopic to the identity relative to the base point. -/
+theorem homotopyEquivCellularClassifyingSpace_toFun_comp_invFun_homotopicRel :
+    ((hX.homotopyEquivCellularClassifyingSpace R e Ψ).toFun.comp
+      (hX.homotopyEquivCellularClassifyingSpace R e Ψ).invFun).HomotopicRel
+      (.id (cellularClassifyingSpace R)) {cellularClassifyingSpaceBasepoint R} :=
+  (hX.exists_basedHomotopyEquiv_cellularClassifyingSpace R e Ψ).choose_spec.choose_spec
+    |>.choose_spec.2.1
+
+/-- The comparison `TauCeti.IsAspherical.homotopyEquivCellularClassifyingSpace` induces the chosen
+identification `Ψ` on fundamental groups, read through `e` and
+`cellularClassifyingSpaceFundamentalGroupMulEquiv R`. -/
+@[simp]
+theorem mapOfEq_homotopyEquivCellularClassifyingSpace_toFun_apply (a : FundamentalGroup X x) :
+    mapOfEq (hX.homotopyEquivCellularClassifyingSpace R e Ψ).toFun
+        (hX.homotopyEquivCellularClassifyingSpace_toFun_basepoint R e Ψ) a =
+      (cellularClassifyingSpaceFundamentalGroupMulEquiv R).symm (e.symm (Ψ a)) :=
+  (hX.exists_basedHomotopyEquiv_cellularClassifyingSpace R e Ψ).choose_spec.choose_spec
+    |>.choose_spec.2.2.1 a
+
+/-- The homotopy inverse of the comparison
+`TauCeti.IsAspherical.homotopyEquivCellularClassifyingSpace` induces the inverse of the chosen
+identification on fundamental groups. -/
+@[simp]
+theorem mapOfEq_homotopyEquivCellularClassifyingSpace_invFun_apply
+    (b : FundamentalGroup (cellularClassifyingSpace R) (cellularClassifyingSpaceBasepoint R)) :
+    mapOfEq (hX.homotopyEquivCellularClassifyingSpace R e Ψ).invFun
+        (hX.homotopyEquivCellularClassifyingSpace_invFun_basepoint R e Ψ) b =
+      Ψ.symm (e (cellularClassifyingSpaceFundamentalGroupMulEquiv R b)) :=
+  (hX.exists_basedHomotopyEquiv_cellularClassifyingSpace R e Ψ).choose_spec.choose_spec
+    |>.choose_spec.2.2.2 b
+
+/-- **The comparison with the cellular classifying space is unique up to pointed homotopy.** Every
+pointed map `c : X → cellularClassifyingSpace R` inducing `Ψ` on fundamental groups, read through
+`e` and `cellularClassifyingSpaceFundamentalGroupMulEquiv R`, is homotopic relative to `{x}` to the
+forward map of `TauCeti.IsAspherical.homotopyEquivCellularClassifyingSpace`. -/
+theorem homotopicRel_homotopyEquivCellularClassifyingSpace {c : C(X, cellularClassifyingSpace R)}
+    (hc : c x = cellularClassifyingSpaceBasepoint R)
+    (hcΨ : ∀ a, e (cellularClassifyingSpaceFundamentalGroupMulEquiv R (mapOfEq c hc a)) = Ψ a) :
+    (hX.homotopyEquivCellularClassifyingSpace R e Ψ).toFun.HomotopicRel c {x} :=
+  have : PathConnectedSpace X := hX.pathConnectedSpace
+  homotopicRel_of_mapOfEq_eq_of_cwComplex
+    (isEilenbergMacLaneSpaceOne_cellularClassifyingSpace R).isAspherical.subsingleton_homotopyGroup
+    (hX.homotopyEquivCellularClassifyingSpace_toFun_basepoint R e Ψ) hc <| MonoidHom.ext fun a ↦ by
+      rw [mapOfEq_homotopyEquivCellularClassifyingSpace_toFun_apply, ← hcΨ,
+        MulEquiv.symm_apply_apply, MulEquiv.symm_apply_apply]
+
+end HomotopyEquivCellularClassifyingSpace
+
+/-- **The comparisons with the two models are compatible.** For an aspherical Hausdorff CW complex
+`X` whose fundamental group is identified with `G` by `Ψ`, and a presentation
+`e : PresentedGroup R ≃* G`, the comparison `TauCeti.IsAspherical.classifyingSpaceHomotopyEquiv`
+with Milnor's model is homotopic relative to `{x}` to the comparison
+`TauCeti.IsAspherical.homotopyEquivCellularClassifyingSpace` with the cellular model followed by
+the comparison `TauCeti.cellularHomotopyEquivClassifyingSpace R e` of the two models: both are
+pointed maps `X → classifyingSpace G` inducing `Ψ`. -/
+theorem homotopicRel_classifyingSpaceHomotopyEquiv_cellularHomotopyEquivClassifyingSpace_comp
+    {G : Type v} [Group G] {S : Type v} (R : Set (FreeGroup S)) (e : PresentedGroup R ≃* G)
+    {X : Type u} [TopologicalSpace X] [T2Space X] [Topology.CWComplex (Set.univ : Set X)] {x : X}
+    (hX : IsAspherical X x) (Ψ : FundamentalGroup X x ≃* G) :
+    (hX.classifyingSpaceHomotopyEquiv Ψ).toFun.HomotopicRel
+      ((cellularHomotopyEquivClassifyingSpace R e).toFun.comp
+        (hX.homotopyEquivCellularClassifyingSpace R e Ψ).toFun) {x} :=
+  have hc := hX.homotopyEquivCellularClassifyingSpace_toFun_basepoint R e Ψ
+  hX.homotopicRel_classifyingSpaceHomotopyEquiv Ψ
+    (by rw [ContinuousMap.comp_apply, hc, cellularHomotopyEquivClassifyingSpace_toFun_basepoint])
+    fun a ↦ by
+      rw [← mapOfEq_comp _ _ hc (cellularHomotopyEquivClassifyingSpace_toFun_basepoint R e),
+        classifyingSpaceFundamentalGroupMulEquiv_mapOfEq_cellularHomotopyEquivClassifyingSpace,
+        mapOfEq_homotopyEquivCellularClassifyingSpace_toFun_apply, MulEquiv.apply_symm_apply,
+        MulEquiv.apply_symm_apply]
 
 end IsAspherical
 

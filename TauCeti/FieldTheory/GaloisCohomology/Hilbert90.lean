@@ -13,6 +13,7 @@ public import TauCeti.RepresentationTheory.Homological.ContCohomology.FiniteQuot
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.H1.Pi
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.SmoothDiscrete.Basic
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Transgression
+import TauCeti.FieldTheory.Galois.OpenSubgroup
 import TauCeti.RepresentationTheory.Homological.ContCohomology.CohomologyComparison
 
 /-!
@@ -31,8 +32,8 @@ Specialised to a separable closure this is Hilbert 90 for the absolute Galois gr
 
 The proof passes to finite layers. An open normal subgroup `U` of `Gal(L/K)` has a fixed field `F`
 that is finite Galois over `K`; the infinite Galois correspondence identifies `Gal(L/K) ⧸ U` with
-`Gal(F/K)` (`InfiniteGalois.normalAutEquivQuotient`), and the units of `L` fixed by `U` are the
-units of `F`. Through these two identifications a `1`-cocycle of the finite layer becomes a
+`Gal(F/K)` (`InfiniteGalois.quotientOpenNormalSubgroupEquiv`), and the units of `L` fixed by `U`
+are the units of `F`. Through these two identifications a `1`-cocycle of the finite layer becomes a
 multiplicative `1`-cocycle `Gal(F/K) → Fˣ`, which is a coboundary by Noether's form of Hilbert 90,
 `groupCohomology.isMulCoboundary₁_of_isMulCocycle₁_of_aut_to_units`. The vanishing then passes to
 `Gal(L/K)` because every continuous class is inflated from a finite layer,
@@ -98,16 +99,13 @@ theorem isCoboundary₁_of_isCocycle₁_of_quotient_to_fixedPoints (U : OpenNorm
     {f : Gal(L/K) ⧸ U.toSubgroup → FixedPoints.addSubgroup U.toSubgroup (Additive Lˣ)}
     (hf : IsCocycle₁ f) : IsCoboundary₁ f := by
   -- The fixed field `F` of `U` is finite Galois over `K`, with group `Gal(L/K) ⧸ U`.
-  let H : ClosedSubgroup Gal(L/K) := ⟨U.toSubgroup, U.toOpenSubgroup.isClosed⟩
   let F := IntermediateField.fixedField U.toSubgroup
-  have : FiniteDimensional K F := by
-    refine (InfiniteGalois.isOpen_iff_finite F).1 ?_
-    rw [InfiniteGalois.fixingSubgroup_fixedField H]
-    exact U.isOpen
-  let e : Gal(L/K) ⧸ U.toSubgroup ≃* Gal(F/K) := InfiniteGalois.normalAutEquivQuotient H
-  have he (σ : Gal(L/K)) (x : F) : ((e σ x : F) : L) = σ x := by
-    rw [InfiniteGalois.normalAutEquivQuotient_apply]
-    exact AlgEquiv.restrictNormal_commutes σ F x
+  have : FiniteDimensional K F :=
+    IntermediateField.finiteDimensional_fixedField_of_isOpen U.isOpen
+  let e : Gal(L/K) ⧸ U.toSubgroup ≃* Gal(F/K) :=
+    InfiniteGalois.quotientOpenNormalSubgroupEquiv U
+  have he (σ : Gal(L/K)) (x : F) : ((e σ x : F) : L) = σ x :=
+    InfiniteGalois.coe_quotientOpenNormalSubgroupEquiv_apply U σ x
   -- A unit of `L` fixed by `U` is a unit of `F`.
   have hmem (m : FixedPoints.addSubgroup U.toSubgroup (Additive Lˣ)) :
       ((m : Additive Lˣ).toMul : L) ∈ F :=

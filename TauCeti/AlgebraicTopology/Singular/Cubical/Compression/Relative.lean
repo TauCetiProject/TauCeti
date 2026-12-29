@@ -23,11 +23,11 @@ The proof is Eilenberg's deformation of singular chains, as for the absolute cas
 the singular cubes of `X` deform into `A` below dimension `n`
 (`TauCeti.nonempty_subspaceCubeDeformation_of_relHomotopyGroup`). The end of such a deformation
 `D` is a chain endomorphism `D.endChainMap R` of the normalized cubical chains of `X`, chain
-homotopic to the identity through the swept-cube operator. It fixes the chains of `A`, and the
-swept-cube operator kills them, because the deformation of a cube of `A` is constant. So the
-homotopy descends to the relative cubical chains of `(X, A)`. There the end of the deformation
-vanishes in every degree `m < n`, since it carries every cube of dimension `m` into `A`. Hence
-the identity of the relative cubical homology in degree `m` is zero
+homotopic to the identity through the negative of the swept-cube operator. It fixes the chains of
+`A`, and the swept-cube operator kills them, because the deformation of a cube of `A` is constant.
+So the homotopy descends to the relative cubical chains of `(X, A)`. There the end of the
+deformation vanishes in every degree `m < n`, since it carries every cube of dimension `m` into `A`.
+Hence the identity of the relative cubical homology in degree `m` is zero
 (`TauCeti.SubspaceCubeDeformation.isZero_homology_cubicalChainComplex`), and the comparison of
 relative cubical and simplicial chains transports this to relative singular homology
 (`TauCeti.SubspaceCubeDeformation.isZero_singularHomology`).
@@ -88,7 +88,8 @@ theorem π_relEndChainMap :
   cokernel.π_desc _ _ _
 
 /-- After projection to relative chains, the homotopy `D.endHomotopy R` vanishes on the chains of
-the subspace: between consecutive degrees it is the swept-cube operator, which kills them. -/
+the subspace: between consecutive degrees it is the negative of the swept-cube operator, which kills
+them. -/
 private theorem map_comp_endHomotopy_hom_comp_π (i j : ℕ) :
     ((normalizedCubicalChainComplex R).map P.map).f i ≫ (D.endHomotopy R).hom i j ≫
       (cokernel.π ((normalizedCubicalChainComplex R).map P.map)).f j = 0 := by

@@ -8,10 +8,14 @@ module
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 public import TauCeti.Algebra.Ring.QPochhammer.Basic
 public import TauCeti.Analysis.SpecialFunctions.Polylogarithm.ExpNeg
+import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Basic
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.QPochhammer
 import TauCeti.Analysis.SpecialFunctions.QPochhammer.Bounds
+import TauCeti.Analysis.SpecialFunctions.QPochhammer.Complex
+import TauCeti.Analysis.SpecialFunctions.QPochhammer.Radial.Asymptotic
 import TauCeti.Analysis.SpecialFunctions.QPochhammer.RootOfUnity
+import TauCeti.Combinatorics.Enumerative.Partition.ModularTransformation
 
 /-!
 # The modulus of finite Euler products near a root of unity
@@ -31,10 +35,20 @@ For the proof, `‖(q; q)_n‖` agrees up to constants with the real product `(y
 derivative of `F(t) = Li₂(exp (-t))` at the points `m ε j`, `1 ≤ j ≤ k`. Since `F` is convex, this
 sum lies between two differences of values of `F`.
 
+For `m = 1` and lengths `n ≥ δ / ε`, with `δ > 0` fixed, the error can be made explicit up to
+`O(ε)`:
+
+`log (q; q)_n = (Li₂(exp (-ε n)) - π² / 6) / ε + ½ log (2π / ε) + ½ log (1 - exp (-ε n)) + O(ε)`.
+
+This follows from `(q; q)_n = (q; q)_∞ / (q ^ (n + 1); q)_∞`, the modular transformation of
+`(q; q)_∞` and the asymptotics of `(q w; q)_∞`, which are uniform for `w` in `[0, exp (-δ)]`.
+
 ## Main results
 
 * `TauCeti.dilogExpNeg_sub_le_mul_log_qPochhammer`, `TauCeti.mul_log_qPochhammer_le`: the bounds for
   the real product `(exp (-δ); exp (-δ))_k`, for every `δ ≥ 0`.
+* `TauCeti.exists_abs_log_qPochhammer_exp_neg_sub_le`: the expansion of
+  `log (exp (-ε); exp (-ε))_n` up to `O(ε)`, uniformly for `ε n ≥ δ`.
 * `IsPrimitiveRoot.le_log_norm_qPochhammer`, `IsPrimitiveRoot.log_norm_qPochhammer_le`: explicit
   bounds for `log ‖(q; q)_n‖`, for every `ε > 0`.
 * `TauCeti.exists_abs_log_norm_qPochhammer_sub_le`: the asymptotic formula, uniformly in `n` and in
@@ -99,6 +113,78 @@ theorem mul_log_qPochhammer_le {δ : ℝ} (hδ : 0 ≤ δ) (k : ℕ) :
     push_cast at h ⊢
     linarith
 
+/-! ### The real product in the bulk -/
+
+/-- `log (q ^ (n + 1); q)_∞ = -Li₂(exp (-ε n)) / ε - ½ log (1 - exp (-ε n)) + O(ε)` at
+`q = exp (-ε)`, uniformly for `ε n ≥ δ`. -/
+private theorem exists_abs_log_norm_tprod_tail_sub_le {δ : ℝ} (hδ : 0 < δ) :
+    ∃ C, ∀ ε > 0, ∀ n : ℕ, δ ≤ ε * n →
+      ∏' k : ℕ, (1 - (exp (-ε) : ℂ) * (exp (-ε) : ℂ) ^ n * (exp (-ε) : ℂ) ^ k) ≠ 0 ∧
+      |log ‖∏' k : ℕ, (1 - (exp (-ε) : ℂ) * (exp (-ε) : ℂ) ^ n * (exp (-ε) : ℂ) ^ k)‖ -
+        (-(dilogExpNeg (ε * n) / ε) - log (1 - exp (-(ε * n))) / 2)| ≤ C * ε := by
+  obtain ⟨C, hC⟩ := exists_tprod_one_sub_exp_neg_mul_eq
+    (K := (fun x : ℝ ↦ (x : ℂ)) '' Set.Icc 0 (exp (-δ)))
+    (isCompact_Icc.image Complex.continuous_ofReal) (by
+      rintro _ ⟨x, hx, rfl⟩
+      have : 0 < 1 - x := by linarith [hx.2, one_sub_exp_neg_pos hδ]
+      rw [Set.mem_ofPred_eq, ← Complex.ofReal_one, ← Complex.ofReal_sub]
+      exact Complex.ofReal_mem_slitPlane.2 this)
+  refine ⟨C, fun ε hε n hn ↦ ?_⟩
+  obtain ⟨R, hR, htail⟩ := hC (exp (-(ε * n)) : ℝ)
+    ⟨_, ⟨(exp_pos _).le, exp_le_exp.2 (neg_le_neg hn)⟩, rfl⟩ 1 ⟨zero_le_one, le_rfl⟩ ε hε
+  have hpow : (exp (-ε) : ℂ) ^ n = (exp (-(ε * n)) : ℝ) := by
+    rw [← Complex.ofReal_pow, ← exp_natCast_mul]
+    ring_nf
+  have hlog : Complex.log (1 - (exp (-(ε * n)) : ℝ)) = (log (1 - exp (-(ε * n))) : ℝ) := by
+    rw [Complex.ofReal_log (one_sub_exp_neg_pos (hδ.trans_le hn)).le, Complex.ofReal_sub,
+      Complex.ofReal_one]
+  have hhalf : ((1 : ℂ) / 2 - (1 : ℝ)) = ((-1 / 2 : ℝ) : ℂ) := by
+    push_cast
+    norm_num
+  rw [mul_one] at htail
+  rw [hpow, htail]
+  refine ⟨Complex.exp_ne_zero _, le_trans (le_of_eq ?_) ((Complex.abs_re_le_norm R).trans hR)⟩
+  rw [Complex.norm_exp, log_exp, dilogExpNeg_def, hlog, hhalf]
+  congr 1
+  simp
+  ring
+
+/-- **Finite Euler products as `q → 1`, in the bulk.** Fix `δ > 0`. For `ε > 0` and every `n`
+with `δ ≤ ε n`,
+
+`log (q; q)_n = (Li₂(exp (-ε n)) - π² / 6) / ε + ½ log (2π / ε) + ½ log (1 - exp (-ε n)) + O(ε)`
+
+at `q = exp (-ε)`, where the constant in `O(ε)` only depends on `δ`. -/
+theorem exists_abs_log_qPochhammer_exp_neg_sub_le {δ : ℝ} (hδ : 0 < δ) :
+    ∃ C, ∀ ε > 0, ∀ n : ℕ, δ ≤ ε * n →
+      |log (qPochhammer (exp (-ε)) (exp (-ε)) n) -
+        ((dilogExpNeg (ε * n) - π ^ 2 / 6) / ε + log (2 * π / ε) / 2 +
+          log (1 - exp (-(ε * n))) / 2)| ≤ C * ε := by
+  obtain ⟨C, hC⟩ := exists_abs_log_norm_tprod_tail_sub_le hδ
+  refine ⟨1 / 24 + C, fun ε hε n hn ↦ ?_⟩
+  have hq : ‖(exp (-ε) : ℂ)‖ < 1 := by simpa [Complex.norm_exp] using hε
+  have hP := qPochhammer_exp_neg_pos hε n
+  obtain ⟨htail, h₂⟩ := hC ε hε n hn
+  set T := ∏' k : ℕ, (1 - (exp (-ε) : ℂ) * (exp (-ε) : ℂ) ^ n * (exp (-ε) : ℂ) ^ k)
+  have hprod : partitionGenFun (exp (-ε)) *
+      ((qPochhammer (exp (-ε)) (exp (-ε)) n : ℝ) * T) = 1 := by
+    rw [Complex.ofReal_qPochhammer, ← tprod_one_sub_mul_pow_eq_qPochhammer_mul hq _ n]
+    simp_rw [← pow_succ']
+    rw [← eulerFunction_eq_tprod hq, partitionGenFun_mul_eulerFunction hq]
+  have hsum : log ‖partitionGenFun (exp (-ε))‖ +
+      (log (qPochhammer (exp (-ε)) (exp (-ε)) n) + log ‖T‖) = 0 := by
+    rw [← log_mul hP.ne' (norm_ne_zero_iff.2 htail), ← log_mul
+      (norm_ne_zero_iff.2 (partitionGenFun_ne_zero hq)) (by positivity)]
+    have hnorm := congrArg norm hprod
+    rw [norm_mul, norm_mul, Complex.norm_real, norm_of_nonneg hP.le, norm_one] at hnorm
+    rw [hnorm, log_one]
+  have h₁ := abs_le.1 (abs_log_norm_partitionGenFun_exp_neg_sub_le hε.le)
+  replace h₂ := abs_le.1 h₂
+  have hlog : log (2 * π / ε) = -log (ε / (2 * π)) := by rw [← log_inv, inv_div]
+  have hπ : π ^ 2 / (6 * ε) = π ^ 2 / 6 / ε := by field_simp
+  rw [hlog, sub_div, ← hπ, abs_le]
+  constructor <;> linarith [h₁.1, h₁.2, h₂.1, h₂.2]
+
 /-! ### Roots of unity -/
 
 variable {m : ℕ} {ζ : ℂ} {ε : ℝ}
@@ -114,10 +200,8 @@ private theorem exp_neg_div_pow_sq (hm : m ≠ 0) (ε : ℝ) :
 private theorem norm_qPochhammer_radial_pos (hζ : IsPrimitiveRoot ζ m) (hm : m ≠ 0) (hε : 0 < ε)
     (n : ℕ) :
     0 < ‖qPochhammer (ζ * (exp (-(ε / m)) : ℝ)) (ζ * (exp (-(ε / m)) : ℝ)) n‖ := by
-  have hq : ‖ζ * (exp (-(ε / m)) : ℝ)‖ < 1 := by
-    rw [norm_mul, Complex.norm_eq_one_of_pow_eq_one hζ.pow_eq_one hm, one_mul, Complex.norm_real,
-      norm_of_nonneg (exp_pos _).le]
-    exact exp_lt_one_iff.2 (neg_neg_of_pos (by positivity))
+  have hq := Complex.norm_mul_exp_neg_lt_one (Complex.norm_eq_one_of_pow_eq_one hζ.pow_eq_one hm).le
+    (show 0 < ε / m by positivity)
   exact norm_pos_iff.2 (qPochhammer_ne_zero_of_norm_lt_one hq hq.le n)
 
 /-- **Lower bound for the modulus of a finite Euler product near a root of unity.** Let `ζ` be a

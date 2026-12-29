@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 public import Mathlib.GroupTheory.GroupAction.Basic
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+import Mathlib.GroupTheory.GroupAction.Quotient
 
 /-!
 # Uniform laws from finite transitive actions
@@ -14,7 +16,8 @@ public import Mathlib.GroupTheory.GroupAction.Basic
 A uniformly chosen element of a finite group sends any fixed point of a transitive action to a
 uniformly distributed point. No measurable-action hypothesis is needed: finiteness and measurable
 singletons make the maps measurable. This identifies sampling by a random symmetry with uniform
-sampling on the space on which it acts.
+sampling on the space on which it acts. By Burnside's lemma, a uniform element of a finite group
+acting on a finite type has as many fixed points on average as there are orbits.
 -/
 
 public section
@@ -71,5 +74,22 @@ theorem map_smul_uniformOn_univ {G α : Type*} [Group G] [Finite G]
   apply Measure.ext_of_singleton
   intro b
   rw [hmass, hatom, uniformOn_univ, Measure.count_singleton, one_div]
+
+/-- **The mean number of fixed points of a uniform group element.** A uniform element of a finite
+group acting on a finite type has, on average, as many fixed points as there are orbits. This is
+Burnside's lemma. -/
+theorem integral_card_fixedBy_uniformOn {G α : Type*} [Group G] [Finite G]
+    [MeasurableSpace G] [MeasurableSingletonClass G] [Fintype α] [DecidableEq α] [MulAction G α] :
+    ∫ g, (Finset.card {x : α | g • x = x} : ℝ) ∂uniformOn (univ : Set G) =
+      Nat.card (MulAction.orbitRel.Quotient G α) := by
+  classical
+  let : Fintype G := Fintype.ofFinite G
+  have hG : (Fintype.card G : ℝ) ≠ 0 := Nat.cast_ne_zero.2 Fintype.card_ne_zero
+  -- Burnside's lemma: the fixed points of all elements number `#orbits * #G` in total.
+  have h := MulAction.sum_card_fixedBy_eq_card_orbits_mul_card_group G α
+  simp only [Fintype.card_subtype, MulAction.mem_fixedBy] at h
+  rw [integral_uniformOn_univ, ← Nat.cast_sum, h]
+  simp only [smul_eq_mul, Nat.cast_mul, Fintype.card_eq_nat_card] at hG ⊢
+  field_simp
 
 end TauCeti.Probability

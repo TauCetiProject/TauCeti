@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Module.Bases
 import Mathlib.Analysis.Normed.Group.InfiniteSum
 import Mathlib.Topology.Algebra.InfiniteSum.ContinuousEval
-import TauCeti.Analysis.Normed.Operator.Dense
+import TauCeti.Analysis.Normed.Operator.Dense.Basic
 
 /-!
 # Basic facts about generalized Schauder bases

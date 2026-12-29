@@ -55,6 +55,8 @@ list, as happens to the coefficient ring of a grid complex when a grid diagram i
   `MvPolynomial σ R` by `(f)` is `AdjoinRoot (uniqueAlgEquiv R σ f)`.
 * `MvPolynomial.optionEquivLeft_rename_some`: singling out the variable `none`, a polynomial in
   the remaining variables becomes a constant polynomial.
+* `MvPolynomial.optionEquivLeft_X_none_pow_sub_C`: singling out the variable `none`, the
+  polynomial `X none ^ N - c` becomes `X ^ N - c`.
 * `MvPolynomial.degreeOf_coeff_optionEquivLeft_le`: singling out the variable `none` does not raise
   the degrees in the other variables.
 * `MvPolynomial.monomial_optionElim`: the monomial with exponent `Finsupp.optionElim y f` is the
@@ -372,6 +374,11 @@ theorem optionEquivLeft_rename_some {σ : Type*} (e : MvPolynomial σ R) :
   | C r => simp
   | add p q hp hq => simp [hp, hq]
   | mul_X p i hp => simp [hp]
+
+/-- Singling out the variable `none`, the polynomial `X none ^ N - c` becomes `X ^ N - c`. -/
+theorem optionEquivLeft_X_none_pow_sub_C {R σ : Type*} [CommRing R] (N : ℕ) (c : R) :
+    optionEquivLeft R σ (X none ^ N - C c) = Polynomial.X ^ N - Polynomial.C (C c) := by
+  simp [optionEquivLeft_X_none, optionEquivLeft_C]
 
 /-- The degree in `xⱼ` of a coefficient of `p`, regarded as a polynomial in the variable `none`, is
 at most the degree of `p` in `x_(some j)`. -/

@@ -25,7 +25,7 @@ of the relative differentials and the algebraic identification `NodeAlgebra.jaco
 
 ## References
 
-* [Stacks Project, Lemma 53.20.1, Tag 0C58](https://stacks.math.columbia.edu/tag/0C58).
+* [Stacks Project, Lemma 53.20.1, Tag 0C59](https://stacks.math.columbia.edu/tag/0C59).
 * [Stacks Project, Example 55.14.1, Tag 0CDC](https://stacks.math.columbia.edu/tag/0CDC).
 -/
 

@@ -5,17 +5,18 @@ Authors: The Tau Ceti contributors, jcguu95
 -/
 module
 
+public import Mathlib.RingTheory.Derivation.Lie
 public import Mathlib.Algebra.MvPolynomial.Expand
 public import Mathlib.Algebra.MvPolynomial.PDeriv
 
 import Mathlib.Algebra.Polynomial.Derivation
 import Mathlib.Algebra.MvPolynomial.Funext
+import Mathlib.Algebra.MvPolynomial.NoZeroDivisors
 import Mathlib.RingTheory.MvPowerSeries.Derivative
 import TauCeti.Algebra.MvPolynomial.Eval
+import TauCeti.Algebra.MvPolynomial.Expand.Basic
 import TauCeti.Algebra.MvPolynomial.HasseDeriv.Basic
 import TauCeti.Algebra.MvPolynomial.Monomial
-import TauCeti.Data.Finsupp.DivMod
-import TauCeti.Data.Finsupp.Pointwise
 
 /-!
 # Partial derivatives of multivariate polynomials: chain rule, degree and coefficients
@@ -151,6 +152,8 @@ its iterated partial derivatives in `Xᵢ` vanishing there too.
 * `MvPolynomial.eq_zero_of_mem_of_forall_pderiv_mem`: over a commutative ring with `HasUniqueDiv`,
   a set of polynomials stable under partial derivatives and without nonzero constants contains no
   nonzero polynomial.
+* `MvPolynomial.exists_not_dvd_pderiv`: over a domain of characteristic zero, a nonconstant
+  polynomial does not divide all its partial derivatives.
 * `MvPolynomial.eval_pderiv_eq_zero_of_forall_eval_add_smul_single`: over an infinite domain, a
   polynomial vanishing on the line through `a` along `Xᵢ` has `∂p/∂Xᵢ` vanishing at `a`.
 * `MvPolynomial.eval_iterate_pderiv_eq_zero_of_forall_mem`: a polynomial vanishing on a submodule
@@ -777,28 +780,38 @@ theorem aeval_add_smul_eq_self_of_sq_eq_zero {R S : Type*} [CommSemiring R] [Com
 
 end CommRing
 
+/-- If the `i`-th partial derivative of `f` vanishes, then `f.coeff m * (m i : R) = 0` for every
+monomial `m`. -/
+theorem coeff_mul_natCast_eq_zero_of_pderiv_eq_zero {σ R : Type*} [CommSemiring R]
+    {f : MvPolynomial σ R} {i : σ} (hf : pderiv i f = 0) (m : σ →₀ ℕ) :
+    f.coeff m * (m i : R) = 0 := by
+  by_cases hi : m i = 0
+  · simp [hi]
+  -- Read the coefficient one degree lower in variable `i`.
+  obtain ⟨a, rfl⟩ := exists_add_of_le (Finsupp.single_le_iff.mpr (Nat.one_le_iff_ne_zero.mpr hi))
+  have h := coeff_pderiv (i := i) f a
+  simp only [hf, AddMonoidAlgebra.coeff_zero, zero_apply, add_comm a] at h
+  simpa [add_comm] using h.symm
+
+/-- Over a commutative semiring `R`, if all partial derivatives of `f` vanish and every `n : ℕ`
+not divisible by `p` cancels from `a * (n : R) = 0`, then `f` lies in the range of
+`MvPolynomial.expand p`. -/
+theorem mem_range_expand_of_forall_pderiv_eq_zero_of_mul_natCast_eq_zero {σ R : Type*}
+    [CommSemiring R] (f : MvPolynomial σ R) (p : ℕ) (hf : ∀ i, pderiv i f = 0)
+    (hp : ∀ (n : ℕ) (a : R), a * (n : R) = 0 → a = 0 ∨ p ∣ n) : f ∈ (expand p).range :=
+  mem_range_expand_of_forall_dvd fun m hm i ↦
+    (hp (m i) (f.coeff m) (coeff_mul_natCast_eq_zero_of_pderiv_eq_zero (hf i) m)).resolve_left
+      (mem_support_iff.mp hm)
+
 /-- Over a commutative semiring of characteristic `p` without zero divisors, a polynomial
 whose partial derivatives vanish is a polynomial in the `X i ^ p`. In characteristic zero,
 the image of expansion consists of constants. See Carbery and Iliopoulou, *Counting joints
 in vector spaces over arbitrary fields*, Lemma 2.4. -/
 theorem mem_range_expand_of_forall_pderiv_eq_zero {σ R : Type*} [CommSemiring R]
     [NoZeroDivisors R] (f : MvPolynomial σ R) (p : ℕ) [CharP R p]
-    (hf : ∀ i, pderiv i f = 0) : f ∈ (expand p).range := by
-  rw [f.as_sum]
-  refine sum_mem fun m hm ↦ ?_
-  have hdvd (i : σ) : p ∣ m i := by
-    by_cases hi : m i = 0
-    · simp [hi]
-    -- Read the coefficient one degree lower in variable i.
-    obtain ⟨a, rfl⟩ := exists_add_of_le (Finsupp.single_le_iff.mpr (Nat.one_le_iff_ne_zero.mpr hi))
-    have h := coeff_pderiv (i := i) f a
-    simp only [hf, AddMonoidAlgebra.coeff_zero, zero_apply, add_comm a] at h
-    have hz := (mul_eq_zero.mp h.symm).resolve_left (mem_support_iff.mp hm)
-    simpa [← CharP.cast_eq_zero_iff R p, add_comm] using hz
-  obtain ⟨a, ha⟩ := Finsupp.exists_pointwise_smul_eq_of_forall_dvd (s := fun _ ↦ p) hdvd
-  rw [Finsupp.const_pointwise_smul] at ha
-  rw [AlgHom.mem_range]
-  exact ⟨monomial a (f.coeff m), by rw [expand_monomial, ha]⟩
+    (hf : ∀ i, pderiv i f = 0) : f ∈ (expand p).range :=
+  f.mem_range_expand_of_forall_pderiv_eq_zero_of_mul_natCast_eq_zero p hf
+    fun _ _ h ↦ (mul_eq_zero.mp h).imp_right (CharP.cast_eq_zero_iff R p _).mp
 
 section UniqueDiv
 
@@ -852,6 +865,19 @@ theorem eq_zero_of_mem_of_forall_pderiv_mem {S : Set (MvPolynomial σ R)}
     rw [h, hC (constantCoeff p) (by rwa [← h]), C_0]
 
 end UniqueDiv
+
+/-- Over a domain of characteristic zero, a nonconstant polynomial does not divide all its partial
+derivatives. -/
+theorem exists_not_dvd_pderiv {R σ : Type*} [CommRing R] [IsDomain R] [CharZero R]
+    {P : MvPolynomial σ R} (hP : P.totalDegree ≠ 0) : ∃ i, ¬ P ∣ pderiv i P := by
+  -- Some partial derivative is nonzero, and it has smaller total degree than `P`.
+  contrapose! hP
+  refine totalDegree_eq_zero_iff_eq_C.2 (eq_C_constantCoeff_of_forall_pderiv_eq_zero fun i ↦ ?_)
+  by_contra hi
+  have hle := totalDegree_le_of_dvd_of_isDomain (hP i) hi
+  have hlt := totalDegree_pderiv_le i P
+  have h0 : P.totalDegree = 0 := by omega
+  exact hi (by rw [totalDegree_eq_zero_iff_eq_C.1 h0, pderiv_C])
 
 section InfiniteDomain
 
@@ -930,5 +956,14 @@ theorem pderiv_rename_of_fiber {e : σ → τ} {i : σ}
     simp only [Function.comp_apply, pderiv_X, Pi.single_apply, heq j]
   simpa only [rename_eq_aeval] using
     Derivation.map_aeval_eq_aeval_pderiv (pderiv (R := R) (e i)) hx P
+
+/-- Partial derivatives on a multivariate polynomial ring commute in the Lie algebra of
+derivations. -/
+@[simp]
+theorem lie_pderiv {R σ : Type*} [CommRing R] (i j : σ) :
+    ⁅(pderiv (R := R) i : Derivation R (MvPolynomial σ R) (MvPolynomial σ R)),
+      pderiv (R := R) j⁆ = 0 := by
+  refine Derivation.ext fun f ↦ ?_
+  rw [Derivation.commutator_apply, pderiv_comm, sub_self, zero_apply]
 
 end MvPolynomial

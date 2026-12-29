@@ -91,6 +91,18 @@ noncomputable def isColimitRestrictToClosed (F : X.Sheaf A) :
   CokernelCofork.mapIsColimit _ (cokernelIsCokernel (Z.compl.extendByZeroAdjunction A).counit)
     ((evaluation _ _).obj F)
 
+/-- Factor a map vanishing on the extension by zero through the closed restriction. -/
+noncomputable def restrictToClosedDesc {F G : X.Sheaf A} (f : F ⟶ G)
+    (hf : (Z.compl.extendByZeroAdjunction A).counit.app F ≫ f = 0) :
+    (Z.restrictToClosedFunctor A).obj F ⟶ G :=
+  (Z.isColimitRestrictToClosed A F).desc (CokernelCofork.ofπ f hf)
+
+@[reassoc (attr := simp)]
+theorem restrictToClosedπ_app_comp_restrictToClosedDesc {F G : X.Sheaf A} (f : F ⟶ G)
+    (hf : (Z.compl.extendByZeroAdjunction A).counit.app F ≫ f = 0) :
+    (Z.restrictToClosedπ A).app F ≫ Z.restrictToClosedDesc A f hf = f :=
+  (Z.isColimitRestrictToClosed A F).fac (CokernelCofork.ofπ f hf) WalkingParallelPair.one
+
 end Cokernel
 
 /-- The short complex `0 ⟶ j_! j^* F ⟶ F ⟶ Z.restrictToClosedFunctor A F ⟶ 0` is short exact. -/

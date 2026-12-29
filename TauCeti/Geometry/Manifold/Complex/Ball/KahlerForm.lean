@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Matrix.SesquilinearForm
 public import TauCeti.Geometry.Manifold.Complex.Ball.Basic
 public import TauCeti.Geometry.Manifold.Complex.DdbarForm.Kahler
 import TauCeti.Analysis.Complex.NegLogOneSubNormSq
+import TauCeti.Geometry.Symplectic.Complex.InnerProductSpace
 
 /-!
 # The invariant Kähler form of the complex unit ball
@@ -27,9 +28,9 @@ holomorphic sectional curvature `-2`; at the origin it is twice the Euclidean me
 
 The determinant of `h` in an orthonormal basis of `ℂⁿ` is `(1 - ‖x‖²)^(-(n + 1))`, so
 `-i∂∂bar log det h = -(n + 1) ω`. By the standard coordinate formula for the Ricci form of a Kähler
-metric, this says that the Ricci form of `ω` is `-(n + 1) ω`; the identification of
-`-i∂∂bar log det h` with the Ricci curvature, and so the Kähler–Einstein property, is not
-formalized here.
+metric, this says that the Ricci form of `ω` is `-(n + 1) ω`. The curvature of `g`, and with it the
+identification of `-i∂∂bar log det h` with the Ricci form and the Kähler–Einstein property, is in
+`TauCeti.Geometry.Manifold.Complex.Ball.Curvature`.
 
 ## Main definitions
 
@@ -48,6 +49,9 @@ formalized here.
 * `TauCeti.ComplexUnitBall.eval₂_kahlerForm_zero`,
   `TauCeti.ComplexUnitBall.riemannianMetric_inner_zero`: `ω` and `g` at the origin, where `g` is
   twice the Euclidean metric.
+* `TauCeti.ComplexUnitBall.eval₂_kahlerForm_eq_inner`,
+  `TauCeti.ComplexUnitBall.eval₂_kahlerForm_sq_le`: `ω(v, w) = g(i v, w)`, and
+  `ω(v, w)² ≤ ‖v‖² ‖w‖² - g(v, w)²`.
 * `TauCeti.ComplexUnitBall.isKahler_kahlerForm`,
   `TauCeti.ComplexUnitBall.isKahlerMetric_riemannianMetric`: `ω` is a Kähler form, in particular
   closed, and `g` is a Kähler metric with fundamental form `ω`.
@@ -231,6 +235,12 @@ instance instIsContMDiffRiemannianBundle : IsContMDiffRiemannianBundle 𝓘(ℝ,
     (fun x : ComplexUnitBall E ↦ TangentSpace 𝓘(ℝ, E) x) :=
   Bundle.instIsContMDiffRiemannianBundle riemannianMetric
 
+/-- The complex hyperbolic metric is `C¹`. Its Levi-Civita connection and its geodesics need this
+regularity, and instance search does not find it from the smooth case. -/
+instance instIsContMDiffRiemannianBundleOne : IsContMDiffRiemannianBundle 𝓘(ℝ, E) 1 E
+    (fun x : ComplexUnitBall E ↦ TangentSpace 𝓘(ℝ, E) x) :=
+  .of_le (n := ∞) (by simp)
+
 /-- The complex hyperbolic metric is continuous, as the Riemannian volume construction requires. -/
 instance instIsContinuousRiemannianBundle : IsContinuousRiemannianBundle E
     (fun x : ComplexUnitBall E ↦ TangentSpace 𝓘(ℝ, E) x) :=
@@ -266,6 +276,39 @@ theorem norm_sq_def (x : ComplexUnitBall E) (v : TangentSpace 𝓘(ℝ, E) x) :
     ← re_manifoldLeviForm_kahlerPotential_self]
   -- As in `inner_def`, `tangentSpaceCastModel` is the identity of the model space by definition.
   exact riemannianMetric_inner_eq_manifoldLeviForm x v v
+
+/-- The norm of a tangent vector at the origin is `√2` times its Euclidean norm. -/
+theorem norm_tangentSpace_zero (w : TangentSpace 𝓘(ℝ, E) (0 : ComplexUnitBall E)) :
+    ‖w‖ = √2 * ‖tangentSpaceCastModel 𝓘(ℝ, E) (0 : ComplexUnitBall E) w‖ := by
+  rw [← sq_eq_sq₀ (norm_nonneg _) (by positivity), norm_sq_def, mul_pow,
+    Real.sq_sqrt zero_le_two]
+  simp
+
+/-- Multiplication by `i` on the tangent spaces of the ball preserves the complex hyperbolic
+metric. -/
+@[simp]
+theorem inner_ofComplexManifold_apply (x : ComplexUnitBall E) (v w : TangentSpace 𝓘(ℝ, E) x) :
+    inner ℝ (ofComplexManifold E (ComplexUnitBall E) x v)
+      (ofComplexManifold E (ComplexUnitBall E) x w) = inner ℝ v w := by
+  simp only [inner_eq_riemannianMetric_inner]
+  exact riemannianMetric.inner_ofComplexManifold_apply isKahlerMetric_riemannianMetric.inner_I_smul
+    x v w
+
+/-- The Kähler form of the ball is `ω(v, w) = g(i v, w)`. -/
+theorem eval₂_kahlerForm_eq_inner (x : ComplexUnitBall E) (v w : TangentSpace 𝓘(ℝ, E) x) :
+    kahlerForm.eval₂ x v w = inner ℝ (ofComplexManifold E (ComplexUnitBall E) x v) w := by
+  rw [← fundamentalForm_riemannianMetric, inner_eq_riemannianMetric_inner]
+  exact riemannianMetric.eval₂_fundamentalForm _ x v w
+
+/-- **The Kähler form is bounded by the area**: `ω(u, v)² ≤ ‖u‖² ‖v‖² - g(u, v)²`. -/
+theorem eval₂_kahlerForm_sq_le (x : ComplexUnitBall E) (u v : TangentSpace 𝓘(ℝ, E) x) :
+    kahlerForm.eval₂ x u v ^ 2 ≤ ‖u‖ ^ 2 * ‖v‖ ^ 2 - inner ℝ u v ^ 2 := by
+  have h := AlmostComplexStructure.inner_sq_add_inner_sq_le
+    (J := (ofComplexManifold E (ComplexUnitBall E)).almostComplexStructureAt x)
+    (fun a b ↦ by simp only [almostComplexStructureAt_apply, inner_ofComplexManifold_apply]) v u
+  rw [almostComplexStructureAt_apply, real_inner_comm, ← eval₂_kahlerForm_eq_inner,
+    real_inner_comm] at h
+  linarith
 
 end Metric
 
@@ -305,7 +348,9 @@ theorem contMDiff_neg_log_det {ι : Type*} [Fintype ι] [DecidableEq ι]
 /-- **`-i∂∂bar log det h = -(n + 1) ω`**, where `n = dim_ℂ E` and `h` is the matrix of the Levi form
 of the Kähler potential in an orthonormal basis of `E`. By the standard coordinate formula
 `Ric = -i∂∂bar log det h` for the Ricci form of a Kähler metric in holomorphic coordinates, this
-expresses that the Ricci form of the ball is `-(n + 1) ω`; that formula is not formalized here. -/
+expresses that the Ricci form of the ball is `-(n + 1) ω`. For the Ricci curvature of the
+Levi-Civita connection this is
+`TauCeti.ComplexUnitBall.ricciTensor_ofComplexManifold_eq_eval₂_ddbarSmoothForm`. -/
 theorem ddbarSmoothForm_neg_log_det {ι : Type*} [Fintype ι] [DecidableEq ι]
     (b : OrthonormalBasis ι ℂ E) :
     ddbarSmoothForm _ (contMDiff_neg_log_det b) = -((Fintype.card ι + 1 : ℝ) • kahlerForm) := by

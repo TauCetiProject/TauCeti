@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.LineBundle.HighDegree
+import TauCeti.AlgebraicGeometry.Noetherian
 
 /-!
 # Degree of a ratio of sections of a line bundle

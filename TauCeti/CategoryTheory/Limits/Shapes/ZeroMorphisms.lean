@@ -22,6 +22,9 @@ zero morphisms in the source. If the functor also preserves zero morphisms, it p
 reflects zero objects (`CategoryTheory.Functor.isZero_obj_iff`). With Mathlib's lemma for the
 functor and for its inverse, an equivalence preserves and reflects zero objects with no zero
 morphisms at all (`CategoryTheory.Functor.isZero_obj_iff_of_isEquivalence`).
+
+A contravariant functor, given as `F : C ⥤ Dᵒᵖ`, preserves zero morphisms also in the form
+`F.leftOp : Cᵒᵖ ⥤ D` (`CategoryTheory.Functor.leftOp_preservesZeroMorphisms`).
 -/
 
 public section
@@ -71,5 +74,11 @@ theorem isZero_obj_iff_of_isEquivalence {C : Type u} [Category.{v} C] {D : Type 
   -- `Functor.asEquivalence_functor` and `Functor.asEquivalence_inverse`.
   ⟨IsZero.of_full_of_faithful_of_isZero F X, fun h ↦
     IsZero.of_full_of_faithful_of_isZero F.inv _ (h.of_iso (F.asEquivalence.unitIso.symm.app X))⟩
+
+/-- If `F : C ⥤ Dᵒᵖ` preserves zero morphisms, then so does `F.leftOp : Cᵒᵖ ⥤ D`. -/
+instance leftOp_preservesZeroMorphisms {C : Type u} [Category.{v} C] [HasZeroMorphisms C]
+    {D : Type u'} [Category.{v'} D] [HasZeroMorphisms D] (F : C ⥤ Dᵒᵖ)
+    [F.PreservesZeroMorphisms] : F.leftOp.PreservesZeroMorphisms where
+  map_zero _ _ := by simp
 
 end CategoryTheory.Functor

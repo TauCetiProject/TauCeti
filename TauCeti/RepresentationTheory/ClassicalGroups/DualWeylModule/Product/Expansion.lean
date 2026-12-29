@@ -82,6 +82,20 @@ theorem prodMvPolynomialMulLeft_prod_rename_bideterminant {Φ : Type*} [Fintype 
   refine Finset.sum_congr rfl fun U _ ↦ ?_
   simp only [prodSchurMatrix_apply, smul_eq_C_mul, Finset.prod_mul_distrib, map_prod]
 
+/-- Row substitution on a multi-place standard basis vector expands in the target standard basis
+with coefficients from the multi-place Schur matrix. -/
+theorem prodMvPolynomialMulLeft_multiStandardBasis {Φ : Type*} [Fintype Φ] [DecidableEq Φ]
+    {N N' n : Φ → ℕ} {μ : Φ → YoungDiagram} (hμ : ∀ τ, (μ τ).colLen 0 ≤ n τ)
+    (z : ∀ τ : Φ, Matrix (Fin (N' τ)) (Fin (N τ)) R) (T : ∀ τ, BoundedSSYT (N' τ) (μ τ)) :
+    (⟨prodMvPolynomialMulLeft z (multiStandardBasis R N' hμ T),
+      prodMvPolynomialMulLeft_mem_multiDualWeylModule z
+        (multiStandardBasis R N' hμ T).property⟩ :
+        multiDualWeylModule R N fun τ s ↦ (μ τ).rowLen s) =
+      ∑ U, prodSchurMatrix μ z T U • multiStandardBasis R N hμ U := by
+  ext1
+  simp only [coe_multiStandardBasis, prodMvPolynomialMulLeft_prod_rename_bideterminant,
+    Submodule.coe_sum, Submodule.coe_smul]
+
 /-- **The entries of the multi-place Schur matrix are coordinates in the standard basis.** The
 entry of `prodSchurMatrix μ z` at `T` and `U` is the coordinate at `U` of the row action of `z`
 on the multi-place standard bideterminant of `T` in `multiStandardBasis R N hμ`. This is the
@@ -96,15 +110,8 @@ theorem prodSchurMatrix_apply_eq_repr {Φ : Type*} [Fintype Φ] [DecidableEq Φ]
         prodMvPolynomialMulLeft_mem_multiDualWeylModule z
           (prod_rename_bideterminant_mem_multiDualWeylModule μ hμ fun τ ↦ ssytFilling (T τ))⟩
       U := by
-  have h : (⟨prodMvPolynomialMulLeft z
-          (∏ τ : Φ, rename (Sigma.mk τ) (bideterminant R (μ τ) (hμ τ) (ssytFilling (T τ)))),
-        prodMvPolynomialMulLeft_mem_multiDualWeylModule z
-          (prod_rename_bideterminant_mem_multiDualWeylModule μ hμ fun τ ↦ ssytFilling (T τ))⟩ :
-        multiDualWeylModule R N fun τ s ↦ (μ τ).rowLen s) =
-      ∑ V, prodSchurMatrix μ z T V • multiStandardBasis R N hμ V := by
-    ext1
-    simp only [prodMvPolynomialMulLeft_prod_rename_bideterminant μ hμ z T, Submodule.coe_sum,
-      Submodule.coe_smul, coe_multiStandardBasis]
+  have h := prodMvPolynomialMulLeft_multiStandardBasis hμ z T
+  simp only [coe_multiStandardBasis] at h
   rw [h, (multiStandardBasis R N hμ).repr_sum_self]
 
 /-- **Uniqueness of the multi-place Schur matrix.** Over any commutative ring `R`,

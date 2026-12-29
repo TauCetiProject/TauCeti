@@ -6,7 +6,7 @@ Authors: Axel Delaval, Zhiyuan Zhang, Leheng Chen
 module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Curvature.Operator.Prod
-public import TauCeti.Geometry.RicciFlow.ShrinkingCylinder
+public import TauCeti.Geometry.RicciFlow.ShrinkingCylinder.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Curvature.Operator.Rescale
 import TauCeti.Geometry.Manifold.Riemannian.WithMetric.Prod.Complete
 

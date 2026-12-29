@@ -269,11 +269,22 @@ theorem germ_whiskeringLeftCompStalkFunctorIso_hom_app (hf : Topology.IsOpenEmbe
   Functor.Final.ι_colimitIso_hom (hf.functorNhds x).op ((OpenNhds.inclusion (f x)).op ⋙ F)
     (op ⟨U, hx⟩)
 
+/-- The inverse comparison sends a germ on the image to the germ of the restricted section. -/
+@[reassoc (attr := simp)]
+theorem germ_whiskeringLeftCompStalkFunctorIso_inv_app (hf : Topology.IsOpenEmbedding f) (x : X)
+    (F : Y.Presheaf C) (U : Opens X) (hx : x ∈ U) :
+    F.germ (hf.isOpenMap.functor.obj U) (f x) ⟨x, hx, rfl⟩ ≫
+        (hf.whiskeringLeftCompStalkFunctorIso x).inv.app F =
+      germ (hf.isOpenMap.functor.op ⋙ F) U x hx := by
+  rw [← germ_whiskeringLeftCompStalkFunctorIso_hom_app_assoc hf x F U hx, Iso.hom_inv_id_app]
+  exact Category.comp_id _
+
 /-- A morphism of sheaves on `X` that is an isomorphism over the open subset `U` induces an
 isomorphism of stalks at each point of `U`. -/
 theorem _root_.TopologicalSpace.Opens.isIso_stalkFunctor_map_of_isIso_sheafRestrict_map
     {X : TopCat.{u}} (U : Opens X) {F G : X.Sheaf C} (c : F ⟶ G) [IsIso (U.sheafRestrict.map c)]
     {x : X} (hx : x ∈ U) : IsIso ((stalkFunctor C x).map c.hom) :=
+  -- The underlying map of sheafRestrict is whiskering by the open inclusion.
   -- the stalk of `F` at `x` is the stalk at `x` of the restriction of `F` to `U`, naturally in `F`
   (NatIso.isIso_map_iff (U.isOpenEmbedding.whiskeringLeftCompStalkFunctorIso (C := C)
     (⟨x, hx⟩ : TopCat.of U)) c.hom).1 <|

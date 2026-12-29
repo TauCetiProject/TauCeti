@@ -11,10 +11,10 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet
 /-!
 # Microlocal smoothness of glued functionals
 
-Let the open sets `U i` cover a manifold `M`, and let `TauCeti.BundleTest.glue` glue real
-functionals `T i` on bundle tests that agree on the tests supported in every overlap. Microlocal
-smoothness is local: at a point `x ∈ U i`, the glued functional is microlocally smooth at a
-covector exactly when `T i` is (`TauCeti.BundleTest.isMicrolocallySmoothAt_glue_iff`). Near `x`
+Let the open sets `U i` cover a manifold `M`, and let `TauCeti.BundleTest.glue` glue real- or
+complex-valued functionals `T i` on bundle tests that agree on the tests supported in every overlap.
+Microlocal smoothness is local: at a point `x ∈ U i`, the glued functional is microlocally smooth at
+a covector exactly when `T i` is (`TauCeti.BundleTest.isMicrolocallySmoothAt_glue_iff`). Near `x`
 both agree after multiplication by a smooth cutoff at `x` supported in `U i`
 (`TauCeti.BundleTest.smulLeftDualCLM_glue`), and such a multiplication does not change microlocal
 smoothness at `x` (`TauCeti.BundleTest.isMicrolocallySmoothAt_smulLeftDualCLM_iff`).
@@ -35,7 +35,8 @@ variable {E H M F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [Fin
   [∀ x, TopologicalSpace (V x)] [TopologicalSpace (TotalSpace F V)]
   [FiberBundle F V] [VectorBundle ℝ F V]
   [ContMDiffVectorBundle ∞ F V I] [IsManifold I ∞ M]
-  {ι : Type*} {U : ι → Opens M} {T : ι → BundleTest I F V →L_c[ℝ] ℝ}
+  {𝕜 : Type*} [NormedField 𝕜] [NormedAlgebra ℝ 𝕜] [NormedAlgebra 𝕜 ℂ] [IsScalarTower ℝ 𝕜 ℂ]
+  {ι : Type*} {U : ι → Opens M} {T : ι → BundleTest I F V →L_c[ℝ] 𝕜}
 
 /-- **Microlocal smoothness of a glued functional is local.** At a point `x ∈ U i`, the functional
 glued from the `T j` is microlocally smooth at a covector `ξ` exactly when `T i` is. -/

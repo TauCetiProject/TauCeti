@@ -39,7 +39,7 @@ degrees when `X` is contractible (`TopPair.isIso_cubicalHomologyδ_of_contractib
 
 **Excision** is transported from relative singular homology: a map of pairs inducing isomorphisms
 on relative singular homology induces isomorphisms on relative cubical homology
-(`TopPair.isIso_homologyMap_cubicalChainComplexMap_of_isIso`), which applies to the excision maps
+(`TopPair.isIso_homologyMap_cubicalChainComplexMap_iff`), which applies to the excision maps
 of `TauCeti.AlgebraicTopology.Singular.Excision`.
 
 ## Main definitions
@@ -59,6 +59,8 @@ of `TauCeti.AlgebraicTopology.Singular.Excision`.
   prescribed boundary.
 * `TopPair.exists_sub_eq_boundary_add_map`: such chains are unique up to boundaries and cycles of
   the subspace.
+* `TopPair.d_eq_zero_of_map_eq_boundary`: a chain of the subspace whose image in the ambient space
+  is a boundary is a cycle.
 * `TopPair.IsCubicalRepresentative.cubicalHomologyδ_eq`: the connecting morphism sends the class
   of a relative cycle to the class of its boundary, read in the subspace.
 * `TopPair.cubicalHomologyδ_homologyπ_cubicalCycleOfCube`: the connecting morphism sends the class
@@ -289,6 +291,23 @@ theorem exists_boundary_eq_of_singularHomologyδ_eq (m : ℕ)
 /-! ### The connecting morphism of a relative cube -/
 
 variable {k P} in
+/-- A chain `w` of the subspace whose image in the ambient space is the boundary of a chain `s` is a
+cycle. -/
+theorem d_eq_zero_of_map_eq_boundary {n : ℕ} {w : NormalizedCubicalChain P.snd k n}
+    {s : NormalizedCubicalChain P.fst k (n + 1)}
+    (h : NormalizedCubicalChain.map k P.map.hom n w =
+      NormalizedCubicalChain.boundary P.fst k n s) :
+    ((normalizedCubicalChainComplex k).obj P.snd).d n (n - 1) w = 0 := by
+  cases n with
+  | zero => rw [HomologicalComplex.shape _ _ _ (by simp)]; rfl
+  | succ m =>
+    refine (normalizedCubicalChainComplex_obj_d_apply P.snd m w).trans
+      (NormalizedCubicalChain.map_injective k _ P.isEmbedding_map.injective m ?_)
+    rw [NormalizedCubicalChain.map_boundary_apply, h]
+    exact (LinearMap.congr_fun (NormalizedCubicalChain.boundary_boundary k m) s).trans
+      (LinearMap.map_zero _).symm
+
+variable {k P} in
 /-- **The connecting morphism on a representative.** If a chain `s` of `X` represents a relative
 class `μ` of `Hₙ₊₁(X, A)`, and `w` is an `n`-cycle of `A` whose image in `X` is the boundary of
 `s`, then the connecting morphism sends `μ` to the class of `w`. -/
@@ -344,28 +363,20 @@ instance isIso_cubicalHomologyδ_of_contractibleSpace [ContractibleSpace P.fst] 
 
 variable {k}
 
-/-- A map of pairs inducing isomorphisms on relative singular homology induces isomorphisms on
-relative cubical homology. -/
-theorem isIso_homologyMap_cubicalChainComplexMap_of_isIso {P P' : TopPair.{u}} (f : P ⟶ P')
-    (n : ℕ) [IsIso (P.singularHomologyMap f (ModuleCat.of k k) n)] :
-    IsIso (HomologicalComplex.homologyMap (cubicalChainComplexMap k f) n) := by
-  rw [homologyMap_cubicalChainComplexMap_eq]
-  infer_instance
-
 /-- **Excision for cubical homology.** If the interiors of `A` and `B` cover `X`, the inclusion of
 pairs `(A, A ∩ B) ⟶ (X, B)` induces isomorphisms on relative cubical homology. -/
 theorem isIso_homologyMap_cubicalChainComplexMap_excisionMap {X : TopCat.{u}} (A B : Set X)
     (h : interior A ∪ interior B = Set.univ) (n : ℕ) :
     IsIso (HomologicalComplex.homologyMap (cubicalChainComplexMap k (excisionMap A B)) n) :=
-  have := isIso_singularHomologyMap_excisionMap (ModuleCat.of k k) A B h n
-  isIso_homologyMap_cubicalChainComplexMap_of_isIso _ n
+  (isIso_homologyMap_cubicalChainComplexMap_iff k _ n).2
+    (isIso_singularHomologyMap_excisionMap (ModuleCat.of k k) A B h n)
 
 /-- **Excision of a set with closure in the interior of the subspace**, for cubical homology. -/
 theorem isIso_homologyMap_cubicalChainComplexMap_excisionMap_compl {X : TopCat.{u}} (B Z : Set X)
     (h : closure Z ⊆ interior B) (n : ℕ) :
     IsIso (HomologicalComplex.homologyMap (cubicalChainComplexMap k (excisionMap Zᶜ B)) n) :=
-  have := isIso_singularHomologyMap_excisionMap_compl (ModuleCat.of k k) B Z h n
-  isIso_homologyMap_cubicalChainComplexMap_of_isIso _ n
+  (isIso_homologyMap_cubicalChainComplexMap_iff k _ n).2
+    (isIso_singularHomologyMap_excisionMap_compl (ModuleCat.of k k) B Z h n)
 
 end TopPair
 

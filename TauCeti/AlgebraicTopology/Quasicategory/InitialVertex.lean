@@ -31,7 +31,8 @@ projection `X_{x/} ⟶ X` from the coslice under `x` is a trivial fibration
 (`SSet.isInitialVertex_iff_rlp_monomorphisms_π`): it is the opposite of the projection from the
 slice of `Xᵒᵖ` over `x`, which is a trivial fibration exactly when `x` is terminal in `Xᵒᵖ`.
 It follows that the inclusion of an initial vertex is left anodyne
-(`SSet.IsInitialVertex.leftAnodyneExtensions_const`).
+(`SSet.IsInitialVertex.leftAnodyneExtensions_const`), and dually the inclusion of a terminal vertex
+is right anodyne (`SSet.IsTerminalVertex.rightAnodyneExtensions_const`).
 
 Through the identification of the edges and `2`-simplices of `Xᵒᵖ` with those of `X`
 (`SSet.Edge.opEquiv`, `SSet.Edge.CompStruct.opEquiv`), the properties of terminal vertices give
@@ -57,9 +58,8 @@ initial (`SSet.stdSimplex.isInitialVertex_zero`). Initiality is invariant under 
 simplicial set, such as `Δ[0]`, is initial (`SSet.isInitialVertex_of_isTerminal`). A simplicial set
 with an initial vertex or a terminal vertex is weakly contractible
 (`SSet.IsInitialVertex.isWeaklyContractible`, `SSet.IsTerminalVertex.isWeaklyContractible`).
-Trivial fibrations preserve and reflect initial vertices and terminal vertices
-(`SSet.isInitialVertex_app_iff_of_rlp_monomorphisms`,
-`SSet.isTerminalVertex_app_iff_of_rlp_monomorphisms`), so a simplicial set has an initial vertex
+Trivial fibrations preserve and reflect initial vertices
+(`SSet.isInitialVertex_app_iff_of_rlp_monomorphisms`), so a simplicial set has an initial vertex
 exactly when the target of a trivial fibration out of it does
 (`SSet.exists_isInitialVertex_iff_of_rlp`). Through two pairs of trivial fibrations out of a common
 source, preservation of initial vertices by a map transfers from one target to the other
@@ -234,6 +234,17 @@ theorem IsInitialVertex.leftAnodyneExtensions_const {x : X _⦋0⦌} (hx : X.IsI
   rw [← join.inr_map_assoc, w'.fac_left, ← Category.assoc,
     stdSimplex.isTerminalObj₀.hom_ext (_ ≫ _) (𝟙 _), Category.id_comp]
 
+/-- The inclusion of a terminal vertex is right anodyne. -/
+theorem IsTerminalVertex.rightAnodyneExtensions_const {x : X _⦋0⦌} (hx : X.IsTerminalVertex x) :
+    rightAnodyneExtensions (const x : Δ[0] ⟶ X) := by
+  -- The opposite of the inclusion of `x` is the inclusion of the initial vertex `x` of `Xᵒᵖ`.
+  have e : opFunctor.map (const x : Δ[0] ⟶ X) =
+      (stdSimplex.opIso ⦋0⦌).hom ≫ const (X.opObjEquiv.symm x) := by
+    rw [opFunctor_map_const, comp_const]
+  rw [← leftAnodyneExtensions_opFunctor_map_iff, e,
+    MorphismProperty.cancel_left_of_respectsIso leftAnodyneExtensions]
+  exact ((isInitialVertex_op_iff x).2 hx).leftAnodyneExtensions_const
+
 /-- A simplicial set with an initial vertex is weakly contractible. -/
 lemma IsInitialVertex.isWeaklyContractible {x : X _⦋0⦌} (hx : X.IsInitialVertex x) :
     IsWeaklyContractible X := by
@@ -279,15 +290,6 @@ theorem isInitialVertex_app_iff_of_rlp_monomorphisms {f : X ⟶ Y}
     rw [yonedaEquiv_comp, Equiv.apply_symm_apply, Equiv.apply_symm_apply] at h₀
     obtain ⟨σ, hσ⟩ := h sq₀.lift h₀
     exact ⟨σ ≫ f, by rw [← sq₀.fac_right, hσ, Category.assoc]⟩
-
-open MorphismProperty in
-/-- Trivial fibrations preserve and reflect terminal vertices. -/
-lemma isTerminalVertex_app_iff_of_rlp_monomorphisms {q : X ⟶ Y}
-    (hq : (monomorphisms SSet.{u}).rlp q) (x : X _⦋0⦌) :
-    Y.IsTerminalVertex (q.app _ x) ↔ X.IsTerminalVertex x := by
-  rw [← isInitialVertex_op_iff, ← isInitialVertex_op_iff,
-    ← isInitialVertex_app_iff_of_rlp_monomorphisms ((rlp_monomorphisms_opFunctor_map_iff q).2 hq)]
-  simp [opFunctor_map]
 
 open MorphismProperty in
 /-- A simplicial set has an initial vertex exactly when the target of a trivial fibration out of it
