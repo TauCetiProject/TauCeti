@@ -17,11 +17,11 @@ along `i` and `j`, and let `mᵢⱼ = D.coxeterMatrix i j`. This file proves tha
 `sᵢ sⱼ` has infinite order, `mᵢⱼ = 0` and there is nothing to prove.
 
 The two words are `T_y P` and `P Tᵢ` for one word `P`, and the word `P` in the braid automorphisms
-of `U` sends `Eᵢ, Fᵢ` to `E_y, F_y` with `dᵢ = d_y` (`exists_braidWord_eq_append_and_eq_cons`). Let
+of `U` sends `Eᵢ` to `E_y` (`exists_braidWord_eq_append_and_eq_cons`), hence `Fᵢ` to `F_y`. Let
 `Eᵢ u = 0` and `Eᵢ Fᵢ u = [l] u`, as for a highest vector of an `i`-string of length `l + 1`. Since
 `P` on `M` intertwines with `P` on `U`, the vector `P u` has the same two properties for `y`. They
 determine `T_y` on the vectors `F_y^(n) P u`, since `[l]` determines `l`. So `P Tᵢ = T_y P`
-(`moduleBraidOperator_apply_of_intertwines`). No complete reducibility is used.
+(`moduleBraidOperator_list_prod_map`). No complete reducibility is used.
 
 ## Main results
 
@@ -63,21 +63,21 @@ theorem IsIntegrableAlong.prod_map_braidWord_eq {i j : ι} (hM : IsIntegrableAlo
   by_cases hm : D.coxeterMatrix i j = 0
   · simp only [braidWord, hm, D.coxeterMatrix.symmetric j i]
     rfl
-  obtain ⟨P, y, hP, hP', he, hf, -, hd⟩ := exists_braidWord_eq_append_and_eq_cons hgen hm
+  obtain ⟨P, y, hP, hP', he, -⟩ := exists_braidWord_eq_append_and_eq_cons hgen hm
   have hT (k : ι) (hmem : k ∈ y :: P) : ∃ h : IsIntegrableAlong D q M {k},
       T k = moduleBraidOperator D q M k h (hgen k) := by
     rw [← hP'] at hmem
     rcases eq_or_eq_of_mem_alternatingWord hmem with rfl | rfl
     · exact ⟨_, hi⟩
     · exact ⟨_, hj⟩
-  obtain ⟨hy, hTy⟩ := hT y List.mem_cons_self
+  obtain ⟨_, hTy⟩ := hT y List.mem_cons_self
   rw [hP, hP']
   refine LinearEquiv.ext fun m => ?_
   simp only [List.map_cons, List.map_append, List.map_nil, List.prod_cons, List.prod_append,
     List.prod_nil, mul_one, mul_apply_eq_comp]
   rw [hTy, hi]
   exact moduleBraidOperator_list_prod_map hgen (fun k hk => hT k (List.mem_cons_of_mem y hk))
-    _ hy he hf hd m
+    _ he m
 
 /-- **Lusztig's operators on an integrable module satisfy the braid relations** of
 `D.coxeterMatrix`, if every `qₖ` is generic. -/

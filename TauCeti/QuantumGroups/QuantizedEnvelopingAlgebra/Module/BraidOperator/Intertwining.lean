@@ -10,6 +10,7 @@ public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.BraidOpera
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.ChevalleyTwist
 import TauCeti.Algebra.GroupWithZero.Power
 import TauCeti.Algebra.Ring.Parity
+import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.BraidOperator.WordGenerator
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Serre.Basic
 import TauCeti.QuantumGroups.QuantumInteger.Semilinear
 
@@ -35,8 +36,10 @@ involution, which changes `Tᵢ` on `M_μ` by the factor `(-qᵢ)^⟨μ, hᵢ⟩
   `i` and `qᵢ` generic, `Tᵢ` on `M_μ` is `(-qᵢ)^⟨μ, hᵢ⟩` times `Tᵢ` on the Chevalley twist of `M`.
 * `TauCeti.QuantizedEnvelopingAlgebra.list_prod_map_moduleBraidOperator_smul`: a word in the
   operators `Tᵢ` on `M` intertwines the same word in the automorphisms `Tᵢ` of `U`.
+* `TauCeti.QuantizedEnvelopingAlgebra.isIntegrableAlong_of_list_prod_map_braidOperator_eq`: if the
+  word on `U` sends `Eᵢ` to `E_y`, and `M` is integrable along `i`, then also along `y`.
 * `TauCeti.QuantizedEnvelopingAlgebra.moduleBraidOperator_list_prod_map`: `T_y w = w Tᵢ` on `M`, for
-  a word `w` whose automorphism of `U` sends `Eᵢ, Fᵢ` to `E_y, F_y`, if `dᵢ = d_y`.
+  a word `w` whose automorphism of `U` sends `Eᵢ` to `E_y`.
 
 ## References
 
@@ -417,21 +420,41 @@ theorem list_prod_map_moduleBraidOperator_smul (u : QuantizedEnvelopingAlgebra D
     simp only [List.map_cons, List.prod_cons, mul_apply_eq_comp, AlgEquiv.mul_apply]
     rw [ih fun k hk => hT k (List.mem_cons_of_mem i hk), hi, moduleBraidOperator_smul]
 
+/-- If a word `w` in the braid automorphisms of `U` sends `Eᵢ` to `E_y`, and `M` is integrable along
+`i` and the letters of `w`, then `M` is integrable along `y`, for every `qₖ` generic. -/
+theorem isIntegrableAlong_of_list_prod_map_braidOperator_eq {y : ι}
+    (hi : IsIntegrableAlong D q M {i})
+    (he : (w.map (braidOperator hgen)).prod (e D q i) = e D q y) :
+    IsIntegrableAlong D q M {y} := by
+  have hpow {a b : QuantizedEnvelopingAlgebra D q}
+      (hab : (w.map (braidOperator hgen)).prod a = b) (n : ℕ) (m : M) :
+      b ^ n • (w.map T).prod m = (w.map T).prod (a ^ n • m) := by
+    rw [list_prod_map_moduleBraidOperator_smul hgen hT, map_pow, hab]
+  refine .mk hi.isTypeOneWeightModule (fun j hj m => ?_) fun j hj m => ?_
+  all_goals
+    rw [Set.mem_singleton_iff.mp hj]
+    obtain ⟨m, rfl⟩ := (w.map T).prod.surjective m
+  · obtain ⟨n, hn⟩ := hi.exists_pow_e_smul_eq_zero rfl m
+    exact ⟨n, by rw [hpow he, hn, map_zero]⟩
+  · obtain ⟨n, hn⟩ := hi.exists_pow_f_smul_eq_zero rfl m
+    exact ⟨n, by rw [hpow (list_prod_map_braidOperator_f_eq_of_e_eq hgen he), hn, map_zero]⟩
+
 /-- **Conjugation of Lusztig's operators.** If a word `w` in the braid automorphisms of `U` sends
-`Eᵢ, Fᵢ` to `E_y, F_y`, and `dᵢ = d_y`, then `T_y w = w Tᵢ` on `M`, for every `qₖ` generic and `M`
-integrable along `i`, `y` and the letters of `w`. -/
+`Eᵢ` to `E_y`, then `T_y w = w Tᵢ` on `M`, for every `qₖ` generic and `M` integrable along `i` and
+the letters of `w`. -/
 theorem moduleBraidOperator_list_prod_map {y : ι} (hi : IsIntegrableAlong D q M {i})
-    (hy : IsIntegrableAlong D q M {y})
-    (he : (w.map (braidOperator hgen)).prod (e D q i) = e D q y)
-    (hf : (w.map (braidOperator hgen)).prod (f D q i) = f D q y)
-    (hd : D.symmetrizer i = D.symmetrizer y) (m : M) :
-    moduleBraidOperator D q M y hy (hgen y) ((w.map T).prod m) =
+    (he : (w.map (braidOperator hgen)).prod (e D q i) = e D q y) (m : M) :
+    moduleBraidOperator D q M y
+        (isIntegrableAlong_of_list_prod_map_braidOperator_eq hgen hT hi he) (hgen y)
+        ((w.map T).prod m) =
       (w.map T).prod (moduleBraidOperator D q M i hi (hgen i) m) := by
   have h := list_prod_map_moduleBraidOperator_smul hgen hT
-  exact moduleBraidOperator_apply_of_intertwines hi hy (hgen i)
+  have hf := list_prod_map_braidOperator_f_eq_of_e_eq hgen he
+  exact moduleBraidOperator_apply_of_intertwines hi _ (hgen i)
     (Θ := ((w.map T).prod).toLinearMap)
     (fun m => by rw [LinearEquiv.coe_toLinearMap, h, he])
-    (fun m => by rw [LinearEquiv.coe_toLinearMap, h, hf]) hd m
+    (fun m => by rw [LinearEquiv.coe_toLinearMap, h, hf])
+    (symmetrizer_eq_of_list_prod_map_braidOperator_e_eq hgen he) m
 
 end Word
 
