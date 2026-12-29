@@ -49,11 +49,12 @@ hypothesis `¬P ⟂ₘ Q`, while the upper bound is then the trivial bound `1`.
   real value of `R`.
 * `TauCeti.ofReal_sqHellinger_le_renyiDiv_one_half`: `h ≤ R`.
 * `TauCeti.one_sub_tvDist_div_two_le_exp_neg_renyiDiv_one_half_div_two`,
-  `TauCeti.one_sub_sqrt_le_one_sub_tvDist_div_two_of_renyiDiv_one_half`,
+  `TauCeti.one_sub_sqrt_one_sub_exp_neg_renyiDiv_one_half_le_one_sub_tvDist_div_two`,
   `TauCeti.half_exp_neg_renyiDiv_one_half_le`: bounds of the overlap of two laws.
 * `TauCeti.one_sub_tvDist_pi_div_two_le_exp_neg_renyiDiv_one_half_div_two`,
-  `TauCeti.one_sub_sqrt_le_one_sub_tvDist_pi_div_two_of_renyiDiv_one_half`,
-  `TauCeti.half_exp_neg_renyiDiv_one_half_pi_le`: the same bounds for independent observations.
+  `TauCeti.one_sub_sqrt_one_sub_exp_neg_renyiDiv_one_half_le_one_sub_tvDist_pi_div_two`,
+  `TauCeti.half_exp_neg_renyiDiv_one_half_le_one_sub_tvDist_pi_div_two`: the same bounds for
+  independent observations.
 
 ## References
 
@@ -146,7 +147,7 @@ theorem one_sub_tvDist_div_two_le_exp_neg_renyiDiv_one_half_div_two :
 /-- For probability measures `P` and `Q` that are not mutually singular, the overlap
 `1 - tvDist P Q / 2` is at least `1 - √(1 - exp (-R))`, where `R` is the real value of the Rényi
 divergence of order `1/2`. -/
-theorem one_sub_sqrt_le_one_sub_tvDist_div_two_of_renyiDiv_one_half (h : ¬P ⟂ₘ Q) :
+theorem one_sub_sqrt_one_sub_exp_neg_renyiDiv_one_half_le_one_sub_tvDist_div_two (h : ¬P ⟂ₘ Q) :
     1 - √(1 - exp (-(renyiDiv (1 / 2) P Q).toReal)) ≤ 1 - tvDist P Q / 2 := by
   rw [exp_neg_toReal_renyiDiv_one_half h]
   gcongr
@@ -156,7 +157,7 @@ theorem one_sub_sqrt_le_one_sub_tvDist_div_two_of_renyiDiv_one_half (h : ¬P ⟂
 /-- For probability measures `P` and `Q` that are not mutually singular, the overlap
 `1 - tvDist P Q / 2` is at least `exp (-R) / 2`, where `R` is the real value of the Rényi divergence
 of order `1/2`. This is weaker than
-`TauCeti.one_sub_sqrt_le_one_sub_tvDist_div_two_of_renyiDiv_one_half`. -/
+`TauCeti.one_sub_sqrt_one_sub_exp_neg_renyiDiv_one_half_le_one_sub_tvDist_div_two`. -/
 theorem half_exp_neg_renyiDiv_one_half_le (h : ¬P ⟂ₘ Q) :
     exp (-(renyiDiv (1 / 2) P Q).toReal) / 2 ≤ 1 - tvDist P Q / 2 := by
   rw [exp_neg_toReal_renyiDiv_one_half h]
@@ -178,23 +179,24 @@ theorem one_sub_tvDist_pi_div_two_le_exp_neg_renyiDiv_one_half_div_two :
 /-- For probability measures `P` and `Q` that are not mutually singular and `n` independent
 observations, indexed by `ι`, the overlap `1 - tvDist (P^n) (Q^n) / 2` is at least
 `1 - √(1 - exp (-n R))`, where `R` is the real value of the Rényi divergence of order `1/2`. -/
-theorem one_sub_sqrt_le_one_sub_tvDist_pi_div_two_of_renyiDiv_one_half (h : ¬P ⟂ₘ Q) :
+theorem one_sub_sqrt_one_sub_exp_neg_renyiDiv_one_half_le_one_sub_tvDist_pi_div_two (h : ¬P ⟂ₘ Q) :
     1 - √(1 - exp (-(Fintype.card ι * (renyiDiv (1 / 2) P Q).toReal))) ≤
       1 - tvDist (Measure.pi fun _ : ι ↦ P) (Measure.pi fun _ : ι ↦ Q) / 2 := by
-  simpa [renyiDiv_pi_const] using one_sub_sqrt_le_one_sub_tvDist_div_two_of_renyiDiv_one_half
+  simpa [renyiDiv_pi_const] using
+    one_sub_sqrt_one_sub_exp_neg_renyiDiv_one_half_le_one_sub_tvDist_div_two
     (P := Measure.pi fun _ : ι ↦ P) (Q := Measure.pi fun _ : ι ↦ Q)
-    (by simp [mutuallySingular_pi_iff, h])
+    (by simp [h])
 
 /-- **Lower bound for testing with `n` observations.** For probability measures `P` and `Q` that are
 not mutually singular and `n` independent observations, indexed by `ι`, the overlap
 `1 - tvDist (P^n) (Q^n) / 2` is at least `exp (-n R) / 2`, where `R` is the real value of the Rényi
 divergence of order `1/2`. -/
-theorem half_exp_neg_renyiDiv_one_half_pi_le (h : ¬P ⟂ₘ Q) :
+theorem half_exp_neg_renyiDiv_one_half_le_one_sub_tvDist_pi_div_two (h : ¬P ⟂ₘ Q) :
     exp (-(Fintype.card ι * (renyiDiv (1 / 2) P Q).toReal)) / 2 ≤
       1 - tvDist (Measure.pi fun _ : ι ↦ P) (Measure.pi fun _ : ι ↦ Q) / 2 := by
   simpa [renyiDiv_pi_const] using half_exp_neg_renyiDiv_one_half_le
     (P := Measure.pi fun _ : ι ↦ P) (Q := Measure.pi fun _ : ι ↦ Q)
-    (by simp [mutuallySingular_pi_iff, h])
+    (by simp [h])
 
 end Testing
 

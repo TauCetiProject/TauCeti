@@ -77,7 +77,7 @@ example (n : ℕ) :
   have h : ¬fairCoin ⟂ₘ quarterCoin := by
     rw [← hellingerAffinity_pos_iff, hellingerAffinity_fairCoin_quarterCoin]
     positivity
-  refine le_of_eq_of_le ?_ (half_exp_neg_renyiDiv_one_half_pi_le (Fin n) h)
+  refine le_of_eq_of_le ?_ (half_exp_neg_renyiDiv_one_half_le_one_sub_tvDist_pi_div_two (Fin n) h)
   rw [toReal_renyiDiv_one_half_fairCoin_quarterCoin, Fintype.card_fin,
     show -(n * (-2 * log (√(1 / 8) + √(3 / 8)))) =
       (2 * n : ℕ) * log (√(1 / 8) + √(3 / 8)) by push_cast; ring,
