@@ -189,18 +189,22 @@ theorem exists_faithfullyFlat_loopGrassmannianMapValue_eq_loopGrassmannianClass
   have hpi : (AlgHom.pi fun i ↦ (f i).hom).toRingHom = RingHom.pi fun i ↦ (f i).hom.toRingHom :=
     RingHom.ext fun _ ↦ funext fun i ↦ AlgHom.pi_apply _ _ i
   refine ⟨∀ i, B i, inferInstance, inferInstance, AlgHom.pi fun i ↦ (f i).hom, hpi ▸ hff, g, ?_⟩
-  -- The two points agree over the factors of the product.
-  refine CommAlgCat.eq_of_isSeparated_fpqcTopology_of_forall_map_evalAlgHom_eq
-    ((isSheaf_iff_isSheaf_of_type _ _).mp (loopGrassmannian k H).property).isSeparated fun i ↦ ?_
+  -- The projections of the product form a cover, over whose members the two points agree.
+  let p (i : Fin n) : CommAlgCat.of k (∀ i, B i) ⟶ B i :=
+    CommAlgCat.ofHom (Pi.evalAlgHom k (fun i ↦ B i) i)
+  have hid : (RingHom.pi fun i ↦ (p i).hom.toRingHom) = RingHom.id (∀ i, B i) :=
+    congrArg AlgHom.toRingHom (AlgHom.pi_evalAlgHom k fun i ↦ B i)
+  refine CommAlgCat.eq_of_isSeparated_fpqcTopology_of_forall_map_eq
+    ((isSheaf_iff_isSheaf_of_type _ _).mp (loopGrassmannian k H).property).isSeparated p
+    (hid ▸ .of_bijective Function.bijective_id) fun i ↦ ?_
   have hg : loopPiMulEquiv k ℤ (fun i ↦ B i) g i = l i :=
     congrFun (MulEquiv.apply_symm_apply _ _) i
   rw [loopPiMulEquiv_apply_eq_mapValue] at hg
-  refine Eq.trans ?_ ((loopGrassmannian_map_loopGrassmannianClass
-    (_root_.CommAlgCat.ofHom (Pi.evalAlgHom k (fun i ↦ B i) i)) g).trans (congrArg _ hg)).symm
-  have hfp : _root_.CommAlgCat.ofHom (AlgHom.pi fun i ↦ (f i).hom) ≫
-      _root_.CommAlgCat.ofHom (Pi.evalAlgHom k (fun i ↦ B i) i) = f i := by
+  refine Eq.trans ?_ ((loopGrassmannian_map_loopGrassmannianClass (p i) g).trans
+    (congrArg _ hg)).symm
+  have hfp : CommAlgCat.ofHom (AlgHom.pi fun i ↦ (f i).hom) ≫ p i = f i := by
     ext x
-    simp
+    simp [p]
   rw [loopGrassmannianMapValue_def, ← Functor.map_comp_apply, ← op_comp, ← op_comp, hfp]
   exact hl i
 
