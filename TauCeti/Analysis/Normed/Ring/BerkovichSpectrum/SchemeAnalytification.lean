@@ -729,6 +729,14 @@ theorem range_affineChart : range (affineChart ι hι) = {y | y.point ∈ range 
   exact congrArg (fun f : Spec (CommRingCat.of A) ⟶ X.left ↦ point ⁻¹' range f)
     (Over.homMk_left _ _)
 
+/-- The image of the affine chart attached to an affine open `W` of `X` consists of the points over
+`W`. -/
+theorem range_affineChart_fromSpec {W : X.left.Opens} (hW : IsAffineOpen W)
+    [Algebra k Γ(X.left, W)]
+    (hi : hW.fromSpec ≫ X.hom = Spec.map (CommRingCat.ofHom (algebraMap k Γ(X.left, W)))) :
+    range (affineChart hW.fromSpec hi) = {y | y.point ∈ W} := by
+  simp only [range_affineChart, hW.range_fromSpec, SetLike.mem_coe]
+
 end Chart
 
 /-! ### Hausdorffness and local compactness -/
