@@ -99,8 +99,9 @@ theorem symbol_eq_zero_iff {m : ℕ} (D : differentialOperators R A M N (m + 1))
     symbol R A M N m D = 0 ↔ (D : M →ₗ[R] N) ∈ differentialOperators R A M N m := by
   have h : lift D ∘ₗ mkQ R A M (m + 1) = D.val.liftBaseChange A := LinearMap.ext (lift_mkQ D)
   rw [← principalPartsRel_le_ker_liftBaseChange_iff, ← h, LinearMap.ker_comp,
-    ← Submodule.map_le_iff_le_comap, ← ker_transition m.le_succ]
-  simp [LinearMap.ext_iff, IsMemLE.le_iff_mem_imp_mem]
+    ← Submodule.map_le_iff_le_comap, ← ker_transition m.le_succ,
+    LinearMap.le_ker_iff_comp_subtype_eq_zero]
+  simp [symbol, LinearMap.lcomp_apply']
 
 /-- **Naturality of the symbol.** If `D' = σ ∘ D ∘ ρ` for `A`-linear maps `ρ : M' → M` and
 `σ : N → N'`, then the symbol of `D'` is the symbol of `D` composed with `σ` and with the map
@@ -216,8 +217,9 @@ theorem lift_comp_ofSymmetricPower_eq_zero_iff {m : ℕ}
     (D : differentialOperators R A M N (m + 1)) :
     lift D ∘ₗ ofSymmetricPower R A M (m + 1) = 0 ↔
       (D : M →ₗ[R] N) ∈ differentialOperators R A M N m := by
-  rw [← LinearMap.range_le_ker_iff, range_ofSymmetricPower_succ, ← symbol_eq_zero_iff]
-  simp [LinearMap.ext_iff, IsMemLE.le_iff_mem_imp_mem]
+  rw [← LinearMap.range_le_ker_iff, range_ofSymmetricPower_succ, ← symbol_eq_zero_iff,
+    LinearMap.le_ker_iff_comp_subtype_eq_zero]
+  simp [symbol, LinearMap.lcomp_apply']
 
 /-- `ofSymmetricPower` is natural along an algebra tower `R → A → B` and an `A`-linear map from `M`
 to a `B`-module. -/

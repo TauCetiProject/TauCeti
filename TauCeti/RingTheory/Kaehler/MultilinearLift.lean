@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Kaehler.Basic
 public import TauCeti.LinearAlgebra.SymmetricPower.Lift
+import TauCeti.LinearAlgebra.Multilinear.ScalarTower
 import TauCeti.LinearAlgebra.TensorProduct.Basic
 
 /-!
@@ -136,11 +137,9 @@ private theorem exists_liftKaehlerDifferential {n : ℕ}
           map_smul' := fun r x ↦ KaehlerDifferential.multilinearMap_ext fun a ↦ by simp [hG] }
         fun x y ↦ KaehlerDifferential.multilinearMap_ext fun a ↦ by
           simpa [hG, Fin.update_cons_zero] using hf (Fin.cons 0 a) 0 x y
-    have : IsScalarTower R A (MultilinearMap (RingHom.id A) (fun _ : Fin n ↦ Ω[A⁄R]) N) :=
-      ⟨fun r x F ↦ MultilinearMap.ext fun ω ↦ smul_assoc r x (F ω)⟩
     refine ⟨δ.liftKaehlerDifferential.uncurryLeft, fun a ↦ ?_⟩
-    have h : (Fin.tail (D R A ∘ a) : Fin n → Ω[A⁄R]) = D R A ∘ Fin.tail a := rfl
-    rw [LinearMap.uncurryLeft_apply, h, comp_apply, Derivation.liftKaehlerDifferential_comp_D]
+    rw [LinearMap.uncurryLeft_apply, ← Fin.comp_tail, comp_apply,
+      Derivation.liftKaehlerDifferential_comp_D]
     exact (hG (a 0) (Fin.tail a)).trans (by simp)
 
 /-- The `A`-multilinear map on `Ω[A⁄R]` induced by a multiderivation `f`, that is, an

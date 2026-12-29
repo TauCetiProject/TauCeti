@@ -11,6 +11,7 @@ import TauCeti.LinearAlgebra.Exact
 import TauCeti.LinearAlgebra.SymmetricPower.Algebra
 import TauCeti.LinearAlgebra.TensorProduct.Tower
 import TauCeti.RingTheory.Derivation.FormallySmooth
+import TauCeti.RingTheory.GradedAlgebra.Degree.Filtration
 import TauCeti.RingTheory.Ideal.Operations.FinsetProd
 
 /-!
@@ -36,7 +37,6 @@ For `M` projective the modules of principal parts are projective, the sequence s
 ## Main results
 
 * `TauCeti.PrincipalParts.ofSymmetricPower_injective`: exactness on the left.
-* `TauCeti.PrincipalParts.symbol_kerTransitionEquiv_tmul_tprod_D`: the values of the symbol.
 * `TauCeti.PrincipalParts.instProjective`: principal parts of a projective module are projective.
   So `TauCeti.PrincipalParts.symbol_surjective` applies: every possible symbol is attained.
 * `TauCeti.PrincipalParts.exists_lift_comp_ofSymmetricPower_eq`: the same statement for `A`-linear
@@ -170,6 +170,38 @@ private theorem exists_algHom_prod_sub_eq [Algebra.FormallySmooth R A] (m : ℕ)
   rw [Finset.card_fin, hJ, Ideal.mem_bot, sub_eq_zero] at h
   simpa only [hδ, map_prod] using h
 
+variable (R A) in
+/-- The projection of `Sym Ω[A⁄R]` to its degree-`m` component `Symᵐ Ω[A⁄R]` factors through the
+truncated symmetric algebra `Sym Ω[A⁄R] / I ^ (m + 1)`. It sends a product of `m` differentials to
+their symmetric tensor. -/
+private theorem exists_linearMap_mk_prod_ι_eq (m : ℕ) :
+    ∃ p : (SymmetricAlgebra A Ω[A⁄R] ⧸ irrelevantIdeal R A ^ (m + 1)) →ₗ[A] Sym[A]^m Ω[A⁄R],
+      ∀ a : Fin m → A, p (Ideal.Quotient.mk _
+        (∏ i, SymmetricAlgebra.ι A _ (KaehlerDifferential.D R A (a i)))) =
+          ⨂ₛ[A] i, KaehlerDifferential.D R A (a i) := by
+  let 𝒮 := SymmetricAlgebra.homogeneousSubmodule A Ω[A⁄R]
+  let q : SymmetricAlgebra A Ω[A⁄R] →ₗ[A] Sym[A]^m Ω[A⁄R] :=
+    (SymmetricPower.equivHomogeneous m).symm.toLinearMap ∘ₗ
+      DirectSum.component A ℕ (fun n ↦ 𝒮 n) m ∘ₗ (DirectSum.decomposeLinearEquiv 𝒮).toLinearMap
+  have hq (s : SymmetricAlgebra A Ω[A⁄R]) :
+      q s = (SymmetricPower.equivHomogeneous m).symm (DirectSum.decompose 𝒮 s m) := by
+    simp only [q, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+      DirectSum.decomposeLinearEquiv_apply, ← DirectSum.apply_eq_component]
+  have hker : (irrelevantIdeal R A ^ (m + 1)).restrictScalars A ≤ LinearMap.ker q := by
+    intro s hs
+    have hs' := (GradedAlgebra.mem_degreeIdeal_iff _ _ _ _ _).1 <|
+      GradedAlgebra.irrelevant_pow_le_degreeIdeal 𝒮 (Nat.castAddMonoidHom ℤ) (by simp) (by simp)
+        (m + 1) ((Submodule.restrictScalars_mem _ _ _).1 hs)
+    rw [LinearMap.mem_ker, hq, LinearEquiv.map_eq_zero_iff, ← ZeroMemClass.coe_eq_zero]
+    exact (DirectSum.mem_degreeTail_iff _ _).1 hs' m (by simp)
+  refine ⟨((irrelevantIdeal R A ^ (m + 1)).restrictScalars A).liftQ q hker ∘ₗ
+    (Submodule.Quotient.restrictScalarsEquiv A (irrelevantIdeal R A ^ (m + 1))).symm.toLinearMap,
+    fun a ↦ ?_⟩
+  rw [← Ideal.Quotient.mk_eq_mk, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    Submodule.Quotient.restrictScalarsEquiv_symm_mk, Submodule.liftQ_apply, hq,
+    ← SymmetricPower.toSymmetricAlgebra_tprod, ← SymmetricPower.coe_equivHomogeneous_apply,
+    DirectSum.decompose_coe, DirectSum.of_eq_same, LinearEquiv.symm_apply_apply]
+
 variable (R A M) in
 /-- For `A` formally smooth over `R`, the map `ofSymmetricPower : M ⊗ Symᵐ Ω[A⁄R] → P^m(M)` has an
 `R`-linear retraction. For `m = 1` such a retraction exists for every `A`, by
@@ -190,19 +222,7 @@ theorem exists_leftInverse_ofSymmetricPower [Algebra.FormallySmooth R A] (m : �
       AlgHom.toLinearMap_apply, map_one, TensorProduct.mapOfCompatibleSMul_tmul]
   have hle := principalPartsRel_le_ker (m := m) hg hg_one
     (by rw [← Ideal.map_pow, Ideal.map_quotient_self]) hθJ
-  -- The projection to degree `m`, which factors through the truncated symmetric algebra.
-  have hker : (irrelevantIdeal R A ^ (m + 1)).restrictScalars A ≤
-      LinearMap.ker (SymmetricPower.ofSymmetricAlgebra A Ω[A⁄R] m) := fun s hs ↦
-    LinearMap.mem_ker.2 <| SymmetricPower.ofSymmetricAlgebra_eq_zero_of_mem_irrelevant_pow A _
-      m.lt_add_one ((Submodule.restrictScalars_mem _ _ _).1 hs)
-  let p := ((irrelevantIdeal R A ^ (m + 1)).restrictScalars A).liftQ _ hker ∘ₗ
-    (Submodule.Quotient.restrictScalarsEquiv A (irrelevantIdeal R A ^ (m + 1))).symm.toLinearMap
-  have hp (a : Fin m → A) :
-      p (Ideal.Quotient.mk _ (∏ i, SymmetricAlgebra.ι A _ (KaehlerDifferential.D R A (a i)))) =
-        ⨂ₛ[A] i, KaehlerDifferential.D R A (a i) := by
-    rw [← Ideal.Quotient.mk_eq_mk, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-      Submodule.Quotient.restrictScalarsEquiv_symm_mk, Submodule.liftQ_apply,
-      SymmetricPower.ofSymmetricAlgebra_prod_ι]
+  obtain ⟨p, hp⟩ := exists_linearMap_mk_prod_ι_eq R A m
   let ρ := ((principalPartsRel R A M m).restrictScalars R).liftQ g hle ∘ₗ
     (Submodule.Quotient.restrictScalarsEquiv R (principalPartsRel R A M m)).symm.toLinearMap
   have hρ (z : A ⊗[R] M) : ρ (mkQ R A M m z) = g z := by
@@ -244,15 +264,6 @@ theorem ofSymmetricPower_kerTransitionEquiv_symm [Algebra.FormallySmooth R A] {m
     (z : LinearMap.ker (transition R (A := A) (M := M) m.le_succ)) :
     ofSymmetricPower R A M (m + 1) ((kerTransitionEquiv R A M m).symm z) = z := by
   simp [kerTransitionEquiv]
-
-/-- As an `A`-linear map on `M ⊗[A] Sym^(m+1) Ω[A⁄R]`, the symbol of `D` sends
-`x ⊗ da₁ ⋯ daₘ₊₁` to `[⋯[D, a₁], …, aₘ₊₁] x`. -/
-theorem symbol_kerTransitionEquiv_tmul_tprod_D [Algebra.FormallySmooth R A] {m : ℕ}
-    (D : differentialOperators R A M N (m + 1)) (x : M) (a : Fin (m + 1) → A) :
-    symbol R A M N m D (kerTransitionEquiv R A M m
-      (x ⊗ₜ (⨂ₛ[A] i, KaehlerDifferential.D R A (a i)))) =
-        commutatorSymbol R A M N (m + 1) D a x := by
-  rw [symbol_apply, coe_kerTransitionEquiv_apply, lift_ofSymmetricPower_tmul_tprod_D]
 
 /-- Principal parts of a projective module over a formally smooth algebra are projective. -/
 instance instProjective [Algebra.FormallySmooth R A] [Module.Projective A M] (m : ℕ) :
