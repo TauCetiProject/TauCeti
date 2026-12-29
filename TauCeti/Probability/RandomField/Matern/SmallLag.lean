@@ -80,14 +80,16 @@ private lemma one_sub_maternCorrelation_eq_integral {ν θ : ℝ} (hν : 0 < ν)
     refine setIntegral_congr_fun measurableSet_Ioi fun u _ ↦ ?_
     simp only [one_rpow, one_mul, smul_eq_mul, div_div]
     ring
-  rw [maternCorrelation_eq_integral_gammaMeasure hν hθ, integral_gammaMeasure_eq_integral_Ioi hν
-    one_pos, hrep, eq_div_iff hG.ne', sub_mul, one_mul, div_mul_cancel₀ _ hG.ne',
-    sub_eq_iff_comm, Gamma_eq_integral hν,
-    ← integral_sub (GammaIntegral_convergent hν)
+  have hsub : Gamma ν - (∫ u in Ioi 0, maternDeficitKernel ν (t ^ 2 / (4 * θ ^ 2)) u) =
+      ∫ u in Ioi 0, u ^ (ν - 1) * exp (-u) * exp (-(t ^ 2 / (4 * θ ^ 2) / u)) := by
+    rw [Gamma_eq_integral hν, ← integral_sub (GammaIntegral_convergent hν)
       (integrableOn_maternDeficitKernel hν (by positivity))]
-  refine setIntegral_congr_fun measurableSet_Ioi fun u _ ↦ ?_
-  simp only [maternDeficitKernel]
-  ring
+    refine setIntegral_congr_fun measurableSet_Ioi fun u _ ↦ ?_
+    simp only [maternDeficitKernel]
+    ring
+  rw [maternCorrelation_eq_integral_gammaMeasure hν hθ,
+    integral_gammaMeasure_eq_integral_Ioi hν one_pos, hrep, ← hsub]
+  rw [one_sub_div hG.ne', sub_sub_cancel]
 
 /-- On `(0, s]` the deficit kernel is at most `u^{ν-1}`, so this part contributes at most
 `s^ν / ν`. -/
