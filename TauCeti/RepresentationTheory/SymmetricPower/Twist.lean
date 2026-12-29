@@ -8,8 +8,6 @@ module
 public import TauCeti.Algebra.Group.Subgroup.ZPowers
 public import Mathlib.GroupTheory.QuotientGroup.Defs
 public import TauCeti.RepresentationTheory.SymmetricPower
-public import TauCeti.RepresentationTheory.BaseChange
-public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 public import TauCeti.RepresentationTheory.Character.Twist.Equality
 import TauCeti.RepresentationTheory.Basic
 import TauCeti.RingTheory.RootsOfUnity.Basic
@@ -37,18 +35,6 @@ theorem symmetricPower_charTwist {R G M : Type*} [CommSemiring R] [Monoid G]
     [AddCommMonoid M] [Module R M] (χ : G →* Rˣ) (ρ : Representation R G M) (d : ℕ) :
     (charTwist χ ρ).symmetricPower d = charTwist (χ ^ d) (ρ.symmetricPower d) := by
   exact MonoidHom.ext fun g ↦ by simp
-
-/-- Faithfully flat extension of scalars preserves and reflects equality of
-symmetric powers under the given identification of the two spaces. -/
-@[simp]
-theorem symmetricPower_baseChange_eq_iff {R G M : Type*} [CommRing R] [Monoid G]
-    [AddCommGroup M] [Module R M] {ρ σ : Representation R G M}
-    (S : Type*) [CommRing S] [Algebra R S] [Module.FaithfullyFlat R S] (d : ℕ) :
-    (σ.baseChange S).symmetricPower d = (ρ.baseChange S).symmetricPower d ↔
-      σ.symmetricPower d = ρ.symmetricPower d := by
-  rw [DFunLike.ext_iff, DFunLike.ext_iff]
-  simp only [symmetricPower_apply, baseChange_apply,
-    SymmetricPower.map_baseChange_eq_iff]
 
 variable {K G V : Type*} [Field K] [AddCommGroup V] [Module K V] {d : ℕ}
 

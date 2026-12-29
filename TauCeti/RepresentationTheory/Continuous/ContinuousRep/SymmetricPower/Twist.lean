@@ -25,25 +25,7 @@ a topology on the symmetric power or finite dimensionality of the original space
 
 public section
 
-open scoped TensorProduct
-
 namespace TauCeti.ContinuousRep
-
-/-- Taking a symmetric power raises a continuous twisting character to the same
-power. In particular any quadratic twist disappears on the symmetric square. -/
-@[simp]
-theorem symmetricPower_twist {Γ M : Type*} {A : Type} [Monoid Γ] [TopologicalSpace Γ]
-    [CommRing A] [TopologicalSpace A] [IsTopologicalRing A] [AddCommGroup M] [Module A M]
-    [TopologicalSpace M] [IsModuleTopology A M] [Module.Finite A M]
-    (ρ : ContinuousRep Γ A M) (χ : Γ →ₜ* Aˣ) (d : ℕ) [TopologicalSpace (Sym[A]^d M)]
-    [IsModuleTopology A (Sym[A]^d M)] :
-    haveI := IsModuleTopology.toContinuousSMul A M
-    haveI := IsModuleTopology.toContinuousSMul A (Sym[A]^d M)
-    (ρ.twist χ).symmetricPower d = (ρ.symmetricPower d).twist (χ ^ d) := by
-  have := IsModuleTopology.toContinuousSMul A M
-  have := IsModuleTopology.toContinuousSMul A (Sym[A]^d M)
-  refine ext fun g x ↦ ?_
-  simp [twist_apply_eq_smul]
 
 variable {G K V : Type*} [Group G] [TopologicalSpace G] [SeparatelyContinuousMul G]
   [Field K] [AddCommGroup V] [Module K V] [TopologicalSpace V] [T2Space V]

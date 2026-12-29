@@ -659,13 +659,9 @@ theorem isClosed_eqLocus (σ ρ : ContinuousRep Γ A M) :
   exact isClosed_iInter fun x ↦ isClosed_eq (σ.continuous_orbit x) (ρ.continuous_orbit x)
 
 /-- The kernel of a continuous representation on a Hausdorff module is closed. -/
-theorem isClosed_ker (ρ : ContinuousRep Γ A M) : IsClosed (ρ.toRepresentation.ker : Set Γ) := by
-  have h : ρ.toRepresentation.ker =
-      ρ.toRepresentation.eqLocus (trivial Γ A M).toRepresentation := by
-    ext g
-    simp [MonoidHom.mem_ker, LinearMap.ext_iff]
-  rw [h]
-  exact isClosed_eqLocus ρ (trivial Γ A M)
+theorem isClosed_ker (ρ : ContinuousRep Γ A M) : IsClosed (ρ.toRepresentation.ker : Set Γ) :=
+  -- Both sets are definitionally {g | ρ g = 1}, since the trivial action is the identity.
+  isClosed_eqLocus ρ (trivial Γ A M)
 
 end Kernel
 
