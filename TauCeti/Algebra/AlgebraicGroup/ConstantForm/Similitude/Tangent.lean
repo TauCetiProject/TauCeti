@@ -31,7 +31,9 @@ a tangent vector. Nothing is assumed about `C` or `R`.
 ## Main declarations
 
 * `TauCeti.ConstantFormSimilitude.tangentMatrix` and
-  `TauCeti.ConstantFormSimilitude.tangentMultiplier`: the matrix and the scalar of a tangent vector.
+  `TauCeti.ConstantFormSimilitude.tangentMultiplier`: the matrix and the scalar of a tangent vector,
+  with their values on brackets `TauCeti.ConstantFormSimilitude.tangentMatrix_lie` and
+  `TauCeti.ConstantFormSimilitude.tangentMultiplier_lie`.
 * `TauCeti.ConstantFormSimilitude.derivation_relationMatrix`: the derivative of the defining
   relations at the identity of `GLₙ × 𝔾_m`.
 * `TauCeti.ConstantFormSimilitude.tangentMatrix_mul_add_mul_transpose`: the linearized relation.
@@ -103,6 +105,19 @@ theorem tangentMultiplier_apply (d : 𝔤) :
     _root_.CommHopfAlgCat.hom_comp, BialgHom.coe_toAlgHom, BialgHom.coe_comp,
     Function.comp_apply]
 
+/-- The matrix of a bracket of tangent vectors is the commutator of their matrices. -/
+@[simp]
+theorem tangentMatrix_lie (d e : 𝔤) :
+    tangentMatrix ⁅d, e⁆ = ⁅tangentMatrix d, tangentMatrix e⁆ := by
+  simp only [tangentMatrix, LinearMap.comp_apply, LieHom.coe_toLinearMap, LieHom.map_lie,
+    GeneralLinear.tangentMatrix_lie]
+
+/-- The scalar of a bracket of tangent vectors is zero, since `𝔾_m` is commutative. -/
+@[simp]
+theorem tangentMultiplier_lie (d e : 𝔤) : tangentMultiplier ⁅d, e⁆ = 0 := by
+  simp only [tangentMultiplier, LinearMap.comp_apply, LieHom.coe_toLinearMap, LieHom.map_lie,
+    MultiplicativeGroup.tangent_bracket_eq_zero, map_zero]
+
 /-! ### Tangent vectors of the ambient group -/
 
 section Ambient
@@ -156,13 +171,31 @@ theorem derivation_relationMatrix (e : 𝔞) (i j : Fin n) :
             (GeneralLinear.tangentMatrix n (derivationComp (B := B) (inl R n).hom e))ᵀ -
         MultiplicativeGroup.tangentLinearEquiv (derivationComp (B := B) (inr R n).hom e) •
           C.map (algebraMap R B)) i j := by
-  rw [Matrix.sub_apply, ← ConstantForm.derivation_relationMatrix, ConstantForm.relationMatrix_def,
-    Matrix.sub_apply, map_sub, Matrix.map_apply, Derivation.map_algebraMap, sub_zero,
-    algEquivSelf_derivationComp_apply, BialgHom.coe_toAlgHom, relationMatrix_apply, map_sub,
-    map_sub, Bialgebra.CounitAlgebra.algEquivSelf_apply_mul, Derivation.map_algebraMap, map_zero,
-    mul_zero, zero_add, Bialgebra.counit_algebraMap, Matrix.smul_apply, Matrix.map_apply,
-    smul_eq_mul, MultiplicativeGroup.tangentLinearEquiv_apply, algEquivSelf_derivationComp_apply,
-    BialgHom.coe_toAlgHom, ← multiplierCoord_def, mul_comm (algebraMap R B (C i j))]
+  -- The derivative of the entry of `X C Xᵀ` is that for the constant form `C`, where the constant
+  -- term `C` of the relation has derivative zero.
+  have hform : Bialgebra.CounitAlgebra.algEquivSelf R (ambientHopfAlgebra R n) B
+      (e ((inl R n).hom ((GeneralLinear.genericMatrix R n *
+        C.map (algebraMap R (GeneralLinear.coordinateHopfAlgebra R n)) *
+          (GeneralLinear.genericMatrix R n)ᵀ) i j))) =
+      (GeneralLinear.tangentMatrix n (derivationComp (B := B) (inl R n).hom e) *
+          C.map (algebraMap R B) +
+        C.map (algebraMap R B) *
+          (GeneralLinear.tangentMatrix n (derivationComp (B := B) (inl R n).hom e))ᵀ) i j := by
+    rw [← ConstantForm.derivation_relationMatrix, algEquivSelf_derivationComp_apply,
+      BialgHom.coe_toAlgHom]
+    simp only [ConstantForm.relationMatrix_def, Matrix.sub_apply, Matrix.map_apply, map_sub,
+      AlgHomClass.commutes, Derivation.map_algebraMap, sub_zero]
+  -- By the Leibniz rule, only the multiplier is differentiated in the product `r C`.
+  have hmultiplier : Bialgebra.CounitAlgebra.algEquivSelf R (ambientHopfAlgebra R n) B
+      (e (multiplierCoord R n * algebraMap R (ambientHopfAlgebra R n) (C i j))) =
+      MultiplicativeGroup.tangentLinearEquiv (derivationComp (B := B) (inr R n).hom e) *
+        algebraMap R B (C i j) := by
+    simp only [Bialgebra.CounitAlgebra.algEquivSelf_apply_mul, Derivation.map_algebraMap, map_zero,
+      mul_zero, zero_add, Bialgebra.counit_algebraMap, MultiplicativeGroup.tangentLinearEquiv_apply,
+      algEquivSelf_derivationComp_apply, BialgHom.coe_toAlgHom, multiplierCoord_def]
+    exact mul_comm _ _
+  rw [relationMatrix_apply, map_sub, map_sub, hform, hmultiplier, Matrix.sub_apply,
+    Matrix.smul_apply, Matrix.map_apply, smul_eq_mul]
 
 end Ambient
 

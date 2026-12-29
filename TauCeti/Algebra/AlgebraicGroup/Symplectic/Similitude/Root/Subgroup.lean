@@ -39,7 +39,8 @@ In the namespace `TauCeti.SymplecticSimilitude`:
   `rootSubgroupCoordinateMap_surjective`.
 * `coe_pointsMulEquiv_mapDomain_rootSubgroupCoordinateMap`: the root subgroup on points.
 * `rootSubgroupCoordinateMap_matrixCoord` and `rootSubgroupCoordinateMap_multiplierCoord`: the
-  values of the coordinate morphism on the matrix coordinates and on the multiplier.
+  values of the coordinate morphism on the matrix coordinates and on the multiplier, with
+  `rootSubgroupCoordinateMap_matrixCoord_apply` for a single matrix coordinate.
 * `hasConjugationWeight_rootSubgroupCoordinateMap`: the split maximal torus acts on a root subgroup
   through its root.
 
@@ -153,15 +154,23 @@ theorem rootSubgroupCoordinateMap_matrixCoord :
           GL (Fin (m + m)) (AdditiveGroup.coordinateHopfAlgebra R)) : Matrix _ _ _) := by
   have h := coe_pointsMulEquiv_mapDomain_rootSubgroupCoordinateMap (R := R) root
     (toConv (AlgHom.id R (AdditiveGroup.coordinateHopfAlgebra R)))
-  have hga : AdditiveGroup.gaPointsMulEquiv (R := R)
-      (toConv (AlgHom.id R (AdditiveGroup.coordinateHopfAlgebra R))) =
-        .ofAdd (SymmetricAlgebra.ι R R 1) := by
-    apply Multiplicative.toAdd.injective
-    rw [AdditiveGroup.toAdd_gaPointsMulEquiv, ofConv_toConv, AlgHom.id_apply, toAdd_ofAdd]
-  rw [hga] at h
+  rw [AdditiveGroup.gaPointsMulEquiv_toConv_id] at h
   have h₁ := (ConstantFormSimilitude.pointsMulEquiv_fst R (m + m) (JFin m R) _).symm.trans
     (congrArg (fun p ↦ p.1.val) h)
   simpa only [BialgHom.mapDomain_apply_apply, AlgHom.id_apply] using h₁
+
+variable (R) in
+/-- A root subgroup sends each matrix coordinate to the entry of the identity plus the root matrix
+of the coordinate of `𝔾ₐ`. Entries are indexed in the coordinates `Fin m ⊕ Fin m`. -/
+@[simp↓]
+theorem rootSubgroupCoordinateMap_matrixCoord_apply (a b : Fin m ⊕ Fin m) :
+    (rootSubgroupCoordinateMap R root).hom
+      ((ConstantFormSimilitude.coordinateMap R (m + m) (JFin m R)).hom
+        (ConstantFormSimilitude.matrixCoord R (m + m) (finSumFinEquiv a) (finSumFinEquiv b))) =
+      (1 + root.tangentMatrix (SymmetricAlgebra.ι R R 1)) a b := by
+  have h := congrFun (congrFun ((congrArg (fun M ↦ M.submatrix finSumFinEquiv finSumFinEquiv)
+    (rootSubgroupCoordinateMap_matrixCoord R root)).trans (root.hom_apply_matrix _)) a) b
+  rwa [Matrix.submatrix_apply, Matrix.map_apply, toAdd_ofAdd] at h
 
 variable (R) in
 /-- A root subgroup sends the multiplier to `1`. -/

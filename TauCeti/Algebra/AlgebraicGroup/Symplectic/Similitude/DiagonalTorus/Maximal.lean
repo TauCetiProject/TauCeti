@@ -38,7 +38,9 @@ In the namespace `TauCeti.SymplecticSimilitude`:
 * `splitTorusCoordinateMap`: the coordinate morphism `O(GSp₂ₘ) → O(𝔾ₘ^{m+1})` of the diagonal
   torus, with `splitTorusCoordinateMap_surjective` and its values
   `splitTorusCoordinateMap_matrixCoord` and `splitTorusCoordinateMap_multiplierCoord` on the matrix
-  coordinates and on the multiplier.
+  coordinates and on the multiplier. The values on single matrix coordinates are
+  `splitTorusCoordinateMap_matrixCoord_castAdd`, `splitTorusCoordinateMap_matrixCoord_addNat` and
+  `splitTorusCoordinateMap_matrixCoord_of_ne`.
 * `coe_pointsMulEquiv_mapDomain_splitTorusCoordinateMap`: the torus on points.
 * `splitMaximalTorus`: the diagonal torus as a `TauCeti.SplitMaximalTorus` of `GSp₂ₘ`.
 
@@ -213,6 +215,42 @@ theorem splitTorusCoordinateMap_matrixCoord :
     -- `exact`, since the two sides differ in the instances on the character group.
     exact weightCoordinateIso_hom_single R m _ 1
   · rw [Matrix.diagonal_apply_ne _ hij, Matrix.diagonal_apply_ne _ hij, map_zero]
+
+/-- The diagonal torus sends the `i`-th diagonal matrix coordinate to the character `eᵢ`. -/
+@[simp]
+theorem splitTorusCoordinateMap_matrixCoord_castAdd (i : Fin m) :
+    (splitTorusCoordinateMap R m).hom
+      ((ConstantFormSimilitude.coordinateMap R (m + m) (JFin m R)).hom
+        (ConstantFormSimilitude.matrixCoord R (m + m) (Fin.castAdd m i) (Fin.castAdd m i))) =
+      (MonoidAlgebra.single (.ofAdd (weightEquiv.{u} m (standardWeight i))) 1 :
+        MonoidAlgebra R (Multiplicative (ULift.{u} (Fin (m + 1)) →₀ ℤ))) := by
+  have h := congrFun (congrFun (splitTorusCoordinateMap_matrixCoord (R := R) (m := m))
+    (Fin.castAdd m i)) (Fin.castAdd m i)
+  rwa [Matrix.map_apply, Matrix.diagonal_apply_eq, finSumFinEquiv_symm_apply_castAdd,
+    letterWeight_inl] at h
+
+/-- The diagonal torus sends the `(m + i)`-th diagonal matrix coordinate to the character
+`e_t - eᵢ`. -/
+@[simp]
+theorem splitTorusCoordinateMap_matrixCoord_addNat (i : Fin m) :
+    (splitTorusCoordinateMap R m).hom
+      ((ConstantFormSimilitude.coordinateMap R (m + m) (JFin m R)).hom
+        (ConstantFormSimilitude.matrixCoord R (m + m) (i.addNat m) (i.addNat m))) =
+      (MonoidAlgebra.single (.ofAdd (weightEquiv.{u} m (pairedWeight i))) 1 :
+        MonoidAlgebra R (Multiplicative (ULift.{u} (Fin (m + 1)) →₀ ℤ))) := by
+  have h := congrFun (congrFun (splitTorusCoordinateMap_matrixCoord (R := R) (m := m))
+    (i.addNat m)) (i.addNat m)
+  rwa [Matrix.map_apply, Matrix.diagonal_apply_eq, ← Fin.natAdd_eq_addNat,
+    finSumFinEquiv_symm_apply_natAdd, letterWeight_inr, Fin.natAdd_eq_addNat] at h
+
+/-- The diagonal torus sends the matrix coordinates off the diagonal to `0`. -/
+@[simp]
+theorem splitTorusCoordinateMap_matrixCoord_of_ne {i j : Fin (m + m)} (hij : i ≠ j) :
+    (splitTorusCoordinateMap R m).hom
+      ((ConstantFormSimilitude.coordinateMap R (m + m) (JFin m R)).hom
+        (ConstantFormSimilitude.matrixCoord R (m + m) i j)) = 0 := by
+  have h := congrFun (congrFun (splitTorusCoordinateMap_matrixCoord (R := R) (m := m)) i) j
+  rwa [Matrix.map_apply, Matrix.diagonal_apply_ne _ hij] at h
 
 /-- The diagonal torus sends the multiplier to the character `e_t`. -/
 @[simp]

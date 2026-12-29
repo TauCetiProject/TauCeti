@@ -116,10 +116,8 @@ theorem submatrix_tangentMatrix_rootSubgroup :
         finSumFinEquiv finSumFinEquiv =
       root.tangentMatrix (AdditiveGroup.gaTangentLinearEquiv d) := by
   ext a b
-  have hcoord := congrFun (congrFun ((congrArg (fun M ↦ M.submatrix finSumFinEquiv finSumFinEquiv)
-    (rootSubgroupCoordinateMap_matrixCoord R root)).trans (root.hom_apply_matrix _)) a) b
-  rw [Matrix.submatrix_apply, Matrix.map_apply, ConstantFormSimilitude.matrixCoord_def,
-    Matrix.map_apply] at hcoord
+  have hcoord := rootSubgroupCoordinateMap_matrixCoord_apply R root a b
+  rw [ConstantFormSimilitude.matrixCoord_def, Matrix.map_apply] at hcoord
   rw [Matrix.submatrix_apply, ConstantFormSimilitude.tangentMatrix_apply,
     algEquivSelf_derivationComp_apply, BialgHom.coe_toAlgHom, hcoord]
   exact Symplectic.algEquivSelf_derivation_one_add_tangentMatrix_apply root d a b
@@ -150,21 +148,23 @@ theorem submatrix_tangentMatrix_splitTorus :
       Matrix.diagonal (Sum.elim (fun i ↦ v (ULift.up i.succ))
         fun i ↦ v (ULift.up 0) - v (ULift.up i.succ)) := by
   ext a b
-  have hcoord := congrFun (congrFun (splitTorusCoordinateMap_matrixCoord (R := R) (m := m))
-    (finSumFinEquiv a)) (finSumFinEquiv b)
-  rw [Matrix.map_apply, ConstantFormSimilitude.matrixCoord_def, Matrix.map_apply] at hcoord
   rw [Matrix.submatrix_apply, ConstantFormSimilitude.tangentMatrix_apply,
-    algEquivSelf_derivationComp_apply, BialgHom.coe_toAlgHom, hcoord]
+    algEquivSelf_derivationComp_apply, BialgHom.coe_toAlgHom,
+    ← Matrix.map_apply (f := (ConstantFormSimilitude.inl R (m + m)).hom),
+    ← ConstantFormSimilitude.matrixCoord_def]
   obtain rfl | hab := eq_or_ne a b
-  · rw [Matrix.diagonal_apply_eq, Matrix.diagonal_apply_eq, Equiv.symm_apply_apply,
-      SplitTorus.algEquivSelf_tangentLinearEquiv_symm_single, toAdd_ofAdd]
+  · rw [Matrix.diagonal_apply_eq]
     rcases a with i | i
-    · simp [weightEquiv_standardWeight]
-    · rw [letterWeight_inr, weightEquiv_pairedWeight,
-        Finsupp.sum_sub_index fun _ _ _ ↦ sub_smul _ _ _]
+    · rw [finSumFinEquiv_apply_left, splitTorusCoordinateMap_matrixCoord_castAdd,
+        SplitTorus.algEquivSelf_tangentLinearEquiv_symm_single, toAdd_ofAdd]
+      simp [weightEquiv_standardWeight]
+    · rw [finSumFinEquiv_apply_right, Fin.natAdd_eq_addNat,
+        splitTorusCoordinateMap_matrixCoord_addNat,
+        SplitTorus.algEquivSelf_tangentLinearEquiv_symm_single, toAdd_ofAdd,
+        weightEquiv_pairedWeight, Finsupp.sum_sub_index fun _ _ _ ↦ sub_smul _ _ _]
       simp
-  · rw [Matrix.diagonal_apply_ne _ hab, Matrix.diagonal_apply_ne _
-      (finSumFinEquiv.injective.ne hab), map_zero, map_zero]
+  · rw [splitTorusCoordinateMap_matrixCoord_of_ne (finSumFinEquiv.injective.ne hab),
+      Matrix.diagonal_apply_ne _ hab, map_zero, map_zero]
 
 /-- The differential of the diagonal torus of `GSp₂ₘ` has as scalar the coordinate `v₀`. -/
 @[simp]
