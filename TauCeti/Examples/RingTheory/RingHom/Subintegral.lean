@@ -12,8 +12,10 @@ import TauCeti.Algebra.DualNumber.Basic
 /-!
 # A nonbijective subintegral map with seminormal source
 
-The inclusion into the dual numbers over ℚ misses ε. This gives the nonreduced target
-example for the seminormal bijectivity criterion.
+A subintegral map from a seminormal ring to a reduced ring is bijective
+(see the affine case of the Stacks Project, Tag 0H3G). The target must be reduced.
+Indeed, the inclusion of ℚ into its dual numbers is subintegral and ℚ is seminormal,
+but the inclusion misses the nonzero nilpotent ε.
 -/
 
 public section

@@ -84,8 +84,8 @@ theorem comp {g : S →+* T} (hg : g.IsSubintegral) (hf : f.IsSubintegral) :
     exact (hg.residueFieldMap_bijective q).comp (hf.residueFieldMap_bijective
       (PrimeSpectrum.comap g q))
 
-/-- A map surjective on prime spectra can be cancelled on the left of a subintegral
-composite. Every prime lifts, and the map on residue fields is injective. -/
+/-- If `g.comp f` is subintegral and `g` induces a surjection on prime spectra,
+then `f` is subintegral. -/
 theorem of_comp {g : S →+* T} (hg : Function.Surjective (PrimeSpectrum.comap g))
     (hgf : (g.comp f).IsSubintegral) : f.IsSubintegral where
   isIntegral x := (hgf.isIntegral (g x)).of_map_of_ker_le_nilradical

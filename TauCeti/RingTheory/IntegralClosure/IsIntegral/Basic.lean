@@ -256,8 +256,8 @@ theorem RingHom.IsIntegralElem.of_range_le {R S T : Type*} [CommRing R] [CommRin
     ((lifts_iff_coeff_lifts _).mpr fun n ↦ h ⟨p.coeff n, by simp [coeff_map]⟩) (hp.map f)
   exact ⟨q, hqm, by rw [eval₂_eq_eval_map, hq, ← eval₂_eq_eval_map, hpx]⟩
 
-/-- Integrality descends through a ring map with nil kernel. A monic equation for the
-image has nilpotent value at the original element, so a power of the polynomial vanishes. -/
+/-- If `g x` is integral along `g.comp f` and the kernel of `g` lies in the nilradical,
+then `x` is integral along `f`. -/
 theorem RingHom.IsIntegralElem.of_map_of_ker_le_nilradical {R S T : Type*}
     [CommRing R] [CommRing S] [Ring T] {f : R →+* S} {g : S →+* T} {x : S}
     (hx : (g.comp f).IsIntegralElem (g x)) (hker : RingHom.ker g ≤ nilradical S) :

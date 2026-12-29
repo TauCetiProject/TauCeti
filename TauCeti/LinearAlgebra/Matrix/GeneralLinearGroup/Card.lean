@@ -22,9 +22,8 @@ import Mathlib.LinearAlgebra.Dimension.Free
 import Mathlib.Algebra.Ring.GeomSum
 -- Non-public: the determinant surjection transfers vanishing cardinality for infinite fields.
 import Mathlib.SetTheory.Cardinal.NatCard
--- Non-public: the density identity reverses its product and clears denominators.
+-- Non-public: the density identity clears denominators.
 import Mathlib.Tactic.FieldSimp
-import TauCeti.Algebra.BigOperators.Field
 -- Non-public: the count along a local surjection is the unit count of the matrix rings.
 import TauCeti.LinearAlgebra.Matrix.IdealEntries
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
@@ -279,18 +278,12 @@ theorem sq_prod_range_pow_sub_one_div_natCard_GL (R K : Type*) [Field R] [CharZe
   have hq₀ : q ≠ 0 := Nat.cast_ne_zero.mpr (Nat.card_pos (α := K)).ne'
   have hcard : (Nat.card (GL n K) : R) =
       q ^ r.choose 2 * ∏ i ∈ Finset.range r, (q ^ (i + 1) - 1) := natCast_natCard_GL K
-  have hprod : (∏ i ∈ Finset.range r, (q ^ (i + 1) - 1)) =
-      q ^ (r.choose 2 + r) * qPochhammer q⁻¹ q⁻¹ r := by
-    have hsum : (∑ i ∈ Finset.range r, (i + 1)) = r.choose 2 + r := by
-      simp [Finset.sum_add_distrib, Finset.sum_range_id, Nat.choose_two_right]
-    rw [Finset.prod_pow_sub_one hq₀ (Finset.range r) (· + 1), hsum]
-    simp only [qPochhammer_self, inv_pow]
   have hcard₀ : (Nat.card (GL n K) : R) ≠ 0 :=
     Nat.cast_ne_zero.mpr (Nat.card_pos (α := GL n K)).ne'
   have hprod₀ := right_ne_zero_of_mul (hcard ▸ hcard₀)
   rw [hcard]
   field_simp [hq₀, hprod₀]
-  rw [hprod, pow_add]
+  rw [prod_pow_succ_sub_one_eq hq₀, pow_add]
   ring_nf
 
 /-- The order of a product of general linear groups is bounded by the number of tuples of
