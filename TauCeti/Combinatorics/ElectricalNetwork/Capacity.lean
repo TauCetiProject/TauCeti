@@ -50,6 +50,8 @@ component of `y`, and the weighted average over the first step from `y` is the b
 
 * `TauCeti.ElectricalNetwork.isProbabilityMeasure_equilibriumMeasure`: the equilibrium measure is
   a probability measure when the capacity is positive.
+* `TauCeti.ElectricalNetwork.capacity_eq_sum_cond_mul_of_harmonicAt`: the capacity is the current
+  that a potential equal to `1` on `A`, to `0` on `B` and harmonic elsewhere sends out of `A`.
 * `TauCeti.ElectricalNetwork.capacity_eq_dirichletEnergy`: the capacity is the Dirichlet energy of
   the equilibrium potential.
 * `TauCeti.ElectricalNetwork.capacity_comm` and
@@ -133,6 +135,21 @@ theorem capacity_le_sum_weight (A B : Finset V) : N.capacity A B ≤ ∑ x ∈ A
 theorem capacity_eq_sum_weight_of_subset (hAB : A ⊆ B) :
     N.capacity A B = ∑ x ∈ A, N.weight x :=
   sum_congr rfl fun x hx => by rw [escapeProb_eq_one_of_mem (mem_coe.2 (hAB hx)), mul_one]
+
+/-- **The capacity as a current.** If every vertex can reach `A ∪ B` and the potential `f` is `1` on
+`A`, `0` on `B` and harmonic elsewhere, then `cap(A, B)` is the current that `f` sends out of `A`.
+-/
+theorem capacity_eq_sum_cond_mul_of_harmonicAt
+    (hAB : ∀ v, ∃ b ∈ (A ∪ B : Set V), N.graph.Reachable v b) {f : V → ℝ}
+    (hfA : ∀ x ∈ A, f x = 1) (hfB : ∀ x ∈ B, f x = 0)
+    (hf : ∀ x ∉ (A ∪ B : Set V), N.HarmonicAt f x) :
+    N.capacity A B = ∑ x ∈ A, ∑ y, N.cond x y * (1 - f y) := by
+  have hd : Disjoint (A : Set V) B := Set.disjoint_left.2 fun x hA hB =>
+    one_ne_zero ((hfA x hA).symm.trans (hfB x hB))
+  rw [capacity_def]
+  refine sum_congr rfl fun x hx => ?_
+  rw [← sum_cond_mul_sub_hitBefore hd (mem_coe.2 hx), hitBefore_eq_of_harmonicAt hAB hfA hfB hf,
+    hfA x hx]
 
 open Matrix in
 /-- Outside `B`, the Laplacian of the equilibrium potential `P_·(τ_x < τ_B)` is `cap({x}, B)` at
