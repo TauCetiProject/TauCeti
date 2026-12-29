@@ -7,10 +7,10 @@ module
 
 public import Mathlib.Algebra.MvPolynomial.CommRing
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Elementary
-import Mathlib.Algebra.MvPolynomial.Nilpotent
 import Mathlib.Algebra.MvPolynomial.NoZeroDivisors
 import Mathlib.RingTheory.Ideal.Quotient.Basic
 import TauCeti.Algebra.MonoidAlgebra.Valuation
+import TauCeti.Algebra.MvPolynomial.Units
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Elementary.RowReduction
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Transvection.FinTwo
 
@@ -28,9 +28,9 @@ The matrix becomes elementary when either variable is set to `0`: it is then a s
 
 The proof over a field `k` uses the total degree. In the first row `(1 + x * y, x ^ 2)` both
 entries have degree `2`, and no multiple of one entry can be subtracted from the other so that the
-degree drops. By `Matrix.SpecialLinearGroup.exists_valuation_sub_mul_lt_of_mem_elementary` such a
-row does not occur in an elementary matrix. The general case follows by reducing the coefficients
-modulo a maximal ideal.
+degree drops. By `Valuation.exists_valuation_sub_mul_lt_of_mem_elementary` such a row does not
+occur in an elementary matrix. The general case follows by reducing the coefficients modulo a
+maximal ideal.
 
 ## Main definitions
 
@@ -70,7 +70,7 @@ theorem coe_cohnMatrix (x y : R) :
 
 /-- A ring homomorphism maps Cohn's matrix to Cohn's matrix. -/
 @[simp]
-theorem map_cohnMatrix (f : R →+* S) (x y : R) :
+theorem _root_.RingHom.map_cohnMatrix (f : R →+* S) (x y : R) :
     map f (cohnMatrix x y) = cohnMatrix (f x) (f y) := by
   ext i j
   fin_cases i <;> fin_cases j <;> simp
@@ -147,10 +147,9 @@ private theorem two_le_totalDegree_X_sq_sub (hij : i ≠ j) (q : MvPolynomial σ
     lia
   -- so the coefficient of `Xᵢ ^ 2` is `1`
   refine hlt.not_ge (two_le_totalDegree (s := Finsupp.single i 2) (by simp) ?_)
-  rw [totalDegree_eq_zero_iff_eq_C] at hq
+  have hq2 : q.coeff (Finsupp.single i 2) = 0 :=
+    coeff_eq_zero_of_totalDegree_lt (by rw [hq, ← Finsupp.degree_apply]; simp)
   classical
-  have hq2 : q.coeff (Finsupp.single i 2) = 0 := by
-    rw [hq, coeff_C, ite_eq_right (by simp [eq_comm])]
   simp [add_mul, coeff_X_mul_X_mul hij, hq2, X_pow_eq_monomial, coeff_monomial]
 
 private theorem cohnMatrix_notMem_elementary_of_field (hij : i ≠ j) :
@@ -169,7 +168,7 @@ private theorem cohnMatrix_notMem_elementary_of_field (hij : i ≠ j) :
     lia
   have hone : (1 + X i * X j : MvPolynomial σ k) ≠ 0 := fun h ↦ by
     simpa [h] using totalDegree_one_add_X_mul_X (k := k) hij
-  have hred := exists_valuation_sub_mul_lt_of_mem_elementary v (i := 0) ?_ ?_ hmem
+  have hred := v.exists_valuation_sub_mul_lt_of_mem_elementary (i := 0) ?_ ?_ hmem
     (by simpa using hone) (by simp)
   · simp only [coe_cohnMatrix, of_apply, cons_val', cons_val_zero, cons_val_one,
       cons_val_fin_one] at hred
@@ -191,8 +190,7 @@ private theorem cohnMatrix_notMem_elementary_of_field (hij : i ≠ j) :
       rw [← hlt one_ne_zero hp0, v.map_one, hp]
       exact lt_irrefl _
     rw [totalDegree_one, not_lt, Nat.le_zero] at h0
-    refine isUnit_iff_totalDegree_of_isReduced.2 ⟨isUnit_iff_ne_zero.2 fun h ↦ hp0 ?_, h0⟩
-    rw [totalDegree_eq_zero_iff_eq_C.1 h0, h, C_0]
+    exact (isUnit_iff_totalDegree_eq_zero hp0).2 h0
 
 end Field
 

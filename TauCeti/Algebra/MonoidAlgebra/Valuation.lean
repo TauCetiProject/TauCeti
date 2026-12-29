@@ -24,8 +24,8 @@ least weights of its numerator and denominator. If a ring homomorphism multiplie
 value of `f` for the shifted weight `w + γ • k`
 (`AddMonoidAlgebra.weightValuation_le_fractionWeightValuation_of_map_single`).
 
-For multivariate polynomials and the weight `-degree` on exponents, the valuation is minus the total
-degree (`MvPolynomial.weightValuation_eq_neg_totalDegree`,
+For nonzero multivariate polynomials and the weight `-degree` on exponents, the valuation is minus
+the total degree (`MvPolynomial.weightValuation_eq_neg_totalDegree`,
 `MvPolynomial.neg_le_weightValuation_iff_totalDegree_le`).
 -/
 
