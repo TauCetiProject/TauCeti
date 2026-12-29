@@ -9,6 +9,7 @@ public import TauCeti.Examples.NumberTheory.Hypergeometric.Parameters
 public import TauCeti.NumberTheory.Hypergeometric.LeveltTriple
 import TauCeti.Examples.NumberTheory.Hypergeometric.CyclotomicData
 import TauCeti.Examples.NumberTheory.Hypergeometric.Dictionary
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unique
 
 /-!
 # Examples of Levelt triples
@@ -27,26 +28,21 @@ open Matrix Polynomial TauCeti.Hypergeometric
 
 namespace TauCeti.Hypergeometric.Examples
 
-/-- An invertible `1 × 1` matrix is determined by its determinant. -/
-private theorem GL_ext_of_det_eq {n : ℕ} (hn : n = 1) {g h : GL (Fin n) ℂ}
-    (H : g.val.det = h.val.det) : g = h := by
-  subst hn
-  ext i j
-  rw [Subsingleton.elim i 0, Subsingleton.elim j 0]
-  simpa using H
-
 /-- For `α = {1/2}`, `β = {1}` the matrix `h_∞` is `-1`. -/
-theorem hInf_half : half.hInf = -1 :=
-  GL_ext_of_det_eq degree_half <| by
-    rw [Parameters.det_hInf, half_α, Multiset.sum_singleton, expCircle_one_div_two,
-      Units.val_neg, Units.val_one, det_neg, det_one, Fintype.card_fin, degree_half]
-    norm_num
+theorem hInf_half : half.hInf = -1 := by
+  have : Subsingleton (Fin half.degree) := by rw [degree_half]; infer_instance
+  refine GeneralLinearGroup.det_injective_of_subsingleton (Units.ext ?_)
+  rw [GeneralLinearGroup.val_det_apply, GeneralLinearGroup.val_det_apply, Parameters.det_hInf,
+    half_α, Multiset.sum_singleton, expCircle_one_div_two, Units.val_neg, Units.val_one, det_neg,
+    det_one, Fintype.card_fin, degree_half]
+  norm_num
 
 /-- For `α = {1/2}`, `β = {1}` the matrix `h_0` is `1`. -/
-theorem hZero_half : half.hZero = 1 :=
-  GL_ext_of_det_eq degree_half <| by
-    rw [Parameters.det_hZero, half_β, Multiset.sum_singleton, neg_zero, AddChar.map_zero_eq_one,
-      Units.val_one, det_one]
+theorem hZero_half : half.hZero = 1 := by
+  have : Subsingleton (Fin half.degree) := by rw [degree_half]; infer_instance
+  refine GeneralLinearGroup.det_injective_of_subsingleton (Units.ext ?_)
+  rw [GeneralLinearGroup.val_det_apply, Parameters.det_hZero, half_β, Multiset.sum_singleton,
+    neg_zero, AddChar.map_zero_eq_one, map_one, Units.val_one]
 
 example : half.hInf = -1 ∧ half.hZero = 1 ∧ half.hOne = -1 :=
   ⟨hInf_half, hZero_half, by simp [Parameters.hOne_def, hInf_half, hZero_half]⟩
