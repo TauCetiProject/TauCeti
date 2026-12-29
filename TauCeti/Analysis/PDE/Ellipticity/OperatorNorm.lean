@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.Ellipticity.Basic
-import TauCeti.Analysis.PDE.Ellipticity.InverseCoercive
 
 /-!
 # Elliptic operators from an operator-norm bound
@@ -16,16 +15,11 @@ with constant `λ` and bounded by `Λ`, by the Cauchy–Schwarz inequality
 (`TauCeti.PDE.mem_ellipticCLMSet_of_le_inner_of_norm_le`). In particular, the conjugate
 `e ∘ T ∘ e⁻¹` of an operator `T` of a real inner product space by a linear isometry `e` onto
 Euclidean space keeps the constants of `T` (`TauCeti.PDE.comp_comp_mem_ellipticCLMSet`).
-
-Conversely, an elliptic matrix is close to a multiple of the identity in operator norm, so the
-operator `-div (a ∇u)` is a perturbation of a multiple of the Laplacian. For a matrix `A` with the
-inverse-coercive bounds `λ ‖ξ‖² ≤ ξ · A ξ` and `Λ⁻¹ ‖ξ‖² ≤ ξ · A⁻¹ ξ`, the map `ξ ↦ ξ - Λ⁻¹ A ξ` has
-norm at most `√(1 - λ / Λ) < 1` (`TauCeti.PDE.norm_sub_inv_smul_toEuclideanCLM_apply_le`).
 -/
 
 public section
 
-open scoped InnerProductSpace Matrix
+open scoped InnerProductSpace
 
 namespace TauCeti
 
@@ -53,37 +47,6 @@ theorem comp_comp_mem_ellipticCLMSet {F : Type*} [NormedAddCommGroup F] [InnerPr
     simpa using hT (e.symm ξ)
   · rwa [ContinuousLinearMap.opNorm_linearIsometryEquiv_comp,
       ContinuousLinearMap.opNorm_comp_linearIsometryEquiv]
-
-/-- **Inverse-coercive matrices are close to a multiple of the identity.** If a matrix `A`, not
-necessarily symmetric, satisfies `λ ‖ξ‖² ≤ ξ · A ξ` and `Λ⁻¹ ‖ξ‖² ≤ ξ · A⁻¹ ξ` for every `ξ`, with
-`0 < λ ≤ Λ`, then `‖ξ - Λ⁻¹ A ξ‖ ≤ √(1 - λ / Λ) ‖ξ‖`: inverse coercivity gives
-`‖A ξ‖² ≤ Λ ξ · A ξ`, so `‖ξ - Λ⁻¹ A ξ‖² ≤ ‖ξ‖² - Λ⁻¹ ξ · A ξ`. -/
-theorem norm_sub_inv_smul_toEuclideanCLM_apply_le {ι : Type*} [Fintype ι] [DecidableEq ι]
-    {A : Matrix ι ι ℝ} {lam Lam : ℝ} (hlam : 0 < lam) (hle : lam ≤ Lam)
-    (hlower : ∀ ξ : EuclideanSpace ℝ ι, lam * ‖ξ‖ ^ 2 ≤ ξ ⬝ᵥ (A *ᵥ ξ))
-    (hinv : ∀ ξ : EuclideanSpace ℝ ι, Lam⁻¹ * ‖ξ‖ ^ 2 ≤ ξ ⬝ᵥ (A⁻¹ *ᵥ ξ))
-    (ξ : EuclideanSpace ℝ ι) :
-    ‖ξ - Lam⁻¹ • Matrix.toEuclideanCLM (𝕜 := ℝ) A ξ‖ ≤ √(1 - lam / Lam) * ‖ξ‖ := by
-  have hLam : 0 < Lam := hlam.trans_le hle
-  have hsq : ‖Matrix.toEuclideanCLM (𝕜 := ℝ) A ξ‖ ^ 2 ≤ Lam * (ξ ⬝ᵥ (A *ᵥ ξ)) := by
-    simpa only [← Matrix.toEuclideanCLM_toLp, WithLp.toLp_ofLp] using
-      norm_mulVec_sq_le_of_inverse_lower_bound hLam hinv ξ
-  have h1 : 0 ≤ 1 - lam / Lam := sub_nonneg.2 ((div_le_one hLam).2 hle)
-  rw [← Real.sqrt_sq (norm_nonneg ξ), ← Real.sqrt_mul h1]
-  refine Real.le_sqrt_of_sq_le ?_
-  rw [@norm_sub_sq_real, inner_smul_right, norm_smul, Real.norm_of_nonneg (inv_nonneg.2 hLam.le),
-    Matrix.inner_toEuclideanCLM, mul_pow]
-  calc ‖ξ‖ ^ 2 - 2 * (Lam⁻¹ * (ξ ⬝ᵥ (A *ᵥ ξ))) +
-        Lam⁻¹ ^ 2 * ‖Matrix.toEuclideanCLM (𝕜 := ℝ) A ξ‖ ^ 2
-      ≤ ‖ξ‖ ^ 2 - 2 * (Lam⁻¹ * (ξ ⬝ᵥ (A *ᵥ ξ))) +
-          Lam⁻¹ ^ 2 * (Lam * (ξ ⬝ᵥ (A *ᵥ ξ))) := by gcongr
-    _ = ‖ξ‖ ^ 2 - Lam⁻¹ * (ξ ⬝ᵥ (A *ᵥ ξ)) := by
-        field_simp
-        ring
-    _ ≤ ‖ξ‖ ^ 2 - Lam⁻¹ * (lam * ‖ξ‖ ^ 2) := by
-        gcongr
-        exact hlower ξ
-    _ = (1 - lam / Lam) * ‖ξ‖ ^ 2 := by ring
 
 end PDE
 

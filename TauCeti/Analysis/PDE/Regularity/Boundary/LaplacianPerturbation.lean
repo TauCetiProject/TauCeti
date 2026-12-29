@@ -13,7 +13,6 @@ import Mathlib.Topology.MetricSpace.Contracting
 import TauCeti.Analysis.PDE.DirichletProblem
 import TauCeti.Analysis.PDE.DirichletProblem.HomogeneousSobolev
 import TauCeti.Analysis.PDE.Ellipticity.Integral
-import TauCeti.Analysis.PDE.Ellipticity.OperatorNorm
 import TauCeti.Analysis.PDE.EnergyForm.HolderConjugate
 import TauCeti.Analysis.Matrix.EuclideanLin
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
