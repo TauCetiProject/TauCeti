@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.RootSystem.Dominance
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Orbit.DominantRepresentative
 import TauCeti.LinearAlgebra.RootSystem.Weyl.DominantIntegral
+import TauCeti.LinearAlgebra.RootSystem.Weyl.Transport
 
 /-!
 # The weights whose Weyl conjugates all lie below a given weight
@@ -29,6 +30,8 @@ form: the dominant weight in the Weyl orbit of `x` lies below `μ`.
 ## Main results
 
 * `RootPairing.weylGroup_smul_mem_saturatedSet_iff`: the set is stable under the Weyl group.
+* `RootPairing.Equiv.image_saturatedSet`: an equivalence of root pairings carries saturated sets to
+  saturated sets.
 * `RootPairing.mem_saturatedSet_iff_rootLE`: a dominant integral weight is a member exactly when it
   lies below `μ`.
 * `RootPairing.mem_saturatedSet_iff_dominantRepresentative_rootLE`: an integral weight is a member
@@ -84,6 +87,20 @@ theorem reflection_mem_saturatedSet_iff :
 /-- The saturated set grows with `μ`. -/
 theorem saturatedSet_mono (h : P.rootLE b μ ν) : P.saturatedSet b μ ⊆ P.saturatedSet b ν :=
   fun _ hx w ↦ P.rootLE_trans b (hx w) h
+
+/-- **An equivalence of root pairings carries saturated sets to saturated sets** for the transported
+base. -/
+theorem Equiv.image_saturatedSet {ι₂ M₂ N₂ : Type*} [AddCommGroup M₂] [Module R M₂]
+    [AddCommGroup N₂] [Module R N₂] {Q : RootPairing ι₂ R M₂ N₂} (e : P.Equiv Q) (μ : M) :
+    e.weightEquiv '' P.saturatedSet b μ = Q.saturatedSet (b.map e) (e.weightEquiv μ) := by
+  classical
+  have hle (x y : M) : Q.rootLE (b.map e) (e.weightEquiv x) (e.weightEquiv y) ↔ P.rootLE b x y :=
+    e.rootLE_weightMap_iff _ (by simp [Base.support_map_eq]) x y
+  ext y
+  obtain ⟨x, rfl⟩ := e.weightEquiv.surjective y
+  rw [e.weightEquiv.injective.mem_set_image, mem_saturatedSet_iff, mem_saturatedSet_iff,
+    e.weylGroupEquiv.surjective.forall]
+  exact forall_congr' fun w ↦ by rw [e.weylGroupEquiv_smul, hle]
 
 /-- **The saturated set is convex along root strings**: if `x` and `x - n α` are members, so is
 `x - m α` for every natural number `m ≤ n`. -/

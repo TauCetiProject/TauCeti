@@ -35,6 +35,8 @@ multiple of a member is a sum of negated members.
   positive multiple `m • v i` is not a sum of negated members of `v`.
 * `LinearIndependent.zero_notMem_closure_range`: for a family independent over `ℤ`, zero is not a
   nonempty sum of members of `v`.
+* `LinearIndependent.range_subset_of_closure_eq`: the members of an independent family lie in every
+  set generating the same additive monoid.
 -/
 
 public section
@@ -70,6 +72,38 @@ theorem sum_map_eq_nsmul_iff [Semiring R] [CharZero R] [AddCommMonoid M] [Module
     {v : ι → M} (hv : LinearIndependent R v) {l : List ι} {i : ι} {m : ℕ} :
     (l.map v).sum = m • v i ↔ l = List.replicate m i := by
   simpa using hv.sum_map_eq_sum_map_iff (l₁ := l) (l₂ := List.replicate m i)
+
+/-- **An independent family lies in every generating set of the additive monoid it generates.** If
+`v` is linearly independent over a semiring of characteristic zero and a set `s` generates the same
+additive monoid as `v`, then every `v i` belongs to `s`, because `v i` is not a sum of two nonzero
+elements of that monoid. -/
+theorem range_subset_of_closure_eq [Semiring R] [CharZero R] [AddCommMonoid M] [Module R M]
+    {v : ι → M} (hv : LinearIndependent R v) {s : Set M}
+    (h : AddSubmonoid.closure s = AddSubmonoid.closure (Set.range v)) : Set.range v ⊆ s := by
+  have hlist {x : M} (hx : x ∈ AddSubmonoid.closure s) : ∃ l : List ι, (l.map v).sum = x := by
+    obtain ⟨l, hl, rfl⟩ := AddSubmonoid.exists_list_of_mem_closure (h ▸ hx)
+    obtain ⟨l, rfl⟩ : l ∈ Set.range (List.map v) := Set.range_list_map v ▸ hl
+    exact ⟨l, rfl⟩
+  -- a nonzero element of the monoid has a nonzero summand in `s`
+  have hsummand {x : M} (hx : x ∈ AddSubmonoid.closure s) :
+      x ≠ 0 → ∃ y ∈ s, y ≠ 0 ∧ ∃ z ∈ AddSubmonoid.closure s, y + z = x := by
+    induction hx using AddSubmonoid.closure_induction_left with
+    | zero => exact fun h ↦ (h rfl).elim
+    | add_left y hy z hz ih =>
+      obtain rfl | hy0 := eq_or_ne y 0
+      · simpa using ih
+      · exact fun _ ↦ ⟨y, hy, hy0, z, hz, rfl⟩
+  rintro _ ⟨i, rfl⟩
+  have : Nontrivial R := inferInstance
+  obtain ⟨y, hy, hy0, z, hz, hyz⟩ :=
+    hsummand (h ▸ AddSubmonoid.subset_closure (Set.mem_range_self i)) (hv.ne_zero i)
+  -- write both summands along lists of indices: together they are the one-letter list `[i]`
+  obtain ⟨l, rfl⟩ := hlist (AddSubmonoid.subset_closure hy)
+  obtain ⟨l', rfl⟩ := hlist hz
+  have hl : l ++ l' = [i] := (hv.sum_map_eq_nsmul_iff (m := 1)).mp (by simpa using hyz)
+  obtain ⟨rfl, -⟩ | ⟨rfl, -⟩ := List.append_eq_singleton_iff.mp hl
+  · simp at hy0
+  · simpa using hy
 
 /-- For a family linearly independent over `ℤ`, no positive multiple of a member of the family is
 a sum of negated members. -/

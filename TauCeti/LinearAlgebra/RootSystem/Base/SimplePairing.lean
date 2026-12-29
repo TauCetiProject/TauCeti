@@ -9,7 +9,11 @@ public import Mathlib.LinearAlgebra.RootSystem.Base
 import Mathlib.Tactic.LinearCombination
 
 /-!
-# Distinct simple roots pair nonpositively
+# Pairings with the simple roots of a base
+
+A root pairing with a base is crystallographic (`RootPairing.Base.isCrystallographic`): all pairings
+`⟨αᵢ, αⱼ^∨⟩` are integers, because roots and coroots are integer combinations of the simple ones.
+So integrality need not be assumed of a root pairing given with a base.
 
 Let `b` be a base of a root pairing over a partially ordered commutative ring in which addition
 is monotone and `0 ≤ 1`. For distinct simple roots `αᵢ` and `αⱼ`, the root
@@ -23,6 +27,7 @@ crystallographic.
 
 ## Main results
 
+* `RootPairing.Base.isCrystallographic`: a root pairing with a base is crystallographic.
 * `RootPairing.Base.pairing_le_zero_of_ne`: distinct simple roots pair nonpositively.
 
 ## References
@@ -34,6 +39,35 @@ crystallographic.
 public section
 
 namespace RootPairing.Base
+
+/-- **A root pairing with a base is crystallographic**, over any commutative ring. For a simple root
+`αⱼ`, the root `sⱼ αᵢ = αᵢ - ⟨αᵢ, αⱼ^∨⟩ αⱼ` and `αᵢ` have integer coordinates in the simple roots,
+so `⟨αᵢ, αⱼ^∨⟩` is an integer. The other coroots are integer combinations of the simple ones. -/
+theorem isCrystallographic {ι R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+    [AddCommGroup N] [Module R N] {P : RootPairing ι R M N} (b : P.Base) :
+    P.IsCrystallographic := by
+  classical
+  have hroot (i : ι) : ∃ f : b.support → ℤ, ∑ k, f k • P.root k = P.root i :=
+    (Submodule.mem_span_image_finset_iff_exists_fun ℤ).mp (b.root_mem_span_int i)
+  -- a simple reflection changes a root by an integer multiple of a simple root
+  have hsimple (i : ι) (j : b.support) : ∃ z : ℤ, P.pairing i j = z := by
+    obtain ⟨f, hf⟩ := hroot i
+    obtain ⟨g, hg⟩ := hroot (P.reflectionPerm j i)
+    have h : ∑ k : b.support, (if k = j then P.pairing i j else 0) • P.root k =
+        ∑ k : b.support, ((f k - g k : ℤ) : R) • P.root k := by
+      simp only [ite_smul, zero_smul, Finset.sum_ite_eq', Finset.mem_univ, ite_true,
+        Int.cast_smul_eq_zsmul, sub_smul, Finset.sum_sub_distrib, hf, hg, root_reflectionPerm,
+        reflection_apply_root]
+      abel
+    exact ⟨f j - g j, by
+      simpa using Fintype.linearIndependent_iffₛ.mp b.linearIndepOn_root _ _ h j⟩
+  refine ⟨fun i j ↦ ?_⟩
+  choose z hz using hsimple i
+  obtain ⟨f, hf⟩ :=
+    (Submodule.mem_span_image_finset_iff_exists_fun ℤ).mp (b.coroot_mem_span_int j)
+  refine ⟨∑ k, f k * z k, ?_⟩
+  rw [← root_coroot_eq_pairing, ← hf, map_sum, map_sum]
+  exact Finset.sum_congr rfl fun k _ ↦ by simp [hz k]
 
 variable {ι R M N : Type*} [CommRing R] [PartialOrder R] [IsOrderedAddMonoid R] [ZeroLEOneClass R]
   [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N] {P : RootPairing ι R M N}
