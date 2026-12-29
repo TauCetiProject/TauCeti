@@ -90,11 +90,11 @@ cubical abelian groups, with the simplicial identities. -/
         degen_comp_f l := LinearMap.ext fun α ↦
           Subtype.ext (cubicalCyclesDegen_mixedSimplexFace k l i α) }
     σ i :=
-      { f n := (mixedSimplexDegen k j n i).toIntLinearMap
+      { f n := (mixedSimplexDegen j n i).toIntLinearMap
         face_comp_f l ε := LinearMap.ext fun α ↦
           Subtype.ext (cubicalFace_mixedSimplexDegen k l ε i α)
         degen_comp_f l := LinearMap.ext fun α ↦
-          Subtype.ext (cubicalCyclesDegen_mixedSimplexDegen k l i α) }
+          Subtype.ext (cubicalCyclesDegen_mixedSimplexDegen l i α) }
     δ_comp_δ h := CubicalModule.hom_ext fun _ ↦
       LinearMap.ext (mixedSimplexFace_mixedSimplexFace k h)
     δ_comp_σ_of_le h := CubicalModule.hom_ext fun _ ↦
@@ -106,7 +106,7 @@ cubical abelian groups, with the simplicial identities. -/
     δ_comp_σ_of_gt h := CubicalModule.hom_ext fun _ ↦
       LinearMap.ext (mixedSimplexFace_succ_mixedSimplexDegen_castSucc k h)
     σ_comp_σ h := CubicalModule.hom_ext fun _ ↦
-      LinearMap.ext (mixedSimplexDegen_mixedSimplexDegen k h) }
+      LinearMap.ext (mixedSimplexDegen_mixedSimplexDegen h) }
 
 /-- The **simplicial cubical abelian group of mixed cycles** of a scheme `X` locally of finite type
 over a field, in dimension grading `j`: its `m`-simplices are the cubical abelian group
@@ -203,7 +203,7 @@ mixed cycles in the direction of the simplex. -/
 @[simp]
 lemma mixedCycleModule_σ_f_apply [IsLocallyNoetherian X] (i : Fin (m + 1))
     (α : mixedCycles X j n m) :
-    ((mixedCycleModule k X j).σ i).f n α = mixedSimplexDegen k j n i α :=
+    ((mixedCycleModule k X j).σ i).f n α = mixedSimplexDegen j n i α :=
   -- The degeneracy `σ i` of `mixedCycleFaceDegeneracyData` is given by `mixedSimplexDegen`, by
   -- definition.
   congr(($((mixedCycleFaceDegeneracyData k X j).toSimplicialObject_σ i)).f n α)
@@ -439,8 +439,6 @@ theorem cubicalAxisι_f_zero_eq_simplicialAxisι_f_zero (z : cyclesOfDimension X
   ext y
   -- Both coefficients at `y` are those of the given cycle on `X` at the image of `y`: the maps are
   -- isomorphisms, so that the multiplicities are one.
-  have : IsOpenImmersion (AffineSpace.map (ULift.{u} (Fin 0)) (𝔸(ULift.{u} (Fin 0); X) ↘ X)) :=
-    MorphismProperty.of_isPullback (isPullback_map _).flip inferInstance
   rw [AlgebraicCycle.pullback_apply, AlgebraicCycle.pullback_apply,
     AlgebraicCycle.pullbackMultiplicity_eq_one_of_isOpenImmersion,
     AlgebraicCycle.pullbackMultiplicity_eq_one_of_isOpenImmersion]

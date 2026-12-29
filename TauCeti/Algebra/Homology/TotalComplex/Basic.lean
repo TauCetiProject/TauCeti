@@ -60,7 +60,9 @@ compares the homology sequences of these short exact sequences.
   are natural (`HomologicalComplex₂.rowZeroι_naturality`,
   `HomologicalComplex₂.dropRowZero_naturality`) along the morphisms
   `HomologicalComplex₂.rowsSuccMap` of the bicomplexes of rows `≥ 1`.
-* `HomologicalComplex₂.columnZeroι`: the inclusion of the column `0` into the total complex.
+* `HomologicalComplex₂.columnZeroι`: the inclusion of the column `0` into the total complex;
+  followed by the augmentation induced by `ε` it is `ε`
+  (`HomologicalComplex₂.columnZeroι_totalAugmentation`).
 * `HomologicalComplex₂.ιTotal_total_d_succ_succ`: the differential of the total complex on a
   summand of positive bidegree.
 * `HomologicalComplex₂.total_map_flip_totalFlipIso_hom`,
@@ -434,6 +436,13 @@ lemma columnZeroι_f (n : ℕ) :
 lemma columnZeroι_naturality
     {L : HomologicalComplex₂ C (ComplexShape.down ℕ) (ComplexShape.down ℕ)} (φ : K ⟶ L) :
     φ.f 0 ≫ columnZeroι L = columnZeroι K ≫ total.map φ (ComplexShape.down ℕ) := by
+  ext n
+  simp
+
+/-- On column `0`, the augmentation of the total complex induced by `ε` is `ε`. -/
+@[reassoc (attr := simp)]
+lemma columnZeroι_totalAugmentation {E : ChainComplex C ℕ} (ε : K.X 0 ⟶ E) (hε : K.d 1 0 ≫ ε = 0) :
+    columnZeroι K ≫ K.totalAugmentation ε hε = ε := by
   ext n
   simp
 

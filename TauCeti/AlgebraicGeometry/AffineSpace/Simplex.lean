@@ -43,6 +43,8 @@ face of the simplex is a section of such a projection, and is the closed subsche
   vertices, a closed immersion if the map is injective;
 * `AlgebraicGeometry.AffineSpace.algebraicSimplex`: the cosimplicial scheme of simplices;
 * `AlgebraicGeometry.AffineSpace.ker_simplexMap_succAbove`: the ideal sheaf of a face;
+* `AlgebraicGeometry.AffineSpace.mixedSimplexCoord`: the barycentric coordinates on an affine space
+  over a simplex;
 * `AlgebraicGeometry.AffineSpace.ker_map_simplexMap_succAbove`: the ideal sheaf of the affine space
   over a face, in the affine space over the simplex;
 * `AlgebraicGeometry.AffineSpace.isPullback_simplexMap_succAbove`: a face whose vertex has only one
@@ -402,12 +404,28 @@ lemma mem_range_simplexMap_succAbove_iff {i : Fin (n + 2)}
   (simplexMap S i.succAbove).mem_range_iff_of_ker_eq_ofIdealTop_span_singleton
     (ker_simplexMap_succAbove i)
 
+/-- The pullback of the barycentric coordinate `t_i` to the affine space over the algebraic
+`n`-simplex with coordinates indexed by `σ`. For `σ` with `m` elements this is a function on the
+product of the `m`-cube and the `n`-simplex, compatible with the faces and the projections of the
+cube by `cubeFace_appTop_over_appTop` and `cubeForget_appTop_over_appTop`. -/
+abbrev mixedSimplexCoord (σ : Type u) (S : Scheme.{u}) (n : ℕ) (i : Fin (n + 1)) :
+    Γ(𝔸(σ; 𝔸(ULift.{u} (Fin n); S)), ⊤) :=
+  (𝔸(σ; 𝔸(ULift.{u} (Fin n); S)) ↘ 𝔸(ULift.{u} (Fin n); S)).appTop (simplexCoord S n i)
+
+/-- For affine spaces over simplices, the coordinate `t_i` pulls back to `t_j` if the vertex `i` has
+the single preimage `j` under the map of vertices. -/
+lemma map_simplexMap_appTop_mixedSimplexCoord (σ : Type u) {φ : Fin (m + 1) → Fin (n + 1)}
+    {i : Fin (n + 1)} {j : Fin (m + 1)} (h : ∀ l, φ l = i ↔ l = j) :
+    (map σ (simplexMap S φ)).appTop (mixedSimplexCoord σ S n i) = mixedSimplexCoord σ S m j := by
+  rw [mixedSimplexCoord, mixedSimplexCoord, ← simplexMap_appTop_simplexCoord_of_iff (S := S) h,
+    ← CommRingCat.comp_apply, ← CommRingCat.comp_apply, ← Scheme.Hom.comp_appTop,
+    ← Scheme.Hom.comp_appTop, map_over]
+
 /-- For affine spaces over the simplex, the face opposite to the vertex `i` is cut out by the
 pullback of the barycentric coordinate `t_i`. -/
 lemma ker_map_simplexMap_succAbove (ι : Type u) (i : Fin (n + 2)) :
-    (map ι (simplexMap S i.succAbove)).ker = Scheme.IdealSheafData.ofIdealTop (Ideal.span
-      {(𝔸(ι; 𝔸(ULift.{u} (Fin (n + 1)); S)) ↘ 𝔸(ULift.{u} (Fin (n + 1)); S)).appTop
-        (simplexCoord S (n + 1) i)}) := by
+    (map ι (simplexMap S i.succAbove)).ker =
+      Scheme.IdealSheafData.ofIdealTop (Ideal.span {mixedSimplexCoord ι S (n + 1) i}) := by
   rw [Scheme.IdealSheafData.ker_eq_comap_of_isPullback _ (isPullback_map _),
     ker_simplexMap_succAbove, Scheme.IdealSheafData.comap_ofIdealTop, Ideal.map_span,
     Set.image_singleton]

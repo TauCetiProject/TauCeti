@@ -41,7 +41,9 @@ deleted by a projection is the inverse image of the corresponding face of the sm
 Noetherian base,
 passing from a point to the generic point of its fibre under a coordinate projection raises the
 dimension of its closure by one
-(`AlgebraicGeometry.AffineSpace.height_eq_height_cubeForget_add_one`).
+(`AlgebraicGeometry.AffineSpace.height_eq_height_cubeForget_add_one`). The same holds for the map
+which a coordinate projection induces on affine spaces over the two cubes
+(`AlgebraicGeometry.AffineSpace.height_eq_height_map_cubeForget_add_one`).
 
 A connection on cubical cycles comes from the maps `AlgebraicGeometry.AffineSpace.cubeConn`, which
 replace two adjacent coordinates `x` and `y` by `x + y - x y`. We prove their identities with the
@@ -318,6 +320,14 @@ lemma cubeFace_appTop_over_appTop (i : Fin (n + 1)) (a b : Γ(S, ⊤)) :
       (𝔸(ULift.{u} (Fin n); S) ↘ S).appTop b := by
   rw [← CommRingCat.comp_apply, ← Scheme.Hom.comp_appTop, comp_over]
 
+/-- A coordinate projection pulls the function on the smaller cube induced by a function `b` on the
+base back to the function on the cube induced by `b`. -/
+@[simp]
+lemma cubeForget_appTop_over_appTop (i : Fin (n + 1)) (b : Γ(S, ⊤)) :
+    (cubeForget S i).appTop ((𝔸(ULift.{u} (Fin n); S) ↘ S).appTop b) =
+      (𝔸(ULift.{u} (Fin (n + 1)); S) ↘ S).appTop b := by
+  rw [← CommRingCat.comp_apply, ← Scheme.Hom.comp_appTop, comp_over]
+
 /-- The equation of a face vanishes on that face. -/
 @[simp]
 lemma cubeFace_appTop_cubeFaceEquation_self (i : Fin (n + 1)) (a : Γ(S, ⊤)) :
@@ -340,7 +350,7 @@ corresponding face of the larger cube. -/
 lemma cubeForget_appTop_cubeFaceEquation (l : Fin (n + 2)) (i : Fin (n + 1)) (a : Γ(S, ⊤)) :
     (cubeForget S l).appTop (cubeFaceEquation S i a) = cubeFaceEquation S (l.succAbove i) a := by
   rw [cubeFaceEquation_def, cubeFaceEquation_def, map_sub, cubeForget_appTop_coord,
-    ← CommRingCat.comp_apply, ← Scheme.Hom.comp_appTop, comp_over]
+    cubeForget_appTop_over_appTop]
 
 /-- The equation of a face pulls back under change of base to the equation of the face with the
 inserted section pulled back. -/
@@ -378,8 +388,8 @@ lemma comp_cubeForget_comp_of_appTop_eq_zero {i : Fin (n + 1)}
 private lemma cubeFaceEquation_eq_sub (i : Fin (n + 1)) (a : Γ(S, ⊤)) :
     cubeFaceEquation S i a = coord S (ULift.up i) -
       (cubeForget S i).appTop ((cubeFace S i a).appTop (coord S (ULift.up i))) := by
-  rw [cubeFaceEquation_def, cubeFace_appTop_coord_self, ← CommRingCat.comp_apply,
-    ← Scheme.Hom.comp_appTop, comp_over]
+  rw [cubeFaceEquation_def, cubeFace_appTop_coord_self,
+    cubeForget_appTop_over_appTop]
 
 /-- A morphism to the cube along which the equation of a face vanishes factors through that face,
 by forgetting the coordinate of the face. -/
@@ -495,6 +505,49 @@ theorem height_eq_height_cubeForget_add_one [IsLocallyNoetherian S] (i : Fin (n 
   rw [← (cubeFace S i 0).height_apply_eq_height]
   exact Order.height_add_one_le (lt_of_le_not_ge (Scheme.le_iff_specializes.mpr hsp)
     fun h ↦ hne (hsp.antisymm (Scheme.le_iff_specializes.mp h)).eq.symm)
+
+/-- Exchanging the two affine factors identifies the map induced by a coordinate projection on
+affine spaces over the cubes with the coordinate projection of the cubes over an affine space. -/
+private lemma exists_isPullback_map_cubeForget_cubeForget (σ : Type u) (i : Fin (n + 1)) :
+    ∃ (e' : 𝔸(σ; 𝔸(ULift.{u} (Fin (n + 1)); S)) ⟶ 𝔸(ULift.{u} (Fin (n + 1)); 𝔸(σ; S)))
+      (e : 𝔸(σ; 𝔸(ULift.{u} (Fin n); S)) ⟶ 𝔸(ULift.{u} (Fin n); 𝔸(σ; S))),
+      IsIso e' ∧ IsIso e ∧
+        IsPullback e' (map σ (cubeForget S i)) (cubeForget 𝔸(σ; S) i) e := by
+  -- Both iterated affine spaces are the product of the two affine spaces over `S`.
+  have H (m : ℕ) := isPullback_map (n := ULift.{u} (Fin m)) (𝔸(σ; S) ↘ S)
+  have H' (m : ℕ) := (isPullback_map (n := σ) (𝔸(ULift.{u} (Fin m); S) ↘ S)).flip
+  let e (m : ℕ) := (H' m).isoIsPullback _ _ (H m)
+  refine ⟨(e (n + 1)).hom, (e n).hom, inferInstance, inferInstance, .of_horiz_isIso ⟨?_⟩⟩
+  apply (H n).hom_ext
+  · simp only [Category.assoc, ← map_cubeForget, e, IsPullback.isoIsPullback_hom_fst,
+      IsPullback.isoIsPullback_hom_fst_assoc, map_over]
+  · simp only [Category.assoc, comp_over, e, IsPullback.isoIsPullback_hom_snd, ← map_comp]
+
+/-- The points of a section of the map induced by a coordinate projection on affine spaces over the
+cubes are not generic in their fibre. -/
+lemma not_isFiberGenericPoint_of_comp_map_cubeForget_eq_id {σ : Type u} {i : Fin (n + 1)}
+    {s : 𝔸(σ; 𝔸(ULift.{u} (Fin n); S)) ⟶ 𝔸(σ; 𝔸(ULift.{u} (Fin (n + 1)); S))}
+    (hs : s ≫ map σ (cubeForget S i) = 𝟙 _) (x : 𝔸(σ; 𝔸(ULift.{u} (Fin n); S))) :
+    ¬ (map σ (cubeForget S i)).IsFiberGenericPoint (s x) := by
+  obtain ⟨e', e, _, _, H⟩ := exists_isPullback_map_cubeForget_cubeForget (S := S) σ i
+  have h := not_isFiberGenericPoint_of_comp_cubeForget_eq_id (s := inv e ≫ s ≫ e')
+    (by rw [Category.assoc, Category.assoc, H.w, reassoc_of% hs, IsIso.inv_hom_id]) (e x)
+  rwa [← Scheme.Hom.comp_apply, IsIso.hom_inv_id_assoc, Scheme.Hom.comp_apply,
+    ← Scheme.Hom.isFiberGenericPoint_iff_of_isPullback H] at h
+
+/-- **Dimension of a degenerate point, over an affine space.** Over a locally Noetherian base, the
+generic point `y` of a fibre of the map `π` induced by a coordinate projection on affine spaces over
+the cubes satisfies `dim {y}⁻ = dim {π y}⁻ + 1`. -/
+theorem height_eq_height_map_cubeForget_add_one [IsLocallyNoetherian S] {σ : Type u} [Finite σ]
+    (i : Fin (n + 1)) {y : 𝔸(σ; 𝔸(ULift.{u} (Fin (n + 1)); S))}
+    (hy : (map σ (cubeForget S i)).IsFiberGenericPoint y) :
+    Order.height y = Order.height (map σ (cubeForget S i) y) + 1 := by
+  have : IsLocallyNoetherian 𝔸(σ; S) := LocallyOfFiniteType.isLocallyNoetherian (𝔸(σ; S) ↘ S)
+  obtain ⟨e', e, _, _, H⟩ := exists_isPullback_map_cubeForget_cubeForget (S := S) σ i
+  rw [← e'.height_apply_eq_height, ← e.height_apply_eq_height, ← Scheme.Hom.comp_apply, ← H.w,
+    Scheme.Hom.comp_apply]
+  exact height_eq_height_cubeForget_add_one i
+    ((Scheme.Hom.isFiberGenericPoint_iff_of_isPullback H y).mp hy)
 
 /-- The intersection of two faces in different coordinates is the double face, as a scheme
 pullback. No disjointness or reducedness assumption on the base is needed. -/

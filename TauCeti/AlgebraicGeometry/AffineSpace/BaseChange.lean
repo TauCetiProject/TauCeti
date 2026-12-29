@@ -45,6 +45,10 @@ instance (g : T ⟶ S) [UniversallyClosed g] : UniversallyClosed (map n g) :=
 instance (g : T ⟶ S) [IsClosedImmersion g] : IsClosedImmersion (map n g) :=
   MorphismProperty.of_isPullback (isPullback_map g).flip inferInstance
 
+/-- An open immersion of bases induces an open immersion of affine spaces. -/
+instance (g : T ⟶ S) [IsOpenImmersion g] : IsOpenImmersion (map n g) :=
+  MorphismProperty.of_isPullback (isPullback_map g).flip inferInstance
+
 /-- A cartesian square of bases induces a cartesian square of affine spaces. -/
 theorem isPullback_map_of_isPullback {X' X Y' Y : Scheme.{u}} {g' : X' ⟶ X} {f' : X' ⟶ Y'}
     {f : X ⟶ Y} {g : Y' ⟶ Y} (H : IsPullback g' f' f g) :

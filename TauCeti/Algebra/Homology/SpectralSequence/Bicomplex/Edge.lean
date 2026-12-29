@@ -425,11 +425,8 @@ columnFiltrationSpectralSequenceFirstPageXIso_inv_columnFiltrationEdge_homologyM
         (Prod.ext (by simp) (by simp)) ≫
       HomologicalComplex.homologyMap (K.totalAugmentation ε hε) k =
     HomologicalComplex.homologyMap ε k := by
-  have h : K.columnZeroι ≫ K.totalAugmentation ε hε = ε := by
-    ext n
-    simp
   rw [K.columnFiltrationSpectralSequenceFirstPageXIso_inv_columnFiltrationEdge_assoc,
-    ← HomologicalComplex.homologyMap_comp, h]
+    ← HomologicalComplex.homologyMap_comp, columnZeroι_totalAugmentation]
 
 /-- **Collapse onto the column `0`.** If the page `r ≥ 2` of the spectral sequence of the column
 filtration vanishes in the columns `≥ 1`, the edge map from the page `r` is an isomorphism. -/
