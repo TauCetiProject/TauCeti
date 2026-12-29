@@ -111,10 +111,8 @@ centre on `R` of a discrete valuation ring `V` of `L`, that is, `R ⊆ V` and `m
 @[stacks 00PH "for a local ring, its maximal ideal, and a finitely generated field extension"]
 theorem exists_isCenteredAt_isDiscreteValuationRing {P : Ideal R} [P.IsPrime] (hP : P ≠ ⊥) :
     ∃ V : ValuationSubring L, V.IsCenteredAt P ∧ IsDiscreteValuationRing V := by
-  obtain ⟨W, hW⟩ : ∃ W : ValuationSubring L, W.IsCenteredAt P :=
-    have ⟨W, hmem, hnon⟩ := (algebraMap R L).exists_valuationSubring_mem_and_mem_nonunits_iff P
-      ((FaithfulSMul.ker_algebraMap_eq_bot R L).trans_le bot_le)
-    ⟨W, hmem, hnon⟩
+  obtain ⟨W, hW⟩ := P.exists_valuationSubring_isCenteredAt
+    ((FaithfulSMul.ker_algebraMap_eq_bot R L).trans_le bot_le)
   obtain ⟨s, hs⟩ := IsNoetherian.noetherian P
   obtain ⟨x, hxP, hx⟩ := exists_mem_forall_dvd_map_of_fg
     ((algebraMap R L).codRestrict W hW.algebraMap_mem) (IsNoetherian.noetherian P)
@@ -170,8 +168,8 @@ with centre `P`, by `TauCeti.exists_isCenteredAt_isDiscreteValuationRing`. -/
 theorem exists_isCenteredAt_isNoetherianRing (P : Ideal R) [P.IsPrime] :
     ∃ V : ValuationSubring L, V.IsCenteredAt P ∧ IsNoetherianRing V := by
   rcases eq_or_ne P ⊥ with rfl | hP
-  · exact ⟨⊤, ⟨fun _ ↦ ValuationSubring.mem_top _,
-      fun r ↦ by simp [ValuationSubring.mem_nonunits_iff_or]⟩, inferInstance⟩
+  · exact ⟨⊤, ValuationSubring.isCenteredAt_top_iff.mpr
+      (FaithfulSMul.ker_algebraMap_eq_bot R L).symm, inferInstance⟩
   · obtain ⟨V, hV, _⟩ := exists_isCenteredAt_isDiscreteValuationRing L hP
     exact ⟨V, hV, inferInstance⟩
 

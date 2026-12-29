@@ -14,7 +14,6 @@ import TauCeti.RingTheory.Ideal.IntegralClosure.MinimalPrimes
 import TauCeti.RingTheory.Ideal.Quotient.Operations
 import TauCeti.RingTheory.Valuation.Ideal.Map
 import TauCeti.RingTheory.Valuation.SpanPow
-import TauCeti.RingTheory.Valuation.ValuationSubring
 
 /-!
 # The valuative criterion for integral closure of ideals
@@ -235,10 +234,10 @@ theorem mem_integralClosure_iff_forall_valuationSubring [FaithfulSMul R K] :
     (V.valuation.comap (algebraMap R K)).exists_le_of_mem_integralClosure hx, fun h ↦ ?_⟩
   by_contra hx
   obtain ⟨S, Q, -, hQ, -, hV⟩ := exists_subalgebra_isMaximal_forall_valuation_lt (K := K) hx
-  obtain ⟨V, hmem, hnon⟩ := (algebraMap S K).exists_valuationSubring_mem_and_mem_nonunits_iff Q
+  obtain ⟨V, hVQ⟩ := Q.exists_valuationSubring_isCenteredAt
     ((FaithfulSMul.ker_algebraMap_eq_bot S K).trans_le bot_le)
-  obtain ⟨a, ha, hxa⟩ := h V fun r ↦ hmem (algebraMap R S r)
-  exact (hV V ⟨hmem, hnon⟩ a ha).not_ge hxa
+  obtain ⟨a, ha, hxa⟩ := h V fun r ↦ hVQ.algebraMap_mem (algebraMap R S r)
+  exact (hV V hVQ a ha).not_ge hxa
 
 variable (K) in
 /-- **Valuative criterion for a subring of a field**, in terms of ideals: if `R` is a subring of a
