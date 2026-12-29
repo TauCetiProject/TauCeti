@@ -52,8 +52,10 @@ Only differentiability at `x` is used; it already makes `x` isolated in its fibr
 
 The fibre of a proper map over a regular value `y` is compact and, by this isolation, discrete,
 hence finite (`TauCeti.IsRegularValue.finite_preimage_of_isProperMap`). Summing over it, the
-homological degree of a proper map onto a preconnected manifold is the signed count of preimages
+homological local degree of a proper map at `y` is the signed count of preimages
 `TauCeti.degreeAtRegularValue o o' f y`
+(`TauCeti.Manifold.Orientation.localDegree_toHomologicalOrientation`). If `N` is preconnected, this
+is the homological degree of the map
 (`TauCeti.Manifold.Orientation.degree_toHomologicalOrientation`). For a map between compact
 manifolds, with `N` preconnected, this reads
 `f_*[M] = (degreeAtRegularValue o o' f y) • [N]` in `Hₙ₊₁(N; ℤ)`
@@ -91,6 +93,8 @@ disc.
 
 * `TauCeti.Manifold.Orientation.localIndex_toHomologicalOrientation`: at a point of invertible
   derivative the local index is the orientation sign.
+* `TauCeti.Manifold.Orientation.localDegree_toHomologicalOrientation`: the local degree of a proper
+  map at a regular value is the signed count of preimages.
 * `TauCeti.Manifold.Orientation.`
   `localHomologyMap_toHomologicalOrientation_of_isOrientationPreservingAt`: a map preserving the
   orientations at the only point of its fibre carries local orientation to local orientation.
@@ -332,6 +336,22 @@ theorem localHomologyMap_toHomologicalOrientation_of_isOrientationPreservingAt (
     HomologicalOrientation.localIndex_eq_iff_of_preimage_subset _ _ hF f hxy h] at hi
   rw [hi, one_smul]
 
+/-- **The local degree is the signed count of preimages.** For a proper map `f : M → N` and a
+regular value `y` of `f`, the local degree of `f` at `y` with respect to the homological
+orientations of `o` and `o'` is `degreeAtRegularValue o o' f y`. The target need not be
+connected. -/
+theorem localDegree_toHomologicalOrientation {f : C(M, N)} (hf : IsProperMap f) {y : N}
+    (hy : IsRegularValue I J f y) :
+    (o.toHomologicalOrientation hE).localDegree (o'.toHomologicalOrientation hF) hE f y =
+      degreeAtRegularValue o o' f y := by
+  have hdim : finrank ℝ E = finrank ℝ F := hE.trans hF.symm
+  have hfin := hy.finite_preimage_of_isProperMap hdim hf
+  rw [HomologicalOrientation.localDegree_eq_sum_localIndex _ _ hE hF f hfin,
+    degreeAtRegularValue_eq_sum_of_finite hfin]
+  exact Finset.sum_congr rfl fun x hx ↦ localIndex_toHomologicalOrientation hE hF o o' f
+    ((isRegularPoint_iff_isInvertible_mfderiv hdim).1
+      (hy.isRegularPoint (hfin.mem_toFinset.1 hx)))
+
 /-- **The homological degree is the signed count of preimages.** For a proper map `f : M → N`
 onto a preconnected manifold and a regular value `y` of `f`, the degree of `f` with respect to the
 homological orientations of `o` and `o'` is `degreeAtRegularValue o o' f y`. -/
@@ -339,13 +359,8 @@ theorem degree_toHomologicalOrientation [PreconnectedSpace N] {f : C(M, N)} (hf 
     {y : N} (hy : IsRegularValue I J f y) :
     (o.toHomologicalOrientation hE).degree (o'.toHomologicalOrientation hF) hE f =
       degreeAtRegularValue o o' f y := by
-  have hdim : finrank ℝ E = finrank ℝ F := hE.trans hF.symm
-  have hfin := hy.finite_preimage_of_isProperMap hdim hf
-  rw [HomologicalOrientation.degree_eq_sum_localIndex _ _ hE hF hf hfin,
-    degreeAtRegularValue_eq_sum_of_finite hfin]
-  exact Finset.sum_congr rfl fun x hx ↦ localIndex_toHomologicalOrientation hE hF o o' f
-    ((isRegularPoint_iff_isInvertible_mfderiv hdim).1
-      (hy.isRegularPoint (hfin.mem_toFinset.1 hx)))
+  rw [← HomologicalOrientation.localDegree_eq_degree _ _ hE hF hf y,
+    localDegree_toHomologicalOrientation hE hF o o' hf hy]
 
 /-- The homological degree of a `C¹` self-diffeomorphism of a positive-dimensional preconnected
 boundaryless manifold equals its orientation sign at any point. -/

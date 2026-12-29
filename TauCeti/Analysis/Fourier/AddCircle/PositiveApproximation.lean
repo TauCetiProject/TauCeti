@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Polynomial.Eval.Defs
 public import Mathlib.Analysis.Fourier.AddCircle
+import TauCeti.Analysis.Fourier.AddCircle.VectorValued
 import TauCeti.MeasureTheory.Integral.Circle.Haar
 
 /-!
@@ -17,8 +18,8 @@ complex coefficients `a`; its real part is a real trigonometric polynomial. This
 four approximation statements for such real parts.
 
 * `ContinuousMap.exists_abs_re_sum_fourier_sub_lt`: every real continuous function is a uniform
-  limit of real parts of trigonometric polynomials. This is the real form of the Stone–Weierstrass
-  density `AddCircle.span_fourier_closure_eq_top`.
+  limit of real parts of trigonometric polynomials. This is the real form of
+  `ContinuousMap.exists_finsupp_forall_norm_sub_sum_fourier_smul_lt`.
 * `ContinuousMap.exists_abs_re_polynomial_eval_sub_lt`: the same with real parts of polynomials
   `Q z` in the circle variable `z = toCircle x`. Such a real part is the boundary value of a
   harmonic function on the disc, and of the logarithm of the modulus of `exp Q`.
@@ -52,19 +53,13 @@ trigonometric polynomials. -/
 theorem exists_abs_re_sum_fourier_sub_lt (g : C(AddCircle T, ℝ)) {ε : ℝ} (hε : 0 < ε) :
     ∃ (s : Finset ℤ) (a : ℤ → ℂ),
       ∀ x, |(∑ n ∈ s, a n * AddCircle.fourier n x).re - g x| < ε := by
-  let gℂ : C(AddCircle T, ℂ) := ⟨fun x ↦ (g x : ℂ), by fun_prop⟩
-  have hg : gℂ ∈ closure (Submodule.span ℂ (Set.range (AddCircle.fourier (T := T))) :
-      Set C(AddCircle T, ℂ)) := by
-    rw [← Submodule.topologicalClosure_coe, AddCircle.span_fourier_closure_eq_top]
-    exact Submodule.mem_top
-  obtain ⟨v, hv, hdist⟩ := Metric.mem_closure_iff.mp hg ε hε
-  obtain ⟨c, rfl⟩ := Finsupp.mem_span_range_iff_exists_finsupp.mp hv
-  refine ⟨c.support, c, fun x ↦ ?_⟩
-  have hx := (ContinuousMap.dist_apply_le_dist x).trans_lt hdist
-  rw [dist_comm, Complex.dist_eq] at hx
-  refine lt_of_le_of_lt ?_ hx
-  simpa [gℂ, Finsupp.sum, FunLike.coe_sum] using
-    Complex.abs_re_le_norm ((c.sum fun i a ↦ a • AddCircle.fourier i) x - (g x : ℂ))
+  obtain ⟨p, hp⟩ := exists_finsupp_forall_norm_sub_sum_fourier_smul_lt
+    (⟨fun x ↦ (g x : ℂ), by fun_prop⟩ : C(AddCircle T, ℂ)) hε
+  refine ⟨p.support, p, fun x ↦ ?_⟩
+  have h := (Complex.abs_re_le_norm _).trans_lt (hp x)
+  rw [abs_sub_comm]
+  simpa only [Finsupp.sum, ContinuousMap.coe_mk, Complex.sub_re, Complex.ofReal_re, smul_eq_mul,
+    mul_comm] using h
 
 /-- Every real continuous function on `AddCircle T` is uniformly approximated by real parts of
 polynomials in the variable `z = toCircle x` of the unit circle. -/
