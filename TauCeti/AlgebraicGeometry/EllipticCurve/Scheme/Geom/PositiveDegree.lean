@@ -130,16 +130,6 @@ variable {S : Scheme.{u}} (E : EllipticCurveGeom S) {M : InvertibleSheaf E.carri
 
 /-! ### A locally Noetherian base -/
 
-/-- The fibres of an elliptic curve have genus one. -/
-private theorem finrank_cohomology_one_fiber (s : S) :
-    letI := E.structureMap.fiberOverSpecResidueField s
-    finrank (S.residueField s)
-      (Cohomology (InvertibleSheaf.trivial (E.structureMap.fiber s)).obj 1) = 1 := by
-  let := E.structureMap.fiberOverSpecResidueField s
-  exact E.finrank_cohomology_one_trivial_eq_one_of_isPullback_finite_etale_cover (𝟙 _)
-    E.structureMap (Category.id_comp _) _ _
-    (IsPullback.of_hasPullback E.structureMap (S.fromSpecResidueField s))
-
 /-- Over a locally Noetherian base, the three conclusions hold for a line bundle of positive degree
 on every fibre: it has degree greater than `2g - 2` on curves of genus one. -/
 private theorem positiveDegreeCohomology_of_isLocallyNoetherian [IsLocallyNoetherian S]
@@ -153,7 +143,7 @@ private theorem positiveDegreeCohomology_of_isLocallyNoetherian [IsLocallyNoethe
       2 * (finrank (S.residueField s)
         (Cohomology (InvertibleSheaf.trivial (π.fiber s)).obj 1) : ℤ) - 2 <
       ((InvertibleSheaf.pullback (π.fiberι s)).obj M).eulerDegree (S.residueField s) := by
-    rw [E.finrank_cohomology_one_fiber s, Nat.cast_one, mul_one, sub_self]
+    rw [E.finrank_cohomology_one_trivial_fiber s, Nat.cast_one, mul_one, sub_self]
     exact hA _ (hM s)
   refine ⟨M.isZero_higherDirectImage_of_forall_two_mul_genus_sub_two_lt_eulerDegree h,
     M.higherDirectImageCommutesWithBaseChange_of_forall_two_mul_genus_sub_two_lt_eulerDegree h,
@@ -163,7 +153,7 @@ private theorem positiveDegreeCohomology_of_isLocallyNoetherian [IsLocallyNoethe
       ((InvertibleSheaf.pullback (π.fiberι s)).obj M).eulerDegree (S.residueField s) + 1 -
         finrank (S.residueField s) (Cohomology (InvertibleSheaf.trivial (π.fiber s)).obj 1) =
           (d : ℤ) := by
-    rw [E.finrank_cohomology_one_fiber s, hd (hM s)]
+    rw [E.finrank_cohomology_one_trivial_fiber s, hd (hM s)]
     omega
   have hV := (M.highDegreePushforwardFixedRank (f := π) h d hr).isVectorBundleOfRank_obj_obj
   rw [InvertibleSheaf.highDegreePushforwardFixedRank_obj_obj] at hV
