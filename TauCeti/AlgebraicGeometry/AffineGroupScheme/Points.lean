@@ -91,6 +91,14 @@ theorem toGroupSection_eq_ofConv_toSection (g : WithConv (H →ₐ[R] R)) :
           (Grp.X ((hopfSpec (CommRingCat.of R)).obj (op (CommHopfAlgCat.of R H))))
           g.ofConv.toSection)
 
+/-- Evaluating the group section at the affine base recovers the spectrum map of the point. -/
+@[reassoc (attr := simp)]
+theorem toUnit_comp_toGroupSection (g : WithConv (H →ₐ[R] R)) :
+    CartesianMonoidalCategory.toUnit ((algSpec (CommRingCat.of R)).obj (op (CommAlgCat.of R R))) ≫
+      g.toGroupSection = (algSpec (CommRingCat.of R)).map (CommAlgCat.ofHom g.ofConv).op := by
+  rw [toGroupSection_eq_ofConv_toSection]
+  exact g.ofConv.toUnit_comp_toSection
+
 /-- The group-section map respects convolution. -/
 @[simp]
 theorem toGroupSection_mul (g h : WithConv (H →ₐ[R] R)) :

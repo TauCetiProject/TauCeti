@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.InvariantWord.Character
 public import TauCeti.Algebra.AlgebraicGroup.InvariantWord.ClosedOrbit
 public import TauCeti.AlgebraicGeometry.Quotient.Character
-import TauCeti.GroupTheory.FreeGroup.Basic
 import TauCeti.RingTheory.PiTensorProduct.FiniteType
 
 /-!
@@ -66,29 +65,6 @@ noncomputable section
 
 variable {k H : Type u} [CommRing k] [CommRing H] [_root_.HopfAlgebra k H]
 
-section Gauge
-
-variable {Q : Type v} [Monoid Q] (φ : ∀ R : CommAlgCat.{u} k, Q →* MulAut (𝐏[k, H].obj R))
-  (hφ : ∀ ⦃R T : CommAlgCat.{u} k⦄ (f : R ⟶ T) (q : Q) (x : 𝐏[k, H].obj R),
-    𝐏[k, H].map f (φ R q x) = φ T q (𝐏[k, H].map f x))
-
-/-- The orbit of a tuple is closed precisely when its free cocycle has closed gauge orbit. -/
-theorem hasClosedOrbit_tupleEval_iff {ι : Type} [Fintype ι] [DecidableEq ι]
-    (θ : FreeGroup ι →* Q) (x : ι → 𝐏[k, H].obj (.of k k)) :
-    letI := (tupleAction φ hφ θ).toComoduleAlgebra
-    HasClosedOrbit H (tupleEval x) ↔
-      crossedCocycleFunctor.HasClosedGaugeOrbit 𝐏[k, H] φ hφ (𝟙 _)
-        (CrossedCocycle.ofFreeGroup (α := (φ (.of k k)).comp θ) x) := by
-  let := (tupleAction φ hφ θ).toComoduleAlgebra
-  rw [hasClosedOrbit_iff]
-  symm
-  apply crossedCocycleFunctor.hasClosedGaugeOrbit_iff 𝐏[k, H] φ hφ (𝟙 _)
-    (cocycleCorepresentableBy φ hφ θ)
-  rw [cocycleCorepresentableBy_homEquiv_symm_ofFreeGroup]
-  exact (tupleEval x).toUnit_comp_toSection
-
-end Gauge
-
 variable {Q : Type v} [Group Q] (φ : ∀ R : CommAlgCat.{u} k, Q →* MulAut (𝐏[k, H].obj R))
   (hφ : ∀ ⦃R T : CommAlgCat.{u} k⦄ (f : R ⟶ T) (q : Q) (x : 𝐏[k, H].obj R),
     𝐏[k, H].map f (φ R q x) = φ T q (𝐏[k, H].map f x))
@@ -119,13 +95,15 @@ private theorem isClosedRepresentative_iff_comp_val_eq {n : ℕ} {δ : Fin n →
     {x : Fin n → 𝐏[k, H].obj (.of k k)} :
     letI := (tupleAction φ hφ (η.comp (FreeGroup.lift δ))).toComoduleAlgebra
     IsClosedRepresentative φ hφ χ δ x ↔ HasClosedOrbit H (tupleEval x) ∧
-      (tupleEval x).comp (coinvariants k H (⨂[k] _ : Fin n, H)).val = tupleCharacter φ hφ χ δ :=
-  and_congr_right' (tupleEval_comp_val_eq_iff φ hφ χ δ x).symm
+      (tupleEval x).comp (coinvariants k H (⨂[k] _ : Fin n, H)).val =
+        tupleCharacter (S := .of k k) φ hφ χ δ :=
+  and_congr_right' (tupleEval_comp_val_eq_iff (S := .of k k) φ hφ χ δ x).symm
 
 /-- A conjugate of a tuple by a rational point is a closed representative exactly when the tuple
 is. -/
 @[simp]
-theorem isClosedRepresentative_conj_iff {n : ℕ} {δ : Fin n → Γ} {x : Fin n → 𝐏[k, H].obj (.of k k)}
+theorem _root_.WithConv.isClosedRepresentative_conj_iff {n : ℕ} {δ : Fin n → Γ}
+    {x : Fin n → 𝐏[k, H].obj (.of k k)}
     (g : 𝐏[k, H].obj (.of k k)) :
     IsClosedRepresentative φ hφ χ δ (fun i ↦ g * x i * (φ (.of k k) (η (δ i)) g)⁻¹) ↔
       IsClosedRepresentative φ hφ χ δ x := by
@@ -158,7 +136,8 @@ theorem _root_.AlgHom.exists_isClosedRepresentative
     (hH : Bialgebra.IsGeometricallyReductive k H) {n : ℕ}
     (δ : Fin n → Γ) : ∃ x, IsClosedRepresentative φ hφ χ δ x := by
   let := (tupleAction φ hφ (η.comp (FreeGroup.lift δ))).toComoduleAlgebra
-  obtain ⟨q, hq, hqχ⟩ := exists_hasClosedOrbit_comp_val_eq hH (tupleCharacter φ hφ χ δ)
+  obtain ⟨q, hq, hqχ⟩ :=
+    exists_hasClosedOrbit_comp_val_eq hH (tupleCharacter (S := .of k k) φ hφ χ δ)
   obtain ⟨x, rfl⟩ := tupleEval_surjective q
   exact ⟨x, isClosedRepresentative_iff_comp_val_eq.2 ⟨hq, hqχ⟩⟩
 
@@ -199,7 +178,8 @@ theorem _root_.AlgHom.exists_forall_existsUnique_isClosedRepresentative_append
     (tupleAction φ hφ (η.comp (FreeGroup.lift c.2))).toComoduleAlgebra
   have : Nonempty (Σ n, Fin n → Γ) := ⟨⟨0, Fin.elim0⟩⟩
   obtain ⟨⟨n, δ⟩, q, hq, hqχ, key⟩ := exists_forall_existsUnique_hasClosedOrbit_comp_eq
-    (A := fun c : Σ n, Fin n → Γ ↦ ⨂[k] _ : Fin c.1, H) hH fun c ↦ tupleCharacter φ hφ χ c.2
+    (A := fun c : Σ n, Fin n → Γ ↦ ⨂[k] _ : Fin c.1, H) hH fun c ↦
+      tupleCharacter (S := .of k k) φ hφ χ c.2
   obtain ⟨x, rfl⟩ : ∃ x : Fin n → 𝐏[k, H].obj (.of k k), tupleEval x = q := tupleEval_surjective q
   refine ⟨n, δ, x, isClosedRepresentative_iff_comp_val_eq.2 ⟨hq, hqχ⟩, fun m ε ↦ ?_⟩
   -- The restriction of tuples to the first `n` entries.
@@ -211,7 +191,7 @@ theorem _root_.AlgHom.exists_forall_existsUnique_isClosedRepresentative_append
   have hco := coact_fiberwiseMul φ hφ (Fin.castAdd m) (θ := η.comp (FreeGroup.lift δ))
     (θ' := η.comp (FreeGroup.lift (Fin.append δ ε))) fun i ↦ by simp
   obtain ⟨⟨r, ⟨⟨hr, hrχ⟩, hrx⟩, hu⟩, hstab⟩ :=
-    key ⟨n + m, Fin.append δ ε⟩ f hco (tupleCharacter_comp_fiberwiseMul φ hφ χ δ
+    key ⟨n + m, Fin.append δ ε⟩ f hco (tupleCharacter_comp_fiberwiseMul (S := .of k k) φ hφ χ δ
       (Fin.append δ ε) (Fin.castAdd m) (funext (Fin.append_left δ ε)) hco)
   have happ (y : Fin m → 𝐏[k, H].obj (.of k k)) :
       (tupleEval (Fin.append x y)).comp f = tupleEval x :=

@@ -13,6 +13,7 @@ import Mathlib.Analysis.SpecialFunctions.Complex.LogBounds
 import Mathlib.Analysis.SpecialFunctions.Log.Base
 import Mathlib.Analysis.SpecificLimits.Normed
 import TauCeti.Analysis.SpecialFunctions.Exp.BinomialApproximation
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 
 /-!
 # Power-law asymptotics
@@ -134,7 +135,8 @@ up `x ^ β⁻¹` does not change its power `β` to first order: `⌈x ^ β⁻¹�
 ## Powers of a fixed base tending to one
 
 For `q > 1` and a nonzero real base `b`, the powers `b ^ (a / q ^ n)` tend to one.
-For `B ≠ 0`, the power `B ^ q⁻¹` tends to `1` as the real number `q` tends to `∞`.
+For `B ≠ 0`, the power `B ^ q⁻¹` tends to `1` as the real number `q` tends to `∞`. Along the natural
+numbers, `B ^ (1 / n)` tends to `1`, and `(c ^ n * B) ^ (1 / n)` tends to `c` for `c ≥ 0`.
 
 ## Comparing exponents
 
@@ -1189,6 +1191,22 @@ theorem tendsto_const_rpow_inv_atTop {B : ℝ} (hB : B ≠ 0) :
     Tendsto (fun q : ℝ => B ^ q⁻¹) atTop (𝓝 1) := by
   simpa only [Function.comp_def, rpow_zero] using
     (continuousAt_const_rpow hB).tendsto.comp tendsto_inv_atTop_zero
+
+/-- For `B ≠ 0`, the powers `B ^ (1 / n)` tend to `1` as the natural number `n` tends to `∞`. -/
+theorem tendsto_const_rpow_one_div_natCast_atTop {B : ℝ} (hB : B ≠ 0) :
+    Tendsto (fun n : ℕ ↦ B ^ (1 / n : ℝ)) atTop (𝓝 1) := by
+  simpa only [Function.comp_def, one_div] using
+    (tendsto_const_rpow_inv_atTop hB).comp tendsto_natCast_atTop_atTop
+
+/-- For `c ≥ 0` and `B ≠ 0`, the powers `(c ^ n * B) ^ (1 / n)` tend to `c` as the natural number
+`n` tends to `∞`. -/
+theorem tendsto_pow_mul_const_rpow_one_div_natCast_atTop {c B : ℝ} (hc : 0 ≤ c) (hB : B ≠ 0) :
+    Tendsto (fun n : ℕ ↦ (c ^ n * B) ^ (1 / n : ℝ)) atTop (𝓝 c) := by
+  have h := (tendsto_const_rpow_one_div_natCast_atTop hB).const_mul c
+  rw [mul_one] at h
+  refine h.congr' ?_
+  filter_upwards [eventually_ne_atTop 0] with n hn
+  rw [mul_rpow_of_nonneg_left (pow_nonneg hc n), one_div, pow_rpow_inv_natCast hc hn]
 
 /-- For any real numbers `a` and `b`, `(1 + a / x) ^ (b * x)` converges to `exp (a * b)` as the
 real number `x` tends to infinity. -/

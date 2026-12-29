@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import TauCeti.AlgebraicGeometry.AffineGroupScheme.Comodule.Action
 public import TauCeti.AlgebraicGeometry.GroupAction.Orbit.Basic
 public import TauCeti.AlgebraicGeometry.Quotient.ComoduleAlgebra
@@ -15,12 +14,11 @@ import TauCeti.AlgebraicGeometry.AffineGroupScheme.Comodule.Orbit
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.FiniteType
 import TauCeti.AlgebraicGeometry.GroupAction.ClosedOrbit
 import TauCeti.AlgebraicGeometry.Morphisms.OverTensorUnit
-import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 
 /-!
 # Closed orbits and the points of the affine quotient
 
-Let `G = Spec H` be a geometrically reductive affine group scheme over a field `k`, and let it act
+Let `G = Spec H` be a geometrically reductive group scheme over a field `k`, and let it act
 on an affine scheme `X = Spec A`. This file describes the points of the affine quotient
 `X // G = Spec A^{co H}` by orbits. Two rational points of `X` have the same image in `X // G`
 exactly when their orbit closures meet. If `k` is algebraically closed and `G` and `X` are of

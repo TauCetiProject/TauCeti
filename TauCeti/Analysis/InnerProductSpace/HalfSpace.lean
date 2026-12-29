@@ -10,6 +10,8 @@ public import Mathlib.Analysis.Normed.Affine.Isometry
 public import Mathlib.Topology.MetricSpace.HausdorffDistance
 public import Mathlib.Topology.Sets.Opens
 
+import TauCeti.Analysis.Normed.Module.HalfSpace
+
 /-!
 # Inner-product half-spaces
 
@@ -288,12 +290,8 @@ theorem frontier_openHalfSpace_subset {E : Type*} [SeminormedAddCommGroup E]
 /-- For `e ≠ 0`, the closure of the open half-space `{x | 0 < ⟪e, x⟫}` is the closed half-space. -/
 theorem closure_openHalfSpace {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {e : E}
     (he : e ≠ 0) : closure (openHalfSpace e : Set E) = {x | 0 ≤ ⟪e, x⟫_ℝ} := by
-  have ho : IsOpenMap (innerSL ℝ e) :=
-    (innerSL ℝ e).isOpenMap_of_ne_zero fun h ↦ he (by simpa using congr($h e))
-  have h := ho.preimage_closure_eq_closure_preimage (innerSL ℝ e).continuous (Set.Ioi 0)
-  rw [closure_Ioi] at h
   rw [coe_openHalfSpace]
-  exact h.symm
+  exact (innerSL ℝ e).closure_setOfPred_lt (fun h ↦ he (by simpa using congr($h e))) 0
 
 /-- For `e ≠ 0`, the frontier of the open half-space `{x | 0 < ⟪e, x⟫}` is its bounding
 hyperplane. -/

@@ -38,12 +38,13 @@ variable {Q : Type v} [Group Q] (φ : ∀ R : CommAlgCat.{u} k, Q →* MulAut (�
   (hφ : ∀ ⦃R T : CommAlgCat.{u} k⦄ (f : R ⟶ T) (q : Q) (x : 𝐏[k, H].obj R),
     𝐏[k, H].map f (φ R q x) = φ T q (𝐏[k, H].map f x))
 
-variable {Γ : Type w} [Group Γ] {η : Γ →* Q} (χ : InvariantWordAlgebra 𝐏[k, H] φ hφ η →ₐ[k] k)
+variable {Γ : Type w} [Group Γ] {η : Γ →* Q} {S : CommAlgCat.{u} k}
+  (χ : InvariantWordAlgebra 𝐏[k, H] φ hφ η →ₐ[k] S)
 
 /-- The character of the coinvariant functions on tuples that `χ` gives at the tuple `δ`. -/
 def tupleCharacter {n : ℕ} (δ : Fin n → Γ) :
     letI := (tupleAction φ hφ (η.comp (FreeGroup.lift δ))).toComoduleAlgebra
-    coinvariants k H (⨂[k] _ : Fin n, H) →ₐ[k] k :=
+    coinvariants k H (⨂[k] _ : Fin n, H) →ₐ[k] S :=
   letI := (tupleAction φ hφ (η.comp (FreeGroup.lift δ))).toComoduleAlgebra
   (χ.comp (ιCocycle 𝐏[k, H] φ hφ η (FreeGroup.lift δ))).comp
     (cocycleInvariantsEquiv 𝐏[k, H] φ hφ (𝟙 _) (fun _ ↦ Function.surjective_id) _
@@ -70,11 +71,11 @@ theorem tupleCharacter_apply {n : ℕ} (δ : Fin n → Γ) (f : invariants 𝐏[
 /-- The evaluation at `x` agrees with the character of `χ` at `δ` exactly when the invariant
 functions have the values of `χ` at `x`. -/
 theorem tupleEval_comp_val_eq_iff {n : ℕ} (δ : Fin n → Γ)
-    (x : Fin n → 𝐏[k, H].obj (.of k k)) :
+    (x : Fin n → 𝐏[k, H].obj S) :
     letI := (tupleAction φ hφ (η.comp (FreeGroup.lift δ))).toComoduleAlgebra
     (tupleEval x).comp (coinvariants k H (⨂[k] _ : Fin n, H)).val = tupleCharacter φ hφ χ δ ↔
       ∀ f : invariants 𝐏[k, H] φ hφ n,
-        f.val (.of k k) (fun i ↦ ⟨x i, η (δ i)⟩) = χ (ι 𝐏[k, H] φ hφ η δ f) := by
+        f.val S (fun i ↦ ⟨x i, η (δ i)⟩) = χ (ι 𝐏[k, H] φ hφ η δ f) := by
   let θ := η.comp (FreeGroup.lift δ)
   let := (tupleAction φ hφ θ).toComoduleAlgebra
   let e : cocycleInvariants 𝐏[k, H] φ hφ θ ≃ₐ[k] coinvariants k H (⨂[k] _ : Fin n, H) :=
@@ -82,19 +83,21 @@ theorem tupleEval_comp_val_eq_iff {n : ℕ} (δ : Fin n → Γ)
       (cocycleCorepresentableBy φ hφ θ)
   have hx (f : invariants 𝐏[k, H] φ hφ n) :
       tupleEval x (e (toCocycleInvariants 𝐏[k, H] φ hφ θ f)).val =
-        f.val (.of k k) (fun i ↦ ⟨x i, η (δ i)⟩) := by
-    let c : CrossedCocycle ((φ (.of k k)).comp θ) := CrossedCocycle.ofFreeGroup x
-    have h₁ : (e.symm (e (toCocycleInvariants 𝐏[k, H] φ hφ θ f))).val (.of k k) c =
+        f.val S (fun i ↦ ⟨x i, η (δ i)⟩) := by
+    let c : CrossedCocycle ((φ S).comp θ) := CrossedCocycle.ofFreeGroup x
+    have h₁ : (e.symm (e (toCocycleInvariants 𝐏[k, H] φ hφ θ f))).val S c =
         tupleEval x (e (toCocycleInvariants 𝐏[k, H] φ hφ θ f)).val :=
       (cocycleInvariantsEquiv_symm_apply 𝐏[k, H] φ hφ (𝟙 _) (fun _ ↦ Function.surjective_id) θ
-        (cocycleCorepresentableBy φ hφ θ) (.of k k) c _).trans
-        (congrArg (fun p : CommAlgCat.of k (⨂[k] _ : Fin n, H) ⟶ .of k k ↦ p.hom _)
-          (cocycleCorepresentableBy_homEquiv_symm_ofFreeGroup φ hφ θ (.of k k) x))
+        (cocycleCorepresentableBy φ hφ θ) S c _).trans
+        (congrArg (fun p : CommAlgCat.of k (⨂[k] _ : Fin n, H) ⟶ S ↦ p.hom _)
+          (cocycleCorepresentableBy_homEquiv_symm_ofFreeGroup φ hφ θ S x))
     rw [e.symm_apply_apply] at h₁
     refine h₁.symm.trans ((toCocycleInvariants_apply 𝐏[k, H] φ hφ θ f _ c).trans
-      (congrArg (f.val (.of k k)) (funext fun i ↦ SemidirectProduct.ext ?_ ?_)))
-    · exact (c.left_toSemidirectHom _).trans (CrossedCocycle.ofFreeGroup_of x i)
-    · exact (c.right_toSemidirectHom _).trans (congrArg η FreeGroup.lift_apply_of)
+      (congrArg (f.val S) ?_))
+    have ht := CrossedCocycle.toSemidirectHom_ofFreeGroup (β := φ S) (η := θ)
+        (fun i ↦ ⟨x i, η (δ i)⟩) (fun i ↦ (congrArg η FreeGroup.lift_apply_of).symm)
+    exact (congrArg (fun l : FreeGroup (Fin n) →* _ ↦ l ∘ FreeGroup.of) ht).trans
+      (FreeGroup.lift_comp_of _)
   refine ⟨fun h f ↦ (hx f).symm.trans
       ((AlgHom.congr_fun h _).trans (tupleCharacter_apply φ hφ χ δ f)),
     fun h ↦ AlgHom.ext fun a ↦ ?_⟩
@@ -119,9 +122,7 @@ theorem tupleCharacter_comp_fiberwiseMul {n m : ℕ} (δ : Fin n → Γ) (ε : F
   let e := cocycleInvariantsEquiv 𝐏[k, H] φ hφ (𝟙 _) (fun _ ↦ Function.surjective_id) θ E
   let e' := cocycleInvariantsEquiv 𝐏[k, H] φ hφ (𝟙 _) (fun _ ↦ Function.surjective_id) θ' E'
   have hl : (FreeGroup.lift ε).comp (FreeGroup.map g) = FreeGroup.lift δ := by
-    apply FreeGroup.ext_hom
-    intro j
-    simpa using congrFun h j
+    rw [FreeGroup.lift_comp_map, h]
   have he : θ'.comp (FreeGroup.map g) = θ := by
     dsimp only [θ, θ']
     rw [MonoidHom.comp_assoc, hl]
