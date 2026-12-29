@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.RootSystem.DualAction.Cocharacter
-public import TauCeti.LinearAlgebra.RootSystem.OrbitSum.FixedWeylGroup
+public import TauCeti.Algebra.MonoidAlgebra.CocycleTwist
+public import TauCeti.LinearAlgebra.RootSystem.DualAction.Weyl
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.DotAction.Lattice
 public import TauCeti.RepresentationTheory.Langlands.Pseudoroot.Basic
 import TauCeti.LinearAlgebra.RootSystem.Indivisible
@@ -37,20 +37,23 @@ pseudoroots restrict to this lattice and this group.
 
 ## Main definitions
 
-* `RootPairing.weylCoweightAction`: the action of the Weyl group on the lattice `N`.
 * `RootPairing.weylTwist`: the cocycle of the twisted Weyl action.
-* `RootPairing.fixedWeylCoweightAction`, `RootPairing.fixedWeylTwist`: the action and the cocycle
-  for an unramified group.
+* `RootPairing.fixedWeylTwist`: the cocycle for an unramified group.
+
+The actions of the Weyl group on `N` and of the relative Weyl group on the fixed lattice are
+`RootPairing.weylCoweightAction` and `RootPairing.fixedWeylCoweightAction`.
 
 ## Main results
 
 * `RootPairing.isPseudoroot_of_sq_eq`: the pseudoroot of a square root of `q`.
 * `RootPairing.isPseudoroot_of_two_smul_eq`: the pseudoroot of a half of `Σ`.
-* `RootPairing.isPseudoroot_one`: without roots, `1` is a pseudoroot.
-* `RootPairing.mem_weylTwist_invariants_iff`: the relation between the coefficients of an invariant
-  function.
-* `RootPairing.weylTwist_ofIdx`, `RootPairing.mem_weylTwist_invariants_iff_ofIdx`: the twisted
-  action of the simple reflections, and the invariants in terms of it.
+* `RootPairing.isPseudoroot_one_of_isEmpty`: without roots, `1` is a pseudoroot.
+* `RootPairing.mem_monoidAlgebraInvariants_weylTwist_iff`: the relation between the coefficients of
+  an invariant function.
+* `RootPairing.weylTwist_ofIdx`, `RootPairing.mem_monoidAlgebraInvariants_weylTwist_iff_ofIdx`: the
+  twisted action of the simple reflections, and the invariants in terms of it.
+* `RootPairing.mem_monoidAlgebraInvariants_fixedWeylTwist_iff`: the relation between the
+  coefficients for an unramified group.
 * `TauCeti.IsPseudoroot.fixedWeylTwist`: pseudoroots for `P` restrict to the unramified group.
 
 ## References
@@ -69,20 +72,6 @@ namespace RootPairing
 
 variable {ι M N k : Type*} [AddCommGroup M] [AddCommGroup N] (P : RootPairing ι ℤ M N)
 
-/-! ### The Weyl group action on the lattice of cocharacters -/
-
-/-- The action of the Weyl group on the lattice of cocharacters, contragredient to its action on
-the weights, in multiplicative notation. -/
-noncomputable abbrev weylCoweightAction : P.weylGroup →* MulAut (Multiplicative N) :=
-  (P.dualGaloisRepresentation P.weylGroup.subtype).toMulAut
-
-/-- The reflection `s_i` of the Weyl group acts on the cocharacters by the coreflection. -/
-theorem weylCoweightAction_ofIdx (i : ι) (μ : Multiplicative N) :
-    P.weylCoweightAction (weylGroup.ofIdx P i) μ = .ofAdd (P.coreflection i μ.toAdd) := by
-  rw [Representation.toMulAut_apply, dualGaloisRepresentation_apply, dualGaloisAction_apply,
-    Subgroup.subtype_apply, weylGroup.coe_ofIdx, Equiv.autFlip_reflection, Equiv.reflection_smul,
-    coreflection_eq_flip_reflection]
-
 /-! ### The twisted Weyl action -/
 
 section Twist
@@ -95,9 +84,12 @@ variable [Finite ι] [CommMonoid k] (b : P.Base) (q : kˣ)
 noncomputable def weylTwist : CrossedCocycle (P.weylCoweightAction.dualAction kˣ) where
   toFun w := P.flip.cocharacterHom (latticeDotAction P b w 0) q
   map_mul' v w := by
-    rw [dualAction_cocharacterHom, ← _root_.mul_apply, ← cocharacterHom_add, latticeDotAction_mul,
-      Subgroup.subtype_apply, ← Subgroup.smul_def, ← latticeDotAction_add, zero_add]
+    have h : latticeDotAction P b (v * w) 0 =
+        latticeDotAction P b v 0 + v • latticeDotAction P b w 0 := by
+      rw [latticeDotAction_mul, ← latticeDotAction_add, zero_add]
+    simp [h, cocharacterHom_add]
 
+@[simp]
 theorem weylTwist_apply (w : P.weylGroup) :
     P.weylTwist b q w = P.flip.cocharacterHom (latticeDotAction P b w 0) q :=
   (rfl)
@@ -131,10 +123,11 @@ theorem isPseudoroot_of_sq_eq {r : kˣ} (hr : r ^ 2 = q) :
       (P.flip.cocharacterHom (twoWeylVector P b) r)⁻¹ where
   sq_eq := by rw [inv_pow, ← map_pow, hr]
   affineAction_eq w := by
-    rw [CrossedCocycle.affineAction_apply, map_inv, dualAction_cocharacterHom, weylTwist_apply,
-      ← hr, map_pow, ← _root_.pow_apply, ← cocharacterHom_nsmul, ← ofNat_zsmul,
-      two_smul_latticeDotAction_zero, cocharacterHom_sub, _root_.div_apply, div_mul_eq_mul_div,
-      Subgroup.subtype_apply, ← Subgroup.smul_def, mul_inv_cancel, one_div]
+    subst hr
+    have h : P.weylTwist b (r ^ 2) w =
+        P.flip.cocharacterHom (w • twoWeylVector P b - twoWeylVector P b) r := by
+      rw [← weylTwist_sq, weylTwist_apply, weylTwist_apply, map_pow]
+    simp [h, cocharacterHom_sub, div_eq_mul_inv]
 
 /-- **A half `η` of the sum of the positive roots gives a pseudoroot**, the inverse of the value of
 `η` at `q`, without a square root of `q`. -/
@@ -145,12 +138,11 @@ theorem isPseudoroot_of_two_smul_eq {η : M} (hη : (2 : ℤ) • η = twoWeylVe
   affineAction_eq w := by
     have h (μ : N) : P.toLinearMap (latticeDotAction P b w 0) μ =
         P.toLinearMap (w • η) μ - P.toLinearMap η μ := by
-      have := congr(P.toLinearMap $(two_smul_latticeDotAction_zero P b w) μ)
-      simp only [← hη, smul_comm w (2 : ℤ) η, map_smul, map_sub, LinearMap.smul_apply,
-        LinearMap.sub_apply, smul_eq_mul] at this
+      have := two_mul_toLinearMap_latticeDotAction_zero P b w μ
+      simp only [← hη, smul_comm w (2 : ℤ) η, map_smul, LinearMap.smul_apply, smul_eq_mul] at this
       lia
     ext μ
-    simp [weylTwist_apply, h, zpow_sub, Subgroup.smul_def]
+    simp [h, zpow_sub]
 
 end Twist
 
@@ -164,10 +156,10 @@ variable [IsEmpty ι] [CommMonoid k] (b : P.Base) (q : kˣ)
 @[simp]
 theorem weylTwist_of_isEmpty : P.weylTwist b q = 1 := by
   ext w μ
-  simp [weylTwist_apply, latticeDotAction_def, Finset.eq_empty_of_isEmpty]
+  simp [latticeDotAction_def, Finset.eq_empty_of_isEmpty]
 
 /-- For a torus, which has no roots, `1` is a pseudoroot. -/
-theorem isPseudoroot_one :
+theorem isPseudoroot_one_of_isEmpty :
     IsPseudoroot (P.weylTwist b q) (P.flip.cocharacterHom (twoWeylVector P b) q) 1 := by
   simpa using P.isPseudoroot_of_two_smul_eq b (q := q) (η := 0) (by simp)
 
@@ -175,31 +167,36 @@ end Torus
 
 /-! ### Invariant functions -/
 
+/-- The inverse of the value of the cocycle `w ↦ ((w Σ - Σ) / 2)(q)` at `w μ` is
+`q ^ ((⟨Σ, w μ⟩ - ⟨Σ, μ⟩) / 2)`. The quotient is exact. -/
+theorem inv_weylTwist_apply_weylCoweightAction [Finite ι] [CommMonoid k] (b : P.Base) (q : kˣ)
+    (w : P.weylGroup) (μ : Multiplicative N) :
+    (P.weylTwist b q w (P.weylCoweightAction w μ))⁻¹ =
+      q ^ ((P.toLinearMap (twoWeylVector P b) (P.weylCoweightAction w μ).toAdd -
+        P.toLinearMap (twoWeylVector P b) μ.toAdd) / 2) := by
+  have h := two_mul_toLinearMap_latticeDotAction_zero P b w (P.weylCoweightAction w μ).toAdd
+  have hw : P.toLinearMap (w • twoWeylVector P b) (P.weylCoweightAction w μ).toAdd =
+      P.toLinearMap (twoWeylVector P b) μ.toAdd := by
+    simpa using toLinearMap_smul_weylGroupFlipEquiv_smul P w (twoWeylVector P b) μ.toAdd
+  rw [weylTwist_apply, cocharacterHom_apply, flip_toLinearMap, LinearMap.flip_apply, ← zpow_neg]
+  congr 1
+  lia
+
 /-- **The coefficients of a function invariant under the twisted Weyl action**: the coefficient at
 `w μ` is `q ^ ((⟨Σ, w μ⟩ - ⟨Σ, μ⟩) / 2)` times the coefficient at `μ`. The quotient is exact. -/
-theorem mem_weylTwist_invariants_iff [Finite ι] [CommSemiring k] (b : P.Base) (q : kˣ)
+theorem mem_monoidAlgebraInvariants_weylTwist_iff [Finite ι] [CommSemiring k] (b : P.Base) (q : kˣ)
     {f : MonoidAlgebra k (Multiplicative N)} :
     f ∈ (P.weylTwist b q).monoidAlgebraInvariants ↔ ∀ w μ,
       f.coeff (P.weylCoweightAction w μ) =
         ↑(q ^ ((P.toLinearMap (twoWeylVector P b) (P.weylCoweightAction w μ).toAdd -
           P.toLinearMap (twoWeylVector P b) μ.toAdd) / 2)) * f.coeff μ := by
-  rw [CrossedCocycle.mem_monoidAlgebraInvariants_iff_coeff]
-  refine forall₂_congr fun w μ ↦ ?_
-  have h := congr(P.toLinearMap $(two_smul_latticeDotAction_zero P b w)
-    (P.weylCoweightAction w μ).toAdd)
-  have hw : P.toLinearMap (w • twoWeylVector P b) (P.weylCoweightAction w μ).toAdd =
-      P.toLinearMap (twoWeylVector P b) μ.toAdd := by
-    simpa using toLinearMap_smul_weylGroupFlipEquiv_smul P w (twoWeylVector P b) μ.toAdd
-  rw [map_smul, map_sub, LinearMap.smul_apply, LinearMap.sub_apply, hw, smul_eq_mul] at h
-  rw [weylTwist_apply, cocharacterHom_apply, flip_toLinearMap, LinearMap.flip_apply, ← zpow_neg]
-  rw [show -P.toLinearMap (latticeDotAction P b w 0) (P.weylCoweightAction w μ).toAdd =
-    (P.toLinearMap (twoWeylVector P b) (P.weylCoweightAction w μ).toAdd -
-      P.toLinearMap (twoWeylVector P b) μ.toAdd) / 2 by lia]
+  simp only [CrossedCocycle.mem_monoidAlgebraInvariants_iff_coeff,
+    inv_weylTwist_apply_weylCoweightAction]
 
 /-- A function is invariant under the twisted Weyl action as soon as the simple reflections
 fix it. -/
-theorem mem_weylTwist_invariants_iff_ofIdx [Finite ι] [CommSemiring k] (b : P.Base) (q : kˣ)
-    {f : MonoidAlgebra k (Multiplicative N)} :
+theorem mem_monoidAlgebraInvariants_weylTwist_iff_ofIdx [Finite ι] [CommSemiring k] (b : P.Base)
+    (q : kˣ) {f : MonoidAlgebra k (Multiplicative N)} :
     f ∈ (P.weylTwist b q).monoidAlgebraInvariants ↔
       ∀ i ∈ b.support, (P.weylTwist b q).monoidAlgebraAction (weylGroup.ofIdx P i) f = f := by
   have := b.isReduced
@@ -210,39 +207,7 @@ theorem mem_weylTwist_invariants_iff_ofIdx [Finite ι] [CommSemiring k] (b : P.B
 
 section Fixed
 
-variable (σ : P.Aut)
-
-/-- The action of the relative Weyl group, the elements of the Weyl group that commute with `σ`, on
-the lattice of cocharacters fixed by `σ`. If `σ` is the action of Frobenius for an unramified torus,
-these are the cocharacters of its maximal split subtorus. -/
-noncomputable def fixedWeylCoweightAction :
-    P.fixedWeylGroup σ →* MulAut (Multiplicative (LinearMap.fixedSubmodule σ.coweightMap)) :=
-  ((P.dualGaloisRepresentation (P.weylGroup.subtype.comp (P.fixedWeylGroup σ).subtype)
-    ).subrepresentation (LinearMap.fixedSubmodule σ.coweightMap) fun w μ hμ ↦ by
-      have hw : Commute (Equiv.autFlip P (w : P.weylGroup)) (Equiv.autFlip P σ) :=
-        (mem_fixedWeylGroup_iff.mp w.property).map (Equiv.autFlip P)
-      have hσ (μ : N) : μ ∈ LinearMap.fixedSubmodule σ.coweightMap ↔
-          Equiv.autFlip P σ • μ = μ := by
-        rw [LinearMap.mem_fixedSubmodule_iff, Equiv.autFlip_smul_coweight,
-          LinearEquiv.symm_apply_eq, Equiv.coweightEquiv_apply, eq_comm]
-      rw [hσ] at hμ
-      rw [Submodule.mem_comap, hσ, dualGaloisRepresentation_apply,
-        dualGaloisAction_apply, MonoidHom.comp_apply, Subgroup.subtype_apply,
-        Subgroup.subtype_apply, ← mul_smul, ← hw.eq, mul_smul, hμ]).toMulAut
-
-/-- The inclusion of the lattice of cocharacters fixed by `σ`, in multiplicative notation. -/
-abbrev fixedCoweightsSubtype :
-    Multiplicative (LinearMap.fixedSubmodule σ.coweightMap) →* Multiplicative N :=
-  (LinearMap.fixedSubmodule σ.coweightMap).subtype.toAddMonoidHom.toMultiplicative
-
-/-- The inclusion of the fixed lattice is equivariant. -/
-theorem fixedCoweightsSubtype_fixedWeylCoweightAction (w : P.fixedWeylGroup σ)
-    (μ : Multiplicative (LinearMap.fixedSubmodule σ.coweightMap)) :
-    P.fixedCoweightsSubtype σ (P.fixedWeylCoweightAction σ w μ) =
-      P.weylCoweightAction ((P.fixedWeylGroup σ).subtype w) (P.fixedCoweightsSubtype σ μ) := by
-  simp [fixedWeylCoweightAction, Representation.subrepresentation]
-
-variable [Finite ι] [CommMonoid k] (b : P.Base) (q : kˣ)
+variable (σ : P.Aut) [Finite ι] [CommMonoid k] (b : P.Base) (q : kˣ)
 
 /-- **The cocycle of the twisted action of the relative Weyl group** of an unramified group, on the
 points of the dual torus with character lattice the cocharacters fixed by Frobenius. It is the
@@ -258,6 +223,22 @@ theorem fixedWeylTwist_apply (w : P.fixedWeylGroup σ)
     P.fixedWeylTwist σ b q w μ = P.weylTwist b q w (.ofAdd (μ.toAdd : N)) := by
   rw [fixedWeylTwist, CrossedCocycle.compDual_apply, MonoidHom.comp_apply]
   simp
+
+/-- **The coefficients of a function invariant under the twisted action of the relative Weyl
+group**, for an unramified group: the relation is that for the absolute root datum
+(`RootPairing.mem_monoidAlgebraInvariants_weylTwist_iff`), on the lattice fixed by Frobenius. -/
+theorem mem_monoidAlgebraInvariants_fixedWeylTwist_iff {k : Type*} [CommSemiring k] (q : kˣ)
+    {f : MonoidAlgebra k (Multiplicative (LinearMap.fixedSubmodule σ.coweightMap))} :
+    f ∈ (P.fixedWeylTwist σ b q).monoidAlgebraInvariants ↔ ∀ w μ,
+      f.coeff (P.fixedWeylCoweightAction σ w μ) =
+        ↑(q ^ ((P.toLinearMap (twoWeylVector P b) (P.fixedWeylCoweightAction σ w μ).toAdd -
+          P.toLinearMap (twoWeylVector P b) μ.toAdd) / 2)) * f.coeff μ := by
+  rw [CrossedCocycle.mem_monoidAlgebraInvariants_iff_coeff]
+  refine forall₂_congr fun w μ ↦ ?_
+  have hw : .ofAdd ((P.fixedWeylCoweightAction σ w μ).toAdd : N) =
+      P.weylCoweightAction w (.ofAdd (μ.toAdd : N)) := by simp
+  rw [fixedWeylTwist_apply, hw, inv_weylTwist_apply_weylCoweightAction, ← hw, toAdd_ofAdd,
+    toAdd_ofAdd]
 
 variable {P σ b q} in
 /-- **Pseudoroots restrict to the unramified group**: a pseudoroot for the absolute root datum

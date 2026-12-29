@@ -20,8 +20,11 @@ import TauCeti.LinearAlgebra.RootSystem.Weyl.Group
 * For `GL₂` over `ℚ` and `q = 4`, the point `a = diag(1/2, 2)` is a pseudoroot. For the scalar
   `z = 2` the point `a z` is fixed by the twisted action, but it is not a pseudoroot.
 * When the action and the cocycle are trivial, `1/2` is a pseudoroot for `4`.
+* The parameter of evaluation at the twisted orbit of `θ`, with respect to a pseudoroot `a`, is the
+  ordinary orbit of `a⁻¹ θ`.
 * For a torus, `1` is a pseudoroot. In general `1` is a pseudoroot only if `Σ(q) = 1`.
-* In characteristic two, if `q` is the image of an odd number, then `1` is the only pseudoroot.
+* Over a reduced semiring of characteristic two, if `q` is the image of a natural number, then `1`
+  is the only pseudoroot.
 -/
 
 public section
@@ -86,13 +89,13 @@ theorem action_x₂ (r : k) :
 /-- **The function `q X₁ + X₂` is invariant** under the twisted Weyl action of `GL₂`. -/
 theorem mem_invariants : .single x₁ (q : k) + .single x₂ 1 ∈
     ((diagonalRootDatum.{0} 2).weylTwist (diagonalRootBase 1) q).monoidAlgebraInvariants := by
-  refine (mem_weylTwist_invariants_iff_ofIdx _ _ _).mpr fun i hi ↦ ?_
+  refine (mem_monoidAlgebraInvariants_weylTwist_iff_ofIdx _ _ _).mpr fun i hi ↦ ?_
   obtain ⟨i, rfl⟩ := (mem_diagonalRootBase_support 1 i).mp hi
   rw [Subsingleton.elim i 0, map_add, action_x₁, action_x₂, Units.inv_mul, mul_one, add_comm]
 
 /-- **The function `q X₁ + X₂` is not invariant under the opposite twist**, that of `q⁻¹`, unless
 `q² = 1`. -/
-theorem not_mem_invariants (hq : q ^ 2 ≠ 1) : .single x₁ (q : k) + .single x₂ 1 ∉
+theorem notMem_invariants (hq : q ^ 2 ≠ 1) : .single x₁ (q : k) + .single x₂ 1 ∉
     ((diagonalRootDatum.{0} 2).weylTwist (diagonalRootBase 1) q⁻¹).monoidAlgebraInvariants := by
   intro h
   have h := congr(($(CrossedCocycle.mem_monoidAlgebraInvariants.mp h s)).coeff x₂)
@@ -145,7 +148,7 @@ theorem dualAction_z (w : (diagonalRootDatum.{0} 2).weylGroup) :
     (diagonalRootDatum.{0} 2).weylCoweightAction.dualAction ℚˣ w z = z := by
   have h : Finsupp.equivFunOnFinite.symm 1 ∈ (diagonalRootDatum.{0} 2).corootKer :=
     mem_corootKer.mpr fun i ↦ by rw [diagonalRootDatum_coroot'_apply]; simp
-  rw [z, dualAction_cocharacterHom, Subgroup.subtype_apply, ← Subgroup.smul_def,
+  rw [z, dualAction_weylCoweightAction_cocharacterHom,
     weylGroup_smul_eq_self_of_mem_corootKer h]
 
 /-- **The square condition is needed**: `diag(1/2, 2) • 2` is fixed by the twisted action, but it is
@@ -171,29 +174,42 @@ example : IsPseudoroot (1 : CrossedCocycle ((1 : Unit →* MulAut (Multiplicativ
     norm_num
   affineAction_eq _ := by simp
 
+/-- **The parameter with respect to a pseudoroot `a`**: the character of the algebra of twisted
+invariants given by evaluation at the twisted orbit of `θ` has as parameter the ordinary orbit of
+`a⁻¹ * θ`. -/
+example {Γ X k : Type*} [Group Γ] [Finite Γ] [CommGroup X] [Field k] [IsAlgClosed k]
+    {α : Γ →* MulAut X} {c : CrossedCocycle (α.dualAction kˣ)} {s a : X →* kˣ}
+    (h : IsPseudoroot c s a) (θ : X →* kˣ) :
+    CrossedCocycle.parameterEquivOfEqSMul h.eq_smul_one (c.evalAffineOrbit (Quotient.mk'' θ)) =
+      Quotient.mk'' (a⁻¹ * θ) := by
+  simp
+
 section General
 
 variable {ι M N k : Type*} [AddCommGroup M] [AddCommGroup N] (P : RootPairing ι ℤ M N) [Finite ι]
   (b : P.Base)
 
+omit [Finite ι] in
 /-- For a torus, `1` is a pseudoroot. -/
 example [IsEmpty ι] [CommMonoid k] (q : kˣ) :
     IsPseudoroot (P.weylTwist b q) (P.flip.cocharacterHom (twoWeylVector P b) q) 1 :=
-  isPseudoroot_one P b q
+  isPseudoroot_one_of_isEmpty P b q
 
 /-- If `Σ(q) ≠ 1`, then `1` fails the square condition. -/
 example [CommMonoid k] (q : kˣ) (hq : P.flip.cocharacterHom (twoWeylVector P b) q ≠ 1) :
     ¬ IsPseudoroot (P.weylTwist b q) (P.flip.cocharacterHom (twoWeylVector P b) q) 1 :=
   fun h ↦ hq (by simpa using h.sq_eq)
 
-/-- In characteristic two, if `q` is the image of an odd number, then `1` is the only
-pseudoroot. -/
-example [Field k] [CharP k 2] (q : kˣ) {n : ℕ} (hn : Odd n) (hq : (q : k) = n)
+/-- Over a reduced semiring of characteristic two, if `q` is the image of a natural number, then `1`
+is the only pseudoroot. -/
+example [CommSemiring k] [IsReduced k] [CharP k 2] (q : kˣ) {n : ℕ} (hq : (q : k) = n)
     (a : Multiplicative N →* kˣ) :
     IsPseudoroot (P.weylTwist b q) (P.flip.cocharacterHom (twoWeylVector P b) q) a ↔ a = 1 := by
+  have := CharP.nontrivial_of_char_ne_one (R := k) (v := 2) (by decide)
   obtain rfl : q = 1 := Units.ext (by
-    obtain ⟨m, rfl⟩ := hn
-    simp [hq, CharTwo.two_eq_zero])
+    obtain ⟨m, rfl | rfl⟩ := n.even_or_odd'
+    · exact absurd hq (by simp [CharTwo.two_eq_zero])
+    · simp [hq, CharTwo.two_eq_zero])
   have h := P.isPseudoroot_of_sq_eq b (one_pow 2 : (1 : kˣ) ^ 2 = 1)
   rw [map_one, inv_one] at h
   rw [map_one]

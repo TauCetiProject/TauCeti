@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Group.Action.End
 public import TauCeti.Algebra.MonoidAlgebra.CharEval.Basic
 public import TauCeti.GroupTheory.CrossedCocycle.AffineAction
 import Mathlib.RingTheory.Invariant.Basic
+import TauCeti.Algebra.GroupAction.OrbitRelQuotient
 import TauCeti.GroupTheory.GroupAction.Closure
 import TauCeti.RingTheory.IntegralClosure.ExtendAlgHom
 import TauCeti.RingTheory.Invariant.Orbit.Separation
@@ -40,10 +41,12 @@ invariants are the affine orbits of `c` on `X →* kˣ`.
 
 * `TauCeti.CrossedCocycle.monoidAlgebraAction`: the twisted action on `k[X]`.
 * `TauCeti.CrossedCocycle.monoidAlgebraInvariants`: its algebra of invariants.
-* `TauCeti.CrossedCocycle.monoidAlgebraInvariantsSMulEquiv`: the isomorphism from the invariants
-  for `a • c` to those for `c`, the restriction of `MonoidAlgebra.charTwist a`.
+* `TauCeti.CrossedCocycle.monoidAlgebraInvariantsEquivOfEqSMul`: the isomorphism from the invariants
+  for `c' = a • c` to those for `c`, the restriction of `MonoidAlgebra.charTwist a`.
 * `TauCeti.CrossedCocycle.affineOrbitsEquivAlgHom`: over an algebraically closed field and for
   finite `Γ`, the affine orbits are the characters of the algebra of invariants.
+* `TauCeti.CrossedCocycle.parameterEquivOfEqSMul`: for `c' = a • c`, the parameter of a character of
+  the algebra of invariants for `c'`, an affine orbit for `c`.
 
 ## Main results
 
@@ -63,11 +66,11 @@ open TauCeti.DiagonalizableGroup
 
 namespace TauCeti.CrossedCocycle
 
-variable {Γ X k : Type*} [Group Γ]
+variable {Γ X k : Type*}
 
 section Action
 
-variable [Monoid X] [CommSemiring k] {α : Γ →* MulAut X}
+variable [Monoid Γ] [Monoid X] [CommSemiring k] {α : Γ →* MulAut X}
   (c : CrossedCocycle (α.dualAction kˣ))
 
 /-- The action of `Γ` on `k[X]` **twisted by a cocycle of characters** `c`: the element `γ` acts by
@@ -101,15 +104,27 @@ theorem charTwist_monoidAlgebraAction_smul (a : X →* kˣ) (γ : Γ) (f : Monoi
     _root_.mul_apply, _root_.inv_apply, MonoidHom.dualAction_apply, mul_inv, inv_inv,
     Units.val_mul, ← mul_assoc, Units.mul_inv, one_mul]
 
+end Action
+
+section Invariants
+
+variable [Group Γ] [Monoid X] [CommSemiring k] {α : Γ →* MulAut X}
+  (c : CrossedCocycle (α.dualAction kˣ))
+
 /-- The algebra of **invariants** of the action on `k[X]` twisted by `c`. -/
 noncomputable def monoidAlgebraInvariants : Subalgebra k (MonoidAlgebra k X) :=
   FixedPoints.subalgebra k (MonoidAlgebra k X) c.monoidAlgebraAction.range
+
+/-- The defining equation of `TauCeti.CrossedCocycle.monoidAlgebraInvariants`. -/
+theorem monoidAlgebraInvariants_def : c.monoidAlgebraInvariants =
+    FixedPoints.subalgebra k (MonoidAlgebra k X) c.monoidAlgebraAction.range :=
+  (rfl)
 
 variable {c}
 
 theorem mem_monoidAlgebraInvariants {f : MonoidAlgebra k X} :
     f ∈ c.monoidAlgebraInvariants ↔ ∀ γ, c.monoidAlgebraAction γ f = f := by
-  simp [monoidAlgebraInvariants, FixedPoints.mem_subalgebra, Subgroup.smul_def]
+  simp [monoidAlgebraInvariants_def, FixedPoints.mem_subalgebra, Subgroup.smul_def]
 
 /-- A function is invariant for the twisted action exactly when a set of generators of the group
 fixes it. -/
@@ -117,8 +132,10 @@ theorem mem_monoidAlgebraInvariants_iff_of_closure_eq_top {S : Set Γ} (hS : Sub
     {f : MonoidAlgebra k X} :
     f ∈ c.monoidAlgebraInvariants ↔ ∀ γ ∈ S, c.monoidAlgebraAction γ f = f := by
   let _ : MulAction Γ (MonoidAlgebra k X) := .compHom _ c.monoidAlgebraAction
+  -- This holds by definition of the instance `MulAction.compHom` just introduced.
+  have hsmul (γ : Γ) : γ • f = c.monoidAlgebraAction γ f := rfl
   have h := forall_mem_closure_smul_eq_self_iff (s := S) (x := f)
-  simp only [hS, Subgroup.mem_top, forall_true_left] at h
+  simp only [hS, Subgroup.mem_top, forall_true_left, hsmul] at h
   exact mem_monoidAlgebraInvariants.trans h
 
 /-- A function is invariant for the twisted action exactly when its coefficients satisfy
@@ -138,31 +155,37 @@ theorem charTwist_mem_monoidAlgebraInvariants_iff {a : X →* kˣ} {f : MonoidAl
   simp only [mem_monoidAlgebraInvariants, ← charTwist_monoidAlgebraAction_smul,
     EmbeddingLike.apply_eq_iff_eq]
 
-variable (c) in
-/-- **The twist by `a` identifies the invariants for `a • c` with those for `c`.** -/
-noncomputable def monoidAlgebraInvariantsSMulEquiv (a : X →* kˣ) :
-    (a • c).monoidAlgebraInvariants ≃ₐ[k] c.monoidAlgebraInvariants :=
+variable {c' : CrossedCocycle (α.dualAction kˣ)} {a : X →* kˣ}
+
+/-- **The twist by `a` identifies the invariants for the gauge transform `c' = a • c` with those
+for `c`.** For the Satake transform and `c = 1` it is the multiplication by the square root of the
+modulus character, which makes the unnormalized transform invariant. -/
+noncomputable def monoidAlgebraInvariantsEquivOfEqSMul (h : c' = a • c) :
+    c'.monoidAlgebraInvariants ≃ₐ[k] c.monoidAlgebraInvariants :=
   ((MonoidAlgebra.charTwist a).subalgebraMap _).trans <| Subalgebra.equivOfEq _ _ <| by
     ext f
     obtain ⟨f, rfl⟩ := (MonoidAlgebra.charTwist a).surjective f
-    simp
+    simp [h]
 
 @[simp]
-theorem coe_monoidAlgebraInvariantsSMulEquiv (a : X →* kˣ) (f : (a • c).monoidAlgebraInvariants) :
-    (monoidAlgebraInvariantsSMulEquiv c a f : MonoidAlgebra k X) =
+theorem coe_monoidAlgebraInvariantsEquivOfEqSMul (h : c' = a • c) (f : c'.monoidAlgebraInvariants) :
+    (monoidAlgebraInvariantsEquivOfEqSMul h f : MonoidAlgebra k X) =
       MonoidAlgebra.charTwist a (f : MonoidAlgebra k X) :=
   (rfl)
 
 @[simp]
-theorem coe_monoidAlgebraInvariantsSMulEquiv_symm (a : X →* kˣ) (f : c.monoidAlgebraInvariants) :
-    ((monoidAlgebraInvariantsSMulEquiv c a).symm f : MonoidAlgebra k X) =
+theorem coe_monoidAlgebraInvariantsEquivOfEqSMul_symm (h : c' = a • c)
+    (f : c.monoidAlgebraInvariants) :
+    ((monoidAlgebraInvariantsEquivOfEqSMul h).symm f : MonoidAlgebra k X) =
       MonoidAlgebra.charTwist a⁻¹ (f : MonoidAlgebra k X) := by
   rw [← MonoidAlgebra.charTwist_symm, AlgEquiv.eq_symm_apply,
-    ← coe_monoidAlgebraInvariantsSMulEquiv, AlgEquiv.apply_symm_apply]
+    ← coe_monoidAlgebraInvariantsEquivOfEqSMul h, AlgEquiv.apply_symm_apply]
 
-end Action
+end Invariants
 
 section Points
+
+variable [Group Γ]
 
 section CommSemiring
 
@@ -181,26 +204,29 @@ theorem point_affineAction (γ : Γ) (θ : X →* kˣ) (f : MonoidAlgebra k X) :
 
 /-- Evaluation of invariant functions at an affine orbit of points. -/
 noncomputable def evalAffineOrbit (O : c.AffineOrbits) : c.monoidAlgebraInvariants →ₐ[k] k :=
-  Quotient.liftOn' O
-    (fun θ ↦ (point θ).comp c.monoidAlgebraInvariants.val)
-    fun θ θ' h ↦ by
-      obtain ⟨γ, rfl⟩ := affineOrbits_mk_eq_mk_iff.mp (Quotient.sound h)
+  MulAction.orbitRelQuotientLift (fun θ ↦ (point θ).comp c.monoidAlgebraInvariants.val)
+    (by
+      rintro ⟨_, γ, rfl⟩ θ
       ext f
-      have h := c.point_affineAction γ θ' f
+      have h := c.point_affineAction γ θ f
       rw [mem_monoidAlgebraInvariants.mp f.property γ] at h
-      exact h
+      simpa [Subgroup.smul_def] using h) O
 
 @[simp]
 theorem evalAffineOrbit_mk (θ : X →* kˣ) (f : c.monoidAlgebraInvariants) :
-    c.evalAffineOrbit (Quotient.mk'' θ) f = point θ (f : MonoidAlgebra k X) :=
-  (rfl)
+    c.evalAffineOrbit (Quotient.mk'' θ) f = point θ (f : MonoidAlgebra k X) := by
+  rw [evalAffineOrbit, Quotient.mk''_eq_mk, MulAction.orbitRelQuotientLift_mk, AlgHom.comp_apply,
+    Subalgebra.val_apply]
 
-/-- Evaluation at an orbit is compatible with translation: the value at the translate by `a` of an
-orbit for `c` of an invariant for `a • c` is the value of its twist by `a`. -/
-theorem evalAffineOrbit_affineOrbitsSMulEquiv (a : X →* kˣ) (O : c.AffineOrbits)
-    (f : (a • c).monoidAlgebraInvariants) :
-    (a • c).evalAffineOrbit (affineOrbitsSMulEquiv a c O) f =
-      c.evalAffineOrbit O (monoidAlgebraInvariantsSMulEquiv c a f) := by
+variable {c} in
+/-- Evaluation at an orbit is compatible with translation: for `c' = a • c`, the value of an
+invariant for `c'` at the translate by `a` of an orbit for `c` is the value of its twist by `a` at
+the orbit. -/
+@[simp]
+theorem evalAffineOrbit_affineOrbitsEquivOfEqSMul {c' : CrossedCocycle (α.dualAction kˣ)}
+    {a : X →* kˣ} (h : c' = a • c) (O : c.AffineOrbits) (f : c'.monoidAlgebraInvariants) :
+    c'.evalAffineOrbit (affineOrbitsEquivOfEqSMul h O) f =
+      c.evalAffineOrbit O (monoidAlgebraInvariantsEquivOfEqSMul h f) := by
   obtain ⟨θ, rfl⟩ := Quotient.mk''_surjective O
   simp
 
@@ -208,7 +234,8 @@ end CommSemiring
 
 variable [Finite Γ]
 
-/-- **Invariant functions separate the affine orbits** of a finite group. -/
+/-- **Invariant functions separate the affine orbits** of a finite group, for values in an integral
+domain. -/
 theorem evalAffineOrbit_injective [CommMonoid X] [CommRing k] [IsDomain k] {α : Γ →* MulAut X}
     (c : CrossedCocycle (α.dualAction kˣ)) : Function.Injective c.evalAffineOrbit := by
   intro O O' h
@@ -218,14 +245,16 @@ theorem evalAffineOrbit_injective [CommMonoid X] [CommRing k] [IsDomain k] {α :
   obtain ⟨⟨_, γ, rfl⟩, hγ⟩ := (FixedPoints.forall_mem_subalgebra_eq_iff
     (G := c.monoidAlgebraAction.range) (χ := point θ)
     (ψ := point θ')).mp
-    fun p hp ↦ DFunLike.congr_fun h ⟨p, hp⟩
+    fun p hp ↦ by
+      rw [← monoidAlgebraInvariants_def] at hp
+      simpa using DFunLike.congr_fun h ⟨p, hp⟩
   refine affineOrbits_mk_eq_mk_iff.mpr ⟨γ, ?_⟩
   suffices h : point (R := k) (c.affineAction γ θ') = point θ from
     MonoidHom.ext fun x ↦ Units.ext (by simpa using congr($h (.single x 1)))
   refine AlgHom.ext fun f ↦ ?_
   obtain ⟨f, rfl⟩ := (c.monoidAlgebraAction γ).surjective f
   rw [point_affineAction]
-  exact (DFunLike.congr_fun hγ f).symm
+  simpa [Subgroup.smul_def] using (DFunLike.congr_fun hγ f).symm
 
 variable [CommGroup X] [Field k] [IsAlgClosed k] {α : Γ →* MulAut X}
   (c : CrossedCocycle (α.dualAction kˣ))
@@ -235,11 +264,9 @@ group is evaluation at exactly one affine orbit. -/
 theorem evalAffineOrbit_bijective : Function.Bijective c.evalAffineOrbit := by
   refine ⟨c.evalAffineOrbit_injective, fun ψ ↦ ?_⟩
   have : Finite c.monoidAlgebraAction.range := Set.finite_range _
-  -- The algebra of invariants is by definition a fixed subalgebra.
-  have : Algebra.IsIntegral c.monoidAlgebraInvariants (MonoidAlgebra k X) :=
-    Algebra.IsInvariant.isIntegral
-      (FixedPoints.subalgebra k (MonoidAlgebra k X) c.monoidAlgebraAction.range)
-      (MonoidAlgebra k X) c.monoidAlgebraAction.range
+  have : Algebra.IsIntegral c.monoidAlgebraInvariants (MonoidAlgebra k X) := by
+    rw [monoidAlgebraInvariants_def]
+    exact Algebra.IsInvariant.isIntegral _ _ c.monoidAlgebraAction.range
   obtain ⟨χ, hχ⟩ := AlgHom.exists_algHom_comp_eq_of_isIntegral c.monoidAlgebraInvariants.val ψ
     (algebraMap_isIntegral_iff.mpr this) (by
       rw [(RingHom.injective_iff_ker_eq_bot _).mp Subtype.val_injective]
@@ -258,6 +285,40 @@ noncomputable def affineOrbitsEquivAlgHom :
 theorem affineOrbitsEquivAlgHom_apply (O : c.AffineOrbits) :
     c.affineOrbitsEquivAlgHom O = c.evalAffineOrbit O :=
   (rfl)
+
+@[simp]
+theorem affineOrbitsEquivAlgHom_symm_evalAffineOrbit (O : c.AffineOrbits) :
+    c.affineOrbitsEquivAlgHom.symm (c.evalAffineOrbit O) = O := by
+  rw [← affineOrbitsEquivAlgHom_apply, Equiv.symm_apply_apply]
+
+@[simp]
+theorem evalAffineOrbit_affineOrbitsEquivAlgHom_symm (ψ : c.monoidAlgebraInvariants →ₐ[k] k) :
+    c.evalAffineOrbit (c.affineOrbitsEquivAlgHom.symm ψ) = ψ := by
+  rw [← affineOrbitsEquivAlgHom_apply, Equiv.apply_symm_apply]
+
+variable {c} {c' : CrossedCocycle (α.dualAction kˣ)} {a : X →* kˣ}
+
+/-- **The parameter of a character of the algebra of invariants** for `c' = a • c`, relative to `c`:
+evaluation at the affine orbit of `θ` for `c'` has as parameter the affine orbit of `a⁻¹ * θ` for
+`c`. For `c = 1` the parameter is an ordinary orbit. If moreover `c'` is the cocycle of an
+unramified group, then the characters are those of the spherical Hecke algebra, through the
+unnormalized Satake isomorphism, and the parameters are their Satake parameters. -/
+noncomputable def parameterEquivOfEqSMul (h : c' = a • c) :
+    (c'.monoidAlgebraInvariants →ₐ[k] k) ≃ c.AffineOrbits :=
+  c'.affineOrbitsEquivAlgHom.symm.trans (affineOrbitsEquivOfEqSMul h).symm
+
+@[simp]
+theorem parameterEquivOfEqSMul_evalAffineOrbit (h : c' = a • c) (θ : X →* kˣ) :
+    parameterEquivOfEqSMul h (c'.evalAffineOrbit (Quotient.mk'' θ)) = Quotient.mk'' (a⁻¹ * θ) := by
+  simp [parameterEquivOfEqSMul]
+
+/-- The character with parameter `O` is the evaluation at `O` of the twist by `a`. -/
+@[simp]
+theorem parameterEquivOfEqSMul_symm_apply (h : c' = a • c) (O : c.AffineOrbits)
+    (f : c'.monoidAlgebraInvariants) :
+    (parameterEquivOfEqSMul h).symm O f =
+      c.evalAffineOrbit O (monoidAlgebraInvariantsEquivOfEqSMul h f) := by
+  simp [parameterEquivOfEqSMul]
 
 end Points
 
