@@ -9,9 +9,9 @@ public import Mathlib.Algebra.FreeAlgebra
 public import Mathlib.Algebra.RingQuot
 public import Mathlib.Basic.Complex.Basic
 public import Mathlib.Data.Matrix.Basic
-import Mathlib.Algebra.Algebra.Subalgebra.Lattice
 import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.Matrix.Congruence
+import TauCeti.LinearAlgebra.Matrix.SubalgebraEntries
 
 /-!
 # The presentation of the coordinate algebra of a free orthogonal quantum group
@@ -469,11 +469,9 @@ theorem adjoin_range_fundamentalMatrix :
     rw [generator_entry]
     exact SetLike.mem_coe.mpr (hu i j)
   | conjEntry i j =>
-    rw [generator_conjEntry, (isGeneratorPair F).eq_invOf_mul_mul, Matrix.mul_apply]
-    refine Subalgebra.sum_mem _ fun k _ ↦ Subalgebra.mul_mem _ ?_ (Subalgebra.algebraMap_mem _ _)
-    rw [Matrix.mul_apply]
-    exact Subalgebra.sum_mem _ fun l _ ↦
-      Subalgebra.mul_mem _ (Subalgebra.algebraMap_mem _ _) (hu l k)
+    rw [generator_conjEntry, (isGeneratorPair F).eq_invOf_mul_mul]
+    exact Matrix.mul_apply_mem (Matrix.mul_apply_mem (fun _ _ ↦ Subalgebra.algebraMap_mem _ _) hu)
+      (fun _ _ ↦ Subalgebra.algebraMap_mem _ _) i j
 
 variable {F} in
 /-- An induction principle for `FreeOrthogonalAlgebra F`: a property of its elements that holds

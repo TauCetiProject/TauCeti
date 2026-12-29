@@ -8,6 +8,7 @@ module
 public import TauCeti.QuantumGroups.OqSL2.CompactType
 public import TauCeti.QuantumGroups.OqSL2.UniversalSeminorm
 public import TauCeti.Algebra.HopfAlgebra.Integral.Universal.Completion
+import TauCeti.Algebra.Star.Subalgebra
 import TauCeti.LinearAlgebra.Matrix.ConjTranspose.Map
 
 /-!
@@ -131,9 +132,8 @@ theorem topologicalClosure_adjoin_fundamentalMatrix :
   have hgen : ι '' Set.range (OqSL2.generator q) ⊆ s := by
     rintro _ ⟨_, ⟨g, rfl⟩, rfl⟩
     exact ⟨(g.row, g.col), by simp [fundamentalMatrix_apply]⟩
-  refine UniversalCompletion.topologicalClosure_adjoin_eq_top _ ?_ hgen
-  rw [← StarSubalgebra.toSubalgebra_eq_top, StarAlgebra.adjoin_eq_starClosure_adjoin,
-    OqSL2.adjoin_range_generator, Subalgebra.starClosure_toSubalgebra, top_sup_eq]
+  exact UniversalCompletion.topologicalClosure_adjoin_eq_top _
+    (StarAlgebra.adjoin_eq_top_of_algebra_adjoin_eq_top (OqSL2.adjoin_range_generator q)) hgen
 
 /-- Star homomorphisms from SU_q(2) are determined by their values on the two generators. -/
 @[ext high]

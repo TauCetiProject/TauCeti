@@ -7,6 +7,7 @@ module
 
 public import TauCeti.QuantumGroups.FreeOrthogonal.CompactType
 public import TauCeti.Algebra.HopfAlgebra.Integral.Universal.Completion
+import TauCeti.Algebra.Star.Subalgebra
 import TauCeti.LinearAlgebra.Matrix.ConjTranspose.Map
 
 /-!
@@ -85,6 +86,20 @@ theorem coe_homEquiv_apply (φ : FreeOrthogonal F →⋆ₐ[ℂ] B) :
   ext i j
   simp [homEquiv, Equiv.subtypeEquivRight_apply, fundamentalMatrix_apply]
 
+/-- The completed star homomorphism determined by a matrix agrees on the core with its
+algebraic lift. -/
+@[simp]
+theorem homEquiv_symm_apply_of
+    (v : {v : Matrix n n B // v ∈ unitary (Matrix n n B) ∧
+      v * F.map (algebraMap ℂ B) = F.map (algebraMap ℂ B) * v.map star})
+    (x : FreeOrthogonalAlgebra F) :
+    (homEquiv F).symm v (of F x) =
+      FreeOrthogonalAlgebra.starLift
+        ((FreeOrthogonalAlgebra.isGeneratorPair_map_star_iff v.val).mpr v.property) x := by
+  simp only [homEquiv, Equiv.symm_trans_apply, Equiv.subtypeEquivRight_symm_apply,
+    FreeOrthogonalAlgebra.starLiftEquiv_symm_apply, UniversalCompletion.homEquiv_symm_apply,
+    UniversalCompletion.extend_of]
+
 /-- The star homomorphism determined by a matrix sends each fundamental entry to the
 corresponding entry of that matrix. -/
 @[simp]
@@ -137,10 +152,9 @@ theorem topologicalClosure_adjoin_fundamentalMatrix :
     simp only [fundamentalMatrix_apply, ← Set.range_comp]
     rfl
   rw [hrange]
-  refine UniversalCompletion.topologicalClosure_adjoin_eq_top _ ?_ subset_rfl
-  rw [← StarSubalgebra.toSubalgebra_eq_top, StarAlgebra.adjoin_eq_starClosure_adjoin,
-    FreeOrthogonalAlgebra.adjoin_range_fundamentalMatrix, Subalgebra.starClosure_toSubalgebra,
-    top_sup_eq]
+  exact UniversalCompletion.topologicalClosure_adjoin_eq_top _
+    (StarAlgebra.adjoin_eq_top_of_algebra_adjoin_eq_top
+      (FreeOrthogonalAlgebra.adjoin_range_fundamentalMatrix F)) subset_rfl
 
 open MinTensorProduct CStarTensorProduct
 
