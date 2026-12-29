@@ -10,6 +10,7 @@ public import TauCeti.MeasureTheory.Integral.EReal.Truncation
 public import TauCeti.MeasureTheory.Measure.LowerSemicontinuousLintegral
 public import Mathlib.MeasureTheory.Measure.FiniteMeasureProd
 public import Mathlib.MeasureTheory.Measure.Prokhorov
+import Mathlib.MeasureTheory.Measure.DiracProba
 import TauCeti.Data.EReal.Basic
 import TauCeti.Data.EReal.Operations
 import TauCeti.MeasureTheory.Measure.Tight.Basic
@@ -50,7 +51,7 @@ namespace TauCeti
 
 section
 
-variable {E : Type*} [NormedAddCommGroup E] [MeasurableSpace E] [OpensMeasurableSpace E]
+variable {E : Type*} [NormedAddGroup E] [MeasurableSpace E] [OpensMeasurableSpace E]
 
 /-- The one-variable confinement `κₛ g + V` of a gas field. -/
 def gasConfinement (s : ℝ) (V : E → EReal) (x : E) : EReal :=
@@ -104,17 +105,16 @@ theorem hasPositiveGasCapacity_iff_nonempty_of_neg {s : ℝ} (hs : s < 0) {A : S
     HasPositiveGasCapacity s A ↔ A.Nonempty := by
   constructor
   · rintro ⟨μ, K, _, hKA, hμK, _⟩
-    by_contra hA
-    have hK : K = ∅ := subset_empty_iff.mp (hKA.trans (not_nonempty_iff_eq_empty.mp hA).subset)
-    simp [hK] at hμK
+    exact (Filter.nonempty_of_mem (mem_ae_iff.mpr hμK)).mono hKA
   · rintro ⟨x, hx⟩
-    let μ : ProbabilityMeasure E := ⟨Measure.dirac x, Measure.dirac.isProbabilityMeasure⟩
+    let μ := diracProba x
     refine ⟨μ, {x}, isCompact_singleton, singleton_subset_iff.mpr hx, ?_, ?_⟩
-    · simp [μ]
+    · simp [μ, diracProba]
     · rw [gasEnergy_def]
       apply (iInf_le _ 0).trans_lt
       rw [ProbabilityMeasure.toMeasure_prod μ μ]
-      simp only [μ, ProbabilityMeasure.coe_mk, Measure.dirac_prod_dirac, lintegral_dirac]
+      simp only [μ, diracProba, ProbabilityMeasure.coe_mk, Measure.dirac_prod_dirac,
+        lintegral_dirac]
       simp [gasEnergyKernel, gasKernel_of_neg hs, Real.zero_rpow (neg_ne_zero.mpr hs.ne)]
 
 /-- A confining field is admissible when `{V < ⊤}` has positive gas capacity (A3). -/
@@ -140,7 +140,7 @@ theorem lowerSemicontinuous_gasConfinement {s : ℝ} {V : E → EReal}
 
 omit [MeasurableSpace E] [OpensMeasurableSpace E] in
 /-- The symmetrized pair kernel of a lower semicontinuous field is lower semicontinuous. -/
-theorem lowerSemicontinuous_gasEnergyKernel {s : ℝ} {V : E → EReal}
+theorem lowerSemicontinuous_gasEnergyKernel [ContinuousSub E] {s : ℝ} {V : E → EReal}
     (hV : LowerSemicontinuous V) : LowerSemicontinuous (gasEnergyKernel s V) := by
   have hg : LowerSemicontinuous (fun p : E × E ↦ gasKernel s (p.1 - p.2)) :=
     ((continuous_gasKernel s).comp (continuous_fst.sub continuous_snd)).lowerSemicontinuous
@@ -210,11 +210,14 @@ theorem IsGasConfining.tendsto_field_cocompact [ProperSpace E] {s : ℝ} {V : E 
     (hV : IsGasConfining s V) : Tendsto V (cocompact E) (𝓝 ⊤) := by
   rcases lt_trichotomy s 0 with hs | rfl | hs
   · exact tendsto_field_cocompact_of_tendsto_gasKernel hV
-      (tendsto_gasKernel_cocompact_of_neg hs) (by simp)
+      (by simpa only [Metric.cobounded_eq_cocompact] using
+        (tendsto_gasKernel_cobounded_of_neg (F := E) hs)) (by simp)
   · exact tendsto_field_cocompact_of_tendsto_gasKernel hV
-      tendsto_gasKernel_zero_cocompact (by simp)
+      (by simpa only [Metric.cobounded_eq_cocompact] using
+        (tendsto_gasKernel_zero_cobounded (F := E))) (by simp)
   · exact tendsto_field_cocompact_of_tendsto_gasKernel hV
-      (tendsto_gasKernel_cocompact_of_pos hs) (by simp)
+      (by simpa only [Metric.cobounded_eq_cocompact] using
+        (tendsto_gasKernel_cobounded_of_pos (F := E) hs)) (by simp)
 
 omit [MeasurableSpace E] [OpensMeasurableSpace E] in
 private theorem half_gasConfinement_add_le_gasEnergyKernel_of_neg {s : ℝ} (hs : s < 0)
@@ -438,9 +441,7 @@ theorem gasEnergy_cond_lt_top {s : ℝ} {V : E → EReal} {μ : ProbabilityMeasu
   obtain ⟨a, ha⟩ := iInf_lt_iff.mp hμ
   have hbound := lintegral_gasEnergyKernel_cond_le (s := s) μ A M hA hAm hμA a
   have hJ : (∫⁻ p, (gasEnergyKernel s 0 p - a).toENNReal ∂(μ.prod μ).toMeasure) ≠ ∞ := by
-    intro hJ
-    rw [hJ, EReal.coe_ennreal_top, EReal.top_add_coe] at ha
-    exact (lt_irrefl _ ha)
+    simpa only [ne_eq, EReal.add_coe_eq_top_iff, EReal.coe_ennreal_eq_top_iff] using ha.ne
   have hI : (∫⁻ p, (gasEnergyKernel s V p - a).toENNReal ∂(ρ.prod ρ).toMeasure) ≠ ∞ :=
     ne_top_of_le_ne_top (ENNReal.add_ne_top.mpr
       ⟨ENNReal.mul_ne_top (by
@@ -448,7 +449,7 @@ theorem gasEnergy_cond_lt_top {s : ℝ} {V : E → EReal} {μ : ProbabilityMeasu
         ENNReal.ofReal_ne_top⟩) hbound
   rw [gasEnergy_def]
   apply (iInf_le _ a).trans_lt
-  exact EReal.add_lt_top (fun htop ↦ hI (EReal.coe_ennreal_eq_top_iff.mp htop))
+  exact EReal.add_lt_top (EReal.coe_ennreal_eq_top_iff.not.mpr hI)
     (EReal.coe_ne_top a)
 
 /-- Positive capacity of `{V < ⊤}` for a measurable field supplies a probability
@@ -471,7 +472,8 @@ theorem HasPositiveGasCapacity.exists_finite {s : ℝ} {V : E → EReal}
 
 /-- A lower semicontinuous field with a real pair-kernel lower bound has lower semicontinuous
 gas energy for weak convergence of probability measures. -/
-theorem lowerSemicontinuous_gasEnergy [SecondCountableTopology E] {s : ℝ} {V : E → EReal}
+theorem lowerSemicontinuous_gasEnergy [ContinuousSub E] [SecondCountableTopology E]
+    {s : ℝ} {V : E → EReal}
     (hV : LowerSemicontinuous V)
     (hK : ∃ a : ℝ, ∀ p, (a : EReal) ≤ gasEnergyKernel s V p) :
     LowerSemicontinuous (gasEnergy s V) := by
@@ -530,7 +532,7 @@ private theorem lintegral_gasEnergyKernel_sub_le_of_gasEnergy_le {s : ℝ} {V : 
     exact hμ
   simpa only [EReal.toENNReal_coe] using EReal.toENNReal_le_toENNReal hle
 
-private theorem isTightMeasureSet_setOf_gasEnergy_le [ProperSpace E]
+private theorem isTightMeasureSet_setOf_gasEnergy_le [ContinuousSub E] [ProperSpace E]
     {s : ℝ} {V : E → EReal}
     (hV : IsGasConfining s V) (c : ℝ) :
     IsTightMeasureSet {ρ : Measure E | ∃ μ : ProbabilityMeasure E,
@@ -561,10 +563,10 @@ private theorem isTightMeasureSet_setOf_gasEnergy_le [ProperSpace E]
 
 end
 
-variable {E : Type*} [NormedAddCommGroup E] [MeasurableSpace E] [BorelSpace E]
+variable {E : Type*} [NormedAddGroup E] [MeasurableSpace E] [BorelSpace E]
 
 /-- Every real sublevel set of the gas energy is compact for weak convergence. -/
-theorem isCompact_sublevel_gasEnergy [ProperSpace E] {s : ℝ} {V : E → EReal}
+theorem isCompact_sublevel_gasEnergy [ContinuousSub E] [ProperSpace E] {s : ℝ} {V : E → EReal}
     (hV : IsGasConfining s V) (c : ℝ) :
     IsCompact {μ : ProbabilityMeasure E | gasEnergy s V μ ≤ (c : EReal)} := by
   let S : Set (ProbabilityMeasure E) := {μ | gasEnergy s V μ ≤ (c : EReal)}

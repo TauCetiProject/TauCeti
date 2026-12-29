@@ -47,8 +47,8 @@ conditional strict negative definiteness of `‖x - y‖ ^ α`, `0 < α < 2`, fr
 * `TauCeti.min_gasKernel_sub_log_two_le`: for `s = 0`, `min (g(x)) (g(y)) - log 2 ≤ g(x - y)`.
 * `TauCeti.continuous_gasKernel`: on normed groups the kernel is continuous into `EReal`
   for every exponent.
-* `TauCeti.tendsto_gasKernel_zero_cocompact`, `TauCeti.tendsto_gasKernel_cocompact_of_neg`, and
-  `TauCeti.tendsto_gasKernel_cocompact_of_pos`: on proper seminormed groups the limits at infinity
+* `TauCeti.tendsto_gasKernel_zero_cobounded`, `TauCeti.tendsto_gasKernel_cobounded_of_neg`, and
+  `TauCeti.tendsto_gasKernel_cobounded_of_pos`: on seminormed groups the limits at infinity
   are `⊥`, `⊥`, and `0`.
 * `TauCeti.integral_gasKernel_sub_nonneg`, `TauCeti.integral_gasKernel_sub_eq_zero_iff`: for
   `-2 < s < 0`, `∫∫ g(x - y) d(μ - ν)(x) d(μ - ν)(y) ≥ 0`, with equality only for
@@ -143,9 +143,8 @@ theorem gasKernel_of_pos_eq_coe_ennreal {s : ℝ} (hs : 0 < s) (x : F) :
   by_cases hx : x = 0
   · simp only [hx, gasKernel_apply_zero_of_nonneg hs.le, norm_zero, ENNReal.ofReal_zero,
       ENNReal.zero_rpow_of_neg (neg_neg_of_pos hs)]
-    symm
-    rw [EReal.coe_ennreal_eq_top_iff, ENNReal.mul_eq_top]
-    exact Or.inl ⟨by simp [hs], rfl⟩
+    rw [ENNReal.mul_top (ENNReal.ofReal_ne_zero_iff.mpr (one_div_pos.mpr hs)),
+      EReal.coe_ennreal_top]
   · rw [gasKernel_of_ne_zero hs.ne' hx, EReal.coe_ennreal_mul,
       EReal.coe_ennreal_ofReal, max_eq_left (one_div_pos.mpr hs).le,
       ENNReal.ofReal_rpow_of_pos (norm_pos_iff.mpr hx), EReal.coe_ennreal_ofReal,
@@ -180,32 +179,32 @@ section Limits
 variable {F : Type*} [SeminormedAddGroup F]
 
 /-- The logarithmic kernel tends to `⊥` at infinity. -/
-theorem tendsto_gasKernel_zero_cocompact [ProperSpace F] :
-    Tendsto (gasKernel 0 : F → EReal) (cocompact F) (𝓝 ⊥) := by
+theorem tendsto_gasKernel_zero_cobounded :
+    Tendsto (gasKernel 0 : F → EReal) (Bornology.cobounded F) (𝓝 ⊥) := by
   have h := tendsto_neg_atTop_atBot.comp
-    (Real.tendsto_log_atTop.comp (tendsto_norm_cocompact_atTop (E := F)))
+    (Real.tendsto_log_atTop.comp (tendsto_norm_cobounded_atTop (E := F)))
   refine (EReal.tendsto_coe_atBot.comp h).congr' ?_
-  filter_upwards [(tendsto_norm_cocompact_atTop (E := F)).eventually_gt_atTop 0] with x hx
+  filter_upwards [(tendsto_norm_cobounded_atTop (E := F)).eventually_gt_atTop 0] with x hx
   rw [Function.comp_apply, gasKernel_zero_apply_of_ne_zero (ne_zero_of_norm_ne_zero hx.ne')]
   simp
 
 /-- A negative-exponent kernel tends to `⊥` at infinity. -/
-theorem tendsto_gasKernel_cocompact_of_neg [ProperSpace F] {s : ℝ} (hs : s < 0) :
-    Tendsto (gasKernel s : F → EReal) (cocompact F) (𝓝 ⊥) := by
+theorem tendsto_gasKernel_cobounded_of_neg {s : ℝ} (hs : s < 0) :
+    Tendsto (gasKernel s : F → EReal) (Bornology.cobounded F) (𝓝 ⊥) := by
   refine (EReal.tendsto_coe_atBot.comp (((tendsto_rpow_atTop (neg_pos.mpr hs)).comp
-    (tendsto_norm_cocompact_atTop (E := F))).atTop_div_const_of_neg hs)).congr' ?_
+    (tendsto_norm_cobounded_atTop (E := F))).atTop_div_const_of_neg hs)).congr' ?_
   exact Eventually.of_forall fun x ↦ (gasKernel_of_neg hs x).symm
 
 /-- A positive-exponent kernel tends to zero at infinity. -/
-theorem tendsto_gasKernel_cocompact_of_pos [ProperSpace F] {s : ℝ} (hs : 0 < s) :
-    Tendsto (gasKernel s : F → EReal) (cocompact F) (𝓝 0) := by
-  have h : Tendsto (fun x : F ↦ ((‖x‖ ^ (-s) / s : ℝ) : EReal)) (cocompact F) (𝓝 0) := by
+theorem tendsto_gasKernel_cobounded_of_pos {s : ℝ} (hs : 0 < s) :
+    Tendsto (gasKernel s : F → EReal) (Bornology.cobounded F) (𝓝 0) := by
+  have h : Tendsto (fun x : F ↦ ((‖x‖ ^ (-s) / s : ℝ) : EReal)) (Bornology.cobounded F) (𝓝 0) := by
     rw [← EReal.coe_zero]
     apply EReal.tendsto_coe.mpr
     simpa using ((tendsto_rpow_neg_atTop hs).comp
-      (tendsto_norm_cocompact_atTop (E := F))).div_const s
+      (tendsto_norm_cobounded_atTop (E := F))).div_const s
   apply h.congr'
-  filter_upwards [(tendsto_norm_cocompact_atTop (E := F)).eventually_gt_atTop 0] with x hx
+  filter_upwards [(tendsto_norm_cobounded_atTop (E := F)).eventually_gt_atTop 0] with x hx
   rw [gasKernel_of_ne_zero hs.ne' (ne_zero_of_norm_ne_zero hx.ne')]
 
 end Limits
