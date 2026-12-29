@@ -134,7 +134,7 @@ private theorem exists_trigPoly_error_le_of_hasSum {g : ℝ → ℝ} (hs : 0 < s
     (hg : ∀ θ, HasSum (fun j ↦ trigPoly (2 ^ j) (a j) (b j) θ) (g θ)) {n : ℕ} (hn : 1 ≤ n) :
     ∃ a' b' : ℕ → ℝ, ∀ θ,
       |g θ - trigPoly n a' b' θ| ≤ K * (1 - ((2 : ℝ) ^ s)⁻¹)⁻¹ / (n : ℝ) ^ s := by
-  obtain ⟨hq0, hq1⟩ := inv_two_rpow_mem_Ico hs
+  have hq1 := (inv_two_rpow_mem_Ico hs).2
   have hK0 : 0 ≤ K := by simpa using (abs_nonneg _).trans (hK 0 0)
   set J := Nat.log 2 n + 1
   have hraise : ∀ j ∈ range J, ∃ a' b' : ℕ → ℝ,
@@ -146,12 +146,11 @@ private theorem exists_trigPoly_error_le_of_hasSum {g : ℝ → ℝ} (hs : 0 < s
   rw [trigPoly_sum, sum_congr rfl fun j hj ↦ h j hj θ]
   have hn' : (n : ℝ) ≤ 2 ^ J := by exact_mod_cast (Nat.lt_pow_succ_log_self one_lt_two n).le
   calc |g θ - ∑ j ∈ range J, trigPoly (2 ^ j) (a j) (b j) θ|
-      ≤ K / ((2 : ℝ) ^ J) ^ s * (1 - ((2 : ℝ) ^ s)⁻¹)⁻¹ := by
-        refine ((hasSum_nat_add_iff' J).2 (hg θ)).norm_le_of_bounded
-          ((hasSum_geometric_of_lt_one hq0 hq1).mul_left _) fun j ↦ (hK (j + J) θ).trans_eq ?_
-        rw [div_two_pow_rpow, div_two_pow_rpow, pow_add]
-        ring
-    _ = K * (1 - ((2 : ℝ) ^ s)⁻¹)⁻¹ / ((2 : ℝ) ^ J) ^ s := div_mul_eq_mul_div _ _ _
+      ≤ K * ((2 : ℝ) ^ s)⁻¹ ^ J / (1 - ((2 : ℝ) ^ s)⁻¹) :=
+        (abs_sub_comm _ _).trans_le (norm_sub_le_of_geometric_bound_of_hasSum hq1
+          (fun j ↦ (hK j θ).trans_eq (div_two_pow_rpow K s j)) (hg θ) J)
+    _ = K * (1 - ((2 : ℝ) ^ s)⁻¹)⁻¹ / ((2 : ℝ) ^ J) ^ s := by
+        rw [← div_two_pow_rpow, div_eq_mul_inv, div_mul_eq_mul_div]
     _ ≤ _ := by
         have := sub_nonneg.2 hq1.le
         gcongr
