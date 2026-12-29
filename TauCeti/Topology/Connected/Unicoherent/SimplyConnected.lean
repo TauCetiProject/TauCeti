@@ -20,7 +20,7 @@ A simply connected, locally path-connected space is unicoherent
 `ℝ` and `ℂ` are unicoherent.
 
 This is the cocycle criterion `TauCeti.UnicoherentSpace.of_forall_exists_continuousOn_eq_add`,
-applied to the splitting of locally constant functions
+applied to the splitting of continuous functions to a totally disconnected group
 `IsOpen.exists_continuousOn_eq_add_of_simplyConnectedSpace`, which comes from covering spaces.
 
 ## Tags

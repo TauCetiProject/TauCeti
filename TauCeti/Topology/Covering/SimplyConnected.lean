@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicTopology.FundamentalGroupoid.SimplyConnected
 public import Mathlib.Topology.Connected.LocallyPathConnected
 public import Mathlib.Topology.Covering.Basic
+import TauCeti.Topology.Connected.TotallyDisconnected
 import TauCeti.Topology.Covering.Clopen
 import TauCeti.Topology.FiberBundle.GroupCocycle
 import TauCeti.Topology.Homotopy.Covering
@@ -38,12 +39,13 @@ Neither form assumes the total space simply connected. They are how a connected 
 connected homogeneous covering of a simply connected space is shown to be trivial; see
 `TauCeti.Topology.Algebra.GroupAction.Covering` for orbit maps.
 
-A two-chart cocycle on such a base therefore splits: a locally constant function `g` on the
-intersection of two open sets covering a simply connected, locally path-connected space, with values
-in a discrete group, has the form `-a + b` with `a` and `b` locally constant on the two sets
-(`IsOpen.exists_continuousOn_eq_add_of_simplyConnectedSpace`). Indeed `g` is the transition function
-of a covering space which is trivial over each of the two sets, and a global section of it, read in
-the two charts, gives `a` and `b`.
+A two-chart cocycle on such a base therefore splits: a continuous function `g` on the intersection
+of two open sets covering a simply connected, locally path-connected space, with values in a totally
+disconnected group, has the form `-a + b` with `a` and `b` continuous on the two sets
+(`IsOpen.exists_continuousOn_eq_add_of_simplyConnectedSpace`). These functions are locally constant,
+so the group may be taken discrete. Then `g` is the transition function of a covering space which is
+trivial over each of the two sets, and a global section of it, read in the two charts, gives `a` and
+`b`.
 
 ## Main results
 
@@ -54,9 +56,9 @@ the two charts, gives `a` and `b`.
   space is a homeomorphism.
 * `IsCoveringMap.isHomeomorph_of_connectedSpace`: a covering map from a connected space to a
   simply connected, locally path-connected space is a homeomorphism.
-* `IsOpen.exists_continuousOn_eq_add_of_simplyConnectedSpace`: a locally constant function to a
-  discrete group on the intersection of two open sets covering a simply connected, locally
-  path-connected space splits.
+* `IsOpen.exists_continuousOn_eq_add_of_simplyConnectedSpace`: a continuous function to a
+  totally disconnected group on the intersection of two open sets covering a simply connected,
+  locally path-connected space splits.
 
 ## References
 
@@ -97,16 +99,20 @@ theorem isHomeomorph_of_connectedSpace [ConnectedSpace E] [SimplyConnectedSpace 
 
 end IsCoveringMap
 
-open Bundle MulOpposite Multiplicative Set TauCeti in
-/-- Let two open sets `U` and `V` cover a simply connected, locally path-connected space, and let
-`g` be a function to a discrete group which is locally constant on `U ∩ V`. Then there are `a`
-locally constant on `U` and `b` locally constant on `V` with `b = a + g` on `U ∩ V`. -/
-theorem IsOpen.exists_continuousOn_eq_add_of_simplyConnectedSpace {X A : Type*}
+open Bundle MulOpposite Multiplicative Set TauCeti Topology in
+/-- The splitting theorem `IsOpen.exists_continuousOn_eq_add_of_simplyConnectedSpace` for locally
+constant functions, without a topology on the group. -/
+private theorem IsOpen.exists_eventually_eq_add_of_simplyConnectedSpace {X A : Type*}
     [TopologicalSpace X] [SimplyConnectedSpace X] [LocallyPathConnectedSpace X] [AddGroup A]
-    [TopologicalSpace A] [DiscreteTopology A] {U V : Set X} (hU : IsOpen U) (hV : IsOpen V)
-    (hUV : U ∪ V = univ) {g : X → A} (hg : ContinuousOn g (U ∩ V)) :
-    ∃ a b : X → A, ContinuousOn a U ∧ ContinuousOn b V ∧ ∀ x ∈ U ∩ V, b x = a x + g x := by
+    {U V : Set X} (hU : IsOpen U) (hV : IsOpen V) (hUV : U ∪ V = univ) {g : X → A}
+    (hg : ∀ x ∈ U ∩ V, ∀ᶠ y in 𝓝 x, g y = g x) :
+    ∃ a b : X → A, (∀ x ∈ U, ∀ᶠ y in 𝓝 x, a y = a x) ∧ (∀ x ∈ V, ∀ᶠ y in 𝓝 x, b y = b x) ∧
+      ∀ x ∈ U ∩ V, b x = a x + g x := by
   classical
+  let _ : TopologicalSpace A := ⊥
+  have _ : DiscreteTopology A := ⟨rfl⟩
+  have hg : ContinuousOn g (U ∩ V) := fun x hx ↦
+    (Filter.EventuallyEq.continuousAt (hg x hx)).continuousWithinAt
   -- The transition functions: `g` from `U` to `V`, and `-g` back, acting by right translations.
   let τ : Bool → Bool → X → A
     | false, true => g
@@ -144,8 +150,27 @@ theorem IsOpen.exists_continuousOn_eq_add_of_simplyConnectedSpace {X A : Type*}
     continuous_toAdd.comp_continuousOn <| continuous_snd.comp_continuousOn <|
       (Z.localTriv i).continuousOn.comp hl.continuousOn fun x hx ↦
         (Z.localTriv i).mem_source.2 (hmem i x hx)
-  refine ⟨_, _, hchart false, hchart true, fun x hx ↦ ?_⟩
+  have hconst : ∀ i, ∀ x ∈ W i, ∀ᶠ y in 𝓝 x,
+      toAdd (Z.localTriv i (l y)).2 = toAdd (Z.localTriv i (l x)).2 := fun i x hx ↦
+    (hchart i).eventually_eq_of_locallyConnectedSpace ((hW i).mem_nhds hx)
+  refine ⟨_, _, hconst false, hconst true, fun x hx ↦ ?_⟩
   have h := (Z.localTriv false).coordChange_apply_snd (Z.localTriv true) (hmem false x hx.1)
   rw [hproj, hchange x hx] at h
   rw [← h]
   simp [c, τ]
+
+open Set Topology in
+/-- Let two open sets `U` and `V` cover a simply connected, locally path-connected space, and let
+`g` be a function to a totally disconnected group which is continuous on `U ∩ V`. Then there are `a`
+continuous on `U` and `b` continuous on `V` with `b = a + g` on `U ∩ V`. The addition of the group
+need not be continuous. All three functions are locally constant on these sets. -/
+theorem IsOpen.exists_continuousOn_eq_add_of_simplyConnectedSpace {X A : Type*}
+    [TopologicalSpace X] [SimplyConnectedSpace X] [LocallyPathConnectedSpace X] [AddGroup A]
+    [TopologicalSpace A] [TotallyDisconnectedSpace A] {U V : Set X} (hU : IsOpen U)
+    (hV : IsOpen V) (hUV : U ∪ V = univ) {g : X → A} (hg : ContinuousOn g (U ∩ V)) :
+    ∃ a b : X → A, ContinuousOn a U ∧ ContinuousOn b V ∧ ∀ x ∈ U ∩ V, b x = a x + g x := by
+  obtain ⟨a, b, ha, hb, hab⟩ := hU.exists_eventually_eq_add_of_simplyConnectedSpace hV hUV
+    fun x hx ↦ hg.eventually_eq_of_locallyConnectedSpace ((hU.inter hV).mem_nhds hx)
+  have key {f : X → A} {W : Set X} (hf : ∀ x ∈ W, ∀ᶠ y in 𝓝 x, f y = f x) : ContinuousOn f W :=
+    fun x hx ↦ (Filter.EventuallyEq.continuousAt (hf x hx)).continuousWithinAt
+  exact ⟨a, b, key ha, key hb, hab⟩

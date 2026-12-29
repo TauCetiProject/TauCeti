@@ -18,7 +18,7 @@ import Mathlib.Topology.Separation.Hausdorff
 # The cocycle criterion needs continuous translations
 
 The cocycle criterion `TauCeti.UnicoherentSpace.of_forall_exists_continuousOn_eq_add` assumes that
-the addition of the coefficients is continuous in each variable. For normal spaces and for locally
+the right translations of the coefficients are continuous. For normal spaces and for locally
 connected spaces this is not needed. This file shows that it cannot be dropped for all spaces.
 
 The space consists of two points `p₀`, `p₁` and two sequences. Every neighbourhood of `pᵢ` contains
@@ -217,10 +217,10 @@ end Coeff
 
 open Space Coeff in
 /-- On `Space`, every cocycle with values in `Coeff` is a coboundary. -/
-theorem cocycle (U V : Set Space) (hU : IsOpen U) (hV : IsOpen V) (hUV : U ∪ V = univ)
-    (g : Space → Coeff) (hg : ContinuousOn g (U ∩ V)) :
-    ∃ a b : Space → Coeff, ContinuousOn a U ∧ ContinuousOn b V ∧
+theorem cocycle : ∀ U V : Set Space, IsOpen U → IsOpen V → U ∪ V = univ → ∀ g : Space → Coeff,
+    ContinuousOn g (U ∩ V) → ∃ a b : Space → Coeff, ContinuousOn a U ∧ ContinuousOn b V ∧
       ∀ x ∈ U ∩ V, b x = a x + g x := by
+  intro U V hU hV _ g hg
   choose c hc hcr using exists_nat_add
   by_cases h : ∀ i, pt i ∈ U
   · have hUu : U = univ := eq_univ_of_forall (forall_of h fun i n ↦ (hU i (h i)).1 n)
@@ -271,8 +271,8 @@ theorem not_unicoherentSpace : ¬ UnicoherentSpace Space := fun h ↦
 end CocycleCounterexample
 
 open CocycleCounterexample in
-/-- The conclusion of `UnicoherentSpace.of_forall_exists_continuousOn_eq_add` can fail if the
-addition of `A` is not continuous in each variable, even if `A` is compact and Hausdorff. -/
+/-- The conclusion of `UnicoherentSpace.of_forall_exists_continuousOn_eq_add` can fail if the right
+translations of `A` are not continuous, even if `A` is compact and Hausdorff. -/
 public theorem exists_not_unicoherentSpace_forall_exists_continuousOn_eq_add :
     ∃ (X A : Type) (_ : TopologicalSpace X) (_ : ConnectedSpace X) (_ : TopologicalSpace A)
       (_ : CompactSpace A) (_ : T2Space A) (_ : TotallyDisconnectedSpace A) (_ : Nontrivial A)
