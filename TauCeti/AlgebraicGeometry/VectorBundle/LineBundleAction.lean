@@ -1,0 +1,210 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.AlgebraicGeometry.LineBundle.Functoriality
+public import TauCeti.AlgebraicGeometry.VectorBundle.Degree
+public import TauCeti.CategoryTheory.Monoidal.Action.FullSubcategory
+
+/-!
+# Line bundles act on vector bundles by tensoring
+
+Tensoring with line bundles is an action of the monoidal category `InvertibleSheaf X` on the
+category of finite locally free sheaves on a scheme `X`, in the sense of
+`CategoryTheory.MonoidalCategory.MonoidalLeftAction`: `L ⊙ₗ E` is `L ⊗ E`. It preserves the rank, so
+that line bundles also act on the vector bundles `FixedRank X r` of rank `r`.
+
+## Main declarations
+
+* The instances `MonoidalLeftAction (InvertibleSheaf X) (FiniteLocallyFreeSheaf X)` and
+  `(isConstantRank X r).IsStableUnderLeftAction (InvertibleSheaf X)`. The second provides the action
+  on `FixedRank X r`.
+* `FiniteLocallyFreeSheaf.pullbackLineBundleTensorIso`: the action commutes with pullback.
+* `FiniteLocallyFreeSheaf.FixedRank.actionObjIsoTwist`: `L ⊙ₗ E` is the twist `E.twist L`.
+* `FiniteLocallyFreeSheaf.FixedRank.vectorBundleDegree_actionObj`: on a proper scheme of dimension
+  at most one, acting by `L` changes the degree of a bundle of rank `r` by `r · deg L`.
+-/
+
+public section
+
+open CategoryTheory MonoidalCategory MonoidalLeftAction
+open Functor.LaxMonoidal Functor.OplaxMonoidal
+
+namespace TauCeti.AlgebraicGeometry
+
+open _root_.AlgebraicGeometry
+
+universe u
+
+noncomputable section
+
+variable {X Y : Scheme.{u}}
+
+namespace FiniteLocallyFreeSheaf
+
+/-- Line bundles act on finite locally free sheaves by tensoring: `L ⊙ₗ E = L ⊗ E`. -/
+instance : MonoidalLeftAction (InvertibleSheaf X) (FiniteLocallyFreeSheaf X) :=
+  (InvertibleSheaf.toFiniteLocallyFree X).restrictMonoidalLeftAction _
+
+/-- A line bundle `L` acts on a finite locally free sheaf `E` by `L ⊗ E`. -/
+theorem actionObj_eq (L : InvertibleSheaf X) (E : FiniteLocallyFreeSheaf X) :
+    L ⊙ₗ E = (InvertibleSheaf.toFiniteLocallyFree X).obj L ⊗ E :=
+  (rfl)
+
+/-- The associativity isomorphism of the action is the associator of the tensor product. -/
+theorem actionAssocIso_eq (L M : InvertibleSheaf X) (E : FiniteLocallyFreeSheaf X) :
+    αₗ L M E = α_ ((InvertibleSheaf.toFiniteLocallyFree X).obj L)
+      ((InvertibleSheaf.toFiniteLocallyFree X).obj M) E := by
+  refine Iso.ext ((Functor.restrictMonoidalLeftAction_actionAssocIso_hom
+    (InvertibleSheaf.toFiniteLocallyFree X) L M E).trans ?_)
+  rw [InvertibleSheaf.toFiniteLocallyFree_δ, id_actionHomLeft]
+  -- The associator of the tensor product acting on itself is `α_`, by definition.
+  exact Category.id_comp _
+
+/-- The unit isomorphism of the action is the left unitor of the tensor product. -/
+theorem actionUnitIso_eq (E : FiniteLocallyFreeSheaf X) : λₗ[InvertibleSheaf X] E = λ_ E := by
+  refine Iso.ext ((Functor.restrictMonoidalLeftAction_actionUnitIso_hom
+    (InvertibleSheaf.toFiniteLocallyFree X) E).trans ?_)
+  rw [InvertibleSheaf.toFiniteLocallyFree_η, id_actionHomLeft]
+  -- The unitor of the tensor product acting on itself is `λ_`, by definition.
+  exact Category.id_comp _
+
+/-- The pullback of `L ⊗ E` is the tensor product of the pullbacks, for a line bundle `L` and a
+finite locally free sheaf `E`. On the right the pullback of `L` is taken as a line bundle. -/
+def pullbackLineBundleTensorIso (f : X ⟶ Y) (L : InvertibleSheaf Y) (E : FiniteLocallyFreeSheaf Y) :
+    (pullback f).obj ((InvertibleSheaf.toFiniteLocallyFree Y).obj L ⊗ E) ≅
+      (InvertibleSheaf.toFiniteLocallyFree X).obj ((InvertibleSheaf.pullback f).obj L) ⊗
+        (pullback f).obj E :=
+  (Functor.Monoidal.μIso (pullback f) ((InvertibleSheaf.toFiniteLocallyFree Y).obj L) E).symm ≪≫
+    whiskerRightIso (InvertibleSheaf.pullbackToFiniteLocallyFreeIso f L) ((pullback f).obj E)
+
+/-- The comparison `pullbackLineBundleTensorIso` is the tensor comparison of `f^*`, followed by the
+identification of the two pullbacks of `L`. -/
+theorem pullbackLineBundleTensorIso_hom (f : X ⟶ Y) (L : InvertibleSheaf Y)
+    (E : FiniteLocallyFreeSheaf Y) : (pullbackLineBundleTensorIso f L E).hom =
+      δ (pullback f) ((InvertibleSheaf.toFiniteLocallyFree Y).obj L) E ≫
+        (InvertibleSheaf.pullbackToFiniteLocallyFreeIso f L).hom ▷ (pullback f).obj E :=
+  (rfl)
+
+/-- The inverse of `pullbackLineBundleTensorIso` in terms of the tensor comparison of `f^*`. -/
+theorem pullbackLineBundleTensorIso_inv (f : X ⟶ Y) (L : InvertibleSheaf Y)
+    (E : FiniteLocallyFreeSheaf Y) : (pullbackLineBundleTensorIso f L E).inv =
+      (InvertibleSheaf.pullbackToFiniteLocallyFreeIso f L).inv ▷ (pullback f).obj E ≫
+        μ (pullback f) ((InvertibleSheaf.toFiniteLocallyFree Y).obj L) E :=
+  (rfl)
+
+/-- The comparison `pullbackLineBundleTensorIso` is natural in the vector bundle. -/
+@[reassoc]
+theorem pullbackLineBundleTensorIso_hom_naturality_right (f : X ⟶ Y) (L : InvertibleSheaf Y)
+    {E F : FiniteLocallyFreeSheaf Y} (φ : E ⟶ F) :
+    (pullback f).map ((InvertibleSheaf.toFiniteLocallyFree Y).obj L ◁ φ) ≫
+        (pullbackLineBundleTensorIso f L F).hom =
+      (pullbackLineBundleTensorIso f L E).hom ≫
+        (InvertibleSheaf.toFiniteLocallyFree X).obj ((InvertibleSheaf.pullback f).obj L) ◁
+          (pullback f).map φ := by
+  rw [pullbackLineBundleTensorIso_hom, pullbackLineBundleTensorIso_hom, Category.assoc,
+    ← δ_natural_right_assoc, whisker_exchange]
+
+/-- The comparison `pullbackLineBundleTensorIso` is natural in the line bundle. -/
+@[reassoc]
+theorem pullbackLineBundleTensorIso_hom_naturality_left (f : X ⟶ Y) {L M : InvertibleSheaf Y}
+    (u : L ⟶ M) (E : FiniteLocallyFreeSheaf Y) :
+    (pullback f).map ((InvertibleSheaf.toFiniteLocallyFree Y).map u ▷ E) ≫
+        (pullbackLineBundleTensorIso f M E).hom =
+      (pullbackLineBundleTensorIso f L E).hom ≫
+        (InvertibleSheaf.toFiniteLocallyFree X).map ((InvertibleSheaf.pullback f).map u) ▷
+          (pullback f).obj E := by
+  rw [pullbackLineBundleTensorIso_hom, pullbackLineBundleTensorIso_hom, Category.assoc,
+    ← δ_natural_left_assoc, ← comp_whiskerRight, ← comp_whiskerRight,
+    InvertibleSheaf.pullbackToFiniteLocallyFreeIso_naturality]
+
+/-- Tensoring with a line bundle does not change the rank. -/
+instance (r : ℕ) : (isConstantRank X r).IsStableUnderLeftAction (InvertibleSheaf X) where
+  prop_actionObj L E hE := (isConstantRank_iff _ r).2 fun x ↦ by
+    rw [actionObj_eq, rank_tensor_apply, InvertibleSheaf.rank_toFiniteLocallyFree_apply,
+      (isConstantRank_iff _ r).1 hE x, one_mul]
+
+namespace FixedRank
+
+variable {r : ℕ}
+
+/-! The following lemmas are for rewriting. They are not `simp` lemmas, because the general `simp`
+lemmas for restricted actions and for full subcategories already apply to their left-hand sides, and
+continue to the underlying modules. -/
+
+/-- The finite locally free sheaf underlying `L ⊙ₗ E` is `L ⊗ E`. -/
+theorem actionObj_obj (L : InvertibleSheaf X) (E : FixedRank X r) :
+    (L ⊙ₗ E).obj = (InvertibleSheaf.toFiniteLocallyFree X).obj L ⊗ E.obj :=
+  (rfl)
+
+/-- A morphism of line bundles acts by tensoring on the left. -/
+theorem actionHomLeft_hom {L M : InvertibleSheaf X} (f : L ⟶ M) (E : FixedRank X r) :
+    (f ⊵ₗ E).hom = (InvertibleSheaf.toFiniteLocallyFree X).map f ▷ E.obj :=
+  (rfl)
+
+/-- A line bundle acts on a morphism of vector bundles by tensoring. -/
+theorem actionHomRight_hom (L : InvertibleSheaf X) {E F : FixedRank X r} (φ : E ⟶ F) :
+    (L ⊴ₗ φ).hom = (InvertibleSheaf.toFiniteLocallyFree X).obj L ◁ φ.hom :=
+  (rfl)
+
+/-- The associativity isomorphism of the action is the associator of the tensor product. -/
+theorem actionAssocIso_hom_hom (L M : InvertibleSheaf X) (E : FixedRank X r) :
+    (αₗ L M E).hom.hom = (α_ ((InvertibleSheaf.toFiniteLocallyFree X).obj L)
+      ((InvertibleSheaf.toFiniteLocallyFree X).obj M) E.obj).hom :=
+  congrArg Iso.hom (actionAssocIso_eq L M E.obj)
+
+/-- The inverse of the associativity isomorphism of the action is the inverse associator. -/
+theorem actionAssocIso_inv_hom (L M : InvertibleSheaf X) (E : FixedRank X r) :
+    (αₗ L M E).inv.hom = (α_ ((InvertibleSheaf.toFiniteLocallyFree X).obj L)
+      ((InvertibleSheaf.toFiniteLocallyFree X).obj M) E.obj).inv :=
+  congrArg Iso.inv (actionAssocIso_eq L M E.obj)
+
+/-- The unit isomorphism of the action is the left unitor of the tensor product. -/
+theorem actionUnitIso_hom_hom (E : FixedRank X r) :
+    (λₗ[InvertibleSheaf X] E).hom.hom = (λ_ E.obj).hom :=
+  congrArg Iso.hom (actionUnitIso_eq E.obj)
+
+/-- The inverse of the unit isomorphism of the action is the inverse left unitor. -/
+theorem actionUnitIso_inv_hom (E : FixedRank X r) :
+    (λₗ[InvertibleSheaf X] E).inv.hom = (λ_ E.obj).inv :=
+  congrArg Iso.inv (actionUnitIso_eq E.obj)
+
+/-- Acting by `L` is the twist by `L`: the braiding `L ⊗ E ≅ E ⊗ L`. -/
+def actionObjIsoTwist (L : InvertibleSheaf X) (E : FixedRank X r) : L ⊙ₗ E ≅ E.twist L :=
+  ObjectProperty.isoMk _ (ObjectProperty.isoMk _
+    (β_ L.obj E.obj.obj ≪≫ eqToIso (twist_obj_obj E L).symm))
+
+/-- The isomorphism `actionObjIsoTwist` is the braiding of the tensor product of modules. -/
+@[simp]
+theorem actionObjIsoTwist_hom_hom_hom (L : InvertibleSheaf X) (E : FixedRank X r) :
+    (actionObjIsoTwist L E).hom.hom.hom =
+      (β_ L.obj E.obj.obj).hom ≫ eqToHom (twist_obj_obj E L).symm :=
+  (rfl)
+
+/-- The inverse of `actionObjIsoTwist` is the inverse braiding of the tensor product of modules. -/
+@[simp]
+theorem actionObjIsoTwist_inv_hom_hom (L : InvertibleSheaf X) (E : FixedRank X r) :
+    (actionObjIsoTwist L E).inv.hom.hom =
+      eqToHom (twist_obj_obj E L) ≫ (β_ L.obj E.obj.obj).inv :=
+  (rfl)
+
+/-- Tensoring a vector bundle of rank `r` with a line bundle `L` changes its degree by
+`r · deg L`. -/
+theorem vectorBundleDegree_actionObj (k : Type u) [Field k] [X.Over (Spec (.of k))]
+    [IsProper (X ↘ Spec (.of k))] (hX : topologicalKrullDim X ≤ 1) (L : InvertibleSheaf X)
+    (E : FixedRank X r) :
+    vectorBundleDegree k (L ⊙ₗ E) = vectorBundleDegree k E + r * L.eulerDegree k := by
+  rw [← vectorBundleDegree_twist k hX]
+  exact vectorBundleDegree_congr k
+    ((ObjectProperty.ι _).mapIso ((ObjectProperty.ι _).mapIso (actionObjIsoTwist L E)))
+
+end FixedRank
+
+end FiniteLocallyFreeSheaf
+
+end
+
+end TauCeti.AlgebraicGeometry

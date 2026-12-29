@@ -69,7 +69,8 @@ comparison is `pullbackTensorProductIso`, read through `tensorProductIsoTensor`
 pullback (`InvertibleSheaf.pullback_δ_hom`, `InvertibleSheaf.pullback_η_hom` and their inverses).
 The identity and composition comparisons `pullbackId` and `pullbackComp` are monoidal natural
 isomorphisms (`InvertibleSheaf.isMonoidal_pullbackId_hom` and
-`InvertibleSheaf.isMonoidal_pullbackComp_hom`).
+`InvertibleSheaf.isMonoidal_pullbackComp_hom`), and so are `pullbackCompIsoOfEq` and the comparison
+`InvertibleSheaf.toFiniteLocallyFreeCompPullbackIso` with pullback of finite locally free sheaves.
 
 These comparisons are coherent (`InvertibleSheaf.pullbackComp_assoc`,
 `InvertibleSheaf.pullbackComp_comp_id` and `InvertibleSheaf.pullbackComp_id_comp`, from the
@@ -674,6 +675,39 @@ instance isMonoidal_pullbackComp_hom (f : X ⟶ Y) (g : Y ⟶ Z) :
     simp only [Category.assoc, Functor.Monoidal.δ_μ_assoc, Functor.Monoidal.μ_δ,
       Category.comp_id]
     exact pullbackComp_hom_app_comp_δ f g L K
+
+/-- The composition comparison along a commutative triangle is an isomorphism of monoidal
+functors. -/
+instance isMonoidal_pullbackCompIsoOfEq_hom {f : X ⟶ Y} {g : Y ⟶ Z} {h : X ⟶ Z} (w : f ≫ g = h) :
+    NatTrans.IsMonoidal (pullbackCompIsoOfEq w).hom := by
+  subst w
+  simpa [pullbackCompIsoOfEq_def] using isMonoidal_pullbackComp_hom f g
+
+/-- Pulling back the finite locally free sheaf underlying a line bundle is pulling back the line
+bundle, naturally in the line bundle. The components are `pullbackToFiniteLocallyFreeIso`. -/
+def toFiniteLocallyFreeCompPullbackIso (f : X ⟶ Y) :
+    toFiniteLocallyFree Y ⋙ FiniteLocallyFreeSheaf.pullback f ≅
+      pullback f ⋙ toFiniteLocallyFree X :=
+  NatIso.ofComponents (pullbackToFiniteLocallyFreeIso f)
+    (pullbackToFiniteLocallyFreeIso_naturality f)
+
+@[simp]
+theorem toFiniteLocallyFreeCompPullbackIso_hom_app (f : X ⟶ Y) (L : InvertibleSheaf Y) :
+    (toFiniteLocallyFreeCompPullbackIso f).hom.app L = (pullbackToFiniteLocallyFreeIso f L).hom :=
+  (rfl)
+
+@[simp]
+theorem toFiniteLocallyFreeCompPullbackIso_inv_app (f : X ⟶ Y) (L : InvertibleSheaf Y) :
+    (toFiniteLocallyFreeCompPullbackIso f).inv.app L = (pullbackToFiniteLocallyFreeIso f L).inv :=
+  (rfl)
+
+/-- The comparison `toFiniteLocallyFreeCompPullbackIso f` is an isomorphism of monoidal
+functors. -/
+instance isMonoidal_toFiniteLocallyFreeCompPullbackIso_hom (f : X ⟶ Y) :
+    NatTrans.IsMonoidal (toFiniteLocallyFreeCompPullbackIso f).hom :=
+  .of_tensor _ fun L K ↦ by
+    apply ObjectProperty.hom_ext
+    simp
 
 /-- The pullback of the trivial line bundle is the trivial line bundle: the unit comparison of the
 monoidal functor `pullback f`, read through `trivialIsoTensorUnit`. On underlying sheaves it is
