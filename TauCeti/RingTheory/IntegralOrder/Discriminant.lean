@@ -14,11 +14,12 @@ import TauCeti.RingTheory.Semisimple.Trace.Isotypic
 
 An order over a fraction ring and its opposite have the same regular discriminant when the
 ambient regular trace form is nondegenerate (`TauCeti.IntegralOrder.IsOrder.regularDiscr_op`).
-In a basis `c` of the ambient algebra, the discriminant of an order with basis `b` is
-`det_c(b) ^ 2 * disc(c)` (`TauCeti.IntegralOrder.IsOrder.algebraMap_regularDiscr_eq_det_sq_mul`).
 This applies to orders in finite-dimensional division `ℚ`-algebras, as used for the right
 class-index bound in Masser and Wüstholz, *Factorization estimates for abelian varieties*, §3,
 last paragraph.
+
+In a basis `c` of the ambient algebra, the discriminant of an order with basis `b` is
+`det_c(b) ^ 2 * disc(c)` (`TauCeti.IntegralOrder.IsOrder.algebraMap_regularDiscr_eq_det_sq_mul`).
 
 For an `R`-order `Λ` in a simple algebra `E` over the ordered fraction field `K` of `R`, with an
 `R`-basis `b` of `m` elements, a `K`-linear involution `σ` of `E` and an `E`-module `V`,

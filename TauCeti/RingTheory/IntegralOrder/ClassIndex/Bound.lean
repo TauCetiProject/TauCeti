@@ -136,18 +136,22 @@ private theorem exists_norm_mul_det_sq_le {M : Submodule ℤ D} [M.IsFullLattice
       smul_mem' := fun o x hx => by
         rw [Subalgebra.smul_def, smul_eq_mul]
         exact Submodule.mem_leftOrder_iff.1 o.property x hx }
+  -- `N` has the same elements as `M`; only the scalars differ.
+  have hNM : N.restrictScalars ℤ = M := by ext; rfl
+  have hNM' : N.toAddSubgroup = M.toAddSubgroup := by ext; rfl
   let e := LinearEquiv.funUnique (Fin 1) O D
   have : ((N.map e.symm.toLinearMap).restrictScalars ℤ).IsFullLattice ℚ := by
     refine (O.isFullLattice_map_funUnique_iff _).1 ?_
-    rw [← Submodule.comap_equiv_eq_map_symm, Submodule.map_comap_eq_of_surjective e.surjective]
-    exact ‹M.IsFullLattice ℚ›
+    rwa [← Submodule.comap_equiv_eq_map_symm, Submodule.map_comap_eq_of_surjective e.surjective,
+      hNM]
   have hN : Module.freeClassIndex O 1 N ≤ ⌊√|(Algebra.regularDiscr ℤ b : ℝ)|⌋₊ := by
     rw [Module.freeClassIndex_equiv (e.symm.submoduleMap N)]
     exact (O.freeClassIndex_le_classIndex 1 _).trans (hO.classIndex_one_le_floor_sqrt b)
   obtain ⟨f, hf, -, hle⟩ := (Module.freeClassIndex_le_natCast_iff _).1 hN
   have hf1 : (f 1 : D) ≠ 0 := fun h => one_ne_zero (hf (Subtype.ext h |>.trans (map_zero f).symm))
   have hidx := b.index_range_eq_abs_norm_mul (hO.ambientBasis b) (hO.ambientBasis_apply b) N
-    (u.extendOfIsFullLattice ℚ) u.toAddSubgroup_eq_closure_range_extendOfIsFullLattice f
+    (u.extendOfIsFullLattice ℚ)
+    (hNM'.trans u.toAddSubgroup_eq_closure_range_extendOfIsFullLattice) f
   refine ⟨f 1, (f 1).property, hf1, ?_⟩
   -- The index is at most `⌊√|disc O|⌋`, so its square is at most `|disc O|`.
   have hR : ((LinearMap.range f).toAddSubgroup.index : ℝ) ≤ √|(Algebra.regularDiscr ℤ b : ℝ)| :=

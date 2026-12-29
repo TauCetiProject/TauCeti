@@ -13,11 +13,9 @@ public import TauCeti.RingTheory.Discriminant.Regular
 import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Finite
 import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Hom
 import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.QuasiInverse
-import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
 import TauCeti.RingTheory.Discriminant.Peirce
 import TauCeti.RingTheory.IntegralOrder.ClassIndex.CrossDiscriminant
 import TauCeti.RingTheory.NormTrace.BaseChange
-import TauCeti.RingTheory.Trace.Regular.AlgHom
 
 /-!
 # Hom cross-discriminants and the discriminant of `End (A × B)`
@@ -392,12 +390,6 @@ section SmallComposite
 
 open TensorProduct
 
-variable (A) in
-/-- The image of `End A` spans the rational endomorphism algebra `End⁰ A = ℚ ⊗ End A` over `ℚ`. -/
-private lemma span_range_includeRight :
-    Submodule.span ℚ (Set.range (Algebra.TensorProduct.includeRight : End A →ₐ[ℤ] End0 A)) = ⊤ :=
-  span_one_tmul_eq_top (A := ℚ) (X := (id : End A → End A)) (by simp)
-
 variable {φ : A ⟶ B} {ψ : B ⟶ A} {n : ℤ}
 
 /-- Precomposition `f ↦ φ ≫ f` and postcomposition `g ↦ g ≫ ψ` into `End A` multiply to `n` times
@@ -410,35 +402,23 @@ private lemma compEnd_flip_mul_compEnd (hψφ : ψ ≫ φ = mulBy B n) (f : Addi
     toHom_compEnd, toMul_ofMul, toMul_ofMul, Category.assoc, ← Category.assoc ψ, hψφ,
     mulBy_eq_zpow, Hom.zpow_comp, Category.id_comp, Hom.comp_zpow]
 
-/-- The image of `Hom(B, A)` in `End⁰ A` under precomposition with `φ` is a full lattice, when
-`φ ≫ ψ` is multiplication by `d ≠ 0`: it lies in the image of `End A` and contains `d • End A`. -/
-private lemma isFullLattice_range_compEnd_flip {d : ℕ} (hd : d ≠ 0) (hφψ : φ ≫ ψ = mulBy A d) :
+/-- The image in `End⁰ A` of the range of a `ℤ`-linear map `T` into `End A` is a full lattice, when
+that range contains `d • End A` for some `d ≠ 0`. -/
+private lemma isFullLattice_range_includeRight_comp {H : Type*} [AddCommGroup H]
+    (T : H →ₗ[ℤ] End A) {d : ℕ} (hd : d ≠ 0) (hT : ∀ a, (d : ℤ) • a ∈ LinearMap.range T) :
     (LinearMap.range ((Algebra.TensorProduct.includeRight : End A →ₐ[ℤ] End0 A).toLinearMap ∘ₗ
-      (compEnd A B).flip (.ofMul φ))).IsFullLattice ℚ := by
+      T)).IsFullLattice ℚ := by
   refine Submodule.IsFullLattice.of_nsmul_mem_of_nsmul_mem
     (N := LinearMap.range (TensorProduct.mk ℤ ℚ (End A) 1)) hd ?_ ?_
   · rintro _ ⟨a, rfl⟩
-    obtain ⟨f, hf⟩ := zsmul_mem_range_compEnd_flip hφψ a
+    obtain ⟨f, hf⟩ := hT a
     refine ⟨f, ?_⟩
-    rw [LinearMap.comp_apply, hf, natCast_zsmul, map_nsmul]
-    rfl
+    rw [LinearMap.comp_apply, hf, natCast_zsmul, map_nsmul, AlgHom.toLinearMap_apply,
+      Algebra.TensorProduct.includeRight_apply, TensorProduct.mk_apply]
   · rintro _ ⟨f, rfl⟩
-    exact Submodule.smul_of_tower_mem _ d ⟨(compEnd A B).flip (.ofMul φ) f, rfl⟩
-
-/-- The image of `Hom(A, B)` in `End⁰ A` under postcomposition with `ψ` is a full lattice, when
-`φ ≫ ψ` is multiplication by `d ≠ 0`: it lies in the image of `End A` and contains `d • End A`. -/
-private lemma isFullLattice_range_compEnd {d : ℕ} (hd : d ≠ 0) (hφψ : φ ≫ ψ = mulBy A d) :
-    (LinearMap.range ((Algebra.TensorProduct.includeRight : End A →ₐ[ℤ] End0 A).toLinearMap ∘ₗ
-      compEnd A B (.ofMul ψ))).IsFullLattice ℚ := by
-  refine Submodule.IsFullLattice.of_nsmul_mem_of_nsmul_mem
-    (N := LinearMap.range (TensorProduct.mk ℤ ℚ (End A) 1)) hd ?_ ?_
-  · rintro _ ⟨a, rfl⟩
-    obtain ⟨g, hg⟩ := zsmul_mem_range_compEnd hφψ a
-    refine ⟨g, ?_⟩
-    rw [LinearMap.comp_apply, hg, natCast_zsmul, map_nsmul]
-    rfl
-  · rintro _ ⟨g, rfl⟩
-    exact Submodule.smul_of_tower_mem _ d ⟨compEnd A B (.ofMul ψ) g, rfl⟩
+    refine Submodule.smul_of_tower_mem _ d ⟨T f, ?_⟩
+    rw [LinearMap.comp_apply, AlgHom.toLinearMap_apply,
+      Algebra.TensorProduct.includeRight_apply, TensorProduct.mk_apply]
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
@@ -467,8 +447,9 @@ private lemma crossDiscr_regularTraceForm_end0 (hψφ : ψ ≫ φ = mulBy B n) (
   congr 2
   ext i k
   rw [RingHom.mapMatrix_apply, Matrix.map_apply, Matrix.of_apply, Matrix.of_apply,
-    ← Algebra.algebraMap_regularTraceForm _ (Algebra.TensorProduct.includeRight_injective
-      Int.cast_injective) (span_range_includeRight A), hentry, algebraMap_int_eq]
+    Algebra.TensorProduct.includeRight_apply, Algebra.TensorProduct.includeRight_apply,
+    Algebra.regularTraceForm_baseChange, LinearMap.BilinForm.baseChange_tmul, hentry, mul_one,
+    zsmul_one, Int.coe_castRingHom]
 
 /-- **A composite of small norm from the cross-discriminant.** Let `A` be a simple abelian variety,
 `B` isogenous to `A`, and `u`, `v` `ℤ`-bases of `Hom(B, A)` and `Hom(A, B)`. Then some nonzero
@@ -483,8 +464,8 @@ theorem exists_norm_compEnd_sq_le_crossDiscr (hA : IsSimple A) (hφ : IsIsogeny 
   have hd : deg φ ≠ 0 := (deg_pos hφ).ne'
   -- The images of `Hom(B, A)` and `Hom(A, B)` under precomposition with `φ` and postcomposition
   -- with `ψ` are full lattices in the division algebra `End⁰ A`.
-  have := isFullLattice_range_compEnd_flip (B := B) hd hφψ
-  have := isFullLattice_range_compEnd (B := B) hd hφψ
+  have := isFullLattice_range_includeRight_comp _ hd (zsmul_mem_range_compEnd_flip hφψ)
+  have := isFullLattice_range_includeRight_comp _ hd (zsmul_mem_range_compEnd hφψ)
   obtain ⟨n, hn, hφψ, hψφ⟩ : ∃ n : ℤ, n ≠ 0 ∧ φ ≫ ψ = mulBy A n ∧ ψ ≫ φ = mulBy B n :=
     ⟨_, by exact_mod_cast hd, hφψ, hψφ⟩
   have hrank : Fintype.card ι = finrank ℤ (End A) := by
