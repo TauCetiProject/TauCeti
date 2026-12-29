@@ -70,7 +70,7 @@ private theorem eq_component_of_minpoly_eq {i j : ConnectedComponents ↥V} {d e
   let w : ↥(ball (0 : ℂ) 1 \ {0}) := ⟨z, hz⟩
   have he' : (k (η • w)).val = (h w).val := by
     apply Subtype.ext
-    rw [hh, hk]
+    rw [hh, hk, coe_rootsOfUnity_smul_puncturedDisc]
     exact Prod.ext (isQuotientCoveringMap_puncturedDiscPow.map_smul η) heq
   have hi : ConnectedComponents.mk (h w).val = i := (h w).property
   have hj : ConnectedComponents.mk (k (η • w)).val = j := (k (η • w)).property

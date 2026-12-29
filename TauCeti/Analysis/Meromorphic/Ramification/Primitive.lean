@@ -35,17 +35,19 @@ namespace MeromorphicAt
 
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] {d : ℕ+} {f g : 𝕜 → 𝕜}
 
-variable [HasEnoughRootsOfUnity 𝕜 (d : ℕ)]
-
-/-- Two Laurent expansions have the same minimal polynomial over the unramified base
-exactly when the meromorphic functions agree near zero after a deck transformation. -/
-theorem minpoly_toLaurentLevel_eq_iff (hg : MeromorphicAt g 0) (hf : MeromorphicAt f 0) :
+/-- When the ramified Laurent series extension is normal, two Laurent expansions have the
+same minimal polynomial over the unramified base exactly when the meromorphic functions
+agree near zero after a deck transformation. -/
+theorem minpoly_toLaurentLevel_eq_iff [Normal 𝕜⸨X⸩ (LaurentSeries.Level 𝕜 d)]
+    (hg : MeromorphicAt g 0) (hf : MeromorphicAt f 0) :
     minpoly 𝕜⸨X⸩ (toLaurentLevel 𝕜 d (.ofGerm (mk g hg))) =
       minpoly 𝕜⸨X⸩ (toLaurentLevel 𝕜 d (.ofGerm (mk f hf))) ↔
         ∃ η : rootsOfUnity (d : ℕ) 𝕜, (fun z ↦ f (η • z)) =ᶠ[𝓝[≠] 0] g := by
   rw [Normal.minpoly_eq_iff_mem_orbit, MulAction.mem_orbit_iff,
     LaurentSeries.Level.kummer_surjective.exists]
   exact exists_congr fun η ↦ kummer_toLaurentLevel_eq_iff hf hg η
+
+variable [HasEnoughRootsOfUnity 𝕜 (d : ℕ)]
 
 /-- If `g` separates points above the same value of `z ^ d` on a punctured neighbourhood,
 its Laurent expansion generates the ramified Laurent series field. -/
