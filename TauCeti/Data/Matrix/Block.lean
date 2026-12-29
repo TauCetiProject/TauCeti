@@ -99,8 +99,12 @@ them.
 * `Matrix.mulVec_comp_inl`, `Matrix.mulVec_comp_inr`: the two blocks of a matrix-vector product.
 * `Matrix.sumElim_dotProduct_fromBlocks_zero₁₂_zero₂₁_mulVec`: the pairing of concatenated vectors
   through `fromBlocks A 0 0 D` is the sum of the pairings through `A` and `D`.
+* `Matrix.fromBlocks_zero₁₂_zero₂₁_mulVec_eq_zero_iff`: the solutions of
+  `fromBlocks A 0 0 D *ᵥ v = 0` are the concatenated solutions for `A` and `D`.
 * `Matrix.dotProduct_blockDiagonal'_mulVec`: the pairing through a block-diagonal matrix is the sum
   of the pairings through its blocks.
+* `Matrix.blockDiagonal'_mulVec_apply`, `Matrix.blockDiagonal'_mulVec_eq_zero_iff`: a
+  block-diagonal matrix acts on each block separately.
 * `Matrix.toBlocks₁₁_mulVec_comp_inl`, `Matrix.vecMul_toBlocks₁₁_comp_inl`: on vectors vanishing
   on the second summand, a matrix acts on the first summand through its upper-left block.
 * `Matrix.mul_fromBlocks_one_zero_mul_mulVec`: the action of `A diag(1, 0) B` on a vector.
@@ -342,6 +346,14 @@ public theorem sumElim_dotProduct_fromBlocks_zero₁₂_zero₂₁_mulVec [Finty
     Sum.elim u v ⬝ᵥ fromBlocks A 0 0 D *ᵥ Sum.elim x y = u ⬝ᵥ A *ᵥ x + v ⬝ᵥ D *ᵥ y := by
   simp [fromBlocks_mulVec]
 
+/-- `fromBlocks A 0 0 D *ᵥ v` vanishes exactly when `A` kills the first part of `v` and `D` kills
+the second. -/
+public theorem fromBlocks_zero₁₂_zero₂₁_mulVec_eq_zero_iff [Fintype l] [Fintype o]
+    (A : Matrix m l α) (D : Matrix n o α) (v : l ⊕ o → α) :
+    fromBlocks A 0 0 D *ᵥ v = 0 ↔ A *ᵥ (v ∘ Sum.inl) = 0 ∧ D *ᵥ (v ∘ Sum.inr) = 0 := by
+  rw [fromBlocks_mulVec, ← Sum.elim_zero_zero, Sum.elim_eq_iff]
+  simp
+
 /-- The product `A diag(1, 0) B` applied to `w` keeps the first block of `B w`, discards the second
 and applies `A`. For `B = A⁻¹` this is the projection onto the image of the first block of columns
 of `A`. -/
@@ -382,6 +394,24 @@ public theorem dotProduct_blockDiagonal'_mulVec (M : ∀ k, Matrix (m k) (n k) �
   refine Finset.sum_congr rfl fun k _ ↦ Finset.sum_congr rfl fun i _ ↦ ?_
   rw [Finset.sum_eq_single k (fun l _ hl ↦ by simp [Ne.symm hl]) (by simp)]
   simp
+
+omit [∀ k, Fintype (m k)] in
+/-- The entry `⟨k, i⟩` of `blockDiagonal' M *ᵥ v` is the entry `i` of `M k` applied to the
+restriction of `v` to block `k`. -/
+@[simp]
+public theorem blockDiagonal'_mulVec_apply (M : ∀ k, Matrix (m k) (n k) α) (v : (Σ k, n k) → α)
+    (k : o) (i : m k) : (blockDiagonal' M *ᵥ v) ⟨k, i⟩ = (M k *ᵥ fun j ↦ v ⟨k, j⟩) i := by
+  simp only [mulVec, dotProduct, Fintype.sum_sigma, blockDiagonal'_apply']
+  rw [Finset.sum_eq_single k (fun l _ hl ↦ by simp [Ne.symm hl]) (by simp)]
+  simp
+
+omit [∀ k, Fintype (m k)] in
+/-- `blockDiagonal' M *ᵥ v` vanishes exactly when each block `M k` kills the restriction of `v` to
+block `k`. -/
+public theorem blockDiagonal'_mulVec_eq_zero_iff (M : ∀ k, Matrix (m k) (n k) α)
+    (v : (Σ k, n k) → α) :
+    blockDiagonal' M *ᵥ v = 0 ↔ ∀ k, (M k *ᵥ fun j ↦ v ⟨k, j⟩) = 0 := by
+  simp only [funext_iff, Sigma.forall, blockDiagonal'_mulVec_apply, Pi.zero_apply]
 
 end BlockDiagonal'MulVec
 
