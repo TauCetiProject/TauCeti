@@ -59,6 +59,11 @@ namespace TauCeti
 
 variable {ι E : Type*} [Fintype ι] [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
+/-- The Cauchy-Schwarz inequality for finite families of vectors. -/
+private theorem abs_sum_inner_le_norm_toLp (u v : ι → E) :
+    |∑ i, ⟪u i, v i⟫| ≤ ‖toLp 2 u‖ * ‖toLp 2 v‖ := by
+  simpa only [PiLp.inner_apply] using abs_real_inner_le_norm (toLp 2 u) (toLp 2 v)
+
 /-- The twisted bilinear form
 `⟪h, k⟫ + a ∑ᵢ ⟪Aᵢ h, Aᵢ k⟫ + b ∑ᵢ (⟪Aᵢ h, Cᵢ k⟫ + ⟪Cᵢ h, Aᵢ k⟫) + c ∑ᵢ ⟪Cᵢ h, Cᵢ k⟫`
 of a family `A` of endomorphisms and an endomorphism `B`, where `Cᵢ = ⁅Aᵢ, B⁆`. -/
@@ -70,6 +75,7 @@ noncomputable def twistedForm (A : ι → Module.End ℝ E) (B : Module.End ℝ 
 
 variable (A : ι → Module.End ℝ E) (B : Module.End ℝ E) (a b c : ℝ)
 
+@[simp]
 theorem twistedForm_apply (h k : E) :
     twistedForm A B a b c h k = ⟪h, k⟫ + a * ∑ i, ⟪A i h, A i k⟫ +
       b * ∑ i, (⟪A i h, ⁅A i, B⁆ k⟫ + ⟪⁅A i, B⁆ h, A i k⟫) +
@@ -99,10 +105,9 @@ theorem abs_twistedForm_self_sub_le {θ : ℝ} (hθ : 0 ≤ θ) (ha : 0 ≤ a) (
     |twistedForm A B a b c h h -
         (‖h‖ ^ 2 + a * ∑ i, ‖A i h‖ ^ 2 + c * ∑ i, ‖⁅A i, B⁆ h‖ ^ 2)| ≤
       θ * (a * ∑ i, ‖A i h‖ ^ 2 + c * ∑ i, ‖⁅A i, B⁆ h‖ ^ 2) := by
-  have hcs := abs_real_inner_le_norm (toLp 2 fun i ↦ A i h) (toLp 2 fun i ↦ ⁅A i, B⁆ h)
-  rw [PiLp.inner_apply] at hcs
-  replace hcs := pow_le_pow_left₀ (abs_nonneg _) hcs 2
-  rw [mul_pow, PiLp.norm_sq_eq_of_L2, PiLp.norm_sq_eq_of_L2, sq_abs] at hcs
+  have hcs := pow_le_pow_left₀ (abs_nonneg _)
+    (abs_sum_inner_le_norm_toLp (fun i ↦ A i h) fun i ↦ ⁅A i, B⁆ h) 2
+  simp only [mul_pow, PiLp.norm_sq_eq_of_L2, sq_abs] at hcs
   rw [twistedForm_apply_self]
   have hP : 0 ≤ ∑ i, ‖A i h‖ ^ 2 := Finset.sum_nonneg fun _ _ ↦ sq_nonneg _
   have hQ : 0 ≤ ∑ i, ‖⁅A i, B⁆ h‖ ^ 2 := Finset.sum_nonneg fun _ _ ↦ sq_nonneg _
@@ -193,39 +198,45 @@ private theorem twisted_quadratic_ge {M s x₁ x₂ x₃ x₄ : ℝ} (hM : 1 ≤
   have hs1 : 18 * s ≤ 1 := by nlinarith
   have hMs : 0 ≤ M * s := by positivity
   have hp (n : ℕ) : s ^ n ≤ 1 := pow_le_one₀ hs0 (by linarith)
-  have h6 : s ^ 6 ≤ 1 := hp 6
   -- a coefficient `M * s ^ (n + 1)` is at most `1 / 18`
   have key (n : ℕ) {p : ℝ} (h : 0 ≤ p) : M * s * s ^ n * p ≤ p / 18 := by
     have : M * s * s ^ n ≤ 1 / 18 := by nlinarith [hp n, pow_nonneg hs0 n]
     nlinarith
+  -- so a cross term with such a coefficient costs `1 / 36` of each of the two squares
+  have cross (n : ℕ) {p q : ℝ} (h : 0 ≤ p) (h' : 0 ≤ q) :
+      M * s * s ^ n * (p * q) ≤ p ^ 2 / 36 + q ^ 2 / 36 := by
+    linarith [key n (mul_nonneg h h'), two_mul_le_add_sq p q]
   have e : x₁ ^ 2 + s ^ 4 * (x₂ ^ 2 - M * (x₁ + x₂) * x₁ - x₁ * x₃) +
         s ^ 6 * (x₃ ^ 2 - 2 * (x₂ * x₄) - M * (x₁ + x₂) * x₃ - M * (x₁ + x₂ + x₃ + x₄) * x₁) +
         s ^ 7 * (x₄ ^ 2 - M * (x₁ + x₂ + x₃ + x₄) * x₃) =
-      x₁ ^ 2 + y₂ ^ 2 + y₃ ^ 2 + s * y₄ ^ 2 - (M * s * s ^ 3 * x₁ ^ 2 + M * s * s ^ 1 * (x₁ * y₂) +
-        s * (x₁ * y₃) + 2 * s * (y₂ * y₄) + M * s * s ^ 5 * x₁ ^ 2 + M * s * s ^ 3 * (x₁ * y₂) +
-        2 * (M * s * s ^ 2 * (x₁ * y₃)) + M * s * s ^ 2 * (x₁ * y₄) + M * s * s ^ 0 * (y₂ * y₃) +
-        M * s * s ^ 3 * (x₁ * y₃) + M * s * s ^ 1 * (y₂ * y₃) + M * s * s ^ 0 * y₃ ^ 2 +
-        M * s * s ^ 0 * (y₃ * y₄)) := by
+      x₁ ^ 2 + y₂ ^ 2 + y₃ ^ 2 + s * y₄ ^ 2 - (M * s ^ 4 * x₁ ^ 2 + M * s ^ 6 * x₁ ^ 2 +
+        M * s * y₃ ^ 2 + M * s ^ 2 * (x₁ * y₂) + M * s ^ 4 * (x₁ * y₂) + s * (x₁ * y₃) +
+        2 * (M * s ^ 3 * (x₁ * y₃)) + M * s ^ 4 * (x₁ * y₃) + M * s * (y₂ * y₃) +
+        M * s ^ 2 * (y₂ * y₃) + 2 * s * (y₂ * y₄) + M * s * (y₃ * y₄) +
+        M * s ^ 3 * (x₁ * y₄)) := by
     subst hy₂ hy₃ hy₄; ring
   have e' : s ^ 6 / 2 * (x₁ ^ 2 + x₃ ^ 2) = s ^ 6 / 2 * x₁ ^ 2 + y₃ ^ 2 / 2 := by
     subst hy₃; ring
+  -- the terms with `y₄` are absorbed by `s * y₄ ^ 2`, not by `y₄ ^ 2`
   have t₁ : 2 * s * (y₂ * y₄) ≤ y₂ ^ 2 / 4 + s * y₄ ^ 2 / 4 := by
     nlinarith [mul_nonneg hs0 (sq_nonneg (4 * y₂ - y₄)), sq_nonneg y₂]
-  have t₂ : M * s * s ^ 0 * (y₃ * y₄) ≤ y₃ ^ 2 / 9 + s * y₄ ^ 2 / 8 := by
+  have t₂ : M * s * (y₃ * y₄) ≤ y₃ ^ 2 / 9 + s * y₄ ^ 2 / 8 := by
     nlinarith [mul_nonneg hs0 (sq_nonneg (4 * M * y₃ - y₄)),
       mul_le_mul_of_nonneg_right hs (sq_nonneg y₃)]
-  have t₃ : M * s * s ^ 2 * (x₁ * y₄) ≤ x₁ ^ 2 / 18 + s * y₄ ^ 2 / 18 := by
-    have : M * s * s ^ 2 * (x₁ * y₄) = M * s * s ^ 1 * (x₁ * (s * y₄)) := by ring
+  have t₃ : M * s ^ 3 * (x₁ * y₄) ≤ x₁ ^ 2 / 18 + s * y₄ ^ 2 / 18 := by
+    have : M * s ^ 3 * (x₁ * y₄) = M * s * s ^ 1 * (x₁ * (s * y₄)) := by ring
     rw [this]
     refine (key 1 (by positivity)).trans ?_
     nlinarith [sq_nonneg (x₁ - s * y₄), sq_nonneg x₁, mul_nonneg hs0 (sq_nonneg y₄)]
+  have t₄ : s * (x₁ * y₃) ≤ x₁ ^ 2 / 36 + y₃ ^ 2 / 36 := by
+    linarith [mul_le_mul_of_nonneg_right hs1 (mul_nonneg h₁ h3), two_mul_le_add_sq x₁ y₃]
   rw [e, e']
-  nlinarith [key 3 (sq_nonneg x₁), key 5 (sq_nonneg x₁), key 1 (mul_nonneg h₁ h2),
-    key 3 (mul_nonneg h₁ h2), key 2 (mul_nonneg h₁ h3), key 3 (mul_nonneg h₁ h3),
-    key 0 (mul_nonneg h2 h3), key 1 (mul_nonneg h2 h3), key 0 (sq_nonneg y₃),
-    mul_le_mul_of_nonneg_right hs1 (mul_nonneg h₁ h3),
-    mul_le_mul_of_nonneg_right h6 (sq_nonneg x₁), mul_nonneg hs0 (sq_nonneg y₄),
-    sq_nonneg (x₁ - y₂), sq_nonneg (x₁ - y₃), sq_nonneg (y₂ - y₃), sq_nonneg y₂]
+  -- The subtracted terms cost at most `x₁ ^ 2 / 3`, `13 * y₂ ^ 2 / 36`, `y₃ ^ 2 / 3` and
+  -- `31 * (s * y₄ ^ 2) / 72`, and the left side costs at most `x₁ ^ 2 / 2` and `y₃ ^ 2 / 2`.
+  linarith [key 3 (sq_nonneg x₁), key 5 (sq_nonneg x₁), key 0 (sq_nonneg y₃), cross 1 h₁ h2,
+    cross 3 h₁ h2, cross 2 h₁ h3, cross 3 h₁ h3, cross 0 h2 h3, cross 1 h2 h3,
+    mul_le_mul_of_nonneg_right (hp 6) (sq_nonneg x₁), mul_nonneg hs0 (sq_nonneg y₄),
+    sq_nonneg x₁, sq_nonneg y₂, sq_nonneg y₃]
 
 /-- **Villani's twisted norm inequality.** Let `L = ∑ⱼ Aⱼ* Aⱼ + B` with `Aⱼ*` a formal adjoint of
 `Aⱼ` and `B` antisymmetric, and let `Cᵢ = [Aᵢ, B]`. Assume that the `Aᵢ` commute with each other,
@@ -255,9 +266,9 @@ theorem twistedForm_generator_ge {α β s : ℝ} (hadj : ∀ i x y, ⟪A i x, y�
   generalize max 1 (max α β) = M at hαM hβM hM hs
   have cs {κ : Type _} [Fintype κ] (u v : κ → E) :
       -(‖toLp 2 u‖ * ‖toLp 2 v‖) ≤ ∑ i, ⟪u i, v i⟫ :=
-    neg_le_of_abs_le (abs_real_inner_le_norm (toLp 2 u) (toLp 2 v))
-  have hsq {κ : Type _} [Fintype κ] (u : κ → E) : ∑ i, ‖u i‖ ^ 2 = ‖toLp 2 u‖ ^ 2 :=
-    (PiLp.norm_sq_eq_of_L2 _ (toLp 2 u)).symm
+    neg_le_of_abs_le (abs_sum_inner_le_norm_toLp u v)
+  have hsq {κ : Type _} [Fintype κ] (u : κ → E) : ∑ i, ‖u i‖ ^ 2 = ‖toLp 2 u‖ ^ 2 := by
+    simp only [PiLp.norm_sq_eq_of_L2]
   have c₁ := cs (fun i ↦ A i h) fun i ↦ ∑ j, ⁅A i, A' j⁆ (A j h)
   have c₂ := cs (fun i ↦ A i h) fun i ↦ ⁅A i, B⁆ h
   have c₃ := cs (fun p : ι × ι ↦ A p.1 (A p.2 h)) fun p ↦ ⁅A p.1, B⁆ (A p.2 h)
@@ -287,7 +298,8 @@ theorem mul_le_twistedForm_self {s : ℝ} (hs0 : 0 ≤ s) (hs1 : s ≤ 1) (h : E
     s ^ 7 * (1 - √s) * (‖h‖ ^ 2 + (∑ i, ‖A i h‖ ^ 2 + ∑ i, ‖⁅A i, B⁆ h‖ ^ 2)) ≤
       twistedForm A B (s ^ 4) (s ^ 6) (s ^ 7) h h := by
   have key := neg_le_of_abs_le <| abs_twistedForm_self_sub_le (A := A) (B := B) (b := s ^ 6)
-    s.sqrt_nonneg (pow_nonneg hs0 4) (pow_nonneg hs0 7) (by rw [Real.sq_sqrt hs0]; ring_nf; rfl) h
+    s.sqrt_nonneg (pow_nonneg hs0 4) (pow_nonneg hs0 7)
+    (le_of_eq (by rw [Real.sq_sqrt hs0]; ring)) h
   have hP : 0 ≤ ∑ i, ‖A i h‖ ^ 2 := Finset.sum_nonneg fun _ _ ↦ sq_nonneg _
   have hr : 0 ≤ 1 - √s := sub_nonneg.2 (Real.sqrt_le_one.2 hs1)
   have h7 : s ^ 7 ≤ 1 := pow_le_one₀ hs0 hs1
@@ -304,7 +316,8 @@ theorem twistedForm_self_le_mul {s : ℝ} (hs0 : 0 ≤ s) (hs1 : s ≤ 1) (h : E
     twistedForm A B (s ^ 4) (s ^ 6) (s ^ 7) h h ≤
       (1 + √s) * (‖h‖ ^ 2 + (∑ i, ‖A i h‖ ^ 2 + ∑ i, ‖⁅A i, B⁆ h‖ ^ 2)) := by
   have key := le_of_abs_le <| abs_twistedForm_self_sub_le (A := A) (B := B) (b := s ^ 6)
-    s.sqrt_nonneg (pow_nonneg hs0 4) (pow_nonneg hs0 7) (by rw [Real.sq_sqrt hs0]; ring_nf; rfl) h
+    s.sqrt_nonneg (pow_nonneg hs0 4) (pow_nonneg hs0 7)
+    (le_of_eq (by rw [Real.sq_sqrt hs0]; ring)) h
   have hP : 0 ≤ ∑ i, ‖A i h‖ ^ 2 := Finset.sum_nonneg fun _ _ ↦ sq_nonneg _
   have hQ : 0 ≤ ∑ i, ‖⁅A i, B⁆ h‖ ^ 2 := Finset.sum_nonneg fun _ _ ↦ sq_nonneg _
   have h4 : s ^ 4 ≤ 1 := pow_le_one₀ hs0 hs1
