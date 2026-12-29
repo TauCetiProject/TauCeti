@@ -9,17 +9,21 @@ public import Mathlib.Analysis.Convex.Basic
 public import Mathlib.Order.Filter.ENNReal
 
 /-!
-# Domination of a sequence in a convex set of functions closed under lower limits
+# Domination of sequences in a convex set of functions
 
-Let `𝓔` be a convex set of functions with values in `[0, ∞]` which is closed under the pointwise
-lower limit of sequences. A sequence `X` in `𝓔` need not be bounded by an element of `𝓔`, but its
-growth is controlled by one: there is `W ∈ 𝓔` with `X n ≤ 2 ^ (n + 1) * W` for all `n`. In
-particular, at every point where `W` is finite, `c n * X n` tends to `0` for all weights `c n` which
-decrease faster than `2 ^ (-n)`.
+Let `𝓔` be a convex set of functions with values in `[0, ∞]`. Finitely many functions
+`X 0, …, X n` in `𝓔` are controlled by one element `V` of `𝓔`: `X k ≤ 2 ^ (k + 1) * V` for all
+`k ≤ n`. The constants do not depend on `n`. If `𝓔` is also closed under the pointwise lower limit
+of sequences, then for a whole sequence `X` in `𝓔` there is `W ∈ 𝓔` with `X n ≤ 2 ^ (n + 1) * W` for
+all `n`. In particular, at every point where `W` is finite, `c n * X n` tends to `0` for all weights
+`c n` such that `2 ^ n * c n` tends to `0`.
 
 ## Main results
 
-* `Convex.exists_forall_le_two_pow_mul_of_liminf_mem`: the domination of a sequence.
+* `Convex.exists_forall_le_two_pow_mul`: the domination of finitely many functions, in any convex
+  set.
+* `Convex.exists_forall_le_two_pow_mul_of_liminf_mem`: the domination of a sequence, in a convex set
+  closed under lower limits.
 -/
 
 public section
@@ -31,19 +35,20 @@ namespace Convex
 
 variable {α : Type*} {𝓔 : Set (α → ℝ≥0∞)}
 
-/-- Finitely many terms of a sequence in a convex set of functions with values in `[0, ∞]` are
-dominated by an element of the set, with the constants `2 ^ (k + 1)`. -/
-private theorem exists_forall_le_two_pow_mul (h𝓔 : Convex ℝ≥0∞ 𝓔) (n : ℕ)
-    {X : ℕ → α → ℝ≥0∞} (hX : ∀ n, X n ∈ 𝓔) :
+/-- Finitely many functions `X 0, …, X n` in a convex set `𝓔` of functions with values in `[0, ∞]`
+are dominated by one element `V` of `𝓔`, with constants which do not depend on `n`:
+`X k ≤ 2 ^ (k + 1) * V` for all `k ≤ n`. -/
+theorem exists_forall_le_two_pow_mul (h𝓔 : Convex ℝ≥0∞ 𝓔) (n : ℕ)
+    {X : ℕ → α → ℝ≥0∞} (hX : ∀ k ≤ n, X k ∈ 𝓔) :
     ∃ V ∈ 𝓔, ∀ k ≤ n, ∀ a, X k a ≤ 2 ^ (k + 1) * V a := by
   induction n generalizing X with
   | zero =>
-    refine ⟨X 0, hX 0, fun k hk a ↦ ?_⟩
+    refine ⟨X 0, hX 0 le_rfl, fun k hk a ↦ ?_⟩
     obtain rfl := Nat.le_zero.1 hk
     exact le_mul_of_one_le_left zero_le (by norm_num)
   | succ n ih =>
-    obtain ⟨V, hV, hXV⟩ := ih fun k ↦ hX (k + 1)
-    refine ⟨(2⁻¹ : ℝ≥0∞) • X 0 + (2⁻¹ : ℝ≥0∞) • V, h𝓔 (hX 0) hV zero_le zero_le
+    obtain ⟨V, hV, hXV⟩ := ih fun k hk ↦ hX (k + 1) (by omega)
+    refine ⟨(2⁻¹ : ℝ≥0∞) • X 0 + (2⁻¹ : ℝ≥0∞) • V, h𝓔 (hX 0 (Nat.zero_le _)) hV zero_le zero_le
       ENNReal.inv_two_add_inv_two, fun k hk a ↦ ?_⟩
     have h2 (b : ℝ≥0∞) : 2 * (2⁻¹ * b) = b :=
       ENNReal.mul_inv_cancel_left two_ne_zero ENNReal.ofNat_ne_top
@@ -61,7 +66,7 @@ theorem exists_forall_le_two_pow_mul_of_liminf_mem (h𝓔 : Convex ℝ≥0∞ �
     (h_liminf : ∀ X : ℕ → α → ℝ≥0∞, (∀ n, X n ∈ 𝓔) → (fun a ↦ liminf (X · a) atTop) ∈ 𝓔)
     {X : ℕ → α → ℝ≥0∞} (hX : ∀ n, X n ∈ 𝓔) :
     ∃ W ∈ 𝓔, ∀ n a, X n a ≤ 2 ^ (n + 1) * W a := by
-  choose V hV hXV using fun n ↦ h𝓔.exists_forall_le_two_pow_mul n hX
+  choose V hV hXV using fun n ↦ h𝓔.exists_forall_le_two_pow_mul n fun k _ ↦ hX k
   refine ⟨_, h_liminf V hV, fun n a ↦ ?_⟩
   rw [← ENNReal.liminf_const_mul_of_ne_top (by finiteness)]
   exact le_liminf_of_le (by isBoundedDefault)

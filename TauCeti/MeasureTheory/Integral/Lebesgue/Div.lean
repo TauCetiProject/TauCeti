@@ -11,15 +11,17 @@ import Mathlib.MeasureTheory.Integral.Lebesgue.Markov
 /-!
 # Integrals of weighted ratios of functions with values in `[0, ∞]`
 
-For functions `X`, `Y` and `a` with values in `[0, ∞]`, this file considers the integral of
-`Y / X * a`, with the conventions of `ℝ≥0∞` for quotients and products.
+For almost everywhere measurable functions `X`, `Y` and `a` with values in `[0, ∞]`, this file
+considers the integral of `Y / X * a`, with the conventions of `ℝ≥0∞` for quotients and products.
+All the functions in the results below are assumed to be almost everywhere measurable, except for
+the limit `Z` in Fatou's lemma.
 
 ## Main results
 
 * `AEMeasurable.ae_eq_zero_and_eq_top_of_lintegral_div_mul_ne_top`: if the integral is finite, then
   almost everywhere on `{a ≠ 0}`, `Y` vanishes where `X` does, and `X` is infinite where `Y` is.
 * `AEMeasurable.lintegral_div_le_liminf_lintegral_div_mul`: Fatou's lemma for the ratios `Y / X i`
-  with weights which tend to `1`.
+  with weights which tend to `1`, along a countably generated filter.
 -/
 
 public section
@@ -31,8 +33,9 @@ namespace AEMeasurable
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω}
 
-/-- If `∫⁻ Y / X * a ∂μ` is finite, then at almost every point where the weight `a` does not vanish,
-`Y` vanishes if `X` does, and `X` is infinite if `Y` is. -/
+/-- Let `X`, `Y` and `a` be almost everywhere measurable functions with values in `[0, ∞]`. If
+`∫⁻ Y / X * a ∂μ` is finite, then at almost every point where the weight `a` does not vanish, `Y`
+vanishes if `X` does, and `X` is infinite if `Y` is. -/
 theorem ae_eq_zero_and_eq_top_of_lintegral_div_mul_ne_top {X Y a : Ω → ℝ≥0∞}
     (hX : AEMeasurable X μ) (hY : AEMeasurable Y μ) (ha : AEMeasurable a μ)
     (h : ∫⁻ ω, Y ω / X ω * a ω ∂μ ≠ ∞) :
@@ -44,8 +47,10 @@ theorem ae_eq_zero_and_eq_top_of_lintegral_div_mul_ne_top {X Y a : Ω → ℝ≥
   · by_contra hX_top
     simp [hY_top, ENNReal.top_div_of_ne_top hX_top, ENNReal.top_mul ha0] at hω
 
-/-- **Fatou's lemma for ratios**: if `X i` tends to `Z` and the weights `a i` tend to `1` almost
-everywhere, then `∫⁻ Y / Z ∂μ ≤ liminf ∫⁻ Y / X i * a i ∂μ`. -/
+/-- **Fatou's lemma for ratios.** Let `Y`, `X i` and `a i` be almost everywhere measurable functions
+with values in `[0, ∞]`, for `i` in a type with a countably generated filter `l`. If `X i` tends to
+`Z` and the weights `a i` tend to `1` along `l` almost everywhere, then
+`∫⁻ Y / Z ∂μ ≤ liminf ∫⁻ Y / X i * a i ∂μ`, where the lower limit is along `l`. -/
 theorem lintegral_div_le_liminf_lintegral_div_mul {ι : Type*} {l : Filter ι}
     [l.IsCountablyGenerated] {X a : ι → Ω → ℝ≥0∞} {Y Z : Ω → ℝ≥0∞} (hY : AEMeasurable Y μ)
     (hX : ∀ i, AEMeasurable (X i) μ) (ha : ∀ i, AEMeasurable (a i) μ)

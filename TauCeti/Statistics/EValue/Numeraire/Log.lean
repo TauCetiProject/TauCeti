@@ -8,18 +8,18 @@ module
 public import Mathlib.Analysis.Convex.Basic
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Basic
 import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLogExp
-import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 import Mathlib.MeasureTheory.Integral.Lebesgue.DominatedConvergence
 import TauCeti.Analysis.Convex.CountableDomination
 import TauCeti.Basic.ENNReal.Real
 import TauCeti.Data.ENNReal.Inv
+import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.ENNReal
 import TauCeti.MeasureTheory.Integral.Lebesgue.Div
 
 /-!
 # Existence and uniqueness of numeraires for the logarithm
 
-Let `𝓔` be a set of functions `Ω → [0, ∞]` and `P` a finite measure. A *numeraire* of `𝓔` for the
-logarithm is an element `X` of `𝓔` such that
+Let `P` be a finite measure and `𝓔` a set of `P`-almost everywhere measurable functions
+`Ω → [0, ∞]`. A *numeraire* of `𝓔` for the logarithm is an element `X` of `𝓔` such that
 `∫⁻ Y / X ∂P ≤ P {X ≠ 0 ∧ X ≠ ∞}` for every `Y ∈ 𝓔`,
 where quotients are those of `ℝ≥0∞`, with `0 / 0 = ∞ / ∞ = 0`. The right-hand side is the integral
 of `X / X`, so this is the first-order condition for `X` to maximize the expected logarithm
@@ -27,10 +27,10 @@ of `X / X`, so this is the first-order condition for `X` to maximize the expecte
 null hypothesis: the measurable functions with integral at most `1` for every measure of `S`. The
 numeraire is then the best e-variable against the alternative `P`.
 
-This file proves that a convex set of `P`-almost everywhere measurable functions which contains `1`
-and is closed under the lower limit of sequences has a numeraire. There is no assumption on the
-greatest expected logarithm, which may be infinite, and for a null hypothesis no dominating measure
-is assumed. Two almost everywhere measurable numeraires are equal up to a `P`-null set.
+This file proves that `𝓔` has a numeraire if it is convex, contains `1` and is closed under the
+lower limit of sequences. There is no assumption on the greatest expected logarithm, which may be
+infinite, and for a null hypothesis no dominating measure is assumed. Two numeraires of `𝓔` are
+equal up to a `P`-null set.
 
 ## Main results
 
@@ -74,7 +74,7 @@ namespace TauCeti
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {𝓔 : Set (Ω → ℝ≥0∞)}
 
-/-! ### A bounded distance on `[0, ∞]` and almost everywhere convergence -/
+/-! ### A bounded distance on `[0, ∞]` -/
 
 /-- The square of the distance between the images of `x` and `y` by the decreasing homeomorphism
 `x ↦ (1 + x)⁻¹` from `[0, ∞]` to `[0, 1]`. -/
@@ -122,40 +122,16 @@ private theorem sqDist_eq_zero {x y : ℝ≥0∞} : sqDist x y = 0 ↔ x = y := 
     ENNReal.toReal_eq_toReal_iff' (by simp) (by simp), inv_inj] at h
   exact (ENNReal.add_right_inj ENNReal.one_ne_top).1 h
 
-/-- A sequence of almost everywhere measurable functions with values in `[0, ∞]` which is Cauchy for
-the integral of `sqDist` has a subsequence which converges almost everywhere in `[0, ∞]`. -/
-private theorem exists_strictMono_ae_exists_tendsto [IsFiniteMeasure P] {X : ℕ → Ω → ℝ≥0∞}
-    (hX : ∀ n, AEMeasurable (X n) P) {b : ℕ → ℝ≥0∞} (hb : Tendsto b atTop (𝓝 0))
-    (h : ∀ n m, ∫⁻ ω, sqDist (X n ω) (X m ω) ∂P ≤ b n + b m) :
-    ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∀ᵐ ω ∂P, ∃ l, Tendsto (fun n ↦ X (φ n) ω) atTop (𝓝 l) := by
-  let f (n : ℕ) (ω : Ω) : ℝ := (1 + X n ω)⁻¹.toReal
-  have hf (n : ℕ) : MemLp (f n) 2 P := by
-    refine MemLp.of_bound ((hX n).const_add 1).inv.ennreal_toReal.aestronglyMeasurable 1
-      (ae_of_all _ fun ω ↦ ?_)
-    rw [Real.norm_of_nonneg ENNReal.toReal_nonneg]
-    exact ENNReal.toReal_le_of_le_ofReal zero_le_one (by simp)
-  have h_cauchy : CauchySeq fun n ↦ (hf n).toLp := by
-    rw [Lp.cauchySeq_Lp_iff_cauchySeq_eLpNorm]
-    have hb' : Tendsto (fun p : ℕ × ℕ ↦ (b p.1 + b p.2) ^ (1 / 2 : ℝ)) atTop (𝓝 0) := by
-      rw [← prod_atTop_atTop_eq]
-      simpa using ((hb.comp tendsto_fst).add (hb.comp tendsto_snd)).ennrpow_const (1 / 2 : ℝ)
-    refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hb' (fun _ ↦ zero_le)
-      fun p ↦ ?_
-    dsimp only
-    rw [eLpNorm_congr_ae ((hf p.1).coeFn_toLp.sub (hf p.2).coeFn_toLp),
-      eLpNorm_eq_lintegral_rpow_eNorm_toReal two_ne_zero ENNReal.ofNat_ne_top]
-    · simpa [sqDist, f] using ENNReal.rpow_le_rpow (h p.1 p.2) (by norm_num : (0 : ℝ) ≤ 1 / 2)
-    · exact ((hf p.1).sub (hf p.2)).aestronglyMeasurable
-  obtain ⟨g, hg⟩ := cauchySeq_tendsto_of_complete h_cauchy
-  obtain ⟨φ, hφ, h_lim⟩ := (tendstoInMeasure_of_tendsto_Lp hg).exists_seq_tendsto_ae
-  refine ⟨φ, hφ, ?_⟩
-  filter_upwards [h_lim, ae_all_iff.2 fun n ↦ (hf n).coeFn_toLp] with ω hω hfω
-  refine ⟨(ENNReal.ofReal (g ω))⁻¹ - 1, ?_⟩
-  have h_eq (n : ℕ) : X (φ n) ω = (ENNReal.ofReal ((hf (φ n)).toLp (f (φ n)) ω))⁻¹ - 1 := by
-    rw [hfω, ENNReal.ofReal_toReal (by simp), inv_inv, ENNReal.add_sub_cancel_left (by simp)]
-  simp_rw [h_eq]
-  exact ENNReal.Tendsto.sub ((ENNReal.tendsto_ofReal hω).inv)
-    tendsto_const_nhds (Or.inr (by simp))
+/-- A doubly indexed family which is at most `b n + b m`, for a sequence `b` which tends to `0`,
+tends to `0` as both indices tend to infinity. -/
+private theorem tendsto_prod_atTop_zero_of_le_add {F : ℕ → ℕ → ℝ≥0∞} {b : ℕ → ℝ≥0∞}
+    (hb : Tendsto b atTop (𝓝 0)) (h : ∀ n m, F n m ≤ b n + b m) :
+    Tendsto (fun q : ℕ × ℕ ↦ F q.1 q.2) atTop (𝓝 0) := by
+  have hb' : Tendsto (fun q : ℕ × ℕ ↦ b q.1 + b q.2) atTop (𝓝 0) := by
+    rw [← prod_atTop_atTop_eq]
+    simpa using (hb.comp tendsto_fst).add (hb.comp tendsto_snd)
+  exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hb' (fun _ ↦ zero_le)
+    fun q ↦ h q.1 q.2
 
 /-! ### The function `x ↦ log (1 + x⁻¹)` -/
 
@@ -333,7 +309,7 @@ private theorem lintegral_sqDist_le {X Y : Ω → ℝ≥0∞} {i a b : ℝ≥0�
 
 /-- The integral of `logOneAddInv` has a minimizer in a convex set of almost everywhere measurable
 functions which is closed under the lower limit of sequences, if its infimum is finite. -/
-private theorem exists_forall_lintegral_logOneAddInv_le [IsFiniteMeasure P] (h𝓔 : Convex ℝ≥0∞ 𝓔)
+private theorem exists_forall_lintegral_logOneAddInv_le (h𝓔 : Convex ℝ≥0∞ 𝓔)
     (h_liminf : ∀ X : ℕ → Ω → ℝ≥0∞, (∀ n, X n ∈ 𝓔) → (fun ω ↦ liminf (X · ω) atTop) ∈ 𝓔)
     (h_meas : ∀ X ∈ 𝓔, AEMeasurable X P)
     (h_top : ⨅ X ∈ 𝓔, ∫⁻ ω, logOneAddInv (X ω) ∂P ≠ ∞) :
@@ -355,7 +331,8 @@ private theorem exists_forall_lintegral_logOneAddInv_le [IsFiniteMeasure P] (h�
     simpa using ENNReal.Tendsto.const_mul ENNReal.tendsto_inv_nat_nhds_zero
       (Or.inr (ENNReal.ofNat_ne_top (n := 5)))
   obtain ⟨φ, hφ, h_ae⟩ :=
-    exists_strictMono_ae_exists_tendsto (fun n ↦ h_meas _ (hX n)) h_lim h_cauchy
+    MeasureTheory.exists_strictMono_ae_exists_tendsto_of_tendsto_lintegral
+      (fun n ↦ h_meas _ (hX n)) (tendsto_prod_atTop_zero_of_le_add h_lim h_cauchy)
   refine ⟨_, h_liminf _ fun n ↦ hX (φ n), fun Y hY ↦ ?_⟩
   -- the lower limit of the subsequence is a minimizer by Fatou's lemma
   calc ∫⁻ ω, logOneAddInv (liminf (fun n ↦ X (φ n) ω) atTop) ∂P
@@ -705,7 +682,9 @@ private theorem exists_strictMono_ae_restrict_exists_tendsto [IsFiniteMeasure P]
           (ENNReal.Tendsto.sub tendsto_const_nhds hω (Or.inl ENNReal.one_ne_top))
           (Or.inr ENNReal.ofNat_ne_top))
     simpa using this
-  refine exists_strictMono_ae_exists_tendsto hX' hb fun j k ↦ ?_
+  refine MeasureTheory.exists_strictMono_ae_exists_tendsto_of_tendsto_lintegral (p := 2) hX'
+    (tendsto_prod_atTop_zero_of_le_add
+      (F := fun j k ↦ ∫⁻ ω in T, sqDist (X j ω) (X k ω) ∂P) hb fun j k ↦ ?_)
   have h : 2 * P T + ∫⁻ ω in T, sqDist (X j ω) (X k ω) ∂P ≤ 2 * P T +
       (∫⁻ ω in T, 3 * (1 - a j ω) ∂P + ∫⁻ ω in T, 3 * (1 - a k ω) ∂P) := by
     calc 2 * P T + ∫⁻ ω in T, sqDist (X j ω) (X k ω) ∂P
