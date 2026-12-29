@@ -68,7 +68,64 @@ theorem hasWeakSpecification_shift [Finite α] [Nonempty α] :
   rw [← coe_shiftHomeomorph]
   exact hasHyperbolicLocalProductStructure_shiftHomeomorph.hasWeakSpecification
 
-variable [Fintype α] [Nonempty α] [MeasurableSpace α] [MeasurableSingletonClass α]
+variable [Fintype α] [MeasurableSpace α] [MeasurableSingletonClass α]
+
+/-- On the two-sided full shift, the free energy of an invariant probability for the potential
+`x ↦ f (x 0)` is at most `log (∑ b, exp (f b))`: the entropy is at most that of the zeroth
+coordinate, and Gibbs' inequality applies. -/
+private theorem measureEntropy_shift_add_integral_le (f : α → ℝ) {η : ProbabilityMeasure (ℤ → α)}
+    (hη : η ∈ invariantProbabilities (shift (1 : ℤ))) :
+    (measureEntropy (η : Measure (ℤ → α)) (shift (1 : ℤ)) : EReal) +
+      (∫ x, f (x 0) ∂(η : Measure (ℤ → α)) : ℝ) ≤ (Real.log (∑ b, Real.exp (f b)) : EReal) := by
+  let e : (ℤ → α) ≃ᵐ (ℤ → α) := (shiftHomeomorph (1 : ℤ)).toMeasurableEquiv
+  have hcoe : ⇑e = shift (1 : ℤ) := coe_shiftHomeomorph 1
+  have hexp : IsExpansive e.toEquiv (1 / 2) := isExpansive_shiftHomeomorph
+  rw [← hcoe] at hη ⊢
+  have hent : measureEntropy (η : Measure (ℤ → α)) e ≤
+      ENNReal.ofReal (labelEntropy (η : Measure (ℤ → α)) fun x ↦ x 0) := by
+    rw [← countablePartitionEntropy_eq_ofReal_labelEntropy]
+    exact (hexp.measureEntropy_eq_partitionEntropyRate_of_finite
+      (mem_invariantProbabilities.1 hη) (measurable_pi_apply 0) fun x y hxy ↦ by
+        rw [← pow_one (1 / 2 : ℝ), dist_twoSided_le_iff]
+        intro i hi
+        obtain rfl : i = 0 := by omega
+        exact hxy).trans_le (partitionEntropyRate_le _ _ _)
+  have h₁ := labelEntropy_add_integral_le_log_sum_exp (μ := (η : Measure (ℤ → α)))
+    (measurable_pi_apply 0) f
+  have h₂ := EReal.coe_ennreal_le_coe_ennreal_iff.2 hent
+  rw [EReal.coe_ennreal_ofReal, max_eq_left (labelEntropy_nonneg _)] at h₂
+  exact (add_le_add_left h₂ _).trans (by exact_mod_cast h₁)
+
+omit [DiscreteTopology α] [TopologicalSpace α] in
+/-- The Bernoulli measure whose letter `a` has mass `exp (f a) / ∑ b, exp (f b)` has free energy
+`log (∑ b, exp (f b))`. -/
+private theorem measureEntropy_shift_add_integral_infinitePi (f : α → ℝ) (p : Measure α)
+    [IsProbabilityMeasure p] (hp : ∀ a, p.real {a} = Real.exp (f a) / ∑ b, Real.exp (f b)) :
+    (measureEntropy (Measure.infinitePi fun _ : ℤ ↦ p) (shift (1 : ℤ)) : EReal) +
+      (∫ x : ℤ → α, f (x 0) ∂(Measure.infinitePi fun _ : ℤ ↦ p) : ℝ) =
+        (Real.log (∑ b, Real.exp (f b)) : EReal) := by
+  have := nonempty_of_isProbabilityMeasure p
+  have hZ : 0 < ∑ b, Real.exp (f b) :=
+    Finset.sum_pos (fun a _ ↦ Real.exp_pos _) Finset.univ_nonempty
+  have hterm (a : α) : Real.negMulLog (p.real {a}) + p.real {a} * f a =
+      p.real {a} * Real.log (∑ b, Real.exp (f b)) := by
+    rw [Real.negMulLog, hp, Real.log_div (Real.exp_pos _).ne' hZ.ne', Real.log_exp]
+    ring
+  have hsum : ∑ a, p.real {a} = 1 := by
+    simp_rw [hp]
+    rw [← Finset.sum_div, div_self hZ.ne']
+  have hreal : labelEntropy p id + ∫ a, f a ∂p = Real.log (∑ b, Real.exp (f b)) := by
+    rw [labelEntropy_def, integral_fintype .of_finite]
+    simp only [preimage_id, smul_eq_mul]
+    rw [← Finset.sum_add_distrib, Finset.sum_congr rfl fun a _ ↦ hterm a, ← Finset.sum_mul, hsum,
+      one_mul]
+  have hint : ∫ x : ℤ → α, f (x 0) ∂(Measure.infinitePi fun _ : ℤ ↦ p) = ∫ a, f a ∂p := by
+    have h := integral_map (μ := Measure.infinitePi fun _ : ℤ ↦ p) (φ := Function.eval 0)
+      (measurable_pi_apply 0).aemeasurable (Measurable.of_discrete (f := f)).aestronglyMeasurable
+    rw [Measure.infinitePi_map_eval] at h
+    exact h.symm
+  rw [measureEntropy_bernoulliShift_twoSided p, countablePartitionEntropy_eq_ofReal_labelEntropy,
+    EReal.coe_ennreal_ofReal, max_eq_left (labelEntropy_nonneg _), hint, ← EReal.coe_add, hreal]
 
 /-- **Check: Bernoulli measures as equilibrium states.** On the two-sided full shift over a finite
 alphabet, the Bernoulli measure whose letter `a` has mass `exp (f a) / ∑ b, exp (f b)` is the only
@@ -78,68 +135,23 @@ theorem isEquilibriumState_shift_iff_eq_infinitePi (f : α → ℝ) (p : Measure
     {ν : ProbabilityMeasure (ℤ → α)} :
     IsEquilibriumState (shift (1 : ℤ)) (fun x : ℤ → α ↦ f (x 0)) ν ↔
       ν = ⟨Measure.infinitePi fun _ : ℤ ↦ p, inferInstance⟩ := by
-  have hZ : 0 < ∑ b, Real.exp (f b) :=
-    Finset.sum_pos (fun a _ ↦ Real.exp_pos _) Finset.univ_nonempty
-  let Z := Real.log (∑ b, Real.exp (f b))
+  have := nonempty_of_isProbabilityMeasure p
   let φ : C(ℤ → α, ℝ) := ⟨fun x ↦ f (x 0), by fun_prop⟩
   let T : Equiv.Perm (ℤ → α) := (shiftHomeomorph (1 : ℤ)).toEquiv
+  let μ : ProbabilityMeasure (ℤ → α) := ⟨Measure.infinitePi fun _ : ℤ ↦ p, inferInstance⟩
   have hcoe : ⇑T = shift (1 : ℤ) := coe_shiftHomeomorph 1
   have hT : Continuous T := (shiftHomeomorph (1 : ℤ)).continuous
-  have hexp : IsExpansive T (1 / 2) := isExpansive_shiftHomeomorph
-  have hspec : HasWeakSpecification T := hcoe ▸ hasWeakSpecification_shift
-  -- The entropy of an invariant probability is at most that of its zeroth coordinate.
-  have hent (η : ProbabilityMeasure (ℤ → α)) (hη : η ∈ invariantProbabilities T) :
-      measureEntropy (η : Measure (ℤ → α)) T ≤
-        ENNReal.ofReal (labelEntropy (η : Measure (ℤ → α)) fun x ↦ x 0) := by
-    let e : (ℤ → α) ≃ᵐ (ℤ → α) := (shiftHomeomorph (1 : ℤ)).toMeasurableEquiv
-    rw [← countablePartitionEntropy_eq_ofReal_labelEntropy]
-    exact (hexp.measureEntropy_eq_partitionEntropyRate_of_finite (e := e)
-      (mem_invariantProbabilities.1 hη) (measurable_pi_apply 0) fun x y hxy ↦ by
-        rw [← pow_one (1 / 2 : ℝ), dist_twoSided_le_iff]
-        intro i hi
-        obtain rfl : i = 0 := by omega
-        exact hxy).trans_le (partitionEntropyRate_le _ _ _)
-  have hle (η : ProbabilityMeasure (ℤ → α)) (hη : η ∈ invariantProbabilities T) :
-      (measureEntropy (η : Measure (ℤ → α)) T : EReal) + (∫ x, φ x ∂(η : Measure (ℤ → α))) ≤
-        (Z : EReal) := by
-    have h₁ := labelEntropy_add_integral_le_log_sum_exp (μ := (η : Measure (ℤ → α)))
-      (measurable_pi_apply 0) f
-    have h₂ := EReal.coe_ennreal_le_coe_ennreal_iff.2 (hent η hη)
-    rw [EReal.coe_ennreal_ofReal, max_eq_left (labelEntropy_nonneg _)] at h₂
-    exact (add_le_add_left h₂ _).trans (by exact_mod_cast h₁)
-  let μ : ProbabilityMeasure (ℤ → α) := ⟨Measure.infinitePi fun _ : ℤ ↦ p, inferInstance⟩
-  have hμ : μ ∈ invariantProbabilities T := mem_invariantProbabilities.2 <| by
-    rw [hcoe]
-    exact (Measure.ergodic_shift_one_infinitePi_const p).toMeasurePreserving
-  -- The Bernoulli measure attains the bound, by the formula for its weights.
-  have hreal : labelEntropy p id + ∫ a, f a ∂p = Z := by
-    have hterm (a : α) : Real.negMulLog (p.real {a}) + p.real {a} * f a = p.real {a} * Z := by
-      rw [Real.negMulLog, hp, Real.log_div (Real.exp_pos _).ne' hZ.ne', Real.log_exp]
-      ring
-    have hsum : ∑ a, p.real {a} = 1 := by
-      simp_rw [hp]
-      rw [← Finset.sum_div, div_self hZ.ne']
-    rw [labelEntropy_def, integral_fintype .of_finite]
-    simp only [preimage_id, smul_eq_mul]
-    rw [← Finset.sum_add_distrib, Finset.sum_congr rfl fun a _ ↦ hterm a, ← Finset.sum_mul, hsum,
-      one_mul]
-  have hint : ∫ x, φ x ∂(μ : Measure (ℤ → α)) = ∫ a, f a ∂p := by
-    rw [← Measure.infinitePi_map_eval (fun _ : ℤ ↦ p) 0]
-    exact (integral_map (measurable_pi_apply 0).aemeasurable
-      (Measurable.of_discrete (f := f)).aestronglyMeasurable).symm
-  have hfree : (measureEntropy (μ : Measure (ℤ → α)) T : EReal) +
-      (∫ x, φ x ∂(μ : Measure (ℤ → α))) = (Z : EReal) := by
-    have : measureEntropy (μ : Measure (ℤ → α)) T = countablePartitionEntropy p id := by
-      rw [hcoe]
-      exact measureEntropy_bernoulliShift_twoSided p
-    rw [this, countablePartitionEntropy_eq_ofReal_labelEntropy, EReal.coe_ennreal_ofReal,
-      max_eq_left (labelEntropy_nonneg _), hint, ← EReal.coe_add, hreal]
-  have hμe : IsEquilibriumState T φ μ := (isEquilibriumState_iff_isMaxOn hT φ.continuous).2
-    ⟨hμ, isMaxOn_iff.2 fun η hη ↦ (hle η hη).trans_eq hfree.symm⟩
-  obtain ⟨μ₀, -, -, -, hμ₀⟩ := hexp.exists_forall_isEquilibriumState_iff_eq (by norm_num) hT
-    hspec φ (hcoe ▸ hasBowenProperty_shift_comp_eval_zero f)
+  have hμ : μ ∈ invariantProbabilities (shift (1 : ℤ)) := mem_invariantProbabilities.2
+    (Measure.ergodic_shift_one_infinitePi_const p).toMeasurePreserving
+  have hμe : IsEquilibriumState (shift (1 : ℤ)) φ μ :=
+    (isEquilibriumState_iff_isMaxOn (hcoe ▸ hT) φ.continuous).2 ⟨hμ, isMaxOn_iff.2 fun η hη ↦
+      (measureEntropy_shift_add_integral_le f hη).trans_eq
+        (measureEntropy_shift_add_integral_infinitePi f p hp).symm⟩
+  obtain ⟨μ₀, -, -, -, hμ₀⟩ := IsExpansive.exists_forall_isEquilibriumState_iff_eq (T := T)
+    isExpansive_shiftHomeomorph (by norm_num) hT (hcoe ▸ hasWeakSpecification_shift) φ
+    (hcoe ▸ hasBowenProperty_shift_comp_eval_zero f)
+  rw [hcoe] at hμ₀
   rw [← (hμ₀ μ).1 hμe] at hμ₀
-  rw [← hcoe]
   exact hμ₀ ν
 
 /-- The Bernoulli measure whose letter `a` has mass `exp (f a) / ∑ b, exp (f b)` is a Gibbs measure
@@ -148,6 +160,7 @@ theorem isGibbsMeasure_shift_infinitePi (f : α → ℝ) (p : Measure α) [IsPro
     (hp : ∀ a, p.real {a} = Real.exp (f a) / ∑ b, Real.exp (f b)) :
     IsGibbsMeasure (shift (1 : ℤ)) (fun x : ℤ → α ↦ f (x 0))
       (Measure.infinitePi fun _ : ℤ ↦ p) := by
+  have := nonempty_of_isProbabilityMeasure p
   have h := (isEquilibriumState_shift_iff_eq_infinitePi f p hp).2 rfl
   have hspec := hasWeakSpecification_shift (α := α)
   have hφ := hasBowenProperty_shift_comp_eval_zero f

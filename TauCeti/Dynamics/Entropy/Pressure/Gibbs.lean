@@ -39,8 +39,8 @@ specification of conditional probabilities are in `TauCeti/Probability/Gibbs`.
   pressure is finite.
 * `TauCeti.IsGibbsMeasure.isOpenPosMeasure`: a Gibbs measure gives positive mass to every nonempty
   open set.
-* `TauCeti.IsGibbsMeasure.isBounded_range`: on a compact space, a potential with a finite Gibbs
-  measure is bounded.
+* `TauCeti.IsGibbsMeasure.isFiniteMeasure`, `TauCeti.IsGibbsMeasure.isBounded_range`: on a compact
+  space, a Gibbs measure is finite and its potential is bounded.
 * `TauCeti.IsGibbsMeasure.hasBowenProperty`: a potential that has a Gibbs measure has the Bowen
   property.
 * `TauCeti.IsGibbsMeasure.isGibbsMeasure_iff_exists_abs_sub_le`: a Gibbs measure for `φ` is one for
@@ -194,25 +194,59 @@ theorem isOpenPosMeasure (h : IsGibbsMeasure T φ μ) : μ.IsOpenPosMeasure wher
     rw [dynEntourage_one, SetRel.mem_ball, mem_ofPred_eq] at hy
     exact hy.trans_le (min_le_left _ _)
 
-/-- **A potential with a finite Gibbs measure is bounded**, on a compact space. By the bounds for
-`n = 1`, `exp (φ x)` is comparable with the mass of the ball of radius `ε` about `x`, which contains
-one of finitely many balls of radius `ε / 2`. -/
-theorem isBounded_range [CompactSpace X] [IsFiniteMeasure μ] (h : IsGibbsMeasure T φ μ) :
+/-- On a compact space, a Gibbs measure is finite. -/
+theorem isFiniteMeasure [CompactSpace X] (h : IsGibbsMeasure T φ μ) : IsFiniteMeasure μ := by
+  obtain ⟨ε, hε, h⟩ := isGibbsMeasure_iff_le.1 h
+  obtain ⟨K, hK, h⟩ := h ε hε le_rfl
+  have : IsLocallyFiniteMeasure μ := ⟨fun x ↦ ⟨_, Metric.ball_mem_nhds x hε, by
+    have hpos := (mul_pos (inv_pos.2 (one_pos.trans_le hK)) (Real.exp_pos _)).trans_le
+      (h x 1 le_rfl).1
+    rw [dynEntourage_one, Metric.ball_eq_ball', measureReal_def] at hpos
+    exact (ENNReal.toReal_pos_iff.1 hpos).2⟩⟩
+  infer_instance
+
+/-- On a compact space, the bounds for the mass of the Bowen balls of a Gibbs measure hold for all
+lengths `n`, including `n = 0`. -/
+theorem exists_forall_inv_mul_exp_le_and_le_mul_exp [CompactSpace X] (h : IsGibbsMeasure T φ μ) :
+    ∃ ε₀ > 0, ∀ ε, 0 < ε → ε ≤ ε₀ → ∃ K ≥ 1, ∀ x, ∀ n : ℕ,
+      K⁻¹ * Real.exp (-(n * (topologicalPressure T φ).toReal) + birkhoffSum T φ n x) ≤
+          μ.real ((dynEntourage T {p | dist p.1 p.2 < ε} n).ball x) ∧
+        μ.real ((dynEntourage T {p | dist p.1 p.2 < ε} n).ball x) ≤
+          K * Real.exp (-(n * (topologicalPressure T φ).toReal) + birkhoffSum T φ n x) := by
+  have := h.isFiniteMeasure
+  obtain ⟨ε₀, hε₀, h⟩ := isGibbsMeasure_iff_le.1 h
+  refine ⟨ε₀, hε₀, fun ε hε hle ↦ ?_⟩
+  obtain ⟨K, hK, h⟩ := h ε hε hle
+  have hK₀ : 0 < K := one_pos.trans_le hK
+  set m := μ.real univ
+  refine ⟨max K (max m m⁻¹), hK.trans (le_max_left _ _), fun x n ↦ ?_⟩
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · have hm : 0 < m := (mul_pos (inv_pos.2 hK₀) (Real.exp_pos _)).trans_le
+      ((h x 1 le_rfl).1.trans (measureReal_mono (subset_univ _)))
+    have huniv : (dynEntourage T {p | dist p.1 p.2 < ε} 0).ball x = univ := by
+      simp [SetRel.ball]
+    simp only [huniv, Nat.cast_zero, zero_mul, neg_zero, birkhoffSum_zero, Pi.zero_apply, add_zero,
+      Real.exp_zero, mul_one]
+    exact ⟨inv_le_of_inv_le₀ hm ((le_max_right _ _).trans (le_max_right _ _)),
+      (le_max_left _ _).trans (le_max_right _ _)⟩
+  · refine ⟨le_trans ?_ (h x n hn).1, (h x n hn).2.trans ?_⟩ <;> gcongr <;> exact le_max_left _ _
+
+/-- **A potential with a Gibbs measure is bounded**, on a compact space. By the bounds for `n = 1`,
+`exp (φ x)` is comparable with the mass of the ball of radius `ε` about `x`, which contains one of
+finitely many balls of radius `ε / 2`. -/
+theorem isBounded_range [CompactSpace X] (h : IsGibbsMeasure T φ μ) :
     Bornology.IsBounded (range φ) := by
+  have := h.isFiniteMeasure
   obtain ⟨ε, hε, h⟩ := isGibbsMeasure_iff_le.1 h
   obtain ⟨K₁, hK₁, h₁⟩ := h (ε / 2) (half_pos hε) (half_le_self hε.le)
   obtain ⟨K₂, hK₂, h₂⟩ := h ε hε le_rfl
   have hK₁' : 0 < K₁ := one_pos.trans_le hK₁
   have hK₂' : 0 < K₂ := one_pos.trans_le hK₂
   let P := (topologicalPressure T φ).toReal
-  have hball (x : X) (r : ℝ) :
-      SetRel.ball {p : X × X | dist p.1 p.2 < r} x = Metric.ball x r := by
-    ext y
-    simp [SetRel.mem_ball]
   have hlow (x : X) : K₁⁻¹ * Real.exp (φ x - P) ≤ μ.real (Metric.ball x (ε / 2)) := by
-    simpa [hball, P, neg_add_eq_sub] using (h₁ x 1 le_rfl).1
+    simpa [Metric.ball_eq_ball', P, neg_add_eq_sub] using (h₁ x 1 le_rfl).1
   have hup (x : X) : μ.real (Metric.ball x ε) ≤ K₂ * Real.exp (φ x - P) := by
-    simpa [hball, P, neg_add_eq_sub] using (h₂ x 1 le_rfl).2
+    simpa [Metric.ball_eq_ball', P, neg_add_eq_sub] using (h₂ x 1 le_rfl).2
   refine isBounded_iff_bddBelow_bddAbove.2 ⟨?_, ?_⟩
   · obtain ⟨t, -, ht, hcov⟩ :=
       finite_cover_balls_of_compact (isCompact_univ (X := X)) (half_pos hε)
