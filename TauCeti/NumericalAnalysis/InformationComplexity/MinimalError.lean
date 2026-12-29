@@ -42,6 +42,9 @@ compactness nor completeness is needed.
   a seminormed space, `aₙ(S) ≤ e(n)` for every class of functionals.
 * `ContinuousLinearMap.minimalError_closedBall_eq_singularValue`: from an inner product space to
   a seminormed space, `e(n) = aₙ(S)`.
+* `ContinuousLinearMap.informationComplexity_closedBall_le_of_singularValue_lt`,
+  `ContinuousLinearMap.singularValue_le_of_informationComplexity_closedBall_le`: the information
+  complexity `n(ε)` is at most `n` if `aₙ(S) < ε`, and only if `aₙ(S) ≤ ε`.
 
 ## References
 
@@ -125,6 +128,14 @@ theorem minimalError_closedBall_le_singularValue (S : E →L[ℝ] G) (n : ℕ) :
   rw [singularValue_def, ENNReal.coe_iInf]
   exact le_iInf fun R ↦ S.minimalError_closedBall_le_nnnorm_sub R.property
 
+/-- If `aₙ(S) < ε`, then `n` continuous linear functionals suffice for error `ε` on the unit
+ball: `n(ε) ≤ n`. -/
+theorem informationComplexity_closedBall_le_of_singularValue_lt (S : E →L[ℝ] G) {n : ℕ}
+    {ε : ℝ≥0∞} (h : (S.singularValue n : ℝ≥0∞) < ε) :
+    informationComplexity S (closedBall 0 1) Set.univ ε ≤ n :=
+  informationComplexity_le_of_minimalError_lt
+    ((S.minimalError_closedBall_le_singularValue n).trans_lt h)
+
 end Normed
 
 section InnerProduct
@@ -169,6 +180,17 @@ theorem minimalError_closedBall_eq_singularValue (S : H →L[ℝ] G) (n : ℕ) :
     minimalError S (closedBall 0 1) Set.univ n = S.singularValue n :=
   (S.minimalError_closedBall_le_singularValue n).antisymm
     (S.singularValue_le_minimalError_closedBall n Set.univ)
+
+/-- If `n` functionals from some class `Λ` suffice for error `ε` on the unit ball, then
+`aₙ(S) ≤ ε`. -/
+theorem singularValue_le_of_informationComplexity_closedBall_le (S : H →L[ℝ] G) {n : ℕ}
+    {Λ : Set (StrongDual ℝ H)} {ε : ℝ≥0∞}
+    (h : informationComplexity S (closedBall 0 1) Λ ε ≤ n) : (S.singularValue n : ℝ≥0∞) ≤ ε := by
+  obtain ⟨m, hm, L, hL, φ, hφ⟩ := informationComplexity_le_iff.1 h
+  calc (S.singularValue n : ℝ≥0∞) ≤ S.singularValue m :=
+        ENNReal.coe_le_coe.2 (S.antitone_singularValue hm)
+    _ ≤ minimalError S (closedBall 0 1) Λ m := S.singularValue_le_minimalError_closedBall m Λ
+    _ ≤ ε := (minimalError_le_algorithmError hL φ).trans hφ
 
 end InnerProduct
 
