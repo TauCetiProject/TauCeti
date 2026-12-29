@@ -557,11 +557,9 @@ theorem eq_of_ord_add_pos {f : F} {a a' : k} (ha : 0 < P.ord (f + algebraMap k F
 /-- Adding a constant to a function with a pole at `P` leaves a function with a pole at `P`. -/
 theorem ord_add_algebraMap_neg {f : F} (hf : P.ord f < 0) (a : k) :
     P.ord (f + algebraMap k F a) < 0 := by
-  refine not_le.mp fun hfa ↦ ?_
-  have := P.mem_integers_iff_ord_nonneg.mp
-    (sub_mem (P.mem_integers_iff_ord_nonneg.mpr hfa) (P.algebraMap_mem_integers a))
-  rw [add_sub_cancel_right] at this
-  omega
+  refine not_le.mp fun hfa ↦ hf.not_ge <| P.mem_integers_iff_ord_nonneg.mp <|
+    (add_mem_cancel_right (P.algebraMap_mem_integers a)).mp
+      (P.mem_integers_iff_ord_nonneg.mpr hfa)
 
 /-- Multiplying by a function `s` of order `d` at `P` clears exactly the poles of order at most
 `d`: `s * x ∈ 𝒪_P` if and only if `v_P(x) ≤ exp d`. -/

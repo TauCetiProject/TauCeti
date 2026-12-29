@@ -158,18 +158,14 @@ theorem algEquiv_self : h.algEquiv h hq = 1 :=
 
 /-- The inverse of the isomorphism `x ↦ u`, `y ↦ w` is the isomorphism `u ↦ x`, `w ↦ y`. -/
 @[simp]
-theorem algEquiv_symm : (h.algEquiv h' hq).symm = h'.algEquiv h hq := by
-  refine IntermediateField.algEquiv_ext_of_adjoin_eq_top h'.adjoin_eq_top ?_
-  rintro z (rfl | rfl)
-  · rw [AlgEquiv.symm_apply_eq, algEquiv_apply_x, algEquiv_apply_x]
-  · rw [AlgEquiv.symm_apply_eq, algEquiv_apply_y, algEquiv_apply_y]
+theorem algEquiv_symm : (h.algEquiv h' hq).symm = h'.algEquiv h hq :=
+  (h'.eq_algEquiv_iff h hq).mpr ⟨by simp [AlgEquiv.symm_apply_eq], by simp [AlgEquiv.symm_apply_eq]⟩
 
 /-- The composite of the isomorphisms `x ↦ u`, `y ↦ w` and `u ↦ s`, `w ↦ t` is the isomorphism
 `x ↦ s`, `y ↦ t`. -/
 @[simp]
 theorem algEquiv_trans {s t : M} (h'' : IsHermitianCoordinates K q s t) :
-    (h.algEquiv h' hq).trans (h'.algEquiv h'' hq) = h.algEquiv h'' hq := by
-  refine IntermediateField.algEquiv_ext_of_adjoin_eq_top h.adjoin_eq_top ?_
-  rintro z (rfl | rfl) <;> simp
+    (h.algEquiv h' hq).trans (h'.algEquiv h'' hq) = h.algEquiv h'' hq :=
+  (h.eq_algEquiv_iff h'' hq).mpr ⟨by simp, by simp⟩
 
 end TauCeti.IsHermitianCoordinates

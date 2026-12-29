@@ -37,9 +37,9 @@ Let `P_∞` be the unique pole of `x`. The count is the orbit-stabilizer theorem
 * The *scalings* `x ↦ c x`, `y ↦ c ^ (q + 1) y` for `c ^ (q ^ 2) = c ≠ 0`
   (`TauCeti.IsHermitianCoordinates.scaling`) and the translations
   `TauCeti.IsHermitianCoordinates.translation` fix `P_∞`, since they map `x` to a function whose
-  only pole is `P_∞`. Taking `c` among the `q² - 1` nonzero elements of `k₀` and the
-  translations with parameters `(a, b)` in `k₀`, of which there are `q³`, the composites give
-  `q³ (q² - 1)` distinct elements of the stabilizer of `P_∞`.
+  only pole is `P_∞` (`TauCeti.Place.smul_eq_of_apply_eq`). Taking `c` among the `q² - 1`
+  nonzero elements of `k₀` and the translations with parameters `(a, b)` in `k₀`, of which there
+  are `q³`, the composites give `q³ (q² - 1)` distinct elements of the stabilizer of `P_∞`.
 * The *inversion* `x ↦ x / y`, `y ↦ 1 / y` (`TauCeti.IsHermitianCoordinates.inversion`) maps
   `P_∞` to the common zero of `x` and `y`, and the translation `σ_{a,b}` maps that place to a
   place where `x + a` and `y + a ^ q x + b` vanish. These `q³` places and `P_∞` are pairwise
@@ -50,13 +50,13 @@ determined by a second pair of Hermitian coordinates on `F`.
 
 ## Main definitions
 
-* `TauCeti.IsHermitianCoordinates.scaling`: the automorphism `x ↦ c x`, `y ↦ c ^ (q + 1) y`.
+* `TauCeti.IsHermitianCoordinates.scaling`: the automorphism `x ↦ c x`, `y ↦ c ^ (q + 1) y`,
+  with `TauCeti.IsHermitianCoordinates.scaling_one`, `TauCeti.IsHermitianCoordinates.scaling_mul`
+  and `TauCeti.IsHermitianCoordinates.scaling_inv` its group laws.
 * `TauCeti.IsHermitianCoordinates.inversion`: the involution `x ↦ x / y`, `y ↦ 1 / y`.
 
 ## Main results
 
-* `TauCeti.IsHermitianCoordinates.smul_eq_of_apply_x_eq`: an automorphism mapping `x` to
-  `c x + a` fixes the pole of `x`.
 * `TauCeti.IsHermitianCoordinates.le_natCard_stabilizer`: the stabilizer of the pole of `x` has
   at least `q³ (q² - 1)` elements, if it is finite.
 * `TauCeti.IsHermitianCoordinates.le_ncard_orbit`: the orbit of the pole of `x` has at least
@@ -64,7 +64,7 @@ determined by a second pair of Hermitian coordinates on `F`.
 * `TauCeti.IsHermitianCoordinates.le_natCard_algEquiv`: `F / K` has at least
   `q³ (q² - 1) (q³ + 1)` automorphisms, if it has finitely many.
 * `TauCeti.IsHermitianCoordinates.six_thousand_forty_eight_le_natCard_algEquiv`: the case
-  `q = 3`, with `6048` automorphisms.
+  `q = 3`, with at least `6048` automorphisms.
 
 ## References
 
@@ -145,6 +145,27 @@ theorem scaling_apply_y {c : K} (hc : c ^ q ^ 2 = c) (hc0 : c ≠ 0) :
     h.scaling hq hc hc0 y = algebraMap K F (c ^ (q + 1)) * y :=
   h.algEquiv_apply_y _ hq
 
+/-- The scaling by `1` is the identity. -/
+@[simp]
+theorem scaling_one (hc : (1 : K) ^ q ^ 2 = 1) (hc0 : (1 : K) ≠ 0) : h.scaling hq hc hc0 = 1 :=
+  ((h.eq_algEquiv_iff h hq).mpr ⟨by simp, by simp⟩).trans (h.algEquiv_self hq)
+
+/-- The composite of the scalings by `c` and `c'` is the scaling by `c c'`. -/
+theorem scaling_mul {c c' : K} (hc : c ^ q ^ 2 = c) (hc0 : c ≠ 0) (hc' : c' ^ q ^ 2 = c')
+    (hc0' : c' ≠ 0) :
+    h.scaling hq hc hc0 * h.scaling hq hc' hc0' =
+      h.scaling hq (by rw [mul_pow, hc, hc']) (mul_ne_zero hc0 hc0') := by
+  refine (h.eq_algEquiv_iff _ hq).mpr ⟨?_, ?_⟩ <;>
+    simp only [AlgEquiv.mul_apply, scaling_apply_x, scaling_apply_y, map_mul, AlgEquiv.commutes,
+      mul_pow] <;> ring
+
+/-- The inverse of the scaling by `c` is the scaling by `c⁻¹`. -/
+theorem scaling_inv {c : K} (hc : c ^ q ^ 2 = c) (hc0 : c ≠ 0) :
+    (h.scaling hq hc hc0)⁻¹ = h.scaling hq (by rw [inv_pow, hc]) (inv_ne_zero hc0) := by
+  refine inv_eq_of_mul_eq_one_right ?_
+  rw [h.scaling_mul hq]
+  exact ((h.eq_algEquiv_iff h hq).mpr ⟨by simp [hc0], by simp [hc0]⟩).trans (h.algEquiv_self hq)
+
 /-- **The inversion `x ↦ x / y`, `y ↦ 1 / y`** of the Hermitian function field: since
 `y⁻¹ ^ q + y⁻¹ = (y + y ^ q) / y ^ (q + 1) = (x / y) ^ (q + 1)`, the pair `(x / y, 1 / y)` again
 consists of Hermitian coordinates. -/
@@ -174,31 +195,16 @@ section Place
 variable {q : ℕ} (h : IsHermitianCoordinates K q x y) (hq : 1 < q)
 include h hq
 
-/-- **Automorphisms fixing the pole of `x`**: an automorphism mapping `x` to `c x + a` fixes the
-place `P_∞` at which `x` has its pole, since `c x + a` has no other pole. -/
-theorem smul_eq_of_apply_x_eq {P : Place K F} (hP : P.ord x < 0) {σ : F ≃ₐ[K] F} {a c : K}
-    (hσ : σ x = algebraMap K F c * x + algebraMap K F a) : σ • P = P := by
-  refine (h.existsUnique_ord_x_neg hq).unique (not_le.mp fun hx ↦ ?_) hP
-  -- If `x` were regular at `σ • P`, so would be `σ x = c x + a`, whose order there is that of `x`
-  -- at `P`.
-  have hσx := (σ • P).mem_integers_iff_ord_nonneg.mp <| add_mem
-    (mul_mem ((σ • P).algebraMap_mem_integers c) ((σ • P).mem_integers_iff_ord_nonneg.mpr hx))
-    ((σ • P).algebraMap_mem_integers a)
-  rw [← hσ, Place.ord_smul_apply] at hσx
-  omega
-
 /-- At the image of `P_∞` under the inversion, `x` vanishes to order `1` and `y` to order
 `q + 1`. -/
 private theorem ord_inversion_smul {P : Place K F} (hP : P.ord x < 0) :
     (h.inversion hq • P).ord x = 1 ∧ (h.inversion hq • P).ord y = q + 1 := by
   have hx0 := h.transcendental_x.ne_zero
   have hy0 := h.transcendental_y.ne_zero
-  have hdiv := Place.ord_smul_apply (h.inversion hq) P (x / y)
-  have hinv := Place.ord_smul_apply (h.inversion hq) P y⁻¹
-  simp only [map_div₀, map_inv₀, inversion_apply_x, inversion_apply_y, div_inv_eq_mul,
-    div_mul_cancel₀ _ hy0, inv_inv] at hdiv hinv
-  rw [hdiv, hinv, P.ord_div hx0 hy0, P.ord_inv, h.ord_x_eq_of_ord_x_neg hq hP,
-    h.ord_y_eq_of_ord_x_neg hq hP]
+  have hs : (h.inversion hq).symm = h.inversion hq :=
+    inv_eq_of_mul_eq_one_right (h.inversion_mul_self hq)
+  rw [Place.ord_smul, Place.ord_smul, hs, inversion_apply_x, inversion_apply_y, P.ord_div hx0 hy0,
+    P.ord_inv, h.ord_x_eq_of_ord_x_neg hq hP, h.ord_y_eq_of_ord_x_neg hq hP]
   constructor <;> ring
 
 end Place
@@ -207,18 +213,6 @@ section Count
 
 variable {p n : ℕ} [ExpChar K p] (h : IsHermitianCoordinates K (p ^ n) x y)
 variable {k₀ : Type*} [Field k₀] [Algebra k₀ K]
-
-/-- The elements of a field `k₀` with `q²` elements satisfy `a ^ (q ^ 2) = a` in `K`. -/
-private theorem algebraMap_pow_eq_self (hk₀ : Nat.card k₀ = (p ^ n) ^ 2) (a : k₀) :
-    algebraMap k₀ K a ^ (p ^ n) ^ 2 = algebraMap k₀ K a := by
-  have := finite_of_natCard_eq_pow (expChar_pow_pos K p n).ne' hk₀
-  rw [← map_pow, ← hk₀, pow_natCard]
-
-omit [ExpChar K p] in
-/-- Translation parameters in `k₀` are translation parameters in `K`. -/
-private theorem algebraMap_pow_add_self {a b : k₀} (hab : b ^ p ^ n + b = a ^ (p ^ n + 1)) :
-    algebraMap k₀ K b ^ p ^ n + algebraMap k₀ K b = algebraMap k₀ K a ^ (p ^ n + 1) := by
-  rw [← map_pow, ← map_pow, ← map_add, hab]
 
 include h
 
@@ -230,17 +224,25 @@ theorem le_natCard_stabilizer {P : Place K F} [Finite (MulAction.stabilizer (F �
     (hk₀ : Nat.card k₀ = (p ^ n) ^ 2) (hP : P.ord x < 0) :
     (p ^ n) ^ 3 * ((p ^ n) ^ 2 - 1) ≤ Nat.card (MulAction.stabilizer (F ≃ₐ[K] F) P) := by
   have hq : 1 < p ^ n := one_lt_of_natCard_eq_pow (expChar_pow_pos K p n).ne' hk₀
+  have := finite_of_natCard_eq_pow (expChar_pow_pos K p n).ne' hk₀
+  -- The parameters in `k₀` are parameters in `K`.
+  have hpow (a : k₀) : algebraMap k₀ K a ^ (p ^ n) ^ 2 = algebraMap k₀ K a :=
+    hk₀ ▸ map_pow_natCard _ a
+  have hab (ab : {ab : k₀ × k₀ // ab.2 ^ p ^ n + ab.2 = ab.1 ^ (p ^ n + 1)}) :
+      algebraMap k₀ K ab.val.2 ^ p ^ n + algebraMap k₀ K ab.val.2 =
+        algebraMap k₀ K ab.val.1 ^ (p ^ n + 1) := by
+    simpa using congrArg (algebraMap k₀ K) ab.property
   -- The automorphism `x ↦ c x + a`, `y ↦ c ^ (q + 1) y + a ^ q c x + b`.
   let σ (c : k₀ˣ) (ab : {ab : k₀ × k₀ // ab.2 ^ p ^ n + ab.2 = ab.1 ^ (p ^ n + 1)}) :
       F ≃ₐ[K] F :=
-    h.scaling hq (algebraMap_pow_eq_self hk₀ c) (by simp) *
-      h.translation hq (algebraMap_pow_eq_self hk₀ ab.val.1) (algebraMap_pow_add_self ab.property)
+    h.scaling hq (hpow c) (by simp) * h.translation hq (hpow ab.val.1) (hab ab)
   have hσx (c ab) : σ c ab x =
       algebraMap K F (algebraMap k₀ K c) * x + algebraMap K F (algebraMap k₀ K ab.val.1) := by
     simp [σ]
   let f (cab : k₀ˣ × {ab : k₀ × k₀ // ab.2 ^ p ^ n + ab.2 = ab.1 ^ (p ^ n + 1)}) :
       MulAction.stabilizer (F ≃ₐ[K] F) P :=
-    ⟨σ cab.1 cab.2, h.smul_eq_of_apply_x_eq hq hP (hσx cab.1 cab.2)⟩
+    ⟨σ cab.1 cab.2,
+      Place.smul_eq_of_apply_eq (h.existsUnique_ord_x_neg hq) hP (hσx cab.1 cab.2)⟩
   have hf : Function.Injective f := by
     rintro ⟨c, ⟨a, b⟩, hab⟩ ⟨c', ⟨a', b'⟩, hab'⟩ heq
     have heq' : σ c ⟨(a, b), hab⟩ = σ c' ⟨(a', b'), hab'⟩ := congrArg Subtype.val heq
@@ -267,19 +269,21 @@ theorem le_ncard_orbit {P : Place K F} [Finite (MulAction.orbit (F ≃ₐ[K] F) 
     (hk₀ : Nat.card k₀ = (p ^ n) ^ 2) (hP : P.ord x < 0) :
     (p ^ n) ^ 3 + 1 ≤ (MulAction.orbit (F ≃ₐ[K] F) P).ncard := by
   have hq : 1 < p ^ n := one_lt_of_natCard_eq_pow (expChar_pow_pos K p n).ne' hk₀
+  have := finite_of_natCard_eq_pow (expChar_pow_pos K p n).ne' hk₀
+  -- The translation `σ_{a,b}`, for parameters in `k₀`.
+  let σ (ab : {ab : k₀ × k₀ // ab.2 ^ p ^ n + ab.2 = ab.1 ^ (p ^ n + 1)}) : F ≃ₐ[K] F :=
+    h.translation hq (hk₀ ▸ map_pow_natCard _ ab.val.1)
+      (by simpa using congrArg (algebraMap k₀ K) ab.property)
   let τ (ab : {ab : k₀ × k₀ // ab.2 ^ p ^ n + ab.2 = ab.1 ^ (p ^ n + 1)}) : F ≃ₐ[K] F :=
-    h.translation hq (algebraMap_pow_eq_self hk₀ ab.val.1) (algebraMap_pow_add_self ab.property) *
-      h.inversion hq
+    σ ab * h.inversion hq
   -- At `τ_{a,b} • P`, both `x + a` and `y + a ^ q x + b` vanish.
   have hτ (ab : {ab : k₀ × k₀ // ab.2 ^ p ^ n + ab.2 = ab.1 ^ (p ^ n + 1)}) :
       0 < (τ ab • P).ord (x + algebraMap K F (algebraMap k₀ K ab.val.1)) ∧
         0 < (τ ab • P).ord (y + algebraMap K F (algebraMap k₀ K ab.val.1 ^ p ^ n) * x +
           algebraMap K F (algebraMap k₀ K ab.val.2)) := by
     obtain ⟨hx, hy⟩ := h.ord_inversion_smul hq hP
-    have htx := Place.ord_smul_apply (h.translation hq (algebraMap_pow_eq_self hk₀ ab.val.1)
-      (algebraMap_pow_add_self ab.property)) (h.inversion hq • P) x
-    have hty := Place.ord_smul_apply (h.translation hq (algebraMap_pow_eq_self hk₀ ab.val.1)
-      (algebraMap_pow_add_self ab.property)) (h.inversion hq • P) y
+    have htx := Place.ord_smul_apply (σ ab) (h.inversion hq • P) x
+    have hty := Place.ord_smul_apply (σ ab) (h.inversion hq • P) y
     rw [translation_apply_x, ← mul_smul] at htx
     rw [translation_apply_y, ← mul_smul] at hty
     exact ⟨htx ▸ hx ▸ one_pos, by rw [hty, hy]; positivity⟩

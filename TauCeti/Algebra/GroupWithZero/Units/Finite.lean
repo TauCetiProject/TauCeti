@@ -24,7 +24,9 @@ equation such as `Nat.card K = q ^ 2` is rewritten.
 
 ## Main results
 
-* `TauCeti.pow_natCard`: in a finite group with zero, `a ^ Nat.card G₀ = a`.
+* `TauCeti.pow_natCard`: in a finite group with zero, `a ^ Nat.card G₀ = a`, and
+  `TauCeti.map_pow_natCard`: the same for the images under a monoid homomorphism, for instance
+  the images in `K` of the elements of a finite subfield.
 * `TauCeti.pow_left_bijective_of_coprime`: in a group with zero, `x ↦ x ^ n` is bijective when
   `n ≠ 0` and `(Nat.card G₀ - 1).Coprime n`.
 * `TauCeti.pow_three_bijective_of_card_mod_three_eq_two`: cubing is bijective when
@@ -51,6 +53,14 @@ theorem pow_natCard {G₀ : Type*} [GroupWithZero G₀] [Finite G₀] (a : G₀)
   have h := congrArg Units.val (pow_card_eq_one' (x := Units.mk0 a ha))
   rw [Units.val_pow_eq_pow_val, Units.val_mk0, Units.val_one] at h
   rw [Nat.card_eq_card_units_add_one, pow_succ, h, one_mul]
+
+/-- The image of an element of a finite group with zero `G₀` under a monoid homomorphism is fixed
+by the `Nat.card G₀`-th power map. For `G₀ = k₀` a finite field and `f = algebraMap k₀ K`, this
+says that the elements of `k₀` satisfy `a ^ Nat.card k₀ = a` in `K`. -/
+@[simp]
+theorem map_pow_natCard {G₀ M F : Type*} [GroupWithZero G₀] [Finite G₀] [Monoid M]
+    [FunLike F G₀ M] [MonoidHomClass F G₀ M] (f : F) (a : G₀) : f a ^ Nat.card G₀ = f a := by
+  rw [← map_pow, pow_natCard]
 
 /-- In a group with zero `G₀`, for instance a finite field, `x ↦ x ^ n` is bijective when
 `n ≠ 0` is coprime to `Nat.card G₀ - 1`, the order of the unit group if `G₀` is finite. If `G₀`

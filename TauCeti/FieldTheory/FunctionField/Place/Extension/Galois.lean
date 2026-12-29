@@ -55,6 +55,8 @@ decomposition group, and is identified with Mathlib's `ValuationSubring.decompos
   `F' / F` act on the places of `F' / k` through the action of the automorphisms over `F`.
 * `TauCeti.Place.valuation_apply_sub_lt_one_of_smul_eq_of_degree_eq_one`: an automorphism fixing
   a rational place has the same residue on every regular function at that place.
+* `TauCeti.Place.smul_eq_of_apply_eq`: an automorphism mapping a function with exactly one
+  pole to an affine function of itself fixes that pole.
 * `TauCeti.Place.degree_smul`: the action preserves the degree of a place over the constants.
 * `TauCeti.Place.restrict_smul`, `TauCeti.Place.ramificationIdx_smul` and
   `TauCeti.Place.relativeDegree_smul`: the action preserves the fibres of
@@ -163,6 +165,20 @@ theorem ord_smul (x : F') : (σ • P).ord x = P.ord (σ.symm x) := by
 /-- The action moves the order function along `σ`. -/
 theorem ord_smul_apply (x : F') : (σ • P).ord (σ x) = P.ord x := by
   simp
+
+variable {σ P} in
+/-- **An automorphism fixes the only pole of a function it maps affinely**: if `P` is the only
+pole of `f` and `σ f = c f + a` for constants `a` and `c`, then `σ • P = P`. Indeed `f` has a pole
+at `σ • P`, since otherwise `c f + a = σ f` would be regular there, whereas its order at `σ • P`
+is that of `f` at `P`. -/
+theorem smul_eq_of_apply_eq {f : F'} (hf : ∃! Q : Place k F', Q.ord f < 0) (hP : P.ord f < 0)
+    {a c : k} (hσ : σ f = algebraMap k F' c * f + algebraMap k F' a) : σ • P = P := by
+  refine hf.unique (not_le.mp fun hx ↦ ?_) hP
+  have hσx := (σ • P).mem_integers_iff_ord_nonneg.mp <| add_mem
+    (mul_mem ((σ • P).algebraMap_mem_integers c) ((σ • P).mem_integers_iff_ord_nonneg.mpr hx))
+    ((σ • P).algebraMap_mem_integers a)
+  rw [← hσ, ord_smul_apply] at hσx
+  omega
 
 /-- The involution `y ↦ -y` exchanges the orders of `y - c` and `y + c`, for a constant `c` of
 the base field `F`. -/
