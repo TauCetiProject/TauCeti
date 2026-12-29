@@ -44,6 +44,7 @@ Laurent polynomial is a class function on the multiplicative group.
   functions back to class functions.
 * `TauCeti.HopfAlgebra.antipode_mem_classFunctions`: the inversion `x ↦ x⁻¹` pulls class functions
   back to class functions.
+* `TauCeti.HopfAlgebra.mem_classFunctions_of_isGroupLikeElem`: characters are class functions.
 * `TauCeti.HopfAlgebra.classFunctionsMap`: the algebra map of class functions induced by a
   bialgebra map, with `classFunctionsMap_id` and `classFunctionsMap_comp`.
 * `TauCeti.HopfAlgebra.classFunctions_eq_top_iff_isCocomm`: all functions are class functions
@@ -134,6 +135,17 @@ theorem mem_classFunctions_iff_forall {f : H} :
       (g x : WithConv (H →ₐ[k] A)), (g * x * g⁻¹).ofConv f = x.ofConv f :=
   ⟨fun hf _ _ _ g x ↦ apply_mul_mul_inv_of_mem_classFunctions hf g x,
     fun h ↦ mem_classFunctions_of_apply_conj_universal (h _ _ _)⟩
+
+/-- A group-like element, that is a character of the group, is a class function. -/
+theorem mem_classFunctions_of_isGroupLikeElem {f : H} (hf : IsGroupLikeElem k f) :
+    f ∈ classFunctions k H := by
+  refine mem_classFunctions_iff_forall.2 fun A _ _ g x ↦ ?_
+  have hmul (y z : WithConv (H →ₐ[k] A)) : (y * z).ofConv f = y.ofConv f * z.ofConv f := by
+    simp [AlgHom.convMul_apply, hf.comul_eq_tmul_self]
+  have hg : g.ofConv f * g⁻¹.ofConv f = 1 := by
+    rw [← hmul, mul_inv_cancel]
+    simp [AlgHom.convOne_def, hf.counit_eq_one]
+  rw [hmul, hmul, mul_right_comm, hg, one_mul]
 
 /-- **Class functions pull back to class functions under the power maps**: if `f` is a class
 function, then so is `x ↦ f(x ^ n)`. The coordinate map of `x ↦ x ^ n` is the `n`-th convolution

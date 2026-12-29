@@ -12,6 +12,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Semilin
 public import TauCeti.Algebra.Coalgebra.Comodule.BaseChange
 public import TauCeti.RingTheory.Isocrystal.WeaklyAdmissible.Basic
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.WeightFiltration.Tower
+import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.PointAction
 
 /-!
 # Weakly admissible pairs of a point and a cocharacter
@@ -47,6 +48,8 @@ only a rational form of the equality of Kottwitz invariants.
 
 ## Main results
 
+* `TauCeti.Comodule.newtonNumber_semilinearEndOfPoint`: the Newton number of the isocrystal of `b`
+  and a representation is the valuation of its determinant character at `b`.
 * `TauCeti.IsWeaklyAdmissiblePair.isWeaklyAdmissible`: the condition for every finite-dimensional
   representation, if `σ` preserves `v`. The definition uses only the representations on `E ^ n`.
 * `TauCeti.IsWeaklyAdmissiblePair.conj`, `TauCeti.isWeaklyAdmissiblePair_conj_iff`,
@@ -71,6 +74,22 @@ open scoped TensorProduct WithZero
 attribute [local instance] Comodule.baseChange
 
 namespace TauCeti
+
+/-- **The Newton number is the valuation of the determinant.** Let `σ` preserve the valuation `v`
+and let `V` be a comodule with a finite basis `e`. The Newton number of the `σ`-semilinear map
+`b ∘ (σ ⊗ id)` of `L ⊗[E] V` is the additive valuation of the value at `b` of the determinant of the
+coefficient matrix of `V`. -/
+theorem Comodule.newtonNumber_semilinearEndOfPoint {E L H V ι : Type*} [CommRing E] [Field L]
+    [Algebra E L] [CommRing H] [Bialgebra E H] {v : Valuation L ℤᵐ⁰} {σ : L →ₐ[E] L}
+    (hv : ∀ x, v (σ x) = v x) [AddCommGroup V] [Module E V] [Module.Finite E V] [Comodule E H V]
+    [Fintype ι] [DecidableEq ι] (e : Basis ι E V) (b : WithConv (H →ₐ[E] L)) :
+    (semilinearEndOfPoint V σ b).newtonNumber v =
+      -WithZero.log (v (b.ofConv (coefficientMatrix (C := H) e).det)) := by
+  rw [LinearMap.newtonNumber_eq_neg_log (σ := (σ : L →+* L)) hv _ (e.baseChange L), AlgHom.map_det,
+    AlgHom.mapMatrix_apply, ← toMatrix_endOfPoint]
+  congr! 4
+  ext i j
+  simp [LinearMap.toMatrix_apply, Basis.toMatrix_apply]
 
 variable {E L K H : Type*} [Field E] [Field L] [Algebra E L] [Field K]
   [Algebra E K] [Algebra L K] [IsScalarTower E L K]

@@ -16,6 +16,10 @@ public import TauCeti.Algebra.BigOperators.Finset.PartialSum
 public import TauCeti.Algebra.Module.Filtration.HodgeNumber
 public import TauCeti.RingTheory.Isocrystal.DecentBasis
 import Mathlib.LinearAlgebra.Dimension.Free
+import TauCeti.LinearAlgebra.Basis.Basic
+import TauCeti.LinearAlgebra.Basis.Exact
+import TauCeti.LinearAlgebra.Basis.ToMatrix
+import TauCeti.LinearAlgebra.FiniteDimensional.Semilinear
 import TauCeti.LinearAlgebra.Matrix.Valuation.TwistedDet
 import TauCeti.RingTheory.Isocrystal.DecentBasis.Subquotient
 import TauCeti.RingTheory.Valuation.Discrete.Order
@@ -44,6 +48,7 @@ number `t_H(W)` is that of the filtration induced on `K ⊗ W`.
 
 * `LinearMap.newtonNumber_eq_neg_log`: the Newton number can be computed in every basis.
 * `LinearMap.newtonNumber_congr`: isomorphic semilinear maps have the same Newton number.
+* `LinearMap.newtonNumber_eq_add_of_exact`: the Newton number is additive in short exact sequences.
 * `LinearMap.mul_newtonNumber_eq_sum`: the Newton number from a basis on which an iterate is
   diagonal.
 * `LinearMap.HasNewtonSlopes.newtonNumber_eq_sum`: the Newton number is the sum of the slopes.
@@ -97,6 +102,36 @@ theorem newtonNumber_eq_neg_log {ι : Type*} [Fintype ι] [DecidableEq ι] (Φ :
 theorem newtonNumber_congr {Φ : N →ₛₗ[σ] N} {Ψ : N' →ₛₗ[σ] N'} (g : N ≃ₗ[L] N')
     (hg : ∀ x, g (Φ x) = Ψ (g x)) : Φ.newtonNumber v = Ψ.newtonNumber v := by
   rw [newtonNumber, newtonNumber, v.map_det_toMatrix_eq hv _ (finBasis L N') g hg]
+
+/-- **The Newton number is additive in short exact sequences.** Let `σ` be surjective and preserve
+the valuation `v`, and let `0 → N' → N → N'' → 0` be a short exact sequence of finite-dimensional
+spaces whose maps intertwine the `σ`-semilinear maps `Φ'`, `Φ` and `Φ''`. If `Φ` is injective, its
+Newton number is the sum of those of `Φ'` and `Φ''`. -/
+theorem newtonNumber_eq_add_of_exact [RingHomSurjective σ] {N'' : Type*} [AddCommGroup N'']
+    [Module L N''] {i : N' →ₗ[L] N} {p : N →ₗ[L] N''} (hi : Function.Injective i)
+    (hip : Function.Exact i p) (hp : Function.Surjective p) {Φ' : N' →ₛₗ[σ] N'} {Φ : N →ₛₗ[σ] N}
+    {Φ'' : N'' →ₛₗ[σ] N''} (hΦ : Function.Injective Φ) (h' : Function.Semiconj i Φ' Φ)
+    (h'' : Function.Semiconj p Φ Φ'') :
+    haveI := Module.Finite.of_surjective p hp
+    Φ.newtonNumber v = Φ'.newtonNumber v + Φ''.newtonNumber v := by
+  have := Module.Finite.of_surjective p hp
+  let e' := finBasis L N'
+  let e'' := finBasis L N''
+  have hs (j) : p (Function.surjInv hp (e'' j)) = e'' j := Function.surjInv_eq hp _
+  let e := Basis.ofExactLift hi hip e' e'' _ hs
+  have hdet : (e.toMatrix (Φ ∘ e)).det =
+      (e'.toMatrix (Φ' ∘ e')).det * (e''.toMatrix (Φ'' ∘ e'')).det := by
+    simpa only [Basis.det_apply] using Basis.ofExactLift_det_eq_mul hi hip e' e'' _ hs
+      (Φ' ∘ e') (Φ'' ∘ e'') (Φ ∘ e) (by simp [e, h'.eq]) (by simp [e, h''.eq, hs])
+  -- `Φ` is surjective, so its matrix is invertible
+  have h0 : (e.toMatrix (Φ ∘ e)).det ≠ 0 := by
+    refine ((Matrix.isUnit_iff_isUnit_det _).1 ((e.isUnit_toMatrix_iff_span_eq_top _).2 ?_)).ne_zero
+    rw [← e.range_eq_span_comp, range_eq_top]
+    exact surjective_of_injectiveₛₗ hΦ
+  rw [hdet, mul_ne_zero_iff] at h0
+  rw [newtonNumber_eq_neg_log hv Φ e, newtonNumber_eq_neg_log hv Φ' e',
+    newtonNumber_eq_neg_log hv Φ'' e'', hdet, map_mul,
+    WithZero.log_mul (v.ne_zero_iff.2 h0.1) (v.ne_zero_iff.2 h0.2), neg_add]
 
 /-- Let `σ` preserve the valuation `v`. If an iterate `Φ ^ r` acts on a basis by nonzero scalars
 `d i`, then `r` times the Newton number of `Φ` is the sum of the additive valuations of the `d i`.

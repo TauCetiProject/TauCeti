@@ -9,7 +9,7 @@ public import Mathlib.Algebra.Module.Submodule.Lattice
 public import Mathlib.Data.Int.Interval
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.Quotient.Defs
-public import Mathlib.RingTheory.Finiteness.Defs
+public import Mathlib.RingTheory.Artinian.Module
 
 import Mathlib.Order.SuccPred.Int
 import Mathlib.LinearAlgebra.Dimension.DivisionRing
@@ -36,6 +36,8 @@ Bloch–Kato dimension formula.
 
 * `TauCeti.exists_eq_top_of_antitone_iSup_eq_top`: an exhaustive decreasing `ℤ`-indexed filtration
   on a finitely generated module over a semiring reaches `⊤` at some finite index `a : ℤ`.
+* `TauCeti.exists_forall_le_eq_of_antitone`, `TauCeti.exists_forall_ge_eq_of_antitone`: a decreasing
+  filtration of a noetherian (artinian) module is constant in small (large) degrees.
 * `TauCeti.finrank_gradedPiece_add_finrank`: the dimension of `Fil i` is the sum of the dimensions
   of its graded piece and of `Fil (i + 1)`.
 * `TauCeti.finrank_quotient_filtration_Ico`: for a decreasing filtration `Fil` on a
@@ -77,6 +79,24 @@ theorem exists_eq_top_of_antitone_iSup_eq_top {Fil : ℤ → Submodule R M}
     top_le_iff.mp h
 
 end Finite
+
+section ChainCondition
+
+variable {R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M] {Fil : ℤ → Submodule R M}
+
+/-- A decreasing filtration of a noetherian module is constant in small degrees. -/
+theorem exists_forall_le_eq_of_antitone [IsNoetherian R M] (hFil : Antitone Fil) :
+    ∃ a, ∀ i ≤ a, Fil i = Fil a := by
+  obtain ⟨_, ⟨a, rfl⟩, ha⟩ := wellFounded_gt.has_min (Set.range Fil) (Set.range_nonempty _)
+  exact ⟨a, fun i hi ↦ ((hFil hi).eq_of_not_lt (ha _ ⟨i, rfl⟩)).symm⟩
+
+/-- A decreasing filtration of an artinian module is constant in large degrees. -/
+theorem exists_forall_ge_eq_of_antitone [IsArtinian R M] (hFil : Antitone Fil) :
+    ∃ b, ∀ i, b ≤ i → Fil i = Fil b := by
+  obtain ⟨_, ⟨b, rfl⟩, hb⟩ := wellFounded_lt.has_min (Set.range Fil) (Set.range_nonempty _)
+  exact ⟨b, fun i hi ↦ (hFil hi).eq_of_not_lt (hb _ ⟨i, rfl⟩)⟩
+
+end ChainCondition
 
 section Finrank
 

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Coalgebra.Comodule.BaseChange
 public import TauCeti.Algebra.Coalgebra.Comodule.Convolution.Basic
+public import TauCeti.Algebra.Coalgebra.Comodule.PointsAction
 public import Mathlib.LinearAlgebra.Dual.BaseChange
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Basic
 import TauCeti.LinearAlgebra.Dual.BaseChange
@@ -34,6 +35,9 @@ actions is then stable under the whole convolution algebra of `K ⊗[k] C`.
   `K ⊗[k] M` as the base change of its action on `M`.
 * `TauCeti.Comodule.convolutionAction_mem_of_forall_baseChangeDual`: a subspace of `K ⊗[k] M`
   stable under these base-changed actions is stable under every functional on `K ⊗[k] C`.
+* `TauCeti.Comodule.endOfPoint_mem_of_forall_convolutionAction_mem`: it is in particular stable
+  under the `K`-valued points of `C`, which act through functionals on `K ⊗[k] C`
+  (`TauCeti.Comodule.convolutionAction_liftBaseChange`).
 -/
 
 public section
@@ -86,6 +90,21 @@ theorem convolutionAction_baseChangeDual (f : WithConv (C →ₗ[k] k)) :
   | tmul n c =>
     simp [LinearMap.tensorComponent_def, TensorProduct.smul_tmul']
 
+/-- A `K`-valued point of `C` acts on the base-changed comodule through its `K`-linear extension to
+a functional on `K ⊗[k] C`. -/
+theorem convolutionAction_liftBaseChange {C : Type*} [Semiring C] [Algebra k C] [Coalgebra k C]
+    [Comodule k C M] (g : C →ₐ[k] K) :
+    letI := Comodule.baseChange (R := k) (H := C) (M := M) K
+    convolutionAction (R := K) (C := K ⊗[k] C) (M := K ⊗[k] M)
+      (.toConv (g.toLinearMap.liftBaseChange K)) = endOfPoint M g := by
+  let _ := Comodule.baseChange (R := k) (H := C) (M := M) K
+  apply TensorProduct.AlgebraTensorModule.ext
+  intro a m
+  rw [convolutionAction_apply, baseChange_coact, baseChangeCoact_tmul, endOfPoint_tmul]
+  induction coact (R := k) (C := C) m with
+  | add x y hx hy => simp only [TensorProduct.tmul_add, map_add, smul_add, hx, hy]
+  | tmul n c => simp [LinearMap.tensorComponent_def, TensorProduct.smul_tmul', mul_comm]
+
 end CommSemiring
 
 variable [CommRing k] [AddCommMonoid C] [Module k C] [Module.Projective k C] [Coalgebra k C]
@@ -115,5 +134,15 @@ theorem convolutionAction_mem_of_forall_baseChangeDual (P : Submodule K (K ⊗[k
   have := LinearMap.apply_matrixCoefficient (R := K) (C := K ⊗[k] C) g.ofConv φ v
   rw [hc, map_zero, coactComponent_apply, ← convolutionAction_apply] at this
   exact this.symm
+
+/-- If `C` is projective, a subspace of `K ⊗[k] M` which is stable under the base changes of the
+`k`-linear functionals on `C` is stable under every `K`-valued point of `C`. -/
+theorem endOfPoint_mem_of_forall_convolutionAction_mem {C : Type*} [Semiring C] [Algebra k C]
+    [Module.Projective k C] [Coalgebra k C] [Comodule k C M] (P : Submodule K (K ⊗[k] M))
+    (hP : ∀ f : WithConv (C →ₗ[k] k), ∀ v ∈ P,
+      (convolutionAction (R := k) (C := C) (M := M) f).baseChange K v ∈ P)
+    (g : C →ₐ[k] K) {v : K ⊗[k] M} (hv : v ∈ P) : endOfPoint M g v ∈ P := by
+  rw [← convolutionAction_liftBaseChange]
+  exact convolutionAction_mem_of_forall_baseChangeDual K P hP _ hv
 
 end TauCeti.Comodule
