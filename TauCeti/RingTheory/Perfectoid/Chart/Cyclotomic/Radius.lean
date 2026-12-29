@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.Perfectoid.Chart.BMaxPlus
 public import TauCeti.RingTheory.Perfectoid.Chart.Cyclotomic.BMaxPlus
 
 import Mathlib.RingTheory.PowerSeries.Inverse
+import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Module
 import TauCeti.RingTheory.AdicCompletion.Pow
 import TauCeti.RingTheory.Jacobson.FrobeniusFactorization
@@ -603,10 +604,8 @@ private theorem exists_isRadiusFactorization_of_map_mul_eq {Z B : Matrix d d (BM
     have hDσ : D.map σ' = D := by
       ext i j
       simp [D, hΦ, hB σ' hσ' i j]
-    refine (Matrix.inv_eq_left_inv ?_).symm
-    have h : (D⁻¹ * D).map σ' = 1 := by
-      rw [Matrix.nonsing_inv_mul _ hD, Matrix.map_one _ (map_zero σ') (map_one σ')]
-    rwa [Matrix.map_mul, hDσ] at h
+    simpa using Matrix.map_nonsing_inv_mul_eq_of_map_mul_eq σ' (A := 1) (B := 1) (H := D)
+      (by simpa using hDσ)
   · have key : (p * ev ↑e) ^ b * ev ↑e⁻¹ ^ b = (p : BMaxPlus p ε) ^ b := by
       rw [← mul_pow, mul_assoc, ← map_mul, Units.mul_inv, map_one, mul_one]
     rw [he, ← hΦ, hVcoe, hV, Matrix.mul_smul, smul_smul, key, ← Matrix.mul_smul,

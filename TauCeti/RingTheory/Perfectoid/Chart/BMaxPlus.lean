@@ -159,14 +159,6 @@ theorem exists_toAMaxₗ_eq_natCast_pow_smul_sub (y : AMax p ε) :
   exact ⟨d, a, w, by simpa [Algebra.smul_def] using h⟩
 
 variable {ε} in
-/-- If `E` is a unit multiple of `ξ`, then `(p, E) = (p, ξ)` in `A_inf`. -/
-private theorem span_natCast_E_eq (hE : Associated c.E (xi p ε)) :
-    Ideal.span {(p : WittVector p (PreTilt A p)), c.E} =
-      Ideal.span {(p : WittVector p (PreTilt A p)), xi p ε} := by
-  obtain ⟨u, hEu⟩ := hE
-  rw [← hEu, Ideal.span_insert, Ideal.span_insert, Ideal.span_singleton_mul_right_unit u.isUnit]
-
-variable {ε} in
 /-- If `ξ` is regular modulo `p` and `E` is a unit multiple of `ξ`, then `p ^ n` divides `a ∈ A_inf`
 in `A_max` if and only if `a ∈ (p, E) ^ n A_inf`. -/
 theorem exists_toAMaxₗ_eq_natCast_pow_smul_iff

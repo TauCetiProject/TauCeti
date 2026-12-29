@@ -69,22 +69,19 @@ theorem frobeniusEquiv_symm_mu_dvd_of_algebraMap_dvd_E_pow_mul {k : ℕ} {a : W}
   have hε1 := PreTilt.untilt_eq_one_of_isPrimitiveRoot ε hε
   have := hε.neZero'
   have hp : (p : 𝒪[C]) ≠ 0 := NeZero.ne _
-  -- `θ ∘ φ ^ (j + 1)` kills the multiples of `φ⁻¹(μ)`, and does not kill `p` and `E`
-  have htheta {a : W} (h : τ ∣ a) (j : ℕ) :
-      fontaineTheta (𝒪[C]) p ((frobeniusEquiv p (PreTilt (𝒪[C]) p))^[j + 1] a) = 0 := by
-    obtain ⟨b, rfl⟩ := h
-    rw [iterate_map_mul, Function.iterate_succ_apply, RingEquiv.apply_symm_apply, map_mul,
-      PreTilt.fontaineTheta_iterate_frobeniusEquiv_mu_eq_zero ε hε1 j, zero_mul]
+  -- `φ⁻¹(μ)` divides exactly the elements killed by all `θ ∘ φ ^ (j + 1)`, which do not kill `p`
+  -- and `E`
+  have htheta {a : W} : τ ∣ a ↔
+      ∀ j, fontaineTheta (𝒪[C]) p ((frobeniusEquiv p (PreTilt (𝒪[C]) p))^[j + 1] a) = 0 :=
+    Ideal.mem_span_singleton.symm.trans (PreTilt.mem_span_frobeniusEquiv_symm_mu_iff ε hε)
   refine BMaxPlus.dvd_of_algebraMap_dvd_pow_mul p ε hξ (fun x hx ↦ ?_) (fun x hx ↦ ?_)
     (b := 1) (by rw [mul_one]; exact frobeniusEquiv_symm_mu_dvd_xi_sub_natCast p ε) h
-  · refine PreTilt.frobeniusEquiv_symm_mu_dvd_of_forall_fontaineTheta_iterate_succ_eq_zero ε hε
-      fun j ↦ ?_
-    have := htheta hx j
+  · refine htheta.mpr fun j ↦ ?_
+    have := htheta.mp hx j
     rwa [iterate_map_mul, Function.iterate_fixed (map_natCast _ p), map_mul, map_natCast,
       mul_eq_zero, or_iff_right hp] at this
-  · refine PreTilt.frobeniusEquiv_symm_mu_dvd_of_forall_fontaineTheta_iterate_succ_eq_zero ε hε
-      fun j ↦ ?_
-    have := htheta hx j
+  · refine htheta.mpr fun j ↦ ?_
+    have := htheta.mp hx j
     obtain ⟨u, hu⟩ := c.associated_E_xi ε hε
     have hE : fontaineTheta (𝒪[C]) p ((frobeniusEquiv p (PreTilt (𝒪[C]) p))^[j + 1] c.E) ≠ 0 :=
       fun h0 ↦ hp <| by

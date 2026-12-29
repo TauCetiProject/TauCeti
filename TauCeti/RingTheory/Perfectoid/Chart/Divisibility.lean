@@ -8,7 +8,7 @@ module
 public import TauCeti.RingTheory.Perfectoid.AMax.Divisibility
 public import TauCeti.RingTheory.Perfectoid.Chart
 
-import TauCeti.RingTheory.AdicCompletion.Pi
+import TauCeti.RingTheory.AdicCompletion.Basic
 import TauCeti.RingTheory.Perfectoid.AMax.Frobenius.Twist
 import TauCeti.RingTheory.Perfectoid.AMax.Reduction
 import TauCeti.RingTheory.Perfectoid.AMax.Theta
@@ -102,8 +102,7 @@ Hausdorff. By `IsHausdorff.of_le` it is then `x`-adically Hausdorff for every mu
 theorem isHausdorff_span_algebraMap_z (hE : Associated c.E (xi p ε)) :
     IsHausdorff (Ideal.span {algebraMap (WittVector p (PreTilt A p)) (BMaxPlus p ε) c.z})
       (BMaxPlus p ε) :=
-  ⟨fun y hy ↦ c.eq_zero_of_forall_z_pow_dvd hξ hE fun n ↦
-    by simpa using (TauCeti.sModEq_span_singleton_pow_iff _ _ _ n).mp (hy n)⟩
+  IsHausdorff.span_singleton_iff_forall_pow_dvd.mpr fun _ ↦ c.eq_zero_of_forall_z_pow_dvd hξ hE
 
 /-- If `ξ` is regular modulo `p` and `E` is a unit multiple of `ξ`, then the image of `z` in
 `B⁺_max` is a nonzerodivisor, as `θ (z)` is a unit of `A[1/p]`. -/
@@ -113,10 +112,8 @@ theorem algebraMap_z_mem_nonZeroDivisors (hE : Associated c.E (xi p ε)) :
   have hker : RingHom.ker (fontaineTheta A p) = Ideal.span {xi p ε} := by
     obtain ⟨u, hu⟩ := hE
     rw [c.ker_fontaineTheta_eq_span_E, ← hu, Ideal.span_singleton_mul_right_unit u.isUnit]
-  have hθ : fontaineTheta A p (xi p ε) = 0 := by
-    rw [← RingHom.mem_ker, hker]
-    exact Ideal.mem_span_singleton_self _
-  refine BMaxPlus.mem_nonZeroDivisors_of_theta_mem_nonZeroDivisors p ε hξ hθ hker ?_
+  refine BMaxPlus.mem_nonZeroDivisors_of_theta_mem_nonZeroDivisors p ε hξ
+    (PreTilt.fontaineTheta_xi_eq_zero_of_ker hker) hker ?_
   rw [BMaxPlus.theta_algebraMap_wittVector]
   exact (c.isUnit_algebraMap_fontaineTheta_iterate_frobeniusEquiv_z 0).mem_nonZeroDivisors
 
@@ -126,11 +123,9 @@ omit hξ in
 theorem natCast_pow_dvd_algebraMap_z_pow (hE : Associated c.E (xi p ε)) {n N : ℕ}
     (h : c.e * n ≤ N) :
     (p : AMax p ε) ^ n ∣ algebraMap (WittVector p (PreTilt A p)) (AMax p ε) (c.z ^ N) := by
-  obtain ⟨u, hu⟩ := hE
   have hmem : c.z ^ c.e ∈ Ideal.span {(p : WittVector p (PreTilt A p)), xi p ε} := by
-    obtain ⟨a, b, hab⟩ := Ideal.mem_span_pair.mp c.z_pow_mem_span_E_p
-    exact Ideal.mem_span_pair.mpr ⟨b, a * ↑u⁻¹, by
-      linear_combination hab - a * ↑u⁻¹ * hu + a * c.E * u.inv_mul⟩
+    rw [← c.span_natCast_E_eq hE, Set.pair_comm]
+    exact c.z_pow_mem_span_E_p
   obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le h
   refine AMax.natCast_pow_dvd_algebraMap_of_mem_span_pow p ε ?_
   rw [pow_add, pow_mul]
