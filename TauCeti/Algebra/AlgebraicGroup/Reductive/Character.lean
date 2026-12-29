@@ -75,15 +75,16 @@ private theorem groupLike_eq_one_of_sub_one_mem_centerDefiningIdeal_of_isAlgClos
     obtain ⟨ψ, hψ, hpair⟩ := DiagonalizableGroup.exists_forall_comp_eq_and_pairing_eq
       (BialgHom.weylGroup π T.surjective)
       (fun w hw ↦ BialgHom.apply_eq_self_of_mem_weylGroup π T.surjective hw χ hx) ψ₀
+    have hval : π.cocharacter ψ χ =
+        AddMonoidAlgebra.single (DiagonalizableGroup.pairing x ψ) 1 := by
+      rw [← BialgHom.cocharacter_id_comp, BialgHom.comp_apply, hx, BialgHom.cocharacter_id_single,
+        DiagonalizableGroup.pairing_def]
     -- The Weyl-invariant cocharacter `ψ` is central, so `χ` is trivial on it.
     have h := (CommHopfAlgCat.mem_centerDefiningIdeal_iff G.obj).mp hχ (.of k _) _
       (hG.isCentralPoint_cocharacter_of_forall_comp_eq π T.surjective hT hψ)
-    rw [ofConv_toConv, BialgHom.coe_toAlgHom, map_sub, map_one, ← BialgHom.cocharacter_id_comp,
-      BialgHom.comp_apply, hx, BialgHom.cocharacter_id_single, sub_eq_zero,
+    rw [ofConv_toConv, BialgHom.coe_toAlgHom, map_sub, map_one, sub_eq_zero, hval,
       AddMonoidAlgebra.one_def] at h
-    have h0 : DiagonalizableGroup.pairing x ψ = 0 := by
-      rw [DiagonalizableGroup.pairing_def]
-      exact AddMonoidAlgebra.single_left_injective one_ne_zero h
+    have h0 := AddMonoidAlgebra.single_left_injective one_ne_zero h
     rw [hpair] at h0
     exact (mul_eq_zero.mp h0).resolve_left (Nat.cast_ne_zero.mpr Nat.card_pos.ne')
   refine hT.groupLike_eq_one_of_sub_one_mem ?_

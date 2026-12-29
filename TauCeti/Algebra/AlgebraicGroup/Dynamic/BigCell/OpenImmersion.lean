@@ -180,9 +180,10 @@ theorem eq_bot_of_le_leviDefiningHopfIdeal_of_le_unipotentDefiningHopfIdeal [Alg
   have hmem {J : HopfIdeal k H} (hJ : I ≤ J) (f : H ⧸ J.toIdeal →ₐ[k] l.TripleBigCellRing) :
       toConv (f.comp (Ideal.Quotient.mkₐ k J.toIdeal)) ∈
         CommHopfAlgCat.quotientPointsSubgroup (_root_.CommHopfAlgCat.of k H) I
-          (CommAlgCat.of k l.TripleBigCellRing) := by
-    refine (CommHopfAlgCat.mem_quotientPointsSubgroup_iff _ _ _ _).mpr fun x hx ↦ ?_
-    simp [Ideal.Quotient.eq_zero_iff_mem.mpr (HopfIdeal.mem_toIdeal.mpr (hJ hx))]
+          (CommAlgCat.of k l.TripleBigCellRing) :=
+    CommHopfAlgCat.mem_quotientPointsSubgroup_of_le (.of k H) hJ (.of k l.TripleBigCellRing)
+      (CommHopfAlgCat.toConv_comp_mkₐ_mem_quotientPointsSubgroup (.of k H) J
+        (.of k l.TripleBigCellRing) f)
   have hprod : toConv l.tripleBigCellCoordinateMap ∈
       CommHopfAlgCat.quotientPointsSubgroup (_root_.CommHopfAlgCat.of k H) I
         (CommAlgCat.of k l.TripleBigCellRing) := by

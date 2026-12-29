@@ -250,7 +250,7 @@ theorem exists_forall_comp_eq_and_pairing_eq (W : Subgroup (MulAut M)) {x : M}
   refine ⟨∏ w : W, ψ.comp (w : MulAut M).toMonoidHom, fun w hw ↦ ?_, ?_⟩
   · refine MonoidHom.ext fun y ↦ ?_
     simp only [MonoidHom.comp_apply, _root_.prod_apply]
-    exact Fintype.prod_equiv (Equiv.mulRight (⟨w, hw⟩ : W)) _ _ fun _ ↦ rfl
+    exact Fintype.prod_equiv (Equiv.mulRight (⟨w, hw⟩ : W)) _ _ fun _ ↦ by simp
   · have h (w : W) : ψ ((w : MulAut M) x) = ψ x := congrArg ψ (hx w w.property)
     simp [pairing_def, _root_.prod_apply, h]
 

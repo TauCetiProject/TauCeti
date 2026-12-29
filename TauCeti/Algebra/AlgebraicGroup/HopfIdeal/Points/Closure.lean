@@ -189,6 +189,7 @@ theorem identityComponent_vanishingIdeal_eq_of_isFiniteRelIndex
 
 /-- **The rational points of a reduced closed subgroup are dense in it**, over an algebraically
 closed field: the closure of `N(k)` is `N`. -/
+@[simp]
 theorem vanishingIdeal_quotientPointsSubgroup [IsAlgClosed K] (I : HopfIdeal K A)
     [IsReduced (FiniteTypeCommHopfAlgCat.quotient A I)] :
     vanishingIdeal (CommHopfAlgCat.quotientPointsSubgroup A.obj I (CommAlgCat.of K K)) = I :=

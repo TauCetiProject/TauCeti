@@ -39,6 +39,7 @@ variable {k : Type u} [Field k] [IsAlgClosed k] {H : FiniteTypeCommHopfAlgCat.{u
 
 /-- **The rational points of `U(λ)` are dense in it**, for a cocharacter `λ` of a smooth group over
 an algebraically closed field. -/
+@[simp]
 theorem vanishingIdeal_unipotent :
     vanishingIdeal (unipotent k l) = l.unipotentDefiningHopfIdeal := by
   have : IsReduced (H ⧸ l.unipotentDefiningHopfIdeal.toIdeal) := isReduced_of_smooth k _
@@ -47,6 +48,7 @@ theorem vanishingIdeal_unipotent :
 
 /-- **The rational points of `Z(λ)` are dense in it**, for a cocharacter `λ` of a smooth group over
 an algebraically closed field. -/
+@[simp]
 theorem vanishingIdeal_levi : vanishingIdeal (levi k l) = leviDefiningHopfIdeal l := by
   have : IsReduced (H ⧸ (leviDefiningHopfIdeal l).toIdeal) := isReduced_of_smooth k _
   rw [← vanishingIdeal_quotientPointsSubgroup (leviDefiningHopfIdeal l),

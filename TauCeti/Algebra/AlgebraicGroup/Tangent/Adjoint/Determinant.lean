@@ -79,7 +79,8 @@ variable {R : Type u} [CommRing R] {A : Type w} [CommRing A] [Algebra R A]
 a homomorphism `G → Q` of affine groups with kernel `N`, whose differential on `A`-valued tangent
 vectors is surjective. For `g ∈ G(A)` with image `q ∈ Q(A)`, the determinant of `Ad g` on `Lie G` is
 the determinant of `Ad g` on `Lie N` times the determinant of `Ad q` on `Lie Q`. The cotangent
-spaces of `Q` and `N` at the identity are assumed to be finite free, as they are over a field. -/
+spaces of `Q` and `N` at the identity are assumed to be finite free, as they are for groups of
+finite type over a field. -/
 theorem det_adjointRepresentation_eq_mul (f : H ⟶ K)
     [Module.Finite R (Bialgebra.CotangentSpace R H)] [Module.Free R (Bialgebra.CotangentSpace R H)]
     [Module.Finite R (Bialgebra.CotangentSpace R (K ⧸ (kernelHopfIdeal f).toIdeal))]

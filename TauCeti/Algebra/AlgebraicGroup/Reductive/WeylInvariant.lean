@@ -15,7 +15,6 @@ import TauCeti.Algebra.AlgebraicGroup.Borel.Existence
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.BigCell.OpenImmersion
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Closure
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Reductive
-import TauCeti.Algebra.AlgebraicGroup.Dynamic.Unipotent.Radical
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Closure
 import TauCeti.Algebra.AlgebraicGroup.Smooth.PerfectField
 import TauCeti.Algebra.AlgebraicGroup.Solvable.Radical.Reductive
@@ -157,9 +156,8 @@ theorem isCentralPoint_cocharacter_of_forall_comp_eq {X : Type w} [CommGroup X]
   have hTB := torusCommHopfAlgProperty.isBorelCandidate hT.torus
   have hle (φ : X →* Multiplicative ℤ) :
       parabolicDefiningHopfIdeal (π.cocharacter φ) ≤ kerOfSurjective π hπ :=
-    (parabolicDefiningHopfIdeal_le_leviDefiningHopfIdeal _).trans fun x hx ↦
-      (mem_kerOfSurjective _ _).mpr <| BialgHom.mem_ker_toAlgHom_toRingHom.mp <|
-        BialgHom.leviDefiningHopfIdeal_cocharacter_le_ker π φ (mem_toIdeal.mpr hx)
+    fun x hx ↦ (mem_kerOfSurjective _ _).mpr <| BialgHom.mem_ker_toAlgHom_toRingHom.mp <|
+      BialgHom.parabolicDefiningHopfIdeal_cocharacter_le_ker π φ (mem_toIdeal.mpr hx)
   -- Choose Borel subgroups `B ⊇ T, U(λ)` and `C ⊇ T, U(-λ)`.
   obtain ⟨B, hB, hBT, hBU⟩ :=
     hTB.exists_isBorelOverAlgClosed_le_unipotentDefiningHopfIdeal _ (hle ψ)

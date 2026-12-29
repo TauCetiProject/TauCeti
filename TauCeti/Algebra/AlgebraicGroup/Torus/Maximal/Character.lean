@@ -12,6 +12,7 @@ import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CharacterKernel
 import TauCeti.Algebra.AlgebraicGroup.Parabolic.LinearlyReductive
 import TauCeti.Algebra.AlgebraicGroup.Smooth.GeometricallyReduced
 import TauCeti.Algebra.AlgebraicGroup.Solvable.MaximalTorus
+import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Character
 import TauCeti.Algebra.Bialgebra.GroupLike.Map
 
 /-!
@@ -47,6 +48,26 @@ universe u
 
 variable {k : Type u} [Field k] [IsAlgClosed k] {G : FiniteTypeCommHopfAlgCat.{u, u} k}
   [IsReduced G] [ConnectedSpace (PrimeSpectrum G)] {J : HopfIdeal k G}
+
+open FiniteTypeCommHopfAlgCat in
+/-- A character of a smooth connected solvable group that is trivial on a maximal torus is trivial,
+because it is also trivial on the unipotent radical. -/
+private theorem IsMaximalTorus.groupLike_eq_one_of_sub_one_mem_of_isSolvable
+    [Group.IsSolvable (WithConv (G →ₐ[k] k))] (hJ : IsMaximalTorus k G.obj J) {χ : GroupLike k G}
+    (hχ : (χ : G) - 1 ∈ J) : χ = 1 := by
+  have := isMaximalTorus_iff_isIso.mp hJ
+  let N := unipotentRadicalDefiningIdeal G
+  let ι := CommHopfAlgCat.coinvariantsι (isNormal_unipotentRadicalDefiningIdeal G)
+  -- As `χ` is trivial on the unipotent radical `U`, it is a function on `G ⧸ U ≅ T`.
+  have hN : (χ : G) ∈ N.coinvariants := χ.isGroupLikeElem_val.mem_coinvariants_iff.mpr <|
+    characterKernelIdeal_le_unipotentRadicalDefiningIdeal G
+      (_root_.CommHopfAlgCat.sub_one_mem_characterKernelIdeal G.obj χ)
+  have hinj := (ConcreteCategory.bijective_of_isIso (ι ≫ CommHopfAlgCat.mkQuotient G.obj J)).1
+  have h : (⟨χ, hN⟩ : N.coinvariants) = 1 := hinj <| by
+    rw [map_one, _root_.CommHopfAlgCat.comp_apply]
+    have hχ' := congrArg GroupLike.val (CommHopfAlgCat.mapGroupLike_mkQuotient_eq_one_iff.mpr hχ)
+    rwa [BialgHom.val_mapGroupLike, GroupLike.val_one] at hχ'
+  exact GroupLike.val_injective (congrArg Subtype.val h)
 
 /-- **A character of a connected group that is trivial on a maximal torus is trivial.** Here `G` is
 a reduced connected affine group of finite type over an algebraically closed field. That the

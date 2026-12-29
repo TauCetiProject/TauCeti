@@ -179,9 +179,9 @@ theorem apply_eq_self_of_mem_weylGroup {w : MulAut X} (hw : w ∈ weylGroup π h
   have : Nontrivial R := PrimeSpectrum.nonempty_iff_nontrivial.mp inferInstance
   obtain ⟨n, hn⟩ := (mem_weylGroup_iff_exists_conjugatesBy π hπ).mp hw
   -- Evaluate `χ` on the relation `n t = w(t) n` for the tautological point `t` of `D(X)`.
-  have h := congr(((χ.characterValue _ $(π.conjugatesBy_iff.mp hn (toConv (.id R _)))) :
-    MonoidAlgebra R X))
-  rw [map_mul, map_mul, mul_comm, Units.val_mul, Units.val_mul, Units.mul_left_inj] at h
+  have h := congr(χ.characterValue _ $(π.conjugatesBy_iff.mp hn (toConv (.id R _))))
+  rw [map_mul, map_mul, mul_comm (χ.characterValue _ (π.mapDomain _))] at h
+  replace h := congrArg Units.val (mul_left_cancel h)
   simp only [GroupLike.val_characterValue, BialgHom.mapDomain_apply, AlgHom.comp_apply,
     BialgHom.coe_toAlgHom, hx, DiagonalizableGroup.pointsMap_apply, AlgHom.id_apply,
     MonoidAlgebra.mapDomainBialgHom_single] at h
