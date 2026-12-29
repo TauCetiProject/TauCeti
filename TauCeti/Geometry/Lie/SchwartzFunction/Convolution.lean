@@ -114,6 +114,13 @@ protected theorem integrable (hH : H.HasIntegrableInvPow μ) (f : LieSchwartzFun
   (integrable_norm_iff f.continuous.aestronglyMeasurable).1 <| by
     simpa using integrable_pow_mul_invariantDeriv hH 0 [] [] f
 
+/-- The integrand of the convolution of two Schwartz functions is integrable. -/
+theorem integrable_mul_inv_mul [SecondCountableTopology G] (hH : H.HasIntegrableInvPow μ)
+    (a b : LieSchwartzFunction I H) (g : G) : Integrable (fun x ↦ a x * b (x⁻¹ * g)) μ := by
+  have := topologicalGroup_of_lieGroup I ∞ (G := G)
+  exact (ContinuousLinearMap.mul ℝ ℂ).integrable_apply_apply_inv_mul (a.integrable hH)
+    b.continuous (fun x ↦ by simpa using norm_apply_le 0 b x) g
+
 end Weighted
 
 /-! ### The convolution of two Schwartz functions as a function -/
@@ -236,14 +243,6 @@ section Convolution
 
 variable [FiniteDimensional ℝ E] [I.Boundaryless] [SecondCountableTopology G] [BorelSpace G]
   {μ : Measure G}
-
-omit [FiniteDimensional ℝ E] [I.Boundaryless] in
-/-- The integrand of the convolution of two Schwartz functions is integrable. -/
-theorem integrable_mul_inv_mul (hH : H.HasIntegrableInvPow μ) (a b : LieSchwartzFunction I H)
-    (g : G) : Integrable (fun x ↦ a x * b (x⁻¹ * g)) μ := by
-  have := topologicalGroup_of_lieGroup I ∞ (G := G)
-  exact (ContinuousLinearMap.mul ℝ ℂ).integrable_apply_apply_inv_mul (a.integrable hH)
-    b.continuous (fun x ↦ by simpa using norm_apply_le 0 b x) g
 
 variable [μ.IsMulLeftInvariant]
 
