@@ -160,6 +160,14 @@ is. -/
 theorem isIso_iff {E F : GlobalShtuka ha c n x} (φ : E ⟶ F) : IsIso φ ↔ IsIso φ.hom.hom :=
   (isIso_iff_of_reflects_iso φ (forget ha c n x)).symm
 
+/-- Composites of morphisms of global shtukas are computed on every bundle. -/
+-- Not a `simp` lemma: the `simp` lemmas on composites in full subcategories, inserters and chains
+-- already prove it.
+@[reassoc]
+theorem comp_hom_hom_app {E F G : GlobalShtuka ha c n x} (φ : E ⟶ F) (ψ : F ⟶ G)
+    (j : Fin (m + 1)) : (φ ≫ ψ).hom.hom.app j = φ.hom.hom.app j ≫ ψ.hom.hom.app j := by
+  rw [ObjectProperty.FullSubcategory.comp_hom, Inserter.comp_hom, ModificationChain.comp_app]
+
 /-- Morphisms of global shtukas commute with the Frobenius isomorphisms. -/
 @[reassoc]
 theorem frobeniusIso_hom_app_last {E F : GlobalShtuka ha c n x} (φ : E ⟶ F) :
@@ -321,6 +329,15 @@ def ofBundle : FixedRank X n ⥤ GlobalShtuka ha c n x :=
 @[simp] theorem ofBundle_map_hom_hom {V W : FixedRank X n} (g : V ⟶ W) :
     ((ofBundle ha c n x).map g).hom.hom = (ModificationChain.const n (legsCompl c x)).map
       ((FixedRank.pullback (pullback.snd S.hom f)).map g) := (rfl)
+
+/-- On every bundle, the image of a morphism `g` under `ofBundle` is the pullback of `g`. -/
+-- Not a `simp` lemma: `ofBundle_map_hom_hom` already applies to the left-hand side.
+theorem ofBundle_map_hom_hom_app {V W : FixedRank X n} (g : V ⟶ W) (j : Fin (m + 1)) :
+    ((ofBundle ha c n x).map g).hom.hom.app j =
+      (FiniteLocallyFreeSheaf.pullback (pullback.snd S.hom f)).map g.hom := by
+  rw [ofBundle_map_hom_hom, ModificationChain.const_map_app]
+  -- `FixedRank.pullback` is the pullback of finite locally free sheaves, by definition.
+  rfl
 
 section Restrict
 

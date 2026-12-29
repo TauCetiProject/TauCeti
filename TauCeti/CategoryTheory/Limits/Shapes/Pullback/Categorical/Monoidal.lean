@@ -38,13 +38,6 @@ section Monoidal
 
 variable (F : A ⥤ B) (G : C ⥤ B) [F.Monoidal] [G.Monoidal]
 
-private lemma tensorIso_hom_eq {K L : A} {K' L' : C} (s : F.obj K ≅ G.obj K')
-    (t : F.obj L ≅ G.obj L') :
-    ((Functor.Monoidal.μIso F K L).symm ≪≫ tensorIso s t ≪≫ Functor.Monoidal.μIso G K' L').hom =
-      Functor.tensorObjHom F G s.hom t.hom := by
-  rw [Functor.tensorObjHom_def, Iso.trans_hom, Iso.trans_hom, Iso.symm_hom, tensorIso_hom,
-    Functor.Monoidal.μIso_inv, Functor.Monoidal.μIso_hom]
-
 private lemma unitIso_hom_eq :
     ((Functor.Monoidal.εIso F).symm ≪≫ Functor.Monoidal.εIso G).hom =
       Functor.OplaxMonoidal.η F ≫ Functor.LaxMonoidal.ε G := by
@@ -55,8 +48,8 @@ private lemma tensor_w {x₁ x₂ y₁ y₂ : F ⊡ G} (f : x₁ ⟶ x₂) (g : 
         tensorIso x₂.iso y₂.iso ≪≫ Functor.Monoidal.μIso G x₂.snd y₂.snd).hom =
       ((Functor.Monoidal.μIso F x₁.fst y₁.fst).symm ≪≫ tensorIso x₁.iso y₁.iso ≪≫
         Functor.Monoidal.μIso G x₁.snd y₁.snd).hom ≫ G.map (f.snd ⊗ₘ g.snd) := by
-  rw [tensorIso_hom_eq, tensorIso_hom_eq, Functor.map_tensorHom_comp_tensorObjHom, f.w, g.w,
-    Functor.tensorObjHom_comp_map_tensorHom]
+  simp only [← Functor.tensorObjIso_def, Functor.tensorObjIso_hom]
+  rw [Functor.map_tensorHom_comp_tensorObjHom, f.w, g.w, Functor.tensorObjHom_comp_map_tensorHom]
 
 /-- The componentwise monoidal structure on the categorical pullback of strong monoidal
 functors. -/
@@ -85,13 +78,13 @@ noncomputable instance instMonoidalCategoryStruct : MonoidalCategoryStruct (F �
       snd := f.snd ⊗ₘ g.snd
       w := by exact tensor_w F G f g }
   associator x y z := mkIso (α_ x.fst y.fst z.fst) (α_ x.snd y.snd z.snd) (by
-    simp only [tensorIso_hom_eq]
+    simp only [← Functor.tensorObjIso_def, Functor.tensorObjIso_hom]
     exact (Functor.tensorObjHom_tensorObjHom_comp_map_associator _ _ _).symm)
   leftUnitor x := mkIso (λ_ x.fst) (λ_ x.snd) (by
-    simp only [tensorIso_hom_eq, unitIso_hom_eq]
+    simp only [← Functor.tensorObjIso_def, Functor.tensorObjIso_hom, unitIso_hom_eq]
     exact (Functor.tensorObjHom_η_comp_ε_comp_map_leftUnitor _).symm)
   rightUnitor x := mkIso (ρ_ x.fst) (ρ_ x.snd) (by
-    simp only [tensorIso_hom_eq, unitIso_hom_eq]
+    simp only [← Functor.tensorObjIso_def, Functor.tensorObjIso_hom, unitIso_hom_eq]
     exact (Functor.tensorObjHom_η_comp_ε_right_comp_map_rightUnitor _).symm)
 
 /-- The categorical pullback of strong monoidal functors is a monoidal category. -/

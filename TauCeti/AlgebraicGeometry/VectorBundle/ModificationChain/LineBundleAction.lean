@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.VectorBundle.LineBundleAction
 public import TauCeti.AlgebraicGeometry.VectorBundle.ModificationChain.Basic
+import TauCeti.CategoryTheory.Category.Basic
 
 /-!
 # Line bundles act on chains of modifications by tensoring
@@ -101,6 +102,14 @@ lemma actionObj_modification (L : InvertibleSheaf X) (C : ModificationChain n U)
       tensorOpenIso ((InvertibleSheaf.toFiniteLocallyFree X).obj L) (C.modification j) :=
   (rfl)
 
+/-- The modifications of a constant chain, tensored with a line bundle, are identities. -/
+lemma actionObj_const_modification_hom (L : InvertibleSheaf X) (V : FixedRank X n) (j : Fin k) :
+    ((L ⊙ₗ (const n U).obj V).modification j).hom =
+      𝟙 ((FiniteLocallyFreeSheaf.pullback (ι (U j))).obj (L ⊙ₗ V).obj) := by
+  rw [actionObj_modification, tensorOpenIso_hom, const_obj_modification, Iso.refl_hom]
+  -- The bundles of a constant chain are the given bundle, by definition (`const_obj_bundle`).
+  exact tensorOpenHom_id _ _
+
 /-- A morphism of line bundles acts by tensoring with every bundle. -/
 @[simp]
 lemma actionHomLeft_app {L M : InvertibleSheaf X} (f : L ⟶ M) (C : ModificationChain n U)
@@ -160,7 +169,8 @@ private lemma restrict_actionObj_modification_hom (h : ∀ j, V j ≤ U j) (L : 
 comparisons between `L ⊙ₗ restrict h C` and `restrict h (L ⊙ₗ C)` are identities on every bundle. -/
 instance restrictLeftLinear (h : ∀ j, V j ≤ U j) :
     (restrict (n := n) h).LeftLinear (InvertibleSheaf X) where
-  -- The proofs are `by` blocks because they use a private lemma and this body is exposed.
+  -- Some proofs are `by` blocks because this body is exposed and they use a private lemma or a
+  -- lemma from a private import.
   μₗ L C := (isoOfModificationEq _ _ _ (by exact restrict_actionObj_modification_hom h L C)).inv
   δₗ L C := (isoOfModificationEq _ _ _ (by exact restrict_actionObj_modification_hom h L C)).hom
   μₗ_comp_δₗ _ _ := Iso.inv_hom_id _
@@ -170,16 +180,16 @@ instance restrictLeftLinear (h : ∀ j, V j ≤ U j) :
   μₗ_naturality_left _ _ := hom_ext fun _ ↦ (Category.comp_id _).trans (Category.id_comp _).symm
   μₗ_naturality_right _ _ _ _ := hom_ext fun _ ↦
     (Category.comp_id _).trans (Category.id_comp _).symm
-  μₗ_associativity _ _ _ := hom_ext fun _ ↦ (Category.id_comp _).trans <|
-    (Category.comp_id _).symm.trans
-      (congrArg (_ ≫ ·) ((Category.comp_id _).trans (whiskerLeft_id _ _)).symm)
+  μₗ_associativity L M C := hom_ext fun j ↦ by
+    exact Category.comp_eq_comp_comp_of_eq_id rfl
+      (whiskerLeft_id ((InvertibleSheaf.toFiniteLocallyFree X).obj L) (M ⊙ₗ C.bundle j).obj) rfl rfl
   μₗ_unitality _ := hom_ext fun _ ↦ (Category.id_comp _).symm
   δₗ_naturality_left _ _ := hom_ext fun _ ↦ (Category.comp_id _).trans (Category.id_comp _).symm
   δₗ_naturality_right _ _ _ _ := hom_ext fun _ ↦
     (Category.comp_id _).trans (Category.id_comp _).symm
-  δₗ_associativity _ _ _ := hom_ext fun _ ↦ (Category.id_comp _).trans <|
-    (Category.comp_id _).symm.trans
-      (congrArg (_ ≫ ·) ((Category.id_comp _).trans (whiskerLeft_id _ _)).symm)
+  δₗ_associativity L M C := hom_ext fun j ↦ by
+    exact Category.comp_eq_comp_comp_of_eq_id rfl rfl
+      (whiskerLeft_id ((InvertibleSheaf.toFiniteLocallyFree X).obj L) (M ⊙ₗ C.bundle j).obj) rfl
   δₗ_unitality_inv _ := hom_ext fun _ ↦ (Category.comp_id _).symm
 
 /-- The comparison `L ⊙ₗ restrict h C ⟶ restrict h (L ⊙ₗ C)` is the identity on every bundle. -/

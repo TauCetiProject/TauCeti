@@ -17,8 +17,8 @@ tensor comparisons of `F` and `G`. This is `CategoryTheory.Functor.tensorObjHom`
 that it is functorial, associative and unital, and that it is compatible with monoidal natural
 transformations and with a further monoidal functor.
 
-For isomorphisms `s` and `f` it is the structure isomorphism of a tensor product in the categorical
-pullback of `F` and `G`
+For isomorphisms `s` and `f` it is an isomorphism, `CategoryTheory.Functor.tensorObjIso`. This is
+the structure isomorphism of a tensor product in the categorical pullback of `F` and `G`
 (`TauCeti/CategoryTheory/Limits/Shapes/Pullback/Categorical/Monoidal.lean`). Here `s` and `f` are
 arbitrary morphisms, `F` need only be oplax monoidal and `G` lax monoidal for the definition.
 
@@ -175,6 +175,44 @@ theorem app_comp_tensorObjHom_comp_app {F F' : C ⥤ E} {G G' : D ⥤ E} [F.Mono
 
 end Comp
 
+section Iso
+
+variable (F : C ⥤ E) (G : D ⥤ E) [F.Monoidal] [G.Monoidal] {K A : C} {K' A' : D}
+
+/-- The tensor product `F (K ⊗ A) ≅ G (K' ⊗ A')` of two isomorphisms `s : F K ≅ G K'` and
+`f : F A ≅ G A'`. This is `tensorObjHom` for isomorphisms. -/
+def tensorObjIso (s : F.obj K ≅ G.obj K') (f : F.obj A ≅ G.obj A') :
+    F.obj (K ⊗ A) ≅ G.obj (K' ⊗ A') where
+  hom := tensorObjHom F G s.hom f.hom
+  inv := tensorObjHom G F s.inv f.inv
+  hom_inv_id := by simp only [tensorObjHom_comp_tensorObjHom, Iso.hom_inv_id, tensorObjHom_id_id]
+  inv_hom_id := by simp only [tensorObjHom_comp_tensorObjHom, Iso.inv_hom_id, tensorObjHom_id_id]
+
+variable {F G}
+
+@[simp]
+theorem tensorObjIso_hom (s : F.obj K ≅ G.obj K') (f : F.obj A ≅ G.obj A') :
+    (tensorObjIso F G s f).hom = tensorObjHom F G s.hom f.hom :=
+  (rfl)
+
+@[simp]
+theorem tensorObjIso_inv (s : F.obj K ≅ G.obj K') (f : F.obj A ≅ G.obj A') :
+    (tensorObjIso F G s f).inv = tensorObjHom G F s.inv f.inv :=
+  (rfl)
+
+/-- `tensorObjIso` is the tensor product of isomorphisms, conjugated by the tensor comparisons. -/
+theorem tensorObjIso_def (s : F.obj K ≅ G.obj K') (f : F.obj A ≅ G.obj A') :
+    tensorObjIso F G s f =
+      (Monoidal.μIso F K A).symm ≪≫ tensorIso s f ≪≫ Monoidal.μIso G K' A' := by
+  ext
+  simp [tensorObjHom_def]
+
+instance (s : F.obj K ⟶ G.obj K') (f : F.obj A ⟶ G.obj A') [IsIso s] [IsIso f] :
+    IsIso (tensorObjHom F G s f) :=
+  (tensorObjIso F G (asIso s) (asIso f)).isIso_hom
+
+end Iso
+
 section NatTrans
 
 variable {B : Type*} [Category* B] [MonoidalCategory B] {H : B ⥤ C} {K : B ⥤ D} {F : C ⥤ E}
@@ -225,8 +263,21 @@ end NatTrans
 section Id
 
 /-! For the identity functor in place of `G`, a natural transformation `θ : H ⋙ F ⟶ K` and a
-morphism `f : F A ⟶ A'` have tensor products `F (H X ⊗ A) ⟶ K X ⊗ A'`. The lemmas of this section
-are the previous ones in this case. -/
+morphism `f : F A ⟶ A'` have tensor products `F (H X ⊗ A) ⟶ K X ⊗ A'`. After the formulas for
+`tensorObjHom` when one of the functors is the identity, the lemmas of this section are the previous
+ones in this case. -/
+
+/-- If the second functor is the identity, `tensorObjHom` involves only the tensor comparison of the
+first. -/
+theorem tensorObjHom_id_right {F : C ⥤ D} [F.OplaxMonoidal] {K A : C} {K' A' : D} (s : F.obj K ⟶ K')
+    (f : F.obj A ⟶ A') : tensorObjHom F (𝟭 D) s f = δ F K A ≫ (s ⊗ₘ f) := by
+  simp [tensorObjHom_def]
+
+/-- If the first functor is the identity, `tensorObjHom` involves only the tensor comparison of the
+second. -/
+theorem tensorObjHom_id_left {G : C ⥤ D} [G.LaxMonoidal] {K A : D} {K' A' : C} (s : K ⟶ G.obj K')
+    (f : A ⟶ G.obj A') : tensorObjHom (𝟭 D) G s f = (s ⊗ₘ f) ≫ μ G K' A' := by
+  simp [tensorObjHom_def]
 
 variable {B : Type*} [Category* B] {H : B ⥤ C} {F : C ⥤ D} {K : B ⥤ D} (θ : H ⋙ F ⟶ K) {A : C}
   {A' : D} (f : F.obj A ⟶ A')

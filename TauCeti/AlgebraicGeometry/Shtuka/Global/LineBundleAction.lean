@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Shtuka.Global.Basic
 public import TauCeti.AlgebraicGeometry.VectorBundle.ModificationChain.LineBundleAction
 public import TauCeti.CategoryTheory.Monoidal.Functor.TensorObjHom
+import TauCeti.CategoryTheory.Category.Basic
 import TauCeti.CategoryTheory.Functor.Basic
 import TauCeti.CategoryTheory.Monoidal.Action.LinearFunctor
 
@@ -121,7 +122,7 @@ def pullbackSndTensorIso (L : InvertibleSheaf X)
     (φ : (FiniteLocallyFreeSheaf.pullback g).obj A ≅ B) :
     (FiniteLocallyFreeSheaf.pullback g).obj ((pullbackSnd f T).obj L ⊗ A) ≅
       (pullbackSnd f S).obj L ⊗ B :=
-  (Functor.Monoidal.μIso _ _ _).symm ≪≫ tensorIso ((pullbackSndCompIso w).app L) φ
+  Functor.tensorObjIso (FiniteLocallyFreeSheaf.pullback g) (𝟭 _) ((pullbackSndCompIso w).app L) φ
 
 variable (φ : (FiniteLocallyFreeSheaf.pullback g).obj A ≅ B)
   (ψ : (FiniteLocallyFreeSheaf.pullback g).obj A' ≅ B')
@@ -131,22 +132,15 @@ tensor product of `g^* L_T ≅ L_S` with `φ`. -/
 @[simp]
 theorem pullbackSndTensorIso_hom (L : InvertibleSheaf X) :
     (pullbackSndTensorIso w L φ).hom = δ (FiniteLocallyFreeSheaf.pullback g) _ A ≫
-      ((pullbackSndCompIso w).hom.app L ⊗ₘ φ.hom) :=
-  (rfl)
+      ((pullbackSndCompIso w).hom.app L ⊗ₘ φ.hom) := by
+  rw [pullbackSndTensorIso, Functor.tensorObjIso_hom, Functor.tensorObjHom_id_right, Iso.app_hom]
 
 /-- The inverse of `pullbackSndTensorIso w L φ` in terms of the tensor comparison of `g^*`. -/
 @[simp]
 theorem pullbackSndTensorIso_inv (L : InvertibleSheaf X) :
     (pullbackSndTensorIso w L φ).inv = ((pullbackSndCompIso w).inv.app L ⊗ₘ φ.inv) ≫
-      μ (FiniteLocallyFreeSheaf.pullback g) _ A :=
-  (rfl)
-
-private theorem pullbackSndTensorIso_hom_eq (L : InvertibleSheaf X) :
-    (pullbackSndTensorIso w L φ).hom = Functor.tensorObjHom (FiniteLocallyFreeSheaf.pullback g)
-      (𝟭 _) ((pullbackSndCompIso w).hom.app L) φ.hom := by
-  rw [Functor.tensorObjHom_def, pullbackSndTensorIso_hom]
-  -- The tensor comparisons of the identity functor are identities.
-  exact congr(_ ≫ $((Category.comp_id _).symm))
+      μ (FiniteLocallyFreeSheaf.pullback g) _ A := by
+  rw [pullbackSndTensorIso, Functor.tensorObjIso_inv, Functor.tensorObjHom_id_left, Iso.app_inv]
 
 /-- The isomorphism `pullbackSndTensorIso` is natural in the line bundle. -/
 @[reassoc]
@@ -154,7 +148,7 @@ theorem pullbackSndTensorIso_hom_naturality_left {L M : InvertibleSheaf X} (u : 
     (pullbackSndTensorIso w L φ).hom ≫ (pullbackSnd f S).map u ▷ B =
       (FiniteLocallyFreeSheaf.pullback g).map ((pullbackSnd f T).map u ▷ A) ≫
         (pullbackSndTensorIso w M φ).hom := by
-  rw [pullbackSndTensorIso_hom_eq, pullbackSndTensorIso_hom_eq]
+  simp only [pullbackSndTensorIso, Functor.tensorObjIso_hom, Iso.app_hom]
   exact Functor.tensorObjHom_id_app_comp_whiskerRight (pullbackSndCompIso w).hom φ.hom u
 
 /-- The isomorphism `pullbackSndTensorIso` is natural in `φ`. -/
@@ -164,7 +158,7 @@ theorem pullbackSndTensorIso_hom_naturality_right (L : InvertibleSheaf X) (a : A
     (pullbackSndTensorIso w L φ).hom ≫ (pullbackSnd f S).obj L ◁ b =
       (FiniteLocallyFreeSheaf.pullback g).map ((pullbackSnd f T).obj L ◁ a) ≫
         (pullbackSndTensorIso w L ψ).hom := by
-  rw [pullbackSndTensorIso_hom_eq, pullbackSndTensorIso_hom_eq]
+  simp only [pullbackSndTensorIso, Functor.tensorObjIso_hom, Iso.app_hom]
   exact Functor.tensorObjHom_comp_map_whiskerLeft (G := 𝟭 _) _ h
 
 /-- Tensoring `φ` with `L ⊗ M` is tensoring it with `M` and then with `L`. -/
@@ -173,7 +167,7 @@ theorem pullbackSndTensorIso_tensor (L M : InvertibleSheaf X) :
         δ (pullbackSnd f S) L M ▷ B ≫ (α_ _ _ B).hom =
       (FiniteLocallyFreeSheaf.pullback g).map (δ (pullbackSnd f T) L M ▷ A ≫ (α_ _ _ A).hom) ≫
         (pullbackSndTensorIso w L (pullbackSndTensorIso w M φ)).hom := by
-  rw [pullbackSndTensorIso_hom_eq, pullbackSndTensorIso_hom_eq, pullbackSndTensorIso_hom_eq]
+  simp only [pullbackSndTensorIso, Functor.tensorObjIso_hom, Iso.app_hom]
   exact Functor.tensorObjHom_id_app_tensor (pullbackSndCompIso w).hom φ.hom L M
 
 /-- Tensoring `φ` with the trivial line bundle does nothing. -/
@@ -182,7 +176,7 @@ theorem pullbackSndTensorIso_unit :
         η (pullbackSnd f S) ▷ B ≫ (λ_ B).hom =
       (FiniteLocallyFreeSheaf.pullback g).map (η (pullbackSnd f T) ▷ A ≫ (λ_ A).hom) ≫
         φ.hom := by
-  rw [pullbackSndTensorIso_hom_eq]
+  simp only [pullbackSndTensorIso, Functor.tensorObjIso_hom, Iso.app_hom]
   exact Functor.tensorObjHom_id_app_unit (pullbackSndCompIso w).hom φ.hom
 
 /-- For a finite locally free sheaf `V` on `X`, tensoring the canonical isomorphism `g^* V_T ≅ V_S`
@@ -471,11 +465,6 @@ instance : MonoidalLeftAction (InvertibleSheaf X) (GlobalShtuka ha c n x) :=
         actionUnitIso_hom_hom_hom]
       exact rightUnitor_actionHom L E.chain }
 
-/-- Composites of morphisms of global shtukas are computed on every bundle. -/
-private theorem comp_hom_hom_app {E F G : GlobalShtuka ha c n x} (φ : E ⟶ F) (ψ : F ⟶ G)
-    (j : Fin (m + 1)) : (φ ≫ ψ).hom.hom.app j = φ.hom.hom.app j ≫ ψ.hom.hom.app j := by
-  rw [ObjectProperty.FullSubcategory.comp_hom, Inserter.comp_hom, ModificationChain.comp_app]
-
 section Restrict
 
 variable {J : Type w'} [Fintype J] {d : J → Fin m} {y : J → (S ⟶ Over.mk f)}
@@ -539,8 +528,8 @@ instance restrictLeftLinear (h : ∀ j, legsCompl d y j ≤ legsCompl c x j) :
     simp only [comp_hom_hom_app, restrict_map_hom_hom, restrictActionObjIso_hom_hom_hom,
       ModificationChain.restrict_μₗ_app, ModificationChain.restrict_map_app,
       actionAssocIso_hom_hom_hom_app, actionHomRight_hom_hom]
-    exact (Category.id_comp _).trans <| (Category.comp_id _).symm.trans
-      (congrArg (_ ≫ ·) ((Category.comp_id _).trans (whiskerLeft_id _ _)).symm)
+    exact Category.comp_eq_comp_comp_of_eq_id rfl (whiskerLeft_id _
+      ((InvertibleSheaf.pullbackSnd f S).obj M ⊗ (E.chain.bundle j).obj)) rfl rfl
   μₗ_unitality E := hom_ext fun j ↦ by
     simp only [comp_hom_hom_app, restrict_map_hom_hom, restrictActionObjIso_hom_hom_hom,
       ModificationChain.restrict_μₗ_app, ModificationChain.restrict_map_app,
@@ -550,8 +539,8 @@ instance restrictLeftLinear (h : ∀ j, legsCompl d y j ≤ legsCompl c x j) :
     simp only [comp_hom_hom_app, restrict_map_hom_hom, restrictActionObjIso_inv_hom_hom,
       ModificationChain.restrict_δₗ_app, ModificationChain.restrict_map_app,
       actionAssocIso_hom_hom_hom_app, actionHomRight_hom_hom]
-    exact (Category.id_comp _).trans <| (Category.comp_id _).symm.trans
-      (congrArg (_ ≫ ·) ((Category.id_comp _).trans (whiskerLeft_id _ _)).symm)
+    exact Category.comp_eq_comp_comp_of_eq_id rfl rfl (whiskerLeft_id _
+      ((InvertibleSheaf.pullbackSnd f S).obj M ⊗ (E.chain.bundle j).obj)) rfl
   δₗ_unitality_inv E := hom_ext fun j ↦ by
     simp only [comp_hom_hom_app, restrict_map_hom_hom, restrictActionObjIso_inv_hom_hom,
       ModificationChain.restrict_δₗ_app, ModificationChain.restrict_map_app,
@@ -580,14 +569,6 @@ end Restrict
 
 section OfBundle
 
-/-- The modifications of a constant shtuka, tensored with a line bundle, are identities. -/
-private theorem actionObj_const_modification_hom {Y : Scheme.{u}} {U : Fin m → Y.Opens}
-    (L : InvertibleSheaf Y) (V : FixedRank Y n) (j : Fin m) :
-    ((L ⊙ₗ (ModificationChain.const n U).obj V).modification j).hom =
-      𝟙 ((FiniteLocallyFreeSheaf.pullback (U j).ι).obj (L ⊙ₗ V).obj) := by
-  rw [ModificationChain.actionObj_modification, FiniteLocallyFreeSheaf.tensorOpenIso_hom]
-  exact FiniteLocallyFreeSheaf.tensorOpenHom_id _ _
-
 /-- The constant shtuka of `L ⊗ V` is the constant shtuka of `V`, tensored with `L`. This is the
 comparison of `ofBundleLeftLinear`. -/
 private def ofBundleActionObjIso (L : InvertibleSheaf X) (V : FixedRank X n) :
@@ -596,7 +577,7 @@ private def ofBundleActionObjIso (L : InvertibleSheaf X) (V : FixedRank X n) :
     FiniteLocallyFreeSheaf.pullbackLineBundleTensorIso (pullback.snd S.hom f) L V.obj) fun j ↦
       -- The modifications of constant chains are identities, by definition.
       (Category.id_comp _).trans ((Category.comp_id _).symm.trans
-        (congrArg (_ ≫ ·) (actionObj_const_modification_hom _ _ j).symm))) <| by
+        (congrArg (_ ≫ ·) (ModificationChain.actionObj_const_modification_hom _ _ j).symm))) <| by
     rw [ofBundle_obj_frobeniusIso, actionObj_frobeniusIso, ofBundle_obj_frobeniusIso]
     exact InvertibleSheaf.pullbackCompIsoOfEq_hom_app_comp_pullbackLineBundleTensorIso_hom _ L V.obj
 
@@ -612,13 +593,6 @@ private theorem ofBundleActionObjIso_inv_app (L : InvertibleSheaf X) (V : FixedR
       (FiniteLocallyFreeSheaf.pullbackLineBundleTensorIso (pullback.snd S.hom f) L V.obj).inv :=
   congrArg (ModificationChain.Hom.app · j) (isoMk_inv_hom_hom _ _)
 
-private theorem ofBundle_map_app {V W : FixedRank X n} (g : V ⟶ W) (j : Fin (m + 1)) :
-    ((ofBundle ha c n x).map g).hom.hom.app j =
-      (FiniteLocallyFreeSheaf.pullback (pullback.snd S.hom f)).map g.hom := by
-  rw [ofBundle_map_hom_hom]
-  -- All components of a morphism of constant chains are the given morphism, by definition.
-  rfl
-
 /-- The oplax half of `ofBundleLeftLinear`. On every bundle the axioms are those of
 `FiniteLocallyFreeSheaf.pullbackLineBundleTensorIso`. In each `exact`, the bundles of a constant
 shtuka are the pullbacks of the given bundle, by definition (`ofBundle_obj_chain`). -/
@@ -626,15 +600,15 @@ shtuka are the pullbacks of the given bundle, by definition (`ofBundle_obj_chain
 private def ofBundleOplaxLeftLinear : (ofBundle ha c n x).OplaxLeftLinear (InvertibleSheaf X) where
   δₗ L V := (ofBundleActionObjIso L V).hom
   δₗ_naturality_left u V := hom_ext fun j ↦ by
-    simp only [comp_hom_hom_app, ofBundleActionObjIso_hom_app, ofBundle_map_app,
+    simp only [comp_hom_hom_app, ofBundleActionObjIso_hom_app, ofBundle_map_hom_hom_app,
       actionHomLeft_hom_hom, ModificationChain.actionHomLeft_app, FixedRank.actionHomLeft_hom]
     exact FiniteLocallyFreeSheaf.pullbackLineBundleTensorIso_hom_naturality_left _ u V.obj
   δₗ_naturality_right L V W φ := hom_ext fun j ↦ by
-    simp only [comp_hom_hom_app, ofBundleActionObjIso_hom_app, ofBundle_map_app,
+    simp only [comp_hom_hom_app, ofBundleActionObjIso_hom_app, ofBundle_map_hom_hom_app,
       actionHomRight_hom_hom, ModificationChain.actionHomRight_app, FixedRank.actionHomRight_hom]
     exact FiniteLocallyFreeSheaf.pullbackLineBundleTensorIso_hom_naturality_right _ L φ.hom
   δₗ_associativity L M V := hom_ext fun j ↦ by
-    simp only [comp_hom_hom_app, ofBundleActionObjIso_hom_app, ofBundle_map_app,
+    simp only [comp_hom_hom_app, ofBundleActionObjIso_hom_app, ofBundle_map_hom_hom_app,
       actionAssocIso_hom_hom_hom_app, actionHomRight_hom_hom, ModificationChain.actionHomRight_app,
       FixedRank.actionAssocIso_hom_hom, comp_δ, InvertibleSheaf.toFiniteLocallyFree_δ,
       Category.comp_id]
@@ -643,7 +617,7 @@ private def ofBundleOplaxLeftLinear : (ofBundle ha c n x).OplaxLeftLinear (Inver
     have h : (ofBundleActionObjIso (𝟙_ (InvertibleSheaf X)) V).hom ≫
         (λₗ ((ofBundle ha c n x).obj V)).hom = (ofBundle ha c n x).map (λₗ V).hom :=
       hom_ext fun j ↦ by
-        simp only [comp_hom_hom_app, ofBundleActionObjIso_hom_app, ofBundle_map_app,
+        simp only [comp_hom_hom_app, ofBundleActionObjIso_hom_app, ofBundle_map_hom_hom_app,
           actionUnitIso_hom_hom_hom_app, FixedRank.actionUnitIso_hom_hom, comp_η,
           InvertibleSheaf.toFiniteLocallyFree_η, Category.comp_id]
         exact FiniteLocallyFreeSheaf.pullbackLineBundleTensorIso_unit _ V.obj

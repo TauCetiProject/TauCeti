@@ -465,7 +465,7 @@ lemma tensorOpenHom_map (K : FiniteLocallyFreeSheaf X) (f : E ⟶ F) :
 
 instance (K : FiniteLocallyFreeSheaf X) (f : (pullback (ι U)).obj E ⟶ (pullback (ι U)).obj F)
     [IsIso f] : IsIso (tensorOpenHom K f) := by
-  rw [tensorOpenHom_def]
+  rw [tensorOpenHom]
   infer_instance
 
 @[simp]
@@ -478,23 +478,20 @@ lemma tensorOpenHom_inv (K : FiniteLocallyFreeSheaf X)
 /-- Tensor an isomorphism `E|_U ≅ F|_U` on an open with a finite locally free sheaf `K` on `X`. -/
 def tensorOpenIso (K : FiniteLocallyFreeSheaf X)
     (e : (pullback (ι U)).obj E ≅ (pullback (ι U)).obj F) :
-    (pullback (ι U)).obj (K ⊗ E) ≅ (pullback (ι U)).obj (K ⊗ F) where
-  hom := tensorOpenHom K e.hom
-  inv := tensorOpenHom K e.inv
-  hom_inv_id := by rw [← tensorOpenHom_comp, Iso.hom_inv_id, tensorOpenHom_id]
-  inv_hom_id := by rw [← tensorOpenHom_comp, Iso.inv_hom_id, tensorOpenHom_id]
+    (pullback (ι U)).obj (K ⊗ E) ≅ (pullback (ι U)).obj (K ⊗ F) :=
+  (pullback (ι U)).tensorObjIso (pullback (ι U)) (Iso.refl _) e
 
 @[simp]
 lemma tensorOpenIso_hom (K : FiniteLocallyFreeSheaf X)
     (e : (pullback (ι U)).obj E ≅ (pullback (ι U)).obj F) :
-    (tensorOpenIso K e).hom = tensorOpenHom K e.hom :=
-  (rfl)
+    (tensorOpenIso K e).hom = tensorOpenHom K e.hom := by
+  rw [tensorOpenIso, Functor.tensorObjIso_hom, Iso.refl_hom, tensorOpenHom]
 
 @[simp]
 lemma tensorOpenIso_inv (K : FiniteLocallyFreeSheaf X)
     (e : (pullback (ι U)).obj E ≅ (pullback (ι U)).obj F) :
-    (tensorOpenIso K e).inv = tensorOpenHom K e.inv :=
-  (rfl)
+    (tensorOpenIso K e).inv = tensorOpenHom K e.inv := by
+  rw [tensorOpenIso, Functor.tensorObjIso_inv, Iso.refl_inv, tensorOpenHom]
 
 /-- `tensorOpenHom` is natural in the sheaf one tensors with. -/
 @[reassoc]
