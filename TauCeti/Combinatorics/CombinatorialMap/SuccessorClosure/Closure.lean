@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.CombinatorialMap.SuccessorClosure.Successor
 import TauCeti.Dynamics.Ergodic.InducedMap.PeriodicPts
+import TauCeti.GroupTheory.Perm.Cycle.PeriodicOrbit
 import Mathlib.Logic.Equiv.Bool
 
 /-!
@@ -58,12 +59,16 @@ does not need the unit-drop condition. The case with all corners active is
   `TauCeti.CombinatorialMap.closureRotation_false_of_closureSucc_eq_some`,
   `TauCeti.CombinatorialMap.closureRotation_false_of_closureSucc_eq_none`: the values of the
   closure rotation in the four cases.
+* `TauCeti.CombinatorialMap.exists_closureRotation_false_eq_of_closureSucc_eq_none`: the rotation
+  around an extra vertex stays among the corners without successor of one face.
 * `TauCeti.CombinatorialMap.closureCorner_closureTarget`,
   `TauCeti.CombinatorialMap.closureCorner_closureRotation_true_of_mem`,
   `TauCeti.CombinatorialMap.closureCorner_closureRotation_false`: the corners at which a closure
   target and the images of the closure rotation sit.
-* `TauCeti.CombinatorialMap.closureTarget_injective`: on a finite map, different positions of a
-  closure corner set have different closure targets.
+* `TauCeti.CombinatorialMap.closureTarget_injective`: different positions of the closure corner set
+  of a corner on a finite face have different closure targets.
+* `TauCeti.CombinatorialMap.σ_mem_iff_of_surjective_closureRotation`: if the active corners are
+  `σ`-stable and the closure rotation is surjective, then `σ⁻¹` also preserves the active corners.
 * `TauCeti.CombinatorialMap.bijective_closureRotation`,
   `TauCeti.CombinatorialMap.bijective_closureRotation_tree`: the closure rotation is a permutation
   for a finite map with a `σ`-stable set of active corners, and for a finite map with all corners
@@ -192,12 +197,22 @@ theorem inducedMap_eq_closureTarget_fst {j : D} (hj : j ∈ A) (x : T.closureCor
     simpa using hy
   · rw [closureTarget_of_ne T ℓ A hj x hy]
 
-/-- On a finite map, different positions of the closure corner set of `j` have different closure
-targets. -/
-theorem closureTarget_injective [Finite D] {j : D} (hj : j ∈ A) :
-    Injective (closureTarget T ℓ A j hj) := fun x y h ↦
-  Subtype.ext <| (Perm.bijOn_inducedMap_of_finite T.facePerm.symm _).injOn x.property y.property <|
-    by rw [inducedMap_eq_closureTarget_fst T ℓ A hj, h, ← inducedMap_eq_closureTarget_fst]
+/-- If the face of `j` is finite, different positions of the closure corner set of `j` have
+different closure targets. -/
+theorem closureTarget_injective {j : D} (hj : j ∈ A) (hjφ : j ∈ periodicPts T.facePerm) :
+    Injective (closureTarget T ℓ A j hj) := by
+  -- All corners of the closure corner set are in the face of `j`, so they are periodic.
+  have hS : T.closureCornerSet ℓ A j ⊆ periodicPts T.facePerm.symm := by
+    intro x hx
+    have hjx : T.facePerm.SameCycle j x := by
+      obtain rfl | ⟨-, hx⟩ := (mem_closureCornerSet_iff (T := T) (ℓ := ℓ) (A := A)).1 hx
+      · exact .refl _ _
+      · exact T.faceOf_eq_faceOf_iff.1 (faceOf_eq_of_closureSucc_eq_some hx)
+    rwa [← minimalPeriod_pos_iff_mem_periodicPts, Perm.minimalPeriod_symm, ← hjx.minimalPeriod_eq,
+      minimalPeriod_pos_iff_mem_periodicPts]
+  exact fun x y h ↦ Subtype.ext <|
+    (bijOn_inducedMap_of_subset_periodicPts hS).injOn x.property y.property <| by
+      rw [inducedMap_eq_closureTarget_fst T ℓ A hj, h, ← inducedMap_eq_closureTarget_fst]
 
 /-! ### The corner of a dart -/
 
@@ -309,6 +324,17 @@ theorem closureRotation_false_of_closureSucc_eq_none {i : A}
     cases hnone
   · rfl
 
+/-- The rotation sends the arriving end of a corner without successor to the arriving end of a
+corner without successor of the same face. -/
+theorem exists_closureRotation_false_eq_of_closureSucc_eq_none {i : A}
+    (hi : T.closureSucc ℓ A i.val = none) :
+    ∃ i' : A, T.closureRotation ℓ A (i, false) = (i', false) ∧
+      T.closureSucc ℓ A i'.val = none ∧ T.faceOf i'.val = T.faceOf i.val := by
+  have hmem := mapsTo_inducedMap T.facePerm.symm {x | x ∈ A ∧ T.closureSucc ℓ A x = none}
+    ⟨i.property, hi⟩
+  exact ⟨⟨_, hmem.1⟩, closureRotation_false_of_closureSucc_eq_none T ℓ A hi, hmem.2,
+    apply_inducedMap_of_comp_eq T.faceOf_facePerm_symm _ _⟩
+
 /-- A departing end whose next corner `σ d` is active sits at the active corner `σ d` after the
 rotation. -/
 theorem closureCorner_closureRotation_true_of_mem {d : A} (hσ : T.σ d.val ∈ A) :
@@ -329,6 +355,42 @@ theorem closureCorner_closureRotation_false (i : A) :
         ⟨i.property, h⟩).2
   | some j =>
       rw [closureRotation_false_of_closureSucc_eq_some T ℓ A h, closureCorner_closureTarget]
+
+/-- If the rotation of `T` maps the active corners to active corners and the closure rotation is
+surjective, then a corner `d` is active exactly when `σ d` is active. -/
+theorem σ_mem_iff_of_surjective_closureRotation (hA : ∀ d ∈ A, T.σ d ∈ A)
+    (h : Surjective (T.closureRotation ℓ A)) {d : D} : T.σ d ∈ A ↔ d ∈ A := by
+  refine ⟨fun hj ↦ ?_, hA d⟩
+  by_contra hd
+  -- Only arriving ends can rotate to a dart at the corner `σ d`.
+  have key (p : A × Bool) (hp : T.closureCorner ℓ A p = some (T.σ d)) :
+      ∃ i : T.closureCornerSet ℓ A (T.σ d), i.val ≠ T.σ d ∧ closureTarget T ℓ A _ hj i = p := by
+    obtain ⟨⟨i, _ | _⟩, rfl⟩ := h p
+    · rw [closureCorner_closureRotation_false] at hp
+      exact ⟨⟨i, mem_closureCornerSet_of_closureSucc T ℓ A i.property hp⟩,
+        fun hi ↦ closureSucc_ne_some_self (hi ▸ hp),
+        (closureRotation_false_of_closureSucc_eq_some T ℓ A hp).symm⟩
+    · rw [closureCorner_closureRotation_true_of_mem T ℓ A (hA i i.property),
+        Option.some.injEq, T.σ.apply_eq_iff_eq] at hp
+      exact absurd i.property (hp ▸ hd)
+  -- The departing end is such a dart, so the face of `σ d` is finite.
+  have hφ : T.σ d ∈ periodicPts T.facePerm := by
+    obtain ⟨i, hi, hip⟩ := key (⟨_, hj⟩, true) (closureCorner_true T ℓ A _)
+    have hsucc :=
+      ((mem_closureCornerSet_iff (T := T) (ℓ := ℓ) (A := A)).1 i.property).resolve_left hi
+    obtain ⟨n, hn, hni, -⟩ := closureSucc_eq_some_iff.1 hsucc.2
+    have hret := inducedMap_eq_closureTarget_fst T ℓ A hj i
+    rw [hip, inducedMap_def] at hret
+    set m := (positiveReturnTime T.facePerm.symm (T.closureCornerSet ℓ A (T.σ d)) i.val).toNat
+    have hmi : T.facePerm^[m] (T.σ d) = i :=
+      (congrArg T.facePerm^[m] hret).symm.trans
+        (RightInverse.iterate T.facePerm.apply_symm_apply m i.val)
+    refine mk_mem_periodicPts (n := n + m) (by omega) ?_
+    rw [IsPeriodicPt, IsFixedPt, iterate_add_apply, hmi, hni]
+  -- Hence the closure target of the corner `σ d` itself comes from no other position.
+  obtain ⟨i, hi, hip⟩ := key _ (closureCorner_closureTarget T ℓ A hj
+    ⟨T.σ d, self_mem_closureCornerSet T ℓ A _⟩)
+  exact hi (congrArg Subtype.val (closureTarget_injective T ℓ A hj hφ hip))
 
 /-! ### The closed map -/
 
@@ -381,7 +443,8 @@ private theorem closureRotation_true_ne_false [Finite D]
   have hse : T.closureSucc ℓ A e.val = some (T.σ d.val) := by rw [← he, ← h, hd]
   rw [closureRotation_true_of_mem T ℓ A hσ,
     closureRotation_false_of_closureSucc_eq_some T ℓ A hse] at h
-  have hpos : T.σ d.val = e.val := Subtype.mk.inj (closureTarget_injective T ℓ A hσ h)
+  have hpos : T.σ d.val = e.val := Subtype.mk.inj (closureTarget_injective T ℓ A hσ
+    (T.facePerm.injective.mem_periodicPts _) h)
   exact T.closureSucc_ne_some_self (by rw [hse, hpos])
 
 /-- Two arriving ends with equal images under the closure rotation are equal. -/
@@ -405,7 +468,8 @@ private theorem closureRotation_false_false_injective [Finite D]
       rw [closureRotation_false_of_closureSucc_eq_some T ℓ A hs,
         closureRotation_false_of_closureSucc_eq_some T ℓ A hse] at h
       exact Subtype.ext <| Subtype.mk.inj <|
-        closureTarget_injective T ℓ A (mem_of_closureSucc_eq_some hs) h
+        closureTarget_injective T ℓ A (mem_of_closureSucc_eq_some hs)
+          (T.facePerm.injective.mem_periodicPts _) h
 
 /-- Two departing ends with equal images under the closure rotation are equal. -/
 private theorem closureRotation_true_true_injective
