@@ -178,6 +178,15 @@ theorem splitEvenDiagonalTorusPoints_apply
         (CommAlgCat.of R A) t :=
   (rfl)
 
+variable (R n A) in
+/-- Pre-composition with the coordinate morphism of the diagonal torus of `SO(q_{2n})` is the
+homomorphism `splitEvenDiagonalTorusPoints`. -/
+theorem mapDomain_splitEvenDiagonalTorusCoordinateMap :
+    BialgHom.mapDomain (A := A) (splitEvenDiagonalTorusCoordinateMap R n).hom =
+      splitEvenDiagonalTorusPoints R n A :=
+  -- The components of `mapPointsFunctor` are the maps `BialgHom.mapDomain` by definition.
+  MonoidHom.ext fun p ↦ (splitEvenDiagonalTorusPoints_apply p).symm
+
 /-- **The matrix of a point of the diagonal torus of `SO(q_{2n})`**: under the inclusion of
 `SO(q_{2n})` into `O(q_{2n})`, the point `splitEvenDiagonalTorusPoints R n A t` has matrix
 `diag(t₁, …, tₙ, tₙ⁻¹, …, t₁⁻¹)`. -/
