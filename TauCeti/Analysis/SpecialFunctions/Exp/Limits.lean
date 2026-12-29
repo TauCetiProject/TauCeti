@@ -25,6 +25,9 @@ zero as `s → ∞` for a vector-valued `g` of exponential type less than `κ`. 
 exponential, a function `z t = O(t²)` has `1 - Re (exp (z t)) = -Re (z t) + o(t²)`, so the two
 have the same limit after division by `t²`.
 
+The substitution `x = e^{-1/y}` converts limits as `x ↑ 1` to limits as `y → ∞`.
+Under this substitution, `1 / (1 - x)` is asymptotic to `y`.
+
 ## Main declarations
 
 * `Real.tendsto_mul_exp_mul_nhds_zero`: `c e^{a u} → c` as `u → 0`.
@@ -43,6 +46,8 @@ have the same limit after division by `t²`.
 * `Real.tendsto_const_mul_exp_mul_atBot`: `c e^{κ s} → 0` as `s → -∞`, for `κ > 0`.
 * `Real.exists_mul_exp_neg_div_add_exp_neg_sqrt_le`: `C (e^{-c v / u} + e^{-c √v}) ≤ ε` once
   `L u ≤ v`, uniformly in `u ≥ δ > 0`.
+* `Real.map_exp_neg_inv_atTop` shows that `y ↦ e^{-1/y}` maps `atTop` to `𝓝[<] 1`.
+* `Real.tendsto_inv_one_sub_exp_neg_inv_div_atTop` gives `(1 - e^{-1/y})⁻¹ / y → 1` as `y → ∞`.
 * `Complex.tendsto_one_sub_re_exp_div`: if `g → 0`, `z = O(g)` and `-Re z / g → L`, then
   `(1 - Re (exp z)) / g → L`.
 -/
@@ -175,6 +180,7 @@ theorem map_exp_neg_inv_atTop :
   have hp : exp ⁻¹' Set.Iio 1 = Set.Iio 0 := Set.ext fun _ ↦ exp_lt_one_iff
   have h := isOpenEmbedding_exp.map_nhdsWithin_preimage_eq (Set.Iio 1) 0
   rw [hp, exp_zero] at h
+  -- Write the substitution as a composition so ← map_map separates inversion, negation and exp.
   change map (exp ∘ Neg.neg ∘ Inv.inv) (atTop : Filter ℝ) = _
   rw [← map_map, ← map_map, Filter.map_inv, inv_atTop₀, Filter.map_neg,
     Filter.neg_nhdsGT, neg_zero, h]

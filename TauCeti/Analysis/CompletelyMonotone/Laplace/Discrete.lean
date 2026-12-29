@@ -11,8 +11,16 @@ import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
 /-!
 # Laplace transforms of measures supported on the natural numbers
 
-For nonnegative coefficients, the Laplace transform evaluates their power series at
-`exp (-t)`, and the mass function gives the inclusive partial sums.
+For nonnegative coefficients `a n`, `TauCeti.powerSeriesMeasure a` is the measure
+`∑ a n δₙ` on `ℝ≥0`. It lets us apply Karamata's theorem for Laplace transforms to
+power series and their coefficients' partial sums.
+
+* `TauCeti.integrable_exp_neg_mul_powerSeriesMeasure_iff` equates integrability of the
+  Laplace kernel at `t` with convergence of the power series at `exp (-t)`.
+* `TauCeti.laplaceTransform_powerSeriesMeasure` identifies the transform with the value
+  of the series at `exp (-t)`.
+* `TauCeti.massFunction_powerSeriesMeasure` identifies the mass up to `y ≥ 0` with the
+  sum of the coefficients through `⌊y⌋₊`.
 -/
 
 public section
