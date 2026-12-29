@@ -66,6 +66,13 @@ their far ends in a compact set in which every one-periodic orbit is nondegenera
 in this family after a change `R'_k - R_k → 0` of the gluing parameter, under further conditions on
 the Floer data and the other ends
 (`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.OneParameter.Surjectivity`).
+If the glued maps are smooth and `v` converges at `+∞`, different large `R` give different maps
+`w_R + ξ_R` (`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.OneParameter.Injectivity`).
+For smooth data satisfying the conditions of the surjectivity statement, let `M` be a set of Floer
+pairs of pants whose far ends lie in the compact set and whose ends have the actions of the broken
+one. If `M` contains `w_R + ξ_R` for all large `R`, then the family is one end of `M`, and contains
+all elements of `M` near the broken pair of pants
+(`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.OneParameter.End`).
 
 ## References
 
