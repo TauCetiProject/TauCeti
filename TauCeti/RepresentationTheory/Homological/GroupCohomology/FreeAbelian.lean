@@ -380,7 +380,7 @@ def koszulToInhomogeneousCochains :
     (exteriorBasis.{u, v} k b)
     (exteriorBasis_d.{u, v} b A)).inv ≫
     linearYonedaObjToInhomogeneousCochains A
-      (projectiveResolutionOfModuleMonoidAlgebra.{max u v} (trivial k G k)
+      (projectiveResolutionOfModuleMonoidAlgebra (trivial k G k)
         (koszulModuleResolution.{u, v} k b))
 
 /-- The empty exterior monomial has augmentation one. -/
@@ -487,7 +487,7 @@ instance quasiIso_koszulToInhomogeneousCochains :
     QuasiIso (koszulToInhomogeneousCochains b A) :=
   quasiIso_comp (hφ := inferInstance)
     (hφ' := quasiIso_linearYonedaObjToInhomogeneousCochains A
-      (projectiveResolutionOfModuleMonoidAlgebra.{max u v} (trivial k G k)
+      (projectiveResolutionOfModuleMonoidAlgebra (trivial k G k)
         (koszulModuleResolution.{u, v} k b)))
 
 /-- The comparison of the Koszul complex with the inhomogeneous cochains is natural in the

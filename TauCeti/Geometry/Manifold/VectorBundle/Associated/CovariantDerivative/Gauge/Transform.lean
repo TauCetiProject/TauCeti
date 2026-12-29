@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Action
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Exterior
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.Gauge
+public import TauCeti.Geometry.Manifold.VectorBundle.Associated.Gauge.OneForm
 
 /-!
 # The gauge action on connections relative to a reference connection
@@ -19,7 +20,9 @@ This file records this action in terms of `η`: the tensorial one-form `u • (�
 (`TauCeti.AssociatedBundle.gaugeTransform`). It is affine, `Ad(u) η + (u • Θ - Θ)`
 (`TauCeti.AssociatedBundle.gaugeTransform_eq_gaugePullback_inv_add`), and on the sections of
 `Hom(TB, ad P)` corresponding to tensorial one-forms the linear part is composition with the gauge
-action on `ad P` (`TauCeti.AssociatedBundle.adTensorialOneFormsEquivSection_gaugePullback_inv`).
+action on `ad P` (`TauCeti.AssociatedBundle.adTensorialOneFormsEquivSection_gaugePullback_inv`),
+that is, the gauge action on one-forms
+(`TauCeti.AssociatedBundle.clmApply_gaugeActionOneForm_adTensorialOneFormsEquivSection`).
 
 ## Main definitions
 
@@ -87,6 +90,13 @@ theorem gaugeTransform_eq_gaugePullback_inv_add (hΘ : IsConnectionForm Θ) (u :
     ← gaugeGroup_smul_def, smul_add, ZeroMemClass.coe_zero, add_zero]
   abel
 
+/-- The gauge transform fixes the origin, which stands for the connection form `Θ`, exactly for the
+gauge transformations in the stabilizer of `Θ`. -/
+theorem gaugeTransform_zero_eq_zero_iff (hΘ : IsConnectionForm Θ) {u : gaugeGroup G P IB IG} :
+    gaugeTransform hΘ u 0 = 0 ↔ u ∈ gaugeStabilizer Θ := by
+  rw [← stabilizer_eq_gaugeStabilizer, MulAction.mem_stabilizer_iff, Subtype.ext_iff,
+    coe_gaugeTransform, ZeroMemClass.coe_zero, add_zero, sub_eq_zero]
+
 /-- The unit of the gauge group acts trivially. -/
 @[simp]
 theorem gaugeTransform_one (hΘ : IsConnectionForm Θ) (η : adTensorialForms G P IB IG 1) :
@@ -134,5 +144,17 @@ theorem adTensorialOneFormsEquivSection_gaugePullback_inv [FiniteDimensional ℝ
   · intro i
     rw [Matrix.cons_val_fin_one, Matrix.cons_val_fin_one]
     exact hπ.symm
+
+/-- The gauge action of `u` on `ad P`-valued one-forms corresponds to the pullback of tensorial
+one-forms along `Φ_{u⁻¹}`. -/
+theorem clmApply_gaugeActionOneForm_adTensorialOneFormsEquivSection [FiniteDimensional ℝ EB]
+    [FiniteDimensional ℝ EG]
+    [ContMDiffVectorBundle ∞ (AdjointModule IG G) (AdjointBundle IG G P) IB]
+    (u : gaugeGroup G P IB IG) (η : adTensorialForms G P IB IG 1) :
+    (gaugeActionOneForm (AdjointModule IG G) u).clmApply (adTensorialOneFormsEquivSection η) =
+      adTensorialOneFormsEquivSection (gaugePullback u⁻¹ η) := by
+  refine ContMDiffSection.ext fun x ↦ ContinuousLinearMap.ext fun X ↦ ?_
+  exact (clmApply_gaugeActionOneForm_apply_apply u _ x X).trans
+    (adTensorialOneFormsEquivSection_gaugePullback_inv u η x X).symm
 
 end TauCeti.AssociatedBundle

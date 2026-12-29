@@ -63,7 +63,9 @@ def ofModuleMonoidAlgebraHomLinearEquiv :
 
 variable {N A}
 
+-- Evaluate before the generic simplification of the outer asModuleEquiv.
 /-- The linear map of a morphism has the values of the morphism. -/
+@[simp↓ high]
 theorem asModuleEquiv_ofModuleMonoidAlgebraHomLinearEquiv_apply
     (f : ofModuleMonoidAlgebra.obj N ⟶ A) (x : N) :
     A.ρ.asModuleEquiv (ofModuleMonoidAlgebraHomLinearEquiv N A f x) = f.hom x :=
@@ -91,8 +93,8 @@ def ofModuleMonoidAlgebraHomEquivOfBasis :
 @[simp]
 theorem ofModuleMonoidAlgebraHomEquivOfBasis_apply (f : ofModuleMonoidAlgebra.obj N ⟶ A) (s : σ) :
     ofModuleMonoidAlgebraHomEquivOfBasis A β f s = f.hom (β s) := by
-  rw [← asModuleEquiv_ofModuleMonoidAlgebraHomLinearEquiv_apply]
-  simp [ofModuleMonoidAlgebraHomEquivOfBasis, Module.Basis.constr]
+  -- The inverse of basis extension evaluates at the basis vector.
+  exact asModuleEquiv_ofModuleMonoidAlgebraHomLinearEquiv_apply f (β s)
 
 /-- The description of the morphisms by a basis is natural in the target. -/
 theorem ofModuleMonoidAlgebraHomEquivOfBasis_comp {B : Rep.{w} k G}
@@ -112,16 +114,14 @@ theorem ofModuleMonoidAlgebraHomEquivOfBasis_symm_apply_hom (v : σ → A) (s : 
 
 section MappedResolution
 
-variable {R H : Type w} [CommRing R] [Monoid H]
-
 /-- The projective resolution of a representation obtained from its module resolution. -/
-def projectiveResolutionOfModuleMonoidAlgebra (Y : Rep.{w} R H)
+def projectiveResolutionOfModuleMonoidAlgebra (Y : Rep.{w} k G)
     (P : ProjectiveResolution (toModuleMonoidAlgebra.obj Y)) : ProjectiveResolution Y :=
   (ofModuleMonoidAlgebra.mapProjectiveResolution P).ofIso
     (equivalenceModuleMonoidAlgebra.unitIso.app Y).symm
 
 /-- Changing the augmentation along the unit leaves the mapped complex unchanged. -/
-def projectiveResolutionOfModuleMonoidAlgebraComplexIso (Y : Rep.{w} R H)
+def projectiveResolutionOfModuleMonoidAlgebraComplexIso (Y : Rep.{w} k G)
     (P : ProjectiveResolution (toModuleMonoidAlgebra.obj Y)) :
     (projectiveResolutionOfModuleMonoidAlgebra Y P).complex ≅
       ((ofModuleMonoidAlgebra.mapHomologicalComplex (down ℕ)).obj P.complex) :=
@@ -129,16 +129,31 @@ def projectiveResolutionOfModuleMonoidAlgebraComplexIso (Y : Rep.{w} R H)
   Iso.refl _
 
 /-- The term isomorphisms from the mapped module resolution. -/
-def projectiveResolutionOfModuleMonoidAlgebraTermIso (Y : Rep.{w} R H)
+def projectiveResolutionOfModuleMonoidAlgebraTermIso (Y : Rep.{w} k G)
     (P : ProjectiveResolution (toModuleMonoidAlgebra.obj Y)) (n : ℕ) :
     (projectiveResolutionOfModuleMonoidAlgebra Y P).complex.X n ≅
       ofModuleMonoidAlgebra.obj (P.complex.X n) :=
-  -- The mapped complex has term `ofModuleMonoidAlgebra.obj (P.complex.X n)` by definition.
-  Iso.refl _
+  HomologicalComplex.Hom.isoApp (projectiveResolutionOfModuleMonoidAlgebraComplexIso Y P) n
+
+/-- The hom component of the complex isomorphism in degree `n` is the term hom map. -/
+@[simp]
+theorem projectiveResolutionOfModuleMonoidAlgebraComplexIso_hom_f (Y : Rep.{w} k G)
+    (P : ProjectiveResolution (toModuleMonoidAlgebra.obj Y)) (n : ℕ) :
+    (projectiveResolutionOfModuleMonoidAlgebraComplexIso Y P).hom.f n =
+      (projectiveResolutionOfModuleMonoidAlgebraTermIso Y P n).hom :=
+  (rfl)
+
+/-- The inv component of the complex isomorphism in degree `n` is the term inv map. -/
+@[simp]
+theorem projectiveResolutionOfModuleMonoidAlgebraComplexIso_inv_f (Y : Rep.{w} k G)
+    (P : ProjectiveResolution (toModuleMonoidAlgebra.obj Y)) (n : ℕ) :
+    (projectiveResolutionOfModuleMonoidAlgebraComplexIso Y P).inv.f n =
+      (projectiveResolutionOfModuleMonoidAlgebraTermIso Y P n).inv :=
+  (rfl)
 
 /-- The term isomorphisms commute with the differentials. -/
 @[reassoc]
-theorem projectiveResolutionOfModuleMonoidAlgebraTermIso_comm (Y : Rep.{w} R H)
+theorem projectiveResolutionOfModuleMonoidAlgebraTermIso_comm (Y : Rep.{w} k G)
     (P : ProjectiveResolution (toModuleMonoidAlgebra.obj Y)) (n : ℕ) :
     (projectiveResolutionOfModuleMonoidAlgebraTermIso Y P (n + 1)).hom ≫
         ofModuleMonoidAlgebra.map (P.complex.d (n + 1) n) =
@@ -148,7 +163,7 @@ theorem projectiveResolutionOfModuleMonoidAlgebraTermIso_comm (Y : Rep.{w} R H)
 
 /-- At degree zero the augmentation is the module augmentation followed by the inverse unit. -/
 @[reassoc]
-theorem projectiveResolutionOfModuleMonoidAlgebra_π_f_zero (Y : Rep.{w} R H)
+theorem projectiveResolutionOfModuleMonoidAlgebra_π_f_zero (Y : Rep.{w} k G)
     (P : ProjectiveResolution (toModuleMonoidAlgebra.obj Y)) :
     (projectiveResolutionOfModuleMonoidAlgebra Y P).π.f 0 =
       (projectiveResolutionOfModuleMonoidAlgebraTermIso Y P 0).hom ≫
@@ -158,7 +173,9 @@ theorem projectiveResolutionOfModuleMonoidAlgebra_π_f_zero (Y : Rep.{w} R H)
     (ofModuleMonoidAlgebra.mapProjectiveResolution P)
     (equivalenceModuleMonoidAlgebra.unitIso.app Y).symm).trans ?_
   -- The term transport and the single-complex comparison at zero are identities.
-  simp only [projectiveResolutionOfModuleMonoidAlgebraTermIso, Functor.id_obj, Functor.comp_obj,
+  simp only [projectiveResolutionOfModuleMonoidAlgebraTermIso, HomologicalComplex.Hom.isoApp,
+    projectiveResolutionOfModuleMonoidAlgebraComplexIso,
+    Functor.id_obj, Functor.comp_obj,
     ChainComplex.single₀_obj_zero, Functor.mapProjectiveResolution_π, HomologicalComplex.comp_f,
     Functor.mapHomologicalComplex_obj_X, Functor.mapHomologicalComplex_map_f,
     HomologicalComplex.singleMapHomologicalComplex_hom_app_self, ChainComplex.single₀ObjXSelf,
