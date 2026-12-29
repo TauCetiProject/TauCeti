@@ -23,9 +23,13 @@ exponential map cannot be properly contained in that of another.
 ## Main definitions
 
 * `TauCeti.ExponentialMap.degreeLE`: the `A^φ`-submodule of the elements of degree at most `n`.
+* `TauCeti.ExponentialMap.coeffDegreeLE`: the component `Dₙ` as an `A^φ`-linear map from
+  `φ.degreeLE n` to `A^φ`.
 
 ## Main results
 
+* `TauCeti.ExponentialMap.ker_coeffDegreeLE_succ`: the kernel of `Dₙ₊₁` on `φ.degreeLE (n + 1)`
+  consists of the elements of degree at most `n`.
 * `TauCeti.ExponentialMap.rank_degreeLE_le`: `φ.degreeLE n` has rank at most `n + 1` over `A^φ`.
 * `TauCeti.ExponentialMap.isAlgebraic_adjoin_singleton`: `A` is algebraic over `A^φ[b]` if `b` is
   not invariant.
@@ -44,28 +48,32 @@ namespace TauCeti
 
 namespace ExponentialMap
 
-variable {R A : Type*} [CommRing R] [CommRing A] [Algebra R A] (φ : ExponentialMap R A)
+section DegreeLE
+
+variable {R A : Type*} [CommSemiring R] [CommRing A] [Algebra R A] (φ : ExponentialMap R A)
+
+/-- The scalars `A^φ` are invariant, so `φ` is an exponential map over `A^φ`. -/
+private theorem algebraMap_mem_invariants_self (c : φ.invariants) :
+    algebraMap φ.invariants A c ∈ φ.invariants :=
+  c.property
 
 /-- The elements of degree at most `n` with respect to `φ`, as a module over the invariants. -/
-def degreeLE (n : ℕ) : Submodule φ.invariants A where
-  carrier := {a | φ.natDegree a ≤ n}
-  zero_mem' := by simp
-  add_mem' {a b} ha hb := by
-    simp only [Set.mem_ofPred_eq, natDegree_def, map_add] at ha hb ⊢
-    exact Polynomial.natDegree_add_le_of_degree_le ha hb
-  smul_mem' c a ha := by
-    simp only [Set.mem_ofPred_eq, natDegree_def, Subalgebra.smul_def, smul_eq_mul, map_mul,
-      mem_invariants_iff.1 c.property] at ha ⊢
-    exact (Polynomial.natDegree_C_mul_le _ _).trans ha
+noncomputable def degreeLE (n : ℕ) : Submodule φ.invariants A :=
+  ((Polynomial.degreeLE A n).restrictScalars φ.invariants).comap
+    (φ.extendScalars φ.invariants φ.algebraMap_mem_invariants_self).toAlgHom.toLinearMap
 
 @[simp]
-theorem mem_degreeLE {n : ℕ} {a : A} : a ∈ φ.degreeLE n ↔ φ.natDegree a ≤ n := Iff.rfl
+theorem mem_degreeLE {n : ℕ} {a : A} : a ∈ φ.degreeLE n ↔ φ.natDegree a ≤ n := by
+  rw [degreeLE, Submodule.mem_comap, Submodule.restrictScalars_mem, Polynomial.mem_degreeLE,
+    ← Polynomial.natDegree_le_iff_degree_le, natDegree_def,
+    AlgHom.toLinearMap_apply, coe_toAlgHom, extendScalars_apply]
 
 /-- The elements of degree at most `0` are the invariants. -/
 theorem mem_degreeLE_zero {a : A} : a ∈ φ.degreeLE 0 ↔ a ∈ φ.invariants := by
   rw [mem_degreeLE, Nat.le_zero, natDegree_eq_zero_iff]
 
-theorem degreeLE_mono : Monotone φ.degreeLE := fun _ _ h _ ha ↦ le_trans ha h
+theorem degreeLE_mono : Monotone φ.degreeLE := fun _ _ h _ ha ↦
+  φ.mem_degreeLE.2 ((φ.mem_degreeLE.1 ha).trans h)
 
 /-- The component `Dₙ` sends the elements of degree at most `n` to invariants. -/
 theorem coeff_mem_invariants_of_mem_degreeLE {n : ℕ} {a : A} (ha : a ∈ φ.degreeLE n) :
@@ -75,13 +83,33 @@ theorem coeff_mem_invariants_of_mem_degreeLE {n : ℕ} {a : A} (ha : a ∈ φ.de
 
 /-- The component `Dₙ`, as an `A^φ`-linear map from the elements of degree at most `n` to the
 invariants. -/
-private noncomputable def coeffDegreeLE (n : ℕ) : φ.degreeLE n →ₗ[φ.invariants] φ.invariants where
+noncomputable def coeffDegreeLE (n : ℕ) : φ.degreeLE n →ₗ[φ.invariants] φ.invariants where
   toFun a := ⟨φ.coeff n a, φ.coeff_mem_invariants_of_mem_degreeLE a.property⟩
   map_add' a b := Subtype.ext (by simp)
   map_smul' c a := Subtype.ext (by
     simp [Subalgebra.smul_def, coeff_mul_of_mem_invariants c.property])
 
-variable [IsDomain A]
+@[simp]
+theorem coe_coeffDegreeLE_apply (n : ℕ) (a : φ.degreeLE n) :
+    (φ.coeffDegreeLE n a : A) = φ.coeff n a := (rfl)
+
+/-- The kernel of `Dₙ₊₁` on the elements of degree at most `n + 1` consists of the elements of
+degree at most `n`. -/
+theorem ker_coeffDegreeLE_succ (n : ℕ) :
+    LinearMap.ker (φ.coeffDegreeLE (n + 1)) =
+      (φ.degreeLE n).comap (φ.degreeLE (n + 1)).subtype := by
+  ext a
+  have ha := φ.mem_degreeLE.1 a.property
+  rw [natDegree_def] at ha
+  rw [LinearMap.mem_ker, Submodule.mem_comap, Submodule.subtype_apply, mem_degreeLE, natDegree_def,
+    ← ZeroMemClass.coe_eq_zero, coe_coeffDegreeLE_apply, coeff_apply]
+  exact ⟨Polynomial.natDegree_le_pred ha,
+    fun h ↦ Polynomial.coeff_eq_zero_of_natDegree_lt (Nat.lt_succ_of_le h)⟩
+
+end DegreeLE
+
+variable {R A : Type*} [CommRing R] [CommRing A] [Algebra R A] [IsDomain A]
+  (φ : ExponentialMap R A)
 
 /-- The elements of degree at most `n` have rank at most `n + 1` over the invariants. -/
 theorem rank_degreeLE_le (n : ℕ) : Module.rank φ.invariants (φ.degreeLE n) ≤ n + 1 := by
@@ -89,27 +117,12 @@ theorem rank_degreeLE_le (n : ℕ) : Module.rank φ.invariants (φ.degreeLE n) �
   | zero =>
     -- Here `D₀` is the inclusion of the invariants.
     have h : Function.Injective (φ.coeffDegreeLE 0) := fun a b hab ↦ by
-      simpa [coeffDegreeLE] using hab
+      exact Subtype.ext (by simpa using congrArg Subtype.val hab)
     simpa using LinearMap.rank_le_of_injective _ h
   | succ n ih =>
-    have hker : LinearMap.ker (φ.coeffDegreeLE (n + 1)) ≤
-        (φ.degreeLE n).comap (φ.degreeLE (n + 1)).subtype := fun a ha ↦ by
-      have ha' : (φ a).coeff (n + 1) = 0 := by
-        rw [← coeff_apply]
-        exact congrArg Subtype.val (LinearMap.mem_ker.1 ha)
-      have hle := φ.mem_degreeLE.1 a.property
-      rw [natDegree_def] at hle
-      rw [Submodule.mem_comap, Submodule.subtype_apply, mem_degreeLE, natDegree_def]
-      by_contra! hlt
-      have h0 : φ a = 0 := Polynomial.leadingCoeff_eq_zero.1 <| by
-        rwa [Polynomial.leadingCoeff, show (φ a).natDegree = n + 1 by omega]
-      rw [h0, Polynomial.natDegree_zero] at hlt
-      omega
     have h₁ : Module.rank φ.invariants (LinearMap.ker (φ.coeffDegreeLE (n + 1))) ≤ n + 1 := by
-      refine (Submodule.rank_mono hker).trans (le_trans ?_ ih)
-      exact LinearMap.rank_le_of_injective
-        ((φ.degreeLE (n + 1)).subtype.restrict (p := (φ.degreeLE n).comap _) fun _ h ↦ h)
-        fun a b hab ↦ Subtype.ext (Subtype.ext congr(($hab : A)))
+      rw [ker_coeffDegreeLE_succ]
+      exact (Submodule.comapSubtypeEquivOfLe (φ.degreeLE_mono n.le_succ)).rank_eq.trans_le ih
     have h₂ : Module.rank φ.invariants (LinearMap.range (φ.coeffDegreeLE (n + 1))) ≤ 1 := by
       simpa using Submodule.rank_le (LinearMap.range (φ.coeffDegreeLE (n + 1)))
     rw [← LinearMap.rank_range_add_rank_ker (φ.coeffDegreeLE (n + 1)), Nat.cast_add, Nat.cast_one,
@@ -156,15 +169,11 @@ theorem invariants_eq_of_le {φ ψ : ExponentialMap R A} (h : φ.invariants ≤ 
   refine le_antisymm h fun b hb ↦ by_contra fun hbφ ↦ hψ ?_
   refine invariants_eq_top_iff.1 (Algebra.eq_top_iff.2 fun a ↦ ?_)
   -- Every `a` is algebraic over `A^φ[b]`, which lies in `A^ψ`.
-  have hle (c : Algebra.adjoin φ.invariants {b}) : (c : A) ∈ ψ.invariants := by
-    refine Algebra.adjoin_induction (p := fun x _ ↦ x ∈ ψ.invariants) ?_ (fun r ↦ h r.property)
-      (fun _ _ _ _ ↦ add_mem) (fun _ _ _ _ ↦ mul_mem) c.property
-    rintro x rfl
-    exact hb
-  let f : Algebra.adjoin φ.invariants {b} →+* ψ.invariants :=
-    (Algebra.adjoin φ.invariants {b}).val.toRingHom.codRestrict ψ.invariants hle
-  exact ψ.mem_invariants_of_isAlgebraic <| (φ.isAlgebraic_adjoin_singleton hbφ a).ringHom_of_comp_eq
-    f (RingHom.id A) (fun x y hxy ↦ Subtype.ext congr(($hxy : A))) rfl
+  let ψ' := ψ.extendScalars φ.invariants fun c ↦ h (φ.algebraMap_mem_invariants_self c)
+  have hle : Algebra.adjoin φ.invariants {b} ≤ ψ'.invariants :=
+    Algebra.adjoin_le (Set.singleton_subset_iff.2 ((ψ.mem_invariants_extendScalars _ _).2 hb))
+  exact (ψ.mem_invariants_extendScalars _ _).1 <| ψ'.mem_invariants_of_isAlgebraic <|
+    (φ.isAlgebraic_adjoin_singleton hbφ a).tower_top_of_subalgebra_le hle
 
 end ExponentialMap
 

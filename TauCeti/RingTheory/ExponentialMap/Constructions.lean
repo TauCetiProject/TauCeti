@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.ExponentialMap.Invariants
 public import Mathlib.Algebra.MvPolynomial.Supported
+import TauCeti.Algebra.MvPolynomial.Supported
 
 /-!
 # Transport, polynomial extension and shifts of exponential maps
@@ -80,6 +81,15 @@ theorem congr_symm_congr : (φ.congr e).congr e.symm = φ :=
   ext_coeff fun n ↦ LinearMap.ext fun a ↦ by simp
 
 @[simp]
+theorem congr_refl : φ.congr AlgEquiv.refl = φ :=
+  ext_coeff fun n ↦ LinearMap.ext fun a ↦ by simp
+
+/-- Transport along a composite isomorphism is the composite of the transports. -/
+theorem congr_trans {C : Type*} [CommRing C] [Algebra R C] (e' : B ≃ₐ[R] C) :
+    φ.congr (e.trans e') = (φ.congr e).congr e' :=
+  ext_coeff fun n ↦ LinearMap.ext fun c ↦ by simp
+
+@[simp]
 theorem congr_trivial : (trivial R A).congr e = trivial R B :=
   ext_coeff fun n ↦ LinearMap.ext fun b ↦ by
     rcases eq_or_ne n 0 with rfl | hn <;> simp [*]
@@ -139,22 +149,24 @@ noncomputable def mvPolynomial : ExponentialMap R (MvPolynomial σ A) where
     simp only [coeff_mvPolynomialAlgHom, AddMonoidAlgebra.coeff_smul, smul_apply,
       coeff_coeff]
 
+private theorem mvPolynomial_apply (p : MvPolynomial σ A) :
+    φ.mvPolynomial σ p = φ.mvPolynomialAlgHom σ p := (rfl)
+
 /-- The extension of `φ` to a polynomial ring acts coefficientwise. -/
 @[simp]
 theorem coeff_coeff_mvPolynomial (n : ℕ) (p : MvPolynomial σ A) (m : σ →₀ ℕ) :
     ((φ.mvPolynomial σ).coeff n p).coeff m = φ.coeff n (p.coeff m) := by
-  rw [coeff_apply]
-  exact φ.coeff_mvPolynomialAlgHom σ n p m
+  rw [coeff_apply, mvPolynomial_apply, coeff_mvPolynomialAlgHom]
 
 @[simp]
 theorem mvPolynomial_C (a : A) : φ.mvPolynomial σ (MvPolynomial.C a) =
-    (φ a).map (MvPolynomial.C : A →+* MvPolynomial σ A) :=
-  MvPolynomial.aevalTower_C _ _ a
+    (φ a).map (MvPolynomial.C : A →+* MvPolynomial σ A) := by
+  simp [mvPolynomial_apply, mvPolynomialAlgHom, MvPolynomial.algebraMap_eq]
 
 @[simp]
 theorem mvPolynomial_X (i : σ) :
-    φ.mvPolynomial σ (MvPolynomial.X i) = C (MvPolynomial.X i) :=
-  MvPolynomial.aevalTower_X _ _ i
+    φ.mvPolynomial σ (MvPolynomial.X i) = C (MvPolynomial.X i) := by
+  simp [mvPolynomial_apply, mvPolynomialAlgHom]
 
 /-- The invariants of the extension of `φ` to a polynomial ring are the polynomials whose
 coefficients are invariants of `φ`. -/
@@ -169,6 +181,21 @@ theorem C_mem_invariants_mvPolynomial {a : A} :
     MvPolynomial.C a ∈ (φ.mvPolynomial σ).invariants ↔ a ∈ φ.invariants := by
   rw [mem_invariants_iff, mvPolynomial_C, mem_invariants_iff, ← Polynomial.map_C,
     (Polynomial.map_injective _ (MvPolynomial.C_injective σ A)).eq_iff]
+
+@[simp]
+theorem mvPolynomial_trivial :
+    (trivial R A).mvPolynomial σ = trivial R (MvPolynomial σ A) :=
+  invariants_eq_top_iff.1 <| Algebra.eq_top_iff.2 fun _ ↦
+    (mem_invariants_mvPolynomial _ σ).2 fun _ ↦ by simp
+
+/-- The extension of `φ` to a polynomial ring is trivial exactly when `φ` is. -/
+@[simp]
+theorem mvPolynomial_eq_trivial_iff :
+    φ.mvPolynomial σ = trivial R (MvPolynomial σ A) ↔ φ = trivial R A := by
+  refine ⟨fun h ↦ ?_, fun h ↦ by rw [h, mvPolynomial_trivial]⟩
+  refine invariants_eq_top_iff.1 (Algebra.eq_top_iff.2 fun a ↦ ?_)
+  rw [← φ.C_mem_invariants_mvPolynomial σ, h, invariants_trivial]
+  exact Algebra.mem_top
 
 end MvPolynomial
 
@@ -203,30 +230,19 @@ theorem shift_X_of_ne {i j : σ} (h : i ≠ j) :
   simp [shift, h]
 
 /-- The invariants of the shift of `xⱼ` are the polynomials in the variables other than `xⱼ`. -/
+@[simp]
 theorem invariants_shift (j : σ) :
     (shift (R := R) j).invariants = MvPolynomial.supported R {j}ᶜ := by
-  classical
   refine le_antisymm (fun p hp ↦ ?_) (Algebra.adjoin_le ?_)
   · -- Setting `xⱼ = 0` in the coefficients and then `t = xⱼ` recovers `p` from `φ p`.
-    let f : MvPolynomial σ R →ₐ[R] MvPolynomial σ R :=
-      MvPolynomial.aeval fun i ↦ if i = j then 0 else MvPolynomial.X i
-    have hf : f p ∈ MvPolynomial.supported R {j}ᶜ := by
-      suffices h : f.range ≤ MvPolynomial.supported R {j}ᶜ from h ⟨p, rfl⟩
-      rw [MvPolynomial.aeval_range]
-      refine Algebra.adjoin_le ?_
-      rintro _ ⟨i, rfl⟩
-      dsimp only
-      split_ifs with hi
-      · exact zero_mem _
-      · exact Algebra.subset_adjoin ⟨i, hi, rfl⟩
+    let f := MvPolynomial.restrictVars R ({j}ᶜ : Set σ)
     have h : (eval₂AlgHom f (MvPolynomial.X j : MvPolynomial σ R) fun _ ↦ Commute.all _ _).comp
         (shift (R := R) j).toAlgHom = AlgHom.id R _ := by
       ext1 i
       rcases eq_or_ne i j with rfl | hi <;> simp [f, *]
     have hp' := DFunLike.congr_fun h p
     rw [AlgHom.comp_apply, coe_toAlgHom, mem_invariants_iff.1 hp] at hp'
-    rw [← show f p = p by simpa using hp']
-    exact hf
+    exact MvPolynomial.restrictVars_eq_self_iff.1 (by simpa using hp')
   · rintro _ ⟨i, hi, rfl⟩
     exact mem_invariants_iff.2 (shift_X_of_ne hi)
 

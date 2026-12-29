@@ -38,8 +38,9 @@ image of `R`.
 * `TauCeti.makarLimanov_mvPolynomial_le`: `ML(A[xᵢ : i ∈ σ]) ⊆ ML(A)`.
 * `TauCeti.makarLimanov_mvPolynomial_self`: `ML(R[xᵢ : i ∈ σ])` is the image of `R`.
 * `TauCeti.derksen_mvPolynomial_of_nontrivial`, `TauCeti.derksen_mvPolynomial_of_unique`: the
-  Derksen invariant of a polynomial ring over `R` is everything if there are at least two variables,
-  and the image of `R` if there is one variable and `R` has no zero divisors.
+  Derksen invariant of a polynomial ring over an `R`-algebra is everything if there are at least two
+  variables, and that of a polynomial ring over `R` in one variable is the image of `R` if `R` has
+  no zero divisors.
 * `TauCeti.invariants_eq_makarLimanov`: **semi-rigidity**. If `ML(A)` is the ring of invariants of
   one exponential map on the domain `A`, then it is the ring of invariants of every nontrivial one.
 
@@ -90,6 +91,12 @@ theorem mem_makarLimanov {a : A} :
 theorem makarLimanov_le_invariants (φ : ExponentialMap R A) :
     makarLimanov R A ≤ φ.invariants :=
   iInf_le _ φ
+
+/-- A subalgebra lies in the Makar-Limanov invariant exactly when it lies in the ring of invariants
+of every exponential map. -/
+theorem le_makarLimanov_iff {S : Subalgebra R A} :
+    S ≤ makarLimanov R A ↔ ∀ φ : ExponentialMap R A, S ≤ φ.invariants :=
+  le_iInf_iff
 
 theorem invariants_le_derksen {φ : ExponentialMap R A} (hφ : φ ≠ trivial R A) :
     φ.invariants ≤ derksen R A :=
@@ -178,9 +185,12 @@ variable {R A : Type*} [CommRing R] [CommRing A] [Algebra R A]
 variable (R A) in
 /-- **The Makar-Limanov invariant of a ring without zero divisors is factorially closed.** -/
 theorem isFactoriallyClosed_makarLimanov [NoZeroDivisors A] :
-    (makarLimanov R A).toSubring.IsFactoriallyClosed :=
-  ⟨fun _ _ hab h0 ↦ mem_makarLimanov.2 fun φ ↦
-    φ.isFactoriallyClosed_invariants.mem_of_mul_mem_left (mem_makarLimanov.1 hab φ) h0⟩
+    (makarLimanov R A).toSubring.IsFactoriallyClosed := by
+  have h : (makarLimanov R A).toSubring = ⨅ φ : ExponentialMap R A, φ.invariants.toSubring := by
+    ext
+    simp [mem_makarLimanov, Subring.mem_iInf]
+  rw [h]
+  exact Subring.isFactoriallyClosed_iInf fun φ ↦ φ.isFactoriallyClosed_invariants
 
 /-- **Semi-rigidity.** If the Makar-Limanov invariant of a domain is the ring of invariants of some
 exponential map, then it is the ring of invariants of every nontrivial exponential map. -/
@@ -195,7 +205,14 @@ end Domain
 
 section Polynomial
 
-variable (R A σ : Type*) [CommRing R] [CommRing A] [Algebra R A]
+variable (R A σ : Type*) [CommSemiring R] [CommRing A] [Algebra R A]
+
+/-- The shifts of the variables over `A` fix the image of `R`, so they are exponential maps over
+`R`. -/
+private theorem algebraMap_mem_invariants_shift (j : σ) (r : R) :
+    algebraMap R (MvPolynomial σ A) r ∈ (shift (R := A) j).invariants := by
+  rw [IsScalarTower.algebraMap_apply R A]
+  exact Subalgebra.algebraMap_mem _ _
 
 /-- **The Makar-Limanov invariant of a polynomial ring over `A` is contained in that of `A`.** -/
 theorem makarLimanov_mvPolynomial_le :
@@ -205,10 +222,8 @@ theorem makarLimanov_mvPolynomial_le :
   rw [mem_makarLimanov] at hp
   -- Invariance under the shifts makes `p` constant.
   have hvars : p.vars = ∅ := Finset.eq_empty_of_forall_notMem fun j hj ↦ by
-    have h (r : R) : algebraMap R (MvPolynomial σ A) r ∈ (shift (R := A) j).invariants := by
-      rw [IsScalarTower.algebraMap_apply R A]
-      exact Subalgebra.algebraMap_mem _ _
-    have := ((shift (R := A) j).mem_invariants_extendScalars R h).1 (hp _)
+    have := ((shift (R := A) j).mem_invariants_extendScalars R
+      (algebraMap_mem_invariants_shift R A σ j)).1 (hp _)
     rw [invariants_shift, MvPolynomial.mem_supported] at this
     exact this hj rfl
   obtain ⟨a, rfl⟩ : ∃ a, MvPolynomial.C a = p :=
@@ -224,46 +239,27 @@ theorem makarLimanov_polynomial_le :
   rintro _ ⟨_, ⟨a, ha, rfl⟩, rfl⟩
   exact ⟨a, ha, by simp [e, MvPolynomial.algebraMap_eq]⟩
 
-/-- **The Makar-Limanov invariant of a polynomial ring over the scalars `R` is the image of
-`R`.** -/
-@[simp]
-theorem makarLimanov_mvPolynomial_self : makarLimanov R (MvPolynomial σ R) = ⊥ := by
-  refine le_bot_iff.1 ((makarLimanov_mvPolynomial_le R R σ).trans ?_)
-  rintro _ ⟨r, -, rfl⟩
-  exact Subalgebra.algebraMap_mem _ r
-
-/-- The Makar-Limanov invariant of `R[x]` is the image of `R`. -/
-@[simp]
-theorem makarLimanov_polynomial_self : makarLimanov R R[X] = ⊥ := by
-  refine le_bot_iff.1 ((makarLimanov_polynomial_le R R).trans ?_)
-  rintro _ ⟨r, -, rfl⟩
-  exact Subalgebra.algebraMap_mem _ r
-
-/-- **The Derksen invariant of a polynomial ring in at least two variables is everything.** -/
+/-- **The Derksen invariant of a polynomial ring in at least two variables is everything**, over
+any algebra `A` of coefficients. -/
 @[simp]
 theorem derksen_mvPolynomial_of_nontrivial [Nontrivial σ] :
-    derksen R (MvPolynomial σ R) = ⊤ := by
-  rcases subsingleton_or_nontrivial R with _ | _
+    derksen R (MvPolynomial σ A) = ⊤ := by
+  rcases subsingleton_or_nontrivial A with _ | _
   · exact Subsingleton.elim _ _
-  rw [← top_le_iff, ← MvPolynomial.adjoin_range_X]
-  refine Algebra.adjoin_le ?_
-  rintro _ ⟨i, rfl⟩
-  -- The variable `xᵢ` is invariant under the shift of any other variable.
-  obtain ⟨j, hj⟩ := exists_ne i
-  exact invariants_le_derksen (shift_ne_trivial j) (mem_invariants_iff.2 (shift_X_of_ne hj.symm))
-
-/-- **The Derksen invariant of `R[x]` is the image of `R`** if `R` has no zero divisors. -/
-@[simp]
-theorem derksen_polynomial_self [NoZeroDivisors R] : derksen R R[X] = ⊥ :=
-  le_bot_iff.1 <| derksen_le_iff.2 fun _ hφ ↦ (invariants_eq_bot_of_ne_trivial hφ).le
-
-/-- The Derksen invariant of a polynomial ring in one variable over `R` is the image of `R` if `R`
-has no zero divisors. -/
-@[simp]
-theorem derksen_mvPolynomial_of_unique [Unique σ] [NoZeroDivisors R] :
-    derksen R (MvPolynomial σ R) = ⊥ := by
-  rw [← map_derksen (MvPolynomial.uniqueAlgEquiv R σ).symm, derksen_polynomial_self,
-    Algebra.map_bot]
+  -- The constants and the variables other than `xⱼ` are invariant under the shift of `xⱼ`.
+  have h (j : σ) {p : MvPolynomial σ A} (hp : p ∈ (shift (R := A) j).invariants) :
+      p ∈ derksen R (MvPolynomial σ A) := by
+    let φ := (shift (R := A) j).extendScalars R (algebraMap_mem_invariants_shift R A σ j)
+    refine invariants_le_derksen (φ := φ) (fun hφ ↦ shift_ne_trivial (R := A) j ?_)
+      (((shift j).mem_invariants_extendScalars R _).2 hp)
+    exact ext fun q ↦ by simpa [φ] using DFunLike.congr_fun hφ q
+  refine Algebra.eq_top_iff.2 fun p ↦ ?_
+  induction p using MvPolynomial.induction_on with
+  | C a => exact h (Classical.arbitrary σ) (Subalgebra.algebraMap_mem _ a)
+  | add p q hp hq => exact add_mem hp hq
+  | mul_X p i hp =>
+    obtain ⟨j, hj⟩ := exists_ne i
+    exact mul_mem hp (h j (mem_invariants_iff.2 (shift_X_of_ne hj.symm)))
 
 /-- A polynomial ring over a nontrivial ring in at least one variable is not rigid. -/
 theorem not_isRigid_mvPolynomial [Nontrivial A] [Nonempty σ] :
@@ -293,5 +289,41 @@ theorem makarLimanov_mvPolynomial_eq_range_of_adjoin_isUnit_eq_top [IsReduced A]
     exact mem_makarLimanov_of_isUnit (hu.map _)
 
 end Polynomial
+
+/-! ### Polynomial rings over the scalars -/
+
+section PolynomialSelf
+
+variable (R σ : Type*) [CommRing R]
+
+/-- **The Makar-Limanov invariant of a polynomial ring over the scalars `R` is the image of
+`R`.** -/
+@[simp]
+theorem makarLimanov_mvPolynomial_self : makarLimanov R (MvPolynomial σ R) = ⊥ := by
+  refine le_bot_iff.1 ((makarLimanov_mvPolynomial_le R R σ).trans ?_)
+  rintro _ ⟨r, -, rfl⟩
+  exact Subalgebra.algebraMap_mem _ r
+
+/-- The Makar-Limanov invariant of `R[x]` is the image of `R`. -/
+@[simp]
+theorem makarLimanov_polynomial_self : makarLimanov R R[X] = ⊥ := by
+  refine le_bot_iff.1 ((makarLimanov_polynomial_le R R).trans ?_)
+  rintro _ ⟨r, -, rfl⟩
+  exact Subalgebra.algebraMap_mem _ r
+
+/-- **The Derksen invariant of `R[x]` is the image of `R`** if `R` has no zero divisors. -/
+@[simp]
+theorem derksen_polynomial_self [NoZeroDivisors R] : derksen R R[X] = ⊥ :=
+  le_bot_iff.1 <| derksen_le_iff.2 fun _ hφ ↦ (invariants_eq_bot_of_ne_trivial hφ).le
+
+/-- The Derksen invariant of a polynomial ring in one variable over `R` is the image of `R` if `R`
+has no zero divisors. -/
+@[simp]
+theorem derksen_mvPolynomial_of_unique [Unique σ] [NoZeroDivisors R] :
+    derksen R (MvPolynomial σ R) = ⊥ := by
+  rw [← map_derksen (MvPolynomial.uniqueAlgEquiv R σ).symm, derksen_polynomial_self,
+    Algebra.map_bot]
+
+end PolynomialSelf
 
 end TauCeti
