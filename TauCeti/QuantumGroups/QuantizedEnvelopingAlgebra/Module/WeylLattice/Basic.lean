@@ -12,6 +12,7 @@ public import TauCeti.Algebra.Module.GradedModule.Internal
 import TauCeti.Algebra.Module.Submodule.RestrictScalars
 import TauCeti.LinearAlgebra.LinearIndependent.DividedPowerWord
 import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Constructions
+import TauCeti.LinearAlgebra.Span.Semilinear
 import TauCeti.LinearAlgebra.Span.UnitsSMul
 import TauCeti.Order.CompactlyGenerated
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.DividedPowerCommutation
@@ -59,7 +60,10 @@ The words `f_(i₁)^(n₁) ⋯ f_(iₖ)^(nₖ)` in the divided powers of Kashiwa
 applied to `v_λ`, span `V_A(λ)` over `A` for every `v`
 (`restrictScalars_weylLattice_eq_span_normalizedF`). When `v` is not a root of unity, those with
 every `nⱼ > 0` which lower weights by `λ - μ` span `V_A(λ)_μ`
-(`weylLatticeWeight_eq_span_normalizedF`).
+(`weylLatticeWeight_eq_span_normalizedF`). So let `g : V(λ) → V(μ)` be semilinear along an
+endomorphism `σ` of `K` and along an endomorphism `τ` of `U_v`. Then `g` maps `V_A(λ)` into `V_A(μ)`
+if `σ` preserves the image of `A` in `K`, `g` maps `v_λ` into `V_A(μ)` and `τ` maps the `fᵢ^(n)`
+into `U_A` (`map_mem_weylLattice`).
 
 For every `v`, the highest vector `weylLatticeHighestVector` of `V_A(λ)` is killed by `Eᵢ^(r)` for
 `r > 0` and by `Fᵢ^(n)` for `n > max(⟨λ, hᵢ⟩, 0)`
@@ -497,6 +501,26 @@ theorem restrictScalars_weylLattice_eq_span_normalizedF :
   refine smul_mem_weylLattice (list_prod_mem fun x hx => ?_) highestVector_mem_weylLattice
   obtain ⟨p, -, rfl⟩ := List.mem_map.1 hx
   exact quantumDividedPower_f_mem_integralForm p.1 p.2
+
+/-- Let `g : V(λ) → V(μ)` be semilinear along `σ : K → K`, where `σ` preserves the image of
+`A = ℤ[v, v⁻¹]`, and along `τ : U → U`. If `g` maps the highest vector into `V_A(μ)` and `τ` maps
+the `fᵢ^(n)` into `U_A`, then `g` maps `V_A(λ)` into `V_A(μ)`. -/
+theorem map_mem_weylLattice {mu : X} {σ : K →+* K}
+    (hσ : ∀ a, σ (algebraMap ℤ[T;T⁻¹] K a) ∈ (algebraMap ℤ[T;T⁻¹] K).range)
+    {τ : QuantizedEnvelopingAlgebra D v →+* QuantizedEnvelopingAlgebra D v}
+    (g : IrreducibleIntegrable D v lam →ₛₗ[σ] IrreducibleIntegrable D v mu)
+    (hτ : ∀ x w, g (x • w) = τ x • g w) (hu : g (highestVector D v lam) ∈ weylLattice D K mu)
+    (hf : ∀ i n, τ (quantumDividedPower (v ^ D.symmetrizer i) (normalizedF D v i) n) ∈
+      integralForm D K) {w : IrreducibleIntegrable D v lam} (hw : w ∈ weylLattice D K lam) :
+    g w ∈ weylLattice D K mu := by
+  rw [← Submodule.restrictScalars_mem ℤ[T;T⁻¹],
+    restrictScalars_weylLattice_eq_span_normalizedF] at hw
+  refine g.map_mem_of_mem_span (p := (weylLattice D K mu).restrictScalars ℤ[T;T⁻¹]) hσ ?_ hw
+  rintro _ ⟨l, rfl⟩
+  rw [hτ, map_list_prod, List.map_map, Submodule.restrictScalars_mem]
+  refine smul_mem_weylLattice (list_prod_mem fun x hx => ?_) hu
+  obtain ⟨p, -, rfl⟩ := List.mem_map.1 hx
+  exact hf p.1 p.2
 
 /-! ### The weight grading -/
 

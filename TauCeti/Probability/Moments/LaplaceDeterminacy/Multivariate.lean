@@ -10,6 +10,7 @@ public import TauCeti.Probability.Moments.CompactDeterminacy
 public import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLogExp
 public import Mathlib.Probability.IdentDistrib
 import Mathlib.Data.EReal.BigOperators
+import TauCeti.Probability.IdentDistrib.Basic
 
 /-!
 # Finite-dimensional Laplace determinacy, including infinite coordinates
@@ -173,9 +174,7 @@ theorem identDistrib_iff_forall_lintegral_exp_neg_sum_eq_of_nonneg {X : Ω → �
       exact h n
   -- Applying `toReal` coordinatewise recovers the original vectors almost surely.
   have hu : Measurable fun (v : ι → ℝ≥0∞) i ↦ (v i).toReal := by fun_prop
-  refine ((ProbabilityTheory.IdentDistrib.of_ae_eq (hu.comp_aemeasurable
-    (ho.comp_aemeasurable hX)) ?_).symm.trans (hlaw.comp hu)).trans
-    (ProbabilityTheory.IdentDistrib.of_ae_eq (hu.comp_aemeasurable (ho.comp_aemeasurable hY)) ?_)
+  refine (hlaw.comp hu).congr ?_ ?_
   · exact hX0.mono fun ω hω ↦ funext fun i ↦ ENNReal.toReal_ofReal (hω i)
   · exact hY0.mono fun ω hω ↦ funext fun i ↦ ENNReal.toReal_ofReal (hω i)
 

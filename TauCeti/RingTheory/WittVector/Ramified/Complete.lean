@@ -19,32 +19,38 @@ import TauCeti.Topology.Algebra.TopologicallyNilpotent.Basic
 /-!
 # The `(π, [ϖ])`-adic topology on ramified Witt vectors
 
-Let `A` be an `O`-algebra in which `π` vanishes and whose `q`-power map is surjective, for
-instance a perfect `𝔽_q`-algebra, and let `ϖ ∈ A`. A ramified Witt vector `x` lies in the ideal
-`(π ^ n, [ϖ] ^ m)` exactly when `ϖ ^ (m * q ^ i)` divides the coordinate `x_i` for all `i < n`.
-It follows that the `(π, [ϖ])`-adic topology is the product topology of the coordinates, each with
-the `ϖ`-adic topology, and that `W_O(A)` is `(π, [ϖ])`-adically complete when `A` is
-`ϖ`-adically complete.
+Let `A` be a commutative `O`-algebra and let `ϖ ∈ A`. Give `W_O(A)` the `(π, [ϖ])`-adic
+topology and `A` the `ϖ`-adic topology. For any `A`, each neighbourhood of zero in `W_O(A)`
+contains a power of the kernel of the zeroth ghost component.
+
+If `π = 0` in `A`, each coordinate is continuous and the reduction `W_O(A) → A` is an open
+quotient map. The zeroth coordinate detects topological nilpotence.
+
+Assume also that the `q`-power map on `A` is surjective. A ramified Witt vector `x` lies in
+`(π ^ n, [ϖ] ^ m)` exactly when `ϖ ^ (m * q ^ i)` divides `x_i` for all `i < n`.
+This criterion gives the reverse topology inequality, so the `(π, [ϖ])`-adic topology is the
+product topology on coordinates. If `A` is `ϖ`-adically complete, then `W_O(A)` is
+`(π, [ϖ])`-adically complete.
 
 ## Main results
 
-* `TauCeti.RamifiedWittVector.mem_span_algebraMap_self_pow_teichmuller_pow_iff`: membership in
-  `(π ^ n, [ϖ] ^ m)`.
-* `TauCeti.RamifiedWittVector.isHausdorff_span_algebraMap_self_teichmuller`: `W_O(A)` is
-  `(π, [ϖ])`-adically Hausdorff.
-* `TauCeti.RamifiedWittVector.isAdicComplete_span_algebraMap_self_teichmuller`: `W_O(A)` is
-  `(π, [ϖ])`-adically complete.
+* `TauCeti.RamifiedWittVector.mem_span_algebraMap_self_pow_teichmuller_pow_iff`: the membership
+  criterion above when `π = 0` in `A` and the `q`-power map is surjective.
+* `TauCeti.RamifiedWittVector.isHausdorff_span_algebraMap_self_teichmuller`: if `π = 0` in `A`
+  and `A` is `ϖ`-adically Hausdorff, then `W_O(A)` is `(π, [ϖ])`-adically Hausdorff.
+* `TauCeti.RamifiedWittVector.isAdicComplete_span_algebraMap_self_teichmuller`: the completeness
+  result above under the hypotheses of the membership criterion and completeness of `A`.
 * `TauCeti.RamifiedWittVector.adicTopology_span_algebraMap_self_teichmuller_eq_induced_coeff`: the
-  `(π, [ϖ])`-adic topology is the product topology on coordinates.
-* `TauCeti.RamifiedWittVector.continuous_coeff`: each coordinate is continuous.
-* `TauCeti.RamifiedWittVector.ghostComponentZeroContinuousAlgHom`: the continuous reduction.
-  Its zeroth coordinate is the reduction, and the Teichmüller representatives prove surjectivity.
-* `TauCeti.RamifiedWittVector.exists_ker_ghostComponent_zero_pow_subset`: the kernel powers
-  tend to zero.
+  topology equality under the hypotheses of the membership criterion.
+* `TauCeti.RamifiedWittVector.continuous_coeff`: each coordinate is continuous if `π = 0` in `A`.
+* `TauCeti.RamifiedWittVector.ghostComponentZeroContinuousAlgHom`: the zeroth ghost component
+  `W_O(A) → A`, which is the zeroth coordinate, as a continuous `O`-algebra map when `π = 0` in `A`.
+* `TauCeti.RamifiedWittVector.exists_ker_ghostComponent_zero_pow_subset`: the kernel estimate
+  above for any coefficient algebra.
 * `TauCeti.RamifiedWittVector.isOpenQuotientMap_ghostComponent_zero`: if `π = 0` in `A`,
   the reduction `W_O(A) → A` is an open quotient map.
-* `TauCeti.RamifiedWittVector.isTopologicallyNilpotent_iff_coeff_zero`: topological nilpotence is
-  detected by the zeroth coordinate.
+* `TauCeti.RamifiedWittVector.isTopologicallyNilpotent_iff_coeff_zero`: if `π = 0` in `A`,
+  topological nilpotence is detected by the zeroth coordinate.
 
 ## References
 
