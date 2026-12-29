@@ -29,7 +29,8 @@ By the naturality of connecting maps, when `k` and `n` are invertible on `S`, in
   (`AlgebraicGeometry.Scheme.map_muPowEtale_etaleFirstChernClass`), so it induces the projection
   `Pic(S)/k → Pic(S)/n` on the second Kummer sequence;
 * the inclusion, which is `ζ ↦ ζ ^ 1` from `μ_n` to `μ_k`, sends `c₁(L) ∈ H²(S_ét, μ_n)` to
-  `m • c₁(L) ∈ H²(S_ét, μ_k)` (`AlgebraicGeometry.Scheme.map_muInclEtale_etaleFirstChernClass`).
+  `m • c₁(L) ∈ H²(S_ét, μ_k)`
+  (`AlgebraicGeometry.Scheme.map_muInclEtale_etaleFirstChernClass_eq_nsmul`).
 
 On the Brauer side, in every degree, `ζ ↦ ζ ^ m` induces multiplication by `m` from the classes
 coming from `μ_k` to those coming from `μ_n`
@@ -147,8 +148,8 @@ theorem map_muPowEtale_etaleFirstChernClass (hk : k = m * n) (hku : IsUnit (k : 
 /-- **Kummer transition for Chern classes along the inclusion.** For `k = m * n` invertible on
 `S`, the inclusion `μ_n ⊂ μ_k` sends the Chern class of `L` in `H²(S_ét, μ_n)` to `m` times its
 Chern class in `H²(S_ét, μ_k)`. -/
-theorem map_muInclEtale_etaleFirstChernClass (hk : k = m * n) (hku : IsUnit (k : Γ(S, ⊤)))
-    (L : LineBundleClass S) :
+theorem map_muInclEtale_etaleFirstChernClass_eq_nsmul (hk : k = m * n)
+    (hku : IsUnit (k : Γ(S, ⊤))) (L : LineBundleClass S) :
     H.map (muInclEtale S ⟨m, hk.trans (mul_comm m n)⟩) 2
         (etaleFirstChernClass S
           (isUnit_of_dvd_unit (Nat.cast_dvd_cast ⟨m, hk.trans (mul_comm m n)⟩) hku) L).toAdd =
