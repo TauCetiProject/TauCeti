@@ -129,7 +129,7 @@ theorem exists_surjective_coprod_frameHamiltonianVariationsOn (p : PSSPlane)
     {O : Set (ℝ × ℝ)} (hO : IsOpen O) (hOne : O.Nonempty)
     {W : Set ((ℝ × ℝ) × M)} (hW : ∀ z ∈ O, W ∈ 𝓝 (z, u z)) :
     ∃ (N : ℕ) (y : Fin N → Lp F 2 (volume.restrict (univ : Set (ℝ × ℝ)))),
-      (∀ i, y i ∈ σ.frameHamiltonianVariationsOn univ
+      (∀ i, y i ∈ σ.frameHamiltonianVariationsOn univ 2
         (fun z ↦ (χ z : F →L[ℝ] TangentSpace I (u z))) W) ∧
       Surjective (((jetOperator 2 (volume.restrict univ)
         (σ.floerFrameConformalJetCoeff cov cylindricalWeight
