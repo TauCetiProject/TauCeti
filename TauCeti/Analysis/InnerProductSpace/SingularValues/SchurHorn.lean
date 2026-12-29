@@ -42,13 +42,14 @@ namespace LinearMap
 variable {ι : Type*} [Fintype ι]
 
 /-- The Schur–Horn inequality for the diagonal entries `‖A eᵢ‖ ^ 2` of the Gram operator `A† A`
-and a function convex on `[0, ∞)`. -/
+and a function `φ` that is convex on a set `s` containing the squares `σᵢ(A) ^ 2` of the singular
+values. For instance `s = [0, ∞)` for every `A`, or `s = (0, ∞)` for injective `A`. -/
 theorem sum_map_sq_norm_apply_le_sum_map_sq_singularValues (A : E →ₗ[𝕜] F)
-    (e : OrthonormalBasis ι 𝕜 E) {n : ℕ} (hn : finrank 𝕜 E = n) {φ : ℝ → ℝ}
-    (hφ : ConvexOn ℝ (Set.Ici 0) φ) :
+    (e : OrthonormalBasis ι 𝕜 E) {n : ℕ} (hn : finrank 𝕜 E = n) {s : Set ℝ} {φ : ℝ → ℝ}
+    (hφ : ConvexOn ℝ s φ) (hs : ∀ i : Fin n, A.singularValues i ^ 2 ∈ s) :
     ∑ i, φ (‖A (e i)‖ ^ 2) ≤ ∑ i : Fin n, φ (A.singularValues i ^ 2) := by
   have h := A.isSymmetric_adjoint_comp_self.sum_map_re_inner_apply_self_le_sum_map_eigenvalues hn e
-    hφ fun i ↦ A.isPositive_adjoint_comp_self.nonneg_eigenvalues hn i
+    hφ fun i ↦ A.sq_singularValues_fin hn i ▸ hs i
   simpa only [comp_apply, adjoint_inner_left, inner_self_eq_norm_sq, ← A.sq_singularValues_fin hn]
     using h
 
@@ -60,7 +61,7 @@ theorem sum_norm_apply_rpow_le_sum_singularValues_rpow (A : E →ₗ[𝕜] F)
   simpa only [Real.sq_rpow_div_two (norm_nonneg _),
     Real.sq_rpow_div_two (A.singularValues_nonneg _)] using
     A.sum_map_sq_norm_apply_le_sum_map_sq_singularValues e hn
-      (convexOn_rpow (p := p / 2) (by linarith))
+      (convexOn_rpow (p := p / 2) (by linarith)) fun _ ↦ sq_nonneg _
 
 /-- For `0 ≤ p ≤ 2`, the `p`-th powers of the norms of the values of `A` on an orthonormal basis
 sum to at least the sum of the `p`-th powers of its singular values. -/
@@ -69,7 +70,7 @@ theorem sum_singularValues_rpow_le_sum_norm_apply_rpow (A : E →ₗ[𝕜] F)
     (hp : p ≤ 2) :
     ∑ i : Fin n, A.singularValues i ^ p ≤ ∑ i, ‖A (e i)‖ ^ p := by
   have h := A.sum_map_sq_norm_apply_le_sum_map_sq_singularValues e hn
-    (Real.concaveOn_rpow (p := p / 2) (by linarith) (by linarith)).neg
+    (Real.concaveOn_rpow (p := p / 2) (by linarith) (by linarith)).neg fun _ ↦ sq_nonneg _
   simpa only [Pi.neg_apply, Real.sq_rpow_div_two (norm_nonneg _),
     Real.sq_rpow_div_two (A.singularValues_nonneg _), Finset.sum_neg_distrib, neg_le_neg_iff]
     using h

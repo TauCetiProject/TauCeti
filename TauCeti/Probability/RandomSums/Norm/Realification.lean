@@ -21,15 +21,15 @@ The comparison uses complex contraction for signs
 (`ProbabilityTheory.iIndepFun.eLpNorm_sum_mul_smul_le_pi_div_two_mul`).
 
 At any moment, upper and lower bounds for the sign norm of every coordinatewise
-rotation pass to every real or complex unit law
+rotation pass to every real or complex unit probability law
 (`MeasureTheory.Measure.IsUnitLaw.lawNorm_le_of_forall_rotation` and
 `MeasureTheory.Measure.IsUnitLaw.le_mul_lawNorm_of_forall_rotation`).
 These estimates also transfer type and cotype tests
-without a loss in the constant. In terms of the Rademacher moment
+without a loss in the constant. For `0 < p < ∞`, in terms of the Rademacher moment
 `K_p(x) = (𝔼_ε ‖∑ i, εᵢ xᵢ‖ ^ p) ^ (1 / p)`, an average over the sign cube, the upper bound reads
 `MeasureTheory.Measure.IsUnitLaw.lawNorm_le_ofReal_of_forall_rademacherMoment_le`. In this way
-estimates that are proved for signs, by an argument over the integers, hold for the unit law of
-either field.
+estimates that are proved for signs, by an argument over the integers, hold for the unit
+probability law of either field.
 
 ## References
 
@@ -61,7 +61,7 @@ private theorem IsUnitLaw.lawNorm_eq_iterated (hν : IsUnitLaw ν) (x : ι → E
     hν.symmetricLaw (ae_norm_eq_one_map_ofReal_rademacherMeasure (𝕜 := 𝕜)) x
 
 /-- A common upper bound on the sign norms of all coordinatewise rotations bounds
-the random norm with a unit law. -/
+the random norm with a unit probability law. -/
 theorem IsUnitLaw.lawNorm_le_of_forall_rotation (hν : IsUnitLaw ν) (x : ι → E)
     (h : ∀ z : ι → 𝕜, (∀ i, ‖z i‖ = 1) →
       lawNorm rademacherMeasure s (fun i ↦ z i • x i) ≤ C) :
@@ -78,7 +78,7 @@ theorem IsUnitLaw.lawNorm_le_of_forall_rotation (hν : IsUnitLaw ν) (x : ι →
   simpa only [lawNorm_def, eNorm_eq_self] using h z hz
 
 /-- A common lower bound on a multiple of the sign norm of every coordinatewise
-rotation bounds the same multiple of the random norm with a unit law from below,
+rotation bounds the same multiple of the random norm with a unit probability law from below,
 even for a zero multiplier. -/
 theorem IsUnitLaw.le_mul_lawNorm_of_forall_rotation (hν : IsUnitLaw ν) (x : ι → E)
     (h : ∀ z : ι → 𝕜, (∀ i, ‖z i‖ = 1) →
@@ -102,8 +102,8 @@ theorem IsUnitLaw.le_mul_lawNorm_of_forall_rotation (hν : IsUnitLaw ν) (x : ι
 
 end UnitLaw
 
-/-- If the Rademacher moments of all tuples `zᵢ • xᵢ` with `|zᵢ| = 1` are at most `M`, then so is
-the random norm of `x` with a unit law. -/
+/-- Let `0 < p < ∞`. If the Rademacher `p`-th moments of all tuples `zᵢ • xᵢ` with `|zᵢ| = 1` are
+at most `M`, then so is the random norm of `x` of order `p` with a unit probability law. -/
 theorem IsUnitLaw.lawNorm_le_ofReal_of_forall_rademacherMoment_le {𝕜 E : Type*} [RCLike 𝕜]
     [NormedAddCommGroup E] [NormedSpace 𝕜 E] {ν : Measure 𝕜} [IsProbabilityMeasure ν]
     [DecidableEq ι] (hν : IsUnitLaw ν) {p : ℝ} (hp : 0 < p) {M : ℝ} (x : ι → E)

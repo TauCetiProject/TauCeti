@@ -422,6 +422,14 @@ def schattenClassMap (V : F →ₗᵢ[𝕜] F') (W : E →ₗᵢ[𝕜] E') :
     exact congrArg ENNReal.toReal
       (schattenGauge_linearIsometry_comp_comp_adjoint p V X.toContinuousLinearMap W)
 
+/-- The linear map underlying the isometric embedding is the two-sided multiplication
+`X ↦ V X W†`. -/
+@[simp]
+theorem toLinearMap_schattenClassMap (V : F →ₗᵢ[𝕜] F') (W : E →ₗᵢ[𝕜] E') :
+    (schattenClassMap (p := p) V W).toLinearMap =
+      compCompₗ V.toContinuousLinearMap (W.toContinuousLinearMap†) :=
+  (rfl)
+
 /-- The operator underlying the image of `X` is `V X W†`. -/
 @[simp]
 theorem toContinuousLinearMap_schattenClassMap (V : F →ₗᵢ[𝕜] F') (W : E →ₗᵢ[𝕜] E')

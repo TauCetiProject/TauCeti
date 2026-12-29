@@ -21,8 +21,8 @@ sums without the singular value decomposition.
 * For a symmetric operator `T` the singular values are the absolute values of the eigenvalues, up
   to order (`LinearMap.IsSymmetric.exists_perm_singularValues_eq_abs_eigenvalues`), so
   `‖T‖_p ^ p = ∑ᵢ |λᵢ(T)| ^ p`.
-* The Hermitian dilation `[[0, A†], [A, 0]]` has every singular value of `A` twice, so its Schatten
-  seminorm satisfies `‖·‖_p ^ p = 2 ‖A‖_p ^ p`.
+* The Hermitian dilation `[[0, A†], [A, 0]]` has every nonzero singular value of `A` with twice its
+  multiplicity, so its Schatten seminorm satisfies `‖·‖_p ^ p = 2 ‖A‖_p ^ p`.
 
 ## Main results
 

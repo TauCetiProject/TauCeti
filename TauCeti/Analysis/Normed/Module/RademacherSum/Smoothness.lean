@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Module.RademacherSum.Moment
-import TauCeti.Algebra.BigOperators.Expect
+import Mathlib.Algebra.Group.Units.Equiv
 
 /-!
 # Rademacher sums in smooth spaces
@@ -15,8 +15,9 @@ A smoothness property of the norm that involves only two vectors at a time contr
 any finite length. We record two such criteria for the Rademacher moments
 `K_p(y) = (𝔼_ε ‖∑ i, εᵢ yᵢ‖ ^ p) ^ (1 / p)`.
 
-* **Two-point smoothness.** If `(‖x + y‖ ^ p + ‖x - y‖ ^ p) / 2 ≤ ‖x‖ ^ p + C ‖y‖ ^ p` for all `x`
-  and `y`, then `K_p(y) ^ p ≤ C ∑ᵢ ‖yᵢ‖ ^ p`
+* **Two-point smoothness.** Let `0 < p`. If
+  `(‖x + y‖ ^ p + ‖x - y‖ ^ p) / 2 ≤ ‖x‖ ^ p + C ‖y‖ ^ p` for all `x` and `y`, then
+  `K_p(y) ^ p ≤ C ∑ᵢ ‖yᵢ‖ ^ p`
   (`TauCeti.rademacherMoment_rpow_le_mul_sum_of_forall_two_point`): averaging over the sign `εᵢ`
   alone adds one term `C ‖yᵢ‖ ^ p` at a time.
 * **One-sided directional estimate.** Let `2 ≤ q` and `0 ≤ K`. Suppose the additive functionals
@@ -47,7 +48,16 @@ namespace TauCeti
 
 variable {ι E : Type*} [Fintype ι] [DecidableEq ι] [SeminormedAddCommGroup E]
 
-/-- **Rademacher sums under a two-point inequality.** If
+omit [Fintype ι] in
+/-- Reversing the sign of one term of a signed sum subtracts this term twice. -/
+private theorem sum_smul_sub_sum_mulSingle_mul_smul {s : Finset ι} {k : ι} (hk : k ∈ s)
+    (ε : ι → ℤˣ) (y : ι → E) :
+    ∑ i ∈ s, ε i • y i - ∑ i ∈ s, (Pi.mulSingle k (-1) * ε : ι → ℤˣ) i • y i =
+      ε k • y k + ε k • y k := by
+  rw [← sum_sub_distrib, sum_eq_single_of_mem k hk fun i _ hi ↦ by simp [hi]]
+  simp
+
+/-- **Rademacher sums under a two-point inequality.** Let `0 < p`. If
 `(‖x + y‖ ^ p + ‖x - y‖ ^ p) / 2 ≤ ‖x‖ ^ p + C ‖y‖ ^ p` for all `x` and `y`, then the Rademacher
 `p`-th moment of every finite family satisfies `K_p(y) ^ p ≤ C ∑ᵢ ‖yᵢ‖ ^ p`. -/
 theorem rademacherMoment_rpow_le_mul_sum_of_forall_two_point {p : ℝ} (hp : 0 < p) {C : ℝ}
@@ -64,14 +74,13 @@ theorem rademacherMoment_rpow_le_mul_sum_of_forall_two_point {p : ℝ} (hp : 0 <
     have hflip (ε : ι → ℤˣ) :
         ∑ i ∈ insert k s, (Pi.mulSingle k (-1) * ε : ι → ℤˣ) i • y i =
           ∑ i ∈ s, ε i • y i - ε k • y k := by
-      rw [sum_insert hk, Pi.mul_apply, Pi.mulSingle_eq_same, neg_one_mul, Units.neg_smul,
-        neg_add_eq_sub]
-      congr 1
-      exact sum_congr rfl fun i hi ↦ by
-        rw [Pi.mul_apply, Pi.mulSingle_eq_of_ne (ne_of_mem_of_not_mem hi hk), one_mul]
-    have h₁ := expect_mul_left_eq_self (Pi.mulSingle k (-1)) fun ε : ι → ℤˣ ↦
-      ‖∑ i ∈ insert k s, ε i • y i‖ ^ p
-    simp only [hflip] at h₁
+      rw [← sub_sub_self (∑ i ∈ insert k s, ε i • y i) (∑ i ∈ insert k s, _),
+        sum_smul_sub_sum_mulSingle_mul_smul (mem_insert_self k s), sum_insert hk]
+      abel
+    have h₁ : 𝔼 ε : ι → ℤˣ, ‖∑ i ∈ s, ε i • y i - ε k • y k‖ ^ p =
+        𝔼 ε : ι → ℤˣ, ‖∑ i ∈ insert k s, ε i • y i‖ ^ p :=
+      Fintype.expect_equiv (Equiv.mulLeft (Pi.mulSingle k (-1))) _ _ fun ε ↦ by
+        rw [Equiv.coe_mulLeft, hflip]
     have h₂ : 𝔼 ε : ι → ℤˣ, (‖∑ i ∈ insert k s, ε i • y i‖ ^ p +
         ‖∑ i ∈ s, ε i • y i - ε k • y k‖ ^ p) ≤
           𝔼 ε : ι → ℤˣ, 2 * (‖∑ i ∈ s, ε i • y i‖ ^ p + C * ‖y k‖ ^ p) :=
@@ -102,20 +111,22 @@ theorem sq_rademacherMoment_le_of_directional_estimate {q K : ℝ} (hq : 2 ≤ q
     (h₂ : ∀ x y, Λ x (x - y) - Λ y (x - y) ≤
       K * ‖x - y‖ ^ 2 * (‖x‖ ^ (q - 2) + ‖y‖ ^ (q - 2))) (y : ι → E) :
     rademacherMoment q y ^ 2 ≤ 2 * K * ∑ i, ‖y i‖ ^ 2 := by
-  set S : (ι → ℤˣ) → E := fun ε ↦ ∑ i, ε i • y i with hS
+  set S : (ι → ℤˣ) → E := fun ε ↦ ∑ i, ε i • y i
   set m := 𝔼 ε : ι → ℤˣ, ‖S ε‖ ^ (q - 2)
   -- Reversing the sign of the `k`-th term subtracts it twice.
   have hflip (k : ι) (ε : ι → ℤˣ) :
-      S ε - S (Pi.mulSingle k (-1) * ε) = ε k • y k + ε k • y k := by
-    rw [hS, ← sum_sub_distrib, sum_eq_single k (fun i _ hi ↦ by
-      rw [Pi.mul_apply, Pi.mulSingle_eq_of_ne hi, one_mul, sub_self]) (by simp), Pi.mul_apply,
-      Pi.mulSingle_eq_same, neg_one_mul, Units.neg_smul, sub_neg_eq_add]
+      S ε - S (Pi.mulSingle k (-1) * ε) = ε k • y k + ε k • y k :=
+    sum_smul_sub_sum_mulSingle_mul_smul (mem_univ k) ε y
   -- The contribution of the `k`-th term.
   have hterm (k : ι) : 𝔼 ε : ι → ℤˣ, Λ (S ε) (ε k • y k) ≤ 2 * K * ‖y k‖ ^ 2 * m := by
-    have hneg := expect_mul_left_eq_self (Pi.mulSingle k (-1)) fun ε : ι → ℤˣ ↦ Λ (S ε) (ε k • y k)
-    simp only [Pi.mul_apply, Pi.mulSingle_eq_same, neg_one_mul, Units.neg_smul, map_neg,
-      expect_neg_distrib] at hneg
-    have hnorm := expect_mul_left_eq_self (Pi.mulSingle k (-1)) fun ε : ι → ℤˣ ↦ ‖S ε‖ ^ (q - 2)
+    let σ := Equiv.mulLeft (Pi.mulSingle k (-1) : ι → ℤˣ)
+    have hneg : 𝔼 ε : ι → ℤˣ, -Λ (S (Pi.mulSingle k (-1) * ε)) (ε k • y k) =
+        𝔼 ε : ι → ℤˣ, Λ (S ε) (ε k • y k) :=
+      Fintype.expect_equiv σ _ _ fun ε ↦ by simp [σ]
+    rw [expect_neg_distrib] at hneg
+    have hnorm : 𝔼 ε : ι → ℤˣ, ‖S (Pi.mulSingle k (-1) * ε)‖ ^ (q - 2) =
+        𝔼 ε : ι → ℤˣ, ‖S ε‖ ^ (q - 2) :=
+      Fintype.expect_equiv σ _ _ fun _ ↦ rfl
     have hle : 𝔼 ε : ι → ℤˣ, (2 * Λ (S ε) (ε k • y k) -
         2 * Λ (S (Pi.mulSingle k (-1) * ε)) (ε k • y k)) ≤
         𝔼 ε : ι → ℤˣ, 4 * K * ‖y k‖ ^ 2 *

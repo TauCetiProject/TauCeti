@@ -16,8 +16,8 @@ import TauCeti.Analysis.Normed.Lp.ProdLp
 # Singular values and Ky Fan sums of a Hermitian dilation
 
 The Hermitian dilation of a rectangular linear map `A` between finite-dimensional inner product
-spaces has the singular values of the doubled block `A ⊕ A`: every singular value of `A`, taken
-twice. Hence its Ky Fan `2k`-sum is twice the Ky Fan `k`-sum of `A`, while the sum of its `k`
+spaces has the singular values of the doubled block `A ⊕ A`: every nonzero singular value of `A`,
+taken twice. Hence its Ky Fan `2k`-sum is twice the Ky Fan `k`-sum of `A`, while the sum of its `k`
 largest eigenvalues is at most the Ky Fan `k`-sum of `A`. These relations transfer inequalities
 between Ky Fan norms and eigenvalue sums from self-adjoint operators to rectangular ones.
 
@@ -25,8 +25,8 @@ between Ky Fan norms and eigenvalue sums from self-adjoint operators to rectangu
 
 * `LinearMap.singularValues_hermitianDilation`: the dilation of `A` has the singular values of
   `A ⊕ A`.
-* `LinearMap.sum_map_singularValues_hermitianDilation`: a sum `∑ᵢ f(σᵢ)` over the singular values of
-  the dilation of `A` is twice the sum for `A`.
+* `LinearMap.sum_map_singularValues_hermitianDilation`: a sum `∑ᵢ f(σᵢ)` over the nonzero singular
+  values of the dilation of `A` is twice the sum over the nonzero singular values of `A`.
 * `LinearMap.kyFanSum_hermitianDilation`: `K₂ₖ` of the dilation of `A` is `2 Kₖ(A)`.
 * `LinearMap.prefixSum_eigenvalues_hermitianDilation_le_kyFanSum`: the sum of the `k` largest
   eigenvalues of the dilation of `A` is at most `Kₖ(A)`.
@@ -62,8 +62,8 @@ theorem singularValues_hermitianDilation (A : E →ₗ[𝕜] F) :
   rw [ncard_ofPred_singularValues_prodMap_withLpMap,
     ncard_ofPred_singularValues_prodMap_withLpMap, singularValues_adjoint]
 
-/-- A sum over the singular values of the Hermitian dilation of `A` is twice the sum over the
-singular values of `A`. -/
+/-- A sum over the nonzero singular values of the Hermitian dilation of `A` is twice the sum over
+the nonzero singular values of `A`, both counted with multiplicity. -/
 theorem sum_map_singularValues_hermitianDilation {M : Type*} [AddCommMonoid M] (A : E →ₗ[𝕜] F)
     (f : ℝ → M) :
     (A.hermitianDilation.singularValues.sum fun _ s ↦ f s) =

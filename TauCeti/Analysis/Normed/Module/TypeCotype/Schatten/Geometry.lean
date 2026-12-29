@@ -38,7 +38,7 @@ bounds on the constants do not depend on `H` and `G`:
 * `S_p` has cotype `2` with constant `√(2 / (p - 1))` for `1 < p ≤ 2`, even for the moment of
   order `p` (`TauCeti.TypeCotype.cot_two_schattenClass_le`).
 
-The order `√p` of the type `2` constant as `p → ∞` is that of `L^p`.
+The upper bound for the type `2` constant is `O(√p)` as `p → ∞`, uniformly in `H` and `G`.
 
 ## Proofs
 
@@ -175,18 +175,29 @@ theorem tau_two_schattenClass_le (hu : IsUnitLaw u) (hp : 2 ≤ p) (hp' : p ≠ 
 
 /-- **Cotype of a Schatten class from type of the conjugate class.** For conjugate exponents
 `p, q`, the cotype constants of `S_p(H, G)` are at most the type constants of `S_q(G, H)` for the
-conjugate sequence and moment exponents. -/
-theorem cot_schattenClass_le_tau_schattenClass (hu : IsUnitLaw u) [Fact (1 ≤ q)]
+conjugate sequence and moment exponents. The coefficient law is any centered and
+conjugation-invariant probability law of second absolute moment one with finite moments of the two
+orders, for instance a normalized Gaussian law when both orders are finite. -/
+theorem cot_schattenClass_le_tau_schattenClass [Fact (1 ≤ q)] [p.HolderConjugate q]
+    {r' s' : ℝ≥0∞} [r.HolderConjugate r'] [s.HolderConjugate s'] (hconj : u.map star = u)
+    (hs : MemLp id s u) (hs' : MemLp id s' u) (hmean : ∫ z, z ∂u = 0)
+    (hsecond : ∫ z, ‖z‖ ^ 2 ∂u = 1) :
+    cot (SchattenClass 𝕜 p H G) u r' s' ≤ tau (SchattenClass 𝕜 q G H) u r s :=
+  (SchattenClass.tracePairing p q).cot_le.trans (cot_dual_le_tau hconj hs hs' hmean hsecond)
+
+/-- The case of a unit probability law in `cot_schattenClass_le_tau_schattenClass`. All conjugate
+moment exponents are allowed, including one and infinity. -/
+theorem cot_schattenClass_le_tau_schattenClass_of_isUnitLaw (hu : IsUnitLaw u) [Fact (1 ≤ q)]
     [p.HolderConjugate q] {r' s' : ℝ≥0∞} [r.HolderConjugate r'] [s.HolderConjugate s'] :
     cot (SchattenClass 𝕜 p H G) u r' s' ≤ tau (SchattenClass 𝕜 q G H) u r s :=
-  (SchattenClass.tracePairing p q).cot_le.trans
-    (cot_dual_le_tau_of_unit hu.map_star_eq hu.ae_norm_eq_one hu.integral_id)
+  cot_schattenClass_le_tau_schattenClass hu.map_star_eq (hu.memLp_id s) (hu.memLp_id s')
+    hu.integral_id hu.integral_norm_sq
 
 /-- **Cotype of the Schatten classes for `2 ≤ p ≤ ∞`**: `S_p` has cotype `p` with constant `1`. -/
 theorem cot_schattenClass_le_one (hu : IsUnitLaw u) (hp : 2 ≤ p) :
     cot (SchattenClass 𝕜 p H G) u p p ≤ 1 := by
-  exact (cot_schattenClass_le_tau_schattenClass hu (q := p.conjExponent) (r := p.conjExponent)
-    (s := p.conjExponent)).trans
+  exact (cot_schattenClass_le_tau_schattenClass_of_isUnitLaw hu (q := p.conjExponent)
+    (r := p.conjExponent) (s := p.conjExponent)).trans
       (tau_schattenClass_le_one hu (ENNReal.HolderConjugate.le_two hp))
 
 /-- **Cotype of the Schatten classes for `1 < p ≤ 2`**: `S_p` has cotype `2` with constant
@@ -196,7 +207,7 @@ theorem cot_two_schattenClass_le (hu : IsUnitLaw u) (hp₁ : 1 < p) (hp : p ≤ 
   have hp' : p ≠ ∞ := ne_top_of_le_ne_top ENNReal.ofNat_ne_top hp
   have hq' : p.conjExponent ≠ ∞ := ENNReal.conjExponent_ne_top hp₁
   have hconj := ENNReal.HolderConjugate.toReal_of_ne_top hp' hq' (p := p) (q := p.conjExponent)
-  have h := (cot_schattenClass_le_tau_schattenClass (H := H) (G := G) hu (p := p)
+  have h := (cot_schattenClass_le_tau_schattenClass_of_isUnitLaw (H := H) (G := G) hu (p := p)
     (q := p.conjExponent) (r := 2) (r' := 2) (s := p.conjExponent) (s' := p)).trans
       (tau_two_schattenClass_le hu (ENNReal.two_le_conjExponent hp) hq')
   -- For conjugate exponents, `q - 1 = 1 / (p - 1)`.

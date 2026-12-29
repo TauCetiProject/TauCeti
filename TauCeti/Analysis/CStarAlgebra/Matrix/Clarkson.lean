@@ -178,10 +178,7 @@ theorem matrixLpGauge_add_rpow_add_matrixLpGauge_sub_rpow_le_two_mul {p : ℝ≥
   have hpow (z : CStarMatrix n n ℂ) : matrixLpGauge p z ^ (p : ℝ) =
       ∑ i : Fin (Module.finrank ℂ (EuclideanSpace ℂ n)),
         (CStarMatrix.toEuclideanCLM z).toLinearMap.singularValues i ^ (p : ℝ) := by
-    have hnonneg : 0 ≤ (CStarMatrix.toEuclideanCLM z).toLinearMap.singularValues.sum
-        fun _ s ↦ s ^ (p : ℝ) :=
-      Finsupp.sum_nonneg fun i _ ↦ Real.rpow_nonneg (LinearMap.singularValues_nonneg _ i) _
-    rw [matrixLpGauge_eq_singularValues_sum hp0, one_div, Real.rpow_inv_rpow hnonneg hp0',
+    rw [matrixLpGauge_rpow hp0, re_trace_nnrpow_sqrt_star_mul_self hp0,
       LinearMap.sum_fin_singularValues _ (· ^ (p : ℝ)) (Real.zero_rpow hp0')]
   simpa only [hpow, map_add, map_sub, ContinuousLinearMap.toLinearMap_add,
     ContinuousLinearMap.toLinearMap_sub] using
