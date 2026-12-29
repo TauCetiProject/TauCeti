@@ -7,6 +7,10 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Graded.Bessel.Split
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.GradedBessel.Equivariant
+import TauCeti.Algebra.Group.AddChar.Prod
+import TauCeti.Algebra.Ring.Invertible
+import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.StandardPosition
+import TauCeti.NumberTheory.NumberField.Global.Adeles.InvertibleTwo
 
 /-!
 # Split-form coordinates and the Bessel simple-root character
@@ -30,11 +34,10 @@ Under these coordinates:
   `TauCeti.besselSimpleRootSum` of the infinite and finite split-form coordinates. It is additive
   on `V.besselGroup Y`, vanishes on the Levi section `V.besselLeviSection Y`, and is invariant
   under right multiplication by `(V.besselLeviSection Y a)⁻¹`.
-* For any star-invariant additive character `ψ : AddChar 𝔸[E] M`, skew-adjoint `j : E`
-  (`star j = -j`), and self-adjoint `c : E` (`star c = c`), the unipotent character
-  `V.besselUnipotentChar Y` for `ψ` twisted by `j / 2` agrees on `V.besselGroup Y` with
-  `r ↦ ψ (j * c * V.besselSimpleRootSum Y r)`
-  (`besselUnipotentChar_mulShift_eq_besselSimpleRootSum`), and the equivariant source function
+* For any star-invariant additive character `ψ : AddChar 𝔸[E] M` and `j : E` with
+  `star (j * c) = -(j * c)`, the unipotent character `V.besselUnipotentChar Y` for `ψ` twisted by
+  `j / 2` agrees on `V.besselGroup Y` with `r ↦ ψ (j * c * V.besselSimpleRootSum Y r)`
+  (`besselUnipotentChar_mulShift_eq_besselSimpleRootSum`), and the source function
   `V.besselSourceFn Y` factors accordingly as
   `ψ (j * c * V.besselSimpleRootSum Y r) * F (V.besselLevi Y r)`
   (`besselSourceFn_mulShift_eq_besselSimpleRootSum_mul`).
@@ -60,10 +63,10 @@ Under these coordinates:
   `TauCeti.FramedHermitianSpace.besselSimpleRootSum_mul_besselLeviSection`,
   `TauCeti.FramedHermitianSpace.besselSimpleRootSum_mul_inv_besselLeviSection`: the algebraic laws
   of the adelic simple-root sum.
-* `TauCeti.FramedHermitianSpace.besselUnipotentChar_mulShift_eq_besselSimpleRootSum`,
-  `TauCeti.FramedHermitianSpace.besselSourceFn_mulShift_eq_besselSimpleRootSum_mul`:
-  identification of the twisted unipotent character and source function with the Bessel
-  simple-root character.
+* `TauCeti.FramedHermitianSpace.besselUnipotentChar_mulShift_eq_besselSimpleRootSum`:
+  identification of the twisted unipotent character with the Bessel simple-root character.
+* `TauCeti.FramedHermitianSpace.besselSourceFn_mulShift_eq_besselSimpleRootSum_mul`:
+  factorization of the source function through the Bessel simple-root character and Levi factor.
 
 ## Attribution
 
@@ -226,23 +229,14 @@ theorem besselSimpleRootSum_besselLeviSection (a : adelicUnitaryGroup E (1 : X �
 @[simp]
 theorem besselSimpleRootSum_mul_besselLeviSection (g : adelicUnitaryGroup E s)
     (a : adelicUnitaryGroup E (1 : X → ℤˣ)) :
-    V.besselSimpleRootSum Y (g * V.besselLeviSection Y a) = V.besselSimpleRootSum Y g := by
-  have hmul {R : Type u} [CommRing R] [StarRing R] {N' : R}
-      (u : unitaryGroupOf (splitGram ϱ (middleGram (κ := X) N'))) (x : unitaryGroup X R) :
-      TauCeti.besselSimpleRootSum (u * splitInclusion ϱ N' x) =
-        TauCeti.besselSimpleRootSum u := by
-    simp only [besselSimpleRootSum_def, Subgroup.coe_mul, Units.val_mul, Matrix.mul_apply]
-    refine Finset.sum_congr rfl fun b _ ↦ ?_
-    rw [Finset.sum_eq_single (besselFrame b.succ)]
-    · rw [(mem_floorFixingSubgroup _ _).1 (splitInclusion_mem_floorFixingSubgroup _ _) _ _
-        (by simp), Matrix.one_apply_eq, mul_one]
-    · intro k _ hk
-      rw [(mem_floorFixingSubgroup _ _).1 (splitInclusion_mem_floorFixingSubgroup _ _) _ _
-        (by simp), Matrix.one_apply_ne hk, mul_zero]
-    · simp
-  exact Prod.ext
-    (by simp [besselSimpleRootSum_apply, hmul])
-    (by simp [besselSimpleRootSum_apply, hmul])
+    V.besselSimpleRootSum Y (g * V.besselLeviSection Y a) = V.besselSimpleRootSum Y g :=
+  Prod.ext
+    (by simp [besselSimpleRootSum_apply,
+      besselSimpleRootSum_mul_of_mem_frameFixingSubgroup _
+        (splitInclusion_mem_frameFixingSubgroup _ _)])
+    (by simp [besselSimpleRootSum_apply,
+      besselSimpleRootSum_mul_of_mem_frameFixingSubgroup _
+        (splitInclusion_mem_frameFixingSubgroup _ _)])
 
 /-- Right multiplication by `(V.besselLeviSection Y a)⁻¹` preserves the adelic simple-root sum. -/
 @[simp]
@@ -253,49 +247,24 @@ theorem besselSimpleRootSum_mul_inv_besselLeviSection (g : adelicUnitaryGroup E 
 
 /-! ### Comparison with the graded unipotent character and source function -/
 
-omit [IsCMField E] in
-private theorem mulShift_comp_inl_inr {M : Type*} [CommMonoid M] (ψ : AddChar 𝔸[E] M) (j : E)
-    [Invertible (2 : InfiniteAdeleRing E)] [Invertible (2 : 𝔸ᶠ[E])]
-    (h2_inf : (⅟2 : InfiniteAdeleRing E) = algebraMap E (InfiniteAdeleRing E) 2⁻¹)
-    (h2_fin : (⅟2 : 𝔸ᶠ[E]) = algebraMap E 𝔸ᶠ[E] 2⁻¹) :
-    (ψ.mulShift (algebraMap E 𝔸[E] (j / 2))).compAddMonoidHom (AddMonoidHom.inl _ _) =
-        (ψ.compAddMonoidHom (AddMonoidHom.inl _ _)).mulShift
-          (⅟2 * algebraMap E (InfiniteAdeleRing E) j) ∧
-      (ψ.mulShift (algebraMap E 𝔸[E] (j / 2))).compAddMonoidHom (AddMonoidHom.inr _ _) =
-        (ψ.compAddMonoidHom (AddMonoidHom.inr _ _)).mulShift
-          (⅟2 * algebraMap E 𝔸ᶠ[E] j) := by
-  constructor <;> ext x
-  · rw [AddChar.compAddMonoidHom_apply, AddChar.mulShift_apply, AddChar.mulShift_apply,
-      AddChar.compAddMonoidHom_apply, AddMonoidHom.inl_apply, AddMonoidHom.inl_apply]
-    exact congrArg ψ (Prod.ext (by simp [AdeleRing.algebraMap_fst_def, div_eq_inv_mul, h2_inf,
-      mul_assoc]) (by simp))
-  · rw [AddChar.compAddMonoidHom_apply, AddChar.mulShift_apply, AddChar.mulShift_apply,
-      AddChar.compAddMonoidHom_apply, AddMonoidHom.inr_apply, AddMonoidHom.inr_apply]
-    exact congrArg ψ (Prod.ext (by simp) (by simp [AdeleRing.algebraMap_snd_def, div_eq_inv_mul,
-      h2_fin, mul_assoc]))
-
 /-- **The twisted unipotent character on `R(𝔸)` is the Bessel simple-root character.** Let `ψ` be a
-star-invariant additive character of `𝔸[E]`, `j ∈ E` skew-adjoint (`star j = -j`), and `c ∈ E`
-self-adjoint (`star c = c`). Then for every `r ∈ R(𝔸)`, the unipotent character
-`V.besselUnipotentChar Y` for `ψ` twisted by `j / 2` equals `ψ (j * c * σ(r))`. -/
+star-invariant additive character of `𝔸[E]` and `j ∈ E` satisfy `star (j * c) = -(j * c)`. Then for
+every `r ∈ R(𝔸)`, the unipotent character `V.besselUnipotentChar Y` for `ψ` twisted by `j / 2`
+equals `ψ (j * c * σ(r))`. -/
 theorem besselUnipotentChar_mulShift_eq_besselSimpleRootSum {M : Type*} [CommMonoid M]
     {ψ : AddChar 𝔸[E] M} (hψ : ∀ a : 𝔸[E], ψ (star a.1, star a.2) = ψ a) {j : E}
-    (hj : star j = -j) (hc : star c = c) {r : adelicUnitaryGroup E s} (hr : r ∈ V.besselGroup Y) :
+    (hjc : star (j * c) = -(j * c)) {r : adelicUnitaryGroup E s} (hr : r ∈ V.besselGroup Y) :
     V.besselUnipotentChar Y (ψ.mulShift (algebraMap E 𝔸[E] (j / 2))) r =
       ψ (algebraMap E 𝔸[E] (j * c) * V.besselSimpleRootSum Y r) := by
-  let _ : Invertible (2 : E) := invertibleOfNonzero two_ne_zero
-  let _ : Invertible (2 : InfiniteAdeleRing E) :=
-    (Invertible.map (algebraMap E (InfiniteAdeleRing E)) (2 : E)).copy 2 (map_ofNat _ 2).symm
-  let _ : Invertible (2 : 𝔸ᶠ[E]) :=
-    (Invertible.map (algebraMap E 𝔸ᶠ[E]) (2 : E)).copy 2 (map_ofNat _ 2).symm
   rw [mem_besselGroup_iff_splitCoords_mem_besselS] at hr
-  have h2_inf : (⅟2 : InfiniteAdeleRing E) = algebraMap E (InfiniteAdeleRing E) 2⁻¹ :=
-    invOf_eq_right_inv (by rw [← map_ofNat (algebraMap E (InfiniteAdeleRing E)) 2, ← map_mul,
-      mul_inv_cancel₀ two_ne_zero, map_one])
-  have h2_fin : (⅟2 : 𝔸ᶠ[E]) = algebraMap E 𝔸ᶠ[E] 2⁻¹ :=
-    invOf_eq_right_inv (by rw [← map_ofNat (algebraMap E 𝔸ᶠ[E]) 2, ← map_mul,
-      mul_inv_cancel₀ two_ne_zero, map_one])
-  obtain ⟨h_inf_shift, h_fin_shift⟩ := mulShift_comp_inl_inr ψ j h2_inf h2_fin
+  have h_inf_scalar :
+      (algebraMap E 𝔸[E] (j / 2)).1 = ⅟2 * algebraMap E (InfiniteAdeleRing E) j := by
+    rw [AdeleRing.algebraMap_fst_def, div_eq_inv_mul, map_mul,
+      TauCeti.map_inv_ofNat (algebraMap E (InfiniteAdeleRing E)) 2]
+  have h_fin_scalar :
+      (algebraMap E 𝔸[E] (j / 2)).2 = ⅟2 * algebraMap E 𝔸ᶠ[E] j := by
+    rw [AdeleRing.algebraMap_snd_def, div_eq_inv_mul, map_mul,
+      TauCeti.map_inv_ofNat (algebraMap E 𝔸ᶠ[E]) 2]
   have hψ_inf (x : InfiniteAdeleRing E) :
       ψ.compAddMonoidHom (AddMonoidHom.inl _ _) (star x) =
         ψ.compAddMonoidHom (AddMonoidHom.inl _ _) x := by
@@ -308,33 +277,32 @@ theorem besselUnipotentChar_mulShift_eq_besselSimpleRootSum {M : Type*} [CommMon
     rw [AddChar.compAddMonoidHom_apply, AddChar.compAddMonoidHom_apply,
       AddMonoidHom.inr_apply, AddMonoidHom.inr_apply]
     simpa only [star_zero] using hψ (0, x)
-  rw [besselUnipotentChar_def, h_inf_shift, h_fin_shift,
+  rw [besselUnipotentChar_def, AddChar.mulShift_compAddMonoidHom_inl,
+    AddChar.mulShift_compAddMonoidHom_inr, h_inf_scalar, h_fin_scalar,
     ← V.splitGramGrading_unitaryGroupEquiv_infiniteSplitCoords Y r,
     ← V.splitGramGrading_unitaryGroupEquiv_finiteSplitCoords Y r,
     gradedUnipotentChar_mulShift_splitGramGrading_of_mem_besselS
-      (by rw [← algebraMap_star_comm, hj, map_neg]) (by rw [← algebraMap_star_comm, hc])
-      hψ_inf hr.1,
+      (by rw [← map_mul, ← algebraMap_star_comm, hjc, map_neg, map_mul]) hψ_inf hr.1,
     gradedUnipotentChar_mulShift_splitGramGrading_of_mem_besselS
-      (by rw [← algebraMap_star_comm, hj, map_neg]) (by rw [← algebraMap_star_comm, hc])
-      hψ_fin hr.2,
+      (by rw [← map_mul, ← algebraMap_star_comm, hjc, map_neg, map_mul]) hψ_fin hr.2,
     AddChar.compAddMonoidHom_apply, AddChar.compAddMonoidHom_apply, AddMonoidHom.inl_apply,
     AddMonoidHom.inr_apply, ← AddChar.map_add_eq_mul]
   exact congrArg ψ (Prod.ext
     (by simp [besselSimpleRootSum_apply, AdeleRing.algebraMap_fst_def, map_mul])
     (by simp [besselSimpleRootSum_apply, AdeleRing.algebraMap_snd_def, map_mul]))
 
-/-- **Factorization of the equivariant source function via the Bessel simple-root character.**
-For a star-invariant `ψ : AddChar 𝔸[E] M`, skew-adjoint `j : E`, and self-adjoint `c : E`, the
-source function `V.besselSourceFn Y` for `ψ` twisted by `j / 2` satisfies
+/-- **Factorization of the source function via the Bessel simple-root character.** For a
+star-invariant `ψ : AddChar 𝔸[E] M` and `j : E` with `star (j * c) = -(j * c)`, the source
+function `V.besselSourceFn Y` for `ψ` twisted by `j / 2` satisfies
 `𝒲_F(r) = ψ (j * c * σ(r)) * F (p(r))` for every `r ∈ R(𝔸)`. -/
 theorem besselSourceFn_mulShift_eq_besselSimpleRootSum_mul {M : Type*} [CommMonoid M]
     {ψ : AddChar 𝔸[E] M} (hψ : ∀ a : 𝔸[E], ψ (star a.1, star a.2) = ψ a) {j : E}
-    (hj : star j = -j) (hc : star c = c) (F : adelicUnitaryGroup E (1 : X → ℤˣ) → M)
+    (hjc : star (j * c) = -(j * c)) (F : adelicUnitaryGroup E (1 : X → ℤˣ) → M)
     (r : V.besselGroup Y) :
     V.besselSourceFn Y (ψ.mulShift (algebraMap E 𝔸[E] (j / 2))) F r =
       ψ (algebraMap E 𝔸[E] (j * c) * V.besselSimpleRootSum Y r) * F (V.besselLevi Y r) := by
   rw [besselSourceFn_apply,
-    V.besselUnipotentChar_mulShift_eq_besselSimpleRootSum Y hψ hj hc
+    V.besselUnipotentChar_mulShift_eq_besselSimpleRootSum Y hψ hjc
       (mul_mem r.property (inv_mem (V.besselLeviSection_mem_besselGroup Y _))),
     besselSimpleRootSum_mul_inv_besselLeviSection]
 

@@ -110,8 +110,9 @@ the unipotent Bessel group `U = TauCeti.besselU ϱ T` rests on (the Weyl element
   `TauCeti.inv_mul_mem_floorFixingSubgroup_succ`: if `s ∈ Q_{a+1} ∩ H_a` and `ν ∈ 𝒩_a`
   send `e*_a` to the same vector, then `ν⁻¹ s ∈ H_{a+1}`.
 * `TauCeti.besselSimpleRootSum_mul`, `TauCeti.besselSimpleRootSum_pow`,
-  `TauCeti.besselSimpleRootSum_inv`, `TauCeti.besselSimpleRootSum_eq_zero_of_mem_besselH`: `σ` is
-  additive on `S` and vanishes on `H`.
+  `TauCeti.besselSimpleRootSum_inv`, `TauCeti.besselSimpleRootSum_eq_zero_of_mem_besselH`,
+  `TauCeti.besselSimpleRootSum_mul_of_mem_frameFixingSubgroup`: `σ` is additive on `S`, vanishes on
+  `H`, and is invariant under right multiplication by frame-fixing isometries.
 * `TauCeti.trace_besselTraceMatrix_mul`: `tr(C u) = σ(u) + star σ(u⁻¹)` for every `u ∈ G_T`, and
   `TauCeti.trace_besselTraceMatrix_mul_of_mem_besselS`: `tr(C s) = σ(s) - star σ(s)` on `S`.
 * `TauCeti.mem_partialUnitriangularSubgroup_of_coe_eq_map`,
@@ -1138,6 +1139,19 @@ theorem besselSimpleRootSum_eq_zero_of_mem_besselH {h : unitaryGroupOf (splitGra
   rw [besselSimpleRootSum_def]
   exact Finset.sum_eq_zero fun a _ ↦ ((mem_floorFixingSubgroup ϱ T).1 hh _ _ (by simp)).trans
     (Matrix.one_apply_ne (besselFrame_injective.ne (Fin.castSucc_lt_succ (i := a)).ne))
+
+/-- Right multiplication by a frame-fixing isometry preserves `σ`. -/
+theorem besselSimpleRootSum_mul_of_mem_frameFixingSubgroup (u : unitaryGroupOf (splitGram ϱ T))
+    {h : unitaryGroupOf (splitGram ϱ T)} (hh : h ∈ frameFixingSubgroup ϱ T) :
+    besselSimpleRootSum (u * h) = besselSimpleRootSum u := by
+  have hcol := congrArg
+    (((u : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) * ·)
+    (mem_frameFixingSubgroup_iff_mul_frameColumns.1 hh)
+  rw [← Matrix.mul_assoc, Matrix.mul_submatrix_one (Equiv.refl _) besselFrame,
+    Matrix.mul_submatrix_one (Equiv.refl _) besselFrame] at hcol
+  refine Finset.sum_congr rfl fun a _ ↦ ?_
+  simpa only [Subgroup.coe_mul, Units.val_mul, submatrix_apply, Function.comp_apply,
+    Equiv.refl_symm, Equiv.coe_refl, id_eq] using congrFun₂ hcol (besselFrame a.castSucc) a.succ
 
 omit [StarRing R] in
 variable (ϱ T) in
