@@ -15,6 +15,8 @@ import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Frobenius.FiniteExtension
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Frobenius.Torsion
 -- Proof-only: `deg (1 - π) = #E(𝔽_q)`.
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.OneSubFrobenius.Degree
+-- Proof-only: `q = 0` in every algebra over a field with `q` elements.
+import TauCeti.FieldTheory.Finite.Card
 -- Proof-only: the determinant of the pencil `r • M - s • 1` of a `2 × 2` matrix.
 import TauCeti.LinearAlgebra.Matrix.Charpoly.FinTwo
 -- Proof-only: the Cayley–Hamilton recurrence for traces of powers of a `2 × 2` matrix.
@@ -187,10 +189,7 @@ theorem frobeniusPowTrace_add_two (n : ℕ) :
   -- `X` vanishes modulo `N = q |X| + 1`, which is prime to `q` and exceeds `|X|`
   set N := Nat.card F * X.natAbs + 1
   let K := AlgebraicClosure F
-  have hq : (Nat.card F : K) = 0 := by
-    cases nonempty_fintype F
-    rw [Nat.card_eq_fintype_card, ← map_natCast (algebraMap F K), Nat.cast_card_eq_zero,
-      map_zero]
+  have hq : (Nat.card F : K) = 0 := FiniteField.natCast_natCard_eq_zero F K
   have hN : (N : K) ≠ 0 := by
     rw [Nat.cast_add, Nat.cast_mul, hq, zero_mul, zero_add, Nat.cast_one]
     exact one_ne_zero

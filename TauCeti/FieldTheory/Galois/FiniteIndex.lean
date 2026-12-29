@@ -10,6 +10,7 @@ public import Mathlib.FieldTheory.Relrank
 public import TauCeti.FieldTheory.Galois.FixedField
 
 import TauCeti.FieldTheory.Galois.Basic
+import TauCeti.FieldTheory.Galois.IsGaloisGroup
 import TauCeti.FieldTheory.Normal.Embeddings
 import TauCeti.RingTheory.Invariant.Basic
 
@@ -111,8 +112,6 @@ private theorem orbit_subset_rootSet_minpoly (hx : IsIntegral (fixedField U) x) 
 private theorem exists_monic_map_eq_prod_orbit (hx : (orbit U x).Finite) :
     ∃ q : (fixedField U)[X], q.map (algebraMap (fixedField U) M) = ∏ y ∈ hx.toFinset, (X - C y) ∧
       q.Monic := by
-  have : Algebra.IsInvariant (fixedField U) M U :=
-    ⟨fun y hy ↦ ⟨⟨y, (mem_fixedField_iff _ _).mpr fun u hu ↦ hy ⟨u, hu⟩⟩, rfl⟩⟩
   have hlifts : ∏ y ∈ hx.toFinset, (X - C y) ∈ lifts (algebraMap (fixedField U) M) :=
     TauCeti.Algebra.IsInvariant.prod_X_sub_C_mem_lifts (G := U) fun u y hy ↦
       hx.mem_toFinset.mpr (mem_orbit_of_mem_orbit u (hx.mem_toFinset.mp hy))

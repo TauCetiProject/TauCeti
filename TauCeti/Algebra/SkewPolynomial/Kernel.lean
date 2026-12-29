@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.FieldTheory.IsSepClosed
 public import Mathlib.RingTheory.Spectrum.Prime.Topology
 public import TauCeti.Algebra.SkewPolynomial.LinearOver
 import Mathlib.FieldTheory.Galois.IsGaloisGroup
@@ -298,17 +297,11 @@ theorem exists_coeff_zero_eq_one_and_twistedKer_eq [IsGalois L E]
     simpa using W.splits_additivePolynomial_sub_C (A := E) (u := 0) (y := 0)
       (by simpa using W.aeval_additivePolynomial_algebraMap (A := E) W.zero_mem)
 
-omit [Algebra K E] in
-/-- If `a₀ ≠ 0`, the polynomial `∑ aᵢ X ^ q ^ i` splits in every separably closed extension. -/
-theorem splits_map_twistedEval_X_right [IsSepClosed E] (hf : f.coeff 0 ≠ 0) :
-    ((twistedEval (Nat.card K) f (Polynomial.X : L[X])).map (algebraMap L E)).Splits :=
-  IsSepClosed.splits_codomain _ (separable_twistedEval_natCard_X_right_iff.2 hf.isUnit)
-
 /-- **The dimension of the kernel.** If `a₀ ≠ 0`, the kernel of `f = ∑ aᵢ τⁱ` in a separably closed
 extension has dimension the degree of `f`. -/
 theorem finrank_twistedKer [IsSepClosed E] (hf : f.coeff 0 ≠ 0) :
     finrank K (twistedKer K E f) = f.support.sup id :=
-  finrank_twistedKer_of_splits hf (splits_map_twistedEval_X_right hf)
+  finrank_twistedKer_of_splits hf (splits_map_twistedEval_natCard_X_right hf)
 
 /-- **Right divisibility is inclusion of kernels**, in any extension `E` in which `∑ aᵢ X ^ q ^ i`
 splits: if `a₀ ≠ 0`, then `f = ∑ aᵢ τⁱ` divides `g` on the right exactly when the kernel of `f` in
@@ -349,7 +342,7 @@ theorem exists_mul_eq_iff_twistedKer_le [IsSepClosed E] [MulSemiringAction (Mult
     (hτ : ∀ a : L, (ofAdd 1 : Multiplicative ℕ) • a = a ^ Nat.card K) (hf : f.coeff 0 ≠ 0)
     {g : SkewPolynomial L} :
     (∃ h, h * f = g) ↔ twistedKer K E f ≤ twistedKer K E g :=
-  exists_mul_eq_iff_twistedKer_le_of_splits hτ hf (splits_map_twistedEval_X_right hf)
+  exists_mul_eq_iff_twistedKer_le_of_splits hτ hf (splits_map_twistedEval_natCard_X_right hf)
 
 variable (K L E) in
 /-- **Twisted polynomials with constant term `1` are Galois-stable subspaces.** For a separable
@@ -368,7 +361,8 @@ def twistedKerEquiv [IsSepClosure L E] :
       have h0 (f : {f : SkewPolynomial L // f.coeff 0 = 1}) : f.val.coeff 0 ≠ 0 :=
         f.property.trans_ne one_ne_zero
       exact Subtype.ext (eq_of_twistedKer_eq_of_splits (h0 f) (f.property.trans g.property.symm)
-        (splits_map_twistedEval_X_right (h0 f)) (splits_map_twistedEval_X_right (h0 g))
+        (splits_map_twistedEval_natCard_X_right (h0 f))
+        (splits_map_twistedEval_natCard_X_right (h0 g))
         (congrArg Subtype.val hfg))
     · rintro ⟨V, hfin, hV⟩
       have : Finite V := Module.finite_of_finite K
@@ -402,7 +396,7 @@ theorem map_twistedEval_twistedKerEquiv_symm_apply :
   have h0 : ((twistedKerEquiv K L E).symm V).val.coeff 0 ≠ 0 := by
     rw [((twistedKerEquiv K L E).symm V).property]
     exact one_ne_zero
-  rw [map_twistedEval_X_right_of_splits (K := K) h0 (splits_map_twistedEval_X_right h0),
+  rw [map_twistedEval_X_right_of_splits (K := K) h0 (splits_map_twistedEval_natCard_X_right h0),
     ((twistedKerEquiv K L E).symm V).property, map_one, Polynomial.C_1, one_mul,
     twistedKer_twistedKerEquiv_symm_apply]
 
