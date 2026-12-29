@@ -1,0 +1,149 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
+public import Mathlib.CategoryTheory.Sites.SubcanonicalOver
+public import TauCeti.AlgebraicGeometry.GroupScheme.BaseChange
+public import TauCeti.AlgebraicGeometry.Sites.Big.Pushforward
+public import TauCeti.AlgebraicGeometry.Sites.Etale.Subcanonical
+public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Connecting
+public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.GrpObj
+import TauCeti.AlgebraicGeometry.GroupScheme.Surjective.Basic
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.QuasiSection
+import TauCeti.AlgebraicGeometry.Sites.Etale.Covering
+
+/-!
+# Homomorphisms to the direct image of a group scheme
+
+Let `i : Z ⟶ S` be a morphism of schemes, `G` a group scheme over `S` and `P` a group scheme over
+`Z`. A homomorphism `q : G ×_S Z ⟶ P` of group schemes over `Z` gives a homomorphism of sheaves of
+groups `G ⟶ i_* P` on the big site of `S`, for any subcanonical topology: a point `x : T ⟶ G` goes
+to the composite `T ×_S Z ⟶ G ×_S Z ⟶ P`.
+
+Suppose that `i` is a closed immersion, `G` is smooth over `S` and `q` is a surjection onto an
+unramified group scheme, for instance an étale one. Then `G ⟶ i_* P` is locally surjective for the
+étale topology, although `P` lives only over `Z`. So the subgroup of points of `G` whose restriction
+to `Z` lies in the kernel of `q` is the kernel of a surjection of étale sheaves of groups. When this
+subgroup is represented by a group scheme `N`, this is an exact sequence
+`1 ⟶ N ⟶ G ⟶ i_* P ⟶ 1`, and nonabelian cohomology applies to it
+(`CategoryTheory.Sheaf.IsGroupExtension`).
+
+## Main declarations
+
+* `CategoryTheory.Grp.toBigPushforward`: the homomorphism `G ⟶ i_* P`.
+* `CategoryTheory.Grp.isLocallySurjective_toBigPushforward`: its local surjectivity for the étale
+  topology.
+* `CategoryTheory.Grp.isGroupExtension_toBigPushforward`: the exact sequence
+  `1 ⟶ N ⟶ G ⟶ i_* P ⟶ 1`.
+
+## References
+
+* A. Grothendieck, *Éléments de géométrie algébrique IV*, Corollaire 17.16.3, for the étale local
+  sections of a smooth surjective morphism.
+-/
+
+public section
+
+open CategoryTheory AlgebraicGeometry Limits MonoidalCategory Opposite GrothendieckTopology
+open scoped CategoryTheory.Obj MonObj
+
+universe w u
+
+namespace CategoryTheory.Grp
+
+noncomputable section
+
+variable {S Z : Scheme.{u}} (J : GrothendieckTopology Scheme.{u}) [J.Subcanonical] (i : Z ⟶ S)
+  {G : Grp (Over S)} {P : Grp (Over Z)}
+
+/-- The homomorphism of sheaves of groups `h_G ⟶ i_* h_P` attached to a morphism of schemes
+`i : Z ⟶ S`, a group scheme `G` over `S` and a homomorphism `q : G ×_S Z ⟶ P` of group schemes over
+`Z`. It sends a point `x : T ⟶ G` to the composite of `q` with the base change
+`T ×_S Z ⟶ G ×_S Z` of `x` (`uliftYonedaGrpObjEquiv_toBigPushforward_hom_app`). -/
+def toBigPushforward (q : (Over.pullback i).mapGrp.obj G ⟶ P) :
+    (J.over S).uliftYonedaGrp.{w}.obj G ⟶
+      (i.bigPushforward J GrpCat.{max u w}).obj ((J.over Z).uliftYonedaGrp.{w}.obj P) :=
+  (J.over S).uliftYonedaGrpMap (J.over Z) (Over.pullback i) G ≫
+    (i.bigPushforward J GrpCat.{max u w}).map ((J.over Z).uliftYonedaGrp.map q)
+
+/-- On points, `toBigPushforward J i q` is base change along `i` followed by `q`. -/
+@[simp]
+theorem uliftYonedaGrpObjEquiv_toBigPushforward_hom_app (q : (Over.pullback i).mapGrp.obj G ⟶ P)
+    (T : (Over S)ᵒᵖ) (x : ((J.over S).uliftYonedaGrp.{w}.obj G).obj.obj T) :
+    uliftYonedaGrpObjEquiv (J := J.over Z) P (op ((Over.pullback i).obj T.unop))
+        ((toBigPushforward J i q).hom.app T x) =
+      (Over.pullback i).map (uliftYonedaGrpObjEquiv G T x) ≫ q.hom.hom :=
+  (uliftYonedaGrpObjEquiv_map_hom_app (J := J.over Z) q _ _).trans
+    (congrArg (· ≫ q.hom.hom) (uliftYonedaGrpObjEquiv_uliftYonedaGrpMap_hom_app
+      (J.over S) (J.over Z) (Over.pullback i) G T x))
+
+/-- A point of `G` is in the kernel of `toBigPushforward J i q` exactly when `q` kills its base
+change along `i`. -/
+theorem toBigPushforward_hom_app_eq_one_iff (q : (Over.pullback i).mapGrp.obj G ⟶ P)
+    (T : (Over S)ᵒᵖ) (x : ((J.over S).uliftYonedaGrp.{w}.obj G).obj.obj T) :
+    (toBigPushforward J i q).hom.app T x = 1 ↔
+      (Over.pullback i).map (uliftYonedaGrpObjEquiv G T x) ≫ q.hom.hom = 1 := by
+  rw [← uliftYonedaGrpObjEquiv_toBigPushforward_hom_app J i q T x]
+  exact (map_eq_one_iff _ (uliftYonedaGrpObjEquiv (J := J.over Z) P _).injective).symm
+
+/-- **Points of a quotient over a closed subscheme lift étale locally.** Let `i : Z ⟶ S` be a closed
+immersion, `G` a smooth group scheme over `S` and `q : G ×_S Z ⟶ P` a surjective homomorphism to an
+unramified group scheme over `Z`. Then `G ⟶ i_* P` is a locally surjective homomorphism of sheaves
+on the big étale site of `S`. -/
+theorem isLocallySurjective_toBigPushforward [IsClosedImmersion i] [Smooth G.X.hom]
+    [FormallyUnramified P.X.hom] [LocallyOfFiniteType P.X.hom]
+    (q : (Over.pullback i).mapGrp.obj G ⟶ P) [Surjective q.hom.hom.left] :
+    Sheaf.IsLocallySurjective (toBigPushforward.{w} Scheme.etaleTopology i q) := by
+  let q' : (Over.pullback i).obj G.X ⟶ P.X := q.hom.hom
+  have : Surjective q'.left := ‹Surjective q.hom.hom.left›
+  refine ⟨fun {T} y ↦ ?_⟩
+  obtain ⟨T', g, σ, hg, hgs, h⟩ := Smooth.exists_etale_surjective_pullback_map_comp_eq i q'
+    (uliftYonedaGrpObjEquiv (J := Scheme.etaleTopology.over Z) P (op ((Over.pullback i).obj T)) y)
+  refine (Scheme.etaleTopology.over S).superset_covering ?_
+    (Scheme.generate_singleton_mem_etaleTopology_over g)
+  rw [Sieve.generate_le_iff]
+  rintro _ _ ⟨⟩
+  refine ⟨(uliftYonedaGrpObjEquiv G (op T')).symm σ, ?_⟩
+  refine (uliftYonedaGrpObjEquiv (J := Scheme.etaleTopology.over Z) P
+    (op ((Over.pullback i).obj T'))).injective ?_
+  refine (uliftYonedaGrpObjEquiv_toBigPushforward_hom_app _ i q (op T') _).trans ?_
+  rw [MulEquiv.apply_symm_apply]
+  exact h.trans (uliftYonedaGrpObjEquiv_map (J := Scheme.etaleTopology.over Z) P
+    ((Over.pullback i).map g).op y).symm
+
+/-- Let `i : Z ⟶ S` be a closed immersion, `G` a smooth group scheme over `S` and
+`q : G ×_S Z ⟶ P` a surjective homomorphism to an unramified group scheme over `Z`. If the points of
+a subgroup scheme `N` of `G` are the points of `G` whose restriction to `Z` is killed by `q`, then
+`1 ⟶ N ⟶ G ⟶ i_* P ⟶ 1` is an exact sequence of sheaves of groups on the big étale site of `S`. -/
+theorem isGroupExtension_toBigPushforward [IsClosedImmersion i] [Smooth G.X.hom]
+    [FormallyUnramified P.X.hom] [LocallyOfFiniteType P.X.hom]
+    (q : (Over.pullback i).mapGrp.obj G ⟶ P) [Surjective q.hom.hom.left]
+    {N : Grp (Over S)} (j : N ⟶ G) [Mono j]
+    (hj : ∀ {T : Over S} (x : T ⟶ G.X),
+      (∃ y, y ≫ j.hom.hom = x) ↔ (Over.pullback i).map x ≫ q.hom.hom = 1) :
+    Sheaf.IsGroupExtension ((Scheme.etaleTopology.over S).uliftYonedaGrp.{w}.map j)
+      (toBigPushforward Scheme.etaleTopology i q) where
+  injective T x y hxy := (uliftYonedaGrpObjEquiv N T).injective <| by
+    have h := congrArg (uliftYonedaGrpObjEquiv G T) hxy
+    have : Mono j.hom.hom := inferInstanceAs (Mono ((Grp.forget _).map j))
+    rwa [uliftYonedaGrpObjEquiv_map_hom_app, uliftYonedaGrpObjEquiv_map_hom_app,
+      cancel_mono] at h
+  range_eq_ker T := by
+    ext x
+    refine Iff.trans ?_ (((hj _).trans (toBigPushforward_hom_app_eq_one_iff _ i q T x).symm))
+    constructor
+    · rintro ⟨y, rfl⟩
+      exact ⟨_, (uliftYonedaGrpObjEquiv_map_hom_app j T y).symm⟩
+    · rintro ⟨y, hy⟩
+      refine ⟨(uliftYonedaGrpObjEquiv N T).symm y, (uliftYonedaGrpObjEquiv G T).injective ?_⟩
+      exact (uliftYonedaGrpObjEquiv_map_hom_app j T _).trans
+        ((congrArg (· ≫ j.hom.hom) (MulEquiv.apply_symm_apply _ _)).trans hy)
+  isLocallySurjective := isLocallySurjective_toBigPushforward i q
+
+end
+
+end CategoryTheory.Grp

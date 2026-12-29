@@ -6,10 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Fiber
+public import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
 public import Mathlib.AlgebraicGeometry.Morphisms.Etale
 public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 public import Mathlib.FieldTheory.Separable
 import Mathlib.AlgebraicGeometry.AffineSpace
+import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
+import TauCeti.AlgebraicGeometry.EqualizerCarrier
+import TauCeti.AlgebraicGeometry.Morphisms.FormallyUnramified.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.EtaleCoordinates
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.SeparablePoint
 import TauCeti.AlgebraicGeometry.ResidueField
@@ -56,6 +60,10 @@ required étale surjection.
 * `AlgebraicGeometry.Smooth.exists_etale_surjective_comp_eq`,
   `AlgebraicGeometry.Smooth.exists_etale_surjective_pullback_section`: a smooth surjective
   morphism has a section after base change along an étale surjective morphism.
+* `AlgebraicGeometry.Smooth.exists_etale_surjective_pullback_map_comp_eq`: for a closed subscheme
+  `Z` of `S`, a smooth surjective `S`-scheme `X` and a surjective morphism `q : X ×_S Z ⟶ P` to an
+  unramified `Z`-scheme, every morphism `T ×_S Z ⟶ P` lifts along `q` to a morphism `T ⟶ X` étale
+  locally on `T`.
 
 ## References
 
@@ -278,5 +286,117 @@ theorem Smooth.exists_etale_surjective_pullback_section (f : X ⟶ S) [Smooth f]
   obtain ⟨S', g, σ, hg, hgs, hσ⟩ := exists_etale_surjective_comp_eq f
   exact ⟨S', g, pullback.lift σ (𝟙 S') (by rw [hσ, Category.id_comp]), hg, hgs,
     pullback.lift_snd _ _ _⟩
+
+section ClosedImmersion
+
+open MonoidalCategory CartesianMonoidalCategory TauCeti.AlgebraicGeometry
+
+variable {S Z : Scheme.{u}} (i : Z ⟶ S) {P : Over Z}
+
+/-- Two morphisms `a` and `b` from `W ×_S Z` to an unramified `Z`-scheme agree over an open
+subscheme `U` of `W` containing the complement of `Z`: the points of `W ×_S Z` in `U` are those of
+the equalizer of `a` and `b`. -/
+private theorem exists_opens_forall_mem_iff_mem_range_equalizer [IsClosedImmersion i] {W : Over S}
+    [FormallyUnramified P.hom] [LocallyOfFiniteType P.hom] (a b : (Over.pullback i).obj W ⟶ P) :
+    ∃ U : W.left.Opens, (∀ w ∉ Set.range (pullback.fst W.hom i), w ∈ U) ∧
+      ∀ z, pullback.fst W.hom i z ∈ U ↔ z ∈ Set.range (equalizer.ι a b).left := by
+  -- The equalizer is open in the closed subscheme `W ×_S Z`, so its complement is closed in `W`.
+  let r := pullback.fst W.hom i
+  have hE : IsOpen (Set.range (equalizer.ι a b).left) :=
+    (equalizer.ι a b).left.isOpenEmbedding.isOpen_range
+  refine ⟨⟨(r '' (Set.range (equalizer.ι a b).left)ᶜ)ᶜ,
+    (r.isClosedEmbedding.isClosedMap _ hE.isClosed_compl).isOpen_compl⟩, ?_, fun z ↦ ?_⟩
+  · rintro w hw ⟨z, -, rfl⟩
+    exact hw ⟨z, rfl⟩
+  · rw [← SetLike.mem_coe, TopologicalSpace.Opens.coe_mk, Set.mem_compl_iff,
+      r.isClosedEmbedding.injective.mem_set_image, Set.notMem_compl_iff]
+
+/-- Let `q : X ×_S Z ⟶ P` be surjective and `ξ : T ×_S Z ⟶ P` arbitrary, where `X ⟶ S` is
+surjective. Every point of `T` is the image of a point of the open subscheme of `X ×_S T` over which
+`q` and `ξ` agree. -/
+private theorem exists_mem_snd_left_eq {X T : Over S} [Surjective X.hom]
+    (q : (Over.pullback i).obj X ⟶ P) [Surjective q.left] (ξ : (Over.pullback i).obj T ⟶ P)
+    {U : (X ⊗ T).left.Opens} (hU₁ : ∀ w ∉ Set.range (pullback.fst (X ⊗ T).hom i), w ∈ U)
+    (hU₂ : ∀ z, pullback.fst (X ⊗ T).hom i z ∈ U ↔
+      z ∈ Set.range (equalizer.ι ((Over.pullback i).map (fst X T) ≫ q)
+        ((Over.pullback i).map (snd X T) ≫ ξ)).left) (t : T.left) :
+    ∃ w ∈ U, (snd X T).left w = t := by
+  let F := Over.pullback i
+  have hsnd : (snd X T).left = pullback.snd X.hom T.hom := Over.snd_left
+  by_cases ht : t ∈ Set.range (pullback.fst T.hom i)
+  · -- Over a point `z` of `T ×_S Z`, choose a point of the fibre product `V` of `q` and `ξ`.
+    obtain ⟨z, rfl⟩ := ht
+    obtain ⟨y, hy⟩ := q.left.surjective (ξ.left z)
+    obtain ⟨e, -, he⟩ := Scheme.Pullback.exists_preimage_pullback y z hy
+    let V : Over Z := Over.mk (pullback.fst q.left ξ.left ≫ (F.obj X).hom)
+    let v₁ : V ⟶ F.obj X := Over.homMk (pullback.fst q.left ξ.left)
+    let v₂ : V ⟶ F.obj T := Over.homMk (pullback.snd q.left ξ.left) (by
+      have h := pullback.condition (f := q.left) (g := ξ.left)
+      simp only [V, Over.mk_hom]
+      rw [← Over.w q, ← Over.w ξ, reassoc_of% h])
+    let m : V ⟶ F.obj (X ⊗ T) := lift v₁ v₂ ≫ Functor.LaxMonoidal.μ F X T
+    have hm₁ : m ≫ F.map (fst X T) = v₁ := by simp [m]
+    have hm₂ : m ≫ F.map (snd X T) = v₂ := by simp [m]
+    have hm : m ≫ F.map (fst X T) ≫ q = m ≫ F.map (snd X T) ≫ ξ := by
+      rw [reassoc_of% hm₁, reassoc_of% hm₂]
+      exact Over.OverMorphism.ext pullback.condition
+    refine ⟨pullback.fst (X ⊗ T).hom i (m.left e), (hU₂ _).2 ?_, ?_⟩
+    · exact ⟨(equalizer.lift m hm).left e, by
+        rw [← Scheme.Hom.comp_apply, ← Over.comp_left, equalizer.lift_ι]⟩
+    · have h : m.left ≫ pullback.fst (X ⊗ T).hom i ≫ (snd X T).left =
+          pullback.snd q.left ξ.left ≫ pullback.fst T.hom i := by
+        rw [← (Over.isPullback_pullback_map_left i (snd X T)).w, ← Category.assoc,
+          ← Over.comp_left, hm₂]
+        simp only [v₂, Over.homMk_left]
+      rw [← he, ← Scheme.Hom.comp_apply, ← Scheme.Hom.comp_apply, ← Scheme.Hom.comp_apply, h]
+  · -- Away from `Z`, any point of `X ×_S T` over `t` will do.
+    obtain ⟨x, hx⟩ := X.hom.surjective (T.hom t)
+    obtain ⟨w, -, hw⟩ := Scheme.Pullback.exists_preimage_pullback x t hx
+    refine ⟨w, hU₁ w ?_, by rw [hsnd]; exact hw⟩
+    rintro ⟨w', rfl⟩
+    refine ht ⟨(F.map (snd X T)).left w', ?_⟩
+    rw [← Scheme.Hom.comp_apply, (Over.isPullback_pullback_map_left i (snd X T)).w,
+      Scheme.Hom.comp_apply, hsnd]
+    exact hw
+
+/-- **Lifting points along a map from the restriction of a smooth scheme to a closed subscheme.**
+Let `i : Z ⟶ S` be a closed immersion, `X` a smooth surjective `S`-scheme, `P` an unramified
+`Z`-scheme and `q : X ×_S Z ⟶ P` a surjective morphism over `Z`. For every `S`-scheme `T`, a
+morphism `ξ : T ×_S Z ⟶ P` over `Z` is, étale locally on `T`, the composite with `q` of the
+restriction of a morphism `σ : T ⟶ X` over `S`.
+
+The condition that `x : X` and `t : T` satisfy `q(x) = ξ(t)` whenever they lie over `Z` cuts out an
+open subscheme of `X ×_S T` which is smooth and surjective over `T`, so it has sections étale
+locally on `T`. -/
+theorem Smooth.exists_etale_surjective_pullback_map_comp_eq [IsClosedImmersion i] {X T : Over S}
+    [Smooth X.hom] [Surjective X.hom] [FormallyUnramified P.hom] [LocallyOfFiniteType P.hom]
+    (q : (Over.pullback i).obj X ⟶ P) [Surjective q.left] (ξ : (Over.pullback i).obj T ⟶ P) :
+    ∃ (T' : Over S) (g : T' ⟶ T) (σ : T' ⟶ X), Etale g.left ∧ Surjective g.left ∧
+      (Over.pullback i).map σ ≫ q = (Over.pullback i).map g ≫ ξ := by
+  let a := (Over.pullback i).map (fst X T) ≫ q
+  let b := (Over.pullback i).map (snd X T) ≫ ξ
+  obtain ⟨U, hU₁, hU₂⟩ := exists_opens_forall_mem_iff_mem_range_equalizer i a b
+  have hsm : Smooth (snd X T).left := by
+    rw [Over.snd_left]
+    infer_instance
+  have hsurj : Surjective (U.ι ≫ (snd X T).left) := by
+    refine ⟨fun t ↦ ?_⟩
+    obtain ⟨w, hw, rfl⟩ := exists_mem_snd_left_eq i q ξ hU₁ hU₂ t
+    exact ⟨⟨w, hw⟩, rfl⟩
+  obtain ⟨T', g, σ, hg, hgs, hσ⟩ := Smooth.exists_etale_surjective_comp_eq (U.ι ≫ (snd X T).left)
+  let s : Over.mk (g ≫ T.hom) ⟶ X ⊗ T := Over.homMk (σ ≫ U.ι) (by
+    simp only [Over.mk_hom, ← hσ, Category.assoc, Over.w])
+  have hs : (s ≫ snd X T).left = g := by
+    simpa only [s, Over.comp_left, Over.homMk_left, Category.assoc] using hσ
+  refine ⟨_, s ≫ snd X T, s ≫ fst X T, by rwa [hs], by rwa [hs], ?_⟩
+  simp only [Functor.map_comp, Category.assoc]
+  refine Over.OverMorphism.ext ((comp_left_eq_iff_range_subset_equalizer a b
+    ((Over.pullback i).map s).left).2 ?_)
+  rintro _ ⟨y, rfl⟩
+  refine (hU₂ _).1 ?_
+  rw [← Scheme.Hom.comp_apply, (Over.isPullback_pullback_map_left i s).w, Scheme.Hom.comp_apply]
+  exact (σ (pullback.fst _ i y)).property
+
+end ClosedImmersion
 
 end AlgebraicGeometry

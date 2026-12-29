@@ -35,6 +35,9 @@ The construction is functorial: a homomorphism `G ⟶ H` maps `G.identityCompone
   `CategoryTheory.Grp.identityComponentAtι`.
 * `CategoryTheory.Grp.mem_identityComponentAtOpens_iff`: a point of `G` lies in it exactly when
   every point of the fibre over `s` above it lies in the connected component of the identity.
+* `CategoryTheory.Grp.range_pullback_map_left_subset_connectedComponent_iff`: a point of `G` has
+  image in `G.identityComponentAtOpens hs` exactly when its restriction to the fibre over `s` has
+  image in the connected component of the identity.
 * `CategoryTheory.Grp.identityComponentAtLift`: a homomorphism to `G` with image in
   `G.identityComponentAtOpens hs` factors through `G.identityComponentAt hs`.
 * `CategoryTheory.Grp.isIso_pullback_map_identityComponentAtι`: after base change to a scheme
@@ -54,7 +57,7 @@ The construction is functorial: a homomorphism `G ⟶ H` maps `G.identityCompone
 public section
 
 open CategoryTheory AlgebraicGeometry Limits MonoidalCategory CartesianMonoidalCategory
-open scoped MonObj
+open scoped CategoryTheory.Obj MonObj
 
 namespace CategoryTheory.Grp
 
@@ -120,48 +123,31 @@ theorem fst_mem_identityComponentAtOpens_iff
   rw [mem_identityComponentAtOpens_iff]
   exact ⟨fun h ↦ h c rfl, fun h c' hc' ↦ (G.X.hom.fiberι s).isEmbedding.injective hc' ▸ h⟩
 
-/-- A point of the base change of `G` to the residue field at `s` has image in the connected
-component of the identity exactly when the corresponding point of `G` has image in
-`G.identityComponentAtOpens hs`. -/
-private theorem range_subset_fiberIdentitySet_iff {T : Over (Spec (S.residueField s))}
-    (a : T ⟶ ((Over.pullback (S.fromSpecResidueField s)).mapGrp.obj G).X) :
-    Set.range a.left ⊆ G.fiberIdentitySet s ↔
-      Set.range
-          (TauCeti.GroupScheme.baseChangePointMulEquiv (S.fromSpecResidueField s) G T a).left ⊆
-        G.identityComponentAtOpens hs := by
-  have h : (TauCeti.GroupScheme.baseChangePointMulEquiv (S.fromSpecResidueField s) G T a).left =
-      a.left ≫ pullback.fst G.X.hom (S.fromSpecResidueField s) :=
-    TauCeti.GroupScheme.baseChangePointMulEquiv_apply_left _ _ _ _
-  rw [h, Set.range_subset_iff, Set.range_subset_iff]
-  exact forall_congr' fun t ↦ (G.fst_mem_identityComponentAtOpens_iff hs (a.left t)).symm
-
-/-- A point of `G` has image in `G.identityComponentAtOpens hs` exactly when its restriction over
-the fibre at `s`, a point of the base change of `G`, has image in the connected component of the
-identity. -/
-private theorem range_subset_identityComponentAtOpens_iff {T : Over S} (a : T ⟶ G.X) :
-    Set.range a.left ⊆ G.identityComponentAtOpens hs ↔
-      Set.range ((TauCeti.GroupScheme.baseChangePointMulEquiv (S.fromSpecResidueField s) G
-          ((Over.pullback (S.fromSpecResidueField s)).obj T)).symm
-          ((Over.mapPullbackAdj (S.fromSpecResidueField s)).counit.app T ≫ a)).left ⊆
-        G.fiberIdentitySet s := by
-  rw [G.range_subset_fiberIdentitySet_iff hs, MulEquiv.apply_symm_apply, Over.comp_left]
-  have hc : ((Over.mapPullbackAdj (S.fromSpecResidueField s)).counit.app T).left =
-      pullback.fst T.hom (S.fromSpecResidueField s) := by
+/-- A point of `G` has image in `G.identityComponentAtOpens hs` exactly when its restriction to the
+fibre over `s` has image in the connected component of the identity of the fibre of `G`. -/
+theorem range_pullback_map_left_subset_connectedComponent_iff {T : Over S} (a : T ⟶ G.X) :
+    Set.range ((Over.pullback (S.fromSpecResidueField s)).map a).left ⊆
+        connectedComponent (Over.pointValue (k := S.residueField s)
+          η[((Over.pullback (S.fromSpecResidueField s)).mapGrp.obj G).X]) ↔
+      Set.range a.left ⊆ G.identityComponentAtOpens hs := by
+  have h (z : ((Over.pullback (S.fromSpecResidueField s)).obj T).left) :
+      ((Over.pullback (S.fromSpecResidueField s)).map a).left z ∈ G.fiberIdentitySet s ↔
+        a.left (pullback.fst T.hom (S.fromSpecResidueField s) z) ∈
+          G.identityComponentAtOpens hs := by
+    refine (G.fst_mem_identityComponentAtOpens_iff hs _).symm.trans ?_
+    rw [← Scheme.Hom.comp_apply, ← Scheme.Hom.comp_apply]
     simp
-  rw [hc]
-  constructor
-  · intro h
-    exact (Scheme.Hom.range_comp_subset_range _ _).trans h
-  · rintro h _ ⟨t, rfl⟩
-    by_cases ht : T.hom t = s
-    · obtain ⟨y, hy⟩ : s ∈ Set.range (S.fromSpecResidueField s) := by
-        rw [Scheme.range_fromSpecResidueField]
-        rfl
-      obtain ⟨z, hz, -⟩ := Scheme.Pullback.exists_preimage_pullback (f := T.hom)
-        (g := S.fromSpecResidueField s) t y (ht.trans hy.symm)
-      exact h ⟨z, by rw [Scheme.Hom.comp_apply, hz]⟩
-    · refine G.mem_identityComponentAtOpens_of_ne hs ?_
-      rwa [← Scheme.Hom.comp_apply, Over.w]
+  rw [Set.range_subset_iff, Set.range_subset_iff]
+  refine ⟨fun ha t ↦ ?_, fun ha z ↦ (h z).2 (ha _)⟩
+  by_cases ht : T.hom t = s
+  · obtain ⟨y, hy⟩ : s ∈ Set.range (S.fromSpecResidueField s) := by
+      rw [Scheme.range_fromSpecResidueField]
+      rfl
+    obtain ⟨z, rfl, -⟩ := Scheme.Pullback.exists_preimage_pullback (f := T.hom)
+      (g := S.fromSpecResidueField s) t y (ht.trans hy.symm)
+    exact (h z).1 (ha z)
+  · refine G.mem_identityComponentAtOpens_of_ne hs ?_
+    rwa [← Scheme.Hom.comp_apply, Over.w]
 
 /-- Removing from `G` the points of its fibre over `s` outside the identity component of the fibre
 leaves an open subgroup scheme. -/
@@ -172,14 +158,14 @@ theorem isOpenSubgroup_identityComponentAtOpens :
     ((Over.pullback (S.fromSpecResidueField s)).mapGrp.obj G)
     (U := ⟨G.fiberIdentitySet s, G.isOpen_fiberIdentitySet s⟩) rfl
   refine ⟨?_, fun {T a b} ha hb ↦ ?_, fun {T a} ha ↦ ?_⟩
-  · rw [MonObj.one_eq_one, G.range_subset_identityComponentAtOpens_iff hs, MonObj.comp_one,
-      map_one, Hom.one_def, Over.comp_left]
+  · rw [MonObj.one_eq_one, ← G.range_pullback_map_left_subset_connectedComponent_iff hs,
+      Functor.map_one, Hom.one_def, Over.comp_left]
     exact (Scheme.Hom.range_comp_subset_range _ _).trans hF.range_one_subset
-  · rw [G.range_subset_identityComponentAtOpens_iff hs] at ha hb ⊢
-    rw [MonObj.comp_mul, map_mul]
+  · rw [← G.range_pullback_map_left_subset_connectedComponent_iff hs] at ha hb ⊢
+    rw [Functor.map_mul]
     exact hF.range_mul_subset ha hb
-  · rw [G.range_subset_identityComponentAtOpens_iff hs] at ha ⊢
-    rw [GrpObj.comp_inv, map_inv]
+  · rw [← G.range_pullback_map_left_subset_connectedComponent_iff hs] at ha ⊢
+    rw [Functor.map_inv']
     exact hF.range_inv_subset ha
 
 /-- The open subgroup scheme of `G` obtained by removing the points of the fibre over the closed
@@ -243,6 +229,16 @@ theorem identityComponentAtLiftOfRange_identityComponentAtι {T : Over S} (a : T
     (ha : Set.range a.left ⊆ G.identityComponentAtOpens hs) :
     G.identityComponentAtLiftOfRange hs a ha ≫ (G.identityComponentAtι hs).hom.hom = a :=
   G.openSubgroupLiftOfRange_openSubgroupι _ a ha
+
+/-- A morphism to `G` factors through `G.identityComponentAt hs` if and only if its image lies in
+`G.identityComponentAtOpens hs`. -/
+theorem exists_comp_identityComponentAtι_iff {T : Over S} (a : T ⟶ G.X) :
+    (∃ b, b ≫ (G.identityComponentAtι hs).hom.hom = a) ↔
+      Set.range a.left ⊆ G.identityComponentAtOpens hs := by
+  refine ⟨?_, fun ha ↦ ⟨_, G.identityComponentAtLiftOfRange_identityComponentAtι hs a ha⟩⟩
+  rintro ⟨b, rfl⟩
+  rw [Over.comp_left, ← G.range_identityComponentAtι hs]
+  exact Scheme.Hom.range_comp_subset_range _ _
 
 /-- A homomorphism to `G` factors through `G.identityComponentAt hs` when its image lies in
 `G.identityComponentAtOpens hs`. Uniqueness follows by cancelling the monomorphism
@@ -391,26 +387,12 @@ variable {G} {H K : Grp (Over S)} [LocallyOfFiniteType H.X.hom] [LocallyOfFinite
 `H.identityComponentAt hs`. -/
 theorem range_identityComponentAtι_comp_subset (f : G ⟶ H) :
     Set.range (G.identityComponentAtι hs ≫ f).hom.hom.left ⊆ H.identityComponentAtOpens hs := by
-  rw [Grp.comp_hom_hom, H.range_subset_identityComponentAtOpens_iff hs]
-  -- The restriction of the inclusion of `G.identityComponentAt hs` over the fibre at `s` lands in
-  -- the identity component of the fibre of `G`, and its composite with `f` is the restriction of
-  -- the inclusion followed by the fibre of `f`.
-  have hQ := (G.range_subset_identityComponentAtOpens_iff hs (G.identityComponentAtι hs).hom.hom).mp
-    (by rw [range_identityComponentAtι])
-  have h : (TauCeti.GroupScheme.baseChangePointMulEquiv (S.fromSpecResidueField s) H
-      ((Over.pullback (S.fromSpecResidueField s)).obj (G.identityComponentAt hs).X)).symm
-      ((Over.mapPullbackAdj (S.fromSpecResidueField s)).counit.app (G.identityComponentAt hs).X ≫
-        (G.identityComponentAtι hs).hom.hom ≫ f.hom.hom) =
-      (TauCeti.GroupScheme.baseChangePointMulEquiv (S.fromSpecResidueField s) G
-        ((Over.pullback (S.fromSpecResidueField s)).obj (G.identityComponentAt hs).X)).symm
-        ((Over.mapPullbackAdj (S.fromSpecResidueField s)).counit.app (G.identityComponentAt hs).X ≫
-          (G.identityComponentAtι hs).hom.hom) ≫
-        (Over.pullback (S.fromSpecResidueField s)).map f.hom.hom := by
-    apply (TauCeti.GroupScheme.baseChangePointMulEquiv _ H _).injective
-    rw [MulEquiv.apply_symm_apply]
-    exact ((TauCeti.GroupScheme.baseChangePointMulEquiv_naturality_right _ _ f.hom.hom _).trans
-      (by rw [MulEquiv.apply_symm_apply, Category.assoc])).symm
-  rw [h]
+  -- The restriction of the inclusion of `G.identityComponentAt hs` to the fibre over `s` lands in
+  -- the identity component of the fibre of `G`, which the fibre of `f` maps to that of `H`.
+  have hQ := (G.range_pullback_map_left_subset_connectedComponent_iff hs
+    (G.identityComponentAtι hs).hom.hom).mpr (by rw [range_identityComponentAtι])
+  rw [Grp.comp_hom_hom, ← H.range_pullback_map_left_subset_connectedComponent_iff hs,
+    Functor.map_comp]
   rintro _ ⟨t, rfl⟩
   -- The point `(Q ≫ (Over.pullback _).map f.hom.hom).left t` is by definition the image of
   -- `Q.left t` under the fibre of `f`; the two objects of the composite differ by unfolding
