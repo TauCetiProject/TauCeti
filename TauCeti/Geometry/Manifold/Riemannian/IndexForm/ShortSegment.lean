@@ -365,12 +365,12 @@ theorem exists_inner_curvatureTensor_le (hγ : ContMDiffOn 𝓘(ℝ, ℝ) I 1 γ
   have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞) (F := E)
     (V := fun x : M ↦ TangentSpace I x)
   -- The curvature tensor is bounded on the compact image, and the speed on the compact interval.
-  obtain ⟨K, hK⟩ := exists_norm_curvatureTensor_le_of_isCompact (F := E)
+  obtain ⟨K, hK0, hK⟩ := exists_norm_curvatureTensor_le_of_isCompact (F := E)
     (V := fun x : M ↦ TangentSpace I x) (leviCivitaConnection I M)
     (isCompact_Icc.image_of_continuousOn hγ.continuousOn)
   obtain ⟨B, hB⟩ := isCompact_Icc.exists_bound_of_continuousOn
     (hγ.continuousOn_norm_curveVelocityWithin (uniqueDiffOn_Icc hab).uniqueMDiffOn)
-  refine ⟨max K 0 * B ^ 2, by positivity, fun t ht w ↦ ?_⟩
+  refine ⟨K * B ^ 2, by positivity, fun t ht w ↦ ?_⟩
   have hv : ‖curveVelocity I γ t‖ ≤ B := by
     have h := hB t (Ioo_subset_Icc_self ht)
     rwa [Real.norm_eq_abs, abs_norm, curveVelocityWithin_of_mem_nhds (Icc_mem_nhds ht.1 ht.2)]
@@ -383,10 +383,8 @@ theorem exists_inner_curvatureTensor_le (hγ : ContMDiffOn 𝓘(ℝ, ℝ) I 1 γ
     _ ≤ (K * ‖w‖ * ‖curveVelocity I γ t‖ * ‖curveVelocity I γ t‖) * ‖w‖ := by
         gcongr
         exact hK (γ t) (mem_image_of_mem γ (Ioo_subset_Icc_self ht)) w _ _
-    _ ≤ (max K 0 * ‖w‖ * B * B) * ‖w‖ := by
-        gcongr
-        exact le_max_left K 0
-    _ = max K 0 * B ^ 2 * ‖w‖ ^ 2 := by ring
+    _ ≤ (K * ‖w‖ * B * B) * ‖w‖ := by gcongr
+    _ = K * B ^ 2 * ‖w‖ ^ 2 := by ring
 
 /-- Along a curve with a `C¹` restriction to `[a, b]` there is `δ > 0` such that on every
 subinterval `[u, v] ⊆ [a, b]` of length less than `δ`, the index form is positive on every field

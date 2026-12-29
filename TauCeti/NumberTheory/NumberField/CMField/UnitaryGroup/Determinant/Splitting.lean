@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IntegralOn
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Splitting.Basic
-import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.ProjectPlaces
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Determinant.SupportedOn
 
 /-!
 # Splitting characters at the determinants of finite points
@@ -15,9 +15,9 @@ import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.ProjectPlaces
 Let `E` be a CM field, `υ` a splitting character of `E`, and `S` a set of finite places containing
 no place together with its conjugate. For `g ∈ G_f` integral outside `S ∪ conj S`,
 `υ(det g) = υ(det g_S)²`, where `g_S` is the matrix equal to `g` at the places of `S` and to `1`
-elsewhere. The cut of `g` along `S ∪ conj S` is the product of its cuts along `S` and `conj S`,
-`υ` takes the same value on their determinants as `υ(conj x) = υ(x)⁻¹`, and `υ` is trivial on the
-determinant of the integral part of `g` outside `S ∪ conj S`.
+elsewhere. The cut of `g` along `S ∪ conj S` has determinant `d / conj d` for `d = det g_S`
+(`TauCeti.finiteAdelicUnitaryGroup.det_cutGL_union_preimage_conjPlace`), `υ(conj d) = υ(d)⁻¹`, and
+`υ` is trivial on the determinant of the integral part of `g` outside `S ∪ conj S`.
 
 ## Main results
 
@@ -49,26 +49,6 @@ theorem finitePart_det_eq_sq (hυ : υ.IsSplitting Φ) {S : Set (HeightOneSpectr
   set T := S ∪ conjPlace ⁻¹' S
   have hT : conjPlace ⁻¹' T = T := Function.Involutive.preimage_union_preimage conjPlace_conjPlace S
   have hTc : conjPlace ⁻¹' Tᶜ = Tᶜ := by rw [Set.preimage_compl, hT]
-  -- The cut along `T` is the product of the cuts along `S` and `conj S`.
-  have hcut : (isIdempotentElem_indicatorOne T).cutGL (g : GL m 𝔸ᶠ[E]) =
-      (isIdempotentElem_indicatorOne S).cutGL (g : GL m 𝔸ᶠ[E]) *
-        (isIdempotentElem_indicatorOne (conjPlace ⁻¹' S)).cutGL (g : GL m 𝔸ᶠ[E]) := by
-    have h0 : indicatorOne (K := E) S * indicatorOne (conjPlace ⁻¹' S) = 0 := by
-      rwa [← star_indicatorOne]
-    have he : indicatorOne (K := E) T = indicatorOne S + indicatorOne (conjPlace ⁻¹' S) := by
-      rw [indicatorOne_union_preimage_conjPlace_of_mul_star_eq_zero hS, star_indicatorOne]
-    ext : 1
-    rw [← IsIdempotentElem.cutGL_add_of_mul_eq_zero _ _ h0,
-      IsIdempotentElem.val_cutGL, IsIdempotentElem.val_cutGL, he]
-  -- `υ` takes the same value at `det g_S` and `det g_{conj S}`, as `υ(conj x) = υ(x)⁻¹`.
-  have hυS : υ.finitePart (GeneralLinearGroup.det
-        ((isIdempotentElem_indicatorOne (conjPlace ⁻¹' S)).cutGL (g : GL m 𝔸ᶠ[E]))) =
-      υ.finitePart (GeneralLinearGroup.det
-        ((isIdempotentElem_indicatorOne S).cutGL (g : GL m 𝔸ᶠ[E]))) := by
-    have h₁ := hυ.finitePart_star_eq_inv (GeneralLinearGroup.det
-      ((isIdempotentElem_indicatorOne (conjPlace ⁻¹' S)).cutGL (g : GL m 𝔸ᶠ[E])))
-    rwa [finiteAdelicUnitaryGroup.star_det_cutGL_preimage_conjPlace, map_inv, _root_.inv_inj,
-      eq_comm] at h₁
   -- `υ` is trivial on the determinant of the integral part of `g` outside `T`.
   have hυK : υ.finitePart (GeneralLinearGroup.det
       (finiteAdelicUnitaryGroup.cut E m Tᶜ hTc g : GL m 𝔸ᶠ[E])) = 1 := by
@@ -76,7 +56,8 @@ theorem finitePart_det_eq_sq (hυ : υ.IsSplitting Φ) {S : Set (HeightOneSpectr
     exact hυ.apply_ofFiniteIdele (integralAdelicUnitaryGroup.det_mem_integralUnits ⟨_,
       (finiteAdelicUnitaryGroup.cut_mem_integralAdelicUnitaryGroup_iff_mem_integralOn hTc).2 hg⟩)
   conv_lhs => rw [← finiteAdelicUnitaryGroup.cut_mul_cut_compl hT g]
-  rw [Subgroup.coe_mul, map_mul, map_mul, hυK, mul_one, finiteAdelicUnitaryGroup.coe_cut, hcut,
-    map_mul, map_mul, hυS, sq]
+  rw [Subgroup.coe_mul, map_mul, map_mul, hυK, mul_one, finiteAdelicUnitaryGroup.coe_cut,
+    finiteAdelicUnitaryGroup.det_cutGL_union_preimage_conjPlace hS, map_div,
+    hυ.finitePart_star_eq_inv, div_inv_eq_mul, sq]
 
 end TauCeti.GlobalNumberFields.HeckeCharacter.IsSplitting

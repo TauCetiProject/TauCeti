@@ -7,6 +7,9 @@ module
 
 public import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Basic
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Isometric
+import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Order
+import Mathlib.Analysis.SpecialFunctions.Sqrt
+import Mathlib.Tactic.NoncommRing
 
 /-!
 # Norm estimates for cutdowns and compressions in the functional calculus
@@ -24,6 +27,14 @@ For a positive `b` and a function `μ` with `μ 0 = 0`, `0 ≤ μ ≤ 1` on the 
 For any nonunital continuous functional calculus, compressions are given by the functional
 calculus: `cfcₙ (fun t ↦ g t * t * g t) a = cfcₙ g a * a * cfcₙ g a`
 (`TauCeti.cfcₙ_mul_id_mul`).
+
+For `s ≥ 0` and `r > 0` there is a continuous `g` vanishing on `(-∞, r]` such that the
+compression `(1 - g(s)) s (1 - g(s))` has norm at most `r`
+(`TauCeti.exists_continuous_norm_compress_cfcₙ_le`). Applied to `s = c⋆c` with `r ^ 2` in place of
+`r`, this gives the norm cutoff `‖c - c * g(c⋆c)‖ ≤ r` for an arbitrary element `c`
+(`TauCeti.exists_continuous_norm_sub_mul_cfcₙ_star_mul_self_le`). Since `g` vanishes on
+`(-∞, r ^ 2]`, a `⋆`-homomorphism `φ` with `‖φ c‖ ≤ r` sends `c - c * g(c⋆c)` to `φ c`; this is how
+`NonUnitalStarAlgHom.exists_apply_eq_norm_eq` lifts elements without increasing their norm.
 
 For a positive `x`, `ε ≥ 0` and a cut-off `k` with `|k| ≤ 1` that vanishes on `(-∞, ε]` and equals
 `1` on `[2ε, ∞)`, the element `w = c x c - ε c²` with `c = cfcₙ k x` is positive and lies within
@@ -74,6 +85,71 @@ theorem norm_cfcₙ_sub_cfcₙ_max_sub_zero_le {a : A} {f : ℝ → ℝ}
   have h2 : max (f t - ε) 0 ≤ f t := max_le (by linarith) (hfnn t ht)
   rw [Real.norm_eq_abs, abs_le]
   constructor <;> linarith
+
+section Cutoff
+
+/-- The cutoff `t ↦ 1 - √(r / max r t)` vanishes on `(-∞, r]`. -/
+private noncomputable def cutoff (r t : ℝ) : ℝ := 1 - √(r / max r t)
+
+private theorem continuous_cutoff {r : ℝ} (hr : 0 < r) : Continuous (cutoff r) := by
+  refine continuous_const.sub (Continuous.sqrt (continuous_const.div (by fun_prop) fun t ↦ ?_))
+  exact (lt_max_of_lt_left hr).ne'
+
+private theorem cutoff_of_le {r t : ℝ} (hr : 0 < r) (ht : t ≤ r) : cutoff r t = 0 := by
+  simp [cutoff, max_eq_left ht, hr.ne']
+
+/-- For `t ≥ 0` and `r > 0`, damping `t` by the cutoff gives `(1 - h t) * t * (1 - h t) = min t r`,
+which is at most `r`. -/
+private theorem norm_one_sub_cutoff_mul_le {r t : ℝ} (hr : 0 < r) (ht : 0 ≤ t) :
+    ‖(1 - cutoff r t) * t * (1 - cutoff r t)‖ ≤ r := by
+  have hm : 0 < max r t := lt_max_of_lt_left hr
+  have h : (1 - cutoff r t) * t * (1 - cutoff r t) = r * (t / max r t) := by
+    have := Real.mul_self_sqrt (div_nonneg hr.le hm.le)
+    rw [cutoff, sub_sub_cancel, mul_right_comm, this]
+    ring
+  rw [h, Real.norm_of_nonneg (by positivity)]
+  exact mul_le_of_le_one_right hr.le (div_le_one_of_le₀ (le_max_right r t) hm.le)
+
+/-- **Compression by a cutoff.** For `s ≥ 0` and `r > 0`, there is a continuous function `g`
+vanishing on `(-∞, r]` such that the compression of `s` by `1 - u` with `u = cfcₙ g s`, computed
+in the unitization, has norm at most `r`. -/
+theorem exists_continuous_norm_compress_cfcₙ_le [PartialOrder A] [StarOrderedRing A] {s : A}
+    (hs : 0 ≤ s) {r : ℝ} (hr : 0 < r) : ∃ g : ℝ → ℝ, Continuous g ∧ (∀ t ≤ r, g t = 0) ∧
+      ‖s - cfcₙ g s * s - s * cfcₙ g s + cfcₙ g s * s * cfcₙ g s‖ ≤ r := by
+  refine ⟨cutoff r, continuous_cutoff hr, fun t ht ↦ cutoff_of_le hr ht, ?_⟩
+  have hc : ContinuousOn (cutoff r) (quasispectrum ℝ s) := (continuous_cutoff hr).continuousOn
+  have h0 : cutoff r 0 = 0 := cutoff_of_le hr hr.le
+  have key : cfcₙ (fun t ↦ t - cutoff r t * t - t * cutoff r t + cutoff r t * t * cutoff r t) s =
+      s - cfcₙ (cutoff r) s * s - s * cfcₙ (cutoff r) s +
+        cfcₙ (cutoff r) s * s * cfcₙ (cutoff r) s := by
+    rw [cfcₙ_add _ _ s, cfcₙ_sub _ _ s, cfcₙ_sub _ _ s, cfcₙ_mul_id_mul (cutoff r) s,
+      cfcₙ_mul _ _ s, cfcₙ_mul _ _ s, cfcₙ_id' ℝ s]
+  rw [← key]
+  refine norm_cfcₙ_le fun t ht ↦ ?_
+  convert norm_one_sub_cutoff_mul_le hr (quasispectrum_nonneg_of_nonneg s hs t ht) using 2
+  ring
+
+/-- **Norm cutoff.** For an element `c` of a C⋆-algebra and `r > 0`, there is a continuous
+function `g` vanishing on `(-∞, r ^ 2]` such that `c - c * g(c⋆c)` has norm at most `r`. Since
+`g` vanishes on `(-∞, r ^ 2]`, a `⋆`-homomorphism `φ` with `‖φ c‖ ≤ r` sends `c - c * g(c⋆c)` to
+`φ c`. -/
+theorem exists_continuous_norm_sub_mul_cfcₙ_star_mul_self_le (c : A) {r : ℝ} (hr : 0 < r) :
+    ∃ g : ℝ → ℝ, Continuous g ∧ (∀ t ≤ r ^ 2, g t = 0) ∧
+      ‖c - c * cfcₙ g (star c * c)‖ ≤ r := by
+  -- `A` carries no order here; the spectral order makes `c⋆c` positive.
+  let _ := CStarAlgebra.spectralOrder A
+  have _ := CStarAlgebra.spectralOrderedRing A
+  obtain ⟨g, hg, hg₀, hnorm⟩ :=
+    exists_continuous_norm_compress_cfcₙ_le (star_mul_self_nonneg c) (pow_pos hr 2)
+  refine ⟨g, hg, hg₀, ?_⟩
+  have hu : IsSelfAdjoint (cfcₙ g (star c * c)) := cfcₙ_predicate _ _
+  -- By the C⋆-identity, `‖c - c u‖ ^ 2` is the norm of the compression of `c⋆c` by `1 - u`.
+  rw [← sq_le_sq₀ (norm_nonneg _) hr.le, sq, ← CStarRing.norm_star_mul_self]
+  convert hnorm using 2
+  simp only [star_sub, star_mul, hu.star_eq]
+  noncomm_ring
+
+end Cutoff
 
 variable [PartialOrder A] [StarOrderedRing A]
 

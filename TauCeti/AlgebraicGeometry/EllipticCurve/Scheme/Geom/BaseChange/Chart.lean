@@ -40,6 +40,8 @@ charts (`PointedWeierstrassChart.IsBaseChange.variableChange_eq`).
   cover the preimage under `f` of the image of `c`.
 * `TauCeti.AlgebraicGeometry.PointedWeierstrassAtlas.nonempty_of_isPullback`: a pointed Weierstrass
   atlas of `π` gives one of `π'`.
+* `TauCeti.AlgebraicGeometry.PointedWeierstrassChart.IsBaseChange.of_comp_toTotal`: a criterion on
+  total spaces for a chart to be a base change.
 * `TauCeti.AlgebraicGeometry.PointedWeierstrassChart.IsBaseChange.refl` and
   `TauCeti.AlgebraicGeometry.PointedWeierstrassChart.IsBaseChange.trans`: identity and
   composition.
@@ -200,6 +202,30 @@ variable {S'' X'' : Scheme.{u}} {π'' : X'' ⟶ S''} {zero'' : S'' ⟶ X''} {g' 
   {f' : S'' ⟶ S'} {hg : IsPullback g π' π f} {hg' : IsPullback g' π'' π' f'}
   {k : PointedWeierstrassChart π' zero'} {c : PointedWeierstrassChart π zero} {h : k.base ⟶ c.base}
   {l : PointedWeierstrassChart π'' zero''} {h' : l.base ⟶ k.base}
+
+/-- **Recognition of base changes of charts.** In the definition of `IsBaseChange` it is enough to
+compare the identifications with the projective models after mapping to `X`. -/
+theorem of_comp_toTotal (φ : c.ring →+* k.ring) (hW : k.equation = c.equation.map φ)
+    (hφ : k.baseIso.hom ≫ Spec.map (CommRingCat.ofHom φ) = h ≫ c.baseIso.hom)
+    (hm : k.modelIso.hom ≫ eqToHom (congrArg projModel hW) ≫ c.equation.projModelBaseChange φ ≫
+      c.modelIso.inv ≫ c.toTotal = k.toTotal ≫ g) : IsBaseChange hg k c h := by
+  -- the morphism of models in `hm` lies over `h`
+  have hb : k.modelIso.hom ≫ eqToHom (congrArg projModel hW) ≫ c.equation.projModelBaseChange φ ≫
+      c.equation.projModelOver = k.toBase ≫ h ≫ c.baseIso.hom := by
+    rw [(c.equation.isPullback_projModelBaseChange φ).w, eqToHom_projModelOver_assoc hW,
+      k.modelIso_over_assoc, hφ]
+  -- so `h` lies over `f`, since `k.toBase` has a section
+  have hh : h ≫ c.baseMap = k.baseMap ≫ f := by
+    have h1 : k.toBase ≫ h ≫ c.baseMap = k.toBase ≫ k.baseMap ≫ f := by
+      have h2 := congr($hm ≫ π)
+      have h3 := congr($hb ≫ c.baseIso.inv ≫ c.baseMap)
+      simp only [Category.assoc, c.isPullback_modelIso_inv_toTotal.w, hg.w, k.isPullback.w_assoc,
+        Iso.hom_inv_id_assoc] at h2 h3
+      exact h3.symm.trans h2
+    simpa [k.pulledZero_toBase_assoc] using congr(k.pulledZero ≫ $h1)
+  refine ⟨hh, φ, hW, hφ, c.isPullback_modelIso_inv_toTotal.hom_ext (by simpa using hm) ?_⟩
+  simp only [Category.assoc, c.modelIso_over, carrierMap_toBase_assoc]
+  exact hb
 
 /-- Every chart is the base change of itself along the identity square. -/
 theorem refl (c : PointedWeierstrassChart π zero) :

@@ -28,7 +28,7 @@ the parts with the same colour multisets, and inside matched parts the points of
 
 Two consequences:
 
-* the partitions of `α` all of whose parts have `m` elements form a single orbit
+* the partitions of `α` all of whose parts have `m` elements form a single orbit if there are any
   (`Finpartition.partCardSubMulAction`, with its `MulAction.IsPretransitive` instance), as with
   constant colourings all such partitions have the same colour pattern;
 * for such a partition `P`, two colourings `c c' : α → C` lie in one orbit of the stabilizer of `P`,
@@ -167,7 +167,8 @@ theorem mem_partCardSubMulAction {P : Finpartition (univ : Finset α)} :
     P ∈ partCardSubMulAction α m ↔ ∀ B ∈ P.parts, #B = m :=
   Iff.rfl
 
-/-- **The partitions of `α` into parts of `m` elements form one orbit.** -/
+/-- **Any two partitions of `α` into parts of `m` elements lie in one orbit.** There is no such
+partition unless `m` divides the cardinality of `α`. -/
 instance : IsPretransitive (Equiv.Perm α) (partCardSubMulAction α m) where
   exists_smul_eq P Q := by
     -- For constant colourings both colour patterns consist of `Fintype.card α / m` copies of the

@@ -255,7 +255,7 @@ theorem isPoissonRandomMeasure_smul_nnvolume_of_iIndepFun_toReal_occurrenceGap
   have hP := isPoissonRandomMeasure_renewalArrivalMeasure_of_expMeasure hT hindT hlawT
   refine hP.congr hM ?_
   filter_upwards [hint, ae_forall_occurrenceGap_pos_lt_top_of_hasLaw hlaw,
-    ae_tendsto_arrival_atTop_of_expMeasure hindT hlawT] with ω hωint hωgap hωtop
+    ae_tendsto_arrival_atTop_of_expMeasure_of_le hlawT fun _ ↦ le_rfl] with ω hωint hωgap hωtop
   have hfin (n : ℕ) : (M ω).occurrenceGap n ≠ ∞ := (hωgap n).2.ne
   have hfun : (M ω).occurrenceTime = fun n ↦ (arrival T (n + 1) ω : ℝ≥0∞) :=
     funext fun n ↦ (coe_arrival_succ_toNNReal_occurrenceGap (hfin n)).symm

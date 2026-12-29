@@ -109,8 +109,9 @@ the unipotent Bessel group `U = TauCeti.besselU ϱ T` rests on (the Weyl element
   `x⁻¹ s e_a` when `s ∈ H_a` has the unit pivot `x = s_{e*_a, e_a}`;
   `TauCeti.inv_mul_mem_floorFixingSubgroup_succ`: if `s ∈ Q_{a+1} ∩ H_a` and `ν ∈ 𝒩_a`
   send `e*_a` to the same vector, then `ν⁻¹ s ∈ H_{a+1}`.
-* `TauCeti.besselSimpleRootSum_mul`, `TauCeti.besselSimpleRootSum_inv`,
-  `TauCeti.besselSimpleRootSum_eq_zero_of_mem_besselH`: `σ` is additive on `S` and vanishes on `H`.
+* `TauCeti.besselSimpleRootSum_mul`, `TauCeti.besselSimpleRootSum_pow`,
+  `TauCeti.besselSimpleRootSum_inv`, `TauCeti.besselSimpleRootSum_eq_zero_of_mem_besselH`: `σ` is
+  additive on `S` and vanishes on `H`.
 * `TauCeti.trace_besselTraceMatrix_mul`: `tr(C u) = σ(u) + star σ(u⁻¹)` for every `u ∈ G_T`, and
   `TauCeti.trace_besselTraceMatrix_mul_of_mem_besselS`: `tr(C s) = σ(s) - star σ(s)` on `S`.
 * `TauCeti.mem_partialUnitriangularSubgroup_of_coe_eq_map`,
@@ -1116,6 +1117,13 @@ theorem besselSimpleRootSum_mul {s u : unitaryGroupOf (splitGram ϱ T)} (hs : s 
     (blockUnitriangular_submatrix_besselFrame_of_mem_besselS hs).mul_apply_of_covBy
       (blockUnitriangular_submatrix_besselFrame_of_mem_besselS hu) (i := a.castSucc)
       (j := a.succ) (by simp)
+
+/-- `σ(s ^ n) = n σ(s)` on the Bessel subgroup. -/
+theorem besselSimpleRootSum_pow {s : unitaryGroupOf (splitGram ϱ T)} (hs : s ∈ besselS ϱ T)
+    (n : ℕ) : besselSimpleRootSum (s ^ n) = n * besselSimpleRootSum s := by
+  induction n with
+  | zero => simp
+  | succ n ih => rw [pow_succ, besselSimpleRootSum_mul (pow_mem hs n) hs, ih]; push_cast; ring
 
 /-- `σ(s⁻¹) = -σ(s)` on the Bessel subgroup. -/
 theorem besselSimpleRootSum_inv {s : unitaryGroupOf (splitGram ϱ T)} (hs : s ∈ besselS ϱ T) :

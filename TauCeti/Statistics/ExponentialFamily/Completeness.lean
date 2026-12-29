@@ -45,6 +45,9 @@ conditional expectation `μ[f | σ(S)]` is integrable under that tilted law and 
 
 * `TauCeti.isCompleteStatistic_exponentialFamilyMeasure`: completeness of the natural statistic
   on a set of natural parameters with nonempty interior.
+* `MeasureTheory.Measure.isCompleteStatistic_of_eq_exponentialFamilyMeasure`: completeness of the
+  natural statistic for an arbitrary parametrization whose natural-parameter image has nonempty
+  interior.
 * `TauCeti.integrable_condExp_exponentialFamilyMeasure`,
   `TauCeti.integral_condExp_exponentialFamilyMeasure`: under each exponential tilt in `S` where `f`
   is integrable (together with `μ`), `μ[f | σ(S)]` is integrable and has the same mean as `f`.
@@ -83,8 +86,8 @@ variable {X E : Type*} [MeasurableSpace X] [NormedAddCommGroup E] [InnerProductS
 /-- **Completeness of natural exponential families.** The natural statistic `T` is complete for
 the family laws `exponentialFamilyMeasure ν T η` with natural parameter `η` in a subset `U` of the
 natural parameter space whose interior is nonempty when `U` is, for instance a nonempty open
-set. No measurability of `T` is assumed: it follows from the integrability of the exponential
-weights near an interior point. -/
+set. No measurability of `T` is assumed: when `U` is nonempty, almost everywhere measurability
+follows from the integrability of the exponential weights near an interior point. -/
 theorem isCompleteStatistic_exponentialFamilyMeasure [BorelSpace E] [SecondCountableTopology E]
     {ν : Measure X} (T : X → E) (U : Set E)
     (hU : U.Nonempty → (interior U).Nonempty) (hUN : U ⊆ naturalParameterSpace ν T) :
@@ -120,6 +123,20 @@ theorem isCompleteStatistic_exponentialFamilyMeasure [BorelSpace E] [SecondCount
   refine (tilted_absolutelyContinuous ν _).ae_le ?_
   filter_upwards [hae] with x hx
   exact (mul_eq_zero.mp hx).resolve_left (exp_pos _).ne'
+
+/-- **Completeness of reparametrized natural exponential families.** If a family of measures `P`
+is given by `P θ = exponentialFamilyMeasure ν T (η θ)` with every `η θ` in the natural parameter
+space and `Set.range η` having nonempty interior whenever it is nonempty, then the natural
+statistic `T` is complete for `P`. -/
+theorem _root_.MeasureTheory.Measure.isCompleteStatistic_of_eq_exponentialFamilyMeasure
+    [BorelSpace E] [SecondCountableTopology E] {Θ : Type*} {P : Θ → Measure X} (ν : Measure X)
+    {T : X → E} (η : Θ → E) (hP : ∀ θ, P θ = exponentialFamilyMeasure ν T (η θ))
+    (hηN : ∀ θ, η θ ∈ naturalParameterSpace ν T)
+    (hint : (Set.range η).Nonempty → (interior (Set.range η)).Nonempty) :
+    IsCompleteStatistic P T := by
+  have hcomp := isCompleteStatistic_exponentialFamilyMeasure (ν := ν) T (Set.range η) hint
+    (Set.range_subset_iff.mpr hηN)
+  simpa only [isCompleteStatistic_iff, Set.forall_subtype_range_iff, hP] using hcomp
 
 /-! ### Neyman structure -/
 
