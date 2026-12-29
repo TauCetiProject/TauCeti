@@ -39,8 +39,8 @@ number field, see `TauCeti/NumberTheory/NumberField/AbsoluteGaloisGroup/Inertia/
   of the algebraic closure of a field, an element of inertia with trivial cyclotomic character mod
   `m` has trivial cyclotomic character mod `m a` for every unit `a` at `A`.
 * `TauCeti.GaloisRep.localModularCyclotomicCharacter_eq_one_of_mem_inertiaGroup`: at a place above
-  the prime `l`, an element of inertia whose `l`-adic cyclotomic character is a natural
-  number `a ≡ 1 mod N` has trivial cyclotomic character mod `N`.
+  the prime `l`, an element of inertia whose `l`-adic cyclotomic character is `1` modulo the
+  `l`-part of `N` has trivial cyclotomic character mod `N`.
 
 ## Provenance
 
@@ -146,14 +146,14 @@ theorem localModularCyclotomicCharacter_mul_eq_one_of_mem_inertiaGroup
   have h := localModularCyclotomicCharacter_spec K m g (rootsOfUnity.mkOfPowEq η hη).property
   rwa [hgm, Units.val_one, rootsOfUnity.coe_mkOfPowEq, pow_val_one hη] at h
 
-/-- **Inertia above `l` with cyclotomic character `a ≡ 1 mod N`.** Let `g` lie in the inertia group
-of a place `A` above the prime `l`, and let its `l`-adic cyclotomic character be a natural number
-`a ≡ 1 mod N`. Then the cyclotomic character mod `N` of `g` is trivial, that is, `g` fixes the
-`N`-th roots of unity. -/
+/-- **Inertia above `l` with trivial cyclotomic character modulo the `l`-part of `N`.** Let `g` lie
+in the inertia group of a place `A` above the prime `l`, and let its `l`-adic cyclotomic character
+be `1` modulo `l ^ v_l(N)`. Then the cyclotomic character mod `N` of `g` is trivial, that is, `g`
+fixes the `N`-th roots of unity. -/
 theorem localModularCyclotomicCharacter_eq_one_of_mem_inertiaGroup {l : ℕ} [Fact l.Prime]
     (hA : A.valuation (l : AlgebraicClosure K) < 1)
-    (hg : g ∈ A.inertiaGroup Gal(AlgebraicClosure K/K)) {N a : ℕ} [NeZero (N : K)]
-    (ha : a ≡ 1 [MOD N]) (hga : (localCyclotomicCharacter l K g : ℤ_[l]) = a) :
+    (hg : g ∈ A.inertiaGroup Gal(AlgebraicClosure K/K)) {N : ℕ} [NeZero (N : K)]
+    (hg1 : PadicInt.toZModPow (N.factorization l) (localCyclotomicCharacter l K g : ℤ_[l]) = 1) :
     localModularCyclotomicCharacter K N g = 1 := by
   have hl : l.Prime := Fact.out
   have hN0 : N ≠ 0 := (NeZero.of_neZero_natCast K).out
@@ -169,9 +169,7 @@ theorem localModularCyclotomicCharacter_eq_one_of_mem_inertiaGroup {l : ℕ} [Fa
   have h := localModularCyclotomicCharacter_mul_eq_one_of_mem_inertiaGroup hg hunit
     (m := l ^ N.factorization l) (Units.ext ?_)
   · exact localModularCyclotomicCharacter_eq_one_of_dvd hN.symm.dvd h
-  -- `g` acts on the `l ^ j`-th roots of unity by `a ≡ 1`
-  · refine (toZModPow_localCyclotomicCharacter K g).symm.trans ?_
-    rw [hga, map_natCast, Units.val_one, ← Nat.cast_one, ZMod.natCast_eq_natCast_iff]
-    exact ha.of_dvd (Nat.ordProj_dvd N l)
+  -- `g` acts trivially on the `l ^ j`-th roots of unity
+  · exact (toZModPow_localCyclotomicCharacter K g).symm.trans (hg1.trans Units.val_one.symm)
 
 end TauCeti.GaloisRep

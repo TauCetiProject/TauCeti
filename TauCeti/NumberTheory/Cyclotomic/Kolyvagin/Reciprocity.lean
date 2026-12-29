@@ -109,7 +109,11 @@ private theorem pow_sub_one_smul_apply_eq_zero {X : Set Gal(Ω/ℚ)} {R : Set (G
   have hτa : (localCyclotomicCharacter l ℚ τ : ℤ_[l]) = a :=
     (congrArg Units.val (localCyclotomicCharacter_apply l ℚ τ)).trans
       (hτc.trans (Int.cast_natCast a))
-  have hτN := localModularCyclotomicCharacter_eq_one_of_mem_inertiaGroup hB hτI ha hτa
+  have hτ1 : PadicInt.toZModPow (N.factorization l)
+      (localCyclotomicCharacter l ℚ τ : ℤ_[l]) = 1 := by
+    rw [hτa, map_natCast, ← Nat.cast_one, ZMod.natCast_eq_natCast_iff]
+    exact ha.of_dvd (Nat.ordProj_dvd N l)
+  have hτN := localModularCyclotomicCharacter_eq_one_of_mem_inertiaGroup hB hτI hτ1
   have hτD := B.inertiaGroup_le_decompositionGroup Gal(Ω/ℚ) hτI
   -- the commutator `⁅τ, g⁆` lies in the local set above `l` and fixes the `N`-th roots of unity
   have hcD : ⁅τ, g⁆ ∈ B.decompositionGroup Gal(Ω/ℚ) := by
