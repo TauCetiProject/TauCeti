@@ -45,9 +45,9 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 
 /-- **Images in Euclidean charts.** Let `f : N → M` be differentiable at the points of a measurable
 set `A`. There are countably many open partial homeomorphisms `e j` from `M` to a Euclidean space
-with `C¹` inverses, measurable subsets `U i j` of a Euclidean space, and maps `h i j` between the two
-Euclidean spaces that are differentiable at the points of `U i j`, such that `h i j` maps `U i j` to
-the target of `e j` and `f(A)` is the union of the sets `(e j)⁻¹ (h i j (U i j))`. If the
+with `C¹` inverses, measurable subsets `U i j` of a Euclidean space, and maps `h i j` between the
+two Euclidean spaces that are differentiable at the points of `U i j`, such that `h i j` maps
+`U i j` to the target of `e j` and `f(A)` is the union of the sets `(e j)⁻¹ (h i j (U i j))`. If the
 differential of `f` is injective at every point of `A`, then the derivative of each `h i j` is
 injective at every point of `U i j`. -/
 theorem exists_image_eq_iUnion_symm_image (hA : MeasurableSet A)

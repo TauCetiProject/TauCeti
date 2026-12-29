@@ -11,9 +11,9 @@ public import Mathlib.MeasureTheory.Measure.AEMeasurable
 # Normalised data of a function on a set
 
 A pair of a set `s` and a function `f` on it is compared with other pairs through the indicator
-`s.indicator f`, the extension of `f` by zero. If `s` is null-measurable and `f` is almost everywhere
-measurable on `s`, then up to a null set the indicator is that of a measurable set and a measurable
-function without zeros on it (`AEMeasurable.exists_measurable_indicator_ae_eq`).
+`s.indicator f`, the extension of `f` by zero. If `s` is null-measurable and `f` is almost
+everywhere measurable on `s`, then up to a null set the indicator is that of a measurable set and a
+measurable function without zeros on it (`AEMeasurable.exists_measurable_indicator_ae_eq`).
 -/
 
 public section
