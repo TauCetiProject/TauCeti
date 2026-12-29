@@ -258,20 +258,6 @@ private theorem finiteDimensional_ker_and_exists_comp_eq_id {E F : Type*} [Norme
   exact ⟨hfd, (ContinuousLinearMap.HasRightInverse.of_surjective_of_finiteDimensional_ker hT).imp
     fun _ ↦ ContinuousLinearMap.ext⟩
 
-/-- If `K` is `H_r(t) dt` beyond `T₀` on the end `r`, then beyond `max T₀ 2` it is the pair-of-pants
-perturbation of the Hamiltonians `H`. -/
-private theorem eq_pairOfPantsPerturbation_of_le_fst_positiveEndCoord {X : Type*}
-    {K : ℂ → X → ℂ →L[ℝ] ℝ} {H : Puncture → ℝ → X → ℝ} {T₀ : ℝ} {r : Puncture}
-    (hKH : ∀ w x, T₀ ≤ r.endSign * (r.endCoord w).re →
-      K w x = H r (r.endCoord w).im x • r.endAngularForm w) {z : ℝ × ℝ}
-    (hz : max T₀ 2 ≤ (positiveEndCoord r z).1) (ζ : ℂ) :
-    (fun x ↦ K (Complex.equivRealProdCLM.symm z) x ζ) =
-      fun x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x ζ := by
-  rw [fst_positiveEndCoord] at hz
-  funext x
-  rw [hKH _ _ ((le_max_left _ _).trans hz),
-    pairOfPantsPerturbation_eq_smul_endAngularForm ((le_max_right _ _).trans hz)]
-
 /-- An exponential bound for the values and the derivatives of a map near an orbit gives uniform
 convergence of the derivatives. -/
 private theorem tendstoUniformly_fderiv_sub_of_eventually_le_exp {V : Type*} [NormedAddCommGroup V]
@@ -576,8 +562,9 @@ private theorem exists_tendsto_zero_and_floerOperator_eq_zero_of_broken :
       (fun r ζ hζ ↦ hJeq r ζ ((le_max_left _ _).trans hζ))
       (Ks := fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
       (Kt := fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I)
-      (fun r z _ hz ↦ ⟨eq_pairOfPantsPerturbation_of_le_fst_positiveEndCoord (hKH r) hz 1,
-        eq_pairOfPantsPerturbation_of_le_fst_positiveEndCoord (hKH r) hz Complex.I⟩)
+      (fun r z _ hz ↦
+        have h := eq_pairOfPantsPerturbation_of_forall_eq_smul_endAngularForm (hKH r) hz
+        ⟨congrArg (fun k x ↦ k x 1) h, congrArg (fun k x ↦ k x Complex.I) h⟩)
       (hy q).2.1 (hy q).1 (hy q).2.2 hxp hv.right_periodic (hv.right_mem hB.isClosed)
       (fun r _ ↦ (hy r).2.1) (fun r _ ↦ (hy r).1) (fun r _ ↦ (hy r).2.2)
       ((hmem hu).1.of_le (by norm_num)) (hmem hu).2 (hv.contDiff_nat 3) hv.periodic
@@ -602,9 +589,14 @@ private theorem exists_tendsto_zero_and_floerOperator_eq_zero_of_broken :
 /-- **A regular broken pair of pants is the limit of a path in the moduli space.** Let the
 perturbation `K` and the structures `J(z, x)` on `S = ℂ ∖ {0, 1}` be smooth, equal to `H_r(t) dt`
 and `J_r(t, x)` beyond `T₀` on each end `r`, for `1`-periodic Hamiltonians `H_r`, with `J(z, x)`
-tamed by `ω` for `x` in the compact set `B`, in which the one-periodic orbits of the end
-Hamiltonians are nondegenerate. Let `J`, its derivative `J'` in `x` and the derivative `G'` of the
-zeroth-order term of the Floer equation be bounded, with `J'` and `G'` uniformly Lipschitz in `x`.
+tamed by `ω` for `x` in the compact set `B`. Suppose that the suspended Hamiltonian vector field of
+every end Hamiltonian `H'_r` (`TauCeti.Floer.positiveEndHamiltonian`) is globally Lipschitz, so that
+its evolution is defined, and that every one-periodic orbit in `B` of every `H'_r` is nondegenerate.
+Let `J`, its derivative `J'` in `x` and the derivative `G'` in `x` of the zeroth-order term of the
+Floer equation in the orthonormal frame of the cylindrical metric
+(`TauCeti.SymplecticForm.floerConformalZerothOrder`) be bounded, with `J'` and `G'` uniformly
+Lipschitz in `x`. These derivatives, and those in `x` of the Hamiltonian vector fields of the
+coefficients of `K`, are required to exist at every `z ∈ ℂ`, including the punctures.
 
 Let `u` be a Floer pair of pants with ends `y_r`, and `v` a nonstationary Floer trajectory from
 `y_q` to the orbit `x₊` of the end Hamiltonian at `q`, both with values in a compact set `B₀` of

@@ -324,10 +324,8 @@ theorem exists_pos_eventually_preglueEnd_add_continuousValue_mem {K : Set V} (hK
   obtain ⟨c, hc₀, hc⟩ := (continuousValue (V := V) p hasBoundedGeometry_cylindricalWeight).bound
   refine ⟨δ / 4 / c, by positivity, ?_⟩
   -- Off the neck `w_R` has values in `K`, and on the neck it is near `x`.
-  obtain ⟨s₁, hs₁⟩ := eventually_atTop.1 (Metric.tendstoUniformly_iff.1 hux (δ / 4) (by positivity))
-  obtain ⟨s₂, hs₂⟩ := eventually_atBot.1 (Metric.tendstoUniformly_iff.1 hvx (δ / 4) (by positivity))
-  filter_upwards [eventually_ge_atTop (s₁ + 1), eventually_ge_atTop (1 - s₂),
-    eventually_gt_atTop 1] with R hR₁ hR₂ hR ξ hξ z hz
+  filter_upwards [Metric.tendstoUniformlyOn_iff.1 (tendstoUniformlyOn_preglue_of_abs_le hux hvx 1)
+    (δ / 2) (half_pos hδ), eventually_gt_atTop 1] with R hneck hR ξ hξ z hz
   have hval : ‖continuousValue p hasBoundedGeometry_cylindricalWeight ξ z‖ < δ / 2 := by
     calc _ ≤ c * ‖ξ‖ := ((continuousValue p hasBoundedGeometry_cylindricalWeight
           ξ).norm_coe_le_norm z).trans (hc ξ)
@@ -343,15 +341,9 @@ theorem exists_pos_eventually_preglueEnd_add_continuousValue_mem {K : Set V} (hK
     · refine ⟨_, hvK (s - 2 * R, t), ?_⟩
       rw [preglueEnd_positiveEndChart_of_add_one_le hx hv (by linarith) h']
       simpa using hδ
-    have hu' := hs₁ s (by linarith) t
-    have hv' := hs₂ (s - 2 * R) (by linarith) t
-    rw [dist_eq_norm'] at hu' hv'
     refine ⟨x t, hK.isClosed.mem_of_tendsto (hvx.tendsto_at t) (.of_forall fun _ ↦ hvK _), ?_⟩
-    rw [preglueEnd_positiveEndChart hx hv (by linarith)]
-    refine norm_preglue_sub_le.trans_lt ?_
-    rw [show ((s - R, t) : ℝ × ℝ) + (R, 0) = (s, t) by simp,
-      show ((s - R, t) : ℝ × ℝ) - (R, 0) = (s - 2 * R, t) by ext <;> simp; ring]
-    linarith
+    rw [preglueEnd_positiveEndChart hx hv (by linarith), ← dist_eq_norm']
+    exact hneck (s - R, t) (abs_le.2 ⟨by linarith, by linarith⟩)
   obtain ⟨y, hy, hyz⟩ := hpre
   refine hWU (hδW (Metric.mem_thickening_iff.2 ⟨y, hy, ?_⟩))
   rw [dist_eq_norm, add_sub_right_comm]
