@@ -10,8 +10,7 @@ public import TauCeti.Probability.LevyProcesses.Basic
 import TauCeti.Probability.Independence.Completion
 import TauCeti.Probability.Independence.Filtration
 import TauCeti.Probability.Independence.Stopping
-import TauCeti.Probability.Process.Filtration.Progressive
-import TauCeti.Probability.Process.Progressive
+import TauCeti.Probability.Process.MonotoneAE
 import TauCeti.Probability.Process.StoppedValue
 
 /-!
@@ -110,10 +109,8 @@ theorem strongMarkov_rightCont (hX : IsLevyProcessInLaw X P)
       Indep (.comap (fun ω t ↦ X ((τ ω).untopA + t) ω - X (τ ω).untopA ω) inferInstance)
         hτ.measurableSpace P := by
   have := hX.isProbabilityMeasure
-  refine hX.strongMarkov hXm hrc (fun t ↦ (hℱ t).mono (ℱ.le_rightCont t)) (fun s t hst ↦ ?_) hτ hfin
-  -- The increment over `[s, t]` is one coordinate of the process of all increments after `s`.
-  exact indep_of_indep_of_le_left
-    (hℱ.adapted.indep_comap_sub_Ici_rightCont hindep (hrc.mono fun _ hω ↦ hω s))
-    (MeasurableSpace.comap_le_comap_pi (g := fun (u : Set.Ici s) ω ↦ X u ω - X s ω) ⟨t, hst⟩)
+  exact hX.strongMarkov hXm hrc (fun t ↦ (hℱ t).mono (ℱ.le_rightCont t))
+    (fun s _ hst ↦ hℱ.adapted.indep_comap_sub_rightCont hindep hst
+      (hrc.mono fun _ hω ↦ hω s).exists_seq_ae_tendsto_eval) hτ hfin
 
 end TauCeti.IsLevyProcessInLaw

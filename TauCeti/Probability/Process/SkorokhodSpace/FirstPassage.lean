@@ -7,19 +7,23 @@ module
 
 public import Mathlib.Dynamics.HittingTime
 public import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
+public import Mathlib.Probability.Independence.Process.HasIndepIncrements.Basic
 public import Mathlib.Probability.Process.Stopping
 public import Mathlib.Topology.Semicontinuity.Defs
-public import TauCeti.Probability.Process.SkorokhodSpace.Concat
 public import TauCeti.Probability.Process.SkorokhodSpace.Filtration
 public import TauCeti.Probability.Process.SkorokhodSpace.RunningSup
 public import TauCeti.Probability.Process.SkorokhodSpace.Topology
 
 import TauCeti.MeasureTheory.Function.TendstoInDistribution
+import TauCeti.Probability.Independence.Process.HasIndepIncrements
+import TauCeti.Probability.Independence.ZeroOneLaw
+import TauCeti.Probability.Process.Filtration.Natural
 import TauCeti.Probability.Process.HittingTime
 import TauCeti.Probability.Process.HittingTime.Basic
 import TauCeti.Probability.Process.HittingTime.Countable
 import TauCeti.Probability.Process.HittingTime.InverseClock
 import TauCeti.Probability.Process.HittingTime.Shift
+import TauCeti.Probability.Process.MonotoneAE
 import TauCeti.Probability.Process.SkorokhodSpace.Continuous
 import TauCeti.Probability.Process.SkorokhodSpace.Evaluation
 import TauCeti.Probability.Process.SkorokhodSpace.Extrema
@@ -62,6 +66,11 @@ a random path, this holds almost surely at each level outside a countable set. S
 times of random paths which converge in law converge in law at all but countably many levels,
 without any condition on the limit.
 
+Let a random càdlàg path `Y` have independent increments, stationary or not, and almost surely start
+at `0`. By a zero-one law, its first-passage time above `0` is `0` with probability `0` or `1`. The
+probability is `1` if `P (0 < Y t)` does not tend to `0` as `t` decreases to `0`, for instance if
+`Y t` has a symmetric law without atom at `0` for every `t > 0`. For a Poisson process it is `0`.
+
 ## Main declarations
 
 * `TauCeti.Cadlag.firstPassage`: the first-passage time strictly above a level.
@@ -83,6 +92,10 @@ without any condition on the limit.
 * `TauCeti.Cadlag.measurable_firstPassage`: Borel measurability on the Skorokhod space.
 * `MeasureTheory.Adapted.isStoppingTime_firstPassage`: the stopping-time property, for random
   càdlàg paths.
+* `ProbabilityTheory.HasIndepIncrements.measure_firstPassage_zero_eq_zero_or_one`: the zero-one law
+  for immediate passage above `0`, for independent increments.
+* `ProbabilityTheory.HasIndepIncrements.ae_firstPassage_zero_eq_zero_of_not_tendsto`: a sufficient
+  condition for almost surely immediate passage above `0`.
 * `TauCeti.Cadlag.upperSemicontinuous_hittingAfter`: upper semicontinuity of the hitting time of
   an open set, for càdlàg paths in any pseudo-extended-metric space.
 * `TauCeti.Cadlag.upperSemicontinuous_firstPassage`,
@@ -108,6 +121,8 @@ without any condition on the limit.
 
 ## References
 
+* J. Bertoin, *Lévy Processes*, Cambridge Tracts in Mathematics 121, Cambridge University Press,
+  1996, Chapter I, for the zero-one law in the case of Lévy processes.
 * P. Billingsley, *Convergence of Probability Measures*, 2nd ed., Wiley, 1999, §12 and §16, for
   the J1 topology and the continuity of functionals of càdlàg paths at continuity times.
 * S. N. Ethier and T. G. Kurtz, *Markov Processes: Characterization and Convergence*, Wiley,
@@ -319,6 +334,83 @@ theorem _root_.MeasureTheory.Adapted.isStoppingTime_firstPassage {Ω : Type*}
   exact Adapted.isStoppingTime_hittingAfter_of_isOpen_of_isRightContinuous
     (fun t ↦ (hY t).mono (ℱ.le_rightCont t) le_rfl) (fun ω ↦ (Y ω).isCadlag.isRightContinuous)
     isOpen_Ioi 0
+
+/-! ### Immediate passage for independent increments -/
+
+section IndepIncrements
+
+open ProbabilityTheory
+
+variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {Y : Ω → Cadlag ℝ}
+
+/-- An almost everywhere measurable random càdlàg path with independent increments that almost
+surely starts at `0` is almost surely equal to a measurable one with the same properties. -/
+private theorem exists_measurable_ae_eq_of_hasIndepIncrements
+    (hY : HasIndepIncrements (fun t ω ↦ Y ω t) P) (hYm : AEMeasurable Y P)
+    (h0 : ∀ᵐ ω ∂P, Y ω 0 = 0) :
+    ∃ Z : Ω → Cadlag ℝ, Measurable Z ∧ Y =ᵐ[P] Z ∧ HasIndepIncrements (fun t ω ↦ Z ω t) P ∧
+      ∀ᵐ ω ∂P, Z ω 0 = 0 := by
+  have hae := hYm.ae_eq_mk
+  refine ⟨hYm.mk Y, hYm.measurable_mk, hae,
+    hY.congr fun t ↦ hae.mono fun ω hω ↦ congrArg (· t) hω, ?_⟩
+  filter_upwards [hae, h0] with ω hω h
+  rwa [← hω]
+
+/-- **Zero-one law for immediate passage.** Let the almost everywhere measurable random càdlàg path
+`Y` have independent increments and almost surely start at `0`, for instance let it be a Lévy
+process. It passes above `0` immediately, that is, it is positive at arbitrarily small times, with
+probability `0` or `1`. The increments need not be stationary. -/
+theorem _root_.ProbabilityTheory.HasIndepIncrements.measure_firstPassage_zero_eq_zero_or_one
+    (hY : HasIndepIncrements (fun t ω ↦ Y ω t) P) (hYm : AEMeasurable Y P)
+    (h0 : ∀ᵐ ω ∂P, Y ω 0 = 0) :
+    P {ω | (Y ω).firstPassage 0 = 0} = 0 ∨ P {ω | (Y ω).firstPassage 0 = 0} = 1 := by
+  have := hY.isProbabilityMeasure
+  obtain ⟨Z, hZm, hae, hZ, hZ0⟩ := exists_measurable_ae_eq_of_hasIndepIncrements hY hYm h0
+  have hP : P {ω | (Y ω).firstPassage 0 = 0} = P {ω | (Z ω).firstPassage 0 = 0} :=
+    measure_congr (hae.mono fun ω hω ↦ by simp only [mem_ofPred_eq, hω])
+  rw [hP]
+  have hsm (t : ℝ≥0) := (measurable_iff_eval.1 hZm t).stronglyMeasurable
+  have hℱ := Filtration.stronglyAdapted_natural hsm
+  have hpast : MeasurableSet[(Filtration.natural _ hsm).rightCont 0]
+      {ω | (Z ω).firstPassage 0 = 0} := by
+    -- A stopping time takes values in `WithTop ℝ≥0`, which is `ℝ≥0∞` by definition.
+    simpa only [WithTop.coe_zero, ← nonpos_iff_eq_zero] using!
+      hℱ.adapted.isStoppingTime_firstPassage 0 0
+  refine hℱ.adapted.measure_eq_zero_or_one_of_rightCont
+    (fun _ _ ↦ hZ.indep_comap_sub_natural hsm hZ0)
+    (Eventually.of_forall fun ω ↦ (Z ω).isCadlag.isRightContinuous 0).exists_seq_ae_tendsto_eval
+    hZ0 hpast ?_
+  rw [← Filtration.iSup_natural_eq_comap _ hsm]
+  exact ((Filtration.rightCont_le_of_lt _ zero_lt_one).trans (le_iSup _ 1)) _ hpast
+
+/-- Let the almost everywhere measurable random càdlàg path `Y` have independent increments and
+almost surely start at `0`, for instance let it be a Lévy process. If the probability that it is
+positive at time `t` does not tend to `0` as `t` decreases to `0`, then it almost surely passes
+above `0` immediately. -/
+theorem _root_.ProbabilityTheory.HasIndepIncrements.ae_firstPassage_zero_eq_zero_of_not_tendsto
+    (hY : HasIndepIncrements (fun t ω ↦ Y ω t) P) (hYm : AEMeasurable Y P)
+    (h0 : ∀ᵐ ω ∂P, Y ω 0 = 0)
+    (h : ¬Tendsto (fun t ↦ P {ω | 0 < Y ω t}) (𝓝[>] 0) (𝓝 0)) :
+    ∀ᵐ ω ∂P, (Y ω).firstPassage 0 = 0 := by
+  have := hY.isProbabilityMeasure
+  obtain ⟨Z, hZm, hae, hZ, hZ0⟩ := exists_measurable_ae_eq_of_hasIndepIncrements hY hYm h0
+  have hP (t : ℝ≥0) : P {ω | 0 < Y ω t} = P {ω | 0 < Z ω t} :=
+    measure_congr (hae.mono fun ω hω ↦ by simp only [mem_ofPred_eq, hω])
+  simp only [hP] at h
+  have hsm (t : ℝ≥0) := (measurable_iff_eval.1 hZm t).stronglyMeasurable
+  -- The probability exceeds some `δ > 0` along a sequence of times `t n > 0` tending to `0`.
+  obtain ⟨δ, hδ, hfreq⟩ : ∃ δ > 0, ∃ᶠ t in 𝓝[>] 0, δ < P {ω | 0 < Z ω t} := by
+    simpa [ENNReal.tendsto_nhds_zero] using h
+  obtain ⟨t, ht, htδ⟩ := exists_seq_forall_of_frequently hfreq
+  have hvisit := (Filtration.stronglyAdapted_natural hsm).adapted
+    |>.ae_frequently_mem_of_frequently_le_measure
+      (fun _ _ ↦ hZ.indep_comap_sub_natural hsm hZ0)
+      (Eventually.of_forall fun ω ↦ (Z ω).isCadlag.isRightContinuous 0).exists_seq_ae_tendsto_eval
+      hZ0 ht measurableSet_Ioi hδ.ne' (.of_forall fun n ↦ (htδ n).le)
+  filter_upwards [hae, hvisit] with ω hω hv
+  exact hω ▸ firstPassage_eq_zero_iff.2 (ht.frequently hv)
+
+end IndepIncrements
 
 /-! ### Continuity on the Skorokhod space -/
 
