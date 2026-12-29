@@ -60,9 +60,9 @@ variable {B : Scheme.{u}} {N : ℕ} [NeZero N] (hN : ∀ b : B, (N : B.residueFi
 
 This is an abbreviation for `freeQuotient`, as are the next three definitions for the corresponding
 constructions, so that all results on `freeQuotient` apply to `[Γ₁(N)]/H`: its elements
-(`ofCartesianFamilyEquiv`), its universal property (`existsUnique_freeQuotientπ_comp_eq`), and the
-fact that the projection is a finite étale `H`-torsor on representing schemes
-(`isPullback_mapRep_freeQuotientπ_left`). -/
+(`ofCartesianFamilyEquiv`), and the fact that the projection is a finite étale `H`-torsor on
+representing schemes (`isPullback_mapRep_freeQuotientπ_left`). Its universal property is
+`KatzMazurQuotientData.existsUnique_desc`, applied to `gammaOneKatzMazurQuotientData`. -/
 noncomputable abbrev gammaOneQuotient : ModuliProblem B :=
   freeQuotient (hasProperty_isAffineHom_gammaOneRelRepData B N)
     ((actsFreely_gammaOneDiamond hN).comp H.subtype_injective)
