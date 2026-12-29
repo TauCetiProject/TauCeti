@@ -192,9 +192,7 @@ theorem snd_eq_zero_of_degree_mul_lt_ncard
 `V` be a line bundle with `c₁(V)[M] ≤ 0` over a closed connected Riemann surface, and let `u` be a
 closed `J_N`-curve in the total space of `V`, as in
 `TauCeti.FiniteBundleAtlas.ncard_setOf_snd_eq_zero_le`. If `u` does not lie on the zero section, it
-does not meet the zero section. A curve which both meets and leaves the zero section is
-nonconstant, so its projection to `M` is nonconstant (`TauCeti.FiniteBundleAtlas.exists_proj_ne`).
--/
+does not meet the zero section. Neither `u` nor its projection to `M` is assumed nonconstant. -/
 theorem snd_ne_zero_of_evalFundamentalClass_nonpos
     (hD : IsRealCauchyRiemannOperator ℂ (ofComplexManifold ℂ M) D)
     (hDs : ContMDiffCovariantDerivativeOn ℂ ∞ D univ)
@@ -218,7 +216,7 @@ theorem snd_ne_zero_of_evalFundamentalClass_nonpos
     (mul_nonpos_of_nonneg_of_nonpos (Nat.cast_nonneg _) hdeg)
   have h0 :=
     (ncard_eq_zero (A.finite_setOf_snd_eq_zero hD hDs h hZ hu hhol ⟨x₀, hx₀⟩)).1 (by omega)
-  exact (h0 ▸ hx : x ∈ (∅ : Set X))
+  exact Set.eq_empty_iff_forall_notMem.1 h0 x hx
 
 /-- **Closed curves over a line bundle of negative degree lie on the zero section.** Let `V` be a
 line bundle with `c₁(V)[M] < 0` over a closed connected Riemann surface, with a smooth real

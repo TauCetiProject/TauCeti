@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.Multiset.Bind
 public import Mathlib.RingTheory.MvPolynomial.Symmetric.Defs
 public import TauCeti.Analysis.Complex.Wirtinger.Basic
+import TauCeti.Analysis.Calculus.FDeriv.Add
 import TauCeti.Analysis.Calculus.FDeriv.Multiset
 import TauCeti.Analysis.Complex.Wirtinger.MvPolynomial
 import TauCeti.Analysis.Complex.Wirtinger.Root.Multiple
@@ -46,9 +47,6 @@ members are differentiable, so that the derivative can be computed root by root.
 
 ## Main results
 
-* `TauCeti.hasFDerivAt_const_add_comp_sub`, `TauCeti.conjWirtingerDeriv_const_add_comp_sub`: the
-  affine map `y ↦ w + A (y - x)`, for a complex-antilinear `A`, has real derivative `A` and
-  conjugate Wirtinger derivative `A`.
 * `TauCeti.conjWirtingerDeriv_esymm_map_product_sub`: if the conjugate Wirtinger derivatives of the
   elementary symmetric functions of `S` are those of roots `w` with `\bar∂ w = δ w`, for an additive
   map `δ`, the same holds for the differences of the elements of `S`.
@@ -68,27 +66,6 @@ open Complex ComplexConjugate Filter Finset MvPolynomial Topology
 namespace TauCeti
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
-
-/-- The affine map `y ↦ w + A (y - x)`, for a continuous complex-antilinear map `A`, has the real
-derivative `A` everywhere. -/
-theorem hasFDerivAt_const_add_comp_sub {W : Type*} [NormedAddCommGroup W] [NormedSpace ℂ W]
-    (A : V →L⋆[ℂ] W) (w : W) (x y : V) :
-    HasFDerivAt (fun y ↦ w + A (y - x)) ((A : V →+ W).toRealLinearMap A.continuous) y := by
-  have h := (((A : V →+ W).toRealLinearMap A.continuous).hasFDerivAt.comp y
-    ((hasFDerivAt_id y).sub_const x)).const_add w
-  rwa [ContinuousLinearMap.comp_id] at h
-
-/-- **The conjugate Wirtinger derivative of an affine antilinear map.** The affine map
-`y ↦ w + A (y - x)`, for a continuous complex-antilinear map `A`, has the conjugate Wirtinger
-derivative `A` at `x`. -/
-theorem conjWirtingerDeriv_const_add_comp_sub {W : Type*} [NormedAddCommGroup W]
-    [NormedSpace ℂ W] (A : V →L⋆[ℂ] W) (w : W) (x : V) :
-    conjWirtingerDeriv (fun y ↦ w + A (y - x)) x = A := by
-  ext u
-  rw [conjWirtingerDeriv_apply_eq_complexAntilinearPartL,
-    (hasFDerivAt_const_add_comp_sub A w x x).fderiv,
-    ContinuousLinearMap.complexAntilinearPartL_eq_self_iff.2 fun v ↦ by simp [map_smulₛₗ]]
-  rfl
 
 /-- **The conjugate Wirtinger derivatives of the elementary symmetric functions of the
 differences.** Let `S(y)` be multisets of `m` complex numbers for `y` near `x`, with elementary
@@ -117,9 +94,10 @@ theorem conjWirtingerDeriv_esymm_map_product_sub {S : V → Multiset ℂ} {x : V
   let v (w : ℂ) (y : V) : ℂ := w + δ w (y - x)
   have hvx (w : ℂ) : v w x = w := by simp [v]
   have hv (w : ℂ) : DifferentiableAt ℝ (v w) x :=
-    (hasFDerivAt_const_add_comp_sub (δ w) w x x).differentiableAt
+    (((δ w : V →+ ℂ).toRealLinearMap (δ w).continuous).hasFDerivAt_const_add_comp_sub
+      w x x).differentiableAt
   have hv' (w : ℂ) : conjWirtingerDeriv (v w) x = δ w :=
-    conjWirtingerDeriv_const_add_comp_sub (δ w) w x
+    conjWirtingerDeriv_const_add_comp_sub (δ w) w x x
   have h1 : conjWirtingerDeriv (fun y ↦ ((S y ×ˢ S y).map fun p ↦ p.1 - p.2).esymm (k + 1)) x =
       conjWirtingerDeriv (fun y ↦ (((S x).map (v · y) ×ˢ (S x).map (v · y)).map
         fun p ↦ p.1 - p.2).esymm (k + 1)) x := by
@@ -173,8 +151,7 @@ theorem conjWirtingerDeriv_esymm_map_product_sub_add_add_eq_zero {S T : V → Mu
     simp only [id, Multiset.map_id'] at h
     rw [← h, ← Multiset.sum_map_neg', Multiset.map_map]
     exact congrArg _ (Multiset.map_congr rfl fun w _ ↦ by
-      rw [Function.comp_apply, ← smul_neg]
-      rfl)
+      rw [Function.comp_apply, ← smul_neg, AddMonoidHom.mk'_apply])
   have h := conjWirtingerDeriv_esymm_map_product_sub hcard
     (fun i hi ↦ hS (i + 1) (mem_Icc.2 ⟨by omega, hi⟩)) δ (fun i hi ↦ ?_) k
   · rw [Filter.EventuallyEq.conjWirtingerDeriv_eq (hT.mono fun y hy ↦

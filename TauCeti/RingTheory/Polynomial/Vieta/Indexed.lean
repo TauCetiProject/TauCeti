@@ -70,7 +70,7 @@ theorem sum_map_mul_esymm_map_erase {R : Type*} [CommSemiring R] (s : Multiset �
 /-- **Euler's identity with weights in a module.** For a multiset `s` of indices, values
 `a, g : ι → R` and vectors `ν`, `μ` of an `R`-module, the sum
 `∑_{i ∈ s} e_k(a(s ∖ i)) (a(i) ν + g(i) μ)` is
-`(k + 1) e_{k+1}(a(s)) ν + (∑_{i ∈ s} g(i) e_k(a(s ∖ i))) μ`, by
+`(k + 1) e_{k+1}(a(s)) ν + (∑_{i ∈ s} g(i) e_k(a(s ∖ i))) μ`. This is the module-weighted form of
 `Multiset.sum_map_mul_esymm_map_erase`. -/
 theorem sum_map_esymm_map_erase_smul_add_smul {R M : Type*} [CommSemiring R] [AddCommMonoid M]
     [Module R M] (s : Multiset ι) (a g : ι → R) (ν μ : M) (k : ℕ) :

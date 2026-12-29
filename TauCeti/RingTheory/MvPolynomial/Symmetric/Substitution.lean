@@ -78,7 +78,7 @@ theorem IsSymmetric.exists_aeval_eq_aeval_esymm {σ R : Type*} [Fintype σ] [Com
   ⟨rename (Fin.castLE hm) ((esymmAlgEquiv σ R rfl).symm ⟨p, hp⟩), fun w ↦ by
     rw [aeval_rename, ← symmetricSubalgebra.aevalMultiset_map w ⟨p, hp⟩,
       symmetricSubalgebra.aevalMultiset_apply]
-    rfl⟩
+    simp only [Function.comp_def, Fin.val_castLE]⟩
 
 /-- **The elementary symmetric functions of the values of a polynomial at the pairs of roots.** For
 a polynomial `f` in two variables, the elementary symmetric functions of the multiset of the values
