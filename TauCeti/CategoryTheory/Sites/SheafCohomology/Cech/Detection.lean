@@ -32,14 +32,14 @@ open CategoryTheory Limits Opposite HomologicalComplex
 
 namespace TauCeti.CategoryTheory
 
-universe u v
+universe u v w
 
 variable {C : Type u} [Category.{v} C] [HasFiniteProducts C] {J : GrothendieckTopology C}
     [HasSheafify J AddCommGrpCat.{v}] {ι : Type v} (U : ι → C) {T : C} (hT : IsTerminal T)
 
 private abbrev cech (F : Sheaf J AddCommGrpCat.{v}) := (cechComplexFunctor U).obj F.obj
 
-variable [HasExt.{v} (Sheaf J AddCommGrpCat.{v})]
+variable [HasExt.{w} (Sheaf J AddCommGrpCat.{v})]
 
 /-- Local primitives of a resolution cocycle give a primitive in degree-zero Čech cochains. -/
 private theorem exists_local_cech_primitive

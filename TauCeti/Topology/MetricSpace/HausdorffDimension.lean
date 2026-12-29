@@ -25,6 +25,10 @@ exponent `r` itself. The bound `dimH s / r` still holds for them.
 A connected set with more than one point has dimension at least `1`, since its one-dimensional
 Hausdorff measure is at least its diameter.
 
+Mathlib computes the dimension of a set with nonempty interior in a finite-dimensional real normed
+space (`Real.dimH_of_nonempty_interior`). The half-line `ℝ≥0`, the usual time set of a stochastic
+process, is not such a space, but its subsets with nonempty interior have dimension `1` too.
+
 ## Main results
 
 * `TauCeti.dimH_eq_iSup_hausdorffMeasure_ne_zero`: the dimension as the supremum of the exponents
@@ -32,6 +36,8 @@ Hausdorff measure is at least its diameter.
 * `TauCeti.dimH_image_le_of_locally_holder_on_of_lt`: if `f` is locally Hölder on `s` of every
   exponent `γ` with `0 < γ < r`, then `dimH (f '' s) ≤ dimH s / r`.
 * `IsPreconnected.one_le_dimH`: a preconnected set with two distinct points has dimension at least
+  `1`.
+* `Set.Nonempty.dimH_eq_one_of_interior`: a subset of `ℝ≥0` with nonempty interior has dimension
   `1`.
 -/
 
@@ -78,3 +84,17 @@ theorem _root_.IsPreconnected.one_le_dimH {s : Set X} (hs : IsPreconnected s)
   exact ((Metric.ediam_pos_iff.2 hs').trans_le hs.ediam_le_hausdorffMeasure).ne'
 
 end TauCeti
+
+/-- A set of nonnegative real numbers with nonempty interior has Hausdorff dimension `1`. -/
+theorem Set.Nonempty.dimH_eq_one_of_interior {s : Set ℝ≥0} (h : (interior s).Nonempty) :
+    dimH s = 1 := by
+  obtain ⟨x, hx⟩ := h
+  obtain ⟨u, hxu, hu⟩ := mem_nhdsGE_iff_exists_Icc_subset.1
+    (mem_nhdsWithin_of_mem_nhds (mem_interior_iff_mem_nhds.1 hx))
+  rw [← NNReal.isometry_coe.dimH_image]
+  refine le_antisymm (Real.dimH_univ ▸ dimH_mono (subset_univ _)) ?_
+  -- The image of `s` in `ℝ` contains the nondegenerate interval `[x, u]`.
+  have hsub : Icc (x : ℝ) u ⊆ (↑) '' s := NNReal.image_coe_Icc x u ▸ image_mono hu
+  have hIcc : dimH (Icc (x : ℝ) u) = 1 := by
+    rw [Real.dimH_of_nonempty_interior (by simpa using hxu), Module.finrank_self, Nat.cast_one]
+  exact hIcc ▸ dimH_mono hsub
