@@ -9,6 +9,7 @@ public import Mathlib.FieldTheory.Galois.Infinite
 public import Mathlib.FieldTheory.IsSepClosed
 public import TauCeti.RingTheory.WittVector.ArtinSchreier.Quotient
 
+import TauCeti.FieldTheory.IsSepClosed
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.Range
 import TauCeti.RingTheory.WittVector.MapEquiv
 import TauCeti.RingTheory.WittVector.Trace
@@ -77,10 +78,7 @@ variable {p : ℕ} [Fact p.Prime]
 operator `℘` is surjective. -/
 theorem artinSchreierWitt_surjective_of_isSepClosed (K : Type*) [Field K] [CharP K p]
     [IsSepClosed K] : Function.Surjective (artinSchreierWitt p K) :=
-  artinSchreierWitt_surjective_of_surjective_pow_sub_self fun c ↦ by
-    obtain ⟨x, hx⟩ := IsSepClosed.exists_root_C_mul_X_pow_add_C_mul_X_add_C' p p (1 : K) (-1) (-c)
-      dvd_rfl (Fact.out : p.Prime).two_le (neg_ne_zero.mpr one_ne_zero)
-    exact ⟨x, by beta_reduce; linear_combination hx⟩
+  artinSchreierWitt_surjective_of_surjective_pow_sub_self (IsSepClosed.pow_sub_self_surjective p K)
 
 section Pairing
 

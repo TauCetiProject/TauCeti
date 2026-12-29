@@ -54,6 +54,9 @@ of `G`, equivalently the central extensions of `G` by `kˣ` up to equivalence.
 
 ## Main results
 
+* `TauCeti.GroupExtension.cohomologyClass_factorSet_groupExtension` and
+  `TauCeti.GroupExtension.nonempty_equiv_groupExtension_iff`: the class of the extension built from
+  a factor set, and when an extension is equivalent to it.
 * `TauCeti.FactorSet.cohomologyClass_eq_iff`: two factor sets have the same class exactly when they
   are cohomologous.
 * `TauCeti.FactorSet.exists_cohomologyClass_eq`: every class in `H²(G, M)` is the class of a factor
@@ -410,6 +413,25 @@ theorem nonempty_equiv_iff_cohomologyClass_factorSet_eq (σ : S.Section) (σ' : 
       ((FactorSet.cohomologyClass_eq_iff _ _).1 h)
     exact ⟨((factorSetToGroupExtensionEquiv σ hσ hact).symm.trans e).trans
       (factorSetToGroupExtensionEquiv σ' hσ' hact')⟩
+
+/-- The extension built from a factor set `α` has the class of `α`: the factor set of each of its
+normalized sections is cohomologous to `α`. -/
+theorem cohomologyClass_factorSet_groupExtension (α : FactorSet G M)
+    (σ : α.groupExtension.Section) (hσ : σ 1 = 1) :
+    (factorSet σ hσ α.inducesAction_groupExtension).cohomologyClass = α.cohomologyClass :=
+  (cohomologyClass_factorSet_eq (S := α.groupExtension) σ α.canonicalSection hσ
+    α.canonicalSection_one α.inducesAction_groupExtension).trans
+    (congrArg FactorSet.cohomologyClass (factorSet_canonicalSection α))
+
+/-- An extension inducing the given action is equivalent to the extension built from a factor set
+`α` exactly when the factor set of a normalized section has the class of `α`. -/
+theorem nonempty_equiv_groupExtension_iff (α : FactorSet G M) (σ : S.Section) (hσ : σ 1 = 1)
+    (hS : S.InducesAction) :
+    Nonempty (S.Equiv α.groupExtension) ↔
+      (factorSet σ hσ hS).cohomologyClass = α.cohomologyClass :=
+  (nonempty_equiv_iff_cohomologyClass_factorSet_eq σ α.canonicalSection hσ
+    α.canonicalSection_one hS α.inducesAction_groupExtension).trans
+    (by rw [factorSet_canonicalSection α])
 
 end GroupExtension
 

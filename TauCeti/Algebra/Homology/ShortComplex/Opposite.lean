@@ -15,7 +15,9 @@ complex `S.op` with the opposite of the homology of `S` (`ShortComplex.homologyO
 cycles of `S.op` with the opposite of the opcycles of `S` (`ShortComplex.cyclesOpIso`). This file
 records that, under these identifications, the projection `S.op.homologyπ` of the cycles of `S.op`
 onto its homology is the opposite of the inclusion `S.homologyι` of the homology of `S` into its
-opcycles (`CategoryTheory.ShortComplex.op_homologyπ_homologyOpIso_hom`). It also records the
+opcycles (`CategoryTheory.ShortComplex.op_homologyπ_homologyOpIso_hom`), and that
+`ShortComplex.homologyOpIso` is the identity of `S.X₂` on cycles
+(`CategoryTheory.ShortComplex.op_homologyπ_homologyOpIso_hom_homologyπ_op`). It also records the
 `hom` form `CategoryTheory.ShortComplex.cyclesOpIso_hom_pOpcycles_op` of Mathlib's
 `CategoryTheory.ShortComplex.cyclesOpIso_inv_op_iCycles`.
 
@@ -50,6 +52,16 @@ lemma op_homologyπ_homologyOpIso_hom :
       S.cyclesOpIso.hom ≫ S.rightHomologyι.op :=
     S.rightHomologyData.op.leftHomologyπ_comp_leftHomologyIso_hom
   simp [homologyOpIso, homologyπ, homologyι, reassoc_of% h]
+
+/-- On cycles, `homologyOpIso` is the identity of `S.X₂`: preceded by the projection of the cycles
+of the opposite short complex and followed by the opposite of the projection of the cycles of `S`,
+it is the composite of the two inclusions of cycles. -/
+-- Not `simp`: `op_homologyπ_homologyOpIso_hom` rewrites the left side first.
+@[reassoc]
+lemma op_homologyπ_homologyOpIso_hom_homologyπ_op :
+    S.op.homologyπ ≫ S.homologyOpIso.hom ≫ S.homologyπ.op = S.op.iCycles ≫ S.iCycles.op := by
+  rw [op_homologyπ_homologyOpIso_hom_assoc, ← op_comp, homology_π_ι, op_comp,
+    cyclesOpIso_hom_pOpcycles_op_assoc]
 
 end
 

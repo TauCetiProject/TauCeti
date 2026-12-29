@@ -11,8 +11,10 @@ public import Mathlib.Algebra.Homology.HomologicalComplexAbelian
 public import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 public import Mathlib.Algebra.Homology.ConcreteCategory
 public import Mathlib.RingTheory.Finiteness.Defs
+public import Mathlib.RingTheory.Ideal.Maps
 public import TauCeti.Algebra.Homology.HomologicalComplex.Basic
 public import TauCeti.LinearAlgebra.End.LocallyNilpotent
+import TauCeti.Algebra.Category.ModuleCat.End
 import TauCeti.Algebra.Homology.ShortComplex.ModuleCat
 import TauCeti.LinearAlgebra.Quotient.Basic
 
@@ -142,6 +144,9 @@ unique up to boundaries and images of cycles of `X₁`
 (`CategoryTheory.ShortComplex.ShortExact.moduleCat_exists_sub_eq_d_add`). For the chains of a
 pair of spaces, this produces chains relative to a subspace with a prescribed boundary in the
 subspace, such as fundamental chains of a manifold with boundary.
+
+An ideal `I` kills the homology in one degree iff it multiplies the cycles into the boundaries
+(`HomologicalComplex.le_annihilator_homology_iff`).
 -/
 
 public section
@@ -414,18 +419,15 @@ variable {K} in
 /-- The degree-`n` component of a power of a chain endomorphism of a complex of modules is the
 power of its degree-`n` component. -/
 lemma moduleCat_pow_f (φ : K ⟶ K) (k : ℕ) :
-    ((End.of φ ^ k).asHom.f n).hom = (φ.f n).hom ^ k :=
-  -- `φ ↦ (φ.f n).hom` is a monoid homomorphism on endomorphisms.
-  map_pow ((ModuleCat.endRingEquiv _).toMonoidHom.comp ((eval _ c n).mapEnd K)) (End.of φ) k
+    ((End.of φ ^ k).asHom.f n).hom = (φ.f n).hom ^ k := by
+  simpa only [eval_map] using (eval _ c n).hom_map_asHom_pow (End.of φ) k
 
 variable {K} in
 /-- The map induced on degree-`n` homology by a power of a chain endomorphism of a complex of
 modules is the power of the map it induces. -/
 lemma moduleCat_homologyMap_pow (φ : K ⟶ K) (k : ℕ) :
-    (homologyMap (End.of φ ^ k).asHom n).hom = (homologyMap φ n).hom ^ k :=
-  -- `φ ↦ (homologyMap φ n).hom` is a monoid homomorphism on endomorphisms.
-  map_pow ((ModuleCat.endRingEquiv _).toMonoidHom.comp ((homologyFunctor _ c n).mapEnd K))
-    (End.of φ) k
+    (homologyMap (End.of φ ^ k).asHom n).hom = (homologyMap φ n).hom ^ k := by
+  simpa only [homologyFunctor_map] using (homologyFunctor _ c n).hom_map_asHom_pow (End.of φ) k
 
 /-- The degree-`n` cycles of a complex of modules whose degree-`n` term is finite form a finite
 set. -/
@@ -1317,6 +1319,18 @@ theorem exactAt_iff_of_linearEquiv {i j k i' j' k' : ι} (hi : c.prev j = i) (hk
   rw [D.exactAt_iff_range_eq_ker hi' hk', C.exactAt_iff_range_eq_ker hi hk,
     range_d_eq_map_of_linearEquiv eⱼ eᵢ hu hij, ker_d_eq_map_of_linearEquiv eⱼ eₖ hv hjk]
   exact (Submodule.map_injective_of_injective eⱼ.injective).eq_iff
+
+end HomologicalComplex
+
+namespace HomologicalComplex
+
+/-- An ideal `I` kills the homology in degree `i` of a complex of modules iff it multiplies the
+cycles into the boundaries. -/
+theorem le_annihilator_homology_iff {R : Type*} [CommRing R] {ι : Type*} {c : ComplexShape ι}
+    (K : HomologicalComplex (ModuleCat R) c) (I : Ideal R) (i : ι) :
+    I ≤ Module.annihilator R (K.homology i) ↔
+      I • LinearMap.ker (K.d i (c.next i)).hom ≤ LinearMap.range (K.d (c.prev i) i).hom :=
+  (K.sc i).le_annihilator_homology_iff I
 
 end HomologicalComplex
 

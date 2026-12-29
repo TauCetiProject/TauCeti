@@ -12,6 +12,7 @@ import Mathlib.Analysis.Calculus.ContDiff.FiniteDimension
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.Geometry.Manifold.Flow.TimeDependent.LocalDiffeomorph
 import TauCeti.Geometry.Manifold.VectorBundle.Section.LinearFamily
+import TauCeti.LinearAlgebra.Eigenspace.Transport
 
 /-!
 # Unitary frames near a periodic orbit
@@ -37,7 +38,9 @@ the index theory of cylindrical ends applies:
   in the namespace `TauCeti.SmoothTwoForm.IsUnitaryOrbitFrame`);
 * the frame carries its propagator to the linearized flow along the orbit, read forwards
   (`TauCeti.SmoothTwoForm.IsUnitaryOrbitFrame.apply_dysonSeriesLeft`) and over the previous
-  period (`TauCeti.SmoothTwoForm.IsUnitaryOrbitFrame.apply_sub_one_dysonSeriesLeft`).
+  period (`TauCeti.SmoothTwoForm.IsUnitaryOrbitFrame.apply_sub_one_dysonSeriesLeft`);
+* at a nondegenerate orbit its return map does not have the eigenvalue `1`
+  (`not_hasEigenvalue_dysonSeriesLeft_trivializedCoeff`, in the same namespace).
 
 A `C⁴` loop `g_t : F → F` of unitary automorphisms changes a unitary frame near the orbit into
 another (`TauCeti.SmoothTwoForm.IsUnitaryOrbitFrame.comp_unitary_loop`).
@@ -182,6 +185,25 @@ theorem apply_dysonSeriesLeft [CompleteSpace F] (h : IsUnitaryOrbitFrame ω J G 
   rw [dysonSeriesLeft_trivializedCoeff_apply (h.contDiff.of_le (by norm_num)) h.isInvertible
     continuous_const, (h.isInvertible t).self_apply_inverse, dysonSeriesLeft_const, smul_zero,
     NormedSpace.exp_zero, ContinuousLinearMap.one_def, ContinuousLinearMap.id_apply]
+
+omit hX hG hx hfix [T2Space M] [BoundarylessManifold I M] in
+/-- **Nondegeneracy in a unitary frame.** If `x` is a nondegenerate fixed point of the time-one map
+of the flow, the return map of the coefficient `S_t = -Ψ_t⁻¹ Ψ'_t` of its orbit in a unitary frame
+does not have the eigenvalue `1`: the frame `Ψ_0` conjugates it to the differential of the time-one
+map. -/
+theorem not_hasEigenvalue_dysonSeriesLeft_trivializedCoeff [CompleteSpace F]
+    (h : IsUnitaryOrbitFrame ω J G x Θ Ψ)
+    (hnd : IsNondegenerateFixedPt I
+      (timeDependentFlowOf (fun t ↦ ω.hamiltonianVectorField (G t)) 0 1) x) :
+    ¬ Module.End.HasEigenvalue
+      ((dysonSeriesLeft (trivializedCoeff Ψ fun _ ↦ 0) 1 : F →L[ℝ] F) : F →ₗ[ℝ] F) 1 := by
+  obtain ⟨e, he⟩ := h.isInvertible 0
+  refine (hasEigenvalue_iff_of_intertwine (e := e.toLinearEquiv) (fun v ↦ ?_) 1).not.2
+    ((isNondegenerateFixedPt_iff_not_hasEigenvalue_one hnd.isFixedPt hnd.mdifferentiableAt).1 hnd)
+  -- The frame closes up over the period, and `Ψ_1` carries the propagator to `Ψ_0`.
+  have h₁ := h.mfderiv_add_one 0 (dysonSeriesLeft (trivializedCoeff Ψ fun _ ↦ 0) 1 v)
+  rw [zero_add, h.apply_dysonSeriesLeft, mfderiv_timeDependentFlowOf_self, ← he] at h₁
+  exact h₁.symm
 
 /-- **The propagator over the previous period.** In a unitary frame along a one-periodic orbit, the
 map `Ψ_{t-1}` carries the propagator of the coefficient `S` of the orbit at the time `t` to

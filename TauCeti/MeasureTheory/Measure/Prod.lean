@@ -157,6 +157,9 @@ For a measurable relation, suppose that each forward fiber over `A` lies in `B` 
 has measure at least `a`. If each reverse fiber has measure at most `b`, then
 `a * μ A ≤ b * ν B` (`MeasureTheory.mul_measure_le_of_fiber_bounds`). The sets
 `A` and `B` need not be measurable.
+If neither factor charges points, almost every point of a subset of a closed rectangle
+`Set.Icc a b ×ˢ Set.Icc c d` lies in the open rectangle `Set.Ioo a b ×ˢ Set.Ioo c d`
+(`MeasureTheory.ae_restrict_mem_Ioo_prod_Ioo`).
 
 A product `μ.prod ν` of σ-finite measures has no atoms when `ν` has none
 (`MeasureTheory.Measure.prod.instNoAtoms_snd`): the second marginal of the product on a set of
@@ -1145,5 +1148,20 @@ theorem mul_measure_le_of_fiber_bounds {α β : Type*} [MeasurableSpace α] [Mea
         have hz : (fun u ↦ (u, v)) ⁻¹' T = ∅ :=
           Set.eq_empty_of_forall_notMem fun _ h ↦ hv h.2
         simp [hz]
+
+/-- If neither measure charges points, almost every point of a subset of a closed rectangle lies in
+the open rectangle. -/
+theorem ae_restrict_mem_Ioo_prod_Ioo {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
+    [TopologicalSpace α] [PartialOrder α] [OrderClosedTopology α] [OpensMeasurableSpace α]
+    [TopologicalSpace β] [PartialOrder β] [OrderClosedTopology β] [OpensMeasurableSpace β]
+    {μ : Measure α} {ν : Measure β} [NullSingletonClass μ] [NullSingletonClass ν]
+    {s : Set (α × β)} {a b : α} {c d : β} (hs : s ⊆ Set.Icc a b ×ˢ Set.Icc c d) :
+    ∀ᵐ p ∂(μ.prod ν).restrict s, p ∈ Set.Ioo a b ×ˢ Set.Ioo c d := by
+  have h : Set.Ioo a b ×ˢ Set.Ioo c d =ᵐ[μ.prod ν] Set.Icc a b ×ˢ Set.Icc c d :=
+    Measure.set_prod_ae_eq Ioo_ae_eq_Icc Ioo_ae_eq_Icc
+  refine ae_restrict_of_ae_restrict_of_subset hs ?_
+  filter_upwards [ae_restrict_of_ae h.mem_iff,
+    ae_restrict_mem (measurableSet_Icc.prod measurableSet_Icc)] with p hp hpI
+  exact hp.mpr hpI
 
 end MeasureTheory

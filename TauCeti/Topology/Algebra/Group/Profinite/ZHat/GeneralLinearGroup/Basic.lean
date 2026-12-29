@@ -6,14 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
-import Mathlib.LinearAlgebra.Matrix.Transvection
 public import Mathlib.Topology.Algebra.Group.Matrix
 public import Mathlib.Topology.Algebra.OpenSubgroup
 public import TauCeti.Topology.Algebra.Group.Profinite.ZHat.Units
 import TauCeti.Data.ZMod.ChineseRemainder
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Lift
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 import TauCeti.Topology.Algebra.Group.OpenNormalSubgroup
 import TauCeti.Topology.Algebra.Group.Profinite.ZHat.Multiples
-import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 
 /-!
 # The general linear groups over the profinite integers
@@ -140,28 +140,13 @@ theorem generalLinearGroupMap_castHom_comp_generalLinearGroupMap_toZMod {m n : �
 an invertible matrix over `ℤ̂`. -/
 theorem generalLinearGroupMap_toZMod_surjective (n : ℕ+) :
     Function.Surjective (GeneralLinearGroup.map (n := ι) (toZMod.{u} n)) := by
-  -- The determinant of `g` lifts to a unit of `ℤ̂`, which is the determinant of some `D : GL ι ℤ̂`,
-  -- and the quotient of `g` by the reduction of `D` has determinant one, so it lifts to `SL ι ℤ`.
-  intro g
-  cases isEmpty_or_nonempty ι
-  · exact ⟨1, Subsingleton.elim _ _⟩
-  obtain ⟨u, hu⟩ := unitsMap_toZMod_surjective.{u} n (GeneralLinearGroup.det g)
-  obtain ⟨D, rfl⟩ := GeneralLinearGroup.det_surjective (n := ι) u
-  set r := GeneralLinearGroup.map (n := ι) (toZMod.{u} n)
-  -- The quotient `g * (r D)⁻¹` has determinant one.
-  have hdet : GeneralLinearGroup.det (g * (r D)⁻¹) = 1 := by
-    rw [map_mul, map_inv, GeneralLinearGroup.map_det, ← hu]
-    exact mul_inv_cancel _
-  obtain ⟨γ, hγ⟩ := SpecialLinearGroup.map_intCast_zmod_surjective (n := ι) (d := n)
-    (SpecialLinearGroup.toGLKerEquiv.symm ⟨_, hdet⟩)
-  have hγ' : r (SpecialLinearGroup.mapGL (Additive zHat.{u}) γ) = g * (r D)⁻¹ := by
-    ext i j
-    simpa only [r, GeneralLinearGroup.map_apply, GeneralLinearGroup.val_map_apply, Units.val_mul,
-      coe_units_inv, SpecialLinearGroup.mapGL_coe_matrix, SpecialLinearGroup.map_apply_coe,
-      SpecialLinearGroup.toGLKerEquiv_symm_apply_coe, algebraMap_int_eq, Int.coe_castRingHom,
-      Matrix.map_apply, map_intCast] using
-      congrArg (fun A : SpecialLinearGroup ι (ZMod n) ↦ A i j) hγ
-  exact ⟨SpecialLinearGroup.mapGL _ γ * D, by rw [map_mul, hγ', inv_mul_cancel_right]⟩
+  -- units lift, and matrices of determinant one lift to `SL ι ℤ`
+  refine GeneralLinearGroup.map_surjective_of_units_map _ (unitsMap_toZMod_surjective.{u} n)
+    fun A ↦ ?_
+  obtain ⟨γ, rfl⟩ := SpecialLinearGroup.map_intCast_zmod_surjective (n := ι) (d := n) A
+  refine ⟨SpecialLinearGroup.map (Int.castRingHom _) γ, ?_⟩
+  ext i j
+  simp
 
 /-! ### The inverse-limit property -/
 

@@ -20,7 +20,8 @@ import Mathlib.Data.Set.Countable
 import Mathlib.Algebra.Ring.Int.Parity
 import Mathlib.Topology.Algebra.IsUniformGroup.Basic
 import Mathlib.Topology.UniformSpace.CompleteSeparated
-import TauCeti.Algebra.Group.Subgroup.Map
+import TauCeti.Algebra.Group.Subgroup.Conjugates
+import TauCeti.GroupTheory.QuotientGroup.Basic
 import TauCeti.Topology.Algebra.Group.DenseRange
 import TauCeti.Topology.Algebra.IsUniformGroup.Defs
 import TauCeti.GroupTheory.Commutator.Basic
@@ -79,6 +80,8 @@ series of a profinite group.
 * `Subgroup.isClosed_center`: the center of a Hausdorff group with separately continuous
   multiplication is closed.
 * `Subgroup.isClosed_subgroupOf`: a closed subgroup read inside another subgroup is closed there.
+* `Subgroup.locallyCompactSpace_subgroupOf`: a locally compact subgroup read inside a larger
+  subgroup is locally compact.
 * `Subgroup.mem_topologicalClosure_iff_forall_mem_map_of_hasBasis_ker`: when kernels form a
   basis at one, membership in the closure can be tested in the corresponding images.
   This criterion is from Tau Ceti PR #65190.
@@ -134,6 +137,7 @@ series of a profinite group.
   that normalizes it is closed; the additive version is
   `AddSubgroup.isClosed_sup_of_le_normalizer`.
 * `Subgroup.isCompact_conj_smul`: a conjugate of a compact subgroup is compact.
+* `OpenSubgroup.isOpen_stabilizer_quotient`: every coset has open stabilizer.
 * `Subgroup.isOpen_map_conj_iff`: a conjugate of a subgroup is open exactly when the subgroup is.
 * `Subgroup.maximal_isCompact_iff_exists_eq_conj_smul`: if every compact subgroup is conjugate
   into a maximal compact subgroup `U`, the maximal compact subgroups are the conjugates of `U`.
@@ -200,6 +204,7 @@ namespace TauCeti
 open Set in
 open scoped Pointwise in
 /-- A separable topological group has a countable dense subgroup. -/
+@[to_additive /-- A separable additive topological group has a countable dense subgroup. -/]
 theorem exists_countable_dense_subgroup (G : Type*) [Group G] [TopologicalSpace G]
     [TopologicalSpace.SeparableSpace G] : ∃ H : Subgroup G, Countable H ∧ Dense (H : Set G) := by
   obtain ⟨D, hc, hd⟩ := TopologicalSpace.exists_countable_dense G
@@ -234,6 +239,8 @@ namespace Subgroup
 variable {G : Type*} [Group G] [TopologicalSpace G]
 
 /-- A subgroup inherits a countable base for its topology from the ambient group. -/
+@[to_additive /-- An additive subgroup inherits a countable base for its topology from the ambient
+additive group. -/]
 instance secondCountableTopology [SecondCountableTopology G] (H : Subgroup G) :
     SecondCountableTopology H :=
   inferInstanceAs (SecondCountableTopology (H : Set G))
@@ -259,6 +266,14 @@ quotients `K ⧸ H.subgroupOf K` such as the graded pieces of a closed central s
 instance isClosed_subgroupOf (H K : Subgroup G) [IsClosed (H : Set G)] :
     IsClosed (H.subgroupOf K : Set K) :=
   IsClosed.preimage continuous_subtypeVal ‹_›
+
+/-- For `H ≤ K`, the subgroup `H`, read inside `K` as `H.subgroupOf K`, is locally compact if `H`
+is. -/
+@[to_additive /-- For `H ≤ K`, the additive subgroup `H`, read inside `K` as `H.addSubgroupOf K`, is
+locally compact if `H` is. -/]
+theorem locallyCompactSpace_subgroupOf {H K : Subgroup G} [LocallyCompactSpace H] (h : H ≤ K) :
+    LocallyCompactSpace (H.subgroupOf K) :=
+  (subgroupOfContinuousMulEquivOfLe h).toHomeomorph.locallyCompactSpace_iff.2 inferInstance
 
 /-- The inclusion of `U ⊓ D` into `U`, where `U ⊓ D` is presented as the subgroup `U.subgroupOf D`
 of `D`, is continuous. -/
@@ -450,6 +465,17 @@ theorem isOpen_map_conj_iff [SeparatelyContinuousMul G] (g : G) {H : Subgroup G}
   convert (Homeomorph.smul (ConjAct.toConjAct g)).isOpen_image (s := (H : Set G)) using 2
   ext h
   simp [ConjAct.toConjAct_smul]
+
+omit [IsTopologicalGroup G] in
+/-- Each coset of an open subgroup has open stabilizer. -/
+theorem _root_.OpenSubgroup.isOpen_stabilizer_quotient
+    [ContinuousConstSMul (ConjAct G) G]
+    (U : OpenSubgroup G) (x : G ⧸ (U : Subgroup G)) :
+    IsOpen (MulAction.stabilizer G x : Set G) := by
+  obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective x
+  rw [TauCeti.stabilizer_quotientGroup_mk, ← Subgroup.toConjAct_smul_eq_mulAut_conj_smul,
+    Subgroup.coe_pointwise_smul]
+  exact U.isOpen.smul (ConjAct.toConjAct g)
 
 omit [IsTopologicalGroup G] in
 open scoped Pointwise in

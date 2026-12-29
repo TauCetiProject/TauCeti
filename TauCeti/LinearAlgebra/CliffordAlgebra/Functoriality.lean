@@ -48,6 +48,8 @@ Clifford algebra is faithful.
   when `2` is invertible, different isometry equivalences induce different algebra equivalences.
 * `CliffordAlgebra.map_evenOdd_equivOfIsometry` proves that an isometry equivalence preserves the
   `ℤ/2`-grading.
+* `CliffordAlgebra.even.algEquiv_ext`: an algebra equivalence out of the even subalgebra is
+  determined by its values on products of two vectors.
 * `CliffordAlgebra.evenEquivOfIsometry` restricts an isometry-induced equivalence to the even
   subalgebras, with coercion and generator-level transport equations.
 * `CliffordAlgebra.map_inl_injective` and `CliffordAlgebra.map_inr_injective` prove injectivity for
@@ -308,6 +310,14 @@ theorem units_map_equivOfIsometry_symm_units_map (e : Q₁.IsometryEquiv Q₂)
   Units.ext <| by
     rw [Units.coe_map, Units.coe_map, MonoidHom.coe_ofClass, MonoidHom.coe_ofClass,
       ← equivOfIsometry_symm, AlgEquiv.symm_apply_apply]
+
+/-- Two algebra equivalences out of the even Clifford algebra which agree on products of two vectors
+are equal. -/
+theorem even.algEquiv_ext {A : Type*} [Ring A] [Algebra R A] {e e' : even Q₁ ≃ₐ[R] A}
+    (h : ∀ v w, e ((even.ι Q₁).bilin v w) = e' ((even.ι Q₁).bilin v w)) : e = e' := by
+  have h' : (e : even Q₁ →ₐ[R] A) = e' :=
+    even.algHom_ext Q₁ (EvenHom.ext (LinearMap.ext₂ fun v w ↦ h v w))
+  exact AlgEquiv.ext fun x ↦ DFunLike.congr_fun h' x
 
 /-- The Clifford-algebra equivalence induced by a quadratic isometry equivalence, restricted to
 the even subalgebras. -/

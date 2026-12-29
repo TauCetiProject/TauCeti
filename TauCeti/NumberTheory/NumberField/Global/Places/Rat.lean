@@ -9,8 +9,11 @@ public import Mathlib.Algebra.FiniteSupport.Basic
 public import Mathlib.NumberTheory.NumberField.Completion.FinitePlace
 public import Mathlib.NumberTheory.Ostrowski
 public import TauCeti.NumberTheory.Padics.HeightOneSpectrum
+public import Mathlib.NumberTheory.NumberField.InfinitePlace.Basic
 import Mathlib.NumberTheory.NumberField.ProductFormula
 import TauCeti.Analysis.AbsoluteValue.Equivalence
+import TauCeti.NumberTheory.NumberField.FinitePlace.InfinitePlace
+import TauCeti.NumberTheory.Padics.AbsoluteValue
 import TauCeti.NumberTheory.Padics.HeightOneSpectrum.Norm
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Transport
 
@@ -147,6 +150,29 @@ theorem liesOver_finitePlace_mk_primesEquiv_symm {K : Type*} [Field K] [Algebra 
     (Nat.Primes.finitePlace_mk_val_eq_padic ⟨p, Fact.out⟩).symm⟩
 
 end AbsoluteValue
+
+/-- A finite set of primes embeds into the finite places of `ℚ` so that each extension of
+the `p`-adic norm lies over the corresponding place. The index map `a` recovers `some p` at
+that place and returns `none` at infinity, allowing data at both kinds of places to be
+indexed by absolute values. -/
+theorem Finset.exists_finitePlace_embedding_of_prime {K : Type*} [Field K] [Algebra ℚ K]
+    (S : Finset ℕ) (hS : ∀ p ∈ S, p.Prime) (w : S → AbsoluteValue K ℝ)
+    (hw : ∀ (p : S) (q : ℚ), w p q = padicNorm p q) :
+    ∃ (u : S ↪ FinitePlace ℚ) (a : AbsoluteValue ℚ ℝ → Option S),
+      (∀ p, a (u p).val = some p) ∧ a Rat.infinitePlace.val = none ∧
+      ∀ p, (w p).LiesOver (u p).val := by
+  let P : S ↪ Nat.Primes :=
+    (Function.Embedding.refl ℕ).subtypeMap fun p hp ↦ hS p hp
+  let u : S ↪ FinitePlace ℚ := P.trans
+    ((primesEquiv (R := 𝓞 ℚ)).symm.trans FinitePlace.equivHeightOneSpectrum.symm).toEmbedding
+  let f (p : S) := (u p).val
+  refine ⟨u, Function.extend f some (fun _ ↦ none),
+    (Subtype.val_injective.comp u.injective).extend_apply _ _, ?_, fun p ↦ ?_⟩
+  · exact Function.extend_apply' _ _ _ fun ⟨p, h⟩ ↦
+      (u p).val_ne_infinitePlace_val Rat.infinitePlace h
+  have : Fact p.val.Prime := ⟨hS p p.property⟩
+  have := ((w p).liesOver_padic_iff p).mpr (hw p)
+  exact (w p).liesOver_finitePlace_mk_primesEquiv_symm p
 
 namespace NumberField.HeightOneSpectrum
 

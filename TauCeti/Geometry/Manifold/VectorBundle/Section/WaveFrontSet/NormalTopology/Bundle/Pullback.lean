@@ -28,7 +28,7 @@ This file proves that the pullback is continuous for the normal topologies
 `f^* : 𝓓'_Γ(Y; V) →L[ℝ] 𝓓'_{f^* Γ}(X; f*V)`.
 
 This is the continuity of the pullback in the normal topology (Brouder, Dang and Hélein,
-Theorem 6.3) for distributional sections of a vector bundle; the scalar case is
+Proposition 5.1) for distributional sections of a vector bundle; the scalar case is
 `TauCeti.BundleDistribution.ScalarWaveFrontSpace.pullbackCLM`.
 
 ## The argument
@@ -64,7 +64,7 @@ function, continuous by `TauCeti.BundleDistribution.ScalarWaveFrontSpace.smulLef
   on `𝓓'_Γ`) and §8.2 after it (the pullback on a manifold and for vector bundles).
 * C. Brouder, N. V. Dang, F. Hélein, *Continuity of the fundamental operations on distributions
   having a specified wave front set (with a counterexample by Semyon Alesker)*, Studia Math. 232
-  (2016), arXiv:1409.7662v2, Theorem 6.3 (continuity of the pullback in the normal topology).
+  (2016), arXiv:1409.7662v2, Proposition 5.1 (continuity of the pullback in the normal topology).
 -/
 
 public section

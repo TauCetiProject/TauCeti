@@ -75,10 +75,10 @@ theorem finite_setOf_weightSpace_vermaModule_dotAction_ne_bot (hq : IsGenericQua
   refine ((D.finite_setOf_exists_add_eq_and_exists_eq_sub lam nu).preimage
     hlam.dotAction_left_injective.injOn).subset fun w hw => ⟨?_, ?_⟩
   · obtain ⟨γ, -, hγ⟩ := hlam.exists_dotAction_add_eq w
-    exact ⟨γ, hγ⟩
+    exact ⟨γ, D.degreeWeight_def γ ▸ hγ⟩
   · obtain ⟨δ, hδ⟩ := exists_add_eq_of_weightSpace_ne_bot hq vermaVector_mem_weightSpace
       e_smul_vermaVector span_vermaVector hw
-    exact ⟨δ, eq_sub_of_add_eq' hδ⟩
+    exact ⟨δ, D.degreeWeight_def δ ▸ eq_sub_of_add_eq' hδ⟩
 
 variable [Finite ι]
 
@@ -104,7 +104,7 @@ theorem finrank_weightSpace_eq_finsum_weylGroup {M : Type*} [AddCommGroup M] [Mo
   have halt (i : ι) (mu : X) : c (D.dotReflection i mu) = -c mu := by
     rw [D.dotReflection_apply_eq_reflection_sub]
     refine D.apply_reflection_sub_root_eq_neg (P := fun ξ => (vermaMultiplicity D q ξ : ℤ))
-      (fun ξ hξ => exists_linearCombination_eq_of_vermaMultiplicity_ne_zero hq
+      (fun ξ hξ => exists_degreeWeight_eq_of_vermaMultiplicity_ne_zero hq
         (Nat.cast_ne_zero.mp hξ)) (by simp [hq]) (fun ξ => ?_) hcone hsum (fun ν => ?_) mu
     · have := vermaMultiplicity_reflection_add (D := D) hq i ξ
       omega
@@ -115,8 +115,7 @@ theorem finrank_weightSpace_eq_finsum_weylGroup {M : Type*} [AddCommGroup M] [Mo
     obtain ⟨γ, hγ⟩ := hcone mu hmu
     by_contra hne
     refine (hφ.lt_of_isDominant hlam hd ?_ (Ne.symm hne)).ne (hcas φ hφ mu hmu)
-    exact AddSubmonoid.mem_closure_range_iff.mpr
-      ⟨γ, by rw [← hγ, add_sub_cancel_left, Finsupp.linearCombination_apply]⟩
+    exact D.mem_closure_range_root_iff.mpr ⟨γ, by rw [← hγ, add_sub_cancel_left]⟩
   simpa only [smul_eq_mul, hc1, mul_one,
     VermaModule.finrank_weightSpace_eq_vermaMultiplicity hq.ne_zero] using (hsum nu).trans
       (D.finsum_smul_eq_finsum_weylGroup halt hcone hdom

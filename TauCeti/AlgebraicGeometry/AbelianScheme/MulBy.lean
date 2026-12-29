@@ -42,7 +42,9 @@ Noetherian, reducedness or connectedness hypothesis on `S` is needed.
   law is commutative.
 * `TauCeti.AlgebraicGeometry.AbelianScheme.pullback_map_mulBy`: base change of `[n]`.
 * `TauCeti.AlgebraicGeometry.AbelianScheme.toOverHom_mulBy_toAbelianVariety`: the comparison with
-  `TauCeti.AlgebraicGeometry.AbelianVariety.mulBy` over a field.
+  `TauCeti.AlgebraicGeometry.AbelianVariety.mulBy` over a field, and
+  `TauCeti.AlgebraicGeometry.AbelianScheme.toAbelianVarietyHom_mulBy`: the same for the homomorphism
+  of abelian varieties of `[n]`.
 * `TauCeti.AlgebraicGeometry.AbelianScheme.mulBy_eq_id_of_relativeDimension_eq_zero`: `[n]` is the
   identity in relative dimension zero.
 * `TauCeti.AlgebraicGeometry.AbelianScheme.isFinite_mulBy_left`,
@@ -159,6 +161,16 @@ lemma toOverHom_mulBy_toAbelianVariety {K : Type u} [Field K] (A : AbelianScheme
     AbelianVariety.Hom.toOverHom (AbelianVariety.mulBy A.toAbelianVariety n) = A.mulBy n :=
   (Category.id_comp _).symm.trans
     (AbelianVariety.comp_toOverHom_mulBy (A := A.toAbelianVariety) (𝟙 A.toOver) n)
+
+/-- Over `Spec K`, the homomorphism of abelian varieties of the endomorphism `[n]` of `A` is
+multiplication by `n` on `A.toAbelianVariety`. -/
+@[simp]
+lemma toAbelianVarietyHom_mulBy {K : Type u} [Field K] (A : AbelianScheme (Spec (.of K))) (n : ℤ) :
+    haveI : IsCommMonObj A.toOver := A.toAbelianVariety.isCommMonObj
+    toAbelianVarietyHom ((homEquivIsMonHom A A).symm ⟨A.mulBy n, inferInstance⟩) =
+      AbelianVariety.mulBy A.toAbelianVariety n :=
+  AbelianVariety.Hom.toOverHom_injective <| (toOverHom_toAbelianVarietyHom _).trans <|
+    (toOverHom_homEquivIsMonHom_symm_apply _).trans (A.toOverHom_mulBy_toAbelianVariety n).symm
 
 /-- **Multiplication by `n` in relative dimension zero.** On an abelian scheme of relative dimension
 zero at every point of the base, `[n]` is the identity for every integer `n`, including `0`. -/

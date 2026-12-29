@@ -22,7 +22,7 @@ Calderón's complex method interpolates a couple of real Banach spaces through c
 resulting real subspace of `[L^{p₀}(μ; ℂ), L^{p₁}(μ; ℂ)]_θ` is
 `TauCeti.CompatibleCouple.realLebesgueComplexMethod μ p₀ p₁ θ`.
 
-On a σ-finite measure space, for `1 ≤ p₀, p₁ ≤ ∞`, `0 < θ < 1` and
+On an arbitrary measure space, for `1 ≤ p₀, p₁ ≤ ∞`, `0 < θ < 1` and
 `1 / p = (1 - θ) / p₀ + θ / p₁`, this space is the real Lebesgue space `L^p(μ; ℝ)` with equal
 norms. Under Calderón's identification `[L^{p₀}(μ; ℂ), L^{p₁}(μ; ℂ)]_θ ≃ L^p(μ; ℂ)`
 (`TauCeti.CompatibleCouple.lebesgueComplexMethodEquiv`), its elements are exactly the
@@ -84,7 +84,7 @@ abbrev realLebesgueComplexMethod (θ : ℝ) :
   ComplexMethodSpace.realInterClosure θ (Lp.ofRealCLM p₀ μ) (Lp.ofRealCLM p₁ μ)
     lebesgue_embed₀_ofRealCLM_interFst
 
-variable [SigmaFinite μ] [Fact (1 ≤ p)] {θ : ℝ} (hθ : θ ∈ Ioo 0 1)
+variable [Fact (1 ≤ p)] {θ : ℝ} (hθ : θ ∈ Ioo 0 1)
   (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹)
 
 /-- A real function of `L^p(μ; ℝ)`, as an element of `[L^{p₀}(μ; ℂ), L^{p₁}(μ; ℂ)]_θ` through
@@ -125,17 +125,14 @@ private theorem mem_range_lpToComplexMethod_iff
 
 /-- Under Calderón's identification, an element of the real intersection is the same function,
 viewed as a complex one. -/
-private theorem coeFn_lebesgueComplexMethodEquiv_ofInter (x : (lebesgue ℝ ℝ μ p₀ p₁).inter) :
+private theorem coeFn_lebesgueComplexMethodEquiv_ofInter_interOfReal
+    (x : (lebesgue ℝ ℝ μ p₀ p₁).inter) :
     ⇑(lebesgueComplexMethodEquiv hθ hp (ComplexMethodSpace.ofInter θ
         (interOfReal _ _ lebesgue_embed₀_ofRealCLM_interFst x))) =ᵐ[μ]
       fun s ↦ (((lebesgue ℝ ℝ μ p₀ p₁).interFst x s : ℝ) : ℂ) := by
-  have h : (L1AddLinfty.ofLp (lebesgueComplexMethodEquiv hθ hp (ComplexMethodSpace.ofInter θ
-        (interOfReal _ _ lebesgue_embed₀_ofRealCLM_interFst x))) : L1AddLinfty ℂ ℂ μ) =
-      L1AddLinfty.ofLp (Lp.ofRealLI ℂ p₀ μ ((lebesgue ℝ ℝ μ p₀ p₁).interFst x)) := by
-    rw [lebesgueComplexMethodEquiv_apply, ComplexMethodSpace.ofLp_lebesgueToLp,
-      ComplexMethodSpace.toSum_ofInter (Ioo_subset_Icc_self hθ), sumSpaceEmbed_fstToSum,
-      interFst_interOfReal, lebesgue_embed₀, Lp.ofRealCLM_apply]
-  exact (L1AddLinfty.ofLp_eq_ofLp_iff.1 h).trans (Lp.coeFn_ofRealLI (𝕜 := ℂ) _)
+  refine (coeFn_lebesgueComplexMethodEquiv_ofInter hθ hp _).trans ?_
+  rw [interFst_interOfReal, Lp.ofRealCLM_apply]
+  exact Lp.coeFn_ofRealLI (𝕜 := ℂ) _
 
 /-- A real function that agrees with an element of the real intersection is that element. -/
 private theorem lpToComplexMethod_eq_ofInter {f : Lp ℝ p μ} {x : (lebesgue ℝ ℝ μ p₀ p₁).inter}
@@ -145,28 +142,19 @@ private theorem lpToComplexMethod_eq_ofInter {f : Lp ℝ p μ} {x : (lebesgue �
   rw [← (lebesgueComplexMethodEquiv hθ hp).injective.eq_iff,
     lebesgueComplexMethodEquiv_lpToComplexMethod]
   refine Lp.ext ?_
-  filter_upwards [Lp.coeFn_ofRealLI (𝕜 := ℂ) f, coeFn_lebesgueComplexMethodEquiv_ofInter hθ hp x,
-    hfx] with s h₁ h₂ hs
+  filter_upwards [Lp.coeFn_ofRealLI (𝕜 := ℂ) f,
+    coeFn_lebesgueComplexMethodEquiv_ofInter_interOfReal hθ hp x, hfx] with s h₁ h₂ hs
   rw [h₁, h₂, hs, RCLike.ofReal_eq_complex_ofReal]
 
-omit [SigmaFinite μ] in
 include hθ hp in
 /-- The real functions of `L^p(μ; ℝ)` that lie in `L^{p₀}(μ; ℝ) ∩ L^{p₁}(μ; ℝ)` are dense in
-`L^p(μ; ℝ)`: for `p < ∞` they contain the simple functions, and for `p = ∞` they are everything,
-since then `p₀ = p₁ = ∞`. -/
+`L^p(μ; ℝ)`, since `p < ∞` or `p₀ = p₁ = ∞` (`MeasureTheory.Lp.dense_setOf_memLp_and_memLp`). -/
 private theorem dense_setOf_ae_eq_interFst :
     Dense {f : Lp ℝ p μ | ∃ x : (lebesgue ℝ ℝ μ p₀ p₁).inter,
       ⇑f =ᵐ[μ] (lebesgue ℝ ℝ μ p₀ p₁).interFst x} := by
-  by_cases hp_top : p = ∞
-  · obtain ⟨rfl, rfl⟩ := (eq_top_iff_of_inv_eq hθ hp).1 hp_top
-    subst hp_top
-    refine dense_univ.mono fun f _ ↦ ⟨⟨(f, f), mem_lebesgue_inter_iff.2 .rfl⟩, ?_⟩
-    rw [interFst_apply]
-  refine (Lp.simpleFunc.denseRange hp_top).mono ?_
-  rintro _ ⟨g, rfl⟩
-  have h₀ := Lp.simpleFunc.memLp_of_ne_top hp_top p₀ g
-  have h₁ := Lp.simpleFunc.memLp_of_ne_top hp_top p₁ g
-  refine ⟨⟨(h₀.toLp _, h₁.toLp _),
+  refine (Lp.dense_setOf_memLp_and_memLp (ne_top_or_eq_top_of_inv_eq hθ hp)).mono ?_
+  rintro f ⟨h₀, h₁⟩
+  refine ⟨⟨(h₀.toLp f, h₁.toLp f),
     mem_lebesgue_inter_iff.2 (h₀.coeFn_toLp.trans h₁.coeFn_toLp.symm)⟩, ?_⟩
   rw [interFst_apply]
   exact h₀.coeFn_toLp.symm
@@ -179,7 +167,7 @@ private theorem realLebesgueComplexMethod_eq_range :
   refine le_antisymm ((ComplexMethodSpace.realInterClosure_le_iff θ _ _ _ ?_).2 fun x ↦ ?_) ?_
   · exact (lpToComplexMethod hθ hp).isometry.isClosedEmbedding.isClosed_range
   · refine (mem_range_lpToComplexMethod_iff hθ hp).2 ?_
-    filter_upwards [coeFn_lebesgueComplexMethodEquiv_ofInter hθ hp x] with s hs
+    filter_upwards [coeFn_lebesgueComplexMethodEquiv_ofInter_interOfReal hθ hp x] with s hs
     rw [hs, Complex.ofReal_im]
   · rintro _ ⟨f, rfl⟩
     refine (ComplexMethodSpace.isClosed_realInterClosure θ _ _ _).closure_subset
@@ -189,7 +177,7 @@ private theorem realLebesgueComplexMethod_eq_range :
     exact ComplexMethodSpace.ofInter_interOfReal_mem_realInterClosure θ _ _ _ x
 
 include hθ hp in
-/-- **Complex interpolation of real Lebesgue spaces.** On a σ-finite measure space, for
+/-- **Complex interpolation of real Lebesgue spaces.** On any measure space, for
 `1 ≤ p₀, p₁ ≤ ∞`, `0 < θ < 1` and `1 / p = (1 - θ) / p₀ + θ / p₁`, the complex interpolation
 space `[L^{p₀}(μ; ℝ), L^{p₁}(μ; ℝ)]_θ`, taken inside `[L^{p₀}(μ; ℂ), L^{p₁}(μ; ℂ)]_θ`, is
 `L^p(μ; ℝ)` with equal norms. An element is sent to the real function that Calderón's
@@ -240,7 +228,7 @@ theorem coeFn_realLebesgueComplexMethodEquiv_interToRealInterClosure
     ⇑(realLebesgueComplexMethodEquiv hθ hp
         (ComplexMethodSpace.interToRealInterClosure θ _ _ _ x)) =ᵐ[μ]
       (lebesgue ℝ ℝ μ p₀ p₁).interFst x := by
-  have h := coeFn_lebesgueComplexMethodEquiv_ofInter hθ hp x
+  have h := coeFn_lebesgueComplexMethodEquiv_ofInter_interOfReal hθ hp x
   rw [← ComplexMethodSpace.coe_interToRealInterClosure θ _ _ lebesgue_embed₀_ofRealCLM_interFst,
     ← ofRealLI_realLebesgueComplexMethodEquiv] at h
   filter_upwards [Lp.coeFn_ofRealLI (𝕜 := ℂ) (realLebesgueComplexMethodEquiv hθ hp

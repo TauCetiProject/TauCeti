@@ -15,7 +15,8 @@ The support of a multiplicative convolution is the closure of the pointwise prod
 two supports, provided those supports have full measure. The additive versions give the
 corresponding statements for sums. A concentration lemma transports almost-everywhere
 membership through convolution. This permits support arguments for sums of independent jumps
-without moment or density assumptions.
+without moment or density assumptions. For instance, multiplicative convolution preserves the
+measures on `ℝ` carried by `(0, ∞)`.
 Finite sums of support points lie in the support of the matching convolution power.
 A point of the support of the right factor also lets local finiteness pass from the convolution
 to the left factor.
@@ -46,6 +47,15 @@ theorem ae_mem_mconv_of_ae_mem {S T C : Set M} (hC : MeasurableSet C) (hST : S *
     exact hT.mono fun y hy ↦ hST (Set.mul_mem_mul hx hy)
   · rw [mconv_eq_zero_of_not_sfinite_right μ hν]
     simp
+
+/-- The multiplicative convolution of two measures on `ℝ` carried by `(0, ∞)` is carried by
+`(0, ∞)`. -/
+theorem mconv_Iic_zero_eq_zero {μ ν : Measure ℝ} (hμ : μ (Iic 0) = 0) (hν : ν (Iic 0) = 0) :
+    (μ ∗ₘ ν) (Iic 0) = 0 := by
+  have hpos {κ : Measure ℝ} : κ (Iic 0) = 0 ↔ ∀ᵐ t ∂κ, t ∈ Ioi 0 := by
+    simp [measure_eq_zero_iff_ae_notMem]
+  exact hpos.mpr (ae_mem_mconv_of_ae_mem measurableSet_Ioi
+    (mul_subset_iff.mpr fun _ hx _ hy ↦ mul_pos hx hy) (hpos.mp hμ) (hpos.mp hν))
 
 variable {A : Type*} [AddMonoid A] [MeasurableSpace A] [MeasurableAdd₂ A]
 

@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Homology.Contraction.Perturbation.Triangular
 public import TauCeti.Algebra.Homology.Hypercube.Hom
 import Mathlib.Data.Finset.Grade
 import TauCeti.Algebra.Module.LinearMap.BigOperators
+import TauCeti.Data.Finset.Card
 
 /-!
 # Transferring a hypercube of chain complexes along contractions of its vertices
@@ -241,8 +242,9 @@ theorem transferSeries_eq_sub_sum_comp {S T : Finset ι} (h : S ≠ T) :
 
 /-- On a square face of the cube, where `T` has exactly two more elements than `S`, the component
 `X_{S,T}` is `D_{S,T} - ∑ D_{U,T} h_U D_{S,U}`, the sum running over the two intermediate vertices
-`U`: the paths through the face have length at most two. -/
-theorem transferSeries_of_card_sdiff_eq_two {S T : Finset ι} (hST : S ⊆ T) (h2 : #(T \ S) = 2) :
+`U`: the paths through the face have length at most two. If `T \ S` has two elements and `S` is not
+contained in `T`, there are no intermediate vertices and both sides are zero. -/
+theorem transferSeries_of_card_sdiff_eq_two {S T : Finset ι} (h2 : #(T \ S) = 2) :
     H.transferSeries c S T =
       H.arrow S T - ∑ U ∈ Ioo S T, H.arrow U T ∘ₗ (c U).homotopy ∘ₗ H.arrow S U := by
   have hne : S ≠ T := by
@@ -253,10 +255,8 @@ theorem transferSeries_of_card_sdiff_eq_two {S T : Finset ι} (hST : S ⊆ T) (h
   obtain ⟨hSU, hUT⟩ := mem_Ioo.1 hU
   have hcov : S ⋖ U := by
     refine Finset.covBy_iff_card_sdiff_eq_one.2 ⟨hSU.subset, ?_⟩
-    have h₁ := card_lt_card hSU
-    have h₂ := card_lt_card hUT
-    rw [card_sdiff_of_subset hST] at h2
-    rw [card_sdiff_of_subset hSU.subset]
+    have h₁ := card_sdiff_lt_card_sdiff_of_ssubset_right hSU.subset hUT
+    have h₂ := card_pos.2 (sdiff_nonempty.2 (not_le_of_gt hSU))
     omega
   rw [H.transferSeries_of_covBy c hcov]
 

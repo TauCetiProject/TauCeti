@@ -288,10 +288,9 @@ theorem bind_renewalArrivalMeasure (hT : ∀ n, Measurable (T n))
 /-- For exponential increments the arrival-measure counts on `(0,t]` agree with the natural
 renewal counts, on one event for every time. -/
 theorem ae_renewalArrivalMeasure_Ioc_eq_of_expMeasure {r : ℝ≥0}
-    (hindep : iIndepFun T P)
     (hlaw : ∀ n, HasLaw (fun ω => (T n ω : ℝ)) (expMeasure r) P) :
     ∀ᵐ ω ∂P, ∀ t, renewalArrivalMeasure T ω (Ioc 0 t) = (renewalCountNat T t ω : ℝ≥0∞) := by
-  filter_upwards [ae_tendsto_arrival_atTop_of_expMeasure hindep hlaw,
+  filter_upwards [ae_tendsto_arrival_atTop_of_expMeasure_of_le hlaw fun _ ↦ le_rfl,
     ae_pos_of_hasLaw_expMeasure (hlaw 0)] with ω hω hpos
   intro t
   rw [renewalArrivalMeasure_Ioc T (by exact_mod_cast hpos), natCast_renewalCountNat hω]
@@ -304,7 +303,7 @@ theorem hasLaw_renewalArrivalMeasure_Ioc_poissonMeasure {r : ℝ≥0}
     HasLaw (fun ω => ⌊(renewalArrivalMeasure T ω (Ioc 0 t)).toReal⌋₊)
       (poissonMeasure (r * t)) P := by
   apply (hasLaw_renewalCountNat_poissonMeasure hindep hlaw t).congr
-  filter_upwards [ae_renewalArrivalMeasure_Ioc_eq_of_expMeasure hindep hlaw] with ω hω
+  filter_upwards [ae_renewalArrivalMeasure_Ioc_eq_of_expMeasure hlaw] with ω hω
   simp [hω t]
 
 /-- For independent exponential increments of rate `r`, the arrival-measure mass of `(0, t]`
@@ -315,7 +314,7 @@ theorem ae_tendsto_renewalArrivalMeasure_Ioc_div_of_expMeasure {r : ℝ≥0}
     ∀ᵐ ω ∂P, Tendsto
       (fun t : ℝ≥0 => (renewalArrivalMeasure T ω (Ioc 0 t)).toReal / (t : ℝ)) atTop
       (𝓝 (r : ℝ)) := by
-  filter_upwards [ae_renewalArrivalMeasure_Ioc_eq_of_expMeasure hindep hlaw,
+  filter_upwards [ae_renewalArrivalMeasure_Ioc_eq_of_expMeasure hlaw,
     ae_tendsto_renewalCountNat_div_of_expMeasure (fun _ _ hij => hindep.indepFun hij) hlaw]
     with ω hω hlim
   simpa only [hω, ENNReal.toReal_natCast] using hlim

@@ -8,6 +8,8 @@ module
 public import TauCeti.Geometry.Manifold.Orientation.Preserving
 public import Mathlib.Geometry.Manifold.ContMDiffMFDeriv
 public import Mathlib.Topology.LocallyConstant.Basic
+import TauCeti.Analysis.Normed.Module.Orientation
+import TauCeti.Geometry.Manifold.MFDeriv.Coordinates
 
 /-!
 # Orientation behavior in smooth families
@@ -82,35 +84,20 @@ theorem isLocallyConstant_isOrientationPreservingAt
   have hc : ContinuousAt c a :=
     ((hF (a, x)).mfderiv (fun p y => F (p, y)) (fun _ => x)
       (m := 0) contMDiffAt_const (by simp)).continuousAt
-  have hcT (p : P) (hp : f p ∈ e'.baseSet) : c p = (T p hp : E →L[ℝ] E') := by
-    simp only [c, inTangentCoordinates]
-    rw [ContinuousLinearMap.inCoordinates_eq hx hp]
-    ext v
-    simp [T, ← hDc p, e, e']
-  -- Relative to the derivative at `a`, the derivative starts at the identity,
-  -- so its determinant stays positive near `a`.
-  let K : P → E →L[ℝ] E := fun p => ((T a ha).symm : E' →L[ℝ] E).comp (c p)
-  have hKa : K a = ContinuousLinearMap.id ℝ E := by
-    ext v
-    simp [K, hcT a ha]
-  have hK : ContinuousAt K a := continuousAt_const.clm_comp hc
-  have hpos : ∀ᶠ p in 𝓝 a, 0 < (K p).det :=
-    (ContinuousLinearMap.continuous_det.continuousAt.comp hK).eventually
-      (lt_mem_nhds (by simp [hKa, ContinuousLinearMap.det]))
+  have hcT (p : P) (hp : f p ∈ e'.baseSet) : c p = (T p hp : E →L[ℝ] E') :=
+    inTangentCoordinates_eq_continuousLinearEquivAt_trans (f := fun _ : P ↦ x) hx hp (D p) (hDc p)
+  -- So near `a` they transport orientations as the derivative at `a` does.
+  have hS := _root_.Orientation.eventually_map_eq_map_of_continuousAt o.card_eq η (L := c)
+    (fun _ ↦ hc) (hcT a ha)
   have hf : Continuous f := hF.continuous.comp (continuous_id.prodMk continuous_const)
   have hbase : ∀ᶠ p in 𝓝 a, f p ∈ e'.baseSet :=
     hf.continuousAt.preimage_mem_nhds (e'.open_baseSet.mem_nhds ha)
   -- The target orientation is locally constant in the same trivialization.
   have ho := o'.toVectorBundleOrientation.eventually_mapOrientation_eq o'.card_eq e' ha
   simp only [toVectorBundleOrientation_apply] at ho
-  filter_upwards [hpos, hbase, (hf.tendsto a).eventually ho] with p hpos hp hop
-  have hmaps := (_root_.Orientation.map_eq_map_iff_det_pos η (T p hp).toLinearEquiv
-    (T a ha).toLinearEquiv o.card_eq).mpr (by
-      convert hpos using 2
-      ext v
-      simp [K, hcT p hp])
+  filter_upwards [hS, hbase, (hf.tendsto a).eventually ho] with p hS hp hop
   apply propext
-  rw [hread p hp, hread a ha, hmaps, hop hp]
+  rw [hread p hp, hread a ha, hS (T p hp) (hcT p hp).symm, hop hp]
 
 /-- In a preconnected smooth family with invertible slice derivatives at `x`, one slice
 preserves orientation at `x` exactly when every other slice does. -/

@@ -40,17 +40,20 @@ compact set. This rests on two facts about homotopy K-sheaves.
   argument shows that a K-sheaf of modules with zero stalks is zero
   (`TopCat.KPresheaf.IsKSheaf.isZero_obj_of_forall_isZero_singleton`).
 * **Vanishing below a degree is local**
-  (`TopCat.KPresheaf.IsHomotopyKSheaf.exactAt_of_forall_mem_nhds`): if every point has a
-  neighbourhood on whose compact subsets the cohomology vanishes in degrees `≤ n`, then it vanishes
-  in degrees `≤ n` on every compact set. A compact set is a finite union of compact sets inside
-  such neighbourhoods, and the Mayer–Vietoris axiom glues the vanishing.
+  (`TopCat.KPresheaf.IsHomotopyKSheaf.exactAt_of_forall_mem_nhds`): if every point of a compact
+  set `K` has a neighbourhood on whose compact subsets inside `K` the cohomology vanishes in degrees
+  `≤ n`, then it vanishes in degrees `≤ n` on `K`. A compact set is a finite union of compact sets
+  inside such neighbourhoods, and the Mayer–Vietoris axiom glues the vanishing.
 
-Together they show that a homotopy K-sheaf whose cohomology is locally bounded below, and whose
-stalks have no cohomology in degrees `≤ n`, has no cohomology in degrees `≤ n` on any compact set
+Together they show that a homotopy K-sheaf whose cohomology is locally bounded below has no
+cohomology in degrees `≤ n` on a compact set `K` at whose points the stalks have none
 (`TopCat.KPresheaf.IsHomotopyKSheaf.exactAt_of_forall_exactAt_singleton_of_le`): the first fact,
-applied near a point from its local lower bound `N` up to degree `n`, gives vanishing near every
-point, and the second makes it global. In particular such a homotopy K-sheaf with acyclic stalks is
-acyclic (`TopCat.KPresheaf.IsHomotopyKSheaf.acyclic_of_forall_acyclic_singleton`).
+iterated on the compact subsets of a set from a lower bound `N` up to degree `n`
+(`TopCat.KPresheaf.IsHomotopyKSheaf.exactAt_of_forall_exactAt_singleton_of_le_of_subset`) and
+applied near each point of `K` from its local lower bound, gives vanishing near every point, and
+the second makes it global. In particular such a homotopy K-sheaf is acyclic on every compact set
+at whose points the stalks are acyclic
+(`TopCat.KPresheaf.IsHomotopyKSheaf.acyclic_of_forall_acyclic_singleton`).
 
 The same colimit argument shows that, for a closed set `Z`, vanishing of the cohomology on the
 compact sets inside `Z` and on those disjoint from `Z` implies vanishing on every compact set
@@ -81,10 +84,13 @@ object mapping to zero in a filtered colimit need not already map to zero at som
   propagates one degree up.
 * `TopCat.KPresheaf.IsKSheaf.isZero_obj_of_forall_isZero_singleton`: a K-sheaf of modules with
   zero stalks is zero.
+* `TopCat.KPresheaf.IsHomotopyKSheaf.exactAt_of_forall_exactAt_singleton_of_le_of_subset`: on the
+  compact subsets of a set `W`, vanishing below a degree `N` and on the stalks at the points of `W`
+  up to a degree `n` implies vanishing up to `n`.
 * `TopCat.KPresheaf.IsHomotopyKSheaf.exactAt_of_forall_exactAt_singleton_of_le`,
   `TopCat.KPresheaf.IsHomotopyKSheaf.acyclic_of_forall_acyclic_singleton`: for locally bounded below
-  cohomology, vanishing on the stalks up to a degree, or in all degrees, implies vanishing on every
-  compact set.
+  cohomology, vanishing on the stalks at the points of a compact set up to a degree, or in all
+  degrees, implies vanishing on that compact set.
 * `TopCat.KPresheaf.IsHomotopyKSheaf.exactAt_of_forall_subset_or_disjoint`: vanishing of
   cohomology on the compact sets inside a closed set `Z` and on those disjoint from `Z` implies
   vanishing on all compact sets.
@@ -256,21 +262,18 @@ theorem IsHomotopyKSheaf.exactAt_of_forall_exactAt_singleton
   · obtain ⟨_, hc, _⟩ := hF.exists_isColimit_quasiIso_desc K
     exact F.nonempty_isColimit_coconeOfCompacts_homology K hc j
 
-/-- **Stalkwise vanishing up to a degree.** Let `F` be a homotopy K-sheaf of complexes of modules
-on a locally compact Hausdorff space whose cohomology is locally bounded below: every point has a
-neighbourhood `U` and an integer `N` such that the cohomology of `F(K)` vanishes in degrees `≤ N`
-for every compact `K ⊆ U`. If the cohomology of every stalk `F({x})` vanishes in degrees `≤ n`,
-then the cohomology of `F(K)` vanishes in degrees `≤ n` for every compact `K`. -/
-theorem IsHomotopyKSheaf.exactAt_of_forall_exactAt_singleton_of_le
-    {F : KPresheaf (CochainComplex (ModuleCat.{w} R) ℤ) X} (hF : F.IsHomotopyKSheaf)
-    (hlb : F.LocallyBoundedBelow)
-    {n : ℤ} (hn : ∀ x : X, ∀ i ≤ n, (F.obj (op {x})).ExactAt i) (K : Compacts X) {i : ℤ}
-    (hi : i ≤ n) : (F.obj (op K)).ExactAt i := by
-  refine hF.exactAt_of_forall_mem_nhds (n := n) (fun x ↦ ?_) K hi
-  obtain ⟨U, hU, N, hN⟩ := hlb.exists_mem_nhds x
-  refine ⟨U, hU, fun K' hK' i' hi' ↦ ?_⟩
-  -- near `x`, the vanishing propagates from degree `N` up to degree `n` through the stalks
-  have step (k : ℕ) : ∀ i ≤ N + k, i ≤ n → ∀ K : Compacts X, (K : Set X) ⊆ U →
+/-- **Stalkwise vanishing up to a degree, on a subset.** Let `F` be a homotopy K-sheaf of complexes
+of modules on a locally compact Hausdorff space and `W` a set of points such that the cohomology of
+`F(K)` vanishes in degrees `≤ N` for every compact `K ⊆ W`. If the cohomology of the stalks
+`F({x})` vanishes in degrees `≤ n` at every point of `W`, then the cohomology of `F(K)` vanishes
+in degrees `≤ n` for every compact `K ⊆ W`: the vanishing propagates upwards from degree `N`, one
+degree at a time. -/
+theorem IsHomotopyKSheaf.exactAt_of_forall_exactAt_singleton_of_le_of_subset
+    {F : KPresheaf (CochainComplex (ModuleCat.{w} R) ℤ) X} (hF : F.IsHomotopyKSheaf) {W : Set X}
+    {N n : ℤ} (hN : ∀ K : Compacts X, (K : Set X) ⊆ W → ∀ i ≤ N, (F.obj (op K)).ExactAt i)
+    (hn : ∀ x ∈ W, ∀ i ≤ n, (F.obj (op {x})).ExactAt i) (K : Compacts X) (hKW : (K : Set X) ⊆ W)
+    {i : ℤ} (hi : i ≤ n) : (F.obj (op K)).ExactAt i := by
+  have step (k : ℕ) : ∀ i ≤ N + k, i ≤ n → ∀ K : Compacts X, (K : Set X) ⊆ W →
       (F.obj (op K)).ExactAt i := by
     induction k with
     | zero => exact fun i hi _ K hK ↦ hN K hK i (by omega)
@@ -280,17 +283,36 @@ theorem IsHomotopyKSheaf.exactAt_of_forall_exactAt_singleton_of_le
       · exact ih i hik hin K hK
       · exact hF.exactAt_of_forall_exactAt_singleton (sub_add_cancel i 1)
           (fun K hK ↦ ih (i - 1) (by omega) (by omega) K hK)
-          (fun x _ ↦ hn x i hin) K hK
-  exact step (i' - N).toNat i' (by omega) hi' K' hK'
+          (fun x hx ↦ hn x hx i hin) K hK
+  exact step (i - N).toNat i (by omega) hi K hKW
+
+/-- **Stalkwise vanishing up to a degree.** Let `F` be a homotopy K-sheaf of complexes of modules
+on a locally compact Hausdorff space whose cohomology is locally bounded below: every point has a
+neighbourhood `U` and an integer `N` such that the cohomology of `F(K)` vanishes in degrees `≤ N`
+for every compact `K ⊆ U`. If the cohomology of the stalks `F({x})` vanishes in degrees `≤ n` at
+every point of a compact set `K`, then the cohomology of `F(K)` vanishes in degrees `≤ n`. -/
+theorem IsHomotopyKSheaf.exactAt_of_forall_exactAt_singleton_of_le
+    {F : KPresheaf (CochainComplex (ModuleCat.{w} R) ℤ) X} (hF : F.IsHomotopyKSheaf)
+    (hlb : F.LocallyBoundedBelow) {n : ℤ} (K : Compacts X)
+    (hn : ∀ x ∈ K, ∀ i ≤ n, (F.obj (op {x})).ExactAt i) {i : ℤ}
+    (hi : i ≤ n) : (F.obj (op K)).ExactAt i := by
+  refine hF.exactAt_of_forall_mem_nhds (n := n) K (fun x _ ↦ ?_) hi
+  obtain ⟨U, hU, N, hN⟩ := hlb.exists_mem_nhds x
+  -- near `x`, the vanishing propagates from degree `N` up to degree `n` through the stalks in `K`
+  exact ⟨U, hU, fun L hLK hLU i' hi' ↦
+    hF.exactAt_of_forall_exactAt_singleton_of_le_of_subset (W := U ∩ K)
+      (fun M hM ↦ hN M (hM.trans Set.inter_subset_left)) (fun y hy ↦ hn y hy.2) L
+      (Set.subset_inter hLU (SetLike.coe_subset_coe.2 hLK)) hi'⟩
 
 /-- **Acyclic stalks.** A homotopy K-sheaf of complexes of modules on a locally compact Hausdorff
-space whose cohomology is locally bounded below, and whose stalks `F({x})` are all acyclic, is
-acyclic on every compact set. -/
+space whose cohomology is locally bounded below is acyclic on every compact set `K` at whose points
+the stalks `F({x})` are acyclic. -/
 theorem IsHomotopyKSheaf.acyclic_of_forall_acyclic_singleton
     {F : KPresheaf (CochainComplex (ModuleCat.{w} R) ℤ) X} (hF : F.IsHomotopyKSheaf)
-    (hlb : F.LocallyBoundedBelow)
-    (h : ∀ x : X, (F.obj (op {x})).Acyclic) (K : Compacts X) : (F.obj (op K)).Acyclic :=
-  fun i ↦ hF.exactAt_of_forall_exactAt_singleton_of_le hlb (n := i) (fun x j _ ↦ h x j) K le_rfl
+    (hlb : F.LocallyBoundedBelow) (K : Compacts X)
+    (h : ∀ x ∈ K, (F.obj (op {x})).Acyclic) : (F.obj (op K)).Acyclic :=
+  fun i ↦ hF.exactAt_of_forall_exactAt_singleton_of_le hlb (n := i) K (fun x hx j _ ↦ h x hx j)
+    le_rfl
 
 /-- In a homotopy K-sheaf of complexes of modules on a locally compact Hausdorff space, let `Z` be
 a closed set. If the cohomology of `F(K)` vanishes in degrees `≤ n` for every compact `K` inside
