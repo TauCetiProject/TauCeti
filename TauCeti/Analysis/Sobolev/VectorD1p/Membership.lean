@@ -148,10 +148,9 @@ theorem exists_valueL_ae_eq_iff_memD1p [IsFiniteMeasureOnCompacts μ] [Fact (1 �
   · rintro ⟨w, hw⟩
     exact ⟨(Lp.memLp _).ae_eq hw, _, (VectorD1p.hasWeakFDerivOn w).congr_ae hw, Lp.memLp _⟩
   · rintro ⟨hq, D, hD, hDp⟩
-    refine ⟨VectorD1p.mk (hq.toLp u) (hDp.toLp D)
-      ((hD.congr_ae hq.coeFn_toLp.symm).congr_ae_deriv hDp.coeFn_toLp.symm), ?_⟩
-    rw [VectorD1p.valueL_mk]
-    exact hq.coeFn_toLp
+    obtain ⟨w, hw⟩ :=
+      VectorD1p.mem_range_valueL_iff.2 ⟨D, hDp, hD.congr_ae hq.coeFn_toLp.symm⟩
+    exact ⟨w, hw ▸ hq.coeFn_toLp⟩
 
 end FiniteDimensional
 

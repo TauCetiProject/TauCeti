@@ -62,48 +62,22 @@ namespace CompactMatrixStructureGroup
 variable {n E : Type*} [Fintype n] [DecidableEq n] {S : CompactMatrixStructureGroup n}
   [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
 
-/-! ### The identities at a point -/
-
-section Pointwise
-
-variable [Fact (finrank ℝ E = 4)] {o : Orientation ℝ E (Fin 4)} (hkl : 2 + 2 = finrank ℝ E)
-  {e : OrthonormalBasis (Fin 4) ℝ E} (he : e.toBasis.orientation = o)
-  {T : E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra} {T' : ⋀[ℝ]^2 E →ₗ[ℝ] S.NormedLieAlgebra}
-
-include he
-
-/-- **The Bogomol'nyi identity for the self-dual part at a point**: `|T|² + ⋆⟨T ∧ T⟩ = 2 |T⁺|²`,
-where `-⋆⟨T ∧ T⟩` is the density of the form `-⟨·,·⟩`. -/
-theorem half_bilinearHilbertSchmidtEnergy_sub_bilinearWedgePow_negInner
-    (hT : ∀ v w, T' (ιMulti ℝ 2 ![v, w]) = T v w) :
-    2⁻¹ * T.bilinearHilbertSchmidtEnergy - S.negInner.bilinearWedgePow T e =
-      2 * vectorFormInner (innerₗ S.NormedLieAlgebra) 2 (o.vectorFormSelfDualPart hkl T')
-        (o.vectorFormSelfDualPart hkl T') := by
-  rw [ContinuousLinearMap.bilinearHilbertSchmidtEnergy_eq_two_mul_vectorFormInner hT,
-    bilinearWedgePow_negInner_eq_neg_wedgeDensity hT e,
-    Orientation.wedgeDensity_eq_sub hkl he isSymm_innerₗ T',
-    o.vectorFormInner_eq_add even_two hkl (innerₗ S.NormedLieAlgebra) T' T']
-  ring
-
-/-- **The Bogomol'nyi identity for the anti-self-dual part at a point**:
-`|T|² - ⋆⟨T ∧ T⟩ = 2 |T⁻|²`, where `-⋆⟨T ∧ T⟩` is the density of the form `-⟨·,·⟩`. -/
-theorem half_bilinearHilbertSchmidtEnergy_add_bilinearWedgePow_negInner
-    (hT : ∀ v w, T' (ιMulti ℝ 2 ![v, w]) = T v w) :
-    2⁻¹ * T.bilinearHilbertSchmidtEnergy + S.negInner.bilinearWedgePow T e =
-      2 * vectorFormInner (innerₗ S.NormedLieAlgebra) 2 (o.vectorFormAntiSelfDualPart hkl T')
-        (o.vectorFormAntiSelfDualPart hkl T') := by
-  rw [ContinuousLinearMap.bilinearHilbertSchmidtEnergy_eq_two_mul_vectorFormInner hT,
-    bilinearWedgePow_negInner_eq_neg_wedgeDensity hT e,
-    Orientation.wedgeDensity_eq_sub hkl he isSymm_innerₗ T',
-    o.vectorFormInner_eq_add even_two hkl (innerₗ S.NormedLieAlgebra) T' T']
-  ring
-
-end Pointwise
-
 /-! ### The integrated identities -/
 
 variable [MeasurableSpace E] [BorelSpace E] {μ : Measure E} {Ω : Opens E}
   {A : E → E →L[ℝ] S.NormedLieAlgebra} {F : E → E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra}
+
+omit [BorelSpace E] in
+/-- The integral of `|G|²` vanishes exactly when `G = 0` almost everywhere. -/
+private theorem integral_vectorFormInner_self_eq_zero_iff
+    {G : E → ⋀[ℝ]^2 E →ₗ[ℝ] S.NormedLieAlgebra}
+    (hG : IntegrableOn (fun x => vectorFormInner (innerₗ S.NormedLieAlgebra) 2 (G x) (G x)) Ω μ) :
+    ∫ x in Ω, vectorFormInner (innerₗ S.NormedLieAlgebra) 2 (G x) (G x) ∂μ = 0 ↔
+      ∀ᵐ x ∂μ.restrict Ω, G x = 0 :=
+  (integral_eq_zero_iff_of_nonneg_ae (.of_forall fun x =>
+    (isNonneg_vectorFormInner ⟨fun _ => real_inner_self_nonneg⟩).nonneg (G x)) hG).trans
+      (Filter.eventually_congr (.of_forall fun _ =>
+        vectorFormInner_self_eq_zero posDef_toQuadraticMap_innerₗ))
 
 namespace HasCurvatureOn
 
@@ -200,16 +174,9 @@ theorem characteristicNumber_negInner_eq_toReal_energy_iff (h : S.HasCurvatureOn
     S.characteristicNumber (k := 2) Ω e S.negInner A μ = (S.energy Ω A μ).toReal ↔
       ∀ᵐ x ∂μ.restrict Ω, o.vectorFormSelfDualPart hkl (F' x) = 0 := by
   have hP := h.toReal_energy_sub_characteristicNumber_negInner hkl he hF' hE
-  have hnonneg (x : E) : 0 ≤ vectorFormInner (innerₗ S.NormedLieAlgebra) 2
-      (o.vectorFormSelfDualPart hkl (F' x)) (o.vectorFormSelfDualPart hkl (F' x)) :=
-    (isNonneg_vectorFormInner ⟨fun _ => real_inner_self_nonneg⟩).nonneg _
-  have hiff := integral_eq_zero_iff_of_nonneg_ae (.of_forall hnonneg)
-    (h.integrableOn_vectorFormInner_vectorFormSelfDualPart hkl he hF' hE)
-  refine Iff.trans ⟨fun hχ => ?_, fun h0 => ?_⟩ (hiff.trans ?_)
-  · linarith
-  · linarith
-  · exact Filter.eventually_congr (.of_forall fun x =>
-      vectorFormInner_self_eq_zero posDef_toQuadraticMap_innerₗ)
+  rw [← integral_vectorFormInner_self_eq_zero_iff
+    (h.integrableOn_vectorFormInner_vectorFormSelfDualPart hkl he hF' hE)]
+  constructor <;> intro <;> linarith
 
 /-- `ℰ = -χ` exactly when the curvature is self-dual almost everywhere. -/
 theorem characteristicNumber_negInner_eq_neg_toReal_energy_iff (h : S.HasCurvatureOn Ω A F μ)
@@ -218,16 +185,9 @@ theorem characteristicNumber_negInner_eq_neg_toReal_energy_iff (h : S.HasCurvatu
     S.characteristicNumber (k := 2) Ω e S.negInner A μ = -(S.energy Ω A μ).toReal ↔
       ∀ᵐ x ∂μ.restrict Ω, o.vectorFormAntiSelfDualPart hkl (F' x) = 0 := by
   have hM := h.toReal_energy_add_characteristicNumber_negInner hkl he hF' hE
-  have hnonneg (x : E) : 0 ≤ vectorFormInner (innerₗ S.NormedLieAlgebra) 2
-      (o.vectorFormAntiSelfDualPart hkl (F' x)) (o.vectorFormAntiSelfDualPart hkl (F' x)) :=
-    (isNonneg_vectorFormInner ⟨fun _ => real_inner_self_nonneg⟩).nonneg _
-  have hiff := integral_eq_zero_iff_of_nonneg_ae (.of_forall hnonneg)
-    (h.integrableOn_vectorFormInner_vectorFormAntiSelfDualPart hkl he hF' hE)
-  refine Iff.trans ⟨fun hχ => ?_, fun h0 => ?_⟩ (hiff.trans ?_)
-  · linarith
-  · linarith
-  · exact Filter.eventually_congr (.of_forall fun x =>
-      vectorFormInner_self_eq_zero posDef_toQuadraticMap_innerₗ)
+  rw [← integral_vectorFormInner_self_eq_zero_iff
+    (h.integrableOn_vectorFormInner_vectorFormAntiSelfDualPart hkl he hF' hE)]
+  constructor <;> intro <;> linarith
 
 /-- **The equality case of the topological lower bound of the energy**: `|χ| = ℰ` exactly when
 `F⁺ = 0` almost everywhere or `F⁻ = 0` almost everywhere. -/
