@@ -120,22 +120,31 @@ theorem RegularizesOn.existsUnique_mapIso [NoetherianSpace X]
   · intro p hp
     rw [image_frobenius_localLattice, hf.2 p (not_not.mp hp)]
 
+/-- If each successor leaves the support, the regularization is unique over the source
+on any integral scheme. -/
+theorem RegularizesOn.existsUnique_mapIso_of_forall_notMem
+    {f : (toWithRationalHom σ).obj A ≅ (toWithRationalHom σ).obj C}
+    (he : RegularizesOn e s) (hf : RegularizesOn f s) (hs : ∀ x ∈ s, σ.hom x ∉ s) :
+    ∃! φ : B ≅ C, (toWithRationalHom σ).mapIso φ = e.symm ≪≫ f :=
+  (Iso.existsUnique_toWithRationalHom_mapIso_eq_iff_forall_modifiedLattice_eq e f).mpr fun x ↦ by
+    by_cases hx : x ∈ s
+    · exact (he.modifiedLattice_eq_of_notMem hx (hs x hx)).trans
+        (hf.modifiedLattice_eq_of_notMem hx (hs x hx)).symm
+    exact (he.1 x hx).trans (hf.1 x hx).symm
+
 variable (A) [NoetherianSpace X]
 
-/-- At a nonfixed point one change suffices. Glue the inverse image lattice at
-that point and retain the original bundle lattices everywhere else. -/
-theorem exists_regularizesOn_singleton (hX : topologicalKrullDim X ≤ 1) (a : X)
-    (ha : σ.hom a ≠ a) :
+/-- On a Noetherian integral scheme of dimension at most one, a free full lattice at
+one point can be realized by a rational change leaving all other lattices unchanged. -/
+theorem exists_modifiedLattice_eq_of_isFullLattice (hX : topologicalKrullDim X ≤ 1) (a : X)
+    (M : Submodule (X.stalkSubring a) ((genericFiber X).obj A.bundle).obj)
+    [Module.Free (X.stalkSubring a) M] [M.IsFullLattice X.functionField] :
     ∃ (B : RationalDifferenceConnection σ)
       (e : (toWithRationalHom σ).obj A ≅ (toWithRationalHom σ).obj B),
-      RegularizesOn e {a} := by
+      modifiedLattice (WithRationalHom.fiberIso e) a = M ∧
+      ∀ x ≠ a, modifiedLattice (WithRationalHom.fiberIso e) x = A.bundle.localLattice x := by
   classical
-  let M := modifiedLattice A.connectionIso a
   let L := Function.update A.bundle.localLattice a M
-  have : Module.Free (X.stalkSubring a) M := by
-    unfold M
-    rw [modifiedLattice_eq_modelLattice]
-    infer_instance
   have hf : ∀ x : X, Module.Free (X.stalkSubring x) (L x) :=
     (Function.forall_update_iff A.bundle.localLattice
       (fun x N ↦ Module.Free (X.stalkSubring x) N)).mpr
@@ -156,14 +165,27 @@ theorem exists_regularizesOn_singleton (hX : topologicalKrullDim X ≤ 1) (a : X
       ext v
       simp [g, Iso.toLinearEquiv_apply, ObjectProperty.ι_map]
     rw [modifiedLattice_eq_modelLattice, he, h x]
-  let e := A.modifyIso g
-  have hg (x : X) : modifiedLattice (WithRationalHom.fiberIso e) x = L x := by
-    rw [show WithRationalHom.fiberIso e = g from A.fiberIso_modifyIso g]
-    exact hg' x
-  refine ⟨_, e, fun x hx ↦ (hg x).trans (Function.update_of_ne hx _ _), ?_⟩
+  refine ⟨_, A.modifyIso g, ?_⟩
+  rw [fiberIso_modifyIso]
+  exact ⟨(hg' a).trans (Function.update_self ..),
+    fun x hx ↦ (hg' x).trans (Function.update_of_ne hx _ _)⟩
+
+/-- At a nonfixed point one change suffices. Glue the inverse image lattice at
+that point and retain the original bundle lattices everywhere else. -/
+theorem exists_regularizesOn_singleton (hX : topologicalKrullDim X ≤ 1) (a : X)
+    (ha : σ.hom a ≠ a) :
+    ∃ (B : RationalDifferenceConnection σ)
+      (e : (toWithRationalHom σ).obj A ≅ (toWithRationalHom σ).obj B),
+      RegularizesOn e {a} := by
+  let M := modifiedLattice A.connectionIso a
+  have : Module.Free (X.stalkSubring a) M := by
+    unfold M
+    rw [modifiedLattice_eq_modelLattice]
+    infer_instance
+  obtain ⟨B, e, hon, hoff⟩ := A.exists_modifiedLattice_eq_of_isFullLattice hX a M
+  refine ⟨B, e, fun x hx ↦ hoff x hx, ?_⟩
   rintro x (rfl : x = a)
-  rw [modifiedLattice_connectionIso_eq_iff e, hg, hg]
-  simp only [L, Function.update_of_ne ha, Function.update_self]
+  rw [modifiedLattice_connectionIso_eq_iff e, hoff _ ha, hon]
   exact A.image_frobenius_localLattice x
 
 /-- Regularize a finite set containing no complete orbit, even when it contains

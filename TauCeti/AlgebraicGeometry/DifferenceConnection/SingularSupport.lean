@@ -92,6 +92,11 @@ theorem mem_singularSupport_iff_modifiedLattice_ne (x : X) :
   apply not_congr
   rw [← A.coe_modifiedLattice_connectionIso, SetLike.coe_set_eq]
 
+/-- At a nonsingular point the inverse image of the pullback lattice is the local lattice. -/
+theorem notMem_singularSupport_iff_modifiedLattice_eq (x : X) :
+    x ∉ A.singularSupport ↔ modifiedLattice A.connectionIso x = A.bundle.localLattice x := by
+  rw [mem_singularSupport_iff_modifiedLattice_ne, not_ne_iff]
+
 /-- Singular support is closed on any integral scheme. -/
 theorem isClosed_singularSupport : IsClosed A.singularSupport := by
   let F := (FiniteLocallyFreeSheaf.pullback σ.hom).obj A.bundle

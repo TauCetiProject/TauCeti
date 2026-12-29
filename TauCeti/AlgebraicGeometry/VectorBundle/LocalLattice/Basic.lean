@@ -726,6 +726,13 @@ theorem map_localLattice_eq_iff_modifiedLattice_eq (x : X) :
     ← ModuleCat.fullSubcategory_toLinearEquiv_trans]
   rw [ModuleCat.fullSubcategory_toLinearEquiv_restrictScalars, Iso.trans_hom, Iso.symm_hom]
 
+/-- A generic isomorphism preserves the lattice at a point exactly when its inverse does. -/
+theorem modifiedLattice_symm_eq_iff (x : X) :
+    modifiedLattice g.symm x = F.localLattice x ↔ modifiedLattice g x = E.localLattice x := by
+  rw [modifiedLattice_symm]
+  simpa only [Iso.refl_inv, Category.id_comp, modifiedLattice_refl, eq_comm] using
+    map_localLattice_eq_iff_modifiedLattice_eq (Iso.refl _) g x
+
 /-- Two modifications are regularly isomorphic via the rational comparison exactly
 when they prescribe the same lattices in the source generic fiber. -/
 theorem existsUnique_genericFiber_mapIso_eq_iff_forall_modifiedLattice_eq :
