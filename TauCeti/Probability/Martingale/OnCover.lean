@@ -26,7 +26,9 @@ a cover (`TauCeti.MartingaleOnCover.const`), and strongly adapted relative condi
 of one Banach-valued function that is σ-integrable at every level form a martingale on a cover
 (`MeasureTheory.StronglyAdapted.martingaleOnCover_of_isRelativeCondExp`). Without adaptedness, such
 a family still has a version that is a martingale on a cover
-(`TauCeti.exists_martingaleOnCover_ae_eq_of_isRelativeCondExp`).
+(`TauCeti.exists_martingaleOnCover_ae_eq_of_isRelativeCondExp`). On a codirected time set, in
+particular on a linear order, every level of a martingale on a cover is σ-integrable with respect to
+every level of the filtration (`TauCeti.sigmaIntegrable_of_forall_le`).
 Martingales on a cover are closed under sums,
 negatives and constant scalar multiples, under restriction of the measure to an event measurable
 at every time, under scaling of the measure by a finite constant, under sampling along a monotone
@@ -73,6 +75,16 @@ namespace TauCeti
 variable {Ω E ι : Type*} [Preorder ι] {m : MeasurableSpace Ω} {μ : Measure Ω}
   [NormedAddCommGroup E] [NormedSpace ℝ E]
   {ℱ : Filtration ι m} {f g : ι → Ω → E}
+
+omit [NormedSpace ℝ E] in
+/-- On a codirected time set, in particular on a linear order, a process whose later levels are
+σ-integrable with respect to every earlier level of the filtration has every level σ-integrable with
+respect to every level of the filtration. -/
+theorem sigmaIntegrable_of_forall_le [IsCodirectedOrder ι]
+    (hf : ∀ ⦃i j⦄, i ≤ j → SigmaIntegrable (ℱ i) (f j) μ) (i j : ι) :
+    SigmaIntegrable (ℱ i) (f j) μ := by
+  obtain ⟨k, hki, hkj⟩ := exists_le_le i j
+  exact (hf hkj).mono_measurableSpace (ℱ.mono hki)
 
 /-- A strongly adapted process is a martingale on a cover if every later level is σ-integrable
 with respect to each earlier level, and conditioning onto the earlier level gives its value. -/
@@ -201,28 +213,18 @@ theorem comp_measurePreserving (hf : MartingaleOnCover f ℱ μ) {Ω' : Type*}
       using 2
     exact hℱ' i
 
-/-- On a linearly ordered time set, every level is σ-integrable with respect to every level of
-the filtration: for earlier levels this is part of the definition, and for later levels the level
-is measurable there. -/
-theorem sigmaIntegrable_of_linearOrder {κ : Type*} [LinearOrder κ] {ℱ : Filtration κ m}
-    {f : κ → Ω → E} (hf : MartingaleOnCover f ℱ μ) (i j : κ) :
-    SigmaIntegrable (ℱ i) (f j) μ := by
-  rcases le_total i j with hij | hji
-  · exact hf.sigmaIntegrable hij
-  · exact (hf.sigmaIntegrable le_rfl).mono_measurableSpace (ℱ.mono hji)
-
 /-- On a linearly ordered time set, a martingale on a cover stopped at a constant time `c`,
 `n ↦ f (min n c)`, is a martingale on a cover. -/
 theorem min_const {κ : Type*} [LinearOrder κ] {ℱ : Filtration κ m} {f : κ → Ω → E}
     (hf : MartingaleOnCover f ℱ μ) (c : κ) :
     MartingaleOnCover (fun n ↦ f (min n c)) ℱ μ := by
   refine ⟨fun n ↦ (hf.stronglyAdapted _).mono (ℱ.mono (min_le_left n c)),
-    fun i j _ ↦ hf.sigmaIntegrable_of_linearOrder i _, fun i j hij ↦ ?_⟩
+    fun i _ _ ↦ sigmaIntegrable_of_forall_le hf.sigmaIntegrable i _, fun i j hij ↦ ?_⟩
   rcases le_total i c with hic | hci
   · rw [min_eq_left hic]
     exact hf.isRelativeCondExp (le_min hij hic)
   · rw [min_eq_right hci, min_eq_right (hci.trans hij)]
-    exact (hf.sigmaIntegrable_of_linearOrder i c).isRelativeCondExp_self
+    exact (sigmaIntegrable_of_forall_le hf.sigmaIntegrable i c).isRelativeCondExp_self
       ((hf.stronglyAdapted c).mono (ℱ.mono hci)).aestronglyMeasurable
 
 end MartingaleOnCover

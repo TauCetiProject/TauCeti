@@ -106,7 +106,8 @@ theorem sum_Ioc_clm_apply_sub [CompleteSpace F] {ℱ : Filtration ℤ m} {f : �
       ((integrable_zero Ω F μ).sigmaIntegrable) fun j hj ↦ ?_
     -- The cover on which the increment is integrable also works for its image.
     obtain ⟨A, hA, hAU, hAi⟩ := sigmaIntegrable_def.1
-      ((hf.sigmaIntegrable_of_linearOrder i j).sub (hf.sigmaIntegrable_of_linearOrder i (j - 1)))
+      ((sigmaIntegrable_of_forall_le hf.sigmaIntegrable i j).sub
+        (sigmaIntegrable_of_forall_le hf.sigmaIntegrable i (j - 1)))
     have hkj := (Finset.mem_Ioc.1 hj).1
     exact sigmaIntegrable_def.2 ⟨A, hA, hAU, fun n ↦ memLp_one_iff_integrable.1 <|
       (memLp_one_iff_integrable.2 (hAi n)).clm_apply_of_forall

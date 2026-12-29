@@ -97,7 +97,7 @@ theorem sigmaIntegrable_stoppedValue (hf : MartingaleOnCover f ℱ μ) (hρ : Is
     (fun k ↦ hρ.measurableSpace_le_of_le_const hρi _
       (hρ.measurableSet_stopping_eq_of_countable_range (to_countable _) k))
     (iUnion_setOf_eq_coe_eq_univ fun ω ↦ ((hρi ω).trans_lt (WithTop.coe_lt_top i)).ne)
-    (fun k ↦ hf.sigmaIntegrable_of_linearOrder i k) fun k ω hω ↦ stoppedValue_of_eq hω
+    (sigmaIntegrable_of_forall_le hf.sigmaIntegrable i) fun k ω hω ↦ stoppedValue_of_eq hω
 
 /-- On a discrete countable time order, a martingale on a cover stopped at a stopping time is a
 martingale on a cover. The stopping time may take the value `⊤` and need not be bounded below. -/

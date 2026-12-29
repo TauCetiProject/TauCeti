@@ -47,6 +47,8 @@ maximal inequalities for processes with values in `[0, ∞]`
 * `TauCeti.SubmartingaleOnCover.setIntegral_le`,
   `TauCeti.SubmartingaleOnCover.setLIntegral_ofReal_le`: set integrals, and set integrals of
   positive parts, increase in time.
+* `TauCeti.SubmartingaleOnCover.tsum_setLIntegral_ofReal_le`: the submartingale inequality for
+  positive parts summed over countably many disjoint events, each known at its own time before `n`.
 * `MeasureTheory.StronglyAdapted.submartingaleOnCover_iff_setIntegral_le`,
   `MeasureTheory.StronglyAdapted.submartingaleOnCover_iff_setLIntegral_ofReal_le`: the
   characterizations by set integrals.
@@ -118,15 +120,6 @@ theorem comp [LE E] {κ : Type*} [Preorder κ] {u : ι → Ω → E} (hu : Subma
   convert hg using 1
   exact ℱ.comp_apply hτ i
 
-/-- On a linearly ordered time set, every level of a submartingale on a cover is σ-integrable with
-respect to every level of the filtration. -/
-theorem sigmaIntegrable_of_linearOrder [LE E] {κ : Type*} [LinearOrder κ] {ℱ : Filtration κ m}
-    {u : κ → Ω → E} (hu : SubmartingaleOnCover u ℱ μ) (i j : κ) :
-    SigmaIntegrable (ℱ i) (u j) μ := by
-  rcases le_total i j with hij | hji
-  · exact hu.sigmaIntegrable hij
-  · exact (hu.sigmaIntegrable le_rfl).mono_measurableSpace (ℱ.mono hji)
-
 variable [CompleteSpace E]
 
 /-- For `i ≤ j`, the level `u i` of a submartingale on a cover lies almost everywhere below every
@@ -165,7 +158,8 @@ theorem exists_martingaleOnCover_ae_le [LE E] {κ : Type*} [LinearOrder κ] {ℱ
     {u : κ → Ω → E} (hu : SubmartingaleOnCover u ℱ μ) (n : κ) :
     ∃ g : κ → Ω → E, MartingaleOnCover g ℱ μ ∧
       (∀ i, IsRelativeCondExp (ℱ.le i) μ (u n) (g i)) ∧ ∀ i ≤ n, u i ≤ᵐ[μ] g i := by
-  have hσ (i : κ) : SigmaIntegrable (ℱ i) (u n) μ := hu.sigmaIntegrable_of_linearOrder i n
+  have hσ (i : κ) : SigmaIntegrable (ℱ i) (u n) μ :=
+    sigmaIntegrable_of_forall_le hu.sigmaIntegrable i n
   -- Before time `n` the submartingale property supplies the relative conditional expectations of
   -- `u n`, and from time `n` on `u n` is its own.
   have hk (i : κ) : ∃ k, IsRelativeCondExp (ℱ.le i) μ (u n) k := by
@@ -251,6 +245,21 @@ theorem setLIntegral_ofReal_le (hu : SubmartingaleOnCover u ℱ μ) {i j : ι} (
         rw [hsplit, hsplit]
         exact tsum_le_tsum hpiece
     _ ≤ ∫⁻ ω in s, ENNReal.ofReal (u j ω) ∂μ := lintegral_mono_set inter_subset_right
+
+/-- **Submartingale inequality on countably many disjoint adapted events**, for positive parts:
+if `u` is a real submartingale on a cover, the events `C k` are pairwise disjoint and each `C k` is
+known at a time `τ k ≤ n`, then `∑ₖ ∫⁻_{C k} (u (τ k))⁺ ≤ ∫⁻ (u n)⁺`. The levels need not be
+integrable, and neither the measure nor the filtration needs to be σ-finite. -/
+theorem tsum_setLIntegral_ofReal_le {κ : Type*} [Countable κ] (hu : SubmartingaleOnCover u ℱ μ)
+    {n : ι} (τ : κ → ι) (hτ : ∀ k, τ k ≤ n) {C : κ → Set Ω}
+    (hC : ∀ k, MeasurableSet[ℱ (τ k)] (C k)) (hdisj : Pairwise (Function.onFun Disjoint C)) :
+    ∑' k, ∫⁻ ω in C k, ENNReal.ofReal (u (τ k) ω) ∂μ ≤ ∫⁻ ω, ENNReal.ofReal (u n ω) ∂μ :=
+  calc ∑' k, ∫⁻ ω in C k, ENNReal.ofReal (u (τ k) ω) ∂μ
+      ≤ ∑' k, ∫⁻ ω in C k, ENNReal.ofReal (u n ω) ∂μ :=
+        tsum_le_tsum fun k ↦ hu.setLIntegral_ofReal_le (hτ k) (hC k)
+    _ = ∫⁻ ω in ⋃ k, C k, ENNReal.ofReal (u n ω) ∂μ :=
+        (lintegral_iUnion (fun k ↦ ℱ.le _ _ (hC k)) hdisj _).symm
+    _ ≤ ∫⁻ ω, ENNReal.ofReal (u n ω) ∂μ := setLIntegral_le_lintegral _ _
 
 /-- **Norms of a nonnegative submartingale in set integrals.** If a real submartingale on a cover is
 almost everywhere nonnegative at time `i`, then the nonnegative integral of its norm over an
