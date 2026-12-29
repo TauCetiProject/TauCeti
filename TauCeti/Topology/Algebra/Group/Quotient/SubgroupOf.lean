@@ -19,6 +19,8 @@ is continuous, and it is a closed embedding if `K ≤ H` and `H` is closed in `G
 
 * `Subgroup.isClosedEmbedding_quotientSubgroupOfToQuotient`: it is a closed embedding if `K ≤ H` and
   `H` is closed.
+* `Subgroup.compactSpace_quotient_subgroupOf_sup`: `N ⊔ K` is compact modulo `N` if `N` is normal
+  and `K` is compact.
 -/
 
 public section
@@ -58,5 +60,19 @@ theorem isClosedEmbedding_quotientSubgroupOfToQuotient {K H : Subgroup G} (hKH :
     simpa [this] using hq
   · rintro ⟨h, hh, rfl⟩
     exact ⟨_, hh, quotientSubgroupOfToQuotient_apply_mk K H h⟩
+
+/-- The product `N ⊔ K` of a normal subgroup `N` and a compact subgroup `K` is compact modulo `N`,
+as a continuous image of `K`. -/
+theorem compactSpace_quotient_subgroupOf_sup (N K : Subgroup G) [N.Normal] [CompactSpace K] :
+    CompactSpace (↥(N ⊔ K) ⧸ N.subgroupOf (N ⊔ K)) := by
+  let f (x : K) : ↥(N ⊔ K) ⧸ N.subgroupOf (N ⊔ K) :=
+    QuotientGroup.mk (⟨x, mem_sup_right x.property⟩ : ↥(N ⊔ K))
+  have hf : Continuous f :=
+    QuotientGroup.continuous_mk.comp (continuous_subtypeVal.subtype_mk _)
+  refine Function.Surjective.compactSpace (f := f) hf fun q ↦ ?_
+  obtain ⟨⟨h, hh⟩, rfl⟩ := QuotientGroup.mk_surjective q
+  rw [sup_comm] at hh
+  obtain ⟨x, hx, n, hn, rfl⟩ := mem_sup_of_normal_right.1 hh
+  exact ⟨⟨x, hx⟩, QuotientGroup.eq.2 (mem_subgroupOf.2 (by simpa using hn))⟩
 
 end Subgroup
