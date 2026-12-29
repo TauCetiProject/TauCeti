@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Normed.Module.Ball.Homeomorph
 public import Mathlib.Analysis.Normed.Module.Connected
 public import Mathlib.Topology.MetricSpace.Thickening
 import Mathlib.Analysis.Convex.Gauge
+import Mathlib.Analysis.Convex.PathConnected
 import Mathlib.Analysis.Normed.Module.Convex
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.Topology.ConnectedComponents
@@ -39,7 +40,9 @@ of the product of two preconnected sets. In any real topological vector space, r
 of codimension at least two from a convex open set leaves it preconnected
 (`Convex.isPreconnected_sdiff_of_one_lt_codim`): a radial map built from the gauge of the convex
 set carries Mathlib's connected complement of the subspace (`isConnected_compl_of_one_lt_codim`)
-onto it.
+onto it. The complement of an affine subspace of codimension at least two in a real topological
+affine space is path-connected (`AffineSubspace.isPathConnected_compl_of_one_lt_codim`), the affine
+form of Mathlib's `isPathConnected_compl_of_one_lt_codim`.
 
 ## Main declarations
 
@@ -61,6 +64,8 @@ onto it.
   is preconnected.
 * `Convex.isPreconnected_sdiff_of_one_lt_codim`: removing a subspace of codimension at least two
   from a convex open set of a real topological vector space leaves it preconnected.
+* `AffineSubspace.isPathConnected_compl_of_one_lt_codim`: the complement of an affine subspace of
+  codimension at least two in a real topological affine space is path-connected.
 * `TauCeti.instConnectedSpaceNonZero`: the nonzero vectors of a nontrivial complex normed space are
   connected, since as a real vector space it has dimension at least two.
 -/
@@ -229,6 +234,35 @@ theorem _root_.Convex.isPreconnected_sdiff_of_one_lt_codim {W : Set E} (hWc : Co
     (continuous_const_add p).continuousOn
 
 end ConvexSdiff
+
+section AffineSubspace
+
+/-- The complement of an affine subspace through `p` is the image under `v ↦ v +ᵥ p` of the
+complement of its direction. -/
+theorem _root_.AffineSubspace.image_vaddConst_compl_direction {k V P : Type*} [Ring k]
+    [AddCommGroup V] [Module k V] [AddTorsor V P] {S : AffineSubspace k P} {p : P} (hp : p ∈ S) :
+    Equiv.vaddConst p '' (S.direction : Set V)ᶜ = (S : Set P)ᶜ := by
+  ext x
+  rw [Equiv.image_eq_preimage_symm, mem_preimage, Equiv.coe_vaddConst_symm, mem_compl_iff,
+    mem_compl_iff, SetLike.mem_coe, SetLike.mem_coe, ← S.vadd_mem_iff_mem_direction _ hp,
+    vsub_vadd]
+
+/-- The complement of an affine subspace of codimension at least two of a real topological affine
+space is path-connected. The subspace need not be closed. -/
+theorem _root_.AffineSubspace.isPathConnected_compl_of_one_lt_codim {V P : Type*} [AddCommGroup V]
+    [Module ℝ V] [TopologicalSpace V] [IsTopologicalAddGroup V] [ContinuousSMul ℝ V]
+    [TopologicalSpace P] [AddTorsor V P] [IsTopologicalAddTorsor P] (S : AffineSubspace ℝ P)
+    (hcodim : 1 < Module.rank ℝ (V ⧸ S.direction)) : IsPathConnected (S : Set P)ᶜ := by
+  obtain rfl | ⟨p, hp⟩ := S.eq_bot_or_nonempty
+  · have : PathConnectedSpace V := IsTopologicalAddGroup.pathConnectedSpace
+    let e := Homeomorph.vaddConst (Classical.arbitrary P)
+    have : PathConnectedSpace P := e.surjective.pathConnectedSpace e.continuous
+    simpa using isPathConnected_univ
+  · rw [← AffineSubspace.image_vaddConst_compl_direction hp]
+    exact (_root_.isPathConnected_compl_of_one_lt_codim hcodim).image
+      (Homeomorph.vaddConst p).continuous
+
+end AffineSubspace
 
 section Annulus
 

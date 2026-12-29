@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.DeRham.Harmonic.PrescribedSelfDualPart
+public import TauCeti.Geometry.Manifold.DeRham.Harmonic.SelfDual.Projection
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Curvature.Central
 import TauCeti.Geometry.Manifold.Riemannian.SelfDual.Energy
 import TauCeti.Geometry.Manifold.Riemannian.HodgeStar.Pairing
@@ -25,9 +26,11 @@ on the Lie algebra (`TauCeti.PrincipalBundle.IsConnectionForm.curvaturePairing`)
 determinant line, `P` is a `Spinᶜ` structure or its determinant circle bundle and `L` the real
 weight of the determinant character.
 
-* **The wall.** Let `L ξ = 1` for some `ξ` fixed by the adjoint action, let `A₀` be a reference
-  connection with curvature form `F₀`, and let `η` be self-dual. There is a connection with
-  `F⁺ = η` exactly when `∫_M ⟨η - F₀, γ⟩ vol = 0` for every closed self-dual form `γ`
+* **The wall.** Let `L ξ = 1` for some `ξ` fixed by the adjoint action, and let `A₀` be a reference
+  connection with curvature form `F₀`. There is a connection with `F⁺ = η⁺` exactly when `η` lies on
+  the wall of the class `[F₀]` (`TauCeti.deRhamCohomology.selfDualWall`,
+  `TauCeti.SeibergWitten.exists_selfDualPart_curvaturePairing_eq_selfDualPart_iff`). For self-dual
+  `η` this holds exactly when `∫_M ⟨η - F₀, γ⟩ vol = 0` for every closed self-dual form `γ`
   (`TauCeti.SeibergWitten.exists_selfDualPart_curvaturePairing_eq_iff`). In other words, the
   self-dual harmonic part of `η - F₀` vanishes, and this condition does not depend on `A₀`. When
   `b₂⁺ = 1`, for the same `L` and self-dual `η`, it is the vanishing of the single number
@@ -141,6 +144,30 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
 
 include hξ hLξ
 
+omit [T2Space M] [CompactSpace M] in
+/-- **The self-dual curvatures of the connections on `P` are the self-dual parts of a wall.** Let
+`P` be a principal bundle over an oriented Riemannian four-manifold, and `L` an `Ad`-invariant
+real-valued linear map on the Lie algebra with `L ξ = 1` for some `ξ` fixed by the adjoint action.
+For a two-form `η`, some connection on `P` has a real curvature form `F` with `F⁺ = η⁺` if and only
+if `η` lies on the wall of the class of the real curvature form of a reference connection `A`. -/
+theorem exists_selfDualPart_curvaturePairing_eq_selfDualPart_iff (hA : IsConnectionForm A)
+    {η : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ 2} :
+    (∃ (A' : SmoothForm (𝓘(ℝ, CoordinateSpace n).prod IG) (ManifoldTotalSpace G P) EG 1)
+        (hA' : IsConnectionForm A'),
+        SmoothForm.selfDualPart o (hA'.curvaturePairing hβ hL) = SmoothForm.selfDualPart o η) ↔
+      η ∈ deRhamCohomology.selfDualWall (k := 1) o (deRhamCohomology.mk _ 2
+        ⟨hA.curvaturePairing hβ hL, hA.isClosed_curvaturePairing.mem_closedForms⟩) := by
+  rw [deRhamCohomology.mem_selfDualWall]
+  constructor
+  · rintro ⟨A', hA', h⟩
+    exact ⟨⟨_, hA'.isClosed_curvaturePairing.mem_closedForms⟩,
+      IsConnectionForm.deRhamCohomology_mk_curvaturePairing_eq hA' hA, h⟩
+  · rintro ⟨ψ, hψ, h⟩
+    rw [deRhamCohomology.mk_eq_mk_iff] at hψ
+    obtain ⟨A', hA', h'⟩ :=
+      (IsConnectionForm.exists_curvaturePairing_eq_add_iff (hβ := hβ) (hL := hL) hξ hLξ hA).2 hψ
+    exact ⟨A', hA', by rw [h', ← h]; congr 1; exact add_sub_cancel _ _⟩
+
 /-- **Reducible solutions exist exactly on the wall.** Let `P` be a principal bundle over a closed
 oriented Riemannian four-manifold, and `L` an `Ad`-invariant real-valued linear map on the Lie
 algebra with `L ξ = 1` for some `ξ` fixed by the adjoint action. Let `F₀ = c_L(A)` be the real
@@ -175,16 +202,11 @@ theorem exists_selfDualPart_curvaturePairing_eq_iff (hA : IsConnectionForm A)
     rw [SmoothForm.integralTopForm_inner_sub_eq_sub_poincarePairing o φ.property hγc hγ η,
       ← deRhamCohomology.intersectionForm_toDeRhamCohomology,
       compactlySupportedDeRhamCohomology.toDeRhamCohomology_mk, sub_eq_zero]
-  refine Iff.trans ⟨?_, ?_⟩ (key.trans ⟨fun h γ hγ hγ' ↦ (hpair ⟨γ, hγ⟩ hγ').2 (h ⟨γ, hγ⟩ hγ'),
+  have hwall := exists_selfDualPart_curvaturePairing_eq_selfDualPart_iff hβ hL hξ hLξ o hA (η := η)
+  rw [deRhamCohomology.mem_selfDualWall, SmoothForm.selfDualPart_eq_self_of_mem_selfDualForms o hη]
+    at hwall
+  exact hwall.trans (key.trans ⟨fun h γ hγ hγ' ↦ (hpair ⟨γ, hγ⟩ hγ').2 (h ⟨γ, hγ⟩ hγ'),
     fun h γ hγ ↦ (hpair γ hγ).1 (h γ.val γ.property hγ)⟩)
-  · rintro ⟨A', hA', h⟩
-    exact ⟨⟨_, hA'.isClosed_curvaturePairing.mem_closedForms⟩,
-      IsConnectionForm.deRhamCohomology_mk_curvaturePairing_eq hA' hA, h⟩
-  · rintro ⟨ψ, hψ, h⟩
-    rw [deRhamCohomology.mk_eq_mk_iff] at hψ
-    obtain ⟨A', hA', h'⟩ :=
-      (IsConnectionForm.exists_curvaturePairing_eq_add_iff (hβ := hβ) (hL := hL) hξ hLξ hA).2 hψ
-    exact ⟨A', hA', by rw [h', ← h]; congr 1; exact add_sub_cancel _ _⟩
 
 /-- **Reducible solutions when `b₂⁺ = 1`.** In the situation of
 `TauCeti.SeibergWitten.exists_selfDualPart_curvaturePairing_eq_iff`, let the space `H⁺` of classes

@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Configuration.Basic
 public import TauCeti.Geometry.Manifold.DeRham.Harmonic.SelfDual.Projection
 import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Spinor.Dirac.DifferentialOperator
-import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Affine.Circle
+import TauCeti.Analysis.PDE.SeibergWitten.Reducible
 
 /-!
 # Reducible Seiberg–Witten configurations and the wall
@@ -40,6 +40,9 @@ connection.
 * `TauCeti.SpinCStructure.mem_reducibleWall_iff`: `η` lies on the wall exactly when
   `H⁺ (F_{A₀} - η) = 0`, for any connection `A₀`.
 * `TauCeti.SpinCStructure.finrank_quotient_direction_reducibleWall`: the wall has codimension `b₂⁺`.
+* `TauCeti.SpinCStructure.dense_compl_reducibleWall`,
+  `TauCeti.SpinCStructure.isPathConnected_compl_reducibleWall`: the complement of the wall is dense
+  if `b₂⁺ > 0` and path-connected if `b₂⁺ > 1`.
 
 ## References
 
@@ -78,6 +81,54 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [Fact (fin
   {W : Type*} [NormedAddCommGroup W] [InnerProductSpace ℂ W] [FiniteDimensional ℂ W]
   {ρ : CliffordAlgebra Q →ₐ[ℝ] Module.End ℂ W}
   {hρ : ∀ v, LinearMap.adjoint (ρ (ι Q v)) = -ρ (ι Q v)}
+
+/-! ### The equations for a reducible configuration -/
+
+section Reducible
+
+variable {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB] [FiniteDimensional ℝ EB]
+  {HB : Type*} [TopologicalSpace HB] {IB : ModelWithCorners ℝ EB HB} [IB.Boundaryless]
+  {B : Type*} [TopologicalSpace B] [ChartedSpace HB B] [IsManifold IB ∞ B] [T2Space B]
+  [SigmaCompactSpace B]
+  [RiemannianBundle (fun x : B ↦ TangentSpace IB x)]
+  [IsContMDiffRiemannianBundle IB ∞ EB (fun x : B ↦ TangentSpace IB x)]
+  [ContinuousFiberNorm EB (fun x : B ↦ TangentSpace IB x)]
+  [Fact (finrank ℝ (EuclideanSpace ℝ (Fin 4)) = finrank ℝ EB)]
+  {s : SpinCStructure EB (fun x : B ↦ TangentSpace IB x) 4}
+  [ContMDiffFiberBundle ∞ SpinC s.P IB IC]
+  {hs : ContMDiff (IB.prod IC) (IB.prod IO) ∞
+    (fiberwiseMap (F := SpinC) (F' := EuclideanOrthogonal) s.frameFiber)}
+  {cov : CovariantDerivative IB EB (fun x : B ↦ TangentSpace IB x)}
+  [CovariantDerivative.ContMDiffCovariantDerivative cov ∞]
+  {hcov : CovariantDerivative.IsMetricCompatible (V := fun x : B ↦ TangentSpace IB x) cov}
+  {om : Manifold.Orientation IB B (Fin (2 + 2))}
+  (hom : ∀ x, OrthonormalFrameLift.fiberOrientation s
+    (Orientation.map (Fin 4) b.repr.toLinearEquiv o) x = om.orientationAt x)
+  {η : SmoothForm IB B ℝ 2}
+
+include hom in
+/-- **The Seiberg–Witten equations for a reducible configuration** `(A, 0)` with perturbation `η`
+reduce to `F_A⁺ = η⁺`. -/
+theorem MonopoleConfiguration.isSolution_iff_of_spinor_eq_zero
+    {c : s.MonopoleConfiguration o hQ b ρ hρ IB} (hc : c.spinor = 0) :
+    c.IsSolution hs hcov η ↔
+      SmoothForm.selfDualPart om c.connection.isConnectionForm.circleCurvature =
+        SmoothForm.selfDualPart om η := by
+  have hq (x : B) : s.quadraticTwoFormSelfDual o hQ b ρ hρ (c.spinor x) = 0 := by
+    apply s.selfDualTwoFormBundleInclusion_injective
+    simp [hc]
+  have hD (x : B) : s.halfSpinorDiracOperator o hQ b ρ hρ hs c.connection.val cov
+      (rfl : (-1 : ℂ) = -1) hcov c.spinor x = 0 := by
+    rw [← halfSpinorDiracSection_apply s hs cov rfl hcov c.connection.isConnectionForm]
+    simp [hc]
+  rw [MonopoleConfiguration.isSolution_iff, and_iff_left hD, ← sub_eq_zero, ← map_sub]
+  simp only [hq]
+  rw [Subtype.ext_iff, funext_iff]
+  refine forall_congr' fun x ↦ ?_
+  rw [SmoothForm.coe_selfDualPart, RoughForm.selfDualPart_eq_selfDualProjCLM]
+  exact selfDualPartForm_eq_zero_iff (hom x)
+
+end Reducible
 
 /-! ### The wall -/
 
@@ -126,19 +177,18 @@ theorem mem_reducibleWall_iff_exists {η : SmoothForm 𝓘(ℝ, CoordinateSpace 
         SmoothForm.selfDualPart om η := by
   obtain ⟨A₀, hA₀⟩ := exists_isConnectionForm (IB := 𝓘(ℝ, CoordinateSpace n)) (IG := 𝓡 1)
     (G := Circle) (P := spinCDetCircleBundle 4 hpos s.P)
+  have h := SeibergWitten.exists_selfDualPart_curvaturePairing_eq_selfDualPart_iff
+    (GroupLieAlgebra.bracketCLM_apply (𝓡 1) Circle)
+    ((ContinuousMonoidHom.id Circle).groupLieAlgebraWeight_adjointContinuousLinearMap (IG := 𝓡 1))
+    (fun g ↦ Lie.adjointContinuousLinearMap_apply_of_isMulCommutative g _)
+    ContinuousMonoidHom.groupLieAlgebraWeight_id_circleExpGenerator om hA₀ (η := η)
+  simp only [← IsConnectionForm.circleCurvature_def] at h
+  rw [reducibleWall_eq_selfDualWall om ⟨A₀, mem_connectionForms_iff.2 hA₀⟩, ← h]
   constructor
-  · rw [reducibleWall_eq_selfDualWall om ⟨A₀, mem_connectionForms_iff.2 hA₀⟩,
-      deRhamCohomology.mem_selfDualWall]
-    rintro ⟨ψ, hψ, h⟩
-    rw [deRhamCohomology.mk_eq_mk_iff, exactForms_succ] at hψ
-    obtain ⟨θ, hθ⟩ := hψ
-    have hA := hA₀.add_mpullback_proj (SmoothForm.mapCoeff realToCircleLieAlgebra θ)
-    refine ⟨⟨_, mem_connectionForms_iff.2 hA⟩, ?_⟩
-    rw [hA₀.circleCurvature_add_mpullback_proj_mapCoeff θ hA, hθ, ← h]
-    exact congrArg _ (add_sub_cancel _ _)
-  · rintro ⟨A, hA⟩
-    rw [reducibleWall_eq_selfDualWall om A, deRhamCohomology.mem_selfDualWall]
-    exact ⟨_, rfl, hA⟩
+  · rintro ⟨A, hA, hη⟩
+    exact ⟨⟨A, mem_connectionForms_iff.2 hA⟩, hη⟩
+  · rintro ⟨A, hη⟩
+    exact ⟨A.val, A.isConnectionForm, hη⟩
 
 /-- **The equation of the wall**: `η` lies on the wall exactly when the self-dual harmonic part of
 `F_{A₀} - η` vanishes, for any reference connection `A₀` on the determinant line. -/
@@ -158,6 +208,42 @@ theorem finrank_quotient_direction_reducibleWall :
     finrank ℝ (SmoothForm 𝓘(ℝ, CoordinateSpace n) B ℝ 2 ⧸ (s.reducibleWall om).direction) =
       finrank ℝ (deRhamCohomology.selfDualClasses om) :=
   deRhamCohomology.finrank_quotient_direction_selfDualWall om even_two _
+
+variable (s) in
+/-- The direction of the wall is the kernel of the self-dual harmonic projection. -/
+theorem direction_reducibleWall [MeasurableSpace B] [BorelSpace B] [SecondCountableTopology B] :
+    (s.reducibleWall om).direction =
+      LinearMap.ker (selfDualHarmonicProjection (k := 1) om even_two) :=
+  deRhamCohomology.direction_selfDualWall om even_two _
+
+variable (s) in
+/-- The wall is nonempty. -/
+theorem reducibleWall_nonempty :
+    (s.reducibleWall om : Set (SmoothForm 𝓘(ℝ, CoordinateSpace n) B ℝ 2)).Nonempty :=
+  deRhamCohomology.selfDualWall_nonempty om _
+
+section Topology
+
+variable [TopologicalSpace (SmoothForm 𝓘(ℝ, CoordinateSpace n) B ℝ 2)]
+  [IsTopologicalAddGroup (SmoothForm 𝓘(ℝ, CoordinateSpace n) B ℝ 2)]
+  [ContinuousSMul ℝ (SmoothForm 𝓘(ℝ, CoordinateSpace n) B ℝ 2)]
+
+variable (s) in
+/-- **A generic perturbation is off the wall** when `b₂⁺ > 0`: the complement of the wall is dense,
+for every vector space topology on the smooth two-forms. -/
+theorem dense_compl_reducibleWall (hb : 0 < finrank ℝ (deRhamCohomology.selfDualClasses om)) :
+    Dense (s.reducibleWall om : Set (SmoothForm 𝓘(ℝ, CoordinateSpace n) B ℝ 2))ᶜ :=
+  deRhamCohomology.dense_compl_selfDualWall om even_two _ hb
+
+variable (s) in
+/-- **Perturbations off the wall are joined by paths off the wall** when `b₂⁺ > 1`, for every vector
+space topology on the smooth two-forms. -/
+theorem isPathConnected_compl_reducibleWall
+    (hb : 1 < finrank ℝ (deRhamCohomology.selfDualClasses om)) :
+    IsPathConnected (s.reducibleWall om : Set (SmoothForm 𝓘(ℝ, CoordinateSpace n) B ℝ 2))ᶜ :=
+  deRhamCohomology.isPathConnected_compl_selfDualWall om even_two _ hb
+
+end Topology
 
 end Definition
 
@@ -196,28 +282,6 @@ variable [ContinuousFiberNorm (CoordinateSpace n)
   (hom : ∀ x, OrthonormalFrameLift.fiberOrientation s
     (Orientation.map (Fin 4) b.repr.toLinearEquiv o) x = om.orientationAt x)
   {η : SmoothForm 𝓘(ℝ, CoordinateSpace n) B ℝ 2}
-
-include hom in
-/-- **The Seiberg–Witten equations for a reducible configuration** `(A, 0)` with perturbation `η`
-reduce to `F_A⁺ = η⁺`. -/
-theorem MonopoleConfiguration.isSolution_iff_of_spinor_eq_zero
-    {c : s.MonopoleConfiguration o hQ b ρ hρ 𝓘(ℝ, CoordinateSpace n)} (hc : c.spinor = 0) :
-    c.IsSolution hs hcov η ↔
-      SmoothForm.selfDualPart om c.connection.isConnectionForm.circleCurvature =
-        SmoothForm.selfDualPart om η := by
-  have hq (x : B) : s.quadraticTwoFormSelfDual o hQ b ρ hρ (c.spinor x) = 0 := by
-    apply s.selfDualTwoFormBundleInclusion_injective
-    simp [hc]
-  have hD (x : B) : s.halfSpinorDiracOperator o hQ b ρ hρ hs c.connection.val cov
-      (rfl : (-1 : ℂ) = -1) hcov c.spinor x = 0 := by
-    rw [← halfSpinorDiracSection_apply s hs cov rfl hcov c.connection.isConnectionForm]
-    simp [hc]
-  rw [MonopoleConfiguration.isSolution_iff, and_iff_left hD, ← sub_eq_zero, ← map_sub]
-  simp only [hq]
-  rw [Subtype.ext_iff, funext_iff]
-  refine forall_congr' fun x ↦ ?_
-  rw [SmoothForm.coe_selfDualPart, RoughForm.selfDualPart_eq_selfDualProjCLM]
-  exact selfDualPartForm_eq_zero_iff (hom x)
 
 include hom in
 /-- **Reducible solutions exist exactly on the wall.** The Seiberg–Witten equations with

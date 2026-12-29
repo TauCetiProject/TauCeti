@@ -61,7 +61,7 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [Fact (fin
 namespace MonopoleConfiguration
 
 variable {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB]
-  {HB : Type*} [TopologicalSpace HB] {IB : ModelWithCorners ℝ EB HB} [IB.Boundaryless]
+  {HB : Type*} [TopologicalSpace HB] {IB : ModelWithCorners ℝ EB HB}
   {B : Type*} [TopologicalSpace B] [ChartedSpace HB B] [IsManifold IB ∞ B]
   {F : Type*} {E : B → Type*} [TopologicalSpace (TotalSpace F E)]
   [∀ x, NormedAddCommGroup (E x)] [∀ x, InnerProductSpace ℝ (E x)]
@@ -71,8 +71,10 @@ variable {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB]
 /-- A gauge transformation `u` fixes the connection of a configuration exactly when `u⁻¹ du = 0`. -/
 theorem connection_smul_eq_iff {u : C^∞⟮IB, B; 𝓡 1, Circle⟯} :
     (u • c).connection = c.connection ↔ u.circleLogDeriv = 0 := by
-  rw [← Subtype.val_inj, coe_connection_smul,
-    c.connection.isConnectionForm.add_mpullback_proj_mapCoeff_eq_self_iff,
+  have h := (mpullback_proj_mapCoeff_realToCircleLieAlgebra_injective (IB := IB)
+    (P := spinCDetCircleBundle 4 hpos s.P)).eq_iff (a := (-2 : ℝ) • u.circleLogDeriv) (b := 0)
+  rw [map_zero, map_zero] at h
+  rw [← Subtype.val_inj, coe_connection_smul, add_eq_left, h,
     smul_eq_zero_iff_right (by norm_num : (-2 : ℝ) ≠ 0)]
 
 /-- **The stabilizer of a reducible configuration** over a connected base consists of the constant

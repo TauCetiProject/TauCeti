@@ -18,10 +18,10 @@ The connection forms on a principal circle bundle `P` over `B` form an affine sp
 `u(1)` is the real line `t ↦ t ξ`, for `ξ` the generator of `t ↦ exp (i t)`
 (`TauCeti.realToCircleLieAlgebra`), so for two connection forms `A` and `A'` there is exactly
 one real one-form `θ` on `B` with `A' = A + π^* (i θ)`
-(`TauCeti.PrincipalBundle.IsConnectionForm.existsUnique_eq_add_mpullback_proj_mapCoeff`). In
-particular `A + π^* (i θ)` determines `θ`
-(`TauCeti.PrincipalBundle.IsConnectionForm.add_mpullback_proj_mapCoeff_inj`). This is the form in
-which connections on a determinant line are compared in the Seiberg–Witten equations.
+(`TauCeti.PrincipalBundle.IsConnectionForm.existsUnique_eq_add_mpullback_proj_mapCoeff`). This is
+the form in which connections on a determinant line are compared in the Seiberg–Witten equations.
+Independently of any connection, `θ ↦ π^* (i θ)` is injective on the real forms of every degree
+(`TauCeti.PrincipalBundle.mpullback_proj_mapCoeff_realToCircleLieAlgebra_injective`).
 
 ## References
 
@@ -36,7 +36,32 @@ noncomputable section
 open Bundle Manifold
 open scoped ContDiff Manifold
 
-namespace TauCeti.PrincipalBundle.IsConnectionForm
+namespace TauCeti.PrincipalBundle
+
+section Injective
+
+variable {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB]
+  {HB : Type*} [TopologicalSpace HB] {IB : ModelWithCorners ℝ EB HB}
+  {B : Type*} [TopologicalSpace B] [ChartedSpace HB B] [IsManifold IB ∞ B]
+  {P : B → Type*} [TopologicalSpace (TotalSpace Circle P)] [∀ b, TopologicalSpace (P b)]
+  [FiberBundle Circle P] [ContMDiffFiberBundle ∞ Circle P IB (𝓡 1)]
+
+/-- The real forms on the base embed into the `u(1)`-valued forms on the total space of a circle
+bundle by `θ ↦ π^* (i θ)`. -/
+theorem mpullback_proj_mapCoeff_realToCircleLieAlgebra_injective {k : ℕ} :
+    Function.Injective fun θ : SmoothForm IB B ℝ k ↦
+      SmoothForm.mpullback _ (ManifoldTotalSpace.contMDiff_proj ∞ Circle P IB (𝓡 1))
+        (SmoothForm.mapCoeff realToCircleLieAlgebra θ) := by
+  have hsub := ManifoldTotalSpace.isSubmersion_proj ∞ Circle P IB (𝓡 1)
+  refine (SmoothForm.mpullback_injective_of_surjective hsub.contMDiff
+    (ManifoldTotalSpace.proj_surjective Circle P) (hsub.surjective_mfderiv (by simp))).comp
+    (SmoothForm.mapCoeff_injective ?_)
+  rw [realToCircleLieAlgebra_eq_coe_circleGroupLieAlgebraEquiv_symm]
+  exact circleGroupLieAlgebraEquiv.symm.injective
+
+end Injective
+
+namespace IsConnectionForm
 
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 
@@ -72,21 +97,6 @@ theorem existsUnique_eq_add_mpullback_proj_mapCoeff (hA : IsConnectionForm A)
   · rw [← huniq _ hθ, SmoothForm.mapCoeff_mapCoeff, h₂, SmoothForm.mapCoeff_id,
       LinearMap.id_apply]
 
-/-- The real one-form `θ` is determined by the connection form `A + π^* (i θ)`. -/
-theorem add_mpullback_proj_mapCoeff_inj (hA : IsConnectionForm A) {θ θ' : SmoothForm IB B ℝ 1} :
-    A + SmoothForm.mpullback _ (ManifoldTotalSpace.contMDiff_proj ∞ Circle P IB (𝓡 1))
-          (SmoothForm.mapCoeff realToCircleLieAlgebra θ) =
-        A + SmoothForm.mpullback _ (ManifoldTotalSpace.contMDiff_proj ∞ Circle P IB (𝓡 1))
-          (SmoothForm.mapCoeff realToCircleLieAlgebra θ') ↔ θ = θ' :=
-  ⟨fun h ↦ (hA.existsUnique_eq_add_mpullback_proj_mapCoeff
-    (hA.add_mpullback_proj (SmoothForm.mapCoeff realToCircleLieAlgebra θ))).unique rfl h,
-    fun h ↦ h ▸ rfl⟩
+end IsConnectionForm
 
-/-- The translate `A + π^* (i θ)` of a connection form `A` is `A` exactly when `θ = 0`. -/
-theorem add_mpullback_proj_mapCoeff_eq_self_iff (hA : IsConnectionForm A)
-    {θ : SmoothForm IB B ℝ 1} :
-    A + SmoothForm.mpullback _ (ManifoldTotalSpace.contMDiff_proj ∞ Circle P IB (𝓡 1))
-          (SmoothForm.mapCoeff realToCircleLieAlgebra θ) = A ↔ θ = 0 := by
-  rw [← hA.add_mpullback_proj_mapCoeff_inj, map_zero, map_zero, add_zero]
-
-end TauCeti.PrincipalBundle.IsConnectionForm
+end TauCeti.PrincipalBundle

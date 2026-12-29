@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.DeRham.Harmonic.Projection
 public import TauCeti.Geometry.Manifold.DeRham.Harmonic.Signature
+import TauCeti.Analysis.Normed.Module.Connected
 import TauCeti.Geometry.Manifold.DeRham.Harmonic.PrescribedSelfDualPart
 import TauCeti.Geometry.Manifold.DeRham.Harmonic.SelfDual.Basic
 import TauCeti.Geometry.Manifold.Riemannian.HodgeStar.Pairing
