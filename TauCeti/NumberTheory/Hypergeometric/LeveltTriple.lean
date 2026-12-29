@@ -16,6 +16,7 @@ import TauCeti.LinearAlgebra.End.Levelt
 import TauCeti.LinearAlgebra.Matrix.Rank
 import TauCeti.NumberTheory.Hypergeometric.Reciprocity
 import TauCeti.RepresentationTheory.Irreducible.Absolute.Hypergeometric
+import TauCeti.RingTheory.Polynomial.Vieta
 
 /-!
 # The Levelt triple of a hypergeometric parameter pair
@@ -119,15 +120,12 @@ theorem roots_qZero : P.qZero.roots = P.β.map expCircle := by
 
 /-- The constant coefficient of `q_∞` is `(-1) ^ d * e(∑ α)`. -/
 theorem coeff_zero_qInf : P.qInf.coeff 0 = (-1) ^ P.degree * expCircle P.α.sum := by
-  rw [qInf, coeff_zero_multiset_prod, Multiset.map_map, ← card_α]
-  induction P.α using Multiset.induction_on with
-  | empty => simp
-  | cons a s ih =>
-    simp only [Function.comp_apply, coeff_sub, coeff_X_zero, coeff_C_zero, zero_sub,
-      Multiset.map_cons, Multiset.prod_cons, Multiset.card_cons, Multiset.sum_cons,
-      AddChar.map_add_eq_mul] at ih ⊢
-    rw [ih]
-    ring
+  have hsum : (P.α.map expCircle).prod = expCircle P.α.sum := by
+    induction P.α using Multiset.induction_on with
+    | empty => simp
+    | cons a s ih => simp [AddChar.map_add_eq_mul, ih]
+  rw [qInf, ← hsum, ← card_α, ← Multiset.card_map expCircle, ← Multiset.prod_X_sub_C_coeff_zero,
+    Multiset.map_map, Function.comp_def]
 
 /-- The constant coefficient of `q_0` is `(-1) ^ d * e(∑ β)`. -/
 theorem coeff_zero_qZero : P.qZero.coeff 0 = (-1) ^ P.degree * expCircle P.β.sum := by
