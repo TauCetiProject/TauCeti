@@ -393,11 +393,6 @@ private theorem comp_assoc_of_eq {𝒞 : Type*} [Category* 𝒞] {A₁ A₂ A₃
   simp [h]
 
 omit [IsImmersion i] [QuasiCompact i] in
-private theorem comp_app_apply {M N L : X.Modules} {φ : M ⟶ N} {ψ : N ⟶ L} (V : X.Opens)
-    (s : Γ(M, V)) (t : Γ(N, V)) (h : φ.app V s = t) : (φ ≫ ψ).app V s = ψ.app V t := by
-  rw [Scheme.Modules.Hom.comp_app, ConcreteCategory.comp_apply, h]
-
-omit [IsImmersion i] [QuasiCompact i] in
 private theorem eqToHom_app_pullbackSectionsLE_sectionMk {K K' : Y.IdealSheafData} (h : K = K')
     {W : Y.Opens} {V : X.Opens} (hV : V ≤ i ⁻¹ᵁ W) {a : Γ(Y, W)} (ha : a ∈ K.sections W) :
     (eqToHom (congrArg (fun K ↦ (Scheme.Modules.pullback i).obj K.sheaf) h)).app V
@@ -436,16 +431,16 @@ theorem conormalObjIsoPullbackKer_inv_app_pullbackSectionsLE (W : Y.Opens) (V : 
   refine (congrArg (fun φ ↦ Scheme.Modules.Hom.app φ V
     (i.pullbackSectionsLE i.ker.sheaf W V hV (i.ker.sectionMk f.val hf))) e).trans ?_
   -- Follow the section through the factors of `e`, from left to right.
-  refine (comp_app_apply _ _ _
+  refine ((Scheme.Modules.Hom.comp_app_apply _ _ _).trans <| congrArg _ <|
     (eqToHom_app_pullbackSectionsLE_sectionMk i (pow_one i.ker).symm hV hf)).trans ?_
-  refine (comp_app_apply _ _ _
+  refine ((Scheme.Modules.Hom.comp_app_apply _ _ _).trans <| congrArg _ <|
     (pullbackSectionsLE_congr i _ W V hV i.liftCoborder_ι.symm _)).trans ?_
-  refine (comp_app_apply _ _ _
+  refine ((Scheme.Modules.Hom.comp_app_apply _ _ _).trans <| congrArg _ <|
     ((pullbackComp_inv_app_comp_map_app_pullbackSectionsLE i.coborderRange.ι _ W i.liftCoborder
       (i.coborderRange.ι ⁻¹ᵁ W) le_rfl _
       (le_preimage_preimage_of_comp_eq i.liftCoborder_ι hV) _).trans
         (congrArg _ h))).trans ?_
-  exact comp_app_apply _ _ _
+  exact (Scheme.Modules.Hom.comp_app_apply _ _ _).trans <| congrArg _ <|
     (eqToHom_app_pullbackSectionsLE_sectionMk i.liftCoborder hK _
       ((i.ker ^ 1).app_mem_sections_comap _ hf'))
 

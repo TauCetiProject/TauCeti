@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.Quasicoherent
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.Relative.Pullback
+public import TauCeti.AlgebraicGeometry.Modules.Pullback.Congr
 public import TauCeti.AlgebraicGeometry.Scheme.Opens
 import Mathlib.RingTheory.Kaehler.TensorProduct
 import TauCeti.AlgebraicGeometry.Modules.AffineRestriction
@@ -709,7 +710,7 @@ def pullbackCotangentMap {Y' : Scheme.{u}} [Y'.Over (Spec (.of R))] {i' : X ⟶ 
     [p.IsOver (Spec (.of R))] (h : i' ≫ p = i) :
     (Scheme.Modules.pullback i).obj (Y.relativeDifferentials R) ⟶
       (Scheme.Modules.pullback i').obj (Y'.relativeDifferentials R) :=
-  (Scheme.Modules.pullbackCongr h).inv.app _ ≫ (Scheme.Modules.pullbackComp i' p).inv.app _ ≫
+  (Scheme.Modules.pullbackCompIsoOfEq h).inv.app _ ≫
     (Scheme.Modules.pullback i').map (cotangentMap R p)
 
 variable {Y' : Scheme.{u}} [Y'.Over (Spec (.of R))] {i' : X ⟶ Y'} {p : Y' ⟶ Y}
@@ -719,7 +720,7 @@ variable {Y' : Scheme.{u}} [Y'.Over (Spec (.of R))] {i' : X ⟶ Y'} {p : Y' ⟶ 
 identification of `i^*` with `i'^* p^*`. -/
 theorem pullbackCotangentMap_def :
     pullbackCotangentMap R p h =
-      (Scheme.Modules.pullbackCongr h).inv.app _ ≫ (Scheme.Modules.pullbackComp i' p).inv.app _ ≫
+      (Scheme.Modules.pullbackCompIsoOfEq h).inv.app _ ≫
         (Scheme.Modules.pullback i').map (cotangentMap R p) :=
   (rfl)
 
@@ -734,10 +735,7 @@ theorem pullbackCotangentMap_app_pullbackSectionsLE_d (W : Y.Opens) (V : X.Opens
         (le_preimage_preimage_of_comp_eq h hV)
         ((Y'.universalDerivation R).d (X := op (p ⁻¹ᵁ W)) (p.app W a)) := by
   subst h
-  rw [pullbackCotangentMap]
-  have h0 : (Scheme.Modules.pullbackCongr (rfl : i' ≫ p = i' ≫ p)).inv.app
-      (Y.relativeDifferentials R) = 𝟙 _ := by simp [Scheme.Modules.pullbackCongr]
-  rw [h0, Category.id_comp]
+  rw [pullbackCotangentMap, Scheme.Modules.pullbackCompIsoOfEq_rfl]
   refine (Scheme.Hom.pullbackComp_inv_app_comp_map_app_pullbackSectionsLE p _ W i' (p ⁻¹ᵁ W) le_rfl
     (cotangentMap R p) hV _).trans (congrArg _ ?_)
   refine (cotangentMap_app_pullbackSectionsLE_d R p W _ le_rfl a).trans ?_

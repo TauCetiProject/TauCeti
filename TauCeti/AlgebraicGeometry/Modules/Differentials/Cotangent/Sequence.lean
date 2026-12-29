@@ -378,8 +378,8 @@ variable (R : Type u) [CommRing R] {X Y Y' : Scheme.{u}} {i : X ⟶ Y} {i' : X �
 theorem pullbackCotangentMap_comp_map_cokernel_π (h : i' ≫ p = i) :
     pullbackCotangentMap R p h ≫
       (Scheme.Modules.pullback i').map (cokernel.π (cotangentMap R p)) = 0 := by
-  rw [pullbackCotangentMap_def, Category.assoc, Category.assoc, ← Functor.map_comp,
-    cokernel.condition, Functor.map_zero, comp_zero, comp_zero]
+  rw [pullbackCotangentMap_def, Category.assoc, ← Functor.map_comp, cokernel.condition,
+    Functor.map_zero, comp_zero]
 
 /-- For a smooth morphism `p : Y' ⟶ Y` over `Spec R` and morphisms `i : X ⟶ Y`, `i' : X ⟶ Y'` with
 `i' ≫ p = i`, the pullback to `X` of the cotangent sequence of `p` is a short exact sequence
@@ -391,8 +391,7 @@ theorem shortExact_pullbackCotangentMap [Smooth p] (h : i' ≫ p = i) :
   have hS := Scheme.Modules.shortExact_map_pullback_of_isFiniteLocallyFree_X₃ i'
     (shortExact_cotangentMap R p) (isFiniteLocallyFree_cokernel_cotangentMap R p)
   refine ShortComplex.shortExact_of_iso (ShortComplex.isoMk
-    ((Scheme.Modules.pullbackComp i' p).app (Y.relativeDifferentials R) ≪≫
-      (Scheme.Modules.pullbackCongr h).app (Y.relativeDifferentials R))
+    ((Scheme.Modules.pullbackCompIsoOfEq h).app (Y.relativeDifferentials R))
     (Iso.refl ((Scheme.Modules.pullback i').obj (Y'.relativeDifferentials R)))
     (Iso.refl ((Scheme.Modules.pullback i').obj (cokernel (cotangentMap R p)))) ?_ ?_) hS
   · simp [pullbackCotangentMap_def]

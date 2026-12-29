@@ -94,25 +94,23 @@ def pullbackAmbientDeterminantIso :
     ((InvertibleSheaf.pullback i).obj
         (det (FiniteLocallyFreeSheaf.relativeDifferentials R P))).obj ≅
       D[n,(Scheme.Modules.pullback i).obj (P.relativeDifferentials R)] :=
-  (ObjectProperty.ι _).mapIso ((InvertibleSheaf.pullback i).mapIso
-      (eqToIso (congrArg det (FixedRank.relativeDifferentials_obj R P n).symm) ≪≫
-        detIsoDeterminant (FixedRank.relativeDifferentials R P n)) ≪≫
-    (pullbackDeterminantIso i n).app _) ≪≫
-    eqToIso ((determinant_obj_obj ((FixedRank.pullback i).obj _)).trans (congrArg (D[n,·]) (by
-      rw [FixedRank.pullback_obj_obj, FiniteLocallyFreeSheaf.pullback_obj_obj,
-        FixedRank.relativeDifferentials_obj_obj])))
+  (ObjectProperty.ι _).mapIso (pullbackDetIsoDeterminant i
+      (FiniteLocallyFreeSheaf.relativeDifferentials R P)
+      fun x ↦ rank_relativeDifferentials_apply R n (i x)) ≪≫
+    eqToIso ((determinant_obj_obj (pullbackFixedRank i _ _)).trans (congrArg (D[n,·]) (by
+      rw [pullbackFixedRank_obj, FiniteLocallyFreeSheaf.pullback_obj_obj,
+        FiniteLocallyFreeSheaf.relativeDifferentials_obj])))
 
-/-- `pullbackAmbientDeterminantIso` is the comparison `det Ω_{P/R} ≅ ⋀ⁿ Ω_{P/R}`, pulled back to
-`X`, followed by the compatibility of determinants with pullback. -/
+/-- `pullbackAmbientDeterminantIso` is the comparison `pullbackDetIsoDeterminant` of `i^* det E` with
+`⋀ⁿ (i^* E)`, for `E = Ω_{P/R}`. -/
 theorem pullbackAmbientDeterminantIso_def :
     i.pullbackAmbientDeterminantIso R n =
-      (ObjectProperty.ι _).mapIso ((InvertibleSheaf.pullback i).mapIso
-          (eqToIso (congrArg det (FixedRank.relativeDifferentials_obj R P n).symm) ≪≫
-            detIsoDeterminant (FixedRank.relativeDifferentials R P n)) ≪≫
-        (pullbackDeterminantIso i n).app _) ≪≫
-        eqToIso ((determinant_obj_obj ((FixedRank.pullback i).obj _)).trans (congrArg (D[n,·]) (by
-          rw [FixedRank.pullback_obj_obj, FiniteLocallyFreeSheaf.pullback_obj_obj,
-            FixedRank.relativeDifferentials_obj_obj]))) :=
+      (ObjectProperty.ι _).mapIso (pullbackDetIsoDeterminant i
+          (FiniteLocallyFreeSheaf.relativeDifferentials R P)
+          fun x ↦ rank_relativeDifferentials_apply R n (i x)) ≪≫
+        eqToIso ((determinant_obj_obj (pullbackFixedRank i _ _)).trans (congrArg (D[n,·]) (by
+          rw [pullbackFixedRank_obj, FiniteLocallyFreeSheaf.pullback_obj_obj,
+            FiniteLocallyFreeSheaf.relativeDifferentials_obj]))) :=
   (rfl)
 
 end AmbientDeterminant
