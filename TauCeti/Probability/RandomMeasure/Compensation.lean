@@ -78,16 +78,17 @@ private theorem bind_map_apply_prod [SigmaFinite (intensity P N)] (hN : AEMeasur
     (hB : MeasurableSet B) :
     P.bind (fun ω ↦ (N ω).map fun p ↦ ((p.1, ω), p.2)) ((K ×ˢ A) ×ˢ B) =
       ∫⁻ ω in A, N ω (K ×ˢ B) ∂P := by
-  rw [bind_apply ((hK.prod hA).prod hB) (aemeasurable_map_prodMk_prodMk hN),
-    ← lintegral_indicator hA]
-  refine lintegral_congr fun ω ↦ ?_
-  rw [map_apply (by fun_prop) ((hK.prod hA).prod hB)]
-  by_cases hω : ω ∈ A
-  · simp only [indicator_of_mem hω]
-    congr 1
-    ext p
-    simp [hω]
-  · simp [hω, preimage, prod_eq]
+  have h : Measurable fun q : (ℝ≥0 × E) × Ω ↦ ((q.1.1, q.2), q.1.2) := by fun_prop
+  have hbind : P.bind (fun ω ↦ (N ω).map fun p ↦ ((p.1, ω), p.2)) =
+      (P.bind fun ω ↦ (N ω).map fun p ↦ (p, ω)).map fun q ↦ ((q.1.1, q.2), q.1.2) := by
+    rw [map_bind (hN.map_prodMk aemeasurable_id') h.aemeasurable]
+    exact congrArg P.bind <| funext fun ω ↦ (map_map h measurable_prodMk_right).symm
+  have hpre : (fun q : (ℝ≥0 × E) × Ω ↦ ((q.1.1, q.2), q.1.2)) ⁻¹' ((K ×ˢ A) ×ˢ B) =
+      (K ×ˢ B) ×ˢ A := by
+    ext q
+    simp only [mem_preimage, mem_prod, and_right_comm]
+  rw [hbind, map_apply h ((hK.prod hA).prod hB), hpre,
+    hN.bind_map_prodMk_apply_prod aemeasurable_id' (hK.prod hB) hA, preimage_id']
 
 /-- The assumptions of the compensation formula make the intensity σ-finite. -/
 private theorem sigmaFinite_intensity_of_forall_Ioc_prod [IsFiniteMeasure P] [SigmaFinite ν]

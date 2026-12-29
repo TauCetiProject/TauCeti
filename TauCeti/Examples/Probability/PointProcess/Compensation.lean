@@ -165,6 +165,8 @@ theorem measurable_firstPointIndicator_optional (h : IsFilteredPoissonRandomMeas
   have hloc (ω : Ω) : IsLocallyFiniteMeasure (times (N ω) A) :=
     ⟨fun t ↦ ⟨Iic (t + 1), Iic_mem_nhds (lt_add_one t),
       (times_apply _ measurableSet_Iic).trans_lt (hfin ω _)⟩⟩
+  -- `stochGraph` reads times in `WithTop ℝ≥0`. This is `ℝ≥0∞` by definition, with the same coercion
+  -- from `ℝ≥0`, so membership in the graph is the equation on the left by definitional unfolding.
   have hgraph : {p : ℝ≥0 × Ω | (p.1 : ℝ≥0∞) = firstTime N A p.2} = stochGraph (firstTime N A) := by
     ext p
     exact mem_stochGraph.symm

@@ -65,7 +65,10 @@ process or everywhere left continuity of the selected version.
 
 The time projection is measurable for the predictable sigma-algebra, so deterministic Borel
 time dependence can be combined with predictable processes. A predictably measurable function
-remains strongly predictable when extended by zero outside a measurable set of times.
+remains strongly predictable when extended by zero outside a measurable set of times. An integrand
+depending predictably on time and the sample and measurably on a mark stays so when set to zero
+outside `(s, t]` and an event known at time `s`
+(`MeasureTheory.Filtration.stronglyMeasurable_indicator_Ioc_prod_prod_univ`).
 
 ## References
 
@@ -419,6 +422,15 @@ theorem measurableSet_predictable_of_mem_elementarySets {u : Set (ι × Ω)}
   rcases hu with ⟨A, hA, rfl⟩ | ⟨s, t, A, hA, rfl⟩
   · exact measurableSet_predictable_singleton_bot_prod hA
   · exact measurableSet_predictable_Ioc_prod s t hA
+
+/-- A predictable integrand with a mark, set to zero outside `(s, t]` and an event `A` known at time
+`s`, is predictable. -/
+theorem stronglyMeasurable_indicator_Ioc_prod_prod_univ {E G : Type*} [mE : MeasurableSpace E]
+    [TopologicalSpace G] [Zero G] {W : (ι × Ω) × E → G}
+    (hW : StronglyMeasurable[ℱ.predictable.prod mE] W) {s : ι} {A : Set Ω}
+    (hA : MeasurableSet[ℱ s] A) (t : ι) :
+    StronglyMeasurable[ℱ.predictable.prod mE] (((Ioc s t ×ˢ A) ×ˢ univ).indicator W) :=
+  hW.indicator ((measurableSet_predictable_Ioc_prod s t hA).prod .univ)
 
 /-- The generators of the predictable sigma-algebra, the sets `{⊥} ×ˢ A` with `A ∈ ℱ ⊥` and
 `Ioi i ×ˢ A` with `A ∈ ℱ i`, form a pi-system. -/

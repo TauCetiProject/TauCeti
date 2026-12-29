@@ -10,8 +10,9 @@ public import TauCeti.MeasureTheory.Measure.NNReal
 public import TauCeti.Probability.PointProcess.Poisson.Basic
 public import TauCeti.Probability.Process.Filtration.AmbientNullAugmentation
 public import TauCeti.Probability.RandomMeasure.Filtration
-import Mathlib.Probability.Independence.Integration
+import TauCeti.MeasureTheory.Integral.Prod.Swap
 import TauCeti.Probability.Independence.Completion
+import TauCeti.Probability.Independence.WithDensity
 import TauCeti.Probability.PointProcess.Poisson.Independence
 import TauCeti.Probability.PointProcess.Poisson.Intensity
 import TauCeti.Probability.Process.Predictable.Basic
@@ -131,22 +132,9 @@ for `ds P(dω) ν(dz)`. -/
 private theorem integrable_of_lintegral_lt_top [SFinite P] [SFinite ν]
     (hW : StronglyMeasurable[ℱ.predictable.prod mE] W)
     (hint : ∫⁻ ω, ∫⁻ p, ‖W ((p.1, ω), p.2)‖ₑ ∂nnvolume.prod ν ∂P < ∞) :
-    Integrable W ((nnvolume.prod P).prod ν) := by
-  have hW' := hW.mono (MeasurableSpace.prod_mono ℱ.predictable_le_prod (le_refl mE))
-  have hWe : Measurable fun q ↦ ‖W q‖ₑ := hW'.eNorm
-  refine ⟨hW'.aestronglyMeasurable, ?_⟩
-  rw [hasFiniteIntegral_def, lintegral_prod _ hWe.aemeasurable,
-    lintegral_prod_symm' _ hWe.lintegral_prod_right']
-  refine (lintegral_congr fun ω ↦ ?_).trans_lt hint
-  exact (lintegral_prod (fun p : ℝ≥0 × E ↦ ‖W ((p.1, ω), p.2)‖ₑ)
-    (hWe.comp (by fun_prop)).aemeasurable).symm
-
-/-- The integrand `W`, set to `0` outside `(s, t]` and an event `F` of `ℱ s`, is predictable. -/
-private theorem stronglyMeasurable_indicator_Ioc_prod
-    (hW : StronglyMeasurable[ℱ.predictable.prod mE] W) (hF : MeasurableSet[ℱ s] F) (t : ℝ≥0) :
-    StronglyMeasurable[ℱ.predictable.prod mE] (((Ioc s t ×ˢ F) ×ˢ univ).indicator W) :=
-  hW.indicator <| (ℱ.measurableSet_predictable_of_mem_elementarySets <|
-    ℱ.Ioc_prod_mem_elementarySets s t hF).prod .univ
+    Integrable W ((nnvolume.prod P).prod ν) :=
+  (integrable_prod_prod_iff_lintegral_right_comm_lt_top (hW.mono (MeasurableSpace.prod_mono
+    ℱ.predictable_le_prod (le_refl mE))).aestronglyMeasurable).2 hint
 
 omit mE in
 /-- The sections of the integrand `W`, set to `0` outside `(s, t]` and an event `F`. -/
@@ -246,18 +234,14 @@ theorem setLIntegral_apply (h : IsFilteredPoissonRandomMeasure ℱ P N ν) {s : 
     (hF : MeasurableSet[ℱ s] F) {A : Set (ℝ≥0 × E)} (hA : MeasurableSet A)
     (hAs : A ⊆ Ioi s ×ˢ univ) : ∫⁻ ω in F, N ω A ∂P = P F * nnvolume.prod ν A := by
   have hNA : Measurable fun ω ↦ N ω A := (Measure.measurable_coe hA).comp h.measurable
-  calc ∫⁻ ω in F, N ω A ∂P = ∫⁻ ω, F.indicator (fun _ ↦ 1) ω * N ω A ∂P := by
-        rw [← lintegral_indicator (ℱ.le s F hF)]
-        exact lintegral_congr fun ω ↦ by by_cases hω : ω ∈ F <;> simp [hω]
-    _ = P F * nnvolume.prod ν A := by
-        rw [lintegral_mul_eq_lintegral_mul_lintegral_of_independent_measurableSpace (ℱ.le s)
-          hNA.comap_le (h.indep_comap_apply hA hAs) (measurable_const.indicator hF)
-          (comap_measurable _), lintegral_indicator_const (ℱ.le s F hF),
-          one_mul, h.isPoissonRandomMeasure.lintegral_apply hA]
+  have key := (h.indep_comap_apply hA hAs).withDensity_inter (ℱ.le s) hNA.comap_le
+    (comap_measurable _) hF .univ
+  rwa [inter_univ, withDensity_apply _ (ℱ.le s F hF), withDensity_apply _ .univ,
+    Measure.restrict_univ, h.isPoissonRandomMeasure.lintegral_apply hA] at key
 
-/-- Almost surely, `N` has no point at time `0`. -/
-theorem ae_singleton_zero_prod_univ_eq_zero (h : IsFilteredPoissonRandomMeasure ℱ P N ν)
-    [SFinite ν] : ∀ᵐ ω ∂P, N ω ({0} ×ˢ univ) = 0 :=
+/-- Almost surely, `N` has no point at a fixed time `t`. -/
+theorem ae_singleton_prod_univ_eq_zero (h : IsFilteredPoissonRandomMeasure ℱ P N ν) [SFinite ν]
+    (t : ℝ≥0) : ∀ᵐ ω ∂P, N ω ({t} ×ˢ univ) = 0 :=
   h.isPoissonRandomMeasure.ae_eq_zero (by simp [Measure.prod_prod])
 
 section Compensation
@@ -283,7 +267,7 @@ theorem lintegral_lintegral_eq_of_measurable_predictable
   have := h.isProbabilityMeasure
   have hH' := hH.mono (MeasurableSpace.prod_mono ℱ.predictable_le_prod le_rfl) le_rfl
   rw [h.measurable.aemeasurable.lintegral_lintegral_eq_of_forall_Ioc_prod
-    h.ae_singleton_zero_prod_univ_eq_zero h.setLIntegral_apply_Ioc_prod hH]
+    (h.ae_singleton_prod_univ_eq_zero 0) h.setLIntegral_apply_Ioc_prod hH]
   exact lintegral_congr fun ω ↦ (lintegral_prod (fun p : ℝ≥0 × E ↦ H ((p.1, ω), p.2))
     (hH'.comp (by fun_prop)).aemeasurable).symm
 
@@ -298,7 +282,7 @@ theorem ae_integrable_of_predictable (h : IsFilteredPoissonRandomMeasure ℱ P N
     ∀ᵐ ω ∂P, Integrable (fun p ↦ W ((p.1, ω), p.2)) (N ω) :=
   have := h.isProbabilityMeasure
   h.measurable.aemeasurable.ae_integrable_of_forall_Ioc_prod
-    h.ae_singleton_zero_prod_univ_eq_zero h.setLIntegral_apply_Ioc_prod hW
+    (h.ae_singleton_prod_univ_eq_zero 0) h.setLIntegral_apply_Ioc_prod hW
     (integrable_of_lintegral_lt_top hW hint)
 
 section
@@ -313,7 +297,7 @@ theorem integrable_integral_of_predictable (h : IsFilteredPoissonRandomMeasure �
     Integrable (fun ω ↦ ∫ p, W ((p.1, ω), p.2) ∂N ω) P :=
   have := h.isProbabilityMeasure
   h.measurable.aemeasurable.integrable_integral_of_forall_Ioc_prod
-    h.ae_singleton_zero_prod_univ_eq_zero h.setLIntegral_apply_Ioc_prod hW
+    (h.ae_singleton_prod_univ_eq_zero 0) h.setLIntegral_apply_Ioc_prod hW
     (integrable_of_lintegral_lt_top hW hint)
 
 /-- **The compensation formula for Bochner integrals.** If `W` is a predictable integrand with
@@ -328,7 +312,7 @@ theorem integral_integral_eq_of_predictable (h : IsFilteredPoissonRandomMeasure 
   have hint' := integrable_of_lintegral_lt_top hW hint
   -- The intensity, as a constant random measure, satisfies the compensation formula too.
   exact (h.measurable.aemeasurable.integral_integral_eq_of_forall_Ioc_prod
-    h.ae_singleton_zero_prod_univ_eq_zero h.setLIntegral_apply_Ioc_prod hW hint').trans
+    (h.ae_singleton_prod_univ_eq_zero 0) h.setLIntegral_apply_Ioc_prod hW hint').trans
     (aemeasurable_const.integral_integral_eq_of_forall_Ioc_prod
       (N := fun _ ↦ nnvolume.prod ν) (.of_forall fun _ ↦ by simp [Measure.prod_prod])
       (fun s t _ F B _ _ _ ↦ by
@@ -348,7 +332,8 @@ theorem ae_integrableOn_Ioc_prod (h : IsFilteredPoissonRandomMeasure ℱ P N ν)
     ∀ᵐ ω ∂P.restrict F,
       IntegrableOn (fun p ↦ W ((p.1, ω), p.2)) (Ioc s t ×ˢ univ) (N ω) := by
   rw [ae_restrict_iff' (ℱ.le s F hF)]
-  filter_upwards [h.ae_integrable_of_predictable (stronglyMeasurable_indicator_Ioc_prod hW hF t)
+  filter_upwards [h.ae_integrable_of_predictable
+    (ℱ.stronglyMeasurable_indicator_Ioc_prod_prod_univ hW hF t)
     (lintegral_indicator_Ioc_prod_lt_top hF hint)] with ω hω hωF
   rwa [indicator_Ioc_prod_apply, indicator_of_mem hωF,
     integrable_indicator_iff (measurableSet_Ioc.prod .univ)] at hω
@@ -362,7 +347,8 @@ theorem integrableOn_setIntegral_Ioc_prod (h : IsFilteredPoissonRandomMeasure �
     (hint : ∫⁻ ω in F, ∫⁻ p in Ioc s t ×ˢ univ, ‖W ((p.1, ω), p.2)‖ₑ ∂nnvolume.prod ν ∂P < ∞) :
     IntegrableOn (fun ω ↦ ∫ p in Ioc s t ×ˢ univ, W ((p.1, ω), p.2) ∂N ω) F P := by
   rw [← integrable_indicator_iff (ℱ.le s F hF), ← integral_indicator_Ioc_prod]
-  exact h.integrable_integral_of_predictable (stronglyMeasurable_indicator_Ioc_prod hW hF t)
+  exact h.integrable_integral_of_predictable
+    (ℱ.stronglyMeasurable_indicator_Ioc_prod_prod_univ hW hF t)
     (lintegral_indicator_Ioc_prod_lt_top hF hint)
 
 /-- **The compensation formula between two times.** For `F` in `ℱ s` and a predictable `W` with
@@ -376,7 +362,8 @@ theorem setIntegral_setIntegral_Ioc_prod (h : IsFilteredPoissonRandomMeasure ℱ
       ∫ ω in F, ∫ p in Ioc s t ×ˢ univ, W ((p.1, ω), p.2) ∂nnvolume.prod ν ∂P := by
   rw [← integral_indicator (ℱ.le s F hF), ← integral_indicator (ℱ.le s F hF),
     ← integral_indicator_Ioc_prod, ← integral_indicator_Ioc_prod s t F W fun _ ↦ nnvolume.prod ν]
-  exact h.integral_integral_eq_of_predictable (stronglyMeasurable_indicator_Ioc_prod hW hF t)
+  exact h.integral_integral_eq_of_predictable
+    (ℱ.stronglyMeasurable_indicator_Ioc_prod_prod_univ hW hF t)
     (lintegral_indicator_Ioc_prod_lt_top hF hint)
 
 end Bochner
