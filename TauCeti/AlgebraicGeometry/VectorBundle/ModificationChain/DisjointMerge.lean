@@ -80,6 +80,13 @@ structure IsDisjointMerge (s : Fin (k' + 1) →o Fin (k + 1)) (U : Fin k → X.O
 
 namespace IsDisjointMerge
 
+/-- `V_j` is the open over which all modifications which are composed to the `j`-th one are defined,
+that is, the intersection of the `U_l` with `s j ≤ l < s (j + 1)`. -/
+theorem transitionOpen_eq (h : IsDisjointMerge s U V) (j : Fin k') :
+    transitionOpen U (s j.castSucc) (s j.succ) = V j :=
+  (h.transitionOpen_le j).antisymm
+    ((le_transitionOpen_iff_of_le (s.monotone j.castSucc_le_succ)).mpr (h.le j))
+
 /-- Every bundle of the chain can be compared with two of the bundles which are kept, over two opens
 which cover `X`. -/
 private theorem exists_sup_eq_top (h : IsDisjointMerge s U V) (l : Fin (k + 1)) :
@@ -379,8 +386,7 @@ private theorem essSurj_coarsen (h : IsDisjointMerge s U V) :
           restrictOpenHom hW ((G (s j)).iso j).hom := by
       rw [← (he j).1, restrictOpenHom_map]
     refine ⟨C, ⟨isoMk e fun j ↦ ?_⟩⟩
-    have h₀ : V j ≤ transitionOpen U (s j.castSucc) (s j.succ) :=
-      (le_transitionOpen_iff_of_le (s.monotone j.castSucc_le_succ)).mpr (h.le j)
+    have h₀ : V j ≤ transitionOpen U (s j.castSucc) (s j.succ) := (h.transitionOpen_eq j).ge
     have h₁ : V j ≤ transitionOpen U (s j.castSucc) (s j.castSucc) := by simp
     have h₂ : V j ≤ transitionOpen U (s j.succ) (s j.succ) := by simp
     have h₃ := (G (s j.succ)).comp_transition j.castSucc j.succ _ h₀ h₂

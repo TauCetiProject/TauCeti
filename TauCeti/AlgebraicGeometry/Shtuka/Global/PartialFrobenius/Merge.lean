@@ -10,7 +10,7 @@ public import TauCeti.AlgebraicGeometry.Shtuka.Global.DisjointMerge
 import TauCeti.Data.Fin.Basic
 import TauCeti.Data.Fin.SuccAbove
 import TauCeti.Data.Fin.Swap
-import TauCeti.Order.Fin.Induction
+import TauCeti.Order.Fin.Basic
 
 /-!
 # Partial Frobenius functors and merging blocks of legs
@@ -90,8 +90,9 @@ variable {r : ℕ} (h : ∀ i < r, IsPartialFrobeniusAdmissible ha (c i) (x i) (
   (E : GlobalShtuka ha (c 0) n (x 0)) {W : (pullback S.hom f).Opens}
 
 /-! In the two proofs below, `iterateBundleIso` and `iterateBundleTwistIso` are typed at the index
-`⟨(j : ℕ), _⟩`, which agrees with `j` only by eta for `Fin`. The identities and the squares are
-therefore unified in the last step of each case instead of being rewritten. -/
+`⟨(j : ℕ), _⟩`, which agrees with `j` only by eta for `Fin`. The families of morphisms and the
+squares are therefore unified with the forms at `j` which `ModificationChain.composite` uses,
+instead of being rewritten. -/
 
 /-- Composites of the first modifications of the `r`-fold partial Frobenius of a shtuka are the
 composites of the modifications of the shtuka, with the indices shifted by `r`. -/
@@ -102,29 +103,14 @@ theorem composite_hom_comp_map_iterateBundleIso_hom {j₀ j₁ i₀ i₁ : Fin (
     (((iteratePartialFrobenius h).obj E).chain.composite W hj hW).hom ≫
         (FiniteLocallyFreeSheaf.pullback (ι W)).map (iterateBundleIso h E j₁ i₁ h₁ i₁.isLt).hom =
       (FiniteLocallyFreeSheaf.pullback (ι W)).map (iterateBundleIso h E j₀ i₀ h₀ i₀.isLt).hom ≫
-        (E.chain.composite W (Fin.le_def.mpr (by have := Fin.le_def.mp hj; omega)) hW').hom := by
-  induction j₀, j₁, hj using Fin.le_induction_castSucc generalizing i₁ with
-  | refl j =>
-    obtain rfl : i₀ = i₁ := Fin.ext (h₀.symm.trans h₁)
-    simp only [ModificationChain.composite_self, Iso.refl_hom]
-    exact (Category.id_comp _).trans (Category.comp_id _).symm
-  | succ j₀ j hj ih =>
-    have hj₀ := Fin.le_def.mp hj
-    simp only [Fin.val_castSucc] at hj₀
-    obtain ⟨i, rfl⟩ : ∃ i : Fin (m + 1), i₁ = i.succ :=
-      ⟨⟨j + r, by have := i₁.isLt; simp only [Fin.val_succ] at h₁; omega⟩,
-        Fin.ext (by simp only [Fin.val_succ] at h₁ ⊢; omega)⟩
-    simp only [Fin.val_succ] at h₁
-    have hi : (j : ℕ) + r = i := by omega
-    have hi₀ : i₀ ≤ i.castSucc := Fin.le_def.mpr (by simp only [Fin.val_castSucc]; omega)
-    have hsq := CommSq.restrictOpenHom (hW j hj j.castSucc_lt_succ)
-      (commSq_iterateBundleIso_modification h E hi i.isLt)
-    rw [FiniteLocallyFreeSheaf.restrictOpenHom_trans] at hsq
-    rw [ModificationChain.composite_succ _ W j hj, ModificationChain.composite_succ _ W i hi₀,
-      Iso.trans_hom, Iso.trans_hom, asIso_hom, asIso_hom]
-    exact ((CommSq.mk (ih (i₁ := i.castSucc) h₀ hi
-      (fun l h₁ h₂ ↦ hW l h₁ (h₂.trans j.castSucc_lt_succ))
-      fun l h₁ h₂ ↦ hW' l h₁ (h₂.trans i.castSucc_lt_succ))).horiz_comp hsq).w
+        (E.chain.composite W (Fin.le_def.mpr (by have := Fin.le_def.mp hj; omega)) hW').hom :=
+  ModificationChain.composite_hom_comp_of_shift _ W E.chain (t := 0)
+    (fun j i hi ↦ (FiniteLocallyFreeSheaf.pullback (ι W)).map
+      (iterateBundleIso h E j i hi i.isLt).hom)
+    (fun j i hi _ hj _ ↦ by
+      have hsq := CommSq.restrictOpenHom hj (commSq_iterateBundleIso_modification h E hi i.isLt)
+      rwa [FiniteLocallyFreeSheaf.restrictOpenHom_trans] at hsq)
+    hj _ h₀ h₁ hW hW'
 
 /-- Composites of the last modifications of the `r`-fold partial Frobenius of a shtuka are the
 Frobenius twists of the composites of the first modifications of the shtuka. -/
@@ -141,30 +127,38 @@ theorem composite_hom_comp_map_iterateBundleTwistIso_hom {j₀ j₁ i₀ i₁ : 
           (iterateBundleTwistIso h E j₀ i₀ h₀ j₀.isLt i₀.isLt).hom ≫
         pullbackOpenHom _ hle
           (E.chain.composite W' (Fin.le_def.mpr (by have := Fin.le_def.mp hj; omega)) hW').hom := by
-  induction j₀, j₁, hj using Fin.le_induction_castSucc generalizing i₁ with
-  | refl j =>
-    obtain rfl : i₀ = i₁ := Fin.ext (by omega)
-    simp only [ModificationChain.composite_self, Iso.refl_hom,
-      Scheme.Hom.pullbackOpenHom_id]
-    exact (Category.id_comp _).trans (Category.comp_id _).symm
-  | succ j₀ j hj ih =>
-    have hj₀ := Fin.le_def.mp hj
-    simp only [Fin.val_castSucc] at hj₀
-    obtain ⟨i, rfl⟩ : ∃ i : Fin (m + 1), i₁ = i.succ :=
-      ⟨⟨i₁ - 1, by have := i₁.isLt; omega⟩,
-        Fin.ext (by simp only [Fin.val_succ] at h₁ ⊢; omega)⟩
-    simp only [Fin.val_succ] at h₁
-    have hi : (j : ℕ) + r = i + (m + 1) := by omega
-    have hi₀ : i₀ ≤ i.castSucc := Fin.le_def.mpr (by simp only [Fin.val_castSucc]; omega)
-    have hsq := CommSq.restrictOpenHom (hW j hj j.castSucc_lt_succ)
+  -- The target is the pullback of the chain of `E` along `Frob_S × id_X`. By
+  -- `ModificationChain.pullback_obj_bundle`, its bundles are by definition the Frobenius twists,
+  -- so the isomorphisms `φ` and the square `hsq` are typed at both forms.
+  let D := (ModificationChain.pullback (Scheme.partialFrobenius
+    (IsPullback.of_hasPullback S.hom f).flip ha) fun _ ↦ le_rfl).obj E.chain
+  let φ (j i : Fin (m + 2)) (hi : (j : ℕ) + r = i + (m + 1)) :
+      (FiniteLocallyFreeSheaf.pullback (ι W)).obj
+          (((iteratePartialFrobenius h).obj E).chain.bundle j).obj ⟶
+        (FiniteLocallyFreeSheaf.pullback (ι W)).obj (D.bundle i).obj :=
+    (FiniteLocallyFreeSheaf.pullback (ι W)).map
+      (iterateBundleTwistIso h E j i hi j.isLt i.isLt).hom
+  have key (j i : Fin (m + 1)) (hi : (j.castSucc : ℕ) + r = i.castSucc + (m + 1))
+      (hi₁ : (j.succ : ℕ) + r = i.succ + (m + 1)) (hj : W ≤ legsCompl (c r) (x r) j)
+      (hi' : W ≤ Scheme.partialFrobenius (IsPullback.of_hasPullback S.hom f).flip ha ⁻¹ᵁ
+        legsCompl (c 0) (x 0) i) :
+      CommSq (restrictOpenHom hj
+          (((iteratePartialFrobenius h).obj E).chain.modification j).hom)
+        (φ j.castSucc i.castSucc hi) (φ j.succ i.succ hi₁)
+        (restrictOpenHom hi' (D.modification i).hom) := by
+    have hsq := CommSq.restrictOpenHom hj
       (commSq_iterateBundleTwistIso_modification h E hi j.isLt i.isLt)
     rw [Scheme.Hom.restrictOpenHom_pullbackOpenHom] at hsq
-    rw [ModificationChain.composite_succ _ W j hj, ModificationChain.composite_succ _ W' i hi₀,
-      Iso.trans_hom, Iso.trans_hom, asIso_hom, asIso_hom, Scheme.Hom.pullbackOpenHom_comp,
-      Scheme.Hom.pullbackOpenHom_restrictOpenHom]
-    exact ((CommSq.mk (ih (i₁ := i.castSucc) h₀ hi
-      (fun l h₁ h₂ ↦ hW l h₁ (h₂.trans j.castSucc_lt_succ))
-      fun l h₁ h₂ ↦ hW' l h₁ (h₂.trans i.castSucc_lt_succ))).horiz_comp hsq).w
+    have hD : restrictOpenHom hi' (D.modification i).hom =
+        pullbackOpenHom _ hi' (E.chain.modification i).hom :=
+      Scheme.Hom.restrictOpenHom_pullbackOpenHom _ hi' le_rfl _
+    rw [hD]
+    exact hsq
+  exact (ModificationChain.composite_hom_comp_of_shift _ W D φ key hj
+    (Fin.le_def.mpr (by have := Fin.le_def.mp hj; omega)) h₀ h₁ hW
+    fun l h₁ h₂ ↦ hle.trans (Scheme.Hom.preimage_mono _ (hW' l h₁ h₂))).trans
+      (congrArg (φ j₀ i₀ h₀ ≫ ·) (ModificationChain.pullbackOpenHom_composite_hom _ _ _
+        (fun _ ↦ le_rfl) hle _ hW' _).symm)
 
 end Composite
 
@@ -232,8 +226,8 @@ private def iteratePartialFrobeniusCompCoarsenObjIso (E : GlobalShtuka ha (c 0) 
         (s'.monotone j.castSucc.castSucc_le_succ) (hs j.castSucc) (hs j.succ)
         (W := legsCompl d' y' j.castSucc) (hc' j.castSucc)
         fun l h₁ h₂ ↦ (h'.castSucc_le j).trans (hc j.succ l h₁ h₂)
-      -- By `coarsen_obj_chain`, the modifications of the merged shtukas are the composites in
-      -- `key`.
+      -- By `coarsen_obj_chain`, the bundles of the merged shtukas are by definition those with
+      -- indices `s' j` and `s j`, and the modifications are the composites in `key`.
       exact key.trans (congrArg (_ ≫ ·)
         (ModificationChain.restrictOpenHom_composite_hom _ _ _ _ _).symm))
     (by
@@ -245,11 +239,16 @@ private def iteratePartialFrobeniusCompCoarsenObjIso (E : GlobalShtuka ha (c 0) 
       rw [closingIso_hom, coarsen_obj_frobeniusIso]
       rw [iterateBundleTwistIso_hom_eq_comp_frobeniusIsoOfEq_inv h E hs₀ hsₗ
         ((hs _).trans (by simp [hsₗ])), Functor.map_comp, Category.assoc] at key
-      -- By `coarsen_obj_chain`, the modifications of the merged shtukas are the composites in
-      -- `key`.
+      -- As before, the bundles and modifications of the merged shtukas are those in `key` by
+      -- `coarsen_obj_chain`. Moreover `Fin.castSucc 0`, `Fin.succ 0` and `(Fin.last m').succ`
+      -- occur where the other side has `0`, `1` and `Fin.last (m' + 1)`. These indices agree by
+      -- unfolding.
       exact key)
     (by
       rw [coarsen_obj_frobeniusIso]
+      -- By `coarsen_obj_chain`, the bundles of the merged shtukas are by definition those with
+      -- indices `s' j` and `s j`. Moreover `Fin.castSucc 0` and `Fin.succ 0` occur where the other
+      -- side has `0` and `1`. These indices agree by unfolding.
       exact frobeniusIsoOfEq_hom_comp_iterateBundleTwistIso_hom h E hs₀' hsₗ'
         ((hs 0).symm.trans (by simp [hs₀'])) (s 1).isLt)
 
@@ -268,6 +267,9 @@ def iteratePartialFrobeniusCompCoarsen :
     -- see `coarsen_map_hom_hom` and `ModificationChain.coarsen_map_app`.
     fun φ ↦ comp_isoPartialFrobeniusObjMk_hom _ _ _ _ _ _ _ _ _ _
       fun j ↦ iterateBundleIso_naturality h φ (hs j) (s j.succ).isLt
+
+/-! By definition, the components of `iteratePartialFrobeniusCompCoarsen` are isomorphisms
+`isoPartialFrobeniusObjMk`, so the four lemmas below are the ones for `isoPartialFrobeniusObjMk`. -/
 
 /-- On the `j`-th bundle with `j ≤ m'`, the isomorphism `iteratePartialFrobeniusCompCoarsen` is the
 identification of both bundles with `E_{s (j + 1)}`. -/
@@ -391,15 +393,6 @@ end Iterate
 
 section TwoBlocks
 
-/-- Merging the first two of `m + 2` blocks and rotating once is rotating twice and merging the last
-two blocks. -/
-private theorem val_succAbove_castSucc_add_two (j : Fin (m + 1)) :
-    ((Fin.succAboveOrderEmb (Fin.last m).succ.castSucc).toOrderHom j.castSucc : ℕ) + 2 =
-      (Fin.succAboveOrderEmb (0 : Fin (m + 1)).succ.castSucc).toOrderHom j.succ := by
-  simp only [OrderEmbedding.toOrderHom_coe, Fin.succAboveOrderEmb_apply, Fin.val_succAbove,
-    Fin.val_castSucc, Fin.val_succ, Fin.val_last, Fin.val_zero]
-  grind
-
 variable {I : Type*} [Fintype I] [IsSeparated f] {l : (I → Fin (m + 2)) × (I → (S ⟶ Over.mk f))}
   (hl : ∀ j j', l.1 j = (0 : Fin (m + 1)).castSucc → l.1 j' = (0 : Fin (m + 1)).succ →
     Disjoint (Set.range (graphSection (l.2 j))) (Set.range (graphSection (l.2 j'))))
@@ -459,7 +452,8 @@ def repartitionIterateRotateLegsSwap :
   repartition (isDisjointMerge_legsCompl_iterate_rotateLegs_two hl)
     (s' := (Fin.succAboveOrderEmb (Fin.last m).succ.castSucc).toOrderHom) (by
       simpa only [swapBlocks_fst, swapBlocks_snd, Fin.predAbove_swap_castSucc_succ] using
-        isDisjointMerge_legsCompl_iterate_rotateLegs_two (ha := ha) (disjoint_swapBlocks 0 hl))
+        isDisjointMerge_legsCompl_iterate_rotateLegs_two (ha := ha)
+          (disjoint_range_graphSection_swapBlocks 0 hl))
 
 /-- `repartitionIterateRotateLegsSwap` is `repartition` for the partition in which the last two
 blocks form one block, so the results on `repartition` apply to it. -/
@@ -487,12 +481,19 @@ def repartitionSwapCompIteratePartialFrobenius :
       iteratePartialFrobenius (r := 2)
           (fun i _ ↦ isPartialFrobeniusAdmissible_iterate_rotateLegs l i) ⋙
         (repartitionIterateRotateLegsSwap hl).functor :=
+  -- The type of this term agrees with the stated one by unfolding `repartitionSwap` and
+  -- `repartitionIterateRotateLegsSwap` to `repartition`, as in `repartitionSwap_eq` and
+  -- `repartitionIterateRotateLegsSwap_eq`, and `(rotateLegs ha)^[0] l` to `l`, and likewise for
+  -- `swapBlocks 0 l`.
   repartitionCompIteratePartialFrobenius
     (c := fun i ↦ ((rotateLegs ha)^[i] l).1) (x := fun i ↦ ((rotateLegs ha)^[i] l).2)
     (c₁ := fun i ↦ ((rotateLegs ha)^[i] (swapBlocks 0 l)).1)
     (x₁ := fun i ↦ ((rotateLegs ha)^[i] (swapBlocks 0 l)).2) _ _
     (isPartialFrobeniusAdmissible_rotateLegs (fun j ↦ Fin.predAbove 0 (l.1 j), l.2)) _ _ _ _
-    val_succAbove_castSucc_add_two val_succAbove_castSucc_add_two
+    (by simpa only [OrderEmbedding.toOrderHom_coe, Fin.succAboveOrderEmb_apply] using
+      Fin.val_succAbove_castSucc_add_two)
+    (by simpa only [OrderEmbedding.toOrderHom_coe, Fin.succAboveOrderEmb_apply] using
+      Fin.val_succAbove_castSucc_add_two)
 
 /-- `repartitionSwapCompIteratePartialFrobenius` is `repartitionCompIteratePartialFrobenius` for the
 partition in which the first two blocks form one block. So it is characterized by

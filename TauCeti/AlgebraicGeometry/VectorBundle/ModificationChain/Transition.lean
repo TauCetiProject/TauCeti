@@ -64,6 +64,7 @@ theorem le_transitionOpen_iff_of_le (hab : a ≤ b) {W : X.Opens} : W ≤ transi
     ∀ l : Fin k, a ≤ l.castSucc → l.castSucc < b → W ≤ U l := by
   rw [le_transitionOpen_iff, min_eq_left hab, max_eq_right hab]
 
+@[simp]
 theorem mem_transitionOpen {z : X} : z ∈ transitionOpen U a b ↔
     ∀ l : Fin k, min a b ≤ l.castSucc → l.castSucc < max a b → z ∈ U l := by
   rw [transitionOpen, ← SetLike.mem_coe, TopologicalSpace.Opens.coe_finset_inf]

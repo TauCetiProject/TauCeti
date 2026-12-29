@@ -52,6 +52,8 @@ and records that the embedded indices `Fin.castLE` form an initial segment.
   elements holds exactly below some `k : Fin (n + 1)`.
 * `Fin.exists_lt_iff`: existential quantification over indices of `Fin n` strictly below `t`
   coincides with existential quantification over natural numbers strictly below `t.val`.
+* `Fin.val_succAbove_castSucc_add_two`: skipping the last but one index `m + 1` of `Fin (m + 3)` and
+  then adding two is skipping the index `1` after passing to the successor.
 -/
 
 public section
@@ -213,6 +215,17 @@ theorem exists_lt_iff {n : ℕ} {t : Fin n} {P : ℕ → Prop} :
     (∃ i : Fin n, i < t ∧ P i.val) ↔ ∃ i < t.val, P i :=
   ⟨fun ⟨i, hlt, hp⟩ ↦ ⟨i.val, hlt, hp⟩,
    fun ⟨i, hlt, hp⟩ ↦ ⟨⟨i, lt_trans hlt t.isLt⟩, hlt, hp⟩⟩
+
+/-- Skipping the index `m + 1` of `Fin (m + 3)` and then adding two is skipping the index `1` after
+passing to the successor. For `m + 2` consecutive blocks with boundaries `0, …, m + 2`, this says
+that merging the last two blocks after a rotation by two blocks is merging the first two blocks and
+then rotating by one block. -/
+theorem val_succAbove_castSucc_add_two {m : ℕ} (j : Fin (m + 1)) :
+    ((last m).succ.castSucc.succAbove j.castSucc : ℕ) + 2 =
+      (0 : Fin (m + 1)).succ.castSucc.succAbove j.succ := by
+  rw [succAbove_of_castSucc_lt _ _ (by simp [lt_def]),
+    succAbove_of_le_castSucc _ _ (by simp [le_def])]
+  simp
 
 end Fin
 
