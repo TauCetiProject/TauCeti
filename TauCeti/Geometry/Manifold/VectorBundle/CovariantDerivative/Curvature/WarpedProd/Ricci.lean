@@ -75,21 +75,20 @@ theorem IsWarpedProduct.ricciTensor_eq
         (f p.1 * laplaceBeltrami I f p.1 +
           ((Module.finrank ℝ F : ℝ) - 1) * ‖mgradient I f p.1‖ ^ 2) *
           inner ℝ (tangentSpaceProdEquiv p u).2 (tangentSpaceProdEquiv p v).2 := by
-  have key {f' : M → ℝ} (h' : IsWarpedProduct I J N f') (hf' : ContMDiff I 𝓘(ℝ) ∞ f')
-      (hf'₀ : ∀ x, f' x ≠ 0) :=
-    (h'.isLeviCivitaConnection_warpedProdTangentSpace hf' hf'₀).ricciTensor_warpedProdTangentSpace
-      (isLeviCivitaConnection_ofRiemannianBundle_leviCivitaConnection I M)
-      (isLeviCivitaConnection_ofRiemannianBundle_leviCivitaConnection J N) (by simp) p u v
+  obtain ⟨_, _, _, _, _, hf', hL⟩ := h.exists_isLeviCivitaConnection_warpedProdTangentSpace p
+  have hR := hL.ricciTensor_warpedProdTangentSpace
+    (isLeviCivitaConnection_ofRiemannianBundle_leviCivitaConnection I M)
+    (isLeviCivitaConnection_ofRiemannianBundle_leviCivitaConnection J N) (by simp) p u v
   simp only [gradient_ofRiemannianBundle, ofRiemannianBundle_apply, real_inner_self_eq_norm_sq,
     ← I.hessian_eq_inner_leviCivitaConnection_mgradient, ← divergence_def,
-    ← laplaceBeltrami_def] at key
-  rcases subsingleton_or_nontrivial F with hF | hF
+    ← laplaceBeltrami_def] at hR
+  rw [hR]
+  rcases hf' hf.continuous with hF | rfl
   · -- Over a fibre of dimension zero the warping function does not matter.
     have hu : (tangentSpaceProdEquiv p u).2 = 0 := Subsingleton.elim (α := F) _ _
-    rw [key (h.of_subsingleton fun _ ↦ 1) contMDiff_const fun _ ↦ one_ne_zero, hu,
-      Module.finrank_zero_of_subsingleton]
+    rw [hu, Module.finrank_zero_of_subsingleton]
     simp only [Nat.cast_zero, zero_div, zero_mul, inner_zero_left, mul_zero]
-  · exact key h hf (h.warping_ne_zero p.2)
+  · rfl
 
 /-- The horizontal Ricci tensor of `g_M + f² g_N` is
 `Ric_M - (dim N / f) Hess f`, evaluated on unscaled base vectors. -/

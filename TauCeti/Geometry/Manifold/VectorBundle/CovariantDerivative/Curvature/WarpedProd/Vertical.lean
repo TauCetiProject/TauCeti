@@ -50,7 +50,6 @@ variable
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
   {G : Type*} [TopologicalSpace G] {J : ModelWithCorners ℝ F G}
   {N : Type*} [TopologicalSpace N] [ChartedSpace G N] [IsManifold J ∞ N]
@@ -76,14 +75,15 @@ theorem IsWarpedProduct.tangentSpaceProdEquiv_curvatureTensor_vertical
         ((tangentSpaceProdEquiv (I := I) (J := J) p).symm (0, w))) =
       (0, (leviCivitaConnection J N).curvatureTensor p.2 u v w -
         ‖mgradient I f p.1‖ ^ 2 • (inner ℝ v w • u - inner ℝ u w • v)) := by
-  rcases subsingleton_or_nontrivial F with hF | hF
-  · obtain rfl : u = 0 := Subsingleton.elim (α := F) u 0
+  obtain ⟨_, _, _, _, _, hf', hL⟩ := h.exists_isLeviCivitaConnection_warpedProdTangentSpace p
+  rcases hf' hf.continuous with hF | rfl
+  · -- Over a fibre of dimension zero there are no vertical vectors.
+    obtain rfl : u = 0 := Subsingleton.elim (α := F) u 0
     obtain rfl : v = 0 := Subsingleton.elim (α := F) v 0
     simp only [Prod.mk_zero_zero, map_zero, LinearMap.zero_apply, smul_zero, sub_self]
-  have hR := (h.isLeviCivitaConnection_warpedProdTangentSpace hf
-    (h.warping_ne_zero p.2)).tangentSpaceProdEquiv_curvatureTensor_warpedProdTangentSpace_vertical
-      (isLeviCivitaConnection_ofRiemannianBundle_leviCivitaConnection I M)
-      (isLeviCivitaConnection_ofRiemannianBundle_leviCivitaConnection J N) (by simp) p u v w
+  have hR := hL.tangentSpaceProdEquiv_curvatureTensor_warpedProdTangentSpace_vertical
+    (isLeviCivitaConnection_ofRiemannianBundle_leviCivitaConnection I M)
+    (isLeviCivitaConnection_ofRiemannianBundle_leviCivitaConnection J N) (by simp) p u v w
   simpa only [gradient_ofRiemannianBundle, ofRiemannianBundle_apply,
     real_inner_self_eq_norm_sq] using hR
 

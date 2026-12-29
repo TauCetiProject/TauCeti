@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Sectional.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.WarpedProd
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Regularity
-import TauCeti.Geometry.Manifold.Riemannian.WarpedProd.Regularity
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Curvature.WarpedProd
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.WarpedProd
 
@@ -22,8 +21,8 @@ the horizontal terms in curvature contractions of warped products.
 
 The tangent-product equivalence identifies horizontal vectors without introducing another
 tangent-space carrier. The tensor identity is deduced from the one for nondegenerate metrics of any
-signature. The warping function `f` is only assumed continuous, and it may vanish: a smooth warped
-metric has a smooth nowhere vanishing warping function
+signature. Nothing is assumed about the warping function `f`: a smooth warped metric has a smooth
+nowhere vanishing warping function
 (`TauCeti.Manifold.IsWarpedProduct.exists_contMDiff_ne_zero`). The sectional formula also holds
 on dependent pairs, since both sides use the same totalized Gram-determinant quotient.
 
@@ -72,27 +71,23 @@ variable [T2Space M] [T2Space N]
 /-- Horizontal curvature of a warped product is the horizontal lift of the base curvature.
 This tensor identity holds for arbitrary vectors, including zero and dependent triples. -/
 theorem IsWarpedProduct.tangentSpaceProdEquiv_curvatureTensor_horizontal
-    (h : IsWarpedProduct I J N f) (hf : Continuous f)
-    (p : M × N) (u v w : TangentSpace I p.1) :
+    (h : IsWarpedProduct I J N f) (p : M × N) (u v w : TangentSpace I p.1) :
     tangentSpaceProdEquiv p
       ((leviCivitaConnection (I.prod J) (M × N)).curvatureTensor p
         ((tangentSpaceProdEquiv p).symm (u, 0))
         ((tangentSpaceProdEquiv p).symm (v, 0))
         ((tangentSpaceProdEquiv p).symm (w, 0))) =
       ((leviCivitaConnection I M).curvatureTensor p.1 u v w, 0) := by
-  obtain ⟨f', hf', hf'₀, h'⟩ := h.exists_contMDiff_ne_zero hf p.2
-  have := h'.isContMDiffRiemannianBundle_fiber (n := ∞) (hf'₀ p.1)
-  exact (h'.isLeviCivitaConnection_warpedProdTangentSpace hf'
-    hf'₀).tangentSpaceProdEquiv_curvatureTensor_warpedProdTangentSpace_horizontal
-      (isLeviCivitaConnection_ofRiemannianBundle_leviCivitaConnection I M)
-      (isLeviCivitaConnection_ofRiemannianBundle_leviCivitaConnection J N) (by simp) p u v w
+  obtain ⟨_, _, _, _, _, -, hL⟩ := h.exists_isLeviCivitaConnection_warpedProdTangentSpace p
+  exact hL.tangentSpaceProdEquiv_curvatureTensor_warpedProdTangentSpace_horizontal
+    (isLeviCivitaConnection_ofRiemannianBundle_leviCivitaConnection I M)
+    (isLeviCivitaConnection_ofRiemannianBundle_leviCivitaConnection J N) (by simp) p u v w
 
 /-- The sectional curvature of a horizontal plane in a warped product is its base sectional
 curvature. On dependent pairs both totalized quotients are zero, so no independence guard is
 needed for this equality. -/
 theorem IsWarpedProduct.sectionalCurvature_horizontal
-    (h : IsWarpedProduct I J N f) (hf : Continuous f)
-    (p : M × N) (u v : TangentSpace I p.1) :
+    (h : IsWarpedProduct I J N f) (p : M × N) (u v : TangentSpace I p.1) :
     (leviCivitaConnection (I.prod J) (M × N)).sectionalCurvature
       (isMetricCompatible_leviCivitaConnection (I.prod J) (M := M × N)) p
       ((tangentSpaceProdEquiv p).symm (u, 0))
@@ -100,7 +95,7 @@ theorem IsWarpedProduct.sectionalCurvature_horizontal
     (leviCivitaConnection I M).sectionalCurvature
       (isMetricCompatible_leviCivitaConnection I (M := M)) p.1 u v := by
   simp only [sectionalCurvature_apply, Matrix.real_det_gram_fin_two]
-  simp only [h.inner_eq, h.tangentSpaceProdEquiv_curvatureTensor_horizontal hf,
+  simp only [h.inner_eq, h.tangentSpaceProdEquiv_curvatureTensor_horizontal,
     ContinuousLinearEquiv.apply_symm_apply, inner_zero_left, mul_zero, add_zero]
 
 end TauCeti.Manifold

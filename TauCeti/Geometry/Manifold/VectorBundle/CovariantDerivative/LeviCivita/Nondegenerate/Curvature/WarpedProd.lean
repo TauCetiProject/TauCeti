@@ -302,6 +302,21 @@ namespace IsLeviCivitaConnection
 variable [T2Space M] [T2Space N] [ContMDiffCovariantDerivative D₁ ∞]
   [ContMDiffCovariantDerivative D₂ ∞] [ContMDiffCovariantDerivative cov ∞]
 
+/-- The curvature tensor at the values of smooth product fields is the curvature operator on these
+fields. -/
+private theorem curvatureTensor_prodVectorField {X Y Z : Π x : M, TangentSpace I x}
+    {U V W : Π y : N, TangentSpace J y} (hX : CMDiff ∞ (T% X)) (hY : CMDiff ∞ (T% Y))
+    (hZ : CMDiff ∞ (T% Z)) (hU : CMDiff ∞ (T% U)) (hV : CMDiff ∞ (T% V)) (hW : CMDiff ∞ (T% W))
+    (p : M × N) :
+    cov.curvatureTensor p ((tangentSpaceProdEquiv p).symm (X p.1, U p.2))
+        ((tangentSpaceProdEquiv p).symm (Y p.1, V p.2))
+        ((tangentSpaceProdEquiv p).symm (Z p.1, W p.2)) =
+      cov.curvatureOperator (prodVectorField X U) (prodVectorField Y V) (prodVectorField Z W) p := by
+  rw [tangentSpaceProdEquiv_symm_eq_prodVectorField, tangentSpaceProdEquiv_symm_eq_prodVectorField,
+    tangentSpaceProdEquiv_symm_eq_prodVectorField,
+    cov.curvatureTensor_apply p (contMDiff_prodVectorField hX hU) (contMDiff_prodVectorField hY hV)
+      (contMDiff_prodVectorField hZ hW)]
+
 omit [ContMDiffCovariantDerivative D₂ ∞] in
 /-- **Horizontal curvature of a warped product**: on three horizontal vectors, the curvature of
 `g₁ + f² g₂` is the curvature of the base. -/
@@ -317,12 +332,9 @@ theorem tangentSpaceProdEquiv_curvatureTensor_warpedProdTangentSpace_horizontal
   obtain ⟨Z, hZ, rfl⟩ := exists_contMDiff_section_eq I E ∞ w
   have h0 : CMDiff ∞ (T% (0 : Π y : N, TangentSpace J y)) :=
     contMDiff_zeroSection ℝ (TangentSpace J)
-  have hp (X : Π x : M, TangentSpace I x) :=
-    tangentSpaceProdEquiv_symm_eq_prodVectorField (J := J) X 0 p
+  have hp := curvatureTensor_prodVectorField (cov := cov) hX hY hZ h0 h0 h0 p
   simp only [Pi.zero_apply] at hp
-  rw [hp, hp, hp, cov.curvatureTensor_apply p (contMDiff_prodVectorField hX h0)
-    (contMDiff_prodVectorField hY h0) (contMDiff_prodVectorField hZ h0),
-    curvatureOperator_horizontal h h₁ h₂ hk hX hY hZ, D₁.curvatureTensor_apply _ hX hY hZ]
+  rw [hp, curvatureOperator_horizontal h h₁ h₂ hk hX hY hZ, D₁.curvatureTensor_apply _ hX hY hZ]
 
 omit [ContMDiffCovariantDerivative D₂ ∞] in
 /-- **Mixed curvature of a warped product**: `R(X, V) Y = (Hess f(X, Y) / f) V` for horizontal
@@ -342,14 +354,9 @@ theorem tangentSpaceProdEquiv_curvatureTensor_warpedProdTangentSpace_horizontal_
     contMDiff_zeroSection ℝ (TangentSpace J)
   have h0' : CMDiff ∞ (T% (0 : Π x : M, TangentSpace I x)) :=
     contMDiff_zeroSection ℝ (TangentSpace I)
-  have hp (X : Π x : M, TangentSpace I x) :=
-    tangentSpaceProdEquiv_symm_eq_prodVectorField (J := J) X 0 p
-  have hp' :=
-    tangentSpaceProdEquiv_symm_eq_prodVectorField (I := I) 0 V p
-  simp only [Pi.zero_apply] at hp hp'
-  rw [hp, hp, hp', cov.curvatureTensor_apply p (contMDiff_prodVectorField hX h0)
-    (contMDiff_prodVectorField h0' hV) (contMDiff_prodVectorField hY h0),
-    curvatureOperator_mixed h h₁ h₂ hk hX hY hV]
+  have hp := curvatureTensor_prodVectorField (cov := cov) hX h0' hY h0 hV h0 p
+  simp only [Pi.zero_apply] at hp
+  rw [hp, curvatureOperator_mixed h h₁ h₂ hk hX hY hV]
 
 omit [ContMDiffCovariantDerivative D₁ ∞] in
 /-- **Vertical curvature of a warped product**: on three vertical vectors,
@@ -368,12 +375,9 @@ theorem tangentSpaceProdEquiv_curvatureTensor_warpedProdTangentSpace_vertical
   obtain ⟨W, hW, rfl⟩ := exists_contMDiff_section_eq J F ∞ w
   have h0 : CMDiff ∞ (T% (0 : Π x : M, TangentSpace I x)) :=
     contMDiff_zeroSection ℝ (TangentSpace I)
-  have hp (V : Π y : N, TangentSpace J y) :=
-    tangentSpaceProdEquiv_symm_eq_prodVectorField (I := I) 0 V p
+  have hp := curvatureTensor_prodVectorField (cov := cov) h0 h0 h0 hU hV hW p
   simp only [Pi.zero_apply] at hp
-  rw [hp, hp, hp, cov.curvatureTensor_apply p (contMDiff_prodVectorField h0 hU)
-    (contMDiff_prodVectorField h0 hV) (contMDiff_prodVectorField h0 hW),
-    curvatureOperator_vertical h h₁ h₂ hk hU hV hW, D₂.curvatureTensor_apply _ hU hV hW]
+  rw [hp, curvatureOperator_vertical h h₁ h₂ hk hU hV hW, D₂.curvatureTensor_apply _ hU hV hW]
 
 omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ F] [T2Space M] [T2Space N] in
 /-- A tangent vector of the warped product is determined by its pairings with the horizontal and

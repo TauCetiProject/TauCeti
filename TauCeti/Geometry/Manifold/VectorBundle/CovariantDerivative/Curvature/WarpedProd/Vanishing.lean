@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Tensor
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Regularity
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.WarpedProd
-import TauCeti.Geometry.Manifold.Riemannian.WarpedProd.Regularity
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Curvature.WarpedProd
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.WarpedProd
 
@@ -20,8 +19,9 @@ vectors, and curvature with two vertical inputs annihilates horizontal vectors. 
 identities remove the off-diagonal components when taking the Ricci contraction of the
 warped-product curvature tensor. They do not assert that mixed sectional curvature vanishes.
 They are deduced from the identities for nondegenerate metrics of any signature. Only the warped
-metric is assumed smooth: the metrics of the factors and the warping function inherit its
-smoothness (`TauCeti.Manifold.IsWarpedProduct.exists_contMDiff_ne_zero`).
+metric is assumed smooth: the metrics of the factors inherit its smoothness, and there is a smooth
+nowhere vanishing warping function
+(`TauCeti.Manifold.IsWarpedProduct.exists_isLeviCivitaConnection_warpedProdTangentSpace`).
 
 ## References
 
@@ -57,31 +57,25 @@ variable [T2Space M] [T2Space N]
 
 /-- Curvature with two vertical inputs annihilates horizontal vectors in a warped product. -/
 theorem IsWarpedProduct.curvatureTensor_vertical_vertical_horizontal
-    (h : IsWarpedProduct I J N f) (hf : Continuous f) (p : M × N)
+    (h : IsWarpedProduct I J N f) (p : M × N)
     (u v : TangentSpace J p.2) (w : TangentSpace I p.1) :
     (leviCivitaConnection (I.prod J) (M × N)).curvatureTensor p (0, u) (0, v) (w, 0) = 0 := by
-  obtain ⟨f', hf', hf'₀, h'⟩ := h.exists_contMDiff_ne_zero hf p.2
-  have := h'.isContMDiffRiemannianBundle_base (n := ∞) p.2
-  have := h'.isContMDiffRiemannianBundle_fiber (n := ∞) (hf'₀ p.1)
-  have hR := (h'.isLeviCivitaConnection_warpedProdTangentSpace hf'
-    hf'₀).curvatureTensor_warpedProdTangentSpace_vertical_vertical_horizontal
-      (isLeviCivitaConnection_ofRiemannianBundle_leviCivitaConnection I M)
-      (isLeviCivitaConnection_ofRiemannianBundle_leviCivitaConnection J N) (by simp) p u v w
+  obtain ⟨_, _, _, _, _, -, hL⟩ := h.exists_isLeviCivitaConnection_warpedProdTangentSpace p
+  have hR := hL.curvatureTensor_warpedProdTangentSpace_vertical_vertical_horizontal
+    (isLeviCivitaConnection_ofRiemannianBundle_leviCivitaConnection I M)
+    (isLeviCivitaConnection_ofRiemannianBundle_leviCivitaConnection J N) (by simp) p u v w
   simp only [tangentSpaceProdEquiv_symm_apply] at hR
   exact hR
 
 /-- Curvature with two horizontal inputs annihilates vertical vectors in a warped product. -/
 theorem IsWarpedProduct.curvatureTensor_horizontal_horizontal_vertical
-    (h : IsWarpedProduct I J N f) (hf : Continuous f) (p : M × N)
+    (h : IsWarpedProduct I J N f) (p : M × N)
     (u v : TangentSpace I p.1) (w : TangentSpace J p.2) :
     (leviCivitaConnection (I.prod J) (M × N)).curvatureTensor p (u, 0) (v, 0) (0, w) = 0 := by
-  obtain ⟨f', hf', hf'₀, h'⟩ := h.exists_contMDiff_ne_zero hf p.2
-  have := h'.isContMDiffRiemannianBundle_base (n := ∞) p.2
-  have := h'.isContMDiffRiemannianBundle_fiber (n := ∞) (hf'₀ p.1)
-  have hR := (h'.isLeviCivitaConnection_warpedProdTangentSpace hf'
-    hf'₀).curvatureTensor_warpedProdTangentSpace_horizontal_horizontal_vertical
-      (isLeviCivitaConnection_ofRiemannianBundle_leviCivitaConnection I M)
-      (isLeviCivitaConnection_ofRiemannianBundle_leviCivitaConnection J N) (by simp) p u v w
+  obtain ⟨_, _, _, _, _, -, hL⟩ := h.exists_isLeviCivitaConnection_warpedProdTangentSpace p
+  have hR := hL.curvatureTensor_warpedProdTangentSpace_horizontal_horizontal_vertical
+    (isLeviCivitaConnection_ofRiemannianBundle_leviCivitaConnection I M)
+    (isLeviCivitaConnection_ofRiemannianBundle_leviCivitaConnection J N) (by simp) p u v w
   simp only [tangentSpaceProdEquiv_symm_apply] at hR
   exact hR
 

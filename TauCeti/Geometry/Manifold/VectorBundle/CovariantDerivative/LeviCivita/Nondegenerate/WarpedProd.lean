@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCiv
 public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Gradient
 public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.WarpedProd
 public import TauCeti.Geometry.Manifold.VectorField.Prod
+import TauCeti.Geometry.Manifold.Riemannian.WarpedProd.Regularity
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Koszul.WarpedProd
 
 /-!
@@ -41,6 +42,8 @@ In the namespace `TauCeti.Manifold.IsWarpedProduct`:
 
 * `isLeviCivitaConnection_warpedProdTangentSpace`: the Levi-Civita connection of a Riemannian warped
   product is one of the warped product of the associated nondegenerate metrics.
+* `exists_isLeviCivitaConnection_warpedProdTangentSpace`: the same without assumptions on the
+  warping function and the metrics of the factors, for a suitable smooth warping function.
 
 ## References
 
@@ -158,5 +161,29 @@ theorem _root_.TauCeti.Manifold.IsWarpedProduct.isLeviCivitaConnection_warpedPro
   (isLeviCivitaConnection_iff_of_apply_eq_inner fun p v w ↦ by
     rw [warpedProdTangentSpace_apply, ofRiemannianBundle_apply, ofRiemannianBundle_apply,
       h.inner_eq]).mpr (CovariantDerivative.isLeviCivitaConnection_leviCivitaConnection (I.prod J))
+
+/-- Let the smooth Riemannian metric of a nonempty product `M × N` be the warped product of those
+of `M` and `N`. Then the metrics of `M` and `N` are smooth, and the Levi-Civita connection of
+`M × N` is a Levi-Civita connection of the warped product of the associated nondegenerate metrics
+for a smooth nowhere vanishing warping function `f'`. If the original warping function `f` is
+continuous, `f'` can be `f` itself, unless the fibre has dimension zero. This reduces statements on
+Riemannian warped products to those on nondegenerate metrics. -/
+theorem _root_.TauCeti.Manifold.IsWarpedProduct.exists_isLeviCivitaConnection_warpedProdTangentSpace
+    [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+    [RiemannianBundle (fun y : N ↦ TangentSpace J y)]
+    [RiemannianBundle (fun p : M × N ↦ TangentSpace (I.prod J) p)]
+    [IsContMDiffRiemannianBundle (I.prod J) ∞ (E × F) (fun p : M × N ↦ TangentSpace (I.prod J) p)]
+    (h : IsWarpedProduct I J N f) (p : M × N) :
+    ∃ (f' : M → ℝ) (hf' : ContMDiff I 𝓘(ℝ) ∞ f') (hf'₀ : ∀ x, f' x ≠ 0)
+      (_ : IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x))
+      (_ : IsContMDiffRiemannianBundle J ∞ F (fun y : N ↦ TangentSpace J y)),
+      (Continuous f → Subsingleton F ∨ f' = f) ∧
+        ((ofRiemannianBundle I M).warpedProdTangentSpace f' hf' hf'₀
+          (ofRiemannianBundle J N)).IsLeviCivitaConnection
+            (CovariantDerivative.leviCivitaConnection (I.prod J) (M × N)) := by
+  obtain ⟨f', hf', hf'₀, h', hff'⟩ := h.exists_contMDiff_ne_zero p.2
+  have := h'.isContMDiffRiemannianBundle_base (n := ∞) p.2
+  have := h'.isContMDiffRiemannianBundle_fiber (n := ∞) (hf'₀ p.1)
+  exact ⟨f', hf', hf'₀, ‹_›, ‹_›, hff', h'.isLeviCivitaConnection_warpedProdTangentSpace hf' hf'₀⟩
 
 end TauCeti.Manifold.ContMDiffNondegenerateMetric
