@@ -15,7 +15,7 @@ import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
 
 Let `y` be a finite family in a module, `B` a bilinear form and `L` a `ℤ`-submodule.
 If `B` takes values in the image of `ℤ` on `L ∩ ℤ·y`, the Gram determinant of `y`
-times the relative index squared lies in the image of `ℤ`. Over a linearly ordered
+times the relative index squared lies in the image of `ℤ`. Over a partially ordered
 ring, a positive Gram determinant and finite index make the product at least one.
 This applies to independent columns in a positive definite matrix pairing.
 
@@ -75,16 +75,16 @@ theorem exists_int_eq_gramDet_mul_relIndex_sq (B : BilinForm R M) (L : Submodule
 
 /-- With positive Gram determinant, integral pairing on `L ∩ ℤ·y` and finite index, the
 Gram determinant times the relative index squared is at least one. -/
-theorem one_le_gramDet_mul_relIndex_sq_of_gramDet_pos [LinearOrder R] [IsStrictOrderedRing R]
+theorem one_le_gramDet_mul_relIndex_sq_of_gramDet_pos [PartialOrder R] [IsStrictOrderedRing R]
     (B : BilinForm R M) (L : Submodule ℤ M) {y : n → M} (hdet : 0 < B.gramDet y)
     (hL : ∀ v ∈ L ⊓ span ℤ (Set.range y), ∀ w ∈ L ⊓ span ℤ (Set.range y), ∃ d : ℤ, B v w = d)
     (hfin : L.toAddSubgroup.relIndex (span ℤ (Set.range y)).toAddSubgroup ≠ 0) :
     1 ≤ B.gramDet y * (L.toAddSubgroup.relIndex (span ℤ (Set.range y)).toAddSubgroup : R) ^ 2 := by
   obtain ⟨d, hd⟩ := B.exists_int_eq_gramDet_mul_relIndex_sq L y hL
   have hindex : 0 < (L.toAddSubgroup.relIndex (span ℤ (Set.range y)).toAddSubgroup : R) := by
-    exact_mod_cast Nat.pos_of_ne_zero hfin
+    exact Nat.cast_pos.mpr (Nat.pos_of_ne_zero hfin)
   have hpos : (0 : R) < d := hd.symm ▸ mul_pos hdet (pow_pos hindex _)
-  have hdpos : 0 < d := by exact_mod_cast hpos
+  have hdpos : 0 < d := Int.cast_pos.mp hpos
   rw [← hd]
   exact_mod_cast Int.add_one_le_iff.mpr hdpos
 
