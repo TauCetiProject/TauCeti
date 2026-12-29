@@ -29,6 +29,8 @@ Seiberg–Witten deformation complex and the chamber structure of the Seiberg–
 * It is graded symmetric, `Q(y, x) = (-1)^(k k) Q(x, y)`
   (`TauCeti.deRhamCohomology.intersectionForm_swap`), and in particular symmetric for even `k`
   (`TauCeti.deRhamCohomology.isSymm_intersectionForm`).
+* Reversing the orientation negates it
+  (`TauCeti.deRhamCohomology.intersectionForm_neg_orientation`).
 * It is nondegenerate in every middle degree, by Poincaré duality
   (`TauCeti.deRhamCohomology.intersectionForm_nondegenerate`).
 * It vanishes on the classes pulled back along a smooth map to a manifold of dimension less than
@@ -101,6 +103,15 @@ theorem intersectionForm_swap (x y : deRhamCohomology I M k) :
 theorem isSymm_intersectionForm (hk : Even k) : (intersectionForm o).IsSymm :=
   LinearMap.BilinForm.isSymm_def.2 fun x y ↦ by
     rw [intersectionForm_swap o x y, (hk.mul_right k).neg_one_pow, one_mul]
+
+/-- **Reversing the orientation negates the intersection form**, in every middle degree. -/
+@[simp]
+theorem intersectionForm_neg_orientation : intersectionForm (-o) = -intersectionForm o := by
+  refine LinearMap.ext₂ fun x y ↦ ?_
+  obtain ⟨φ, rfl⟩ := mk_surjective I k x
+  obtain ⟨ψ, rfl⟩ := mk_surjective I k y
+  rw [LinearMap.neg_apply, LinearMap.neg_apply, intersectionForm_mk, intersectionForm_mk,
+    integralTopForm_neg]
 
 /-- **The intersection form is nondegenerate** (Poincaré duality), in every middle degree. -/
 theorem intersectionForm_nondegenerate : (intersectionForm o).Nondegenerate := by

@@ -60,6 +60,11 @@ Seiberg–Witten deformation complex, with the positive index of inertia of the 
   (`TauCeti.deRhamCohomology.sigPos_intersectionForm`), and its negative index that of the
   anti-self-dual harmonic forms (`TauCeti.deRhamCohomology.sigNeg_intersectionForm`). The space
   of self-dual harmonic forms depends on the metric; its dimension does not.
+* **Orientation reversal.** Reversing the orientation negates `Q`, so it interchanges the two
+  indices in every middle degree, with no metric
+  (`TauCeti.deRhamCohomology.sigPos_intersectionForm_neg_orientation`,
+  `TauCeti.deRhamCohomology.sigNeg_intersectionForm_neg_orientation`). In the harmonic picture,
+  it preserves the harmonic forms and negates the Hodge star, interchanging `H⁺` and `H⁻`.
 * **The case `b⁺ = 1`.** Every closed self-dual form is then a multiple of any given nonzero one
   (`TauCeti.deRhamCohomology.exists_eq_smul_of_finrank_selfDualClasses_eq_one`).
 * **No nonzero class with nonnegative square lies on the wall.** A class `c` with `Q(c, a) = 0`
@@ -88,6 +93,33 @@ open Bundle Module
 open scoped Manifold ContDiff
 
 namespace TauCeti.deRhamCohomology
+
+section NegOrientation
+
+variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
+  [IsManifold I ∞ M] [CompactSpace M] [BoundarylessManifold I M] [T2Space M] {k : ℕ}
+  (o : Manifold.Orientation I M (Fin (k + k)))
+
+/-- **Reversing the orientation interchanges the two inertia indices** of the intersection form,
+in every middle degree and with no metric, since it negates the form
+(`TauCeti.deRhamCohomology.intersectionForm_neg_orientation`). In the Riemannian description of
+the indices (`TauCeti.deRhamCohomology.sigPos_intersectionForm`), reversing the orientation
+preserves the harmonic space and negates the Hodge star, interchanging its two eigenspaces. -/
+theorem sigPos_intersectionForm_neg_orientation :
+    sigPos (intersectionForm (-o)).toQuadraticMap = sigNeg (intersectionForm o).toQuadraticMap := by
+  rw [intersectionForm_neg_orientation, LinearMap.BilinMap.toQuadraticMap_neg, sigPos_neg]
+
+/-- **Reversing the orientation interchanges the two inertia indices** of the intersection form,
+in every middle degree and with no metric, since it negates the form
+(`TauCeti.deRhamCohomology.intersectionForm_neg_orientation`). In the Riemannian description of
+the indices (`TauCeti.deRhamCohomology.sigNeg_intersectionForm`), reversing the orientation
+preserves the harmonic space and negates the Hodge star, interchanging its two eigenspaces. -/
+theorem sigNeg_intersectionForm_neg_orientation :
+    sigNeg (intersectionForm (-o)).toQuadraticMap = sigPos (intersectionForm o).toQuadraticMap := by
+  rw [intersectionForm_neg_orientation, LinearMap.BilinMap.toQuadraticMap_neg, sigNeg_neg]
+
+end NegOrientation
 
 section General
 
@@ -448,17 +480,6 @@ theorem sigNeg_intersectionForm (hk : Even (k + 1)) :
   · simp
   rw [LinearMap.BilinMap.toQuadraticMap_apply]
   exact (intersectionForm_self_pos_of_mem_selfDualClasses o hx hx0).le
-
-/-- Reversing the orientation interchanges the two inertia indices in even middle degree.
-The harmonic space is unchanged and the Hodge star exchanges its two eigenspaces. -/
-theorem signature_intersectionForm_neg_orientation (hk : Even (k + 1)) :
-    sigPos (intersectionForm (-o)).toQuadraticMap = sigNeg (intersectionForm o).toQuadraticMap ∧
-    sigNeg (intersectionForm (-o)).toQuadraticMap = sigPos (intersectionForm o).toQuadraticMap := by
-  constructor
-  · rw [sigPos_intersectionForm (-o) hk, sigNeg_intersectionForm o hk,
-      harmonicForms_neg_orientation, SmoothForm.selfDualForms_neg_orientation]
-  · rw [sigNeg_intersectionForm (-o) hk, sigPos_intersectionForm o hk,
-      harmonicForms_neg_orientation, SmoothForm.antiSelfDualForms_neg_orientation]
 
 /-- **A class `Q`-orthogonal to `H⁺` with `Q(c, c) ≥ 0` is zero**, in even middle degree.
 Informally, `Q`-orthogonality to `H⁺` says that the self-dual harmonic part of `c` vanishes, so a
