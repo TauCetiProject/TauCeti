@@ -100,7 +100,7 @@ theorem orthonormal_eigenvector :
     simpa only [Subtype.ext_iff] using F.inner_eigenvector i.property j.property
 
 /-- An eigenvector of nonzero eigenvalue has norm `1`. -/
-theorem norm_eigenvector {k : ℕ} (hk : F.eigenvalue k ≠ 0) : ‖F.eigenvector k‖ = 1 :=
+@[simp] theorem norm_eigenvector {k : ℕ} (hk : F.eigenvalue k ≠ 0) : ‖F.eigenvector k‖ = 1 :=
   F.orthonormal_eigenvector.1 ⟨k, hk⟩
 
 /-- The weights `λₖ ‖φₖ‖²` of the expansion are the eigenvalues. -/
@@ -256,24 +256,22 @@ theorem hasSum_re_inner_apply_self (hW : MeasurableSet W)
 theorem nuclearENorm_eq_tsum (hW : MeasurableSet W) (hT : IsKernelOperatorL2 T fun z ↦ K z.1 z.2) :
     T.nuclearENorm = ∑' k, ENNReal.ofReal (F.eigenvalue k) := by
   obtain ⟨_, b, -⟩ := exists_hilbertBasis 𝕜 (Lp 𝕜 2 (μ.restrict W))
-  have hnn (k : ℕ) (f : Lp 𝕜 2 (μ.restrict W)) :
-      0 ≤ F.eigenvalue k * ‖⟪f, F.eigenvector k⟫_𝕜‖ ^ 2 :=
-    mul_nonneg (F.eigenvalue_nonneg k) (sq_nonneg _)
-  rw [(F.isPositive hW hT).nuclearENorm_eq_tsum_inner b]
-  simp only [inner_re_symm (T _)]
-  -- Expand each diagonal entry, exchange the sums, and use Parseval for each eigenvector.
-  calc ∑' i, ENNReal.ofReal (RCLike.re ⟪b i, T (b i)⟫_𝕜)
-      = ∑' i, ∑' k, ENNReal.ofReal (F.eigenvalue k * ‖⟪b i, F.eigenvector k⟫_𝕜‖ ^ 2) := by
-        refine tsum_congr fun i ↦ ?_
-        have h := F.hasSum_re_inner_apply_self hW hT (b i)
-        rw [← h.tsum_eq, ENNReal.ofReal_tsum_of_nonneg (hnn · (b i)) h.summable]
-    _ = ∑' k, ∑' i, ENNReal.ofReal (F.eigenvalue k * ‖⟪b i, F.eigenvector k⟫_𝕜‖ ^ 2) :=
-        tsum_comm
-    _ = ∑' k, ENNReal.ofReal (F.eigenvalue k) := by
-        refine tsum_congr fun k ↦ ?_
-        have h := (b.hasSum_norm_inner_sq (F.eigenvector k)).mul_left (F.eigenvalue k)
-        rw [← ENNReal.ofReal_tsum_of_nonneg (hnn k <| b ·) h.summable, h.tsum_eq,
-          F.eigenvalue_mul_norm_eigenvector_sq k]
+  have huv : Summable fun k ↦ ‖F.eigenvector k‖ *
+      ‖(F.eigenvalue k : 𝕜) • F.eigenvector k‖ := by
+    refine F.summable_eigenvalue.congr fun k ↦ ?_
+    rw [norm_smul, RCLike.norm_ofReal, abs_of_nonneg (F.eigenvalue_nonneg k),
+      mul_left_comm, ← sq, F.eigenvalue_mul_norm_eigenvector_sq]
+  have h := b.hasSum_inner_apply_of_hasSum_rankOne (T := T)
+    (u := F.eigenvector) (v := fun k ↦ (F.eigenvalue k : 𝕜) • F.eigenvector k) huv
+    (by simpa only [map_smul, smul_apply] using F.hasSum_rankOne hW hT)
+  simp only [inner_smul_right, inner_self_eq_norm_sq_to_K, ← RCLike.ofReal_pow,
+    ← RCLike.ofReal_mul, F.eigenvalue_mul_norm_eigenvector_sq, ← RCLike.ofReal_tsum] at h
+  have hre := RCLike.hasSum_re 𝕜 h
+  have hp := F.isPositive hW hT
+  rw [← hp.positiveTrace_eq_nuclearENorm, hp.positiveTrace_eq_tsum b,
+    ← ENNReal.ofReal_tsum_of_nonneg (fun i ↦ hp.re_inner_nonneg_right (b i)) hre.summable,
+    hre.tsum_eq, RCLike.ofReal_re, ENNReal.ofReal_tsum_of_nonneg F.eigenvalue_nonneg
+      F.summable_eigenvalue]
 
 /-- **Eigenvectors**: each eigenfunction of nonzero eigenvalue is an eigenvector of the integral
 operator, `T φₖ = λₖ φₖ`. -/
