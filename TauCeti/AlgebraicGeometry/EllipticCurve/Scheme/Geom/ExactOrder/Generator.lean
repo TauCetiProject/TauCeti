@@ -122,12 +122,30 @@ the structure morphisms and carrying the zero section of `E'` to that of `E`; fo
 the base change `E_T`. Then the `T`-points `P` of `E'` for which `[P] + ⋯ + [NP]` is the inverse
 image of `V(I)` are the morphisms `T ⟶ E.generatorScheme I N` over `S`: a point `P` corresponds to
 the morphism whose image in `E` is `P ≫ g`
-(`closedSubschemePointsEquiv_apply_left_comp`). -/
-noncomputable abbrev generatorPointsEquivOfIsPullback :
+(`generatorPointsEquivOfIsPullback_apply_left_comp`). -/
+noncomputable def generatorPointsEquivOfIsPullback :
     {P : 𝟙_ (Over T.left) ⟶ Over.mk E'.structureMap // E'.multiplesDivisor P N = I.comap g} ≃
       (T ⟶ E.generatorScheme I N) :=
-  closedSubschemePointsEquiv hg h0 (E.generatorLocus I N)
+  (E.generatorLocus I N).subschemeOverPointsEquiv hg
     (multiplesDivisor_eq_comap_iff_generatorLocus_le_ker_comp hg h0)
+
+/-- The morphism to the generator scheme attached to a generator `P` of the inverse image of `V(I)`,
+followed by the inclusion in `E`, is `P ≫ g`. -/
+@[reassoc (attr := simp)]
+theorem generatorPointsEquivOfIsPullback_apply_left_comp
+    (P : {P : 𝟙_ (Over T.left) ⟶ Over.mk E'.structureMap //
+      E'.multiplesDivisor P N = I.comap g}) :
+    (generatorPointsEquivOfIsPullback I N hg h0 P).left ≫ (E.generatorLocus I N).subschemeι =
+      P.val.left ≫ g :=
+  subschemeOverPointsEquiv_apply_left_comp hg _ P
+
+/-- The generator attached to a morphism `y` from `T` to the generator scheme lies over the image of
+`y` in `E`. -/
+@[reassoc (attr := simp)]
+theorem generatorPointsEquivOfIsPullback_symm_apply_left_comp (y : T ⟶ E.generatorScheme I N) :
+    ((generatorPointsEquivOfIsPullback I N hg h0).symm y).val.left ≫ g =
+      y.left ≫ (E.generatorLocus I N).subschemeι :=
+  subschemeOverPointsEquiv_symm_apply_left_comp hg _ y
 
 end BaseChange
 

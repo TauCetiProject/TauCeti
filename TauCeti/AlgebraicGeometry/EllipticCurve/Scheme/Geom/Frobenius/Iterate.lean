@@ -8,8 +8,8 @@ module
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.CyclicSubgroup.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Frobenius.Isogeny
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Hom.Basic
+import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Hom.Kernel
 import TauCeti.AlgebraicGeometry.Frobenius.Thickening
-import TauCeti.AlgebraicGeometry.GroupScheme.ClosedSubgroup.BaseChange
 
 /-!
 # Iterated relative Frobenius of an elliptic curve and its kernel
@@ -196,14 +196,8 @@ theorem isOfExactOrder_one_prime_pow : E.IsOfExactOrder 1 (p ^ n) := by
   -- the divisor `p ^ n [0]` is the kernel of the `n`-fold relative Frobenius
   rw [isOfExactOrder_iff_of_multiplesDivisor_eq (multiplesDivisor_one_left (p ^ n)),
     ← E.ker_zero_comap_iterateRelativeFrobenius p hS n]
-  let F : Over.mk E.structureMap ⟶
-      Over.mk (E.baseChange (S.iterateFrobenius p hS n)).structureMap :=
-    (E.iterateRelativeFrobenius p hS n).hom.hom.hom
-  have hF : μ[Over.mk E.structureMap] ≫ F = (F ⊗ₘ F) ≫ μ[Over.mk _] := IsMonHom.mul_hom F
-  exact GroupScheme.exists_grpObj_isMonHom_comap (f := 𝟙 S) (g := F.left)
-    (by rw [Category.comp_id, Over.w F])
-    (by simpa only [Over.comp_left, Over.tensorHom_left] using congrArg Over.Hom.left hF) _
-    (isCyclicSubgroup_one_iff.mpr rfl).exists_grpObj_isMonHom
+  exact exists_grpObj_isMonHom_comap_ker_zero (hom_hom_hom_left_comp_structureMap _)
+    (zero_comp_hom_hom_hom_left _)
 
 include hS in
 /-- **The divisor `p ^ n [0]` is a cyclic subgroup of order `p ^ n`.** It is the kernel of the

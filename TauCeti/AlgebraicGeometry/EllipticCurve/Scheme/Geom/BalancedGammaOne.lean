@@ -246,7 +246,7 @@ theorem liftsEquiv_left_comp
   rw [hP.quotient.eq_baseChangeHom hg₁ h₁ (multiplesDivisor_of_point_eq hg₁ h₁ α.property) _ hm]
   -- `liftsEquiv` sends `α` to the value of `generatorPointsEquivOfIsPullback` at the second point
   -- of `α`, by definition
-  exact closedSubschemePointsEquiv_apply_left_comp _ _ _ _ _
+  exact generatorPointsEquivOfIsPullback_apply_left_comp _ _ _
 
 /-- The second point of the balanced structure attached to a morphism `y` from `T` to the scheme of
 generators, followed by the morphism `m` between the quotients compatible with `g₁`, is the image of

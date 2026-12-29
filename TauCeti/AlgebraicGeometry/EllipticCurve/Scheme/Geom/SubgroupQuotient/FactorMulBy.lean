@@ -9,16 +9,8 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.ExactOrder.Bas
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.SubgroupQuotient.EllipticCurve
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Torsion
 public import TauCeti.AlgebraicGeometry.GroupScheme.Isogeny.FactorisationDual
-import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.CyclicSubgroup.Basic
-import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Hom.Pointed
-import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.MulBy.Rank
-import TauCeti.AlgebraicGeometry.GroupScheme.ClosedSubgroup.BaseChange
+import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Hom.Kernel
 import TauCeti.AlgebraicGeometry.IdealSheaf.FaithfullyFlat
-import TauCeti.AlgebraicGeometry.IdealSheaf.Locality
-import TauCeti.AlgebraicGeometry.IdealSheaf.Section
-import TauCeti.AlgebraicGeometry.IdealSheaf.SubschemeMap
-import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.Basic
-import TauCeti.AlgebraicGeometry.Morphisms.Flat.Basic
 
 /-!
 # The kernel of the complementary isogeny of a quotient
@@ -118,13 +110,10 @@ theorem exists_grpObj_isMonHom_kerFactorMulBy :
     ∃ _ : GrpObj (Over.mk ((Q.kerFactorMulBy h).subschemeι ≫ Q.toEllipticCurveGeom.structureMap)),
       IsMonHom (Over.homMk (Q.kerFactorMulBy h).subschemeι :
         Over.mk ((Q.kerFactorMulBy h).subschemeι ≫ Q.toEllipticCurveGeom.structureMap) ⟶
-          Over.mk Q.toEllipticCurveGeom.structureMap) := by
-  -- it is the inverse image of the zero section, a subgroup scheme, under a homomorphism
-  refine GroupScheme.exists_grpObj_isMonHom_comap (f := 𝟙 S) (G := Over.mk E.structureMap)
-    (G' := Over.mk Q.toEllipticCurveGeom.structureMap)
-    ((Q.factorMulBy_structureMap h).trans (Category.comp_id _).symm) ?_ E.zero.ker
-    (isCyclicSubgroup_one_iff.mpr rfl).exists_grpObj_isMonHom
-  simpa only [mul_left, Over.mk_hom] using addition_comp_of_mapsZero (E := Q.toEllipticCurveGeom)
+          Over.mk Q.toEllipticCurveGeom.structureMap) :=
+  -- `kerFactorMulBy` is the kernel of the pointed morphism `Q.factorMulBy h`, by definition; `rw`
+  -- cannot use `kerFactorMulBy_def`, because the types depend on the closed subscheme
+  exists_grpObj_isMonHom_comap_ker_zero (E := Q.toEllipticCurveGeom)
     (Q.factorMulBy_structureMap h) (Q.zero_factorMulBy h)
 
 /-- **The homomorphism `E/C ⟶ E` is the dual isogeny** of the projection `E ⟶ E/C` when `C` has
@@ -145,38 +134,14 @@ theorem factorisationDual_ellipticProjectionHom_left {N : ℕ}
 
 /-! ### Finiteness and flatness -/
 
-/-- The structure morphism of the kernel of `E/C ⟶ E` is a base change of `E/C ⟶ E`, up to the
-isomorphism from the zero section of `E` to `S`. -/
+/-- The structure morphism of the kernel of `E/C ⟶ E` has every property of morphisms stable under
+base change which `E/C ⟶ E` has. -/
 private theorem kerFactorMulBy_structureMap_mem {W : MorphismProperty Scheme.{u}}
     [W.IsStableUnderBaseChange] (hW : W (Q.factorMulBy h)) :
     W ((Q.kerFactorMulBy h).subschemeι ≫ Q.toEllipticCurveGeom.structureMap) := by
-  have := E.zero.isIso_ker_subschemeι_comp E.zero_comp
-  have hι : (Q.kerFactorMulBy h).subschemeι ≫ Q.toEllipticCurveGeom.structureMap =
-      subschemeMap _ _ _ (E.zero.ker.le_map_comap (Q.factorMulBy h)) ≫
-        E.zero.ker.subschemeι ≫ E.structureMap := by
-    rw [subschemeMap_subschemeι_assoc, factorMulBy_structureMap]
-    -- the two sides agree by `kerFactorMulBy_def` and `toEllipticCurveGeom_structureMap`, but `rw`
-    -- cannot use the former: the type of the right side depends on the closed subscheme too
-    rfl
-  rw [hι]
-  exact (W.cancel_right_of_respectsIso _ _).mpr
-    (W.of_isPullback (E.zero.ker.isPullback_comap_subschemeι (Q.factorMulBy h)) hW)
-
-/-- For `n ≠ 0`, the homomorphism `E/C ⟶ E` through which `[n]` factors is flat. -/
-instance flat_factorMulBy [NeZero n] : Flat (Q.factorMulBy h) := by
-  have : Flat (Q.π ≫ Q.factorMulBy h) := by
-    rw [π_factorMulBy]
-    exact E.flat_mulBy_left (NeZero.ne n)
-  exact .of_comp_surjective Q.π _
-
-/-- The homomorphism `E/C ⟶ E` through which `[n]` factors is locally of finite presentation. -/
-instance locallyOfFinitePresentation_factorMulBy :
-    LocallyOfFinitePresentation (Q.factorMulBy h) := by
-  have : LocallyOfFinitePresentation (Q.factorMulBy h ≫ E.structureMap) := by
-    rw [factorMulBy_structureMap]
-    infer_instance
-  exact MorphismProperty.of_postcomp @LocallyOfFinitePresentation (W' := @LocallyOfFiniteType) _
-    E.structureMap inferInstance this
+  rw [kerFactorMulBy_def]
+  exact comap_ker_zero_subschemeι_comp_structureMap_mem (E := Q.toEllipticCurveGeom)
+    (Q.factorMulBy_structureMap h) hW
 
 /-- For `n ≠ 0`, the kernel of `E/C ⟶ E` is finite over the base. -/
 instance isFinite_kerFactorMulBy [NeZero n] :
@@ -215,10 +180,8 @@ theorem comap_baseChangeHom_kerFactorMulBy {S' : Scheme.{u}} {E' : EllipticCurve
     {I' : E'.carrier.IdealSheafData} (hI : I' = I.comap g) (Q' : E'.SubgroupQuotient I')
     (h' : I'.subschemeι ≫ (E'.mulBy n).left = I'.subschemeι ≫ E'.structureMap ≫ E'.zero) :
     (Q.kerFactorMulBy h).comap (Q.baseChangeHom hg h₀ hI Q') = Q'.kerFactorMulBy h' := by
-  rw [kerFactorMulBy_def, kerFactorMulBy_def,
-    hg.ker_eq_comap_of_comp_eq_id E.zero_comp E'.zero_comp h₀]
-  exact (comap_comp _ _ _).symm.trans <|
-    (congrArg E.zero.ker.comap (Q.baseChangeHom_factorMulBy hg h₀ hI Q' h h')).trans
-      (comap_comp _ _ _)
+  rw [kerFactorMulBy_def, kerFactorMulBy_def]
+  exact comap_comap_ker_zero_of_isPullback (E := Q.toEllipticCurveGeom)
+    (E₁ := Q'.toEllipticCurveGeom) hg h₀ (Q.baseChangeHom_factorMulBy hg h₀ hI Q' h h')
 
 end TauCeti.AlgebraicGeometry.EllipticCurveGeom.SubgroupQuotient

@@ -11,6 +11,7 @@ import TauCeti.CategoryTheory.Sites.KernelPair
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.GlobalSections
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Integral
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.MulBy.Finite
+import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.MulBy.Rank
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.SchemeTheoreticallyDominant
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Torsion
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Torsion.Etale.Locus
@@ -318,6 +319,22 @@ instance isFinite_factorMulBy [NeZero n] : IsFinite (Q.factorMulBy h) := by
     infer_instance
   have : IsProper (Q.factorMulBy h) := .of_comp _ E.structureMap
   exact .of_surjective_of_isIntegralHom_comp Q.π (Q.factorMulBy h)
+
+/-- For `n ≠ 0`, the map through which multiplication by `n` factors is flat. -/
+instance flat_factorMulBy [NeZero n] : Flat (Q.factorMulBy h) := by
+  have : Flat (Q.π ≫ Q.factorMulBy h) := by
+    rw [π_factorMulBy]
+    exact E.flat_mulBy_left (NeZero.ne n)
+  exact .of_comp_surjective Q.π _
+
+/-- The map through which multiplication by `n` factors is locally of finite presentation. -/
+instance locallyOfFinitePresentation_factorMulBy :
+    LocallyOfFinitePresentation (Q.factorMulBy h) := by
+  have : LocallyOfFinitePresentation (Q.factorMulBy h ≫ E.structureMap) := by
+    rw [factorMulBy_structureMap]
+    infer_instance
+  exact MorphismProperty.of_postcomp @LocallyOfFinitePresentation (W' := @LocallyOfFiniteType) _
+    E.structureMap inferInstance this
 
 /-- If the closed subscheme is killed by `1`, the projection is an isomorphism. -/
 theorem isIso_π_of_subschemeι_comp_mulBy_one

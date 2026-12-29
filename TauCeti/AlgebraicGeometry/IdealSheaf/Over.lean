@@ -10,7 +10,9 @@ public import Mathlib.AlgebraicGeometry.Over
 public import Mathlib.AlgebraicGeometry.Morphisms.QuasiFinite
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
+import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
 import TauCeti.CategoryTheory.Comma.Over.OverClass
+import TauCeti.CategoryTheory.Comma.Over.Pullback
 
 /-!
 # Closed subschemes of a scheme over a base
@@ -28,6 +30,9 @@ the category `Over S`, for a structure morphism `f : X ⟶ S` which is an explic
   object of `Over S`, for a morphism `f : X ⟶ S`.
 * `AlgebraicGeometry.Scheme.IdealSheafData.subschemeOverι I f`: the inclusion of `V(I)` in `X`, as a
   morphism of `Over S`.
+* `AlgebraicGeometry.Scheme.IdealSheafData.subschemeOverPointsEquiv I hg hp`: the sections of the
+  base change `X'` of `X` to `S'` with a property which cuts out `V(I)` are the morphisms
+  `S' ⟶ V(I)` over `S`.
 
 ## Main results
 
@@ -52,7 +57,7 @@ public section
 
 noncomputable section
 
-open CategoryTheory
+open CategoryTheory MonoidalCategory
 
 universe u
 
@@ -137,6 +142,53 @@ instance isClosedImmersion_subschemeOverι_left : IsClosedImmersion (I.subscheme
 /-- The inclusion of `V(I)` in `X` is a monomorphism of `Over S`. -/
 instance mono_subschemeOverι : Mono (I.subschemeOverι f) :=
   Over.mono_of_mono_left _
+
+section Points
+
+variable {I f} {X' S' : Scheme.{u}} {g : X' ⟶ X} {f' : X' ⟶ S'} {s : S' ⟶ S}
+
+variable (I) in
+/-- **Sections of a base change in a closed subscheme.** Let `X'` be the base change of `X` along
+`s : S' ⟶ S`, with projection `g : X' ⟶ X`, and let `p` be a property of the sections of `X'` over
+`S'` which holds for a section `P` exactly when `P ≫ g` factors through the closed subscheme `V(I)`
+of `X`. Then the sections with the property `p` are the morphisms `S' ⟶ V(I)` over `S`: a section
+`P` corresponds to the morphism whose image in `X` is `P ≫ g`
+(`subschemeOverPointsEquiv_apply_left_comp`). -/
+def subschemeOverPointsEquiv (hg : IsPullback g f' f s)
+    {p : (𝟙_ (Over S') ⟶ Over.mk f') → Prop} (hp : ∀ P, p P ↔ I ≤ (P.left ≫ g).ker) :
+    {P // p P} ≃ (Over.mk s ⟶ I.subschemeOver f) where
+  toFun P := TauCeti.closedImmersionOverLift (I.subschemeOverι f)
+    (Over.homMk (P.val.left ≫ g) (by
+      have hP : P.val.left ≫ f' = 𝟙 S' := Over.w P.val
+      simp [hg.w, reassoc_of% hP])) (by simpa using (hp P.val).mp P.property)
+  invFun y := ⟨Over.homMk (hg.lift (y ≫ I.subschemeOverι f).left (𝟙 S')
+      (by simpa using Over.w (y ≫ I.subschemeOverι f))) (by simp), by
+    simp only [hp, Over.homMk_left, hg.lift_fst, Over.comp_left, subschemeOverι_left]
+    -- the image of `y` in `X` factors through the closed subscheme
+    exact (ker_subschemeι _).symm.le.trans (y.left.le_ker_comp _)⟩
+  left_inv P := Subtype.ext <|
+    Over.hom_ext_of_isPullback (G := Over.mk f) (G' := Over.mk f') hg (by simp)
+  right_inv y := (cancel_mono (I.subschemeOverι f)).mp (by ext1; simp)
+
+/-- The morphism to the closed subscheme attached to a section `P`, followed by the inclusion in
+`X`, is `P ≫ g`. -/
+@[reassoc (attr := simp)]
+theorem subschemeOverPointsEquiv_apply_left_comp (hg : IsPullback g f' f s)
+    {p : (𝟙_ (Over S') ⟶ Over.mk f') → Prop} (hp : ∀ P, p P ↔ I ≤ (P.left ≫ g).ker)
+    (P : {P // p P}) :
+    (I.subschemeOverPointsEquiv hg hp P).left ≫ I.subschemeι = P.val.left ≫ g := by
+  simp [subschemeOverPointsEquiv]
+
+/-- The section attached to a morphism `y` to the closed subscheme lies over the image of `y` in
+`X`. -/
+@[reassoc (attr := simp)]
+theorem subschemeOverPointsEquiv_symm_apply_left_comp (hg : IsPullback g f' f s)
+    {p : (𝟙_ (Over S') ⟶ Over.mk f') → Prop} (hp : ∀ P, p P ↔ I ≤ (P.left ≫ g).ker)
+    (y : Over.mk s ⟶ I.subschemeOver f) :
+    ((I.subschemeOverPointsEquiv hg hp).symm y).val.left ≫ g = y.left ≫ I.subschemeι := by
+  simp [subschemeOverPointsEquiv]
+
+end Points
 
 end OverCategory
 

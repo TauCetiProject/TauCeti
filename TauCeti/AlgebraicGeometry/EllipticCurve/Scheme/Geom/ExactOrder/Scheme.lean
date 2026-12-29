@@ -89,12 +89,29 @@ be a scheme over `S` and `g : E' ⟶ E` a morphism of elliptic curves lying over
 pullback square with the structure morphisms and carrying the zero section of `E'` to that of `E`;
 for instance `E'` is the base change `E_T`. Then the `T`-points of `E'` of exact order `N` are the
 morphisms `T ⟶ E.exactOrderScheme N` over `S`: a point `P` corresponds to the morphism whose image
-in `E` is `P ≫ g` (`closedSubschemePointsEquiv_apply_left_comp`). -/
-noncomputable abbrev exactOrderPointsEquivOfIsPullback :
+in `E` is `P ≫ g` (`exactOrderPointsEquivOfIsPullback_apply_left_comp`). -/
+noncomputable def exactOrderPointsEquivOfIsPullback :
     {P : 𝟙_ (Over T.left) ⟶ Over.mk E'.structureMap // E'.IsOfExactOrder P N} ≃
       (T ⟶ E.exactOrderScheme N) :=
-  closedSubschemePointsEquiv hg h0 (E.exactOrderLocus N)
+  (E.exactOrderLocus N).subschemeOverPointsEquiv hg
     fun P ↦ isOfExactOrder_iff_exactOrderLocus_le_ker_comp hg h0 P N
+
+/-- The morphism to the exact-order scheme of a point `P` of exact order `N` of `E'`, followed by
+the inclusion in `E`, is `P ≫ g`. -/
+@[reassoc (attr := simp)]
+theorem exactOrderPointsEquivOfIsPullback_apply_left_comp
+    (P : {P : 𝟙_ (Over T.left) ⟶ Over.mk E'.structureMap // E'.IsOfExactOrder P N}) :
+    (exactOrderPointsEquivOfIsPullback N hg h0 P).left ≫ (E.exactOrderLocus N).subschemeι =
+      P.val.left ≫ g :=
+  Scheme.IdealSheafData.subschemeOverPointsEquiv_apply_left_comp hg _ P
+
+/-- The point of exact order `N` of `E'` attached to a morphism `y` from `T` to the exact-order
+scheme lies over the image of `y` in `E`. -/
+@[reassoc (attr := simp)]
+theorem exactOrderPointsEquivOfIsPullback_symm_apply_left_comp (y : T ⟶ E.exactOrderScheme N) :
+    ((exactOrderPointsEquivOfIsPullback N hg h0).symm y).val.left ≫ g =
+      y.left ≫ (E.exactOrderLocus N).subschemeι :=
+  Scheme.IdealSheafData.subschemeOverPointsEquiv_symm_apply_left_comp hg _ y
 
 end BaseChange
 
@@ -114,8 +131,7 @@ theorem exactOrderSchemeι_comp_mulBy : E.exactOrderSchemeι N ≫ E.mulBy N = 1
         (E.exactOrderScheme N).hom ≫ E.zero := by
     simp
   have hP := ((exactOrderPointsEquivOfIsPullback N hg h0).symm (𝟙 _)).property.comp_mulBy_eq_one
-  have hι := closedSubschemePointsEquiv_symm_apply_left_comp hg h0 (E.exactOrderLocus N)
-    (fun P ↦ isOfExactOrder_iff_exactOrderLocus_le_ker_comp hg h0 P N) (𝟙 _)
+  have hι := exactOrderPointsEquivOfIsPullback_symm_apply_left_comp hg h0 (𝟙 _)
   simp only [Over.mk_hom, Over.id_left, Category.id_comp] at hι
   ext1
   -- `[N]` commutes with the projection of the base change, and kills the universal point

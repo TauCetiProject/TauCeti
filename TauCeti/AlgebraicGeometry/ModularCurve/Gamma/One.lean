@@ -274,7 +274,7 @@ theorem gammaOneBaseChangeEquiv_apply_left_comp (X : EllObj B) (T : Over X.base)
     (α : (gammaOne B N).obj (op (X.baseChangeFunctor.obj T))) :
     (gammaOneBaseChangeEquiv X T α).left ≫ (X.curve.exactOrderLocus N).subschemeι =
       (gammaOneEquiv _ α).val.left ≫ (X.curve.baseChangeIso T.hom).hom ≫ pullback.fst _ _ :=
-  EllipticCurveGeom.closedSubschemePointsEquiv_apply_left_comp _ _ _ _ _
+  EllipticCurveGeom.exactOrderPointsEquivOfIsPullback_apply_left_comp _ _ _
 
 /-- **Naturality of `gammaOneBaseChangeEquiv`.** Along a morphism `k : T' ⟶ T` of schemes over the
 base of `X`, the morphism `T' ⟶ E.exactOrderScheme N` of the pull-back to `E_{T'}` of a
