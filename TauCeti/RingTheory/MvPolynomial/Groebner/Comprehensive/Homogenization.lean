@@ -10,6 +10,7 @@ public import TauCeti.Data.Finsupp.MonomialOrder.Reindex
 public import TauCeti.RingTheory.MvPolynomial.Groebner.Comprehensive.Stratum
 public import TauCeti.RingTheory.MvPolynomial.Homogenization
 import TauCeti.Algebra.MvPolynomial.Degrees
+import TauCeti.Data.Finsupp.Weight
 import TauCeti.RingTheory.MvPolynomial.Groebner.Dehomogenization
 import TauCeti.RingTheory.MvPolynomial.Groebner.Elimination
 import TauCeti.RingTheory.MvPolynomial.Homogeneous.CoefficientMap
@@ -223,28 +224,6 @@ section Homogenization
 variable (m : MonomialOrder (Fin n)) (J : Ideal (MvPolynomial (Fin n) A)) (i : Fin (n + 1))
   {L : ℕ → Set (Fin n →₀ ℕ)}
 
-/-- An exponent in `n + 1` variables is determined by its total degree and its entries other than
-the `i`-th one. -/
-private theorem eq_of_comp_succAbove_eq {a b : Fin (n + 1) →₀ ℕ}
-    (h : equivFunOnFinite.symm (a ∘ i.succAbove) = equivFunOnFinite.symm (b ∘ i.succAbove))
-    (hd : a.degree = b.degree) : a = b :=
-  monomial_left_injective (one_ne_zero (α := ℕ)) <|
-    dehomogenize_injOn i b.degree (isHomogeneous_monomial 1 hd) (isHomogeneous_monomial 1 rfl) <| by
-      rw [dehomogenize_monomial, dehomogenize_monomial, h]
-
-/-- Every exponent `b` in `n` variables is completed, by an `i`-th entry, to an exponent of any
-given total degree at least `|b|`. -/
-private theorem exists_comp_succAbove_eq (b : Fin n →₀ ℕ) (hd : b.degree ≤ d) :
-    ∃ a : Fin (n + 1) →₀ ℕ,
-      equivFunOnFinite.symm (a ∘ i.succAbove) = b ∧ a.degree = d := by
-  have h : equivFunOnFinite.symm
-      (equivFunOnFinite.symm (i.insertNth (d - b.degree) b) ∘ i.succAbove) = b := by
-    ext j
-    simp
-  refine ⟨_, h, ?_⟩
-  rw [degree_eq_sum, Fin.sum_univ_succAbove _ i]
-  simp [← degree_eq_sum, hd]
-
 /-- **Leading exponents of the homogenization.** Homogenize the ideal `J` with the new variable
 `Xᵢ`. An exponent `a` leads an element of the fibre at `p` of the homogenization exactly when `a`
 with its `i`-th entry dropped leads the nonzero specialization of an element of `J` of total degree
@@ -262,7 +241,7 @@ theorem comp_succAbove_mem_truncatedLeadingExponents_iff {a : Fin (n + 1) →₀
     have hF0 : map φ F ≠ 0 := fun h ↦ hf0 (by rw [h, map_zero])
     refine ⟨F, (Ideal.mem_homogenization_iff_of_isHomogeneous hF).2 hf, hF, hF0, ?_⟩
     rw [degree_dehomogenize_of_isHomogeneous (hF.map φ)] at hfa
-    exact eq_of_comp_succAbove_eq i hfa <|
+    exact eq_of_comp_succAbove_eq_of_degree_eq i hfa <|
       ((hF.map φ).degree_eq_sum_deg_support ((m.insertNth i).degree_mem_support hF0)).symm
   · rintro ⟨F, hFJ, hF, hF0, hFa⟩
     refine ⟨dehomogenize i F, Ideal.dehomogenize_mem_of_mem_homogenization hFJ,
@@ -283,7 +262,11 @@ theorem truncatedLeadingExponents_eq_iff_standardMonomials_homogenization :
       comp_succAbove_mem_truncatedLeadingExponents_iff]
   · ext d b
     by_cases hbd : b.degree ≤ d
-    · obtain ⟨a, rfl, rfl⟩ := exists_comp_succAbove_eq i b hbd
+    · -- Complete `b` by an `i`-th entry to an exponent of total degree `d`.
+      obtain ⟨a, rfl, rfl⟩ : ∃ a : Fin (n + 1) →₀ ℕ,
+          equivFunOnFinite.symm (a ∘ i.succAbove) = b ∧ a.degree = d :=
+        ⟨equivFunOnFinite.symm (i.insertNth (d - b.degree) b), by ext; simp,
+          by rw [degree_equivFunOnFinite_symm_insertNth, Nat.sub_add_cancel hbd]⟩
       rw [comp_succAbove_mem_truncatedLeadingExponents_iff, h,
         comp_succAbove_mem_truncatedLeadingExponents_iff]
     · exact iff_of_false (fun hb ↦ hbd (degree_le_of_mem_truncatedLeadingExponents hb))
