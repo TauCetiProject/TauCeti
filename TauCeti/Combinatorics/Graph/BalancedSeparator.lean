@@ -64,6 +64,10 @@ theorem totalWeight_eq_finsum_coe (G : Graph V E) (w : V → ℝ) :
     G.totalWeight w = ∑ᶠ v : V(G), w v :=
   (finsum_set_coe_eq_finsum_mem _).symm
 
+/-- The total weight is nonnegative when the weight of every vertex of `G` is. -/
+theorem totalWeight_nonneg (hw : ∀ v ∈ V(G), 0 ≤ w v) : 0 ≤ G.totalWeight w :=
+  finsum_nonneg fun v ↦ finsum_nonneg (hw v)
+
 /-- Every component of `G - X` has weight at most `a`. The components are those of the simple graph
 underlying `G - X`. -/
 def FlapsWeighAtMost (G : Graph V E) (w : V → ℝ) (X : Set V) (a : ℝ) : Prop :=
@@ -176,10 +180,8 @@ theorem exists_separation_finsum_le (hV : V(G).Finite) {h : ℕ}
       ∑ᶠ v ∈ B \ A, w v ≤ 2 * G.totalWeight w / 3 := by
   have := hV.to_subtype
   obtain ⟨X, hXV, hcard, hX⟩ := exists_balanced_vertex_separator hV hG hw
-  have hW : 0 ≤ G.totalWeight w :=
-    G.totalWeight_eq_finsum_coe w ▸ finsum_nonneg fun v ↦ hw v v.property
   obtain ⟨A, B, hAB, rfl, h⟩ := (flapsWeighAtMost_iff_exists_separation hw hXV).mp
-    (hX.mono (by linarith))
+    (hX.mono (by linarith [totalWeight_nonneg hw]))
   exact ⟨A, B, hAB, hcard, h⟩
 
 end Graph
