@@ -92,15 +92,12 @@ two duals of a finite projective comodule. -/
 def leftDualIsoDual (hinv : Function.Involutive (HopfAlgebra.antipode k : H →ₗ[k] H)) :
     leftDual hS M ≅ dual k H M :=
   isoOfLinearEquiv (N := dual k H M) (leftDualEquiv hS M) <| by
-    have h : TensorProduct.map (LinearMap.id : Module.Dual k M →ₗ[k] _) LinearMap.id ∘ₗ
-          (Comodule.contravariantDual M (HopfAlgebra.inverseAntipodeSq hS)).coact =
-        (Comodule.dual k H M).coact ∘ₗ LinearMap.id := by
-      rw [HopfAlgebra.inverseAntipodeSq_eq_id_of_involutive hinv hS, Comodule.contravariantDual_id,
-        TensorProduct.map_id, LinearMap.id_comp, LinearMap.comp_id]
+    have hc : (Comodule.contravariantDual M (HopfAlgebra.inverseAntipodeSq hS)).coact =
+        (Comodule.dual k H M).coact := by
+      rw [HopfAlgebra.inverseAntipodeSq_eq_id_of_involutive hinv hS, Comodule.contravariantDual_id]
+    rw [Comodule.dual_coact] at hc
     rw [leftDual_coact, dual_coact]
-    rw [Comodule.dual_coact] at h
-    -- `leftDualEquiv` is the identity, by definition.
-    exact h
+    exact TensorProduct.map_refl_id_comp_of_eq (R₀ := k) (C₀ := H) (M := Module.Dual k M) hc
 
 /-- The isomorphism `leftDualIsoDual` is `leftDualEquiv` on the underlying modules. -/
 @[simp]

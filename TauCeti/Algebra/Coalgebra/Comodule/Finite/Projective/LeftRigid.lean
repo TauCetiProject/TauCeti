@@ -60,7 +60,7 @@ theorem projectiveRigidCategory_leftDual_obj
 /-- The underlying evaluation in the projective subcategory is `leftDualEvaluation`. -/
 -- The simp lemma ObjectProperty.exactPairingFullSubcategory_evaluation_hom
 -- already rewrites the left side to the ambient evaluation.
-theorem projectiveRigidCategory_evaluation
+theorem projectiveRigidCategory_evaluation_hom
     (M : (isProjective.{u, v, u} k H).FullSubcategory) :
     letI := projectiveRigidCategory hS
     (ε_ (ᘁM) M).hom = leftDualEvaluation hS M.obj :=
@@ -72,7 +72,7 @@ theorem projectiveRigidCategory_evaluation
 /-- The underlying coevaluation in the projective subcategory is `leftDualCoevaluation`. -/
 -- The simp lemma ObjectProperty.exactPairingFullSubcategory_coevaluation_hom
 -- already rewrites the left side to the ambient coevaluation.
-theorem projectiveRigidCategory_coevaluation
+theorem projectiveRigidCategory_coevaluation_hom
     (M : (isProjective.{u, v, u} k H).FullSubcategory) :
     letI := projectiveRigidCategory hS
     (η_ (ᘁM) M).hom = leftDualCoevaluation hS M.obj :=
