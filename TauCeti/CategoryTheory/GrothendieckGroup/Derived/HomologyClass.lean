@@ -10,7 +10,7 @@ public import TauCeti.CategoryTheory.GrothendieckGroup.Abelian
 public import TauCeti.CategoryTheory.ObjectProperty.FullSubcategory
 public import TauCeti.CategoryTheory.ObjectProperty.Kernels
 
-import TauCeti.Algebra.Homology.DerivedCategory.Bounded.Basic
+import Mathlib.Algebra.Homology.DerivedCategory.SingleTriangle
 import TauCeti.Algebra.Homology.DerivedCategory.Homology.In.Bounded
 import TauCeti.Algebra.Homology.DerivedCategory.TStructure
 import TauCeti.CategoryTheory.GrothendieckGroup.HomologicalFunctor

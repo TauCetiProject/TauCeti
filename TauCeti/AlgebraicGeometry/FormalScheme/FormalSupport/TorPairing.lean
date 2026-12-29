@@ -10,8 +10,8 @@ public import TauCeti.AlgebraicGeometry.FormalScheme.StrictComplex.CupProduct
 public import TauCeti.AlgebraicGeometry.FormalScheme.Tor
 public import TauCeti.CategoryTheory.GrothendieckGroup.Derived.HomologyClass
 
-import TauCeti.Algebra.Homology.DerivedCategory.Bounded.Basic
 import TauCeti.Algebra.Homology.DerivedCategory.Homology.In.Bounded
+import TauCeti.Algebra.Homology.DerivedCategory.TStructure
 import TauCeti.Algebra.Homology.Monoidal.KFlat.LeftDerivedTensor.Associator.Basic
 
 /-!

@@ -10,7 +10,7 @@ public import TauCeti.AlgebraicGeometry.FormalScheme.StrictComplex.GrothendieckG
 public import TauCeti.CategoryTheory.GrothendieckGroup.Derived.HomologyClass
 
 import TauCeti.Algebra.Homology.CochainComplex.Double
-import TauCeti.Algebra.Homology.DerivedCategory.Bounded.Basic
+import TauCeti.Algebra.Homology.DerivedCategory.TStructure
 import TauCeti.Algebra.Homology.EulerCharacteristic.HomologySequence
 import TauCeti.CategoryTheory.ObjectProperty.Homology
 

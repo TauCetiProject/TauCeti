@@ -137,6 +137,7 @@ theorem cohK0TorPairing_comm (h : ker k ≤ ker i ⊔ ker j) (x : CohK0 Y) (y : 
 
 /-- The pairing with values in a larger closed formal subscheme `W'` is the direct image of the one
 with values in `W`. -/
+@[simp]
 theorem cohK0Pushforward_cohK0TorPairing [W'.IsLocallyNoetherian] [CompactSpace W']
     [EssentiallySmall.{w₄} W'.Coh] (m : W ⟶ W') (k' : W' ⟶ X) [IsClosedImmersion m]
     [IsClosedImmersion k'] (h : ker (m ≫ k') ≤ ker i ⊔ ker j) (x : CohK0 Y) (y : CohK0 Z) :
@@ -149,6 +150,7 @@ theorem cohK0Pushforward_cohK0TorPairing [W'.IsLocallyNoetherian] [CompactSpace 
 
 /-- For `Y ⊆ Y'`, the direct image in `K′₀(Y')` of a class of `K′₀(Y)` has the same pairing with the
 classes of `K′₀(Z)`. -/
+@[simp]
 theorem cohK0TorPairing_cohK0Pushforward_left [Y'.IsLocallyNoetherian] [CompactSpace Y']
     [EssentiallySmall.{w₄} Y'.Coh] (m : Y ⟶ Y') (i' : Y' ⟶ X) [IsClosedImmersion m]
     [IsClosedImmersion i'] (h : ker k ≤ ker i' ⊔ ker j) (x : CohK0 Y) (y : CohK0 Z) :
@@ -162,6 +164,7 @@ theorem cohK0TorPairing_cohK0Pushforward_left [Y'.IsLocallyNoetherian] [CompactS
 
 /-- For `Z ⊆ Z'`, the direct image in `K′₀(Z')` of a class of `K′₀(Z)` has the same pairing with the
 classes of `K′₀(Y)`. -/
+@[simp]
 theorem cohK0TorPairing_cohK0Pushforward_right [Z'.IsLocallyNoetherian] [CompactSpace Z']
     [EssentiallySmall.{w₄} Z'.Coh] (m : Z ⟶ Z') (j' : Z' ⟶ X) [IsClosedImmersion m]
     [IsClosedImmersion j'] (h : ker k ≤ ker i ⊔ ker j') (x : CohK0 Y) (y : CohK0 Z) :
@@ -256,8 +259,8 @@ variable {X Y Z : FormalScheme.{u}} [X.IsLocallyNoetherian] [CompactSpace X]
 /-- The class of the structure sheaf of `X` is a left unit. -/
 @[simp]
 theorem cohK0TorPairing_tensorUnit_left [EssentiallySmall.{w₁} X.Coh] [EssentiallySmall.{w₂} Z.Coh]
-    (h : ker j ≤ ker (𝟙 X) ⊔ ker j) (x : CohK0 Z) :
-    cohK0TorPairing hX (𝟙 X) j j h (.of (𝟙_ X.Coh) : CohK0 X) x = x := by
+    (x : CohK0 Z) :
+    cohK0TorPairing hX (𝟙 X) j j le_sup_right (.of (𝟙_ X.Coh) : CohK0 X) x = x := by
   refine (cohK0EquivCohSupported.{w₂, u + 1} j rfl).injective ?_
   have hker : ker (𝟙 X) ≤ ⊥ := (ker_eq_bot_of_isIso (𝟙 X)).le
   -- the module underlying the unit of `X.Coh` is by definition the structure sheaf, and its direct
@@ -279,23 +282,21 @@ theorem cohK0TorPairing_tensorUnit_left [EssentiallySmall.{w₁} X.Coh] [Essenti
 /-- The class of the structure sheaf of `X` is a right unit. -/
 @[simp]
 theorem cohK0TorPairing_tensorUnit_right [EssentiallySmall.{w₁} X.Coh]
-    [EssentiallySmall.{w₂} Y.Coh] (h : ker i ≤ ker i ⊔ ker (𝟙 X)) (x : CohK0 Y) :
-    cohK0TorPairing hX i (𝟙 X) i h x (.of (𝟙_ X.Coh) : CohK0 X) = x := by
+    [EssentiallySmall.{w₂} Y.Coh] (x : CohK0 Y) :
+    cohK0TorPairing hX i (𝟙 X) i le_sup_left x (.of (𝟙_ X.Coh) : CohK0 X) = x := by
   rw [cohK0TorPairing_comm, cohK0TorPairing_tensorUnit_left]
 
 /-- The derived intersection of `X` with `Z` has the class of the structure sheaf of `Z`. -/
 @[simp]
-theorem derivedIntersectionClass_id_left [EssentiallySmall.{w₁} Z.Coh]
-    (h : ker j ≤ ker (𝟙 X) ⊔ ker j) :
-    derivedIntersectionClass hX (𝟙 X) j j h = (.of (𝟙_ Z.Coh) : CohK0 Z) := by
+theorem derivedIntersectionClass_id_left [EssentiallySmall.{w₁} Z.Coh] :
+    derivedIntersectionClass hX (𝟙 X) j j le_sup_right = (.of (𝟙_ Z.Coh) : CohK0 Z) := by
   rw [← cohK0TorPairing_of_tensorUnit_of_tensorUnit.{w, u + 1, w₁, w₁},
     cohK0TorPairing_tensorUnit_left]
 
 /-- The derived intersection of `Y` with `X` has the class of the structure sheaf of `Y`. -/
 @[simp]
-theorem derivedIntersectionClass_id_right [EssentiallySmall.{w₁} Y.Coh]
-    (h : ker i ≤ ker i ⊔ ker (𝟙 X)) :
-    derivedIntersectionClass hX i (𝟙 X) i h = (.of (𝟙_ Y.Coh) : CohK0 Y) := by
+theorem derivedIntersectionClass_id_right [EssentiallySmall.{w₁} Y.Coh] :
+    derivedIntersectionClass hX i (𝟙 X) i le_sup_left = (.of (𝟙_ Y.Coh) : CohK0 Y) := by
   rw [derivedIntersectionClass_comm, derivedIntersectionClass_id_left]
 
 end Noetherian
