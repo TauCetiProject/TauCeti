@@ -13,9 +13,9 @@ import TauCeti.Geometry.Symplectic.Prod.Basic
 # Almost complex structures of order zero on sections of vector bundles
 
 An almost complex structure `J` on the real vector space `Γ(E)` of `C^n` sections of a vector
-bundle `E` comes from a bundle map `E → E` when it commutes with multiplication by real `C^n`
-functions, that is, when it is a differential operator of order zero. This file gives two sources of
-such structures. If `E` is a complex vector bundle, multiplication by `i` on `Γ(E)`, the structure
+bundle `E` is a differential operator of order zero when it is linear over the real `C^n` functions,
+that is, when it commutes with multiplication by them. This file gives two sources of such
+structures. If `E` is a complex vector bundle, multiplication by `i` on `Γ(E)`, the structure
 `TauCeti.AlmostComplexStructure.ofComplexModule`, has order zero
 (`TauCeti.AlmostComplexStructure.ofComplexModule_mem_differentialOperators_zero`). If `J₁` and `J₂`
 are almost complex structures on `Γ(E₁)` and `Γ(E₂)`, then `(s₁, s₂) ↦ (J₁ s₁, J₂ s₂)` is one on
@@ -51,7 +51,7 @@ variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedSpace ℂ
   [∀ x, Module ℂ (V x)] [∀ x, IsScalarTower ℝ ℂ (V x)] [VectorBundle ℝ F V] [VectorBundle ℂ F V]
 
 /-- Multiplication by `i` on the `C^n` sections of a complex vector bundle over a real manifold is
-a bundle map: a real differential operator of order zero. -/
+linear over the real `C^n` functions: it is a real differential operator of order zero. -/
 theorem ofComplexModule_mem_differentialOperators_zero :
     (ofComplexModule Cₛ^n⟮I; F, V⟯).toLinearMap ∈
       differentialOperators ℝ C^n⟮I, M; ℝ⟯ Cₛ^n⟮I; F, V⟯ Cₛ^n⟮I; F, V⟯ 0 :=
@@ -93,8 +93,8 @@ theorem sectionProd_apply_apply (s : Cₛ^n⟮I; F₁ × F₂, E₁ ×ᵇ E₂�
 
 variable {J₁ J₂}
 
-/-- The direct sum of two bundle maps is a bundle map: if `J₁` and `J₂` are differential operators
-of order zero, then so is their direct sum. -/
+/-- If `J₁` and `J₂` are differential operators of order zero, that is, linear over the real `C^n`
+functions, then so is their direct sum. -/
 theorem sectionProd_mem_differentialOperators_zero
     (h₁ : J₁.toLinearMap ∈ differentialOperators ℝ C^n⟮I, M; ℝ⟯ _ _ 0)
     (h₂ : J₂.toLinearMap ∈ differentialOperators ℝ C^n⟮I, M; ℝ⟯ _ _ 0) :
