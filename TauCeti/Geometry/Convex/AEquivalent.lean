@@ -20,13 +20,13 @@ to translation, cells of the same arrangement of hyperplanes of type `A`, the on
 triangulate the dilates of `v` canonically.
 
 A-equivalent families have the same differences up to integer combinations. So they are
-affinely independent at the same time, and if their points lie in a lattice they have the same edge
-lattice and the same index.
+affinely independent at the same time, and if the differences of the points of one of them lie in a
+lattice, so do those of the other, and both have the same edge lattice and the same index.
 
 Every cell of the canonical triangulation of a dilate of an ordered simplex, listed from its last
 vertex to its first, is A-equivalent to the simplex. Repeated canonical subdivision therefore stays
-in one class. A real function that is affine on the dilate and increases along the simplex
-increases along each cell, so it lists the vertices of all cells in this order at the same time.
+in one class. An affine function on the whole space that increases along the simplex increases along
+each cell, so it lists the vertices of all cells in this order at the same time.
 
 ## Main definitions
 
@@ -37,10 +37,10 @@ increases along each cell, so it lists the vertices of all cells in this order a
 
 * `TauCeti.AEquivalent.refl`, `TauCeti.AEquivalent.symm`, `TauCeti.AEquivalent.trans`:
   A-equivalence is an equivalence relation.
-* `TauCeti.AEquivalent.vectorSpan_eq`, `TauCeti.AEquivalent.affineIndependent_iff`,
-  `TauCeti.AEquivalent.edgeLattice_eq`, `TauCeti.AEquivalent.latticeIndex_eq`: A-equivalent
-  families have the same vector span over every ring, are affinely independent at the same time,
-  and have the same edge lattice and index.
+* `TauCeti.AEquivalent.vectorSpan_eq`, `TauCeti.AEquivalent.affineIndependent_iff`: A-equivalent
+  families have the same vector span over every ring and are affinely independent at the same time.
+* `TauCeti.AEquivalent.edgeLattice_eq`, `TauCeti.AEquivalent.latticeIndex_eq`: A-equivalent families
+  whose integer vector span lies in a lattice have the same edge lattice and index.
 * `TauCeti.AEquivalent.map`, `TauCeti.AEquivalent.strictMono`: A-equivalence is preserved by affine
   maps, and among families of scalars it preserves strict monotonicity.
 * `TauCeti.aEquivalent_kuhnVertex`: the cells of the canonical triangulations of the dilates of an
@@ -75,7 +75,7 @@ theorem aEquivalent_iff : AEquivalent v w ↔
 namespace AEquivalent
 
 /-- A family is A-equivalent to itself. -/
-@[refl]
+@[refl, simp]
 protected theorem refl (v : Fin (n + 1) → E) : AEquivalent v v := ⟨1, fun _ ↦ rfl⟩
 
 /-- A-equivalence is symmetric. -/
@@ -130,24 +130,26 @@ theorem affineIndependent_iff {𝕜 : Type*} [DivisionRing 𝕜] [Module 𝕜 E]
 
 variable [DecidableEq E] {L : Submodule ℤ E}
 
-/-- A-equivalent families of lattice points have the same edge lattice. -/
-theorem edgeLattice_eq (h : AEquivalent v w) (hv : ∀ i, v i ∈ L) (hw : ∀ i, w i ∈ L) :
+/-- If the differences of the points of `v` lie in `L`, every family A-equivalent to `v` has the
+same edge lattice as `v`. -/
+theorem edgeLattice_eq (h : AEquivalent v w) (hv : vectorSpan ℤ (Set.range v) ≤ L) :
     L.edgeLattice (univ.image v) = L.edgeLattice (univ.image w) := by
-  rw [L.edgeLattice_eq_vectorSpan_int _ (by simpa [Set.range_subset_iff] using hv),
-    L.edgeLattice_eq_vectorSpan_int _ (by simpa [Set.range_subset_iff] using hw)]
+  rw [L.edgeLattice_eq_vectorSpan_int_of_vectorSpan_le _ (by simpa using hv),
+    L.edgeLattice_eq_vectorSpan_int_of_vectorSpan_le _ (by simpa [← h.vectorSpan_eq ℤ] using hv)]
   simp [h.vectorSpan_eq ℤ]
 
 variable [Module ℝ E]
 
 /-- A-equivalent families have the same direction lattice. -/
-theorem directionLattice_eq (L : Submodule ℤ E) (h : AEquivalent v w) :
+theorem directionLattice_eq (h : AEquivalent v w) (L : Submodule ℤ E) :
     L.directionLattice (univ.image v) = L.directionLattice (univ.image w) := by
   simp [Submodule.directionLattice_def, h.vectorSpan_eq ℝ]
 
-/-- A-equivalent families of lattice points have the same index. -/
-theorem latticeIndex_eq (h : AEquivalent v w) (hv : ∀ i, v i ∈ L) (hw : ∀ i, w i ∈ L) :
+/-- If the differences of the points of `v` lie in `L`, every family A-equivalent to `v` has the
+same index as `v`. -/
+theorem latticeIndex_eq (h : AEquivalent v w) (hv : vectorSpan ℤ (Set.range v) ≤ L) :
     L.latticeIndex (univ.image v) = L.latticeIndex (univ.image w) := by
-  rw [Submodule.latticeIndex_def, Submodule.latticeIndex_def, h.edgeLattice_eq hv hw,
+  rw [Submodule.latticeIndex_def, Submodule.latticeIndex_def, h.edgeLattice_eq hv,
     h.directionLattice_eq]
 
 end AEquivalent

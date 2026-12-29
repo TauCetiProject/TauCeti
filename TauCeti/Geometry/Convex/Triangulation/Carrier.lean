@@ -20,8 +20,9 @@ span of `s`, and modulo integers their barycentric coordinates are the weights `
 `u = ∑ x ∈ s, a x • x`. The box carrier of `u` in `s` is the face of the points whose weight is not
 an integer. It is empty exactly when `u` lies in the edge lattice of `s`. Otherwise it has a
 non-degenerate box point: a lattice point of its affine span with no integer barycentric
-coordinate. Dilating a triangulation and subdividing it around such points lowers the index of the
-simplices that contain their carriers.
+coordinate. Such points are used to lower the index of the simplices that contain their carriers:
+for a sufficiently divisible dilate of the triangulation, one looks for a suitable refinement, with
+the box points among its vertices, whose simplices inside those simplices all have smaller index.
 
 To do this for several simplices at the same time, no two of the carriers may lie in a common
 simplex of the triangulation. For A-equivalent ordered simplices (`TauCeti.AEquivalent`) this can be
@@ -40,8 +41,9 @@ that contains both carriers are unique.
 
 ## Main statements
 
-* `Finset.boxCarrier_eq_empty_iff`: the box carrier of `u` is empty exactly when `u` lies in the
-  edge lattice.
+* `Finset.boxCarrier_eq_empty_iff`, `Finset.boxCarrier_eq_empty_iff_mem_edgeLattice`: the box
+  carrier of `u` is empty exactly when `u` is an integer combination of differences of points of
+  `s`. If these differences are lattice vectors, this says that `u` lies in the edge lattice.
 * `Finset.exists_sum_smul_mem_forall_ne_intCast_boxCarrier`: a nonempty box carrier of a lattice
   vector has a non-degenerate box point.
 * `TauCeti.AEquivalent.boxCarrier_eq`: the box carriers of a vector in two A-equivalent simplices
@@ -70,6 +72,13 @@ open Classical in
 `u = ∑ x ∈ s, a x • x` for weights `a` of sum `0` whose value at `p` is not an integer. -/
 noncomputable def boxCarrier (s : Finset E) (u : E) : Finset E :=
   s.filter fun p ↦ ∃ a : E → ℝ, ∑ x ∈ s, a x = 0 ∧ ∑ x ∈ s, a x • x = u ∧ ∀ n : ℤ, a p ≠ n
+
+open Classical in
+/-- The box carrier of `u` in `s` is the set of the points of `s` at which `u` has a weight that is
+not an integer, as a filter of `s`. -/
+theorem boxCarrier_def (s : Finset E) (u : E) : s.boxCarrier u =
+    s.filter fun p ↦ ∃ a : E → ℝ, ∑ x ∈ s, a x = 0 ∧ ∑ x ∈ s, a x • x = u ∧ ∀ n : ℤ, a p ≠ n :=
+  (rfl)
 
 /-- A point of `s` lies in the box carrier of `u` when `u` is a combination of the points of `s`
 with weights of sum `0` whose weight at the point is not an integer. -/
@@ -130,14 +139,13 @@ theorem exists_sum_smul_mem_forall_ne_intCast_boxCarrier {L : Submodule ℤ E}
     push_cast at h ⊢
     linarith
 
-/-- Let `s` be an affinely independent set of points of `L`. The box carrier in `s` of a vector
-parallel to `s` is empty exactly when the vector lies in the edge lattice of `s`. -/
-theorem boxCarrier_eq_empty_iff {L : Submodule ℤ E} (hs : (s : Set E) ⊆ L)
-    (hind : AffineIndependent ℝ ((↑) : s → E)) (hu : u ∈ vectorSpan ℝ (s : Set E)) :
-    s.boxCarrier u = ∅ ↔ u ∈ L.edgeLattice s := by
+/-- Let `s` be affinely independent. The box carrier in `s` of a vector parallel to `s` is empty
+exactly when the vector is an integer combination of differences of points of `s`. -/
+theorem boxCarrier_eq_empty_iff (hind : AffineIndependent ℝ ((↑) : s → E))
+    (hu : u ∈ vectorSpan ℝ (s : Set E)) :
+    s.boxCarrier u = ∅ ↔ u ∈ vectorSpan ℤ (s : Set E) := by
   obtain ⟨a, ha, hau⟩ := TauCeti.mem_vectorSpan_finset_iff.1 hu
-  rw [L.edgeLattice_eq_vectorSpan_int s hs, Submodule.mem_toAddSubgroup,
-    TauCeti.mem_vectorSpan_finset_iff, eq_empty_iff_forall_notMem]
+  rw [TauCeti.mem_vectorSpan_finset_iff, eq_empty_iff_forall_notMem]
   constructor
   · intro h
     have hint : ∀ x ∈ s, ∃ n : ℤ, a x = n := fun x hx ↦ by
@@ -152,6 +160,15 @@ theorem boxCarrier_eq_empty_iff {L : Submodule ℤ E} (hs : (s : Set E) ⊆ L)
     exact (mem_boxCarrier_iff_of_sum_eq (a := fun x ↦ (m x : ℝ)) hind (by exact_mod_cast hm)
       (by simpa [Int.cast_smul_eq_zsmul] using hmu) hxs).1 hx (m x) rfl
 
+/-- Let `s` be an affinely independent set of points whose differences lie in `L`. The box carrier
+in `s` of a vector parallel to `s` is empty exactly when the vector lies in the edge lattice of
+`s`. -/
+theorem boxCarrier_eq_empty_iff_mem_edgeLattice {L : Submodule ℤ E}
+    (hs : vectorSpan ℤ (s : Set E) ≤ L) (hind : AffineIndependent ℝ ((↑) : s → E))
+    (hu : u ∈ vectorSpan ℝ (s : Set E)) : s.boxCarrier u = ∅ ↔ u ∈ L.edgeLattice s := by
+  rw [boxCarrier_eq_empty_iff hind hu, L.edgeLattice_eq_vectorSpan_int_of_vectorSpan_le s hs,
+    Submodule.mem_toAddSubgroup]
+
 end Finset
 
 namespace TauCeti
@@ -164,9 +181,7 @@ private def edgeWeight (z : Fin n → ℝ) (j : Fin (n + 1)) : ℝ :=
   (Fin.cons 0 z : Fin (n + 1) → ℝ) j - (Fin.snoc z 0 : Fin (n + 1) → ℝ) j
 
 private theorem sum_edgeWeight (z : Fin n → ℝ) : ∑ j, edgeWeight z j = 0 := by
-  simp only [edgeWeight, sum_sub_distrib]
-  rw [Fin.sum_univ_succ, Fin.sum_univ_castSucc (fun j ↦ (Fin.snoc z 0 : Fin (n + 1) → ℝ) j)]
-  simp
+  simp [edgeWeight, sum_sub_distrib]
 
 private theorem sum_edgeWeight_smul (z : Fin n → ℝ) (v : Fin (n + 1) → E) :
     ∑ j, edgeWeight z j • v j = ∑ i, z i • (v i.succ - v i.castSucc) := by
@@ -180,28 +195,13 @@ private theorem edgeWeight_fract_ne_zero_iff (z : Fin n → ℝ) (j : Fin (n + 1
     edgeWeight (fun i ↦ Int.fract (z i)) j ≠ 0 ↔ ∀ m : ℤ, edgeWeight z j ≠ m := by
   have hcons : (Fin.cons 0 (fun i ↦ Int.fract (z i)) : Fin (n + 1) → ℝ) j =
       Int.fract ((Fin.cons 0 z : Fin (n + 1) → ℝ) j) := by
-    refine Fin.cases ?_ (fun i ↦ ?_) j <;> simp
+    simpa [Function.comp_def] using (congrFun (Fin.comp_cons Int.fract 0 z) j).symm
   have hsnoc : (Fin.snoc (fun i ↦ Int.fract (z i)) 0 : Fin (n + 1) → ℝ) j =
       Int.fract ((Fin.snoc z 0 : Fin (n + 1) → ℝ) j) := by
-    refine Fin.lastCases ?_ (fun i ↦ ?_) j <;> simp
+    simpa [Function.comp_def] using (congrFun (Fin.comp_snoc Int.fract z 0) j).symm
   simp only [edgeWeight, hcons, hsnoc, sub_ne_zero, ne_eq, Int.fract_eq_fract, not_exists]
 
 variable [DecidableEq E]
-
-omit [AddCommGroup E] [Module ℝ E] in
-/-- A function on `E` that vanishes off a set `F` of points of an injective family `v` has the same
-sum over the family and over any finite set that contains `F`. -/
-private theorem sum_eq_sum_comp_of_subset {M : Type*} [AddCommMonoid M] {f : E → M}
-    {F t : Finset E} (hv : Function.Injective v) (hF : F ⊆ univ.image v) (ht : F ⊆ t)
-    (hf : ∀ p, p ∉ F → f p = 0) : ∑ p ∈ t, f p = ∑ j, f (v j) := by
-  rw [← sum_image (g := v) (f := f) hv.injOn, ← sum_subset ht fun p _ hp ↦ hf p hp,
-    ← sum_subset hF fun p _ hp ↦ hf p hp]
-
-/-- An affinely independent family has an affinely independent set of points. -/
-private theorem affineIndependent_coe_image (hv : AffineIndependent ℝ v) :
-    AffineIndependent ℝ ((↑) : univ.image v → E) := by
-  have h := hv.range
-  rwa [← Set.image_univ, ← coe_univ, ← coe_image] at h
 
 /-- The box carrier of `∑ i, z i • (v (i + 1) - v i)` in an affinely independent family `v` is the
 support of the weights of `∑ i, fract (z i) • (v (i + 1) - v i)`. These weights are given as a
@@ -220,17 +220,23 @@ private theorem exists_weights_boxCarrier (hv : AffineIndependent ℝ v) {z : Fi
     · obtain ⟨j, rfl⟩ := hp
       rw [hbv, edgeWeight_fract_ne_zero_iff,
         mem_boxCarrier_iff_of_sum_eq (a := Function.extend v (edgeWeight z) 0)
-          (affineIndependent_coe_image hv) ?_ ?_ (mem_image_of_mem v (mem_univ j)),
+          (hv.range.mono (s := ↑(univ.image v)) (by simp)) ?_ ?_ (mem_image_of_mem v (mem_univ j)),
         hinj.extend_apply]
       · simp [sum_image hinj.injOn, hinj.extend_apply, sum_edgeWeight]
       · simp [sum_image hinj.injOn, hinj.extend_apply, sum_edgeWeight_smul, hu]
     · refine iff_of_false (fun h ↦ hp ?_) (by simp [b, Function.extend_apply' _ _ _ hp])
       simpa using boxCarrier_subset _ _ h
+  -- `b` vanishes off the box carrier, so sums over `t` agree with sums over the points of `v`.
+  have hb0 {t : Finset E} (ht : (univ.image v).boxCarrier u ⊆ t) {p : E} (hp : p ∉ t) : b p = 0 :=
+    not_not.1 fun h ↦ hp (ht ((hb p).2 h))
+  have hbt {p : E} (hp : p ∉ univ.image v) : b p = 0 := hb0 (boxCarrier_subset _ _) hp
   refine ⟨b, hb, fun t ht ↦ ⟨?_, ?_⟩⟩
-  · rw [sum_eq_sum_comp_of_subset hinj (boxCarrier_subset _ _) ht fun p hp ↦ by simpa [hb] using hp]
+  · rw [sum_congr_of_eq_on_inter (s₂ := univ.image v) (g := b) (fun p _ hp ↦ hbt hp)
+      (fun p _ hp ↦ hb0 ht hp) fun _ _ _ ↦ rfl, sum_image hinj.injOn]
     simp [hbv, sum_edgeWeight]
-  · rw [sum_eq_sum_comp_of_subset hinj (boxCarrier_subset _ _) ht fun p hp ↦ by
-      simp [show b p = 0 by simpa [hb] using hp]]
+  · rw [sum_congr_of_eq_on_inter (s₂ := univ.image v) (g := fun p ↦ b p • p)
+      (fun p _ hp ↦ by rw [hbt hp, zero_smul]) (fun p _ hp ↦ by rw [hb0 ht hp, zero_smul])
+      fun _ _ _ ↦ rfl, sum_image hinj.injOn]
     simp [hbv, sum_edgeWeight_smul]
 
 /-- **Carriers in A-equivalent simplices.** Let `v` and `w` be A-equivalent ordered simplices. If
@@ -280,12 +286,12 @@ variable {E : Type*} [AddCommGroup E] [Module ℝ E] [DecidableEq E] {L : Submod
   {K : SimplicialComplex ℝ E} {n : ℕ}
 
 /-- **Carriers of an A-equivalence class.** Let `K` be a simplicial complex with vertices in `L`,
-and let `v` be an ordered simplex with vertices in `L` whose index is not `1`. There is a set `T` of
-faces of `K`, each with an affine combination in `L` that has no integer weight, such that no face
-of `K` contains two members of `T`, and every face of `K` that can be ordered to be A-equivalent to
-`v` contains a member of `T`. -/
+and let `v` be an ordered simplex, not necessarily with vertices in `L`, whose index is not `1`.
+There is a set `T` of faces of `K`, each with an affine combination in `L` that has no integer
+weight, such that no face of `K` contains two members of `T`, and every face of `K` that can be
+ordered to be A-equivalent to `v` contains a member of `T`. -/
 theorem exists_subset_faces_of_latticeIndex_ne_one (hK : K.vertices ⊆ L) {v : Fin (n + 1) → E}
-    (hvL : ∀ i, v i ∈ L) (hv : AffineIndependent ℝ v) (hidx : L.latticeIndex (univ.image v) ≠ 1) :
+    (hv : AffineIndependent ℝ v) (hidx : L.latticeIndex (univ.image v) ≠ 1) :
     ∃ T ⊆ K.faces,
       (∀ F ∈ T, ∃ a : E → ℝ, ∑ x ∈ F, a x = 1 ∧ ∑ x ∈ F, a x • x ∈ L ∧
         ∀ x ∈ F, ∀ m : ℤ, a x ≠ m) ∧
@@ -299,10 +305,13 @@ theorem exists_subset_faces_of_latticeIndex_ne_one (hK : K.vertices ⊆ L) {v : 
   have hne {w : Fin (n + 1) → E} (hw : AEquivalent v w) (hwK : univ.image w ∈ K.faces) :
       ((univ.image w).boxCarrier u).Nonempty := by
     have hwL (i) : w i ∈ L := hsL hwK (by simp)
+    have hspan : vectorSpan ℤ (Set.range w) ≤ L :=
+      vectorSpan_range_le_iff_forall_succ_vsub_castSucc_mem.2 fun i ↦ L.sub_mem (hwL _) (hwL _)
     rw [hw.directionLattice_eq L] at hu
-    rw [hw.edgeLattice_eq hvL hwL] at hue
+    rw [← hw.symm.edgeLattice_eq hspan] at hue
     exact ne_empty_iff_nonempty.1 fun h ↦ hue <|
-      (boxCarrier_eq_empty_iff (hsL hwK) (K.indep hwK) ((L.mem_directionLattice _).1 hu).2).1 h
+      (boxCarrier_eq_empty_iff_mem_edgeLattice (by simpa using hspan) (K.indep hwK)
+        ((L.mem_directionLattice _).1 hu).2).1 h
   refine ⟨{F | ∃ w, AEquivalent v w ∧ univ.image w ∈ K.faces ∧ (univ.image w).boxCarrier u = F},
     ?_, ?_, ?_, fun w hw hwK ↦ ⟨_, ⟨w, hw, hwK, rfl⟩, boxCarrier_subset _ _⟩⟩
   · rintro _ ⟨w, hw, hwK, rfl⟩
