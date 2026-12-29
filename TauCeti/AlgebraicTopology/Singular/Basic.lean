@@ -321,8 +321,7 @@ instance singularHomologyFunctor_linear {R : Type*} [Semiring R] [Linear R C] (n
     ext X : 2
     have h : ((SSet.chainComplexFunctor C).map (r • φ)).app (TopCat.toSSet.obj X) =
         r • ((SSet.chainComplexFunctor C).map φ).app (TopCat.toSSet.obj X) := by
-      ext m x
-      simp [Linear.comp_smul, HomologicalComplex.smul_f_apply]
+      rw [Functor.map_smul, NatTrans.app_smul]
     -- singular homology is by definition the homology of the simplicial chains of `toSSet.obj X`
     exact (congrArg (HomologicalComplex.homologyMap · n) h).trans
       (HomologicalComplex.homologyMap_smul _ _ _)

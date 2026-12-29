@@ -131,14 +131,7 @@ noncomputable def sheafPushforwardContinuousHomologyIsoSheafify :
   let W := (whiskeringLeft Cᵒᵖ Dᵒᵖ AddCommGrpCat.{v}).obj u.op
   (J.homologyFunctorIsoSheafify AddCommGrpCat.{v} _ i).app _ ≪≫
     (presheafToSheaf J AddCommGrpCat.{v}).mapIso
-      ((HomologicalComplex.homologyFunctor _ _ i).mapIso
-        -- the presheaf underlying the pushforward of a sheaf is its composite with `u.op`
-        ((Functor.mapHomologicalComplexCompIso (Iso.refl _) _).app L ≪≫
-          (NatIso.mapHomologicalComplex
-            (u.sheafPushforwardContinuousCompSheafToPresheafIso AddCommGrpCat.{v} J K) _).app
-              L ≪≫
-          ((Functor.mapHomologicalComplexCompIso (Iso.refl _) _).app L).symm) ≪≫
-        (W.mapHomologicalComplexCompHomologyFunctorIso _ i).app _ ≪≫
+      ((pushforwardPresheafHomologyIso u AddCommGrpCat.{v} J K (.up ℕ) i).app L ≪≫
         W.mapIso (Sheaf.H'.homologyIsoCohomologyPresheaf ι hι hι' hL hLV i))
 
 end Resolution
@@ -156,5 +149,40 @@ noncomputable def sheafHigherDirectImageObjIsoSheafify (F : Sheaf K AddCommGrpCa
     u.sheafPushforwardContinuousHomologyIsoSheafify J K (R.ι.f 0) R.ι_f_zero_comp_complex_d
       R.exact₀ R.cocomplex_exactAt_succ
       (fun _ _ _ ↦ Abelian.Ext.subsingleton_of_injective _ _ _) i
+
+/-- The identification of the higher direct image with sheafified cohomology is natural in the
+coefficient sheaf. -/
+@[reassoc]
+theorem sheafHigherDirectImageObjIsoSheafify_hom_naturality
+    {F G : Sheaf K AddCommGrpCat.{v}} (φ : F ⟶ G) (i : ℕ) :
+    (u.sheafHigherDirectImage AddCommGrpCat.{v} J K i).map φ ≫
+      (u.sheafHigherDirectImageObjIsoSheafify J K G i).hom =
+    (u.sheafHigherDirectImageObjIsoSheafify J K F i).hom ≫
+      (presheafToSheaf J AddCommGrpCat.{v}).map
+        (Functor.whiskerLeft u.op ((Sheaf.cohomologyPresheafFunctor K i).map φ)) := by
+  let I := injectiveResolution F
+  let I' := injectiveResolution G
+  let ψ := InjectiveResolution.desc φ I' I
+  have hψ : I.ι.f 0 ≫ ψ.f 0 = φ ≫ I'.ι.f 0 :=
+    InjectiveResolution.desc_commutes_zero φ I' I
+  simp only [sheafHigherDirectImageObjIsoSheafify, Iso.trans_hom, Category.assoc]
+  erw [InjectiveResolution.isoRightDerivedObj_hom_naturality_assoc φ I I' ψ hψ]
+  apply congrArg ((I.isoRightDerivedObj _ i).hom ≫ ·)
+  let W := (whiskeringLeft Cᵒᵖ Dᵒᵖ AddCommGrpCat.{v}).obj u.op
+  simp only [sheafPushforwardContinuousHomologyIsoSheafify, Iso.trans_hom, Iso.app_hom,
+    Functor.mapIso_hom, Category.assoc]
+  rw [NatTrans.naturality_assoc]
+  simp only [Functor.comp_map, ← Functor.map_comp]
+  apply congrArg ((J.homologyFunctorIsoSheafify AddCommGrpCat.{v} _ i).hom.app _ ≫ ·)
+  congr 1
+  erw [(pushforwardPresheafHomologyIso u AddCommGrpCat.{v} J K (.up ℕ) i).hom.naturality_assoc ψ]
+  simp only [Functor.comp_map, Category.assoc]
+  apply congrArg ((pushforwardPresheafHomologyIso u AddCommGrpCat.{v} J K (.up ℕ) i).hom.app _ ≫ ·)
+  erw [← W.map_comp, ← W.map_comp,
+    Sheaf.H'.homologyMap_comp_homologyIsoCohomologyPresheaf_hom
+      (I.ι.f 0) I.ι_f_zero_comp_complex_d I.exact₀ I.cocomplex_exactAt_succ
+      (fun _ _ _ ↦ Abelian.Ext.subsingleton_of_injective _ _ _) i
+      (I'.ι.f 0) I'.ι_f_zero_comp_complex_d I'.exact₀ I'.cocomplex_exactAt_succ
+      (fun _ _ _ ↦ Abelian.Ext.subsingleton_of_injective _ _ _) hψ]
 
 end CategoryTheory.Functor

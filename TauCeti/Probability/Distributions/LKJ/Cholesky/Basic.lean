@@ -71,8 +71,7 @@ theorem map_cholesky_comap_lkjMeasure (hη : 0 < η) :
   rw [Measure.map_apply hchol hs, hemb.comap_apply, ← hmap, Measure.map_apply hf hE,
     Measure.map_apply continuous_partialCorrelationCholesky.measurable hs]
   apply measure_congr
-  filter_upwards [ae_abs_lt_one_pi_centered_betaMeasure
-    (lkjPartialCorrelationShape_pos hη)] with z hz
+  filter_upwards [ae_abs_lt_one_pi_centered_betaMeasure] with z hz
   have hpos : (f z : Matrix (Fin p) (Fin p) ℝ).PosDef :=
     mem_posDefCorrelationRegion.1 (mapsTo_correlationCoordinatesOfPartialCorrelation hz)
   have hfactor : (cholesky ⟨f z, hpos⟩).val = partialCorrelationCholesky z := by

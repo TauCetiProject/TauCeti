@@ -7,7 +7,9 @@ module
 
 public import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Basic
 
+import TauCeti.Algebra.Group.Units.Basic
 import TauCeti.Analysis.Normed.Operator.LinearIsometry
+import TauCeti.RingTheory.Localization.Away.Basic
 
 /-!
 # Maps between the rings of relative period annuli
@@ -44,6 +46,8 @@ identification is not proved here.
 * `TauCeti.RamifiedWittVector.norm_intervalRingRestrict_le`,
   `TauCeti.RamifiedWittVector.denseRange_intervalRingRestrict`: restriction is contractive with
   dense image.
+* `TauCeti.RamifiedWittVector.norm_eq_max_norm_intervalRingRestrict`: the norm of `B_[r,s]` is the
+  maximum of the norms of the restrictions to `[r, a]` and `[b, s]`, for all `a, b ∈ [r, s]`.
 * `TauCeti.RamifiedWittVector.intervalRingRestrict_self`,
   `TauCeti.RamifiedWittVector.intervalRingRestrict_intervalRingRestrict`: restriction is
   functorial.
@@ -101,6 +105,42 @@ private theorem apply_apply_eq_of_forall_algebraMap {T T' S G₁ G₂ H₁ H₂ 
   have := intervalRing_ringHom_ext hpow hπ hc hr hs (g := (g₂ : T →+* S).comp (g₁ : B →+* T))
     (h := (h₂ : T' →+* S).comp (h₁ : B →+* T')) (hg₂.comp hg₁) (hh₂.comp hh₁) H
   exact congr($this x)
+
+section Uniformizer
+
+variable {A' : Type*} [CommRing A'] [Algebra O A'] {F' : Type*} [FunLike F' A' ℝ]
+  [RingSeminormClass F' A' ℝ] {f' : F'} {c' r' s' : ℝ} {hpow' : IsPowMul f'}
+  {hπ' : algebraMap O A' π = 0} {hc' : c' ∈ Set.Ioo 0 1} {hr' : 0 < r'} {hs' : 0 < s'}
+
+local notation "B'" => IntervalRing hpow' hπ' hc' hr' hs'
+
+/-- `O`-algebra maps between interval rings preserve the integer powers of the uniformizer. -/
+@[simp]
+theorem map_intervalRingUniformizer_zpow {G : Type*} [FunLike G B B']
+    [AlgHomClass G O B B'] (g : G) (n : ℤ) :
+    g ((intervalRingUniformizer hpow hπ hc hr hs ^ n : Bˣ) : B) =
+      ((intervalRingUniformizer hpow' hπ' hc' hr' hs' ^ n : B'ˣ) : B') :=
+  Units.map_val_zpow (by simpa using AlgHomClass.commutes g π) n
+
+/-- `O`-algebra maps between interval rings preserve the inverses of the integer powers of the
+uniformizer. This is the simp-normal form of `map_intervalRingUniformizer_zpow` for negated
+exponents. -/
+@[simp]
+theorem map_intervalRingUniformizer_zpow_inv {G : Type*} [FunLike G B B']
+    [AlgHomClass G O B B'] (g : G) (n : ℤ) :
+    g (((intervalRingUniformizer hpow hπ hc hr hs ^ n)⁻¹ : Bˣ) : B) =
+      (((intervalRingUniformizer hpow' hπ' hc' hr' hs' ^ n)⁻¹ : B'ˣ) : B') := by
+  simpa only [zpow_neg] using map_intervalRingUniformizer_zpow hpow hπ hc hr hs g (-n)
+
+/-- `O`-algebra maps between interval rings preserve the inverse of the uniformizer. -/
+@[simp]
+theorem map_intervalRingUniformizer_inv {G : Type*} [FunLike G B B']
+    [AlgHomClass G O B B'] (g : G) :
+    g (((intervalRingUniformizer hpow hπ hc hr hs)⁻¹ : Bˣ) : B) =
+      (((intervalRingUniformizer hpow' hπ' hc' hr' hs')⁻¹ : B'ˣ) : B') := by
+  simpa only [zpow_one] using map_intervalRingUniformizer_zpow_inv hpow hπ hc hr hs g 1
+
+end Uniformizer
 
 /-! ### Extension of contractive maps -/
 
@@ -292,6 +332,24 @@ theorem intervalRingRestrict_coe_mk' (x : Wᵇ) (m : Submonoid.powers (algebraMa
   obtain ⟨_, n, rfl⟩ := m
   simp only [coe_intervalRingRestrict, intervalRingExtend, Completion.mapAlgHom_coe,
     localizationExtend_mk', AlgHom.id_apply]
+
+/-- **The norm of a function on an annulus is the maximum of its norms on two annuli that contain
+the two boundary circles.** The two annuli need not cover the larger one; they can be the boundary
+circles themselves. -/
+theorem norm_eq_max_norm_intervalRingRestrict {a b : ℝ} (hra : r ≤ a) (has : a ≤ s) (hrb : r ≤ b)
+    (hbs : b ≤ s) (x : B) :
+    ‖x‖ = max ‖intervalRingRestrict hpow hπ hc hr hs le_rfl hra has x‖
+      ‖intervalRingRestrict hpow hπ hc hr hs hrb hbs le_rfl x‖ := by
+  refine le_antisymm ?_ (max_le (norm_intervalRingRestrict_le ..) (norm_intervalRingRestrict_le ..))
+  induction x using Completion.induction_on with
+  | hp => exact isClosed_le (by fun_prop) (by fun_prop)
+  | ih x =>
+    obtain ⟨x, n, rfl⟩ := IsLocalization.Away.exists_mk'_pow_eq (algebraMap O Wᵇ π) x
+    simp only [intervalRingRestrict_coe_mk', Completion.norm_coe, Submonoid.pow_apply,
+      IntervalLocalization.norm_mk']
+    have := pow_pos hc.1 n
+    rw [max_div_div_right this.le]
+    exact div_le_div_of_nonneg_right (max_le_max (le_max_left _ _) (le_max_right _ _)) this.le
 
 /-- Restriction of an interval to itself is the identity. -/
 @[simp]
