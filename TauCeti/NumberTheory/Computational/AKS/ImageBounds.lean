@@ -101,7 +101,7 @@ private theorem mem_aksPowerCompatible_pow_mul_pow [Fact p.Prime]
     {a : AdjoinRoot (X ^ r - 1 : (ZMod p)[X])} (ha : a ∈ aksPowerCompatible (ZMod p) r n)
     (u v : ℕ) : a ∈ aksPowerCompatible (ZMod p) r (n ^ u * p ^ v) :=
   mem_aksPowerCompatible_mul (mem_aksPowerCompatible_pow ha u)
-    (mem_aksPowerCompatible_pow (mem_aksPowerCompatible_frobenius a) v)
+    (mem_aksPowerCompatible_pow (mem_aksPowerCompatible_card a) v)
 
 variable {F : Type*} [CommRing F] [IsDomain F] [Algebra (ZMod p) F]
 

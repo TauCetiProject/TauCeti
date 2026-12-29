@@ -37,7 +37,7 @@ primality test, whose polynomial congruences say that the elements `ξ + j` lie 
 * `TauCeti.Computational.aksSubstitution_comp`: `σ_k ∘ σ_j = σ_(k * j)`;
   `TauCeti.Computational.aksSubstitution_aksSubstitution` is the applied form.
 * `TauCeti.Computational.aksSubstitution_eq_iff`: `σ_k = σ_j` exactly when `k ≡ j` modulo `r`.
-* `TauCeti.Computational.aksSubstitution_frobenius`: over `ZMod p`, `σ_p a = a ^ p`.
+* `TauCeti.Computational.aksSubstitution_card`: over `ZMod p`, `σ_p a = a ^ p`.
 * `TauCeti.Computational.mem_aksPowerCompatible_mul`: membership in `D(k)` and in `D(j)` implies
   membership in `D(k * j)`.
 
@@ -149,7 +149,7 @@ theorem aksSubstitutionEquiv_symm_apply {m : ℕ} (h : k.Coprime r) (hm : k * m 
   simp [AlgEquiv.symm_apply_eq, aksSubstitution_congr (R := R) hm]
 
 /-- Over `ZMod p`, with `p` prime, the substitution `σ_p` is the Frobenius map `a ↦ a ^ p`. -/
-theorem aksSubstitution_frobenius {p : ℕ} [Fact p.Prime]
+theorem aksSubstitution_card {p : ℕ} [Fact p.Prime]
     (a : AdjoinRoot (X ^ r - 1 : (ZMod p)[X])) :
     aksSubstitution (ZMod p) r p a = a ^ p := by
   obtain ⟨g, rfl⟩ := AdjoinRoot.mk_surjective a
@@ -182,9 +182,9 @@ theorem mem_aksPowerCompatible_pow {a : AdjoinRoot (X ^ r - 1 : R[X])}
   | succ u ih => exact pow_succ k u ▸ mem_aksPowerCompatible_mul ih hk
 
 /-- Over `ZMod p`, with `p` prime, every element of `(ZMod p)[X] ⧸ (X ^ r - 1)` lies in `D(p)`. -/
-theorem mem_aksPowerCompatible_frobenius {p : ℕ} [Fact p.Prime]
+theorem mem_aksPowerCompatible_card {p : ℕ} [Fact p.Prime]
     (a : AdjoinRoot (X ^ r - 1 : (ZMod p)[X])) : a ∈ aksPowerCompatible (ZMod p) r p :=
-  mem_aksPowerCompatible.2 (aksSubstitution_frobenius a)
+  mem_aksPowerCompatible.2 (aksSubstitution_card a)
 
 /-- For a natural number `c`, the element `ξ + c` lies in `D(k)` exactly when
 `(ξ + c) ^ k = ξ ^ k + c`. -/
