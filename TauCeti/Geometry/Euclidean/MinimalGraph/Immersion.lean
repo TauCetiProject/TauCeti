@@ -95,6 +95,7 @@ theorem graphMetric_inner_eq_inner_mfderiv (hu : ContDiffOn ℝ (n + 1) u Ω) (x
 
 /-- In Euclidean coordinates the graph metric is the flat metric plus the square of the
 height differential. -/
+@[simp]
 theorem graphMetric_inner (hu : ContDiffOn ℝ (n + 1) u Ω) (x : Ω) (v w : TangentSpace I x) :
     (graphMetric hu).inner x v w = @inner ℝ E _ v w + fderiv ℝ u x v * fderiv ℝ u x w := by
   have hd := hu.differentiableAt_of_isOpen (by simp) Ω.isOpen x.property
@@ -132,6 +133,7 @@ theorem mfderiv_inclusion (hu : ContDiffOn ℝ (n + 1) u Ω) (x : GraphHypersurf
 
 /-- In Cartesian coordinates the graph inclusion differential has horizontal component `v`
 and vertical component `D u(v)`. -/
+@[simp]
 theorem mvfderiv_inclusion_apply (hu : ContDiffOn ℝ (n + 1) u Ω) (x : GraphHypersurface hu)
     (v : TangentSpace I x) :
     mvfderiv I (inclusion hu) x v = WithLp.toLp 2 (v, fderiv ℝ u x.ofWithMetric v) := by
