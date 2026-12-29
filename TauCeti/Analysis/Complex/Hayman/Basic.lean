@@ -149,14 +149,27 @@ theorem mem_leftNhdsRadius_iff {ρ : ℝ≥0∞} (hρ : ρ ≠ 0) {t : Set ℝ} 
   simp only [(hasBasis_leftNhdsRadius hρ).mem_iff, Set.subset_def, Set.mem_ofPred_eq,
     and_imp, and_assoc]
 
+/-- For `R < ρ`, eventually `R < r < ρ` as `r → ρ⁻`. The real `R` may be negative, provided that
+`ρ ≠ 0`. -/
+theorem eventually_lt_and_ofReal_lt_leftNhdsRadius {ρ : ℝ≥0∞} {R : ℝ}
+    (hRρ : ENNReal.ofReal R < ρ) : ∀ᶠ r in leftNhdsRadius ρ, R < r ∧ ENNReal.ofReal r < ρ := by
+  have hmem := (hasBasis_leftNhdsRadius (zero_le.trans_lt hRρ).ne').mem_of_mem (i := max R 0)
+    ⟨le_max_right R 0, by simpa [ENNReal.ofReal_max] using hRρ⟩
+  filter_upwards [hmem] with r hr using ⟨(le_max_left R 0).trans_lt hr.1, hr.2⟩
+
+/-- The sets `{r | R < r < ρ}`, which form a basis of `r → ρ⁻`, are intervals. -/
+theorem ordConnected_setOf_lt_and_ofReal_lt (R : ℝ) (ρ : ℝ≥0∞) :
+    {r : ℝ | R < r ∧ ENNReal.ofReal r < ρ}.OrdConnected :=
+  Set.ordConnected_Ioi.inter (Set.ordConnected_Iio.preimage_mono ENNReal.ofReal_mono)
+
 /-- Eventually, as `r → ρ⁻`, the real argument is positive and inside the disc of radius `ρ`. At
 `ρ = 0` the filter is trivial and the statement is vacuous. -/
 theorem eventually_pos_and_ofReal_lt_leftNhdsRadius (ρ : ℝ≥0∞) :
     ∀ᶠ r in leftNhdsRadius ρ, 0 < r ∧ ENNReal.ofReal r < ρ := by
   rcases eq_or_ne ρ 0 with rfl | hρ
   · simp
-  · exact (hasBasis_leftNhdsRadius hρ).mem_of_mem
-      ⟨le_rfl, ENNReal.ofReal_zero.trans_lt (pos_of_ne_zero hρ)⟩
+  · exact eventually_lt_and_ofReal_lt_leftNhdsRadius
+      (ENNReal.ofReal_zero.trans_lt (pos_of_ne_zero hρ))
 
 variable {a : ℕ → ℝ} {ρ : ℝ≥0∞} {G : ℂ → ℂ}
 
