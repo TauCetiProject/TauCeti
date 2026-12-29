@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.Modules.Localization
 public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.GeneratingSections
 public import TauCeti.AlgebraicGeometry.Modules.Tensor.Sections
 public import TauCeti.Algebra.Group.Action.Pow
+import Mathlib.Algebra.GradedMonoid
 import TauCeti.AlgebraicGeometry.Modules.FinitePresentation.Basic
 import TauCeti.AlgebraicGeometry.Modules.Pullback.PowSections
 
@@ -464,44 +465,34 @@ section Monomials
 
 variable {U : X.Opens}
 
-/-- The function `f` on the nonvanishing locus `U_s` of a section `s` of `L` over `U` extends
+/-- The functions `f` on the nonvanishing locus `U_s` of a section `s` of `L` over `U` that extend
 after multiplication by `sⁿ`: some section of `Lⁿ` over `U` restricts to `f • sⁿ` on `U_s`. -/
-private def Extends (s : Γ(L, U)) (n : ℕ) (f : Γ(X, L.nonvanishingLocus s)) : Prop :=
-  ∃ σ : Γ(tensorPow L n, U),
-    (tensorPow L n).presheaf.map (homOfLE (L.nonvanishingLocus_le s)).op σ =
-      f • tensorPowSection (L.presheaf.map (homOfLE (L.nonvanishingLocus_le s)).op s) n
+private def extending (s : Γ(L, U)) (n : ℕ) : AddSubgroup Γ(X, L.nonvanishingLocus s) :=
+  ((tensorPow L n).presheaf.map (homOfLE (L.nonvanishingLocus_le s)).op).hom.range.comap
+    ((smulAddHom _ _).flip
+      (tensorPowSection (L.presheaf.map (homOfLE (L.nonvanishingLocus_le s)).op s) n))
 
-private theorem extends_one (s : Γ(L, U)) (n : ℕ) : Extends s n 1 :=
-  ⟨tensorPowSection s n, by rw [map_tensorPowSection, one_smul]⟩
+private theorem mem_extending {s : Γ(L, U)} {n : ℕ} {f : Γ(X, L.nonvanishingLocus s)} :
+    f ∈ extending s n ↔ ∃ σ : Γ(tensorPow L n, U),
+      (tensorPow L n).presheaf.map (homOfLE (L.nonvanishingLocus_le s)).op σ =
+        f • tensorPowSection (L.presheaf.map (homOfLE (L.nonvanishingLocus_le s)).op s) n :=
+  Iff.rfl
 
-private theorem Extends.mul {s : Γ(L, U)} {a b : ℕ} {f g : Γ(X, L.nonvanishingLocus s)}
-    (hf : Extends s a f) (hg : Extends s b g) : Extends s (b + a) (f * g) := by
-  obtain ⟨σ, hσ⟩ := hf
-  obtain ⟨τ, hτ⟩ := hg
-  exact ⟨mulTensorPowSections σ τ, by
-    rw [map_mulTensorPowSections, hσ, hτ, mulTensorPowSections_smul_tensorPowSection]⟩
+private theorem one_mem_extending (s : Γ(L, U)) (n : ℕ) : 1 ∈ extending s n :=
+  mem_extending.mpr ⟨tensorPowSection s n, by rw [map_tensorPowSection, one_smul]⟩
 
-private theorem Extends.mono {s : Γ(L, U)} {a n : ℕ} {f : Γ(X, L.nonvanishingLocus s)}
-    (hf : Extends s a f) (h : a ≤ n) : Extends s n f := by
+private instance (s : Γ(L, U)) : SetLike.GradedMonoid (extending s) where
+  one_mem := one_mem_extending s 0
+  mul_mem a b f g hf hg := by
+    obtain ⟨σ, hσ⟩ := mem_extending.mp hf
+    obtain ⟨τ, hτ⟩ := mem_extending.mp hg
+    rw [add_comm]
+    exact mem_extending.mpr ⟨mulTensorPowSections σ τ, by
+      rw [map_mulTensorPowSections, hσ, hτ, mulTensorPowSections_smul_tensorPowSection]⟩
+
+private theorem extending_mono (s : Γ(L, U)) : Monotone (extending s) := fun a n h f hf ↦ by
   obtain ⟨c, rfl⟩ := Nat.exists_eq_add_of_le h
-  simpa only [one_mul] using (extends_one s c).mul hf
-
-private theorem Extends.pow {s : Γ(L, U)} {a : ℕ} {f : Γ(X, L.nonvanishingLocus s)}
-    (hf : Extends s a f) (m : ℕ) : Extends s (a * m) (f ^ m) := by
-  induction m with
-  | zero => simpa only [mul_zero, pow_zero] using extends_one s 0
-  | succ m ih => simpa only [pow_succ, mul_add, mul_one, add_comm] using ih.mul hf
-
-private theorem extends_prod {s : Γ(L, U)} {ι : Type*} (t : Finset ι) {a : ι → ℕ}
-    {f : ι → Γ(X, L.nonvanishingLocus s)} (h : ∀ i ∈ t, Extends s (a i) (f i)) :
-    Extends s (∑ i ∈ t, a i) (∏ i ∈ t, f i) := by
-  classical
-  induction t using Finset.induction_on with
-  | empty => simpa only [Finset.sum_empty, Finset.prod_empty] using extends_one s 0
-  | insert i t hi ih =>
-    rw [Finset.sum_insert hi, Finset.prod_insert hi, add_comm]
-    exact (h i (Finset.mem_insert_self i t)).mul
-      (ih fun j hj ↦ h j (Finset.mem_insert_of_mem hj))
+  simpa only [mul_one] using SetLike.mul_mem_graded hf (one_mem_extending s c)
 
 /-- **Monomials extend after multiplication by a power of the section linear in their degree.**
 Let `s` be a section of an invertible sheaf `L` over a quasi-compact quasi-separated open `U`, and
@@ -521,9 +512,10 @@ theorem exists_forall_exists_map_eq_prod_pow_smul_tensorPowSection (hU : IsCompa
     eventually_exists_map_eq_smul_tensorPowSection hU hU' s (x i)
   obtain ⟨e, he⟩ := Filter.eventually_atTop.mp hext
   refine ⟨e + 1, e.succ_pos, fun α n hn ↦ ?_⟩
-  have hx (i : ι) : Extends s (e + 1) (x i) := he (e + 1) e.le_succ i
-  refine Extends.mono (extends_prod α.support fun i _ ↦ (hx i).pow (α i)) ?_
-  rwa [← Finset.mul_sum, ← Finsupp.degree_apply]
+  have hx (i : ι) : x i ∈ extending s (e + 1) := mem_extending.mpr (he (e + 1) e.le_succ i)
+  refine mem_extending.mp (extending_mono s ?_
+    (SetLike.prod_pow_mem_graded (extending s) (fun _ ↦ e + 1) x α fun i _ ↦ hx i))
+  rwa [← Finset.sum_smul, ← Finsupp.degree_apply, smul_eq_mul, mul_comm]
 
 end Monomials
 
