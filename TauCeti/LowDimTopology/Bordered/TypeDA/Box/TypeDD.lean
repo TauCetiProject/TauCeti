@@ -53,10 +53,9 @@ the box tensor product of `N`, as a type `D` structure over `A ⊗ C`, with the 
   `P ⊗ [I_C]` with `N`. Its generators `(y ⊗ u) ⊗ x` with matching idempotents
   `(idemA y, u) = idem x` are relabelled as the generators `y ⊗ x` with `idemA y = (idem x).1`,
   the idempotent `u` of `C` being determined by `x`. It is defined when `N` is bounded or the
-  operations of `P` vanish from some arity on, and it is bounded when `N` and `δ¹₁` of `P` strictly
-  increase heights (`TauCeti.TypeDAStructure.isBounded_boxTensorTypeDD_of_lt`), or more generally
-  when `N` is bounded and `P` is left bounded
-  (`TauCeti.TypeDAStructure.isBounded_boxTensorTypeDD_or`).
+  operations of `P` vanish from some arity on, and it is bounded when `N` is bounded and `P` is left
+  bounded (`TauCeti.TypeDAStructure.IsLeftBounded.isBounded_boxTensorTypeDD`), in particular when
+  `N` and `δ¹₁` of `P` strictly increase heights.
 * **The identity bimodule is a unit:** `[I] ⊠ N` is `N`, with the generators `(idem x).1 ⊗ x`
   (`TauCeti.TypeDAStructure.boxTensorTypeDD_identity_coeff`,
   `TauCeti.TypeDAStructure.boxTensorTypeDD_identity_idem`).
@@ -112,8 +111,9 @@ the box tensor product of `N`, as a type `D` structure over `A ⊗ C`, with the 
 * `TauCeti.TypeDAStructure.rTensor_identity`: `[I_A] ⊗ [I_C] = [I_{A ⊗ C}]`.
 * `TauCeti.TypeDAStructure.boxTensorTypeDD_coeff`: the coefficients of `P ⊠ N`.
 * `TauCeti.TypeDAStructure.IsLeftBounded.rTensor`: `P ⊗ [I_C]` is left bounded when `P` is.
-* `TauCeti.TypeDAStructure.isBounded_boxTensorTypeDD_of_lt` and
-  `TauCeti.TypeDAStructure.isBounded_boxTensorTypeDD_or`: boundedness of `P ⊠ N`.
+* `TauCeti.TypeDAStructure.IsLeftBounded.isBounded_boxTensorTypeDD` and
+  `TauCeti.TypeDAStructure.isBounded_boxTensorTypeDD_or`: boundedness of `P ⊠ N`, and its form for
+  one-sided boundedness conditions.
 * `TauCeti.TypeDAStructure.boxTensorTypeDD_identity_coeff`,
   `TauCeti.TypeDAStructure.boxTensorTypeDD_identity_idem`: `[I] ⊠ N` is `N`.
 * `TauCeti.TypeDAStructure.IsStrictlyUnital.rTensor`: `P ⊗ [I_C]` is strictly unital when `P` is.
@@ -643,23 +643,15 @@ theorem boxTensorTypeDD_coeff (p q : {p : Y × X // idemA p.1 = (N.idem p.2).1})
   -- The relabelling sends `y ⊗ x` back to `(y ⊗ (idem x).2) ⊗ x` by definition.
   rfl
 
-/-- **Boundedness of `P ⊠ N`.** If the coefficients of `N` strictly increase a height on its
-generators and those of `δ¹₁` of `P` strictly increase a height on its generators, then the type
-`DD` structure `P ⊠ N` is bounded. -/
-theorem isBounded_boxTensorTypeDD_of_lt [DecidableEq Y] (g : Y → ℕ)
-    (hg : ∀ a y y', P.coeff 0 a y y' ≠ 0 → g y < g y') (k : X → ℕ)
-    (hk : ∀ x x', N.coeff x x' ≠ 0 → k x < k x') :
-    (P.boxTensorTypeDD N hP hιA hdB hC hι hιι hsum hιo h).IsBounded := by
-  -- The operation `δ¹₁` of `P ⊗ [I_C]` from `y ⊗ u` to `y' ⊗ u'` is `δ¹₁(y) y' ⊗ ιC u * ιC u'`.
-  have hg' (a : Fin 0 → A ⊗[R] C) (p q : Y × U)
-      (hpq : (P.rTensor ιC hC hι hιι hsum).coeff 0 a p q ≠ 0) : g p.1 < g q.1 := by
-    rw [rTensor_coeff_zero_apply] at hpq
-    exact hg _ _ _ fun h0 => hpq (by rw [h0, TensorProduct.zero_tmul])
-  refine TypeDStructure.isBounded_of_lt _
-    (fun p => (univ.sup (fun p : Y × U => g p.1) + 1) * k p.val.2 + g p.val.1) fun p q hpq => ?_
-  rw [boxTensorTypeDD_coeff] at hpq
-  exact (P.rTensor ιC hC hι hιι hsum).lt_of_boxCoeff_ne_zero N (fun p => g p.1)
-    (fun a p q => hg' a p q) k hk hpq
+variable {P N} (hP hιA hdB hιo) in
+/-- **`P ⊠ N` is bounded** when `P` is left bounded and `N` is bounded. If the operations `δ¹₁` of
+`P` and the coefficients of `N` strictly increase heights on the generators, this applies by
+`TauCeti.TypeDAStructure.isLeftBounded_of_lt` and `TauCeti.TypeDStructure.isBounded_of_lt`. -/
+theorem IsLeftBounded.isBounded_boxTensorTypeDD [DecidableEq Y] (hPl : P.IsLeftBounded)
+    (hN : N.IsBounded) :
+    (P.boxTensorTypeDD N hP hιA hdB hC hι hιι hsum hιo (Or.inl hN)).IsBounded := by
+  rw [boxTensorTypeDD, TypeDStructure.isBounded_reindex_iff]
+  exact hPl.rTensor.isBounded_boxTensorTypeD hN _ _ _
 
 variable (hP hιA hdB hιo h) in
 /-- **One-sided boundedness passes to `P ⊠ N`.** If each of `P` and `N` is (left) bounded unless a
@@ -668,9 +660,9 @@ when `P` is left bounded and `N` is bounded. In a box tensor product with `P ⊠
 `p` says that the operations of the first factor vanish from some arity on. -/
 theorem isBounded_boxTensorTypeDD_or [DecidableEq Y] {p : Prop} (hPl : P.IsLeftBounded ∨ p)
     (hN : N.IsBounded ∨ p) :
-    (P.boxTensorTypeDD N hP hιA hdB hC hι hιι hsum hιo h).IsBounded ∨ p := by
-  rw [boxTensorTypeDD, TypeDStructure.isBounded_reindex_iff]
-  exact isBounded_boxTensorTypeD_or _ N (hPl.imp_left IsLeftBounded.rTensor) hN _ _ _ _
+    (P.boxTensorTypeDD N hP hιA hdB hC hι hιι hsum hιo h).IsBounded ∨ p :=
+  (and_or_right.mpr ⟨hPl, hN⟩).imp_left fun h' =>
+    h'.1.isBounded_boxTensorTypeDD hP hιA hdB hιo h'.2
 
 end BoxTensorTypeDD
 
