@@ -59,9 +59,11 @@ Exactness at `Pic(X)` and the quotient form `Pic(X) / ⟨[D₁], …, [D_r]⟩ �
 * `LineBundleClass.primeDivisorClassEquiv`: for one boundary prime divisor, this gives
   `ℤ ≃+ Pic(X)` sending one to its class.
 
-* `LineBundleClass.primeDivisorClassEquiv_symm_weilToLineBundleClassHom`: if principal
-  divisors have weighted degree zero and the boundary point has weight one, the inverse
-  equivalence takes the class of a Weil divisor to its weighted degree.
+* `LineBundleClass.weightedDegree`: weights that give every principal divisor degree zero
+  define an additive degree on the Picard group without any assumption on an open.
+* `LineBundleClass.primeDivisorClassEquiv_symm_eq_weightedDegree`: under the hypotheses
+  of the one-point equivalence and with such a weight taking value one at the boundary point,
+  the inverse equivalence is this degree.
 
 ## References
 
@@ -215,6 +217,31 @@ variable {X : Scheme.{u}} [IsIntegral X] [IsNoetherian X]
   (hunits : Function.Surjective (Units.map
     ((X.presheaf.map (homOfLE (le_top : U ≤ ⊤)).op).hom : Γ(X, ⊤) →* Γ(X, U))))
 
+/-- On an integral Noetherian scheme with factorial stalks, a weight giving degree zero to
+every principal divisor defines an integer degree on the Picard group. -/
+def weightedDegree (w : CodimensionOnePoint X → ℤ)
+    (hw : (WeilDivisor.OrderSystem.ofScheme X).IsWeightedDegreeZero w) :
+    Additive (LineBundleClass X) →+ ℤ :=
+  (WeilDivisor.OrderSystem.weightedDegreeClass w hw).comp
+    (weilClassGroupAddEquivLineBundleClass X).symm.toAddMonoidHom
+
+/-- Weighted degree on the Picard group evaluates the degree of the associated divisor class. -/
+theorem weightedDegree_apply (w : CodimensionOnePoint X → ℤ)
+    (hw : (WeilDivisor.OrderSystem.ofScheme X).IsWeightedDegreeZero w)
+    (L : Additive (LineBundleClass X)) :
+    weightedDegree w hw L = WeilDivisor.OrderSystem.weightedDegreeClass w hw
+      ((weilClassGroupAddEquivLineBundleClass X).symm L) := (rfl)
+
+/-- The class of a Weil divisor has its weighted degree when principal divisors have degree
+zero for the given weight. -/
+@[simp]
+theorem weightedDegree_weilToLineBundleClassHom (w : CodimensionOnePoint X → ℤ)
+    (hw : (WeilDivisor.OrderSystem.ofScheme X).IsWeightedDegreeZero w)
+    (A : SchemeWeilDivisor X) :
+    weightedDegree w hw (weilToLineBundleClassHom X A) = WeilDivisor.weightedDegree w A := by
+  rw [weightedDegree_apply, weilClassGroupAddEquivLineBundleClass_symm_weilToLineBundleClassHom,
+    WeilDivisor.OrderSystem.weightedDegreeClass_divisorClass]
+
 /-- If the Picard group of a nonempty open is trivial and every unit on it extends to a global
 unit, the boundary prime divisors freely generate the Picard group of a locally factorial
 integral Noetherian scheme. The family `D` lists the codimension-one points outside `U` once. -/
@@ -267,28 +294,19 @@ theorem primeDivisorClassEquiv_apply (n : ℤ) :
   rw [map_zsmul, WeilDivisor.pushforward_ofPoint, map_zsmul, weilToLineBundleClassHom_ofPoint,
     ofMul_zpow]
 
-/-- If the sole boundary point has weight one and principal divisors have weighted degree zero,
-the integer class of a Weil divisor is its weighted degree. The open must have trivial Picard
-group and every unit on it must extend to a global unit. -/
-theorem primeDivisorClassEquiv_symm_weilToLineBundleClassHom
+/-- If the unique missing prime has weight one and principal divisors have weighted degree
+zero, the inverse of the one-point equivalence is the weighted degree on the Picard group.
+The nonempty open must have trivial Picard group and every unit on it must extend globally. -/
+theorem primeDivisorClassEquiv_symm_eq_weightedDegree
     {w : CodimensionOnePoint X → ℤ}
-    (hw : (WeilDivisor.OrderSystem.ofScheme X).IsWeightedDegreeZero w) (hηw : w η = 1)
-    (A : SchemeWeilDivisor X) :
-    (primeDivisorClassEquiv hunits η hη).symm (weilToLineBundleClassHom X A) =
-      WeilDivisor.weightedDegree w A := by
-  let e := primeDivisorClassEquiv hunits η hη
-  let n := e.symm (weilToLineBundleClassHom X A)
-  have hn : e n = weilToLineBundleClassHom X A := e.apply_symm_apply _
-  have h : A - n • WeilDivisor.ofPoint η ∈
-      (WeilDivisor.OrderSystem.ofScheme X).principalSubgroup := by
-    rw [← ker_weilToLineBundleClassHom, AddMonoidHom.mem_ker, map_sub, map_zsmul,
-      weilToLineBundleClassHom_ofPoint, sub_eq_zero, ← ofMul_zpow,
-      ← primeDivisorClassEquiv_apply hunits η hη]
-    exact hn.symm
-  have hd := hw.principalSubgroup_le_weightedDegree_ker h
-  rw [AddMonoidHom.mem_ker, map_sub, map_zsmul, WeilDivisor.weightedDegree_ofPoint,
-    hηw, zsmul_eq_mul, mul_one, sub_eq_zero] at hd
-  exact hd.symm
+    (hw : (WeilDivisor.OrderSystem.ofScheme X).IsWeightedDegreeZero w) (hηw : w η = 1) :
+    (primeDivisorClassEquiv hunits η hη).symm.toAddMonoidHom = weightedDegree w hw := by
+  refine AddMonoidHom.ext fun L ↦ ?_
+  obtain ⟨n, rfl⟩ := (primeDivisorClassEquiv hunits η hη).surjective L
+  rw [AddEquiv.coe_toAddMonoidHom, AddEquiv.symm_apply_apply]
+  rw [primeDivisorClassEquiv_apply, ofMul_zpow, map_zsmul, ← weilToLineBundleClassHom_ofPoint]
+  rw [weightedDegree_weilToLineBundleClassHom, WeilDivisor.weightedDegree_ofPoint, hηw]
+  simp
 
 end
 

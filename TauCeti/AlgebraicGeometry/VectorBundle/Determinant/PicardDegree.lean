@@ -14,10 +14,14 @@ public import TauCeti.AlgebraicGeometry.VectorBundle.Determinant.Biproduct
 For an additive degree map on the Picard group of a scheme, `FiniteLocallyFreeSheaf.picardDegree`
 evaluates it on the determinant of a finite locally free sheaf.
 `picardDegree_add_of_shortExact` gives additivity for short exact sequences of underlying modules.
+`picardDegree_congr` gives invariance under isomorphisms of underlying modules.
+`picardDegree_biprod` and `picardDegree_biproduct` compute degrees of binary and finite sums.
 
-Under the hypotheses of `LineBundleClass.primeDivisorClassEquiv`, if the boundary point has
-weight one and principal divisors have weighted degree zero, `picardDegree_eq_weightedDegree`
-computes this degree from any Weil divisor representing the determinant.
+On an integral Noetherian scheme with factorial stalks, suppose that the weighted degree of
+every principal divisor is zero. Then `picardDegree_eq_weightedDegree` computes the degree
+defined by `LineBundleClass.weightedDegree` from any Weil divisor representing the determinant.
+Under the hypotheses of `LineBundleClass.primeDivisorClassEquiv`, a boundary point of weight
+one makes this degree map the inverse of that equivalence.
 
 ## References
 
@@ -29,7 +33,7 @@ computes this degree from any Weil divisor representing the determinant.
 
 public section
 
-open CategoryTheory Limits Opposite
+open CategoryTheory Limits
 open AlgebraicGeometry
 
 universe u
@@ -69,25 +73,39 @@ theorem picardDegree_add_of_shortExact {E F G : FiniteLocallyFreeSheaf X}
     picardDegree δ F = picardDegree δ E + picardDegree δ G := by
   simp only [picardDegree_def, mk_det_of_shortExact h, ofMul_mul, map_add]
 
-/-- Suppose a nonempty open with trivial Picard group misses one prime divisor and all its
-units extend globally. On an integral Noetherian scheme with factorial stalks, if the missing
-point has weight one and principal divisors have weighted degree zero, the degree normalized
-by that point is the weighted degree of any divisor representing the determinant. -/
+/-- Isomorphic underlying modules give the same Picard degree. -/
+theorem picardDegree_congr {E F : FiniteLocallyFreeSheaf X} (e : E.obj ≅ F.obj) :
+    picardDegree δ E = picardDegree δ F := by
+  have h : mk (det E) = mk (det F) := mk_eq_mk_iff.mpr
+    ⟨(SheafOfModules.isInvertible X).ι.mapIso
+      (detCongr ((Scheme.Modules.isFiniteLocallyFree X).isoMk e))⟩
+  rw [picardDegree_def, picardDegree_def, h]
+
+/-- The degree of a finite direct sum is the sum of the degrees. -/
+@[simp]
+theorem picardDegree_biproduct {J : Type*} [Fintype J] (F : J → FiniteLocallyFreeSheaf X) :
+    picardDegree δ (⨁ F) = ∑ j, picardDegree δ (F j) := by
+  simp only [picardDegree_def, mk_det_biproduct, ofMul_prod, map_sum]
+
+/-- The degree of a binary direct sum is the sum of the two degrees. -/
+@[simp]
+theorem picardDegree_biprod (E F : FiniteLocallyFreeSheaf X) :
+    picardDegree δ (E ⊞ F) = picardDegree δ E + picardDegree δ F :=
+  picardDegree_add_of_shortExact δ
+    ((ShortComplex.Splitting.ofHasBinaryBiproduct E F).map
+      (Scheme.Modules.isFiniteLocallyFree X).ι).shortExact
+
+/-- On an integral Noetherian scheme with factorial stalks, if the weighted degree of every
+principal divisor vanishes, the Picard degree for that weight equals the weighted degree of
+any Weil divisor representing the determinant. -/
 theorem picardDegree_eq_weightedDegree [IsIntegral X] [IsNoetherian X]
     [∀ x : X, UniqueFactorizationMonoid (X.presheaf.stalk x)]
-    {U : X.Opens} [Nonempty U] [Subsingleton (LineBundleClass U.toScheme)]
-    (hunits : Function.Surjective (Units.map
-      ((X.presheaf.map (homOfLE (le_top : U ≤ ⊤)).op).hom : Γ(X, ⊤) →* Γ(X, U))))
-    (η : CodimensionOnePoint X)
-    (hη : ∀ x : CodimensionOnePoint X, (x : X) ∉ U ↔ x = η)
     {w : CodimensionOnePoint X → ℤ}
-    (hw : (WeilDivisor.OrderSystem.ofScheme X).IsWeightedDegreeZero w) (hηw : w η = 1)
+    (hw : (WeilDivisor.OrderSystem.ofScheme X).IsWeightedDegreeZero w)
     (E : FiniteLocallyFreeSheaf X) {D : SchemeWeilDivisor X}
     (hD : weilToLineBundleClassHom X D = Additive.ofMul (mk (det E))) :
-    picardDegree (primeDivisorClassEquiv hunits η hη).symm.toAddMonoidHom E =
-      WeilDivisor.weightedDegree w D := by
-  rw [picardDegree_def, ← hD, AddEquiv.coe_toAddMonoidHom,
-    primeDivisorClassEquiv_symm_weilToLineBundleClassHom hunits η hη hw hηw]
+    picardDegree (LineBundleClass.weightedDegree w hw) E = WeilDivisor.weightedDegree w D := by
+  rw [picardDegree_def, ← hD, weightedDegree_weilToLineBundleClassHom]
 
 end
 
