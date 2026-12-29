@@ -70,6 +70,17 @@ theorem specialLinearCenterQuotientIso_hom_comp :
       SpecialLinear.conjugationMap n k := by
   simp [specialLinearCenterQuotientIso]
 
+/-- The comparison with the center quotient identifies the projection of `SLₙ` with the standard
+conjugation homomorphism `SLₙ → PGLₙ`. -/
+@[reassoc]
+theorem specialLinearCenterQuotientIso_hom_comp_centerQuotientι :
+    (specialLinearCenterQuotientIso n k).hom ≫
+        (SpecialLinear.finiteTypeCoordinateHopfAlgebra k n).centerQuotientι =
+      SpecialLinear.conjugationMap n k ≫
+        eqToHom (SpecialLinear.finiteTypeCoordinateHopfAlgebra_obj k n).symm := by
+  simp only [← specialLinearCenterQuotientIso_hom_comp, Category.assoc, eqToHom_trans, eqToHom_refl,
+    Category.comp_id]
+
 /-- The inverse comparison also intertwines the standard quotient projections. -/
 @[reassoc (attr := simp)]
 theorem specialLinearCenterQuotientIso_inv_comp :

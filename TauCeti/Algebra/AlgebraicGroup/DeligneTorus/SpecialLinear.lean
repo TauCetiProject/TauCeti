@@ -58,9 +58,9 @@ private theorem pointsHom_baseChangeMap_conjugationMap_comp_neg_one
     Cocharacter.pointsHom ℂ
       (baseChangeMap (K := ℂ) (SpecialLinear.conjugationMap 2 ℝ) ≫ ν).hom (-1) = 1 := by
   apply (AlgHom.baseChangePointsMulEquiv (k := ℝ)).symm.injective
-  rw [Cocharacter.pointsHom_apply, _root_.CommHopfAlgCat.hom_comp, BialgHom.mapDomain_comp,
-    MonoidHom.comp_apply, CommHopfAlgCat.hom_baseChangeMap,
-    BialgHom.baseChangePointsMulEquiv_symm_mapDomain, map_one, ← Cocharacter.pointsHom_apply]
+  rw [Cocharacter.pointsHom_apply,
+    CommHopfAlgCat.baseChangePointsMulEquiv_symm_mapDomain_baseChangeMap_comp, map_one,
+    ← Cocharacter.pointsHom_apply]
   apply SpecialLinear.mapDomain_conjugationMap_two_eq_one_of_mul_self_eq_one two_ne_zero
   rw [← map_mul, ← map_mul, neg_mul_neg, one_mul, map_one, map_one]
 

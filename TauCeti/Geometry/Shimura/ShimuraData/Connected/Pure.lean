@@ -164,6 +164,7 @@ def PureDatum.adjointIsoToPureDatum (D : PureDatum) {G : SemisimpleCommHopfAlgCa
         -- `CommHopfAlgCat.baseChangeFunctor_map` does not apply, because the groups are here those
         -- of the bundled data `D.adjoint` and `toPureDatum`, which unfold to center quotients.
         rfl }
+  -- The groups of `D.adjoint` and `toPureDatum` are the center quotients by definition.
   have : IsIso f := (PureDatum.isIso_iff_isIso_comap f).mpr (inferInstanceAs (IsIso e.hom))
   asIso f
 
@@ -182,9 +183,10 @@ theorem PureDatum.adjointIsoToPureDatum_inv_comap (D : PureDatum)
     {G : SemisimpleCommHopfAlgCat.{0} ℚ}
     (e : G.obj.centerQuotient.obj ≅ D.G.obj.centerQuotient.obj) (h : D.Point) :
     (D.adjointIsoToPureDatum e h).inv.comap = e.inv := by
-  refine (Iso.hom_comp_eq_id e).mp ?_
-  rw [← D.adjointIsoToPureDatum_hom_comap e h]
-  exact congrArg Hom.comap (D.adjointIsoToPureDatum e h).inv_hom_id
+  have h' := congrArg Hom.comap (D.adjointIsoToPureDatum e h).inv_hom_id
+  rw [comp_comap, id_comap, adjointIsoToPureDatum_hom_comap] at h'
+  -- The groups of `D.adjoint` and `toPureDatum` are the center quotients by definition.
+  exact (Iso.hom_comp_eq_id e).mp h'
 
 end
 

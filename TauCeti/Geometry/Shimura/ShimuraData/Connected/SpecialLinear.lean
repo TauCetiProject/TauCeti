@@ -86,30 +86,6 @@ theorem sl2_X :
     (congrArg (fun h ↦ ShimuraData.ConnectedConjugacyClass.ofHom (_ ≫ _ ≫ h))
       PureDatum.gl2.coe_point)
 
-/-- The projection of `SL₂` to its adjoint group, read as the conjugation homomorphism
-`SL₂ → PGL₂`. -/
-private theorem specialLinearCenterQuotientIso_hom_comp_centerQuotientι :
-    (specialLinearCenterQuotientIso 2 ℚ).hom ≫
-        (semisimpleCoordinateHopfAlgebra ℚ 2).obj.centerQuotientι =
-      SpecialLinear.conjugationMap 2 ℚ ≫
-        eqToHom (SpecialLinear.finiteTypeCoordinateHopfAlgebra_obj ℚ 2).symm := by
-  rw [← ProjectiveGeneralLinear.specialLinearCenterQuotientIso_hom_comp]
-  simp only [Category.assoc, eqToHom_trans, eqToHom_refl, Category.comp_id]
-
-/-- The projection of `SL₂` over `ℝ` to its adjoint group, read as the conjugation homomorphism
-`SL₂ → PGL₂` over `ℝ`. -/
-private theorem baseChange_comp_centerQuotientι_eq :
-    ((ProjectiveGeneralLinear.coordinateHopfAlgebraBaseChangeIso 2 ℚ ℝ).inv ≫
-        CommHopfAlgCat.baseChangeMap (K := ℝ) (specialLinearCenterQuotientIso 2 ℚ).hom) ≫
-        CommHopfAlgCat.baseChangeMap (semisimpleCoordinateHopfAlgebra ℚ 2).obj.centerQuotientι =
-      SpecialLinear.conjugationMap 2 ℝ ≫
-        (SpecialLinear.coordinateHopfAlgebraBaseChangeIso ℚ ℝ 2).inv ≫
-          (Fℝ).map (eqToHom (SpecialLinear.finiteTypeCoordinateHopfAlgebra_obj ℚ 2).symm) := by
-  have hconj := SpecialLinear.baseChangeMap_conjugationMap_comp 2 ℚ ℝ
-  rw [← Iso.inv_comp_eq, ← Category.assoc, ← Iso.eq_comp_inv] at hconj
-  simp only [← reassoc_of% hconj, Category.assoc, ← (Fℝ).map_comp]
-  rw [specialLinearCenterQuotientIso_hom_comp_centerQuotientι]
-
 /-- The composite `S → GL₂ → PGL₂` over `ℝ`, read through the adjoint group of `SL₂`. -/
 private theorem baseChange_comp_standardHomRat_eq :
     ((ProjectiveGeneralLinear.coordinateHopfAlgebraBaseChangeIso 2 ℚ ℝ).inv ≫
@@ -155,7 +131,9 @@ theorem not_exists_cocharacter_lift_sl2 (x : sl2.Point) :
     ShimuraData.ConjugacyClass.cocharacterClass_ofHom] at hx
   rw [DeligneTorus.cocharacter_comp, ← hν,
     ← (CommHopfAlgCat.baseChangeFunctor (K := ℂ)).map_comp_assoc,
-    baseChange_comp_centerQuotientι_eq, Functor.map_comp_assoc] at hx
+    Category.assoc,
+    ProjectiveGeneralLinear.baseChangeMap_specialLinearCenterQuotientIso_hom_comp_centerQuotientι,
+    Functor.map_comp_assoc] at hx
   exact DeligneTorus.ofHom_comp_ne_ofHom_cocharacter_conjugationMap_comp_standardHom _ hx
 
 /-- **No member of the class of the connected Shimura datum on `SL₂` lifts to `SL₂`**: a

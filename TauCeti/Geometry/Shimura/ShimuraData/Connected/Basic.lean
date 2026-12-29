@@ -49,13 +49,6 @@ noncomputable section
 local notation "S₀" => CommHopfAlgCat.of ℝ DeligneTorus.S
 local notation "Fℝ" => CommHopfAlgCat.baseChangeFunctor (k := ℚ) (K := ℝ)
 
-/-- The conjugation action on homomorphisms into a real scalar extension. This local instance lets
-instance search find the existing action although the coordinate algebra is a scalar extension. -/
-local instance {A : CommHopfAlgCat.{0} ℚ} {B : CommHopfAlgCat ℝ} :
-    MulAction (WithConv (CommHopfAlgCat.baseChange (K := ℝ) A →ₐ[ℝ] ℝ))
-      (CommHopfAlgCat.baseChange (K := ℝ) A ⟶ B) :=
-  CommHopfAlgCat.instMulActionHom (H := CommHopfAlgCat.baseChange (K := ℝ) A) (L := B)
-
 namespace IsAdjointShimuraHom
 
 /-- If one member of a class under the identity component of the real points satisfies SV1–SV3, then
@@ -126,14 +119,21 @@ private def mapAdjointIso (e : G'.obj.centerQuotient.obj ≅ G.obj.centerQuotien
       (D.isAdjointShimuraHom h)).of_mem_connected_orbit
       ((ShimuraData.ConnectedConjugacyClass.map_eq_iff_mem_orbit _ h).mp rfl) x.property
 
+/-- The identity of a rational group induces the identity on classes over `ℝ`. -/
+private theorem map_baseChangeMap_id {A : CommHopfAlgCat.{0} ℚ}
+    (X : ShimuraData.ConnectedConjugacyClass (CommHopfAlgCat.baseChange (K := ℝ) A)) :
+    X.map (CommHopfAlgCat.baseChangeMap (𝟙 A)) = X := by
+  -- The object `(Fℝ).obj A` is `baseChange A` by `CommHopfAlgCat.baseChangeFunctor_obj`, which
+  -- holds by definition and cannot be used to rewrite in the type of `X`.
+  exact (congrArg X.map ((Fℝ).map_id A)).trans X.map_id
+
 private theorem mapAdjointIso_symm_mapAdjointIso
     (e : G'.obj.centerQuotient.obj ≅ G.obj.centerQuotient.obj) (D : ConnectedDatum G) :
     (D.mapAdjointIso e).mapAdjointIso e.symm = D :=
   ConnectedDatum.ext <| by
     dsimp only [mapAdjointIso]
     rw [← ShimuraData.ConnectedConjugacyClass.map_comp, ← (Fℝ).map_comp, e.symm_hom, e.inv_hom_id,
-      (Fℝ).map_id]
-    exact ShimuraData.ConnectedConjugacyClass.map_id D.X
+      CommHopfAlgCat.baseChangeFunctor_map, map_baseChangeMap_id]
 
 /-- **Transport along an isomorphism of adjoint groups.** An isomorphism `G^ad ≅ G'^ad`, given in
 coordinates by `e`, carries connected Shimura data on `G` to connected Shimura data on `G'`. No
@@ -176,13 +176,12 @@ theorem adjointCongr_symm : (adjointCongr e).symm = adjointCongr e.symm :=
 theorem adjointCongr_refl :
     adjointCongr (Iso.refl G.obj.centerQuotient.obj) = Equiv.refl (ConnectedDatum G) :=
   Equiv.ext fun D ↦ ConnectedDatum.ext <| by
-    rw [adjointCongr_X, Iso.refl_hom, ← CommHopfAlgCat.baseChangeFunctor_map,
-      CategoryTheory.Functor.map_id, Equiv.refl_apply]
-    exact ShimuraData.ConnectedConjugacyClass.map_id D.X
+    rw [adjointCongr_X, Iso.refl_hom, map_baseChangeMap_id, Equiv.refl_apply]
 
 /-- Transport respects composition of isomorphisms of adjoint groups. -/
+@[simp]
 theorem adjointCongr_trans (e' : G''.obj.centerQuotient.obj ≅ G'.obj.centerQuotient.obj) :
-    adjointCongr (e' ≪≫ e) = (adjointCongr e).trans (adjointCongr e') :=
+    (adjointCongr e).trans (adjointCongr e') = adjointCongr (e' ≪≫ e) :=
   Equiv.ext fun D ↦ ConnectedDatum.ext <| by
     simp only [Equiv.trans_apply, adjointCongr_X, Iso.trans_hom,
       ← ShimuraData.ConnectedConjugacyClass.map_comp, ← (Fℝ).map_comp]
@@ -261,14 +260,15 @@ theorem centralCoverEquiv_id :
       adjointCongr_refl
 
 /-- The bijections of central covers respect composition. -/
-theorem centralCoverEquiv_comp (g : G''.obj.obj ⟶ G'.obj.obj) (hg : Function.Injective g.hom)
+@[simp]
+theorem centralCoverEquiv_trans (g : G''.obj.obj ⟶ G'.obj.obj) (hg : Function.Injective g.hom)
     (hker' : (CommHopfAlgCat.kernelHopfIdeal g).IsCentral) :
-    centralCoverEquiv (g ≫ f) (hf.comp hg)
-        (G.property.reductive.isCentral_kernelHopfIdeal_comp f hker g hker') =
-      (centralCoverEquiv f hf hker).trans (centralCoverEquiv g hg hker') := by
-  simp only [centralCoverEquiv_eq_adjointCongr, ← adjointCongr_trans]
+    (centralCoverEquiv f hf hker).trans (centralCoverEquiv g hg hker') =
+      centralCoverEquiv (g ≫ f) (hf.comp hg)
+        (G.property.reductive.isCentral_kernelHopfIdeal_comp f hker g hker') := by
+  simp only [centralCoverEquiv_eq_adjointCongr, adjointCongr_trans]
   exact congrArg adjointCongr (G.property.reductive.centerQuotientIsoOfIsCentral_trans f hf hker
-    g hg hker').symm
+    g hg hker')
 
 end centralCoverEquiv
 
