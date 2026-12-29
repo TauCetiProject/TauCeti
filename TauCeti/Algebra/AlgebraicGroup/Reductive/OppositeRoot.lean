@@ -12,6 +12,7 @@ import TauCeti.Algebra.AlgebraicGroup.Reductive.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Tangent
 import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.Differential
+import TauCeti.Algebra.Lie.AdjointAction.Basic
 import TauCeti.Algebra.Lie.AdjointAction.CentralizerFiltration
 import TauCeti.Algebra.Lie.Reductive.Basic
 import TauCeti.Algebra.Lie.Sl2.EigenspaceMap
@@ -208,11 +209,9 @@ private theorem lie_lie_ne_zero_of_isAlgClosed [IsAlgClosed k]
   have hz := Module.End.eq_zero_of_isNilpotent_isSemisimple hn
     (T.isSemisimple_ad_of_mem_adjointWeightSpace_one hH h₁)
   have hmem : ⁅x, y⁆ ∈ LieAlgebra.center k (Dual k (Bialgebra.CotangentSpace k H)) ⊓
-      LieAlgebra.derivedSeries k (Dual k (Bialgebra.CotangentSpace k H)) 1 := by
-    refine ⟨?_, ?_⟩
-    · refine (LieModule.mem_maxTrivSubmodule _ _ _ _).mpr fun z ↦ ?_
-      rw [← lie_skew, ← LieAlgebra.ad_apply k, hz, LinearMap.zero_apply, neg_zero]
-    · exact LieSubmodule.lie_mem_lie (LieSubmodule.mem_top x) (LieSubmodule.mem_top y)
+      LieAlgebra.derivedSeries k (Dual k (Bialgebra.CotangentSpace k H)) 1 :=
+    ⟨LieAlgebra.ad_eq_zero_iff.mp hz,
+      LieSubmodule.lie_mem_lie (LieSubmodule.mem_top x) (LieSubmodule.mem_top y)⟩
   rw [center_inf_derivedSeries_eq_bot, LieSubmodule.mem_bot] at hmem
   exact hxy hmem
 
@@ -288,10 +287,7 @@ theorem lie_ne_zero_of_mem_adjointWeightSpace
   intro hxz
   obtain ⟨h, hh, y, hy, t⟩ := T.exists_isSl2Triple_of_mem_adjointWeightSpace hH hα hx hx₀
   obtain ⟨c, hc⟩ := T.exists_forall_lie_eq_smul hH hh
-  have hcα : c α = 2 := by
-    have h := hc α x hx
-    rw [t.lie_h_e_smul k] at h
-    exact (smul_left_injective k hx₀ h).symm
+  have hcα : c α = 2 := t.eq_two_of_lie_h_e_eq_smul (hc α x hx)
   obtain ⟨n, hn⟩ : ∃ n : ℕ, c β = n :=
     IsSl2Triple.HasPrimitiveVectorWith.exists_nat (t := t) ⟨hz₀, hc β z hz, hxz⟩
   -- A nonzero vector `w` of weight `α + β` has `h`-weight `n + 2 > 0`, so `⁅y, w⁆` is nonzero.

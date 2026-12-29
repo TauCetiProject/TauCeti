@@ -223,10 +223,13 @@ theorem exists_forall_lie_eq_smul
       ∀ x ∈ Derivation.adjointWeightSpace T.coordinateMap.hom (Multiplicative.ofAdd χ),
         ⁅h, x⁆ = c χ • x := by
   obtain ⟨e, rfl⟩ := T.exists_eq_derivationComp_of_mem_adjointWeightSpace_one hH hh
-  exact ⟨AddMonoidHom.mk' (fun χ ↦ Bialgebra.CounitAlgebra.algEquivSelf k _ k
-    (e (MonoidAlgebra.single (Multiplicative.ofAdd χ) 1))) fun χ ψ ↦
-      e.algEquivSelf_apply_single_mul _ _, fun χ x hx ↦
-    Derivation.lie_cotangentDualLieEquiv_symm_derivationComp_of_mem_adjointWeightSpace e hx⟩
+  refine ⟨AddMonoidHom.mk' (fun χ ↦ Bialgebra.CounitAlgebra.algEquivSelf k _ k
+    (e (MonoidAlgebra.single (Multiplicative.ofAdd χ) 1))) fun χ ψ ↦ ?_, fun χ x hx ↦
+      Derivation.lie_cotangentDualLieEquiv_symm_derivationComp_of_mem_adjointWeightSpace e hx⟩
+  -- `ofAdd_add` cannot be rewritten here: `e` is a derivation of the group algebra of the bundled
+  -- `SplitTorus.characterGroup`, which is `Multiplicative` of the lattice only after unfolding.
+  exact (congrArg (fun m ↦ Bialgebra.CounitAlgebra.algEquivSelf k _ k
+    (e (MonoidAlgebra.single m 1))) (ofAdd_add χ ψ)).trans (e.algEquivSelf_apply_single_mul _ _)
 
 omit [IsAlgClosed k] in
 /-- In a reductive group over a field of characteristic zero, a vector of weight zero for a split

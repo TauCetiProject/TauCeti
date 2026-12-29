@@ -66,8 +66,8 @@ private theorem exists_isPositiveRoot_iff_pos_of_isAlgClosed {k : Type u} [Field
       ((HopfIdeal.isBorelOver_iff_isBorelOverAlgClosed ..).mp hB) hH T hBT
   refine ⟨AddMonoidHom.toMultiplicative.symm ψ, fun α hα ↦ ?_⟩
   have h : AddMonoidHom.toMultiplicative.symm ψ α =
-      DiagonalizableGroup.pairing (Multiplicative.ofAdd α) ψ :=
-    (DiagonalizableGroup.pairing_def (M := Multiplicative (ULift.{u} (Fin r) →₀ ℤ)) _ _).symm
+      DiagonalizableGroup.pairing (Multiplicative.ofAdd α) ψ := by
+    rw [DiagonalizableGroup.pairing_def, AddMonoidHom.toMultiplicative_symm_apply_apply]
   rw [h]
   refine ⟨hψ _ hα, ?_⟩
   rw [T.isPositiveRoot_parabolicDefiningHopfIdeal_cocharacter_iff, and_iff_right hα]
@@ -117,6 +117,7 @@ theorem isPositiveRoot_neg_iff
 a reductive group over a domain of characteristic zero. A property of positive roots holds for all
 of them if it holds for the simple roots and passes from positive roots `β` and `γ` to `β + γ`
 whenever `β + γ` is a positive root. -/
+@[elab_as_elim]
 theorem IsPositiveRoot.induction
     (hH : reductiveCommHopfAlgPropertyOver R (FiniteTypeCommHopfAlgCat.of R H))
     {T : SplitMaximalTorus R H r} {B : HopfIdeal R H} (hB : B.IsBorelOver R H)
@@ -147,7 +148,7 @@ theorem IsPositiveRoot.mem_closure_isSimpleRoot
     {T : SplitMaximalTorus R H r} {B : HopfIdeal R H} (hB : B.IsBorelOver R H)
     (hBT : B ≤ T.definingIdeal) {α : ULift.{u} (Fin r) →₀ ℤ} (hα : T.IsPositiveRoot B α) :
     α ∈ AddSubmonoid.closure {β | T.IsSimpleRoot B β} :=
-  hα.induction hH hB hBT (p := fun α _ ↦ α ∈ AddSubmonoid.closure {β | T.IsSimpleRoot B β})
+  hα.induction hH hB hBT
     (fun _ h ↦ AddSubmonoid.subset_closure h) fun _ _ _ _ _ ↦ add_mem
 
 end TauCeti.SplitMaximalTorus

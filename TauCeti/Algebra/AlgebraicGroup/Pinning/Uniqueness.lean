@@ -98,8 +98,7 @@ private theorem IsPositiveRoot.eq_on_adjointWeightSpace
     ∀ x ∈ Derivation.adjointWeightSpace T.coordinateMap.hom (Multiplicative.ofAdd α),
       φ x = ψ x := by
   refine hα.induction (reductiveCommHopfAlgPropertyOver_iff_reductiveCommHopfAlgProperty.mpr hH)
-    hB hBT (p := fun α _ ↦ ∀ x ∈ Derivation.adjointWeightSpace T.coordinateMap.hom
-      (Multiplicative.ofAdd α), φ x = ψ x) hsimple fun β γ hβ hγ hβγ h₁ h₂ ↦ ?_
+    hB hBT hsimple fun β γ hβ hγ hβγ h₁ h₂ ↦ ?_
   obtain ⟨u, hu, hu₀⟩ := hβ.exists_mem_ne_zero
   obtain ⟨v, hv, hv₀⟩ := hγ.exists_mem_ne_zero
   refine T.eq_on_adjointWeightSpace_of_mem hH hβγ.ne_zero
@@ -268,13 +267,20 @@ theorem comapOfIso_injective (P : Pinning R L r) :
     have hf := (P.isSimpleRoot_comapOfIso_iff f α.val).mpr α.property
     simpa only [comapOfIso_rootVector] using rootVector_congr h α.val he hf
 
+/-- Two isomorphisms transport a pinning to the same pinning exactly when they are equal, over a
+domain of characteristic zero. -/
+@[simp]
+theorem comapOfIso_inj (P : Pinning R L r) {e f : H ≅ L} :
+    P.comapOfIso e = P.comapOfIso f ↔ e = f :=
+  P.comapOfIso_injective.eq_iff
+
 /-- **An automorphism of a reductive group which preserves a pinning is the identity**, over a
 domain of characteristic zero. -/
 @[simp]
 theorem comapOfIso_eq_self_iff (P : Pinning R H r) {σ : H ≅ H} :
     P.comapOfIso σ = P ↔ σ = Iso.refl H := by
   nth_rw 2 [← P.comapOfIso_refl]
-  exact P.comapOfIso_injective.eq_iff
+  exact P.comapOfIso_inj
 
 end Pinning
 

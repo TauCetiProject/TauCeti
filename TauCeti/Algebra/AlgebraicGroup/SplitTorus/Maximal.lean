@@ -305,6 +305,14 @@ theorem reindex_injective [Nontrivial R] : Function.Injective T.reindex := by
     (cancel_epi T.coordinateMap).mp <| by
       simpa only [reindex_coordinateMap] using congrArg coordinateMap h
 
+/-- Over a nontrivial ring, two reparametrizations of a split maximal torus are equal exactly when
+the lattice automorphisms are. -/
+@[simp]
+theorem reindex_inj [Nontrivial R]
+    {φ ψ : (ULift.{u} (Fin r) →₀ ℤ) ≃+ (ULift.{u} (Fin r) →₀ ℤ)} :
+    T.reindex φ = T.reindex ψ ↔ φ = ψ :=
+  T.reindex_injective.eq_iff
+
 /-- Reparametrization commutes with transport along isomorphisms. -/
 theorem comapOfIso_reindex {L : CommHopfAlgCat.{u} R} [Algebra.FiniteType R L]
     (T : SplitMaximalTorus R L r) (e : H ≅ L) :

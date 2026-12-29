@@ -34,6 +34,8 @@ coordinate maps `σ ∘ τ`, and it corresponds to the composite `φ ∘ ψ` of 
 * `TauCeti.Pinning.pinnedAut`: the subgroup of pinned automorphisms.
 * `TauCeti.Pinning.characterAction`: the action of pinned automorphisms on the character lattice,
   determined by `TauCeti.Pinning.comapOfIso_eq_reindex_characterAction`.
+* `TauCeti.Pinning.hom_comp_torus_coordinateMap`: the restriction of a pinned automorphism to the
+  torus is given by its action on the characters.
 * `TauCeti.Pinning.isPositiveRoot_characterAction_iff` and
   `TauCeti.Pinning.isSimpleRoot_characterAction_iff`: it preserves the positive roots and the simple
   roots.
@@ -64,9 +66,10 @@ of the coordinate Hopf algebra: the automorphisms which transport the pinning to
 reindexings by an automorphism of the character lattice. -/
 def pinnedAut : Subgroup (Aut H) where
   carrier := {σ | ∃ φ, P.comapOfIso σ.asIso = P.reindex φ}
-  one_mem' := ⟨AddEquiv.refl _, P.comapOfIso_refl.trans P.reindex_refl.symm⟩
-  mul_mem' := fun ⟨_, hφ⟩ ⟨_, hψ⟩ ↦ ⟨_, comapOfIso_trans_eq_reindex hφ hψ⟩
-  inv_mem' := fun ⟨_, hφ⟩ ↦ ⟨_, comapOfIso_symm_eq_reindex hφ⟩
+  one_mem' := ⟨AddEquiv.refl _, by rw [Aut.one_asIso, comapOfIso_refl, reindex_refl]⟩
+  mul_mem' := fun ⟨φ, hφ⟩ ⟨ψ, hψ⟩ ↦ ⟨ψ.trans φ, by
+    rw [Aut.mul_asIso, comapOfIso_trans_eq_reindex hφ hψ]⟩
+  inv_mem' := fun ⟨φ, hφ⟩ ↦ ⟨φ.symm, by rw [Aut.inv_asIso, comapOfIso_symm_eq_reindex hφ]⟩
 
 /-- An automorphism is pinned if it transports `P` to a reindexing of `P`. -/
 theorem mem_pinnedAut_iff {σ : Aut H} :
@@ -81,10 +84,12 @@ The lattice automorphism of `σ` is the unique `φ` with `P.comapOfIso σ = P.re
 (`TauCeti.Pinning.toAdd_characterAction_eq_iff`). -/
 noncomputable def characterAction :
     P.pinnedAut →* Multiplicative (AddAut (ULift.{u} (Fin r) →₀ ℤ)) :=
-  MonoidHom.mk' (fun σ ↦ .ofAdd (P.exists_reindex_eq σ).choose) fun σ τ ↦
-    congrArg Multiplicative.ofAdd <| P.reindex_injective <|
-      (P.exists_reindex_eq (σ * τ)).choose_spec.symm.trans <| comapOfIso_trans_eq_reindex
-        (P.exists_reindex_eq σ).choose_spec (P.exists_reindex_eq τ).choose_spec
+  MonoidHom.mk' (fun σ ↦ .ofAdd (P.exists_reindex_eq σ).choose) fun σ τ ↦ by
+    rw [← ofAdd_add, AddAut.add_def]
+    refine congrArg Multiplicative.ofAdd (P.reindex_injective ?_)
+    rw [← (P.exists_reindex_eq (σ * τ)).choose_spec, Subgroup.coe_mul, Aut.mul_asIso]
+    exact comapOfIso_trans_eq_reindex (P.exists_reindex_eq σ).choose_spec
+      (P.exists_reindex_eq τ).choose_spec
 
 /-- A pinned automorphism transports the pinning to its reindexing by the action on characters. -/
 theorem comapOfIso_eq_reindex_characterAction (σ : P.pinnedAut) :
@@ -95,7 +100,18 @@ theorem comapOfIso_eq_reindex_characterAction (σ : P.pinnedAut) :
 pinning to which `σ` transports it. -/
 theorem toAdd_characterAction_eq_iff {σ : P.pinnedAut} {φ : AddAut (ULift.{u} (Fin r) →₀ ℤ)} :
     (P.characterAction σ).toAdd = φ ↔ P.comapOfIso (σ : Aut H).asIso = P.reindex φ := by
-  rw [comapOfIso_eq_reindex_characterAction, P.reindex_injective.eq_iff]
+  rw [comapOfIso_eq_reindex_characterAction, reindex_inj]
+
+/-- **The restriction of a pinned automorphism to the torus** is the automorphism of the torus
+given by its action on the characters. -/
+@[reassoc (attr := simp)]
+theorem hom_comp_torus_coordinateMap (σ : P.pinnedAut) :
+    (σ : Aut H).asIso.hom ≫ P.torus.coordinateMap =
+      P.torus.coordinateMap ≫
+        (SplitTorus.characterCoordinateRingIso R (P.characterAction σ).toAdd).hom := by
+  have h := congrArg (·.torus.coordinateMap) (P.comapOfIso_eq_reindex_characterAction σ)
+  simpa only [comapOfIso_torus, reindex_torus, SplitMaximalTorus.comapOfIso_coordinateMap,
+    SplitMaximalTorus.reindex_coordinateMap] using h
 
 /-- Pinned automorphisms permute the positive roots. -/
 @[simp]

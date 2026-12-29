@@ -187,6 +187,12 @@ theorem reindex_injective : Function.Injective P.reindex := by
   intro φ ψ h
   exact P.torus.reindex_injective (by simpa only [reindex_torus] using congrArg torus h)
 
+/-- Two reindexings of a pinning are equal exactly when the lattice automorphisms are. -/
+@[simp]
+theorem reindex_inj {φ ψ : (ULift.{u} (Fin r) →₀ ℤ) ≃+ (ULift.{u} (Fin r) →₀ ℤ)} :
+    P.reindex φ = P.reindex ψ ↔ φ = ψ :=
+  P.reindex_injective.eq_iff
+
 /-- **Reindexing commutes with transport along isomorphisms** of coordinate Hopf algebras. -/
 theorem comapOfIso_reindex {L : CommHopfAlgCat.{u} R} [Algebra.FiniteType R L]
     [Algebra.Smooth R L] (P : Pinning R L r) (e : H ≅ L) :

@@ -508,8 +508,9 @@ theorem lie_mem_adjointWeightSpace_ofAdd {A : Type*} [AddCommGroup A]
     {x y : Module.Dual R (Bialgebra.CotangentSpace R H)}
     (hx : x ∈ adjointWeightSpace π (Multiplicative.ofAdd α))
     (hy : y ∈ adjointWeightSpace π (Multiplicative.ofAdd β)) :
-    ⁅x, y⁆ ∈ adjointWeightSpace π (Multiplicative.ofAdd γ) :=
-  h ▸ lie_mem_adjointWeightSpace_mul hx hy
+    ⁅x, y⁆ ∈ adjointWeightSpace π (Multiplicative.ofAdd γ) := by
+  rw [← h, ofAdd_add]
+  exact lie_mem_adjointWeightSpace_mul hx hy
 
 section Transport
 

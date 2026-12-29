@@ -89,6 +89,13 @@ theorem characterCoordinateRingIso_injective [Nontrivial R] :
   exact congrArg Multiplicative.toAdd <|
     MonoidAlgebra.single_left_injective one_ne_zero ((hχ φ).symm.trans (h ▸ hχ ψ))
 
+/-- Over a nontrivial ring, two coordinate isomorphisms given by isomorphisms of character lattices
+are equal exactly when the lattice isomorphisms are. -/
+@[simp]
+theorem characterCoordinateRingIso_inj [Nontrivial R] {φ ψ : (σ →₀ ℤ) ≃+ (τ →₀ ℤ)} :
+    characterCoordinateRingIso R φ = characterCoordinateRingIso R ψ ↔ φ = ψ :=
+  (characterCoordinateRingIso_injective R).eq_iff
+
 /-- The coordinate isomorphism of `φ` is reindexing of the group algebra along `φ`. -/
 theorem hom_characterCoordinateRingIso_hom (φ : (σ →₀ ℤ) ≃+ (τ →₀ ℤ)) :
     (characterCoordinateRingIso R φ).hom.hom =
