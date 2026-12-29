@@ -8,9 +8,14 @@ module
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 public import TauCeti.RingTheory.Polynomial.Dickson
 public import TauCeti.RingTheory.Polynomial.SeparatedDifference
-import Mathlib.FieldTheory.RatFunc.IntermediateField
+import Mathlib.Algebra.MvPolynomial.Equiv
+import TauCeti.Algebra.BigOperators.Finset.Range
+import TauCeti.Algebra.BigOperators.Intervals
+import TauCeti.Algebra.Polynomial.LinearFactor.Basic
 import TauCeti.FieldTheory.RatFunc.Basic
+import TauCeti.FieldTheory.RatFunc.Transcendental
 import TauCeti.RingTheory.AlgebraicIndependent.Polynomial
+import TauCeti.RingTheory.Polynomial.Vieta
 
 /-!
 # The separated difference of a Dickson polynomial of odd degree
@@ -19,21 +24,21 @@ Let `K` be a field containing a primitive `n`-th root of unity `ζ`, with `n = 2
 the Dickson polynomial `Dₙ(x, a)` of the first kind satisfies
 `Dₙ(x, a) - Dₙ(y, a) = (x - y) ∏_{k=1}^{m} (x² - (ζᵏ + ζ⁻ᵏ) x y + y² + (ζᵏ - ζ⁻ᵏ)² a)`,
 so its separated difference is the product of these quadratics. For `n = 1` the product is empty
-and both sides are `1`.
+and the separated difference is `1`, while the original difference is `x - y`.
 
 ## Main definitions
 
-* `Polynomial.dicksonQuadratic a c`: the quadratic `x² - (c + c⁻¹) x y + y² + (c - c⁻¹)² a` in
+* `TauCeti.dicksonQuadratic a c`: the quadratic `x² - (c + c⁻¹) x y + y² + (c - c⁻¹)² a` in
   `K[x, y] = MvPolynomial (Fin 2) K`.
 
 ## Main results
 
-* `Polynomial.aeval_dicksonQuadratic`: for `c, v ≠ 0`, substituting `y = v + a / v` splits
+* `TauCeti.aeval_dicksonQuadratic`: for `c, v ≠ 0`, substituting `y = v + a / v` splits
   `dicksonQuadratic a c` into the linear factors `x - (c v + c⁻¹ a / v)` and
   `x - (c⁻¹ v + c a / v)`.
-* `Polynomial.dickson_one_sub_dickson_one_eq_prod`: the factorization of
+* `IsPrimitiveRoot.dickson_one_sub_dickson_one_eq_prod`: the factorization of
   `Dₙ(x, a) - Dₙ(y, a)` above.
-* `Polynomial.separatedDifference_dickson_one`: the separated difference of `Dₙ(x, a)` is
+* `IsPrimitiveRoot.separatedDifference_dickson_one`: the separated difference of `Dₙ(x, a)` is
   `∏_{k=1}^{m} dicksonQuadratic a (ζᵏ)`.
 
 ## Implementation notes
@@ -57,7 +62,9 @@ The definition and the proofs are adapted from `POLY/Composition/DicksonFactor.l
 
 public section
 
-namespace Polynomial
+open Polynomial
+
+namespace TauCeti
 
 variable {K : Type*} [Field K]
 
@@ -94,14 +101,20 @@ theorem aeval_dicksonQuadratic {E : Type*} [Field E] [Algebra K E] {v : E} (hv :
     simp only [map_mul, map_inv₀, map_sub, map_pow]
     field_simp
     ring
-  have e1' := congrArg C e1
-  have e2' := congrArg C e2
-  simp only [map_add, map_sub, map_mul, map_pow] at e1' e2'
+  rw [X_sub_C_mul_X_sub_C, e1, e2]
   simp only [dicksonQuadratic_def, map_add, map_sub, map_mul, map_pow, MvPolynomial.aeval_X,
     MvPolynomial.aeval_C, algebraMap_apply, Matrix.cons_val_zero, Matrix.cons_val_one]
-  linear_combination X * e1' - e2'
+  ring
 
 /-! ### The factorization after the substitution `y = v + a / v` -/
+
+end TauCeti
+
+open TauCeti
+
+namespace IsPrimitiveRoot
+
+variable {K : Type*} [Field K]
 
 section Substitution
 
@@ -120,12 +133,6 @@ private theorem root_injective (a : K) : Function.Injective (root a) := fun c d 
   rw [root, root, RatFunc.algebraMap_eq_C] at h
   rw [map_sub, map_sub, map_zero]
   linear_combination h
-
-/-- The element `v + a / v` of `K(v)` is transcendental over `K`. -/
-private theorem transcendental_root_one (a : K) : Transcendental K (root a 1) := by
-  refine RatFunc.transcendental_of_ne_C _ fun ⟨e, he⟩ ↦ one_ne_zero
-    ((TauCeti.RatFunc.C_mul_X_add_C_mul_X_inv_eq_C_iff (d := a) (e := e)).1 ?_).1
-  rw [← he, root_one, RatFunc.algebraMap_eq_C, map_one, one_mul]
 
 /-- Every `n`-th root of unity `c` gives the same value of `Dₙ` at `c v + c⁻¹ a / v`. -/
 private theorem eval_dickson_root {a c : K} {n : ℕ} (hcn : c ^ n = 1) :
@@ -151,53 +158,36 @@ private theorem eval_dickson_root {a c : K} {n : ℕ} (hcn : c ^ n = 1) :
 private noncomputable def rootProd (a ζ : K) (m : ℕ) : (RatFunc K)[X] :=
   (X - C (root a 1)) * ∏ k ∈ Finset.Icc 1 m, (X - C (root a (ζ ^ k))) * (X - C (root a (ζ ^ k)⁻¹))
 
-/-- `rootProd a ζ m` is monic of degree `2m + 1`. -/
-private theorem isMonicOfDegree_rootProd (a ζ : K) (m : ℕ) :
-    IsMonicOfDegree (rootProd a ζ m) (2 * m + 1) := by
-  have hq (k : ℕ) : IsMonicOfDegree ((X - C (root a (ζ ^ k))) * (X - C (root a (ζ ^ k)⁻¹))) 2 :=
-    (isMonicOfDegree_X_sub_one _).mul (isMonicOfDegree_X_sub_one _)
-  rw [rootProd, add_comm]
-  refine (isMonicOfDegree_X_sub_one _).mul ⟨?_, monic_prod_of_monic _ _ fun k _ ↦ (hq k).monic⟩
-  rw [natDegree_prod_of_monic _ _ fun k _ ↦ (hq k).monic]
-  simp only [(hq _).natDegree_eq, Finset.sum_const, Nat.card_Icc, smul_eq_mul]
-  omega
-
-/-- If `ζ ^ (2m + 1) = 1`, then `rootProd a ζ m` vanishes at `ζʲ v + ζ⁻ʲ a / v` for
-`j < 2m + 1`. -/
-private theorem eval_rootProd {a ζ : K} {m j : ℕ} (hζ : ζ ^ (2 * m + 1) = 1)
-    (hj : j < 2 * m + 1) : (rootProd a ζ m).eval (root a (ζ ^ j)) = 0 := by
-  rw [rootProd, eval_mul, eval_prod]
-  rcases Nat.eq_zero_or_pos j with rfl | hj0
-  · rw [pow_zero, eval_sub, eval_X, eval_C, sub_self, zero_mul]
-  refine mul_eq_zero_of_right _ ?_
-  rcases le_or_gt j m with hjm | hjm
-  · refine Finset.prod_eq_zero (i := j) (Finset.mem_Icc.2 ⟨hj0, hjm⟩) ?_
-    rw [eval_mul, eval_sub, eval_X, eval_C, sub_self, zero_mul]
-  · -- For `j > m`, `ζʲ` is the inverse of `ζ ^ (2m + 1 - j)`, with `1 ≤ 2m + 1 - j ≤ m`.
-    have h : ζ ^ j * ζ ^ (2 * m + 1 - j) = 1 := by
-      rw [← pow_add, Nat.add_sub_cancel' hj.le, hζ]
-    rw [eq_inv_of_mul_eq_one_left h]
-    refine Finset.prod_eq_zero (i := 2 * m + 1 - j) (Finset.mem_Icc.2 ⟨by omega, by omega⟩) ?_
-    rw [eval_mul, eval_sub (X : (RatFunc K)[X]) (C (root a (ζ ^ (2 * m + 1 - j))⁻¹)), eval_X,
-      eval_C, sub_self, mul_zero]
-
 /-- After `y = v + a / v`, the difference `Dₙ(x, a) - Dₙ(y, a)` is `rootProd a ζ m`. -/
 private theorem dickson_sub_C_eval_eq_rootProd {ζ : K} {m : ℕ}
     (hζ : IsPrimitiveRoot ζ (2 * m + 1)) (a : K) :
     dickson 1 (algebraMap K (RatFunc K) a) (2 * m + 1) -
         C ((dickson 1 (algebraMap K (RatFunc K) a) (2 * m + 1)).eval (root a 1)) =
       rootProd a ζ m := by
-  -- Both sides are monic of degree `2m + 1` and vanish at the `2m + 1` distinct roots.
-  rw [← sub_eq_zero]
-  refine eq_zero_of_natDegree_lt_card_of_eval_eq_zero _
-    (f := fun j : Fin (2 * m + 1) ↦ root a (ζ ^ (j : ℕ)))
-    (fun i j hij ↦ Fin.ext (hζ.pow_inj i.isLt j.isLt (root_injective a hij))) (fun j ↦ ?_) ?_
-  · rw [eval_sub, eval_rootProd hζ.pow_eq_one j.isLt, eval_sub, eval_C, sub_zero,
-      eval_dickson_root (by rw [← pow_mul, mul_comm, pow_mul, hζ.pow_eq_one, one_pow]), sub_self]
-  · rw [Fintype.card_fin]
-    exact ((isMonicOfDegree_dickson _ _ (by omega)).sub
-      ((natDegree_C _).trans_lt (by omega))).natDegree_sub_lt (by omega)
-      (isMonicOfDegree_rootProd a ζ m)
+  let D := dickson 1 (algebraMap K (RatFunc K) a) (2 * m + 1)
+  have hm : IsMonicOfDegree (D - C (D.eval (root a 1))) (2 * m + 1) :=
+    (isMonicOfDegree_dickson _ _ (by omega)).sub ((natDegree_C _).trans_lt (by omega))
+  let f (j : ℕ) := X - C (root a (ζ ^ j))
+  calc
+    _ = ∏ j ∈ Finset.range (2 * m + 1), f j := by
+      refine eq_prod_X_sub_C_of_monic_of_isRoot (x := fun j ↦ root a (ζ ^ j))
+        hm.monic (by rw [hm.natDegree_eq, Finset.card_range]) ?_ ?_
+      · exact fun i hi j hj hij ↦ hζ.pow_inj (Finset.mem_range.mp hi)
+          (Finset.mem_range.mp hj) (root_injective a hij)
+      · intro j _
+        rw [IsRoot.def, eval_sub, eval_C, eval_dickson_root (by
+          rw [← pow_mul, mul_comm, pow_mul, hζ.pow_eq_one, one_pow]), sub_self]
+    _ = rootProd a ζ m := by
+      -- Separate the zeroth root and reverse the last m factors to pair inverse powers.
+      rw [Finset.prod_range_succ', two_mul, Finset.prod_range_add,
+        ← Finset.prod_range_add_sub_eq f m m, rootProd, Finset.prod_Icc_one_eq_prod_range,
+        Finset.prod_mul_distrib, mul_comm _ (f 0)]
+      simp only [f, pow_zero]
+      congr 2
+      refine Finset.prod_congr rfl fun i hi ↦ ?_
+      have : m + m - i = 2 * m + 1 - (i + 1) := by omega
+      rw [this, pow_sub₀ _ (hζ.ne_zero (by omega)) (by simp at hi; omega),
+        hζ.pow_eq_one, one_mul]
 
 end Substitution
 
@@ -212,27 +202,28 @@ theorem dickson_one_sub_dickson_one_eq_prod {ζ : K} {m : ℕ} (hζ : IsPrimitiv
         ∏ k ∈ Finset.Icc 1 m, dicksonQuadratic a (ζ ^ k) := by
   have hζ0 : ζ ≠ 0 := hζ.ne_zero (by omega)
   -- Substitute `x ↦ X`, `y ↦ v + a / v` with values in `K(v)[X]`; this is injective.
-  refine algebraicIndependent_iff_injective_aeval.1
-    (transcendental_root_one a).algebraicIndependent_X_C ?_
+  have ht : Transcendental K (root a 1) := by
+    rw [root_one, RatFunc.algebraMap_eq_C]
+    exact transcendental_ratFunc_X_add_C_mul_inv a
+  refine algebraicIndependent_iff_injective_aeval.1 ht.algebraicIndependent_X_C ?_
   -- The left side becomes `Dₙ(X, a) - Dₙ(v + a / v, a)`.
   have hL : MvPolynomial.aeval ![(X : (RatFunc K)[X]), C (root a 1)]
       ((dickson 1 a (2 * m + 1)).eval₂ MvPolynomial.C (MvPolynomial.X 0) -
         (dickson 1 a (2 * m + 1)).eval₂ MvPolynomial.C (MvPolynomial.X 1)) =
       dickson 1 (algebraMap K (RatFunc K) a) (2 * m + 1) -
         C ((dickson 1 (algebraMap K (RatFunc K) a) (2 * m + 1)).eval (root a 1)) := by
-    have e (x : MvPolynomial (Fin 2) K) :
-        (dickson 1 a (2 * m + 1)).eval₂ MvPolynomial.C x = aeval x (dickson 1 a (2 * m + 1)) := by
-      rw [aeval_def, MvPolynomial.algebraMap_eq]
-    rw [map_sub, e, e, ← aeval_algHom_apply, ← aeval_algHom_apply, MvPolynomial.aeval_X,
-      MvPolynomial.aeval_X, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_zero,
-      aeval_X_left_eq_map, map_dickson, ← algebraMap_eq, aeval_algebraMap_apply, algebraMap_eq,
-      aeval_def, ← eval_map, map_dickson]
+    change MvPolynomial.aeval ![(X : (RatFunc K)[X]), C (root a 1)]
+      ((dickson 1 a (2 * m + 1)).toMvPolynomial 0 -
+        (dickson 1 a (2 * m + 1)).toMvPolynomial 1) = _
+    simp only [map_sub, MvPolynomial.aeval_toMvPolynomial, Matrix.cons_val_zero,
+      Matrix.cons_val_one, aeval_X_left_eq_map, map_dickson]
+    rw [← algebraMap_eq, aeval_algebraMap_apply, algebraMap_eq, aeval_def, ← eval_map, map_dickson]
   -- The right side becomes `rootProd a ζ m`, by `aeval_dicksonQuadratic`.
   have hR : MvPolynomial.aeval ![(X : (RatFunc K)[X]), C (root a 1)]
       ((MvPolynomial.X 0 - MvPolynomial.X 1) *
         ∏ k ∈ Finset.Icc 1 m, dicksonQuadratic a (ζ ^ k)) = rootProd a ζ m := by
-    rw [rootProd, map_mul, map_sub, MvPolynomial.aeval_X, MvPolynomial.aeval_X, map_prod,
-      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_zero]
+    simp only [rootProd, map_mul, map_sub, MvPolynomial.aeval_X, MvPolynomial.aeval_X, map_prod,
+      Matrix.cons_val_zero, Matrix.cons_val_one]
     refine congrArg _ (Finset.prod_congr rfl fun k _ ↦ ?_)
     rw [root_one, aeval_dicksonQuadratic RatFunc.X_ne_zero a (pow_ne_zero k hζ0), root,
       root, inv_inv]
@@ -248,4 +239,4 @@ theorem separatedDifference_dickson_one {ζ : K} {m : ℕ} (hζ : IsPrimitiveRoo
   rw [separatedDifference_eq_iff, mul_comm]
   exact (dickson_one_sub_dickson_one_eq_prod hζ a).symm
 
-end Polynomial
+end IsPrimitiveRoot

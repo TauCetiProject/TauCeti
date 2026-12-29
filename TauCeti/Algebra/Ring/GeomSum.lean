@@ -106,6 +106,17 @@ namespace TauCeti
 
 /-! ### Two-variable geometric sums -/
 
+/-- The two-variable geometric sum at the successor, splitting off its last term. -/
+theorem geom_sum₂_succ_mul_right {S : Type*} [Semiring S] (x y : S) (m : ℕ) :
+    ∑ i ∈ range (m + 1), x ^ i * y ^ (m - i) =
+    (∑ i ∈ range m, x ^ i * y ^ (m - 1 - i)) * y + x ^ m := by
+  rw [sum_range_succ, sum_mul]
+  congr 1
+  · refine sum_congr rfl fun i hi ↦ ?_
+    have hsub : m - 1 - i + 1 = m - i := by have := mem_range.mp hi; omega
+    rw [mul_assoc, ← pow_succ, hsub]
+  · simp
+
 /-- Telescoping a two-variable geometric sum in a noncommutative semiring:
 `x * S + y ^ m = S * y + x ^ m` for `S = ∑_{i < m} x ^ i * y ^ (m - 1 - i)`. -/
 theorem mul_geom_sum₂_add_pow {S : Type*} [Semiring S] (x y : S) (m : ℕ) :
@@ -117,15 +128,7 @@ theorem mul_geom_sum₂_add_pow {S : Type*} [Semiring S] (x y : S) (m : ℕ) :
     congr 1
     refine sum_congr rfl fun i _ ↦ ?_
     rw [show m - (i + 1) = m - 1 - i by omega, pow_succ', mul_assoc]
-  have h₂ : ∑ i ∈ range (m + 1), x ^ i * y ^ (m - i) =
-      (∑ i ∈ range m, x ^ i * y ^ (m - 1 - i)) * y + x ^ m := by
-    rw [sum_range_succ, sum_mul]
-    congr 1
-    · refine sum_congr rfl fun i hi ↦ ?_
-      have hsub : m - 1 - i + 1 = m - i := by have := mem_range.mp hi; omega
-      rw [mul_assoc, ← pow_succ, hsub]
-    · simp
-  exact h₁.symm.trans h₂
+  exact h₁.symm.trans (geom_sum₂_succ_mul_right x y m)
 
 /-- The difference of two powers in a noncommutative ring telescopes:
 `∑_{i < n} x ^ i * (x - y) * y ^ (n - 1 - i) = x ^ n - y ^ n`. When `x` and `y` commute this is

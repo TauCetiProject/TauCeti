@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.MvPolynomial.CommRing
 public import Mathlib.Algebra.Polynomial.Eval.Defs
-import Mathlib.Algebra.Ring.GeomSum
+import TauCeti.Algebra.Ring.GeomSum
 import TauCeti.RingTheory.MvPolynomial.Prime
 
 /-!
@@ -46,8 +46,8 @@ obeys a chain rule for composition. Over a commutative ring, `x - y` is a regula
 The definition and the proof of the defining identity are adapted from
 `POLY/Composition/SeparatedDifference.lean` in B. Braams, `lean-POLY`,
 <https://github.com/bjbraams/lean-POLY>; there the coefficient map and the chain rule are proved
-over a domain by cancelling `x - y`, while here they are proved over every commutative semiring
-through the Leibniz rule.
+over a domain by cancelling `x - y`, while here they are proved over every commutative semiring.
+The chain rule follows from the Leibniz rule.
 -/
 
 public section
@@ -91,10 +91,38 @@ theorem separatedDifference_C (a : R) : separatedDifference (C a) = 0 := by
   rw [← monomial_zero_left, separatedDifference_monomial, Finset.range_zero, Finset.sum_empty,
     mul_zero]
 
+/-- The separated difference of zero is `0`. -/
+@[simp]
+theorem separatedDifference_zero : separatedDifference (0 : R[X]) = 0 := by
+  simpa only [map_zero] using separatedDifference_C (0 : R)
+
+/-- The separated difference of one is `0`. -/
+@[simp]
+theorem separatedDifference_one : separatedDifference (1 : R[X]) = 0 := by
+  simpa only [map_one] using separatedDifference_C (1 : R)
+
+/-- The separated difference of a natural number is `0`. -/
+@[simp]
+theorem separatedDifference_natCast (n : ℕ) : separatedDifference (↑n : R[X]) = 0 := by
+  simpa only [map_natCast] using separatedDifference_C (n : R)
+
+/-- The separated difference of a numeral is `0`. -/
+@[simp]
+theorem separatedDifference_ofNat (n : ℕ) [n.AtLeastTwo] :
+    separatedDifference (ofNat(n) : R[X]) = 0 := by
+  simpa only [C_ofNat] using separatedDifference_C (ofNat(n) : R)
+
 /-- The separated difference of `X` is `1`. -/
 @[simp]
 theorem separatedDifference_X : separatedDifference (X : R[X]) = 1 := by
   simp [← monomial_one_one_eq_X]
+
+/-- The separated difference of `Xⁿ` is the two-variable geometric sum. -/
+@[simp]
+theorem separatedDifference_X_pow (n : ℕ) :
+    separatedDifference (X ^ n : R[X]) =
+      ∑ j ∈ Finset.range n, MvPolynomial.X 0 ^ j * MvPolynomial.X 1 ^ (n - 1 - j) := by
+  simpa [← C_mul_X_pow_eq_monomial] using separatedDifference_monomial n (1 : R)
 
 /-- The separated difference commutes with multiplication by constants. -/
 @[simp]
@@ -114,14 +142,8 @@ theorem separatedDifference_mul_X (f : R[X]) :
     rw [add_mul, separatedDifference_add, separatedDifference_add, hp, hq, eval₂_add]
     ring
   | monomial n a =>
-    rw [← monomial_one_one_eq_X, monomial_mul_monomial, mul_one, separatedDifference_monomial,
-      separatedDifference_monomial, eval₂_monomial, Finset.sum_range_succ, Nat.add_sub_cancel,
-      Nat.sub_self, pow_zero, mul_one, mul_add, mul_assoc, Finset.sum_mul]
-    -- Each remaining term `xʲ yⁿ⁻ʲ` with `j < n` is `xʲ yⁿ⁻¹⁻ʲ · y`.
-    congr 2
-    refine Finset.sum_congr rfl fun j hj ↦ ?_
-    have he : n - 1 - j + 1 = n - j := by grind
-    rw [mul_assoc, ← pow_succ, he]
+    simp only [monomial_mul_X, separatedDifference_monomial, eval₂_monomial,
+      Nat.add_sub_cancel, TauCeti.geom_sum₂_succ_mul_right, mul_add, mul_assoc]
 
 /-- The **Leibniz rule** for separated differences: `sd(p q) = sd(p) · q(y) + p(x) · sd(q)`. -/
 theorem separatedDifference_leibniz (p q : R[X]) :
@@ -143,7 +165,7 @@ theorem separatedDifference_leibniz (p q : R[X]) :
     ring
 
 /-- The separated difference commutes with every ring homomorphism of the coefficients. -/
-theorem map_separatedDifference (φ : R →+* S) (f : R[X]) :
+theorem map_separatedDifference (f : R[X]) (φ : R →+* S) :
     (separatedDifference f).map φ = separatedDifference (f.map φ) := by
   induction f using Polynomial.induction_on' with
   | add p q hp hq => rw [separatedDifference_add, map_add, hp, hq, Polynomial.map_add,
@@ -169,8 +191,9 @@ theorem separatedDifference_comp (g h : R[X]) :
   induction g using Polynomial.induction_on' with
   | add p q hp hq => rw [add_comp, separatedDifference_add, separatedDifference_add, hp, hq,
       map_add, add_mul]
-  | monomial n a => rw [← C_mul_X_pow_eq_monomial, mul_comp, C_comp, X_pow_comp,
-      separatedDifference_C_mul, separatedDifference_C_mul, hpow, map_mul, MvPolynomial.aeval_C,
+  | monomial n a =>
+    rw [monomial_comp, ← C_mul_X_pow_eq_monomial]
+    simp only [separatedDifference_C_mul, hpow, map_mul, ψ, MvPolynomial.aeval_C,
       MvPolynomial.algebraMap_eq, mul_assoc]
 
 end CommSemiring
@@ -179,12 +202,17 @@ section CommRing
 
 variable {R : Type*} [CommRing R]
 
+/-- The separated difference of an integer is `0`. -/
+@[simp]
+theorem separatedDifference_intCast (n : ℤ) : separatedDifference (↑n : R[X]) = 0 := by
+  simpa only [map_intCast] using separatedDifference_C (n : R)
+
 /-- The defining identity of the separated difference: `sd(f) · (x - y) = f(x) - f(y)`. -/
 theorem separatedDifference_mul (f : R[X]) :
     separatedDifference f * (MvPolynomial.X 0 - MvPolynomial.X 1) =
       f.eval₂ MvPolynomial.C (MvPolynomial.X 0) - f.eval₂ MvPolynomial.C (MvPolynomial.X 1) := by
-  rw [separatedDifference_def, Polynomial.sum_def, eval₂_eq_sum, eval₂_eq_sum, Polynomial.sum_def,
-    Polynomial.sum_def, Finset.sum_mul, ← Finset.sum_sub_distrib]
+  simp only [separatedDifference_def, eval₂_eq_sum, Polynomial.sum_def]
+  rw [Finset.sum_mul, ← Finset.sum_sub_distrib]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [mul_assoc, (Commute.all (MvPolynomial.X 0) (MvPolynomial.X 1)).geom_sum₂_mul, mul_sub]
 

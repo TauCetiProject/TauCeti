@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 public import Mathlib.Probability.Martingale.Basic
 public import TauCeti.Probability.Process.Filtration.Comap
+import TauCeti.Probability.Process.Filtration.Comp
 
 /-!
 # Finite Lᵖ martingale difference sequences
@@ -86,6 +87,24 @@ theorem LpDifferences.smul (hd : LpDifferences μ F p d) (c : Fin n → ℝ) :
   intro i
   simpa only [smul_apply, ContinuousLinearMap.id_apply] using
     (lpDifferences_iff.mp (hd.map (c i • ContinuousLinearMap.id ℝ E))) i
+
+/-- Scaling the measure by a finite constant preserves finite Lᵖ differences. -/
+theorem LpDifferences.smul_measure (hd : LpDifferences μ F p d) {c : ℝ≥0∞} (hc : c ≠ ∞) :
+    LpDifferences (c • μ) F p d := by
+  let := hd.sigmaFiniteFiltration
+  have : SigmaFiniteFiltration (c • μ) F := by
+    rw [← ENNReal.coe_toNNReal hc, Measure.coe_nnreal_smul]
+    infer_instance
+  rw [lpDifferences_iff] at hd ⊢
+  intro i
+  refine ⟨(hd i).1.mono_ac Measure.smul_absolutelyContinuous,
+    (hd i).2.1.smul_measure hc, fun A hA hμA ↦ ?_⟩
+  by_cases hc₀ : c = 0
+  · simp [hc₀, IntegrableOn]
+  have hfin : μ A < ∞ := ENNReal.lt_top_of_mul_ne_top_right hμA.ne hc₀
+  obtain ⟨hint, hzero⟩ := (hd i).2.2 A hA hfin
+  rw [IntegrableOn, Measure.restrict_smul, integral_smul_measure, hzero, smul_zero]
+  exact ⟨hint.smul_measure hc, rfl⟩
 
 /-- The first `n` increments of a martingale form an Lᵖ difference sequence whenever its
 levels through time `n` belong to Lᵖ and its filtration is sigma-finite. -/
