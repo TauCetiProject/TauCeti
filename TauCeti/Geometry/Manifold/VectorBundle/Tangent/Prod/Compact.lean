@@ -41,7 +41,8 @@ theorem isCompact_setOf_abs_le_norm_le_tangentBundle_real_prod {𝒦 : Set (ℝ 
     IsCompact {ζ : TangentBundle (𝓘(ℝ, ℝ).prod I) (ℝ × M) | ζ.proj ∈ 𝒦 ∧ |ζ.snd.1| ≤ A ∧
       ‖(⟨ζ.proj.2, ζ.snd.2⟩ : TangentBundle I M).snd‖ ≤ B} := by
   let g (q : (ℝ × ℝ) × TangentBundle I M) : TangentBundle (𝓘(ℝ, ℝ).prod I) (ℝ × M) :=
-    (equivTangentBundleProd 𝓘(ℝ, ℝ) ℝ I M).symm (⟨q.1.1, q.1.2⟩, q.2)
+    (equivTangentBundleProd 𝓘(ℝ, ℝ) ℝ I M).symm
+      ((tangentBundleModelSpaceHomeomorph 𝓘(ℝ, ℝ)).symm q.1, q.2)
   have hg : Continuous g :=
     (contMDiff_equivTangentBundleProd_symm (n := 0)).continuous.comp
       (((tangentBundleModelSpaceHomeomorph 𝓘(ℝ, ℝ)).symm.continuous.comp continuous_fst).prodMk
@@ -58,11 +59,14 @@ theorem isCompact_setOf_abs_le_norm_le_tangentBundle_real_prod {𝒦 : Set (ℝ 
   · rintro ⟨h1, h2, h3⟩
     refine ⟨((ζ.proj.1, ζ.snd.1), ⟨ζ.proj.2, ζ.snd.2⟩),
       ⟨⟨⟨mem_image_of_mem _ h1, abs_le.1 h2⟩, mem_image_of_mem _ h1, h3⟩, h1⟩, ?_⟩
-    rw [Equiv.symm_apply_eq]
-    rfl
+    rw [Equiv.symm_apply_eq, equivTangentBundleProd_apply]
+    refine Prod.ext ((tangentBundleModelSpaceHomeomorph 𝓘(ℝ, ℝ)).symm_apply_eq.2 ?_) rfl
+    rw [tangentBundleModelSpaceHomeomorph_coe]
+    exact (TotalSpace.toProd_apply ℝ ℝ ⟨ζ.proj.1, ζ.snd.1⟩).symm
   · rintro ⟨q, ⟨⟨⟨-, h2⟩, -, h3⟩, h1⟩, rfl⟩
     simp only [mem_ofPred_eq, equivTangentBundleProd_symm_apply_proj,
-      equivTangentBundleProd_symm_apply_snd, g]
+      equivTangentBundleProd_symm_apply_snd, tangentBundleModelSpaceHomeomorph_coe_symm,
+      TotalSpace.toProd_symm_apply_proj, TotalSpace.toProd_symm_apply_snd, g]
     exact ⟨h1, abs_le.2 h2, h3⟩
 
 end TauCeti.Manifold

@@ -201,6 +201,24 @@ private theorem CoeffLE.mono {C C' : ℝ} {z : ℝ × ℝ} {y : W} (h : CoeffLE 
     (hC : C ≤ C') : CoeffLE σ F J K m C' z y :=
   ⟨h.1, h.2.1, fun k hk ↦ ⟨(h.2.2 k hk).1.trans hC, (h.2.2 k hk).2.trans hC⟩⟩
 
+omit [I.Boundaryless] [T2Space M] [CompactSpace M]
+  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] [FiniteDimensional ℝ W] in
+/-- A linear map from `W` to a tangent space of `M` which is bounded below is an isomorphism, as
+soon as some tangent space of `M` is isomorphic to `W`. -/
+private theorem exists_continuousLinearEquiv_of_mul_norm_le (ha : 0 < a) {x₀ x : M}
+    (F₀ : W ≃L[ℝ] TangentSpace I x₀) {L : W →L[ℝ] TangentSpace I x} (h : ∀ v, a * ‖v‖ ≤ ‖L v‖) :
+    ∃ T : W ≃L[ℝ] TangentSpace I x, ∀ v, T v = L v := by
+  have : FiniteDimensional ℝ (TangentSpace I x) := inferInstanceAs (FiniteDimensional ℝ E)
+  -- The fibres at `x₀` and at `x` are identified with `E` by the tangent trivializations.
+  let e (y : M) : TangentSpace I y ≃L[ℝ] E :=
+    (trivializationAt E (TangentSpace I) y).continuousLinearEquivAt ℝ y
+      (FiberBundle.mem_baseSet_trivializationAt' y)
+  obtain ⟨T, hT⟩ := (ContinuousLinearMap.isInvertible_iff_injective_of_finrank_eq
+    ((F₀.trans (e x₀)).trans (e x).symm).toLinearEquiv.finrank_eq).2
+    ((injective_iff_map_eq_zero L).2 fun v hv ↦
+      norm_le_zero_iff.1 (nonpos_of_mul_nonpos_right (by simpa [hv] using h v) ha))
+  exact ⟨T, fun v ↦ congr($hT v)⟩
+
 /-- The bounds far out on an end. -/
 private theorem exists_forall_end_coeffLE (hσ : σ.IsNondegenerate) (ha : 0 < a)
     (hF : ∀ z ∈ thricePuncturedSphereReal, ∀ v, a * ‖v‖ ≤ ‖F z v‖ ∧ ‖F z v‖ ≤ b * ‖v‖)
@@ -235,23 +253,10 @@ private theorem exists_forall_end_coeffLE (hσ : σ.IsNondegenerate) (ha : 0 < a
   -- The points of `𝒞` at which `Θ` satisfies the bounds of the frame.
   have h𝒦 := h𝒞.sep_forall_mul_norm_le_norm_le_mul_norm (f := Prod.snd)
     (φ := fun p v ↦ Θ p.1 p.2 v) (fun p hp v ↦ (hΘ𝒞 p hp v).continuousAt) a b
-  have hinj (p : ℝ × M) (h : ∀ v, a * ‖v‖ ≤ ‖Θ p.1 p.2 v‖ ∧ ‖Θ p.1 p.2 v‖ ≤ b * ‖v‖) :
-      ∃ T : W ≃L[ℝ] TangentSpace I p.2, ∀ v, T v = Θ p.1 p.2 v := by
-    have : FiniteDimensional ℝ (TangentSpace I p.2) := inferInstanceAs (FiniteDimensional ℝ E)
-    -- The fibres at `u 0` and at `p.2` are identified with `E` by the tangent trivializations.
-    let e (x : M) : TangentSpace I x ≃L[ℝ] E :=
-      (trivializationAt E (TangentSpace I) x).continuousLinearEquivAt ℝ x
-        (FiberBundle.mem_baseSet_trivializationAt' x)
-    have hd : Module.finrank ℝ W = Module.finrank ℝ (TangentSpace I p.2) :=
-      (((F 0).trans (e (u 0))).trans (e p.2).symm).toLinearEquiv.finrank_eq
-    obtain ⟨T, hT⟩ := (ContinuousLinearMap.isInvertible_iff_injective_of_finrank_eq hd).2
-      ((injective_iff_map_eq_zero (Θ p.1 p.2)).2 fun v hv ↦
-        norm_le_zero_iff.1 (nonpos_of_mul_nonpos_right (by simpa [hv] using (h v).1) ha))
-    exact ⟨T, fun v ↦ congr($hT v)⟩
   obtain ⟨C, hC⟩ := hσ.exists_forall_norm_iteratedFDeriv_riemannianExpChart_cylinder_le
     (B := B + B) (R := R) h𝒦
     (fun p hp ↦ hΘ𝒞 p hp.1) (fun p hp y hy ↦ by
-      obtain ⟨T, hT⟩ := hinj p hp.2
+      obtain ⟨T, hT⟩ := exists_continuousLinearEquiv_of_mul_norm_le ha (F 0) fun v ↦ (hp.2 v).1
       rw [← funext hT]
       exact hR p.2 T (fun v ↦ by simpa only [hT] using hp.2 v) y hy) hj hh
   obtain ⟨T, hT⟩ := eventually_atTop.1 (hB.and (eventually_ge_atTop (max T₀ 0)))
@@ -273,8 +278,10 @@ private theorem exists_forall_end_coeffLE (hσ : σ.IsNondegenerate) (ha : 0 < a
     filter_upwards [h1, hψ] with w hw hψw v
     have := hFΘ (ψ w).1 (ψ w).2 hw.le v
     rwa [Prod.mk.eta, hψw] at this
-  · simpa [hψζ] using hK stdComplexLineReal x
-  · simpa [hψζ] using hK stdComplexLineImag x
+  · simpa only [hψζ, stdComplexLineReal_fst, one_mul, stdComplexLineReal_snd, zero_mul, add_zero]
+      using hK stdComplexLineReal x
+  · simpa only [hψζ, stdComplexLineImag_fst, zero_mul, stdComplexLineImag_snd, one_mul, zero_add]
+      using hK stdComplexLineImag x
   · rw [hψζ]
     exact ⟨hmem, fun v ↦ (hFΘ ζ.1 ζ.2 hT₀.le v) ▸ hF _ hS v⟩
   · exact velocity_bounds (hus _ hS) (hAL v) (hLe v hv) (hder _ (Or.inl rfl)) (hder _ (Or.inr rfl))
@@ -347,12 +354,12 @@ every end `q`
   `t ∈ [0, 1]`;
 
 and that, in the positive end chart, `u` and its first derivatives converge along the end, `u` to
-`x_q(t)`. The end data `H_q` and `J_q` are then as regular as `K` and `J`. There are a radius
-`r > 0`, an open neighbourhood `D` of the diagonal of `M` and a constant `C` such that, for every
-`z ∈ S`, the exponential chart `Φ z y = exp_{u z} (F z y)` is injective on the ball of radius `r`,
-takes every value `x` with `(u z, x) ∈ D`, and has invertible derivatives there, and the structure
-`J` and the Floer operator read in it, the latter rescaled by the cylindrical weight, are `C^m` in
-`y` there with derivatives in `y` of order at most `m` bounded by `C`. -/
+`x_q(t)`. No regularity of `H_q` or `J_q` is assumed; it follows from that of `K` and `J`. There
+are a radius `r > 0`, an open neighbourhood `D` of the diagonal of `M` and a constant `C` such
+that, for every `z ∈ S`, the exponential chart `Φ z y = exp_{u z} (F z y)` is injective on the ball
+of radius `r`, takes every value `x` with `(u z, x) ∈ D`, and has invertible derivatives there,
+and the structure `J` and the Floer operator read in it, the latter rescaled by the cylindrical
+weight, are `C^m` in `y` there with derivatives in `y` of order at most `m` bounded by `C`. -/
 theorem IsPairOfPantsFrame.exists_forall_norm_iteratedFDeriv_riemannianExpChart_le
     (hF : IsPairOfPantsFrame σ ω₀ u γ F ρ) (hσ : σ.IsNondegenerate)
     (hFm : ∀ z ∈ thricePuncturedSphereReal, ∀ v, ContMDiffAt 𝓘(ℝ, ℝ × ℝ) I.tangent (m + 1)
