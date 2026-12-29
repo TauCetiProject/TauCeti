@@ -26,7 +26,7 @@ The symmetric strip `|Im z| < a` is open and convex (`TauCeti.isOpen_setOf_abs_i
 
 On the closed strip `|Im w| ≤ π` the exponential satisfies `|arg (exp w)| = |Im w|`
 (`Complex.abs_arg_exp_of_abs_im_le`), so it maps horizontal strips about the real axis onto sectors
-without their vertex, and pairs of lines onto pairs of rays (`Complex.image_exp_setOf_abs_im`).
+without their vertex, and pairs of lines onto pairs of rays (`TauCeti.image_exp_setOf_abs_im`).
 
 A map recovered up to integer multiples of `i`, such as an exponential end lift of a
 cylindrical end, is injective on every set whose imaginary parts vary by less than one, such as a
@@ -83,7 +83,7 @@ theorem _root_.Complex.abs_arg_exp_of_abs_im_le {w : ℂ} (hw : |w.im| ≤ π) :
 /-- For a set `t` of real numbers at most `π`, the exponential maps `{w | |Im w| ∈ t}` onto
 `{z ≠ 0 | |arg z| ∈ t}`. For `t = [0, b)` and `t = {b}` these are a horizontal strip and its two
 boundary lines, mapped onto a sector without its vertex and its two boundary rays. -/
-theorem _root_.Complex.image_exp_setOf_abs_im {t : Set ℝ} (ht : t ⊆ Iic π) :
+theorem image_exp_setOf_abs_im {t : Set ℝ} (ht : t ⊆ Iic π) :
     exp '' {w | |w.im| ∈ t} = {z | z ≠ 0 ∧ |arg z| ∈ t} := by
   ext z
   constructor

@@ -11,8 +11,9 @@ public import TauCeti.Analysis.Normed.Operator.RBounded.Basic
 import Mathlib.Analysis.Normed.Module.Completion
 import TauCeti.Analysis.Complex.HorizontalStrip
 import TauCeti.Analysis.Complex.VerticalStrip.PoissonKernel.Representation
-import TauCeti.Analysis.Complex.VerticalStrip.PoissonKernel.Translate
-import TauCeti.Probability.RandomSums.Norm.Integral
+import TauCeti.Analysis.Normed.Operator.LinearIsometry
+import TauCeti.Analysis.Normed.Operator.RBounded.Algebra
+import TauCeti.Analysis.Normed.Operator.RBounded.BoundedWeight
 import TauCeti.Probability.RandomSums.Norm.Map
 
 /-!
@@ -41,11 +42,11 @@ case of a sector. Completeness is not needed.
 The Poisson formula for the strip writes `F z x` as an average of boundary values. Each point `z` of
 the smaller strip allows a translation by a multiple of `h` after which the Poisson density lies
 below one integrable function, independent of `z`
-(`TauCeti.Complex.HadamardThreeLines.exists_int_forall_stripPoissonKernel_add_le`). So for each
-boundary coordinate `t`, a finite test of the range over the smaller strip becomes a test of the
-orbit through the boundary point with coordinate `t`, and Minkowski's inequality for random sums
-integrates these tests. The exponential function carries strips to sectors and translations to
-dilations.
+(`TauCeti.Complex.HadamardThreeLines.exists_int_forall_eq_integral_add_integral_horizontal`). So for
+each boundary coordinate `t`, a finite test of the range over the smaller strip becomes a test of
+the orbit through the boundary point with coordinate `t`, and Minkowski's inequality for random sums
+integrates these tests (`TauCeti.RBounded.lawNorm_integral_smul_apply_le`). The exponential function
+carries strips to sectors and translations to dilations.
 
 ## References
 
@@ -58,128 +59,51 @@ public section
 
 open Bornology Complex MeasureTheory MeasureTheory.Measure Set
 open TauCeti.Complex.HadamardThreeLines
-open scoped ENNReal NNReal Real
+open scoped ENNReal Real
 
 namespace TauCeti.RBounded
-
-/-- The common majorant of translated strip Poisson kernels from
-`TauCeti.Complex.HadamardThreeLines.exists_int_forall_stripPoissonKernel_add_le`. -/
-private noncomputable def translateMajorant (α δ t : ℝ) : ℝ≥0 :=
-  (Real.exp (π * δ) * (Real.exp (π * t) /
-    (1 + max (Real.exp (π * t) - Real.tan (π * α)) 0 ^ 2))).toNNReal
-
-private theorem two_mul_lintegral_translateMajorant {α : ℝ} (hα : 0 ≤ Real.tan (π * α)) (δ : ℝ) :
-    2 * ∫⁻ t, translateMajorant α δ t =
-      ENNReal.ofReal (Real.exp (π * δ) * (1 + 2 * Real.tan (π * α) / π)) := by
-  simp only [translateMajorant, ENNReal.ofNNReal_toNNReal,
-    ENNReal.ofReal_mul (Real.exp_pos (π * δ)).le]
-  rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, lintegral_exp_div_one_add_max_sq hα,
-    mul_left_comm, ← ENNReal.ofReal_ofNat 2, ← ENNReal.ofReal_mul two_pos.le]
-  congr 2
-  ring
-
-/-- The Poisson formula on the strip `|im z| < b`, with the boundary values translated by `c`. -/
-private theorem eq_integral_add_integral_translate {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℂ E] [CompleteSpace E] {G : ℂ → E} {b : ℝ}
-    (hG : DiffContOnCl ℂ G {z | |z.im| < b}) (hB : IsBounded (G '' {z | |z.im| < b})) {z : ℂ}
-    (hz : |z.im| < b) (c : ℝ) :
-    G z = (∫ t : ℝ, stripPoissonKernel (1 / 2 - z.im / (2 * b)) (t + (c / (2 * b) - z.re / (2 * b)))
-        • G (c + (2 * b * t + b * I))) +
-      ∫ t : ℝ, stripPoissonKernel (1 - (1 / 2 - z.im / (2 * b)))
-        (t + (c / (2 * b) - z.re / (2 * b))) • G (c + (2 * b * t - b * I)) := by
-  have hb : 0 < b := (abs_nonneg _).trans_lt hz
-  have hS : {z : ℂ | |z.im| < b} = im ⁻¹' Ioo (-b) b := by
-    ext w
-    simp [abs_lt]
-  rw [hS] at hG hB
-  have hmaps : MapsTo (fun w : ℂ ↦ c + w) (im ⁻¹' Ioo (-b) b) (im ⁻¹' Ioo (-b) b) := fun w hw ↦ by
-    simpa using hw
-  have hB' : IsBounded ((fun w ↦ G (c + w)) '' (im ⁻¹' Ioo (-b) b)) := by
-    refine hB.subset ?_
-    rintro _ ⟨w, hw, rfl⟩
-    exact mem_image_of_mem G (hmaps hw)
-  have h := eq_stripPoisson_integrals_horizontal
-    (hG.comp (Differentiable.diffContOnCl (by fun_prop)) hmaps) hB' (z := z - c)
-    (by simpa using abs_lt.1 hz)
-  have hu : (b - (z - c).im) / (b - -b) = 1 / 2 - z.im / (2 * b) := by
-    rw [sub_im, ofReal_im, sub_zero]
-    field_simp
-    ring
-  have hu' : ((z - c).im - -b) / (b - -b) = 1 - (1 / 2 - z.im / (2 * b)) := by
-    rw [sub_im, ofReal_im, sub_zero]
-    field_simp
-    ring
-  have ht (t : ℝ) : t - (z - c).re / (b - -b) = t + (c / (2 * b) - z.re / (2 * b)) := by
-    rw [sub_re, ofReal_re]
-    field_simp
-    ring
-  have hupper (t : ℝ) : ((b : ℂ) - (-b : ℝ)) * t + b * I = 2 * b * t + b * I := by
-    push_cast
-    ring
-  have hlower (t : ℝ) : ((b : ℂ) - (-b : ℝ)) * t + (-b : ℝ) * I = 2 * b * t - b * I := by
-    push_cast
-    ring
-  simpa only [Function.comp_apply, hu, hu', ht, hupper, hlower, add_sub_cancel] using h
-
-/-- For every point `z` of the strip `|im z| ≤ a` there is a multiple `k h` of the step such that
-the value at `z` of every function `G` as in the Poisson formula is an average of its boundary
-values translated by `k h`, with weights below `translateMajorant`. The multiple and the weights do
-not depend on `G`. -/
-private theorem exists_int_eq_integral_add_integral (E : Type*) [NormedAddCommGroup E]
-    [NormedSpace ℂ E] [CompleteSpace E] {a b h : ℝ} (hab : a < b) (hh : 0 < h) {z : ℂ}
-    (hz : |z.im| ≤ a) :
-    ∃ (k : ℤ) (w₁ w₂ : ℝ → ℝ),
-      (∀ t, |w₁ t| ≤ translateMajorant (a / (2 * b)) (h / (2 * b)) t) ∧
-      (∀ t, |w₂ t| ≤ translateMajorant (a / (2 * b)) (h / (2 * b)) t) ∧
-      ∀ G : ℂ → E, DiffContOnCl ℂ G {z | |z.im| < b} → IsBounded (G '' {z | |z.im| < b}) →
-        G z = (∫ t, w₁ t • G (k * h + (2 * b * t + b * I))) +
-          ∫ t, w₂ t • G (k * h + (2 * b * t - b * I)) := by
-  have hb : 0 < b := (abs_nonneg _).trans_lt (hz.trans_lt hab)
-  have hu : |1 / 2 - z.im / (2 * b) - 1 / 2| ≤ a / (2 * b) := by
-    rw [sub_sub_cancel_left, abs_neg, abs_div, abs_of_pos (by positivity : 0 < 2 * b)]
-    exact div_le_div_of_nonneg_right hz (by positivity)
-  have hα : a / (2 * b) < 1 / 2 := by
-    rw [div_lt_div_iff₀ (by positivity) two_pos]
-    linarith
-  obtain ⟨hu₁, hu₂⟩ := abs_lt.1 (hu.trans_lt hα)
-  obtain ⟨k, hk⟩ := exists_int_forall_stripPoissonKernel_add_le hu hα
-    (δ := h / (2 * b)) (by positivity) (z.re / (2 * b))
-  refine ⟨k, fun t ↦ stripPoissonKernel (1 / 2 - z.im / (2 * b))
-      (t + (k * (h / (2 * b)) - z.re / (2 * b))),
-    fun t ↦ stripPoissonKernel (1 - (1 / 2 - z.im / (2 * b)))
-      (t + (k * (h / (2 * b)) - z.re / (2 * b))), fun t ↦ ?_, fun t ↦ ?_, fun G hG hB ↦ ?_⟩
-  · rw [abs_of_pos (stripPoissonKernel_pos ⟨by linarith, by linarith⟩ _)]
-    exact (hk t).1.trans (Real.le_coe_toNNReal _)
-  · rw [abs_of_pos (stripPoissonKernel_pos ⟨by linarith, by linarith⟩ _)]
-    exact (hk t).2.trans (Real.le_coe_toNNReal _)
-  · simpa only [ofReal_mul, ofReal_intCast, mul_div_assoc] using
-      eq_integral_add_integral_translate hG hB (hz.trans_lt hab) (k * h)
 
 variable {X Y : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X]
   [NormedAddCommGroup Y] [NormedSpace ℂ Y]
   {ν : Measure ℂ} [IsProbabilityMeasure ν] {p q : ℝ≥0∞}
 
-/-- For each `t` let the operators `A i t` belong to a family `S t` of bound at most `R < ∞`, and
-let `x` be a tuple of finite random norm. Then the integrals of the values `A i t (x i)`, against
-weights of modulus at most a common function `M`, form a tuple of random norm at most `(∫ M) R`
-times that of `x`. The integrals are taken in a space containing the codomain isometrically. -/
-private theorem lawNorm_integral_smul_apply_le {Ω Z : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
-    [NormedAddCommGroup Z] [NormedSpace ℂ Z] (J : Y →ₗᵢ[ℂ] Z) (hν : SymmetricLaw ℂ id ν)
-    (hp : 1 ≤ p) {n : ℕ} {A : Fin n → Ω → X →L[ℂ] Y} {S : Ω → Set (X →L[ℂ] Y)}
-    (hA : ∀ i t, A i t ∈ S t) {R : ℝ≥0∞} (hR : R ≠ ∞) (hS : ∀ t, familyBound ν p q (S t) ≤ R)
-    {w : Fin n → Ω → ℝ} {M : Ω → ℝ≥0} (hw : ∀ i t, |w i t| ≤ M t) {x : Fin n → X}
-    (hx : lawNorm ν q x ≠ ∞) :
-    lawNorm ν p (fun i ↦ ∫ t, w i t • J (A i t (x i)) ∂μ) ≤
-      (∫⁻ t, M t ∂μ) * (R * lawNorm ν q x) := by
-  have h := lawNorm_integral_smul_le_lintegral_mul_lawNorm (μ := μ) hν hp
-    (fun i t ↦ J (A i t (x i))) (φ := fun i t ↦ (w i t : ℂ)) (M := M)
-    fun i ↦ ae_of_all _ fun t ↦ by simpa using hw i t
-  simp only [Complex.coe_smul, J.lawNorm_comp] at h
-  refine h.trans ((lintegral_mono fun t ↦ ?_).trans_eq
-    (lintegral_mul_const' _ _ (ENNReal.mul_ne_top hR hx)))
-  gcongr
-  exact (lawNorm_le_familyBound_mul (ne_top_of_le_ne_top hR (hS t)) (hA · t) hx).trans
-    (mul_le_mul_left (hS t) _)
+/-- The constant in the sampling estimates is the integral of the common majorant of the Poisson
+densities over the two boundary lines. -/
+private theorem two_mul_lintegral_stripPoissonMajorant {τ : ℝ} (hτ : 0 ≤ τ) (A : ℝ) :
+    2 * ∫⁻ t, ENNReal.ofReal (stripPoissonMajorant τ A t) =
+      ENNReal.ofReal (A * (1 + 2 * τ / π)) := by
+  rw [lintegral_stripPoissonMajorant hτ, ← ENNReal.ofReal_ofNat 2, ← ENNReal.ofReal_mul two_pos.le]
+  congr 1
+  ring
+
+/-- The average over one boundary line, described by `ζ`. If the family bounds of the orbits
+`{F (k h + ζ t) | k ∈ ℤ}` are at most `R < ∞`, then the integrals of the values
+`F (k i h + ζ t) (x i)`, against weights with values between `0` and `g t`, form a tuple of random
+norm at most `(∫ g) R` times that of `x`. The integrals are taken in a space `Z` containing the
+codomain isometrically. -/
+private theorem lawNorm_integral_smul_orbit_le {Z : Type*} [NormedAddCommGroup Z] [NormedSpace ℂ Z]
+    (J : Y →ₗᵢ[ℂ] Z) (hν : SymmetricLaw ℂ id ν) (hp : 1 ≤ p) {F : ℂ → X →L[ℂ] Y} {h : ℝ}
+    {ζ : ℝ → ℂ} {R : ℝ≥0∞} (hR : R ≠ ∞)
+    (hζ : ∀ t, familyBound ν p q (F '' range fun k : ℤ ↦ (k * h + ζ t : ℂ)) ≤ R) {n : ℕ}
+    (k : Fin n → ℤ) {w : Fin n → ℝ → ℝ} {g : ℝ → ℝ} (hw : ∀ i t, w i t ∈ Icc 0 (g t))
+    {x : Fin n → X} (hx : lawNorm ν q x ≠ ∞) :
+    lawNorm ν p (fun i ↦ ∫ t, w i t • J (F (k i * h + ζ t) (x i))) ≤
+      (∫⁻ t, ENNReal.ofReal (g t)) * R * lawNorm ν q x := by
+  have hS (t : ℝ) : familyBound ν p q
+      (J.postcomp '' (F '' range fun k : ℤ ↦ (k * h + ζ t : ℂ))) ≤ R :=
+    (J.familyBound_image_postcomp _).trans_le (hζ t)
+  have h := lawNorm_integral_smul_apply_le (μ := volume) hν hp
+    (A := fun i t ↦ J.postcomp (F (k i * h + ζ t))) (φ := fun i t ↦ (w i t : ℂ))
+    (M := fun t ↦ (g t).toNNReal)
+    (fun i ↦ ae_of_all _ fun t ↦ mem_image_of_mem _ (mem_image_of_mem F (mem_range_self (k i))))
+    (ae_of_all _ fun t ↦ ne_top_of_le_ne_top hR (hS t))
+    (fun i ↦ ae_of_all _ fun t ↦ by
+      rw [Complex.norm_real, Real.norm_of_nonneg (hw i t).1]
+      exact (hw i t).2.trans (Real.le_coe_toNNReal _)) hx
+  simp only [Complex.coe_smul, LinearIsometry.postcomp_apply, ENNReal.ofNNReal_toNNReal] at h
+  refine h.trans (mul_le_mul_left ((lintegral_mono fun t ↦ ?_).trans_eq
+    (lintegral_mul_const' _ _ hR)) _)
+  exact mul_le_mul_right (hS t) _
 
 /-- **Sampling estimate on a strip.** Let `a < b` and `0 < h`, and let every orbit `z ↦ F z x` be
 holomorphic and bounded on the open strip `|im z| < b` and continuous on its closure. Then for every
@@ -200,50 +124,51 @@ theorem familyBound_image_setOf_abs_im_le_le (hν : SymmetricLaw ℂ id ν) (hp 
       eq_empty_of_forall_notMem fun z hz ↦ (hz.trans_lt ha).not_ge (abs_nonneg _)
     simp [hempty]
   have hb : 0 < b := ha.trans_lt hab
-  have hτ : 0 ≤ Real.tan (π * (a / (2 * b))) := by
-    refine Real.tan_nonneg_of_nonneg_of_le_pi_div_two (by positivity) ?_
-    rw [div_eq_mul_one_div π 2]
-    refine mul_le_mul_of_nonneg_left ?_ Real.pi_pos.le
-    rw [div_le_div_iff₀ (by positivity) two_pos]
+  have hα : a / (2 * b) < 1 / 2 := by
+    rw [div_lt_div_iff₀ (by positivity) two_pos]
     linarith
-  rw [mul_div_assoc π h, mul_div_assoc π a, ← two_mul_lintegral_translateMajorant hτ]
-  set M := translateMajorant (a / (2 * b)) (h / (2 * b))
+  have hτ : 0 ≤ Real.tan (π * (a / (2 * b))) :=
+    Real.tan_nonneg_of_nonneg_of_le_pi_div_two (by positivity)
+      ((mul_le_mul_of_nonneg_left hα.le Real.pi_pos.le).trans_eq (mul_one_div _ _))
+  have hwidth : b - -b = 2 * b := by ring
+  have hstrip : {z : ℂ | |z.im| < b} = im ⁻¹' Ioo (-b) b := by
+    ext
+    simp [abs_lt]
+  simp only [hstrip] at hF hB
+  rw [mul_div_assoc π a]
   set R := ⨆ (z : ℂ) (_ : |z.im| = b), familyBound ν p q (F '' range fun k : ℤ ↦ (k * h + z : ℂ))
   rcases eq_or_ne R ∞ with hR | hR
-  · have hpos : 2 * ∫⁻ t, (M t : ℝ≥0∞) ≠ 0 := by
-      rw [two_mul_lintegral_translateMajorant hτ]
-      exact (ENNReal.ofReal_pos.2 (by positivity)).ne'
-    rw [hR, ENNReal.mul_top hpos]
+  · rw [hR, ENNReal.mul_top (ENNReal.ofReal_pos.2 (by positivity)).ne']
     exact le_top
+  rw [← two_mul_lintegral_stripPoissonMajorant hτ]
+  set g := stripPoissonMajorant (Real.tan (π * (a / (2 * b)))) (Real.exp (π * h / (2 * b)))
   refine familyBound_le_of_forall_of_ne_top fun n T hT x hx ↦ ?_
   choose z hz hzT using hT
   obtain rfl : (fun i ↦ F (z i)) = T := funext hzT
   -- Work in the completion of `Y`, where the Poisson formula holds.
   let J : Y →ₗᵢ[ℂ] UniformSpace.Completion Y := UniformSpace.Completion.toComplₗᵢ
   choose k w₁ w₂ hw₁ hw₂ hrep using fun i ↦
-    exists_int_eq_integral_add_integral (UniformSpace.Completion Y) hab hh (hz i)
-  -- The average over one boundary line, described by `ζ`.
-  have hline {w : Fin n → ℝ → ℝ} (hw : ∀ i t, |w i t| ≤ M t) {ζ : ℝ → ℂ}
-      (hζ : ∀ t, |(ζ t).im| = b) :
-      lawNorm ν p (fun i ↦ ∫ t, w i t • J (F (k i * h + ζ t) (x i))) ≤
-        (∫⁻ t, M t) * (R * lawNorm ν q x) :=
-    lawNorm_integral_smul_apply_le J hν hp (A := fun i t ↦ F (k i * h + ζ t))
-      (fun i t ↦ mem_image_of_mem F (mem_range_self (k i))) hR
+    exists_int_forall_eq_integral_add_integral_horizontal (UniformSpace.Completion Y)
+      (neg_lt_self hb) hα hh (z := z i) (by
+        rw [neg_add_cancel, zero_div, sub_zero, hwidth, div_mul_cancel₀ _ (by positivity)]
+        exact hz i)
+  simp only [hwidth] at hw₁ hw₂
+  have hline {w : Fin n → ℝ → ℝ} (hw : ∀ i t, w i t ∈ Icc 0 (g t)) {y : ℝ} (hy : |y| = b) :
+      lawNorm ν p (fun i ↦ ∫ t, w i t • J (F (k i * h + ((b - (-b : ℝ)) * t + y * I)) (x i))) ≤
+        (∫⁻ t, ENNReal.ofReal (g t)) * R * lawNorm ν q x :=
+    lawNorm_integral_smul_orbit_le J hν hp (ζ := fun t ↦ (b - (-b : ℝ)) * t + y * I) hR
       (fun t ↦ le_iSup₂ (f := fun (z : ℂ) (_ : |z.im| = b) ↦
-        familyBound ν p q (F '' range fun k : ℤ ↦ (k * h + z : ℂ))) (ζ t) (hζ t)) hw hx
-  have hsum : (fun i ↦ J (F (z i) (x i))) =
-      (fun i ↦ ∫ t, w₁ i t • J (F (k i * h + (2 * b * t + b * I)) (x i))) +
-        fun i ↦ ∫ t, w₂ i t • J (F (k i * h + (2 * b * t - b * I)) (x i)) := funext fun i ↦
-    hrep i (fun z ↦ J (F z (x i)))
-      (J.toContinuousLinearMap.differentiable.comp_diffContOnCl (hF (x i)))
-      (by simpa only [image_image] using J.lipschitzWith.isBounded_image (hB (x i)))
+        familyBound ν p q (F '' range fun k : ℤ ↦ (k * h + z : ℂ))) _ (by simpa using hy)) k hw hx
+  have hsum := funext fun i ↦ hrep i (fun z ↦ J (F z (x i)))
+    (J.toContinuousLinearMap.differentiable.comp_diffContOnCl (hF (x i)))
+    (by simpa only [image_image] using J.lipschitzWith.isBounded_image (hB (x i)))
   calc lawNorm ν p (fun i ↦ F (z i) (x i))
       = lawNorm ν p (fun i ↦ J (F (z i) (x i))) := (J.lawNorm_comp _).symm
-    _ ≤ (∫⁻ t, M t) * (R * lawNorm ν q x) + (∫⁻ t, M t) * (R * lawNorm ν q x) := by
-      rw [hsum]
-      exact (lawNorm_add_le hp _ _).trans (add_le_add (hline hw₁ fun t ↦ by simp [abs_of_pos hb])
-        (hline hw₂ fun t ↦ by simp [abs_of_pos hb]))
-    _ = 2 * (∫⁻ t, M t) * R * lawNorm ν q x := by ring
+    _ ≤ (∫⁻ t, ENNReal.ofReal (g t)) * R * lawNorm ν q x +
+        (∫⁻ t, ENNReal.ofReal (g t)) * R * lawNorm ν q x :=
+      (congrArg (lawNorm ν p) hsum).trans_le <| (lawNorm_add_le hp _ _).trans <|
+        add_le_add (hline hw₁ (abs_of_pos hb)) (hline hw₂ (by rw [abs_neg, abs_of_pos hb]))
+    _ = _ := by ring
 
 /-- **Sampling estimate on a sector.** Let `a < b ≤ π` and `1 < r`, and let every orbit
 `z ↦ F z x` be holomorphic and bounded on the open sector `{z ≠ 0 | |arg z| < b}` and continuous on

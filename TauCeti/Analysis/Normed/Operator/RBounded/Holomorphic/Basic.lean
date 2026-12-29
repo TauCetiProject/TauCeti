@@ -12,6 +12,7 @@ import Mathlib.Analysis.Complex.AbsMax
 import Mathlib.Analysis.Complex.PhragmenLindelof
 import Mathlib.Analysis.Normed.Module.Completion
 import TauCeti.Analysis.Complex.PhragmenLindelof.Sector
+import TauCeti.Analysis.Complex.Sector.Bounds
 import TauCeti.Analysis.Normed.Field.Inversion
 import TauCeti.Analysis.Normed.Operator.LinearIsometry
 import TauCeti.Analysis.Normed.Operator.RBounded.Algebra
@@ -155,7 +156,7 @@ theorem familyBound_image_setOf_abs_arg_lt (hν : SymmetricLaw ℂ id ν) (hp : 
     familyBound ν p q (F '' {z | z ≠ 0 ∧ |arg z| < b}) =
       familyBound ν p q (F '' {z | z ≠ 0 ∧ |arg z| = b}) := by
   have hsub : {z : ℂ | z ≠ 0 ∧ |arg z| = b} ⊆ closure {z | z ≠ 0 ∧ |arg z| < b} := fun z hz ↦
-    setOf_abs_arg_le_subset_closure hb₀ hb ⟨hz.1, hz.2.le⟩
+    setOf_abs_arg_le_subset_closure hb₀.ne' ⟨hz.1, hz.2.le⟩
   have hle : {z : ℂ | z ≠ 0 ∧ |arg z| < b} ⊆ {z | z ≠ 0 ∧ |arg z| ≤ b} := fun z hz ↦
     ⟨hz.1, hz.2.le⟩
   refine le_antisymm (familyBound_le_of_forall_norm_apply_le hν hp fun x f C _ hC ↦ ?_)

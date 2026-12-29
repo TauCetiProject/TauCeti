@@ -24,19 +24,23 @@ width to any prescribed value. If the width is between `1 / A` and `1` and the c
 times the width, the density is at most `A / π` for `σ ≤ τ`, and at most `A` times the Cauchy
 density of width one centred at `τ` for `σ ≥ τ`.
 
-* `TauCeti.Complex.HadamardThreeLines.stripPoissonKernel_add_le`: the majorant, in the coordinate
-  `t`, for `0 < u < 1` and all translations by `s` with `sin (π u) ≤ exp (π s) ≤ A sin (π u)`,
-  where `A` is a constant and `|cos (π u)| ≤ τ sin (π u)`.
+* `TauCeti.Complex.HadamardThreeLines.stripPoissonMajorant`: the majorant in the coordinate `t`,
+  the function `A exp (π t) / (1 + max (exp (π t) - τ) 0 ^ 2)`.
+* `TauCeti.Complex.HadamardThreeLines.stripPoissonKernel_add_le`: it lies above the translate
+  `P(u, · + s)` for `0 < u < 1` with `cos (π u) ≤ τ sin (π u)` and all `s` with
+  `sin (π u) ≤ exp (π s) ≤ A sin (π u)`.
 * `TauCeti.Complex.HadamardThreeLines.exists_int_forall_stripPoissonKernel_add_le`: if the
   translations are restricted to an arithmetic progression of step `δ > 0`, one of them has the
   required size with `A = exp (π δ)`. The same translation serves the kernels `P(u, ·)` and
   `P(1 - u, ·)` of the two boundary lines, and `τ = tan (π α)` serves all `u` with
   `|u - 1 / 2| ≤ α < 1 / 2`.
-* `TauCeti.Complex.HadamardThreeLines.lintegral_exp_div_one_add_max_sq`: for `0 ≤ τ`, the majorant
-  with `A = 1` has integral `1 / 2 + τ / π`.
+* `TauCeti.Complex.HadamardThreeLines.integrable_stripPoissonMajorant` and
+  `TauCeti.Complex.HadamardThreeLines.lintegral_stripPoissonMajorant`: the majorant is integrable,
+  and for `0 ≤ τ` its integral is `A (1 / 2 + τ / π)`.
 
 So a Poisson integral over the boundary of the strip is an average, with weights below a fixed
-integrable function, of the boundary values along arithmetic progressions.
+integrable function, of the boundary values along arithmetic progressions
+(`TauCeti.Complex.HadamardThreeLines.exists_int_forall_eq_integral_add_integral_horizontal`).
 
 ## References
 
@@ -51,14 +55,25 @@ open scoped ENNReal
 
 namespace TauCeti.Complex.HadamardThreeLines
 
+/-- The function `t ↦ A exp (π t) / (1 + max (exp (π t) - τ) 0 ^ 2)`, a common majorant for
+translates of the strip Poisson kernels `P(u, ·)` with `cos (π u) ≤ τ sin (π u)`
+(`TauCeti.Complex.HadamardThreeLines.stripPoissonKernel_add_le`). -/
+noncomputable def stripPoissonMajorant (τ A t : ℝ) : ℝ :=
+  A * (exp (π * t) / (1 + max (exp (π * t) - τ) 0 ^ 2))
+
+/-- The defining formula of `TauCeti.Complex.HadamardThreeLines.stripPoissonMajorant`. -/
+theorem stripPoissonMajorant_def (τ A t : ℝ) :
+    stripPoissonMajorant τ A t = A * (exp (π * t) / (1 + max (exp (π * t) - τ) 0 ^ 2)) := by
+  rw [stripPoissonMajorant]
+
 /-- **A common majorant for translates of the strip Poisson kernel.** Let `0 < u < 1` with
-`|cos (π u)| ≤ τ sin (π u)`, and let `s` satisfy `sin (π u) ≤ exp (π s) ≤ A sin (π u)`. Then the
-translate `t ↦ P(u, t + s)` of the kernel is at most
-`A exp (π t) / (1 + max (exp (π t) - τ) 0 ^ 2)`, which depends only on `τ` and `A`. -/
+`cos (π u) ≤ τ sin (π u)`, and let `s` satisfy `sin (π u) ≤ exp (π s) ≤ A sin (π u)`. Then the
+translate `t ↦ P(u, t + s)` of the kernel is at most `stripPoissonMajorant τ A`, which depends on
+`u` and `s` only through `τ` and `A`. -/
 theorem stripPoissonKernel_add_le {u s τ A : ℝ} (hu : u ∈ Ioo 0 1)
-    (hτ : |cos (π * u)| ≤ τ * sin (π * u)) (hs : sin (π * u) ≤ exp (π * s))
+    (hτ : cos (π * u) ≤ τ * sin (π * u)) (hs : sin (π * u) ≤ exp (π * s))
     (hA : exp (π * s) ≤ A * sin (π * u)) (t : ℝ) :
-    stripPoissonKernel u (t + s) ≤ A * (exp (π * t) / (1 + max (exp (π * t) - τ) 0 ^ 2)) := by
+    stripPoissonKernel u (t + s) ≤ stripPoissonMajorant τ A t := by
   have hS : 0 < sin (π * u) := sin_pi_mul_pos_of_pos_of_lt_one hu.1 hu.2
   -- In the coordinate `exp (π t)`, the translate is a Cauchy density of width `1 / ρ` centred at
   -- `c / ρ`, where `1 ≤ ρ ≤ A`.
@@ -69,16 +84,17 @@ theorem stripPoissonKernel_add_le {u s τ A : ℝ} (hu : u ∈ Ioo 0 1)
   have hρ₁ : 1 ≤ ρ := (one_le_div hS).2 hs
   have hρA : ρ ≤ A := (div_le_iff₀ hS).2 hA
   have hA₀ : 0 ≤ A := zero_le_one.trans (hρ₁.trans hρA)
-  have hcτ : c ≤ τ := (div_le_iff₀ hS).2 ((le_abs_self _).trans hτ)
+  have hcτ : c ≤ τ := (div_le_iff₀ hS).2 hτ
   have hexp : exp (π * (t + s)) = e * exp (π * s) := by rw [mul_add, exp_add]
+  have hcauchy : stripPoissonKernel u (t + s) = π * exp (π * (t + s)) / sin (π * u) *
+      (π * (1 + ((exp (π * (t + s)) - cos (π * u)) / sin (π * u)) ^ 2))⁻¹ := by
+    simpa only [stripPoissonKernel_def, cosh_eq, exp_neg, one_mul, add_comm] using
+      (mul_div_mul_one_add_sq_inv (exp_ne_zero (π * (t + s))) pi_ne_zero (one_pow 2)
+        (sin_sq_add_cos_sq (π * u))).symm
   have hker : stripPoissonKernel u (t + s) = ρ * e / (1 + (ρ * e - c) ^ 2) := by
-    have h := mul_div_mul_one_add_sq_inv (e := exp (π * (t + s))) (s := sin (π * u))
-      (c := cos (π * u)) (σ := 1) (exp_ne_zero _) pi_ne_zero (one_pow 2)
-      (sin_sq_add_cos_sq (π * u))
-    rw [stripPoissonKernel_def, cosh_eq, add_comm (exp _), exp_neg, ← one_mul (cos (π * u)), ← h,
-      hexp, hρ, hc]
+    rw [hcauchy, hexp, hρ, hc]
     field_simp
-  rw [hker, mul_div_assoc']
+  rw [hker, stripPoissonMajorant_def, mul_div_assoc']
   refine div_le_div₀ (by positivity) (by gcongr) (by positivity) ?_
   gcongr 1 + ?_
   refine sq_le_sq' ?_ ?_ |>.trans_eq (sq_abs _)
@@ -88,16 +104,15 @@ theorem stripPoissonKernel_add_le {u s τ A : ℝ} (hu : u ∈ Ioo 0 1)
 
 /-- **Translates along an arithmetic progression.** Let `|u - 1 / 2| ≤ α < 1 / 2` and `0 < δ`. For
 every real `v` there is an integer `k` such that the translates by `k δ - v` of the two kernels
-`P(u, ·)` and `P(1 - u, ·)` are at most
-`exp (π δ) * (exp (π t) / (1 + max (exp (π t) - tan (π α)) 0 ^ 2))`, which depends only on `α` and
-`δ`. -/
+`P(u, ·)` and `P(1 - u, ·)` are at most `stripPoissonMajorant (tan (π α)) (exp (π δ))`, which
+depends only on `α` and `δ`. -/
 theorem exists_int_forall_stripPoissonKernel_add_le {u α δ : ℝ} (hu : |u - 1 / 2| ≤ α)
     (hα : α < 1 / 2) (hδ : 0 < δ) (v : ℝ) :
     ∃ k : ℤ, ∀ t : ℝ,
       stripPoissonKernel u (t + (k * δ - v)) ≤
-          exp (π * δ) * (exp (π * t) / (1 + max (exp (π * t) - tan (π * α)) 0 ^ 2)) ∧
+          stripPoissonMajorant (tan (π * α)) (exp (π * δ)) t ∧
         stripPoissonKernel (1 - u) (t + (k * δ - v)) ≤
-          exp (π * δ) * (exp (π * t) / (1 + max (exp (π * t) - tan (π * α)) 0 ^ 2)) := by
+          stripPoissonMajorant (tan (π * α)) (exp (π * δ)) t := by
   obtain ⟨hu₁, hu₂⟩ := abs_lt.1 (hu.trans_lt hα)
   have hu₀₁ : u ∈ Ioo 0 1 := ⟨by linarith, by linarith⟩
   have hS : 0 < sin (π * u) := sin_pi_mul_pos_of_pos_of_lt_one hu₀₁.1 hu₀₁.2
@@ -116,14 +131,10 @@ theorem exists_int_forall_stripPoissonKernel_add_le {u α δ : ℝ} (hu : |u - 1
     exact strictMonoOn_tan.monotoneOn
       ⟨by linarith [abs_nonneg (π * (u - 1 / 2)), pi_pos], hβ.trans_lt hlt⟩
       ⟨by linarith [(abs_nonneg _).trans hβ, pi_pos], hlt⟩ hβ
-  -- The least multiple of `δ` above `v + log (sin (π u)) / π`.
-  refine ⟨⌈(v + log (sin (π * u)) / π) / δ⌉, fun t ↦ ?_⟩
-  set k := ⌈(v + log (sin (π * u)) / π) / δ⌉
-  have hk₁ : v + log (sin (π * u)) / π ≤ k * δ := (div_le_iff₀ hδ).1 (Int.le_ceil _)
-  have hk₂ : k * δ < v + log (sin (π * u)) / π + δ := by
-    have h := (lt_div_iff₀ hδ).1 (sub_lt_iff_lt_add.2 (Int.ceil_lt_add_one
-      ((v + log (sin (π * u)) / π) / δ)))
-    linarith
+  -- The multiple of `δ` in the interval of length `δ` starting at `v + log (sin (π u)) / π`.
+  obtain ⟨k, hk, -⟩ := existsUnique_add_zsmul_mem_Ico hδ 0 (v + log (sin (π * u)) / π)
+  simp only [zero_add, zsmul_eq_mul, mem_Ico] at hk
+  obtain ⟨hk₁, hk₂⟩ := hk
   have hlog : π * (log (sin (π * u)) / π) = log (sin (π * u)) := mul_div_cancel₀ _ pi_ne_zero
   have hs : sin (π * u) ≤ exp (π * (k * δ - v)) := by
     rw [← log_le_iff_le_exp hS]
@@ -132,14 +143,14 @@ theorem exists_int_forall_stripPoissonKernel_add_le {u α δ : ℝ} (hu : |u - 1
     rw [← le_log_iff_exp_le (by positivity), log_mul (exp_ne_zero _) hS.ne', log_exp]
     nlinarith [pi_pos]
   have hsin : sin (π * (1 - u)) = sin (π * u) := by rw [mul_one_sub, sin_pi_sub]
-  have hcos : |cos (π * (1 - u))| = |cos (π * u)| := by rw [mul_one_sub, cos_pi_sub, abs_neg]
-  exact ⟨stripPoissonKernel_add_le hu₀₁ hτ hs hA t,
-    stripPoissonKernel_add_le ⟨by linarith, by linarith⟩ (by rwa [hsin, hcos]) (by rwa [hsin])
-      (by rwa [hsin]) t⟩
+  have hcos : cos (π * (1 - u)) = -cos (π * u) := by rw [mul_one_sub, cos_pi_sub]
+  exact ⟨k, fun t ↦ ⟨stripPoissonKernel_add_le hu₀₁ ((le_abs_self _).trans hτ) hs hA t,
+    stripPoissonKernel_add_le ⟨by linarith, by linarith⟩
+      (by rw [hsin, hcos]; exact (neg_le_abs _).trans hτ) (by rwa [hsin]) (by rwa [hsin]) t⟩⟩
 
-/-- The integral of the majorant in `stripPoissonKernel_add_le` for `A = 1`: in the coordinate
-`exp (π t)` it is the constant `1 / π` up to `τ`, and then half of a Cauchy density. -/
-theorem lintegral_exp_div_one_add_max_sq {τ : ℝ} (hτ : 0 ≤ τ) :
+/-- The integral of `stripPoissonMajorant τ 1`: in the coordinate `exp (π t)` the density is the
+constant `1 / π` up to `τ`, and then half of a Cauchy density. -/
+private theorem lintegral_exp_div_one_add_max_sq {τ : ℝ} (hτ : 0 ≤ τ) :
     ∫⁻ t : ℝ, ENNReal.ofReal (exp (π * t) / (1 + max (exp (π * t) - τ) 0 ^ 2)) =
       ENNReal.ofReal (1 / 2 + τ / π) := by
   set g : ℝ → ℝ≥0∞ := fun x ↦ ENNReal.ofReal (1 + max (x - τ) 0 ^ 2)⁻¹ with hg
@@ -183,5 +194,34 @@ theorem lintegral_exp_div_one_add_max_sq {τ : ℝ} (hτ : 0 ≤ τ) :
   congr 1
   field_simp
   ring
+
+/-- For `0 ≤ τ`, the integral of `stripPoissonMajorant τ A` is `A (1 / 2 + τ / π)`. For `A < 0` both
+sides are zero. -/
+theorem lintegral_stripPoissonMajorant {τ : ℝ} (hτ : 0 ≤ τ) (A : ℝ) :
+    ∫⁻ t, ENNReal.ofReal (stripPoissonMajorant τ A t) = ENNReal.ofReal (A * (1 / 2 + τ / π)) := by
+  have h (t : ℝ) : ENNReal.ofReal (stripPoissonMajorant τ A t) = ENNReal.ofReal A *
+      ENNReal.ofReal (exp (π * t) / (1 + max (exp (π * t) - τ) 0 ^ 2)) := by
+    rw [stripPoissonMajorant_def, ENNReal.ofReal_mul' (by positivity)]
+  simp only [h]
+  rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, lintegral_exp_div_one_add_max_sq hτ,
+    ← ENNReal.ofReal_mul' (by positivity)]
+
+/-- The majorant `stripPoissonMajorant τ A` is integrable. -/
+theorem integrable_stripPoissonMajorant (τ A : ℝ) : Integrable (stripPoissonMajorant τ A) := by
+  have hcont (τ A : ℝ) : Continuous (stripPoissonMajorant τ A) := by
+    rw [funext (stripPoissonMajorant_def τ A)]
+    exact continuous_const.mul (.div (by fun_prop) (by fun_prop) fun t ↦ by positivity)
+  -- The majorant increases with `τ`, and for `0 ≤ τ` and `A = 1` its integral is known.
+  have h : Integrable (stripPoissonMajorant (max τ 0) 1) := by
+    refine ⟨(hcont _ _).aestronglyMeasurable, ?_⟩
+    rw [hasFiniteIntegral_iff_ofReal (ae_of_all _ fun t ↦ by
+      rw [stripPoissonMajorant_def]; positivity), lintegral_stripPoissonMajorant (le_max_right _ _)]
+    exact ENNReal.ofReal_lt_top
+  refine (h.const_mul A).mono (hcont τ A).aestronglyMeasurable (ae_of_all _ fun t ↦ ?_)
+  rw [stripPoissonMajorant_def, stripPoissonMajorant_def, one_mul, norm_mul, norm_mul]
+  refine mul_le_mul_of_nonneg_left ?_ (norm_nonneg A)
+  rw [Real.norm_of_nonneg (by positivity), Real.norm_of_nonneg (by positivity)]
+  gcongr
+  exact le_max_left _ _
 
 end TauCeti.Complex.HadamardThreeLines
