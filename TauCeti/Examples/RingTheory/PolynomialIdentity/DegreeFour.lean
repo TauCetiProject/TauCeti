@@ -23,6 +23,12 @@ the first two and the last two letters, substitute the matrix units `e₀₀, e�
 `e₀₀, e₀₁, e₁₁, e₁₁`, and for the middle two letters `e₀₁, e₁₁, e₁₁, e₁₀`. Each list repeats one
 matrix unit in the two positions in question. Apart from exchanging the two equal units, no other
 order of the list has a nonzero entry at the end points of the path.
+
+The path argument is adapted from the proof of the staircase lemma,
+`TauCeti.algebraMap_eq_zero_of_isPolynomialIdentity_multilinearPolynomial` in
+`TauCeti.RingTheory.PolynomialIdentity.Minimality`. There the matrix units along a path isolate the
+coefficient of a single permutation; here two permutations survive, and the sum of their
+coefficients vanishes.
 -/
 
 public section
@@ -85,11 +91,10 @@ up to a common factor. -/
 private theorem coeff_eq_mul_sign
     (h : (multilinearPolynomial α).IsPolynomialIdentity (Matrix (Fin 2) (Fin 2) R))
     (σ : Perm (Fin 4)) : α σ = α 1 * ((Perm.sign σ : ℤ) : R) := by
-  have hσ : σ ∈ Submonoid.closure (Set.range fun i : Fin 3 => swap i.castSucc i.succ) := by
-    simp [Perm.mclosure_swap_castSucc_succ]
-  induction hσ using Submonoid.closure_induction_right with
+  induction σ using Submonoid.induction_of_closure_eq_top_right
+    (Perm.mclosure_swap_castSucc_succ 3) with
   | one => simp
-  | mul_right τ _ s hs ih =>
+  | mul_right τ s hs ih =>
     obtain ⟨i, rfl⟩ := hs
     rw [coeff_mul_swap_eq_neg h, ih, Perm.sign_mul, Perm.sign_swap i.castSucc_lt_succ.ne]
     simp
