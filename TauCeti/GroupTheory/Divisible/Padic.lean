@@ -20,9 +20,9 @@ multiplicities as the corresponding module ranks.
 
 For a p-primary group with surjective multiplication by p, use
 `IsAddPGroup.exists_addEquiv_padicQuotientPrimarySum` to prescribe a basis of the p-torsion
-and identify its basis lines with the cyclic subgroups of the summands. Without a chosen
-basis, `IsAddPGroup.exists_nonempty_addEquiv_padicQuotientPrimarySum` gives a decomposition
-with an index type in the same universe as the group.
+and identify each basis line with the unique cyclic subgroup of order p in the corresponding
+summand. Without a chosen basis, `IsAddPGroup.exists_nonempty_addEquiv_padicQuotientPrimarySum`
+gives a decomposition with an index type in the same universe as the group.
 
 ## Main results
 
@@ -152,8 +152,9 @@ theorem _root_.AddEquiv.lift_rank_torsionBy_eq_lift_mk_of_padicQuotient
     (e.trans (AddEquiv.prodCongr (AddEquiv.refl _) pruferSumEquivPadicQuotientSum.symm)) p
 
 /-- A p-primary group with surjective multiplication by p is a direct sum of p-adic quotients,
-indexed by a basis of its p-torsion. The inverse identifies the canonical cyclic elements
-with the basis lines. -/
+indexed by a basis of its p-torsion. The inverse identifies the unique subgroup of order p
+in each summand with the corresponding basis line, sending the class of `1 / p` to the
+associated basis vector. -/
 theorem _root_.IsAddPGroup.exists_addEquiv_padicQuotientPrimarySum {p : ℕ} [Fact p.Prime]
     {A ι : Type*} [AddCommGroup A] [Module (ZMod p) A[(p : ℤ)]]
     (hA : IsAddPGroup p A) (hpdiv : Function.Surjective (fun x : A ↦ p • x))

@@ -20,7 +20,7 @@ import TauCeti.GroupTheory.Torsion.Basic
 /-!
 # Pontryagin duality for p-adic integers
 
-The finite characters of the Prüfer group are parametrized by residues.
+The characters of the finite cyclic subgroups of the Prüfer group are parametrized by residues.
 `padicQuotientLevelDualEquiv_restrict` identifies restriction along inclusions of torsion
 subgroups with reduction of these residues.
 
