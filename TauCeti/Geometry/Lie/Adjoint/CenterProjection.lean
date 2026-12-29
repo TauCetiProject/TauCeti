@@ -73,6 +73,8 @@ instance the holonomy of a flat bundle, `p_𝔷` maps vectors fixed by `Ad ∘ �
   `dim 𝔤^Γ = dim 𝔷^Γ + dim [𝔤, 𝔤]^Γ`.
 * `TauCeti.Lie.finrank_invariants_adjointRepresentation_comp_of_preconnectedSpace`: for connected
   `G` all of `𝔷` is fixed, and `dim 𝔤^Γ = dim 𝔷 + dim [𝔤, 𝔤]^Γ`.
+* `TauCeti.Lie.finrank_centerSubmodule_eq_of_lieEquiv`: Lie groups with isomorphic Lie algebras have
+  centres `𝔷` of the same dimension.
 
 ## References
 
@@ -185,6 +187,23 @@ omit [CompactSpace G] in
 theorem mem_centerSubmodule {X : E} :
     X ∈ centerSubmodule I G ↔ (X : GroupLieAlgebra I G) ∈ center ℝ (GroupLieAlgebra I G) :=
   Iff.rfl
+
+omit [CompactSpace G] in
+/-- The centre of the Lie algebra has the same dimension for two Lie groups with isomorphic Lie
+algebras. -/
+theorem finrank_centerSubmodule_eq_of_lieEquiv
+    {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
+    {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'}
+    {G' : Type*} [Group G'] [TopologicalSpace G'] [ChartedSpace H' G'] [LieGroup I' ∞ G']
+    (e : GroupLieAlgebra I G ≃ₗ⁅ℝ⁆ GroupLieAlgebra I' G') :
+    finrank ℝ (centerSubmodule I G) = finrank ℝ (centerSubmodule I' G') :=
+  -- The Lie algebras are the model spaces, by definition.
+  let f : E ≃ₗ[ℝ] E' := e.toLinearEquiv
+  have h : (centerSubmodule I G).map f.toLinearMap = centerSubmodule I' G' := by
+    ext X
+    rw [Submodule.mem_map_equiv, mem_centerSubmodule, mem_centerSubmodule]
+    exact e.symm.apply_mem_center_iff
+  h ▸ (f.submoduleMap (centerSubmodule I G)).finrank_eq
 
 variable (I G) in
 /-- The projection `p_𝔷` onto the centre of the Lie algebra of a compact Lie group, as a continuous

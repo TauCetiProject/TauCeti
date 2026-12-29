@@ -361,7 +361,7 @@ theorem finrank_lieSubalgebraOfSubgroup_ker_detCircle_add_one :
   have hU : Module.finrank ℝ (LieSubalgebra.toSubmodule (TauCeti.Lie.lieSubalgebraOfSubgroup
       (I := 𝓘(ℝ, Matrix n n ℂ)) (unitarySubgroup (Matrix n n ℂ)ˣ))) =
         Fintype.card n * Fintype.card n :=
-    TauCeti.finrank_groupLieAlgebra_unitaryGroup (ι := n)
+    TauCeti.finrank_groupLieAlgebra_unitaryGroup (ι := n) (IU := Unitary.model (Matrix n n ℂ))
   omega
 
 /-- **The differential of the determinant at the identity is surjective**, onto the Lie algebra

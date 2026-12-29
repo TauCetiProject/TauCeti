@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Lie.Unitary
 public import TauCeti.Analysis.Matrix.L2OpNorm
 public import TauCeti.Geometry.Lie.Subgroup.Unitary.Adjoint
+import TauCeti.Geometry.Lie.Tangent.ContinuousMulEquiv
 
 /-!
 # The Lie algebra of the unitary group `U(n)`
@@ -61,7 +62,7 @@ public section
 noncomputable section
 
 open Manifold Module
-open scoped Matrix.Norms.L2Operator
+open scoped ContDiff Matrix.Norms.L2Operator
 
 attribute [local instance] Matrix.l2OpNormedAlgebraReal
   LieGroup.minSmoothness_of_isRCLikeNormedField
@@ -101,11 +102,16 @@ private theorem coe_unitaryLieAlgebraEquiv_eq_coe_lieAlgebraEquiv
     (unitaryLieAlgebraEquiv ι ξ : Matrix ι ι ℂ) = Unitary.lieAlgebraEquiv (Matrix ι ι ℂ) ξ := by
   rw [coe_unitaryLieAlgebraEquiv_apply, Unitary.coe_lieAlgebraEquiv_apply]
 
-/-- **The Lie algebra of `U(n)` has real dimension `n²`.** -/
-theorem finrank_groupLieAlgebra_unitaryGroup :
-    finrank ℝ (GroupLieAlgebra (Unitary.model (Matrix ι ι ℂ)) (unitary (Matrix ι ι ℂ))) =
-      Fintype.card ι * Fintype.card ι :=
-  (unitaryLieAlgebraEquiv ι).toLinearEquiv.finrank_eq.trans (finrank_unitaryLieAlgebra ι)
+/-- **The Lie algebra of `U(n)` has real dimension `n²`**, for every structure of a
+finite-dimensional real Lie group on the topological group `U(n)`. -/
+theorem finrank_groupLieAlgebra_unitaryGroup
+    {EU : Type*} [NormedAddCommGroup EU] [NormedSpace ℝ EU] [FiniteDimensional ℝ EU]
+    {HU : Type*} [TopologicalSpace HU] {IU : ModelWithCorners ℝ EU HU}
+    [ChartedSpace HU (unitary (Matrix ι ι ℂ))] [LieGroup IU ∞ (unitary (Matrix ι ι ℂ))] :
+    finrank ℝ (GroupLieAlgebra IU (unitary (Matrix ι ι ℂ))) = Fintype.card ι * Fintype.card ι :=
+  let e := ((ContinuousMulEquiv.refl (unitary (Matrix ι ι ℂ))).groupLieAlgebraLieEquiv IU
+    (Unitary.model (Matrix ι ι ℂ))).trans (unitaryLieAlgebraEquiv ι)
+  e.toLinearEquiv.finrank_eq.trans (finrank_unitaryLieAlgebra ι)
 
 /-! ### The adjoint and coadjoint actions of `U(n)` -/
 

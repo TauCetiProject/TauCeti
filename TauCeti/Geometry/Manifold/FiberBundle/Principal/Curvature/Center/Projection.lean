@@ -92,6 +92,8 @@ form `A`, a tensorial two-form with central values.
 * `TauCeti.PrincipalBundle.coe_adCenterProjection_adCurvature`: `F^𝔷_A = d(p_𝔷 ∘ A)`.
 * `TauCeti.PrincipalBundle.adCenterProjection_adCurvature_add`:
   `F^𝔷_(A + a) = F^𝔷_A + d^𝔷 a_𝔷`.
+* `TauCeti.PrincipalBundle.adCurvature_add_of_adCenterProjection_eq_self`: `F_(A + a) = F_A + d_A a`
+  when `a` has central values.
 * `TauCeti.PrincipalBundle.adCenterProjection_adCurvature_eq_self_iff`: `F^𝔷_A = F_A` exactly when
   the curvature brackets to zero with `𝔨`.
 * `TauCeti.PrincipalBundle.apply_gaugeCurvature_eq_zero_of_adCurvature_eq_baseFormSMul`: a
@@ -397,6 +399,22 @@ theorem adCenterProjection_adCurvature_add (hA : IsConnectionForm A)
   Subtype.ext <| by
     rw [Submodule.coe_add, coe_adCovariantExtDeriv_adCenterProjection,
       coe_adCenterProjection_adCurvature, coe_adCenterProjection_adCurvature, map_add, map_add]
+
+/-- **The curvature is affine in the central directions**: `F_(A + a) = F_A + d_A a` for a tensorial
+one-form `a` with central values, since `[a ∧ a] = 0`. -/
+theorem adCurvature_add_of_adCenterProjection_eq_self (hA : IsConnectionForm A)
+    {a : adTensorialForms G P IB IG 1} (ha : adCenterProjection G P IB IG 1 a = a) :
+    adCurvature hβ (hA.add_isAdTensorialForm (mem_adTensorialForms.1 a.property)) =
+      adCurvature hβ hA + adCovariantExtDeriv hβ hA a := by
+  have h0 : adBracket hβ a a = 0 := adTensorialForms_ext fun x v ↦ by
+    have hv (u w : TangentSpace (IB.prod IG) x) : β (a.val.val x ![u]) (a.val.val x ![w]) = 0 :=
+      (hβ _ _).trans ((LieModule.mem_maxTrivSubmodule ℝ (GroupLieAlgebra IG G)
+        (GroupLieAlgebra IG G) _).1 (adCenterProjection_eq_self_iff.1 ha x ![w]) _)
+    obtain ⟨u, w, rfl⟩ : ∃ u w, v = ![u, w] :=
+      ⟨v 0, v 1, funext fun i ↦ by fin_cases i <;> rfl⟩
+    rw [coe_adBracket, SmoothForm.wedgeWith_apply_one_one, hv, hv, sub_zero]
+    rfl
+  simpa only [one_smul, h0, smul_zero, add_zero] using adCurvature_add_smul hβ hA a 1
 
 /-- **The central curvatures of two connections** differ by the covariant derivative of the
 central part of their difference: `F^𝔷_A = F^𝔷_A' + d^𝔷 (A - A')_𝔷`. -/
