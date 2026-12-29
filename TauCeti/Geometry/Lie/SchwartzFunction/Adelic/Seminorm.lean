@@ -114,18 +114,25 @@ theorem exists_finset_forall_apply_eq (hC : IsCompact C) (hJ : IsOpen (J : Set G
   obtain ⟨s, hs, hsh⟩ := mem_iUnion₂.1 (ht (not_imp_comm.1 (h₁ h) h0))
   exact ⟨s, hs, by simpa using (h₂ _ hsh s).2⟩
 
-private theorem bddAbove_range_sliceSeminorm (hC : IsCompact C) (hJ : IsOpen (J : Set Gf)) (r : ℕ)
-    (w v : List (GroupLieAlgebra I G)) :
-    BddAbove (range (sliceSeminorm (H := H) (C := C) (J := J) r w v)) := by
+/-- On the stage of a compact support and an open level, the seminorms of all slices are bounded by
+those of finitely many slices, which do not depend on the exponent and the words. -/
+private theorem exists_finset_forall_sliceSeminorm_le (hC : IsCompact C)
+    (hJ : IsOpen (J : Set Gf)) :
+    ∃ t : Finset Gf, ∀ (r : ℕ) (w v : List (GroupLieAlgebra I G)) (h : Gf),
+      sliceSeminorm (H := H) (C := C) (J := J) r w v h ≤ t.sup (sliceSeminorm r w v) := by
   obtain ⟨t, ht⟩ := exists_finset_forall_apply_eq (I := I) (H := H) hC hJ
-  refine ⟨t.sup (sliceSeminorm r w v), ?_⟩
-  rintro _ ⟨h, rfl⟩
-  refine Seminorm.le_def.2 fun φ ↦ ?_
+  refine ⟨t, fun r w v h ↦ Seminorm.le_def.2 fun φ ↦ ?_⟩
   obtain h0 | ⟨s, hs, hsh⟩ := ht φ.val φ.property h
   · rw [sliceSeminorm_apply, h0, map_zero]
     exact apply_nonneg _ _
   · rw [sliceSeminorm_apply, hsh, ← sliceSeminorm_apply]
     exact Seminorm.le_finset_sup_apply hs
+
+private theorem bddAbove_range_sliceSeminorm (hC : IsCompact C) (hJ : IsOpen (J : Set Gf)) (r : ℕ)
+    (w v : List (GroupLieAlgebra I G)) :
+    BddAbove (range (sliceSeminorm (H := H) (C := C) (J := J) r w v)) :=
+  have ⟨_, ht⟩ := exists_finset_forall_sliceSeminorm_le hC hJ
+  ⟨_, forall_mem_range.2 (ht r w v)⟩
 
 /-- The seminorm of a function in the stage is the supremum of the seminorms of its slices. -/
 theorem seminorm_apply (hC : IsCompact C) (hJ : IsOpen (J : Set Gf)) (r : ℕ)
@@ -162,20 +169,19 @@ theorem withSeminorms (hC : IsCompact C) (hJ : IsOpen (J : Set Gf)) :
       (adelicSchwartzStage I H C J).subtype
   have hp : WithSeminorms p := Topology.IsInducing.withSeminorms
     (withSeminorms_pi fun _ : Gf ↦ LieSchwartzFunction.withSeminorms I H) .subtypeVal
-  have hpa (k) (φ : adelicSchwartzStage I H C J) :
-      p k φ = LieSchwartzFunction.seminorm k.2.1 k.2.2.1 k.2.2.2 (φ.val k.1) :=
-    DFunLike.congr_fun (LieSchwartzFunction.seminormFamily_apply k.2) (φ.val k.1)
+  have hpa (k) : p k = sliceSeminorm k.2.1 k.2.2.1 k.2.2.2 k.1 := by
+    ext φ
+    simp only [p, SeminormFamily.comp_apply, SeminormFamily.sigma, Seminorm.comp_apply,
+      LinearMap.proj_apply, LieSchwartzFunction.seminormFamily_apply, Submodule.subtype_apply,
+      sliceSeminorm_apply]
   refine hp.congr (.of_real fun i ↦ ?_) (.of_real fun k ↦ ⟨{k.2}, 1, fun φ ↦ ?_⟩)
-  · obtain ⟨t, ht⟩ := exists_finset_forall_apply_eq (I := I) (H := H) hC hJ
+  · obtain ⟨t, ht⟩ := exists_finset_forall_sliceSeminorm_le (I := I) (H := H) hC hJ
     refine ⟨t.map ⟨fun s ↦ ⟨s, i⟩, fun _ _ h ↦ (Sigma.mk.inj h).1⟩, 1, fun φ ↦ ?_⟩
-    rw [LinearMap.id_apply, one_mul, seminormFamily_apply, seminorm_apply hC hJ]
-    refine ciSup_le fun h ↦ ?_
-    obtain h0 | ⟨s, hs, hsh⟩ := ht φ.val φ.property h
-    · rw [h0, map_zero]
-      exact apply_nonneg _ _
-    · rw [hsh]
-      exact (hpa ⟨s, i⟩ φ).ge.trans (Seminorm.le_finset_sup_apply (Finset.mem_map_of_mem _ hs))
-  · rw [LinearMap.id_apply, Finset.sup_singleton, one_mul, hpa, seminormFamily_apply]
+    rw [LinearMap.id_apply, one_mul, seminormFamily_apply, Finset.sup_map]
+    simp only [Function.comp_def, hpa]
+    exact Seminorm.le_def.1 (ciSup_le (ht i.1 i.2.1 i.2.2)) φ
+  · rw [LinearMap.id_apply, Finset.sup_singleton, one_mul, hpa, seminormFamily_apply,
+      sliceSeminorm_apply]
     exact seminorm_slice_le hC hJ _ _ _ φ k.1
 
 theorem continuous_seminorm (hC : IsCompact C) (hJ : IsOpen (J : Set Gf)) (r : ℕ)
