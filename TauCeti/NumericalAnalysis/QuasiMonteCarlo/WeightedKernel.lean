@@ -308,20 +308,6 @@ theorem continuous_unanchoredKernel (s : ℕ) (γ : Finset (Fin s) → ℝ) :
   simp only [unanchoredKernel_def, unanchoredEta_def, bernoulliTwo_def]
   fun_prop
 
-/-- The integral of a quadratic polynomial over an interval. -/
-private theorem integral_quadratic (a b p q r : ℝ) :
-    ∫ t in a..b, (p + q * t + r * t ^ 2) =
-      p * (b - a) + q * (b ^ 2 - a ^ 2) / 2 + r * (b ^ 3 - a ^ 3) / 3 := by
-  rw [intervalIntegral.integral_eq_sub_of_hasDerivAt
-    (f := fun t ↦ p * t + q * t ^ 2 / 2 + r * t ^ 3 / 3) (fun t _ ↦ ?_)
-    (Continuous.intervalIntegrable (by fun_prop) _ _)]
-  · ring
-  · convert! (((hasDerivAt_id t).const_mul p).add
-      (((hasDerivAt_pow 2 t).const_mul q).div_const 2)).add
-      (((hasDerivAt_pow 3 t).const_mul r).div_const 3) using 1
-    norm_num
-    ring
-
 /-- The integral of the unanchored kernel in one variable over its second argument is zero. -/
 @[simp]
 theorem integral_unanchoredEta (x : unitInterval) :
@@ -329,20 +315,24 @@ theorem integral_unanchoredEta (x : unitInterval) :
   have hc : Continuous (unanchoredEta x) :=
     continuous_unanchoredEta.comp (Continuous.prodMk_right (x : ℝ))
   have h1 : ∫ y in 0..(x : ℝ), unanchoredEta x y =
-      ∫ y in 0..(x : ℝ), (1 / 3 - x + (x : ℝ) ^ 2 / 2 + 0 * y + 1 / 2 * y ^ 2) :=
+      ∫ y in 0..(x : ℝ), (1 / 3 - x + (x : ℝ) ^ 2 / 2 + y ^ 2 / 2) :=
     intervalIntegral.integral_congr fun y hy ↦ by
       rw [uIcc_of_le x.property.1] at hy
       rw [unanchoredEta_comm, unanchoredEta_of_le hy.2]
       ring
   have h2 : ∫ y in (x : ℝ)..1, unanchoredEta x y =
-      ∫ y in (x : ℝ)..1, (1 / 3 + (x : ℝ) ^ 2 / 2 + -1 * y + 1 / 2 * y ^ 2) :=
+      ∫ y in (x : ℝ)..1, (1 / 3 + (x : ℝ) ^ 2 / 2 + y * (-1) + y ^ 2 / 2) :=
     intervalIntegral.integral_congr fun y hy ↦ by
       rw [uIcc_of_le x.property.2] at hy
       rw [unanchoredEta_of_le hy.1]
       ring
   rw [← intervalIntegral_eq_integral_unitInterval (unanchoredEta x),
     ← intervalIntegral.integral_add_adjacent_intervals (hc.intervalIntegrable 0 x)
-      (hc.intervalIntegrable x 1), h1, h2, integral_quadratic, integral_quadratic]
+      (hc.intervalIntegrable x 1), h1, h2]
+  simp (disch := exact Continuous.intervalIntegrable (by fun_prop) _ _) only
+    [intervalIntegral.integral_add, intervalIntegral.integral_const,
+      intervalIntegral.integral_mul_const, intervalIntegral.integral_div, integral_id,
+      integral_pow, smul_eq_mul]
   ring
 
 /-- The integral of the unanchored kernel over its second argument is the weight `γ_∅` of the empty
@@ -386,7 +376,7 @@ theorem integral_unanchoredEta_rotate (x y : unitInterval) :
     simp only [unitInterval.coe_rotate, hc, Int.fract_fract_add, Int.fract_add_fract]
     congr 2
     ring
-  have e1 : EqOn (fun t ↦ 1 / 3 - c + c ^ 2 / 2 + (c - 1) * t + 1 * t ^ 2)
+  have e1 : EqOn (fun t ↦ 1 / 3 - c + c ^ 2 / 2 + t * (c - 1) + t ^ 2)
       (fun t ↦ unanchoredEta t (Int.fract (c + t))) (uIoo 0 (1 - c)) := fun t ht ↦ by
     rw [uIoo_of_le (by linarith)] at ht
     have hf : Int.fract (c + t) = c + t :=
@@ -394,7 +384,7 @@ theorem integral_unanchoredEta_rotate (x y : unitInterval) :
     dsimp only
     rw [hf, unanchoredEta_of_le (by linarith)]
     ring
-  have e2 : EqOn (fun t ↦ 1 / 3 + (c - 1) ^ 2 / 2 + (c - 2) * t + 1 * t ^ 2)
+  have e2 : EqOn (fun t ↦ 1 / 3 + (c - 1) ^ 2 / 2 + t * (c - 2) + t ^ 2)
       (fun t ↦ unanchoredEta t (Int.fract (c + t))) (uIoo (1 - c) 1) := fun t ht ↦ by
     rw [uIoo_of_le (by linarith)] at ht
     have hf : Int.fract (c + t) = c + t - 1 := by
@@ -409,7 +399,10 @@ theorem integral_unanchoredEta_rotate (x y : unitInterval) :
       ((Continuous.intervalIntegrable (by fun_prop) _ _).congr_uIoo e1)
       ((Continuous.intervalIntegrable (by fun_prop) _ _).congr_uIoo e2),
     ← intervalIntegral.integral_congr_uIoo e1, ← intervalIntegral.integral_congr_uIoo e2,
-    integral_quadratic, integral_quadratic, bernoulliTwo_def]
+    bernoulliTwo_def]
+  simp (disch := exact Continuous.intervalIntegrable (by fun_prop) _ _) only
+    [intervalIntegral.integral_add, intervalIntegral.integral_const,
+      intervalIntegral.integral_mul_const, integral_id, integral_pow, smul_eq_mul]
   ring
 
 end TauCeti
