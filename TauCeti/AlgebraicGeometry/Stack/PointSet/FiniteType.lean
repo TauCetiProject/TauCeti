@@ -22,8 +22,9 @@ A point of a stack `X` is a *finite type point* if it is represented by a morphi
 locally of finite type, for some field `K` (Stacks, Definition 101.18.2 (06FY)). This is a
 condition on the point and not on its representatives: the point of `Spec ℚ` is a finite type
 point, although its representative over an algebraic closure of `ℚ` is not locally of finite type.
-Finite type points replace closed points in arguments on stacks and schemes which are not Jacobson:
-they are dense in every closed subset, and they include the closed points.
+Finite type points replace closed points in arguments on schemes and algebraic stacks which are not
+Jacobson. On a stack with a smooth atlas, in particular on an algebraic stack or a scheme, they are
+dense in every locally closed subset, and they include the locally closed points.
 
 For a scheme the finite type points are the points `u` for which `{u}` is locally closed, and for a
 Jacobson scheme, such as a scheme locally of finite type over a field, they are the closed points.
@@ -65,8 +66,8 @@ finite type is expressed by a hypothesis on its composite with a smooth atlas of
 * `TauCeti.AlgebraicGeometry.SmoothAtlas.exists_isFiniteTypePoint_pointSetMap_eq`: finite type
   points in the image of a morphism lift to finite type points.
 * `TauCeti.AlgebraicGeometry.SmoothAtlas.exists_isFiniteTypePoint_mem`,
-  `TauCeti.AlgebraicGeometry.SmoothAtlas.closure_inter_finiteTypePoints`: finite type points are
-  dense in every locally closed subset.
+  `TauCeti.AlgebraicGeometry.SmoothAtlas.closure_inter_finiteTypePoints`: on a stack with a
+  smooth atlas, finite type points are dense in every locally closed subset.
 
 ## References
 
