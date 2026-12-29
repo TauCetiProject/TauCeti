@@ -86,7 +86,7 @@ private theorem exists_span_range_tangentAction_eq_top :
     ∃ v : A.toAbelianVariety.TangentSpace,
       Submodule.span ℝ (Set.range fun a : 𝓞 L ↦ tangentAction ρ a v) = ⊤ :=
   TauCeti.NumberField.exists_span_range_action_eq_top (ρ := tangentAction ρ)
-    (fun a _ hv ↦ tangentAction_mem_tangentPeriodLattice ρ a hv) A.span_tangentPeriodLattice
+    (fun a _ hv ↦ tangentAction_mem_tangentPeriodLattice ρ a hv) A.span_tangentPeriodLattice_eq_top
     (finrank_tangentPeriodLattice_eq hL)
 
 /-! ### The CM type -/
@@ -147,7 +147,7 @@ theorem exists_isUniformization_tangentCMType [Fintype (tangentCMType ρ hL)] :
       ∀ z : tangentCMType ρ hL → ℂ,
         e z = 0 ↔ ∃ b ∈ 𝔟, (tangentCMType ρ hL).evaluation b = z := by
   obtain ⟨F, 𝔟, h𝔟, hF, hmem⟩ := CMType.exists_linearEquiv_mem_iff (ρ := tangentAction ρ)
-    (fun a _ hv ↦ tangentAction_mem_tangentPeriodLattice ρ a hv) A.span_tangentPeriodLattice
+    (fun a _ hv ↦ tangentAction_mem_tangentPeriodLattice ρ a hv) A.span_tangentPeriodLattice_eq_top
     (finrank_tangentPeriodLattice_eq hL) (tangentCMType ρ hL) fun _ ↦ mem_tangentCMType
   -- The chosen uniformisation by `ℂᵍ`, precomposed with `ℂ^Φ ≃ T₀A ≃ ℂᵍ`.
   let E := toAbelianVarietyTangentSpaceEquiv A.isUniformization_uniformization

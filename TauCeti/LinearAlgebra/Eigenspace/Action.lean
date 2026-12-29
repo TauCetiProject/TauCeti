@@ -41,29 +41,29 @@ def actionEigenspace (ρ : S →+* Module.End K V) (χ : S →+* K) : Submodule 
   ⨅ a : S, Module.End.eigenspace (ρ a) (χ a)
 
 @[simp]
-theorem mem_actionEigenspace {ρ : S →+* Module.End K V} {χ : S →+* K} {v : V} :
+theorem mem_actionEigenspace (ρ : S →+* Module.End K V) {χ : S →+* K} {v : V} :
     v ∈ ρ.actionEigenspace χ ↔ ∀ a : S, ρ a v = χ a • v := by
   simp only [actionEigenspace, Submodule.mem_iInf, Module.End.mem_eigenspace_iff]
 
-variable {W : Type*} [AddCommGroup W] [Module K W] {ρ : S →+* Module.End K V}
+variable {W : Type*} [AddCommGroup W] [Module K W] (ρ : S →+* Module.End K V)
   {ρ' : S →+* Module.End K W}
 
 /-- **Functoriality**: a linear map that commutes with the actions sends `V(χ)` into `W(χ)`. -/
 theorem actionEigenspace_le_comap (f : V →ₗ[K] W) (hf : ∀ a v, f (ρ a v) = ρ' a (f v))
     (χ : S →+* K) : ρ.actionEigenspace χ ≤ (ρ'.actionEigenspace χ).comap f := fun v hv ↦
-  mem_actionEigenspace.2 fun a ↦ by rw [← hf, mem_actionEigenspace.1 hv a, map_smul]
+  ρ'.mem_actionEigenspace.2 fun a ↦ by rw [← hf, ρ.mem_actionEigenspace.1 hv a, map_smul]
 
 /-- An isomorphism that commutes with the actions sends `V(χ)` onto `W(χ)`. -/
 theorem map_actionEigenspace (e : V ≃ₗ[K] W) (he : ∀ a v, e (ρ a v) = ρ' a (e v))
     (χ : S →+* K) : (ρ.actionEigenspace χ).map (e : V →ₗ[K] W) = ρ'.actionEigenspace χ := by
-  refine le_antisymm (Submodule.map_le_iff_le_comap.2 (actionEigenspace_le_comap _ he χ)) ?_
+  refine le_antisymm (Submodule.map_le_iff_le_comap.2 (ρ.actionEigenspace_le_comap _ he χ)) ?_
   rw [Submodule.map_equiv_eq_comap_symm]
-  exact actionEigenspace_le_comap _ (fun a w ↦ e.injective (by simp [he])) χ
+  exact ρ'.actionEigenspace_le_comap _ (fun a w ↦ e.injective (by simp [he])) χ
 
 /-- Isomorphic actions have nonzero eigenspaces at the same ring homomorphisms. -/
 theorem actionEigenspace_ne_bot_iff_of_linearEquiv (e : V ≃ₗ[K] W)
     (he : ∀ a v, e (ρ a v) = ρ' a (e v)) (χ : S →+* K) :
     ρ.actionEigenspace χ ≠ ⊥ ↔ ρ'.actionEigenspace χ ≠ ⊥ := by
-  rw [← map_actionEigenspace e he, Ne, Ne, Submodule.map_eq_bot_iff]
+  rw [← ρ.map_actionEigenspace e he, Ne, Ne, Submodule.map_eq_bot_iff]
 
 end RingHom

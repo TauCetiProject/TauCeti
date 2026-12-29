@@ -106,6 +106,7 @@ private theorem actionEigenspace_star_eq_bot
   rw [map_smul, map_smul, hp1, hq1, smul_eq_mul, mul_one, Complex.conj_I] at h
   exact Complex.I_ne_zero (CharZero.eq_neg_self_iff.1 h)
 
+variable (ρ) in
 /-- **Exactly one embedding of each conjugate pair occurs** in `V`, if the orbit of some vector
 spans `V` over `ℝ` and `[L : ℚ] = 2 dim V`. -/
 theorem _root_.RingHom.actionEigenspace_star_ne_bot_iff
@@ -150,7 +151,7 @@ variable (ρ) in
 def ofAction (h : ∃ v : V, Submodule.span ℝ (Set.range fun a : 𝓞 L ↦ ρ a v) = ⊤)
     (hdim : finrank ℚ L = 2 * finrank ℂ V) : CMType L where
   carrier := {σ | ρ.actionEigenspace (σ.comp (algebraMap (𝓞 L) L)) ≠ ⊥}
-  star_mem_iff' _ := RingHom.actionEigenspace_star_ne_bot_iff h hdim
+  star_mem_iff' _ := ρ.actionEigenspace_star_ne_bot_iff h hdim
 
 /-- The embeddings in the CM type of an action are those with a nonzero eigenspace. -/
 @[simp]
@@ -167,7 +168,7 @@ theorem ofAction_eq_of_linearEquiv {W : Type*} [AddCommGroup W] [Module ℂ W]
     (h' : ∃ w : W, Submodule.span ℝ (Set.range fun a : 𝓞 L ↦ ρ' a w) = ⊤)
     (hdim' : finrank ℚ L = 2 * finrank ℂ W) : ofAction ρ h hdim = ofAction ρ' h' hdim' :=
   CMType.ext fun σ ↦ by
-    rw [mem_ofAction, mem_ofAction, RingHom.actionEigenspace_ne_bot_iff_of_linearEquiv e he]
+    rw [mem_ofAction, mem_ofAction, ρ.actionEigenspace_ne_bot_iff_of_linearEquiv e he]
 
 end Cyclic
 
@@ -270,12 +271,12 @@ theorem actionEigenspace_typeRepresentation_ne_bot_iff {σ : L →+* ℂ} :
     obtain ⟨φ, hφ⟩ := Function.ne_iff.1 hc0
     -- In the coordinate at `φ`, the action is both through `φ` and through `σ`.
     have h : φ.val = σ := IsLocalization.ringHom_ext (𝓞 L)⁰ <| RingHom.ext fun a ↦ by
-      have ha := congrFun (RingHom.mem_actionEigenspace.1 hc a) φ
+      have ha := congrFun ((RingHom.mem_actionEigenspace _).1 hc a) φ
       rw [RingHom.comp_apply, typeRepresentation_apply, Pi.smul_apply, smul_eq_mul] at ha
       exact mul_right_cancel₀ hφ ha
     exact h ▸ φ.property
   · refine (Submodule.ne_bot_iff _).2 ⟨Pi.single ⟨σ, hσ⟩ 1,
-      RingHom.mem_actionEigenspace.2 fun a ↦ ?_, by simp⟩
+      (RingHom.mem_actionEigenspace _).2 fun a ↦ ?_, by simp⟩
     ext φ
     obtain rfl | hφ := eq_or_ne φ ⟨σ, hσ⟩ <;> simp [*]
 

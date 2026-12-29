@@ -181,7 +181,7 @@ theorem exists_linearEquiv_actionEigenspace_of_span_eq_top
   have hinj : Function.Injective f := LinearIndependent.fintypeLinearCombination_injective <|
     iSupIndep.linearIndependent _
       ((ρ.isInternal_actionEigenspace hK).submodule_iSupIndep.comp Subtype.val_injective)
-      (fun σ ↦ RingHom.mem_actionEigenspace.2 (action_component hK ρ v₀ σ))
+      (fun σ ↦ ρ.mem_actionEigenspace.2 (action_component hK ρ v₀ σ))
       fun σ ↦ (hw σ).1 σ.property
   have hsurj : Function.Surjective f := fun v ↦ by
     obtain ⟨t, rfl⟩ := exists_tensorEnd_eq hv₀ v

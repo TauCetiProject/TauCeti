@@ -45,7 +45,7 @@ The names are in the namespace `TauCeti.AlgebraicGeometry.AbelianScheme`.
 * `tangentExp_toAbelianVarietyTangentSpaceEquiv`: every uniformisation is the exponential map.
 * `toAbelianVarietyTangentSpaceEquiv_linearLift`, `tangentExp_tangentSpaceMap`: naturality.
 * `hom_ext_tangentSpaceMap`: a homomorphism is determined by its tangent map.
-* `span_tangentPeriodLattice`: the period lattice spans the tangent space over `ℝ`.
+* `span_tangentPeriodLattice_eq_top`: the period lattice spans the tangent space over `ℝ`.
 
 ## References
 
@@ -312,8 +312,8 @@ theorem finrank_tangentPeriodLattice :
   A.periodLatticeEquiv.finrank_eq.symm.trans A.finrank_periodLattice
 
 /-- If `A` has a uniformisation, its periods span the tangent space over `ℝ`. -/
-private theorem span_tangentPeriodLattice_of_isUniformization {V : Type*} [NormedAddCommGroup V]
-    [NormedSpace ℂ V] {e : V →+ Additive (Points (R := ℂ) A.toOver.hom)}
+private theorem span_tangentPeriodLattice_eq_top_of_isUniformization {V : Type*}
+    [NormedAddCommGroup V] [NormedSpace ℂ V] {e : V →+ Additive (Points (R := ℂ) A.toOver.hom)}
     (h : IsUniformization e) :
     Submodule.span ℝ (A.tangentPeriodLattice : Set A.toAbelianVariety.TangentSpace) = ⊤ := by
   let E := toAbelianVarietyTangentSpaceEquiv h
@@ -330,9 +330,9 @@ private theorem span_tangentPeriodLattice_of_isUniformization {V : Type*} [Norme
 variable (A) in
 /-- **The period lattice spans the tangent space over `ℝ`.** With `finrank_tangentPeriodLattice`
 this says that it is a full lattice. -/
-theorem span_tangentPeriodLattice :
+theorem span_tangentPeriodLattice_eq_top :
     Submodule.span ℝ (A.tangentPeriodLattice : Set A.toAbelianVariety.TangentSpace) = ⊤ :=
-  span_tangentPeriodLattice_of_isUniformization A.isUniformization_uniformization
+  span_tangentPeriodLattice_eq_top_of_isUniformization A.isUniformization_uniformization
 
 /-- The period lattice in the tangent space is zero exactly in relative dimension zero. -/
 theorem tangentPeriodLattice_eq_bot_iff :
