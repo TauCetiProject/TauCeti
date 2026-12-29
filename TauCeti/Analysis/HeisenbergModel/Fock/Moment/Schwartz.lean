@@ -227,6 +227,18 @@ def schwartzToFiniteMomentsEquiv : 𝓢(EuclideanSpace ℝ ι, ℂ) ≃ₗ[ℂ] 
     schwartzToFiniteMomentsEquiv ε φ = schwartzToFiniteMoments ε φ := by
   exact LinearEquiv.ofBijective_apply _ _
 
+/-- The inverse of the equivalence sends the vacuum coefficient of `φ` back to `φ`. -/
+@[simp] theorem schwartzToFiniteMomentsEquiv_symm_schwartzToFiniteMoments
+    (φ : 𝓢(EuclideanSpace ℝ ι, ℂ)) :
+    (schwartzToFiniteMomentsEquiv ε).symm (schwartzToFiniteMoments ε φ) = φ := by
+  rw [← schwartzToFiniteMomentsEquiv_apply, LinearEquiv.symm_apply_apply]
+
+/-- The restricted vacuum coefficient map sends the inverse image of `v` back to `v`. -/
+@[simp] theorem schwartzToFiniteMoments_schwartzToFiniteMomentsEquiv_symm
+    (v : finiteMomentsSubmodule ε) :
+    schwartzToFiniteMoments ε ((schwartzToFiniteMomentsEquiv ε).symm v) = v := by
+  rw [← schwartzToFiniteMomentsEquiv_apply, LinearEquiv.apply_symm_apply]
+
 /-- The equivalence induces the original vacuum coefficient linear map into finite moments. -/
 @[simp] theorem toLinearMap_schwartzToFiniteMomentsEquiv :
     (schwartzToFiniteMomentsEquiv ε).toLinearMap = (schwartzToFiniteMoments ε).toLinearMap :=
@@ -236,8 +248,7 @@ def schwartzToFiniteMomentsEquiv : 𝓢(EuclideanSpace ℝ ι, ℂ) ≃ₗ[ℂ] 
 @[simp] theorem schwartzToFockSpace_schwartzToFiniteMomentsEquiv_symm
     (v : finiteMomentsSubmodule ε) :
     schwartzToFockSpace ε ((schwartzToFiniteMomentsEquiv ε).symm v) = (v : FockSpace ε) := by
-  rw [← coe_schwartzToFiniteMoments, ← schwartzToFiniteMomentsEquiv_apply,
-    LinearEquiv.apply_symm_apply]
+  rw [← coe_schwartzToFiniteMoments, schwartzToFiniteMoments_schwartzToFiniteMomentsEquiv_symm]
 
 /-- The inverse vacuum coefficient map is bounded from the Fock moments to the Schwartz
 seminorms. -/
