@@ -9,7 +9,7 @@ public import Mathlib.GroupTheory.GroupAction.Transitive
 public import TauCeti.GroupTheory.SpecificGroups.Sporadic.Janko.Three.Basic
 import TauCeti.Data.Nat.Bit.Field
 import TauCeti.Data.Nat.Bit.Word
-import TauCeti.GroupTheory.GroupAction.Stabilizer.Sift
+import TauCeti.GroupTheory.GroupAction.Stabilizer.Sift.Numbered
 
 /-!
 # A lower bound for the order of the permutation model of the third Janko group
@@ -456,6 +456,17 @@ private noncomputable def levelWords : ℕ → List ℕ
      0x121e21e]
   | _ => []
 
+/-- The words of the three levels have at most twenty-eight letters. -/
+private theorem lt_of_mem_levelWords {i : ℕ} (hi : i < 3) {w : ℕ} (hw : w ∈ levelWords i) :
+    w < 2 ^ (28 + 1) := by
+  have hfield {M j : ℕ} : Nat.bitField 17 M j < 2 ^ (28 + 1) :=
+    (Nat.bitField_lt 17 M j).trans (by decide)
+  interval_cases i
+  · rcases List.mem_append.1 hw with hw | hw <;> obtain ⟨j, -, rfl⟩ := List.mem_map.1 hw <;>
+      exact hfield
+  · exact (by decide : ∀ w ∈ levelWords 1, w < 2 ^ (28 + 1)) w hw
+  · exact (by decide : ∀ w ∈ levelWords 2, w < 2 ^ (28 + 1)) w hw
+
 /-- The elements of the model given by the words of level `i`. -/
 private noncomputable def transversal (i : ℕ) : List (Equiv.Perm (Fin 6156)) :=
   (levelWords i).map word
@@ -468,10 +479,14 @@ private theorem mem_of_mem_transversal {i : ℕ} {r : Equiv.Perm (Fin 6156)}
 /-! ### The check of the levels -/
 
 /-- The finite check: the elements of level `i` fix the earlier points of the sequence, and the
-points to which they send `basePoint i` are strictly increasing. -/
+points to which they send `basePoint i` are strictly increasing. The words are evaluated on the
+numbers of the points and not as permutations, which takes the kernel much less time and
+memory. -/
 private theorem sortedTransversalCheck_eq_true :
-    TauCeti.sortedTransversalCheck basePoint transversal 3 = true := by
-  decide +kernel
+    TauCeti.sortedTransversalCheck basePoint transversal 3 = true :=
+  sortedTransversalCheck_of_numberedTransversalCheck (Fin.valOrderEmb 6156)
+    (ev := Nat.binaryWordImage letterImage 28)
+    (fun _ hi _ hw ↦ word_apply_val (lt_of_mem_levelWords hi hw)) (by decide +kernel)
 
 private theorem length_transversal :
     ∀ i < 3, (transversal i).length = [6156, 85, 96].getD i 0 := by
