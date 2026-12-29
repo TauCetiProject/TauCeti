@@ -224,7 +224,7 @@ theorem matrixCoefficient_corestrict_mem_range (f : C →ₗc[R] D) (Y : FGComod
   ComoduleCat.matrixCoefficient_corestrict_mem_range f Y.obj φ y
 
 /-- Corestriction of finite comodules along a coalgebra map with a linear retraction is full. -/
-theorem full_corestrict_of_leftInverse {f : C →ₗc[R] D} {r : D →ₗ[R] C}
+theorem full_corestrict_of_leftInverse (f : C →ₗc[R] D) {r : D →ₗ[R] C}
     (hr : Function.LeftInverse r f) : (corestrict.{u, v, w, x} f).Full := by
   have := ComoduleCat.full_corestrict_of_leftInverse.{u, v, w, x} hr
   -- `corestrict f` is a lift of `incl ⋙ ComoduleCat.corestrict f` to the full subcategory.
@@ -234,7 +234,7 @@ theorem full_corestrict_of_leftInverse {f : C →ₗc[R] D} {r : D →ₗ[R] C}
 
 /-- Let `f : C → D` be a coalgebra map with a linear retraction. A finite `D`-comodule `V` whose
 coaction takes values in `V ⊗ f(C)` is isomorphic to the corestriction of a finite `C`-comodule. -/
-theorem exists_corestrict_iso_of_leftInverse {f : C →ₗc[R] D} {r : D →ₗ[R] C}
+theorem exists_corestrict_iso_of_leftInverse (f : C →ₗc[R] D) {r : D →ₗ[R] C}
     (hr : Function.LeftInverse r f) (V : FGComoduleCat.{u, w, x} R D)
     (h : ∀ v : V, Comodule.coact (R := R) (C := D) v ∈
       LinearMap.range (f.toLinearMap.lTensor V)) :
@@ -256,6 +256,6 @@ theorem full_corestrict_of_injective (f : C →ₗc[k] D) (hf : Function.Injecti
   let := Module.addCommMonoidToAddCommGroup k (M := C)
   let := Module.addCommMonoidToAddCommGroup k (M := D)
   obtain ⟨r, hr⟩ := f.toLinearMap.exists_leftInverse_of_injective (LinearMap.ker_eq_bot.mpr hf)
-  exact full_corestrict_of_leftInverse (f := f) (LinearMap.congr_fun hr)
+  exact f.full_corestrict_of_leftInverse (LinearMap.congr_fun hr)
 
 end CoalgHom

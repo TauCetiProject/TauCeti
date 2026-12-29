@@ -128,26 +128,28 @@ theorem freeHomEquiv_apply (f : free R C K ⟶ V) (k : K) :
     (homLinearEquiv_apply f)).trans (Comodule.Hom.freeEquiv_apply _ k)
 
 /-- The morphism which extends a linear map is `Comodule.Hom.freeLift`. -/
-private theorem freeHomEquiv_symm_eq (g : K →ₗ[R] V) :
+private theorem _root_.LinearMap.freeHomEquiv_symm_eq (g : K →ₗ[R] V) :
     (freeHomEquiv.symm g : free R C K ⟶ V) = ofHom (Comodule.Hom.freeLift g) :=
   (homLinearEquiv_symm_apply _).trans <|
     congrArg ObjectProperty.homMk (Comodule.Hom.freeEquiv_symm_apply g)
 
 /-- The morphism which extends the linear map `g` contracts the coaction of `g k`. -/
 @[simp]
-theorem freeHomEquiv_symm_tmul (g : K →ₗ[R] V) (φ : WithConv (Module.Dual R C)) (k : K) :
+theorem _root_.LinearMap.freeHomEquiv_symm_tmul (g : K →ₗ[R] V)
+    (φ : WithConv (Module.Dual R C)) (k : K) :
     (freeHomEquiv.symm g : free R C K ⟶ V) (φ ⊗ₜ[R] k) =
       LinearMap.tensorComponent φ.ofConv (Comodule.coact (R := R) (C := C) (g k)) :=
-  (congrArg (fun q : free R C K ⟶ V ↦ q (φ ⊗ₜ[R] k)) (freeHomEquiv_symm_eq g)).trans
+  (congrArg (fun q : free R C K ⟶ V ↦ q (φ ⊗ₜ[R] k)) g.freeHomEquiv_symm_eq).trans
     (Comodule.Hom.freeLift_tmul g φ k)
 
 /-- The morphism which extends the linear map `g` takes the value `g k` on the generator `1 ⊗ k`. As
-a simp lemma it has priority over `freeHomEquiv_symm_tmul`, which also applies to `1 ⊗ k`. -/
+a simp lemma it has priority over `LinearMap.freeHomEquiv_symm_tmul`, which also applies to
+`1 ⊗ k`. -/
 @[simp high]
-theorem freeHomEquiv_symm_one_tmul (g : K →ₗ[R] V) (k : K) :
+theorem _root_.LinearMap.freeHomEquiv_symm_one_tmul (g : K →ₗ[R] V) (k : K) :
     (freeHomEquiv.symm g : free R C K ⟶ V) ((1 : WithConv (Module.Dual R C)) ⊗ₜ[R] k) = g k :=
   (congrArg (fun q : free R C K ⟶ V ↦ q ((1 : WithConv (Module.Dual R C)) ⊗ₜ[R] k))
-    (freeHomEquiv_symm_eq g)).trans (Comodule.Hom.freeLift_one_tmul g k)
+    g.freeHomEquiv_symm_eq).trans (Comodule.Hom.freeLift_one_tmul g k)
 
 /-- The universal property is natural in the target. -/
 theorem freeHomEquiv_comp (f : free R C K ⟶ V) (p : V ⟶ W) :
@@ -164,7 +166,7 @@ theorem exists_free_surjective (V : FGComoduleCat.{u, v, max u v} R C) :
   obtain ⟨n, g, hg⟩ := Module.Finite.exists_fin' R V
   refine ⟨n, freeHomEquiv.symm g, fun v ↦ ?_⟩
   obtain ⟨x, rfl⟩ := hg v
-  exact ⟨_, freeHomEquiv_symm_one_tmul g x⟩
+  exact ⟨_, g.freeHomEquiv_symm_one_tmul x⟩
 
 variable (K) in
 /-- **Free comodules on projective modules are projective.** A morphism from the free comodule on a

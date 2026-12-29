@@ -153,7 +153,7 @@ theorem _root_.CategoryTheory.ObjectProperty.ContainsEnoughFree.sumsOfExteriorPr
     obtain ⟨κ, hκ, ⟨i⟩⟩ := isSumOfUnits_iff.mp <|
       (corestrict.{u, u, u, u} g.hom.toCoalgHom).map_isSumOfUnits <|
         isSumOfUnits_of_fixedSubcomodule_eq_top (X := free R X (Fin n → R)) <|
-          Comodule.fixedSubcomodule_eq_top_of_algebraMap_surjective fun x ↦
+          Function.Surjective.fixedSubcomodule_eq_top fun x ↦
             ⟨e x, (e.symm.commutes (e x)).symm.trans (e.symm_apply_apply x)⟩
     exact ⟨κ, hκ, fun _ ↦ M, fun _ ↦ hM, ⟨i⟩⟩
   · refine (h i).externalTensor hY fun M N hM ⟨κ, hκ, M', hM', ⟨e⟩⟩ ↦ ?_

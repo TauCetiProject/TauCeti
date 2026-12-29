@@ -125,8 +125,8 @@ theorem ContainsEnoughFree.of_exists_surjective [𝒲.IsStableUnderRetracts]
   refine ⟨D, _, _, _, hD, hD', i, r, hr, hi, fun n ↦ ?_⟩
   obtain ⟨W, hW, hWi, p, hp⟩ := hW n
   -- The comodule `W` comes from a comodule `W'` over `D`, and `p` is a morphism over `D`.
-  obtain ⟨W', ⟨e⟩⟩ := CoalgHom.exists_corestrict_iso_of_leftInverse hr W hWi
-  have := CoalgHom.full_corestrict_of_leftInverse.{u, v, v, max u v} hr
+  obtain ⟨W', ⟨e⟩⟩ := i.exists_corestrict_iso_of_leftInverse hr W hWi
+  have := CoalgHom.full_corestrict_of_leftInverse.{u, v, v, max u v} i hr
   obtain ⟨q, hq⟩ := (corestrict i).map_surjective (e.hom ≫ p)
   have he : Function.Surjective e.hom := (ConcreteCategory.bijective_of_isIso e.hom).2
   have hq' : Function.Surjective ((corestrict i).map q) := by
@@ -250,7 +250,7 @@ theorem ContainsEnoughFree.exists_isLeftResolution (h : 𝒲.ContainsEnoughFree)
     (Comodule.coact (R := R) (C := C) (M := V)).exists_fg_forall_mem_range_lTensor
   obtain ⟨D, _, _, _, _, _, i, r, hr, hi, hD⟩ := h N hN
   -- The comodule `V` comes from a comodule `W` over `D`.
-  obtain ⟨W, ⟨e⟩⟩ := CoalgHom.exists_corestrict_iso_of_leftInverse hr V fun v ↦
+  obtain ⟨W, ⟨e⟩⟩ := i.exists_corestrict_iso_of_leftInverse hr V fun v ↦
     TensorProduct.range_map_mono le_rfl (N.range_subtype.trans_le hi) (hVN v)
   have hW : FGComoduleCat.isProjective R D W := (i.isProjective_corestrict_obj_iff W).mp
     ((FGComoduleCat.isProjective R C).prop_of_iso e.symm hV)

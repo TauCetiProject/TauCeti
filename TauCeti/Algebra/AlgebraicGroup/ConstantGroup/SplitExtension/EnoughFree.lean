@@ -52,81 +52,9 @@ public section
 
 open CategoryTheory Limits TensorProduct WithConv TauCeti.Comodule TauCeti.FGComoduleCat
 
-universe u v w x
+universe u w
 
 namespace TauCeti.ConstantGroup
-
-namespace IsSplitExtension
-
-variable {R : Type u} [CommRing R] {C : Type v} [CommRing C] [HopfAlgebra R C] {G : Type w}
-  [CommMonoid G] {Γ : Type*} [Group Γ] [Finite Γ] [MulAction Γ G]
-  {f : C →ₐc[R] MonoidAlgebra R G} {s : Γ →* WithConv (C →ₐ[R] R)}
-  (h : IsSplitExtension f s (.ofMulAction R Γ G)) {T : Finset G}
-
-include h
-
-/-- For a `Γ`-stable finite set `T`, the action of `f.toCoalgHom.weightSum T` commutes with `L`. -/
-private theorem coact_weightSum (hT : ∀ (γ : Γ), ∀ g ∈ T, γ • g ∈ T) {M : Type*} [AddCommGroup M]
-    [Module R M] [Comodule R C M] (m : M) :
-    coact (R := R) (C := C) (convolutionAction (f.toCoalgHom.weightSum T) m) =
-      (convolutionAction (f.toCoalgHom.weightSum T)).rTensor C (coact (R := R) (C := C) m) := by
-  let P : Module.End R M := convolutionAction (f.toCoalgHom.weightSum T)
-  have hΓ (γ : Γ) : P ∘ₗ basePointsRepresentation (H := C) M (s γ) =
-      basePointsRepresentation (H := C) M (s γ) ∘ₗ P := by
-    ext m
-    simp only [P, CoalgHom.weightSum_eq_sum, map_sum, LinearMap.comp_apply, LinearMap.sum_apply]
-    refine (Finset.sum_equiv (MulAction.toPerm γ) (fun g ↦ ⟨hT γ g, fun hg ↦ ?_⟩) fun g _ ↦
-      (h.convolutionAction_convPrecomp_monoidCoeff_smul_basePointsRepresentation γ g m).symm).symm
-    simpa using hT γ⁻¹ _ hg
-  let F := h.homOfCommute P (LinearMap.ext fun m ↦ by
-    simp only [P, CoalgHom.weightSum_def]
-    exact (f.toCoalgHom.corestrictCoact_convolutionAction_convPrecomp _ m).symm) hΓ
-  exact F.coact_apply_of_toLinearMap_eq (LinearMap.ext (h.homOfCommute_apply _ _ _)) m
-
-omit [Finite Γ] in
-/-- On the coset of `γ`, a function of weight `g` on `L` is a multiple of the character `γ • g`. -/
-private theorem restrictMulRight_of_mem_weightSpace {g : G} {x : C}
-    (hx : x ∈ DiagonalizableGroup.weightSpace C f.toCoalgHom g) (γ : Γ) :
-    ∃ r : R, f.restrictMulRight (s γ) x = MonoidAlgebra.single (γ • g) r := by
-  have hγ := DiagonalizableGroup.map_eq_counit_smul_single_of_mem_weightSpace f.toCoalgHom
-    (h.basePointsRepresentation_mem_weightSpace γ hx)
-  rw [basePointsRepresentation_regular, MonoidAlgebra.smul_single'] at hγ
-  exact ⟨_, (f.restrictMulRight_apply (s γ) x).trans hγ⟩
-
-/-- The functions on `L` which have only weights in `T` form a finitely generated module. -/
-private theorem fg_range_weightSum :
-    (LinearMap.range (convolutionAction (M := C) (f.toCoalgHom.weightSum T))).FG := by
-  classical
-  let := Fintype.ofFinite Γ
-  let P : Module.End R C := convolutionAction (f.toCoalgHom.weightSum T)
-  have hP : IsIdempotentElem P := (f.toCoalgHom.isIdempotentElem_weightSum T).map convolutionAction
-  -- The function which is the character `γ • g` on the coset of `γ`, and `0` elsewhere.
-  let b (p : Γ × T) : C :=
-    h.isRightTransversal.algEquiv.symm (Pi.single p.1 (MonoidAlgebra.single (p.1 • p.2.val) 1))
-  have hb (x : C) : P x ∈ Submodule.span R (Set.range b) := by
-    have hPx : P x = ∑ g ∈ T,
-        convolutionAction (f.toCoalgHom.convPrecomp (toConv (monoidCoeff R G g))) x := by
-      simp only [P, CoalgHom.weightSum_eq_sum, map_sum, LinearMap.sum_apply]
-    rw [hPx]
-    refine Submodule.sum_mem _ fun g hg ↦ ?_
-    choose r hr using h.restrictMulRight_of_mem_weightSpace
-      (DiagonalizableGroup.convolutionAction_convPrecomp_monoidCoeff_mem_weightSpace
-        f.toCoalgHom g x)
-    have : convolutionAction (f.toCoalgHom.convPrecomp (toConv (monoidCoeff R G g))) x =
-        ∑ γ : Γ, r γ • b (γ, ⟨g, hg⟩) := by
-      refine h.isRightTransversal.algEquiv.injective (funext fun γ ↦ ?_)
-      rw [h.isRightTransversal.algEquiv_apply, hr]
-      simp [b, Pi.single_apply]
-    rw [this]
-    exact Submodule.sum_mem _ fun γ _ ↦
-      Submodule.smul_mem _ _ (Submodule.subset_span (Set.mem_range_self _))
-  have hPb : LinearMap.range P = (Submodule.span R (Set.range b)).map P := by
-    refine le_antisymm ?_ LinearMap.map_le_range
-    rintro - ⟨x, rfl⟩
-    exact ⟨P x, hb x, LinearMap.congr_fun hP x⟩
-  exact hPb ▸ (Submodule.fg_span (Set.finite_range b)).map P
-
-end IsSplitExtension
 
 section Generator
 
@@ -151,7 +79,8 @@ theorem IsSplitExtension.containsEnoughFree_tensorPowRetractHull (U : FGComodule
   let P : Module.End R C := convolutionAction (f.toCoalgHom.weightSum T)
   have hP : IsIdempotentElem P := (f.toCoalgHom.isIdempotentElem_weightSum T).map convolutionAction
   obtain ⟨D, _, _, _, i, r, hD, hD', hr, hi⟩ := hP.exists_coalgHom_comp_eq
-    (h.coact_weightSum hT) (f.toCoalgHom.weightSum T).coact_convolutionAction h.fg_range_weightSum
+    (h.coact_convolutionAction_weightSum hT) (f.toCoalgHom.weightSum T).coact_convolutionAction
+    (h.fg_range_convolutionAction_weightSum T)
   have hPi : P ∘ₗ i.toLinearMap = i.toLinearMap := by
     rw [← hi, LinearMap.comp_assoc]
     exact LinearMap.ext fun d ↦ congrArg i (hr d)

@@ -67,14 +67,14 @@ has a left resolution whose terms are finite projective modules and extensions o
 `A ⊗[R] W` of objects `W` of `𝒲`. For every coalgebra map from `A ⊗[R] C` to a monoid algebra, for
 instance the restriction of functions to a diagonalizable group over `A`, only finitely many weights
 occur in the resolution. -/
-theorem exists_isLeftResolution_baseChange {R : Type u} [CommSemiring R] {C : Type u}
+theorem exists_isLeftResolution_baseChange {R : Type u} [CommSemiring R] {C : Type v}
     [AddCommMonoid C] [Module R C] [Coalgebra R C]
-    {𝒲 : ObjectProperty (FGComoduleCat.{u, u, u} R C)}
+    {𝒲 : ObjectProperty (FGComoduleCat.{u, v, max u v} R C)}
     (h : 𝒲.ContainsEnoughFree) (A : Type u) [CommRing A] [Algebra R A]
-    (V : FGComoduleCat.{u, u, u} A (A ⊗[R] C)) (hV : FGComoduleCat.isProjective A _ V) :
-    ∃ (K : ChainComplex (FGComoduleCat.{u, u, u} A (A ⊗[R] C)) ℕ) (ε : K.X 0 ⟶ V),
+    (V : FGComoduleCat.{u, max u v, max u v} A (A ⊗[R] C)) (hV : FGComoduleCat.isProjective A _ V) :
+    ∃ (K : ChainComplex (FGComoduleCat.{u, max u v, max u v} A (A ⊗[R] C)) ℕ) (ε : K.X 0 ⟶ V),
       IsLeftResolution ε ∧
-        (∀ n, 𝒲.map (FGComoduleCat.baseChange.{u, u, u, u} R C A) (K.X n) ∧
+        (∀ n, 𝒲.map (FGComoduleCat.baseChange.{u, v, max u v, u} R C A) (K.X n) ∧
           FGComoduleCat.isProjective A _ (K.X n)) ∧
         ∀ {X : Type*} (f : A ⊗[R] C →ₗc[A] MonoidAlgebra A X),
           ∃ S : Finset X, ∀ n, ∀ x ∉ S, DiagonalizableGroup.weightSpace (K.X n) f x = ⊥ :=

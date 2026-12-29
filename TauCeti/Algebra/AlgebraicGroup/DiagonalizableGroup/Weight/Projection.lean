@@ -39,6 +39,8 @@ public section
 
 open TauCeti TauCeti.Comodule TauCeti.DiagonalizableGroup WithConv
 
+open scoped Pointwise
+
 namespace CoalgHom
 
 variable {R C X : Type*} [CommSemiring R] [AddCommMonoid C] [Module R C] [Coalgebra R C]
@@ -99,12 +101,11 @@ theorem exists_finset_le_range_convolutionAction_weightSum (Γ : Type*) [Monoid 
   let := Fintype.ofFinite Γ
   obtain ⟨S, hS⟩ := ((Submodule.fg_iff_compact N).mp hN).exists_finset_of_le_iSup (weightSpace V π)
     (le_top.trans (isInternal_weightSpace V π).submodule_iSup_eq_top.ge)
-  refine ⟨(Finset.univ ×ˢ S).image fun p : Γ × X ↦ p.1 • p.2, fun γ x hx ↦ ?_, ?_⟩
-  · obtain ⟨⟨δ, x⟩, hδ, rfl⟩ := Finset.mem_image.mp hx
-    exact Finset.mem_image.mpr ⟨(γ * δ, x),
-      Finset.mem_product.mpr ⟨Finset.mem_univ _, (Finset.mem_product.mp hδ).2⟩, mul_smul _ _ _⟩
+  refine ⟨(Finset.univ : Finset Γ) • S, fun γ x hx ↦ ?_, ?_⟩
+  · obtain ⟨δ, -, y, hy, rfl⟩ := Finset.mem_smul.mp hx
+    exact mul_smul γ δ y ▸ Finset.smul_mem_smul (Finset.mem_univ (γ * δ)) hy
   · rw [range_convolutionAction_weightSum]
     exact hS.trans <| biSup_mono fun x hx ↦
-      Finset.mem_image.mpr ⟨(1, x), by simpa using hx, one_smul _ _⟩
+      one_smul Γ x ▸ Finset.smul_mem_smul (Finset.mem_univ 1) hx
 
 end CoalgHom

@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.TensorProduct.Decomposition
 public import Mathlib.RingTheory.Bialgebra.Basic
 public import Mathlib.RingTheory.Flat.Basic
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Basic
+import TauCeti.Algebra.Bialgebra.Equiv
 
 /-!
 # The fixed subcomodule
@@ -31,8 +32,7 @@ is proved in `TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive.Fixed`.
 * `TauCeti.Comodule.fixedSubcomodule`: the subcomodule of vectors with coaction `v ↦ v ⊗ 1`.
 * `TauCeti.Comodule.mem_fixedSubcomodule` and `TauCeti.Comodule.fixedSubcomodule_eq_top_iff`: its
   membership and triviality characterizations.
-* `TauCeti.Comodule.fixedSubcomodule_eq_top_of_algebraMap_surjective`: the trivial group acts
-  trivially.
+* `Function.Surjective.fixedSubcomodule_eq_top`: the trivial group acts trivially.
 * `TauCeti.Comodule.fixedSubcomodule_self_eq_top`: a comodule over the base ring has trivial
   coaction.
 * `IsSMulRegular.mem_fixedSubcomodule_of_smul_mem`: the fixed vectors are closed under division by
@@ -99,24 +99,22 @@ theorem fixedSubcomodule_eq_top_iff :
 
 /-- If every element of the bialgebra `C` is a scalar, then every `C`-comodule has trivial coaction.
 This says that the trivial group acts trivially. -/
-theorem fixedSubcomodule_eq_top_of_algebraMap_surjective {R C M : Type*} [CommSemiring R]
+theorem _root_.Function.Surjective.fixedSubcomodule_eq_top {R C M : Type*} [CommSemiring R]
     [Semiring C] [Bialgebra R C] [AddCommMonoid M] [Module R M] [Comodule R C M]
     (h : Function.Surjective (algebraMap R C)) : fixedSubcomodule R C M = ⊤ := by
   refine fixedSubcomodule_eq_top_iff.mpr fun m ↦ ?_
-  have key (t : M ⊗[R] C) :
-      TensorProduct.rid R M (Coalgebra.counit.lTensor M t) ⊗ₜ[R] (1 : C) = t := by
-    induction t with
-    | add x y hx hy => rw [map_add, map_add, TensorProduct.add_tmul, hx, hy]
-    | tmul m c =>
-      obtain ⟨r, rfl⟩ := h c
-      simp [Algebra.algebraMap_eq_smul_one, TensorProduct.smul_tmul]
-  rw [← key (coact m), lTensor_counit_coact, TensorProduct.rid_tmul, one_smul]
+  let e : C ≃ₗ[R] R := (Bialgebra.counitBialgEquivOfSurjective h).toAlgEquiv.toLinearEquiv
+  have he : e.toLinearMap = Coalgebra.counit :=
+    LinearMap.ext (Bialgebra.counitBialgEquivOfSurjective_apply h)
+  refine (e.lTensor M).injective ?_
+  rw [← LinearEquiv.coe_toLinearMap, LinearEquiv.coe_lTensor, he, lTensor_counit_coact,
+    LinearMap.lTensor_tmul, Bialgebra.counit_one]
 
 /-- Every comodule over the base ring, regarded as a coalgebra over itself, has trivial coaction. -/
 @[simp]
 theorem fixedSubcomodule_self_eq_top (R : Type u) (M : Type w) [CommSemiring R] [AddCommMonoid M]
     [Module R M] [Comodule R R M] : fixedSubcomodule R R M = ⊤ :=
-  fixedSubcomodule_eq_top_of_algebraMap_surjective Function.surjective_id
+  Function.surjective_id.fixedSubcomodule_eq_top
 
 /-- The difference `m ↦ coact m - m ⊗ 1` between the coaction and the linear map `m ↦ m ⊗ 1`. If `C`
 is a bialgebra, the map `m ↦ m ⊗ 1` is the trivial coaction. -/

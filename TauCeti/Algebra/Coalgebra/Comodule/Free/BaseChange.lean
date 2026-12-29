@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Coalgebra.Comodule.Convolution.BaseChange
 public import TauCeti.Algebra.Coalgebra.Comodule.Free.Basic
-public import TauCeti.LinearAlgebra.Dual.BaseChange
+public import TauCeti.Algebra.HopfAlgebra.FiniteDual.BaseChange.Algebra
 
 /-!
 # Base change of free comodules
@@ -46,17 +46,15 @@ def freeBaseChangeEquiv :
     A ⊗[R] (WithConv (Module.Dual R C) ⊗[R] M) ≃ₗ[A]
       WithConv (Module.Dual A (A ⊗[R] C)) ⊗[A] (A ⊗[R] M) :=
   TensorProduct.AlgebraTensorModule.distribBaseChange R A _ M ≪≫ₗ
-    LinearEquiv.rTensor (A ⊗[R] M)
-      ((WithConv.linearEquiv R (Module.Dual R C)).baseChange R A _ _ ≪≫ₗ
-        Module.Dual.baseChangeEvaluationEquiv ≪≫ₗ
-        (WithConv.linearEquiv A (Module.Dual A (A ⊗[R] C))).symm)
+    (ConvolutionDual.baseChangeLinearEquiv R A C).rTensor (A ⊗[R] M)
 
 /-- The comparison on pure tensors. -/
 @[simp]
 theorem freeBaseChangeEquiv_tmul (a : A) (φ : WithConv (Module.Dual R C)) (m : M) :
     freeBaseChangeEquiv R C M A (a ⊗ₜ (φ ⊗ₜ m)) = (a • baseChangeDual A φ) ⊗ₜ (1 ⊗ₜ m) := by
-  have h : toConv (Module.Dual.baseChangeEvaluation (a ⊗ₜ[R] φ.ofConv)) = a • baseChangeDual A φ :=
-    ofConv_injective <| by simp [Module.Dual.baseChangeEvaluation_tmul_eq_smul]
+  have h : ConvolutionDual.baseChangeLinearEquiv R A C (a ⊗ₜ φ) = a • baseChangeDual A φ := by
+    ext
+    simp [Algebra.smul_def, mul_comm]
   simp [freeBaseChangeEquiv, h]
 
 variable [Coalgebra R C]
