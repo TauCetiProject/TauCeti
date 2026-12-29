@@ -474,23 +474,24 @@ private theorem exists_mem_forall_mulVec_ne [IsLocalRing B'] (f : B →+* B')
   let N : Submodule B' (ι → Localization.Away (m : B')) :=
     Submodule.comap ((LinearMap.proj j ∘ₗ (↑g⁻¹ : Matrix ι ι _).mulVecLin).restrictScalars B')
       (Submodule.map (Algebra.linearMap B' (Localization.Away (m : B'))) (maximalIdeal B'))
+  have hmem (v) : v ∈ N ↔ ∃ b ∈ maximalIdeal B',
+      algebraMap B' _ b = ((↑g⁻¹ : Matrix ι ι _) *ᵥ v) j := by
+    simp [N]
   have hN : (g • standardChain hB' j).toSubmodule ≤ N := by
     rw [hg, toSubmodule_awayNatCastBaseChange_le_iff]
     intro v hv
     obtain ⟨b, hb, h⟩ := h v hv
-    exact ⟨b, hb, h.symm⟩
+    exact (hmem _).2 ⟨b, hb, h.symm⟩
   -- This fails for the image under `g` of the `j`-th basis vector.
   have hgj : (↑g⁻¹ : Matrix ι ι _) *ᵥ (g.val *ᵥ Pi.single j 1) = Pi.single j 1 :=
     GeneralLinearGroup.inv_mulVec_mulVec g _
-  obtain ⟨b, hb, h₁⟩ := hN (x := g.val *ᵥ Pi.single j 1) <| mem_GL_smul.2 <| by
+  obtain ⟨b, hb, h₁⟩ := (hmem _).1 <| hN (x := g.val *ᵥ Pi.single j 1) <| mem_GL_smul.2 <| by
     rw [hgj, standardChain_def, mem_diagonal]
     refine fun k ↦ ⟨if k = j then 1 else 0, ?_⟩
     obtain rfl | hk := eq_or_ne k j
     · simp
     · simp [hk]
-  have h₁ : algebraMap B' (Localization.Away (m : B')) b = algebraMap B' _ 1 := by
-    rw [map_one]
-    exact h₁.trans ((congrFun hgj j).trans (Pi.single_eq_same j 1))
+  rw [hgj, Pi.single_eq_same, ← map_one (algebraMap B' _)] at h₁
   exact (Ideal.ne_top_iff_one _).1 (maximalIdeal.isMaximal B').ne_top
     (FaithfulSMul.algebraMap_injective B' _ h₁ ▸ hb)
 
@@ -515,14 +516,17 @@ theorem isStandardChain_awayNatCastBaseChange_iff [IsDomain B]
   let X : Matrix ι ι (Localization.Away (m : B)) := (of v)ᵀ
   have hcol (j : ι) : ((↑g⁻¹ : Matrix ι ι _) * X.map (Localization.awayNatCastMap m f)).col j =
       (↑g⁻¹ : Matrix ι ι _) *ᵥ (Localization.awayNatCastMap m f).compLeft ι (v j) := by
-    rw [col_mul_eq_mulVec_col]
-    congr 1
+    have hXj : (X.map (Localization.awayNatCastMap m f)).col j =
+        (Localization.awayNatCastMap m f).compLeft ι (v j) := by
+      ext i
+      simp [X]
+    rw [col_mul_eq_mulVec_col, hXj]
   obtain ⟨y, hy, hstab⟩ := exists_map_eq_and_forall_smul_standardChain_eq (hξ := hB') hm
     (X := (↑g⁻¹ : Matrix ι ι _) * X.map (Localization.awayNatCastMap m f))
     (fun j ↦ by
       rw [hcol, ← mem_GL_smul, hg]
       exact compLeft_mem_awayNatCastBaseChange f (hvΛ j))
-    (fun j b hb hj ↦ hv j b hb ((congrFun (hcol j) j).symm.trans hj))
+    (fun j b hb hj ↦ hv j b hb (by rw [← hcol, col_apply, hj]))
   have hgy : (g : Matrix ι ι _) * (y : Matrix ι ι B').map (algebraMap B' _) =
       X.map (Localization.awayNatCastMap m f) := by
     rw [hy, Units.mul_inv_cancel_left]
@@ -537,7 +541,9 @@ theorem isStandardChain_awayNatCastBaseChange_iff [IsDomain B]
   refine ⟨GeneralLinearGroup.mkOfDetNeZero X hX, fun i ↦ awayNatCastBaseChange_injective f hf ?_⟩
   have hgX : GeneralLinearGroup.map (Localization.awayNatCastMap m f)
       (GeneralLinearGroup.mkOfDetNeZero X hX) =
-        g * GeneralLinearGroup.map (algebraMap B' _) y := (Units.ext hgy).symm
+        g * GeneralLinearGroup.map (algebraMap B' _) y := Units.ext <| by
+    rw [GeneralLinearGroup.val_map_apply, GeneralLinearGroup.val_mkOfDetNeZero, Units.val_mul,
+      GeneralLinearGroup.val_map_apply, hgy]
   rw [awayNatCastBaseChange_GL_smul, awayNatCastBaseChange_standardChain f hB hB', hgX, mul_smul,
     hstab, hg]
 

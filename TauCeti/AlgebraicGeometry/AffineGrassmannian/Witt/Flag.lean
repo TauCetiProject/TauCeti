@@ -135,6 +135,7 @@ theorem isFieldwiseEmbedding_wittFlags_ι : IsFieldwiseEmbedding (wittFlags.{w} 
   isFieldwiseEmbedding_ι_iff.2 fun {K L} hK hL φ Λ hΛ ↦ by
     obtain ⟨K, _, _, _, _, _, rfl⟩ := PerfectFpAlgCat.exists_eq_mk_of_isField hK
     obtain ⟨L, _, _, _, _, _, rfl⟩ := PerfectFpAlgCat.exists_eq_mk_of_isField hL
+    -- `FunctorToTypes.pi` is exposed: its maps are entrywise, here the base changes along `φ`.
     refine mem_wittFlags_field_iff.2 <| (isStandardChain_awayNatCastBaseChange_iff
       (WittVector.map φ.hom.hom.toRingHom) (fun a ↦ ?_) _).1 (mem_wittFlags_field_iff.1 hΛ)
     exact (WittVector.natCast_dvd_map_iff (CharP.cast_eq_zero K p)

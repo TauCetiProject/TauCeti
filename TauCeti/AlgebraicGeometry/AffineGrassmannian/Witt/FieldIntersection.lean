@@ -250,7 +250,10 @@ theorem exists_awayNatCastBaseChange_eq_and_eq [Finite ι] [PerfectRing L p]
   have hdet : IsUnit U.det := isUnit_det_of_map_eq_mul_map (fun a b ↦ (h a b).1) hV
     fun c hc ↦ eq_zero_of_mulVec_eq_zero hN hU hc
   have hU : GeneralLinearGroup.map (algebraMap (𝕎 K) (Localization.Away (p : 𝕎 K)))
-      (GeneralLinearGroup.mk'' U hdet) = _ := Units.ext hU
+      (GeneralLinearGroup.mk'' U hdet) =
+        g⁻¹ * GeneralLinearGroup.map (Localization.awayNatCastMap p (WittVector.map α)) x :=
+    Units.ext <| by
+      rw [GeneralLinearGroup.val_map_apply, GeneralLinearGroup.val_mk'', hU]
   rw [← ProjectiveLattice.smul_le_smul_iff g⁻¹, inv_smul_smul, ← mul_smul, ← hU,
     map_smul_standard]
 

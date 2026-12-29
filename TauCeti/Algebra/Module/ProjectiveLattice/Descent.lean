@@ -160,8 +160,8 @@ theorem exists_forall_mem_iff_compLeft_mem [IsDedekindDomain A]
   obtain ⟨_, ⟨m, rfl⟩, hm⟩ := Λ.exists_isBoundedBy (.powers (n : B))
   let N := Λ.toSubmodule.comap ((Localization.awayNatCastSemilinearMap n f).compLeftSemilinear ι)
   have hN (v) : v ∈ N ↔ (Localization.awayNatCastMap n f).compLeft ι v ∈ Λ := by
-    rw [← Localization.coe_compLeftSemilinear_awayNatCastSemilinearMap]
-    exact Iff.rfl
+    rw [Submodule.mem_comap, mem_toSubmodule,
+      ← Localization.coe_compLeftSemilinear_awayNatCastSemilinearMap]
   -- `N` lies between `n ^ m` and `n ^ (-m)` times the standard lattice.
   have hle (v) (hv : v ∈ N) : (n : A) ^ m • v ∈ standard A (Localization.Away (n : A)) ι := by
     rw [← compLeft_mem_awayNatCastBaseChange_iff_mem f hf, awayNatCastBaseChange_standard,

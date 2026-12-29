@@ -53,8 +53,9 @@ to the category of perfect `k`-algebras of characteristic `p`.
 * `TauCeti.ADLV.exists_ideal_map_mem_wittSphericalLocus_iff`: `X_μ(b)` is open in `X_{≤μ}(b)`:
   inside the bounded locus it is cut out by the non-vanishing of an ideal of `S`; together with
   the previous result this makes `X_μ(b)` locally closed.
-* `TauCeti.ADLV.isFieldwiseEmbedding_wittSphericalLocus_ι`: whether a lattice over a perfect field
-  lies in `X_μ(b)` can be tested over any perfect extension field.
+* `TauCeti.ADLV.isFieldwiseEmbedding_wittBoundedSphericalLocus_ι` and
+  `TauCeti.ADLV.isFieldwiseEmbedding_wittSphericalLocus_ι`: whether a lattice over a perfect field
+  lies in `X_{≤μ}(b)` or in `X_μ(b)` can be tested over any perfect extension field.
 * `TauCeti.ADLV.wittBoundedSphericalLocus_obj_field_eq_biUnion`: on perfect field points,
   `X_{≤μ}(b)` is the union of the `X_ν(b)` over the `ν` majorized by `μ`.
 * `TauCeti.ADLV.hasRelativePosition_wittFrobeniusTwist_smul_standard_iff`: the lattices `g Λ₀` and
@@ -537,6 +538,15 @@ theorem exists_ideal_map_mem_wittSphericalLocus_iff (r : ℕ)
             J.map (f.hom.hom : S.obj →+* T.obj) = ⊤ :=
   exists_ideal_map_mem_wittRelativePositionLocus_iff (fun _ : Unit ↦ μ) (fun _ ↦ 𝟙 _)
     (fun _ ↦ wittFrobeniusTwistHom r b) Λ
+
+/-- The inclusion of `X_{≤μ}(b)` into the lattice functor is a fieldwise embedding: whether a
+lattice over a perfect field lies in `X_{≤μ}(b)` can be tested over any perfect extension field. -/
+theorem isFieldwiseEmbedding_wittBoundedSphericalLocus_ι
+    (b : GL (Fin n) (Localization.Away (p : 𝕎 k))) (μ : Fin n → ℤ) :
+    IsFieldwiseEmbedding (wittBoundedSphericalLocus.{w, u} r b μ).ι :=
+  isFieldwiseEmbedding_ι_of_exists_ideal fun Λ ↦ by
+    obtain ⟨I, hI⟩ := exists_ideal_map_mem_wittBoundedSphericalLocus_iff r b μ Λ
+    exact ⟨I, ⊤, fun φ ↦ by rw [hI φ, Ideal.map_top, and_iff_left rfl]⟩
 
 /-- The inclusion of `X_μ(b)` into the lattice functor is a fieldwise embedding: whether a lattice
 over a perfect field lies in `X_μ(b)` can be tested over any perfect extension field. -/

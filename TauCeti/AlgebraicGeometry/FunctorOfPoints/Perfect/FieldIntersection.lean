@@ -127,7 +127,8 @@ theorem pi {ι : Type*} {F : ι → PerfectFpAlgCat.{w} p R ⥤ Type v}
     have := hM.nontrivial
     obtain ⟨P, hP, α, β, hαβ, -⟩ := PerfectFpAlgCat.exists_isField_isPullback hK hL φ ψ
     choose z hx hy using fun i ↦
-      (hF i).exists_map_eq_of_isPullback hK hL hM hαβ (x := x i) (y := y i) (congrFun h i)
+      (hF i).exists_map_eq_of_isPullback hK hL hM hαβ (x := x i) (y := y i) (by
+        rw [← FunctorToTypes.pi_map_apply, h, FunctorToTypes.pi_map_apply])
     exact ⟨P, hP, α, β, z, hαβ.w, funext hx, funext hy⟩
 
 end PreservesFieldIntersections

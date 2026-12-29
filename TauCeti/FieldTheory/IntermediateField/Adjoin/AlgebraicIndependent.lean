@@ -215,9 +215,8 @@ theorem exists_perfectRing_lift_trdeg_le (p : ℕ) [ExpChar E p] [PerfectRing E 
       Cardinal.lift.{w} (Algebra.trdeg K C) ≤ Cardinal.lift.{v} (Algebra.trdeg F L) := by
   let A := adjoin K (range (algebraMap L E))
   let C := (perfectClosure A E).restrictScalars K
-  let : Algebra A C := (perfectClosure A E).algebra
-  have : IsScalarTower K A C := .of_algebraMap_eq' rfl
-  have : Algebra.IsAlgebraic A C := perfectClosure.isAlgebraic A E
+  -- `C` and `perfectClosure A E` have the same elements and the same structure over `A`.
+  have : Algebra.IsAlgebraic A C := inferInstanceAs (Algebra.IsAlgebraic A (perfectClosure A E))
   refine ⟨C, fun a ↦ ?_, perfectClosure.perfectRing A E p, ?_⟩
   · exact (perfectClosure A E).algebraMap_mem ⟨algebraMap L E a, subset_adjoin _ _ ⟨a, rfl⟩⟩
   · rw [← trdeg_eq_of_isAlgebraic_top (R := K) (S := A) (A := C)]
