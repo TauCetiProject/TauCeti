@@ -72,13 +72,6 @@ open TauCeti.SecondOrderArithmetic TauCeti.Oracle.Single TauCeti.ArithmeticalHie
 
 namespace TauCeti.ReverseMathematics
 
-private theorem primrec_haltOutput_eq (y : ℕ) :
-    Primrec fun o : Option Code.Halt => (o.map fun d => decide (d.output = y)).getD false :=
-  Primrec.option_getD.comp
-    (Primrec.option_map Primrec.id
-      (Primrec.eq.decide.comp (Code.Halt.primrec_output.comp Primrec.snd)
-        (Primrec.const y)).to₂) (Primrec.const false)
-
 /-! ### Part A: Binary-tree path avoidance for cohesiveness -/
 
 section PathAvoidance
@@ -298,26 +291,15 @@ private theorem exists_computable_seq_of_finder {A : Set ℕ}
 private theorem avoidSeq_step_spec {A : Set ℕ} {c : CohesiveCond A} {e : Code}
     {s : List Bool × ℕ} {n m : ℕ}
     (hspec : avoidStepPred A c e (s, n) m)
-    (ih : ValidSuffix c.bits c.reservoir s.1 ∧
-      ∀ j < n, (Code.evaln (Code.bitAnswers (A.joinBits (c.bits ++ s.1))) s.2 e j).isSome) :
+    (hv : ValidSuffix c.bits c.reservoir s.1) :
     let s' := decodeAppendStep s m
     ValidSuffix c.bits c.reservoir s'.1 ∧
-      ∀ j < n + 1,
-        (Code.evaln (Code.bitAnswers (A.joinBits (c.bits ++ s'.1))) s'.2 e j).isSome := by
-  have hpos := hspec.resolve_left (not_not.2 ih.1)
+      (Code.evaln (Code.bitAnswers (A.joinBits (c.bits ++ s'.1))) s'.2 e n).isSome := by
+  have hpos := hspec.resolve_left (not_not.2 hv)
   dsimp only [decodeAppendStep]
-  refine ⟨validSuffix_append ih.1 hpos.1, fun j hj => ?_⟩
-  by_cases hjn : j < n
-  · obtain ⟨d, hd⟩ := Option.isSome_iff_exists.1 (ih.2 j hjn)
-    have hpre : A.joinBits (c.bits ++ s.1) <+:
-        A.joinBits (c.bits ++ (s.1 ++ (decodeAvoidCand m).1)) :=
-      Set.joinBits_prefix_joinBits (by rw [← List.append_assoc]; exact List.prefix_append _ _)
-    exact Option.isSome_iff_exists.2 ⟨d, Code.evaln_mono (le_max_left _ _)
-      (Code.evaln_bitAnswers_of_prefix hpre hd)⟩
-  · obtain rfl : j = n := by omega
-    obtain ⟨d, hd⟩ := Option.isSome_iff_exists.1 hpos.2
-    exact Option.isSome_iff_exists.2 ⟨d, Code.evaln_mono (le_max_right _ _)
-      (by rwa [List.append_assoc] at hd)⟩
+  obtain ⟨d, hd⟩ := Option.isSome_iff_exists.1 hpos.2
+  exact ⟨validSuffix_append hv hpos.1, Option.isSome_iff_exists.2 ⟨d, Code.evaln_mono
+    (le_max_right _ _) (by rwa [List.append_assoc] at hd)⟩⟩
 
 private theorem decodeAppendStep_mono (s : List Bool × ℕ) (m : ℕ) :
     s.1 <+: (decodeAppendStep s m).1 ∧ s.2 ≤ (decodeAppendStep s m).2 :=
@@ -329,9 +311,9 @@ private theorem exists_computable_avoidSeq {A : Set ℕ} {c : CohesiveCond A} {e
       ∃ δ' k', ValidSuffix (c.bits ++ δ) c.reservoir δ' ∧
         (Code.evaln (Code.bitAnswers (A.joinBits (c.bits ++ δ ++ δ'))) k' e n).isSome) :
     ∃ seq : ℕ → List Bool × ℕ, ComputableIn {A.oracle} seq ∧
-      (∀ n, ValidSuffix c.bits c.reservoir (seq n).1 ∧
-        ∀ j < n, (Code.evaln (Code.bitAnswers (A.joinBits (c.bits ++ (seq n).1)))
-          (seq n).2 e j).isSome) ∧
+      (∀ n, ValidSuffix c.bits c.reservoir (seq n).1) ∧
+      (∀ n, (Code.evaln (Code.bitAnswers (A.joinBits (c.bits ++ (seq (n + 1)).1)))
+        (seq (n + 1)).2 e n).isSome) ∧
       (∀ {m n}, m ≤ n → (seq m).1 <+: (seq n).1 ∧ (seq m).2 ≤ (seq n).2) := by
   obtain ⟨b, hb, hbeq⟩ := isSigma_zero_iff.1 (isSigma_zero_avoidStepPred A c e)
   have hex (q : (List Bool × ℕ) × ℕ) : ∃ m, b (q, m) = true := by
@@ -345,12 +327,15 @@ private theorem exists_computable_avoidSeq {A : Set ℕ} {c : CohesiveCond A} {e
     · exact ⟨0, (hbeq _).2 (Or.inl hv)⟩
   obtain ⟨seq, hseq_comp, hseq_zero, hseq_succ⟩ :=
     exists_computable_seq_of_finder (b := fun q m => b (q, m)) hb hex
-  refine ⟨seq, hseq_comp, fun n => ?_, fun {m n} hmn => ?_⟩
-  · induction n with
-    | zero => rw [hseq_zero]; exact ⟨validSuffix_nil _ _, fun _ hj => (Nat.not_lt_zero _ hj).elim⟩
+  have hvalid : ∀ n, ValidSuffix c.bits c.reservoir (seq n).1 := fun n => by
+    induction n with
+    | zero => rw [hseq_zero]; exact validSuffix_nil _ _
     | succ n ih =>
       rw [hseq_succ n]
-      exact avoidSeq_step_spec ((hbeq _).1 (Nat.find_spec (hex (seq n, n)))) ih
+      exact (avoidSeq_step_spec ((hbeq _).1 (Nat.find_spec (hex (seq n, n)))) ih).1
+  refine ⟨seq, hseq_comp, hvalid, fun n => ?_, fun {m n} hmn => ?_⟩
+  · rw [hseq_succ n]
+    exact (avoidSeq_step_spec ((hbeq _).1 (Nat.find_spec (hex (seq n, n)))) (hvalid n)).2
   · induction hmn with
     | refl => exact ⟨List.prefix_rfl, le_rfl⟩
     | @step n _ ih =>
@@ -374,7 +359,7 @@ private theorem exists_isPath_turingReducible_of_avoid_cases_fail {A : Set ℕ} 
       ∃ δ' k', ValidSuffix (c.bits ++ δ) c.reservoir δ' ∧
         (Code.evaln (Code.bitAnswers (A.joinBits (c.bits ++ δ ++ δ'))) k' e n).isSome) :
     ∃ f : ℕ → Bool, IsPath f T ∧ TuringReducible (pathSet f).oracle A.oracle := by
-  obtain ⟨seq, hseq_comp, hseq_spec, hseq_mono⟩ := exists_computable_avoidSeq hcont
+  obtain ⟨seq, hseq_comp, hseq_valid, hseq_halt, hseq_mono⟩ := exists_computable_avoidSeq hcont
   let f : ℕ → Bool := fun j =>
     ((Code.evaln (Code.bitAnswers (A.joinBits (c.bits ++ (seq (j + 1)).1)))
       (seq (j + 1)).2 e j).map fun d => decide (d.output = 1)).getD false
@@ -387,22 +372,27 @@ private theorem exists_isPath_turingReducible_of_avoid_cases_fail {A : Set ℕ} 
     have hrun := Code.primrec_evaln_bitAnswers.computableIn.comp
       (hbits.pair ((ComputableIn.snd.comp hs).pair
         ((ComputableIn.const e).pair ComputableIn.id)))
-    exact (primrec_haltOutput_eq 1).computableIn.comp hrun
+    exact Code.Halt.primrec₂_option_output_eq.computableIn.comp
+      (hrun.pair (ComputableIn.const 1))
   refine ⟨f, isPath_iff.2 fun n => ?_, (turingReducible_pathSet_iff_computableIn f A).2 hf_comp⟩
-  refine htree (seq n).1 (seq n).2 (Descriptive.Tree.initialSegment f n) (hseq_spec n).1
+  refine htree (seq n).1 (seq n).2 (Descriptive.Tree.initialSegment f n) (hseq_valid n)
     fun j hj => ?_
   rw [Descriptive.Tree.length_initialSegment] at hj
-  obtain ⟨d, hd⟩ := Option.isSome_iff_exists.1 ((hseq_spec (j + 1)).2 j (Nat.lt_succ_self j))
+  obtain ⟨d, hd⟩ := Option.isSome_iff_exists.1 (hseq_halt j)
   obtain ⟨hpre, hle⟩ := hseq_mono (Nat.succ_le_of_lt hj)
   have hpref_j : A.joinBits (c.bits ++ (seq (j + 1)).1) <+: A.joinBits (c.bits ++ (seq n).1) :=
     Set.joinBits_prefix_joinBits ((List.prefix_append_right_inj _).2 hpre)
-  refine ⟨d, Code.evaln_mono hle (Code.evaln_bitAnswers_of_prefix hpref_j hd), ?_⟩
+  have hout : d.output = (f j).toNat := by
+    have hf_val : f j = decide (d.output = 1) := by simp [f, hd]
+    rw [hf_val]
+    rcases hbool _ _ _ _ (hseq_valid (j + 1)) hd with h0 | h1
+    · simp [h0]
+    · simp [h1]
+  have hag : Code.AgreesAt (Code.bitAnswers (A.joinBits (c.bits ++ (seq (j + 1)).1)))
+      (seq (j + 1)).2 e (fun i => (f i).toNat) j :=
+    (Code.agreesAt_iff_of_evaln_eq_some hd).2 hout
   rw [Descriptive.Tree.getElem_initialSegment]
-  have hf_val : f j = decide (d.output = 1) := by simp [f, hd]
-  rw [hf_val]
-  rcases hbool _ _ _ _ (hseq_spec (j + 1)).1 hd with h0 | h1
-  · simp [h0]
-  · simp [h1]
+  exact Code.agreesAt_iff.1 (Code.agreesAt_bitAnswers_of_prefix_of_le hpref_j hle hag)
 
 private theorem eq_initialSegment_of_evaln {A G : Set ℕ} {c : CohesiveCond A}
     {δ : List Bool} {k : ℕ} {e : Code} {σ : List Bool} {f : ℕ → Bool}
@@ -618,12 +608,12 @@ theorem exists_isCohesive_forall_isPath_not_turingReducible_join {A : Set ℕ} {
   · have hdiv := (exists_cohesiveStep (avoidChain hR hno (2 * i)) (hR i)).choose_spec.2.2.2
     rw [← avoidChain_succ_even hR hno i] at hdiv
     rcases hdiv with hsub | hsub
-    · refine Or.inr ((Set.finite_Iio (avoidChain hR hno (2 * i + 1)).bits.length).subset
-        fun x ⟨hxG, hxR⟩ => ?_)
-      exact lt_of_not_ge fun hge => hxR (hsub ((hcompat (2 * i + 1)).2 x hge hxG))
-    · refine Or.inl ((Set.finite_Iio (avoidChain hR hno (2 * i + 1)).bits.length).subset
-        fun x ⟨hxG, hxR⟩ => ?_)
-      exact lt_of_not_ge fun hge => hsub ((hcompat (2 * i + 1)).2 x hge hxG) hxR
+    · exact Or.inr <| Set.finite_sdiff_iff_exists_forall_ge.2
+        ⟨_, fun x hge hxG => hsub ((hcompat (2 * i + 1)).2 x hge hxG)⟩
+    · exact Or.inl <| by
+        rw [← Set.sdiff_compl]
+        exact Set.finite_sdiff_iff_exists_forall_ge.2
+          ⟨_, fun x hge hxG => hsub ((hcompat (2 * i + 1)).2 x hge hxG)⟩
   · obtain ⟨e, he⟩ := Code.turingReducible_iff_exists_code.1 hfc
     have hcomp_s := hcompat (2 * e.encodeCode + 1 + 1)
     rw [avoidChain_succ_odd hR hno e.encodeCode] at hcomp_s
@@ -648,7 +638,8 @@ theorem Problem.coh_admitsPreservation_forall_isPath_not_turingReducible (T : Se
 /-- Weak König's lemma is not `ω`-model reducible to cohesiveness (Dzhafarov–Mummert,
 Corollary 4.6.15). -/
 theorem wkl_not_omegaModelReducible_coh : ¬Problem.wkl ≤_ω Problem.coh := by
-  obtain ⟨T, hinf, hcomp, hno⟩ := exists_computable_infinite_tree_bool_no_computable_branch
+  obtain ⟨T, hinf, hred, hno⟩ :=
+    exists_turingReducible_infinite_tree_bool_not_turingReducible_branch ∅
   let C : Set (Set ℕ) :=
     {A : Set ℕ | ∀ f : ℕ → Bool, IsPath f (T : Set (List Bool)) →
       ¬TuringReducible (pathSet f).oracle A.oracle}
@@ -657,16 +648,15 @@ theorem wkl_not_omegaModelReducible_coh : ¬Problem.wkl ≤_ω Problem.coh := by
   have hnot : ¬Problem.wkl.AdmitsPreservation C := by
     rw [Problem.admitsPreservation_iff]
     push Not
-    refine ⟨∅, fun f hf hfe => ?_, encodeTree (T : Set (List Bool)),
+    refine ⟨∅, fun f hf hfe =>
+        hno f ((isPath_iff_isBranch (isTree_def.2 T.prop)).1 hf) (pathSet_def f ▸ hfe),
+      encodeTree (T : Set (List Bool)),
       Problem.encodeTree_mem_instances_wkl.2 (isInfiniteTree_iff.2 ⟨isTree_def.2 T.prop, hinf⟩),
-      (Set.turingReducible_empty_iff _).2 (by simpa [encodeTree_def] using hcomp),
+      encodeTree_def (T := (T : Set (List Bool))) ▸ hred,
       fun Y hY hYC => ?_⟩
-    · exact hno f ((isPath_iff_isBranch (isTree_def.2 T.prop)).1 hf)
-        (((Set.turingReducible_empty_iff (pathSet f)).1 hfe).of_eq fun n => by
-          simp [mem_pathSet_iff])
-    · obtain ⟨S, -, hST, f, hf, rfl⟩ := Problem.mem_solutions_wkl.1 hY
-      obtain rfl := encodeTree_injective hST
-      exact hYC f hf Set.turingReducible_join_left
+    obtain ⟨S, -, hST, f, hf, rfl⟩ := Problem.mem_solutions_wkl.1 hY
+    obtain rfl := encodeTree_injective hST
+    exact hYC f hf Set.turingReducible_join_left
   exact not_omegaModelReducible_of_admitsPreservation hdown
     (Problem.coh_admitsPreservation_forall_isPath_not_turingReducible (T : Set (List Bool))) hnot
 
@@ -730,7 +720,9 @@ private theorem turingReducible_jumpDiagInst (A : Set ℕ) :
           (Primrec.fst.comp Primrec.unpair).computableIn))
   have hr := (Code.computableIn_evaln A.computableIn₂_jumpApproximation).comp hargs
   refine isSigma_zero_mem_iff_turingReducible.1
-    (isSigma_zero_iff.2 ⟨_, (primrec_haltOutput_eq 0).computableIn.comp hr, fun p => ?_⟩)
+    (isSigma_zero_iff.2 ⟨_,
+      Code.Halt.primrec₂_option_output_eq.computableIn.comp (hr.pair (ComputableIn.const 0)),
+      fun p => ?_⟩)
   cases h : Code.evaln (fun z => some (A.jumpApproximation p.unpair.2 z))
       p.unpair.2 (Code.ofNatCode p.unpair.1) p.unpair.1 <;> simp [jumpDiagInst, h]
 
