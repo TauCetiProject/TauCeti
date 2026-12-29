@@ -43,6 +43,8 @@ this applies over integral domains of characteristic different from two.
 * `TauCeti.QuaternionAlgebra.mem_center_iff` and
   `TauCeti.QuaternionAlgebra.isCentral_of_isLeftRegular_j_sq_or_isLeftRegular_discr`: centrality
   when two is regular and either the `j`-square or the discriminant is regular.
+* `TauCeti.QuaternionAlgebra.star_eq_self_of_mem_center`: a central element is equal to its
+  conjugate when the `j`-square is regular, whether or not two is.
 * `TauCeti.QuaternionAlgebra.isCentral_of_j_sq_ne_zero_or_discr_ne_zero`: centrality over a
   domain of characteristic different from two, without requiring two to be invertible.
 * `TauCeti.QuaternionAlgebra.center_units_eq_range_unitsMap_algebraMap`: the center of a
@@ -185,6 +187,30 @@ theorem mem_center_iff (a b c : K) (h2 : IsRegular (2 : K))
       ext <;> simp [hx.1, hx.2.1, hx.2.2]
     rw [hx']
     exact Subalgebra.algebraMap_mem _ _
+
+/-- A central element of a quaternion algebra with left-regular `j`-square is equal to its
+conjugate. When two is not regular it need not be a scalar. -/
+theorem star_eq_self_of_mem_center {a b c : K} (hc : IsLeftRegular c) {x : ℍ[K,a,b,c]}
+    (hx : x ∈ Subalgebra.center K ℍ[K,a,b,c]) : star x = x := by
+  have h := Subalgebra.mem_center_iff.1 hx
+  have hi := congrArg _root_.QuaternionAlgebra.imK (h ⟨0, 1, 0, 0⟩)
+  have hj₀ := congrArg _root_.QuaternionAlgebra.re (h ⟨0, 0, 1, 0⟩)
+  have hj₁ := congrArg _root_.QuaternionAlgebra.imI (h ⟨0, 0, 1, 0⟩)
+  have hj₂ := congrArg _root_.QuaternionAlgebra.imJ (h ⟨0, 0, 1, 0⟩)
+  have hj₃ := congrArg _root_.QuaternionAlgebra.imK (h ⟨0, 0, 1, 0⟩)
+  simp only [_root_.QuaternionAlgebra.re_mul, _root_.QuaternionAlgebra.imI_mul,
+    _root_.QuaternionAlgebra.imJ_mul, _root_.QuaternionAlgebra.imK_mul] at hi hj₀ hj₁ hj₂ hj₃
+  have hK₂ : b * x.imK = 0 := hc (by linear_combination hj₀)
+  have hK : 2 * x.imK = 0 := hc (by linear_combination -hj₁)
+  ext
+  · rw [_root_.QuaternionAlgebra.re_star]
+    linear_combination hj₂
+  · rw [_root_.QuaternionAlgebra.imI_star]
+    linear_combination hj₃
+  · rw [_root_.QuaternionAlgebra.imJ_star]
+    linear_combination -hi + hK₂
+  · rw [_root_.QuaternionAlgebra.imK_star]
+    linear_combination -hK
 
 /-- A quaternion algebra with left-regular `j`-square or left-regular discriminant is central
 when two is left-regular. -/

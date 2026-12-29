@@ -19,6 +19,8 @@ public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.RingTheory.SimpleRing.Defs
 public import TauCeti.Algebra.CentralSimple.Bimodule
 public import TauCeti.Algebra.CentralSimple.Degree
+-- `AdjoinRoot` occurs in the statements on the centralizer of a root of a quadratic polynomial.
+public import TauCeti.RingTheory.AdjoinRoot.Basic
 -- Non-public: used only inside proofs. The endomorphism algebra of a module over a simple Artinian
 -- ring and finiteness of a tensor product supply two of the three inputs of the first two theorems
 -- (the third, simplicity of a tensor product, comes with the `Degree` import above), and no
@@ -40,6 +42,8 @@ import Mathlib.RingTheory.Artinian.Module
 import Mathlib.RingTheory.SimpleRing.Congr
 import Mathlib.RingTheory.SimpleRing.Field
 import Mathlib.RingTheory.TensorProduct.Finite
+import TauCeti.Algebra.Algebra.Subalgebra.Centralizer
+import TauCeti.Algebra.Algebra.Tower
 import TauCeti.LinearAlgebra.TensorProduct.Basic
 import TauCeti.RingTheory.Semisimple.EndAlgebra
 
@@ -91,6 +95,9 @@ is simple, and `finrank K (End_R A) * finrank K R = (finrank K A)²`. Since
 * `AlgHom.range_eq_centralizer_iff_finrank_mul_finrank_eq`: a `K`-algebra homomorphism `g : B → A`
   out of a simple `L`-algebra maps `B` onto the centralizer of the image of the field `L` exactly
   when `[L : K] · dim_K B = dim_K A`.
+* `Algebra.adjoin_singleton_eq_centralizer`, `AdjoinRoot.equivCentralizer`: in a central algebra of
+  dimension four, the centralizer of a root `x` of an irreducible quadratic polynomial `p` is the
+  field `F[x]`, a copy of `F[X]/(p)`.
 * `TauCeti.tensorCentralizerAlgEquiv`: **the tensor decomposition** `B ⊗[K] C_A(B) ≃ₐ[K] A`, by
   multiplication.
 * `TauCeti.centralizer_isCentral`: **the centralizer of a central simple subalgebra of a central
@@ -410,6 +417,91 @@ theorem _root_.AlgHom.range_eq_centralizer_iff_finrank_mul_finrank_eq (L : Type*
       exact Nat.eq_of_mul_eq_mul_left finrank_pos (h.trans hC.symm)
 
 end Subfield
+
+section Quadratic
+
+open Polynomial
+
+variable {F A : Type*} [Field F] [Ring A] [Algebra F A] [Algebra.IsCentral F A] {p : F[X]} {x : A}
+
+/-- In a central algebra `A` of dimension four, the centralizer of a root `x` of an irreducible
+quadratic polynomial is the quadratic field `F[x]`. The algebra `A` need not be simple. -/
+theorem _root_.Algebra.adjoin_singleton_eq_centralizer (hA : finrank F A = 4)
+    (hp : Irreducible p) (hdeg : p.natDegree = 2) (hx : aeval x p = 0) :
+    Algebra.adjoin F {x} = Subalgebra.centralizer F {x} := by
+  have := Fact.mk hp
+  have : FiniteDimensional F A := .of_finrank_pos (by lia)
+  have : Nontrivial A := Module.nontrivial_of_finrank_pos (R := F) (by lia)
+  set f := (AdjoinRoot.algHomEquiv A p).symm ⟨x, hx⟩
+  have hf : f.range = Algebra.adjoin F {x} := AdjoinRoot.range_algHomEquiv_symm _
+  have hL : finrank F (AdjoinRoot p) = 2 := by
+    rw [(AdjoinRoot.powerBasis hp.ne_zero).finrank, AdjoinRoot.powerBasis_dim, hdeg]
+  have hle : f.range ≤ Subalgebra.centralizer F {x} := hf ▸ Algebra.adjoin_le
+    (Set.singleton_subset_iff.2 (Subalgebra.mem_centralizer_singleton_iff.2 (.refl x)))
+  rw [← hf]
+  refine Subalgebra.eq_of_le_of_finrank_eq hle ?_
+  rw [(AlgEquiv.ofInjective f f.toRingHom.injective).toLinearEquiv.finrank_eq.symm, hL]
+  -- the centralizer is a vector space over `F[X]/(p)`, through `f`, so its dimension over `F` is
+  -- two or four
+  let g : AdjoinRoot p →ₐ[F] Subalgebra.centralizer F {x} :=
+    f.codRestrict _ fun z ↦ hle ⟨z, rfl⟩
+  let : Module (AdjoinRoot p) (Subalgebra.centralizer F {x}) := .compHom _ g.toRingHom
+  have : IsScalarTower F (AdjoinRoot p) (Subalgebra.centralizer F {x}) :=
+    g.isScalarTower_compHom
+  have hmul := finrank_mul_finrank F (AdjoinRoot p) (Subalgebra.centralizer F {x})
+  have hpos : 0 < finrank F (Subalgebra.centralizer F {x}) := finrank_pos
+  -- it is not four, because `x` is not central
+  have hlt : finrank F (Subalgebra.centralizer F {x}) < 4 := by
+    rw [← hA]
+    refine Submodule.finrank_lt (s := (Subalgebra.centralizer F {x}).toSubmodule) fun htop ↦ ?_
+    have hxc : x ∈ Subalgebra.center F A := Subalgebra.mem_center_iff.2 fun y ↦
+      (Subalgebra.mem_centralizer_singleton_iff.1
+        ((Subalgebra.mem_toSubmodule _).1 (htop ▸ Submodule.mem_top))).symm.eq
+    rw [Algebra.IsCentral.center_eq_bot, Algebra.mem_bot] at hxc
+    obtain ⟨r, rfl⟩ := hxc
+    refine hp.not_isRoot_of_natDegree_ne_one (by lia) (x := r) ?_
+    rwa [aeval_algebraMap_apply_eq_algebraMap_eval, map_eq_zero_iff _ (algebraMap F A).injective]
+      at hx
+  lia
+
+/-- In a central algebra of dimension four, the centralizer of a root `x` of an irreducible
+quadratic polynomial `p` is a copy of the field `F[X]/(p)`, in which the class of `q` corresponds
+to `q(x)`. -/
+noncomputable def _root_.AdjoinRoot.equivCentralizer (hA : finrank F A = 4) (hp : Irreducible p)
+    (hdeg : p.natDegree = 2) (hx : aeval x p = 0) :
+    AdjoinRoot p ≃ₐ[F] Subalgebra.centralizer F {x} :=
+  have := Fact.mk hp
+  have : Nontrivial A := Module.nontrivial_of_finrank_pos (R := F) (by lia)
+  (AdjoinRoot.algEquivAdjoinSingleton hx
+    ((AdjoinRoot.algHomEquiv_symm_injective_iff ⟨x, hx⟩).1 (RingHom.injective _))).trans
+      (Subalgebra.equivOfEq _ _ (Algebra.adjoin_singleton_eq_centralizer hA hp hdeg hx))
+
+@[simp]
+theorem _root_.AdjoinRoot.coe_equivCentralizer_mk (hA : finrank F A = 4) (hp : Irreducible p)
+    (hdeg : p.natDegree = 2) (hx : aeval x p = 0) (q : F[X]) :
+    (AdjoinRoot.equivCentralizer hA hp hdeg hx (AdjoinRoot.mk p q) : A) = aeval x q := by
+  simp [AdjoinRoot.equivCentralizer]
+
+@[simp]
+theorem _root_.AdjoinRoot.coe_equivCentralizer_root (hA : finrank F A = 4) (hp : Irreducible p)
+    (hdeg : p.natDegree = 2) (hx : aeval x p = 0) :
+    (AdjoinRoot.equivCentralizer hA hp hdeg hx (AdjoinRoot.root p) : A) = x := by
+  simp [← AdjoinRoot.mk_X]
+
+@[simp]
+theorem _root_.AdjoinRoot.equivCentralizer_symm_aeval (hA : finrank F A = 4) (hp : Irreducible p)
+    (hdeg : p.natDegree = 2) (hx : aeval x p = 0) (q : F[X])
+    (hq : aeval x q ∈ Subalgebra.centralizer F {x}) :
+    (AdjoinRoot.equivCentralizer hA hp hdeg hx).symm ⟨aeval x q, hq⟩ = AdjoinRoot.mk p q :=
+  (AlgEquiv.symm_apply_eq _).2 (Subtype.ext (AdjoinRoot.coe_equivCentralizer_mk ..).symm)
+
+@[simp]
+theorem _root_.AdjoinRoot.equivCentralizer_symm_self (hA : finrank F A = 4) (hp : Irreducible p)
+    (hdeg : p.natDegree = 2) (hx : aeval x p = 0) (h : x ∈ Subalgebra.centralizer F {x}) :
+    (AdjoinRoot.equivCentralizer hA hp hdeg hx).symm ⟨x, h⟩ = AdjoinRoot.root p :=
+  (AlgEquiv.symm_apply_eq _).2 (Subtype.ext (AdjoinRoot.coe_equivCentralizer_root ..).symm)
+
+end Quadratic
 
 section Centralizer
 
