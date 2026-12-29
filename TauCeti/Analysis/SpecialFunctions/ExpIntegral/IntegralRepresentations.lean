@@ -6,15 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.ExpIntegral.Ei
-import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
-import Mathlib.Analysis.SpecificLimits.RCLike
-import Mathlib.MeasureTheory.Integral.Asymptotics
-import TauCeti.Analysis.Complex.Inner
 import TauCeti.Analysis.Complex.SlitPlane
-import TauCeti.Analysis.SpecialFunctions.Exp.Decay
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.ExpForm
+import TauCeti.Basic.Complex.Basic
 import TauCeti.Basic.Complex.PartialFractions
-import TauCeti.MeasureTheory.Integral.Exp.Complex
+import TauCeti.MeasureTheory.Integral.Exp.Rational
 
 /-!
 # Integrals expressed through the exponential integrals
@@ -68,7 +64,7 @@ public section
 
 noncomputable section
 
-open Complex Filter MeasureTheory Set Asymptotics
+open Complex Filter MeasureTheory Set
 open scoped Real Topology
 
 namespace TauCeti
@@ -92,13 +88,6 @@ theorem hasDerivAt_neg_exp_mul_expIntegralE_one_mul_add {a b : ℂ} {t : ℝ}
   rw [he]
   field_simp
 
-/-- `e^{−at}/(t + b)` is integrable on `[x, R]` when `t + b` has no zero for `t ≥ x`. -/
-private theorem intervalIntegrable_exp_neg_mul_div_add {a b : ℂ} {x R : ℝ}
-    (h : ∀ t : ℝ, x ≤ t → (t : ℂ) + b ≠ 0) (hR : x ≤ R) :
-    IntervalIntegrable (fun t : ℝ ↦ cexp (-(a * t)) / (t + b)) volume x R :=
-  ContinuousOn.intervalIntegrable <| ContinuousOn.div (by fun_prop) (by fun_prop)
-    fun t ht ↦ h t ((uIcc_of_le hR).le ht).1
-
 /-- `∫ₓ^∞ e^{−at}/(t + b) dt = e^{ab} E₁(a (x + b))` for `Re a ≥ 0`, as the limit of the integrals
 over `[x, R]`, when `a (t + b)` stays in `slitPlane` for `t ≥ x`. For `Re a > 0` see also
 `TauCeti.integral_exp_neg_mul_div_add`. -/
@@ -115,22 +104,8 @@ theorem tendsto_integral_exp_neg_mul_div_add {a b : ℂ} {x : ℝ} (ha : 0 ≤ a
   rw [intervalIntegral.integral_eq_sub_of_hasDerivAt
     (fun t ht ↦ hasDerivAt_neg_exp_mul_expIntegralE_one_mul_add
       (h t ((uIcc_of_le hR).le ht).1)) (intervalIntegrable_exp_neg_mul_div_add
-      (fun t ht ↦ right_ne_zero_of_mul (slitPlane_ne_zero (h t ht))) hR)]
+      fun t ht ↦ right_ne_zero_of_mul (slitPlane_ne_zero (h t ((uIcc_of_le hR).le ht).1)))]
   ring
-
-/-- For `Re a > 0`, `e^{−at}/(t + b)` is integrable on `(x, ∞)` when `t + b` has no zero for
-`t ≥ x`. -/
-theorem integrableOn_exp_neg_mul_div_add {a b : ℂ} {x : ℝ} (ha : 0 < a.re)
-    (h : ∀ t : ℝ, x ≤ t → (t : ℂ) + b ≠ 0) :
-    IntegrableOn (fun t : ℝ ↦ cexp (-(a * t)) / (t + b)) (Ioi x) := by
-  have hcont : ContinuousOn (fun t : ℝ ↦ ((t : ℂ) + b)⁻¹) (Ici x) :=
-    ContinuousOn.inv₀ (by fun_prop) h
-  have hinv : Tendsto (fun t : ℝ ↦ ((t : ℂ) + b)⁻¹) atTop (𝓝 0) :=
-    tendsto_inv₀_cobounded.comp
-      ((tendsto_add_const_cobounded b).comp (RCLike.tendsto_ofReal_atTop_cobounded ℂ))
-  have hint := integrableOn_cexp_neg_mul_smul_of_isBigO_exp (c := 0)
-    (hcont.locallyIntegrableOn measurableSet_Ici) (by simpa using hinv.isBigO_one ℝ) ha
-  simpa only [neg_mul, smul_eq_mul, ← div_eq_mul_inv] using hint.mono_set Ioi_subset_Ici_self
 
 /-- `∫ₓ^∞ e^{−at}/(t + b) dt = e^{ab} E₁(a (x + b))` for `Re a > 0`, when `a (t + b)` stays in
 `slitPlane` for `t ≥ x`. -/
@@ -180,29 +155,6 @@ private theorem sq_add_sq_ne_zero_of_mem_slitPlane {t : ℂ} (h₁ : c * (t + a 
   exact mul_ne_zero (right_ne_zero_of_mul (slitPlane_ne_zero h₁))
     (right_ne_zero_of_mul (slitPlane_ne_zero h₂))
 
-/-- For `Re c ≥ 0`, `e^{−ct}/(a² + t²)` is integrable on `(x, ∞)` when `a² + t²` has no zero for
-`t ≥ x`. -/
-theorem integrableOn_exp_neg_mul_div_sq_add_sq (hc : 0 ≤ c.re)
-    (h : ∀ t : ℝ, x ≤ t → a ^ 2 + (t : ℂ) ^ 2 ≠ 0) :
-    IntegrableOn (fun t : ℝ ↦ cexp (-(c * t)) / (a ^ 2 + (t : ℂ) ^ 2)) (Ioi x) := by
-  have hcont : ContinuousOn (fun t : ℝ ↦ cexp (-(c * t)) / (a ^ 2 + (t : ℂ) ^ 2)) (Ici x) :=
-    ContinuousOn.div (by fun_prop) (by fun_prop) h
-  refine ((hcont.locallyIntegrableOn measurableSet_Ici).integrableOn_of_isBigO_atTop
-    (g := fun t ↦ t ^ (-2 : ℝ)) ?_ ⟨Ioi 1, Ioi_mem_atTop 1,
-      integrableOn_Ioi_rpow_of_lt (by norm_num) one_pos⟩).mono_set Ioi_subset_Ici_self
-  -- for `t ≥ 2 ‖a‖` the denominator is at least `t²/2` and the numerator at most `1`
-  refine .of_bound 2 ?_
-  filter_upwards [eventually_ge_atTop (2 * ‖a‖), eventually_gt_atTop 0] with t hta ht
-  have hden : t ^ 2 / 2 ≤ ‖a ^ 2 + (t : ℂ) ^ 2‖ := by
-    have h₁ := norm_sub_le_norm_add ((t : ℂ) ^ 2) (a ^ 2)
-    rw [norm_pow, norm_pow, norm_real, Real.norm_of_nonneg ht.le, add_comm ((t : ℂ) ^ 2)] at h₁
-    nlinarith [norm_nonneg a]
-  have hnum : ‖cexp (-(c * t))‖ ≤ 1 := by
-    simpa only [neg_mul] using Complex.norm_exp_neg_mul_ofReal_le_one hc ht.le
-  rw [norm_div, Real.rpow_neg ht.le, Real.rpow_two, norm_inv, norm_pow, Real.norm_of_nonneg ht.le]
-  calc ‖cexp (-(c * t))‖ / ‖a ^ 2 + (t : ℂ) ^ 2‖ ≤ 1 / (t ^ 2 / 2) := by gcongr
-    _ = 2 * (t ^ 2)⁻¹ := by field_simp
-
 /-- `∫ₓ^∞ e^{−ct}/(a² + t²) dt = (e^{−iac} E₁(c (x − ia)) − e^{iac} E₁(c (x + ia)))/(2ia)` for
 `Re c ≥ 0` and `a ≠ 0`, when `c (t ± ia)` stay in `slitPlane` for `t ≥ x`. -/
 theorem integral_exp_neg_mul_div_sq_add_sq (hc : 0 ≤ c.re) (ha : a ≠ 0)
@@ -222,12 +174,14 @@ theorem integral_exp_neg_mul_div_sq_add_sq (hc : 0 ≤ c.re) (ha : a ≠ 0)
   rw [mul_neg] at hlim
   refine hlim.congr' ?_
   filter_upwards [eventually_ge_atTop x] with R hR
-  rw [← intervalIntegral.integral_sub (intervalIntegrable_exp_neg_mul_div_add hne₂ hR)
-    (intervalIntegrable_exp_neg_mul_div_add hne₁ hR), ← intervalIntegral.integral_div]
+  have hmem (t : ℝ) (ht : t ∈ uIcc x R) : x ≤ t := ((uIcc_of_le hR).le ht).1
+  rw [← intervalIntegral.integral_sub
+    (intervalIntegrable_exp_neg_mul_div_add fun t ht ↦ hne₂ t (hmem t ht))
+    (intervalIntegrable_exp_neg_mul_div_add fun t ht ↦ hne₁ t (hmem t ht)),
+    ← intervalIntegral.integral_div]
   refine intervalIntegral.integral_congr fun t ht ↦ ?_
-  have ht' : x ≤ t := ((uIcc_of_le hR).le ht).1
-  have h₁' := hne₁ t ht'
-  have h₂' := hne₂ t ht'
+  have h₁' := hne₁ t (hmem t ht)
+  have h₂' := hne₂ t (hmem t ht)
   rw [sq_add_sq_eq_mul, sub_eq_add_neg _ (a * I)]
   field_simp [I_ne_zero]
   ring
@@ -250,44 +204,19 @@ theorem tendsto_integral_mul_exp_neg_mul_div_sq_add_sq (hc : 0 ≤ c.re)
   rw [mul_neg] at hlim
   refine hlim.congr' ?_
   filter_upwards [eventually_ge_atTop x] with R hR
-  rw [← intervalIntegral.integral_add (intervalIntegrable_exp_neg_mul_div_add hne₁ hR)
-    (intervalIntegrable_exp_neg_mul_div_add hne₂ hR), ← intervalIntegral.integral_div]
+  have hmem (t : ℝ) (ht : t ∈ uIcc x R) : x ≤ t := ((uIcc_of_le hR).le ht).1
+  rw [← intervalIntegral.integral_add
+    (intervalIntegrable_exp_neg_mul_div_add fun t ht ↦ hne₁ t (hmem t ht))
+    (intervalIntegrable_exp_neg_mul_div_add fun t ht ↦ hne₂ t (hmem t ht)),
+    ← intervalIntegral.integral_div]
   refine intervalIntegral.integral_congr fun t ht ↦ ?_
-  rw [mul_div_sq_add_sq_eq (hne t ((uIcc_of_le hR).le ht).1), sub_eq_add_neg _ (a * I)]
-
-/-- For `Re c > 0`, `t e^{−ct}/(a² + t²)` is integrable on `(x, ∞)` when `a² + t²` has no zero for
-`t ≥ x`. -/
-theorem integrableOn_mul_exp_neg_mul_div_sq_add_sq (hc : 0 < c.re)
-    (h : ∀ t : ℝ, x ≤ t → a ^ 2 + (t : ℂ) ^ 2 ≠ 0) :
-    IntegrableOn (fun t : ℝ ↦ t * cexp (-(c * t)) / (a ^ 2 + (t : ℂ) ^ 2)) (Ioi x) := by
-  have hmul (t : ℝ) (ht : x ≤ t) : ((t : ℂ) + a * I) * (t + -(a * I)) ≠ 0 := by
-    rw [← sub_eq_add_neg, ← sq_add_sq_eq_mul]
-    exact h t ht
-  have hint := ((integrableOn_exp_neg_mul_div_add hc
-    fun t ht ↦ left_ne_zero_of_mul (hmul t ht)).add (integrableOn_exp_neg_mul_div_add hc
-      fun t ht ↦ right_ne_zero_of_mul (hmul t ht))).div_const 2
-  refine IntegrableOn.congr_fun hint (fun t ht ↦ ?_) measurableSet_Ioi
-  rw [mul_div_sq_add_sq_eq (h t (le_of_lt ht)), sub_eq_add_neg _ (a * I), Pi.add_apply]
+  rw [mul_div_sq_add_sq_eq (hne t (hmem t ht)), sub_eq_add_neg _ (a * I)]
 
 end PartialFractions
 
 section Oscillatory
 
 variable {a : ℂ} {x : ℝ}
-
-/-- `−i (ia) = a`. -/
-private theorem neg_I_mul_mul_I (a : ℂ) : -I * (a * I) = a := by
-  rw [mul_comm a, neg_mul, I_mul_I_mul, neg_neg]
-
-/-- `−i (y + ia) = a − iy`. -/
-private theorem neg_I_mul_add_mul_I (a y : ℂ) : -I * (y + a * I) = a - I * y := by
-  rw [mul_add, neg_I_mul_mul_I]
-  ring
-
-/-- `−i (y − ia) = −a − iy`. -/
-private theorem neg_I_mul_sub_mul_I (a y : ℂ) : -I * (y - a * I) = -a - I * y := by
-  rw [mul_sub, neg_I_mul_mul_I]
-  ring
 
 /-- **DLMF 6.7.3**: `∫ₓ^∞ e^{it}/(a² + t²) dt = (i/(2a)) (e^a E₁(a − ix) − e^{−a} E₁(−a − ix))`
 for `a ≠ 0` and `x > |Im a|`. DLMF states it for `a, x > 0`. The integral converges absolutely
