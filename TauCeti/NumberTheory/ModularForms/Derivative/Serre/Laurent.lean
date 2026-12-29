@@ -16,7 +16,9 @@ The scalar shifted Laurent coefficient and its convergent expansion specialize t
 logarithmic Serre coefficient rule to a one-dimensional diagonal block. The resulting
 coefficient rule preserves a lower integer bound on the input support. With that bound,
 only finitely many output exponents of negative real part have nonzero coefficients.
-The constant-coefficient formula concerns actual exponent zero.
+The constant-coefficient formula concerns actual exponent zero. At indices from the cutoff on,
+the coefficient depends only on the input from the cutoff on, and lowering the cutoff past
+vanishing input does not change it.
 
 For the Serre derivative normalization, see Terry Gannon, *The theory of vector-valued
 modular forms for the modular group*, arXiv:1310.4458v1, §2.4, p. 7, equation (15).

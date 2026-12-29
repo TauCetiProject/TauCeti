@@ -9,13 +9,16 @@ public import Mathlib.NumberTheory.ModularForms.Derivative
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Cusp.Shift
 import Mathlib.Analysis.Complex.LocallyUniformLimit
 import TauCeti.Analysis.Complex.Periodic.Basic
+import TauCeti.Topology.Algebra.InfiniteSum.NatInt
 
 /-!
 # Shifted Laurent expansions and their derivatives
 
 A shifted Laurent tail is an exponential series indexed from an integer lower bound.
 We identify it with the complex-shift cusp pullback of its Laurent germ and differentiate
-it term by term under a uniform summable majorant on an open set.
+it term by term under a uniform summable majorant on an open set. The germ, the sum and its
+restriction to the upper half-plane depend only on the coefficients from the lower exponent on,
+and lowering the lower exponent past vanishing coefficients does not change them.
 -/
 
 public noncomputable section
@@ -61,6 +64,25 @@ def laurentGerm (n₀ : ℤ) (a : ℤ → ℂ) (q : ℂ) : ℂ :=
 theorem laurentGerm_apply (n₀ : ℤ) (a : ℤ → ℂ) (q : ℂ) :
     laurentGerm n₀ a q = ∑' j : ℕ, a (n₀ + j) * q ^ (n₀ + j : ℤ) := (rfl)
 
+/-- Only the coefficients at indices `≥ n₀` enter the Laurent germ with lower exponent `n₀`. -/
+theorem laurentGerm_congr (n₀ : ℤ) {a b : ℤ → ℂ} (hab : ∀ j, n₀ ≤ j → a j = b j) :
+    laurentGerm n₀ a = laurentGerm n₀ b :=
+  funext fun _ ↦ tsum_congr fun j ↦ by rw [hab _ (by omega)]
+
+/-- Lowering the lower exponent below the support of the coefficients does not change the
+Laurent germ. -/
+theorem laurentGerm_eq_of_cutoff_le {n₀' n₀ : ℤ} (a : ℤ → ℂ) (hn₀ : n₀' ≤ n₀)
+    (ha : ∀ j < n₀, a j = 0) : laurentGerm n₀' a = laurentGerm n₀ a := by
+  -- Both tails reindex the same integer-indexed family, which vanishes below `n₀`.
+  have key (m : ℤ) (hm : m ≤ n₀) (q s : ℂ) :
+      HasSum (fun j : ℕ ↦ a (m + j) * q ^ (m + j : ℤ)) s ↔ HasSum (fun n ↦ a n * q ^ n) s := by
+    rw [hasSum_int_iff_natCast_sub (k := -m) (f := fun n ↦ a n * q ^ n)
+      fun j hj ↦ by rw [ha j (by omega), zero_mul]]
+    exact Iff.of_eq (congrArg (HasSum · s) (funext fun j ↦ by
+      rw [show (j : ℤ) - -m = m + j by ring]))
+  funext q
+  exact tsum_eq_tsum_of_hasSum_iff_hasSum fun {s} ↦ (key n₀' hn₀ q s).trans (key n₀ le_rfl q s).symm
+
 /-- Each shifted exponential is the complex shift times the corresponding integer Laurent mode. -/
 theorem qParam_mul_mul_qParam_zpow_eq_shiftedLaurentTerm (h : ℝ) (r : ℂ) (n₀ : ℤ)
     (a : ℤ → ℂ) (j : ℕ) (z : ℂ) :
@@ -80,6 +102,24 @@ theorem shiftedLaurentSum_eq_complexShiftCuspPullback (h : ℝ) (r : ℂ) (n₀ 
     ← tsum_mul_left]
   exact tsum_congr fun j ↦ (qParam_mul_mul_qParam_zpow_eq_shiftedLaurentTerm h r n₀ a j z).symm
 
+/-- Only the coefficients at indices `≥ n₀` enter the shifted Laurent sum with lower
+exponent `n₀`. -/
+theorem shiftedLaurentSum_congr (h : ℝ) (r : ℂ) (n₀ : ℤ) {a b : ℤ → ℂ}
+    (hab : ∀ j, n₀ ≤ j → a j = b j) :
+    shiftedLaurentSum h r n₀ a = shiftedLaurentSum h r n₀ b := by
+  funext z
+  rw [shiftedLaurentSum_eq_complexShiftCuspPullback, shiftedLaurentSum_eq_complexShiftCuspPullback,
+    laurentGerm_congr n₀ hab]
+
+/-- Lowering the lower exponent below the support of the coefficients does not change the
+shifted Laurent sum. -/
+theorem shiftedLaurentSum_eq_of_cutoff_le (h : ℝ) (r : ℂ) {n₀' n₀ : ℤ} (a : ℤ → ℂ)
+    (hn₀ : n₀' ≤ n₀) (ha : ∀ j < n₀, a j = 0) :
+    shiftedLaurentSum h r n₀' a = shiftedLaurentSum h r n₀ a := by
+  funext z
+  rw [shiftedLaurentSum_eq_complexShiftCuspPullback, shiftedLaurentSum_eq_complexShiftCuspPullback,
+    laurentGerm_eq_of_cutoff_le a hn₀ ha]
+
 /-- The shifted Laurent tail restricted to the upper half-plane. -/
 def shiftedLaurentFunction (h : ℝ) (r : ℂ) (n₀ : ℤ) (a : ℤ → ℂ) : ℍ → ℂ :=
   fun τ ↦ shiftedLaurentSum h r n₀ a τ
@@ -88,6 +128,23 @@ def shiftedLaurentFunction (h : ℝ) (r : ℂ) (n₀ : ℤ) (a : ℤ → ℂ) : 
 @[simp] theorem shiftedLaurentFunction_apply (h : ℝ) (r : ℂ) (n₀ : ℤ)
     (a : ℤ → ℂ) (τ : ℍ) :
     shiftedLaurentFunction h r n₀ a τ = shiftedLaurentSum h r n₀ a τ := (rfl)
+
+/-- Only the coefficients at indices `≥ n₀` enter the restricted shifted Laurent sum. -/
+theorem shiftedLaurentFunction_congr (h : ℝ) (r : ℂ) (n₀ : ℤ) {a b : ℤ → ℂ}
+    (hab : ∀ j, n₀ ≤ j → a j = b j) :
+    shiftedLaurentFunction h r n₀ a = shiftedLaurentFunction h r n₀ b := by
+  funext τ
+  rw [shiftedLaurentFunction_apply, shiftedLaurentFunction_apply,
+    shiftedLaurentSum_congr h r n₀ hab]
+
+/-- Lowering the lower exponent below the support of the coefficients does not change the
+restricted shifted Laurent sum. -/
+theorem shiftedLaurentFunction_eq_of_cutoff_le (h : ℝ) (r : ℂ) {n₀' n₀ : ℤ} (a : ℤ → ℂ)
+    (hn₀ : n₀' ≤ n₀) (ha : ∀ j < n₀, a j = 0) :
+    shiftedLaurentFunction h r n₀' a = shiftedLaurentFunction h r n₀ a := by
+  funext τ
+  rw [shiftedLaurentFunction_apply, shiftedLaurentFunction_apply,
+    shiftedLaurentSum_eq_of_cutoff_le h r a hn₀ ha]
 
 /-- The derivative of the `j`-th shifted Laurent term is the term itself multiplied by
 `2πi (n₀ + j + r) / h`. -/
