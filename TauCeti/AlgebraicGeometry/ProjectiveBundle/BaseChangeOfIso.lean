@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.Factorization
 public import TauCeti.AlgebraicGeometry.ProjectiveBundle.BaseChange
 public import TauCeti.AlgebraicGeometry.ProjectiveBundle.Map
+import TauCeti.AlgebraicGeometry.ProjectiveBundle.QuotientOfMap.Map
 
 /-!
 # Base change of projective bundles along an identification of the pulled-back module
@@ -26,7 +27,10 @@ only agrees with `g^* F` up to a canonical isomorphism.
 The morphism `P(G) ⟶ P(F)` pulls every twisting sheaf `𝒪(m)` of `P(F)` back to `𝒪(m)` on `P(G)`,
 through the comparisons of twisting sheaves along its two factors
 (`TauCeti.AlgebraicGeometry.ProjectiveBundles.projectiveBundle.pullbackHomOfIsoTwistingSheafIso`).
-Their compatibilities with the tautological quotients are
+For `m = 1` it carries the pullback of the tautological quotient of `P(F)` to the tautological
+quotient of `P(G)` read through `e`
+(`projectiveBundle.quotientOfMap_comp_pullbackHomOfIsoTwistingSheafIso_hom`),
+combining the compatibilities of its two factors,
 `projectiveBundle.pullbackHom_pullback_universalQuotient` and
 `projectiveBundle.mapOfEpi_pullback_universalQuotient`.
 
@@ -41,6 +45,9 @@ Their compatibilities with the tautological quotients are
 
 * `TauCeti.AlgebraicGeometry.ProjectiveBundles.projectiveBundle.isPullback_pullbackHomOfIso`: the
   morphism `P(G) ⟶ P(F)` and the structure morphisms form a cartesian square over `g`.
+* `projectiveBundle.quotientOfMap_comp_pullbackHomOfIsoTwistingSheafIso_hom`:
+  the identification of `𝒪(1)` along `P(G) ⟶ P(F)` carries the tautological quotient of `P(F)`
+  to that of `P(G)`.
 
 ## References
 
@@ -114,5 +121,29 @@ theorem pullbackHomOfIsoTwistingSheafIso_hom (m : ℤ) :
         mapOfEpiTwistingSheafHom (F := (QuasicoherentSheaf.pullback g).obj F) e.hom m := by
   rw [pullbackHomOfIsoTwistingSheafIso, Scheme.Modules.pullbackObjIsoOfEqComp_hom,
     pullbackHomTwistingSheafIso_hom, mapOfEpiTwistingSheafIso_hom]
+
+/-- **The comparison of twisting sheaves carries the tautological quotient of `P(F)` to that of
+`P(G)`.** The invertible quotient of `(π_G ≫ g)^* F` attached to `P(G) ⟶ P(F)`, followed by the
+identification of `𝒪(1)` along `P(G) ⟶ P(F)`, is `(π_G ≫ g)^* F ≅ π_G^* g^* F`, then the pullback
+of `e : g^* F ≅ G`, then the tautological quotient `π_G^* G ⟶ 𝒪(1)` of `P(G)`. -/
+@[reassoc]
+theorem quotientOfMap_comp_pullbackHomOfIsoTwistingSheafIso_hom :
+    quotientOfMap F (pullbackHomOfIso_projection g F G e) ≫
+        (pullbackHomOfIsoTwistingSheafIso g F G e 1).hom =
+      (Scheme.Modules.pullbackComp (projection X G.obj) g).inv.app F.obj ≫
+        (Scheme.Modules.pullback (projection X G.obj)).map
+          ((QuasicoherentSheaf.pullbackCompιIso g).inv.app F) ≫
+        (Scheme.Modules.pullback (projection X G.obj)).map e.hom ≫ universalQuotient X G.obj := by
+  -- Read the quotient over the factorization `P(G) ≅ P(g^* F) ⟶ P(F)`, then pull the tautological
+  -- quotient back along the two factors in turn.
+  have hb : (mapOfEpi (F := (QuasicoherentSheaf.pullback g).obj F) e.hom ≫ pullbackHom g F) ≫
+      projection Y F.obj = projection X G.obj ≫ g := by
+    rw [← pullbackHomOfIso_def, pullbackHomOfIso_projection]
+  rw [pullbackHomOfIsoTwistingSheafIso_hom,
+    quotientOfMap_congr_assoc F (pullbackHomOfIso_def g F G e) _ hb,
+    Scheme.Modules.pullbackCongr_refl, Iso.refl_inv,
+    NatTrans.id_app (Scheme.Modules.pullback (projection X G.obj ≫ g)) F.obj, Category.id_comp,
+    quotientOfMap_comp_pullbackHom_assoc g F _ (mapOfEpi_projection _),
+    ← mapOfEpiTwistingSheafIso_hom, quotientOfMap_mapOfEpi_comp_mapOfEpiTwistingSheafIso_hom]
 
 end TauCeti.AlgebraicGeometry.ProjectiveBundles.projectiveBundle

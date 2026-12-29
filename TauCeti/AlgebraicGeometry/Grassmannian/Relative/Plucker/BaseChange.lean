@@ -110,6 +110,15 @@ theorem pullbackCompιIso_inv_app_pullbackExteriorPowerQuasicoherentIso_hom :
   -- composite is formed in `Y.Modules`; the two categories agree only up to unfolding.
   erw [Iso.inv_hom_id_app_assoc]
 
+/-- The identification `f.pullbackExteriorPowerQuasicoherentIso E k` is an epimorphism of
+`𝒪_Y`-modules. Instance search does not find this from `Iso.isIso_hom`: the source of the
+identification is stated as a sheaf of modules over `Y.ringCatSheaf`, which is `Y.Modules` only up
+to unfolding. -/
+private theorem epi_pullbackExteriorPowerQuasicoherentIso_hom :
+    Epi (C := Y.Modules) (f.pullbackExteriorPowerQuasicoherentIso E k).hom :=
+  have := Iso.isIso_hom (C := Y.Modules) (f.pullbackExteriorPowerQuasicoherentIso E k)
+  IsIso.epi_of_iso (C := Y.Modules) _
+
 /-- Equal epimorphisms induce equal morphisms of relative Grassmannians. The `Epi` arguments are
 implicit rather than instance arguments, so that they are read off the goal: instance search does
 not find them for composites whose objects are stated as sheaves of modules over
@@ -132,12 +141,7 @@ theorem pullbackGrassmannianHom_pluckerEmbedding :
           (f.pullbackExteriorPowerQuasicoherentIso E k) := by
   have h₁ := f.pullbackGrassmannianHom_grassmannianPlucker_assoc E k
     (grassmannianOneIso ((exteriorPower k).obj E)).hom
-  -- Instance search does not find these: the source of the identification is stated as a sheaf
-  -- of modules over `Y.ringCatSheaf`, which is `Y.Modules` only up to unfolding.
-  have : IsIso (C := Y.Modules) (f.pullbackExteriorPowerQuasicoherentIso E k).hom :=
-    Iso.isIso_hom (C := Y.Modules) _
-  have : Epi (C := Y.Modules) (f.pullbackExteriorPowerQuasicoherentIso E k).hom :=
-    IsIso.epi_of_iso (C := Y.Modules) _
+  have := f.epi_pullbackExteriorPowerQuasicoherentIso_hom E k
   have h₂ :=
     f.grassmannianPullbackHom_grassmannianOneIso_hom ⟨(exteriorPower k).obj E, inferInstance⟩
   have h₃ := Modules.Hom.grassmannianComap_grassmannianOneIso_hom
@@ -243,6 +247,9 @@ private theorem pullbackComp_inv_app_comp_exteriorPowerFiniteLocallyFree :
       ⟨(exteriorPower k).obj E, inferInstance⟩) ≫
         (pullback t).map (f.pullbackExteriorPowerQuasicoherentIso E k).hom =
       (pullback t).map (E.pullbackExteriorPowerIso f k).hom :=
+    -- `rw [← Functor.map_comp]` finds no match: the first factor is a component of
+    -- `pullbackCompιIso`, a morphism of `SheafOfModules Y.ringCatSheaf`, while the second is a
+    -- morphism of `Y.Modules`; the two categories agree only up to unfolding.
     ((pullback t).map_comp _ _).symm.trans (congrArg (pullback t).map
       (f.pullbackCompιIso_inv_app_pullbackExteriorPowerQuasicoherentIso_hom E k))
   rw [Hom.exteriorPowerFiniteLocallyFree_comp, reassoc_of% hc, reassoc_of% hm]
@@ -267,18 +274,8 @@ theorem Hom.pluckerEmbeddingTwistIso_hom_of_pullbackComp :
           (f.pullbackExteriorPowerQuasicoherentIso E k) 1).hom ≫
         (q.pluckerEmbeddingTwistIso hk).hom := by
   have hk₁ := FiniteLocallyFreeSheaf.rank_exteriorPower_eq_one hk
-  -- Instance search does not find these: the source of the identification is stated as a sheaf
-  -- of modules over `Y.ringCatSheaf`, which is `Y.Modules` only up to unfolding.
-  have : IsIso (C := Y.Modules) (f.pullbackExteriorPowerQuasicoherentIso E k).hom :=
-    Iso.isIso_hom (C := Y.Modules) _
-  have : Epi (C := Y.Modules) (f.pullbackExteriorPowerQuasicoherentIso E k).hom :=
-    IsIso.epi_of_iso (C := Y.Modules) _
-  have : IsIso (C := SheafOfModules Y.ringCatSheaf)
-      (f.pullbackExteriorPowerQuasicoherentIso E k).hom :=
-    Iso.isIso_hom (C := SheafOfModules Y.ringCatSheaf) _
-  have : Epi (C := SheafOfModules Y.ringCatSheaf)
-      (f.pullbackExteriorPowerQuasicoherentIso E k).hom :=
-    IsIso.epi_of_iso (C := SheafOfModules Y.ringCatSheaf) _
+  have := f.epi_pullbackExteriorPowerQuasicoherentIso_hom E k
+  have := (f.pullbackExteriorPowerQuasicoherentIso E k).hom.epi_sheafOfModules
   have ha := q.grassmannianClassifyingHom_pluckerEmbedding_grassmannianOneIso_inv hk
   have h₁ := Hom.comp_mapOfEpi_grassmannianOneIso_inv
     (f.pullbackExteriorPowerQuasicoherentIso E k).hom _ hk₁ _ ha
