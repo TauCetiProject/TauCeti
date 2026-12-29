@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.Commutator.Basic
 public import Mathlib.Topology.Algebra.OpenSubgroup
 
 /-!
@@ -13,7 +14,8 @@ public import Mathlib.Topology.Algebra.OpenSubgroup
 This file records a local-to-global principle for monoid homomorphisms from a preconnected
 topological group: two such homomorphisms that agree near the identity agree everywhere.
 An open homomorphism into a preconnected group is surjective, and a discrete normal subgroup of a
-preconnected group is central.
+preconnected group is central. If the commutator subgroup of a topological group is discrete, then
+its identity component is central.
 
 ## Main results
 
@@ -22,12 +24,14 @@ preconnected group is central.
   homomorphism into a preconnected group is onto.
 * `Subgroup.le_center_of_discreteTopology`: a discrete normal subgroup of a preconnected group is
   central.
+* `Subgroup.connectedComponentOfOne_le_center_of_discreteTopology_commutator`: the identity
+  component of a topological group with discrete commutator subgroup is central.
 -/
 
 public section
 
 open Filter
-open scoped Topology
+open scoped Topology commutatorElement
 
 /-- Two monoid homomorphisms from a preconnected topological group that agree near the identity
 agree everywhere. -/
@@ -71,3 +75,24 @@ theorem Subgroup.le_center_of_discreteTopology {G : Type*} [Group G] [Topologica
     simpa [c] using congrArg Subtype.val (hc.isConst_of_preconnectedSpace g 1)
   calc g * n = g * n * g⁻¹ * g := (inv_mul_cancel_right _ g).symm
     _ = n * g := by rw [hconj]
+
+/-- **The identity component of a topological group with discrete commutator subgroup is
+central.** For instance, the commutator subgroup is discrete if the group is Hausdorff and has a
+homomorphism with finite kernel to a commutative group. -/
+@[to_additive /-- **The identity component of an additive topological group with discrete commutator
+subgroup is central.** -/]
+theorem Subgroup.connectedComponentOfOne_le_center_of_discreteTopology_commutator {G : Type*}
+    [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [DiscreteTopology (_root_.commutator G)] :
+    Subgroup.connectedComponentOfOne G ≤ Subgroup.center G := by
+  intro a ha
+  rw [Subgroup.mem_center_iff]
+  intro g
+  -- The commutators `⁅a, g⁆` depend continuously on `a`, in the discrete commutator subgroup.
+  have h : ⁅a, g⁆ = ⁅(1 : G), g⁆ := isPreconnected_connectedComponent.constant_of_mapsTo
+    (T := (_root_.commutator G : Set G)) (f := fun a ↦ ⁅a, g⁆)
+    (isDiscrete_iff_discreteTopology.2 inferInstance)
+    (by simp only [commutatorElement_def]; fun_prop)
+    (fun a _ ↦ Subgroup.commutator_mem_commutator (Subgroup.mem_top a) (Subgroup.mem_top g))
+    ha mem_connectedComponent
+  rw [commutatorElement_one_left, commutatorElement_eq_one_iff_mul_comm] at h
+  exact h.symm
