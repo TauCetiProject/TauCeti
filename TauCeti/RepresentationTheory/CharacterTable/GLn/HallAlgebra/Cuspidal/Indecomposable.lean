@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Cuspidal.Basic
 public import TauCeti.RingTheory.KrullSchmidt.Indecomposable
-import TauCeti.Algebra.Polynomial.Module.Torsion
 import TauCeti.LinearAlgebra.Matrix.SimilarityClass.Extension
 import TauCeti.LinearAlgebra.Matrix.SimilarityClass.Indecomposable
 import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Cuspidal.Values
@@ -110,38 +109,6 @@ theorem IsCuspidal.eq_zero_of_forall_isIndecomposableModule {F : HallAlgebra k}
     Finset.Nonempty.ne_empty ⟨0, by simpa using h₀⟩
   simpa [hne, Fintype.card_ne_zero] using havg
 
-omit [Fintype k] in
-/-- At the class with module `k[X] ⧸ (P ^ e)`, Green's cuspidal function `C_η` takes the value
-`-∑_α η(α)`, the sum over the roots `α` of `P` in `K`. -/
-private theorem greenCuspidal_of_linearEquiv [Finite k] (K : Type*) [Field K] [Algebra k K]
-    (η : K → ℂ)
-    {c : SimilarityClass k} {P : k[X]} (hP : Irreducible P) (hPm : P.Monic) {e : ℕ} (he : e ≠ 0)
-    (φ : AEval' c.rep ≃ₗ[k[X]] k[X] ⧸ Ideal.span {P ^ e}) :
-    greenCuspidal K η c = -((P.aroots K).map η).sum := by
-  classical
-  have hker : finrank k (LinearMap.ker (aeval c.rep P)) = P.natDegree := by
-    have := finrank_torsionBy_quotient_span_pow
-      (⟨P, hPm, hP⟩ : Polynomial.MonicIrreducible k)
-      ⟨P, hPm, hP⟩ e 1
-    rw [pow_one] at this
-    rw [Module.End.finrank_ker_aeval_eq_finrank_torsionBy φ]
-    simpa [Nat.one_le_iff_ne_zero.2 he] using this
-  have hnil : IsNilpotent (aeval c.rep P) := by
-    refine ⟨e, LinearMap.ext fun v ↦ (AEval'.of c.rep).injective (φ.injective ?_)⟩
-    rw [← map_pow, ← Module.End.smul_def, AEval.of_aeval_smul, map_smul, LinearMap.zero_apply,
-      map_zero, map_zero]
-    obtain ⟨q, hq⟩ := Ideal.Quotient.mk_surjective (φ (AEval'.of c.rep v))
-    rw [← hq, ← Ideal.Quotient.mk_eq_mk, ← Submodule.Quotient.mk_smul,
-      Submodule.Quotient.mk_eq_zero, smul_eq_mul]
-    exact Ideal.mul_mem_right _ _ (Ideal.mem_span_singleton_self _)
-  have : Nontrivial (Fin c.dim → k) := by
-    have : Nontrivial (LinearMap.ker (aeval c.rep P)) :=
-      nontrivial_of_finrank_pos (R := k) (hker ▸ hP.natDegree_pos)
-    exact (Submodule.subtype_injective (LinearMap.ker (aeval c.rep P))).nontrivial
-  have := greenCuspidal_ofEnd_of_isNilpotent_aeval K η hP hnil
-  rw [ofEnd_rep, hker, Nat.div_self hP.natDegree_pos] at this
-  simpa using this
-
 /-- **Every cuspidal function is one of Green's.** Let `K` be an algebraically closed extension of
 the finite field `k`. In each positive rank `n`, a cuspidal function agrees with Green's cuspidal
 function `C_η` for some `η : K → ℂ` constant on conjugates over `k`. -/
@@ -175,8 +142,10 @@ theorem IsCuspidal.exists_rankPart_eq_rankPart_greenCuspidal (K : Type*) [Field 
   have hcard : Multiset.card (P.aroots K) = P.natDegree :=
     IsAlgClosed.card_aroots_eq_natDegree
   have hdeg : (P.natDegree : ℂ) ≠ 0 := Nat.cast_ne_zero.2 hP.natDegree_pos.ne'
-  rw [sub_apply, greenCuspidal_of_linearEquiv K _ hP hPm he φ, hroots, Multiset.map_const',
-    Multiset.sum_replicate, hcard, hv, nsmul_eq_mul, mul_div_cancel₀ _ hdeg]
+  have hval := greenCuspidal_ofEnd_of_linearEquiv_quotient K (fun x ↦ v (minpoly k x)) hP he φ
+  rw [ofEnd_rep] at hval
+  rw [sub_apply, hval, hroots, Multiset.map_const', Multiset.sum_replicate, hcard, hv,
+    nsmul_eq_mul, mul_div_cancel₀ _ hdeg]
   ring
 
 end TauCeti.HallAlgebra

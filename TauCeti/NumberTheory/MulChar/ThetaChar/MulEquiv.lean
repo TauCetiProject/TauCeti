@@ -12,7 +12,7 @@ import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.FieldTheory.Finite.Trace
 import Mathlib.NumberTheory.MulChar.Duality
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
-import TauCeti.Algebra.GroupWithZero.Units.MapPowCard
+import TauCeti.Algebra.GroupWithZero.Units.Finite
 import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
 import TauCeti.NumberTheory.MulChar.Basic
 

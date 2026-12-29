@@ -9,7 +9,7 @@ public import TauCeti.NumberTheory.MulChar.ThetaChar.Basic
 public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Torus.Basic
 
 import TauCeti.Algebra.GroupWithZero.Basic
-import TauCeti.Algebra.GroupWithZero.Units.MapPowCard
+import TauCeti.Algebra.GroupWithZero.Units.Finite
 import TauCeti.Algebra.Polynomial.Coeff.Basic
 import TauCeti.Algebra.Polynomial.Normalize
 import TauCeti.FieldTheory.Finite.Irreducible

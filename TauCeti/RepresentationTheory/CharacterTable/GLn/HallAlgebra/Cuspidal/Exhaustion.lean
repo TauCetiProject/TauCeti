@@ -12,6 +12,7 @@ import Mathlib.FieldTheory.Finite.Extension
 import Mathlib.FieldTheory.Galois.Basic
 import TauCeti.Algebra.Polynomial.Irreducible
 import TauCeti.FieldTheory.Finite.Galois.Units
+import TauCeti.FieldTheory.Minpoly.AlgHom
 import TauCeti.GroupTheory.GroupAction.SubsetProduct
 import TauCeti.NumberTheory.MulChar.Injective
 import TauCeti.NumberTheory.MulChar.ThetaChar.MulEquiv
@@ -180,28 +181,6 @@ attribute [local instance low] Fintype.ofFinite
 variable {k K L : Type*} [Field k] [Field K] [Algebra k K] [Field L] [Finite L]
   [Algebra k L] [Algebra L K] [IsScalarTower k L K] {η : K → ℂ}
 
-omit [Finite L] in
-/-- A function constant on conjugates over `k` is Galois invariant. -/
-private theorem apply_algebraMap_galois (hη : ∀ x y : K, minpoly k x = minpoly k y → η x = η y)
-    (σ : Gal(L/k)) (z : L) : η (algebraMap L K (σ z)) = η (algebraMap L K z) :=
-  hη _ _ (by rw [minpoly.algebraMap_eq (algebraMap L K).injective,
-    minpoly.algebraMap_eq (algebraMap L K).injective, minpoly.algEquiv_eq])
-
-/-- The inner product of Green's cuspidal functions `C_ξ` and `C_η` in rank `[L : k]` is `[L : k]`
-times the inner product of `ξ` and `η` on `Lˣ`, if `η` is constant on conjugates over `k`. -/
-private theorem rankInner_greenCuspidal_of_forall_minpoly_eq [Fintype k] [DecidableEq k] (ξ : K → ℂ)
-    (hη : ∀ x y : K, minpoly k x = minpoly k y → η x = η y) :
-    rankInner (finrank k L) (greenCuspidal K ξ : HallAlgebra k) (greenCuspidal K η) =
-      finrank k L * 𝔼 z : Lˣ, conj (ξ (algebraMap L K z)) * η (algebraMap L K z) := by
-  rw [rankInner_greenCuspidal_greenCuspidal ξ (IsScalarTower.toAlgHom k L K), Finset.mul_expect]
-  refine Finset.expect_congr rfl fun z _ ↦ ?_
-  have h (i : ℕ) : η (algebraMap L K z ^ Nat.card k ^ i) = η (algebraMap L K z) := by
-    rw [← apply_algebraMap_galois hη (FiniteField.frobeniusAlgEquivOfAlgebraic k L ^ i),
-      AlgEquiv.coe_pow, FiniteField.coe_frobeniusAlgEquivOfAlgebraic_iterate, map_pow,
-      Nat.card_eq_fintype_card]
-  simp only [IsScalarTower.coe_toAlgHom', h, Finset.sum_const, Finset.card_range, nsmul_eq_mul]
-  ring
-
 /-- **Exterior powers give integers.** Let a virtual character `Y` of `GL_n(k)`, `n = [L : k]`,
 agree in rank `n` with Green's cuspidal function `C_η`. The sum of the Fourier coefficients of `η`
 on `Lˣ` at the products of `m` distinct conjugates of `u` is the inner product of `Y` with the
@@ -267,10 +246,12 @@ private theorem exists_natDegree_minpoly_eq_and_rankInner_ne_zero [Fintype k] [D
     have h := rankInner_self_of_mem_irreducibleCharacters hχ'
     rwa [Fintype.card_fin, rankInner_eq_of_rankPart_eq_left hF,
       rankInner_eq_of_rankPart_eq_right hF,
-      rankInner_greenCuspidal_of_forall_minpoly_eq (L := L) _ hη] at h
+      rankInner_greenCuspidal_greenCuspidal_of_forall_minpoly_eq _
+        (IsScalarTower.toAlgHom k L K) hη] at h
   have hf (σ : Gal(L/k)) (z : Lˣ) : f (σ • z) = f z := by
     simp only [f, AlgEquiv.smul_units_def, Units.coe_map, MonoidHom.coe_ofClass]
-    exact apply_algebraMap_galois hη σ z
+    exact apply_algHom_algEquiv_eq_of_forall_minpoly_eq hη
+      (φ := IsScalarTower.toAlgHom k L K) (algebraMap L K).injective σ z
   have hf0 : f ≠ 0 := by
     rintro h
     simp [h] at h_norm
@@ -284,7 +265,8 @@ private theorem exists_natDegree_minpoly_eq_and_rankInner_ne_zero [Fintype k] [D
     rw [← mul_assoc, h_norm', mul_one, one_mul] at h
     exact_mod_cast h
   · rw [rankInner_eq_of_rankPart_eq_left hF, ← conj_rankInner,
-      rankInner_greenCuspidal_of_forall_minpoly_eq _ hη, map_mul, map_natCast]
+      rankInner_greenCuspidal_greenCuspidal_of_forall_minpoly_eq _
+        (IsScalarTower.toAlgHom k L K) hη, map_mul, map_natCast]
     refine mul_ne_zero (Nat.cast_ne_zero.2 hn) ?_
     convert hu using 1
     rw [torusCoeff, map_expect]

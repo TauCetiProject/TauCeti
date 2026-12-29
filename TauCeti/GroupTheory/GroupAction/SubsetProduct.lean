@@ -10,7 +10,7 @@ public import Mathlib.Algebra.Group.Action.Pointwise.Finset
 public import Mathlib.GroupTheory.SpecificGroups.Cyclic
 import Mathlib.GroupTheory.Coset.Card
 import TauCeti.GroupTheory.GroupAction.Orbit.Card
-import TauCeti.GroupTheory.GroupAction.Stabilizer.Finset
+import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
 
 /-!
 # Products over subsets of a cyclic group
@@ -96,18 +96,6 @@ theorem exists_prod_smul_eq_prod_subgroup [DecidableEq C] (J : Subgroup C) [Fint
     rw [prod_image hinj, prod_product]
     exact Finset.prod_congr rfl fun j _ ↦ by simp only [Finset.smul_prod', mul_smul]
 
-/-- In a commutative group, a subset of `|H|` elements stable under translation by `H` is a
-translate of `H`. -/
-private theorem mem_orbit_filter_mem [IsMulCommutative C] [DecidableEq C] {H : Subgroup C}
-    [Fintype H] [DecidablePred (· ∈ H)] {S : Finset C} (hS : ∀ h ∈ H, h • S = S)
-    (hcard : #S = Fintype.card H) : S ∈ orbit C (univ.filter (· ∈ H)) := by
-  obtain ⟨r, hr⟩ := card_pos.1 (hcard ▸ Fintype.card_pos)
-  refine ⟨r, eq_of_subset_of_card_le (fun c hc ↦ ?_) ?_⟩
-  · obtain ⟨h, hh, rfl⟩ := mem_smul_finset.1 hc
-    rw [← hS h (mem_filter.1 hh).2, smul_eq_mul, mul_comm' r h]
-    exact smul_mem_smul_finset hr
-  · simp [card_smul_finset, hcard, Fintype.card_subtype]
-
 /-- **Norms from subsets.** Let a finite cyclic group `C` act by automorphisms on a commutative
 monoid `A`, let `f : A → M` be `C`-invariant, and let `Z` be a subgroup of `M` containing, for all
 `m` and `x`, the sum of `f (∏ s ∈ S, s • x)` over the subsets `S` of `C` with `m` elements. Then `Z`
@@ -161,6 +149,6 @@ theorem index_nsmul_apply_prod_smul_mem [IsCyclic C] (Z : AddSubgroup M) {f : A 
   refine (mem_compl.1 hω) (mem_singleton.2 ?_)
   rw [← Quotient.out_eq ω]
   exact Quotient.sound (orbitRel_apply.2 (mem_orbit_filter_mem (H := H)
-    (fun j hj ↦ (hJH ▸ hj : j ∈ J)) (hcard.trans hm.symm)))
+    (fun j hj ↦ (hJH ▸ hj : j ∈ J)) (by rw [hcard, Nat.card_eq_fintype_card, hm])))
 
 end TauCeti

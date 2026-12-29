@@ -8,7 +8,7 @@ module
 public import TauCeti.NumberTheory.MulChar.ThetaChar.MulEquiv
 public import Mathlib.RingTheory.IntegralClosure.Algebra.Basic
 public import Mathlib.RingTheory.Valuation.ValuationSubring
-import TauCeti.Algebra.GroupWithZero.Units.MapPowCard
+import TauCeti.Algebra.GroupWithZero.Units.Finite
 
 /-!
 # Evaluating a power of a character on the image of `thetaCharMulEquiv`
