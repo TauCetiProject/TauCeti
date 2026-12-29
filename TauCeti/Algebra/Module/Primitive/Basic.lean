@@ -12,6 +12,7 @@ public import Mathlib.LinearAlgebra.Basis.Fin
 public import Mathlib.LinearAlgebra.Dimension.Free
 public import Mathlib.LinearAlgebra.FreeModule.Basic
 public import Mathlib.LinearAlgebra.FreeModule.PID
+public import Mathlib.LinearAlgebra.Unimodular
 public import Mathlib.RingTheory.Int.Basic
 import Mathlib.LinearAlgebra.Basis.Prod
 import Mathlib.LinearAlgebra.Projection
@@ -36,6 +37,7 @@ coordinate taking a nontorsion class to its positive divisibility.
 ## Main declarations
 
 * `TauCeti.IsPrimitive`: some integer-valued linear functional takes the value one on the vector.
+* `TauCeti.isPrimitive_iff_isUnimodular`: primitivity is unimodularity over `ℤ`.
 * `TauCeti.IsPrimitive.eq_one_of_eq_nsmul`: a natural multiplier of a primitive vector
   is one.
 * `TauCeti.IsPrimitive.exists_eq_nsmul_iff_dvd`: the natural multipliers of `d • p`, for
@@ -82,6 +84,14 @@ def IsPrimitive (v : M) : Prop := ∃ f : M →ₗ[ℤ] ℤ, f v = 1
 /-- A vector is primitive exactly when an integer-valued linear functional takes the value one
 on it. This is the introduction and elimination interface for `IsPrimitive`. -/
 theorem isPrimitive_def {v : M} : IsPrimitive v ↔ ∃ f : M →ₗ[ℤ] ℤ, f v = 1 := Iff.rfl
+
+/-- A vector of an integer module is primitive exactly when it is unimodular over `ℤ`. The
+`ℤ`-module structure may be any one: all of them agree with the canonical structure, through which
+primitivity is defined. -/
+theorem isPrimitive_iff_isUnimodular [Module ℤ M] {v : M} :
+    IsPrimitive v ↔ Module.IsUnimodular ℤ v := by
+  obtain rfl : ‹Module ℤ M› = AddCommGroup.toIntModule M := Subsingleton.elim _ _
+  exact isPrimitive_def.trans Module.isUnimodular_iff.symm
 
 /-- In a torsion-free integer module the span of a primitive vector is closed under cancelling
 nonzero integer multiples. -/
