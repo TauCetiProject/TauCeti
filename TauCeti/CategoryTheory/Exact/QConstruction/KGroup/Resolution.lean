@@ -154,10 +154,22 @@ theorem resolvingSubcategoryEquiv_apply [E.IsResolving P]
     resolvingSubcategoryEquiv E P n x = map (IsResolving.isConflationExact_ι E P) n x :=
   (rfl)
 
+end Subcategory
+
+end SmallKGroup
+
+namespace SmallKGroup
+
+variable {C : Type u} [Category.{v} C] [Preadditive C] [HasZeroObject C] [HasBinaryBiproducts C]
+  [LocallySmall.{w} C] (E : ExactStructure C) (P : ObjectProperty C) [E.IsPreresolving P]
+  [ObjectProperty.EssentiallySmall.{w} P]
+  [ObjectProperty.EssentiallySmall.{w} (E.admitsFiniteResolution P)] (n : ℕ)
+
 /-- **The Resolution theorem for a preresolving subcategory** (Quillen). If `P` is preresolving,
 then the inclusion of the full exact subcategory on `P` in the one on the objects with finite
-`P`-resolutions induces isomorphisms of K-groups. -/
-noncomputable def admitsFiniteResolutionEquiv [E.IsPreresolving P] :
+`P`-resolutions induces isomorphisms of K-groups. The ambient category need not be essentially
+small. -/
+noncomputable def admitsFiniteResolutionEquiv :
     (E.fullSubcategory P IsPreresolving.isExtensionClosed).SmallKGroup.{w} n ≃*
       (E.fullSubcategory (E.admitsFiniteResolution P)
         (IsPreresolving.isExtensionClosed_admitsFiniteResolution E P)).SmallKGroup.{w} n :=
@@ -170,14 +182,12 @@ noncomputable def admitsFiniteResolutionEquiv [E.IsPreresolving P] :
 /-- The isomorphism `admitsFiniteResolutionEquiv` is the map of K-groups induced by the
 inclusion. -/
 @[simp]
-theorem admitsFiniteResolutionEquiv_apply [E.IsPreresolving P]
+theorem admitsFiniteResolutionEquiv_apply
     (x : (E.fullSubcategory P IsPreresolving.isExtensionClosed).SmallKGroup.{w} n) :
     admitsFiniteResolutionEquiv E P n x = map (E.isConflationExact_ιOfLE _
       (IsPreresolving.isExtensionClosed_admitsFiniteResolution E P)
       (E.le_admitsFiniteResolution P)) n x :=
   (rfl)
-
-end Subcategory
 
 end SmallKGroup
 

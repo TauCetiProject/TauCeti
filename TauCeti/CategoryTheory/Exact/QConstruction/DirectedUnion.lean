@@ -96,6 +96,8 @@ variable {C : Type (max u v)} [Category.{v} C] [Preadditive C] [HasZeroObject C]
   {P : ι → ObjectProperty C} [∀ i, (P i).ContainsZero] [∀ i, (P i).IsClosedUnderBinaryProducts]
   (hP : ∀ i, E.IsExtensionClosed (P i)) (hmono : Monotone P)
 
+-- `directedDiagram` and `directedCocone` are exposed because `simps` proves its lemmas by `rfl`.
+
 /-- The diagram of the Q-constructions of the full exact subcategories on an increasing family of
 extension-closed properties. -/
 @[expose, simps]
