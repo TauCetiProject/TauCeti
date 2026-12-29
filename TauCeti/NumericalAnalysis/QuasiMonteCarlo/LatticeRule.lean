@@ -65,10 +65,10 @@ theorem latticeCriterion_def (n : ℕ) (γ : Finset (Fin s) → ℝ) (z : Fin s 
 
 /-- The differences of the points of a rank-one lattice are again points of it: modulo `1`,
 `{i z / n} - {l z / n}` is `(i - l) z / n`, with `i - l` taken modulo `n`. -/
-theorem fract_latticePoints_sub [NeZero n] (z : Fin s → ℕ) (i l : Fin n) (j : Fin s) :
+theorem fract_latticePoints_sub (z : Fin s → ℕ) (i l : Fin n) (j : Fin s) :
     Int.fract ((latticePoints n z i j : ℝ) - latticePoints n z l j) =
       latticePoints n z (i - l) j := by
-  have hn : (n : ℝ) ≠ 0 := NeZero.ne _
+  have hn : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.2 i.pos.ne'
   obtain ⟨q, hq⟩ : ∃ q : ℕ, ((i - l : Fin n) : ℕ) + n * q = n - l + i :=
     ⟨(n - l + i) / n, by rw [Fin.val_sub, Nat.mod_add_div]⟩
   have hmod : ((i - l : Fin n) : ℝ) + n * q = n - l + i := by

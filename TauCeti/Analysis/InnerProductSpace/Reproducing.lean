@@ -392,12 +392,16 @@ theorem norm_integral_kerFun_sub_sq {n : ℕ} (hint : Integrable (fun x ↦ kerF
   ring
 
 /-- On a compact space with a finite measure, the kernel vectors of a real RKHS with a jointly
-continuous kernel are Bochner integrable. -/
+continuous scalar kernel `(x, y) ↦ kernel H x y 1` are Bochner integrable. -/
 theorem integrable_kerFun_of_compactSpace [TopologicalSpace X] [CompactSpace X]
     [OpensMeasurableSpace X] [IsFiniteMeasure μ]
-    (hK : Continuous fun p : X × X ↦ kernel H p.1 p.2) :
-    Integrable (fun x ↦ kerFun H x 1) μ :=
-  (((continuous_kernel_iff_continuous_kerFun H).1 hK).clm_apply
+    (hK : Continuous fun p : X × X ↦ kernel H p.1 p.2 1) :
+    Integrable (fun x ↦ kerFun H x 1) μ := by
+  have hK' : Continuous fun p : X × X ↦ kernel H p.1 p.2 := by
+    refine ((ContinuousLinearMap.mul ℝ ℝ).continuous.comp hK).congr fun p ↦ ?_
+    ext
+    simp
+  exact (((continuous_kernel_iff_continuous_kerFun H).1 hK').clm_apply
     continuous_const).integrable_of_compactSpace
 
 end Integral

@@ -205,22 +205,6 @@ theorem worstCaseError_sq_eq_of_integrable (H : Type*) [NormedAddCommGroup H]
   rw [worstCaseError_eq_enorm_integral_kerFun_sub H hint P, ← ofReal_norm,
     ← ENNReal.ofReal_pow (norm_nonneg _), RKHS.norm_integral_kerFun_sub_sq hint P]
 
-/-- The kernel vectors `x ↦ K(·, x)` of a reproducing kernel Hilbert space of real functions on the
-unit cube with a jointly continuous scalar kernel `k` are Bochner integrable. -/
-theorem integrable_kerFun_of_continuous (H : Type*) [NormedAddCommGroup H]
-    [InnerProductSpace ℝ H] [CompleteSpace H] [RKHS ℝ H (Cube s) ℝ] {k : Cube s → Cube s → ℝ}
-    (hk : Continuous fun p : Cube s × Cube s ↦ k p.1 p.2)
-    (hK : RKHS.kernel H = positiveDefiniteKernelOperator k) :
-    Integrable fun x : Cube s ↦ RKHS.kerFun H x (1 : ℝ) := by
-  have hcont : Continuous fun p : Cube s × Cube s ↦ RKHS.kernel H p.1 p.2 := by
-    have h (p : Cube s × Cube s) :
-        RKHS.kernel H p.1 p.2 = ContinuousLinearMap.mul ℝ ℝ (k p.1 p.2) := by
-      ext
-      simp [hK]
-    simp_rw [h]
-    exact (ContinuousLinearMap.mul ℝ ℝ).continuous.comp hk
-  exact RKHS.integrable_kerFun_of_compactSpace hcont
-
 /-- **The squared worst-case and initial errors** for a jointly continuous scalar kernel `k`: in a
 reproducing kernel Hilbert space of real functions on the unit cube with kernel `k`,
 `e(P)² = ∫∫ k - (2/n) ∑ᵢ ∫ k(P i, y) dy + n⁻² ∑ᵢ ∑ₗ k(P i, P l)` and `e₀² = ∫∫ k`. -/
@@ -233,7 +217,8 @@ theorem worstCaseError_sq_eq (H : Type*) [NormedAddCommGroup H] [InnerProductSpa
       initialIntegrationError H ^ 2 = ENNReal.ofReal (∫ x, ∫ y, k x y) := by
   have hKk (x y : Cube s) : RKHS.kernel H x y 1 = k x y := by
     simp [hK]
-  have hint := integrable_kerFun_of_continuous H hk hK
+  have hint : Integrable fun x : Cube s ↦ RKHS.kerFun H x (1 : ℝ) :=
+    RKHS.integrable_kerFun_of_compactSpace (by simpa only [hKk] using hk)
   refine ⟨?_, ?_⟩
   · simpa only [hKk] using worstCaseError_sq_eq_of_integrable H hint P
   · rw [← worstCaseError_fin_zero H (Fin.elim0 : Fin 0 → Cube s),

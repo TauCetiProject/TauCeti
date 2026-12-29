@@ -177,8 +177,9 @@ theorem shiftAveragedError_sq_eq (H : Type*) [NormedAddCommGroup H] [InnerProduc
   have hwce (Δ : Cube s) : worstCaseError H (shiftPoints P Δ) ^ 2 = ENNReal.ofReal (F Δ) := by
     simpa only [shiftPoints_apply] using (worstCaseError_sq_eq H k hk hK (shiftPoints P Δ)).1
   have hF0 (Δ : Cube s) : 0 ≤ F Δ := by
-    have h := RKHS.norm_integral_kerFun_sub_sq (integrable_kerFun_of_continuous H hk hK)
-      (shiftPoints P Δ)
+    have hint : Integrable fun x : Cube s ↦ RKHS.kerFun H x (1 : ℝ) :=
+      RKHS.integrable_kerFun_of_compactSpace (by simpa [hK] using hk)
+    have h := RKHS.norm_integral_kerFun_sub_sq hint (shiftPoints P Δ)
     simp only [hK, positiveDefiniteKernelOperator_apply, shiftPoints_apply, mul_one] at h
     exact (sq_nonneg _).trans_eq h
   have hdiag : Integrable fun Δ ↦ ∑ i, ∑ l, k (cubeRotate (P i) Δ) (cubeRotate (P l) Δ) :=
