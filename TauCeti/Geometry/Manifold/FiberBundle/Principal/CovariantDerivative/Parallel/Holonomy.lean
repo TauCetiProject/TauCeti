@@ -165,6 +165,7 @@ bundle**: the case of the adjoint representation of
 private theorem exists_evalKerAdCovariantDeriv_eq (hA : IsConnectionForm A)
     {x₀ : ManifoldTotalSpace G P} {v : GroupLieAlgebra IG G} (hv : v ∈ holonomyInvariants A x₀) :
     ∃ ξ : LinearMap.ker (adCovariantDeriv hβ hA), evalKerAdCovariantDeriv hβ hA x₀ ξ = v := by
+  have := FiniteDimensional.completeSpace ℝ EB
   -- The holonomy group stabilizes `v` in the adjoint module, so `v` is the value of a parallel
   -- section `σ` of the associated bundle of the adjoint module.
   obtain ⟨σ, hσ⟩ := (AssociatedBundle.exists_evalParallelSections_eq_iff (𝕜 := ℝ) hA x₀

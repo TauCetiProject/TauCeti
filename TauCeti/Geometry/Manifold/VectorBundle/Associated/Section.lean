@@ -20,10 +20,12 @@ on the total space of the associated bundle, for Mathlib's type of sections of a
 
 ## Main results
 
-* `TauCeti.AssociatedBundle.contMDiff_sectionFunction_coe`: the representing function of a bundled
-  `C^n` section is `C^n`.
-* `TauCeti.AssociatedBundle.exists_contMDiffSection_sectionFunction_eq`: every `C^n` equivariant
-  function represents a bundled `C^n` section.
+* `ContMDiffSection.contMDiff_sectionFunction`: the representing function of a bundled `C^n`
+  section is `C^n`.
+* `ContMDiffSection.mdifferentiable_sectionFunction`: for `n ≥ 1` it is differentiable, already for
+  a `C^1` action.
+* `ContMDiff.exists_contMDiffSection_sectionFunction_eq`: every `C^n` equivariant function
+  represents a bundled `C^n` section.
 
 ## References
 
@@ -44,23 +46,28 @@ variable {n : ℕ∞ω} {𝕜 B G F : Type*} [NontriviallyNormedField 𝕜]
   [TopologicalSpace B] [ChartedSpace HB B]
   {EG : Type*} [NormedAddCommGroup EG] [NormedSpace 𝕜 EG]
   {HG : Type*} [TopologicalSpace HG] {IG : ModelWithCorners 𝕜 EG HG}
-  [Group G] [TopologicalSpace G] [ChartedSpace HG G] [LieGroup IG n G]
+  [Group G] [TopologicalSpace G] [ChartedSpace HG G]
   {P : B → Type*} [TopologicalSpace (TotalSpace G P)] [∀ b, TopologicalSpace (P b)]
   [FiberBundle G P] [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P]
   [NormedAddCommGroup F] [NormedSpace 𝕜 F] [DistribMulAction G F] [ContinuousSMul G F]
-  [ContMDiffSMul IG 𝓘(𝕜, F) n G F]
+
+section
+
+variable [LieGroup IG n G] [ContMDiffSMul IG 𝓘(𝕜, F) n G F]
 
 /-- The representing function of a bundled `C^n` section of an associated vector bundle is `C^n` on
 the charted total space. -/
-theorem contMDiff_sectionFunction_coe (σ : Cₛ^n⟮IB; F, AssociatedBundle G P F⟯) :
+theorem _root_.ContMDiffSection.contMDiff_sectionFunction
+    (σ : Cₛ^n⟮IB; F, AssociatedBundle G P F⟯) :
     ContMDiff (IB.prod IG) 𝓘(𝕜, F) n fun y : ManifoldTotalSpace G P ↦
       sectionFunction σ ((ManifoldTotalSpace.homeomorph G P).symm y) :=
-  contMDiff_sectionFunction (IB := IB) (IG := IG) (IF := 𝓘(𝕜, F)) (n := n) σ
+  AssociatedBundle.contMDiff_sectionFunction (IB := IB) (IG := IG) (IF := 𝓘(𝕜, F)) (n := n) σ
     ((ManifoldTotalSpace.contMDiff_homeomorph n F (AssociatedBundle G P F) IB).comp σ.contMDiff)
 
 /-- A `C^n` function `u` on the charted total space with `u(y · g) = g⁻¹ • u(y)` is the
 representing function of a bundled `C^n` section of the associated vector bundle. -/
-theorem exists_contMDiffSection_sectionFunction_eq {u : ManifoldTotalSpace G P → F}
+theorem _root_.ContMDiff.exists_contMDiffSection_sectionFunction_eq
+    {u : ManifoldTotalSpace G P → F}
     (hu : ContMDiff (IB.prod IG) 𝓘(𝕜, F) n u)
     (hug : ∀ (y : ManifoldTotalSpace G P) (g : G), u (op g • y) = g⁻¹ • u y) :
     ∃ σ : Cₛ^n⟮IB; F, AssociatedBundle G P F⟯,
@@ -79,5 +86,16 @@ theorem exists_contMDiffSection_sectionFunction_eq {u : ManifoldTotalSpace G P �
   refine ⟨⟨s.val, hs⟩, fun y ↦ ?_⟩
   exact (contMDiffSectionEquiv_apply (n := n) (IB := IB) (IG := IG) (IF := 𝓘(𝕜, F)) s y).symm.trans
     (congrFun (congrArg Subtype.val (e.apply_symm_apply ⟨u, hu, hug'⟩)) y)
+
+end
+
+/-- For a `C^1` action, the representing function of a bundled `C^n` section with `n ≥ 1` is
+differentiable on the charted total space. -/
+theorem _root_.ContMDiffSection.mdifferentiable_sectionFunction [LieGroup IG 1 G]
+    [ContMDiffSMul IG 𝓘(𝕜, F) 1 G F] (σ : Cₛ^n⟮IB; F, AssociatedBundle G P F⟯) (hn : 1 ≤ n) :
+    MDifferentiable (IB.prod IG) 𝓘(𝕜, F) fun y : ManifoldTotalSpace G P ↦
+      sectionFunction σ ((ManifoldTotalSpace.homeomorph G P).symm y) :=
+  (ContMDiffSection.contMDiff_sectionFunction (n := 1) ⟨σ, σ.contMDiff.of_le hn⟩).mdifferentiable
+    one_ne_zero
 
 end TauCeti.AssociatedBundle
