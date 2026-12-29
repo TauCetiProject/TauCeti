@@ -13,6 +13,7 @@ import Mathlib.FieldTheory.KummerExtension
 import TauCeti.Algebra.Group.PowMonoidHom
 import TauCeti.Algebra.Algebra.Equiv
 import TauCeti.FieldTheory.Kummer.Character
+import TauCeti.RingTheory.RootsOfUnity.Basic
 import TauCeti.RingTheory.RootsOfUnity.PowFiber
 import TauCeti.Algebra.Polynomial.XPow.SubC
 import TauCeti.LinearAlgebra.LinearIndependent.MonoidHom
@@ -51,12 +52,16 @@ base field here need not be, so the pairing below takes its values in the top fi
 ## Main definitions
 
 * `TauCeti.kummerCharacterOfPowEq`: the character `σ ↦ σ y / y` for a nonzero radical `y`.
+* `TauCeti.baseKummerCharacterOfPowEq`: the same character, with values in the `n`-th roots of
+  unity of the base.
 * `TauCeti.kummerField`: the subfield `K(Δ^{1/n})` of `E`.
 
 ## Main results
 
 * `TauCeti.isAbelianGalois_kummerField`: `K(Δ^{1/n})/K` is abelian Galois.
 * `TauCeti.exponent_algEquiv_kummerField_dvd`: its Galois group has exponent dividing `n`.
+* `TauCeti.algEquiv_ext_of_apply_div_self_eq`: an element of its Galois group is determined by how
+  it moves one chosen `n`-th root of each element of `Δ`.
 * `TauCeti.finiteDimensional_kummerField`: it is finite when `Δ ∩ (Kˣ)ⁿ` has finite index in `Δ`.
 * `TauCeti.finrank_kummerField`: `[K(Δ^{1/n}) : K] = [Δ : Δ ∩ (Kˣ)ⁿ]`, when every element of `Δ`
   has an `n`-th root in `E`.
@@ -105,11 +110,9 @@ of `K` with the same `n`-th power differ by a unit from `K`. -/
 theorem exists_eq_algebraMap_mul_of_pow_eq {x y : F} (h : x ^ n = y ^ n) :
     ∃ z : Kˣ, x = algebraMap K F z * y := by
   have : IsDomain K := (FaithfulSMul.algebraMap_injective K F).isDomain _
-  obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot K n
-  have hK : (primitiveRoots n K).Nonempty := ⟨ζ, (mem_primitiveRoots (NeZero.pos n)).2 hζ⟩
   obtain ⟨ξ, rfl⟩ := (pow_eq_pow_iff_exists_rootsOfUnity_smul (NeZero.ne n)).1 h.symm
-  refine ⟨((rootsOfUnityEquivOfPrimitiveRoots (FaithfulSMul.algebraMap_injective K F) hK).symm
-    ξ : Kˣ), ?_⟩
+  refine ⟨((rootsOfUnityEquivOfPrimitiveRoots (FaithfulSMul.algebraMap_injective K F)
+    (HasEnoughRootsOfUnity.primitiveRoots_nonempty K n)).symm ξ : Kˣ), ?_⟩
   rw [rootsOfUnityEquivOfPrimitiveRoots_symm_apply, rootsOfUnity.smul_eq_mul]
 
 /-- If the domain `K` contains the `n`-th roots of unity, a `K`-automorphism moves an
@@ -181,6 +184,26 @@ theorem coe_kummerCharacterOfPowEq_apply {y : F} {a : K} (hy0 : y ≠ 0)
     (hy : y ^ n = algebraMap K F a) (σ : F ≃ₐ[K] F) :
     ((kummerCharacterOfPowEq hy0 hy σ : Fˣ) : F) = σ y / y :=
   rootsOfUnity.coe_mkOfPowEq _
+
+/-- The Kummer character `σ ↦ σ y / y` of a nonzero `n`-th root `y` of an element of `K`, with
+values in the `n`-th roots of unity of the base `K`. It is `TauCeti.kummerCharacterOfPowEq` read
+through the identification of the `n`-th roots of unity of `K` with those of `F`. -/
+noncomputable def baseKummerCharacterOfPowEq {y : F} {a : K} (hy0 : y ≠ 0)
+    (hy : y ^ n = algebraMap K F a) : (F ≃ₐ[K] F) →* rootsOfUnity n K :=
+  have : IsDomain K := (FaithfulSMul.algebraMap_injective K F).isDomain _
+  (rootsOfUnityEquivOfPrimitiveRoots (FaithfulSMul.algebraMap_injective K F)
+    (HasEnoughRootsOfUnity.primitiveRoots_nonempty K n)).symm.toMonoidHom.comp
+      (kummerCharacterOfPowEq hy0 hy)
+
+/-- The base-valued Kummer character, read in `F`, records the ratio by which an automorphism moves
+the radical. -/
+@[simp]
+theorem algebraMap_baseKummerCharacterOfPowEq_apply {y : F} {a : K} (hy0 : y ≠ 0)
+    (hy : y ^ n = algebraMap K F a) (σ : F ≃ₐ[K] F) :
+    algebraMap K F ((baseKummerCharacterOfPowEq hy0 hy σ : Kˣ) : K) = σ y / y := by
+  have : IsDomain K := (FaithfulSMul.algebraMap_injective K F).isDomain _
+  rw [baseKummerCharacterOfPowEq, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
+    rootsOfUnityEquivOfPrimitiveRoots_symm_apply, coe_kummerCharacterOfPowEq_apply]
 
 end RootsOfUnity
 
@@ -417,7 +440,7 @@ theorem exponent_algEquiv_kummerField_dvd :
 
 /-- In the Galois group of `K(Δ^{1/n})/K`, an automorphism is determined by how it moves one
 chosen `n`-th root `r a` of each `a ∈ Δ`. -/
-private theorem algEquiv_ext_of_apply_div_self_eq {r : Δ → kummerField E n Δ}
+theorem algEquiv_ext_of_apply_div_self_eq {r : Δ → kummerField E n Δ}
     (hr : ∀ a, r a ^ n = algebraMap K _ ((a : Kˣ) : K)) {σ τ : kummerField E n Δ ≃ₐ[K] _}
     (h : ∀ a, σ (r a) / r a = τ (r a) / r a) : σ = τ := by
   refine AlgEquiv.coe_toAlgHom_injective <|
