@@ -376,7 +376,8 @@ noncomputable def HasOperSymbol.algebroidMap (h : HasOperSymbol e A ψ) :
   ((𝔫[B]).mapQ 𝔫[C] (Derivation.mapValue φ) fun _ ↦
     HopfIdeal.mapValue_mem_lieSubalgebra _ φ).restrict fun _ ↦
       Submodule.mapQ_mem_ker_mapQ_of_comp_eq _ _ _
-        (fun _ ↦ HopfIdeal.mapValue_mem_lieSubalgebra _ φ) (LinearMap.ext (D.mapValue_adConnection φ D' hφ A))
+        (fun _ ↦ HopfIdeal.mapValue_mem_lieSubalgebra _ φ)
+        (LinearMap.ext (D.mapValue_adConnection φ D' hφ A))
 
 /-- Base change sends the class of `x` to the class of `φ ∘ x`. -/
 @[simp]
