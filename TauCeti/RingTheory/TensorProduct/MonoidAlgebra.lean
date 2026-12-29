@@ -205,6 +205,13 @@ theorem tensorCommAlgEquivL_one_tmul (x : MonoidAlgebra R G) :
   rw [tensorCommAlgEquivL_apply]
   exact tensorCommAlgEquiv_one_tmul R S G x
 
+/-- The inverse of `tensorCommAlgEquivL` sends the coefficient extension of `x` along `R → S`
+to the pure tensor `1 ⊗ₜ x`. -/
+@[simp]
+theorem tensorCommAlgEquivL_symm_mapRingHom (x : MonoidAlgebra R G) :
+    (tensorCommAlgEquivL R S G).symm (mapRingHom G (algebraMap R S) x) = 1 ⊗ₜ x :=
+  (AlgEquiv.symm_apply_eq _).2 (tensorCommAlgEquivL_one_tmul R S G x).symm
+
 /-- `tensorCommAlgEquivL` is natural in the new scalars: extending them along an `R`-algebra map
 `φ : S →ₐ[R] S'` corresponds to applying `φ` to the coefficients. -/
 theorem tensorCommAlgEquivL_rTensor {S' : Type*} [CommSemiring S'] [Algebra R S']

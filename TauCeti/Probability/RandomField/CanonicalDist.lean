@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 public import TauCeti.Probability.RandomField.Basic
 import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 import Mathlib.MeasureTheory.Integral.Bochner.Basic
+import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
 
 /-!
 # The canonical pseudometric of a random field
@@ -37,7 +38,10 @@ from it is therefore the one for second-order fields.
   `L²(P)` seminorm of the increment `f s − f t`.
 * `TauCeti.IsSecondOrderField.ae_eq_of_tendsto_canonicalDist`: if `d(a n, t) → 0` and the values
   `f (a n)` converge almost surely to `y`, then `y = f t` almost surely.
-* `TauCeti.IsSecondOrderField.canonicalDist_triangle`: the triangle inequality.
+* `TauCeti.canonicalDist_triangle_of_memLp`: the triangle inequality assuming only `L²(P)`
+  increments.
+* `TauCeti.IsSecondOrderField.canonicalDist_triangle`: the triangle inequality for a second-order
+  field.
 * `TauCeti.IsSecondOrderField.canonicalDist_sq_eq_variance_add`: under a probability measure,
   `d(s, t)² = Var(f s − f t) + (E f s − E f t)²`.
 * `TauCeti.IsSecondOrderField.canonicalDist_sq_eq_covariance_add`: under a probability measure,
@@ -98,6 +102,14 @@ theorem canonicalDist_sq (f : T → Ω → ℝ) (P : Measure Ω) (s t : T) :
     canonicalDist f P s t ^ 2 = ∫ ω, (f s ω - f t ω) ^ 2 ∂P :=
   Real.sq_sqrt <| integral_nonneg fun _ ↦ sq_nonneg _
 
+/-- **Triangle inequality for the canonical distance** when the increments `f r - f s` and
+`f s - f t` lie in `L²(P)`. -/
+theorem canonicalDist_triangle_of_memLp {r s t : T}
+    (hrs : MemLp (fun ω ↦ f r ω - f s ω) 2 P) (hst : MemLp (fun ω ↦ f s ω - f t ω) 2 P) :
+    canonicalDist f P r t ≤ canonicalDist f P r s + canonicalDist f P s t := by
+  simpa only [canonicalDist_def, Pi.add_apply, sub_add_sub_cancel, Real.norm_eq_abs, sq_abs] using
+    hrs.sqrt_integral_norm_add_sq_le hst
+
 namespace IsSecondOrderField
 
 /-- For a second-order field, the canonical distance `d(s, t)` is the distance in `L²(P)`
@@ -132,8 +144,8 @@ theorem ae_eq_of_tendsto_canonicalDist (hf : IsSecondOrderField f P) {a : ℕ �
 
 /-- The **triangle inequality** for the canonical distance of a second-order field. -/
 theorem canonicalDist_triangle (hf : IsSecondOrderField f P) (r s t : T) :
-    canonicalDist f P r t ≤ canonicalDist f P r s + canonicalDist f P s t := by
-  simpa only [hf.canonicalDist_eq_dist] using dist_triangle _ _ _
+    canonicalDist f P r t ≤ canonicalDist f P r s + canonicalDist f P s t :=
+  canonicalDist_triangle_of_memLp ((hf.memLp r).sub (hf.memLp s)) ((hf.memLp s).sub (hf.memLp t))
 
 /-- The pseudometric space structure on the index set of a second-order field given by its
 canonical distance. This is a `def` rather than an instance, since it depends on `f` and `P`. -/

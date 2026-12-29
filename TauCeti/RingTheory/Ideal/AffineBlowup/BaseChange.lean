@@ -8,7 +8,7 @@ module
 public import Mathlib.RingTheory.TensorProduct.Maps
 public import TauCeti.RingTheory.Ideal.AffineBlowup.Basic
 public import Mathlib.RingTheory.Flat.Basic
-import TauCeti.LinearAlgebra.TensorProduct.Quotient
+import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
 # Base change of an affine blowup chart

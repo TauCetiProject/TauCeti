@@ -8,7 +8,7 @@ module
 import Mathlib.Algebra.CharP.Frobenius
 import TauCeti.Algebra.DualNumber.Basic
 public import TauCeti.LinearAlgebra.TensorProduct.Homology.Basic
-import TauCeti.LinearAlgebra.TensorProduct.Quotient
+import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
 # Homology does not commute with base change along Frobenius

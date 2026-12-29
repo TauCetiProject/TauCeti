@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.RationalPoint.Basic
 public import TauCeti.AlgebraicGeometry.Scheme.BaseAlgebra
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.HasPullback
+public import Mathlib.AlgebraicGeometry.Morphisms.QuasiFinite
 import TauCeti.AlgebraicGeometry.Scheme.FixedStalkMap
 import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 
@@ -26,6 +27,8 @@ More generally, the field-valued points with image `x` over `Spec k` correspond 
 
 * `AlgebraicGeometry.Scheme.exists_section_pullback_residueField`: the base change of `X` to the
   residue field `κ(x)` of a point `x` has a section over `Spec κ(x)`.
+* `AlgebraicGeometry.Scheme.Hom.exists_comp_eq_and_isFinite_comp`: a point of a locally quasi-finite
+  scheme over `k` with values in a field is defined over a finite extension of `k`.
 * `AlgebraicGeometry.Scheme.residueFieldPointEquiv`: embeddings of `κ(x)` over `k` parameterize
   the points lying over `x`. Its inverse is characterized by
   `AlgebraicGeometry.Scheme.residueFieldPointEquiv_symm_eq_iff`.
@@ -58,6 +61,17 @@ theorem exists_section_pullback_residueField (x : X) :
   rw [X.fromSpecResidueField_comp_over (k := k), Category.id_comp]
 
 end Field
+
+/-- **Field-valued points of locally quasi-finite schemes are defined over finite extensions.** A
+morphism from the spectrum of a field `L` to a locally quasi-finite scheme over a field `k`, for
+instance a finite one, factors through the spectrum of a finite extension of `k`. -/
+theorem Hom.exists_comp_eq_and_isFinite_comp {k L : Type u} [Field k] [Field L] {X : Scheme.{u}}
+    (p : X ⟶ Spec (.of k)) [LocallyQuasiFinite p] (σ : Spec (.of L) ⟶ X) :
+    ∃ (F : Type u) (_ : Field F) (q : Spec (.of L) ⟶ Spec (.of F)) (j : Spec (.of F) ⟶ X),
+      q ≫ j = σ ∧ IsFinite (j ≫ p) :=
+  ⟨X.residueField (σ (IsLocalRing.closedPoint L)), inferInstance,
+    Spec.map (X.descResidueField (stalkClosedPointTo σ)), X.fromSpecResidueField _,
+    descResidueField_stalkClosedPointTo_fromSpecResidueField L X σ, .of_locallyQuasiFinite _⟩
 
 variable {k L : Type u} [CommRing k] [Field L] [Algebra k L]
   (X : Scheme.{u}) [X.Over (Spec (.of k))]

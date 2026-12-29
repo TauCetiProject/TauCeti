@@ -7,6 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.Monoidal.FSymbols.Gauge.Basic
 public import TauCeti.CategoryTheory.Monoidal.FSymbols.Transport
+import TauCeti.LinearAlgebra.Matrix.Subsingleton
 
 /-!
 # The zigzag entry under gauges and relabelings
@@ -67,10 +68,7 @@ theorem smul_F_unit_unit_self (g : N.gaugeGroup R) (P : PreFSymbols R N) {a : ι
   have := Fin.subsingleton_iff_le_one.2 ha
   obtain rfl : i = k := Subsingleton.elim i k
   -- The two scalars of the gauge are the same entry of a `1 × 1` matrix and of its inverse.
-  have hg : (g.val a a N.unit).val i i * (g.val a a N.unit).inv i i = 1 := by
-    have h := congrFun (congrFun (g.val a a N.unit).val_inv i) i
-    rwa [Matrix.mul_apply, Fintype.sum_subsingleton _ i, Matrix.one_apply_eq] at h
-  rw [smul_F_unit_unit g P ha ha, mul_right_comm, hg, one_mul]
+  rw [smul_F_unit_unit g P ha ha, mul_right_comm, Units.val_mul_inv_apply_of_subsingleton, one_mul]
 
 end FusionRules.gaugeGroup
 

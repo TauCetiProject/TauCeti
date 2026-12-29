@@ -72,7 +72,8 @@ Maps into `PiLp p β` converge uniformly exactly when each coordinate does. A pr
 
 We also record `PiLp.univ_sum_single` (and its one-coordinate case `PiLp.unique_single`), the norm
 congruence `PiLp.norm_eq_of_forall_norm_eq` (and
-`PiLp.norm_toLp_comp_separationQuotient`), the scaled comparison
+`PiLp.norm_toLp_comp_separationQuotient`), its case `PiLp.norm_toLp_star` for the entrywise star,
+the scaled comparison
 `PiLp.norm_le_mul_of_forall_norm_le_mul`, the `ℓᵖ` norm `n ^ (1 / p)` of `n` vectors spanning
 `ℓʳₙ` isometrically (`PiLp.ofReal_norm_toLp_eq_of_norm_sum_smul_eq`), the coordinatewise mask
 `PiLp.coordIndicator`, the coordinate isometry `PiLp.singleLI` (and the continuous coordinate
@@ -210,6 +211,14 @@ theorem norm_eq_of_forall_norm_eq [∀ i, SeminormedAddGroup (E i)]
     [∀ i, SeminormedAddGroup (F i)] {x : PiLp p E} {y : PiLp p F}
     (h : ∀ i, ‖x i‖ = ‖y i‖) : ‖x‖ = ‖y‖ :=
   le_antisymm (norm_mono fun i ↦ (h i).le) (norm_mono fun i ↦ (h i).ge)
+
+/-- An isometric entrywise star, such as complex conjugation, preserves the finite `Lᵖ` norm. -/
+@[simp]
+theorem norm_toLp_star [∀ i, SeminormedAddCommGroup (E i)] [∀ i, StarAddMonoid (E i)]
+    [∀ i, NormedStarGroup (E i)] (x : ∀ i, E i) :
+    ‖WithLp.toLp p (star x)‖ = ‖WithLp.toLp p x‖ :=
+  norm_eq_of_forall_norm_eq fun i ↦ by
+    rw [WithLp.ofLp_toLp, WithLp.ofLp_toLp, Pi.star_apply, norm_star]
 
 /-- The finite `Lᵖ` norm is nonnegative for every exponent, including `p < 1`, where `PiLp p E`
 carries a norm but no seminormed group structure. -/

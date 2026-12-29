@@ -5,18 +5,19 @@ Authors: Codex
 -/
 module
 
-public import Mathlib.Algebra.CharP.Defs
-import Mathlib.Algebra.CharP.Algebra
 public import Mathlib.Algebra.DualNumber
 public import Mathlib.Algebra.Exact.Basic
 public import Mathlib.LinearAlgebra.Basis.Fin
 public import Mathlib.RingTheory.Artinian.Module
 public import Mathlib.RingTheory.DualNumber
+public import TauCeti.Algebra.TrivSqZeroExt.Basic
 public import TauCeti.Algebra.TrivSqZeroExt.Finite
 import Mathlib.LinearAlgebra.Basis.Prod
 
 /-!
 # Basic properties of dual numbers
+
+`DualNumber.eps_mul_eq_zero_iff_eps_dvd` identifies the annihilator of `ε` over any semiring.
 
 The dual numbers over a commutative semiring are a commutative semiring through a shortcut instance
 (`DualNumber.instCommSemiring`), which instance search finds even inside larger unification
@@ -318,14 +319,10 @@ theorem linearMap_ext_fstHom_sndHom
     f = g :=
   LinearMap.ext fun a => TrivSqZeroExt.ext (LinearMap.congr_fun h₁ a) (LinearMap.congr_fun h₂ a)
 
-/-- Dual numbers over a commutative semiring of characteristic `p` have characteristic `p`. -/
-instance instCharP {R : Type*} [CommSemiring R] {p : ℕ} [CharP R p] : CharP R[ε] p :=
-  charP_of_injective_algebraMap (R := R) (A := R[ε]) TrivSqZeroExt.inl_injective p
-
 /-- An element of `R[ε]` is annihilated by `ε` if and only if it is divisible by `ε`. -/
-theorem eps_mul_eq_zero_iff_eps_dvd {R : Type*} [CommSemiring R] {a : R[ε]} :
+theorem eps_mul_eq_zero_iff_eps_dvd {R : Type*} [Semiring R] {a : R[ε]} :
     (ε : R[ε]) * a = 0 ↔ ε ∣ a := by
-  rw [mul_comm, dvd_iff_exists_eq_mul_left]
-  exact (TauCeti.dualNumber_mul_eps_exact a).trans (exists_congr fun _ ↦ eq_comm)
+  rw [← fst_eq_zero_iff_eps_dvd]
+  simp [TrivSqZeroExt.ext_iff]
 
 end DualNumber
