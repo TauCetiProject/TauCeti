@@ -62,9 +62,8 @@ variable [NormSMulClass ℤ_[p] E]
 theorem norm_toClassC_one_mahlerTerm_pow_smul (e : E) (n : ℕ) :
     ‖toClassC S 1 (mahlerTerm p S ((p : ℤ_[p]) ^ n • e) (p ^ (2 * n)))‖ =
       (p : ℝ) ^ (n + 1) * ‖e‖ := by
-  rw [toClassC_mahlerTerm, ClassC.norm_mahlerTerm, ClassC.weight_def]
-  rw [Nat.length_digits _ _ hp.out.one_lt (pow_ne_zero _ hp.out.ne_zero),
-    Nat.log_pow hp.out.one_lt, NNReal.coe_one, one_mul, Real.rpow_natCast]
+  rw [toClassC_mahlerTerm, ClassC.norm_mahlerTerm, ClassC.weight_one_left,
+    Nat.length_digits _ _ hp.out.one_lt (pow_ne_zero _ hp.out.ne_zero), Nat.log_pow hp.out.one_lt]
   rw [norm_smul, norm_pow, PadicInt.norm_p, inv_pow, ← mul_assoc]
   rw [show 2 * n + 1 = n + 1 + n by omega, pow_add, mul_inv_cancel_right₀]
   exact pow_ne_zero _ (Nat.cast_ne_zero.mpr hp.out.ne_zero)
@@ -112,7 +111,7 @@ theorem instTopologicalSpace_lt_induced_eval [IsBoundedSMul ℤ_[p] E] [(𝓝[�
     refine tendsto_atTop_mono (fun n ↦ ?_) tendsto_natCast_atTop_atTop
     have hpos := norm_pos_iff.mpr (Set.mem_compl_singleton_iff.mp (hne n))
     refine ((div_lt_iff₀ hpos).mp ((hk n).trans ?_)).le
-    rw [ClassC.weight_def, NNReal.coe_one, one_mul, Real.rpow_natCast]
+    rw [ClassC.weight_one_left]
     exact_mod_cast Nat.lt_base_pow_length_digits (m := k n) hp.out.one_lt
   apply not_tendsto_of_tendsto_norm_toClassC_atTop S hdiv 0
   rw [hi.tendsto_nhds_iff, map_zero]
