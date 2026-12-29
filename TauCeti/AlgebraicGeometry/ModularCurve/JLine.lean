@@ -5,21 +5,26 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicGeometry.Morphisms.Finite
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.GeometricJ
 public import TauCeti.AlgebraicGeometry.AffineSpace.Line
 public import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
+import TauCeti.AlgebraicGeometry.Pullback.SpecMap
 
 /-!
 # The relative j-line
 
 The classifying morphism to the affine line over a ring records both the structure map and
-the geometric j-invariant. It commutes with base change.
+the geometric j-invariant. It commutes with base change, and with change of the coefficient ring.
+The line is the product of the `j`-line over `ℤ` with the spectrum of the ring
+(`AffineSpace.affineLineIsoProd`), and the classifying morphism is then the pair of the
+`j`-invariant and the structure map.
 -/
 
 public section
 
-open CategoryTheory AlgebraicGeometry Polynomial
+open CategoryTheory Limits AlgebraicGeometry AlgebraicGeometry.AffineSpace Polynomial
 
 namespace TauCeti.AlgebraicGeometry.EllipticCurveGeom
 
@@ -56,11 +61,8 @@ noncomputable def toJLine : S ⟶ Spec (.of R[X]) :=
     toJLine_appTop, eval₂_C]
 
 /-- Forgetting the coefficient map gives the absolute j-map. -/
-@[reassoc (attr := simp)] theorem toJLine_comp_SpecMap_eq_jMap :
-    E.toJLine s ≫ Spec.map (CommRingCat.ofHom
-      (MvPolynomial.eval₂Hom
-        ((Int.castRingHom R[X]).comp ((ULift.ringEquiv : ULift ℤ ≃+* ℤ) : ULift ℤ →+* ℤ))
-        (fun _ : PUnit.{u + 1} ↦ X))) = E.jMap := by
+@[reassoc (attr := simp)] theorem toJLine_comp_affineLineToInt :
+    E.toJLine s ≫ affineLineToInt R = E.jMap := by
   apply (AffineSpace.toSpecMvPolyIntEquiv PUnit).injective
   funext i
   rw [jMap_eq, Equiv.apply_symm_apply, AffineSpace.toSpecMvPolyIntEquiv_apply,
@@ -84,6 +86,32 @@ theorem toJLine_eq_iff (F : EllipticCurveGeom S) : E.toJLine s = F.toJLine s ↔
   · simp
   · rw [Scheme.Hom.comp_appTop, CommRingCat.comp_apply]
     rw [toJLine_appTop, toJLine_appTop, eval₂_X, eval₂_X, j_baseChange]
+
+/-- The relative j-line over `R` is compatible with change of the coefficient ring: for a family
+over an `R'`-scheme and a ring homomorphism `φ : R →+* R'`, the classifying map to `Spec R[X]` is
+the one to `Spec R'[X]` followed by `Spec φ[X]`. -/
+@[reassoc] theorem toJLine_comp_SpecMap_mapRingHom {R' : Type u} [CommRing R'] (φ : R →+* R')
+    (s : S ⟶ Spec (.of R')) :
+    E.toJLine s ≫ Spec.map (CommRingCat.ofHom (mapRingHom φ)) =
+      E.toJLine (s ≫ Spec.map (CommRingCat.ofHom φ)) := by
+  apply Scheme.Hom.ext_toSpecPolynomial
+  · -- the structure morphism of the affine line is by definition the spectrum of `C`
+    have h : Spec.map (CommRingCat.ofHom (mapRingHom φ)) ≫ Spec.map (CommRingCat.ofHom C) =
+        Spec.map (CommRingCat.ofHom C) ≫ Spec.map (CommRingCat.ofHom φ) :=
+      SpecMap_polynomial_comp_algebraMap φ
+    simp [h]
+  · rw [Scheme.Hom.comp_appTop, CommRingCat.comp_apply, Spec.map_appTop_ΓSpecIso_inv,
+      CommRingCat.ofHom_apply, coe_mapRingHom, map_X, toJLine_appTop, toJLine_appTop, eval₂_X,
+      eval₂_X]
+
+/-- If the relative j-map of a family over an `R`-scheme locally of finite type is integral, then it
+is finite. -/
+theorem isFinite_toJLine_of_isIntegralHom [LocallyOfFiniteType s] [IsIntegralHom (E.toJLine s)] :
+    IsFinite (E.toJLine s) := by
+  have : LocallyOfFiniteType (E.toJLine s ≫ Spec.map (CommRingCat.ofHom (C : R →+* R[X]))) := by
+    rwa [toJLine_comp_SpecMap_C]
+  exact (IsFinite.iff_isIntegralHom_and_locallyOfFiniteType _).mpr
+    ⟨inferInstance, locallyOfFiniteType_of_comp _ (Spec.map (CommRingCat.ofHom (C : R →+* R[X])))⟩
 
 variable {E} {S' : Scheme.{u}} {E' : EllipticCurveGeom S'} {f : S' ⟶ S}
   {g : E'.carrier ⟶ E.carrier}
@@ -112,5 +140,22 @@ theorem toJLine_eq_iff_exists_iso [IsSepClosed K] (b : Spec (.of K) ⟶ Spec (.o
     F.toJLine b = G.toJLine b ↔ ∃ e : F.carrier ≅ G.carrier,
       e.hom ≫ G.structureMap = F.structureMap ∧ F.zero ≫ e.hom = G.zero := by
   rw [toJLine_eq_iff, j_eq_iff_exists_iso]
+
+/-! ### The relative `j`-line and the `j`-line over `ℤ` -/
+
+section Product
+
+variable (R : Type u) [CommRing R]
+
+/-- As a morphism to `Spec ℤ[j] × Spec R`, the classifying morphism of an elliptic curve over an
+`R`-scheme is the pair of its `j`-invariant and the structure morphism. -/
+@[reassoc (attr := simp)]
+theorem toJLine_comp_affineLineIsoProd_hom {S : Scheme.{u}} (E : EllipticCurveGeom S)
+    (s : S ⟶ Spec (.of R)) : E.toJLine s ≫ (affineLineIsoProd R).hom = prod.lift E.jMap s := by
+  ext1
+  · rw [Category.assoc, affineLineIsoProd_hom_fst, prod.lift_fst, toJLine_comp_affineLineToInt]
+  · rw [Category.assoc, affineLineIsoProd_hom_snd, prod.lift_snd, toJLine_comp_SpecMap_C]
+
+end Product
 
 end TauCeti.AlgebraicGeometry.EllipticCurveGeom

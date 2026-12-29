@@ -44,7 +44,7 @@ and an exponent `c : ℕ`, the *twist modulus* is the ideal
   places of `D` are disjoint from the modulus of `ξ`.
 * `TauCeti.OneSidedBound.AdmissibleData.disjoint_union_complexConj_auxiliaryPrimePlaces`: the
   auxiliary places together with the places of `ξ` contain no conjugate pair and no place fixed
-  by conjugation.
+  by conjugation; `conjPlace_ne_of_mem_union` is the same for two given places.
 * `TauCeti.OneSidedBound.AdmissibleData.twistModulus_le_asIdeal_iff`: for `c ≠ 0`, the primes
   dividing `D.twistModulus ξ c` are precisely `D.auxiliaryPrimePlaces ∪ ξ.modulus`.
 * `TauCeti.OneSidedBound.AdmissibleData.twistModulus_ne_bot`,
@@ -145,6 +145,16 @@ theorem disjoint_union_complexConj_auxiliaryPrimePlaces {m : ℕ}
   · obtain ⟨v, hv, rfl⟩ := Set.mem_smul_set.mp hconj
     exact D.conjPlace_notMem_auxiliaryPrimePlaces hv (by rwa [HeightOneSpectrum.conjPlace_eq_smul])
 
+/-- No auxiliary place of `D` or place of a twist at level `p₀ p₁ N` is conjugate to an auxiliary
+place of `D` or a place of the twist. -/
+theorem conjPlace_ne_of_mem_union {m : ℕ} (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) m)
+    {v w : HeightOneSpectrum (𝓞 E)}
+    (hv : v ∈ (D.auxiliaryPrimePlaces : Set (HeightOneSpectrum (𝓞 E))) ∪ (ξ.modulus : Set _))
+    (hw : w ∈ (D.auxiliaryPrimePlaces : Set (HeightOneSpectrum (𝓞 E))) ∪ (ξ.modulus : Set _)) :
+    v.conjPlace ≠ w := fun h ↦
+  HeightOneSpectrum.conjPlace_notMem_of_disjoint
+    (D.disjoint_union_complexConj_auxiliaryPrimePlaces ξ) hv (h.symm ▸ hw)
+
 /-- For `c ≠ 0`, the prime ideals dividing `D.twistModulus ξ c` are precisely the auxiliary
 places of `D` together with the places in `ξ.modulus`. -/
 @[simp] theorem twistModulus_le_asIdeal_iff [DecidableEq (HeightOneSpectrum (𝓞 E))]
@@ -154,6 +164,31 @@ places of `D` together with the places in `ξ.modulus`. -/
   rw [twistModulus_def, ξ.modulusIdeal_eq_prod, w.isPrime.mul_le, w.isPrime.pow_le_iff hc,
     span_singleton_le_iff_mem, ← D.mem_auxiliaryPrimePlaces_iff,
     HeightOneSpectrum.prod_asIdeal_le_asIdeal_iff, Finset.mem_union]
+
+/-- `D.twistModulus ξ 1` is the squarefree product of the auxiliary places and the modulus of `ξ`.
+-/
+theorem twistModulus_one_eq_prod [DecidableEq (HeightOneSpectrum (𝓞 E))] {m : ℕ}
+    (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) m) :
+    D.twistModulus ξ 1 = ∏ w ∈ D.auxiliaryPrimePlaces ∪ ξ.modulus, w.asIdeal := by
+  rw [Finset.prod_union (D.disjoint_auxiliaryPrimePlaces_modulus ξ),
+    D.prod_asIdeal_eq_span_auxiliaryLevelFactor (fun _ ↦ D.mem_auxiliaryPrimePlaces_iff),
+    ← ξ.modulusIdeal_eq_prod, twistModulus_def, pow_one]
+
+/-- Two matrices over `Ô ⧸ (D.twistModulus ξ 1) Ô` agree if their reductions at every
+`w ∈ D.auxiliaryPrimePlaces ∪ ξ.modulus` agree. -/
+theorem matrix_eq_of_forall_quotientCompletedIdealResidue_eq
+    [DecidableEq (HeightOneSpectrum (𝓞 E))] {m : ℕ}
+    {ι κ : Type*} (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) m)
+    {A B : Matrix ι κ (FiniteAdeleRing.integralAdeles (𝓞 E) E ⧸
+      FiniteAdeleRing.completedIdeal E (D.twistModulus ξ 1))}
+    (h : ∀ w (hw : w ∈ D.auxiliaryPrimePlaces ∪ ξ.modulus),
+      A.map (w.quotientCompletedIdealResidue E
+        ((D.twistModulus_le_asIdeal_iff ξ one_ne_zero w).mpr hw)) =
+      B.map (w.quotientCompletedIdealResidue E
+        ((D.twistModulus_le_asIdeal_iff ξ one_ne_zero w).mpr hw))) : A = B := by
+  ext i j
+  exact FiniteAdeleRing.eq_of_forall_quotientCompletedIdealResidue_eq
+    (D.twistModulus_one_eq_prod ξ) fun w hw ↦ congrFun (congrFun (h w hw) i) j
 
 /-- For `c ≠ 0`, the twist modulus is a proper ideal of `𝓞 E`. -/
 @[simp] theorem twistModulus_ne_top {m : ℕ} (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) m) {c : ℕ}

@@ -1,0 +1,68 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.Values
+
+/-!
+# Weights of tangent vectors with values in a submodule
+
+Let `G` be the affine group over a commutative ring `k` with coordinate Hopf algebra `H`, whose
+cotangent space at the counit is finite projective, and let `𝔤` be its Lie algebra. Let `D(M) → G`
+be a homomorphism from a diagonalizable group. A point `p` of `D(M)` with values in a commutative
+`k`-algebra `B` acts on `Lie(G)(B) = B ⊗ 𝔤` by multiplication by `p(α)` on the weight space `𝔤_α`.
+So it conjugates the tangent vectors with values in a `k`-submodule `V` of `B` to the sum of the
+submodules `p(α) V ⊗ 𝔤_α` over the characters `α`.
+
+## Main results
+
+* `TauCeti.Bialgebra.adTangentValuedIn_mapDomain_eq_iSup`: the weight decomposition of the
+  conjugate of the tangent vectors with values in `V` by a point of `D(M)`.
+
+## References
+
+* J. S. Milne, *Algebraic Groups* (2017), §10 and Chapter 12.
+-/
+
+public section
+
+open TensorProduct
+
+namespace TauCeti.Bialgebra
+
+open Derivation
+
+/-- **Weight decomposition of the conjugate by a point of `D(M)`.** For a homomorphism `D(M) → G`
+presented by `π` and a point `p` of `D(M)` with values in `B`, the submodule `Ad(p) Lie(G)(V)` is
+the sum of the submodules `p(α) V ⊗ 𝔤_α` over the characters `α`. -/
+theorem adTangentValuedIn_mapDomain_eq_iSup {k H B M : Type*} [CommRing k] [CommRing H]
+    [_root_.HopfAlgebra k H] [Module.Finite k (CotangentSpace k H)]
+    [Module.Projective k (CotangentSpace k H)] [CommRing B] [Algebra k B] [CommGroup M]
+    (π : H →ₐc[k] MonoidAlgebra k M) (p : WithConv (MonoidAlgebra k M →ₐ[k] B))
+    (V : Submodule k B) :
+    adTangentValuedIn (BialgHom.mapDomain π p) V = ⨆ α, tangentTensor
+      (V.map (LinearMap.mulRight k (p.ofConv (MonoidAlgebra.single α 1))))
+      (adjointWeightSpace π α) := by
+  classical
+  rw [adTangentValuedIn_def, ← tangentTensor_top,
+    ← (isInternal_adjointWeightSpace π).submodule_iSup_eq_top, tangentTensor_iSup,
+    Submodule.map_iSup]
+  have h {α : M} (b : B) {ξ : Module.Dual k (CotangentSpace k H)}
+      (hξ : ξ ∈ adjointWeightSpace π α) :
+      (adRepresentation B ((CounitAlgebra.pointsMulEquiv k H B).symm
+          (BialgHom.mapDomain π p))).restrictScalars k (tangentScalarExtensionEquiv (b ⊗ₜ[k] ξ)) =
+        tangentScalarExtensionEquiv ((b * p.ofConv (MonoidAlgebra.single α 1)) ⊗ₜ[k] ξ) := by
+    rw [LinearMap.restrictScalars_apply, adRepresentation_apply]
+    exact adDerivation_tmul_of_mem_adjointWeightSpace π p b hξ
+  refine iSup_congr fun α ↦ le_antisymm (Submodule.map_le_iff_le_comap.2 <|
+    tangentTensor_le_iff.2 fun b hb ξ hξ ↦ ?_) (tangentTensor_le_iff.2 ?_)
+  · rw [Submodule.mem_comap, h b hξ]
+    exact tangentScalarExtensionEquiv_tmul_mem_tangentTensor (Submodule.mem_map_of_mem hb) hξ
+  · rintro _ ⟨b, hb, rfl⟩ ξ hξ
+    exact ⟨_, tangentScalarExtensionEquiv_tmul_mem_tangentTensor hb hξ, h b hξ⟩
+
+end TauCeti.Bialgebra

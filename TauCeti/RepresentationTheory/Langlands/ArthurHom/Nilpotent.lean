@@ -130,6 +130,12 @@ theorem differential_comp {W' : Type*} [Monoid W'] (ψ : ArthurHom W H) (f : W' 
     (ψ.comp f).differential = ψ.differential := by
   rw [differential, differential, sl2_comp]
 
+/-- A central twist does not change the differential. -/
+@[simp]
+theorem differential_centralTwist (ψ : ArthurHom W H) (z : W →* HopfAlgebra.center k H k) :
+    (ψ.centralTwist z).differential = ψ.differential := by
+  rw [differential, differential, sl2_centralTwist]
+
 /-- An Arthur homomorphism trivial on `SL₂` has zero differential. -/
 @[simp]
 theorem differential_ofWeil (φ : W →* WithConv (H →ₐ[k] k)) :
@@ -267,6 +273,18 @@ theorem neutral_comp {W' : Type*} [Monoid W'] (ψ : ArthurHom W H) (f : W' →* 
     (ψ.comp f).neutral = ψ.neutral := by
   rw [neutral_def, differential_comp, neutral_def]
 
+/-- A central twist does not change the nilpotent element. -/
+@[simp]
+theorem nilpotent_centralTwist (ψ : ArthurHom W H) (z : W →* HopfAlgebra.center k H k) :
+    (ψ.centralTwist z).nilpotent = ψ.nilpotent := by
+  rw [nilpotent_def, differential_centralTwist, nilpotent_def]
+
+/-- A central twist does not change the neutral element. -/
+@[simp]
+theorem neutral_centralTwist (ψ : ArthurHom W H) (z : W →* HopfAlgebra.center k H k) :
+    (ψ.centralTwist z).neutral = ψ.neutral := by
+  rw [neutral_def, differential_centralTwist, neutral_def]
+
 /-- An Arthur homomorphism trivial on `SL₂` has zero nilpotent element. -/
 @[simp]
 theorem nilpotent_ofWeil (φ : W →* WithConv (H →ₐ[k] k)) : (ofWeil φ).nilpotent = 0 := by
@@ -394,12 +412,10 @@ theorem isMonodromyGrading_comoduleDifferential_nilpotent (ψ : ArthurHom W H) (
     [AddCommGroup M] [Module k M] [Comodule k H M] [FiniteDimensional k M] :
     (Comodule.differential (R := k) (H := H) (M := M) ψ.nilpotent).IsMonodromyGrading 0
       fun j ↦ ψ.cocharacter.cocharacterWeightSpace M (-j) := by
-  have h := (ψ.isSl2TripleOrZero.symm.map
-    (Comodule.differential (R := k) (H := H) (M := M))).isMonodromyGrading_toEnd_f (K := k) (M := M)
-  rw [LieModule.toEnd_module_end, LieHom.id_apply] at h
-  convert h using 2 with j
+  convert (ψ.isSl2TripleOrZero.symm.map
+    (Comodule.differential (R := k) (H := H) (M := M))).isMonodromyGrading_eigenspace using 2 with j
   ext x
-  rw [ψ.cocharacterWeightSpace_cocharacter_eq_eigenspace, LieHom.id_apply,
+  rw [ψ.cocharacterWeightSpace_cocharacter_eq_eigenspace,
     Module.End.mem_eigenspace_iff, Module.End.mem_eigenspace_iff, map_neg, LinearMap.neg_apply,
     Int.cast_neg, neg_smul, neg_eq_iff_eq_neg]
 

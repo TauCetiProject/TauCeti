@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Module.LinearMap.Star
+public import Mathlib.LinearAlgebra.Basis.Bilinear
 public import Mathlib.LinearAlgebra.SesquilinearForm.Basic
 import Mathlib.Tactic.LinearCombination
 
@@ -19,7 +20,8 @@ asked of the scalars or of the values, so this holds over commutative semirings 
 any module that is an additive group. It is a module-valued, semiring form of the reverse
 direction of `LinearMap.isAlt_iff_eq_neg_flip`, which is stated for scalar-valued forms over a
 `CharZero` integral domain. Without a condition on doubling, a map with `ω x y + ω y x = 0` for all
-`x` and `y` is alternating as soon as `ω x x = 0` for the `x` in a spanning set.
+`x` and `y` is alternating as soon as `ω x x = 0` for the `x` in a spanning set. An alternating map
+is determined by its values on the pairs `(b i, b j)` with `i < j` of vectors of an ordered basis.
 
 For a star-sesquilinear form `a : V →ₗ⋆[R] V →ₗ[R] R` over a commutative star semiring, Mathlib's
 `LinearMap.IsSymm` (`∀ u v, starRingEnd R (a u v) = a v u`) is equivalent to the Hermitian
@@ -38,7 +40,8 @@ value `B x y`.
 Symmetry, nonnegativity and positive semidefiniteness pass to the pullback
 `(x, y) ↦ B (f x) (f y)` of a sesquilinear form along any linear map `f`. For the inclusion of a
 submodule this is the restriction of the form, and for the inverse of a linear equivalence it is
-the form written in new coordinates.
+the form written in new coordinates. A pullback `(x, y) ↦ B (f x) (g y)` along two linear maps is
+zero once it vanishes on spanning sets of their domains.
 
 ## Main results
 
@@ -49,6 +52,8 @@ the form written in new coordinates.
   is injective on its values.
 * `LinearMap.IsAlt.of_add_eq_zero_of_span_eq_top`: a sesquilinear map with `ω x y + ω y x = 0` for
   all `x` and `y` is alternating when `ω x x = 0` for the `x` in a spanning set.
+* `LinearMap.IsAlt.ext_basis`: two alternating sesquilinear maps are equal when they agree on the
+  pairs `(b i, b j)` with `i < j` of vectors of a basis.
 * `LinearMap.IsSymm.involutive_of_ne_zero`: a nonzero `σ`-Hermitian form forces `σ` to be
   involutive.
 * `LinearMap.eq_zero_of_forall_apply_self_eq_zero`: over a commutative ring with an involution
@@ -60,6 +65,8 @@ the form written in new coordinates.
 * `LinearMap.IsSymm.comp_compl₂`, `LinearMap.IsNonneg.comp_compl₂`,
   `LinearMap.IsPosSemidef.comp_compl₂`: the pullback `(x, y) ↦ B (f x) (f y)` along a linear map
   `f` keeps symmetry, nonnegativity and positive semidefiniteness.
+* `LinearMap.apply_eq_zero_of_span_eq_top`: a sesquilinear map vanishes on the pairs
+  `(f x, g y)` once it vanishes on those with `x` and `y` in spanning sets.
 * `TauCeti.scalarSesqForm R a`: the sesquilinear form `(x, y) ↦ star x * a * y` on `R`, for any
   `a` in a commutative star semiring.
 -/
@@ -109,6 +116,21 @@ theorem of_add_eq_zero_of_span_eq_top {R R₁ M N : Type*} [CommSemiring R] [Com
   | zero => rw [map_zero]
   | add x y _ _ hx hy => simp [hx, hy, h]
   | smul c x _ hx => simp [hx]
+
+/-- **Extensionality for alternating maps on a basis**: two alternating sesquilinear maps are equal
+when they agree on the pairs `(b i, b j)` with `i < j`, for a basis `b` indexed by a linearly
+ordered type. -/
+theorem ext_basis {R R₁ M N ι : Type*} [CommSemiring R] [CommSemiring R₁] [AddCommMonoid M]
+    [Module R₁ M] [AddCommMonoid N] [Module R N] {I₁ I₂ : R₁ →+* R} [LinearOrder ι]
+    {B B' : M →ₛₗ[I₁] M →ₛₗ[I₂] N} (hB : B.IsAlt) (hB' : B'.IsAlt) (b : Module.Basis ι R₁ M)
+    (h : ∀ i j, i < j → B (b i) (b j) = B' (b i) (b j)) : B = B' := by
+  have hswap {C : M →ₛₗ[I₁] M →ₛₗ[I₂] N} (hC : C.IsAlt) (x y : M) : C x y + C y x = 0 := by
+    simpa [hC x, hC y, add_comm] using hC (x + y)
+  refine LinearMap.ext_basis b b fun i j ↦ ?_
+  rcases lt_trichotomy i j with hij | rfl | hij
+  · exact h i j hij
+  · rw [hB, hB']
+  · exact left_neg_eq_right_neg (hswap hB _ _) (h j i hij ▸ hswap hB' _ _)
 
 end IsAlt
 
@@ -182,6 +204,17 @@ linear map is positive semidefinite. -/
 theorem IsPosSemidef.comp_compl₂ [LE R] {I : R →+* R} {B : M →ₛₗ[I] M →ₗ[R] R}
     (hB : B.IsPosSemidef) (f : N →ₗ[R] M) : ((B.comp f).compl₂ f).IsPosSemidef :=
   ⟨hB.isSymm.comp_compl₂ f, hB.isNonneg.comp_compl₂ f⟩
+
+/-- A sesquilinear map vanishes on all pairs `(f x, g y)` once it vanishes on the pairs with `x`
+and `y` in spanning sets. -/
+theorem apply_eq_zero_of_span_eq_top {P V₁ V₂ : Type*} [AddCommMonoid P] [Module R P]
+    [AddCommMonoid V₁] [Module R V₁] [AddCommMonoid V₂] [Module R V₂] {I : R →+* R}
+    (B : M →ₛₗ[I] N →ₗ[R] P) (f : V₁ →ₗ[R] M) (g : V₂ →ₗ[R] N) {S₁ : Set V₁} {S₂ : Set V₂}
+    (hS₁ : Submodule.span R S₁ = ⊤) (hS₂ : Submodule.span R S₂ = ⊤)
+    (h : ∀ x ∈ S₁, ∀ y ∈ S₂, B (f x) (g y) = 0) (x : V₁) (y : V₂) : B (f x) (g y) = 0 := by
+  have : (B.comp f).compl₂ g = 0 :=
+    ext_on hS₁ fun x hx ↦ ext_on hS₂ fun y hy ↦ h x hx y hy
+  exact congr_fun₂ this x y
 
 end Pullback
 

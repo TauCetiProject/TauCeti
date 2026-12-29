@@ -8,7 +8,7 @@ module
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 public import TauCeti.Algebra.Category.CommAlgCat.RestrictScalars
 public import TauCeti.AlgebraicGeometry.EllipticCurve.VariableChange.Representable
-public import TauCeti.AlgebraicGeometry.ModularCurve.MultiplicativeLevel.Universal
+public import TauCeti.AlgebraicGeometry.ModularCurve.MultiplicativeLevel.Universal.Basic
 public import TauCeti.AlgebraicGeometry.ModularCurve.MultiplicativeLevel.WeakArithmeticForm
 import Mathlib.RingTheory.Flat.IsBaseChange
 import TauCeti.LinearAlgebra.TensorProduct.Range
@@ -145,6 +145,16 @@ theorem extendScalarsRule_apply (f : ∀ A : CommAlgCat.{u} K, MuMarkedWeierstra
     extendScalarsRule K' f A X = f (CommAlgCat.restrictScalarsObj (algebraMap K K') A) X :=
   (rfl)
 
+/-- Extension of scalars on rules is semilinear. -/
+@[simp]
+theorem extendScalarsRule_smul (a : K)
+    (f : ∀ A : CommAlgCat.{u} K, MuMarkedWeierstrassCurve A N → A) :
+    extendScalarsRule K' (a • f) = algebraMap K K' a • extendScalarsRule K' f :=
+  funext₂ fun A X ↦ by
+    simp only [extendScalarsRule_apply, Algebra.smul_def, Pi.smul_apply]
+    -- `K` acts on the restriction of scalars of `A` through `K'` by definition
+    rfl
+
 end weakArithmeticForms
 
 open weakArithmeticForms
@@ -181,6 +191,28 @@ theorem extendScalarsRule_of {A : Type u} [CommRing A] [Algebra K A] [Algebra K'
   rw [show (φ.hom : A →+* A) = RingHom.id A from RingHom.ext hφ, X.map_id] at h
   exact (h.trans (hφ _)).symm
 
+/-- Extension of scalars of a weak arithmetic modular form along the identity of `K` is the
+identity. -/
+theorem extendScalarsRule_self : extendScalarsRule K f = f :=
+  funext₂ fun A X ↦ hf.extendScalarsRule_of (K' := K) (A := A) X
+
+/-- Extension of scalars of a weak arithmetic modular form is transitive in towers
+`K → K' → K''`. -/
+theorem extendScalarsRule_extendScalarsRule (K'' : Type u) [CommRing K''] [Algebra K K'']
+    [Algebra K' K''] [IsScalarTower K K' K''] :
+    extendScalarsRule K'' (extendScalarsRule K' f) = extendScalarsRule K'' f :=
+  funext₂ fun A X ↦ by
+    let : Algebra K' A := .compHom A (algebraMap K' K'')
+    let : Algebra K A := .compHom A (algebraMap K K'')
+    -- the algebra structures of `A` over `K` and `K'` factor through `K''` by definition
+    have : IsScalarTower K' K'' A := .of_algebraMap_eq' rfl
+    have : IsScalarTower K K'' A := .of_algebraMap_eq' rfl
+    have : IsScalarTower K K' A := .of_algebraMap_eq fun x ↦
+      congrArg (algebraMap K'' A) (IsScalarTower.algebraMap_apply K K' K'' x)
+    exact ((hf.extendScalars K').extendScalarsRule_of (K' := K'') (A := A) X).trans
+      ((hf.extendScalarsRule_of (K' := K') (A := A) X).trans
+        (hf.extendScalarsRule_of (K' := K'') (A := A) X).symm)
+
 end IsWeakArithmeticForm
 
 namespace weakArithmeticForms
@@ -192,10 +224,7 @@ noncomputable def extendScalars (k : ℤ) :
   toFun f := ⟨extendScalarsRule K' f.val,
     mem_weakArithmeticForms.mpr ((mem_weakArithmeticForms.mp f.property).extendScalars K')⟩
   map_add' _ _ := rfl
-  map_smul' a f := Subtype.ext <| funext₂ fun A X ↦ by
-    simp only [extendScalarsRule_apply, Algebra.smul_def, SetLike.val_smul, Pi.smul_apply]
-    -- `K` acts on the restriction of scalars of `A` through `K'` by definition
-    rfl
+  map_smul' a f := Subtype.ext (extendScalarsRule_smul K' a f.val)
 
 @[simp]
 theorem coe_extendScalars (f : weakArithmeticForms K N k) :
@@ -216,26 +245,17 @@ theorem eval_extendScalars {A : Type u} [CommRing A] [Algebra K A] [Algebra K' A
 /-- Extension of scalars along the identity of `K` is the identity. -/
 @[simp]
 theorem extendScalars_self (f : weakArithmeticForms K N k) : extendScalars K k f = f :=
-  Subtype.ext <| funext₂ fun A X ↦ by
-    rw [coe_extendScalars]
-    exact (mem_weakArithmeticForms.mp f.property).extendScalarsRule_of (K' := K) (A := A) X
+  Subtype.ext <| by
+    rw [coe_extendScalars, (mem_weakArithmeticForms.mp f.property).extendScalarsRule_self]
 
 /-- Extension of scalars is transitive in towers `K → K' → K''`. -/
 @[simp]
 theorem extendScalars_extendScalars (K'' : Type u) [CommRing K''] [Algebra K K''] [Algebra K' K'']
     [IsScalarTower K K' K''] (f : weakArithmeticForms K N k) :
     extendScalars K'' k (extendScalars K' k f) = extendScalars K'' k f :=
-  Subtype.ext <| funext₂ fun A X ↦ by
-    let : Algebra K' A := .compHom A (algebraMap K' K'')
-    let : Algebra K A := .compHom A (algebraMap K K'')
-    -- the algebra structures of `A` over `K` and `K'` factor through `K''` by definition
-    have : IsScalarTower K' K'' A := .of_algebraMap_eq' rfl
-    have : IsScalarTower K K'' A := .of_algebraMap_eq' rfl
-    have : IsScalarTower K K' A := .of_algebraMap_eq fun x ↦
-      congrArg (algebraMap K'' A) (IsScalarTower.algebraMap_apply K K' K'' x)
-    have h := (eval_extendScalars (K' := K'') X (extendScalars K' k f)).trans
-      ((eval_extendScalars X f).trans (eval_extendScalars (K' := K'') X f).symm)
-    rwa [MuMarkedWeierstrassCurve.eval_apply, MuMarkedWeierstrassCurve.eval_apply] at h
+  Subtype.ext <| by
+    rw [coe_extendScalars, coe_extendScalars, coe_extendScalars,
+      (mem_weakArithmeticForms.mp f.property).extendScalarsRule_extendScalarsRule K' K'']
 
 /-- If `N` is invertible in `K`, extension of scalars of weak arithmetic modular forms along an
 injective map `K → K'` is injective. -/
@@ -384,27 +404,18 @@ theorem mem_range_extendScalars_iff {A B : Type u} [CommRing A] [Algebra K A] [C
   have hf (f : weakArithmeticForms K N k) :
       (X.map (φ : A →+* B)).eval K' k (extendScalars K' k f) = φ (X.eval K k f) :=
     (eval_extendScalars _ f).trans (X.eval_map φ f)
-  refine ⟨?_, ?_⟩
-  · rintro ⟨f, rfl⟩
-    exact ⟨_, (hf f).symm⟩
-  · rintro ⟨a, ha⟩
-    obtain ⟨t, rfl⟩ := (baseChangeEquiv K' hN k).surjective g
-    -- the value of `t` at `X`, in `K' ⊗ A`, is `1 ⊗ a`
-    have ht (t : K' ⊗[K] weakArithmeticForms K N k) :
-        φ.toLinearMap.liftBaseChange K' ((X.eval K k).baseChange K' t) =
-          (X.map (φ : A →+* B)).eval K' k (baseChangeEquiv K' hN k t) := by
-      induction t with
-      | tmul b f => simp only [LinearMap.baseChange_tmul, LinearMap.liftBaseChange_tmul,
-          baseChangeEquiv_tmul, map_smul, hf, AlgHom.toLinearMap_apply]
-      | add x y hx hy => simp only [map_add, hx, hy]
-    have hta : (X.eval K k).baseChange K' t = 1 ⊗ₜ a := hφ <| by
-      rw [ht, ← ha, LinearMap.liftBaseChange_tmul, one_smul, AlgHom.toLinearMap_apply]
-    -- hence `a` is the value at `X` of a form over `K`, by faithfully flat descent
-    obtain ⟨f, rfl⟩ :=
-      ((X.eval K k).one_tmul_mem_range_baseChange_iff (A := K') a).mp ⟨t, hta⟩
-    have hf' : t = 1 ⊗ₜ f := (LinearMap.baseChange_injective_iff K _).mpr hX
-      (hta.trans (LinearMap.baseChange_tmul _ _ _).symm)
-    exact ⟨f, by rw [hf', baseChangeEquiv_tmul, one_smul]⟩
+  obtain ⟨t, rfl⟩ := (baseChangeEquiv K' hN k).surjective g
+  have ht (t : K' ⊗[K] weakArithmeticForms K N k) :
+      (φ.toLinearMap ∘ₗ X.eval K k).liftBaseChange K' t =
+        (X.map (φ : A →+* B)).eval K' k (baseChangeEquiv K' hN k t) := by
+    induction t with
+    | tmul b f => simp only [LinearMap.liftBaseChange_tmul, LinearMap.comp_apply,
+        baseChangeEquiv_tmul, map_smul, hf, AlgHom.toLinearMap_apply]
+    | add x y hx hy => simp only [map_add, hx, hy]
+  have h := LinearMap.liftBaseChange_comp_mem_range_iff hX hφ (t := t)
+  rw [ht] at h
+  refine Iff.trans (exists_congr fun f ↦ ?_) h.symm
+  rw [← baseChangeEquiv_symm_extendScalars K' hN, LinearEquiv.symm_apply_eq]
 
 end FaithfullyFlat
 

@@ -37,6 +37,8 @@ curvature equations of the two structures:
 
 * `TauCeti.SpinCStructure.selfDualTwoFormBundleChargeConjEquiv`: the identification `κ` on fibres.
 * `TauCeti.SpinCStructure.selfDualChargeConjSection`: the identification `κ` of smooth sections.
+* `TauCeti.SpinCStructure.selfDualChargeConjSectionLinearEquiv`: the same map, as an equivalence
+  linear over the smooth real functions.
 
 ## Main results
 
@@ -272,6 +274,41 @@ theorem selfDualChargeConjSection_symm_apply
   obtain ⟨η, rfl⟩ := (s.selfDualChargeConjSection o hQ b).surjective η
   rw [LinearEquiv.symm_apply_apply, selfDualChargeConjSection_apply,
     ContinuousLinearEquiv.symm_apply_apply]
+
+/-- The identification of smooth self-dual two-forms is linear over the smooth functions. -/
+@[simp]
+theorem selfDualChargeConjSection_smul_function (f : C^∞⟮IB, X; ℝ⟯)
+    (η : Cₛ^∞⟮IB; Λ⁺, s.selfDualTwoFormBundle o hQ b⟯) :
+    s.selfDualChargeConjSection o hQ b (f • η) = f • s.selfDualChargeConjSection o hQ b η := by
+  ext x : 1
+  simp only [selfDualChargeConjSection_apply, ContMDiffSection.smul_apply, map_smul]
+
+variable (o hQ b) in
+/-- **The identification of smooth self-dual two-forms, linear over the smooth functions**: the
+equivalence `TauCeti.SpinCStructure.selfDualChargeConjSection` as an isomorphism of modules over
+the smooth real functions. -/
+def selfDualChargeConjSectionLinearEquiv :
+    Cₛ^∞⟮IB; Λ⁺, s.selfDualTwoFormBundle o hQ b⟯ ≃ₗ[C^∞⟮IB, X; ℝ⟯]
+      Cₛ^∞⟮IB; Λ⁺, s.chargeConj.selfDualTwoFormBundle o hQ b⟯ :=
+  (s.selfDualChargeConjSection o hQ b).toAddEquiv.toLinearEquiv
+    s.selfDualChargeConjSection_smul_function
+
+/-- The equivalence linear over the smooth functions is the identification of smooth self-dual
+two-forms. -/
+@[simp]
+theorem selfDualChargeConjSectionLinearEquiv_apply
+    (η : Cₛ^∞⟮IB; Λ⁺, s.selfDualTwoFormBundle o hQ b⟯) :
+    s.selfDualChargeConjSectionLinearEquiv o hQ b η = s.selfDualChargeConjSection o hQ b η :=
+  (rfl)
+
+/-- The inverse of the equivalence linear over the smooth functions is the inverse identification
+of smooth self-dual two-forms. -/
+@[simp]
+theorem selfDualChargeConjSectionLinearEquiv_symm_apply
+    (η : Cₛ^∞⟮IB; Λ⁺, s.chargeConj.selfDualTwoFormBundle o hQ b⟯) :
+    (s.selfDualChargeConjSectionLinearEquiv o hQ b).symm η =
+      (s.selfDualChargeConjSection o hQ b).symm η :=
+  (rfl)
 
 end Smooth
 
