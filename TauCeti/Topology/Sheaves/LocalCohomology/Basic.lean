@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 import TauCeti.Topology.Sheaves.Stalks
+import TauCeti.Topology.Sheaves.Flasque.Locality
 public import TauCeti.Topology.Sheaves.SupportedCohomology
 import Mathlib.Algebra.Category.Grp.Zero
 import Mathlib.Topology.Sheaves.LocallySurjective
@@ -93,6 +94,8 @@ of the sheaf of hyperfunctions.
 * `CategoryTheory.Sheaf.shortExact_map_supportedSectionsFunctor`: `Γ_S` preserves a short exact
   sequence `0 ⟶ F₁ ⟶ F₂ ⟶ F₃ ⟶ 0` with `𝓗_S¹(F₁) = 0`;
 * `CategoryTheory.Sheaf.subsingleton_supportedH_of_isZero_supportedHSheaf`: support truncation;
+* `CategoryTheory.Sheaf.subsingleton_supportedH_of_cofinal_vanishing`: vanishing on cofinal
+  neighbourhoods in all degrees through `n` gives vanishing on the given open;
 * `CategoryTheory.Sheaf.isSheaf_supportedHPresheaf_of_isZero_supportedHSheaf`: if `𝓗_S^q(F) = 0`
   for `q < n`, the presheaf `W ↦ H_Sⁿ(W, F)` is a sheaf;
 * `CategoryTheory.Sheaf.supportedHSectionsEquiv`: under the same hypothesis,
@@ -105,6 +108,8 @@ of the sheaf of hyperfunctions.
   `H_Z^{n+j}(-, F) ≅ H_Z^j(-, 𝓗_Sⁿ(F))` when `𝓗_S^q(F) = 0` for all `q ≠ n`.
 
 ## References
+
+* The Formal Conjectures Authors, [HodgeConjecture, open restricted vanishing](https://github.com/Paul-Lez/HodgeConjecture/blob/8e2c6e031559b77a70734c30de60f6df95fc7eba/HodgeConjecture/Lemmas/AlgebraicTopology/Sheaf/OpenRestrictedVanishing.lean).
 
 * A. Grothendieck, *Local cohomology*, Lecture Notes in Mathematics 41, §1.
 * R. Hartshorne, *Algebraic Geometry*, Exercises II.1.20 and III.2.3.
@@ -547,6 +552,161 @@ theorem subsingleton_supportedH_of_isZero_supportedHSheaf {n : ℕ}
       (fun q hq ↦ h (q + 1) (by omega)) (by omega : q < n - 1) W
 
 end truncation
+
+section localVanishing
+
+open Abelian
+
+variable {T : ShortComplex (Sheaf (Opens.grothendieckTopology X) AddCommGrpCat.{u})}
+
+local instance (W : Opens X) :
+    (W.isOpenEmbedding.sheafPullback AddCommGrpCat.{u}).Additive :=
+  Functor.additive_of_iso (W.isOpenEmbedding.sheafPullbackIso AddCommGrpCat.{u})
+
+/-- Restriction of the supported-section sequence to an open on which the degree-one obstruction
+vanishes locally. -/
+private theorem restrictedSupportedSections_shortExact (hT : T.ShortExact) (W : Opens X)
+    (h : ∀ x ∈ W, ∀ (V : Opens X), x ∈ V → ∀ c : T.X₁.supportedH S V 1,
+      ∃ (U : Opens X) (hUV : U ≤ V), x ∈ U ∧ T.X₁.supportedHRestrict S hUV 1 c = 0) :
+    ((T.map (supportedSectionsFunctor S)).map (W.isOpenEmbedding.sheafPullback
+      AddCommGrpCat.{u})).ShortExact := by
+  let P := W.isOpenEmbedding.sheafPullback AddCommGrpCat.{u}
+  let e := W.isOpenEmbedding.sheafPullbackIso AddCommGrpCat.{u}
+  have : PreservesFiniteLimits P := preservesFiniteLimits_of_natIso e
+  have : PreservesFiniteColimits P := preservesFiniteColimits_of_natIso e
+  have := hT.mono_f
+  have : Mono (T.map (supportedSectionsFunctor S)).f :=
+    mono_supportedSectionsFunctor_map S T.f
+  refine { exact := (exact_map_supportedSectionsFunctor S hT.exact).map P
+           mono_f := P.map_mono _
+           epi_g := ?_ }
+  refine (TopCat.Sheaf.isLocallySurjective_iff_epi _).1 ?_
+  rw [TopCat.Presheaf.isLocallySurjective_iff]
+  intro V s x hx
+  let V' := W.isOpenEmbedding.functor.obj V
+  have hx' : x.val ∈ V' := ⟨x, hx, rfl⟩
+  obtain ⟨y, rfl⟩ := (T.X₃.supportedHZeroEquiv S V').surjective s
+  obtain ⟨U, hUV, hxU, hU⟩ := h x.val x.property V' hx' (y.comp hT.extClass rfl)
+  let U' := (Opens.map W.inclusion').obj U
+  have hU' : U' ≤ V := by
+    simpa only [V', Opens.map_functor_eq' _ W.isOpenEmbedding] using
+      (Opens.map W.inclusion').monotone hUV
+  have hUU : W.isOpenEmbedding.functor.obj U' = U := by
+    rw [Opens.functor_map_eq_inf, inf_eq_left.mpr]
+    intro z hz
+    obtain ⟨a, _, rfl⟩ := hUV hz
+    exact a.property
+  clear_value U'
+  subst U
+  rw [supportedHRestrict_comp] at hU
+  obtain ⟨z, hz⟩ := Ext.covariant_sequence_exact₃ _ hT _ (zero_add 1) hU
+  refine ⟨U', hU', ⟨T.X₂.supportedHZeroEquiv S _ z, ?_⟩, ?_⟩
+  · change ((supportedSectionsFunctor S).map T.g).hom.app _
+      (T.X₂.supportedHZeroEquiv S _ z) = _
+    rw [← supportedHZeroEquiv_naturality_right, hz]
+    exact Subtype.ext (coe_supportedHZeroEquiv_supportedHRestrict ..)
+  · obtain ⟨a, ha, he⟩ := hxU
+    exact (Subtype.ext he : a = x) ▸ ha
+
+/-- Vanishing of the local obstruction implies a dimension shift on the given open, with
+flasque supported sections on the next quotient. -/
+private theorem subsingleton_supportedH_succ_of_local_vanishing (W : Opens X) (n : ℕ)
+    [((W.isOpenEmbedding.sheafPullback AddCommGrpCat.{u}).obj
+      (F.supportedSectionsSheaf S)).IsFlasque]
+    (h : ∀ q ≤ n, ∀ x ∈ W, ∀ (V : Opens X), x ∈ V → ∀ c : F.supportedH S V (q + 1),
+      ∃ (U : Opens X) (hUV : U ≤ V), x ∈ U ∧ F.supportedHRestrict S hUV (q + 1) c = 0) :
+    Subsingleton (F.supportedH S W (n + 1)) := by
+  induction n generalizing F with
+  | zero =>
+    let T := TauCeti.injectiveCokernelSequence F
+    have hT : T.ShortExact := TauCeti.injectiveCokernelSequence_shortExact F
+    have : TopCat.Presheaf.IsFlasque T.X₂.obj := inferInstance
+    have : ((T.map (supportedSectionsFunctor S)).map
+        (W.isOpenEmbedding.sheafPullback AddCommGrpCat.{u})).X₁.IsFlasque :=
+      ‹((W.isOpenEmbedding.sheafPullback AddCommGrpCat.{u}).obj
+        (F.supportedSectionsSheaf S)).IsFlasque›
+    have hseq := restrictedSupportedSections_shortExact S hT W (h 0 le_rfl)
+    refine subsingleton_of_forall_eq 0 fun x ↦ ?_
+    obtain ⟨y, rfl⟩ := Ext.covariant_sequence_exact₁ _ hT x (Subsingleton.elim _ _) (zero_add 1)
+    have hh := TopCat.Sheaf.IsFlasque.epi_of_shortExact (U := ⊤) hseq
+    change Epi (((supportedSectionsFunctor S).map T.g).hom.app
+      (op (W.isOpenEmbedding.functor.obj ⊤))) at hh
+    rw [Opens.isOpenEmbedding_obj_top] at hh
+    obtain ⟨t, ht⟩ := (AddCommGrpCat.epi_iff_surjective _).1 hh
+      (T.X₃.supportedHZeroEquiv S W y)
+    obtain ⟨z, rfl⟩ := (T.X₂.supportedHZeroEquiv S W).surjective t
+    have hy : z.comp (Ext.mk₀ T.g) (add_zero 0) = y :=
+      (T.X₃.supportedHZeroEquiv S W).injective
+        ((supportedHZeroEquiv_naturality_right S T.g W z).trans ht)
+    rw [← hy, Ext.comp_assoc_of_second_deg_zero, hT.comp_extClass, Ext.comp_zero]
+  | succ n ih =>
+    let T := TauCeti.injectiveCokernelSequence F
+    have hT : T.ShortExact := TauCeti.injectiveCokernelSequence_shortExact F
+    have : TopCat.Presheaf.IsFlasque T.X₂.obj := inferInstance
+    have : ((T.map (supportedSectionsFunctor S)).map
+        (W.isOpenEmbedding.sheafPullback AddCommGrpCat.{u})).X₁.IsFlasque :=
+      ‹((W.isOpenEmbedding.sheafPullback AddCommGrpCat.{u}).obj
+        (F.supportedSectionsSheaf S)).IsFlasque›
+    have hseq := restrictedSupportedSections_shortExact S hT W (h 0 (by omega))
+    have : ((T.map (supportedSectionsFunctor S)).map
+        (W.isOpenEmbedding.sheafPullback AddCommGrpCat.{u})).X₂.IsFlasque :=
+      TopCat.Sheaf.isFlasque_sheafPullback_obj W.isOpenEmbedding (T.X₂.supportedSectionsSheaf S)
+    have : ((W.isOpenEmbedding.sheafPullback AddCommGrpCat.{u}).obj
+        (T.X₃.supportedSectionsSheaf S)).IsFlasque :=
+      TopCat.Sheaf.IsFlasque.of_shortExact_of_isFlasque₁₂ hseq
+    have := ih T.X₃ (fun q hq x hx V hxV c ↦ by
+      obtain ⟨U, hUV, hxU, hU⟩ := h (q + 1) (by omega) x hx V hxV (c.comp hT.extClass rfl)
+      rw [supportedHRestrict_comp] at hU
+      exact ⟨U, hUV, hxU, (relativeH'.extClass_postcomp_bijective_of_isFlasque hT
+        (S.complInclusion U) q).1 (hU.trans (map_zero _).symm)⟩)
+    exact (relativeH'.extClass_postcomp_bijective_of_isFlasque hT
+      (S.complInclusion W) n).2.subsingleton
+
+/-- Cofinal vanishing in every degree up to `n` on an open implies vanishing on that open.
+The neighbourhoods may depend on the degree. No vanishing outside the open is needed. -/
+theorem subsingleton_supportedH_of_cofinal_vanishing (W : Opens X) (n : ℕ)
+    (h : ∀ q ≤ n, ∀ x ∈ W, ∀ (V : Opens X), x ∈ V →
+      ∃ U : Opens X, U ≤ V ∧ x ∈ U ∧ Subsingleton (F.supportedH S U q)) :
+    Subsingleton (F.supportedH S W n) := by
+  let G := (W.isOpenEmbedding.sheafPullback AddCommGrpCat.{u}).obj (F.supportedSectionsSheaf S)
+  have hzero : IsZero G := by
+    rw [TopCat.Sheaf.isZero_iff_forall_isZero_stalk]
+    intro x
+    rw [TopCat.Presheaf.isZero_stalk_iff]
+    intro V s hx
+    let V' := W.isOpenEmbedding.functor.obj V
+    obtain ⟨U, hUV, hxU, hU⟩ := h 0 (Nat.zero_le _) x.val x.property V' ⟨x, hx, rfl⟩
+    have hU' : (Opens.map W.inclusion').obj U ≤ V := by
+      simpa only [V', Opens.map_functor_eq' _ W.isOpenEmbedding] using
+        (Opens.map W.inclusion').monotone hUV
+    refine ⟨_, hU', hxU, ?_⟩
+    rw [W.isOpenEmbedding.sheafPullback_obj_obj_map]
+    have hUU : W.isOpenEmbedding.functor.obj ((Opens.map W.inclusion').obj U) = U := by
+      rw [Opens.functor_map_eq_inf, inf_eq_left.mpr]
+      intro z hz
+      obtain ⟨a, _, rfl⟩ := hUV hz
+      exact a.property
+    have hsub : Subsingleton (F.supportedSections S U) :=
+      (F.supportedHZeroEquiv S U).symm.injective.subsingleton
+    have : Subsingleton (F.supportedSections S
+        (W.isOpenEmbedding.functor.obj ((Opens.map W.inclusion').obj U))) := by rw [hUU]; exact hsub
+    exact Subsingleton.elim (α := F.supportedSections S
+      (W.isOpenEmbedding.functor.obj ((Opens.map W.inclusion').obj U))) _ _
+  cases n with
+  | zero =>
+    have : Subsingleton (F.supportedSections S (W.isOpenEmbedding.functor.obj ⊤)) :=
+      AddCommGrpCat.subsingleton_of_isZero (((sheafToPresheaf _ _).map_isZero hzero).obj (op ⊤))
+    rw [Opens.isOpenEmbedding_obj_top] at this
+    exact (F.supportedHZeroEquiv S W).injective.subsingleton
+  | succ n =>
+    have : G.IsFlasque := TopCat.Presheaf.IsFlasque.of_isZero
+      ((sheafToPresheaf _ _).map_isZero hzero)
+    apply F.subsingleton_supportedH_succ_of_local_vanishing S W n
+    intro q hq x hx V hxV c
+    obtain ⟨U, hUV, hxU, hU⟩ := h (q + 1) (by omega) x hx V hxV
+    exact ⟨U, hUV, hxU, Subsingleton.elim _ _⟩
+
+end localVanishing
 
 section edge
 
