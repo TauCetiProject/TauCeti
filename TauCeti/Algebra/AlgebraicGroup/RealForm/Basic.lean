@@ -269,9 +269,8 @@ theorem isClosedEmbedding_realPointsHom : Topology.IsClosedEmbedding F.realPoint
 /-- **The real points of a real form are the points fixed by its conjugation.** -/
 theorem mem_range_realPointsHom_iff {x : WithConv (H →ₐ[ℂ] ℂ)} :
     x ∈ Set.range F.realPointsHom ↔ F.conjugation x = x := by
-  have hτ : {z : ℂ | (Complex.conjCAE : ℂ →ₐ[ℝ] ℂ) z = z} = Set.range (Algebra.ofId ℝ ℂ) := by
-    ext z
-    simpa [eq_comm] using Complex.conj_eq_iff_real
+  have hτ : {z : ℂ | (Complex.conjCAE : ℂ →ₐ[ℝ] ℂ) z = z} = Set.range (Algebra.ofId ℝ ℂ) :=
+    setOf_conjAe_apply_eq_self
   rw [conjugation, ContinuousMulEquiv.trans_apply, ContinuousMulEquiv.symm_apply_eq,
     ContinuousMulEquiv.trans_apply, ContinuousAlgEquiv.mapValueContinuousMulEquiv_apply,
     ← AlgHom.mem_mrange_mapValue_iff_mapValue_eq Complex.ofReal_injective hτ]

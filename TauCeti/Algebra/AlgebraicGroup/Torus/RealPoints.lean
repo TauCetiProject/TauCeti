@@ -11,6 +11,7 @@ public import TauCeti.Topology.Algebra.PointTopology.Group
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.Complex.Exponential
+import TauCeti.Algebra.AlgebraicGroup.CharacterValue
 import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.AutomorphismDescent
 import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
 import TauCeti.FieldTheory.Galois.Basic
@@ -55,9 +56,10 @@ but no nontrivial cocharacters.
 * `TauCeti.MultiplicativeType.exists_eq_mul_pointsHom_neg_one`,
   `TauCeti.MultiplicativeType.exists_mem_connectedComponentOfOne_eq_mul_pointsHom_neg_one`: the
   components of `T(ℝ)` are represented by signs.
-* `TauCeti.MultiplicativeType.monoidHom_eq_of_eqOn_connectedComponentOfOne`,
-  `TauCeti.MultiplicativeType.continuousMonoidHom_eq_of_deriv_eq`: homomorphisms and continuous
-  characters of `T(ℝ)` are determined by what they do on the identity component and at the signs.
+* `TauCeti.MultiplicativeType.monoidHom_eq_of_eqOn_connectedComponentOfOne_of_pointsHom_neg_one`,
+  `TauCeti.MultiplicativeType.continuousMonoidHom_eq_of_deriv_eq_of_pointsHom_neg_one`:
+  homomorphisms and continuous characters of `T(ℝ)` are determined by what they do on the identity
+  component and at the signs.
 * `TauCeti.MultiplicativeType.sq_mem_connectedComponentOfOne`: the group of components of `T(ℝ)` is
   killed by `2`.
 * `TauCeti.MultiplicativeType.connectedSpace_of_forall_eq_trivialCocharacter`: the real points of an
@@ -80,11 +82,6 @@ namespace TauCeti.MultiplicativeType
 
 variable {H : Type*} [CommRing H] [HopfAlgebra ℝ H] (hsplit : SplitsOver ℝ ℂ H)
 
-/-- The real numbers are the complex numbers fixed by the conjugation. -/
-private theorem setOf_conjAe_eq : {z | conjAe z = z} = Set.range (algebraMap ℝ ℂ) := by
-  ext z
-  exact conj_eq_iff_real.trans (exists_congr fun r ↦ eq_comm)
-
 /-- **One-parameter subgroups of the real points.** Let `X` be the group of characters over `ℂ` of
 an affine group `T = Spec H` over `ℝ` which splits over `ℂ`. A homomorphism `y : X → ℂ` which
 commutes with the complex conjugation is the logarithm of a continuous one-parameter subgroup `γ` of
@@ -105,7 +102,7 @@ theorem exists_continuousMonoidHom_of_forall_smul_eq_conj
   have hf (t : Multiplicative ℝ) : ∃ g : WithConv (H →ₐ[ℝ] ℝ),
       splitPointsMulEquiv ℂ hsplit (AlgHom.mapValue (Algebra.ofId ℝ ℂ) g) = f t :=
     (exists_splitPointsMulEquiv_mapValue_ofId_eq_iff hsplit (algebraMap ℝ ℂ).injective
-      setOf_conjAe_eq).2 fun χ ↦ Units.ext (by simp [f, hy, ← exp_conj])
+      setOf_conjAe_apply_eq_self).2 fun χ ↦ Units.ext (by simp [f, hy, ← exp_conj])
   choose γ hγ using hf
   have hinj : Function.Injective fun g : WithConv (H →ₐ[ℝ] ℝ) ↦
       splitPointsMulEquiv ℂ hsplit (AlgHom.mapValue (Algebra.ofId ℝ ℂ) g) :=
@@ -116,20 +113,16 @@ theorem exists_continuousMonoidHom_of_forall_smul_eq_conj
   · simp only [hγ, map_mul]
   · -- The point topology is detected on the characters, since they span `ℂ ⊗[ℝ] H`.
     refine (AlgHom.isEmbedding_mapValue (ψ := Algebra.ofId ℝ ℂ)
-      isometry_ofReal.isEmbedding).continuous_iff.2 (continuous_withConv_iff.2 fun h ↦ ?_)
-    have key (x : ℂ ⊗[ℝ] H) : Continuous fun t ↦
-        AlgHom.liftEquiv ℝ ℂ H ℂ (AlgHom.mapValue (Algebra.ofId ℝ ℂ) (γ t)).ofConv x := by
-      induction (hsplit ▸ Submodule.mem_top : x ∈ Submodule.span ℂ _) using
-        Submodule.span_induction with
-      | mem x hx =>
-        obtain ⟨χ, rfl⟩ := hx
-        simp_rw [← val_splitPointsMulEquiv_apply ℂ hsplit, hγ]
-        exact Complex.continuous_exp.comp
-          ((continuous_ofReal.comp continuous_toAdd).mul continuous_const)
-      | zero => simpa using continuous_const
-      | add x x' _ _ hx hx' => simpa only [map_add] using hx.fun_add hx'
-      | smul a x _ hx => simpa only [map_smul] using hx.fun_const_smul a
-    simpa using key (1 ⊗ₜ h)
+      isometry_ofReal.isEmbedding).continuous_iff.2 <|
+      (baseChangePointsContinuousMulEquiv (K := ℂ)).toHomeomorph.isEmbedding.continuous_iff.2 <|
+      (continuous_withConv_iff_groupLike hsplit).2 fun χ ↦
+        Continuous.congr (f := fun t ↦ cexp (t.toAdd * y (.ofMul χ)))
+          (Complex.continuous_exp.comp
+            ((continuous_ofReal.comp continuous_toAdd).mul continuous_const)) fun t ↦ ?_
+    rw [Function.comp_apply, ContinuousMulEquiv.toHomeomorph_eq_ofClass, Homeomorph.coe_ofClass,
+      baseChangePointsContinuousMulEquiv_apply, AlgHom.baseChangePointsMulEquiv_apply_ofConv,
+      ← val_splitPointsMulEquiv_apply ℂ hsplit]
+    exact (congrArg Units.val (DFunLike.congr_fun (hγ t) χ)).symm
   · exact congrArg Units.val (DFunLike.congr_fun (hγ (.ofAdd t)) χ)
 
 variable [Module.Free ℤ (Additive (CharacterGroup ℝ ℂ H))]
@@ -196,10 +189,10 @@ theorem exists_eq_mul_pointsHom_neg_one (g : WithConv (H →ₐ[ℝ] ℝ)) :
       g = γ (.ofAdd 1) * pointsHom ℝ a (-1) := by
   obtain ⟨y, w, hy, hw, hg⟩ := exists_eq_cexp_mul_neg_one_zpow _
     ((exists_splitPointsMulEquiv_mapValue_ofId_eq_iff hsplit (algebraMap ℝ ℂ).injective
-      setOf_conjAe_eq).1 ⟨g, rfl⟩)
+      setOf_conjAe_apply_eq_self).1 ⟨g, rfl⟩)
   obtain ⟨γ, hγ⟩ := exists_continuousMonoidHom_of_forall_smul_eq_conj hsplit y hy
   obtain ⟨a, rfl⟩ := (cocharacterAut_eq_self_iff_exists_baseChangeCocharacter hsplit
-    (algebraMap ℝ ℂ).injective setOf_conjAe_eq).1 hw
+    (algebraMap ℝ ℂ).injective setOf_conjAe_apply_eq_self).1 hw
   refine ⟨γ, a, AlgHom.mapValue_injective (φ := Algebra.ofId ℝ ℂ) (algebraMap ℝ ℂ).injective <|
     (splitPointsMulEquiv ℂ hsplit).injective <| MonoidHom.ext fun χ ↦ Units.ext ?_⟩
   have h1 : Units.map (Algebra.ofId ℝ ℂ).toMonoidHom (-1) = -1 := Units.ext (by simp)
@@ -218,7 +211,7 @@ theorem exists_mem_connectedComponentOfOne_eq_mul_pointsHom_neg_one (g : WithCon
 
 /-- Two homomorphisms from the real points of a torus to a monoid are equal if they agree on the
 identity component and at the signs `a(-1)` of the cocharacters `a` defined over `ℝ`. -/
-theorem monoidHom_eq_of_eqOn_connectedComponentOfOne {M : Type*} [Monoid M]
+theorem monoidHom_eq_of_eqOn_connectedComponentOfOne_of_pointsHom_neg_one {M : Type*} [Monoid M]
     {φ ψ : WithConv (H →ₐ[ℝ] ℝ) →* M}
     (h₀ : Set.EqOn φ ψ (Subgroup.connectedComponentOfOne (WithConv (H →ₐ[ℝ] ℝ))))
     (hsign : ∀ a : H →ₐc[ℝ] ℝ[T;T⁻¹], φ (pointsHom ℝ a (-1)) = ψ (pointsHom ℝ a (-1))) :
@@ -231,7 +224,7 @@ theorem monoidHom_eq_of_eqOn_connectedComponentOfOne {M : Type*} [Monoid M]
 `ℂˣ`, where `T` is a torus, are equal if they have the same differential, that is, the same
 derivative at `0` along every continuous one-parameter subgroup, and if they agree at the signs
 `a(-1)` of the cocharacters `a` defined over `ℝ`. -/
-theorem continuousMonoidHom_eq_of_deriv_eq {φ ψ : WithConv (H →ₐ[ℝ] ℝ) →ₜ* ℂˣ}
+theorem continuousMonoidHom_eq_of_deriv_eq_of_pointsHom_neg_one {φ ψ : WithConv (H →ₐ[ℝ] ℝ) →ₜ* ℂˣ}
     (hderiv : ∀ γ : Multiplicative ℝ →ₜ* WithConv (H →ₐ[ℝ] ℝ),
       deriv (fun t : ℝ ↦ (φ (γ (.ofAdd t)) : ℂ)) 0 = deriv (fun t : ℝ ↦ (ψ (γ (.ofAdd t)) : ℂ)) 0)
     (hsign : ∀ a : H →ₐc[ℝ] ℝ[T;T⁻¹], φ (pointsHom ℝ a (-1)) = ψ (pointsHom ℝ a (-1))) :

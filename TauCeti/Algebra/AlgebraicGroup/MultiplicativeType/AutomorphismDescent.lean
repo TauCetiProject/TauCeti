@@ -13,16 +13,16 @@ import TauCeti.Algebra.AlgebraicGroup.Cocharacter.ScalarConjugation
 /-!
 # Descent of points and cocharacters to the fixed ring of an automorphism
 
-Let `T = Spec H` be an affine group over `k` which splits over a `k`-algebra `L`, with group of
-characters `X` over `L`. Then the points of `T` in `L` are the homomorphisms `X → Lˣ`, and the
-cocharacters of `T` over `L` are the homomorphisms `X → ℤ`. Suppose that `k` is the subring of `L`
-fixed by an automorphism `σ` of `L`, for instance `k = ℝ`, `L = ℂ` and `σ` the complex conjugation.
-This file describes in the same terms what is defined over `k`:
+Let `L` be a `k`-algebra which is a domain, and let `T = Spec H` be an affine group over `k` which
+splits over `L`, such that `L ⊗[k] H` is torsion-free over `L`. The last condition is automatic if
+`L` is a field. Let `X` be the group of characters of `T` over `L`. Then the points of `T` in `L`
+are the homomorphisms `X → Lˣ`, and the cocharacters of `T` over `L` are the homomorphisms `X → ℤ`.
+Suppose that `k` is the subring of `L` fixed by an automorphism `σ` of `L`, for instance `k = ℝ`,
+`L = ℂ` and `σ` the complex conjugation. This file describes in the same terms what is defined over
+`k`:
 
 * the points of `T` in `k` are the homomorphisms `f : X → Lˣ` with `f (σ χ) = σ (f χ)`;
 * the cocharacters of `T` over `k` are the homomorphisms `X → ℤ` which are invariant under `σ`.
-
-The value of a cocharacter `l : 𝔾ₘ → T` over `k` at a unit `u` is the homomorphism `χ ↦ u ^ ⟨l, χ⟩`.
 
 ## Main results
 
@@ -32,8 +32,6 @@ The value of a cocharacter `l : 𝔾ₘ → T` over `k` at a unit `u` is the hom
   the coefficients of a cocharacter is the action of `σ` on `Hom(X, ℤ)`.
 * `TauCeti.MultiplicativeType.cocharacterAut_eq_self_iff_exists_baseChangeCocharacter`: the
   cocharacters of `T` over `k`.
-* `TauCeti.MultiplicativeType.splitPointsMulEquiv_pointsHom_apply`: the values of a cocharacter
-  over `k`.
 
 ## References
 
@@ -42,7 +40,7 @@ The value of a cocharacter `l : 𝔾ₘ → T` over `k` at a unit `u` is the hom
 
 public section
 
-open LaurentPolynomial TauCeti.Cocharacter WithConv
+open LaurentPolynomial
 open scoped TensorProduct
 
 namespace TauCeti.MultiplicativeType
@@ -50,9 +48,10 @@ namespace TauCeti.MultiplicativeType
 variable {k L H : Type*} [CommSemiring k] [CommRing L] [Algebra k L] [CommSemiring H]
   [HopfAlgebra k H]
 
-/-- **Descent of points.** Let `k` be the subring of `L` fixed by an automorphism `σ`, and suppose
-that `Spec H` splits over `L`. A homomorphism `f` from the characters over `L` to `Lˣ` comes from a
-point of `Spec H` with values in `k` if and only if `f (σ χ) = σ (f χ)` for all characters `χ`. -/
+/-- **Descent of points.** Let `k` be the subring of `L` fixed by an automorphism `σ`. Suppose that
+`L` has no zero divisors, that `L ⊗[k] H` is torsion-free over `L` and that `Spec H` splits over
+`L`. A homomorphism `f` from the characters over `L` to `Lˣ` comes from a point of `Spec H` with
+values in `k` if and only if `f (σ χ) = σ (f χ)` for all characters `χ`. -/
 theorem exists_splitPointsMulEquiv_mapValue_ofId_eq_iff [NoZeroDivisors L]
     [Module.IsTorsionFree L (L ⊗[k] H)] (hsplit : SplitsOver k L H) {σ : L ≃ₐ[k] L}
     (hk : Function.Injective (algebraMap k L)) (hσ : {s | σ s = s} = Set.range (algebraMap k L))
@@ -70,28 +69,10 @@ theorem exists_splitPointsMulEquiv_mapValue_ofId_eq_iff [NoZeroDivisors L]
   · rw [MonoidHom.conjComp_apply_apply, MulDistribMulAction.toMulEquiv_symm_apply, ← h,
       smul_inv_smul]
 
-/-- **The values of a cocharacter.** Let `l` be a cocharacter of `Spec H` over `k`, where `Spec H`
-splits over `L`. The character `χ` over `L` takes the value `u ^ n` at the point `l(u)`, where `n`
-is the pairing of `χ` with `l`. -/
-theorem splitPointsMulEquiv_pointsHom_apply [IsDomain L] [Module.IsTorsionFree L (L ⊗[k] H)]
-    {A : Type*} [CommSemiring A] [Algebra L A] [Algebra k A] [IsScalarTower k L A]
-    (hsplit : SplitsOver k L H) (l : H →ₐc[k] k[T;T⁻¹]) (u : Aˣ) (χ : CharacterGroup k L H) :
-    splitPointsMulEquiv A hsplit (pointsHom A l u) χ =
-      u ^ cocharacterOfBialgHom L (l.baseChangeCocharacter L) (.ofMul χ) := by
-  have h : AlgHom.liftEquiv k L H A (pointsHom A l u).ofConv =
-      (laurentEval (R := L) u).comp (l.baseChangeCocharacter L : L ⊗[k] H →ₐ[L] L[T;T⁻¹]) := by
-    have hu : ((laurentEval (R := L) u).restrictScalars k).comp
-        (AddMonoidAlgebra.mapAlgHom ℤ (Algebra.ofId k L)) = laurentEval u :=
-      laurentEval_unique _ _ (by simp)
-    refine Algebra.TensorProduct.ext_ring (AlgHom.ext fun x ↦ ?_)
-    simpa [pointsHom_apply, BialgHom.mapDomain_apply] using (DFunLike.congr_fun hu (l x)).symm
-  refine Units.ext ?_
-  rw [val_splitPointsMulEquiv_apply, h, AlgHom.comp_apply, BialgHom.coe_toAlgHom,
-    apply_characterGroup_val, laurentEval_T]
-
 /-- **The action of `σ` on cocharacters.** Applying an automorphism `σ` of `L` to the coefficients
 of a cocharacter `l` over `L` corresponds to the action of `σ` on `Hom(X, ℤ)`, where `X` is the
 group of characters over `L`. -/
+@[simp]
 theorem cocharacterOfBialgHom_scalarConjCocharacter [ConnectedSpace (PrimeSpectrum L)]
     (σ : L ≃ₐ[k] L) (l : L ⊗[k] H →ₐc[L] L[T;T⁻¹]) :
     cocharacterOfBialgHom L (l.scalarConjCocharacter σ) =
@@ -106,9 +87,9 @@ theorem cocharacterOfBialgHom_scalarConjCocharacter [ConnectedSpace (PrimeSpectr
   simp only [T, AddMonoidAlgebra.mapRingEquiv_single, map_one]
 
 /-- **Descent of cocharacters.** Let `k` be the subring of a domain `L` fixed by an automorphism
-`σ`, and suppose that `Spec H` splits over `L`. A cocharacter over `L`, viewed as a homomorphism
-from the characters over `L` to `ℤ`, is fixed by `σ` if and only if it comes from a morphism
-`𝔾ₘ → Spec H` over `k`. -/
+`σ`. Suppose that `L ⊗[k] H` is torsion-free over `L`, which is automatic if `L` is a field, and
+that `Spec H` splits over `L`. A cocharacter over `L`, viewed as a homomorphism from the characters
+over `L` to `ℤ`, is fixed by `σ` if and only if it comes from a morphism `𝔾ₘ → Spec H` over `k`. -/
 theorem cocharacterAut_eq_self_iff_exists_baseChangeCocharacter [IsDomain L]
     [Module.IsTorsionFree L (L ⊗[k] H)] (hsplit : SplitsOver k L H) {σ : L ≃ₐ[k] L}
     (hk : Function.Injective (algebraMap k L)) (hσ : {s | σ s = s} = Set.range (algebraMap k L))
