@@ -29,11 +29,12 @@ there: it is symmetric, with Cartan matrix the Cartan matrix of type `A_{n-1}`, 
 soon as `k` is nontrivial, and it is Demazure surjective, since the coordinate form `x_i^*` takes
 the value `1` on `α_i` and `α_i^∨` takes the value `1` on `x_i`. So the Demazure operators of every
 simple reflection are defined and `k[x_1, …, x_n]` is free of rank two over the invariants of each
-simple reflection (`CoxeterMatrix.Realization.DemazureSurjective.free_invariants`), over every `k`,
-including `ℤ` and fields of characteristic `2`. This is the realization from which type `A`
-Soergel bimodules, Rouquier complexes and triply graded link homology are built. It is faithful on
-`k^n`, but not on the span of the roots in general: for `n = 2` and `k = 𝔽₂` the reflection fixes
-`α_1 = -α_1`.
+simple reflection (`CoxeterMatrix.Realization.DemazureSurjective.free_invariants`, and
+`CoxeterMatrix.Realization.DemazureSurjective.finrank_invariants` for the rank over nontrivial
+`k`), over every `k`, including `ℤ` and fields of characteristic `2`. This is the realization from
+which type `A` Soergel bimodules, Rouquier complexes and triply graded link homology are built. It
+is faithful on `k^n`, but not on the span of the roots in general: for `n = 2` and `k = 𝔽₂` the
+reflection fixes `α_1 = -α_1`.
 
 The module `k^n` is `Fin n →₀ k`, the module on which `TauCeti.adjDemazure` is defined, and the
 coordinates are numbered from `0`: the coordinates `i` and `i + 1` of the `i`-th simple reflection
@@ -63,8 +64,9 @@ are `TauCeti.BraidGroup.strand i` and `TauCeti.BraidGroup.strandSucc i`.
 
 ## References
 
-* B. Elias and G. Williamson, *Soergel calculus*, Represent. Theory 20 (2016), Example 3.2 and
-  Assumption 3.7.
+* B. Elias and G. Williamson, *Soergel calculus*, Represent. Theory 20 (2016),
+  arXiv:1309.0865, cited in the numbering of arXiv v1, which the published version does not
+  share: Example 3.2 and Assumption 3.7.
 * M. Khovanov, *Triply-graded link homology and Hochschild homology of Soergel bimodules*,
   Int. J. Math. 18 (2007), §2, for the ring `k[x_1, …, x_n]` with its `S_n`-action.
 -/
