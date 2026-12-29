@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.Tangent.Basic
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.OpenClosed.Subfunctor
-public import TauCeti.Algebra.DualNumber.PowerSeries
+public import TauCeti.RingTheory.PowerSeries.Jet.Basic
 
 /-!
 # Tangent spaces and curve spans of subfunctors of the loop Grassmannian
@@ -284,25 +284,29 @@ variable {z : LoopGrassmannianPoints k H k}
 variable (Z z) in
 /-- **Derivatives of formal curves**: the tangent vectors `x` for which `(1 + ε x) z` is the value
 at `X = ε` of a formal curve in `Z`, a point of `Z` over `k⟦X⟧`. Its value at `X = 0` is then `z`,
-by `TauCeti.HopfAlgebra.loopGrassmannianMapValue_fstHom_comp_ofPowerSeries_eq`. -/
+by `TauCeti.HopfAlgebra.loopGrassmannianMapValue_fstHom_comp_aevalOfPowEqZero_eq`. -/
 def loopGrassmannianCurveTangents : Set (Derivation k H (Bialgebra.CounitAlgebra k H k⸨X⸩)) :=
   {x | ∃ γ : LoopGrassmannianPoints k H k⟦X⟧, γ ∈ Z.obj (op (op (.of k k⟦X⟧))) ∧
-    loopGrassmannianMapValue (DualNumber.ofPowerSeries k) γ = loopGrassmannianDeformation z x}
+    loopGrassmannianMapValue (PowerSeries.aevalOfPowEqZero ε DualNumber.eps_pow_two) γ =
+      loopGrassmannianDeformation z x}
 
 variable {x : Derivation k H (Bialgebra.CounitAlgebra k H k⸨X⸩)}
 
 /-- Membership in the set of derivatives of formal curves. -/
 theorem mem_loopGrassmannianCurveTangents_iff : x ∈ loopGrassmannianCurveTangents Z z ↔
     ∃ γ : LoopGrassmannianPoints k H k⟦X⟧, γ ∈ Z.obj (op (op (.of k k⟦X⟧))) ∧
-      loopGrassmannianMapValue (DualNumber.ofPowerSeries k) γ = loopGrassmannianDeformation z x :=
+      loopGrassmannianMapValue (PowerSeries.aevalOfPowEqZero ε DualNumber.eps_pow_two) γ =
+        loopGrassmannianDeformation z x :=
   Iff.rfl
 
-/-- A formal curve whose value at `X = ε` is a deformation of `z` has the value `z` at `X = 0`. -/
-theorem loopGrassmannianMapValue_fstHom_comp_ofPowerSeries_eq
+/-- A formal curve whose value at `X = ε` is a deformation of `z` has the value `z` at `X = 0`,
+the reduction of its value at `X = ε` modulo `ε`. -/
+theorem loopGrassmannianMapValue_fstHom_comp_aevalOfPowEqZero_eq
     {γ : LoopGrassmannianPoints k H k⟦X⟧}
-    (hγ : loopGrassmannianMapValue (DualNumber.ofPowerSeries k) γ =
+    (hγ : loopGrassmannianMapValue (PowerSeries.aevalOfPowEqZero ε DualNumber.eps_pow_two) γ =
       loopGrassmannianDeformation z x) :
-    loopGrassmannianMapValue ((fstHom k k k).comp (DualNumber.ofPowerSeries k)) γ = z := by
+    loopGrassmannianMapValue
+      ((fstHom k k k).comp (PowerSeries.aevalOfPowEqZero ε DualNumber.eps_pow_two)) γ = z := by
   rw [← loopGrassmannianMapValue_loopGrassmannianMapValue, hγ,
     loopGrassmannianMapValue_fstHom_loopGrassmannianDeformation]
 
@@ -310,7 +314,7 @@ theorem loopGrassmannianMapValue_fstHom_comp_ofPowerSeries_eq
 theorem mem_of_mem_loopGrassmannianCurveTangents (hx : x ∈ loopGrassmannianCurveTangents Z z) :
     z ∈ Z.obj (op (op (.of k k))) := by
   obtain ⟨γ, hγ, h⟩ := hx
-  rw [← loopGrassmannianMapValue_fstHom_comp_ofPowerSeries_eq h]
+  rw [← loopGrassmannianMapValue_fstHom_comp_aevalOfPowEqZero_eq h]
   exact loopGrassmannianMapValue_mem _ hγ
 
 /-- The set of derivatives of formal curves increases with the subfunctor. -/
@@ -332,7 +336,7 @@ theorem adDerivation_mem_loopGrassmannianCurveTangents {g : WithConv (H →ₐ[k
   refine ⟨_, hg γ hγ, ?_⟩
   rw [loopGrassmannianMapValue_smul, h, ← smul_loopGrassmannianDeformation,
     AlgHom.mapValue_mapValue, ← HahnSeries.mapAlgHom_comp,
-    Subsingleton.elim ((DualNumber.ofPowerSeries k).comp (Algebra.ofId k k⟦X⟧)) (inlAlgHom k k k)]
+    Subsingleton.elim (AlgHom.comp _ (Algebra.ofId k k⟦X⟧)) (inlAlgHom k k k)]
 
 variable (Z z) in
 /-- **The curve span of `Z` at `z`**: the `k`-submodule spanned by the derivatives of the formal
@@ -392,7 +396,7 @@ theorem adTangentValuedIn_lattice_le_loopGrassmannianCurveSpan {g : WithConv (H 
     ⟨_, loopGrassmannianMapValue_mem (Algebra.ofId k k⟦X⟧) hg, ?_⟩
   rw [loopGrassmannianDeformation_loopGrassmannianClass_eq_iff.2 (by rwa [sub_zero]),
     loopGrassmannianDeformation_zero, loopGrassmannianMapValue_loopGrassmannianMapValue,
-    Subsingleton.elim ((DualNumber.ofPowerSeries k).comp (Algebra.ofId k k⟦X⟧)) (inlAlgHom k k k)]
+    Subsingleton.elim (AlgHom.comp _ (Algebra.ofId k k⟦X⟧)) (inlAlgHom k k k)]
 
 /-- The curve span of `Z` at the class of `g` is the sum of `Ad(g) Lie(G)(k⟦t⟧)` and of its
 intersection with the tangent space `Ad(g) Lie(G)(t⁻¹k[t⁻¹])` of `Gr_G`. -/
