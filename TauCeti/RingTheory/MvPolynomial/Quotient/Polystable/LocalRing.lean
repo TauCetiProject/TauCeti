@@ -70,8 +70,10 @@ private theorem exists_localization_atPrime_of_equation
       Nonempty (Localization.AtPrime x.asIdeal ≃ₐ[R] Localization.AtPrime y.asIdeal) := by
   let Q := x.asIdeal.comap F.toRingHom
   obtain ⟨u, hu, ⟨G⟩⟩ := h (Q.under A)
+  rw [← Ideal.span_singleton_mul_span_singleton, ← hJ] at G
   obtain ⟨Q', _, _, ⟨g⟩⟩ :=
-    Localization.AtPrime.exists_quotient_mul_algEquiv J (Q.under A) Q hJ hu
+    Localization.AtPrime.exists_quotient_mul_algEquiv J (Q.under A) Q (Ideal.span {u})
+      (mt (Ideal.span_singleton_le_iff_mem _).mp hu)
   let y : PrimeSpectrum (PolystableBlock R ι 0) :=
     ⟨Q'.comap G.toRingHom, inferInstance⟩
   exact ⟨y, ⟨(Localization.localAlgEquiv Q x.asIdeal F rfl).symm.trans <|

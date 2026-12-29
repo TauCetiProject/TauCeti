@@ -25,8 +25,8 @@ on such quotients and the associated tensor product comparison.
 * `IsLocalization.AtPrime.quotient`: if `S` is a localization of `R` at `p`, then `S ⧸ I S` is a
   localization of `R ⧸ I` at `Q`.
 * `Localization.AtPrime.quotientEquiv`: the isomorphism `(R ⧸ I)_Q ≃ R_p ⧸ I R_p`.
-* `Localization.AtPrime.exists_quotient_mul_algEquiv` shows that multiplying a hypersurface
-  equation by a factor outside the prime preserves the local ring.
+* `Localization.AtPrime.exists_quotient_mul_algEquiv` shows that multiplying the defining
+  ideal by an ideal not contained in the prime preserves the local ring.
 * `Ideal.exists_smul_eq_atPrime`: modulo a maximal-ideal power, every localisation scalar acts as
   a scalar from the original ring.
 * `Ideal.quotientTensorEquivAtPrime`: base change to the prime-power quotient agrees with
@@ -74,26 +74,20 @@ theorem quotientEquiv_symm_algebraMap (r : R) :
     (quotientEquiv I p Q).symm (algebraMap R _ r) = algebraMap R _ r :=
   ((quotientEquiv I p Q).symm.restrictScalars R).commutes r
 
-/-- At any point of the hypersurface `f = 0` where `u` is invertible, the ambient
-hypersurface `u * f = 0` has the same local ring, as an algebra over the original ring. -/
-theorem exists_quotient_mul_algEquiv {f u : R}
-    (hI : I = Ideal.span {f}) (hu : u ∉ p) :
-    ∃ (Q' : Ideal (R ⧸ Ideal.span {u * f})) (_ : Q'.IsPrime) (_ : Q'.LiesOver p),
+/-- If `J` is not contained in `p`, then `R ⧸ I` and `R ⧸ (J * I)` have isomorphic local
+rings over `p` as `R`-algebras. -/
+theorem exists_quotient_mul_algEquiv (J : Ideal R) (hJ : ¬ J ≤ p) :
+    ∃ (Q' : Ideal (R ⧸ (J * I))) (_ : Q'.IsPrime) (_ : Q'.LiesOver p),
       Nonempty (Localization.AtPrime Q ≃ₐ[R] Localization.AtPrime Q') := by
-  let J : Ideal R := Ideal.span {u * f}
-  have hle : J ≤ I := by
-    rw [hI, Ideal.span_singleton_le_iff_mem]
-    exact Ideal.mul_mem_left _ _ (Ideal.mem_span_singleton_self _)
+  have hle : J * I ≤ I := Ideal.mul_le_right
   let φ := Ideal.Quotient.factorₐ R hle
   let Q' := Q.comap φ.toRingHom
   have hQ' : Q'.LiesOver p := Ideal.LiesOver.of_eq_comap p (Q := Q) φ rfl
   have h : I.map (algebraMap R (Localization.AtPrime p)) =
-      J.map (algebraMap R (Localization.AtPrime p)) := by
-    have hu' := (IsLocalization.AtPrime.isUnit_to_map_iff (Localization.AtPrime p) p u).2 hu
-    simp only [hI, J, Ideal.map_span, Set.image_singleton, map_mul,
-      Ideal.span_singleton_mul_left_unit hu']
+      (J * I).map (algebraMap R (Localization.AtPrime p)) := by
+    rw [Ideal.map_mul, IsLocalization.AtPrime.map_eq_top_of_not_le _ hJ, Ideal.top_mul]
   exact ⟨Q', inferInstance, hQ', ⟨((quotientEquiv I p Q).restrictScalars R).trans <|
-    (Ideal.quotientEquivAlgOfEq R h).trans ((quotientEquiv J p Q').symm.restrictScalars R)⟩⟩
+    (Ideal.quotientEquivAlgOfEq R h).trans ((quotientEquiv (J * I) p Q').symm.restrictScalars R)⟩⟩
 
 end Localization.AtPrime
 
