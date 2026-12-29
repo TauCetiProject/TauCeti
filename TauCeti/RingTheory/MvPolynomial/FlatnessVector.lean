@@ -35,6 +35,8 @@ which three distinct lines of the zero set of `P` pass.
 ## Main definitions
 
 * `MvPolynomial.flatnessVector P j`: the vector of polynomials `(H *ᵥ (eⱼ ⨯₃ N)) ⨯₃ N`.
+* `MvPolynomial.tangentSpaceBasis`: the basis of the tangent space at a point with `Nᵢ ≠ 0` that
+  consists of the vectors `eⱼ ⨯₃ N` with `j ≠ i`.
 * `MvPolynomial.IsSpecialLine P ℓ`: `ℓ` is a line on which all flatness polynomials vanish.
 
 ## Main results
@@ -94,6 +96,28 @@ theorem tangentSpace_eq_span_pair {i j k : Fin 3} (hp : eval p (pderiv i P) ≠ 
   · rw [← range_cons_cons_empty _ _ ![], finrank_span_eq_card hli, Fintype.card_fin,
       finrank_tangentSpace_eq_two (Fintype.card_fin 3) ⟨i, hp⟩]
 
+/-- The basis `eⱼ ⨯₃ ∇P(p), eₖ ⨯₃ ∇P(p)` of the tangent space of `P` at a point `p` where the
+component `i` of the gradient is nonzero, for `j < k` the indices other than `i`. -/
+noncomputable def tangentSpaceBasis {i : Fin 3} (hp : eval p (pderiv i P) ≠ 0) :
+    Basis (Fin 2) K (tangentSpace P p) :=
+  basisOfLinearIndependentOfCardEqFinrank
+    (b := fun a ↦ ⟨Pi.single (i.succAbove a) 1 ⨯₃ (eval p ∘ polyGradient P),
+      (mem_tangentSpace_iff_exists_cross_eq ⟨i, hp⟩).2 ⟨_, rfl⟩⟩)
+    (by
+      refine LinearIndependent.of_comp (tangentSpace P p).subtype ?_
+      convert linearIndependent_single_cross_pair (w := eval p ∘ polyGradient P) (by simpa using hp)
+        (i.succAbove_ne 0) (i.succAbove_ne 1) (i.succAbove_right_injective.ne zero_ne_one) using 1
+      ext a : 1
+      fin_cases a <;> rfl)
+    (by rw [Fintype.card_fin, finrank_tangentSpace_eq_two (Fintype.card_fin 3) ⟨i, hp⟩])
+
+/-- The vectors of the basis of the tangent space. -/
+@[simp]
+theorem coe_tangentSpaceBasis {i : Fin 3} (hp : eval p (pderiv i P) ≠ 0) (a : Fin 2) :
+    (tangentSpaceBasis hp a : Fin 3 → K) =
+      Pi.single (i.succAbove a) 1 ⨯₃ (eval p ∘ polyGradient P) := by
+  simp [tangentSpaceBasis]
+
 end TangentSpace
 
 section CommRing
@@ -117,13 +141,29 @@ theorem eval_comp_flatnessVector (P : MvPolynomial (Fin 3) R) (j : Fin 3) (p : F
     eval p ∘ flatnessVector P j =
       ((hessian pderiv P).map (eval p) *ᵥ (Pi.single j 1 ⨯₃ (eval p ∘ polyGradient P))) ⨯₃
         (eval p ∘ polyGradient P) := by
-  have hj : eval p ∘ (Pi.single j 1 : Fin 3 → MvPolynomial (Fin 3) R) = Pi.single j 1 := by
-    ext i
-    rw [Function.comp_apply, Pi.single_apply, Pi.single_apply]
-    split_ifs <;> simp
   have hH (v : Fin 3 → MvPolynomial (Fin 3) R) : eval p ∘ (hessian pderiv P *ᵥ v) =
       (hessian pderiv P).map (eval p) *ᵥ (eval p ∘ v) := funext (RingHom.map_mulVec _ _ v)
-  rw [flatnessVector_def, RingHom.map_cross, hH, RingHom.map_cross, hj]
+  rw [flatnessVector_def, RingHom.map_cross, hH, RingHom.map_single_cross]
+
+/-- The components of the vector fields `eⱼ ⨯₃ ∇P` have total degree at most `deg P - 1`. -/
+theorem totalDegree_single_cross_polyGradient_apply_le (P : MvPolynomial (Fin 3) R) (j a : Fin 3) :
+    ((Pi.single j 1 ⨯₃ polyGradient P) a).totalDegree ≤ P.totalDegree - 1 := by
+  rw [← zero_add (P.totalDegree - 1)]
+  refine totalDegree_cross_apply_le (fun k ↦ ?_) (fun k ↦ ?_) a
+  · rw [Pi.single_apply]
+    split_ifs <;> simp
+  · simpa using totalDegree_pderiv_le k P
+
+/-- The components of the vector fields `H *ᵥ (eⱼ ⨯₃ ∇P)`, for `H` the Hessian matrix of `P`, have
+total degree at most `(deg P - 1 - 1) + (deg P - 1)`. -/
+theorem totalDegree_hessian_mulVec_single_cross_apply_le (P : MvPolynomial (Fin 3) R)
+    (j a : Fin 3) : ((hessian pderiv P *ᵥ (Pi.single j 1 ⨯₃ polyGradient P)) a).totalDegree ≤
+      (P.totalDegree - 1 - 1) + (P.totalDegree - 1) := by
+  rw [mulVec, dotProduct]
+  refine totalDegree_finsetSum_le fun k _ ↦ (totalDegree_mul _ _).trans
+    (add_le_add ?_ (totalDegree_single_cross_polyGradient_apply_le P j k))
+  simp only [hessian_apply]
+  exact (totalDegree_pderiv_le a _).trans (Nat.sub_le_sub_right (totalDegree_pderiv_le k P) 1)
 
 /-- The flatness polynomials of `P` have total degree at most `3 deg P - 4`. For `deg P ≤ 1` the
 truncated difference is `0`, and the flatness polynomials vanish by
@@ -132,17 +172,7 @@ theorem totalDegree_flatnessVector_apply_le (P : MvPolynomial (Fin 3) R) (j a : 
     (flatnessVector P j a).totalDegree ≤ 3 * P.totalDegree - 4 := by
   have hN (i : Fin 3) : (polyGradient P i).totalDegree ≤ P.totalDegree - 1 := by
     simpa using totalDegree_pderiv_le i P
-  have hT (i : Fin 3) :
-      ((Pi.single j 1 ⨯₃ polyGradient P) i).totalDegree ≤ 0 + (P.totalDegree - 1) := by
-    refine totalDegree_cross_apply_le (fun k ↦ ?_) hN i
-    rw [Pi.single_apply]
-    split_ifs <;> simp
-  have hH (i : Fin 3) : ((hessian pderiv P *ᵥ (Pi.single j 1 ⨯₃ polyGradient P)) i).totalDegree ≤
-      (P.totalDegree - 1 - 1) + (0 + (P.totalDegree - 1)) := by
-    refine totalDegree_finsetSum_le fun k _ ↦ (totalDegree_mul _ _).trans (add_le_add ?_ (hT k))
-    simp only [hessian_apply]
-    exact (totalDegree_pderiv_le i _).trans (Nat.sub_le_sub_right (totalDegree_pderiv_le k P) 1)
-  have := totalDegree_cross_apply_le hH hN a
+  have := totalDegree_cross_apply_le (totalDegree_hessian_mulVec_single_cross_apply_le P j) hN a
   rw [← flatnessVector_def] at this
   omega
 
