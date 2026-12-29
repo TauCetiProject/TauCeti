@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.SingleObj
 public import TauCeti.Algebra.AlgebraicGroup.LoopGroup.GaugeGroupoid
 public import TauCeti.Algebra.AlgebraicGroup.LoopGroup.Jet
+-- API for users of this file: the instance that the 2-fibre products below are groupoids.
 public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Categorical.Groupoid
 public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Categorical.MapBase
 import Mathlib.RingTheory.Flat.TorsionFree
