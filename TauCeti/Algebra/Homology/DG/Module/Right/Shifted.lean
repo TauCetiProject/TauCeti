@@ -71,6 +71,13 @@ noncomputable def shiftedModuleComplexXEquiv (p n : ℤ) :
   (eqToIso (gradedCochainComplexLift_X n)).toLinearEquiv.trans ULift.moduleEquiv
 
 omit [SMulCommClass R Aᵐᵒᵖ M] in
+private theorem shiftedModuleComplexXEquiv_apply (p n : ℤ)
+    (x : (shiftedModuleComplex.{uR, uA, uM, uP} hM p).X n) :
+    (shiftedModuleComplexXEquiv hM p n x : M) =
+      (eqToHom (gradedCochainComplexLift_X.{uR, uM, uP} (hdeg := hM.isHomogeneous.reindex p)
+        (hsq := fun _ x ↦ hM.sq_zero x) n) x).down.val := rfl
+
+omit [SMulCommClass R Aᵐᵒᵖ M] in
 /-- The differential of `shiftedModuleComplex hM p` is `dM`. -/
 @[simp]
 theorem shiftedModuleComplexXEquiv_d (p n : ℤ)
@@ -87,6 +94,7 @@ theorem shiftedModuleComplexXEquiv_d (p n : ℤ)
       (ULift.up (shiftedModuleComplexXEquiv hM p n x)) = x from
     (eqToIso (gradedCochainComplexLift_X.{uR, uM, uP} (hdeg := hM.isHomogeneous.reindex p)
       (hsq := fun _ x ↦ hM.sq_zero x) n)).hom_inv_id_apply x] at key
+  rw [shiftedModuleComplexXEquiv_apply hM p (n + 1)]
   exact key
 
 omit [SMulCommClass R Aᵐᵒᵖ M] in
@@ -334,11 +342,13 @@ noncomputable def shiftedModuleComplexMap (f : DGRightModuleHom hM hN) (p : ℤ)
 theorem shiftedModuleComplexXEquiv_shiftedModuleComplexMap_f (f : DGRightModuleHom hM hN)
     (p n : ℤ) (α : (shiftedModuleComplex.{uR, uA, uM, uP} hM p).X n) :
     (shiftedModuleComplexXEquiv hN p n (((shiftedModuleComplexMap hM hN f p).f n).hom α) : N) =
-      f (shiftedModuleComplexXEquiv hM p n α : M) :=
-  gradedCochainComplexLiftHom_f_apply.{uR, uM, uP}
-    (hdeg := hM.isHomogeneous.reindex p) (hsq := fun _ x ↦ hM.sq_zero x)
-    (hdegN := hN.isHomogeneous.reindex p) (hsqN := fun _ x ↦ hN.sq_zero x)
-    (f.toLinearMap.restrictScalars R) (f.isHomogeneous.reindex p) (fun _ x ↦ f.map_d x) n α
+      f (shiftedModuleComplexXEquiv hM p n α : M) := by
+  rw [shiftedModuleComplexXEquiv_apply, shiftedModuleComplexXEquiv_apply]
+  unfold shiftedModuleComplexMap
+  -- `erw` matches `ModuleCat.Hom.hom` in the goal with the function coercion in the lemma.
+  erw [gradedCochainComplexLiftHom_f_apply]
+  rw [LinearMap.restrictScalars_apply,
+    DGRightModuleHom.coe_toLinearMap]
 
 /-- The identity of a DG right module induces the identity of the shifted module complexes. -/
 @[simp]
