@@ -164,9 +164,10 @@ attribute [local instance high] Linear.homModule
 
 /-- The bijection between the Hochschild cochains `Cⁿ(A, M)` and the morphisms of `Aᵉ`-modules from
 the `n`th term of the bar complex of `A` to `M`, sending `f` to
-`a₀ ⊗ a₁ ⊗ ⋯ ⊗ aₙ ⊗ aₙ₊₁ ↦ a₀ f(a₁, …, aₙ) aₙ₊₁`. It is `TauCeti.hochschildBarChainsHomEquiv` read
-in the category of `Aᵉ`-modules. The base ring acts on the morphisms through `k → Aᵉ`, which is its
-given action on `M`; the two actions are compared by `ModuleCat.homLinearEquivOfLinearEquiv`. -/
+`a₀ ⊗ a₁ ⊗ ⋯ ⊗ aₙ ⊗ aₙ₊₁ ↦ a₀ f(a₁, …, aₙ) aₙ₊₁`. It is the inverse of
+`TauCeti.hochschildBarChainsHomEquiv`, read in the category of `Aᵉ`-modules. The base ring acts on
+the morphisms through `k → Aᵉ`, which is its given action on `M`; the two actions are compared by
+`ModuleCat.homLinearEquivOfLinearEquiv`. -/
 noncomputable def hochschildBarComplexHomEquiv (n : ℕ) :
     ((Fin n → A) →ₘₗ[k] M) ≃ₗ[k]
       ((hochschildBarComplex k A).X n ⟶ ModuleCat.of (A ⊗[k] Aᵐᵒᵖ) M) :=
