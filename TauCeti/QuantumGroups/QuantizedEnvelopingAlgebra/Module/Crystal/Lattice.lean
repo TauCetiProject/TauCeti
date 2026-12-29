@@ -192,6 +192,14 @@ theorem crystalClasses_def : crystalClasses D hq O lam =
 
 variable {D lam O}
 
+theorem mem_crystalClasses {b : crystalLattice D hq O lam ⧸
+    (IsLocalRing.maximalIdeal O • ⊤ : Submodule O (crystalLattice D hq O lam))} :
+    b ∈ crystalClasses D hq O lam ↔ b ≠ 0 ∧
+      ∃ (w : List ι) (h : (w.map 𝐟).prod (highestVector D q lam) ∈ crystalLattice D hq O lam),
+        Submodule.Quotient.mk ⟨_, h⟩ = b := by
+  rw [crystalClasses_def]
+  exact mem_wordResidueClasses
+
 @[simp]
 theorem zero_notMem_crystalClasses : 0 ∉ crystalClasses D hq O lam := by
   rw [crystalClasses_def]

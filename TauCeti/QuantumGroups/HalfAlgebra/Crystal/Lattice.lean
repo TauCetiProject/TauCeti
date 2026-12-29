@@ -172,6 +172,14 @@ theorem halfCrystalClasses_def : halfCrystalClasses χ hχ ht hgen O =
 
 variable {χ hχ O}
 
+theorem mem_halfCrystalClasses {b : halfCrystalLattice χ hχ ht hgen O ⧸
+    (IsLocalRing.maximalIdeal O • ⊤ : Submodule O (halfCrystalLattice χ hχ ht hgen O))} :
+    b ∈ halfCrystalClasses χ hχ ht hgen O ↔ b ≠ 0 ∧
+      ∃ (w : List I) (h : (w.map 𝐟).prod 1 ∈ halfCrystalLattice χ hχ ht hgen O),
+        Submodule.Quotient.mk ⟨_, h⟩ = b := by
+  rw [halfCrystalClasses_def]
+  exact mem_wordResidueClasses
+
 @[simp]
 theorem zero_notMem_halfCrystalClasses : 0 ∉ halfCrystalClasses χ hχ ht hgen O := by
   rw [halfCrystalClasses_def]

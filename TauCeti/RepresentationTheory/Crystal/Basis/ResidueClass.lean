@@ -69,7 +69,8 @@ theorem mem_wordResidueClasses {b : L ⧸ (maximalIdeal O • ⊤ : Submodule O 
   Iff.rfl
 
 @[simp]
-theorem zero_notMem_wordResidueClasses : 0 ∉ wordResidueClasses F v L := fun h => h.1 rfl
+theorem zero_notMem_wordResidueClasses : 0 ∉ wordResidueClasses F v L := fun h =>
+  (mem_wordResidueClasses.1 h).1 rfl
 
 /-- The class of `x ∈ L` is one of the `wordResidueClasses` if and only if `x ∉ 𝔪 L` and `x` is
 congruent modulo `𝔪 L` to some `F_(k₁) ⋯ F_(kₗ) v` that lies in `L`. -/
@@ -145,7 +146,8 @@ theorem IsCrystalBasis.wordResidueClasses_eq_range_residueBasis {κ X K O V : Ty
     wordResidueClasses F v L = Set.range h.residueBasis := by
   refine (eq_of_linearIndepOn_id_of_span_subtype
     h.residueBasis.linearIndependent.linearIndepOn_id ?_ ?_).symm
-  · rintro _ ⟨hb, w, hw, rfl⟩
+  · intro b hb
+    obtain ⟨hb, w, hw, rfl⟩ := mem_wordResidueClasses.1 hb
     obtain hz | ⟨b, hbB, hwb⟩ := h.list_prod_F_mem_or_exists hv w
     · exact absurd ((Submodule.Quotient.mk_eq_zero _).2
         ((Submodule.mem_smul_top_iff _ _ _).2 hz)) hb

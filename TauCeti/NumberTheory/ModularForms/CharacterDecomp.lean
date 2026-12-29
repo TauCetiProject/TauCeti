@@ -11,7 +11,6 @@ import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 public import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
 public import TauCeti.NumberTheory.ModularForms.DiamondOperators
 import Mathlib.Data.ZMod.Units
-import TauCeti.LinearAlgebra.Span.Independent
 
 /-!
 # Character decomposition of modular forms for `Γ₁(N)`
@@ -142,8 +141,20 @@ theorem span_range_inf_modFormCharSpace {ι : Type*}
     (f : ι → ModularForm ((Gamma1 N).map (mapGL ℝ)) k) (χ : ι → (ZMod N)ˣ →* ℂˣ)
     (hf : ∀ i, f i ∈ modFormCharSpace k (χ i)) (ψ : (ZMod N)ˣ →* ℂˣ) :
     Submodule.span ℂ (Set.range f) ⊓ modFormCharSpace k ψ =
-      Submodule.span ℂ (f '' {i | χ i = ψ}) :=
-  (iSupIndep_modFormCharSpace k).span_range_inf_eq hf ψ
+      Submodule.span ℂ (f '' {i | χ i = ψ}) := by
+  let W (ψ' : (ZMod N)ˣ →* ℂˣ) := Submodule.span ℂ (f '' {i | χ i = ψ'})
+  have hWle (ψ' : (ZMod N)ˣ →* ℂˣ) : W ψ' ≤ modFormCharSpace k ψ' := by
+    rw [Submodule.span_le]
+    rintro _ ⟨i, hi, rfl⟩
+    exact hi ▸ hf i
+  have hsup : Submodule.span ℂ (Set.range f) = ⨆ ψ', W ψ' := by
+    refine le_antisymm ?_ (iSup_le fun ψ' ↦ Submodule.span_mono (Set.image_subset_range _ _))
+    rw [Submodule.span_le, Set.range_subset_iff]
+    exact fun i ↦ Submodule.mem_iSup_of_mem (χ i) (Submodule.subset_span ⟨i, rfl, rfl⟩)
+  -- Independence of the character spaces cuts `⨆ ψ', W ψ'` down to `W ψ`.
+  rw [hsup, iSup_split_single W ψ, sup_inf_assoc_of_le _ (hWle ψ), sup_eq_left]
+  exact ((iSupIndep_modFormCharSpace k ψ).symm.mono_left
+    (iSup₂_mono fun ψ' _ ↦ hWle ψ')).le_bot.trans bot_le
 
 /-- **The cusp-form character subspaces form an independent family.** -/
 theorem iSupIndep_cuspFormCharSpace (k : ℤ) :

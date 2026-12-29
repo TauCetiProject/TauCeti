@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Span.Basic
 public import Mathlib.RingTheory.Valuation.ValuationRing
 public import TauCeti.LinearAlgebra.Graded.LinearMap
 import TauCeti.Algebra.Module.Submodule.RestrictScalars
+import TauCeti.LinearAlgebra.LinearIndependent.FiniteSums
 import TauCeti.LinearAlgebra.LinearIndependent.NonnegCombination
 import TauCeti.LinearAlgebra.Span.Independent
 import TauCeti.RingTheory.Valuation.ValuationRing.Free
@@ -152,18 +153,21 @@ end Tower
 
 section Weight
 
-variable {κ X K O V : Type*} [Semiring K] [AddCommGroup V] [Module K V] {F : κ → End K V} {v : V}
-  {P : X → Submodule K V} {α : κ → X} {μ₀ : X}
+variable {κ X K O V : Type*} [Semiring K]
 
 /-- If `v ∈ P μ₀` and `Fₖ` maps `P μ` into `P (μ + αₖ)` for all `k` and `μ`, then
 `F_(k₁) ⋯ F_(kₗ) v` lies in `P (μ₀ + α_(k₁) + ⋯ + α_(kₗ))`. -/
-theorem list_prod_apply_mem_of_isHomogeneous [AddCommMonoid X]
+theorem list_prod_apply_mem_of_isHomogeneous [AddCommMonoid V] [Module K V] [AddCommMonoid X]
+    {F : κ → End K V} {v : V} {P : X → Submodule K V} {α : κ → X} {μ₀ : X}
     (hF : ∀ k, (F k).IsHomogeneous P P (α k)) (hv : v ∈ P μ₀) (w : List κ) :
     (w.map F).prod v ∈ P (μ₀ + (w.map α).sum) := by
   have := AddSubmonoidClass.nsmulMemClass (S := Submodule K V)
   exact (LinearMap.mem_homogeneousSubmodule.1 (SetLike.list_prod_map_mem_graded
     (A := LinearMap.homogeneousSubmodule (S := ℕ) P P) w α F
       fun k _ => LinearMap.mem_homogeneousSubmodule.2 (hF k))).map_mem hv
+
+variable [AddCommGroup V] [Module K V] {F : κ → End K V} {v : V} {P : X → Submodule K V}
+  {α : κ → X} {μ₀ : X}
 
 section Pieces
 
@@ -189,11 +193,10 @@ include hP hα hF hv
 a semiring of characteristic zero, then the weight pieces of the lattice are finitely generated. -/
 theorem fg_wordLattice_inf (μ : X) : (wordLattice O F v ⊓ (P μ).restrictScalars O).FG := by
   rw [wordLattice_inf_eq_span hP hF hv]
+  have := AddCommMagma.IsLeftCancelAdd.toIsCancelAdd X
   refine Submodule.fg_span (Set.Finite.image _ ?_)
-  rcases Set.eq_empty_or_nonempty {w : List κ | μ₀ + (w.map α).sum = μ} with h | ⟨w₀, h₀⟩
-  · exact h ▸ Set.finite_empty
-  · exact (hα.finite_setOf_sum_map_eq (w₀.map α).sum).subset fun w hw =>
-      add_left_cancel (Eq.trans hw (Eq.symm h₀))
+  simpa only [Set.mem_singleton_iff] using
+    hα.finite_setOf_add_sum_map_mem (Set.finite_singleton μ) μ₀
 
 /-- In the situation of `TauCeti.wordLattice_inf_eq_span`, if the `αₖ` are linearly independent over
 a semiring of characteristic zero, then the piece of the lattice in the weight of `v` is spanned by
