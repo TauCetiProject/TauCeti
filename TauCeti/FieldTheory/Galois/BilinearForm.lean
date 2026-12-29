@@ -8,16 +8,13 @@ module
 public import Mathlib.FieldTheory.Galois.Basic
 public import Mathlib.FieldTheory.KrullTopology
 public import Mathlib.RingTheory.Invariant.Defs
-public import TauCeti.Algebra.Module.LinearMap.Semilinear.Conj
-public import TauCeti.LinearAlgebra.BilinearForm.BaseChange
-public import TauCeti.LinearAlgebra.SesquilinearForm.IsometryGroup
-public import TauCeti.LinearAlgebra.TensorProduct.SMulDistribClass
+public import TauCeti.LinearAlgebra.BilinearForm.Isometry.ScalarAut
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Nonabelian.Basic
 import Mathlib.FieldTheory.Galois.IsGaloisGroup
 import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
-import TauCeti.Algebra.TensorProduct.BaseChange
 import TauCeti.Algebra.TensorProduct.Galois
 import TauCeti.LinearAlgebra.BilinearForm.Isometry.Basic
+import TauCeti.LinearAlgebra.TensorProduct.Tower
 import TauCeti.LinearAlgebra.BilinearForm.Classification
 import TauCeti.Topology.Algebra.MulAction.Discrete
 import TauCeti.RepresentationTheory.GaloisDescent.NonabelianH1
@@ -42,8 +39,6 @@ symplectic group, and its cohomology is trivial.
 
 ## Main definitions
 
-* `LinearMap.BilinForm.isometryGroupGaloisAction`: the action of the Galois group on the isometry
-  group of `B_L`, a scoped instance.
 * `LinearMap.BilinForm.galoisFormsEquiv`: the classification of the forms of `B`.
 
 ## Main results
@@ -72,89 +67,65 @@ open scoped TensorProduct LinearEquiv
 
 namespace LinearMap.BilinForm
 
-section Action
+section Descent
 
 variable {k L V : Type*} [CommSemiring k] [CommSemiring L] [Algebra k L]
   [AddCommMonoid V] [Module k V]
-
-/-! ### The Galois action on a scalar extension -/
-
-/-- `LinearEquiv.conj_smul_apply` for the `SMul` instance of the tensor product. -/
-private theorem tensor_conj_apply (e : L ⊗[k] V ≃ₗ[L] L ⊗[k] V) (σ : L ≃ₐ[k] L) (x : L ⊗[k] V) :
-    (σ • e) x = σ • e (σ⁻¹ • x) :=
-  LinearEquiv.conj_smul_apply σ e x
-
-/-- The scalar extension of a bilinear form commutes with the Galois action. -/
-@[simp]
-theorem baseChange_smul_smul (B : BilinForm k V) (σ : L ≃ₐ[k] L) (x y : L ⊗[k] V) :
-    B.baseChange L (σ • x) (σ • y) = σ (B.baseChange L x y) := by
-  rw [← ScalarAut.tensorProductMap_eq_smul σ x, ← ScalarAut.tensorProductMap_eq_smul σ y]
-  exact B.baseChange_rTensor_rTensor (σ : L →ₐ[k] L) x y
-
-/-- The Galois group acts on the isometry group of `B_L` by conjugation. -/
-noncomputable scoped instance isometryGroupGaloisAction (B : BilinForm k V) :
-    MulDistribMulAction (L ≃ₐ[k] L) (isometryGroup (B.baseChange L)) :=
-  letI : SMul (L ≃ₐ[k] L) (isometryGroup (B.baseChange L)) :=
-    ⟨fun σ e ↦ ⟨σ • (e : L ⊗[k] V ≃ₗ[L] L ⊗[k] V), mem_isometryGroup_iff.2 fun x y ↦ by
-      rw [tensor_conj_apply, tensor_conj_apply, baseChange_smul_smul,
-        isometryGroup_map_app, ← baseChange_smul_smul, ScalarAut.smul_inv_smul_tensor,
-        ScalarAut.smul_inv_smul_tensor]⟩⟩
-  Subtype.coe_injective.mulDistribMulAction (isometryGroup (B.baseChange L)).subtype
-    (fun _ _ ↦ rfl)
-
-/-- The Galois action on the isometry group is the conjugation action on the linear
-automorphisms. -/
-@[simp]
-theorem coe_smul_isometryGroup {B : BilinForm k V} (σ : L ≃ₐ[k] L)
-    (e : isometryGroup (B.baseChange L)) :
-    ((σ • e : isometryGroup (B.baseChange L)) : L ⊗[k] V ≃ₗ[L] L ⊗[k] V) =
-      σ • (e : L ⊗[k] V ≃ₗ[L] L ⊗[k] V) :=
-  (rfl)
-
-end Action
-
-variable {k L V : Type*} [Field k] [Field L] [Algebra k L] [AddCommGroup V] [Module k V]
 
 /-! ### Descent of forms and isometries -/
 
 /-- **Galois descent for bilinear forms.** A bilinear form on `L ⊗[k] V` is the scalar extension of
 a form on `V` if and only if it commutes with the Galois action. -/
-theorem exists_baseChange_eq_iff [Algebra.IsInvariant k L (L ≃ₐ[k] L)]
+theorem exists_baseChange_eq_iff [FaithfulSMul k L]
+    [Algebra.IsInvariant k L (L ≃ₐ[k] L)]
     {C : BilinForm L (L ⊗[k] V)} :
     (∃ B : BilinForm k V, B.baseChange L = C) ↔
-      ∀ (σ : Gal(L/k)) (x y : L ⊗[k] V), C (σ • x) (σ • y) = σ (C x y) := by
+      ∀ (σ : L ≃ₐ[k] L) (x y : L ⊗[k] V), C (σ • x) (σ • y) = σ (C x y) := by
   refine ⟨fun ⟨B, hB⟩ σ x y ↦ hB ▸ baseChange_smul_smul B σ x y, fun hC ↦ ?_⟩
   have h (v w : V) : ∃ c, algebraMap k L c = C (1 ⊗ₜ v) (1 ⊗ₜ w) :=
     Algebra.IsInvariant.isInvariant (A := k) (B := L) (G := L ≃ₐ[k] L) _ fun σ ↦ by
       rw [AlgEquiv.smul_def, ← hC, ScalarAut.smul_tmul, ScalarAut.smul_tmul, map_one]
   let i := TensorProduct.mk k L V 1
   let B : BilinForm k V := LinearMap.restrictScalarsRange₂ i i (Algebra.linearMap k L)
-    (algebraMap k L).injective C h
+    (FaithfulSMul.algebraMap_injective k L) C h
   refine ⟨B, ?_⟩
-  ext v w
-  change B.baseChange L (1 ⊗ₜ v) (1 ⊗ₜ w) = C (1 ⊗ₜ v) (1 ⊗ₜ w)
+  refine LinearMap.ext_one_tmul₂ fun v w ↦ ?_
   rw [baseChange_one_tmul_one_tmul]
   exact LinearMap.restrictScalarsRange₂_apply i i (Algebra.linearMap k L)
-    (algebraMap k L).injective C h v w
+    (FaithfulSMul.algebraMap_injective k L) C h v w
+
+variable (L) in
+/-- Isometry over `k`, on the bilinear forms on `V` that are isometric to `B` over `L`. -/
+@[instance_reducible]
+def galoisFormSetoid (B : BilinForm k V) :
+    Setoid {C : BilinForm k V // (B.baseChange L).Equivalent (C.baseChange L)} where
+  r C D := C.val.Equivalent D.val
+  iseqv := ⟨fun C ↦ .refl C.val, .symm, .trans⟩
+
+variable (B : BilinForm k V)
+
+/-- The relation on forms is isometry over the base field. -/
+@[simp]
+theorem galoisFormSetoid_iff
+    {C D : {C : BilinForm k V // (B.baseChange L).Equivalent (C.baseChange L)}} :
+    galoisFormSetoid L B C D ↔ C.val.Equivalent D.val :=
+  Iff.rfl
+
+end Descent
+
+variable {k L V : Type*} [Field k] [Field L] [Algebra k L] [AddCommGroup V] [Module k V]
 
 /-! ### Forms as points of an orbit
 
 The linear automorphisms of a space act on its bilinear forms by transport, and the Galois group
 acts on the bilinear forms on `L ⊗[k] V` by conjugation. Both actions are local to this file. -/
 
--- The local action must reduce to congruence in the orbit calculation.
-private abbrev transportAction {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] :
-    MulAction (M ≃ₗ[R] M) (BilinForm R M) where
-  smul e C := congr e C
-  one_smul _ := LinearMap.ext₂ fun _ _ ↦ rfl
-  mul_smul _ _ _ := LinearMap.ext₂ fun _ _ ↦ rfl
-
 attribute [local instance] transportAction
 
 /-- Transport gives the second form exactly when the map preserves the pairings. -/
-private theorem transport_eq_iff {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+private theorem transport_eq_iff {R M : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
     {e : M ≃ₗ[R] M} {C D : BilinForm R M} : e • C = D ↔ ∀ x y, D (e x) (e y) = C x y :=
-  congr_eq_iff
+  (congrArg (· = D) (transportAction_smul e C)).to_iff.trans congr_eq_iff
 
 attribute [local instance] RingHomInvPair.of_ringEquiv RingHomInvPair.of_ringEquiv_symm
 
@@ -175,6 +146,7 @@ private theorem conjForm_apply (σ : Gal(L/k)) (C : BilinForm L (L ⊗[k] V)) (x
     -- The semilinear equivalence of the ring automorphism has the same underlying function.
     rfl
 
+-- The action must reduce to conjForm in the pointwise conjugation formula below.
 private noncomputable abbrev conjFormAction : MulAction Gal(L/k) (BilinForm L (L ⊗[k] V)) where
   smul := conjForm
   one_smul C := LinearMap.ext₂ fun x y ↦ (conjForm_apply 1 C x y).trans <| congrArg₂ (C · ·)
@@ -213,7 +185,7 @@ private theorem smulDistribClass_transport :
   smul_distrib_smul σ e C := by
     refine (transport_eq_iff.2 fun x y ↦ ?_).symm
     have h (z : L ⊗[k] V) : σ⁻¹ • (σ • e) z = e (σ⁻¹ • z) := by
-      rw [tensor_conj_apply, ScalarAut.inv_smul_smul_tensor]
+      rw [LinearEquiv.conj_smul_apply, ScalarAut.inv_smul_smul_tensor]
     rw [galois_smul_apply, h, h, transport_eq_iff.1 (rfl : e • C = e • C), galois_smul_apply]
 
 attribute [local instance] smulDistribClass_transport
@@ -230,7 +202,7 @@ private theorem equivalent_iff_exists_smul_eq [IsGalois k L] {C D : BilinForm k 
     have h := LinearMap.rTensor_baseChange (σ : L →ₐ[k] L) (σ⁻¹ • x) f.toLinearEquiv.toLinearMap
     rw [ScalarAut.rTensor_toLinearMap_eq_smul, ScalarAut.rTensor_toLinearMap_eq_smul,
       ScalarAut.smul_inv_smul_tensor] at h
-    rw [tensor_conj_apply, IsometryEquiv.toLinearEquiv_baseChange]
+    rw [LinearEquiv.conj_smul_apply, IsometryEquiv.toLinearEquiv_baseChange]
     exact h
   · rintro ⟨⟨t, ht⟩, htC⟩
     obtain ⟨f, hf, -⟩ := (LinearMap.existsUnique_baseChange_eq_iff t.toLinearMap).2 fun σ x ↦ by
@@ -248,21 +220,7 @@ private theorem equivalent_iff_exists_smul_eq [IsGalois k L] {C D : BilinForm k 
 
 /-! ### The classification -/
 
-variable (L) in
-/-- Isometry over `k`, on the bilinear forms on `V` that are isometric to `B` over `L`. -/
-@[instance_reducible]
-def galoisFormSetoid (B : BilinForm k V) :
-    Setoid {C : BilinForm k V // (B.baseChange L).Equivalent (C.baseChange L)} where
-  r C D := C.val.Equivalent D.val
-  iseqv := ⟨fun C ↦ .refl C.val, .symm, .trans⟩
-
 variable (B : BilinForm k V)
-
-/-- The relation on forms is isometry over the base field. -/
-theorem galoisFormSetoid_iff
-    {C D : {C : BilinForm k V // (B.baseChange L).Equivalent (C.baseChange L)}} :
-    galoisFormSetoid L B C D ↔ C.val.Equivalent D.val :=
-  Iff.rfl
 
 /-- The forms of `B` are the points of the orbit of `B_L` that the Galois group fixes. -/
 private noncomputable def formsEquivFixedOrbit [IsGalois k L] :
@@ -298,7 +256,7 @@ attribute [local instance] discreteLinearEquiv
 
 attribute [local instance] discreteTopology_bot
 
-variable [TopologicalSpace (isometryGroup (B.baseChange L))]
+variable [t : TopologicalSpace (isometryGroup (B.baseChange L))]
   [DiscreteTopology (isometryGroup (B.baseChange L))]
 
 private def isometryGroupInclusion :
@@ -316,7 +274,7 @@ variable [FiniteDimensional k L] [IsGalois k L]
 /-- **The classification of the forms of a bilinear form.** For a finite Galois extension `L / k`,
 the bilinear forms on `V` that are isometric to `B` over `L`, up to isometry over `k`, are in
 bijection with `H¹(Gal(L/k), Aut(L ⊗[k] V, B_L))`. -/
-noncomputable def galoisFormsEquiv :
+private noncomputable def discreteFormsEquiv :
     Quotient (galoisFormSetoid L B) ≃ NonabelianH1 Gal(L/k) (isometryGroup (B.baseChange L)) :=
   (Quotient.congr (formsEquivFixedOrbit B) fun C D ↦
     -- The quotient uses the reverse orientation of isometry, so use symmetry in both directions.
@@ -324,9 +282,92 @@ noncomputable def galoisFormsEquiv :
       equivalent_iff_exists_smul_eq.trans <| exists_congr fun _ ↦
         ⟨fun h ↦ Subtype.ext h, fun h ↦ congrArg Subtype.val h⟩).trans <|
   (NonabelianH1.fixedOrbitQuotientEquivKerMap (i := isometryGroupInclusion B)
-    (galois_smul_baseChange B) (range_subtype_isometryGroup B) coe_smul_isometryGroup
+    (galois_smul_baseChange B) (range_subtype_isometryGroup B) AlgEquiv.coe_smul_isometryGroup
     (isEmbedding_isometryGroupInclusion B)).trans <|
   .subtypeUnivEquiv fun _ ↦ Subsingleton.elim _ _
+
+/-- The class of a form `C` is the class of the cocycle `σ ↦ φ⁻¹ * σ • φ`, for any isometry `φ`
+from `B_L` to `C_L`. -/
+private theorem discreteFormsEquiv_mk {C : BilinForm k V}
+    (φ : (B.baseChange L).IsometryEquiv (C.baseChange L))
+    (c : NonabelianH1.Cocycle Gal(L/k) (isometryGroup (B.baseChange L)))
+    (hc : ∀ σ, (c σ : L ⊗[k] V ≃ₗ[L] L ⊗[k] V) = φ.toLinearEquiv⁻¹ * σ • φ.toLinearEquiv) :
+    discreteFormsEquiv B (Quotient.mk (galoisFormSetoid L B) ⟨C, ⟨φ⟩⟩) = .mk c := by
+  have hi := isEmbedding_isometryGroupInclusion (L := L) B
+  -- The orbit API uses the action from MulDistribMulAction. The formula uses conjSMul.
+  -- Compare them via their common pointwise action rather than unfolding semilinearConj.
+  let _ : SMul Gal(L/k) (L ⊗[k] V ≃ₗ[L] L ⊗[k] V) :=
+    (inferInstance : MulDistribMulAction Gal(L/k) (L ⊗[k] V ≃ₗ[L] L ⊗[k] V)).toMulAction.toSMul
+  have hc₀ (σ : Gal(L/k)) : isometryGroupInclusion B (c σ) =
+      φ.toLinearEquiv⁻¹ * σ • φ.toLinearEquiv := by
+    refine (hc σ).trans (congrArg (φ.toLinearEquiv⁻¹ * ·) ?_)
+    apply LinearEquiv.ext
+    intro x
+    simp only [LinearEquiv.conj_smul_apply]
+  have h := NonabelianH1.orbitInvariant_eq_mk_connecting (i := isometryGroupInclusion B)
+    (galois_smul_baseChange B) (range_subtype_isometryGroup B) AlgEquiv.coe_smul_isometryGroup hi
+    (x' := formsEquivFixedOrbit B ⟨C, ⟨φ⟩⟩) (b := φ.toLinearEquiv)
+    (transport_eq_iff.2 fun x y ↦ φ.map_app y x) fun σ ↦
+      ⟨c σ, hc₀ σ⟩
+  refine (NonabelianH1.coe_fixedOrbitQuotientEquivKerMap_mk _ _ _ _ _).trans
+    (h.trans (congrArg NonabelianH1.mk ?_))
+  exact ((NonabelianH1.Cocycle.eq_connecting_iff AlgEquiv.coe_smul_isometryGroup hi _).2 hc₀).symm
+
+/-- The cocycle of an isometry between scalar extensions represents the class of its target. -/
+private theorem exists_discreteFormsEquiv_mk {C : BilinForm k V}
+    (φ : (B.baseChange L).IsometryEquiv (C.baseChange L)) :
+    ∃ c : NonabelianH1.Cocycle Gal(L/k) (isometryGroup (B.baseChange L)),
+      (∀ σ, (c σ : L ⊗[k] V ≃ₗ[L] L ⊗[k] V) = φ.toLinearEquiv⁻¹ * σ • φ.toLinearEquiv) ∧
+      discreteFormsEquiv B (Quotient.mk (galoisFormSetoid L B) ⟨C, ⟨φ⟩⟩) = .mk c := by
+  have hφ : φ.toLinearEquiv • B.baseChange L = C.baseChange L :=
+    transport_eq_iff.2 fun x y ↦ φ.map_app y x
+  have hb := NonabelianH1.inv_mul_smul_mem_range_of_smul_eq (i := isometryGroupInclusion B)
+    (galois_smul_baseChange B) (range_subtype_isometryGroup B) (b := φ.toLinearEquiv)
+    (fun σ ↦ by rw [hφ, galois_smul_baseChange])
+  let hi := isEmbedding_isometryGroupInclusion (L := L) B
+  let c := NonabelianH1.Cocycle.connecting (G := Gal(L/k)) (i := isometryGroupInclusion B)
+    AlgEquiv.coe_smul_isometryGroup hi φ.toLinearEquiv hb
+  have hc (σ : Gal(L/k)) : (c σ : L ⊗[k] V ≃ₗ[L] L ⊗[k] V) =
+      φ.toLinearEquiv⁻¹ * σ • φ.toLinearEquiv :=
+    NonabelianH1.Cocycle.apply_connecting (G := Gal(L/k)) (i := isometryGroupInclusion B)
+      AlgEquiv.coe_smul_isometryGroup hi hb σ
+  exact ⟨c, hc, discreteFormsEquiv_mk B φ c hc⟩
+
+end Topology
+
+section Classification
+
+variable [FiniteDimensional k L] [IsGalois k L]
+  [TopologicalSpace (isometryGroup (B.baseChange L))]
+
+attribute [local instance] discreteTopology_bot
+
+/-- The finite Galois group is discrete, so changing the coefficient topology leaves the
+cocycle functions unchanged. -/
+private def changeTopology :
+    @NonabelianH1.Cocycle Gal(L/k) (isometryGroup (B.baseChange L)) _ _ _ ⊥ _ ≃
+      NonabelianH1.Cocycle Gal(L/k) (isometryGroup (B.baseChange L)) where
+  toFun c := by
+    let f := @NonabelianH1.Cocycle.toFun _ _ _ _ _ ⊥ _ c
+    exact ⟨f, continuous_of_discreteTopology, @NonabelianH1.Cocycle.map_mul' _ _ _ _ _ ⊥ _ c⟩
+  invFun c := by
+    let f := c.toFun
+    have h := c.map_mul'
+    let _ : TopologicalSpace (isometryGroup (B.baseChange L)) := ⊥
+    exact ⟨f, continuous_of_discreteTopology, h⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
+
+/-- **The classification of the forms of a bilinear form.** For a finite Galois extension `L / k`,
+the bilinear forms on `V` that are isometric to `B` over `L`, up to isometry over `k`, are in
+bijection with `H¹(Gal(L/k), Aut(L ⊗[k] V, B_L))`. -/
+noncomputable def galoisFormsEquiv :
+    Quotient (galoisFormSetoid L B) ≃ NonabelianH1 Gal(L/k) (isometryGroup (B.baseChange L)) :=
+  (discreteFormsEquiv (t := ⊥) B).trans <|
+    @NonabelianH1.congr _ _ _ _ _ ⊥ _ _ _ _ _ _ _ _ (changeTopology B) fun c c' ↦
+      (@NonabelianH1.Cocycle.equiv_iff _ _ _ _ _ ⊥ _ c c').trans
+        (NonabelianH1.Cocycle.equiv_iff (f := changeTopology B c)
+          (f' := changeTopology B c')).symm
 
 /-- The class of a form `C` is the class of the cocycle `σ ↦ φ⁻¹ * σ • φ`, for any isometry `φ`
 from `B_L` to `C_L`. -/
@@ -335,19 +376,10 @@ theorem galoisFormsEquiv_mk {C : BilinForm k V}
     (c : NonabelianH1.Cocycle Gal(L/k) (isometryGroup (B.baseChange L)))
     (hc : ∀ σ, (c σ : L ⊗[k] V ≃ₗ[L] L ⊗[k] V) = φ.toLinearEquiv⁻¹ * σ • φ.toLinearEquiv) :
     galoisFormsEquiv B (Quotient.mk (galoisFormSetoid L B) ⟨C, ⟨φ⟩⟩) = .mk c := by
-  have hi := isEmbedding_isometryGroupInclusion (L := L) B
-  have hc' (σ : Gal(L/k)) : isometryGroupInclusion B (c σ) =
-      φ.toLinearEquiv⁻¹ * φ.toLinearEquiv.semilinearConj σ :=
-    (hc σ).trans (congrArg (_ * ·) (LinearEquiv.conj_smul_def σ _))
-  have h := NonabelianH1.orbitInvariant_eq_mk_connecting (i := isometryGroupInclusion B)
-    (galois_smul_baseChange B) (range_subtype_isometryGroup B) coe_smul_isometryGroup hi
-    (x' := formsEquivFixedOrbit B ⟨C, ⟨φ⟩⟩) (b := φ.toLinearEquiv)
-    (transport_eq_iff.2 fun x y ↦ φ.map_app y x) fun σ ↦
-      ⟨c σ, by rw [hc', LinearEquiv.conj_smul_def]⟩
-  refine (NonabelianH1.coe_fixedOrbitQuotientEquivKerMap_mk _ _ _ _ _).trans
-    (h.trans (congrArg NonabelianH1.mk ?_))
-  exact ((NonabelianH1.Cocycle.eq_connecting_iff coe_smul_isometryGroup hi _).2 fun σ ↦ by
-    rw [hc', LinearEquiv.conj_smul_def]).symm
+  have h := discreteFormsEquiv_mk (t := ⊥) B φ ((changeTopology B).symm c) hc
+  rw [galoisFormsEquiv, Equiv.trans_apply, h,
+    @NonabelianH1.congr_mk _ _ _ _ _ ⊥ _ _ _ _ _ _ _ _ (changeTopology B),
+    Equiv.apply_symm_apply]
 
 /-- The cocycle of an isometry between scalar extensions represents the class of its target. -/
 theorem exists_galoisFormsEquiv_mk {C : BilinForm k V}
@@ -355,40 +387,24 @@ theorem exists_galoisFormsEquiv_mk {C : BilinForm k V}
     ∃ c : NonabelianH1.Cocycle Gal(L/k) (isometryGroup (B.baseChange L)),
       (∀ σ, (c σ : L ⊗[k] V ≃ₗ[L] L ⊗[k] V) = φ.toLinearEquiv⁻¹ * σ • φ.toLinearEquiv) ∧
       galoisFormsEquiv B (Quotient.mk (galoisFormSetoid L B) ⟨C, ⟨φ⟩⟩) = .mk c := by
-  have hφ : φ.toLinearEquiv • B.baseChange L = C.baseChange L :=
-    transport_eq_iff.2 fun x y ↦ φ.map_app y x
-  have hb (σ : Gal(L/k)) : φ.toLinearEquiv⁻¹ * σ • φ.toLinearEquiv ∈
-      Set.range (isometryGroupInclusion B) := by
-    change _ ∈ (isometryGroup (B.baseChange L)).subtype.range
-    rw [range_subtype_isometryGroup, MulAction.mem_stabilizer_iff, mul_smul]
-    have he : (σ • φ.toLinearEquiv) • B.baseChange L = C.baseChange L := by
-      calc
-        _ = (σ • φ.toLinearEquiv) • (σ • B.baseChange L) :=
-          congrArg ((σ • φ.toLinearEquiv) • ·) (galois_smul_baseChange B σ).symm
-        _ = σ • (φ.toLinearEquiv • B.baseChange L) :=
-          (smul_distrib_smul σ φ.toLinearEquiv (B.baseChange L)).symm
-        _ = σ • C.baseChange L := congrArg (σ • ·) hφ
-        _ = C.baseChange L := galois_smul_baseChange C σ
-    exact (congrArg (φ.toLinearEquiv⁻¹ • ·) (he.trans hφ.symm)).trans
-      (inv_smul_smul φ.toLinearEquiv (B.baseChange L))
-  let hi := isEmbedding_isometryGroupInclusion (L := L) B
-  let c := NonabelianH1.Cocycle.connecting (G := Gal(L/k)) (i := isometryGroupInclusion B)
-    coe_smul_isometryGroup hi φ.toLinearEquiv hb
-  have hc (σ : Gal(L/k)) : (c σ : L ⊗[k] V ≃ₗ[L] L ⊗[k] V) =
-      φ.toLinearEquiv⁻¹ * σ • φ.toLinearEquiv :=
-    NonabelianH1.Cocycle.apply_connecting (G := Gal(L/k)) (i := isometryGroupInclusion B)
-      coe_smul_isometryGroup hi hb σ
-  exact ⟨c, hc, galoisFormsEquiv_mk B φ c hc⟩
+  obtain ⟨c, hc, -⟩ := exists_discreteFormsEquiv_mk (t := ⊥) B φ
+  exact ⟨changeTopology B c, hc, galoisFormsEquiv_mk B φ (changeTopology B c) hc⟩
 
 /-- The class of `B` is the base point. -/
 @[simp]
 theorem galoisFormsEquiv_mk_self :
-    galoisFormsEquiv B (Quotient.mk (galoisFormSetoid L B) ⟨B, .refl _⟩) = 1 :=
-  (NonabelianH1.coe_fixedOrbitQuotientEquivKerMap_mk _ _ _ _ _).trans
-    (NonabelianH1.orbitInvariant_self (galois_smul_baseChange B)
-      (range_subtype_isometryGroup B) coe_smul_isometryGroup (isEmbedding_isometryGroupInclusion B))
+    galoisFormsEquiv B (Quotient.mk (galoisFormSetoid L B) ⟨B, .refl _⟩) = 1 := by
+  refine (galoisFormsEquiv_mk (L := L) (C := B) B (.refl _) 1 ?_).trans NonabelianH1.mk_one
+  intro σ
+  -- The identity isometry and the trivial cocycle both have identity underlying maps.
+  change (1 : L ⊗[k] V ≃ₗ[L] L ⊗[k] V) = 1⁻¹ * σ • (1 : L ⊗[k] V ≃ₗ[L] L ⊗[k] V)
+  rw [inv_one, one_mul]
+  apply LinearEquiv.ext
+  intro x
+  rw [LinearEquiv.conj_smul_apply]
+  simp only [FunLike.coe_one_eq_id, id_eq, ScalarAut.smul_inv_smul_tensor]
 
-end Topology
+end Classification
 
 /-- **The cohomology of a symplectic group is trivial.** If `B` is a nondegenerate alternating form
 on a finite-dimensional space `V` and `L / k` is a finite Galois extension, then
@@ -396,13 +412,13 @@ on a finite-dimensional space `V` and `L / k` is a finite Galois extension, then
 theorem IsAlt.subsingleton_nonabelianH1 [FiniteDimensional k L] [IsGalois k L]
     [FiniteDimensional k V] {B : BilinForm k V}
     [TopologicalSpace (isometryGroup (B.baseChange L))]
-    [DiscreteTopology (isometryGroup (B.baseChange L))] (hB : B.IsAlt) (hnd : B.Nondegenerate) :
+    (hB : B.IsAlt) (hnd : B.Nondegenerate) :
     Subsingleton (NonabelianH1 Gal(L/k) (isometryGroup (B.baseChange L))) := by
   have h (C : BilinForm k V) (hC : (B.baseChange L).Equivalent (C.baseChange L)) :
       B.Equivalent C := by
     obtain ⟨φ⟩ := hC
     have hφ : congr φ.toLinearEquiv (B.baseChange L) = C.baseChange L :=
-      transport_eq_iff.2 fun x y ↦ φ.map_app y x
+      congr_eq_iff.2 fun x y ↦ φ.map_app y x
     have hCalt : C.IsAlt := fun v ↦ (algebraMap k L).injective <| by
       rw [← baseChange_one_tmul_one_tmul, ← hφ, congr_apply, map_zero]
       exact (hB.baseChange (A := L)).self_eq_zero _

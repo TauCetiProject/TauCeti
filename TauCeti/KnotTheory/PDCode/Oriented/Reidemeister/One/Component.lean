@@ -15,7 +15,14 @@ public import TauCeti.KnotTheory.PDCode.Oriented.Reidemeister.One.Basic
 inserting a kink into an arc. Every old half-edge stays on its original component,
 all four slots of the kink belong to the component of the cut arc, and each
 crossing-free circle keeps its label. Both orientations of the cut arc and both
-over-strand choices are included. Planarity is not needed for this correspondence.
+over-strand choices are included. See `PDCode.componentPerm_iterate_reidemeisterOne` for the
+three-step successor across the kink. `CrossinglessLabeling.cast` keeps the orientation at each
+unchanged label. The correspondence holds for arbitrary native codes.
+
+The component bijection commutes with orientation reversal: reversing after inserting
+the kink transports components exactly as inserting the same kink after reversing does
+(`OrientedPDCode.reverseComponentEquiv_reidemeisterOneComponentEquiv`), the two resulting codes
+being equal by `OrientedPDCode.reverse_reidemeisterOne`.
 
 The construction collapses the new kink to its cut arc on outgoing traversal
 classes. The native component-count theorem proves that this explicit surjective
@@ -134,5 +141,14 @@ including incoming half-edges. -/
 @[simp] theorem reidemeisterOneComponentEquiv_symm_inr
     (i : Fin (D.reidemeisterOne h b).crossinglessComponentCount) :
     (D.reidemeisterOneComponentEquiv h b).symm (.inr i) = .inr (finCongr (by simp) i) := (rfl)
+
+/-- **Kink insertion commutes with orientation reversal on components.** Inserting a kink and then
+reversing every component sends each component where reversing first and then inserting the same
+kink does, the two codes being equal by `OrientedPDCode.reverse_reidemeisterOne`. -/
+theorem reverseComponentEquiv_reidemeisterOneComponentEquiv (c : D.Component) :
+    (D.reidemeisterOne h b).reverseComponentEquiv (D.reidemeisterOneComponentEquiv h b c) =
+      componentEquivOfEq (D.reverse_reidemeisterOne h b).symm
+        (D.reverse.reidemeisterOneComponentEquiv h b (D.reverseComponentEquiv c)) := by
+  rcases D.component_cases_halfEdge c with ⟨x, rfl⟩ | ⟨i, rfl⟩ <;> simp
 
 end TauCeti.OrientedPDCode
