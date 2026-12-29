@@ -40,11 +40,12 @@ controls the probability that a component of the ball union crosses a large annu
   `10 * α`, either `μ.RenormEvent k α` holds at some point `k` of the set, or some ball centred
   outside `ball k (10 * α)` meets `ball k (9 * α)`.
 
-All of these rest on a criterion for the event
+The inclusions whose conclusion is a renormalisation event rest on a criterion for the event
 (`MeasureTheory.Measure.renormEvent_of_isPreconnected`): it holds as soon as some preconnected set
 starts within distance `α` of `x`, leaves `ball x (8 * α)`, and is covered, as long as it stays in
-`closedBall x (8 * α)`, by the balls centred in `ball x (10 * α)`; and on its converse
-(`MeasureTheory.Measure.RenormEvent.exists_isPreconnected`).
+`closedBall x (8 * α)`, by the balls centred in `ball x (10 * α)`. Its converse
+(`MeasureTheory.Measure.RenormEvent.exists_isPreconnected`) gives the annulus crossing from
+`μ.RenormEvent 0 α`, and is also used for the second inclusion on the sphere of radius `10 * α`.
 
 ## Main definitions
 
@@ -193,8 +194,8 @@ theorem measurableSet_setOf_renormEvent [LocallyConnectedSpace E] [SecondCountab
 
 /-- **A witness for the renormalisation event.** If `μ.RenormEvent x α` holds, then some
 preconnected set covered by the balls centred in `ball x (10 * α)` meets the sphere of radius `α`
-around `x` and is not contained in `ball x (8 * α)`. Conversely such a set gives the event, by
-`MeasureTheory.Measure.renormEvent_of_isPreconnected`. -/
+around `x` and is not contained in `ball x (8 * α)`. Conversely, in a real seminormed space such a
+set gives the event, by `MeasureTheory.Measure.renormEvent_of_isPreconnected`. -/
 theorem RenormEvent.exists_isPreconnected [LocallyConnectedSpace E] (h : μ.RenormEvent x α) :
     ∃ P : Set E, IsPreconnected P ∧ (P ∩ sphere x α).Nonempty ∧ ¬ P ⊆ ball x (8 * α) ∧
       P ⊆ (μ.restrict (ball x (10 * α) ×ˢ univ)).ballUnion := by

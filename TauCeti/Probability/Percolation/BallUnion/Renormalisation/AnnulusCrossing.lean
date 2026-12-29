@@ -66,9 +66,7 @@ theorem IsPoissonRandomMeasure.renormProb_le_measure_crossesAnnulus {E : Type*}
     {N : Ω → Measure (E × ℝ)}
     (h : IsPoissonRandomMeasure P N (γ • m.prod ν)) (α : ℝ) :
     m.renormProb γ ν α ≤ P {ω | (N ω).CrossesAnnulus α} := by
-  rw [renormProb_def, ← h.hasLaw_poissonLaw.map_eq,
-    map_apply₀ h.hasLaw_poissonLaw.aemeasurable
-      (measurableSet_setOf_renormEvent 0 α).nullMeasurableSet]
+  rw [renormProb_def, ← h.hasLaw_poissonLaw.measure_eq (measurableSet_setOf_renormEvent 0 α)]
   exact measure_mono fun ω hω ↦ RenormEvent.crossesAnnulus hω
 
 /-- **A crossing of an annulus is unlikely when renormalisation events are.** In a Poisson Boolean
@@ -81,21 +79,9 @@ theorem IsPoissonRandomMeasure.measure_crossesAnnulus_le {E : Type*} [NormedAddC
     P {ω | (N ω).CrossesAnnulus (10 * α)} ≤ 21 ^ finrank ℝ E *
       (m.renormProb γ ν α + γ * m (ball 0 10) * ν.radiusTail (finrank ℝ E) α) := by
   -- At most `21 ^ d` points within distance `α` of every point of the sphere of radius `10 * α`.
-  obtain ⟨K, hKcard, hK⟩ : ∃ K : Finset E, K.card ≤ 21 ^ finrank ℝ E ∧
-      ∀ z ∈ sphere (0 : E) (10 * α), ∃ k ∈ K, dist z k ≤ α := by
-    rcases le_or_gt α 0 with hα | hα
-    · refine ⟨{0}, ?_, fun z hz ↦ ⟨0, Finset.mem_singleton_self 0, ?_⟩⟩
-      · rw [Finset.card_singleton]
-        exact Nat.one_le_pow _ _ (by norm_num)
-      · rw [mem_sphere.1 hz]
-        linarith
-    obtain ⟨K, -, hcard, hK⟩ := TauCeti.exists_finset_subset_sphere_forall_dist_le
-      (y := (0 : E)) (R := 10 * α) (by positivity) hα
-    have h21 : 1 + 2 * (10 * α) / α = 21 := by
-      rw [← mul_assoc, mul_div_cancel_right₀ _ hα.ne']
-      norm_num
-    rw [h21] at hcard
-    exact ⟨K, mod_cast hcard, hK⟩
+  obtain ⟨K, -, hKcard, hK⟩ :=
+    TauCeti.exists_finset_subset_sphere_natCast_mul_forall_dist_le (c := 10) (by norm_num) (0 : E) α
+  norm_num only [Nat.cast_ofNat] at hKcard hK
   calc P {ω | (N ω).CrossesAnnulus (10 * α)}
       ≤ P (⋃ k ∈ K, ({ω | (N ω).RenormEvent k α} ∪
           {ω | N ω {p | 10 * α ≤ dist p.1 k ∧ dist p.1 k < 9 * α + p.2} ≠ 0})) := by
