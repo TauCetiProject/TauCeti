@@ -13,7 +13,6 @@ import Mathlib.Tactic.Module
 import TauCeti.Algebra.Order.Field.Pi
 import TauCeti.Analysis.Convex.Join
 import TauCeti.Analysis.Convex.Star
-import TauCeti.Geometry.Convex.Cone.Alternative
 import TauCeti.Geometry.Convex.Cone.FiniteDuality
 
 /-!
@@ -43,10 +42,9 @@ For an infinite set the characterization fails: in the closed unit disc of `ℝ�
 functionals minimized at `p = (0, -1)` are the nonnegative multiples of `(x, y) ↦ y`, which are
 nonnegative on `u = (1, 0)`, but `p + ε • u` lies outside the disc for every `ε > 0`.
 
-A point `p` outside the polytope is strictly separated from it by a linear functional
-(`Set.Finite.notMem_convexHull_iff_exists_dual_lt`), so the points `p + ε • u` with small `ε > 0`
-lie outside it as well (`Set.Finite.exists_pos_forall_add_smul_notMem_convexHull`). This replaces
-the fact that polytopes are closed where no topology is available.
+If a point `p` lies outside the polytope, then so do the points `p + ε • u` with small `ε > 0`
+(`Set.Finite.exists_pos_forall_add_smul_notMem_convexHull`). This replaces the fact that polytopes
+are closed where no topology is available.
 
 ## References
 
@@ -140,38 +138,18 @@ theorem TauCeti.exists_mem_exists_pos_add_smul_sub_mem_convexHull {P : Set V} {p
     exact (convex_convexHull 𝕜 _) (subset_convexHull 𝕜 _ (Set.mem_insert y S)) (hS' hz)
       (mul_self_nonneg a) (by nlinarith) (by ring)
 
-/-- **Strict separation from a polytope.** A point `p` lies outside the convex hull of a finite set
-`P` exactly when some linear functional is smaller at `p` than at every point of `P`. -/
-theorem Set.Finite.notMem_convexHull_iff_exists_dual_lt {P : Set V} (hP : P.Finite) {p : V} :
-    p ∉ convexHull 𝕜 P ↔ ∃ f : Module.Dual 𝕜 V, ∀ q ∈ P, f p < f q := by
-  obtain ⟨P, rfl⟩ := hP.exists_finset_coe
-  constructor
-  · intro hp
-    -- By Gordan's theorem, otherwise `0` is a nontrivial nonnegative combination of the `q - p`.
-    suffices ∃ f : Module.Dual 𝕜 V, ∀ q : P, 0 < f (q - p) by simpa using this
-    refine (TauCeti.exists_forall_dual_pos_iff _).2 fun x hx hsum ↦ ?_
-    by_contra hx0
-    have hpos : 0 < ∑ q, x q := by
-      obtain ⟨q, hq⟩ := Function.ne_iff.1 hx0
-      exact Finset.sum_pos' (fun q _ ↦ hx q) ⟨q, Finset.mem_univ q, (hx q).lt_of_ne' hq⟩
-    refine hp ?_
-    have hcenter : Finset.univ.centerMass x (fun q : P ↦ (q : V)) = p := by
-      rw [Finset.centerMass, inv_smul_eq_iff₀ hpos.ne', Finset.sum_smul]
-      simpa [smul_sub, sub_eq_zero] using hsum
-    rw [← hcenter]
-    exact Finset.centerMass_mem_convexHull _ (fun q _ ↦ hx q) hpos fun q _ ↦ q.property
-  · rintro ⟨f, hf⟩ hp
-    exact lt_irrefl _
-      (convexHull_min (fun q hq ↦ hf q hq) (convex_halfSpace_gt f.isLinear (f p)) hp)
-
 /-- If `p` lies outside the convex hull of a finite set `P`, then so does `p + ε • u` for every
 direction `u` and all small enough `ε > 0`. -/
 theorem Set.Finite.exists_pos_forall_add_smul_notMem_convexHull {P : Set V} (hP : P.Finite) {p : V}
     (hp : p ∉ convexHull 𝕜 P) (u : V) :
     ∃ δ : 𝕜, 0 < δ ∧ ∀ ε, 0 < ε → ε < δ → p + ε • u ∉ convexHull 𝕜 P := by
-  obtain ⟨f, hf⟩ := hP.notMem_convexHull_iff_exists_dual_lt.1 hp
+  simp only [hP.mem_convexHull_iff_forall_exists_apply_le, not_forall, not_exists, not_and,
+    not_le] at hp ⊢
+  obtain ⟨f, hf⟩ := hp
   have := hP.to_subtype
-  obtain ⟨δ, hδ, h⟩ := TauCeti.exists_pos_forall_mul_lt (fun _ : P ↦ f u)
-    (d := fun q ↦ f q - f p) fun q ↦ sub_pos.2 (hf q q.property)
-  refine ⟨δ, hδ, fun ε hε hεδ ↦ hP.notMem_convexHull_iff_exists_dual_lt.2 ⟨f, fun q hq ↦ ?_⟩⟩
-  simpa [lt_sub_iff_add_lt'] using h ε hε hεδ ⟨q, hq⟩
+  obtain ⟨δ, hδ, h⟩ := TauCeti.exists_pos_forall_mul_lt (fun _ : P ↦ -f u)
+    (d := fun q ↦ f p - f q) fun q ↦ sub_pos.2 (hf q q.property)
+  refine ⟨δ, hδ, fun ε hε hεδ ↦ ⟨f, fun q hq ↦ ?_⟩⟩
+  have := h ε hε hεδ ⟨q, hq⟩
+  simp only [map_add, map_smul, smul_eq_mul]
+  linarith

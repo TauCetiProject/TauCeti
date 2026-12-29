@@ -69,27 +69,18 @@ private theorem exists_mem_faces_add_smul_mem (hK : K.faces.Finite) (hconv : Con
 /-- A face that contains the centroid of another face contains that face. -/
 private theorem subset_of_centroid_mem (hs : s ∈ K.faces) (ht : t ∈ K.faces)
     (h : s.centroid 𝕜 id ∈ convexHull 𝕜 (t : Set E)) : s ⊆ t := by
-  classical
   intro v hv
   by_contra hvt
   have hne := K.nonempty_of_mem_faces hs
-  -- The affine function that is `1` at `v` and `0` at the other points of `s` vanishes on `s ∩ t`.
-  obtain ⟨A, hA⟩ :=
-    (K.indep hs).exists_affineMap_apply_eq fun x ↦ if (x : E) = v then (1 : 𝕜) else 0
-  have hzero : A (s.centroid 𝕜 id) = 0 := by
-    have hmem := K.inter_subset_convexHull hs ht ⟨s.centroid_mem_convexHull hne, h⟩
-    refine convexHull_min (fun x hx ↦ ?_) ((convex_singleton (0 : 𝕜)).affine_preimage A) hmem
-    simpa [ne_of_mem_of_not_mem hx.2 hvt] using hA ⟨x, hx.1⟩
-  have hpos : A (s.centroid 𝕜 id) = (s.card : 𝕜)⁻¹ := by
-    rw [Finset.centroid_def, Finset.map_affineCombination _ _ _
-      (s.sum_centroidWeights_eq_one_of_nonempty 𝕜 hne),
-      Finset.affineCombination_eq_linear_combination _ _ _
-      (s.sum_centroidWeights_eq_one_of_nonempty 𝕜 hne)]
-    simp_rw [Finset.centroidWeights_apply, smul_eq_mul, ← Finset.mul_sum, Function.comp_apply,
-      id_eq]
-    rw [Finset.sum_congr (g := fun x ↦ if x = v then 1 else 0) rfl fun x hx ↦ hA ⟨x, hx⟩]
-    simp [hv]
-  simp [hzero, eq_comm, hne.ne_empty] at hpos
+  have := hne.to_subtype
+  -- The centroid lies in the span of `s ∩ t`, so its barycentric coordinate at `v` vanishes.
+  have hmem := convexHull_subset_affineSpan _
+    (K.inter_subset_convexHull hs ht ⟨s.centroid_mem_convexHull hne, h⟩)
+  rw [← Finset.centroid_univ, ← Subtype.image_preimage_coe] at hmem
+  have hzero := (K.indep hs).eq_zero_of_affineCombination_mem_affineSpan
+    (Finset.sum_centroidWeights_eq_one_of_nonempty 𝕜 _ Finset.univ_nonempty) hmem
+    (Finset.mem_univ ⟨v, hv⟩) hvt
+  simp [hne.ne_empty] at hzero
 
 /-- **A facet of a triangulation of a convex set spans the set.** In a complex with finitely many
 faces and convex underlying space, the affine span of a facet is that of the underlying space. -/
@@ -123,7 +114,7 @@ theorem isPure_of_affineSpan_space_eq_top (hK : K.faces.Finite) (hconv : Convex 
     (hspan : affineSpan 𝕜 K.space = ⊤) :
     K.toPreAbstractSimplicialComplex.IsPure (finrank 𝕜 E) := by
   have h := isPure_of_convex_space hK hconv
-  rwa [← direction_affineSpan, hspan, AffineSubspace.direction_top, finrank_top] at h
+  rwa [AffineSubspace.vectorSpan_eq_top_of_affineSpan_eq_top 𝕜 E E hspan, finrank_top] at h
 
 /-- In a complex with finitely many faces and convex underlying space, the facets are the faces of
 the dimension of the underlying space. -/
