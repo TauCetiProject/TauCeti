@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.Deriv.Basic
+import Mathlib.Analysis.Calculus.Deriv.Shift
 import Mathlib.Tactic.Linarith
 import TauCeti.Topology.Order.Interval.Basic
 
@@ -22,10 +23,13 @@ nearby secants using the derivative.
 Two functions that agree near `x` within an open set `s` have derivatives that agree near `x`
 within `s`; Mathlib's `Filter.EventuallyEq.deriv` and `Filter.EventuallyEq.nhdsNE_deriv` are the
 cases `s = univ` and `s = {x}ᶜ`. Likewise, functions of a real variable that agree near `+∞` or near
-`-∞` have derivatives that agree there.
+`-∞` have derivatives that agree there. A function with derivatives within two adjacent closed
+intervals has them within their union, which is how solutions of evolution equations on
+consecutive time intervals are concatenated.
 
 If a bounded family of operators `B` sends `γ` to `-γ'`, as along a solution of `γ' + B γ = 0`, then
-`γ' = O(γ)`.
+`γ' = O(γ)`. In the reversed coordinate `s ↦ -s`, the curve `s ↦ γ (-s)` solves the equation of the
+family `s ↦ -B (-s)`.
 
 ## Main results
 
@@ -38,8 +42,11 @@ If a bounded family of operators `B` sends `γ` to `-γ'`, as along a solution o
   have derivatives that agree on `𝓝[s] x`.
 * `Filter.EventuallyEq.deriv_atTop`, `Filter.EventuallyEq.deriv_atBot`: functions that agree near
   `±∞` have derivatives that agree near `±∞`.
+* `TauCeti.hasDerivWithinAt_Icc_of_Icc_of_Icc`: derivatives within `[a, b]` and `[b, c]` give the
+  derivative within `[a, c]`.
 * `TauCeti.deriv_isBigO_of_apply_eq_neg_deriv`: a function controls its derivative when a bounded
   family of operators sends it to minus its derivative.
+* `TauCeti.apply_eq_neg_deriv_comp_neg`: the equation `γ' + B γ = 0` in the reversed coordinate.
 -/
 
 public section
@@ -82,6 +89,22 @@ theorem Filter.EventuallyEq.deriv_atBot {f g : ℝ → E} (h : f =ᶠ[atBot] g) 
   exact (eventually_lt_atBot T).mono fun s hs ↦
     EventuallyEq.deriv_eq ((eventually_lt_nhds hs).mono fun r hr ↦ hT r hr.le)
 
+/-- **Derivatives within adjacent closed intervals.** If `f` has derivative `f'` at `t` within
+`[a, b]` when `t ∈ [a, b]`, and within `[b, c]` when `t ∈ [b, c]`, then it has derivative `f'` at
+`t` within `[a, c]`. At `t = b` the two one-sided derivatives combine; elsewhere `[a, c]` agrees
+near `t` with one of the two intervals. -/
+theorem TauCeti.hasDerivWithinAt_Icc_of_Icc_of_Icc {f : ℝ → E} {f' : E} {a b c t : ℝ}
+    (hl : t ∈ Icc a b → HasDerivWithinAt f f' (Icc a b) t)
+    (hr : t ∈ Icc b c → HasDerivWithinAt f f' (Icc b c) t) (ht : t ∈ Icc a c) :
+    HasDerivWithinAt f f' (Icc a c) t := by
+  rcases lt_trichotomy t b with htb | rfl | htb
+  · exact (hl ⟨ht.1, htb.le⟩).mono_of_mem_nhdsWithin <|
+      mem_of_superset (inter_mem_nhdsWithin _ (Iio_mem_nhds htb)) fun τ hτ ↦ ⟨hτ.1.1, hτ.2.le⟩
+  · rw [← Icc_union_Icc_eq_Icc ht.1 ht.2]
+    exact (hl ⟨ht.1, le_rfl⟩).union (hr ⟨le_rfl, ht.2⟩)
+  · exact (hr ⟨htb.le, ht.2⟩).mono_of_mem_nhdsWithin <|
+      mem_of_superset (inter_mem_nhdsWithin _ (Ioi_mem_nhds htb)) fun τ hτ ↦ ⟨hτ.2.le, hτ.1.2⟩
+
 /-- If, eventually along a filter `l`, a bounded family `B` sends `γ` to `-γ'`, then `γ' = O(γ)`
 along `l`. -/
 theorem TauCeti.deriv_isBigO_of_apply_eq_neg_deriv {γ : ℝ → E} {B : ℝ → E →L[ℝ] E} {K : ℝ}
@@ -91,6 +114,14 @@ theorem TauCeti.deriv_isBigO_of_apply_eq_neg_deriv {γ : ℝ → E} {B : ℝ →
     filter_upwards [hBK, hBγ] with s hs hsγ
     rw [← norm_neg, ← hsγ]
     exact (B s).le_of_opNorm_le hs _
+
+/-- **The equation `γ' + B γ = 0` in the reversed coordinate.** If a family of operators `B` sends
+`γ` to `-γ'` at `-s`, then the family `s ↦ -B (-s)` sends the reversed curve `s ↦ γ (-s)` to minus
+its derivative at `s`. -/
+theorem TauCeti.apply_eq_neg_deriv_comp_neg {γ : ℝ → E} {B : ℝ → E →L[ℝ] E} {s : ℝ}
+    (hBγ : B (-s) (γ (-s)) = -deriv γ (-s)) :
+    (-B (-s)) (γ (-s)) = -deriv (fun s ↦ γ (-s)) s := by
+  rw [neg_apply, hBγ, deriv_comp_neg]
 
 /-- For every positive error tolerance, a right derivative gives a common right interval on
 which the linear-approximation error is bounded by the tolerance times the parameter increment

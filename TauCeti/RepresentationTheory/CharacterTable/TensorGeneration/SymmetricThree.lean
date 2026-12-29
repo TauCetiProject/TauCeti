@@ -231,7 +231,7 @@ theorem _root_.FDRep.exists_lt_three_pos_finrank_hom_tensorPower_standardReprese
       0 < Module.finrank ℂ (X ⟶ (FDRep.of (standardRepresentation ℂ (Fin 3))).tensorPower n) := by
   have hU : Function.Injective (FDRep.of (standardRepresentation ℂ (Fin 3))).ρ := by
     rw [FDRep.of_ρ']
-    exact standardRepresentation_injective (by simp)
+    exact standardRepresentation_injective_iff.mpr (by simp)
   obtain ⟨n, hn, h⟩ := FDRep.exists_pos_finrank_hom_tensorPower _ X hU hX
   rw [characterValueCount_standardRepresentation_fin_three] at hn
   exact ⟨n, hn, h⟩
