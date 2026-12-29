@@ -10,6 +10,7 @@ public import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLog
 public import Mathlib.Data.EReal.Inv
 public import Mathlib.Order.LiminfLimsup
 import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLogExp
+import TauCeti.Data.ENat.ENNReal
 import TauCeti.Data.ENNReal.Inv
 import TauCeti.Data.EReal.Operations
 
@@ -278,18 +279,17 @@ theorem toENNReal_log_div_eq_ofReal_log {n : ℕ∞} (hn : n ≠ ⊤) {ε : ℝ�
     (hε₁ : ε < 1) :
     (ENNReal.log (n : ℝ≥0∞) / ENNReal.log (ε : ℝ≥0∞)⁻¹).toENNReal =
       ENNReal.ofReal (Real.log n.toNat / Real.log (ε : ℝ)⁻¹) := by
-  have hεpos : (0 : ℝ) < ε := NNReal.coe_pos.2 hε₀
+  have hlog_inv : 0 ≤ (Real.log (ε : ℝ)⁻¹)⁻¹ :=
+    inv_nonneg.2 (Real.log_pos ((one_lt_inv₀ (NNReal.coe_pos.2 hε₀)).2
+      (NNReal.coe_lt_one.2 hε₁))).le
   have hlog_eq : ENNReal.log (ε : ℝ≥0∞)⁻¹ = (Real.log (ε : ℝ)⁻¹ : EReal) := by
     rw [← ENNReal.coe_inv hε₀.ne', ENNReal.log_of_nnreal (inv_ne_zero hε₀.ne'), NNReal.coe_inv]
-  obtain ⟨k, rfl⟩ := ENat.ne_top_iff_exists.1 hn
-  rw [ENat.toNat_natCast, ENat.toENNReal_coe, hlog_eq]
-  rcases eq_or_ne k 0 with rfl | hk
-  · have hlog_pos : (0 : EReal) < (Real.log (ε : ℝ)⁻¹ : EReal) := by
-      exact_mod_cast Real.log_pos ((one_lt_inv₀ hεpos).2 (NNReal.coe_lt_one.2 hε₁))
-    simp only [Nat.cast_zero, ENNReal.log_zero, Real.log_zero, zero_div, ENNReal.ofReal_zero,
-      EReal.bot_div_of_pos_ne_top hlog_pos (EReal.coe_ne_top _), EReal.toENNReal_bot]
-  · rw [ENNReal.log_pos_real (by exact_mod_cast hk) (ENNReal.natCast_ne_top k),
-      ENNReal.toReal_natCast, ← EReal.coe_div, EReal.real_coe_toENNReal]
+  have htop : ENNReal.log (n : ℝ≥0∞) ≠ ⊤ := by
+    rw [ne_eq, ENNReal.log_eq_top_iff]
+    exact ENat.toENNReal_ne_top.2 hn
+  rw [div_eq_mul_inv, hlog_eq, ← EReal.coe_inv, EReal.toENNReal_mul' (EReal.coe_nonneg.2 hlog_inv),
+    EReal.toENNReal_of_ne_top htop, ENNReal.toReal_log, ENat.toReal_toENNReal,
+    EReal.real_coe_toENNReal, ← ENNReal.ofReal_mul' hlog_inv, ← div_eq_mul_inv]
 
 /-- General logarithmic `limsup` formula for the exponent infimum along any family of scales
 eventually in `(0, 1)`. -/

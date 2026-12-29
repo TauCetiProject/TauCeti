@@ -192,7 +192,7 @@ theorem upperBoxDim_le_of_eventually_geometric_le_mul {c r : ℝ≥0} (hc : 0 < 
       (ENNReal.inv_ne_top.2 (ENNReal.coe_ne_zero.2 hr₀.ne')))) ?_
   filter_upwards [Ioo_mem_nhdsGT (mul_pos hc (pow_pos hr₀ M))] with ε ⟨hε₀, hε⟩
   -- `ε` lies between two consecutive radii of the sequence.
-  obtain ⟨m, hMm, hm₁, hm₂⟩ := exists_ge_mul_pow_succ_lt_and_le hc hr₀ hr₁ hε₀ hε
+  obtain ⟨m, hMm, hm₁, hm₂⟩ := exists_ge_mul_pow_succ_lt_and_le hr₀ hr₁ hε₀ hε.le
   have hinv : ((c * r ^ (m + 1) : ℝ≥0) : ℝ≥0∞)⁻¹ ≤ (r : ℝ≥0∞)⁻¹ * (ε : ℝ≥0∞)⁻¹ := by
     rw [← ENNReal.mul_inv (.inr ENNReal.coe_ne_top) (.inl ENNReal.coe_ne_top), ← ENNReal.coe_mul]
     refine ENNReal.inv_le_inv.2 (ENNReal.coe_le_coe.2 ?_)

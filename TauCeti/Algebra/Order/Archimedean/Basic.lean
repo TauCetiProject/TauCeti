@@ -38,7 +38,7 @@ common positive power.
 A positive `ε` with `v₂ ε < v₁ ε` under two multiplicative maps `v₁ v₂` into the field acts on
 slopes `v₂ u / v₁ u` by a factor below `1`, so an integer power of `ε` moves any positive slope
 into a fundamental interval `[1, v₁ ε / v₂ ε)`.
-Given `0 < c`, `0 < r < 1`, and `0 < ε < c * r ^ M`,
+Given `0 < r < 1` and `0 < ε ≤ c * r ^ M`,
 `TauCeti.exists_ge_mul_pow_succ_lt_and_le` finds `k ≥ M` with `c * r ^ (k + 1) < ε ≤ c * r ^ k`.
 
 In an Archimedean linearly ordered commutative ring, a quotient `a / b` is determined by how the
@@ -228,19 +228,20 @@ theorem exists_pow_lt_zpow_lt_pow [ExistsAddOfLE K] {a b c : K} (ha : 0 ≤ a) (
   obtain ⟨m, hl, hr⟩ := exists_zpow_btwn_of_lt_mul hn (pow_pos hb _) hc₀ hc₁
   exact ⟨n, m, Nat.pos_of_ne_zero (by rintro rfl; simpa using hl.trans hr), hl, hr⟩
 
-/-- For `0 < c`, `0 < r < 1`, and `0 < ε < c * r ^ M`, there is an index `k ≥ M` such that
+/-- For `0 < r < 1` and `0 < ε ≤ c * r ^ M`, there is an index `k ≥ M` such that
 `c * r ^ (k + 1) < ε ≤ c * r ^ k`. -/
 theorem exists_ge_mul_pow_succ_lt_and_le [ExistsAddOfLE K] {c r ε : K} {M : ℕ}
-    (hc : 0 < c) (hr₀ : 0 < r) (hr₁ : r < 1) (hε₀ : 0 < ε) (hε : ε < c * r ^ M) :
+    (hr₀ : 0 < r) (hr₁ : r < 1) (hε₀ : 0 < ε) (hε : ε ≤ c * r ^ M) :
     ∃ k : ℕ, M ≤ k ∧ c * r ^ (k + 1) < ε ∧ ε ≤ c * r ^ k := by
+  have hc : 0 < c := pos_of_mul_pos_left (hε₀.trans_le hε) (pow_nonneg hr₀.le M)
   obtain ⟨k, hk₁, hk₂⟩ := exists_nat_pow_near_of_lt_one (x := ε / c) (div_pos hε₀ hc)
-    ((div_lt_one hc).2 (hε.trans_le (mul_le_of_le_one_right hc.le (pow_le_one₀ hr₀.le hr₁.le)))).le
+    ((div_le_one hc).2 (hε.trans (mul_le_of_le_one_right hc.le (pow_le_one₀ hr₀.le hr₁.le))))
     hr₀ hr₁
   rw [lt_div_iff₀' hc] at hk₁
   rw [div_le_iff₀' hc] at hk₂
   have hMk : M ≤ k := by
     have hpow := (pow_lt_pow_iff_right_of_lt_one₀ hr₀ hr₁).1
-      (lt_of_mul_lt_mul_left (hk₁.trans hε) hc.le)
+      (lt_of_mul_lt_mul_left (hk₁.trans_le hε) hc.le)
     omega
   exact ⟨k, hMk, hk₁, hk₂⟩
 

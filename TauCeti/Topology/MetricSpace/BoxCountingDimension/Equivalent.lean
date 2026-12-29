@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLog
 public import TauCeti.Topology.MetricSpace.BoxCountingDimension
 public import TauCeti.Topology.MetricSpace.CoveringNumbers
-import Mathlib.Analysis.SpecificLimits.Basic
 import TauCeti.Algebra.Order.Archimedean.Basic
 import TauCeti.Analysis.SpecialFunctions.Log.ENNRealLog.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.GrowthExponent
@@ -139,6 +138,38 @@ section CountingSchemes
 
 variable {X : Type*} [PseudoEMetricSpace X]
 
+/-- Two `ℕ∞`-valued counting functions satisfying `N ε ≤ M ε` and `M (2 * ε) ≤ N ε` for all
+`ε : ℝ≥0` define the same upper exponent infimum. -/
+private theorem iInf_eventually_eq_of_le_of_two_mul_le {N M : ℝ≥0 → ℕ∞}
+    (h₁ : ∀ ε, N ε ≤ M ε) (h₂ : ∀ ε, M (2 * ε) ≤ N ε) :
+    (⨅ (d : ℝ≥0) (_ : ∀ᶠ ε : ℝ≥0 in 𝓝[>] 0,
+      (N ε : ℝ≥0∞) ≤ (ε : ℝ≥0∞)⁻¹ ^ (d : ℝ)), (d : ℝ≥0∞)) =
+      ⨅ (d : ℝ≥0) (_ : ∀ᶠ ε : ℝ≥0 in 𝓝[>] 0,
+        (M ε : ℝ≥0∞) ≤ (ε : ℝ≥0∞)⁻¹ ^ (d : ℝ)), (d : ℝ≥0∞) :=
+  le_antisymm
+    (tendsto_id.iInf_eventually_le_inv_rpow_le_of_le_const_mul (C := 1) ENNReal.one_ne_top
+      (Eventually.of_forall fun ε ↦ by simpa using ENat.toENNReal_le.2 (h₁ ε)))
+    (iInf_eventually_le_inv_rpow_le_of_le_mul (C := 1) ENNReal.one_ne_top (a := 2⁻¹)
+      (by positivity) (Eventually.of_forall fun ε ↦ by
+        simpa [mul_comm, ← div_eq_mul_inv, mul_div_cancel₀] using
+          ENat.toENNReal_le.2 (h₂ (ε / 2))))
+
+/-- Two `ℕ∞`-valued counting functions satisfying `N ε ≤ M ε` and `M (2 * ε) ≤ N ε` for all
+`ε : ℝ≥0` define the same lower exponent infimum. -/
+private theorem iInf_frequently_eq_of_le_of_two_mul_le {N M : ℝ≥0 → ℕ∞}
+    (h₁ : ∀ ε, N ε ≤ M ε) (h₂ : ∀ ε, M (2 * ε) ≤ N ε) :
+    (⨅ (d : ℝ≥0) (_ : ∃ᶠ ε : ℝ≥0 in 𝓝[>] 0,
+      (N ε : ℝ≥0∞) ≤ (ε : ℝ≥0∞)⁻¹ ^ (d : ℝ)), (d : ℝ≥0∞)) =
+      ⨅ (d : ℝ≥0) (_ : ∃ᶠ ε : ℝ≥0 in 𝓝[>] 0,
+        (M ε : ℝ≥0∞) ≤ (ε : ℝ≥0∞)⁻¹ ^ (d : ℝ)), (d : ℝ≥0∞) :=
+  le_antisymm
+    (tendsto_id.iInf_frequently_le_inv_rpow_le_of_le_const_mul (C := 1) ENNReal.one_ne_top
+      (Eventually.of_forall fun ε ↦ by simpa using ENat.toENNReal_le.2 (h₁ ε)))
+    (iInf_frequently_le_inv_rpow_le_of_le_mul (C := 1) ENNReal.one_ne_top (a := 2⁻¹)
+      (by positivity) (Eventually.of_forall fun ε ↦ by
+        simpa [mul_comm, ← div_eq_mul_inv, mul_div_cancel₀] using
+          ENat.toENNReal_le.2 (h₂ (ε / 2))))
+
 /-- The upper box-counting dimension is unchanged when the internal covering number is replaced by
 the external covering number. -/
 theorem _root_.Set.upperBoxDim_eq_iInf_externalCoveringNumber (A : Set X) :
@@ -146,14 +177,9 @@ theorem _root_.Set.upperBoxDim_eq_iInf_externalCoveringNumber (A : Set X) :
       ⨅ (d : ℝ≥0) (_ : ∀ᶠ ε : ℝ≥0 in 𝓝[>] 0,
         (externalCoveringNumber ε A : ℝ≥0∞) ≤ (ε : ℝ≥0∞)⁻¹ ^ (d : ℝ)), (d : ℝ≥0∞) := by
   rw [A.upperBoxDim_def]
-  refine le_antisymm
-    (iInf_eventually_le_inv_rpow_le_of_le_mul (C := 1) ENNReal.one_ne_top (a := 2⁻¹) (by positivity)
-      (Eventually.of_forall fun ε ↦ by
-        simpa [mul_comm, ← div_eq_mul_inv, mul_div_cancel₀] using
-          ENat.toENNReal_le.2 (coveringNumber_two_mul_le_externalCoveringNumber (ε / 2) A)))
-    (tendsto_id.iInf_eventually_le_inv_rpow_le_of_le_const_mul (C := 1) ENNReal.one_ne_top
-      (Eventually.of_forall fun ε ↦ by
-        simpa using ENat.toENNReal_le.2 (externalCoveringNumber_le_coveringNumber ε A)))
+  exact (iInf_eventually_eq_of_le_of_two_mul_le
+    (fun ε ↦ externalCoveringNumber_le_coveringNumber ε A)
+    (fun ε ↦ coveringNumber_two_mul_le_externalCoveringNumber ε A)).symm
 
 /-- The lower box-counting dimension is unchanged when the internal covering number is replaced by
 the external covering number. -/
@@ -162,14 +188,9 @@ theorem _root_.Set.lowerBoxDim_eq_iInf_externalCoveringNumber (A : Set X) :
       ⨅ (d : ℝ≥0) (_ : ∃ᶠ ε : ℝ≥0 in 𝓝[>] 0,
         (externalCoveringNumber ε A : ℝ≥0∞) ≤ (ε : ℝ≥0∞)⁻¹ ^ (d : ℝ)), (d : ℝ≥0∞) := by
   rw [A.lowerBoxDim_def]
-  refine le_antisymm
-    (iInf_frequently_le_inv_rpow_le_of_le_mul (C := 1) ENNReal.one_ne_top (a := 2⁻¹) (by positivity)
-      (Eventually.of_forall fun ε ↦ by
-        simpa [mul_comm, ← div_eq_mul_inv, mul_div_cancel₀] using
-          ENat.toENNReal_le.2 (coveringNumber_two_mul_le_externalCoveringNumber (ε / 2) A)))
-    (tendsto_id.iInf_frequently_le_inv_rpow_le_of_le_const_mul (C := 1) ENNReal.one_ne_top
-      (Eventually.of_forall fun ε ↦ by
-        simpa using ENat.toENNReal_le.2 (externalCoveringNumber_le_coveringNumber ε A)))
+  exact (iInf_frequently_eq_of_le_of_two_mul_le
+    (fun ε ↦ externalCoveringNumber_le_coveringNumber ε A)
+    (fun ε ↦ coveringNumber_two_mul_le_externalCoveringNumber ε A)).symm
 
 /-- The upper box-counting dimension is unchanged when the covering number is replaced by the
 packing number. -/
@@ -178,15 +199,9 @@ theorem _root_.Set.upperBoxDim_eq_iInf_packingNumber (A : Set X) :
       ⨅ (d : ℝ≥0) (_ : ∀ᶠ ε : ℝ≥0 in 𝓝[>] 0,
         (packingNumber ε A : ℝ≥0∞) ≤ (ε : ℝ≥0∞)⁻¹ ^ (d : ℝ)), (d : ℝ≥0∞) := by
   rw [A.upperBoxDim_def]
-  refine le_antisymm
-    (tendsto_id.iInf_eventually_le_inv_rpow_le_of_le_const_mul (C := 1) ENNReal.one_ne_top
-      (Eventually.of_forall fun ε ↦ by
-        simpa using ENat.toENNReal_le.2 (coveringNumber_le_packingNumber ε A)))
-    (iInf_eventually_le_inv_rpow_le_of_le_mul (C := 1) ENNReal.one_ne_top (a := 2⁻¹) (by positivity)
-      (Eventually.of_forall fun ε ↦ by
-        have h := (packingNumber_two_mul_le_externalCoveringNumber (ε / 2) A).trans
-          (externalCoveringNumber_le_coveringNumber (ε / 2) A)
-        simpa [mul_comm, ← div_eq_mul_inv, mul_div_cancel₀] using ENat.toENNReal_le.2 h))
+  exact iInf_eventually_eq_of_le_of_two_mul_le (fun ε ↦ coveringNumber_le_packingNumber ε A)
+    fun ε ↦ (packingNumber_two_mul_le_externalCoveringNumber ε A).trans
+      (externalCoveringNumber_le_coveringNumber ε A)
 
 /-- The lower box-counting dimension is unchanged when the covering number is replaced by the
 packing number. -/
@@ -195,15 +210,9 @@ theorem _root_.Set.lowerBoxDim_eq_iInf_packingNumber (A : Set X) :
       ⨅ (d : ℝ≥0) (_ : ∃ᶠ ε : ℝ≥0 in 𝓝[>] 0,
         (packingNumber ε A : ℝ≥0∞) ≤ (ε : ℝ≥0∞)⁻¹ ^ (d : ℝ)), (d : ℝ≥0∞) := by
   rw [A.lowerBoxDim_def]
-  refine le_antisymm
-    (tendsto_id.iInf_frequently_le_inv_rpow_le_of_le_const_mul (C := 1) ENNReal.one_ne_top
-      (Eventually.of_forall fun ε ↦ by
-        simpa using ENat.toENNReal_le.2 (coveringNumber_le_packingNumber ε A)))
-    (iInf_frequently_le_inv_rpow_le_of_le_mul (C := 1) ENNReal.one_ne_top (a := 2⁻¹) (by positivity)
-      (Eventually.of_forall fun ε ↦ by
-        have h := (packingNumber_two_mul_le_externalCoveringNumber (ε / 2) A).trans
-          (externalCoveringNumber_le_coveringNumber (ε / 2) A)
-        simpa [mul_comm, ← div_eq_mul_inv, mul_div_cancel₀] using ENat.toENNReal_le.2 h))
+  exact iInf_frequently_eq_of_le_of_two_mul_le (fun ε ↦ coveringNumber_le_packingNumber ε A)
+    fun ε ↦ (packingNumber_two_mul_le_externalCoveringNumber ε A).trans
+      (externalCoveringNumber_le_coveringNumber ε A)
 
 /-- The upper box-counting dimension is unchanged when the covering number is replaced by the
 minimum number of sets of extended diameter at most `ε` covering `A`. -/
@@ -212,15 +221,9 @@ theorem _root_.Set.upperBoxDim_eq_iInf_diamCoverNumber (A : Set X) :
       ⨅ (d : ℝ≥0) (_ : ∀ᶠ ε : ℝ≥0 in 𝓝[>] 0,
         (diamCoverNumber ε A : ℝ≥0∞) ≤ (ε : ℝ≥0∞)⁻¹ ^ (d : ℝ)), (d : ℝ≥0∞) := by
   rw [A.upperBoxDim_def]
-  refine le_antisymm
-    (tendsto_id.iInf_eventually_le_inv_rpow_le_of_le_const_mul (C := 1) ENNReal.one_ne_top
-      (Eventually.of_forall fun ε ↦ by
-        simpa using ENat.toENNReal_le.2 (coveringNumber_le_diamCoverNumber ε A)))
-    (iInf_eventually_le_inv_rpow_le_of_le_mul (C := 1) ENNReal.one_ne_top (a := 2⁻¹) (by positivity)
-      (Eventually.of_forall fun ε ↦ by
-        have h := (diamCoverNumber_two_mul_le_externalCoveringNumber (ε / 2) A).trans
-          (externalCoveringNumber_le_coveringNumber (ε / 2) A)
-        simpa [mul_comm, ← div_eq_mul_inv, mul_div_cancel₀] using ENat.toENNReal_le.2 h))
+  exact iInf_eventually_eq_of_le_of_two_mul_le (fun ε ↦ coveringNumber_le_diamCoverNumber ε A)
+    fun ε ↦ (diamCoverNumber_two_mul_le_externalCoveringNumber ε A).trans
+      (externalCoveringNumber_le_coveringNumber ε A)
 
 /-- The lower box-counting dimension is unchanged when the covering number is replaced by the
 minimum number of sets of extended diameter at most `ε` covering `A`. -/
@@ -229,15 +232,9 @@ theorem _root_.Set.lowerBoxDim_eq_iInf_diamCoverNumber (A : Set X) :
       ⨅ (d : ℝ≥0) (_ : ∃ᶠ ε : ℝ≥0 in 𝓝[>] 0,
         (diamCoverNumber ε A : ℝ≥0∞) ≤ (ε : ℝ≥0∞)⁻¹ ^ (d : ℝ)), (d : ℝ≥0∞) := by
   rw [A.lowerBoxDim_def]
-  refine le_antisymm
-    (tendsto_id.iInf_frequently_le_inv_rpow_le_of_le_const_mul (C := 1) ENNReal.one_ne_top
-      (Eventually.of_forall fun ε ↦ by
-        simpa using ENat.toENNReal_le.2 (coveringNumber_le_diamCoverNumber ε A)))
-    (iInf_frequently_le_inv_rpow_le_of_le_mul (C := 1) ENNReal.one_ne_top (a := 2⁻¹) (by positivity)
-      (Eventually.of_forall fun ε ↦ by
-        have h := (diamCoverNumber_two_mul_le_externalCoveringNumber (ε / 2) A).trans
-          (externalCoveringNumber_le_coveringNumber (ε / 2) A)
-        simpa [mul_comm, ← div_eq_mul_inv, mul_div_cancel₀] using ENat.toENNReal_le.2 h))
+  exact iInf_frequently_eq_of_le_of_two_mul_le (fun ε ↦ coveringNumber_le_diamCoverNumber ε A)
+    fun ε ↦ (diamCoverNumber_two_mul_le_externalCoveringNumber ε A).trans
+      (externalCoveringNumber_le_coveringNumber ε A)
 
 end CountingSchemes
 
@@ -278,31 +275,27 @@ theorem _root_.Set.lowerBoxDim_eq_iInf_geometric (A : Set X) {c ρ : ℝ≥0} (h
     (le_iInf₂ fun d hd ↦ lowerBoxDim_le_of_frequently (hlim.frequently hd))
     (ENNReal.le_of_forall_nnreal_gt fun d hd ↦ ?_)
   obtain ⟨d₀, hAd₀, hd₀d⟩ := ENNReal.lt_iff_exists_nnreal_btwn.1 hd
-  have hρfin : (ρ : ℝ≥0∞)⁻¹ ^ (d₀ : ℝ) ≠ ∞ :=
-    ENNReal.rpow_ne_top_of_nonneg d₀.coe_nonneg
-      (ENNReal.inv_ne_top.2 (ENNReal.coe_ne_zero.2 hρ₀.ne'))
   have hlt : (d₀ : ℝ) < (d : ℝ) := NNReal.coe_lt_coe.2 (ENNReal.coe_lt_coe.1 hd₀d)
   obtain ⟨K₀, hK₀⟩ := eventually_atTop.1
-    (hlim.eventually (ENNReal.eventually_mul_inv_rpow_le hρfin hlt))
+    (hlim.eventually (ENNReal.eventually_mul_mul_inv_rpow_le ENNReal.one_ne_top hρ₀ hlt))
   refine iInf₂_le d (frequently_atTop.2 fun M ↦ ?_)
   set M' := max M K₀
   have hfreq := (frequently_coveringNumber_le_of_lowerBoxDim_lt hAd₀).and_eventually
     (Ioo_mem_nhdsGT (mul_pos hc (pow_pos hρ₀ M')))
   obtain ⟨ε, hεN, hε₀, hε⟩ := hfreq.exists
-  obtain ⟨k, hM'k, hk₁, hk₂⟩ := exists_ge_mul_pow_succ_lt_and_le hc hρ₀ hρ₁ hε₀ hε
+  obtain ⟨k, hM'k, hk₁, hk₂⟩ := exists_ge_mul_pow_succ_lt_and_le hρ₀ hρ₁ hε₀ hε.le
   refine ⟨k, (le_max_left M K₀).trans hM'k, ?_⟩
-  have hinv : (ε : ℝ≥0∞)⁻¹ ≤ (ρ : ℝ≥0∞)⁻¹ * ((c * ρ ^ k : ℝ≥0) : ℝ≥0∞)⁻¹ := by
-    rw [← ENNReal.mul_inv (.inr ENNReal.coe_ne_top) (.inl ENNReal.coe_ne_top), ← ENNReal.coe_mul]
-    refine ENNReal.inv_le_inv.2 (ENNReal.coe_le_coe.2 ?_)
-    calc ρ * (c * ρ ^ k) = c * ρ ^ (k + 1) := by ring
-      _ ≤ ε := hk₁.le
   calc (coveringNumber (c * ρ ^ k) A : ℝ≥0∞)
       ≤ coveringNumber ε A := ENat.toENNReal_le.2 (coveringNumber_anti hk₂)
     _ ≤ (ε : ℝ≥0∞)⁻¹ ^ (d₀ : ℝ) := hεN
-    _ ≤ ((ρ : ℝ≥0∞)⁻¹ * ((c * ρ ^ k : ℝ≥0) : ℝ≥0∞)⁻¹) ^ (d₀ : ℝ) := by gcongr
-    _ = (ρ : ℝ≥0∞)⁻¹ ^ (d₀ : ℝ) * ((c * ρ ^ k : ℝ≥0) : ℝ≥0∞)⁻¹ ^ (d₀ : ℝ) :=
-        ENNReal.mul_rpow_of_nonneg _ _ d₀.coe_nonneg
-    _ ≤ ((c * ρ ^ k : ℝ≥0) : ℝ≥0∞)⁻¹ ^ (d : ℝ) := hK₀ k ((le_max_right M K₀).trans hM'k)
+    _ ≤ ((ρ * (c * ρ ^ k) : ℝ≥0) : ℝ≥0∞)⁻¹ ^ (d₀ : ℝ) :=
+        ENNReal.rpow_le_rpow
+          (ENNReal.inv_le_inv.2 (ENNReal.coe_le_coe.2 (by
+            rw [mul_left_comm, ← pow_succ']
+            exact hk₁.le)))
+          d₀.coe_nonneg
+    _ ≤ ((c * ρ ^ k : ℝ≥0) : ℝ≥0∞)⁻¹ ^ (d : ℝ) := by
+        simpa only [one_mul, Function.comp_apply] using hK₀ k ((le_max_right M K₀).trans hM'k)
 
 /-- Logarithmic `limsup` formula for the upper box-counting dimension of a totally bounded set
 along a geometric sequence of scales `c * ρ ^ k` (`0 < c`, `0 < ρ < 1`). -/
@@ -340,6 +333,21 @@ section GridCube
 
 variable {ι : Type*} [Fintype ι]
 
+private theorem eventually_coveringNumber_le_one_mul_gridCubeCount {α : Type*} {l : Filter α}
+    {r : α → ℝ≥0} (hr : Tendsto r l (𝓝[>] 0)) (A : Set (ι → ℝ)) :
+    ∀ᶠ a in l, (coveringNumber (r a) A : ℝ≥0∞) ≤ 1 * (gridCubeCount (r a) A : ℝ≥0∞) :=
+  (hr.eventually self_mem_nhdsWithin).mono fun a ha ↦ by
+    simpa using ENat.toENNReal_le.2 (coveringNumber_le_gridCubeCount ha A)
+
+private theorem gridCubeCount_le_three_pow_mul_coveringNumber_ennreal (ε : ℝ≥0)
+    (A : Set (ι → ℝ)) :
+    (gridCubeCount ε A : ℝ≥0∞) ≤
+      ((3 ^ Fintype.card ι : ℕ) : ℝ≥0∞) * (coveringNumber ε A : ℝ≥0∞) := by
+  have h : gridCubeCount ε A ≤ 3 ^ Fintype.card ι * coveringNumber ε A :=
+    (gridCubeCount_le_three_pow_mul_externalCoveringNumber ε A).trans
+      (mul_le_mul' le_rfl (externalCoveringNumber_le_coveringNumber ε A))
+  simpa using ENat.toENNReal_le.2 h
+
 /-- Along any family of scales tending to `0⁺`, replacing the internal covering number by
 `TauCeti.gridCubeCount` in `ι → ℝ` (for finite `ι`) preserves the upper exponent infimum. -/
 theorem _root_.Filter.Tendsto.iInf_eventually_coveringNumber_eq_gridCubeCount {α : Type*}
@@ -347,18 +355,12 @@ theorem _root_.Filter.Tendsto.iInf_eventually_coveringNumber_eq_gridCubeCount {�
     (⨅ (d : ℝ≥0) (_ : ∀ᶠ a in l,
       (coveringNumber (r a) A : ℝ≥0∞) ≤ (r a : ℝ≥0∞)⁻¹ ^ (d : ℝ)), (d : ℝ≥0∞)) =
       ⨅ (d : ℝ≥0) (_ : ∀ᶠ a in l,
-        (gridCubeCount (r a) A : ℝ≥0∞) ≤ (r a : ℝ≥0∞)⁻¹ ^ (d : ℝ)), (d : ℝ≥0∞) := by
-  have hC : ((3 ^ Fintype.card ι : ℕ) : ℝ≥0∞) ≠ ∞ := ENNReal.natCast_ne_top _
-  refine le_antisymm
+        (gridCubeCount (r a) A : ℝ≥0∞) ≤ (r a : ℝ≥0∞)⁻¹ ^ (d : ℝ)), (d : ℝ≥0∞) :=
+  le_antisymm
     (hr.iInf_eventually_le_inv_rpow_le_of_le_const_mul (C := 1) ENNReal.one_ne_top
-      ((hr.eventually self_mem_nhdsWithin).mono fun a ha ↦ by
-        simpa using ENat.toENNReal_le.2 (coveringNumber_le_gridCubeCount ha A)))
-    (hr.iInf_eventually_le_inv_rpow_le_of_le_const_mul hC
-      (Eventually.of_forall fun a ↦ by
-        have h : gridCubeCount (r a) A ≤ 3 ^ Fintype.card ι * coveringNumber (r a) A :=
-          (gridCubeCount_le_three_pow_mul_externalCoveringNumber (r a) A).trans
-            (mul_le_mul' le_rfl (externalCoveringNumber_le_coveringNumber (r a) A))
-        simpa using ENat.toENNReal_le.2 h))
+      (eventually_coveringNumber_le_one_mul_gridCubeCount hr A))
+    (hr.iInf_eventually_le_inv_rpow_le_of_le_const_mul (ENNReal.natCast_ne_top _)
+      (Eventually.of_forall fun a ↦ gridCubeCount_le_three_pow_mul_coveringNumber_ennreal (r a) A))
 
 /-- Along any family of scales tending to `0⁺`, replacing the internal covering number by
 `TauCeti.gridCubeCount` in `ι → ℝ` (for finite `ι`) preserves the lower exponent infimum. -/
@@ -367,18 +369,12 @@ theorem _root_.Filter.Tendsto.iInf_frequently_coveringNumber_eq_gridCubeCount {�
     (⨅ (d : ℝ≥0) (_ : ∃ᶠ a in l,
       (coveringNumber (r a) A : ℝ≥0∞) ≤ (r a : ℝ≥0∞)⁻¹ ^ (d : ℝ)), (d : ℝ≥0∞)) =
       ⨅ (d : ℝ≥0) (_ : ∃ᶠ a in l,
-        (gridCubeCount (r a) A : ℝ≥0∞) ≤ (r a : ℝ≥0∞)⁻¹ ^ (d : ℝ)), (d : ℝ≥0∞) := by
-  have hC : ((3 ^ Fintype.card ι : ℕ) : ℝ≥0∞) ≠ ∞ := ENNReal.natCast_ne_top _
-  refine le_antisymm
+        (gridCubeCount (r a) A : ℝ≥0∞) ≤ (r a : ℝ≥0∞)⁻¹ ^ (d : ℝ)), (d : ℝ≥0∞) :=
+  le_antisymm
     (hr.iInf_frequently_le_inv_rpow_le_of_le_const_mul (C := 1) ENNReal.one_ne_top
-      ((hr.eventually self_mem_nhdsWithin).mono fun a ha ↦ by
-        simpa using ENat.toENNReal_le.2 (coveringNumber_le_gridCubeCount ha A)))
-    (hr.iInf_frequently_le_inv_rpow_le_of_le_const_mul hC
-      (Eventually.of_forall fun a ↦ by
-        have h : gridCubeCount (r a) A ≤ 3 ^ Fintype.card ι * coveringNumber (r a) A :=
-          (gridCubeCount_le_three_pow_mul_externalCoveringNumber (r a) A).trans
-            (mul_le_mul' le_rfl (externalCoveringNumber_le_coveringNumber (r a) A))
-        simpa using ENat.toENNReal_le.2 h))
+      (eventually_coveringNumber_le_one_mul_gridCubeCount hr A))
+    (hr.iInf_frequently_le_inv_rpow_le_of_le_const_mul (ENNReal.natCast_ne_top _)
+      (Eventually.of_forall fun a ↦ gridCubeCount_le_three_pow_mul_coveringNumber_ennreal (r a) A))
 
 /-- In `ι → ℝ` with finite `ι`, the upper box-counting dimension is unchanged when the covering
 number is replaced by the grid-cube count `TauCeti.gridCubeCount`. -/

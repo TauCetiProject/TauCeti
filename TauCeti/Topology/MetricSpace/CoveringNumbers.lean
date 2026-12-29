@@ -9,7 +9,6 @@ public import Mathlib.Basic.Real.ENatENNReal
 public import Mathlib.Topology.MetricSpace.CoveringNumbers
 -- Private: `ENat.toENNReal_iSup` is used only in a proof.
 import Mathlib.Algebra.Order.Floor.Extended
-import Mathlib.Data.Int.Interval
 import Mathlib.Order.Interval.Set.Card
 import TauCeti.Data.ENNReal.NatCastDiv
 import TauCeti.Data.Set.Card
@@ -57,8 +56,8 @@ theorem into a bound on the size of a net.
 * `TotallyBounded.externalCoveringNumber_ne_top`, `TotallyBounded.packingNumber_ne_top`,
   `TotallyBounded.coveringNumber_ne_top`, `TotallyBounded.diamCoverNumber_ne_top`: totally bounded
   sets have finite covering, packing, and diameter-cover counts at every positive radius.
-* `TotallyBounded.gridCubeCount_ne_top`: totally bounded sets have finite grid-cube counts at
-  every scale (including `0`).
+* `TotallyBounded.gridCubeCount_ne_top`: for finite `ι`, totally bounded subsets of `ι → ℝ` have
+  finite grid-cube counts at every scale (including `0`).
 * `TauCeti.diamCoverNumber`: the least cardinality, in `ℕ∞`, of a cover of `A` by sets of extended
   diameter at most `ε`, with `TauCeti.diamCoverNumber_def`,
   `TauCeti.diamCoverNumber_le_natCast_iff`, and its comparisons to `Metric.coveringNumber` and
@@ -119,6 +118,23 @@ theorem exists_finset_isCover_isSeparated_card_eq_packingNumber {X : Type*}
     by simpa using isCover_maximalSeparatedSet h, by simpa using isSeparated_maximalSeparatedSet,
     ?_⟩
   rw [← hC.encard_eq_coe_toFinset_card, encard_maximalSeparatedSet h]
+
+/-- An infimum of set cardinalities over a predicate `P` is at most a natural number `k` if and
+only if some `Finset` of cardinality at most `k` satisfies `P`. -/
+private theorem iInf_encard_le_natCast_iff {α : Type*} {P : Set α → Prop} {k : ℕ} :
+    (⨅ (S : Set α) (_ : P S), S.encard) ≤ k ↔ ∃ N : Finset α, N.card ≤ k ∧ P N := by
+  constructor
+  · intro h
+    have hlt : (⨅ (S : Set α) (_ : P S), S.encard) < (k : ℕ∞) + 1 :=
+      (ENat.lt_add_one_iff (ENat.natCast_ne_top k)).mpr h
+    simp only [iInf_lt_iff] at hlt
+    obtain ⟨S, hS, hcard⟩ := hlt
+    have hle : S.encard ≤ k := (ENat.lt_add_one_iff (ENat.natCast_ne_top k)).mp hcard
+    have hfin : S.Finite := encard_lt_top_iff.mp (hle.trans_lt (ENat.natCast_lt_top k))
+    refine ⟨hfin.toFinset, ?_, by simpa using hS⟩
+    rwa [← Nat.cast_le (α := ℕ∞), ← hfin.encard_eq_coe_toFinset_card]
+  · rintro ⟨N, hcard, hP⟩
+    exact iInf₂_le_of_le (N : Set α) hP (by simpa using hcard)
 
 end TauCeti
 
@@ -215,18 +231,8 @@ if `A` admits a finite `ε`-cover of cardinality at most `k`. -/
 theorem externalCoveringNumber_le_natCast_iff {X : Type*} [PseudoEMetricSpace X] {ε : ℝ≥0}
     {A : Set X} {k : ℕ} :
     externalCoveringNumber ε A ≤ k ↔ ∃ N : Finset X, N.card ≤ k ∧ IsCover ε A N := by
-  constructor
-  · intro h
-    have hlt : externalCoveringNumber ε A < (k : ℕ∞) + 1 :=
-      (ENat.lt_add_one_iff (ENat.natCast_ne_top k)).mpr h
-    simp only [externalCoveringNumber, iInf_lt_iff] at hlt
-    obtain ⟨C, hC, hcard⟩ := hlt
-    have hle : C.encard ≤ k := (ENat.lt_add_one_iff (ENat.natCast_ne_top k)).mp hcard
-    have hfin : C.Finite := encard_lt_top_iff.mp (hle.trans_lt (ENat.natCast_lt_top k))
-    refine ⟨hfin.toFinset, ?_, by simpa using hC⟩
-    rwa [← Nat.cast_le (α := ℕ∞), ← hfin.encard_eq_coe_toFinset_card]
-  · rintro ⟨N, hcard, hcov⟩
-    exact hcov.externalCoveringNumber_le_encard.trans (by simpa using hcard)
+  rw [externalCoveringNumber]
+  exact TauCeti.iInf_encard_le_natCast_iff
 
 /-- The external covering number is finite exactly when a finite cover exists. -/
 theorem externalCoveringNumber_ne_top_iff {X : Type*} [PseudoEMetricSpace X]
@@ -343,18 +349,9 @@ theorem diamCoverNumber_le_encard {S : Set (Set X)} (hcov : A ⊆ ⋃ s ∈ S, s
 theorem diamCoverNumber_le_natCast_iff {k : ℕ} :
     diamCoverNumber ε A ≤ k ↔
       ∃ S : Finset (Set X), S.card ≤ k ∧ A ⊆ ⋃ s ∈ S, s ∧ ∀ s ∈ S, ediam s ≤ ε := by
-  constructor
-  · intro h
-    have hlt : diamCoverNumber ε A < (k : ℕ∞) + 1 :=
-      (ENat.lt_add_one_iff (ENat.natCast_ne_top k)).mpr h
-    simp only [diamCoverNumber, iInf_lt_iff] at hlt
-    obtain ⟨S, hcov, hdiam, hcard⟩ := hlt
-    have hle : S.encard ≤ k := (ENat.lt_add_one_iff (ENat.natCast_ne_top k)).mp hcard
-    have hfin : S.Finite := encard_lt_top_iff.mp (hle.trans_lt (ENat.natCast_lt_top k))
-    refine ⟨hfin.toFinset, ?_, by simpa using hcov, by simpa using hdiam⟩
-    rwa [← Nat.cast_le (α := ℕ∞), ← hfin.encard_eq_coe_toFinset_card]
-  · rintro ⟨S, hcard, hcov, hdiam⟩
-    exact (diamCoverNumber_le_encard hcov hdiam).trans (by simpa using hcard)
+  simp only [diamCoverNumber, iInf_and']
+  simpa only [Finset.mem_coe] using
+    iInf_encard_le_natCast_iff (P := fun S : Set (Set X) ↦ A ⊆ ⋃ s ∈ S, s ∧ ∀ s ∈ S, ediam s ≤ ε)
 
 /-- Any indexed cover of `A` by sets of extended diameter at most `ε` bounds
 `TauCeti.diamCoverNumber` by the cardinality of the index set. -/
@@ -546,9 +543,8 @@ theorem gridCubeCount_le_three_pow_mul_externalCoveringNumber [Fintype ι] (ε :
     obtain ⟨N, hNcard, hNcov⟩ := externalCoveringNumber_le_natCast_iff.1 hk.ge
     let g : (ι → ℝ) → (ι → ℤ) := fun x i ↦ ⌊x i / (ε : ℝ)⌋
     have hsub : g '' A ⊆ ⋃ c ∈ N, g '' closedBall c ε := by
-      rintro _ ⟨x, hx, rfl⟩
-      obtain ⟨c, hc, hxc⟩ := mem_iUnion₂.1 (isCover_iff_subset_iUnion_closedBall.1 hNcov hx)
-      exact mem_iUnion₂.2 ⟨c, hc, x, hxc, rfl⟩
+      rw [← Set.image_iUnion₂]
+      exact Set.image_mono (isCover_iff_subset_iUnion_closedBall.1 hNcov)
     calc gridCubeCount ε A ≤ (⋃ c ∈ N, g '' closedBall c ε).encard := encard_le_encard hsub
       _ ≤ (k * 3 ^ Fintype.card ι : ℕ) :=
           Finset.set_encard_biUnion_le_mul hNcard fun c _ ↦ by
@@ -557,9 +553,9 @@ theorem gridCubeCount_le_three_pow_mul_externalCoveringNumber [Fintype ι] (ε :
           rw [← hk, Nat.cast_mul, mul_comm]
           norm_cast
 
-/-- A totally bounded subset of `ι → ℝ` has finite `TauCeti.gridCubeCount` at every scale `ε`
-(for `ε > 0`, it meets only finitely many grid cubes of side length `ε`; at `ε = 0` the count is
-at most `1`). -/
+/-- For finite `ι`, a totally bounded subset of `ι → ℝ` has finite `TauCeti.gridCubeCount` at
+every scale `ε` (for `ε > 0`, it meets only finitely many grid cubes of side length `ε`; at
+`ε = 0` the count is at most `1`). -/
 theorem _root_.TotallyBounded.gridCubeCount_ne_top [Finite ι] {A : Set (ι → ℝ)}
     (hA : TotallyBounded A) (ε : ℝ≥0) : gridCubeCount ε A ≠ ⊤ := by
   rcases eq_or_ne ε 0 with rfl | hε
@@ -567,10 +563,10 @@ theorem _root_.TotallyBounded.gridCubeCount_ne_top [Finite ι] {A : Set (ι → 
     · simp
     · simp [hne.gridCubeCount_zero]
   have := Fintype.ofFinite ι
-  obtain ⟨k, hk⟩ := ENat.ne_top_iff_exists.1 (hA.externalCoveringNumber_ne_top hε)
-  refine ne_top_of_le_ne_top ?_ (gridCubeCount_le_three_pow_mul_externalCoveringNumber ε A)
-  rw [← hk]
-  exact_mod_cast ENat.natCast_ne_top (3 ^ Fintype.card ι * k)
+  exact ne_top_of_le_ne_top
+    (WithTop.mul_ne_top (ENat.pow_ne_top_iff.2 (.inl (ENat.ofNat_ne_top 3)))
+      (hA.externalCoveringNumber_ne_top hε))
+    (gridCubeCount_le_three_pow_mul_externalCoveringNumber ε A)
 
 end GridCubeCount
 

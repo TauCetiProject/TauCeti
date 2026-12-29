@@ -241,6 +241,8 @@ finite average (`ENNReal.ofReal_sum_range_div_rpow`).
 * `ENNReal.tendsto_inv_rpow_nhdsGT_zero`: `ε⁻¹ ^ d → ∞` as `ε → 0⁺` in `ℝ≥0`, for `d > 0`.
 * `ENNReal.eventually_mul_inv_rpow_le`: `c * ε⁻¹ ^ d ≤ ε⁻¹ ^ d'` for small `ε > 0`, for finite `c`
   and `d < d'`.
+* `ENNReal.eventually_mul_mul_inv_rpow_le`: `C * (a * ε)⁻¹ ^ d₁ ≤ ε⁻¹ ^ d` for small `ε > 0`,
+  for finite `C`, `0 < a`, and `d₁ < d`.
 * `ENNReal.ofReal_inv_sqrt_le_enorm_rpow`: `ofReal (√x)⁻¹ ≤ ‖x‖ₑ ^ (-2⁻¹)` for every real `x`.
 * `ENNReal.ofReal_inv_sqrt_le_of_pow_three_le`: `y³ ≤ 2 |d|` gives `1 / √d ≤ √2 y^(-3/2)`.
 * `ENNReal.exists_enorm_sub_rpow_neg_half_mul_le`: for three distinct points `eᵢ`, the product of
@@ -921,6 +923,25 @@ theorem eventually_mul_inv_rpow_le {c : ℝ≥0∞} (hc : c ≠ ∞) {d d' : ℝ
   have htop : (ε : ℝ≥0∞)⁻¹ ≠ ∞ := ENNReal.inv_ne_top.2 (coe_ne_zero.2 (ne_of_gt hε))
   calc c * (ε : ℝ≥0∞)⁻¹ ^ d ≤ (ε : ℝ≥0∞)⁻¹ ^ (d' - d) * (ε : ℝ≥0∞)⁻¹ ^ d := by gcongr
     _ = (ε : ℝ≥0∞)⁻¹ ^ d' := by rw [← rpow_add _ _ h0 htop, sub_add_cancel]
+
+/-- A finite constant factor and a positive rescaling of `ε` are absorbed by raising the exponent:
+for `d₁ < d`, eventually `C * (a * ε)⁻¹ ^ d₁ ≤ ε⁻¹ ^ d` as `ε → 0⁺` in `ℝ≥0`. -/
+theorem eventually_mul_mul_inv_rpow_le {C : ℝ≥0∞} (hC : C ≠ ∞) {a : ℝ≥0} (ha : 0 < a)
+    {d₁ d : ℝ} (hdd' : d₁ < d) :
+    ∀ᶠ ε : ℝ≥0 in 𝓝[>] 0, C * ((a * ε : ℝ≥0) : ℝ≥0∞)⁻¹ ^ d₁ ≤ (ε : ℝ≥0∞)⁻¹ ^ d := by
+  have ha0 : (a : ℝ≥0∞)⁻¹ ≠ 0 := ENNReal.inv_ne_zero.2 coe_ne_top
+  have hatop : (a : ℝ≥0∞)⁻¹ ≠ ∞ := ENNReal.inv_ne_top.2 (coe_ne_zero.2 ha.ne')
+  have hC' : C * (a : ℝ≥0∞)⁻¹ ^ d₁ ≠ ∞ :=
+    mul_ne_top hC (rpow_ne_top_of_ne_zero ha0 hatop)
+  filter_upwards [eventually_mul_inv_rpow_le hC' hdd'] with ε hpow
+  calc C * ((a * ε : ℝ≥0) : ℝ≥0∞)⁻¹ ^ d₁
+      = C * ((ε : ℝ≥0∞)⁻¹ * (a : ℝ≥0∞)⁻¹) ^ d₁ := by
+        rw [coe_mul, ENNReal.mul_inv (.inl (coe_ne_zero.2 ha.ne')) (.inl coe_ne_top),
+          mul_comm (a : ℝ≥0∞)⁻¹]
+    _ = C * (a : ℝ≥0∞)⁻¹ ^ d₁ * (ε : ℝ≥0∞)⁻¹ ^ d₁ := by
+        rw [mul_rpow_of_ne_zero_of_ne_top _ ha0 hatop]
+        ring
+    _ ≤ (ε : ℝ≥0∞)⁻¹ ^ d := hpow
 
 /-- A quantity bounded below by `a * n ^ c` at every positive natural `n`, for some `a ≠ 0` and
 `c > 0`, is infinite. -/
