@@ -81,7 +81,7 @@ public theorem integral_exp_eq_mul_tricomiIncompleteGamma (a z : ℂ) :
 
 /-- Tricomi's function as a unit-circle integral for every order except a positive integer.
 In particular this form is valid at the poles of `Γ(a)`. -/
-public theorem tricomiIncompleteGamma_eq_circle_integral {a : ℂ} (ha : ∀ n : ℕ, a ≠ n + 1)
+public theorem tricomiIncompleteGamma_eq_mul_integral_exp {a : ℂ} (ha : ∀ n : ℕ, a ≠ n + 1)
     (z : ℂ) :
     tricomiIncompleteGamma a z =
       Gamma (1 - a) / (2 * π) * ∫ θ in -π..π, cexp (θ * a * I + z * cexp (θ * I)) := by
@@ -92,11 +92,11 @@ public theorem tricomiIncompleteGamma_eq_circle_integral {a : ℂ} (ha : ∀ n :
 /-- **Hankel's loop formula for the lower incomplete Gamma function** (DLMF 8.6.8),
 with the unit circle traversed counterclockwise from `-1`. At nonpositive integers
 both sides have Lean's junk value zero. -/
-public theorem lowerIncompleteGamma_eq_circle_integral {a : ℂ} (ha : ∀ n : ℕ, a ≠ n + 1)
+public theorem lowerIncompleteGamma_eq_mul_integral_exp {a : ℂ} (ha : ∀ n : ℕ, a ≠ n + 1)
     (z : ℂ) :
     lowerIncompleteGamma a z = z ^ a / (2 * sin (π * a)) *
       ∫ θ in -π..π, cexp (θ * a * I + z * cexp (θ * I)) := by
-  rw [lowerIncompleteGamma_def, regularizedGamma_def, tricomiIncompleteGamma_eq_circle_integral ha]
+  rw [lowerIncompleteGamma_def, regularizedGamma_def, tricomiIncompleteGamma_eq_mul_integral_exp ha]
   have hc : Gamma a * (z ^ a * (Gamma (1 - a) / (2 * π))) = z ^ a / (2 * sin (π * a)) := by
     rw [← mul_div_assoc, ← mul_div_assoc, mul_left_comm, Gamma_mul_Gamma_one_sub]
     simp only [div_eq_mul_inv, mul_inv]
@@ -123,7 +123,7 @@ public theorem lowerIncompleteGamma_eq_integral_exp_mul_cos {a : ℂ} (ha : ∀ 
     rw [mul_left_comm (2 : ℂ), two_cos, mul_add (cexp _)]
     simp only [← exp_add]
     ring_nf
-  rw [lowerIncompleteGamma_eq_circle_integral ha, hpair, ← mul_assoc, div_mul_eq_div_div_swap,
+  rw [lowerIncompleteGamma_eq_mul_integral_exp ha, hpair, ← mul_assoc, div_mul_eq_div_div_swap,
     div_mul_cancel₀ _ two_ne_zero]
 
 end Complex
@@ -140,7 +140,7 @@ public theorem TauCeti.half_mul_integral_exp_eq_sqrt_pi_mul_erf_one :
     linarith [Nat.cast_nonneg (α := ℝ) n]
   calc
     _ = lowerIncompleteGamma (1 / 2) 1 := by
-      rw [lowerIncompleteGamma_eq_circle_integral ha]
+      rw [lowerIncompleteGamma_eq_mul_integral_exp ha]
       simp only [one_cpow, mul_one_div, sin_pi_div_two, mul_one, one_mul]
     _ = _ := by
       rw [← TauCeti.Complex.erf_ofReal, ofReal_one,
