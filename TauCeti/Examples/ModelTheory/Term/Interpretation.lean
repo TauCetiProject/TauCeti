@@ -17,7 +17,7 @@ Read every function symbol of arity `n` as `(v₁, …, vₙ) ↦ v₁ + ⋯ + v
 numbers (`TauCeti.sumSuccStructure`). A term then takes a value `TauCeti.sumInterp v t` at every
 assignment `v` of natural numbers to its variables. Placing `s` below `t` when the value of `s` is
 smaller than that of `t` at every assignment of positive integers gives `TauCeti.SumInterpLT`, the
-simplest of the polynomial interpretations of Dershowitz.
+simplest polynomial interpretation (Lankford), as presented by Dershowitz.
 
 This order is a strict order that is monotone, stable under substitution and has the subterm
 property, so it is a stable simplification order, and Dershowitz's termination theorem
@@ -49,6 +49,8 @@ agree when `x` is `0`.
 
 * N. Dershowitz, *Termination of rewriting*, Journal of Symbolic Computation 3 (1987), 69-116:
   §3, pp. 78-79, polynomial interpretations.
+* D. S. Lankford, *On proving term rewriting systems are Noetherian*, Memo MTP-3, Mathematics
+  Department, Louisiana Tech University (1979): polynomial interpretations.
 -/
 
 public section
@@ -87,10 +89,23 @@ theorem sumInterp_func (v : α → ℕ) {n : ℕ} (f : L.Functions n) (ts : Fin 
 
 /-- The value of a substitution instance is the value of the term at the assignment of the values
 of the substituted terms. -/
+@[simp]
 theorem sumInterp_subst (v : β → ℕ) (t : L.Term α) (σ : α → L.Term β) :
     sumInterp v (t.subst σ) = sumInterp (fun x => sumInterp v (σ x)) t :=
   letI := sumSuccStructure L
   realize_subst
+
+/-- A unary application takes the value of its argument plus one. -/
+@[simp]
+theorem sumInterp_functions_apply₁ (v : α → ℕ) (f : L.Functions 1) (t : L.Term α) :
+    sumInterp v (f.apply₁ t) = sumInterp v t + 1 := by
+  simp [Functions.apply₁]
+
+/-- A binary application takes the sum of the values of its arguments plus one. -/
+@[simp]
+theorem sumInterp_functions_apply₂ (v : α → ℕ) (f : L.Functions 2) (t₁ t₂ : L.Term α) :
+    sumInterp v (f.apply₂ t₁ t₂) = sumInterp v t₁ + sumInterp v t₂ + 1 := by
+  simp [Functions.apply₂, Fin.sum_univ_two]
 
 /-- At an assignment of positive integers, every term has a positive value. -/
 theorem sumInterp_pos {v : α → ℕ} (hv : ∀ x, 0 < v x) (t : L.Term α) : 0 < sumInterp v t := by
@@ -121,7 +136,7 @@ theorem SumInterpLT.size_toPlaneTree_lt {s t : L.Term α} (h : SumInterpLT s t) 
   simpa only [sumInterp_one] using h _ fun _ => Nat.one_pos
 
 /-- The sum interpretation order is a strict order. -/
-instance : IsStrictOrder (L.Term α) SumInterpLT where
+instance instIsStrictOrderSumInterpLT : IsStrictOrder (L.Term α) SumInterpLT where
   irrefl _ h := (h.size_toPlaneTree_lt).false
   trans _ _ _ h₁ h₂ v hv := (h₁ v hv).trans (h₂ v hv)
 
@@ -170,9 +185,9 @@ example (f : L.Functions 2) (g : L.Functions 1) (x : α) :
     SumInterpLT (g.apply₁ (var x)) (f.apply₂ (var x) (var x)) ∧
       sumInterp (fun _ => 0) (g.apply₁ (var x)) =
         sumInterp (fun _ => 0) (f.apply₂ (var x) (var x)) := by
-  refine ⟨fun v hv => ?_, by simp [Functions.apply₁, Functions.apply₂]⟩
+  refine ⟨fun v hv => ?_, by simp⟩
   have := hv x
-  simp [Functions.apply₁, Functions.apply₂]
+  simp
   omega
 
 end TauCeti
