@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.MvPolynomial.Ideal
 public import TauCeti.LinearAlgebra.Projectivization.ZeroLocus
 import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 import TauCeti.RingTheory.MvPolynomial.Homogeneous.Projective.Nullstellensatz
+import TauCeti.RingTheory.MvPolynomial.Ideal
 
 /-!
 # Projective zero sets of ideals and the projective weak Nullstellensatz
@@ -93,6 +94,14 @@ def projectiveZeroLocus (I : Ideal (MvPolynomial σ k)) : Set (ℙ k (σ → k))
     p ∈ projectiveZeroLocus I ↔ ∀ f ∈ I, ∀ v ∈ p.submodule, eval v f = 0 :=
   Iff.rfl
 
+/-- The representative of a projective zero of an ideal is an affine zero of that ideal. -/
+theorem rep_mem_zeroLocus_of_mem_projectiveZeroLocus {I : Ideal (MvPolynomial σ k)}
+    {p : ℙ k (σ → k)} (hp : p ∈ projectiveZeroLocus I) : p.rep ∈ zeroLocus k I := by
+  refine mem_zeroLocus_iff.mpr fun f hf ↦ ?_
+  rw [aeval_eq_eval]
+  exact mem_projectiveZeroLocus_iff.mp hp f hf p.rep
+    (by rw [Projectivization.submodule_eq]; exact Submodule.mem_span_singleton_self _)
+
 /-- Enlarging the ideal shrinks its projective zero set. -/
 theorem projectiveZeroLocus_anti_mono {I J : Ideal (MvPolynomial σ k)} (h : I ≤ J) :
     projectiveZeroLocus J ⊆ projectiveZeroLocus I :=
@@ -144,7 +153,7 @@ theorem zeroLocus_subset_singleton_zero_of_pow_idealOfVars_le {K : Type*} [Field
   intro v hv
   refine Set.mem_singleton_iff.mpr (funext fun i ↦ ?_)
   have hX : (X i : MvPolynomial σ k) ^ r ∈ I :=
-    hr (Ideal.pow_mem_pow (Ideal.subset_span (Set.mem_range_self i)) r)
+    hr (X_pow_mem_pow_idealOfVars_iff.mpr le_rfl)
   have hi := mem_zeroLocus_iff.mp hv _ hX
   rw [map_pow, aeval_X] at hi
   exact eq_zero_of_pow_eq_zero hi
@@ -155,12 +164,9 @@ theorem projectiveZeroLocus_eq_empty_of_pow_idealOfVars_le {I : Ideal (MvPolynom
     (hr : idealOfVars σ k ^ r ≤ I) : projectiveZeroLocus I = ∅ := by
   refine Set.eq_empty_of_forall_notMem fun p hp ↦ ?_
   apply p.rep_ne_zero
-  refine Set.mem_singleton_iff.mp
-    (zeroLocus_subset_singleton_zero_of_pow_idealOfVars_le (K := k) hr ?_)
-  refine mem_zeroLocus_iff.mpr fun f hf ↦ ?_
-  rw [aeval_eq_eval]
-  exact mem_projectiveZeroLocus_iff.mp hp f hf p.rep
-    (by rw [Projectivization.submodule_eq]; exact Submodule.mem_span_singleton_self _)
+  exact Set.mem_singleton_iff.mp
+    (zeroLocus_subset_singleton_zero_of_pow_idealOfVars_le (K := k) hr
+      (rep_mem_zeroLocus_of_mem_projectiveZeroLocus hp))
 
 /-- The unit ideal has no projective zeros. -/
 @[simp] theorem projectiveZeroLocus_top :
