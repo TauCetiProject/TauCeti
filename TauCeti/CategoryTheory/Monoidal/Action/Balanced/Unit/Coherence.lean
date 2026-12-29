@@ -5,7 +5,7 @@ Authors: Jin-Cheng Guu (jcguu95@gmail.com)
 -/
 module
 /- AI assistance: aided by Muse Spark, Codex, and Claude -/
-public import TauCeti.CategoryTheory.Monoidal.Action.Balanced.MiddleUnitCoherence
+public import TauCeti.CategoryTheory.Monoidal.Action.Balanced.Unit.Middle
 
 /-!
 # Coherent outer generators and the unit comparison lift
@@ -16,7 +16,7 @@ invertibility and uniqueness; supplied coherent exterior lineators give equivari
 
 Reference: Greenough, arXiv:0911.4979v4, Definitions 3.3–3.4 and Proposition 4.11,
 printed pp. 11 and 24–25. Actual unit composites and their native generator transports
-are in `OuterUnitCoherence`, and paired-functor naturality is in `UnitNaturality`.
+are in `Unit/Outer`, and paired-functor naturality is in `Unit/Naturality`.
 -/
 
 public section

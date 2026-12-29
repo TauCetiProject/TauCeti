@@ -27,8 +27,8 @@ The source is J. Greenough, *Monoidal 2-structure of bimodule categories*,
 arXiv:0911.4979v4, Definitions 3.1 and 3.4, Section 3.2, and Proposition 4.11,
 equation (12), printed pp. 10–13 and 24–25.
 
-Actual outer units and their native generator transports are in `OuterUnitCoherence`.
-Pair-functor naturality of all three units is in `UnitNaturality`.
+Actual outer units and their native generator transports are in `Unit/Outer`.
+Pair-functor naturality of all three units is in `Unit/Naturality`.
 -/
 
 public section
