@@ -28,9 +28,7 @@ everywhere in every preferred chart
 on locally integrable functions modulo null sets. On continuous sections `ofSection` is injective
 (`TauCeti.BundleDistribution.ofSection_injective_of_continuous`): the chart readings of a
 continuous section are continuous on their domain (`Continuous.continuousOn_localRep`), which
-is precisely the chart target (`TauCeti.baseSetChart_target_dualDensity`). In particular the linear
-map of smooth into distributional sections, `TauCeti.BundleDistribution.ofContMDiffSection`, is
-injective (`TauCeti.BundleDistribution.ofContMDiffSection_injective`).
+is precisely the chart target (`TauCeti.baseSetChart_target_dualDensity`).
 -/
 
 public section
@@ -141,14 +139,6 @@ theorem BundleDistribution.ofSection_injective_of_continuous {v : (x : M) → W 
   exact ((trivializationAt G W x).continuousLinearEquivAt ℝ x
     (FiberBundle.mem_baseSet_trivializationAt' x)).injective
     (by simpa only [Trivialization.continuousLinearEquivAt_apply] using hy)
-
-/-- Distinct smooth sections have distinct distributional sections. -/
-theorem BundleDistribution.ofContMDiffSection_injective :
-    Function.Injective (BundleDistribution.ofContMDiffSection I G W) := fun u v h ↦
-  DFunLike.coe_injective <| BundleDistribution.ofSection_injective_of_continuous
-    u.contMDiff.continuous v.contMDiff.continuous <| by
-      rwa [BundleDistribution.ofContMDiffSection_apply,
-        BundleDistribution.ofContMDiffSection_apply] at h
 
 /-- **Distributional sections of locally integrable sections.** Two locally integrable sections
 have the same distributional section exactly when their readings in every preferred chart and
