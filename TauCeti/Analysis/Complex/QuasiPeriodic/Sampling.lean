@@ -60,14 +60,18 @@ omit [NeZero J] in
 /-- The defining formula of `ZMod.centeredNode`. -/
 theorem centeredNode_def (j : ZMod J) : j.centeredNode = -(1 / 2) + j.val / J := (rfl)
 
+omit [NeZero J] in
 /-- The centered nodes lie in the period `[-1/2, 1/2)`. -/
 theorem centeredNode_mem_Ico (j : ZMod J) : j.centeredNode ∈ Set.Ico (-(1 / 2) : ℝ) (1 / 2) := by
+  rcases eq_zero_or_neZero J with rfl | _
+  · norm_num [centeredNode_def]
   have hJ : (0 : ℝ) < J := Nat.cast_pos.2 (NeZero.pos J)
   have h : (j.val : ℝ) / J < 1 := (div_lt_one hJ).2 (by exact_mod_cast j.val_lt)
   have h' : 0 ≤ (j.val : ℝ) / J := by positivity
   rw [centeredNode_def]
   constructor <;> linarith
 
+omit [NeZero J] in
 /-- The centered nodes have absolute value at most `1/2`. -/
 theorem abs_centeredNode_le (j : ZMod J) : |j.centeredNode| ≤ 1 / 2 :=
   abs_le.2 ⟨j.centeredNode_mem_Ico.1, j.centeredNode_mem_Ico.2.le⟩

@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Complex.QuasiPeriodic.ShiftedSeries
 public import Mathlib.Data.Matrix.Mul
 import TauCeti.Analysis.Complex.UpperHalfPlane.Topology
+import TauCeti.Analysis.Normed.Group.Basic
 
 /-!
 # A horocycle bound from automorphy under `S` and retained coefficients
@@ -148,10 +149,8 @@ theorem iSup_norm_apply_add_mul_I_le_of_eq_smul_mulVec {ι : Type*} [Fintype ι]
   have hr₀ : y₀ < r₀ := by
     rw [hr₀_def, lt_div_iff₀ (by positivity)]
     nlinarith
-  have hs₀ : 0 ≤ s := by
-    have h := hs fun _ ↦ 1
-    rw [pi_norm_const, norm_one, mul_one] at h
-    exact (norm_nonneg _).trans h
+  have hs₀ : 0 ≤ s :=
+    (subsingleton_or_nonneg_of_norm_le hs).resolve_left (not_subsingleton _)
   have : Nonempty (Set.Icc (-(1 / 2) : ℝ) (1 / 2)) := ⟨⟨0, by norm_num, by norm_num⟩⟩
   set M₀ := ⨆ t : Set.Icc (-(1 / 2) : ℝ) (1 / 2), ‖F (t + y₀ * I)‖
   have hM₀ : 0 ≤ M₀ := Real.iSup_nonneg fun _ ↦ norm_nonneg _
