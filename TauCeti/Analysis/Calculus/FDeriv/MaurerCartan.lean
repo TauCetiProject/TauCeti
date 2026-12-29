@@ -194,9 +194,9 @@ theorem rightMaurerCartan_smul_of_eventuallyEq {c : 𝕜} (hc : c ≠ 0)
 
 /-- **Regularity.** On an open set where `O` is `C^m` with invertible values, the right
 Maurer–Cartan form of `O` is `C^k` for `k + 1 ≤ m`. -/
-theorem contDiffOn_rightMaurerCartan [HasSummableGeomSeries 𝔸] {k m : ℕ∞ω} {s : Set E}
+theorem _root_.ContDiffOn.rightMaurerCartan [HasSummableGeomSeries 𝔸] {k m : ℕ∞ω} {s : Set E}
     (hO : ContDiffOn 𝕜 m O s) (hs : IsOpen s) (hunit : ∀ y ∈ s, IsUnit (O y))
-    (hkm : k + 1 ≤ m) : ContDiffOn 𝕜 k (rightMaurerCartan 𝕜 O) s := by
+    (hkm : k + 1 ≤ m) : ContDiffOn 𝕜 k (TauCeti.rightMaurerCartan 𝕜 O) s := by
   have hinv := (hO.of_le (le_self_add.trans hkm)).inverse hunit
   rw [rightMaurerCartan_def]
   exact ((mul 𝕜 𝔸).flip.contDiff.comp_contDiffOn hinv).clm_comp (hO.fderiv_of_isOpen hs hkm)

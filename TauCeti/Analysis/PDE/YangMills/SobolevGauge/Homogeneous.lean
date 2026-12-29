@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.ContDiff.Operations
 public import TauCeti.Analysis.PDE.YangMills.SobolevGauge.HomotopyClass
 public import TauCeti.Analysis.PDE.YangMills.StructureGroup.MaurerCartan
+import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Homogeneous
 
 /-!
@@ -31,7 +32,8 @@ Maps are total functions into the matrices, and their value at the origin is irr
 ## Main declarations
 
 * `ClosedSubgroup.IsSmoothHomogeneous`: the class of maps, closed under products
-  (`ClosedSubgroup.IsSmoothHomogeneous.mul`) and containing the constants
+  (`ClosedSubgroup.IsSmoothHomogeneous.mul`) and inverses
+  (`ClosedSubgroup.IsSmoothHomogeneous.inv`) and containing the constants
   (`ClosedSubgroup.isSmoothHomogeneous_const`).
 * `ClosedSubgroup.IsSmoothHomogeneous.sphereRestriction`: the restriction to the unit sphere.
 * `ClosedSubgroup.IsSmoothHomogeneous.eq_of_eqOn_sphere`: the restriction determines the map.
@@ -88,6 +90,16 @@ theorem mul (h₁ : G.IsSmoothHomogeneous O₁) (h₂ : G.IsSmoothHomogeneous O�
   contDiffOn := h₁.contDiffOn.mul h₂.contDiffOn
   mem x hx := mul_mem_image_coe_matrix (h₁.mem x hx) (h₂.mem x hx)
   smul_eq c hc x hx := by rw [h₁.smul_eq c hc x hx, h₂.smul_eq c hc x hx]
+
+/-- The pointwise inverse of a smooth homogeneous map is smooth and homogeneous. -/
+theorem inv (h : G.IsSmoothHomogeneous O) : G.IsSmoothHomogeneous (fun x ↦ (O x)⁻¹) where
+  contDiffOn := by
+    have : CompleteSpace (Matrix n n 𝕜) := FiniteDimensional.completeSpace 𝕜 (Matrix n n 𝕜)
+    simp only [Matrix.nonsing_inv_eq_ringInverse]
+    exact h.contDiffOn.inverse fun x hx ↦ (Matrix.isUnit_iff_isUnit_det _).2
+      (isUnit_det_of_mem_image_coe_matrix (h.mem x hx))
+  mem x hx := inv_mem_image_coe_matrix (h.mem x hx)
+  smul_eq c hc x hx := by rw [h.smul_eq c hc x hx]
 
 /-- Near a point other than the origin, a smooth homogeneous map takes its values in the group. -/
 theorem eventually_mem (h : G.IsSmoothHomogeneous O) {x : E} (hx : x ≠ 0) :

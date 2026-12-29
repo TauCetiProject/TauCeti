@@ -91,6 +91,7 @@ theorem rightLieMaurerCartan_const (c : Matrix n n ℂ) :
     ContinuousLinearMap.comp_zero, Pi.zero_apply]
 
 /-- Right multiplication by a constant does not change the Maurer–Cartan form: `(Oc);x = O;x`. -/
+@[simp]
 theorem rightLieMaurerCartan_mul_const {c : Matrix n n ℂ} (hc : IsUnit c) :
     S.rightLieMaurerCartan (fun y ↦ O y * c) x = S.rightLieMaurerCartan O x := by
   rw [rightLieMaurerCartan_def, hc.rightMaurerCartan_mul_const, rightLieMaurerCartan_def]
@@ -134,6 +135,6 @@ theorem contDiffOn_rightLieMaurerCartan {k m : ℕ∞ω} {s : Set E} (hO : ContD
     ContDiffOn ℝ k (S.rightLieMaurerCartan O) s := by
   have : CompleteSpace (Matrix n n ℂ) := FiniteDimensional.completeSpace ℝ (Matrix n n ℂ)
   exact ((contDiffOn_const (c := S.ofMatrixCLM)).clm_comp
-    (contDiffOn_rightMaurerCartan hO hs hunit hkm)).congr fun x _ ↦ S.rightLieMaurerCartan_def O x
+    (hO.rightMaurerCartan hs hunit hkm)).congr fun x _ ↦ S.rightLieMaurerCartan_def O x
 
 end TauCeti.CompactMatrixStructureGroup
