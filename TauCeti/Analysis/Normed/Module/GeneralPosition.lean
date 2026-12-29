@@ -11,9 +11,8 @@ public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.LinearIndependent.Defs
 import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
-import Mathlib.LinearAlgebra.Basis.VectorSpace
-import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 import TauCeti.Analysis.Normed.Affine.Generic
+import TauCeti.LinearAlgebra.LinearIndependent.Perturbation
 
 /-!
 # Points in general position are generic
@@ -30,9 +29,9 @@ This is the general-position step in approximating maps into `ℝⁿ` by maps mi
 combination of at most `k` points, every `k` of which are linearly independent, is nonzero.
 
 Over a nontrivially normed field `𝕜`, linearly independent families of at most `rank E` vectors
-of a normed space `E` are dense (`TauCeti.dense_setOfPred_linearIndependent`): moving a family
-`v` to `v + t • w`, for an independent family `w`, makes its determinant in coordinates adapted to
-`w` a monic polynomial in `t`, which has only finitely many roots.
+of a normed space `E` are dense (`TauCeti.dense_setOfPred_linearIndependent`): for an independent
+family `w` and any family `v`, the family `v + t • w = t • (w + t⁻¹ • v)` is independent for all but
+finitely many `t ≠ 0` (`LinearIndependent.eventually_cofinite_add_smul`).
 -/
 
 public section
@@ -120,32 +119,25 @@ theorem dense_setOfPred_linearIndependent {𝕜 E ι : Type*} [NontriviallyNorme
     [NormedAddCommGroup E] [NormedSpace 𝕜 E] [Fintype ι]
     (h : (Fintype.card ι : Cardinal) ≤ Module.rank 𝕜 E) :
     Dense {v : ι → E | LinearIndependent 𝕜 v} := by
-  classical
-  -- An independent family `w` and a linear map `P` sending it to the standard basis.
   obtain ⟨w₀, hw₀⟩ := exists_linearIndependent_of_le_rank h
   let w : ι → E := w₀ ∘ Fintype.equivFin ι
   have hw : LinearIndependent 𝕜 w := hw₀.comp _ (Fintype.equivFin ι).injective
-  obtain ⟨P, hP⟩ := LinearMap.exists_extend (Finsupp.lcoeFun ∘ₗ hw.repr)
-  have hPw (i : ι) : P (w i) = Pi.single i 1 := by
-    have := congr($hP ⟨w i, Submodule.subset_span (mem_range_self i)⟩)
-    rw [LinearMap.comp_apply, LinearMap.comp_apply, hw.repr_eq_single i _ rfl] at this
-    simpa [Finsupp.coe_single] using this
   refine dense_iff_inter_open.2 fun N hN ⟨v, hvN⟩ ↦ ?_
-  -- Read in the coordinates `P`, the family `v + t • w` is `t • 1 + A`, so it is independent
-  -- unless `t` is one of the finitely many roots of the characteristic polynomial of `-A`.
-  let A : Matrix ι ι 𝕜 := Matrix.of fun i j ↦ P (v j) i
-  have hind (t : 𝕜) (ht : ¬ (-A).charpoly.IsRoot t) : LinearIndependent 𝕜 (v + t • w) := by
-    refine LinearIndependent.of_comp P ?_
-    convert Matrix.linearIndependent_cols_of_det_ne_zero (A := Matrix.scalar ι t - -A)
-      (by rwa [← Matrix.eval_charpoly]) using 1
-    ext j i
-    simp [A, hPw, Pi.single_apply, Matrix.scalar_apply, Matrix.diagonal_apply, eq_comm, add_comm]
   have hev : ∀ᶠ t in 𝓝[≠] (0 : 𝕜), v + t • w ∈ N := by
     have hc : Continuous fun t : 𝕜 ↦ v + t • w := by fun_prop
     refine ((hc.tendsto 0).eventually (hN.mem_nhds ?_)).filter_mono nhdsWithin_le_nhds
     simpa using hvN
-  obtain ⟨t, htN, ht⟩ := (hev.and (nhdsNE_le_cofinite 0
-    (Polynomial.finite_setOfPred_isRoot (-A).charpoly_monic.ne_zero).compl_mem_cofinite)).exists
-  exact ⟨_, htN, hind t ht⟩
+  -- For small `t ≠ 0` the family `w + t⁻¹ • v` is independent, and so is `v + t • w`, its
+  -- multiple by `t`.
+  have hind : ∀ᶠ t in 𝓝[≠] (0 : 𝕜), LinearIndependent 𝕜 (w + t⁻¹ • v) :=
+    nhdsNE_le_cofinite 0
+      (inv_injective.tendsto_cofinite.eventually (hw.eventually_cofinite_add_smul v))
+  obtain ⟨t, ⟨htN, ht⟩, ht0⟩ := ((hev.and hind).and self_mem_nhdsWithin).exists
+  have ht0 : t ≠ 0 := ht0
+  refine ⟨_, htN, ?_⟩
+  have heq : v + t • w = (fun _ : ι ↦ Units.mk0 t ht0) • (w + t⁻¹ • v) := by
+    ext i
+    simp [Units.smul_def, smul_smul, ht0, add_comm]
+  exact heq ▸ ht.units_smul _
 
 end TauCeti

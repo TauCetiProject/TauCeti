@@ -11,6 +11,7 @@ import Mathlib.Analysis.Complex.Tietze
 import TauCeti.AlgebraicTopology.Singular.LocalHomology.Isolating
 import TauCeti.AlgebraicTopology.Singular.LocalHomology.RegularValue
 import TauCeti.Analysis.Calculus.FDeriv.Antilipschitz
+import TauCeti.Analysis.Calculus.FDeriv.Comp.Surjective
 import TauCeti.Analysis.Calculus.FDeriv.Prod.Difference
 import TauCeti.Analysis.Fredholm.LevelSet.FiniteDimensional
 import TauCeti.Analysis.Normed.Module.GeneralPosition
@@ -18,6 +19,7 @@ import TauCeti.Analysis.Normed.Operator.Determinant
 import TauCeti.Geometry.Symplectic.JHolomorphic.Disc.Perturbation
 import TauCeti.LinearAlgebra.Complex.Module
 import TauCeti.LinearAlgebra.LinearMap.Coprod
+import TauCeti.Topology.UniformSpace.HeineCantor
 
 /-!
 # Positivity of local intersections of pseudoholomorphic discs, critical branches included
@@ -168,14 +170,6 @@ private theorem contDiffAt_perturbedDiff (h₁ : IsPerturbation J u₁ a r c₁ 
   exact ((h₁.contDiffAt hv.1 hq.1).comp (q, v) hp₁.contDiffAt).sub
     ((h₂.contDiffAt hv.2 hq.2).comp (q, v) hp₂.contDiffAt)
 
-/-- If `G ∘ j` has surjective derivative at `x`, then `G` has surjective derivative at `j x`. -/
-private theorem surjective_fderiv_of_surjective_fderiv_comp {X Y : Type*} [NormedAddCommGroup X]
-    [NormedSpace ℝ X] [NormedAddCommGroup Y] [NormedSpace ℝ Y] {G : Y → V}
-    {j : X → Y} {i : X →L[ℝ] Y} {x : X} (hG : DifferentiableAt ℝ G (j x)) (hj : HasFDerivAt j i x)
-    (h : Surjective (fderiv ℝ (G ∘ j) x)) : Surjective (fderiv ℝ G (j x)) := by
-  rw [(hG.hasFDerivAt.comp x hj).fderiv, ContinuousLinearMap.coe_comp] at h
-  exact h.of_comp
-
 /-- Away from the centres, the difference of the perturbed discs is a submersion. -/
 private theorem surjective_fderiv_perturbedDiff [FiniteDimensional ℝ V] (hc₁ : 0 < c₁)
     (hc₂ : 0 < c₂) (h₁ : IsPerturbation J u₁ a r c₁ Φ₁) (h₂ : IsPerturbation J u₂ b r c₂ Φ₂)
@@ -186,17 +180,13 @@ private theorem surjective_fderiv_perturbedDiff [FiniteDimensional ℝ V] (hc₁
   rw [← Prod.mk_zero_zero, ← ball_prod_same] at hv
   -- Vary only the perturbation of a disc whose point is away from its centre.
   rcases not_and_or.1 (fun h ↦ hqab (Prod.ext h.1 h.2) : ¬ (q.1 = a ∧ q.2 = b)) with hz | hw
-  · refine surjective_fderiv_of_surjective_fderiv_comp (j := fun x ↦ (q, (x, v.2))) hG
-      ((hasFDerivAt_const q v.1).prodMk
-        ((hasFDerivAt_id (𝕜 := ℝ) v.1).prodMk (hasFDerivAt_const v.2 v.1))) ?_
+  · refine hG.surjective_fderiv_of_comp (f := fun x ↦ (q, (x, v.2))) (by fun_prop) ?_
     have he : perturbedDiff Φ₁ Φ₂ ∘ (fun x ↦ (q, (x, v.2))) = fun x ↦ Φ₁ x q.1 - Φ₂ v.2 q.2 := by
       funext x
       simp only [comp_apply, perturbedDiff]
     rw [he, fderiv_sub_const]
     exact h₁.surjective_fderiv hc₁ hv.1 hq.1 hz
-  · refine surjective_fderiv_of_surjective_fderiv_comp (j := fun x ↦ (q, (v.1, x))) hG
-      ((hasFDerivAt_const q v.2).prodMk
-        ((hasFDerivAt_const v.1 v.2).prodMk (hasFDerivAt_id (𝕜 := ℝ) v.2))) ?_
+  · refine hG.surjective_fderiv_of_comp (f := fun x ↦ (q, (v.1, x))) (by fun_prop) ?_
     have he : perturbedDiff Φ₁ Φ₂ ∘ (fun x ↦ (q, (v.1, x))) = fun x ↦ Φ₁ v.1 q.1 - Φ₂ x q.2 := by
       funext x
       simp only [comp_apply, perturbedDiff]
@@ -302,20 +292,13 @@ private theorem eventually_forall_norm_perturbedDiff_sub_lt (hr : 0 < r)
     (hK : IsCompact K) (hKr : K ⊆ ball (a, b) r) {β : ℝ} (hβ : 0 < β) :
     ∀ᶠ v in 𝓝 (0 : (ℂ × ℂ) × ℂ × ℂ), ∀ q ∈ K,
       ‖perturbedDiff Φ₁ Φ₂ (q, v) - (u₁ q.1 - u₂ q.2)‖ < β := by
-  refine hK.eventually_forall_of_forall_eventually (P := fun v q ↦
-    ‖perturbedDiff Φ₁ Φ₂ (q, v) - (u₁ q.1 - u₂ q.2)‖ < β) fun q hq ↦ ?_
-  have h0 (p : ℂ × ℂ) : perturbedDiff Φ₁ Φ₂ (p, 0) = u₁ p.1 - u₂ p.2 := by
-    simp [perturbedDiff, h₁.zero_apply, h₂.zero_apply]
-  have hc : ContinuousAt (perturbedDiff Φ₁ Φ₂) (q, 0) :=
-    (contDiffAt_perturbedDiff h₁ h₂ (hKr hq) (mem_ball_self hr)).continuousAt
-  have hf₁ : ContinuousAt (fun z : ((ℂ × ℂ) × ℂ × ℂ) × ℂ × ℂ ↦ (z.2, z.1)) (0, q) := by fun_prop
-  have hf₂ : ContinuousAt (fun z : ((ℂ × ℂ) × ℂ × ℂ) × ℂ × ℂ ↦
-      (z.2, (0 : (ℂ × ℂ) × ℂ × ℂ))) (0, q) := by fun_prop
-  have hc₁ := hc.comp_of_eq hf₁ rfl
-  have hc₂ := hc.comp_of_eq hf₂ rfl
-  have hlim := (hc₁.sub hc₂).norm.eventually_lt continuousAt_const
-    (show ‖perturbedDiff Φ₁ Φ₂ (q, 0) - perturbedDiff Φ₁ Φ₂ (q, 0)‖ < β by simpa using hβ)
-  exact hlim.mono fun z hz ↦ by rw [← h0]; exact hz
+  have hc (q) (hq : q ∈ K) :
+      ContinuousAt (uncurry fun v q ↦ perturbedDiff Φ₁ Φ₂ (q, v)) (0, q) :=
+    (contDiffAt_perturbedDiff h₁ h₂ (hKr hq) (mem_ball_self hr)).continuousAt.comp_of_eq
+      continuous_swap.continuousAt rfl
+  filter_upwards [Metric.tendstoUniformlyOn_iff.1 (hK.tendstoUniformlyOn_of_continuousAt hc) β hβ]
+    with v hv q hq
+  simpa [dist_eq_norm', perturbedDiff, h₁.zero_apply, h₂.zero_apply] using hv q hq
 
 /-- The perturbed disc stays in a given neighbourhood of the centre near the centre. -/
 private theorem IsPerturbation.exists_pos_forall_mem {u : ℂ → ℂ × ℂ} {c : ℝ}
@@ -426,12 +409,14 @@ theorem localIndex_pos_of_eventually_eq_sub_of_cauchyRiemann {n : ℕ} (hn : fin
       hs'.trans_le ((min_le_right _ _).trans (min_le_left _ _)),
       hs'.trans_le ((min_le_right _ _).trans (min_le_right _ _))⟩
   have hsub : closedBall (a, b) s ⊆ ball (a, b) ε := closedBall_subset_ball hsε
-  refine o.localIndex_pos_of_forall_exists o hn hn hs (fun q hq hFq ↦ ?_) fun β hβ ↦ ?_
+  have hcl : closure (ball (a, b) s) = closedBall (a, b) s := closure_ball _ hs.ne'
+  refine o.localIndex_pos_of_forall_exists o hn (U := ⟨ball (a, b) s, isOpen_ball⟩) (y := 0)
+    (hcl ▸ isCompact_closedBall _ _) (mem_ball_self hs) (fun q hq hFq ↦ ?_) fun β hβ ↦ ?_
   · by_contra h
-    exact (hball q (hsub hq)).2 h hFq
+    exact (hball q (hsub (hcl ▸ hq))).2 h hFq
   · obtain ⟨g, hg, hg₀, h⟩ := exists_perturbation_localIndex_eq_one hn o hc₁ hc₂ hP₁ hP₂ hJi hab
       hs hsr hδ (fun v hv z hz ↦ hN v hv z (ball_subset_ball hsδ.le hz)) hβ
-    exact ⟨g, fun q hq ↦ by rw [(hball q (hsub hq)).1]; exact hg q hq, hg₀,
+    exact ⟨g, fun q hq ↦ by rw [(hball q (hsub (hcl ▸ hq))).1]; exact hg q (hcl ▸ hq), hg₀,
       fun q hq hgq ↦ zero_lt_one.trans_eq (h q hq hgq).symm⟩
 
 end TauCeti

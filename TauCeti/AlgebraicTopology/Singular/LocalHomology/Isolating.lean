@@ -39,8 +39,8 @@ develops the properties of this count under the hypothesis that `U` is *isolatin
   Since the frontier is compact, an isolating `U` has a positive boundary margin `b ≤ ‖f x - y‖`,
   and every perturbation smaller than `b` on the frontier has the same count
   (`TauCeti.HomologicalOrientation.exists_pos_forall_localDegree_restrict_eq`). In particular, an
-  isolated zero of a map between normed spaces has positive local index as soon as arbitrarily
-  close maps have only zeros of positive index near it, one of them at the same point
+  isolated solution of `f x = y` has positive local index as soon as arbitrarily close maps have
+  only solutions of positive index near it, one of them at the same point
   (`TauCeti.HomologicalOrientation.localIndex_pos_of_forall_exists`).
 * **Existence.** A nonzero count forces a solution in `U`
   (`TauCeti.HomologicalOrientation.exists_mem_apply_eq_of_localDegree_restrict_ne_zero`).
@@ -93,9 +93,10 @@ perturbation with sup-norm below `b` on the frontier preserve the oriented count
   family of charts that see every point of a finite set exactly once.
 * `TauCeti.HomologicalOrientation.exists_le_sum_localDegree_restrict_eq_sum`: overlapping charts
   shrink to charts that see every point exactly once.
-* `TauCeti.HomologicalOrientation.localIndex_pos_of_forall_exists`: a map between normed spaces
-  whose isolated zero `q₀` is approximated by maps vanishing at `q₀` all of whose nearby zeros
-  have positive index has positive local index there.
+* `TauCeti.HomologicalOrientation.localIndex_pos_of_forall_exists`: if `x₀` is the only
+  solution of `f x = y` in the closure of an isolating open set, and `f` is approximated by maps
+  with the solution `x₀` all of whose solutions there have positive index, then `f` has positive
+  local index at `x₀`.
 
 ## References
 
@@ -419,78 +420,62 @@ theorem exists_pos_forall_localDegree_restrict_eq {U : Opens M}
   exact ⟨b, hb, hbf, fun g hg ↦ (o.localDegree_restrict_eq_of_norm_sub_lt o' hE hF hU
     fun x hx ↦ lt_add_of_lt_of_nonneg ((hg x hx).trans_le (hbf x hx)) (norm_nonneg _)).symm⟩
 
-end Normed
-
-section Ball
-
-open Metric
-
-variable {V W : Type} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
-  [NormedAddCommGroup W] [NormedSpace ℝ W] [FiniteDimensional ℝ W]
-  (oV : HomologicalOrientation V V n) (oW : HomologicalOrientation W W n)
-  (hV : finrank ℝ V = n) (hW : finrank ℝ W = n)
-
-include hV hW in
-/-- **Positivity of a local index from approximating maps.** Let `f : V → W` be a continuous map
-between finite-dimensional real normed spaces with no zero in the closed ball of radius `s > 0`
-about `q₀` other than `q₀`. Suppose that there are maps `g` arbitrarily close to `f` on this closed
-ball, vanishing at `q₀`, each of whose zeros in the open ball has positive local index. Then `f`
-has positive local index at `q₀`. (In particular `f q₀ = 0`.) -/
-theorem localIndex_pos_of_forall_exists {f : C(V, W)} {q₀ : V} {s : ℝ} (hs : 0 < s)
-    (hf : ∀ q ∈ closedBall q₀ s, f q = 0 → q = q₀)
-    (h : ∀ β > 0, ∃ g : C(V, W), (∀ q ∈ closedBall q₀ s, ‖g q - f q‖ < β) ∧ g q₀ = 0 ∧
-      ∀ q ∈ ball q₀ s, g q = 0 → 0 < oV.localIndex oW g q) :
-    0 < oV.localIndex oW f q₀ := by
-  -- `f q₀` is the limit of the values `g q₀ = 0`.
-  have hf₀ : f q₀ = 0 := by
+include hF in
+/-- **Positivity of a local index from approximating maps.** Let `U` have compact closure, and let
+`x₀ ∈ U` be the only possible solution of `f x = y` in this closure. Suppose that there are maps
+`g` arbitrarily close to `f` on the closure of `U`, with `g x₀ = y`, each of whose solutions of
+`g x = y` in `U` has positive local index. Then `f` has positive local index at `x₀`. (In
+particular `f x₀ = y`.) -/
+theorem localIndex_pos_of_forall_exists {U : Opens M} (hU : IsCompact (closure (U : Set M)))
+    {f : C(M, F)} {x₀ : M} (hx₀ : x₀ ∈ U) {y : F}
+    (hf : ∀ x ∈ closure (U : Set M), f x = y → x = x₀)
+    (h : ∀ β > 0, ∃ g : C(M, F), (∀ x ∈ closure (U : Set M), ‖g x - f x‖ < β) ∧ g x₀ = y ∧
+      ∀ x ∈ U, g x = y → 0 < o.localIndex o' g x) :
+    0 < o.localIndex o' f x₀ := by
+  -- A positive local index forces the dimension of `M` to be `n`.
+  have hE : finrank ℝ E = n := by
+    by_contra hE
+    obtain ⟨g, -, hg₀, hg⟩ := h 1 one_pos
+    exact (hg x₀ hx₀ hg₀).ne' (o.localIndex_eq_zero_of_finrank_ne o' hE hF g x₀)
+  -- `f x₀` is the limit of the values `g x₀ = y`.
+  have hf₀ : f x₀ = y := by
     by_contra hne
-    obtain ⟨g, hg, hg₀, -⟩ := h ‖f q₀‖ (norm_pos_iff.2 hne)
-    simpa [hg₀] using hg q₀ (mem_closedBall_self hs.le)
-  let U : Opens V := ⟨ball q₀ s, isOpen_ball⟩
-  have hU : IsCompact (closure (U : Set V)) := by
-    simpa [U, closure_ball q₀ hs.ne'] using isCompact_closedBall q₀ s
-  have hfr : frontier (U : Set V) = sphere q₀ s := frontier_ball q₀ hs.ne'
-  obtain ⟨β, hβ, hβf, hdeg⟩ := oV.exists_pos_forall_localDegree_restrict_eq oW hV hW hU (f := f)
-    (y := 0) fun x hx hx0 ↦ by
-      rw [hfr] at hx
-      rw [hf x (sphere_subset_closedBall hx) hx0] at hx
-      exact hs.ne (by simpa using hx)
+    obtain ⟨g, hg, hg₀, -⟩ := h ‖y - f x₀‖ (norm_pos_iff.2 (sub_ne_zero.2 (Ne.symm hne)))
+    exact (hg x₀ (subset_closure hx₀)).ne (by rw [hg₀])
+  have hfr : frontier (U : Set M) = closure U \ U := U.isOpen.frontier_eq
+  obtain ⟨β, hβ, hβf, hdeg⟩ := o.exists_pos_forall_localDegree_restrict_eq o' hE hF hU (f := f)
+    (y := y) fun x hx hxy ↦ (hfr ▸ hx).2 (hf x (hfr ▸ hx).1 hxy ▸ hx₀)
   obtain ⟨g, hgf, hg₀, hg⟩ := h β hβ
-  have hfrK {x} (hx : x ∈ frontier (U : Set V)) : x ∈ closedBall q₀ s :=
-    sphere_subset_closedBall (hfr ▸ hx)
-  -- The zeros of `g` in the closed ball are interior, and isolated since their local indices do
-  -- not vanish, so there are finitely many.
-  have hint {x} (hx : x ∈ closedBall q₀ s) (hgx : g x = 0) : x ∈ ball q₀ s := by
-    refine (mem_closedBall.1 hx).lt_of_ne fun hxs ↦ ?_
-    have h₁ := hgf x hx
-    rw [hgx, zero_sub, norm_neg] at h₁
-    exact (hβf x (by rw [hfr]; exact hxs)).not_gt (by simpa using h₁)
-  have hfin : (g ⁻¹' {0} ∩ U).Finite := by
-    have hK : (g ⁻¹' {0} ∩ closedBall q₀ s).Finite := by
-      refine ((isCompact_closedBall q₀ s).inter_left
-        (isClosed_singleton.preimage g.continuous)).finite_of_finite_nhdsWithin fun x hx ↦ ?_
-      refine ⟨{x}, ?_, finite_singleton x⟩
-      have hgx : g x = 0 := hx.1
-      have hiso : ∀ᶠ p in 𝓝[≠] x, g p ≠ 0 := by
-        by_contra hfr
-        refine (hg x (hint hx.2 hgx) hgx).ne' (oV.localIndex_of_frequently_eq oW g ?_)
-        simpa [hgx] using hfr
-      filter_upwards [mem_nhdsWithin_of_mem_nhds (eventually_nhdsWithin_iff.1 hiso),
-        self_mem_nhdsWithin] with p hp hpg using by_contra fun hpx ↦ hp hpx hpg.1
-    exact hK.subset (inter_subset_inter_right _ ball_subset_closedBall)
-  have hfU : f ⁻¹' {0} ∩ U = {q₀} := Set.ext fun x ↦
-    ⟨fun hx ↦ hf x (ball_subset_closedBall hx.2) hx.1, by rintro rfl; exact ⟨hf₀, mem_ball_self hs⟩⟩
-  have hffin : (f ⁻¹' {0} ∩ U).Finite := hfU ▸ finite_singleton q₀
-  -- The local degree on the ball is the sum of the positive local indices of the zeros of `g`.
-  have hsing : hffin.toFinset = {q₀} := by ext x; simp [hfU]
-  have key := hdeg g fun x hx ↦ hgf x (hfrK hx)
-  rw [oV.localDegree_restrict_eq_sum_localIndex oW hV hW hfin,
-    oV.localDegree_restrict_eq_sum_localIndex oW hV hW hffin, hsing, Finset.sum_singleton] at key
+  -- The solutions of `g x = y` in the closure of `U` lie in `U`, and are isolated since their
+  -- local indices do not vanish, so there are finitely many.
+  have hint {x} (hx : x ∈ closure (U : Set M)) (hgx : g x = y) : x ∈ U := by
+    by_contra hxU
+    exact (hβf x (hfr ▸ ⟨hx, hxU⟩)).not_gt (by simpa [hgx, norm_sub_rev] using hgf x hx)
+  have hfin : (g ⁻¹' {y} ∩ U).Finite := by
+    refine Finite.subset ((hU.inter_left
+      (isClosed_singleton.preimage g.continuous)).finite_of_finite_nhdsWithin fun x hx ↦ ?_)
+      (inter_subset_inter_right _ subset_closure)
+    refine ⟨{x}, ?_, finite_singleton x⟩
+    have hgx : g x = y := hx.1
+    have hiso : ∀ᶠ p in 𝓝[≠] x, g p ≠ y := by
+      by_contra hfreq
+      refine (hg x (hint hx.2 hgx) hgx).ne' (o.localIndex_of_frequently_eq o' g ?_)
+      simpa [hgx] using hfreq
+    filter_upwards [mem_nhdsWithin_of_mem_nhds (eventually_nhdsWithin_iff.1 hiso),
+      self_mem_nhdsWithin] with p hp hpg using by_contra fun hpx ↦ hp hpx hpg.1
+  have hfU : f ⁻¹' {y} ∩ U = {x₀} := Set.ext fun x ↦
+    ⟨fun hx ↦ hf x (subset_closure hx.2) hx.1, by rintro rfl; exact ⟨hf₀, hx₀⟩⟩
+  have hffin : (f ⁻¹' {y} ∩ U).Finite := hfU ▸ finite_singleton x₀
+  -- The local degree on `U` is the sum of the positive local indices of the solutions for `g`.
+  have hsing : hffin.toFinset = {x₀} := by ext x; simp [hfU]
+  have key := hdeg g fun x hx ↦ hgf x (frontier_subset_closure hx)
+  rw [o.localDegree_restrict_eq_sum_localIndex o' hE hF hfin,
+    o.localDegree_restrict_eq_sum_localIndex o' hE hF hffin, hsing, Finset.sum_singleton] at key
   rw [← key]
   exact Finset.sum_pos (fun x hx ↦ hg x (hfin.mem_toFinset.1 hx).2 (hfin.mem_toFinset.1 hx).1)
-    ⟨q₀, hfin.mem_toFinset.2 ⟨hg₀, mem_ball_self hs⟩⟩
+    ⟨x₀, hfin.mem_toFinset.2 ⟨hg₀, hx₀⟩⟩
 
-end Ball
+end Normed
 
 end HomologicalOrientation
 
