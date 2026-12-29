@@ -7,12 +7,16 @@ module
 
 public import TauCeti.AlgebraicGeometry.AbelianVariety.End.Product
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Basic
+public import TauCeti.AlgebraicGeometry.AbelianVariety.Simple
 public import TauCeti.LinearAlgebra.BilinearMap.Gram.CrossDiscriminant
 public import TauCeti.RingTheory.Discriminant.Regular
 import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Torsion
 import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Hom
 import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.QuasiInverse
+import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
 import TauCeti.RingTheory.Discriminant.Peirce
+import TauCeti.RingTheory.IntegralOrder.ClassIndex.CrossDiscriminant
+import TauCeti.RingTheory.Trace.Regular.AlgHom
 
 /-!
 # Hom cross-discriminants and the discriminant of `End (A × B)`
@@ -37,6 +41,13 @@ regular discriminant of a family adapted to the idempotents of the two factors
 (`Algebra.regularDiscr_peirce`), this computes the discriminant of `End (A × B)` in terms of those
 of `End A` and `End B` and the cross-discriminant.
 
+For simple `A`, the rational endomorphism algebra `End⁰ A` is a division algebra. Precomposing
+with an isogeny `φ : A ⟶ B` and postcomposing with a quasi-inverse `ψ` carry `Hom(B, A)` and
+`Hom(A, B)` to full lattices in `End⁰ A`, whose products are `deg φ` times the composites. The bound
+`N(μ * ν) ^ 2 ≤ c(M, M')` for full lattices in a division algebra
+(`Submodule.exists_norm_mul_sq_le_crossDiscr`) then gives nonzero `f : B ⟶ A` and `g : A ⟶ B`
+with `N(f ∘ g) ^ 2 ≤ c(Hom(B, A), Hom(A, B))`.
+
 The homomorphism groups of abelian varieties are finitely generated free `ℤ`-modules; this is not
 yet available, so the results take bases of them, or assume `End A` finitely generated; for
 isogenous `A` and `B` the other homomorphism groups are then finitely generated too
@@ -57,6 +68,9 @@ torsion-freeness.
   the cross-discriminant is the same with the roles of `A` and `B` exchanged.
 * `AbelianVariety.crossDiscr_compTracePairing_self`: for `B = A` the cross-discriminant of a family
   with itself is the square of its regular discriminant.
+* `AbelianVariety.exists_norm_compEnd_sq_le_crossDiscr`: for simple `A` isogenous to `B`, some
+  nonzero `f : B ⟶ A` and `g : A ⟶ B` have `N(f ∘ g) ^ 2 ≤ c(Hom(B, A), Hom(A, B))`, where `N` is
+  the regular norm on `End A`.
 
 The formula for the endomorphism ring of a power `Aⁿ` is
 `AbelianVariety.regularDiscr_end_pi`, in
@@ -65,8 +79,9 @@ The formula for the endomorphism ring of a power `Aⁿ` is
 ## References
 
 * D. W. Masser and G. Wüstholz, *Factorization estimates for abelian varieties*, Publ. Math.
-  IHÉS 81 (1995): §4, definition of the cross-discriminant before Lemma 4.2, and Lemma 5.1, the
-  discriminant of the endomorphism ring of `A × B`.
+  IHÉS 81 (1995): §4, definition of the cross-discriminant before Lemma 4.2, and the proof of
+  Lemma 4.2 for the composite of small norm; Lemma 5.1, the discriminant of the endomorphism ring
+  of `A × B`.
 -/
 
 public section
@@ -387,6 +402,178 @@ theorem crossDiscr_compTracePairing_self {ι : Type*} [Fintype ι] [DecidableEq 
   simp only [compTracePairing_self_apply, toMul_ofMul, End.ofHom_toHom]
 
 end Symmetry
+
+/-! ### A composite of small norm -/
+
+section SmallComposite
+
+open TensorProduct
+
+variable (A) in
+/-- The image of `End A` spans the rational endomorphism algebra `End⁰ A = ℚ ⊗ End A` over `ℚ`. -/
+private lemma span_range_includeRight :
+    Submodule.span ℚ (Set.range (Algebra.TensorProduct.includeRight : End A →ₐ[ℤ] End0 A)) = ⊤ :=
+  span_one_tmul_eq_top (A := ℚ) (X := (id : End A → End A)) (by simp)
+
+variable {φ : A ⟶ B} {ψ : B ⟶ A} {n : ℤ}
+
+/-- Precomposition `f ↦ φ ≫ f` and postcomposition `g ↦ g ≫ ψ` into `End A` multiply to `n` times
+the composite, when `ψ ≫ φ` is multiplication by `n`. -/
+private lemma compEnd_flip_mul_compEnd (hψφ : ψ ≫ φ = mulBy B n) (f : Additive (B ⟶ A))
+    (g : Additive (A ⟶ B)) :
+    (compEnd A B).flip (.ofMul φ) f * compEnd A B (.ofMul ψ) g = n • compEnd A B f g := by
+  refine End.ext ?_
+  rw [End.toHom_mul, LinearMap.flip_apply, toHom_compEnd, toHom_compEnd, End.toHom_zsmul,
+    toHom_compEnd, toMul_ofMul, toMul_ofMul, Category.assoc, ← Category.assoc ψ, hψφ,
+    mulBy_eq_zpow, Hom.zpow_comp, Category.id_comp, Hom.comp_zpow]
+
+/-- Precomposition with `φ` is injective on `Hom(B, A)` when `ψ ≫ φ` is multiplication by `n ≠ 0`.
+-/
+private lemma injective_compEnd_flip (hn : n ≠ 0) (hψφ : ψ ≫ φ = mulBy B n) :
+    Function.Injective ((compEnd A B).flip (.ofMul φ)) := by
+  refine (injective_iff_map_eq_zero _).2 fun f hf => ?_
+  have h : f.toMul ^ n = 1 := by
+    simpa [toHom_compEnd, ← Category.assoc, hψφ, mulBy_eq_zpow] using
+      congrArg (fun x : End A => ψ ≫ x.toHom) hf
+  exact toMul_eq_one.1 (zpow_left_injective hn (h.trans (one_zpow n).symm))
+
+/-- Postcomposition with `ψ` is injective on `Hom(A, B)` when `ψ ≫ φ` is multiplication by
+`n ≠ 0`. -/
+private lemma injective_compEnd (hn : n ≠ 0) (hψφ : ψ ≫ φ = mulBy B n) :
+    Function.Injective (compEnd A B (.ofMul ψ)) := by
+  refine (injective_iff_map_eq_zero _).2 fun g hg => ?_
+  have h : g.toMul ^ n = 1 := by
+    simpa [toHom_compEnd, Category.assoc, hψφ, mulBy_eq_zpow] using
+      congrArg (fun x : End A => x.toHom ≫ φ) hg
+  exact toMul_eq_one.1 (zpow_left_injective hn (h.trans (one_zpow n).symm))
+
+/-- A finitely generated subgroup of `End⁰ A` containing `n • End A` for some `n ≠ 0` is a full
+lattice. -/
+private lemma isFullLattice_of_zsmul_mem {N : Submodule ℤ (End0 A)} (hN : N.FG) (hn : n ≠ 0)
+    (h : ∀ a : End A, n • (Algebra.TensorProduct.includeRight : End A →ₐ[ℤ] End0 A) a ∈ N) :
+    N.IsFullLattice ℚ :=
+  { Submodule.IsLattice.of_fg ℚ hN with
+    span_eq_top := by
+      refine eq_top_iff.2 ?_
+      rw [← span_range_includeRight A, Submodule.span_le]
+      rintro _ ⟨a, rfl⟩
+      have h' := Submodule.smul_mem (Submodule.span ℚ (N : Set (End0 A))) (n : ℚ)⁻¹
+        (Submodule.subset_span (h a))
+      rwa [← Int.cast_smul_eq_zsmul ℚ, smul_smul, inv_mul_cancel₀ (Int.cast_ne_zero.2 hn),
+        one_smul] at h' }
+
+/-- The image of `Hom(B, A)` in `End⁰ A` under precomposition with `φ` is a full lattice, when
+`φ ≫ ψ` is multiplication by `n ≠ 0`. -/
+private lemma isFullLattice_range_compEnd_flip [Module.Finite ℤ (Additive (B ⟶ A))] (hn : n ≠ 0)
+    (hφψ : φ ≫ ψ = mulBy A n) :
+    (LinearMap.range ((Algebra.TensorProduct.includeRight : End A →ₐ[ℤ] End0 A).toLinearMap ∘ₗ
+      (compEnd A B).flip (.ofMul φ))).IsFullLattice ℚ := by
+  refine isFullLattice_of_zsmul_mem (Module.Finite.iff_fg.1 (Module.Finite.range _)) hn
+    fun a => ⟨.ofMul (ψ ≫ a.toHom), ?_⟩
+  rw [LinearMap.comp_apply, AlgHom.toLinearMap_apply, ← map_zsmul]
+  congr 1
+  refine End.ext ?_
+  rw [LinearMap.flip_apply, toHom_compEnd, toMul_ofMul, toMul_ofMul, ← Category.assoc, hφψ,
+    mulBy_eq_zpow, Hom.zpow_comp, Category.id_comp, End.toHom_zsmul]
+
+/-- The image of `Hom(A, B)` in `End⁰ A` under postcomposition with `ψ` is a full lattice, when
+`φ ≫ ψ` is multiplication by `n ≠ 0`. -/
+private lemma isFullLattice_range_compEnd [Module.Finite ℤ (Additive (A ⟶ B))] (hn : n ≠ 0)
+    (hφψ : φ ≫ ψ = mulBy A n) :
+    (LinearMap.range ((Algebra.TensorProduct.includeRight : End A →ₐ[ℤ] End0 A).toLinearMap ∘ₗ
+      compEnd A B (.ofMul ψ))).IsFullLattice ℚ := by
+  refine isFullLattice_of_zsmul_mem (Module.Finite.iff_fg.1 (Module.Finite.range _)) hn
+    fun a => ⟨.ofMul (a.toHom ≫ φ), ?_⟩
+  rw [LinearMap.comp_apply, AlgHom.toLinearMap_apply, ← map_zsmul]
+  congr 1
+  refine End.ext ?_
+  rw [toHom_compEnd, toMul_ofMul, toMul_ofMul, Category.assoc, hφψ, mulBy_eq_zpow, Hom.comp_zpow,
+    Category.comp_id, End.toHom_zsmul]
+
+variable {ι : Type*} [Fintype ι] [DecidableEq ι]
+
+/-- The cross-discriminant over `ℚ` of the images in `End⁰ A` of families `u` in `Hom(B, A)` and `v`
+in `Hom(A, B)`, under precomposition with `φ` and postcomposition with `ψ`, is `n ^ (2 * #ι)` times
+their cross-discriminant for the composition trace pairing, when `ψ ≫ φ` is multiplication by
+`n`. -/
+private lemma crossDiscr_regularTraceForm_end0 [Module.Finite ℤ (End A)]
+    (hψφ : ψ ≫ φ = mulBy B n) (u : ι → Additive (B ⟶ A)) (v : ι → Additive (A ⟶ B)) :
+    (Algebra.regularTraceForm ℚ (End0 A)).crossDiscr
+        (fun i ↦ (Algebra.TensorProduct.includeRight : End A →ₐ[ℤ] End0 A)
+          ((compEnd A B).flip (.ofMul φ) (u i)))
+        (fun i ↦ (Algebra.TensorProduct.includeRight : End A →ₐ[ℤ] End0 A)
+          (compEnd A B (.ofMul ψ) (v i))) =
+      ((n ^ (2 * Fintype.card ι) * (compTracePairing A B).crossDiscr u v : ℤ) : ℚ) := by
+  -- Each entry of the pairing matrix is the regular trace over `ℤ` of `n` times a composite.
+  have hentry (f : Additive (B ⟶ A)) (g : Additive (A ⟶ B)) :
+      Algebra.regularTraceForm ℤ (End A) ((compEnd A B).flip (.ofMul φ) f)
+        (compEnd A B (.ofMul ψ) g) = (n • compTracePairing A B) f g := by
+    rw [Algebra.regularTraceForm_apply_eq_trace_mulLeft, compEnd_flip_mul_compEnd hψφ,
+      LinearMap.smul_apply, LinearMap.smul_apply, compTracePairing_apply,
+      show LinearMap.mulLeft ℤ (n • compEnd A B f g) = n • LinearMap.mulLeft ℤ (compEnd A B f g)
+        from LinearMap.ext fun x => smul_mul_assoc n _ x, map_zsmul]
+  rw [← LinearMap.crossDiscr_smul, LinearMap.crossDiscr_def, LinearMap.crossDiscr_def,
+    Int.cast_pow, ← Int.coe_castRingHom, RingHom.map_det]
+  congr 2
+  ext i k
+  rw [RingHom.mapMatrix_apply, Matrix.map_apply, Matrix.of_apply, Matrix.of_apply,
+    ← Algebra.algebraMap_regularTraceForm _ (Algebra.TensorProduct.includeRight_injective
+      Int.cast_injective) (span_range_includeRight A), hentry, algebraMap_int_eq]
+
+/-- **A composite of small norm from the cross-discriminant.** Let `A` be a simple abelian variety,
+`B` isogenous to `A`, and `u`, `v` `ℤ`-bases of `Hom(B, A)` and `Hom(A, B)`. Then some nonzero
+`f : B ⟶ A` and `g : A ⟶ B` have a composite `f ∘ g ∈ End A` whose regular norm, the determinant
+of left multiplication on `End A`, satisfies `N(f ∘ g) ^ 2 ≤ c(Hom(B, A), Hom(A, B))`, the
+cross-discriminant of the composition trace pairing on `u` and `v`. -/
+theorem exists_norm_compEnd_sq_le_crossDiscr (hA : IsSimple A) (hφ : IsIsogeny φ)
+    (u : Basis ι ℤ (Additive (B ⟶ A))) (v : Basis ι ℤ (Additive (A ⟶ B))) :
+    ∃ f g, f ≠ 0 ∧ g ≠ 0 ∧
+      Algebra.norm ℤ (compEnd A B f g) ^ 2 ≤ (compTracePairing A B).crossDiscr u v := by
+  obtain ⟨ψ, hφψ, hψφ⟩ := hφ.exists_comp_eq_mulBy_deg
+  obtain ⟨n, hn, hφψ, hψφ⟩ : ∃ n : ℤ, n ≠ 0 ∧ φ ≫ ψ = mulBy A n ∧ ψ ≫ φ = mulBy B n :=
+    ⟨_, by exact_mod_cast (deg_pos hφ).ne', hφψ, hψφ⟩
+  have := Module.Finite.of_basis u
+  have := Module.Finite.of_basis v
+  have := finite_end_of_finite_hom hφψ hn
+  have hrank : Fintype.card ι = finrank ℤ (End A) := by
+    rw [← finrank_eq_card_basis u]
+    exact finrank_hom_eq_finrank_end hφψ hψφ hn
+  let := hA.divisionRingEnd0
+  let j : End A →ₐ[ℤ] End0 A := Algebra.TensorProduct.includeRight
+  have hj : Function.Injective j :=
+    Algebra.TensorProduct.includeRight_injective Int.cast_injective
+  -- Apply the bound for lattices in the division algebra `End⁰ A` to the images of `Hom(B, A)`
+  -- and `Hom(A, B)` under precomposition with `φ` and postcomposition with `ψ`.
+  let Φ : Additive (B ⟶ A) →ₗ[ℤ] End A := (compEnd A B).flip (.ofMul φ)
+  let Ψ : Additive (A ⟶ B) →ₗ[ℤ] End A := compEnd A B (.ofMul ψ)
+  have := isFullLattice_range_compEnd_flip (B := B) hn hφψ
+  have := isFullLattice_range_compEnd (B := B) hn hφψ
+  obtain ⟨_, ⟨f, rfl⟩, _, ⟨g, rfl⟩, hf0, hg0, hle⟩ :=
+    Submodule.exists_norm_mul_sq_le_crossDiscr
+      (u.map (LinearEquiv.ofInjective (j.toLinearMap ∘ₗ Φ)
+        (hj.comp (injective_compEnd_flip hn hψφ))))
+      (v.map (LinearEquiv.ofInjective (j.toLinearMap ∘ₗ Ψ) (hj.comp (injective_compEnd hn hψφ))))
+  refine ⟨f, g, fun h => hf0 (by simp [h]), fun h => hg0 (by simp [h]), ?_⟩
+  -- Transport the bound back to `End A`, where both sides carry a factor `n ^ (2 * m)`. The
+  -- vectors of the mapped bases are the images of `u i` and `v i` by definition.
+  have hnorm : Algebra.norm ℚ ((j.toLinearMap ∘ₗ Φ) f * (j.toLinearMap ∘ₗ Ψ) g) =
+      ((n ^ Fintype.card ι * Algebra.norm ℤ (compEnd A B f g) : ℤ) : ℚ) := by
+    rw [LinearMap.comp_apply, LinearMap.comp_apply, AlgHom.toLinearMap_apply,
+      AlgHom.toLinearMap_apply, ← map_mul, compEnd_flip_mul_compEnd hψφ,
+      ← Algebra.algebraMap_norm j hj (span_range_includeRight A), zsmul_eq_mul, map_mul,
+      ← eq_intCast (algebraMap ℤ (End A)), Algebra.norm_algebraMap, hrank, eq_intCast]
+  have hle' : (n ^ Fintype.card ι * Algebra.norm ℤ (compEnd A B f g)) ^ 2 ≤
+      n ^ (2 * Fintype.card ι) * (compTracePairing A B).crossDiscr u v := by
+    exact_mod_cast hnorm ▸ hle.trans_eq (crossDiscr_regularTraceForm_end0 hψφ u v)
+  have hpos : 0 < n ^ (2 * Fintype.card ι) := by
+    rw [pow_mul]
+    exact pow_pos (by positivity) _
+  refine le_of_mul_le_mul_left ?_ hpos
+  calc n ^ (2 * Fintype.card ι) * Algebra.norm ℤ (compEnd A B f g) ^ 2
+      = (n ^ Fintype.card ι * Algebra.norm ℤ (compEnd A B f g)) ^ 2 := by ring
+    _ ≤ _ := hle'
+
+end SmallComposite
 
 end
 
