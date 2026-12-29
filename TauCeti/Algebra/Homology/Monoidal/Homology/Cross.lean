@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Basic
 public import TauCeti.Algebra.Homology.Monoidal.Homology.Tensor
 public import TauCeti.Algebra.Homology.Monoidal.Summand
 
@@ -36,6 +37,9 @@ the right, to preserve cokernels.
   `HomologicalComplex.homologyπ_tensorHom_homologyCross` on classes of cycles.
 * `HomologicalComplex.cyclesCross_naturality` and `HomologicalComplex.homologyCross_naturality`:
   naturality in both complexes.
+* `HomologicalComplex.moduleCat_homologyCross_tmul` and
+  `HomologicalComplex.moduleCat_iCycles_cyclesCross_tmul`: for complexes of modules, the cross
+  product of the classes of two cycles `z` and `w` is the class of the cycle `z ⊗ w`.
 
 ## References
 
@@ -245,5 +249,53 @@ lemma eqToHom_comp_homologyMap_tensorHom_left (φ : K ⟶ K') (ψ : L ⟶ L')
   simp
 
 end HomologyTransportLeft
+
+section ModuleCatCross
+
+/-! ### The cross product on classes of cycles of complexes of modules -/
+
+universe u
+
+open scoped TensorProduct
+
+variable {R : Type u} [CommRing R] {I : Type*} [AddMonoid I] {c : ComplexShape I}
+  [c.TensorSigns] [DecidableEq I] (K L : HomologicalComplex (ModuleCat.{u} R) c)
+  {M : HomologicalComplex (ModuleCat.{u} R) c} [HasTensor K L] (p q n : I) (h : p + q = n)
+  [K.HasHomology p] [L.HasHomology q] [(tensorObj K L).HasHomology n] [M.HasHomology n]
+  [PreservesColimitsOfShape WalkingParallelPair (tensorLeft (K.homology p))]
+  [PreservesColimitsOfShape WalkingParallelPair (tensorRight (L.cycles q))]
+  [PreservesColimitsOfShape WalkingParallelPair (tensorRight (L.X (c.prev q)))]
+
+omit [PreservesColimitsOfShape WalkingParallelPair (tensorLeft (K.homology p))]
+  [PreservesColimitsOfShape WalkingParallelPair (tensorRight (L.cycles q))]
+  [PreservesColimitsOfShape WalkingParallelPair (tensorRight (L.X (c.prev q)))] in
+/-- Element-wise form of `HomologicalComplex.cyclesCross_iCycles`: the tensor product of two cycles
+`z` and `w` has underlying chain `z ⊗ w`. -/
+@[simp]
+theorem moduleCat_iCycles_cyclesCross_tmul (z : K.cycles p) (w : L.cycles q) :
+    (tensorObj K L).iCycles n (cyclesCross K L p q n h (z ⊗ₜ w)) =
+      ιTensorObj K L p q n h (K.iCycles p z ⊗ₜ L.iCycles q w) :=
+  ConcreteCategory.congr_hom (cyclesCross_iCycles K L p q n h) (z ⊗ₜ w)
+
+/-- Element-wise form of `HomologicalComplex.homologyπ_tensorHom_homologyCross`: the cross product
+of the classes of cycles `z` and `w` is the class of the cycle `z ⊗ w`. -/
+@[simp]
+theorem moduleCat_homologyCross_tmul (z : K.cycles p) (w : L.cycles q) :
+    homologyCross K L p q n h (K.homologyπ p z ⊗ₜ L.homologyπ q w) =
+      (tensorObj K L).homologyπ n (cyclesCross K L p q n h (z ⊗ₜ w)) :=
+  ConcreteCategory.congr_hom (homologyπ_tensorHom_homologyCross K L p q n h) (z ⊗ₜ w)
+
+/-- Element-wise form of `HomologicalComplex.homologyπ_tensorHom_homologyCross`, followed by a
+chain map `φ` out of the tensor product: `φ` sends the cross product of the classes of cycles `z`
+and `w` to the class of the image under `φ` of the cycle `z ⊗ w`. -/
+theorem moduleCat_homologyMap_homologyCross_tmul (φ : tensorObj K L ⟶ M) (z : K.cycles p)
+    (w : L.cycles q) :
+    (homologyMap φ n).hom
+        ((homologyCross K L p q n h).hom (K.homologyπ p z ⊗ₜ L.homologyπ q w)) =
+      M.homologyπ n ((cyclesMap φ n).hom ((cyclesCross K L p q n h).hom (z ⊗ₜ w))) := by
+  rw [moduleCat_homologyCross_tmul]
+  exact ConcreteCategory.congr_hom (homologyπ_naturality φ n) _
+
+end ModuleCatCross
 
 end HomologicalComplex

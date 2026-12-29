@@ -58,7 +58,8 @@ theorem toLp_mem_classFunctionLp (p : ℝ≥0∞) [Fact (1 ≤ p)] (F : C(G, E))
     (hF : ∀ g h : G, F (h * g * h⁻¹) = F g) :
     ContinuousMap.toLp p (haarProb G) 𝕜 F ∈ classFunctionLp 𝕜 E p (haarProb G) :=
   mem_classFunctionLp_of_ae_eq_of_conj_invariant 𝕜
-    (ContinuousMap.coeFn_toLp (E := E) (𝕜 := 𝕜) (p := p) (haarProb G) F) hF
+    (ContinuousMap.coeFn_toLp (E := E) (𝕜 := 𝕜) (p := p) (haarProb G) F) fun h ↦
+      .of_forall fun g ↦ hF g h
 
 end ClassFunction
 

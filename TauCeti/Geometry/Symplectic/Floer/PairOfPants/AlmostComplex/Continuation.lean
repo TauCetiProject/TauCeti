@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.AlmostComplex.Basic
 public import TauCeti.Geometry.Symplectic.Floer.Continuation.AlmostComplex
+import TauCeti.Analysis.SpecialFunctions.SmoothTransition.Clamp
 import Mathlib.Geometry.Manifold.Algebra.LieGroup
 import Mathlib.Geometry.Manifold.Algebra.SMul
 
@@ -64,6 +65,8 @@ point (for a vector space target, `M = V`).
   `TauCeti.Floer.pairOfPantsContinuationAlmostComplex_of_nonpos`,
   `TauCeti.Floer.pairOfPantsContinuationAlmostComplex_self`: comparison with the pair-of-pants
   structures of the inner and outer families.
+* `TauCeti.Floer.pairOfPantsContinuationAlmostComplex_max_min_of_forall_le`: where every `σ_q ≤ T`,
+  the structure only depends on the neck positions clamped to `[0, T]`.
 * `TauCeti.Floer.pairOfPantsContinuationAlmostComplex_eq_continuationAlmostComplex`,
   `TauCeti.Floer.pairOfPantsContinuationAlmostComplex_eq_endStructure`: the structure far out on
   the ends (on the necks when `L q ≥ 2`) and beyond the necks.
@@ -177,6 +180,24 @@ theorem pairOfPantsContinuationAlmostComplex_of_nonpos (h₀ : ω.Compatible J�
   · simp [hc]
   · have h₁ := (one_lt_endSign_mul_re_endCoord hc).1
     rw [continuationAlmostComplex_of_one_le h₀ (by dsimp only; linarith [hL q])]
+
+/-- **On a truncation only the neck positions in `[0, T]` matter.** At a point where the signed
+longitudinal coordinate of every end is at most `T`, the structure does not change when every neck
+position is clamped to `[0, T]`. -/
+theorem pairOfPantsContinuationAlmostComplex_max_min_of_forall_le (h₀ : ω.Compatible J₀) {T : ℝ}
+    {w : ℂ} (h : ∀ q : Puncture, q.endSign * (q.endCoord w).re ≤ T) (L : Puncture → ℝ) (x : M) :
+    pairOfPantsContinuationAlmostComplex h₀ J₁ J₂ hJ₁ hJ₂ (fun q ↦ max 0 (min (L q) T)) w x =
+      pairOfPantsContinuationAlmostComplex h₀ J₁ J₂ hJ₁ hJ₂ L w x := by
+  refine h₀.eq_of_cayley_eq (tames_pairOfPantsContinuationAlmostComplex h₀ w x)
+    (tames_pairOfPantsContinuationAlmostComplex h₀ w x) ?_
+  rw [cayley_pairOfPantsContinuationAlmostComplex, cayley_pairOfPantsContinuationAlmostComplex]
+  refine Finset.sum_congr rfl fun q _ ↦ ?_
+  by_cases hc : smoothTransition (q.endSign * (q.endCoord w).re - 1) = 0
+  · simp only [hc, zero_smul]
+  have h₁ := (one_lt_endSign_mul_re_endCoord hc).1
+  rw [cayley_continuationAlmostComplex, cayley_continuationAlmostComplex]
+  dsimp only
+  rw [smoothTransition.sub_max_min h₁.le (h q)]
 
 /-- If the inner and outer families agree, the structure is the pair-of-pants structure for every
 choice of neck positions. -/

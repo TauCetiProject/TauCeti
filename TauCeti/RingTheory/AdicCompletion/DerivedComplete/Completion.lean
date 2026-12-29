@@ -13,7 +13,7 @@ import TauCeti.CategoryTheory.ObjectProperty.Reflective
 
 Let `A` be a commutative ring and `I` a finitely generated ideal of `A`. The derived `I`-complete
 objects of `D(A)` (`TauCeti.derivedComplete I`) form a reflective subcategory
-(`TauCeti.isRightAdjoint_ι_derivedComplete`, Stacks, Lemma 15.93.10, Tag 091V). The resulting
+(`TauCeti.isRightAdjoint_ι_derivedComplete`, Stacks, Lemma 15.94.10, Tag 091V). The resulting
 endofunctor `TauCeti.derivedCompletion I hI` of `D(A)` is the *derived completion* `Λ_I`, with unit
 `TauCeti.derivedCompletionUnit I hI : M ⟶ Λ_I M`; every map from `M` to a derived `I`-complete
 object factors uniquely through it
@@ -26,7 +26,7 @@ powers of `f` (`TauCeti.derivedCompletionAt`) preserves derived completeness at 
 other element (`TauCeti.derivedCompleteAt_derivedCompletionAt_obj_of_derivedCompleteAt`). Hence the
 reflection onto the derived `I`-complete objects is obtained by completing successively at
 `f₁, …, f_r` (`CategoryTheory.ObjectProperty.isRightAdjoint_ι_inf`), as in the proof of Stacks,
-Lemma 15.93.10.
+Lemma 15.94.10.
 
 The functor `TauCeti.derivedCompletion I hI` is defined from the reflection, without reference to a
 choice of generators of `I`; the finite generation witness `hI` is a proof, so changing it does not
@@ -63,8 +63,8 @@ notions of completeness agree, as they do for `I = (f)` and `S` the powers of `f
 
 ## References
 
-* [Stacks Project, Section 15.93, *Derived completion*](https://stacks.math.columbia.edu/tag/091N),
-  Lemma 15.93.10 (Tag 091V).
+* [Stacks Project, Section 15.94, *Derived completion*](https://stacks.math.columbia.edu/tag/091N),
+  Lemma 15.94.10 (Tag 091V).
 -/
 
 public section
@@ -79,7 +79,7 @@ namespace TauCeti
 
 variable {A : Type u} [CommRing A] [HasDerivedCategory.{w} (ModuleCat.{u} A)]
 
-/-- **Derived completion along a finitely generated ideal exists** (Stacks, Lemma 15.93.10,
+/-- **Derived completion along a finitely generated ideal exists** (Stacks, Lemma 15.94.10,
 Tag 091V): for a finitely generated ideal `I`, the inclusion of the derived `I`-complete objects
 into `D(A)` is a right adjoint. -/
 theorem isRightAdjoint_ι_derivedComplete {I : Ideal A} (hI : I.FG) :

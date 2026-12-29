@@ -55,6 +55,8 @@ Iwahori–Weyl group and the Kottwitz homomorphism.
   `GL_n(Breve E)^σ = GL_n(E)` and `GL_n(E) ∩ GL_n(𝒪[Breve E]) = GL_n(𝒪[E])`.
 * `TauCeti.MaxUnramifiedCompletion.surjOn_inv_mul_map_frobenius_range_map_algebraMap`: Lang's
   theorem for `GL_n(𝒪[Breve E])`.
+* `TauCeti.MaxUnramifiedCompletion.instGroupPointsBaseChange`: the group of points of `G_{Breve E}`,
+  as a scoped instance.
 
 ## References
 
@@ -66,6 +68,7 @@ Iwahori–Weyl group and the Kottwitz homomorphism.
 public section
 
 open ValuativeRel AlgHom Matrix
+open scoped TensorProduct
 
 namespace TauCeti.MaxUnramifiedCompletion
 
@@ -159,6 +162,13 @@ theorem algebraMap_rationalPointsContinuousMulEquiv_symm_apply_apply
   conv_rhs => rw [← (rationalPointsContinuousMulEquiv E H).apply_symm_apply y]
   rw [coe_rationalPointsContinuousMulEquiv, mapValue_apply, WithConv.ofConv_toConv,
     AlgHom.comp_apply, Algebra.ofId_apply]
+
+/-- The group of points of `G_{Breve E}`. This is the general instance
+`AlgHom.convGroupOfSemiring`, which instance search does not find: the two algebra structures on
+`Breve E ⊗[E] H` agree only after unfolding the field structure of the completion `Breve E`. -/
+noncomputable scoped instance instGroupPointsBaseChange (B : Type*) [CommSemiring B]
+    [Algebra (Breve E) B] : Group (WithConv (Breve E ⊗[E] H →ₐ[Breve E] B)) :=
+  AlgHom.convGroupOfSemiring (R := Breve E) (H := Breve E ⊗[E] H)
 
 /-! ### Invertible matrices -/
 

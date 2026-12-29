@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Data.Set.Card
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Geodesic.ExtSegment
-public import TauCeti.Analysis.Complex.UpperHalfPlane.Geodesic.IdealBoundary
+public import TauCeti.Analysis.Complex.UpperHalfPlane.Geodesic.Ideal.Boundary
 import TauCeti.Analysis.Complex.UpperHalfPlane.Bisector.Geometry
 
 /-!

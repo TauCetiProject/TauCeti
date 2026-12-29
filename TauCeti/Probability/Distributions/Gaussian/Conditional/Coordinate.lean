@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Distributions.Gaussian.Conditional.Basic
-public import TauCeti.Probability.Distributions.Gaussian.Coordinate
+public import TauCeti.Probability.Distributions.Gaussian.Coordinate.Basic
 
 import Mathlib.Probability.HasCondDistrib
 import TauCeti.Analysis.InnerProductSpace.PiL2

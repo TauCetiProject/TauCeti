@@ -7,14 +7,19 @@ module
 
 public import Mathlib.FieldTheory.Galois.IsGaloisGroup
 public import Mathlib.FieldTheory.KrullTopology
+public import Mathlib.RingTheory.IsTensorProduct
 public import Mathlib.RingTheory.TensorProduct.Maps
 import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 import Mathlib.Topology.Algebra.OpenSubgroup
+public import Mathlib.Topology.LocallyConstant.Basic
+public import TauCeti.Algebra.GroupAction.Equiv
 public import TauCeti.Algebra.TensorProduct.BaseChange
+import TauCeti.Algebra.Algebra.SMulDistribClass
 import TauCeti.Algebra.TensorProduct.Ideal
 import TauCeti.LinearAlgebra.TensorProduct.Basis
 import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
+import TauCeti.RingTheory.IsTensorProduct.Pushout
 
 /-!
 # Invariants of a scalar extension under the automorphisms of the extension field
@@ -29,7 +34,7 @@ For such an extension, the elements of `L ⊗[k] A` fixed by the scalar-factor a
 the tensors `1 ⊗ a`. This identifies the original vector space inside its scalar extension, in
 arbitrary characteristic.
 
-For an extension of commutative rings and any group acting on the coefficient ring by algebra
+For an extension of commutative semirings and any group acting on the coefficients by algebra
 automorphisms, the same fixed-tensor criterion holds for free modules when the invariant
 scalars are exactly the image of the base ring.
 
@@ -49,6 +54,8 @@ For integral extensions, each tensor also has an open stabilizer in the Krull to
 ## Main declarations
 
 * `TauCeti.ScalarAut.stabilizer_isOpen_of_isIntegral`: tensors have open stabilizers.
+* `TauCeti.ScalarAut.isLocallyConstant_smul`: the action of a continuous family of automorphisms on
+  a locally constant family of tensors is locally constant.
 * `TauCeti.GaloisDescent.tensorProduct_forall_smul_eq_self_iff_exists_one_tmul_eq`: fixed tensors
   in the scalar extension of a free module come from that module when the fixed scalars come
   from the base ring.
@@ -63,12 +70,17 @@ For integral extensions, each tensor also has an open stabilizer in the Krull to
   contraction.
 * `Ideal.map_comap_includeLeft_eq_of_forall_map_mem`: the same for the tensor product with the
   algebra as the left factor.
+* `Algebra.IsPushout.mem_range_algebraMap_iff_forall_apply_eq` and
+  `Ideal.map_comap_algebraMap_eq_of_forall_apply_mem`: the descriptions of fixed elements and of
+  stable ideals for any pushout `B` of `A` and `L` over `k`, in place of the tensor product.
 * `Submodule.existsUnique_baseChange_eq_iff_forall_map_mem`: the subspaces arising by scalar
   extension are exactly the stable ones, and each arises from a unique subspace.
 * `LinearMap.existsUnique_baseChange_eq_iff`: a linear map between scalar extensions descends
   uniquely exactly when it is equivariant.
 * `AlgHom.galoisDescend`: descent of an equivariant algebra morphism.
 * `AlgHom.existsUnique_map_eq_iff`: equivariance characterizes unique descent.
+* `AlgEquiv.galoisDescend`: descent of an equivariant algebra isomorphism.
+* `AlgEquiv.congr_galoisDescend`: its scalar extension is the original isomorphism.
 
 ## References
 
@@ -102,14 +114,27 @@ theorem stabilizer_isOpen_of_isIntegral {k K A : Type*} [Field k] [Field K] [Alg
       rw [Subgroup.mem_inf, MulAction.mem_stabilizer_iff, MulAction.mem_stabilizer_iff] at hσ
       rw [MulAction.mem_stabilizer_iff, smul_add_tensor, hσ.1, hσ.2]
 
+/-- For an integral field extension, a continuous family of Galois automorphisms carries a locally
+constant family of tensors to a locally constant family, through the scalar-factor action. -/
+theorem isLocallyConstant_smul {k K A X : Type*} [Field k] [Field K] [Algebra k K]
+    [Algebra.IsIntegral k K] [AddCommMonoid A] [Module k A] [TopologicalSpace X]
+    {σ : X → Gal(K/k)} {f : X → K ⊗[k] A} (hσ : Continuous σ) (hf : IsLocallyConstant f) :
+    IsLocallyConstant fun t ↦ σ t • f t := by
+  let : TopologicalSpace (K ⊗[k] A) := ⊥
+  have : DiscreteTopology (K ⊗[k] A) := ⟨rfl⟩
+  have : ContinuousSMul Gal(K/k) (K ⊗[k] A) :=
+    continuousSMul_iff_stabilizer_isOpen.2 stabilizer_isOpen_of_isIntegral
+  rw [IsLocallyConstant.iff_continuous] at hf ⊢
+  exact hσ.smul hf
+
 end TauCeti.ScalarAut
 
 namespace TauCeti.GaloisDescent
 
 section Invariants
 
-variable {k L A : Type*} [CommRing k] [CommRing L] [Algebra k L] [AddCommGroup A] [Module k A]
-  {G : Type*} [Monoid G] [MulSemiringAction G L] [SMulCommClass G k L]
+variable {k L A : Type*} [CommSemiring k] [CommSemiring L] [Algebra k L] [AddCommMonoid A]
+  [Module k A] {G : Type*} [Monoid G] [MulSemiringAction G L] [SMulCommClass G k L]
 
 local instance : SMulCommClass k G L := SMulCommClass.symm _ _ _
 
@@ -142,6 +167,34 @@ theorem tensorProduct_forall_map_eq_self_iff_exists_one_tmul_eq (x : L ⊗[k] A)
     tensorProduct_forall_smul_eq_self_iff_exists_one_tmul_eq (L ≃ₐ[k] L) x
 
 end TauCeti.GaloisDescent
+
+namespace Algebra.IsPushout
+
+/-- Let a group `G` act on `L` such that every fixed element comes from `k`, and let `B` be the
+pushout over `k` of `L` and a `k`-algebra `A` which is free as a `k`-module. An element of `B` comes
+from `A` exactly when it is fixed by the endomorphisms `φ g` of `B` which are the identity on `A`
+and the action of `g` on `L`. -/
+theorem mem_range_algebraMap_iff_forall_apply_eq (k L : Type*) {A B : Type*} [CommSemiring k]
+    [CommSemiring L] [CommSemiring A] [CommSemiring B] [Algebra k L] [Algebra k A] [Algebra k B]
+    [Algebra L B] [Algebra A B] [IsScalarTower k L B] [IsScalarTower k A B]
+    [Algebra.IsPushout k L A B] {G : Type*} [Group G] [MulSemiringAction G L]
+    [Algebra.IsInvariant k L G] [Module.Free k A]
+    {φ : G → B →+* B} (hA : ∀ g a, φ g (algebraMap A B a) = algebraMap A B a)
+    (hL : ∀ g l, φ g (algebraMap L B l) = algebraMap L B (g • l)) {b : B} :
+    b ∈ Set.range (algebraMap A B) ↔ ∀ g, φ g b = b := by
+  refine ⟨by rintro ⟨a, rfl⟩ g; exact hA g a, fun h ↦ ?_⟩
+  cases subsingleton_or_nontrivial B
+  · exact ⟨0, Subsingleton.elim _ _⟩
+  have : Module.Free L B := .of_equiv (equiv k L A B).toLinearEquiv
+  have := TauCeti.MulSemiringAction.smulCommClass_of_forall_apply_eq k L A B hA hL
+  have : SMulCommClass k G L := .symm _ _ _
+  obtain ⟨x, rfl⟩ := (equiv k L A B).surjective b
+  obtain ⟨a, rfl⟩ := (TauCeti.GaloisDescent.tensorProduct_forall_smul_eq_self_iff_exists_one_tmul_eq
+    G x).mp fun g ↦ (equiv k L A B).injective
+      ((equiv_smul k L A B (hA g) (hL g) x).trans (h g))
+  exact ⟨a, by simp [equiv_tmul]⟩
+
+end Algebra.IsPushout
 
 namespace Submodule
 
@@ -324,6 +377,33 @@ theorem map_comap_includeLeft_eq_of_forall_map_mem (I : Ideal (A ⊗[k] L))
   replace h := congrArg (Ideal.map f) h
   rwa [Ideal.map_map, Ideal.comap_comap, hf, Ideal.map_comap_of_surjective f hsurj] at h
 
+/-- Let a group `G` act on the field `L` with fixed field `k`, and let `B` be the pushout
+of `L` and a `k`-algebra `A` over `k`. An ideal of `B` stable under the endomorphisms `φ g` of `B`
+which are the identity on `A` and the action of `g` on `L` is extended from its contraction to
+`A`. -/
+theorem map_comap_algebraMap_eq_of_forall_apply_mem (k L : Type*) {A B : Type*} [Field k] [Field L]
+    [CommRing A] [CommRing B] [Algebra k L] [Algebra k A] [Algebra k B] [Algebra L B] [Algebra A B]
+    [IsScalarTower k L B] [IsScalarTower k A B] [Algebra.IsPushout k L A B]
+    {G : Type*} [Group G] [MulSemiringAction G L] [Algebra.IsInvariant k L G]
+    {φ : G → B →+* B} (hA : ∀ g a, φ g (algebraMap A B a) = algebraMap A B a)
+    (hL : ∀ g l, φ g (algebraMap L B l) = algebraMap L B (g • l)) (I : Ideal B)
+    (hI : ∀ g, ∀ b ∈ I, φ g b ∈ I) :
+    (I.comap (algebraMap A B)).map (algebraMap A B) = I := by
+  cases subsingleton_or_nontrivial B
+  · exact Subsingleton.elim _ _
+  have := TauCeti.MulSemiringAction.smulCommClass_of_forall_apply_eq k L A B hA hL
+  have : SMulCommClass k G L := .symm _ _ _
+  let e : L ⊗[k] A →+* B := (Algebra.IsPushout.equiv k L A B : L ⊗[k] A →+* B)
+  have he (x) : e x = Algebra.IsPushout.equiv k L A B x := rfl
+  have hsurj : Function.Surjective e := (Algebra.IsPushout.equiv k L A B).surjective
+  have hinc : e.comp (Algebra.TensorProduct.includeRight : A →ₐ[k] L ⊗[k] A).toRingHom =
+      algebraMap A B := RingHom.ext fun a ↦ by simp [he, Algebra.IsPushout.equiv_tmul]
+  have h := congrArg (Ideal.map e) (map_comap_includeRight_eq_of_forall_smul_mem G (I.comap e)
+    fun g x hx ↦ by
+      rw [mem_comap, he, Algebra.IsPushout.equiv_smul k L A B (hA g) (hL g)]
+      exact hI g _ hx)
+  rwa [map_map, comap_comap, hinc, map_comap_of_surjective e hsurj] at h
+
 end Ideal
 
 namespace LinearMap
@@ -429,3 +509,53 @@ theorem existsUnique_map_eq_iff :
     simpa using h.trans (F.one_tmul_galoisDescend hF a).symm
 
 end AlgHom
+
+namespace AlgEquiv
+
+variable {k L A B : Type*} [Field k] [Field L] [Algebra k L]
+variable [Semiring A] [Semiring B] [Algebra k A] [Algebra k B]
+variable [Algebra.IsInvariant k L (L ≃ₐ[k] L)]
+
+/-- Descent of an algebra isomorphism commuting with the scalar-factor action of the automorphisms
+of `L`, along a field extension `L / k` whose automorphism group has fixed field `k`. -/
+noncomputable def galoisDescend (e : L ⊗[k] A ≃ₐ[L] L ⊗[k] B)
+    (he : ∀ (σ : L ≃ₐ[k] L) (x : L ⊗[k] A), e (σ • x) = σ • e x) : A ≃ₐ[k] B := by
+  letI := Module.addCommMonoidToAddCommGroup k (M := A)
+  letI := Module.addCommMonoidToAddCommGroup k (M := B)
+  refine .ofAlgHom ((e : L ⊗[k] A →ₐ[L] L ⊗[k] B).galoisDescend fun σ x ↦ ?_)
+    ((e.symm : L ⊗[k] B →ₐ[L] L ⊗[k] A).galoisDescend fun σ x ↦ ?_)
+    (AlgHom.ext fun b ↦ Algebra.TensorProduct.includeRight_injective (A := L)
+      (algebraMap k L).injective ?_)
+    (AlgHom.ext fun a ↦ Algebra.TensorProduct.includeRight_injective (A := L)
+      (algebraMap k L).injective ?_)
+  · rw [TauCeti.ScalarAut.tensorProductMap_eq_smul, TauCeti.ScalarAut.tensorProductMap_eq_smul]
+    exact he σ x
+  · rw [TauCeti.ScalarAut.tensorProductMap_eq_smul, TauCeti.ScalarAut.tensorProductMap_eq_smul]
+    exact e.toAddEquiv.symm_map_smul_of_map_smul he σ x
+  · simp
+  · simp
+
+/-- The descended isomorphism is characterized on the original algebra inside its scalar
+extension. -/
+@[simp]
+theorem one_tmul_galoisDescend (e : L ⊗[k] A ≃ₐ[L] L ⊗[k] B)
+    (he : ∀ (σ : L ≃ₐ[k] L) (x : L ⊗[k] A), e (σ • x) = σ • e x) (a : A) :
+    1 ⊗ₜ[k] e.galoisDescend he a = e (1 ⊗ₜ[k] a) := by
+  simp [galoisDescend]
+
+/-- Extending a descended algebra isomorphism recovers the given equivariant isomorphism. -/
+@[simp]
+theorem congr_galoisDescend (e : L ⊗[k] A ≃ₐ[L] L ⊗[k] B)
+    (he : ∀ (σ : L ≃ₐ[k] L) (x : L ⊗[k] A), e (σ • x) = σ • e x) :
+    Algebra.TensorProduct.congr .refl (e.galoisDescend he) = e :=
+  coe_toAlgHom_injective <| by ext a; simp
+
+/-- The inverse of a descended algebra isomorphism is the descent of the inverse. -/
+@[simp]
+theorem symm_galoisDescend (e : L ⊗[k] A ≃ₐ[L] L ⊗[k] B)
+    (he : ∀ (σ : L ≃ₐ[k] L) (x : L ⊗[k] A), e (σ • x) = σ • e x) :
+    (e.galoisDescend he).symm =
+      e.symm.galoisDescend (e.toAddEquiv.symm_map_smul_of_map_smul he) :=
+  (rfl)
+
+end AlgEquiv

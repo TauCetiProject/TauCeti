@@ -7,7 +7,9 @@ module
 
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import TauCeti.LinearAlgebra.Matrix.PrimaryFunction.Basic
+public import TauCeti.LinearAlgebra.Matrix.PrimaryFunction.ScalarOn
 import TauCeti.Analysis.Calculus.Deriv.Polynomial
+import TauCeti.LinearAlgebra.Matrix.PrimaryFunction.JetFormula
 
 /-!
 # The matrix function of a scalar function
@@ -28,6 +30,12 @@ For a polynomial function the matrix function is the value of the polynomial at 
 (`TauCeti.matrixFunction_polynomial`); in particular `f(A) = A` for the identity and `f(A) = c`
 for a constant function `c`.
 
+When `𝕜` has characteristic zero and the generalized eigenspaces of `A` span, as they do over `ℂ`,
+the matrix function is given by the jet formula
+`f(A) = ∑_μ ∑_{j < r_μ} f⁽ʲ⁾(μ) / j! • (A - μ)^j P_μ` over the eigenvalues `μ`, with `P_μ` the
+projection onto the generalized eigenspace of `μ` and `r_μ` the index of `μ`
+(`TauCeti.matrixFunction_eq_sum_smul_mul_scalarOn`).
+
 ## References
 
 * N. J. Higham, *Functions of Matrices: Theory and Computation*, SIAM, 2008, Def. 1.4, p. 5.
@@ -36,6 +44,7 @@ for a constant function `c`.
 public section
 
 open Matrix Polynomial
+open scoped Nat
 
 namespace TauCeti
 
@@ -55,6 +64,19 @@ noncomputable def matrixFunction (f : 𝕜 → 𝕜) (A : Matrix n n 𝕜) : Mat
 theorem matrixFunction_def (f : 𝕜 → 𝕜) (A : Matrix n n 𝕜) :
     matrixFunction f A = primaryFunction A fun μ j ↦ iteratedDeriv j f μ :=
   (rfl)
+
+/-- **The jet formula.** If `𝕜` has characteristic zero and the generalized eigenspaces of `A` span,
+as they do when `𝕜` is moreover algebraically closed, for instance over `ℂ`
+(`Module.End.iSup_maxGenEigenspace_eq_top`), then
+`f(A) = ∑_μ ∑_{j < r_μ} f⁽ʲ⁾(μ) / j! • (A - μ)^j P_μ`, where `P_μ = A.scalarOn (Pi.single μ 1)`
+is the projection onto the generalized eigenspace of `μ` along the others and `r_μ` is the index
+of `μ`. The eigenvalues may be enumerated by any finite set `s` containing the spectrum. -/
+theorem matrixFunction_eq_sum_smul_mul_scalarOn [CharZero 𝕜] [DecidableEq 𝕜] (f : 𝕜 → 𝕜)
+    {A : Matrix n n 𝕜} (hA : ⨆ μ, Module.End.maxGenEigenspace A.mulVecLin μ = ⊤) {s : Finset 𝕜}
+    (hs : spectrum 𝕜 A ⊆ s) :
+    matrixFunction f A = ∑ μ ∈ s, ∑ j ∈ Finset.range (jordanIndex A μ),
+      (iteratedDeriv j f μ / j !) • ((A - μ • 1) ^ j * A.scalarOn (Pi.single μ 1)) :=
+  primaryFunction_eq_sum_smul_mul_scalarOn hA _ hs
 
 variable [IsAlgClosed 𝕜] [CharZero 𝕜]
 

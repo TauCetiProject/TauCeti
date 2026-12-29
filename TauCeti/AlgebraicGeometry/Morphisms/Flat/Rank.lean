@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.FlatRank
+public import Mathlib.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
 public import TauCeti.AlgebraicGeometry.Morphisms.Finite.Basic
 public import TauCeti.AlgebraicGeometry.ResidueDegree
 public import TauCeti.RingTheory.Length
@@ -56,6 +57,9 @@ over `K` of the intersection as the sum of the local intersection multiplicities
 
 ## Main results
 
+* `AlgebraicGeometry.Scheme.Hom.bijective_of_finrank_le_natCard`: over a bijectively
+  labelled base, distinct labelled points in each fibre of a finite flat morphism
+  enumerate the source when their number bounds the local rank from above.
 * `TauCeti.finrank_eq_of_nonempty_iso_over`: isomorphic schemes over `S` have the same rank.
 * `TauCeti.finiteLocallyFree_iff_of_iso`: being finite locally free of constant rank `k` over `S`
   is invariant under isomorphism over `S`.
@@ -64,6 +68,9 @@ over `K` of the intersection as the sum of the local intersection multiplicities
 * `AlgebraicGeometry.Scheme.Hom.finrank_fromSpec_eq_finrank_SpecMap_appLE`: over an affine open
   `U` of the target, the rank of a finite flat morphism is that of the spectrum of its map of
   coordinate rings over `U`.
+* `AlgebraicGeometry.Scheme.Hom.finrank_le_of_isSchemeTheoreticallyDominant`: precomposing
+  with a scheme-theoretically dominant map can only increase the rank of a finite flat map
+  when the composite is finite flat.
 * `AlgebraicGeometry.Scheme.Hom.finrank_comp`: the rank of a composite whose first factor has
   constant rank.
 * `AlgebraicGeometry.Scheme.Hom.finrank_comp_of_fiber`: the rank of a composite whose first factor
@@ -257,6 +264,43 @@ theorem Scheme.Hom.finrank_eq_zero_iff_notMem_range (f : X ⟶ Y) [Flat f] [IsFi
   rw [← RingHom.algebraMap_toAlgebra φ.hom, RingHom.finrank_algebraMap, ← Nat.le_zero, ← not_lt]
   exact fun h ↦ hy ((PrimeSpectrum.rankAtStalk_pos_iff_mem_range_comap _).mp h)
 
+/-- Precomposing a finite flat morphism with a scheme-theoretically dominant morphism
+can only increase its rank, provided the composite is also finite flat. -/
+theorem Scheme.Hom.finrank_le_of_isSchemeTheoreticallyDominant
+    (π : X ⟶ Y) (f : Y ⟶ S) [IsSchemeTheoreticallyDominant π]
+    [IsFinite f] [Flat f] [IsFinite (π ≫ f)] [Flat (π ≫ f)] (s : S) :
+    f.finrank s ≤ (π ≫ f).finrank s := by
+  obtain ⟨U, hU, hs, -⟩ := exists_isAffineOpen_mem_and_subset (TopologicalSpace.Opens.mem_top s)
+  have h {V : Scheme.{u}} (g : V ⟶ S) [IsFinite g] [Flat g]
+      (p : PrimeSpectrum Γ(S, U)) : g.finrank (hU.fromSpec p) = (g.app U).hom.finrank p := by
+    refine (g.finrank_fromSpec_eq_finrank_SpecMap_appLE hU p).trans ?_
+    rw [← g.app_eq_appLE]
+    have hf := g.flat_appLE hU (hU.preimage g) le_rfl
+    rw [← g.app_eq_appLE] at hf
+    exact congrFun (Scheme.Hom.finrank_SpecMap_eq_finrank (g.finite_app U hU) hf) p
+  have : QuasiCompact π := QuasiCompact.of_comp π f
+  obtain ⟨p, rfl⟩ : s ∈ Set.range hU.fromSpec := by rwa [hU.range_fromSpec]
+  have : p.asIdeal.IsPrime := p.isPrime
+  -- The two algebra structures are given by pullback along f and along π ≫ f.
+  let a := (f.app U).hom
+  let b := (π.app (f ⁻¹ᵁ U)).hom
+  let := a.toAlgebra
+  let := (b.comp a).toAlgebra
+  have : Module.Finite Γ(S, U) Γ(X, π ⁻¹ᵁ (f ⁻¹ᵁ U)) := (π ≫ f).finite_app U hU
+  let i : Γ(Y, f ⁻¹ᵁ U) →ₐ[Γ(S, U)] Γ(X, π ⁻¹ᵁ (f ⁻¹ᵁ U)) :=
+    { b with commutes' := fun _ ↦ rfl }
+  have hi := LocalizedModule.map_injective p.asIdeal.primeCompl i.toLinearMap (π.app_injective _)
+  calc
+    _ = a.finrank p := h f p
+    _ ≤ (b.comp a).finrank p := by
+      rw [← RingHom.algebraMap_toAlgebra (b.comp a), ← RingHom.algebraMap_toAlgebra a,
+        RingHom.finrank_algebraMap, RingHom.finrank_algebraMap]
+      exact LinearMap.finrank_le_finrank_of_injective hi
+    _ = ((π ≫ f).app U).hom.finrank p := by
+      rw [Scheme.Hom.comp_app]
+      exact congrFun (congrArg RingHom.finrank (CommRingCat.hom_comp (f.app U) (π.app _)).symm) p
+    _ = _ := (h (π ≫ f) p).symm
+
 /-- **The rank is multiplicative in towers.** If `f : X ⟶ Y` and `g : Y ⟶ S` are finite and flat
 and `f` has constant rank `n`, then the rank of `f ≫ g` is `n` times the rank of `g`. -/
 theorem Scheme.Hom.finrank_comp (f : X ⟶ Y) (g : Y ⟶ S) [Flat f] [IsFinite f] [Flat g]
@@ -390,6 +434,30 @@ theorem Scheme.Hom.ncard_preimage_singleton_le_finrank {X Y : Scheme.{u}} (f : X
     _ = f.finrank y :=
       (finrank_pullback_snd f (Y.fromSpecResidueField y) s).trans
         (congrArg f.finrank (Y.fromSpecResidueField_apply y s))
+
+/-- If points over each labelled base point are distinct and their number
+bounds the local rank from above, they enumerate the whole source. -/
+theorem Scheme.Hom.bijective_of_finrank_le_natCard {ι κ : Type*}
+    {X Y : Scheme.{u}} (p : X ⟶ Y)
+    [IsFinite p] [Flat p] (s : ι → Y) (hs : Function.Bijective s)
+    (b : ι × κ → X) (hb : ∀ i, p (b i) = s i.1)
+    (hd : ∀ i, Function.Injective fun k ↦ b (i, k))
+    (hr : ∀ i, p.finrank (s i) ≤ Nat.card κ) : Function.Bijective b := by
+  constructor
+  · rintro ⟨i, k⟩ ⟨j, l⟩ he
+    have hij : i = j := hs.1 ((hb _).symm.trans ((congrArg p he).trans (hb _)))
+    subst j
+    rw [hd i he]
+  · intro x
+    obtain ⟨i, hi⟩ := hs.2 (p x)
+    have h : Set.range (fun k ↦ b (i, k)) ⊆ p ⁻¹' {s i} := by
+      rintro _ ⟨k, rfl⟩
+      exact hb (i, k)
+    have he := Set.eq_of_subset_of_ncard_le h (by
+      rw [Set.ncard_range_of_injective (hd i)]
+      exact (p.ncard_preimage_singleton_le_finrank _).trans (hr i)) (p.finite_preimage_singleton _)
+    obtain ⟨k, hk⟩ : x ∈ Set.range (fun k ↦ b (i, k)) := by rw [he]; exact hi.symm
+    exact ⟨(i, k), hk⟩
 
 /-- **Rank at a point via the fibre over its residue field.** For a finite flat morphism
 `g : X ⟶ S` and `p : S`, `g.finrank p` is the `S.residueField p`-dimension of the global sections

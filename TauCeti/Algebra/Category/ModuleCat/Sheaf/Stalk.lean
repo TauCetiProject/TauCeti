@@ -26,6 +26,9 @@ The instance `SheafOfModules.stalkModule` exposes Mathlib's commutative presheaf
 structure independently of the internal Hom construction. For ordinary ring coefficients,
 Mathlib's presheaf stalk instance applies directly to the underlying presheaf of modules.
 
+The functor `SheafOfModules.stalkFunctor R x` sends a sheaf of modules to its stalk at `x`
+as an `R_x`-module and a morphism to the induced linear map.
+
 The linear equivalence `PresheafOfModules.sheafificationStalkEquiv` identifies a module
 presheaf stalk with its sheafification stalk, preserving the original commutative-ring
 stalk as coefficient ring. Its forward and inverse maps are characterized on germs.
@@ -66,6 +69,29 @@ instance stalkModule (P : SheafOfModules.{u} (TauCeti.SheafOfModules.ringCatShea
   let Q : PresheafOfModules.{u} (R.obj ⋙ forget₂ CommRingCat RingCat.{u}) := P.val
   inferInstanceAs (Module ↑(TopCat.Presheaf.stalk R.obj x)
     ↑(TopCat.Presheaf.stalk Q.presheaf x))
+
+variable (R)
+
+/-- The stalk at a point `x`, as a functor from `R`-modules to modules over the commutative ring
+`R_x`. -/
+@[expose] noncomputable def stalkFunctor (x : X) :
+    SheafOfModules.{u} (TauCeti.SheafOfModules.ringCatSheaf R) ⥤
+      ModuleCat.{u} (TopCat.Presheaf.stalk (C := CommRingCat.{u}) R.obj x) where
+  obj M := ModuleCat.of (TopCat.Presheaf.stalk (C := CommRingCat.{u}) R.obj x)
+    ↑(TopCat.Presheaf.stalk M.val.presheaf x)
+  map φ := ModuleCat.ofHom (PresheafOfModules.stalkMapCommRing (S := R.obj) x φ.val)
+  map_id _ := ModuleCat.hom_ext (PresheafOfModules.stalkMapCommRing_id (S := R.obj) x)
+  map_comp φ ψ :=
+    ModuleCat.hom_ext (PresheafOfModules.stalkMapCommRing_comp (S := R.obj) x φ.val ψ.val)
+
+variable {R} {x : X}
+
+/-- On stalks at `x`, `SheafOfModules.stalkFunctor` is given by the `R_x`-linear stalk map
+`PresheafOfModules.stalkMapCommRing` of a morphism of sheaves of modules. -/
+theorem stalkFunctor_map_apply
+    {F G : SheafOfModules.{u} (TauCeti.SheafOfModules.ringCatSheaf R)} (φ : F ⟶ G)
+    (t : (stalkFunctor R x).obj F) :
+    (stalkFunctor R x).map φ t = PresheafOfModules.stalkMapCommRing (S := R.obj) x φ.val t := (rfl)
 
 end SheafOfModules
 
@@ -229,7 +255,8 @@ theorem isIso_iff_forall_bijective_stalkMap
     {R : Sheaf (Opens.grothendieckTopology X) RingCat.{w}}
     {M N : SheafOfModules.{u} R} (g : M ⟶ N) :
     IsIso g ↔ ∀ x : X, Function.Bijective
-      ((stalkFunctor AddCommGrpCat x).map ((PresheafOfModules.toPresheaf R.obj).map g.val)) := by
+      ((TopCat.Presheaf.stalkFunctor AddCommGrpCat x).map
+        ((PresheafOfModules.toPresheaf R.obj).map g.val)) := by
   rw [← isIso_iff_of_reflects_iso g (toSheaf R),
     TopCat.Presheaf.isIso_iff_stalkFunctor_map_iso]
   exact forall_congr' fun x ↦ ConcreteCategory.isIso_iff_bijective _
@@ -246,7 +273,8 @@ theorem mono_iff_forall_injective_stalkMapCommRing
     exact (AddCommGrpCat.mono_iff_injective _).mp (Functor.map_mono
       (TopCat.Sheaf.forget AddCommGrpCat X ⋙ TopCat.Presheaf.stalkFunctor _ x) ((toSheaf _).map g))
   · intro h
-    have (x : X) : Mono ((stalkFunctor AddCommGrpCat x).map ((toSheaf _).map g).hom) :=
+    have (x : X) : Mono ((TopCat.Presheaf.stalkFunctor AddCommGrpCat x).map
+        ((toSheaf _).map g).hom) :=
       (AddCommGrpCat.mono_iff_injective _).mpr (h x)
     exact (toSheaf _).mono_of_mono_map (TopCat.Presheaf.mono_of_stalk_mono _)
 

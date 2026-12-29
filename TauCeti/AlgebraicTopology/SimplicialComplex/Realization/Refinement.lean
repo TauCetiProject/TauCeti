@@ -138,6 +138,21 @@ theorem exists_coordinateRealizationHomeomorph_comp_lineMap_eq
   simp only [Function.comp_apply, faceInclusion_val, StandardSimplex.coe_lineMap, hφ, hcoord,
     AffineMap.lineMap_apply_module, map_add, map_smul, FunLike.coe_add, FunLike.coe_smul]
 
+/-- In barycentric coordinates, the geometric refinement homeomorphism is the linear extension
+of its values at the vertices: it is linear on every closed simplex of the refinement. -/
+theorem val_coordinateRealizationHomeomorph_eq_linearExtension
+    (h : J.IsSubdivision (K.imageComplex _ (injective_linearExtension_single K)))
+    (hJ : J.faces.Finite) (z : Realization J.vertexScheme) :
+    (h.coordinateRealizationHomeomorph hJ z).val = J.vertexScheme.linearExtension
+      (fun v => (h.coordinateRealizationHomeomorph hJ (vertex _ v)).val) z := by
+  refine DFunLike.coe_injective ?_
+  rw [linearExtension_apply, coe_coordinateRealizationHomeomorph_apply,
+    realizationToAmbient_apply, ← Finsupp.lcoeFun_apply (R := ℝ),
+    Finsupp.apply_linearCombination]
+  congr 2
+  funext v
+  simp
+
 /-- The geometric refinement homeomorphism preserves inclusions of carriers: if the carrier of
 `y` lies in the carrier of `x`, so does the carrier of its image. -/
 theorem support_coordinateRealizationHomeomorph_subset
@@ -147,16 +162,7 @@ theorem support_coordinateRealizationHomeomorph_subset
     (h.coordinateRealizationHomeomorph hJ y).val.support ⊆
       (h.coordinateRealizationHomeomorph hJ x).val.support := by
   set e := h.coordinateRealizationHomeomorph hJ
-  -- In barycentric coordinates `e` is the linear extension of its values at the vertices.
-  have hlin (z : Realization J.vertexScheme) :
-      (e z).val = J.vertexScheme.linearExtension (fun v => ((e (vertex _ v)).val : ι →₀ ℝ)) z := by
-    refine DFunLike.coe_injective ?_
-    rw [linearExtension_apply, coe_coordinateRealizationHomeomorph_apply,
-      realizationToAmbient_apply, ← Finsupp.lcoeFun_apply (R := ℝ),
-      Finsupp.apply_linearCombination]
-    congr 2
-    funext v
-    simp [e]
+  have hlin := val_coordinateRealizationHomeomorph_eq_linearExtension h hJ
   intro i hi
   rw [hlin, linearExtension_apply, Finsupp.linearCombination_apply] at hi
   obtain ⟨v, hv, hvi⟩ := Finset.mem_biUnion.mp (Finsupp.support_sum hi)

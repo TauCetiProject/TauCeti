@@ -283,8 +283,9 @@ theorem meas_ofReal_lt_le_add_setLIntegral (hv : AEMeasurable v μ) (ht : 0 < t)
         A₁ * ENNReal.ofReal (e ^ (-p₁)) * ENNReal.ofReal (t ^ (-p₁)) *
           ∫⁻ x in {x | ‖v x‖ₑ ≤ ENNReal.ofReal (c * t)}, ‖v x‖ₑ ^ p₁ ∂μ := by
   simpa only [div_self hp₀.ne', div_self hp₁.ne', ENNReal.rpow_one] using
-    meas_ofReal_lt_le_add_setLIntegral_rpow (q₀ := p₀) (q₁ := p₁) hv ht hp₀ hp₁ hd he hde
-      (ENNReal.ofReal (c * t)) hadd
+    meas_ofReal_lt_le_add_setLIntegral_rpow (q₀ := p₀) (q₁ := p₁)
+      (P := fun g => AEMeasurable g μ) hv.eNorm ht hp₀ hp₁ hd he hde (ENNReal.ofReal (c * t))
+      (fun S hS => hv.indicator₀ hS) hadd
       (fun g hg r => by simpa only [div_self hp₀.ne', ENNReal.rpow_one] using hweak₀ g hg r)
       (fun g hg r => by simpa only [div_self hp₁.ne', ENNReal.rpow_one] using hweak₁ g hg r)
 

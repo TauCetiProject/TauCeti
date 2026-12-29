@@ -9,8 +9,6 @@ public import TauCeti.AlgebraicGeometry.Curves.Genus.Zero
 import TauCeti.AlgebraicGeometry.Curves.Degree.Normalization
 import TauCeti.AlgebraicGeometry.LineBundle.Affine.Picard
 import TauCeti.AlgebraicGeometry.Curves.Genus.Normalization
-import TauCeti.AlgebraicGeometry.Scheme.GlobalFunctions
-import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.Picard
 
 /-!
 # Genus-zero curves with a line bundle of degree one
@@ -19,8 +17,7 @@ A proper integral curve of arithmetic genus zero carrying a line bundle of degre
 projective line over the ground field. A degree-one bundle forces the global functions on the
 curve and on its normalization to be constant. The normalization genus comparison then gives
 regularity. On the regular curve the bundle is `𝒪_X(D)` for a Weil divisor `D` of degree one,
-and the ground field is integrally closed in the function field because the global functions are
-constant and integrally closed there.
+so the case of a divisor of degree one applies.
 
 See [Stacks Project, Proposition 53.10.4](https://stacks.math.columbia.edu/tag/0C6U).
 The use of the genus comparison extends the argument for the algebraically closed case in
@@ -69,15 +66,6 @@ theorem exists_iso_projectiveLine_of_genus_eq_zero_of_eulerDegree_eq_one
   have : IsNoetherian X := IsCurveOver.isNoetherian k X
   have (x : CodimensionOnePoint X) : IsDiscreteValuationRing (X.presheaf.stalk (x : X)) :=
     CodimensionOnePoint.isDiscreteValuationRing_stalk x
-  have hφ := a.bijective_baseRingToGlobalSections_of_eulerDegree_eq_one ha
-  -- The constants `k` are integrally closed in `k(X)`: they are the global functions, which are
-  -- integrally closed in `k(X)` on the regular, hence normal, curve.
-  have hk : IsIntegrallyClosedIn k X.functionField :=
-    (X.isIntegrallyClosedIn_functionField ⊤ fun x _ ↦ inferInstance).of_ringEquiv
-      (RingEquiv.ofBijective (baseRingToGlobalSections k X) hφ).symm
-      (RingEquiv.refl X.functionField) fun g ↦
-        (congrArg _ ((RingEquiv.ofBijective _ hφ).apply_symm_apply g)).symm.trans
-          (X.baseRingToFunctionField_apply k _).symm
   obtain ⟨L, rfl⟩ := LineBundleClass.mk_surjective a
   rw [LineBundleClass.eulerDegree_mk] at ha
   have hdim := IsCurveOver.coheight_le_one (k := k) (X := X)
@@ -85,6 +73,6 @@ theorem exists_iso_projectiveLine_of_genus_eq_zero_of_eulerDegree_eq_one
     (IsCurveOver.topologicalKrullDim_eq_one (X := X) k)
   obtain ⟨D, ⟨e⟩⟩ := SchemeWeilDivisor.exists_nonempty_iso_sheaf hdim L
   rw [InvertibleSheaf.eulerDegree_eq_relativeDegree k hdim e] at ha
-  exact X.exists_iso_projectiveLine_of_genus_eq_zero_of_divisor_degree_eq_one hk hg ha
+  exact X.exists_iso_projectiveLine_of_genus_eq_zero_of_divisor_degree_eq_one hg ha
 
 end AlgebraicGeometry.Scheme
