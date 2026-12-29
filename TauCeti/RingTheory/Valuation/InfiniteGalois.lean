@@ -221,6 +221,8 @@ theorem exists_algEquiv_residue_eq [Normal K L] (A : ValuationSubring L) {Ω : T
   have hgb : ((g • b : B) : L) = (g : L →+* L) (algebraMap B L b) := by
     rw [integralClosure.coe_smul, AlgEquiv.smul_def]
     simp
+  -- `ι` is by definition the inclusion of `B` in `A`, and `hg` at `b` is the identity of the values
+  -- of the two composites, by the definition of composition and of `MulSemiringAction.toRingHom`
   have hgA : (⟨_, hgb ▸ hB (g • b)⟩ : A) = ι (g • b) := Subtype.ext hgb.symm
   exact ⟨hgb ▸ hB (g • b), (congrArg (fun z ↦ ψ₁ (residue A z)) hgA).trans congr($hg b)⟩
 

@@ -419,12 +419,15 @@ theorem exists_isElliptic_integralModel_baseChange_and_map_residue_eq {k : Type*
     exact fun hu ↦ (hu.map (algebraMap S L)).ne_zero (by rw [map_sub, h, sub_self])
   have hL := (baseChange_integralModel_eq S (W.baseChange L)).trans
     (baseChange_map_integralModel hRS W).symm
+  have hres' : (integralModel S (W.baseChange L)).map (residue S) =
+      ((integralModel R W).map (algebraMap R S)).map (residue S) := by
+    rw [WeierstrassCurve.ext_iff] at hL ⊢
+    simp only [baseChange, map_a₁, map_a₂, map_a₃, map_a₄, map_a₆] at hL ⊢
+    exact ⟨hS _ _ hL.1, hS _ _ hL.2.1, hS _ _ hL.2.2.1, hS _ _ hL.2.2.2.1, hS _ _ hL.2.2.2.2⟩
   have hmodel : (integralModel S (W.baseChange L)).map (residue S) =
       ((integralModel R W).map π).baseChange (ResidueField S) := by
-    refine Eq.trans ?_ ((map_map _ _ _).trans <| (congrArg _ <|
-      RingHom.ext (f := (residue S).comp (algebraMap R S)) hres).trans (map_map _ _ _).symm)
-    exact WeierstrassCurve.ext (hS _ _ congr(($hL).a₁)) (hS _ _ congr(($hL).a₂))
-      (hS _ _ congr(($hL).a₃)) (hS _ _ congr(($hL).a₄)) (hS _ _ congr(($hL).a₆))
+    rw [hres', baseChange, map_map, map_map]
+    exact congrArg _ (RingHom.ext fun r ↦ by rw [RingHom.comp_apply, RingHom.comp_apply, hres])
   exact ⟨this, (isElliptic_map_iff (residue S)).mp (by rw [hmodel]; infer_instance), hmodel⟩
 
 end BaseChange

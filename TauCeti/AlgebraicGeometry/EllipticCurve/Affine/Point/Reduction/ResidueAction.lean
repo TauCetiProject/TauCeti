@@ -292,6 +292,7 @@ theorem torsionSpecialization_torsionGaloisAction
   rw [torsionGaloisAction_apply_coe, coe_torsionSpecialization_apply,
     coe_torsionSpecialization_apply, torsionGaloisAction_apply_coe, pointGaloisAction_apply,
     pointGaloisAction_apply]
+  -- `x ∈ v.valuationSubring` is by definition `v x ≤ 1`, and `g.toAlgHom` is `g` as a function
   exact Affine.Point.map_cast_reductionHom_map_of_residue v hC (σ := σ.toAlgHom)
     (τ := g.toAlgHom) hg P
 

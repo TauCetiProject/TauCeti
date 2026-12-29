@@ -136,7 +136,7 @@ theorem infinite_setOf_j_symplecticTorsionEquiv (hK : IsHilbertian K)
   obtain ⟨_, hE, hSL'⟩ := hsub ht
   exact ⟨_, hE, W.j_integralModel_map_regularEval,
     α.nonempty_integralModel_map_regularEval hΩ t,
-    WeierstrassCurve.forall_specialLinearGroup_of_algHom _
-      (IsScalarTower.toAlgHom K Ω (AlgebraicClosure Ω)) hn hSL'⟩
+    fun b h ↦ WeierstrassCurve.exists_equivFun_torsionGaloisRepresentation_eq_mulVec_of_algHom _
+      (IsScalarTower.toAlgHom K Ω (AlgebraicClosure Ω)) hn h (fun b' ↦ hSL' b' h) b⟩
 
 end TauCeti.IsHilbertian

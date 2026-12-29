@@ -107,6 +107,7 @@ theorem exists_linearEquiv_conj_torsionGaloisRepresentation_eq
     ((W⁄L).torsionSpecialization (u.valuation L) hC ψ n)
     ((W⁄L).torsionSpecialization_bijective_of_natCard (u.valuation L) hC ψ hnu
       (by rw [hL, Int.natAbs_natCast]))
+  -- membership in the valuation ring of `u` is by definition `u.valuation L x ≤ 1`
   exact ⟨e, fun g σ hgσ ↦ he g σ <| W.torsionSpecialization_torsionGaloisAction (u.valuation L) hC ψ
     (u.exists_valuation_le_one_and_residue_eq ψ (σ := σ.toAlgHom) (τ := g.toAlgHom) hgσ) n⟩
 

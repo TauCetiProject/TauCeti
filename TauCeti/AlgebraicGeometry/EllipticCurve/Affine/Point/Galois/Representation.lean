@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Matrix.SpecialLinearGroup
 public import Mathlib.RepresentationTheory.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Galois.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.MapAlong
@@ -57,9 +56,9 @@ group on the points over a separable closure, as a discrete module; here `K` is 
 * `WeierstrassCurve.exists_linearEquiv_conj_torsionGaloisRepresentation_eq_of_algHom`: once `E(K)`
   has all `n ^ 2` points of order dividing `n`, the representations on `E(K)[n]` and `E(L)[n]` are
   conjugate along such automorphisms.
-* `WeierstrassCurve.forall_specialLinearGroup_of_algHom`: if every matrix of `SL₂(ZMod n)` comes
-  from an automorphism in every basis of `E(L)[n]`, the same holds for `E(K)[n]`, for `K` normal
-  over `F`.
+* `WeierstrassCurve.exists_equivFun_torsionGaloisRepresentation_eq_mulVec_of_algHom`: a matrix that
+  comes from an automorphism in every basis of `E(L)[n]` does so in every basis of `E(K)[n]`, for
+  `K` normal over `F`.
 
 ## References
 
@@ -191,27 +190,25 @@ theorem exists_linearEquiv_conj_torsionGaloisRepresentation_eq_of_algHom [W.IsEl
     (W.torsionBaseChange_bijective_of_natCard φ hnK (by rw [hK, Int.natAbs_natCast]))
   exact ⟨e, fun σ τ h ↦ he σ τ (W.torsionBaseChange_torsionGaloisAction φ h n)⟩
 
-/-- **Special linear mod `n` image over a normal subextension.** Let `φ : K → L` be an embedding of
-extensions of `F` with `K` normal over `F`, and let `n` be invertible in `F`. If in every basis of
-`E(L)[n]` over `ZMod n` every matrix of `SL₂(ZMod n)` is the matrix of some `τ ∈ Gal(L/F)`, then in
-every basis of `E(K)[n]` every such matrix is the matrix of some `σ ∈ Gal(K/F)`. -/
-theorem forall_specialLinearGroup_of_algHom [W.IsElliptic] [Normal F K]
-    (φ : K →ₐ[F] L) (hn : (n : F) ≠ 0)
-    (H : ∀ (b : Module.Basis (Fin 2) (ZMod n) (AddSubgroup.torsionBy (W⁄L).toAffine.Point (n : ℤ)))
-      (h : Matrix.SpecialLinearGroup (Fin 2) (ZMod n)), ∃ τ : L ≃ₐ[F] L, ∀ P,
-        b.equivFun (W.torsionGaloisRepresentation L n τ P) =
-          (h : Matrix (Fin 2) (Fin 2) (ZMod n)).mulVec (b.equivFun P))
-    (b : Module.Basis (Fin 2) (ZMod n) (AddSubgroup.torsionBy (W⁄K).toAffine.Point (n : ℤ)))
-    (h : Matrix.SpecialLinearGroup (Fin 2) (ZMod n)) :
-    ∃ σ : K ≃ₐ[F] K, ∀ P, b.equivFun (W.torsionGaloisRepresentation K n σ P) =
-      (h : Matrix (Fin 2) (Fin 2) (ZMod n)).mulVec (b.equivFun P) := by
+/-- **Matrices of the mod `n` image over a normal subextension.** Let `φ : K → L` be an embedding of
+extensions of `F` with `K` normal over `F`, let `n` be invertible in `F` and let `M` be a matrix
+over `ZMod n`. If in every basis of `E(L)[n]` over `ZMod n` the matrix of some `τ ∈ Gal(L/F)` is
+`M`, then in every basis of `E(K)[n]` the matrix of some `σ ∈ Gal(K/F)` is `M`. -/
+theorem exists_equivFun_torsionGaloisRepresentation_eq_mulVec_of_algHom [W.IsElliptic] [Normal F K]
+    (φ : K →ₐ[F] L) (hn : (n : F) ≠ 0) (M : Matrix (Fin 2) (Fin 2) (ZMod n))
+    (H : ∀ b : Module.Basis (Fin 2) (ZMod n) (AddSubgroup.torsionBy (W⁄L).toAffine.Point (n : ℤ)),
+      ∃ τ : L ≃ₐ[F] L, ∀ P,
+        b.equivFun (W.torsionGaloisRepresentation L n τ P) = M.mulVec (b.equivFun P))
+    (b : Module.Basis (Fin 2) (ZMod n) (AddSubgroup.torsionBy (W⁄K).toAffine.Point (n : ℤ))) :
+    ∃ σ : K ≃ₐ[F] K, ∀ P,
+      b.equivFun (W.torsionGaloisRepresentation K n σ P) = M.mulVec (b.equivFun P) := by
   -- as `E(K)[n]` has a basis of two elements the `n`-torsion is the same over the two fields, and
   -- `τ` restricts to `K`
   let : Algebra K L := φ.toRingHom.toAlgebra
   have : IsScalarTower F K L := .of_algebraMap_eq' φ.comp_algebraMap.symm
   obtain ⟨e, he⟩ := W.exists_linearEquiv_conj_torsionGaloisRepresentation_eq_of_algHom φ hn <| by
     rw [Nat.card_congr b.equivFun.toEquiv, Nat.card_fun, Nat.card_zmod, Nat.card_fin]
-  obtain ⟨τ, hτ⟩ := H (b.map e) h
+  obtain ⟨τ, hτ⟩ := H (b.map e)
   refine ⟨τ.restrictNormal K, fun P ↦ ?_⟩
   have heP : W.torsionGaloisRepresentation L n τ (e P) =
       e (W.torsionGaloisRepresentation K n (τ.restrictNormal K) P) := by

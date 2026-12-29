@@ -194,6 +194,7 @@ theorem SymplecticTorsionEquiv.nonempty_of_map_integralModel_eq {π : A →+* k}
   have hmem (a : A) : algebraMap A L a ∈ v.valuationSubring :=
     IsScalarTower.algebraMap_apply A F L a ▸ (hVF _).mpr ⟨a, rfl⟩
   let : Algebra A v.valuationSubring := ((algebraMap A L).codRestrict _ hmem).toAlgebra
+  -- both sides are the map `A → L`, by the definition of the two algebra structures just given
   have hRS : (algebraMap v.valuationSubring L).comp (algebraMap A v.valuationSubring) =
       (algebraMap F L).comp (algebraMap A F) := RingHom.ext fun _ ↦ rfl
   -- its residue field is an extension of `k` through `π`, embedded in `Ω`
@@ -204,6 +205,7 @@ theorem SymplecticTorsionEquiv.nonempty_of_map_integralModel_eq {π : A →+* k}
         (hψ₀ a (hmem a)).trans <| by
           rw [RingHom.comp_apply, RingHom.mem_ker.mp ha, map_zero, map_zero]⟩,
       RingHom.liftOfSurjective_comp_apply π hπ _⟩
+  -- the algebra map of this structure is by definition `φ`, which is used in `hres` and `ψ`
   let : Algebra k (ResidueField v.valuationSubring) := φ.toAlgebra
   have hres (a : A) : residue v.valuationSubring (algebraMap A _ a) =
       algebraMap k (ResidueField v.valuationSubring) (π a) := (hφ a).symm
