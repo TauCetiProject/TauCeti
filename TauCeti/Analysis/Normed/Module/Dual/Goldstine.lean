@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Module.DoubleDual
 import Mathlib.Analysis.LocallyConvex.Separation
 import Mathlib.Analysis.LocallyConvex.WeakSpace
+import Mathlib.LinearAlgebra.Dual.Lemmas
 import TauCeti.Analysis.LocallyConvex.WeakDual.Basic
 import TauCeti.Analysis.Normed.Module.DoubleDual
 import TauCeti.Analysis.Normed.Module.Dual.Basic
@@ -40,7 +41,8 @@ bounded approximate identities and bounded approximate diagonals from bidual wit
 
 * `NormedSpace.closure_image_inclusionInDoubleDualWeak_closedBall`: Goldstine's theorem.
 * `NormedSpace.closure_image_inclusionInDoubleDualWeak_closedBall_zero_one`: its unit-ball form.
-* `NormedSpace.denseRange_inclusionInDoubleDualWeak`: `E` is weak-star dense in its bidual.
+* `NormedSpace.denseRange_inclusionInDoubleDualWeak`: `E` is weak-star dense in its bidual, over
+  any nontrivially normed field.
 * `ContinuousLinearMap.mem_closure_image_closedBall_of_precomp_precomp_eq`: if `‖Φ‖ ≤ r` and
   `T** Φ = J_F y`, then `y ∈ closure (T '' closedBall 0 r)`.
 * `StrongDual.exists_norm_le_and_forall_norm_sub_lt`: simultaneous norm approximation on a closed
@@ -122,13 +124,36 @@ theorem closure_image_inclusionInDoubleDualWeak_closedBall_zero_one :
       WeakDual.toStrongDual ⁻¹' closedBall 0 1 := by
   simpa using closure_image_inclusionInDoubleDualWeak_closedBall 𝕜 E 0 1
 
-/-- A normed space is weak-star dense in its bidual. -/
-theorem denseRange_inclusionInDoubleDualWeak : DenseRange (inclusionInDoubleDualWeak 𝕜 E) := by
+/-- A normed space over any nontrivially normed field is weak-star dense in its bidual. This needs
+no Hahn–Banach theorem, as the approximating vectors are not bounded in norm. -/
+theorem denseRange_inclusionInDoubleDualWeak (𝕜 E : Type*) [NontriviallyNormedField 𝕜]
+    [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] :
+    DenseRange (inclusionInDoubleDualWeak 𝕜 E) := by
+  classical
   intro φ
-  refine closure_mono (Set.image_subset_range _ (toWeakSpace 𝕜 E '' closedBall 0
-    ‖WeakDual.toStrongDual φ‖)) ?_
-  rw [closure_image_inclusionInDoubleDualWeak_closedBall, map_zero]
-  exact (mem_closedBall_zero_iff (E := StrongDual 𝕜 (StrongDual 𝕜 E))).2 le_rfl
+  -- The weak-star topology is that of pointwise convergence, so it suffices to find, for finitely
+  -- many functionals `f ∈ s`, a vector `x` with `f x = φ f` for all of them.
+  have hind : Topology.IsInducing fun (ψ : WeakDual 𝕜 (StrongDual 𝕜 E)) f ↦ ψ f :=
+    WeakDual.isWeak.isInducing
+  rw [hind.closure_eq_preimage_closure_image, mem_preimage, _root_.mem_closure_iff]
+  intro o ho hφ
+  obtain ⟨s, u, hu, hs⟩ := isOpen_pi_iff.1 ho _ hφ
+  let N := Submodule.span 𝕜 (s : Set (StrongDual 𝕜 E))
+  have : FiniteDimensional 𝕜 N := FiniteDimensional.span_finset 𝕜 s
+  let P := ((topDualPairing 𝕜 E).domRestrict N).flip
+  have hP : Function.Injective P.flip := by
+    simp only [P, LinearMap.flip_flip]
+    exact topDualPairing_injective.comp N.injective_subtype
+  have hsurj : Function.Surjective P :=
+    (@LinearMap.flip_injective_iff₂ 𝕜 E N _ _ _ _ _ P _).mp hP
+  obtain ⟨x, hx⟩ := hsurj (φ.toStrongDual.toLinearMap.domRestrict N)
+  refine ⟨_, hs ?_, _, ⟨(toWeakSpace 𝕜 E) x, rfl⟩, rfl⟩
+  intro f hf
+  have heq : f x = φ f := by
+    simpa only [P, LinearMap.flip_apply, LinearMap.domRestrict_apply, topDualPairing_apply,
+      ContinuousLinearMap.coe_coe, WeakDual.toStrongDual_apply] using
+        LinearMap.congr_fun hx ⟨f, Submodule.subset_span hf⟩
+  simpa using heq ▸ (hu f hf).2
 
 end NormedSpace
 
