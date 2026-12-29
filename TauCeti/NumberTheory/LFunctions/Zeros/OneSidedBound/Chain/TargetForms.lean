@@ -5,133 +5,223 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Chain.Triangle.Space
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Good.Forms
-public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Chain.Lower.Space
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AutomorphicFunction.DiscreteSeriesKernel
+import TauCeti.NumberTheory.ModularForms.ThetaLift.Target.Gap
 
 /-!
 # The target forms of the theta chain
 
-For admissible data `D` with Weil data `W`, this file specialises the good forms of `D` to the
-first lower space `Y₀` of the theta chain (`TauCeti.OneSidedBound.AdmissibleData.lowerChainSpace`),
-obtaining the **target forms** `𝒯 = e₀ · 𝒜(Y₀)`: the forms of an archimedean type `e` and
-principal level at the chosen auxiliary places of `D` on the unitary group of `Y₀`, cut out by the
-good idempotent. These are the target of the chains of theta lifts and the target side of the
-seesaw identity.
-
-The archimedean type `(μ, e)` is a **parameter**: taking `e` to be the discrete-series kernel of
-the doubled parameter `2ς` gives the target forms of the theta-lift argument, whose finiteness then
-comes from cuspidality.
+For admissible data `D` with Weil data `W`, this file defines the **target forms**
+`𝒯 = e₀ · 𝒜(Y₀)`: the good forms of `D` on the first lower space `Y₀` of the theta chain,
+reindexed to `Fin r` (`r = 3 ^ D.e'`) with the alternating signs `(-1) ^ (i + 1 - k)` of the
+node `(0, 0)` of the grid `Y` (`TauCeti.OneSidedBound.AdmissibleData.targetSpace`), for the
+discrete-series kernel of the doubled target row `2 ς`
+(`TauCeti.OneSidedBound.AdmissibleData.targetKernel`) and the product of the compact-dual
+measures (`TauCeti.CMType.compactDualMeasure`). These are the target of the chains of theta lifts
+and the target side of the seesaw identity.
 
 ## Main definitions
 
+* `TauCeti.OneSidedBound.AdmissibleData.targetIndexEquiv`: the canonical identification
+  `D.GridIndex false 0 0 ≃ Fin (3 ^ D.e')`.
+* `TauCeti.OneSidedBound.AdmissibleData.targetSign`: the alternating signs
+  `i ↦ (-1) ^ (i + 1 - k)` on `Fin (3 ^ D.e')`.
+* `TauCeti.OneSidedBound.AdmissibleData.targetSpace`: the first lower space `Y₀` reindexed to
+  `Fin (3 ^ D.e')` with signs `targetSign`, obtained from `D.gridSpace W 0 false 0 0`.
+* `TauCeti.OneSidedBound.AdmissibleData.targetParam`: the doubled target row `2 ς` on
+  `Fin (3 ^ D.e')`, read from `D.gridParam false 0 0 0`.
+* `TauCeti.OneSidedBound.AdmissibleData.targetKernel`: the discrete-series kernel of `2 ς` on
+  `G_∞(targetSign)`.
 * `TauCeti.OneSidedBound.AdmissibleData.targetForms`: the target forms `𝒯 = e₀ · 𝒜(Y₀)`.
 
 ## Main results
 
+* `TauCeti.OneSidedBound.AdmissibleData.hasGap_targetParam`: `targetParam` has gap `2 r ^ 8` for
+  `targetSign`.
+* `TauCeti.OneSidedBound.AdmissibleData.continuous_targetKernel`: `targetKernel` is continuous.
 * `TauCeti.OneSidedBound.AdmissibleData.mem_targetForms_iff`: for characters injective on the
-  relevant roots of unity, a form of principal level is a target form exactly when the good
-  idempotent fixes it.
+  relevant roots of unity, a form of principal level on `targetSpace` is a target form exactly
+  when the good idempotent fixes it.
 * `TauCeti.OneSidedBound.AdmissibleData.principalRep_apply_mem_targetForms`: the target forms are
-  stable under the action of `∏_w GL_n(𝔽_w)` through integral lifts.
-* `TauCeti.OneSidedBound.AdmissibleData.finiteDimensional_goodForms_lowerChainSpace_of_le`: from
-  the penultimate stage on, where `Y_j` is definite, the good forms of `D` on `Y_j` are
-  finite-dimensional.
-
-The finite-dimensionality of `𝒯` itself needs `e` to be a cusp kernel, since `Y₀` is indefinite.
-On the definite stages of the chain it holds for any integrable type, by
-`TauCeti.FramedHermitianSpace.finiteDimensional_goodForms_of_forall_eq`.
+  stable under the action of `∏_w GL_r(𝔽_w)` through integral lifts.
 
 ## Attribution
 
 The target forms follow `New.Data.targetForms` in `src/New/UpperBound/Objects/Rows.lean` of
 leanprover-community/riemann-hypothesis (https://github.com/leanprover-community/riemann-hypothesis
 at commit `bc0e48a9c6`, Apache 2.0), which descends from lsernau/grh-lean (Copyright 2026
-Anthropic, PBC). There the type is the discrete-series kernel of `2ς`; here it is a parameter `e`.
+Anthropic, PBC).
 -/
 
 public section
 noncomputable section
 
-open IsDedekindDomain IsLocalRing MeasureTheory NumberField TauCeti.integralAdelicUnitaryGroup
+open IsDedekindDomain IsLocalRing MeasureTheory NumberField TauCeti.DiscreteSeries
+open TauCeti.integralAdelicUnitaryGroup
 open scoped Polynomial
 
 namespace TauCeti.OneSidedBound.AdmissibleData
 
 variable {P : Parameters} {vacuumBound : NNReal} {x : ℕ} (D : AdmissibleData P vacuumBound x)
 
-local notation "m" => (2 ^ D.e : ℕ)
 local notation "E" => P.hostField (22 * D.e)
 
-/-! ### The target forms `𝒯 = e₀ · 𝒜(Y₀)` -/
+/-! ### The reindexed first lower space and the doubled target parameter -/
+
+/-- The canonical identification of the index type of the corner `(0, 0)` of the grid `Y` with
+`Fin (3 ^ D.e')`, dropping the empty added blocks. -/
+def targetIndexEquiv : D.GridIndex false 0 0 ≃ Fin (3 ^ D.e') :=
+  (Equiv.sumEmpty _ _).trans (finCongr D.three_pow_add_one_sub_two_pow_sub_one_add_two_pow)
+
+/-- On a base index, `targetIndexEquiv` is `finCongr`. -/
+@[simp]
+theorem targetIndexEquiv_inl
+    (i : Fin (3 ^ D.e' + 1 - 2 ^ D.e - 1 + 2 ^ D.e + Bool.toNat false)) :
+    D.targetIndexEquiv (.inl i) =
+      finCongr D.three_pow_add_one_sub_two_pow_sub_one_add_two_pow i :=
+  (rfl)
+
+/-- The inverse of `targetIndexEquiv` sends `i : Fin (3 ^ D.e')` to the corresponding base index
+of `D.GridIndex false 0 0`. -/
+@[simp]
+theorem targetIndexEquiv_symm (i : Fin (3 ^ D.e')) :
+    D.targetIndexEquiv.symm i =
+      .inl ((finCongr D.three_pow_add_one_sub_two_pow_sub_one_add_two_pow).symm i) :=
+  (rfl)
+
+/-- The signs of the target space `Y₀` in the numbering of `2 ς`: `+1` on the stem `i + 1 ≤ k`
+and alternating `(-1) ^ (i + 1 - k)` on the tail. -/
+def targetSign (i : Fin (3 ^ D.e')) : ℤˣ :=
+  (-1 : ℤˣ) ^ (i.val + 1 - (3 ^ D.e' + 1 - 2 ^ D.e))
+
+/-- Unfolding lemma for `targetSign`. -/
+theorem targetSign_apply (i : Fin (3 ^ D.e')) :
+    D.targetSign i = (-1 : ℤˣ) ^ (i.val + 1 - (3 ^ D.e' + 1 - 2 ^ D.e)) :=
+  (rfl)
+
+/-- `targetIndexEquiv` carries the signs of the node `(0, 0)` of `Y` to `targetSign`. -/
+theorem gridSign_comp_symm_targetIndexEquiv :
+    D.gridSign false 0 0 0 ∘ D.targetIndexEquiv.symm = D.targetSign := by
+  funext i
+  simp only [Function.comp_apply, targetIndexEquiv_symm, ThetaLift.gridSign_inl,
+    finCongr_symm_apply, Fin.val_cast, zero_add, Nat.sub_zero, Nat.min_zero, add_zero,
+    targetSign_apply]
+  rcases Nat.even_or_odd (i.val + 1 - (3 ^ D.e' + 1 - 2 ^ D.e)) with h | h
+  · simp [Nat.not_odd_iff_even.mpr h, h.neg_one_pow]
+  · simp [h, h.neg_one_pow]
+
+/-- The first lower space `Y₀` of the theta chain, reindexed to `Fin (3 ^ D.e')` with the
+alternating signs `D.targetSign` of the node `(0, 0)` of the grid `Y`. -/
+def targetSpace (W : WeilData (P.hostCMType (22 * D.e))) :
+    FramedHermitianSpace E D.targetSign :=
+  ((D.gridSpace W 0 false 0 0).reindex D.targetIndexEquiv).castSigns
+    D.gridSign_comp_symm_targetIndexEquiv
+
+/-- The doubled target row `2 ς` on `Fin (3 ^ D.e')`, read from the node `(0, 0)` of the grid
+`Y`. -/
+def targetParam (τ : InfinitePlace E) (i : Fin (3 ^ D.e')) : ℤ :=
+  D.gridParam false 0 0 0 τ (D.targetIndexEquiv.symm i)
+
+/-- `targetParam` is twice `targetParameter` for the source rank `k = 3 ^ D.e' + 1 - 2 ^ D.e`,
+base weight `D.cutoffWeight` and half-gap `(3 ^ D.e') ^ 8`. -/
+theorem targetParam_eq (τ : InfinitePlace E) (i : Fin (3 ^ D.e')) :
+    D.targetParam τ i = 2 * targetParameter (3 ^ D.e' + 1 - 2 ^ D.e)
+      (D.cutoffWeight (P.hostPlaceEquiv (22 * D.e) τ)) ((3 ^ D.e') ^ 8) i.val := by
+  rw [targetParam, gridParam_def, ThetaLift.gridParam_apply, targetIndexEquiv_symm,
+    ThetaLift.gridEntry_inl]
+  simp
+
+/-- For the alternating signs `targetSign`, the doubled target row `targetParam` has gap
+`2 r ^ 8`. -/
+theorem hasGap_targetParam (τ : InfinitePlace E) :
+    HasGap (2 * (3 ^ D.e') ^ 8) D.targetSign (D.targetParam τ) := by
+  have hκ := D.rank_le_cutoffWeight (P.hostPlaceEquiv (22 * D.e) τ)
+  have hm := Nat.one_le_two_pow (n := D.e)
+  have hparam : D.targetParam τ = fun i ↦ 2 * targetParameter (3 ^ D.e' + 1 - 2 ^ D.e)
+      (D.cutoffWeight (P.hostPlaceEquiv (22 * D.e) τ)) ((3 ^ D.e') ^ 8) i.val :=
+    funext (D.targetParam_eq τ)
+  rw [hparam]
+  exact hasGap_targetParameter_alternating (Odd.pow (by decide)) (by positivity) (by omega)
+
+/-! ### The discrete-series kernel and target forms `𝒯 = e₀ · 𝒜(Y₀)` -/
 
 section TargetForms
 
+variable [MeasurableSpace (Fock.unitaryGroup D.targetSign)]
+
+/-- The discrete-series kernel of the doubled target row `2 ς` on `G_∞(D.targetSign)`. -/
+def targetKernel : infiniteAdelicUnitaryGroup E D.targetSign → ℂ :=
+  (P.hostCMType (22 * D.e)).discreteSeriesKernel D.targetSign D.targetParam
+
+/-- Unfolding lemma for `targetKernel`. -/
+theorem targetKernel_def :
+    D.targetKernel = (P.hostCMType (22 * D.e)).discreteSeriesKernel D.targetSign D.targetParam :=
+  (rfl)
+
+/-- The discrete-series kernel `targetKernel` is continuous. -/
+theorem continuous_targetKernel : Continuous D.targetKernel :=
+  (P.hostCMType (22 * D.e)).continuous_discreteSeriesKernel D.targetSign D.targetParam
+
 variable (W : WeilData (P.hostCMType (22 * D.e)))
-  [MeasurableSpace (infiniteAdelicUnitaryGroup (P.hostField (22 * D.e)) (D.lowerChainSign 0))]
-  [OpensMeasurableSpace (infiniteAdelicUnitaryGroup (P.hostField (22 * D.e)) (D.lowerChainSign 0))]
-  (μ : Measure (infiniteAdelicUnitaryGroup (P.hostField (22 * D.e)) (D.lowerChainSign 0)))
-  (e : infiniteAdelicUnitaryGroup (P.hostField (22 * D.e)) (D.lowerChainSign 0) → ℂ)
+  [MeasurableSpace (infiniteAdelicUnitaryGroup (P.hostField (22 * D.e)) D.targetSign)]
+  [OpensMeasurableSpace (infiniteAdelicUnitaryGroup (P.hostField (22 * D.e)) D.targetSign)]
   (T : ∀ w : D.auxiliaryPrimePlaces, MulChar (AlgebraicClosure
     (ResidueField (w.val.adicCompletionIntegers (P.hostField (22 * D.e))))) ℂ)
 
-/-- The **target forms** `𝒯 = e₀ · 𝒜(Y₀)` of `D` with Weil data `W`: the good forms of `D` of the
-archimedean type `e` on the first lower space `Y₀` of the theta chain. -/
+/-- The **target forms** `𝒯 = e₀ · 𝒜(Y₀)` of `D` with Weil data `W`: the good forms of `D` on
+the reindexed first lower space `D.targetSpace W`, for the discrete-series kernel `D.targetKernel`
+of `2 ς` and the compact-dual product Haar measure. -/
 def targetForms :
-    Submodule ℂ ((D.lowerChainSpace W 0).principalForms μ e
+    Submodule ℂ ((D.targetSpace W).principalForms
+      ((P.hostCMType (22 * D.e)).compactDualMeasure D.targetSign) D.targetKernel
       (fun w : D.auxiliaryPrimePlaces ↦ w.val)) :=
-  D.goodForms (D.lowerChainSpace W 0) μ e T
+  D.goodForms (D.targetSpace W)
+    ((P.hostCMType (22 * D.e)).compactDualMeasure D.targetSign) D.targetKernel T
 
-/-- The target forms are the good forms of `D` on `Y₀`. -/
+/-- The target forms are the good forms of `D` on `D.targetSpace W` for the `2 ς` discrete-series
+kernel and the compact-dual measure. -/
 theorem targetForms_def :
-    D.targetForms W μ e T = D.goodForms (D.lowerChainSpace W 0) μ e T :=
+    D.targetForms W T = D.goodForms (D.targetSpace W)
+      ((P.hostCMType (22 * D.e)).compactDualMeasure D.targetSign) D.targetKernel T :=
   (rfl)
 
-/-- When each `T w` is injective on the relevant roots of unity, a form of principal level on `Y₀`
-is a target form exactly when the good idempotent fixes it. -/
+/-- When each `T w` is injective on the relevant roots of unity, a form of principal level on
+`D.targetSpace W` is a target form exactly when the good idempotent fixes it. -/
 theorem mem_targetForms_iff
     (hT : ∀ w (Q : Polynomial (ResidueField (w.val.adicCompletionIntegers E))), Irreducible Q →
-      Q.natDegree ≤ Fintype.card (D.LowerChainIndex 0) →
+      Q.natDegree ≤ Fintype.card (Fin (3 ^ D.e')) →
         Set.InjOn (T w) {y | y ^ (Nat.card (ResidueField (w.val.adicCompletionIntegers E)) ^
           Q.natDegree - 1) = 1})
-    {F : (D.lowerChainSpace W 0).principalForms μ e (fun w : D.auxiliaryPrimePlaces ↦ w.val)} :
-    F ∈ D.targetForms W μ e T ↔
-      ((D.lowerChainSpace W 0).principalRep μ e
-          (D.residuePi_auxiliaryPrimePlaces_surjective (D.LowerChainIndex 0))).asAlgebraHom
-        (D.goodIdempotent T (D.LowerChainIndex 0)) F = F := by
+    {F : (D.targetSpace W).principalForms
+      ((P.hostCMType (22 * D.e)).compactDualMeasure D.targetSign) D.targetKernel
+      (fun w : D.auxiliaryPrimePlaces ↦ w.val)} :
+    F ∈ D.targetForms W T ↔
+      ((D.targetSpace W).principalRep
+          ((P.hostCMType (22 * D.e)).compactDualMeasure D.targetSign) D.targetKernel
+          (D.residuePi_auxiliaryPrimePlaces_surjective (Fin (3 ^ D.e')))).asAlgebraHom
+        (D.goodIdempotent T (Fin (3 ^ D.e'))) F = F := by
   rw [D.targetForms_def]
-  exact D.mem_goodForms_iff (D.lowerChainSpace W 0) μ e hT
+  exact D.mem_goodForms_iff (D.targetSpace W)
+    ((P.hostCMType (22 * D.e)).compactDualMeasure D.targetSign) D.targetKernel hT
 
-/-- The target forms are stable under the action of `∏_w GL_n(𝔽_w)` through integral lifts. -/
+/-- The target forms are stable under the action of `∏_w GL_r(𝔽_w)` through integral lifts. -/
 theorem principalRep_apply_mem_targetForms
     (y : ∀ w : D.auxiliaryPrimePlaces,
-      GL (D.LowerChainIndex 0) (ResidueField (w.val.adicCompletionIntegers E)))
-    {F : (D.lowerChainSpace W 0).principalForms μ e (fun w : D.auxiliaryPrimePlaces ↦ w.val)}
-    (hF : F ∈ D.targetForms W μ e T) :
-    (D.lowerChainSpace W 0).principalRep μ e
-        (D.residuePi_auxiliaryPrimePlaces_surjective (D.LowerChainIndex 0)) y F ∈
-      D.targetForms W μ e T := by
+      GL (Fin (3 ^ D.e')) (ResidueField (w.val.adicCompletionIntegers E)))
+    {F : (D.targetSpace W).principalForms
+      ((P.hostCMType (22 * D.e)).compactDualMeasure D.targetSign) D.targetKernel
+      (fun w : D.auxiliaryPrimePlaces ↦ w.val)}
+    (hF : F ∈ D.targetForms W T) :
+    (D.targetSpace W).principalRep
+        ((P.hostCMType (22 * D.e)).compactDualMeasure D.targetSign) D.targetKernel
+        (D.residuePi_auxiliaryPrimePlaces_surjective (Fin (3 ^ D.e'))) y F ∈
+      D.targetForms W T := by
   rw [D.targetForms_def] at hF ⊢
-  exact D.principalRep_apply_mem_goodForms (D.lowerChainSpace W 0) μ e T y hF
+  exact D.principalRep_apply_mem_goodForms (D.targetSpace W)
+    ((P.hostCMType (22 * D.e)).compactDualMeasure D.targetSign) D.targetKernel T y hF
 
 end TargetForms
-
-/-! ### Finite-dimensionality on the definite stages -/
-
-/-- From the penultimate stage on, where `Y_j` is the standard definite space
-(`TauCeti.OneSidedBound.AdmissibleData.lowerChainSign_eq_one_of_le`), the good forms of `D` on
-`Y_j` of an integrable archimedean type `e` make up a finite-dimensional space. On `Y₀` one
-instead needs `e` to be a cusp kernel. -/
-theorem finiteDimensional_goodForms_lowerChainSpace_of_le
-    (W : WeilData (P.hostCMType (22 * D.e))) {j : ℕ} (hj : m - 1 ≤ j)
-    [MeasurableSpace (infiniteAdelicUnitaryGroup E (D.lowerChainSign j))]
-    [BorelSpace (infiniteAdelicUnitaryGroup E (D.lowerChainSign j))]
-    {μ : Measure (infiniteAdelicUnitaryGroup E (D.lowerChainSign j))} [μ.IsMulLeftInvariant]
-    [IsLocallyFiniteMeasure μ] {e : infiniteAdelicUnitaryGroup E (D.lowerChainSign j) → ℂ}
-    (he : Integrable e μ)
-    (T : ∀ w : D.auxiliaryPrimePlaces,
-      MulChar (AlgebraicClosure (ResidueField (w.val.adicCompletionIntegers E))) ℂ) :
-    Module.Finite ℂ (D.goodForms (D.lowerChainSpace W j) μ e T) :=
-  D.finiteDimensional_goodForms_of_forall_eq (D.lowerChainSpace W j) μ e
-    (fun i ↦ congrFun (D.lowerChainSign_eq_one_of_le hj) i) he T
 
 end TauCeti.OneSidedBound.AdmissibleData
