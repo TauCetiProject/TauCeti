@@ -15,14 +15,13 @@ import TauCeti.RingTheory.PowerSeries.Derivative
 
 Over a commutative `ℚ`-algebra we use `PowerSeries.binomialPow` to define the generating
 series. The differential equation
-`(1 - 2tX + X²) F' = 2λ (t - X) F` of `F = (1 - 2tX + X²)^{-λ}` is the three-term recurrence of the
-Gegenbauer polynomials. If `2t = w + w'` with `w w' = 1`, then
+`(1 - 2tX + X²) F' = 2λ (t - X) F` of `F = (1 - 2tX + X²)^{-λ}`
+(`PowerSeries.mul_derivative_binomialPow_one_sub_C_mul_X_add_X_sq`) is the three-term recurrence of
+the Gegenbauer polynomials. If `2t = w + w'` with `w w' = 1`, then
 `1 - 2tX + X² = (1 - wX) (1 - w'X)`, and `F` is the product of two binomial series.
 
 ## Main results
 
-* `PowerSeries.mul_derivative_binomialPow_one_sub_C_mul_X_add_X_sq`: the differential equation of
-  the formal binomial powers of `1 - 2aX + X²`.
 * `Polynomial.mk_eval_gegenbauer`: the generating function as a formal power series.
 * `Polynomial.eval_gegenbauer_eq_sum_antidiagonal`: Gegenbauer polynomials as a convolution of
   binomial coefficients.
@@ -45,20 +44,6 @@ from B. Braams, `lean-DLMF`, file `DLMF/Legendre/GeneratingPolynomials.lean`.
 public section
 
 open Finset
-
-/-- **The differential equation of the formal binomial powers of `1 - 2aX + X²`**:
-`F = (1 - 2aX + X²)^r` satisfies `(1 - 2aX + X²) F' = 2r (X - a) F`. -/
-theorem PowerSeries.mul_derivative_binomialPow_one_sub_C_mul_X_add_X_sq {R A : Type*} [CommRing R]
-    [BinomialRing R] [CommRing A] [Algebra R A] (a : A) (r : R) :
-    (1 - C (2 * a) * X + X ^ 2) *
-        derivative ((1 - C (2 * a) * X + X ^ 2 : PowerSeries A).binomialPow r) =
-      (2 * r) • ((X - C a) * (1 - C (2 * a) * X + X ^ 2 : PowerSeries A).binomialPow r) := by
-  have hQ' : derivative (1 - C (2 * a) * X + X ^ 2 : PowerSeries A) = 2 * (X - C a) := by
-    simp [two_mul]
-    ring
-  rw [mul_derivative_binomialPow (by simp), hQ', mul_comm 2 r, mul_smul, ofNat_smul_eq_nsmul,
-    nsmul_eq_mul, Nat.cast_ofNat]
-  ring_nf
 
 namespace Polynomial
 

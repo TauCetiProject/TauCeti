@@ -60,11 +60,6 @@ namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {f : ℝ → E} {L : E} {x : ℝ}
 
-private theorem setOf_lt_abs_sub_eq (ε x : ℝ) :
-    {y : ℝ | ε < |x - y|} = univ \ Metric.closedBall x ε := by
-  ext y
-  simp [Real.dist_eq, abs_sub_comm y x]
-
 /-- Away from `x`, the integrand of the truncations of `p f` is a combination of that of `f` and of
 `q f`, for a multiplier `p` with `p y - p x = (y - x) q y`. -/
 private theorem inv_sub_smul_smul_eq {p q : ℝ → ℝ} (hpq : ∀ y, p y - p x = (y - x) * q y) {y : ℝ}
@@ -113,7 +108,10 @@ theorem HasHilbertTransformAt.smul_of_sub_eq {p q : ℝ → ℝ} (h : HasHilbert
   rw [hasHilbertTransformAt_iff_tendsto] at h ⊢
   have hlim := (integrableOn_univ.mpr hq).tendsto_integral_sdiff_closedBall_nhdsGT
     (measure_singleton x)
-  simp only [← setOf_lt_abs_sub_eq, setIntegral_univ] at hlim
+  have hset (ε : ℝ) : univ \ Metric.closedBall x ε = {y : ℝ | ε < |x - y|} := by
+    ext y
+    simp [Real.dist_eq, abs_sub_comm y x]
+  simp only [hset, setIntegral_univ] at hlim
   refine ((h.const_smul (p x)).sub (hlim.const_smul Real.pi⁻¹)).congr' ?_
   filter_upwards [self_mem_nhdsWithin, hf] with ε (hε : 0 < ε) hfε
   exact (hilbertTruncated_smul_of_sub_eq hε.le hpq hfε hq.integrableOn).symm

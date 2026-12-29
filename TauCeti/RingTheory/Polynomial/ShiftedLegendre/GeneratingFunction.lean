@@ -33,8 +33,8 @@ For the latter, let `I = ∑ₙ P_{n-1}(z) Xⁿ / n` be the primitive of `G`. Th
 * `TauCeti.mk_legP_eq_binomialPow`: the generating function `G` as the formal binomial power
   `(1 - 2zX + X²)^{-1/2}`.
 * `TauCeti.mul_mk_legP_sq_eq_one`: the formal identity `(1 - 2zX + X²) G² = 1`.
-* `TauCeti.legendreW_eq_sum_range_mul`: the polynomial `Wₙ` as a sum of products of Legendre
-  polynomials.
+* `TauCeti.legendreW_eq_sum_range_mul`, `TauCeti.legendreW_eq_sum_Icc_mul`: the polynomial `Wₙ` as
+  a sum of products of Legendre polynomials, indexed from `0` and from `1`.
 
 In the theorem names, `legP` stands for `Pₙ(z)`, that is, for the evaluation
 `((shiftedLegendre n).map (Int.castRingHom K)).eval ((1 - z) / 2)` displayed in the statements; it
@@ -131,5 +131,17 @@ theorem legendreW_eq_sum_range_mul (n : ℕ) (z : K) :
     have hn : (n : K) + 3 ≠ 0 := by exact_mod_cast (n + 2).succ_ne_zero
     refine mul_left_cancel₀ hn ?_
     rw [legendreW_succ_succ, hrec, ih₀, ih₁]
+
+/-- **The polynomial `Wₙ` as a sum of products of Legendre polynomials**, indexed from `1`:
+`W_{k-1}(z) = ∑_{1 ≤ j ≤ k} P_{j-1}(z) P_{k-j}(z) / j`, for `k = n + 1`. -/
+theorem legendreW_eq_sum_Icc_mul (n : ℕ) (z : K) :
+    legendreW n z = ∑ j ∈ Icc 1 (n + 1),
+      ((shiftedLegendre (j - 1)).map (Int.castRingHom K)).eval ((1 - z) / 2) *
+        ((shiftedLegendre (n + 1 - j)).map (Int.castRingHom K)).eval ((1 - z) / 2) / j := by
+  rw [legendreW_eq_sum_range_mul, ← Ico_add_one_right_eq_Icc, sum_Ico_eq_sum_range]
+  refine sum_congr rfl fun j _ => ?_
+  rw [Nat.add_sub_cancel_left, show n + 1 - (1 + j) = n - j by omega]
+  push_cast
+  rw [add_comm (1 : K)]
 
 end TauCeti

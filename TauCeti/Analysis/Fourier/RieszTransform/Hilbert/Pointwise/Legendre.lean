@@ -72,18 +72,6 @@ private theorem continuous_legP (k : ℕ) : Continuous fun t : ℝ ↦
     ((shiftedLegendre k).map (Int.castRingHom ℝ)).eval ((1 - t) / 2) :=
   (Polynomial.continuous _).comp (by fun_prop)
 
-/-- The sum in the Hilbert transform of `P_{k+1}` is the polynomial `Wₖ`. -/
-private theorem sum_Icc_legP_mul_legP (k : ℕ) (x : ℝ) :
-    ∑ j ∈ Finset.Icc 1 (k + 1),
-      ((shiftedLegendre (j - 1)).map (Int.castRingHom ℝ)).eval ((1 - x) / 2) *
-        ((shiftedLegendre (k + 1 - j)).map (Int.castRingHom ℝ)).eval ((1 - x) / 2) / j =
-      legendreW k x := by
-  rw [legendreW_eq_sum_range_mul, ← Finset.Ico_add_one_right_eq_Icc, Finset.sum_Ico_eq_sum_range]
-  refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [Nat.add_sub_cancel_left, show k + 1 - (1 + j) = k - j by omega]
-  push_cast
-  rw [add_comm (1 : ℝ)]
-
 /-- The sums in the Hilbert transforms of `Pₖ`, `P_{k+1}`, `P_{k+2}` satisfy Bonnet's recurrence. -/
 private theorem sum_Icc_legP_mul_legP_rec (k : ℕ) (x : ℝ) :
     ((k : ℝ) + 2) * ∑ j ∈ Finset.Icc 1 (k + 2),
@@ -95,11 +83,11 @@ private theorem sum_Icc_legP_mul_legP_rec (k : ℕ) (x : ℝ) :
       ((k : ℝ) + 1) * ∑ j ∈ Finset.Icc 1 k,
         ((shiftedLegendre (j - 1)).map (Int.castRingHom ℝ)).eval ((1 - x) / 2) *
           ((shiftedLegendre (k - j)).map (Int.castRingHom ℝ)).eval ((1 - x) / 2) / j := by
-  rw [sum_Icc_legP_mul_legP (k + 1), sum_Icc_legP_mul_legP k]
+  rw [← legendreW_eq_sum_Icc_mul (k + 1), ← legendreW_eq_sum_Icc_mul k]
   rcases k with _ | k
   · simp
     ring
-  · rw [sum_Icc_legP_mul_legP k]
+  · rw [← legendreW_eq_sum_Icc_mul k]
     have h := legendreW_succ_succ k x
     push_cast
     linear_combination h
@@ -139,7 +127,7 @@ theorem hasHilbertTransformAt_indicator_legP (k : ℕ) (hx : x ∈ Ioo (-1 : ℝ
       (h := (Ioo (-1 : ℝ) 1).indicator fun t ↦
         ((shiftedLegendre 1).map (Int.castRingHom ℝ)).eval ((1 - t) / 2))
       (fun y ↦ ?_) using 1
-    · rw [integral_indicator_Ioo, sum_Icc_legP_mul_legP 0, legP_one, legendreW_zero]
+    · rw [integral_indicator_Ioo, ← legendreW_eq_sum_Icc_mul 0, legP_one, legendreW_zero]
       norm_num
       ring
     · by_cases hy : y ∈ Ioo (-1 : ℝ) 1
