@@ -153,8 +153,7 @@ example : (glRealization ℤ 2).coroot 0 (Finsupp.single 1 1) = -1 := by
 /-- In the `gl_2` realization over `ℤ`, the reflection sends `x_1` to `x_2`. -/
 example : (glRealization ℤ 2).reflection 0 (Finsupp.single 0 1) = Finsupp.single 1 1 := by
   rw [reflection_glRealization_single]
-  rw [BraidGroup.transposition_eq_swap_castSucc_succ, Fin.castSucc_zero, Equiv.swap_apply_left,
-    Fin.succ_zero_eq_one]
+  simp [BraidGroup.transposition_eq_swap_castSucc_succ]
 
 /-- Over `ZMod 2` the reflection of the `gl_2` realization fixes the root `α_1 = -α_1`. -/
 example :

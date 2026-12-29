@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Cartan.Basic
 public import TauCeti.GroupTheory.Coxeter.Realization.Demazure
 public import TauCeti.GroupTheory.Perm.Coxeter
+public import TauCeti.LinearAlgebra.SymmetricAlgebra.BasisComparison
 public import TauCeti.RingTheory.MvPolynomial.Demazure.Basic
 
 /-!
@@ -53,9 +54,10 @@ are `TauCeti.BraidGroup.strand i` and `TauCeti.BraidGroup.strandSucc i`.
 * `TauCeti.isFaithful_glRealization`: over a nontrivial ring the realization is faithful.
 * `TauCeti.demazureSurjective_glRealization`: the realization is Demazure surjective over every
   commutative ring.
-* `TauCeti.equivMvPolynomial_map_reflection_glRealization`,
+* `TauCeti.equivMvPolynomial_map_representation_glRealization`,
+  `TauCeti.equivMvPolynomial_map_reflection_glRealization`,
   `TauCeti.equivMvPolynomial_demazureOperator_glRealization`: the identification
-  `Sym_k(k^n) ≃ k[x_1, …, x_n]` carries the reflections to the transpositions of variables and the
+  `Sym_k(k^n) ≃ k[x_1, …, x_n]` carries the action of `S_n` to the permutation of variables and the
   Demazure operators to the divided differences `TauCeti.adjDemazure`.
 
 ## References
@@ -76,26 +78,14 @@ namespace TauCeti
 
 variable (k : Type*) [CommRing k] (n : ℕ)
 
-/-- The permutation action `σ x_a = x_{σ a}` of `S_n` on `k^n`, from which the Coxeter relations
-of the `gl_n` realization are read off. Its public form is
-`TauCeti.representation_glRealization`. -/
-private def permAction : Equiv.Perm (Fin n) →* Module.End k (Fin n →₀ k) where
-  toFun σ := Finsupp.lmapDomain k k σ
-  map_one' := Finsupp.lmapDomain_id k k
-  map_mul' σ τ := Finsupp.lmapDomain_comp k k τ σ
-
-/-- The permutation action is the action on coordinates by `Finsupp.lmapDomain`. -/
-private theorem permAction_apply (σ : Equiv.Perm (Fin n)) :
-    permAction k n σ = Finsupp.lmapDomain k k σ := (rfl)
-
 /-- The pre-reflection in `x_i - x_{i+1}` is the action of the transposition of `i` and `i + 1`. -/
-private theorem preReflection_eq_permAction (i : Fin (n - 1)) :
+private theorem preReflection_eq_lmapDomainPerm (i : Fin (n - 1)) :
     preReflection (Finsupp.single (strand i) 1 - Finsupp.single (strandSucc i) 1 : Fin n →₀ k)
         (FunLike.evalLinearMap k (Fin n →₀ k) (strand i) -
         FunLike.evalLinearMap k (Fin n →₀ k) (strandSucc i)) =
-      permAction k n ((permCoxeterSystem n).simple i) := by
+      Finsupp.lmapDomainPerm k k (Fin n) ((permCoxeterSystem n).simple i) := by
   rw [Module.preReflection_single_sub_single (strand i) (strandSucc i), permCoxeterSystem_simple,
-    transposition_eq_swap, permAction_apply]
+    transposition_eq_swap, Finsupp.lmapDomainPerm_apply]
 
 /-- The **`gl_n` realization** of the Coxeter matrix `A_{n-1}` over `k`: on `X = k^n` with basis
 `x_1, …, x_n`, the `i`-th simple reflection has root `α_i = x_i - x_{i+1}` and coroot
@@ -110,8 +100,8 @@ def glRealization : (CoxeterMatrix.A (n - 1)).Realization k (Fin n →₀ k) whe
       Finsupp.single_eq_same, Finsupp.single_eq_of_ne (strand_ne_strandSucc i),
       Finsupp.single_eq_of_ne (strand_ne_strandSucc i).symm]
     norm_num
-  isLiftable := (permCoxeterSystem n).isLiftable_of_monoidHom (permAction k n)
-    fun i ↦ (preReflection_eq_permAction k n i).symm
+  isLiftable := (permCoxeterSystem n).isLiftable_of_monoidHom (Finsupp.lmapDomainPerm k k (Fin n))
+    fun i ↦ (preReflection_eq_lmapDomainPerm k n i).symm
 
 variable {k n}
 
@@ -151,11 +141,12 @@ theorem reflection_glRealization_single (i : Fin (n - 1)) (a : Fin n) (r : k) :
 permutation representation: a permutation `σ` sends `x_a` to `x_{σ a}`. -/
 theorem representation_glRealization (σ : Equiv.Perm (Fin n)) :
     (glRealization k n).representation (permCoxeterSystem n) σ = Finsupp.lmapDomain k k σ := by
-  have h : permAction k n = (glRealization k n).representation (permCoxeterSystem n) :=
+  have h : Finsupp.lmapDomainPerm k k (Fin n) =
+      (glRealization k n).representation (permCoxeterSystem n) :=
     ((glRealization k n).eq_representation_iff _).2 fun i ↦ by
       rw [CoxeterMatrix.Realization.reflection_def]
-      exact (preReflection_eq_permAction k n i).symm
-  rw [← h, permAction_apply]
+      exact (preReflection_eq_lmapDomainPerm k n i).symm
+  rw [← h, Finsupp.lmapDomainPerm_apply]
 
 /-- The representation of the symmetric group attached to the `gl_n` realization permutes the
 basis: `σ x_a = x_{σ a}`. -/
@@ -203,12 +194,14 @@ theorem demazureSurjective_glRealization : (glRealization k n).DemazureSurjectiv
 
 /-! ### The polynomial ring `k[x_1, …, x_n]` -/
 
-/-- The identification `Sym_k(k^n) ≃ k[x_1, …, x_n]` sends the basis vector `x_a` to the
-variable `X a`. -/
-private theorem equivMvPolynomial_ι_single (a : Fin n) :
+/-- The identification `Sym_k(k^n) ≃ k[x_1, …, x_n]` intertwines the action of a permutation `σ` in
+the `gl_n` realization with the renaming of variables along `σ`. -/
+theorem equivMvPolynomial_map_representation_glRealization (σ : Equiv.Perm (Fin n))
+    (p : SymmetricAlgebra k (Fin n →₀ k)) :
     SymmetricAlgebra.equivMvPolynomial Finsupp.basisSingleOne
-        (SymmetricAlgebra.ι k (Fin n →₀ k) (Finsupp.single a 1)) = MvPolynomial.X a := by
-  rw [← congrFun Finsupp.coe_basisSingleOne a, SymmetricAlgebra.equivMvPolynomial_ι_apply]
+        (SymmetricAlgebra.map k ((glRealization k n).representation (permCoxeterSystem n) σ) p) =
+      MvPolynomial.rename σ (SymmetricAlgebra.equivMvPolynomial Finsupp.basisSingleOne p) :=
+  SymmetricAlgebra.equivMvPolynomial_map _ _ _ σ (fun a ↦ by simp) p
 
 /-- The identification `Sym_k(k^n) ≃ k[x_1, …, x_n]` intertwines the reflection `s_i` of the
 `gl_n` realization with the renaming of variables along the transposition of `i` and `i + 1`. -/
@@ -218,30 +211,28 @@ theorem equivMvPolynomial_map_reflection_glRealization (i : Fin (n - 1))
         (SymmetricAlgebra.map k ((glRealization k n).reflection i) p) =
       MvPolynomial.rename (transposition i)
         (SymmetricAlgebra.equivMvPolynomial Finsupp.basisSingleOne p) := by
-  let e := SymmetricAlgebra.equivMvPolynomial (Finsupp.basisSingleOne (R := k) (ι := Fin n))
-  have h : e.toAlgHom.comp (SymmetricAlgebra.map k ((glRealization k n).reflection i)) =
-      (MvPolynomial.rename (transposition i)).comp e.toAlgHom := by
-    refine SymmetricAlgebra.algHom_ext (Finsupp.basisSingleOne.ext fun a ↦ ?_)
-    simp [e, SymmetricAlgebra.map_apply_ι, equivMvPolynomial_ι_single]
-  exact AlgHom.congr_fun h p
+  rw [reflection_glRealization, ← representation_glRealization,
+    equivMvPolynomial_map_representation_glRealization]
 
 /-- The Demazure operator `∂_i` of the `gl_n` realization is the divided difference
 `f ↦ (f - s_i f) / (x_i - x_{i+1})` of `k[x_1, …, x_n]`, `TauCeti.adjDemazure`: the identification
-`Sym_k(k^n) ≃ k[x_1, …, x_n]` carries one to the other. -/
+`Sym_k(k^n) ≃ k[x_1, …, x_n]` carries one to the other. The operator `∂_i` is defined over every
+`k`, since the roots are regular by Demazure surjectivity. -/
 theorem equivMvPolynomial_demazureOperator_glRealization (i : Fin (n - 1))
-    (hs : IsLeftRegular (SymmetricAlgebra.ι k _ ((glRealization k n).root i)))
     (p : SymmetricAlgebra k (Fin n →₀ k)) :
     SymmetricAlgebra.equivMvPolynomial Finsupp.basisSingleOne
-        ((glRealization k n).demazureOperator i hs p) =
+        ((glRealization k n).demazureOperator i
+          (demazureSurjective_glRealization.isRegular_ι_root i).left p) =
       adjDemazure k n i (SymmetricAlgebra.equivMvPolynomial Finsupp.basisSingleOne p) := by
-  have hroot : SymmetricAlgebra.equivMvPolynomial Finsupp.basisSingleOne
-      (SymmetricAlgebra.ι k _ ((glRealization k n).root i)) =
-        MvPolynomial.X (strand i) - MvPolynomial.X (strandSucc i) := by
-    rw [root_glRealization, map_sub, map_sub, equivMvPolynomial_ι_single,
-      equivMvPolynomial_ι_single]
-  rw [adjDemazure_def, eq_comm, demazure_eq_iff, mk_eq_strand, mk_eq_strandSucc,
-    ← transposition_eq_swap, ← equivMvPolynomial_map_reflection_glRealization, ← map_sub,
-    ← CoxeterMatrix.Realization.ι_root_mul_demazureOperator (hs := hs), map_mul]
-  exact congrArg (· * _) hroot.symm
+  let e := SymmetricAlgebra.equivMvPolynomial (Finsupp.basisSingleOne (R := k) (ι := Fin n))
+  let q := (glRealization k n).demazureOperator i
+    (demazureSurjective_glRealization.isRegular_ι_root i).left p
+  rw [adjDemazure_def, eq_comm, demazure_eq_iff, mk_eq_strand, mk_eq_strandSucc]
+  calc (MvPolynomial.X (strand i) - MvPolynomial.X (strandSucc i)) * e q
+      = e (SymmetricAlgebra.ι k _ ((glRealization k n).root i) * q) := by simp [e]
+    _ = e (p - SymmetricAlgebra.map k ((glRealization k n).reflection i) p) := by
+        rw [CoxeterMatrix.Realization.ι_root_mul_demazureOperator]
+    _ = e p - MvPolynomial.rename (Equiv.swap (strand i) (strandSucc i)) (e p) := by
+        rw [map_sub, equivMvPolynomial_map_reflection_glRealization, transposition_eq_swap]
 
 end TauCeti
