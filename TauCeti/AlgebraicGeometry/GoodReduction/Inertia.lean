@@ -39,7 +39,8 @@ field.
   the algebraic closure of a local field.
 * `AbelianVariety.smul_eq_self_of_mem_separableClosureInertiaSubgroup`: the statement for the
   Galois module `A(Lˢ)`.
-* `AbelianVariety.smul_kerCoeff_eq_self`: inertia acts trivially on `A(Lˢ)[φ]`.
+* `AbelianVariety.smul_kerCoeff_eq_self_of_mem_separableClosureInertiaSubgroup`: inertia acts
+  trivially on `A(Lˢ)[φ]`.
 * `AbelianVariety.localKummerCondition_le_unramifiedH1`: the local Kummer condition consists of
   unramified classes.
 
@@ -188,12 +189,13 @@ variable {φ : A ⟶ B} {ψ : B ⟶ A}
 /-- **Inertia acts trivially on the kernel of an isogeny at good reduction**, away from the residue
 characteristic: if the base change of `A` to `L` has good reduction and `φ ≫ ψ = [n]` with `n`
 nonzero in the residue field of `L`, the inertia subgroup of `G_L` fixes `A(Lˢ)[φ]`. -/
-theorem smul_kerCoeff_eq_self (h : (A.baseChange L).HasGoodModel 𝒪[L]) (hn : (n : 𝓀[L]) ≠ 0)
-    (hφ : φ ≫ ψ = mulBy A n) (τ : separableClosureInertiaSubgroup L) (P : KerCoeff L φ) :
-    (τ : AbsoluteGaloisGroup L) • P = P := by
+theorem smul_kerCoeff_eq_self_of_mem_separableClosureInertiaSubgroup
+    (h : (A.baseChange L).HasGoodModel 𝒪[L]) (hn : (n : 𝓀[L]) ≠ 0) (hφ : φ ≫ ψ = mulBy A n)
+    {τ : AbsoluteGaloisGroup L} (hτ : τ ∈ separableClosureInertiaSubgroup L) (P : KerCoeff L φ) :
+    τ • P = P := by
   refine Subtype.ext ?_
   rw [DistribMulActionHom.coe_smul_ker]
-  refine smul_eq_self_of_mem_separableClosureInertiaSubgroup h hn τ.property ?_
+  refine smul_eq_self_of_mem_separableClosureInertiaSubgroup h hn hτ ?_
   rw [smul_comm n, zsmul_coe_kerCoeff_eq_zero hφ, smul_zero]
 
 /-- **At good reduction, away from the residue characteristic, the local Kummer condition consists

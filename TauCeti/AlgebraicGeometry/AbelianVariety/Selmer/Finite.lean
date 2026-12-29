@@ -95,7 +95,10 @@ theorem numberFieldSelmerGroup_le_unramifiedOutsideH1 {n : ℤ} (h : φ ≫ ψ =
     exact (mem_classicalSha_iff fun _ ↦ IsSepClosed.lift).1 (mem_numberFieldSelmerGroup_iff.1 hx)
       (.inl v)
   replace hloc := localKummerCondition_le_unramifiedH1 (hA v hv) hnv h hloc
-  have hI := smul_kerCoeff_eq_self (hA v hv) hnv h
+  have hI (σ : separableClosureInertiaSubgroup (v.adicCompletion K))
+      (P : KerCoeff (v.adicCompletion K) φ) :
+      (σ : AbsoluteGaloisGroup (v.adicCompletion K)) • P = P :=
+    smul_kerCoeff_eq_self_of_mem_separableClosureInertiaSubgroup (hA v hv) hnv h σ.property P
   induction x using QuotientAddGroup.induction_on with | H z => ?_
   rw [kerRes_eq_explicitMap1, explicitMap1_mk, mem_unramifiedH1_iff,
     Subgroup.explicitRes1_mk_eq_zero_iff_of_smul_eq_self _ hI] at hloc
