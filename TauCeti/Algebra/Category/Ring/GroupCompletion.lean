@@ -91,15 +91,21 @@ def groupCompletionAdj : groupCompletion.{u} ⊣ forget₂ CommRingCat.{u} CommS
 @[simp]
 theorem groupCompletionAdj_unit_app_apply (A : CommSemiRingCat.{u}) (a : A) :
     Hom.hom (R := A) (S := (forget₂ CommRingCat CommSemiRingCat).obj (groupCompletion.obj A))
-      (groupCompletionAdj.unit.app A) a = 1 ⊗ₜ[ℕ] a :=
-  Algebra.TensorProduct.intLift_symm_apply (.id _) a
+      (groupCompletionAdj.unit.app A) a = 1 ⊗ₜ[ℕ] a := by
+  rw [groupCompletionAdj, Adjunction.mkOfHomEquiv_unit_app]
+  -- What remains is `intLift.symm` applied to `(𝟙 _).hom`, which is the identity map by
+  -- definition of the category structures.
+  exact Algebra.TensorProduct.intLift_symm_apply (.id _) a
 
 @[simp]
 theorem groupCompletionAdj_counit_app_tmul (R : CommRingCat.{u}) (n : ℤ) (r : R) :
     CommRingCat.Hom.hom (S := R)
       (R := groupCompletion.obj ((forget₂ CommRingCat CommSemiRingCat).obj R))
-      (groupCompletionAdj.counit.app R) (n ⊗ₜ[ℕ] r) = (n * r : R) :=
-  Algebra.TensorProduct.intLift_tmul (.id R) n r
+      (groupCompletionAdj.counit.app R) (n ⊗ₜ[ℕ] r) = (n * r : R) := by
+  rw [groupCompletionAdj, Adjunction.mkOfHomEquiv_counit_app]
+  -- What remains is `intLift` applied to `(𝟙 _).hom`, which is the identity map by
+  -- definition of the category structures.
+  exact Algebra.TensorProduct.intLift_tmul (.id R) n r
 
 /-- **Commutative rings are a reflective subcategory of commutative semirings**, with reflector the
 group completion. -/

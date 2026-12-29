@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.Category.Grp.Basic
 public import Mathlib.CategoryTheory.Adjunction.Reflective
-public import TauCeti.Algebra.Group.Units.IntHom
 public import TauCeti.RingTheory.TensorProduct.GroupCompletion
 
 /-!
@@ -85,15 +84,21 @@ def groupCompletionAdj :
 @[simp]
 theorem groupCompletionAdj_unit_app_apply (M : AddCommMonCat.{u}) (m : M) :
     Hom.hom (X := M) (Y := (forget₂ AddCommGrpCat AddCommMonCat).obj (groupCompletion.obj M))
-      (groupCompletionAdj.unit.app M) m = 1 ⊗ₜ[ℕ] m :=
-  TensorProduct.intLift_symm_apply (.id _) m
+      (groupCompletionAdj.unit.app M) m = 1 ⊗ₜ[ℕ] m := by
+  rw [groupCompletionAdj, Adjunction.mkOfHomEquiv_unit_app]
+  -- What remains is `intLift.symm` applied to `(𝟙 _).hom`, which is the identity map by
+  -- definition of the category structures.
+  exact TensorProduct.intLift_symm_apply (.id _) m
 
 @[simp]
 theorem groupCompletionAdj_counit_app_tmul (G : AddCommGrpCat.{u}) (n : ℤ) (x : G) :
     AddCommGrpCat.Hom.hom (Y := G)
       (X := groupCompletion.obj ((forget₂ AddCommGrpCat AddCommMonCat).obj G))
-      (groupCompletionAdj.counit.app G) (n ⊗ₜ[ℕ] x) = n • x :=
-  TensorProduct.intLift_tmul (.id G) n x
+      (groupCompletionAdj.counit.app G) (n ⊗ₜ[ℕ] x) = n • x := by
+  rw [groupCompletionAdj, Adjunction.mkOfHomEquiv_counit_app]
+  -- What remains is `intLift` applied to `(𝟙 _).hom`, which is the identity map by
+  -- definition of the category structures.
+  exact TensorProduct.intLift_tmul (.id G) n x
 
 /-- **Commutative groups are a reflective subcategory of commutative monoids**, with reflector the
 group completion. -/

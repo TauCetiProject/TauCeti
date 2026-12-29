@@ -11,6 +11,8 @@ public import Mathlib.RingTheory.TensorProduct.Maps
 public import TauCeti.RingTheory.GrothendieckRing
 
 import Mathlib.RingTheory.Congruence.Hom
+import TauCeti.RingTheory.Congruence.Archimedean
+import TauCeti.RingTheory.Congruence.Nat
 
 /-!
 # Group completion as a tensor product with the integers
@@ -80,17 +82,17 @@ theorem int_addHom_ext [AddMonoid G] {f g : ℤ ⊗[ℕ] M →+ G}
 variable [AddCommGroup G]
 
 /-- **The universal property of `ℤ ⊗[ℕ] M` as the group completion of `M`**: an additive map from
-`M` to a commutative group `G` extends uniquely along `m ↦ 1 ⊗ m`. -/
+`M` to a commutative group `G` extends uniquely along `m ↦ 1 ⊗ m`. The extension is the base change
+lift `LinearMap.liftBaseChange`. -/
 def intLift : (M →+ G) ≃ (ℤ ⊗[ℕ] M →+ G) where
-  toFun f := liftAddHom (zmultiplesHom (M →+ G) f) fun r n m ↦ by
-    simp [mul_smul, natCast_zsmul, smul_comm n r]
+  toFun f := (f.toNatLinearMap.liftBaseChange ℤ).toAddMonoidHom
   invFun g := g.comp (TensorProduct.mk ℕ ℤ M 1).toAddMonoidHom
   left_inv f := AddMonoidHom.ext fun m ↦ by simp
   right_inv g := int_addHom_ext fun m ↦ by simp
 
 @[simp]
-theorem intLift_tmul (f : M →+ G) (n : ℤ) (m : M) : intLift f (n ⊗ₜ m) = n • f m := by
-  simp [intLift]
+theorem intLift_tmul (f : M →+ G) (n : ℤ) (m : M) : intLift f (n ⊗ₜ m) = n • f m :=
+  f.toNatLinearMap.liftBaseChange_tmul ℤ n m
 
 @[simp]
 theorem intLift_symm_apply (g : ℤ ⊗[ℕ] M →+ G) (m : M) : intLift.symm g m = g (1 ⊗ₜ m) :=
@@ -177,34 +179,20 @@ theorem int_map_smul {N P : Type*} [AddCommMonoid N] [AddCommMonoid P] [Module (
 
 variable [Ring R]
 
-private theorem commute_intCast_toNatAlgHom (f : A →+* R) (n : ℤ) (a : A) :
-    Commute ((Int.castRingHom R).toNatAlgHom n) (f.toNatAlgHom a) :=
-  Int.cast_commute n (f a)
-
-/-- The ring homomorphism `n ⊗ a ↦ n * f a` underlying `Algebra.TensorProduct.intLift`. -/
-private def intLiftHom (f : A →+* R) : ℤ ⊗[ℕ] A →ₐ[ℕ] R :=
-  lift (Int.castRingHom R).toNatAlgHom f.toNatAlgHom (commute_intCast_toNatAlgHom f)
-
-private theorem intLiftHom_tmul (f : A →+* R) (n : ℤ) (a : A) :
-    intLiftHom f (n ⊗ₜ a) = n * f a := by
-  rw [intLiftHom, lift_tmul]
-  simp
-
 /-- **The universal property of `ℤ ⊗[ℕ] A` as the group completion of the semiring `A`**: a
-semiring homomorphism from `A` to a ring `R` extends uniquely along `a ↦ 1 ⊗ a`. -/
-def intLift : (A →+* R) ≃ (ℤ ⊗[ℕ] A →+* R) where
-  toFun f := (intLiftHom f).toRingHom
-  invFun g := g.comp (includeRight : A →ₐ[ℕ] ℤ ⊗[ℕ] A).toRingHom
-  left_inv f := RingHom.ext fun a ↦ by simp [intLiftHom_tmul]
-  right_inv g := int_ringHom_ext fun a ↦ by simp [intLiftHom_tmul]
+semiring homomorphism from `A` to a ring `R` extends uniquely along `a ↦ 1 ⊗ a`. This is the
+universal property `AlgHom.liftEquiv` of the base change from `ℕ` to `ℤ`. -/
+def intLift : (A →+* R) ≃ (ℤ ⊗[ℕ] A →+* R) :=
+  (RingHom.equivNatAlgHom A R).trans <|
+    (AlgHom.liftEquiv ℕ ℤ A R).trans (RingHom.equivIntAlgHom (ℤ ⊗[ℕ] A) R).symm
 
 @[simp]
 theorem intLift_tmul (f : A →+* R) (n : ℤ) (a : A) : intLift f (n ⊗ₜ a) = n * f a :=
-  intLiftHom_tmul f n a
+  (AlgHom.liftEquiv_tmul f.toNatAlgHom n a).trans (zsmul_eq_mul _ _)
 
 @[simp]
 theorem intLift_symm_apply (g : ℤ ⊗[ℕ] A →+* R) (a : A) : intLift.symm g a = g (1 ⊗ₜ a) :=
-  (rfl)
+  AlgHom.liftEquiv_symm_apply g.toIntAlgHom a
 
 /-- The extension `Algebra.TensorProduct.intLift` is natural in the semiring. -/
 theorem intLift_comp {B : Type*} [Semiring B] (g : B →+* R) (f : A →+* B) :
@@ -214,7 +202,7 @@ theorem intLift_comp {B : Type*} [Semiring B] (g : B →+* R) (f : A →+* B) :
 /-- The restriction inverse to `Algebra.TensorProduct.intLift` is natural in the ring. -/
 theorem intLift_symm_comp {S : Type*} [Ring S] (g : R →+* S) (f : ℤ ⊗[ℕ] A →+* R) :
     intLift.symm (g.comp f) = g.comp (intLift.symm f) :=
-  (rfl)
+  RingHom.ext fun a ↦ by simp
 
 end Algebra.TensorProduct
 
@@ -222,26 +210,42 @@ namespace Algebra.GrothendieckAddGroup
 
 variable {A : Type*} [Semiring A]
 
+/-- The additive isomorphism `Algebra.GrothendieckAddGroup.intTensorEquiv` is multiplicative when
+the monoid is a semiring. -/
+private theorem intTensorEquiv_mul (x y : ℤ ⊗[ℕ] A) :
+    intTensorEquiv (x * y) = intTensorEquiv x * intTensorEquiv y := by
+  induction x with
+  | add x x' hx hx' => rw [add_mul, map_add, map_add, add_mul, hx, hx']
+  | tmul n a =>
+    induction y with
+    | add y y' hy hy' => rw [mul_add, map_add, map_add, mul_add, hy, hy']
+    | tmul m b =>
+      rw [Algebra.TensorProduct.tmul_mul_tmul, intTensorEquiv_tmul, intTensorEquiv_tmul,
+        intTensorEquiv_tmul, smul_mul_smul_comm, ← ofRingHom_apply, ← ofRingHom_apply,
+        ← ofRingHom_apply, map_mul]
+
 /-- **The group completion of a semiring is its tensor product with `ℤ` over `ℕ`**: the
-isomorphism of rings `ℤ ⊗[ℕ] A ≃+* GrothendieckAddGroup A`, `n ⊗ a ↦ n • of a`. -/
+isomorphism of rings `ℤ ⊗[ℕ] A ≃+* GrothendieckAddGroup A`, `n ⊗ a ↦ n • of a`. Its underlying
+additive isomorphism is `Algebra.GrothendieckAddGroup.intTensorEquiv`. -/
 noncomputable def intTensorRingEquiv : ℤ ⊗[ℕ] A ≃+* GrothendieckAddGroup A :=
-  RingEquiv.ofRingHom (Algebra.TensorProduct.intLift ofRingHom)
-    (liftRingHom (Algebra.TensorProduct.includeRight : A →ₐ[ℕ] ℤ ⊗[ℕ] A).toRingHom)
-    (ringHom_ext fun a ↦ by rw [RingHom.comp_apply, liftRingHom_apply_of]; simp)
-    (Algebra.TensorProduct.int_ringHom_ext fun a ↦ by
-      rw [RingHom.comp_apply, Algebra.TensorProduct.intLift_tmul, Int.cast_one, one_mul,
-        ofRingHom_apply, liftRingHom_apply_of]
-      simp)
+  { intTensorEquiv with map_mul' := intTensorEquiv_mul }
+
+/-- The additive isomorphism underlying `Algebra.GrothendieckAddGroup.intTensorRingEquiv` is
+`Algebra.GrothendieckAddGroup.intTensorEquiv`. -/
+@[simp]
+theorem toAddEquiv_intTensorRingEquiv :
+    ((intTensorRingEquiv : ℤ ⊗[ℕ] A ≃+* GrothendieckAddGroup A) :
+      ℤ ⊗[ℕ] A ≃+ GrothendieckAddGroup A) = intTensorEquiv :=
+  (rfl)
 
 @[simp]
-theorem intTensorRingEquiv_tmul (n : ℤ) (a : A) : intTensorRingEquiv (n ⊗ₜ a) = n • of a := by
-  rw [zsmul_eq_mul, ← ofRingHom_apply]
-  exact Algebra.TensorProduct.intLift_tmul ofRingHom n a
+theorem intTensorRingEquiv_tmul (n : ℤ) (a : A) : intTensorRingEquiv (n ⊗ₜ a) = n • of a :=
+  intTensorEquiv_tmul n a
 
 -- Not `@[simp]`, like `Algebra.GrothendieckAddGroup.intTensorEquiv_symm_of`.
 /-- The inverse of `Algebra.GrothendieckAddGroup.intTensorRingEquiv` sends `of a` to `1 ⊗ a`. -/
-theorem intTensorRingEquiv_symm_of (a : A) : intTensorRingEquiv.symm (of a) = 1 ⊗ₜ a := by
-  rw [RingEquiv.symm_apply_eq, intTensorRingEquiv_tmul, one_zsmul]
+theorem intTensorRingEquiv_symm_of (a : A) : intTensorRingEquiv.symm (of a) = 1 ⊗ₜ a :=
+  intTensorEquiv_symm_of a
 
 end Algebra.GrothendieckAddGroup
 
@@ -279,57 +283,20 @@ theorem NNRat.intTensorRingEquiv_tmul (n : ℤ) (q : ℚ≥0) :
 
 /-- The inverse of `NNRat.intTensorRingEquiv` sends a nonnegative rational number `q` to
 `1 ⊗ q`. -/
+@[simp]
 theorem NNRat.intTensorRingEquiv_symm_coe (q : ℚ≥0) :
     NNRat.intTensorRingEquiv.symm (q : ℚ) = 1 ⊗ₜ q := by
   rw [RingEquiv.symm_apply_eq, NNRat.intTensorRingEquiv_tmul, Int.cast_one, one_mul]
 
 namespace Nat
 
-/-- The number `2` is `1` in the Boolean semifield `ℕ ⧸ (1 ~ 2)`: its addition is idempotent. -/
-private theorem one_add_one_quotient_ringConGen_one_two :
-    (1 + 1 : (ringConGen fun m n : ℕ ↦ m = 1 ∧ n = 2).Quotient) = 1 := by
-  have h : (ringConGen fun m n : ℕ ↦ m = 1 ∧ n = 2) 1 (1 + 1) :=
-    RingCon.le_ringConGen _ _ ⟨rfl, rfl⟩
-  rw [← RingCon.coe_one, ← RingCon.coe_add]
-  exact ((RingCon.eq _).mpr h).symm
-
 /-- The group completion of the Boolean semifield `ℕ ⧸ (1 ~ 2)` is trivial. -/
 instance subsingleton_int_tensorProduct_quotient_ringConGen_one_two :
     Subsingleton (ℤ ⊗[ℕ] (ringConGen fun m n : ℕ ↦ m = 1 ∧ n = 2).Quotient) :=
-  Algebra.TensorProduct.subsingleton_int_iff.mpr ⟨1, one_add_one_quotient_ringConGen_one_two⟩
+  Algebra.TensorProduct.subsingleton_int_iff.mpr
+    ⟨1, one_add_one_eq_two.trans two_eq_one_quotient_ringConGen_one_two⟩
 
 variable {A : Type*} [Semiring A]
-
-/-- The congruence on a semiring relating two elements when each of them, plus some element, is a
-multiple of the other. Its quotient has idempotent addition, and the elements related to `0` are
-those with an additive inverse. -/
-private def archimedeanRingCon (A : Type*) [Semiring A] : RingCon A where
-  r a b := (∃ (n : ℕ) (c : A), a + c = n • b) ∧ ∃ (n : ℕ) (c : A), b + c = n • a
-  iseqv := by
-    have trans {a b c : A} : (∃ (n : ℕ) (x : A), a + x = n • b) →
-        (∃ (n : ℕ) (x : A), b + x = n • c) → ∃ (n : ℕ) (x : A), a + x = n • c := by
-      rintro ⟨n, x, hx⟩ ⟨m, y, hy⟩
-      exact ⟨n * m, x + n • y, by rw [← add_assoc, hx, ← nsmul_add, hy, mul_nsmul']⟩
-    exact ⟨fun a ↦ ⟨⟨1, 0, by simp⟩, ⟨1, 0, by simp⟩⟩, And.symm,
-      fun h h' ↦ ⟨trans h.1 h'.1, trans h'.2 h.2⟩⟩
-  add' := by
-    have add {a b c d : A} : (∃ (n : ℕ) (x : A), a + x = n • b) →
-        (∃ (n : ℕ) (x : A), c + x = n • d) → ∃ (n : ℕ) (x : A), a + c + x = n • (b + d) := by
-      rintro ⟨n, x, hx⟩ ⟨m, y, hy⟩
-      refine ⟨n + m, x + y + (m • b + n • d), ?_⟩
-      calc a + c + (x + y + (m • b + n • d))
-        _ = (a + x) + (c + y) + (m • b + n • d) := by abel
-        _ = (n + m) • (b + d) := by rw [hx, hy]; simp only [nsmul_add, add_nsmul]; abel
-    intro _ _ _ _ h h'
-    exact ⟨add h.1 h'.1, add h.2 h'.2⟩
-  mul' := by
-    have mul {a b c d : A} : (∃ (n : ℕ) (x : A), a + x = n • b) →
-        (∃ (n : ℕ) (x : A), c + x = n • d) → ∃ (n : ℕ) (x : A), a * c + x = n • (b * d) := by
-      rintro ⟨n, x, hx⟩ ⟨m, y, hy⟩
-      refine ⟨n * m, a * y + x * (m • d), ?_⟩
-      rw [← add_assoc, ← mul_add, hy, ← add_mul, hx, smul_mul_smul_comm]
-    intro _ _ _ _ h h'
-    exact ⟨mul h.1 h'.1, mul h.2 h'.2⟩
 
 /-- **The Boolean semifield detects the semirings that are not rings**: its tensor product with a
 semiring `A` is trivial exactly when every element of `A` has an additive inverse. -/
@@ -338,27 +305,23 @@ theorem subsingleton_quotient_ringConGen_one_two_tensorProduct_iff :
       ∀ a : A, IsAddUnit a := by
   set c := ringConGen fun m n : ℕ ↦ m = 1 ∧ n = 2
   constructor
-  · -- `A` maps to its quotient `D` by `archimedeanRingCon`, and so does `𝔹`, because `1 + 1 = 1`
-    -- in `D`. So `D` is trivial and `1` is related to `0`.
+  · -- `A` maps to its quotient `D` by `RingCon.archimedean`, and so does `𝔹`, because
+    -- `1 + 1 = 1` in `D`. So `D` is trivial and `a` is related to `0`.
     intro h a
-    let D := (archimedeanRingCon A).Quotient
+    let D := (RingCon.archimedean A).Quotient
     have hD : c ≤ RingCon.ker (Nat.castRingHom D) := by
       refine RingCon.ringConGen_le.mpr ?_
       rintro _ _ ⟨rfl, rfl⟩
-      have h12 : archimedeanRingCon A 1 (1 + 1) :=
-        ⟨⟨1, 1, by simp⟩, ⟨2, 0, by simp [one_add_one_eq_two]⟩⟩
-      simpa [RingCon.ker_apply, D, ← one_add_one_eq_two] using (RingCon.eq _).mpr h12
+      have h12 : (1 : D) + 1 = 1 := RingCon.archimedean_add_self 1
+      rw [RingCon.ker_apply, map_one, map_ofNat, ← one_add_one_eq_two, h12]
     have : Subsingleton D := (Algebra.TensorProduct.lift (c.lift _ hD).toNatAlgHom
-      (archimedeanRingCon A).mk'.toNatAlgHom fun x y ↦ by
+      (RingCon.archimedean A).mk'.toNatAlgHom fun x y ↦ by
         obtain ⟨n, rfl⟩ := RingCon.mk'_surjective c x
         exact (Nat.cast_commute n _)).toRingHom.codomain_trivial
-    obtain ⟨⟨n, x, hx⟩, -⟩ : archimedeanRingCon A 1 0 :=
-      (RingCon.eq _).mp (Subsingleton.elim _ _)
-    have h1 : IsAddUnit (1 : A) := .of_add_eq_zero x (by simpa using hx)
-    simpa using h1.smul_left a
+    exact RingCon.archimedean_zero_right_iff.mp ((RingCon.eq _).mp (Subsingleton.elim (α := D) _ _))
   · intro h
     have h1 : (1 : c.Quotient) ⊗ₜ[ℕ] (1 : A) + 1 ⊗ₜ 1 = 1 ⊗ₜ 1 := by
-      rw [← TensorProduct.add_tmul, one_add_one_quotient_ringConGen_one_two]
+      rw [← TensorProduct.add_tmul, one_add_one_eq_two, two_eq_one_quotient_ringConGen_one_two]
     exact subsingleton_iff_zero_eq_one.mp (((h 1).tmul_left ℕ 1).add_eq_left.mp h1).symm
 
 end Nat
