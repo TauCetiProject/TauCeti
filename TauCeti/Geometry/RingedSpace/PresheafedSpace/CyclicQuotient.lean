@@ -32,8 +32,8 @@ integer powers of `φ`, and `q` is an open quotient map.
 * If `𝒪_X` is a sheaf and `V` is a wandering open, disjoint from its images under the positive
   iterates of `φ`, then `V ⟶ X ⟶ Z` is an open immersion. Indeed `q⁻¹ (q V)` is the disjoint union
   of the translates of `V`, so a section over `V` extends uniquely to an invariant one.
-* Two results concern only `X` and `φ`, and need neither a quotient nor equalizers in `C`. Let `W` be
-  the union of the translates of a wandering open `V`, which is `q⁻¹ (q V)` if there is a quotient.
+* Two results concern only `X` and `φ`, and need neither a quotient nor equalizers in `C`. Let `W`
+  be the union of the translates of a wandering open `V`; it is `q⁻¹ (q V)` if there is a quotient.
   Every section over `V` extends uniquely to a `φ`-invariant one over `W`. For sheaves of rings,
   where `φ` need only be a homeomorphism on points, every `φ`-invariant invertible function `a` on
   `W`, for instance the pullback of one on `q V`, is an eigenvalue: there is an invertible function
@@ -194,8 +194,9 @@ private theorem hom_ext_of_comp_appLE_eq [IsIso φ] (hX : X.presheaf.IsSheaf) (h
         s ≫ X.presheaf.map (homOfLE (translate_le hW (k - 1))).op =
           t ≫ X.presheaf.map (homOfLE (translate_le hW (k - 1))).op := by
     have := isIso_appLE_translate (V := V) he k
-    conv_lhs => rw [← hs, ← ht, Category.assoc, Category.assoc, appLE_comp_map_translate he hW hφW k,
-      ← Category.assoc, ← Category.assoc, cancel_mono]
+    conv_lhs =>
+      rw [← hs, ← ht, Category.assoc, Category.assoc, appLE_comp_map_translate he hW hφW k,
+        ← Category.assoc, ← Category.assoc, cancel_mono]
   refine hX.hom_ext_ofArrows _ (ofArrows_translate_mem hW) fun k ↦ ?_
   induction k using Int.induction_on with
   | zero =>
@@ -285,10 +286,9 @@ theorem isIso_appLE_of_isWanderingOpen [IsIso φ] (hX : X.presheaf.IsSheaf)
     (he : ⇑φ.base = e) (hV : IsWanderingOpen e V) {U : Opens Z} (hVU : V ≤ (Opens.map q.base).obj U)
     (hU : (U : Set Z) ⊆ q.base '' V) : IsIso (q.appLE U V hVU) := by
   have hW : ((Opens.map q.base).obj U : Set X) = ⋃ k : ℤ, ⇑(e ^ k) ⁻¹' V :=
-    (Equiv.Perm.preimage_eq_iUnion_preimage_zpow e.toEquiv
+    e.preimage_eq_iUnion_preimage_zpow
       (fun _ _ ↦ TopCat.apply_eq_apply_iff_of_isColimit_cyclicQuotient
-        (isColimitCoforkMapOfIsColimit (forget C) w hq) he) hVU hU).trans
-      (by simp only [Homeomorph.coe_zpow])
+        (isColimitCoforkMapOfIsColimit (forget C) w hq) he) hVU hU
   -- the sections over `U` and those over `V` are both the invariant sections over `q⁻¹ U`
   obtain ⟨s, hs, ⟨hlim⟩, hs1⟩ := exists_isLimit_fork_comp_map_eq_id hX he hV hW hVU
     (map_base_obj_le_of_comp_eq w U)
@@ -304,10 +304,9 @@ private theorem isOpenEmbedding_ofRestrict_comp_base (he : ⇑φ.base = e) (hV :
   have hb := isColimitCoforkMapOfIsColimit (forget C) w hq
   have ho := TopCat.isOpenQuotientMap_of_isColimit_cyclicQuotient hb he
   ho.isOpenMap.isOpenEmbedding_domRestrict ho.continuous.continuousOn V.isOpen
-    (Equiv.Perm.injOn_of_disjoint_preimage_zpow e.toEquiv
+    (e.injOn_of_disjoint_preimage_zpow
       (fun _ _ ↦ (TopCat.apply_eq_apply_iff_of_isColimit_cyclicQuotient hb he).mp)
-      (by simpa only [Homeomorph.coe_zpow] using
-        (e.isWanderingOpen_iff_forall_disjoint_preimage_zpow.mp hV).2))
+      (e.isWanderingOpen_iff_forall_disjoint_preimage_zpow.mp hV).2)
 
 /-- **Wandering opens are charts of the quotient.** Let `q : X ⟶ Z` be the quotient of `X` by an
 automorphism `φ`, with `𝒪_X` a sheaf. If `V` is a wandering open, then `V ⟶ X ⟶ Z` is an open
@@ -371,8 +370,8 @@ private theorem map_translate_appLE_congr (he : ⇑φ.base = e)
       X.presheaf.map (homOfLE (translate_le hW (l - 1))).op t) :
     X.presheaf.map (homOfLE (translate_le hW l)).op (φ.appLE W W hφW s) =
       X.presheaf.map (homOfLE (translate_le hW l)).op (φ.appLE W W hφW t) := by
-  have h := appLE_comp_map_translate he hW hφW l
-  exact congr($h s).trans ((congrArg (φ.appLE _ _ _) hst).trans congr($h t).symm)
+  simp only [← ConcreteCategory.comp_apply, appLE_comp_map_translate he hW hφW l]
+  rw [ConcreteCategory.comp_apply, hst, ConcreteCategory.comp_apply]
 
 /-- **Eigenunits over the translates of a wandering open.** Let `φ` be an endomorphism of a ringed
 space `X` that is a homeomorphism `e` on points, for instance an automorphism. Let `V` be a
@@ -381,7 +380,7 @@ unit of `𝒪_X(W)` with `φ a = a`. Then there is a unit `u` of `𝒪_X(W)` wit
 restricts to `1` on `V`: on the translate `φ⁻ᵏ V` it is `a⁻ᵏ`.
 
 If `q : X ⟶ Z` is a quotient by `φ`, then `W` is the preimage of the image `U` of `V`, by
-`Equiv.Perm.preimage_eq_iUnion_preimage_zpow`, and `a` can be the pullback of a function on `U`. -/
+`Homeomorph.preimage_eq_iUnion_preimage_zpow`, and `a` can be the pullback of a function on `U`. -/
 theorem exists_isUnit_appLE_eq_mul_of_isWanderingOpen (hX : X.presheaf.IsSheaf)
     (he : ⇑φ.base = e) (hV : IsWanderingOpen e V) (hW : (W : Set X) = ⋃ k : ℤ, ⇑(e ^ k) ⁻¹' V)
     (hVW : V ≤ W) (hφW : W ≤ (Opens.map φ.base).obj W) {a : X.presheaf.obj (op W)} (ha : IsUnit a)
@@ -417,8 +416,9 @@ theorem exists_isUnit_appLE_eq_mul_of_isWanderingOpen (hX : X.presheaf.IsSheaf)
   · -- on `V = φ⁰ V` the glued section is `a⁰ = 1`
     have h0 : V ≤ translate e V 0 := fun x hx ↦ by simpa using hx
     have h (s) : X.presheaf.map (homOfLE hVW).op s = X.presheaf.map (homOfLE h0).op (r 0 s) :=
-      (congr($(X.presheaf.map_comp_map_eq (homOfLE (translate_le hW 0)).op (homOfLE h0).op
-        (homOfLE hVW).op) s)).symm
+      -- `r 0` is the restriction to `φ⁰ V`, by definition
+      (CategoryTheory.Functor.map_map_apply X.presheaf (homOfLE (translate_le hW 0)).op
+        (homOfLE h0).op (homOfLE hVW).op s).symm
     rw [h, hu, neg_zero, zpow_zero, Units.val_one, map_one, map_one]
 
 end Eigenunits

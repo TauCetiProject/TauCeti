@@ -59,7 +59,9 @@ The sheaf condition on `𝒪_𝒴` is a hypothesis, as it is for
 * `TauCeti.FarguesFontaine.ramifiedQuotientRingSheafedSpaceHom` and
   `TauCeti.FarguesFontaine.isColimitRamifiedQuotientRingSheafedSpaceCofork`: the projection as a
   morphism of ringed spaces, forgetting the topology on sections, and its universal property among
-  presheafed spaces of commutative rings.
+  presheafed spaces of commutative rings. Frobenius of the ringed space `𝒴` is
+  `ramifiedSpaYFrobeniusRingSheafedSpaceIso`, given on points by
+  `coe_ramifiedSpaYFrobeniusRingSheafedSpaceIso_hom_hom_base`.
 
 ## Main results
 
@@ -400,13 +402,10 @@ theorem ramifiedQuotientPresheafedHom_base_eq_iff {y z : ramifiedSpaY π ϖ} :
     (ramifiedQuotientPresheafedHom P hI hπ hR).base y =
         (ramifiedQuotientPresheafedHom P hI hπ hR).base z ↔
       ∃ n : ℤ, (ramifiedFrobeniusHomeomorph hI hπ hR ^ n) z = y :=
-  (TopCat.apply_eq_apply_iff_of_isColimit_cyclicQuotient
+  TopCat.apply_eq_apply_iff_of_isColimit_cyclicQuotient
     (isColimitCoforkMapOfIsColimit (PresheafedSpace.forget _) _
       (isColimitRamifiedQuotientPresheafedCofork P hI hπ hR))
-    (e := (ramifiedFrobeniusHomeomorph hI hπ hR).toEquiv)
-    (ramifiedSpaYFrobeniusIso_hom_base P hI hπ hR)).trans
-      (exists_congr fun n ↦ Eq.congr_left
-        (congrFun ((ramifiedFrobeniusHomeomorph hI hπ hR).coe_zpow n) z).symm)
+    (ramifiedSpaYFrobeniusIso_hom_base P hI hπ hR)
 
 /-- **The sections of `𝒪_X` are the Frobenius-invariant sections of `𝒪_𝒴`**: over an open `U` of
 `X`, they are the equalizer of the identity and Frobenius on the sections of `𝒪_𝒴` over the
@@ -510,7 +509,7 @@ the Frobenius orbits by `ramifiedQuotientPresheafedHom_base_eq_iff`. -/
 theorem ramifiedQuotientRingSheafedSpaceHom_hom_base :
     (ramifiedQuotientRingSheafedSpaceHom P hI hπ hR h).hom.base =
       (ramifiedQuotientPresheafedHom P hI hπ hR).base :=
-  congrArg PresheafedSpace.Hom.base (PreAdicSpace.toCyclicQuotientRingSheafedSpaceHom_hom _ h _)
+  PreAdicSpace.toCyclicQuotientRingSheafedSpaceHom_hom_base _ h _
 
 /-- Frobenius of `𝒴`, as an automorphism of ringed spaces. -/
 abbrev ramifiedSpaYFrobeniusRingSheafedSpaceIso :
@@ -526,13 +525,46 @@ theorem ramifiedSpaYFrobeniusRingSheafedSpaceIso_hom_hom :
   -- `forgetToRingSheafedSpace` is `toRingPresheafedSpaceHom` on morphisms, by definition
   (rfl)
 
+/-- On points, Frobenius of the ringed space `𝒴` is the homeomorphism
+`ramifiedFrobeniusHomeomorph`. -/
+theorem coe_ramifiedSpaYFrobeniusRingSheafedSpaceIso_hom_hom_base :
+    ⇑(ramifiedSpaYFrobeniusRingSheafedSpaceIso P hI hπ hR h).hom.hom.base =
+      ramifiedFrobeniusHomeomorph hI hπ hR := by
+  rw [ramifiedSpaYFrobeniusRingSheafedSpaceIso_hom_hom, Functor.mapPresheaf_map_f]
+  exact ramifiedSpaYFrobeniusIso_hom_base P hI hπ hR
+
+/-- Every point of the ringed space `𝒴` is wandering for Frobenius. -/
+theorem nonwanderingSet_ramifiedSpaYFrobeniusRingSheafedSpaceIso_hom_hom_base :
+    nonwanderingSet (ramifiedSpaYFrobeniusRingSheafedSpaceIso P hI hπ hR h).hom.hom.base = ∅ := by
+  rw [coe_ramifiedSpaYFrobeniusRingSheafedSpaceIso_hom_hom_base,
+    ← ramifiedSpaYFrobeniusIso_hom_base P hI hπ hR]
+  exact nonwanderingSet_ramifiedSpaYFrobeniusIso_hom_base P hI hπ hR
+
+/-- **The projection of ringed spaces to `X` is Frobenius-invariant**, in the form in which
+`SheafedSpace.pushforwardSheafEnd` and coforks take it. -/
+theorem id_comp_ramifiedQuotientRingSheafedSpaceHom_hom :
+    𝟙 _ ≫ (ramifiedQuotientRingSheafedSpaceHom P hI hπ hR h).hom =
+      (ramifiedSpaYFrobeniusRingSheafedSpaceIso P hI hπ hR h).hom.hom ≫
+        (ramifiedQuotientRingSheafedSpaceHom P hI hπ hR h).hom := by
+  rw [ramifiedSpaYFrobeniusRingSheafedSpaceIso_hom_hom]
+  exact PreAdicSpace.comp_toCyclicQuotientRingSheafedSpaceHom_hom _ h _
+
+/-- **The projection of ringed spaces to `X` is Frobenius-invariant.** -/
+@[reassoc]
+theorem ramifiedSpaYFrobeniusRingSheafedSpaceIso_hom_comp_ramifiedQuotientRingSheafedSpaceHom :
+    (ramifiedSpaYFrobeniusRingSheafedSpaceIso P hI hπ hR h).hom ≫
+        ramifiedQuotientRingSheafedSpaceHom P hI hπ hR h =
+      ramifiedQuotientRingSheafedSpaceHom P hI hπ hR h :=
+  InducedCategory.hom_ext <|
+    (id_comp_ramifiedQuotientRingSheafedSpaceHom_hom P hI hπ hR h).symm.trans (Category.id_comp _)
+
 /-- After forgetting the topology on sections, the projection `q : 𝒴 ⟶ X` is the coequalizer of the
 identity and Frobenius in presheafed spaces of commutative rings. -/
 def isColimitRamifiedQuotientRingSheafedSpaceCofork :
     IsColimit (Cofork.ofπ (f := 𝟙 _)
       (g := (ramifiedSpaYFrobeniusRingSheafedSpaceIso P hI hπ hR h).hom.hom)
       (ramifiedQuotientRingSheafedSpaceHom P hI hπ hR h).hom
-      (PreAdicSpace.comp_toCyclicQuotientRingSheafedSpaceHom_hom _ h _)) :=
+      (id_comp_ramifiedQuotientRingSheafedSpaceHom_hom P hI hπ hR h)) :=
   -- Frobenius is read by the definitional equality
   -- `ramifiedSpaYFrobeniusRingSheafedSpaceIso_hom_hom`
   PreAdicSpace.isColimitToCyclicQuotientRingSheafedSpaceHomCofork _ h _

@@ -102,12 +102,9 @@ theorem isFixedSubsheaf_sheafMap :
     exact Types.unique_of_type_equalizer _ _ (isLimitForkMapOfIsLimit
       (CategoryTheory.forget CommRingCat.{v}) _
       (PresheafedSpace.isLimitInvariantSectionsFork hq U.unop)) s hs
-  have hinv (U : (Opens Z)ᵒᵖ) (r : Z.sheaf.obj.obj U) :
-      (pushforwardSheafEnd w).hom.app U ((sheafMap q).hom.app U r) =
-        (sheafMap q).hom.app U r :=
-    congr(($(sheafMap_comp_pushforwardSheafEnd w)).hom.app U r)
-  exact ⟨fun U r r' hr ↦ (h U _ (hinv U r').symm).unique hr rfl, fun U ↦ Set.ext fun s ↦
-    ⟨fun ⟨r, hr⟩ ↦ hr ▸ hinv U r, fun hs ↦ (h U s hs.symm).exists⟩⟩
+  exact ⟨fun U r r' hr ↦
+    (h U _ (pushforwardSheafEnd_hom_app_sheafMap w r').symm).unique hr rfl, fun U ↦ Set.ext fun s ↦
+    ⟨fun ⟨r, hr⟩ ↦ hr ▸ pushforwardSheafEnd_hom_app_sheafMap w r, fun hs ↦ (h U s hs.symm).exists⟩⟩
 
 end Quotient
 
@@ -130,12 +127,10 @@ theorem exists_isUnit_isEigensection_of_isWanderingOpen {e : X ≃ₜ X} (he : �
     ∃ u : (pushforwardSheaf q).obj.obj (op U), IsUnit u ∧
       IsEigensection (sheafMap q) (pushforwardSheafEnd w) isTerminalTop c u ∧
         pushforwardSheafRestrict q hVU u = 1 := by
-  rw [sheafMap_hom_app] at hc
   obtain ⟨u, hu, hφ, hu1⟩ := PresheafedSpace.exists_isUnit_appLE_eq_mul_of_isWanderingOpen
     X.IsSheaf he hV hU hVU (PresheafedSpace.map_base_obj_le_of_comp_eq w U) hc
-    congr($(PresheafedSpace.c_app_comp_appLE_of_comp_eq w U) _)
-  exact ⟨u, hu, isEigensection_iff.mpr <| by
-    rwa [pushforwardSheafEnd_hom_app, sheafMap_hom_app],
+    (by rw [← pushforwardSheafEnd_hom_app w (op U)]; exact pushforwardSheafEnd_hom_app_sheafMap w _)
+  exact ⟨u, hu, isEigensection_iff.mpr <| by rwa [pushforwardSheafEnd_hom_app],
     (pushforwardSheafRestrict_apply ..).trans hu1⟩
 
 /-- **Local eigenunits.** If `q` is the quotient by `φ` on points and every point of `X` lies in a
@@ -163,9 +158,8 @@ theorem hasLocalEigenunits_sheafMap [IsIso φ.hom.base]
   have hVU : V x ⊆ q.hom.base ⁻¹' U x := fun y hy ↦ ⟨y, hy, rfl⟩
   obtain ⟨u, hu, hφ, -⟩ := exists_isUnit_isEigensection_of_isWanderingOpen w he
     (V := ⟨V x, (hV x).isOpen⟩) (hV x) (U := U x) hVU
-    ((Equiv.Perm.preimage_eq_iUnion_preimage_zpow e.toEquiv
-      (fun _ _ ↦ TopCat.apply_eq_apply_iff_of_isColimit_cyclicQuotient hq he) hVU subset_rfl).trans
-        (by simp only [Homeomorph.coe_zpow, Opens.coe_mk]))
+    (e.preimage_eq_iUnion_preimage_zpow
+      (fun _ _ ↦ TopCat.apply_eq_apply_iff_of_isColimit_cyclicQuotient hq he) hVU subset_rfl)
     (NatTrans.naturality_apply (sheafMap q).hom (isTerminalTop.from (U x)).op c ▸
       hc.map ((pushforwardSheaf q).obj.map _).hom)
   exact ⟨u, hu, hφ⟩

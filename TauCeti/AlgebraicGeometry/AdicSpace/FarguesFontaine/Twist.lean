@@ -92,11 +92,7 @@ variable {p : ℕ} [Fact p.Prime] {R : Type v} [CommRing R] [TopologicalSpace (W
 abbrev pushforwardFrobenius :
     pushforwardSheaf (quotientRingSheafedSpaceHom P hI h) ⟶
       pushforwardSheaf (quotientRingSheafedSpaceHom P hI h) :=
-  -- the invariance of `q` is stated for the right-hand side of the definitional equality
-  -- `spaYFrobeniusRingSheafedSpaceIso_hom_hom`
-  pushforwardSheafEnd (φ := (spaYFrobeniusRingSheafedSpaceIso P hI h).hom)
-    (PreAdicSpace.comp_toCyclicQuotientRingSheafedSpaceHom_hom
-      (isColimitQuotientPresheafedCofork P hI) h _)
+  pushforwardSheafEnd (id_comp_quotientRingSheafedSpaceHom_hom P hI h)
 
 /-- On sections, `pushforwardFrobenius` is Frobenius of the presheaf `q_* 𝒪_𝒴` of topological
 rings. -/
@@ -105,9 +101,7 @@ theorem pushforwardFrobenius_hom_app_apply {U : (Opens (spaXRingSheafedSpace P h
     (pushforwardFrobenius P hI h).hom.app U s =
       ((pushforwardSpaYPresheafFrobenius P hI).app U).hom.val s := by
   refine (congr($(pushforwardSheafEnd_hom_app
-    (φ := (spaYFrobeniusRingSheafedSpaceIso P hI h).hom)
-    (PreAdicSpace.comp_toCyclicQuotientRingSheafedSpaceHom_hom
-      (isColimitQuotientPresheafedCofork P hI) h _) U) s)).trans ?_
+    (id_comp_quotientRingSheafedSpaceHom_hom P hI h) U) s)).trans ?_
   have hU := PresheafedSpace.map_base_obj_le_of_comp_eq
     ((Category.id_comp _).trans (spaYFrobenius_toHom_comp_quotientPresheafedHom P hI).symm) U.unop
   refine Eq.trans ?_ congr(($((pushforwardSpaYPresheafFrobenius_app_eq_appLE P hI U.unop hU).trans
@@ -216,8 +210,7 @@ theorem hasLocalEigenunits_pushforwardFrobenius
   hasLocalEigenunits_sheafMap (φ := (spaYFrobeniusRingSheafedSpaceIso P hI h).hom)
     (isColimitCoforkMapOfIsColimit (PresheafedSpace.forget _) _
       (isColimitQuotientRingSheafedSpaceCofork P hI h))
-    -- on points, `spaYFrobeniusRingSheafedSpaceIso` is `spaYFrobenius` by definition
-    (nonwanderingSet_spaYFrobenius_base P hI)
+    (nonwanderingSet_spaYFrobeniusRingSheafedSpaceIso_hom_hom_base P hI h)
     (c.isUnit.map ((sheafMap (quotientRingSheafedSpaceHom P hI h)).hom.app _).hom)
 
 /-- **`𝒪(n)` is an invertible sheaf** of `𝒪_𝒳`-modules. -/
@@ -274,16 +267,12 @@ theorem bijective_twistRestrict (n : ℤ)
       (quotientRingSheafedSpaceHom P hI h).hom.base '' V) :
     Function.Bijective (twistRestrict P hI h n hVU) :=
   bijective_eigensheafRestrict (φ := (spaYFrobeniusRingSheafedSpaceIso P hI h).hom)
-    -- on points, `spaYFrobeniusRingSheafedSpaceIso` is `spaYFrobenius` by definition
-    (spaYFrobenius_base P hI)
+    (coe_spaYFrobeniusRingSheafedSpaceIso_hom_hom_base P hI h)
     ((frobeniusHomeomorph hI).isWanderingOpen_iff_forall_disjoint_preimage_zpow.mpr
       ⟨V.isOpen, hV⟩) hVU
-    -- the fibres of the projection are the Frobenius orbits
-    ((Equiv.Perm.preimage_eq_iUnion_preimage_zpow (frobeniusHomeomorph hI).toEquiv
-      (fun v w ↦ (quotientMap_eq_iff hI v w).trans
-        (exists_congr fun n ↦ by rw [Homeomorph.coe_zpow])) hVU hU).trans
-          (Set.iUnion_congr fun k ↦
-            congrArg (· ⁻¹' _) ((frobeniusHomeomorph hI).coe_zpow k).symm))
+    ((frobeniusHomeomorph hI).preimage_eq_iUnion_preimage_zpow (fun v w ↦ by
+      rw [quotientRingSheafedSpaceHom_hom_base_apply, quotientRingSheafedSpaceHom_hom_base_apply]
+      exact quotientMap_eq_iff hI v w) hVU hU)
     (((Units.isUnit _).map (CommRingCat.Hom.hom _)).map (CommRingCat.Hom.hom _))
 
 end TauCeti.FarguesFontaine

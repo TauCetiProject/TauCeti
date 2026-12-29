@@ -540,6 +540,8 @@ theorem presentationLimitLiftTopHom_comp_πToPresentation {W : TopCommRingCat.{v
 
 /-- Continuous ring homomorphisms from an arbitrary topological ring to the limit agree when their
 projections to the rings `A⟨T/s⟩` do. -/
+-- Tagged `@[ext]` because `presentationLimit` is sealed, as for `presentationLimit_hom_ext`.
+@[ext]
 theorem presentationLimit_topHom_ext {W : TopCommRingCat.{v}}
     {f g : W ⟶ (presentationLimit (P := P) Aplus V).obj}
     (h : ∀ i, f ≫ (presentationLimitπToPresentation (P := P) Aplus V i).hom =

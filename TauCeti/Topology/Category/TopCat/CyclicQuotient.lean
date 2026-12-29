@@ -27,15 +27,17 @@ both statements on the fibres, `φ` need only be a continuous bijection; that `q
 
 The bijection is an argument `e : Equiv.Perm X` with `⇑φ = e`, and the homeomorphism an argument
 `e : X ≃ₜ X`, so that the integer powers can be taken in the form in which they are known in an
-application. `Homeomorph.coe_zpow` compares the powers of `e : X ≃ₜ X` with those of `e.toEquiv`.
+application.
 
-The description of the fibres is what `Equiv.Perm.injOn_of_disjoint_preimage_zpow` and
-`Equiv.Perm.preimage_eq_iUnion_preimage_zpow` ask for: `q` is injective on wandering opens, and
-the preimage of the image of a set is the union of its translates.
+The description of the fibres is what `Equiv.Perm.injOn_of_disjoint_preimage_zpow`,
+`Equiv.Perm.preimage_eq_iUnion_preimage_zpow` and their versions for homeomorphisms ask for: `q` is
+injective on wandering opens, and the preimage of the image of a set is the union of its translates.
 
 ## Main results
 
 * `TopCat.apply_eq_apply_iff_of_isColimit_cyclicQuotient`: the fibres of `q` are the orbits of `φ`.
+  `TopCat.apply_eq_apply_iff_perm_zpow_of_isColimit_cyclicQuotient` is the version for a continuous
+  bijection `φ`.
 * `TopCat.isOpenQuotientMap_of_isColimit_cyclicQuotient`: `q` is an open quotient map.
 * `TopCat.isColimitCyclicQuotientCoforkOfIsQuotientMap`: conversely, a quotient map
   whose fibres are the orbits of `φ` is a coequalizer of `𝟙 X` and `φ`.
@@ -59,8 +61,9 @@ include hq
 /-- **The points of the quotient are the orbits**: two points of `X` have the same image in the
 quotient by a continuous bijection `φ` exactly when an integer power of `φ` carries one to the
 other. -/
-theorem apply_eq_apply_iff_of_isColimit_cyclicQuotient {e : Equiv.Perm X} (he : ⇑φ = e) {x y : X} :
-    q x = q y ↔ ∃ n : ℤ, (e ^ n) y = x := by
+theorem apply_eq_apply_iff_perm_zpow_of_isColimit_cyclicQuotient {e : Equiv.Perm X} (he : ⇑φ = e)
+    {x y : X} : q x = q y ↔ ∃ n : ℤ, (e ^ n) y = x := by
+  -- here and below, a composite in `TopCat` is evaluated at a point by definition
   have hw : Function.Semiconj q e (1 : Equiv.Perm Z) := fun x ↦ he ▸ (congr($w x)).symm
   refine ⟨fun h ↦ ?_, fun ⟨n, hn⟩ ↦ hn ▸ by simpa using hw.perm_zpow_right n y⟩
   -- the projection onto the set of orbits factors through `q`
@@ -75,13 +78,20 @@ theorem apply_eq_apply_iff_of_isColimit_cyclicQuotient {e : Equiv.Perm X} (he : 
   exact MulAction.mem_orbit_zpowers_iff.mp
     (Quotient.exact (congr($hd x).symm.trans ((congrArg _ h).trans congr($hd y))))
 
+/-- **The points of the quotient are the orbits**: two points of `X` have the same image in the
+quotient by a homeomorphism `φ` exactly when an integer power of `φ` carries one to the other. -/
+theorem apply_eq_apply_iff_of_isColimit_cyclicQuotient {e : X ≃ₜ X} (he : ⇑φ = e) {x y : X} :
+    q x = q y ↔ ∃ n : ℤ, (e ^ n) y = x := by
+  simp only [Homeomorph.coe_zpow]
+  exact apply_eq_apply_iff_perm_zpow_of_isColimit_cyclicQuotient hq he
+
 /-- The projection onto the quotient by a homeomorphism is an open quotient map. -/
 theorem isOpenQuotientMap_of_isColimit_cyclicQuotient {e : X ≃ₜ X} (he : ⇑φ = e) :
     IsOpenQuotientMap q := by
   have hquot : IsQuotientMap q := isQuotientMap_of_isColimit_cofork _ hq
   refine hquot.isOpenQuotientMap_of_fibers_eq_orbits (G := Subgroup.zpowers e) fun x y ↦ ?_
-  simp only [apply_eq_apply_iff_of_isColimit_cyclicQuotient hq (e := e.toEquiv) he,
-    MulAction.mem_orbit_zpowers_iff, Homeomorph.smul_def, Homeomorph.coe_zpow]
+  simp only [apply_eq_apply_iff_of_isColimit_cyclicQuotient hq he, MulAction.mem_orbit_zpowers_iff,
+    Homeomorph.smul_def]
 
 end OfIsColimit
 
@@ -92,7 +102,9 @@ noncomputable def isColimitCyclicQuotientCoforkOfIsQuotientMap {e : Equiv.Perm X
     (hq : IsQuotientMap q) (h : ∀ x y, q x = q y → ∃ n : ℤ, (e ^ n) y = x) :
     IsColimit (Cofork.ofπ q w) :=
   Cofork.IsColimit.mk' _ fun s ↦
-    have hs : Function.Semiconj s.π e (1 : Equiv.Perm s.pt) := fun x ↦ he ▸ congr($s.condition x).symm
+    -- the composites in `TopCat` are evaluated at a point by definition
+    have hs : Function.Semiconj s.π e (1 : Equiv.Perm s.pt) := fun x ↦
+      he ▸ congr($s.condition x).symm
     have hfac : Function.FactorsThrough s.π q := fun x y hxy ↦ by
       obtain ⟨n, rfl⟩ := h x y hxy
       simpa using hs.perm_zpow_right n y

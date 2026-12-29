@@ -82,7 +82,9 @@ projection `q` and its universal property among presheafed spaces do not need it
   identity and Frobenius on `𝒴`, among presheafed spaces and in `𝒱^pre`; uniqueness is
   `quotientPresheafedHom_hom_ext` and `quotientPreAdicHom_hom_ext`.
 * `TauCeti.FarguesFontaine.isColimitQuotientRingSheafedSpaceCofork`: the same among presheafed
-  spaces of commutative rings, after forgetting the topology on sections.
+  spaces of commutative rings, after forgetting the topology on sections. Frobenius of the ringed
+  space `𝒴` is `spaYFrobeniusRingSheafedSpaceIso`, given on points by
+  `coe_spaYFrobeniusRingSheafedSpaceIso_hom_hom_base`.
 
 ## References
 
@@ -576,8 +578,8 @@ abbrev quotientRingSheafedSpaceHom : spaYRingSheafedSpace P hI h ⟶ spaXRingShe
 /-- On points, the projection of ringed spaces to `𝒳` sends a point to its Frobenius orbit. -/
 theorem quotientRingSheafedSpaceHom_hom_base_apply (y : spaY p ϖ) :
     (quotientRingSheafedSpaceHom P hI h).hom.base y = quotientMap hI y :=
-  (congr(($(PreAdicSpace.toCyclicQuotientRingSheafedSpaceHom_hom
-    (isColimitQuotientPresheafedCofork P hI) h _)).base y)).trans
+  (ConcreteCategory.congr_hom (PreAdicSpace.toCyclicQuotientRingSheafedSpaceHom_hom_base
+    (isColimitQuotientPresheafedCofork P hI) h _) y).trans
     (quotientPresheafedHom_base_apply P hI y)
 
 /-- Frobenius of `𝒴`, as an automorphism of ringed spaces. -/
@@ -594,13 +596,41 @@ theorem spaYFrobeniusRingSheafedSpaceIso_hom_hom :
   -- `forgetToRingSheafedSpace` is `toRingPresheafedSpaceHom` on morphisms, by definition
   (rfl)
 
+/-- On points, Frobenius of the ringed space `𝒴` is the homeomorphism `frobeniusHomeomorph`. -/
+theorem coe_spaYFrobeniusRingSheafedSpaceIso_hom_hom_base :
+    ⇑(spaYFrobeniusRingSheafedSpaceIso P hI h).hom.hom.base = frobeniusHomeomorph hI := by
+  rw [spaYFrobeniusRingSheafedSpaceIso_hom_hom, Functor.mapPresheaf_map_f]
+  exact spaYFrobenius_base P hI
+
+/-- Every point of the ringed space `𝒴` is wandering for Frobenius. -/
+theorem nonwanderingSet_spaYFrobeniusRingSheafedSpaceIso_hom_hom_base :
+    nonwanderingSet (spaYFrobeniusRingSheafedSpaceIso P hI h).hom.hom.base = ∅ := by
+  rw [coe_spaYFrobeniusRingSheafedSpaceIso_hom_hom_base, ← spaYFrobenius_base P hI]
+  exact nonwanderingSet_spaYFrobenius_base P hI
+
+/-- **The projection of ringed spaces to `𝒳` is Frobenius-invariant**, in the form in which
+`SheafedSpace.pushforwardSheafEnd` and coforks take it. -/
+theorem id_comp_quotientRingSheafedSpaceHom_hom :
+    𝟙 _ ≫ (quotientRingSheafedSpaceHom P hI h).hom =
+      (spaYFrobeniusRingSheafedSpaceIso P hI h).hom.hom ≫
+        (quotientRingSheafedSpaceHom P hI h).hom := by
+  rw [spaYFrobeniusRingSheafedSpaceIso_hom_hom]
+  exact PreAdicSpace.comp_toCyclicQuotientRingSheafedSpaceHom_hom
+    (isColimitQuotientPresheafedCofork P hI) h _
+
+/-- **The projection of ringed spaces to `𝒳` is Frobenius-invariant.** -/
+@[reassoc]
+theorem spaYFrobeniusRingSheafedSpaceIso_hom_comp_quotientRingSheafedSpaceHom :
+    (spaYFrobeniusRingSheafedSpaceIso P hI h).hom ≫ quotientRingSheafedSpaceHom P hI h =
+      quotientRingSheafedSpaceHom P hI h :=
+  InducedCategory.hom_ext <|
+    (id_comp_quotientRingSheafedSpaceHom_hom P hI h).symm.trans (Category.id_comp _)
+
 /-- After forgetting the topology on sections, the projection `q : 𝒴 → 𝒳` is the coequalizer of the
 identity and Frobenius in presheafed spaces of commutative rings. -/
 def isColimitQuotientRingSheafedSpaceCofork :
     IsColimit (Cofork.ofπ (f := 𝟙 _) (g := (spaYFrobeniusRingSheafedSpaceIso P hI h).hom.hom)
-      (quotientRingSheafedSpaceHom P hI h).hom
-      (PreAdicSpace.comp_toCyclicQuotientRingSheafedSpaceHom_hom
-        (isColimitQuotientPresheafedCofork P hI) h _)) :=
+      (quotientRingSheafedSpaceHom P hI h).hom (id_comp_quotientRingSheafedSpaceHom_hom P hI h)) :=
   -- Frobenius is read by the definitional equality `spaYFrobeniusRingSheafedSpaceIso_hom_hom`
   PreAdicSpace.isColimitToCyclicQuotientRingSheafedSpaceHomCofork
     (isColimitQuotientPresheafedCofork P hI) h _

@@ -147,17 +147,15 @@ theorem disjoint_preimage_zpow_windowV
 theorem injOn_quotientMap_windowU
     (hI : IsAdic (Ideal.span {(p : WittVector p R), teichmuller p ϖ})) (n : ℤ) :
     Set.InjOn (quotientMap hI) (Subtype.val ⁻¹' windowU p ϖ n) :=
-  Equiv.Perm.injOn_of_disjoint_preimage_zpow (frobeniusHomeomorph hI).toEquiv
-    (fun v w ↦ by simpa only [Homeomorph.coe_zpow] using (quotientMap_eq_iff hI v w).mp)
-    fun _ hk ↦ by simpa only [Homeomorph.coe_zpow] using disjoint_preimage_zpow_windowU hI n hk
+  (frobeniusHomeomorph hI).injOn_of_disjoint_preimage_zpow
+    (fun v w ↦ (quotientMap_eq_iff hI v w).mp) fun _ hk ↦ disjoint_preimage_zpow_windowU hI n hk
 
 /-- The orbit projection is injective on every `V` window. -/
 theorem injOn_quotientMap_windowV
     (hI : IsAdic (Ideal.span {(p : WittVector p R), teichmuller p ϖ})) (n : ℤ) :
     Set.InjOn (quotientMap hI) (Subtype.val ⁻¹' windowV p ϖ n) :=
-  Equiv.Perm.injOn_of_disjoint_preimage_zpow (frobeniusHomeomorph hI).toEquiv
-    (fun v w ↦ by simpa only [Homeomorph.coe_zpow] using (quotientMap_eq_iff hI v w).mp)
-    fun _ hk ↦ by simpa only [Homeomorph.coe_zpow] using disjoint_preimage_zpow_windowV hI n hk
+  (frobeniusHomeomorph hI).injOn_of_disjoint_preimage_zpow
+    (fun v w ↦ (quotientMap_eq_iff hI v w).mp) fun _ hk ↦ disjoint_preimage_zpow_windowV hI n hk
 
 /-- The restriction of the orbit projection to a `U` window is an open embedding. -/
 theorem isOpenEmbedding_quotientMap_windowU

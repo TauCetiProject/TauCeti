@@ -103,10 +103,7 @@ local notation "W" => RamifiedWittVector π
 abbrev ramifiedPushforwardFrobenius :
     pushforwardSheaf (ramifiedQuotientRingSheafedSpaceHom P hI hπ hR h) ⟶
       pushforwardSheaf (ramifiedQuotientRingSheafedSpaceHom P hI hπ hR h) :=
-  -- the invariance of `q` is stated for the right-hand side of the definitional equality
-  -- `ramifiedSpaYFrobeniusRingSheafedSpaceIso_hom_hom`
-  pushforwardSheafEnd (φ := (ramifiedSpaYFrobeniusRingSheafedSpaceIso P hI hπ hR h).hom)
-    (PreAdicSpace.comp_toCyclicQuotientRingSheafedSpaceHom_hom _ h _)
+  pushforwardSheafEnd (id_comp_ramifiedQuotientRingSheafedSpaceHom_hom P hI hπ hR h)
 
 /-- **The functions on `X` are the Frobenius-invariant functions on `𝒴`**: `𝒪_X` is the fixed
 subsheaf of Frobenius on `q_* 𝒪_𝒴`. -/
@@ -150,8 +147,7 @@ theorem ramifiedPushforwardFrobenius_hom_app_ramifiedPushforwardStructureHom
         (ramifiedPushforwardStructureHom P hI hπ hR h U x) =
       ramifiedPushforwardStructureHom P hI hπ hR h U (frobenius x) := by
   refine (congr($(pushforwardSheafEnd_hom_app
-    (φ := (ramifiedSpaYFrobeniusRingSheafedSpaceIso P hI hπ hR h).hom)
-    (PreAdicSpace.comp_toCyclicQuotientRingSheafedSpaceHom_hom _ h _) U) _)).trans ?_
+    (id_comp_ramifiedQuotientRingSheafedSpaceHom_hom P hI hπ hR h) U) _)).trans ?_
   -- `ramifiedSpaYFrobeniusRingSheafedSpaceIso_hom_hom` holds by definition, so the left-hand side
   -- is the map on sections of `ramifiedSpaYFrobeniusIso`
   exact ramifiedSpaYFrobeniusIso_hom_appLE_ramifiedSpaYStructureHom P hI hπ hR _ _
@@ -178,9 +174,9 @@ theorem sheafMap_hom_app_ramifiedSpaXUniformizer
         ((ramifiedSpaXRingSheafedSpace P hI hπ hR h).sheaf.obj.map
           (isTerminalTop.from U.unop).op (ramifiedSpaXUniformizer P hI hπ hR h).val) =
       ramifiedPushforwardStructureHom P hI hπ hR h U (algebraMap O (W R) π) := by
-  refine (congr($((sheafMap
-    (ramifiedQuotientRingSheafedSpaceHom P hI hπ hR h)).hom.naturality
-      (isTerminalTop.from U.unop).op) (ramifiedSpaXUniformizer P hI hπ hR h).val)).trans ?_
+  refine (NatTrans.naturality_apply (sheafMap
+    (ramifiedQuotientRingSheafedSpaceHom P hI hπ hR h)).hom
+      (isTerminalTop.from U.unop).op (ramifiedSpaXUniformizer P hI hπ hR h).val).trans ?_
   -- the element underlying the unit `ramifiedSpaXUniformizer` is by definition (`IsUnit.unit`) the
   -- section chosen from `exists_sheafMap_eq_ramifiedSpaYStructureHom`
   refine (congrArg _ (exists_sheafMap_eq_ramifiedSpaYStructureHom
@@ -243,9 +239,7 @@ theorem hasLocalEigenunits_ramifiedPushforwardFrobenius
     (φ := (ramifiedSpaYFrobeniusRingSheafedSpaceIso P hI hπ hR h).hom)
     (isColimitCoforkMapOfIsColimit (PresheafedSpace.forget _) _
       (isColimitRamifiedQuotientRingSheafedSpaceCofork P hI hπ hR h))
-    -- on points, `ramifiedSpaYFrobeniusRingSheafedSpaceIso` is `ramifiedSpaYFrobeniusIso` by
-    -- definition
-    (nonwanderingSet_ramifiedSpaYFrobeniusIso_hom_base P hI hπ hR)
+    (nonwanderingSet_ramifiedSpaYFrobeniusRingSheafedSpaceIso_hom_hom_base P hI hπ hR h)
     (c.isUnit.map
       ((sheafMap (ramifiedQuotientRingSheafedSpaceHom P hI hπ hR h)).hom.app _).hom)
 
@@ -308,15 +302,10 @@ theorem bijective_ramifiedTwistRestrict (n : ℤ)
       (ramifiedQuotientRingSheafedSpaceHom P hI hπ hR h).hom.base '' V) :
     Function.Bijective (ramifiedTwistRestrict P hI hπ hR h n hVU) :=
   bijective_eigensheafRestrict (φ := (ramifiedSpaYFrobeniusRingSheafedSpaceIso P hI hπ hR h).hom)
-    -- on points, `ramifiedSpaYFrobeniusRingSheafedSpaceIso` is `ramifiedSpaYFrobeniusIso` by
-    -- definition
-    (ramifiedSpaYFrobeniusIso_hom_base P hI hπ hR) hV hVU
-    -- the fibres of the projection are the Frobenius orbits
-    ((Equiv.Perm.preimage_eq_iUnion_preimage_zpow (ramifiedFrobeniusHomeomorph hI hπ hR).toEquiv
-      (fun _ _ ↦ (ramifiedQuotientPresheafedHom_base_eq_iff P hI hπ hR).trans
-        (exists_congr fun n ↦ by rw [Homeomorph.coe_zpow])) hVU hU).trans
-          (Set.iUnion_congr fun k ↦
-            congrArg (· ⁻¹' _) ((ramifiedFrobeniusHomeomorph hI hπ hR).coe_zpow k).symm))
+    (coe_ramifiedSpaYFrobeniusRingSheafedSpaceIso_hom_hom_base P hI hπ hR h) hV hVU
+    ((ramifiedFrobeniusHomeomorph hI hπ hR).preimage_eq_iUnion_preimage_zpow (fun _ _ ↦ by
+      rw [ramifiedQuotientRingSheafedSpaceHom_hom_base]
+      exact ramifiedQuotientPresheafedHom_base_eq_iff P hI hπ hR) hVU hU)
     (((Units.isUnit _).map (CommRingCat.Hom.hom _)).map (CommRingCat.Hom.hom _))
 
 end TauCeti.FarguesFontaine

@@ -34,7 +34,8 @@ the maps that come with it:
 ## Main results
 
 * `AlgebraicGeometry.SheafedSpace.sheafMap_comp_pushforwardSheafEnd`: functions pulled back
-  from `Z` are invariant under `φ`.
+  from `Z` are invariant under `φ`; for ringed spaces,
+  `AlgebraicGeometry.SheafedSpace.pushforwardSheafEnd_hom_app_sheafMap` says so on sections.
 -/
 
 public section
@@ -114,6 +115,15 @@ theorem pushforwardSheafRestrict_apply {U : Opens Z} {V : Opens X}
   (rfl)
 
 variable {q}
+
+/-- The functions pulled back from `Z` are `φ`-invariant. This is
+`sheafMap_comp_pushforwardSheafEnd` on sections. -/
+@[simp]
+theorem pushforwardSheafEnd_hom_app_sheafMap {φ : X ⟶ X}
+    (w : 𝟙 X.toPresheafedSpace ≫ q.hom = φ.hom ≫ q.hom) {U : (Opens Z)ᵒᵖ} (r : Z.sheaf.obj.obj U) :
+    (pushforwardSheafEnd w).hom.app U ((sheafMap q).hom.app U r) = (sheafMap q).hom.app U r := by
+  rw [← ConcreteCategory.comp_apply, sheafMap_hom_app, pushforwardSheafEnd_hom_app]
+  exact ConcreteCategory.congr_hom (PresheafedSpace.c_app_comp_appLE_of_comp_eq w U.unop) r
 
 /-- The restriction to `V` of a function pulled back from `U` is its pullback to `V`. -/
 @[simp]
