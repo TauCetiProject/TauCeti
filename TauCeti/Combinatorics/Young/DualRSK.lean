@@ -43,6 +43,8 @@ list, then its tableaux under dual RSK are the images of the tableaux of the ori
 * `List.flatten_dualRSK_fst_perm` and `List.flatten_dualRSK_snd_perm`: the entries of the
   insertion and recording tableaux are the bottom and the top letters.
 * `List.dualRSK_map_eq_map_robinsonSchenstedKnuth`: dual RSK as RSK before a relabelling.
+* `List.Nodup.dualRSK_eq_robinsonSchenstedKnuth`: dual RSK is RSK if the bottom letters are
+  distinct.
 * `List.dualRSK_map`: dual RSK commutes with relabelling the top letters, and the bottom letters
   by a monotone map, provided that bottom letters with the same image occur in weakly decreasing
   order.
@@ -199,6 +201,12 @@ theorem flatten_dualRSK_snd_perm (ws : List (α × β)) :
   obtain ⟨vs, rfl, -, h⟩ := exists_dualRSK_eq_map_robinsonSchenstedKnuth ws
   rw [h, map_map]
   exact flatten_robinsonSchenstedKnuth_snd_perm vs
+
+/-- **Dual RSK is RSK for distinct bottom letters.** -/
+theorem Nodup.dualRSK_eq_robinsonSchenstedKnuth {ws : List (α × β)} (h : (ws.map Prod.snd).Nodup) :
+    dualRSK ws = robinsonSchenstedKnuth ws := by
+  simpa using dualRSK_map_eq_map_robinsonSchenstedKnuth (fun a : α => a) (f := fun b : β => b)
+    monotone_id (h.imp fun hne he => (hne he).elim)
 
 /-- **Dual RSK commutes with relabelling** the top letters by any map `g` and the bottom letters by
 a monotone map `f`, as long as the bottom letters of each fibre of `f` occur in weakly decreasing
