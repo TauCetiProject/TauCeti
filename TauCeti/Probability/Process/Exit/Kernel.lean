@@ -11,7 +11,7 @@ public import TauCeti.Probability.Process.HittingTime
 import TauCeti.Probability.Independence.Stopping
 import TauCeti.Probability.Process.Filtration.Natural
 import TauCeti.Probability.Process.HittingTime.Shift
-import TauCeti.Probability.Process.StoppedValue
+import TauCeti.Probability.Process.StoppedValue.Basic
 import TauCeti.Probability.Process.Version
 
 /-!
