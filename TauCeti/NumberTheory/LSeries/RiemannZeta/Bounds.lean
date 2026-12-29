@@ -47,6 +47,8 @@ also controls `1/ζ`: `‖ζ(s)‖⁻¹ < 1 + 1/(Re s - 1)` on `Re s > 1`.
   first-order Euler–Maclaurin formula at a cut point `a > 0`, an integer and a half-integer.
 * `TauCeti.norm_riemannZeta₀_sub_one_half_le`: `‖riemannZeta₀ s - 1/2‖ ≤ ‖s‖/(2 Re s)` on
   `Re s > 0`.
+* `TauCeti.norm_riemannZeta₁_div_le_mul_norm`: `‖riemannZeta₁ s / s‖ ≤ 4 ‖s‖` on
+  `Re s ≥ 1/2`.
 * `TauCeti.norm_riemannZeta_le_one_half_add_inv_add_div`,
   `TauCeti.norm_riemannZeta_le_three_halves_add_norm` and `TauCeti.norm_riemannZeta_le_linear`:
   linear bounds in the right half-plane and on the discs about `3/2 + it`.
@@ -120,6 +122,40 @@ theorem norm_riemannZeta₀_sub_one_half_le {s : ℂ} (hs : 0 < s.re) :
     _ = ‖s‖ / (2 * s.re) := by ring
 
 /-! ### Linear bounds in the right half-plane -/
+
+/-- The zeta function with its pole cleared and divided by `s` grows at most linearly
+on `Re s ≥ 1 / 2`, including at `s = 1`. -/
+theorem norm_riemannZeta₁_div_le_mul_norm {s : ℂ} (hs : 1 / 2 ≤ s.re) :
+    ‖riemannZeta₁ s / s‖ ≤ 4 * ‖s‖ := by
+  have hs_pos : 0 < s.re := by linarith
+  have hs_ne := ne_zero_of_re_pos hs_pos
+  have hs_norm : 1 / 2 ≤ ‖s‖ := hs.trans (re_le_norm s)
+  have hsub : ‖s - 1‖ ≤ ‖s‖ := by
+    rw [← sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)]
+    simp only [Complex.sq_norm, normSq_apply, sub_re, sub_im, one_re, one_im]
+    nlinarith
+  have hratio : ‖s - 1‖ / ‖s‖ ≤ 1 :=
+    (div_le_one (norm_pos_iff.mpr hs_ne)).mpr hsub
+  have hcenter : ‖riemannZeta₀ s - 1‖ ≤ ‖s‖ + 1 / 2 := by
+    have h := (norm_riemannZeta₀_sub_one_half_le hs_pos).trans
+      (div_le_self (norm_nonneg _) (by linarith))
+    calc
+      ‖riemannZeta₀ s - 1‖ = ‖(riemannZeta₀ s - 1 / 2) - 1 / 2‖ :=
+        congrArg norm (by ring)
+      _ ≤ ‖riemannZeta₀ s - 1 / 2‖ + 1 / 2 := by
+        simpa using norm_sub_le (riemannZeta₀ s - 1 / 2) (1 / 2 : ℂ)
+      _ ≤ _ := add_le_add_left h _
+  have hdecomp : (1 + (s - 1) * riemannZeta₀ s) / s =
+      1 + (s - 1) / s * (riemannZeta₀ s - 1) := by
+    field_simp [hs_ne]
+    ring
+  rw [riemannZeta₁, hdecomp]
+  calc
+    _ ≤ 1 + (‖s - 1‖ / ‖s‖) * ‖riemannZeta₀ s - 1‖ := by
+      simpa only [norm_one, norm_mul, norm_div] using
+        norm_add_le (1 : ℂ) (((s - 1) / s) * (riemannZeta₀ s - 1))
+    _ ≤ 1 + 1 * (‖s‖ + 1 / 2) := by gcongr
+    _ ≤ _ := by linarith
 
 /-- **A linear bound in the right half-plane.** For `0 < Re z` and `z ≠ 1`,
 `‖ζ(z)‖ ≤ 1/2 + 1/‖z - 1‖ + ‖z‖/(2 Re z)`. -/
