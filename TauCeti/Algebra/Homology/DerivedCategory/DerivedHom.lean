@@ -397,7 +397,8 @@ def derivedHomPrecompUnit (X : HomotopyCategory C (ComplexShape.up ℤ)) (M : De
     ((kInjectiveReplacementAdjunction C).unit.app X).op).app ((kInjectiveReplacement C).obj M))
 
 /-- Postcomposition with the unit `Y ⟶ I(Y)` of the K-injective replacement, as a map from the
-linear Hom complex `Hom^•(X, Y)` to `Hom^•(X, I(Y))` in the derived category. -/
+linear Hom complex `Hom^•(X, Y)` to `Hom^•(X, I(Y))` in the derived category. It is an isomorphism
+when `X` is the class of a K-projective complex (`TauCeti.isIso_linearHomComplexPostcompUnit`). -/
 def linearHomComplexPostcompUnit (X Y : HomotopyCategory C (ComplexShape.up ℤ)) :
     Qh.obj (((linearHomComplexHomotopyFunctor R C).obj (op X)).obj Y) ⟶
       Qh.obj (((linearHomComplexHomotopyFunctor R C).obj (op X)).obj
@@ -418,7 +419,9 @@ instance isIso_derivedHomPrecompUnit (K : CochainComplex C ℤ) (M : DerivedCate
   -- of its underlying complex. The two are equal by definition, but not syntactically.
   exact h
 
-private instance isIso_postcompUnit (K L : CochainComplex C ℤ) [K.IsKProjective] :
+/-- Postcomposition with the unit `L ⟶ I(L)` identifies `Hom^•(K, L)` with `Hom^•(K, I(L))` in the
+derived category for a K-projective complex `K`, since the unit is a quasi-isomorphism. -/
+instance isIso_linearHomComplexPostcompUnit (K L : CochainComplex C ℤ) [K.IsKProjective] :
     IsIso (linearHomComplexPostcompUnit R ((HomotopyCategory.quotient C _).obj K)
       ((HomotopyCategory.quotient C _).obj L)) := by
   obtain ⟨p, _, hp⟩ :=
@@ -642,7 +645,7 @@ theorem derivedHomHomologyLinearEquiv_Q_obj_apply (K L : CochainComplex C ℤ) [
   let c : ((derivedHom R C).obj (op (Qh.obj X))).obj (Qh.obj Y) ⟶ T :=
     derivedHomPrecompUnit R X (Qh.obj Y)
   let d : Qh.obj ((HomotopyCategory.quotient _ _).obj M) ⟶ T := linearHomComplexPostcompUnit R X Y
-  have : IsIso d := isIso_postcompUnit R K L
+  have : IsIso d := isIso_linearHomComplexPostcompUnit R K L
   let m := (quotientCompQhIso (ModuleCat.{v} R)).hom.app M
   let z' := (H.map b).hom ((H.map a).hom z)
   let w := (H.map (inv d)).hom ((H.map c).hom z')
