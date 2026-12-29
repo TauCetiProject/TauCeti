@@ -9,6 +9,7 @@ public import TauCeti.Combinatorics.Matroid.KazhdanLusztig.Inverse.Basic
 import TauCeti.Algebra.Polynomial.Reverse
 import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.Units
 import TauCeti.Combinatorics.Matroid.CharacteristicPolynomial.Flats
+import TauCeti.Combinatorics.Matroid.Rank.ENat
 import Mathlib.Tactic.LinearCombination
 
 /-!
@@ -59,30 +60,16 @@ theorem reflect_inverseKazhdanLusztigIncidence :
       M.inverseKazhdanLusztigIncidence *
         incidenceSignTwist (grade ℕ) (reflect (grade ℕ) M.characteristicIncidence) := by
   classical
-  let ε : IncidenceAlgebra ℤ[X] M.Flat ≃+* IncidenceAlgebra ℤ[X] M.Flat :=
-    incidenceSignTwist (grade ℕ)
-  let f := M.kazhdanLusztigIncidence
-  let κ := M.characteristicIncidence
-  let Q := M.inverseKazhdanLusztigIncidence
-  have hdeg (F G : M.Flat) (h : F ≤ G) : (ε f F G).natDegree ≤ grade ℕ G - grade ℕ F := by
-    have := natDegree_kazhdanLusztigIncidence_le h
-    rw [incidenceSignTwist_apply]
-    obtain hs | hs := neg_one_pow_eq_or ℤ[X] (grade ℕ F + grade ℕ G) <;>
-      simpa only [hs, one_mul, neg_mul, natDegree_neg] using this
-  -- Reversing `Q * ε f = 1` gives a left inverse `reflect Q * ε κ` of `ε f`, which must be `Q`.
-  have h₁ : reflect (grade ℕ) Q * ε κ = Q := by
-    refine left_inv_eq_right_inv (a := ε f) ?_ signTwist_kazhdanLusztigIncidence_mul_inverse
-    rw [mul_assoc, ← map_mul, ← reflect_kazhdanLusztigIncidence, ← reflect_incidenceSignTwist,
-      ← IncidenceAlgebra.reflect_mul grade_mono
-        (fun _ _ ↦ natDegree_inverseKazhdanLusztigIncidence_le) hdeg,
-      inverse_mul_signTwist_kazhdanLusztigIncidence, IncidenceAlgebra.reflect_one]
-  -- The reversal of `ε κ` is the inverse of `ε κ`.
-  have h₂ : ε κ * ε (reflect (grade ℕ) κ) = 1 := by
-    rw [← map_mul, mul_eq_one_comm.1 reflect_characteristicIncidence_mul_characteristicIncidence,
-      map_one]
-  calc reflect (grade ℕ) Q = reflect (grade ℕ) Q * ε κ * ε (reflect (grade ℕ) κ) := by
-        rw [mul_assoc, h₂, mul_one]
-    _ = Q * ε (reflect (grade ℕ) κ) := by rw [h₁]
+  rw [← reflect_incidenceSignTwist]
+  refine reflect_eq_mul_reflect_of_mul_eq_one grade_mono (fun F G h ↦ ?_)
+    (fun _ _ ↦ natDegree_inverseKazhdanLusztigIncidence_le)
+    incidenceSignTwist_kazhdanLusztigIncidence_mul_inverseKazhdanLusztigIncidence
+    inverseKazhdanLusztigIncidence_mul_incidenceSignTwist_kazhdanLusztigIncidence ?_ ?_
+  · rw [natDegree_incidenceSignTwist_apply]
+    exact natDegree_kazhdanLusztigIncidence_le h
+  · rw [reflect_incidenceSignTwist, ← map_mul,
+      mul_eq_one_comm.1 reflect_characteristicIncidence_mul_characteristicIncidence, map_one]
+  · rw [reflect_incidenceSignTwist, reflect_kazhdanLusztigIncidence, map_mul]
 
 /-- **Reciprocity.** For a finite matroid `M` of rank `r`,
 `(-t) ^ r Q_M(t⁻¹) = ∑ F, (-1) ^ r(F) Q_{M ↾ F}(t) t ^ (r - r(F)) χ_{M ／ F}(t⁻¹)`, the sum being
@@ -133,6 +120,22 @@ structure IsInvKL (Q : Matroid α → ℤ[X]) : Prop where
 
 variable {Q Q' : Matroid α → ℤ[X]}
 
+/-- A family satisfies the inverse Kazhdan–Lusztig conditions exactly when it has the
+normalization, degree bound and reciprocity on each finite loopless matroid. -/
+theorem isInvKL_iff : IsInvKL Q ↔
+    ∀ (M : Matroid α) [M.Finite], M.Loopless →
+      (M.eRank = 0 → Q M = 1) ∧
+      (0 < M.eRank → 2 * (Q M).natDegree < M.eRank.toNat) ∧
+      (-1) ^ M.eRank.toNat * (Q M).reflect M.eRank.toNat =
+        ∑ F ∈ Finset.Icc (⊥ : M.Flat) ⊤, (-1) ^ (M.eRk F).toNat * Q (M ↾ F) *
+          (M ／ (F : Set α)).characteristicPolynomial.reflect
+            (M.eRank.toNat - (M.eRk F).toNat) := by
+  refine ⟨fun h M _ hM ↦ ⟨h.eq_one_of_eRank_eq_zero hM, h.two_mul_natDegree_lt hM,
+    h.neg_one_pow_mul_reflect_eq_sum hM⟩, fun h ↦ ⟨fun {M} hM hr ↦ ?_, fun hM ↦ (h _ hM).2.1,
+    fun hM ↦ (h _ hM).2.2⟩⟩
+  obtain rfl := eRank_eq_zero_iff_eq_emptyOn.1 hr
+  exact (h _ hM).1 hr
+
 /-- On a finite loopless matroid the difference between the reflection and the family value is a
 signed sum over the proper flats. -/
 theorem IsInvKL.reflect_sub_self_eq_sum (h : IsInvKL Q) {M : Matroid α} [M.Finite]
@@ -143,7 +146,7 @@ theorem IsInvKL.reflect_sub_self_eq_sum (h : IsInvKL Q) {M : Matroid α} [M.Fini
           (M ／ (F : Set α)).characteristicPolynomial.reflect
             (M.eRank.toNat - (M.eRk F).toNat) := by
   have hrec := h.neg_one_pow_mul_reflect_eq_sum hM
-  have htop : M ／ M.E = emptyOn α := by rw [← ground_eq_empty_iff, contract_ground, sdiff_self]; rfl
+  have htop : M ／ M.E = emptyOn α := by rw [← ground_eq_empty_iff, contract_ground, Set.sdiff_self]
   -- the term of the whole ground set is `(-1) ^ r(M) Q_M`
   have hone : (M ／ ((⊤ : M.Flat) : Set α)).characteristicPolynomial.reflect
       (M.eRank.toNat - (M.eRk (⊤ : M.Flat)).toNat) = 1 := by
@@ -190,13 +193,10 @@ theorem isInvKL_unique (h : IsInvKL Q) (h' : IsInvKL Q') (M : Matroid α) [M.Fin
 /-- The inverse Kazhdan–Lusztig polynomials of matroids satisfy the inverse Kazhdan–Lusztig
 conditions. -/
 theorem isInvKL_inverseKazhdanLusztigPolynomial :
-    IsInvKL (inverseKazhdanLusztigPolynomial : Matroid α → ℤ[X]) where
-  eq_one_of_eRank_eq_zero {M} hM hr := by
-    rw [eRank_eq_zero_iff, eq_loopyOn_iff_loops, loops_eq_empty] at hr
-    obtain rfl := ground_eq_empty_iff.mp hr.1.symm
-    exact inverseKazhdanLusztigPolynomial_emptyOn
-  two_mul_natDegree_lt _ hr := two_mul_natDegree_inverseKazhdanLusztigPolynomial_lt hr
-  neg_one_pow_mul_reflect_eq_sum _ := neg_one_pow_mul_reflect_inverseKazhdanLusztigPolynomial _
+    IsInvKL (inverseKazhdanLusztigPolynomial : Matroid α → ℤ[X]) :=
+  isInvKL_iff.2 fun M _ _ ↦ ⟨inverseKazhdanLusztigPolynomial_eq_one_of_eRank_eq_zero,
+    two_mul_natDegree_inverseKazhdanLusztigPolynomial_lt,
+    neg_one_pow_mul_reflect_inverseKazhdanLusztigPolynomial M⟩
 
 /-- There is a family of integer polynomials satisfying the inverse Kazhdan–Lusztig conditions on
 the matroids on any given type. -/

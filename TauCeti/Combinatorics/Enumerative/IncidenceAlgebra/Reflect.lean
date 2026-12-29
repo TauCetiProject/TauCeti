@@ -16,14 +16,19 @@ import TauCeti.Order.Interval.Finset.Basic
 
 Let `ρ` be a natural-valued function on a locally finite order, for example the rank of a graded
 poset. `IncidenceAlgebra.reflect ρ` reverses each entry `f(a, b)` of an incidence function with
-polynomial values in degree `ρ b - ρ a`, that is, it replaces `f(a, b)` by
-`t ^ (ρ b - ρ a) f(a, b)(t⁻¹)`. If `ρ` is monotone, the incidence functions whose entries have
-degree at most `ρ b - ρ a` are closed under convolution, and on them this involution is
-multiplicative (`IncidenceAlgebra.reflect_mul`).
+polynomial values in degree `ρ b - ρ a`: it exchanges the coefficients of `t ^ i` and
+`t ^ (ρ b - ρ a - i)` for `i ≤ ρ b - ρ a`, and leaves the coefficients in degrees above `ρ b - ρ a`
+in place. So if `f(a, b)` has degree at most `ρ b - ρ a`, its reversal is
+`t ^ (ρ b - ρ a) f(a, b)(t⁻¹)`. If `ρ` is monotone, the incidence functions whose entries satisfy
+this bound are closed under convolution, and on them this additive involution is multiplicative
+(`IncidenceAlgebra.reflect_mul`).
 
 An incidence function is a *Kazhdan–Lusztig function* when it is `1` on the diagonal and its entry
 at each `a < b` has degree less than `(ρ b - ρ a) / 2`. This bound passes to the inverse
-(`IncidenceAlgebra.two_mul_natDegree_apply_lt_of_mul_eq_one`).
+(`IncidenceAlgebra.two_mul_natDegree_apply_lt_of_mul_eq_one`). If `κ` is the *kernel* of `f`, that
+is, the reversal of `f` is `κ * f` and the reversal of `κ` is its inverse, then the reversal of the
+inverse `g` of `f` is `g` times the reversal of `κ`
+(`IncidenceAlgebra.reflect_eq_mul_reflect_of_mul_eq_one`).
 
 ## References
 
@@ -45,10 +50,11 @@ section LE
 variable [Semiring R] [LE α] (ρ : α → ℕ)
 
 /-- The entrywise reversal of an incidence function with polynomial values: the entry at `(a, b)`
-is reversed in degree `ρ b - ρ a`. -/
+is reversed in degree `ρ b - ρ a`. If `f(a, b)` has degree at most `ρ b - ρ a`, its reversal is
+`t ^ (ρ b - ρ a) f(a, b)(t⁻¹)`; coefficients in degrees above `ρ b - ρ a` are left in place. -/
 noncomputable def reflect (f : IncidenceAlgebra R[X] α) : IncidenceAlgebra R[X] α where
   toFun a b := (f a b).reflect (ρ b - ρ a)
-  eq_zero_of_not_le' a b hab := by rw [apply_eq_zero_of_not_le hab, reflect_zero]
+  eq_zero_of_not_le' a b hab := by rw [apply_eq_zero_of_not_le hab, Polynomial.reflect_zero]
 
 /-- The entries of the reversal of an incidence function. -/
 @[simp]
@@ -60,6 +66,26 @@ theorem reflect_apply (f : IncidenceAlgebra R[X] α) (a b : α) :
 theorem reflect_reflect (f : IncidenceAlgebra R[X] α) : reflect ρ (reflect ρ f) = f := by
   refine IncidenceAlgebra.ext fun a b _ ↦ ?_
   simp
+
+/-- The reversal of the zero incidence function is zero. -/
+@[simp]
+theorem reflect_zero : reflect ρ (0 : IncidenceAlgebra R[X] α) = 0 :=
+  IncidenceAlgebra.ext fun _ _ _ ↦ Polynomial.reflect_zero
+
+/-- Reversal is additive. -/
+theorem reflect_add (f g : IncidenceAlgebra R[X] α) :
+    reflect ρ (f + g) = reflect ρ f + reflect ρ g :=
+  IncidenceAlgebra.ext fun _ _ _ ↦ Polynomial.reflect_add _ _ _
+
+/-- Reversal commutes with negation. -/
+theorem reflect_neg {R : Type*} [Ring R] (f : IncidenceAlgebra R[X] α) :
+    reflect ρ (-f) = -reflect ρ f :=
+  IncidenceAlgebra.ext fun _ _ _ ↦ Polynomial.reflect_neg _ _
+
+/-- Reversal commutes with subtraction. -/
+theorem reflect_sub {R : Type*} [Ring R] (f g : IncidenceAlgebra R[X] α) :
+    reflect ρ (f - g) = reflect ρ f - reflect ρ g :=
+  IncidenceAlgebra.ext fun _ _ _ ↦ Polynomial.reflect_sub _ _ _
 
 end LE
 
@@ -78,7 +104,13 @@ theorem reflect_incidenceSignTwist {R : Type*} [Ring R] [LocallyFiniteOrder α] 
     (f : IncidenceAlgebra R[X] α) :
     reflect ρ (TauCeti.incidenceSignTwist σ f) = TauCeti.incidenceSignTwist σ (reflect ρ f) := by
   refine IncidenceAlgebra.ext fun a b _ ↦ ?_
-  obtain h | h := neg_one_pow_eq_or R[X] (σ a + σ b) <;> simp [h, reflect_neg]
+  obtain h | h := neg_one_pow_eq_or R[X] (σ a + σ b) <;> simp [h, Polynomial.reflect_neg]
+
+/-- Sign twisting preserves the degree of every entry. -/
+theorem natDegree_incidenceSignTwist_apply {R : Type*} [Ring R] [LocallyFiniteOrder α] (σ : α → ℕ)
+    (f : IncidenceAlgebra R[X] α) (a b : α) :
+    (TauCeti.incidenceSignTwist σ f a b).natDegree = (f a b).natDegree := by
+  obtain h | h := neg_one_pow_eq_or R[X] (σ a + σ b) <;> simp [h]
 
 variable {ρ} [LocallyFiniteOrder α] {f g : IncidenceAlgebra R[X] α}
 
@@ -109,6 +141,20 @@ theorem reflect_mul (hρ : Monotone ρ)
   obtain ⟨hax, hxb⟩ := mem_Icc.1 hx
   rw [← Nat.sub_add_sub_cancel (hρ hxb) (hρ hax), add_comm,
     Polynomial.reflect_mul _ _ (hf a x hax) (hg x b hxb)]
+
+/-- **Reciprocity for the inverse.** Let `f` and `g` be inverse to each other, with entries at
+`(a, b)` of degree at most `ρ b - ρ a`. If the reversal of `f` is `κ * f`, where the reversal of `κ`
+is a right inverse of `κ`, then the reversal of `g` is `g` times the reversal of `κ`. -/
+theorem reflect_eq_mul_reflect_of_mul_eq_one [DecidableEq α] {κ : IncidenceAlgebra R[X] α}
+    (hρ : Monotone ρ) (hf : ∀ a b, a ≤ b → (f a b).natDegree ≤ ρ b - ρ a)
+    (hg : ∀ a b, a ≤ b → (g a b).natDegree ≤ ρ b - ρ a) (hfg : f * g = 1) (hgf : g * f = 1)
+    (hκ : κ * reflect ρ κ = 1) (h : reflect ρ f = κ * f) :
+    reflect ρ g = g * reflect ρ κ := by
+  -- Reversing `g * f = 1` gives a left inverse `reflect ρ g * κ` of `f`, which must be `g`.
+  have hg' : reflect ρ g * κ = g := by
+    refine left_inv_eq_right_inv ?_ hfg
+    rw [mul_assoc, ← h, ← reflect_mul hρ hg hf, hgf, reflect_one]
+  rw [← mul_one (reflect ρ g), ← hκ, ← mul_assoc, hg']
 
 end Preorder
 

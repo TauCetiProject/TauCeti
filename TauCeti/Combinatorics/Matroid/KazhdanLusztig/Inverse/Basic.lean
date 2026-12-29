@@ -36,8 +36,9 @@ and equally by the same relation with `P` and `Q` exchanged.
   inverse Kazhdan–Lusztig polynomial of `(M ↾ G) ／ F`.
 * `Matroid.inverseKazhdanLusztigPolynomial_eq_of_orderIso`: the polynomial depends only on the
   lattice of flats.
-* `Matroid.sum_neg_one_pow_mul_kazhdanLusztigPolynomial_mul_inverse` and
-  `Matroid.sum_neg_one_pow_mul_inverse_mul_kazhdanLusztigPolynomial`: the two relations above.
+* `Matroid.sum_neg_one_pow_mul_kazhdanLusztigPolynomial_mul_inverseKazhdanLusztigPolynomial` and
+  `Matroid.sum_neg_one_pow_mul_inverseKazhdanLusztigPolynomial_mul_kazhdanLusztigPolynomial`: the
+  two relations above.
 * `Matroid.inverseKazhdanLusztigIncidence_apply_eq_sum_strictChains`: the expansion over the strict
   chains of flats.
 * `Matroid.two_mul_natDegree_inverseKazhdanLusztigPolynomial_lt`: the degree is less than half the
@@ -91,13 +92,9 @@ section Convolution
 
 variable [DecidableEq M.Flat]
 
-/-- The Kazhdan–Lusztig function is a unit of the incidence algebra. -/
-theorem isUnit_kazhdanLusztigIncidence : IsUnit M.kazhdanLusztigIncidence :=
-  isUnit_iff_forall_isUnit_apply_self.2 fun F ↦ by simp
-
 /-- The inverse Kazhdan–Lusztig function is the sign twist of the inverse of the Kazhdan–Lusztig
 function. -/
-theorem inverseKazhdanLusztigIncidence_eq :
+theorem inverseKazhdanLusztigIncidence_def :
     M.inverseKazhdanLusztigIncidence =
       incidenceSignTwist (grade ℕ) M.kazhdanLusztigIncidence⁻¹ʳ := by
   rw [inverseKazhdanLusztigIncidence]
@@ -105,18 +102,18 @@ theorem inverseKazhdanLusztigIncidence_eq :
 
 /-- The inverse Kazhdan–Lusztig function is a right inverse of the sign twist of the
 Kazhdan–Lusztig function. -/
-@[simp] theorem signTwist_kazhdanLusztigIncidence_mul_inverse :
+@[simp] theorem incidenceSignTwist_kazhdanLusztigIncidence_mul_inverseKazhdanLusztigIncidence :
     incidenceSignTwist (grade ℕ) M.kazhdanLusztigIncidence * M.inverseKazhdanLusztigIncidence =
       1 := by
-  rw [inverseKazhdanLusztigIncidence_eq, ← map_mul,
+  rw [inverseKazhdanLusztigIncidence_def, ← map_mul,
     Ring.mul_inverse_cancel _ isUnit_kazhdanLusztigIncidence, map_one]
 
 /-- The inverse Kazhdan–Lusztig function is a left inverse of the sign twist of the
 Kazhdan–Lusztig function. -/
-@[simp] theorem inverse_mul_signTwist_kazhdanLusztigIncidence :
+@[simp] theorem inverseKazhdanLusztigIncidence_mul_incidenceSignTwist_kazhdanLusztigIncidence :
     M.inverseKazhdanLusztigIncidence * incidenceSignTwist (grade ℕ) M.kazhdanLusztigIncidence =
       1 := by
-  rw [inverseKazhdanLusztigIncidence_eq, ← map_mul,
+  rw [inverseKazhdanLusztigIncidence_def, ← map_mul,
     Ring.inverse_mul_cancel _ isUnit_kazhdanLusztigIncidence, map_one]
 
 /-- **The strict-chain expansion.** The entry of the inverse Kazhdan–Lusztig function at `F ≤ G` is
@@ -134,7 +131,7 @@ theorem inverseKazhdanLusztigIncidence_apply_eq_sum_strictChains {F G : M.Flat} 
       (-(M.kazhdanLusztigIncidence - 1)).geometricInverse (grade ℕ) := by
     rw [geometricInverse_eq_inverse_one_sub _ _ (fun F ↦ by simp [IncidenceAlgebra.sub_apply])
       grade_strictMono, hf]
-  rw [inverseKazhdanLusztigIncidence_eq, incidenceSignTwist_apply_of_le _ _ (grade_mono hFG), hinv,
+  rw [inverseKazhdanLusztigIncidence_def, incidenceSignTwist_apply_of_le _ _ (grade_mono hFG), hinv,
     geometricInverse_neg_sub_one_apply_eq_sum_strictChains _ kazhdanLusztigIncidence_self]
   simp only [mul_sum, pow_add, mul_assoc]
 
@@ -144,7 +141,8 @@ end Convolution
 @[simp] lemma inverseKazhdanLusztigIncidence_self (F : M.Flat) :
     M.inverseKazhdanLusztigIncidence F F = 1 := by
   classical
-  simpa using (mul_eq_one_iff.1 (signTwist_kazhdanLusztigIncidence_mul_inverse (M := M))).1 F
+  have h := incidenceSignTwist_kazhdanLusztigIncidence_mul_inverseKazhdanLusztigIncidence (M := M)
+  simpa using (mul_eq_one_iff.1 h).1 F
 
 /-- The entries of the inverse Kazhdan–Lusztig function only depend on the isomorphism type of the
 interval of flats. -/
@@ -152,8 +150,9 @@ theorem inverseKazhdanLusztigIncidence_apply_eq_of_Icc {F G : M.Flat} {F' G' : N
     (e : Set.Icc F G ≃o Set.Icc F' G') :
     M.inverseKazhdanLusztigIncidence F G = N.inverseKazhdanLusztigIncidence F' G' := by
   classical
-  refine e.inv_apply_eq_of_Icc inverse_mul_signTwist_kazhdanLusztigIncidence
-    signTwist_kazhdanLusztigIncidence_mul_inverse fun x y hxy ↦ ?_
+  refine e.inv_apply_eq_of_Icc
+    inverseKazhdanLusztigIncidence_mul_incidenceSignTwist_kazhdanLusztigIncidence
+    incidenceSignTwist_kazhdanLusztigIncidence_mul_inverseKazhdanLusztigIncidence fun x y hxy ↦ ?_
   -- the interval `[x, y]` is isomorphic to its image under `e`
   let e' : Set.Icc (x : M.Flat) y ≃o Set.Icc (e x : N.Flat) (e y) :=
     (Set.Icc.iccOrderIso x y).symm.trans ((e.Icc x y).trans (Set.Icc.iccOrderIso (e x) (e y)))
@@ -238,11 +237,10 @@ theorem two_mul_natDegree_inverseKazhdanLusztigIncidence_lt {F G : M.Flat} (hFG 
     2 * (M.inverseKazhdanLusztigIncidence F G).natDegree < grade ℕ G - grade ℕ F := by
   classical
   refine two_mul_natDegree_apply_lt_of_mul_eq_one grade_mono
-    signTwist_kazhdanLusztigIncidence_mul_inverse (fun F ↦ by simp) (fun F G h ↦ ?_) hFG
-  have := two_mul_natDegree_kazhdanLusztigIncidence_lt h
-  rw [incidenceSignTwist_apply]
-  obtain hs | hs := neg_one_pow_eq_or ℤ[X] (grade ℕ F + grade ℕ G) <;>
-    simpa only [hs, one_mul, neg_mul, natDegree_neg] using this
+    incidenceSignTwist_kazhdanLusztigIncidence_mul_inverseKazhdanLusztigIncidence
+    (fun F ↦ by simp) (fun F G h ↦ ?_) hFG
+  rw [natDegree_incidenceSignTwist_apply]
+  exact two_mul_natDegree_kazhdanLusztigIncidence_lt h
 
 /-- The degree of the inverse Kazhdan–Lusztig polynomial of a finite matroid of positive rank is
 less than half the rank. -/
@@ -265,20 +263,22 @@ variable (M)
 
 /-- For a finite loopless matroid `M`, the sum over the flats `F` of
 `(-1) ^ r(F) P_{M ↾ F} Q_{M ／ F}` is `1` in rank zero and `0` in positive rank. -/
-theorem sum_neg_one_pow_mul_kazhdanLusztigPolynomial_mul_inverse [M.Loopless] :
+theorem sum_neg_one_pow_mul_kazhdanLusztigPolynomial_mul_inverseKazhdanLusztigPolynomial
+    [M.Loopless] :
     ∑ F ∈ Icc (⊥ : M.Flat) ⊤, (-1) ^ (M.eRk F).toNat *
       (M ↾ (F : Set α)).kazhdanLusztigPolynomial *
         (M ／ (F : Set α)).inverseKazhdanLusztigPolynomial = if M.eRank = 0 then 1 else 0 := by
   classical
   simp only [← Flat.bot_eq_top_iff]
-  rw [← IncidenceAlgebra.one_apply, ← signTwist_kazhdanLusztigIncidence_mul_inverse,
+  rw [← IncidenceAlgebra.one_apply,
+    ← incidenceSignTwist_kazhdanLusztigIncidence_mul_inverseKazhdanLusztigIncidence,
     IncidenceAlgebra.mul_apply]
   refine sum_congr rfl fun F _ ↦ ?_
   simp
 
 /-- For a finite matroid `M`, the sum over the flats `F` of
 `(-1) ^ r(F) Q_{M ↾ F} P_{M ／ F}` is `1` in rank zero and `0` in positive rank. -/
-theorem sum_neg_one_pow_mul_inverse_mul_kazhdanLusztigPolynomial :
+theorem sum_neg_one_pow_mul_inverseKazhdanLusztigPolynomial_mul_kazhdanLusztigPolynomial :
     ∑ F ∈ Icc (⊥ : M.Flat) ⊤, (-1) ^ (M.eRk F).toNat *
       (M ↾ (F : Set α)).inverseKazhdanLusztigPolynomial *
         (M ／ (F : Set α)).kazhdanLusztigPolynomial = if M.eRank = 0 then 1 else 0 := by
@@ -288,7 +288,8 @@ theorem sum_neg_one_pow_mul_inverse_mul_kazhdanLusztigPolynomial :
       (M ↾ (F : Set α)).inverseKazhdanLusztigPolynomial *
         (M ／ (F : Set α)).kazhdanLusztigPolynomial =
       (-1) ^ M.eRank.toNat * (1 : IncidenceAlgebra ℤ[X] M.Flat) ⊥ ⊤ := by
-    rw [← inverse_mul_signTwist_kazhdanLusztigIncidence, IncidenceAlgebra.mul_apply, mul_sum]
+    rw [← inverseKazhdanLusztigIncidence_mul_incidenceSignTwist_kazhdanLusztigIncidence,
+      IncidenceAlgebra.mul_apply, mul_sum]
     refine sum_congr rfl fun F _ ↦ ?_
     simp only [inverseKazhdanLusztigIncidence_bot, incidenceSignTwist_apply,
       Flat.grade_eq_toNat_eRk, Flat.coe_top, eRk_ground, kazhdanLusztigIncidence_top, pow_add]

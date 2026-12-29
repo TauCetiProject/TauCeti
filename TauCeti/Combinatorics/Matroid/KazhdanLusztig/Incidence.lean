@@ -10,6 +10,7 @@ public import TauCeti.Combinatorics.Matroid.KazhdanLusztig.Existence
 import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.Units
 import TauCeti.Combinatorics.Matroid.CharacteristicPolynomial.Flats
 import TauCeti.Combinatorics.Matroid.CharacteristicPolynomial.Interval
+import TauCeti.Combinatorics.Matroid.Rank.ENat
 
 /-!
 # The Kazhdan–Lusztig function of the lattice of flats
@@ -92,6 +93,21 @@ contraction `M ／ F`. -/
     M.characteristicIncidence F ⊤ = (M ／ (F : Set α)).characteristicPolynomial := by
   simp [characteristicIncidence_apply_of_le]
 
+/-- In a loopless matroid the entry of the characteristic function at `∅ ≤ F` is the characteristic
+polynomial of the restriction `M ↾ F`. -/
+@[simp] lemma characteristicIncidence_bot [M.Finite] [M.Loopless] (F : M.Flat) :
+    M.characteristicIncidence ⊥ F = (M ↾ (F : Set α)).characteristicPolynomial := by
+  simp [characteristicIncidence_apply_of_le]
+
+/-- The characteristic function is `1` on the diagonal. -/
+@[simp] lemma characteristicIncidence_self [M.Finite] (F : M.Flat) :
+    M.characteristicIncidence F F = 1 := by
+  have := Flat.restrict_contract_loopless (le_refl F)
+  have h : (M ↾ (F : Set α)) ／ (F : Set α) = emptyOn α :=
+    eRank_eq_zero_iff_eq_emptyOn.1 (by simp [eRank_def])
+  rw [characteristicIncidence_apply_of_le le_rfl]
+  simp only [h, characteristicPolynomial_emptyOn]
+
 /-- The Kazhdan–Lusztig function is `1` on the diagonal. -/
 @[simp] lemma kazhdanLusztigIncidence_self (F : M.Flat) :
     M.kazhdanLusztigIncidence F F = 1 := by
@@ -99,6 +115,11 @@ contraction `M ／ F`. -/
   refine TauCeti.isKL_kazhdanLusztigPolynomial.eq_one_of_eRank_eq_zero
     (Flat.restrict_contract_loopless le_rfl) ?_
   simp [eRank_def]
+
+/-- The Kazhdan–Lusztig function is a unit of the incidence algebra. -/
+theorem isUnit_kazhdanLusztigIncidence [M.Finite] [DecidableEq M.Flat] :
+    IsUnit M.kazhdanLusztigIncidence :=
+  isUnit_iff_forall_isUnit_apply_self.2 fun F ↦ by simp
 
 /-- The entries of the Kazhdan–Lusztig function only depend on the isomorphism type of the interval
 of flats. -/
@@ -113,6 +134,22 @@ theorem kazhdanLusztigIncidence_apply_eq_of_Icc [M.Finite] [N.Finite]
     have := Flat.restrict_contract_loopless h'
     rw [kazhdanLusztigIncidence_apply_of_le h, kazhdanLusztigIncidence_apply_of_le h']
     exact kazhdanLusztigPolynomial_eq_of_orderIso
+      ((Flat.iccOrderIso h).symm.trans (e.trans (Flat.iccOrderIso h')))
+  · rw [apply_eq_zero_of_not_le h, apply_eq_zero_of_not_le (mt hle.2 h)]
+
+/-- The entries of the characteristic function only depend on the isomorphism type of the interval
+of flats. -/
+theorem characteristicIncidence_apply_eq_of_Icc [M.Finite] [N.Finite]
+    (e : Set.Icc F G ≃o Set.Icc F' G') :
+    M.characteristicIncidence F G = N.characteristicIncidence F' G' := by
+  have hle : F ≤ G ↔ F' ≤ G' := by
+    simpa only [Set.nonempty_coe_sort, Set.nonempty_Icc] using e.toEquiv.nonempty_congr
+  by_cases h : F ≤ G
+  · have h' := hle.1 h
+    have := Flat.restrict_contract_loopless h
+    have := Flat.restrict_contract_loopless h'
+    rw [characteristicIncidence_apply_of_le h, characteristicIncidence_apply_of_le h']
+    exact characteristicPolynomial_eq_of_orderIso
       ((Flat.iccOrderIso h).symm.trans (e.trans (Flat.iccOrderIso h')))
   · rw [apply_eq_zero_of_not_le h, apply_eq_zero_of_not_le (mt hle.2 h)]
 
@@ -185,8 +222,8 @@ theorem reflect_kazhdanLusztigIncidence :
   refine (sum_bij' (fun H hH ↦ e ⟨H, mem_Icc.1 hH⟩) (fun X _ ↦ (e.symm X : M.Flat))
     (by simp) (fun X _ ↦ mem_Icc.2 (e.symm X).property) (by simp) (by simp) fun H hH ↦ ?_).symm
   obtain ⟨hFH, hHG⟩ := mem_Icc.1 hH
-  have hFH' : (F : Set α) ⊆ H := hFH
-  have hHG' : (H : Set α) ⊆ G := hHG
+  have hFH' : (F : Set α) ⊆ H := SetLike.coe_subset_coe.2 hFH
+  have hHG' : (H : Set α) ⊆ G := SetLike.coe_subset_coe.2 hHG
   rw [characteristicIncidence_apply_of_le hFH, kazhdanLusztigIncidence_apply_of_le hHG]
   simp only [e, Flat.coe_iccOrderIso, contract_contract, Set.union_sdiff_cancel hFH',
     ← restrict_contract_eq_contract_restrict _ hFH', restrict_restrict_eq _ hHG']

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Matroid.KazhdanLusztig.Inverse.Basic
+import TauCeti.Algebra.Polynomial.Reverse
 import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.GeometricLattice
 import TauCeti.Combinatorics.Matroid.Flat.Geometric
 import TauCeti.Combinatorics.Matroid.KazhdanLusztig.Inverse.Reciprocity
@@ -54,13 +55,12 @@ theorem coeff_zero_inverseKazhdanLusztigIncidence [DecidableEq M.Flat] {F G : M.
   -- The constant term is the coefficient of `t ^ n` in the reversal, given by reciprocity.
   have h := congrArg (fun g : IncidenceAlgebra ℤ[X] M.Flat ↦ (g F G).coeff n)
     (reflect_inverseKazhdanLusztigIncidence (M := M))
-  simp only [reflect_apply, IncidenceAlgebra.mul_apply, finsetSum_coeff, ← hn, coeff_reflect,
-    revAt_le le_rfl, Nat.sub_self] at h
+  simp only [reflect_apply, IncidenceAlgebra.mul_apply, finsetSum_coeff, ← hn,
+    coeff_reflect_self] at h
   rw [h, sum_eq_single_of_mem F (left_mem_Icc.2 hFG)]
   · rw [inverseKazhdanLusztigIncidence_self, one_mul,
       incidenceSignTwist_apply_of_le _ _ (grade_mono hFG), reflect_apply, ← hn,
-      ← C_1, ← C_neg, ← C_pow, coeff_C_mul, coeff_reflect, revAt_le le_rfl, Nat.sub_self,
-      coeff_zero_characteristicIncidence]
+      ← C_1, ← C_neg, ← C_pow, coeff_C_mul, coeff_reflect_self, coeff_zero_characteristicIncidence]
   -- The terms above `F` have degree less than `n`, by the half-degree bound.
   · intro H hH hHF
     obtain ⟨hFH, hHG⟩ := mem_Icc.1 hH
@@ -68,10 +68,8 @@ theorem coeff_zero_inverseKazhdanLusztigIncidence [DecidableEq M.Flat] {F G : M.
     have h₂ := grade_mono (𝕆 := ℕ) hHG
     have h₃ : (incidenceSignTwist (grade ℕ) (reflect (grade ℕ) M.characteristicIncidence)
         H G).natDegree ≤ grade ℕ G - grade ℕ H := by
-      rw [← reflect_incidenceSignTwist, reflect_apply]
-      refine natDegree_reflect_le.trans (max_le le_rfl ?_)
-      rw [incidenceSignTwist_apply, ← C_1, ← C_neg, ← C_pow]
-      exact (natDegree_C_mul_le _ _).trans (natDegree_characteristicIncidence_le hHG)
+      rw [natDegree_incidenceSignTwist_apply, reflect_apply]
+      exact natDegree_reflect_le_of_natDegree_le (natDegree_characteristicIncidence_le hHG)
     refine coeff_eq_zero_of_natDegree_lt (natDegree_mul_le.trans_lt ?_)
     omega
 
@@ -142,8 +140,7 @@ theorem inverseKazhdanLusztigPolynomial_eq_of_eRank_eq_two (hM : M.eRank = 2) :
     sum_congr rfl fun F hF ↦ mu_eq_neg_one_of_covBy ℤ <|
       bot_covBy_iff.2 (Flat.isAtom_iff_eRk_eq_one.2 ((hatom F).2 hF))
   rw [inverseKazhdanLusztigPolynomial_eq_C_of_eRank_le_two hM.le, hM, hset, Set.ncard_coe_finset,
-    mu_eq_neg_sum_Ico_of_ne hne.ne, ← insert_left_Ioo hne, sum_insert left_notMem_Ioo, hsum,
-    mu_self]
+    mu_eq_neg_sum_Ico_of_ne hne.ne, ← add_sum_Ioo_eq_sum_Ico hne, hsum, mu_self]
   simp
   ring
 
