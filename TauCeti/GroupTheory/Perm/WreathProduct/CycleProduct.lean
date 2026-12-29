@@ -186,15 +186,16 @@ theorem exists_pow_eq_inl_const {C : Type*} [CommGroup C] {w : WreathProduct C �
   have hcomm := pow_mul_comm' w m
   generalize w ^ m = y at hright hcomm ⊢
   -- `w` commutes with `y`, so the top permutation of `w` fixes the base coordinates of `y`.
-  have hfix (i : ι) : y.left (w.right⁻¹ i) = y.left i := by
-    have h := congrFun (congrArg SemidirectProduct.left hcomm) i
-    simpa [hright, mul_comm] using h.symm
-  have hfix' (i : ι) : y.left (w.right i) = y.left i := by simpa using (hfix (w.right i)).symm
+  have hfix (i : ι) : y.left (w.right i) = y.left i := by
+    have h := congrFun (congrArg SemidirectProduct.left hcomm) (w.right • i)
+    rw [PermutationWreathProduct.mul_left, PermutationWreathProduct.mul_left, hright, inv_one,
+      one_smul, inv_smul_smul, Perm.smul_def, mul_comm] at h
+    exact mul_left_cancel h
   obtain hι | ⟨⟨i₀⟩⟩ := isEmpty_or_nonempty ι
   · exact ⟨1, SemidirectProduct.ext (funext hι.elim) hright⟩
   refine ⟨y.left i₀, SemidirectProduct.ext (funext fun i ↦ ?_) hright⟩
   rw [SemidirectProduct.left_inl]
-  exact ((hw i₀ i).apply_eq_of_apply_eq hfix').symm
+  exact ((hw i₀ i).apply_eq_of_apply_eq hfix).symm
 
 /-- **The sum over the base group.** Let `v` be a permutation of a finite set `ι` and let `D` be a
 finite group. For functions `F q` on `D` indexed by the cycles `q` of `v`, fixed points included,

@@ -37,12 +37,12 @@ the dominant chamber, and in particular the alcove of `a t_λ` need not lie in a
 chamber.
 
 A nonempty `X_w(b)` determines the Kottwitz invariant of `b`
-(`TauCeti.ADLV.kottwitzInvariant_eq_of_affineDeligneLusztigPoints_nonempty`). For the converse, let `λ` be non-constant. The Deligne–Lusztig reduction method leads from `a t_λ` to
-`t_λ c` for a Coxeter element `c` of `S_(n+1)`, which is a cycle of length `n + 1`. The power of
-`t_λ c` whose exponent is the order of `c` is a translation by a constant vector, because it
-commutes with `t_λ c`. So the class of the lift of `t_λ c` is basic, and it is the class of `b`
-because the Kottwitz invariants agree. If `λ` is constant, the same argument applies to `a t_λ`
-itself.
+(`TauCeti.ADLV.kottwitzInvariant_eq_of_affineDeligneLusztigPoints_nonempty`). For the converse, let
+`λ` be non-constant. The Deligne–Lusztig reduction method leads from `a t_λ` to `t_λ c` for a
+Coxeter element `c` of `S_(n+1)`, which is a cycle of length `n + 1`. The power of `t_λ c` whose
+exponent is the order of `c` is a translation by a constant vector, because it commutes with
+`t_λ c`. So the class of the lift of `t_λ c` is basic, and it is the class of `b` because the
+Kottwitz invariants agree. If `λ` is constant, the same argument applies to `a t_λ` itself.
 
 The result is stated for a local ring `O` with a surjective endomorphism that extends to `σ`. It is
 then specialized to the fraction field of the Witt vectors of an algebraically closed field, and to

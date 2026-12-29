@@ -16,8 +16,8 @@ import TauCeti.NumberTheory.HeckeStacks.ADLV.Framing
 Let `L` be a commutative ring with an endomorphism `σ` and a `σ`-invariant valuation `v` with values
 in `ℤᵐ⁰`, and let `u` be a unit of `L` with `v u = exp (-1)`. Let `I` be a subgroup of `GL_n(L)`
 which consists of images of invertible matrices over a ring `O` on which `v ≤ 1`, for instance an
-Iwahori subgroup. For `w = (x, r)` in `ℤ ^ n ⋊ S_n` let `X_w(b)` be the affine Deligne–Lusztig set at
-level `I` of the monomial lift of `w` for `u` (`TauCeti.GeneralLinear.iwahoriWeylLift`).
+Iwahori subgroup. For `w = (x, r)` in `ℤ ^ n ⋊ S_n` let `X_w(b)` be the affine Deligne–Lusztig set
+at level `I` of the monomial lift of `w` for `u` (`TauCeti.GeneralLinear.iwahoriWeylLift`).
 
 The Kottwitz invariant, the order of the determinant, is trivial on `I`. So if `X_w(b)` is nonempty,
 the Kottwitz invariant of `b` is that of the lift of `w`, which is `-∑ x i`.

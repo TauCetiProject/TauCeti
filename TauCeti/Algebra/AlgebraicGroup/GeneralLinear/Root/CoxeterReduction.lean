@@ -134,9 +134,8 @@ theorem exists_hasReductionPath_isTwistedCoxeterElement
       J = Set.univ := by
     rw [← typeAWeylGroupEquiv_mem_parabolic_image_iff P b e (cartanMatrix_diagonalRootBase n),
       MulEquiv.apply_symm_apply] at hJ
-    have h := ha _ hJ
     exact Set.image_injective.2 e.injective
-      (h.trans (Set.image_univ_of_surjective e.surjective).symm)
+      ((ha _ hJ).trans (Set.image_univ_of_surjective e.surjective).symm)
   obtain ⟨c, m, hc, -, -, hpath⟩ := b.exists_hasReductionPath_isTwistedCoxeterElement 1 hdom
     (fun J hJ _ h ↦ exists_root'_ne_zero_of_isOrthogonal hne hJ h) (fun J _ ↦ ha' J)
   rw [map_one, CoxeterSystem.isTwistedCoxeterElement_one_iff] at hc
@@ -145,14 +144,21 @@ theorem exists_hasReductionPath_isTwistedCoxeterElement
     ⟨l.map e, hl.map e.injective, fun i ↦ ?_, rfl⟩, ?_⟩
   · obtain ⟨j, rfl⟩ := e.surjective i
     exact List.mem_map_of_mem (hl' j)
-  have hword : E ((weylCoxeterSystem P b).wordProd l) =
-      (permCoxeterSystem (n + 1)).wordProd (l.map e) := typeAWeylGroupEquiv_wordProd _ _ _ _ l
+  have hword := typeAWeylGroupEquiv_wordProd P b e (cartanMatrix_diagonalRootBase n) l
   have hε (w) : ε (inr (E w)) = P.weylGroupToExtendedAffine w :=
     diagonalExtendedAffineWeylGroupMulEquiv_inr_typeAWeylGroupEquiv w
   have hinl : ε (inl fun i ↦ .ofAdd (lam i)) = P.cocharacterTranslation (.ofAdd (lam ·.down)) :=
     diagonalExtendedAffineWeylGroupMulEquiv_inl _
-  rw [← hε, E.apply_symm_apply, ← hε, hword, ← hinl, ← map_mul, ← map_mul,
-    ← mul_one (ε (inr a * _))] at hpath
+  have hsource : P.weylGroupToExtendedAffine (E.symm a) *
+      P.cocharacterTranslation (.ofAdd (lam ·.down)) =
+        ε (inr a * inl fun i ↦ .ofAdd (lam i)) * 1 := by
+    rw [mul_one, map_mul, hinl, ← hε, E.apply_symm_apply]
+  have htarget : P.cocharacterTranslation (.ofAdd (lam ·.down)) *
+      P.weylGroupToExtendedAffine ((weylCoxeterSystem P b).wordProd l) =
+        ε ((inl fun i ↦ .ofAdd (lam i)) *
+          inr ((permCoxeterSystem (n + 1)).wordProd (l.map e))) := by
+    rw [map_mul, hinl, ← hword, hε]
+  rw [hsource, htarget] at hpath
   obtain ⟨y, hy, hpath⟩ := MonoidHom.HasReductionPath.exists_of_mul_right (ι := ε.toMonoidHom)
     (c := 1) (τ' := .id _) (t := fun i : b.support ↦ inr (E (weylGroup.ofIdx P i)))
     (ℓ' := fun w ↦ b.iwahoriWeylLength (ε w)) (fun x ↦ by simp) (fun x ↦ by simp)

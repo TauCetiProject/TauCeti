@@ -65,8 +65,8 @@ then the codimension.
   finite Weyl group changes the length by `1`, with the sign given by a shift along the simple root.
 * `RootPairing.Base.inclusion_simple_mul_eq_mul_inclusion_simple_of_iwahoriWeylLength_eq`: the
   exchange property `s f = f t` for two simple reflections `s` and `t` of the affine Weyl group.
-* `iwahoriWeylLength_lt_or_lt_or_inclusion_simple_mul_eq_mul_inclusion_simple`: if
-  `ℓ(s f t) = ℓ(f)`, then `s` or `t` lowers the length of `f`, or `s f = f t`.
+* `RootPairing.Base.iwahoriWeylLength_lt_or_lt_or_inclusion_simple_mul_eq_mul_inclusion_simple`:
+  if `ℓ(s f t) = ℓ(f)`, then `s` or `t` lowers the length of `f`, or `s f = f t`.
 * `RootPairing.Base.alcoveShift_twistedNorm`: the shift of a twisted norm.
 
 ## References
@@ -419,8 +419,8 @@ theorem inclusion_simple_mul_eq_mul_inclusion_simple_of_iwahoriWeylLength_eq
     iwahoriWeylLength_inclusion_affineWeylGroup] at h₁ h₂ ⊢
   rw [b.componentAffineWeylCoxeterSystem.simple_mul_eq_mul_simple_of_length_eq h₁ h₂]
 
-/-- Let `s` and `t` be simple reflections of the affine Weyl group. If `ℓ(s f t) = ℓ(f)`, then `s` or
-`t` lowers the length of `f` from its side, or `s f = f t`. -/
+/-- Let `s` and `t` be simple reflections of the affine Weyl group. If `ℓ(s f t) = ℓ(f)`, then `s`
+or `t` lowers the length of `f` from its side, or `s f = f t`. -/
 theorem iwahoriWeylLength_lt_or_lt_or_inclusion_simple_mul_eq_mul_inclusion_simple
     {s t : b.AffineDynkinNode} {f : P.extendedAffineWeylGroup}
     (h : b.iwahoriWeylLength (Subgroup.inclusion P.affineWeylGroup_le_extendedAffineWeylGroup
