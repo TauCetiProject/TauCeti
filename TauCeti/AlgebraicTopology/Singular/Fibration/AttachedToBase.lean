@@ -548,6 +548,8 @@ private def preimagePairIso {A s t : Set B} (hst : s ⊆ t) (htA : t ⊆ A) :
   TopPair.isoOfHomeo (Homeomorph.Set.preimageVal (preimage_mono (f := p) htA))
     fun x ↦ by
       rw [TopPair.range_ofInclusion_map, TopPair.range_ofInclusion_map]
+      -- Unfolding the preimages and `restrictOver`, the two sides say that `p x ∈ s` and that
+      -- `p y ∈ s`, where `y` is the image of `x`, which is the same point of `E`.
       exact Iff.of_eq (congrArg (fun y : E ↦ p y ∈ s) (congrArg Subtype.val
         (Homeomorph.Set.preimageVal_apply (preimage_mono (f := p) htA) x))).symm
 
@@ -569,6 +571,7 @@ private def pullbackPairIso {A : Set B} (hgA : ∀ y, g y ∈ A) (S' : Set U) :
         (continuous_subtypeVal.comp (continuous_snd.comp continuous_subtypeVal))).subtype_mk _ }
     fun x ↦ by
       rw [TopPair.range_ofSubset_map, TopPair.range_ofSubset_map]
+      -- Unfolding the preimages and `TopCat.pullbackFst`, both sides say that `x.val.1 ∈ S'`.
       exact Iff.rfl
 
 omit [T2Space B] [RelCWComplex C D] in
@@ -581,11 +584,16 @@ private theorem pullbackPairIso_hom_comp_pullbackPreimagePairMap {A : Set B} (hD
       pullbackPreimagePairMap p g hDA hgA hgS :=
   TopPair.hom_ext_of_fst _ <| by
     ext x
-    exact (congrArg (TopPair.Hom.fst (preimagePairIso p hDA subset_rfl).hom)
-      (congrArg (TopPair.Hom.fst (pullbackPreimagePairMap (restrictOver p A) (corestrict g hgA)
-        (preimage_mono (f := Subtype.val) hDA) (fun y ↦ hgA y) fun _ hy ↦ hgS hy))
-          (TopPair.isoOfHomeo_hom_fst_apply _ _ x))).trans
-            ((TopPair.isoOfHomeo_hom_fst_apply _ _ _).trans (Homeomorph.Set.preimageVal_apply _ _))
+    simp only [pullbackPairIso, preimagePairIso, TopPair.Hom.fst_comp, ConcreteCategory.comp_apply,
+      TopPair.isoOfHomeo_hom_fst_apply]
+    -- The outer isomorphism is on a pair equal to the source of `preimagePairIso` only after
+    -- unfolding, so it is computed by a term.
+    refine ((TopPair.isoOfHomeo_hom_fst_apply _ _ _).trans
+      (Homeomorph.Set.preimageVal_apply _ _)).trans (Subtype.ext (Eq.trans ?_
+        (coe_pullbackPreimagePairMap_fst_apply g hDA hgA hgS x).symm))
+    exact congrArg Subtype.val (coe_pullbackPreimagePairMap_fst_apply (p := restrictOver p A)
+      (corestrict g hgA) (preimage_mono (f := Subtype.val) hDA) (fun y ↦ hgA y)
+        (fun _ hy ↦ hgS hy) _)
 
 /-- **The relative homology over a complex read on one-cell complexes over its cells.** Let `(C, D)`
 be a finite-dimensional relative CW complex in `B` with all cells attached along the base, let `A`

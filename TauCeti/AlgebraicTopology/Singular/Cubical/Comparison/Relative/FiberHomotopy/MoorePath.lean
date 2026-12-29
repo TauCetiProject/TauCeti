@@ -127,7 +127,8 @@ the Moore-path replacement of `p : Z → Y`. It is a map of pairs from `F'_{y₀
 pullback along `e` of the homotopy pullback `B ×_Y Z'`, relative to its part over `S`. -/
 def appendPairMap :
     (TopPair.ofSubset (X := TopCat.of D) S).prodLeft (TopCat.of (Fiber p y₀)) ⟶
-      TopPair.ofSubset (TopCat.pullbackFst e (TopCat.ofHom (baseProj p θ j)) ⁻¹' S) :=
+      TopPair.ofSubset (TopCat.pullbackFst e
+        (TopCat.ofHom (j.comp (ContinuousMap.pullbackFst θ (endpoint p)))) ⁻¹' S) :=
   TopPair.ofHom
     (TopCat.ofHom ⟨fun z : Fiber p y₀ × D ↦ ⟨(z.2, appendFromMap p θ y₀ (z.1, s z.2)), by
       simp [hs]⟩, by fun_prop⟩)
@@ -138,26 +139,30 @@ def appendPairMap :
 /-- The appending map sends `(x, d)` to `(d, append (x, s d))`. -/
 theorem coe_appendPairMap_fst_apply (z : Fiber p y₀ × D) :
     (TopPair.Hom.fst (appendPairMap p s hs S) z :
-      {q : D × MooreReplacementPullback p θ // e q.1 = TopCat.ofHom (baseProj p θ j) q.2}).val =
+      {q : D × MooreReplacementPullback p θ //
+        e q.1 = TopCat.ofHom (j.comp (ContinuousMap.pullbackFst θ (endpoint p))) q.2}).val =
         (z.2, appendFromMap p θ y₀ (z.1, s z.2)) :=
   (rfl)
 
 include hs in
 /-- For injective `j`, a point `(d, y)` of the pullback along `e` lies over `(s d).point`. -/
 private theorem point_eq_fst (hj : Function.Injective j)
-    (q : {q : D × MooreReplacementPullback p θ // e q.1 = TopCat.ofHom (baseProj p θ j) q.2}) :
+    (q : {q : D × MooreReplacementPullback p θ //
+      e q.1 = TopCat.ofHom (j.comp (ContinuousMap.pullbackFst θ (endpoint p))) q.2}) :
     (s q.val.1).point = q.val.2.fst := by
   have hq := q.property
-  simp only [TopCat.hom_ofHom, baseProj_apply] at hq
+  simp only [TopCat.hom_ofHom, ContinuousMap.comp_apply, ContinuousMap.coe_pullbackFst] at hq
   exact hj ((hs _).trans hq)
 
 /-- For injective `j`, the pullback of `B ×_Y Z'` along `e` is the homotopy pullback of `p` and the
 map `d ↦ θ (s d).point`. -/
 private def pullbackHomeomorph (hj : Function.Injective j) :
     MooreReplacementPullback p (θ.comp ⟨fun d ↦ (s d).point, by fun_prop⟩) ≃ₜ
-      {q : D × MooreReplacementPullback p θ // e q.1 = TopCat.ofHom (baseProj p θ j) q.2} where
-  toFun y := ⟨(y.fst, ⟨((s y.fst).point, y.snd), y.property⟩),
-    (hs _).symm.trans (baseProj_apply (j := j) p ⟨((s y.fst).point, y.snd), y.property⟩).symm⟩
+      {q : D × MooreReplacementPullback p θ //
+        e q.1 = TopCat.ofHom (j.comp (ContinuousMap.pullbackFst θ (endpoint p))) q.2} where
+  toFun y := ⟨(y.fst, ⟨((s y.fst).point, y.snd), y.property⟩), by
+    simp only [TopCat.hom_ofHom, ContinuousMap.comp_apply, ContinuousMap.coe_pullbackFst]
+    exact (hs _).symm⟩
   invFun q := ⟨(q.val.1, q.val.2.snd),
     (congrArg θ (point_eq_fst p s hs hj q)).trans q.val.2.property⟩
   left_inv _ := rfl
@@ -168,13 +173,15 @@ private def pullbackHomeomorph (hj : Function.Injective j) :
 /-- The fibre homotopy equivalence `(x, d) ↦ (d, append (x, s d))`. -/
 private def appendFiberHomotopyEquiv (hj : Function.Injective j) :
     FiberHomotopyEquiv (ContinuousMap.snd : C(Fiber p y₀ × D, D))
-      (TopCat.pullbackFst e (TopCat.ofHom (baseProj p θ j))).hom :=
+      (TopCat.pullbackFst e
+        (TopCat.ofHom (j.comp (ContinuousMap.pullbackFst θ (endpoint p))))).hom :=
   (FiberHomotopyEquiv.ofHomeomorph (Homeomorph.prodComm _ _) rfl).trans
     ((fiberHomotopyEquiv (p := p) (f := θ.comp ⟨fun d ↦ (s d).point, by fun_prop⟩)
       ⟨fun d ↦ (s d).path, by fun_prop⟩
       (fun d ↦ MoorePathPullback.source_path _) fun d ↦ MoorePathPullback.target_path _).trans
         (FiberHomotopyEquiv.ofHomeomorph
-          (q := (TopCat.pullbackFst e (TopCat.ofHom (baseProj p θ j))).hom)
+          (q := (TopCat.pullbackFst e
+            (TopCat.ofHom (j.comp (ContinuousMap.pullbackFst θ (endpoint p))))).hom)
           (pullbackHomeomorph p s hs hj) (ContinuousMap.ext fun y ↦
             (congrFun (ContinuousMap.coe_pullbackFst _ _) y).symm)))
 

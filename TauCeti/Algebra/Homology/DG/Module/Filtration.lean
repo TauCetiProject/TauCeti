@@ -38,9 +38,10 @@ when both filtrations are exhaustive, for `f` itself
 a quasi-isomorphism on the graded pieces, between filtrations that are exhaustive and start with a
 stage on which it is a quasi-isomorphism, is a quasi-isomorphism.
 
-The same chase runs modulo a base stage (`TauCeti.exists_differential_sub_mem_and_add_sub_mem_of_le`
-and its iterates): a map that is a quasi-isomorphism on the graded pieces above the stage `q₀` is
-a quasi-isomorphism from `M / F q₀` to `N / G q₀`
+That `f` is a quasi-isomorphism from `M₁ / M₀` to `N₁ / N₀` in this sense is the predicate
+`TauCeti.IsRelativeQuasiIso`. The same chase runs modulo a base stage
+(`TauCeti.IsRelativeQuasiIso.trans` and its iterates): a map that is a quasi-isomorphism on the
+graded pieces above the stage `q₀` is a quasi-isomorphism from `M / F q₀` to `N / G q₀`
 (`TauCeti.exists_differential_sub_mem_and_add_sub_mem_of_iSup_eq_top`), with nothing asked on the
 stage `q₀` itself. This is the comparison of the relative complexes of a pair.
 
@@ -48,8 +49,9 @@ For three stages `Mb ≤ M₀ ≤ M₁` and `Nb ≤ N₀ ≤ N₁`, one step of 
 composes the quasi-isomorphisms from `M₀ / Mb` to `N₀ / Nb` and from `M₁ / M₀` to `N₁ / N₀` to one
 from `M₁ / Mb` to `N₁ / Nb`. The other two cases of two out of three hold too: either of the first
 two can be cancelled from the third
-(`TauCeti.exists_differential_sub_mem_and_add_sub_mem_cancel_left`,
-`TauCeti.exists_differential_sub_mem_and_add_sub_mem_cancel_right`).
+(`TauCeti.IsRelativeQuasiIso.cancel_left`, `TauCeti.IsRelativeQuasiIso.cancel_right`). When
+`M₁ ≤ M₀` and `N₁ / N₀` is acyclic there is nothing to compare
+(`TauCeti.IsRelativeQuasiIso.of_le_of_forall_exists`).
 
 Such a map also identifies the images of the stages in homology
 (`TauCeti.exists_sub_differential_mem_iff`). If `f` carries `M₁` into `N₁`, is surjective in
@@ -64,6 +66,11 @@ the comparison maps of Brown's twisted tensor products, filtered by the cells of
 one side and by the preimages of its skeleta on the other, are shown to be quasi-isomorphisms one
 skeleton at a time, as in the Serre spectral sequence.
 
+## Main definitions
+
+* `TauCeti.IsRelativeQuasiIso`: every relative cycle of `f` from `M₁` to `N₁` modulo `M₀` and `N₀`
+  is a relative boundary there.
+
 ## Main results
 
 * `TauCeti.exists_differential_eq_and_add_eq_of_le`: one step of the comparison.
@@ -71,13 +78,14 @@ skeleton at a time, as in the Serre spectral sequence.
   increasing filtrations.
 * `TauCeti.exists_differential_eq_and_add_eq_of_iSup_eq_top`: the comparison for exhaustive
   filtrations.
-* `TauCeti.exists_differential_sub_mem_and_add_sub_mem_of_le`,
+* `TauCeti.IsRelativeQuasiIso.trans`,
   `TauCeti.exists_differential_sub_mem_and_add_sub_mem_of_monotone`,
   `TauCeti.exists_differential_sub_mem_and_add_sub_mem_of_iSup_eq_top`: the same, modulo a base
   stage.
-* `TauCeti.exists_differential_sub_mem_and_add_sub_mem_cancel_left`,
-  `TauCeti.exists_differential_sub_mem_and_add_sub_mem_cancel_right`: cancellation of the lower or
-  the upper of two successive steps.
+* `TauCeti.IsRelativeQuasiIso.cancel_left`, `TauCeti.IsRelativeQuasiIso.cancel_right`:
+  cancellation of the lower or the upper of two successive steps.
+* `TauCeti.IsRelativeQuasiIso.of_le_of_forall_exists`: a step which adds nothing to the source and
+  an acyclic quotient to the target.
 * `TauCeti.exists_sub_differential_mem_iff`: a map injective in homology and surjective in
   homology on a stage detects the classes coming from that stage.
 
@@ -95,6 +103,26 @@ namespace TauCeti
 variable {R M N : Type*} [Ring R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
   {dM : M →ₗ[R] M} {dN : N →ₗ[R] N} {f : M →ₗ[R] N}
 
+/-- **A quasi-isomorphism between quotients, on elements.** Every relative cycle `(u, w)` of
+`f : M → N` from `M₁` to `N₁` modulo `M₀` and `N₀`, with `dM u ∈ M₀` and `f u - dN w ∈ N₀`, is a
+relative boundary `(dM u', f u' + dN w')` modulo `M₀` and `N₀`, with `u' ∈ M₁` and `w' ∈ N₁`. When
+`M₀ ≤ M₁` and `N₀ ≤ N₁` are subcomplexes preserved by the chain map `f`, this says that `f` is a
+quasi-isomorphism from `M₁ / M₀` to `N₁ / N₀`. -/
+def IsRelativeQuasiIso (f : M →ₗ[R] N) (dM : M →ₗ[R] M) (dN : N →ₗ[R] N) (M₀ M₁ : Submodule R M)
+    (N₀ N₁ : Submodule R N) : Prop :=
+  ∀ u ∈ M₁, ∀ w ∈ N₁, dM u ∈ M₀ → f u - dN w ∈ N₀ →
+    ∃ u' ∈ M₁, ∃ w' ∈ N₁, dM u' - u ∈ M₀ ∧ f u' + dN w' - w ∈ N₀
+
+/-- `f` is a quasi-isomorphism from `M₁` modulo `M₀` to `N₁` modulo `N₀` exactly when every relative
+cycle between them is a relative boundary. -/
+theorem isRelativeQuasiIso_iff {M₀ M₁ : Submodule R M} {N₀ N₁ : Submodule R N} :
+    IsRelativeQuasiIso f dM dN M₀ M₁ N₀ N₁ ↔
+      ∀ u ∈ M₁, ∀ w ∈ N₁, dM u ∈ M₀ → f u - dN w ∈ N₀ →
+        ∃ u' ∈ M₁, ∃ w' ∈ N₁, dM u' - u ∈ M₀ ∧ f u' + dN w' - w ∈ N₀ :=
+  Iff.rfl
+
+namespace IsRelativeQuasiIso
+
 /-- **One step of the comparison of filtered complexes, relative to a base.** Let `f : M → N`
 commute with the square-zero differentials `dM` and `dN`, and let `Mb ≤ M₀ ≤ M₁` and
 `Nb ≤ N₀ ≤ N₁` be submodules. Suppose that every relative cycle of `f` from `M₀` to `N₀` modulo
@@ -103,15 +131,12 @@ modulo `M₀` and `N₀` is a relative boundary there. Then every relative cycle
 `M₁` to `N₁` modulo `Mb` and `Nb`, with `dM u ∈ Mb` and `f u - dN w ∈ Nb`, is a relative boundary
 `(dM u', f u' + dN w')` there, with `u' ∈ M₁` and `w' ∈ N₁`. For `Mb = ⊥` and `Nb = ⊥` this is
 `TauCeti.exists_differential_eq_and_add_eq_of_le`. -/
-theorem exists_differential_sub_mem_and_add_sub_mem_of_le (hf : ∀ x, f (dM x) = dN (f x))
-    (hdM : ∀ x, dM (dM x) = 0) (hdN : ∀ x, dN (dN x) = 0) {Mb M₀ M₁ : Submodule R M}
-    {Nb N₀ N₁ : Submodule R N} (hMb : Mb ≤ M₀) (hNb : Nb ≤ N₀) (hM : M₀ ≤ M₁) (hN : N₀ ≤ N₁)
-    (h₀ : ∀ u ∈ M₀, ∀ w ∈ N₀, dM u ∈ Mb → f u - dN w ∈ Nb →
-      ∃ u' ∈ M₀, ∃ w' ∈ N₀, dM u' - u ∈ Mb ∧ f u' + dN w' - w ∈ Nb)
-    (h₁ : ∀ u ∈ M₁, ∀ w ∈ N₁, dM u ∈ M₀ → f u - dN w ∈ N₀ →
-      ∃ u' ∈ M₁, ∃ w' ∈ N₁, dM u' - u ∈ M₀ ∧ f u' + dN w' - w ∈ N₀)
-    {u : M} (hu : u ∈ M₁) {w : N} (hw : w ∈ N₁) (hdu : dM u ∈ Mb) (huw : f u - dN w ∈ Nb) :
-    ∃ u' ∈ M₁, ∃ w' ∈ N₁, dM u' - u ∈ Mb ∧ f u' + dN w' - w ∈ Nb := by
+theorem trans {Mb M₀ M₁ : Submodule R M} {Nb N₀ N₁ : Submodule R N}
+    (h₀ : IsRelativeQuasiIso f dM dN Mb M₀ Nb N₀) (h₁ : IsRelativeQuasiIso f dM dN M₀ M₁ N₀ N₁)
+    (hf : ∀ x, f (dM x) = dN (f x)) (hdM : ∀ x, dM (dM x) = 0) (hdN : ∀ x, dN (dN x) = 0)
+    (hMb : Mb ≤ M₀) (hNb : Nb ≤ N₀) (hM : M₀ ≤ M₁) (hN : N₀ ≤ N₁) :
+    IsRelativeQuasiIso f dM dN Mb M₁ Nb N₁ := by
+  intro u hu w hw hdu huw
   -- Modulo the middle stages, `(u, w)` is a relative boundary `(dM u₁, f u₁ + dN w₁)`.
   obtain ⟨u₁, hu₁, w₁, hw₁, ha, hb⟩ := h₁ u hu w hw (hMb hdu) (hNb huw)
   -- The errors `(dM u₁ - u, f u₁ + dN w₁ - w)` form a relative cycle of the middle stages modulo
@@ -135,15 +160,12 @@ differentials `dM` and `dN`, and let `Mb ≤ M₀ ≤ M₁` and `Nb ≤ N₀ ≤
 every relative cycle of `f` modulo `Mb` and `Nb` is a relative boundary there, both from `M₁` to
 `N₁` and from `M₀` to `N₀`. Then every relative cycle of `f` from `M₁` to `N₁` modulo `M₀` and `N₀`
 is a relative boundary there. -/
-theorem exists_differential_sub_mem_and_add_sub_mem_cancel_left (hf : ∀ x, f (dM x) = dN (f x))
-    (hdM : ∀ x, dM (dM x) = 0) (hdN : ∀ x, dN (dN x) = 0) {Mb M₀ M₁ : Submodule R M}
-    {Nb N₀ N₁ : Submodule R N} (hMb : Mb ≤ M₀) (hNb : Nb ≤ N₀) (hM : M₀ ≤ M₁) (hN : N₀ ≤ N₁)
-    (h : ∀ u ∈ M₁, ∀ w ∈ N₁, dM u ∈ Mb → f u - dN w ∈ Nb →
-      ∃ u' ∈ M₁, ∃ w' ∈ N₁, dM u' - u ∈ Mb ∧ f u' + dN w' - w ∈ Nb)
-    (h₀ : ∀ u ∈ M₀, ∀ w ∈ N₀, dM u ∈ Mb → f u - dN w ∈ Nb →
-      ∃ u' ∈ M₀, ∃ w' ∈ N₀, dM u' - u ∈ Mb ∧ f u' + dN w' - w ∈ Nb)
-    {u : M} (hu : u ∈ M₁) {w : N} (hw : w ∈ N₁) (hdu : dM u ∈ M₀) (huw : f u - dN w ∈ N₀) :
-    ∃ u' ∈ M₁, ∃ w' ∈ N₁, dM u' - u ∈ M₀ ∧ f u' + dN w' - w ∈ N₀ := by
+theorem cancel_left {Mb M₀ M₁ : Submodule R M} {Nb N₀ N₁ : Submodule R N}
+    (h : IsRelativeQuasiIso f dM dN Mb M₁ Nb N₁) (h₀ : IsRelativeQuasiIso f dM dN Mb M₀ Nb N₀)
+    (hf : ∀ x, f (dM x) = dN (f x)) (hdM : ∀ x, dM (dM x) = 0) (hdN : ∀ x, dN (dN x) = 0)
+    (hMb : Mb ≤ M₀) (hNb : Nb ≤ N₀) (hM : M₀ ≤ M₁) (hN : N₀ ≤ N₁) :
+    IsRelativeQuasiIso f dM dN M₀ M₁ N₀ N₁ := by
+  intro u hu w hw hdu huw
   -- The boundary `(dM u, f u - dN w)` is a relative cycle of the middle stages, so it is a relative
   -- boundary `(dM u₀, f u₀ + dN w₀)` there.
   obtain ⟨u₀, hu₀, w₀, hw₀, hdu₀, hfu₀⟩ := h₀ _ hdu _ huw (by simp [hdM])
@@ -166,15 +188,12 @@ theorem exists_differential_sub_mem_and_add_sub_mem_cancel_left (hf : ∀ x, f (
 every relative cycle of `f` from `M₁` to `N₁` is a relative boundary there, both modulo `Mb` and
 `Nb` and modulo `M₀` and `N₀`. Then every relative cycle of `f` from `M₀` to `N₀` modulo `Mb` and
 `Nb` is a relative boundary there. -/
-theorem exists_differential_sub_mem_and_add_sub_mem_cancel_right (hf : ∀ x, f (dM x) = dN (f x))
-    (hdM : ∀ x, dM (dM x) = 0) (hdN : ∀ x, dN (dN x) = 0) {Mb M₀ M₁ : Submodule R M}
-    {Nb N₀ N₁ : Submodule R N} (hMb : Mb ≤ M₀) (hNb : Nb ≤ N₀) (hM : M₀ ≤ M₁) (hN : N₀ ≤ N₁)
-    (h : ∀ u ∈ M₁, ∀ w ∈ N₁, dM u ∈ Mb → f u - dN w ∈ Nb →
-      ∃ u' ∈ M₁, ∃ w' ∈ N₁, dM u' - u ∈ Mb ∧ f u' + dN w' - w ∈ Nb)
-    (h₁ : ∀ u ∈ M₁, ∀ w ∈ N₁, dM u ∈ M₀ → f u - dN w ∈ N₀ →
-      ∃ u' ∈ M₁, ∃ w' ∈ N₁, dM u' - u ∈ M₀ ∧ f u' + dN w' - w ∈ N₀)
-    {u : M} (hu : u ∈ M₀) {w : N} (hw : w ∈ N₀) (hdu : dM u ∈ Mb) (huw : f u - dN w ∈ Nb) :
-    ∃ u' ∈ M₀, ∃ w' ∈ N₀, dM u' - u ∈ Mb ∧ f u' + dN w' - w ∈ Nb := by
+theorem cancel_right {Mb M₀ M₁ : Submodule R M} {Nb N₀ N₁ : Submodule R N}
+    (h : IsRelativeQuasiIso f dM dN Mb M₁ Nb N₁) (h₁ : IsRelativeQuasiIso f dM dN M₀ M₁ N₀ N₁)
+    (hf : ∀ x, f (dM x) = dN (f x)) (hdM : ∀ x, dM (dM x) = 0) (hdN : ∀ x, dN (dN x) = 0)
+    (hMb : Mb ≤ M₀) (hNb : Nb ≤ N₀) (hM : M₀ ≤ M₁) (hN : N₀ ≤ N₁) :
+    IsRelativeQuasiIso f dM dN Mb M₀ Nb N₀ := by
+  intro u hu w hw hdu huw
   -- In the upper stages, `(u, w)` is a relative boundary `(dM u', f u' + dN w')`.
   obtain ⟨u', hu', w', hw', hdu', hfu'⟩ := h u (hM hu) w (hN hw) hdu huw
   -- As `(u, w)` lies in the middle stages, `(u', -w')` is a relative cycle modulo them.
@@ -188,6 +207,24 @@ theorem exists_differential_sub_mem_and_add_sub_mem_cancel_right (hf : ∀ x, f 
   · convert hfu' using 1
     rw [map_sub, map_add, map_add, hf, hdN]
     abel
+
+/-- **A step with nothing to compare.** If `M₁ ≤ M₀`, the map `f` sends `M₀` into `N₀`, and every
+element of `N₁` with boundary in `N₀` is a boundary of `N₁` up to an element of `N₀`, then every
+relative cycle of `f` from `M₁` to `N₁` modulo `M₀` and `N₀` is a relative boundary there. For
+subcomplexes `N₀ ≤ N₁`, the last condition says that `N₁ / N₀` is acyclic. -/
+theorem of_le_of_forall_exists {M₀ M₁ : Submodule R M} {N₀ N₁ : Submodule R N} (hM : M₁ ≤ M₀)
+    (hf : ∀ u ∈ M₀, f u ∈ N₀) (hN : ∀ w ∈ N₁, dN w ∈ N₀ → ∃ y ∈ N₁, w - dN y ∈ N₀) :
+    IsRelativeQuasiIso f dM dN M₀ M₁ N₀ N₁ := by
+  intro u hu w hw _ huw
+  -- The boundary of `w` lies in `N₀`, so `w` is a boundary up to an element of `N₀`.
+  have hdw := sub_mem (hf u (hM hu)) huw
+  rw [sub_sub_cancel] at hdw
+  obtain ⟨y, hy, hwy⟩ := hN w hw hdw
+  refine ⟨0, zero_mem _, y, hy, by simpa using hM hu, ?_⟩
+  rw [map_zero, zero_add, ← neg_sub]
+  exact neg_mem hwy
+
+end IsRelativeQuasiIso
 
 /-- **One step of the comparison of filtered complexes.** Let `f : M → N` commute with the
 square-zero differentials `dM` and `dN`, and let `M₀ ≤ M₁` and `N₀ ≤ N₁` be submodules. Suppose
@@ -205,13 +242,12 @@ theorem exists_differential_eq_and_add_eq_of_le (hf : ∀ x, f (dM x) = dN (f x)
     {u : M} (hu : u ∈ M₁) {w : N} (hw : w ∈ N₁) (hdu : dM u = 0) (huw : f u = dN w) :
     ∃ u' ∈ M₁, ∃ w' ∈ N₁, dM u' = u ∧ f u' + dN w' = w := by
   -- This is the case of the zero base.
-  obtain ⟨u', hu', w', hw', h₁', h₂'⟩ := exists_differential_sub_mem_and_add_sub_mem_of_le
-    (Mb := ⊥) (Nb := ⊥) hf hdM hdN bot_le bot_le hM hN
-    (fun u hu w hw hdu huw ↦ by
-      obtain ⟨u', hu', w', hw', h₁', h₂'⟩ := h₀ u hu w hw (by simpa using hdu)
-        (by simpa [sub_eq_zero] using huw)
-      exact ⟨u', hu', w', hw', by simp [h₁'], by simp [h₂']⟩)
-    h₁ hu hw (by simp [hdu]) (by simp [huw])
+  have hbot : IsRelativeQuasiIso f dM dN ⊥ M₀ ⊥ N₀ := fun u hu w hw hdu huw ↦ by
+    obtain ⟨u', hu', w', hw', h₁', h₂'⟩ := h₀ u hu w hw (by simpa using hdu)
+      (by simpa [sub_eq_zero] using huw)
+    exact ⟨u', hu', w', hw', by simp [h₁'], by simp [h₂']⟩
+  obtain ⟨u', hu', w', hw', h₁', h₂'⟩ := hbot.trans h₁ hf hdM hdN bot_le bot_le hM hN u hu w hw
+    (by simp [hdu]) (by simp [huw])
   exact ⟨u', hu', w', hw', by simpa [sub_eq_zero] using h₁', by simpa [sub_eq_zero] using h₂'⟩
 
 /-- **The comparison of filtered complexes relative to a stage, stage by stage.** Let `f : M → N`
@@ -234,9 +270,8 @@ theorem exists_differential_sub_mem_and_add_sub_mem_of_monotone (hf : ∀ x, f (
     exact fun u hu w hw _ _ ↦ ⟨0, zero_mem _, 0, zero_mem _, by simpa using neg_mem hu,
       by simpa using neg_mem hw⟩
   | succ q hq ih =>
-    exact fun u hu w hw hdu huw ↦ exists_differential_sub_mem_and_add_sub_mem_of_le hf hdM hdN
-      (hF hq) (hG hq) (hF (Int.le_add_one le_rfl)) (hG (Int.le_add_one le_rfl)) ih (hsucc q hq)
-      hu hw hdu huw
+    exact IsRelativeQuasiIso.trans ih (hsucc q hq) hf hdM hdN (hF hq) (hG hq)
+      (hF (Int.le_add_one le_rfl)) (hG (Int.le_add_one le_rfl))
 
 /-- **The comparison of filtered complexes, stage by stage.** Let `f : M → N` commute with the
 square-zero differentials `dM` and `dN`, and let `F` and `G` be increasing filtrations of `M` and

@@ -35,8 +35,9 @@ Let `C` be a CW complex relative to `D` in `X`, and let `f : X → Y` be a map.
   and the same finiteness properties (`Topology.IsClosedEmbedding.finite_relCWComplex` and its
   siblings). For an absolute CW complex, the base is `f '' ∅ = ∅`, and
   `Topology.RelCWComplex.toCWComplex` turns the result into an absolute CW complex.
-* When `C ⊆ A`, the preimages of `C` and `D` in the subspace `A` form a relative CW complex with
-  the same cells and characteristic maps
+* When `C` is finite-dimensional, `X` is Hausdorff and `C ⊆ A` with `A` nonempty, the preimages of
+  `C` and `D` in the subspace `A` form a finite-dimensional relative CW complex with the same cells
+  and characteristic maps
   (`Topology.RelCWComplex.exists_relCWComplex_preimage_subtypeVal`).
 
 In both cases the two spaces lie in a common universe, since the cells of a CW complex are indexed
@@ -387,10 +388,10 @@ namespace Topology.RelCWComplex
 
 variable {X : Type u} [TopologicalSpace X]
 
-/-- **A relative CW complex read in a subspace containing it.** If `C ⊆ A`, the preimages of `C` and
-`D` in the subspace `A` form a relative CW complex, with the same cells and characteristic maps,
-which is finite-dimensional when `C` is. It is the image of `C` under a retraction of sets of `X`
-onto `A`, which is an embedding on `C` (`Topology.IsEmbedding.relCWComplex`). -/
+/-- **A relative CW complex read in a subspace containing it.** Let `C` be a finite-dimensional CW
+complex relative to `D` in a Hausdorff space `X`, and let `A` be a nonempty subset of `X` containing
+`C`. Then the preimages of `C` and `D` in the subspace `A` form a finite-dimensional relative CW
+complex, with the same cells and characteristic maps. -/
 theorem exists_relCWComplex_preimage_subtypeVal [T2Space X] {C D : Set X} [RelCWComplex C D]
     [RelCWComplex.FiniteDimensional C] {A : Set X} (hCA : C ⊆ A) (hA : A.Nonempty) :
     ∃ (_ : RelCWComplex (Subtype.val ⁻¹' C : Set A) (Subtype.val ⁻¹' D))
@@ -400,7 +401,7 @@ theorem exists_relCWComplex_preimage_subtypeVal [T2Space X] {C D : Set X} [RelCW
         (map (C := (Subtype.val ⁻¹' C : Set A)) m j z).val = map m (ε m j) z := by
   classical
   obtain ⟨a₀, ha₀⟩ := hA
-  -- Transport the complex along a retraction of sets `r : X → A`.
+  -- Transport the complex along a retraction of sets `r : X → A`, which is an embedding on `C`.
   let r : X → A := fun b ↦ if h : b ∈ A then ⟨b, h⟩ else ⟨a₀, ha₀⟩
   have hr (a : A) : r a = a := dite_eq_left a.property
   have hr' {b : X} (hb : b ∈ A) : (r b : X) = b := congrArg Subtype.val (hr ⟨b, hb⟩)

@@ -67,8 +67,11 @@ theorem exists_cellChainSystem_forall_quasiIso_dgMorseRegionFibrationHom :
       D.isMorse D.subset_closure_range_level D.level_ne D.representsFundamentalClasses
   exact ⟨Γ, hΓ hWb hWp D.isSublevelSaturated D.eval_eq⟩
 
-/-- **The DG Morse homology of a datum with coefficients in the DG local system of a map** `p` is
-the homology of the homotopy pullback of `p` and the evaluation map of the datum. -/
+/-- **The DG Morse homology of a datum with coefficients in the DG local system of a map.** Let `W`
+be a union of path components of a strict sublevel of the Morse function of the datum. Over a ring
+whose only unit is `1`, the DG Morse homology of the datum with coefficients in the DG local system
+of a map `p : Z → Y` is the homology of the homotopy pullback of `p` and the evaluation map of the
+datum. -/
 theorem nonempty_homology_complexFunctor_fibrationLocalSystem_iso {Z : Type} [TopologicalSpace Z]
     (p : C(Z, Y)) (n : ℕ) :
     Nonempty ((D.complexFunctor.obj (fibrationLocalSystem k p y₀)).homology (-n) ≅

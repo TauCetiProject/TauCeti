@@ -48,8 +48,6 @@ homology of `B` with coefficients in the chains of `F'_b` and the homology of `E
 * `TauCeti.MooreReplacementPullback.fiberHomotopyEquiv`: the fibre homotopy equivalence over `D`
   between `D × F'_b` and the pullback.
 * `TauCeti.MooreReplacementPullback.mapOver`: the map of pullbacks induced by a map over `B`.
-* `TauCeti.MooreReplacementPullback.baseProj`: the projection `D ×_B E' → D`, followed by a map
-  `D → X`.
 
 ## References
 
@@ -291,23 +289,6 @@ theorem mapOver_comp (h : C(E, E')) (h' : C(E', E'')) (hh : p'.comp h = p)
     MooreReplacement.ext (by simp) (by simp)
 
 end MapOver
-
-section BaseProj
-
-variable {X : Type*} [TopologicalSpace X]
-
-variable (p f) in
-/-- The projection `(d, (e, γ)) ↦ j d` of the homotopy pullback `D ×_B E'` of `f : D → B` and
-`p : E → B` to `D`, followed by a map `j : D → X`. -/
-def baseProj (j : C(D, X)) : C(MooreReplacementPullback p f, X) := ⟨fun y ↦ j y.fst, by fun_prop⟩
-
-variable (p) in
-@[simp]
-theorem baseProj_apply {j : C(D, X)} (y : MooreReplacementPullback p f) :
-    baseProj p f j y = j y.fst :=
-  (rfl)
-
-end BaseProj
 
 end MooreReplacementPullback
 

@@ -358,16 +358,15 @@ theorem exists_ambientSublevelDeformation (hf : ContMDiff I 𝓘(ℝ) ∞ f)
 `f` is smooth, the band `f⁻¹[a, b]` is compact and contains no critical point of `f`, and `W` is
 saturated for the sublevels of `f`, there is a deformation `Φ` of `W`, starting at the identity,
 along which `f` never increases and whose endpoint carries the part of `W` in `{f ≤ b}` into the
-open sublevel `{f < a}`. It is the restriction of the deformation of `M` of
-`TauCeti.exists_ambientSublevelDeformation`, which does not leave `W` since it does not raise
-`f`. -/
+open sublevel `{f < a}`. -/
 theorem IsSublevelSaturated.exists_bandDeformation {W : Set M} (hW : IsSublevelSaturated f W)
     (hf : ContMDiff I 𝓘(ℝ) ∞ f) (hcompact : IsCompact (f ⁻¹' Icc a b))
     (hreg : ∀ x, a ≤ f x → f x ≤ b → mfderiv I 𝓘(ℝ) f x ≠ 0) :
     ∃ Φ : C(unitInterval × W, W), (∀ w, Φ (0, w) = w) ∧ (∀ t w, f (Φ (t, w)) ≤ f w) ∧
       ∀ w : W, f w ≤ b → f (Φ (1, w)) < a := by
   obtain ⟨Φ, hΦ₀, hΦ, hΦ₁⟩ := exists_ambientSublevelDeformation hf hcompact hreg
-  -- The deformation does not raise `f`, so it does not leave the saturated set `W`.
+  -- Restrict the deformation of `M`: it does not raise `f`, so it does not leave the saturated set
+  -- `W`.
   have hmem (z : unitInterval × W) : Φ (z.1, z.2) ∈ W := by
     let γ := (PathConnectedSpace.somePath (0 : unitInterval) z.1).map
       (f := fun t ↦ Φ (t, z.2)) (by fun_prop)
