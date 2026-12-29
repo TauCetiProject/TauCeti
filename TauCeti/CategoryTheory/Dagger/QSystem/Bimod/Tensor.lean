@@ -23,11 +23,11 @@ with the two quotient maps from `X ⊗ Y`.
 When the splitting is by an isometry `v`, with `v†v = 1` and `vv† = p`, and `X` and `Y` are dagger
 Frobenius bimodules, the relative tensor product is again a dagger Frobenius bimodule.
 
-For a dagger Frobenius `P`-`Q`-bimodule `X`, the right action splits the balanced projector on
-`X ⊗ Q`, that is `ρ_Xρ_X† = 1` and `ρ_X†ρ_X = p`, so `X ⊗_Q Q ≅ X` on any splitting of `p`.
-Similarly `Q ⊗_Q Y ≅ Y` for a dagger Frobenius `Q`-`R`-bimodule `Y`, by the left action. These are
-the unitors of the relative tensor product, and they are carried to Mathlib's unitors
-`Bimod.rightUnitorBimod` and `Bimod.leftUnitorBimod`.
+For a `P`-`Q`-bimodule `X`, the right action `ρ_X` splits the balanced projector `p` on `X ⊗ Q`,
+with section `p(1 ⊗ i_Q)`, so `X ⊗_Q Q ≅ X` on any splitting of `p`. When `X` is dagger Frobenius
+this section is `ρ_X†`, that is `ρ_Xρ_X† = 1` and `ρ_X†ρ_X = p`. Similarly `Q ⊗_Q Y ≅ Y` for a
+`Q`-`R`-bimodule `Y`, by the left action. These are the unitors of the relative tensor product, and
+they are carried to Mathlib's unitors `Bimod.rightUnitorBimod` and `Bimod.leftUnitorBimod`.
 
 ## Main declarations
 
@@ -311,20 +311,21 @@ variable [DaggerMonoidalCategory C] [IsQSystem Q.X]
 
 section Right
 
-variable [DaggerFrobeniusBimod M] (r : M.X ⊗ (regular Q).X ⟶ W) (s : W ⟶ M.X ⊗ (regular Q).X)
+variable (r : M.X ⊗ (regular Q).X ⟶ W) (s : W ⟶ M.X ⊗ (regular Q).X)
   (hsr : s ≫ r = 𝟙 W) (hrs : r ≫ s = balancedProjector M (regular Q))
 
-/-- For a dagger Frobenius `P`-`Q`-bimodule `X` with `Q` a Q-system, the right unitor `X ⊗_Q Q ≅ X`
-of the relative tensor product on a splitting `r ≫ s = p`, `s ≫ r = 1` of the balanced projector `p`
-on `X ⊗ Q`: the right action `ρ_X` of `Q` also splits `p`, with section `ρ_X†`, so `s ≫ ρ_X` is an
-isomorphism with inverse `ρ_X† ≫ r`. -/
+/-- For a `P`-`Q`-bimodule `X` with `Q` a Q-system, the right unitor `X ⊗_Q Q ≅ X` of the relative
+tensor product on a splitting `r ≫ s = p`, `s ≫ r = 1` of the balanced projector `p` on `X ⊗ Q`: the
+right action `ρ_X` of `Q` also splits `p`, with section `p(1 ⊗ i_Q)`, so `s ≫ ρ_X` is an
+isomorphism, whose inverse is the unit `X ⟶ X ⊗ Q` followed by `r`. -/
 def rightUnitorOfBalancedProjector :
     tensorBimodOfBalancedProjector M (regular Q) r s hsr hrs ≅ M :=
-  ofSplittingIsoOfSection hsr _ M.actRightHom (dagger M.actRight)
-    (by rw [actRightHom_hom]; exact DaggerFrobeniusBimod.dagger_actRight_comp_actRight M)
+  ofSplittingIsoOfSection hsr _ M.actRightHom
+    ((ρ_ M.X).inv ≫ M.X ◁ η[Q.X] ≫ balancedProjector M (regular Q))
+    (by rw [actRightHom_hom]; exact unit_comp_balancedProjector_comp_actRight M)
     (by
       rw [actRightHom_hom, balancedProjectorHom_hom]
-      exact actRight_comp_dagger_actRight_eq_balancedProjector M)
+      exact actRight_comp_unit_comp_balancedProjector M)
 
 /-- The right unitor `X ⊗_Q Q ≅ X` is the section `s` followed by the right action of `Q`. -/
 @[simp]
@@ -332,12 +333,23 @@ theorem rightUnitorOfBalancedProjector_hom_hom :
     (rightUnitorOfBalancedProjector M r s hsr hrs).hom.hom = s ≫ M.actRight :=
   (ofSplittingIsoOfSection_hom_hom _ _ _ _ _ _).trans (by rw [actRightHom_hom])
 
-/-- The inverse of the right unitor `X ⊗_Q Q ≅ X` is the dagger of the right action of `Q` followed
-by the retraction `r`. -/
+/-- The inverse of the right unitor `X ⊗_Q Q ≅ X` is the unit `X ⟶ X ⊗ Q` followed by the
+retraction `r`. -/
 @[simp]
 theorem rightUnitorOfBalancedProjector_inv_hom :
+    (rightUnitorOfBalancedProjector M r s hsr hrs).inv.hom =
+      (ρ_ M.X).inv ≫ M.X ◁ η[Q.X] ≫ r := by
+  have h : balancedProjector M (regular Q) ≫ r = r := by
+    rw [← hrs, Category.assoc, hsr, Category.comp_id]
+  exact (ofSplittingIsoOfSection_inv_hom _ _ _ _ _ _).trans <| (Category.assoc _ _ _).trans <|
+    congrArg ((ρ_ M.X).inv ≫ ·) ((Category.assoc _ _ _).trans (congrArg (M.X ◁ η[Q.X] ≫ ·) h))
+
+/-- For a dagger Frobenius bimodule `X`, the inverse of the right unitor `X ⊗_Q Q ≅ X` is the dagger
+of the right action of `Q` followed by the retraction `r`. -/
+theorem rightUnitorOfBalancedProjector_inv_hom_eq_dagger [DaggerFrobeniusBimod M] :
     (rightUnitorOfBalancedProjector M r s hsr hrs).inv.hom = dagger M.actRight ≫ r :=
-  ofSplittingIsoOfSection_inv_hom _ _ _ _ _ _
+  (ofSplittingIsoOfSection_inv_hom _ _ _ _ _ _).trans
+    (congrArg (· ≫ r) (dagger_actRight_eq_unit_comp_balancedProjector M).symm)
 
 /-- The right unitor `X ⊗_Q Q ≅ X` carries the retraction from `X ⊗ Q` onto the relative tensor
 product to the right action of `Q`, as morphisms of bimodules. -/
@@ -362,20 +374,21 @@ end Right
 
 section Left
 
-variable [DaggerFrobeniusBimod N] (r : (regular Q).X ⊗ N.X ⟶ W) (s : W ⟶ (regular Q).X ⊗ N.X)
+variable (r : (regular Q).X ⊗ N.X ⟶ W) (s : W ⟶ (regular Q).X ⊗ N.X)
   (hsr : s ≫ r = 𝟙 W) (hrs : r ≫ s = balancedProjector (regular Q) N)
 
-/-- For a dagger Frobenius `Q`-`R`-bimodule `Y` with `Q` a Q-system, the left unitor `Q ⊗_Q Y ≅ Y`
-of the relative tensor product on a splitting `r ≫ s = p`, `s ≫ r = 1` of the balanced projector `p`
-on `Q ⊗ Y`: the left action `λ_Y` of `Q` also splits `p`, with section `λ_Y†`, so `s ≫ λ_Y` is an
-isomorphism with inverse `λ_Y† ≫ r`. -/
+/-- For a `Q`-`R`-bimodule `Y` with `Q` a Q-system, the left unitor `Q ⊗_Q Y ≅ Y` of the relative
+tensor product on a splitting `r ≫ s = p`, `s ≫ r = 1` of the balanced projector `p` on `Q ⊗ Y`: the
+left action `λ_Y` of `Q` also splits `p`, with section `p(i_Q ⊗ 1)`, so `s ≫ λ_Y` is an
+isomorphism, whose inverse is the unit `Y ⟶ Q ⊗ Y` followed by `r`. -/
 def leftUnitorOfBalancedProjector :
     tensorBimodOfBalancedProjector (regular Q) N r s hsr hrs ≅ N :=
-  ofSplittingIsoOfSection hsr _ N.actLeftHom (dagger N.actLeft)
-    (by rw [actLeftHom_hom]; exact DaggerFrobeniusBimod.dagger_actLeft_comp_actLeft N)
+  ofSplittingIsoOfSection hsr _ N.actLeftHom
+    ((λ_ N.X).inv ≫ η[Q.X] ▷ N.X ≫ balancedProjector (regular Q) N)
+    (by rw [actLeftHom_hom]; exact unit_comp_balancedProjector_comp_actLeft N)
     (by
       rw [actLeftHom_hom, balancedProjectorHom_hom]
-      exact actLeft_comp_dagger_actLeft_eq_balancedProjector N)
+      exact actLeft_comp_unit_comp_balancedProjector N)
 
 /-- The left unitor `Q ⊗_Q Y ≅ Y` is the section `s` followed by the left action of `Q`. -/
 @[simp]
@@ -383,12 +396,23 @@ theorem leftUnitorOfBalancedProjector_hom_hom :
     (leftUnitorOfBalancedProjector N r s hsr hrs).hom.hom = s ≫ N.actLeft :=
   (ofSplittingIsoOfSection_hom_hom _ _ _ _ _ _).trans (by rw [actLeftHom_hom])
 
-/-- The inverse of the left unitor `Q ⊗_Q Y ≅ Y` is the dagger of the left action of `Q` followed by
-the retraction `r`. -/
+/-- The inverse of the left unitor `Q ⊗_Q Y ≅ Y` is the unit `Y ⟶ Q ⊗ Y` followed by the
+retraction `r`. -/
 @[simp]
 theorem leftUnitorOfBalancedProjector_inv_hom :
+    (leftUnitorOfBalancedProjector N r s hsr hrs).inv.hom =
+      (λ_ N.X).inv ≫ η[Q.X] ▷ N.X ≫ r := by
+  have h : balancedProjector (regular Q) N ≫ r = r := by
+    rw [← hrs, Category.assoc, hsr, Category.comp_id]
+  exact (ofSplittingIsoOfSection_inv_hom _ _ _ _ _ _).trans <| (Category.assoc _ _ _).trans <|
+    congrArg ((λ_ N.X).inv ≫ ·) ((Category.assoc _ _ _).trans (congrArg (η[Q.X] ▷ N.X ≫ ·) h))
+
+/-- For a dagger Frobenius bimodule `Y`, the inverse of the left unitor `Q ⊗_Q Y ≅ Y` is the dagger
+of the left action of `Q` followed by the retraction `r`. -/
+theorem leftUnitorOfBalancedProjector_inv_hom_eq_dagger [DaggerFrobeniusBimod N] :
     (leftUnitorOfBalancedProjector N r s hsr hrs).inv.hom = dagger N.actLeft ≫ r :=
-  ofSplittingIsoOfSection_inv_hom _ _ _ _ _ _
+  (ofSplittingIsoOfSection_inv_hom _ _ _ _ _ _).trans
+    (congrArg (· ≫ r) (dagger_actLeft_eq_unit_comp_balancedProjector N).symm)
 
 /-- The left unitor `Q ⊗_Q Y ≅ Y` carries the retraction from `Q ⊗ Y` onto the relative tensor
 product to the left action of `Q`, as morphisms of bimodules. -/
