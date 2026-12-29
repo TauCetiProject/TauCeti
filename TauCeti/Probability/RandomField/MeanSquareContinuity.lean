@@ -59,7 +59,8 @@ continuous at `0`; and then `C`, being positive definite, is continuous everywhe
   mean-square continuous.
 * `TauCeti.IsMeanSquareContinuous.continuous_integral` and
   `TauCeti.IsMeanSquareContinuous.continuous_covariance`: the mean and the covariance kernel of a
-  mean-square continuous second-order field are continuous, the kernel jointly on `T × T`.
+  mean-square continuous second-order field over a finite measure are continuous, the kernel
+  jointly on `T × T`.
 * `TauCeti.IsSecondOrderField.isMeanSquareContinuous_iff`: a second-order field is mean-square
   continuous if and only if its covariance kernel is continuous at every diagonal point and its
   mean is continuous.
@@ -170,26 +171,18 @@ theorem IsSecondOrderField.continuous_centeredLp [IsFiniteMeasure P]
 
 namespace IsMeanSquareContinuous
 
-variable [IsProbabilityMeasure P]
+variable [IsFiniteMeasure P]
 
-/-- The covariance kernel `(s, t) ↦ cov(Z s, Z t)` of a mean-square continuous second-order
-field is jointly continuous on `T × T`. -/
+/-- Over a finite measure, the covariance kernel `(s, t) ↦ cov(Z s, Z t)` of a mean-square
+continuous second-order field is jointly continuous on `T × T`. -/
 theorem continuous_covariance (h : IsMeanSquareContinuous Z P) (hZ : IsSecondOrderField Z P) :
     Continuous fun p : T × T ↦ cov[Z p.1, Z p.2; P] := by
-  set F : T → Lp ℝ 2 P := fun t ↦ (hZ.memLp t).toLp (Z t)
-  have hF : Continuous F := hZ.isMeanSquareContinuous_iff_continuous_toLp.1 h
-  have hm := h.continuous_integral hZ
-  -- `cov(Z s, Z t) = E (Z s Z t) − E Z s E Z t`, and `E (Z s Z t)` is the `L²(P)` inner product.
+  have hX := hZ.continuous_centeredLp h
   have hcov (p : T × T) :
-      cov[Z p.1, Z p.2; P] = inner ℝ (F p.1) (F p.2) - P[Z p.1] * P[Z p.2] := by
-    rw [covariance_eq_sub (hZ.memLp _) (hZ.memLp _), L2.inner_def]
-    congr 1
-    refine integral_congr_ae ?_
-    filter_upwards [(hZ.memLp p.1).coeFn_toLp, (hZ.memLp p.2).coeFn_toLp] with ω h₁ h₂
-    simp [F, h₁, h₂, mul_comm]
+      cov[Z p.1, Z p.2; P] = (inner ℂ (hZ.centeredLp p.1) (hZ.centeredLp p.2)).re := by
+    rw [hZ.inner_centeredLp, Complex.ofReal_re]
   simp_rw [hcov]
-  exact ((hF.comp continuous_fst).inner (hF.comp continuous_snd)).sub
-    ((hm.comp continuous_fst).mul (hm.comp continuous_snd))
+  exact Complex.continuous_re.comp ((hX.comp continuous_fst).inner (hX.comp continuous_snd))
 
 end IsMeanSquareContinuous
 
@@ -271,18 +264,11 @@ is jointly continuous on `T × T` over any measure. -/
 theorem IsMeanSquareContinuous.continuous_covariance_of_const_mean
     (h : IsMeanSquareContinuous Z P) (hZ : IsSecondOrderField Z P) {c : ℝ}
     (hmean : ∀ t, P[Z t] = c) : Continuous fun p : T × T ↦ cov[Z p.1, Z p.2; P] := by
-  have hc := hZ.isMeanSquareContinuous_iff_continuous_toLp.1 h
   by_cases hP : IsFiniteMeasure P
-  · let m : Lp ℝ 2 P := (memLp_const c).toLp _
-    have hcov (t s : T) : cov[Z t, Z s; P] =
-        inner ℝ ((hZ.memLp t).toLp _ - m) ((hZ.memLp s).toLp _ - m) := by
-      rw [← inner_toLp_sub_integral (hZ.memLp t) (hZ.memLp s), hmean t, hmean s,
-        MemLp.toLp_sub, MemLp.toLp_sub]
-    simp_rw [hcov]
-    exact ((hc.comp continuous_fst).sub continuous_const).inner
-      ((hc.comp continuous_snd).sub continuous_const)
+  · exact h.continuous_covariance hZ
   by_cases hm : c = 0
-  · simp_rw [← MemLp.inner_toLp_eq_covariance_of_integral_eq_zero (hZ.memLp _)
+  · have hc := hZ.isMeanSquareContinuous_iff_continuous_toLp.1 h
+    simp_rw [← MemLp.inner_toLp_eq_covariance_of_integral_eq_zero (hZ.memLp _)
       (hZ.memLp _) ((hmean _).trans hm) ((hmean _).trans hm)]
     exact (hc.comp continuous_fst).inner (hc.comp continuous_snd)
   · have hne (t : T) : P[Z t] ≠ 0 := (hmean t).trans_ne hm
