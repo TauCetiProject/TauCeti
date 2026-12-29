@@ -36,8 +36,6 @@ exterior algebra functor (`f.hodgePairRestrictScalarsExteriorAlgIso`, forgetting
 * `RingHom.whiskerLeft_hodgePairRestrictScalars_exteriorAction` and
   `RingHom.whiskerRight_scaleEnd_hodgePairRestrictScalars`: compatibility with `exteriorAction` and
   `scaleEnd`.
-* `TauCeti.CommAlgCat.HodgePair.exteriorAddCommGrp_map_apply_eq_self`: a map of Hodge pairs that is
-  the identity on both components induces the identity on `exteriorAddCommGrp`.
 
 ## Provenance
 
@@ -78,23 +76,6 @@ private noncomputable def isoOfBaseAlgIso {k : Type u} [CommRing k]
           map_smul' := fun r x ↦ by simp [hinv] } }
   hom_inv_id := hom_ext e.hom_inv_id fun _ ↦ rfl
   inv_hom_id := hom_ext e.inv_hom_id fun _ ↦ rfl
-
-/-- If a morphism of Hodge pairs on the same underlying ring and index set acts as the identity on
-both components, then `exteriorAddCommGrp.map` acts as the identity. -/
-theorem exteriorAddCommGrp_map_apply_eq_self {k : Type u} [CommRing k]
-    {R : Type u} [CommRing R] {alg₁ alg₂ : Algebra k R}
-    {ι : Type u} [Fintype ι] [LinearOrder ι]
-    (φ : ({ baseAlg := @_root_.CommAlgCat.of k _ R _ alg₁, Index := ι } : HodgePair.{u} k) ⟶
-      { baseAlg := @_root_.CommAlgCat.of k _ R _ alg₂, Index := ι })
-    (halg : ∀ a : R, φ.alg.hom a = a) (hmod : ∀ v : ι → R, φ.mod v = v)
-    (x : ExteriorAlgebra R (ι → R)) :
-    exteriorAddCommGrp.map φ x = x := by
-  rw [exteriorAddCommGrp_map_apply]
-  have h : ExteriorAlgebra.semilinearMap φ.mod = RingHom.id _ :=
-    ExteriorAlgebra.ringHom_ext
-      (fun r ↦ (ExteriorAlgebra.semilinearMap_algebraMap _ r).trans (congrArg _ (halg r)))
-      (fun v ↦ (ExteriorAlgebra.semilinearMap_ι _ v).trans (congrArg _ (hmod v)))
-  exact RingHom.congr_fun h x
 
 /-- If a morphism of Hodge pairs on the same underlying ring and index set acts as the identity on
 both components, then `sqZeroExt.map` acts as the identity. -/
