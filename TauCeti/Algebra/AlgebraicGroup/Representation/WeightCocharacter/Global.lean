@@ -48,6 +48,8 @@ representations, and its dynamic parabolic.
   preserves the filtration by the weights of `γ` on every representation.
 * `TauCeti.HopfAlgebra.weightMultiset_eq_of_isGradedPure`: `γ` and `γ'` have the same weights on
   every representation.
+* `TauCeti.HopfAlgebra.exists_conjCocharacter_weightCocharacter_eq_of_isGradedPure`: the weight
+  cocharacters of `γ` and `γ'` are conjugate by a rational point.
 
 ## References
 
@@ -124,6 +126,17 @@ private theorem weightFiltration_oppositeCocharacter_weightCocharacter_eq
       hγ'.weightCocharacter.oppositeCocharacter.weightFiltration V a := by
   rw [hγ.weightFiltration_oppositeCocharacter_weightCocharacter_of_isGradedPure hF ha₀ hb₀ h,
     hγ'.weightFiltration_oppositeCocharacter_weightCocharacter_of_isGradedPure hF ha₀ hb₀ h']
+
+/-- **The weight cocharacters at two places are conjugate.** If `γ` and `γ'` are pure of the same
+weight on the graded pieces of one finite increasing filtration of a faithful representation,
+relative to `q` and `q'` respectively, then a rational point conjugates the weight cocharacter of
+`γ` to that of `γ'`. -/
+theorem exists_conjCocharacter_weightCocharacter_eq_of_isGradedPure
+    (hγ : IsMixedPoint q γ) (hγ' : IsMixedPoint q' γ') :
+    ∃ x, hγ.weightCocharacter.conjCocharacter x = hγ'.weightCocharacter := by
+  obtain ⟨x, -, hx⟩ := (hV.exists_mem_parabolic_conjCocharacter_eq_iff_weightFiltration_eq _ _).mpr
+    (weightFiltration_oppositeCocharacter_weightCocharacter_eq hF ha₀ hb₀ h h' hγ hγ')
+  exact ⟨x, by simpa using congrArg oppositeCocharacter hx⟩
 
 /-- **The weight filtration is the same at all places.** If `γ` and `γ'` are pure of the same weight
 `w` on the graded pieces of one finite increasing filtration of a faithful representation, relative

@@ -126,6 +126,31 @@ theorem iSup_eq (τ : NormalTrace M) {ι : Type u} [Preorder ι] [IsDirected ι 
     (⨆ i, τ (x i)) = τ y :=
   (isLUB_of_tendsto_atTop (τ.monotone.comp hmono) (τ.tendsto hmono hlim)).iSup_eq
 
+/-- A normal trace takes strongly summable families of positive operators to sums in
+the extended nonnegative reals. -/
+theorem hasSum_of_forall_hasSum_apply (τ : NormalTrace M) {ι : Type*} [Small.{u} ι]
+    {x : ι → Nonneg M.toStarSubalgebra} {y : Nonneg M.toStarSubalgebra}
+    (h : ∀ ξ : H, HasSum (fun i ↦ ((x i : M.toStarSubalgebra) : H →L[ℂ] H) ξ)
+      (((y : M.toStarSubalgebra) : H →L[ℂ] H) ξ)) :
+    HasSum (fun i ↦ τ (x i)) (τ y) := by
+  -- Normality is stated for nets in the universe of the Hilbert space.
+  let e := (equivShrink.{u} ι).symm
+  let s (t : Finset (Shrink.{u} ι)) := ∑ i ∈ t, x (e i)
+  have hs : Monotone s := Finset.sum_mono_set_of_nonneg fun i ↦ (x (e i)).val_nonneg
+  apply e.hasSum_iff.mp
+  simp only [HasSum, SummationFilter.unconditional_filter, Function.comp_def, ← map_sum]
+  apply τ.tendsto (x := s) hs
+  refine PointwiseConvergenceCLM.tendsto_iff_forall_tendsto.mpr fun ξ ↦ ?_
+  let ev : Nonneg M.toStarSubalgebra →+ H :=
+    { toFun := fun a ↦ ((a : M.toStarSubalgebra) : H →L[ℂ] H) ξ
+      map_zero' := by simp
+      map_add' := by intros; simp }
+  have he : HasSum (fun i ↦ ev (x (e i))) (ev y) := e.hasSum_iff.mpr (h ξ)
+  simp only [HasSum, SummationFilter.unconditional_filter, ← map_sum] at he
+  have hev (a) : ev a = ((a : M.toStarSubalgebra) : H →L[ℂ] H) ξ := rfl
+  simp only [ContinuousLinearMap.toPointwiseConvergenceCLM_apply, hev, s] at he ⊢
+  exact he
+
 /-- A trace is faithful if a positive element of trace zero is zero. -/
 def Faithful (τ : NormalTrace M) : Prop := ∀ x, τ x = 0 → x = 0
 

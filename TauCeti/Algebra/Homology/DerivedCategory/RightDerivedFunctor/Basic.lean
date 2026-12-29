@@ -253,6 +253,14 @@ variable (C) in
 def rightDerivedFunctorIdIso : (𝟭 C).rightDerivedFunctor ≅ 𝟭 (DerivedCategory C) :=
   (𝟭 C).rightDerivedFunctorIsoMapDerivedCategory ≪≫ mapDerivedCategoryIdIso C
 
+variable (C) in
+/-- The identification of the right derived functor of the identity with the identity is the
+comparison with `(𝟭 C).mapDerivedCategory`, followed by Mathlib's `mapDerivedCategoryIdIso`. -/
+lemma rightDerivedFunctorIdIso_hom :
+    (rightDerivedFunctorIdIso C).hom =
+      (𝟭 C).rightDerivedFunctorIsoMapDerivedCategory.hom ≫ (mapDerivedCategoryIdIso C).hom :=
+  (rfl)
+
 end CategoryTheory.Functor
 
 namespace CategoryTheory.NatIso

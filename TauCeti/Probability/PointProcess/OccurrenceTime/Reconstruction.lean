@@ -10,6 +10,7 @@ public import TauCeti.MeasureTheory.Measure.IntegerValued.Basic
 public import TauCeti.MeasureTheory.Constructions.BorelSpace.Order
 public import Mathlib.Probability.IdentDistrib
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Countable
+import TauCeti.Probability.IdentDistrib.Basic
 
 /-!
 # Reconstruction from ordered occurrence times
@@ -239,11 +240,9 @@ theorem of_occurrenceTime
       (fun ω => (N' ω).occurrenceTime) P P')
     (hN : ∀ᵐ ω ∂P, IsLocallyFiniteMeasure (N ω) ∧ (N ω).IsIntegerValued)
     (hN' : ∀ᵐ ω ∂P', IsLocallyFiniteMeasure (N' ω) ∧ (N' ω).IsIntegerValued) :
-    IdentDistrib N N' P P' := by
-  have hRlaw := h.comp measurable_occurrenceTimeMeasure
-  exact (IdentDistrib.of_ae_eq hRlaw.aemeasurable_fst
-    (occurrenceTimeMeasure_occurrenceTime_ae_eq hN)).symm.trans
-      (hRlaw.trans (IdentDistrib.of_ae_eq hRlaw.aemeasurable_snd
-        (occurrenceTimeMeasure_occurrenceTime_ae_eq hN')))
+    IdentDistrib N N' P P' :=
+  (h.comp measurable_occurrenceTimeMeasure).congr
+    (occurrenceTimeMeasure_occurrenceTime_ae_eq hN)
+    (occurrenceTimeMeasure_occurrenceTime_ae_eq hN')
 
 end ProbabilityTheory.IdentDistrib
