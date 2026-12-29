@@ -53,28 +53,19 @@ open SL2PairCoord
 
 namespace SL2PairCoord
 
-/-- Restriction of scalars makes the coordinate ring over `K` an algebra over `R`, compatibly with
-its `K`-algebra structure. -/
-private theorem isScalarTower_compHom :
-    letI : Algebra R (SL2PairCoord K) := Algebra.compHom _ (algebraMap R K)
-    IsScalarTower R K (SL2PairCoord K) :=
-  letI : Algebra R (SL2PairCoord K) := Algebra.compHom _ (algebraMap R K)
-  ⟨fun r k x ↦ by
-    rw [Algebra.smul_def r k, mul_smul]
-    rfl⟩
-
 /-- The homomorphism of `K`-algebras from the base change of the coordinate ring over `R` to the
 coordinate ring over `K` that corresponds to the universal pair over `K`. -/
 private noncomputable def ofBaseChange : K ⊗[R] SL2PairCoord R →ₐ[K] SL2PairCoord K :=
   letI : Algebra R (SL2PairCoord K) := Algebra.compHom _ (algebraMap R K)
-  haveI := isScalarTower_compHom R K
-  Algebra.TensorProduct.lift (Algebra.ofId K _) (evalSL2Pair R (fst K) (snd K))
-    fun _ _ ↦ .all _ _
+  haveI := IsScalarTower.of_compHom R K (SL2PairCoord K)
+  AlgHom.liftEquiv R K (SL2PairCoord R) (SL2PairCoord K) (evalSL2Pair R (fst K) (snd K))
 
 private theorem ofBaseChange_one_tmul (f : SL2PairCoord R) :
     letI : Algebra R (SL2PairCoord K) := Algebra.compHom _ (algebraMap R K)
     ofBaseChange R K (1 ⊗ₜ f) = evalSL2Pair R (fst K) (snd K) f := by
-  simp only [ofBaseChange, Algebra.TensorProduct.lift_tmul, map_one, one_mul]
+  let : Algebra R (SL2PairCoord K) := Algebra.compHom _ (algebraMap R K)
+  have := IsScalarTower.of_compHom R K (SL2PairCoord K)
+  rw [ofBaseChange, AlgHom.liftEquiv_tmul, one_smul]
 
 variable {R K} in
 /-- Evaluation at a pair over a `K`-algebra, on the base change of the coordinate ring. -/
@@ -82,18 +73,15 @@ private theorem evalSL2Pair_ofBaseChange_tmul {S : Type w} [CommRing S] [Algebra
     [IsScalarTower R K S] (A B : SL(2, S)) (a : K) (f : SL2PairCoord R) :
     evalSL2Pair K A B (ofBaseChange R K (a ⊗ₜ f)) = a • evalSL2Pair R A B f := by
   let : Algebra R (SL2PairCoord K) := Algebra.compHom _ (algebraMap R K)
-  let φ : SL2PairCoord K →ₐ[R] S :=
-    { (evalSL2Pair K A B : SL2PairCoord K →+* S) with
-      commutes' := fun r ↦ ((evalSL2Pair K A B).commutes (algebraMap R K r)).trans
-        (IsScalarTower.algebraMap_apply R K S r).symm }
+  have := IsScalarTower.of_compHom R K (SL2PairCoord K)
+  let φ : SL2PairCoord K →ₐ[R] S := (evalSL2Pair K A B).restrictScalars R
   have h := evalSL2Pair_map φ (fst K) (snd K) f
   have h₁ : SpecialLinearGroup.map (φ : SL2PairCoord K →+* S) (fst K) = A :=
     map_evalSL2Pair_fst K A B
   have h₂ : SpecialLinearGroup.map (φ : SL2PairCoord K →+* S) (snd K) = B :=
     map_evalSL2Pair_snd K A B
-  rw [h₁, h₂, ← ofBaseChange_one_tmul] at h
-  rw [← mul_one a, ← smul_eq_mul, ← TensorProduct.smul_tmul', map_smul, map_smul, h]
-  simp only [smul_eq_mul, mul_one]
+  rw [h₁, h₂] at h
+  rw [ofBaseChange, AlgHom.liftEquiv_tmul, map_smul, h]
   rfl
 
 section ToAlgebra
@@ -112,7 +100,7 @@ private theorem extend_comp_ofBaseChange [IsScalarTower R K T]
     (χ : K ⊗[R] SL2PairCoord R →ₐ[K] T) :
     (extend R K ((χ.restrictScalars R).comp Algebra.TensorProduct.includeRight)).comp
       (ofBaseChange R K) = χ := by
-  refine Algebra.TensorProduct.ext (Subsingleton.elim _ _) (AlgHom.ext fun f ↦ ?_)
+  refine Algebra.TensorProduct.ext_ring (AlgHom.ext fun f ↦ ?_)
   change extend R K _ (ofBaseChange R K (1 ⊗ₜ f)) = χ (1 ⊗ₜ f)
   rw [extend, evalSL2Pair_ofBaseChange_tmul, one_smul, evalSL2Pair_map_fst_map_snd]
   rfl
@@ -154,7 +142,7 @@ theorem SL2PairCoord.baseChangeEquiv_tmul_integralTraceMap (a : K) (p : MvPolyno
     baseChangeEquiv R K (a ⊗ₜ integralTraceMap R p) =
       a • integralTraceMap K (p.map (algebraMap R K)) := by
   let : Algebra R (SL2PairCoord K) := Algebra.compHom _ (algebraMap R K)
-  have : IsScalarTower R K (SL2PairCoord K) := isScalarTower_compHom R K
+  have := IsScalarTower.of_compHom R K (SL2PairCoord K)
   have h := evalSL2Pair_baseChangeEquiv_tmul (fst K) (snd K) a (integralTraceMap R p)
   rw [evalSL2Pair_fst_snd, AlgHom.id_apply, evalSL2Pair_integralTraceMap] at h
   have h' := evalSL2Pair_integralTraceMap (fst K) (snd K) (p.map (algebraMap R K))

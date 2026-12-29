@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Pair.Basic
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Transvection.FinTwo
 import Mathlib.Tactic.NormNum
 
 /-!
@@ -29,49 +30,42 @@ We compute the trace coordinates `(tr A, tr B, tr (A B))` of some pairs in `SL�
 public section
 
 open Matrix
-open Matrix.SpecialLinearGroup (toGLExtension)
+open Matrix.SpecialLinearGroup (toGLExtension transvection)
 open scoped MatrixGroups
 
 namespace TauCeti.TraceCoordinatesExample
 
 variable (R : Type*) [CommRing R]
 
-/-- The elementary matrix `!![1, 1; 0, 1]`. -/
-def upper : SL(2, R) := ⟨!![1, 1; 0, 1], by simp⟩
-
-@[simp]
-theorem coe_upper : (upper R : Matrix (Fin 2) (Fin 2) R) = !![1, 1; 0, 1] := (rfl)
-
-/-- The elementary matrix `!![1, 0; 1, 1]`. -/
-def lower : SL(2, R) := ⟨!![1, 0; 1, 1], by simp⟩
-
-@[simp]
-theorem coe_lower : (lower R : Matrix (Fin 2) (Fin 2) R) = !![1, 0; 1, 1] := (rfl)
-
 /-- The identity pair has trace coordinates `(2, 2, 2)`. -/
 theorem evalSL2Pair_one_one : evalSL2Pair R 1 1 ∘ traceCoordinates R = ![(2 : R), 2, 2] := by
   simp [evalSL2Pair_comp_traceCoordinates]
 
-/-- The trace coordinates of the pair of elementary matrices. -/
+/-- The pair of elementary matrices `!![1, 1; 0, 1]` and `!![1, 0; 1, 1]` has trace coordinates
+`(2, 2, 3)`. -/
 theorem evalSL2Pair_elementary :
-    evalSL2Pair R (upper R) (lower R) ∘ traceCoordinates R = ![(2 : R), 2, 3] := by
+    evalSL2Pair R (transvection zero_ne_one (1 : R)) (transvection one_ne_zero 1) ∘
+      traceCoordinates R = ![(2 : R), 2, 3] := by
   funext i
   fin_cases i <;> simp [trace_fin_two] <;> norm_num
 
 /-- Over the integers, the pair of elementary matrices has trace coordinates `(2, 2, 3)`. -/
 theorem evalSL2Pair_elementary_int :
-    evalSL2Pair ℤ (upper ℤ) (lower ℤ) ∘ traceCoordinates ℤ = ![2, 2, 3] :=
+    evalSL2Pair ℤ (transvection zero_ne_one (1 : ℤ)) (transvection one_ne_zero 1) ∘
+      traceCoordinates ℤ = ![2, 2, 3] :=
   evalSL2Pair_elementary ℤ
 
 /-- Modulo two, the pair of elementary matrices has trace coordinates `(0, 0, 1)`. -/
 theorem evalSL2Pair_elementary_zmod_two :
-    evalSL2Pair (ZMod 2) (upper (ZMod 2)) (lower (ZMod 2)) ∘ traceCoordinates (ZMod 2) =
-      ![0, 0, 1] :=
+    evalSL2Pair (ZMod 2) (transvection zero_ne_one (1 : ZMod 2)) (transvection one_ne_zero 1) ∘
+      traceCoordinates (ZMod 2) = ![0, 0, 1] :=
   (evalSL2Pair_elementary (ZMod 2)).trans (by decide)
 
-/-- A unipotent matrix paired with the identity has the trace coordinates of the identity pair. -/
+/-- The unipotent matrix `!![1, 1; 0, 1]` paired with the identity has the trace coordinates of the
+identity pair. -/
 theorem evalSL2Pair_unipotent_one :
-    evalSL2Pair R (upper R) 1 ∘ traceCoordinates R = evalSL2Pair R 1 1 ∘ traceCoordinates R := by
+    evalSL2Pair R (transvection zero_ne_one (1 : R)) 1 ∘ traceCoordinates R =
+      evalSL2Pair R 1 1 ∘ traceCoordinates R := by
   rw [evalSL2Pair_one_one]
   funext i
   fin_cases i <;> simp [trace_fin_two] <;> norm_num
@@ -79,7 +73,7 @@ theorem evalSL2Pair_unipotent_one :
 /-- Over a nontrivial ring, no conjugate of the identity is the unipotent matrix `!![1, 1; 0, 1]`.
 In particular, the pairs `(1, 1)` and `(!![1, 1; 0, 1], 1)` are not conjugate. -/
 theorem conjAct_one_ne_unipotent [Nontrivial R] (P : GL (Fin 2) R) :
-    (toGLExtension (Fin 2) R).conjAct P 1 ≠ upper R := by
+    (toGLExtension (Fin 2) R).conjAct P 1 ≠ transvection zero_ne_one (1 : R) := by
   rw [map_one]
   intro h
   simpa using congrArg (fun A : SL(2, R) ↦ A 0 1) h

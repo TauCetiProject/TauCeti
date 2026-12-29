@@ -9,8 +9,10 @@ public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Pair.Basic
 import TauCeti.Algebra.Polynomial.Laurent.Basic
 import TauCeti.Algebra.Polynomial.Laurent.Injective
 import TauCeti.Algebra.Polynomial.Laurent.Symmetric
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Transvection.FinTwo
 import TauCeti.RingTheory.Flat.NonZeroDivisors
 import Mathlib.Algebra.MvPolynomial.Equiv
+import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 import Mathlib.RingTheory.AdjoinRoot
 import Mathlib.RingTheory.Localization.Away.Basic
 
@@ -321,22 +323,18 @@ private theorem evalSL2Pair_eq_zero_of_eigenvalue {g : SL2PairCoord R}
     (hζ : (ζ : S) + (ζ⁻¹ : Sˣ) = (A : Matrix (Fin 2) (Fin 2) S).trace) :
     evalSL2Pair R A B g = 0 := by
   -- conjugate `B` by a lower unitriangular matrix with an indeterminate entry
-  let B' : SL(2, Polynomial S) :=
-    ⟨!![.C (B 0 0) + .C (B 0 1) * .X, .C (B 0 1);
-      .C (B 1 0) + .C (B 1 1 - B 0 0) * .X - .C (B 0 1) * .X ^ 2, .C (B 1 1) - .C (B 0 1) * .X], by
-      have h := congrArg (Polynomial.C (R := S)) (det_fin_two (B : Matrix (Fin 2) (Fin 2) S))
-      rw [B.det_coe, map_one, map_sub, map_mul, map_mul] at h
-      rw [det_fin_two_of, map_sub]
-      linear_combination -h⟩
+  let B' : SL(2, Polynomial S) := SpecialLinearGroup.transvection one_ne_zero (-.X) *
+    SpecialLinearGroup.map Polynomial.C B * SpecialLinearGroup.transvection one_ne_zero .X
   let A' : SL(2, Polynomial S) := SpecialLinearGroup.map Polynomial.C A
   let ζ' : (Polynomial S)ˣ := Units.map (Polynomial.C : S →+* Polynomial S) ζ
   refine evalSL2Pair_eq_zero_of_polynomial (A' := A') (B' := B')
-    (by ext i j; simp [A']) (by ext i j; fin_cases i <;> fin_cases j <;> simp [B']) ?_
+    (by ext i j; simp [A']) (by
+      ext i j
+      fin_cases i <;> fin_cases j <;> simp [B', Matrix.mul_apply, vecMul, dotProduct]) ?_
   have hζ' : (ζ' : Polynomial S) + (ζ'⁻¹ : (Polynomial S)ˣ) =
-      (A' : Matrix (Fin 2) (Fin 2) (Polynomial S)).trace := by
-    have h := congrArg (Polynomial.C (R := S)) hζ
-    rw [trace_fin_two, map_add, map_add] at h
-    simpa [ζ', A', trace_fin_two] using h
+      (A' : Matrix (Fin 2) (Fin 2) (Polynomial S)).trace :=
+    (map_add Polynomial.C _ _).symm.trans <|
+      (congrArg Polynomial.C hζ).trans (AddMonoidHom.map_trace Polynomial.C _)
   have hdet : (intertwiner ζ' A' B').det ∈ (Polynomial S)⁰ := by
     -- the determinant is quadratic in the indeterminate, with leading coefficient `b₁₂ a₁₂²`
     refine Polynomial.mem_nonZeroDivisors_of_coeff_mem 2 ?_
@@ -346,7 +344,7 @@ private theorem evalSL2Pair_eq_zero_of_eigenvalue {g : SL2PairCoord R}
           (B 1 1 - B 0 0) * A 0 1 ^ 2,
         B 0 1 * ((ζ⁻¹ : Sˣ) - A 0 0) ^ 2 + (B 0 0 - B 1 1) * A 0 1 * ((ζ⁻¹ : Sˣ) - A 0 0) -
           B 1 0 * A 0 1 ^ 2, ?_⟩
-      simp [intertwiner, ζ', A', B', det_fin_two]
+      simp [intertwiner, ζ', A', B', det_fin_two, Matrix.mul_apply, vecMul, dotProduct]
       ring
     have hcoeff : (intertwiner ζ' A' B').det.coeff 2 = B 0 1 * A 0 1 ^ 2 := by
       rw [h]
@@ -366,19 +364,20 @@ private theorem evalSL2Pair_eq_zero_of_mem_nonZeroDivisors {g : SL2PairCoord R}
   nontriviality S
   -- adjoin an eigenvalue of `A`, a root of its characteristic polynomial
   let t := (A : Matrix (Fin 2) (Fin 2) S).trace
-  let p : Polynomial S := .X ^ 2 - .C t * .X + 1
-  have hp : p.Monic := by unfold p; monicity!
+  let p : Polynomial S := (A : Matrix (Fin 2) (Fin 2) S).charpoly
+  have hp : p.Monic := charpoly_monic _
   have hdeg : 0 < p.degree := by
-    have h : p.degree = 2 := by unfold p; compute_degree!
-    rw [h]; decide
+    rw [charpoly_degree_eq_dim, Fintype.card_fin]
+    decide
   have : Module.Free S (AdjoinRoot p) := hp.free_adjoinRoot
   let φ : S →ₐ[R] AdjoinRoot p := IsScalarTower.toAlgHom R S _
   have hφ : Function.Injective φ := AdjoinRoot.of.injective_of_monic_of_degree_pos hp hdeg
   have hroot : AdjoinRoot.root p * (φ t - AdjoinRoot.root p) = 1 := by
     have h : AdjoinRoot.root p ^ 2 - φ t * AdjoinRoot.root p + 1 = 0 := by
       have h := AdjoinRoot.eval₂_root p
-      simp only [p, Polynomial.eval₂_add, Polynomial.eval₂_sub, Polynomial.eval₂_mul,
-        Polynomial.eval₂_pow, Polynomial.eval₂_X, Polynomial.eval₂_C, Polynomial.eval₂_one] at h
+      simp only [p, charpoly_fin_two, A.det_coe, map_one, Polynomial.eval₂_add,
+        Polynomial.eval₂_sub, Polynomial.eval₂_mul, Polynomial.eval₂_pow, Polynomial.eval₂_X,
+        Polynomial.eval₂_C, Polynomial.eval₂_one] at h
       exact h
     linear_combination -h
   let ζ : (AdjoinRoot p)ˣ := .mkOfMulEqOne _ _ hroot
@@ -388,8 +387,8 @@ private theorem evalSL2Pair_eq_zero_of_mem_nonZeroDivisors {g : SL2PairCoord R}
     (Module.Flat.algebraMap_mem_nonZeroDivisors hA) (Module.Flat.algebraMap_mem_nonZeroDivisors hB)
     ζ ?_
   change AdjoinRoot.root p + (φ t - AdjoinRoot.root p) = _
-  rw [add_sub_cancel, show t = A 0 0 + A 1 1 from trace_fin_two _, map_add, trace_fin_two]
-  rfl
+  rw [add_sub_cancel]
+  exact AddMonoidHom.map_trace φ _
 
 /-- An invariant function that vanishes in normal form vanishes at every pair. -/
 private theorem evalSL2Pair_eq_zero {g : SL2PairCoord R}
@@ -398,21 +397,17 @@ private theorem evalSL2Pair_eq_zero {g : SL2PairCoord R}
     [Algebra R S] (A B : SL(2, S)) : evalSL2Pair R A B g = 0 := by
   -- multiply both matrices by an upper unitriangular matrix with an indeterminate entry
   let shear (M : SL(2, S)) : SL(2, Polynomial S) :=
-    ⟨!![.C (M 0 0), .C (M 0 1) + .C (M 0 0) * .X; .C (M 1 0), .C (M 1 1) + .C (M 1 0) * .X], by
-      have h := congrArg (Polynomial.C (R := S)) (det_fin_two (M : Matrix (Fin 2) (Fin 2) S))
-      rw [M.det_coe, map_one, map_sub, map_mul, map_mul] at h
-      rw [det_fin_two_of]
-      linear_combination -h⟩
+    SpecialLinearGroup.map Polynomial.C M * SpecialLinearGroup.transvection zero_ne_one .X
   have heval (M : SL(2, S)) :
       (shear M : Matrix (Fin 2) (Fin 2) (Polynomial S)).map (Polynomial.eval 0) = M := by
     ext i j
-    fin_cases i <;> fin_cases j <;> simp [shear]
+    fin_cases i <;> fin_cases j <;> simp [shear, Matrix.mul_apply]
   have hreg (M : SL(2, S)) : shear M 0 1 ∈ (Polynomial S)⁰ := by
     refine Polynomial.mem_nonZeroDivisors_iff.mpr fun s h ↦ ?_
     have h₀ : s * M 0 1 = 0 := by
-      simpa [shear] using congrArg (fun p : Polynomial S ↦ p.coeff 0) h
+      simpa [shear, Matrix.mul_apply] using congrArg (fun p : Polynomial S ↦ p.coeff 0) h
     have h₁ : s * M 0 0 = 0 := by
-      simpa [shear] using congrArg (fun p : Polynomial S ↦ p.coeff 1) h
+      simpa [shear, Matrix.mul_apply] using congrArg (fun p : Polynomial S ↦ p.coeff 1) h
     have hdet := M.det_coe
     rw [det_fin_two] at hdet
     linear_combination -s * hdet + M 1 1 * h₁ - M 1 0 * h₀

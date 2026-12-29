@@ -202,8 +202,8 @@ theorem evalSL2Pair_comp_traceCoordinates (A B : SL(2, S)) :
       ((A * B : SL(2, S)) : Matrix (Fin 2) (Fin 2) S).trace] := by
   have key (X : SL(2, SL2PairCoord R)) :
       evalSL2Pair R A B (X : Matrix (Fin 2) (Fin 2) _).trace = (SpecialLinearGroup.map
-        (evalSL2Pair R A B : SL2PairCoord R →+* S) X : Matrix (Fin 2) (Fin 2) S).trace := by
-    simp [trace_fin_two]
+        (evalSL2Pair R A B : SL2PairCoord R →+* S) X : Matrix (Fin 2) (Fin 2) S).trace :=
+    AddMonoidHom.map_trace (evalSL2Pair R A B) _
   funext i
   fin_cases i <;> simp [traceCoordinates, key, -SpecialLinearGroup.coe_mul]
 
