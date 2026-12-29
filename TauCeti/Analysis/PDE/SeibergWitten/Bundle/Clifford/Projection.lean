@@ -252,7 +252,7 @@ theorem cliffordProjection_cliffordProjection_apply (s : SpinCStructure F E 4) {
     s.cliffordProjection o hQ b ρ hρ x η (s.cliffordProjection o hQ b ρ hρ x η ψ) =
       s.cliffordProjection o hQ b ρ hρ x η ψ := by
   obtain ⟨p⟩ : Nonempty (s.P x) := inferInstance
-  have hη' := s.hodgeStar_map_vectorFrame p hη
+  have hη' := s.hodgeStar_map_vectorFrame_of_mem_selfDualForms p hη
   refine (halfSpinorFrame o hQ b ρ hρ 1 s p).injective ?_
   simp only [halfSpinorFrame_cliffordProjection, Subtype.coe_eta]
   refine congrArg Subtype.val

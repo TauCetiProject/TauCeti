@@ -160,8 +160,8 @@ private theorem norm_le_of_two_smul_eq (hW : finrank ℂ (positiveHalfSpinors o 
   set χ₀ := Orientation.HalfSpinModel.toPositiveHalfSpinors o hQ b ρ hρ φ
   have hL (y : ⋀[ℝ]^2 (E x)) : ‖L y‖ = ‖y‖ :=
     (exteriorPower.norm_map (s.vectorFrame b p).toLinearIsometry y)
-  have hLΩ : o.hodgeStar hkl (L Ω) = L Ω := s.hodgeStar_map_vectorFrame p hΩ
-  have hLZ : o.hodgeStar hkl (L Z) = L Z := s.hodgeStar_map_vectorFrame p hZ
+  have hLΩ : o.hodgeStar hkl (L Ω) = L Ω := s.hodgeStar_map_vectorFrame_of_mem_selfDualForms p hΩ
+  have hLZ : o.hodgeStar hkl (L Z) = L Z := s.hodgeStar_map_vectorFrame_of_mem_selfDualForms p hZ
   have hP : ‖s.cliffordProjection o hQ b ρ hρ x Ω (AssociatedBundle.mk SpinC p φ)‖ =
       ‖SeibergWitten.cliffordProjection o ρ (L Ω) χ₀‖ := by
     rw [cliffordProjection_mk, AssociatedBundle.norm_mk, LinearIsometryEquiv.norm_map]
@@ -364,7 +364,7 @@ private theorem frame_hypotheses
     fun x ↦ s.spinorProjection_spinorProjection (hΩ x) (hΩ₂ x),
     s.spinorProjection_comp_spinorComplexStructure _,
     fun x ↦ s.inner_map_vectorFrame_alternatingFormEquiv_symm_ιMulti (p x) (ω₀.val x),
-    fun x ↦ s.hodgeStar_map_vectorFrame (p x) (hΩ x),
+    fun x ↦ s.hodgeStar_map_vectorFrame_of_mem_selfDualForms (p x) (hΩ x),
     fun x ↦ (congrArg (· ^ 2) (exteriorPower.norm_map (s.vectorFrame b (p x)).toLinearIsometry
       Ω[x])).trans (hΩ₂ x),
     fun x _ _ h ↦ s.spinorFrame_spinorProjection (p x) _ h,
@@ -415,7 +415,7 @@ private theorem exists_forall_bounds_normalized [IsRiemannianManifold I M]
   obtain ⟨hτo, hκc, hκJ, hPadj, hPP, hPJ, hΩω, hΩ, hΩ₂, hPκ, hχ₀⟩ :=
     s.frame_hypotheses (hQ := hQ) (ρ := ρ) (hρ := hρ) hoX hωsd hω₂ p
   obtain ⟨p₁, hp₁, p₂, hp₂, C_V, hC_V₀, hP₁, hP₂, hC_V⟩ :=
-    SeibergWitten.exists_norm_hom_le_and_norm_curvatureTensor_le cov hP
+    cov.exists_norm_hom_le_and_norm_roughLaplacian_hom_le_and_norm_curvatureTensor_le hP
   obtain ⟨C', hC', r₂, -, H'⟩ :=
   SeibergWitten.exists_forall_sqrt_alternatingFormInner_antiSelfDualPart_le_of_diracOperator_eq_zero
       o hQ hρ hW oX hcov hcomp (s.mdifferentiableAt_metricCliffordMul hs)

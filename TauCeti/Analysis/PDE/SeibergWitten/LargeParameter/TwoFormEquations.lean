@@ -64,8 +64,9 @@ The frames are taken at each point separately, and need not depend continuously 
   frame.
 * `TauCeti.SeibergWitten.add_hodgeStar_apply_eq_add_sub_smul`: the equation of two-forms, as
   `F + ⋆F = (r / 4) σ_χ + ζ` with `ζ = η - (r / 4) ω`.
-* `TauCeti.SeibergWitten.exists_norm_hom_le_and_norm_curvatureTensor_le`: on a closed manifold
-  the constants `c₁`, `c₂` and `C_V` of the coarse bounds exist.
+* `CovariantDerivative.`
+  `exists_norm_hom_le_and_norm_roughLaplacian_hom_le_and_norm_curvatureTensor_le`: on a
+  closed manifold the constants `c₁`, `c₂` and `C_V` of the coarse bounds exist.
 * `TauCeti.SeibergWitten.coarse_bounds_of_diracOperator_eq_zero`: the bounds on `χ` and on its
   component `χ - P χ`, the vector equation as an estimate, and the `L¹` bound on `1 - |χ|²`, with
   explicit constants.
@@ -85,6 +86,47 @@ noncomputable section
 
 open Bundle CliffordAlgebra Module MeasureTheory TauCeti.Manifold CovariantDerivative
 open scoped ContDiff Manifold RealInnerProductSpace InnerProductSpace
+
+namespace CovariantDerivative
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {M : Type*} [MetricSpace M] [CompactSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
+  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+  {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
+  [∀ x, NormedAddCommGroup (V x)] [∀ x, InnerProductSpace ℝ (V x)]
+  [FiberBundle F V] [VectorBundle ℝ F V] [ContMDiffVectorBundle ∞ F V I]
+  [IsContMDiffRiemannianBundle I ∞ F V]
+  (cov : CovariantDerivative I F V) [ContMDiffCovariantDerivative cov ∞]
+
+-- The norm of `∇P` is continuous for a continuous metric, which the smooth one is.
+attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundleTangentOfInfty
+
+/-- **The bounds on the data of the coarse bounds.** On the compact `M`, the derivatives `∇P` and
+`∇*∇P` of the smooth field of endomorphisms `P` and the curvature of the smooth connection `∇` are
+bounded. -/
+theorem exists_norm_hom_le_and_norm_roughLaplacian_hom_le_and_norm_curvatureTensor_le
+    {P : Π x : M, V x →L[ℝ] V x} (hP : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] F)) ∞
+      (fun x ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun y ↦ V y →L[ℝ] V y) x (P x))) :
+    ∃ c₁ ≥ 0, ∃ c₂ ≥ 0, ∃ C_V ≥ 0, (∀ x, ‖cov.hom cov P x‖ ≤ c₁) ∧
+      (∀ x, ‖(cov.hom cov).roughLaplacian (leviCivitaConnection I M) P x‖ ≤ c₂) ∧
+      ∀ x (u w : TangentSpace I x) (s : V x),
+        ‖cov.curvatureTensor x u w s‖ ≤ C_V * ‖u‖ * ‖w‖ * ‖s‖ := by
+  have : IsContinuousRiemannianBundle F V :=
+    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞)
+  have : IsManifold I (∞ + 1) M := by simpa using (inferInstance : IsManifold I ∞ M)
+  obtain ⟨c₁, hc₁, h₁⟩ := isCompact_univ.exists_forall_norm_section_le
+    ((cov.hom cov).contMDiff_covariantDerivative (n := ∞)
+      (by simpa using hP)).continuous.continuousOn
+  obtain ⟨c₂, hc₂, h₂⟩ := isCompact_univ.exists_forall_norm_section_le
+    ((cov.hom cov).contMDiff_roughLaplacian (leviCivitaConnection I M) P).continuous.continuousOn
+  obtain ⟨C_V, hC_V, h₃⟩ := cov.exists_norm_curvatureTensor_le_of_isCompact isCompact_univ
+  exact ⟨c₁, hc₁, c₂, hc₂, C_V, hC_V, fun x ↦ h₁ x (Set.mem_univ x), fun x ↦ h₂ x (Set.mem_univ x),
+    fun x ↦ h₃ x (Set.mem_univ x)⟩
+
+end CovariantDerivative
 
 namespace TauCeti.SeibergWitten
 
@@ -236,29 +278,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 -- The Riemannian volume is defined for a continuous metric, which the smooth one is.
 attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundleTangentOfInfty
 
-variable (cov) in
-include hP in
-omit [I.Boundaryless] [MeasurableSpace M] [BorelSpace M] in
-/-- **The bounds on the data of the coarse bounds.** On the compact `M`, the derivatives `∇P` and
-`∇*∇P` of the smooth field of endomorphisms `P` and the curvature of the smooth connection `∇` are
-bounded. -/
-theorem exists_norm_hom_le_and_norm_curvatureTensor_le :
-    ∃ c₁ ≥ 0, ∃ c₂ ≥ 0, ∃ C_V ≥ 0, (∀ x, ‖cov.hom cov P x‖ ≤ c₁) ∧
-      (∀ x, ‖(cov.hom cov).roughLaplacian (leviCivitaConnection I M) P x‖ ≤ c₂) ∧
-      ∀ x (u w : TangentSpace I x) (s : V x),
-        ‖cov.curvatureTensor x u w s‖ ≤ C_V * ‖u‖ * ‖w‖ * ‖s‖ := by
-  have : IsContinuousRiemannianBundle F V :=
-    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞)
-  have : IsManifold I (∞ + 1) M := by simpa using (inferInstance : IsManifold I ∞ M)
-  obtain ⟨c₁, hc₁, h₁⟩ := isCompact_univ.exists_forall_norm_section_le
-    ((cov.hom cov).contMDiff_covariantDerivative (n := ∞)
-      (by simpa using hP)).continuous.continuousOn
-  obtain ⟨c₂, hc₂, h₂⟩ := isCompact_univ.exists_forall_norm_section_le
-    ((cov.hom cov).contMDiff_roughLaplacian (leviCivitaConnection I M) P).continuous.continuousOn
-  obtain ⟨C_V, hC_V, h₃⟩ := cov.exists_norm_curvatureTensor_le_of_isCompact isCompact_univ
-  exact ⟨c₁, hc₁, c₂, hc₂, C_V, hC_V, fun x ↦ h₁ x (Set.mem_univ x), fun x ↦ h₂ x (Set.mem_univ x),
-    fun x ↦ h₃ x (Set.mem_univ x)⟩
-
 include hQ hρ h₂ hcov hcomp hcd hJs hJp hτo hκc hκJ hP hPadj hPP hPJ hδ hΩω hΩ hΩ₂ hPκ
 
 include hP₁ hP₂ in
@@ -374,7 +393,7 @@ theorem exists_forall_sqrt_alternatingFormInner_antiSelfDualPart_le_of_diracOper
         r / (4 * √2) * (1 + C / √r) * max (1 - ‖P x (χ x)‖ ^ 2) 0 + C := by
   -- On the compact `M` the derivatives of the projection field `P` are bounded.
   obtain ⟨p₁, -, p₂, -, C_V, hC_V₀, hP₁, hP₂, hC_V⟩ :=
-    exists_norm_hom_le_and_norm_curvatureTensor_le cov hP
+    cov.exists_norm_hom_le_and_norm_roughLaplacian_hom_le_and_norm_curvatureTensor_le hP
   set L := 8 * C_V + √2 / 2 * (√6 * Λ)
   have hL : 0 ≤ L := by positivity
   set C := 2 * finrank ℝ E * p₁ + p₂ + L
