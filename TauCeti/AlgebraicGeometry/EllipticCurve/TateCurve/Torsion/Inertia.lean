@@ -49,7 +49,7 @@ fixes `u` and a primitive `m`-th root of unity.
 public noncomputable section
 
 open UniformSpace ValuativeRel WeierstrassCurve WeierstrassCurve.Affine
-open scoped AddSubgroup
+open scoped _root_.AddSubgroup
 
 namespace TauCeti
 
