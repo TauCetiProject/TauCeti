@@ -19,6 +19,8 @@ import Mathlib.Algebra.Order.Group.Indicator
 import Mathlib.Topology.Algebra.InfiniteSum.Real
 import Mathlib.Topology.Order.IsLUB
 import TauCeti.Order.Fin.Clamp
+import TauCeti.Topology.Order.LeftRightLim
+import TauCeti.Topology.Order.ProjIcc
 
 /-!
 # Limits of total variation bounds
@@ -58,6 +60,8 @@ interval, a `C`-Lipschitz map of total variation `C` has variation `C * (t - s)`
 * `eVariationOn.Icc_succ`, `eVariationOn.Icc_eq_sum_edist_succ` and
   `eVariationOn.univ_eq_tsum_edist_succ`: on a locally finite successor order, the variation is
   the sum of the distances between consecutive values.
+* `eVariationOn.tsum_inter_Icc_le`: the variations on the cells cut out by a monotone sequence add
+  up to at most the total variation.
 * `ContinuousMap.lowerSemicontinuous_eVariationOn`: lower semicontinuity on continuous path space.
 * `BoundedVariationOn.sum_dist_le`: along a monotone grid, the increment sizes of a function of
   bounded variation add up to at most its variation.
@@ -80,6 +84,8 @@ interval, a `C`-Lipschitz map of total variation `C` has variation `C * (t - s)`
 * `TauCeti.eVariationOn_sign_Icc`: the sign function has variation `2` on `[a, b]`, `a < 0 < b`.
 * `TauCeti.eVariationOn_IccExtend` and `TauCeti.boundedVariationOn_IccExtend_iff`: constant
   extension from a closed interval does not change the variation.
+* `eVariationOn.rightLim_Icc_le`: the variation of `f.rightLim` on `[a, b]` is at most that of `f`,
+  if `f` is right-continuous at `b`.
 * `LocallyBoundedVariationOn.comp_min_const` and
   `LocallyBoundedVariationOn.boundedVariationOn_comp_min`: a function of locally bounded variation
   stopped at a point has locally bounded variation, and bounded variation if the order has a bottom
@@ -441,6 +447,30 @@ end IccExtend
 
 end TauCeti
 
+open scoped Topology in
+/-- If `f` is right-continuous at `b`, then the variation of `f.rightLim` on `[a, b]` is at most the
+variation of `f`. Mathlib's `eVariationOn.eVariationOn_rightLim_le` is the bound on an open set, for
+which no continuity is needed. -/
+theorem eVariationOn.rightLim_Icc_le {α E : Type*} [LinearOrder α] [TopologicalSpace α]
+    [OrderTopology α] [EMetricSpace E] {f : α → E} {a b : α}
+    (hb : ContinuousWithinAt f (Ici b) b) :
+    eVariationOn f.rightLim (Icc a b) ≤ eVariationOn f (Icc a b) := by
+  rcases lt_or_ge b a with hab | hab
+  · simp [hab]
+  -- On `[a, b]`, the right limits of `f` are those of its constant extension from `[a, b]`.
+  have heq : EqOn f.rightLim (IccExtend hab (f ∘ Subtype.val)).rightLim (Icc a b) := by
+    intro x hx
+    obtain hxb | rfl := hx.2.lt_or_eq
+    · refine TauCeti.rightLim_eq_of_map_eq (map_congr ?_)
+        (IccExtend_of_mem hab (f ∘ Subtype.val) hx).symm
+      filter_upwards [Ioo_mem_nhdsGT hxb] with y hy
+      exact (IccExtend_of_mem hab (f ∘ Subtype.val) ⟨hx.1.trans hy.1.le, hy.2.le⟩).symm
+    · have hc := TauCeti.continuousWithinAt_IccExtend_Ici (f := f) hab
+        fun h ↦ (lt_irrefl _ h.2).elim
+      rw [hb.rightLim_eq, hc.rightLim_eq, IccExtend_of_mem hab _ hx, Function.comp_apply]
+  rw [eVariationOn.congr heq, ← TauCeti.eVariationOn_IccExtend f hab]
+  exact (eVariationOn.mono _ (subset_univ _)).trans (eVariationOn_rightLim_le isOpen_univ)
+
 section Stopping
 
 variable {α E : Type*} [LinearOrder α] [TopologicalSpace E] [WeakPseudoEMetricSpace E]
@@ -658,6 +688,23 @@ theorem exists_monotone_finset_tendsto (f : α → E) (s : Set α) (q : ℕ → 
   exact tendsto_of_tendsto_of_tendsto_of_le_of_le hw tendsto_const_nhds
     (fun n ↦ (hr n).symm ▸ mono f (hrp n))
     (fun n ↦ (mono f (hp n)).trans_eq (eq_iSup_finset f s))
+
+/-- The variations of `f` on the cells `s ∩ [u n, u (n + 1)]` cut out by a monotone sequence `u`
+add up to at most the variation of `f` on `s`. The points `u n` need not lie in `s`. -/
+theorem tsum_inter_Icc_le (f : α → E) (s : Set α) {u : ℕ → α} (hu : Monotone u) :
+    ∑' n, eVariationOn f (s ∩ Icc (u n) (u (n + 1))) ≤ eVariationOn f s := by
+  have hsum (n : ℕ) : ∑ i ∈ Finset.range n, eVariationOn f (s ∩ Icc (u i) (u (i + 1))) ≤
+      eVariationOn f (s ∩ Iic (u n)) := by
+    induction n with
+    | zero => simp
+    | succ n ih =>
+      rw [Finset.sum_range_succ]
+      have hle : ∀ x ∈ s ∩ Iic (u n), ∀ y ∈ s ∩ Icc (u n) (u (n + 1)), x ≤ y :=
+        fun x hx y hy ↦ hx.2.trans hy.2.1
+      refine (add_le_add_left ih _).trans ((add_le_union f hle).trans (mono f ?_))
+      exact union_subset (inter_subset_inter_right s (Iic_subset_Iic.mpr (hu n.le_succ)))
+        (inter_subset_inter_right s Icc_subset_Iic_self)
+  exact ENNReal.tsum_le_of_sum_range_le fun n ↦ (hsum n).trans (mono f inter_subset_left)
 
 section SuccOrder
 

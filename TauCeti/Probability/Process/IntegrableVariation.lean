@@ -189,8 +189,7 @@ theorem HasFiniteVariation.hasLocallyIntegrableVariation_of_lintegral_eVariation
   · have : NoMaxOrder ι := ⟨fun a ↦ not_isMax_iff.1 fun ha ↦ hmax ⟨a, ha⟩⟩
     obtain ⟨T, hTmono, hT⟩ := exists_seq_monotone_tendsto_atTop_atTop ι
     refine hasLocallyIntegrableVariation_iff.2 ⟨fun n _ ↦ T n,
-      ⟨⟨fun n ↦ isStoppingTime_const 𝓕 (T n), .of_forall fun _ ↦ WithTop.tendsto_coe_atTop.comp hT⟩,
-        .of_forall fun _ _ _ hmn ↦ WithTop.coe_le_coe.2 (hTmono hmn)⟩, fun n ↦ ?_⟩
+      isLocalizingSequence_coe 𝓕 P hTmono hT, fun n ↦ ?_⟩
     simpa [hX.hasIntegrableVariation_stopIndicator_iff, Iic_def] using h (T n)
 
 end Stopping
@@ -294,8 +293,7 @@ theorem sub_const [ContinuousAdd E] (hX : HasLocallyIntegrableVariation X 𝓕 P
     HasLocallyIntegrableVariation (fun t ω ↦ X t ω - c ω) 𝓕 P := by
   obtain ⟨τ, hτ, h⟩ := hasLocallyIntegrableVariation_iff.1 hX
   refine hasLocallyIntegrableVariation_iff.2 ⟨τ, hτ, fun n ↦ ?_⟩
-  change HasIntegrableVariation (stopIndicator (τ n) (X - fun _ ↦ c)) P
-  rw [stopIndicator_sub, stopIndicator_const]
+  rw [stopIndicator_comp₂ (τ n) X (fun _ ↦ c) (· - ·) (sub_zero 0), stopIndicator_const]
   exact (h n).sub_const _
 
 end HasLocallyIntegrableVariation

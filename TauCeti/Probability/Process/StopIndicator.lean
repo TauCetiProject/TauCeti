@@ -321,12 +321,8 @@ theorem stopIndicator_comp_stopIndicator [Zero F] (τ : Ω → WithTop ι) (X : 
     stopIndicator τ (fun t ω ↦ g (stopIndicator τ X t ω)) =
       stopIndicator τ (fun t ω ↦ g (X t ω)) := by
   ext t ω
-  have hne : min (t : WithTop ι) (τ ω) ≠ ⊤ :=
-    ((min_le_left _ _).trans_lt (WithTop.coe_lt_top t)).ne
   by_cases h : ⊥ < τ ω
-  · simp only [stopIndicator_apply, h, ↓reduceIte]
-    rw [WithTop.untopA_eq_untop hne, WithTop.coe_untop, min_assoc, min_self,
-      WithTop.untopA_eq_untop hne]
+  · simp only [stopIndicator_apply, h, ↓reduceIte, WithTop.coe_untopA_min, min_assoc, min_self]
   · simp [stopIndicator_apply, h]
 
 /-- `stopIndicator τ` commutes with a pointwise operation sending `(0, 0)` to `0`. -/

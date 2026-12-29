@@ -361,13 +361,13 @@ theorem isFredholm_and_index_jetOperator_endModelRotation_comp {p : ℝ≥0∞} 
     {ι : X →L[ℝ] Lp (V × V × V) p μ} (h : ((jetOperator p μ N).comp ι).IsFredholm) :
     ((jetOperator p μ fun ζ ↦ (endModelRotation q (L ζ) ζ).comp (N ζ)).comp ι).IsFredholm ∧
       ((jetOperator p μ fun ζ ↦ (endModelRotation q (L ζ) ζ).comp (N ζ)).comp ι).index =
-        ((jetOperator p μ N).comp ι).index :=
-  ⟨isFredholm_jetOperator_comp_comp hL hL' hN
-      (.of_forall fun ζ ↦ endModelRotation_comp_endModelRotation_neg q _ ζ)
-      (.of_forall fun ζ ↦ endModelRotation_neg_comp_endModelRotation q _ ζ) h,
-    index_jetOperator_comp_comp hL hL' hN
-      (.of_forall fun ζ ↦ endModelRotation_comp_endModelRotation_neg q _ ζ)
-      (.of_forall fun ζ ↦ endModelRotation_neg_comp_endModelRotation q _ ζ) ι⟩
+        ((jetOperator p μ N).comp ι).index := by
+  have hrot (L' : ℝ × ℝ → ℝ → AlmostComplexStructure V) (ζ : ℝ × ℝ) :
+      endModelRotation q (L' ζ) ζ = (positiveEndBandChart q).rotation (fun ζ ↦ L' ζ ζ.2) ζ := by
+    rw [endModelRotation_eq_rotation, ConformalBandChart.rotation_def,
+      ConformalBandChart.rotation_def]
+  simp only [hrot L, hrot fun ζ t ↦ -L ζ t] at hL hL' ⊢
+  exact (positiveEndBandChart q).isFredholm_and_index_jetOperator_rotation_comp hL hL' hN h
 
 /-- The **coefficient field of the end model** of the end `q`, for loops `J_t` of almost complex
 structures and `S_t` of endomorphisms: at `ζ = (s, t)`, the coefficient field of the stationary
