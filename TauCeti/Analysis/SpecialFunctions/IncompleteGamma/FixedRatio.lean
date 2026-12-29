@@ -44,9 +44,8 @@ is wider than the principal sheet, so it is stated for the continuation
   `|ph a| ≤ 3π/2 − δ`;
 * `Complex.hasAsymptoticExpansion_upperIncompleteGamma_ofReal_mul`: DLMF 8.11.7 for the principal
   function `Γ(a, λa)`, as `a → ∞` in the slit plane, up to the cut;
-* `Complex.norm_mul_lowerIncompleteGamma_ofReal_mul_sub_sum_le`,
-  `Complex.norm_mul_upperIncompleteGamma_ofReal_mul_sub_sum_le`: for `Re a > 0` the remainder after
-  `n` terms is at most `|a|/Re a` times the first neglected term.
+* `Complex.norm_mul_lowerIncompleteGamma_ofReal_mul_sub_sum_le`: for `Re a > 0` the remainder of
+  DLMF 8.11.6 after `n` terms is at most `|a|/Re a` times the first neglected term.
 
 ## Implementation notes
 
@@ -960,28 +959,6 @@ theorem hasAsymptoticExpansion_upperIncompleteGamma_ofReal_mul (hl : 1 < l) :
   · filter_upwards [mem_inf_of_right (mem_principal_self _)] with a ha
     rw [exp_mul_exp_log_eq (by linarith) (slitPlane_ne_zero ha),
       exp_log (slitPlane_ne_zero ha), upperIncompleteGammaLog_log_add_log (by linarith) ha]
-
-/-- **The remainder of DLMF 8.11.7 in the right half-plane**: for `λ > 1` and `Re a > 0`, the
-remainder after `n` terms is at most `|a|/Re a` times the first neglected term. For real `a > 0`
-it is at most the first neglected term. -/
-theorem norm_mul_upperIncompleteGamma_ofReal_mul_sub_sum_le (hl : 1 < l) (n : ℕ) {a : ℂ}
-    (ha : 0 < a.re) :
-    ‖a * ((l * a) ^ (-a) * cexp (l * a)) * upperIncompleteGamma a (l * a) -
-        ∑ k ∈ range n, (-1) ^ k * aeval (l : ℂ) (incompleteGammaRatioPoly k) /
-          (l - 1) ^ (2 * k + 1) / a ^ k‖ ≤
-      ‖a‖ / a.re * (aeval l (incompleteGammaRatioPoly n) / (l - 1) ^ (2 * n + 1) / ‖a‖ ^ n) := by
-  have hl0 : 0 < l := by linarith
-  have ha0 := ne_zero_of_re_pos ha
-  have h := exp_mul_remainder_log hl0 n (log a)
-  rw [exp_mul_exp_log_eq hl0 ha0, exp_log ha0,
-    upperIncompleteGammaLog_log_add_log hl0 (Or.inl ha)] at h
-  simp only [ratioCoeff] at h
-  have hr := norm_remainder_log_le hl n (α := log a) (by
-    rw [log_im]; exact abs_arg_lt_pi_div_two_iff.2 (Or.inl ha))
-  rw [exp_log ha0, abs_ratioCoeff_eq n hl0.le, abs_of_pos (by linarith : 0 < l - 1)] at hr
-  rw [← h, norm_mul]
-  refine (mul_le_mul_of_nonneg_left hr (norm_nonneg a)).trans_eq ?_
-  ring
 
 /-- **The remainder of DLMF 8.11.6 in the right half-plane**: for `0 < λ < 1` and `Re a > 0`, the
 remainder after `n` terms is at most `|a|/Re a` times the first neglected term. For real `a > 0`
