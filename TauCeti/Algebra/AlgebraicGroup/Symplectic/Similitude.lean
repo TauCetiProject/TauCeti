@@ -170,8 +170,8 @@ and multiplier `r`, the matrix `Jₘ (h M h⁻¹)` is the congruate of `Jₘ M` 
 theorem JFin_mul_conj (g : pointsSubgroup R m A) (M : Matrix (Fin (m + m)) (Fin (m + m)) A) :
     JFin m A * (g.val.1.val * M * g.val.1⁻¹.val) =
       (g.val.2 : A) • (g.val.1⁻¹.valᵀ * (JFin m A * M) * g.val.1⁻¹.val) :=
-  mul_conj_eq_smul_of_mul_mul_transpose_eq_smul (JFin_mul_self m A)
-    ((mem_pointsSubgroup_iff _).1 g.property) M
+  mul_conj_eq_smul_of_transpose_mul_mul_eq_smul g.val.1.mul_inv
+    ((mem_pointsSubgroup_iff' _).1 g.property) M
 
 /-- **Similitudes conjugate matrices preserving `Jₘ` to matrices preserving `Jₘ`.** -/
 theorem conj_mul_JFin_mul_transpose_conj (g : pointsSubgroup R m A)

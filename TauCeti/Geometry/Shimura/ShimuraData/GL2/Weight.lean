@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Torus
 public import TauCeti.Geometry.Shimura.ShimuraData.GL2
 public import TauCeti.Geometry.Shimura.ShimuraData.Weight
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.BaseChange.Points
@@ -19,6 +20,8 @@ is defined over `ℚ`.
 
 ## Main results
 
+* `TauCeti.Shimura.PureDatum.gl2.weightCocharacter_hom`: the weight of the datum of the modular
+  curves is `t ↦ t⁻¹ • 1`.
 * `TauCeti.Shimura.PureDatum.gl2.hasRationalWeight`: the datum of the modular curves has rational
   weight.
 
@@ -33,19 +36,18 @@ open CategoryTheory WithConv TauCeti.DeligneTorus
 
 namespace TauCeti.Shimura.PureDatum.gl2
 
-/-- **The datum of the modular curves has rational weight.** -/
-@[simp]
-theorem hasRationalWeight : gl2.HasRationalWeight := by
+/-- **The weight of the datum of the modular curves** is the cocharacter `t ↦ t⁻¹ • 1` of `GL₂`. -/
+theorem weightCocharacter_hom : gl2.weightCocharacter.hom =
+    (GeneralLinear.weightCocharacter (R := ℚ) (N := 2) fun _ ↦ -1).baseChangeCocharacter ℝ := by
   let w := GeneralLinear.weightCocharacter (R := ℚ) (N := 2) fun _ ↦ -1
   let e := (AlgHom.baseChangePointsMulEquiv (k := ℚ) (K := ℝ)
     (A := GeneralLinear.coordinateHopfAlgebra ℚ 2) (R := ℝ)).symm
-  -- The weight is the cocharacter `w`, that is, `t ↦ t⁻¹ • 1`.
-  refine (hasRationalWeight_iff gl2.point).2 ⟨w, ?_⟩
+  rw [← comp_weightCocharacter gl2.point, CommHopfAlgCat.hom_comp, CommHopfAlgCat.hom_ofHom]
   -- Both sides are `t⁻¹ • 1` at the real point `t = 2`.
   let u : ℝˣ := Units.mk0 2 two_ne_zero
-  refine BialgHom.eq_of_pointsHom_eq (u := u) (algebraMap ℝ ℝ).injective
+  refine (BialgHom.eq_of_pointsHom_eq (u := u) (algebraMap ℝ ℝ).injective
     (Units.not_isOfFinOrder_of_norm_ne_one (by norm_num [u])) <|
-    e.injective <| (GeneralLinear.pointsMulEquiv (R := ℚ) (A := ℝ) 2).injective ?_
+    e.injective <| (GeneralLinear.pointsMulEquiv (R := ℚ) (A := ℝ) 2).injective ?_).symm
   have hw : e (Cocharacter.pointsHom ℝ (w.baseChangeCocharacter ℝ) u) =
       Cocharacter.pointsHom ℝ w u := by
     rw [← Cocharacter.baseChangePointsMulEquiv_pointsHom, MulEquiv.symm_apply_apply]
@@ -61,5 +63,10 @@ theorem hasRationalWeight : gl2.HasRationalWeight := by
   rw [GeneralLinear.pointsMulEquiv_pointsHom_weightCocharacter_const, coe_standardMatrix_real,
     coe_realPointsMulEquiv_weight]
   fin_cases i <;> fin_cases j <;> simp [← Complex.ofReal_inv]
+
+/-- **The datum of the modular curves has rational weight.** -/
+@[simp]
+theorem hasRationalWeight : gl2.HasRationalWeight :=
+  hasRationalWeight_def.2 ⟨GeneralLinear.weightCocharacter fun _ ↦ -1, weightCocharacter_hom.symm⟩
 
 end TauCeti.Shimura.PureDatum.gl2
