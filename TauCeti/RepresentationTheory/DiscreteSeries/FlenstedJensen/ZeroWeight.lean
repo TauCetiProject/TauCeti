@@ -16,11 +16,13 @@ Zero-weight block translations preserve the coefficient used in the Laplace inte
 ## Main results
 
 * `TauCeti.DiscreteSeries.flenstedJensen_mul_eq_of_eq_one_of_ne_zero`: zero-weight row invariance.
-* `TauCeti.DiscreteSeries.flenstedJensen_mul_eq_of_constant_sign_zero_weight_block`
+* `TauCeti.DiscreteSeries.flenstedJensen_mul_eq_of_constant_sign_zero_weight_block`: invariance
+  under a block on which the sign is constant and the weight is zero.
 
-* The zero-weight translation step in `src/New/Appendix/DiscreteSeries/Localization.lean` of
-  <https://github.com/lsernau/grh-lean/tree/72fead102f663d5c7a407964a13dc0cf9d977207/grh>
-  (Apache 2.0, Copyright 2026 Anthropic, PBC).
+Adapted from the zero-weight translation step in
+`src/New/Appendix/DiscreteSeries/Localization.lean` of
+<https://github.com/lsernau/grh-lean/tree/72fead102f663d5c7a407964a13dc0cf9d977207/grh>
+(Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public section

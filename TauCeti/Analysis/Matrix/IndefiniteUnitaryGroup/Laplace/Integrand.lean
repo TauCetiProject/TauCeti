@@ -21,7 +21,8 @@ where both components are within Frobenius distance `4r` of the identity.
 
 ## Main results
 
-* `TauCeti.DiscreteSeries.IsLaplaceDatum.exists_laplaceIntegrand_eq_and_norm_subOnePair_le`
+* `IsLaplaceDatum.exists_laplaceIntegrand_eq_and_frobenius_norm_subOnePair_le`, in the
+  namespace `TauCeti.DiscreteSeries`: the localization of the integrand.
 
 Adapted from `src/New/Appendix/DiscreteSeries/{SteepParameters,Localization}.lean` of
 <https://github.com/lsernau/grh-lean/tree/72fead102f663d5c7a407964a13dc0cf9d977207/grh>
@@ -54,7 +55,7 @@ variable {S : Type*} {ε : n → ℤˣ} {η : m → ℤˣ}
 
 /-- For a Laplace datum of positive scale and `0 ≤ r ≤ 1 / 6`, a total squared noncompact norm
 at most `r²` lets both components come within `4r` of identity at the same integrand value. -/
-theorem IsLaplaceDatum.exists_laplaceIntegrand_eq_and_norm_subOnePair_le {X : Type*}
+theorem IsLaplaceDatum.exists_laplaceIntegrand_eq_and_frobenius_norm_subOnePair_le {X : Type*}
     [Fintype X] [DecidableEq X] [Group S] {l : n → ℤ} {k : m → ℤ}
     {j : S →* U[ε] × U[η]} {τ : X ↪ m} {B : ℝ} {M : ℕ} {e : X ⊕ Fin M ≃ n}
     {φ : S →* Multiplicative ℂ}
