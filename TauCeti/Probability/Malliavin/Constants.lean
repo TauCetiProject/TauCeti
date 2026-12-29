@@ -18,8 +18,8 @@ For an isonormal process `W`, the constants are the only elements of `𝔻^{1,2}
 reduces to the term of order `0`, the constant `E F`. Conversely, for complete `H`, a constant lies
 in the chaos of order `0`, where the derivative vanishes.
 
-For complete `H`, a functional in `𝔻^{1,2}` taking values `0` and `1` almost surely has derivative
-`0` by the chain rule applied to `φ` that fixes `0` and `1` and has derivative `0` there.
+A functional in `𝔻^{1,2}` taking values `0` and `1` almost surely has derivative `0` by
+the chain rule applied to `φ` that fixes `0` and `1` and has derivative `0` there.
 Outside `𝔻^{1,2}`, `malliavinDeriv` is zero by convention.
 Hence the indicator of a null-measurable event `A` lies in `𝔻^{1,2}` exactly when
 `P A = 0` or `P A = 1`.
@@ -30,8 +30,8 @@ Hence the indicator of a null-measurable event `A` lies in `𝔻^{1,2}` exactly 
   `𝔻^{1,2}` with derivative `0` is the constant `E F`; no completeness of `H` is needed.
 * `TauCeti.IsIsonormal.malliavinDeriv_eq_zero_iff`: for complete `H` and `F ∈ 𝔻^{1,2}`,
   `DF = 0` exactly when `F` is the constant `E F`.
-* `TauCeti.IsIsonormal.malliavinDeriv_eq_zero_of_ae_eq_zero_or_one`: for complete `H`, a
-  functional with values `0` and `1` almost surely has derivative `0`.
+* `TauCeti.IsIsonormal.malliavinDeriv_eq_zero_of_ae_eq_zero_or_one`: a functional with
+  values `0` and `1` almost surely has derivative `0`.
 * `TauCeti.IsIsonormal.indicator_mem_sobolev12_iff`: for complete `H` and a null-measurable
   event `A`, the indicator of `A` lies in `𝔻^{1,2}` exactly when `P A = 0` or `P A = 1`.
 
@@ -89,9 +89,9 @@ theorem malliavinDeriv_eq_zero_iff [CompleteSpace H] (hW : IsIsonormal W P) {F :
       exact LinearMap.mem_range_self _ _
     simpa using hW.norm_malliavinDeriv_sq_of_mem_wienerChaos h₀⟩
 
-/-- For an isonormal process on a complete `H`, a functional `F` with values `0` and `1` almost
-surely has Malliavin derivative `0`, whether or not it lies in `𝔻^{1,2}`. -/
-theorem malliavinDeriv_eq_zero_of_ae_eq_zero_or_one [CompleteSpace H] (hW : IsIsonormal W P)
+/-- For an isonormal process, a functional `F` with values `0` and `1` almost surely has Malliavin
+derivative `0`, whether or not it lies in `𝔻^{1,2}`. -/
+theorem malliavinDeriv_eq_zero_of_ae_eq_zero_or_one (hW : IsIsonormal W P)
     {F : Lp ℝ 2 P} (hF : ∀ᵐ ω ∂P, F ω = 0 ∨ F ω = 1) : malliavinDeriv W P F = 0 := by
   by_cases hmem : F ∈ sobolev12 W P
   swap

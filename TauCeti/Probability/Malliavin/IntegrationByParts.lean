@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Malliavin.Chaos.Derivative
+public import TauCeti.Probability.Malliavin.Divergence
 public import TauCeti.Probability.Malliavin.OrnsteinUhlenbeck
 import TauCeti.Analysis.Calculus.FDeriv.Pi.Lp
 import TauCeti.Analysis.Calculus.MeanValue.Lipschitz
@@ -20,7 +21,7 @@ import TauCeti.Probability.Stein.ConditionalPositivity
 /-!
 # Malliavin integration by parts and the random variance
 
-Let `W` be an isonormal Gaussian process on a complete real inner product space `H`, with
+Let `W` be an isonormal Gaussian process on a real inner product space `H`, with
 Malliavin derivative `D` and the pseudo-inverse `L⁻¹` of the Ornstein–Uhlenbeck generator. This
 file proves the integration-by-parts formula that turns the Malliavin calculus into Stein bounds:
 for `F₁, …, Fₘ ∈ 𝔻^{1,2}`, a square-integrable `G` and `φ : ℝᵐ → ℝ` of class `C¹` with bounded
@@ -28,6 +29,7 @@ derivative,
 
 `E[G φ(F)] = E G · E φ(F) + ∑ᵢ E[∂ᵢφ(F) ⟪DFᵢ, −DL⁻¹G⟫]`,
 
+its analogue `E[G φ(F)] = E[φ′(F) ⟪DF, u⟫]` for a divergence `G = δ(u)` and `F ∈ 𝔻^{1,2}`,
 and the conditional nonnegativity `E[⟪DF, −DL⁻¹F⟫ | F] ≥ 0` of the random variance of `F`.
 
 ## Main results
@@ -36,9 +38,15 @@ and the conditional nonnegativity `E[⟪DF, −DL⁻¹F⟫ | F] ≥ 0` of the ra
 * `TauCeti.IsIsonormal.ouPseudoInverse_mem_sobolev12`: `L⁻¹ G ∈ 𝔻^{1,2}` for every `G ∈ L²(P)`.
 * `TauCeti.IsIsonormal.integral_inner_neg_malliavinDeriv_ouPseudoInverse`: the chaos identity
   `E⟪DΦ, −DL⁻¹G⟫ = E[G Φ] − E G · E Φ` for `Φ ∈ 𝔻^{1,2}` and `G ∈ L²(P)`.
+* `TauCeti.IsIsonormal.isDivergence_neg_malliavinDeriv_ouPseudoInverse`: `G - E G` is a divergence
+  of `−DL⁻¹G` for every `G ∈ L²(P)`.
+* `TauCeti.IsDivergence.integral_mul_comp`: `E[G φ(F)] = E[φ′(F) ⟪DF, u⟫]` for a divergence `G`
+  of `u`.
 * `TauCeti.IsIsonormal.integral_mul_comp_euclidean`: the integration-by-parts formula above, and
   `TauCeti.IsIsonormal.integral_mul_comp`, its case `m = 1`.
 * `TauCeti.IsIsonormal.condExp_inner_nonneg`: `E[⟪DF, −DL⁻¹F⟫ | F] ≥ 0` almost surely.
+
+Everything except the identity for a divergence assumes that `H` is complete.
 
 No centring is needed anywhere, since `D` and `L⁻¹` do not see constants, and `G` need not be a
 functional of `W`: only its projection onto the functionals of `W` enters both sides. For
@@ -58,9 +66,11 @@ open scoped RealInnerProductSpace
 namespace TauCeti
 
 variable {Ω H : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
-  [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H] {W : H → Ω → ℝ}
+  [NormedAddCommGroup H] [InnerProductSpace ℝ H] {W : H → Ω → ℝ}
 
 namespace IsIsonormal
+
+variable [CompleteSpace H]
 
 /-- The domain of the Ornstein–Uhlenbeck generator lies in `𝔻^{1,2}` since the chaos
 weights satisfy `n ≤ n²`. -/
@@ -103,6 +113,18 @@ theorem integral_inner_neg_malliavinDeriv_ouPseudoInverse (hW : IsIsonormal W P)
     L2.inner_const_left, L2.inner_def, L2.inner_def] at heq
   simp only [RCLike.inner_apply, conj_trivial] at heq
   simp only [inner_neg_right, integral_neg, heq]
+
+/-- **Centred functionals are divergences.** For an isonormal process on a complete `H` and every
+`G ∈ L²(P)`, `G - E G` is a divergence of `−DL⁻¹G`. -/
+theorem isDivergence_neg_malliavinDeriv_ouPseudoInverse (hW : IsIsonormal W P) (G : Lp ℝ 2 P) :
+    IsDivergence W P (-malliavinDeriv W P (ouPseudoInverse W P G))
+      (G - toL2 P fun _ ↦ ∫ ω, G ω ∂P) := by
+  have := hW.isProbabilityMeasure
+  refine isDivergence_iff.2 fun Φ hΦ ↦ ?_
+  have h := hW.integral_inner_neg_malliavinDeriv_ouPseudoInverse hΦ G
+  simp only [inner_neg_right, integral_neg, ← L2.inner_def] at h
+  rw [inner_neg_right, h, inner_sub_right, toL2_const, L2.inner_const_right, L2.inner_def]
+  simp only [Real.inner_apply, mul_comm]
 
 /-- **Malliavin integration by parts.** For an isonormal process on a complete `H`,
 `F₁, …, Fₘ ∈ 𝔻^{1,2}`, every `G ∈ L²(P)` and `φ : ℝᵐ → ℝ` of class `C¹` with bounded derivative,
@@ -187,5 +209,30 @@ theorem condExp_inner_nonneg (hW : IsIsonormal W P) (F : Lp ℝ 2 P) :
     simp only [malliavinDeriv_of_notMem hF, hω, Pi.zero_apply, inner_zero_left, le_refl]
 
 end IsIsonormal
+
+/-- **Integration by parts against a divergence.** For an isonormal process, a divergence `G` of
+`u ∈ L²(P; H)`, `F ∈ 𝔻^{1,2}` and `φ : ℝ → ℝ` of class `C¹` with bounded derivative,
+`E[G φ(F)] = E[φ′(F) ⟪DF, u⟫]`. -/
+theorem IsDivergence.integral_mul_comp {u : Lp H 2 P} {F G : Lp ℝ 2 P} (hG : IsDivergence W P u G)
+    (hW : IsIsonormal W P) (hF : F ∈ sobolev12 W P) {φ : ℝ → ℝ} (hφ : ContDiff ℝ 1 φ)
+    (hφ' : ∃ C, ∀ x, |deriv φ x| ≤ C) :
+    ∫ ω, G ω * φ (F ω) ∂P = ∫ ω, deriv φ (F ω) * ⟪malliavinDeriv W P F ω, u ω⟫ ∂P := by
+  have := hW.isProbabilityMeasure
+  obtain ⟨C, hC⟩ := hφ'
+  have hΦ : MemLp (fun ω ↦ φ (F ω)) 2 P :=
+    (lipschitzWith_of_norm_fderiv_le (hφ.differentiable one_ne_zero) fun x ↦ by
+      rw [← norm_deriv_eq_norm_fderiv, Real.norm_eq_abs]
+      exact hC x).comp_memLp_of_isFiniteMeasure (Lp.memLp F)
+  have hD : MemLp (fun ω ↦ deriv φ (F ω) • malliavinDeriv W P F ω) 2 P :=
+    (memLp_top_of_bound
+      ((hφ.continuous_deriv le_rfl).comp_aestronglyMeasurable (Lp.aestronglyMeasurable F)) C
+      (.of_forall fun ω ↦ hC (F ω))).smul (Lp.memLp (malliavinDeriv W P F))
+  -- By the chain rule, `D φ(F) = φ′(F) DF`; test the divergence on `φ(F)`.
+  have hmem := mk_mem_malliavinGraph_comp_real (mk_malliavinDeriv_mem_malliavinGraph hF) hφ hC
+    hΦ.coeFn_toLp hD.coeFn_toLp
+  obtain ⟨hmem, hderiv⟩ := hW.mem_malliavinGraph_iff.1 hmem
+  have h := isDivergence_iff.1 hG _ hmem
+  rw [hderiv, real_inner_comm, real_inner_comm u, L2.inner_toLp, L2.inner_toLp] at h
+  simpa only [Real.inner_apply, real_inner_smul_right, fun ω ↦ real_inner_comm (u ω)] using h
 
 end TauCeti

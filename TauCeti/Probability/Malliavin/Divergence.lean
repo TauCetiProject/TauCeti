@@ -144,7 +144,7 @@ theorem unique (hW : IsIsonormal W P) (hgen : gaussianL2 W P = ⊤) (hG : IsDive
   rwa [hgen, Submodule.top_orthogonal_eq_bot, Submodule.mem_bot, sub_eq_zero] at h
 
 /-- A divergence has mean zero. -/
-theorem integral_eq_zero [CompleteSpace H] (hW : IsIsonormal W P) (hG : IsDivergence W P u G) :
+theorem integral_eq_zero (hW : IsIsonormal W P) (hG : IsDivergence W P u G) :
     ∫ ω, G ω ∂P = 0 := by
   have := hW.isProbabilityMeasure
   have h1 : toL2 P (fun _ ↦ (1 : ℝ)) =ᵐ[P] fun _ ↦ 1 := (memLp_const 1).coeFn_toL2
@@ -193,7 +193,7 @@ namespace IsIsonormal
 
 /-- **The domain of the divergence**: `u` has a divergence exactly when `|E⟪DF, u⟫| ≤ c ‖F‖₂` on
 `𝔻^{1,2}` for some `c`. -/
-theorem mem_divergenceDom_iff_exists_abs_inner_le [CompleteSpace H] (hW : IsIsonormal W P) :
+theorem mem_divergenceDom_iff_exists_abs_inner_le (hW : IsIsonormal W P) :
     u ∈ divergenceDom W P ↔
       ∃ c, ∀ F ∈ sobolev12 W P, |⟪malliavinDeriv W P F, u⟫| ≤ c * ‖F‖ := by
   refine ⟨fun hu ↦ ?_, fun ⟨c, hc⟩ ↦ ?_⟩
@@ -235,7 +235,7 @@ theorem divergence_eq_of_isDivergence (hW : IsIsonormal W P) (hgen : gaussianL2 
 /-- **Domain and uniqueness of the divergence.** If every element of `L²(P)` is a functional of
 `W`, then `u` is in the domain of `δ` exactly when `|E⟪DF, u⟫| ≤ c ‖F‖₂` on `𝔻^{1,2}` for some `c`,
 and then `δ u` is the unique divergence of `u`. -/
-theorem mem_divergenceDom_iff [CompleteSpace H] (hW : IsIsonormal W P)
+theorem mem_divergenceDom_iff (hW : IsIsonormal W P)
     (hgen : gaussianL2 W P = ⊤) (u : Lp H 2 P) :
     (u ∈ divergenceDom W P ↔
       ∃ c, ∀ F ∈ sobolev12 W P, |⟪malliavinDeriv W P F, u⟫| ≤ c * ‖F‖) ∧
@@ -246,7 +246,7 @@ theorem mem_divergenceDom_iff [CompleteSpace H] (hW : IsIsonormal W P)
 
 /-- **The divergence has mean zero**, `E δ(u) = 0`, whether or not `W` generates the σ-algebra. For
 `u` outside the domain this holds because `δ u = 0`. -/
-@[simp] theorem integral_divergence [CompleteSpace H] (hW : IsIsonormal W P) (u : Lp H 2 P) :
+@[simp] theorem integral_divergence (hW : IsIsonormal W P) (u : Lp H 2 P) :
     ∫ ω, divergence W P u ω ∂P = 0 := by
   by_cases hu : u ∈ divergenceDom W P
   · exact (isDivergence_divergence hu).integral_eq_zero hW

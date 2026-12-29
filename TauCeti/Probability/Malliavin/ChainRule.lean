@@ -50,7 +50,7 @@ function `φ` with bounded derivative is the pointwise limit, with its derivativ
 compactly supported functions with uniformly bounded derivatives
 (`ContDiff.exists_seq_contDiff_hasCompactSupport_tendsto_fderiv`), and dominated convergence
 passes to the limit once more. The graph statements need only a finite measure; the derivative is
-read off the graph through closability, which needs the isonormal process and a complete `H`.
+read off the graph through closability, which needs the isonormal process.
 
 ## References
 
@@ -248,10 +248,9 @@ theorem mem_sobolev12_comp [IsFiniteMeasure P] {F : Fin m → Lp ℝ 2 P}
     (memLp_sum_fderiv_smul (fun i ↦ Lp.aestronglyMeasurable (F i))
       (fun i ↦ Lp.memLp (malliavinDeriv W P (F i))) hC (p := 2)).coeFn_toLp⟩
 
-/-- **The chain rule for the Malliavin derivative.** For an isonormal process on a complete `H`,
-`F₁, …, Fₘ ∈ 𝔻^{1,2}` and `φ : ℝᵐ → ℝ` of class `C¹` with bounded derivative,
-`D φ(F₁, …, Fₘ) = ∑ᵢ ∂ᵢφ(F₁, …, Fₘ) DFᵢ`. -/
-theorem IsIsonormal.malliavinDeriv_comp [CompleteSpace H] (hW : IsIsonormal W P)
+/-- **The chain rule for the Malliavin derivative.** For an isonormal process, `F₁, …, Fₘ ∈ 𝔻^{1,2}`
+and `φ : ℝᵐ → ℝ` of class `C¹` with bounded derivative, `D φ(F₁, …, Fₘ) = ∑ᵢ ∂ᵢφ(F₁, …, Fₘ) DFᵢ`. -/
+theorem IsIsonormal.malliavinDeriv_comp (hW : IsIsonormal W P)
     {F : Fin m → Lp ℝ 2 P} (hF : ∀ i, F i ∈ sobolev12 W P) {φ : EuclideanSpace ℝ (Fin m) → ℝ}
     (hφ : ContDiff ℝ 1 φ) {C : ℝ} (hC : ∀ v, ‖fderiv ℝ φ v‖ ≤ C) {G : Lp ℝ 2 P}
     (hG : G =ᵐ[P] fun ω ↦ φ (WithLp.toLp 2 fun i ↦ F i ω)) :
