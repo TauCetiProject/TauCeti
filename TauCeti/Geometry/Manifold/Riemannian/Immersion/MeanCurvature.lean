@@ -92,6 +92,7 @@ form `B_x : T_xM × T_xM → T_{f x}N` (`TauCeti.immersionSecondFundamentalFormA
 * `TauCeti.contMDiffAt_immersionMeanCurvatureVector`,
   `TauCeti.contMDiff_immersionMeanCurvatureVector`: `H` is `C^k` along a `C^{k+2}` immersion,
   including at boundary and corner points of the source.
+* `TauCeti.continuous_norm_immersionMeanCurvatureVector`: `|H|` is continuous for a `C²` immersion.
 
 ## References
 
@@ -537,5 +538,31 @@ theorem contMDiff_immersionMeanCurvatureVector (hf : ContMDiff I J (k + 1 + 1) f
   fun y ↦ contMDiffAt_immersionMeanCurvatureVector (hf y) (hinj y)
 
 end Regularity
+
+section Continuity
+
+variable [IsManifold J ∞ N] [T2Space N]
+  [IsContMDiffRiemannianBundle I 1 E (fun y : M ↦ TangentSpace I y)]
+  [IsContMDiffRiemannianBundle J 0 F (fun y : N ↦ TangentSpace J y)]
+  {cov : CovariantDerivative J F (TangentSpace J : N → Type _)} [ContMDiffCovariantDerivative cov 0]
+  {f : M → N}
+
+/-- The norm of the mean curvature vector of a `C²` immersion is continuous. -/
+theorem continuous_norm_immersionMeanCurvatureVector (hf : ContMDiff I J 2 f)
+    (hinj : ∀ y, Function.Injective (mfderiv I J f y)) :
+    Continuous fun y ↦ ‖immersionMeanCurvatureVector (I := I) cov f y‖ := by
+  have : IsManifold I (0 + 1 + 1) M := by
+    simpa only [zero_add, one_add_one_eq_two] using (inferInstance : IsManifold I 2 M)
+  have : IsContMDiffRiemannianBundle I (0 + 1) E (fun z : M ↦ TangentSpace I z) := by
+    simpa only [zero_add] using
+      (inferInstance : IsContMDiffRiemannianBundle I 1 E (fun z : M ↦ TangentSpace I z))
+  have hH := contMDiff_immersionMeanCurvatureVector (k := 0) (cov := cov)
+    (by simpa only [zero_add, one_add_one_eq_two] using hf) hinj
+  have h := (hH.inner_bundle (IB := J) (F := F) (E := fun z : N ↦ TangentSpace J z) (b := f)
+    (h := (inferInstance : IsContMDiffRiemannianBundle J 0 F (fun z : N ↦ TangentSpace J z)))
+      hH).continuous
+  simpa only [real_inner_self_eq_norm_sq, Real.sqrt_sq (norm_nonneg _)] using h.sqrt
+
+end Continuity
 
 end TauCeti

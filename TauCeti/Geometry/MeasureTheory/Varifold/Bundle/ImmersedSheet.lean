@@ -32,6 +32,8 @@ of volume with the Grassmann-bundle varifold first variation, including multipli
 * `TauCeti.grassmannBundle.immersionLift`: the tangent plane of a map at a point where its
   differential is injective.
 * `TauCeti.grassmannBundle.continuous_immersionLift`: the lift of a `C¹` immersion is continuous.
+* `TauCeti.grassmannBundle.exists_basis_tangentialDivergence_immersionLift_eq_sum`: the
+  tangential divergence at the lift as a sum over a basis of the tangent space of the source.
 * `TauCeti.grassmannBundle.immersionMeasure`: the measure of an immersed sheet with
   multiplicity.
 * `TauCeti.grassmannBundle.weight_immersionMeasure`: its weight is the multiplicity times the
@@ -127,7 +129,7 @@ theorem continuous_immersionLift [IsManifold I 1 M]
 /-- If a field `W` along `f` agrees near `x` with an ambient field `X`, the tangential divergence
 of `X` at the lift is the sum of the diagonal covariant derivatives of `W` along a source basis
 whose image under the differential is orthonormal. -/
-private theorem exists_basis_tangentialDivergence_immersionLift_eq_sum [IsManifold J 2 N]
+theorem exists_basis_tangentialDivergence_immersionLift_eq_sum [IsManifold J 2 N]
     [IsContMDiffRiemannianBundle J 1 F (fun y : N ↦ TangentSpace J y)]
     (hx : Injective (mfderiv I J f x)) (hf : MDifferentiableAt I J f x)
     {X : (y : N) → TangentSpace J y}
