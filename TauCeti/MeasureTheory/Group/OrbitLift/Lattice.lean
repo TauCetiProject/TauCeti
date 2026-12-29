@@ -150,10 +150,7 @@ theorem isLattice_stabilizer_of_orbit [SecondCountableTopology G]
   have : SMulInvariantMeasure G X ν := by
     constructor
     intro g S hS
-    have hm : AEMeasurable (fun x : X ↦ g • x) ν := by
-      refine ⟨fun x ↦ (g * σ x) • y, hc.measurable.comp (hσ.const_mul g), ?_⟩
-      filter_upwards [a.ae_mem_orbit] with x hx
-      rw [mul_smul, hs x hx]
+    have hm := a.aemeasurable_const_smul hc.measurable (measurable_const_mul g)
     have he : ν.map (fun x ↦ g • x) = ν := by
       refine (hm.map_map_of_aemeasurable (μ := ρ) hi.aemeasurable).trans ?_
       exact @Measure.map_eq_map_of_ae_eq_comp X X mX (borel X) ρ (g • ·) id _

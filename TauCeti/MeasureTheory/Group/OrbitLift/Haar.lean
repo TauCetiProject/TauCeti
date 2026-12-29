@@ -49,7 +49,7 @@ theorem OrbitLift.isHaarMeasure_measure [MeasurableSpace G] [BorelSpace G]
   have := a.isLocallyFiniteMeasure_measure hc
   have := a.neZero_measure
   have : a.measure.IsMulLeftInvariant :=
-    ⟨fun g ↦ a.map_mul_left_eq_self (g := g)
+    ⟨fun g ↦ a.map_mul_left_eq_self (measurable_const_mul g)
       (fun _ hs ↦ SMulInvariantMeasure.measure_preimage_smul g hs)⟩
   obtain ⟨K, hK, hμK⟩ := a.measure.exists_isCompact_measure_ne_zero (NeZero.ne _)
   have : a.measure.IsOpenPosMeasure :=

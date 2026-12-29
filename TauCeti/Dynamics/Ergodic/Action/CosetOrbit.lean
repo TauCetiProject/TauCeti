@@ -189,7 +189,8 @@ theorem exists_smulInvariantMeasure_ae_mem_orbit_of_le_normalizer
     simpa only [Subgroup.smul_def, Subgroup.subgroupOfEquivOfLe_apply_coe] using
       measurePreserving_smul (Subgroup.subgroupOfEquivOfLe hNK n) μ
   have : LocallyCompactSpace (N.subgroupOf K) := hc'.locallyCompactSpace
-  exact smulInvariantMeasure_of_dense_sup_stabilizer hfull
+  exact smulInvariantMeasure_of_dense_sup_stabilizer
+    (continuous_id.smul continuous_const) hfull
     (dense_sup_stabilizer_topologicalClosure N H z)
 
 end MulAction

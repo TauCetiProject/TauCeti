@@ -16,11 +16,11 @@ import TauCeti.Topology.MetricSpace.Polish.LocallyCompact
 /-!
 # Invariance from a normal subgroup and a stabilizer
 
-Lift a probability on a single group orbit to a locally finite measure on
+Lift a nonzero finite measure on a single group orbit to a locally finite measure on
 the group. The point stabilizer acts on the right and preserves the lift.
-A normal subgroup that preserves the probability acts on the right by a
+A normal subgroup that preserves the measure acts on the right by a
 scale factor. If these two subgroups generate a dense subgroup, every left
-translation scales the lift and preserves the original probability.
+translation scales the lift and preserves the original measure.
 
 ## References
 
@@ -39,21 +39,25 @@ namespace MulAction
 variable {G X : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   [LocallyCompactSpace G] [SecondCountableTopology G] [T2Space G]
   [TopologicalSpace X] [T2Space X] [MeasurableSpace X] [BorelSpace X]
-  [MulAction G X] [ContinuousSMul G X] {μ : Measure X} [IsProbabilityMeasure μ]
+  [MulAction G X] {μ : Measure X} [IsFiniteMeasure μ]
 
-/-- Let a probability measure be carried by the orbit of y with discrete stabilizer.
+/-- Let a finite measure be carried by an orbit with continuous orbit map and discrete stabilizer.
 If a normal subgroup N preserves it and N together with the stabilizer generates
 a dense subgroup, then all of G preserves it. -/
 theorem smulInvariantMeasure_of_dense_sup_stabilizer
     {N : Subgroup G} [N.Normal] [LocallyCompactSpace N] [SMulInvariantMeasure N X μ]
-    {y : X} [DiscreteTopology (stabilizer G y)] (hy : μ (orbit G y)ᶜ = 0)
+    {y : X} [DiscreteTopology (stabilizer G y)] (hc : Continuous (fun g : G ↦ g • y))
+    (hy : μ (orbit G y)ᶜ = 0)
     (hd : Dense ((N ⊔ stabilizer G y : Subgroup G) : Set G)) :
     SMulInvariantMeasure G X μ := by
+  by_cases h0 : μ = 0
+  · subst μ
+    exact ⟨by simp⟩
+  have : NeZero μ := ⟨h0⟩
   borelize G
   have : Countable (stabilizer G y) :=
     TopologicalSpace.separableSpace_iff_countable.mp inferInstance
   have := TauCeti.polishSpace_of_weaklyLocallyCompactSpace G
-  have hc : Continuous (fun g : G ↦ g • y) := continuous_id.smul continuous_const
   obtain ⟨σ, hσ, hs⟩ := TauCeti.exists_measurable_orbit_section G y hc
   let a : OrbitLift G y μ := OrbitLift.ofSection hc hσ hs hy
   have := a.isLocallyFiniteMeasure_measure hc
@@ -61,9 +65,9 @@ theorem smulInvariantMeasure_of_dense_sup_stabilizer
   have : SMulInvariantMeasure N G a.measure := by
     constructor
     intro n s hs
-    have he := a.map_mul_left_eq_self (g := n.val)
+    have he := a.map_mul_left_eq_self (measurable_const_mul n.val)
       (fun _ ht ↦ SMulInvariantMeasure.measure_preimage_smul n ht)
-    exact (MeasurePreserving.mk (measurable_const_mul n.val) he).measure_preimage
+    exact Measure.measure_preimage_of_map_eq_self he (measurable_const_mul n.val).aemeasurable
       hs.nullMeasurableSet
   have hr : ∀ g ∈ (N ⊔ stabilizer G y : Subgroup G), ∃ c : ℝ≥0, a.measure.map (· * g) =
       c • a.measure := by
@@ -81,6 +85,8 @@ theorem smulInvariantMeasure_of_dense_sup_stabilizer
   constructor
   intro g s hs
   obtain ⟨r, he⟩ := exists_map_mul_left_eq_smul_of_dense hd hr g
-  exact (a.measurePreserving_of_map_mul_left he).measure_preimage hs.nullMeasurableSet
+  exact Measure.measure_preimage_of_map_eq_self
+    (a.map_smul_eq_self_of_map_mul_left hc.measurable (measurable_const_mul g) he)
+    (a.aemeasurable_const_smul hc.measurable (measurable_const_mul g)) hs.nullMeasurableSet
 
 end MulAction
