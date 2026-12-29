@@ -190,6 +190,18 @@ theorem mem_weightQuotientGrading_piece {μ ν : X} {x : WeightQuotient D R μ} 
       ∃ u ∈ (specializedGrading D R).piece (ν - μ), u • weightGenerator D R μ = x := by
   rw [← mem_weightQuotientGrading_piece_add, add_sub_cancel]
 
+/-- If the part of `U_R 1_μ` of degree `ν` is nonzero, then `ν` differs from `μ` by an integral
+combination of simple roots. -/
+theorem exists_add_linearCombination_eq_of_weightQuotientGrading_piece_ne_bot {μ ν : X}
+    (h : (weightQuotientGrading D R μ).piece ν ≠ ⊥) :
+    ∃ c, μ + Finsupp.linearCombination ℤ D.root c = ν := by
+  obtain ⟨x, hx, hx0⟩ := (Submodule.ne_bot_iff _).mp h
+  obtain ⟨u, hu, rfl⟩ := mem_weightQuotientGrading_piece.mp hx
+  obtain ⟨c, hc⟩ := exists_linearCombination_eq_of_specializedGrading_piece_ne_bot
+    ((Submodule.ne_bot_iff _).mpr ⟨u, hu, fun h0 => hx0 (by
+      rw [smul_weightGenerator, h0, Submodule.Quotient.mk_zero])⟩)
+  exact ⟨c, by rw [hc, add_sub_cancel]⟩
+
 theorem weightGenerator_mem_weightQuotientGrading (μ : X) :
     weightGenerator D R μ ∈ (weightQuotientGrading D R μ).piece μ :=
   mem_weightQuotientGrading_piece.2 ⟨1, by simpa using SetLike.GradedOne.one_mem, one_smul _ _⟩

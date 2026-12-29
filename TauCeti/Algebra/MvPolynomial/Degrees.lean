@@ -6,13 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.MvPolynomial.Variables
-public import Mathlib.Algebra.Polynomial.Basic
+public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.LinearAlgebra.CrossProduct
 public import Mathlib.LinearAlgebra.Matrix.Adjugate
 import Mathlib.Algebra.MvPolynomial.CommRing
 import Mathlib.Algebra.MvPolynomial.NoZeroDivisors
+import Mathlib.Algebra.Polynomial.EraseLead
 import Mathlib.RingTheory.MvPolynomial.Homogeneous
 import Mathlib.RingTheory.MvPolynomial.MonomialOrder
+import Mathlib.RingTheory.MvPolynomial.MonomialOrder.DegLex
 import Mathlib.SetTheory.Cardinal.Order
 
 /-!
@@ -71,6 +73,13 @@ so their total degrees are bounded.
 * `MvPolynomial.totalDegree_eval₂_C_comp_le`: if every `f i` with `i ∈ p.vars` has total degree
   at most `D`, then `p.eval₂ (C.comp φ) f` has total degree at most `p.totalDegree * D`.
 * `MvPolynomial.totalDegree_aeval_le`: the same bound for `aeval f p`.
+* `MvPolynomial.totalDegree_algHom_apply_le`: the same bound for the value `φ p` of an algebra
+  homomorphism `φ`, in terms of the total degrees of the `φ (X i)` with `i ∈ p.vars`.
+* `MvPolynomial.totalDegree_polynomial_aeval_le` and `MvPolynomial.totalDegree_polynomial_aeval`:
+  the total degree of `h(f)`, for a univariate polynomial `h`, is at most `deg h * deg f`, with
+  equality over a semiring without zero divisors.
+* `MvPolynomial.totalDegree_C_mul_add_C`: over a semiring without zero divisors, `a f + b` with
+  `a ≠ 0` has the same total degree as `f`.
 * `MvPolynomial.totalDegree_coeff_mul_le` and `MvPolynomial.totalDegree_coeff_pow_le`: if the
   coefficients of `p` and `q` have total degree at most `a` and `b`, then those of `p * q` have
   total degree at most `a + b`, and those of `p ^ m` at most `m * a`.
@@ -89,6 +98,8 @@ so their total degrees are bounded.
 * `MvPolynomial.degreeOf_multiset_prod_le`: the degree of a product of polynomials in a variable is
   at most the sum of their degrees in it.
 * `MvPolynomial.totalDegree_X_sub_X`: the difference of two distinct variables has total degree `1`.
+* `MvPolynomial.totalDegree_pow_of_isReduced`: over a reduced semiring, the total degree of `f ^ n`
+  is `n` times that of `f`.
 * `Associated.totalDegree_eq`: associated polynomials have the same total degree.
 * `MvPolynomial.totalDegree_multiset_prod_of_ne_zero`: the total degree of a product of nonzero
   polynomials is the sum of their total degrees.
@@ -198,6 +209,25 @@ theorem totalDegree_aeval_le {σ τ R S : Type*} [CommSemiring R] [CommSemiring 
     (aeval f p).totalDegree ≤ p.totalDegree * D := by
   rw [aeval_def, IsScalarTower.algebraMap_eq R S (MvPolynomial τ S), algebraMap_eq]
   exact totalDegree_eval₂_C_comp_le p (algebraMap R S) hf
+
+/-- An algebra homomorphism whose values on the variables of `p` have total degree at most `D`
+multiplies the total degree of `p` by at most `D`. This is `MvPolynomial.totalDegree_aeval_le` for a
+homomorphism that is not given as an evaluation. -/
+theorem totalDegree_algHom_apply_le {σ τ R S : Type*} [CommSemiring R] [CommSemiring S]
+    [Algebra R S] (φ : MvPolynomial σ R →ₐ[R] MvPolynomial τ S) {D : ℕ} (p : MvPolynomial σ R)
+    (hφ : ∀ i ∈ p.vars, (φ (X i)).totalDegree ≤ D) :
+    (φ p).totalDegree ≤ p.totalDegree * D := by
+  rw [aeval_unique φ]
+  exact totalDegree_aeval_le p hφ
+
+/-- Evaluating a univariate polynomial `h` at a multivariate polynomial `f` gives total degree at
+most the product of the degrees. -/
+theorem totalDegree_polynomial_aeval_le {σ R S : Type*} [CommSemiring R] [CommSemiring S]
+    [Algebra R S] (f : MvPolynomial σ S) (h : Polynomial R) :
+    (Polynomial.aeval f h).totalDegree ≤ h.natDegree * f.totalDegree := by
+  rw [Polynomial.aeval_eq_sum_range]
+  refine totalDegree_finsetSum_le fun n hn ↦ (totalDegree_smul_le _ _).trans <|
+    (totalDegree_pow _ _).trans <| Nat.mul_le_mul_right _ (by simpa [Nat.lt_succ_iff] using hn)
 
 /-- If all coefficients of `p` have total degree at most `a` and all coefficients of `q` have total
 degree at most `b`, then all coefficients of `p * q` have total degree at most `a + b`. -/
@@ -329,6 +359,13 @@ theorem totalDegree_X_sub_X {σ R : Type*} [CommRing R] [Nontrivial R] {i j : σ
   ((isHomogeneous_X R i).sub (isHomogeneous_X R j)).totalDegree
     (sub_ne_zero.mpr ((X_injective (R := R)).ne h))
 
+/-- Over a reduced semiring, the total degree of the `n`-th power of a polynomial is `n` times its
+total degree. Over any commutative semiring, `MvPolynomial.totalDegree_pow` is the inequality. -/
+theorem totalDegree_pow_of_isReduced {σ R : Type*} [CommSemiring R] [IsReduced R]
+    (f : MvPolynomial σ R) (n : ℕ) : (f ^ n).totalDegree = n * f.totalDegree := by
+  cases exists_wellFoundedGT σ
+  simp [← degree_degLexDegree, MonomialOrder.degree_pow]
+
 section NoZeroDivisors
 
 variable {σ R : Type*} [CommSemiring R] [NoZeroDivisors R]
@@ -356,6 +393,35 @@ theorem totalDegree_multiset_prod_of_ne_zero {s : Multiset (MvPolynomial σ R)} 
     rw [Multiset.mem_cons, not_or] at hs
     rw [Multiset.prod_cons, Multiset.map_cons, Multiset.sum_cons,
       totalDegree_mul_of_isDomain (Ne.symm hs.1) (Multiset.prod_ne_zero hs.2), ih hs.2]
+
+/-- Over a semiring without zero divisors, evaluating a univariate polynomial `h` at a multivariate
+polynomial `f` multiplies the degrees. -/
+theorem totalDegree_polynomial_aeval (f : MvPolynomial σ R) (h : Polynomial R) :
+    (Polynomial.aeval f h).totalDegree = h.natDegree * f.totalDegree := by
+  rcases Nat.eq_zero_or_pos h.natDegree with hh | hh
+  · rw [Polynomial.eq_C_of_natDegree_eq_zero hh]; simp
+  rcases Nat.eq_zero_or_pos f.totalDegree with hf | hf
+  · simpa [hf] using totalDegree_polynomial_aeval_le f h
+  have hf₀ : f ≠ 0 := by rintro rfl; simp at hf
+  have hh₀ : h ≠ 0 := by rintro rfl; simp at hh
+  have : Nontrivial R := ⟨_, _, Polynomial.leadingCoeff_ne_zero.2 hh₀⟩
+  have hlead : (Polynomial.aeval f (Polynomial.C h.leadingCoeff * Polynomial.X ^ h.natDegree)
+      ).totalDegree = h.natDegree * f.totalDegree := by
+    simp [totalDegree_mul_of_isDomain, totalDegree_pow_of_isReduced, hf₀, hh₀]
+  have hlt : (Polynomial.aeval f h.eraseLead).totalDegree < (Polynomial.aeval f
+      (Polynomial.C h.leadingCoeff * Polynomial.X ^ h.natDegree)).totalDegree := by
+    rw [hlead]
+    exact (totalDegree_polynomial_aeval_le f _).trans_lt <|
+      Nat.mul_lt_mul_of_pos_right (h.eraseLead_natDegree_le.trans_lt (by omega)) hf
+  conv_lhs => rw [← h.eraseLead_add_C_mul_X_pow, map_add]
+  rw [totalDegree_add_eq_right_of_totalDegree_lt hlt, hlead]
+
+/-- Over a semiring without zero divisors, multiplying a polynomial by a nonzero constant and adding
+a constant does not change its total degree. -/
+theorem totalDegree_C_mul_add_C (f : MvPolynomial σ R) {a : R} (ha : a ≠ 0) (b : R) :
+    (C a * f + C b).totalDegree = f.totalDegree := by
+  have h := totalDegree_polynomial_aeval f (Polynomial.C a * Polynomial.X + Polynomial.C b)
+  simpa [Polynomial.natDegree_linear ha] using h
 
 /-- The total degree of a class of associated polynomials, that is, of any representative. -/
 noncomputable def _root_.Associates.totalDegree : Associates (MvPolynomial σ R) → ℕ :=

@@ -71,7 +71,7 @@ theorem integral_rpow_det_lkjMeasure (hη : 0 < η) (hq : -η < q) :
               lkjNormalizer p η) * (R : Matrix (Fin p) (Fin p) ℝ).det ^ q) := by
     funext R
     rw [Set.indicator_mul_left]
-  rw [hindicator, integral_indicator (measurableSet_posDefMatrix p)]
+  rw [hindicator, integral_indicator Matrix.measurableSet_setOf_posDef_selfAdjoint]
   have hcombine : ∀ R : selfAdjoint.submodule ℝ (Matrix (Fin p) (Fin p) ℝ),
       (R : Matrix (Fin p) (Fin p) ℝ).PosDef →
         ((R : Matrix (Fin p) (Fin p) ℝ).det ^ (η - 1) / lkjNormalizer p η) *
@@ -82,7 +82,7 @@ theorem integral_rpow_det_lkjMeasure (hη : 0 < η) (hq : -η < q) :
     rw [div_mul_eq_mul_div, ← Real.rpow_add hR.det_pos]
     congr 2
     ring
-  rw [setIntegral_congr_fun (measurableSet_posDefMatrix p) hcombine, integral_div,
+  rw [setIntegral_congr_fun Matrix.measurableSet_setOf_posDef_selfAdjoint hcombine, integral_div,
     setIntegral_rpow_det_correlationLebesgue p (by linarith),
     div_eq_mul_inv]
 
