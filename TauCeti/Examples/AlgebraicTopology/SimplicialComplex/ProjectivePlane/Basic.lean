@@ -134,6 +134,14 @@ abbrev edge (a b : Fin 6) (h : a ≠ b := by decide) : RealizationCell K 1 :=
 @[simp]
 theorem edge_val (a b : Fin 6) (h : a ≠ b) : (edge a b h).val.val = {a, b} := rfl
 
+/-- Every edge of `K` is `edge a b` for some `a < b`. -/
+theorem exists_eq_edge (e : RealizationCell K 1) :
+    ∃ a b, ∃ h : a < b, e = edge a b h.ne := by
+  obtain ⟨x, y, hxy, he⟩ := Finset.card_eq_two.mp e.property
+  rcases lt_or_gt_of_ne hxy with h | h
+  · exact ⟨x, y, h, RealizationCell.ext (by rw [he, edge_val])⟩
+  · exact ⟨y, x, h, RealizationCell.ext (by rw [he, edge_val, Finset.pair_comm])⟩
+
 /-- The triangle `{a, b, c}` of `K`. -/
 abbrev tri (a b c : Fin 6) (h : ({a, b, c} : Finset (Fin 6)) ∈ triangles := by decide) :
     RealizationCell K 2 :=
@@ -178,6 +186,12 @@ theorem boundary_z : OrderedSimplicialChain.boundary ℤ 0 z = 0 := by
 /-- The mod-`2` cochain: `1` on the edges `{0, 1}, {0, 2}, {1, 5}, {2, 3}, {3, 5}`. -/
 def edgeCocycle (s : Finset (Fin 6)) : ZMod 2 :=
   if s ∈ ({{0, 1}, {0, 2}, {1, 5}, {2, 3}, {3, 5}} : Finset (Finset (Fin 6))) then 1 else 0
+
+/-- The defining formula for the mod-`2` edge cocycle. -/
+theorem edgeCocycle_def (s : Finset (Fin 6)) :
+    edgeCocycle s =
+      if s ∈ ({{0, 1}, {0, 2}, {1, 5}, {2, 3}, {3, 5}} : Finset (Finset (Fin 6))) then 1 else 0 :=
+  by rw [edgeCocycle]
 
 /-- The support characterization of the mod-`2` edge cocycle. -/
 @[simp]

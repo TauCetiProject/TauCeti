@@ -64,15 +64,6 @@ private theorem spokes_vertex (b : Fin 6) :
     spokes (single (RealizationCell.vertex K b) 1) = spoke b := by
   simp [spokes, RealizationCell.vertexEmbedding_vertex]
 
-
-/-- Every edge of `K` is `edge a b` for some `a < b`. -/
-private theorem exists_eq_edge (e : RealizationCell K 1) :
-    ∃ a b, ∃ h : a < b, e = edge a b h.ne := by
-  obtain ⟨x, y, hxy, he⟩ := Finset.card_eq_two.mp e.property
-  rcases lt_or_gt_of_ne hxy with h | h
-  · exact ⟨x, y, h, RealizationCell.ext (by rw [he, edge_val])⟩
-  · exact ⟨y, x, h, RealizationCell.ext (by rw [he, edge_val, Finset.pair_comm])⟩
-
 /-- The `2`-chains bounding the loops `[0a] + [ab] - [0b]` up to multiples of `z`. -/
 private noncomputable def loopFillTable (a b : Fin 6) : OrderedSimplicialChain K ℤ 2 :=
   if a = 1 ∧ b = 2 then
@@ -323,9 +314,8 @@ noncomputable local instance cycles₁Module : Module ℤ cycles₁ :=
 noncomputable def cycleChain :
     LinearMap.ker ((orderedSimplicialChainComplex K ℤ).d 1 0).hom →ₗ[ℤ]
       OrderedSimplicialChain K ℤ 1 :=
-  { toFun := fun c ↦ orderedSimplicialChainComplexXLinearEquiv ℤ 1 c.val
-    map_add' := by simp
-    map_smul' := by simp }
+  (orderedSimplicialChainComplexXLinearEquiv ℤ 1).toLinearMap ∘ₗ
+    (LinearMap.ker ((orderedSimplicialChainComplex K ℤ).d 1 0).hom).subtype
 
 /-- `cycleChain` sends a cycle to the image of its underlying chain-complex element under the
 canonical identification `orderedSimplicialChainComplexXLinearEquiv` with concrete chains. -/
@@ -342,9 +332,7 @@ theorem cycleChain_apply (c : cycles₁) :
 /-- The mod-`2` cocycle on cycles. -/
 noncomputable def cocycleEvalCycles :
     LinearMap.ker ((orderedSimplicialChainComplex K ℤ).d 1 0).hom →ₗ[ℤ] ZMod 2 :=
-  { toFun := fun c ↦ cocycleEval (cycleChain c)
-    map_add' := by simp
-    map_smul' := by simp }
+  cocycleEval.toIntLinearMap ∘ₗ cycleChain
 
 /-- The generator `z` as a cycle. -/
 noncomputable def zCycle :
@@ -407,7 +395,7 @@ noncomputable def orderedSimplicialHomologyOneEquiv :
 
 /-- The computed ordered homology equivalence evaluates every represented cycle with the
 mod-`2` cocycle. -/
-@[simp] theorem orderedSimplicialHomologyOneEquiv_homologyClass (c : cycles₁) :
+@[simp] theorem orderedSimplicialHomologyOneEquiv_moduleCatKerHomologyClass (c : cycles₁) :
     orderedSimplicialHomologyOneEquiv
         ((orderedSimplicialChainComplex K ℤ).moduleCatKerHomologyClass (m := 0) (by simp) c) =
       cocycleEval (cycleChain c) := by
@@ -416,7 +404,7 @@ mod-`2` cocycle. -/
     cocycleEvalCycles_apply]
 
 /-- The homology class represented by `z` is the generator `1` under the computed equivalence. -/
-theorem orderedSimplicialHomologyOneEquiv_homologyClass_z :
+theorem orderedSimplicialHomologyOneEquiv_moduleCatKerHomologyClass_zCycle :
     orderedSimplicialHomologyOneEquiv
         ((orderedSimplicialChainComplex K ℤ).moduleCatKerHomologyClass (m := 0) (by simp) zCycle) =
       1 := by
@@ -433,7 +421,7 @@ noncomputable def singularHomologyOneEquiv :
 
 /-- The singular homology equivalence agrees with the ordered equivalence under the comparison
 isomorphism. -/
-@[simp] theorem singularHomologyOneEquiv_comparison
+@[simp] theorem singularHomologyOneEquiv_orderedSimplicialHomologyIsoSingularHomology_hom
     (c : (orderedSimplicialChainComplex K ℤ).homology 1) :
     singularHomologyOneEquiv ((orderedSimplicialHomologyIsoSingularHomology K ℤ 1).hom c) =
       orderedSimplicialHomologyOneEquiv c := by
