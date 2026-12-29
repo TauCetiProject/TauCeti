@@ -31,6 +31,8 @@ contractions. Hence the negative of the part of `R` in degrees below half the ra
   degrees below half the rank.
 * `TauCeti.IsKL.eq_kazhdanLusztigPolynomial`: they are the values of any family satisfying the
   conditions.
+* `Matroid.two_mul_natDegree_kazhdanLusztigPolynomial_le`: the degree of the polynomial is at most
+  half the rank.
 * `Matroid.kazhdanLusztigPolynomial_eq_of_orderIso`: the polynomial depends only on the lattice of
   flats. In particular it is invariant under relabelling
   (`Matroid.kazhdanLusztigPolynomial_map`) and under passing to representatives of the parallel
@@ -218,6 +220,14 @@ variable {α β : Type*} {M : Matroid α} {N : Matroid β}
 @[simp] theorem kazhdanLusztigPolynomial_emptyOn :
     (emptyOn α).kazhdanLusztigPolynomial = 1 :=
   isKL_kazhdanLusztigPolynomial.eq_one_of_eRank_eq_zero ⟨by simp [loops]⟩ (eRank_emptyOn α)
+
+/-- Twice the degree of the Kazhdan–Lusztig polynomial of a finite loopless matroid is at most the
+rank. In positive rank the inequality is strict (`TauCeti.IsKL.two_mul_natDegree_lt`). -/
+theorem two_mul_natDegree_kazhdanLusztigPolynomial_le (M : Matroid α) [M.Finite] [M.Loopless] :
+    2 * M.kazhdanLusztigPolynomial.natDegree ≤ M.eRank.toNat := by
+  obtain h | h := eq_zero_or_pos M.eRank
+  · simp [isKL_kazhdanLusztigPolynomial.eq_one_of_eRank_eq_zero ‹_› h]
+  · exact (isKL_kazhdanLusztigPolynomial.two_mul_natDegree_lt ‹_› h).le
 
 /-- The Kazhdan–Lusztig polynomial of a finite loopless matroid depends only on its lattice of
 flats. -/
