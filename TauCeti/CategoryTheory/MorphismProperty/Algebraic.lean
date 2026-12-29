@@ -98,7 +98,8 @@ structure AlgebraicWFS (L R : MorphismProperty C) where
 namespace AlgebraicWFS
 
 attribute [reassoc (attr := simp)] left_counit right_counit coassoc left_unit right_unit
-attribute [reassoc] assoc Δ_point Δ_copoint Δ_μ Δ_δ
+  Δ_point Δ_copoint
+attribute [reassoc] assoc Δ_μ Δ_δ
 attribute [simp] Δ_left Δ_right
 
 variable {L R : MorphismProperty C} (A : AlgebraicWFS L R)
