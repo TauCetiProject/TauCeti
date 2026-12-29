@@ -173,22 +173,6 @@ private theorem ae_smul_exp_mul_log_eq (hg : ∀ᵐ x ∂μ, 0 < g x) (w : Ω �
   filter_upwards [hg] with x hx
   rw [smul_eq_mul, Real.rpow_def_of_pos hx, mul_comm s]
 
-/-- Two of the functions `w * g ^ s` determine `w`, so `w` is almost everywhere
-measurable if they are. -/
-private theorem aemeasurable_of_integrable_mul_rpow (hg : ∀ᵐ x ∂μ, 0 < g x) (hab : a < b)
-    (hint : ∀ s ∈ Ioo a b, Integrable (fun x ↦ w x * g x ^ s) μ) : AEMeasurable w μ := by
-  obtain ⟨s, has, hsb⟩ := exists_between hab
-  obtain ⟨t, hst, htb⟩ := exists_between hsb
-  have hs := (hint s ⟨has, hsb⟩).aemeasurable
-  have ht := (hint t ⟨has.trans hst, htb⟩).aemeasurable
-  obtain ⟨b, hb, hbg⟩ := exists_aemeasurable_eq_of_mul_rpow (hg.mono fun _ ↦ le_of_lt) hst.ne hs ht
-  refine (hs.mul (hb.pow_const (-s))).congr ?_
-  filter_upwards [hg, hbg] with x hx hbx
-  rcases eq_or_ne (w x) 0 with hwx | hwx
-  · simp [hwx]
-  rw [Pi.mul_apply, hbx hwx, Real.rpow_neg hx.le]
-  exact mul_inv_cancel_right₀ (Real.rpow_pos_of_pos hx s).ne' (w x)
-
 /-- **Landau's theorem** for a real-analytic continuation. Let `w ≥ 0` and `g > 0` almost
 everywhere, and suppose that `∫ w * g ^ s` converges to `F s` for `s` in a nonempty open interval
 `(a, b)`. If `F` is real-analytic on an interval `I` that contains `(a, b)`, then the integral
@@ -199,7 +183,10 @@ theorem integrable_mul_rpow_and_integral_eq_of_analyticOnNhd (hw0 : 0 ≤ᵐ[μ]
     (hint : ∀ s ∈ Ioo a b, Integrable (fun x ↦ w x * g x ^ s) μ)
     (hFs : ∀ s ∈ Ioo a b, ∫ x, w x * g x ^ s ∂μ = F s) (hs : s ∈ I) :
     Integrable (fun x ↦ w x * g x ^ s) μ ∧ ∫ x, w x * g x ^ s ∂μ = F s := by
-  have hw : AEMeasurable w μ := aemeasurable_of_integrable_mul_rpow hg hab hint
+  obtain ⟨t₀, ht₀⟩ := nonempty_Ioo.2 hab
+  obtain ⟨t₁, ht₀₁, ht₁b⟩ := exists_between ht₀.2
+  have hw : AEMeasurable w μ := aemeasurable_of_mul_rpow (hg.mono fun _ hx _ ↦ hx)
+    ht₀₁.ne (hint t₀ ht₀).aemeasurable (hint t₁ ⟨ht₀.1.trans ht₀₁, ht₁b⟩).aemeasurable
   -- The integral is the moment-generating function of `log g` for the measure of density `w`.
   set ν := μ.withDensity fun x ↦ ENNReal.ofReal (w x)
   have hν (s : ℝ) : s ∈ integrableExpSet (fun x ↦ Real.log (g x)) ν ↔
@@ -209,7 +196,6 @@ theorem integrable_mul_rpow_and_integral_eq_of_analyticOnNhd (hw0 : 0 ≤ᵐ[μ]
   have hmgf (s : ℝ) : mgf (fun x ↦ Real.log (g x)) ν s = ∫ x, w x * g x ^ s ∂μ :=
     (TauCeti.MeasureTheory.integral_withDensity_ofReal hw hw0 _).trans
       (integral_congr_ae (ae_smul_exp_mul_log_eq hg w s))
-  obtain ⟨t₀, ht₀⟩ := nonempty_Ioo.2 hab
   have hint₀ : t₀ ∈ interior (integrableExpSet (fun x ↦ Real.log (g x)) ν) :=
     interior_maximal (fun s hs ↦ (hν s).2 (hint s hs)) isOpen_Ioo ht₀
   have heq : mgf (fun x ↦ Real.log (g x)) ν =ᶠ[𝓝 t₀] F := by
