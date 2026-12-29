@@ -48,15 +48,6 @@ namespace TauCeti
 
 variable {ι E : Type*} [Fintype ι] [DecidableEq ι] [SeminormedAddCommGroup E]
 
-omit [Fintype ι] in
-/-- Reversing the sign of one term of a signed sum subtracts this term twice. -/
-private theorem sum_smul_sub_sum_mulSingle_mul_smul {s : Finset ι} {k : ι} (hk : k ∈ s)
-    (ε : ι → ℤˣ) (y : ι → E) :
-    ∑ i ∈ s, ε i • y i - ∑ i ∈ s, (Pi.mulSingle k (-1) * ε : ι → ℤˣ) i • y i =
-      ε k • y k + ε k • y k := by
-  rw [← sum_sub_distrib, sum_eq_single_of_mem k hk fun i _ hi ↦ by simp [hi]]
-  simp
-
 /-- **Rademacher sums under a two-point inequality.** Let `0 < p`. If
 `(‖x + y‖ ^ p + ‖x - y‖ ^ p) / 2 ≤ ‖x‖ ^ p + C ‖y‖ ^ p` for all `x` and `y`, then the Rademacher
 `p`-th moment of every finite family satisfies `K_p(y) ^ p ≤ C ∑ᵢ ‖yᵢ‖ ^ p`. -/
@@ -75,7 +66,7 @@ theorem rademacherMoment_rpow_le_mul_sum_of_forall_two_point {p : ℝ} (hp : 0 <
         ∑ i ∈ insert k s, (Pi.mulSingle k (-1) * ε : ι → ℤˣ) i • y i =
           ∑ i ∈ s, ε i • y i - ε k • y k := by
       rw [← sub_sub_self (∑ i ∈ insert k s, ε i • y i) (∑ i ∈ insert k s, _),
-        sum_smul_sub_sum_mulSingle_mul_smul (mem_insert_self k s), sum_insert hk]
+        sum_units_smul_sub_sum_mulSingle_mul_smul (mem_insert_self k s), sum_insert hk]
       abel
     have h₁ : 𝔼 ε : ι → ℤˣ, ‖∑ i ∈ s, ε i • y i - ε k • y k‖ ^ p =
         𝔼 ε : ι → ℤˣ, ‖∑ i ∈ insert k s, ε i • y i‖ ^ p :=
@@ -116,7 +107,7 @@ theorem sq_rademacherMoment_le_of_directional_estimate {q K : ℝ} (hq : 2 ≤ q
   -- Reversing the sign of the `k`-th term subtracts it twice.
   have hflip (k : ι) (ε : ι → ℤˣ) :
       S ε - S (Pi.mulSingle k (-1) * ε) = ε k • y k + ε k • y k :=
-    sum_smul_sub_sum_mulSingle_mul_smul (mem_univ k) ε y
+    sum_units_smul_sub_sum_mulSingle_mul_smul (mem_univ k) ε y
   -- The contribution of the `k`-th term.
   have hterm (k : ι) : 𝔼 ε : ι → ℤˣ, Λ (S ε) (ε k • y k) ≤ 2 * K * ‖y k‖ ^ 2 * m := by
     let σ := Equiv.mulLeft (Pi.mulSingle k (-1) : ι → ℤˣ)

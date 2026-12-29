@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Normed.Module.RademacherSum.Moment
 public import TauCeti.Probability.RandomSums.CoefficientLaw
 import TauCeti.MeasureTheory.Constructions.Pi
+import TauCeti.Probability.RandomSums.Norm.Semicontinuity
 import TauCeti.Probability.RandomSums.UnitRandomization
 import TauCeti.Probability.Distributions.Rademacher.ComplexContraction
 import TauCeti.Probability.Distributions.Rademacher.Realization
@@ -66,16 +67,14 @@ theorem IsUnitLaw.lawNorm_le_of_forall_rotation (hν : IsUnitLaw ν) (x : ι →
     (h : ∀ z : ι → 𝕜, (∀ i, ‖z i‖ = 1) →
       lawNorm rademacherMeasure s (fun i ↦ z i • x i) ≤ C) :
     lawNorm ν s x ≤ C := by
-  have hm : AEStronglyMeasurable
-      (fun w : (ι → 𝕜) × (ι → ℝ) ↦ ∑ i, w.2 i • w.1 i • x i)
-      ((Measure.pi fun _ ↦ ν).prod (Measure.pi fun _ ↦ rademacherMeasure)) := by
-    fun_prop
+  have hm : Measurable fun z : ι → 𝕜 ↦ lawNorm rademacherMeasure s fun i ↦ z i • x i :=
+    measurable_lawNorm_apply fun i ↦
+      (by fun_prop : Continuous fun z : ι → 𝕜 ↦ z i • x i).stronglyMeasurable
   rw [hν.lawNorm_eq_iterated]
-  simp_rw [lawNorm_def]
-  refine (eLpNorm_le_of_ae_eNorm_bound (C := C) hm.eLpNorm_prod_right ?_).trans_eq (by simp)
+  refine (eLpNorm_le_of_ae_eNorm_bound (C := C) hm.aestronglyMeasurable ?_).trans_eq (by simp)
   filter_upwards [Measure.ae_pi_of_ae (p := fun _ z ↦ ‖z‖ = 1)
     fun _ ↦ hν.ae_norm_eq_one] with z hz
-  simpa only [lawNorm_def, eNorm_eq_self] using h z hz
+  simpa only [eNorm_eq_self] using h z hz
 
 /-- A common lower bound on a multiple of the sign norm of every coordinatewise
 rotation bounds the same multiple of the random norm with a unit probability law from below,

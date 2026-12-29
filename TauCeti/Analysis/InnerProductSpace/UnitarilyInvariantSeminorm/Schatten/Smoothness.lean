@@ -12,6 +12,7 @@ import TauCeti.Analysis.InnerProductSpace.SingularValues.Clarkson
 import TauCeti.Analysis.InnerProductSpace.SingularValues.SchurHorn
 import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Schatten.Eigenvalues
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
+import TauCeti.Analysis.SpecialFunctions.Pow.Real.SubTwo
 import TauCeti.Basic.Real.ConjExponents
 
 /-!
@@ -61,10 +62,6 @@ variable {𝕜 E F : Type*} [RCLike 𝕜]
   [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [FiniteDimensional 𝕜 E]
   [NormedAddCommGroup F] [InnerProductSpace 𝕜 F] [FiniteDimensional 𝕜 F]
 
-/-- `t ^ (r - 2) * t ^ 2 = t ^ r` for `r ≠ 0` and every real `t`, including `t = 0`. -/
-private theorem rpow_sub_two_mul_sq {r : ℝ} (hr : r ≠ 0) (t : ℝ) : t ^ (r - 2) * t ^ 2 = t ^ r :=
-  mul_left_cancel₀ hr (Real.mul_rpow_sub_two_mul_sq r t)
-
 namespace LinearMap.IsSymmetric
 
 variable {T S : E →ₗ[𝕜] E} {n : ℕ} {p : ℝ}
@@ -87,7 +84,7 @@ private theorem dualityMap_self (hT : T.IsSymmetric) (hn : finrank 𝕜 E = n) (
   rw [dualityMap_apply]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [hT.re_inner_apply_eigenvectorBasis hn i, mul_assoc, ← sq, ← sq_abs,
-    rpow_sub_two_mul_sq (by linarith)]
+    Real.rpow_sub_two_mul_sq (by linarith)]
 
 /-- The functional of `T` at a difference `T - S`, as a double sum over the two spectra. -/
 private theorem dualityMap_sub (hT : T.IsSymmetric) (hS : S.IsSymmetric) (hn : finrank 𝕜 E = n) :
@@ -248,7 +245,7 @@ theorem exists_schatten_directional_estimate (hp : 2 ≤ p) (hp' : p ≠ ∞) :
   have hscale (A B : E →ₗ[𝕜] F) : N A ^ (r - 2) * N B ^ 2 =
       2 * (schatten 𝕜 E F p A ^ (r - 2) * schatten 𝕜 E F p B ^ 2) := by
     rw [hN, hN, Real.mul_rpow (by positivity) (apply_nonneg _ _), mul_pow, mul_mul_mul_comm,
-      rpow_sub_two_mul_sq (by linarith), hc]
+      Real.rpow_sub_two_mul_sq (by linarith), hc]
   let Λ (A : E →ₗ[𝕜] F) : (E →ₗ[𝕜] F) →+ ℝ :=
     (AddMonoidHom.mulLeft (1 / 2 : ℝ)).comp (((hs A).dualityMap rfl r).comp J)
   have hΛ (A D : E →ₗ[𝕜] F) : Λ A D = 1 / 2 * (hs A).dualityMap rfl r D.hermitianDilation := by
