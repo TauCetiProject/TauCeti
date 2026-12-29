@@ -26,7 +26,9 @@ chart of `F` corepresented by `E` as an `R`-algebra.
 
 ## Main results
 
-* `TauCeti.FunctorOfPoints.Perfect.IsFiber.iso_comp`: a functor isomorphic to a fibre is a fibre.
+* `TauCeti.FunctorOfPoints.Perfect.IsFiber.iso_comp`,
+  `TauCeti.FunctorOfPoints.Perfect.IsFiber.comp_iso`: fibres are preserved by isomorphisms of the
+  fibre and of the base.
 * `TauCeti.FunctorOfPoints.Perfect.IsFiber.exists_app_eq`: a point of `F(A)` over the extension of
   `g` along `θ : S ⟶ A` comes from the fibre over `g`.
 * `TauCeti.FunctorOfPoints.Perfect.IsFiber.isOpenChart`: open charts of the fibre over an open chart
@@ -87,6 +89,16 @@ theorem iso_comp (hj : IsFiber π g j) {H' : PerfectFpAlgCat.{u} p S.obj ⥤ Typ
     intro T y
     rw [NatTrans.comp_app, ConcreteCategory.coe_comp,
       (ConcreteCategory.bijective_of_isIso (e.hom.app T)).2.range_comp, hj.mem_range_iff]
+
+/-- An isomorphism `e : G ≅ G'` identifies the fibre of `π : F ⟶ G` over a point `g` with the fibre
+of `π ≫ e.hom` over the image of `g`. -/
+theorem comp_iso (hj : IsFiber π g j) {G' : PerfectFpAlgCat.{u} p R ⥤ Type u} (e : G ≅ G') :
+    IsFiber (π ≫ e.hom) (e.hom.app S g) j where
+  injective := hj.injective
+  mem_range_iff := by
+    intro T y
+    rw [hj.mem_range_iff, NatTrans.comp_app_apply, ← NatTrans.naturality_apply,
+      (ConcreteCategory.bijective_of_isIso (e.hom.app _)).1.eq_iff]
 
 /-- For a point `z` of the fibre over `g` and a map `ψ : T ⟶ A` of perfect `R`-algebras, `π` sends
 the image of `z` in `F(A)` to the extension of `g` along `S → T → A`. -/
