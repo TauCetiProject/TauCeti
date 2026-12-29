@@ -23,7 +23,9 @@ Over a Hausdorff Lindelöf manifold which is not compact the bundle tests are no
 but, when `F` is a Banach space, the smooth sections supported in a fixed compact set still form a
 Fréchet space. So the closed graph theorem holds for the maps from an F-space to the bundle tests
 all of whose values are supported in one compact set: such a map is continuous as soon as its
-composite with one injective continuous additive map is.
+composite with one injective continuous additive map is. Since a linear map out of the bundle tests
+is continuous as soon as it is so on the tests supported in each compact set, the same holds for
+linear maps from the bundle tests of another bundle.
 
 ## Main results
 
@@ -34,6 +36,8 @@ composite with one injective continuous additive map is.
 * `TauCeti.BundleTest.continuous_of_injective_comp_of_forall_tsupport_subset`: the closed graph
   theorem for additive maps from an F-space to the bundle tests with Banach model fibre and values
   supported in a fixed compact set, over a Hausdorff Lindelöf manifold which need not be compact.
+* `TauCeti.BundleTest.continuous_linearMap_of_injective_comp_of_forall_tsupport_subset`: the closed
+  graph theorem for linear maps between bundle tests with values supported in a fixed compact set.
 
 ## References
 
@@ -111,6 +115,51 @@ theorem continuous_of_injective_comp_of_forall_tsupport_subset [T2Space M] [Lind
   have he' : Continuous e' := e'.continuous_of_injective_comp (g.comp ι) (hg.comp hι)
     (hg_inj.comp hι_inj) (h.congr fun a ↦ congrArg g (hιe a).symm)
   exact (hι.comp he').congr hιe
+
+/-- **The closed graph theorem for linear maps between bundle tests.** Let `e` be a linear map from
+the bundle tests of `V'`, with Banach model fibre, over a Hausdorff Lindelöf manifold `N` to those
+of `V`, with Banach model fibre, over a Hausdorff Lindelöf manifold `M`, such that every `e s` is
+supported in the compact set `K`. Let `g` be an injective continuous additive map from the bundle
+tests of `V` to a Hausdorff real topological vector space. If `g ∘ e` is continuous, then `e` is
+continuous for the test topologies. -/
+theorem continuous_linearMap_of_injective_comp_of_forall_tsupport_subset [T2Space M]
+    [LindelofSpace M] [CompleteSpace F]
+    {E' H' N : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [LocallyCompactSpace E']
+    [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'} [TopologicalSpace N] [ChartedSpace H' N]
+    [IsManifold J ∞ N] [T2Space N] [LindelofSpace N]
+    {F' : Type*} [NormedAddCommGroup F'] [NormedSpace ℝ F'] [CompleteSpace F']
+    {V' : N → Type*} [∀ y, AddCommGroup (V' y)] [∀ y, Module ℝ (V' y)]
+    [∀ y, TopologicalSpace (V' y)] [TopologicalSpace (TotalSpace F' V')]
+    [FiberBundle F' V'] [VectorBundle ℝ F' V'] [ContMDiffVectorBundle ∞ F' V' J]
+    {G : Type*} [AddCommGroup G] [Module ℝ G] [TopologicalSpace G] [ContinuousSMul ℝ G]
+    [T2Space G] (e : BundleTest J F' V' →ₗ[ℝ] BundleTest I F V) {K : Set M} (hK : IsCompact K)
+    (he : ∀ s, closure {x | e s x ≠ 0} ⊆ K) (g : BundleTest I F V →+ G) (hg : Continuous g)
+    (hg_inj : Function.Injective g) (h : Continuous fun s ↦ g (e s)) : Continuous e := by
+  let U (y : N) : Opens N := ⟨_, (trivializationAt F' V' y).open_baseSet⟩
+  have hcover (y : N) : ∃ z, y ∈ U z := ⟨y, mem_baseSet_trivializationAt F' V' y⟩
+  let _ := frameUniformSpace (I := J) (n := ∞) (fun y : N ↦ trivializationAt F' V' y) U
+    fun _ ↦ subset_rfl
+  have := isUniformAddGroup_frameUniformSpace (I := J) (n := ∞)
+    (fun y : N ↦ trivializationAt F' V' y) U fun _ ↦ subset_rfl
+  have := completeSpace_frameTopology (I := J) (n := ∞) (fun y : N ↦ trivializationAt F' V' y) U
+    (fun _ ↦ subset_rfl) hcover
+  have := metrizableSpace_frameTopology (I := J) (n := ∞) (fun y : N ↦ trivializationAt F' V' y) U
+    (fun _ ↦ subset_rfl) hcover
+  have := continuousSMul_frameTopology (I := J) (n := ∞) (fun y : N ↦ trivializationAt F' V' y) U
+    fun _ ↦ subset_rfl
+  -- It suffices to treat the tests supported in a fixed compact set `L`, a Fréchet space.
+  refine (continuous_iff_continuous_comp e).2 fun L ↦ ?_
+  let S := supportedIn J F' ∞ V' L
+  have : IsUniformAddGroup S := S.toAddSubgroup.isUniformAddGroup
+  have : (𝓝 (0 : S)).IsCountablyGenerated := by
+    rw [nhds_induced]
+    infer_instance
+  have : CompleteSpace S := (isClosed_supportedIn (I := J) (n := ∞)
+    (fun y : N ↦ trivializationAt F' V' y) U (fun _ ↦ subset_rfl) hcover
+    L.isCompact.isClosed).completeSpace_coe
+  exact continuous_of_injective_comp_of_forall_tsupport_subset
+    (e ∘ₗ (ofCompactlySupported J F' V').toLinearMap ∘ₗ ofSupportedIn L).toAddMonoidHom hK
+    (fun _ ↦ he _) g hg hg_inj (h.comp (continuous_ofSupportedIn L))
 
 section CompactSpace
 
