@@ -27,7 +27,7 @@ point are multiples `p ‖y‖²` and `q ‖y‖²` of the squared norm.
   on the plane, on the pair of pants and on spheres with moving input ends are computed from it.
 * **Linearity.** For the same reason the Floer equation of these data is linear: the linearized
   operator along every map is the Floer operator itself
-  (`TauCeti.SymplecticForm.floerLinearization_mul_norm_sq`).
+  (`TauCeti.SymplecticForm.floerLinearization_eq_floerOperator_of_mul_norm_sq`).
 * **The conjugated cokernel equation.** If the zeroth-order part is `-(σ(1) v + σ(i) i v)` for a
   real covector `σ` of `ℂ`, the derivative of an exponent `g`, then a covector field annihilated
   by the formal adjoint satisfies `∂s η + (∂t η) ∘ i + σ(1) η + σ(i) η ∘ i = 0`: the weighted field
@@ -76,8 +76,9 @@ theorem floerLinearizationCoeff_mul_norm_sq {Ks Kt : ℝ × ℝ → F → ℝ} {
 /-- **The Floer equation of quadratic Hamiltonians is linear.** For the complex structure `i` and
 Hamiltonians whose components at `z` are `p ‖y‖²` and `q ‖y‖²`, the linearized operator at `z` is
 the Floer operator itself, along any map `u`. -/
-theorem floerLinearization_mul_norm_sq {Ks Kt : ℝ × ℝ → F → ℝ} {z : ℝ × ℝ} {p q : ℝ}
-    (hKs : Ks z = fun y ↦ p * ‖y‖ ^ 2) (hKt : Kt z = fun y ↦ q * ‖y‖ ^ 2) (u ξ : ℝ × ℝ → F) :
+theorem floerLinearization_eq_floerOperator_of_mul_norm_sq {Ks Kt : ℝ × ℝ → F → ℝ}
+    {z : ℝ × ℝ} {p q : ℝ} (hKs : Ks z = fun y ↦ p * ‖y‖ ^ 2)
+    (hKt : Kt z = fun y ↦ q * ‖y‖ ^ 2) (u ξ : ℝ × ℝ → F) :
     (imInnerSymplecticForm F).floerLinearization
         (fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap)
         Ks Kt u ξ z =

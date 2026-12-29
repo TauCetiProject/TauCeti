@@ -11,6 +11,7 @@ import TauCeti.Algebra.Order.Field.Basic
 import TauCeti.Analysis.Sobolev.Conformal.JetComparison
 import TauCeti.Geometry.Symplectic.Complex.ImInner.QuadraticHamiltonian
 import TauCeti.Geometry.Symplectic.Floer.Linearization.Quadratic
+import TauCeti.Geometry.Symplectic.Floer.OrbitDegree.Quadratic
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.SobolevConvergence.SameEnds
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ModelKernel
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Quadratic
@@ -27,8 +28,9 @@ let `B` be a compact subset of `F`. This file computes the mod-two pair-of-pants
 `TauCeti.SymplecticForm.pairOfPantsProduct` of these data.
 
 * **Orbits.** If `c_q ∉ 2πℤ`, a one-periodic orbit of `(c_q / 2) ‖y‖²` is the constant orbit at the
-  origin (`TauCeti.SymplecticForm.periodicOrbitsIn_div_two_mul_norm_sq_eq_zero`). For
-  `-2π < c_q < 0` its degree is `n`
+  origin
+  (`TauCeti.SymplecticForm.eq_zero_of_hasDerivAt_hamiltonianVectorField_mul_norm_sq_of_periodic`).
+  For `-2π < c_q < 0` its degree is `n`
   (`TauCeti.SymplecticForm.floerDegree_div_two_mul_norm_sq_of_mem_Ioo`).
 * **Pairs of pants.** If moreover `c_q ≥ -2π` on the two input ends and `c_q ≤ 0` on the output end,
   the only Floer pair of pants, as a map on `S`, is the constant map `0`
@@ -46,8 +48,8 @@ a nondegenerate maximum with itself in the local model at that point. Since the 
 
 **Proof of the uniqueness.** The Hamiltonian vector fields are linear and the complex structure is
 constant, so the Floer equation is linear and coincides with its linearization along `0`
-(`TauCeti.SymplecticForm.floerLinearization_mul_norm_sq`). A solution `u` converges exponentially to
-the origin at the ends, so it defines an element of `W^{1,2}_0(S, F)`
+(`TauCeti.SymplecticForm.floerLinearization_eq_floerOperator_of_mul_norm_sq`). A solution `u`
+converges exponentially to the origin at the ends, so it defines an element of `W^{1,2}_0(S, F)`
 (`TauCeti.SymplecticForm.memLp_orthonormalJet_sub_of_mem_floerPairsOfPants`), which lies in the
 kernel of the linearized operator along `0`. This kernel is zero
 (`TauCeti.SymplecticForm.injective_floerConformalSobolevOperator_pairOfPants_div_two_mul_norm_sq`).
@@ -76,42 +78,6 @@ variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDim
   {c : Puncture → ℝ} {B : Set F}
 
 attribute [local instance] InnerProductSpace.complexToReal
-
-/-! ### The orbits and their degree -/
-
-/-- A slope between `-2π` and `0` is not a multiple of `2π`. -/
-private theorem ne_two_pi_mul_intCast {a : ℝ} (ha : a ∈ Ioo (-(2 * π)) 0) (k : ℤ) :
-    a ≠ 2 * π * k :=
-  ne_mul_intCast_of_mem_Ioo two_pi_pos (m := -1) ⟨by simpa using ha.1, by simpa using ha.2⟩ k
-
-/-- **The only one-periodic orbit is the origin.** For `a ∉ 2πℤ`, every one-periodic orbit of the
-quadratic Hamiltonian `(a / 2) ‖y‖²` is the constant orbit at the origin. -/
-theorem periodicOrbitsIn_div_two_mul_norm_sq_eq_zero {a : ℝ} (ha : ∀ k : ℤ, a ≠ 2 * π * k)
-    (x : (imInnerSymplecticForm F).periodicOrbitsIn (fun _ y ↦ a / 2 * ‖y‖ ^ 2) B) :
-    x.val = 0 :=
-  eq_zero_of_hasDerivAt_hamiltonianVectorField_mul_norm_sq_of_periodic
-    imInnerSymplecticForm_apply_ofComplexModule_eq_inner (fun k hk ↦ ha k (by linarith))
-    (periodicOrbitsIn.hasDerivAt x) (periodicOrbitsIn.periodic x)
-
-/-- For `a ∉ 2πℤ`, the quadratic Hamiltonian `(a / 2) ‖y‖²` has at most one one-periodic orbit. -/
-theorem subsingleton_periodicOrbitsIn_div_two_mul_norm_sq {a : ℝ}
-    (ha : ∀ k : ℤ, a ≠ 2 * π * k) :
-    Subsingleton ((imInnerSymplecticForm F).periodicOrbitsIn (fun _ y ↦ a / 2 * ‖y‖ ^ 2) B) :=
-  ⟨fun x y ↦ Subtype.ext <| (periodicOrbitsIn_div_two_mul_norm_sq_eq_zero ha x).trans
-    (periodicOrbitsIn_div_two_mul_norm_sq_eq_zero ha y).symm⟩
-
-/-- **The degree of the origin.** For `-2π < a < 0`, the one-periodic orbit of the quadratic
-Hamiltonian `(a / 2) ‖y‖²` has degree `n`, the complex dimension of `F`. -/
-theorem floerDegree_div_two_mul_norm_sq_of_mem_Ioo {a : ℝ} (ha : a ∈ Ioo (-(2 * π)) 0)
-    (hH : ContDiff ℝ 2 (uncurry fun (_ : ℝ) (y : F) ↦ a / 2 * ‖y‖ ^ 2))
-    (x : (imInnerSymplecticForm F).periodicOrbitsIn (fun _ y ↦ a / 2 * ‖y‖ ^ 2) B) :
-    floerDegree hH x = Module.finrank ℂ F := by
-  have hx := periodicOrbitsIn_div_two_mul_norm_sq_eq_zero (ne_two_pi_mul_intCast ha) x
-  have h := orbitConleyZehnderIndex_mul_norm_sq_of_mem_Ioo (k := -1)
-    ⟨by push_cast; linarith [ha.1], by push_cast; linarith [ha.2]⟩ hH
-  rw [floerDegree_def, orbitConleyZehnderIndex_congr _ hH (periodicOrbitsIn.continuous x) hH
-    (x' := fun _ ↦ 0) continuous_const rfl hx, h, Int.floor_eq_iff]
-  norm_num
 
 /-! ### The pairs of pants -/
 
@@ -161,11 +127,9 @@ private theorem memLp_orthonormalJet_of_mem_floerPairsOfPants (hB : IsCompact B)
   · -- The end orbits are the origin, which is nondegenerate.
     have hy₀ : y = 0 := by
       rw [positiveEndHamiltonian_div_two_mul_norm_sq] at hy'
-      refine eq_zero_of_hasDerivAt_hamiltonianVectorField_mul_norm_sq_of_periodic
-        imInnerSymplecticForm_apply_ofComplexModule_eq_inner (fun k hk ↦ ?_) hy' hy
-      rcases r.endSign_eq_one_or_eq_neg_one with hr | hr <;> rw [hr] at hk
-      · exact hc r k (by linarith)
-      · exact hc r (-k) (by push_cast; linarith)
+      exact eq_zero_of_hasDerivAt_hamiltonianVectorField_mul_norm_sq_of_periodic
+        imInnerSymplecticForm_apply_ofComplexModule_eq_inner
+        (fun k hk ↦ endSign_mul_ne_two_pi_mul_intCast (hc r) r k (by linarith)) hy' hy
     rw [hy₀]
     exact isNondegenerateFixedPt_zero_positiveEndHamiltonian_div_two_mul_norm_sq hc r
 
@@ -199,17 +163,16 @@ private theorem eqOn_zero_of_floerOperator_eq_zero (h₀ : -(2 * π) ≤ c zero)
         hjet.coeFn_toLp, Lp.coeFn_zero F 2 (volume.restrict thricePuncturedSphereReal),
         ae_restrict_mem hρ.isOpen.measurableSet] with z hz hz' hz₀ hzS
       rw [hz, hz', hz₀, floerConformalJetCoeff_jet _ _ _ _ _ _ (hρ.pos z hzS),
-        floerLinearization_mul_norm_sq (pairOfPantsPerturbation_div_two_mul_norm_sq c _ 1)
+        floerLinearization_eq_floerOperator_of_mul_norm_sq
+          (pairOfPantsPerturbation_div_two_mul_norm_sq c _ 1)
           (pairOfPantsPerturbation_div_two_mul_norm_sq c _ I), hF z hzS, Pi.zero_apply]
-  have hae : jet cylindricalWeight u =ᵐ[volume.restrict thricePuncturedSphereReal] 0 :=
-    by
-    have h := hjet.coeFn_toLp
-    rw [show hjet.toLp (jet cylindricalWeight u) = 0 from congrArg Subtype.val hker] at h
-    exact h.symm.trans (Lp.coeFn_zero _ _ _)
-  refine Measure.eqOn_open_of_ae_eq (μ := volume) ?_ hρ.isOpen hu.continuousOn continuousOn_const
-  filter_upwards [hae, ae_restrict_mem hρ.isOpen.measurableSet] with z hz hzS
-  have := congrArg Prod.fst hz
-  simpa [jet_apply, (Real.sqrt_pos.2 (hρ.pos z hzS)).ne'] using this
+  have hae := hjet.coeFn_toLp
+  rw [show hjet.toLp (jet cylindricalWeight u) = 0 from congrArg Subtype.val hker] at hae
+  refine eqOn_zero_of_ae_orthonormalJet_eq_zero hρ hu.continuousOn
+    (areaMeasure_absolutelyContinuous.ae_le ?_)
+  filter_upwards [hae.symm.trans (Lp.coeFn_zero _ _ _),
+    ae_restrict_mem hρ.isOpen.measurableSet] with z hz hzS
+  rw [orthonormalJet_eq_inv_sqrt_smul_jet (hρ.pos z hzS), hz, Pi.zero_apply, smul_zero]
 
 /-- **Uniqueness of the pair of pants of quadratic Hamiltonians.** Let `c_q ∉ 2πℤ` for the three
 ends `q`, with `c_q ≥ -2π` on the two input ends and `c_q ≤ 0` on the output end, and let `B` be
@@ -224,7 +187,10 @@ theorem mem_floerPairsOfPantsWithEnds_div_two_mul_norm_sq_iff (hB : IsCompact B)
         (pairOfPantsPerturbation fun q _ y ↦ c q / 2 * ‖y‖ ^ 2)
         (fun _ _ ↦ AlmostComplexStructure.ofComplexModule F) x ↔
       EqOn u 0 thricePuncturedSphereReal := by
-  have hx (r : Puncture) : (x r).val = 0 := periodicOrbitsIn_div_two_mul_norm_sq_eq_zero (hc r) _
+  have hx (r : Puncture) : (x r).val = 0 :=
+    eq_zero_of_hasDerivAt_hamiltonianVectorField_mul_norm_sq_of_periodic
+      imInnerSymplecticForm_apply_ofComplexModule_eq_inner (fun k hk ↦ hc r k (by linarith))
+      (periodicOrbitsIn.hasDerivAt (x r)) (periodicOrbitsIn.periodic (x r))
   have hB₀ : (0 : F) ∈ B := by simpa [hx] using periodicOrbitsIn.apply_mem (x zero) 0
   simp only [mem_floerPairsOfPantsWithEnds, hx, Pi.zero_apply]
   refine ⟨fun ⟨⟨E, hE⟩, hlim⟩ ↦ ?_, fun hu ↦
@@ -263,7 +229,7 @@ theorem pairOfPantsCount_div_two_mul_norm_sq (hB : IsCompact B)
 /-- **The entry of the product matrix is one.** For `-2π < c_q < 0`, the degrees `n` of the three
 orbits satisfy `n + n = n + n`, and the matrix of the mod-two pair-of-pants product of the
 Hamiltonians `(c_q / 2) ‖y‖²` has the single entry `1`. -/
-theorem pairOfPantsMatrix_div_two_mul_norm_sq (hB : IsCompact B)
+theorem pairOfPantsMatrix_div_two_mul_norm_sq_apply (hB : IsCompact B)
     (hc : ∀ q, c q ∈ Ioo (-(2 * π)) 0)
     (hH : ∀ q, ContDiff ℝ 2 (uncurry fun (_ : ℝ) (y : F) ↦ c q / 2 * ‖y‖ ^ 2))
     (x : (imInnerSymplecticForm F).periodicOrbitsIn (fun _ y ↦ c zero / 2 * ‖y‖ ^ 2) B)
@@ -272,12 +238,16 @@ theorem pairOfPantsMatrix_div_two_mul_norm_sq (hB : IsCompact B)
     (imInnerSymplecticForm F).pairOfPantsMatrix (H := fun q _ y ↦ c q / 2 * ‖y‖ ^ 2)
       (pairOfPantsPerturbation fun q _ y ↦ c q / 2 * ‖y‖ ^ 2)
       (fun _ _ ↦ AlmostComplexStructure.ofComplexModule F) hH z (x, y) = 1 := by
+  have hc' (q : Puncture) : c q ∈ Ioo (2 * π * (-1 : ℤ)) (2 * π * ((-1 : ℤ) + 1)) := by
+    simpa using hc q
   rw [pairOfPantsMatrix_apply_of_floerDegree_eq, pairOfPantsCount_div_two_mul_norm_sq hB
-    (fun q ↦ ne_two_pi_mul_intCast (hc q)) (hc zero).1.le (hc one).1.le (hc inf).2.le, Nat.cast_one]
-  rw [floerDegree_div_two_mul_norm_sq_of_mem_Ioo (hc zero),
-    floerDegree_div_two_mul_norm_sq_of_mem_Ioo (hc one),
-    floerDegree_div_two_mul_norm_sq_of_mem_Ioo (hc inf), finrank_real_of_complex,
+    (fun q ↦ ne_mul_intCast_of_mem_Ioo two_pi_pos (hc' q)) (hc zero).1.le (hc one).1.le
+    (hc inf).2.le, Nat.cast_one]
+  rw [floerDegree_div_two_mul_norm_sq_of_mem_Ioo (hc' zero),
+    floerDegree_div_two_mul_norm_sq_of_mem_Ioo (hc' one),
+    floerDegree_div_two_mul_norm_sq_of_mem_Ioo (hc' inf), finrank_real_of_complex,
     Nat.mul_div_cancel_left _ two_pos]
+  ring
 
 /-- **The product of the quadratic model is the multiplication of `𝔽₂`.** For `-2π < c_q < 0` the
 only one-periodic orbit of each Hamiltonian `(c_q / 2) ‖y‖²` in the compact set `B` is the origin,
@@ -296,11 +266,11 @@ theorem pairOfPantsProduct_div_two_mul_norm_sq_apply (hB : IsCompact B)
     (imInnerSymplecticForm F).pairOfPantsProduct (H := fun q _ y ↦ c q / 2 * ‖y‖ ^ 2)
       (pairOfPantsPerturbation fun q _ y ↦ c q / 2 * ‖y‖ ^ 2)
       (fun _ _ ↦ AlmostComplexStructure.ofComplexModule F) B hH a b z = a x * b y := by
-  have hs (q : Puncture) := subsingleton_periodicOrbitsIn_div_two_mul_norm_sq (F := F) (B := B)
-    (ne_two_pi_mul_intCast (hc q))
+  have hs (q : Puncture) := subsingleton_periodicOrbitsIn_div_two_mul_norm_sq (G := F) (B := B)
+    (ne_mul_intCast_of_mem_Ioo two_pi_pos (m := -1) (by simpa using hc q))
   have := hs zero
   have := hs one
   rw [pairOfPantsProduct_apply, Matrix.mulVec, dotProduct, Fintype.sum_subsingleton _ (x, y),
-    pairOfPantsMatrix_div_two_mul_norm_sq hB hc, one_mul]
+    pairOfPantsMatrix_div_two_mul_norm_sq_apply hB hc, one_mul]
 
 end TauCeti.SymplecticForm

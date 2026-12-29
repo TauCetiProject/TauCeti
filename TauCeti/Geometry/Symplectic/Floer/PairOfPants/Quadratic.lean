@@ -331,6 +331,17 @@ theorem lipschitzWith_timeDependentHamiltonianSuspension_positiveEndHamiltonian_
   rw [positiveEndHamiltonian_div_two_mul_norm_sq]
   exact lipschitzWith_timeDependentHamiltonianSuspension_mul_norm_sq _
 
+/-- The slope `±c` of the end Hamiltonian of an end, read in its positive end chart, is
+non-resonant when `c` is. -/
+theorem endSign_mul_ne_two_pi_mul_intCast {c : ℝ} (hc : ∀ k : ℤ, c ≠ 2 * π * k) (q : Puncture)
+    (k : ℤ) : q.endSign * c ≠ 2 * π * k := by
+  rcases q.endSign_eq_one_or_eq_neg_one with h | h
+  · rw [h, one_mul]
+    exact hc k
+  · intro h'
+    rw [h] at h'
+    exact hc (-k) (by push_cast; linarith)
+
 /-- If `c_q ∉ 2πℤ`, the constant orbit `0` of the end Hamiltonian `(±c_q / 2) ‖y‖²` of the
 quadratic Hamiltonians at the end `q` is nondegenerate. -/
 theorem isNondegenerateFixedPt_zero_positiveEndHamiltonian_div_two_mul_norm_sq
@@ -342,10 +353,8 @@ theorem isNondegenerateFixedPt_zero_positiveEndHamiltonian_div_two_mul_norm_sq
           c q) 0 1) 0 := by
   have h := isNondegenerateFixedPt_timeDependentHamiltonianFlow_mul_norm_sq_zero (G := F)
     (q.endSign * c q / 2) (lipschitzWith_timeDependentHamiltonianSuspension_mul_norm_sq _)
-    (s := 0) (t := 1) fun k hk ↦ by
-      rcases q.endSign_eq_one_or_eq_neg_one with hq | hq <;> rw [hq] at hk
-      · exact hc' q k (by linarith)
-      · exact hc' q (-k) (by push_cast; linarith)
+    (s := 0) (t := 1) fun k hk ↦
+      endSign_mul_ne_two_pi_mul_intCast (hc' q) q k (by linarith)
   convert h using 3
   rw [positiveEndHamiltonian_div_two_mul_norm_sq]
 
