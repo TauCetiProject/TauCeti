@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Polynomial.RationalMap.Composition
-import Mathlib.RingTheory.Polynomial.RationalRoot
 import Mathlib.RingTheory.Polynomial.UniqueFactorization
 import TauCeti.AlgebraicGeometry.Birational.RationalMap.Basic
 import TauCeti.RingTheory.MvPolynomial.Homogeneous.Finite

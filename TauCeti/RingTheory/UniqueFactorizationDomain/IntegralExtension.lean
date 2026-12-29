@@ -8,7 +8,7 @@ module
 public import Mathlib.RingTheory.IntegralClosure.Algebra.Defs
 public import TauCeti.RingTheory.UniqueFactorizationDomain.JointlyRelPrime
 import Mathlib.RingTheory.Polynomial.RationalRoot
-import TauCeti.RingTheory.Norm.MinpolyDvd
+import TauCeti.RingTheory.Norm.Minpoly.Dvd
 
 /-!
 # Families without a common factor in an integral extension
