@@ -17,7 +17,8 @@ The group permutes the hyperplanes, and each of them admits a nonzero defining l
 element fixing a reflecting hyperplane pointwise either acts trivially or has precisely that
 fixed space. For a faithful
 representation, its pointwise stabilizer therefore consists of the identity and the
-pseudoreflections with that fixed space.
+pseudoreflections with that fixed space. The order of the pointwise stabilizer of any subspace is
+invertible in the field if the order of the group is.
 
 ## References
 
@@ -96,5 +97,16 @@ theorem le_fixedSubmodule_iff_of_mem_reflectingHyperplanes
     exact iff_of_true le_top (Or.inl hg)
   · simp only [hg, false_or]
     exact ⟨ρ.fixedSubmodule_eq_of_mem_reflectingHyperplanes hH hg, fun h ↦ h ▸ le_rfl⟩
+
+omit [Finite G] in
+/-- If the order of `G` is invertible in `K`, so is the order of the pointwise stabilizer of each
+subspace of `V`, for example of each reflecting hyperplane. -/
+theorem natCard_subtype_le_fixedSubmodule_ne_zero (hG : (Nat.card G : K) ≠ 0)
+    (H : Submodule K V) : (Nat.card {g : G // H ≤ (ρ g).fixedSubmodule} : K) ≠ 0 := by
+  let S : Subgroup G := (fixingSubgroup (Module.End K V)ˣ (H : Set V)).comap ρ.toHomUnits
+  have hS (g : G) : g ∈ S ↔ H ≤ (ρ g).fixedSubmodule := by
+    simp [S, mem_fixingSubgroup_iff, IsMemLE.le_iff_mem_imp_mem, Units.smul_def]
+  rw [← Nat.card_congr (Equiv.subtypeEquivRight hS)]
+  exact ne_zero_of_dvd_ne_zero hG (Nat.cast_dvd_cast S.card_subgroup_dvd_card)
 
 end Representation

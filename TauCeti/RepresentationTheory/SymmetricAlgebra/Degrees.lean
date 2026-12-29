@@ -60,6 +60,10 @@ average over `G` of `det(1 - t g)⁻¹` through the degrees.
   `Module.finrank R ρ.invariants`.
 * `Representation.card_eq_finrank_of_bijective_aeval_symmetricAlgebraInvariants`: a polynomial
   generating system of the invariants of a finite group has `finrank M` members.
+  `Representation.enatCard_eq_toENat_rank_of_bijective_aeval_symmetricAlgebraInvariants` is the
+  equality of the number of members and the dimension in `ℕ∞`, and
+  `Representation.finite_of_bijective_aeval_symmetricAlgebraInvariants` says that `M` is
+  finite-dimensional if the system is finite.
 * `mk_finrank_symmetricAlgebraInvariants_inf_homogeneousSubmodule_mul_prod_one_sub_X_pow` (in the
   namespace `Representation`): the Hilbert series of the invariants is `∏ᵢ (1 - t ^ d i)⁻¹`.
 * `Representation.map_univ_eq_of_finrank_eq`: the multiset of degrees is determined by the
@@ -306,12 +310,12 @@ section Field
 variable [Field k] [Group G] [Finite G] [AddCommGroup M] [Module k M]
 variable (ρ : Representation k G M)
 
-/-- **The number of basic invariants.** For a finite group acting on a vector space `M`, if the
-invariant subalgebra is a polynomial algebra on a family of invariants, then this family has
-`finrank M` members. (For infinite-dimensional `M` both sides are `0`.) -/
-theorem card_eq_finrank_of_bijective_aeval_symmetricAlgebraInvariants
+/-- For a finite group acting on a vector space `M`, if the invariant subalgebra is a polynomial
+algebra on a family of invariants, then this family has `dim M` members, as an equality in
+`ℕ∞`. -/
+theorem enatCard_eq_toENat_rank_of_bijective_aeval_symmetricAlgebraInvariants
     {f : ι → ρ.symmetricAlgebraInvariants} (hbij : Function.Bijective (aeval (R := k) f)) :
-    Nat.card ι = Module.finrank k M := by
+    ENat.card ι = (Module.rank k M).toENat := by
   have h := ringKrullDim_eq_of_ringEquiv (AlgEquiv.ofBijective (aeval f) hbij).toRingEquiv
   -- Both sides are polynomial rings over `k`, whose Krull dimension is the cardinality of the
   -- variables.
@@ -321,9 +325,26 @@ theorem card_eq_finrank_of_bijective_aeval_symmetricAlgebraInvariants
     ringKrullDim_eq_of_ringEquiv (SymmetricAlgebra.equivMvPolynomial b).toRingEquiv,
     MvPolynomial.ringKrullDim_of_isNoetherianRing, ringKrullDim_eq_zero_of_field,
     zero_add] at h
-  have h2 : ENat.card ι = ENat.card (Module.Free.ChooseBasisIndex k M) := by exact_mod_cast h
-  rw [Module.finrank_eq_nat_card_basis b]
-  simpa using congrArg ENat.toNat h2
+  rw [← b.mk_eq_rank'', ← ENat.card]
+  exact_mod_cast h
+
+/-- **The number of basic invariants.** For a finite group acting on a vector space `M`, if the
+invariant subalgebra is a polynomial algebra on a family of invariants, then this family has
+`finrank M` members. (For infinite-dimensional `M` both sides are `0`.) -/
+theorem card_eq_finrank_of_bijective_aeval_symmetricAlgebraInvariants
+    {f : ι → ρ.symmetricAlgebraInvariants} (hbij : Function.Bijective (aeval (R := k) f)) :
+    Nat.card ι = Module.finrank k M := by
+  simpa [Module.finrank] using congrArg ENat.toNat
+    (ρ.enatCard_eq_toENat_rank_of_bijective_aeval_symmetricAlgebraInvariants hbij)
+
+/-- For a finite group acting on a vector space `M`, if the invariant subalgebra is a polynomial
+algebra on a finite family of invariants, then `M` is finite-dimensional. -/
+theorem finite_of_bijective_aeval_symmetricAlgebraInvariants [Finite ι]
+    {f : ι → ρ.symmetricAlgebraInvariants} (hbij : Function.Bijective (aeval (R := k) f)) :
+    Module.Finite k M := by
+  rw [← Module.rank_lt_aleph0_iff, ← Cardinal.toENat_lt_top,
+    ← ρ.enatCard_eq_toENat_rank_of_bijective_aeval_symmetricAlgebraInvariants hbij]
+  exact ENat.card_lt_top.2 inferInstance
 
 end Field
 

@@ -339,41 +339,36 @@ theorem two_mul_sum_sub_one_eq_natCard_of_bijective_aeval_weylGroupRootRep_dual
   exact P.two_mul_sum_sub_one_eq_natCard_of_bijective_aeval_weylGroupRootRep_dual_of_base b hf hbij
 
 /-- On a finite reduced crystallographic root system in characteristic zero, the Jacobian of
-homogeneous basic Weyl invariants vanishes at `v : M` if and only if `¬ P.IsRegularWeight v`. -/
+generators of the Weyl invariants, as many as the dimension of `M`, vanishes at `v : M` if and only
+if `¬ P.IsRegularWeight v`. -/
 theorem lift_jacobian_weylGroupRootRep_eq_zero_iff [P.IsRootSystem]
     {κ : Type*} [Fintype κ] [DecidableEq κ] (basis : Module.Basis κ K (Module.Dual K M))
-    {f : κ → P.weylGroupRootRep.dual.symmetricAlgebraInvariants} {d : κ → ℕ}
-    (hf : ∀ k, (f k : SymmetricAlgebra K (Module.Dual K M)) ∈
-      homogeneousSubmodule K (Module.Dual K M) (d k))
-    (hbij : Function.Bijective (MvPolynomial.aeval (R := K) f)) (v : M) :
+    {f : κ → P.weylGroupRootRep.dual.symmetricAlgebraInvariants}
+    (hf : Function.Surjective (MvPolynomial.aeval (R := K) f)) (v : M) :
     lift (Module.Dual.eval K M v)
       (jacobian basis (fun k ↦ (f k : SymmetricAlgebra K (Module.Dual K M)))) = 0 ↔
       ¬ P.IsRegularWeight v := by
-  have : FiniteDimensional K M := P.finite_weight_of_isRootSystem
   obtain ⟨b⟩ := P.nonempty_base
-  exact P.lift_jacobian_eq_zero_iff_not_isRegularWeight b basis hf hbij v
+  exact P.lift_jacobian_eq_zero_iff_not_isRegularWeight b basis hf v
 
 /-- On a finite reduced crystallographic root system in characteristic zero, the Jacobian of
-homogeneous basic Weyl invariants is nonzero at `v : M` if and only if `P.IsRegularWeight v`. -/
+generators of the Weyl invariants, as many as the dimension of `M`, is nonzero at `v : M` if and
+only if `P.IsRegularWeight v`. -/
 theorem lift_jacobian_weylGroupRootRep_ne_zero_iff [P.IsRootSystem]
     {κ : Type*} [Fintype κ] [DecidableEq κ] (basis : Module.Basis κ K (Module.Dual K M))
-    {f : κ → P.weylGroupRootRep.dual.symmetricAlgebraInvariants} {d : κ → ℕ}
-    (hf : ∀ k, (f k : SymmetricAlgebra K (Module.Dual K M)) ∈
-      homogeneousSubmodule K (Module.Dual K M) (d k))
-    (hbij : Function.Bijective (MvPolynomial.aeval (R := K) f)) (v : M) :
+    {f : κ → P.weylGroupRootRep.dual.symmetricAlgebraInvariants}
+    (hf : Function.Surjective (MvPolynomial.aeval (R := K) f)) (v : M) :
     lift (Module.Dual.eval K M v)
       (jacobian basis (fun k ↦ (f k : SymmetricAlgebra K (Module.Dual K M)))) ≠ 0 ↔
       P.IsRegularWeight v :=
-  (P.lift_jacobian_weylGroupRootRep_eq_zero_iff basis hf hbij v).not_left
+  (P.lift_jacobian_weylGroupRootRep_eq_zero_iff basis hf v).not_left
 
-/-- Construct a basis of `Module.Dual K M` indexed by `κ` on which the Jacobian of a homogeneous
-basic Weyl invariant system is nonzero at a given regular weight `v`. -/
+/-- Construct a basis of `Module.Dual K M` indexed by `κ` on which the Jacobian of polynomial
+generators of the Weyl invariants is nonzero at a given regular weight `v`. -/
 private theorem exists_basis_lift_jacobian_ne_zero_of_isRegularWeight
     [FiniteDimensional K M] (b : P.Base)
     {κ : Type*} [Fintype κ] [DecidableEq κ]
-    {f : κ → P.weylGroupRootRep.dual.symmetricAlgebraInvariants} {d : κ → ℕ}
-    (hf : ∀ k, (f k : SymmetricAlgebra K (Module.Dual K M)) ∈
-      homogeneousSubmodule K (Module.Dual K M) (d k))
+    {f : κ → P.weylGroupRootRep.dual.symmetricAlgebraInvariants}
     (hbij : Function.Bijective (MvPolynomial.aeval (R := K) f))
     {v : M} (hv_reg : P.IsRegularWeight v) :
     ∃ basis : Module.Basis κ K (Module.Dual K M),
@@ -386,7 +381,7 @@ private theorem exists_basis_lift_jacobian_ne_zero_of_isRegularWeight
   let eκ : κ ≃ Fin (finrank K (Module.Dual K M)) :=
     Fintype.equivOfCardEq (hcard.trans (Fintype.card_fin _).symm)
   refine ⟨(Module.finBasis K (Module.Dual K M)).reindex eκ.symm, ?_⟩
-  exact (P.lift_jacobian_ne_zero_iff_isRegularWeight b _ hf hbij v).mpr hv_reg
+  exact (P.lift_jacobian_ne_zero_iff_isRegularWeight b _ hbij.2 v).mpr hv_reg
 
 /-- **Characteristic polynomial at a regular eigenvector.** On a finite reduced crystallographic
 root system in characteristic zero, if `w ∈ P.weylGroup` has a regular weight `v` as an eigenvector
@@ -428,7 +423,7 @@ theorem exists_degree_sub_one_eq_of_isRegularWeight [P.IsRootSystem]
   let := Fintype.ofFinite κ
   have : FiniteDimensional K M := P.finite_weight_of_isRootSystem
   obtain ⟨b⟩ := P.nonempty_base
-  obtain ⟨basis, hJ⟩ := P.exists_basis_lift_jacobian_ne_zero_of_isRegularWeight b hf hbij hv_reg
+  obtain ⟨basis, hJ⟩ := P.exists_basis_lift_jacobian_ne_zero_of_isRegularWeight b hbij hv_reg
   obtain ⟨p, hp⟩ := P.exists_map_rat_eq_charpoly_weylGroupRootRep w
   exact P.weylGroupRootRep.exists_degree_sub_one_eq_of_eigenvector_of_jacobian_ne_zero
     basis d hf (fun k ↦ (f k).property) w v c hc hv hv0 hJ hd hp ha hcop
