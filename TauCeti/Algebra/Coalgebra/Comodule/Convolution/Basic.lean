@@ -123,9 +123,7 @@ theorem _root_.CoalgHom.corestrictCoact_convolutionAction_convPrecomp {D : Type*
   let : Comodule R D M := Corestrict (M := M) π
   have h : convolutionAction (M := M) (π.convPrecomp ψ) =
       coactComponent (R := R) (C := D) ψ.ofConv := LinearMap.ext fun m ↦ by
-    rw [convolutionAction_apply, coactComponent_apply, corestrict_coact_apply,
-      LinearMap.tensorComponent_map, CoalgHom.convPrecomp_apply_ofConv, LinearMap.id_apply,
-      CoalgHom.toLinearMap_eq_ofClass]
+    simp [convolutionAction_apply, coactComponent_apply, LinearMap.tensorComponent_map]
   have hψ : (TensorProduct.lid R D).toLinearMap ∘ₗ ψ.ofConv.rTensor D ∘ₗ Coalgebra.comul =
       LinearMap.tensorComponent ψ.ofConv ∘ₗ Coalgebra.comul := LinearMap.ext fun d ↦ by
     rw [LinearMap.comp_apply (LinearMap.tensorComponent _), ← Coalgebra.comm_comul R d,

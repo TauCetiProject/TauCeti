@@ -38,7 +38,7 @@ which only finitely many weights occur. This is
 If the objects of `𝒰 i` are retracts of finite sums of tensor powers of a representation `U i`, then
 the finite sums of exterior products are retracts of finite sums of tensor powers of `⨁ i, U i`,
 where the product acts on `U i` through the projection to `G i`. The resolutions in this case are
-stated in `TauCeti.FGComoduleCat.exists_isLeftResolution_iteratedTensorProduct`.
+stated in `TauCeti.FGComoduleCat.exists_isLeftResolution_sumsOfExteriorProducts`.
 
 ## Main definitions
 
@@ -53,7 +53,7 @@ stated in `TauCeti.FGComoduleCat.exists_isLeftResolution_iteratedTensorProduct`.
   exterior products contain enough free comodules, if the classes of the factors do.
 * `TauCeti.FGComoduleCat.sumsOfExteriorProducts_le_tensorPowRetractHull`: comparison with the tensor
   powers of `⨁ i, U i`.
-* `TauCeti.FGComoduleCat.exists_isLeftResolution_iteratedTensorProduct`: resolutions of the
+* `TauCeti.FGComoduleCat.exists_isLeftResolution_sumsOfExteriorProducts`: resolutions of the
   representations of the product over every `R`-algebra in the universe of `R`, if the tensor powers
   of a representation `U i` of each `G i` give enough free comodules.
 
@@ -237,7 +237,7 @@ resolution `K` by representations on finite projective modules, such that:
 * So each `K.X n` is a retract of a finite sum of tensor powers of `A ⊗[R] W`, where `W` is the
   direct sum over `i` of the inflations of the `U i`.
 * Along every coalgebra map to a monoid algebra only finitely many weights occur in `K`. -/
-theorem exists_isLeftResolution_iteratedTensorProduct {U : ∀ i, FGComoduleCat.{u, u, u} R (H i)}
+theorem exists_isLeftResolution_sumsOfExteriorProducts {U : ∀ i, FGComoduleCat.{u, u, u} R (H i)}
     (h : ∀ i, (tensorPowRetractHull (U i)).ContainsEnoughFree) (A : Type u) [CommRing A]
     [Algebra R A] (V : FGComoduleCat.{u, u, u} A (A ⊗[R] iteratedTensorProduct R H))
     (hV : isProjective A _ V) :
