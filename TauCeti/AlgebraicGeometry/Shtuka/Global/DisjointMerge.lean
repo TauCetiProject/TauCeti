@@ -26,9 +26,9 @@ are kept, so is the Frobenius isomorphism.
 
 Consequently, the shtukas for two ordered partitions of the legs are equivalent whenever these have
 a common coarsening for which both merges are disjoint
-(`TauCeti.AlgebraicGeometry.GlobalShtuka.repartition`). For instance, if `X` is separated over `k`,
-two adjacent blocks of disjoint legs can be exchanged
-(`TauCeti.AlgebraicGeometry.GlobalShtuka.repartitionSwap`).
+(`TauCeti.AlgebraicGeometry.GlobalShtuka.partitionEquivalence`). For instance, if `X` is separated
+over `k`, two adjacent blocks of disjoint legs can be exchanged
+(`TauCeti.AlgebraicGeometry.GlobalShtuka.swapBlocksEquivalence`).
 
 All statements concern the categories of shtukas over a fixed `S`.
 
@@ -37,13 +37,13 @@ All statements concern the categories of shtukas over a fixed `S`.
 * `TauCeti.AlgebraicGeometry.GlobalShtuka.isEquivalence_coarsen`,
   `TauCeti.AlgebraicGeometry.GlobalShtuka.coarsenEquivalence`: merging blocks is an equivalence
   under the condition `IsDisjointMerge`;
-* `TauCeti.AlgebraicGeometry.GlobalShtuka.repartition`: the equivalence between the shtukas for two
-  ordered partitions of the legs with a common coarsening;
-* `TauCeti.AlgebraicGeometry.GlobalShtuka.repartitionCompCoarsen`: it commutes with merging to the
-  common coarsening;
-* `TauCeti.AlgebraicGeometry.GlobalShtuka.repartitionComp`: changing the ordered partition twice is
-  changing it once;
-* `TauCeti.AlgebraicGeometry.GlobalShtuka.repartitionSwap`: exchanging two adjacent blocks of
+* `TauCeti.AlgebraicGeometry.GlobalShtuka.partitionEquivalence`: the equivalence between the shtukas
+  for two ordered partitions of the legs with a common coarsening;
+* `TauCeti.AlgebraicGeometry.GlobalShtuka.partitionEquivalenceCompCoarsen`: it commutes with merging
+  to the common coarsening;
+* `TauCeti.AlgebraicGeometry.GlobalShtuka.partitionEquivalenceComp`: changing the ordered partition
+  twice is changing it once;
+* `TauCeti.AlgebraicGeometry.GlobalShtuka.swapBlocksEquivalence`: exchanging two adjacent blocks of
   disjoint legs, for separated `X`.
 
 ## References
@@ -123,8 +123,8 @@ theorem isEquivalence_coarsen (h : IsDisjointMerge s (legsCompl c x) (legsCompl 
 
 /-- The equivalence given by merging blocks under the condition `IsDisjointMerge`, see
 `isEquivalence_coarsen`. -/
--- The body is exposed because the statements of `repartitionCompCoarsen_hom_app` and
--- `repartitionCompCoarsen_inv_app` typecheck only by unfolding it.
+-- The body is exposed because the statements of `partitionEquivalenceCompCoarsen_hom_app` and
+-- `partitionEquivalenceCompCoarsen_inv_app` typecheck only by unfolding it.
 @[expose]
 def coarsenEquivalence (h : IsDisjointMerge s (legsCompl c x) (legsCompl d y)) :
     GlobalShtuka ha c n x ≌ GlobalShtuka ha d n y :=
@@ -136,7 +136,7 @@ def coarsenEquivalence (h : IsDisjointMerge s (legsCompl c x) (legsCompl d y)) :
     (coarsenEquivalence (ha := ha) (n := n) h).functor =
       coarsen s h.map_zero h.map_last h.le := (rfl)
 
-section Repartition
+section PartitionEquivalence
 
 variable {I' : Type*} [Fintype I'] {m₁ : ℕ} {c' : I' → Fin m₁} {x' : I' → (S ⟶ Over.mk f)}
   {s' : Fin (m' + 1) →o Fin (m₁ + 1)}
@@ -148,43 +148,46 @@ coarsening, and both merges satisfy the condition `IsDisjointMerge`, then the sh
 partitions are equivalent. For separated `X`, the condition holds if the legs in distinct blocks
 which are merged have disjoint graphs, see `TauCeti.AlgebraicGeometry.isDisjointMerge_legsCompl`.
 The equivalence sends `E` to the shtuka for the second partition which has the same coarsening as
-`E`, see `repartitionCompCoarsen`. -/
+`E`, see `partitionEquivalenceCompCoarsen`. -/
 -- The body is exposed for the same reason as that of `coarsenEquivalence`.
 @[expose]
-def repartition : GlobalShtuka ha c n x ≌ GlobalShtuka ha c' n x' :=
+def partitionEquivalence : GlobalShtuka ha c n x ≌ GlobalShtuka ha c' n x' :=
   (coarsenEquivalence h).trans (coarsenEquivalence h').symm
 
-theorem repartition_functor :
-    (repartition (ha := ha) (n := n) h h').functor =
+theorem partitionEquivalence_functor :
+    (partitionEquivalence (ha := ha) (n := n) h h').functor =
       coarsen s h.map_zero h.map_last h.le ⋙ (coarsenEquivalence h').inverse := (rfl)
 
-@[simp] theorem repartition_inverse :
-    (repartition (ha := ha) (n := n) h h').inverse = (repartition h' h).functor := (rfl)
+@[simp] theorem partitionEquivalence_inverse :
+    (partitionEquivalence (ha := ha) (n := n) h h').inverse =
+      (partitionEquivalence h' h).functor := (rfl)
 
 /-- Changing the ordered partition of the legs does not change the shtuka for the common coarsening.
-Since `coarsen` is fully faithful here, this determines `repartition` up to a unique compatible
-isomorphism. -/
-def repartitionCompCoarsen :
-    (repartition (ha := ha) (n := n) h h').functor ⋙
+Since `coarsen` is fully faithful here, this determines `partitionEquivalence` up to a unique
+compatible isomorphism. -/
+def partitionEquivalenceCompCoarsen :
+    (partitionEquivalence (ha := ha) (n := n) h h').functor ⋙
         coarsen s' h'.map_zero h'.map_last h'.le ≅
       coarsen s h.map_zero h.map_last h.le :=
-  -- By `repartition_functor` and `coarsenEquivalence_functor`, the functors of the statement are by
-  -- definition the composites of the functors of the equivalences.
+  -- By `partitionEquivalence_functor` and `coarsenEquivalence_functor`, the functors of the
+  -- statement are by definition the composites of the functors of the equivalences.
   Functor.associator _ _ _ ≪≫
     Functor.isoWhiskerLeft (coarsenEquivalence h).functor (coarsenEquivalence h').counitIso ≪≫
       Functor.rightUnitor _
 
-/-- The components of `repartitionCompCoarsen` are those of the counit of `coarsenEquivalence`. This is
-not a simp lemma, since the counit is given by a choice of preimages. -/
-theorem repartitionCompCoarsen_hom_app (E : GlobalShtuka ha c n x) :
-    (repartitionCompCoarsen h h').hom.app E = (coarsenEquivalence h').counitIso.hom.app
+/-- The components of `partitionEquivalenceCompCoarsen` are those of the counit of
+`coarsenEquivalence`. This is not a simp lemma, since the counit is given by a choice of preimages.
+-/
+theorem partitionEquivalenceCompCoarsen_hom_app (E : GlobalShtuka ha c n x) :
+    (partitionEquivalenceCompCoarsen h h').hom.app E = (coarsenEquivalence h').counitIso.hom.app
       ((coarsen s h.map_zero h.map_last h.le).obj E) :=
   -- By definition, the associator and the unitor have identity components.
   (Category.id_comp _).trans (Category.comp_id _)
 
-/-- The components of the inverse of `repartitionCompCoarsen`, see `repartitionCompCoarsen_hom_app`. -/
-theorem repartitionCompCoarsen_inv_app (E : GlobalShtuka ha c n x) :
-    (repartitionCompCoarsen h h').inv.app E = (coarsenEquivalence h').counitIso.inv.app
+/-- The components of the inverse of `partitionEquivalenceCompCoarsen`, see
+`partitionEquivalenceCompCoarsen_hom_app`. -/
+theorem partitionEquivalenceCompCoarsen_inv_app (E : GlobalShtuka ha c n x) :
+    (partitionEquivalenceCompCoarsen h h').inv.app E = (coarsenEquivalence h').counitIso.inv.app
       ((coarsen s h.map_zero h.map_last h.le).obj E) :=
   -- By definition, the associator and the unitor have identity components.
   (Category.comp_id _).trans (Category.id_comp _)
@@ -195,43 +198,52 @@ variable {I'' : Type*} [Fintype I''] {m₂ : ℕ} {c'' : I'' → Fin m₂} {x'' 
 
 /-- **Changing the ordered partition twice is changing it once**, for three ordered partitions of
 legs with a common coarsening. -/
-def repartitionComp :
-    (repartition (ha := ha) (n := n) h h').functor ⋙ (repartition h' h'').functor ≅
-      (repartition h h'').functor :=
-  -- By `repartition_functor`, the last two functors are by definition the coarsenings for `h'` and
-  -- `h` followed by the inverse of the coarsening for `h''`.
+def partitionEquivalenceComp :
+    (partitionEquivalence (ha := ha) (n := n) h h').functor ⋙
+        (partitionEquivalence h' h'').functor ≅
+      (partitionEquivalence h h'').functor :=
+  -- By `partitionEquivalence_functor`, the last two functors are by definition the coarsenings for
+  -- `h'` and `h` followed by the inverse of the coarsening for `h''`.
   (Functor.associator _ _ _).symm ≪≫
-    Functor.isoWhiskerRight (repartitionCompCoarsen h h') (coarsenEquivalence h'').inverse
+    Functor.isoWhiskerRight (partitionEquivalenceCompCoarsen h h') (coarsenEquivalence h'').inverse
 
-/-- The isomorphism `repartitionComp` is characterized by its image under the merge to the common
-coarsening, a fully faithful functor. There it is the composite of the isomorphisms
-`repartitionCompCoarsen` for the three changes of the partition. -/
-theorem coarsen_map_repartitionComp_hom_app (E : GlobalShtuka ha c n x) :
-    (coarsen s'' h''.map_zero h''.map_last h''.le).map ((repartitionComp h h' h'').hom.app E) =
-      (repartitionCompCoarsen h' h'').hom.app ((repartition h h').functor.obj E) ≫
-        (repartitionCompCoarsen h h').hom.app E ≫ (repartitionCompCoarsen h h'').inv.app E := by
-  have h₀ : (repartitionComp h h' h'').hom.app E =
-      (coarsenEquivalence h'').inverse.map ((repartitionCompCoarsen h h').hom.app E) :=
+/-- The isomorphism `partitionEquivalenceComp` is characterized by its image under the merge to the
+common coarsening, a fully faithful functor. There it is the composite of the isomorphisms
+`partitionEquivalenceCompCoarsen` for the three changes of the partition. -/
+theorem coarsen_map_partitionEquivalenceComp_hom_app (E : GlobalShtuka ha c n x) :
+    (coarsen s'' h''.map_zero h''.map_last h''.le).map
+        ((partitionEquivalenceComp h h' h'').hom.app E) =
+      (partitionEquivalenceCompCoarsen h' h'').hom.app ((partitionEquivalence h h').functor.obj E) ≫
+        (partitionEquivalenceCompCoarsen h h').hom.app E ≫
+          (partitionEquivalenceCompCoarsen h h'').inv.app E := by
+  have h₀ : (partitionEquivalenceComp h h' h'').hom.app E =
+      (coarsenEquivalence h'').inverse.map ((partitionEquivalenceCompCoarsen h h').hom.app E) :=
     -- By definition, the associator has identity components.
     Category.id_comp _
-  rw [h₀, repartitionCompCoarsen_hom_app h' h'', repartitionCompCoarsen_inv_app h h'']
+  rw [h₀, partitionEquivalenceCompCoarsen_hom_app h' h'',
+    partitionEquivalenceCompCoarsen_inv_app h h'']
   -- The functor of `coarsenEquivalence h''` is `coarsen` by `coarsenEquivalence_functor`.
   exact (coarsenEquivalence h'').fun_inv_map _ _ _
 
-/-- The image of the inverse of `repartitionComp` under the merge to the common coarsening. -/
-theorem coarsen_map_repartitionComp_inv_app (E : GlobalShtuka ha c n x) :
-    (coarsen s'' h''.map_zero h''.map_last h''.le).map ((repartitionComp h h' h'').inv.app E) =
-      (repartitionCompCoarsen h h'').hom.app E ≫ (repartitionCompCoarsen h h').inv.app E ≫
-        (repartitionCompCoarsen h' h'').inv.app ((repartition h h').functor.obj E) := by
-  have h₀ : (repartitionComp h h' h'').inv.app E =
-      (coarsenEquivalence h'').inverse.map ((repartitionCompCoarsen h h').inv.app E) :=
+/-- The image of the inverse of `partitionEquivalenceComp` under the merge to the common coarsening.
+-/
+theorem coarsen_map_partitionEquivalenceComp_inv_app (E : GlobalShtuka ha c n x) :
+    (coarsen s'' h''.map_zero h''.map_last h''.le).map
+        ((partitionEquivalenceComp h h' h'').inv.app E) =
+      (partitionEquivalenceCompCoarsen h h'').hom.app E ≫
+        (partitionEquivalenceCompCoarsen h h').inv.app E ≫
+          (partitionEquivalenceCompCoarsen h' h'').inv.app
+            ((partitionEquivalence h h').functor.obj E) := by
+  have h₀ : (partitionEquivalenceComp h h' h'').inv.app E =
+      (coarsenEquivalence h'').inverse.map ((partitionEquivalenceCompCoarsen h h').inv.app E) :=
     -- By definition, the associator has identity components.
     Category.comp_id _
-  rw [h₀, repartitionCompCoarsen_hom_app h h'', repartitionCompCoarsen_inv_app h' h'']
+  rw [h₀, partitionEquivalenceCompCoarsen_hom_app h h'',
+    partitionEquivalenceCompCoarsen_inv_app h' h'']
   -- The functor of `coarsenEquivalence h''` is `coarsen` by `coarsenEquivalence_functor`.
   exact (coarsenEquivalence h'').fun_inv_map _ _ _
 
-end Repartition
+end PartitionEquivalence
 
 /-! ### Exchanging two adjacent blocks of disjoint legs -/
 
@@ -275,27 +287,27 @@ theorem disjoint_range_graphSection_swapBlocks (j j' : I) (hj : (swapBlocks i l)
 variable [IsSeparated f] [Fintype I]
 
 /-- **Exchanging two adjacent blocks of legs.** If `X` is separated over `k` and the legs in the
-block `i` are disjoint from those in the block `i + 1`, this is the equivalence `repartition` for
-the partition in which the two blocks form one block. -/
+block `i` are disjoint from those in the block `i + 1`, this is the equivalence
+`partitionEquivalence` for the partition in which the two blocks form one block. -/
 -- The body is exposed because the statement of
--- `repartitionSwapCompIteratePartialFrobenius_eq` typechecks only by unfolding it.
+-- `swapBlocksEquivalenceCompIteratePartialFrobenius_eq` typechecks only by unfolding it.
 @[expose]
-def repartitionSwap :
+def swapBlocksEquivalence :
     GlobalShtuka ha l.1 n l.2 ≌ GlobalShtuka ha (swapBlocks i l).1 n (swapBlocks i l).2 :=
-  repartition (isDisjointMerge_legsCompl_succAbove i hl)
+  partitionEquivalence (isDisjointMerge_legsCompl_succAbove i hl)
     (s' := (Fin.succAboveOrderEmb i.succ.castSucc).toOrderHom) (by
       simpa using
         isDisjointMerge_legsCompl_succAbove i (disjoint_range_graphSection_swapBlocks i hl))
 
-/-- `repartitionSwap` is `repartition` for the partition in which the two blocks form one block, so
-the results on `repartition` apply to it. -/
-theorem repartitionSwap_eq
+/-- `swapBlocksEquivalence` is `partitionEquivalence` for the partition in which the two blocks form
+one block, so the results on `partitionEquivalence` apply to it. -/
+theorem swapBlocksEquivalence_eq
     (h : IsDisjointMerge (Fin.succAboveOrderEmb i.succ.castSucc).toOrderHom (legsCompl l.1 l.2)
       (legsCompl (fun j ↦ i.predAbove (l.1 j)) l.2))
     (h' : IsDisjointMerge (Fin.succAboveOrderEmb i.succ.castSucc).toOrderHom
       (legsCompl (swapBlocks i l).1 (swapBlocks i l).2)
       (legsCompl (fun j ↦ i.predAbove (l.1 j)) l.2)) :
-    repartitionSwap (ha := ha) (n := n) i hl = repartition h h' := (rfl)
+    swapBlocksEquivalence (ha := ha) (n := n) i hl = partitionEquivalence h h' := (rfl)
 
 end Swap
 

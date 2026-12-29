@@ -29,12 +29,12 @@ Now take two ordered partitions of the legs with a common coarsening, such that 
 the condition `TauCeti.AlgebraicGeometry.ModificationChain.IsDisjointMerge`. If `X` is separated
 over `k`, this holds when the legs in distinct blocks which are merged are disjoint. Then the
 shtukas for the two partitions are equivalent by
-`TauCeti.AlgebraicGeometry.GlobalShtuka.repartition`. It follows that this equivalence intertwines
-the composites of the partial Frobenius functors for the two partitions
-(`TauCeti.AlgebraicGeometry.GlobalShtuka.repartitionCompIteratePartialFrobenius`). In particular,
-if `X` is separated over `k`, the partial Frobenius functors of two blocks of disjoint legs can be
-applied in either order
-(`TauCeti.AlgebraicGeometry.GlobalShtuka.repartitionSwapCompIteratePartialFrobenius`).
+`TauCeti.AlgebraicGeometry.GlobalShtuka.partitionEquivalence`. It follows that this equivalence
+intertwines the composites of the partial Frobenius functors for the two partitions
+(`TauCeti.AlgebraicGeometry.GlobalShtuka.partitionEquivalenceCompIteratePartialFrobenius`). In
+particular, if `X` is separated over `k`, the partial Frobenius functors of two blocks of disjoint
+legs can be applied in either order
+(`TauCeti.AlgebraicGeometry.GlobalShtuka.swapBlocksEquivalenceCompIteratePartialFrobenius`).
 
 All statements concern the categories of shtukas over a fixed `S`.
 
@@ -45,9 +45,9 @@ All statements concern the categories of shtukas over a fixed `S`.
   composites of the modifications of the `r`-fold partial Frobenius;
 * `TauCeti.AlgebraicGeometry.GlobalShtuka.iteratePartialFrobeniusCompCoarsen`: merging the first `r`
   blocks turns the `r`-fold partial Frobenius into one partial Frobenius;
-* `TauCeti.AlgebraicGeometry.GlobalShtuka.repartitionCompIteratePartialFrobenius`: composites of
-  partial Frobenius functors are compatible with a change of the ordered partition;
-* `TauCeti.AlgebraicGeometry.GlobalShtuka.repartitionSwapCompIteratePartialFrobenius`: for
+* `TauCeti.AlgebraicGeometry.GlobalShtuka.partitionEquivalenceCompIteratePartialFrobenius`:
+  composites of partial Frobenius functors are compatible with a change of the ordered partition;
+* `TauCeti.AlgebraicGeometry.GlobalShtuka.swapBlocksEquivalenceCompIteratePartialFrobenius`: for
   separated `X`, the partial Frobenius functors of two blocks of disjoint legs commute.
 
 ## References
@@ -287,7 +287,7 @@ end Merge
 
 /-! ### Changing the ordered partition -/
 
-section Repartition
+section PartitionEquivalence
 
 variable {m₁ r r₁ : ℕ}
   (h : ∀ i < r, IsPartialFrobeniusAdmissible ha (c i) (x i) (c (i + 1)) (x (i + 1)))
@@ -305,21 +305,21 @@ variable {m₁ r r₁ : ℕ}
   (hss' : ∀ j : Fin (m' + 1), (s' j.castSucc : ℕ) + r = s j.succ)
   (htt' : ∀ j : Fin (m' + 1), (t' j.castSucc : ℕ) + r₁ = t j.succ)
 
-/-- The isomorphism `repartitionCompIteratePartialFrobenius` after merging to the common coarsening:
-both sides are the coarsening followed by the partial Frobenius for `h'`. -/
-private def repartitionCompIteratePartialFrobeniusCompCoarsen :
-    ((repartition hs ht).functor ⋙ iteratePartialFrobenius (n := n) h₁) ⋙
+/-- The isomorphism `partitionEquivalenceCompIteratePartialFrobenius` after merging to the common
+coarsening: both sides are the coarsening followed by the partial Frobenius for `h'`. -/
+private def partitionEquivalenceCompIteratePartialFrobeniusCompCoarsen :
+    ((partitionEquivalence hs ht).functor ⋙ iteratePartialFrobenius (n := n) h₁) ⋙
         coarsen t' ht'.map_zero ht'.map_last ht'.le ≅
-      (iteratePartialFrobenius h ⋙ (repartition hs' ht').functor) ⋙
+      (iteratePartialFrobenius h ⋙ (partitionEquivalence hs' ht').functor) ⋙
         coarsen t' ht'.map_zero ht'.map_last ht'.le :=
   Functor.associator _ _ _ ≪≫
     Functor.isoWhiskerLeft _ (iteratePartialFrobeniusCompCoarsen h₁ h' ht.map_zero ht.map_last ht.le
       ht'.map_zero ht'.map_last ht'.le htt') ≪≫
     (Functor.associator _ _ _).symm ≪≫
-    Functor.isoWhiskerRight (repartitionCompCoarsen hs ht) _ ≪≫
+    Functor.isoWhiskerRight (partitionEquivalenceCompCoarsen hs ht) _ ≪≫
     (iteratePartialFrobeniusCompCoarsen h h' hs.map_zero hs.map_last hs.le
       hs'.map_zero hs'.map_last hs'.le hss').symm ≪≫
-    Functor.isoWhiskerLeft _ (repartitionCompCoarsen hs' ht').symm ≪≫
+    Functor.isoWhiskerLeft _ (partitionEquivalenceCompCoarsen hs' ht').symm ≪≫
     (Functor.associator _ _ _).symm
 
 /-- **Composites of partial Frobenius functors are compatible with a change of the ordered
@@ -327,51 +327,57 @@ partition.** Consider two ordered partitions of legs, with common coarsening `d`
 first block of `d` is the union of the first `r` blocks and of the first `r₁` blocks, respectively.
 Assume that both merges satisfy the condition `IsDisjointMerge`, before and after the partial
 Frobenius functors; for separated `X` this holds if the legs in distinct blocks which are merged are
-disjoint. Then `repartition` intertwines the `r₁`-fold partial Frobenius for one partition and the
-`r`-fold partial Frobenius for the other. -/
-def repartitionCompIteratePartialFrobenius :
-    (repartition hs ht).functor ⋙ iteratePartialFrobenius (n := n) h₁ ≅
-      iteratePartialFrobenius h ⋙ (repartition hs' ht').functor :=
+disjoint. Then `partitionEquivalence` intertwines the `r₁`-fold partial Frobenius for one partition
+and the `r`-fold partial Frobenius for the other. -/
+def partitionEquivalenceCompIteratePartialFrobenius :
+    (partitionEquivalence hs ht).functor ⋙ iteratePartialFrobenius (n := n) h₁ ≅
+      iteratePartialFrobenius h ⋙ (partitionEquivalence hs' ht').functor :=
   haveI := isEquivalence_coarsen (ha := ha) (n := n) ht'
   Functor.fullyFaithfulCancelRight (coarsen t' ht'.map_zero ht'.map_last ht'.le)
-    (repartitionCompIteratePartialFrobeniusCompCoarsen h h₁ h' hs hs' ht ht' hss' htt')
+    (partitionEquivalenceCompIteratePartialFrobeniusCompCoarsen h h₁ h' hs hs' ht ht' hss' htt')
 
-/-- The isomorphism `repartitionCompIteratePartialFrobenius` is characterized by its image under the
-merge to the common coarsening, a fully faithful functor. There it is the composite of
+/-- The isomorphism `partitionEquivalenceCompIteratePartialFrobenius` is characterized by its image
+under the merge to the common coarsening, a fully faithful functor. There it is the composite of
 `iteratePartialFrobeniusCompCoarsen` for the second partition, the partial Frobenius of
-`repartitionCompCoarsen` for the given legs, the inverse of `iteratePartialFrobeniusCompCoarsen` for
-the first partition, and the inverse of `repartitionCompCoarsen` for the legs moved by the partial
-Frobenius functors. -/
-theorem coarsen_map_repartitionCompIteratePartialFrobenius_hom_app
+`partitionEquivalenceCompCoarsen` for the given legs, the inverse of
+`iteratePartialFrobeniusCompCoarsen` for the first partition, and the inverse of
+`partitionEquivalenceCompCoarsen` for the legs moved by the partial Frobenius functors. -/
+theorem coarsen_map_partitionEquivalenceCompIteratePartialFrobenius_hom_app
     (E : GlobalShtuka ha (c 0) n (x 0)) :
     (coarsen t' ht'.map_zero ht'.map_last ht'.le).map
-        ((repartitionCompIteratePartialFrobenius h h₁ h' hs hs' ht ht' hss' htt').hom.app E) =
+        ((partitionEquivalenceCompIteratePartialFrobenius h h₁ h' hs hs' ht ht' hss'
+          htt').hom.app E) =
       (iteratePartialFrobeniusCompCoarsen h₁ h' ht.map_zero ht.map_last ht.le
-          ht'.map_zero ht'.map_last ht'.le htt').hom.app ((repartition hs ht).functor.obj E) ≫
-        (partialFrobenius h').map ((repartitionCompCoarsen hs ht).hom.app E) ≫
+          ht'.map_zero ht'.map_last ht'.le htt').hom.app
+            ((partitionEquivalence hs ht).functor.obj E) ≫
+        (partialFrobenius h').map ((partitionEquivalenceCompCoarsen hs ht).hom.app E) ≫
           (iteratePartialFrobeniusCompCoarsen h h' hs.map_zero hs.map_last hs.le
               hs'.map_zero hs'.map_last hs'.le hss').inv.app E ≫
-            (repartitionCompCoarsen hs' ht').inv.app ((iteratePartialFrobenius h).obj E) := by
+            (partitionEquivalenceCompCoarsen hs' ht').inv.app
+              ((iteratePartialFrobenius h).obj E) := by
   have := isEquivalence_coarsen (ha := ha) (n := n) ht'
-  simp [repartitionCompIteratePartialFrobenius, repartitionCompIteratePartialFrobeniusCompCoarsen]
+  simp [partitionEquivalenceCompIteratePartialFrobenius,
+    partitionEquivalenceCompIteratePartialFrobeniusCompCoarsen]
 
-/-- The image of the inverse of `repartitionCompIteratePartialFrobenius` under the merge to the
-common coarsening. It is the composite of the inverses of the isomorphisms in
-`coarsen_map_repartitionCompIteratePartialFrobenius_hom_app`, in the opposite order. -/
-theorem coarsen_map_repartitionCompIteratePartialFrobenius_inv_app
+/-- The image of the inverse of `partitionEquivalenceCompIteratePartialFrobenius` under the merge to
+the common coarsening. It is the composite of the inverses of the isomorphisms in
+`coarsen_map_partitionEquivalenceCompIteratePartialFrobenius_hom_app`, in the opposite order. -/
+theorem coarsen_map_partitionEquivalenceCompIteratePartialFrobenius_inv_app
     (E : GlobalShtuka ha (c 0) n (x 0)) :
     (coarsen t' ht'.map_zero ht'.map_last ht'.le).map
-        ((repartitionCompIteratePartialFrobenius h h₁ h' hs hs' ht ht' hss' htt').inv.app E) =
-      (repartitionCompCoarsen hs' ht').hom.app ((iteratePartialFrobenius h).obj E) ≫
+        ((partitionEquivalenceCompIteratePartialFrobenius h h₁ h' hs hs' ht ht' hss'
+          htt').inv.app E) =
+      (partitionEquivalenceCompCoarsen hs' ht').hom.app ((iteratePartialFrobenius h).obj E) ≫
         (iteratePartialFrobeniusCompCoarsen h h' hs.map_zero hs.map_last hs.le
             hs'.map_zero hs'.map_last hs'.le hss').hom.app E ≫
-          (partialFrobenius h').map ((repartitionCompCoarsen hs ht).inv.app E) ≫
+          (partialFrobenius h').map ((partitionEquivalenceCompCoarsen hs ht).inv.app E) ≫
             (iteratePartialFrobeniusCompCoarsen h₁ h' ht.map_zero ht.map_last ht.le ht'.map_zero
-              ht'.map_last ht'.le htt').inv.app ((repartition hs ht).functor.obj E) := by
+              ht'.map_last ht'.le htt').inv.app ((partitionEquivalence hs ht).functor.obj E) := by
   have := isEquivalence_coarsen (ha := ha) (n := n) ht'
-  simp [repartitionCompIteratePartialFrobenius, repartitionCompIteratePartialFrobeniusCompCoarsen]
+  simp [partitionEquivalenceCompIteratePartialFrobenius,
+    partitionEquivalenceCompIteratePartialFrobeniusCompCoarsen]
 
-end Repartition
+end PartitionEquivalence
 
 end Iterate
 
@@ -426,24 +432,24 @@ theorem isDisjointMerge_legsCompl_iterate_rotateLegs_two :
 
 /-- Exchanging the last two blocks of the legs after two rotations, which are the first two blocks
 of the given legs, moved by the partial Frobenius. If `X` is separated over `k` and the legs in the
-first block are disjoint from those in the second, this is the equivalence `repartition` for the
-partition in which the two blocks form one block. -/
+first block are disjoint from those in the second, this is the equivalence `partitionEquivalence`
+for the partition in which the two blocks form one block. -/
 -- The body is exposed because the statement of
--- `repartitionSwapCompIteratePartialFrobenius_eq` typechecks only by unfolding it.
+-- `swapBlocksEquivalenceCompIteratePartialFrobenius_eq` typechecks only by unfolding it.
 @[expose]
-def repartitionIterateRotateLegsSwap :
+def iterateRotateLegsSwapBlocksEquivalence :
     GlobalShtuka ha ((rotateLegs ha)^[2] l).1 n ((rotateLegs ha)^[2] l).2 ≌
       GlobalShtuka ha ((rotateLegs ha)^[2] (swapBlocks 0 l)).1 n
         ((rotateLegs ha)^[2] (swapBlocks 0 l)).2 :=
-  repartition (isDisjointMerge_legsCompl_iterate_rotateLegs_two hl)
+  partitionEquivalence (isDisjointMerge_legsCompl_iterate_rotateLegs_two hl)
     (s' := (Fin.succAboveOrderEmb (Fin.last m).succ.castSucc).toOrderHom) (by
       simpa only [swapBlocks_fst, swapBlocks_snd, Fin.predAbove_swap_castSucc_succ] using
         isDisjointMerge_legsCompl_iterate_rotateLegs_two (ha := ha)
           (disjoint_range_graphSection_swapBlocks 0 hl))
 
-/-- `repartitionIterateRotateLegsSwap` is `repartition` for the partition in which the last two
-blocks form one block, so the results on `repartition` apply to it. -/
-theorem repartitionIterateRotateLegsSwap_eq
+/-- `iterateRotateLegsSwapBlocksEquivalence` is `partitionEquivalence` for the partition in which
+the last two blocks form one block, so the results on `partitionEquivalence` apply to it. -/
+theorem iterateRotateLegsSwapBlocksEquivalence_eq
     (h : IsDisjointMerge (Fin.succAboveOrderEmb (Fin.last m).succ.castSucc).toOrderHom
       (legsCompl ((rotateLegs ha)^[2] l).1 ((rotateLegs ha)^[2] l).2)
       (legsCompl (rotateLegs ha (fun j ↦ Fin.predAbove 0 (l.1 j), l.2)).1
@@ -453,36 +459,37 @@ theorem repartitionIterateRotateLegsSwap_eq
         ((rotateLegs ha)^[2] (swapBlocks 0 l)).2)
       (legsCompl (rotateLegs ha (fun j ↦ Fin.predAbove 0 (l.1 j), l.2)).1
         (rotateLegs ha (fun j ↦ Fin.predAbove 0 (l.1 j), l.2)).2)) :
-    repartitionIterateRotateLegsSwap (n := n) hl = repartition h h' := (rfl)
+    iterateRotateLegsSwapBlocksEquivalence (n := n) hl = partitionEquivalence h h' := (rfl)
 
 /-- **The partial Frobenius functors of two blocks of disjoint legs commute.** Applying the partial
 Frobenius twice moves the legs in the first block and then those in the second block. If `X` is
 separated over `k` and the legs in the first block are disjoint from those in the second, this
 agrees with moving them in the other order, after exchanging the two blocks before and afterwards.
 -/
-def repartitionSwapCompIteratePartialFrobenius :
-    (repartitionSwap 0 hl).functor ⋙ iteratePartialFrobenius (n := n) (r := 2)
+def swapBlocksEquivalenceCompIteratePartialFrobenius :
+    (swapBlocksEquivalence 0 hl).functor ⋙ iteratePartialFrobenius (n := n) (r := 2)
         (fun i _ ↦ isPartialFrobeniusAdmissible_iterate_rotateLegs (ha := ha)
           (swapBlocks 0 l) i) ≅
       iteratePartialFrobenius (r := 2)
           (fun i _ ↦ isPartialFrobeniusAdmissible_iterate_rotateLegs l i) ⋙
-        (repartitionIterateRotateLegsSwap hl).functor :=
-  -- The type of this term agrees with the stated one by unfolding `repartitionSwap` and
-  -- `repartitionIterateRotateLegsSwap` to `repartition`, as in `repartitionSwap_eq` and
-  -- `repartitionIterateRotateLegsSwap_eq`, and `(rotateLegs ha)^[0] l` to `l`, and likewise for
-  -- `swapBlocks 0 l`.
-  repartitionCompIteratePartialFrobenius
+        (iterateRotateLegsSwapBlocksEquivalence hl).functor :=
+  -- The type of this term agrees with the stated one by unfolding `swapBlocksEquivalence` and
+  -- `iterateRotateLegsSwapBlocksEquivalence` to `partitionEquivalence`, as in
+  -- `swapBlocksEquivalence_eq` and `iterateRotateLegsSwapBlocksEquivalence_eq`, and
+  -- `(rotateLegs ha)^[0] l` to `l`, and likewise for `swapBlocks 0 l`.
+  partitionEquivalenceCompIteratePartialFrobenius
     (c := fun i ↦ ((rotateLegs ha)^[i] l).1) (x := fun i ↦ ((rotateLegs ha)^[i] l).2)
     (c₁ := fun i ↦ ((rotateLegs ha)^[i] (swapBlocks 0 l)).1)
     (x₁ := fun i ↦ ((rotateLegs ha)^[i] (swapBlocks 0 l)).2) _ _
     (isPartialFrobeniusAdmissible_rotateLegs (fun j ↦ Fin.predAbove 0 (l.1 j), l.2)) _ _ _ _
     (by simp) (by simp)
 
-/-- `repartitionSwapCompIteratePartialFrobenius` is `repartitionCompIteratePartialFrobenius` for the
-partition in which the first two blocks form one block. So it is characterized by
-`coarsen_map_repartitionCompIteratePartialFrobenius_hom_app`. The condition `hss'` on the indices
-holds by `simp`. -/
-theorem repartitionSwapCompIteratePartialFrobenius_eq
+/-- `swapBlocksEquivalenceCompIteratePartialFrobenius` is
+`partitionEquivalenceCompIteratePartialFrobenius` for the partition in which the first two blocks
+form one block. So it is characterized by
+`coarsen_map_partitionEquivalenceCompIteratePartialFrobenius_hom_app`. The condition `hss'` on the
+indices holds by `simp`. -/
+theorem swapBlocksEquivalenceCompIteratePartialFrobenius_eq
     (hs : IsDisjointMerge (Fin.succAboveOrderEmb (0 : Fin (m + 1)).succ.castSucc).toOrderHom
       (legsCompl l.1 l.2) (legsCompl (fun j ↦ Fin.predAbove 0 (l.1 j)) l.2))
     (hs' : IsDisjointMerge (Fin.succAboveOrderEmb (Fin.last m).succ.castSucc).toOrderHom
@@ -500,8 +507,8 @@ theorem repartitionSwapCompIteratePartialFrobenius_eq
     (hss' : ∀ j : Fin (m + 1),
       ((Fin.succAboveOrderEmb (Fin.last m).succ.castSucc).toOrderHom j.castSucc : ℕ) + 2 =
         (Fin.succAboveOrderEmb (0 : Fin (m + 1)).succ.castSucc).toOrderHom j.succ) :
-    repartitionSwapCompIteratePartialFrobenius (n := n) hl =
-      repartitionCompIteratePartialFrobenius
+    swapBlocksEquivalenceCompIteratePartialFrobenius (n := n) hl =
+      partitionEquivalenceCompIteratePartialFrobenius
         (c := fun i ↦ ((rotateLegs ha)^[i] l).1) (x := fun i ↦ ((rotateLegs ha)^[i] l).2)
         (c₁ := fun i ↦ ((rotateLegs ha)^[i] (swapBlocks 0 l)).1)
         (x₁ := fun i ↦ ((rotateLegs ha)^[i] (swapBlocks 0 l)).2)
