@@ -178,14 +178,13 @@ theorem tsum_le_tailConstant_rpow_mul {C₁ q₁ q₂ τ : ℝ} (hτ : 0 < τ) {
   set T := ∑' j : ℕ, if ⌈C₁ * (d : ℝ) ^ q₁⌉₊ ≤ j + 1 then
     ((S d).singularValue j : ℝ≥0∞) ^ (2 * τ) else 0
   have hd0 : (d : ℝ≥0∞) ≠ 0 := by simp; omega
-  have h1 : T ^ (1 / τ) ≤ tailConstant S C₁ q₁ q₂ τ * (d : ℝ≥0∞) ^ q₂ := by
-    calc T ^ (1 / τ) = T ^ (1 / τ) * (d : ℝ≥0∞) ^ (-q₂) * (d : ℝ≥0∞) ^ q₂ := by
-          rw [mul_assoc, ← ENNReal.rpow_add _ _ hd0 (ENNReal.natCast_ne_top d), neg_add_cancel,
-            ENNReal.rpow_zero, mul_one]
-      _ ≤ tailConstant S C₁ q₁ q₂ τ * (d : ℝ≥0∞) ^ q₂ := mul_le_mul_left (le_tailConstant hd) _
-  calc T = (T ^ (1 / τ)) ^ τ := by
-        rw [← ENNReal.rpow_mul, one_div, inv_mul_cancel₀ hτ.ne', ENNReal.rpow_one]
-    _ ≤ (tailConstant S C₁ q₁ q₂ τ * (d : ℝ≥0∞) ^ q₂) ^ τ := ENNReal.rpow_le_rpow h1 hτ.le
+  have h1 : T ^ τ⁻¹ ≤ tailConstant S C₁ q₁ q₂ τ * (d : ℝ≥0∞) ^ q₂ := by
+    have h := le_tailConstant (S := S) (C₁ := C₁) (q₁ := q₁) (q₂ := q₂) (τ := τ) hd
+    rw [ENNReal.rpow_neg, one_div] at h
+    exact (ENNReal.mul_inv_le_iff (ENNReal.rpow_pos (pos_iff_ne_zero.2 hd0)
+      (ENNReal.natCast_ne_top d)).ne' (ENNReal.rpow_ne_top_of_ne_zero hd0
+        (ENNReal.natCast_ne_top d))).1 h
+  calc T ≤ (tailConstant S C₁ q₁ q₂ τ * (d : ℝ≥0∞) ^ q₂) ^ τ := (ENNReal.rpow_inv_le_iff hτ).1 h1
     _ = tailConstant S C₁ q₁ q₂ τ ^ τ * (d : ℝ≥0∞) ^ (q₂ * τ) := by
         rw [ENNReal.mul_rpow_of_nonneg _ _ hτ.le, ← ENNReal.rpow_mul]
 
@@ -291,15 +290,12 @@ private theorem rpow_singularValue_le {H F : Type*} [NormedAddCommGroup H]
   -- Test the bound at a point `ε` with `t^{1/p} < ε < min a 1`.
   set u := t ^ p⁻¹
   have hu0 : 0 ≤ u := by positivity
-  have hua : u < a := by
-    have := Real.rpow_lt_rpow ht0 hlt (inv_pos.2 hp)
-    rwa [Real.rpow_rpow_inv ha hp.ne'] at this
+  have hua : u < a := (Real.rpow_inv_lt_iff_of_pos ht0 ha hp).2 hlt
   have hu1 : u < 1 := Real.rpow_lt_one ht0 ht1 (inv_pos.2 hp)
   obtain ⟨ε, huε, hεm⟩ := exists_between (lt_min hua hu1)
   obtain ⟨hεa, hε1⟩ := lt_min_iff.1 hεm
   have hε0 : 0 < ε := hu0.trans_lt huε
-  have htε : t < ε ^ p := by
-    simpa only [u, Real.rpow_inv_rpow ht0 hp.ne'] using Real.rpow_lt_rpow hu0 huε hp
+  have htε : t < ε ^ p := (Real.rpow_inv_lt_iff_of_pos ht0 hε0.le hp).1 huε
   -- So `B ε^{-p} < n + 1`, hence `n(ε) ≤ n` and `a ≤ ε`, a contradiction.
   have hBε : B * ε ^ (-p) < n + 1 := by
     rw [Real.rpow_neg hε0.le, ← div_eq_mul_inv, div_lt_iff₀ (by positivity)]
@@ -328,10 +324,7 @@ private theorem tailConstant_ne_top_of_forall_le {S : ∀ d, E d →L[ℝ] G d} 
   have hZ : Z ≠ ⊤ := by
     have hsum : Summable fun j : ℕ ↦ 1 / ((j : ℝ) + 1) ^ 2 := by
       simpa using (summable_nat_add_iff 1).2 (Real.summable_one_div_nat_pow.2 one_lt_two)
-    have hZ' : Z = ENNReal.ofReal (∑' j : ℕ, 1 / ((j : ℝ) + 1) ^ 2) :=
-      (ENNReal.ofReal_tsum_of_nonneg (fun _ ↦ by positivity) hsum).symm
-    rw [hZ']
-    exact ENNReal.ofReal_ne_top
+    exact hsum.tsum_ofReal_ne_top
   refine ne_top_of_le_ne_top (b := ENNReal.ofReal ((C ^ 2) ^ (1 / p)) * Z ^ (1 / p))
     (ENNReal.mul_ne_top ENNReal.ofReal_ne_top (ENNReal.rpow_ne_top_of_nonneg (by positivity) hZ))
     (tailConstant_le_iff.2 fun d hd ↦ ?_)
