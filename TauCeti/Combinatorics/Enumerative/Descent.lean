@@ -59,7 +59,8 @@ word backwards, with the order of the letters reversed, exchanges the two
 * `TauCeti.descentSet_eq_empty_iff`, `TauCeti.descentSubset_eq_empty_iff`: a word has no descents
   exactly when it is weakly increasing.
 * `TauCeti.mem_descentSet_comp_castAdd`, `TauCeti.mem_descentSet_comp_natAdd`: the descents of the
-  first `k` and of the last `l` letters of a word of length `k + l`.
+  first `k` and of the last `l` letters of a word of length `k + l`; with positions counted from
+  `1`, `TauCeti.mem_descentSubset_comp_castAdd` and `TauCeti.mem_descentSubset_comp_natAdd`.
 * `TauCeti.lt_of_mem_descentSet`: a descent `i` satisfies `i + 1 < n`.
 * `TauCeti.descentSet_standardize`: standardization preserves the descent set.
 * `TauCeti.maj_le_choose_two`, `TauCeti.maj_descentSet_le_choose_two`: the major index of a
@@ -245,6 +246,18 @@ theorem add_one_mem_descentSubset {n : ℕ} {u : Fin n → L} {i : ℕ} :
 @[simp]
 theorem zero_notMem_descentSubset {n : ℕ} (u : Fin n → L) : 0 ∉ descentSubset u := by
   simp [mem_descentSubset]
+
+/-- The descent positions, counted from `1`, of the first `k` letters of a word of length `k + l`
+are the descent positions `s` of the word with `s < k`. -/
+theorem mem_descentSubset_comp_castAdd {k l : ℕ} {u : Fin (k + l) → L} {s : ℕ} :
+    s ∈ descentSubset (u ∘ Fin.castAdd l) ↔ s < k ∧ s ∈ descentSubset u := by
+  cases s <;> simp [-mem_descentSet, mem_descentSet_comp_castAdd]
+
+/-- The descent positions, counted from `1`, of the last `l` letters of a word `u` of length `k + l`
+are the `s ≠ 0` for which `k + s` is a descent position of `u`. -/
+theorem mem_descentSubset_comp_natAdd {k l : ℕ} {u : Fin (k + l) → L} {s : ℕ} :
+    s ∈ descentSubset (u ∘ Fin.natAdd k) ↔ s ≠ 0 ∧ k + s ∈ descentSubset u := by
+  cases s <;> simp [-mem_descentSet, mem_descentSet_comp_natAdd, ← add_assoc]
 
 /-- A word has no descent positions, counted from `1`, exactly when it is weakly increasing. -/
 @[simp]
