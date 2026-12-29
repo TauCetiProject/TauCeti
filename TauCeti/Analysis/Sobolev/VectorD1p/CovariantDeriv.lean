@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Function.Holder
 public import TauCeti.Analysis.Sobolev.VectorD1p.Embedding
 public import TauCeti.Analysis.Sobolev.WeakDeriv.PointwiseNorm
+import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.MeasureTheory.Measure.Restrict
 
 /-!
@@ -117,21 +118,12 @@ theorem covariantDerivL_add_left_apply :
       (precompL E ρ).holder p A' (VectorD1p.valueTopL μ V q p B) := by
   rw [covariantDerivL_apply, covariantDerivL_apply, holder_add_left, add_assoc]
 
-omit [FiniteDimensional ℝ E] [BorelSpace E] [IsFiniteMeasureOnCompacts μ] [CompleteSpace V]
-  [Fact (1 ≤ p)] in
-/-- Hölder's inequality for the zeroth-order term: `‖ρ(A, f)‖_p ≤ ‖ρ‖ ‖A‖_r ‖f‖_q`. -/
-theorem norm_holder_precompL_le (f : Lp V q μ) :
-    ‖(precompL E ρ).holder p A f‖ ≤ ‖ρ‖ * ‖A‖ * ‖f‖ := by
-  refine (norm_holder_apply_apply_le _ A f).trans ?_
-  gcongr
-  exact norm_precompL_le E ρ
-
 /-- **The covariant derivative is bounded** from `D^{1,p}(E; V)` to `Lᵖ`:
 `‖D_A B‖_p ≤ (1 + ‖ρ‖ ‖A‖_r) ‖B‖`. -/
 theorem norm_covariantDerivL_apply_le :
     ‖covariantDerivL ρ A B‖ ≤ (1 + ‖ρ‖ * ‖A‖) * ‖B‖ := by
   rw [covariantDerivL_apply, add_mul, one_mul]
-  refine (norm_add_le _ _).trans (add_le_add ?_ ((norm_holder_precompL_le ρ A _).trans ?_))
+  refine (norm_add_le _ _).trans (add_le_add ?_ ((ρ.norm_holder_precompL_le A _).trans ?_))
   · rw [VectorD1p.norm_weakFDerivTopL]
     exact VectorD1p.norm_weakFDerivL_le B
   · refine mul_le_mul_of_nonneg_left ?_ (by positivity)
@@ -153,7 +145,7 @@ theorem norm_weakFDerivTopL_le_norm_covariantDerivL_add :
       (precompL E ρ).holder p A (VectorD1p.valueTopL μ V q p B) := by
     rw [covariantDerivL_apply, add_sub_cancel_right]
   rw [h]
-  exact (norm_sub_le _ _).trans (add_le_add le_rfl (norm_holder_precompL_le ρ A _))
+  exact (norm_sub_le _ _).trans (add_le_add le_rfl (ρ.norm_holder_precompL_le A _))
 
 /-- **Covariance under constant linear maps.** If `L (ρ u v) = ρ' (M u) (L v)`, then
 `D_{M A} (L B) = L (D_A B)`. For `ρ = ρ'` the bracket of a Lie algebra and `M = L = Ad(g)`, this is
