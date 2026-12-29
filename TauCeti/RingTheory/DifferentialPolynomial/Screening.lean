@@ -169,11 +169,9 @@ variable {A i} in
 values `A j i` on the indeterminates. -/
 theorem eq_screening {S : Derivation k (DifferentialPolynomial k ι) (DifferentialPolynomial k ι)}
     (hX : ∀ j, S (X (j, 0)) = C (A j i))
-    (hS : ∀ P, S (deriv k ι P) = chargeDeriv k i (S P)) : S = screening A i := by
-  refine MvPolynomial.derivation_ext fun ⟨j, n⟩ ↦ ?_
-  induction n with
-  | zero => rw [hX, screening_X_zero]
-  | succ n ih => rw [← deriv_X (j, n), hS, ih, screening_deriv]
+    (hS : ∀ P, S (deriv k ι P) = chargeDeriv k i (S P)) : S = screening A i :=
+  derivation_ext_of_deriv (chargeDeriv k i) hS (screening_deriv A i) fun j ↦ by
+    rw [hX, screening_X_zero]
 
 variable {A i} in
 /-- **Screening is the infinitesimal change under a simple gauge transformation.** If `D t = yᵢ t`
@@ -324,28 +322,15 @@ theorem lift_screeningKerGen_injective :
   let δ : Derivation k E E := mkDerivation k fun o ↦
     o.elim (X none ^ 2 - X (some (i, 0))) fun p ↦ X (some (p.1, p.2 + 1))
   have hδ : δ (X none) = X none ^ 2 - X (some (i, 0)) := mkDerivation_X _ _ _
-  have hδn (j : ι) (n : ℕ) : δ^[n] (X (some (j, 0))) = X (some (j, n)) := by
-    induction n with
-    | zero => rfl
-    | succ n ih => rw [Function.iterate_succ_apply', ih]; exact mkDerivation_X _ _ _
   -- The substitution has a left inverse with values in this extension.
   let y : ι → E := fun j ↦ if j = i then 2 * X none else X (some (j, 0)) + A j i • X none
   have hy : y i = 2 * X none := ite_eq_left rfl
-  let Ψ : DifferentialPolynomial k ι →ₐ[k] E := lift δ y
-  have hΨ (j : ι) : Ψ (screeningKerGen A i j) = X (some (j, 0)) := by
-    rcases eq_or_ne j i with rfl | hj
-    · rw [lift_screeningKerGen_self A δ hy, hδ, sub_sub_cancel]
-    · rw [lift_screeningKerGen_of_ne A δ hy hj, sub_eq_iff_eq_add]
-      exact ite_eq_right hj
-  have hrename : (rename some : _ →ₐ[k] E) = lift δ fun j ↦ X (some (j, 0)) :=
-    MvPolynomial.algHom_ext fun p ↦ by rw [rename_X, lift_X, hδn]
-  refine .of_comp (f := Ψ) ?_
-  have : Ψ ∘ lift (deriv k ι) (screeningKerGen A i) = (rename some : _ →ₐ[k] E) := by
-    funext P
-    rw [Function.comp_apply, map_lift _ Ψ (lift_deriv _ _), hrename]
-    simp only [hΨ]
-  rw [this]
-  exact rename_injective _ (Option.some_injective _)
+  refine lift_injective_of_forall_eq_X (Option.some_injective _) (fun p ↦ mkDerivation_X _ _ _)
+    (lift δ y) (lift_deriv δ y) fun j ↦ ?_
+  rcases eq_or_ne j i with rfl | hj
+  · rw [lift_screeningKerGen_self A δ hy, hδ, sub_sub_cancel]
+  · rw [lift_screeningKerGen_of_ne A δ hy hj, sub_eq_iff_eq_add]
+    exact ite_eq_right hj
 
 variable {A i}
 
