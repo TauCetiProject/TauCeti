@@ -105,15 +105,8 @@ group, mapped into the target by composition. No separability assumption is need
 theorem nontrivialAdjointWeights_subset_comp_of_isCentral_kernel
     (f : H ⟶ K) (hcentral : (kernelHopfIdeal f).IsCentral)
     (π : K →ₐc[k] MonoidAlgebra k X) :
-    nontrivialAdjointWeights π ⊆ nontrivialAdjointWeights (π.comp f.hom) := by
-  intro α hα
-  rw [mem_nontrivialAdjointWeights] at hα ⊢
-  obtain ⟨hα, hspace⟩ := hα
-  obtain ⟨x, hx, hxne⟩ := (Submodule.ne_bot_iff _).mp hspace
-  refine ⟨hα, (Submodule.ne_bot_iff _).mpr ⟨dualCotangentMap f.hom x,
-    f.hom.dualCotangentMap_mem_adjointWeightSpace π α hx, ?_⟩⟩
-  intro hzero
-  exact hxne ((injOn_dualCotangentMap_adjointWeightSpace_of_isCentral_kernel f hcentral π hα)
-    hx (Submodule.zero_mem _) (hzero.trans (map_zero _).symm))
+    nontrivialAdjointWeights π ⊆ nontrivialAdjointWeights (π.comp f.hom) :=
+  f.hom.nontrivialAdjointWeights_subset_comp_of_injOn π fun _ hα ↦
+    injOn_dualCotangentMap_adjointWeightSpace_of_isCentral_kernel f hcentral π hα
 
 end TauCeti.CommHopfAlgCat
