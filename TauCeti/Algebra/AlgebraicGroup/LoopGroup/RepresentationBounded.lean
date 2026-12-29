@@ -118,7 +118,8 @@ theorem mem_representationBoundedLoops_iff_toMatrix {ι : Type*} [Fintype ι] [D
 variable (k H V R) in
 /-- A larger exponent is a stronger bound. -/
 theorem representationBoundedLoops_antitone : Antitone (representationBoundedLoops k H V R) :=
-  fun _ _ h _ hg φ v ↦ lattice_antitone h (hg φ v)
+  fun _ _ h _ hg ↦ mem_representationBoundedLoops_iff.mpr fun φ v ↦
+    lattice_antitone h (mem_representationBoundedLoops_iff.mp hg φ v)
 
 section MapValue
 
@@ -138,7 +139,7 @@ theorem mapValue_mapAlgHom_mem_representationBoundedLoops (f : R →ₐ[k] S) {a
     {g : WithConv (H →ₐ[k] R⸨X⸩)} (hg : g ∈ representationBoundedLoops k H V R a) :
     AlgHom.mapValue (HahnSeries.mapAlgHom f) g ∈ representationBoundedLoops k H V S a :=
   (mapValue_mapAlgHom_mem_representationBoundedLoops_iff f).mpr fun φ v n hn ↦ by
-    rw [mem_lattice_iff.mp (hg φ v) n hn, map_zero]
+    rw [mem_lattice_iff.mp (mem_representationBoundedLoops_iff.mp hg φ v) n hn, map_zero]
 
 /-- Jointly injective families of homomorphisms `R → S i` detect the bound. -/
 theorem mem_representationBoundedLoops_of_forall_mapValue {ι : Type*} {S : ι → Type*}
@@ -147,7 +148,7 @@ theorem mem_representationBoundedLoops_of_forall_mapValue {ι : Type*} {S : ι �
     (hg : ∀ i, AlgHom.mapValue (HahnSeries.mapAlgHom (f i)) g ∈
       representationBoundedLoops k H V (S i) a) :
     g ∈ representationBoundedLoops k H V R a :=
-  fun φ v ↦ mem_lattice_iff.mpr fun n hn ↦ hf _ fun i ↦
+  mem_representationBoundedLoops_iff.mpr fun φ v ↦ mem_lattice_iff.mpr fun n hn ↦ hf _ fun i ↦
     (mapValue_mapAlgHom_mem_representationBoundedLoops_iff (f i)).mp (hg i) φ v n hn
 
 /-- Injective homomorphisms `R → S` detect the bound. -/
@@ -183,6 +184,7 @@ theorem mul_mem_representationBoundedLoops [Module.Projective k V] {a b : ℤ}
     {g h : WithConv (H →ₐ[k] R⸨X⸩)} (hg : g ∈ representationBoundedLoops k H V R a)
     (hh : h ∈ representationBoundedLoops k H V R b) :
     g * h ∈ representationBoundedLoops k H V R (a + b) := by
+  rw [mem_representationBoundedLoops_iff] at hg ⊢
   intro φ v
   -- The coaction of `v` is a sum of tensors `w ⊗ c` with `c` in the span of the coefficients.
   obtain ⟨z, hz⟩ := coact_mem_range_lTensor_matrixCoefficientSubmodule (R := k) (C := H) v
@@ -204,7 +206,8 @@ private theorem ofConv_mapValue_ofPowerSeriesAlg_mem_lattice_zero (p : WithConv 
 theorem mapValue_ofPowerSeriesAlg_mem_representationBoundedLoops (p : WithConv (H →ₐ[k] R⟦X⟧)) :
     AlgHom.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k) p ∈
       representationBoundedLoops k H V R 0 :=
-  fun _ _ ↦ ofConv_mapValue_ofPowerSeriesAlg_mem_lattice_zero p _
+  mem_representationBoundedLoops_iff.mpr fun _ _ ↦
+    ofConv_mapValue_ofPowerSeriesAlg_mem_lattice_zero p _
 
 /-- The bounds on a projective representation `V` are invariant under multiplication by a positive
 loop on the left. -/
@@ -230,6 +233,7 @@ theorem mul_mapValue_ofPowerSeriesAlg_mem_representationBoundedLoops_iff
       (hg : g ∈ representationBoundedLoops k H V R a) :
       g * AlgHom.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k) q ∈
         representationBoundedLoops k H V R a := by
+    rw [mem_representationBoundedLoops_iff] at hg ⊢
     intro φ v
     rw [AlgHom.convMul_apply, comul_matrixCoefficient]
     induction coact (R := k) (C := H) v with
@@ -280,7 +284,7 @@ theorem loopPoint_mem_representationBoundedLoops {ψ : X →* Multiplicative ℤ
       a ≤ DiagonalizableGroup.pairing x ψ) :
     loopPoint R (π.cocharacter ψ) ∈ representationBoundedLoops k H V R a := by
   classical
-  intro φ v
+  refine mem_representationBoundedLoops_iff.mpr fun φ v ↦ ?_
   have hv : v ∈ ⨆ x, DiagonalizableGroup.weightSpace V π.toCoalgHom x :=
     (DiagonalizableGroup.isInternal_weightSpace V π.toCoalgHom).submodule_iSup_eq_top ▸
       Submodule.mem_top
@@ -306,7 +310,7 @@ theorem loopPoint_mem_representationBoundedLoops_iff [Module.Projective k V] [Fa
   refine ⟨fun h x hx ↦ ?_, loopPoint_mem_representationBoundedLoops⟩
   obtain ⟨v, hv, hv₀⟩ := (Submodule.ne_bot_iff _).mp hx
   obtain ⟨φ, hφv⟩ := Module.Projective.exists_dual_ne_zero k hv₀
-  have := h φ v
+  have := mem_representationBoundedLoops_iff.mp h φ v
   rw [loopPoint_apply_matrixCoefficient_of_mem_weightSpace hv, single_mem_lattice_iff] at this
   exact this.resolve_left
     ((map_ne_zero_iff _ (FaithfulSMul.algebraMap_injective k R)).mpr hφv)

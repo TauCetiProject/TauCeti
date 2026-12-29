@@ -146,20 +146,12 @@ product of `M` with the coefficient space of `M`. -/
 theorem coact_mem_range_lTensor_matrixCoefficientSubmodule [Module.Projective R M] (m : M) :
     coact (R := R) (C := C) m ∈ LinearMap.range
       ((matrixCoefficientSubmodule (R := R) (C := C) (M := M)).subtype.lTensor M) := by
-  classical
-  -- In the free module `M →₀ R`, of which `M` is a retract, the coordinates of the coaction are
-  -- matrix coefficients.
-  obtain ⟨s, hs⟩ := Module.projective_def'.mp ‹Module.Projective R M›
-  obtain ⟨z, hz⟩ := (Finsupp.basisSingleOne.mem_range_lTensor_subtype_iff
-    (matrixCoefficientSubmodule (R := R) (C := C) (M := M)) (s.rTensor C (coact m))).mpr
-      fun i ↦ by
-    convert matrixCoefficient_mem_submodule (R := R) (C := C)
-      (Finsupp.basisSingleOne.coord i ∘ₗ s) m
-    rw [TensorProduct.equivFinsuppOfBasisLeft_apply, matrixCoefficient_def,
-      ← LinearMap.rTensor_comp_apply, LinearMap.rTensor_def]
-  refine ⟨(Finsupp.linearCombination R id).rTensor _ z, ?_⟩
-  rw [LinearMap.lTensor_rTensor_comm, hz, ← LinearMap.rTensor_comp_apply, hs,
-    LinearMap.rTensor_id_apply]
+  obtain ⟨z, hz⟩ := (Submodule.tensor_mem_range_iff_forall_tensorComponent_mem _
+    (TensorProduct.comm R M C (coact m))).mpr fun φ ↦
+      (tensorComponent_comm_coact (C := C) φ m).symm ▸
+        matrixCoefficient_mem_submodule (R := R) (C := C) φ m
+  refine ⟨TensorProduct.comm R _ M z, ?_⟩
+  rw [LinearMap.lTensor_comm, LinearMap.rTensor_def, hz, TensorProduct.comm_comm]
 
 /-- The range of the tensor-linearized matrix-coefficient map is exactly the submodule
 spanned by all matrix coefficients. -/

@@ -28,9 +28,10 @@ the positive loop group `L⁺G`.
 
 In positive characteristic Weyl modules are in general not simple, and the dual of `Δ(ν)` is the
 module `∇(-w₀ ν)` induced from a character of the opposite Borel subgroup, not a Weyl module. We
-define the bound by the conditions on the modules `∇(ν)`, which are the same conditions on the
-Weyl modules by `finkelbergMirkovicBound_eq_iInf_dual`. Both inclusions are part of the definition,
-for all dominant `ν`.
+define the bound by the conditions on the modules `∇(ν)`. If the representations induced from the
+characters of the opposite Borel subgroup are finite-dimensional, these are the same conditions as
+those on the Weyl modules, by `finkelbergMirkovicBound_eq_iInf_dual`. Both inclusions are part of
+the definition, for all dominant `ν`.
 
 The torus is given by the coordinate map `π : H → k[M]` of a homomorphism `D(M) → G`, the roots by a
 root datum `P` with character lattice `M` and base `b`. The opposite Borel subgroup is the
@@ -52,6 +53,9 @@ studied in `TauCeti.AlgebraicGeometry.AffineGrassmannian.Schubert.MinorBound`.
 
 ## Main results
 
+* `TauCeti.HopfAlgebra.finkelbergMirkovicBound_def` and
+  `TauCeti.HopfAlgebra.mem_finkelbergMirkovicBound_iff`: the bound and its points in terms of the
+  bounds on the modules `∇(ν)`.
 * `TauCeti.HopfAlgebra.isClosedSubfunctor_finkelbergMirkovicBound`: the bound is closed.
 * `TauCeti.HopfAlgebra.positiveLoopPerm_mem_finkelbergMirkovicBound_iff`: stability under `L⁺G`.
 * `TauCeti.HopfAlgebra.finkelbergMirkovicBound_eq_iInf_dual`: the definition by Weyl modules.
@@ -108,6 +112,19 @@ def finkelbergMirkovicBound (b : P.Base) (π : H →ₐc[k] MonoidAlgebra k (Mul
 variable {b : P.Base} {π : H →ₐc[k] MonoidAlgebra k (Multiplicative M)}
   {ψ : Multiplicative M →* Multiplicative ℤ} {μ lam : N}
 
+variable (b π ψ μ) in
+/-- The Finkelberg–Mirković bound of `μ` is the intersection of the bounds on all dual Weyl modules
+`∇(ν)` of dominant weights `ν`. -/
+theorem finkelbergMirkovicBound_def :
+    finkelbergMirkovicBound b π ψ μ = ⨅ (ν : M) (_ : ν ∈ dominantChamber P b)
+      (χ : GroupLike k (H ⧸ (parabolicDefiningHopfIdeal (π.cocharacter ψ⁻¹)).toIdeal))
+      (_ : Bialgebra.Quotient.liftBialgHom _ π
+        (π.parabolicDefiningHopfIdeal_cocharacter_le_ker ψ⁻¹) χ.val =
+          MonoidAlgebra.single (.ofAdd ν) 1),
+      representationBound k H (π.oppositeParabolicInduced ψ χ)
+        (P.toLinearMap (longestElement P b • ν) μ) (-P.toLinearMap ν μ) :=
+  (rfl)
+
 /-- A point satisfies the Finkelberg–Mirković bound of `μ` when it satisfies the bounds on all dual
 Weyl modules `∇(ν)` of dominant weights `ν`. -/
 theorem mem_finkelbergMirkovicBound_iff {A : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ}
@@ -118,13 +135,14 @@ theorem mem_finkelbergMirkovicBound_iff {A : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ}
           χ.val = MonoidAlgebra.single (.ofAdd ν) 1 →
         z ∈ (representationBound k H (π.oppositeParabolicInduced ψ χ)
           (P.toLinearMap (longestElement P b • ν) μ) (-P.toLinearMap ν μ)).obj A := by
-  simp [finkelbergMirkovicBound]
+  simp [finkelbergMirkovicBound_def]
 
 variable (b π ψ μ) in
 /-- **The Finkelberg–Mirković bound is a closed subfunctor of the loop Grassmannian.** -/
 theorem isClosedSubfunctor_finkelbergMirkovicBound :
-    IsClosedSubfunctor (finkelbergMirkovicBound b π ψ μ) :=
-  .iInf fun _ ↦ .iInf fun _ ↦ .iInf fun _ ↦ .iInf fun _ ↦
+    IsClosedSubfunctor (finkelbergMirkovicBound b π ψ μ) := by
+  rw [finkelbergMirkovicBound_def]
+  exact .iInf fun _ ↦ .iInf fun _ ↦ .iInf fun _ ↦ .iInf fun _ ↦
     isClosedSubfunctor_representationBound k H _ _ _
 
 variable (b π ψ μ) in
@@ -158,7 +176,7 @@ theorem finkelbergMirkovicBound_eq_iInf_dual
       representationBound k H (Module.Dual k (π.oppositeParabolicInduced ψ χ))
         (P.toLinearMap (longestElement P b • ν) μ) (-P.toLinearMap ν μ) := by
   have := b.flip.isReduced
-  simp_rw [representationBound_dual]
+  simp_rw [finkelbergMirkovicBound_def, representationBound_dual]
   -- Both sides agree after the substitution `ν ↦ -w₀ ν`, an involution of the dominant weights.
   refine (Function.Involutive.surjective fun ν ↦ ?_).iInf_congr (fun ν ↦ -(longestElement P b • ν))
     fun ν ↦ ?_
@@ -201,7 +219,7 @@ theorem positiveLoopOrbit_loopPoint_le_finkelbergMirkovicBound_iff :
             χ.val = MonoidAlgebra.single (.ofAdd ν) 1 → π.oppositeParabolicInduced ψ χ ≠ ⊥ →
           P.toLinearMap (longestElement P b • ν) μ ≤ P.toLinearMap (longestElement P b • ν) lam ∧
             P.toLinearMap ν lam ≤ P.toLinearMap ν μ := by
-  simp_rw [finkelbergMirkovicBound, le_iInf_iff,
+  simp_rw [finkelbergMirkovicBound_def, le_iInf_iff,
     positiveLoopOrbit_loopPoint_le_representationBound_iff, LinearMap.pairing_coweightCocharacter,
     neg_neg]
   refine forall₄_congr fun ν _ χ hχ ↦ ⟨fun h hne ↦ ?_, fun h y hy ↦ ?_⟩
@@ -211,10 +229,8 @@ theorem positiveLoopOrbit_loopPoint_le_finkelbergMirkovicBound_iff :
         hne).mpr rfl)
     have hν : weightSpace (π.oppositeParabolicInduced ψ χ) π.toCoalgHom (.ofAdd ν) ≠ ⊥ :=
       (Submodule.ne_bot_iff _).mpr ⟨v, hv.mem_weightSpace, hv.ne_zero⟩
-    obtain ⟨σ, hσ, hσx⟩ := BialgHom.exists_mem_weylGroup_forall_ofAdd_smul π hπ b hW
-      (longestElement P b)
-    have hν' := (BialgHom.weightSpace_apply_eq_bot_iff_of_mem_weylGroup π hπ hσ _).not.mpr hν
-    rw [hσx] at hν'
+    have hν' := (BialgHom.weightSpace_ofAdd_smul_eq_bot_iff π hπ b hW (longestElement P b) ν).not.mpr
+      hν
     exact ⟨(h _ hν').1, (h _ hν).2⟩
   · have hne : π.oppositeParabolicInduced ψ χ ≠ ⊥ := fun h₀ ↦ hy <| by
       have : Subsingleton (π.oppositeParabolicInduced ψ χ) :=

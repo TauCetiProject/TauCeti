@@ -35,6 +35,8 @@ are equations over the test ring itself, so they also restrict the points over n
 
 ## Main results
 
+* `TauCeti.HopfAlgebra.mem_representationBound_obj_iff` and
+  `TauCeti.HopfAlgebra.mem_representationBound_iff`: membership in terms of loops.
 * `TauCeti.HopfAlgebra.loopGrassmannianClass_mem_representationBound_iff`: the bounds for the class
   of a loop.
 * `TauCeti.HopfAlgebra.representationBound_dual`: the bounds given by the dual representation.
@@ -82,6 +84,18 @@ def representationBound (a b : ℤ) : Subfunctor (loopGrassmannian k H).obj wher
 
 variable {k H V} {R : Type u} [CommRing R] [Algebra k R] {a b : ℤ}
 
+/-- A point `z` over an object `A` of the site satisfies the bounds when every loop over an algebra
+`B` with class the image of `z` under a morphism to `B` does. For an algebra `R` over `k` see
+`mem_representationBound_iff`. -/
+theorem mem_representationBound_obj_iff {A : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ}
+    {z : (loopGrassmannian k H).obj.obj A} :
+    z ∈ (representationBound k H V a b).obj A ↔
+      ∀ (B : CommAlgCat.{u} k) (f : A.unop.unop ⟶ B) (g : WithConv (H →ₐ[k] B⸨X⸩)),
+        (loopGrassmannian k H).obj.map f.op.op z = loopGrassmannianClass g →
+          g ∈ representationBoundedLoops k H V B a ∧
+            g⁻¹ ∈ representationBoundedLoops k H V B b :=
+  Iff.rfl
+
 /-- A point `z` over `R` satisfies the bounds when every loop over an `R`-algebra with class the
 image of `z` does. -/
 theorem mem_representationBound_iff {z : LoopGrassmannianPoints k H R} :
@@ -90,7 +104,7 @@ theorem mem_representationBound_iff {z : LoopGrassmannianPoints k H R} :
         loopGrassmannianMapValue f z = loopGrassmannianClass g →
           g ∈ representationBoundedLoops k H V S a ∧
             g⁻¹ ∈ representationBoundedLoops k H V S b := by
-  simp_rw [loopGrassmannianMapValue_def]
+  simp_rw [mem_representationBound_obj_iff, loopGrassmannianMapValue_def]
   exact ⟨fun h S _ _ f ↦ h (.of k S) (CommAlgCat.ofHom f), fun h B f ↦ h B f.hom⟩
 
 /-- **The bounds for the class of a loop.** The class of `g` satisfies the bounds given by a
@@ -119,8 +133,10 @@ variable (k H V) in
 /-- Larger exponents are stronger bounds. -/
 theorem representationBound_anti {a' b' : ℤ} (ha : a ≤ a') (hb : b ≤ b') :
     representationBound k H V a' b' ≤ representationBound k H V a b :=
-  fun _ _ hz B f g hg ↦ (hz B f g hg).imp (fun h ↦ representationBoundedLoops_antitone k H V B ha h)
-    (fun h ↦ representationBoundedLoops_antitone k H V B hb h)
+  fun _ _ hz ↦ mem_representationBound_obj_iff.mpr fun B f g hg ↦
+    (mem_representationBound_obj_iff.mp hz B f g hg).imp
+      (fun h ↦ representationBoundedLoops_antitone k H V B ha h)
+      (fun h ↦ representationBoundedLoops_antitone k H V B hb h)
 
 attribute [local instance] Comodule.dual in
 variable (k H V a b) in
@@ -128,8 +144,7 @@ variable (k H V a b) in
 theorem representationBound_dual [Module.Finite k V] [Module.Projective k V] :
     representationBound k H (Module.Dual k V) a b = representationBound k H V b a := by
   ext A z
-  refine forall₂_congr fun B f ↦ forall₂_congr fun g _ ↦ ?_
-  rw [mem_representationBoundedLoops_dual_iff, mem_representationBoundedLoops_dual_iff, inv_inv,
+  simp_rw [mem_representationBound_obj_iff, mem_representationBoundedLoops_dual_iff, inv_inv,
     and_comm]
 
 variable (k H V a b) in
@@ -138,7 +153,7 @@ theorem isSheaf_representationBound : Presieve.IsSheaf (CommAlgCat.fpqcTopology 
     (representationBound k H V a b).toFunctor := by
   refine ((representationBound k H V a b).isSheaf_iff
     ((isSheaf_iff_isSheaf_of_type _ _).mp (loopGrassmannian k H).property)).mpr
-      fun A z hz C f g hg ↦ ?_
+      fun A z hz ↦ mem_representationBound_obj_iff.mpr fun C f g hg ↦ ?_
   -- Restrict the covering sieve of `z` along `f`.
   obtain ⟨n, B, p, hff, hp⟩ := CommAlgCat.mem_fpqcTopology_iff.mp
     ((CommAlgCat.fpqcTopology k).pullback_stable f.op hz)
@@ -148,7 +163,7 @@ theorem isSheaf_representationBound : Presieve.IsSheaf (CommAlgCat.fpqcTopology 
         AlgHom.mapValue (HahnSeries.mapAlgHom (p i).hom) g⁻¹ ∈
           representationBoundedLoops k H V (B i) b := by
     rw [map_inv]
-    refine hp i (B i) (𝟙 _) _ ?_
+    refine mem_representationBound_obj_iff.mp (hp i) (B i) (𝟙 _) _ ?_
     rw [op_id, op_id, CategoryTheory.Functor.map_id_apply,
       ← loopGrassmannian_map_loopGrassmannianClass, ← hg, ← Functor.map_comp_apply, op_comp]
   have hinj (r : C) (hr : ∀ i, (p i).hom r = 0) : r = 0 :=
@@ -193,9 +208,9 @@ theorem positiveLoopPerm_mem_representationBound_iff [Module.Projective k V]
   have key (q : WithConv (H →ₐ[k] A.unop.unop⟦X⟧)) {z}
       (hz : z ∈ (representationBound k H V a b).obj A) :
       positiveLoopPerm k H A q z ∈ (representationBound k H V a b).obj A := by
-    intro B f g hg
+    refine mem_representationBound_obj_iff.mpr fun B f g hg ↦ ?_
     let q' := AlgHom.mapValue (PowerSeries.mapAlgHom f.hom) q
-    have := hz B f (AlgHom.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k) q'⁻¹ * g) <| by
+    have := mem_representationBound_obj_iff.mp hz B f (AlgHom.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k) q'⁻¹ * g) <| by
       rw [← positiveLoopPerm_loopGrassmannianClass, ← hg, loopGrassmannian_map_positiveLoopPerm]
       exact (hcancel (B := op (op B)) q' _).symm
     rw [mul_inv_rev, map_inv, inv_inv] at this
@@ -214,13 +229,13 @@ theorem positiveLoopOrbit_le_representationBound_iff [Module.Projective k V]
   rw [positiveLoopOrbit_le_iff (isSheaf_representationBound k H V a b)]
   simp_rw [positiveLoopPerm_mem_representationBound_iff, constPt_loopGrassmannianClass]
   refine ⟨fun h ↦ ?_, fun h A _ ↦ ?_⟩
-  · have := loopGrassmannianClass_mem_representationBound_iff.mp (h (op (op (.of k k))) 1)
+  · have hid : Function.Injective (Algebra.ofId k k) := by
+      rw [Algebra.ofId_self]
+      exact Function.injective_id
+    have := loopGrassmannianClass_mem_representationBound_iff.mp (h (op (op (.of k k))) 1)
     rw [← map_inv] at this
-    exact this.imp
-      (mapValue_mapAlgHom_mem_representationBoundedLoops_iff_of_injective
-        (f := Algebra.ofId k k) Function.injective_id).mp
-      (mapValue_mapAlgHom_mem_representationBoundedLoops_iff_of_injective
-        (f := Algebra.ofId k k) Function.injective_id).mp
+    exact this.imp (mapValue_mapAlgHom_mem_representationBoundedLoops_iff_of_injective hid).mp
+      (mapValue_mapAlgHom_mem_representationBoundedLoops_iff_of_injective hid).mp
   · refine loopGrassmannianClass_mem_representationBound_iff.mpr ?_
     rw [← map_inv]
     exact h.imp (mapValue_mapAlgHom_mem_representationBoundedLoops _)
