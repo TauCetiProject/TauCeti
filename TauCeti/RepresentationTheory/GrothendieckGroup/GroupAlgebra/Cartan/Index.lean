@@ -16,7 +16,7 @@ Let `k` be a field and `G` a finite group. For a central element `a` of the grou
 consider the diagonal block of the Cartan matrix on the simple modules on which `a` does not act
 as the identity. Multiplication by `|G|` on the simple-class coordinates lands in the column image
 of this block. The index of that image divides `|G|` raised to the number of these simple classes.
-This gives the finite-index claim of AuxiliaryAlgebraAndAnalysisForThetaLifts §4.1(c).
+In particular, the column image has finite index in the group of integer vectors on these classes.
 
 ## References
 
