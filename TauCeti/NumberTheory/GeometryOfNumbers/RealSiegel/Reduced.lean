@@ -68,7 +68,7 @@ variable {C C' : ℝ} {b : Matrix (Fin n) (Fin n) ℝ}
 `bᵢᵢ < C bⱼⱼ` for `i < j`, and if `∏ᵢ bᵢᵢ < C det b`. The notion is meant for symmetric positive
 definite `b`, but the definition does not require this. -/
 structure IsReduced (C : ℝ) (b : Matrix (Fin n) (Fin n) ℝ) : Prop where
-  /-- Every entry is bounded by the diagonal entry of its row. -/
+  /-- Every entry is less than `C` times the diagonal entry of its row in absolute value. -/
   abs_apply_lt (i j : Fin n) : |b i j| < C * b i i
   /-- The diagonal decreases by less than a factor `C`. -/
   diag_lt {i j : Fin n} (hij : i < j) : b i i < C * b j j
@@ -88,7 +88,7 @@ theorem IsReduced.diag_pos (h : IsReduced C b) (hC : 0 ≤ C) (i : Fin n) : 0 < 
 theorem IsReduced.det_pos (h : IsReduced C b) (hC : 0 ≤ C) : 0 < b.det :=
   pos_of_mul_pos_right ((prod_pos fun i _ ↦ h.diag_pos hC i).trans h.prod_diag_lt) hC
 
-/-- A `C`-reduced matrix is `C'`-reduced for every `C' ≥ C`. -/
+/-- For `0 ≤ C`, a `C`-reduced matrix is `C'`-reduced for every `C' ≥ C`. -/
 theorem IsReduced.mono (h : IsReduced C b) (hC : 0 ≤ C) (hCC' : C ≤ C') : IsReduced C' b where
   abs_apply_lt i j := (h.abs_apply_lt i j).trans_le <|
     mul_le_mul_of_nonneg_right hCC' (h.diag_pos hC i).le
@@ -161,33 +161,22 @@ private theorem IsReduced.abs_cholesky_apply_le (hN : N.IsUpperUnitriangular)
     {i j : Fin n} (hij : i < j) (hM : ∀ k l, k < i → k < l → |N k l| ≤ M) :
     |N i j| ≤ C ^ 2 + n * (C ^ 2 * M ^ 2) := by
   have hrest : |∑ k ∈ univ.erase i, N k i * d k * N k j| ≤ n * (C ^ 2 * M ^ 2 * d i) := by
-    refine (abs_sum_le_sum_abs _ _).trans
-      ((sum_le_card_nsmul _ _ (C ^ 2 * M ^ 2 * d i) ?_).trans ?_)
-    · intro k hk
-      obtain hki | hik := lt_or_gt_of_ne (ne_of_mem_erase hk)
-      · have hdk := (h.cholesky_lt hN hd hC hki).le
-        have h1 := hM k i hki hki
-        have h2 := hM k j hki (hki.trans hij)
-        rw [abs_mul, abs_mul, abs_of_pos (hd k)]
-        calc |N k i| * d k * |N k j| = d k * (|N k i| * |N k j|) := by ring
-          _ ≤ C ^ 2 * d i * (M * M) := mul_le_mul hdk
-              (mul_le_mul h1 h2 (abs_nonneg _) ((abs_nonneg _).trans h1)) (by positivity)
-              ((hd k).le.trans hdk)
-          _ = _ := by ring
-      · rw [hN.isUpperTriangular hik]
-        have := hd i
-        simp only [zero_mul, abs_zero]
-        positivity
-    · rw [nsmul_eq_mul]
-      have := hd i
-      gcongr
-      exact (card_le_univ _).trans_eq (Fintype.card_fin n)
+    have hdi := hd i
+    have hcard : (#(univ.erase i) : ℝ) ≤ n :=
+      mod_cast (card_le_univ _).trans_eq (Fintype.card_fin n)
+    have hlt {k : Fin n} (hk : k ∈ univ.erase i) (hki : k ≤ i) : k < i :=
+      hki.lt_of_ne (ne_of_mem_erase hk)
+    calc _ ≤ #(univ.erase i) * (M ^ 2 * C ^ 2) * d i :=
+          hN.isUpperTriangular.abs_sum_mul_mul_apply_le (by positivity)
+            (fun k hk hki ↦ ⟨hM k i (hlt hk hki) (hlt hk hki),
+              hM k j (hlt hk hki) ((hlt hk hki).trans hij)⟩)
+            fun k hk hki ↦ ⟨(hd k).le, (h.cholesky_lt hN hd hC (hlt hk hki)).le⟩
+      _ ≤ n * (M ^ 2 * C ^ 2) * d i := by gcongr
+      _ = _ := by ring
   have hentry : |(Nᵀ * diagonal d * N) i j| ≤ C ^ 2 * d i :=
     ((h.abs_apply_lt i j).trans
       (mul_lt_mul_of_pos_left (h.cholesky_diag_lt hN hd i) hC)).le.trans_eq (by ring)
-  rw [Matrix.mul_apply] at hentry
-  simp only [mul_diagonal, transpose_apply] at hentry
-  rw [← add_sum_erase _ _ (mem_univ i), hN.apply_diag, one_mul] at hentry
+  rw [hN.transpose_mul_diagonal_mul_apply] at hentry
   refine le_of_mul_le_mul_left ?_ (hd i)
   calc d i * |N i j| = |d i * N i j| := by rw [abs_mul, abs_of_pos (hd i)]
     _ ≤ |d i * N i j + ∑ k ∈ univ.erase i, N k i * d k * N k j| +

@@ -10,6 +10,7 @@ public import Mathlib.Analysis.InnerProductSpace.GramSchmidtOrtho
 public import TauCeti.LinearAlgebra.Matrix.Triangular
 import TauCeti.Analysis.InnerProductSpace.Gram.ChangeOfFamily
 import TauCeti.Analysis.InnerProductSpace.GramSchmidt.Ortho
+import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 
 /-!
 # Change of coordinates for Gram–Schmidt
@@ -86,11 +87,8 @@ theorem gram_eq_conjTranspose_gramSchmidtCoeffs_mul [Fintype ι] (f : ι → E) 
     obtain rfl | hij := eq_or_ne i j
     · simp [inner_self_eq_norm_sq_to_K]
     · simp [hij, gramSchmidt_orthogonal 𝕜 f hij]
-  have hconj : (gramSchmidtCoeffs (𝕜 := 𝕜) f)ᵀ.map (starRingEnd 𝕜) =
-      (gramSchmidtCoeffs (𝕜 := 𝕜) f)ᴴ := by
-    ext i j
-    simp
-  conv_lhs => rw [hsum, Matrix.gram_sum_smul, hdiag, hconj, Matrix.transpose_transpose]
+  conv_lhs => rw [hsum, Matrix.gram_sum_smul, hdiag, Matrix.transpose_map,
+    Matrix.transpose_map_starRingEnd, Matrix.transpose_transpose]
 
 end InnerProductSpace
 
