@@ -94,9 +94,7 @@ private theorem mem_closure_setOf_pos (hQ : ∃ v, 0 < Q v) {x : E} (hx : 0 ≤ 
 positive is the set where it is nonnegative. -/
 theorem closure_setOf_pos (hc : Continuous Q) (hQ : ∃ v, 0 < Q v) :
     closure {x | 0 < Q x} = {x | 0 ≤ Q x} :=
-  Subset.antisymm
-    (closure_minimal (fun _ hx ↦ le_of_lt hx) (isClosed_le continuous_const hc))
-    fun _ ↦ mem_closure_setOf_pos hQ
+  (closure_lt_subset_le continuous_const hc).antisymm fun _ ↦ mem_closure_setOf_pos hQ
 
 /-- If a continuous quadratic form takes a negative value, the closure of the set where it is
 negative is the set where it is nonpositive. -/
@@ -154,25 +152,13 @@ section Rank
 
 variable {W H : Submodule 𝕜 E}
 
-/-- The set where a continuous quadratic form is negative lies in the interior of the quadratic
-cone `{x | Q x ≤ 0}`. -/
-theorem setOf_neg_subset_interior_setOf_nonpos [OrderClosedTopology 𝕜] (hc : Continuous Q) :
-    {x | Q x < 0} ⊆ interior {x | Q x ≤ 0} :=
-  interior_maximal (fun _ hx ↦ le_of_lt hx) (isOpen_lt hc continuous_const)
-
-/-- The set where a continuous quadratic form is positive lies in the interior of the quadratic
-cone `{x | 0 ≤ Q x}`. -/
-theorem setOf_pos_subset_interior_setOf_nonneg [OrderClosedTopology 𝕜] (hc : Continuous Q) :
-    {x | 0 < Q x} ⊆ interior {x | 0 ≤ Q x} :=
-  interior_maximal (fun _ hx ↦ le_of_lt hx) (isOpen_lt continuous_const hc)
-
 /-- If a continuous quadratic form is negative definite on a finite-dimensional subspace `W`, the
 quadratic cone `{x | Q x ≤ 0}` is solid of rank `dim W`. -/
 theorem isSolidOfRank_setOf_nonpos [OrderClosedTopology 𝕜] [FiniteDimensional 𝕜 W]
     (hc : Continuous Q) (hW : ∀ w ∈ W, w ≠ 0 → Q w < 0) :
     IsSolidOfRank 𝕜 {x | Q x ≤ 0} (finrank 𝕜 W) :=
   isSolidOfRank_iff.2 ⟨W, (finrank_eq_rank 𝕜 W).symm, fun x hx ↦
-    setOf_neg_subset_interior_setOf_nonpos hc (hW x hx.1 hx.2)⟩
+    lt_subset_interior_le hc continuous_const (hW x hx.1 hx.2)⟩
 
 /-- If a continuous quadratic form is positive definite on a finite-dimensional subspace `H`, the
 quadratic cone `{x | 0 ≤ Q x}` is solid of rank `dim H`. -/
@@ -180,7 +166,7 @@ theorem isSolidOfRank_setOf_nonneg [OrderClosedTopology 𝕜] [FiniteDimensional
     (hc : Continuous Q) (hH : ∀ h ∈ H, h ≠ 0 → 0 < Q h) :
     IsSolidOfRank 𝕜 {x | 0 ≤ Q x} (finrank 𝕜 H) :=
   isSolidOfRank_iff.2 ⟨H, (finrank_eq_rank 𝕜 H).symm, fun x hx ↦
-    setOf_pos_subset_interior_setOf_nonneg hc (hH x hx.1 hx.2)⟩
+    lt_subset_interior_le continuous_const hc (hH x hx.1 hx.2)⟩
 
 omit [TopologicalSpace 𝕜] in
 /-- If a quadratic form is positive definite on a closed complement `H` of a finite-dimensional
