@@ -63,8 +63,8 @@ parameters `u = ζ ^ d X ^ c` with `gcd (c, d, N) = 1` give the level structures
 * `TauCeti.exists_tateMarkedCurve_eq_map`: every marked Tate curve with `q = X ^ N` is the extension
   of the one at a cusp.
 * `TauCeti.restrict_tateMarkedCurve`, `TauCeti.restrict_cuspTateMarkedCurve`: the restriction of the
-  marking from `μ_{NM}` to `μ_N`. At a cusp it is the curve of level `N` at the same cusp, up to the
-  substitution `X ↦ X ^ M`.
+  marking from `μ_{N m}` to `μ_N`. At a cusp it is the curve of level `N` at the same cusp, up to
+  the substitution `X ↦ X ^ m`.
 * `TauCeti.tateCuspParameter`: the parameter `ζ ^ d X ^ b`.
 * `TauCeti.orderOf_mk_tateCuspParameter_eq_iff`: for `M c = N b`, it has order `N` modulo `X ^ M`
   exactly when `gcd (c, d)` is prime to `N`.
