@@ -10,7 +10,7 @@ public import TauCeti.Topology.Algebra.Group.LowerCentralSeries.Closed
 public import TauCeti.Topology.Algebra.Group.Perm
 public import TauCeti.Topology.Algebra.Group.Profinite.Pronilpotent
 public import TauCeti.Topology.Algebra.Group.Profinite.ZHat.Component
-import TauCeti.GroupTheory.Perm.FinThree.Basic
+import TauCeti.GroupTheory.Perm.Centralizer.Basic
 
 /-!
 # Examples for the product decomposition of pronilpotent groups
@@ -55,7 +55,7 @@ theorem not_nonempty_continuousMulEquiv_pi_maximalProPQuotient_perm_fin_three :
       ∀ p : Nat.Primes, maximalProPQuotient p (Equiv.Perm (Fin 3))) := by
   rw [← isPronilpotent_iff_nonempty_continuousMulEquiv_pi_maximalProPQuotient,
     isPronilpotent_iff_isNilpotent]
-  exact not_isNilpotent_perm_fin_three
+  exact Equiv.Perm.not_isNilpotent (by simp)
 
 /-! ### Quotients by the closed lower central series -/
 
