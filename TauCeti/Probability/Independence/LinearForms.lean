@@ -22,18 +22,16 @@ import TauCeti.Probability.Moments.Tail.Independent
 
 Let `X i` be finitely many independent real random variables, and suppose that the linear forms
 `L = ∑ a i * X i` and `M = ∑ b i * X i`, with all coefficients nonzero, are independent. The
-Darmois–Skitovich theorem says that every `X i` is then normal. This file does not prove normality
-in general; it proves the first two steps towards it:
+Darmois–Skitovich theorem, `ProbabilityTheory.iIndepFun.hasGaussianLaw_of_indepFun_sum_mul`, says
+that every `X i` is then normal. This file proves the first two steps towards it:
 
 * every `X i` has finite moments of every finite order;
 * if the indices are grouped by the ratio `b i / a i`, then the characteristic function of the part
   `∑ a i * X i` of `L` over each group equals `exp Q` near `0`, for a polynomial `Q` whose degree is
   at most the number of distinct ratios.
 
-For the forms `X + Y` and `X - Y` in two independent variables, the two ratios `1` and `-1` are
-distinct, so each group is a single variable and the degree is at most two. This identifies the
-laws of `X` and `Y` as normal and gives the Kac–Bernstein theorem,
-`ProbabilityTheory.IndepFun.indepFun_add_sub_iff`.
+By Marcinkiewicz's theorem each of these partial sums is then normal, and by Cramér's decomposition
+theorem so are its independent summands.
 
 For the moments, let `T = ∑ |X i|`. For a large constant `C`, the event `T ≥ C x` forces two of the
 `|X i|` to be at least `x`, or both `|L|` and `|M|` to be at least a fixed multiple of `x`, so

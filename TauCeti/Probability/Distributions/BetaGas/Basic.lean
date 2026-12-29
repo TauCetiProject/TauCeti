@@ -8,16 +8,11 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 public import Mathlib.LinearAlgebra.Vandermonde
 public import Mathlib.MeasureTheory.Integral.Pi
+public import TauCeti.Probability.RandomMatrices.BetaEnsemble.OneBody
 import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.Analysis.SpecialFunctions.Pow.Vandermonde
-import TauCeti.Data.Fin.StrictAnti
-import TauCeti.LinearAlgebra.Vandermonde
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.MeasureTheory.MeasurableSpace.Embedding
-import TauCeti.MeasureTheory.Measure.PiWithDensity
-import TauCeti.MeasureTheory.Measure.WithDensity
-import TauCeti.Probability.Distributions.OrderStatistic.Joint
-import TauCeti.Probability.Independence.InfinitePi
 import TauCeti.Topology.Constructions.Pi
 
 /-!
@@ -34,6 +29,8 @@ At collisions, Lean's real-power convention gives zero for every `β ≠ 0`, inc
 it does not represent an infinite singularity there.
 The pair interaction is the real power `|det V(x)| ^ β` of the absolute Vandermonde determinant
 (`TauCeti.abs_det_vandermonde_rpow_eq_prod`).
+The gas is the beta ensemble with one-particle weight `exp (-(β n / 2) V)`
+(`TauCeti.Probability.betaGasMeasure_eq_oneBodyBetaEnsemble`).
 For one particle the gas is the law on `ℝ` with density proportional to `exp (-(β / 2) V)`.
 For `β = 0` and `n ≠ 0` the weight is the constant `1`, so the partition function and the measure
 are zero.
@@ -87,6 +84,12 @@ theorem betaGasWeight_eq (n : ℕ) (β : ℝ) (V : ℝ → ℝ) (x : Fin n → �
         |(Matrix.vandermonde x).det| ^ β := by
   rw [betaGasWeight_def, abs_det_vandermonde_rpow_eq_prod]
 
+/-- The beta-gas weight is the beta weight with one-particle weight `exp (-(β n / 2) V)`. -/
+theorem betaGasWeight_eq_oneBodyBetaWeight (n : ℕ) (β : ℝ) (V : ℝ → ℝ) :
+    betaGasWeight n β V = oneBodyBetaWeight β (fun t ↦ exp (-(β * n / 2) * V t)) n := by
+  funext x
+  rw [betaGasWeight_eq, oneBodyBetaWeight_def, ← exp_sum, Finset.mul_sum]
+
 /-- The beta-gas weight is nonnegative. -/
 theorem betaGasWeight_nonneg (n : ℕ) (β : ℝ) (V : ℝ → ℝ)
     (x : Fin n → ℝ) : 0 ≤ betaGasWeight n β V x := by
@@ -137,8 +140,7 @@ theorem betaGasWeight_eq_zero_iff (n : ℕ) {β : ℝ} (hβ : β ≠ 0) (V : ℝ
 @[simp] theorem betaGasWeight_comp_perm (n : ℕ) (β : ℝ) (V : ℝ → ℝ)
     (σ : Equiv.Perm (Fin n)) (x : Fin n → ℝ) :
     betaGasWeight n β V (x ∘ σ) = betaGasWeight n β V x := by
-  rw [betaGasWeight_eq, betaGasWeight_eq, abs_det_vandermonde_comp_perm]
-  simp only [Function.comp_apply, Equiv.sum_comp σ fun i ↦ V (x i)]
+  rw [betaGasWeight_eq_oneBodyBetaWeight, oneBodyBetaWeight_comp_perm]
 
 /-- A continuous potential gives a continuous weight when `β` is nonnegative. -/
 @[fun_prop]
@@ -164,6 +166,12 @@ theorem betaGasPartitionFunction_def (n : ℕ) (β : ℝ) (V : ℝ → ℝ) :
     betaGasPartitionFunction n β V =
       ∫ x : Fin n → ℝ, betaGasWeight n β V x
         ∂(volume : Measure (Fin n → ℝ)) := (rfl)
+
+/-- The partition function is that of the one-particle weight `exp (-(β n / 2) V)`. -/
+theorem betaGasPartitionFunction_eq_oneBodyBetaPartition (n : ℕ) (β : ℝ) (V : ℝ → ℝ) :
+    betaGasPartitionFunction n β V =
+      oneBodyBetaPartition β (fun t ↦ exp (-(β * n / 2) * V t)) n := by
+  rw [betaGasPartitionFunction_def, betaGasWeight_eq_oneBodyBetaWeight, oneBodyBetaPartition_def]
 
 /-- The beta-gas partition function is nonnegative. -/
 theorem betaGasPartitionFunction_nonneg (n : ℕ) (β : ℝ) (V : ℝ → ℝ) :
@@ -292,6 +300,12 @@ theorem betaGasMeasure_def (n : ℕ) (β : ℝ) (V : ℝ → ℝ) :
       (volume : Measure (Fin n → ℝ)).withDensity
         (fun x => ENNReal.ofReal (betaGasPDFReal n β V x)) := (rfl)
 
+/-- The beta gas is the beta ensemble with one-particle weight `exp (-(β n / 2) V)`. -/
+theorem betaGasMeasure_eq_oneBodyBetaEnsemble (n : ℕ) (β : ℝ) (V : ℝ → ℝ) :
+    betaGasMeasure n β V = oneBodyBetaEnsemble β (fun t ↦ exp (-(β * n / 2) * V t)) n := by
+  simp only [betaGasMeasure_def, betaGasPDFReal_def, betaGasWeight_eq_oneBodyBetaWeight,
+    betaGasPartitionFunction_eq_oneBodyBetaPartition, oneBodyBetaEnsemble_def, inv_mul_eq_div]
+
 /-- With a positive partition function, the beta-gas measure is the measure with the unnormalized
 weight as density, scaled by the inverse of the partition function. -/
 theorem betaGasMeasure_eq_inv_smul_withDensity (n : ℕ) (β : ℝ) (V : ℝ → ℝ)
@@ -329,8 +343,8 @@ theorem measurePreserving_comp_perm_betaGasMeasure (n : ℕ) (β : ℝ) (V : ℝ
     (σ : Equiv.Perm (Fin n)) :
     MeasurePreserving (fun x : Fin n → ℝ ↦ x ∘ σ) (betaGasMeasure n β V)
       (betaGasMeasure n β V) := by
-  rw [betaGasMeasure_def]
-  exact measurePreserving_comp_perm_withDensity_pi fun x ↦ by simp
+  rw [betaGasMeasure_eq_oneBodyBetaEnsemble]
+  exact measurePreserving_comp_perm_oneBodyBetaEnsemble _ _ n σ
 
 /-- **The particles of the beta gas are exchangeable**: the particles `i` and `j` lie in a set
 `A` with the same probability, since swapping them preserves the gas. -/
@@ -388,17 +402,15 @@ theorem betaGasMeasure_setOf_exists_mem_le (n : ℕ) (β : ℝ) (V : ℝ → ℝ
 the measure has a density with respect to Lebesgue measure. -/
 theorem ae_injective_betaGasMeasure (n : ℕ) (β : ℝ) (V : ℝ → ℝ) :
     ∀ᵐ x ∂betaGasMeasure n β V, Function.Injective x :=
-  (withDensity_absolutelyContinuous _ _).ae_le (ae_injective_pi fun _ : Fin n ↦ volume)
+  betaGasMeasure_eq_oneBodyBetaEnsemble n β V ▸ ae_injective_oneBodyBetaEnsemble _ _ n
 
 /-- The beta-gas measure has `n!` times the mass of the strictly decreasing chamber: it is
 invariant under the `n!` permutations of the coordinates, which permute the chambers, and the
 particles are almost everywhere distinct. -/
 theorem betaGasMeasure_univ_eq_factorial_mul_setOf_strictAnti (n : ℕ) (β : ℝ) (V : ℝ → ℝ) :
     betaGasMeasure n β V Set.univ = n.factorial * betaGasMeasure n β V {x | StrictAnti x} := by
-  have h := measure_eq_factorial_mul_measure_inter_setOf_strictMono_comp
-    (measurePreserving_comp_perm_betaGasMeasure n β V) (ae_injective_betaGasMeasure n β V)
-    (S := Set.univ) (fun _ _ ↦ Iff.rfl) Fin.revPerm
-  rwa [Set.univ_inter, setOf_strictMono_comp_revPerm] at h
+  rw [betaGasMeasure_eq_oneBodyBetaEnsemble]
+  exact oneBodyBetaEnsemble_univ_eq_factorial_mul_setOf_strictAnti _ _ n
 
 /-- A permutation-invariant statistic has the same law under the beta-gas measure as under
 `n!` times its restriction to the strictly decreasing chamber. -/
@@ -407,9 +419,8 @@ theorem map_smul_restrict_setOf_strictAnti_betaGasMeasure (n : ℕ) (β : ℝ) (
     (hFσ : ∀ (σ : Equiv.Perm (Fin n)) (x : Fin n → ℝ), F (x ∘ σ) = F x) :
     ((n.factorial : ENNReal) • (betaGasMeasure n β V).restrict {x | StrictAnti x}).map F =
       (betaGasMeasure n β V).map F := by
-  rw [Measure.map_smul _ hF.aemeasurable, map_eq_nsmul_map_restrict_setOf_strictMono_comp
-    (measurePreserving_comp_perm_betaGasMeasure n β V) (ae_injective_betaGasMeasure n β V)
-    hF hFσ Fin.revPerm, setOf_strictMono_comp_revPerm, Nat.cast_smul_eq_nsmul]
+  rw [betaGasMeasure_eq_oneBodyBetaEnsemble]
+  exact map_smul_restrict_setOf_strictAnti_oneBodyBetaEnsemble _ _ hF hFσ
 
 /-- Integrals against the beta-gas measure are weighted integrals against product volume. -/
 theorem integral_betaGasMeasure_eq_integral_smul {E : Type*}
@@ -485,24 +496,16 @@ theorem betaGasMeasure_zero_beta {n : ℕ} (hn : n ≠ 0) (V : ℝ → ℝ) :
 /-- The one-particle partition function is the integral of `exp (-(β / 2) V)` over `ℝ`. -/
 theorem betaGasPartitionFunction_one_size (β : ℝ) (V : ℝ → ℝ) :
     betaGasPartitionFunction 1 β V = ∫ t, exp (-(β / 2) * V t) := by
-  rw [betaGasPartitionFunction_def, funext (betaGasWeight_one_size β V)]
-  exact (volume_preserving_funUnique (Fin 1) ℝ).integral_comp'
-    (g := fun t ↦ exp (-(β / 2) * V t))
+  rw [betaGasPartitionFunction_eq_oneBodyBetaPartition, oneBodyBetaPartition_one, Nat.cast_one,
+    mul_one]
 
 /-- The one-particle beta gas is the law on `ℝ` with density `exp (-(β / 2) V)` divided by its
 integral. -/
 theorem betaGasMeasure_one_size_map_eval_zero (β : ℝ) (V : ℝ → ℝ) :
     (betaGasMeasure 1 β V).map (fun x ↦ x 0) = volume.withDensity fun t ↦
       ENNReal.ofReal (exp (-(β / 2) * V t) / ∫ s, exp (-(β / 2) * V s)) := by
-  let e := MeasurableEquiv.funUnique (Fin 1) ℝ
-  have he : ⇑e = fun x ↦ x 0 := by
-    rw [MeasurableEquiv.funUnique_apply, Fin.default_eq_zero]
-  have hvol : MeasurePreserving e volume volume := volume_preserving_funUnique (Fin 1) ℝ
-  have hpdf : (fun x ↦ ENNReal.ofReal (betaGasPDFReal 1 β V x)) = (fun t ↦
-      ENNReal.ofReal (exp (-(β / 2) * V t) / ∫ s, exp (-(β / 2) * V s))) ∘ e := by
-    funext x
-    simp [betaGasPDFReal_def, betaGasPartitionFunction_one_size, he]
-  rw [← he, betaGasMeasure_def, hpdf, e.measurableEmbedding.map_withDensity_comp, hvol.map_eq]
+  simpa only [betaGasMeasure_eq_oneBodyBetaEnsemble, Nat.cast_one, mul_one, inv_mul_eq_div]
+    using oneBodyBetaEnsemble_one_map_eval_zero β fun t ↦ exp (-(β * (1 : ℕ) / 2) * V t)
 
 /-- The quadratic-potential weight as an exponential times a product of pairwise distances. -/
 theorem betaGasWeight_quadratic_eq_exp_mul_prod (n : ℕ) (β : ℝ) (x : Fin n → ℝ) :

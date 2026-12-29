@@ -12,6 +12,7 @@ public import Mathlib.RingTheory.WittVector.DiscreteValuationRing
 import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
 import TauCeti.Algebra.Regular.SMul
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
+import TauCeti.RingTheory.Jacobson.Basic
 import TauCeti.RingTheory.Perfect.Basic
 
 /-!
@@ -61,6 +62,9 @@ since `𝕎 R ⧸ (p) ≅ R` (`WittVector.prime_p_iff_isDomain`).
 * `WittVector.teichmuller_add_p_mul_coeff_zero`, `WittVector.teichmuller_add_p_mul_coeff_succ`:
   the Witt coordinates of `[a] + p u` in characteristic `p`.
 * `WittVector.isUnit_iff_isUnit_coeff_zero`: in characteristic `p`, `x` is a unit iff `x₀` is.
+* `WittVector.exists_dvd_p_pow_of_isNilpotent_coeff`: in characteristic `p`, a Witt vector whose
+  first coordinates are nilpotent and whose next one is a unit divides a power of `p`. So it becomes
+  a unit in `𝕎 R[1/p]` (`WittVector.isUnit_algebraMap_away_of_isNilpotent_coeff`).
 * `WittVector.map_constantCoeff_eq_top_iff`: in characteristic `p`, an ideal of `𝕎 R` is the unit
   ideal iff its image in `R` is.
 * `WittVector.isUnit_natCast_iff`: in characteristic `p`, a natural number `n` is a unit of `𝕎 R`
@@ -71,6 +75,8 @@ since `𝕎 R ⧸ (p) ≅ R` (`WittVector.prime_p_iff_isDomain`).
   injective for every ring homomorphism `φ` from `𝕎 k` to a nontrivial ring.
 * `WittVector.ker_constantCoeff_le_jacobson`: in characteristic `p`, the Witt vectors with `x₀ = 0`
   lie in the Jacobson radical of `𝕎 R`.
+* `WittVector.mem_jacobson_iff_coeff_zero_mem_jacobson`: in characteristic `p`, `x` lies in the
+  Jacobson radical of `𝕎 R` iff `x₀` lies in that of `R`.
 * `WittVector.p_mem_jacobson`: in characteristic `p`, `p` lies in the Jacobson radical of `𝕎 R`.
 * `WittVector.p_mem_nonZeroDivisors_iff_isReduced`: in characteristic `p`, `p` is a nonzerodivisor
   of `𝕎 R` iff `R` is reduced.
@@ -248,6 +254,46 @@ theorem isUnit_iff_isUnit_coeff_zero {x : 𝕎 R} : IsUnit x ↔ IsUnit (x.coeff
   ⟨fun h ↦ by simpa using h.map (constantCoeff (p := p) (R := R)),
     fun ⟨_, ha⟩ ↦ (mkUnit ha.symm).isUnit⟩
 
+/-- Let `R` be a ring of characteristic `p`. A Witt vector `x` over `R` whose coordinates `x_i`, for
+`i < n`, are nilpotent and whose coordinate `x_n` is a unit divides a power of `p`. -/
+theorem exists_dvd_p_pow_of_isNilpotent_coeff {x : 𝕎 R} {n : ℕ}
+    (hx : ∀ i < n, IsNilpotent (x.coeff i)) (hxn : IsUnit (x.coeff n)) :
+    ∃ N : ℕ, x ∣ (p : 𝕎 R) ^ N := by
+  obtain ⟨k, hk⟩ : ∃ k, ∀ i < n, x.coeff i ^ k = 0 := by
+    choose! e he using hx
+    exact ⟨∑ i ∈ Finset.range n, e i, fun i hi ↦ pow_eq_zero_of_le
+      (Finset.single_le_sum (fun _ _ ↦ Nat.zero_le _) (Finset.mem_range.mpr hi)) (he i hi)⟩
+  -- For `j = n + k` the vector `F ^ j x` is `p ^ n` times a unit `z`, with inverse `w`. It follows
+  -- that `x * V ^ j w = p ^ (n + j)`.
+  set z := (frobenius^[k] x).shift n
+  have hz : verschiebung^[n] z = frobenius^[k] x :=
+    .symm <| eq_iterate_verschiebung fun i hi ↦ by
+      rw [iterate_frobenius_coeff]
+      exact pow_eq_zero_of_le (Nat.lt_pow_self hp.out.one_lt).le (hk i hi)
+  obtain ⟨w, hw⟩ : ∃ w, z * w = 1 := (isUnit_iff_isUnit_coeff_zero.mpr (by
+    rw [shift_coeff, iterate_frobenius_coeff, add_zero]
+    exact hxn.pow _)).exists_right_inv
+  have hF : frobenius^[n + k] x = z * (p : 𝕎 R) ^ n := by
+    rw [Function.iterate_add_apply, ← hz, ← verschiebung_frobenius_comm.iterate_iterate,
+      iterate_verschiebung_iterate_frobenius]
+  have hpn : frobenius^[n + k] ((p : 𝕎 R) ^ n) = (p : 𝕎 R) ^ n := by
+    simp [← RingHom.coe_pow]
+  refine ⟨n + (n + k), .intro (verschiebung^[n + k] w) ?_⟩
+  rw [mul_comm, iterate_verschiebung_mul_left, hF, ← mul_assoc, mul_comm w, hw,
+    one_mul, ← hpn, iterate_verschiebung_iterate_frobenius, pow_add _ n (n + k)]
+
+/-- Let `R` be a ring of characteristic `p`. A Witt vector `x` over `R` whose coordinates `x_i`, for
+`i < n`, are nilpotent and whose coordinate `x_n` is a unit becomes a unit in every localization of
+`𝕎 R` away from `p`. -/
+theorem isUnit_algebraMap_away_of_isNilpotent_coeff (L : Type*) [CommSemiring L] [Algebra (𝕎 R) L]
+    [IsLocalization.Away (p : 𝕎 R) L] {x : 𝕎 R} {n : ℕ}
+    (hx : ∀ i < n, IsNilpotent (x.coeff i)) (hxn : IsUnit (x.coeff n)) :
+    IsUnit (algebraMap (𝕎 R) L x) := by
+  obtain ⟨N, hN⟩ := exists_dvd_p_pow_of_isNilpotent_coeff hx hxn
+  refine isUnit_of_dvd_unit (map_dvd (algebraMap (𝕎 R) L) hN) ?_
+  rw [map_pow]
+  exact (IsLocalization.Away.algebraMap_isUnit _).pow _
+
 /-- Over a ring `R` of characteristic `p`, an ideal of `𝕎 R` is the unit ideal exactly when the
 zeroth Witt coordinates of its elements form the unit ideal of `R`. -/
 theorem map_constantCoeff_eq_top_iff {I : Ideal (𝕎 R)} :
@@ -288,6 +334,13 @@ theorem ker_constantCoeff_le_jacobson :
     RingHom.ker (constantCoeff (p := p) (R := R)) ≤ Ring.jacobson (𝕎 R) := fun x hx ↦
   Ring.mem_jacobson_iff.mpr fun y ↦ isUnit_iff_isUnit_coeff_zero.mpr <| by
     simp [← constantCoeff_apply, RingHom.mem_ker.mp hx]
+
+/-- In characteristic `p`, a Witt vector lies in the Jacobson radical of `𝕎 R` exactly when its
+zeroth Witt coordinate lies in the Jacobson radical of `R`. -/
+theorem mem_jacobson_iff_coeff_zero_mem_jacobson {x : 𝕎 R} :
+    x ∈ Ring.jacobson (𝕎 R) ↔ x.coeff 0 ∈ Ring.jacobson R := by
+  rw [← TauCeti.Ring.comap_jacobson_of_ker_le (constantCoeff_surjective p)
+    ker_constantCoeff_le_jacobson, Ideal.mem_comap, constantCoeff_apply]
 
 /-- In characteristic `p`, `p` lies in the Jacobson radical of `𝕎 R`. -/
 theorem p_mem_jacobson : (p : 𝕎 R) ∈ Ring.jacobson (𝕎 R) :=

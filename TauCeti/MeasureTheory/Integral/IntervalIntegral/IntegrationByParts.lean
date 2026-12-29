@@ -6,11 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
-public import Mathlib.Analysis.SpecialFunctions.Pow.Real
-import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
-import Mathlib.Analysis.LocallyConvex.SeparatingDual
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.LebesgueDifferentiationThm
-import TauCeti.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.MeasureTheory.Integral.Prod
@@ -39,8 +34,6 @@ estimates such as van der Corput's lemma pass from the bare oscillatory factor t
 
 ## Main declarations
 
-* `TauCeti.intervalIntegral_eq_rpow_neg_smul_sub_add` integrates by parts against a real power
-  between positive endpoints in either order.
 * `TauCeti.intervalIntegral.integral_two_mul_smul_comp_sq`
 * `TauCeti.intervalIntegral.integral_integral_deriv_smul_comp_of_deriv_nonneg`
 * `TauCeti.intervalIntegral.integral_mul_deriv_le_integral_of_le_comp`
@@ -165,49 +158,5 @@ theorem norm_integral_smul_le_of_forall_norm_integral_le {𝕜 E : Type*}
     _ = B * (‖ψ b‖ + ∫ x in a..b, ‖ψ' x‖) := by ring
 
 end intervalIntegral
-
-open Real
-
-/-- **Integration by parts against `u ^ (-β)`.** Let `0 < a, 0 < T`, let `a` lie between `c` and
-`T`, and let `u ^ β f(u)` be integrable between `c` and `T`. With `G(s) = ∫_c^s u ^ β f(u) du`,
-`∫ₐ^T f = T ^ (-β) G(T) - a ^ (-β) G(a) + β ∫ₐ^T s ^ (-β - 1) G(s) ds`. -/
-theorem intervalIntegral_eq_rpow_neg_smul_sub_add {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [CompleteSpace E] {f : ℝ → E} {β a c T : ℝ} (ha : 0 < a)
-    (hT : 0 < T) (hac : a ∈ uIcc c T)
-    (hf : IntervalIntegrable (fun u ↦ u ^ β • f u) volume c T) :
-    ∫ u in a..T, f u = T ^ (-β) • (∫ u in c..T, u ^ β • f u) -
-      a ^ (-β) • (∫ u in c..a, u ^ β • f u) +
-      β • ∫ s in a..T, s ^ (-β - 1) • ∫ u in c..s, u ^ β • f u := by
-  have hpos (x : ℝ) (hx : x ∈ uIcc a T) : 0 < x := (lt_min ha hT).trans_le hx.1
-  have hsub : uIcc a T ⊆ uIcc c T := uIcc_subset_uIcc hac right_mem_uIcc
-  have hp (p : ℝ) : ContinuousOn (fun x : ℝ ↦ x ^ p) (uIcc a T) :=
-    fun x hx ↦ (continuousAt_rpow_const x p (.inl (hpos x hx).ne')).continuousWithinAt
-  have hφ : AbsolutelyContinuousOnInterval (fun x : ℝ ↦ x ^ (-β)) a T :=
-    ContDiffOn.absolutelyContinuousOnInterval fun x hx ↦
-      (contDiffAt_rpow_const_of_ne (hpos x hx).ne').contDiffWithinAt
-  let G := fun s ↦ ∫ u in c..s, u ^ β • f u
-  have hG : AbsolutelyContinuousOnInterval G a T :=
-    (hf.absolutelyContinuousOnInterval_intervalIntegral' left_mem_uIcc).mono hsub
-  -- Apply scalar integration by parts to each continuous linear functional of the primitive.
-  refine (SeparatingDual.eq_iff_forall_dual_eq (R := ℝ)).2 fun L ↦ ?_
-  have h := hφ.integral_mul_deriv_eq_deriv_mul_of_ae_hasDerivAt
-    (f' := fun x ↦ -β * x ^ (-β - 1)) (g' := fun x ↦ L (x ^ β • f x))
-    (L.lipschitzWith.comp_absolutelyContinuousOnInterval hG)
-    (.of_forall fun x hx ↦ hasDerivAt_rpow_const (.inl (hpos x (uIoc_subset_uIcc hx)).ne'))
-    (hf.ae_hasDerivAt_integral.mono fun x hx hxI ↦
-      L.hasFDerivAt.comp_hasDerivAt x (hx (hsub (uIoc_subset_uIcc hxI)) c left_mem_uIcc))
-  have he : ∫ x in a..T, x ^ (-β) * L (x ^ β • f x) = L (∫ x in a..T, f x) := by
-    have hc (x : ℝ) (hx : x ∈ uIcc a T) : x ^ (-β) • x ^ β • f x = f x := by
-      rw [smul_smul, ← rpow_add (hpos x hx), neg_add_cancel, rpow_zero, one_smul]
-    rw [← L.intervalIntegral_comp_comm (((hf.mono_set hsub).continuousOn_smul (hp (-β))).congr
-      (fun x hx ↦ hc x (uIoc_subset_uIcc hx)) : IntervalIntegrable f volume a T)]
-    refine intervalIntegral.integral_congr fun x hx ↦ ?_
-    simpa only [map_smul, smul_eq_mul] using congrArg L (hc x hx)
-  rw [he] at h
-  rw [h, map_add, map_sub, map_smul, map_smul, map_smul,
-    ← L.intervalIntegral_comp_comm (f := fun s ↦ s ^ (-β - 1) • G s)
-      ((hp (-β - 1)).smul hG.continuousOn).intervalIntegrable]
-  simp only [Function.comp_apply, map_smul, smul_eq_mul, mul_assoc,
-    intervalIntegral.integral_const_mul, intervalIntegral.integral_neg, neg_mul, sub_neg_eq_add, G]
 
 end TauCeti

@@ -54,8 +54,8 @@ theorem christoffelNumber_eq_mul_sq_of_eigenvector (hμ : IsOrthogonalityMeasure
   have hspan := (Submodule.span_singleton_le_iff_mem ..).mpr he.1
   have heq := Submodule.eq_of_le_of_finrank_le hspan (by
     rw [finrank_span_singleton he.2, orthonormalJacobiMatrix_def]
-    exact finrank_eigenspace_jacobiMatrix_le_one _ _ _ (fun k _ ↦
-      (Real.sqrt_pos.2 (beta_pos hμ k)).ne') _)
+    exact finrank_eigenspace_jacobiMatrix_le_one _ _ _ (fun k _ _ hx ↦
+      (mul_eq_zero.1 hx).resolve_right (Real.sqrt_pos.2 (beta_pos hμ k)).ne') _)
   obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp (heq.ge hmem)
   have hnorm := EuclideanSpace.real_norm_sq_eq v
   rw [hunit, one_pow, ← hc] at hnorm

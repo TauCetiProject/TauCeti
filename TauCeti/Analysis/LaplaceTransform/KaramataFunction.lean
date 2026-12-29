@@ -111,7 +111,7 @@ private theorem massFunction_densityMeasure (hg : 0 ≤ᵐ[volume.restrict (Ioi 
     massFunction (densityMeasure g) x = ∫ t in (0 : ℝ)..x, g t := by
   have hm := aemeasurable_toNNReal_of_integrableOn (hint 1 one_pos)
   lift x to ℝ≥0 using hx
-  rw [massFunction_coe, ← mul_one (Measure.real _ _), ← smul_eq_mul, ← setIntegral_const,
+  rw [massFunction_coe, ← setIntegral_one_eq_measureReal,
     densityMeasure, setIntegral_withDensity_eq_setIntegral_smul₀ hm.restrict _ measurableSet_Iic,
     setIntegral_Iic_nnvolume_comp_coe (fun t ↦ (g t).toNNReal • (1 : ℝ)),
     intervalIntegral.integral_of_le x.coe_nonneg, intervalIntegral.integral_of_le x.coe_nonneg]

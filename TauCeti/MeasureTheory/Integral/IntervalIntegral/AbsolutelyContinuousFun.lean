@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
+public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Comp
 import TauCeti.MeasureTheory.Function.MetricDerivative.Basic
 import Mathlib.MeasureTheory.Integral.DivergenceTheorem
@@ -58,6 +59,8 @@ where this derivative always exists, for the canonical one.
   `0` at the left end of `(c, x]` or at `∞`.
 * `AbsolutelyContinuousOnInterval.integral_mul_deriv_eq_deriv_mul_of_ae_hasDerivAt`:
   integration by parts with supplied almost-everywhere derivatives.
+* `TauCeti.intervalIntegral_eq_rpow_neg_smul_sub_add`: integration by parts against a real
+  power on an interval with positive endpoints.
 * `AbsolutelyContinuousOnInterval.integral_div_eq_log_sub_log`: the fundamental theorem for the
   logarithmic derivative of a nonvanishing absolutely continuous real function.
 * `TauCeti.Probability.survival_eq_exp_integral_hazard`: a positive absolutely continuous
@@ -413,6 +416,66 @@ theorem IntervalIntegrable.absolutelyContinuousOnInterval_intervalIntegral'
   rw [dist_eq_norm, intervalIntegral.integral_interval_sub_left hx hy,
     Real.dist_eq, intervalIntegral.integral_interval_sub_left hx.norm hy.norm]
   exact intervalIntegral.norm_integral_le_abs_integral_norm
+
+/-- Real powers are continuous between any two positive endpoints. -/
+theorem TauCeti.continuousOn_rpow_const_uIcc {a b : ℝ} (ha : 0 < a) (hb : 0 < b) (p : ℝ) :
+    ContinuousOn (fun x : ℝ ↦ x ^ p) (uIcc a b) :=
+  continuousOn_id.rpow_const fun _ hx ↦ .inl ((lt_min ha hb).trans_le hx.1).ne'
+
+/-- On an interval with positive endpoints, interval integrability of `x ^ β • f x`
+implies interval integrability of `f`. -/
+theorem IntervalIntegrable.of_rpow_smul {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {μ : Measure ℝ} {a b β : ℝ} {f : ℝ → E}
+    (hf : IntervalIntegrable (fun x ↦ x ^ β • f x) μ a b) (ha : 0 < a) (hb : 0 < b) :
+    IntervalIntegrable f μ a b := by
+  refine (hf.continuousOn_smul (TauCeti.continuousOn_rpow_const_uIcc ha hb (-β))).congr
+    fun x hx ↦ ?_
+  have hx0 : 0 < x := (lt_min ha hb).trans_le (uIoc_subset_uIcc hx).1
+  rw [Real.rpow_neg hx0.le, inv_smul_smul₀ (Real.rpow_pos_of_pos hx0 β).ne']
+
+namespace TauCeti
+
+open Real
+
+/-- **Integration by parts against `u ^ (-β)`.** Let `0 < a, 0 < T`, let `a` lie between `c` and
+`T`, and let `u ^ β f(u)` be integrable between `c` and `T`. With `G(s) = ∫_c^s u ^ β f(u) du`,
+`∫ₐ^T f = T ^ (-β) G(T) - a ^ (-β) G(a) + β ∫ₐ^T s ^ (-β - 1) G(s) ds`. -/
+theorem intervalIntegral_eq_rpow_neg_smul_sub_add {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [CompleteSpace E] {f : ℝ → E} {β a c T : ℝ} (ha : 0 < a)
+    (hT : 0 < T) (hac : a ∈ uIcc c T)
+    (hf : IntervalIntegrable (fun u ↦ u ^ β • f u) volume c T) :
+    ∫ u in a..T, f u = T ^ (-β) • (∫ u in c..T, u ^ β • f u) -
+      a ^ (-β) • (∫ u in c..a, u ^ β • f u) +
+      β • ∫ s in a..T, s ^ (-β - 1) • ∫ u in c..s, u ^ β • f u := by
+  have hpos (x : ℝ) (hx : x ∈ uIcc a T) : 0 < x := (lt_min ha hT).trans_le hx.1
+  have hsub : uIcc a T ⊆ uIcc c T := uIcc_subset_uIcc hac right_mem_uIcc
+  have hφ : AbsolutelyContinuousOnInterval (fun x : ℝ ↦ x ^ (-β)) a T :=
+    ContDiffOn.absolutelyContinuousOnInterval fun x hx ↦
+      (contDiffAt_rpow_const_of_ne (hpos x hx).ne').contDiffWithinAt
+  let G := fun s ↦ ∫ u in c..s, u ^ β • f u
+  have hG : AbsolutelyContinuousOnInterval G a T :=
+    (hf.absolutelyContinuousOnInterval_intervalIntegral' left_mem_uIcc).mono hsub
+  -- Apply scalar integration by parts to each continuous linear functional of the primitive.
+  refine (SeparatingDual.eq_iff_forall_dual_eq (R := ℝ)).2 fun L ↦ ?_
+  have h := hφ.integral_mul_deriv_eq_deriv_mul_of_ae_hasDerivAt
+    (f' := fun x ↦ -β * x ^ (-β - 1)) (g' := fun x ↦ L (x ^ β • f x))
+    (L.lipschitzWith.comp_absolutelyContinuousOnInterval hG)
+    (.of_forall fun x hx ↦ hasDerivAt_rpow_const (.inl (hpos x (uIoc_subset_uIcc hx)).ne'))
+    (hf.ae_hasDerivAt_integral.mono fun x hx hxI ↦
+      L.hasFDerivAt.comp_hasDerivAt x (hx (hsub (uIoc_subset_uIcc hxI)) c left_mem_uIcc))
+  have he : ∫ x in a..T, x ^ (-β) * L (x ^ β • f x) = L (∫ x in a..T, f x) := by
+    rw [← L.intervalIntegral_comp_comm ((hf.mono_set hsub).of_rpow_smul ha hT)]
+    refine intervalIntegral.integral_congr fun x hx ↦ ?_
+    rw [map_smul, smul_eq_mul, rpow_neg (hpos x hx).le,
+      inv_mul_cancel_left₀ (rpow_pos_of_pos (hpos x hx) β).ne']
+  rw [he] at h
+  rw [h, map_add, map_sub, map_smul, map_smul, map_smul,
+    ← L.intervalIntegral_comp_comm (f := fun s ↦ s ^ (-β - 1) • G s)
+      ((continuousOn_rpow_const_uIcc ha hT (-β - 1)).smul hG.continuousOn).intervalIntegrable]
+  simp only [Function.comp_apply, map_smul, smul_eq_mul, mul_assoc,
+    intervalIntegral.integral_const_mul, intervalIntegral.integral_neg, neg_mul, sub_neg_eq_add, G]
+
+end TauCeti
 
 /-- An interval integral with variable lower limit is absolutely continuous on the integrability
 interval, provided its fixed upper limit belongs to that interval. -/

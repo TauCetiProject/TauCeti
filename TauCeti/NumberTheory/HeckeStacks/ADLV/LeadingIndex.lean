@@ -20,6 +20,7 @@ import Mathlib.Order.Filter.AtTopBot.Basic
 import Mathlib.Order.SuccPred.Int
 import Mathlib.Order.WithBot
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Data.Fin.Basic
 import TauCeti.Data.Int.DivMod
 import TauCeti.Logic.Equiv.Fin.Rotate
 import TauCeti.RingTheory.Valuation.AddValuation
@@ -83,7 +84,8 @@ the coordinate of its leading index has strictly smaller valuation than all the 
   `b` by `ϖ ^ k b` replaces `m` by `m + k h` (`TauCeti.ADLV.superbasicFrobenius_add_mul`).
   The linear maps `b_n` compose as `b_n b_m = b_{n+m}`
   (`TauCeti.ADLV.superbasicFrobenius_id_superbasicFrobenius`), and commute with `b σ` when `σ`
-  fixes `ϖ` (`TauCeti.ADLV.superbasicFrobenius_superbasicFrobenius_id_comm`); so
+  fixes `ϖ` (`TauCeti.ADLV.superbasicFrobenius_superbasicFrobenius_id_comm`); in that case the
+  iterates of `b σ` are again superbasic Frobenii (`TauCeti.ADLV.superbasicFrobenius_iterate`). So
   `TauCeti.ADLV.leadingIndices_image_superbasicFrobenius`, `A(b_n M) = n + A(M)`, relates the
   leading indices of lattices in different determinant components.
 * `TauCeti.ADLV.isSemiModule_leadingIndices`: `A(M)` is a semi-module for every nonzero
@@ -399,6 +401,25 @@ theorem superbasicFrobenius_apply_add [NeZero h] (m : ℕ) (σ : K →+* K) (ϖ 
     superbasicFrobenius m σ ϖ x (j + Fin.ofNat h m) = ϖ ^ (((j : ℕ) + m) / h) * σ (x j) := by
   simp [superbasicFrobenius_apply]
 
+/-- In slope `1 / h`, the coordinate `k` of `b σ (x)` is `σ(x_{k-1})`, with an additional factor `ϖ`
+for `k = 0`. -/
+theorem superbasicFrobenius_one_apply [NeZero h] (σ : K →+* K) (ϖ : K) (x : Fin h → K)
+    (k : Fin h) :
+    superbasicFrobenius 1 σ ϖ x k = (if k = 0 then ϖ else 1) * σ (x (k - 1)) := by
+  obtain ⟨n, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero (NeZero.ne h)
+  have h1 : Fin.ofNat (n + 1) 1 = 1 := Fin.ext (by simp)
+  rw [superbasicFrobenius_apply, h1]
+  cases k using Fin.cases <;>
+    simp [Fin.succ_sub_one_eq_castSucc, Fin.succ_ne_zero, Nat.div_eq_of_lt]
+
+/-- Ring homomorphisms compatible with `σ` carry the superbasic Frobenius over `K` to that over
+`L`. -/
+theorem comp_superbasicFrobenius [NeZero h] {L : Type*} [CommRing L] {f : K →+* L} {σ : K →+* K}
+    {τ : L →+* L} (hf : f.comp σ = τ.comp f) (m : ℕ) (ϖ : K) (x : Fin h → K) :
+    f ∘ superbasicFrobenius m σ ϖ x = superbasicFrobenius m τ (f ϖ) (f ∘ x) := by
+  ext k
+  simpa using congrArg (_ * ·) (RingHom.congr_fun hf _)
+
 /-- `b σ` sends `c e_j` to `ϖ ^ ((j + m) / h) σ(c) e_{j + m}`, for `j + m` taken modulo `h`. -/
 theorem superbasicFrobenius_single [NeZero h] (m : ℕ) (σ : K →+* K) (ϖ : K) (j : Fin h) (c : K) :
     superbasicFrobenius m σ ϖ (Pi.single j c) =
@@ -527,6 +548,22 @@ theorem superbasicFrobenius_superbasicFrobenius_id_comm [NeZero h] {σ : K →+*
       superbasicFrobenius n (RingHom.id K) ϖ (superbasicFrobenius m σ ϖ x) := by
   rw [superbasicFrobenius_superbasicFrobenius_id hfix, superbasicFrobenius_id_superbasicFrobenius,
     add_comm]
+
+/-- If `σ` fixes `ϖ`, the `k`-th iterate of `b_m σ` is the superbasic Frobenius of slope `k m / h`
+for `σ ^ k`. -/
+theorem superbasicFrobenius_iterate [NeZero h] {σ : K →+* K} {ϖ : K} (hfix : σ ϖ = ϖ) (m k : ℕ)
+    (x : Fin h → K) :
+    (superbasicFrobenius m σ ϖ)^[k] x = superbasicFrobenius (k * m) (σ ^ k) ϖ x := by
+  induction k with
+  | zero => simp [superbasicFrobenius_zero, RingHom.one_def]
+  | succ k ih =>
+    have hk : superbasicFrobenius (k * m) (σ ^ k) ϖ x =
+        superbasicFrobenius (k * m) (RingHom.id K) ϖ ((σ ^ k) ∘ x) := by
+      ext j; simp
+    rw [Function.iterate_succ_apply', ih, hk, superbasicFrobenius_superbasicFrobenius_id hfix,
+      add_comm, ← Nat.succ_mul]
+    ext j
+    simp [pow_succ']
 
 end
 
@@ -705,7 +742,13 @@ theorem isSemiModule_leadingIndices_span [NeZero h] {m : ℕ} {σ : K →+* K} {
     (fun hbot => hu (funext fun i => Submodule.span_eq_bot.mp hbot _ ⟨i, rfl⟩))
     (bddBelow_leadingIndices_span u) hΦ
 
+end
+
 /-! ### The determinant and the residue basis -/
+
+section
+
+variable [CommRing K] {v : AddValuation K (WithTop ℤ)}
 
 /-- If the vectors `u i` have leading indices `a i` and the Leibniz term of the permutation `τ`
 has valuation `k`, then `∑ a ≤ h k + (0 + 1 + ⋯ + (h - 1))`. -/
@@ -759,9 +802,8 @@ private theorem sum_le_of_map_det_eq {u : Fin h → Fin h → K} {a : Fin h → 
   exact lt_irrefl _ this
 
 /-- If the vectors `u i` have leading indices `a i` that are pairwise distinct modulo `h`, then
-`h v(det u) + (0 + 1 + ⋯ + (h - 1)) = ∑ a`: the Leibniz term matching each `u i` with the
-coordinate of its leading index has strictly smaller valuation than the others. -/
-private theorem exists_map_det_eq_of_injective {u : Fin h → Fin h → K} {a : Fin h → ℤ}
+`det u` has a finite valuation `n`, with `h n + (0 + 1 + ⋯ + (h - 1)) = ∑ a`. -/
+theorem exists_map_det_eq_of_injective {u : Fin h → Fin h → K} {a : Fin h → ℤ}
     (ha : ∀ i, leadingIndex v (u i) = a i) (hinj : Function.Injective fun i => a i % (h : ℤ)) :
     ∃ n : ℤ, v (Matrix.of u).det = n ∧ h * n + ∑ j : Fin h, (j : ℤ) = ∑ i, a i := by
   rcases Nat.eq_zero_or_pos h with rfl | hh
@@ -809,6 +851,12 @@ private theorem exists_map_det_eq_of_injective {u : Fin h → Fin h → K} {a : 
     rw [e.apply_symm_apply]
     exact Fin.ext (by have := hρ (τ i₀); rw [he]; omega)
   linarith
+
+end
+
+section
+
+variable [Field K] {v : AddValuation K (WithTop ℤ)}
 
 /-- The rows of a matrix with nonzero determinant have finite leading indices. -/
 private theorem exists_leadingIndex_eq_coe_of_det_ne_zero {w : Fin h → Fin h → K}

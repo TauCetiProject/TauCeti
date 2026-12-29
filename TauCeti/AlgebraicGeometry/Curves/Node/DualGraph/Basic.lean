@@ -71,6 +71,8 @@ The arithmetic genus formula `pₐ(X) = Σ_v g_v + b₁` relating this graph to 
   `AlgebraicGeometry.Scheme.isCurveOver_blowupComponent`: over any field `K`, each component of the
   blowup is an integral scheme, proper and smooth of relative dimension one over `K`, so it is a
   curve over `K`, of dimension one.
+* `AlgebraicGeometry.Scheme.isClosed_singleton_blowupComponent`: over any field, a point of a
+  component of the blowup over a closed point of the curve is closed.
 * `AlgebraicGeometry.Scheme.geometricallyConnected_blowupComponent`: over a separably closed field,
   each component of the blowup is geometrically connected.
 * `AlgebraicGeometry.Scheme.dualGraphVertexEquiv_endpoint` and
@@ -120,7 +122,8 @@ an open subscheme: the blowup is regular, so its irreducible components are disj
 is an integral scheme, proper over `K`, of dimension one. -/
 def blowupComponent (v : irreducibleComponents (X.singularLocus K).blowup) :
     (X.singularLocus K).blowup.Opens :=
-  irreducibleComponentAsOpen (fun _ ↦ inferInstance) v
+  irreducibleComponentAsOpen (fun _ ↦
+    isOpen_of_mem_irreducibleComponents_of_unique_minimalPrime_stalk fun _ ↦ inferInstance) v
 
 @[simp]
 theorem coe_blowupComponent (v : irreducibleComponents (X.singularLocus K).blowup) :
@@ -189,6 +192,16 @@ instance isCurveOver_blowupComponent (v : irreducibleComponents (X.singularLocus
     (X.blowupComponent v).toScheme.IsCurveOver K :=
   IsCurveOver.of_smooth K (X.blowupComponent v).toScheme
 
+/-- A point of a component of the blowup of a prestable curve `X` lying over a closed point of `X`
+is closed. -/
+theorem isClosed_singleton_blowupComponent
+    (v : irreducibleComponents (X.singularLocus K).blowup) (q : X.blowupComponent v)
+    (hx : IsClosed ({(X.singularLocus K).blowupToBase ((X.blowupComponent v).ι q)} : Set X)) :
+    IsClosed ({q} : Set (X.blowupComponent v)) := by
+  have := X.isFinite_blowupToBase_singularLocus (atWorstNodal K X)
+  exact ((X.blowupComponent v).ι ≫
+    (X.singularLocus K).blowupToBase).isClosed_singleton_of_locallyQuasiFinite hx
+
 /-- Over a separably closed field, a component of the blowup of a prestable curve is geometrically
 connected: it is connected, and stays so after every extension of the base field. -/
 instance geometricallyConnected_blowupComponent [IsSepClosed K]
@@ -199,14 +212,14 @@ instance geometricallyConnected_blowupComponent [IsSepClosed K]
 variable (K) in
 /-- The components of the blowup cover it: every point lies on its own irreducible component. -/
 theorem iSup_blowupComponent_eq_top : ⨆ v, X.blowupComponent (K := K) v = ⊤ :=
-  iSup_irreducibleComponentAsOpen_eq_top (fun _ ↦ inferInstance)
+  iSup_irreducibleComponentAsOpen_eq_top _
 
 variable (K) in
 /-- Distinct components of the blowup are disjoint: each point lies on exactly one of them, as
 the blowup is regular. -/
 theorem pairwise_disjoint_blowupComponent :
     _root_.Pairwise (Function.onFun Disjoint (X.blowupComponent (K := K))) :=
-  pairwise_disjoint_irreducibleComponentAsOpen (fun _ ↦ inferInstance)
+  pairwise_disjoint_irreducibleComponentAsOpen _
 
 /-! ### The points over a node -/
 
