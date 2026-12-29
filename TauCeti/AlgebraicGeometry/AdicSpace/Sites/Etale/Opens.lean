@@ -116,7 +116,7 @@ instance : (opensToSmallEtale hX).Full :=
   (fullyFaithfulOpensToSmallEtale hX).full
 
 /-- For maps to an open subspace, membership in the image can be checked in the base. -/
-theorem mem_range_over_open_iff {V : smallEtale X} {U : Opens X.obj}
+theorem mem_range_left_iff_mem_smallEtaleToOpens_obj {V : smallEtale X} {U : Opens X.obj}
     (φ : V ⟶ (opensToSmallEtale hX).obj U) (x : (X.restrict U).obj) :
     x ∈ Set.range φ.left.hom.base ↔ x.val ∈ (smallEtaleToOpens X).obj V := by
   -- Expose the restriction codomain hidden by the inclusion functor.
@@ -138,13 +138,14 @@ theorem mem_smallEtalePrecoverage_opensToSmallEtale_iff {U : Opens X.obj}
   constructor
   · intro h x hx
     obtain ⟨V, φ, hφ, hmem⟩ := h ⟨x, hx⟩
-    exact ⟨V, φ, hφ, (mem_range_over_open_iff hX φ _).mp hmem⟩
+    exact ⟨V, φ, hφ, (mem_range_left_iff_mem_smallEtaleToOpens_obj hX φ _).mp hmem⟩
   · intro h x
     obtain ⟨V, φ, hφ, hmem⟩ := h x.val x.property
-    exact ⟨V, φ, hφ, (mem_range_over_open_iff hX φ x).mpr hmem⟩
+    exact ⟨V, φ, hφ, (mem_range_left_iff_mem_smallEtaleToOpens_obj hX φ x).mpr hmem⟩
 
 /-- The generating étale covers restrict on opens to the usual open covers. -/
-theorem map_mem_smallEtalePrecoverage_iff {U : Opens X.obj} {R : Presieve U} :
+theorem map_opensToSmallEtale_mem_smallEtalePrecoverage_iff {U : Opens X.obj}
+    {R : Presieve U} :
     R.map (opensToSmallEtale hX) ∈ X.smallEtalePrecoverage _ ↔
       ∀ x ∈ U, ∃ (V : Opens X.obj) (i : V ⟶ U), R i ∧ x ∈ V := by
   rw [mem_smallEtalePrecoverage_opensToSmallEtale_iff]
@@ -163,7 +164,7 @@ instance : (opensToSmallEtale hX).IsContinuous
   rw [Functor.isContinuous_iff_coverPreserving, smallEtaleTopology_def]
   constructor
   intro U S hS
-  have h := (map_mem_smallEtalePrecoverage_iff hX (R := S.arrows)).mpr
+  have h := (map_opensToSmallEtale_mem_smallEtalePrecoverage_iff hX (R := S.arrows)).mpr
     ((Opens.mem_grothendieckTopology X.obj).mp hS)
   simpa only [Sieve.generate_map_eq_functorPushforward, Sieve.generate_sieve] using
     X.smallEtalePrecoverage.generate_mem_toGrothendieck h
