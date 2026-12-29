@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Sobolev.DifferentialForm.Zero
 public import TauCeti.Analysis.Sobolev.W1p.Zero
 public import TauCeti.Analysis.Distribution.TestFunction.Postcomp
-public import TauCeti.MeasureTheory.Function.Lp.LinearIsometry
 
 /-!
 # Sobolev forms in degree zero
