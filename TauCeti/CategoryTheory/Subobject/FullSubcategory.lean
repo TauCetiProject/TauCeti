@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.ObjectProperty.EpiMono
+public import Mathlib.CategoryTheory.Simple
 public import Mathlib.CategoryTheory.Subobject.Basic
 public import TauCeti.CategoryTheory.ObjectProperty.FullSubcategory
 public import TauCeti.CategoryTheory.Subobject.Functor
+import Mathlib.CategoryTheory.ObjectProperty.ContainsZero
 
 /-!
 # Subobjects in a full subcategory closed under subobjects
@@ -20,7 +22,8 @@ is moreover closed under subobjects, for instance the finitely generated modules
 Noetherian ring, this embedding is an isomorphism
 (`CategoryTheory.ObjectProperty.subobjectOrderIso`). Lattice-theoretic invariants of subobject
 lattices, such as the length of an object, are therefore the same in the full subcategory and in
-`C`.
+`C`. In particular, the simple objects of the full subcategory are the simple objects of `C` in it
+(`CategoryTheory.ObjectProperty.simple_obj_iff`).
 
 ## Main definitions
 
@@ -38,6 +41,8 @@ lattices, such as the length of an object, are therefore the same in the full su
 * `CategoryTheory.ObjectProperty.subobjectOrderIso_symm_mk`: the inverse sends the subobject
   represented by a monomorphism `g : Y ⟶ X.obj` to the subobject represented by `g` seen in the
   full subcategory.
+* `CategoryTheory.ObjectProperty.simple_obj_iff`: when `P` is closed under subobjects, an object of
+  the full subcategory is simple exactly when it is simple in `C`.
 
 ## Implementation notes
 
@@ -106,5 +111,17 @@ theorem subobjectOrderIso_symm_mk {X : P.FullSubcategory} {Y : C} (g : Y ⟶ X.o
     (P.subobjectOrderIso X).symm (mk g) =
       mk (homMk g : (⟨Y, P.prop_of_mono g X.property⟩ : P.FullSubcategory) ⟶ X) :=
   (OrderIso.symm_apply_eq _).2 (by simp)
+
+variable {P} in
+/-- Let `C` have a zero object, let `P` be closed under subobjects, and let the inclusion of its
+full subcategory preserve monomorphisms. **An object of the full subcategory is simple exactly when
+it is simple in the ambient category.** -/
+theorem simple_obj_iff [Limits.HasZeroMorphisms C] [Limits.HasZeroObject C]
+    (X : P.FullSubcategory) : Simple X.obj ↔ Simple X := by
+  open ZeroObject in
+  have : P.ContainsZero :=
+    ⟨0, Limits.isZero_zero C, P.prop_of_mono (0 : 0 ⟶ X.obj) X.property⟩
+  rw [simple_iff_subobject_isSimpleOrder, simple_iff_subobject_isSimpleOrder,
+    (P.subobjectOrderIso X).isSimpleOrder_iff]
 
 end CategoryTheory.ObjectProperty

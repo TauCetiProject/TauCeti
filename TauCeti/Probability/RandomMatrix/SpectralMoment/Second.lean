@@ -53,23 +53,6 @@ theorem integral_sq_spectralMeasure_wignerMatrix_coordinates (n : ℕ) (ω : Ω)
 
 variable [MeasurableSpace Ω] {P : Measure Ω}
 
-/-- Finite coordinates embedded in the Wigner array. -/
-def wignerCoordinateIndex (n : ℕ) : WignerCoordinateIndex n → StrictUpper ⊕ ℕ :=
-  Sum.map FinStrictUpper.toStrictUpper Fin.val
-
-/-- A strict-upper coordinate maps to its upper array index. -/
-@[simp] theorem wignerCoordinateIndex_inl (n : ℕ) (p : FinStrictUpper n) :
-    wignerCoordinateIndex n (.inl p) = .inl p.toStrictUpper := by rfl
-
-/-- A diagonal coordinate maps to its diagonal array index. -/
-@[simp] theorem wignerCoordinateIndex_inr (n : ℕ) (i : Fin n) :
-    wignerCoordinateIndex n (.inr i) = .inr i.val := by rfl
-
-/-- Distinct finite coordinates are distinct coordinates of the Wigner array. -/
-theorem wignerCoordinateIndex_injective (n : ℕ) :
-    Function.Injective (wignerCoordinateIndex n) :=
-  FinStrictUpper.toStrictUpper_injective.sumMap Fin.val_injective
-
 /-- Strict-upper coordinates carry weight two and diagonal coordinates weight one. -/
 def wignerCoordinateWeight (n : ℕ) : WignerCoordinateIndex n → ℝ
   | .inl _ => 2
@@ -135,11 +118,6 @@ theorem integral_sq_spectralMeasure_wignerMatrix_weighted (n : ℕ) (ω : Ω) :
   rw [← Finset.mul_sum, ← Finset.mul_sum]
   ring
 
-private theorem wignerCoordinate_card_le (n : ℕ) :
-    Fintype.card (WignerCoordinateIndex n) ≤ n + n ^ 2 := by
-  rw [Fintype.card_sum, card_finStrictUpper, Fintype.card_fin, add_comm]
-  exact Nat.add_le_add_left (Nat.choose_le_pow n 2) n
-
 private theorem wignerCoordinateWeight_sq_le (n : ℕ) (i : WignerCoordinateIndex n) :
     wignerCoordinateWeight n i ^ 2 ≤ 4 := by
   cases i <;> norm_num only [wignerCoordinateWeight_inl, wignerCoordinateWeight_inr]
@@ -155,10 +133,9 @@ private theorem wignerCoordinate_variance_bound (n : ℕ)
   have hn : (n + 1 : ℝ) ≠ 0 := by positivity
   have hc : (Fintype.card (WignerCoordinateIndex (n + 1)) : ℝ) ≤
       2 * (n + 1 : ℝ) ^ 2 := by
-    have h := wignerCoordinate_card_le (n + 1)
-    have hh : (Fintype.card (WignerCoordinateIndex (n + 1)) : ℝ) ≤
-        (n + 1 : ℝ) + (n + 1 : ℝ) ^ 2 := by exact_mod_cast h
-    nlinarith
+    have h : (Fintype.card (WignerCoordinateIndex (n + 1)) : ℝ) ≤ (n + 1 : ℝ) ^ 2 := by
+      exact_mod_cast card_wignerCoordinateIndex_le (n + 1)
+    linarith [sq_nonneg (n + 1 : ℝ)]
   have hp (i : WignerCoordinateIndex (n + 1)) :
       wignerCoordinateWeight (n + 1) i ^ 2 *
         Var[wignerCoordinateSquare ξ η (n + 1) i; P] ≤ 4 * V := by
