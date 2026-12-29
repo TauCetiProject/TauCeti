@@ -114,6 +114,60 @@ end Submodule
 section Leibniz
 
 variable {R A N ι : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
+  [AddCommMonoid N] [Module A N] [Module R N]
+
+omit [Module A N] in
+/-- Moving the argument `i` to `i₀` by a transposition gives a value of `D` that adds up to zero
+with the original one. -/
+private theorem map_update_comp_swap_add [DecidableEq ι] (D : A [⋀^ι]→ₗ[R] N) (v : ι → A)
+    {i i₀ : ι} (hi : i ≠ i₀) (c : A) :
+    D (update (v ∘ Equiv.swap i i₀) i₀ c) + D (update v i c) = 0 := by
+  have hcomp : update (v ∘ Equiv.swap i i₀) i₀ c = update v i c ∘ Equiv.swap i i₀ := by
+    rw [update_comp_equiv, Equiv.symm_swap, Equiv.swap_apply_left]
+  rw [hcomp, D.map_swap_add _ hi]
+
+/-- The Leibniz rule in the argument `i₀` implies it in every argument `i`. No cancellativity is
+needed: for `i ≠ i₀` the values of `D` have additive inverses. -/
+private theorem map_update_mul_of_leibniz [DecidableEq ι] {D : A [⋀^ι]→ₗ[R] N} (i₀ : ι)
+    (h : ∀ (v : ι → A) (a b : A),
+      D (update v i₀ (a * b)) = a • D (update v i₀ b) + b • D (update v i₀ a))
+    (v : ι → A) (i : ι) (a b : A) :
+    D (update v i (a * b)) = a • D (update v i b) + b • D (update v i a) := by
+  obtain rfl | hi := eq_or_ne i i₀
+  · exact h v a b
+  have hswap := map_update_comp_swap_add D v hi
+  refine (IsAddUnit.of_add_eq_zero _ (hswap (a * b))).add_left_cancel ?_
+  rw [hswap, h, add_add_add_comm, ← smul_add, ← smul_add, hswap, hswap, smul_zero, smul_zero,
+    add_zero]
+
+/-- An alternating map in at least two arguments is a multiderivation when fixing its first argument
+always leaves a multiderivation. -/
+theorem mem_multiderivations_of_curryLeft_mem [IsScalarTower R A N] {n : ℕ}
+    {D : A [⋀^Fin (n + 2)]→ₗ[R] N}
+    (h : ∀ a, D.curryLeft a ∈ multiderivations R A N (Fin (n + 1))) :
+    D ∈ multiderivations R A N (Fin (n + 2)) := by
+  have hv (v : Fin (n + 2) → A) (c : A) :
+      D (update v 1 c) = D.curryLeft (v 0) (update (Fin.tail v) 0 c) := by
+    rw [curryLeft_apply_apply, Matrix.vecCons, Fin.cons_update, Fin.cons_self_tail,
+      Fin.succ_zero_eq_one]
+  have hone (v : Fin (n + 2) → A) : D (update v 1 1) = 0 := by
+    rw [hv]
+    exact (mem_multiderivations.1 (h (v 0)) (Fin.tail v) 0).1
+  rw [mem_multiderivations]
+  intro inst v i
+  obtain rfl : inst = instDecidableEqFin (n + 2) := Subsingleton.elim _ _
+  refine ⟨?_, map_update_mul_of_leibniz 1 (fun v a b ↦ ?_) v i⟩
+  · obtain rfl | hi := eq_or_ne i 1
+    · exact hone v
+    · simpa only [hone, zero_add] using map_update_comp_swap_add D v hi 1
+  · rw [hv, hv, hv]
+    exact (mem_multiderivations.1 (h (v 0)) (Fin.tail v) 0).2 a b
+
+end Leibniz
+
+section LeibnizCancel
+
+variable {R A N ι : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
   [AddCancelCommMonoid N] [Module A N] [Module R N] [IsScalarTower R A N]
 
 /-- **One argument suffices.** An alternating map to a cancellative module that satisfies the
@@ -128,38 +182,10 @@ theorem mem_multiderivations_of_leibniz [hι : DecidableEq ι] {D : A [⋀^ι]�
   intro inst v i
   -- The Leibniz rule does not depend on the choice of decidable equality on `ι`.
   obtain rfl : inst = hι := Subsingleton.elim _ _
-  have hleib (a b : A) :
-      D (update v i (a * b)) = a • D (update v i b) + b • D (update v i a) := by
-    obtain rfl | hi := eq_or_ne i i₀
-    · exact h v a b
-    -- Swapping `i` and `i₀` moves the argument `i` to `i₀`; the two values of `D` add up to zero.
-    have hswap (c : A) : D (update (v ∘ Equiv.swap i i₀) i₀ c) + D (update v i c) = 0 := by
-      have hcomp : update (v ∘ Equiv.swap i i₀) i₀ c = update v i c ∘ Equiv.swap i i₀ := by
-        rw [update_comp_equiv, Equiv.symm_swap, Equiv.swap_apply_left]
-      rw [hcomp, D.map_swap_add _ hi]
-    refine add_left_cancel (a := D (update (v ∘ Equiv.swap i i₀) i₀ (a * b))) ?_
-    rw [hswap, h, add_add_add_comm, ← smul_add, ← smul_add, hswap, hswap, smul_zero, smul_zero,
-      add_zero]
+  have hleib := map_update_mul_of_leibniz i₀ h v i
   exact ⟨by simpa using hleib 1 1, hleib⟩
 
-/-- An alternating map in at least two arguments is a multiderivation when fixing its first argument
-always leaves a multiderivation. -/
-theorem mem_multiderivations_of_curryLeft_mem {n : ℕ} {D : A [⋀^Fin (n + 2)]→ₗ[R] N}
-    (h : ∀ a, D.curryLeft a ∈ multiderivations R A N (Fin (n + 1))) :
-    D ∈ multiderivations R A N (Fin (n + 2)) := by
-  have hleib (v : Fin (n + 2) → A) (a b : A) :
-      D (update v 1 (a * b)) = a • D (update v 1 b) + b • D (update v 1 a) := by
-    have hv (c : A) : D (update v 1 c) = D.curryLeft (v 0) (update (Fin.tail v) 0 c) := by
-      rw [curryLeft_apply_apply, Matrix.vecCons, Fin.cons_update, Fin.cons_self_tail,
-        Fin.succ_zero_eq_one]
-    rw [hv, hv, hv]
-    exact (mem_multiderivations.1 (h (v 0)) (Fin.tail v) 0).2 a b
-  rw [mem_multiderivations]
-  intro inst v i
-  obtain rfl : inst = instDecidableEqFin (n + 2) := Subsingleton.elim _ _
-  exact mem_multiderivations_of_leibniz 1 hleib v i
-
-end Leibniz
+end LeibnizCancel
 
 section Compose
 

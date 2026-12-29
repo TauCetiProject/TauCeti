@@ -246,18 +246,18 @@ private theorem schoutenBracket_one_one_multiderivation_apply (X Y : Multivector
 /-- In degree one, the bracket of the multiderivations of multivector fields is tensorial. -/
 private theorem isTensorial_schoutenBracket_one (p q : ℕ) (P : MultivectorField I M p)
     (Q : MultivectorField I M q) :
-    IsTensorial (AlternatingMap.schoutenBracket 1 p q P.multiderivation Q.multiderivation) := by
+    (AlternatingMap.schoutenBracket 1 p q P.multiderivation Q.multiderivation).IsTensorial := by
   obtain ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | hpq :
       (p = 2 ∧ q = 0) ∨ (p = 1 ∧ q = 1) ∨ (p = 0 ∧ q = 2) ∨ p + q ≠ 1 + 1 := by omega
-  · refine isTensorial_iff.2 fun f f' x h ↦ ?_
+  · refine AlternatingMap.isTensorial_iff.2 fun f f' x h ↦ ?_
     rw [AlternatingMap.schoutenBracket_two_zero_apply,
       AlternatingMap.schoutenBracket_two_zero_apply,
       ← poissonBracket_eq_multiderivation, ← poissonBracket_eq_multiderivation,
       poissonBracket_apply, poissonBracket_apply, h 0]
-  · refine isTensorial_iff.2 fun f f' x h ↦ ?_
+  · refine AlternatingMap.isTensorial_iff.2 fun f f' x h ↦ ?_
     rw [schoutenBracket_one_one_multiderivation_apply,
       schoutenBracket_one_one_multiderivation_apply, h 0]
-  · refine isTensorial_iff.2 fun f f' x h ↦ ?_
+  · refine AlternatingMap.isTensorial_iff.2 fun f f' x h ↦ ?_
     rw [AlternatingMap.schoutenBracket_zero_two_apply,
       AlternatingMap.schoutenBracket_zero_two_apply,
       ← poissonBracket_eq_multiderivation, ← poissonBracket_eq_multiderivation,
@@ -271,13 +271,13 @@ first argument `f` of the bracket gives brackets of the interior products with `
 multiderivations of multivector fields. -/
 private theorem isTensorial_schoutenBracket (n p q : ℕ) (P : MultivectorField I M p)
     (Q : MultivectorField I M q) :
-    IsTensorial (AlternatingMap.schoutenBracket n p q P.multiderivation Q.multiderivation) := by
+    (AlternatingMap.schoutenBracket n p q P.multiderivation Q.multiderivation).IsTensorial := by
   induction n generalizing p q with
-  | zero => exact isTensorial_iff.2 fun f f' x _ ↦ by rw [Subsingleton.elim f f']
+  | zero => exact AlternatingMap.isTensorial_iff.2 fun f f' x _ ↦ by rw [Subsingleton.elim f f']
   | succ n ih =>
     rcases n with _ | n
     · exact isTensorial_schoutenBracket_one p q P Q
-    refine isTensorial_of_curryLeft fun a ↦ ?_
+    refine AlternatingMap.isTensorial_of_curryLeft fun a ↦ ?_
     rcases p with _ | p <;> rcases q with _ | q
     · rw [AlternatingMap.schoutenBracket_zero_zero, LinearMap.zero_apply, LinearMap.zero_apply,
         AlternatingMap.curryLeft_zero]
