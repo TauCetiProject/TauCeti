@@ -8,7 +8,6 @@ module
 public import Mathlib.Algebra.Central.TensorProduct
 public import TauCeti.AlgebraicGeometry.AbelianVariety.End.BaseChange
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Degree
-public import TauCeti.AlgebraicGeometry.AbelianVariety.Product
 public import TauCeti.AlgebraicGeometry.Frobenius.GroupScheme
 public import TauCeti.FieldTheory.Finite.Card
 import TauCeti.AlgebraicGeometry.Frobenius.FiniteField
