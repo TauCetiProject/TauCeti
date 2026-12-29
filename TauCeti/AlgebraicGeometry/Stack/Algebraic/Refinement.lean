@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Stack.Algebraic.FiberProduct
 public import TauCeti.AlgebraicGeometry.Stack.OfSheaf.SchemeMap
+import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Cat.Inverse
 
 /-!
 # Refinement and base change of smooth atlases
@@ -39,7 +40,7 @@ open _root_.AlgebraicGeometry TauCeti.Stack
 open StackInGroupoids (ofScheme ofSchemeMap exists_ofSheafMap_yoneda_map_eq
   smoothAtlas_ofSheafMap_yoneda_map_iff smoothAtlas_id
   exists_isEquivalence_twoFiberProduct_ofSchemeMap)
-open CategoryTheory.Pseudofunctor.StrongTrans (eq_of_iso_of_isDiscrete)
+open CategoryTheory.Pseudofunctor.StrongTrans (eq_of_iso_of_isDiscrete invCompCompIso)
 
 universe u
 
@@ -100,8 +101,8 @@ theorem SmoothAtlas.exists_baseChange {q : Z ⟶ (ofScheme V).toSchPseudofunctor
       exists_isEquivalence_twoFiberProduct_ofSchemeMap (.of_hasPullback g t)
     exact ⟨l, hl, hl'⟩
   obtain ⟨l, _, hl⟩ := hl
-  let E := (twoFiberProduct.pullbackRightPullbackFst.{u + 1, u} q
-    (ofSchemeMap t) u).equivalenceOfIsEquivalence
+  let π := twoFiberProduct.pullbackRightPullbackFst.{u + 1, u} q (ofSchemeMap t) u
+  let E := π.equivalenceOfIsEquivalence
   have hE := E.isEquivalence_inv_app
   let κ := l ≫ E.inv
   have hκ (S : LocallyDiscrete Scheme.{u}ᵒᵖ) : (κ.app S).toFunctor.IsEquivalence :=
@@ -113,6 +114,6 @@ theorem SmoothAtlas.exists_baseChange {q : Z ⟶ (ofScheme V).toSchPseudofunctor
   exact eq_of_iso_of_isDiscrete (α_ _ _ _ ≪≫
     whiskerLeftIso κ
       (twoFiberProduct.pullbackRightPullbackFstCompSnd.{u + 1, u} q (ofSchemeMap t) u).symm ≪≫
-    α_ _ _ _ ≪≫ whiskerLeftIso l ((α_ _ _ _).symm ≪≫ whiskerRightIso E.counit _ ≪≫ λ_ _))
+    α_ _ _ _ ≪≫ whiskerLeftIso l (invCompCompIso π _))
 
 end TauCeti.AlgebraicGeometry

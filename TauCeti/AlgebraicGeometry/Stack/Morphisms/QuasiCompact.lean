@@ -9,6 +9,8 @@ public import TauCeti.AlgebraicGeometry.Stack.Morphisms.SmoothLocal
 public import TauCeti.AlgebraicGeometry.Stack.PointSet.Compact
 public import Mathlib.AlgebraicGeometry.Morphisms.QuasiCompact
 import TauCeti.AlgebraicGeometry.Stack.PointSet.FiberProduct
+import TauCeti.CategoryTheory.Bicategory.Functor.TwoFiberProduct.MapBase
+import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Cat.Inverse
 
 /-!
 # Quasi-compact morphisms of stacks and morphisms of finite type
@@ -56,6 +58,7 @@ namespace TauCeti.AlgebraicGeometry
 
 open _root_.AlgebraicGeometry TauCeti.Stack SchPseudofunctor
 open StackInGroupoids (ofScheme ofSchemeMap)
+open CategoryTheory.Pseudofunctor.StrongTrans (compCompInvIso)
 
 universe u
 
@@ -168,22 +171,15 @@ theorem quasiCompactStack_iff_of_iso {f f' : X ⟶ Y} (e : f ≅ f') :
 theorem quasiCompactStack_comp_iff_of_isEquivalence {f : X ⟶ Y} (ψ : Y ⟶ Z)
     [∀ S, (ψ.app S).toFunctor.IsEquivalence] :
     QuasiCompactStack (f ≫ ψ) ↔ QuasiCompactStack f := by
+  -- `X ×_A T` is equivalent to `X ×_B T`.
   have key {A B : SchPseudofunctor.{u}} {h : X ⟶ A} (χ : A ⟶ B)
-      [∀ S, (χ.app S).toFunctor.IsEquivalence] (hh : QuasiCompactStack h) :
-      QuasiCompactStack (h ≫ χ) := fun T _ z ↦ by
-    -- `X ×_B T = X ×_A (A ×_B T)`, and `T` is equivalent to `A ×_B T`.
-    let N := (twoFiberProduct.snd.{u + 1, u} χ z).equivalenceOfIsEquivalence
-    have hN := N.isEquivalence_inv_app
-    let r := twoFiberProduct.fst.{u + 1, u} χ z
-    exact (compactSpace_pointSet_iff_of_isEquivalence
-      (twoFiberProduct.pullbackRightPullbackFst.{u + 1, u} χ z h)).1
-        ((compactSpace_pointSet_iff_of_isEquivalence
-          (twoFiberProduct.mapRight.{u + 1, u} h N.inv (Iso.refl (N.inv ≫ r)))).1 (hh _))
-  refine ⟨fun h ↦ ?_, key ψ⟩
-  let E := ψ.equivalenceOfIsEquivalence
-  have hE := E.isEquivalence_inv_app
-  exact (quasiCompactStack_iff_of_iso (α_ _ _ _ ≪≫ whiskerLeftIso f E.unit.symm ≪≫ ρ_ f)).1
-    (key E.inv h)
+      [∀ S, (χ.app S).toFunctor.IsEquivalence] (H : QuasiCompactStack (h ≫ χ)) :
+      QuasiCompactStack h := fun _ _ y ↦
+    (compactSpace_pointSet_iff_of_isEquivalence (twoFiberProduct.mapBase.{u + 1, u} h y χ)).2
+      (H (y ≫ χ))
+  have hE := ψ.equivalenceOfIsEquivalence.isEquivalence_inv_app
+  exact ⟨key ψ, fun h ↦ key ψ.equivalenceOfIsEquivalence.inv
+    ((quasiCompactStack_iff_of_iso (compCompInvIso f ψ)).2 h)⟩
 
 /-- A morphism whose components are equivalences, for instance an identity, is quasi-compact. -/
 theorem QuasiCompactStack.of_isEquivalence (f : X ⟶ Y)

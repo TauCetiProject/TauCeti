@@ -8,6 +8,8 @@ module
 public import TauCeti.AlgebraicGeometry.Morphisms.SmoothLocal
 public import TauCeti.AlgebraicGeometry.Stack.Algebraic.Refinement
 public import TauCeti.CategoryTheory.Bicategory.Functor.TwoFiberProduct.LeftPasting
+import TauCeti.CategoryTheory.Bicategory.Functor.TwoFiberProduct.MapBase
+import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Cat.Inverse
 
 /-!
 # Smooth-local properties of morphisms of algebraic stacks
@@ -58,7 +60,8 @@ namespace TauCeti.AlgebraicGeometry
 open _root_.AlgebraicGeometry TauCeti.Stack
 open StackInGroupoids (ofScheme ofSchemeMap ofSchemeMap_comp ofSchemeMap_id ofSchemeMap_injective
   exists_ofSheafMap_yoneda_map_eq smoothAtlas_ofSheafMap_yoneda_map_iff smoothAtlas_id)
-open CategoryTheory.Pseudofunctor.StrongTrans (eq_of_iso_of_isDiscrete)
+open CategoryTheory.Pseudofunctor.StrongTrans (eq_of_iso_of_isDiscrete compCompInvIso
+  invCompCompIso)
 
 universe u
 
@@ -117,7 +120,7 @@ theorem smoothLocalOver_iff_of_sourceEquiv {q' : Z' ⟶ (ofScheme V).toSchPseudo
     exact eq_of_iso_of_isDiscrete (α_ _ _ _ ≪≫ whiskerLeftIso u e.symm)
   · rw [← hg]
     exact eq_of_iso_of_isDiscrete (α_ _ _ _ ≪≫ whiskerLeftIso u
-      (whiskerLeftIso E.inv e ≪≫ (α_ _ _ _).symm ≪≫ whiskerRightIso E.counit q ≪≫ λ_ q))
+      (whiskerLeftIso E.inv e ≪≫ invCompCompIso κ q))
 
 /-- **Locality on the source.** For `r : Z' ⟶ Z` representable by algebraic spaces, smooth and
 surjective, `r ≫ q` has `P` smooth locally on the source exactly when `q` does. -/
@@ -328,6 +331,21 @@ theorem smoothLocal_iff_of_iso {f' : X ⟶ Y} (e : f ≅ f') : SmoothLocal P f �
   smoothLocal_iff_of_sourceEquiv (𝟙 X) (e ≪≫ (λ_ f').symm)
 
 omit [IsSmoothLocalAtSourceTarget P] in
+/-- Smooth-local properties are invariant under equivalences of the target. -/
+theorem smoothLocal_comp_iff_of_isEquivalence {Y' : SchPseudofunctor.{u}} (ψ : Y ⟶ Y')
+    [∀ S, (ψ.app S).toFunctor.IsEquivalence] : SmoothLocal P (f ≫ ψ) ↔ SmoothLocal P f := by
+  -- An atlas `v` of `A` gives the atlas `v ≫ χ` of `B`, and `X ×_A V` is equivalent to `X ×_B V`.
+  have key {A B : SchPseudofunctor.{u}} {h : X ⟶ A} (χ : A ⟶ B)
+      [∀ S, (χ.app S).toFunctor.IsEquivalence] :
+      SmoothLocal P h → SmoothLocal P (h ≫ χ) := fun ⟨V, v, hv, H⟩ ↦
+    ⟨V, v ≫ χ, hv.comp_of_isEquivalence χ, (smoothLocalOver_iff_of_sourceEquiv
+      (twoFiberProduct.mapBase.{u + 1, u} h v χ)
+      (twoFiberProduct.mapBaseCompSnd.{u + 1, u} h v χ).symm).1 H⟩
+  have hE := ψ.equivalenceOfIsEquivalence.isEquivalence_inv_app
+  exact ⟨fun h ↦ (smoothLocal_iff_of_iso (compCompInvIso f ψ)).1
+    (key ψ.equivalenceOfIsEquivalence.inv h), key ψ⟩
+
+omit [IsSmoothLocalAtSourceTarget P] in
 /-- A morphism whose components are equivalences, for instance an identity, has every property
 containing the identities of schemes, if its target has a smooth atlas. -/
 theorem SmoothLocal.of_isEquivalence [P.ContainsIdentities] (f : X ⟶ Y)
@@ -341,6 +359,8 @@ theorem SmoothLocal.of_isEquivalence [P.ContainsIdentities] (f : X ⟶ Y)
   refine ⟨V, v, hv, V, 𝟙 _ ≫ E.inv, 𝟙 V, (smoothAtlas_id V).comp_of_isEquivalence E.inv, ?_,
     P.id_mem V⟩
   rw [ofSchemeMap_id]
+  -- The counit concerns `E.hom`, which is the projection by definition
+  -- (`equivalenceOfIsEquivalence_hom`).
   exact eq_of_iso_of_isDiscrete (whiskerRightIso (λ_ E.inv) _ ≪≫ E.counit)
 
 /-! ### Locality on the source and on the target -/
@@ -433,7 +453,8 @@ theorem SmoothLocal.comp [P.IsStableUnderComposition] {g : Y ⟶ Z} (hf : Smooth
   have hvr := hv.comp ((smoothAtlas_iff_representableProperty.1 hw).baseChange g)
   obtain ⟨U, u, j, hu, hj, hPj⟩ := hvr.smoothLocal_iff.1 hf
   -- `c : X ×_Y V ⟶ X ×_Y (Y ×_Z W)` is a base change of `v`, and its target is `X ×_Z W`.
-  let E := (twoFiberProduct.pullbackLeftPullbackSnd.{u + 1, u} f r v).equivalenceOfIsEquivalence
+  let l := twoFiberProduct.pullbackLeftPullbackSnd.{u + 1, u} f r v
+  let E := l.equivalenceOfIsEquivalence
   have hE := E.isEquivalence_inv_app
   let p := twoFiberProduct.snd.{u + 1, u} f r
   let c := E.inv ≫ twoFiberProduct.fst.{u + 1, u} p v
@@ -445,7 +466,7 @@ theorem SmoothLocal.comp [P.IsStableUnderComposition] {g : Y ⟶ Z} (hf : Smooth
       whiskerRightIso
         (twoFiberProduct.pullbackLeftPullbackSndCompSnd.{u + 1, u} f r v).symm v) ≪≫
       (α_ _ _ _).symm ≪≫
-      whiskerRightIso ((α_ _ _ _).symm ≪≫ whiskerRightIso E.counit _ ≪≫ λ_ _) v
+      whiskerRightIso (invCompCompIso l _) v
   let π := twoFiberProduct.pullbackRightPullbackFst.{u + 1, u} g w f
   refine ⟨W, w, hw, U, (u ≫ c) ≫ π, j ≫ k, (hu.comp hc).comp_of_isEquivalence π, ?_,
     P.comp_mem j k hPj hPk⟩
@@ -454,38 +475,6 @@ theorem SmoothLocal.comp [P.IsStableUnderComposition] {g : Y ⟶ Z} (hf : Smooth
     whiskerLeftIso (u ≫ c) (twoFiberProduct.pullbackRightPullbackFstCompSnd.{u + 1, u} g w f) ≪≫
     (α_ _ _ _).symm ≪≫ whiskerRightIso (α_ _ _ _ ≪≫ whiskerLeftIso u ec ≪≫ (α_ _ _ _).symm) _ ≪≫
     α_ _ _ _)
-
-/-- Smooth-local properties are invariant under equivalences of the target. -/
-theorem smoothLocal_comp_iff_of_isEquivalence {Y' : SchPseudofunctor.{u}} (ψ : Y ⟶ Y')
-    [∀ S, (ψ.app S).toFunctor.IsEquivalence] : SmoothLocal P (f ≫ ψ) ↔ SmoothLocal P f := by
-  -- The statement for a given atlas `v` of `Y`, which gives the atlas `v ≫ ψ` of `Y'`.
-  have key {V : Scheme.{u}} {v : (ofScheme V).toSchPseudofunctor ⟶ Y} (hv : SmoothAtlas v) :
-      SmoothLocal P (f ≫ ψ) ↔ SmoothLocal P f := by
-    let w := v ≫ ψ
-    let N := (twoFiberProduct.snd.{u + 1, u} ψ w).equivalenceOfIsEquivalence
-    have hN := N.isEquivalence_inv_app
-    let v' := N.inv ≫ twoFiberProduct.fst.{u + 1, u} ψ w
-    let e : v' ≫ ψ ≅ w := α_ _ _ _ ≪≫ whiskerLeftIso N.inv (twoFiberProduct.iso.{u + 1, u} ψ w) ≪≫
-      (α_ _ _ _).symm ≪≫ whiskerRightIso N.counit w ≪≫ λ_ w
-    have hw : SmoothAtlas w := hv.comp_of_isEquivalence ψ
-    have hv' : SmoothAtlas v' := smoothAtlas_iff_representableProperty.2
-      ((representableProperty_comp_iff_of_isEquivalence ψ).1
-        ((representableProperty_iff_of_iso e).2 (smoothAtlas_iff_representableProperty.1 hw)))
-    let m := twoFiberProduct.mapRight.{u + 1, u} f N.inv (Iso.refl v')
-    let π := twoFiberProduct.pullbackRightPullbackFst.{u + 1, u} ψ w f
-    refine hw.smoothLocal_iff.trans (.trans ?_ hv'.smoothLocal_iff.symm)
-    refine (smoothLocalOver_iff_of_sourceEquiv (m ≫ π) (Iso.symm ?_)).symm
-    exact α_ _ _ _ ≪≫
-      whiskerLeftIso m (twoFiberProduct.pullbackRightPullbackFstCompSnd.{u + 1, u} ψ w f) ≪≫
-      (α_ _ _ _).symm ≪≫
-      whiskerRightIso (twoFiberProduct.mapRightCompSnd.{u + 1, u} f N.inv (Iso.refl v')) _ ≪≫
-      α_ _ _ _ ≪≫ whiskerLeftIso _ N.counit ≪≫ ρ_ _
-  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · obtain ⟨V, v, hv⟩ := h.exists_smoothAtlas_target
-    have hE := ψ.equivalenceOfIsEquivalence.isEquivalence_inv_app
-    exact (key (hv.comp_of_isEquivalence ψ.equivalenceOfIsEquivalence.inv)).1 h
-  · obtain ⟨V, v, hv⟩ := h.exists_smoothAtlas_target
-    exact (key hv).2 h
 
 end SmoothLocal
 

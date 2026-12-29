@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Stack.Representable.Property
 public import TauCeti.CategoryTheory.Bicategory.Functor.TwoFiberProduct.RightEquiv
 public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Cat
+import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Cat.Inverse
 
 /-!
 # Representability under equivalence of the source and target
@@ -41,6 +42,7 @@ open scoped Pseudofunctor.StrongTrans
 namespace TauCeti.AlgebraicGeometry
 
 open _root_.AlgebraicGeometry
+open CategoryTheory.Pseudofunctor.StrongTrans (compCompInvIso invCompCompIso)
 
 universe u
 
@@ -90,8 +92,7 @@ theorem representableProperty_iff_of_sourceEquiv {P : MorphismProperty SchemePre
     rw [← ha]
     exact Pseudofunctor.StrongTrans.eq_of_iso_of_isDiscrete (α_ _ _ _ ≪≫
       whiskerLeftIso φ (whiskerLeftIso E.inv
-        (twoFiberProduct.mapRightCompFst.{u + 1, u} y κ e).symm ≪≫
-        (α_ _ _ _).symm ≪≫ whiskerRightIso E.counit _ ≪≫ λ_ _))
+        (twoFiberProduct.mapRightCompFst.{u + 1, u} y κ e).symm ≪≫ invCompCompIso m _))
   · intro hf
     refine ⟨hrep.2 hf.1, fun T y H φ a hφ ha ↦ ?_⟩
     let m := twoFiberProduct.mapRight.{u + 1, u} y κ e
@@ -112,14 +113,6 @@ theorem representableProperty_iff_of_iso {f f' : X ⟶ Y} (e : f ≅ f') :
 theorem isRepresentableBySpaces_iff_of_iso {f f' : X ⟶ Y} (e : f ≅ f') :
     IsRepresentableBySpaces f ↔ IsRepresentableBySpaces f' :=
   isRepresentableBySpaces_iff_of_sourceEquiv (𝟙 X) (e ≪≫ (λ_ f').symm)
-
-/-- Composing with `ψ` and then with its inverse does not change `f`, up to isomorphism. -/
-private noncomputable def compCompInvIso (f : X ⟶ Y) (ψ : Y ⟶ Z)
-    [∀ S, (ψ.app S).toFunctor.IsEquivalence] :
-    (f ≫ ψ) ≫ ψ.equivalenceOfIsEquivalence.inv ≅ f :=
-  -- The unit concerns `ψ.equivalenceOfIsEquivalence.hom`, which is `ψ` by definition
-  -- (`equivalenceOfIsEquivalence_hom`).
-  α_ _ _ _ ≪≫ whiskerLeftIso f ψ.equivalenceOfIsEquivalence.unit.symm ≪≫ ρ_ f
 
 /-- If `f : X ⟶ Y` has the representable property `P` and the components of `ψ : Y ⟶ Y'` are
 equivalences, then `f ≫ ψ` has the representable property `P`. -/

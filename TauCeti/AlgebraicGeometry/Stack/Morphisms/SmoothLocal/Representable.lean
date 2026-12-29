@@ -6,11 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Stack.Morphisms.SmoothLocal
-public import TauCeti.AlgebraicGeometry.Stack.PointSet.Topology
-import TauCeti.AlgebraicGeometry.Stack.PointSet.FiberProduct
 
 /-!
-# Smooth-local properties of representable and of surjective morphisms of stacks
+# Smooth-local properties of representable morphisms of stacks
 
 For a morphism `f : X ⟶ Y` of stacks which is representable by algebraic spaces there are two
 readings of a property `P` of morphisms of schemes: `SmoothLocal P f`, tested on smooth atlases, and
@@ -20,9 +18,6 @@ atlas and `P` is stable under base change, smooth local on the source and on the
 satisfies the étale-local conditions under which `Spaces.EtaleLocal P` does not depend on the étale
 charts. In particular, for a morphism of algebraic spaces, `SmoothLocal P` is `Spaces.EtaleLocal P`.
 
-For `P` surjectivity, no representability is needed: for `X` and `Y` with smooth atlases,
-`SmoothLocal @Surjective f` holds exactly when the map `|X| → |Y|` on points is surjective.
-
 ## Main results
 
 * `TauCeti.AlgebraicGeometry.smoothLocal_iff_representableProperty`: the two readings agree for a
@@ -31,7 +26,6 @@ For `P` surjectivity, no representability is needed: for `X` and `Y` with smooth
   spaces.
 * `TauCeti.AlgebraicGeometry.SmoothAtlas.smoothLocal_smooth`: a smooth atlas is a smooth morphism of
   stacks.
-* `TauCeti.AlgebraicGeometry.smoothLocal_surjective_iff`: surjectivity is surjectivity on points.
 -/
 
 public section
@@ -41,13 +35,13 @@ open scoped Pseudofunctor.StrongTrans
 
 namespace TauCeti.AlgebraicGeometry
 
-open _root_.AlgebraicGeometry TauCeti.Stack SchPseudofunctor
+open _root_.AlgebraicGeometry TauCeti.Stack
 open StackInGroupoids (ofScheme ofSheaf ofSheafMap ofSchemeMap)
 open CategoryTheory.Pseudofunctor.StrongTrans (eq_of_iso_of_isDiscrete)
 
 universe u
 
-variable {P : MorphismProperty Scheme.{u}} {X Y Z : SchPseudofunctor.{u}} {T U V : Scheme.{u}}
+variable {P : MorphismProperty Scheme.{u}} {X Y : SchPseudofunctor.{u}} {T U : Scheme.{u}}
 
 /-! ### Morphisms representable by algebraic spaces -/
 
@@ -120,43 +114,5 @@ theorem SmoothAtlas.smoothLocal_smooth {a : (ofScheme U).toSchPseudofunctor ⟶ 
     (ha : SmoothAtlas a) : SmoothLocal @Smooth a :=
   (smoothLocal_iff_representableProperty (P := @Smooth) ha.smooth.isRepresentableBySpaces
     ⟨U, a, ha⟩).2 ha.smooth
-
-/-! ### Surjective morphisms -/
-
-section Surjective
-
-/-- Let `u : U ⟶ Z` be a smooth atlas. A morphism `q` from `Z` to a scheme is surjective on points
-exactly when its composite with `u` is surjective. -/
-theorem SmoothAtlas.surjective_iff_pointSetMap_surjective
-    {u : (ofScheme U).toSchPseudofunctor ⟶ Z} (hu : SmoothAtlas u)
-    {q : Z ⟶ (ofScheme V).toSchPseudofunctor} {g : U ⟶ V} (hg : u ≫ q = ofSchemeMap g) :
-    Surjective g ↔ Function.Surjective (pointSetMap q) := by
-  rw [surjective_iff, ← pointSetMap_ofSchemeMap_surjective_iff, ← hg, pointSetMap_comp]
-  exact Function.Surjective.of_comp_iff _
-    (pointSetOfHom_surjective_iff.1 hu.pointSetOfHom_surjective)
-
-/-- **Surjective morphisms of stacks.** A morphism `f : X ⟶ Y` of stacks with smooth atlases is
-surjective, tested on smooth atlases, exactly when the map `|X| → |Y|` is surjective. -/
-theorem smoothLocal_surjective_iff {f : X ⟶ Y}
-    (hX : ∃ (U : Scheme.{u}) (a : (ofScheme U).toSchPseudofunctor ⟶ X), SmoothAtlas a)
-    (hY : ∃ (V : Scheme.{u}) (b : (ofScheme V).toSchPseudofunctor ⟶ Y), SmoothAtlas b) :
-    SmoothLocal @Surjective f ↔ Function.Surjective (pointSetMap f) := by
-  obtain ⟨V, v, hv⟩ := hY
-  obtain ⟨U, u, hu⟩ := exists_smoothAtlas_of_isRepresentableBySpaces
-    (hv.smooth.isRepresentableBySpaces.baseChange f) hX
-  obtain ⟨g, hg⟩ := StackInGroupoids.exists_ofSheafMap_yoneda_map_eq
-    (u ≫ twoFiberProduct.snd.{u + 1, u} f v)
-  exact (SmoothLocal.atlas_independent (P := @Surjective) hv hu hg).trans
-    ((hu.surjective_iff_pointSetMap_surjective hg).trans
-      (pointSetMap_snd_surjective_iff f
-        (pointSetOfHom_surjective_iff.1 hv.pointSetOfHom_surjective)))
-
-/-- A smooth atlas is a surjective morphism of stacks. -/
-theorem SmoothAtlas.smoothLocal_surjective {a : (ofScheme U).toSchPseudofunctor ⟶ X}
-    (ha : SmoothAtlas a) : SmoothLocal @Surjective a :=
-  (smoothLocal_surjective_iff ⟨U, _, StackInGroupoids.smoothAtlas_id U⟩ ⟨U, a, ha⟩).2
-    (pointSetOfHom_surjective_iff.1 ha.pointSetOfHom_surjective)
-
-end Surjective
 
 end TauCeti.AlgebraicGeometry
