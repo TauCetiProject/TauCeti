@@ -171,8 +171,8 @@ private theorem sobolevMapCLM_apply_eq_of_forall_sub_mem (hLe : IsSectionEllipti
     (u : A.sobolevSpace s) :
     φ (A.sobolevMapCLM A τ.contMDiff s u) = A.sobolevMapCLM A τ.contMDiff s (φ u) := by
   have hT {r r' : ℝ} (hr : r' + l ≤ r) :=
-    SquareChartPartition.sobolevDifferentialOperatorCLM_sobolevMapCLM_of_forall A A hL
-      (apply_clmApply_eq_of_forall_add_bilin Q hτ) hr
+    SquareChartPartition.sobolevDifferentialOperatorCLM_sobolevMapCLM_of_forall A A A A hL hL
+      (apply_clmApply_eq_of_forall_add_bilin Q hτ) hr hr
   -- The identity for `L + R ∘ Q` passes from smooth sections to Sobolev sections by density.
   have hF : A.sobolevDifferentialOperatorCLM A hL h.le (φ (A.sobolevMapCLM A τ.contMDiff s u)) =
       A.sobolevDifferentialOperatorCLM A hL h.le (A.sobolevMapCLM A τ.contMDiff s (φ u)) := by
@@ -183,10 +183,10 @@ private theorem sobolevMapCLM_apply_eq_of_forall_sub_mem (hLe : IsSectionEllipti
           (A.sobolevBilinOfFinrankLtTwoMulL A B Q hs u u) := by fun_prop
     refine congrFun ((A.denseRange_ofContMDiffSection s).equalizer (hc.comp T.continuous)
       ((A.sobolevMapCLM A τ.contMDiff t).continuous.comp hc) (funext fun v ↦ ?_)) u
-    simp only [Function.comp_apply, T, SquareChartPartition.sobolevMapCLM_ofContMDiffSection,
+    simp only [Function.comp_apply, T,
+      SquareChartPartition.sobolevMapCLM_contMDiff_ofContMDiffSection,
       SquareChartPartition.sobolevDifferentialOperatorCLM_ofContMDiffSection,
-      SquareChartPartition.sobolevBilinOfFinrankLtTwoMulL_ofContMDiffSection, ← map_add]
-    exact congrArg (A.ofContMDiffSection t) (hτ v)
+      SquareChartPartition.sobolevBilinOfFinrankLtTwoMulL_ofContMDiffSection, ← map_add, hτ]
   refine sub_eq_zero.1 (Submodule.disjoint_def.1
     (hLe.isCompl_range_sobolevDifferentialOperatorCLM_map A A (rfl : s + l = s + l)
       hsplit).disjoint _ ?_ ?_)

@@ -93,10 +93,9 @@ theorem sobolevGaugeTransform_ofContMDiffSection (u : gaugeGroup G P 𝓘(ℝ, E
     sobolevGaugeTransform hΘ B s u
         (B.ofContMDiffSection s (adTensorialOneFormsEquivSection η)) =
       B.ofContMDiffSection s (adTensorialOneFormsEquivSection (gaugeTransform hΘ u η)) := by
-  rw [sobolevGaugeTransform, SquareChartPartition.sobolevMapCLM_ofContMDiffSection,
+  rw [sobolevGaugeTransform, SquareChartPartition.sobolevMapCLM_contMDiff_ofContMDiffSection,
+    clmApply_gaugeActionOneForm_adTensorialOneFormsEquivSection,
     gaugeTransform_eq_gaugePullback_inv_add hΘ u η, LinearEquiv.map_add, LinearMap.map_add]
-  refine congrArg (fun σ ↦ B.ofContMDiffSection s σ + _) ?_
-  exact clmApply_gaugeActionOneForm_adTensorialOneFormsEquivSection u η
 
 /-- For `u` in the stabilizer of `Θ` the gauge transform `a ↦ u • (Θ + a) - Θ` is linear: it is the
 gauge action `ρ(u) ∘ a` on one-forms. -/

@@ -110,11 +110,8 @@ private theorem linearCombination_sobolevMapCLM_gaugeActionOneForm_eq_zero
       (gaugeActionOneForm (AdjointModule IG G) (u : gaugeGroup G P 𝓘(ℝ, E) IG)).clmApply σ) c
   rw [hσ, map_zero] at h'
   simp only [ContinuousLinearMap.coe_coe, ContinuousLinearMap.apply_apply, Function.comp_def,
-    SquareChartPartition.sobolevMapCLM_ofContMDiffSection] at h h'
-  rw [Function.comp_apply, Function.comp_apply, zero_apply, h]
-  -- The bundle map `⟨⇑τ, τ.contMDiff⟩` produced by `sobolevMapCLM_ofContMDiffSection` is `τ`, by
-  -- structure eta.
-  exact h'.symm
+    SquareChartPartition.sobolevMapCLM_contMDiff_ofContMDiffSection] at h h'
+  rw [Function.comp_apply, Function.comp_apply, zero_apply, h, ← h']
 
 /-- **The stabilizer of a connection acts on `H^s` by uniformly bounded operators**, over a
 connected base and for an `Ad`-invariant norm on the Lie algebra. -/
