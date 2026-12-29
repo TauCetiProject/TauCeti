@@ -401,6 +401,7 @@ theorem IsLeviCivitaConnection.difference_eq_zero (h : g.IsLeviCivitaConnection 
 
 /-- A connection is compatible with the metric of a smooth Riemannian bundle, regarded as a
 nondegenerate metric, exactly when it is compatible with the Riemannian metric. -/
+@[simp]
 theorem isMetricCompatible_ofRiemannianBundle_iff
     [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
     [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] :
