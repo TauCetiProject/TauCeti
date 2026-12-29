@@ -345,6 +345,12 @@ theorem inner_ad_left (X Y Z : S.NormedLieAlgebra) :
   symm; rw [LinearMap.eq_adjoint_iff]; intro Y Z
   simp only [LinearMap.neg_apply, inner_neg_left, S.inner_ad_left, neg_neg]
 
+/-- The bracket with `X` is orthogonal to its argument: `⟪⁅X, Y⁆, Y⟫ = 0`. -/
+theorem inner_lie_self_right (X Y : S.NormedLieAlgebra) : ⟪⁅X, Y⁆, Y⟫ = 0 := by
+  have h := S.inner_ad_left X Y Y
+  rw [LieAlgebra.ad_apply, real_inner_comm _ Y] at h
+  exact self_eq_neg.1 h
+
 end NormedLieAlgebra
 
 section OfTraceForm
