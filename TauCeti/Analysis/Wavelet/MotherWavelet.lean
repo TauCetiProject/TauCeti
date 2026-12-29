@@ -10,6 +10,7 @@ import TauCeti.Analysis.InnerProductSpace.Orthonormal.Basic
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.QuadratureMirror
 import TauCeti.Analysis.InnerProductSpace.Projection.Completeness
 import TauCeti.Analysis.InnerProductSpace.Projection.SupSpan
+import TauCeti.Analysis.Normed.Module.BoundedCoefficients
 
 /-!
 # The wavelet of an orthonormal multiresolution analysis
@@ -99,11 +100,8 @@ theorem hasSum_motherWavelet {h : ℤ → ℝ}
     simp_rw [← real_inner_self_eq_norm_sq, sum_inner, inner_sum, Function.comp_apply,
       Equiv.subLeft_apply, real_inner_smul_left, real_inner_smul_right,
       inner_waveletAtom_one_reflect]
-  -- The signs are `1` on the even integers and `-1` elsewhere.
-  refine (((h1.indicator {n | Even n}).const_smul (2 : ℝ)).sub h1).congr fun n ↦ ?_
-  rcases Int.even_or_odd n with hn | hn
-  · simp [hn, hn.neg_one_zpow, two_smul]
-  · simp [Int.not_even_iff_odd.2 hn, hn.neg_one_zpow, neg_div]
+  exact (h1.smul_of_norm_bounded (a := fun n : ℤ ↦ (-1 : ℝ) ^ n) (M := 1) fun n ↦ by simp).congr
+    fun n ↦ by rw [smul_smul, mul_div_assoc]
 
 /-- The wavelet atoms of level `j` in terms of the scaling atoms of level `j + 1`, in the form of a
 quadrature mirror filter. -/
