@@ -46,8 +46,10 @@ with the `ad(P)`-valued two-forms `ζ` with `d_Θ^* ζ = 0`.
   the thickening at `Θ` to the thickening at the transformed connection.
 * `TauCeti.AssociatedBundle.gaugePullback_mem_kuranishiThickening_iff_of_mem_gaugeStabilizer`: the
   thickening at `Θ` is invariant under the stabilizer of `Θ` in the gauge group.
-* `TauCeti.AssociatedBundle.kuranishiOperator_clmApply_gaugeActionOneForm`: Kuranishi's operator at
-  `Θ` commutes with the stabilizer of `Θ`.
+* `TauCeti.AssociatedBundle.kuranishiOperator_clmApply_gaugeActionOneForm`: Kuranishi's operator is
+  gauge covariant.
+* `kuranishiOperator_clmApply_gaugeActionOneForm_of_mem_gaugeStabilizer`, in the namespace
+  `TauCeti.AssociatedBundle`: Kuranishi's operator at `Θ` commutes with the stabilizer of `Θ`.
 * `TauCeti.AssociatedBundle.exists_openPartialHomeomorph_preimage_harmonicOneForms`: Kuranishi's
   chart of the thickening, which commutes with the stabilizer of `Θ`.
 * `TauCeti.AssociatedBundle.smoothFormalAdjoint_eq_zero_and_gaugeCurvature_add_eq_iff`: the
@@ -126,21 +128,6 @@ theorem adTensorialOneFormsEquivSection_mem_kuranishiThickening_iff
   rw [CovariantDerivative.mem_kuranishiThickening,
     smoothExteriorCovDeriv_add_wedgeOneSection_eq hβ hΘ]
 
-omit [FiniteDimensional ℝ EB] [T2Space M]
-  [ContMDiffVectorBundle ∞ (AdjointModule IG G) (AdjointBundle IG G P) IB]
-  [RiemannianBundle (fun x : M ↦ TangentSpace IB x)]
-  [IsContMDiffRiemannianBundle IB ∞ EB (fun x : M ↦ TangentSpace IB x)] in
-/-- The residual curvature `F_{Θ + η} - F_Θ` is gauge covariant. -/
-private theorem adCurvature_add_gaugePullback_sub_adCurvature (u : gaugeGroup G P IB IG)
-    (η : adTensorialForms G P IB IG 1) :
-    adCurvature hβ ((hΘ.mpullback_gaugeMap u.property).add_isAdTensorialForm
-        (mem_adTensorialForms.1 (gaugePullback u η).property)) -
-      adCurvature hβ (hΘ.mpullback_gaugeMap u.property) =
-      gaugePullback u (adCurvature hβ (hΘ.add_isAdTensorialForm
-        (mem_adTensorialForms.1 η.property)) - adCurvature hβ hΘ) := by
-  rw [map_sub, ← adCurvature_mpullback_gaugeMap, ← adCurvature_mpullback_gaugeMap]
-  simp only [coe_gaugePullback, map_add]
-
 /-- Kuranishi's operator at `Θ` in terms of the curvature: it sends `η` to
 `d_Θ^* (F_{Θ + η} - F_Θ) + ∇ (d_Θ^* η)`. -/
 private theorem kuranishiOperator_adTensorialOneFormsEquivSection
@@ -207,10 +194,61 @@ theorem gaugePullback_mem_kuranishiThickening_iff_of_mem_gaugeStabilizer
   have h := gaugePullback_mem_kuranishiThickening_iff hΘ covT u η
   simpa only [mem_gaugeStabilizer_iff.1 hu] using h
 
+/-- **Gauge covariance of Kuranishi's operator.** For a gauge transformation `u`, Kuranishi's
+operator `α ↦ (d_A^* d_A + ∇ d_A^*) α + d_A^* (½ [α ∧ α])` at the transformed connection
+`A = u · Θ = Φ_{u⁻¹}^* Θ`, applied to `ρ(u) ∘ α`, is `ρ(u)` composed with the operator at `Θ`
+applied to `α`. -/
+theorem kuranishiOperator_clmApply_gaugeActionOneForm (u : gaugeGroup G P IB IG)
+    (α : Cₛ^∞⟮IB; EB →L[ℝ] AdjointModule IG G,
+      fun x : M ↦ TangentSpace IB x →L[ℝ] AdjointBundle IG G P x⟯) :
+    haveI := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
+    haveI := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G)
+      (hΘ.mpullback_gaugeMap u⁻¹.property) ⊤
+    (covariantDerivative (F := AdjointModule IG G) (SmoothForm.mpullback (gaugeMap ↑u⁻¹)
+        (contMDiff_gaugeMap (contMDiff_of_mem_gaugeGroup u⁻¹.property)) Θ)).kuranishiOperator
+        (wedgeOneSection ((2⁻¹ : ℝ) • AdjointBundle.lieSection IG G P IB)) covT
+        ((gaugeActionOneForm (AdjointModule IG G) u).clmApply α) =
+      (gaugeActionOneForm (AdjointModule IG G) u).clmApply
+        ((covariantDerivative (F := AdjointModule IG G) Θ).kuranishiOperator
+          (wedgeOneSection ((2⁻¹ : ℝ) • AdjointBundle.lieSection IG G P IB)) covT α) := by
+  have := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
+  have := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G)
+    (hΘ.mpullback_gaugeMap u⁻¹.property) ⊤
+  have hβ := GroupLieAlgebra.bracketCLM_apply IG G
+  obtain ⟨η, rfl⟩ := adTensorialOneFormsEquivSection.surjective α
+  rw [clmApply_gaugeActionOneForm_adTensorialOneFormsEquivSection,
+    kuranishiOperator_adTensorialOneFormsEquivSection hβ (hΘ.mpullback_gaugeMap u⁻¹.property),
+    kuranishiOperator_adTensorialOneFormsEquivSection hβ hΘ,
+    adCurvature_add_gaugePullback_sub_adCurvature hβ hΘ u⁻¹ η]
+  have hd := smoothExteriorCodifferential_gaugePullback_apply covT hΘ u⁻¹
+    (adCurvature hβ (hΘ.add_isAdTensorialForm (mem_adTensorialForms.1 η.property)) -
+      adCurvature hβ hΘ)
+  have hs := smoothFormalAdjoint_gaugePullback_apply covT hΘ u⁻¹ η
+  simp only [inv_inv] at hd hs
+  -- The covariant derivative of the gauge transform of `d_Θ^* η`.
+  set σ := (covariantDerivative (F := AdjointModule IG G) Θ).smoothFormalAdjoint covT
+    (adTensorialOneFormsEquivSection η)
+  have hσ := fun x ↦ covariantDerivative_mpullback_gaugeMap_inv_gaugeAction hΘ u
+    (σ := σ) (x := x) σ.mdifferentiableAt
+  refine ContMDiffSection.ext fun x ↦ ContinuousLinearMap.ext fun X ↦ ?_
+  have hc : (covariantDerivative (F := AdjointModule IG G) (SmoothForm.mpullback (gaugeMap ↑u⁻¹)
+        (contMDiff_gaugeMap (contMDiff_of_mem_gaugeGroup u⁻¹.property))
+          Θ)).smoothCovariantDerivative
+      ((covariantDerivative (F := AdjointModule IG G) (SmoothForm.mpullback (gaugeMap ↑u⁻¹)
+        (contMDiff_gaugeMap (contMDiff_of_mem_gaugeGroup u⁻¹.property)) Θ)).smoothFormalAdjoint
+          covT (adTensorialOneFormsEquivSection (gaugePullback u⁻¹ η))) x X =
+      gaugeAction ℝ (AdjointModule IG G) x u
+        ((covariantDerivative (F := AdjointModule IG G) Θ).smoothCovariantDerivative σ x X) := by
+    rw [CovariantDerivative.smoothCovariantDerivative_apply,
+      CovariantDerivative.smoothCovariantDerivative_apply, ← hσ, ← funext hs]
+  rw [clmApply_gaugeActionOneForm_apply_apply, ContMDiffSection.coe_add, Pi.add_apply,
+    ContMDiffSection.coe_add, Pi.add_apply, add_apply, add_apply, hd,
+    ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe, hc, map_add]
+
 /-- **Kuranishi's operator commutes with the stabilizer.** For a gauge transformation `u` with
 `Φ_u^* Θ = Θ`, the operator `α ↦ (d_Θ^* d_Θ + ∇ d_Θ^*) α + d_Θ^* (½ [α ∧ α])` on `ad(P)`-valued
 one-forms commutes with the gauge action `α ↦ ρ(u) ∘ α`. -/
-theorem kuranishiOperator_clmApply_gaugeActionOneForm
+theorem kuranishiOperator_clmApply_gaugeActionOneForm_of_mem_gaugeStabilizer
     {u : gaugeGroup G P IB IG} (hu : u ∈ gaugeStabilizer Θ)
     (α : Cₛ^∞⟮IB; EB →L[ℝ] AdjointModule IG G,
       fun x : M ↦ TangentSpace IB x →L[ℝ] AdjointBundle IG G P x⟯) :
@@ -221,38 +259,8 @@ theorem kuranishiOperator_clmApply_gaugeActionOneForm
       (gaugeActionOneForm (AdjointModule IG G) u).clmApply
         ((covariantDerivative (F := AdjointModule IG G) Θ).kuranishiOperator
           (wedgeOneSection ((2⁻¹ : ℝ) • AdjointBundle.lieSection IG G P IB)) covT α) := by
-  have := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
-  have hβ := GroupLieAlgebra.bracketCLM_apply IG G
-  obtain ⟨η, rfl⟩ := adTensorialOneFormsEquivSection.surjective α
-  have hu' := mem_gaugeStabilizer_iff.1 (inv_mem hu)
-  rw [clmApply_gaugeActionOneForm_adTensorialOneFormsEquivSection,
-    kuranishiOperator_adTensorialOneFormsEquivSection hβ hΘ,
-    kuranishiOperator_adTensorialOneFormsEquivSection hβ hΘ]
-  have hF := adCurvature_add_gaugePullback_sub_adCurvature hβ hΘ u⁻¹ η
-  have hd := smoothExteriorCodifferential_gaugePullback_apply covT hΘ u⁻¹
-    (adCurvature hβ (hΘ.add_isAdTensorialForm (mem_adTensorialForms.1 η.property)) -
-      adCurvature hβ hΘ)
-  have hs := smoothFormalAdjoint_gaugePullback_apply covT hΘ u⁻¹ η
-  simp only [hu', inv_inv] at hF hd hs
-  rw [hF]
-  -- The covariant derivative of the gauge transform of `d_Θ^* η`.
-  set σ := (covariantDerivative (F := AdjointModule IG G) Θ).smoothFormalAdjoint covT
-    (adTensorialOneFormsEquivSection η)
-  have hσ := fun x ↦ covariantDerivative_mpullback_gaugeMap_inv_gaugeAction hΘ u
-    (σ := σ) (x := x) σ.mdifferentiableAt
-  simp only [hu'] at hσ
-  refine ContMDiffSection.ext fun x ↦ ContinuousLinearMap.ext fun X ↦ ?_
-  have hc : (covariantDerivative (F := AdjointModule IG G) Θ).smoothCovariantDerivative
-      ((covariantDerivative (F := AdjointModule IG G) Θ).smoothFormalAdjoint covT
-        (adTensorialOneFormsEquivSection (gaugePullback u⁻¹ η))) x X =
-      gaugeAction ℝ (AdjointModule IG G) x u
-        ((covariantDerivative (F := AdjointModule IG G) Θ).smoothCovariantDerivative σ x X) := by
-    rw [CovariantDerivative.smoothCovariantDerivative_apply,
-      CovariantDerivative.smoothCovariantDerivative_apply, ← hσ, ← funext hs]
-  refine Eq.trans ?_
-    (clmApply_gaugeActionOneForm_apply_apply (F := AdjointModule IG G) u _ x X).symm
-  exact (congrArg₂ (· + ·) (DFunLike.congr_fun (hd x) X) hc).trans
-    ((gaugeAction ℝ (AdjointModule IG G) x u).map_add _ _).symm
+  have h := kuranishiOperator_clmApply_gaugeActionOneForm hΘ covT u α
+  simpa only [mem_gaugeStabilizer_iff.1 (inv_mem hu)] using h
 
 end Curvature
 
@@ -429,9 +437,9 @@ theorem exists_openPartialHomeomorph_preimage_harmonicOneForms
     hΘ).exists_openPartialHomeomorph_preimage_harmonicOneForms B Q₀
       (curvatureTensor_covariantDerivative_adjointModule_eq_zero hβ hΘ hcentral) hs
   refine ⟨φ, h0, hφ0, hφ', hφ, hφs, fun u hu a ↦ ?_, hφk⟩
-  rw [sobolevGaugeTransform_eq_sobolevMapCLM hΘ B s hu,
-    sobolevGaugeTransform_eq_sobolevMapCLM hΘ B s hu]
-  exact hφτ _ (kuranishiOperator_clmApply_gaugeActionOneForm hΘ _ hu) a
+  rw [sobolevGaugeTransform_eq_sobolevMapCLM_of_mem_gaugeStabilizer hΘ B s hu,
+    sobolevGaugeTransform_eq_sobolevMapCLM_of_mem_gaugeStabilizer hΘ B s hu]
+  exact hφτ _ (kuranishiOperator_clmApply_gaugeActionOneForm_of_mem_gaugeStabilizer hΘ _ hu) a
 
 end Chart
 

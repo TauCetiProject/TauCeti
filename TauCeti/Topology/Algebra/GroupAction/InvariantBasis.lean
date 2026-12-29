@@ -5,10 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Normed.Group.Basic
 public import Mathlib.Topology.Algebra.Group.Basic
 public import Mathlib.Topology.Algebra.IsUniformGroup.Basic
 public import Mathlib.Topology.Algebra.MulAction
 
+import Mathlib.Analysis.Normed.Group.Continuity
+import Mathlib.Topology.Algebra.Ring.Real
 import TauCeti.Topology.Algebra.GroupAction.Discrete
 
 /-!
@@ -29,7 +32,9 @@ Invariant neighbourhoods also come from small orbits. Let a group, with no topol
 homeomorphisms on a space `X`. If points near `x` have their whole orbits in a set `s`, as for an
 equicontinuous action and a neighbourhood `s` of a fixed point `x`, then `x` has a `G`-stable open
 neighbourhood in `s`
-(`TauCeti.exists_isOpen_forall_smul_mem_subset_of_eventually`).
+(`TauCeti.exists_isOpen_forall_smul_mem_subset_of_eventually`). In particular, for an action on a
+seminormed group with `‖g • x‖ ≤ C ‖x‖`, the point `0` has arbitrarily small invariant open
+neighbourhoods (`TauCeti.exists_isOpen_forall_smul_mem_subset_of_norm_smul_le`).
 -/
 
 public section
@@ -86,5 +91,19 @@ theorem exists_isOpen_forall_smul_mem_subset_of_eventually {G X : Type*} [Group 
   rw [ContinuousAt, inv_smul_smul] at h
   filter_upwards [h hy] with z hz k
   simpa [mul_smul] using hz (k * g)
+
+/-- **Invariant neighbourhoods for a uniformly bounded action.** Let a group act by homeomorphisms
+on a seminormed group with `‖g • x‖ ≤ C ‖x‖`. Then every neighbourhood of `0` contains an invariant
+open neighbourhood of `0`. -/
+theorem exists_isOpen_forall_smul_mem_subset_of_norm_smul_le {G X : Type*} [Group G]
+    [SeminormedAddCommGroup X] [MulAction G X] [ContinuousConstSMul G X] {C : ℝ}
+    (hC : ∀ (g : G) (x : X), ‖g • x‖ ≤ C * ‖x‖) {U : Set X} (hU : U ∈ 𝓝 0) :
+    ∃ W : Set X, IsOpen W ∧ 0 ∈ W ∧ (∀ g : G, ∀ x ∈ W, g • x ∈ W) ∧ W ⊆ U := by
+  obtain ⟨r, hr, hrU⟩ := Metric.mem_nhds_iff.1 hU
+  have hlim : Tendsto (fun x : X ↦ C * ‖x‖) (𝓝 0) (𝓝 0) :=
+    (continuous_const.mul continuous_norm).tendsto' _ _ (by simp)
+  refine exists_isOpen_forall_smul_mem_subset_of_eventually ?_
+  filter_upwards [hlim.eventually_lt_const hr] with x hx g
+  exact hrU (mem_ball_zero_iff.2 ((hC g x).trans_lt hx))
 
 end TauCeti

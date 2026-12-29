@@ -136,8 +136,8 @@ theorem kuranishiOperator_eq_add_smoothCovariantDerivative
       cov.smoothExteriorCodifferential covT
           (cov.smoothExteriorCovDeriv α + (Q.clmApply α).clmApply α) +
         cov.smoothCovariantDerivative (cov.smoothFormalAdjoint covT α) := by
-  rw [kuranishiOperator_apply, smoothOneFormLaplacian_def, map_add]
-  exact add_right_comm _ _ _
+  rw [kuranishiOperator_apply, smoothOneFormLaplacian_def, LinearMap.add_apply,
+    LinearMap.comp_apply, LinearMap.comp_apply, map_add, add_right_comm]
 
 end Thickening
 
