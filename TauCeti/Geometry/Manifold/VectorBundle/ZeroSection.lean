@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Geometry.Manifold.MFDeriv.Atlas
 public import TauCeti.Geometry.Manifold.VectorBundle.TotalSpace.MFDeriv
+import TauCeti.Geometry.Manifold.VectorBundle.Trivialization
 
 /-!
 # Tangent spaces along the zero section
@@ -24,12 +25,17 @@ neighbourhood theorem.
 The horizontal computation generalizes Mathlib's
 `TangentBundle.tangentMap_tangentBundle_pure`, by Sébastien Gouëzel and Floris van Doorn,
 from tangent bundles to vector bundles. The vertical computation uses the scalar-curve case
-`Bundle.TotalSpace.hasMFDerivAt_smul_curve` of the total-space curve criterion.
+`Bundle.TotalSpace.hasMFDerivAt_smul_curve` of the total-space curve criterion. For a bundle
+with normed fibres, the vertical vector given by `v` is the image of `v` under the differential of
+the inclusion of the fibre
+(`TauCeti.Bundle.zeroSectionTangentEquiv_symm_inr_eq_mfderiv_totalSpaceMk`).
 
 For a map of total spaces which preserves the zero section and is linear, `v ↦ L v`, on the fibre
 over `b`, such as the map of a family of linear maps over the identity of the base, the two
 computations give its differential at `0_b` in these splittings: `(u, v) ↦ (u, L v)`
-(`TauCeti.Bundle.zeroSectionTangentEquiv_mfderiv_zeroSectionTangentEquiv_symm`).
+(`TauCeti.Bundle.zeroSectionTangentEquiv_mfderiv_zeroSectionTangentEquiv_symm`). The vertical part
+needs only the linearity on the fibre over `b`
+(`TauCeti.Bundle.mfderiv_zeroSectionTangentEquiv_symm_inr`).
 
 ## References
 
@@ -101,6 +107,30 @@ theorem zeroSectionTangentEquiv_symm_inr (b : B) (v : V b) :
       (mem_baseSet_trivializationAt F V b)]
   exact (one_smul 𝕜 _).symm
 
+section NormedFiber
+
+variable {N : B → Type*} [∀ b, NormedAddCommGroup (N b)] [∀ b, NormedSpace 𝕜 (N b)]
+  [TopologicalSpace (TotalSpace F N)] [FiberBundle F N] [VectorBundle 𝕜 F N]
+
+/-- The vertical tangent vector at the zero vector over `b` given by a fibre vector `v` is the image
+of `v` under the differential of the inclusion of the fibre over `b`. -/
+theorem zeroSectionTangentEquiv_symm_inr_eq_mfderiv_totalSpaceMk (b : B) (v : N b) :
+    (zeroSectionTangentEquiv (I := I) b).symm (0, v) =
+      mfderiv 𝓘(𝕜, N b) (I.prod 𝓘(𝕜, F)) (TotalSpace.mk b) (0 : N b) v := by
+  have hmk : MDifferentiableAt 𝓘(𝕜, N b) (I.prod 𝓘(𝕜, F)) (TotalSpace.mk b) (0 : N b) :=
+    (Manifold.contMDiff_totalSpaceMk (n := 1) (F := F) b).mdifferentiable one_ne_zero _
+  have hline : HasMFDerivAt 𝓘(𝕜) 𝓘(𝕜, N b) (fun t : 𝕜 ↦ t • v) 0
+      (ContinuousLinearMap.toSpanSingleton 𝕜 v) :=
+    (ContinuousLinearMap.toSpanSingleton 𝕜 v).hasFDerivAt.hasMFDerivAt
+  -- the scalar line `t ↦ t • v` in the fibre has velocity `v` at `0`
+  refine (zeroSectionTangentEquiv_symm_inr b v).trans
+    ((mfderiv_comp_apply_of_eq (0 : 𝕜) hmk hline.mdifferentiableAt (zero_smul 𝕜 v)
+      (1 : 𝕜)).trans ?_)
+  rw [hline.mfderiv]
+  exact congrArg (mfderiv 𝓘(𝕜, N b) (I.prod 𝓘(𝕜, F)) (TotalSpace.mk b) (0 : N b)) (one_smul 𝕜 v)
+
+end NormedFiber
+
 /-- In preferred tangent coordinates, the differential of the zero section is the first
 summand inclusion. -/
 theorem mfderiv_zeroSection (b : B) :
@@ -165,6 +195,33 @@ variable {F' : Type*} [NormedAddCommGroup F'] [NormedSpace 𝕜 F']
   [∀ b, TopologicalSpace (W b)] [TopologicalSpace (TotalSpace F' W)]
   [FiberBundle F' W] [VectorBundle 𝕜 F' W]
 
+/-- **The differential of a fibrewise linear map on the vertical vectors.** If a map `f` of total
+spaces is the linear map `L : V b →ₗ W b` on the fibre over `b`, and is differentiable at the zero
+vector over `b`, then its differential there sends the vertical vector given by `v` to the vertical
+vector given by `L v`. -/
+theorem mfderiv_zeroSectionTangentEquiv_symm_inr {f : TotalSpace F V → TotalSpace F' W}
+    {b : B} {L : V b →ₗ[𝕜] W b} (hfL : ∀ v : V b, f ⟨b, v⟩ = ⟨b, L v⟩)
+    (hf : MDifferentiableAt (I.prod 𝓘(𝕜, F)) (I.prod 𝓘(𝕜, F')) f (zeroSection F V b)) (v : V b) :
+    mfderiv (I.prod 𝓘(𝕜, F)) (I.prod 𝓘(𝕜, F')) f (zeroSection F V b)
+        ((zeroSectionTangentEquiv (I := I) b).symm (0, v)) =
+      (zeroSectionTangentEquiv (I := I) (V := W) b).symm (0, L v) := by
+  -- `f` maps the scalar line through `v` to the scalar line through `L v`.
+  have hline : f ∘ (fun t : 𝕜 ↦ (⟨b, t • v⟩ : TotalSpace F V)) =
+      fun t : 𝕜 ↦ (⟨b, t • L v⟩ : TotalSpace F' W) := by
+    funext t
+    rw [Function.comp_apply, hfL, map_smul]
+  have hcurve : MDifferentiableAt 𝓘(𝕜) (I.prod 𝓘(𝕜, F))
+      (fun t : 𝕜 ↦ (⟨b, t • v⟩ : TotalSpace F V)) 0 := by
+    simpa only [one_smul] using (TotalSpace.hasMFDerivAt_smul_curve (IB := I)
+      (⟨b, v⟩ : TotalSpace F V) (hasDerivAt_id' (0 : 𝕜))).mdifferentiableAt
+  have hc0 : (⟨b, (0 : 𝕜) • v⟩ : TotalSpace F V) = zeroSection F V b := by
+    rw [zero_smul]
+    rfl
+  have hcomp := mfderiv_comp_apply (0 : 𝕜) (hc0 ▸ hf) hcurve (1 : 𝕜)
+  rw [hline, hc0] at hcomp
+  rw [zeroSectionTangentEquiv_symm_inr, zeroSectionTangentEquiv_symm_inr]
+  exact hcomp.symm
+
 /-- **The differential of a fibrewise linear map along the zero section.** Let `f` be a map of
 total spaces which sends the zero section to the zero section, and the fibre over `b` to the fibre
 over `b` by a linear map `L : V b →ₗ W b`, and let `f` be differentiable at the zero vector over
@@ -181,33 +238,14 @@ theorem zeroSectionTangentEquiv_mfderiv_zeroSectionTangentEquiv_symm
         (mfderiv (I.prod 𝓘(𝕜, F)) (I.prod 𝓘(𝕜, F')) f (zeroSection F V b)
           ((zeroSectionTangentEquiv (I := I) b).symm (u, v))) =
       (u, L v) := by
-  -- `f` maps the scalar line through `v` to the scalar line through `L v`.
-  have hline : f ∘ (fun t : 𝕜 ↦ (⟨b, t • v⟩ : TotalSpace F V)) =
-      fun t : 𝕜 ↦ (⟨b, t • L v⟩ : TotalSpace F' W) := by
-    funext t
-    rw [Function.comp_apply, hfL, map_smul]
-  have hcurve : MDifferentiableAt 𝓘(𝕜) (I.prod 𝓘(𝕜, F))
-      (fun t : 𝕜 ↦ (⟨b, t • v⟩ : TotalSpace F V)) 0 := by
-    simpa only [one_smul] using (TotalSpace.hasMFDerivAt_smul_curve (IB := I)
-      (⟨b, v⟩ : TotalSpace F V) (hasDerivAt_id' (0 : 𝕜))).mdifferentiableAt
-  have hc0 : (⟨b, (0 : 𝕜) • v⟩ : TotalSpace F V) = zeroSection F V b := by
-    rw [zero_smul]
-    rfl
-  -- The horizontal part is the differential of `f ∘ 0 = 0`, the vertical part the velocity of the
-  -- image of the scalar line.
+  -- The horizontal part is the differential of `f ∘ 0 = 0`.
   have hhor : mfderiv (I.prod 𝓘(𝕜, F)) (I.prod 𝓘(𝕜, F')) f (zeroSection F V b)
       (mfderiv I (I.prod 𝓘(𝕜, F)) (zeroSection F V) b u) =
         mfderiv I (I.prod 𝓘(𝕜, F')) (zeroSection F' W) b u := by
     have hf0 : f ∘ zeroSection F V = zeroSection F' W := funext h0
     rw [← mfderiv_comp_apply b hf (mdifferentiableAt_zeroSection 𝕜 V), hf0]
-  have hver : mfderiv (I.prod 𝓘(𝕜, F)) (I.prod 𝓘(𝕜, F')) f (zeroSection F V b)
-      ((zeroSectionTangentEquiv (I := I) b).symm (0, v)) =
-        (zeroSectionTangentEquiv (I := I) (V := W) b).symm (0, L v) := by
-    have hcomp := mfderiv_comp_apply (0 : 𝕜) (hc0 ▸ hf) hcurve (1 : 𝕜)
-    rw [hline, hc0] at hcomp
-    rw [zeroSectionTangentEquiv_symm_inr, zeroSectionTangentEquiv_symm_inr]
-    exact hcomp.symm
-  rw [zeroSectionTangentEquiv_symm_eq, map_add, hhor, hver]
+  rw [zeroSectionTangentEquiv_symm_eq, map_add, hhor,
+    mfderiv_zeroSectionTangentEquiv_symm_inr hfL hf]
   exact (congrArg (zeroSectionTangentEquiv (I := I) b)
     (zeroSectionTangentEquiv_symm_eq (V := W) b u (L v)).symm).trans
       (ContinuousLinearEquiv.apply_symm_apply _ _)

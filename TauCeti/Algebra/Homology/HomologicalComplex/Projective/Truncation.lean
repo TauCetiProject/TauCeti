@@ -254,7 +254,7 @@ theorem exists_homotopyEquiv_of_exactAt_lt {a : ℤ} (k : ℤ) (ha : ∀ i < a, 
     ⟨(M.truncLE 0).XIsoOfEq (sub_self k) ≪≫ M.truncLEXIsoCycles 0 ≪≫
       K.restrictionCyclesIso (embeddingUpIntDownIntSub k) 0 1 (by simp) (j' := k) (by simp)
         (k' := k - 1) (by simp) (by simp)⟩,
-    ⟨(e.restriction (embeddingDownIntUpIntSub k)).trans (.ofIso (E.unitIso.app K).symm)⟩⟩
+    ⟨(e.restriction (embeddingDownUpSub ℤ k)).trans (.ofIso (E.unitIso.app K).symm)⟩⟩
 
 /-- **Removing an exact upper end of a chain complex**: if `K` is exact in degrees `> l`, has
 projective terms in degrees `≥ l` and the cokernel `K.opcycles l` of the differential into degree
@@ -286,7 +286,7 @@ theorem exists_homotopyEquiv_of_exactAt_gt (l : ℤ) [Projective (K.opcycles l)]
       r.trans (.ofIso ((eval C _ i).mapIso (E.unitIso.app K).symm)),
     fun i hi ↦ ⟨M.truncGEXIso 0 (l - i) ≪≫ (eval C _ i).mapIso (E.unitIso.app K).symm⟩,
     ⟨(M.truncGE 0).XIsoOfEq (sub_self l) ≪≫ M.truncGEXIsoOpcycles 0 ≪≫ eQ⟩,
-    ⟨(e.restriction (embeddingDownIntUpIntSub l)).symm.trans (.ofIso (E.unitIso.app K).symm)⟩⟩
+    ⟨(e.restriction (embeddingDownUpSub ℤ l)).symm.trans (.ofIso (E.unitIso.app K).symm)⟩⟩
 
 /-! ### Terms in a class closed under cancellation -/
 

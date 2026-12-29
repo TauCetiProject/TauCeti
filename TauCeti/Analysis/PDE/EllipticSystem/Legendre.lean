@@ -30,7 +30,8 @@ The **symbol** of `A` at `η` is the `N × N` matrix
 
 * `Matrix.dotProduct_systemSymbol_mulVec`: `ζ ⬝ᵥ A(η) ζ' = (ζ ⊗ η) ⬝ᵥ A (ζ' ⊗ η)`. The symbol is
   additive and homogeneous in `A` (`Matrix.systemSymbol_add`, `Matrix.systemSymbol_smul`) and
-  homogeneous of degree two in `η` (`Matrix.systemSymbol_smul_right`). The symbol of `Aᵀ` is the
+  homogeneous of degree two in `η` (`Matrix.systemSymbol_smul_right`), and it is continuous in `η`
+  (`Matrix.continuous_systemSymbol`). The symbol of `Aᵀ` is the
   transpose of the symbol (`Matrix.systemSymbol_transpose`), and for real `A` the symbol of the
   symmetric part of `A` is the symmetric part of the symbol
   (`Matrix.systemSymbol_coefficientSymmetricPart`).
@@ -154,6 +155,14 @@ theorem systemSymbol_transpose (A : Matrix (κ × ι) (κ × ι) R) (η : ι →
   rw [Finset.sum_comm]
   exact Finset.sum_congr rfl fun _ _ => Finset.sum_congr rfl fun _ _ => mul_right_comm _ _ _
 
+/-- The symbol is continuous in the covector. -/
+@[fun_prop]
+theorem continuous_systemSymbol [TopologicalSpace R] [IsTopologicalSemiring R]
+    (A : Matrix (κ × ι) (κ × ι) R) : Continuous (systemSymbol A) :=
+  continuous_matrix fun i j => by
+    simp only [systemSymbol_apply]
+    fun_prop
+
 variable [Fintype κ]
 
 /-- The bilinear form of the symbol at `(ζ, ζ')` is the bilinear form of the tensor at the
@@ -195,6 +204,12 @@ theorem systemSymbol_neg (A : Matrix (κ × ι) (κ × ι) R) (η : ι → R) :
 theorem systemSymbol_sub (A B : Matrix (κ × ι) (κ × ι) R) (η : ι → R) :
     systemSymbol (A - B) η = systemSymbol A η - systemSymbol B η := by
   simp [sub_eq_add_neg]
+
+/-- The symbol is even in the covector. -/
+@[simp]
+theorem systemSymbol_neg_right (A : Matrix (κ × ι) (κ × ι) R) (η : ι → R) :
+    systemSymbol A (-η) = systemSymbol A η := by
+  simpa using systemSymbol_smul_right A (-1) η
 
 /-- **Null Lagrangians.** A tensor `T` antisymmetric in the coordinate indices,
 `T^{αβ}_{ij} = −T^{βα}_{ij}`, has zero symbol. So `T(ζ ⊗ η) : (ζ ⊗ η) = 0`

@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.ODE.RungeKutta.Order.Defect
-import Mathlib.Analysis.Calculus.ContDiff.Operations
-import Mathlib.Analysis.Calculus.Deriv.Pow
+public import TauCeti.Analysis.ODE.RungeKutta.Stability.Function
 import Mathlib.LinearAlgebra.Matrix.Notation
 
 /-!
@@ -16,8 +15,9 @@ import Mathlib.LinearAlgebra.Matrix.Notation
 `TauCeti.ButcherTableau.rk4` is the explicit four-stage tableau with nodes `(0, 1/2, 1/2, 1)` and
 weights `(1/6, 1/3, 1/3, 1/6)`, whose stage `i + 1` evaluates the field at the point reached from
 stage `i`. For a field that depends on time only it is Simpson's rule. It satisfies the eight order
-conditions through order four, so it has order four; it does not have order five, since Simpson's
-rule is not exact for `t ^ 4`: along `y = t ^ 5 / 5` the defect at `t = 0` is `-h ^ 5 / 120`.
+conditions through order four, so it has order four; it does not have order five, since no
+explicit method with four stages does. Its stability function is the Taylor polynomial of degree
+four of the exponential, `R z = 1 + z + z ^ 2 / 2 + z ^ 3 / 6 + z ^ 4 / 24`.
 
 ## Main declarations
 
@@ -29,6 +29,7 @@ rule is not exact for `t ^ 4`: along `y = t ^ 5 / 5` the defect at `t = 0` is `-
   evaluations of one step, and their combination with the weights.
 * `TauCeti.ButcherTableau.rk4_orderConditions`: it satisfies the order conditions through four.
 * `TauCeti.ButcherTableau.rk4_hasOrder_iff`: it has order `p` exactly for `p ≤ 4`.
+* `TauCeti.ButcherTableau.stabilityFunction_rk4`: its stability function.
 
 ## References
 
@@ -37,9 +38,6 @@ rule is not exact for `t ^ 4`: along `y = t ^ 5 / 5` the defect at `t = 0` is `-
 -/
 
 public section
-
-open Function Set
-open scoped ContDiff
 
 namespace TauCeti
 
@@ -111,36 +109,19 @@ theorem rk4_orderConditions : rk4.OrderConditions 4 := by
   rw [orderConditions_four_iff]
   norm_num [Fin.sum_univ_four, Matrix.mulVec, dotProduct]
 
-/-- The defect of the `rk4` method for `y' = t ^ 4 v`, along `y = (t ^ 5 / 5) v` at `t = 0`, is
-`-(h ^ 5 / 120) v`. -/
-private theorem oneStepDefect_rk4 {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] (v : E)
-    (h : ℝ) : oneStepDefect (rk4.increment fun t _ ↦ t ^ 4 • v) (fun t ↦ (t ^ 5 / 5) • v) 0 h =
-      (-(h ^ 5 / 120)) • v := by
-  simp only [oneStepDefect_def, rk4_increment, smul_smul, ← add_smul, ← sub_smul]
-  congr 1
-  ring
-
 /-- **The classical Runge–Kutta method has order four and no higher.** -/
-theorem rk4_hasOrder_iff {p : ℕ} : rk4.HasOrder p ↔ p ≤ 4 := by
-  refine ⟨fun hT ↦ ?_, (rk4_orderConditions.hasOrder le_rfl rk4_isExplicit rk4_c_eq_sum).mono⟩
-  by_contra! hp
-  let v : EuclideanSpace ℝ (Fin 1) := EuclideanSpace.single 0 1
-  obtain ⟨C, hC⟩ := hasOrder_iff.1 (hT.mono (Nat.succ_le_of_lt hp)) 1 (fun t _ ↦ t ^ 4 • v)
-    (fun t ↦ (t ^ 5 / 5) • v) 0 1 (by simp only [uncurry_def]; fun_prop) fun t _ ↦ by
-      refine (((hasDerivAt_pow 5 t).div_const 5).smul_const v).hasDerivWithinAt.congr_deriv ?_
-      norm_num
-  have hbd {h : ℝ} (h0 : 0 < h) (h1 : h ≤ 1) : 1 / 120 ≤ C * h := by
-    have := hC 0 h le_rfl h0.le (by simpa using h1)
-    rw [oneStepDefect_rk4, norm_smul, norm_neg, Real.norm_of_nonneg (by positivity)] at this
-    have hv : ‖v‖ = 1 := by simp [v]
-    rw [hv, mul_one] at this
-    have h5 : 0 < h ^ 5 := by positivity
-    exact le_of_mul_le_mul_right (by linarith [pow_succ h 5]) h5
-  have hC0 : 0 < C := by linarith [hbd one_pos le_rfl]
-  have := hbd (h := min 1 (1 / (240 * C))) (by positivity) (min_le_left _ _)
-  have h2 : C * min 1 (1 / (240 * C)) ≤ C * (1 / (240 * C)) := by gcongr; exact min_le_right _ _
-  have h3 : C * (1 / (240 * C)) = 1 / 240 := by field_simp
-  linarith
+theorem rk4_hasOrder_iff {p : ℕ} : rk4.HasOrder p ↔ p ≤ 4 :=
+  ⟨fun hT ↦ not_lt.1 fun hp ↦ not_hasOrder_of_isExplicit rk4_isExplicit hp hT,
+    (rk4_orderConditions.hasOrder le_rfl rk4_isExplicit rk4_c_eq_sum).mono⟩
+
+/-- The stability function of the classical Runge–Kutta method is
+`R z = 1 + z + z ^ 2 / 2 + z ^ 3 / 6 + z ^ 4 / 24`. -/
+@[simp]
+theorem stabilityFunction_rk4 (z : ℂ) :
+    rk4.stabilityFunction z = 1 + z + z ^ 2 / 2 + z ^ 3 / 6 + z ^ 4 / 24 := by
+  rw [stabilityFunction_eq_sum_of_orderConditions rk4_isExplicit rk4_c_eq_sum le_rfl
+    rk4_orderConditions]
+  simp [Finset.sum_range_succ, Nat.factorial]
 
 end ButcherTableau
 
