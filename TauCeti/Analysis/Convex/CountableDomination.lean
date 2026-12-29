@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.Convex.Basic
 public import Mathlib.Order.Filter.ENNReal
-public import Mathlib.Topology.Instances.ENNReal.Lemmas
 
 /-!
 # Domination of a sequence in a convex set of functions closed under lower limits

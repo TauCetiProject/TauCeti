@@ -12,10 +12,12 @@ import Mathlib.MeasureTheory.Integral.Lebesgue.Countable
 # Examples of numeraires for the logarithm
 
 The null hypothesis on `Bool` with one law, the Dirac mass at `false`, has the e-variables `Y` with
-`Y false ≤ 1`. The observation `true` is impossible under the null, and the numeraire for every
-finite measure `P` is infinite there. The integral of the ratios is at most `P {false}`, which is
-the measure of the set where the numeraire is positive and finite. This bound cannot be replaced
-with the total mass of `P`, which is also a bound for functions smaller than the numeraire.
+`Y false ≤ 1`. The observation `true` is impossible under the null, and the function with value `1`
+at `false` and `∞` at `true` is a numeraire for every finite measure `P`. Since numeraires are
+unique up to `P`-null sets, the value `∞` at `true` is necessary only if `P {true} ≠ 0`. The
+integral of the ratios is at most `P {false}`, which is the measure of the set where this numeraire
+is positive and finite. This bound cannot be replaced with the total mass of `P`, which is also a
+bound for functions smaller than the numeraire.
 -/
 
 public section
@@ -25,8 +27,8 @@ open scoped ENNReal
 
 namespace TauCeti
 
-/-- The numeraire for the null `{δ_false}` on `Bool`: it is infinite at `true`, which is impossible
-under the null. -/
+/-- A numeraire for the null `{δ_false}` on `Bool`, chosen to be infinite at `true`, which is
+impossible under the null. If `P {true} = 0`, its value at `true` could be any other one. -/
 example (P : Measure Bool) :
     let X : Bool → ℝ≥0∞ := fun b ↦ if b then ∞ else 1
     ∫⁻ b, X b ∂(Measure.dirac false) ≤ 1 ∧ P {b | X b ≠ 0 ∧ X b ≠ ∞} = P {false} ∧

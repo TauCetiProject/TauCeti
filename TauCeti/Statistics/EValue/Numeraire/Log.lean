@@ -6,13 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Convex.Basic
-public import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Basic
 import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLogExp
 import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
-import Mathlib.MeasureTheory.Function.LpSpace.Complete
 import Mathlib.MeasureTheory.Integral.Lebesgue.DominatedConvergence
 import TauCeti.Analysis.Convex.CountableDomination
+import TauCeti.Basic.ENNReal.Real
+import TauCeti.Data.ENNReal.Inv
+import TauCeti.MeasureTheory.Integral.Lebesgue.Div
 
 /-!
 # Existence and uniqueness of numeraires for the logarithm
@@ -26,17 +27,17 @@ of `X / X`, so this is the first-order condition for `X` to maximize the expecte
 null hypothesis: the measurable functions with integral at most `1` for every measure of `S`. The
 numeraire is then the best e-variable against the alternative `P`.
 
-This file proves that a convex set of functions which contains `1` and is closed under the lower
-limit of sequences has a numeraire. There is no assumption on the greatest expected logarithm, which
-may be infinite, and for a null hypothesis there is no dominating measure. A numeraire is unique up
-to `P`-null sets.
+This file proves that a convex set of `P`-almost everywhere measurable functions which contains `1`
+and is closed under the lower limit of sequences has a numeraire. There is no assumption on the
+greatest expected logarithm, which may be infinite, and for a null hypothesis no dominating measure
+is assumed. Two almost everywhere measurable numeraires are equal up to a `P`-null set.
 
 ## Main results
 
 * `Convex.exists_forall_lintegral_div_le`: existence of a numeraire for the logarithm.
 * `TauCeti.exists_forall_lintegral_div_le_of_measure_univ_le_one`: the case of the e-variables of a
   set of measures of mass at most `1`.
-* `TauCeti.ae_eq_of_lintegral_div_le`: uniqueness.
+* `AEMeasurable.ae_eq_of_lintegral_div_le`: uniqueness up to null sets.
 * `Convex.exists_forall_lintegral_div_mul_one_add_le`: existence of a numeraire for the bounded
   utility `x ↦ log ((x⁻¹ + c)⁻¹)`.
 
@@ -67,7 +68,7 @@ extraction of convergent convex combinations (Komlós' lemma) used in the litera
 public section
 
 open Filter MeasureTheory Set
-open scoped ENNReal Topology
+open scoped ENNReal NNReal Topology
 
 namespace TauCeti
 
@@ -79,13 +80,6 @@ variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {𝓔 : Set (�
 `x ↦ (1 + x)⁻¹` from `[0, ∞]` to `[0, 1]`. -/
 private noncomputable def sqDist (x y : ℝ≥0∞) : ℝ≥0∞ :=
   ‖(1 + x)⁻¹.toReal - (1 + y)⁻¹.toReal‖ₑ ^ 2
-
-private theorem exists_eq_ofReal {x : ℝ≥0∞} (hx : x ≠ ∞) : ∃ r : ℝ, 0 ≤ r ∧ x = .ofReal r :=
-  ⟨x.toReal, ENNReal.toReal_nonneg, (ENNReal.ofReal_toReal hx).symm⟩
-
-private theorem exists_pos_eq_ofReal {x : ℝ≥0∞} (hx0 : x ≠ 0) (hx : x ≠ ∞) :
-    ∃ r : ℝ, 0 < r ∧ x = .ofReal r :=
-  ⟨x.toReal, ENNReal.toReal_pos hx0 hx, (ENNReal.ofReal_toReal hx).symm⟩
 
 private theorem toReal_inv_one_add_ofReal {x : ℝ} (hx : 0 ≤ x) :
     (1 + ENNReal.ofReal x)⁻¹.toReal = (1 + x)⁻¹ := by
@@ -128,8 +122,8 @@ private theorem sqDist_eq_zero {x y : ℝ≥0∞} : sqDist x y = 0 ↔ x = y := 
     ENNReal.toReal_eq_toReal_iff' (by simp) (by simp), inv_inj] at h
   exact (ENNReal.add_right_inj ENNReal.one_ne_top).1 h
 
-/-- A sequence of functions with values in `[0, ∞]` which is Cauchy for the integral of `sqDist` has
-a subsequence which converges almost everywhere in `[0, ∞]`. -/
+/-- A sequence of almost everywhere measurable functions with values in `[0, ∞]` which is Cauchy for
+the integral of `sqDist` has a subsequence which converges almost everywhere in `[0, ∞]`. -/
 private theorem exists_strictMono_ae_exists_tendsto [IsFiniteMeasure P] {X : ℕ → Ω → ℝ≥0∞}
     (hX : ∀ n, AEMeasurable (X n) P) {b : ℕ → ℝ≥0∞} (hb : Tendsto b atTop (𝓝 0))
     (h : ∀ n m, ∫⁻ ω, sqDist (X n ω) (X m ω) ∂P ≤ b n + b m) :
@@ -188,10 +182,16 @@ private theorem logOneAddInv_ofReal {x : ℝ} (hx : 0 < x) :
     ← ENNReal.ofReal_add zero_le_one (by positivity), ENNReal.log_ofReal_of_pos (by positivity),
     EReal.real_coe_toENNReal]
 
+private theorem logOneAddInv_ne_top {x : ℝ≥0∞} (hx : x ≠ 0) : logOneAddInv x ≠ ∞ := by
+  simp [logOneAddInv, hx]
+
 private theorem inv_one_add_le_log {x : ℝ} (hx : 0 < x) : (1 + x)⁻¹ ≤ Real.log (1 + x⁻¹) := by
   refine le_trans (le_of_eq ?_) (Real.one_sub_inv_le_log_of_pos (by positivity))
   field_simp
   ring
+
+private theorem log_one_add_inv_nonneg {x : ℝ} (hx : 0 < x) : 0 ≤ Real.log (1 + x⁻¹) :=
+  Real.log_nonneg (by linarith [inv_pos.2 hx])
 
 /-- Uniform convexity of `x ↦ log (1 + x⁻¹)` at midpoints, for positive real numbers. -/
 private theorem log_midpoint_add_le {x y : ℝ} (hx : 0 < x) (hy : 0 < y) :
@@ -233,77 +233,41 @@ private theorem log_midpoint_add_le {x y : ℝ} (hx : 0 < x) (hy : 0 < y) :
   linarith
 
 private theorem inv_mul_sqDist_top_le (x : ℝ≥0∞) : 10⁻¹ * sqDist ∞ x ≤ 2⁻¹ * logOneAddInv x := by
-  obtain rfl | hx0 := eq_or_ne x 0
-  · simp [ENNReal.mul_top]
-  obtain rfl | hx := eq_or_ne x ∞
-  · simp
-  obtain ⟨x, hx_pos, rfl⟩ := exists_pos_eq_ofReal hx0 hx
-  rw [logOneAddInv_ofReal hx_pos, sqDist_top_ofReal hx_pos.le]
-  gcongr ?_ * ENNReal.ofReal ?_
-  · exact ENNReal.inv_le_inv.2 (by norm_num)
-  · refine le_trans (pow_le_of_le_one (by positivity) ?_ two_ne_zero) (inv_one_add_le_log hx_pos)
-    exact inv_le_one_of_one_le₀ (by linarith)
+  induction x using ENNReal.cases_top_zero_ofReal with
+  | top => simp
+  | zero => simp [ENNReal.mul_top]
+  | ofReal x hx =>
+    rw [logOneAddInv_ofReal hx, sqDist_top_ofReal hx.le]
+    gcongr ?_ * ENNReal.ofReal ?_
+    · exact ENNReal.inv_le_inv.2 (by norm_num)
+    · refine le_trans (pow_le_of_le_one (by positivity) ?_ two_ne_zero) (inv_one_add_le_log hx)
+      exact inv_le_one_of_one_le₀ (by linarith)
 
 /-- Uniform convexity of `logOneAddInv` at midpoints. -/
 private theorem logOneAddInv_midpoint_add_le (x y : ℝ≥0∞) :
     logOneAddInv (2⁻¹ * x + 2⁻¹ * y) + 10⁻¹ * sqDist x y
       ≤ 2⁻¹ * logOneAddInv x + 2⁻¹ * logOneAddInv y := by
-  obtain rfl | hx0 := eq_or_ne x 0
-  · simp [ENNReal.mul_top]
-  obtain rfl | hy0 := eq_or_ne y 0
-  · simp [ENNReal.mul_top]
-  obtain rfl | hx := eq_or_ne x ∞
-  · simpa [ENNReal.mul_top] using inv_mul_sqDist_top_le y
-  obtain rfl | hy := eq_or_ne y ∞
-  · simpa [ENNReal.mul_top, sqDist_comm] using inv_mul_sqDist_top_le x
-  obtain ⟨x, hx_pos, rfl⟩ := exists_pos_eq_ofReal hx0 hx
-  obtain ⟨y, hy_pos, rfl⟩ := exists_pos_eq_ofReal hy0 hy
-  have h2 : (2⁻¹ : ℝ≥0∞) = .ofReal 2⁻¹ := by
-    rw [ENNReal.ofReal_inv_of_pos two_pos, ENNReal.ofReal_ofNat]
-  have h10 : (10⁻¹ : ℝ≥0∞) = .ofReal 10⁻¹ := by
-    rw [ENNReal.ofReal_inv_of_pos (by norm_num), ENNReal.ofReal_ofNat]
-  have hlog {z : ℝ} (hz : 0 < z) : 0 ≤ Real.log (1 + z⁻¹) :=
-    Real.log_nonneg (by linarith [inv_pos.2 hz])
-  have := hlog hx_pos
-  have := hlog hy_pos
-  have := hlog (z := 2⁻¹ * x + 2⁻¹ * y) (by positivity)
-  rw [sqDist_ofReal hx_pos.le hy_pos.le, h2, h10, ← ENNReal.ofReal_mul (by norm_num),
-    ← ENNReal.ofReal_mul (by norm_num), ← ENNReal.ofReal_add (by positivity) (by positivity),
-    logOneAddInv_ofReal (by positivity), logOneAddInv_ofReal hx_pos, logOneAddInv_ofReal hy_pos,
-    ← ENNReal.ofReal_mul (by norm_num), ← ENNReal.ofReal_mul (by norm_num),
-    ← ENNReal.ofReal_mul (by norm_num), ← ENNReal.ofReal_add (by positivity) (by positivity),
-    ← ENNReal.ofReal_add (by positivity) (by positivity)]
-  exact ENNReal.ofReal_le_ofReal (log_midpoint_add_le hx_pos hy_pos)
+  induction x using ENNReal.cases_top_zero_ofReal with
+  | top => simpa [ENNReal.mul_top] using inv_mul_sqDist_top_le y
+  | zero => simp [ENNReal.mul_top]
+  | ofReal x hx =>
+    induction y using ENNReal.cases_top_zero_ofReal with
+    | top => simpa [ENNReal.mul_top, sqDist_comm] using inv_mul_sqDist_top_le (.ofReal x)
+    | zero => simp [ENNReal.mul_top]
+    | ofReal y hy =>
+      have h := ENNReal.ofReal_le_ofReal (log_midpoint_add_le hx hy)
+      have := log_one_add_inv_nonneg hx
+      have := log_one_add_inv_nonneg hy
+      have := log_one_add_inv_nonneg (x := 2⁻¹ * x + 2⁻¹ * y) (by positivity)
+      simpa (disch := positivity) only [ENNReal.ofReal_add, ENNReal.ofReal_mul,
+        ENNReal.ofReal_inv_of_pos, ENNReal.ofReal_ofNat, ← logOneAddInv_ofReal, ← sqDist_ofReal]
+        using h
 
-/-- The tangent inequality for `logOneAddInv`, between `x` and `z = (1 - t) x + t y`: it bounds the
-increment `logOneAddInv x - logOneAddInv z` from below by `t (y - x) / (z (1 + x))`. -/
-private theorem logOneAddInv_add_le (x : ℝ≥0∞) {y t : ℝ≥0∞} (hy : y ≠ ∞) (ht : t < 1) :
-    logOneAddInv ((1 - t) * x + t * y) + t * (y / (((1 - t) * x + t * y) * (1 + x)))
-      ≤ logOneAddInv x + t * (x / (((1 - t) * x + t * y) * (1 + x))) := by
-  obtain rfl | hx0 := eq_or_ne x 0
-  · simp
-  obtain rfl | hx := eq_or_ne x ∞
-  · simp [ENNReal.mul_top, (tsub_pos_of_lt ht).ne', ENNReal.div_top]
-  obtain ⟨x, hx_pos, rfl⟩ := exists_pos_eq_ofReal hx0 hx
-  obtain ⟨y, hy0, rfl⟩ := exists_eq_ofReal hy
-  obtain ⟨t, ht0, rfl⟩ := exists_eq_ofReal ht.ne_top
-  have ht1 : 0 < 1 - t := sub_pos.2 (ENNReal.ofReal_lt_one.1 ht)
-  have hz : 0 < (1 - t) * x + t * y := by positivity
-  have hlog {z : ℝ} (hz : 0 < z) : 0 ≤ Real.log (1 + z⁻¹) :=
-    Real.log_nonneg (by linarith [inv_pos.2 hz])
-  have := hlog hx_pos
-  have := hlog hz
-  have hz_eq : (1 - ENNReal.ofReal t) * .ofReal x + .ofReal t * .ofReal y
-      = .ofReal ((1 - t) * x + t * y) := by
-    rw [ENNReal.ofReal_add (by positivity) (by positivity), ENNReal.ofReal_mul ht1.le,
-      ENNReal.ofReal_mul ht0, ENNReal.ofReal_sub _ ht0, ENNReal.ofReal_one]
-  rw [hz_eq, logOneAddInv_ofReal hz, logOneAddInv_ofReal hx_pos, ← ENNReal.ofReal_one,
-    ← ENNReal.ofReal_add zero_le_one hx_pos.le, ← ENNReal.ofReal_mul hz.le,
-    ← ENNReal.ofReal_div_of_pos (by positivity), ← ENNReal.ofReal_div_of_pos (by positivity),
-    ← ENNReal.ofReal_mul ht0, ← ENNReal.ofReal_mul ht0,
-    ← ENNReal.ofReal_add (by positivity) (by positivity),
-    ← ENNReal.ofReal_add (by positivity) (by positivity)]
-  refine ENNReal.ofReal_le_ofReal ?_
+/-- The tangent inequality for `x ↦ log (1 + x⁻¹)`, for real numbers. -/
+private theorem log_add_le {x y t : ℝ} (hx : 0 < x) (hy : 0 ≤ y) (ht0 : 0 ≤ t) (ht : t < 1) :
+    Real.log (1 + ((1 - t) * x + t * y)⁻¹) + t * (y / (((1 - t) * x + t * y) * (1 + x)))
+      ≤ Real.log (1 + x⁻¹) + t * (x / (((1 - t) * x + t * y) * (1 + x))) := by
+  have : 0 < 1 - t := sub_pos.2 ht
   have h := Real.log_le_sub_one_of_pos
     (show 0 < (1 + ((1 - t) * x + t * y)⁻¹) / (1 + x⁻¹) by positivity)
   rw [Real.log_div (by positivity) (by positivity)] at h
@@ -313,6 +277,27 @@ private theorem logOneAddInv_add_le (x : ℝ≥0∞) {y t : ℝ≥0∞} (hy : y 
     field_simp
     ring
   linarith
+
+/-- The tangent inequality for `logOneAddInv`, between `x` and `z = (1 - t) x + t y`: it bounds the
+increment `logOneAddInv x - logOneAddInv z` from below by `t (y - x) / (z (1 + x))`. -/
+private theorem logOneAddInv_add_le (x : ℝ≥0∞) {y t : ℝ≥0∞} (hy : y ≠ ∞) (ht : t < 1) :
+    logOneAddInv ((1 - t) * x + t * y) + t * (y / (((1 - t) * x + t * y) * (1 + x)))
+      ≤ logOneAddInv x + t * (x / (((1 - t) * x + t * y) * (1 + x))) := by
+  induction x using ENNReal.cases_top_zero_ofReal with
+  | top => simp [ENNReal.mul_top, (tsub_pos_of_lt ht).ne', ENNReal.div_top]
+  | zero => simp
+  | ofReal x hx =>
+    lift y to ℝ≥0 using hy
+    lift t to ℝ≥0 using ht.ne_top
+    have ht' : (t : ℝ) < 1 := by exact_mod_cast ht
+    have h := ENNReal.ofReal_le_ofReal (log_add_le hx y.coe_nonneg t.coe_nonneg ht')
+    have : 0 < 1 - (t : ℝ) := sub_pos.2 ht'
+    have hz : 0 < (1 - (t : ℝ)) * x + t * y := by positivity
+    have := log_one_add_inv_nonneg hx
+    have := log_one_add_inv_nonneg hz
+    simpa (disch := positivity) only [ENNReal.ofReal_add, ENNReal.ofReal_mul, ENNReal.ofReal_sub,
+      ENNReal.ofReal_div_of_pos, ENNReal.ofReal_one, ENNReal.ofReal_coe_nnreal,
+      ← logOneAddInv_ofReal] using h
 
 /-! ### Numeraires for the bounded logarithms -/
 
@@ -346,8 +331,8 @@ private theorem lintegral_sqDist_le {X Y : Ω → ℝ≥0∞} {i a b : ℝ≥0�
   exact (ENNReal.mul_le_mul_iff_right (by simp) (by simp)).1
     ((ENNReal.add_le_add_iff_left hi).1 h)
 
-/-- The integral of `logOneAddInv` has a minimizer in a convex set of functions which is closed
-under the lower limit of sequences. -/
+/-- The integral of `logOneAddInv` has a minimizer in a convex set of almost everywhere measurable
+functions which is closed under the lower limit of sequences, if its infimum is finite. -/
 private theorem exists_forall_lintegral_logOneAddInv_le [IsFiniteMeasure P] (h𝓔 : Convex ℝ≥0∞ 𝓔)
     (h_liminf : ∀ X : ℕ → Ω → ℝ≥0∞, (∀ n, X n ∈ 𝓔) → (fun ω ↦ liminf (X · ω) atTop) ∈ 𝓔)
     (h_meas : ∀ X ∈ 𝓔, AEMeasurable X P)
@@ -481,12 +466,13 @@ private theorem lintegral_div_mul_one_add_le (h𝓔 : Convex ℝ≥0∞ 𝓔)
           simpa using (ENNReal.Tendsto.sub tendsto_const_nhds hs (Or.inl ENNReal.one_ne_top)).inv
         simpa using ENNReal.Tendsto.mul_const h1 (Or.inl one_ne_zero)
 
-/-- **Existence of a numeraire for a bounded logarithm.** Let `P` be a finite measure and `𝓔`
-a convex set of functions which contains `1` and is closed under the lower limit of sequences. For
-`0 < c < ∞` there is `X ∈ 𝓔` such that `∫⁻ Y / (X * (1 + c * X)) ∂P ≤ ∫⁻ (1 + c * X)⁻¹ ∂P` for every
-`Y ∈ 𝓔`. This is the first-order condition for `X` to maximize in `𝓔` the expectation of the utility
-`x ↦ log ((x⁻¹ + c)⁻¹)`, whose derivative is `x ↦ 1 / (x * (1 + c * x))`. This utility is at most
-`log c⁻¹`, its value at `∞`, and it increases to the logarithm as `c` decreases to `0`. -/
+/-- **Existence of a numeraire for a bounded logarithm.** Let `P` be a finite measure and `𝓔` a
+convex set of `P`-almost everywhere measurable functions with values in `[0, ∞]` which contains `1`
+and is closed under the lower limit of sequences. For `0 < c < ∞` there is `X ∈ 𝓔` such that
+`∫⁻ Y / (X * (1 + c * X)) ∂P ≤ ∫⁻ (1 + c * X)⁻¹ ∂P` for every `Y ∈ 𝓔`. This is the first-order
+condition for `X` to maximize in `𝓔` the expectation of the utility `x ↦ log ((x⁻¹ + c)⁻¹)`, whose
+derivative is `x ↦ 1 / (x * (1 + c * x))`. This utility is at most `log c⁻¹`, its
+value at `∞`, and it increases to the logarithm as `c` decreases to `0`. -/
 theorem _root_.Convex.exists_forall_lintegral_div_mul_one_add_le [IsFiniteMeasure P]
     (h𝓔 : Convex ℝ≥0∞ 𝓔)
     (h_liminf : ∀ X : ℕ → Ω → ℝ≥0∞, (∀ n, X n ∈ 𝓔) → (fun ω ↦ liminf (X · ω) atTop) ∈ 𝓔)
@@ -498,9 +484,7 @@ theorem _root_.Convex.exists_forall_lintegral_div_mul_one_add_le [IsFiniteMeasur
     simpa [𝓕, smul_smul, ENNReal.inv_mul_cancel hc0 hc] using hX
   have h_eq (X : Ω → ℝ≥0∞) : X = c • c⁻¹ • X := by
     rw [smul_smul, ENNReal.mul_inv_cancel hc0 hc, one_smul]
-  have h𝓕 : Convex ℝ≥0∞ 𝓕 := by
-    intro X hX Y hY a b ha hb hab
-    simpa [𝓕, smul_comm c⁻¹] using h𝓔 hX hY ha hb hab
+  have h𝓕 : Convex ℝ≥0∞ 𝓕 := h𝓔.smul_preimage c⁻¹
   have h𝓕_liminf (X : ℕ → Ω → ℝ≥0∞) (hX : ∀ n, X n ∈ 𝓕) :
       (fun ω ↦ liminf (X · ω) atTop) ∈ 𝓕 := by
     have h_eq : c⁻¹ • (fun ω ↦ liminf (X · ω) atTop)
@@ -512,8 +496,7 @@ theorem _root_.Convex.exists_forall_lintegral_div_mul_one_add_le [IsFiniteMeasur
     rw [h_eq X]
     exact (h_meas _ hX).const_smul c
   have h_fin : ∫⁻ ω, logOneAddInv ((c • (1 : Ω → ℝ≥0∞)) ω) ∂P ≠ ∞ := by
-    obtain ⟨r, hr, rfl⟩ := exists_pos_eq_ofReal hc0 hc
-    simpa [logOneAddInv_ofReal hr] using ENNReal.mul_ne_top ENNReal.ofReal_ne_top (by finiteness)
+    simpa using ENNReal.mul_ne_top (logOneAddInv_ne_top hc0) (measure_ne_top P univ)
   obtain ⟨X, hX, hX_min⟩ := exists_forall_lintegral_logOneAddInv_le h𝓕 h𝓕_liminf h𝓕_meas
     (ne_top_of_le_ne_top h_fin (biInf_le _ (h_smul h_one)))
   refine ⟨c⁻¹ • X, hX, fun Y hY ↦ ?_⟩
@@ -521,14 +504,14 @@ theorem _root_.Convex.exists_forall_lintegral_div_mul_one_add_le [IsFiniteMeasur
     (h𝓕_meas _ (h_smul hY)) (ne_top_of_le_ne_top h_fin (hX_min _ (h_smul h_one))) hX_min
   have h_mul (ω : Ω) : c * (c⁻¹ • X) ω = X ω := ENNReal.mul_inv_cancel_left hc0 hc
   simp_rw [h_mul]
-  convert h using 3 with ω
-  rw [← ENNReal.mul_div_mul_left _ _ hc0 hc, ← mul_assoc, h_mul]
-  rfl
+  refine (lintegral_congr fun ω ↦ ?_).trans_le h
+  rw [← ENNReal.mul_div_mul_left _ _ hc0 hc, ← mul_assoc, h_mul, Pi.smul_apply, smul_eq_mul]
 
 /-! ### Numeraires for the logarithm -/
 
-/-- Uniform convexity of the sum of the two ratios of `x` and `y`, with weights `a, b ≤ 1`, for
-positive real numbers. -/
+/-- For positive real numbers `x` and `y`, a lower bound on the sum of their two ratios with weights
+`a, b ≤ 1`: up to an error controlled by the deficits `1 - a` and `1 - b`, it exceeds `2` by at
+least the squared distance between `(1 + x)⁻¹` and `(1 + y)⁻¹`. -/
 private theorem two_add_sq_le {x y a b : ℝ} (hx : 0 < x) (hy : 0 < y) (ha0 : 0 ≤ a) (ha : a ≤ 1)
     (hb0 : 0 ≤ b) (hb : b ≤ 1) :
     2 + ((1 + x)⁻¹ - (1 + y)⁻¹) ^ 2 ≤ y / x * a + x / y * b + (3 * (1 - a) + 3 * (1 - b)) := by
@@ -553,51 +536,43 @@ private theorem two_add_sq_le {x y a b : ℝ} (hx : 0 < x) (hy : 0 < y) (ha0 : 0
   have h3 : (2 + d) * m ≤ (y / x + x / y) * m := by rw [h_ratio]; gcongr
   nlinarith
 
-/-- Uniform convexity of the sum of the two ratios of `x` and `y`, with weights `a, b ≤ 1`. -/
+/-- A lower bound on the sum of the two ratios of `x` and `y` with weights `a, b ≤ 1`: up to an
+error controlled by the deficits `1 - a` and `1 - b`, it exceeds `2` by at least `sqDist x y`. -/
 private theorem two_add_sqDist_le {x y a b : ℝ≥0∞} (hx0 : x ≠ 0) (hx : x ≠ ∞) (hy0 : y ≠ 0)
     (hy : y ≠ ∞) (ha : a ≤ 1) (hb : b ≤ 1) :
     2 + sqDist x y ≤ y / x * a + x / y * b + (3 * (1 - a) + 3 * (1 - b)) := by
-  obtain ⟨x, hx_pos, rfl⟩ := exists_pos_eq_ofReal hx0 hx
-  obtain ⟨y, hy_pos, rfl⟩ := exists_pos_eq_ofReal hy0 hy
-  obtain ⟨a, ha0, rfl⟩ := exists_eq_ofReal (ne_top_of_le_ne_top ENNReal.one_ne_top ha)
-  obtain ⟨b, hb0, rfl⟩ := exists_eq_ofReal (ne_top_of_le_ne_top ENNReal.one_ne_top hb)
-  rw [ENNReal.ofReal_le_one] at ha hb
-  have : 0 ≤ 1 - a := sub_nonneg.2 ha
-  have : 0 ≤ 1 - b := sub_nonneg.2 hb
-  rw [sqDist_ofReal hx_pos.le hy_pos.le, ← ENNReal.ofReal_div_of_pos hx_pos,
-    ← ENNReal.ofReal_div_of_pos hy_pos, ← ENNReal.ofReal_one, ← ENNReal.ofReal_sub _ ha0,
-    ← ENNReal.ofReal_sub _ hb0, ← ENNReal.ofReal_ofNat 2, ← ENNReal.ofReal_ofNat 3,
-    ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity),
-    ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity),
-    ← ENNReal.ofReal_add (by positivity) (by positivity),
-    ← ENNReal.ofReal_add (by positivity) (by positivity),
-    ← ENNReal.ofReal_add (by positivity) (by positivity),
-    ← ENNReal.ofReal_add (by positivity) (by positivity)]
-  exact ENNReal.ofReal_le_ofReal (two_add_sq_le hx_pos hy_pos ha0 ha hb0 hb)
-
-/-- Almost everywhere, a function whose ratio to `X` has a finite integral vanishes where `X` does,
-and is finite where `X` is. -/
-private theorem ae_of_lintegral_div_mul_ne_top {X Y a : Ω → ℝ≥0∞} (hX : AEMeasurable X P)
-    (hY : AEMeasurable Y P) (ha : AEMeasurable a P) (h : ∫⁻ ω, Y ω / X ω * a ω ∂P ≠ ∞) :
-    ∀ᵐ ω ∂P, a ω ≠ 0 → (X ω = 0 → Y ω = 0) ∧ (Y ω = ∞ → X ω = ∞) := by
-  filter_upwards [ae_lt_top' ((hY.div hX).mul ha) h] with ω hω ha0
-  refine ⟨fun hX0 ↦ ?_, fun hY_top ↦ ?_⟩
-  · by_contra hY0
-    simp [hX0, ENNReal.div_zero hY0, ENNReal.top_mul ha0] at hω
-  · by_contra hX_top
-    simp [hY_top, ENNReal.top_div_of_ne_top hX_top, ENNReal.top_mul ha0] at hω
+  induction x using ENNReal.cases_top_zero_ofReal with
+  | top => exact absurd rfl hx
+  | zero => exact absurd rfl hx0
+  | ofReal x hx_pos =>
+    induction y using ENNReal.cases_top_zero_ofReal with
+    | top => exact absurd rfl hy
+    | zero => exact absurd rfl hy0
+    | ofReal y hy_pos =>
+      lift a to ℝ≥0 using ne_top_of_le_ne_top ENNReal.one_ne_top ha
+      lift b to ℝ≥0 using ne_top_of_le_ne_top ENNReal.one_ne_top hb
+      have ha' : (a : ℝ) ≤ 1 := by exact_mod_cast ha
+      have hb' : (b : ℝ) ≤ 1 := by exact_mod_cast hb
+      have h := ENNReal.ofReal_le_ofReal
+        (two_add_sq_le hx_pos hy_pos a.coe_nonneg ha' b.coe_nonneg hb')
+      have : 0 ≤ 1 - (a : ℝ) := sub_nonneg.2 ha'
+      have : 0 ≤ 1 - (b : ℝ) := sub_nonneg.2 hb'
+      simpa (disch := positivity) only [ENNReal.ofReal_add, ENNReal.ofReal_mul, ENNReal.ofReal_sub,
+        ENNReal.ofReal_div_of_pos, ENNReal.ofReal_one, ENNReal.ofReal_ofNat,
+        ENNReal.ofReal_coe_nnreal, ← sqDist_ofReal] using h
 
 /-- Two almost everywhere measurable functions with values in `[0, ∞]`, each of which satisfies the
 condition of a numeraire for the logarithm with respect to the other one, are equal almost
-everywhere. In particular, a set of functions has at most one numeraire for the logarithm up to
-null sets. -/
-theorem ae_eq_of_lintegral_div_le [IsFiniteMeasure P] {X Y : Ω → ℝ≥0∞} (hX : AEMeasurable X P)
-    (hY : AEMeasurable Y P) (hXY : ∫⁻ ω, Y ω / X ω ∂P ≤ P {ω | X ω ≠ 0 ∧ X ω ≠ ∞})
+everywhere. In particular, a set of almost everywhere measurable functions has at most one numeraire
+for the logarithm up to null sets. -/
+theorem _root_.AEMeasurable.ae_eq_of_lintegral_div_le [IsFiniteMeasure P] {X Y : Ω → ℝ≥0∞}
+    (hX : AEMeasurable X P) (hY : AEMeasurable Y P)
+    (hXY : ∫⁻ ω, Y ω / X ω ∂P ≤ P {ω | X ω ≠ 0 ∧ X ω ≠ ∞})
     (hYX : ∫⁻ ω, X ω / Y ω ∂P ≤ P {ω | Y ω ≠ 0 ∧ Y ω ≠ ∞}) :
     X =ᵐ[P] Y := by
-  have h1 := ae_of_lintegral_div_mul_ne_top hX hY aemeasurable_const
+  have h1 := hX.ae_eq_zero_and_eq_top_of_lintegral_div_mul_ne_top hY aemeasurable_const
     (by simpa using ne_top_of_le_ne_top (measure_ne_top _ _) hXY : ∫⁻ ω, Y ω / X ω * 1 ∂P ≠ ∞)
-  have h2 := ae_of_lintegral_div_mul_ne_top hY hX aemeasurable_const
+  have h2 := hY.ae_eq_zero_and_eq_top_of_lintegral_div_mul_ne_top hX aemeasurable_const
     (by simpa using ne_top_of_le_ne_top (measure_ne_top _ _) hYX : ∫⁻ ω, X ω / Y ω * 1 ∂P ≠ ∞)
   simp only [ne_eq, one_ne_zero, not_false_eq_true, forall_const] at h1 h2
   set T := {ω | X ω ≠ 0 ∧ X ω ≠ ∞} with hT_def
@@ -664,8 +639,8 @@ private theorem exists_seq_lintegral_div_le [IsFiniteMeasure P] (h𝓔 : Convex 
       ∀ᵐ ω ∂P, (X k ω = 0 → Y ω = 0) ∧ (Y ω = ∞ → X k ω = ∞) := by
     have h_fin : ∫⁻ ω, a k ω ∂P ≠ ∞ :=
       ne_top_of_le_ne_top (measure_ne_top P univ) ((lintegral_mono (ha_one k)).trans_eq (by simp))
-    filter_upwards [ae_of_lintegral_div_mul_ne_top (h_meas _ (hX k)) (h_meas _ hY) (ha_meas k)
-      (ne_top_of_le_ne_top h_fin (h_le k hY))] with ω hω
+    filter_upwards [(h_meas _ (hX k)).ae_eq_zero_and_eq_top_of_lintegral_div_mul_ne_top
+      (h_meas _ hY) (ha_meas k) (ne_top_of_le_ne_top h_fin (h_le k hY))] with ω hω
     by_cases hX_top : X k ω = ∞
     · simp [hX_top]
     · exact hω (by simp [a, ENNReal.mul_eq_top, hX_top, h4' k])
@@ -686,7 +661,8 @@ private theorem exists_seq_lintegral_div_le [IsFiniteMeasure P] (h𝓔 : Convex 
     · simpa [hωT] using ha_one k ω
     · simp [hωT, a, hω.2.2 hωT, h4 k, ENNReal.mul_top]
 
-/-- The weights of the approximate numeraires tend to `1`. -/
+/-- The weights of the approximate numeraires tend to `1` almost everywhere on `T`, a set on which
+every element of `𝓔` is finite almost everywhere. -/
 private theorem ae_tendsto_inv_one_add (h𝓔 : Convex ℝ≥0∞ 𝓔)
     (h_liminf : ∀ X : ℕ → Ω → ℝ≥0∞, (∀ n, X n ∈ 𝓔) → (fun ω ↦ liminf (X · ω) atTop) ∈ 𝓔)
     {X : ℕ → Ω → ℝ≥0∞} (hX : ∀ k, X k ∈ 𝓔) {T : Set Ω} (hT : MeasurableSet T)
@@ -702,10 +678,7 @@ private theorem ae_tendsto_inv_one_add (h𝓔 : Convex ℝ≥0∞ 𝓔)
   have h_zero : Tendsto (fun k ↦ (4⁻¹) ^ k * X k ω) atTop (𝓝 0) := by
     refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds h_lim (fun _ ↦ zero_le)
       fun k ↦ ?_
-    have h4 : (4⁻¹ : ℝ≥0∞) * 2 = 2⁻¹ := by
-      rw [show (4 : ℝ≥0∞) = 2 * 2 by norm_num,
-        ENNReal.mul_inv (Or.inl two_ne_zero) (Or.inl ENNReal.ofNat_ne_top), mul_assoc,
-        ENNReal.inv_mul_cancel two_ne_zero ENNReal.ofNat_ne_top, mul_one]
+    have h4 : (4⁻¹ : ℝ≥0∞) * 2 = 2⁻¹ := by rw [mul_two, ENNReal.inv_four_add_inv_four]
     calc (4⁻¹) ^ k * X k ω ≤ (4⁻¹) ^ k * (2 ^ (k + 1) * W ω) := by gcongr; exact hXW k ω
       _ = (4⁻¹ * 2) ^ k * (2 * W ω) := by ring
       _ = (2⁻¹) ^ k * (2 * W ω) := by rw [h4]
@@ -754,33 +727,11 @@ private theorem exists_strictMono_ae_restrict_exists_tendsto [IsFiniteMeasure P]
           gcongr <;> exact h_le _ _
   exact (ENNReal.add_le_add_iff_left (by finiteness)).1 h
 
-/-- Fatou's lemma for ratios with weights which tend to `1`. -/
-private theorem lintegral_div_le_of_ae_tendsto {X a : ℕ → Ω → ℝ≥0∞} {Y Z : Ω → ℝ≥0∞} {C : ℝ≥0∞}
-    (hY : AEMeasurable Y P) (hX : ∀ n, AEMeasurable (X n) P) (ha : ∀ n, AEMeasurable (a n) P)
-    (hXZ : ∀ᵐ ω ∂P, Tendsto (fun n ↦ X n ω) atTop (𝓝 (Z ω)))
-    (ha_lim : ∀ᵐ ω ∂P, Tendsto (fun n ↦ a n ω) atTop (𝓝 1))
-    (h_le : ∀ n, ∫⁻ ω, Y ω / X n ω * a n ω ∂P ≤ C) :
-    ∫⁻ ω, Y ω / Z ω ∂P ≤ C := by
-  calc ∫⁻ ω, Y ω / Z ω ∂P
-      ≤ ∫⁻ ω, liminf (fun n ↦ Y ω / X n ω * a n ω) atTop ∂P := by
-        refine lintegral_mono_ae ?_
-        filter_upwards [hXZ, ha_lim] with ω hXω haω
-        have h_lim : Tendsto (fun n ↦ (X n ω)⁻¹ * a n ω) atTop (𝓝 (Z ω)⁻¹) := by
-          simpa using ENNReal.Tendsto.mul hXω.inv (Or.inr ENNReal.one_ne_top) haω
-            (Or.inl one_ne_zero)
-        have h := ENNReal.le_liminf_mul (f := atTop) (u := fun _ : ℕ ↦ Y ω)
-          (v := fun n ↦ (X n ω)⁻¹ * a n ω)
-        rw [liminf_const, h_lim.liminf_eq] at h
-        simpa only [Pi.mul_def, div_eq_mul_inv, mul_assoc] using h
-    _ ≤ liminf (fun n ↦ ∫⁻ ω, Y ω / X n ω * a n ω ∂P) atTop :=
-        lintegral_liminf_le' fun n ↦ by fun_prop
-    _ ≤ liminf (fun _ ↦ C) atTop := liminf_le_liminf (.of_forall h_le)
-    _ = C := liminf_const _
-
 /-- **Existence of a numeraire for the logarithm.** Let `P` be a finite measure and `𝓔` a convex set
-of functions with values in `[0, ∞]` which contains `1` and is closed under the lower limit of
-sequences. There is `X ∈ 𝓔` such that `∫⁻ Y / X ∂P ≤ P {X ≠ 0 ∧ X ≠ ∞}` for every `Y ∈ 𝓔`. The
-supremum of the expected logarithms of the elements of `𝓔` may be infinite. -/
+of `P`-almost everywhere measurable functions with values in `[0, ∞]` which contains `1` and is
+closed under the lower limit of sequences. There is `X ∈ 𝓔` such that
+`∫⁻ Y / X ∂P ≤ P {X ≠ 0 ∧ X ≠ ∞}` for every `Y ∈ 𝓔`. The supremum of the expected logarithms of the
+elements of `𝓔` may be infinite. -/
 theorem _root_.Convex.exists_forall_lintegral_div_le [IsFiniteMeasure P] (h𝓔 : Convex ℝ≥0∞ 𝓔)
     (h_liminf : ∀ X : ℕ → Ω → ℝ≥0∞, (∀ n, X n ∈ 𝓔) → (fun ω ↦ liminf (X · ω) atTop) ∈ 𝓔)
     (h_meas : ∀ X ∈ 𝓔, AEMeasurable X P) (h_one : 1 ∈ 𝓔) :
@@ -802,10 +753,11 @@ theorem _root_.Convex.exists_forall_lintegral_div_le [IsFiniteMeasure P] (h𝓔 
     simp [Z, fun k ↦ (hω k).2.2 hωT]
   -- on `T`, pass to the limit with Fatou's lemma
   have h_int {Y : Ω → ℝ≥0∞} (hY : Y ∈ 𝓔) : ∫⁻ ω in T, Y ω / Z ω ∂P ≤ P T :=
-    lintegral_div_le_of_ae_tendsto (h_meas Y hY).restrict (fun n ↦ (hX_meas (φ n)).restrict)
-      (fun n ↦ (ha_meas (φ n)).restrict)
+    ((h_meas Y hY).restrict.lintegral_div_le_liminf_lintegral_div_mul
+      (fun n ↦ (hX_meas (φ n)).restrict) (fun n ↦ (ha_meas (φ n)).restrict)
       (h_ae.mono fun ω ⟨l, hl⟩ ↦ by simpa [Z, hl.liminf_eq] using hl)
-      (ha_lim.mono fun ω hω ↦ hω.comp hφ.tendsto_atTop) fun n ↦ h_le _ Y hY
+      (ha_lim.mono fun ω hω ↦ hω.comp hφ.tendsto_atTop)).trans
+      (liminf_le_of_frequently_le' (.of_forall fun n ↦ h_le _ Y hY))
   refine ⟨Z, hZ, fun Y hY ↦ ?_⟩
   have h_compl : ∫⁻ ω in Tᶜ, Y ω / Z ω ∂P = 0 := by
     rw [setLIntegral_congr_fun_ae hT.compl
@@ -813,7 +765,7 @@ theorem _root_.Convex.exists_forall_lintegral_div_le [IsFiniteMeasure P] (h𝓔 
   rw [← lintegral_add_compl _ hT, h_compl, add_zero]
   -- the limit is positive and finite almost everywhere on `T`
   refine (h_int hY).trans (measure_mono_ae ?_)
-  have h_fin := ae_of_lintegral_div_mul_ne_top (h_meas _ hZ).restrict
+  have h_fin := (h_meas _ hZ).restrict.ae_eq_zero_and_eq_top_of_lintegral_div_mul_ne_top
     (h_meas _ h_one).restrict aemeasurable_const
     (by simpa using ne_top_of_le_ne_top (measure_ne_top P T) (h_int h_one) :
       ∫⁻ ω in T, (1 : Ω → ℝ≥0∞) ω / Z ω * 1 ∂P ≠ ∞)
@@ -841,8 +793,7 @@ theorem exists_forall_lintegral_div_le_of_measure_univ_le_one {S : Set (Measure 
   have h_liminf (X : ℕ → Ω → ℝ≥0∞) (hX : ∀ n, X n ∈ 𝓔) :
       (fun ω ↦ liminf (X · ω) atTop) ∈ 𝓔 :=
     ⟨.liminf fun n ↦ (hX n).1, fun μ hμ ↦ (lintegral_liminf_le fun n ↦ (hX n).1).trans
-      (liminf_le_of_le (by isBoundedDefault) fun b hb ↦
-        let ⟨n, hn⟩ := hb.exists; hn.trans ((hX n).2 μ hμ))⟩
+      (liminf_le_of_frequently_le' (.of_forall fun n ↦ (hX n).2 μ hμ))⟩
   obtain ⟨X, hX, h_le⟩ := h𝓔.exists_forall_lintegral_div_le (P := P) h_liminf
     (fun X hX ↦ hX.1.aemeasurable) ⟨measurable_one, by simpa using hS⟩
   exact ⟨X, hX, fun Y hY hYS ↦ h_le Y ⟨hY, hYS⟩⟩
