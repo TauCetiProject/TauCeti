@@ -11,8 +11,10 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.Analysis.Calculus.FDeriv.Measurable
 import TauCeti.Probability.Distributions.Gaussian.Planar.Mass
 import Mathlib.Order.Monotone.Extension
+import TauCeti.Analysis.Calculus.Deriv.Parity
 import TauCeti.Analysis.Calculus.Monotone.Basic
 import TauCeti.Analysis.Real.Sqrt
+import TauCeti.MeasureTheory.Integral.OddSymmetric
 
 /-!
 # Gaussian mass under a planar deformation
@@ -264,6 +266,18 @@ theorem boundaryIntegral_congr {w x : ℝ} {f g : ℝ → ℝ} (h : EqOn f g (uI
   simp only [boundaryIntegral_def]
   exact intervalIntegral.integral_congr_uIoo fun t ht ↦ by
     simp only [h ht, h.deriv isOpen_Ioo ht]
+
+/-- For an even profile, the real Bochner integral of the Gaussian graph density over
+`(-w,w)` is twice its integral over `(0,w)`. Both integrals default to zero when the density
+is not integrable on `(-w,w)`. -/
+theorem setIntegral_eq_two_mul_boundaryIntegral {w : ℝ} {f : ℝ → ℝ} (hw : 0 ≤ w)
+    (heven : ∀ x ∈ Ioo (-w) w, f (-x) = f x) :
+    (∫ x in Ioo (-w) w, gaussianPDFReal 0 1 x * gaussianPDFReal 0 1 (f x) *
+      Real.sqrt (1 + deriv f x ^ 2)) = 2 * boundaryIntegral w f 0 := by
+  rw [setIntegral_Ioo_eq_two_smul_of_even hw, smul_eq_mul, boundaryIntegral_def]
+  filter_upwards [ae_restrict_mem measurableSet_Ioo] with x hx
+  rw [gaussianPDFReal_zero_neg, heven x hx,
+    deriv_neg_eq_neg_of_eventually_even ((isOpen_Ioo.eventually_mem hx).mono heven), neg_sq]
 
 /-- The Gaussian arc-length density of a nonincreasing profile, formed with the pointwise
 derivative, is integrable, however steep the profile is near the endpoints. The endpoints may come

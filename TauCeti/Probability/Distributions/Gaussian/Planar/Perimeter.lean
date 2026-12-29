@@ -8,13 +8,11 @@ module
 public import TauCeti.Probability.Distributions.Gaussian.Planar.Deformation
 public import TauCeti.Probability.Distributions.Gaussian.Multivariate
 import TauCeti.Analysis.Calculus.Deriv.NormalShift
-import TauCeti.Analysis.Calculus.Deriv.Parity
 import TauCeti.Analysis.InnerProductSpace.PiL2
 import TauCeti.Analysis.Normed.Group.Pointwise
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.Set
-import TauCeti.MeasureTheory.Measure.MinkowskiContent
-import TauCeti.MeasureTheory.Integral.OddSymmetric
+import TauCeti.MeasureTheory.OuterMeasure.MinkowskiContent
 import TauCeti.Probability.Distributions.Gaussian.Planar.Mass
 import TauCeti.Probability.Distributions.Gaussian.Symmetry
 import TauCeti.Topology.Algebra.Module.AddSMul
@@ -261,16 +259,6 @@ theorem _root_.MeasurableSet.integrableOn_and_setIntegral_add_le_of_tendsto_stdG
   exact integrableOn_and_setIntegral_le_of_setLIntegral_ofReal_le hg.aestronglyMeasurable hn
     Subset.rfl hpos hl
 
-/-- The full graph integral of an even profile is twice its half-boundary integral. -/
-theorem setIntegral_eq_two_mul_boundaryIntegral (hw : 0 ≤ w)
-    (heven : ∀ x ∈ Ioo (-w) w, f (-x) = f x) :
-    (∫ x in Ioo (-w) w, gaussianPDFReal 0 1 x * gaussianPDFReal 0 1 (f x) *
-      √(1 + deriv f x ^ 2)) = 2 * boundaryIntegral w f 0 := by
-  rw [setIntegral_Ioo_eq_two_smul_of_even hw, smul_eq_mul, boundaryIntegral_def]
-  filter_upwards [ae_restrict_mem measurableSet_Ioo] with x hx
-  rw [gaussianPDFReal_zero_neg, heven x hx,
-    deriv_neg_eq_neg_of_eventually_even ((isOpen_Ioo.eventually_mem hx).mono heven), neg_sq]
-
 /-- For an even profile, twice `boundaryIntegral w f 0` plus `2 φ(w) γ(S)` for the two vertical
 sides is at most the outer Gaussian content `d`, the right derivative at zero of the mass of the
 closed neighborhoods. Here `φ` is the standard normal density, `γ` is the standard normal law and
@@ -325,7 +313,7 @@ theorem _root_.MeasurableSet.two_mul_boundaryIntegral_add_le_liminf_stdGaussian_
       ENNReal.ofReal (2 * (boundaryIntegral w f 0 + b * gaussianPDFReal 0 1 w)) :=
     ENNReal.continuous_ofReal.comp (by fun_prop : Continuous fun b : ℝ ↦
       2 * (boundaryIntegral w f 0 + b * gaussianPDFReal 0 1 w))
-  rw [← Measure.liminf_cthickening_sdiff_div_eq_liminf_thickening_sdiff_div]
+  rw [← TauCeti.MeasureTheory.liminf_cthickening_sdiff_div_eq_liminf_thickening_sdiff_div]
   refine le_of_tendsto (ht.continuousWithinAt (x := c) (s := Iio c)) ?_
   filter_upwards [self_mem_nhdsWithin] with b (hb : b < c)
   let S := {y | cdf (gaussianReal 0 1) y ≤ b}

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Measure.Basic
+public import Mathlib.MeasureTheory.OuterMeasure.Basic
 public import Mathlib.Topology.MetricSpace.Thickening
 import Mathlib.Order.Filter.ENNReal
 import Mathlib.Topology.Instances.ENNReal.Lemmas
@@ -21,15 +21,16 @@ without any null-boundary hypothesis on the distance levels.
 
 public section
 
-open Filter Metric Set
+open Filter MeasureTheory Metric Set
 open scoped ENNReal Topology
 
-namespace MeasureTheory.Measure
+namespace TauCeti.MeasureTheory
 
 /-- The lower outer Minkowski content of any set is the same for open and closed
-neighborhoods. Neither measurability of the set nor finiteness of the measure is needed. -/
+neighborhoods. This holds for any outer measure, without a measurable space on the ambient type. -/
 theorem liminf_cthickening_sdiff_div_eq_liminf_thickening_sdiff_div
-    {X : Type*} [PseudoEMetricSpace X] [MeasurableSpace X] (μ : Measure X) (s : Set X) :
+    {X F : Type*} [PseudoEMetricSpace X] [FunLike F (Set X) ℝ≥0∞] [OuterMeasureClass F X]
+    (μ : F) (s : Set X) :
     liminf (fun r : ℝ ↦ μ (cthickening r s \ s) / ENNReal.ofReal r) (𝓝[>] 0) =
       liminf (fun r : ℝ ↦ μ (thickening r s \ s) / ENNReal.ofReal r) (𝓝[>] 0) := by
   refine le_antisymm ?_ (liminf_le_liminf (.of_forall fun r ↦
@@ -54,4 +55,4 @@ theorem liminf_cthickening_sdiff_div_eq_liminf_thickening_sdiff_div
   exact ENNReal.div_le_div_right (measure_mono (sdiff_subset_sdiff_left
     (cthickening_subset_thickening' hr (mul_lt_of_lt_one_left hr ha.2) s))) _
 
-end MeasureTheory.Measure
+end TauCeti.MeasureTheory
