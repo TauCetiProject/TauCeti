@@ -9,7 +9,9 @@ public import TauCeti.Analysis.InnerProductSpace.SpecialOrthogonal
 public import TauCeti.Analysis.Matrix.EuclideanLin
 public import TauCeti.RingTheory.MvPolynomial.LinearSubst
 public import TauCeti.Topology.Algebra.OrthogonalGroup
+import TauCeti.Analysis.InnerProductSpace.IsometricSMul
 import TauCeti.Analysis.InnerProductSpace.OrthogonalSpanSingleton
+import TauCeti.Topology.MetricSpace.IsometricSMul
 
 /-!
 # Real special orthogonal matrices as Euclidean operators
@@ -41,6 +43,19 @@ orthogonal group `TauCeti.specialOrthogonalGroup (EuclideanSpace ℝ ι)`.
 * `TauCeti.apply_eq_of_inner_eq_of_norm_eq`: consequently, in dimension at least three, a
   function invariant under the rotations fixing `η` takes the same value at two points with the
   same inner product with `η` and the same norm.
+* `TauCeti.exists_mul_mul_eq_iff_inner`: in dimension at least three, the double cosets of the
+  stabilizer `K_η` of `η` are classified by `⟪η, g η⟫`: `h ∈ K_η g K_η` exactly when
+  `⟪η, g η⟫ = ⟪η, h η⟫`.
+* `TauCeti.exists_inv_eq_stabilizer_mul_mul`: consequently every `g⁻¹` lies in `K_η g K_η`, which
+  is Gel'fand's criterion for the pair `(SO(ι), K_η)`.
+
+## References
+
+* N. Ja. Vilenkin and A. U. Klimyk, *Representation of Lie Groups and Special Functions*, Vol. 2,
+  Kluwer, 1993, §9.1.9, p. 22.
+* J. Dieudonné, *Special Functions and Linear Representations of Lie Groups*, CBMS Regional
+  Conference Series in Mathematics 42, AMS, 1980, §7, p. 22.
+* A. Wawrzyńczyk, *Group Representations and Special Functions*, Reidel, 1984, §9.1, p. 323.
 -/
 
 public section
@@ -167,7 +182,7 @@ end Rotation
 section Stabilizer
 
 open _root_.Matrix
-open scoped InnerProductSpace
+open scoped InnerProductSpace Matrix.UnitaryGroup
 
 /-- A real special orthogonal matrix acts on `EuclideanSpace ℝ ι` by matrix-vector
 multiplication of coordinates. -/
@@ -244,6 +259,38 @@ theorem apply_eq_of_inner_eq_of_norm_eq {α : Type*} (hι : 3 ≤ Fintype.card �
     f x = f y := by
   obtain ⟨k, hk, rfl⟩ := exists_mem_stabilizer_smul_eq hι hinner hnorm
   exact (hf k hk x).symm
+
+/-- **Double cosets of the stabilizer.** In dimension at least three, `h` lies in the double
+coset `K_η g K_η` of the stabilizer `K_η` of `η` in `SO(ι)` exactly when
+`⟪η, g η⟫ = ⟪η, h η⟫`. -/
+theorem exists_mul_mul_eq_iff_inner (hι : 3 ≤ Fintype.card ι) (η : EuclideanSpace ℝ ι)
+    (g h : Matrix.specialOrthogonalGroup ι ℝ) :
+    (∃ k₁ ∈ MulAction.stabilizer (Matrix.specialOrthogonalGroup ι ℝ) η,
+      ∃ k₂ ∈ MulAction.stabilizer (Matrix.specialOrthogonalGroup ι ℝ) η, h = k₁ * g * k₂) ↔
+      ⟪η, g • η⟫_ℝ = ⟪η, h • η⟫_ℝ := by
+  constructor
+  · rintro ⟨k₁, hk₁, k₂, hk₂, rfl⟩
+    rw [mul_smul, mul_smul, MulAction.mem_stabilizer_iff.mp hk₂,
+      ← inner_smul_smul_of_isIsometricSMul (𝕜 := ℝ) k₁ η (g • η),
+      MulAction.mem_stabilizer_iff.mp hk₁]
+  · intro hinner
+    -- `g η` and `h η` have the same inner product with `η` and the same norm, so a rotation
+    -- `k` fixing `η` takes one to the other, and then `g⁻¹ k⁻¹ h` fixes `η`
+    obtain ⟨k, hk, hkg⟩ := exists_mem_stabilizer_smul_eq hι hinner
+      (by rw [IsIsometricSMul.norm_smul, IsIsometricSMul.norm_smul])
+    refine ⟨k, hk, g⁻¹ * k⁻¹ * h, ?_, by group⟩
+    rw [MulAction.mem_stabilizer_iff, mul_smul, mul_smul, ← hkg, inv_smul_smul, inv_smul_smul]
+
+/-- **Gel'fand's criterion for `(SO(ι), K_η)`.** In dimension at least three, every `g⁻¹` lies in
+the double coset `K_η g K_η` of the stabilizer `K_η` of `η`, since
+`⟪η, g⁻¹ η⟫ = ⟪g η, η⟫ = ⟪η, g η⟫`. -/
+theorem exists_inv_eq_stabilizer_mul_mul (hι : 3 ≤ Fintype.card ι) (η : EuclideanSpace ℝ ι)
+    (g : Matrix.specialOrthogonalGroup ι ℝ) :
+    ∃ k₁ ∈ MulAction.stabilizer (Matrix.specialOrthogonalGroup ι ℝ) η,
+      ∃ k₂ ∈ MulAction.stabilizer (Matrix.specialOrthogonalGroup ι ℝ) η, g⁻¹ = k₁ * g * k₂ :=
+  (exists_mul_mul_eq_iff_inner hι η g g⁻¹).2 <| by
+    rw [← inner_smul_smul_of_isIsometricSMul (𝕜 := ℝ) g η (g⁻¹ • η), smul_inv_smul,
+      real_inner_comm]
 
 end Stabilizer
 
