@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm.SplitHecke.Level
 public import TauCeti.NumberTheory.ModularForms.ThetaLift.DescentPair.Basic
+import TauCeti.NumberTheory.HeckeRing.GLn.HeckePolynomial.Reciprocal
 import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
 
 /-!
@@ -47,6 +48,8 @@ polynomial of a lift, so `H_w(X_*(w))` kills every form with the Hecke polynomia
   `ν_W(w) X_*(w) q^{t-1} = 1`.
 * `TauCeti.ThetaLift.DescentPair.formsHeckePolynomialOperator_liftHeckeRoot_eq_zero`: a form with
   the Hecke polynomials of a lift is killed by `H_w(X_*(w))` at every place `w` off the level.
+* `TauCeti.ThetaLift.DescentPair.HasLiftHeckePolynomial.neg_coeff_pred_eq`: the negative
+  subleading coefficient of the lift Hecke polynomial at `w` off the level.
 
 ## Attribution
 
@@ -56,6 +59,9 @@ Adapted from `New.DescentPair.heckePolyOnForms` and `New.DescentPair.liftHeckeRo
 `src/New/OneLift/HeckeValues/CharacterLift.lean` of leanprover-community/riemann-hypothesis
 (https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6`, Apache 2.0,
 descended from https://github.com/lsernau/grh-lean, Copyright 2026 Anthropic, PBC).
+The coefficient formula is `New.Selmer.neg_coeff_eq_of_hasLiftHeckePolynomial` in
+`src/New/Congruences/GaloisRepresentations/RowsFromEigensystems.lean` of grh-lean, commit
+`72fead102f663d5c7a407964a13dc0cf9d977207`.
 -/
 
 public section
@@ -187,5 +193,40 @@ theorem formsHeckePolynomialOperator_liftHeckeRoot_eq_zero {y : O.formsV}
   rw [coe_formsHeckePolynomialOperator_apply, hT, h0, zero_mul, zero_smul, ZeroMemClass.coe_zero]
 
 end LiftHeckeRoot
+
+open scoped WithZero in
+open Polynomial Finset in
+/-- The negative subleading Hecke coefficient of a nonzero eigenform with lift Hecke polynomials
+is the rescaled first source eigenvalue plus the contribution from the `q`-Pochhammer string.
+For a normalized source system, its coefficient `z w 0` in degree `Fintype.card r` is one. -/
+theorem HasLiftHeckePolynomial.neg_coeff_pred_eq {O : DescentPair Φ r n} {D : WeilData Φ}
+    {ϖ : ∀ w : HeightOneSpectrum (𝓞 E), {π : (w.adicCompletion E)ˣ //
+      (Valued.v : Valuation (w.adicCompletion E) ℤᵐ⁰).IsUniformizer (π : w.adicCompletion E)}}
+    {y : O.formsV} {z : O.liftPlaces → Fin (Fintype.card r + 1) → ℂ}
+    (h : O.HasLiftHeckePolynomial D ϖ y z) (hy : y ≠ 0) (hr : 0 < Fintype.card r)
+    (w : O.liftPlaces) {U : Fin (n + 1) → ℂ}
+    (hU : ∀ i : Fin (n + 1), O.formsSplitHeckeOperator w i y = U i • y) :
+    let q : ℂ := Nat.card (𝓞 E ⧸ w.val.asIdeal)
+    let ν := D.frobeniusValue (O.charW D) (Fintype.card r) w.val (ϖ w.val)
+    let ν' := D.frobeniusValue (O.charV D) n w.val (ϖ w.val)
+    let s := n - Fintype.card r;
+    -(glnHeckePolynomial n q U).coeff (n - 1) =
+      q ^ s * ν / ν' * z w ⟨1, Nat.succ_lt_succ hr⟩ + (ν * ∑ l ∈ range s, q ^ l) * z w 0 := by
+  intro q ν ν' s
+  have hfactor : (glnHeckePolynomial n q U).reflect n =
+      ((glnHeckePolynomial (Fintype.card r) q (z w)).reflect (Fintype.card r)).comp
+        (C (q ^ s * ν / ν') * X) * qPochhammer (C ν * X) (C q) s := by
+    apply Polynomial.funext
+    intro t
+    simp only [eval_mul, eval_comp, eval_C, eval_X, eval_qPochhammer]
+    have hact : O.formsHeckePolynomialOperator w t y =
+        ((glnHeckePolynomial n q U).reflect n).eval t • y := by
+      rw [formsHeckePolynomialOperator_def]
+      exact glnHeckePolynomialOperator_apply_of_forall_apply_eq_smul q _ t hU
+    have hactVal := congrArg (fun f : O.formsV ↦ f.val) hact
+    simp only [coe_formsHeckePolynomialOperator_apply, Submodule.coe_smul] at hactVal
+    refine smul_left_injective ℂ (fun h0 ↦ hy (Subtype.ext h0)) (hactVal.symm.trans ?_)
+    simpa only [mul_comm] using ((O.hasLiftHeckePolynomial_iff D ϖ y z).mp h w).2 t
+  exact neg_coeff_pred_glnHeckePolynomial_eq_of_lift_factorization hr (hr.trans O.card_lt) hfactor
 
 end TauCeti.ThetaLift.DescentPair
