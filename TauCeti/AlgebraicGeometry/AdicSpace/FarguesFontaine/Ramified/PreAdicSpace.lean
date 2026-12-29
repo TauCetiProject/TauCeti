@@ -321,7 +321,7 @@ theorem isUnit_ramifiedSpaYStructureHom_iff {x : W R} :
     exact (ramifiedSpaYInclusion_apply_val ϖ y).symm ▸ H y hy
 
 /-- **`π` is an invertible function on `𝒴`.** -/
-theorem isUnit_ramifiedSpaYStructureHom_algebraMap :
+theorem isUnit_ramifiedSpaYStructureHom_algebraMap_self :
     IsUnit (ramifiedSpaYStructureHom P hI V (algebraMap O (W R) π)) :=
   isUnit_ramifiedSpaYStructureHom_iff.mpr fun y _ ↦ ((mem_ramifiedSpaY_iff ..).mp y.prop).2.1
 

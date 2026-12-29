@@ -277,7 +277,7 @@ private def isColimitQuotientBaseCofork :
         ((Category.id_comp _).trans
           (spaYFrobenius_toHom_comp_quotientPresheafedHom P hI).symm))) :=
   -- on points, `q` is `quotientMap` (`quotientPresheafedHom_base_apply`)
-  TopCat.isColimitCoforkOfIsQuotientMap (spaYFrobenius_base P hI)
+  TopCat.isColimitCyclicQuotientCoforkOfIsQuotientMap (spaYFrobenius_base P hI)
     (isOpenQuotientMap_quotientMap hI).isQuotientMap fun v v' ↦ (quotientMap_eq_iff hI v v').mp
 
 /-- On sections over an open `U` of `𝒳`, Frobenius of `q_* 𝒪_𝒴` is the pullback of functions on

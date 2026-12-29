@@ -32,8 +32,8 @@ in the form in which they are known in an application.
   by the nonzero powers of `φ`, for instance a wandering open.
 * `TopCat.preimage_eq_iUnion_preimage_zpow`: the preimage of the image of a set is the union of the
   translates of the set.
-* `TopCat.isColimitCoforkOfIsQuotientMap`: conversely, a quotient map whose fibres are the orbits of
-  `φ` is a coequalizer of `𝟙 X` and `φ`.
+* `TopCat.isColimitCyclicQuotientCoforkOfIsQuotientMap`: conversely, a quotient map
+  whose fibres are the orbits of `φ` is a coequalizer of `𝟙 X` and `φ`.
 -/
 
 public section
@@ -104,7 +104,7 @@ end OfIsColimit
 /-- **Recognizing the quotient by a homeomorphism**: a quotient map `q` with `q ∘ φ = q` is a
 coequalizer of the identity and `φ` when any two points with the same image are related by an
 integer power of `φ`. -/
-noncomputable def isColimitCoforkOfIsQuotientMap (he : ⇑φ = e) (hq : IsQuotientMap q)
+noncomputable def isColimitCyclicQuotientCoforkOfIsQuotientMap (he : ⇑φ = e) (hq : IsQuotientMap q)
     (h : ∀ x y, q x = q y → ∃ n : ℤ, (e ^ n) y = x) : IsColimit (Cofork.ofπ q w) :=
   Cofork.IsColimit.mk' _ fun s ↦
     have hs : Function.Semiconj s.π e (1 : s.pt ≃ₜ s.pt) := fun x ↦ he ▸ congr($s.condition x).symm

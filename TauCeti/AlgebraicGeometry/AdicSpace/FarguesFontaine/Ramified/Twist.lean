@@ -119,14 +119,16 @@ theorem isFixedSubsheaf_ramifiedPushforwardFrobenius :
 define. -/
 abbrev ramifiedPushforwardStructureHom (U : (Opens (ramifiedSpaXRingSheafedSpace P hI hπ hR h))ᵒᵖ) :
     W R →+* (pushforwardSheaf (ramifiedQuotientRingSheafedSpaceHom P hI hπ hR h)).obj.obj U :=
+  -- the sections of `q_* 𝒪_𝒴` over `U`, and their restriction maps, are by definition those of
+  -- `(ramifiedSpaYPreAdicSpace P hI).toRingPresheafedSpace` over `q⁻¹ U`
   ramifiedSpaYStructureHom P hI
     ((Opens.map (ramifiedQuotientRingSheafedSpaceHom P hI hπ hR h).hom.base).obj U.unop)
 
 /-- `π` is an invertible section of `q_* 𝒪_𝒴`. -/
-theorem isUnit_ramifiedPushforwardStructureHom_algebraMap
+theorem isUnit_ramifiedPushforwardStructureHom_algebraMap_self
     (U : (Opens (ramifiedSpaXRingSheafedSpace P hI hπ hR h))ᵒᵖ) :
     IsUnit (ramifiedPushforwardStructureHom P hI hπ hR h U (algebraMap O (W R) π)) :=
-  isUnit_ramifiedSpaYStructureHom_algebraMap P hI _
+  isUnit_ramifiedSpaYStructureHom_algebraMap_self P hI _
 
 /-- The sections of `q_* 𝒪_𝒴` given by elements of `W_π(R)` are compatible with restriction. -/
 theorem map_ramifiedPushforwardStructureHom
@@ -135,6 +137,7 @@ theorem map_ramifiedPushforwardStructureHom
         (ramifiedPushforwardStructureHom P hI hπ hR h U x) =
       ramifiedPushforwardStructureHom P hI hπ hR h U' x := by
   rw [pushforwardSheaf_obj_map]
+  -- the restriction maps are those of `𝒴`, as explained at `ramifiedPushforwardStructureHom`
   exact map_ramifiedSpaYStructureHom P hI _ _
 
 /-- **Frobenius of `q_* 𝒪_𝒴` on elements of `W_π(R)`** is the Frobenius of `W_π(R)`. So an element
@@ -163,7 +166,7 @@ given by `π ∈ W_π(R)` (`pushforwardSheafι_hom_app_ramifiedSpaXUniformizer`)
 def ramifiedSpaXUniformizer : ((ramifiedSpaXRingSheafedSpace P hI hπ hR h).sheaf.obj.obj (op ⊤))ˣ :=
   ((isFixedSubsheaf_ramifiedPushforwardFrobenius P hI hπ hR h).isUnit_hom_app_iff.mp <|
     (exists_pushforwardSheafι_eq_ramifiedSpaYStructureHom P hI hπ hR h).choose_spec ▸
-      isUnit_ramifiedPushforwardStructureHom_algebraMap P hI hπ hR h _).unit
+      isUnit_ramifiedPushforwardStructureHom_algebraMap_self P hI hπ hR h _).unit
 
 /-- The pullback of the function `π` on `X` to the preimage of an open `U` is the function on `𝒴`
 given by `π ∈ W_π(R)`. -/
@@ -176,6 +179,8 @@ theorem pushforwardSheafι_hom_app_ramifiedSpaXUniformizer
   refine (congr($((pushforwardSheafι
     (ramifiedQuotientRingSheafedSpaceHom P hI hπ hR h)).hom.naturality
       (isTerminalTop.from U.unop).op) (ramifiedSpaXUniformizer P hI hπ hR h).val)).trans ?_
+  -- the element underlying the unit `ramifiedSpaXUniformizer` is by definition (`IsUnit.unit`) the
+  -- section chosen from `exists_pushforwardSheafι_eq_ramifiedSpaYStructureHom`
   refine (congrArg _ (exists_pushforwardSheafι_eq_ramifiedSpaYStructureHom
     P hI hπ hR h).choose_spec).trans ?_
   exact map_ramifiedPushforwardStructureHom ..
@@ -200,7 +205,8 @@ theorem isEigensection_ramifiedSpaXUniformizer_zpow_iff {n : ℤ} :
         (ramifiedPushforwardFrobenius P hI hπ hR h) isTerminalTop
         (ramifiedSpaXUniformizer P hI hπ hR h ^ n).val s ↔
       (ramifiedPushforwardFrobenius P hI hπ hR h).hom.app U s =
-        ((isUnit_ramifiedPushforwardStructureHom_algebraMap P hI hπ hR h U).unit ^ n).val * s :=
+        ((isUnit_ramifiedPushforwardStructureHom_algebraMap_self P hI hπ hR h U).unit ^ n).val *
+          s :=
   isEigensection_zpow_iff
     ((IsUnit.unit_spec _).trans (pushforwardSheafι_hom_app_ramifiedSpaXUniformizer ..).symm)
 
@@ -225,12 +231,12 @@ theorem isEigensection_ramifiedSpaXUniformizer_zpow_neg_natCast_iff {n : ℕ} :
 
 end Sections
 
-/-- **Local eigenunits.** Locally on `X` there are invertible functions `u` on `𝒴` with
-`φ u = π u`. -/
-theorem hasLocalEigenunits_ramifiedSpaXUniformizer :
+/-- **Local eigenunits.** For every invertible global function `c` on `X` there are, locally on `X`,
+invertible functions `u` on `𝒴` with `φ u = c u`. -/
+theorem hasLocalEigenunits_ramifiedPushforwardFrobenius
+    (c : ((ramifiedSpaXRingSheafedSpace P hI hπ hR h).sheaf.obj.obj (op ⊤))ˣ) :
     HasLocalEigenunits (pushforwardSheafι (ramifiedQuotientRingSheafedSpaceHom P hI hπ hR h))
-      (ramifiedPushforwardFrobenius P hI hπ hR h) isTerminalTop
-      (ramifiedSpaXUniformizer P hI hπ hR h).val :=
+      (ramifiedPushforwardFrobenius P hI hπ hR h) isTerminalTop c.val :=
   hasLocalEigenunits_pushforwardSheafι
     (φ := (ramifiedSpaYFrobeniusRingSheafedSpaceIso P hI hπ hR h).hom)
     (isColimitCoforkMapOfIsColimit (PresheafedSpace.forget _) _
@@ -238,14 +244,14 @@ theorem hasLocalEigenunits_ramifiedSpaXUniformizer :
     -- on points, `ramifiedSpaYFrobeniusRingSheafedSpaceIso` is `ramifiedSpaYFrobeniusIso` by
     -- definition
     (nonwanderingSet_ramifiedSpaYFrobeniusIso_hom_base P hI hπ hR)
-    ((ramifiedSpaXUniformizer P hI hπ hR h).isUnit.map
+    (c.isUnit.map
       ((pushforwardSheafι (ramifiedQuotientRingSheafedSpaceHom P hI hπ hR h)).hom.app _).hom)
 
 /-- **`𝒪(n)` is an invertible sheaf** of `𝒪_X`-modules. -/
 instance isInvertible_ramifiedTwist (n : ℤ) :
     SheafOfModules.IsInvertible.{v} (ramifiedTwist P hI hπ hR h n) :=
   isInvertible_eigensheaf.{v} (isFixedSubsheaf_ramifiedPushforwardFrobenius P hI hπ hR h)
-    ((hasLocalEigenunits_ramifiedSpaXUniformizer P hI hπ hR h).zpow n)
+    (hasLocalEigenunits_ramifiedPushforwardFrobenius P hI hπ hR h _)
 
 /-- **The zero twist** is the structure sheaf: `𝒪_X ≅ 𝒪(0)`. -/
 abbrev ramifiedTwistZeroIso :
@@ -260,7 +266,7 @@ abbrev ramifiedTwistTensorIso (m n : ℤ) :
     ramifiedTwist P hI hπ hR h m ⊗ ramifiedTwist P hI hπ hR h n ≅
       ramifiedTwist P hI hπ hR h (m + n) :=
   zpowEigensheafTensorIso.{v} (isFixedSubsheaf_ramifiedPushforwardFrobenius P hI hπ hR h)
-    (hasLocalEigenunits_ramifiedSpaXUniformizer P hI hπ hR h) m n
+    (hasLocalEigenunits_ramifiedPushforwardFrobenius P hI hπ hR h _) m n
 
 /-- Multiplication of functions is an isomorphism of `𝒪(n) ⊗ 𝒪(-n)` with the structure sheaf. -/
 abbrev ramifiedTwistTensorNegIso (n : ℤ) :
@@ -268,13 +274,13 @@ abbrev ramifiedTwistTensorNegIso (n : ℤ) :
       _root_.SheafOfModules.unit.{v}
         (ringCatSheaf (ramifiedSpaXRingSheafedSpace P hI hπ hR h).sheaf) :=
   zpowEigensheafTensorNegIso.{v} (isFixedSubsheaf_ramifiedPushforwardFrobenius P hI hπ hR h)
-    (hasLocalEigenunits_ramifiedSpaXUniformizer P hI hπ hR h) n
+    (hasLocalEigenunits_ramifiedPushforwardFrobenius P hI hπ hR h _) n
 
 /-- **The dual of `𝒪(n)` is `𝒪(-n)`.** -/
 abbrev ramifiedTwistDualIso (n : ℤ) :
     (ramifiedTwist P hI hπ hR h n).dual ≅ ramifiedTwist P hI hπ hR h (-n) :=
   zpowEigensheafDualIso.{v} (isFixedSubsheaf_ramifiedPushforwardFrobenius P hI hπ hR h)
-    (hasLocalEigenunits_ramifiedSpaXUniformizer P hI hπ hR h) n
+    (hasLocalEigenunits_ramifiedPushforwardFrobenius P hI hπ hR h _) n
 
 /-! ### Restriction to opens of `𝒴` -/
 
