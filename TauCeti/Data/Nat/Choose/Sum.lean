@@ -427,6 +427,8 @@ theorem sum_range_two_pow_mul_choose {R : Type*} [CommRing R] (e n : ℕ) :
       (-1) ^ (e + 1) + 2 ^ n * ∑ i ∈ range (e + 1), ((n + e).choose i : R) * (-2) ^ (e - i) := by
   have h := one_sub_pow_mul_sum_range_pow_mul_choose (2 : R) e n
   rw [show (1 : R) - 2 = -1 by ring] at h
+  have hsq (j : ℕ) : ((-1 : R) ^ j) ^ 2 = 1 := by
+    rw [pow_right_comm, neg_one_sq, one_pow]
   have hs : ∑ i ∈ range (e + 1), ((n + e).choose i : R) * (-2) ^ (e - i) =
       -(-1) ^ (e + 1) *
         ∑ i ∈ range (e + 1), ((n + e).choose i : R) * (-1) ^ i * 2 ^ (e - i) := by
@@ -434,12 +436,10 @@ theorem sum_range_two_pow_mul_choose {R : Type*} [CommRing R] (e n : ℕ) :
     refine sum_congr rfl fun i hi ↦ ?_
     obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le (Nat.le_of_lt_succ (mem_range.mp hi))
     rw [Nat.add_sub_cancel_left, pow_succ, pow_add, neg_pow]
-    ring_nf
-    rw [mul_comm i 2, pow_mul, neg_one_sq, one_pow, mul_one]
+    linear_combination -(((n + (i + k)).choose i : R) * (-1) ^ k * 2 ^ k) * hsq i
   rw [hs]
-  have hsq : ((-1 : R) ^ (e + 1)) ^ 2 = 1 := by rw [← pow_mul, mul_comm, pow_mul]; simp
   linear_combination (-1 : R) ^ (e + 1) * h -
-    (∑ i ∈ range n, 2 ^ i * (e + i).choose e : R) * hsq
+    (∑ i ∈ range n, 2 ^ i * (e + i).choose e : R) * hsq (e + 1)
 
 end Nat
 
