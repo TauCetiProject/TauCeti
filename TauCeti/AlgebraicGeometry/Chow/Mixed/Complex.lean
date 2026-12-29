@@ -274,6 +274,7 @@ lemma coe_cubicalToMixed_f_apply [IsLocallyNoetherian X] (α : cubicalCycles X j
   refine (congrArg Subtype.val ?_).trans <|
     (coe_cubicalCycleModulePullback_f_apply (k := k) (𝔸(ULift.{u} (Fin 0); X) ↘ X) 0 rfl α).trans
       (coe_cubicalCyclesPullback _ 0 α)
+  -- `mixedCubicalCycleModule` is, by definition, the `CubicalModule.ofSubmodule` of the lemma.
   exact CubicalModule.coe_ofSubmoduleLift_f_apply
     (hface := fun i ε _ hα ↦ cubicalFace_mem_mixedCycles k i ε hα)
     (hdegen := fun i _ hα ↦ cubicalCyclesDegen_mem_mixedCycles i hα)
@@ -438,6 +439,9 @@ theorem cubicalAxisι_f_zero_eq_simplicialAxisι_f_zero (z : cyclesOfDimension X
   obtain ⟨β, hβ⟩ := (simplicialCyclesZeroEquiv X j).surjective
     (cubicalCycleComplexXZeroEquiv k X j α)
   rw [AddEquiv.symm_apply_apply, ← hβ, AddEquiv.symm_apply_apply]
+  -- The terms of the cubical cycle complex and of the bicomplex are groups of normalized cycles by
+  -- definition (`mixedCycleBicomplex_X_X`), so the evaluations are composed as in
+  -- `cubicalAxisι_f_apply`, and an equality of elements is one of the underlying cycles.
   refine (cubicalAxisι_f_apply k α).trans (.trans ?_ (simplicialAxisι_f_apply k β).symm)
   refine congrArg _ (Subtype.ext (mixedCycles_ext ?_))
   refine (coe_cubicalToMixed_f_apply k α.val).trans (.trans ?_ (coe_simplicialToMixed β).symm)
