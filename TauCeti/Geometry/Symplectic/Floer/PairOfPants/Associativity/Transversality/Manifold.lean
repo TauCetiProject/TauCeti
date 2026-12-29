@@ -27,7 +27,7 @@ one-periodic orbits. This file proves that finitely many Hamiltonian variations,
 graph of `u` over any nonempty open set of the sphere minus the centers, make the linearized Floer
 operator `D_u : W^{1,p}_0 → Lᵖ` onto for `2 < p < ∞`, together with the values at finitely many
 marked points
-(`TauCeti.Floer.exists_hamiltonianVariations_associativityPerturbation_forall_exists_eq`).
+(`exists_hamiltonianVariations_forall_exists_continuousValue_eq_associativityPerturbation`).
 The parameter `τ` is fixed.
 
 Beyond the height `2` of every end `K_τ` is the end Hamiltonian times `dt`
@@ -98,7 +98,7 @@ the sphere. Let `O ⊆ U` be open and nonempty, `W` a neighbourhood of the graph
 Hamiltonian variations `d₁, …, d_N` supported in `W` such that for every `g ∈ Lᵖ(U, F)` and every
 vector field `v` along `u` there are `ξ ∈ W^{1,p}_0(U, F)` and weights `b` with
 `D_u ξ + ∑ bᵢ dᵢ = g` and `χ (z j) (ξ (z j)) = v (z j)` in `T_{u (z j)} M` for all `j`. -/
-theorem exists_hamiltonianVariations_associativityPerturbation_forall_exists_eq
+theorem exists_hamiltonianVariations_forall_exists_continuousValue_eq_associativityPerturbation
     (hσ : σ.IsNondegenerate) (cov : CovariantDerivative I E (TangentSpace I : M → Type _))
     [ContMDiffCovariantDerivative cov (⊤ : ℕ∞)] (htor : cov.IsTorsionFree)
     (hH : ∀ i, Periodic (H i) 1)
