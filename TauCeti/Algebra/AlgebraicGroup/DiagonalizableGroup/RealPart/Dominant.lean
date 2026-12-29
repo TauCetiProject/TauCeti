@@ -48,6 +48,9 @@ is tempered: all its eigenvalues on a faithful representation of `J` are `ι`-pu
 
 ## Main results
 
+* `TauCeti.DiagonalizableGroup.HasConjRealPart.exists_forall_commute_and_comp_root_nonneg`: every
+  real part is made dominant by an element of the Weyl group commuting with the based automorphisms
+  that preserve it.
 * `TauCeti.DiagonalizableGroup.hasConjRealPart_dominantRealPart` and
   `TauCeti.DiagonalizableGroup.HasConjRealPart.eq_dominantRealPart`: if there is a real part, then
   the dominant real part is the unique one that is nonnegative on the simple roots.
@@ -84,8 +87,10 @@ variable {k H K M : Type u} {I N : Type*} [Field k] [PerfectField k] [CommRing H
   (π : K →ₐc[k] MonoidAlgebra k (Multiplicative M)) (b : P.Base)
 
 open Classical in
-/-- The **dominant real part** of the conjugacy class of the point `γ` under `N`: the real part of
-this class that is nonnegative on the simple roots of the base `b`. It is `0` if there is none. -/
+/-- The **dominant real part** of the conjugacy class of the point `γ` under `N`: a chosen real part
+of this class that is nonnegative on the simple roots of the base `b`, and `0` if there is none. It
+is the only one under the hypotheses of
+`TauCeti.DiagonalizableGroup.HasConjRealPart.eq_dominantRealPart`. -/
 noncomputable def dominantRealPart (γ : WithConv (H →ₐ[k] k)) :
     Additive (Multiplicative M) →+ ℝ :=
   if h : ∃ ν, HasConjRealPart ι q f π γ ν ∧
@@ -145,20 +150,38 @@ theorem dominantRealPart_mul_of_pow_eq_one {γ z : WithConv (H →ₐ[k] k)}
 variable {ι q f π} {hπ : Function.Surjective π} {γ : WithConv (H →ₐ[k] k)}
   {ν : Additive (Multiplicative M) →+ ℝ}
 
+/-- **Every real part is made dominant by the Weyl group.** For every real part `ν` of the class of
+`γ` there is an element `w` of the Weyl group of the root datum, commuting with all based
+automorphisms that preserve `ν`, such that `ν ∘ w` is a real part of the class and is nonnegative on
+the simple roots. -/
+theorem HasConjRealPart.exists_forall_commute_and_comp_root_nonneg [Finite I]
+    (h : HasConjRealPart ι q f π γ ν)
+    (hrefl : ∀ i, MulDistribMulAction.toMulAut P.Aut (Multiplicative M)
+      (RootPairing.Equiv.reflection P i) ∈ weylGroup π hπ) :
+    ∃ w : P.weylGroup, ∃ ν' : Additive (Multiplicative M) →+ ℝ,
+      (∀ g ∈ b.basedAut, (∀ m, ν (.ofMul (.ofAdd (g • m))) = ν (.ofMul (.ofAdd m))) →
+        Commute (w : P.Aut) g) ∧
+      (∀ m, ν' (.ofMul (.ofAdd m)) = ν (.ofMul (.ofAdd (w • m)))) ∧
+      HasConjRealPart ι q f π γ ν' ∧ ∀ i ∈ b.support, 0 ≤ ν' (.ofMul (.ofAdd (P.root i))) := by
+  obtain ⟨w, hw, hν⟩ := exists_forall_commute_and_map_smul_root_nonneg b
+    (ν.comp (AddEquiv.additiveMultiplicative M).symm.toAddMonoidHom)
+  have hcomp (m : M) : ν.comp (MulDistribMulAction.toMulAut P.Aut (Multiplicative M)
+      w).toMonoidHom.toAdditive (.ofMul (.ofAdd m)) = ν (.ofMul (.ofAdd (w • m))) := by
+    simp [Subgroup.smul_def]
+  refine ⟨w, _, by simpa using hw, hcomp, h.comp_of_mem_weylGroup
+    (map_weylGroup_le_weylGroup hrefl (Subgroup.mem_map_of_mem _ w.property)), fun i hi ↦ ?_⟩
+  rw [hcomp]
+  simpa using hν i hi
+
 /-- If the conjugacy class of `γ` has a real part, then its dominant real part is one of its real
 parts. -/
 theorem hasConjRealPart_dominantRealPart [Finite I] (h : HasConjRealPart ι q f π γ ν)
     (hrefl : ∀ i, MulDistribMulAction.toMulAut P.Aut (Multiplicative M)
       (RootPairing.Equiv.reflection P i) ∈ weylGroup π hπ) :
     HasConjRealPart ι q f π γ (dominantRealPart ι q f π b γ) := by
-  obtain ⟨w, -, hw⟩ := exists_forall_commute_and_map_smul_root_nonneg b
-    ν.characterFunctional.toAddMonoidHom
-  have hmem := map_weylGroup_le_weylGroup hrefl (Subgroup.mem_map_of_mem _ w.property)
+  obtain ⟨-, ν', -, -, hν'⟩ := h.exists_forall_commute_and_comp_root_nonneg b hrefl
   have hex : ∃ ν, HasConjRealPart ι q f π γ ν ∧
-      ∀ i ∈ b.support, 0 ≤ ν (.ofMul (.ofAdd (P.root i))) :=
-    ⟨_, h.comp_of_mem_weylGroup hmem, fun i hi ↦ by
-      simpa only [AddMonoidHom.comp_toMulAut_apply_ofMul_ofAdd, LinearMap.toAddMonoidHom_coe,
-        AddMonoidHom.characterFunctional_apply, Subgroup.smul_def] using hw i hi⟩
+      ∀ i ∈ b.support, 0 ≤ ν (.ofMul (.ofAdd (P.root i))) := ⟨ν', hν'⟩
   rw [dominantRealPart, dite_eq_left hex]
   exact hex.choose_spec.1
 
@@ -216,10 +239,8 @@ theorem HasConjRealPart.eq_dominantRealPart (h : HasConjRealPart ι q f π γ ν
     ν = dominantRealPart ι q f π b γ := by
   have : Finite I := finite_index_of_range_root_subset_nontrivialAdjointWeights hroots.ge
   obtain ⟨w, hw⟩ := h.exists_weylGroup_dominantRealPart_smul hT hf b hroots hrefl
-  refine AddMonoidHom.characterFunctional.injective
-    (eq_of_forall_nonneg_of_forall_map_smul_eq (b := b) (w := w) ?_ ?_ ?_) <;>
-    simp only [AddMonoidHom.characterFunctional_apply]
-  exacts [hν, fun _ ↦ dominantRealPart_root_nonneg ι q f π b γ, hw]
+  exact eq_of_forall_nonneg_of_forall_map_ofMul_ofAdd_smul_eq hν
+    (fun _ ↦ dominantRealPart_root_nonneg ι q f π b γ) hw
 
 /-- **The dominant real part is fixed by Frobenius.** Let `γ` lie in the coset under `N` of a point
 `F` of `J` normalizing `N` and `T`. If `F` acts on the characters of `T` through an automorphism `g`
@@ -239,9 +260,11 @@ theorem dominantRealPart_smul {hπf : Function.Surjective (π.comp f)}
   obtain ⟨ν, h⟩ := h
   have key := (hasConjRealPart_dominantRealPart b h hrefl).comp_normalizerCharacterHom F hF hγ
   rw [hgF] at key
-  rw [← AddMonoidHom.comp_toMulAut_apply_ofMul_ofAdd,
-    key.eq_dominantRealPart hT hf b hroots hrefl fun i hi ↦ ?_]
-  rw [AddMonoidHom.comp_toMulAut_apply_ofMul_ofAdd, ← RootPairing.Equiv.root_indexEquiv_eq_smul]
+  have hcomp (m : M) : (dominantRealPart ι q f π b γ).comp (MulDistribMulAction.toMulAut P.Aut
+      (Multiplicative M) g).toMonoidHom.toAdditive (.ofMul (.ofAdd m)) =
+        dominantRealPart ι q f π b γ (.ofMul (.ofAdd (g • m))) := by simp
+  rw [← hcomp, key.eq_dominantRealPart hT hf b hroots hrefl fun i hi ↦ ?_]
+  rw [hcomp, ← RootPairing.Equiv.root_indexEquiv_eq_smul]
   exact dominantRealPart_root_nonneg ι q f π b γ
     (Base.mem_basedAut_iff_forall_mem_support.mp hg i hi)
 
@@ -256,17 +279,11 @@ theorem HasConjRealPart.exists_mem_fixedWeylGroup_dominantRealPart_smul
       dominantRealPart ι q f π b γ (.ofMul (.ofAdd (w • m))) = ν (.ofMul (.ofAdd m)) := by
   have : Finite I := finite_index_of_range_root_subset_nontrivialAdjointWeights hroots.ge
   -- An element `u` of `W^g` makes `ν` dominant.
-  obtain ⟨u, hu, hνu⟩ := exists_forall_commute_and_map_smul_root_nonneg b
-    ν.characterFunctional.toAddMonoidHom
-  simp only [LinearMap.toAddMonoidHom_coe, AddMonoidHom.characterFunctional_apply] at hu hνu
-  have hmem := map_weylGroup_le_weylGroup hrefl (Subgroup.mem_map_of_mem _ u.property)
-  rw [← (h.comp_of_mem_weylGroup hmem).eq_dominantRealPart hT hf b hroots hrefl
-    fun i hi ↦ by
-      simpa only [AddMonoidHom.comp_toMulAut_apply_ofMul_ofAdd, Subgroup.smul_def] using hνu i hi]
-  refine ⟨u⁻¹, mem_fixedWeylGroup_iff.mpr ?_, fun m ↦ ?_⟩
-  · rw [Subgroup.coe_inv]
-    exact (hu g hg hνg).inv_left
-  · rw [AddMonoidHom.comp_toMulAut_apply_ofMul_ofAdd, ← Subgroup.smul_def, smul_inv_smul]
+  obtain ⟨u, ν', hu, hνu, hν', hdom⟩ := h.exists_forall_commute_and_comp_root_nonneg b hrefl
+  rw [← hν'.eq_dominantRealPart hT hf b hroots hrefl hdom]
+  refine ⟨u⁻¹, mem_fixedWeylGroup_iff.mpr ?_, fun m ↦ by rw [hνu, smul_inv_smul]⟩
+  rw [Subgroup.coe_inv]
+  exact (hu g hg hνg).inv_left
 
 /-- **Dominant real parts at two places are equal.** Let the points `γ` and `γ'` of `J` be pure of
 the same weight, relative to `q` and `q'`, on the graded pieces of one finite increasing filtration
@@ -285,15 +302,12 @@ theorem dominantRealPart_eq_of_isGradedPure [Algebra ℚ k] {V : Type u} [AddCom
   have : CharZero k := ι.charZero
   have : Algebra.Smooth k K := smooth_of_charZero k K
   have : Finite I := finite_index_of_range_root_subset_nontrivialAdjointWeights hroots.ge
-  obtain ⟨x, hx⟩ := (hasConjRealPart_iff ..).mp (hasConjRealPart_dominantRealPart b hν hrefl)
-  obtain ⟨x', hx'⟩ := (hasConjRealPart_iff ..).mp (hasConjRealPart_dominantRealPart b hν' hrefl)
   obtain ⟨w, hw⟩ := (exists_mem_weylGroup_comp_eq_iff b hroots hrefl).mp
-    (exists_mem_weylGroup_comp_eq_of_isGradedPure hV hF ha₀ hb₀ h h' hf hT hx hx')
-  refine AddMonoidHom.characterFunctional.injective
-    (eq_of_forall_nonneg_of_forall_map_smul_eq (b := b) (w := w) ?_ ?_ ?_) <;>
-    simp only [AddMonoidHom.characterFunctional_apply]
-  exacts [fun _ ↦ dominantRealPart_root_nonneg ι q f π b γ,
-    fun _ ↦ dominantRealPart_root_nonneg ι' q' f π b γ', hw]
+    (HasConjRealPart.exists_mem_weylGroup_comp_eq_of_isGradedPure hV hF ha₀ hb₀ h h' hf hT
+      (hasConjRealPart_dominantRealPart b hν hrefl) (hasConjRealPart_dominantRealPart b hν' hrefl))
+  exact eq_of_forall_nonneg_of_forall_map_ofMul_ofAdd_smul_eq
+    (fun _ ↦ dominantRealPart_root_nonneg ι q f π b γ)
+    (fun _ ↦ dominantRealPart_root_nonneg ι' q' f π b γ') hw
 
 end MaximalTorus
 

@@ -159,6 +159,7 @@ theorem jordanDecomposition_mul_of_commute
       unipotentPart_mul_of_commute k H K hgh
 
 /-- The semisimple part of a power of a point is the power of its semisimple part. -/
+@[simp]
 theorem semisimplePart_pow (g : WithConv (H →ₐ[k] K)) (n : ℕ) :
     semisimplePart k H K (g ^ n) = semisimplePart k H K g ^ n := by
   induction n with
@@ -167,6 +168,7 @@ theorem semisimplePart_pow (g : WithConv (H →ₐ[k] K)) (n : ℕ) :
     rw [pow_succ, semisimplePart_mul_of_commute k H K (Commute.pow_self g n), ih, pow_succ]
 
 /-- The unipotent part of a power of a point is the power of its unipotent part. -/
+@[simp]
 theorem unipotentPart_pow (g : WithConv (H →ₐ[k] K)) (n : ℕ) :
     unipotentPart k H K (g ^ n) = unipotentPart k H K g ^ n := by
   induction n with
@@ -187,11 +189,13 @@ theorem jordanDecomposition_mul_mul_inv (g h : WithConv (H →ₐ[k] K)) :
   · rw [conj_mul, semisimplePart_mul_unipotentPart]
 
 /-- The semisimple part of a conjugate of a point is the conjugate of its semisimple part. -/
+@[simp]
 theorem semisimplePart_mul_mul_inv (g h : WithConv (H →ₐ[k] K)) :
     semisimplePart k H K (h * g * h⁻¹) = h * semisimplePart k H K g * h⁻¹ := by
   rw [← jordanDecomposition_fst, jordanDecomposition_mul_mul_inv]
 
 /-- The unipotent part of a conjugate of a point is the conjugate of its unipotent part. -/
+@[simp]
 theorem unipotentPart_mul_mul_inv (g h : WithConv (H →ₐ[k] K)) :
     unipotentPart k H K (h * g * h⁻¹) = h * unipotentPart k H K g * h⁻¹ := by
   rw [← jordanDecomposition_snd, jordanDecomposition_mul_mul_inv]

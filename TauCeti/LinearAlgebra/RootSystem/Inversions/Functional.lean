@@ -15,9 +15,10 @@ import TauCeti.LinearAlgebra.RootSystem.Weyl.DotAction
 
 Let `P` be a finite crystallographic root pairing with a base `b`, and let `f` be an additive map
 from the weight space to a linearly ordered group `A`. The map `f` is *dominant* if it is
-nonnegative on the simple roots. This file shows that `f` has a unique dominant conjugate under the
-Weyl group, and a preferred element `w` with `f ∘ w⁻¹` dominant: the one whose inversions are the
-positive roots on which `f` is negative.
+nonnegative on the simple roots. This file shows that `f` has a dominant conjugate under the Weyl
+group, and a preferred element `w` with `f ∘ w⁻¹` dominant: the one whose inversions are the
+positive roots on which `f` is negative. The dominant conjugate is shown to be unique if `A` is a
+module over the coefficient ring and `f` is linear.
 
 For `A` the coefficient ring, the functionals are the coweights, and on the dual root pairing they
 are the weights; `TauCeti/LinearAlgebra/RootSystem/Weyl/MinimalCosetRep.lean` states these cases.
@@ -30,8 +31,10 @@ For a root datum over `ℤ` and `A = ℝ`, the functionals are the real coweight
 * `RootPairing.inversions_eq_setOf_isPos_and_map_root_neg_iff`: this element `w` is characterized by
   `f ∘ w⁻¹` being dominant and `f` not vanishing on an inversion of `w`.
 * `RootPairing.map_smul_eq_of_forall_nonneg` and
-  `RootPairing.eq_of_forall_nonneg_of_forall_map_smul_eq`: a dominant functional is the only
-  dominant functional in its Weyl orbit.
+  `RootPairing.eq_of_forall_nonneg_of_forall_map_smul_eq`: a dominant linear functional is the only
+  dominant one in its Weyl orbit. For a root datum,
+  `RootPairing.eq_of_forall_nonneg_of_forall_map_ofMul_ofAdd_smul_eq` states this for additive maps
+  on the characters `Multiplicative M` of a torus, such as real cocharacters.
 
 ## References
 
@@ -157,5 +160,21 @@ theorem eq_of_forall_nonneg_of_forall_map_smul_eq {b : P.Base} {f f' : M →ₗ[
     {w : P.weylGroup} (hw : ∀ x, f' (w • x) = f x) : f = f' :=
   LinearMap.ext fun x ↦ (hw x).symm.trans <|
     map_smul_eq_of_forall_nonneg hf' w (fun i hi ↦ (hf i hi).trans_eq (hw _).symm) x
+
+/-- **Dominant additive maps on the characters in one Weyl orbit are equal.** Let `P` be a root
+datum on `M`. Two additive maps on the character group `Multiplicative M`, such as real
+cocharacters, that are nonnegative on the simple roots and conjugate under the Weyl group are
+equal. -/
+theorem eq_of_forall_nonneg_of_forall_map_ofMul_ofAdd_smul_eq {P : RootDatum ι M N} {b : P.Base}
+    {ν ν' : Additive (Multiplicative M) →+ A}
+    (hν : ∀ i ∈ b.support, 0 ≤ ν (.ofMul (.ofAdd (P.root i))))
+    (hν' : ∀ i ∈ b.support, 0 ≤ ν' (.ofMul (.ofAdd (P.root i)))) {w : P.weylGroup}
+    (hw : ∀ m, ν' (.ofMul (.ofAdd (w • m))) = ν (.ofMul (.ofAdd m))) : ν = ν' := by
+  -- Read `ν` and `ν'` as integral functionals on `M`.
+  let e : M →+ Additive (Multiplicative M) := (AddEquiv.additiveMultiplicative M).symm
+  have h := eq_of_forall_nonneg_of_forall_map_smul_eq (f := (ν.comp e).toIntLinearMap)
+    (f' := (ν'.comp e).toIntLinearMap) (by simpa [e] using hν) (by simpa [e] using hν')
+    (by simpa [e] using hw)
+  exact AddMonoidHom.ext fun χ ↦ by simpa [e] using LinearMap.congr_fun h χ.toMul.toAdd
 
 end RootPairing
