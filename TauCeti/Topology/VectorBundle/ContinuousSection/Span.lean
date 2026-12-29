@@ -7,6 +7,12 @@ module
 
 public import TauCeti.Topology.VectorBundle.ContinuousSection
 public import TauCeti.Topology.VectorBundle.Extension
+import Mathlib.Topology.VectorBundle.FiniteDimensional
+import TauCeti.Analysis.Normed.Algebra.RealField
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.LeftInverse
+import TauCeti.Topology.FiberBundle.Trivial
+import TauCeti.Topology.VectorBundle.Splitting
+import TauCeti.Topology.VectorBundle.TrivialEmbedding
 
 /-!
 # Finitely many continuous sections spanning every fibre
@@ -29,6 +35,11 @@ of an equivariant bundle this gives a finite-dimensional subrepresentation of th
 sections whose values fill every fibre
 (`TauCeti.IsometricBundleAction.exists_finiteDimensional_subrepresentation_forall_exists_apply_eq`).
 
+Over a compact normal base there are moreover finitely many continuous sections `sᵢ` of a bundle `E`
+of finite rank and continuous sections `φᵢ` of its dual with `∑ i, φᵢ(x)(v) • sᵢ(x) = v` for every
+vector `v` of every fibre (`TauCeti.ContinuousSection.exists_dualBasis`). They are read off from an
+embedding of `E` in a trivial bundle `B × 𝕜ᴺ` and a continuous retraction of it.
+
 ## Main results
 
 * `TauCeti.ContinuousSection.exists_apply_eq`: every vector is the value of a continuous section.
@@ -36,11 +47,13 @@ sections whose values fill every fibre
   in a given dense submodule.
 * `TauCeti.ContinuousSection.exists_finite_span_apply_eq_top`: finitely many sections of a
   submodule whose values fill every fibre span every fibre.
+* `TauCeti.ContinuousSection.exists_dualBasis`: finitely many sections of the bundle and of its dual
+  which expand every vector of every fibre.
 
 ## References
 
 * M. F. Atiyah, *K-Theory*, Benjamin, 1967, §1.4 (finitely many sections spanning every fibre over
-  a compact Hausdorff base).
+  a compact Hausdorff base; every bundle over it is a direct summand of a trivial one).
 * G. Segal, *Equivariant K-theory*, Publ. Math. IHÉS 34 (1968), §2 (the same with `G`-finite
   sections, through their density).
 -/
@@ -162,6 +175,50 @@ theorem exists_finite_span_apply_eq_top [CompactSpace B] (hS : ∀ x (v : E x), 
   exact eq_top_mono (Submodule.span_mono (image_mono (subset_biUnion_of_mem hx₀I))) hx
 
 end Spanning
+
+section DualBasis
+
+variable (𝕜 : Type*) {B : Type*} (F : Type*) [NontriviallyNormedField 𝕜]
+  [NormedAlgebra ℝ 𝕜] [TopologicalSpace B] [CompactSpace B] [NormalSpace B]
+  [NormedAddCommGroup F] [NormedSpace 𝕜 F] [FiniteDimensional 𝕜 F]
+  (E : B → Type*) [TopologicalSpace (TotalSpace F E)] [∀ x, AddCommGroup (E x)]
+  [∀ x, Module 𝕜 (E x)] [∀ x, TopologicalSpace (E x)] [FiberBundle F E] [VectorBundle 𝕜 F E]
+
+/-- **A finite dual basis of sections.** Over a compact normal base, a vector bundle `E` of finite
+rank has finitely many continuous sections `s i`, and its dual bundle as many continuous sections
+`φ i`, such that every vector `v` of every fibre `E x` is `∑ i, φ i x v • s i x`. -/
+theorem exists_dualBasis : ∃ (N : ℕ) (s : Fin N → ContinuousSection 𝕜 F E)
+    (φ : Fin N → ContinuousSection 𝕜 (StrongDual 𝕜 F) fun x ↦ StrongDual 𝕜 (E x)),
+    ∀ x (v : E x), ∑ i, φ i x v • s i x = v := by
+  have := NormedAlgebra.Real.completeSpace 𝕜
+  have := FiniteDimensional.completeSpace 𝕜 F
+  have := VectorBundle.isTopologicalAddGroup 𝕜 F E
+  have := VectorBundle.continuousSMul 𝕜 F E
+  obtain ⟨N, j, hj, hinj⟩ := exists_continuous_injective_fin_of_compactSpace (𝕜 := 𝕜) (F := F)
+    (E := E)
+  -- A fibrewise linear map to a trivial bundle, continuous on the total space, is a continuous
+  -- section of the Hom bundle.
+  have hom {G : Type _} [NormedAddCommGroup G] [NormedSpace 𝕜 G] {A : ∀ x, E x →L[𝕜] G}
+      (hA : Continuous fun p : TotalSpace F E ↦ A p.proj p.snd) :
+      Continuous fun x ↦ TotalSpace.mk' (F →L[𝕜] G) (E := fun x ↦ E x →L[𝕜] Trivial B G x) x
+        (A x) :=
+    (continuous_hom_bundle_iff _).2 <| (Trivial.isInducing_toProd B G).continuous_iff.2 <|
+      (FiberBundle.continuous_proj F E).prodMk hA
+  -- The embedding `j` in the trivial bundle has a continuous retraction `t`.
+  obtain ⟨t, ht, htj⟩ := (hom hj).exists_continuous_clm_bundle_leftInverse fun x ↦ by
+    have := VectorBundle.finiteDimensional 𝕜 F E x
+    have := FiberBundle.t2Space F E x
+    exact ContinuousLinearMap.HasLeftInverse.of_injective_of_finiteDimensional (hinj x)
+  -- Take the images under `t` of the standard basis, and the coordinates of `j`.
+  refine ⟨N, fun i ↦ mk 𝕜 (fun x ↦ t x (Pi.single i 1)) ?_, fun i ↦
+    mk 𝕜 (fun x ↦ (ContinuousLinearMap.proj i).comp (j x)) (hom ((continuous_apply i).comp hj)),
+    fun x v ↦ ?_⟩
+  · have he : Continuous fun _ : B ↦ (Pi.single i 1 : Fin N → 𝕜) := continuous_const
+    exact ht.clm_bundle_apply (Trivial.continuous_section_iff.2 he)
+  · calc _ = t x (∑ i, j x v i • Pi.single i 1) := by simp [map_sum, map_smul]
+      _ = v := by rw [← pi_eq_sum_univ' (j x v)]; exact congr($(htj x) v)
+
+end DualBasis
 
 end ContinuousSection
 
