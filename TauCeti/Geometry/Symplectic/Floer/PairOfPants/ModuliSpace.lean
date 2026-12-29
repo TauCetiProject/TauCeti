@@ -88,6 +88,8 @@ In the namespace `TauCeti.SmoothTwoForm`:
   `IsFloerPairOfPants.setIntegral_floerEnergyDensity_le`: the energy identity and the energy bound.
 * `exists_isFloerPairOfPants`: solutions of finite energy are Floer pairs of pants, if the orbits
   are nondegenerate.
+* `contDiffOn_and_tames_and_periodic_of_positiveEndChart`: the structures `J_q(t)` on the
+  ends inherit smoothness and tameness from the family `J`, and have period one.
 * `exists_subseq_tendsto_isFloerPairOfPants`: convergence to broken configurations.
 * `isCompact_floerPairOfPantsSpace` and
   `isCompact_floerPairOfPantsSpace_of_forall_notMem_Ioc`: compactness of the moduli space, if
@@ -239,7 +241,8 @@ include hω hJ hJt hJe in
 omit [I.Boundaryless] [T2Space M] [CompactSpace M] in
 /-- The end structures `J_q(t)` are smooth in the charts of `M`, tamed by `ω` and of period one,
 since they are the structures of `J` along a circle far out on the end `q`. -/
-private theorem endStructures : (∀ q α, ContDiffOn ℝ (⊤ : ℕ∞) (almostComplexInChartAt I α (Jq q))
+theorem contDiffOn_and_tames_and_periodic_of_positiveEndChart :
+    (∀ q α, ContDiffOn ℝ (⊤ : ℕ∞) (almostComplexInChartAt I α (Jq q))
       (univ ×ˢ (extChartAt I α).target)) ∧
     (∀ q t x, (hω.symplecticFormAt x).Tames (Jq q t x)) ∧ ∀ q, Periodic (Jq q) 1 := by
   have key (q : Puncture) := hω.contDiffOn_and_tames_and_periodic_of_comp
@@ -289,7 +292,8 @@ private theorem IsFloerPairOfPants.halfCylinder (hu : IsFloerPairOfPants ω K J 
     (u := fun _ ↦ u) (fun _ ↦ hJt) (fun _ ↦ hu.isComplexLinearMap) (fun _ ↦ hu.integrableOn)
     fun _ ↦ le_rfl
   obtain ⟨h₁, h₂, h₃, h₄, -⟩ := hω.contMDiffOn_and_floer_and_setIntegral_le_comp_positiveEndChart
-    (hKH q) (hH q) ((hHs q).of_le (by simp)) ((endStructures hω hJ hJt hJe).2.1 q) (hJe q)
+    (hKH q) (hH q) ((hHs q).of_le (by simp))
+    ((contDiffOn_and_tames_and_periodic_of_positiveEndChart hω hJ hJt hJe).2.1 q) (hJe q)
     (hu.contMDiffOn hω hK hJ) hu.isComplexLinearMap hA0 (hAl 0)
   exact ⟨h₁, h₂, h₃, h₄⟩
 
@@ -307,7 +311,7 @@ private theorem IsFloerPairOfPants.asymptotics_aux (hu : IsFloerPairOfPants ω K
           Manifold.curveVelocity I (fun s ↦ u (positiveEndChart q (s, z.2))) z.1⟩ :
             TangentBundle I M))
         (atTop ×ˢ 𝓝 t) (𝓝 ⟨x q t, 0⟩) := by
-  obtain ⟨hJq, hJqt, hJqp⟩ := endStructures hω hJ hJt hJe
+  obtain ⟨hJq, hJqt, hJqp⟩ := contDiffOn_and_tames_and_periodic_of_positiveEndChart hω hJ hJt hJe
   obtain ⟨h₁, h₂, h₃, h₄⟩ := hu.halfCylinder hω hK hKH hH hHs hJ hJt hJe q
   have hH' := contMDiff_uncurry_positiveEndHamiltonian (q := q)
     ((hHs q).of_le (m := 3) (by norm_num))
@@ -384,7 +388,7 @@ private theorem exists_subseq_tendsto_end {u : ℕ → ℝ × ℝ → M} {x : �
           (𝓝 (contractibleLoopAction ω.val (positiveEndHamiltonian H q) fun t ↦ v (r, t))) := by
   obtain ⟨N, e, he, hemb, -⟩ := exists_embedding_euclidean_of_compact (I := I) (M := M)
   have he₁ : ContMDiff I 𝓘(ℝ, EuclideanSpace ℝ (Fin N)) 1 e := he.of_le (by simp)
-  obtain ⟨hJq, hJqt, hJqp⟩ := endStructures hω hJ hJt hJe
+  obtain ⟨hJq, hJqt, hJqp⟩ := contDiffOn_and_tames_and_periodic_of_positiveEndChart hω hJ hJt hJe
   have hJq₀ := exists_smooth_endStructure hJ₀ hJe
   have hsm (k : ℕ) := (hu k).contMDiffOn hω hK hJ
   obtain ⟨-, hA0, hAl⟩ := hω.floerEnergyDensity_nonneg_and_nonneg_and_lintegral_le
@@ -669,7 +673,7 @@ private theorem exists_apply_ne_of_le_lintegral {u : ℕ → ℝ × ℝ → M} {
       (𝓝 (contractibleLoopAction ω.val (positiveEndHamiltonian H q) fun t ↦ w (r, t)))) :
     ∃ s t, w (s, t) ≠ w (0, t) := by
   by_contra! hne
-  have hJqt := (endStructures hω hJ hJt hJe).2.1 q
+  have hJqt := (contDiffOn_and_tames_and_periodic_of_positiveEndChart hω hJ hJt hJe).2.1 q
   -- The energy between the two heights is the drop of the action, which is therefore at least `δ`.
   have hle (k : ℕ) : δ ≤ contractibleLoopAction ω.val (positiveEndHamiltonian H q)
         (fun t ↦ u k (positiveEndChart q (R k + 0, t))) -
@@ -719,7 +723,7 @@ theorem exists_isFloerPairOfPants
       IsFloerPairOfPants ω K J y u := by
   obtain ⟨N, e, he, hemb, hde⟩ := exists_embedding_euclidean_of_compact (I := I) (M := M)
   have he₁ : ContMDiff I 𝓘(ℝ, EuclideanSpace ℝ (Fin N)) 1 e := he.of_le (by simp)
-  obtain ⟨hJq, hJqt, hJqp⟩ := endStructures hω hJ hJt hJe
+  obtain ⟨hJq, hJqt, hJqp⟩ := contDiffOn_and_tames_and_periodic_of_positiveEndChart hω hJ hJt hJe
   have hX (v : ℂ) (α : M) := hω.contDiffOn_hamiltonianVectorFieldInChartAt (n := ⊤)
     (fun z hz x ↦ hK z hz x v) α
   have hsm := ω.contMDiffOn_of_isComplexLinearMap_perturbedMFDeriv isOpen_thricePuncturedSphereReal
@@ -783,7 +787,7 @@ private theorem exists_subseq_levels {u : ℕ → ℝ × ℝ → M}
           (atTop ×ˢ 𝓝 z) (𝓝 (w i z)) := by
   obtain ⟨N, e, he, hemb, hde⟩ := exists_embedding_euclidean_of_compact (I := I) (M := M)
   have he₁ : ContMDiff I 𝓘(ℝ, EuclideanSpace ℝ (Fin N)) 1 e := he.of_le (by simp)
-  obtain ⟨hJq, hJqt, hJqp⟩ := endStructures hω hJ hJt hJe
+  obtain ⟨hJq, hJqt, hJqp⟩ := contDiffOn_and_tames_and_periodic_of_positiveEndChart hω hJ hJt hJe
   have hJq₀ := exists_smooth_endStructure hJ₀ hJe
   obtain ⟨-, hA0, hAl⟩ := hω.floerEnergyDensity_nonneg_and_nonneg_and_lintegral_le
     isOpen_thricePuncturedSphereReal.measurableSet (K := fun _ ↦ K)
@@ -870,7 +874,7 @@ theorem exists_subseq_tendsto_isFloerPairOfPants {u : ℕ → ℝ × ℝ → M}
     fun z hz ↦ (hconv z hz).comp (hψ.tendsto_atTop.prodMap tendsto_id), hlev⟩
   -- The orbit `y q` starts the first trajectory of the chain, or it is `x q`.
   obtain ⟨m, σ, γ, w, h0, hm, -, -, -, hw⟩ := hlev q
-  obtain ⟨hJq, hJqt, hJqp⟩ := endStructures hω hJ hJt hJe
+  obtain ⟨hJq, hJqt, hJqp⟩ := contDiffOn_and_tames_and_periodic_of_positiveEndChart hω hJ hJt hJe
   rw [← h0]
   cases m with
   | zero => exact hm ▸ (hu 0).exists_isCap hω hωe hK hKH hH hHs hJ hJt hJ₀ hJe hx q
@@ -929,7 +933,7 @@ theorem isCompact_floerPairOfPantsSpace_of_forall_notMem_Ioc {C : ℝ}
   refine isCompact_floerPairOfPantsSpace hω hωe hK hKH hH hHs hJ hJt hJ₀ hJe hnd hx fun y hne hyx ↦
     eq_empty_of_forall_notMem ?_
   rintro f ⟨v, hv, -⟩
-  obtain ⟨hJq, hJqt, hJqp⟩ := endStructures hω hJ hJt hJe
+  obtain ⟨hJq, hJqt, hJqp⟩ := contDiffOn_and_tames_and_periodic_of_positiveEndChart hω hJ hJt hJe
   have hy (r : Puncture) :=
     IsFloerTrajectory.eq_or_contractibleLoopAction_lt_of_reflTransGen hω hωe
       (contMDiff_uncurry_positiveEndHamiltonian (hHs r)) (periodic_positiveEndHamiltonian (hH r))
