@@ -8,8 +8,8 @@ module
 public import TauCeti.Analysis.PDE.IntervalDomain
 public import TauCeti.Analysis.Sobolev.PolynomialApproximation.AveragedTaylor
 import TauCeti.Analysis.Calculus.Taylor.Monomial
+import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Integral.Bochner.Support
-import TauCeti.MeasureTheory.Integral.CompactlySupported
 import TauCeti.MeasureTheory.Integral.OddSymmetric
 
 /-!
@@ -179,9 +179,9 @@ positive. -/
 theorem integral_sq_mul_pos (hsupp : HasCompactSupport φ) (hφ0 : 0 ≤ φ) (hφ1 : ∫ y, φ y = 1) :
     0 < ∫ y, y 0 ^ 2 * φ y := by
   have hφi : Integrable φ := .of_integral_ne_zero (by simp [hφ1])
-  refine integral_mul_pos_of_ae_pos (.of_forall hφ0) (by simp [hφ1])
-    (hφi.locallyIntegrable.integrable_continuous_smul_of_hasCompactSupport
-      (g := fun y ↦ y 0 ^ 2) hsupp (by fun_prop)) ?_
+  refine integral_mul_pos_of_ae_pos (.of_forall hφ0) (mt integral_eq_zero_of_ae (by simp [hφ1]))
+    (integrable_continuousOn_smul_of_forall_notMem_eq_zero hsupp.isCompact hφi
+      (fun _ ↦ image_eq_zero_of_notMem_tsupport) (f := fun y ↦ y 0 ^ 2) (by fun_prop)) ?_
   filter_upwards [Measure.ae_ne volume (0 : EuclideanSpace ℝ (Fin 1))] with y hy _
   have hy0 : y 0 ≠ 0 := fun h ↦ hy (by ext i; fin_cases i; simpa using h)
   positivity
@@ -193,9 +193,11 @@ theorem integral_sq_mul_lt_one (hsupp : HasCompactSupport φ) (hφΩ : tsupport 
   have hφi : Integrable φ := .of_integral_ne_zero (by simp [hφ1])
   have hint {g : EuclideanSpace ℝ (Fin 1) → ℝ} (hg : Continuous g) :
       Integrable fun y ↦ g y * φ y :=
-    hφi.locallyIntegrable.integrable_continuous_smul_of_hasCompactSupport hsupp hg
+    integrable_continuousOn_smul_of_forall_notMem_eq_zero hsupp.isCompact hφi
+      (fun _ ↦ image_eq_zero_of_notMem_tsupport) hg.continuousOn
   have hpos : 0 < ∫ y, (1 - y 0 ^ 2) * φ y :=
-    integral_mul_pos_of_ae_pos (.of_forall hφ0) (by simp [hφ1]) (hint (by fun_prop)) <|
+    integral_mul_pos_of_ae_pos (.of_forall hφ0) (mt integral_eq_zero_of_ae (by simp [hφ1]))
+      (hint (by fun_prop)) <|
       .of_forall fun y hy ↦ by
         have hy : y 0 ∈ Ioo (-1 : ℝ) 1 := by simpa using hφΩ (subset_tsupport φ hy)
         nlinarith [hy.1, hy.2]
