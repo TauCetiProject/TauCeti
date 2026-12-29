@@ -131,13 +131,11 @@ theorem counit_coeff_eq_zero_of_mem_primitive (hx : x ∈ primitive p n R H) (i 
     Coalgebra.counit (R := R) (x.coeff i) = 0 := by
   -- Apply `id ⊗ ε` to `Δ(x) = x ⊗ 1 + 1 ⊗ x`.
   have h := map_comp_comulAlgHom_of_mem_primitive hx (projectLeft (R := R) (H₂ := H)).toAlgHom
-  have h₁ : map n (((projectLeft (R := R) (H₂ := H)).toAlgHom.comp
-      (Bialgebra.comulAlgHom R H) : H →ₐ[R] H) : H →+* H) x = x := by
+  have h₁ : (projectLeft (R := R) (H₂ := H)).toAlgHom.comp (Bialgebra.comulAlgHom R H) =
+      AlgHom.id R H := AlgHom.ext Bialgebra.TensorProduct.projectLeft_comul
+  have h₂ : (projectLeft (R := R) (H₂ := H)).toAlgHom.comp includeLeft = AlgHom.id R H := by
     ext; simp
-  have h₂ : map n (((projectLeft (R := R) (H₂ := H)).toAlgHom.comp includeLeft : H →ₐ[R] H) :
-      H →+* H) x = x := by
-    ext; simp
-  rw [h₁, h₂, left_eq_add] at h
+  rw [h₁, h₂, AlgHom.id_toRingHom, TruncatedWittVector.map_id, RingHom.id_apply, left_eq_add] at h
   refine Bialgebra.algebraMap_injective (R := R) H ?_
   simpa [Algebra.algebraMap_eq_smul_one] using congrArg (·.coeff i) h
 
