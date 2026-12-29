@@ -84,7 +84,7 @@ theorem jonesShiftClosure_le_gnsVonNeumannAlgebra :
     htr.jonesShiftClosure ≤ htr.jonesTrace.gnsVonNeumannAlgebra := by
   rw [jonesShiftClosure_le_iff]
   intro x
-  exact htr.jonesTrace.toPositiveLinearMap.gnsStarAlgHom_mem_gnsVonNeumannAlgebra _
+  exact htr.jonesTrace.gnsNonUnitalStarAlgHom_mem_gnsVonNeumannAlgebra _
 
 /-- The full row starting at level `k` is weakly dense in the GNS von Neumann algebra. -/
 theorem image_ofCLM_gnsVonNeumannAlgebra_eq_closure_iUnion_add (k : ℕ) :

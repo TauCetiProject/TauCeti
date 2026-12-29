@@ -145,12 +145,6 @@ theorem gnsVonNeumannAlgebra_eq_adjoin_range_gnsStarAlgHom :
     f.gnsVonNeumannAlgebra = VonNeumannAlgebra.adjoin (Set.range f.gnsStarAlgHom) := by
   rw [gnsVonNeumannAlgebra_def, range_gnsStarAlgHom]
 
-/-- The GNS von Neumann algebra contains the image of the unital GNS representation. -/
-theorem gnsStarAlgHom_mem_gnsVonNeumannAlgebra (a : A) :
-    f.gnsStarAlgHom a ∈ f.gnsVonNeumannAlgebra := by
-  rw [gnsStarAlgHom_apply]
-  exact f.gnsNonUnitalStarAlgHom_mem_gnsVonNeumannAlgebra a
-
 /-- The vector state `x ↦ ⟪Ω, x Ω⟫` of the GNS vector `Ω` on the GNS von Neumann algebra of a
 positive functional `f` on a unital C⋆-algebra. It recovers `f` on the image of the GNS
 representation, `gnsVectorState_gnsNonUnitalStarAlgHom`, and it is a state when `f 1 = 1`. -/
