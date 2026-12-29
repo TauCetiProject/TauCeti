@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Basis.Defs
 public import Mathlib.RingTheory.SimpleModule.Basic
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Extension
+import TauCeti.Algebra.Algebra.Tower
 import TauCeti.LinearAlgebra.TensorProduct.Balanced.Basis
 
 /-!
@@ -62,6 +63,13 @@ theorem moduleOfCharacter_smul (χ : L →ₐ[R] R) (p : L) (r : R) :
     p • r = χ p * r :=
   (rfl)
 
+/-- The action of `L` on the one-dimensional module of a character is compatible with the ground
+ring. -/
+theorem isScalarTower_moduleOfCharacter (χ : L →ₐ[R] R) :
+    letI := moduleOfCharacter χ
+    IsScalarTower R L R :=
+  χ.isScalarTower_compHom
+
 /-- The extension of scalars `B ⊗_L R_χ` along `φ : L →ₐ[R] B` of the one-dimensional module of a
 character `χ` of `L`. -/
 def InducedCharacterModule (φ : L →ₐ[R] B) (χ : L →ₐ[R] R) : Type _ :=
@@ -79,15 +87,10 @@ instance instModule : Module B (InducedCharacterModule φ χ) :=
   inferInstanceAs (Module B (@BalancedExtension L B _ _ (φ : L →+* B) R _ (moduleOfCharacter χ)))
 
 instance instModuleBase : Module R (InducedCharacterModule φ χ) :=
-  Module.compHom _ (algebraMap R B)
+  Module.restrictScalars R B _
 
-variable {φ χ} in
-/-- The ground ring acts on the induced module through `B`. -/
-theorem smul_def (r : R) (x : InducedCharacterModule φ χ) : r • x = algebraMap R B r • x :=
-  (rfl)
-
-instance instIsScalarTower : IsScalarTower R B (InducedCharacterModule φ χ) where
-  smul_assoc r b x := by rw [Algebra.smul_def, mul_smul, smul_def]
+instance instIsScalarTower : IsScalarTower R B (InducedCharacterModule φ χ) :=
+  IsScalarTower.restrictScalars R B _
 
 /-- The generator `1 ⊗ 1` of the module induced from a character. -/
 def gen : InducedCharacterModule φ χ :=

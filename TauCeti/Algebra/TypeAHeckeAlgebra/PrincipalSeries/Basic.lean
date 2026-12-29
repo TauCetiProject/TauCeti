@@ -11,6 +11,7 @@ public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Character
 import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 import Mathlib.LinearAlgebra.Eigenspace.Charpoly
 import TauCeti.Algebra.Algebra.Pi
+import TauCeti.Algebra.Algebra.Tower
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.BaseChange
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Block
 import TauCeti.LinearAlgebra.TensorProduct.Basic
@@ -314,7 +315,7 @@ theorem exists_smul_eq_iff {K : Type*} [Field K] {q : Kˣ} {ξ χ : Fin n → K�
   have hsmul (p : LaurentRing K (Fin n)) (v : PrincipalSeries ((q : K) ^ 2) ξ) :
       p • v = LaurentRing.toDemazureLusztigSubalgebra ((q : K) ^ 2) n p • v := rfl
   have : IsScalarTower K (LaurentRing K (Fin n)) (PrincipalSeries ((q : K) ^ 2) ξ) :=
-    ⟨fun r p v ↦ by rw [hsmul, hsmul, map_smul, smul_assoc]⟩
+    (LaurentRing.toDemazureLusztigSubalgebra ((q : K) ^ 2) n).isScalarTower_compHom
   -- Evaluation at `ξ ∘ w` vanishes on the annihilator, so it occurs.
   obtain ⟨v, hv0, hv⟩ := (aeval (ξ ∘ w) : LaurentRing K (Fin n) →ₐ[K] K)
     |>.exists_ne_zero_forall_baseChange_eq_smul_of_annihilator_le_of_isNoetherian
