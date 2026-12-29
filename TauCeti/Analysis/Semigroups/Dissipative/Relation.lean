@@ -62,6 +62,32 @@ theorem of_le {B : Submodule ℝ (X × X)} (hB : IsDissipativeRel B) (hAB : A �
     IsDissipativeRel A :=
   fun p hp lambda hlambda => hB p (hAB hp) lambda hlambda
 
+/-- A positive scalar shift of a dissipative relation determines the entire pair uniquely,
+even when the relation is multivalued. -/
+theorem eq_of_smul_sub_eq (hA : IsDissipativeRel A) {p q : X × X}
+    (hp : p ∈ A) (hq : q ∈ A) {lambda : ℝ} (hlambda : 0 < lambda)
+    (hpq : lambda • p.1 - p.2 = lambda • q.1 - q.2) : p = q := by
+  have hzero : lambda • (p - q).1 - (p - q).2 = 0 := by
+    simp only [Prod.fst_sub, Prod.snd_sub, smul_sub]
+    rw [sub_sub_sub_comm, hpq, sub_self]
+  have hbound := hA (p - q) (A.sub_mem hp hq) lambda hlambda
+  rw [hzero, norm_zero] at hbound
+  simp only [Prod.fst_sub] at hbound
+  have hfst : p.1 = q.1 :=
+    eq_of_norm_sub_le_zero (nonpos_of_mul_nonpos_right hbound hlambda)
+  exact Prod.ext hfst (by simpa only [hfst, sub_right_inj] using hpq)
+
+/-- A dissipative relation with a surjective positive scalar shift has no proper
+dissipative linear extension. Completeness and single-valuedness are not required. -/
+theorem eq_of_le_of_surjective {B : Submodule ℝ (X × X)}
+    (hB : IsDissipativeRel B) (hAB : A ≤ B) {lambda : ℝ} (hlambda : 0 < lambda)
+    (hrange : Function.Surjective fun p : A => lambda • p.val.1 - p.val.2) : B = A := by
+  apply le_antisymm ?_ hAB
+  intro p hp
+  obtain ⟨q, hq⟩ := hrange (lambda • p.1 - p.2)
+  have heq := hB.eq_of_smul_sub_eq (hAB q.property) hp hlambda hq
+  exact heq ▸ q.property
+
 /-- The closure of a dissipative linear relation is dissipative. -/
 theorem topologicalClosure (hA : IsDissipativeRel A) :
     IsDissipativeRel A.topologicalClosure := by
