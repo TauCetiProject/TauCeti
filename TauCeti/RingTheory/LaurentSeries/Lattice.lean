@@ -12,6 +12,7 @@ public import Mathlib.RingTheory.Spectrum.Prime.FreeLocus
 public import Mathlib.Topology.Algebra.FilterBasis
 public import Mathlib.Topology.Algebra.LinearTopology
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Basic
+public import TauCeti.RingTheory.HahnSeries.CoeffIdeal
 public import TauCeti.RingTheory.LaurentSeries.Convergence
 import Mathlib.Data.Fintype.Order
 import TauCeti.RingTheory.LaurentSeries.Multiplication
@@ -85,6 +86,11 @@ Convolution `R((t)) × V((t)) → V((t))` is jointly continuous.
   `TauCeti.LaurentSeries.coeff_mul_of_mem_lattice`: the coefficient of `Xᵃ⁺ᵇ` of such a product.
 * `TauCeti.LaurentSeries.mul_mem_lattice_add_one_iff`: such a product lies in `U_{a + b + 1}`
   exactly when the product of the coefficients of `Xᵃ` and `Xᵇ` vanishes.
+* `TauCeti.LaurentSeries.truncLT_mul_of_truncLT_mul_truncLT_eq_zero`: `f g` and `f g₋ + f₋ g` have
+  the same part below `a + b` when the truncations `f₋` below `a` and `g₋` below `b` have product
+  zero.
+* `TauCeti.LaurentSeries.truncLT_mul_sub_mem_coeffIdeal_inf_lattice`: for an ideal `I` of square
+  zero, truncation is a derivation up to `I⟦X⟧` on the series that are positive modulo `I`.
 * `TauCeti.LaurentSeries.exists_forall_apply_mem_lattice`: for `k`-algebra maps to `R⸨X⸩`,
   lattice bounds on a family of algebra generators give lattice bounds on every element,
   uniformly in the coefficient algebra `R`.
@@ -254,8 +260,8 @@ section Ring
 variable {R : Type*} [Semiring R]
 
 /-- The lattices multiply as `U_a U_b ⊆ U_{a + b}`. -/
-theorem mul_mem_lattice {a b : ℤ} {f g : R⸨X⸩} (hf : f ∈ lattice R R a)
-    (hg : g ∈ lattice R R b) : f * g ∈ lattice R R (a + b) := by
+theorem mul_mem_lattice {k : Type*} [Semiring k] [Module k R] {a b : ℤ} {f g : R⸨X⸩}
+    (hf : f ∈ lattice k R a) (hg : g ∈ lattice k R b) : f * g ∈ lattice k R (a + b) := by
   rw [mem_lattice_iff_le_orderTop] at hf hg ⊢
   exact (WithTop.coe_add a b ▸ add_le_add hf hg).trans orderTop_add_le_mul
 
@@ -310,6 +316,44 @@ their coefficients of `Xᵃ` and `Xᵇ` vanishes. -/
 theorem mul_mem_lattice_add_one_iff {a b : ℤ} {f g : R⸨X⸩} (hf : f ∈ lattice R R a)
     (hg : g ∈ lattice R R b) : f * g ∈ lattice R R (a + b + 1) ↔ f.coeff a * g.coeff b = 0 := by
   rw [mem_lattice_add_one_iff (mul_mem_lattice hf hg), coeff_mul_of_mem_lattice hf hg]
+
+/-- **Truncation is a derivation modulo `U_{a+b}`.** If the part `f₋` of `f` below `a` and the part
+`g₋` of `g` below `b` have product zero, then `f g` and `f g₋ + f₋ g` have the same part below
+`a + b`. -/
+theorem truncLT_mul_of_truncLT_mul_truncLT_eq_zero {R : Type*} [Ring R] {a b : ℤ} {f g : R⸨X⸩}
+    (h : truncLT a f * truncLT b g = 0) :
+    truncLT (a + b) (f * g) = truncLT (a + b) (f * truncLT b g + truncLT a f * g) := by
+  have hfg : f * g = (f - truncLT a f) * (g - truncLT b g) +
+      (f * truncLT b g + truncLT a f * g) := by
+    rw [sub_mul, mul_sub, mul_sub, h]
+    abel
+  conv_lhs => rw [hfg]
+  rw [truncLT_add, truncLT_eq_zero_of_mem_lattice (mul_mem_lattice (k := R)
+    (sub_truncLT_mem_lattice a f) (sub_truncLT_mem_lattice b g)), zero_add]
+
+/-- Let `I * J = ⊥`. A series of `U_a` with coefficients in `I`, times a series whose part below `b`
+has coefficients in `J`, is a series of `U_{a + b}` with coefficients in `I`. -/
+theorem mul_mem_coeffIdeal_inf_lattice {k R : Type*} [CommSemiring k] [CommRing R] [Algebra k R]
+    {I J : Ideal R} (hIJ : I * J = ⊥) {a b : ℤ} {f g : R⸨X⸩}
+    (hf : f ∈ (coeffIdeal I).restrictScalars k ⊓ lattice k R a) (hg : truncLT b g ∈ coeffIdeal J) :
+    f * g ∈ (coeffIdeal I).restrictScalars k ⊓ lattice k R (a + b) := by
+  have hfI : f ∈ coeffIdeal I := (Submodule.restrictScalars_mem k _ _).1 hf.1
+  refine ⟨(Submodule.restrictScalars_mem k _ _).2 (Ideal.mul_mem_right _ _ hfI), ?_⟩
+  have h := mul_mem_lattice hf.2 (sub_truncLT_mem_lattice b g)
+  rwa [mul_sub, mul_eq_zero_of_mem_coeffIdeal hIJ hfI hg, sub_zero] at h
+
+/-- Let `I * I = ⊥`. On series that are positive modulo `I`, truncation is a derivation up to
+positive series with coefficients in `I`. More generally, the parts may be taken below any `a` and
+`b`. -/
+theorem truncLT_mul_sub_mem_coeffIdeal_inf_lattice {k R : Type*} [CommSemiring k] [CommRing R]
+    [Algebra k R] {I : Ideal R} (hI : I * I = ⊥) {a b : ℤ} {f g : R⸨X⸩}
+    (hf : truncLT a f ∈ coeffIdeal I) (hg : truncLT b g ∈ coeffIdeal I) :
+    truncLT (a + b) (f * g) - (f * truncLT b g + truncLT a f * g) ∈
+      (coeffIdeal I).restrictScalars k ⊓ lattice k R (a + b) := by
+  have hz := add_mem (Ideal.mul_mem_left _ f hg) (Ideal.mul_mem_right g _ hf)
+  rw [truncLT_mul_of_truncLT_mul_truncLT_eq_zero (mul_eq_zero_of_mem_coeffIdeal hI hf hg)]
+  exact ⟨(Submodule.restrictScalars_mem k _ _).2 (sub_mem (truncLT_mem_coeffIdeal _ hz) hz),
+    mem_lattice_iff.2 fun n hn ↦ by simp [hn]⟩
 
 /-- Over a field, `U_a` is the closed valuation ball `{f | v f ≤ exp (-a)}`. -/
 theorem mem_lattice_iff_valuation_le {K : Type*} [Field K] {a : ℤ} {f : K⸨X⸩} :
