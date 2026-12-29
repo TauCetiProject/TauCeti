@@ -60,7 +60,7 @@ theorem SmoothIsotopy.exists_ambientVelocityField {n m : ℕ∞} [IsManifold I n
         ((1 : ℝ →L[ℝ] ℝ).smulRight (X t (F (unitInterval.smoothTransition t, x)))) := by
   have hσ : ContMDiff 𝓘(ℝ, ℝ) (𝓡∂ 1) n unitInterval.smoothTransition :=
     contMDiff_id.smoothTransition (by exact_mod_cast le_top)
-  exact TauCeti.exists_ambientVelocityField (a := 0) (b := 1)
+  obtain ⟨X, K, hK, hXK, -, hX, hXv⟩ := TauCeti.exists_ambientVelocityField (a := 0) (b := 1)
     (G := fun q => F (unitInterval.smoothTransition q.1, q.2))
     (F.contMDiff.comp ((hσ.comp contMDiff_fst).prodMk contMDiff_snd))
     (fun t => F.isSmoothEmbedding (unitInterval.smoothTransition t)) hA
@@ -68,5 +68,6 @@ theorem SmoothIsotopy.exists_ambientVelocityField {n m : ℕ∞} [IsManifold I n
       unitInterval.smoothTransition_zero])
     (fun t ht x _ => by simp only [unitInterval.smoothTransition_of_one_le ht,
       unitInterval.smoothTransition_one]) hmn
+  exact ⟨X, K, hK, hXK, hX, hXv⟩
 
 end TauCeti

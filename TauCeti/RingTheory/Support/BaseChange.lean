@@ -12,7 +12,10 @@ public import Mathlib.RingTheory.Flat.Basic
 public import Mathlib.RingTheory.Ideal.Colon
 
 /-!
-# Annihilators of finite modules after scalar extension
+# Supports and annihilators of modules after scalar extension
+
+The support of `B ⊗[A] M` lies over the support of `M`
+(`Module.comap_mem_support_of_mem_support_baseChange`).
 
 A finite module vanishes after scalar extension exactly when its extended annihilator is the
 unit ideal. Applied to a quotient, this detects whether a submodule spans after base change.
@@ -26,6 +29,21 @@ ideal.
 public section
 
 open TensorProduct
+
+/-- A prime of `B` in the support of the base change `B ⊗[A] M` lies over a prime in the support
+of `M`. -/
+theorem Module.comap_mem_support_of_mem_support_baseChange {A B M : Type*} [CommRing A]
+    [CommRing B] [Algebra A B] [AddCommGroup M] [Module A M] {𝔮 : PrimeSpectrum B}
+    (h : 𝔮 ∈ Module.support B (B ⊗[A] M)) :
+    𝔮.comap (algebraMap A B) ∈ Module.support A M := by
+  -- The elements `1 ⊗ m` span `B ⊗[A] M`, so one of them is killed by no scalar outside `𝔮`.
+  have hspan : Submodule.span B (TensorProduct.mk A B M 1 '' Set.univ) = ⊤ := by
+    rw [← Submodule.baseChange_span, Submodule.span_univ, Submodule.baseChange_top]
+  obtain ⟨_, ⟨m, -, rfl⟩, hm⟩ := (Module.mem_support_iff_of_span_eq_top hspan).mp h
+  refine Module.mem_support_iff_exists_annihilator.mpr ⟨m, fun a ha ↦ hm ?_⟩
+  rw [Submodule.mem_annihilator_span_singleton] at ha ⊢
+  rw [TensorProduct.mk_apply, algebraMap_smul, ← TensorProduct.tmul_smul, ha,
+    TensorProduct.tmul_zero]
 
 namespace TauCeti.Module
 

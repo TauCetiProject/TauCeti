@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.Spectral.ConstructibleTopology
+public import TauCeti.Topology.Spectral.Prespectral
 public import TauCeti.Topology.Spectral.SpectralMap
 import Mathlib.Topology.WithTopology
 
@@ -47,9 +48,12 @@ Recall that Mathlib orders topologies by *reverse* inclusion of their open sets,
 * `IsOpen.isOpen_constructibleTopology` — on a prespectral space the constructible
   topology refines the given one; hence `IsClosed.isProConstructible`, and on a T₀ prespectral
   space `TauCeti.isProConstructible_singleton`.
+* `TauCeti.isProConstructible_setOfPred_specializes` — the generalizations of a point of a
+  prespectral space form a pro-constructible subset.
 * `IsCompact.isProConstructible` — a quasi-compact open subset is pro-constructible. It is
   in fact clopen for the constructible topology, which is what makes the two previous families
   interact.
+* `TauCeti.isProConstructible_iff_eq_sInter` — intersection of all constructible supersets.
 * `Topology.IsConstructible.isProConstructible` — on a compact quasi-separated space a
   constructible subset is pro-constructible.
 * `TauCeti.IsProConstructible.inter`, `.iInter`, `.sInter`, `.union`, `.iUnion` — the calculus of
@@ -94,9 +98,10 @@ Recall that Mathlib orders topologies by *reverse* inclusion of their open sets,
 
 ## References
 
+* P. Scholze, *Étale cohomology of diamonds*, proof of Lemma 11.31, for localization at a point.
 * T. Wedhorn, *Adic Spaces*, arXiv:1910.05934v1, §3.
 * The Stacks Project, tag 08YF.
-* P. Scholze, *Étale cohomology of diamonds*, arXiv:1709.07343, §2, Lemmas 2.4 and 2.5 and the
+* P. Scholze, *Étale cohomology of diamonds*, arXiv:1709.07343, §2, Lemmas 2.3, 2.4 and 2.5 and the
   proof of Lemma 2.7.
 -/
 
@@ -186,6 +191,24 @@ theorem _root_.Topology.IsConstructible.isProConstructible [CompactSpace X]
     [QuasiSeparatedSpace X] {s : Set X} (hs : IsConstructible s) : IsProConstructible s :=
   isProConstructible_iff_isClosed.2 hs.isClopen_constructibleTopology.1
 
+/-- On a compact quasi-separated space, a subset is pro-constructible if and only if it is
+the intersection of all its constructible supersets. -/
+theorem isProConstructible_iff_eq_sInter [CompactSpace X] [QuasiSeparatedSpace X] {s : Set X} :
+    IsProConstructible s ↔ s = ⋂₀ {t : Set X | IsConstructible t ∧ s ⊆ t} := by
+  constructor
+  · intro hs
+    refine Subset.antisymm (subset_sInter fun t ht ↦ ht.2) ?_
+    intro x hx
+    by_contra hxs
+    obtain ⟨u, hu, hxu, hus⟩ :=
+      @IsTopologicalBasis.exists_subset_of_mem_open X (constructibleTopology X) _
+        (isTopologicalBasis_constructibleTopology X) x sᶜ hxs
+        (isProConstructible_iff_isClosed.mp hs).isOpen_compl
+    exact (mem_sInter.mp hx uᶜ ⟨hu.compl, subset_compl_comm.mp hus⟩) hxu
+  · intro hs
+    rw [hs]
+    exact IsProConstructible.sInter fun t ht ↦ ht.1.isProConstructible
+
 /-- A closed subset of a prespectral space is pro-constructible. -/
 theorem _root_.IsClosed.isProConstructible [PrespectralSpace X] {s : Set X} (hs : IsClosed s) :
     IsProConstructible s :=
@@ -195,12 +218,7 @@ theorem _root_.IsClosed.isProConstructible [PrespectralSpace X] {s : Set X} (hs 
 They are the intersection of the compact open neighbourhoods of that point. -/
 theorem isProConstructible_setOfPred_specializes [PrespectralSpace X] (x : X) :
     IsProConstructible {y : X | y ⤳ x} := by
-  have heq : {y : X | y ⤳ x} = ⋂₀ {U : Set X | IsOpen U ∧ IsCompact U ∧ x ∈ U} := by
-    ext y
-    simpa only [mem_ofPred_eq, mem_sInter, and_assoc] using
-      (PrespectralSpace.isTopologicalBasis (X := X)).nhds_hasBasis.specializes_iff
-        (x := y) (y := x)
-  rw [heq]
+  rw [setOfPred_specializes_eq_sInter]
   exact IsProConstructible.sInter fun U hU ↦ hU.2.1.isProConstructible hU.1
 
 /-- Every singleton in a T₀ prespectral space is pro-constructible, as the constructible topology

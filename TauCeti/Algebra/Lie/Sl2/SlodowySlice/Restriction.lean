@@ -66,12 +66,9 @@ variable {K L : Type*} [Field K] [CharZero K] [LieRing L] [LieAlgebra K L]
 /-- **Invariant polynomial functions are determined on the Slodowy slice** `e + ker (ad f)` of any
 `sl₂` triple. -/
 theorem restrictAffine_injOn_lieInvariants (t : IsSl2Triple h e f) :
-    Set.InjOn (restrictAffine e (LinearMap.ker (ad K L f))) (lieInvariants K L (Dual K L)) := by
-  refine TauCeti.SymmetricAlgebra.restrictAffine_injOn_lieInvariants fun v hv u ↦ ?_
-  have hx : e + v ∈ slodowySlice K e f := by simpa using hv
-  obtain ⟨_, ⟨y, rfl⟩, w, hw, rfl⟩ := Submodule.mem_sup.1
-    ((t.codisjoint_range_ad_ker_ad_f hx).eq_top.symm ▸ Submodule.mem_top : u ∈ _)
-  exact ⟨-y, by rwa [ad_apply, neg_lie, lie_skew, add_sub_cancel_left]⟩
+    Set.InjOn (restrictAffine e (LinearMap.ker (ad K L f))) (lieInvariants K L (Dual K L)) :=
+  TauCeti.SymmetricAlgebra.restrictAffine_injOn_lieInvariants fun v hv ↦
+    t.exists_sub_lie_mem_ker_ad_f (by simpa using hv)
 
 /-- **The restriction to the slice is graded.** Let `b` be a basis of `ker (ad f)` of eigenvectors
 of `ad h`, with eigenvalues `-nᵢ`. If `p` is homogeneous of degree `d` and killed by the coadjoint
