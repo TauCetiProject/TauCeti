@@ -33,6 +33,23 @@ open ContinuousMulEquiv (contractingSubgroup mem_contractingSubgroup)
 open Set Filter TauCeti TauCeti.Lie TauCeti.ContinuousAut
 open scoped Topology ContDiff Manifold
 
+namespace TauCeti
+
+attribute [local instance] TauCeti.normedAlgebraRatOfReal
+
+variable {E : Type*} [NormedRing E] [NormedAlgebra ℝ E] [CompleteSpace E] {s : Eˣ}
+
+/-- The exponential of any contracting vector is a contracting group element. -/
+theorem expUnit_mem_contractingSubgroup {x : E}
+    (h : Tendsto (fun n ↦ (Units.conjLinear ℝ s)^[n] x) atTop (𝓝 0)) :
+    TauCeti.expUnit x ∈ contractingSubgroup (conj s) := by
+  have he := (TauCeti.continuous_expUnit.tendsto _).comp h
+  simp only [Function.comp_def, (fun n ↦ (semiconj_expUnit s).iterate_right n x),
+    TauCeti.expUnit_zero] at he
+  exact mem_contractingSubgroup.mpr he
+
+end TauCeti
+
 namespace TauCeti.Lie
 
 open Subgroup

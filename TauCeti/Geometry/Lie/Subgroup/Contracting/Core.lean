@@ -1,0 +1,210 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Geometry.Lie.Subgroup.Contracting.Tangent
+public import TauCeti.Geometry.Lie.Subgroup.Conjugation
+
+/-!
+# The invariant core of the nonpositive weights and a Lie algebra
+
+Let `s` be a unit of a finite-dimensional real normed algebra. When conjugation
+by `s` has a basis of eigenvectors with positive eigenvalues, the weights
+are their logarithms. The nonpositive weight space is the sum of the eigenspaces
+with eigenvalue in `(0, 1]`. This sum is defined even without a basis.
+
+Let `P` be a subgroup of units. Take the largest subspace of the sum
+of the nonpositive weight space and the Lie algebra of `P` that is invariant under
+conjugation by `P`. This core is closed under commutators. If conjugation by `s`
+has a positive eigenbasis and conjugation by `s⁻¹` contracts `P`, the positive
+part of the core is the Lie algebra of `P`.
+
+The construction uses `Subgroup.conjInvariantCore`. For closed connected `P`,
+`Subgroup.conj_sub_mem_of_commutator_mem` detects the nonpositive vectors
+in the Lie algebra of the stabilizer of the core.
+
+## References
+
+* G. A. Margulis and G. M. Tomanov, *Invariant measures for actions of unipotent groups
+  over local fields on homogeneous spaces*, Invent. Math. 116 (1994), §10.5.
+-/
+
+public section
+
+open Module.End (PositiveEigenbasis)
+open ContinuousMulEquiv (contractingSubgroup)
+
+open Set Filter TauCeti
+open TauCeti.ContinuousAut (conj)
+open scoped Topology Pointwise
+
+namespace Subgroup
+
+attribute [local instance] TauCeti.normedAlgebraRatOfReal
+attribute [local instance 100] LieRing.ofAssociativeRing
+
+variable {E : Type*} [NormedRing E] [NormedAlgebra ℝ E] [FiniteDimensional ℝ E]
+  {ι : Type*} {s : Eˣ} {P : Subgroup Eˣ}
+  (C : PositiveEigenbasis (Units.conjLinear ℝ s) ι)
+
+/-- The largest subspace of the sum of the nonpositive weight space for conjugation
+by `s` and the Lie algebra of `P` that is invariant under conjugation by `P`. -/
+noncomputable def nonpositiveConjInvariantCore (s : Eˣ) (P : Subgroup Eˣ) : Submodule ℝ E :=
+  conjInvariantCore P ((Units.conjLinear ℝ s).nonpositiveWeightSpace ⊔
+    P.linearLieSubalgebra.toSubmodule)
+
+theorem nonpositiveConjInvariantCore_def (s : Eˣ) (P : Subgroup Eˣ) :
+    nonpositiveConjInvariantCore s P = conjInvariantCore P
+      ((Units.conjLinear ℝ s).nonpositiveWeightSpace ⊔ P.linearLieSubalgebra.toSubmodule) :=
+  (rfl)
+
+@[simp] theorem mem_nonpositiveConjInvariantCore {x : E} :
+    x ∈ nonpositiveConjInvariantCore s P ↔ ∀ p ∈ P, Units.conjLinear ℝ p x ∈
+      (Units.conjLinear ℝ s).nonpositiveWeightSpace ⊔ P.linearLieSubalgebra.toSubmodule :=
+  mem_conjInvariantCore
+
+theorem nonpositiveConjInvariantCore_le (s : Eˣ) (P : Subgroup Eˣ) :
+    nonpositiveConjInvariantCore s P ≤
+      (Units.conjLinear ℝ s).nonpositiveWeightSpace ⊔ P.linearLieSubalgebra.toSubmodule :=
+  conjInvariantCore_le _ _
+
+/-- For a subspace invariant under conjugation by `P`, membership in the sum suffices
+for membership in the core. -/
+theorem le_nonpositiveConjInvariantCore_iff {D : Submodule ℝ E} (hD : P ≤ D.conjStabilizer) :
+    D ≤ nonpositiveConjInvariantCore s P ↔
+      D ≤ (Units.conjLinear ℝ s).nonpositiveWeightSpace ⊔ P.linearLieSubalgebra.toSubmodule :=
+  le_conjInvariantCore_iff hD
+
+theorem linearLieSubalgebra_le_nonpositiveConjInvariantCore (s : Eˣ) (P : Subgroup Eˣ) :
+    P.linearLieSubalgebra.toSubmodule ≤ nonpositiveConjInvariantCore s P :=
+  fun _ hx ↦ mem_nonpositiveConjInvariantCore.mpr fun _ hp ↦
+    Submodule.mem_sup_right (by
+      rw [Units.conjLinear_apply]
+      exact Subgroup.conj_mem_linearLieSubalgebra hp hx)
+
+/-- Conjugation by `P` preserves the core. -/
+theorem le_conjStabilizer_nonpositiveConjInvariantCore (s : Eˣ) (P : Subgroup Eˣ) :
+    P ≤ Submodule.conjStabilizer (nonpositiveConjInvariantCore s P) :=
+  le_conjStabilizer_conjInvariantCore P _
+
+/-- If `s` normalizes `P`, conjugation by `s` preserves the core. -/
+theorem mem_conjStabilizer_nonpositiveConjInvariantCore
+    (hn : s ∈ Subgroup.normalizer (P : Set Eˣ)) :
+    s ∈ Submodule.conjStabilizer (nonpositiveConjInvariantCore s P) := by
+  apply Submodule.mem_conjStabilizer_conjInvariantCore hn
+  have hh := Units.mem_conjStabilizer_nonpositiveWeightSpace ℝ s
+  rw [Submodule.mem_conjStabilizer_iff_toConjAct, MulAction.mem_stabilizer_iff] at hh ⊢
+  rw [Submodule.smul_sup', hh]
+  suffices h : s ∈ P.linearLieSubalgebra.toSubmodule.conjStabilizer by
+    rw [Submodule.mem_conjStabilizer_iff_toConjAct, MulAction.mem_stabilizer_iff] at h
+    rw [h]
+  apply Submodule.mem_conjStabilizer_iff.mpr
+  constructor
+  · intro x hx
+    rw [Units.conjLinear_apply]
+    exact Subgroup.conj_mem_linearLieSubalgebra_of_mem_normalizer hn hx
+  · intro x hx
+    rw [Units.conjLinear_apply]
+    exact Subgroup.conj_mem_linearLieSubalgebra_of_mem_normalizer (inv_mem hn) hx
+
+include C in
+/-- Suppose conjugation by `s` has a positive eigenbasis and conjugation by `s⁻¹`
+contracts `P`. The Lie algebra of `P` consists of the vectors in the core that
+conjugation by `s⁻¹` contracts. -/
+theorem mem_linearLieSubalgebra_iff_mem_nonpositiveConjInvariantCore_and_tendsto
+    (hp : P ≤ contractingSubgroup (conj s⁻¹)) {x : E} :
+    x ∈ P.linearLieSubalgebra ↔ x ∈ nonpositiveConjInvariantCore s P ∧
+      Tendsto (fun n ↦ (Units.conjLinear ℝ s⁻¹)^[n] x) atTop (𝓝 0) := by
+  rw [← mem_linearLieSubalgebra_contractingSubgroup_iff]
+  constructor
+  · exact fun hx ↦
+      ⟨linearLieSubalgebra_le_nonpositiveConjInvariantCore s P hx,
+        Subgroup.linearLieSubalgebra_mono hp hx⟩
+  · rintro ⟨hx, ht⟩
+    obtain ⟨y, hy, z, hz, rfl⟩ := Submodule.mem_sup.mp (nonpositiveConjInvariantCore_le s P hx)
+    have hw : y ∈ (contractingSubgroup (conj s⁻¹)).linearLieSubalgebra := by
+      simpa only [add_sub_cancel_right] using
+        (contractingSubgroup (conj s⁻¹)).linearLieSubalgebra.sub_mem ht
+          (Subgroup.linearLieSubalgebra_mono hp hz)
+    have he := Submodule.disjoint_def.mp
+      (Units.conjLinear ℝ s).disjoint_nonpositiveWeightSpace_eigenPart y hy
+      (C.mem_linearLieSubalgebra_contractingSubgroup_inv_iff.mp hw)
+    rwa [he, zero_add]
+
+private theorem commutator_mem_core_of_mem_lie {x y : E} (hx : x ∈ P.linearLieSubalgebra)
+    (hy : y ∈ nonpositiveConjInvariantCore s P) :
+    x * y - y * x ∈ nonpositiveConjInvariantCore s P :=
+  Submodule.mem_linearLieSubalgebra_conjStabilizer_iff.mp
+    (Subgroup.linearLieSubalgebra_mono (le_conjStabilizer_nonpositiveConjInvariantCore s P) hx) y hy
+
+private theorem commutator_mem_sum {x y : E} (hx : x ∈ nonpositiveConjInvariantCore s P)
+    (hy : y ∈ nonpositiveConjInvariantCore s P) :
+    x * y - y * x ∈ (Units.conjLinear ℝ s).nonpositiveWeightSpace ⊔
+      P.linearLieSubalgebra.toSubmodule := by
+  obtain ⟨a, ha, u, hu, rfl⟩ := Submodule.mem_sup.mp (nonpositiveConjInvariantCore_le s P hx)
+  obtain ⟨b, hb, v, hv, rfl⟩ := Submodule.mem_sup.mp (nonpositiveConjInvariantCore_le s P hy)
+  have ha' : a ∈ nonpositiveConjInvariantCore s P := by
+    simpa only [add_sub_cancel_right] using
+      (nonpositiveConjInvariantCore s P).sub_mem hx
+        (linearLieSubalgebra_le_nonpositiveConjInvariantCore s P hu)
+  have h₁ := (Units.conjLinear ℝ s).nonpositiveWeightSpace.sub_mem
+    (Units.mul_mem_nonpositiveWeightSpace ha hb)
+    (Units.mul_mem_nonpositiveWeightSpace hb ha)
+  have h₂ := (nonpositiveConjInvariantCore s P).sub_mem (commutator_mem_core_of_mem_lie hu hy)
+    (commutator_mem_core_of_mem_lie hv ha')
+  have he : (a + u) * (b + v) - (b + v) * (a + u) =
+      (a * b - b * a) + ((u * (b + v) - (b + v) * u) - (v * a - a * v)) := by
+    noncomm_ring
+  rw [he]
+  exact Submodule.add_mem _ (Submodule.mem_sup_left h₁) (nonpositiveConjInvariantCore_le s P h₂)
+
+/-- The invariant core is closed under commutators. -/
+theorem commutator_mem_nonpositiveConjInvariantCore {x y : E}
+    (hx : x ∈ nonpositiveConjInvariantCore s P) (hy : y ∈ nonpositiveConjInvariantCore s P) :
+    x * y - y * x ∈ nonpositiveConjInvariantCore s P := by
+  refine mem_nonpositiveConjInvariantCore.mpr fun p hp ↦ ?_
+  rw [map_sub]
+  simp only [Units.conjLinear_eq_smul, smul_mul']
+  have h := (Submodule.mem_conjStabilizer_iff.mp
+    (le_conjStabilizer_nonpositiveConjInvariantCore s P hp)).1
+  simpa only [Units.conjLinear_eq_smul] using commutator_mem_sum (h x hx) (h y hy)
+
+theorem nonpositiveConjInvariantCore_le_linearLieSubalgebra_conjStabilizer
+    (s : Eˣ) (P : Subgroup Eˣ) :
+    nonpositiveConjInvariantCore s P ≤
+      (nonpositiveConjInvariantCore s P).conjStabilizer.linearLieSubalgebra.toSubmodule :=
+  fun _ hx ↦ Submodule.mem_linearLieSubalgebra_conjStabilizer_iff.mpr fun _ hy ↦
+    commutator_mem_nonpositiveConjInvariantCore hx hy
+
+/-- For closed connected `P`, a vector of nonpositive weight in the Lie algebra
+of the stabilizer of the core belongs to the core. -/
+theorem mem_nonpositiveConjInvariantCore_of_mem_linearLieSubalgebra_conjStabilizer
+    [ConnectedSpace P]
+    (hc : IsClosed (P : Set Eˣ))
+    {x : E}
+    (hx : x ∈ (Submodule.conjStabilizer (nonpositiveConjInvariantCore s P)).linearLieSubalgebra)
+    (hn : x ∈ (Units.conjLinear ℝ s).nonpositiveWeightSpace) :
+    x ∈ nonpositiveConjInvariantCore s P := by
+  refine mem_nonpositiveConjInvariantCore.mpr fun p hp ↦ ?_
+  have ha := Subgroup.le_ambientConnectedComponentOfOne (le_refl P) hp
+  have h : Units.conjLinear ℝ p x - x ∈ nonpositiveConjInvariantCore s P := by
+    rw [Units.conjLinear_apply, Units.inv_eq_val_inv]
+    refine Subgroup.conj_sub_mem_of_commutator_mem hc ha ?_ ?_
+    · intro a ha y hy
+      rw [← Units.inv_eq_val_inv, ← Units.conjLinear_apply ℝ]
+      exact (Submodule.mem_conjStabilizer_iff.mp
+        (le_conjStabilizer_nonpositiveConjInvariantCore s P ha)).1 _ hy
+    · intro y hy
+      rw [← neg_sub]
+      exact (nonpositiveConjInvariantCore s P).neg_mem
+        (Submodule.mem_linearLieSubalgebra_conjStabilizer_iff.mp hx _
+          (linearLieSubalgebra_le_nonpositiveConjInvariantCore s P hy))
+  have he := ((Units.conjLinear ℝ s).nonpositiveWeightSpace ⊔
+      P.linearLieSubalgebra.toSubmodule).add_mem
+    (nonpositiveConjInvariantCore_le s P h) (Submodule.mem_sup_left hn)
+  rwa [sub_add_cancel] at he
+
+end Subgroup
