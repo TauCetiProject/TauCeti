@@ -84,20 +84,10 @@ variable (C) in
 private noncomputable def projC (h : IsCompl 𝔫.toSubmodule 𝔭) : C ⊗[K] 𝔤 →ₗ[C] C ⊗[K] 𝔫 :=
   (𝔫.toSubmodule.projectionOnto 𝔭 h).baseChange C
 
-/-- `ExtendScalars.map` is the tensor product of the underlying linear maps, by definition. -/
-private theorem inclC_apply (z : C ⊗[K] 𝔫) :
-    inclC 𝔫 C z = (𝔫.incl : 𝔫 →ₗ[K] 𝔤).baseChange C z :=
-  rfl
-
 private theorem inclC_injective (h : IsCompl 𝔫.toSubmodule 𝔭) :
     Function.Injective (inclC 𝔫 C) :=
-  -- By `inclC_apply` this map is the extension of the inclusion of the submodule.
+  -- By `LieHom.extendScalars_map_apply` this map is the extension of the inclusion of the submodule.
   𝔫.toSubmodule.baseChange_subtype_injective_of_isComplemented (A := C) ⟨𝔭, h⟩
-
-private theorem projC_eq_zero_iff (h : IsCompl 𝔫.toSubmodule 𝔭) {x : C ⊗[K] 𝔤} :
-    projC C h x = 0 ↔ x ∈ 𝔭.baseChange C := by
-  rw [projC, ← LinearMap.mem_ker, LinearMap.ker_baseChange_of_surjective _ _
-    (Submodule.projectionOnto_surjective h), Submodule.ker_projectionOnto]
 
 /-- `Submodule.baseChange` is defined as the range of the map extending the inclusion. -/
 private theorem mem_baseChange_iff_exists_inclC {x : C ⊗[K] 𝔤} :
@@ -111,7 +101,8 @@ private theorem isNilpotent_ad_of_inclC (h : IsCompl 𝔫.toSubmodule 𝔭) {z :
 private theorem map_inclC (g : C →ₐ[K] C') (z : C ⊗[K] 𝔫) :
     ExtendScalars.map g LieHom.id (inclC 𝔫 C z) =
       inclC 𝔫 C' (ExtendScalars.map g LieHom.id z) := by
-  simp only [inclC_apply, ExtendScalars.map_id_apply, LinearMap.rTensor_baseChange]
+  simp only [LieHom.extendScalars_map_apply, ExtendScalars.map_id_apply,
+    LinearMap.rTensor_baseChange]
 
 private theorem map_projC (h : IsCompl 𝔫.toSubmodule 𝔭) (g : C →ₐ[K] C') (x : C ⊗[K] 𝔤) :
     ExtendScalars.map g LieHom.id (projC C h x) =
@@ -158,7 +149,7 @@ private theorem expGauge_inclC_mem_iff (h : IsCompl 𝔫.toSubmodule 𝔭) (δ :
   obtain ⟨N, hN⟩ := hz
   have hproj (w : C ⊗[K] 𝔫) : projC C h (inclC 𝔫 C w) = w :=
     Submodule.baseChange_projectionOnto_baseChange_subtype h w
-  rw [isSolution_iff h hM, ← projC_eq_zero_iff h,
+  rw [isSolution_iff h hM, ← Submodule.baseChange_projectionOnto_eq_zero_iff h, ← projC,
     LieDerivation.expGauge_eq_zero_expGauge_sub _ hN, map_sub,
     Lie.Derivation.ofDerivation_map (d := δ) _ (by simp),
     ← LieHom.map_aevalOfPowEqZero_ad _ hM, hproj, sub_eq_zero, eq_comm]
