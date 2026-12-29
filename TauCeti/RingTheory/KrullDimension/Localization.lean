@@ -29,7 +29,7 @@ smaller dimension.
 
 Only the components of `V(I)` that survive in the localization matter for the dimension of
 `S ⧸ I S`: it is at most `n` as soon as `dim (A ⧸ q) ≤ n` for the minimal primes `q` of `I` disjoint
-from `M` (`TauCeti.ringKrullDim_quotient_map_algebraMap_le_of_forall_minimalPrimes`).
+from `M` (`Submonoid.ringKrullDim_quotient_map_algebraMap_le_of_forall_minimalPrimes`).
 -/
 
 public section
@@ -102,9 +102,10 @@ theorem ringKrullDim_quotient_map_algebraMap_add_one_le {A S : Type*} [CommRing 
 /-- **The dimension of a localized quotient is bounded by its components.** Let `S` be a
 localization of `A` at `M` and `I` an ideal of `A`. If `dim (A ⧸ q) ≤ n` for every minimal prime `q`
 of `I` disjoint from `M`, then `dim (S ⧸ I S) ≤ n`. -/
-theorem ringKrullDim_quotient_map_algebraMap_le_of_forall_minimalPrimes {A S : Type*}
-    [CommRing A] [CommRing S] [Algebra A S] (M : Submonoid A) [IsLocalization M S] {I : Ideal A}
-    {n : ℕ} (hI : ∀ q ∈ I.minimalPrimes, Disjoint (M : Set A) q → ringKrullDim (A ⧸ q) ≤ n) :
+theorem _root_.Submonoid.ringKrullDim_quotient_map_algebraMap_le_of_forall_minimalPrimes
+    {A S : Type*} [CommRing A] [CommRing S] [Algebra A S] (M : Submonoid A) [IsLocalization M S]
+    {I : Ideal A} {n : ℕ}
+    (hI : ∀ q ∈ I.minimalPrimes, Disjoint (M : Set A) q → ringKrullDim (A ⧸ q) ≤ n) :
     ringKrullDim (S ⧸ I.map (algebraMap A S)) ≤ n := by
   refine not_lt.mp fun hlt ↦ ?_
   obtain ⟨𝔮, hI𝔮, h𝔮⟩ := PrimeSpectrum.exists_le_and_le_ringKrullDim_quotient (n := n + 1)

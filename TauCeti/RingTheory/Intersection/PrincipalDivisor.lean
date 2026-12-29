@@ -101,12 +101,8 @@ theorem length_quotient_span_singleton_sup_span_singleton [IsNoetherianRing R] {
           Ring.ord (R ⧸ q.asIdeal) (Ideal.Quotient.mk q.asIdeal b) := by
   let π := Ideal.Quotient.mk (span {a})
   have hπ : Function.Surjective π := Ideal.Quotient.mk_surjective
-  have hmin (q : Ideal (R ⧸ span {a})) :
-      q ∈ minimalPrimes (R ⧸ span {a}) ↔ q.comap π ∈ (span {a}).minimalPrimes := by
-    rw [Ideal.minimalPrimes_eq_comap]
-    exact (Ideal.comap_injective_of_surjective π hπ).mem_set_image.symm
   have h := length_quotSMulTop_eq_length_torsionBy_add_finsum (a := π b)
-    (fun q hq hbq ↦ hab _ ((hmin q).1 hq) hbq) (R ⧸ span {a})
+    (fun q hq hbq ↦ hab _ (Ideal.minimalPrimes_eq_comap.superset ⟨q, hq, rfl⟩) hbq) (R ⧸ span {a})
   have hl : Module.length (R ⧸ span {a}) (QuotSMulTop (π b) (R ⧸ span {a})) =
       Module.length R (R ⧸ span {a} ⊔ span {b}) := by
     rw [← Ideal.span_insert, ← ord_eq_length_quotient_span_pair, Ring.ord]
@@ -114,7 +110,7 @@ theorem length_quotient_span_singleton_sup_span_singleton [IsNoetherianRing R] {
   rw [← hl, h, ← length_torsionBy_algebraMap_of_surjective (S := R ⧸ span {a}) hπ,
     Ideal.Quotient.algebraMap_eq]
   simp_rw [Ideal.length_localizedModule_self]
-  rw [finsum_minimalPrimes_quotient_length_mul_ord]
+  rw [Ideal.finsum_minimalPrimes_quotient_length_mul_ord]
 
 /-- **Commutativity of the intersection of two principal divisors without common components.** Let
 `R` be a Noetherian ring and `a`, `b` non-zero-divisors such that `R ⧸ aR` and `R ⧸ bR` have
