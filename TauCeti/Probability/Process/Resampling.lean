@@ -98,7 +98,7 @@ private theorem exists_ae_eq_measurableSet_inter_clock_le [Preorder ι] (h𝒢 :
   exact (measurable_pi_iff.2 hmark).eval_index ((hclock r).min (hclock s))
 
 /-- The version of `iIndepFun.hasLaw_restrict_comp_mark` for a clock whose path is known in a
-σ-algebra `𝒢` which is independent of the marks. -/
+sub-σ-algebra `𝒢` of the ambient measurable space which is independent of the marks. -/
 private theorem hasLaw_restrict_comp_mark_of_indep [Preorder ι] (hind : iIndepFun ξ P)
     (hξ : ∀ k, Measurable (ξ k)) (h𝒢 : 𝒢 ≤ mΩ) (hM : ∀ t, Measurable[𝒢] (M t))
     (h𝒢ξ : Indep 𝒢 (⨆ k, .comap (ξ k) inferInstance) P) (hlaw : ∀ k, HasLaw (ξ (k + 1)) ν P)
