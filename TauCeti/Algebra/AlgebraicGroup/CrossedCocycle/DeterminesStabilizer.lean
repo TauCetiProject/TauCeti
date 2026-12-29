@@ -88,6 +88,7 @@ theorem determinesStabilizer_iff {c : CrossedCocycle (φ (.of k k))} {S : Set Γ
   .rfl
 
 /-- The set of all elements determines the stabilizer. -/
+@[simp]
 theorem determinesStabilizer_univ (c : CrossedCocycle (φ (.of k k))) :
     DeterminesStabilizer N φ hφ c Set.univ :=
   fun _ _ hn ↦ CrossedCocycle.ext fun γ ↦ hn γ (Set.mem_univ γ)
