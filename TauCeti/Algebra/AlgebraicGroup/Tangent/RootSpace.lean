@@ -84,6 +84,8 @@ which `Φ` is read off.
   `Spec L`.
 * `BialgHom.dualCotangentMap_mem_adjointWeightSpace_iff_of_injective`: more generally, an
   injective differential detects these weight spaces.
+* `BialgHom.nontrivialAdjointWeights_subset_comp_of_injective`: so the nontrivial adjoint weights of
+  a closed subgroup are among those of the whole group.
 * `BialgHom.map_dualCotangentMap_adjointWeightSpace_of_bijective` and
   `BialgHom.adjointWeightSpaceEquivOfBijective`: a bijective differential identifies
   corresponding weight spaces over a commutative base ring.
@@ -585,6 +587,17 @@ theorem _root_.BialgHom.map_dualCotangentMap_adjointWeightSpace_of_bijective (φ
   rw [← ofBijective_dualCotangentMap_toLinearMap φ hφ,
     Submodule.mem_map_equiv, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply]
   exact (φ.dualCotangentMap_mem_adjointWeightSpace_iff_of_injective hφ.injective π α y).symm
+
+/-- A homomorphism with injective differential, such as a closed immersion, preserves the nontrivial
+adjoint weights of its source, indexed by the characters of the same diagonalizable group. So the
+roots of a closed subgroup are weights of the adjoint representation of the whole group. -/
+theorem _root_.BialgHom.nontrivialAdjointWeights_subset_comp_of_injective (φ : H →ₐc[R] L)
+    (hφ : Function.Injective (dualCotangentMap φ)) (π : L →ₐc[R] MonoidAlgebra R M) :
+    nontrivialAdjointWeights π ⊆ nontrivialAdjointWeights (π.comp φ) := by
+  intro α hα
+  obtain ⟨hα, y, hy, hy0⟩ := hα.imp_right (Submodule.ne_bot_iff _).mp
+  exact ⟨hα, (Submodule.ne_bot_iff _).mpr ⟨dualCotangentMap φ y,
+    φ.dualCotangentMap_mem_adjointWeightSpace π α hy, (map_ne_zero_iff _ hφ).mpr hy0⟩⟩
 
 /-- A bijective differential preserves nontrivial adjoint weights, indexed by the characters
 of the same diagonalizable group in its source. -/
