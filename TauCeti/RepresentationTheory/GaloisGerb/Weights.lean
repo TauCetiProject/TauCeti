@@ -8,7 +8,10 @@ module
 public import TauCeti.RepresentationTheory.GaloisGerb.Basic
 public import Mathlib.Data.Finsupp.Multiset
 import TauCeti.LinearAlgebra.Basis.Semilinear
-import Mathlib.LinearAlgebra.Dimension.Constructions
+import TauCeti.Algebra.Algebra.SMulDistribClass
+import TauCeti.Algebra.Module.GradedModule.Finite.Rank
+import TauCeti.LinearAlgebra.Dimension.DirectSum
+import TauCeti.Algebra.BigOperators.Finprod
 
 /-!
 # Weights of a gerb representation
@@ -29,10 +32,7 @@ variable {F K X E : Type*} [Field F] [Field K] [Algebra F K] [AddCommGroup X] [G
 
 /-- The weights of a gerb representation, repeated according to their dimensions. -/
 noncomputable def weights : Multiset X :=
-  (Finsupp.ofSupportFinite (fun x ↦ finrank K (V.grading.piece x)) (by
-    apply V.grading.finite_piece_ne_bot.subset
-    intro x hx h
-    exact hx (Submodule.finrank_eq_zero.mpr h))).toMultiset
+  (Finsupp.ofSupportFinite _ V.grading.finite_support_finrank_piece).toMultiset
 
 /-- The multiplicity of a weight is the dimension of its piece. -/
 @[simp]
@@ -40,29 +40,44 @@ theorem count_weights (x : X) :
     V.weights.count x = finrank K (V.grading.piece x) := by
   rw [weights, Finsupp.count_toMultiset, Finsupp.ofSupportFinite_coe]
 
+/-- A weight occurs exactly when the corresponding piece is nonzero. -/
+@[simp]
+theorem mem_weights_iff (x : X) : x ∈ V.weights ↔ V.grading.piece x ≠ ⊥ := by
+  apply not_iff_not.mp
+  rw [← Multiset.count_eq_zero, count_weights, Submodule.finrank_eq_zero, not_ne_iff]
+
 attribute [local instance] RingHomInvPair.of_ringEquiv RingHomInvPair.of_ringEquiv_symm
 
 /-- An element of the extension acts by a semilinear equivalence on weight spaces. -/
 noncomputable def pieceEquiv (a : E) (x : X) :
     V.grading.piece x ≃ₛₗ[(↑(S.rightHom a).toRingEquiv : K →+* K)]
-      V.grading.piece (rho (S.rightHom a) x) where
-  toFun v := ⟨a • v.val, V.smul_mem a x _ v.property⟩
-  invFun v := ⟨a⁻¹ • v.val, (V.smul_mem_iff a x _).mp (by
-    rw [smul_inv_smul]
-    exact v.property)⟩
-  left_inv v := Subtype.ext (inv_smul_smul a v.val)
-  right_inv v := Subtype.ext (smul_inv_smul a v.val)
-  map_add' v w := Subtype.ext (smul_add a v.val w.val)
-  map_smul' c v := by
-    let := MulSemiringAction.compHom K S.rightHom
-    exact Subtype.ext (smul_distrib_smul a c v.val)
+      V.grading.piece (rho (S.rightHom a) x) := by
+  letI := MulSemiringAction.compHom K S.rightHom
+  let f : V.toEquivariant →ₛₗ[(↑(S.rightHom a).toRingEquiv : K →+* K)] V.toEquivariant :=
+    TauCeti.DistribMulAction.toSemilinearMap K V.toEquivariant a
+  have hf (v : V.toEquivariant) : f v = a • v :=
+    TauCeti.DistribMulAction.toSemilinearMap_apply K V.toEquivariant a v
+  have hm : ∀ v ∈ V.grading.piece x, f v ∈ V.grading.piece (rho (S.rightHom a) x) := by
+    intro v hv
+    rw [hf]
+    exact V.smul_mem a x v hv
+  let e := (MulAction.toPerm a).subtypeEquiv (fun v ↦ (V.smul_mem_iff a x v).symm)
+  refine LinearEquiv.ofBijective (f.restrict hm) ?_
+  have he : ⇑(f.restrict hm) = ⇑e := by
+    funext v
+    exact Subtype.ext (hf v.val)
+  rw [he]
+  exact e.bijective
 
 /-- On underlying vectors the transport is the original action. -/
 @[simp]
 theorem pieceEquiv_apply (a : E) (x : X) (v : V.grading.piece x) :
-    (V.pieceEquiv a x v).val = a • v.val := (rfl)
+    (V.pieceEquiv a x v).val = a • v.val := by
+  let := MulSemiringAction.compHom K S.rightHom
+  exact TauCeti.DistribMulAction.toSemilinearMap_apply K V.toEquivariant a v.val
 
 /-- Field automorphisms preserve the multiset of weights, including multiplicities. -/
+@[simp]
 theorem map_weights (σ : K ≃ₐ[F] K) : V.weights.map (rho σ) = V.weights := by
   obtain ⟨a, rfl⟩ := S.rightHom_surjective σ
   apply Multiset.ext.mpr
@@ -75,25 +90,11 @@ theorem map_weights (σ : K ≃ₐ[F] K) : V.weights.map (rho σ) = V.weights :=
 /-- Counting weights with multiplicity recovers the dimension. -/
 @[simp]
 theorem card_weights : V.weights.card = finrank K V.toEquivariant := by
-  let s := V.weights.toFinset
-  let A : s → Submodule K V.toEquivariant := fun x ↦ V.grading.piece x.val
-  have hA : DirectSum.IsInternal A := by
-    refine DirectSum.isInternal_submodule_of_iSupIndep_of_iSup_eq_top
-      (V.grading.isInternal.submodule_iSupIndep.comp Subtype.val_injective) ?_
-    apply top_unique
-    rw [← V.grading.isInternal.submodule_iSup_eq_top]
-    refine iSup_le fun x ↦ ?_
-    by_cases hx : x ∈ s
-    · exact le_iSup A ⟨x, hx⟩
-    · have h : V.weights.count x = 0 := Multiset.count_eq_zero.mpr
-        (fun h ↦ hx (Multiset.mem_toFinset.mpr h))
-      rw [V.count_weights, Submodule.finrank_eq_zero] at h
-      rw [h]
-      exact bot_le
-  let e := LinearEquiv.ofBijective (DirectSum.coeLinearMap A) hA
-  rw [← e.finrank_eq, finrank_directSum]
-  simp only [A, ← V.count_weights]
-  rw [Finset.sum_coe_sort s (fun x ↦ V.weights.count x)]
-  exact (Multiset.toFinset_sum_count_eq V.weights).symm
+  calc
+    _ = ∑ᶠ x, V.weights.count x := by
+      simpa only [Nat.cast_id] using (Multiset.finsum_count_eq_card (R := ℕ) V.weights).symm
+    _ = _ := by
+      simp only [V.count_weights]
+      exact TauCeti.finsum_finrank_eq_finrank_of_isInternal V.grading.isInternal
 
 end GroupExtension.GerbRep
