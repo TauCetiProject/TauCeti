@@ -12,7 +12,9 @@ public import TauCeti.RepresentationTheory.Symmetric.SignCharacter
 public import TauCeti.RepresentationTheory.Symmetric.Standard
 public import TauCeti.RepresentationTheory.SymmetricPower
 public import TauCeti.RepresentationTheory.Symmetric.Three.Eigenvector
+import TauCeti.Algebra.MonoidAlgebra.Basic
 import TauCeti.GroupTheory.Perm.Fin
+import TauCeti.LinearAlgebra.LinearMap.Range
 import TauCeti.LinearAlgebra.SymmetricPower.Coordinates
 import TauCeti.RepresentationTheory.Intertwining
 
@@ -67,6 +69,10 @@ of the dihedral table in the class order identity, `3`-cycle, transposition.
   the action of `τ` and `σ` on `α` and `β`.
 * `TauCeti.symmetricPower_two_finRotate_tprod_symmetricGroupThreeAlpha` and its two companions:
   on the monomial basis `α², β², αβ` of `Sym² V₃` the eigenvalues of `τ` are `ω, ω², 1`.
+* `TauCeti.symmetricGroupThreeSymSqEquivOfMulAction_symm_single_one`: the inverse permutation
+  model on the standard basis.
+* `TauCeti.symmetricGroupThreeSymSqEquivOfMulAction_symmetricGroupThreeSymSqEquiv`: the
+  normalized splitting in permutation coordinates.
 * `TauCeti.symmetricGroupThreeSymSqEquiv_apply_one_zero`,
   `TauCeti.symmetricGroupThreeSymCubeEquiv_symm_tprod_alpha` and their companions: the two
   isomorphisms and their inverses on the generators and on the monomials.
@@ -290,9 +296,8 @@ variable (R : Type*)
 private noncomputable def symSqCoordMul [CommSemiring R] :
     Sym[R]^2 (augmentationSubrepresentation R (Equiv.Perm (Fin 3)) (Fin 3)).toSubmodule →ₗ[R]
       MonoidAlgebra R (Fin 3) :=
-  let b := MonoidAlgebra.basis (Fin 3) R
-  b.equivFun.symm.toLinearMap ∘ₗ LinearMap.pi fun i =>
-    (b.symmetricPower 2).coord (Sym.ofFn fun _ => i) ∘ₗ
+  (MonoidAlgebra.coeffFunLinearEquiv R).symm.toLinearMap ∘ₗ LinearMap.pi fun i =>
+    ((MonoidAlgebra.basis (Fin 3) R).symmetricPower 2).coord (Sym.ofFn fun _ => i) ∘ₗ
       SymmetricPower.map (augmentationSubrepresentation R (Equiv.Perm (Fin 3))
         (Fin 3)).toSubmodule.subtype
 
@@ -301,29 +306,29 @@ private theorem coeff_symSqCoordMul_tprod [CommSemiring R]
     (i : Fin 3) :
     (symSqCoordMul R (⨂ₛ[R] j, v j)).coeff i =
       (v 0 : MonoidAlgebra R (Fin 3)).coeff i * (v 1 : MonoidAlgebra R (Fin 3)).coeff i := by
-  rw [← MonoidAlgebra.basis_repr, ← Basis.equivFun_apply, symSqCoordMul, LinearMap.comp_apply,
-    LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply]
-  simp [Basis.coord_apply, Fin.prod_univ_two]
+  simp [symSqCoordMul, Basis.coord_apply, Fin.prod_univ_two]
 
 variable [CommRing R]
 
+private theorem symSqCoordMul_tprod_single_sub_single (i : Fin 3) :
+    symSqCoordMul R (⨂ₛ[R] j : Fin 2,
+      (⟨single i 1 - single (i.succAbove j) 1,
+        single_sub_single_mem_augmentationSubrepresentation _ _⟩ :
+        (augmentationSubrepresentation R (Equiv.Perm (Fin 3)) (Fin 3)).toSubmodule)) =
+      single i 1 := by
+  ext x
+  rw [coeff_symSqCoordMul_tprod]
+  by_cases h : x = i
+  · simp [h]
+  obtain ⟨j, rfl⟩ := Fin.exists_succAbove_eq h
+  fin_cases j <;> simp
+
 private theorem symSqCoordMul_bijective : Function.Bijective (symSqCoordMul R) := by
   refine OrzechProperty.bijective_of_surjective_of_finrank_le (symSqCoordMul R) ?_ ?_
-  · rw [← LinearMap.range_eq_top, eq_top_iff, ← (MonoidAlgebra.basis (Fin 3) R).span_eq,
-      Submodule.span_le]
-    rintro _ ⟨i, rfl⟩
-    -- Multiplying the differences from `i` to the other two points gives the basis vector at `i`.
-    let d (j : Fin 2) :
-        (augmentationSubrepresentation R (Equiv.Perm (Fin 3)) (Fin 3)).toSubmodule :=
-      ⟨single i 1 - single (i.succAbove j) 1,
-        single_sub_single_mem_augmentationSubrepresentation _ _⟩
-    refine ⟨⨂ₛ[R] j, d j, ?_⟩
-    ext x
-    rw [coeff_symSqCoordMul_tprod, MonoidAlgebra.basis_apply]
-    by_cases h : x = i
-    · simp [d, h]
-    obtain ⟨j, rfl⟩ := Fin.exists_succAbove_eq h
-    fin_cases j <;> simp [d]
+  · refine LinearMap.surjective_of_span_range_eq_top _ (MonoidAlgebra.basis (Fin 3) R).span_eq
+      fun i => ?_
+    rw [MonoidAlgebra.basis_apply]
+    exact ⟨_, symSqCoordMul_tprod_single_sub_single R i⟩
   · cases subsingleton_or_nontrivial R
     · simp
     rw [SymmetricPower.finrank_eq, finrank_augmentationSubrepresentation,
@@ -348,6 +353,17 @@ theorem coeff_symmetricGroupThreeSymSqEquivOfMulAction_tprod
     (symmetricGroupThreeSymSqEquivOfMulAction R (⨂ₛ[R] j, v j)).coeff i =
       (v 0 : MonoidAlgebra R (Fin 3)).coeff i * (v 1 : MonoidAlgebra R (Fin 3)).coeff i :=
   coeff_symSqCoordMul_tprod R v i
+
+/-- The inverse takes `eᵢ` to the symmetric product of the differences `eᵢ - eⱼ` for the two
+other points `j`, enumerated by `i.succAbove`. -/
+@[simp]
+theorem symmetricGroupThreeSymSqEquivOfMulAction_symm_single_one (i : Fin 3) :
+    (symmetricGroupThreeSymSqEquivOfMulAction R).symm (single i 1) =
+      ⨂ₛ[R] j : Fin 2, (⟨single i 1 - single (i.succAbove j) 1,
+        single_sub_single_mem_augmentationSubrepresentation _ _⟩ :
+        (augmentationSubrepresentation R (Equiv.Perm (Fin 3)) (Fin 3)).toSubmodule) :=
+  (symmetricGroupThreeSymSqEquivOfMulAction R).toLinearEquiv.symm_apply_eq.mpr
+    (symSqCoordMul_tprod_single_sub_single R i).symm
 
 end Permutation
 
@@ -374,13 +390,13 @@ noncomputable def symmetricGroupThreeSymSqEquiv :
   refine LinearMap.ext fun v => ?_
   simp [Representation.prod_apply_apply]
 
-private theorem symmetricGroupThreeSymSqEquiv_eq_iff
-    (v : k × (augmentationSubrepresentation k (Equiv.Perm (Fin 3)) (Fin 3)).toSubmodule)
-    (z : Sym[k]^2(augmentationSubrepresentation k (Equiv.Perm (Fin 3)) (Fin 3)).toSubmodule) :
-    symmetricGroupThreeSymSqEquiv hω v = z ↔
-      (ω * v.1) • permutationSum k (Fin 3) + ω ^ 2 • (v.2 : MonoidAlgebra k (Fin 3)) =
-        symmetricGroupThreeSymSqEquivOfMulAction k z := by
-  rw [← (EquivLike.injective (symmetricGroupThreeSymSqEquivOfMulAction k)).eq_iff]
+/-- In permutation coordinates the normalized splitting scales the constant part by `ω` and
+the sum-zero part by `ω²`. -/
+@[simp]
+theorem symmetricGroupThreeSymSqEquivOfMulAction_symmetricGroupThreeSymSqEquiv
+    (v : k × (augmentationSubrepresentation k (Equiv.Perm (Fin 3)) (Fin 3)).toSubmodule) :
+    symmetricGroupThreeSymSqEquivOfMulAction k (symmetricGroupThreeSymSqEquiv hω v) =
+      (ω * v.1) • permutationSum k (Fin 3) + ω ^ 2 • (v.2 : MonoidAlgebra k (Fin 3)) := by
   simp [symmetricGroupThreeSymSqEquiv]
 
 /-- **`1 ↦ αβ`.** -/
@@ -388,7 +404,7 @@ private theorem symmetricGroupThreeSymSqEquiv_eq_iff
 theorem symmetricGroupThreeSymSqEquiv_apply_one_zero :
     symmetricGroupThreeSymSqEquiv hω (1, 0) =
       ⨂ₛ[k] i, ![symmetricGroupThreeAlpha hω, symmetricGroupThreeBeta hω] i := by
-  rw [symmetricGroupThreeSymSqEquiv_eq_iff]
+  apply EquivLike.injective (symmetricGroupThreeSymSqEquivOfMulAction k)
   ext i
   fin_cases i <;> simp
   linear_combination -ω * hω.pow_eq_one
@@ -398,7 +414,7 @@ theorem symmetricGroupThreeSymSqEquiv_apply_one_zero :
 theorem symmetricGroupThreeSymSqEquiv_apply_zero_alpha :
     symmetricGroupThreeSymSqEquiv hω (0, symmetricGroupThreeAlpha hω) =
       ⨂ₛ[k] _ : Fin 2, symmetricGroupThreeBeta hω := by
-  rw [symmetricGroupThreeSymSqEquiv_eq_iff]
+  apply EquivLike.injective (symmetricGroupThreeSymSqEquivOfMulAction k)
   ext i
   fin_cases i <;> simp [sq]
   linear_combination hω.pow_eq_one
