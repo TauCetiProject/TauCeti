@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.CategoryTheory.Linear.LinearFunctor
 public import TauCeti.CategoryTheory.Monoidal.Action.Product.Restrictions
-public import TauCeti.CategoryTheory.Monoidal.Rigid.LeftDualFunctor
 public import TauCeti.CategoryTheory.Monoidal.Opposite.Linear
+public import TauCeti.CategoryTheory.Monoidal.Prod
+public import TauCeti.CategoryTheory.Monoidal.Rigid.LeftDualFunctor
+public import TauCeti.CategoryTheory.Monoidal.Rigid.Preadditive
 
 /-!
 # The duality-twisted opposite of a bimodule action
@@ -18,6 +21,15 @@ Both mixed pentagons and both unit triangles are the instances of
 `productRestricted_mixedPentagonC`, `productRestricted_mixedPentagonD`,
 `productRestricted_unitLeft` and `productRestricted_unitRight`
 for the resulting product action.
+
+The twisting functors `TauCeti.wrapDualActors`, `TauCeti.twistedOppositeActor` and
+`TauCeti.twiceTwistedActor` take no action argument, so they live in the `TauCeti` namespace;
+the `MonoidalLeftAction` namespace below holds the action itself and its comparisons. The
+generic ingredients are stated in their own files: `CategoryTheory.Prod.swapMonoidal` in
+`TauCeti.CategoryTheory.Monoidal.Prod`, `TauCeti.leftDual_unitExchange` and
+`TauCeti.leftDualUnitIso_inv_comp_leftAdjointMate` in
+`TauCeti.CategoryTheory.Monoidal.Rigid.LeftDualFunctor`, and `TauCeti.leftAdjointMate_add` and
+`TauCeti.leftAdjointMate_smul` in `TauCeti.CategoryTheory.Monoidal.Rigid.Preadditive`.
 -/
 
 public section
@@ -28,21 +40,10 @@ open scoped MonoidalLeftAction
 
 universe v₁ v₂ v₃ u₁ u₂ u₃
 
-namespace CategoryTheory.MonoidalCategory.MonoidalLeftAction
+namespace TauCeti
 
 variable (C : Type u₁) [Category.{v₁} C] [MonoidalCategory C]
   (D : Type u₂) [Category.{v₂} D] [MonoidalCategory D]
-
-/-- Swapping factors preserves the tensor and unit of componentwise monoidal products. -/
-instance swapMonoidal : (CategoryTheory.Prod.swap C D).Monoidal :=
-  Functor.CoreMonoidal.toMonoidal
-    { εIso := Iso.refl _
-      μIso _ _ := Iso.refl _
-      μIso_hom_natural_left _ _ := by simp
-      μIso_hom_natural_right _ _ := by simp
-      associativity _ _ _ := by simp
-      left_unitality _ := by simp
-      right_unitality _ := by simp }
 
 /-- Collect the categorical opposites of the two factors into one opposite product.
 The first factor's two monoidal opposites cancel. The second factor retains one. -/
@@ -63,15 +64,12 @@ instance wrapDualActorsMonoidal : (wrapDualActors C D).Monoidal :=
       left_unitality _ := by simp [wrapDualActors]; rfl
       right_unitality _ := by simp [wrapDualActors]; rfl }
 
-private theorem swap_μ (X Y : C × D) :
-    μ (CategoryTheory.Prod.swap C D) X Y = 𝟙 _ := rfl
-
-private theorem swap_ε : ε (CategoryTheory.Prod.swap C D) = 𝟙 _ := rfl
-
-private theorem wrapDualActors_μ (X Y : (Dᵒᵖᴹᵒᵖ)ᴹᵒᵖ × Cᵒᵖᴹᵒᵖ) :
+/-- Repackaging the two dual actors leaves the tensorator an identity. -/
+@[simp] theorem wrapDualActors_μ (X Y : (Dᵒᵖᴹᵒᵖ)ᴹᵒᵖ × Cᵒᵖᴹᵒᵖ) :
     μ (wrapDualActors C D) X Y = 𝟙 _ := rfl
 
-private theorem wrapDualActors_ε : ε (wrapDualActors C D) = 𝟙 _ := rfl
+/-- Repackaging the two dual actors leaves the unit comparison an identity. -/
+@[simp] theorem wrapDualActors_ε : ε (wrapDualActors C D) = 𝟙 _ := rfl
 
 variable [LeftRigidCategory C] [LeftRigidCategory D]
 
@@ -90,22 +88,27 @@ noncomputable instance twistedOppositeActorMonoidal : (twistedOppositeActor C D)
     (twistedOppositeActor C D).obj (c, mop d) = op (ᘁd, mop (ᘁc)) := rfl
 
 /-- The twisted actor sends a pair of maps to their left mates in the swapped order. -/
-theorem twistedOppositeActor_map {c c' : C} {d d' : D} (f : c ⟶ c') (g : d ⟶ d') :
+@[simp] theorem twistedOppositeActor_map {c c' : C} {d d' : D} (f : c ⟶ c') (g : d ⟶ d') :
     (twistedOppositeActor C D).map (Prod.mkHom f g.mop) =
       (Prod.mkHom (ᘁg) (ᘁf).mop).op := rfl
 
 /-- The tensorator combines the left-dual comparisons, reversing the D inputs. -/
-theorem twistedOppositeActor_μ (c c' : C) (d d' : D) :
+@[simp] theorem twistedOppositeActor_μ (c c' : C) (d d' : D) :
     μ (twistedOppositeActor C D) (c, mop d) (c', mop d') =
       (Prod.mkHom (leftDualTensorIso d' d).hom (leftDualTensorIso c c').hom.mop).op := by
+  -- The monoidal structure of `twistedOppositeActor` is by definition the one of the defining
+  -- composite; `change` is needed to expose that composite, since no rewrite can replace a
+  -- functor by a definitionally equal one under the `Functor.Monoidal` instance argument.
   change μ (CategoryTheory.Prod.swap C Dᴹᵒᵖ ⋙
     ((leftDualFunctor D).opMop.prod (leftDualFunctor C)) ⋙ wrapDualActors C D)
     (c, mop d) (c', mop d') = _
-  simp only [comp_μ, swap_μ, Functor.map_id, Category.comp_id,
-    wrapDualActors_μ]
-  erw [Category.id_comp]
+  simp only [comp_μ, CategoryTheory.Prod.swap_μ, wrapDualActors_μ]
+  erw [CategoryTheory.Functor.map_id, Category.comp_id, Category.id_comp]
   apply Quiver.Hom.unop_inj
   apply Prod.hom_ext
+  -- `wrapDualActors` only repackages the opposite wrappers, so each component is the
+  -- corresponding left-dual comparison with those wrappers removed; the final `rfl` removes
+  -- the `unmop`/`unop` of a `mop`/`op`.
   · change (μ ((leftDualFunctor D).opMop.prod (leftDualFunctor C))
       (mop d, c) (mop d', c')).1.unmop.unmop.unop = _
     simp only [Functor.prod_μ_fst, Functor.opMop_μ, TauCeti.leftDualFunctor_μ]
@@ -116,14 +119,14 @@ theorem twistedOppositeActor_μ (c c' : C) (d d' : D) :
     rfl
 
 /-- The unit comparison combines the identifications of the two left duals of the unit. -/
-theorem twistedOppositeActor_ε :
+@[simp] theorem twistedOppositeActor_ε :
     ε (twistedOppositeActor C D) =
       (Prod.mkHom (TauCeti.leftDualUnitIso D).hom (TauCeti.leftDualUnitIso C).hom.mop).op := by
+  -- As for the tensorator, `change` exposes the defining composite.
   change ε (CategoryTheory.Prod.swap C Dᴹᵒᵖ ⋙
     ((leftDualFunctor D).opMop.prod (leftDualFunctor C)) ⋙ wrapDualActors C D) = _
-  simp only [comp_ε, swap_ε, Functor.map_id, Category.comp_id,
-    wrapDualActors_ε]
-  erw [Category.id_comp]
+  simp only [comp_ε, CategoryTheory.Prod.swap_ε, wrapDualActors_ε]
+  erw [CategoryTheory.Functor.map_id, Category.comp_id, Category.id_comp]
   apply Quiver.Hom.unop_inj
   apply Prod.hom_ext
   · change (ε ((leftDualFunctor D).opMop.prod (leftDualFunctor C))).1.unmop.unmop.unop = _
@@ -135,7 +138,7 @@ theorem twistedOppositeActor_ε :
     rfl
 
 /-- The inverse tensorator uses the inverse comparisons for the left duals. -/
-theorem twistedOppositeActor_δ (c c' : C) (d d' : D) :
+@[simp] theorem twistedOppositeActor_δ (c c' : C) (d d' : D) :
     δ (twistedOppositeActor C D) (c, mop d) (c', mop d') =
       (Prod.mkHom (leftDualTensorIso d' d).inv (leftDualTensorIso c c').inv.mop).op := by
   apply (cancel_epi (μ (twistedOppositeActor C D) (c, mop d) (c', mop d'))).1
@@ -144,7 +147,7 @@ theorem twistedOppositeActor_δ (c c' : C) (d d' : D) :
   exact Prod.hom_ext (Iso.inv_hom_id _).symm (Quiver.Hom.unmop_inj (Iso.inv_hom_id _).symm)
 
 /-- The inverse unit comparison uses the inverse identifications of the left duals. -/
-theorem twistedOppositeActor_η :
+@[simp] theorem twistedOppositeActor_η :
     η (twistedOppositeActor C D) =
       (Prod.mkHom (TauCeti.leftDualUnitIso D).inv (TauCeti.leftDualUnitIso C).inv.mop).op := by
   apply (cancel_epi (ε (twistedOppositeActor C D))).1
@@ -162,30 +165,34 @@ noncomputable instance twiceTwistedActorMonoidal : (twiceTwistedActor C D).Monoi
   infer_instance
 
 /-- The two successive swaps leave each actor in its original position with two left duals. -/
-theorem twiceTwistedActor_obj (X : D × Cᴹᵒᵖ) :
+@[simp] theorem twiceTwistedActor_obj (X : D × Cᴹᵒᵖ) :
     (twiceTwistedActor C D).obj X =
       ((TauCeti.doubleLeftDualFunctor D).prod (TauCeti.doubleLeftDualFunctor C).opMop).obj X :=
   rfl
 
 /-- After both twists, each morphism is the corresponding double left mate. -/
-theorem twiceTwistedActor_map {X Y : D × Cᴹᵒᵖ} (f : X ⟶ Y) :
+@[simp] theorem twiceTwistedActor_map {X Y : D × Cᴹᵒᵖ} (f : X ⟶ Y) :
     (twiceTwistedActor C D).map f =
       ((TauCeti.doubleLeftDualFunctor D).prod (TauCeti.doubleLeftDualFunctor C).opMop).map f :=
   rfl
 
 /-- The twice-twisted tensorator is the product of the double-left-dual tensorators. -/
-theorem twiceTwistedActor_μ (d d' : D) (c c' : C) :
+@[simp] theorem twiceTwistedActor_μ (d d' : D) (c c' : C) :
     μ (twiceTwistedActor C D) (d, mop c) (d', mop c') =
       μ ((TauCeti.doubleLeftDualFunctor D).prod (TauCeti.doubleLeftDualFunctor C).opMop)
         (d, mop c) (d', mop c') := by
+  -- As above, `change` exposes the composite defining `twiceTwistedActor`.
   change μ (twistedOppositeActor D C ⋙ (twistedOppositeActor C D).op ⋙
     unopUnop (D × Cᴹᵒᵖ)) (d, mop c) (d', mop c') = _
   rw [comp_μ, comp_μ]
+  -- `unopUnop` is strictly monoidal and the tensorator of an opposite functor is the oplax
+  -- tensorator of the original, so the composite is the displayed map of `D × Cᴹᵒᵖ`.
   change (𝟙 _ ≫ (δ (twistedOppositeActor C D) (ᘁc, mop (ᘁd)) (ᘁc', mop (ᘁd'))).unop) ≫
       ((twistedOppositeActor C D).map (μ (twistedOppositeActor D C)
       (d, mop c) (d', mop c')).unop).unop =
     _
   erw [Category.id_comp, twistedOppositeActor_δ, twistedOppositeActor_μ]
+  -- Both sides are now morphisms of `D × Cᴹᵒᵖ`; `change` only removes the `unop` of an `op`.
   change (Prod.mkHom (leftDualTensorIso (ᘁd') (ᘁd)).inv
       (leftDualTensorIso (ᘁc) (ᘁc')).inv.mop) ≫
     ((twistedOppositeActor C D).map (Prod.mkHom (leftDualTensorIso c' c).hom
@@ -197,9 +204,10 @@ theorem twiceTwistedActor_μ (d d' : D) (c c' : C) :
     exact (TauCeti.doubleLeftDualFunctor_μ C c' c).symm
 
 /-- The unit of the twice-twisted actor is the product of the double-left-dual units. -/
-theorem twiceTwistedActor_ε :
+@[simp] theorem twiceTwistedActor_ε :
     ε (twiceTwistedActor C D) =
       ε ((TauCeti.doubleLeftDualFunctor D).prod (TauCeti.doubleLeftDualFunctor C).opMop) := by
+  -- As for the tensorator, the unit comparison is the one of the defining composite.
   change ε (twistedOppositeActor D C ⋙ (twistedOppositeActor C D).op ⋙
     unopUnop (D × Cᴹᵒᵖ)) = _
   rw [comp_ε, comp_ε]
@@ -210,21 +218,13 @@ theorem twiceTwistedActor_ε :
     ((twistedOppositeActor C D).map (Prod.mkHom (TauCeti.leftDualUnitIso C).hom
       (TauCeti.leftDualUnitIso D).hom.mop)).unop = _
   rw [twistedOppositeActor_map]
-  apply Prod.hom_ext
-  · let : HasLeftDual (𝟙_ D) := LeftRigidCategory.leftDual _
-    change (TauCeti.leftDualUnitIso D).inv ≫ (ᘁ((TauCeti.leftDualUnitIso D).hom)) =
-      ε (TauCeti.doubleLeftDualFunctor D)
-    rw [TauCeti.leftAdjointMate_eq_leftMate, TauCeti.leftDualUnitIso_hom,
-      TauCeti.leftDualUnitIso_inv, TauCeti.doubleLeftDualFunctor_ε]
-  · apply Quiver.Hom.unmop_inj
-    let : HasLeftDual (𝟙_ C) := LeftRigidCategory.leftDual _
-    change (TauCeti.leftDualUnitIso C).inv ≫ (ᘁ((TauCeti.leftDualUnitIso C).hom)) =
-      ε (TauCeti.doubleLeftDualFunctor C)
-    rw [TauCeti.leftAdjointMate_eq_leftMate, TauCeti.leftDualUnitIso_hom,
-      TauCeti.leftDualUnitIso_inv, TauCeti.doubleLeftDualFunctor_ε]
+  -- Both components are the double-left-dual unit comparison
+  -- `TauCeti.leftDualUnitIso_inv_comp_leftAdjointMate`.
+  exact Prod.hom_ext (TauCeti.leftDualUnitIso_inv_comp_leftAdjointMate D)
+    (Quiver.Hom.unmop_inj (TauCeti.leftDualUnitIso_inv_comp_leftAdjointMate C))
 
 /-- The inverse tensorator also agrees with the double-left-dual product. -/
-theorem twiceTwistedActor_δ (d d' : D) (c c' : C) :
+@[simp] theorem twiceTwistedActor_δ (d d' : D) (c c' : C) :
     δ (twiceTwistedActor C D) (d, mop c) (d', mop c') =
       δ ((TauCeti.doubleLeftDualFunctor D).prod (TauCeti.doubleLeftDualFunctor C).opMop)
         (d, mop c) (d', mop c') := by
@@ -235,43 +235,13 @@ theorem twiceTwistedActor_δ (d d' : D) (c c' : C) :
     (d, mop c) (d', mop c')).symm
 
 /-- The inverse unit also agrees with the double-left-dual product. -/
-theorem twiceTwistedActor_η :
+@[simp] theorem twiceTwistedActor_η :
     η (twiceTwistedActor C D) =
       η ((TauCeti.doubleLeftDualFunctor D).prod (TauCeti.doubleLeftDualFunctor C).opMop) := by
   apply (cancel_epi (ε (twiceTwistedActor C D))).1
   rw [Functor.Monoidal.ε_η, twiceTwistedActor_ε]
   exact (Functor.Monoidal.ε_η
     ((TauCeti.doubleLeftDualFunctor D).prod (TauCeti.doubleLeftDualFunctor C).opMop)).symm
-
-private theorem leftDual_unitExchange (x : C) :
-    letI : HasLeftDual (𝟙_ C) := LeftRigidCategory.leftDual _
-    (TauCeti.leftDualUnitIso C).inv ▷ (ᘁx) ≫ (leftDualTensorIso x (𝟙_ C)).inv ≫
-        (ᘁ((λ_ x).hom ≫ (ρ_ x).inv)) ≫ (leftDualTensorIso (𝟙_ C) x).hom =
-      (λ_ (ᘁx)).hom ≫ (ρ_ (ᘁx)).inv ≫ (ᘁx) ◁ (TauCeti.leftDualUnitIso C).inv := by
-  let : HasLeftDual (𝟙_ C) := LeftRigidCategory.leftDual _
-  let e := TauCeti.leftDualUnitIso C
-  have hR := TauCeti.leftDualTensorIso_rightUnitality x
-  have hL := TauCeti.leftDualTensorIso_leftUnitality x
-  rw [← TauCeti.leftDualUnitIso_hom] at hR hL
-  have h₁ : e.inv ▷ (ᘁx) ≫ (leftDualTensorIso x (𝟙_ C)).inv ≫
-      (ᘁ((ρ_ x).inv)) = (λ_ (ᘁx)).hom := by
-    apply (cancel_epi (λ_ (ᘁx)).inv).1
-    rw [Iso.inv_hom_id, hR]
-    simp only [Category.assoc, ← comp_whiskerRight_assoc, Iso.hom_inv_id, e,
-      id_whiskerRight, Category.id_comp, Iso.hom_inv_id_assoc, ← comp_leftAdjointMate,
-      Iso.inv_hom_id, leftAdjointMate_id]
-  have h₂ : (ᘁ((λ_ x).hom)) ≫ (leftDualTensorIso (𝟙_ C) x).hom =
-      (ρ_ (ᘁx)).inv ≫ (ᘁx) ◁ e.inv := by
-    apply (cancel_mono ((ᘁx) ◁ e.hom)).1
-    simp only [Category.assoc, ← whiskerLeft_comp, Iso.inv_hom_id, whiskerLeft_id,
-      Category.comp_id, e]
-    exact hL.symm
-  calc
-    _ = (e.inv ▷ (ᘁx) ≫ (leftDualTensorIso x (𝟙_ C)).inv ≫ (ᘁ((ρ_ x).inv))) ≫
-        ((ᘁ((λ_ x).hom)) ≫ (leftDualTensorIso (𝟙_ C) x).hom) := by
-      simp only [comp_leftAdjointMate, Category.assoc]
-      rfl
-    _ = _ := by rw [h₁, h₂]
 
 private theorem twistedActor_exchange (c : C) (d : D) :
     let p : C × Dᴹᵒᵖ := (c, mop (𝟙_ D))
@@ -291,12 +261,15 @@ private theorem twistedActor_exchange (c : C) (d : D) :
   rw [h, twistedOppositeActor_map, Prod.productActorExchange_hom]
   apply Prod.hom_ext
   · let : HasLeftDual (𝟙_ D) := LeftRigidCategory.leftDual _
+    -- `Prod.mkHom` composes componentwise, so each component is the unitor exchange of
+    -- `TauCeti.leftDual_unitExchange` written with `⊗ₘ` instead of whiskerings.
     change ((TauCeti.leftDualUnitIso D).inv ⊗ₘ (𝟙 (ᘁd : D))) ≫
         (leftDualTensorIso d (𝟙_ D)).inv ≫ (ᘁ((λ_ d).hom ≫ (ρ_ d).inv)) ≫
         (leftDualTensorIso (𝟙_ D) d).hom =
       ((λ_ (ᘁd : D)).hom ≫ (ρ_ (ᘁd : D)).inv) ≫
         (𝟙 (ᘁd : D) ⊗ₘ (TauCeti.leftDualUnitIso D).inv)
-    simpa only [tensorHom_id, id_tensorHom, Category.assoc] using leftDual_unitExchange D d
+    simpa only [tensorHom_id, id_tensorHom, Category.assoc] using
+      TauCeti.leftDual_unitExchange D d
   · apply Quiver.Hom.unmop_inj
     let : HasLeftDual (𝟙_ C) := LeftRigidCategory.leftDual _
     change ((TauCeti.leftDualUnitIso C).inv ⊗ₘ (𝟙 (ᘁc : C))) ≫
@@ -304,7 +277,18 @@ private theorem twistedActor_exchange (c : C) (d : D) :
         (leftDualTensorIso (𝟙_ C) c).hom =
       ((λ_ (ᘁc : C)).hom ≫ (ρ_ (ᘁc : C)).inv) ≫
         (𝟙 (ᘁc : C) ⊗ₘ (TauCeti.leftDualUnitIso C).inv)
-    simpa only [tensorHom_id, id_tensorHom, Category.assoc] using leftDual_unitExchange C c
+    simpa only [tensorHom_id, id_tensorHom, Category.assoc] using
+      TauCeti.leftDual_unitExchange C c
+
+end TauCeti
+
+namespace CategoryTheory.MonoidalCategory.MonoidalLeftAction
+
+open TauCeti
+
+variable (C : Type u₁) [Category.{v₁} C] [MonoidalCategory C]
+  (D : Type u₂) [Category.{v₂} D] [MonoidalCategory D]
+  [LeftRigidCategory C] [LeftRigidCategory D]
 
 attribute [local instance] endofunctorMonoidalCategory
 
@@ -328,6 +312,12 @@ theorem twistedOpposite_actionHomLeft {c c' : C} {d d' : D} (f : c ⟶ c')
     letI := twistedOpposite C D M
     Prod.mkHom f g.mop ⊵ₗ op m = (Prod.mkHom (ᘁg) (ᘁf).mop ⊵ₗ m).op := rfl
 
+/-- On an arbitrary actor morphism the twisted action is the original action on its image
+under the twisted actor. -/
+theorem twistedOpposite_actionHomLeft_eq {X Y : C × Dᴹᵒᵖ} (f : X ⟶ Y) (m : M) :
+    letI := twistedOpposite C D M
+    f ⊵ₗ op m = (((twistedOppositeActor C D).map f).unop ⊵ₗ m).op := rfl
+
 /-- On module morphisms the twisted action uses the original action on the underlying map. -/
 theorem twistedOpposite_actionHomRight (c : C) (d : D) {m m' : M} (h : m ⟶ m') :
     letI := twistedOpposite C D M
@@ -350,7 +340,8 @@ theorem twistedOpposite_actionAssocIso_hom (c c' : C) (d d' : D) (m : M) :
       ((αₗ ((ᘁd, mop (ᘁc)) : D × Cᴹᵒᵖ) (ᘁd', mop (ᘁc')) m).inv ≫
         (δ (twistedOppositeActor C D) (c, mop d) (c', mop d')).unop ⊵ₗ m).op := rfl
 
-private theorem twistedOpposite_actionAssocIso_inv (c c' : C) (d d' : D) (m : M) :
+/-- The inverse twisted associator uses the opposite associator and the actor tensorator. -/
+theorem twistedOpposite_actionAssocIso_inv (c c' : C) (d d' : D) (m : M) :
     letI := twistedOpposite C D M
     (αₗ (c, mop d) (c', mop d') (op m)).inv =
       (((μ (twistedOppositeActor C D) (c, mop d) (c', mop d')).unop ⊵ₗ m) ≫
@@ -408,7 +399,12 @@ theorem twistedOpposite_left_assoc (c c' : C) (m : M) :
     let A := (αₗ (c, 𝟙_ Dᴹᵒᵖ) (c', 𝟙_ Dᴹᵒᵖ) (op m)).hom
     letI := productFirstLeftAction C Dᴹᵒᵖ Mᵒᵖ
     (αₗ c c' (op m)).hom =
-      (((twistedOppositeActor C D).map T.inv).unop ⊵ₗ m).op ≫ A := rfl
+      (((twistedOppositeActor C D).map T.inv).unop ⊵ₗ m).op ≫ A := by
+  let : MonoidalLeftAction (C × Dᴹᵒᵖ) Mᵒᵖ := twistedOpposite C D M
+  rw [productFirstLeft_actionAssocIso_hom, productRestrictedCActionTensor_eq,
+    productCActionTensor_hom_app, twistedOpposite_actionHomLeft_eq]
+  -- only the `let` bindings of the statement remain
+  rfl
 
 /-- The right associator uses the section tensorator in the reversed D tensor order. -/
 theorem twistedOpposite_right_assoc (d d' : D) (m : M) :
@@ -417,27 +413,22 @@ theorem twistedOpposite_right_assoc (d d' : D) (m : M) :
     let A := (αₗ (𝟙_ C, mop d') (𝟙_ C, mop d) (op m)).hom
     letI := productSecondRightAction C D Mᵒᵖ
     (αᵣ (op m) d d').hom =
-      (((twistedOppositeActor C D).map T.inv).unop ⊵ₗ m).op ≫ A := rfl
-
-/-- The left restriction has the full twisted product unit. -/
-theorem twistedOpposite_left_unit (m : M) :
-    letI := twistedOpposite C D M
-    let u := (λₗ[C × Dᴹᵒᵖ] (op m)).hom
-    letI := productFirstLeftAction C Dᴹᵒᵖ Mᵒᵖ
-    (λₗ[C] (op m)).hom = u := by
+      (((twistedOppositeActor C D).map T.inv).unop ⊵ₗ m).op ≫ A := by
   let : MonoidalLeftAction (C × Dᴹᵒᵖ) Mᵒᵖ := twistedOpposite C D M
-  rw [productFirstLeft_actionUnitIso_hom, productRestrictedCUnit_eq, actionUnitNatIso_hom_app]
+  rw [productSecondRight_actionAssocIso_hom, productRestrictedDActionTensor_eq,
+    productDActionTensor_hom_app, twistedOpposite_actionHomLeft_eq]
+  -- only the `let` bindings of the statement remain
+  rfl
 
-/-- The right restriction has the same full twisted product unit. -/
-theorem twistedOpposite_right_unit (m : M) :
-    letI := twistedOpposite C D M
-    letI := productSecondRightAction C D Mᵒᵖ
-    (ρᵣ[D] (op m)).hom = (λₗ[C × Dᴹᵒᵖ] (op m)).hom := by
-  let : MonoidalLeftAction (C × Dᴹᵒᵖ) Mᵒᵖ := twistedOpposite C D M
-  rw [productSecondRight_actionUnitIso_hom, productRestrictedDUnit_eq, actionUnitNatIso_hom_app]
+/-! The two literal restrictions have the full twisted product unit: no twist-specific
+calculation is involved, so no wrapper is stated here. With the twisted action installed,
+`productFirstLeft_actionUnitIso_hom`, `productRestrictedCUnit_eq` and `actionUnitNatIso_hom_app`
+rewrite `(λₗ[C] (op m)).hom` to `(λₗ[C × Dᴹᵒᵖ] (op m)).hom`, and
+`productSecondRight_actionUnitIso_hom`, `productRestrictedDUnit_eq` and
+`actionUnitNatIso_hom_app` do the same for `(ρᵣ[D] (op m)).hom`. -/
 
 /-- Normalize the literal left action by identifying the dual of the D unit with that unit. -/
-noncomputable def twistedOppositeLeftObjIso (c : C) (m : M) :
+@[expose] noncomputable def twistedOppositeLeftObjIso (c : C) (m : M) :
     letI := twistedOpposite C D M
     letI := productFirstLeftAction C Dᴹᵒᵖ Mᵒᵖ
     (c ⊙ₗ op m) ≅ op (((𝟙_ D, mop (ᘁc)) : D × Cᴹᵒᵖ) ⊙ₗ m) :=
@@ -445,12 +436,46 @@ noncomputable def twistedOppositeLeftObjIso (c : C) (m : M) :
     ((TauCeti.leftDualUnitIso D).symm.prod (Iso.refl (mop (ᘁc))))).op
 
 /-- Normalize the literal right action by identifying the dual of the C unit with that unit. -/
-noncomputable def twistedOppositeRightObjIso (d : D) (m : M) :
+@[expose] noncomputable def twistedOppositeRightObjIso (d : D) (m : M) :
     letI := twistedOpposite C D M
     letI := productSecondRightAction C D Mᵒᵖ
     (op m ⊙ᵣ d) ≅ op (((ᘁd, 𝟙_ Cᴹᵒᵖ) : D × Cᴹᵒᵖ) ⊙ₗ m) :=
   ((actionRight (D × Cᴹᵒᵖ) m).mapIso
     ((Iso.refl (ᘁd : D)).prod ((mopFunctor C).mapIso (TauCeti.leftDualUnitIso C).symm))).op
+
+/-- The forward normalization is the original action on the inverse unit identification of `D`,
+the left-hand vertical map of `twistedOpposite_mixed_normalized`. -/
+@[simp] theorem twistedOppositeLeftObjIso_hom (c : C) (m : M) :
+    letI := twistedOpposite C D M
+    letI := productFirstLeftAction C Dᴹᵒᵖ Mᵒᵖ
+    (twistedOppositeLeftObjIso C D M c m).hom =
+      (Prod.mkHom (TauCeti.leftDualUnitIso D).inv (𝟙 (mop (ᘁc))) ⊵ₗ m).op :=
+  rfl
+
+/-- The inverse normalization is the original action on the unit identification of `D`. -/
+@[simp] theorem twistedOppositeLeftObjIso_inv (c : C) (m : M) :
+    letI := twistedOpposite C D M
+    letI := productFirstLeftAction C Dᴹᵒᵖ Mᵒᵖ
+    (twistedOppositeLeftObjIso C D M c m).inv =
+      (Prod.mkHom (TauCeti.leftDualUnitIso D).hom (𝟙 (mop (ᘁc))) ⊵ₗ m).op :=
+  rfl
+
+/-- The forward normalization is the original action on the inverse unit identification of `C`,
+the right-hand vertical map of `twistedOpposite_mixed_normalized`. -/
+@[simp] theorem twistedOppositeRightObjIso_hom (d : D) (m : M) :
+    letI := twistedOpposite C D M
+    letI := productSecondRightAction C D Mᵒᵖ
+    (twistedOppositeRightObjIso C D M d m).hom =
+      (Prod.mkHom (𝟙 (ᘁd : D)) (TauCeti.leftDualUnitIso C).inv.mop ⊵ₗ m).op :=
+  rfl
+
+/-- The inverse normalization is the original action on the unit identification of `C`. -/
+@[simp] theorem twistedOppositeRightObjIso_inv (d : D) (m : M) :
+    letI := twistedOpposite C D M
+    letI := productSecondRightAction C D Mᵒᵖ
+    (twistedOppositeRightObjIso C D M d m).inv =
+      (Prod.mkHom (𝟙 (ᘁd : D)) (TauCeti.leftDualUnitIso C).hom.mop ⊵ₗ m).op :=
+  rfl
 
 private theorem twistedOpposite_mixed_unop (c : C) (d : D) (m : M) :
     letI := twistedOpposite C D M
@@ -608,21 +633,6 @@ private theorem twistedOpposite_right_map {X Y : D} (g : X ⟶ Y) (m : M) :
   simp only [op_id, MonoidalRightAction.id_actionHom, actionHom_id] at h
   exact h
 
-section Additive
-
-open MonoidalPreadditive
-
-variable [Preadditive C] [MonoidalPreadditive C]
-
-private theorem leftMate_add {X Y : C} (f g : X ⟶ Y) :
-    (ᘁ(f + g)) = (ᘁf) + (ᘁg) := by
-  apply ExactPairing.leftDualHom_ext (Y := X)
-  rw [leftAdjointMate_comp_evaluation]
-  simp only [whiskerLeft_add, Preadditive.add_comp, leftAdjointMate_comp_evaluation,
-    add_whiskerRight]
-
-end Additive
-
 section AdditiveActions
 
 variable [Preadditive M]
@@ -631,12 +641,9 @@ variable [Preadditive M]
 theorem twistedOpposite_module_additive (c : C) (d : D)
     [(actionLeft M ((ᘁd, mop (ᘁc)) : D × Cᴹᵒᵖ)).Additive] :
     letI := twistedOpposite C D M
-    (actionLeft Mᵒᵖ ((c, mop d) : C × Dᴹᵒᵖ)).Additive := by
-  let B := actionLeft M ((ᘁd, mop (ᘁc)) : D × Cᴹᵒᵖ)
-  constructor
-  intro X Y f g
-  change (B.map (f.unop + g.unop)).op = (B.map f.unop + B.map g.unop).op
-  rw [Functor.map_add]
+    (actionLeft Mᵒᵖ ((c, mop d) : C × Dᴹᵒᵖ)).Additive :=
+  -- The module variable of the twisted action is the original partial functor on `Mᵒᵖ`.
+  inferInstanceAs (actionLeft M ((ᘁd, mop (ᘁc)) : D × Cᴹᵒᵖ)).op.Additive
 
 /-- The left actor partial functor preserves addition when its original counterpart does. -/
 theorem twistedOpposite_left_additive [Preadditive C] [MonoidalPreadditive C] (m : M)
@@ -647,14 +654,12 @@ theorem twistedOpposite_left_additive [Preadditive C] [MonoidalPreadditive C] (m
     (actionRight C (op m)).Additive := by
   let : MonoidalLeftAction (C × Dᴹᵒᵖ) Mᵒᵖ := twistedOpposite C D M
   let : MonoidalLeftAction C Mᵒᵖ := productFirstLeftAction C Dᴹᵒᵖ Mᵒᵖ
-  let B := Prod.sectR (LeftRigidCategory.leftDual (𝟙_ D)).leftDual Cᴹᵒᵖ ⋙
-    actionRight (D × Cᴹᵒᵖ) m
   constructor
   intro X Y f g
   have map_eq (h : X ⟶ Y) := twistedOpposite_left_map C D M h m
-  rw [map_eq, map_eq, map_eq, leftMate_add]
-  change (B.map ((ᘁf).mop + (ᘁg).mop)).op = (B.map (ᘁf).mop + B.map (ᘁg).mop).op
-  rw [Functor.map_add]
+  rw [map_eq, map_eq, map_eq, TauCeti.leftAdjointMate_add, mop_add,
+    Functor.map_add, op_add]
+  rfl
 
 /-- The right actor partial functor preserves addition when its original counterpart does. -/
 theorem twistedOpposite_right_additive [Preadditive D] [MonoidalPreadditive D] (m : M)
@@ -665,14 +670,11 @@ theorem twistedOpposite_right_additive [Preadditive D] [MonoidalPreadditive D] (
     (MonoidalRightAction.actionLeft D (op m)).Additive := by
   let : MonoidalLeftAction (C × Dᴹᵒᵖ) Mᵒᵖ := twistedOpposite C D M
   let : MonoidalRightAction D Mᵒᵖ := productSecondRightAction C D Mᵒᵖ
-  let B := Prod.sectL D (mop (LeftRigidCategory.leftDual (𝟙_ C)).leftDual) ⋙
-    actionRight (D × Cᴹᵒᵖ) m
   constructor
   intro X Y f g
   have map_eq (h : X ⟶ Y) := twistedOpposite_right_map C D M h m
-  rw [map_eq, map_eq, map_eq, leftMate_add]
-  change (B.map ((ᘁf) + (ᘁg))).op = (B.map (ᘁf) + B.map (ᘁg)).op
-  rw [Functor.map_add]
+  rw [map_eq, map_eq, map_eq, TauCeti.leftAdjointMate_add, Functor.map_add, op_add]
+  rfl
 
 end AdditiveActions
 
@@ -684,13 +686,9 @@ variable {R : Type*} [Semiring R] [Preadditive M] [Linear R M]
 theorem twistedOpposite_module_linear (c : C) (d : D)
     [(actionLeft M ((ᘁd, mop (ᘁc)) : D × Cᴹᵒᵖ)).Linear R] :
     letI := twistedOpposite C D M
-    (actionLeft Mᵒᵖ ((c, mop d) : C × Dᴹᵒᵖ)).Linear R := by
-  let : MonoidalLeftAction (C × Dᴹᵒᵖ) Mᵒᵖ := twistedOpposite C D M
-  let B := actionLeft M ((ᘁd, mop (ᘁc)) : D × Cᴹᵒᵖ)
-  constructor
-  intro X Y f r
-  change (B.map (r • f.unop)).op = (r • B.map f.unop).op
-  rw [Functor.map_smul]
+    (actionLeft Mᵒᵖ ((c, mop d) : C × Dᴹᵒᵖ)).Linear R :=
+  -- As for additivity, this is the original partial functor on `Mᵒᵖ`.
+  inferInstanceAs ((actionLeft M ((ᘁd, mop (ᘁc)) : D × Cᴹᵒᵖ)).op.Linear R)
 
 end LinearModule
 
@@ -698,13 +696,6 @@ section Linear
 
 variable {R : Type*} [Semiring R]
   [Preadditive C] [Linear R C] [MonoidalPreadditive C] [MonoidalLinear R C]
-
-private theorem leftMate_smul {X Y : C} (r : R) (f : X ⟶ Y) :
-    (ᘁ(r • f)) = r • (ᘁf) := by
-  apply ExactPairing.leftDualHom_ext (Y := X)
-  rw [leftAdjointMate_comp_evaluation]
-  simp only [MonoidalLinear.whiskerLeft_smul, Linear.smul_comp,
-    leftAdjointMate_comp_evaluation, MonoidalLinear.smul_whiskerRight]
 
 variable [Preadditive D] [Linear R D] [MonoidalPreadditive D] [MonoidalLinear R D]
   [Preadditive M] [Linear R M]
@@ -720,14 +711,12 @@ theorem twistedOpposite_left_linear (m : M)
     (actionRight C (op m)).Linear R := by
   let : MonoidalLeftAction (C × Dᴹᵒᵖ) Mᵒᵖ := twistedOpposite C D M
   let : MonoidalLeftAction C Mᵒᵖ := productFirstLeftAction C Dᴹᵒᵖ Mᵒᵖ
-  let B := Prod.sectR (LeftRigidCategory.leftDual (𝟙_ D)).leftDual Cᴹᵒᵖ ⋙
-    actionRight (D × Cᴹᵒᵖ) m
   constructor
   intro X Y f r
   have map_eq (g : X ⟶ Y) := twistedOpposite_left_map C D M g m
-  rw [map_eq, map_eq, leftMate_smul]
-  change (B.map (r • (ᘁf).mop)).op = (r • B.map (ᘁf).mop).op
-  rw [Functor.map_smul]
+  rw [map_eq, map_eq, TauCeti.leftAdjointMate_smul, mop_smul,
+    Functor.map_smul, Linear.op_smul]
+  rfl
 
 omit [Preadditive C] [Linear R C] [MonoidalPreadditive C] [MonoidalLinear R C] in
 /-- The literal twisted right actor functor is linear if the old left actor partial functor
@@ -740,14 +729,11 @@ theorem twistedOpposite_right_linear (m : M)
     (MonoidalRightAction.actionLeft D (op m)).Linear R := by
   let : MonoidalLeftAction (C × Dᴹᵒᵖ) Mᵒᵖ := twistedOpposite C D M
   let : MonoidalRightAction D Mᵒᵖ := productSecondRightAction C D Mᵒᵖ
-  let B := Prod.sectL D (mop (LeftRigidCategory.leftDual (𝟙_ C)).leftDual) ⋙
-    actionRight (D × Cᴹᵒᵖ) m
   constructor
   intro X Y f r
   have map_eq (g : X ⟶ Y) := twistedOpposite_right_map C D M g m
-  rw [map_eq, map_eq, leftMate_smul]
-  change (B.map (r • (ᘁf))).op = (r • B.map (ᘁf)).op
-  rw [Functor.map_smul]
+  rw [map_eq, map_eq, TauCeti.leftAdjointMate_smul, Functor.map_smul, Linear.op_smul]
+  rfl
 
 end Linear
 

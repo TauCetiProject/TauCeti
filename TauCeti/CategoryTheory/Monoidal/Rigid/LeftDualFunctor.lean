@@ -45,6 +45,8 @@ but in general neither need be isomorphic to the identity.
   unitors;
 * `TauCeti.leftDualUnitIso` and `TauCeti.coevaluation_comp_whiskerRight_leftDualUnitIso_hom`: the
   chosen left dual of `𝟙_ C` is isomorphic to `𝟙_ C`, compatibly with coevaluation;
+* `TauCeti.leftDual_unitExchange`: left duality exchanges the two unitors, after normalizing the
+  left dual of the unit;
 * `TauCeti.leftDualFunctorCoreMonoidal` and the instance `TauCeti.leftDualFunctorMonoidal`: the
   strong monoidal structure on `leftDualFunctor C`, with structure morphisms given by
   `TauCeti.leftDualFunctor_ε`, `TauCeti.leftDualFunctor_η`, `TauCeti.leftDualFunctor_μ` and
@@ -57,6 +59,8 @@ but in general neither need be isomorphic to the identity.
   strong monoidal double left dual functor, with structure morphisms given by
   `TauCeti.doubleLeftDualFunctor_ε`, `TauCeti.doubleLeftDualFunctor_η`,
   `TauCeti.doubleLeftDualFunctor_μ` and `TauCeti.doubleLeftDualFunctor_δ`;
+* `TauCeti.leftDualUnitIso_inv_comp_leftAdjointMate`: that unit comparison written with
+  `TauCeti.leftDualUnitIso` and a left adjoint mate;
 * `TauCeti.doubleLeftDualFunctorIsEquivalence`: in a rigid monoidal category, the double left
   dual functor is an equivalence, hence a monoidal autoequivalence.
 
@@ -233,6 +237,44 @@ theorem leftDualFunctor_δ (X Y : C) :
     δ (leftDualFunctor C) X Y = (leftDualTensorIso X Y).inv.op.mop :=
   (rfl)
 
+/-- Left duality exchanges the two unitors: dualizing the comparison `𝟙_ C ⊗ x ≅ x ⊗ 𝟙_ C` of
+the two unitors of `x`, and normalizing `ᘁ(𝟙_ C)` to `𝟙_ C` on both sides, gives the comparison
+of the two unitors of `ᘁx` in the opposite order. Here `𝟙_ C` carries the left dual assigned to
+it by the rigid structure, not Mathlib's self-pairing `CategoryTheory.hasLeftDualUnit`. -/
+theorem leftDual_unitExchange (x : C) :
+    letI : HasLeftDual (𝟙_ C) := LeftRigidCategory.leftDual _
+    (leftDualUnitIso C).inv ▷ (ᘁx) ≫ (leftDualTensorIso x (𝟙_ C)).inv ≫
+        (ᘁ((λ_ x).hom ≫ (ρ_ x).inv)) ≫ (leftDualTensorIso (𝟙_ C) x).hom =
+      (λ_ (ᘁx)).hom ≫ (ρ_ (ᘁx)).inv ≫ (ᘁx) ◁ (leftDualUnitIso C).inv := by
+  let : HasLeftDual (𝟙_ C) := LeftRigidCategory.leftDual _
+  have hR := leftDualTensorIso_rightUnitality x
+  have hL := leftDualTensorIso_leftUnitality x
+  rw [← leftDualUnitIso_hom] at hR hL
+  -- The inverse left unitor of `ᘁx` is the dual of the inverse right unitor of `x`.
+  -- `leftDualTensorIso_rightUnitality` is the identity the `right_unitality` field of
+  -- `leftDualFunctorCoreMonoidal` is built from; cancelling the left unitor turns it into the
+  -- inverse left unitor of `ᘁx`.
+  have h₁ : (leftDualUnitIso C).inv ▷ (ᘁx) ≫ (leftDualTensorIso x (𝟙_ C)).inv ≫
+      (ᘁ((ρ_ x).inv)) = (λ_ (ᘁx)).hom := by
+    apply (cancel_epi (λ_ (ᘁx)).inv).1
+    rw [Iso.inv_hom_id, hR]
+    simp only [Category.assoc, ← comp_whiskerRight_assoc, Iso.hom_inv_id,
+      id_whiskerRight, Category.id_comp, Iso.hom_inv_id_assoc, ← comp_leftAdjointMate,
+      Iso.inv_hom_id, leftAdjointMate_id]
+  -- Dually, the dual of the left unitor of `x` is the inverse right unitor of `ᘁx`.
+  have h₂ : (ᘁ((λ_ x).hom)) ≫ (leftDualTensorIso (𝟙_ C) x).hom =
+      (ρ_ (ᘁx)).inv ≫ (ᘁx) ◁ (leftDualUnitIso C).inv := by
+    apply (cancel_mono ((ᘁx) ◁ (leftDualUnitIso C).hom)).1
+    simp only [Category.assoc, ← whiskerLeft_comp, Iso.inv_hom_id, whiskerLeft_id,
+      Category.comp_id]
+    exact hL.symm
+  calc
+    _ = ((leftDualUnitIso C).inv ▷ (ᘁx) ≫ (leftDualTensorIso x (𝟙_ C)).inv ≫
+        (ᘁ((ρ_ x).inv))) ≫ ((ᘁ((λ_ x).hom)) ≫ (leftDualTensorIso (𝟙_ C) x).hom) := by
+      rw [comp_leftAdjointMate]
+      simp only [Category.assoc]
+    _ = _ := by rw [h₁, h₂]
+
 /-- The left dual functor is fully faithful. Its inverse on each hom-set takes right adjoint
 mates. -/
 def leftDualFunctorFullyFaithful : (leftDualFunctor C).FullyFaithful where
@@ -339,6 +381,16 @@ theorem doubleLeftDualFunctor_ε :
           (leftDualIso (LeftRigidCategory.leftDual (𝟙_ C)).exact exactPairingUnit).hom :=
   (Category.id_comp _ =≫ _).trans
     (_ ≫= leftAdjointMate_eq_leftMate _)
+
+/-- The unit comparison of the double left dual functor, written with `TauCeti.leftDualUnitIso`
+and a left adjoint mate: it normalizes the inner left dual of the unit and then dualizes that
+normalization. -/
+theorem leftDualUnitIso_inv_comp_leftAdjointMate :
+    letI : HasLeftDual (𝟙_ C) := LeftRigidCategory.leftDual _
+    (leftDualUnitIso C).inv ≫ (ᘁ((leftDualUnitIso C).hom)) = ε (doubleLeftDualFunctor C) := by
+  let : HasLeftDual (𝟙_ C) := LeftRigidCategory.leftDual _
+  rw [leftAdjointMate_eq_leftMate, leftDualUnitIso_hom, leftDualUnitIso_inv,
+    doubleLeftDualFunctor_ε]
 
 /-- The inverse unit comparison `ᘁ(ᘁ(𝟙_ C)) ⟶ 𝟙_ C` of the double left dual functor. -/
 theorem doubleLeftDualFunctor_η :

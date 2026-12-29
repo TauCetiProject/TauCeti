@@ -16,7 +16,9 @@ import TauCeti.CategoryTheory.Monoidal.Rigid.Basic
 
 In a monoidal preadditive category the right adjoint mate `f ↦ fᘁ` is additive, because it is
 built from whiskering and composition. It also sends powers of an endomorphism to powers of its
-mate, so the mate of a nilpotent endomorphism is nilpotent.
+mate, so the mate of a nilpotent endomorphism is nilpotent. The left adjoint mate `f ↦ ᘁf` is
+additive for the same reason, and the two statements are independent: each needs duals on its
+own side.
 
 In a monoidal `k`-linear category the Frobenius reciprocity bijections `tensorLeftHomEquiv` and
 `tensorRightHomEquiv` are `k`-linear, so they compare dimensions of morphism spaces, for instance
@@ -27,6 +29,9 @@ of the multiplicity spaces of a fusion category.
 * `TauCeti.rightAdjointMate_add`, `TauCeti.rightAdjointMate_sum`, and
   `TauCeti.rightAdjointMate_smul`: the right adjoint mate is
   additive, and `R`-linear in an `R`-linear monoidal category;
+* `TauCeti.leftAdjointMate_add`, `TauCeti.leftAdjointMate_sum` and
+  `TauCeti.leftAdjointMate_smul`: the same for the left adjoint mate `f ↦ ᘁf`, for objects with
+  left duals;
 * `CategoryTheory.ExactPairing.rightMate_zero`, `CategoryTheory.ExactPairing.rightMate_add`,
   `CategoryTheory.ExactPairing.rightMate_sub`, and `CategoryTheory.ExactPairing.rightMate_smul`: the
   same for the right adjoint mate with respect to explicitly given exact pairings;
@@ -95,6 +100,30 @@ theorem rightAdjointMate_smul {R : Type*} [Semiring R] [Linear R C] [MonoidalLin
   simp [rightAdjointMate]
 
 end Mate
+
+section LeftMate
+
+variable {X Y : C} [HasLeftDual X] [HasLeftDual Y]
+
+/-- The left adjoint mate is additive. -/
+@[simp]
+theorem leftAdjointMate_add (f g : X ⟶ Y) : (ᘁ(f + g)) = (ᘁf) + (ᘁg) := by
+  simp [leftAdjointMate]
+
+/-- Taking left adjoint mates commutes with finite sums. -/
+@[simp]
+theorem leftAdjointMate_sum {ι : Type*} (s : Finset ι) (f : ι → (X ⟶ Y)) :
+    (ᘁ(∑ i ∈ s, f i)) = ∑ i ∈ s, (ᘁ(f i)) := by
+  simp [leftAdjointMate, sum_whiskerRight, whiskerLeft_sum, Preadditive.comp_sum,
+    Preadditive.sum_comp]
+
+/-- The left adjoint mate is `R`-linear in an `R`-linear monoidal category. -/
+@[simp]
+theorem leftAdjointMate_smul {R : Type*} [Semiring R] [Linear R C] [MonoidalLinear R C] (r : R)
+    (f : X ⟶ Y) : (ᘁ(r • f)) = r • (ᘁf) := by
+  simp [leftAdjointMate]
+
+end LeftMate
 
 section RightMate
 
