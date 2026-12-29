@@ -31,9 +31,9 @@ that it contains the interiors of its members, then
   from the neighbourhood filters of `M` (`TauCeti.AdjoinPoints.t2Space`);
 * the space is compact if there are finitely many new points and removing from `M` an open member of
   each `N i` always leaves a compact set (`TauCeti.AdjoinPoints.compactSpace`);
-* if the space is Hausdorff and `N i` is the filter of the ends of a ray `(a, ∞) → M`, embedded in
-  `M`, the ray and the new point together are a half-open interval
-  (`TauCeti.AdjoinPoints.exists_homeomorph_Ico_of_map_atTop_eq`).
+* if the space is Hausdorff and `N i` is the filter of the sets containing the end of an injective
+  continuous ray `(a, ∞) → M`, the `i`-th new point has a neighbourhood homeomorphic to `[0, 1)`,
+  with the new point at `0` (`TauCeti.AdjoinPoints.exists_homeomorph_Ico_of_map_atTop_eq`).
 
 ## Main definitions
 
@@ -248,9 +248,9 @@ private theorem continuous_reparamRay (hN : ∀ s ∈ N i, interior s ∈ N i) (
     · rw [mem_preimage, reparamRay_of_not_pos hs₀]
       exact hS.1
 
-/-- **A ray closes up to a half-open interval.** Suppose that the space is Hausdorff and that `N i`
-contains the interiors of its members. If `N i` is the filter of the sets containing the end of an
-injective continuous ray `g : (a, ∞) → M`, then the `i`-th new point has a neighbourhood
+/-- **The end of a ray closes up to a half-open interval.** Suppose that the space is Hausdorff and
+that `N i` contains the interiors of its members. If `N i` is the filter of the sets containing the
+end of an injective continuous ray `g : (a, ∞) → M`, then the `i`-th new point has a neighbourhood
 homeomorphic to `[0, 1)`, with the new point at `0`. -/
 theorem exists_homeomorph_Ico_of_map_atTop_eq [T2Space (AdjoinPoints N)]
     (hN : ∀ s ∈ N i, interior s ∈ N i) (hg : Continuous g) (hinj : Function.Injective g)
