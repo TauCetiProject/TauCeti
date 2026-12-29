@@ -172,12 +172,10 @@ theorem coneMultiplicity_multiplicityTwoCone :
   let b := ((Pi.basisFun ℤ (Fin 2)).map e.symm.toIntLinearEquiv).reindex
     multiplicityTwoConeRayEquiv
   rw [coneMultiplicity_eq_natAbs_det _ _ b, Module.Basis.det_reindex, Module.Basis.det_map,
-    Pi.basisFun_det]
-  have he (x : Fin 2 → ℤ) (hx) : e ⟨x, hx⟩ = x := rfl
+    Pi.basisFun_det_apply]
   simp only [Function.comp_def, AddEquiv.toIntLinearEquiv_symm, LinearEquiv.symm_symm,
-    AddEquiv.coe_toIntLinearEquiv, primitiveGenerator_multiplicityTwoConeRayEquiv, he]
-  -- `Matrix.det` is by definition the alternating map `Matrix.detRowAlternating`.
-  change (Matrix.of multiplicityTwoConeGenerator).det.natAbs = 2
+    AddEquiv.coe_toIntLinearEquiv, primitiveGenerator_multiplicityTwoConeRayEquiv, e,
+    AddEquiv.trans_apply, AddEquiv.addSubgroupCongr_apply, AddSubgroup.topEquiv_apply]
   rw [Matrix.det_fin_two]
   simp [multiplicityTwoConeGenerator]
 
