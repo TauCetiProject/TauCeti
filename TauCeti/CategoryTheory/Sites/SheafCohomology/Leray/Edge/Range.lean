@@ -7,6 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Leray.FiveTerm.Basic
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Restriction
+import TauCeti.Algebra.Homology.Ext.Efface
 
 /-!
 # The range of the Leray edge map
@@ -33,18 +34,18 @@ The restriction of a class `ξ ∈ Hⁿ(D, F)` to an object `V` of `D` is the cl
 `CategoryTheory.Sheaf.H.restrict hT F n V ξ` of
 `TauCeti/CategoryTheory/Sites/SheafCohomology/Restriction.lean`, through a terminal object of `D`.
 
-The two inclusions are proved separately, by dimension shifting.
+The two inclusions are proved separately.
 
 * Every class in the image of the edge map is locally trivial, with no vanishing hypothesis
-  (`CategoryTheory.Sheaf.H.exists_restrict_lerayEdge_eq_zero`). Embed `F` into an injective `I`
-  with quotient `Q`. As `f_* I` is injective, every class of `Hⁿ⁺¹(C, f_* F)` is the image `δ v` of
-  a class `v` of the cokernel of `f_* F ⟶ f_* I`, and the edge map of `δ v` is `δ` of the edge map
-  of the image of `v` in `Hⁿ(C, f_* Q)` (`CategoryTheory.Sheaf.H.lerayEdge_δ_cokernelSequence`).
-  For `n ≥ 1` this reduces the claim to degree `n`. For `n = 0`, a section of the cokernel lifts
-  locally to `f_* I`, so its image `y` in `Γ(Q)` lifts to `I` on the objects `u(U)` of a covering,
-  where `δ y` vanishes.
+  (`CategoryTheory.Sheaf.H.exists_restrict_lerayEdge_eq_zero`). This is the argument of Stacks,
+  Lemma 21.7.3 (01FW), by effacement rather than by injective resolutions: a class
+  `x ∈ Hⁿ⁺¹(C, f_* F)` is killed by an epimorphism `p : Z ⟶ ℤ`, the section `1` of `ℤ` over `T`
+  lifts to `Z` on the members `U ⟶ T` of a covering sieve, and through the unit of
+  `f⁻¹ ⊣ f_*` such a lift factors the restriction of `ℤ ⟶ f⁻¹ ℤ` to `u(U)` through `f⁻¹ p`, which
+  kills the pullback of `x`.
 * Under the vanishing of `Rᵠ f_* F` for `0 < q ≤ n`, every locally trivial class is in the image
-  (`CategoryTheory.Sheaf.H.exists_lerayEdge_eq_of_restrict_eq_zero`). For `n = 0`, write
+  (`CategoryTheory.Sheaf.H.exists_lerayEdge_eq_of_restrict_eq_zero`), by dimension shifting along
+  an injective embedding `F ⟶ I` with quotient `Q`. For `n = 0`, write
   `ξ = δ y` with `y ∈ Γ(Q)`. On `u(U)` the class `δ y` vanishes, so `y` lifts to `I`, and the image
   of `y` in the cokernel of `f_* I ⟶ f_* Q` vanishes on `U`. Since the cokernel is a sheaf, the
   image of `y` vanishes, so `ξ` is in the image of the edge map by the exactness of the five-term
@@ -55,8 +56,6 @@ The two inclusions are proved separately, by dimension shifting.
 
 ## Main declarations
 
-* `CategoryTheory.Sheaf.H.equiv₀_lerayEdge_sheafAdjunctionContinuous`: in degree zero, the edge map
-  of a morphism of sites is the identity on sections over the terminal object.
 * `CategoryTheory.Sheaf.H.exists_restrict_lerayEdge_eq_zero`: classes in the image of the edge
   map are locally trivial.
 * `CategoryTheory.Sheaf.H.exists_lerayEdge_eq_of_restrict_eq_zero`: locally trivial classes are
@@ -69,6 +68,7 @@ The two inclusions are proved separately, by dimension shifting.
 * [Stacks Project, Section 21.30](https://stacks.math.columbia.edu/tag/0EZ1), *Comparing two
   topologies*.
 * [Stacks Project, Lemma 21.14.5](https://stacks.math.columbia.edu/tag/0732).
+* [Stacks Project, Lemma 21.7.3](https://stacks.math.columbia.edu/tag/01FW).
 -/
 
 public section
@@ -90,30 +90,12 @@ variable {C : Type*} [Category* C] {J : GrothendieckTopology C}
   [PreservesFiniteLimits (u.sheafPullback AddCommGrpCat.{max w v} J K)]
   {T : C} (hT : IsTerminal T) (huT : IsTerminal (u.obj T))
 
-/-- **The edge map in degree zero is the identity on sections.** For a morphism of sites `u` and
-a terminal object `T` of `C` whose image `u(T)` is terminal, the edge map
-`H⁰(C, f_* F) ⟶ H⁰(D, F)` is the identity of `(f_* F)(T) = F(u(T))` under `Sheaf.H.equiv₀`. -/
-theorem equiv₀_lerayEdge_sheafAdjunctionContinuous (F : Sheaf K AddCommGrpCat.{max w v})
-    (x : H.{w₁} ((u.sheafPushforwardContinuous AddCommGrpCat.{max w v} J K).obj F) 0) :
-    H.equiv₀ F huT (lerayEdge (u.sheafAdjunctionContinuous AddCommGrpCat.{max w v} J K)
-      (u.sheafPullbackConstantSheafIso AddCommGrpCat.{max w v} J K (of (ULift ℤ))).inv F 0 x) =
-      H.equiv₀ _ hT x := by
-  rw [lerayEdge_apply, ← H.equiv₀_naturality]
-  refine (congrArg (ConcreteCategory.hom
-    (((u.sheafAdjunctionContinuous AddCommGrpCat.{max w v} J K).counit.app F).hom.app
-      (op (u.obj T)))) (equiv₀_pullback_sheafPullback u hT huT _ x)).trans ?_
-  exact ConcreteCategory.congr_hom
-    (congrArg (fun φ ↦ φ.hom.app (op T))
-      ((u.sheafAdjunctionContinuous AddCommGrpCat.{max w v} J K).right_triangle_components F))
-    (H.equiv₀ _ hT x)
-
 include hT in
 /-- **Classes in the image of the edge map are locally trivial.** For a morphism of sites `u`
 and a terminal object `T` of `C` whose image `u(T)` is terminal, the image under the edge map
 `Hⁿ⁺¹(C, f_* F) ⟶ Hⁿ⁺¹(D, F)` of any class vanishes on the objects `u(U)` for the members
 `U ⟶ T` of some covering sieve of `T`. -/
 theorem exists_restrict_lerayEdge_eq_zero [J.WEqualsLocallyBijective AddCommGrpCat.{max w v}]
-    [EnoughInjectives (Sheaf K AddCommGrpCat.{max w v})]
     {F : Sheaf K AddCommGrpCat.{max w v}} {n : ℕ}
     (x : H.{w₁} ((u.sheafPushforwardContinuous AddCommGrpCat.{max w v} J K).obj F) (n + 1)) :
     ∃ S ∈ J T, ∀ ⦃U : C⦄ (f : U ⟶ T), S f →
@@ -121,50 +103,40 @@ theorem exists_restrict_lerayEdge_eq_zero [J.WEqualsLocallyBijective AddCommGrpC
         (lerayEdge (u.sheafAdjunctionContinuous AddCommGrpCat.{max w v} J K)
           (u.sheafPullbackConstantSheafIso AddCommGrpCat.{max w v} J K (of (ULift ℤ))).inv F
           (n + 1) x) = 0 := by
-  let pf := u.sheafPushforwardContinuous AddCommGrpCat.{max w v} J K
+  let pb := u.sheafPullback AddCommGrpCat.{max w v} J K
   let adj := u.sheafAdjunctionContinuous AddCommGrpCat.{max w v} J K
-  have := adj.rightAdjoint_preservesLimits.{0, 0}
-  induction n generalizing F with
-  | zero =>
-    let S := (EnoughInjectives.presentation F).some.shortComplex
-    have hS : S.ShortExact := InjectivePresentation.shortExact_shortComplex _
-    have := hS.mono_f
-    have : Injective (pf.obj S.X₂) := Injective.injective_of_adjoint adj S.X₂
-    obtain ⟨v, rfl⟩ := δ_surjective (TauCeti.cokernelSequence_shortExact (pf.map S.f)) 0 1 rfl
-      inferInstance x
-    have : Sheaf.IsLocallySurjective (cokernel.π (pf.map S.f)) :=
-      (Sheaf.isLocallySurjective_iff_epi' (φ := cokernel.π (pf.map S.f))).2 inferInstance
-    refine ⟨_, Presheaf.imageSieve_mem J (cokernel.π (pf.map S.f)).hom (H.equiv₀ _ hT v),
-      fun U f ⟨t, ht⟩ ↦ ?_⟩
-    rw [lerayEdge_δ_cokernelSequence adj _ hS 0 v]
-    -- `S.X₁` is `F` by definition of the injective presentation, and `0 + 1` is `1`
-    change restrict huT S.X₁ 1 (u.obj U) (H.δ hS 0 1 rfl _) = 0
-    rw [restrict_δ_zero_eq_zero_iff, equiv₀_lerayEdge_sheafAdjunctionContinuous u hT huT,
-      ← H.equiv₀_naturality hT (pf.cokernelMapFToMapX₃ S) v,
+  let c := (u.sheafPullbackConstantSheafIso AddCommGrpCat.{max w v} J K (of (ULift ℤ))).inv
+  -- an epimorphism `p : Z ⟶ ℤ` kills `x`, and the section `1` of `ℤ` over `T` lifts to `Z` on the
+  -- members of a covering sieve
+  obtain ⟨Z, p, hp, hx⟩ := Ext.exists_epi_mk₀_comp_eq_zero x
+  have : Sheaf.IsLocallySurjective p := (Sheaf.isLocallySurjective_iff_epi' (φ := p)).2 hp
+  let one := H.equiv₀ _ hT (Ext.mk₀ (𝟙 ((constantSheaf J AddCommGrpCat.{max w v}).obj
+    (of (ULift ℤ)))))
+  refine ⟨_, Presheaf.imageSieve_mem J p.hom one, fun U f ⟨t, ht⟩ ↦ ?_⟩
+  -- the restriction of `c : ℤ ⟶ f⁻¹ ℤ` to `u(U)` factors through `f⁻¹ p`, by the section of `f⁻¹ Z`
+  -- over `u(U)` given by `t` and the unit of `f⁻¹ ⊣ f_*`
+  -- the sections of `f_* G` over `U` are those of `G` over `u(U)`, by definition
+  let s : (pb.obj Z).obj.obj (op (u.obj U)) := (adj.unit.app Z).hom.app (op U) t
+  have hc : restrict huT (pb.obj _) 0 (u.obj U) (Ext.mk₀ c) =
+      ((extZeroUliftFreeYonedaSheafEquiv.{w'} (pb.obj Z) (u.obj U)).symm s).comp
+        (Ext.mk₀ (pb.map p)) (add_zero 0) := by
+    apply (extZeroUliftFreeYonedaSheafEquiv _ (u.obj U)).injective
+    rw [extZeroUliftFreeYonedaSheafEquiv_restrict,
+      extZeroUliftFreeYonedaSheafEquiv_naturality_right, AddEquiv.apply_symm_apply,
       huT.hom_ext (huT.from (u.obj U)) (u.map f)]
-    refine ⟨t, ?_⟩
-    -- the section `cokernelMapFToMapX₃ (v(T))` of `f_* Q`, restricted to `U`, is the image of the
-    -- local lift `t` of `v(T)` to `f_* I`; the sections of `f_* G` over `U` are those of `G` over
-    -- `u(U)` by definition of the pushforward
-    have hnat := NatTrans.naturality_apply (pf.cokernelMapFToMapX₃ S).hom f.op (H.equiv₀ _ hT v)
-    have hπ := congrArg (fun φ ↦ φ.hom.app (op U) t) (Functor.π_cokernelMapFToMapX₃ pf (S := S))
-    dsimp only at hπ
-    rw [ObjectProperty.FullSubcategory.comp_hom, NatTrans.comp_app, ConcreteCategory.comp_apply,
-      ht] at hπ
-    exact hπ.symm.trans hnat
-  | succ n ih =>
-    let S := (EnoughInjectives.presentation F).some.shortComplex
-    have hS : S.ShortExact := InjectivePresentation.shortExact_shortComplex _
-    have := hS.mono_f
-    have : Injective (pf.obj S.X₂) := Injective.injective_of_adjoint adj S.X₂
-    obtain ⟨v, rfl⟩ := δ_surjective (TauCeti.cokernelSequence_shortExact (pf.map S.f)) (n + 1)
-      (n + 2) rfl inferInstance x
-    obtain ⟨R, hR, h⟩ := ih (H.map (pf.cokernelMapFToMapX₃ S) (n + 1) v)
-    refine ⟨R, hR, fun U f hf ↦ ?_⟩
-    rw [lerayEdge_δ_cokernelSequence adj _ hS (n + 1) v]
-    -- `S.X₁` is `F` by definition of the injective presentation
-    change restrict huT S.X₁ (n + 2) (u.obj U) (H.δ hS (n + 1) (n + 2) rfl _) = 0
-    rw [restrict_δ, h f hf, Ext.zero_comp]
+    have hpull : Ext.mk₀ c = pullback pb c _ 0 (Ext.mk₀ (𝟙 _)) := by
+      rw [pullback_apply, Ext.mapExactFunctor_mk₀, Functor.map_id, Ext.comp_mk₀_id]
+    -- restriction along `f` in `f_* G` is restriction along `u(f)` in `G`, by definition
+    refine (congrArg _ ((congrArg (H.equiv₀ _ huT) hpull).trans
+      (equiv₀_pullback_sheafPullback u hT huT _ _))).trans ?_
+    have hunit := congrArg (fun φ ↦ φ.hom.app (op U) t) (adj.unit_naturality p)
+    simp only [ObjectProperty.FullSubcategory.comp_hom, NatTrans.comp_app,
+      ConcreteCategory.comp_apply, ht] at hunit
+    exact (NatTrans.naturality_apply (adj.unit.app _).hom f.op one).symm.trans hunit.symm
+  rw [lerayEdge_apply, restrict_map, pullback_apply, restrict_apply,
+    ← Ext.comp_assoc_of_second_deg_zero, ← restrict_apply, hc, Ext.comp_assoc_of_second_deg_zero,
+    ← Ext.mapExactFunctor_mk₀, ← Ext.mapExactFunctor_comp, hx, Ext.mapExactFunctor_zero,
+    Ext.comp_zero, Ext.zero_comp]
 
 include hT in
 /-- **Locally trivial classes are in the image of the edge map.** For a morphism of sites `u`
@@ -207,20 +179,20 @@ theorem exists_lerayEdge_eq_of_restrict_eq_zero
     -- `(f_* g)(U) = g(u(U))`, by definition of the pushforward
     change (cokernel.π (pf.map S.g)).hom.app (op U) (S.X₃.obj.map (u.map f).op _) = 0
     rw [← ht]
-    have h0 : ((pf.map S.g ≫ cokernel.π (pf.map S.g)).hom.app (op U)) t = 0 := by
-      rw [cokernel.condition]
-      rfl
-    exact h0
+    have h0 := congrArg (fun φ ↦ φ.hom.app (op U) t) (cokernel.condition (pf.map S.g))
+    simp only [ObjectProperty.FullSubcategory.comp_hom, NatTrans.comp_app] at h0
+    -- the zero morphism of sheaves is zero on sections, and `(f_* g)(U)` is `g(u(U))`
+    exact h0.trans rfl
   | succ n ih =>
     let S := (EnoughInjectives.presentation F).some.shortComplex
     have hS : S.ShortExact := InjectivePresentation.shortExact_shortComplex _
     obtain ⟨y, rfl⟩ := δ_surjective hS (n + 1) (n + 2) rfl inferInstance ξ
     -- `y` is locally trivial, since `Hⁿ⁺¹(u(U), I) = 0`
-    have hy : ∀ ⦃U : C⦄ (f : U ⟶ T), R f → restrict huT S.X₃ (n + 1) (u.obj U) y = 0 := by
-      intro U f hf
-      obtain ⟨z, hz⟩ := Ext.covariant_sequence_exact₃ _ hS _ rfl
+    have hy : ∀ ⦃U : C⦄ (f : U ⟶ T), R f → restrict huT S.X₃ (n + 1) (u.obj U) y = 0 :=
+      fun U f hf ↦ (injective_iff_map_eq_zero (hS.extClass.postcomp
+        ((uliftFreeYonedaSheafFunctor.{w} K).obj (u.obj U)) (a := n + 1) (b := n + 2) rfl)).1
+        (hS.extClass_postcomp_bijective_of_injective _ rfl).1 _
         ((restrict_δ huT hS (n + 1) (n + 2) rfl _ y).symm.trans (hξ f hf))
-      rw [← hz, Ext.eq_zero_of_injective z, Ext.zero_comp]
     obtain ⟨x, hx⟩ := ih (fun q hq ↦ (pf.isZero_rightDerived_obj_X₃_iff hS q).2
       (hF (q + 1) (by lia))) y hy
     have hT' := (pf.shortExact_map_iff_isZero_rightDerived_one hS).2 (hF 0 (by lia))

@@ -20,8 +20,10 @@ with `ℤ_V ⟶ ℤ_T ≅ ℤ`, where the cohomology of `V` is `Extⁿ(ℤ_V, F)
 `ℤ_V = TauCeti.CategoryTheory.uliftFreeYonedaSheafFunctor K V`. Its values are abelian groups in
 any universe `max w v` above that of the morphisms of `D`, as for the big sites of a scheme.
 
-Restriction commutes with the maps induced by morphisms of coefficient sheaves
-(`CategoryTheory.Sheaf.H.restrict_map`) and with connecting homomorphisms
+Restricting to `V` and then along `i : W ⟶ V` is restricting to `W`
+(`CategoryTheory.Sheaf.H.restrict_comp_map`). Restriction commutes with the maps induced by
+morphisms of coefficient sheaves (`CategoryTheory.Sheaf.H.restrict_map`) and with connecting
+homomorphisms
 (`CategoryTheory.Sheaf.H.restrict_δ`); in degree zero it is restriction of sections along
 `V ⟶ T` (`CategoryTheory.Sheaf.H.extZeroUliftFreeYonedaSheafEquiv_restrict`). For a short exact
 sequence `0 ⟶ F ⟶ I ⟶ Q ⟶ 0` and a global section `y` of `Q`, the class `δ y ∈ H¹(D, F)`
@@ -37,8 +39,8 @@ class is shown to be locally trivial, that is, to vanish on the members of a cov
 
 ## References
 
-* [Stacks Project, Section 21.7](https://stacks.math.columbia.edu/tag/01FT), *Cohomology on
-  sites*, and Lemma 21.7.3 (01FW) for locally trivial classes.
+* [Stacks Project, Section 21.7](https://stacks.math.columbia.edu/tag/01FU), *Locality of
+  cohomology*, and Lemma 21.7.3 (01FW) for locally trivial classes.
 -/
 
 public section
@@ -78,6 +80,14 @@ lemma restrict_extUliftFreeYonedaSheafEquivH {F : Sheaf K AddCommGrpCat.{max w v
   rw [restrict_apply, IsTerminal.extUliftFreeYonedaSheafEquivH_apply, Ext.mk₀_comp_mk₀_assoc,
     Category.assoc, Iso.hom_inv_id, Category.comp_id]
 
+/-- Restricting to `V` and then along `i : W ⟶ V` is restricting to `W`. -/
+lemma restrict_comp_map {F : Sheaf K AddCommGrpCat.{max w v}} {n : ℕ} {V W : D} (i : W ⟶ V)
+    (x : H.{w'} F n) :
+    (Ext.mk₀ ((uliftFreeYonedaSheafFunctor.{w} K).map i)).comp (restrict hT F n V x)
+      (zero_add n) = restrict hT F n W x := by
+  rw [restrict_apply, restrict_apply, Ext.mk₀_comp_mk₀_assoc, ← Category.assoc, ← Functor.map_comp,
+    hT.hom_ext (i ≫ hT.from V) (hT.from W)]
+
 /-- Restriction commutes with the maps induced by morphisms of coefficient sheaves. -/
 lemma restrict_map {F G : Sheaf K AddCommGrpCat.{max w v}} (g : F ⟶ G) {n : ℕ} (V : D)
     (x : H.{w'} F n) :
@@ -91,6 +101,7 @@ lemma restrict_δ {S : ShortComplex (Sheaf K AddCommGrpCat.{max w v})} (hS : S.S
   rw [restrict_apply, restrict_apply, δ_apply, Ext.comp_assoc _ _ _ (zero_add n₀) h (by lia)]
 
 /-- In degree zero, restriction to `V` is the restriction of sections along `V ⟶ T`. -/
+@[simp]
 lemma extZeroUliftFreeYonedaSheafEquiv_restrict (F : Sheaf K AddCommGrpCat.{max w v}) (V : D)
     (x : H.{w'} F 0) :
     extZeroUliftFreeYonedaSheafEquiv F V (restrict hT F 0 V x) =
@@ -107,16 +118,20 @@ lemma restrict_δ_zero_eq_zero_iff {S : ShortComplex (Sheaf K AddCommGrpCat.{max
     (hS : S.ShortExact) (V : D) (y : H.{w'} S.X₃ 0) :
     restrict hT S.X₁ 1 V (H.δ hS 0 1 rfl y) = 0 ↔
       ∃ t, S.g.hom.app (op V) t = S.X₃.obj.map (hT.from V).op (H.equiv₀ S.X₃ hT y) := by
-  rw [restrict_δ, ← extZeroUliftFreeYonedaSheafEquiv_restrict]
+  obtain ⟨a, ha⟩ := (Ext.mk₀_bijective _ _).2 (restrict hT S.X₃ 0 V y)
+  -- the section of `S.X₃` over `V` given by `a` is the restriction of `y`
+  have hay : uliftFreeYonedaSheafSectionsEquiv K V S.X₃ a =
+      S.X₃.obj.map (hT.from V).op (H.equiv₀ S.X₃ hT y) := by
+    rw [← extZeroUliftFreeYonedaSheafEquiv_restrict, ← ha, extZeroUliftFreeYonedaSheafEquiv_apply,
+      Ext.addEquiv₀_mk₀]
+  rw [restrict_δ, ← ha, hS.mk₀_comp_extClass_eq_zero_iff, ← hay]
   constructor
-  · intro h
-    obtain ⟨x, hx⟩ := Ext.covariant_sequence_exact₃ _ hS _ rfl h
-    exact ⟨extZeroUliftFreeYonedaSheafEquiv S.X₂ V x, by
-      rw [← extZeroUliftFreeYonedaSheafEquiv_naturality_right, hx]⟩
+  · rintro ⟨b, rfl⟩
+    exact ⟨uliftFreeYonedaSheafSectionsEquiv K V S.X₂ b,
+      (uliftFreeYonedaSheafSectionsEquiv_naturality_right K b S.g).symm⟩
   · rintro ⟨t, ht⟩
-    obtain ⟨x, rfl⟩ := (extZeroUliftFreeYonedaSheafEquiv.{w'} S.X₂ V).surjective t
-    rw [← extZeroUliftFreeYonedaSheafEquiv_naturality_right] at ht
-    rw [← (extZeroUliftFreeYonedaSheafEquiv S.X₃ V).injective ht,
-      Ext.comp_assoc_of_second_deg_zero, hS.comp_extClass, Ext.comp_zero]
+    refine ⟨(uliftFreeYonedaSheafSectionsEquiv K V S.X₂).symm t,
+      (uliftFreeYonedaSheafSectionsEquiv K V S.X₃).injective ?_⟩
+    rw [uliftFreeYonedaSheafSectionsEquiv_naturality_right, AddEquiv.apply_symm_apply, ht]
 
 end CategoryTheory.Sheaf.H
