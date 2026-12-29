@@ -7,6 +7,7 @@ module
 
 public import TauCeti.InformationTheory.Coding.Elementary.Basic
 import TauCeti.Algebra.BigOperators.Ring.Finset
+import TauCeti.Algebra.Regular.SMul
 import TauCeti.LinearAlgebra.BilinearMap.Sum
 import TauCeti.SetTheory.Cardinal.Finite
 
@@ -71,8 +72,7 @@ theorem eq_zero_of_forall_comp_perm_of_card_le_two
     · simp [eq_neg_of_add_eq_zero_left hsum]
   have h := hT (Equiv.swap a b) u hu v hv w hw
   simp only [hneg u hu, hneg v hv, hneg w hw, map_neg, LinearMap.neg_apply, neg_neg] at h
-  rw [neg_eq_iff_add_eq_zero, ← two_mul] at h
-  exact h2 (h.trans (mul_zero _).symm)
+  exact h2.isSMulRegular.eq_zero_of_eq_neg h.symm
 
 /-- On more than two coordinates, if `T` is permutation invariant on zero-sum vectors,
 then `(#ι)^3 * T u v w` is a fixed multiple of `∑ i, u i * v i * w i` on these vectors,

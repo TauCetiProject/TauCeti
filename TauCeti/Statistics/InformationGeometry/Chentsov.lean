@@ -75,8 +75,9 @@ namespace TauCeti
 /-! ### Čencov's theorem -/
 
 /-- Two continuous scalar families on tuples of tangent vectors, invariant under congruent
-embeddings and proportional at each simplex centre, are proportional everywhere. The factor
-at any centre where the second family is nonzero works in every dimension. -/
+embeddings and proportional at each centre with a positive number of coordinates, are proportional
+everywhere provided the second family is nonzero on some tangent tuple at one such centre.
+The factor at that centre works in every dimension. -/
 theorem eq_mul_of_invariant_of_eq_mul_const {κ : Type*}
     (H G : ∀ m : ℕ, (Fin m → ℝ) → (κ → Fin m → ℝ) → ℝ)
     (hH : ∀ m (u : κ → Fin m → ℝ), (∀ i, u i ∈ singleParityCheckCode ℝ (Fin m)) →
@@ -89,7 +90,8 @@ theorem eq_mul_of_invariant_of_eq_mul_const {κ : Type*}
     (hIG : ∀ m n (e : CongruentEmbedding m n), ∀ p ∈ openStdSimplex ℝ (Fin m),
       ∀ u : κ → Fin m → ℝ, (∀ i, u i ∈ singleParityCheckCode ℝ (Fin m)) →
         G n (e.toLinearMap p) (fun i ↦ e.toLinearMap (u i)) = G m p u)
-    {a : ℕ → ℝ} (ha : ∀ n (u : κ → Fin n → ℝ), (∀ i, u i ∈ singleParityCheckCode ℝ (Fin n)) →
+    {a : ℕ → ℝ} (ha : ∀ n, 0 < n → ∀ u : κ → Fin n → ℝ,
+      (∀ i, u i ∈ singleParityCheckCode ℝ (Fin n)) →
       H n (fun _ ↦ (n : ℝ)⁻¹) u = a n * G n (fun _ ↦ (n : ℝ)⁻¹) u)
     {r : ℕ} (hr : 0 < r) {v : κ → Fin r → ℝ} (hv : ∀ i, v i ∈ singleParityCheckCode ℝ (Fin r))
     (hne : G r (fun _ ↦ (r : ℝ)⁻¹) v ≠ 0)
@@ -106,7 +108,8 @@ theorem eq_mul_of_invariant_of_eq_mul_const {κ : Type*}
     rw [← hIH n _ e _ hq x hx, ← hIG n _ e _ hq x hx]
     unfold e
     rw [CongruentEmbedding.toLinearMap_split_div_sum]
-    exact ha _ _ fun i ↦ e.toLinearMap_mem_singleParityCheckCode (hx i)
+    exact ha _ (sum_pos (fun j _ ↦ hk j) univ_nonempty) _ fun i ↦
+      e.toLinearMap_mem_singleParityCheckCode (hx i)
   -- Equal blocks compare the centre in dimension r with every multiple of r.
   have : NeZero r := ⟨hr.ne'⟩
   have hc (N : ℕ) (hN : 0 < N) : a (r * N) = a r := by
@@ -115,7 +118,7 @@ theorem eq_mul_of_invariant_of_eq_mul_const {κ : Type*}
       rw [show ∑ _ : Fin r, N = r * N by simp, Nat.cast_mul]
       field_simp
     have he := split (fun _ : Fin r ↦ N) (fun _ ↦ hN) v hv
-    rw [hq, ha r v hv, show ∑ _ : Fin r, N = r * N by simp] at he
+    rw [hq, ha r hr v hv, show ∑ _ : Fin r, N = r * N by simp] at he
     exact mul_right_cancel₀ hne he.symm
   have : NeZero m := ⟨by
     rintro rfl
@@ -141,15 +144,13 @@ private theorem exists_eq_mul_fisherRao_const
     (hinv : ∀ m n (e : CongruentEmbedding m n), ∀ p ∈ openStdSimplex ℝ (Fin m),
       ∀ u ∈ singleParityCheckCode ℝ (Fin m), ∀ v ∈ singleParityCheckCode ℝ (Fin m),
         h n (e.toLinearMap p) (e.toLinearMap u) (e.toLinearMap v) = h m p u v)
-    (n : ℕ) :
+    (n : ℕ) (hn : 0 < n) :
     ∃ a : ℝ, ∀ u ∈ singleParityCheckCode ℝ (Fin n), ∀ v ∈ singleParityCheckCode ℝ (Fin n),
       h n (fun _ ↦ (n : ℝ)⁻¹) u v = a * fisherRao (fun _ ↦ (n : ℝ)⁻¹) u v := by
-  rcases n.eq_zero_or_pos with rfl | hn
-  · exact ⟨0, fun u hu v _ ↦ by
-      have hu0 : u = 0 := eq_zero_of_mem_singleParityCheckCode hu
-      rw [hu0, map_zero, LinearMap.zero_apply, zero_mul]⟩
   have hn' : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hn.ne'
-  have hc := inv_natCast_mem_openStdSimplex (R := ℝ) hn
+  have : NeZero n := ⟨hn.ne'⟩
+  have hc := inv_natCast_mem_openStdSimplex (R := ℝ) (ι := Fin n)
+  rw [Fintype.card_fin] at hc
   obtain ⟨a, ha⟩ := (h n fun _ ↦ (n : ℝ)⁻¹).exists_eq_mul_sum_mul_of_forall_comp_perm
     (fun _ ↦ by simpa only [Fintype.card_fin] using hn') fun σ u hu v hv ↦ by
       simpa only [CongruentEmbedding.toLinearMap_ofPerm_apply, Function.comp_def] using
@@ -173,7 +174,7 @@ theorem exists_eq_smul_fisherRao_of_invariant
     ∃ c : ℝ, ∀ m, ∀ p ∈ openStdSimplex ℝ (Fin m),
       ∀ u ∈ singleParityCheckCode ℝ (Fin m), ∀ v ∈ singleParityCheckCode ℝ (Fin m),
         h m p u v = c * fisherRao p u v := by
-  choose a ha using exists_eq_mul_fisherRao_const h hinv
+  choose! a ha using exists_eq_mul_fisherRao_const h hinv
   have hx := single_sub_single_mem_singleParityCheckCode (R := ℝ) (0 : Fin 2) 1
   have hx0 : (Pi.single 0 1 - Pi.single 1 1 : Fin 2 → ℝ) ≠ 0 :=
     sub_ne_zero.mpr ((Pi.single_left_injective one_ne_zero).ne zero_ne_one)
@@ -183,7 +184,7 @@ theorem exists_eq_smul_fisherRao_of_invariant
     (fun n x hx ↦ hcont n _ (hx 0) _ (hx 1)) (fun _ _ _ ↦ continuousOn_fisherRao _ _)
     (fun n l e q hq x hx ↦ hinv n l e q hq _ (hx 0) _ (hx 1))
     (fun _ _ e _ _ _ _ ↦ fisherRao_congruentEmbedding e _ _ _)
-    (a := a) (fun n x hx ↦ ha n _ (hx 0) _ (hx 1)) two_pos (v := fun _ ↦ _) (fun _ ↦ hx)
+    (a := a) (fun n hn x hx ↦ ha n hn _ (hx 0) _ (hx 1)) two_pos (v := fun _ ↦ _) (fun _ ↦ hx)
     (fisherRao_self_pos (fun _ ↦ by positivity) hx0).ne' m p hp ![u, v]
     (by intro i; fin_cases i <;> assumption)
 
@@ -204,7 +205,7 @@ theorem exists_pos_eq_smul_fisherRao_of_invariant_metric
         h m p u v = c * fisherRao p u v := by
   obtain ⟨c, hc⟩ := exists_eq_smul_fisherRao_of_invariant h hcont hinv
   refine ⟨c, ?_, hc⟩
-  have hp := inv_natCast_mem_openStdSimplex (R := ℝ) two_pos
+  have hp := inv_natCast_mem_openStdSimplex (R := ℝ) (ι := Fin 2)
   have hu := single_sub_single_mem_singleParityCheckCode (R := ℝ) (0 : Fin 2) 1
   have hu0 : (Pi.single 0 1 - Pi.single 1 1 : Fin 2 → ℝ) ≠ 0 :=
     sub_ne_zero.mpr ((Pi.single_left_injective one_ne_zero).ne zero_ne_one)

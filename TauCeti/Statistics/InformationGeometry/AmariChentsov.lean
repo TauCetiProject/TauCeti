@@ -71,16 +71,14 @@ private theorem exists_eq_mul_amariChentsov_const
         ∀ w ∈ singleParityCheckCode ℝ (Fin m),
           h n (e.toLinearMap p) (e.toLinearMap u) (e.toLinearMap v) (e.toLinearMap w) =
             h m p u v w)
-    (n : ℕ) :
+    (n : ℕ) (hn : 0 < n) :
     ∃ a : ℝ, ∀ u ∈ singleParityCheckCode ℝ (Fin n), ∀ v ∈ singleParityCheckCode ℝ (Fin n),
       ∀ w ∈ singleParityCheckCode ℝ (Fin n),
         h n (fun _ ↦ (n : ℝ)⁻¹) u v w = a * amariChentsov (fun _ ↦ (n : ℝ)⁻¹) u v w := by
-  rcases n.eq_zero_or_pos with rfl | hn
-  · exact ⟨0, fun u hu v _ w _ ↦ by
-      rw [eq_zero_of_mem_singleParityCheckCode hu, map_zero, LinearMap.zero_apply,
-        LinearMap.zero_apply, zero_mul]⟩
   have hn' : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hn.ne'
-  have hc := inv_natCast_mem_openStdSimplex (R := ℝ) hn
+  have : NeZero n := ⟨hn.ne'⟩
+  have hc := inv_natCast_mem_openStdSimplex (R := ℝ) (ι := Fin n)
+  rw [Fintype.card_fin] at hc
   obtain ⟨a, ha⟩ := (h n fun _ ↦ (n : ℝ)⁻¹).exists_eq_mul_sum_mul_mul_of_forall_comp_perm
     (fun _ ↦ by simpa using hn'.isUnit.isRegular.left) fun σ u hu v hv w hw ↦ by
       simpa only [CongruentEmbedding.toLinearMap_ofPerm_apply, Function.comp_def] using
@@ -109,9 +107,9 @@ theorem exists_eq_smul_amariChentsov_of_invariant
       ∀ u ∈ singleParityCheckCode ℝ (Fin m), ∀ v ∈ singleParityCheckCode ℝ (Fin m),
         ∀ w ∈ singleParityCheckCode ℝ (Fin m),
           h m p u v w = c * amariChentsov p u v w := by
-  choose a ha using exists_eq_mul_amariChentsov_const h hinv
+  choose! a ha using exists_eq_mul_amariChentsov_const h hinv
   obtain ⟨x, hx, y, hy, z, hz, hne⟩ :=
-    exists_amariChentsov_ne_zero (inv_natCast_mem_openStdSimplex three_pos) (by simp)
+    exists_amariChentsov_ne_zero (p := fun _ : Fin 3 ↦ (3 : ℝ)⁻¹) (by norm_num) (by simp)
   refine ⟨a 3, fun m p hp u hu v hv w hw ↦ ?_⟩
   exact eq_mul_of_invariant_of_eq_mul_const (κ := Fin 3)
     (fun n q t ↦ h n q (t 0) (t 1) (t 2)) (fun _ q t ↦ amariChentsov q (t 0) (t 1) (t 2))
@@ -119,7 +117,7 @@ theorem exists_eq_smul_amariChentsov_of_invariant
     (fun _ _ _ ↦ continuousOn_amariChentsov _ _ _)
     (fun n l e q hq t ht ↦ hinv n l e q hq _ (ht 0) _ (ht 1) _ (ht 2))
     (fun _ _ e _ _ _ _ ↦ amariChentsov_congruentEmbedding e _ _ _ _)
-    (a := a) (fun n t ht ↦ ha n _ (ht 0) _ (ht 1) _ (ht 2)) three_pos
+    (a := a) (fun n hn t ht ↦ ha n hn _ (ht 0) _ (ht 1) _ (ht 2)) three_pos
     (v := ![x, y, z]) (by intro i; fin_cases i <;> assumption) hne m p hp ![u, v, w]
     (by intro i; fin_cases i <;> assumption)
 
