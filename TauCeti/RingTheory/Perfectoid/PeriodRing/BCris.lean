@@ -161,8 +161,8 @@ theorem map_comp (g : S →+* T) (hg : Set.MapsTo (BCrisPlus.map p g)
   AlgHom.ext fun x ↦ (Localization.nonzeroClosureMap_apply_eq hf hg hgf
     (fun a ↦ by rw [BCrisPlus.map_comp, AlgHom.comp_apply]) x).symm
 
-/-- If `S` is a domain with principal `ker θ`, the map `B_cris(R) → B_cris(S)` is injective as soon as
-`B⁺_cris(R) → B⁺_cris(S)` is. -/
+/-- If `S` is a domain with principal `ker θ`, the map `B_cris(R) → B_cris(S)` is injective as soon
+as `B⁺_cris(R) → B⁺_cris(S)` is. -/
 theorem map_injective [IsDomain S] (h : (RingHom.ker (fontaineTheta S p)).IsPrincipal)
     (hinj : Function.Injective (BCrisPlus.map p f)) : Function.Injective (map p f hf) :=
   Localization.nonzeroClosureMap_injective hf hinj
@@ -221,9 +221,10 @@ theorem frobenius_eq_of_mem_periodLine {x : BCrisPlus p R} (hx : x ∈ BCrisPlus
   rw [frobenius_algebraMap, BCrisPlus.frobenius_eq_of_mem_periodLine hx, map_mul, map_natCast]
 
 variable {p} in
-/-- The Frobenius of `B⁺_cris` sends the nonzero elements of the period line to units of `B_cris`. -/
-theorem isUnit_algebraMap_frobenius {x : BCrisPlus p R} (hx : x ∈ BCrisPlus.periodLine p R) (h0 : x ≠ 0) :
-    IsUnit (algebraMap (BCrisPlus p R) (BCris p R) (BCrisPlus.frobenius p R x)) :=
+/-- The Frobenius of `B⁺_cris` sends the nonzero elements of the period line to units of
+`B_cris`. -/
+theorem isUnit_algebraMap_frobenius {x : BCrisPlus p R} (hx : x ∈ BCrisPlus.periodLine p R)
+    (h0 : x ≠ 0) : IsUnit (algebraMap (BCrisPlus p R) (BCris p R) (BCrisPlus.frobenius p R x)) :=
   have h := BCrisPlus.mapsTo_frobenius_periodLine ⟨hx, h0⟩
   isUnit_algebraMap h.1 h.2
 
@@ -240,9 +241,9 @@ section Action
 
 variable {G H : Type*} [Group G] [MulSemiringAction G R] [Group H] [MulSemiringAction H S]
 
-/-- An element `g` of a group acting on `R` acts on `B_cris(R)` by the map induced by `r ↦ g • r`. It
-permutes the nonzero elements of the period line, so nothing is assumed about `R`. For a monoid the
-map induced by `r ↦ g • r` need not extend to `B_cris`.
+/-- An element `g` of a group acting on `R` acts on `B_cris(R)` by the map induced by `r ↦ g • r`.
+It permutes the nonzero elements of the period line, so nothing is assumed about `R`. For a monoid
+the map induced by `r ↦ g • r` need not extend to `B_cris`.
 
 This is a separate instance because otherwise the search for `SMul G (BCris p R)` first tries the
 algebra structures of the localization and of the completion.
@@ -295,8 +296,8 @@ instance : SMulCommClass G ℤ_[p] (BCris p R) :=
   ⟨fun g c x ↦ by simp only [← algebraMap_smul ℚ_[p] c, smul_comm g]⟩
 
 variable (p) in
-/-- An action of `G` on `B_cris(R)` by ring endomorphisms which extends the action on `B⁺_cris(R)` is
-the given one. -/
+/-- An action of `G` on `B_cris(R)` by ring endomorphisms which extends the action on `B⁺_cris(R)`
+is the given one. -/
 theorem toRingHom_eq_of_algebraMap (ρ : G →* (BCris p R →+* BCris p R))
     (hρ : ∀ (g : G) (x : BCrisPlus p R), ρ g (algebraMap (BCrisPlus p R) (BCris p R) x) =
       algebraMap (BCrisPlus p R) (BCris p R) (g • x)) (g : G) (x : BCris p R) : ρ g x = g • x :=
@@ -313,8 +314,8 @@ theorem smul_mk'_eq_iff (g : G) (x : BCrisPlus p R) (s : (BCrisPlus.periodLine p
     IsLocalization.mul_mk'_eq_mk'_of_mul, mul_comm, IsLocalization.mk'_mul_cancel_right,
     smul_algebraMap]
 
-/-- An element of a group acting on `R` sends the nonzero elements of the period line of `B⁺_cris` to
-units of `B_cris`. -/
+/-- An element of a group acting on `R` sends the nonzero elements of the period line of `B⁺_cris`
+to units of `B_cris`. -/
 theorem isUnit_algebraMap_smul (g : G) {x : BCrisPlus p R} (hx : x ∈ BCrisPlus.periodLine p R)
     (h0 : x ≠ 0) : IsUnit (algebraMap (BCrisPlus p R) (BCris p R) (g • x)) :=
   have h := BCrisPlus.mapsTo_smul_periodLine g ⟨hx, h0⟩
@@ -323,8 +324,8 @@ theorem isUnit_algebraMap_smul (g : G) {x : BCrisPlus p R} (hx : x ∈ BCrisPlus
 /-- A ring homomorphism which intertwines actions on `R` and `S` induces a map which intertwines the
 actions on `B_cris(R)` and `B_cris(S)`. -/
 theorem map_smul_of_map_smul {f : R →+* S} (hf : Set.MapsTo (BCrisPlus.map p f)
-    {x | x ∈ BCrisPlus.periodLine p R ∧ x ≠ 0} {y | y ∈ BCrisPlus.periodLine p S ∧ y ≠ 0}) {g : G} {h : H}
-    (hgh : ∀ r, f (g • r) = h • f r) (x : BCris p R) :
+    {x | x ∈ BCrisPlus.periodLine p R ∧ x ≠ 0} {y | y ∈ BCrisPlus.periodLine p S ∧ y ≠ 0})
+    {g : G} {h : H} (hgh : ∀ r, f (g • r) = h • f r) (x : BCris p R) :
     map p f hf (g • x) = h • map p f hf x :=
   Localization.nonzeroClosureMap_comm (BCrisPlus.mapsTo_smul_periodLine g) hf hf
     (BCrisPlus.mapsTo_smul_periodLine h) (BCrisPlus.map_smul_of_map_smul hgh) x
