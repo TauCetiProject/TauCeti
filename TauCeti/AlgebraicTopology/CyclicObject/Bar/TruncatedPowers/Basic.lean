@@ -14,12 +14,13 @@ public import TauCeti.AlgebraicTopology.CyclicObject.Bar.Weight
 Let `Π_e = {0, 1, x, …, x ^ (e - 1)}` be the pointed monoid of truncated powers
 (`TauCeti.TruncatedPowerMonoid`). The grading of `Π_e` by exponents splits its reduced cyclic bar
 construction `B^cy(Π_e)` into the parts `B^cy(Π_e; s)` formed by the tuples whose exponents have sum
-`s`. This file names these parts and identifies the one of weight zero with `S⁰`.
+`s`. This file names these parts and, for `e > 0`, identifies the one of weight zero with `S⁰`.
 
 ## Main definitions
 
 * `TauCeti.TruncatedPowerMonoid.degreePart e s`: the weight part `B^cy(Π_e; s)`.
-* `TauCeti.TruncatedPowerMonoid.constIsoDegreePartZero`: the isomorphism `S⁰ ≅ B^cy(Π_e; 0)`.
+* `TauCeti.TruncatedPowerMonoid.constIsoDegreePartZero`: the isomorphism `S⁰ ≅ B^cy(Π_e; 0)`,
+  for `e > 0`.
 
 ## References
 
@@ -57,8 +58,9 @@ private lemma eq_one_of_sum_degree_eq_zero {x : Fin (n + 1) → TruncatedPowerMo
     rw [← X_pow_degree (hx i), h i (Finset.mem_univ i), pow_zero, Pi.one_apply]
 
 variable (e) in
-/-- **The part of weight zero.** The only tuple of weight zero in each degree is `(1, …, 1)`, so
-`B^cy(Π_e; 0)` is the constant cyclic pointed set `S⁰`. -/
+/-- **The part of weight zero.** For `e > 0`, the only simplex of `B^cy(Π_e; 0)` in each degree
+other than the basepoint is `(1, …, 1)`, so `B^cy(Π_e; 0)` is the constant cyclic pointed set `S⁰`.
+-/
 def constIsoDegreePartZero [NeZero e] :
     (Functor.const _).obj (typeToPointed.obj PUnit.{u + 1}) ≅ degreePart.{u} e 0 :=
   constIsoTraceWeightPart degree id add_comm rfl eq_one_of_sum_degree_eq_zero

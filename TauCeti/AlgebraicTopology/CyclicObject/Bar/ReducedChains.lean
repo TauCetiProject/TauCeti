@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicTopology.CyclicObject.Bar.Weight
 public import TauCeti.AlgebraicTopology.SimplicialObject.ReducedHomology
 public import TauCeti.RingTheory.CyclicCohomology.PositiveFaceSum
 import TauCeti.AlgebraicTopology.DoldKan.ModuleCat
+import TauCeti.LinearAlgebra.Span.Basic
 
 /-!
 # Reduced chains on the reduced cyclic bar construction
@@ -263,8 +264,8 @@ of total weight `m` do. -/
 lemma weightChains_le_iff {Z : Submodule k ((chainComplex k P).X n)} :
     weightChains k n w m ≤ Z ↔
       ∀ x : Fin (n + 1) → P, (∀ i, x i ≠ 0) → ∑ i, w (x i) = m → chainMk k x ∈ Z := by
-  refine ⟨fun h x _ hx ↦ h (chainMk_mem_weightChains fun _ ↦ hx), fun h ↦ Submodule.span_le.2 ?_⟩
-  rintro _ ⟨x, hx, rfl⟩
+  refine ⟨fun h x _ hx ↦ h (chainMk_mem_weightChains fun _ ↦ hx), fun h ↦
+    Submodule.span_image_le_iff.2 fun x hx ↦ ?_⟩
   by_cases h₀ : ∃ i, x i = 0
   · obtain ⟨i, hi⟩ := h₀
     rw [chainMk_eq_zero i hi]
@@ -303,13 +304,12 @@ lemma range_weightPartChainι (n : ℕ) :
           Set.range ((weightPartι w m).app (op (.mk n))).toFun) :=
     range_reducedFree_map k ((weightPartι w m).app (op (.mk n)))
   rw [h]
-  refine le_antisymm (Submodule.span_le.2 ?_) (Submodule.span_le.2 ?_)
-  · rintro _ ⟨y, hy, rfl⟩
-    obtain ⟨x, rfl⟩ := mk_surjective (a := .mk n) y
+  refine le_antisymm (Submodule.span_image_le_iff.2 fun y hy ↦ ?_)
+    (Submodule.span_image_le_iff.2 fun x hx ↦ ?_)
+  · obtain ⟨x, rfl⟩ := mk_surjective (a := .mk n) y
     exact chainMk_mem_weightChains fun hx ↦
       ((mk_mem_range_weightPartι_iff w m).1 hy).resolve_left (not_exists.2 hx)
-  · rintro _ ⟨x, hx, rfl⟩
-    exact Submodule.subset_span
+  · exact Submodule.subset_span
       ⟨_, (mk_mem_range_weightPartι_iff (a := .mk n) w m).2 (.inr hx), rfl⟩
 
 /-- The projection onto the chains of a weight part is a retraction of the inclusion, on elements.

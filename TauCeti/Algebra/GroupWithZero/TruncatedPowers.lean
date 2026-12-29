@@ -67,19 +67,29 @@ instance : CommMonoidWithZero (TruncatedPowerMonoid.{u} e) where
       min (a.exponent + min (b.exponent + c.exponent) e) e
     omega
 
-private theorem exponent_zero : (0 : TruncatedPowerMonoid.{u} e).exponent = e := rfl
+/-- The exponent of `0` is `e`. -/
+@[simp]
+theorem exponent_zero : (0 : TruncatedPowerMonoid.{u} e).exponent = e := (rfl)
 
-private theorem exponent_one : (1 : TruncatedPowerMonoid.{u} e).exponent = 0 := rfl
+/-- The exponent of `1` is `0`. -/
+@[simp]
+theorem exponent_one : (1 : TruncatedPowerMonoid.{u} e).exponent = 0 := (rfl)
 
-private theorem exponent_mul (a b : TruncatedPowerMonoid.{u} e) :
-    (a * b).exponent = min (a.exponent + b.exponent) e := rfl
+/-- Exponents add in products, up to the bound `e`. -/
+@[simp]
+theorem exponent_mul (a b : TruncatedPowerMonoid.{u} e) :
+    (a * b).exponent = min (a.exponent + b.exponent) e := (rfl)
 
 /-- The generator `x` of `Π_e`. -/
 def X : TruncatedPowerMonoid.{u} e := ⟨min 1 e, min_le_right _ _⟩
 
-private theorem exponent_X : (X : TruncatedPowerMonoid.{u} e).exponent = min 1 e := rfl
+/-- The exponent of the generator is `1`, unless `e = 0`. -/
+@[simp]
+theorem exponent_X : (X : TruncatedPowerMonoid.{u} e).exponent = min 1 e := (rfl)
 
-private theorem exponent_X_pow (n : ℕ) :
+/-- The exponent of `x ^ n` is `n`, up to the bound `e`. -/
+@[simp]
+theorem exponent_X_pow (n : ℕ) :
     (X ^ n : TruncatedPowerMonoid.{u} e).exponent = min n e := by
   induction n with
   | zero => rw [pow_zero, exponent_one, Nat.zero_min]

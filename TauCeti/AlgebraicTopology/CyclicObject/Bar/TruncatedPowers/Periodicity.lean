@@ -13,16 +13,16 @@ import Mathlib.Tactic.Abel
 # Periodicity of the reduced chains of the cyclic bar construction of truncated powers
 
 Let `Π_e = {0, 1, x, …, x ^ (e - 1)}` be the pointed monoid of truncated powers
-(`TauCeti.TruncatedPowerMonoid`), whose pointed monoid algebra is `k[x] / (x ^ e)`. The Hochschild
-homology of a truncated polynomial algebra is periodic of period two in positive degrees. This file
-proves the periodicity on the reduced chains of the cyclic bar construction `B^cy(Π_e)`, by explicit
-formulas. The formulas are for tuples of nonzero elements; the generator of a tuple with a zero
-entry is zero.
+(`TauCeti.TruncatedPowerMonoid`), whose pointed monoid algebra over a ring `k` is `k[x] / (x ^ e)`.
+If `k` is commutative, the Hochschild homology of the `k`-algebra `k[x] / (x ^ e)` is periodic of
+period two in positive degrees. This file proves the periodicity on the reduced chains of the cyclic
+bar construction `B^cy(Π_e)`, by explicit formulas which hold over every ring `k`. The formulas are
+for tuples of nonzero elements; the generator of a tuple with a zero entry is zero.
 
 The periodicity map lowers the degree by two and removes the two entries after the first one: for
 `a, b < e` let `S (y, x ^ a, x ^ b, R) = (y x ^ (a + b - e), R)` if `a + b ≥ e`, and `0` otherwise.
-It is the cap product with the generator in degree two of the Hochschild cohomology of
-`k[x] / (x ^ e)`. In the other direction let
+If `k` is commutative, it is the cap product with the generator in degree two of the Hochschild
+cohomology of the `k`-algebra `k[x] / (x ^ e)`. In the other direction let
 `J (y, R) = ∑_{j < e} (y x ^ (e - 1 - j), x, x ^ j, R)`. Then `S J = 1` for `e > 1`, and there is a
 homotopy `h` with `d h + h d = -1 + s₀ d₀ + J S` in degrees at least two, given by
 `h (y, x ^ a, R) = ∑_{j < a} (y x ^ (a - 1 - j), x, x ^ j, R)` for `a < e`. Since the image of `s₀`
