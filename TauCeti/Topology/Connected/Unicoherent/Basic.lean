@@ -173,8 +173,7 @@ private theorem of_forall_exists_continuousOn_eq_add_aux {A : Type*} [Add A] [Is
 left-cancellative addition whose right translations `· + m` are continuous, for example a discrete
 group or `ℚ`. A connected space is unicoherent if, for every two open sets `U` and `V` covering it,
 every function `g` to `A` that is continuous on `U ∩ V` satisfies `b = a + g` on `U ∩ V` for some
-`a` continuous on `U` and `b` continuous on `V`. The continuity of the translations cannot be
-dropped for all spaces, see `TauCeti.Topology.Connected.Unicoherent.CocycleCounterexample`. -/
+`a` continuous on `U` and `b` continuous on `V`. -/
 theorem of_forall_exists_continuousOn_eq_add {A : Type*} [Add A] [IsLeftCancelAdd A]
     [TopologicalSpace A] [ContinuousConstVAdd Aᵃᵒᵖ A] [TotallyDisconnectedSpace A] [Nontrivial A]
     [ConnectedSpace X]
