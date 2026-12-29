@@ -27,10 +27,9 @@ the solution of the Sylvester equation `A X - X B = C` is the contour integral
 over the circle, taken entry by entry (`Matrix.sylvesterMap_circleIntegral`). The spectra are
 disjoint, so it is the only solution (`Matrix.sylvesterMap_eq_iff_eq_circleIntegral`).
 
-Since `A (z I - A)⁻¹ = z (z I - A)⁻¹ - I`, and likewise for `B`, applying `X ↦ A X - X B` to the
-integrand gives `(z I - A)⁻¹ C - C (z I - B)⁻¹`. The integral of the resolvent of `A` is `2πi I`,
-the Cauchy integral formula for the constant function `1`, and that of the resolvent of `B` is
-`0`, since it is holomorphic on the closed disc.
+The circle formula follows by applying `Matrix.sylvesterMap_cycleIntegral` to `circleCycle c R`,
+which has winding number `1` inside the disc and `0` outside the closed disc, and evaluating
+the matrix-valued integral entry by entry.
 
 The orientation of the separation matters: for scalars `a`, `b` the integral is `c / (a - b)` for
 `a` inside and `b` outside, but `-c / (a - b)` with the roles exchanged, and `0` when both points
