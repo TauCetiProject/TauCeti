@@ -54,13 +54,32 @@ def reducedNonsmoothRemainder (S : Closeds X) : Closeds X :=
       (I.subschemeι ≫ f).smoothLocus.isOpen.isClosed_compl⟩
 
 /-- The smooth locus of the reduced induced closed subscheme on `S`. -/
-@[expose] def smoothStratum (S : Closeds X) : Scheme :=
+def smoothStratum (S : Closeds X) : Scheme :=
   ((Scheme.IdealSheafData.vanishingIdeal S).subschemeι ≫ f).smoothLocus
+
+/-- The smooth stratum is the native smooth-locus open subscheme of the reduced support. -/
+theorem smoothStratum_def (S : Closeds X) :
+    f.smoothStratum S =
+      ((Scheme.IdealSheafData.vanishingIdeal S).subschemeι ≫ f).smoothLocus := (rfl)
+
+/-- The smooth stratum as an open subscheme of the reduced support. -/
+def smoothStratumToSupport (S : Closeds X) :
+    f.smoothStratum S ⟶ (Scheme.IdealSheafData.vanishingIdeal S).subscheme :=
+  eqToHom (f.smoothStratum_def S) ≫
+    ((Scheme.IdealSheafData.vanishingIdeal S).subschemeι ≫ f).smoothLocus.ι
+
+instance (S : Closeds X) : IsOpenImmersion (f.smoothStratumToSupport S) := by
+  unfold smoothStratumToSupport
+  infer_instance
 
 /-- The canonical locally closed immersion of a smooth stratum in the ambient scheme. -/
 def smoothStratumι (S : Closeds X) : f.smoothStratum S ⟶ X :=
-  ((Scheme.IdealSheafData.vanishingIdeal S).subschemeι ≫ f).smoothLocus.ι ≫
-    (Scheme.IdealSheafData.vanishingIdeal S).subschemeι
+  f.smoothStratumToSupport S ≫ (Scheme.IdealSheafData.vanishingIdeal S).subschemeι
+
+@[reassoc (attr := simp)]
+theorem smoothStratumToSupport_comp_subschemeι (S : Closeds X) :
+    f.smoothStratumToSupport S ≫ (Scheme.IdealSheafData.vanishingIdeal S).subschemeι =
+      f.smoothStratumι S := (rfl)
 
 /-- The closed remainder is the image of the nonsmooth locus of the reduced support. -/
 theorem coe_reducedNonsmoothRemainder (S : Closeds X) :
@@ -77,17 +96,13 @@ reduced induced closed subscheme. -/
         y ∉ ((Scheme.IdealSheafData.vanishingIdeal S).subschemeι ≫ f).smoothLocus ∧
           (Scheme.IdealSheafData.vanishingIdeal S).subschemeι y = x := Iff.rfl
 
-/-- The smooth stratum is the native smooth-locus open subscheme of the reduced support. -/
-theorem smoothStratum_def (S : Closeds X) :
-    f.smoothStratum S =
-      ((Scheme.IdealSheafData.vanishingIdeal S).subschemeι ≫ f).smoothLocus := (rfl)
-
 /-- The stratum immersion is the smooth-locus inclusion followed by the support immersion. -/
 theorem smoothStratumι_def (S : Closeds X) :
     f.smoothStratumι S =
       eqToHom (f.smoothStratum_def S) ≫
       ((Scheme.IdealSheafData.vanishingIdeal S).subschemeι ≫ f).smoothLocus.ι ≫
-        (Scheme.IdealSheafData.vanishingIdeal S).subschemeι := (rfl)
+        (Scheme.IdealSheafData.vanishingIdeal S).subschemeι := by
+  simp only [smoothStratumι, smoothStratumToSupport, Category.assoc]
 
 instance (S : Closeds X) : IsImmersion (f.smoothStratumι S) := by
   rw [smoothStratumι_def]
@@ -119,12 +134,13 @@ theorem range_smoothStratumι (S : Closeds X) :
 
 /-- The ambient complement of the nonsmooth remainder pulls back to the smooth locus
 of the reduced support. -/
-theorem preimage_compl_reducedNonsmoothRemainder (S : Closeds X) :
+@[simp] theorem preimage_compl_reducedNonsmoothRemainder (S : Closeds X) :
     (Scheme.IdealSheafData.vanishingIdeal S).subschemeι ⁻¹ᵁ
       (f.reducedNonsmoothRemainder S).compl =
     ((Scheme.IdealSheafData.vanishingIdeal S).subschemeι ≫ f).smoothLocus := by
   let i := (Scheme.IdealSheafData.vanishingIdeal S).subschemeι
   apply Opens.ext
+  -- The open preimage and the closed complement coerce to the corresponding set operations.
   change i ⁻¹' (i '' ((i ≫ f).smoothLocus : Set _)ᶜ)ᶜ = _
   rw [Set.preimage_compl, Set.preimage_image_eq _ i.isClosedEmbedding.injective, compl_compl]
 
@@ -146,7 +162,7 @@ theorem smoothStratumClosedι_comp_ι (S : Closeds X) :
 localization open. -/
 theorem isPullback_smoothStratumClosedι (S : Closeds X) :
     IsPullback (f.smoothStratumClosedι S)
-      (((Scheme.IdealSheafData.vanishingIdeal S).subschemeι ≫ f).smoothLocus.ι)
+      (f.smoothStratumToSupport S)
       (Scheme.Opens.ι (X := X) (f.reducedNonsmoothRemainder S).compl)
       (Scheme.IdealSheafData.vanishingIdeal S).subschemeι :=
   Scheme.Hom.isPullback_resLE_of_eq _ _ (f.preimage_compl_reducedNonsmoothRemainder S).symm
@@ -156,7 +172,7 @@ instance (S : Closeds X) : IsClosedImmersion (f.smoothStratumClosedι S) :=
 
 /-- The image in the localization open is the restriction of the original support.
 Applied to a filtration step, this identifies the support in the complement of the next step. -/
-theorem range_smoothStratumClosedι (S : Closeds X) :
+@[simp] theorem range_smoothStratumClosedι (S : Closeds X) :
     Set.range (f.smoothStratumClosedι S) =
       (Scheme.Opens.ι (X := X) (f.reducedNonsmoothRemainder S).compl) ⁻¹' (S : Set X) := by
   rw [Scheme.Pullback.range_fst_of_isPullback (f.isPullback_smoothStratumClosedι S),
