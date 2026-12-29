@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.FiniteCyclic
 public import TauCeti.RepresentationTheory.OfGL.UpperUnipotent
 import TauCeti.LinearAlgebra.LinearMap.Ker
+import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle
 
 /-!
 # Odd cohomology of a cyclic transvection group on the trace-zero adjoint
@@ -106,6 +107,28 @@ theorem groupCohomologyAdZeroLinearEquivOdd_groupCohomologyπOdd (i : ℕ) (hi :
       (X.val : Matrix (Fin 2) (Fin 2) k) 1 0 := by
   rw [groupCohomologyAdZeroLinearEquivOdd]
   apply LinearMap.equivOfSurjectiveOfKerEq_apply
+
+open _root_.groupCohomology in
+/-- In degree one, the coordinate of a cocycle class is the lower-left entry of its
+value at the generator. -/
+@[simp]
+theorem groupCohomologyAdZeroLinearEquivOdd_H1π
+    (c : cocycles₁ (Rep.of (adZeroRepresentation ρ))) :
+    groupCohomologyAdZeroLinearEquivOdd ρ g hg hu h2 h3 1 odd_one (H1π _ c) =
+      (c g : Matrix (Fin 2) (Fin 2) k) 1 0 := by
+  let A := Rep.of (adZeroRepresentation ρ)
+  let X : LinearMap.ker A.norm.asHom.hom.toLinearMap :=
+    ⟨c g, mem_ker_norm_adZero ρ hu h2.mem_nonZeroDivisors h3 (c g)⟩
+  have hc : partialNormCocycle A g hg X = c := by
+    apply cocycles₁_ext_of_closure_eq_top (s := {g})
+    · rw [← Subgroup.zpowers_eq_closure, Subgroup.eq_top_iff']
+      exact hg
+    rintro x (hx : x = g)
+    subst x
+    simpa [X] using partialNormCocycle_apply_pow A g hg X 1
+  have h := groupCohomologyAdZeroLinearEquivOdd_groupCohomologyπOdd ρ g hg hu h2 h3 1 odd_one X
+  rw [groupCohomologyπOdd_one_apply, hc] at h
+  exact h
 
 /-- The inverse sends `x` to the class of `x f`, where `f` is the lower matrix unit. -/
 @[simp]

@@ -239,29 +239,6 @@ theorem map_subtype_bijective_of_natCard_eq_five
     simpa [ρ] using hv.symm
 
 open Rep.FiniteCyclicGroup
-open scoped nonZeroDivisors
-
--- At degree one the periodic representative is the value of the cocycle at the generator.
-omit [Algebra (ZMod 5) k] in
-private theorem cyclicAdZero_apply {G : Type} [CommGroup G] [Fintype G]
-    (ρ : G →* GL (Fin 2) k) (g : G) (hg : ∀ x, x ∈ Subgroup.zpowers g)
-    (hu : ρ g = GeneralLinearGroup.upperRightHom 1) (h2 : IsUnit (2 : k)) (h3 : (3 : k) ∈ k⁰)
-    (c : cocycles₁ (Rep.of (adZeroRepresentation ρ))) :
-    groupCohomologyAdZeroLinearEquivOdd ρ g hg hu h2 h3 1 odd_one (H1π _ c) =
-      (c g : Matrix (Fin 2) (Fin 2) k) 1 0 := by
-  let A := Rep.of (adZeroRepresentation ρ)
-  let X : LinearMap.ker A.norm.asHom.hom.toLinearMap :=
-    ⟨c g, mem_ker_norm_adZero ρ hu h2.mem_nonZeroDivisors h3 (c g)⟩
-  have hc : partialNormCocycle A g hg X = c := by
-    apply cocycles₁_ext_of_closure_eq_top (s := {g})
-    · rw [← Subgroup.zpowers_eq_closure, Subgroup.eq_top_iff']
-      exact hg
-    rintro x (hx : x = g)
-    subst x
-    simpa [X] using partialNormCocycle_apply_pow A g hg X 1
-  have h := groupCohomologyAdZeroLinearEquivOdd_groupCohomologyπOdd ρ g hg hu h2 h3 1 odd_one X
-  rw [groupCohomologyπOdd_one_apply, hc] at h
-  exact h
 
 -- Record the coordinate formula together with the equivalence so that both transport
 -- along the equality between the restricted adjoint and the adjoint of the restriction.
@@ -283,7 +260,7 @@ private noncomputable def transvectionCoordinate :=
     have h2 : IsUnit (2 : k) := IsUnit.ofNat_of_algebra (K := ZMod 5) (by decide)
     have h3 : IsUnit (3 : k) := IsUnit.ofNat_of_algebra (K := ZMod 5) (by decide)
     exact ⟨groupCohomologyAdZeroLinearEquivOdd _ g hg hu h2 h3.mem_nonZeroDivisors 1 odd_one,
-      cyclicAdZero_apply k _ g hg hu h2 h3.mem_nonZeroDivisors⟩
+      groupCohomologyAdZeroLinearEquivOdd_H1π _ g hg hu h2 h3.mem_nonZeroDivisors⟩
 
 /-- The trace-zero adjoint first cohomology of `SL₂(𝔽₅)` is free of rank one over
 any commutative `𝔽₅`-algebra. The coordinate is the lower-left entry at the upper transvection. -/
