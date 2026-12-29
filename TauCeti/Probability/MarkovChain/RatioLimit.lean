@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.MarkovChain.CycleSum
+import TauCeti.Probability.MarkovChain.Excursion
 import TauCeti.Analysis.SpecificLimits.Cesaro.Basic
 import TauCeti.MeasureTheory.Integral.Lebesgue.Truncation
-import TauCeti.Probability.MarkovChain.Returns
 
 /-!
 # The ratio limit theorem for recurrent Markov chains
@@ -34,14 +34,12 @@ increase to `∫⁻ f ∂π` by monotone convergence.
 The proof is regenerative. Cut the path at its visits to `x`. The sum of `h (X_k)` over `k < n` is
 the sum before the first visit, plus the sums over the completed return cycles
 (`TauCeti.sum_range_visitTime_eq_add_sum_excursion`), up to a part of the last cycle whose size is
-at most the cycle sum of `‖h‖`. Started at `x`, the cycle sums are i.i.d. with mean
-`∫ h ∂λ_x`, where `λ_x = κ.cycleOccupation x` is the cycle occupation measure, so their averages
-converge by the strong law
+at most the cycle sum of `‖h‖`. From every initial law, once the chain enters `x` the averages of
+its cycle sums converge to `∫ h ∂λ_x`, where `λ_x = κ.cycleOccupation x` is the cycle occupation
+measure, by the strong law
 (`ProbabilityTheory.Kernel.IsRecurrent.ae_tendsto_inv_smul_sum_excursion`), and the last cycle is
 negligible. Dividing by the number `N_n` of visits to `x` before `n` gives
-`N_n⁻¹ ∑_{k < n} h (X_k) → ∫ h ∂λ_x`, first for the chain started at `x`, then from every initial
-law by restarting the chain at its first entrance to `x`
-(`MeasureTheory.Measure.ae_shift_iterate_of_hittingAfter_eq`). Finally `μ = μ {x} • λ_x` with
+`N_n⁻¹ ∑_{k < n} h (X_k) → ∫ h ∂λ_x`. Finally `μ = μ {x} • λ_x` with
 `0 < μ {x} < ∞` when `∫ g ∂μ ≠ 0`, and the ratio of the limits for `f` and `g` is
 `∫ f ∂μ / ∫ g ∂μ`.
 
@@ -159,32 +157,10 @@ theorem IsRecurrent.ae_tendsto_inv_visitCount_smul_sum_range [Countable α] (hx 
     ∀ᵐ w ∂markovChainLaw ν κ, Function.hittingAfter w {x} 0 ≠ ⊤ →
       Tendsto (fun n => (visitCount w x n : ℝ)⁻¹ • ∑ k ∈ range n, h (w k)) atTop
         (𝓝 (∫ y, h y ∂κ.cycleOccupation x)) := by
-  -- Started at `x`, the path returns infinitely often and the cycle averages converge.
-  have hdirac : ∀ᵐ w ∂markovChainLaw (Measure.dirac x) κ, {n | w n = x}.Infinite ∧
-      Tendsto (fun n => (visitCount w x n : ℝ)⁻¹ • ∑ k ∈ range n, h (w k)) atTop
-        (𝓝 (∫ y, h y ∂κ.cycleOccupation x)) := by
-    filter_upwards [(κ.ae_infinite_setOf_eq_markovChainLaw_dirac_iff x).mpr
-        (isRecurrent_iff.mp hx), hx.ae_tendsto_inv_smul_sum_excursion hh,
-      hx.ae_tendsto_inv_smul_sum_excursion hh.norm] with w hw hf hnorm
-    exact ⟨hw, tendsto_inv_visitCount_smul_sum_range hw hf hnorm⟩
-  -- From any initial law, the path after its first entrance `n₀` to `x` behaves as from `x`.
-  filter_upwards [Measure.ae_shift_iterate_of_hittingAfter_eq ν κ (measurableSet_singleton x)
-    hdirac] with w hw hH
-  obtain ⟨n₀, hn₀⟩ := WithTop.ne_top_iff_exists.mp hH
-  obtain ⟨hinf, hlim⟩ := hw n₀ hn₀.symm
-  set θ := (shift α)^[n₀] w
-  have hθ (k : ℕ) : w (n₀ + k) = θ k := by rw [add_comm]; exact (shift_iterate_apply n₀ k w).symm
-  -- There is no visit to `x` before the first entrance.
-  have hcount (n : ℕ) : visitCount w x (n₀ + n) = visitCount θ x n := by
-    rw [visitCount_add, visitCount_eq_zero_of_forall_ne fun i hi => ?_, zero_add]
-    · simp only [hθ]
-    · exact Function.notMem_of_lt_hittingAfter (Nat.zero_le i) (by rw [← hn₀]; exact_mod_cast hi)
-  have hinv : Tendsto (fun n => (visitCount θ x n : ℝ)⁻¹) atTop (𝓝 0) :=
-    tendsto_inv_atTop_zero.comp (tendsto_natCast_atTop_atTop.comp (tendsto_visitCount_atTop hinf))
-  have hsum := (hinv.smul_const (∑ k ∈ range n₀, h (w k))).add hlim
-  rw [zero_smul, zero_add] at hsum
-  refine (tendsto_add_atTop_iff_nat n₀).1 (hsum.congr fun n => ?_)
-  simp only [add_comm n n₀, hcount, sum_range_add, hθ, smul_add]
+  filter_upwards [Measure.ae_infinite_setOf_eq_of_hittingAfter_ne_top ν κ (isRecurrent_iff.mp hx),
+    hx.ae_tendsto_inv_smul_sum_excursion hh ν,
+    hx.ae_tendsto_inv_smul_sum_excursion hh.norm ν] with w hinf hf hnorm hH
+  exact tendsto_inv_visitCount_smul_sum_range (hinf hH) (hf hH) (hnorm hH)
 
 variable [IsIrreducible Measure.count κ] {μ : Measure α}
 

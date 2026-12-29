@@ -700,6 +700,24 @@ theorem mulTensor_one_one :
   ext m n
   simp [mul_comm]
 
+/-- The exterior product of invertible functionals, with the two inverses taken legwise. -/
+noncomputable def mulTensorUnits (u : (WithConv (M →ₗ[R] R))ˣ) (v : (WithConv (N →ₗ[R] R))ˣ) :
+    (WithConv (M ⊗[R] N →ₗ[R] R))ˣ where
+  val := mulTensor u v
+  inv := mulTensor ↑u⁻¹ ↑v⁻¹
+  val_inv := by rw [mulTensor_convMul, Units.mul_inv, Units.mul_inv, mulTensor_one_one]
+  inv_val := by rw [mulTensor_convMul, Units.inv_mul, Units.inv_mul, mulTensor_one_one]
+
+@[simp]
+theorem coe_mulTensorUnits (u : (WithConv (M →ₗ[R] R))ˣ) (v : (WithConv (N →ₗ[R] R))ˣ) :
+    (mulTensorUnits u v : WithConv (M ⊗[R] N →ₗ[R] R)) = mulTensor ↑u ↑v :=
+  (rfl)
+
+@[simp]
+theorem coe_inv_mulTensorUnits (u : (WithConv (M →ₗ[R] R))ˣ) (v : (WithConv (N →ₗ[R] R))ˣ) :
+    (↑(mulTensorUnits u v)⁻¹ : WithConv (M ⊗[R] N →ₗ[R] R)) = mulTensor ↑u⁻¹ ↑v⁻¹ :=
+  (rfl)
+
 /-- The exterior products of two linear maps with the convolution unit, on opposite sides,
 commute. -/
 theorem commute_mulTensor_one_mulTensor_one (f : WithConv (N →ₗ[R] C))
@@ -952,27 +970,3 @@ theorem injective_map_comp_comul_of_injective_convMul (f : C →ₗ[R] D) (g : C
 end LinearMap
 
 end Injective
-
-namespace WithConv
-
-open Coalgebra
-
-variable {R A C : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
-  [AddCommMonoid C] [Module R C] [Coalgebra R C]
-
-/-- Applying the same map to both legs of a coproduct is convolution of the two inclusions. -/
-theorem toConv_map_comp_comul (f : WithConv (C →ₗ[R] A)) :
-    toConv (map f.ofConv f.ofConv ∘ₗ comul) =
-      (Algebra.TensorProduct.includeLeft : A →ₐ[R] A ⊗[R] A).convPostcomp f *
-        (Algebra.TensorProduct.includeRight : A →ₐ[R] A ⊗[R] A).convPostcomp f := by
-  ext c
-  rw [(ℛ R c).convMul_apply]
-  simp [← (ℛ R c).eq]
-
-end WithConv
-
-/-- A coalgebra homomorphism is determined by its image among convolution maps. -/
-theorem CoalgHom.toConv_toLinearMap_injective {R C A : Type*} [CommSemiring R]
-    [AddCommMonoid C] [Module R C] [Coalgebra R C] [AddCommMonoid A] [Module R A]
-    [Coalgebra R A] : Function.Injective fun f : C →ₗc[R] A ↦ toConv (f : C →ₗ[R] A) :=
-  toConv_injective.comp CoalgHom.linearMapOfClass_injective

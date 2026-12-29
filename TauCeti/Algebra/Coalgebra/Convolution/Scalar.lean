@@ -95,26 +95,29 @@ theorem tensorCounitLeft_apply (f : WithConv (N →ₗ[R] C)) :
   ext m n
   simp [tensorCounitLeft, Algebra.smul_def]
 
+theorem mulTensorUnits_one_right (u : (WithConv (M →ₗ[R] R))ˣ) :
+    mulTensorUnits u (1 : (WithConv (N →ₗ[R] R))ˣ) =
+      Units.map (tensorCounitRight R R M N : _ →* _) u := by
+  apply Units.ext
+  simp
+
+theorem mulTensorUnits_one_left (u : (WithConv (N →ₗ[R] R))ˣ) :
+    mulTensorUnits (1 : (WithConv (M →ₗ[R] R))ˣ) u =
+      Units.map (tensorCounitLeft R R M N : _ →* _) u := by
+  apply Units.ext
+  simp
+
 variable {A B : Type*} [Semiring A] [Algebra R A] [Semiring B] [Algebra R B]
 
-/-- Scalar extension commutes with tensoring with the counit on the right. -/
-theorem convPostcomp_tensorCounitRight (s : WithConv (M →ₗ[R] R)) :
-    (Algebra.ofId R (A ⊗[R] B)).convPostcomp (tensorCounitRight R R M N s) =
+/-- Extending the exterior product of two functionals to the tensor product of algebras gives
+the tensor product of their scalar extensions. -/
+theorem convPostcomp_mulTensor (s : WithConv (M →ₗ[R] R)) (t : WithConv (N →ₗ[R] R)) :
+    (Algebra.ofId R (A ⊗[R] B)).convPostcomp (mulTensor s t) =
       toConv (map ((Algebra.ofId R A).convPostcomp s).ofConv
-        (1 : WithConv (N →ₗ[R] B)).ofConv) := by
+        ((Algebra.ofId R B).convPostcomp t).ofConv) := by
   apply ofConv_injective
   ext c d
-  simp [Algebra.algebraMap_eq_smul_one, Algebra.TensorProduct.one_def,
-    ← smul_tmul', smul_smul, mul_comm]
-
-/-- Scalar extension commutes with tensoring with the counit on the left. -/
-theorem convPostcomp_tensorCounitLeft (s : WithConv (N →ₗ[R] R)) :
-    (Algebra.ofId R (A ⊗[R] B)).convPostcomp (tensorCounitLeft R R M N s) =
-      toConv (map (1 : WithConv (M →ₗ[R] A)).ofConv
-        ((Algebra.ofId R B).convPostcomp s).ofConv) := by
-  apply ofConv_injective
-  ext c d
-  simp [Algebra.algebraMap_eq_smul_one, Algebra.TensorProduct.one_def,
+  simp [mulTensor_apply_tmul, Algebra.algebraMap_eq_smul_one, Algebra.TensorProduct.one_def,
     ← smul_tmul', smul_smul, mul_comm]
 
 end WithConv

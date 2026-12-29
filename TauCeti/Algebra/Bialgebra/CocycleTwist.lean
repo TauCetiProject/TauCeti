@@ -47,6 +47,7 @@ variable {R H : Type*} [CommSemiring R] [Semiring H] [Bialgebra R H]
 variable (R H) in
 /-- A normalized 2-cocycle on a bialgebra `H`: a convolution-invertible functional `σ` on `H ⊗ H`
 with `σ(1, x) = ε(x) = σ(x, 1)` and `σ(x₁, y₁) σ(x₂ y₂, z) = σ(y₁, z₁) σ(x, y₂ z₂)`. -/
+@[ext]
 structure TwoCocycle where
   /-- The underlying convolution-invertible functional. -/
   toUnits : (WithConv (H ⊗[R] H →ₗ[R] R))ˣ
@@ -73,10 +74,10 @@ variable (σ τ : TwoCocycle R H)
 
 /-- The twisted product `x ⊗ y ↦ Σ σ(x₁, y₁) x₂ y₂ σ⁻¹(x₃, y₃)`, as a coalgebra homomorphism. -/
 noncomputable def mulCoalgHom : H ⊗[R] H →ₗc[R] H :=
-  (Bialgebra.mulCoalgHom R H).scalarConj σ.toUnits
+  (Bialgebra.mulCoalgHom R H).convConj σ.toUnits
 
 theorem mulCoalgHom_def :
-    σ.mulCoalgHom = (Bialgebra.mulCoalgHom R H).scalarConj σ.toUnits := (rfl)
+    σ.mulCoalgHom = (Bialgebra.mulCoalgHom R H).convConj σ.toUnits := (rfl)
 
 /-- The formula `Σ σ(x₁, y₁) σ⁻¹(x₃, y₃) x₂ y₂` for the twisted product. -/
 theorem mulCoalgHom_tmul_eq_sum {x y : H} {ι κ : Type*} (r : Repr R x ι) (s : Repr R y κ)
@@ -87,9 +88,9 @@ theorem mulCoalgHom_tmul_eq_sum {x y : H} {ι κ : Type*} (r : Repr R x ι) (s :
         ((σ.toUnits : WithConv (H ⊗[R] H →ₗ[R] R)) (r.left i ⊗ₜ s.left j) *
           (↑σ.toUnits⁻¹ : WithConv (H ⊗[R] H →ₗ[R] R)) ((r' i).right k ⊗ₜ (s' j).right l)) •
             ((r' i).left k * (s' j).left l) := by
-  have h := WithConv.scalarConj_apply_eq_sum σ.toUnits (toConv (LinearMap.mul' R H)) (r.tmul s)
+  have h := CoalgHom.convConj_apply_eq_sum σ.toUnits (Bialgebra.mulCoalgHom R H) (r.tmul s)
     fun p ↦ (r' p.1).tmul (s' p.2)
-  rw [mulCoalgHom, CoalgHom.scalarConj_apply]
+  rw [mulCoalgHom_def]
   simpa [Coalgebra.Repr.tmul, Finset.sum_product] using h
 
 private theorem mulCoalgHom_comp_eq_id (j : H →ₗc[R] H ⊗[R] H)
@@ -99,7 +100,7 @@ private theorem mulCoalgHom_comp_eq_id (j : H →ₗc[R] H ⊗[R] H)
       WithConv (H ⊗[R] H →ₗ[R] R) →* WithConv (H →ₗ[R] R)) σ.toUnits = 1 := by
     ext x
     simpa using hσ x
-  rw [mulCoalgHom, CoalgHom.scalarConj_comp, hu, CoalgHom.scalarConj_one]
+  rw [mulCoalgHom, CoalgHom.convConj_comp, hu, CoalgHom.convConj_one]
   exact CoalgHom.ext hj
 
 @[simp]
@@ -118,9 +119,9 @@ theorem mulCoalgHom_assoc (x y z : H) :
   have h : σ.mulCoalgHom.comp (Coalgebra.TensorProduct.map σ.mulCoalgHom (.id R H)) =
       (σ.mulCoalgHom.comp (Coalgebra.TensorProduct.map (.id R H) σ.mulCoalgHom)).comp
         (Coalgebra.TensorProduct.assoc R R H H H).toCoalgHom := by
-    simp only [mulCoalgHom, CoalgHom.map_scalarConj_left, CoalgHom.map_scalarConj_right,
-      CoalgHom.scalarConj_comp_scalarConj]
-    rw [CoalgHom.scalarConj_comp]
+    simp only [mulCoalgHom, CoalgHom.map_convConj_left, CoalgHom.map_convConj_right,
+      CoalgHom.convConj_comp_convConj]
+    rw [CoalgHom.convConj_comp]
     congr 1
     · ext1
       simpa using σ.cocycle
@@ -223,6 +224,35 @@ theorem isGauge_iff : IsGauge σ τ v ↔ (τ.toUnits : WithConv (H ⊗[R] H →
     mulTensor (v : WithConv (H →ₗ[R] R)) (v : WithConv (H →ₗ[R] R)) * σ.toUnits *
       (Bialgebra.mulCoalgHom R H).convPrecomp (↑v⁻¹ : WithConv (H →ₗ[R] R)) := Iff.rfl
 
+private theorem gauge_units :
+    IsGauge σ τ v ↔ τ.toUnits = mulTensorUnits v v * σ.toUnits *
+      (Units.map ((Bialgebra.mulCoalgHom R H).convPrecomp (A := R) : _ →* _) v)⁻¹ := by
+  rw [isGauge_iff, ← Units.val_inj]
+  simp only [Units.val_mul, coe_mulTensorUnits, ← map_inv, Units.coe_map, MonoidHom.coe_ofClass]
+
+/-- The convolution unit fixes each cocycle. -/
+theorem IsGauge.refl (σ : TwoCocycle R H) : IsGauge σ σ 1 := by
+  simp [isGauge_iff]
+
+/-- Inverting a gauge reverses the transformation. -/
+theorem IsGauge.symm (h : IsGauge σ τ v) : IsGauge τ σ v⁻¹ := by
+  rw [gauge_units] at h ⊢
+  have hi : mulTensorUnits v⁻¹ v⁻¹ = (mulTensorUnits v v)⁻¹ := by
+    apply Units.ext
+    simp
+  rw [h, hi, map_inv, inv_inv]
+  simp [mul_assoc]
+
+/-- Composition multiplies gauge functionals in reverse chronological order. -/
+theorem IsGauge.trans {ρ : TwoCocycle R H} {w : (WithConv (H →ₗ[R] R))ˣ}
+    (h : IsGauge σ τ v) (k : IsGauge τ ρ w) : IsGauge σ ρ (w * v) := by
+  rw [gauge_units] at h k ⊢
+  have hm : mulTensorUnits (w * v) (w * v) = mulTensorUnits w w * mulTensorUnits v v := by
+    apply Units.ext
+    simp
+  rw [k, h, hm, map_mul, mul_inv_rev]
+  simp only [mul_assoc]
+
 /-- The gauge equation forces the functional to be normalized at the unit. -/
 theorem IsGauge.apply_one (h : IsGauge σ τ v) : (v : WithConv (H →ₗ[R] R)) 1 = 1 := by
   have ho : IsGroupLikeElem R (1 : H) := .one
@@ -236,15 +266,15 @@ theorem IsGauge.apply_one (h : IsGauge σ τ v) : (v : WithConv (H →ₗ[R] R))
   simpa [ht.ofConv_convMul_apply, mulTensor_apply_tmul, mul_assoc, hv] using he.symm
 
 /-- Conjugation by `v` carries the product twisted by `τ` to the product twisted by `σ`. -/
-theorem IsGauge.scalarConj_mulCoalgHom (h : IsGauge σ τ v) (x y : H) :
-    (CoalgHom.id R H).scalarConj v (τ.mulCoalgHom (x ⊗ₜ y)) =
-      σ.mulCoalgHom ((CoalgHom.id R H).scalarConj v x ⊗ₜ (CoalgHom.id R H).scalarConj v y) := by
-  have hc : ((CoalgHom.id R H).scalarConj v).comp τ.mulCoalgHom = σ.mulCoalgHom.comp
-      (Coalgebra.TensorProduct.map ((CoalgHom.id R H).scalarConj v)
-        ((CoalgHom.id R H).scalarConj v)) := by
+theorem IsGauge.convConj_mulCoalgHom (h : IsGauge σ τ v) (x y : H) :
+    (CoalgHom.id R H).convConj v (τ.mulCoalgHom (x ⊗ₜ y)) =
+      σ.mulCoalgHom ((CoalgHom.id R H).convConj v x ⊗ₜ (CoalgHom.id R H).convConj v y) := by
+  have hc : ((CoalgHom.id R H).convConj v).comp τ.mulCoalgHom = σ.mulCoalgHom.comp
+      (Coalgebra.TensorProduct.map ((CoalgHom.id R H).convConj v)
+        ((CoalgHom.id R H).convConj v)) := by
     have hid : Coalgebra.TensorProduct.map (CoalgHom.id R H) (CoalgHom.id R H) = .id R _ :=
       congrArg BialgHom.toCoalgHom (TensorProduct.map_id R R H H)
-    simp only [mulCoalgHom, CoalgHom.map_scalarConj, CoalgHom.scalarConj_comp_scalarConj, hid]
+    simp only [mulCoalgHom, CoalgHom.map_convConj, CoalgHom.convConj_comp_convConj, hid]
     congr 1
     ext1
     simp [isGauge_iff.1 h, mul_assoc, ← map_mul]
@@ -253,23 +283,23 @@ theorem IsGauge.scalarConj_mulCoalgHom (h : IsGauge σ τ v) (x y : H) :
 /-- Gauge equivalent 2-cocycles have isomorphic twists: if `τ` is the gauge transform of `σ` by
 `v`, then `x ↦ Σ v(x₁) x₂ v⁻¹(x₃)` is an isomorphism of bialgebras `H_τ ≃ H_σ`. -/
 noncomputable def IsGauge.twistEquiv (h : IsGauge σ τ v) : τ.Twist ≃ₐc[R] σ.Twist where
-  __ := ((Twist.equiv τ).trans (CoalgEquiv.ofCoalgHom ((CoalgHom.id R H).scalarConj v)
-    ((CoalgHom.id R H).scalarConj v⁻¹)
-    (by simp [CoalgHom.id_scalarConj_comp_id_scalarConj])
-    (by simp [CoalgHom.id_scalarConj_comp_id_scalarConj]))).trans (Twist.equiv σ).symm
+  __ := ((Twist.equiv τ).trans (CoalgEquiv.ofCoalgHom ((CoalgHom.id R H).convConj v)
+    ((CoalgHom.id R H).convConj v⁻¹)
+    (by simp [CoalgHom.id_convConj_comp_id_convConj])
+    (by simp [CoalgHom.id_convConj_comp_id_convConj]))).trans (Twist.equiv σ).symm
   map_mul' x y := (Twist.equiv σ).injective (by
-    simpa [CoalgHom.scalarConj_apply] using
-      h.scalarConj_mulCoalgHom (Twist.equiv τ x) (Twist.equiv τ y))
+    simpa [CoalgHom.convConj_apply] using
+      h.convConj_mulCoalgHom (Twist.equiv τ x) (Twist.equiv τ y))
 
 @[simp]
 theorem IsGauge.equiv_twistEquiv (h : IsGauge σ τ v) (x : τ.Twist) :
-    Twist.equiv σ (h.twistEquiv x) = (CoalgHom.id R H).scalarConj v (Twist.equiv τ x) :=
+    Twist.equiv σ (h.twistEquiv x) = (CoalgHom.id R H).convConj v (Twist.equiv τ x) :=
   (Twist.equiv σ).apply_symm_apply _
 
 @[simp]
 theorem IsGauge.equiv_twistEquiv_symm (h : IsGauge σ τ v) (x : σ.Twist) :
     Twist.equiv τ (h.twistEquiv.symm x) =
-      (CoalgHom.id R H).scalarConj v⁻¹ (Twist.equiv σ x) :=
+      (CoalgHom.id R H).convConj v⁻¹ (Twist.equiv σ x) :=
   (Twist.equiv τ).apply_symm_apply _
 
 end TwoCocycle
