@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Log.ERealExp
 public import TauCeti.Analysis.SpecialFunctions.RieszGasKernel.Basic
 public import TauCeti.Probability.Distributions.BetaGas.Basic
 import Mathlib.Data.EReal.BigOperators
+import TauCeti.Data.EReal.BigOperators
 import TauCeti.Algebra.BigOperators.Finset.Erase
 import TauCeti.Algebra.BigOperators.Finset.Pairs
 import TauCeti.MeasureTheory.Measure.PiWithDensity
@@ -230,11 +231,6 @@ open Finset
 
 variable [SeminormedAddGroup E]
 
-/-- A finite sum in `EReal` of terms different from `⊥` is different from `⊥`. -/
-private theorem ereal_sum_ne_bot {ι : Type*} {t : Finset ι} {f : ι → EReal}
-    (h : ∀ i ∈ t, f i ≠ ⊥) : ∑ i ∈ t, f i ≠ ⊥ :=
-  Finset.sum_induction f (· ≠ ⊥) (fun _ _ ha hb ↦ EReal.add_ne_bot_iff.2 ⟨ha, hb⟩) (by simp) h
-
 private theorem gasHamiltonian_eq_pairSum (s : ℝ) (V : E → ℝ) {N : ℕ} {x : Fin N → E}
     (hfinite : ∀ i j, i ≠ j →
       ((gasKernel s (x i - x j)).toReal : EReal) = gasKernel s (x i - x j)) :
@@ -304,9 +300,9 @@ theorem gasHamiltonian_of_neg {s : ℝ} (hs : s < 0) (V : E → ℝ) {N : ℕ}
       · rw [← coe_toReal_gasKernel s (sub_ne_zero.mpr hc)]
         exact EReal.coe_ne_bot _
   have hsum (t : Finset (Fin N)) (i : Fin N) : ∑ j ∈ t, f i j ≠ ⊥ := by
-    exact ereal_sum_ne_bot fun j _ ↦ hbot i j
+    exact EReal.sum_ne_bot fun j _ ↦ hbot i j
   have hdouble (t : Finset (Fin N)) : ∑ i ∈ t, ∑ j, f i j ≠ ⊥ := by
-    exact ereal_sum_ne_bot fun i _ ↦ hsum univ i
+    exact EReal.sum_ne_bot fun i _ ↦ hsum univ i
   have htop : f i j = ⊤ := by
     simp [f, hij, hcoll, hs]
   have hrow : ∑ j, f i j = ⊤ := by
