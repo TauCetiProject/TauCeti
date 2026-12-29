@@ -258,6 +258,12 @@ noncomputable def translateTime (c : ℝ) :
   Lp.compMeasurePreservingₗᵢ ℝ (Prod.map (· + c) id)
     (measurePreserving_translate c)
 
+/-- Translation in time is composition with the translation of space-time. -/
+private theorem translateTime_apply (c : ℝ) (φ : Lp ℝ 2 ((volume : Measure ℝ).prod ν)) :
+    translateTime ν c φ = Lp.compMeasurePreserving (Prod.map (· + c) id)
+      (measurePreserving_translate c) φ :=
+  Subtype.ext (by simp [translateTime])
+
 /-- The values of a function translated in time. -/
 theorem coeFn_translateTime (c : ℝ) (φ : Lp ℝ 2 ((volume : Measure ℝ).prod ν)) :
     translateTime ν c φ =ᵐ[(volume : Measure ℝ).prod ν] fun z ↦ φ (z.1 + c, z.2) :=
@@ -277,20 +283,19 @@ theorem translateTime_mem_timeSlab (c : ℝ) (hφ : φ ∈ timeSlab ν I) :
 @[simp]
 theorem translateTime_translateTime (c d : ℝ) (φ : Lp ℝ 2 ((volume : Measure ℝ).prod ν)) :
     translateTime ν c (translateTime ν d φ) = translateTime ν (c + d) φ := by
-  refine Lp.ext ?_
-  filter_upwards [coeFn_translateTime c (translateTime ν d φ), coeFn_translateTime (c + d) φ,
-    (measurePreserving_translate c).quasiMeasurePreserving.ae (coeFn_translateTime d φ)]
-    with z h₁ h₂ h₃
-  rw [h₁, h₂]
-  simpa [Prod.map, add_assoc] using h₃
+  have h : (Prod.map (· + d) id ∘ Prod.map (· + c) id : ℝ × E → ℝ × E) =
+      Prod.map (· + (c + d)) id := by
+    ext z <;> simp [add_assoc]
+  simp only [translateTime_apply, ← h, Lp.compMeasurePreserving_comp_apply φ
+    (measurePreserving_translate d) (measurePreserving_translate c)]
 
 /-- Translation in time by zero does nothing. -/
 @[simp]
 theorem translateTime_zero (φ : Lp ℝ 2 ((volume : Measure ℝ).prod ν)) :
     translateTime ν 0 φ = φ := by
-  refine Lp.ext ?_
-  filter_upwards [coeFn_translateTime 0 φ] with z hz
-  simpa using hz
+  have h : (Prod.map (· + 0) id : ℝ × E → ℝ × E) = id := by
+    ext z <;> simp
+  simp only [translateTime_apply, h, Lp.compMeasurePreserving_id_apply]
 
 /-- Translation in time moves the interval: `1_{(a + c, b + c]} ⊗ φ` becomes `1_{(a, b]} ⊗ φ`. -/
 @[simp]

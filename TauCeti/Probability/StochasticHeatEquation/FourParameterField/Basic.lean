@@ -40,8 +40,10 @@ Chapman–Kolmogorov identity can be asked for all points at once, are not treat
 
 * `TauCeti.IsFourParameterField.measurable_blockSigma`: `Z(x, s; y, t)` is measurable for the noise
   in the times `(s, t]`.
-* `TauCeti.IsFourParameterField.iIndepFun`, `TauCeti.IsFourParameterField.integral_prod_eq`:
-  independence over disjoint time intervals, and the mean of a product.
+* `TauCeti.IsFourParameterField.iIndepFun_timeSlice`, `TauCeti.IsFourParameterField.iIndepFun`:
+  independence over disjoint time intervals, of the random functions `(x, y) ↦ Z(x, sᵢ; y, tᵢ)` and
+  of single values.
+* `TauCeti.IsFourParameterField.integral_prod_eq`: the mean of a product over such intervals.
 * `TauCeti.isFourParameterField_translateTime_iff`, `TauCeti.isFourParameterField_neg_iff`:
   translation in time, and the change of sign of the noise.
 * `TauCeti.isFourParameterField_kernel`, `TauCeti.IsFourParameterField.ae_eq_kernel`: for `β = 0`
@@ -139,11 +141,6 @@ theorem mono (hZ : IsFourParameterField K D β W P Z) {D' : Set E} (hD : D' ⊆ 
   measurable_uncurry := hZ.measurable_uncurry
   isWalshMildSolution x hx s T := (hZ.isWalshMildSolution x (hD hx) s T).mono le_rfl hD
 
-/-- The noise is a space-time white noise relative to its natural filtration after every time. -/
-theorem isSpaceTimeWhiteNoise (hZ : IsFourParameterField K D β W P Z) (s : ℝ) :
-    IsSpaceTimeWhiteNoise (naturalFiltration W hZ.toIsIsonormal.measurable s) s W P :=
-  hZ.toIsIsonormal.isSpaceTimeWhiteNoise s
-
 /-- **The mild equation.** For `x, y ∈ D` and `s < t`, almost surely
 `Z(x, s; y, t) = K_(t-s)(y, x) + β ∫_(s,t) ∫_E K_(t-r)(y, z) Z(x, s; z, r) W(dr, dz)`. -/
 theorem exists_isWalshIntegral (hZ : IsFourParameterField K D β W P Z) (q : ForwardPair E)
@@ -179,16 +176,20 @@ theorem measurable_blockSigma (hZ : IsFourParameterField K D β W P Z) (q : Forw
   (hZ.measurable_prod_blockSigma hx q.property).comp (measurable_id.prodMk measurable_const)
 
 /-- **Independence over disjoint time intervals.** For time intervals `(s i, t i]` that are pairwise
-disjoint, the random functions `(x, y) ↦ Z(x, s i; y, t i)`, `x ∈ D`, are independent. -/
-theorem iIndepFun_section (hZ : IsFourParameterField K D β W P Z) {ι : Type*} {s t : ι → ℝ}
+disjoint, the time slices `(x, y) ↦ Z(x, s i; y, t i)`, `x ∈ D`, of the field, which are random
+functions of the endpoints at fixed times, are independent. -/
+theorem iIndepFun_timeSlice (hZ : IsFourParameterField K D β W P Z) {ι : Type*} {s t : ι → ℝ}
     (h : ∀ i, s i < t i) (hd : Pairwise (Disjoint on fun i ↦ Ioc (s i) (t i))) :
     iIndepFun (fun i ω (q : D × E) ↦ Z ⟨((q.1, s i), (q.2, t i)), h i⟩ ω) P := by
+  have hm (i : ι) : Measurable[Probability.blockSigma W (timeSlab ν (Ioc (s i) (t i)))]
+      fun ω (q : D × E) ↦ Z ⟨((q.1, s i), (q.2, t i)), h i⟩ ω := by
+    have hq (q : D × E) :=
+      hZ.measurable_blockSigma ⟨((q.1, s i), (q.2, t i)), h i⟩ q.1.property
+    fun_prop
   rw [iIndepFun_iff_iIndep]
-  refine iIndep_of_iIndep_of_le (hZ.toIsIsonormal.iIndep_blockSigma
+  exact iIndep_of_iIndep_of_le (hZ.toIsIsonormal.iIndep_blockSigma
     (S := fun i ↦ timeSlab ν (Ioc (s i) (t i))) fun i j hij φ hφ ψ hψ ↦
-      inner_eq_zero_of_mem_timeSlab (hd hij) hφ hψ) fun i ↦ ?_
-  exact Measurable.comap_le <| @Measurable.of_eval _ _ _ (_) _ _ fun q ↦
-    hZ.measurable_blockSigma ⟨((q.1, s i), (q.2, t i)), h i⟩ q.1.property
+      inner_eq_zero_of_mem_timeSlab (hd hij) hφ hψ) fun i ↦ (hm i).comap_le
 
 /-- The values of a four-parameter field at pairs of points over pairwise disjoint time intervals
 are independent. -/
@@ -196,7 +197,7 @@ theorem iIndepFun (hZ : IsFourParameterField K D β W P Z) {ι : Type*} {q : ι 
     (hx : ∀ i, (q i).val.1.1 ∈ D)
     (hd : Pairwise (Disjoint on fun i ↦ Ioc (q i).val.1.2 (q i).val.2.2)) :
     ProbabilityTheory.iIndepFun (fun i ↦ Z (q i)) P :=
-  (hZ.iIndepFun_section (fun i ↦ (q i).property) hd).comp
+  (hZ.iIndepFun_timeSlice (fun i ↦ (q i).property) hd).comp
     (fun i f ↦ f (⟨(q i).val.1.1, hx i⟩, (q i).val.2.1)) fun _ ↦ measurable_pi_apply _
 
 /-- **The mean of a product.** The mean of a product of values of a four-parameter field over

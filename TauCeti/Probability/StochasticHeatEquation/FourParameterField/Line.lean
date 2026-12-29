@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Probability.StochasticHeatEquation.FourParameterField.Basic
 public import TauCeti.Probability.StochasticHeatEquation.MildSolution.SecondMoment
-import TauCeti.Order.Interval.Set.Subdivision
 
 /-!
 # The four-parameter field of the stochastic heat equation on the line
@@ -136,16 +135,13 @@ theorem integral_integral_mul_eq_heatKernel (hZ : IsLineFourParameterField κ β
       heatKernel (κ * (t - s) / 2) (y - x) := by
   have hsr' := sub_pos.2 hsr
   have := sub_pos.2 hrt
-  have hmono : Monotone ![s, r, t] := by
-    rw [Fin.monotone_iff_le_succ]
-    simp [Fin.forall_fin_two, hsr.le, hrt.le]
   have hz : ∀ᵐ z : ℝ, ∫ ω, Z ⟨((x, s), (z, r)), hsr⟩ ω * Z ⟨((z, r), (y, t)), hrt⟩ ω ∂P =
       heatKernel (κ * (r - s) / 2) (z - x) * heatKernel (κ * (t - r) / 2) (y - z) := by
     filter_upwards [hr] with z hz
     have h := hZ.integral_prod_eq_prod_heatKernel
       (q := ![⟨((x, s), (z, r)), hsr⟩, ⟨((z, r), (y, t)), hrt⟩])
-      (by convert hmono.pairwise_disjoint_on_Ioc_castSucc_succ using 3 with i; fin_cases i <;> rfl)
-      (Fin.forall_fin_two.2 ⟨hx, hz⟩)
+      ((pairwise_disjoint_on _).2 (by simp [Fin.forall_fin_two]))
+      (by simp [Fin.forall_fin_two, hx, hz])
     simpa [Fin.prod_univ_two] using h
   rw [integral_congr_ae hz]
   rcases le_or_gt κ 0 with hκ | hκ
@@ -154,10 +150,9 @@ theorem integral_integral_mul_eq_heatKernel (hZ : IsLineFourParameterField κ β
     simp [h₀ hsr', h₀ (hsr'.trans (sub_lt_sub_right hrt s))]
   have hconv := congrFun (heatKernel_convolution_heatKernel (t := κ * (r - s) / 2)
     (s := κ * (t - r) / 2) (by positivity) (by positivity)) (y - x)
-  rw [convolution_def, ← integral_sub_right_eq_self _ x] at hconv
-  convert hconv using 2
-  · simp
-  · ring_nf
+  have htime : κ * (r - s) / 2 + κ * (t - r) / 2 = κ * (t - s) / 2 := by ring
+  rw [convolution_def, ← integral_sub_right_eq_self _ x, htime] at hconv
+  simpa only [ContinuousLinearMap.lsmul_apply, smul_eq_mul, sub_sub_sub_cancel_right] using hconv
 
 end IsFourParameterField
 
