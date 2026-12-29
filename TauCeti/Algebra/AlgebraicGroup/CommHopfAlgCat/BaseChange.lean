@@ -54,6 +54,8 @@ evaluated on `K`-algebras.
   product is uniquely determined by its restrictions to the base-changed factors.
 * `CommHopfAlgCat.baseChangePointsMulEquiv`: the inherited point equivalence
   `(K ⊗[k] H →ₐ[K] A) ≃* (H →ₐ[k] A)`.
+* `CommHopfAlgCat.baseChangePointsMulEquiv_symm_mapDomain_baseChangeMap_comp`: the effect of a
+  composite `baseChangeMap f ≫ g` on points, read over the ground ring.
 * `CommHopfAlgCat.baseChangeIsoPointsMulEquiv`: the same equivalence for a Hopf `K`-algebra
   presented as a scalar extension by an isomorphism `L ≅ K ⊗[k] H`.
 * `CommHopfAlgCat.baseChangeIsoPointsMulEquiv_mapPointsFunctor`: point transport through such a
@@ -509,6 +511,21 @@ lemma baseChangePointsMulEquiv_mapDomain {H L : _root_.CommHopfAlgCat.{v} k}
   simpa [baseChangePointsMulEquiv, hom_baseChangeMap]
     using BialgHom.baseChangePointsMulEquiv_symm_mapDomain (k := k) (K := K)
       (A := H) (B := L) (R := A) φ.hom f
+
+/-- **Points of a composite with a base-changed morphism.** The point of `H` underlying the image
+of `s` under `baseChangeMap f ≫ g` is the image under `f` of the point of `L` underlying the image
+of `s` under `g`. -/
+theorem baseChangePointsMulEquiv_symm_mapDomain_baseChangeMap_comp
+    {H L : _root_.CommHopfAlgCat.{v} k} {M : _root_.CommHopfAlgCat.{max w v} K} (f : H ⟶ L)
+    (g : baseChange (K := K) L ⟶ M) {B : Type*} [CommRing B] [Algebra K B] [Algebra k B]
+    [IsScalarTower k K B] (s : WithConv (M →ₐ[K] B)) :
+    (AlgHom.baseChangePointsMulEquiv (k := k) (K := K) (A := H) (R := B)).symm
+        (BialgHom.mapDomain (baseChangeMap f ≫ g).hom s) =
+      BialgHom.mapDomain f.hom
+        ((AlgHom.baseChangePointsMulEquiv (k := k) (K := K) (A := L) (R := B)).symm
+          (BialgHom.mapDomain g.hom s)) := by
+  rw [_root_.CommHopfAlgCat.hom_comp, BialgHom.mapDomain_comp, MonoidHom.comp_apply,
+    hom_baseChangeMap, BialgHom.baseChangePointsMulEquiv_symm_mapDomain]
 
 variable {H : _root_.CommHopfAlgCat.{v} k} {L : _root_.CommHopfAlgCat.{max w v} K}
 

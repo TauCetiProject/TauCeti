@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.Deriv.Comp
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.Topology.EMetricSpace.Lipschitz
+import TauCeti.Analysis.Calculus.Deriv.Inverse
 import TauCeti.Analysis.Calculus.Deriv.SignChange
 import TauCeti.Analysis.Calculus.Rademacher
 import TauCeti.MeasureTheory.Measure.Haar.Lipschitz
@@ -109,12 +110,7 @@ theorem ae_deriv_mul_deriv_eq_one_of_leftInvOn (hs : IsOpen s) (ht : IsOpen t)
   filter_upwards [hφ.ae_differentiableAt_of_mem hs,
     hψ.ae_comp_of_leftInvOn volume volume le_rfl hst hinv (hψ.ae_differentiableAt_of_mem ht)]
     with τ h₁ h₂ hτ
-  have hcomp : HasDerivAt (ψ ∘ φ) (deriv ψ (φ τ) * deriv φ τ) τ :=
-    (h₂ hτ).hasDerivAt.comp τ (h₁ hτ).hasDerivAt
-  have hid : HasDerivAt (ψ ∘ φ) 1 τ :=
-    (hasDerivAt_id τ).congr_of_eventuallyEq
-      (Filter.eventually_of_mem (hs.mem_nhds hτ) fun σ hσ ↦ hinv hσ)
-  exact hcomp.unique hid
+  exact hinv.deriv_mul_deriv_eq_one (hs.uniqueDiffWithinAt hτ) hτ (h₂ hτ) (h₁ hτ)
 
 /-- **Nonzero velocity is preserved.** Let `φ` be locally Lipschitz on an open set `s`, with a
 locally Lipschitz left inverse on `t ⊇ φ '' s`. If `γ' u ≠ 0` for almost every `u ∈ t`, then

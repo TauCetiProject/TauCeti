@@ -13,6 +13,7 @@ public import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Basic
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.RealCoordinates.FrameMatrix
 
 public import TauCeti.Algebra.Module.Torsion.Int
+import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Ideal
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.UnitQuotient
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.LatticeTrace
 import TauCeti.NumberTheory.ModularForms.ThetaLift.WeilIdele.InverseDifferent
@@ -61,6 +62,11 @@ For the frame of the powers of `ζ` these data satisfy:
   `(j, k)` with `w j` and `γ k` in `𝔞₀`, that row of the frame matrix sends the real image of
   `star δ • γ` into every subgroup of `ℂ` stable under the integers of `ℚ(√-d)` that contains
   `b * conj δ` (the host case of `TauCeti.WeilData.frameMatrix_mulVec_realImage_star_smul_mem`).
+* `TauCeti.OneSidedBound.Parameters.mem_toFractionalIdeal_of_isIntegral`: every algebraic integer
+  of the host lies in `𝔞₀`.
+* `TauCeti.OneSidedBound.Parameters.baseField_ringOfIntegers_mul_mem`: every additive subgroup of
+  `ℂ` stable under multiplication by `cmOmega P.d` is stable under multiplication by integers of
+  `ℚ(√-d)`.
 The tight frame of the powers of `ζ` is the case `z = ζ` of
 `TauCeti.OneSidedBound.Parameters.sum_embedding_pow_mul_conj_of_isPrimitiveRoot` in
 `Place/Host.lean`.
@@ -282,6 +288,28 @@ theorem frameMatrix_mulVec_realImage_mem_torsionPoints {n I : Type*} [Fintype n]
     (fun a l hl ↦ ?_) (star_ne_zero.2 hδ) (by rw [hδc]; exact hb) i
   rw [IntermediateField.algebraMap_apply]
   exact hΛ a l hl
+
+open scoped nonZeroDivisors in
+/-- Every algebraic integer of the host lies in the Weil fractional ideal `𝔞₀` of
+`P.hostWeilData s`. -/
+theorem mem_toFractionalIdeal_of_isIntegral {x : P.hostField s} (hx : IsIntegral ℤ x) :
+    x ∈ (toFractionalIdeal (P.hostWeilData s).α :
+      FractionalIdeal (𝓞 (P.hostField s))⁰ (P.hostField s)) :=
+  algebraMap_mem_toFractionalIdeal_of_inv_mem_integralAdeles (P.hostWeilData s).α
+    (by rw [P.hostWeilData_α s]
+        exact inv_finiteWeilIdele_mem_integralAdeles (P.hostField s) (P.hostTraceOne s)
+          (P.hostCyclotomicDerivative_ne_zero s))
+    (⟨x, hx⟩ : 𝓞 (P.hostField s))
+
+/-- Every additive subgroup of `ℂ` stable under multiplication by `cmOmega P.d` is stable under
+multiplication by integers of `P.baseField`. -/
+theorem baseField_ringOfIntegers_mul_mem {S : Type*} [SetLike S ℂ] [AddSubgroupClass S ℂ] {Λ : S}
+    (hω : ∀ l ∈ Λ, cmOmega P.d * l ∈ Λ) (a : 𝓞 P.baseField) {l : ℂ} (hl : l ∈ Λ) :
+    ((a : P.baseField) : ℂ) * l ∈ Λ :=
+  mul_mem_of_exists_int_add_mul_cmOmega hω
+    ((exists_map_ringOfIntegers_eq_iff_cmOmega P.finrank_baseField P.discr_baseField
+      (by have := P.d_mod_eight; omega) (algebraMap P.baseField ℂ)
+      ((a : P.baseField) : ℂ)).mp ⟨a, rfl⟩) hl
 
 end Frame
 

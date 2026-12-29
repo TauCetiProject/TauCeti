@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.NumberTheory.NumberField.Basic
 public import TauCeti.FieldTheory.Hilbertian.Basic
+public import TauCeti.NumberTheory.SparseInWindows
 import Mathlib.Algebra.Polynomial.Bivariate
 import Mathlib.RingTheory.Localization.Integral
 import Mathlib.RingTheory.Polynomial.IntegralNormalization
@@ -18,7 +19,6 @@ import TauCeti.Analysis.Calculus.IteratedDeriv.PuiseuxBranch
 import TauCeti.Analysis.Polynomial.CauchyBound
 import TauCeti.Analysis.Polynomial.Puiseux.AtTop
 import TauCeti.FieldTheory.Hilbertian.RootFree
-import TauCeti.NumberTheory.SparseInWindows
 import TauCeti.RingTheory.Localization.IntegerMultiple
 import TauCeti.RingTheory.Polynomial.Monic.Normalization
 import TauCeti.RingTheory.Polynomial.Resultant.Discriminant
@@ -31,15 +31,19 @@ This file proves Hilbert's irreducibility theorem over number fields:
 `TauCeti.isHilbertian_rat` shows that `ℚ` is Hilbertian, and `TauCeti.isHilbertian_of_numberField`
 transfers this to every number field through `TauCeti.IsHilbertian.of_finite_extension`. The
 quantitative form behind it, `Irreducible.exists_eventually_card_le_of_eval_specialize_eq_zero`,
-bounds the number of integers `t` in a short window at which `p(t, Y)` has a rational root.
+bounds the number of integers `t` in a short window at which `p(t, Y)` has a rational root, so the
+integers outside a Hilbert set of `ℚ` are sparse in short windows
+(`TauCeti.sparseInWindows_setOf_intCast_notMem_hilbertSet`). Consequently Hilbert sets of a number
+field contain infinitely many natural numbers (`TauCeti.infinite_setOf_natCast_mem_hilbertSet`).
 
 ## Proof
 
 We follow the argument of Hilbert and Dörge, as presented by Dèbes (*Arithmétique des
 revêtements de la droite*, Theorem 5.2.9) and Serre (*Lectures on the Mordell-Weil theorem*,
-§9.6). By `TauCeti.isHilbertian_iff_forall_exists_notMem_forall_eval_ne_zero` it suffices to find,
-for finitely many irreducible separable `p ∈ ℚ(T)[Y]` of degree at least two, a parameter outside
-any finite set at which no specialization `p(t, Y)` has a rational root.
+§9.6). By `TauCeti.RationalSpecialization.exists_setOf_forall_eval_ne_zero_diff_subset_hilbertSet`,
+up to finitely many parameters the Hilbert set of an irreducible polynomial contains the parameters
+at which finitely many irreducible separable `p ∈ ℚ(T)[Y]` of degree at least two have no
+specialization `p(t, Y)` with a rational root.
 
 * Clearing denominators turns `p` into a monic model `Q` with coefficients in `ℤ[T]`, with nonzero
   discriminant and no root in `ℚ[T]`; at all but finitely many integers `t`, a rational root of
@@ -51,6 +55,10 @@ any finite set at which no specialization `p(t, Y)` has a rational root.
   integers in every window `[x, x + x ^ β]` with `x` large.
 * Hence the integers at which some `p(t, Y)` has a rational root meet every such window in a
   bounded number of points, while the window contains arbitrarily many integers.
+
+Over a number field `K`, Hilbert sets contain those of `ℚ` up to finitely many parameters
+(`TauCeti.RationalSpecialization.exists_hilbertSet_diff_subset_preimage_hilbertSet`), so they
+contain infinitely many natural numbers.
 -/
 
 public section
@@ -214,24 +222,62 @@ theorem _root_.Irreducible.exists_eventually_card_le_of_eval_specialize_eq_zero
         exact hfac t (not_le.mp htT)) (m : ℚ)).mp hm
   exact Set.mem_iUnion₂.mpr ⟨i, hi, m, by simpa using him⟩
 
+/-- **Hilbert's irreducibility theorem over `ℚ`, quantitative form.** For a finite family of
+irreducible polynomials in `ℚ(T)[Y]`, the integers outside its Hilbert set are sparse in short
+windows `[x, x + x ^ β]`. -/
+theorem sparseInWindows_setOf_intCast_notMem_hilbertSet {s : Finset (RatFunc ℚ)[X]}
+    (hs : ∀ p ∈ s, Irreducible p) :
+    {t : ℤ | (t : ℚ) ∉ hilbertSet (s : Set (RatFunc ℚ)[X])}.SparseInWindows := by
+  have hf (f : (RatFunc ℚ)[X]) (hf : f ∈ s) :
+      {t : ℤ | (t : ℚ) ∉ hilbertSet {f}}.SparseInWindows := by
+    obtain ⟨s', A, hA, hs', hsub⟩ :=
+      exists_setOf_forall_eval_ne_zero_diff_subset_hilbertSet (hs f hf) (hs f hf).separable
+    refine ((hA.preimage Int.cast_injective.injOn).sparseInWindows.union
+      (Set.sparseInWindows_biUnion_finset (B := fun p ↦
+        {t : ℤ | ∃ y : ℚ, (specialize (t : ℚ) p).eval y = 0}).mpr fun p hp ↦
+          Set.sparseInWindows_iff.mpr
+        ((hs' p hp).1.exists_eventually_card_le_of_eval_specialize_eq_zero (hs' p hp).2.2))).mono
+      fun t ht ↦ ?_
+    by_contra h
+    simp only [Set.mem_union, Set.mem_preimage, Set.mem_iUnion, Set.mem_ofPred_eq, not_or,
+      not_exists] at h
+    exact ht (hsub ⟨fun p hp y ↦ h.2 p hp y, h.1⟩)
+  refine (Set.sparseInWindows_biUnion_finset.mpr hf).mono fun t ht ↦ ?_
+  simp only [Set.mem_ofPred_eq, mem_hilbertSet, Finset.mem_coe, not_forall] at ht
+  obtain ⟨p, hp, hpt⟩ := ht
+  exact Set.mem_iUnion₂.mpr ⟨p, hp, by simpa using hpt⟩
+
 /-- **Hilbert's irreducibility theorem over `ℚ`.** The rational numbers form a Hilbertian field.
-The proof follows Hilbert and Dörge as presented by Dèbes, Theorem 5.2.9 (see also Serre,
-*Lectures on the Mordell-Weil theorem*, §9.6): integers at which an irreducible polynomial
-of degree at least two acquires a rational root are sparse in short windows `[x, x + x ^ β]`,
-by Puiseux expansions at infinity and an iterated derivative estimate. -/
-theorem isHilbertian_rat : IsHilbertian ℚ := by
-  refine isHilbertian_iff_forall_exists_notMem_forall_eval_ne_zero.mpr fun s hs A hA ↦ ?_
-  have hsparse : (⋃ p ∈ s, {t : ℤ | ∃ y : ℚ, (specialize (t : ℚ) p).eval y = 0}).SparseInWindows :=
-    Set.sparseInWindows_biUnion_finset.mpr fun p hp ↦ Set.sparseInWindows_iff.mpr
-      ((hs p hp).1.exists_eventually_card_le_of_eval_specialize_eq_zero (hs p hp).2.2)
-  obtain ⟨t, ht, htA⟩ :=
-    hsparse.infinite_compl.exists_notMem_finite (hA.preimage Int.cast_injective.injOn)
-  simp only [Set.mem_compl_iff, Set.mem_iUnion, Set.mem_ofPred_eq, not_exists] at ht
-  exact ⟨t, htA, ht⟩
+See Dèbes, *Arithmétique des revêtements de la droite*, Theorem 5.2.9, and Serre, *Lectures on the
+Mordell-Weil theorem*, §9.6. -/
+theorem isHilbertian_rat : IsHilbertian ℚ := isHilbertian_iff.mpr fun s hs ↦ by
+  obtain ⟨t, ht⟩ := (sparseInWindows_setOf_intCast_notMem_hilbertSet fun p hp ↦
+    (hs p hp).1).infinite_compl.nonempty
+  exact ⟨t, by simpa using ht⟩
 
 /-- **Hilbert's irreducibility theorem for number fields.** Every number field is Hilbertian,
 being a finite extension of `ℚ` (Serre, *Topics in Galois Theory*, §3.2.1). -/
 theorem isHilbertian_of_numberField (K : Type*) [Field K] [NumberField K] : IsHilbertian K :=
   isHilbertian_rat.of_finite_extension K
+
+/-- **Natural numbers in Hilbert sets.** Over a number field `K`, the Hilbert set of every finite
+family of irreducible polynomials in `K(T)[Y]` contains infinitely many natural numbers. -/
+theorem infinite_setOf_natCast_mem_hilbertSet (K : Type*) [Field K] [NumberField K]
+    {s : Finset (RatFunc K)[X]} (hs : ∀ p ∈ s, Irreducible p) :
+    {n : ℕ | (n : K) ∈ hilbertSet (s : Set (RatFunc K)[X])}.Infinite := by
+  obtain ⟨S, A, hS, hA, hsub⟩ :=
+    exists_hilbertSet_diff_subset_preimage_hilbertSet (K := ℚ) (L := K) hs
+  refine Set.infinite_of_forall_exists_gt fun N ↦ ?_
+  have hN : BddAbove {t : ℤ | t ≤ N} := ⟨N, fun _ h ↦ h⟩
+  obtain ⟨t, ht⟩ := ((sparseInWindows_setOf_intCast_notMem_hilbertSet fun r hr ↦ (hS r hr).1).union
+    (hN.sparseInWindows.union (hA.preimage Int.cast_injective.injOn).sparseInWindows)
+    ).infinite_compl.nonempty
+  simp only [Set.mem_compl_iff, Set.mem_union, Set.mem_ofPred_eq, Set.mem_preimage, not_or,
+    not_not, not_le] at ht
+  obtain ⟨htS, htN, htA⟩ := ht
+  have ht0 : ((t.toNat : ℕ) : ℤ) = t := Int.toNat_of_nonneg (by omega)
+  refine ⟨t.toNat, ?_, by omega⟩
+  have h := hsub ⟨htS, htA⟩
+  rwa [Set.mem_preimage, ← ht0, Int.cast_natCast, map_natCast] at h
 
 end TauCeti

@@ -18,18 +18,22 @@ import TauCeti.LowDimTopology.Plumbing.OneVertex
 /-!
 # The absolute grading of the lattice complex on characteristic covectors
 
-Let `P` be a plumbing graph whose intersection form `Q` is nonsingular, as it is for a
-negative-definite plumbing, so that every integral covector `K` has the rational square
-`K² = K · Q⁻¹ K` (`TauCeti.PlumbingGraph.covectorSquare`). The lattice complex on characteristic
-covectors (`TauCeti.PlumbingGraph.covectorDifferential`) is generated over `𝔽₂[U]` by the pairs
-`[K, E]` of a characteristic covector `K` and a finite set `E` of vertices. Its **absolute
-grading** is
+Let `P` be a plumbing graph with vertex set `V` whose intersection form `Q` is nonsingular, as it
+is for a negative-definite plumbing, so that every integral covector `K` has the rational square
+`K² = K · Q⁻¹ K` (`TauCeti.PlumbingGraph.covectorSquare`). Let `σ` be the signature of `Q`. The
+lattice complex on characteristic covectors (`TauCeti.PlumbingGraph.covectorDifferential`) is
+generated over `𝔽₂[U]` by the pairs `[K, E]` of a characteristic covector `K` and a finite set `E`
+of vertices. Its **absolute grading** is
 
-`gr(U ^ j [K, E]) = 2 g(K, E) + |E| + (K² + |V|) / 4 - 2 j`,
+`gr(U ^ j [K, E]) = 2 g(K, E) + |E| + (K² - 3 σ - 2 |V|) / 4 - 2 j`,
 
 where `g(K, E) = min_{I ⊆ E} (K(E_I) + E_I · E_I) / 2` is minus the characteristic weight of the
 cube of the lattice based at the origin with directions `E`
 (`TauCeti.PlumbingGraph.covectorGrading`). It takes rational values, and `U` lowers it by two.
+This is the normalization of Ozsváth–Stipsicz–Szabó, in which `σ` and `|V|` are the signature and
+the second Betti number of the plumbed four-manifold. On a negative-definite plumbing `σ = -|V|`
+(`TauCeti.PlumbingGraph.isNegativeDefinite_iff_signature_eq_neg_card`), so the last constant is
+`(K² + |V|) / 4` (`TauCeti.PlumbingGraph.IsNegativeDefinite.covectorGrading_eq`).
 
 **The differential has degree `-1`.** The lower face `U ^ (A_v - g) [K, E ∖ v]` of `[K, E]` keeps
 the covector, and its exponent is the drop of the cube weight. For the upper face
@@ -40,7 +44,7 @@ for `K + 2 v*` are those for `K` translated by `E_v`, minus `χ_K(E_v)`. Both fa
 by the comparison with Némethi's complex: the cube `(x, E)` of the complex of `k` is sent to the
 generator `[k + 2 Q x, E]` (`TauCeti.PlumbingGraph.toCovectorChain`), and the absolute grading of
 `U ^ j [k + 2 Q x, E]` is the relative Maslov degree of `U ^ j (x, E)`
-(`TauCeti.PlumbingCube.maslovDegree`) plus the constant `(k² + |V|) / 4`
+(`TauCeti.PlumbingCube.maslovDegree`) plus the constant `(k² - 3 σ - 2 |V|) / 4`
 (`TauCeti.PlumbingGraph.covectorGrading_toCovectorCube`). So the comparison map shifts the grading
 by a constant, and the differential on covectors, the image of Némethi's differential of degree
 `-1`, is homogeneous of degree `-1`
@@ -83,8 +87,11 @@ augmentation is not addressed here.
 
 ## Main results
 
+* `TauCeti.PlumbingGraph.IsNegativeDefinite.covectorGrading_eq`: on a negative-definite plumbing
+  the constant of the absolute grading is `(K² + |V|) / 4`.
 * `TauCeti.PlumbingGraph.covectorGrading_toCovectorCube`: under the comparison with Némethi's
-  complex of `k`, the absolute grading is the relative Maslov degree plus `(k² + |V|) / 4`.
+  complex of `k`, the absolute grading is the relative Maslov degree plus
+  `(k² - 3 σ - 2 |V|) / 4`.
 * `TauCeti.PlumbingGraph.exists_intCast_eq_covectorGrading_sub_covectorGrading`: on the generators
   of one characteristic orbit the absolute grading is integral up to a constant.
 * `TauCeti.PlumbingGraph.covectorDifferential_isHomogeneous`: the differential is homogeneous of
@@ -106,11 +113,12 @@ augmentation is not addressed here.
 
 ## References
 
-* I. Zemke, *The equivalence of lattice and Heegaard Floer homology*,
-  [arXiv:2111.14962](https://arxiv.org/abs/2111.14962), §2.3 (the grading of the generators
-  `[K, E]`).
 * P. Ozsváth, A. Stipsicz and Z. Szabó, *A spectral sequence on lattice homology*,
-  [arXiv:1206.1654](https://arxiv.org/abs/1206.1654), §3 (the grading of `U ^ j [K, E]`).
+  [arXiv:1206.1654](https://arxiv.org/abs/1206.1654), §3, equation (3.4) (the grading of
+  `U ^ j [K, E]`).
+* P. Ozsváth, A. Stipsicz and Z. Szabó, *Knots in lattice homology*,
+  [arXiv:1208.2617](https://arxiv.org/abs/1208.2617), §2.3 (the same grading on a
+  negative-definite plumbing, with the constant `(K² + |V|) / 4`).
 * A. Némethi, *Lattice cohomology of normal surface singularities*,
   [arXiv:0709.0841](https://arxiv.org/abs/0709.0841), §2.2 and §3.3 (the normalization
   `(k² + |V|) / 4 - 2 m_k`).
@@ -127,26 +135,45 @@ variable {V : Type*} [DecidableEq V] [Fintype V] (P : PlumbingGraph V)
 /-! ### The absolute grading of a monomial -/
 
 /-- The **absolute grading** of the monomial `U ^ j [K, E]` of the lattice complex on
-characteristic covectors: `|E| - 2 w - 2 j + (K² + |V|) / 4`, where `w` is the characteristic
-weight for `K` of the cube based at the origin with directions `E`, so that `-w` is Zemke's
-`g(K, E)`, and `K²` is the rational square `covectorSquare`. -/
+characteristic covectors: `|E| - 2 w - 2 j + (K² - 3 σ - 2 |V|) / 4`, where `w` is the
+characteristic weight for `K` of the cube based at the origin with directions `E`, so that `-w` is
+the minimal weight `g(K, E)` of Ozsváth–Stipsicz–Szabó, `K²` is the rational square
+`covectorSquare`, and `σ` is the signature of the intersection form. On a negative-definite plumbing
+the constant is `(K² + |V|) / 4` (`IsNegativeDefinite.covectorGrading_eq`). When the intersection
+form is singular, `covectorSquare` takes its junk value `0`. -/
 noncomputable def covectorGrading (C : P.CovectorCube) (j : ℕ) : ℚ :=
   (C.directions.card : ℚ) - 2 * P.characteristicCubeWeight C.covector 0 C.directions - 2 * j +
-    (P.covectorSquare C.covector.val + Fintype.card V) / 4
+    (P.covectorSquare C.covector.val - 3 * (P.intersectionMatrix.map (Int.cast : ℤ → ℚ)).signature -
+      2 * Fintype.card V) / 4
 
-/-- The absolute grading is `|E| - 2 w - 2 j + (K² + |V|) / 4`. -/
+/-- The absolute grading is `|E| - 2 w - 2 j + (K² - 3 σ - 2 |V|) / 4`. -/
 theorem covectorGrading_def (C : P.CovectorCube) (j : ℕ) :
     P.covectorGrading C j =
       (C.directions.card : ℚ) - 2 * P.characteristicCubeWeight C.covector 0 C.directions -
-        2 * j + (P.covectorSquare C.covector.val + Fintype.card V) / 4 :=
+        2 * j + (P.covectorSquare C.covector.val -
+          3 * (P.intersectionMatrix.map (Int.cast : ℤ → ℚ)).signature - 2 * Fintype.card V) / 4 :=
   (rfl)
 
+variable {P} in
+/-- **The absolute grading on a negative-definite plumbing** is
+`|E| - 2 w - 2 j + (K² + |V|) / 4`, since the signature of the intersection form is `-|V|`. -/
+theorem IsNegativeDefinite.covectorGrading_eq (h : P.IsNegativeDefinite) (C : P.CovectorCube)
+    (j : ℕ) :
+    P.covectorGrading C j =
+      (C.directions.card : ℚ) - 2 * P.characteristicCubeWeight C.covector 0 C.directions -
+        2 * j + (P.covectorSquare C.covector.val + Fintype.card V) / 4 := by
+  rw [covectorGrading_def, P.isNegativeDefinite_iff_signature_eq_neg_card.1 h]
+  push_cast
+  ring
+
 /-- The absolute grading of `U ^ j [K, E]` is the relative Maslov degree of `U ^ j (0, E)` in
-Némethi's complex of `K`, plus `(K² + |V|) / 4`. -/
+Némethi's complex of `K`, plus `(K² - 3 σ - 2 |V|) / 4`. -/
 theorem covectorGrading_eq_maslovDegree_add (C : P.CovectorCube) (j : ℕ) :
     P.covectorGrading C j =
       PlumbingCube.maslovDegree P C.covector ⟨0, C.directions⟩ j +
-        (P.covectorSquare C.covector.val + Fintype.card V) / 4 := by
+        (P.covectorSquare C.covector.val -
+          3 * (P.intersectionMatrix.map (Int.cast : ℤ → ℚ)).signature -
+          2 * Fintype.card V) / 4 := by
   simp [covectorGrading_def, PlumbingCube.maslovDegree_def, PlumbingCube.characteristicWeight_mk]
 
 /-- Multiplication by `U` lowers the absolute grading by two. -/
@@ -156,11 +183,13 @@ theorem covectorGrading_succ (C : P.CovectorCube) (j : ℕ) :
   simp only [covectorGrading_def, Nat.cast_add, Nat.cast_one]
   ring
 
-/-- A generator `[K, ∅]` with no directions has absolute grading `(K² + |V|) / 4`, and
-`U ^ j [K, ∅]` has grading `(K² + |V|) / 4 - 2 j`. -/
+/-- A generator `[K, ∅]` with no directions has absolute grading `(K² - 3 σ - 2 |V|) / 4`, and
+`U ^ j [K, ∅]` has grading `(K² - 3 σ - 2 |V|) / 4 - 2 j`. -/
 @[simp]
 theorem covectorGrading_mk_empty (K : P.characteristicVectors) (j : ℕ) :
-    P.covectorGrading ⟨K, ∅⟩ j = (P.covectorSquare K.val + Fintype.card V) / 4 - 2 * j := by
+    P.covectorGrading ⟨K, ∅⟩ j =
+      (P.covectorSquare K.val - 3 * (P.intersectionMatrix.map (Int.cast : ℤ → ℚ)).signature -
+        2 * Fintype.card V) / 4 - 2 * j := by
   simp only [covectorGrading_def, Finset.card_empty, Nat.cast_zero, characteristicCubeWeight_empty,
     characteristicWeight_zero, Int.cast_zero]
   ring
@@ -169,11 +198,13 @@ variable {P} in
 /-- **The absolute grading through the comparison with Némethi's complex.** For a nonsingular
 intersection form, the generator `[k + 2 Q x, E]` attached to the cube `(x, E)` of Némethi's
 complex of `k` has, with the coefficient `U ^ j`, the absolute grading
-`maslovDegree (x, E) j + (k² + |V|) / 4`. -/
+`maslovDegree (x, E) j + (k² - 3 σ - 2 |V|) / 4`. -/
 theorem covectorGrading_toCovectorCube (hQ : P.intersectionMatrix.det ≠ 0)
     (k : P.characteristicVectors) (C : PlumbingCube V) (j : ℕ) :
     P.covectorGrading (P.toCovectorCube k C) j =
-      PlumbingCube.maslovDegree P k C j + (P.covectorSquare k.val + Fintype.card V) / 4 := by
+      PlumbingCube.maslovDegree P k C j +
+        (P.covectorSquare k.val - 3 * (P.intersectionMatrix.map (Int.cast : ℤ → ℚ)).signature -
+          2 * Fintype.card V) / 4 := by
   obtain ⟨x, E⟩ := C
   have hweight := P.characteristicCubeWeight_addTwoMulVec_eq_sub k x 0 E
   rw [zero_add] at hweight
@@ -188,8 +219,8 @@ variable {P} in
 intersection form, the absolute gradings of `U ^ j [K, E]` and `U ^ j' [K', E']` differ by an
 integer whenever `K` and `K'` lie in the same characteristic orbit: both generators come from
 Némethi's complex of `K`, where the grading is an integral Maslov degree shifted by the same
-constant `(K² + |V|) / 4` (`covectorGrading_toCovectorCube`). So on the summand of one spin^c
-structure the absolute grading is a rational lift of an integral relative grading. -/
+constant `(K² - 3 σ - 2 |V|) / 4` (`covectorGrading_toCovectorCube`). So on the summand of one
+spin^c structure the absolute grading is a rational lift of an integral relative grading. -/
 theorem exists_intCast_eq_covectorGrading_sub_covectorGrading
     (hQ : P.intersectionMatrix.det ≠ 0) {C C' : P.CovectorCube}
     (h : P.characteristicOrbit C.covector = P.characteristicOrbit C'.covector) (j j' : ℕ) :
@@ -244,16 +275,19 @@ theorem X_smul_mem_covectorChainGrading_piece {p : ℚ} {c : P.CovectorChain}
 variable {P}
 
 /-- For a nonsingular intersection form, the comparison map from Némethi's complex of `k` sends
-chains of relative Maslov degree `p` to chains of absolute grading `p + (k² + |V|) / 4`. -/
+chains of relative Maslov degree `p` to chains of absolute grading
+`p + (k² - 3 σ - 2 |V|) / 4`. -/
 theorem toCovectorChain_mem_covectorChainGrading_piece (hQ : P.intersectionMatrix.det ≠ 0)
     (k : P.characteristicVectors) {p : ℤ} {c : PlumbingChain V}
     (hc : c ∈ (P.latticeChainMaslovGrading k).piece p) :
     P.toCovectorChain k c ∈
-      P.covectorChainGrading.piece (p + (P.covectorSquare k.val + Fintype.card V) / 4) := by
+      P.covectorChainGrading.piece (p + (P.covectorSquare k.val -
+        3 * (P.intersectionMatrix.map (Int.cast : ℤ → ℚ)).signature - 2 * Fintype.card V) / 4) := by
   rw [mem_latticeChainMaslovGrading_piece_iff] at hc
   refine map_mem_of_forall_single_monomial_mem (P.toCovectorChain k).toAddMonoidHom _
     (deg := fun C j => (PlumbingCube.maslovDegree P k C j : ℚ) +
-      (P.covectorSquare k.val + Fintype.card V) / 4) (fun C j a => ?_)
+      (P.covectorSquare k.val - 3 * (P.intersectionMatrix.map (Int.cast : ℤ → ℚ)).signature -
+        2 * Fintype.card V) / 4) (fun C j a => ?_)
     fun C j hj => by rw [hc C j hj]
   rw [LinearMap.toAddMonoidHom_coe, toCovectorChain_single, ← covectorGrading_toCovectorCube hQ]
   exact P.single_monomial_mem_covectorChainGrading_piece _ j a
@@ -270,7 +304,8 @@ theorem covectorDifferential_single_monomial_mem_covectorChainGrading_piece
     rw [toCovectorChain_single, toCovectorCube_zero]
   have hdeg : P.covectorGrading ⟨K, E⟩ j - 1 =
       ((PlumbingCube.maslovDegree P K ⟨0, E⟩ j - 1 : ℤ) : ℚ) +
-        (P.covectorSquare K.val + Fintype.card V) / 4 := by
+        (P.covectorSquare K.val - 3 * (P.intersectionMatrix.map (Int.cast : ℤ → ℚ)).signature -
+          2 * Fintype.card V) / 4 := by
     rw [covectorGrading_eq_maslovDegree_add]
     push_cast
     ring
@@ -328,7 +363,7 @@ theorem IsNegativeDefinite.finite_setOfPred_le_covectorGrading (h : P.IsNegative
   refine ((((h.finite_setOfPred_le_covectorSquare (4 * p - 5 * Fintype.card V)).prod
     Set.finite_univ).prod (Set.finite_Iio N)).preimage hg.injOn).subset ?_
   rintro ⟨C, j⟩ hCj
-  simp only [Set.mem_ofPred_eq, covectorGrading_def] at hCj
+  simp only [Set.mem_ofPred_eq, h.covectorGrading_eq] at hCj
   have hE : (C.directions.card : ℚ) ≤ Fintype.card V := by
     exact_mod_cast C.directions.card_le_univ
   have hw : (0 : ℚ) ≤ P.characteristicCubeWeight C.covector 0 C.directions := by
@@ -387,7 +422,8 @@ theorem IsNegativeDefinite.finite_covectorHomologyGrading_piece (h : P.IsNegativ
 /-- **The grading is bounded by the lattice correction term.** The monomial `U ^ j [K, E]` has
 absolute grading at most `d + |E|`, where `d` is the lattice correction term
 `(K² + |V|) / 4 - 2 m_K` of `K`. In particular the generators `U ^ j [K, ∅]` have grading at most
-`d`. -/
+`d`. No definiteness is needed: the signature is at least `-|V|`, so the constant
+`(K² - 3 σ - 2 |V|) / 4` of the grading is at most `(K² + |V|) / 4`. -/
 theorem covectorGrading_le_latticeCorrectionTerm_add_card (C : P.CovectorCube) (j : ℕ) :
     P.covectorGrading C j ≤ P.latticeCorrectionTerm C.covector + C.directions.card := by
   have hw : P.sInfCharacteristicWeight C.covector ≤
@@ -397,6 +433,8 @@ theorem covectorGrading_le_latticeCorrectionTerm_add_card (C : P.CovectorCube) (
   have hw' : (P.sInfCharacteristicWeight C.covector : ℚ) ≤
       P.characteristicCubeWeight C.covector 0 C.directions := by
     exact_mod_cast hw
+  have hσ : -(Fintype.card V : ℚ) ≤ (P.intersectionMatrix.map (Int.cast : ℤ → ℚ)).signature := by
+    exact_mod_cast (abs_le.1 (Matrix.abs_signature_le_card _)).1
   rw [covectorGrading_def, latticeCorrectionTerm_def]
   linarith [(Nat.cast_nonneg j : (0 : ℚ) ≤ j)]
 
@@ -430,8 +468,9 @@ theorem IsNegativeDefinite.le_neg_two_mul_sInfCharacteristicWeight
 lattice correction term `(k² + |V|) / 4 - 2 m_k` is the greatest absolute grading
 `p + (k² + |V|) / 4` of a cycle of Némethi's complex of `k` that is homogeneous of relative Maslov
 degree `p` and has nonzero augmentation. A lattice point of minimal weight attains it.
-By `covectorGrading_toCovectorCube`, `p + (k² + |V|) / 4` is the absolute grading of the image of
-such a cycle in the lattice complex on characteristic covectors. -/
+By `covectorGrading_toCovectorCube`, and since the signature of the intersection form is `-|V|`,
+`p + (k² + |V|) / 4` is the absolute grading of the image of such a cycle in the lattice complex on
+characteristic covectors. -/
 theorem IsNegativeDefinite.isGreatest_latticeCorrectionTerm_setOf_latticeAugmentation_ne_zero
     (h : P.IsNegativeDefinite) (k : P.characteristicVectors) :
     IsGreatest
@@ -468,7 +507,8 @@ example :
     e8Plumbing.covectorGrading
         ⟨⟨e8Plumbing.canonicalCharacteristic,
           e8Plumbing.isCharacteristicVector_canonicalCharacteristic⟩, ∅⟩ 0 = 2 := by
-  rw [PlumbingGraph.covectorGrading_mk_empty]
+  rw [PlumbingGraph.covectorGrading_mk_empty,
+    e8Plumbing.isNegativeDefinite_iff_signature_eq_neg_card.1 e8Plumbing_isNegativeDefinite]
   simp only [e8Plumbing.canonicalCharacteristic_eq_zero_of_weight_eq_neg_two e8Plumbing_weight,
     PlumbingGraph.covectorSquare_zero, Fintype.card_fin]
   norm_num
@@ -478,7 +518,27 @@ grading `(1 - (2 m + 1)²) / 4 = -m (m + 1)`: the two generators `[±1, ∅]` ha
 lattice correction term of the three-sphere, and the others lie lower. -/
 example (K : (oneVertexPlumbing (-1)).characteristicVectors) :
     (oneVertexPlumbing (-1)).covectorGrading ⟨K, ∅⟩ 0 = (1 - (K.val 0 : ℚ) ^ 2) / 4 := by
-  rw [PlumbingGraph.covectorGrading_mk_empty, oneVertexPlumbing_covectorSquare, Fintype.card_fin]
+  rw [PlumbingGraph.covectorGrading_mk_empty, oneVertexPlumbing_covectorSquare,
+    (oneVertexPlumbing (-1)).isNegativeDefinite_iff_signature_eq_neg_card.1
+      (isNegativeDefinite_oneVertexPlumbing (by norm_num)), Fintype.card_fin]
+  push_cast
+  ring
+
+/-- On the vertex with framing `1`, whose intersection form is positive definite of signature `1`,
+the generator `[K, ∅]` has absolute grading `(K(v)² - 5) / 4`: the two generators `[±1, ∅]` have
+grading `-1`. -/
+example (K : (oneVertexPlumbing 1).characteristicVectors) :
+    (oneVertexPlumbing 1).covectorGrading ⟨K, ∅⟩ 0 = ((K.val 0 : ℚ) ^ 2 - 5) / 4 := by
+  have hσ : ((oneVertexPlumbing 1).intersectionMatrix.map (Int.cast : ℤ → ℚ)).signature = 1 := by
+    have h : (oneVertexPlumbing 1).intersectionMatrix.map (Int.cast : ℤ → ℚ) =
+        Matrix.diagonal fun _ => 1 := by
+      ext i j
+      fin_cases i; fin_cases j
+      simp
+    rw [h, Matrix.signature_diagonal]
+    simp
+  rw [PlumbingGraph.covectorGrading_mk_empty, oneVertexPlumbing_covectorSquare, hσ,
+    Fintype.card_fin]
   push_cast
   ring
 

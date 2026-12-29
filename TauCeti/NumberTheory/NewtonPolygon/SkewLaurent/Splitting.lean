@@ -14,9 +14,13 @@ import TauCeti.LinearAlgebra.Quotient.SpanSingleton
 
 For a valuation preserved by the integer action on a division ring `K`, disjoint Newton slope
 multisets force every linear map between the corresponding cyclic quotients to vanish when the
-source operator is nonzero. A bilateral factorization `P = Q * R = R' * Q'` with nonzero product,
-equal widths for `Q` and `Q'`, and disjoint slopes for `R` and `Q'` splits the cyclic quotient
-of `P` as the product of those of `R` and `Q'`.
+source operator is nonzero. Equivalently, a nonzero operator `A` kills no nonzero element of the
+cyclic module `D ⧸ D R` over the skew Laurent operator ring `D` when the slopes of `A` and `R` are
+disjoint.
+
+A bilateral factorization `P = Q * R = R' * Q'` with nonzero product, equal widths for `Q` and
+`Q'`, and disjoint slopes for `R` and `Q'` splits the cyclic quotient of `P` as the product of
+those of `R` and `Q'`.
 
 For a monic operator supported in `[0, n]` with nonzero constant term and a sequentially
 complete valuation, a threshold outside the slopes gives monic factorizations in both orders.
@@ -111,6 +115,20 @@ theorem subsingleton_linearMap_quotient_span_of_disjoint_newtonSlopes
   rw [← Ideal.span_singleton_mul_left_unit u.isUnit P₂]
   exact subsingleton_quotient_span_of_monic hv hP₁ hm h0 hs
     (by rw [newtonSlopes_mul_left_of_isUnit hv u.isUnit]; exact hdisj)
+
+/-- **No solutions across disjoint slopes.** Suppose the action preserves the valuation, `A` is
+nonzero, and `A` and `R` have disjoint Newton slopes. If `A * U` lies in the left ideal `D R`, so
+does `U`. Equivalently, `A` kills no nonzero element of `D ⧸ D R`. -/
+theorem mem_span_singleton_of_mul_mem_span_singleton_of_disjoint_newtonSlopes
+    {v : AddValuation K (WithTop ℝ)} (hv : ∀ (a : Multiplicative ℤ) (x : K), v (a • x) = v x)
+    {A R U : D} (hA : A ≠ 0) (hdisj : Disjoint (A.newtonSlopes v) (R.newtonSlopes v))
+    (h : A * U ∈ Ideal.span {R}) : U ∈ Ideal.span {R} := by
+  have := subsingleton_linearMap_quotient_span_of_disjoint_newtonSlopes hv hA hdisj
+  -- Right multiplication by `U` descends to a map `D ⧸ D A → D ⧸ D R`, which must vanish.
+  let φ := Submodule.mapQ (Ideal.span {A}) (Ideal.span {R}) (LinearMap.toSpanSingleton D D U)
+    ((Submodule.span_singleton_le_iff_mem _ _).mpr h)
+  have hφ : φ (Submodule.Quotient.mk 1) = 0 := by rw [Subsingleton.elim φ 0, LinearMap.zero_apply]
+  simpa [φ] using hφ
 
 /-- Suppose `P = Q * R = R' * Q'` is nonzero and the action preserves the valuation. If the
 right factors `R` and `Q'` have disjoint Newton slopes and `Q` and `Q'` have equal widths, the

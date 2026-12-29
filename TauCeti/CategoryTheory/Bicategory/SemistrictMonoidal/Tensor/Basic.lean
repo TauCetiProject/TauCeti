@@ -342,6 +342,14 @@ theorem tensorPrelaxFunctorMapComp_heq {a b c : B × B} (f : a ⟶ b) (g : b ⟶
   unfold tensorPrelaxFunctorMapComp
   rfl
 
+/-- The forward cell of the bundled composition comparison is the raw comparison's forward
+cell, with its endpoint transports retained. -/
+theorem tensorPrelaxFunctorMapComp_hom_heq {a b c : B × B}
+    (f : a ⟶ b) (g : b ⟶ c) :
+    (tensorPrelaxFunctorMapComp f g).hom ≍ (tensorMapComp f.1 g.1 f.2 g.2).hom := by
+  unfold tensorPrelaxFunctorMapComp
+  rfl
+
 /-- The binary tensor preserves the left unitor through its specified comparisons. -/
 theorem tensorPrelaxFunctor_map₂_left_unitor {a b c d : B} (f : a ⟶ b) (g : c ⟶ d) :
     (tensorPrelaxFunctor (B := B)).map₂ (λ_ ((f, g) : (a, c) ⟶ (b, d))).hom =

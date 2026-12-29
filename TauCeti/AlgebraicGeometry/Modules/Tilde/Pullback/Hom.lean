@@ -39,6 +39,8 @@ The `R`-algebra structure of `Γ(X, ⊤)` depends on `q`, so it is not a global 
 
 * `AlgebraicGeometry.Scheme.Hom.pullbackTilde_hom_ext`: morphisms out of `q^* M~` agree if they
   agree on the pullbacks of the global sections of `M~` given by the elements of `M`.
+* `AlgebraicGeometry.Scheme.Hom.pullbackTilde_tensor_hom_ext`: for a tensor product it suffices to
+  test the sections given by pure tensors.
 * `AlgebraicGeometry.Scheme.Hom.app_pullbackTildeToSections`: the linear map of `φ : q^* M~ ⟶ N` is
   the canonical map followed by `φ` on global sections.
 * `AlgebraicGeometry.Scheme.Hom.pullbackTildeHomEquiv_comp`,
@@ -124,6 +126,27 @@ theorem pullbackTilde_hom_ext {N : X.Modules} {φ ψ : (Modules.pullback q).obj 
   let := q.sectionsAlgebra ⊤
   apply (q.pullbackTildeHomEquiv M N).injective
   exact (TensorProduct.isBaseChange R M Γ(X, ⊤)).algHom_ext _ _ fun m ↦ by simp [h]
+
+open MonoidalCategory in
+/-- Morphisms out of `q^* (M ⊗ N)~` agree if they agree on the global sections given by the pure
+tensors. The criterion is adapted from Richard Eager's unpublished Lean formalization of
+Grassmannians. -/
+theorem pullbackTilde_tensor_hom_ext {M N : ModuleCat.{u} R} {F : X.Modules}
+    {φ ψ : (Modules.pullback q).obj (tilde (M ⊗ N)) ⟶ F}
+    (h : ∀ (m : M) (n : N), φ.app ⊤ (q.pullbackTildeSections (M ⊗ N) ⊤ (m ⊗ₜ n)) =
+      ψ.app ⊤ (q.pullbackTildeSections (M ⊗ N) ⊤ (m ⊗ₜ n))) : φ = ψ := by
+  refine pullbackTilde_hom_ext (q := q) (M := M ⊗ N) fun t ↦ ?_
+  let := q.sectionsAlgebra ⊤
+  let := q.pullbackTildeSectionsModule (M ⊗ N) ⊤
+  let := q.isScalarTower_pullbackTildeSections (M ⊗ N) ⊤
+  let := Module.compHom Γ(F, ⊤) (algebraMap R Γ(X, ⊤))
+  let := IsScalarTower.of_compHom (R := R) (A := Γ(X, ⊤)) (M := Γ(F, ⊤))
+  simp only [← Modules.Hom.appₗ_apply] at h ⊢
+  have heq := TensorProduct.ext'
+    (g := ((φ.appₗ ⊤).restrictScalars R) ∘ₗ q.pullbackTildeSections (M ⊗ N) ⊤)
+    (h := ((ψ.appₗ ⊤).restrictScalars R) ∘ₗ q.pullbackTildeSections (M ⊗ N) ⊤)
+    (by simpa only [LinearMap.comp_apply, LinearMap.restrictScalars_apply] using h)
+  simpa only [LinearMap.comp_apply, LinearMap.restrictScalars_apply] using LinearMap.congr_fun heq t
 
 variable {M}
 
