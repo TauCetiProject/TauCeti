@@ -79,7 +79,6 @@ noncomputable abbrev perfectPointsFunctor :
 variable {p R} in
 /-- A map of perfect `R`-algebras acts on the points of a scheme by precomposition with the map of
 spectra. -/
-@[simp]
 theorem perfectPointsFunctor_obj_map_apply_left {X : Over (Spec (CommRingCat.of R))}
     {A B : PerfectFpAlgCat.{u} p R} (φ : A ⟶ B) (y : ((perfectPointsFunctor p R).obj X).obj A) :
     Over.Hom.left (((perfectPointsFunctor p R).obj X).map φ y) =
@@ -90,7 +89,6 @@ theorem perfectPointsFunctor_obj_map_apply_left {X : Over (Spec (CommRingCat.of 
 
 variable {p R} in
 /-- A morphism of schemes over `R` acts on points by postcomposition. -/
-@[simp]
 theorem perfectPointsFunctor_map_app_apply_left {X Y : Over (Spec (CommRingCat.of R))} (f : X ⟶ Y)
     {A : PerfectFpAlgCat.{u} p R} (y : ((perfectPointsFunctor p R).obj X).obj A) :
     Over.Hom.left (((perfectPointsFunctor p R).map f).app A y) = Over.Hom.left y ≫ f.left :=
@@ -201,7 +199,7 @@ theorem map_perfectSectionsAlgMap_fromSpecOver {U V : X.left.Opens} (hU : IsAffi
     (perfectSectionsAlgMap_hom_hom (p := p) X h)
 
 /-- For a perfect algebra `T` over `Γ(X, U)`, the point of `X` with values in `T` induced by the
-inclusion of an affine open `U`. -/
+inclusion of an affine open `U` is the morphism `Spec T ⟶ Spec Γ(X, U) ⟶ X`. -/
 theorem map_perfectStructureMap_fromSpecOver_left {U : X.left.Opens} (hU : IsAffineOpen U)
     (T : PerfectFpAlgCat.{u} p (perfectSectionsAlg (p := p) X U).obj) :
     Over.Hom.left (((perfectPointsFunctor p R).obj X).map (perfectStructureMap T)

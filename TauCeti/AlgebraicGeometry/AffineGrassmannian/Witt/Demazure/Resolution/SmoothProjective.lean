@@ -18,10 +18,10 @@ import TauCeti.AlgebraicGeometry.Scheme.Characteristic
 Let `p` be a prime, `μ : Fin n → ℕ`, and let `k` be a commutative ring with `p = 0`. On perfect
 `k`-algebras, the Demazure resolution `D_μ` in the Witt vector affine Grassmannian of `GL_n` has the
 same points as a smooth projective `k`-scheme; that is, it is represented by the perfection of such
-a scheme. The proof goes up the tower of truncations `D_μ → D_{min(μ, m)}`. Each of these is the
-perfected Grassmannian bundle of a vector bundle, and the perfected Grassmannian of a vector bundle
-on the perfection of a smooth projective scheme is again the perfection of a smooth projective
-scheme.
+a scheme. The proof goes up the tower of the `D_{min(μ, m)}`. Each step
+`D_{min(μ, m + 1)} → D_{min(μ, m)}` is the perfected Grassmannian bundle of a vector bundle, and the
+perfected Grassmannian of a vector bundle on the perfection of a smooth projective scheme is again
+the perfection of a smooth projective scheme.
 
 ## Main results
 

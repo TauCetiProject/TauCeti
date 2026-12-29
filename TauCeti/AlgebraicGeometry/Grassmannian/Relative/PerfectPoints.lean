@@ -81,7 +81,6 @@ noncomputable def grassmannianFiberMap (U : X.left.affineOpens) :
 
 /-- The morphism of schemes attached to a quotient of `Γ(E, U)` by `grassmannianFiberMap`: it is the
 morphism to the Grassmannian of `Γ(E, U)` followed by the chart of `G(d, E)`. -/
-@[simp]
 theorem grassmannianFiberMap_app_left (U : X.left.affineOpens)
     (T : PerfectFpAlgCat.{u} p (X.perfectSectionsAlg (p := p) U.val).obj)
     (N : G(d, T.obj ⊗[Γ(X.left, U.val)] Γ(E, U.val); T.obj)) :
