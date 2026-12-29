@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.Localization.PeriodLine
 public import TauCeti.RingTheory.Perfectoid.BDeRham.Logarithm
 public import TauCeti.RingTheory.Perfectoid.Cyclotomic.TateModule
 import Mathlib.LinearAlgebra.TensorProduct.Lift
+import TauCeti.RingTheory.Jacobson.Basic
 import TauCeti.RingTheory.Perfectoid.Cyclotomic.Regular
 import TauCeti.RingTheory.Perfectoid.PeriodRing.BDeRhamPlus.Logarithm
 
@@ -30,13 +31,14 @@ nonzero elements generate the kernel of `θ` on `B_dR⁺`, and Mathlib's `B_dR` 
 
 ## Main definitions
 
-* `PreTilt.bDeRhamTateLogarithm`: the additive map `ℤ_p(1) → B_dR⁺`, `ε ↦ log [ε]`.
+* `TauCeti.PreTilt.bDeRhamTateLogarithm`: the additive map `ℤ_p(1) → B_dR⁺`, `ε ↦ log [ε]`.
 * `TauCeti.bDeRhamPeriodLine`: the `ℚ_p`-subspace of `B_dR⁺` spanned by its values.
-* `PreTilt.bDeRhamRationalTateLogarithm`: the `ℚ_p`-linear map `ℚ_p ⊗ ℤ_p(1) → B_dR⁺`.
+* `TauCeti.PreTilt.bDeRhamRationalTateLogarithm`: the `ℚ_p`-linear map `ℚ_p ⊗ ℤ_p(1) → B_dR⁺`.
 
 ## Main results
 
-* `PreTilt.range_bDeRhamRationalTateLogarithm`: the image of `ℚ_p ⊗ ℤ_p(1)` is the period line.
+* `TauCeti.PreTilt.range_bDeRhamRationalTateLogarithm`: the image of `ℚ_p ⊗ ℤ_p(1)` is the period
+  line.
 * `PreTilt.IsPrimitiveRootSystem.bDeRhamPeriodLine_eq_span`,
   `PreTilt.IsPrimitiveRootSystem.finrank_bDeRhamPeriodLine`: the period line is `ℚ_p t` and has
   dimension one.
@@ -51,7 +53,7 @@ nonzero elements generate the kernel of `θ` on `B_dR⁺`, and Mathlib's `B_dR` 
 
 public noncomputable section
 
-open Ideal WittVector TauCeti TauCeti.PreTilt
+open Ideal WittVector TauCeti TauCeti.PreTilt PreTilt
 open scoped TensorProduct
 
 variable {O : Type*} [CommRing O] {p : ℕ} [Fact p.Prime] [Fact ¬IsUnit (p : O)]
@@ -63,7 +65,7 @@ local notation "T" => TateModule p (Additive Oˣ)
 
 variable [IsAdicComplete (RingHom.ker (fontaineThetaBDeRhamPlus O p)) (BDeRhamPlus O p)]
 
-namespace PreTilt
+namespace TauCeti.PreTilt
 
 /-- **The de Rham logarithm on the Tate module.** The additive map `ℤ_p(1) → B_dR⁺` that sends an
 element of the Tate module of `O` to `log [x]`, where `x` is the corresponding element of the tilt,
@@ -84,7 +86,8 @@ theorem bDeRhamTateLogarithm_tateModuleEquiv (x : Additive (tateSubgroup O p)) :
 
 /-- The de Rham logarithm on the Tate module is natural for ring homomorphisms. -/
 @[simp]
-theorem bDeRhamPlusMap_bDeRhamTateLogarithm {R : Type*} [CommRing R] [Fact ¬IsUnit (p : R)]
+theorem _root_.RingHom.bDeRhamPlusMap_bDeRhamTateLogarithm {R : Type*} [CommRing R]
+    [Fact ¬IsUnit (p : R)]
     [IsAdicComplete (span {(p : R)}) R]
     [IsAdicComplete (RingHom.ker (fontaineThetaBDeRhamPlus R p)) (BDeRhamPlus R p)]
     (f : O →+* R) (x : T) :
@@ -95,29 +98,29 @@ theorem bDeRhamPlusMap_bDeRhamTateLogarithm {R : Type*} [CommRing R] [Fact ¬IsU
     bDeRhamTateLogarithm_tateModuleEquiv, bDeRhamPlusMap_bDeRhamLogarithm]
   simp only [toMul_ofMul, coe_toTateSubgroup]
 
-end PreTilt
+end TauCeti.PreTilt
 
 variable (O p) in
 /-- The **de Rham period line**: the `ℚ_p`-subspace of `B_dR⁺` spanned by the logarithms `log [x]`
 of the elements `x` of the Tate module of `O`. -/
 def TauCeti.bDeRhamPeriodLine : Submodule ℚ_[p] B :=
-  .span ℚ_[p] (Set.range (PreTilt.bDeRhamTateLogarithm (O := O) (p := p)))
+  .span ℚ_[p] (Set.range (TauCeti.PreTilt.bDeRhamTateLogarithm (O := O) (p := p)))
 
 variable (O p) in
 /-- The de Rham period line is the span of the values of the logarithm on the Tate module. -/
 theorem TauCeti.bDeRhamPeriodLine_def :
     bDeRhamPeriodLine O p =
-      .span ℚ_[p] (Set.range (PreTilt.bDeRhamTateLogarithm (O := O) (p := p))) := (rfl)
+      .span ℚ_[p] (Set.range (TauCeti.PreTilt.bDeRhamTateLogarithm (O := O) (p := p))) := (rfl)
 
 /-- The logarithm of an element of the Tate module belongs to the de Rham period line. -/
 @[simp]
-theorem PreTilt.bDeRhamTateLogarithm_mem_bDeRhamPeriodLine (x : T) :
+theorem TauCeti.PreTilt.bDeRhamTateLogarithm_mem_bDeRhamPeriodLine (x : T) :
     bDeRhamTateLogarithm x ∈ bDeRhamPeriodLine O p :=
   Submodule.subset_span ⟨x, rfl⟩
 
-namespace PreTilt
-
 variable [IsDomain O]
+
+namespace TauCeti.PreTilt
 
 /-- **The de Rham logarithm is `ℤ_p`-linear** on the Tate module of a domain `O` for which the
 kernel of `θ` is principal. -/
@@ -128,10 +131,14 @@ theorem bDeRhamTateLogarithm_smul (h : (RingHom.ker (fontaineTheta O p)).IsPrinc
     obtain ⟨ξ, hξ⟩ := h.principal
     have hreg := (isRegular_natCast_xi ε
       hε.isPrimitiveRoot_untilt_frobeniusEquiv_symm).toIsWeaklyRegular
-    rw [Algebra.smul_def, algebraMap_bDeRhamPlus_padicInt]
-    exact PreTilt.bDeRhamLogarithm_eq_mul p
-      ⟨_, hε.ker_fontaineTheta_eq_span_xi_of_ker_eq_span hξ, hreg⟩ _ _ _ _ c
-      (eq_smul_iff_untilt_iterate.mp rfl)
+    obtain ⟨y, rfl⟩ := (tateModuleEquiv O p).surjective x
+    obtain ⟨z, hz⟩ := (tateModuleEquiv O p).surjective (c • tateModuleEquiv O p y)
+    have hyz := eq_smul_iff_untilt_iterate.mp hz
+    simp only [AddEquiv.symm_apply_apply] at hyz
+    rw [← hz, bDeRhamTateLogarithm_tateModuleEquiv, bDeRhamTateLogarithm_tateModuleEquiv,
+      Algebra.smul_def, algebraMap_bDeRhamPlus_padicInt]
+    exact bDeRhamLogarithm_eq_mul p
+      ⟨_, hε.ker_fontaineTheta_eq_span_xi_of_ker_eq_span hξ, hreg⟩ _ _ _ _ c hyz
   · have := subsingleton_tateModule_of_not_exists_isPrimitiveRootSystem he
     rw [Subsingleton.elim x 0, smul_zero, map_zero, smul_zero]
 
@@ -148,22 +155,25 @@ def bDeRhamRationalTateLogarithm (h : (RingHom.ker (fontaineTheta O p)).IsPrinci
 @[simp]
 theorem bDeRhamRationalTateLogarithm_tmul (h : (RingHom.ker (fontaineTheta O p)).IsPrincipal)
     (a : ℚ_[p]) (x : T) :
-    bDeRhamRationalTateLogarithm h (a ⊗ₜ x) = a • bDeRhamTateLogarithm x := (rfl)
+    bDeRhamRationalTateLogarithm h (a ⊗ₜ x) = a • bDeRhamTateLogarithm x :=
+  letI : Module ℤ_[p] B := Module.compHom B (algebraMap ℤ_[p] ℚ_[p])
+  haveI : IsScalarTower ℤ_[p] ℚ_[p] B := .of_algebraMap_smul fun _ _ ↦ rfl
+  LinearMap.liftBaseChange_tmul ℚ_[p] _ a x
 
 /-- The image of the rational de Rham logarithm is the de Rham period line. -/
 theorem range_bDeRhamRationalTateLogarithm
     (h : (RingHom.ker (fontaineTheta O p)).IsPrincipal) :
     LinearMap.range (bDeRhamRationalTateLogarithm h) = bDeRhamPeriodLine O p := by
-  apply le_antisymm
-  · rintro _ ⟨x, rfl⟩
-    induction x using TensorProduct.inductionOn with
-    | tmul a x =>
-      rw [bDeRhamRationalTateLogarithm_tmul]
-      exact Submodule.smul_mem _ _ (bDeRhamTateLogarithm_mem_bDeRhamPeriodLine x)
-    | add x y hx hy => rw [map_add]; exact add_mem hx hy
-  · rw [bDeRhamPeriodLine_def, Submodule.span_le]
-    rintro _ ⟨x, rfl⟩
-    exact ⟨1 ⊗ₜ x, by rw [bDeRhamRationalTateLogarithm_tmul, one_smul]⟩
+  let : Module ℤ_[p] B := Module.compHom B (algebraMap ℤ_[p] ℚ_[p])
+  have : IsScalarTower ℤ_[p] ℚ_[p] B := .of_algebraMap_smul fun _ _ ↦ rfl
+  rw [bDeRhamRationalTateLogarithm, LinearMap.range_liftBaseChange, bDeRhamPeriodLine_def,
+    LinearMap.coe_range]
+  -- the `ℤ_p`-linear logarithm and the additive one are the same function by definition
+  rfl
+
+end TauCeti.PreTilt
+
+namespace PreTilt
 
 namespace IsPrimitiveRootSystem
 
@@ -186,13 +196,6 @@ theorem bDeRhamPeriodLine_eq_span : bDeRhamPeriodLine O p = .span ℚ_[p] {t} :=
   · rw [Submodule.span_singleton_le_iff_mem, ← ht]
     exact bDeRhamTateLogarithm_mem_bDeRhamPeriodLine _
 
-omit [IsAdicComplete J B] in
-include hε in
-/-- In a domain with a primitive `p`-th root of unity, `p` is nonzero. -/
-private theorem natCast_ne_zero : (p : O) ≠ 0 :=
-  have : NeZero p := ⟨(Fact.out : p.Prime).ne_zero⟩
-  hε.isPrimitiveRoot_untilt_frobeniusEquiv_symm.neZero'.ne
-
 /-- For a primitive root system `ε`, the logarithm `t = log [ε]` is associated to the image of
 `ξ = xi p ε` in `B_dR⁺`. -/
 theorem associated_bDeRhamLogarithm_xi :
@@ -205,12 +208,10 @@ theorem associated_bDeRhamLogarithm_xi :
     apply IsAdicComplete.le_jacobson J
     rw [RingHom.mem_ker, fontaineThetaBDeRhamPlus_toBDeRhamPlus,
       ε.fontaineTheta_xi_eq_zero hε.isPrimitiveRoot_untilt_frobeniusEquiv_symm, map_zero]
-  obtain ⟨u, hu⟩ := isUnit_natCast_bDeRhamPlus O p
-  have hunit : IsUnit (-(↑u⁻¹ * toBDeRhamPlus O p (Perfectoid.xi p ε - p))) :=
-    isUnit_of_sub_one_mem_jacobson _ <| by
-      rw [map_sub, map_natCast, ← hu, mul_sub, Units.inv_mul, neg_sub, sub_sub_cancel_left]
-      exact neg_mem (mul_mem_left _ _ hξ)
-  have hν := isUnit_of_dvd_unit (hdvd.trans ((dvd_mul_left _ _).trans (dvd_neg.mpr dvd_rfl))) hunit
+  have hunit : IsUnit (toBDeRhamPlus O p (Perfectoid.xi p ε - p)) := by
+    rw [map_sub, map_natCast, sub_eq_neg_add, TauCeti.Ring.isUnit_add_iff_of_mem_jacobson hξ]
+    exact (isUnit_natCast_bDeRhamPlus O p).neg
+  have hν := isUnit_of_dvd_unit hdvd hunit
   rw [Perfectoid.mu_eq_xi_mul_frobeniusEquiv_symm, map_mul]
   exact (associated_mul_unit_right _ _ hν).symm
 

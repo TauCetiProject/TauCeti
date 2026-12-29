@@ -14,11 +14,14 @@ public import TauCeti.RingTheory.Perfectoid.PeriodRing.BMaxPlus
 import TauCeti.NumberTheory.Padics.RingHoms
 import TauCeti.RingTheory.AdicCompletion.Algebra
 import TauCeti.RingTheory.AdicCompletion.Basic
+import TauCeti.RingTheory.AdicCompletion.Finite
+import TauCeti.RingTheory.AdicCompletion.TopologicalBasis.Extension
 import TauCeti.RingTheory.Ideal.ActionCongruence
 import TauCeti.RingTheory.Perfectoid.AMax.IdealEnvelope.Approximation
 import TauCeti.RingTheory.Perfectoid.AMax.IdealEnvelope.Divisibility
 import TauCeti.RingTheory.Perfectoid.Chart.Invariance
 import TauCeti.RingTheory.Perfectoid.Chart.ShiftedTheta
+import TauCeti.RingTheory.Perfectoid.FontaineTheta.RegularPair
 import TauCeti.RingTheory.Perfectoid.PeriodRing.Theta
 import TauCeti.RingTheory.WittVector.Primitive.FrobeniusUnits
 
@@ -46,8 +49,8 @@ that the extended coordinates of `c.adicBasis` take their values in `S_B`, and t
 (`WittVector.IsDistinguished.associated_natCast_map_frobenius`, `E` being distinguished).
 
 Only the last two results, on division by an element `ν` of `A_inf`, use an element `ε ∈ A♭` such
-that `xi p ε` generates the kernel of `θ`. They also assume that `p` is a nonzerodivisor of `A`,
-because their proof uses the map `θ` on `B⁺_max`. For the valuation ring of a perfectoid field and
+that `xi p ε` generates the kernel of `θ`. Their proof uses an extension `B⁺_max → A[1/p]` of
+`θ`. For the valuation ring of a perfectoid field and
 `ε` a compatible system of `p`-power roots of unity with `(ε ^ (1 / p))♯` primitive, this is
 `PreTilt.ker_fontaineTheta_eq_span_xi`.
 
@@ -102,8 +105,8 @@ descending from `grh-lean`, https://github.com/lsernau/grh-lean, Copyright 2026 
 `New.Lift.Chart.eventually_approx_sum_extendedCoord`,
 `New.Lift.Chart.exists_pow_mul_extendedCoord_eq_add`,
 `New.Lift.Chart.eventually_exists_pow_mul_eq_add_z_mul`, `New.Lift.Chart.z_dvd_sub`), stated for a
-chart over any `p`-adically complete ring `A` without `p`-torsion. The extension is built
-from the general principle `IsLocalizedModule.extendEnd` instead of a graph saturation, the
+chart over any `p`-adically complete ring `A` such that `p, E` is weakly regular. The extension is
+built from the general principle `IsLocalizedModule.extendEnd` instead of a graph saturation, the
 Galois statement is made for ring endomorphisms of `B⁺_max` induced from `A_inf` with the needed
 properties and the Frobenius statement for `BMaxPlus.frobenius`, both instead of the action of
 `G_p`, and `φ(E) ∼ p` in `A_max` is computed from `E = z ^ e A(z) + p`.
@@ -123,48 +126,6 @@ open TauCeti.periodMaxEnvelopeOfIdeal (Completion)
 open scoped TauCeti.Perfectoid.ACris
 
 namespace TauCeti.Perfectoid.Chart
-
-/-! Two computations in a tower `W → M → B`, stated for arbitrary rings because rewriting under
-`A_max → B⁺_max` is slow. -/
-
-section Tower
-
-variable {W M B : Type*} [CommRing W] [CommRing M] [CommRing B] [Algebra W M] [Algebra M B]
-  [Algebra W B] [IsScalarTower W M B] {p : ℕ}
-
-/-- The image in `B` of a relation `p ^ n y = a + ν ^ n x` in `M`. -/
-private theorem natCast_pow_mul_algebraMap_eq {n : ℕ} {a ν : W} {x y : M}
-    (h : (p : M) ^ n * y = algebraMap W M a + algebraMap W M ν ^ n * x) :
-    (p : B) ^ n * algebraMap M B y =
-      algebraMap W B a + algebraMap W B ν ^ n * algebraMap M B x := by
-  simpa only [map_add, map_mul, map_pow, map_natCast, ← IsScalarTower.algebraMap_apply] using
-    congrArg (algebraMap M B) h
-
-/-- If `y`, `a` and the `e i` satisfy the stated congruences modulo `p ^ (K + m)`, up to the factor
-`p ^ K`, then `y` is congruent to `∑ i ∈ F, b i * e i` modulo `p ^ m`. -/
-private theorem sub_sum_eq_natCast_pow_mul {ι : Type*} {F : Finset ι} {K m : ℕ} {a : W}
-    {s b : ι → W} {x w : M} {v : ι → M} {y : B} {e : ι → B} (hp : IsUnit (p : B))
-    (hy : (p : B) ^ K * y = algebraMap W B a + (p : B) ^ (K + m) * algebraMap M B w)
-    (ha : algebraMap W M (a - ∑ i ∈ F, s i * b i) = (p : M) ^ (K + m) * x)
-    (he : ∀ i, (p : B) ^ K * e i =
-      algebraMap W B (s i) + (p : B) ^ (K + m) * algebraMap M B (v i)) :
-    y - ∑ i ∈ F, algebraMap W B (b i) * e i =
-      (p : B) ^ m * algebraMap M B (x + w - ∑ i ∈ F, algebraMap W M (b i) * v i) := by
-  have haB := congrArg (algebraMap M B) ha
-  simp only [map_mul, map_pow, map_natCast, ← IsScalarTower.algebraMap_apply] at haB
-  have hsum : (p : B) ^ K * ∑ i ∈ F, algebraMap W B (b i) * e i =
-      algebraMap W B (∑ i ∈ F, s i * b i) +
-        (p : B) ^ (K + m) * ∑ i ∈ F, algebraMap W B (b i) * algebraMap M B (v i) := by
-    rw [Finset.mul_sum, Finset.mul_sum, map_sum, ← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [mul_left_comm, he, map_mul]
-    ring
-  refine (hp.pow K).isRegular.left ?_
-  simp only [mul_sub, hsum, hy, map_sub, map_add, map_sum (algebraMap M B), map_mul,
-    ← IsScalarTower.algebraMap_apply] at haB ⊢
-  linear_combination haB
-
-end Tower
 
 variable {p : ℕ} [Fact p.Prime] {A : Type*} [CommRing A] [Fact ¬IsUnit (p : A)]
   [IsAdicComplete (Ideal.span {(p : A)}) A] {f : ℕ} (c : Chart p A f)
@@ -503,6 +464,59 @@ theorem frobenius_mem_SB {y : BMaxPlus p A} (hy : y ∈ c.SB) :
     rw [← BMaxPlus.frobenius_algebraMap_wittVector] at h
     exact h
 
+/-- Stated for arbitrary rings because rewriting under `A_max → B⁺_max` is slow. -/
+private theorem sub_sum_algebraMap_mul_eq {ι W B : Type*} [CommRing W] [CommRing B] [Algebra W B]
+    (F : Finset ι) (b : ι → W) (e : ι → B) (y : B) :
+    y - ∑ i ∈ F, algebraMap W B (b i) * e i = y - ∑ i ∈ F, b i • e i := by
+  simp only [Algebra.smul_def]
+
+/-- The image of `A_max` in `B⁺_max`, as a module over `A_inf`. -/
+private noncomputable def aMaxRange (p : ℕ) [Fact p.Prime] (A : Type*) [CommRing A]
+    [Fact ¬IsUnit (p : A)] [IsAdicComplete (Ideal.span {(p : A)}) A] :
+    Submodule (WittVector p (PreTilt A p)) (BMaxPlus p A) :=
+  LinearMap.range (IsScalarTower.toAlgHom (WittVector p (PreTilt A p)) (AMax p A)
+    (BMaxPlus p A)).toLinearMap
+
+omit [IsDomain (PreTilt A p)] in
+private theorem mem_aMaxRange {y : BMaxPlus p A} :
+    y ∈ aMaxRange p A ↔ y ∈ Set.range (algebraMap (AMax p A) (BMaxPlus p A)) :=
+  Iff.rfl
+
+omit [IsDomain (PreTilt A p)] in
+private theorem natCast_pow_smul_eq (n : ℕ) (y : BMaxPlus p A) :
+    (p : c.S) ^ n • y = (p : BMaxPlus p A) ^ n * y := by
+  rw [Algebra.smul_def, map_pow, map_natCast]
+
+omit [IsDomain (PreTilt A p)] in
+private theorem isSMulRegular_bMaxPlus : IsSMulRegular (BMaxPlus p A) (p : c.S) := fun x y h ↦ by
+  have h' := c.natCast_pow_smul_eq 1 x
+  have h'' := c.natCast_pow_smul_eq 1 y
+  rw [pow_one, pow_one] at h' h''
+  exact (BMaxPlus.isUnit_natCast p A).isRegular.left (h'.symm.trans (h.trans h''))
+
+omit [IsDomain (PreTilt A p)] in
+/-- Every element of `B⁺_max` is approximated by `A_inf`, up to a power of `p`. -/
+private theorem exists_natCast_pow_smul_eq_add (y : BMaxPlus p A) (m : ℕ) :
+    ∃ (k : ℕ) (a : WittVector p (PreTilt A p)), ∃ w ∈ aMaxRange p A, (p : c.S) ^ k • y =
+      algebraMap (WittVector p (PreTilt A p)) (BMaxPlus p A) a + (p : c.S) ^ (k + m) • w := by
+  obtain ⟨k, a, w, hy⟩ := Completion.exists_natCast_pow_mul_eq_algebraMap_add_natCast_pow_mul m y
+  refine ⟨k, a, _, mem_aMaxRange.mpr ⟨w, rfl⟩, ?_⟩
+  rw [natCast_pow_smul_eq, natCast_pow_smul_eq, hy]
+
+include hpE in
+/-- A power of the maximal ideal of `S` maps `A_inf` into `p ^ n A_max`. -/
+private theorem exists_algebraMap_eq_natCast_pow_smul (n : ℕ) :
+    ∃ N : ℕ, ∀ a ∈ IsLocalRing.maximalIdeal c.S ^ N •
+      (⊤ : Submodule c.S (WittVector p (PreTilt A p))), ∃ b ∈ aMaxRange p A,
+        algebraMap (WittVector p (PreTilt A p)) (BMaxPlus p A) a = (p : c.S) ^ n • b := by
+  obtain ⟨N, hN⟩ := c.exists_maximalIdeal_pow_le n
+  refine ⟨N, fun a ha ↦ ?_⟩
+  obtain ⟨x, hx⟩ := (c.exists_toAMaxₗ_eq_natCast_pow_smul_iff hpE n a).mpr
+    (Submodule.smul_mono_left hN ha)
+  refine ⟨_, mem_aMaxRange.mpr ⟨x, rfl⟩, ?_⟩
+  rw [IsScalarTower.algebraMap_apply _ (AMax p A) (BMaxPlus p A), ← toAMaxₗ_apply, hx,
+    ← toBMaxPlusₗ_apply, map_smul, toBMaxPlusₗ_apply]
+
 /-- **Expansion in the extended coordinates.** For every `y ∈ B⁺_max` and `m`, for all large
 enough finite sets `F` of indices, `y - ∑ i ∈ F, b i * extendedCoord i y` is `p ^ m` times an
 element of the image of `A_max`. -/
@@ -512,37 +526,28 @@ theorem eventually_exists_sub_sum_extendedCoord_eq_natCast_pow_mul (y : BMaxPlus
         algebraMap (WittVector p (PreTilt A p)) (BMaxPlus p A) ((c.adicBasis hϖ).b i) *
           c.extendedCoord hpE hϖ i y =
           (p : BMaxPlus p A) ^ m * algebraMap (AMax p A) (BMaxPlus p A) w := by
-  obtain ⟨K, a, w, hy⟩ := Completion.exists_natCast_pow_mul_eq_algebraMap_add_natCast_pow_mul m y
-  obtain ⟨N, hN⟩ := c.exists_maximalIdeal_pow_le (K + m)
-  filter_upwards [(c.adicBasis hϖ).eventually_sub_sum_mem a N] with F hF
-  obtain ⟨x, hx⟩ := (c.exists_toAMaxₗ_eq_natCast_pow_smul_iff hpE (K + m) _).mpr
-    (Submodule.smul_mono_left hN hF)
-  choose v hv using fun i ↦ c.extendedCoord_mapsTo hpE hϖ i (Set.mem_range_self w)
-  refine ⟨_, sub_sum_eq_natCast_pow_mul (BMaxPlus.isUnit_natCast p A) hy (x := x) (v := v)
-    (s := fun i ↦ ((c.adicBasis hϖ).coord i a : WittVector p (PreTilt A p))) ?_ fun i ↦ ?_⟩
-  · simpa only [toAMaxₗ_apply, Algebra.smul_def, map_pow, map_natCast,
-      Algebra.algebraMap_ofSubsemiring_apply] using hx
-  · rw [← c.extendedCoord_mul_of_mem_SB hpE hϖ i (pow_mem (natCast_mem _ p) K), hy, map_add,
-      c.extendedCoord_mul_of_mem_SB hpE hϖ i (pow_mem (natCast_mem _ p) (K + m)),
-      c.extendedCoord_algebraMap, ← hv]
+  filter_upwards [(c.adicBasis hϖ).eventually_sub_sum_extendedCoord_mem c.isSMulRegular_bMaxPlus
+    (fun i a ↦ (c.extendedCoord_algebraMap hpE hϖ i a).trans (c.algebraMap_S_eq _).symm)
+    (fun i _ hw ↦ c.extendedCoord_mapsTo hpE hϖ i hw) (c.exists_algebraMap_eq_natCast_pow_smul hpE)
+    (c.exists_natCast_pow_smul_eq_add y m)] with F ⟨v, hv, hF⟩
+  obtain ⟨w, hw⟩ := mem_aMaxRange.mp hv
+  refine ⟨w, ?_⟩
+  rw [sub_sum_algebraMap_mul_eq, hw, ← c.natCast_pow_smul_eq]
+  exact hF
 
 /-- The extended coordinates of a chart separate the elements of `B⁺_max`. -/
 theorem eq_zero_of_forall_extendedCoord_eq_zero {y : BMaxPlus p A}
     (h : ∀ i, c.extendedCoord hpE hϖ i y = 0) : y = 0 := by
-  obtain ⟨⟨a, _, k, rfl⟩, ha⟩ := IsLocalization.surj (Submonoid.powers (p : AMax p A)) y
-  have : IsAdicComplete (Ideal.span {(p : AMax p A)}) (AMax p A) :=
-    AdicCompletion.isAdicComplete_span_natCast p
-  -- `p ^ k y` comes from `a ∈ A_max`, and the expansion shows that every power of `p` divides `a`
-  suffices ha0 : a = 0 by
-    refine ((BMaxPlus.isUnit_natCast p A).pow k).mul_left_eq_zero.mp ?_
-    simpa [ha0] using ha
-  refine IsHausdorff.eq_zero_of_forall_pow_dvd (p : AMax p A) fun m ↦ ?_
-  obtain ⟨F, w, hw⟩ :=
-    (c.eventually_exists_sub_sum_extendedCoord_eq_natCast_pow_mul hpE hϖ y m).exists
-  simp only [h, mul_zero, Finset.sum_const_zero, sub_zero] at hw
-  refine ⟨w * p ^ k, Completion.algebraMap_localizationAway_injective p _ ?_⟩
-  simp only [map_mul, map_pow, map_natCast] at ha ⊢
-  rw [← ha, hw, mul_assoc]
+  have : IsHausdorff (Ideal.span {(p : c.S)}) (aMaxRange p A) := by
+    have := c.isAdicComplete_aMax
+    exact .of_injective _ ((LinearEquiv.ofInjective (IsScalarTower.toAlgHom
+      (WittVector p (PreTilt A p)) (AMax p A) (BMaxPlus p A)).toLinearMap
+        (Completion.algebraMap_localizationAway_injective p _)).symm.restrictScalars
+          c.S).toLinearMap (LinearEquiv.injective _)
+  exact (c.adicBasis hϖ).eq_zero_of_forall_extendedCoord_eq_zero c.isSMulRegular_bMaxPlus
+    (fun i a ↦ (c.extendedCoord_algebraMap hpE hϖ i a).trans (c.algebraMap_S_eq _).symm)
+    (fun i _ hw ↦ c.extendedCoord_mapsTo hpE hϖ i hw) (c.exists_algebraMap_eq_natCast_pow_smul hpE)
+    (c.exists_natCast_pow_smul_eq_add y) h
 
 /-- Let `ν ∈ S` divide `E - p b`. For `y ∈ A_max`, `M : ℕ` and every index `i`, the extended
 coordinate at `i` satisfies `p ^ M * extendedCoord i y = s + ν ^ M * w` with `s ∈ S` and
@@ -558,7 +563,9 @@ theorem exists_natCast_pow_mul_extendedCoord_eq_add (i : c.adicBasisIndex hϖ) (
   refine ⟨(c.adicBasis hϖ).coord i a,
     c.extendedCoord hpE hϖ i (algebraMap (AMax p A) (BMaxPlus p A) x),
     c.extendedCoord_mem_SB hpE hϖ _ _, ?_⟩
-  have h := natCast_pow_mul_algebraMap_eq (B := BMaxPlus p A) hb
+  have h := congrArg (algebraMap (AMax p A) (BMaxPlus p A)) hb
+  rw [RingHom.map_mul, RingHom.map_pow, map_natCast, RingHom.map_add, RingHom.map_mul,
+    RingHom.map_pow, ← IsScalarTower.algebraMap_apply, ← IsScalarTower.algebraMap_apply] at h
   rw [← c.extendedCoord_mul_of_mem_SB hpE hϖ _ (pow_mem (natCast_mem _ p) M), h, map_add,
     c.extendedCoord_algebraMap, ← c.algebraMap_S_eq ν,
     c.extendedCoord_mul_of_mem_SB hpE hϖ _ (pow_mem (c.SB.algebraMap_mem ν) M)]
@@ -656,11 +663,12 @@ theorem algebraMap_E_dvd_map_sub {σ : BMaxPlus p A →+* BMaxPlus p A}
     algebraMap (WittVector p (PreTilt A p)) (BMaxPlus p A) c.E ∣ σ y - y :=
   c.algebraMap_dvd_map_sub hpE hσ c.E_mem_S (b := 0) (by simp) hS hy
 
+include hpE in
 /-- Let `xi p ε` generate the kernel of `θ`, and let `σ` commute with the Frobenius of `B⁺_max` and
-extend a ring endomorphism `σW` of `A_inf` that moves every `s ∈ S` by a multiple of `E`. Suppose
-that `p` is a nonzerodivisor of `A`, and let `ν ∈ A_inf` divide every `a` with
-`θ (φ ^ (m + 1) a) = 0` for all `m`. If `σ y - y = z b` with `y ∈ S_B`, then `ν ∣ b` in `B⁺_max`. -/
-theorem dvd_of_map_sub_eq_z_mul (hp : IsSMulRegular A (p : A))
+extend a ring endomorphism `σW` of `A_inf` that moves every `s ∈ S` by a multiple of `E`. Let
+`ν ∈ A_inf` divide every `a` with `θ (φ ^ (m + 1) a) = 0` for all `m`. If `σ y - y = z b` with
+`y ∈ S_B`, then `ν ∣ b` in `B⁺_max`. -/
+theorem dvd_of_map_sub_eq_z_mul
     {σW : WittVector p (PreTilt A p) →+* WittVector p (PreTilt A p)}
     (hS : ∀ s ∈ c.S, c.E ∣ σW s - s) {σ : BMaxPlus p A →+* BMaxPlus p A}
     (hσ : ∀ a, σ (algebraMap (WittVector p (PreTilt A p)) (BMaxPlus p A) a) =
@@ -672,29 +680,32 @@ theorem dvd_of_map_sub_eq_z_mul (hp : IsSMulRegular A (p : A))
     {b : BMaxPlus p A}
     (hb : σ y - y = algebraMap (WittVector p (PreTilt A p)) (BMaxPlus p A) c.z * b) :
     algebraMap (WittVector p (PreTilt A p)) (BMaxPlus p A) ν ∣ b := by
-  -- test `ν ∣ b` by `θ ∘ φ ^ (m + 1)`: `φ ^ (m + 1) (σ y - y)` is a multiple of `E`
-  refine BMaxPlus.dvd_of_forall_theta_iterate_frobenius_eq_zero p hp hker
+  -- test `ν ∣ b` by `g ∘ φ ^ (m + 1)`, for an extension `g : B⁺_max → A[1/p]` of `θ`:
+  -- `φ ^ (m + 1) (σ y - y)` is a multiple of `E`
+  obtain ⟨g, hg⟩ := BMaxPlus.exists_ringHom_algebraMap_eq_fontaineTheta p
+    c.ker_fontaineTheta_eq_span_E hpE
+  refine BMaxPlus.dvd_of_forall_map_iterate_frobenius_eq_zero p g (fun w ↦ by
+    rw [hg, algebraMap_fontaineTheta_eq_zero_iff c.ker_fontaineTheta_eq_span_E hpE]) hker
     (s := fun m ↦ m + 1) hν fun m ↦ ?_
   have hy' : (BMaxPlus.frobenius p A)^[m + 1] y ∈ c.SB :=
-    Set.MapsTo.iterate (fun _ ↦ c.frobenius_mem_SB (c.isWeaklyRegular_natCast_E hp)) _ hy
-  obtain ⟨u, hu⟩ := c.algebraMap_E_dvd_map_sub (c.isWeaklyRegular_natCast_E hp) hσ hS hy'
+    Set.MapsTo.iterate (fun _ ↦ c.frobenius_mem_SB hpE) _ hy
+  obtain ⟨u, hu⟩ := c.algebraMap_E_dvd_map_sub hpE hσ hS hy'
   have h1 := congrArg (BMaxPlus.frobenius p A)^[m + 1] hb
   rw [iterate_map_sub, hφ.iterate_left (m + 1) y, hu, iterate_map_mul,
     BMaxPlus.iterate_frobenius_algebraMap_wittVector] at h1
   have hz := c.isUnit_algebraMap_fontaineTheta_iterate_frobeniusEquiv_z (m + 1)
   simp only [WittVector.frobeniusEquiv_apply] at hz
-  have h2 := congrArg (BMaxPlus.theta p hp) h1
-  rw [map_mul, map_mul, BMaxPlus.theta_algebraMap_wittVector,
-    BMaxPlus.theta_algebraMap_wittVector, c.fontaineTheta_E, map_zero, zero_mul, eq_comm,
-    hz.mul_right_eq_zero] at h2
-  exact h2
+  have h2 := congrArg g h1
+  simp only [map_mul, hg, c.fontaineTheta_E, map_zero, zero_mul] at h2
+  exact hz.mul_right_eq_zero.mp h2.symm
 
+include hpE in
 /-- Let `xi p ε` generate the kernel of `θ`, and let `σ` commute with the Frobenius of `B⁺_max` and
 extend a ring endomorphism `σW` of `A_inf` that fixes the constants of the chart and satisfies
-`E ∣ σW z - z` and `z ∣ σW z`. Suppose that `p` is a nonzerodivisor of `A`, and let `ν ∈ A_inf`
-divide every `a` with `θ (φ ^ (m + 1) a) = 0` for all `m`. Then `z ν ∣ σ y - y` for every `y ∈ S_B`.
+`E ∣ σW z - z` and `z ∣ σW z`. Let `ν ∈ A_inf` divide every `a` with `θ (φ ^ (m + 1) a) = 0` for all
+`m`. Then `z ν ∣ σ y - y` for every `y ∈ S_B`.
 -/
-theorem z_mul_dvd_map_sub (hp : IsSMulRegular A (p : A))
+theorem z_mul_dvd_map_sub
     {σW : WittVector p (PreTilt A p) →+* WittVector p (PreTilt A p)}
     {σ : BMaxPlus p A →+* BMaxPlus p A}
     (hσ : ∀ a, σ (algebraMap (WittVector p (PreTilt A p)) (BMaxPlus p A) a) =
@@ -707,8 +718,8 @@ theorem z_mul_dvd_map_sub (hp : IsSMulRegular A (p : A))
     (hEz : c.E ∣ σW c.z - c.z) (hz : c.z ∣ σW c.z)
     (hφ : Function.Commute (BMaxPlus.frobenius p A) σ) {y : BMaxPlus p A} (hy : y ∈ c.SB) :
     algebraMap (WittVector p (PreTilt A p)) (BMaxPlus p A) (c.z * ν) ∣ σ y - y := by
-  obtain ⟨b, hb⟩ := c.z_dvd_map_sub (c.isWeaklyRegular_natCast_E hp) hσ hconst hz hy
-  obtain ⟨d, rfl⟩ := c.dvd_of_map_sub_eq_z_mul hp
+  obtain ⟨b, hb⟩ := c.z_dvd_map_sub hpE hσ hconst hz hy
+  obtain ⟨d, rfl⟩ := c.dvd_of_map_sub_eq_z_mul hpE
     (fun s hs ↦ c.dvd_map_sub σW hconst hEz hs) hσ hker hν hφ hy hb
   exact ⟨d, by rw [hb, map_mul]; ring⟩
 

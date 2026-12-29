@@ -13,6 +13,7 @@ public import TauCeti.RingTheory.Perfectoid.Cyclotomic.Period.Basic
 public import TauCeti.RingTheory.WittVector.Primitive.Basic
 import TauCeti.RingTheory.AdicCompletion.Perfection
 import TauCeti.RingTheory.AdicCompletion.Pow
+import TauCeti.RingTheory.Perfectoid.FontaineTheta.RegularPair
 import TauCeti.RingTheory.Regular.PrimePair
 import TauCeti.RingTheory.WittVector.Complete
 import TauCeti.RingTheory.WittVector.Primitive.Torsion
@@ -362,28 +363,16 @@ theorem uniformizer_ne_zero_of_isWeaklyRegular
 /-- If `p` is a nonzerodivisor of `A`, then `p, E` is a weakly regular sequence in `A_inf`. -/
 theorem isWeaklyRegular_natCast_E (hp : IsSMulRegular A (p : A)) :
     RingTheory.Sequence.IsWeaklyRegular (WittVector p (PreTilt A p))
-      [(p : WittVector p (PreTilt A p)), c.E] := by
-  refine RingTheory.Sequence.isWeaklyRegular_pair_of_dvd_mul_left
-    WittVector.isRegular_natCast.left.isSMulRegular fun x ⟨y, hy⟩ ↦ ?_
-  -- if `E x = p y`, then `p θ(y) = 0`, so `y = E t` and `E (x - p t) = 0`
-  have hθ : fontaineTheta A p y = 0 := hp (by
-    simpa [c.fontaineTheta_E] using (congrArg (fontaineTheta A p) hy).symm)
-  rw [← RingHom.mem_ker, c.ker_fontaineTheta_eq_span_E, Ideal.mem_span_singleton] at hθ
-  obtain ⟨t, rfl⟩ := hθ
-  exact ⟨t, (mul_cancel_left_mem_nonZeroDivisors c.isDistinguished_E.mem_nonZeroDivisors).mp
-    (by rw [hy]; ring)⟩
+      [(p : WittVector p (PreTilt A p)), c.E] :=
+  isWeaklyRegular_natCast_of_ker_fontaineTheta_eq_span c.ker_fontaineTheta_eq_span_E
+    c.isDistinguished_E.mem_nonZeroDivisors hp
 
 /-- If `θ` is surjective and `E` is regular modulo `p` in `A_inf`, then `p` is a nonzerodivisor of
 `A`. This is a converse of `isWeaklyRegular_natCast_E`. -/
 theorem isSMulRegular_natCast_of_surjective (hθ : Function.Surjective (fontaineTheta A p))
     (hE : IsSMulRegular (WittVector p (PreTilt A p) ⧸
-      Ideal.span {(p : WittVector p (PreTilt A p))}) c.E) : IsSMulRegular A (p : A) := by
-  refine isSMulRegular_iff_right_eq_zero_of_smul.mpr fun a ha ↦ ?_
-  obtain ⟨y, rfl⟩ := hθ a
-  rw [← RingHom.mem_ker, c.ker_fontaineTheta_eq_span_E, Ideal.mem_span_singleton]
-  refine dvd_of_dvd_mul_of_isSMulRegular_quotient WittVector.isRegular_natCast.left hE ?_
-  rw [← Ideal.mem_span_singleton, ← c.ker_fontaineTheta_eq_span_E, RingHom.mem_ker]
-  simpa using ha
+      Ideal.span {(p : WittVector p (PreTilt A p))}) c.E) : IsSMulRegular A (p : A) :=
+  isSMulRegular_natCast_of_ker_fontaineTheta_eq_span c.ker_fontaineTheta_eq_span_E hθ hE
 
 /-- When `(p : A) ≠ 0`, the Teichmüller element `z = [ϖ♭]` of a chart is nonzero. -/
 theorem z_ne_zero (hp : (p : A) ≠ 0) : c.z ≠ 0 :=

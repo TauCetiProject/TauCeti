@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Basis.Basic
+public import Mathlib.LinearAlgebra.TensorProduct.Basic
 public import TauCeti.Algebra.Module.Torsion.TateModule
 public import TauCeti.RingTheory.Perfectoid.Cyclotomic.RootSystem
 public import TauCeti.RingTheory.Perfectoid.PreTilt.Map
+import TauCeti.LinearAlgebra.TensorProduct.Cyclic
 import TauCeti.RingTheory.RootsOfUnity.PadicTateTwist
 
 /-!
@@ -47,6 +49,8 @@ primitive `p`-th root of unity
 * `TauCeti.PreTilt.padicIntEquivTateModule`: the Tate module is free of rank one on a primitive
   root system `ε`; it sends `c` to `c • ε` (`TauCeti.PreTilt.padicIntEquivTateModule_apply`),
   with levels `TauCeti.PreTilt.coe_tateModuleProj_padicIntEquivTateModule`.
+* `PreTilt.IsPrimitiveRootSystem.exists_eq_tmul`: the elements of `M ⊗ ℤ_p(1)` are pure tensors with
+  `ε`.
 * `PreTilt.IsPrimitiveRootSystem.exists_units_smul_eq`: two primitive root systems differ by a unit
   of `ℤ_p`.
 
@@ -59,6 +63,8 @@ primitive `p`-th root of unity
 public noncomputable section
 
 open Ideal _root_.PreTilt
+
+open scoped TensorProduct
 
 namespace TauCeti.PreTilt
 
@@ -267,6 +273,17 @@ theorem _root_.PreTilt.IsPrimitiveRootSystem.tateBasis_apply [IsDomain A] (i : U
     hε.tateBasis i = tateModuleEquiv A p hε.toTateSubgroup := by
   rw [IsPrimitiveRootSystem.tateBasis, Module.Basis.map_apply, Module.Basis.singleton_apply,
     padicIntEquivTateModule_one]
+
+/-- For every `ℤ_p`-module `M`, an element of `M ⊗ ℤ_p(1)` is a pure tensor with a given primitive
+root system. -/
+theorem _root_.PreTilt.IsPrimitiveRootSystem.exists_eq_tmul [IsDomain A] {M : Type*}
+    [AddCommMonoid M] [Module ℤ_[p] M] (x : M ⊗[ℤ_[p]] TateModule p (Additive Aˣ)) :
+    ∃ m : M, x = m ⊗ₜ tateModuleEquiv A p hε.toTateSubgroup :=
+  TensorProduct.exists_eq_tmul_of_span_singleton_eq_top
+    (Submodule.eq_top_iff'.mpr fun y ↦ by
+      obtain ⟨c, rfl⟩ := (padicIntEquivTateModule hε).surjective y
+      rw [padicIntEquivTateModule_apply]
+      exact Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self _)) x
 
 /-- The `n`-th level of the image of `c` under `padicIntEquivTateModule` is the `n`-th level of
 `ε` raised to the residue of `c` modulo `p ^ n`. -/

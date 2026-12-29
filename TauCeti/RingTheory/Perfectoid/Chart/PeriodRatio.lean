@@ -165,7 +165,7 @@ private theorem extendedCoord_ratio
     ⟨algebraMap ℚ_[p] _ ((p : ℚ_[p]) ^ n)⁻¹ * algebraMap _ _ s,
       mul_mem (c.algebraMap_padic_mem_SB _) (c.algebraMap_mem_SB hs), ?_⟩ h
   · -- `E ^ m ∣ x` in `B_dR⁺` means `E ^ m ∣ x` in `B⁺_max`, and `E ∈ S_B`
-    rw [BMaxPlus.toBDeRhamPlus_xi_pow_dvd_iff p _ c.ker_fontaineTheta_eq_span_E] at hx ⊢
+    rw [BMaxPlus.toBDeRhamPlus_pow_dvd_toBDeRhamPlus_iff p _ c.ker_fontaineTheta_eq_span_E] at hx ⊢
     obtain ⟨z, rfl⟩ := hx
     exact ⟨_, c.extendedCoord_mul_of_mem_SB hpE hϖ i (pow_mem c.algebraMap_E_mem_SB m) z⟩
   · exact (minpoly.irreducible (PadicAlgCl.isIntegral_toBDeRhamPlus α)).separable
