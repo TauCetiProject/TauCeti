@@ -8,16 +8,20 @@ module
 public import TauCeti.GroupTheory.Perm.Partition
 public import TauCeti.RepresentationTheory.OfMulAction
 public import TauCeti.RepresentationTheory.CharacterTable.FixedPointCount
-import TauCeti.RepresentationTheory.OfMulAction.Charpoly
+import TauCeti.RepresentationTheory.Charpoly
 import TauCeti.RepresentationTheory.Invariants
+import TauCeti.RepresentationTheory.OfMulAction.Charpoly
 
 /-!
-# Equivalent permutation representations descend to orbit spaces
+# Cycle types and orbit spaces of equivalent permutation representations
 
-Let a group `D` act on finite types `X` and `Y`, and let `I` be a normal subgroup of `D`. Then
-`D ⧸ I` permutes the `I`-orbits of `X` and of `Y`. This file shows that an equivalence of the
-permutation representations `k[X] ≃ k[Y]` of `D` induces an equivalence `k[X/I] ≃ k[Y/I]` of the
-permutation representations of `D ⧸ I` on the orbit spaces.
+Let a group `D` act on finite types `X` and `Y`. Over any nontrivial commutative ring `k`, an
+equivalence of the permutation representations `k[X]` and `k[Y]` gives equal fixed-point counts
+as natural numbers. These counts give an equivalence over `ℚ`, where the characteristic
+polynomial of each element determines its full cycle type.
+
+For a normal subgroup `I` of `D`, an equivalence `k[X] ≃ k[Y]` induces an equivalence
+`k[X/I] ≃ k[Y/I]` of the permutation representations of `D ⧸ I` on the `I`-orbits.
 
 The equivalence is the composite of three maps. The orbit sums identify `k[X/I]` with the
 representation of `D ⧸ I` on the `I`-invariants of `k[X]` (`TauCeti.orbitSumEquiv`). An
@@ -26,13 +30,9 @@ the quotient representations there (`Representation.Equiv.quotientToInvariants`,
 restriction `Representation.Equiv.res`). Finally the orbit sums of `Y` identify the
 `I`-invariants of `k[Y]` with `k[Y/I]`.
 
-Over any nontrivial commutative ring, equivalent permutation representations have equal
-fixed-point counts as natural numbers. So if `k[X]` and `k[Y]` are equivalent, every element of
-`D ⧸ I` fixes as many `I`-orbits of `X` as of `Y`. Applying the converse over `ℚ` gives a purely
-combinatorial statement: if each element of `D` fixes as many points of `X` as of `Y`, then each
-element of `D ⧸ I` fixes as many `I`-orbits of `X` as of `Y`. Over `ℚ`, comparing reversed
-characteristic polynomials via `Representation.Equiv.fullCycleType_toPerm_eq` also gives the same
-full cycle type on `X/I` and on `Y/I` for every element of `D ⧸ I`.
+Thus for nontrivial `k` each element of `D ⧸ I` has the same fixed-point count and full cycle
+type on `X/I` and `Y/I`. By the converse over `ℚ`, it suffices that each element of `D` fixes
+as many points of `X` as of `Y`.
 
 The motivating instance is the arithmetic of Gassmann triples. There `D` and `I` are the
 decomposition and inertia groups of a prime in a Galois group `G`, and `X` and `Y` are the coset
@@ -49,6 +49,8 @@ The fixed-point counts on `X` and `Y` determine the full cycle type of Frobenius
 
 ## Main results
 
+* `Representation.Equiv.fullCycleType_toPerm_eq`: over a nontrivial commutative ring, equivalent
+  permutation representations have equal full cycle types at every group element.
 * `Representation.Equiv.coeff_ofMulActionOrbitRelQuotient`: the coefficient of the induced
   equivalence at the orbit of `y` is the coefficient at `y` of the image of the corresponding
   orbit-constant vector.
@@ -57,9 +59,9 @@ The fixed-point counts on `X` and `Y` determine the full cycle type of Frobenius
   fixed-point counts under `D ⧸ I`.
 * `TauCeti.natCard_fixedBy_orbitRelQuotient_eq`: equal fixed-point counts
   on `X` and `Y` give equal fixed-point counts on the `I`-orbit spaces.
-* `TauCeti.fullCycleType_toPerm_orbitRelQuotient_eq_of_nonempty_equiv_ofMulAction`: in
-  characteristic zero, equivalent permutation representations of `D` induce the same full cycle
-  type on the `I`-orbit spaces for every element of `D ⧸ I`.
+* `TauCeti.fullCycleType_toPerm_orbitRelQuotient_eq_of_nonempty_equiv_ofMulAction`: over a
+  nontrivial commutative ring, equivalent permutation representations of `D` induce the same
+  full cycle type on the `I`-orbit spaces for every element of `D ⧸ I`.
 * `TauCeti.fullCycleType_toPerm_orbitRelQuotient_eq`: equal fixed-point counts on `X` and `Y`
   give equal full cycle types on the `I`-orbit spaces for every element of `D ⧸ I`.
 
@@ -75,6 +77,18 @@ public section
 open MulAction Representation
 
 namespace Representation.Equiv
+
+/-- **Equivalent permutation representations have the same full cycle types.** Over a nontrivial
+commutative ring, every group element acts on the two finite sets with the same multiset of cycle
+lengths, including a part of size one for each fixed point. -/
+theorem fullCycleType_toPerm_eq {R G X Y : Type*} [CommRing R] [Nontrivial R] [Group G]
+    [MulAction G X] [MulAction G Y] [Fintype X] [DecidableEq X] [Fintype Y] [DecidableEq Y]
+    (e : (ofMulAction R G X).Equiv (ofMulAction R G Y)) (g : G) :
+    (toPerm g : Equiv.Perm X).fullCycleType = (toPerm g : Equiv.Perm Y).fullCycleType := by
+  have h := TauCeti.natCard_fixedBy_eq_of_nonempty_equiv_ofMulAction R ⟨e⟩
+  obtain ⟨eℚ⟩ := (TauCeti.nonempty_equiv_ofMulAction_iff_forall_natCard_fixedBy_eq ℚ).2 h
+  simpa only [charpoly_ofMulAction_eq, Equiv.Perm.charpoly_lmapDomain_eq_iff] using
+    eℚ.charpoly_apply_eq g
 
 variable {k D X Y : Type*} [CommRing k] [Group D] [MulAction D X] [MulAction D Y]
   [Finite X] [Finite Y]
@@ -148,13 +162,13 @@ theorem natCard_fixedBy_orbitRelQuotient_eq
   natCard_fixedBy_orbitRelQuotient_eq_of_nonempty_equiv_ofMulAction ℚ
     ((nonempty_equiv_ofMulAction_iff_forall_natCard_fixedBy_eq ℚ).2 h) I d
 
-/-- **Cycle types on orbit spaces of equivalent permutation representations.** Over a commutative
-ring `k` of characteristic zero, if the permutation representations `k[X]` and `k[Y]` of `D` are
-equivalent, then for every normal subgroup `I` of `D`, every element of `D ⧸ I` acts with the same
-full cycle type on the `I`-orbits of `X` and of `Y`. -/
+/-- **Cycle types on orbit spaces of equivalent permutation representations.** Over a nontrivial
+commutative ring `k`, if the permutation representations `k[X]` and `k[Y]` of `D` are equivalent
+and `X` is finite, then for every normal subgroup `I` of `D`, every element of `D ⧸ I` acts with
+the same full cycle type on the `I`-orbits of `X` and of `Y`. -/
 theorem fullCycleType_toPerm_orbitRelQuotient_eq_of_nonempty_equiv_ofMulAction
-    {X Y : Type*} [MulAction D X] [MulAction D Y] [Finite X] [Finite Y]
-    (k : Type*) [CommRing k] [CharZero k]
+    {X Y : Type*} [MulAction D X] [MulAction D Y] [Finite X]
+    (k : Type*) [CommRing k] [Nontrivial k]
     (h : Nonempty ((ofMulAction k D X).Equiv (ofMulAction k D Y)))
     (I : Subgroup D) [I.Normal]
     [Fintype (orbitRel.Quotient I X)] [DecidableEq (orbitRel.Quotient I X)]
@@ -163,6 +177,8 @@ theorem fullCycleType_toPerm_orbitRelQuotient_eq_of_nonempty_equiv_ofMulAction
     (toPerm d : Equiv.Perm (orbitRel.Quotient I X)).fullCycleType =
       (toPerm d : Equiv.Perm (orbitRel.Quotient I Y)).fullCycleType := by
   obtain ⟨e⟩ := h
+  have : Finite Y :=
+    Module.Finite.finite_basis ((MonoidAlgebra.basis Y k).map e.toLinearEquiv.symm)
   exact (e.ofMulActionOrbitRelQuotient I).fullCycleType_toPerm_eq d
 
 /-- **Equal fixed-point counts imply equal cycle types on orbit spaces.** For a group `D` acting on

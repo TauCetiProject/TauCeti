@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.GroupTheory.Perm.Partition
-public import TauCeti.RepresentationTheory.Charpoly
-import TauCeti.LinearAlgebra.Charpoly.Permutation
+public import Mathlib.RepresentationTheory.Basic
+public import TauCeti.LinearAlgebra.Charpoly.Permutation
 
 /-!
 # Characteristic polynomials of permutation representations
@@ -17,9 +16,12 @@ permutation representation `Representation.ofMulAction R G Ω` is `∏ (X ^ d - 
 `det (1 - X g)` is `∏ (1 - X ^ d)`, where `d` ranges over the full cycle type of the permutation
 `MulAction.toPerm g` of `Ω`.
 
-In characteristic zero, the reversed product determines its multiset of exponents, so equivalent
-permutation representations induce permutations with the same full cycle type at every group
-element.
+In characteristic zero, the characteristic polynomial determines the full cycle type
+(`Equiv.Perm.charpoly_lmapDomain_eq_iff`). In prime characteristic `p`, a `p`-cycle and the
+identity on `p` points have the same characteristic polynomial `X ^ p - 1 = (X - 1) ^ p`.
+For the stronger hypothesis of an equivalence of representations, see
+`Representation.Equiv.fullCycleType_toPerm_eq` in
+`TauCeti.RepresentationTheory.OfMulAction.QuotientToInvariants`.
 
 ## Main results
 
@@ -32,8 +34,6 @@ element.
   at an element `g` in terms of `MulAction.toPerm g`.
 * `Representation.charpoly_ofMulAction_map`: the characteristic polynomial of a permutation
   representation commutes with every change of coefficient ring.
-* `Representation.Equiv.fullCycleType_toPerm_eq`: in characteristic zero, equivalent permutation
-  representations have equal full cycle types at every group element.
 -/
 
 public section
@@ -89,23 +89,5 @@ theorem reverse_charpoly_ofMulAction (g : G) :
     (ofMulAction R G Ω g).charpoly.reverse =
       ((MulAction.toPerm g : Equiv.Perm Ω).fullCycleType.map fun d ↦ 1 - X ^ d).prod := by
   rw [charpoly_ofMulAction_eq, Equiv.Perm.reverse_charpoly_lmapDomain]
-
-namespace Equiv
-
-/-- **Equivalent permutation representations have the same cycle types in characteristic zero.**
-Over a commutative ring of characteristic zero, if two permutation representations of a group `G`
-on finite sets are equivalent, then every element of `G` acts with the same full cycle type on both
-sets. -/
-theorem fullCycleType_toPerm_eq {R G X Y : Type*} [CommRing R] [CharZero R] [Group G]
-    [MulAction G X] [MulAction G Y] [Fintype X] [DecidableEq X] [Fintype Y] [DecidableEq Y]
-    (e : (ofMulAction R G X).Equiv (ofMulAction R G Y)) (g : G) :
-    (MulAction.toPerm g : Equiv.Perm X).fullCycleType =
-      (MulAction.toPerm g : Equiv.Perm Y).fullCycleType := by
-  have h : (Finsupp.lmapDomain R R (MulAction.toPerm g : Equiv.Perm X)).charpoly =
-      (Finsupp.lmapDomain R R (MulAction.toPerm g : Equiv.Perm Y)).charpoly := by
-    rw [← charpoly_ofMulAction_eq, ← charpoly_ofMulAction_eq, e.charpoly_apply_eq g]
-  exact (Equiv.Perm.charpoly_lmapDomain_eq_iff _ _).mp h
-
-end Equiv
 
 end Representation
