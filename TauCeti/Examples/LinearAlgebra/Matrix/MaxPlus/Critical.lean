@@ -27,7 +27,7 @@ Max-plus matrices over `ℝ` that test the theorems on the critical graph and th
   while `0 → 1 → 0` has weight `-1`. The walks `0` and `0 → 1 → 0` have the same ends and
   different weights, and the second uses the non-critical arc `0 → 1`. The eigenvector
   `(0, -1, -2, -2)` of the book, p. 144, is the maximum of the critical columns of the Kleene plus
-  at `0` and `2`, shifted by its entries there. The columns at `2` and `3` coincide, while the
+  at `0`, `2` and `3`, shifted by its entries there. The columns at `2` and `3` coincide, while the
   column at `0` is not a shift of them.
 * `singleCriticalLoop = [[-2, -2], [-2, 0]]` is irreducible with maximum cycle mean `0` and the
   single critical node `1`. The column of its Kleene plus at the non-critical node `0` is not an
@@ -161,14 +161,14 @@ theorem isCriticalArc_bcoqExample_iff {i j : Fin 4} :
 
 /-- The closed walk `2 → 3 → 3 → 2` uses only critical arcs, so it is critical
 (`Matrix.isCriticalCycle_of_isCriticalArc`). -/
-theorem isCriticalCycle_bcoqExample : bcoqExample.IsCriticalCycle ![2, 3, 3] :=
+theorem isCriticalCycle_bcoqExample_two_three_three : bcoqExample.IsCriticalCycle ![2, 3, 3] :=
   isCriticalCycle_of_isCriticalArc _ fun t ↦ isCriticalArc_bcoqExample_iff.mpr (by
     fin_cases t <;> decide)
 
 /-- The critical closed walk `2 → 3 → 3 → 2` has weight `0 + 0 + 0 = 0`. -/
 theorem cycleWeight_bcoqExample_two_three_three : bcoqExample.cycleWeight ![2, 3, 3] = 0 :=
   (isCriticalCycle_iff_cycleWeight_eq_zero isGreatest_cycleMeans_bcoqExample _).mp
-    isCriticalCycle_bcoqExample
+    isCriticalCycle_bcoqExample_two_three_three
 
 /-- The closed walk `0 → 1 → 0` has weight `-1`. -/
 theorem cycleWeight_bcoqExample_zero_one : bcoqExample.cycleWeight ![0, 1] = ↑(-1 : ℝ) := by
@@ -189,13 +189,14 @@ example : bcoqExample.walkWeight ![0] = 0 ∧ bcoqExample.walkWeight ![0, 1, 0] 
   simp [walkWeight_def, Fin.sum_univ_succ, bcoqExample_def, ← WithBot.coe_zero,
     ← WithBot.coe_add]
 
-/-- The eigenvector `(0, -1, -2, -2)` is the maximum of the columns of the Kleene plus at the
-critical nodes `0` and `2`, shifted by its entries `0` and `-2` there, as
-`Matrix.eq_sup_kleenePlus_of_isEigenpair` predicts. -/
+/-- The eigenvector `(0, -1, -2, -2)` is the maximum of the columns of the Kleene plus at all
+the critical nodes `0`, `2` and `3`, shifted by its entries `0`, `-2` and `-2` there, as
+`Matrix.eq_sup_kleenePlus_of_isEigenpair` predicts. The terms at `2` and `3` coincide. -/
 example :
     ![0, ((-1 : ℝ) : WithBot ℝ), ((-2 : ℝ) : WithBot ℝ), ((-2 : ℝ) : WithBot ℝ)] =
-      fun l ↦ max (kleenePlus bcoqExample l 0 + 0)
-        (kleenePlus bcoqExample l 2 + ((-2 : ℝ) : WithBot ℝ)) := by
+      fun l ↦ max (max (kleenePlus bcoqExample l 0 + 0)
+        (kleenePlus bcoqExample l 2 + ((-2 : ℝ) : WithBot ℝ)))
+          (kleenePlus bcoqExample l 3 + ((-2 : ℝ) : WithBot ℝ)) := by
   ext l
   fin_cases l <;> simp [kleenePlus_bcoqExample, ← WithBot.coe_zero, ← WithBot.coe_add]
 
@@ -210,14 +211,14 @@ example : bcoqExample.IsEigenpair 0 (fun l ↦ kleenePlus bcoqExample l 0) ∧
       (isCriticalNode_bcoqExample_iff.mpr (by decide))⟩
 
 /-- The columns of the Kleene plus of `bcoqExample` at the critical nodes `2` and `3`, joined by
-the critical arc `2 → 3`, coincide, and the entry at `(2, 3)` is `0`. -/
-theorem kleenePlus_bcoqExample_col_three (l : Fin 4) :
-    kleenePlus bcoqExample l 3 = kleenePlus bcoqExample l 2 ∧ kleenePlus bcoqExample 2 3 = 0 := by
+the critical arc `2 → 3`, coincide. -/
+theorem kleenePlus_bcoqExample_col_three_eq_col_two (l : Fin 4) :
+    kleenePlus bcoqExample l 3 = kleenePlus bcoqExample l 2 := by
   rw [kleenePlus_bcoqExample]
   fin_cases l <;> simp
 
 /-- `Matrix.kleenePlus_col_eq_of_reflTransGen` applied to the critical arc `2 → 3` of
-`bcoqExample` gives the same proportionality of columns. -/
+`bcoqExample` gives the same equality of columns, since the entry at `(2, 3)` is `0`. -/
 example (l : Fin 4) :
     kleenePlus bcoqExample l 3 = kleenePlus bcoqExample l 2 + kleenePlus bcoqExample 2 3 :=
   kleenePlus_col_eq_of_reflTransGen isGreatest_cycleMeans_bcoqExample
