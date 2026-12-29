@@ -16,7 +16,7 @@ import TauCeti.LinearAlgebra.Projectivization.Reduction
 Let `R` be a commutative ring with fraction field `K`. A *coprime representative* of a point of
 the projective line `ℙ¹(K) = ℙ(K²)` is a pair `(a, b)` of coprime elements of `R` whose image in
 `K²` represents the point. Two coprime representatives of the same point differ by a unit of `R`:
-if `a • (a', b') = (a, b)` with `a ∈ K` and `1 = p a' + q b'`, then `a = p a + q b` lies in `R`,
+if `λ • (a', b') = (a, b)` with `λ ∈ K` and `1 = p a' + q b'`, then `λ = p a + q b` lies in `R`,
 and symmetrically for its inverse. When `R` is a Bézout domain, for instance a principal ideal
 domain, every point has a coprime representative: clear the denominators of any representative
 and divide by the gcd of its coordinates.
@@ -37,21 +37,24 @@ public section
 
 open scoped LinearAlgebra.Projectivization
 
-/-- A coprime pair stays nonzero under an injective algebra map. -/
-theorem IsCoprime.algebraMap_comp_ne_zero {R K : Type*} [CommRing R] [Nontrivial R] [Semiring K]
-    [Algebra R K] [FaithfulSMul R K] {y : Fin 2 → R} (hy : IsCoprime (y 0) (y 1)) :
+/-- A coprime pair stays nonzero under an algebra map to a nontrivial semiring: if both images
+vanish, so does the image of `1 = p y₀ + q y₁`. -/
+theorem IsCoprime.algebraMap_comp_ne_zero {R K : Type*} [CommSemiring R] [Semiring K]
+    [Nontrivial K] [Algebra R K] {y : Fin 2 → R} (hy : IsCoprime (y 0) (y 1)) :
     algebraMap R K ∘ y ≠ 0 := fun h ↦ by
-  have h0 : y = 0 :=
-    funext fun i ↦ FaithfulSMul.algebraMap_injective R K (by simpa using congrFun h i)
-  rw [h0] at hy
-  exact not_isCoprime_zero_zero hy
+  obtain ⟨p, q, hpq⟩ := hy
+  have h0 : algebraMap R K (y 0) = 0 := congrFun h 0
+  have h1 : algebraMap R K (y 1) = 0 := congrFun h 1
+  have := congrArg (algebraMap R K) hpq
+  rw [map_add, map_mul, map_mul, h0, h1, map_one, mul_zero, mul_zero, add_zero] at this
+  exact zero_ne_one this
 
 namespace Projectivization
 
 /-- **Coprime representatives are unique up to a unit.** Two coprime pairs over `R` define the
 same point of `ℙ¹(K)` exactly when they differ by a unit of `R`. -/
-theorem mk_algebraMap_comp_eq_mk_iff_of_isCoprime {R K : Type*} [CommRing R] [Nontrivial R]
-    [Field K] [Algebra R K] [FaithfulSMul R K] {y y' : Fin 2 → R} (hy : IsCoprime (y 0) (y 1))
+theorem mk_algebraMap_comp_eq_mk_iff_of_isCoprime {R K : Type*} [CommRing R] [Field K]
+    [Algebra R K] [FaithfulSMul R K] {y y' : Fin 2 → R} (hy : IsCoprime (y 0) (y 1))
     (hy' : IsCoprime (y' 0) (y' 1)) :
     mk K (algebraMap R K ∘ y) hy.algebraMap_comp_ne_zero =
         mk K (algebraMap R K ∘ y') hy'.algebraMap_comp_ne_zero ↔
@@ -82,8 +85,8 @@ theorem mk_algebraMap_comp_eq_mk_iff_of_isCoprime {R K : Type*} [CommRing R] [No
 /-- **Coprime representatives over a Bézout domain.** Every point of `ℙ¹(K)` is represented by the
 image of a coprime pair over `R`: clear the denominators of a representative and divide by the gcd
 of its coordinates. -/
-theorem exists_isCoprime_mk_algebraMap_comp_eq (R : Type*) {K : Type*} [CommRing R] [Nontrivial R]
-    [IsBezout R] [Field K] [Algebra R K] [IsFractionRing R K] (P : ℙ K (Fin 2 → K)) :
+theorem exists_isCoprime_mk_algebraMap_comp_eq (R : Type*) {K : Type*} [CommRing R] [IsBezout R]
+    [Field K] [Algebra R K] [IsFractionRing R K] (P : ℙ K (Fin 2 → K)) :
     ∃ (y : Fin 2 → R) (hy : IsCoprime (y 0) (y 1)),
       mk K (algebraMap R K ∘ y) hy.algebraMap_comp_ne_zero = P := by
   have := IsDomain.of_faithfulSMul R K

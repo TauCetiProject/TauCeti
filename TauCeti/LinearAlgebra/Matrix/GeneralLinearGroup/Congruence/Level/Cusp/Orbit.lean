@@ -11,6 +11,8 @@ public import Mathlib.LinearAlgebra.Matrix.SpecialLinearGroup
 public import Mathlib.LinearAlgebra.Projectivization.Action
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Coprime
+import TauCeti.RingTheory.Ideal.Quotient.UnitModulo
+import TauCeti.RingTheory.Ideal.Span.SingletonSup
 
 /-!
 # When two cusps of `K₀(𝔫)` are equivalent
@@ -35,8 +37,8 @@ carries `v` to `w` only up to a scalar `t`, the unit must be a square, since res
 multiplies `a' b'` by `t²` (`TauCeti.GL2K0.exists_toGL_smul_eq_units_smul_iff`). Everything here
 holds over an arbitrary commutative ring.
 
-Over a domain `A` with fraction field `K`, coprime pairs are the coprime representatives of points
-of `ℙ¹(K)`, unique up to a unit of `A`. So the same invariants decide when two points of `ℙ¹(K)`
+For a subring `A` of a field `K`, coprime pairs are the coprime representatives of points of
+`ℙ¹(K)`, unique up to a unit of `A`. So the same invariants decide when two points of `ℙ¹(K)`
 are in one orbit of the image of `K₀(𝔫)` in `GL₂(K)`, or of its determinant-one part: when they
 are the same *cusp*. For the ring of integers of an imaginary quadratic field of class number
 one, every point has such a representative, and these are the cusps of the Bianchi congruence
@@ -68,14 +70,6 @@ variable {A : Type*} [CommRing A] {𝔫 : Ideal A}
 
 namespace GL2K0
 
-private theorem smul_apply_zero (γ : GL (Fin 2) A) (v : Fin 2 → A) :
-    (γ • v) 0 = γ 0 0 * v 0 + γ 0 1 * v 1 := by
-  simp [Units.smul_def, smul_eq_mulVec, mulVec, dotProduct, Fin.sum_univ_two]
-
-private theorem smul_apply_one (γ : GL (Fin 2) A) (v : Fin 2 → A) :
-    (γ • v) 1 = γ 1 0 * v 0 + γ 1 1 * v 1 := by
-  simp [Units.smul_def, smul_eq_mulVec, mulVec, dotProduct, Fin.sum_univ_two]
-
 /-- **`K₀(𝔫)` preserves the ideal `(b) + 𝔫`** of a vector `(a, b)`: the second coordinate of
 `γ (a, b)` is `c a + d b` with `c ∈ 𝔫`, and the same holds for `γ⁻¹`. -/
 theorem span_smul_apply_one_sup {γ : GL (Fin 2) A} (hγ : γ ∈ GL2K0 𝔫) (v : Fin 2 → A) :
@@ -83,7 +77,7 @@ theorem span_smul_apply_one_sup {γ : GL (Fin 2) A} (hγ : γ ∈ GL2K0 𝔫) (v
   suffices h : ∀ γ ∈ GL2K0 𝔫, ∀ v : Fin 2 → A, span {(γ • v) 1} ⊔ 𝔫 ≤ span {v 1} ⊔ 𝔫 from
     le_antisymm (h γ hγ v) (by simpa using h γ⁻¹ (inv_mem hγ) (γ • v))
   intro γ hγ v
-  rw [sup_le_iff, span_le, Set.singleton_subset_iff, smul_apply_one]
+  rw [sup_le_iff, span_le, Set.singleton_subset_iff, GeneralLinearGroup.smul_fin_two_apply]
   exact ⟨add_mem (mem_sup_right (mul_mem_right _ _ (mem_iff.mp hγ)))
     (mem_sup_left (mul_mem_left _ _ (mem_span_singleton_self _))), le_sup_right⟩
 
@@ -100,27 +94,10 @@ private theorem smul_mul_smul_sub_det_mem {γ : GL (Fin 2) A} (hγ : γ ∈ GL2K
       (mem_sup_left (mem_span_singleton_self _))
   have key : (γ • v) 0 * (γ • v) 1 - (γ : Matrix (Fin 2) (Fin 2) A).det * (v 0 * v 1) =
       (γ 0 0 * v 0 * v 0 + 2 * γ 0 1 * v 0 * v 1) * γ 1 0 + γ 0 1 * γ 1 1 * (v 1 * v 1) := by
-    rw [smul_apply_zero, smul_apply_one, det_fin_two]
+    rw [GeneralLinearGroup.smul_fin_two_apply, GeneralLinearGroup.smul_fin_two_apply, det_fin_two]
     ring
   rw [key]
   exact add_mem (mem_sup_right (mul_mem_left _ _ hc)) (mem_sup_left (mul_mem_left _ _ hb))
-
-/-- The products of the ideals `(b) + 𝔫` and `(b') + 𝔫` lie in `(b b') + 𝔫`. -/
-private theorem mul_mem_span_mul_sup {b b' r s : A} (hr : r ∈ span {b} ⊔ 𝔫)
-    (hs : s ∈ span {b'} ⊔ 𝔫) : r * s ∈ span {b * b'} ⊔ 𝔫 := by
-  obtain ⟨p, n, hn, rfl⟩ := mem_span_singleton_sup.mp hr
-  obtain ⟨q, m, hm, rfl⟩ := mem_span_singleton_sup.mp hs
-  rw [mem_span_singleton_sup]
-  exact ⟨p * q, p * b * m + n * (q * b' + m), add_mem (mul_mem_left _ _ hm) (mul_mem_right _ _ hn),
-    by ring⟩
-
-/-- If `x a + y b = 1` and `b² ∈ J`, then `a` is invertible modulo `J`: `x (2 - x a)` is an inverse,
-since `1 - x a (2 - x a) = (1 - x a)² = y² b²`. -/
-private theorem mem_of_mul_mem_of_add_mul_eq_one {J : Ideal A} {a b x y z : A}
-    (hxy : x * a + y * b = 1) (hb : b * b ∈ J) (h : a * z ∈ J) : z ∈ J := by
-  have : z = x * (2 - x * a) * (a * z) + y ^ 2 * (b * b) * z := by
-    linear_combination (-(1 - x * a + y * b) * z) * hxy
-  exact this ▸ add_mem (mul_mem_left _ _ h) (mul_mem_right _ _ (mul_mem_left _ _ hb))
 
 /-- **The matrix realising the criterion.** If `v = (a, b)` and `w = (a', b')` are coprime pairs
 with `(b) + 𝔫 = (b') + 𝔫 = 𝔡` and `δ a b - α a' b' ∈ 𝔡² + 𝔫`, then some matrix of determinant
@@ -136,16 +113,16 @@ private theorem exists_matrix_mulVec_eq {v w : Fin 2 → A} (hv : IsCoprime (v 0
   have hvJ : v 1 ∈ span {w 1} ⊔ 𝔫 := h𝔡 ▸ mem_sup_left (mem_span_singleton_self _)
   have hwJ : w 1 ∈ span {v 1} ⊔ 𝔫 := h𝔡.symm ▸ mem_sup_left (mem_span_singleton_self _)
   -- `J = (b b') + 𝔫` contains `𝔡² + 𝔫`, and in particular `b²` and `b'²`.
-  have hbb : v 1 * v 1 ∈ J :=
-    mul_mem_span_mul_sup (mem_sup_left (mem_span_singleton_self _)) hvJ
+  have hbb : v 1 * v 1 ∈ J := span_singleton_sup_mul_span_singleton_sup_le 𝔫 _ _
+    (mul_mem_mul (mem_sup_left (mem_span_singleton_self _)) hvJ)
   have hbb' : w 1 * w 1 ∈ J := by
-    simpa [J, mul_comm] using mul_mem_span_mul_sup (𝔫 := 𝔫) (b := w 1) (b' := v 1)
-      (mem_sup_left (mem_span_singleton_self _)) hwJ
+    simpa [J, mul_comm] using span_singleton_sup_mul_span_singleton_sup_le 𝔫 (w 1) (v 1)
+      (mul_mem_mul (mem_sup_left (mem_span_singleton_self _)) hwJ)
   have hJ : (span {v 1} ⊔ 𝔫) ^ 2 ⊔ 𝔫 ≤ J := by
     refine sup_le ?_ le_sup_right
     rw [sq]
     nth_rw 2 [h𝔡]
-    exact mul_le.mpr fun r hr s hs ↦ mul_mem_span_mul_sup hr hs
+    exact span_singleton_sup_mul_span_singleton_sup_le 𝔫 _ _
   -- The lower-left entry of `g' (α β; 0 δ) g⁻¹` is `X - β b b'`, and `X ∈ J`.
   set X := α * w 1 * x - δ * v 1 * x'
   have hX : X ∈ J := by
@@ -165,8 +142,11 @@ private theorem exists_matrix_mulVec_eq {v w : Fin 2 → A} (hv : IsCoprime (v 0
     convert hn using 1
     linear_combination -hβ
   · ext i
-    fin_cases i <;> simp [mulVec, dotProduct, Fin.sum_univ_two] <;>
-      linear_combination (α * w _) * hxy
+    fin_cases i
+    · simp [mulVec, dotProduct, Fin.sum_univ_two]
+      linear_combination (α * w 0) * hxy
+    · simp [mulVec, dotProduct, Fin.sum_univ_two]
+      linear_combination (α * w 1) * hxy
 
 /-- **When `K₀(𝔫)` carries one coprime pair to another.** For coprime pairs `v = (a, b)` and
 `w = (a', b')`, some `γ ∈ K₀(𝔫)` satisfies `γ v = w` exactly when `(b) + 𝔫 = (b') + 𝔫 = 𝔡` and
@@ -213,15 +193,17 @@ theorem exists_toGL_smul_eq_units_smul_iff {v w : Fin 2 → A} (hv : IsCoprime (
   · rintro ⟨h𝔡, u, hu⟩
     obtain ⟨M, hdet, hM, hMv⟩ := exists_matrix_mulVec_eq hv hw h𝔡 u (u⁻¹ : Aˣ)
       (by convert mul_mem_left _ ((u⁻¹ : Aˣ) : A) hu using 1; simp [mul_sub, ← mul_assoc, sq])
-    refine ⟨(⟨M, by simp [hdet]⟩ : SL(2, A)), mem_iff.mpr hM, u, ?_⟩
-    -- The matrix of `toGL ⟨M, _⟩` is `M` by definition (`SpecialLinearGroup.coe_GL_coe_matrix`).
-    rw [Units.smul_def, smul_eq_mulVec, Units.smul_def]
-    exact hMv
+    obtain ⟨γ, hγ⟩ : ∃ γ : SL(2, A), (γ : Matrix (Fin 2) (Fin 2) A) = M :=
+      ⟨⟨M, by simp [hdet]⟩, rfl⟩
+    refine ⟨γ, mem_iff.mpr ?_, u, ?_⟩
+    · rwa [SpecialLinearGroup.coe_GL_coe_matrix, hγ]
+    · rw [Units.smul_def, SpecialLinearGroup.coe_GL_coe_matrix, hγ, smul_eq_mulVec, Units.smul_def]
+      exact hMv
 
-variable {K : Type*} [Nontrivial A] [Field K] [Algebra A K] [IsFractionRing A K]
+variable {K : Type*} [Field K] [Algebra A K] [FaithfulSMul A K]
 
 /-- **When two points of `ℙ¹(K)` are equivalent under `K₀(𝔫)`.** For coprime pairs `v = (a, b)` and
-`w = (a', b')` over a domain `A` with fraction field `K`, the points `[v]` and `[w]` of `ℙ¹(K)` lie
+`w = (a', b')` over a subring `A` of a field `K`, the points `[v]` and `[w]` of `ℙ¹(K)` lie
 in one orbit of the image of `K₀(𝔫)` in `GL₂(K)` exactly when `(b) + 𝔫 = (b') + 𝔫 = 𝔡` and
 `a b ≡ u a' b'` modulo `𝔡² + 𝔫` for some unit `u`. -/
 theorem orbitRel_map_mk_iff {v w : Fin 2 → A} (hv : IsCoprime (v 0) (v 1))
@@ -250,7 +232,7 @@ theorem orbitRel_map_mk_iff {v w : Fin 2 → A} (hv : IsCoprime (v 0) (v 1))
     simp only [← GeneralLinearGroup.comp_smul_eq_map_smul]
 
 /-- **When two points of `ℙ¹(K)` are equivalent under `K₀(𝔫) ∩ SL₂(A)`.** For coprime pairs
-`v = (a, b)` and `w = (a', b')` over a domain `A` with fraction field `K`, the points `[v]` and
+`v = (a, b)` and `w = (a', b')` over a subring `A` of a field `K`, the points `[v]` and
 `[w]` of `ℙ¹(K)` lie in one orbit of the image in `GL₂(K)` of the matrices of `SL₂(A)` with
 lower-left entry in `𝔫` exactly when `(b) + 𝔫 = (b') + 𝔫 = 𝔡` and `a b ≡ u² a' b'` modulo
 `𝔡² + 𝔫` for some unit `u`. -/
