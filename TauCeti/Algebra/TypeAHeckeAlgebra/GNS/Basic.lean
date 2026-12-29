@@ -5,11 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.TypeAHeckeAlgebra.Star.Basic
-public import TauCeti.Algebra.TypeAHeckeAlgebra.UnitaryStar
+public import TauCeti.Algebra.TypeAHeckeAlgebra.Star.Eigenprojection
 public import TauCeti.Analysis.StarAlgebra.GNS.Bounded
-import TauCeti.Algebra.TypeAHeckeAlgebra.BalancedProjection.Basic
-import TauCeti.Algebra.Star.SelfAdjoint
+import TauCeti.Algebra.Order.Star.Basic
 
 /-!
 # Bounded GNS representations of the infinite Hecke algebra
@@ -43,14 +41,6 @@ private theorem continuous_leftMul_of_continuous_leftMul_T
 section RealParameter
 
 variable [hq : Fact (IsSelfAdjoint (q : ℂ))]
-
-/-- The native eigenprojection is a star projection for the real-parameter involution. -/
-theorem isStarProjection_eigenprojection (s : ℂˣ) (hs : (s : ℂ) = q + ↑q⁻¹) (i : ℕ) :
-    IsStarProjection ((↑s⁻¹ : ℂ) • (T q i + algebraMap ℂ _ (↑q⁻¹ : ℂ))) := by
-  have hqi := Units.isSelfAdjoint_coe_inv hq.out
-  have hsi := Units.isSelfAdjoint_coe_inv (u := s) (hs.symm ▸ hq.out.add hqi)
-  exact ⟨isIdempotentElem_eigenprojection s hs i,
-    hsi.smul ((isSelfAdjoint_iff.mpr (star_T (q := q) i)).add (hqi.algebraMap _))⟩
 
 open scoped ComplexOrder in
 /-- Every element acts boundedly in the GNS representation for the real-parameter involution. -/

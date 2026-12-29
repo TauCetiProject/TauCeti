@@ -6,14 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Star.SelfAdjoint
-public import Mathlib.Algebra.Order.Star.Basic
 public import Mathlib.Algebra.Algebra.Defs
 public import Mathlib.Data.Fintype.Prod
 import Mathlib.Tactic.Abel
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Ring.Hom
 import TauCeti.Algebra.Ring.Involution
-import TauCeti.Algebra.Ring.Units
 
 /-!
 # Nilpotent self-adjoint elements, anticommutation and star transposition
@@ -116,14 +114,6 @@ theorem IsSelfAdjoint.eq_zero_of_isNilpotent {x : R} (hx : IsSelfAdjoint x)
   exact key m (pow_eq_zero_of_le m.lt_two_pow_self.le hm)
 
 end Nilpotent
-
-/-- A self-adjoint unit in a nontrivial star-ordered ring has nonzero sum with its inverse. -/
-theorem IsSelfAdjoint.val_add_val_inv_ne_zero {R : Type*} [Ring R] [PartialOrder R]
-    [StarRing R] [StarOrderedRing R] [Nontrivial R] {q : Rˣ} (hq : IsSelfAdjoint (q : R)) :
-    (q : R) + ↑q⁻¹ ≠ 0 := by
-  apply right_ne_zero_of_mul (a := (q : R))
-  rw [q.val_mul_val_add_val_inv]
-  exact (add_pos_of_pos_of_nonneg zero_lt_one hq.sq_nonneg).ne'
 
 /-- If `e + x` and `e` are self-adjoint, then so is `x`. -/
 theorem IsSelfAdjoint.of_add_right {R : Type*} [AddCommGroup R] [StarAddMonoid R] {e x : R}

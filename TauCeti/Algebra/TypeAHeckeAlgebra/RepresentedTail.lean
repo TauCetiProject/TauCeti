@@ -26,7 +26,7 @@ namespace AlgHom
 
 open TauCeti TauCeti.InfiniteTypeAHeckeAlgebra
 
-variable {R A : Type*} [CommRing R] [Ring A] [Algebra R A]
+variable {R A : Type*} [CommRing R] [Semiring A] [Algebra R A]
   {q : Rˣ} (π : InfiniteTypeAHeckeAlgebra R q →ₐ[R] A)
 
 /-- The image on the first `n` strands of the tail starting at generator `m`.
@@ -92,6 +92,7 @@ theorem representedTailStage_eq_adjoin_wenzlProjection (m n : ℕ) (u : Rˣ) :
   refine forall_congr' fun i => ?_
   rw [← and_imp]
   refine imp_congr_right fun _ => ?_
+  let : Ring A := Algebra.semiringToRing R
   rw [Set.mem_preimage, map_smul, map_sub, AlgHom.commutes, map_smul]
   simp only [SetLike.mem_coe, ← Subalgebra.mem_toSubmodule]
   rw [S.toSubmodule.smul_mem_iff_of_isUnit (u⁻¹).isUnit,
