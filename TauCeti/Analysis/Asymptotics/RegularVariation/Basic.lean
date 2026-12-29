@@ -476,11 +476,10 @@ theorem IsRegularlyVarying.tendsto_comp_div_of_tendsto_div {ρ : ℝ} {U : ℝ �
     (hf : Tendsto f l atTop) (hgf : Tendsto (fun i ↦ g i / f i) l (𝓝 x)) :
     Tendsto (fun i ↦ U (g i) / U (f i)) l (𝓝 (x ^ ρ)) := by
   obtain ⟨b, hb⟩ := hU
-  let V := fun t ↦ U (max b t)
-  have hV : Measurable V := hb.comp
-    (show Measurable (fun t : ℝ ↦ (⟨max b t, le_max_left b t⟩ : Ici b)) by fun_prop)
-  have he : U =ᶠ[atTop] V := by
-    filter_upwards [eventually_ge_atTop b] with t ht using by simp [V, max_eq_right ht]
+  obtain ⟨V, hV, hEq⟩ :=
+    (MeasurableEmbedding.subtypeVal measurableSet_Ici).exists_measurable_extend hb (fun _ ↦ ⟨0⟩)
+  have he : U =ᶠ[atTop] V :=
+    eventuallyEq_of_mem (Ici_mem_atTop b) fun t ht ↦ (congrFun hEq ⟨t, ht⟩).symm
   have hg : Tendsto g l atTop := by
     refine (hgf.pos_mul_atTop hx hf).congr' ?_
     filter_upwards [hf.eventually_gt_atTop 0] with i hi using div_mul_cancel₀ _ hi.ne'
