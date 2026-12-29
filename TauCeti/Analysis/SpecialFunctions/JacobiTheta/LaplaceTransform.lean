@@ -261,12 +261,13 @@ private lemma integral_norm_imagePair_le {s c β : ℂ} {ℓ : ℝ} (hs : 0 < s.
       ≤ ∫ t in Ioi (0 : ℝ),
           2 * ℓ * (cexp (-(s.re : ℂ) * t) • gaussImage ((2 * n * ℓ : ℝ) : ℂ) t).re :=
         integral_mono_of_nonneg (ae_of_all _ fun _ ↦ norm_nonneg _)
-          (hint.re.const_mul _) ((ae_restrict_mem measurableSet_Ioi).mono hbound)
+          (by simpa only [gaussImage, RCLike.re_eq_complex_re] using hint.re.const_mul (2 * ℓ))
+          ((ae_restrict_mem measurableSet_Ioi).mono hbound)
     _ = 2 * ℓ * (cexp (-(((2 * n * ℓ : ℝ) : ℂ) * (s.re : ℂ) ^ (1 / 2 : ℂ))) /
           (s.re : ℂ) ^ (1 / 2 : ℂ)).re := by
         rw [integral_const_mul, ← hb.integral_eq]
         congr 1
-        exact integral_re hint
+        simpa only [gaussImage, RCLike.re_eq_complex_re] using integral_re hint
     _ ≤ 2 * ℓ * ‖cexp (-(((2 * n * ℓ : ℝ) : ℂ) * (s.re : ℂ) ^ (1 / 2 : ℂ))) /
           (s.re : ℂ) ^ (1 / 2 : ℂ)‖ := by
         gcongr
@@ -305,10 +306,10 @@ private lemma hasLaplace_of_hasSum_imagePair {s c β : ℂ} {ℓ : ℝ} {f : ℝ
     (((summable_geometric_of_lt_one (norm_nonneg _)
       (hratio (z := s.re) (by rwa [ofReal_re]))).mul_left (2 * ℓ)).div_const _).of_nonneg_of_le
       (fun _ ↦ integral_nonneg fun _ ↦ norm_nonneg _)
-      fun n ↦ integral_norm_imagePair_le hs hβ hc n
+      fun n ↦ by simpa only [smul_eq_mul] using integral_norm_imagePair_le hs hβ hc n
   have hae : ∀ᵐ (t : ℝ) ∂volume.restrict (Ioi (0 : ℝ)),
       HasSum (fun n ↦ cexp (-s * t) • (ℓ * imagePair c β ℓ n t)) (cexp (-s * t) • f t) :=
-    (ae_restrict_mem measurableSet_Ioi).mono fun t ht ↦ (hf t ht).mul_left _
+    (ae_restrict_mem measurableSet_Ioi).mono fun t ht ↦ (hf t ht).const_smul _
   refine HasLaplace.intro (integrable_of_hasSum_of_summable_integral_norm hint hsum hae) ?_
   have h := hasSum_integral_of_summable_integral_norm hint hsum
   rw [integral_congr_ae (hae.mono fun t ht ↦ ht.tsum_eq)] at h
