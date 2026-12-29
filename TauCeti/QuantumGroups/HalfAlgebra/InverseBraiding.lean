@@ -63,7 +63,7 @@ private theorem freePairing_prod_ofFn_inv_rev {n : ℕ} (i j : Fin n → I) :
       (univ.filter fun p : Fin n × Fin n => p.1 < p.2) \ univ.inversions w := by
     have hrev : ((Fin.revPerm * w : Equiv.Perm (Fin n)) : Fin n → Fin n) = Fin.rev ∘ w :=
       funext fun a => by simp only [Equiv.Perm.mul_apply, Fin.revPerm_apply, Function.comp_apply]
-    rw [hrev, inversions_comp_strictAnti w.injective (fun _ _ h => Fin.rev_lt_rev.mpr h),
+    rw [hrev, inversions_comp_strictAnti w.injective.injOn (fun _ _ h => Fin.rev_lt_rev.mpr h),
       univ_product_univ]
   have hsub : univ.inversions w ⊆ (univ.filter fun p : Fin n × Fin n => p.1 < p.2) := by
     simpa only [univ_product_univ] using univ.inversions_subset_filter_lt (w : Fin n → Fin n)

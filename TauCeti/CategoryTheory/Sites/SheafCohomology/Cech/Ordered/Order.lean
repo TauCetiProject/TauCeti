@@ -58,19 +58,20 @@ private lemma changeOrder_absorption (o₁ o₂ : LinearOrder ι) :
       (σ.surjective.range_comp b)
     -- Multiplicativity of inversion signs makes sorting in either order compatible.
     have hsign₁ := @Finset.neg_one_pow_card_inversions_comp _ _ ι _ _ o₁ ℤ _ _
-      σ.toEmbedding b hb univ
+      σ.toEmbedding b univ hb.injOn
     have hsign₂ := @Finset.neg_one_pow_card_inversions_comp _ _ ι _ _ o₂ ℤ _ _
-      σ.toEmbedding b hb univ
+      σ.toEmbedding b univ hb.injOn
     simp only [map_univ_equiv, Equiv.coe_toEmbedding] at hsign₁ hsign₂
     dsimp only [σ] at hsign₂
     have hmono := @Tuple.strictMono_comp_sort ι o₂ _ b hb
-    rw [inversions_eq_empty_of_monotone hmono.monotone, card_empty, pow_zero] at hsign₂
+    rw [inversions_eq_empty_of_monotoneOn (hmono.monotone.monotoneOn _), card_empty,
+      pow_zero] at hsign₂
     have hsign :
-        (-1 : ℤ) ^ #(@Finset.inversions _ _ _ o₂ b univ) *
-            (-1 : ℤ) ^ #(@Finset.inversions _ _ _ o₁ (b ∘ σ) univ) =
-          (-1 : ℤ) ^ #(@Finset.inversions _ _ _ o₁ b univ) := by
+        (-1 : ℤ) ^ #(letI := o₂; Finset.inversions b univ) *
+            (-1 : ℤ) ^ #(letI := o₁; Finset.inversions (b ∘ σ) univ) =
+          (-1 : ℤ) ^ #(letI := o₁; Finset.inversions b univ) := by
       rw [hsign₁]
-      linear_combination -((-1 : ℤ) ^ #(@Finset.inversions _ _ _ o₁ b univ)) * hsign₂
+      linear_combination -((-1 : ℤ) ^ #(letI := o₁; Finset.inversions b univ)) * hsign₂
     -- Compare coordinates after sorting twice; the increasing rearrangements agree.
     simp only [NatTrans.comp_app, HomologicalComplex.comp_f]
     -- The native terms use formal coproducts; `erw` unfolds this product presentation.
@@ -157,7 +158,7 @@ theorem strictMonoCechComplexChangeOrder_hom_app_f_π (o₁ o₂ : LinearOrder �
     (b : {b : Fin (n + 1) → ι // @StrictMono _ _ _ o₂.toPartialOrder.toPreorder b}) :
     ((strictMonoCechComplexChangeOrder U o₁ o₂).hom.app P).f n ≫
         (letI := o₂; strictMonoCechComplexπ U P b) =
-      (-1 : ℤ) ^ #(@Finset.inversions _ _ _ o₁ b.val univ) •
+      (-1 : ℤ) ^ #(letI := o₁; Finset.inversions b.val univ) •
         ((letI := o₁; strictMonoCechComplexπ U P
             ⟨b.val ∘ Tuple.sort b.val, Tuple.strictMono_comp_sort (letI
                 := o₂; b.property.injective)⟩) ≫

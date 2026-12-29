@@ -179,7 +179,7 @@ private lemma alt_single_of_not_injective {b : Fin (n + 1) → ι} (hb : ¬Funct
 private lemma alt_single_of_strictMono {b : Fin (n + 1) → ι} (hb : StrictMono b) :
     alt n (Finsupp.single b 1) = Finsupp.single b 1 := by
   simp [alt_single_of_injective hb.injective, Tuple.sort_eq_refl_iff_monotone.2 hb.monotone,
-    inversions_eq_empty_of_monotone hb.monotone]
+    inversions_eq_empty_of_monotoneOn (hb.monotone.monotoneOn _)]
 
 /-- The terms of the boundary of an injective tuple, after alternation, are the terms of the
 boundary of its increasing rearrangement. -/

@@ -133,7 +133,8 @@ theorem cocycle_comp_swap {k l : ι} (h : k ⋖ l) (u v : ι → Rˣ) :
     cocycle (u ∘ Equiv.swap k l) (v ∘ Equiv.swap k l) =
       cocycle u v - symbol (u k) (v l) + symbol (u l) (v k) := by
   simp only [cocycle, Function.comp_apply]
-  rw [Finset.sum_lt_comp_swap (fun i j ↦ symbol (u i) (v j)) h]
+  rw [Finset.sum_lt_comp_swap (fun i j ↦ symbol (u i) (v j)) h
+    (Finset.mem_univ _) (Finset.mem_univ _)]
   abel
 
 /-- A sum of symbols against a coroot has at most two nonzero terms. -/
