@@ -30,6 +30,8 @@ polynomial.
   the rank function and the rank of the contraction of a nonloop.
 * `Matroid.IsNonloop.toNat_eRk_insert`, `Matroid.IsNonloop.toNat_eRank`: the same two formulas
   for the natural-number ranks of a matroid of finite rank.
+* `Matroid.toNat_eRank_contract_add_toNat_eRk`: the rank formula for a contraction in a matroid of
+  finite rank, with ranks read as natural numbers.
 
 ## References
 
@@ -112,5 +114,12 @@ lemma IsNonloop.toNat_eRank [M.RankFinite] (he : M.IsNonloop e) :
     M.eRank.toNat = (M ／ {e}).eRank.toNat + 1 := by
   rw [← he.eRank_contractElem_add_one, ENat.toNat_add _ ENat.one_ne_top, ENat.toNat_one]
   exact (M ／ {e}).eRank_ne_top_iff.2 inferInstance
+
+/-- In a matroid of finite rank, the natural-number rank of the contraction `M ／ C` plus the
+natural-number rank of `C` is the natural-number rank of `M`. -/
+lemma toNat_eRank_contract_add_toNat_eRk [M.RankFinite] (C : Set α) :
+    (M ／ C).eRank.toNat + (M.eRk C).toNat = M.eRank.toNat := by
+  rw [← eRank_contract_add_eRk M C, ENat.toNat_add ((M ／ C).eRank_ne_top_iff.2 inferInstance)
+    (M.isRkFinite_set C).eRk_lt_top.ne]
 
 end Matroid
