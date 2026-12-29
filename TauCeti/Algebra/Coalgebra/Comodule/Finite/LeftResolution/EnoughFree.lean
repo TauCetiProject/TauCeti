@@ -139,6 +139,11 @@ theorem ContainsEnoughFree.mono (h : ContainsEnoughFree 𝒲) (h𝒲 : 𝒲 ≤ 
   obtain ⟨D, _, _, _, _, _, i, r, hr, hi, hD⟩ := h N hN
   exact ⟨D, _, _, _, ‹_›, ‹_›, i, r, hr, hi, fun n ↦ h𝒲 _ (hD n)⟩
 
+/-- A class which contains enough free comodules has a member. -/
+theorem ContainsEnoughFree.nonempty (h : ContainsEnoughFree 𝒲) : 𝒲.Nonempty := by
+  obtain ⟨D, _, _, _, _, _, i, -, -, -, hD⟩ := h ⊥ Submodule.fg_bot
+  exact ObjectProperty.nonempty_of_prop (hD 0)
+
 /-- If some class of comodules contains enough free comodules, then `C` has split finite
 subcoalgebras. -/
 theorem ContainsEnoughFree.hasSplitFiniteSubcoalgebras (h : ContainsEnoughFree 𝒲) :

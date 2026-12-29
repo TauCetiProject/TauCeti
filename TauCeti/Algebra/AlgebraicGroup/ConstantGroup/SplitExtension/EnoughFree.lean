@@ -17,8 +17,9 @@ tensor powers of a representation `U` of `L` give enough free comodules
 (`TauCeti.FGComoduleCat.ContainsEnoughFree`), under the conditions on `U` of
 `TauCeti.ConstantGroup.IsSplitExtension.exists_isLeftResolution_tensorPowRetractHull`. Since that
 property passes to finite products of groups and to extensions of scalars, this gives resolutions of
-the representations of the powers `L^I`, over all `R`-algebras, by retracts of finite sums of tensor
-powers of a single representation of `L^I` over `R`.
+the representations of the powers `L^I`, over all `R`-algebras, by finite sums of exterior products
+of representations of `L` over `R`. These are retracts of finite sums of tensor powers of a single
+representation of `L^I` over `R`.
 
 For a finite `Γ`-stable set `T` of characters let `τ` be the functional on functions on `L` which
 restricts a function to `D(G)` and sums its coefficients at the characters in `T`. It acts on every
@@ -35,7 +36,7 @@ that the weights of `E` occur in `F`. So `E` is also a `D`-comodule, and `F` is 
 * `TauCeti.ConstantGroup.IsSplitExtension.exists_containsEnoughFree_tensorPowRetractHull`: the
   existence of such a `U` on a finite projective module, if `G` is finitely generated.
 * `TauCeti.ConstantGroup.exists_forall_exists_isLeftResolution_tensorPower_semidirectProduct`:
-  resolutions for the powers of `D(G) ⋊ Γ`.
+  resolutions for the powers of `D(G) ⋊ Γ` by finite sums of exterior products.
 
 ## References
 
@@ -257,35 +258,50 @@ theorem IsSplitExtension.exists_containsEnoughFree_tensorPowRetractHull [IsMulFG
 
 end Generator
 
-/-- **An integral tensor generator for `(D(G) ⋊ Γ)^I`.** Let a finite group `Γ` act on a finitely
-generated commutative group `G` by automorphisms, and let `I` be a finite set. There is a single
-representation `W` of the group scheme `(D(G) ⋊ Γ)^I` over `R` on a finite projective module with
+/-- **Resolutions by exterior products for `(D(G) ⋊ Γ)^I`.** Let a finite group `Γ` act on a
+finitely generated commutative group `G` by automorphisms, and let `I` be a finite set. There is a
+single representation `U` of the group scheme `D(G) ⋊ Γ` over `R` on a finite projective module with
 the following property. For every `R`-algebra `A` in the universe of `R`, every representation `V`
-of `(D(G) ⋊ Γ)^I` over `A` on a finite projective module has a left resolution whose terms are
-finite projective modules and retracts of finite sums of tensor powers of `A ⊗[R] W`. For every
-homomorphism from a diagonalizable group to `(D(G) ⋊ Γ)^I` over `A`, for instance the inclusion of
-`D(G)^I`, only finitely many weights occur in the resolution. -/
+of `(D(G) ⋊ Γ)^I` over `A` on a finite projective module has a left resolution `K` by
+representations on finite projective modules, such that:
+
+* Each `K.X n` is `A ⊗[R] X` for a finite sum `X` of exterior products `⊠ i, M i` over `R`, where
+  the `M i` are representations of `D(G) ⋊ Γ` on finite projective modules, and retracts of finite
+  sums of tensor powers of `U`.
+* So each `K.X n` is a retract of a finite sum of tensor powers of `A ⊗[R] W`, where `W` is the
+  direct sum over `i` of the inflations of `U` along the `i`-th projection.
+* For every homomorphism from a diagonalizable group to `(D(G) ⋊ Γ)^I` over `A`, for instance the
+  inclusion of `D(G)^I`, only finitely many weights occur in the resolution. -/
 theorem exists_forall_exists_isLeftResolution_tensorPower_semidirectProduct
     (R : Type u) [CommRing R] (Γ : Type u) [Group Γ] [Finite Γ] (G : Type u) [CommGroup G]
     [IsMulFG G] [MulDistribMulAction Γ G] (I : Type*) [Finite I] :
-    letI L := CommHopfAlgCat.tensorPower R
-      (.of R (action (DiagonalizableGroup.monoidAlgebraAut R Γ G)).coordinateHopfAlgebra) I
-    ∃ W : FGComoduleCat.{u, u, u} R L, isProjective R L W ∧
+    letI H : CommHopfAlgCat R :=
+      .of R (action (DiagonalizableGroup.monoidAlgebraAut R Γ G)).coordinateHopfAlgebra
+    letI L := CommHopfAlgCat.tensorPower R H I
+    ∃ U : FGComoduleCat.{u, u, u} R H, isProjective R H U ∧
       ∀ (A : Type u) [CommRing A] [Algebra R A] (V : FGComoduleCat.{u, u, u} A (A ⊗[R] L)),
         isProjective A _ V →
         ∃ (K : ChainComplex (FGComoduleCat.{u, u, u} A (A ⊗[R] L)) ℕ) (ε : K.X 0 ⟶ V),
           FGComoduleCat.IsLeftResolution ε ∧
-            (∀ n, tensorPowRetractHull ((FGComoduleCat.baseChange.{u, u, u, u} R L A).obj W)
-              (K.X n) ∧ isProjective A _ (K.X n)) ∧
+            (∀ n, isProjective A _ (K.X n) ∧
+              (sumsOfExteriorProducts fun _ : I ↦ tensorPowRetractHull U ⊓ isProjective R H).map
+                (FGComoduleCat.baseChange.{u, u, u, u} R L A) (K.X n) ∧
+              tensorPowRetractHull ((FGComoduleCat.baseChange.{u, u, u, u} R L A).obj
+                (⨁ fun i : I ↦ (corestrict
+                  (CommHopfAlgCat.includeFactor R (fun _ ↦ H) i).hom.toCoalgHom).obj U))
+                (K.X n)) ∧
             ∀ {X : Type*} (f : A ⊗[R] L →ₗc[A] MonoidAlgebra A X),
               ∃ S : Finset X, ∀ n, ∀ x ∉ S, DiagonalizableGroup.weightSpace (K.X n) f x = ⊥ := by
   obtain ⟨U, hU, h⟩ :=
     (isSplitExtension_semidirectProduct_monoidAlgebraAut R Γ
       G).exists_containsEnoughFree_tensorPowRetractHull
-  -- `W` is the sum of the inflations of `U` along the projections to the factors.
-  exact ⟨_, ObjectProperty.prop_of_isLimit_fan _ (biproduct.isLimit _) fun i ↦
-      (CoalgHom.isProjective_corestrict_obj_iff _ _).mpr hU,
-    fun A _ _ V hV ↦ (ContainsEnoughFree.tensorPowRetractHull_iteratedTensorProduct
-      fun _ ↦ h).exists_isLeftResolution_baseChange A V hV⟩
+  refine ⟨U, hU, fun A _ _ V hV ↦ ?_⟩
+  obtain ⟨K, ε, hε, hK, hKf⟩ := (ContainsEnoughFree.sumsOfExteriorProducts fun _ : I ↦
+    h.mono (le_inf le_rfl (tensorPowRetractHull_le_iff.mpr hU))).exists_isLeftResolution_baseChange
+      A V hV
+  refine ⟨K, ε, hε, fun n ↦ ⟨(hK n).2, (hK n).1, ?_⟩, hKf⟩
+  obtain ⟨X, hX, ⟨e⟩⟩ := (hK n).1
+  exact (tensorPowRetractHull _).prop_of_iso e (tensorPowRetractHull_obj _
+    (sumsOfExteriorProducts_le_tensorPowRetractHull (fun _ ↦ inf_le_left) _ hX))
 
 end TauCeti.ConstantGroup
