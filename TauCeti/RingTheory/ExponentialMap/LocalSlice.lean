@@ -105,35 +105,6 @@ theorem mem_invariants_of_natDegree_lt {a : A} (ha : φ.natDegree a < φ.minDegr
     a ∈ φ.invariants :=
   not_not.1 fun h ↦ (minDegree_le_natDegree h).not_gt ha
 
-theorem exists_natDegree_eq_minDegree (hφ : φ ≠ trivial R A) :
-    ∃ a ∉ φ.invariants, φ.natDegree a = φ.minDegree := by
-  obtain ⟨a, ha⟩ : ∃ a, a ∉ φ.invariants := by
-    by_contra! h
-    exact hφ (invariants_eq_top_iff.1 (eq_top_iff.2 fun a _ ↦ h a))
-  obtain ⟨b, hb, h⟩ := Nat.sInf_mem
-    (⟨_, a, ha, rfl⟩ : (φ.natDegree '' {a | a ∉ φ.invariants}).Nonempty)
-  exact ⟨b, hb, h⟩
-
-/-- The minimal degree is `0` exactly for the trivial exponential map. -/
-@[simp]
-theorem minDegree_eq_zero_iff : φ.minDegree = 0 ↔ φ = trivial R A := by
-  refine ⟨fun h ↦ ?_, fun h ↦ by simp [minDegree, h]⟩
-  by_contra hφ
-  obtain ⟨a, ha, h'⟩ := exists_natDegree_eq_minDegree hφ
-  exact ha (φ.natDegree_eq_zero_iff.1 (h'.trans h))
-
-variable (R A) in
-@[simp]
-theorem minDegree_trivial : (trivial R A).minDegree = 0 := minDegree_eq_zero_iff.2 rfl
-
-/-- The minimal degree of a nontrivial exponential map on a ring without additive torsion, such as
-a domain of characteristic zero, is `1`. -/
-theorem minDegree_eq_one [HasUniqueDiv A] (hφ : φ ≠ trivial R A) : φ.minDegree = 1 := by
-  obtain ⟨a, ha⟩ := φ.exists_natDegree_eq_one (invariants_eq_top_iff.not.2 hφ)
-  refine le_antisymm (ha ▸ minDegree_le_natDegree fun h ↦ ?_)
-    (Nat.one_le_iff_ne_zero.2 (minDegree_eq_zero_iff.not.2 hφ))
-  exact one_ne_zero (ha.symm.trans (φ.natDegree_eq_zero_iff.2 h))
-
 /-! ### Local slices -/
 
 variable (φ) in
@@ -149,16 +120,44 @@ structure IsSlice (s : A) : Prop extends φ.IsLocalSlice s where
   leadingCoeff_eq_one : φ.leadingCoeff s = 1
 
 /-- A nontrivial exponential map has a local slice. -/
-theorem exists_isLocalSlice (hφ : φ ≠ trivial R A) : ∃ s, φ.IsLocalSlice s :=
-  let ⟨s, hs, h⟩ := exists_natDegree_eq_minDegree hφ
-  ⟨s, hs, h⟩
+theorem exists_isLocalSlice (hφ : φ ≠ trivial R A) : ∃ s, φ.IsLocalSlice s := by
+  obtain ⟨a, ha⟩ : ∃ a, a ∉ φ.invariants := by
+    by_contra! h
+    exact hφ (invariants_eq_top_iff.1 (eq_top_iff.2 fun a _ ↦ h a))
+  obtain ⟨s, hs, h⟩ := Nat.sInf_mem
+    (⟨_, a, ha, rfl⟩ : (φ.natDegree '' {a | a ∉ φ.invariants}).Nonempty)
+  exact ⟨s, hs, h⟩
+
+/-! ### Values of the minimal degree -/
+
+/-- The minimal degree is `0` exactly for the trivial exponential map. -/
+@[simp]
+theorem minDegree_eq_zero_iff : φ.minDegree = 0 ↔ φ = trivial R A := by
+  refine ⟨fun h ↦ ?_, fun h ↦ by simp [minDegree, h]⟩
+  by_contra hφ
+  obtain ⟨s, hs⟩ := exists_isLocalSlice hφ
+  exact hs.notMem_invariants (φ.natDegree_eq_zero_iff.1 (hs.natDegree_eq.trans h))
+
+variable (R A) in
+@[simp]
+theorem minDegree_trivial : (trivial R A).minDegree = 0 := minDegree_eq_zero_iff.2 rfl
+
+/-- The minimal degree of a nontrivial exponential map on a ring without additive torsion, such as
+a domain of characteristic zero, is `1`. -/
+theorem minDegree_eq_one [HasUniqueDiv A] (hφ : φ ≠ trivial R A) : φ.minDegree = 1 := by
+  obtain ⟨a, ha⟩ := φ.exists_natDegree_eq_one (invariants_eq_top_iff.not.2 hφ)
+  refine le_antisymm (ha ▸ minDegree_le_natDegree fun h ↦ ?_)
+    (Nat.one_le_iff_ne_zero.2 (minDegree_eq_zero_iff.not.2 hφ))
+  exact one_ne_zero (ha.symm.trans (φ.natDegree_eq_zero_iff.2 h))
+
+/-! ### Characterisations of local slices -/
 
 theorem isLocalSlice_iff_forall_natDegree_le {s : A} :
     φ.IsLocalSlice s ↔ s ∉ φ.invariants ∧ ∀ a ∉ φ.invariants, φ.natDegree s ≤ φ.natDegree a := by
   refine ⟨fun h ↦ ⟨h.notMem_invariants, fun a ha ↦ h.natDegree_eq ▸ minDegree_le_natDegree ha⟩,
     fun ⟨hs, h⟩ ↦ ⟨hs, ?_⟩⟩
-  obtain ⟨a, ha, h'⟩ := exists_natDegree_eq_minDegree (ne_trivial_of_notMem_invariants hs)
-  exact le_antisymm (h' ▸ h a ha) (minDegree_le_natDegree hs)
+  obtain ⟨a, ha⟩ := exists_isLocalSlice (ne_trivial_of_notMem_invariants hs)
+  exact le_antisymm (ha.natDegree_eq ▸ h a ha.notMem_invariants) (minDegree_le_natDegree hs)
 
 /-- A slice is an element `s`, not invariant, for which `φ s` is monic and has the least degree
 possible for such an element. -/
@@ -400,8 +399,9 @@ theorem exists_aeval_eq_leadingCoeff_pow_mul (a : A) :
       Algebra.algebraMap_self, RingHom.id_apply]
     ring
 
-/-- A polynomial `p` of degree `m` over the invariants has degree `m n` at a local slice, where `n`
-is the minimal degree. -/
+/-- Let `s` be a local slice whose leading coefficient is not a zero divisor, and let `n` be the
+minimal degree. If `p` is a polynomial of degree `m` over the invariants, then `p(s)` has degree
+`m n`. -/
 theorem natDegree_aeval (p : φ.invariants[X]) :
     φ.natDegree (aeval s p) = p.natDegree * φ.minDegree := by
   have hinj : Function.Injective (algebraMap φ.invariants A) :=
