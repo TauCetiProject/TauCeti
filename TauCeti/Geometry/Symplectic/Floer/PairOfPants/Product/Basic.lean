@@ -338,14 +338,14 @@ theorem pairOfPantsProduct_apply_eq_zero {C : ℝ}
   exact hamiltonianAction_le_of_mem_floerPairsOfPantsWithEnds hKH hH hJt hKs hKt hJ hu (hC _ u hu)
 
 /-- **The energy of a pair of pants with prescribed ends is bounded by their actions.** If the
-absolute value of the integrated curvature along a Floer pair of pants `u` is at most `C`, then its
-energy is at most the sum of the actions of its inputs minus the action of its output plus `C`. -/
+integrated curvature along a Floer pair of pants `u` is at least `-C`, then the energy of `u` is at
+most the sum of the actions of its inputs minus the action of its output plus `C`. -/
 theorem mem_floerPairsOfPants_of_mem_floerPairsOfPantsWithEnds {C : ℝ}
     {x : ∀ r, ω.periodicOrbitsIn (H r) B} {u : ℝ × ℝ → V}
     (hu : u ∈ ω.floerPairsOfPantsWithEnds K J x)
-    (hC : |∫ z in thricePuncturedSphereReal, ω.hamiltonianCurvature
+    (hC : -C ≤ ∫ z in thricePuncturedSphereReal, ω.hamiltonianCurvature
       (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) z (u z)| ≤ C) :
+      (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) z (u z)) :
     u ∈ ω.floerPairsOfPants K J H B
       (ω.hamiltonianAction (H zero) (x zero) + ω.hamiltonianAction (H one) (x one) -
         ω.hamiltonianAction (H inf) (x inf) + C)
@@ -362,7 +362,7 @@ theorem mem_floerPairsOfPants_of_mem_floerPairsOfPantsWithEnds {C : ℝ}
     isOpen_thricePuncturedSphereReal.measurableSet fun w hw ↦ ω.floerEnergyDensity_nonneg
       (hJt w hw _ (mapsTo_of_mem_floerPairsOfPants hE hw))
       (isComplexLinearMap_of_mem_floerPairsOfPants hE hw)), hen]
-  exact ENNReal.ofReal_le_ofReal (by linarith [neg_le_of_abs_le hC])
+  exact ENNReal.ofReal_le_ofReal (by linarith)
 
 end Action
 
@@ -552,7 +552,7 @@ theorem finite_image_domRestrict_floerPairsOfPantsWithEnds
   · obtain ⟨E, hE⟩ := (mem_floerPairsOfPantsWithEnds.1 hu).1
     exact mem_floerPairsOfPants_of_mem_floerPairsOfPantsWithEnds hKH hH hJt
       (hKs.of_le (hle (n := 3))) (hKt.of_le (hle (n := 3))) (hJ.of_le (hle (n := 2))) hu
-      (hC u (mapsTo_of_mem_floerPairsOfPants hE))
+      (neg_le_of_abs_le (hC u (mapsTo_of_mem_floerPairsOfPants hE)))
 
 /-- The degrees of the ends of a pair of pants. -/
 private theorem floerDegree_add_finrank_le_of_pairOfPantsCount_ne_zero

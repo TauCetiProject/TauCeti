@@ -432,7 +432,8 @@ theorem finite_image_domRestrict_floerPairsOfPantsFamilyWithEnds (hC : IsCompact
       ((hKs.comp_prodMap_prodMk_right hs).of_le (hle (n := 3)))
       ((hKt.comp_prodMap_prodMk_right hs).of_le (hle (n := 3)))
       ((hJ.comp_prodMap_prodMk_right hs).of_le (hle (n := 2))) hu
-      (hA _ hp _ (mapsTo_of_mem_floerPairsOfPants hE)), (mem_floerPairsOfPantsWithEnds.1 hu).2⟩
+      (neg_le_of_abs_le (hA _ hp _ (mapsTo_of_mem_floerPairsOfPants hE))),
+      (mem_floerPairsOfPantsWithEnds.1 hu).2⟩
 
 variable [∀ r, Fintype (ω.periodicOrbitsIn (H r) B)]
   [∀ r, DecidableEq (ω.periodicOrbitsIn (H r) B)]
