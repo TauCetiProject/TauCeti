@@ -37,6 +37,9 @@ regular triangulations into simplices of index `1`.
 
 ## Main statements
 
+* `AffineIndependent.card_canonicalCell`, `AffineIndependent.injOn_canonicalCell`: the canonical
+  cells of affinely independent points have `k + 1` points, and different cells of the grid have
+  different canonical cells.
 * `AffineIndependent.space_canonicalTriangulation`: for `N > 0` the canonical triangulation covers
   the dilate `N • conv {v 0, …, v k}`.
 * `AffineIndependent.isRegular_canonicalTriangulation`: the canonical triangulation is regular.
@@ -123,17 +126,40 @@ namespace AffineIndependent
 
 open TauCeti
 
+section Ring
+
+variable {𝕜 E : Type*} [Ring 𝕜] [CharZero 𝕜] [AddCommGroup E] [Module 𝕜 E] [DecidableEq E]
+  {v : Fin (k + 1) → E}
+
+/-- A canonical cell of affinely independent points `v 0, …, v k` has `k + 1` points. -/
+theorem card_canonicalCell (hv : AffineIndependent 𝕜 v)
+    (c : (Fin (k + 1) → ℤ) × Equiv.Perm (Fin k)) : #(canonicalCell v c) = k + 1 := by
+  classical
+  rw [canonicalCell_eq_image 𝕜, card_image_of_injOn, card_kuhnSimplex]
+  refine (hv.injOn_linearCombination (∑ i, (c.1 i : 𝕜))).mono fun x hx ↦ ?_
+  obtain ⟨t, rfl⟩ := (coe_kuhnSimplex (𝕜 := 𝕜) c).subset hx
+  simp [← Int.cast_sum]
+
+/-- Different cells of the grid have different canonical cells, for affinely independent points
+`v 0, …, v k`. -/
+theorem injOn_canonicalCell (hv : AffineIndependent 𝕜 v) (N : ℕ) :
+    Set.InjOn (canonicalCell v) (kuhnCells k N : Set _) := by
+  classical
+  have hsub {c} (hc : c ∈ kuhnCells k N) :
+      (kuhnSimplex 𝕜 c : Set (Fin (k + 1) → 𝕜)) ⊆ {x | ∑ i, x i = N} := by
+    rw [coe_kuhnSimplex]
+    rintro _ ⟨t, rfl⟩
+    simp [← Int.cast_sum, (mem_kuhnCells.1 hc).2]
+  intro c hc d hd hcd
+  refine kuhnSimplex_injective (𝕜 := 𝕜) (coe_injective
+    (((hv.injOn_linearCombination N).image_eq_image_iff (hsub hc) (hsub hd)).1 ?_))
+  rw [canonicalCell_eq_image 𝕜, canonicalCell_eq_image 𝕜] at hcd
+  simpa only [coe_image] using congrArg ((↑) : Finset E → Set E) hcd
+
+end Ring
+
 variable {𝕜 E : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] [AddCommGroup E]
   [Module 𝕜 E] {v : Fin (k + 1) → E}
-
-omit [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] in
-private lemma injOn_linearCombination (hv : AffineIndependent 𝕜 v) (a : 𝕜) :
-    Set.InjOn (Fintype.linearCombination 𝕜 v) {x | ∑ i, x i = a} := by
-  intro x hx y hy hxy
-  refine Finsupp.equivFunOnFinite.symm.injective (hv.eq_of_linearCombination_eq ?_ ?_)
-  · simpa [Finsupp.sum_fintype] using hx.trans hy.symm
-  · simpa [Finsupp.linearCombination_apply, Finsupp.sum_fintype,
-      Fintype.linearCombination_apply] using hxy
 
 /-- **The canonical triangulation of a dilated simplex.** For affinely independent points
 `v 0, …, v k`, the image of the Kuhn triangulation of `{x | 0 ≤ x, ∑ i, x i = N}` under
@@ -172,16 +198,8 @@ facets. -/
 theorem ncard_facets_canonicalTriangulation (hv : AffineIndependent 𝕜 v) :
     (hv.canonicalTriangulation N).facets.ncard = N ^ k := by
   classical
-  have hsub {s} (hs : s ∈ (kuhnComplex 𝕜 k N).facets) :
-      (s : Set (Fin (k + 1) → 𝕜)) ⊆ {x | ∑ i, x i = N} := fun x hx ↦
-    sum_eq_of_mem_space_kuhnComplex ((kuhnComplex 𝕜 k N).subset_space hs.1 hx)
-  rw [canonicalTriangulation, SimplicialComplex.facets_map, Set.InjOn.ncard_image,
-    facets_kuhnComplex, Set.ncard_image_of_injective _ kuhnSimplex_injective,
-    Set.ncard_coe_finset, card_kuhnCells]
-  intro s hs t ht hst
-  refine coe_injective (((hv.injOn_linearCombination N).image_eq_image_iff (hsub hs)
-    (hsub ht)).1 ?_)
-  simpa only [coe_image, LinearMap.coe_toAffineMap] using congrArg ((↑) : Finset E → Set E) hst
+  rw [facets_canonicalTriangulation, (hv.injOn_canonicalCell N).ncard_image, Set.ncard_coe_finset,
+    card_kuhnCells]
 
 /-- The canonical triangulation covers the dilate. The scale has to be positive: for `N = 0` and
 `k ≥ 1` the dilate is a point and there are no cells. -/
@@ -214,12 +232,8 @@ theorem isRegular_canonicalTriangulation (hv : AffineIndependent 𝕜 v) (N : �
   refine (isRegular_kuhnComplex 𝕜 k N).map ((AffineMap.injOn_affineSpan_iff_injOn_convexHull _ _).2
     ((hv.injOn_linearCombination N).mono (convexHull_min (fun x hx ↦
       sum_eq_of_mem_space_kuhnComplex (SimplicialComplex.vertices_subset_space hx)) ?_)))
-  have : {x : Fin (k + 1) → 𝕜 | ∑ i, x i = (N : 𝕜)} =
-      Fintype.linearCombination 𝕜 (fun _ ↦ (1 : 𝕜)) ⁻¹' {(N : 𝕜)} := by
-    ext x
-    simp [Fintype.linearCombination_apply]
-  rw [this]
-  exact (convex_singleton _).linear_preimage _
+  exact convex_hyperplane (f := fun x : Fin (k + 1) → 𝕜 ↦ ∑ i, x i)
+    ⟨fun x y ↦ by simp [sum_add_distrib], fun a x ↦ by simp [mul_sum]⟩ _
 
 /-- The canonical triangulation of a dilate of a lattice simplex is a lattice triangulation. -/
 theorem isLatticeTriangulation_canonicalTriangulation (hv : AffineIndependent 𝕜 v) (hN : 0 < N)

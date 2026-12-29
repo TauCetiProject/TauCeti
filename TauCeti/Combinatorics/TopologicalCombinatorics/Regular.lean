@@ -16,14 +16,16 @@ The Kuhn triangulation `kuhnComplex 𝕜 n N` of the scaled simplex `{x | 0 ≤ 
 regular: for some heights of its vertices all its faces are lower faces.
 
 With the partial sums `zⱼ = x₀ + ⋯ + xⱼ` for `j < n`, the heights are
-`∑ j, zⱼ ^ 2 + ∑ i, ∑ j, (zᵢ - zⱼ) ^ 2`. Up to an affine function on the hyperplane
-`∑ i, x i = N`, this is a positive combination of the squares of the sums of consecutive
-coordinates. The simplex of a cell is cut out by slabs `m ≤ zⱼ ≤ m + 1` and
-`m ≤ zᵢ - zⱼ ≤ m + 1` with integers `m`, and at grid points the functions `zⱼ` and `zᵢ - zⱼ` have
-integer values, so `Set.isLowerFace_sum_sq` applies.
+`∑ j, a j * zⱼ ^ 2 + ∑ i, ∑ j, b i j * (zᵢ - zⱼ) ^ 2`, for any positive weights `a` and `b`. Up to
+an affine function on the hyperplane `∑ i, x i = N`, this is a positive combination of the squares
+of the sums of consecutive coordinates. The simplex of a cell is cut out by slabs `m ≤ zⱼ ≤ m + 1`
+and `m ≤ zᵢ - zⱼ ≤ m + 1` with integers `m`, and at grid points the functions `zⱼ` and `zᵢ - zⱼ`
+have integer values, so `Set.isLowerFace_sum_mul_sq` applies.
 
 ## Main results
 
+* `TauCeti.TopologicalCombinatorics.isLowerFace_of_mem_faces_kuhnComplex`: the faces of the Kuhn
+  triangulation are lower faces of its vertices for these heights.
 * `TauCeti.TopologicalCombinatorics.isRegular_kuhnComplex`: the Kuhn triangulation is regular.
 
 ## References
@@ -91,9 +93,9 @@ private lemma mem_convexHull_kuhnSimplex_iff_forall_mem_Icc {v : Fin (n + 1) →
 
 /-- The simplex of a cell is a lower face of the vertex set, for heights that do not depend on the
 cell. -/
-private lemma isLowerFace_kuhnSimplex {c : (Fin (n + 1) → ℤ) × Equiv.Perm (Fin n)}
-    (hc : c ∈ kuhnCells n N) :
-    (kuhnComplex 𝕜 n N).vertices.IsLowerFace (fun x ↦ ∑ a, partialSumFunction 𝕜 a x ^ 2)
+private lemma isLowerFace_kuhnSimplex {w : Fin n ⊕ Fin n × Fin n → 𝕜} (hw : ∀ a, 0 < w a)
+    {c : (Fin (n + 1) → ℤ) × Equiv.Perm (Fin n)} (hc : c ∈ kuhnCells n N) :
+    (kuhnComplex 𝕜 n N).vertices.IsLowerFace (fun x ↦ ∑ a, w a * partialSumFunction 𝕜 a x ^ 2)
       (kuhnSimplex 𝕜 c) := by
   obtain ⟨v, σ⟩ := c
   have hface : kuhnSimplex 𝕜 (v, σ) ∈ (kuhnComplex 𝕜 n N).faces :=
@@ -103,7 +105,8 @@ private lemma isLowerFace_kuhnSimplex {c : (Fin (n + 1) → ℤ) × Equiv.Perm (
     obtain ⟨-, d, -, hd⟩ := mem_kuhnComplex_faces.1 (SimplicialComplex.mem_vertices.1 hx)
     obtain ⟨y, -, hy⟩ := mem_kuhnSimplex.1 (singleton_subset_iff.1 hd)
     exact ⟨y, hy⟩
-  refine Set.isLowerFace_sum_sq (m := fun a ↦ (slabStart v σ a : 𝕜))
+  refine Set.isLowerFace_sum_mul_sq (l := fun a ↦ (slabStart v σ a : 𝕜))
+    (u := fun a ↦ slabStart v σ a + 1) hw (fun a ↦ le_add_of_nonneg_right zero_le_one)
     (fun x hx ↦ SimplicialComplex.mem_vertices_of_mem_faces hface hx) (fun x hx a ↦ ?_)
     fun x hx ↦ ?_
   · -- the functions have integer values at the vertices
@@ -123,14 +126,27 @@ private lemma isLowerFace_kuhnSimplex {c : (Fin (n + 1) → ℤ) × Equiv.Perm (
     rw [intCast_comp_mem_kuhnSimplex_iff, ← intCast_comp_mem_convexHull_kuhnSimplex_iff (𝕜 := 𝕜),
       mem_convexHull_kuhnSimplex_iff_forall_mem_Icc, and_iff_right hsum]
 
+/-- **Heights for the Kuhn triangulation.** Every face of the Kuhn triangulation is a lower face of
+its vertices for the heights `∑ j, a j * zⱼ ^ 2 + ∑ i, ∑ j, b i j * (zᵢ - zⱼ) ^ 2` in the partial
+sums `zⱼ = x₀ + ⋯ + xⱼ`, for any positive weights `a` and `b`. -/
+theorem isLowerFace_of_mem_faces_kuhnComplex {a : Fin n → 𝕜} {b : Fin n → Fin n → 𝕜}
+    (ha : ∀ j, 0 < a j) (hb : ∀ i j, 0 < b i j) {s : Finset (Fin (n + 1) → 𝕜)}
+    (hs : s ∈ (kuhnComplex 𝕜 n N).faces) :
+    (kuhnComplex 𝕜 n N).vertices.IsLowerFace
+      (fun x ↦ ∑ j, a j * prefixSum (j.val + 1) x ^ 2 +
+        ∑ i, ∑ j, b i j * (prefixSum (i.val + 1) x - prefixSum (j.val + 1) x) ^ 2) s := by
+  obtain ⟨-, c, hc, hsc⟩ := mem_kuhnComplex_faces.1 hs
+  have h := (isLowerFace_kuhnSimplex (𝕜 := 𝕜) (w := Sum.elim a fun p ↦ b p.1 p.2)
+    (Sum.forall.2 ⟨ha, fun p ↦ hb p.1 p.2⟩) hc).of_subset
+      (SimplicialComplex.finite_vertices finite_faces_kuhnComplex)
+      (affineIndependent_kuhnSimplex c) hsc
+  simpa only [Fintype.sum_sum_type, Fintype.sum_prod_type, Sum.elim_inl, Sum.elim_inr,
+    partialSumFunction_inl, partialSumFunction_inr] using h
+
 variable (𝕜 n N) in
 /-- **The Kuhn triangulation is regular.** -/
-theorem isRegular_kuhnComplex : (kuhnComplex 𝕜 n N).IsRegular := by
-  refine SimplicialComplex.isRegular_iff.2
-    ⟨fun x ↦ ∑ a, partialSumFunction 𝕜 a x ^ 2, fun s hs ↦ ?_⟩
-  obtain ⟨-, c, hc, hsc⟩ := mem_kuhnComplex_faces.1 hs
-  exact (isLowerFace_kuhnSimplex hc).of_subset
-    (SimplicialComplex.finite_vertices finite_faces_kuhnComplex)
-    (affineIndependent_kuhnSimplex c) hsc
+theorem isRegular_kuhnComplex : (kuhnComplex 𝕜 n N).IsRegular :=
+  SimplicialComplex.isRegular_iff.2 ⟨_, fun _ hs ↦ isLowerFace_of_mem_faces_kuhnComplex
+    (a := fun _ ↦ 1) (b := fun _ _ ↦ 1) (fun _ ↦ one_pos) (fun _ _ ↦ one_pos) hs⟩
 
 end TauCeti.TopologicalCombinatorics
