@@ -9,8 +9,6 @@ public import TauCeti.Analysis.ODE.DiracSystem.DeBranges
 import TauCeti.Analysis.ODE.DiracSystem.HermiteBiehler.Weight
 import TauCeti.Analysis.ODE.DiracSystem.HermiteBiehler.Reflection
 import TauCeti.Analysis.ODE.DiracSystem.RealAxis
-import TauCeti.Analysis.ODE.DiracSystem.ChainRule
-import TauCeti.Analysis.Complex.UpperHalfPlane.Hardy.Product
 import TauCeti.Analysis.Complex.DeBranges.Boundary
 import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.MeasureTheory.Function.Lp.Norm
@@ -37,32 +35,10 @@ Hermite–Biehler function are in the upper half-plane Hardy space H².
 public section
 
 open Complex MeasureTheory Set
-open scoped ComplexConjugate
 
 namespace TauCeti
 
 variable {q : ℝ → ℂ} {s t : ℝ} {F : ℂ → ℂ}
-
-/-- The real part of the weighted Hardy product vanishes after integration. -/
-private theorem integral_weight_variation_eq_zero {E : ℂ → ℂ}
-    (hF : MemDeBranges E F) (hE : Differentiable ℂ E) (c : ℂ) :
-    ∫ x : ℝ, ‖F x‖ ^ 2 * (c / E x ^ 2).re = 0 := by
-  let G := fun x : ℝ ↦ F x / E x * (conj (F (conj (x : ℂ))) / E x)
-  have hG : Integrable G :=
-    (hF.memLp_div_ofReal hE).integrable_mul (hF.conj.memLp_div_ofReal hE)
-  have hzero : ∫ x, G x = 0 :=
-    hF.memUpperHalfPlaneHardy_div.integral_mul_eq_zero hF.conj.memUpperHalfPlaneHardy_div
-      (hF.ae_tendsto_div hE) (hF.conj.ae_tendsto_div hE)
-  calc
-    _ = ∫ x, reCLM (c * G x) := by
-      refine integral_congr_ae (.of_forall fun x ↦ ?_)
-      have h : c * G x = (↑(‖F x‖ ^ 2) : ℂ) * (c / E x ^ 2) := by
-        simp only [G, conj_ofReal, div_mul_div_comm, mul_conj', ofReal_pow, sq (E x)]
-        ring
-      dsimp only
-      rw [h, reCLM_apply, mul_re, ofReal_re, ofReal_im, zero_mul, sub_zero]
-    _ = 0 := by rw [reCLM.integral_comp_comm (hG.const_mul c), integral_const_mul, hzero,
-      mul_zero, map_zero]
 
 /-- Joint integrability on the time strip, using the uniform lower bound for `|E|`. -/
 private theorem integrable_weight_variation (hq : IntegrableOn q (Icc 0 t))
@@ -85,10 +61,8 @@ private theorem integrable_weight_variation (hq : IntegrableOn q (Icc 0 t))
   · have hm := hE.aestronglyMeasurable (μ := volume.prod volume)
         (measurableSet_Ioc.prod MeasurableSet.univ)
     rw [← Measure.restrict_prod_eq_prod_univ] at hm
-    exact ((hF'.norm.aestronglyMeasurable.comp_quasiMeasurePreserving
-      Measure.quasiMeasurePreserving_snd).pow 2).mul
-        (((hq'.aestronglyMeasurable.comp_quasiMeasurePreserving
-          Measure.quasiMeasurePreserving_fst).div₀ (hm.pow 2)).re)
+    exact (hF'.norm.aestronglyMeasurable.comp_snd.pow 2).mul
+      ((hq'.aestronglyMeasurable.comp_fst.div₀ (hm.pow 2)).re)
   · rw [Measure.restrict_prod_eq_prod_univ]
     filter_upwards [ae_restrict_mem (measurableSet_Ioc.prod MeasurableSet.univ)] with p hp
     obtain ⟨hr, hrt⟩ := hsub hp.1
@@ -124,7 +98,7 @@ private theorem integral_norm_div_sq_eq (hq : LocallyIntegrableOn q (Ici 0))
     refine (intervalIntegral.integral_congr (g := fun _ ↦ (0 : ℝ)) ?_).trans (by simp)
     intro r hr
     rw [uIcc_of_le hst] at hr
-    exact integral_weight_variation_eq_zero (hmem hr.1) (hd (hs.trans hr.1)) (q r)
+    exact (hmem hr.1).integral_weight_variation_eq_zero (hd (hs.trans hr.1)) (q r)
   apply sub_eq_zero.mp
   rw [← integral_sub ((hmem hst).memLp_div_ofReal (hd ht)).norm.integrable_sq
     ((hmem le_rfl).memLp_div_ofReal (hd hs)).norm.integrable_sq]
@@ -139,17 +113,6 @@ private theorem integral_norm_div_sq_eq (hq : LocallyIntegrableOn q (Ici 0))
         intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul]
       ring
     _ = 0 := by rw [← hswap, hz, mul_zero]
-
-/-- At time `r ≤ t`, cutting off the potential at `t` preserves both boundary weights. -/
-private theorem norm_indicator_eq {r : ℝ} (hr : 0 ≤ r) (hrt : r ≤ t) (x : ℝ) :
-    ‖diracHermiteBiehler ((Icc 0 t).indicator q) r x‖ = ‖diracHermiteBiehler q r x‖ ∧
-    ‖diracHermiteBiehlerDirichlet ((Icc 0 t).indicator q) r x‖ =
-      ‖diracHermiteBiehlerDirichlet q r x‖ := by
-  have h : uIoc 0 r ⊆ Icc 0 t := by
-    rw [uIoc_of_le hr]
-    exact Ioc_subset_Icc_self.trans (Icc_subset_Icc_right hrt)
-  simp only [diracHermiteBiehler_def, diracHermiteBiehlerDirichlet_def,
-    diracFundamentalMatrix_indicator_of_uIoc_subset h, and_self]
 
 /-- Transfer the integral identity to either column using the boundary modulus of the
 truncated system. The Dirichlet column corresponds to negating its potential. -/
@@ -182,7 +145,8 @@ theorem deBrangesNorm_diracHermiteBiehler_eq (hq : IntegrableOn q (Icc 0 t))
   exact ⟨(memDeBranges_diracHermiteBiehler_iff hqr hr₀).2
     (paleyWienerSpace_mono hs hr₀ hr.1 hF),
     differentiable_diracHermiteBiehler (uIcc_of_le hr₀ ▸ hqr),
-    fun x ↦ (norm_indicator_eq hr₀ hr.2 x).1⟩
+    fun x ↦ congrArg norm (diracHermiteBiehler_indicator_of_uIoc_subset
+      (uIoc_of_le hr₀ ▸ Ioc_subset_Icc_self.trans (Icc_subset_Icc_right hr.2)) x)⟩
 
 /-- The Dirichlet de Branges norm of a function of bandwidth `s` is unchanged at time `t ≥ s`. -/
 theorem deBrangesNorm_diracHermiteBiehlerDirichlet_eq (hq : IntegrableOn q (Icc 0 t))
@@ -200,7 +164,8 @@ theorem deBrangesNorm_diracHermiteBiehlerDirichlet_eq (hq : IntegrableOn q (Icc 
     (paleyWienerSpace_mono hs hr₀ hr.1 hF),
     differentiable_diracHermiteBiehlerDirichlet (uIcc_of_le hr₀ ▸ hqr), ?_⟩
   intro x
-  rw [diracHermiteBiehler_neg_potential hQ hr₀, norm_mul, norm_I, one_mul]
-  exact (norm_indicator_eq hr₀ hr.2 x).2
+  rw [norm_diracHermiteBiehler_neg_potential hQ hr₀]
+  exact congrArg norm (diracHermiteBiehlerDirichlet_indicator_of_uIoc_subset
+    (uIoc_of_le hr₀ ▸ Ioc_subset_Icc_self.trans (Icc_subset_Icc_right hr.2)) x)
 
 end TauCeti

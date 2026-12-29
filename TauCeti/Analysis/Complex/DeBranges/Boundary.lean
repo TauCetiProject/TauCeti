@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import TauCeti.Analysis.Complex.DeBranges.Basic
 import Mathlib.Analysis.Complex.AbsMax
 import Mathlib.Analysis.Complex.CauchyIntegral
 import TauCeti.Analysis.Complex.IsolatedZero
 import TauCeti.Analysis.Complex.UpperHalfPlane.Hardy.Boundary.Basic
+import TauCeti.Analysis.Complex.UpperHalfPlane.Hardy.Product
 
 /-!
 # The de Branges norm on the real line, and point evaluations
@@ -26,6 +28,8 @@ factor `|z² - r²| = 2 r |Im z|` absorbs the singularity.
 ## Main results
 
 * `TauCeti.MemDeBranges.deBrangesNorm_eq_eLpNorm`: `‖F‖_E = ‖F / E‖_{L²(ℝ)}`.
+* `TauCeti.MemDeBranges.integral_weight_variation_eq_zero`: the integral of
+  `|F(x)|² Re(c / E(x)²)` vanishes for every complex constant `c`.
 * `TauCeti.MemDeBranges.deBrangesNorm_conj`: Schwarz reflection is isometric.
 * `TauCeti.exists_forall_norm_apply_le_mul_deBrangesNorm`: the locally uniform bound for point
   evaluations.
@@ -86,6 +90,27 @@ theorem norm_apply_sq_le_of_im_neg (hF : MemDeBranges E F) (hE : Differentiable 
   have h := hF.conj.norm_apply_sq_le hEz (by simpa using hz)
   rw [hF.deBrangesNorm_conj hE] at h
   simpa using h
+
+/-- The real part of the weighted Hardy product vanishes after integration. -/
+theorem integral_weight_variation_eq_zero
+    (hF : MemDeBranges E F) (hE : Differentiable ℂ E) (c : ℂ) :
+    ∫ x : ℝ, ‖F x‖ ^ 2 * (c / E x ^ 2).re = 0 := by
+  let G := fun x : ℝ ↦ F x / E x * (conj (F (conj (x : ℂ))) / E x)
+  have hG : Integrable G :=
+    (hF.memLp_div_ofReal hE).integrable_mul (hF.conj.memLp_div_ofReal hE)
+  have hzero : ∫ x, G x = 0 :=
+    hF.memUpperHalfPlaneHardy_div.integral_mul_eq_zero hF.conj.memUpperHalfPlaneHardy_div
+      (hF.ae_tendsto_div hE) (hF.conj.ae_tendsto_div hE)
+  calc
+    _ = ∫ x, reCLM (c * G x) := by
+      refine integral_congr_ae (.of_forall fun x ↦ ?_)
+      have h : c * G x = (↑(‖F x‖ ^ 2) : ℂ) * (c / E x ^ 2) := by
+        simp only [G, conj_ofReal, div_mul_div_comm, mul_conj', ofReal_pow, sq (E x)]
+        ring
+      dsimp only
+      rw [h, reCLM_apply, Complex.re_ofReal_mul]
+    _ = 0 := by rw [reCLM.integral_comp_comm (hG.const_mul c), integral_const_mul, hzero,
+      mul_zero, map_zero]
 
 end MemDeBranges
 
