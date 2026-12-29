@@ -41,8 +41,8 @@ keeps `f` in `L^q(Ω)` because `u` and `∇u` lie there.
 
 The same holds without coordinates, on any nonzero finite-dimensional real inner product space `F`,
 for a coefficient `A : F → (F →L[ℝ] F)` of vanishing mean oscillation with
-`λ ‖ξ‖² ≤ ⟪A(x) ξ, ξ⟫` and `‖A(x)‖ ≤ Λ`, and the equation `tr (A ∘ D²u) = f` (in the
-`TauCeti.PDE` namespace,
+`λ ‖ξ‖² ≤ ⟪A(x) ξ, ξ⟫` and `‖A(x)‖ ≤ Λ` for every `x ∈ F`, so with ellipticity asked everywhere
+here, and the equation `tr (A ∘ D²u) = f` (in the `TauCeti.PDE` namespace,
 `exists_wkp_value_ae_eq_of_traceCLM_comp_iteratedGradient_eq_of_memVMO_of_closure_subset`):
 in the coordinates `e` of an orthonormal basis, `A` becomes the matrix of `e ∘ A ∘ e⁻¹`, which keeps
 the ellipticity constants and the vanishing mean oscillation. This is the form used for domains in
@@ -57,8 +57,8 @@ conclusion holds on every `U` compactly contained in `Ω`.
 
 ## The argument
 
-The coefficient may be changed off a null subset of `Ω` to be elliptic everywhere, which multiplies
-its VMO modulus by at most a constant depending only on `n`
+The coefficient may be changed outside `Ω` and on a null subset of `Ω` to be elliptic everywhere,
+which multiplies its VMO modulus by at most a constant depending only on `n`
 (`TauCeti.PDE.exists_forall_uniformlyEllipticOn_univ_and_vmoModulus_le`).
 Let `ζ` be a smooth cutoff equal to `1` on the closure of `U`, with compact support `K ⊆ Ω`. The
 cutoff `ζ u`, extended by zero (`TauCeti.Wkp.exists_value_ae_eq_indicator_mul`), is an element `w`
@@ -110,10 +110,9 @@ private theorem exists_forall_uniformlyEllipticOn_univ_and_vmoModulus_le_ofReal 
           vmoModulus (fun x => toEuclideanCLM (𝕜 := ℝ) (a x)) volume r ≤
             ENNReal.ofReal (lam * δ) ∧
           ∀ x, UniformlyEllipticOn {x} a₀ lam Lam → a x = a₀ x := by
-  obtain ⟨L, hL, hretr⟩ := exists_forall_uniformlyEllipticOn_univ_and_vmoModulus_le
-    (EuclideanSpace ℝ (Fin (n + 1))) (Fin (n + 1)) volume
+  obtain ⟨L, hL, hretr⟩ := exists_forall_uniformlyEllipticOn_univ_and_vmoModulus_le (Fin (n + 1))
   refine ⟨(L : ℝ)⁻¹, by positivity, fun {lam Lam a₀ δ r} hloc₀ hlam hle hη₀ => ?_⟩
-  obtain ⟨a, hloc, hell, hηa, haa₀⟩ := hretr hlam hle hloc₀
+  obtain ⟨a, hloc, hell, hηa, haa₀⟩ := hretr volume hlam hle hloc₀
   refine ⟨a, hloc, hell, ((hηa r).trans (mul_le_mul_right hη₀ _)).trans_eq ?_, haa₀⟩
   rw [← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_mul L.coe_nonneg]
   congr 1

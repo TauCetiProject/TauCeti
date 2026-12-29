@@ -11,7 +11,6 @@ public import Mathlib.MeasureTheory.Measure.OpenPos
 public import Mathlib.MeasureTheory.Measure.Restrict
 
 import TauCeti.Analysis.InnerProductSpace.PiL2
-import TauCeti.Analysis.PDE.Ellipticity.AlmostEverywhere
 
 /-!
 # Inverse-coercive ellipticity
@@ -275,8 +274,7 @@ theorem ae_uniformlyEllipticOn_singleton (h : IsUniformlyEllipticAE mu Ω a lam 
 
 /-- An inverse-coercive field has an almost-everywhere equal representative satisfying
 the pointwise operator-bound predicate everywhere, with the same constants. Thus pointwise
-energy and regularity estimates can be used without requiring an open full-measure subset.
-The representative is filled in by `λ I` where the bounds fail. -/
+energy and regularity estimates can be used without requiring an open full-measure subset. -/
 theorem exists_ae_eq_uniformlyEllipticOn (h : IsUniformlyEllipticAE mu Ω a lam Lam) :
     ∃ b : X → Matrix ι ι ℝ, a =ᵐ[mu.restrict Ω] b ∧
       UniformlyEllipticOn univ b lam Lam :=

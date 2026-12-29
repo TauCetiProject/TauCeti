@@ -193,12 +193,11 @@ theorem exists_forall_bmoSeminorm_le_and_forall_eq (ι : Type*) [Fintype ι] [De
         bmoSeminorm (fun x => Matrix.toEuclideanCLM (𝕜 := ℝ) (a' x)) volume ≤
           ENNReal.ofReal (D * δ) ∧
         ∀ x ∈ ball x₀ R, UniformlyEllipticOn {x} a lam Lam → a' x = a x := by
-  obtain ⟨L, hL, hretr⟩ := exists_forall_uniformlyEllipticOn_univ_and_vmoModulus_le
-    (EuclideanSpace ℝ ι) ι volume
+  obtain ⟨L, hL, hretr⟩ := exists_forall_uniformlyEllipticOn_univ_and_vmoModulus_le ι
   refine ⟨(2 + 20 * 8 ^ finrank ℝ (EuclideanSpace ℝ ι)) * L, by positivity,
     fun {lam Lam δ R} hlam hle hR {a} x₀ hloc hη => ?_⟩
   -- Make `a` elliptic everywhere, then make its mean oscillation small at every scale.
-  obtain ⟨a₁, hloc₁, hell₁, hη₁, ha₁⟩ := hretr hlam hle hloc
+  obtain ⟨a₁, hloc₁, hell₁, hη₁, ha₁⟩ := hretr volume hlam hle hloc
   obtain ⟨a', hloc', hell', hbmo, haa'⟩ :=
     (hell₁.mono_set (subset_univ _)).exists_bmoSeminorm_le_and_eqOn_ball (x₀ := x₀) hR hloc₁
   refine ⟨a', hloc', hell', ?_, fun x hx hax => (haa' hx).trans (ha₁ x hax)⟩
