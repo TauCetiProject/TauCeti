@@ -104,7 +104,7 @@ theorem basisEquiv_injective :
     Function.Injective (basisEquiv : PSHEquiv P P' → Ω ≃ Ω') := fun e₁ e₂ h => by
   have key : (e₁.toBialgEquiv : H →ₗ[ℤ] H') = e₂.toBialgEquiv :=
     P.basis.ext fun α => by simp [h]
-  exact ext fun x => LinearMap.congr_fun key x
+  exact ext fun x => by simpa using LinearMap.congr_fun key x
 
 /-! ### Identity, inverse and composition -/
 
@@ -128,7 +128,7 @@ def symm (e : PSHEquiv P P') : PSHEquiv P' P where
   toBialgEquiv := e.toBialgEquiv.symm
   basisEquiv := e.basisEquiv.symm
   map_basis' α := by
-    apply e.toBialgEquiv.toEquiv.injective
+    apply EquivLike.injective e.toBialgEquiv
     simp
   deg_basisEquiv α := by rw [← e.deg_basisEquiv, Equiv.apply_symm_apply]
 
@@ -169,10 +169,12 @@ theorem refl_trans (e : PSHEquiv P P') : (refl P).trans e = e := (rfl)
 theorem trans_refl (e : PSHEquiv P P') : e.trans (refl P') = e := (rfl)
 
 @[simp]
-theorem self_trans_symm (e : PSHEquiv P P') : e.trans e.symm = refl P := ext e.symm_apply_apply
+theorem self_trans_symm (e : PSHEquiv P P') : e.trans e.symm = refl P := by
+  ext; simp
 
 @[simp]
-theorem symm_trans_self (e : PSHEquiv P P') : e.symm.trans e = refl P' := ext e.apply_symm_apply
+theorem symm_trans_self (e : PSHEquiv P P') : e.symm.trans e = refl P' := by
+  ext; simp
 
 /-- The automorphisms of a PSH-algebra form a group under composition: `(e * e') x = e (e' x)`. -/
 instance : Group (PSHEquiv P P) where
@@ -182,7 +184,7 @@ instance : Group (PSHEquiv P P) where
   mul_assoc _ _ _ := by rfl
   one_mul _ := by rfl
   mul_one _ := by rfl
-  inv_mul_cancel e := by exact ext e.symm_apply_apply
+  inv_mul_cancel e := by exact e.self_trans_symm
 
 theorem one_def : (1 : PSHEquiv P P) = refl P := (rfl)
 
@@ -219,7 +221,7 @@ theorem inner_map_map (e : PSHEquiv P P') (x y : H) : P'.inner (e x) (e y) = P.i
       P.inner :=
     P.basis.ext fun α => P.basis.ext fun β => by
       simp [Finsupp.single_apply]
-  exact LinearMap.congr_fun₂ key x y
+  simpa using LinearMap.congr_fun₂ key x y
 
 /-- An isomorphism of PSH-algebras intertwines the adjoint operators: `e (x* y) = (e x)* (e y)`. -/
 @[simp]
@@ -294,9 +296,10 @@ private theorem exists_eq_basis_of_inner (f : H ≃ₐc[ℤ] H')
     have hw : P'.weight β = (P.weight α).map ψ :=
       P'.repr_primitiveMonomial_ne_zero_iff.1 (by simpa [hβ] using hpair.ne')
     rw [← P'.sum_map_deg_weight β, hw, Multiset.map_map, ← P.sum_map_deg_weight α]
-    exact congrArg _ (Multiset.map_congr rfl fun ρ _ => hφdeg ρ)
+    simp [ψ, hφdeg]
   · have hnonneg := P'.repr_primitiveMonomial_nonneg ((P.weight α).map ψ) β
-    rw [hβ, map_smul, LinearMap.smul_apply, PSHAlgebra.inner_basis_left, neg_one_smul] at hpair
+    have hneg : P'.inner (f (P.basis α)) (P'.primitiveMonomial ((P.weight α).map ψ)) =
+        -P'.basis.repr (P'.primitiveMonomial ((P.weight α).map ψ)) β := by simp [hβ]
     omega
 
 /-- The basis elements to which an isometric bialgebra isomorphism sends basis elements, as in

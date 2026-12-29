@@ -71,6 +71,13 @@ namespace IsCanonicalSequence
 
 /-! ### The isomorphism matching two canonical sequences -/
 
+/-- The counit vanishes on the terms of positive index of a canonical sequence. -/
+private theorem counit_basis_apply_succ (hρ : Bialgebra.IsPrimitiveElem ℤ (P.basis ρ))
+    (hx : P.IsCanonicalSequence ρ x) (n : ℕ) :
+    Coalgebra.counit (R := ℤ) (P.basis (x (n + 1))) = 0 :=
+  P.counit_basis_of_ne <| P.deg_pos_iff.1 <| by
+    simp [hx.deg_apply, (P.isPrimitiveElem_basis_iff.1 hρ).1]
+
 /-- The bialgebra isomorphism between two universal PSH-algebras that carries a canonical sequence
 `x` to a canonical sequence `x'`, together with its values. -/
 private theorem exists_bialgEquiv (h : P.primitives = {ρ}) (hx : P.IsCanonicalSequence ρ x)
@@ -83,13 +90,8 @@ private theorem exists_bialgEquiv (h : P.primitives = {ρ}) (hx : P.IsCanonicalS
     | succ n => simp [f]
   refine ⟨.ofAlgEquiv f ?_ ?_, hf⟩ <;>
     refine AlgHom.ext_of_adjoin_eq_top (hx.adjoin_eq_top h) ?_ <;> rintro _ ⟨n, rfl⟩
-  · have hne : x (n + 1) ≠ P.one := P.deg_pos_iff.1 <| by
-      simp [hx.deg_apply,
-        (P.isPrimitiveElem_basis_iff.1 (P.isPrimitiveElem_basis_of_primitives_eq h)).1]
-    have hne' : x' (n + 1) ≠ P'.one := P'.deg_pos_iff.1 <| by
-      simp [hx'.deg_apply,
-        (P'.isPrimitiveElem_basis_iff.1 (P'.isPrimitiveElem_basis_of_primitives_eq h')).1]
-    simp [hf, P.counit_basis_of_ne hne, P'.counit_basis_of_ne hne']
+  · simp [hf, hx.counit_basis_apply_succ (P.isPrimitiveElem_basis_of_primitives_eq h),
+      hx'.counit_basis_apply_succ (P'.isPrimitiveElem_basis_of_primitives_eq h')]
   · simp [hf, hx.comul_basis_apply (P.isPrimitiveElem_basis_of_primitives_eq h),
       hx'.comul_basis_apply (P'.isPrimitiveElem_basis_of_primitives_eq h')]
 
@@ -184,7 +186,7 @@ theorem eq_of_basisEquiv_apply (h : P.primitives = {ρ}) (hx : P.IsCanonicalSequ
     AlgHom.ext_of_adjoin_eq_top (hx.adjoin_eq_top h) <| by
       rintro _ ⟨n, rfl⟩
       simp [he]
-  exact ext fun z => DFunLike.congr_fun key z
+  exact ext fun z => by simpa using DFunLike.congr_fun key z
 
 end PSHEquiv
 
@@ -210,32 +212,38 @@ theorem natCard_pshEquiv (h : P.primitives = {ρ}) (h' : P'.primitives = {ρ'})
 
 /-! ### The involution of a universal PSH-algebra -/
 
+/-- A universal PSH-algebra has an automorphism that maps each of the two canonical sequences over
+the primitive basis element to the other one. -/
+private theorem exists_basisEquiv_apply_eq (h : P.primitives = {ρ}) :
+    ∃ ω : PSHEquiv P P, ∀ ⦃x y : ℕ → Ω⦄, P.IsCanonicalSequence ρ x → P.IsCanonicalSequence ρ y →
+      x ≠ y → ∀ n, ω.basisEquiv (x n) = y n := by
+  obtain ⟨a, b, hne, ha, hb, hall⟩ :=
+    P.exists_isCanonicalSequence_pair (P.isPrimitiveElem_basis_of_primitives_eq h)
+  -- Let `ω` be the automorphism with `ω aₙ = bₙ`.
+  obtain ⟨ω, hω⟩ : ∃ ω : PSHEquiv P P, ∀ n, ω.basisEquiv (a n) = b n :=
+    ⟨ha.pshEquiv h h hb rfl, ha.basisEquiv_pshEquiv_apply h h hb rfl⟩
+  refine ⟨ω, fun x y hx hy hxy n => ?_⟩
+  rcases hall x hx with rfl | rfl
+  · obtain rfl := (hall y hy).resolve_left hxy.symm
+    exact hω n
+  · obtain rfl := (hall y hy).resolve_right hxy.symm
+    -- `ω ∘ b` is a canonical sequence different from `ω ∘ a = b`, so it is `a`.
+    have hωb : P.IsCanonicalSequence ρ (ω.basisEquiv ∘ x) := by
+      simpa [ω.basisEquiv_eq_of_primitives_eq h h] using ω.isCanonicalSequence_comp_iff.2 hb
+    refine congrFun ((hall _ hωb).resolve_right fun hωb => hne (funext fun m => ?_)) n
+    exact ω.basisEquiv.injective ((hω m).trans (congrFun hωb m).symm)
+
 /-- The involution `ω` of a universal PSH-algebra: the automorphism that exchanges the two canonical
 sequences over the primitive basis element (`TauCeti.PSHAlgebra.basisEquiv_involution_apply`). -/
 noncomputable def involution (h : P.primitives = {ρ}) : PSHEquiv P P :=
-  have hex := P.exists_isCanonicalSequence_pair (P.isPrimitiveElem_basis_of_primitives_eq h)
-  hex.choose_spec.choose_spec.2.1.pshEquiv h h hex.choose_spec.choose_spec.2.2.1 rfl
+  (exists_basisEquiv_apply_eq h).choose
 
 /-- The involution of a universal PSH-algebra maps each canonical sequence to the other one. -/
 theorem basisEquiv_involution_apply (h : P.primitives = {ρ}) (hx : P.IsCanonicalSequence ρ x)
     (hy : P.IsCanonicalSequence ρ y) (hxy : x ≠ y) (n : ℕ) :
     (involution h).basisEquiv (x n) = y n := by
-  have hρ := P.isPrimitiveElem_basis_of_primitives_eq h
-  have hex := P.exists_isCanonicalSequence_pair hρ
-  obtain ⟨hne, ha, hb, hall⟩ := hex.choose_spec.choose_spec
-  -- `ω` is defined by `ω aₙ = bₙ` for the chosen pair `a, b` of canonical sequences.
-  have hab (n : ℕ) : (involution h).basisEquiv (hex.choose n) = hex.choose_spec.choose n :=
-    ha.basisEquiv_pshEquiv_apply h h hb rfl n
-  rcases hall x hx with rfl | rfl
-  · obtain rfl := (hall y hy).resolve_left hxy.symm
-    exact hab n
-  · obtain rfl := (hall y hy).resolve_right hxy.symm
-    -- `ω ∘ b` is a canonical sequence different from `ω ∘ a = b`, so it is `a`.
-    have hωb : P.IsCanonicalSequence ρ ((involution h).basisEquiv ∘ hex.choose_spec.choose) := by
-      simpa [(involution h).basisEquiv_eq_of_primitives_eq h h] using
-        (involution h).isCanonicalSequence_comp_iff.2 hb
-    refine congrFun ((hall _ hωb).resolve_right fun hωb => hne (funext fun m => ?_)) n
-    exact (involution h).basisEquiv.injective ((hab m).trans (congrFun hωb m).symm)
+  rw [involution]
+  exact (exists_basisEquiv_apply_eq h).choose_spec hx hy hxy n
 
 theorem involution_ne_refl (h : P.primitives = {ρ}) : involution h ≠ .refl P := by
   obtain ⟨x, y, hxy, hx, hy, -⟩ :=
@@ -259,8 +267,7 @@ theorem involution_involution_apply (h : P.primitives = {ρ}) (z : H) :
 
 @[simp]
 theorem symm_involution (h : P.primitives = {ρ}) : (involution h).symm = involution h :=
-  PSHEquiv.ext fun z => by
-    rw [← involution_involution_apply h z, PSHEquiv.symm_apply_apply, involution_involution_apply]
+  PSHEquiv.ext fun z => EquivLike.injective (involution h) (by simp)
 
 /-- **The automorphism group of a universal PSH-algebra is cyclic of order two.** Its nontrivial
 element is `TauCeti.PSHAlgebra.involution`. -/

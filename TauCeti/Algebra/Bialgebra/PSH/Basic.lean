@@ -193,7 +193,7 @@ theorem inner_self_eq_one_iff {x : H} :
     P.inner x x = 1 ↔ ∃ α, x = P.basis α ∨ x = (-1 : ℤ) • P.basis α := by
   let := Classical.decEq Ω
   let : AddCommGroup H := Module.addCommMonoidToAddCommGroup ℤ
-  simp only [neg_one_smul]
+  simp only [inner, neg_one_smul]
   exact P.basis.toDual_self_eq_one_iff x
 
 /-- An element with nonnegative coordinates and `⟪x, x⟫ = 1` is a basis element. -/
