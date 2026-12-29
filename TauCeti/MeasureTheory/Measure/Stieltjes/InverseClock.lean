@@ -31,6 +31,9 @@ ordered time axis it is Mathlib's `StieltjesFunction.measure`, by
   `StieltjesFunction.integral_toMeasure_eq_integral_hittingAfter_Ioi`: the substitution formulas.
 * `StieltjesFunction.setIntegral_Ioc_toMeasure_eq_setIntegral_hittingAfter_Ioi`: the substitution
   formula on an interval `(a, b]`.
+* `StieltjesFunction.apply_eq_of_hittingAfter_Ioi_eq`: `f (T x) = x` if `T x` is not an atom.
+* `StieltjesFunction.ae_apply_of_ae_volume`: a property of almost every level holds at the level
+  `f t`, and `T (f t) = t`, for `df`-almost every time `t` that is not an atom.
 
 ## References
 
@@ -68,18 +71,13 @@ private theorem preimage_hittingAfter_Ioi_Ioc_ae_eq (f : StieltjesFunction R) (a
 
 variable [SecondCountableTopology R] [MeasurableSpace R] [BorelSpace R]
 
-/-- The inverse clock `s ↦ inf {t | s < f t}` is measurable. -/
-theorem measurable_untopA_hittingAfter_Ioi (f : StieltjesFunction R) :
-    Measurable fun s ↦ (hittingAfter f (Ioi s) ⊥).untopA :=
-  (monotone_hittingAfter_Ioi f ⊥).measurable.untopA
-
 /-- **The image of Lebesgue measure under the inverse clock.** The levels `s ≥ f ⊥` that `f` exceeds
 at some time, with Lebesgue measure, are mapped by `s ↦ inf {t | s < f t}` to the Stieltjes measure
 of `f`. -/
 theorem map_hittingAfter_Ioi (f : StieltjesFunction R) :
     (volume.restrict {s | f ⊥ ≤ s ∧ hittingAfter f (Ioi s) ⊥ ≠ ⊤}).map
       (fun s ↦ (hittingAfter f (Ioi s) ⊥).untopA) = f.toMeasure := by
-  have hm := f.measurable_untopA_hittingAfter_Ioi
+  have hm := measurable_untopA_hittingAfter_Ioi f ⊥
   refine f.eq_toMeasure_of_measure_Ioc (fun a b _ ↦ ?_) ?_
   · rw [Measure.map_apply hm measurableSet_Ioc, Measure.restrict_apply (hm measurableSet_Ioc),
       measure_congr (f.preimage_hittingAfter_Ioi_Ioc_ae_eq a b), Real.volume_Ioc]
@@ -99,7 +97,7 @@ theorem lintegral_toMeasure_eq_lintegral_hittingAfter_Ioi (f : StieltjesFunction
     ∫⁻ t, g t ∂f.toMeasure = ∫⁻ s in {s | f ⊥ ≤ s ∧ hittingAfter f (Ioi s) ⊥ ≠ ⊤},
       g (hittingAfter f (Ioi s) ⊥).untopA := by
   rw [← f.map_hittingAfter_Ioi] at hg ⊢
-  exact lintegral_map' hg f.measurable_untopA_hittingAfter_Ioi.aemeasurable
+  exact lintegral_map' hg (measurable_untopA_hittingAfter_Ioi f ⊥).aemeasurable
 
 /-- **Substitution of the inverse clock** for functions with values in a normed space:
 `∫ g df = ∫ g (T s) ds` over the levels `s ≥ f ⊥` that `f` exceeds, with
@@ -110,19 +108,71 @@ theorem integral_toMeasure_eq_integral_hittingAfter_Ioi {E : Type*} [NormedAddCo
     ∫ t, g t ∂f.toMeasure = ∫ s in {s | f ⊥ ≤ s ∧ hittingAfter f (Ioi s) ⊥ ≠ ⊤},
       g (hittingAfter f (Ioi s) ⊥).untopA := by
   rw [← f.map_hittingAfter_Ioi] at hg ⊢
-  exact integral_map f.measurable_untopA_hittingAfter_Ioi.aemeasurable hg
+  exact integral_map (measurable_untopA_hittingAfter_Ioi f ⊥).aemeasurable hg
 
 /-- **Substitution of the inverse clock** on an interval:
 `∫ t in (a, b], g t df = ∫ s in (f a, f b], g (T s) ds`, with `T s = inf {t | s < f t}`. -/
 theorem setIntegral_Ioc_toMeasure_eq_setIntegral_hittingAfter_Ioi {E : Type*}
-    [NormedAddCommGroup E] [NormedSpace ℝ E] (f : StieltjesFunction R) {g : R → E}
-    (hg : AEStronglyMeasurable g f.toMeasure) (a b : R) :
+    [NormedAddCommGroup E] [NormedSpace ℝ E] (f : StieltjesFunction R) {g : R → E} {a b : R}
+    (hg : AEStronglyMeasurable g (f.toMeasure.restrict (Ioc a b))) :
     ∫ t in Ioc a b, g t ∂f.toMeasure =
       ∫ s in Ioc (f a) (f b), g (hittingAfter f (Ioi s) ⊥).untopA := by
-  have hm := f.measurable_untopA_hittingAfter_Ioi
-  rw [← f.map_hittingAfter_Ioi] at hg ⊢
-  rw [setIntegral_map measurableSet_Ioc hg hm.aemeasurable,
-    Measure.restrict_restrict (hm measurableSet_Ioc)]
+  have hm := measurable_untopA_hittingAfter_Ioi f ⊥
+  rw [← f.map_hittingAfter_Ioi, Measure.restrict_map hm measurableSet_Ioc] at hg ⊢
+  rw [integral_map hm.aemeasurable hg, Measure.restrict_restrict (hm measurableSet_Ioc)]
   exact setIntegral_congr_set (f.preimage_hittingAfter_Ioi_Ioc_ae_eq a b)
+
+/-- **Away from the atoms, `f` is a left inverse of its inverse clock**: if
+`t = inf {t | x < f t}` is not an atom of the Stieltjes measure of `f`, then `f t = x`, for every
+level `x ≥ f ⊥`. The time axis may have gaps. -/
+theorem apply_eq_of_hittingAfter_Ioi_eq (f : StieltjesFunction R) {x : ℝ} {t : R} (hx : f ⊥ ≤ x)
+    (ht : hittingAfter f (Ioi x) ⊥ = t) (h0 : f.toMeasure {t} = 0) : f t = x := by
+  have hc := isRightContinuous_iff_continuousWithinAt_Ici.2 f.right_continuous
+  refine le_antisymm (not_lt.1 fun hlt ↦ ?_) (hc.le_apply_of_hittingAfter_Ioi_eq ht)
+  -- All levels in `(x, f t)` have the same inverse `t`, so `{t}` has positive measure.
+  have hm := measurable_untopA_hittingAfter_Ioi f ⊥
+  rw [← f.map_hittingAfter_Ioi, Measure.map_apply hm (measurableSet_singleton t),
+    Measure.restrict_apply (hm (measurableSet_singleton t))] at h0
+  refine (ENNReal.ofReal_pos.2 (sub_pos.2 hlt)).ne' (Real.volume_Ioo ▸ measure_mono_null ?_ h0)
+  rintro y ⟨hxy, hyt⟩
+  have hy : hittingAfter f (Ioi y) ⊥ = t :=
+    (hittingAfter_le_of_mem bot_le hyt).antisymm (ht ▸ monotone_hittingAfter_Ioi f ⊥ hxy.le)
+  exact ⟨by simp [hy], hx.trans hxy.le, by simp [hy]⟩
+
+/-- **Transfer from levels to times.** A property that holds for Lebesgue-almost every level holds
+at the level `f t`, for almost every time `t` of the Stieltjes measure of `f` that is not an atom.
+Moreover `t` is then the inverse `inf {u | f t < f u}` of the clock at the level `f t`. -/
+theorem ae_apply_of_ae_volume (f : StieltjesFunction R) {p : ℝ → Prop} (hp : ∀ᵐ x, p x) :
+    ∀ᵐ t ∂f.toMeasure, f.toMeasure {t} = 0 →
+      p (f t) ∧ hittingAfter f (Ioi (f t)) ⊥ = t := by
+  have hm := measurable_untopA_hittingAfter_Ioi f ⊥
+  have hT := (monotone_hittingAfter_Ioi f ⊥).measurable
+  have hf : Measurable f := f.mono.measurable
+  obtain ⟨N, hpN, hN, hN0⟩ := exists_measurable_superset_of_null hp
+  have hS : MeasurableSet {t | f.toMeasure {t} = 0 →
+      f t ∈ Nᶜ ∧ hittingAfter f (Ioi (f t)) ⊥ = t} := by
+    have h1 : {t | f.toMeasure {t} ≠ 0}.Countable := by
+      simpa only [pos_iff_ne_zero] using Measure.countable_meas_pos_of_disjoint_iUnion
+        (μ := f.toMeasure) (fun t : R ↦ measurableSet_singleton t)
+        fun _ _ h ↦ disjoint_singleton.2 h
+    have h2 : MeasurableSet {t : R | hittingAfter f (Ioi (f t)) ⊥ = t} :=
+      measurableSet_eq_fun (hT.comp hf) WithTop.measurable_coe
+    convert h1.measurableSet.union ((hf hN.compl).inter h2) using 1
+    ext t
+    simp only [mem_ofPred_eq, mem_union, mem_inter_iff, mem_preimage, imp_iff_not_or, ne_eq]
+  suffices h : ∀ᵐ t ∂f.toMeasure, f.toMeasure {t} = 0 →
+      f t ∈ Nᶜ ∧ hittingAfter f (Ioi (f t)) ⊥ = t by
+    filter_upwards [h] with t ht h0
+    exact ⟨not_not.1 fun hn ↦ (ht h0).1 (hpN hn), (ht h0).2⟩
+  rw [← f.map_hittingAfter_Ioi, ae_map_iff hm.aemeasurable (by rwa [f.map_hittingAfter_Ioi]),
+    f.map_hittingAfter_Ioi]
+  have hSm : MeasurableSet {s | f ⊥ ≤ s ∧ hittingAfter f (Ioi s) ⊥ ≠ ⊤} :=
+    measurableSet_Ici.inter (hT (measurableSet_singleton ⊤)).compl
+  filter_upwards [ae_restrict_mem hSm, ae_restrict_of_ae (measure_eq_zero_iff_ae_notMem.1 hN0)]
+    with x ⟨hx, htop⟩ hxN h0
+  obtain ⟨t, ht⟩ := WithTop.ne_top_iff_exists.1 htop
+  simp only [← ht, WithTop.untopD_coe] at h0 ⊢
+  rw [f.apply_eq_of_hittingAfter_Ioi_eq hx ht.symm h0]
+  exact ⟨hxN, ht.symm⟩
 
 end StieltjesFunction

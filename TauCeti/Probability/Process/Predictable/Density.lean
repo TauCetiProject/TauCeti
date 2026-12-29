@@ -8,14 +8,11 @@ module
 public import TauCeti.MeasureTheory.Measure.Stieltjes.Gaps
 public import TauCeti.MeasureTheory.VectorMeasure.RadonNikodymProperty.Basic
 public import TauCeti.Probability.Process.FiniteVariation
-public import TauCeti.Probability.Process.Predictable.Basic
 
 import Mathlib.MeasureTheory.Constructions.Polish.StronglyMeasurable
-import TauCeti.MeasureTheory.Integral.Bochner.Cumulative
 import TauCeti.MeasureTheory.Measure.Stieltjes.Density
-import TauCeti.MeasureTheory.VectorMeasure.RadonNikodymProperty.Reflexive
 import TauCeti.Probability.Process.Predictable.Variation
-import TauCeti.Topology.EMetricSpace.BoundedVariation.Domination
+import TauCeti.Probability.Process.Stieltjes.Variation
 import TauCeti.Topology.Order.LeftStep.Basic
 
 /-!
@@ -59,6 +56,14 @@ are predictable by assumption. So the limit is a predictable process.
 
 * J. Jacod, A. N. Shiryaev, *Limit Theorems for Stochastic Processes*, second edition,
   Proposition I.3.13, for the density process. The proof here is by differentiation along the paths.
+
+## Provenance
+
+The predictable density of a predictable process of finite variation was formalized before in
+brownian-motion (https://github.com/RemyDegenne/brownian-motion), commit
+`3d15729500be9c7306cd6afa050b24e05d0d98f5`, directory `BrownianMotion/Compensator`, where it is
+proved through compensators. The proof here, by differentiation along the paths, is different, and
+no code was copied from there.
 -/
 
 public section
@@ -71,101 +76,17 @@ variable {ι Ω F : Type*} [ConditionallyCompleteLinearOrder ι] [OrderBot ι] [
   {m : MeasurableSpace Ω} {ℱ : Filtration ι m}
   [NormedAddCommGroup F] [NormedSpace ℝ F] {A : ι → Ω → F}
 
-namespace LocallyBoundedVariationOn
-
-variable {ω : Ω}
-
-/-- **The density of a path for its variation has norm one.** Let `g` be a density of a
-right-continuous path of locally bounded variation for its accumulated variation, with `‖g‖ ≤ 1`
-almost everywhere. Then `‖g‖ = 1` almost everywhere. -/
-theorem ae_norm_eq_one_of_setIntegral_Ioc_variationProcess
-    (hA : LocallyBoundedVariationOn (A · ω) univ) (hc : IsRightContinuous (A · ω)) {g : ι → F}
-    (hgm : AEStronglyMeasurable g (stieltjesMeasureOfMono (variationProcess A ⊥ · ω)))
-    (hg : ∀ᵐ t ∂stieltjesMeasureOfMono (variationProcess A ⊥ · ω), ‖g t‖ ≤ 1)
-    (hint : ∀ s t, s ≤ t → ∫ u in Ioc s t, g u ∂stieltjesMeasureOfMono (variationProcess A ⊥ · ω) =
-      A t ω - A s ω) :
-    ∀ᵐ t ∂stieltjesMeasureOfMono (variationProcess A ⊥ · ω), ‖g t‖ = 1 := by
-  set V := (variationProcess A ⊥ · ω)
-  set μ := stieltjesMeasureOfMono V
-  have hV : Monotone V := hA.monotone_variationProcess ⊥
-  have hV_rc : IsRightContinuous V := hA.isRightContinuous_variationProcess hc ⊥
-  have hb (b : ι) : ∀ᵐ t ∂μ, t ∈ Ioc ⊥ b → ‖g t‖ = 1 := by
-    have hfin : μ (Ioc ⊥ b) ≠ ∞ := stieltjesMeasureOfMono_Ioc_ne_top _ _ _
-    have hgi : IntegrableOn g (Ioc ⊥ b) μ :=
-      .of_bound hfin.lt_top hgm.restrict 1 (ae_restrict_of_ae hg)
-    have h0 : 0 ≤ V b - V ⊥ := sub_nonneg.2 (hV bot_le)
-    -- The variation of the path up to `b` is at most the integral of `‖g‖`.
-    have hle : V b - V ⊥ ≤ ∫ t in Ioc ⊥ b, ‖g t‖ ∂μ := by
-      refine (ENNReal.ofReal_le_ofReal_iff (integral_nonneg fun _ ↦ norm_nonneg _)).1 ?_
-      rw [← hA.eVariationOn_Icc_eq_ofReal_variationProcess_sub ⊥ ⊥ b, Icc_bot]
-      refine (eVariationOn.le_of_edist_le fun s _ t _ _ ↦ ?_).trans
-        hgi.eVariationOn_integral_Ioc_le
-      rw [hint _ _ bot_le, hint _ _ bot_le, edist_sub_right]
-    have hone : ∫ t in Ioc ⊥ b, (1 - ‖g t‖) ∂μ = 0 := by
-      refine le_antisymm ?_ (integral_nonneg_of_ae (ae_restrict_of_ae ?_))
-      · rw [integral_sub (integrableOn_const hfin) hgi.norm, setIntegral_const, measureReal_def,
-          hV.stieltjesMeasureOfMono_Ioc hV_rc, ENNReal.toReal_ofReal h0, smul_eq_mul, mul_one]
-        exact sub_nonpos.2 hle
-      · filter_upwards [hg] with t ht using sub_nonneg.2 ht
-    rw [integral_eq_zero_iff_of_nonneg_ae (ae_restrict_of_ae (hg.mono fun t ht ↦ sub_nonneg.2 ht))
-      ((integrableOn_const hfin).sub hgi.norm)] at hone
-    filter_upwards [(ae_restrict_iff' measurableSet_Ioc).1 hone] with t ht htb
-    exact (sub_eq_zero.1 (ht htb)).symm
-  obtain ⟨b, -, hbt⟩ := exists_seq_monotone_tendsto_atTop_atTop ι
-  filter_upwards [ae_all_iff.2 fun n ↦ hb (b n),
-    measure_eq_zero_iff_ae_notMem.1 (stieltjesMeasureOfMono_singleton_bot V)] with t ht hbot
-  obtain ⟨n, hn⟩ := (hbt.eventually_ge_atTop t).exists
-  exact ht n ⟨bot_lt_iff_ne_bot.2 hbot, hn⟩
-
-/-- If `K` is a sign, with values `1` and `-1`, and a density of a real path `X` for its accumulated
-variation, then the positive variation is the restriction of the variation to `{K = 1}`. -/
-private theorem stieltjesMeasureOfMono_posVariationProcess_eq_restrict {X : ι → Ω → ℝ}
-    (hX : LocallyBoundedVariationOn (X · ω) univ) (hc : IsRightContinuous (X · ω)) {K : ι → ℝ}
-    (hKm : Measurable K) (hK : ∀ t, K t = 1 ∨ K t = -1)
-    (hint : ∀ s t, s ≤ t → ∫ u in Ioc s t, K u ∂stieltjesMeasureOfMono (variationProcess X ⊥ · ω) =
-      X t ω - X s ω) :
-    stieltjesMeasureOfMono (posVariationProcess X · ω) =
-      (stieltjesMeasureOfMono (variationProcess X ⊥ · ω)).restrict {t | K t = 1} := by
-  have hV := hX.monotone_variationProcess ⊥
-  have hD : MeasurableSet {t | K t = 1} := hKm (measurableSet_singleton 1)
-  refine (hX.monotone_posVariationProcess.eq_stieltjesMeasureOfMono_of_measure_Ioc
-    (hX.isRightContinuous_posVariationProcess hc) (fun a b hab ↦ ?_) ?_).symm
-  · set μ := stieltjesMeasureOfMono (variationProcess X ⊥ · ω)
-    have hfin : μ (Ioc a b) ≠ ∞ := stieltjesMeasureOfMono_Ioc_ne_top _ _ _
-    have hKi : IntegrableOn K (Ioc a b) μ := .of_bound hfin.lt_top hKm.aestronglyMeasurable 1
-      (.of_forall fun t ↦ by rcases hK t with h | h <;> simp [h])
-    have h1 : μ.real ({t | K t = 1} ∩ Ioc a b) =
-        posVariationProcess X b ω - posVariationProcess X a ω := calc
-      μ.real ({t | K t = 1} ∩ Ioc a b)
-        = ∫ t in Ioc a b, {t | K t = 1}.indicator 1 t ∂μ := by
-          rw [integral_indicator_one hD, measureReal_restrict_apply hD]
-      _ = ∫ t in Ioc a b, 2⁻¹ * (1 + K t) ∂μ := by
-          congr 1 with t
-          rcases hK t with h | h <;> simp [indicator_apply, h] <;> norm_num
-      _ = 2⁻¹ * ((variationProcess X ⊥ b ω - variationProcess X ⊥ a ω) + (X b ω - X a ω)) := by
-          rw [integral_const_mul, integral_add (integrableOn_const hfin) hKi, hint a b hab.le,
-            setIntegral_const, measureReal_def, hV.stieltjesMeasureOfMono_Ioc
-              (hX.isRightContinuous_variationProcess hc ⊥),
-            ENNReal.toReal_ofReal (sub_nonneg.2 (hV hab.le)), smul_eq_mul, mul_one]
-      _ = _ := by simp only [posVariationProcess_apply]; ring
-    rw [Measure.restrict_apply measurableSet_Ioc, inter_comm, ← h1, ofReal_measureReal
-      (measure_ne_top_of_subset inter_subset_right hfin)]
-  · exact Measure.restrict_le_self _ |>.trans (stieltjesMeasureOfMono_botSet _).le |>.antisymm
-      zero_le
-
-end LocallyBoundedVariationOn
-
 namespace MeasureTheory.IsStronglyPredictable
 
 /-- **Predictable density for a dominating process.** Let `W` be a predictable process with
-nondecreasing right-continuous paths, and let `A` be a predictable process with values in a space
-with the Radon–Nikodým property, with `‖A t - A s‖ ≤ W t - W s` for `s ≤ t`. Then there is a
-predictable process `g`, bounded by one, with `A t - A s = ∫ u in (s, t], g u dW` for all `s ≤ t`
-and for every `ω`. -/
+right-continuous paths, and let `A` be a predictable process with values in a space with the
+Radon–Nikodým property, with `‖A t - A s‖ ≤ W t - W s` for `s ≤ t`, so that the paths of `W` are
+nondecreasing. Then there is a predictable process `g`, bounded by one, with
+`A t - A s = ∫ u in (s, t], g u dW` for all `s ≤ t` and for every `ω`. -/
 theorem exists_setIntegral_Ioc_eq_sub_of_norm_sub_le (hF : HasRNP F)
     (hA : IsStronglyPredictable ℱ A) {W : ι → Ω → ℝ} (hW : IsStronglyPredictable ℱ W)
-    (hW_mono : ∀ ω, Monotone (W · ω)) (hW_rc : ∀ ω, IsRightContinuous (W · ω))
-    (hAW : ∀ ω s t, s ≤ t → ‖A t ω - A s ω‖ ≤ W t ω - W s ω) :
+    (hW_rc : ∀ ω, IsRightContinuous (W · ω)) (hAW : ∀ ω s t, s ≤ t →
+      ‖A t ω - A s ω‖ ≤ W t ω - W s ω) :
     ∃ g : ι → Ω → F, IsStronglyPredictable ℱ g ∧ (∀ t ω, ‖g t ω‖ ≤ 1) ∧
       ∀ ω s t, s ≤ t →
         ∫ u in Ioc s t, g u ω ∂stieltjesMeasureOfMono (W · ω) = A t ω - A s ω := by
@@ -181,7 +102,7 @@ theorem exists_setIntegral_Ioc_eq_sub_of_norm_sub_le (hF : HasRNP F)
     exact StronglyMeasurable.limUnder hq
   refine ⟨_, hg.ite_norm_le 1, fun t ω ↦ ?_, fun ω s t hst ↦ ?_⟩
   · split_ifs with h <;> simp [h]
-  · refine hF.setIntegral_Ioc_eq_sub_of_tendsto_leftStep (hW_mono ω) (hW_rc ω) (hAW ω) hS hS'
+  · refine hF.setIntegral_Ioc_eq_sub_of_tendsto_leftStep (hW_rc ω) (hAW ω) hS hS'
       (fun u c hc hu ↦ ?_) hst
     have h : limUnder atTop (q · u ω) = c := hu.limUnder_eq
     rw [h, ite_eq_left hc]
@@ -205,8 +126,8 @@ theorem exists_setIntegral_Ioc_variationProcess_eq_sub (hF : HasRNP F)
     rwa [edist_comm, edist_dist, dist_eq_norm, ENNReal.ofReal_le_ofReal_iff
       (sub_nonneg.2 ((hfv ω).monotone_variationProcess ⊥ hst))] at h
   obtain ⟨g, hg, hg1, hint⟩ := hA.exists_setIntegral_Ioc_eq_sub_of_norm_sub_le hF
-    (hA.variationProcess hc) (fun ω ↦ (hfv ω).monotone_variationProcess ⊥)
-    (fun ω ↦ (hfv ω).isRightContinuous_variationProcess (hc ω) ⊥) hle
+    (hA.variationProcess hc) (fun ω ↦ (hfv ω).isRightContinuous_variationProcess (hc ω) ⊥)
+    hle
   exact ⟨g, hg, hg1, fun ω ↦ (hfv ω).ae_norm_eq_one_of_setIntegral_Ioc_variationProcess (hc ω)
     hg.stronglyMeasurable_path.aestronglyMeasurable (.of_forall (hg1 · ω)) (hint ω), hint⟩
 
@@ -238,20 +159,14 @@ private theorem exists_sign (hX : IsStronglyPredictable ℱ X) (hX_fv : HasFinit
     refine integral_congr_ae (ae_restrict_of_ae ?_)
     filter_upwards [hg1 ω] with u hu
     rcases eq_or_eq_neg_of_abs_eq hu with h | h <;> simp [K, h]
-  refine ⟨K, hK, hK1, fun ω ↦ ⟨hKint ω, ?_, ?_⟩⟩
-  · exact (hX_fv.locallyBoundedVariationOn ω).stieltjesMeasureOfMono_posVariationProcess_eq_restrict
-      (hX_fv.isRightContinuous ω) hK.stronglyMeasurable_path.measurable (hK1 · ω) (hKint ω)
-  · have h := (hX_fv.neg.locallyBoundedVariationOn ω)
-      |>.stieltjesMeasureOfMono_posVariationProcess_eq_restrict (hX_fv.neg.isRightContinuous ω)
-      (hK.neg.stronglyMeasurable_path (ω := ω)).measurable
-      (fun t ↦ by rcases hK1 t ω with h | h <;> simp [h])
-      fun s t hst ↦ by
-        simp only [variationProcess_neg, Pi.neg_apply, integral_neg, hKint ω s t hst]
-        ring
-    rw [posVariationProcess_neg, variationProcess_neg] at h
-    convert h using 2
-    ext t
-    rcases hK1 t ω with h | h <;> simp [h] <;> norm_num
+  have hKm (ω : Ω) : Measurable (K · ω) := hK.stronglyMeasurable_path.measurable
+  have hfv := hX_fv.locallyBoundedVariationOn
+  have hc := hX_fv.isRightContinuous
+  exact ⟨K, hK, hK1, fun ω ↦ ⟨hKint ω,
+    (hfv ω).stieltjesMeasureOfMono_posVariationProcess_eq_restrict (hc ω) (hKm ω) (hK1 · ω)
+      (hKint ω),
+    (hfv ω).stieltjesMeasureOfMono_negVariationProcess_eq_restrict (hc ω) (hKm ω) (hK1 · ω)
+      (hKint ω)⟩⟩
 
 /-- **Predictable sign of a process of finite variation.** Let `X` be a real predictable process of
 finite variation, with variation process `V`. Then there is a predictable process `K` with values
@@ -275,16 +190,23 @@ theorem exists_sign_setIntegral_Ioc_variationProcess (hX : IsStronglyPredictable
     hK.stronglyMeasurable_path.measurable (measurableSet_singleton 1)
   have hfin : μ (Ioc s t) ≠ ∞ := stieltjesMeasureOfMono_Ioc_ne_top _ _ _
   have hfv := hX_fv.locallyBoundedVariationOn ω
-  rw [hpos, hneg, Measure.restrict_restrict measurableSet_Ioc,
-    Measure.restrict_restrict measurableSet_Ioc,
-    setIntegral_congr_fun (g := fun _ ↦ (1 : ℝ)) (measurableSet_Ioc.inter hD) fun u hu ↦ hu.2,
-    setIntegral_congr_fun (g := fun _ ↦ (-1 : ℝ)) (measurableSet_Ioc.inter hD.compl)
-      fun u hu ↦ (hK1 u ω).resolve_left hu.2,
-    setIntegral_const, setIntegral_const, smul_eq_mul, smul_eq_mul, mul_neg, mul_one, mul_one,
-    sub_neg_eq_add, ← sdiff_eq, measureReal_inter_add_sdiff hD hfin, measureReal_def,
-    (hfv.monotone_variationProcess ⊥).stieltjesMeasureOfMono_Ioc
-      (hfv.isRightContinuous_variationProcess (hX_fv.isRightContinuous ω) ⊥),
-    ENNReal.toReal_ofReal (sub_nonneg.2 (hfv.monotone_variationProcess ⊥ hst))]
+  have hpos_int :
+      ∫ u in Ioc s t, K u ω ∂stieltjesMeasureOfMono (TauCeti.posVariationProcess X · ω) =
+        μ.real (Ioc s t ∩ {u | K u ω = 1}) := by
+    rw [hpos, Measure.restrict_restrict measurableSet_Ioc,
+      setIntegral_congr_fun (measurableSet_Ioc.inter hD) fun u hu ↦ hu.2]
+    simp
+  have hneg_int :
+      ∫ u in Ioc s t, K u ω ∂stieltjesMeasureOfMono (TauCeti.negVariationProcess X · ω) =
+        -μ.real (Ioc s t \ {u | K u ω = 1}) := by
+    rw [hneg, Measure.restrict_restrict measurableSet_Ioc, ← sdiff_eq,
+      setIntegral_congr_fun (measurableSet_Ioc.diff hD) fun u hu ↦ (hK1 u ω).resolve_left hu.2]
+    simp
+  calc _ = μ.real (Ioc s t ∩ {u | K u ω = 1}) + μ.real (Ioc s t \ {u | K u ω = 1}) := by
+        rw [hpos_int, hneg_int, sub_neg_eq_add]
+    _ = μ.real (Ioc s t) := measureReal_inter_add_sdiff hD hfin
+    _ = _ := (hfv.monotone_variationProcess ⊥).measureReal_stieltjesMeasureOfMono_Ioc
+        (hfv.isRightContinuous_variationProcess (hX_fv.isRightContinuous ω) ⊥) hst
 
 /-- **Predictable Hahn decomposition.** Let `X` be a real predictable process of finite variation.
 Then there is a predictable set `D` such that, along every path, the positive variation of `X` is

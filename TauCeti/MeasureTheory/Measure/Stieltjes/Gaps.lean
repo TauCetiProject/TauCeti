@@ -768,6 +768,14 @@ theorem stieltjesMeasureOfMono_Ioc (hf : Monotone f) (hf_rc : IsRightContinuous 
   rw [hf.stieltjesMeasureOfMono_eq_toMeasure hf_rc, StieltjesFunction.toMeasure_Ioc,
     StieltjesFunction.coe_ofMonotone]
 
+/-- The Stieltjes measure of a monotone right-continuous function `f` gives real mass `f b - f a` to
+the interval `(a, b]`, for `a ≤ b`. -/
+theorem measureReal_stieltjesMeasureOfMono_Ioc (hf : Monotone f) (hf_rc : IsRightContinuous f)
+    {a b : R} (hab : a ≤ b) :
+    (stieltjesMeasureOfMono f).real (Ioc a b) = f b - f a := by
+  rw [measureReal_def, hf.stieltjesMeasureOfMono_Ioc hf_rc,
+    ENNReal.toReal_ofReal (sub_nonneg.2 (hf hab))]
+
 /-- A measure which gives mass `f b - f a` to each interval `(a, b]` with `a < b` and no mass to
 `botSet` is the Stieltjes measure of the monotone right-continuous function `f`. -/
 theorem eq_stieltjesMeasureOfMono_of_measure_Ioc (hf : Monotone f) (hf_rc : IsRightContinuous f)
