@@ -52,24 +52,15 @@ variable {k V : Type*} [Field k] [CharZero k] [AddCommGroup V] [Module k V] [Fin
 
 /-- **Frobenius reciprocity for a representation with a Specht character.** If `ρ` has the character
 `χ^μ`, then `n !` times the dimension of its `H`-invariants is the sum over `Sₙ` of the products of
-`χ^μ` with the permutation character of `Sₙ ⧸ H`. In particular the dimension depends only on `μ`
-and `H`, and not on the field or on the model of the representation. -/
+`χ^μ` with the permutation character of `Sₙ ⧸ H`. In particular, among fields of characteristic
+zero, the dimension depends only on `μ` and `H`, and not on the field or on the model of the
+representation. This is `Representation.natCard_mul_finrank_invariants_of_character_eq` for the
+symmetric group. -/
 theorem factorial_mul_finrank_invariants_of_character_eq (ρ : Representation k (Perm (Fin n)) V)
     {μ : n.Partition} (hρ : ∀ σ, ρ.character σ = spechtChar μ σ) (H : Subgroup (Perm (Fin n))) :
     (n ! : ℤ) * finrank k (invariants (ρ.comp H.subtype)) =
       ∑ σ, Nat.card (fixedBy (Perm (Fin n) ⧸ H) σ) * spechtChar μ σ := by
-  have hn : (Nat.card (Perm (Fin n)) : k) ≠ 0 := Nat.cast_ne_zero.2 Nat.card_pos.ne'
-  have h := H.characterPairing_ofMulAction_quotient_eq_finrank_invariants hn.isUnit ρ
-  rw [ClassFunction.characterPairing_symm, ClassFunction.characterPairing_apply,
-    inv_mul_eq_iff_eq_mul₀ hn, Nat.card_perm, Nat.card_fin] at h
-  rw [← Int.cast_inj (α := k)]
-  push_cast
-  rw [← h]
-  refine sum_congr rfl fun σ _ ↦ ?_
-  rw [ClassFunction.ofCharacter_apply, ClassFunction.ofCharacter_apply, char_ofMulAction, hρ,
-    spechtChar_eq_of_isConj μ (Perm.isConj_iff_cycleType_eq.2 (Perm.cycleType_inv σ))]
-  -- the set of fixed points is written as a subtype on the left and as `fixedBy` on the right
-  rfl
+  rw [← ρ.natCard_mul_finrank_invariants_of_character_eq hρ H, Nat.card_perm, Nat.card_fin]
 
 end Representation
 

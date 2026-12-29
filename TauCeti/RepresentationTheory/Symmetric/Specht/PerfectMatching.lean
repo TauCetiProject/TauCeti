@@ -9,10 +9,12 @@ public import TauCeti.Combinatorics.Enumerative.Partition.Scale
 public import TauCeti.Combinatorics.Enumerative.PerfectMatching.Transversal
 public import TauCeti.RepresentationTheory.Rep.DirectSum.Basic
 public import TauCeti.RepresentationTheory.Symmetric.Specht.Complex
+import Mathlib.Data.LawfulXor.Basic
 import Mathlib.LinearAlgebra.DirectSum.Finite
-import TauCeti.Combinatorics.Enumerative.PerfectMatching.Union
+import TauCeti.Data.List.GetD
+import TauCeti.Data.Nat.Bitwise
 import TauCeti.RepresentationTheory.CharacterTable.Determined
-import TauCeti.RepresentationTheory.Induction.Permutation
+import TauCeti.RepresentationTheory.OfMulAction
 import TauCeti.RepresentationTheory.Rep.DirectSum.Character
 import TauCeti.RepresentationTheory.Symmetric.MatchingGelfandPair
 import TauCeti.RepresentationTheory.Symmetric.Specht.SubgroupInvariants
@@ -21,12 +23,12 @@ import TauCeti.RepresentationTheory.Symmetric.Specht.SubgroupInvariants
 # The permutation representation on perfect matchings
 
 Let `D` be a perfect matching of `2 n` points and let `K` be its centralizer in the symmetric group
-`S_{2 n}`, the hyperoctahedral group. This file proves that the representation of `S_{2 n}` induced
-from the trivial representation of `K`, which is the permutation representation on the perfect
-matchings of `2 n` points, is the direct sum of the Specht modules `S^{2λ}` over the partitions `λ`
-of `n`, each occurring once. Here `2λ` is obtained from `λ` by doubling every part. Equivalently,
-the `K`-invariants of the Specht module `S^μ` have dimension `1` if all parts of `μ` are even, and
-are zero otherwise.
+`S_{2 n}`, the hyperoctahedral group. This file proves that, over a field of characteristic zero,
+the representation of `S_{2 n}` induced from the trivial representation of `K`, which is the
+permutation representation on the perfect matchings of `2 n` points, is the direct sum of the Specht
+modules `S^{2λ}` over the partitions `λ` of `n`, each occurring once. Here `2λ` is obtained from `λ`
+by doubling every part. Equivalently, over such a field, the `K`-invariants of the Specht module
+`S^μ` have dimension `1` if all parts of `μ` are even, and are zero otherwise.
 
 ## The proof
 
@@ -53,10 +55,10 @@ of them contributes exactly `1`, and the other partitions contribute `0`.
 * `TauCeti.PerfectMatching.finrank_invariants_spechtModule` and
   `TauCeti.PerfectMatching.finrank_invariants_spechtModuleℂ`: the dimensions of the invariants of
   the rational and of the complex Specht modules, and
-  `Representation.finrank_invariants_centralizer_of_character_eq` for any representation with the
-  character of a Specht module.
-* `TauCeti.PerfectMatching.natCard_congr_eq_self_eq_sum_spechtChar`: the number of perfect matchings
-  fixed by `σ` is `∑_λ χ^{2λ}(σ)`.
+  `Representation.finrank_invariants_centralizer_of_character_eq` for any representation over a
+  field of characteristic zero with the character of a Specht module.
+* `Equiv.Perm.natCard_perfectMatching_congr_eq_self_eq_sum_spechtChar`: the number of perfect
+  matchings fixed by `σ` is `∑_λ χ^{2λ}(σ)`.
 * `TauCeti.PerfectMatching.nonempty_equiv_ind_trivial_directSum_spechtModule` and
   `TauCeti.PerfectMatching.nonempty_equiv_ind_trivial_directSum_spechtModuleℂ`: the representation
   induced from the trivial representation of `K` is `⨁_λ S^{2λ}`, over `ℚ` and over `ℂ`. Over any
@@ -83,39 +85,25 @@ namespace YoungTableau
 
 variable {μ : YoungDiagram}
 
-/-- The involution of `ℕ` that exchanges `2 j` and `2 j + 1`. -/
-private def neighbour (j : ℕ) : ℕ := if Even j then j + 1 else j - 1
-
-private theorem neighbour_neighbour (j : ℕ) : neighbour (neighbour j) = j := by
-  unfold neighbour; grind
-
-private theorem even_neighbour_iff (j : ℕ) : Even (neighbour j) ↔ ¬ Even j := by
-  unfold neighbour; grind
-
-private theorem neighbour_lt {j m : ℕ} (hm : Even m) (hj : j < m) : neighbour j < m := by
-  unfold neighbour; grind
-
-/-- The matching `D` joins the entries of `t` in the columns `2 j` and `2 j + 1` of each row. -/
+/-- The matching `D` joins the entries of `t` in the columns `2 j` and `2 j + 1` of each row. These
+two numbers are exchanged by the exclusive or with `1`. -/
 private def JoinsNeighbours (t : YoungTableau μ) (D : PerfectMatching (Fin μ.card)) : Prop :=
-  ∀ k, rowIndex t (D.val k) = rowIndex t k ∧ colIndex t (D.val k) = neighbour (colIndex t k)
+  ∀ k, rowIndex t (D.val k) = rowIndex t k ∧ colIndex t (D.val k) = colIndex t k ^^^ 1
 
 /-- If all rows of `μ` have even length, every perfect matching joins neighbouring entries of the
 rows of some tableau of shape `μ`. -/
 private theorem exists_joinsNeighbours (hμ : ∀ i, Even (μ.rowLen i))
     (D : PerfectMatching (Fin μ.card)) : ∃ t : YoungTableau μ, JoinsNeighbours t D := by
   obtain ⟨t⟩ := YoungTableau.nonempty μ
-  have hmem (c : ↥μ.cells) : (c.val.1, neighbour c.val.2) ∈ μ.cells := by
+  have hmem (c : ↥μ.cells) : (c.val.1, c.val.2 ^^^ 1) ∈ μ.cells := by
     have h := c.prop
     rw [YoungDiagram.mem_cells, YoungDiagram.mem_iff_lt_rowLen] at h ⊢
-    exact neighbour_lt (hμ _) h
+    exact (Nat.xor_one_lt_iff_of_even (hμ _)).2 h
   have hinv : Function.Involutive fun c : ↥μ.cells ↦
-      (⟨(c.val.1, neighbour c.val.2), hmem c⟩ : ↥μ.cells) := fun c ↦
-    Subtype.ext (Prod.ext rfl (neighbour_neighbour _))
-  have hne (c : ↥μ.cells) : (⟨(c.val.1, neighbour c.val.2), hmem c⟩ : ↥μ.cells) ≠ c := fun h ↦ by
-    have h1 : neighbour c.val.2 = c.val.2 := congrArg (fun c : ↥μ.cells ↦ c.val.2) h
-    have h2 := even_neighbour_iff c.val.2
-    rw [h1] at h2
-    tauto
+      (⟨(c.val.1, c.val.2 ^^^ 1), hmem c⟩ : ↥μ.cells) := fun c ↦
+    Subtype.ext (Prod.ext rfl (xor_cancel_right _ _))
+  have hne (c : ↥μ.cells) : (⟨(c.val.1, c.val.2 ^^^ 1), hmem c⟩ : ↥μ.cells) ≠ c := fun h ↦
+    one_ne_zero (xor_left_eq_self_iff.1 (congrArg (fun c : ↥μ.cells ↦ c.val.2) h))
   -- any matching is a relabelling of the one that joins neighbouring cells of a fixed tableau
   obtain ⟨g, hg⟩ := PerfectMatching.exists_congr_eq
     (PerfectMatching.congr t (PerfectMatching.ofInvolutive hinv hne)) D
@@ -132,55 +120,56 @@ private theorem JoinsNeighbours.isInvolutionTransversal {t : YoungTableau μ}
     IsInvolutionTransversal D.val univ {k | Even (colIndex t k)} where
   subset := subset_univ _
   mem_iff_notMem k _ := by
-    rw [mem_filter_univ, mem_filter_univ, (h k).2, even_neighbour_iff, not_not]
+    simp [(h k).2, Nat.even_xor]
 
 /-- If `D` joins neighbouring entries of `t` and fixes the tabloid of `q t` for a column permutation
 `q` of `t`, then `q` is even. -/
 private theorem JoinsNeighbours.sign_eq_one {t : YoungTableau μ}
     {D : PerfectMatching (Fin μ.card)} (h : JoinsNeighbours t D) {q : Perm (Fin μ.card)}
     (hq : q ∈ colSubgroup t) (hqD : D.val • q • tabloid t = q • tabloid t) : Perm.sign q = 1 := by
+  have hq' := mem_colSubgroup.1 (inv_mem hq)
   rw [mem_colSubgroup] at hq
   rw [smul_smul, eq_comm, smul_tabloid_eq_iff, mem_rowSubgroup] at hqD
   -- `q⁻¹ D q` and `D` move every entry to the same row and to the same column
   have hconj : q⁻¹ * (D.val * q) = D.val := Equiv.ext fun k ↦
     t.rowIndex_colIndex_injective <| Prod.ext ((hqD k).trans (h k).1.symm) <| by
-      have h1 := hq (q⁻¹ (D.val (q k)))
-      rw [← Perm.mul_apply, mul_inv_cancel, Perm.one_apply, (h _).2, hq k, ← (h k).2] at h1
-      exact h1.symm
+      simp only [Perm.mul_apply, hq', (h _).2, hq]
   exact h.isInvolutionTransversal.sign_eq_one_of_commute (inv_mul_eq_iff_eq_mul.1 hconj).symm
     fun k ↦ by rw [mem_filter_univ, mem_filter_univ, hq k]
 
 variable {R : Type*} [CommRing R]
 
 open scoped Classical in
+/-- The morphism from the Young permutation module, restricted to the centralizer of `D`, to the
+trivial representation that sends the tabloids fixed by `D` to `1` and the other ones to `0`. -/
+private noncomputable def fixedCoeffSumHom (D : PerfectMatching (Fin μ.card)) :
+    Rep.ofMulAction R (centralizer {D.val}) (Perm (Fin μ.card) ⧸ youngSubgroup (shapePartition μ)) ⟶
+      Rep.trivial R (centralizer {D.val}) R :=
+  Rep.ofMulActionLift _ (fun T ↦ if D.val • T = T then 1 else 0) fun g T ↦ by
+    have h : D.val • g • T = g • T ↔ D.val • T = T := by
+      rw [Subgroup.smul_def, smul_smul, ← mem_centralizer_singleton_iff.1 g.prop, mul_smul,
+        smul_left_cancel_iff]
+    simp [h]
+
 /-- The sum of the coefficients of the tabloids fixed by `D`, as a linear form on the Young
 permutation module. -/
 private noncomputable def fixedCoeffSum (D : PerfectMatching (Fin μ.card)) :
     MonoidAlgebra R (Perm (Fin μ.card) ⧸ youngSubgroup (shapePartition μ)) →ₗ[R] R :=
-  (permutationModuleBasis (R := R) (shapePartition μ)).constr R
-    fun T ↦ if D.val • T = T then 1 else 0
+  (fixedCoeffSumHom D).hom.toLinearMap
 
 open scoped Classical in
 private theorem fixedCoeffSum_single (D : PerfectMatching (Fin μ.card))
     (T : Perm (Fin μ.card) ⧸ youngSubgroup (shapePartition μ)) :
-    fixedCoeffSum (R := R) D (MonoidAlgebra.single T 1) = if D.val • T = T then 1 else 0 := by
-  rw [fixedCoeffSum, ← MonoidAlgebra.basis_apply]
-  exact Module.Basis.constr_basis ..
+    fixedCoeffSum (R := R) D (MonoidAlgebra.single T 1) = if D.val • T = T then 1 else 0 :=
+  (Rep.ofMulActionLift_hom_single _ _ _ T 1).trans (one_smul R _)
 
 /-- The linear form `fixedCoeffSum D` is invariant under the centralizer of `D`. -/
-private theorem fixedCoeffSum_ρ {D : PerfectMatching (Fin μ.card)} {g : Perm (Fin μ.card)}
-    (hg : g ∈ centralizer {D.val})
+private theorem fixedCoeffSum_ρ {D : PerfectMatching (Fin μ.card)} (g : centralizer {D.val})
     (v : MonoidAlgebra R (Perm (Fin μ.card) ⧸ youngSubgroup (shapePartition μ))) :
     fixedCoeffSum D ((permutationModule (R := R) (shapePartition μ)).ρ g v) =
       fixedCoeffSum D v := by
-  classical
-  rw [← LinearMap.comp_apply]
-  congr 1
-  refine (permutationModuleBasis (R := R) (shapePartition μ)).ext fun T ↦ ?_
-  have h : D.val • g • T = g • T ↔ D.val • T = T := by
-    rw [smul_smul, ← mem_centralizer_singleton_iff.1 hg, mul_smul, smul_left_cancel_iff]
-  simp only [MonoidAlgebra.basis_apply, LinearMap.comp_apply, Representation.ofMulAction_single,
-    fixedCoeffSum_single, h]
+  rw [← Representation.ofMulAction_subgroup]
+  exact Rep.hom_comm_apply (fixedCoeffSumHom D) g v
 
 attribute [local instance] YoungTableau.decidablePredMemColSubgroup
 
@@ -225,12 +214,14 @@ theorem invariants_spechtSubrepresentation_ne_bot {R : Type*} [CommRing R] [Char
       Fintype.card (centralizer {D.val}) • fixedCoeffSum D (polytabloid (R := R) t) := by
     rw [Representation.norm, LinearMap.sum_apply, AddSubmonoidClass.coe_finsetSum, map_sum,
       ← card_univ]
-    exact sum_eq_card_nsmul fun g _ ↦ fixedCoeffSum_ρ g.prop _
+    refine sum_eq_card_nsmul fun g _ ↦ ?_
+    simp only [ρ, MonoidHom.comp_apply, Subrepresentation.coe_toRepresentation_apply]
+    exact fixedCoeffSum_ρ g _
   rw [Submodule.ne_bot_iff]
   refine ⟨Representation.norm ρ e, fun g ↦ Representation.self_norm_apply ρ g e, fun h ↦ ?_⟩
-  rw [h, ZeroMemClass.coe_zero, map_zero, htm, nsmul_eq_mul, ← Nat.cast_mul, eq_comm,
-    Nat.cast_eq_zero] at hval
-  exact mul_ne_zero Fintype.card_ne_zero hm hval
+  have hne : ((Fintype.card (centralizer {D.val}) * m : ℕ) : R) ≠ 0 :=
+    Nat.cast_ne_zero.2 (mul_ne_zero Fintype.card_ne_zero hm)
+  exact hne (by simpa [h, htm, nsmul_eq_mul] using hval.symm)
 
 namespace PerfectMatching
 
@@ -246,11 +237,7 @@ private theorem finrank_invariants_spechtModule_pos {μ : (2 * n).Partition}
     finCongr (YoungDiagram.card_ofPartition μ).symm
   have hrow (i : ℕ) : Even ((YoungDiagram.ofPartition μ).rowLen i) := by
     rw [YoungDiagram.rowLen_ofPartition]
-    rcases lt_or_ge i (μ.parts.sort (· ≥ ·)).length with h | h
-    · rw [List.getD_eq_getElem _ _ h]
-      exact hμ _ ((Multiset.mem_sort _).1 (List.getElem_mem h))
-    · rw [List.getD_eq_default _ _ h]
-      exact Even.zero
+    exact List.getD_of_forall_mem Even.zero (fun r hr ↦ hμ r ((Multiset.mem_sort _).1 hr)) i
   obtain ⟨v, hv, hv0⟩ := (Submodule.ne_bot_iff _).1
     (invariants_spechtSubrepresentation_ne_bot (R := ℚ) hrow (congr e D))
   refine finrank_pos_iff_exists_ne_zero.2 ⟨⟨v, fun g ↦ ?_⟩, fun h ↦ hv0 (congrArg Subtype.val h)⟩
@@ -260,13 +247,6 @@ private theorem finrank_invariants_spechtModule_pos {μ : (2 * n).Partition}
   exact (spechtModule_ρ_apply μ g.val v).trans (hv ⟨_, hg⟩)
 
 /-! ### The dimensions of the invariants -/
-
-/-- The partitions `2λ` are the partitions of `2 n` into even parts. -/
-private theorem image_scale_two_univ :
-    univ.image (Nat.Partition.scale 2 : n.Partition → (2 * n).Partition) =
-      ({μ | ∀ r ∈ μ.parts, Even r} : Finset (2 * n).Partition) := by
-  ext μ
-  simp [Nat.Partition.exists_scale_eq_iff, even_iff_two_dvd]
 
 /-- **The invariants of the rational Specht modules under the centralizer of a perfect matching.**
 Let `K` be the centralizer of a perfect matching of `2 n` points. The `K`-invariants of `S^μ` have
@@ -289,7 +269,8 @@ theorem finrank_invariants_spechtModule (μ : (2 * n).Partition) :
       D.card_doubleCosetQuotient_centralizer (Fintype.card_fin _), ← card_filter,
       Nat.card_eq_fintype_card, ← card_univ,
       ← card_image_of_injective univ (Nat.Partition.scale_injective two_ne_zero),
-      image_scale_two_univ]
+      Nat.Partition.image_scale_univ]
+    simp only [even_iff_two_dvd]
   have h := (sum_eq_sum_iff_of_le fun ν _ ↦ hle ν).1 hsum μ (mem_univ μ)
   split_ifs at h ⊢
   · exact Nat.eq_one_of_mul_eq_one_right h.symm
@@ -340,15 +321,17 @@ private theorem natCard_fixedBy_quotient_centralizer_eq_sum_spechtChar (σ : Per
       ∑ l : n.Partition, spechtChar (l.scale 2) σ := by
   rw [natCard_fixedBy_quotient_eq_sum_finrank_invariants_mul_spechtChar,
     ← sum_image (s := univ) (g := Nat.Partition.scale 2) (f := fun μ ↦ spechtChar μ σ)
-      (Nat.Partition.scale_injective two_ne_zero).injOn, image_scale_two_univ, sum_filter]
+      (Nat.Partition.scale_injective two_ne_zero).injOn, Nat.Partition.image_scale_univ,
+    sum_filter]
   refine sum_congr rfl fun μ _ ↦ ?_
-  rw [D.finrank_invariants_spechtModule]
+  simp only [D.finrank_invariants_spechtModule, even_iff_two_dvd]
   split_ifs <;> simp
 
 /-- **The permutation character on perfect matchings.** The number of perfect matchings of `2 n`
 points fixed by a permutation `σ` is the sum of the values `χ^{2λ}(σ)` over the partitions `λ` of
 `n`, where `2λ` is obtained from `λ` by doubling every part. -/
-theorem natCard_congr_eq_self_eq_sum_spechtChar (σ : Perm (Fin (2 * n))) :
+theorem _root_.Equiv.Perm.natCard_perfectMatching_congr_eq_self_eq_sum_spechtChar
+    (σ : Perm (Fin (2 * n))) :
     (Nat.card {E : PerfectMatching (Fin (2 * n)) // congr σ E = E} : ℤ) =
       ∑ l : n.Partition, spechtChar (l.scale 2) σ := by
   obtain ⟨D⟩ : Nonempty (PerfectMatching (Fin (2 * n))) :=

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.Enumerative.Partition.Basic
-import Mathlib.Algebra.BigOperators.Ring.Multiset
 import TauCeti.Combinatorics.Enumerative.Partition.Basic
 
 /-!
@@ -26,6 +25,7 @@ identifies the partitions of `n` with the partitions of `m * n` all of whose par
 * `Nat.Partition.scale_injective`: a partition is determined by its multiple by `m ≠ 0`.
 * `Nat.Partition.exists_scale_eq_iff`: a partition of `m * n` is a multiple by `m` exactly when `m`
   divides all of its parts.
+* `Nat.Partition.image_scale_univ`: the same statement as an equality of finite sets.
 -/
 
 public section
@@ -40,7 +40,8 @@ def scale (m : ℕ) (μ : n.Partition) : (m * n).Partition :=
   ofSums (m * n) (μ.parts.map (m * ·)) (by
     rw [Multiset.sum_map_mul_left, Multiset.map_id', μ.parts_sum])
 
-/-- The parts of `μ.scale m` are the products of `m` with the parts of `μ`. -/
+/-- For `m ≠ 0`, the parts of `μ.scale m` are the products of `m` with the parts of `μ`. -/
+@[simp]
 theorem parts_scale (hm : m ≠ 0) (μ : n.Partition) :
     (μ.scale m).parts = μ.parts.map (m * ·) := by
   rw [scale, ofSums_parts, Multiset.filter_eq_self]
@@ -80,5 +81,13 @@ theorem exists_scale_eq_iff {μ : (m * n).Partition} :
       have hsum := congrArg Multiset.sum hmap
       rwa [Multiset.sum_map_mul_left, Multiset.map_id', μ.parts_sum] at hsum
     · rw [parts_scale hm, hmap]
+
+/-- The partitions of `m * n` obtained by multiplying the parts of the partitions of `n` by `m` are
+the partitions all of whose parts are divisible by `m`. -/
+theorem image_scale_univ (m n : ℕ) :
+    Finset.univ.image (scale m : n.Partition → (m * n).Partition) =
+      ({μ | ∀ r ∈ μ.parts, m ∣ r} : Finset (m * n).Partition) := by
+  ext μ
+  simp [exists_scale_eq_iff]
 
 end Nat.Partition
