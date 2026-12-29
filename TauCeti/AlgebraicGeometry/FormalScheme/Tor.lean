@@ -6,8 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Coherent.Tor
+public import TauCeti.Algebra.Category.ModuleCat.Sheaf.TensorProduct.Tor
 public import TauCeti.AlgebraicGeometry.FormalScheme.Derived.Tensor
+public import TauCeti.AlgebraicGeometry.FormalScheme.Dimension
 public import TauCeti.AlgebraicGeometry.FormalScheme.FormalSupport.Coherent
+public import TauCeti.AlgebraicGeometry.FormalScheme.Regular
+import TauCeti.RingTheory.RegularLocalRing.ProjectiveDimension
 
 /-!
 # Tor sheaves of coherent modules on formal schemes
@@ -22,6 +26,13 @@ If `F` is formally supported on `Y = V(𝒥)` and `G` on `Z = V(𝒦)`, then `To
 supported on `Y ∩ Z = V(𝒥 ⊔ 𝒦)`: tensor products `F ⊗ M` are formally supported on `Y`, formal
 support passes to subquotients, and `Tor_n(F, G)` is a subquotient of such a tensor product.
 
+The stalk of `Tor_n(F, G)` at a point `x` is `Tor_n(F_x, G_x)` over the local ring `𝒪_{X,x}`. Since
+the global dimension of a regular local ring is its Krull dimension, `Tor_n(F, G)` vanishes for
+`n > d` if `X` is regular of dimension at most `d`. For arbitrary local rings, the vanishing above a
+bound for the projective dimensions of the stalks of `F` or of `G` is
+`SheafOfModules.isZero_derivedTor_of_forall_hasProjectiveDimensionLE_left` and
+`SheafOfModules.isZero_derivedTor_of_forall_hasProjectiveDimensionLE_right`.
+
 The long exact sequences in each variable, the symmetry and the vanishing for flat modules hold in
 every category with a derived tensor product, and are found in
 `TauCeti.Algebra.Homology.Monoidal.KFlat.DerivedTor.Basic`. The vanishing for finite locally free
@@ -32,6 +43,10 @@ modules is in `TauCeti.Algebra.Category.ModuleCat.Sheaf.TensorProduct.Tor`.
 * `TauCeti.FormalScheme.Coh.tor`: the bifunctor `(F, G) ↦ Tor_n(F, G)` on `Coh X`.
 * `TauCeti.FormalScheme.Coh.torZeroIso`: `Tor₀(F, G) ≅ F ⊗ G`.
 * `TauCeti.FormalScheme.Coh.torBraiding`: `Tor_n(F, G) ≅ Tor_n(G, F)`.
+* `TauCeti.FormalScheme.Coh.torStalkIso`: `Tor_n(F_x, G_x) ≅ Tor_n(F, G)_x`.
+* `TauCeti.FormalScheme.isZero_derivedTor_of_dim_le`,
+  `TauCeti.FormalScheme.Coh.isZero_tor_of_dim_le`: the vanishing of `Tor_n` for `n > d` on a
+  regular formal scheme of dimension at most `d`.
 * `TauCeti.FormalScheme.IdealSheafData.cohSupported_sup_derivedTor`: the Tor sheaves of coherent
   modules formally supported on `Y` and `Z` are coherent and formally supported on `Y ∩ Z`.
 
@@ -193,9 +208,53 @@ theorem torBraiding_inv_app_app_hom (n : ℕ) (F G : X.Coh) :
       ((derivedTorBraiding X.Modules n).inv.app F.obj).app G.obj :=
   isoOfCompι_inv_app_app_hom _ F G
 
+/-- **The stalks of the Tor sheaves of coherent modules**: the isomorphism
+`Tor_n(F_x, G_x) ≅ Tor_n(F, G)_x`, natural in the coherent modules `F` and `G`, where the left-hand
+side is `Tor` of modules over the local ring `𝒪_{X,x}`. -/
+def torStalkIso (x : X) (n : ℕ) :
+    (((Functor.whiskeringLeft₂ _).obj (Coh.ι X ⋙ Modules.stalkFunctor X x)).obj
+        (Coh.ι X ⋙ Modules.stalkFunctor X x)).obj (Tor (ModuleCat.{u} (X.presheaf.stalk x)) n) ≅
+      tor X n ⋙ (Functor.whiskeringRight _ _ _).obj (Coh.ι X ⋙ Modules.stalkFunctor X x) :=
+  -- `tor X n` is by definition `derivedTor X.Modules n` on the underlying modules
+  (((Functor.whiskeringLeft₂ _).obj (Coh.ι X)).obj (Coh.ι X)).mapIso
+    (SheafOfModules.stalkTorIso X.sheaf x n)
+
+@[simp]
+theorem torStalkIso_hom_app_app (x : X) (n : ℕ) (F G : X.Coh) :
+    ((torStalkIso x n).hom.app F).app G =
+      ((SheafOfModules.stalkTorIso X.sheaf x n).hom.app F.obj).app G.obj :=
+  (rfl)
+
+@[simp]
+theorem torStalkIso_inv_app_app (x : X) (n : ℕ) (F G : X.Coh) :
+    ((torStalkIso x n).inv.app F).app G =
+      ((SheafOfModules.stalkTorIso X.sheaf x n).inv.app F.obj).app G.obj :=
+  (rfl)
+
 end Coh
 
 end Coh
+
+section Regular
+
+variable {X} [X.IsRegular] [HasDerivedCategory.{w} X.Modules] {d n : ℕ}
+
+/-- **On a regular formal scheme of dimension at most `d`, the Tor sheaves vanish above degree
+`d`.** The modules `F` and `G` need not be coherent. -/
+theorem isZero_derivedTor_of_dim_le (hd : X.dim ≤ d) (F G : X.Modules) (hn : d < n) :
+    IsZero (((derivedTor X.Modules n).obj F).obj G) :=
+  SheafOfModules.isZero_derivedTor_of_forall_hasProjectiveDimensionLE_left (R := X.sheaf) G
+    (fun x ↦ IsRegularLocalRing.hasProjectiveDimensionLE ((X.ringKrullDim_stalk_le_dim x).trans hd)
+      _) hn
+
+/-- On a regular formal scheme of dimension at most `d`, the Tor sheaves of coherent modules vanish
+above degree `d`. -/
+theorem Coh.isZero_tor_of_dim_le [X.sheaf.IsCoherentRing] (hd : X.dim ≤ d) (F G : X.Coh)
+    (hn : d < n) : IsZero (((tor X n).obj F).obj G) :=
+  IsZero.of_full_of_faithful_of_isZero (Coh.ι X) _
+    ((isZero_derivedTor_of_dim_le hd F.obj G.obj hn).of_iso (((torCompιIso n).app F).app G))
+
+end Regular
 
 namespace IdealSheafData
 

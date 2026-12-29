@@ -16,7 +16,9 @@ Let `H` be a jointly `C²` time-dependent Hamiltonian on a finite-dimensional sy
 `TauCeti.SymplecticForm.orbitConleyZehnderIndex` is a real number, defined for every orbit. This
 file defines the integer degree `TauCeti.SymplecticForm.floerDegree` as its floor, and proves that
 the degree of a nondegenerate orbit is equal to its index
-(`TauCeti.SymplecticForm.intCast_floerDegree`).
+(`TauCeti.SymplecticForm.intCast_floerDegree`). So two nondegenerate orbits, possibly of different
+Hamiltonians, have the same degree exactly when they have the same index
+(`TauCeti.SymplecticForm.floerDegree_eq_floerDegree_iff`).
 
 ## References
 
@@ -57,5 +59,20 @@ theorem intCast_floerDegree (hH : ContDiff ℝ 2 (uncurry H)) {L : ℝ≥0}
   obtain ⟨k, hk, -⟩ :=
     ω.exists_int_orbitConleyZehnderIndex_eq hH hL (periodicOrbitsIn.hasDerivAt x) hnd
   rw [floerDegree, hk, Int.floor_intCast]
+
+/-- **Nondegenerate orbits have the same degree exactly when they have the same index.** For
+nondegenerate orbits `x` of `H` in `K` and `y` of `H'` in `K'`, possibly of different Hamiltonians,
+the degrees of `x` and `y` agree if and only if their Conley–Zehnder indices do. -/
+theorem floerDegree_eq_floerDegree_iff {H' : ℝ → V → ℝ} {K' : Set V}
+    (hH : ContDiff ℝ 2 (uncurry H)) (hH' : ContDiff ℝ 2 (uncurry H')) {L L' : ℝ≥0}
+    (hL : LipschitzWith L (ω.timeDependentHamiltonianSuspension H))
+    (hL' : LipschitzWith L' (ω.timeDependentHamiltonianSuspension H'))
+    {x : ω.periodicOrbitsIn H K} {y : ω.periodicOrbitsIn H' K'}
+    (hx : IsNondegenerateFixedPt 𝓘(ℝ, V) (ω.timeDependentHamiltonianFlow H hL 0 1) (x.val 0))
+    (hy : IsNondegenerateFixedPt 𝓘(ℝ, V) (ω.timeDependentHamiltonianFlow H' hL' 0 1) (y.val 0)) :
+    floerDegree hH x = floerDegree hH' y ↔
+      ω.orbitConleyZehnderIndex hH (periodicOrbitsIn.continuous x) =
+        ω.orbitConleyZehnderIndex hH' (periodicOrbitsIn.continuous y) := by
+  rw [← intCast_floerDegree hH hL x hx, ← intCast_floerDegree hH' hL' y hy, Int.cast_inj]
 
 end TauCeti.SymplecticForm

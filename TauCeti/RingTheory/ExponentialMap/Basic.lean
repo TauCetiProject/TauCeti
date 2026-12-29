@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.DividedPower
-public import TauCeti.RingTheory.Derivation.HasseSchmidt
+public import TauCeti.RingTheory.Derivation.HasseSchmidt.Basic
 import TauCeti.Algebra.Polynomial.Bivariate.Basic
 
 /-!
