@@ -33,12 +33,6 @@ abbrev ofSchemeMap (g : U ⟶ V) :
     (ofScheme U).toSchPseudofunctor ⟶ (ofScheme V).toSchPseudofunctor :=
   ofSheafMap (Scheme.fppfTopology.yoneda.map g)
 
-/-- Every morphism between the stacks of two schemes is induced by a morphism of schemes. -/
-theorem exists_ofSchemeMap_eq
-    (y : (ofScheme U).toSchPseudofunctor ⟶ (ofScheme V).toSchPseudofunctor) :
-    ∃ g : U ⟶ V, y = ofSchemeMap g :=
-  exists_ofSheafMap_yoneda_map_eq y
-
 /-- A morphism of schemes is determined by the morphism of stacks it induces. -/
 theorem ofSchemeMap_injective :
     Function.Injective (ofSchemeMap (U := U) (V := V)) := fun _ _ h ↦
@@ -56,15 +50,9 @@ theorem ofSchemeMap_comp (f : U ⟶ V) (g : V ⟶ W) :
     (eqToIso (congrArg ofSheafMap (Scheme.fppfTopology.yoneda.map_comp f g)) ≪≫
       ofSheafMapComp _ _)
 
-/-- A morphism of schemes induces a smooth atlas of the stack of its target exactly when it is
-smooth and surjective. -/
-theorem smoothAtlas_ofSchemeMap_iff {g : U ⟶ V} :
-    SmoothAtlas (ofSchemeMap g) ↔ Smooth g ∧ Surjective g :=
-  smoothAtlas_ofSheafMap_yoneda_map_iff g
-
 /-- The identity of a scheme is a smooth atlas of its stack. -/
 theorem smoothAtlas_id (U : Scheme.{u}) : SmoothAtlas (𝟙 (ofScheme U).toSchPseudofunctor) :=
-  ofSchemeMap_id U ▸ smoothAtlas_ofSchemeMap_iff.2 ⟨inferInstance, inferInstance⟩
+  ofSchemeMap_id U ▸ (smoothAtlas_ofSheafMap_yoneda_map_iff (𝟙 U)).2 ⟨inferInstance, inferInstance⟩
 
 /-- For a fibre product `P` of schemes `U` and `W` over `V`, the 2-fibre product of the stacks of
 `U` and `W` over that of `V` is presented by the stack of `P`, compatibly with the projection to

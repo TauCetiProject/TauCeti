@@ -180,7 +180,7 @@ theorem quasiCompactStack_ofSchemeMap_iff {g : U ⟶ V} :
       change Set.range (pullback.fst g W.ι) = g ⁻¹' (W : Set V)
       rw [Scheme.Pullback.range_fst, Scheme.Opens.range_ι]
     exact hr ▸ isCompact_range (pullback.fst g W.ι).continuous
-  · obtain ⟨t, rfl⟩ := StackInGroupoids.exists_ofSchemeMap_eq y
+  · obtain ⟨t, rfl⟩ := StackInGroupoids.exists_ofSheafMap_yoneda_map_eq y
     exact (key t).2 inferInstance
 
 /-! ### Morphisms of finite type -/

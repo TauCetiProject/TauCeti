@@ -148,7 +148,7 @@ theorem smoothLocal_surjective_iff {f : X ⟶ Y}
   obtain ⟨V, v, hv⟩ := hY
   obtain ⟨U, u, hu⟩ := exists_smoothAtlas_of_isRepresentableBySpaces
     (hv.smooth.isRepresentableBySpaces.baseChange f) hX
-  obtain ⟨g, hg⟩ := StackInGroupoids.exists_ofSchemeMap_eq
+  obtain ⟨g, hg⟩ := StackInGroupoids.exists_ofSheafMap_yoneda_map_eq
     (u ≫ twoFiberProduct.snd.{u + 1, u} f v)
   exact (SmoothLocal.atlas_independent (P := @Surjective) hv hu hg).trans
     ((hu.surjective_iff_pointSetMap_surjective hg).trans
