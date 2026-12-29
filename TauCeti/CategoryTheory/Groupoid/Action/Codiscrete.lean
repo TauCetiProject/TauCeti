@@ -27,6 +27,12 @@ Conversely the pair groupoid acts on `M × F → M` by `(n, m) · (m, f) = (n, f
 `p` are the same as the trivialisations `X ≃ M × p⁻¹(m₀)` over `M` which are the identity on the
 fibre over `m₀` (`TauCeti.GroupoidAction.codiscreteEquivTrivialization`).
 
+Without a base point, the actions of the pair groupoid on `p` are the same as the coherent
+identifications of the fibres of `p`: the families of bijections `θ m n : p⁻¹(m) ≃ p⁻¹(n)` with
+`θ n k ∘ θ m n = θ m k` (`TauCeti.GroupoidAction.codiscreteEquivFiberIdentification`), and the
+equivariant maps are the maps over `M` commuting with these identifications
+(`TauCeti.GroupoidAction.isEquivariant_codiscrete_iff`).
+
 The smooth version is in `TauCeti.Geometry.Manifold.Groupoid.PairAction`.
 
 ## Main definitions
@@ -35,14 +41,22 @@ The smooth version is in `TauCeti.Geometry.Manifold.Groupoid.PairAction`.
   `M × F → M`.
 * `TauCeti.GroupoidAction.equivProdFiber`: the trivialisation of the anchor of an action of the
   pair groupoid.
+* `TauCeti.GroupoidAction.equivSigmaProdFiber`: the trivialisation with one base point for each
+  piece of a decomposition of the base.
 * `TauCeti.GroupoidAction.codiscreteEquivTrivialization`: actions of the pair groupoid on `p`
   correspond to normalised trivialisations of `p`.
+* `TauCeti.GroupoidAction.ofFiberIdentification`: the action of the pair groupoid given by coherent
+  identifications of the fibres.
+* `TauCeti.GroupoidAction.codiscreteEquivFiberIdentification`: actions of the pair groupoid on `p`
+  correspond to coherent identifications of the fibres of `p`.
 
 ## Main results
 
 * `TauCeti.GroupoidAction.isEquivariant_equivProdFiber`: the trivialisation is equivariant.
 * `TauCeti.GroupoidAction.IsEquivariant.apply_codiscreteProd`: the equivariant maps of products
   `M × F → M × F'` are the maps `(m, f) ↦ (m, g f)`.
+* `TauCeti.GroupoidAction.isEquivariant_codiscrete_iff`: a map over `M` is equivariant exactly when
+  it commutes with the identifications of the fibres.
 * `TauCeti.GroupoidAction.IsEquivariant.equivProdFiber_comp`: the trivialisation is natural: an
   equivariant map becomes the map of fibres over `m₀`.
 * `TauCeti.GroupoidAction.act_eq_equivProdFiber_symm`: the action is recovered from its
@@ -103,6 +117,52 @@ theorem IsEquivariant.apply_codiscreteProd {M : Type u} {F F' : Type*} {φ : M �
   rwa [act_codiscreteProd, act_codiscreteProd] at h
 
 /-! ### Coherent identifications of the fibres -/
+
+section FiberIdentification
+
+variable {M : Type u} {X : Type w} {p : X → Codiscrete M}
+  (θ : ∀ m n : M, {x : X // p x = Codiscrete.mk m} ≃ {x : X // p x = Codiscrete.mk n})
+  (hθ : ∀ m n k y, θ n k (θ m n y) = θ m k y)
+
+/-- **Coherent identifications of the fibres give an action.** For `p : X → M` and bijections
+`θ m n : p⁻¹(m) ≃ p⁻¹(n)` with `θ n k (θ m n y) = θ m k y`, the action of the pair groupoid of `M`
+on `p` in which the arrow from `m` to `n` acts by `θ m n`. -/
+@[instance_reducible]
+def ofFiberIdentification : GroupoidAction (Codiscrete M) p where
+  act a x h := θ a.left.as a.right.as ⟨x, h.symm⟩
+  p_act a x h := (θ a.left.as a.right.as ⟨x, h.symm⟩).property
+  act_unit x := congrArg Subtype.val <| (θ (p x).as (p x).as).injective (hθ _ _ _ ⟨x, rfl⟩)
+  act_comp a b x ha hab := by
+    obtain ⟨m, n, f⟩ := a
+    obtain ⟨n', k, g⟩ := b
+    obtain rfl : n = n' := hab
+    -- The composite of the arrows from `m` to `n` and from `n` to `k` goes from `m` to `k`.
+    have key : ∀ c : Quiver.Total (Codiscrete M), c = ⟨m, k, f ≫ g⟩ → ∀ h : c.left = p x,
+        (θ c.left.as c.right.as ⟨x, h.symm⟩ : X) = θ m.as k.as ⟨x, ha.symm⟩ := by
+      rintro _ rfl _
+      rfl
+    exact (key _ (Quiver.Total.mk_comp_mk f g) ((Quiver.Total.comp_left _ _ _).trans ha)).trans
+      (congrArg Subtype.val (hθ m.as n.as k.as ⟨x, ha.symm⟩)).symm
+
+/-- In the action given by coherent identifications `θ` of the fibres, the arrow from `m` to `n`
+acts by `θ m n`. -/
+@[simp]
+theorem act_ofFiberIdentification (a : Quiver.Total (Codiscrete M)) (x : X) (h : a.left = p x) :
+    letI := ofFiberIdentification θ hθ
+    act a x h = θ a.left.as a.right.as ⟨x, h.symm⟩ :=
+  (rfl)
+
+/-- In the action given by coherent identifications `θ` of the fibres, the transport from the fibre
+over `m` to the fibre over `n` is `θ m n`. -/
+@[simp]
+theorem fiberMap_ofFiberIdentification {m n : M} (f : Codiscrete.mk m ⟶ Codiscrete.mk n)
+    (y : {x : X // p x = Codiscrete.mk m}) :
+    letI := ofFiberIdentification θ hθ
+    fiberMap f y = θ m n y :=
+  letI := ofFiberIdentification θ hθ
+  Subtype.ext ((coe_fiberMap f y).trans (act_ofFiberIdentification θ hθ _ _ _))
+
+end FiberIdentification
 
 variable {M : Type u} {X : Type w} {p : X → Codiscrete M} [GroupoidAction (Codiscrete M) p]
 
@@ -190,6 +250,56 @@ theorem IsEquivariant.equivProdFiber_comp {Y : Type*} {p' : Y → Codiscrete M}
     hφ.map_act]
   exact act_congr (by rw [hφ.p_comp x]) rfl _ _
 
+variable (p) in
+/-- **The trivialisation with one base point for each piece of the base.** Let `π : M → ι` be a map,
+whose fibres decompose `M` into pieces, and choose a point `b i : M` for every `i`. An action of the
+pair groupoid of `M` on `p : X → M` gives the bijection `x ↦ (p x, (b i, p x) · x)`, `i = π (p x)`,
+from `X` onto the disjoint union of the products `π⁻¹(i) × p⁻¹(b i)`, with inverse
+`(m, y) ↦ (m, b i) · y`. The point `b i` need not lie in `π⁻¹(i)`. -/
+def equivSigmaProdFiber {ι : Type*} (π : M → ι) (b : ι → M) :
+    X ≃ Σ i, {m : M // π m = i} × {x : X // p x = Codiscrete.mk (b i)} where
+  toFun x := ⟨π (p x).as, ⟨(p x).as, rfl⟩, (equivProdFiber p (b (π (p x).as)) x).2⟩
+  invFun z := (equivProdFiber p (b z.1)).symm (z.2.1, z.2.2)
+  left_inv x := (Equiv.symm_apply_eq _).2 (Prod.ext (equivProdFiber_apply_fst _ x).symm rfl)
+  right_inv z := by
+    obtain ⟨i, ⟨m, hm⟩, y⟩ := z
+    have h := (equivProdFiber p (b i)).apply_symm_apply (m, y)
+    dsimp only
+    generalize (equivProdFiber p (b i)).symm (m, y) = x at h ⊢
+    obtain ⟨h₁, h₂⟩ := Prod.ext_iff.1 h
+    obtain rfl : (p x).as = m := (equivProdFiber_apply_fst _ x).symm.trans h₁
+    subst hm
+    exact Sigma.ext rfl (heq_of_eq (Prod.ext rfl h₂))
+
+/-- Over the piece `π⁻¹(i)` the componentwise trivialisation is the trivialisation with base point
+`b i`. -/
+theorem equivSigmaProdFiber_apply {ι : Type*} (π : M → ι) (b : ι → M) {i : ι} (x : X)
+    (h : π (p x).as = i) :
+    equivSigmaProdFiber p π b x = ⟨i, ⟨(p x).as, h⟩, (equivProdFiber p (b i) x).2⟩ := by
+  subst h
+  rfl
+
+/-- The inverse of the componentwise trivialisation sends `(m, y)` in `π⁻¹(i) × p⁻¹(b i)` to
+`(m, b i) · y`. -/
+@[simp]
+theorem equivSigmaProdFiber_symm_apply {ι : Type*} (π : M → ι) (b : ι → M)
+    (z : Σ i, {m : M // π m = i} × {x : X // p x = Codiscrete.mk (b i)}) :
+    (equivSigmaProdFiber p π b).symm z = (equivProdFiber p (b z.1)).symm (z.2.1, z.2.2) :=
+  (rfl)
+
+/-- **The componentwise trivialisation is natural**: in these trivialisations an equivariant map
+`φ` is, over the piece `π⁻¹(i)`, the map `(m, y) ↦ (m, φ y)` of `φ` on the fibres over `b i`. -/
+theorem IsEquivariant.equivSigmaProdFiber_comp {Y : Type*} {p' : Y → Codiscrete M}
+    [GroupoidAction (Codiscrete M) p'] {φ : X → Y} (hφ : IsEquivariant p p' φ) {ι : Type*}
+    (π : M → ι) (b : ι → M) (x : X) :
+    equivSigmaProdFiber p' π b (φ x) =
+      ⟨(equivSigmaProdFiber p π b x).1, (equivSigmaProdFiber p π b x).2.1,
+        hφ.fiberRestrict _ (equivSigmaProdFiber p π b x).2.2⟩ := by
+  rw [equivSigmaProdFiber_apply π b x rfl, equivSigmaProdFiber_apply π b (φ x)
+    (congrArg (fun m : Codiscrete M ↦ π m.as) (hφ.p_comp x))]
+  exact congrArg (Sigma.mk _) <| Prod.ext (Subtype.ext (congrArg Codiscrete.as (hφ.p_comp x)))
+    (Prod.ext_iff.1 (hφ.equivProdFiber_comp (b (π (p x).as)) x)).2
+
 /-- **An action of the pair groupoid is recovered from its trivialisation**: in the coordinates
 `M × p⁻¹(m₀)` an arrow replaces the base point by its target. -/
 theorem act_eq_equivProdFiber_symm (a : Quiver.Total (Codiscrete M)) (x : X) (h : a.left = p x) :
@@ -252,5 +362,64 @@ theorem act_codiscreteEquivTrivialization_symm
   (act_ofEquiv (p := fun q : M × {x : X // p x = Codiscrete.mk m₀} ↦ Codiscrete.mk q.1) e.val
     (fun x ↦ congrArg Codiscrete.mk (e.property.1 x)) a x h).trans
       (congrArg e.val.symm (act_codiscreteProd _ _ _))
+
+omit [GroupoidAction (Codiscrete M) p] in
+variable (p) in
+/-- **Actions of the pair groupoid are coherent identifications of the fibres.** For `p : X → M`,
+the actions of the pair groupoid of `M` on `p` correspond to the families of bijections
+`θ m n : p⁻¹(m) ≃ p⁻¹(n)` with `θ n k (θ m n y) = θ m k y`; no base point is chosen. An action
+corresponds to its transport between the fibres, and a family `θ` to the action in which the arrow
+from `m` to `n` acts by `θ m n`. -/
+def codiscreteEquivFiberIdentification :
+    GroupoidAction (Codiscrete M) p ≃
+      {θ : ∀ m n : M, {x : X // p x = Codiscrete.mk m} ≃ {x : X // p x = Codiscrete.mk n} //
+        ∀ m n k y, θ n k (θ m n y) = θ m k y} where
+  toFun _ := ⟨fun m n ↦ fiberEquiv (default : Codiscrete.mk m ⟶ Codiscrete.mk n),
+    fun _ _ _ y ↦ by
+      simp only [fiberEquiv_apply]
+      exact fiberMap_fiberMap_codiscrete _ _ _ y⟩
+  invFun θ := ofFiberIdentification θ.val θ.property
+  left_inv _ := GroupoidAction.ext <| funext fun a ↦ funext fun x ↦ funext fun h ↦ by
+    obtain ⟨m, n, f⟩ := a
+    rw [act_ofFiberIdentification, fiberEquiv_apply, coe_fiberMap, Subsingleton.elim f default]
+  right_inv θ := Subtype.ext <| funext fun m ↦ funext fun n ↦ Equiv.ext fun y ↦ by
+    let := ofFiberIdentification θ.val θ.property
+    exact (fiberEquiv_apply _ y).trans (fiberMap_ofFiberIdentification θ.val θ.property _ y)
+
+/-- The identification of the fibres over `m` and `n` corresponding to an action of the pair
+groupoid is the transport along the arrow from `m` to `n`. -/
+@[simp]
+theorem codiscreteEquivFiberIdentification_apply (m n : M) (y : {x : X // p x = Codiscrete.mk m}) :
+    (codiscreteEquivFiberIdentification p ‹_›).val m n y = fiberMap default y :=
+  fiberEquiv_apply _ y
+
+omit [GroupoidAction (Codiscrete M) p] in
+/-- The action corresponding to coherent identifications of the fibres is
+`TauCeti.GroupoidAction.ofFiberIdentification`. -/
+@[simp]
+theorem codiscreteEquivFiberIdentification_symm_apply
+    (θ : {θ : ∀ m n : M, {x : X // p x = Codiscrete.mk m} ≃ {x : X // p x = Codiscrete.mk n} //
+      ∀ m n k y, θ n k (θ m n y) = θ m k y}) :
+    (codiscreteEquivFiberIdentification p).symm θ = ofFiberIdentification θ.val θ.property :=
+  (rfl)
+
+/-- **Equivariant maps commute with the identifications of the fibres.** For actions of the pair
+groupoid on `p : X → M` and `p' : Y → M`, a map `φ : X → Y` over `M` is equivariant exactly when
+it commutes with the transport from the fibre over `m` to the fibre over `n`, for all `m` and
+`n`. -/
+theorem isEquivariant_codiscrete_iff {Y : Type*} {p' : Y → Codiscrete M}
+    [GroupoidAction (Codiscrete M) p'] {φ : X → Y} (hφ : ∀ x, p' (φ x) = p x) :
+    IsEquivariant p p' φ ↔
+      ∀ (m n : M) (y : {x : X // p x = Codiscrete.mk m}),
+        φ (fiberMap (default : Codiscrete.mk m ⟶ Codiscrete.mk n) y) =
+          fiberMap (default : Codiscrete.mk m ⟶ Codiscrete.mk n)
+            (⟨φ y, (hφ y).trans y.property⟩ : {x : Y // p' x = Codiscrete.mk m}) := by
+  refine ⟨fun h m n y ↦ ?_, fun h ↦ ⟨hφ, fun a x ha ↦ ?_⟩⟩
+  · rw [coe_fiberMap, coe_fiberMap]
+    exact h.map_act _ _ _
+  obtain ⟨m, n, f⟩ := a
+  have := h m.as n.as ⟨x, ha.symm⟩
+  rw [coe_fiberMap, coe_fiberMap] at this
+  rwa [Subsingleton.elim f default]
 
 end TauCeti.GroupoidAction

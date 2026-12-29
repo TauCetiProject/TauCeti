@@ -54,6 +54,8 @@ spaces glued from oriented pieces, such as the connected sum.
   which `f` reverses orientation everywhere.
 * `TauCeti.Manifold.Orientation.pullback_id`, `TauCeti.Manifold.Orientation.pullback_comp`:
   functoriality.
+* `IsLocalDiffeomorph.orientable`, `Diffeomorph.orientable_iff`: orientability pulls back along
+  local diffeomorphisms, and is invariant under diffeomorphisms.
 * `IsLocalDiffeomorphAt.eventually_mapOrientation_eq`: tangent orientations carried from an
   orientation by a local diffeomorphism are locally constant.
 * `TauCeti.Manifold.Orientation.eventually_isOrientationPreservingAt`,
@@ -259,6 +261,24 @@ theorem pullback_comp (o'' : Orientation I'' M'' ι) {g : M' → M''} (hg : Cont
   (eq_pullback_iff o'' (hg.comp hf) _ hι).mpr fun x ↦
     (isOrientationPreservingAt_pullback o'' hg hdg hι' (f x)).comp
       (isOrientationPreservingAt_pullback _ hf hdf hι x)
+
+/-- **Orientability pulls back along local diffeomorphisms.** If `f : M → M'` is a `C^n` local
+diffeomorphism, `n ≠ 0`, and `M'` is orientable, then so is `M`. -/
+theorem _root_.IsLocalDiffeomorph.orientable {n : WithTop ℕ∞} {f : M → M'}
+    (hf : IsLocalDiffeomorph I I' n f) (hn : n ≠ 0) [Orientable I' M'] : Orientable I M := by
+  obtain h | ⟨⟨a⟩⟩ := isEmpty_or_nonempty M
+  · obtain ⟨o⟩ := Orientable.nonempty_orientation (I := I) (M := H)
+    exact ⟨⟨o.pullback (f := (isEmptyElim : M → H)) (fun x ↦ isEmptyElim x)
+      (fun x ↦ isEmptyElim x) (by simp)⟩⟩
+  obtain ⟨o⟩ := Orientable.nonempty_orientation (I := I') (M := M')
+  have h := (hf.mfderivToContinuousLinearEquiv hn a).toLinearEquiv.finrank_eq
+  exact ⟨⟨(o.reindex (finCongr h.symm)).pullback (hf.contMDiff.of_le
+    (ENat.one_le_iff_ne_zero_withTop.mpr hn)) (hf.isInvertible_mfderiv hn) (by simp)⟩⟩
+
+/-- **Orientability is invariant under diffeomorphisms.** -/
+theorem _root_.Diffeomorph.orientable_iff {n : WithTop ℕ∞} (e : M ≃ₘ^n⟮I, I'⟯ M') (hn : n ≠ 0) :
+    Orientable I M ↔ Orientable I' M' :=
+  ⟨fun _ ↦ e.symm.isLocalDiffeomorph.orientable hn, fun _ ↦ e.isLocalDiffeomorph.orientable hn⟩
 
 omit [FiniteDimensional ℝ E'] in
 /-- **Orientations descend along local diffeomorphisms.** Let `f : M → M'` be a `C^n` local
