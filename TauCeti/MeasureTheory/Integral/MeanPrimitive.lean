@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Basic.Sign.Defs
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
-public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.Topology.Instances.Sign
@@ -30,6 +30,9 @@ matrix theory.
 
 * `TauCeti.continuous_meanPrimitive`, `TauCeti.abs_meanPrimitive_le`: the mean primitive of an
   integrable function is continuous and bounded.
+* `MeasureTheory.Integrable.meanPrimitive_sub_meanPrimitive`,
+  `MeasureTheory.Integrable.meanPrimitive_eq_intervalIntegral_of_even`: its increments are the
+  integrals of `f`, and for even `f` it is the primitive vanishing at `0`.
 * `TauCeti.meanPrimitive_eq_of_hasDerivAt`: the mean primitive inverts the derivative.
 * `TauCeti.integral_mul_meanPrimitive`: skew-adjointness.
 
@@ -109,6 +112,26 @@ theorem continuous_meanPrimitive (hf : Integrable f) : Continuous (meanPrimitive
     exact (((continuous_of_discreteTopology (f := fun s : SignType ↦ (s : ℝ))).continuousAt.comp
       h).div_const 2).mul_const _
 
+/-- Increments of the mean primitive are integrals: `(ε f)(b) - (ε f)(a) = ∫_a^b f`. -/
+theorem _root_.MeasureTheory.Integrable.meanPrimitive_sub_meanPrimitive (hf : Integrable f)
+    (a b : ℝ) :
+    meanPrimitive f b - meanPrimitive f a = ∫ x in a..b, f x := by
+  wlog hab : a ≤ b generalizing a b
+  · rw [intervalIntegral.integral_symm, ← this b a (le_of_not_ge hab), neg_sub]
+  rw [meanPrimitive_def, meanPrimitive_def, ← integral_sub (integrable_sign_sub_div_two_mul hf b)
+    (integrable_sign_sub_div_two_mul hf a), intervalIntegral.integral_of_le hab,
+    ← integral_indicator measurableSet_Ioc]
+  refine integral_congr_ae ?_
+  filter_upwards [compl_mem_ae_iff.2 (measure_singleton (μ := volume) a),
+    compl_mem_ae_iff.2 (measure_singleton (μ := volume) b)] with y hya hyb
+  rcases lt_or_gt_of_ne hya with ha | ha
+  · simp [ha.trans_le hab, ha, not_lt.2 ha.le]
+  · rcases lt_or_gt_of_ne hyb with hb | hb
+    · simp only [sub_pos.2 hb, sub_neg.2 ha, sign_pos, sign_neg, SignType.coe_one,
+        SignType.coe_neg_one, indicator_of_mem (show y ∈ Ioc a b from ⟨ha, hb.le⟩)]
+      ring
+    · simp [ha, hb, not_le.2 hb]
+
 /-- **The mean primitive inverts the derivative**: if `g' = f` and both functions are integrable,
 then the mean primitive of `f` is `g`. -/
 theorem meanPrimitive_eq_of_hasDerivAt (hd : ∀ x, HasDerivAt g (f x) x) (hf : Integrable f)
@@ -164,6 +187,14 @@ theorem meanPrimitive_apply_neg {c : ℝ} (hf : ∀ y, f (-y) = c * f y) (x : �
   simp only
   rw [hf, neg_sub_neg, sign_sub_div_two_swap x y]
   ring
+
+/-- The mean primitive of an even integrable function is its primitive that vanishes at `0`. -/
+theorem _root_.MeasureTheory.Integrable.meanPrimitive_eq_intervalIntegral_of_even
+    (hf : Integrable f) (he : f.Even) (x : ℝ) :
+    meanPrimitive f x = ∫ y in (0)..x, f y := by
+  have h0 := meanPrimitive_apply_neg (c := 1) (f := f) (fun y ↦ by rw [he y, one_mul]) 0
+  rw [neg_zero] at h0
+  rw [← hf.meanPrimitive_sub_meanPrimitive, show meanPrimitive f 0 = 0 by linarith, sub_zero]
 
 /-- The mean primitive of a sum of integrable functions. -/
 theorem meanPrimitive_add (hf : Integrable f) (hg : Integrable g) :
