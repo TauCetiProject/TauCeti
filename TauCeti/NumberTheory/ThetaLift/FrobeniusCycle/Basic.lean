@@ -60,6 +60,8 @@ of the letter matrices with the Levi and parahoric subgroups of `GL_k(W)` is in
 * `TauCeti.FrobeniusCycle.ι_pow_q_pow`: in characteristic `p`, `T.ι s y ^ T.q ^ j = T.ι s y`.
 * `TauCeti.FrobeniusCycle.dvd_ι_of_mem_maximalIdeal`: the letter maps send the maximal ideal
   into `p R`.
+* `TauCeti.FrobeniusCycle.prod_ite_pow_eq_pow_depth`: evaluating a monomial with value `c` at deep
+  variables and `1` elsewhere gives `c ^ T.depth r β`.
 * `TauCeti.FrobeniusCycle.letterMatrix_mul_diagonal_mul_letterMatrix_of_isEven`,
   `TauCeti.FrobeniusCycle.letterMatrix_mul_diagonal_mul_letterMatrix_of_not_isEven`: the letter
   matrices of `g` and `β` with `diag(ι_s(d))` between them are the letter map of `g · diag(d) · β`
@@ -480,6 +482,14 @@ theorem depth_eq_weight (r : ℕ) :
 theorem depth_apply (r : ℕ) (β : Fin k × ZMod N →₀ ℕ) :
     T.depth r β = β.sum fun x m ↦ if T.IsDeep r x then m else 0 := by
   simp [depth, Finsupp.weight_apply]
+
+/-- If deep variables have value `c` and the others `1`, the monomial with exponent `β` has value
+`c ^ depth r β`. -/
+theorem prod_ite_pow_eq_pow_depth {M : Type*} [CommMonoid M] (r : ℕ) (c : M)
+    (β : Fin k × ZMod N →₀ ℕ) :
+    (β.prod fun x m ↦ (if T.IsDeep r x then c else 1) ^ m) = c ^ T.depth r β := by
+  simp only [depth_apply, Finsupp.prod, Finsupp.sum, ← Finset.prod_pow_eq_pow_sum, ite_pow,
+    one_pow, pow_ite, pow_zero]
 
 /-- The depth of a power of one variable. -/
 @[simp]

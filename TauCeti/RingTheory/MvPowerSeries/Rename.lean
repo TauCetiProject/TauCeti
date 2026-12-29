@@ -597,13 +597,7 @@ theorem coeff_prod_rename_mapDomain {ι κ R : Type*} [CommSemiring R]
     rfl
   rw [hprod, hsum, coeff_rename_mapDomain _ hf, coeff_prod_rename, ← Finset.prod_coe_sort S]
   refine Finset.prod_congr rfl fun (s : ↥S) _ ↦ congrArg (p s.val).coeff ?_
-  have hsplit : Finsupp.sigmaFinsuppEquivPiFinsupp
-      (∑ t : ↥S, Finsupp.embSigma (ι := fun _ : ↥S ↦ ι) (k := t) (d t.val)) s =
-      (∑ t : ↥S, Finsupp.embSigma (ι := fun _ : ↥S ↦ ι) (k := t) (d t.val)).split s :=
-    Finsupp.ext fun b ↦ (Finsupp.sigmaFinsuppEquivPiFinsupp_apply _ _ _).trans
-      (Finsupp.split_apply _ _ _).symm
-  rw [hsplit, Finsupp.split_sum_embSigma (ι := fun _ : ↥S ↦ ι) (fun t : ↥S ↦ d t.val)
-    (Finset.mem_univ s)]
+  exact Finsupp.split_sum_embSigma (ι := fun _ : ↥S ↦ ι) (fun t : ↥S ↦ d t.val) (Finset.mem_univ s)
 
 /-- If each factor family `f τ : ι τ → MvPolynomial (σ τ) ℤ` admits finite integer dual functionals
 on monomial coefficients, then the product family `U ↦ ∏ τ, rename (Sigma.mk τ) (f τ (U τ))` also

@@ -292,15 +292,10 @@ theorem exists_map_eq_smul_inv_of_mem_doubleCoset_minusculeDiag (hπ : algebraMa
   obtain ⟨U, rfl⟩ := hu
   obtain ⟨V, rfl⟩ := hv
   refine ⟨V⁻¹.val * minusculeDiagLiftCompl ϖ n j * U⁻¹.val, ?_⟩
-  have hD' : (minusculeDiag π n j).val *
-      (minusculeDiagLiftCompl ϖ n j).map (algebraMap R K) =
-      ϖ • (1 : Matrix (Fin n) (Fin n) K) := by
-    rw [minusculeDiag_mul_map_minusculeDiagLiftCompl hπ, ← hπ, algebraMap_smul]
-  have hD : (minusculeDiagLiftCompl ϖ n j).map (algebraMap R K) =
-      ϖ • (minusculeDiag π n j)⁻¹.val := by
-    simpa [Matrix.mul_assoc] using congrArg ((minusculeDiag π n j)⁻¹.val * ·) hD'
-  simp only [Matrix.map_mul, hD, _root_.mul_inv_rev, Units.val_mul, Matrix.mul_smul,
-    Matrix.smul_mul, Matrix.mul_assoc, ← map_inv, GeneralLinearGroup.val_map_apply]
+  have h := map_mul_minusculeDiagLiftCompl_mul_inv_eq_smul_inv hπ (j := j) (h := V⁻¹) (g := U)
+    (γ := GeneralLinearGroup.map (algebraMap R K) U * minusculeDiag π n j *
+      GeneralLinearGroup.map (algebraMap R K) V) (by rw [map_inv]; group)
+  rwa [← hπ, algebraMap_smul] at h
 
 end IntegralLift
 

@@ -78,7 +78,6 @@ forms are two instances.
 * `TauCeti.FrobeniusCycle.blockLetterRep_one`, `TauCeti.FrobeniusCycle.blockLetterRep_mul`,
   `TauCeti.FrobeniusCycle.blockLetterRep_map`,
   `TauCeti.FrobeniusCycle.blockLetterRep_letterMatrix`,
-  `TauCeti.FrobeniusCycle.prod_ite_pow_eq_pow_depth`,
   `TauCeti.FrobeniusCycle.blockLetterRep_diagonal_isDeep`,
   `TauCeti.FrobeniusCycle.totalDegree_blockLetterRep_le`: monoid, base-change, compatibility,
   diagonal depth-scaling, and degree-bound properties of the general letterwise matrix action on
@@ -570,14 +569,6 @@ theorem blockLetterRep_letterMatrix (n : ℕ) (g : GL (Fin k) W) :
     letI := T.neZero
     blockLetterRep n (fun s ↦ T.letterMatrix s g) = T.letterRep n g := by
   rfl
-
-/-- If deep variables have value `c` and the others `1`, the monomial with exponent `β` has value
-`c ^ depth r β`. -/
-theorem prod_ite_pow_eq_pow_depth {M : Type*} [CommMonoid M] (r : ℕ) (c : M)
-    (β : Fin k × ZMod N →₀ ℕ) :
-    (β.prod fun x m ↦ (if T.IsDeep r x then c else 1) ^ m) = c ^ T.depth r β := by
-  simp only [depth_apply, Finsupp.prod, Finsupp.sum, ← Finset.prod_pow_eq_pow_sum, ite_pow,
-    one_pow, pow_ite, pow_zero]
 
 /-- `blockLetterRep` of a diagonal family `diag(c ^ (if IsDeep then 1 else 0))` is the diagonal
 matrix `diag(c ^ depth)`. -/
