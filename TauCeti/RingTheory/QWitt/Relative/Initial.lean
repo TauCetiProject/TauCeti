@@ -278,14 +278,14 @@ def selfEquiv (m : ℕ+) : RelativeQWittVector Λ m A ≃ₐ[A] AdjoinRoot (X ^ 
   AlgEquiv.ofAlgHom (systemHomApp Λ.relativeComparisonSystem ⟨m, mem_top.2 m.pos⟩)
     ((system Λ ⊤ A).scalarHom ⟨m, mem_top.2 m.pos⟩)
     (AdjoinRoot.algHom_ext <| by
-      rw [AlgHom.comp_apply, (system Λ ⊤ A).scalarHom_root ⟨m, mem_top.2 m.pos⟩, system_q,
-        systemHomApp_q, Λ.relativeComparisonSystem_toQFVSystem, Λ.comparisonSystem_q,
-        AlgHom.id_apply])
+      simpa [(system Λ ⊤ A).scalarHom_root ⟨m, mem_top.2 m.pos⟩] using
+        systemHomApp_q Λ.relativeComparisonSystem ⟨m, mem_top.2 m.pos⟩)
     (RelativeQWittVector.algHom_ext <| RingHom.ext fun x ↦ by
-      have hx := ofQWitt_map_algebraMap (Λ := Λ) (R := A) m x
-      rw [Algebra.algebraMap_self, QWittVector.map_id, RingHom.id_apply] at hx
-      simp only [RingHom.comp_apply, RingHom.coe_coe, AlgHom.comp_apply, AlgHom.id_apply]
-      rw [systemHomApp_relativeComparisonSystem_ofQWitt, hx])
+      have hx : ofQWitt Λ m A x =
+          (system Λ ⊤ A).scalarHom ⟨m, mem_top.2 m.pos⟩ (Λ.qComparison m x) := by
+        simpa using ofQWitt_map_algebraMap (Λ := Λ) (R := A) m x
+      have h := systemHomApp_relativeComparisonSystem_ofQWitt (Λ := Λ) m x
+      simp [h, ← hx])
 
 /-- On the image of `qW_m(A)` the isomorphism `qW_m(A/A) ≃ A[q] / (q ^ m - 1)` is `c_m`. -/
 @[simp]

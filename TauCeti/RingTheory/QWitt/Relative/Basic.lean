@@ -601,10 +601,12 @@ def oneEquiv : RelativeQWittVector Λ 1 R ≃ₐ[A] R :=
       simp [Algebra.smul_def])
     { (ofQWitt Λ 1 R).comp ((QWittVector.oneEquiv R).symm : R →+* _) with
       commutes' a := by
-        have h : (QWittVector.oneEquiv R).symm (algebraMap A R a) = Λ.qWittCoaction 1 R a :=
-          (RingEquiv.symm_apply_eq _).2 (Λ.oneEquiv_qWittCoaction a).symm
-        simp [h, -QWittVector.oneEquiv_symm_apply] }
-    (AlgHom.ext fun r ↦ by simp [-ofQWitt_teichmuller])
+        have h : QWittVector.teichmuller 1 (algebraMap A R a) = Λ.qWittCoaction 1 R a :=
+          (QWittVector.oneEquiv R).injective (by simp)
+        have h' := ofQWitt_qWittCoaction (Λ := Λ) (R := R) one_pos a
+        rw [← h] at h'
+        simpa [Λ.adams_one] using h' }
+    (AlgHom.ext fun r ↦ by simp)
     (algHom_ext (RingHom.ext fun x ↦ by simp))
 
 @[simp]
