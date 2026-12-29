@@ -33,6 +33,10 @@ of a complex vector bundle with Stiefel–Whitney classes.
 * `TopCat.singularCohomologyRingCoefficientHom_singularCohomologyAlgHom`: it commutes with
   pullbacks.
 
+The identity and composition laws for coefficient changes support the filtration comparison in
+[HodgeConjecture PR #184](https://github.com/Paul-Lez/HodgeConjecture/pull/184). Credit goes to the
+HodgeConjecture contributors.
+
 ## References
 
 * A. Hatcher, [*Algebraic Topology*](https://pi.math.cornell.edu/~hatcher/AT/AT.pdf),
@@ -227,5 +231,60 @@ theorem singularCohomologyRingCoefficientHom_singularCohomologyAlgHom {X Y : Top
   | of n a =>
     simp only [singularCohomologyAlgHom_of, singularCohomologyRingCoefficientHom_of,
       singularCohomologyRingCoefficientMap_naturality]
+
+variable {S K : Type w} [CommRing S] [CommRing K]
+
+/-- Changing coefficients by the identity ring homomorphism fixes every singular cohomology class. -/
+@[simp]
+theorem singularCohomologyRingCoefficientMap_id (n : ℕ)
+    (a : X.singularCohomology (𝟙_ (ModuleCat.{w} R)) R (𝟙_ (ModuleCat.{w} R)) n) :
+    X.singularCohomologyRingCoefficientMap (RingHom.id R) n a = a := by
+  obtain ⟨a, rfl⟩ := HomologicalComplex.moduleCat_homologyπ_surjective _ _ a
+  obtain ⟨b, hb, hb'⟩ := X.exists_cocycle_singularCohomologyRingCoefficientMap (RingHom.id R) n a
+  have h : b = a := by
+    apply singularCocycle_ext
+    intro σ
+    exact hb σ
+  rw [h] at hb'
+  exact hb'.symm
+
+/-- Successive changes of coefficients agree with change along the composite ring homomorphism. -/
+theorem singularCohomologyRingCoefficientMap_comp (f : R →+* S) (g : S →+* K) (n : ℕ)
+    (a : X.singularCohomology (𝟙_ (ModuleCat.{w} R)) R (𝟙_ (ModuleCat.{w} R)) n) :
+    X.singularCohomologyRingCoefficientMap (g.comp f) n a =
+      X.singularCohomologyRingCoefficientMap g n
+        (X.singularCohomologyRingCoefficientMap f n a) := by
+  obtain ⟨a, rfl⟩ := HomologicalComplex.moduleCat_homologyπ_surjective _ _ a
+  obtain ⟨b, hb, hb'⟩ := X.exists_cocycle_singularCohomologyRingCoefficientMap f n a
+  obtain ⟨c, hc, hc'⟩ := X.exists_cocycle_singularCohomologyRingCoefficientMap g n b
+  obtain ⟨d, hd, hd'⟩ := X.exists_cocycle_singularCohomologyRingCoefficientMap (g.comp f) n a
+  have h : d = c := by
+    apply singularCocycle_ext
+    intro σ
+    rw [hd, hc, hb]
+    rfl
+  rw [← hb', ← hc', ← hd', h]
+
+/-- The identity change of coefficients acts as the identity on the graded cohomology ring. -/
+@[simp]
+theorem singularCohomologyRingCoefficientHom_id :
+    X.singularCohomologyRingCoefficientHom (RingHom.id R) = RingHom.id _ := by
+  apply RingHom.ext
+  intro x
+  apply DirectSum.ext
+  intro n
+  simp only [singularCohomologyRingCoefficientHom_apply, singularCohomologyRingCoefficientMap_id,
+    RingHom.id_apply]
+
+/-- Composition of changes of coefficients on the graded cohomology ring. -/
+theorem singularCohomologyRingCoefficientHom_comp (f : R →+* S) (g : S →+* K) :
+    X.singularCohomologyRingCoefficientHom (g.comp f) =
+      (X.singularCohomologyRingCoefficientHom g).comp (X.singularCohomologyRingCoefficientHom f) := by
+  apply RingHom.ext
+  intro x
+  apply DirectSum.ext
+  intro n
+  simp only [singularCohomologyRingCoefficientHom_apply, singularCohomologyRingCoefficientMap_comp,
+    RingHom.comp_apply]
 
 end TopCat
