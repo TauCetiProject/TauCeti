@@ -114,7 +114,7 @@ theorem identityJetBasis_apply (k : ℕ) (d : {d : (Fin n × Fin n) →₀ ℕ /
     identityJetBasis R n k d = Ideal.Quotient.mk _ (d.val.prod fun ij e ↦
       (genericMatrix R n ij.1 ij.2 - algebraMap R _
         ((1 : Matrix (Fin n) (Fin n) R) ij.1 ij.2)) ^ e) := by
-  rw [identityJetBasis, Module.Basis.map_apply, jetMonomialBasis_apply,
+  simp only [identityJetBasis, Module.Basis.map_apply, jetMonomialBasis_apply,
     AlgEquiv.toLinearEquiv_apply, identityJetEquiv_mk, centeredCoordinateAlgHom,
     aeval_monomial, map_one, one_mul]
 
