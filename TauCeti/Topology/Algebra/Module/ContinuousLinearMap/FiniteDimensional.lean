@@ -151,9 +151,9 @@ end LinearMap
 continuous linear map to `F`. -/
 theorem Submodule.exists_continuousLinearMap_ker_eq.{u, v} {𝕜 : Type*} {E : Type u} {F : Type v}
     [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜] [AddCommGroup E] [Module 𝕜 E]
-    [TopologicalSpace E] [IsTopologicalAddGroup E] [ContinuousSMul 𝕜 E] [AddCommGroup F] [Module 𝕜 F]
-    [TopologicalSpace F] [IsTopologicalAddGroup F] [ContinuousSMul 𝕜 F] (W : Submodule 𝕜 E)
-    [IsClosed (W : Set E)] [FiniteDimensional 𝕜 (E ⧸ W)]
+    [TopologicalSpace E] [IsTopologicalAddGroup E] [ContinuousSMul 𝕜 E] [AddCommGroup F]
+    [Module 𝕜 F] [TopologicalSpace F] [IsTopologicalAddGroup F] [ContinuousSMul 𝕜 F]
+    (W : Submodule 𝕜 E) [IsClosed (W : Set E)] [FiniteDimensional 𝕜 (E ⧸ W)]
     (h : Module.finrank 𝕜 (E ⧸ W) ≤ Module.finrank 𝕜 F) : ∃ S : E →L[𝕜] F, S.ker = W := by
   obtain ⟨f, hf⟩ := W.exists_linearMap_ker_eq_of_lift_rank_quotient_le (N := F) <| by
     rw [← Module.finrank_eq_rank, Cardinal.lift_natCast]
