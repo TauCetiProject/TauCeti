@@ -59,7 +59,7 @@ noncomputable def descendingPath : Cadlag ℝ :=
 
 /-- The path `t ↦ -t` is continuous. -/
 theorem continuous_descendingPath : Continuous descendingPath :=
-  (by fun_prop : Continuous fun t : ℝ≥0 ↦ -(t : ℝ)).congr fun t ↦ (descendingPath_apply t).symm
+  mem_range_ofContinuous.1 (Set.mem_range_self _)
 
 /-- The running infimum of `t ↦ -t` at time `t` is `-t`. -/
 theorem runningInf_descendingPath_apply (t : ℝ≥0) : runningInf descendingPath t = -(t : ℝ) := by

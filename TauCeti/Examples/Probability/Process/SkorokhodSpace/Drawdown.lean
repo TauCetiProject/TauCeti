@@ -49,11 +49,8 @@ def irrationalZeroPath : Cadlag ℝ :=
 
 /-- The path `t ↦ -min t |t - √2|` is continuous, so it has no negative jump. -/
 theorem leftLim_irrationalZeroPath_le (t : ℝ≥0) :
-    leftLim irrationalZeroPath t ≤ irrationalZeroPath t := by
-  have hc : Continuous irrationalZeroPath :=
-    (by fun_prop : Continuous fun t : ℝ≥0 ↦ -min (t : ℝ) |(t : ℝ) - √2|).congr
-      fun t ↦ (irrationalZeroPath_apply t).symm
-  exact hc.continuousWithinAt.leftLim_eq.le
+    leftLim irrationalZeroPath t ≤ irrationalZeroPath t :=
+  (mem_range_ofContinuous.1 (mem_range_self _)).continuousWithinAt.leftLim_eq.le
 
 /-- The running supremum of `t ↦ -min t |t - √2|` is `0` at every time. -/
 @[simp] theorem runningSup_irrationalZeroPath (t : ℝ≥0) : irrationalZeroPath.runningSup t = 0 := by
@@ -79,12 +76,12 @@ theorem setOf_runningSup_irrationalZeroPath_eq_inter_Icc :
   · rintro rfl
     exact ⟨by simp, h1, h2⟩
 
-/-- At every rational time of `[1, 2]`, the drawdown of `t ↦ -min t |t - √2|` is positive. -/
-example {u : ℝ≥0} (hu : u ∈ Icc 1 2) (hq : (u : ℝ) ∈ range ((↑) : ℚ → ℝ)) :
+/-- At every positive rational time, so at every rational time of `[1, 2]`, the drawdown of
+`t ↦ -min t |t - √2|` is positive. -/
+example {u : ℝ≥0} (hu : 0 < u) (hq : (u : ℝ) ∈ range ((↑) : ℚ → ℝ)) :
     0 < irrationalZeroPath.runningSup u - irrationalZeroPath u := by
-  refine lt_of_le_of_ne (sub_nonneg.2 (self_le_runningSup _ _)) fun h ↦ irrational_sqrt_two ?_
-  have hmem := setOf_runningSup_irrationalZeroPath_eq_inter_Icc.subset ⟨sub_eq_zero.1 h.symm, hu⟩
-  simpa [mem_singleton_iff.1 hmem] using hq
+  rw [runningSup_irrationalZeroPath, irrationalZeroPath_apply, zero_sub, neg_neg]
+  exact lt_min hu (abs_pos.2 (sub_ne_zero.2 fun h ↦ irrational_sqrt_two (h ▸ hq)))
 
 /-- The infimum of the drawdown of `t ↦ -min t |t - √2|` over the rational times of `[1, 2]` is
 `0`. -/
@@ -110,7 +107,7 @@ example : sInf ((fun u ↦ irrationalZeroPath.runningSup u - irrationalZeroPath 
 /-- Every set `B` with the property of
 `TauCeti.Cadlag.exists_measurableSet_stop_iff_exists_runningSup_eq` for the interval `[1, 2]`
 contains the path `t ↦ -min t |t - √2|` stopped at `2`, and does not contain the path `t ↦ -t`
-stopped at `2`, whose drawdown `t ↦ t` vanishes only at `0`. -/
+stopped at `2`, whose drawdown `t ↦ min t 2` vanishes only at `0`. -/
 example {B : Set (Cadlag ℝ)} (h : ∀ x : Cadlag ℝ, (∀ u : ℝ≥0, leftLim x u ≤ x u) →
       ((∃ u ∈ Icc 1 2, x.runningSup u = x u) ↔ stop 2 x ∈ B)) :
     stop 2 irrationalZeroPath ∈ B ∧ stop 2 descendingPath ∉ B := by
