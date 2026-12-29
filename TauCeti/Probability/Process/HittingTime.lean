@@ -14,6 +14,7 @@ public import Mathlib.Topology.MetricSpace.HausdorffDistance
 public import Mathlib.Topology.Order.Cadlag
 import Mathlib.Topology.Metrizable.Uniformity
 import Mathlib.Topology.Order.IntermediateValue
+import TauCeti.Probability.Process.StoppedValue
 import TauCeti.Probability.Process.Version
 import TauCeti.Topology.Order.LeftRight
 
@@ -24,14 +25,24 @@ For right-continuous paths (and in particular continuous paths), the first entra
 set is attained whenever it is finite, and is strictly after the starting time whenever the initial
 value lies outside the target. At a finite first entrance into an arbitrary set the path lies in the
 closure of the set (`IsRightContinuous.exists_hittingAfter_eq_and_mem_closure`). Hitting a clopen
-set along an everywhere right-continuous adapted process on a densely ordered separable time axis is
-a stopping time on any raw filtration, without compact intervals, right continuity, or completion
-assumptions. Along such a process, the first entrance into an open set happens strictly before time
-`t` on an event observed at time `t`, read off a countable dense set of earlier times, so it is a
-stopping time for every right-continuous filtration to which the process is adapted. When a
-natural-valued right-continuous path starts at or below `c` and jumps by at most one from earlier
-times, each finite closed-ray hit is attained with exact value `c` and strictly precedes the next
-level hit.
+set along an everywhere right-continuous adapted process on a second countable, conditionally
+complete linear order with the order topology is a stopping time on any raw filtration, without
+compact intervals, right continuity, or completion assumptions. Along such a process, the first
+entrance into an open set happens strictly before time `t` on an event observed at time `t`, read
+off a countable set of earlier times, so it is a stopping time for every right-continuous
+filtration to which the process is adapted. In both cases the time axis may have gaps and a
+greatest element: the process is observed along a countable dense set of times containing the times
+isolated on the right, at which right-continuity gives no information. When a natural-valued
+right-continuous path starts at or below `c` and jumps by at most one from earlier times, each
+finite closed-ray hit is attained with exact value `c` and strictly precedes the next level hit.
+
+If a path is bounded above on every interval `[a, t]`, its first entrance times after `a` into
+`[c k, ∞)` tend to `⊤` when the levels `c k` tend to infinity, without any regularity of the path.
+This applies to real càdlàg paths. A left-continuous path starting at or below a level stays at or
+below it up to and including its first hit of the closed half-line above the level, provided that
+its value at a time is at most its value at any time that this time covers, a condition which is
+void on a densely ordered time axis. This also holds up to and including the first time at which the
+path exceeds the level.
 
 For general closed targets of continuous paths on a compact time interval, entrance is equivalent
 to the minimum distance to the target being zero. Measuring that minimum on a second-countable
@@ -42,11 +53,25 @@ continuous paths, first entrance into a singleton coincides with first entrance 
 corresponding closed half-line when the initial state lies on the opposite side, and a path
 starting in `[a, b]` remains in `[a, b]` up to its first exit from `(a, b)` (so the stopped path
 stays in `[a, b]` thereafter) and hits `{a, b}` when that exit is finite.
+Likewise, a continuous path in a pseudometric space starting in a closed ball lies on the sphere at
+its first exit from the open ball, when that exit is finite.
+
+A continuous path in a pseudometric space which starts at a distance at least `r` from a point stays
+at such a distance up to and including its first entrance into the closed ball of radius `r` about
+that point.
+
+On a densely ordered time axis, a continuous path that starts in the closure of an arbitrary set `D`
+is on the frontier of `D` at its first exit time from `D`, if that time is finite
+(`Continuous.stoppedValue_hittingAfter_compl_mem_frontier`).
 
 Without topology or path-continuity hypotheses, post-composition and negation (including negated
 shifted processes over a `SubtractionCommMonoid`) pull target sets back through preimages,
 indistinguishable processes have a.e. equal hitting times, and entrance into a union of two sets
 is the minimum of the two entrances (on a conditionally complete linear order).
+Restrict the measure to the event that the entrance time is finite. For indistinguishable processes
+the images of these measures under the position at this time, in the sense of `Measure.map`, are
+equal (`ProbabilityTheory.Indistinguishable.map_restrict_stoppedValue_hittingAfter_eq`). They are
+the laws of these positions if the positions are almost everywhere measurable.
 
 ## References
 
@@ -69,6 +94,23 @@ theorem hittingAfter_ae_eq {ι Ω E : Type*} [Preorder ι] [InfSet ι] {_ : Meas
     (fun ω ↦ Function.hittingAfter (X · ω) s a) =ᵐ[P]
       fun ω ↦ Function.hittingAfter (Y · ω) s a := by
   classical exact h.mono fun _ hω ↦ by simp only [Function.hittingAfter_def, hω]
+
+/-- For indistinguishable processes, restrict the measure to the event that the first hitting time
+of a set after a given starting time is finite, and take the image under the position at this time,
+in the sense of `Measure.map`. The two results are equal. They are the laws of the positions on
+this event if the positions are almost everywhere measurable, which the equality does not need. -/
+theorem map_restrict_stoppedValue_hittingAfter_eq {ι Ω E : Type*} [Preorder ι] [InfSet ι]
+    [Nonempty ι] [MeasurableSpace E] {_ : MeasurableSpace Ω} {P : Measure Ω} {X Y : ι → Ω → E}
+    (h : X ≡ᵐ[P] Y) (s : Set E) (a : ι) :
+    (P.restrict {ω | Function.hittingAfter (X · ω) s a ≠ ⊤}).map
+        (stoppedValue X fun ω ↦ Function.hittingAfter (X · ω) s a) =
+      (P.restrict {ω | Function.hittingAfter (Y · ω) s a ≠ ⊤}).map
+        (stoppedValue Y fun ω ↦ Function.hittingAfter (Y · ω) s a) := by
+  have hs : {ω | Function.hittingAfter (X · ω) s a ≠ ⊤} =ᵐ[P]
+      {ω | Function.hittingAfter (Y · ω) s a ≠ ⊤} :=
+    (h.hittingAfter_ae_eq s a).preimage {t | t ≠ ⊤}
+  rw [Measure.restrict_congr_set hs]
+  exact Measure.map_congr (ae_restrict_of_ae (h.mono fun ω hω ↦ by simp [stoppedValue, hω]))
 
 end ProbabilityTheory.Indistinguishable
 
@@ -205,21 +247,113 @@ theorem hittingAfter_Ici_lt_hittingAfter_Ici_add_one_of_le_add_one {X : ι → �
 
 end IsRightContinuous
 
-/-- A continuous ordered-valued path starting below a level stays at most at that level up to and
-including its first closed-level hit. This is a pathwise statement, with no stopping-time
-or measurability hypothesis. -/
+section Levels
+
+variable {κ : Type*} {l : Filter κ}
+
+/-- If a path is bounded above on every interval `[a, t]`, then its first entrance times after `a`
+into `[c k, ∞)`, for levels `c k` tending to infinity, tend to `⊤`. No regularity of the path is
+needed. -/
+theorem Function.tendsto_hittingAfter_Ici {β : Type*} [Preorder β] [NoTopOrder β] {f : ι → β}
+    {a : ι} {c : κ → β} (hbdd : ∀ t, BddAbove (f '' Icc a t)) (hc : Tendsto c l atTop) :
+    Tendsto (fun k ↦ hittingAfter f (Ici (c k)) a) l (𝓝 ⊤) := by
+  refine (WithTop.tendsto_nhds_top_iff _).2 fun t ↦ ?_
+  have hmiss (s : ι) : ∀ᶠ k in l, ∀ u ∈ Icc a s, f u ∉ Ici (c k) := by
+    obtain ⟨M, hM⟩ := hbdd s
+    filter_upwards [hc.eventually_gt_atTop M] with k hk u hu hcu
+    exact hk.not_ge (hcu.trans (hM (mem_image_of_mem f hu)))
+  by_cases ht : IsMax t
+  · filter_upwards [hmiss t] with k hk
+    have htop : hittingAfter f (Ici (c k)) a = ⊤ :=
+      hittingAfter_eq_top_iff.2 fun u hu ↦ hk u ⟨hu, ht.isTop u⟩
+    exact htop ▸ WithTop.coe_lt_top t
+  · obtain ⟨s, hts⟩ := not_isMax_iff.1 ht
+    filter_upwards [hmiss s] with k hk
+    refine (WithTop.coe_lt_coe.2 hts).trans_le (not_lt.1 fun h ↦ ?_)
+    obtain ⟨u, hu, hcu⟩ := hittingAfter_lt_iff.1 h
+    exact hk u (Ico_subset_Icc_self hu) hcu
+
+/-- The first times after `a` at which a real càdlàg path reaches levels tending to infinity
+tend to `⊤`. -/
+theorem IsCadlag.tendsto_hittingAfter_Ici {f : ι → ℝ} {c : κ → ℝ} (hf : IsCadlag f)
+    (hc : Tendsto c l atTop) (a : ι) :
+    Tendsto (fun k ↦ Function.hittingAfter f (Ici (c k)) a) l (𝓝 ⊤) :=
+  Function.tendsto_hittingAfter_Ici
+    (fun _ ↦ (isBounded_image_of_isCadlag_of_isCompact hf isCompact_Icc).bddAbove) hc
+
+end Levels
+
+/-- A left-continuous function `A` with `A t₀ ≤ s`, which is at a time at most its value at any time
+that this time covers, is at most `s` on `[t₀, T]`, where `T = inf {t ≥ t₀ | s < A t}`. The
+condition at the times covering another time is void on a densely ordered index
+(`IsLeftContinuous.apply_le_of_le_hittingAfter_Ioi`). -/
+theorem IsLeftContinuous.apply_le_of_le_hittingAfter_Ioi_of_covBy {α : Type*} [LinearOrder α]
+    [TopologicalSpace α] [ClosedIicTopology α] {A : ι → α} {s : α} {t t₀ : ι}
+    (hc : IsLeftContinuous A) (hcov : ∀ u v, u ⋖ v → A v ≤ A u) (h0 : A t₀ ≤ s) (ht : t₀ ≤ t)
+    (h : t ≤ Function.hittingAfter A (Ioi s) t₀) : A t ≤ s := by
+  rcases ht.eq_or_lt with rfl | ht
+  · exact h0
+  have hle {u : ι} (hu : t₀ ≤ u) (hut : u < t) : A u ≤ s := notMem_Ioi.1
+    (Function.notMem_of_lt_hittingAfter hu ((WithTop.coe_lt_coe.2 hut).trans_le h))
+  rcases eq_or_neBot (𝓝[<] t) with hbot | _
+  · rcases nhdsLT_eq_bot_iff.1 hbot with hmin | ⟨u, hu⟩
+    · exact absurd ht (hmin t₀).not_gt
+    · exact (hcov u t hu).trans (hle (hu.le_of_lt ht) hu.lt)
+  · exact le_of_tendsto (hc t)
+      (mem_of_superset (Ioo_mem_nhdsLT ht) fun u hu ↦ hle hu.1.le hu.2)
+
+/-- On a densely ordered index, a left-continuous function `A` with `A t₀ ≤ s` is at most `s` on
+`[t₀, T]`, where `T = inf {t ≥ t₀ | s < A t}`. -/
+theorem IsLeftContinuous.apply_le_of_le_hittingAfter_Ioi [DenselyOrdered ι] {α : Type*}
+    [LinearOrder α] [TopologicalSpace α] [ClosedIicTopology α] {A : ι → α} {s : α} {t t₀ : ι}
+    (hc : IsLeftContinuous A) (h0 : A t₀ ≤ s) (ht : t₀ ≤ t)
+    (h : t ≤ Function.hittingAfter A (Ioi s) t₀) : A t ≤ s :=
+  hc.apply_le_of_le_hittingAfter_Ioi_of_covBy
+    (fun _ _ h ↦ (not_covBy_of_denselyOrdered h).elim) h0 ht h
+
+/-- A left-continuous ordered-valued path whose value at a time is at most its value at any time
+that this time covers, and which starts at most at a level, stays at most at that level up to and
+including its first closed-level hit. The condition at the times covering another time is void on a
+densely ordered index (`Continuous.le_of_le_hittingAfter_Ici`). It cannot be dropped in general,
+since a path indexed by `ℕ` may jump over the level at its first hit. -/
+theorem IsLeftContinuous.le_of_le_hittingAfter_Ici_of_covBy {β : Type*} [LinearOrder β]
+    [TopologicalSpace β] [ClosedIicTopology β] {f : ι → β} {a t : ι} {C : β}
+    (hf : IsLeftContinuous f) (hcov : ∀ s t, s ⋖ t → f t ≤ f s) (hat : a ≤ t) (hstart : f a ≤ C)
+    (ht : (t : WithTop ι) ≤ Function.hittingAfter f (Ici C) a) : f t ≤ C :=
+  hf.apply_le_of_le_hittingAfter_Ioi_of_covBy hcov hstart hat
+    (ht.trans (Function.hittingAfter_set_antitone f a Ioi_subset_Ici_self))
+
+/-- On a densely ordered index, a continuous ordered-valued path starting at most at a level stays
+at most at that level up to and including its first closed-level hit. This is a pathwise statement,
+with no stopping-time or measurability hypothesis. -/
 theorem Continuous.le_of_le_hittingAfter_Ici [DenselyOrdered ι]
     {β : Type*} [LinearOrder β] [TopologicalSpace β] [OrderClosedTopology β]
     {X : ι → Ω → β} {a t : ι} {ω : Ω} {C : β} (hX : Continuous (X · ω))
     (hat : a ≤ t) (hstart : X a ω ≤ C)
     (ht : (t : WithTop ι) ≤ Function.hittingAfter (X · ω) (Set.Ici C) a) :
-    X t ω ≤ C := by
-  by_contra h
-  have hCt : C < X t ω := lt_of_not_ge h
-  obtain ⟨u, hu, hue⟩ := intermediate_value_Icc hat hX.continuousOn ⟨hstart, hCt.le⟩
-  have hut : u < t := lt_of_le_of_ne hu.2 (fun hut ↦ hCt.ne (hut ▸ hue).symm)
-  have hhit := Function.hittingAfter_le_of_mem (f := (X · ω)) (A := Set.Ici C) hu.1 hue.ge
-  exact (WithTop.coe_lt_coe.mpr hut).not_ge (ht.trans hhit)
+    X t ω ≤ C :=
+  hX.isLeftContinuous.le_of_le_hittingAfter_Ici_of_covBy
+    (fun _ _ h ↦ (not_covBy_of_denselyOrdered h).elim) hat hstart ht
+
+/-- On a densely ordered index, let the path of `X` be continuous with `X a ω` in the closure of
+the set `D`. If the path is outside `D` at some time after `a`, then its position at the first exit
+time from `D` after `a` is on the frontier of `D`. -/
+theorem Continuous.stoppedValue_hittingAfter_compl_mem_frontier [DenselyOrdered ι] [Nonempty ι]
+    [TopologicalSpace E] {X : ι → Ω → E} {ω : Ω} (hX : Continuous (X · ω)) {D : Set E} {a : ι}
+    (ha : X a ω ∈ closure D) (hfinite : Function.hittingAfter (X · ω) Dᶜ a ≠ ⊤) :
+    stoppedValue X (fun ω ↦ Function.hittingAfter (X · ω) Dᶜ a) ω ∈ frontier D := by
+  obtain ⟨r, hr, har, hrD⟩ := hX.isRightContinuous.exists_hittingAfter_eq_and_mem_closure hfinite
+  rw [frontier_eq_closure_inter_closure,
+    stoppedValue_of_eq (τ := fun ω ↦ Function.hittingAfter (X · ω) Dᶜ a) hr]
+  refine ⟨?_, hrD⟩
+  rcases har.eq_or_lt with rfl | har
+  · exact ha
+  have : (𝓝[<] r).NeBot := nhdsLT_neBot_of_exists_lt ⟨a, har⟩
+  refine mem_closure_of_tendsto (hX.continuousWithinAt (s := Iio r) (x := r)) ?_
+  filter_upwards [Ioo_mem_nhdsLT har] with q hq
+  have hqr : (q : WithTop ι) < r := WithTop.coe_lt_coe.2 hq.2
+  exact notMem_compl_iff.1
+    (Function.notMem_of_lt_hittingAfter (f := (X · ω)) hq.1.le (hqr.trans_eq hr.symm))
 
 section OrderedPath
 
@@ -232,6 +366,16 @@ theorem Continuous.ge_of_le_hittingAfter_Iic {a t : ι} {C : β} (hX : Continuou
     (hat : a ≤ t) (hstart : C ≤ X a ω)
     (ht : (t : WithTop ι) ≤ Function.hittingAfter (X · ω) (Set.Iic C) a) : C ≤ X t ω :=
   hX.le_of_le_hittingAfter_Ici (β := βᵒᵈ) hat hstart ht
+
+/-- A continuous path in a pseudometric space which starts at a distance at least `r` from `c` stays
+at such a distance up to and including its first entrance into the closed ball of radius `r` about
+`c`. -/
+theorem Continuous.le_dist_of_le_hittingAfter_closedBall [PseudoMetricSpace E] {Y : ι → Ω → E}
+    {a t : ι} {c : E} {r : ℝ} (hY : Continuous (Y · ω)) (hat : a ≤ t) (hstart : r ≤ dist (Y a ω) c)
+    (ht : (t : WithTop ι) ≤ Function.hittingAfter (Y · ω) (closedBall c r) a) :
+    r ≤ dist (Y t ω) c :=
+  Continuous.ge_of_le_hittingAfter_Iic (X := fun s ω ↦ dist (Y s ω) c)
+    (hY.dist continuous_const) hat hstart ht
 
 /-- A continuous ordered-valued path starting at or below `C` hits `{C}` at the same time as it
 hits `[C, ∞)`. -/
@@ -300,6 +444,24 @@ theorem Continuous.eval_untopA_hittingAfter_compl_Ioo_eq_or_eq [Nonempty ι] {u 
 
 end OrderedPath
 
+/-- A continuous path in a pseudometric space which starts at distance at most `r` from `c` is at
+distance exactly `r` from `c` at any finite first exit time from the ball of radius `r` about
+`c`. -/
+theorem Continuous.dist_eval_untopA_hittingAfter_compl_ball [DenselyOrdered ι]
+    [PseudoMetricSpace E] {X : ι → Ω → E} {ω : Ω} {u : ι} {c : E} {r : ℝ}
+    (hX : Continuous (X · ω)) (hstart : dist (X u ω) c ≤ r)
+    (hfin : Function.hittingAfter (X · ω) (ball c r)ᶜ u ≠ ⊤) :
+    dist (X (Function.hittingAfter (X · ω) (ball c r)ᶜ u).untopA ω) c = r := by
+  have hd : Continuous fun t ↦ dist (X t ω) c := hX.dist continuous_const
+  have hball : (ball c r)ᶜ = (dist · c) ⁻¹' Ici r := by ext; simp
+  have h : Function.hittingAfter (X · ω) (ball c r)ᶜ u =
+      Function.hittingAfter (fun t ↦ dist (X t ω) c) {r} u := by
+    rw [hball, hd.hittingAfter_singleton_eq_Ici (X := fun t ω ↦ dist (X t ω) c) hstart]
+    exact (congrFun (hittingAfter_comp X (dist · c) (Ici r) u) ω).symm
+  rw [h] at hfin ⊢
+  exact isClosed_singleton.hittingAfter_mem_set_of_isRightContinuous_of_ne_top
+    (X := fun t ω ↦ dist (X t ω) c) hd.isRightContinuous hfin
+
 namespace MeasureTheory
 
 omit [TopologicalSpace ι] [OrderTopology ι] in
@@ -331,30 +493,27 @@ theorem hittingAfter_union (X : ι → Ω → E) (s₁ s₂ : Set E) (a : ι) :
   funext fun ω ↦ hittingAfter_union_apply X s₁ s₂ a ω
 
 /-- First entrance into a clopen set `s` by an adapted process with everywhere right-continuous
-paths on a densely ordered separable time axis is a stopping time on any raw filtration. Neither
-compact intervals, right-continuity of the filtration, nor completeness is required. -/
+paths on a second countable, conditionally complete linear order with the order topology is a
+stopping time on any raw filtration. The time axis may have gaps. Neither compact intervals,
+right-continuity of the filtration, nor completeness is required. -/
 theorem Adapted.isStoppingTime_hittingAfter_of_isClopen_of_isRightContinuous
-    [DenselyOrdered ι] [TopologicalSpace.SeparableSpace ι]
-    [TopologicalSpace E] [MeasurableSpace E] [OpensMeasurableSpace E]
+    [SecondCountableTopology ι] [TopologicalSpace E] [MeasurableSpace E] [OpensMeasurableSpace E]
     {mΩ : MeasurableSpace Ω} {ℱ : Filtration ι mΩ} {X : ι → Ω → E} {s : Set E}
     (hX : Adapted ℱ X) (hrc : ∀ ω, IsRightContinuous (X · ω)) (hs : IsClopen s) (a : ι) :
     IsStoppingTime ℱ (fun ω ↦ Function.hittingAfter (X · ω) s a) := by
-  have : Nonempty ι := ⟨a⟩
-  let q : ℕ → ι := TopologicalSpace.denseSeq ι
-  have hdense : DenseRange q := TopologicalSpace.denseRange_denseSeq ι
+  obtain ⟨D, hDc, hD, hiso⟩ := TopologicalSpace.exists_countable_dense_forall_nhdsGT_eq_bot_mem ι
   intro t
   by_cases hat : a ≤ t
   · have heq : {ω | Function.hittingAfter (X · ω) s a ≤ t} =
-        X t ⁻¹' s ∪ ⋃ (n : ℕ) (_ : q n ∈ Icc a t), X (q n) ⁻¹' s := by
+        X t ⁻¹' s ∪ ⋃ q ∈ D ∩ Icc a t, X q ⁻¹' s := by
       ext ω
       simp only [mem_ofPred_eq, hs.isClosed.hittingAfter_le_iff_of_isRightContinuous (hrc ω),
-        mem_union, mem_preimage, mem_iUnion, exists_prop]
-      simpa only [mem_range, exists_exists_eq_and] using
-        Dense.exists_mem_Icc_apply_mem_iff_of_isOpen hdense hat (fun u _ ↦ hrc ω u) hs.isOpen
+        hD.exists_mem_Icc_apply_mem_iff_of_isOpen (fun u _ ↦ hiso u) hat (fun u _ ↦ hrc ω u)
+          hs.isOpen, mem_union, mem_preimage, mem_iUnion, mem_inter_iff, exists_prop, and_assoc]
     rw [heq]
     exact (hX t hs.isOpen.measurableSet).union
-      (.iUnion fun n ↦ .iUnion fun hqn ↦
-        ((hX (q n)).mono (ℱ.mono hqn.2) le_rfl) hs.isOpen.measurableSet)
+      (.biUnion (hDc.mono inter_subset_left) fun q hq ↦
+        (hX q).mono (ℱ.mono hq.2.2) le_rfl hs.isOpen.measurableSet)
   · have heq : {ω | Function.hittingAfter (X · ω) s a ≤ t} = ∅ := by
       ext ω
       simp only [mem_ofPred_eq, hs.isClosed.hittingAfter_le_iff_of_isRightContinuous (hrc ω),
@@ -365,27 +524,28 @@ theorem Adapted.isStoppingTime_hittingAfter_of_isClopen_of_isRightContinuous
 
 section OpenHit
 
-variable [DenselyOrdered ι] [TopologicalSpace.SeparableSpace ι]
+variable [SecondCountableTopology ι]
   [TopologicalSpace E] [MeasurableSpace E] [OpensMeasurableSpace E]
   {mΩ : MeasurableSpace Ω} {ℱ : Filtration ι mΩ} {X : ι → Ω → E} {U : Set E}
 
-/-- An adapted process with everywhere right-continuous paths on a densely ordered separable time
-axis enters an open set `U` from time `a` strictly before time `t` on an event of `ℱ t`. The event
-is the union, over the times `q ∈ [a, t)` of a countable dense set, of `{X q ∈ U}`. No right
-continuity of the filtration is needed. -/
+/-- An adapted process with everywhere right-continuous paths on a second countable, conditionally
+complete linear order with the order topology enters an open set `U` from time `a` strictly before
+time `t` on an event of `ℱ t`. The event is the union
+of `{X q ∈ U}` over the times `q ∈ [a, t)` of a countable dense set containing the times isolated
+on the right. No right continuity of the filtration is needed. -/
 theorem Adapted.measurableSet_hittingAfter_lt_of_isOpen_of_isRightContinuous (hX : Adapted ℱ X)
     (hrc : ∀ ω, IsRightContinuous (X · ω)) (hU : IsOpen U) (a t : ι) :
     MeasurableSet[ℱ t] {ω | Function.hittingAfter (X · ω) U a < t} := by
-  obtain ⟨D, hDc, hD⟩ := TopologicalSpace.exists_countable_dense ι
+  obtain ⟨D, hDc, hD, hiso⟩ := TopologicalSpace.exists_countable_dense_forall_nhdsGT_eq_bot_mem ι
   have heq : {ω | Function.hittingAfter (X · ω) U a < t} = ⋃ q ∈ D ∩ Ico a t, X q ⁻¹' U := by
     ext ω
     simp only [mem_ofPred_eq, Function.hittingAfter_lt_iff, mem_iUnion, mem_preimage,
       mem_inter_iff, exists_prop]
     constructor
     · rintro ⟨u, hu, hUu⟩
-      have : (𝓝[>] u).NeBot := nhdsGT_neBot_of_exists_gt ⟨t, hu.2⟩
-      obtain ⟨q, hqD, hq, hUq⟩ := hD.exists_mem_Ioo_apply_mem hu.2 (hrc ω u) (hU.mem_nhds hUu)
-      exact ⟨q, ⟨hqD, hu.1.trans hq.1.le, hq.2⟩, hUq⟩
+      obtain ⟨q, hqD, hq, hUq⟩ :=
+        hD.exists_mem_Ico_apply_mem (hiso u) hu.2 (hrc ω u) (hU.mem_nhds hUu)
+      exact ⟨q, ⟨hqD, hu.1.trans hq.1, hq.2⟩, hUq⟩
     · rintro ⟨q, ⟨-, hq⟩, hUq⟩
       exact ⟨q, hq, hUq⟩
   rw [heq]
@@ -393,31 +553,34 @@ theorem Adapted.measurableSet_hittingAfter_lt_of_isOpen_of_isRightContinuous (hX
     (hX q).mono (ℱ.mono hq.2.2.le) le_rfl hU.measurableSet
 
 /-- First entrance into an open set by an adapted process with everywhere right-continuous paths
-on a densely ordered separable time axis is a stopping time for a right-continuous filtration.
-The time axis may have a largest element. For a raw filtration `ℱ`, apply it to
-`ℱ₊ = ℱ.rightCont`, to which the process stays adapted. -/
+on a second countable, conditionally complete linear order with the order topology is a stopping
+time for a right-continuous filtration. The time axis may have gaps and a greatest element. For a
+raw filtration `ℱ`, apply it to `ℱ₊ = ℱ.rightCont`, to which the process stays adapted. -/
 theorem Adapted.isStoppingTime_hittingAfter_of_isOpen_of_isRightContinuous
     [ℱ.IsRightContinuous] (hX : Adapted ℱ X)
     (hrc : ∀ ω, IsRightContinuous (X · ω)) (hU : IsOpen U) (a : ι) :
     IsStoppingTime ℱ (fun ω ↦ Function.hittingAfter (X · ω) U a) := by
-  have := SecondCountableTopology.of_separableSpace_orderTopology ι
   have hlt := hX.measurableSet_hittingAfter_lt_of_isOpen_of_isRightContinuous hrc hU a
   refine isStoppingTime_of_measurableSet_lt_of_isRightContinuous' hlt fun i hi ↦ ?_
-  -- A time isolated from the right is maximal, so the entrance time equals it exactly when the
-  -- path does not enter earlier and is in `U` at that time.
-  have hmax (u : ι) : ¬i < u := fun hiu ↦ (nhdsGT_neBot_of_exists_gt ⟨u, hiu⟩).ne hi
+  -- A time `i` isolated on the right is not a limit from the right, so an entrance time equal to
+  -- `i` is attained.
+  have hlim : ¬ Order.IsPredLimit i := fun h ↦
+    (nhdsGT_eq_bot_iff.1 hi).elim (fun htop ↦ h.not_isMax htop.isMax) fun ⟨_, hib⟩ ↦
+      h.isPredPrelimit _ hib
+  have hattained {ω : Ω} (h : Function.hittingAfter (X · ω) U a = i) : a ≤ i ∧ X i ω ∈ U := by
+    classical
+    rw [Function.hittingAfter_def] at h
+    split_ifs at h with hne
+    · obtain rfl := WithTop.coe_inj.1 h
+      exact csInf_mem_of_not_isPredLimit (s := {u | a ≤ u ∧ X u ω ∈ U}) hne
+        ⟨a, fun _ hu ↦ hu.1⟩ hlim
+    · exact absurd h.symm WithTop.coe_ne_top
   have heq : {ω | Function.hittingAfter (X · ω) U a = i} =
       {ω | Function.hittingAfter (X · ω) U a < i}ᶜ ∩ {ω | a ≤ i ∧ X i ω ∈ U} := by
     ext ω
     simp only [mem_ofPred_eq, mem_inter_iff, mem_compl_iff]
     constructor
-    · intro h
-      obtain ⟨u, hau, hUu⟩ : ∃ u, a ≤ u ∧ X u ω ∈ U := by
-        by_contra! hno
-        exact WithTop.coe_ne_top (h.symm.trans (Function.hittingAfter_eq_top_iff.mpr hno))
-      have hiu : i ≤ u := WithTop.coe_le_coe.mp (h ▸ Function.hittingAfter_le_of_mem hau hUu)
-      obtain rfl : u = i := le_antisymm (not_lt.mp (hmax u)) hiu
-      exact ⟨h.not_lt, hau, hUu⟩
+    · exact fun h ↦ ⟨h.not_lt, hattained h⟩
     · rintro ⟨hlt, hai, hUi⟩
       exact le_antisymm (Function.hittingAfter_le_of_mem hai hUi) (not_lt.mp hlt)
   rw [heq]

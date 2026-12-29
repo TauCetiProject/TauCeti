@@ -11,6 +11,8 @@ public import Mathlib.Algebra.Homology.DerivedCategory.ExactFunctor
 public import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
 import TauCeti.Algebra.Homology.Embedding.Extend
 import TauCeti.Algebra.Homology.Embedding.Cofiber
+import TauCeti.Algebra.Homology.ModuleCat.Extend
+import TauCeti.Algebra.Homology.Single.Basic
 import TauCeti.CategoryTheory.Linear.Endomorphism
 import TauCeti.LinearAlgebra.Pi
 import Mathlib.LinearAlgebra.ExteriorPower.Basis
@@ -70,51 +72,29 @@ theorem isStrictlyGE (f : Fin r → A) :
   let K := koszulComplex (Fintype.linearCombination A f)
   by_cases h : ∃ n, (e).f n = i
   · obtain ⟨n, hn⟩ := h
-    have hz : IsZero (K.X n) := by
-      rw [koszulComplex_X]
-      let b := Pi.basisFun A (Fin r)
-      have hdim : Nat.card (Fin r) < n := by
-        simp only [Nat.card_fin, embeddingDownNat_f] at hn ⊢
-        omega
-      have : Subsingleton (⋀[A]^n (Fin r → A)) :=
-        exteriorPower.subsingleton_of_span_eq_top_of_card_lt b b.span_eq n hdim
-      exact ModuleCat.isZero_of_subsingleton _
+    have hz : IsZero (K.X n) := koszulComplex.isZero_X_of_lt _ (by
+      simp only [embeddingDownNat_f] at hn
+      omega)
     exact hz.of_iso (K.extendXIso e hn)
   · exact K.isZero_extend_X e i (by simpa using h)
 
 /-- The Koszul object of a finite family is perfect. -/
 theorem isPerfect (f : Fin r → A) : DerivedDeRham.IsPerfect A (koszulDerived f) := by
   let K := koszulComplex (Fintype.linearCombination A f)
-  have hterm (i : ℤ) : Module.Finite A (P(f).X i) ∧ Module.Projective A (P(f).X i) := by
-    by_cases h : ∃ n, (e).f n = i
-    · obtain ⟨n, hn⟩ := h
-      have : Module.Finite A (K.X n) := by rw [koszulComplex_X]; infer_instance
-      have : Module.Projective A (K.X n) := by rw [koszulComplex_X]; infer_instance
-      let l := (K.extendXIso e hn).toLinearEquiv.symm
-      exact ⟨Module.Finite.equiv l, Module.Projective.of_equiv l⟩
-    · have := ModuleCat.subsingleton_of_isZero (K.isZero_extend_X e i (by simpa using h))
-      exact ⟨inferInstance, inferInstance⟩
+  have (n : ℕ) : Module.Finite A (K.X n) := by rw [koszulComplex_X]; infer_instance
+  have (n : ℕ) : Module.Projective A (K.X n) := by rw [koszulComplex_X]; infer_instance
   exact (DerivedCategory.isPerfect_iff _).2 ⟨P(f), -(r : ℤ), 0, isStrictlyGE f, inferInstance,
-    fun i ↦ (hterm i).1, fun i ↦ (hterm i).2, ⟨Iso.refl _⟩⟩
+    K.finite_extend_X e, K.projective_extend_X e, ⟨Iso.refl _⟩⟩
 
 /-- The Koszul object of the empty family is the regular module placed in degree zero. -/
 def isoSingle (f : Fin 0 → A) :
     koszulDerived f ≅ (singleFunctor (ModuleCat.{u} A) 0).obj (ModuleCat.of A A) := by
   letI : CochainComplex.IsStrictlyGE P(f) 0 := by simpa using isStrictlyGE f
-  -- `P(f)` is concentrated in degree `0`; this is the explicit isomorphism behind
-  -- `CochainComplex.exists_iso_single`, kept as data so that it can be unfolded.
   let a : P(f) ≅ (single _ (.up ℤ) 0).obj (P(f).X 0) :=
-    { hom := mkHomToSingle (𝟙 _) fun i (hi : i + 1 = 0) ↦
-        (CochainComplex.isZero_of_isStrictlyGE P(f) 0 i (by lia)).eq_of_src _ _
-      inv := mkHomFromSingle (𝟙 _) fun i (hi : 0 + 1 = i) ↦
-        (CochainComplex.isZero_of_isStrictlyLE P(f) 0 i (by lia)).eq_of_tgt _ _
-      hom_inv_id := by
-        ext i : 1
-        obtain hi | rfl | hi := lt_trichotomy i 0
-        · exact (CochainComplex.isZero_of_isStrictlyGE P(f) 0 i (by lia)).eq_of_src _ _
-        · simp
-        · exact (CochainComplex.isZero_of_isStrictlyLE P(f) 0 i (by lia)).eq_of_tgt _ _
-      inv_hom_id := by ext; simp }
+    HomologicalComplex.isoSingle _ 0 (fun i hi ↦ by
+      rcases lt_or_gt_of_ne hi with hi | hi
+      · exact CochainComplex.isZero_of_isStrictlyGE P(f) 0 i hi
+      · exact CochainComplex.isZero_of_isStrictlyLE P(f) 0 i hi) (P(f).shape _ _ (by simp))
   let K := koszulComplex (Fintype.linearCombination A f)
   let b : P(f).X 0 ≅ ModuleCat.of A A :=
     K.extendXIso e (i := 0) rfl ≪≫

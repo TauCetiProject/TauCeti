@@ -537,10 +537,10 @@ theorem cylinderClutchingNumber_eq_add
       rintro y y' rfl rfl
       exact hT _ v
     exact key _ _ (hkT s).1 (hkT s).2
-  have hL := hhalf (cubeLeftHalf 0) mapsTo_cubeLeftHalf fun s ↦
+  have hL := hhalf (cubeLeftHalf 0) (mapsTo_cubeLeftHalf 0) fun s ↦
     ⟨by ext i; fin_cases i <;> simp [cubeLeftHalf_apply_of_ne],
       by ext i; fin_cases i <;> simp [cubeLeftHalf_apply_of_ne]⟩
-  have hR := hhalf (cubeRightHalf 0) mapsTo_cubeRightHalf fun s ↦
+  have hR := hhalf (cubeRightHalf 0) (mapsTo_cubeRightHalf 0) fun s ↦
     ⟨by ext i; fin_cases i <;> simp [cubeRightHalf_apply_of_ne],
       by ext i; fin_cases i <;> simp [cubeRightHalf_apply_of_ne]⟩
   have hτ' : IsCylinderBoundaryFrame u τ :=

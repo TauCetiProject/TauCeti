@@ -46,6 +46,8 @@ fundamental domain.
 * `TauCeti.PartiallyPeriodicSobolev.eNorm_sq_eq_sobolevNormSq`,
   `TauCeti.PartiallyPeriodicSobolev.inner_eq_sum_setIntegral`: the norm and the inner product, in
   terms of any families of weak derivatives and any fundamental domain.
+* `TauCeti.PartiallyPeriodicSobolev.inner_eq_setIntegral`: the inner product of `H⁰_Λ` is that of
+  `L²` over any fundamental domain.
 * `TauCeti.PartiallyPeriodicSobolev.instCompleteSpaceSobolevSpace`: `Hᵏ_Λ` is complete.
 
 The completeness proof uses that a compact set meets each orbit of `Λ` in boundedly many points, so
@@ -328,6 +330,15 @@ theorem inner_eq_sum_setIntegral (hF : IsAddFundamentalDomain Λ F volume) {x y 
       (fun _ hb ↦ hg.comp_add_right_ae_eq (ae_periodic x hb) hα) a).mul
       (Λ.forall_vadd_ae_eq_iff.2 (fun _ hb ↦ hh.comp_add_right_ae_eq (ae_periodic y hb) hα) a)
 
+/-- The inner product of `H⁰_Λ` is the `L²` inner product over any fundamental domain. -/
+theorem inner_eq_setIntegral (hF : IsAddFundamentalDomain Λ F volume) (x y : sobolevSpace Λ 0) :
+    ⟪x, y⟫_ℝ = ∫ z in F, (x : EuclideanSpace ℝ (Fin n) →ₘ[volume] ℝ) z *
+      (y : EuclideanSpace ℝ (Fin n) →ₘ[volume] ℝ) z := by
+  obtain ⟨g, hg⟩ := exists_isWeakDerivFamily x
+  obtain ⟨h, hh⟩ := exists_isWeakDerivFamily y
+  rw [inner_eq_sum_setIntegral hF hg hh]
+  simp [Finset.Nat.antidiagonalTuple_zero_right, hg.zero_eq, hh.zero_eq]
+
 /-- **The norm of `Hᵏ_Λ`** is the mixed Sobolev norm over any fundamental domain. -/
 theorem eNorm_sq_eq_sobolevNormSq (hF : IsAddFundamentalDomain Λ F volume) (x : sobolevSpace Λ k) :
     ‖x‖ₑ ^ 2 = sobolevNormSq F k (x : EuclideanSpace ℝ (Fin n) →ₘ[volume] ℝ) := by
@@ -344,6 +355,13 @@ theorem eNorm_sq_eq_sobolevNormSq (hF : IsAddFundamentalDomain Λ F volume) (x :
   refine lintegral_congr_ae ?_
   filter_upwards [jet_ae_eq hg .rfl α] with z hz
   rw [hz]
+
+/-- **The norm of `H⁰_Λ`** is the `L²` norm over any fundamental domain. -/
+theorem eNorm_eq_eLpNorm (hF : IsAddFundamentalDomain Λ F volume) (x : sobolevSpace Λ 0) :
+    ‖x‖ₑ = eLpNorm (x : EuclideanSpace ℝ (Fin n) →ₘ[volume] ℝ) 2 (volume.restrict F) := by
+  rw [← (ENNReal.pow_right_strictMono two_ne_zero).injective.eq_iff, eNorm_sq_eq_sobolevNormSq hF,
+    sobolevNormSq_zero,
+    eLpNorm_two_sq_eq_lintegral (AEEqFun.aestronglyMeasurable _).restrict]
 
 /-- The real form of `eNorm_sq_eq_sobolevNormSq`. -/
 theorem norm_sq_eq_toReal_sobolevNormSq (hF : IsAddFundamentalDomain Λ F volume)

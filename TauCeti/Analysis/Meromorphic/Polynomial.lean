@@ -5,11 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.Algebra.Polynomial.Degree.Defs
 public import Mathlib.Algebra.Polynomial.Eval.Defs
 public import Mathlib.Analysis.Meromorphic.Order
+public import TauCeti.Analysis.Meromorphic.Germ
 import Mathlib.Algebra.Polynomial.Degree.Operations
 import Mathlib.Algebra.Polynomial.Inductions
+import Mathlib.RingTheory.Polynomial.Tower
+import TauCeti.Order.Filter.Germ.Polynomial
+import TauCeti.Topology.Algebra.Polynomial.Root.Isolated
 
 /-!
 # Polynomials in a meromorphic function
@@ -19,17 +24,26 @@ let `P` be a polynomial over `𝕜'`. Then `z ↦ P (g z)` is meromorphic at `x`
 `x` and `P` is nonzero, the leading term of `P` dominates near `x`, so the order of `P (g z)` is
 the order of `g` times the degree of `P`.
 
+Taking `g` to be the identity, a polynomial defines a meromorphic germ at each point.
+
+## Main definitions
+
+* `TauCeti.meromorphicGerms.ofPolynomial`: the germ at `a` of a polynomial function, as a ring
+  homomorphism.
+
 ## Main results
 
 * `MeromorphicAt.polynomial_eval`: a polynomial in a function meromorphic at `x` is meromorphic
   at `x`.
 * `TauCeti.meromorphicOrderAt_polynomial_eval`: if `g` has negative order `n` at `x`, a nonzero
   polynomial `P` in `g` has order `n · deg P` at `x`.
+* `TauCeti.meromorphicGerms.ofPolynomial_injective`: if the scalars embed in `𝕜`, then a polynomial
+  is determined by its germ at any point.
 -/
 
 public section
 
-open Polynomial
+open Polynomial Topology
 
 namespace TauCeti
 
@@ -76,5 +90,70 @@ theorem meromorphicOrderAt_polynomial_eval {n : ℤ} (hg : meromorphicOrderAt g 
     congr 1
     push_cast
     ring
+
+/-! ### Germs of polynomial functions -/
+
+namespace meromorphicGerms
+
+variable (k : Type*) [CommSemiring k] [Algebra k 𝕜]
+
+/-- The germ at `a` of the function `z ↦ P(z)` attached to a polynomial `P` with coefficients in
+a ring `k` of scalars. The variable is the global coordinate `z`, not the local coordinate
+`z - a`. -/
+noncomputable def ofPolynomial (a : 𝕜) : k[X] →+* meromorphicGerms 𝕜 a :=
+  eval₂RingHom ((algebraMap 𝕜 _).comp (algebraMap k 𝕜)) (mk id (.id a))
+
+variable {k}
+
+/-- The germ of a constant polynomial is the germ of the constant. -/
+@[simp]
+theorem ofPolynomial_C (a : 𝕜) (c : k) :
+    ofPolynomial k a (C c) = algebraMap 𝕜 _ (algebraMap k 𝕜 c) := by
+  simp [ofPolynomial]
+
+/-- The germ of the variable is the germ of the identity function. -/
+@[simp]
+theorem ofPolynomial_X (a : 𝕜) : ofPolynomial k a X = mk id (.id a) := by
+  simp [ofPolynomial]
+
+/-- The underlying punctured germ of a polynomial is that of its evaluation function. -/
+@[simp]
+theorem coe_ofPolynomial (a : 𝕜) (P : k[X]) :
+    (ofPolynomial k a P : Filter.Germ (𝓝[≠] a) 𝕜) = (fun z ↦ aeval z P : 𝕜 → 𝕜) := by
+  -- `Germ.const c` is by definition the germ of the constant function, as in `mk_const`.
+  have hC : (meromorphicGerms 𝕜 a).subtype.comp ((algebraMap 𝕜 _).comp (algebraMap k 𝕜)) =
+      (Filter.Germ.coeRingHom (𝓝[≠] a)).comp ((Pi.constRingHom 𝕜 𝕜).comp (algebraMap k 𝕜)) :=
+    RingHom.ext fun c ↦ coe_algebraMap (algebraMap k 𝕜 c)
+  have heval (z : 𝕜) : (Pi.evalRingHom (fun _ : 𝕜 ↦ 𝕜) z).comp
+      ((Pi.constRingHom 𝕜 𝕜).comp (algebraMap k 𝕜)) = algebraMap k 𝕜 :=
+    RingHom.ext fun _ ↦ by simp
+  rw [ofPolynomial, coe_eval₂RingHom, ← Subring.subtype_apply, hom_eval₂, hC, Subring.subtype_apply,
+    coe_mk, Filter.Germ.eval₂_coeRingHom_comp_coe]
+  simp only [heval, eval_map_algebraMap, id_eq]
+
+/-- The germ of a polynomial does not change when its scalars are extended. -/
+@[simp]
+theorem ofPolynomial_map_algebraMap {k' : Type*} [CommSemiring k'] [Algebra k k'] [Algebra k' 𝕜]
+    [IsScalarTower k k' 𝕜] (a : 𝕜) (P : k[X]) :
+    ofPolynomial k' a (P.map (algebraMap k k')) = ofPolynomial k a P :=
+  Subtype.ext (by simp only [coe_ofPolynomial, aeval_map_algebraMap])
+
+/-- The germ of a polynomial is represented by its evaluation function. -/
+theorem ofPolynomial_eq_mk (a : 𝕜) (P : k[X]) :
+    ofPolynomial k a P = mk (fun z ↦ aeval z P)
+      (by simpa using (MeromorphicAt.id a).polynomial_eval (P.map (algebraMap k 𝕜))) :=
+  Subtype.ext (by rw [coe_ofPolynomial, coe_mk])
+
+/-- If the scalars embed in `𝕜`, then a polynomial is determined by its germ at any point. -/
+theorem ofPolynomial_injective [FaithfulSMul k 𝕜] (a : 𝕜) :
+    Function.Injective (ofPolynomial k a) := by
+  intro P Q hPQ
+  rw [ofPolynomial_eq_mk, ofPolynomial_eq_mk, mk_eq_mk_iff] at hPQ
+  refine Polynomial.map_injective _ (FaithfulSMul.algebraMap_injective k 𝕜) (sub_eq_zero.1 ?_)
+  by_contra h
+  obtain ⟨z, hz, hz0⟩ := (hPQ.and (eventually_aeval_ne_zero h a)).exists
+  exact hz0 (by simpa [sub_eq_zero] using hz)
+
+end meromorphicGerms
 
 end TauCeti

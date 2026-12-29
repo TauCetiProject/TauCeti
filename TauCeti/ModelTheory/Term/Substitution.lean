@@ -27,9 +27,13 @@ relabelling `BoundedFormula.relabelAux`, which `BoundedFormula.relabel` performs
 relabellings.
 The inverse of Mathlib's `Term.constantsVarsEquivLeft`, which reads variables of a left summand as
 constants, commutes with substituting for and relabelling the bound-variable slots.
+Substitution fixes constants and acts argument by argument on unary and binary applications.
 
 ## Main results
 
+* `FirstOrder.Language.Term.subst_constants`, `FirstOrder.Language.Term.subst_functions_apply₁`,
+  `FirstOrder.Language.Term.subst_functions_apply₂`:
+  substitution on constants, and on unary and binary applications.
 * `FirstOrder.Language.Term.subst_var`: substituting each variable by itself.
 * `FirstOrder.Language.Term.subst_subst`: two substitutions compose to one.
 * `FirstOrder.Language.Term.varFinset_subst`: the variables of a substituted term.
@@ -53,6 +57,7 @@ constants, commutes with substituting for and relabelling the bound-variable slo
 * `FirstOrder.Language.Term.subst_sumElim_var_eq_relabel`: substituting variables for the left
   summand of the variables is relabelling it.
 * `FirstOrder.Language.Term.relabel_injective`: relabelling along an injective map is injective.
+* `FirstOrder.Language.Term.equal_inj`: equations of terms agree exactly when both sides agree.
 * `FirstOrder.Language.Term.exists_relabel_eq_iff`: the relabellings along `g` are the terms whose
   variables lie in the range of `g`; `FirstOrder.Language.Term.exists_relabel_var_iff` and
   `FirstOrder.Language.Term.exists_relabel_func_iff` give the `[DecidableEq]`-free variable and
@@ -92,6 +97,24 @@ theorem BoundedFormula.relabelAux_inl {n : ℕ} (g : α → β ⊕ Fin n) (k : �
   rcases hx : g x with y | j <;> simp [BoundedFormula.relabelAux, hx]
 
 namespace Term
+
+/-- Substitution fixes constant symbols. -/
+@[simp]
+theorem subst_constants {c : L.Constants} {σ : α → L.Term β} :
+    c.term.subst σ = c.term := by
+  simp [Constants.term, eq_iff_true_of_subsingleton]
+
+/-- Substitution acts on the argument of a unary function. -/
+@[simp]
+theorem subst_functions_apply₁ {f : L.Functions 1} {t : L.Term α} {σ : α → L.Term β} :
+    (f.apply₁ t).subst σ = f.apply₁ (t.subst σ) := by
+  simp [Functions.apply₁, funext_iff]
+
+/-- Substitution acts on the two arguments of a binary function in order. -/
+@[simp]
+theorem subst_functions_apply₂ {f : L.Functions 2} {s t : L.Term α} {σ : α → L.Term β} :
+    (f.apply₂ s t).subst σ = f.apply₂ (s.subst σ) (t.subst σ) := by
+  simp [Functions.apply₂, funext_iff, Fin.forall_fin_two]
 
 /-- Substituting each variable by itself leaves a term unchanged. -/
 @[simp]
@@ -235,8 +258,8 @@ theorem constantsVarsEquivLeft_symm_subst {m k : ℕ} (σ : Fin m → L.Term ((�
   | var x =>
     rcases x with (c | a) | i
     · simp only [constantsVarsEquivLeft_symm_apply, subst, Sum.elim_inl, Function.comp_apply,
-        relabel, Equiv.sumAssoc_apply_inl_inl, varsToConstants, Constants.term]
-      exact congrArg _ (funext fun i => i.elim0)
+        relabel, Equiv.sumAssoc_apply_inl_inl, varsToConstants]
+      exact subst_constants.symm
     · simp
     · simp
   | func f ts ih =>
@@ -273,6 +296,12 @@ theorem relabel_injective {g : α → β} (hg : Function.Injective g) :
       obtain ⟨rfl, hf, hts⟩ := func.inj h
       cases hf
       exact congrArg (func f) (funext fun i ↦ ih i (congrFun (eq_of_heq hts) i))
+
+/-- Two equations of terms are the same formula exactly when their left sides agree and their right
+sides agree. -/
+@[simp]
+theorem equal_inj {s t s' t' : L.Term α} : s.equal t = s'.equal t' ↔ s = s' ∧ t = t' := by
+  simp [Term.equal, Term.bdEqual, (relabel_injective Sum.inl_injective).eq_iff]
 
 /-- A term is a relabelling along `g` exactly when all of its variables lie in the range of
 `g`. -/

@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Distribution.TestFunction
 public import TauCeti.Topology.Algebra.Module.FiniteDimension
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Calculus.ContDiff.Indicator
+import TauCeti.Topology.Algebra.Support
 import TauCeti.Topology.Instances.RealVectorSpace
 import TauCeti.Topology.OpenPartialHomeomorph.Support
 
@@ -53,7 +54,8 @@ function on `M` vanishing off the source of `e` and wherever `φ ∘ e` vanishes
 * `TestFunction.sdiff_tsupport_nonempty_of_not_isCompact`: on a noncompact domain `Ω`, a test
   function vanishes on the nonempty set `Ω ∖ tsupport φ`.
 * `TestFunction.eq_zero_of_not_finiteDimensional`: on an infinite-dimensional space every test
-  function is zero.
+  function is zero; equivalently, a test function that does not vanish at some point forces finite
+  dimension (`TestFunction.finiteDimensional_of_apply_ne_zero`).
 * `TestFunction.postcompCLM_postcompCLM`: postcomposing with `L₁` and then with `L₂` is
   postcomposing with `L₂ ∘L L₁`.
 * `TestFunction.postcompCLM_conj_postcompCLM_conj`: conjugating a complex test function twice
@@ -213,6 +215,13 @@ theorem eq_zero_of_not_finiteDimensional (φ : 𝓓^{n}(Ω, F)) (hE : ¬FiniteDi
   DFunLike.coe_injective <|
     (φ.hasCompactSupport.eq_zero_or_finiteDimensional ℝ φ.continuous).resolve_right hE
 
+/-- A test function that does not vanish at some point forces finite dimension; for instance, a
+test function equal to one near a point. -/
+theorem finiteDimensional_of_apply_ne_zero {φ : 𝓓^{n}(Ω, F)} {x : E} (hx : φ x ≠ 0) :
+    FiniteDimensional ℝ E := by
+  by_contra hE
+  exact hx (by simp [eq_zero_of_not_finiteDimensional φ hE])
+
 /-- Postcomposing a test function with `L₁` and then with `L₂` is postcomposing it with
 `L₂ ∘L L₁`. Unlike `SchwartzMap.postcompCLM_postcompCLM`, this is not a simp lemma: it would merge
 the factors of the basis expansion in `sum_postcompCLM_toSpanSingleton_coord` into composites such
@@ -268,7 +277,7 @@ noncomputable def compOfIsProperMap {D : Type*} [NormedAddCommGroup D] [NormedSp
   have hs := tsupport_comp_subset_preimage (ψ : E → F) hfp.continuous
   ⟨ψ ∘ f, (ψ.contDiff.comp_contDiffOn hf).contDiff_of_tsupport_subset
       (Ω.isOpen.preimage hfp.continuous) (hs.trans (Set.preimage_mono ψ.tsupport_subset)),
-    (hfp.isCompact_preimage ψ.hasCompactSupport.isCompact).of_isClosed_subset isClosed_closure hs,
+    ψ.hasCompactSupport.comp_isProperMap hfp,
     hs.trans ((Set.preimage_mono ψ.tsupport_subset).trans hΩ)⟩
 
 /-- The composite of a test function `ψ` with a proper map `f` is the function `ψ ∘ f`. -/

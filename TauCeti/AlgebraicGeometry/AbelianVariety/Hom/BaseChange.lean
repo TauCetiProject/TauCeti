@@ -125,6 +125,13 @@ def baseChangeπ (A : AbelianVariety K) (L : Type u) [Field L] [Algebra K L] :
   eqToHom (congrArg Over.left (baseChange_toOver A L)) ≫
     pullback.fst A.toOver.hom (Spec.map (CommRingCat.ofHom (algebraMap K L)))
 
+/-- The base-change projection is the first projection of the fibre product
+`A ×_{Spec K} Spec L`, through the identification `baseChange_toOver`. -/
+lemma baseChangeπ_def (A : AbelianVariety K) (L : Type u) [Field L] [Algebra K L] :
+    A.baseChangeπ L = eqToHom (congrArg Over.left (baseChange_toOver A L)) ≫
+      pullback.fst A.toOver.hom (Spec.map (CommRingCat.ofHom (algebraMap K L))) :=
+  (rfl)
+
 /-- The base-change projection and the structure morphism to the extension field exhibit the
 underlying scheme of the base change as a pullback. -/
 lemma isPullback_baseChangeπ (A : AbelianVariety K) (L : Type u) [Field L] [Algebra K L] :
@@ -362,6 +369,15 @@ lemma baseChangePointMulEquiv_apply_left (A : AbelianVariety K)
   rw [baseChangePointMulEquiv_apply]
   -- The adjunction's public definition computes its inverse on underlying Over morphisms.
   rfl
+
+/-- On underlying morphisms of schemes, the point comparison is postcomposition with the
+projection from the base change to the original abelian variety. -/
+lemma baseChangePointMulEquiv_apply_left_eq_comp_baseChangeπ (A : AbelianVariety K)
+    (L : Type u) [Field L] [Algebra K L] (T : Over (Spec (.of L)))
+    (p : T ⟶ (A.baseChange L).toOver) :
+    (baseChangePointMulEquiv A L T p).left = p.left ≫ A.baseChangeπ L := by
+  rw [baseChangePointMulEquiv_apply_left, Over.comp_left, Over.eqToHom_left, baseChangeπ,
+    Category.assoc]
 
 /-- The point comparison commutes with restriction along maps of test schemes. -/
 lemma baseChangePointMulEquiv_naturality_left (A : AbelianVariety K)

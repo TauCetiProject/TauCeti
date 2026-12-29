@@ -18,8 +18,10 @@ For a morphism of schemes `f : X ⟶ Y` and an open `U` of `Y`, Mathlib's `f ∣
 restriction `f ⁻¹ᵁ U ⟶ U`. A property local on the target passes from this restriction to
 every smaller open, and from the restrictions over a family of opens to their union. A property
 local on the source holds for a morphism that has it on an open neighbourhood of every point of
-its source, and for a morphism out of a binary coproduct that has it on both summands. An open
-immersion restricts to an isomorphism over opens in its range.
+its source, and for a morphism out of a binary coproduct that has it on both summands.
+The same local test applies after pulling a small coproduct back along `s : R ⟶ U` and
+composing the projection to `R` with `t : R ⟶ V`.
+An open immersion restricts to an isomorphism over opens in its range.
 Restricting the source to an open equal to the full preimage gives a pullback square, which
 transfers properties stable under base change to `Scheme.Hom.resLE`. Between affine opens, a
 property attached to a ring-hom property holds for `Scheme.Hom.resLE` iff the ring-hom property
@@ -38,6 +40,9 @@ over the open lift along the same inclusion.
   and then over the preimage of `V` is isomorphic to restricting `f` over `V`.
 * `AlgebraicGeometry.IsZariskiLocalAtTarget.morphismRestrict_of_isPullback`: a target-local
   property of a pullback along an open immersion holds over the image of the immersion.
+* `AlgebraicGeometry.IsZariskiLocalAtTarget.iff_of_isPullback_of_isPullback`: a target-local
+  property holds for `f` if and only if it holds for its base changes along two open immersions
+  which cover `Y`.
 * `AlgebraicGeometry.IsZariskiLocalAtTarget.restrict_of_le`: a property local on the target
   passes from `f ∣_ U` to `f ∣_ V` when `V ≤ U`.
 * `AlgebraicGeometry.IsZariskiLocalAtTarget.restrict_iSup`: a property local on the target passes
@@ -46,8 +51,12 @@ over the open lift along the same inclusion.
   source holds for `f` if every point of `X` has an open neighbourhood `U` with `P (U.ι ≫ f)`.
 * `AlgebraicGeometry.IsZariskiLocalAtSource.coprodDesc`: a property local on the source holds for
   `coprod.desc f g` when it holds for `f` and for `g`.
+* `AlgebraicGeometry.IsZariskiLocalAtSource.pullback_snd_sigmaDesc_comp`: the property passes
+  from each `pullback.snd (g i) s ≫ t` to `pullback.snd (Sigma.desc g) s ≫ t`.
 * `AlgebraicGeometry.Scheme.Hom.isIso_morphismRestrict_of_le_opensRange`: an open immersion
   restricts to an isomorphism over every open contained in its range.
+* `AlgebraicGeometry.Scheme.Hom.opensRange_preimage_ι_comp_of_le`: the inverse image under an
+  open immersion of an open `W` in its range maps onto `W`.
 * `AlgebraicGeometry.Scheme.Hom.isPullback_resLE_of_eq`: the restriction of `f` to an open `U`
   of the target and an open `V` of the source equal to `f ⁻¹ᵁ U` is a pullback of `f`.
 * `AlgebraicGeometry.Scheme.Hom.isPullback_resLEPullbackMap`: the comparison map for a
@@ -115,6 +124,14 @@ theorem Scheme.Hom.opensRange_preimage_ι_comp (U : Y.Opens)
   rw [Scheme.Hom.coe_opensRange, ← morphismRestrict_ι, ← Scheme.Hom.coe_opensRange,
     Scheme.Hom.opensRange_comp_of_isIso, Scheme.Opens.opensRange_ι]
 
+/-- For an open immersion `j` and an open `W` inside its range, the inclusion of the inverse image
+of `W` followed by `j` has image `W`. -/
+theorem Scheme.Hom.opensRange_preimage_ι_comp_of_le {T : Scheme.{u}} (j : T ⟶ Y)
+    [IsOpenImmersion j] {W : Y.Opens} (h : W ≤ j.opensRange) :
+    ((j ⁻¹ᵁ W).ι ≫ j).opensRange = W := by
+  rw [Scheme.Hom.opensRange_comp, Scheme.Opens.opensRange_ι,
+    j.image_preimage_eq_opensRange_inf, inf_eq_right.mpr h]
+
 /-- Over an open `U` where `f` is an isomorphism, the part of a source open `D`
 lying over `U` is the full preimage of some open contained in `U`. -/
 theorem Scheme.Hom.exists_le_and_preimage_eq_inf_of_isIso_morphismRestrict
@@ -155,6 +172,21 @@ theorem IsZariskiLocalAtTarget.morphismRestrict_of_isPullback
   refine (MorphismProperty.arrow_mk_iso_iff _ (Arrow.isoMk hbc.isoPullback (Iso.refl _) ?_)).mp hc
   rw [Iso.refl_hom, Category.comp_id]
   exact hbc.isoPullback_hom_snd
+
+/-- Let `V₁` and `V₂` be open subschemes covering `Y`. A property local on the target holds for
+`f : X ⟶ Y` if and only if it holds for its base changes `U₁ ⟶ V₁` and `U₂ ⟶ V₂`. -/
+theorem IsZariskiLocalAtTarget.iff_of_isPullback_of_isPullback
+    {P : MorphismProperty Scheme.{u}} [IsZariskiLocalAtTarget P] {U₁ U₂ V₁ V₂ : Scheme.{u}}
+    {f : X ⟶ Y} {f₁ : U₁ ⟶ V₁} {f₂ : U₂ ⟶ V₂} {a₁ : U₁ ⟶ X} {a₂ : U₂ ⟶ X} {j₁ : V₁ ⟶ Y}
+    {j₂ : V₂ ⟶ Y} [IsOpenImmersion j₁] [IsOpenImmersion j₂] (h₁ : IsPullback a₁ f₁ f j₁)
+    (h₂ : IsPullback a₂ f₂ f j₂) (hcover : j₁.opensRange ⊔ j₂.opensRange = ⊤) :
+    P f ↔ P f₁ ∧ P f₂ := by
+  refine ⟨fun hf ↦ ⟨of_isPullback h₁ hf, of_isPullback h₂ hf⟩, fun ⟨hf₁, hf₂⟩ ↦
+    of_iSup_eq_top (P := P) (fun b ↦ cond b j₁.opensRange j₂.opensRange)
+      (by rwa [iSup_bool_eq]) fun b ↦ ?_⟩
+  cases b
+  · exact morphismRestrict_of_isPullback h₂ hf₂
+  · exact morphismRestrict_of_isPullback h₁ hf₁
 
 /-- A property local on the target passes from the restriction over `U` to the restriction
 over every open `V ≤ U`. -/
@@ -197,14 +229,57 @@ theorem IsZariskiLocalAtSource.coprodDesc {P : MorphismProperty Scheme.{u}}
   of_openCover (coprodOpenCover.{u, u} A B) fun i ↦ by
     rcases i with ⟨⟩ | ⟨⟩ <;> simpa [coprodOpenCover]
 
-/-- An open immersion `f` restricts to an isomorphism over every open `V` contained in its
-range. -/
-theorem Scheme.Hom.isIso_morphismRestrict_of_le_opensRange [IsOpenImmersion f] {V : Y.Opens}
-    (hV : V ≤ f.opensRange) : IsIso (f ∣_ V) := by
-  refine (isIso_iff_isOpenImmersion_and_surjective _).mpr ⟨inferInstance, ⟨fun y ↦ ?_⟩⟩
+section
+
+open CategoryTheory.Limits
+
+universe v
+
+variable {R U V : Scheme.{u}} (t : R ⟶ V) (s : R ⟶ U) {σ : Type v} [Small.{u} σ]
+  (W : σ → Scheme.{u})
+  (g : ∀ i, W i ⟶ U)
+
+/-- If a property local on the source holds for every `pullback.snd (g i) s ≫ t`, it holds for
+`pullback.snd (Sigma.desc g) s ≫ t`, the map to `V` from the pullback of the coproduct along `s`.
+
+Adapted from Claude’s `EtaleSliceScheme.lean` (Apache-2.0) in Paul-Lez/GromovWitten at
+`f27f369076556f42df6f09bb02cdd802fc0bfa2f`. -/
+theorem IsZariskiLocalAtSource.pullback_snd_sigmaDesc_comp (P : MorphismProperty Scheme.{u})
+    [IsZariskiLocalAtSource P] (h : ∀ i, P (pullback.snd (g i) s ≫ t)) :
+    P (pullback.snd (Sigma.desc g) s ≫ t) := by
+  refine IsZariskiLocalAtSource.of_openCover
+    ((sigmaOpenCover W).pullback₁ (pullback.fst (Sigma.desc g) s)) fun (i : σ) ↦ ?_
+  -- The pulled-back cover retains the index type σ by definition. Its component map
+  -- is the first projection over Sigma.ι. Rewriting the dependent cover projections
+  -- separately fails because their index types agree only after unfolding the cover.
+  change P (pullback.fst (pullback.fst (Sigma.desc g) s) (Sigma.ι W i) ≫
+    pullback.snd (Sigma.desc g) s ≫ t)
+  have hi : IsPullback (pullback.snd (pullback.fst (Sigma.desc g) s) (Sigma.ι W i))
+      (pullback.fst (pullback.fst (Sigma.desc g) s) (Sigma.ι W i) ≫
+        pullback.snd (Sigma.desc g) s) (g i) s := by
+    have h := (IsPullback.of_hasPullback (pullback.fst (Sigma.desc g) s)
+      (Sigma.ι W i)).flip.paste_vert (IsPullback.of_hasPullback (Sigma.desc g) s)
+    rwa [Sigma.ι_comp_desc] at h
+  have key := hi.isoPullback_hom_snd
+  rw [← Category.assoc, ← key, Category.assoc]
+  exact (P.cancel_left_of_respectsIso _ _).2 (h i)
+
+end
+
+/-- Restricting a morphism to an open contained in its image gives a surjective morphism. -/
+theorem Scheme.Hom.surjective_morphismRestrict_of_subset_range {V : Y.Opens}
+    (hV : (V : Set Y) ⊆ Set.range f) : Surjective (f ∣_ V) := by
+  refine ⟨fun y ↦ ?_⟩
   obtain ⟨z, hz⟩ := hV y.property
   exact ⟨⟨z, (Scheme.Hom.mem_preimage _).mpr (hz ▸ y.property)⟩,
     Subtype.ext ((morphismRestrict_base_coe _ _ _).trans hz)⟩
+
+/-- An open immersion `f` restricts to an isomorphism over every open `V` contained in its
+range. -/
+theorem Scheme.Hom.isIso_morphismRestrict_of_le_opensRange [IsOpenImmersion f] {V : Y.Opens}
+    (hV : V ≤ f.opensRange) : IsIso (f ∣_ V) :=
+  (isIso_iff_isOpenImmersion_and_surjective _).mpr
+    ⟨inferInstance, f.surjective_morphismRestrict_of_subset_range hV⟩
 
 /-- Restricting `f` over an open `U` of the target, with source the open `V = f ⁻¹ᵁ U` (up to a
 propositional equality), gives a pullback of `f` along the inclusion of `U`. -/
@@ -305,11 +380,8 @@ theorem Scheme.Hom.isIso_morphismRestrict_of_isIso_comp {Z : Scheme.{u}} (ι : Z
 /-- If `φ : S' ⟶ Y` is an isomorphism over `U`, then the projection `X ×_Y S' ⟶ X` is an
 isomorphism over `f⁻¹(U)`: it is the base change of `φ⁻¹(U) ≅ U` along `f⁻¹(U) ⟶ U`. -/
 theorem Scheme.Hom.isIso_pullbackFst_morphismRestrict {S' : Scheme.{u}} (φ : S' ⟶ Y)
-    {U : Y.Opens} (hU : IsIso (φ ∣_ U)) : IsIso (Limits.pullback.fst f φ ∣_ (f ⁻¹ᵁ U)) := by
-  have s := (isPullback_morphismRestrict (Limits.pullback.fst f φ) (f ⁻¹ᵁ U)).flip.paste_horiz
-    (IsPullback.of_hasPullback f φ).flip
-  rw [← morphismRestrict_ι] at s
-  exact (s.of_right' (isPullback_morphismRestrict φ U).flip).isIso_snd_of_isIso
+    {U : Y.Opens} (hU : IsIso (φ ∣_ U)) : IsIso (Limits.pullback.fst f φ ∣_ (f ⁻¹ᵁ U)) :=
+  ((IsPullback.of_hasPullback f φ).flip.restrictTarget (le_refl (f ⁻¹ᵁ U))).isIso_snd_of_isIso hU
 
 /-- If `f⁻¹(U)` is all of `X` and `φ : S' ⟶ Y` is an isomorphism over `U`, then the projection
 `X ×_Y S' ⟶ X` is an isomorphism. -/

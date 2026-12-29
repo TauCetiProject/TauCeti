@@ -17,6 +17,10 @@ back along the inclusions or pushing forward along `MonoidHom.fst` and `MonoidHo
 the factors. The ranges of the factor inclusions are `⊤.prod ⊥` and `⊥.prod ⊤`, the kernels of the
 opposite projections. The components of `Subgroup.prodEquiv` are the components of the pair.
 The kernel of the first coordinate of a product equivalence is equivalent to the second factor.
+A product equivalence that maps a subgroup `S` onto `T.prod U` restricts to an equivalence of `S`
+with `T × U` (`MulEquiv.subgroupEquivProd`).
+For a subgroup `H ≤ G × G'`, the kernel of the second projection on `H` is the subgroup of those
+`g : G` with `(g, 1) ∈ H` (`Subgroup.kerSndEquiv`).
 All statements carry `@[to_additive]` for additive subgroups.
 -/
 
@@ -123,6 +127,52 @@ theorem prodEquiv_apply_snd (H : Subgroup G) (K : Subgroup G') (p : H.prod K) :
   -- By definition, as in `prodEquiv_apply_fst`.
   (rfl)
 
+/-- The inverse of `Subgroup.prodEquiv` sends a pair of elements of the two subgroups to the pair of
+the underlying elements. -/
+@[to_additive (attr := simp) /-- The inverse of `AddSubgroup.prodEquiv` sends a pair of elements of
+the two additive subgroups to the pair of the underlying elements. -/]
+theorem coe_prodEquiv_symm_apply (H : Subgroup G) (K : Subgroup G') (p : H × K) :
+    ((H.prodEquiv K).symm p : G × G') = (↑p.1, ↑p.2) :=
+  -- By definition, as in `prodEquiv_apply_fst`.
+  (rfl)
+
+section KerSnd
+
+variable {H : Subgroup (G × G')} {L : Subgroup G} {f : H →* G'}
+
+/-- **The kernel of the second projection on a subgroup** `H ≤ G × G'` is the subgroup `L` of those
+`g` with `(g, 1) ∈ H`, by `(g, 1) ↦ g`. The projection is any homomorphism `f` with the values of
+the second projection, so that the equivalence applies to named projections. -/
+@[to_additive /-- **The kernel of the second projection on an additive subgroup** `H ≤ G × G'` is
+the additive subgroup `L` of those `g` with `(g, 0) ∈ H`, by `(g, 0) ↦ g`. The projection is any
+homomorphism `f` with the values of the second projection, so that the equivalence applies to named
+projections. -/]
+def kerSndEquiv (hf : ∀ p, f p = (p : G × G').2) (hL : ∀ g, (g, 1) ∈ H ↔ g ∈ L) : f.ker ≃* L where
+  toFun p := ⟨((p : H) : G × G').1, (hL _).mp <| by
+    rw [← (hf p).symm.trans (MonoidHom.mem_ker.mp p.property)]
+    exact (p : H).property⟩
+  invFun g := ⟨⟨(g, 1), (hL g).mpr g.property⟩, MonoidHom.mem_ker.mpr (hf _)⟩
+  left_inv p := Subtype.ext <| Subtype.ext <|
+    Prod.ext rfl ((hf p).symm.trans (MonoidHom.mem_ker.mp p.property)).symm
+  right_inv _ := rfl
+  map_mul' _ _ := rfl
+
+/-- `Subgroup.kerSndEquiv` sends an element of the kernel to its first component. -/
+@[to_additive (attr := simp) /-- `AddSubgroup.kerSndEquiv` sends an element of the kernel to its
+first component. -/]
+theorem coe_kerSndEquiv_apply (hf : ∀ p, f p = (p : G × G').2) (hL : ∀ g, (g, 1) ∈ H ↔ g ∈ L)
+    (p : f.ker) : (kerSndEquiv hf hL p : G) = ((p : H) : G × G').1 :=
+  (rfl)
+
+/-- The inverse of `Subgroup.kerSndEquiv` sends `g` to `(g, 1)`. -/
+@[to_additive (attr := simp) /-- The inverse of `AddSubgroup.kerSndEquiv` sends `g` to `(g, 0)`. -/]
+theorem coe_kerSndEquiv_symm_apply (hf : ∀ p, f p = (p : G × G').2)
+    (hL : ∀ g, (g, 1) ∈ H ↔ g ∈ L) (g : L) :
+    (((kerSndEquiv hf hL).symm g : H) : G × G') = ((g : G), 1) :=
+  (rfl)
+
+end KerSnd
+
 end Subgroup
 
 namespace MonoidHom
@@ -180,5 +230,36 @@ theorem coe_kerFstEquivSnd_symm_apply (e : G ≃* A × B) {f : G →* A}
       coe_toMonoidHom] using
       MonoidHom.mem_ker.mp ((e.kerFstEquivSnd hf).symm b).property
   · rw [← kerFstEquivSnd_apply e hf, apply_symm_apply]
+
+section SubgroupEquivProd
+
+variable (e : G ≃* A × B) {S : Subgroup G} {T : Subgroup A} {U : Subgroup B}
+  (h : S.map (e : G →* A × B) = T.prod U)
+
+/-- If a product equivalence `e : G ≃* A × B` maps a subgroup `S` onto `T.prod U`, then it restricts
+to an equivalence of `S` with `T × U`. -/
+@[to_additive /-- If an additive product equivalence `e : G ≃+ A × B` maps an additive subgroup `S`
+onto `T.prod U`, then it restricts to an equivalence of `S` with `T × U`. -/]
+def subgroupEquivProd : S ≃* T × U :=
+  (e.subgroupMap S).trans ((subgroupCongr h).trans (T.prodEquiv U))
+
+@[to_additive (attr := simp)]
+theorem coe_subgroupEquivProd_apply_fst (x : S) : ((e.subgroupEquivProd h x).1 : A) = (e x).1 := by
+  simp only [subgroupEquivProd, trans_apply, Subgroup.prodEquiv_apply_fst, subgroupCongr_apply,
+    coe_subgroupMap_apply]
+
+@[to_additive (attr := simp)]
+theorem coe_subgroupEquivProd_apply_snd (x : S) : ((e.subgroupEquivProd h x).2 : B) = (e x).2 := by
+  simp only [subgroupEquivProd, trans_apply, Subgroup.prodEquiv_apply_snd, subgroupCongr_apply,
+    coe_subgroupMap_apply]
+
+@[to_additive (attr := simp)]
+theorem coe_subgroupEquivProd_symm_apply (y : T × U) :
+    ((e.subgroupEquivProd h).symm y : G) = e.symm (↑y.1, ↑y.2) := by
+  rw [subgroupEquivProd, eq_symm_apply, ← coe_subgroupMap_apply, symm_trans_apply,
+    apply_symm_apply, symm_trans_apply, subgroupCongr_symm_apply,
+    Subgroup.coe_prodEquiv_symm_apply]
+
+end SubgroupEquivProd
 
 end MulEquiv

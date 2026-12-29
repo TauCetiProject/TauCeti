@@ -10,6 +10,7 @@ public import Mathlib.Geometry.Manifold.Diffeomorph
 public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Scalar
 public import TauCeti.Geometry.Diffeomorphism.Congr
+public import TauCeti.Topology.VectorBundle.ZeroSection
 
 /-!
 # Cotangent bundles of open submanifolds
@@ -80,24 +81,44 @@ theorem openInclusion_snd_apply_mfderiv (U : Opens M) (z : CotangentBundle I U)
   rw [openInclusion_snd_apply, Manifold.mfderiv_subtype_val]
   exact congrArg z.snd ((Manifold.tangentSpaceOpenEquiv (I := I) z.proj).symm_apply_apply v)
 
+/-- The cotangent inclusion is homogeneous on the fibres. -/
+theorem openInclusion_mk_smul (U : Opens M) (c : 𝕜) (z : CotangentBundle I U) :
+    openInclusion U (TotalSpace.mk z.proj (c • z.snd)) =
+      TotalSpace.mk (openInclusion U z).proj (c • (openInclusion U z).snd) := (rfl)
+
+/-- If `Γ` is a cone, so is the set of the covectors of `U` whose image in `T*M` lies in `Γ`. -/
+theorem smul_mem_preimage_openInclusion [LT 𝕜] (U : Opens M) {Γ : Set (CotangentBundle I M)}
+    (hcone : ∀ p ∈ Γ, ∀ t : 𝕜, 0 < t → TotalSpace.mk p.proj (t • p.snd) ∈ Γ) :
+    ∀ p ∈ openInclusion U ⁻¹' Γ, ∀ t : 𝕜, 0 < t →
+      TotalSpace.mk p.proj (t • p.snd) ∈ openInclusion U ⁻¹' Γ :=
+  fun p hp t ht ↦ by
+    rw [Set.mem_preimage, openInclusion_mk_smul]
+    exact hcone _ hp t ht
+
+/-- The cotangent inclusion sends exactly the zero covectors to zero covectors. -/
+@[simp]
+theorem openInclusion_snd_eq_zero_iff (U : Opens M) {z : CotangentBundle I U} :
+    (openInclusion U z).snd = 0 ↔ z.snd = 0 := by
+  refine ⟨fun h ↦ ContinuousLinearMap.ext fun v ↦ ?_, fun h ↦ ContinuousLinearMap.ext fun v ↦ ?_⟩
+  · rw [← openInclusion_snd_apply_mfderiv, h]
+    rfl
+  · exact (openInclusion_snd_apply U z v).trans (by rw [h]; rfl)
+
 variable [IsManifold I 1 M]
 
-private theorem inCoordinates_open_eventuallyEq (U : Opens M) (x : U) :
-    ∀ᶠ y in 𝓝 x, ∀ p : TangentSpace I y →L[𝕜] 𝕜,
-      ContinuousLinearMap.inCoordinates E (TangentSpace I : U → Type _) 𝕜
-          (Bundle.Trivial U 𝕜) x y x y p =
-        ContinuousLinearMap.inCoordinates E (TangentSpace I : M → Type _) 𝕜
-          (Bundle.Trivial M 𝕜) (x : M) (y : M) (x : M) (y : M)
-          (p ∘L (Manifold.tangentSpaceOpenEquiv (I := I) y).symm.toContinuousLinearMap) := by
-  filter_upwards [Manifold.eventually_tangentSpaceOpenEquiv_symmL_trivializationAt_eq
-    (I := I) x] with y hy
-  intro p
+private theorem inCoordinates_open_eq (U : Opens M) (x y : U) (p : TangentSpace I y →L[𝕜] 𝕜) :
+    ContinuousLinearMap.inCoordinates E (TangentSpace I : U → Type _) 𝕜
+        (Bundle.Trivial U 𝕜) x y x y p =
+      ContinuousLinearMap.inCoordinates E (TangentSpace I : M → Type _) 𝕜
+        (Bundle.Trivial M 𝕜) (x : M) (y : M) (x : M) (y : M)
+        (p ∘L (Manifold.tangentSpaceOpenEquiv (I := I) y).symm.toContinuousLinearMap) := by
   ext v
   simp only [ContinuousLinearMap.inCoordinates, ContinuousLinearMap.comp_apply,
     Trivial.fiberBundle_trivializationAt', Trivial.continuousLinearMapAt_trivialization,
     ContinuousLinearMap.id_apply,
     ContinuousLinearEquiv.coe_coe]
-  rw [← hy v, ContinuousLinearEquiv.symm_apply_apply]
+  rw [← Manifold.tangentSpaceOpenEquiv_symmL_trivializationAt x y v,
+    ContinuousLinearEquiv.symm_apply_apply]
 
 variable {EX HX X : Type*} [NormedAddCommGroup EX] [NormedSpace 𝕜 EX]
   [TopologicalSpace HX] {IX : ModelWithCorners 𝕜 EX HX}
@@ -114,20 +135,27 @@ theorem contMDiffAt_openInclusion_iff (U : Opens M) (f : X → CotangentBundle I
     ContMDiffAt.subtypeVal_comp_iff U _ x
   constructor <;> rintro ⟨hbase, hcoord⟩
   · have hfbase := hb.mp hbase
-    refine ⟨hfbase, hcoord.congr_of_eventuallyEq ?_⟩
-    filter_upwards [hfbase.continuousAt.eventually
-      (inCoordinates_open_eventuallyEq (I := I) U (f x).proj)] with z hz
-    exact hz (f z).snd
-  · refine ⟨hb.mpr hbase, hcoord.congr_of_eventuallyEq ?_⟩
-    filter_upwards [hbase.continuousAt.eventually
-      (inCoordinates_open_eventuallyEq (I := I) U (f x).proj)] with z hz
-    exact (hz (f z).snd).symm
+    refine ⟨hfbase, hcoord.congr_of_eventuallyEq (.of_forall fun z ↦ ?_)⟩
+    exact inCoordinates_open_eq (I := I) U (f x).proj (f z).proj (f z).snd
+  · refine ⟨hb.mpr hbase, hcoord.congr_of_eventuallyEq (.of_forall fun z ↦ ?_)⟩
+    exact (inCoordinates_open_eq (I := I) U (f x).proj (f z).proj (f z).snd).symm
 
 /-- The canonical inclusion of the cotangent bundle of an open submanifold is smooth. -/
 theorem contMDiff_openInclusion (U : Opens M) :
     ContMDiff (I.prod 𝓘(𝕜, E →L[𝕜] 𝕜)) (I.prod 𝓘(𝕜, E →L[𝕜] 𝕜)) ∞
       (openInclusion (I := I) U) :=
   fun z ↦ (contMDiffAt_openInclusion_iff U id z).mpr contMDiffAt_id
+
+/-- If `Γ` is closed in the complement of the zero section of `T*M`, then the set of the covectors
+of `U` whose image in `T*M` lies in `Γ` is closed in the complement of the zero section of `T*U`. -/
+theorem isOpen_zeroSectionCompl_diff_preimage_openInclusion (U : Opens M)
+    {Γ : Set (CotangentBundle I M)}
+    (hΓ : IsOpen (zeroSectionCompl (E →L[𝕜] 𝕜) (fun x : M ↦ TangentSpace I x →L[𝕜] 𝕜) \ Γ)) :
+    IsOpen (zeroSectionCompl (E →L[𝕜] 𝕜) (fun x : U ↦ TangentSpace I x →L[𝕜] 𝕜) \
+      openInclusion U ⁻¹' Γ) := by
+  convert hΓ.preimage (contMDiff_openInclusion (I := I) U).continuous using 1
+  ext z
+  simp [mem_zeroSectionCompl]
 
 /-- The open subset of `T*M` lying over `U`. -/
 def overOpen (U : Opens M) : Opens (CotangentBundle I M) :=

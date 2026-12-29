@@ -63,6 +63,14 @@ gcd. The empty family has a single Plücker coordinate, equal to `1`, and a fami
 * `TauCeti.det_mul_transpose_eq_sum_plucker_mul`: the Cauchy–Binet formula.
 * `Matrix.det_submatrix_mul_eq_sum`: its form for a minor of a product of matrices.
 * `Matrix.det_mul_transpose_eq_sum_plucker_sq`: its Gram-determinant form for a matrix.
+* `Matrix.det_mul_diagonal_mul_transpose_eq_sum_plucker_sq`: its weighted form: `det (A diag(d) Aᵀ)`
+  is the sum of the squared maximal minors of `A` on the sets `s` of columns, each times the
+  product of the weights `d` over `s`.
+* `Matrix.plucker_mul_plucker_eq_det_mul_transpose`: the product of the maximal minors of `A` and
+  `B` on the columns `s` is `det (A_s B_sᵀ)`, which needs no order on the rows or the columns. For
+  `B = A` this is `Matrix.plucker_sq_eq_det_mul_transpose`.
+* `Matrix.det_mul_transpose_eq_sum_powersetCard`: the Cauchy–Binet formula in these terms, for
+  rows and columns indexed by arbitrary finite types.
 * `Matrix.det_mul_transpose_nonneg` and `Matrix.det_mul_transpose_pos_iff`: over a commutative
   ring with a compatible linear order, the Gram determinant of a matrix is nonnegative; over a
   linearly ordered commutative ring, it is positive exactly when the rows are linearly independent.
@@ -293,6 +301,114 @@ theorem _root_.Matrix.det_mul_transpose_eq_sum_plucker_sq [Fintype ι] (A : Matr
     (A * A.transpose).det = ∑ s, plucker A.row s ^ 2 := by
   have hA : Matrix.of A.row = A := by ext; simp only [Matrix.of_apply, Matrix.row_apply]
   simpa [sq, hA] using det_mul_transpose_eq_sum_plucker_mul A.row A.row
+
+/-- The product of the maximal minors of `A` and `B` on a set `s` of columns is the determinant
+`det (A_s B_sᵀ)`, where `A_s` and `B_s` consist of the columns of `A` and `B` in `s`. The right side
+involves neither the enumeration `r` of the rows nor the order on the columns. -/
+theorem _root_.Matrix.plucker_mul_plucker_eq_det_mul_transpose {m : Type*} [Fintype m]
+    [DecidableEq m] (A B : Matrix m ι R) (r : Fin p ≃ m) (s : powersetCard ι p) :
+    plucker (A.submatrix r id).row s * plucker (B.submatrix r id).row s =
+      (A.submatrix id (fun e : (s : Finset ι) ↦ (e : ι)) *
+        (B.submatrix id (fun e : (s : Finset ι) ↦ (e : ι)))ᵀ).det := by
+  let c : Fin p ≃ (s : Finset ι) := ((s : Finset ι).orderIsoOfFin s.property).toEquiv
+  have hc (C : Matrix m ι R) :
+      (Matrix.of fun i j ↦ (C.submatrix r id).row i (ofFinEmbEquiv.symm s j)) =
+        (C.submatrix id (fun e : (s : Finset ι) ↦ (e : ι))).submatrix r c := by
+    ext i j
+    simp only [Matrix.of_apply, Matrix.row_apply, Matrix.submatrix_apply, id_eq,
+      ofFinEmbEquiv_symm_apply]
+    exact congrArg (C (r i)) (Finset.coe_orderIsoOfFin_apply _ _ _).symm
+  rw [plucker_apply, plucker_apply, hc, hc]
+  nth_rw 2 [← Matrix.det_transpose]
+  rw [← Matrix.det_mul, Matrix.transpose_submatrix, Matrix.submatrix_mul_equiv,
+    Matrix.det_submatrix_equiv_self]
+
+/-- The square of the maximal minor of `A` on a set `s` of columns is the Gram determinant
+`det (A_s A_sᵀ)`, where `A_s` consists of the columns of `A` in `s`. The right side involves
+neither the enumeration `r` of the rows nor the order on the columns. -/
+theorem _root_.Matrix.plucker_sq_eq_det_mul_transpose {m : Type*} [Fintype m] [DecidableEq m]
+    (A : Matrix m ι R) (r : Fin p ≃ m) (s : powersetCard ι p) :
+    plucker (A.submatrix r id).row s ^ 2 =
+      (A.submatrix id (fun e : (s : Finset ι) ↦ (e : ι)) *
+        (A.submatrix id (fun e : (s : Finset ι) ↦ (e : ι)))ᵀ).det := by
+  rw [sq, Matrix.plucker_mul_plucker_eq_det_mul_transpose]
+
+/-- A sum over the `p`-element sets of columns weighted by products of maximal minors of `A` and
+`B`, in terms of the determinants `det (A_s B_sᵀ)`. The right side involves neither the enumeration
+`r` of the rows nor the order on the columns. -/
+theorem _root_.Matrix.sum_plucker_mul_plucker_mul_eq_sum_powersetCard {m : Type*} [Fintype m]
+    [DecidableEq m] [Fintype ι] (A B : Matrix m ι R) (r : Fin p ≃ m) (f : Finset ι → R) :
+    ∑ s : powersetCard ι p,
+        plucker (A.submatrix r id).row s * plucker (B.submatrix r id).row s * f s =
+      ∑ s ∈ Finset.powersetCard p Finset.univ,
+        (A.submatrix id (fun e : s ↦ (e : ι)) *
+          (B.submatrix id (fun e : s ↦ (e : ι)))ᵀ).det * f s := by
+  rw [← sum_eq_sum_powersetCard_univ]
+  exact Finset.sum_congr rfl fun s _ ↦ by rw [Matrix.plucker_mul_plucker_eq_det_mul_transpose]
+
+/-- A sum over the `p`-element sets of columns weighted by squared maximal minors, in terms of Gram
+determinants. The right side involves neither the enumeration `r` of the rows nor the order on the
+columns. -/
+theorem _root_.Matrix.sum_plucker_sq_mul_eq_sum_powersetCard {m : Type*} [Fintype m]
+    [DecidableEq m] [Fintype ι] (A : Matrix m ι R) (r : Fin p ≃ m) (f : Finset ι → R) :
+    ∑ s : powersetCard ι p, plucker (A.submatrix r id).row s ^ 2 * f s =
+      ∑ B ∈ Finset.powersetCard p Finset.univ,
+        (A.submatrix id (fun e : B ↦ (e : ι)) *
+          (A.submatrix id (fun e : B ↦ (e : ι)))ᵀ).det * f B := by
+  simp_rw [sq, Matrix.sum_plucker_mul_plucker_mul_eq_sum_powersetCard]
+
+/-- **The Cauchy–Binet formula**, for rows and columns indexed by arbitrary finite types:
+`det (A Bᵀ)` is the sum of the determinants `det (A_s B_sᵀ)` over the sets `s` of as many columns as
+there are rows, where `A_s` and `B_s` consist of the columns of `A` and `B` in `s`. For `B = A` it
+expresses the Gram determinant `det (A Aᵀ)` through the Gram determinants `det (A_s A_sᵀ)`. -/
+theorem _root_.Matrix.det_mul_transpose_eq_sum_powersetCard {m E : Type*} [Fintype m]
+    [DecidableEq m] [Fintype E] (A B : Matrix m E R) :
+    (A * Bᵀ).det = ∑ s ∈ Finset.powersetCard (Fintype.card m) (Finset.univ : Finset E),
+      (A.submatrix id (fun e : s ↦ (e : E)) * (B.submatrix id (fun e : s ↦ (e : E)))ᵀ).det := by
+  let := LinearOrder.lift' (Fintype.equivFin E) (Fintype.equivFin E).injective
+  let r := (Fintype.equivFin m).symm
+  have hof (C : Matrix m E R) : Matrix.of (C.submatrix r id).row = C.submatrix r id := by
+    ext; simp only [Matrix.of_apply, Matrix.row_apply]
+  have h := Matrix.sum_plucker_mul_plucker_mul_eq_sum_powersetCard A B r fun _ ↦ 1
+  simp only [mul_one] at h
+  rw [← h, ← det_mul_transpose_eq_sum_plucker_mul, hof, hof, Matrix.transpose_submatrix,
+    ← Matrix.submatrix_mul _ _ _ _ _ Function.bijective_id, Matrix.det_submatrix_equiv_self]
+
+/-- Scaling the columns of a matrix by `d` multiplies its maximal minor on the columns `s` by the
+product of the scalars `d i` over `i ∈ s`. -/
+theorem _root_.Matrix.plucker_row_mul_diagonal [Fintype ι] (A : Matrix (Fin p) ι R) (d : ι → R)
+    (s : powersetCard ι p) :
+    plucker (A * Matrix.diagonal d).row s = plucker A.row s * ∏ i ∈ (s : Finset ι), d i := by
+  rw [plucker_apply, plucker_apply, mul_comm, ← prod_comp_ofFinEmbEquiv_symm s d,
+    ← Matrix.det_mul_row]
+  congr 1
+  ext i j
+  simp [Matrix.mul_diagonal, mul_comm]
+
+/-- **The weighted Cauchy–Binet formula.** For weights `d` on the columns of `A` and `B`, the
+determinant of `A diag(d) Bᵀ` is the sum over the `p`-element subsets `s` of the columns of the
+product of the maximal minors of `A` and `B` on `s` and of the weights over `s`. -/
+theorem _root_.Matrix.det_mul_diagonal_mul_transpose_eq_sum_plucker_mul [Fintype ι]
+    (A B : Matrix (Fin p) ι R) (d : ι → R) :
+    (A * Matrix.diagonal d * B.transpose).det =
+      ∑ s, plucker A.row s * plucker B.row s * ∏ i ∈ (s : Finset ι), d i := by
+  have hof (C : Matrix (Fin p) ι R) : Matrix.of C.row = C := by
+    ext; simp only [Matrix.of_apply, Matrix.row_apply]
+  have h := det_mul_transpose_eq_sum_plucker_mul (A * Matrix.diagonal d).row B.row
+  rw [hof, hof] at h
+  rw [h]
+  refine Finset.sum_congr rfl fun s _ ↦ ?_
+  rw [Matrix.plucker_row_mul_diagonal]
+  ring
+
+/-- **The weighted Cauchy–Binet formula for a Gram determinant.** For weights `d` on the columns of
+`A`, the determinant of `A diag(d) Aᵀ` is the sum over the `p`-element subsets `s` of the columns of
+the squared maximal minor of `A` on `s` times the product of the weights over `s`. -/
+theorem _root_.Matrix.det_mul_diagonal_mul_transpose_eq_sum_plucker_sq [Fintype ι]
+    (A : Matrix (Fin p) ι R) (d : ι → R) :
+    (A * Matrix.diagonal d * A.transpose).det =
+      ∑ s, plucker A.row s ^ 2 * ∏ i ∈ (s : Finset ι), d i := by
+  simp_rw [Matrix.det_mul_diagonal_mul_transpose_eq_sum_plucker_mul, sq]
 
 /-- Over a commutative ring with a compatible linear order, the Gram determinant `det (A * Aᵀ)` of
 the rows of a matrix is nonnegative: by the Cauchy–Binet formula it is a sum of squares. -/

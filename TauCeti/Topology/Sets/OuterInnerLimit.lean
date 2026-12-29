@@ -149,6 +149,15 @@ theorem isClosed_innerLimit (l : Filter ι) (C : ι → Set X) : IsClosed (inner
   obtain ⟨y, hyV, hy⟩ := mem_closure_iff.1 hx V hVo hxV
   exact (hy V (hVo.mem_nhds hyV)).mono fun _ hi => hi.mono (inter_subset_inter_right _ hVU)
 
+/-- If a closed set frequently contains the sets in a family, it contains their inner limit. -/
+theorem _root_.IsClosed.innerLimit_subset (hD : IsClosed D) (h : ∃ᶠ i in l, C i ⊆ D) :
+    innerLimit l C ⊆ D := by
+  intro x hx
+  by_contra hn
+  obtain ⟨i, hi, y, hy, hy'⟩ :=
+    (h.and_eventually (mem_innerLimit_iff.mp hx _ (hD.isOpen_compl.mem_nhds hn))).exists
+  exact hy' (hi hy)
+
 /-- Along a nontrivial filter, the inner limit is contained in the outer limit. -/
 theorem innerLimit_subset_outerLimit [l.NeBot] (C : ι → Set X) :
     innerLimit l C ⊆ outerLimit l C :=
@@ -189,6 +198,29 @@ enlarge the inner limit. -/
 theorem innerLimit_subset_innerLimit_comp (C : ι → Set X) {l' : Filter κ} {φ : κ → ι}
     (hφ : Tendsto φ l' l) : innerLimit l C ⊆ innerLimit l' (C ∘ φ) :=
   fun _ hx U hU => hφ.eventually (hx U hU)
+
+/-- A function continuous at a point of the inner limit takes it to the inner limit
+of the target sets if it eventually maps each source set into the target set. -/
+theorem map_mem_innerLimit {Y : Type*} [TopologicalSpace Y] {E : ι → Set Y} {f : X → Y}
+    (hf : ContinuousAt f x) (hm : ∀ᶠ i in l, MapsTo f (C i) (E i))
+    (hx : x ∈ innerLimit l C) : f x ∈ innerLimit l E := by
+  refine mem_innerLimit_iff.mpr fun U hU ↦ ?_
+  filter_upwards [hm, mem_innerLimit_iff.mp hx _ (hf.preimage_mem_nhds hU)]
+    with i hi ⟨a, ha, hu⟩
+  exact ⟨f a, hi ha, hu⟩
+
+/-- A continuous binary operation preserves inner limits when it eventually maps
+each pair of source sets into the corresponding target set. -/
+theorem map_mem_innerLimit₂ {Y Z : Type*} [TopologicalSpace Y] [TopologicalSpace Z]
+    {A : ι → Set Y} {E : ι → Set Z} {y : Y} {f : X → Y → Z}
+    (hf : ContinuousAt (Function.uncurry f) (x, y))
+    (hm : ∀ᶠ i in l, ∀ a ∈ C i, ∀ b ∈ A i, f a b ∈ E i)
+    (hx : x ∈ innerLimit l C) (hy : y ∈ innerLimit l A) : f x y ∈ innerLimit l E := by
+  refine mem_innerLimit_iff.mpr fun U hU ↦ ?_
+  obtain ⟨V, hV, W, hW, hVW⟩ := mem_nhds_prod_iff.mp (hf.preimage_mem_nhds hU)
+  filter_upwards [hm, mem_innerLimit_iff.mp hx V hV, mem_innerLimit_iff.mp hy W hW]
+    with i hi ⟨u, hu, huV⟩ ⟨v, hv, hvW⟩
+  exact ⟨f u v, hi u hu v hv, hVW (mk_mem_prod huV hvW)⟩
 
 /-! ### Sequential description -/
 

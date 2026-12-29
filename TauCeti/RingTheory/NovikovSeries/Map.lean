@@ -77,6 +77,8 @@ coefficients in `V` with families of scalar Novikov series (`TauCeti.NovikovSeri
   maps is surjective, even when the exponent map has infinite kernel.
 * `TauCeti.NovikovSeries.map_injective`: pushforward along injective coefficient and exponent
   maps is injective.
+* `TauCeti.NovikovSeries.map_eq_of_support_subset`: along an injective exponent homomorphism, a
+  series supported in its range is the pushforward of any series with the matching coefficients.
 * `TauCeti.NovikovSeries.map_id` and `TauCeti.NovikovSeries.map_map`: the identity and composition
   laws of the pushforward.
 * `TauCeti.NovikovSeries.map_ofFinsupp`: the pushforward of a finitely supported series is the
@@ -333,6 +335,19 @@ theorem map_injective (hρ : Injective ρ) (hinj : Injective φ) : Injective (ma
   fun a b hab => ext fun h => hρ <| by
     rw [← coeff_map_of_injective ρ φ hφ hinj, hab, coeff_map_of_injective ρ φ hφ hinj]
 
+/-- Let `φ` be injective and let the exponents of nonzero coefficient of `b` lie in the range of
+`φ`. If `ρ (a.coeff h) = b.coeff (φ h)` for every `h`, then `b` is the pushforward of `a`. -/
+theorem map_eq_of_support_subset (hinj : Injective φ) {a : NovikovSeries R H N}
+    {b : NovikovSeries S H' N'} (hb : b.support ⊆ range φ)
+    (hab : ∀ h, ρ (a.coeff h) = b.coeff (φ h)) : map ρ φ hφ a = b := by
+  ext h'
+  by_cases hh' : h' ∈ range φ
+  · obtain ⟨h, rfl⟩ := hh'
+    rw [coeff_map_of_injective _ _ _ hinj, hab]
+  · rw [coeff_map_eq_zero_of_notMem_range _ _ _ _ hh', eq_comm]
+    by_contra hb'
+    exact hh' (hb (mem_support.2 hb'))
+
 /-- The pushforward sends a series vanishing below the period cutoff `C` to a series vanishing
 below `c * C`, where `c` is the period rescaling factor of `φ`. -/
 theorem coeff_map_eq_zero_of_lt {c C : ℝ} (hc : 0 ≤ c) (hcφ : ∀ h, N' (φ h) = c * N h)
@@ -537,14 +552,9 @@ restriction.** If the exponents of nonzero coefficient of `b` lie in the range o
 `φ`, then pushing the restriction of `b` along `φ` forward gives back `b`. -/
 theorem map_comap_of_support_subset {M : Type*} [AddCommMonoid M] (hinj : Injective φ)
     {b : NovikovSeries M H' N'} (hb : b.support ⊆ range φ) :
-    map (AddMonoidHom.id M) φ hφ (comap φ hφ hker b) = b := by
-  ext h'
-  by_cases hh' : h' ∈ range φ
-  · obtain ⟨h, rfl⟩ := hh'
-    rw [coeff_map_of_injective _ _ _ hinj, AddMonoidHom.id_apply, coeff_comap]
-  · rw [coeff_map_eq_zero_of_notMem_range _ _ _ _ hh', eq_comm]
-    by_contra hb'
-    exact hh' (hb (mem_support.2 hb'))
+    map (AddMonoidHom.id M) φ hφ (comap φ hφ hker b) = b :=
+  map_eq_of_support_subset _ φ hφ hinj hb fun h => by
+    rw [AddMonoidHom.id_apply, coeff_comap]
 
 end Restriction
 

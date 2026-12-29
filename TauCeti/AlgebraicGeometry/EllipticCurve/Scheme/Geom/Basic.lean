@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.BaseChange
-public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Smooth
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Smooth.Basic
 
 /-!
 # Elliptic curves over a scheme
@@ -25,12 +25,25 @@ images cover `S`. The predicate `IsLocallyWeierstrass` states the condition poin
 affine opens `U` of `S` with Weierstrass curves over `Γ(S, U)` and the chosen pullback of `π` along
 `U ⟶ S`. The two forms agree: `nonempty_pointedWeierstrassAtlas_iff`.
 
+The usual definition (Katz and Mazur, 2.1) asks instead for a smooth proper morphism with
+geometrically connected fibres of genus one and a section, and proves the local Weierstrass form as
+a theorem (2.2). Here the local form is the definition. That a family in the usual sense has it,
+over an arbitrary base, is
+`TauCeti.AlgebraicGeometry.nonempty_pointedWeierstrassAtlas_of_forall_genus_eq_one`.
+
 ## Main definitions
 
 * `TauCeti.AlgebraicGeometry.PointedWeierstrassChart π zero`: a pointed Weierstrass chart of `π`
   with section `zero`.
 * `TauCeti.AlgebraicGeometry.PointedWeierstrassChart.ofAffineOpen`: the pointed Weierstrass chart
   on an affine open of the base given by the data of the local-model condition there.
+* `TauCeti.AlgebraicGeometry.PointedWeierstrassChart.ofIsPullback`: the pointed Weierstrass chart
+  given by a projective Weierstrass model which is the base change of `π` along an open immersion
+  `Spec R ⟶ S`.
+* `TauCeti.AlgebraicGeometry.PointedWeierstrassChart.ofModelIso`: the pointed Weierstrass chart over
+  all of `S = Spec R` given by an isomorphism of `X` with a projective Weierstrass model.
+* `TauCeti.AlgebraicGeometry.PointedWeierstrassChart.ofIsOpenImmersion`: a chart of the restriction
+  of a pointed scheme to an open subscheme of the base, as a chart of the pointed scheme.
 * `TauCeti.AlgebraicGeometry.PointedWeierstrassChart.restrict c V`: the restriction of a chart to
   an affine open `V` of its base, with equation the coefficient extension of the equation of `c`
   to `Γ(base, V)`; its base is included in that of `c` by `restrictι`.
@@ -80,7 +93,7 @@ a ring isomorphism `φ` with `WeierstrassCurve.map`, and identifies `projModel (
 
 ## References
 
-* N. M. Katz and B. Mazur, *Arithmetic Moduli of Elliptic Curves*, 2.2.
+* N. M. Katz and B. Mazur, *Arithmetic Moduli of Elliptic Curves*, 2.1 and 2.2.
 * P. Deligne and M. Rapoport, *Les schémas de modules de courbes elliptiques*, II.1.
 
 ## Provenance
@@ -293,6 +306,80 @@ noncomputable def ofAffineOpen (hzero : zero ≫ π = 𝟙 S) (U : S.affineOpens
   pulledZero_toBase := pullback.lift_snd _ _ _
   pulledZero_toTotal := pullback.lift_fst _ _ _
   modelIso_zero := by simp [← hzero']
+
+-- The body is exposed so that the lemmas on the fields typecheck: the types of the later fields
+-- depend on the values of the earlier ones.
+/-- The pointed Weierstrass chart given by an elliptic Weierstrass curve `W` over `R` and a pullback
+square exhibiting its projective model as the base change of `π` along an open immersion
+`g : Spec R ⟶ S`, through a morphism `k` which carries the zero section `[0 : 1 : 0]` to the
+restriction of `zero`. The base of the chart is `Spec R`, and its identifications with `Spec R` and
+with the projective model are identities. -/
+@[expose, simps]
+noncomputable def ofIsPullback {R : Type u} [CommRing R] (g : Spec (.of R) ⟶ S) [IsOpenImmersion g]
+    (W : WeierstrassCurve R) [W.IsElliptic] (k : W.projModel ⟶ X)
+    (hk : IsPullback k W.projModelOver π g) (hz : W.projModelZero ≫ k = g ≫ zero) :
+    PointedWeierstrassChart π zero where
+  base := Spec (.of R)
+  baseMap := g
+  baseMap_open := inferInstance
+  ring := .of R
+  baseIso := .refl _
+  equation := W
+  equation_elliptic := inferInstance
+  pullbackCarrier := W.projModel
+  toTotal := k
+  toBase := W.projModelOver
+  isPullback := hk
+  modelIso := .refl _
+  modelIso_over := by simp
+  pulledZero := W.projModelZero
+  pulledZero_toBase := W.projModelZero_projModelOver
+  pulledZero_toTotal := hz
+  modelIso_zero := by simp
+
+-- The definition is reducible since its base, ring and equation occur in the types of the maps to
+-- the projective model, for example in `toProjModel`.
+/-- The pointed Weierstrass chart over all of `Spec R` given by an elliptic Weierstrass curve `W`
+over `R` and an isomorphism `e` of `X` with the projective model of `W`, lying over `Spec R` and
+carrying `zero` to the zero section `[0 : 1 : 0]`. Its restriction of `X` is `X` itself, and its
+identification with the projective model is `e`. -/
+@[simps]
+noncomputable abbrev ofModelIso {R : Type u} [CommRing R] {X : Scheme.{u}} {π : X ⟶ Spec (.of R)}
+    {zero : Spec (.of R) ⟶ X} (W : WeierstrassCurve R) [W.IsElliptic] (e : X ≅ W.projModel)
+    (he : e.hom ≫ W.projModelOver = π) (h₀ : zero ≫ e.hom = W.projModelZero) :
+    PointedWeierstrassChart π zero where
+  base := Spec (.of R)
+  baseMap := 𝟙 _
+  baseMap_open := inferInstance
+  ring := .of R
+  baseIso := .refl _
+  equation := W
+  equation_elliptic := inferInstance
+  pullbackCarrier := X
+  toTotal := 𝟙 _
+  toBase := π
+  isPullback := .of_id_fst
+  modelIso := e
+  modelIso_over := by simp [he]
+  pulledZero := zero
+  pulledZero_toBase := by simp [← he, reassoc_of% h₀]
+  pulledZero_toTotal := by simp
+  modelIso_zero := by simp [h₀]
+
+/-- Let `π' : X' ⟶ S'` be the restriction of `π : X ⟶ S` along an open immersion `j : S' ⟶ S`, and
+let `zero'` be the restriction of `zero`. A pointed Weierstrass chart of `π'` is a pointed
+Weierstrass chart of `π`, with the same base, included in `S` through `j`. -/
+@[expose, simps]
+def ofIsOpenImmersion {S' X' : Scheme.{u}} {π' : X' ⟶ S'} {zero' : S' ⟶ X'} {g : X' ⟶ X}
+    {j : S' ⟶ S} [IsOpenImmersion j]
+    (h : IsPullback g π' π j) (hz : zero' ≫ g = j ≫ zero) (c : PointedWeierstrassChart π' zero') :
+    PointedWeierstrassChart π zero where
+  __ := c
+  baseMap := c.baseMap ≫ j
+  baseMap_open := inferInstance
+  toTotal := c.toTotal ≫ g
+  isPullback := c.isPullback.paste_horiz h
+  pulledZero_toTotal := by simp [hz]
 
 section Restrict
 
@@ -646,7 +733,11 @@ a pointed Weierstrass atlas, so that Zariski-locally on `S` the curve is the pro
 an elliptic Weierstrass curve with `zero` the zero section `[0 : 1 : 0]`. The atlas appears under
 `Nonempty`, so no local equation is part of the data. It implies that `structureMap` is smooth of
 relative dimension one and proper and that `zero` is a section of it
-(`EllipticCurveGeom.smooth`, `EllipticCurveGeom.proper`, `EllipticCurveGeom.zero_comp`). -/
+(`EllipticCurveGeom.smooth`, `EllipticCurveGeom.proper`, `EllipticCurveGeom.zero_comp`).
+
+The usual definition asks for a smooth proper morphism with geometrically connected fibres of genus
+one and a section. Such a family has a pointed Weierstrass atlas over an arbitrary base
+(`nonempty_pointedWeierstrassAtlas_of_forall_genus_eq_one`). -/
 structure EllipticCurveGeom (S : Scheme.{u}) where
   /-- The total space. -/
   carrier : Scheme.{u}

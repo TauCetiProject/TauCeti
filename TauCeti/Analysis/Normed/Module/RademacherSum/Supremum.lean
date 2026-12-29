@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Module.RademacherSum.Moment
-public import TauCeti.Analysis.Normed.Lp.PiLp.Matrix
+public import TauCeti.Analysis.Normed.Lp.PiLp.Matrix.Basic
 
 /-!
 # Rademacher moments of finite supremum products

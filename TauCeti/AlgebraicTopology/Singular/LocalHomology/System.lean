@@ -52,6 +52,8 @@ compatibility with composition characterizes the transport
   factors through the local homology along `S`
   (`TauCeti.singularHomologyToLocalHomology_eq_localHomologyRestriction`). It sends the class of a
   point `y` to its point class (`TauCeti.singularHomologyToLocalHomology_singularHomology₀Section`).
+  It is surjective exactly when removing `x` is injective on homology one degree lower
+  (`TauCeti.singularHomologyToLocalHomology_surjective_iff`).
 * `TauCeti.localHomologyPointClass_eq_zero_of_notMem`: the point class of a point outside `S`
   vanishes in `H₀(M, M ∖ S)`.
 * `TauCeti.singularHomologyπ_compl_univ_bijective`: the quotient map `Hₖ(M) → Hₖ(M, M ∖ M)` is
@@ -341,6 +343,23 @@ theorem singularHomologyToLocalHomology_eq_singularHomologyπ (x : M) {k : ℕ}
     (TopPair.singularHomologyπ_comp_singularHomologyMap_ofSubsetMap_id N
       (fun _ h ↦ absurd h (by simp)) k)
 
+/-- **Local classes that are restrictions of global classes.** Every class of `Hₙ(M, M ∖ {x}; N)` is
+the image of a class of `Hₙ(M; N)` exactly when the map `Hₘ(M ∖ {x}; N) → Hₘ(M; N)`, for
+`m + 1 = n`, is injective. -/
+theorem singularHomologyToLocalHomology_surjective_iff (x : M) {m n : ℕ} (h : m + 1 = n) :
+    Function.Surjective (singularHomologyToLocalHomology N x n) ↔
+      Function.Injective (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{w} Λ) m).obj
+        N).map (TopPair.ofSubset ({x}ᶜ : Set (TopCat.of M))).map) := by
+  let P := TopPair.ofSubset ({x}ᶜ : Set (TopCat.of M))
+  have hπ : ⇑(singularHomologyToLocalHomology N x n) = P.singularHomologyπ N n :=
+    funext fun μ ↦ singularHomologyToLocalHomology_eq_singularHomologyπ N x μ
+  rw [hπ, singularHomologyFunctor_obj_map]
+  -- Both conditions say that the connecting morphism `Hₙ(M, M ∖ {x}; N) ⟶ Hₘ(M ∖ {x}; N)` is zero.
+  exact ((ModuleCat.epi_iff_surjective _).symm.trans
+    (P.singularHomology_exact_relative N n m h).epi_f_iff).trans
+      ((P.singularHomology_exact_subspace N n m h).mono_g_iff.symm.trans
+        (ModuleCat.mono_iff_injective _))
+
 /-- Changing the coefficients of a class of `Hₖ(M; N)` along `φ : N ⟶ N'` and taking its image in
 the local homology at `x` is taking the image first and changing the coefficients there. -/
 theorem singularHomologyToLocalHomology_singularHomologyFunctor_map {N' : ModuleCat.{w} Λ}
@@ -532,6 +551,17 @@ lemma localHomologyMap_comp (j' : C(N, P)) {S : Set M} {T : Set N} {W : Set P}
   rw [localHomologyMap, localHomologyMap, localHomologyMap, ← TopPair.singularHomologyMap_comp]
   exact congrArg (TopPair.singularHomologyMap · R k)
     (TopPair.ofSubsetMap_comp_ofSubsetMap_of_comp_eq _ _ _ (rfl))
+
+variable {j} in
+/-- The maps of local homology are functorial, for any continuous map `j''` agreeing pointwise with
+the composite of `j` and `j'`. -/
+@[reassoc, elementwise]
+lemma localHomologyMap_comp_of_apply_eq {j' : C(N, P)} {j'' : C(M, P)}
+    (hj : ∀ x, j' (j x) = j'' x) {S : Set M} {T : Set N} {W : Set P} (h : j ⁻¹' T ⊆ S)
+    (h' : j' ⁻¹' W ⊆ T) (h'' : j'' ⁻¹' W ⊆ S) (k : ℕ) :
+    localHomologyMap R j h k ≫ localHomologyMap R j' h' k = localHomologyMap R j'' h'' k := by
+  obtain rfl : j'.comp j = j'' := ContinuousMap.ext hj
+  exact localHomologyMap_comp R j j' h h' k
 
 /-- A homeomorphism `e : M ≃ₜ N` with `e ⁻¹' T ⊆ S` and `e.symm ⁻¹' S ⊆ T` induces a map from
 the local homology along `S` to the local homology along `T` with left inverse the map induced
@@ -882,6 +912,22 @@ theorem singularHomologyToLocalHomology_eq_zero_of_joined (E : Type*)
     ChartedSpace.ofFinrankEq (𝕜 := ℝ) (E := E) M (by simp)
   exact singularHomologyToLocalHomology_eq_zero_of_joined_aux N
     (ULift.{w} (Fin (Module.finrank ℝ E)) → ℝ) hxy hα
+
+/-- **Transport of a loop-invariant local class does not depend on the path.** If a local class
+`z` at `x` is fixed by the transport along every loop at `x`, then for paths `p : x ⟶ y` and
+`p' : x ⟶ y'` and `f : y ⟶ y'`, transporting `z` along `p` and then `f` is transporting it along
+`p'`. -/
+theorem localHomologyTransport_localHomologyTransport_of_forall_loop {E : Type w}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [ChartedSpace E M] {n : ℕ}
+    {x y y' : FundamentalGroupoid M} {z : (localHomology N {x.as} n : ModuleCat.{w} Λ)}
+    (hz : ∀ g : x ⟶ x, localHomologyTransport N M E n g z = z) (p : x ⟶ y) (p' : x ⟶ y')
+    (f : y ⟶ y') :
+    localHomologyTransport N M E n f (localHomologyTransport N M E n p z) =
+      localHomologyTransport N M E n p' z := by
+  -- `p ≫ f` is the loop `p ≫ f ≫ inv p'` at `x`, followed by `p'`.
+  have hf : p ≫ f = (p ≫ f ≫ inv p') ≫ p' := by simp
+  rw [← ConcreteCategory.comp_apply, ← localHomologyTransport_comp, hf,
+    localHomologyTransport_comp, ConcreteCategory.comp_apply, hz]
 
 end SingularHomologyTransport
 

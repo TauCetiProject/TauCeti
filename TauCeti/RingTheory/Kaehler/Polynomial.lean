@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.ExteriorPower.Basic
 public import Mathlib.RingTheory.Adjoin.Polynomial.Basic
 public import Mathlib.RingTheory.Kaehler.Polynomial
 public import Mathlib.RingTheory.Unramified.Locus
+import TauCeti.LinearAlgebra.ExteriorPower.Invertible
 
 /-!
 # Differentials over a singly generated polynomial subalgebra
@@ -20,6 +22,10 @@ cotangent modules. Taking `S = Algebra.adjoin R {f}` and the equality `rfl` give
 the usual presentation. Its annihilator and unramified locus retain the full
 derivative ideal, including over coefficient rings of positive characteristic.
 
+Over `R` itself, `Ω[R[X]⁄R]` is free on `dX` (`KaehlerDifferential.polynomialBasis`), so its
+exterior powers of degree at least two vanish
+(`KaehlerDifferential.subsingleton_exteriorPower_polynomial`).
+
 The construction uses Mathlib's `KaehlerDifferential.polynomial_D_apply`,
 `Derivation.liftKaehlerDifferential`, and the polynomial chain rule.
 -/
@@ -29,6 +35,36 @@ public section
 noncomputable section
 
 open Polynomial
+
+namespace KaehlerDifferential
+
+/-- The basis of the polynomial differential module given by the differential of `X`. -/
+def polynomialBasis (R : Type*) [CommRing R] : Module.Basis Unit R[X] Ω[R[X]⁄R] :=
+  (Module.Basis.singleton Unit R[X]).map (polynomialEquiv R).symm
+
+@[simp]
+theorem polynomialBasis_apply (R : Type*) [CommRing R] (i : Unit) :
+    polynomialBasis R i = D R R[X] X :=
+  (polynomialEquiv R).injective (by simp [polynomialBasis])
+
+@[simp]
+theorem polynomialBasis_repr_apply {R : Type*} [CommRing R] (f : R[X]) (i : Unit) :
+    (polynomialBasis R).repr (D R R[X] f) i = derivative f := by
+  simp [polynomialBasis]
+
+/-- The differential of the variable generates the polynomial differential module. -/
+theorem span_singleton_D_X (R : Type*) [CommRing R] :
+    Submodule.span R[X] {D R R[X] X} = ⊤ := by
+  simpa only [show ⇑(polynomialBasis R) = fun _ ↦ D R R[X] X from
+    funext (polynomialBasis_apply R), Set.range_const] using (polynomialBasis R).span_eq
+
+/-- The differential forms of degree `n ≥ 2` on the affine line vanish. -/
+theorem subsingleton_exteriorPower_polynomial (R : Type*) [CommRing R] {n : ℕ} (hn : 2 ≤ n) :
+    Subsingleton (⋀[R[X]]^n Ω[R[X]⁄R]) :=
+  have := Module.Invertible.congr (polynomialEquiv R).symm
+  exteriorPower.subsingleton_of_invertible_of_one_lt hn
+
+end KaehlerDifferential
 
 /-- The polynomial differential formula remains valid after enlarging the base ring
 in a scalar tower. -/

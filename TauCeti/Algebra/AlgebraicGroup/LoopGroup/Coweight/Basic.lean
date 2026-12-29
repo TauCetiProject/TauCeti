@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Cocharacter
-public import TauCeti.Algebra.AlgebraicGroup.LoopGroup.Polynomial
+public import TauCeti.Algebra.AlgebraicGroup.LoopGroup.Polynomial.Basic
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Cocharacter
 public import TauCeti.RingTheory.LaurentSeries.Basic
 import TauCeti.RingTheory.LaurentSeries.LaurentPolynomial
@@ -213,8 +213,7 @@ theorem pointsMulEquiv_loopPoint (ψ : M →* Multiplicative ℤ) (m : M) :
     pointsMulEquiv (loopPoint R ((BialgHom.id k (MonoidAlgebra k M)).cocharacter ψ)) m =
       LaurentSeries.unitX ^ pairing m ψ := by
   rw [loopPoint, BialgHom.pointsHom_cocharacter, BialgHom.mapDomain_id, MonoidHom.id_apply,
-    pointsMulEquiv_cocharPoints]
-  simp [pairing_def]
+    pointsMulEquiv_cocharPoints_symm_zpowersHom]
 
 /-- Over a nontrivial ring `R`, the loop `t^ψ` of `D(M)` determines the cocharacter `ψ`. -/
 theorem loopPoint_injective [Nontrivial R] :

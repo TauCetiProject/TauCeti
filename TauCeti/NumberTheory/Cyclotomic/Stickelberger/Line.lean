@@ -117,6 +117,35 @@ theorem coeff_two_mul_card_clearedEulerProduct {R ι : Type*} [CommRing R] (s : 
     (natDegree_eulerPair_factors_le (a i) (b i)).2]
   simp [coeff_one, coeff_C_mul, coeff_X]
 
+/-- If the product of the `a i` is nonzero, the cleared product has degree exactly
+`2 * s.card`. -/
+theorem natDegree_clearedEulerProduct {R ι : Type*} [CommRing R] {s : Finset ι} {a : ι → R}
+    (ha : ∏ i ∈ s, a i ≠ 0) (b : ι → R) :
+    (clearedEulerProduct s a b).natDegree = 2 * s.card := by
+  refine natDegree_eq_of_le_of_coeff_ne_zero (natDegree_clearedEulerProduct_le s a b) ?_
+  rwa [coeff_two_mul_card_clearedEulerProduct, Finset.prod_neg, Ne,
+    (isUnit_neg_one.pow _).mul_right_eq_zero]
+
+/-- If the product of the `a i` is nonzero, the leading coefficient of the cleared product is the
+product of the negatives of `a i`. -/
+theorem leadingCoeff_clearedEulerProduct {R ι : Type*} [CommRing R] {s : Finset ι} {a : ι → R}
+    (ha : ∏ i ∈ s, a i ≠ 0) (b : ι → R) :
+    (clearedEulerProduct s a b).leadingCoeff = ∏ i ∈ s, -a i := by
+  rw [leadingCoeff, natDegree_clearedEulerProduct ha, coeff_two_mul_card_clearedEulerProduct]
+
+/-- If all `a i` and `b i` lie in the range of `f`, the cleared product lifts along `f`. -/
+theorem clearedEulerProduct_mem_lifts {R S ι : Type*} [CommRing R] [CommRing S] (f : R →+* S)
+    {s : Finset ι} {a b : ι → S} (ha : ∀ i ∈ s, a i ∈ Set.range f)
+    (hb : ∀ i ∈ s, b i ∈ Set.range f) : clearedEulerProduct s a b ∈ lifts f := by
+  have hC {x : S} (hx : x ∈ Set.range f) : C x ∈ liftsRing f := by
+    obtain ⟨r, rfl⟩ := hx
+    exact (lifts_iff_liftsRing f _).1 (C_mem_lifts f r)
+  have hX : (1 + X : S[X]) ∈ liftsRing f :=
+    add_mem (one_mem _) ((lifts_iff_liftsRing f _).1 (X_mem_lifts f))
+  rw [lifts_iff_liftsRing, clearedEulerProduct_def]
+  exact prod_mem fun i hi ↦ mul_mem (sub_mem (one_mem _) (mul_mem (hC (ha i hi)) hX))
+    (sub_mem hX (hC (hb i hi)))
+
 /-- If `1 ≤ ∏ i ∈ s, v (a i)`, the Gauss valuation of the cleared product at radius `r` is at
 least `r ^ (2 * s.card)`, regardless of the constant terms. -/
 theorem pow_le_gaussValuation_clearedEulerProduct {R ι Γ₀ : Type*} [CommRing R]

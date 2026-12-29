@@ -46,6 +46,7 @@ its lattice of flats.
 * `Matroid.Flat.closure M X`: the closure of the set `X`, as a flat.
 * `Matroid.Flat.gi M`: the Galois insertion of the flats into the subsets of the ground set, whose
   left adjoint is the closure.
+* `Matroid.Flat.orderIsoOfEq`: equal matroids have the same lattice of flats.
 * `Matroid.Flat.orderIsoCloseds M`: the flats of `M` are the closed elements of
   `M.subtypeClosure`.
 
@@ -53,6 +54,8 @@ its lattice of flats.
 
 * `Matroid.IsFlat.isFlat_restrict_inter`: if `F` is a flat and `R ⊆ M.E`, then `F ∩ R` is a flat of
   `M ↾ R`.
+* `Matroid.isFlat_restrict_iff_exists`: every flat of `M ↾ R` arises in this way.
+* `Matroid.IsFlat.nonempty_of_ne_loops`: a flat other than the set of loops is nonempty.
 * `Matroid.Flat.instCompleteLattice`: the complete lattice of flats, with `Matroid.Flat.coe_inf`,
   `Matroid.Flat.coe_sup`, `Matroid.Flat.coe_bot`, `Matroid.Flat.coe_top`,
   `Matroid.Flat.coe_sInf`, `Matroid.Flat.coe_sSup`, `Matroid.Flat.coe_iInf` and
@@ -66,11 +69,21 @@ its lattice of flats.
   flats.
 * `Matroid.Flat.instFinite`, `Matroid.Flat.instLocallyFiniteOrder`: a finite matroid has finitely
   many flats.
+* `Matroid.Flat.natCard_eq_card_filter`: the flats of a matroid on a finite type can be counted
+  among the finite sets.
 * `Matroid.Flat.instFiniteRestrict`: the restriction of a finite matroid to a flat is finite.
 * `Matroid.Flat.instRankFinite`: a matroid with finitely many flats has finite rank.
 * `Matroid.Flat.closure_union_eq_sup_of_isBasis'`: bases of two flats span their join.
 * `Matroid.Flat.eRk_add_eRk_eq_eRk_sup_iff`: the ranks of two flats add up to the rank of their
   join exactly when finite bases of the two are disjoint with independent union.
+* `Matroid.Flat.eRk_eq_zero_iff`, `Matroid.Flat.eRk_sup_le_eRk_add_eRk`: the flat of loops is the
+  only flat of rank zero, and the rank is subadditive on joins.
+* `Matroid.Flat.toNat_eRk_eq_zero_iff`, `Matroid.Flat.toNat_eRk_sup_of_eRk_add_eq`: for flats
+  of finite rank, the rank read as a natural number still vanishes exactly on the flat of loops,
+  and the ranks read as natural numbers add up on a join whenever the extended ranks do.
+* `Matroid.Flat.eRk_add_eRk_eq_and_eRk_sup_add_eRk_eq_iff`: when the outer two of three flats
+  have finite rank, the condition that the ranks of the three flats add up to the rank of their
+  join does not depend on the bracketing.
 
 ## References
 
@@ -93,6 +106,12 @@ lemma IsFlat.inter (hF : M.IsFlat F) (hG : M.IsFlat G) : M.IsFlat (F ∩ G) := b
   rw [inter_eq_iInter]
   exact IsFlat.iInter fun b ↦ by cases b <;> assumption
 
+/-- A flat other than the minimal flat, the set of loops, is nonempty. -/
+lemma IsFlat.nonempty_of_ne_loops (hF : M.IsFlat F) (h : F ≠ M.loops) : F.Nonempty := by
+  rw [← Set.ne_empty_iff_nonempty]
+  rintro rfl
+  exact h (Set.subset_empty_iff.1 hF.loops_subset).symm
+
 /-- Intersecting a flat with a subset of the ground set gives a flat of the restriction. -/
 lemma IsFlat.isFlat_restrict_inter {R : Set α} (hF : M.IsFlat F) (hR : R ⊆ M.E) :
     (M ↾ R).IsFlat (F ∩ R) := by
@@ -100,6 +119,16 @@ lemma IsFlat.isFlat_restrict_inter {R : Set α} (hF : M.IsFlat F) (hR : R ⊆ M.
   refine (inter_subset_inter_left R ?_).antisymm
     (subset_inter (M.subset_closure _ (inter_subset_right.trans hR)) inter_subset_right)
   exact (M.closure_subset_closure inter_subset_left).trans_eq hF.closure
+
+/-- The flats of the restriction of `M` to a subset `R` of the ground set are the intersections
+of `R` with the flats of `M`. -/
+lemma isFlat_restrict_iff_exists {R : Set α} (hR : R ⊆ M.E := by aesop_mat) :
+    (M ↾ R).IsFlat X ↔ ∃ F, M.IsFlat F ∧ X = F ∩ R := by
+  refine ⟨fun h ↦ ⟨M.closure X, M.isFlat_closure X, ?_⟩, ?_⟩
+  · have hXR : X ⊆ R := h.subset_ground
+    rw [← restrict_closure_eq M hXR hR, h.closure]
+  · rintro ⟨F, hF, rfl⟩
+    exact hF.isFlat_restrict_inter hR
 
 /-- The flats of a matroid `M`. Ordered by inclusion, they form the lattice of flats of `M`. -/
 structure Flat (M : Matroid α) where
@@ -127,6 +156,23 @@ instance instPartialOrder : PartialOrder M.Flat := .ofSetLike M.Flat
 protected lemma isFlat (F : M.Flat) : M.IsFlat F := F.isFlat'
 
 lemma coe_subset_ground (F : M.Flat) : (F : Set α) ⊆ M.E := F.isFlat.subset_ground
+
+/-- Equal matroids have the same flats. -/
+def orderIsoOfEq {M' : Matroid α} (h : M = M') : M.Flat ≃o M'.Flat where
+  toFun F := ⟨F, h ▸ F.isFlat⟩
+  invFun F := ⟨F, h ▸ F.isFlat⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
+  map_rel_iff' := SetLike.coe_subset_coe
+
+@[simp] lemma coe_orderIsoOfEq_apply {M' : Matroid α} (h : M = M') (F : M.Flat) :
+    (orderIsoOfEq h F : Set α) = F := (rfl)
+
+@[simp] lemma mem_orderIsoOfEq_apply {M' : Matroid α} (h : M = M') {F : M.Flat} :
+    e ∈ orderIsoOfEq h F ↔ e ∈ F := (Iff.rfl)
+
+@[simp] lemma orderIsoOfEq_symm {M' : Matroid α} (h : M = M') :
+    (orderIsoOfEq h).symm = orderIsoOfEq h.symm := (rfl)
 
 /-- The flats of `M` are the closed elements of the closure operator `M.subtypeClosure` on the
 subsets of the ground set. -/
@@ -321,6 +367,72 @@ lemma eRk_lt_eRk_of_lt {F G : M.Flat} (h : F < G) (hF : M.IsRkFinite F) :
   have := hF.closure_eq_closure_of_subset_of_eRk_ge_eRk (SetLike.coe_subset_coe.2 h.le) hle
   rwa [F.isFlat.closure, G.isFlat.closure, SetLike.coe_set_eq] at this
 
+/-- A flat of finite rank is covered by another flat exactly when it is contained in it and the
+rank goes up by one. -/
+lemma covBy_iff_le_and_eRk_eq {F G : M.Flat} (hF : M.IsRkFinite F) :
+    F ⋖ G ↔ F ≤ G ∧ M.eRk G = M.eRk F + 1 := by
+  refine ⟨fun h ↦ ⟨h.le, eRk_eq_add_one_of_covBy h⟩, fun ⟨hle, h⟩ ↦ ⟨hle.lt_of_ne ?_, ?_⟩⟩
+  · rintro rfl
+    exact lt_irrefl _ ((ENat.add_one_le_iff hF.eRk_lt_top.ne).mp h.symm.le)
+  · intro H hFH hHG
+    have hG : M.IsRkFinite G := by
+      rw [← eRk_lt_top_iff, h]
+      exact ENat.add_lt_top.mpr ⟨hF.eRk_lt_top, ENat.one_lt_top⟩
+    exact (Order.add_one_le_of_lt (eRk_lt_eRk_of_lt hFH hF)).not_gt
+      (h ▸ eRk_lt_eRk_of_lt hHG (hG.subset (SetLike.coe_subset_coe.2 hHG.le)))
+
+/-- The bottom flat, the flat of loops, is the only flat of rank zero. -/
+@[simp]
+lemma eRk_eq_zero_iff {F : M.Flat} : M.eRk F = 0 ↔ F = ⊥ := by
+  rw [M.eRk_eq_zero_iff F.coe_subset_ground, ← coe_bot, SetLike.coe_subset_coe, le_bot_iff]
+
+/-- The rank of the join of two flats is at most the sum of their ranks. -/
+lemma eRk_sup_le_eRk_add_eRk (F G : M.Flat) : M.eRk (F ⊔ G : M.Flat) ≤ M.eRk F + M.eRk G := by
+  rw [coe_sup, eRk_closure_eq]
+  exact M.eRk_union_le_eRk_add_eRk _ _
+
+/-- A flat of finite rank has rank zero, read as a natural number, exactly when it is the flat of
+loops. -/
+lemma toNat_eRk_eq_zero_iff {F : M.Flat} (hF : M.IsRkFinite F) :
+    (M.eRk F).toNat = 0 ↔ F = ⊥ := by
+  rw [ENat.toNat_eq_zero, eRk_eq_zero_iff, or_iff_left (eRk_ne_top_iff.2 hF)]
+
+/-- When the ranks of two flats of finite rank add up to the rank of their join, so do their ranks
+read as natural numbers. -/
+lemma toNat_eRk_sup_of_eRk_add_eq {F G : M.Flat} (hF : M.IsRkFinite F) (hG : M.IsRkFinite G)
+    (h : M.eRk F + M.eRk G = M.eRk (F ⊔ G : M.Flat)) :
+    (M.eRk (F ⊔ G : M.Flat)).toNat = (M.eRk F).toNat + (M.eRk G).toNat := by
+  rw [← h, ENat.toNat_add (eRk_ne_top_iff.2 hF) (eRk_ne_top_iff.2 hG)]
+
+/-- If `F` and `K` have finite rank, the ranks of `F`, `G` and `K` add up to the rank of their
+join, first joining `F` and `G` and then `K`, exactly when they do so first joining `G` and `K`
+and then `F`. If `G` has finite rank too, both conditions say that the three ranks add up to the
+rank of `F ⊔ G ⊔ K`; otherwise both hold, every rank involving `G` being infinite. -/
+lemma eRk_add_eRk_eq_and_eRk_sup_add_eRk_eq_iff {F G K : M.Flat} (hF : M.IsRkFinite F)
+    (hK : M.IsRkFinite K) :
+    (M.eRk F + M.eRk G = M.eRk (F ⊔ G : M.Flat) ∧
+      M.eRk (F ⊔ G : M.Flat) + M.eRk K = M.eRk (F ⊔ G ⊔ K : M.Flat)) ↔
+    (M.eRk G + M.eRk K = M.eRk (G ⊔ K : M.Flat) ∧
+      M.eRk F + M.eRk (G ⊔ K : M.Flat) = M.eRk (F ⊔ (G ⊔ K) : M.Flat)) := by
+  have h₁ := eRk_sup_le_eRk_add_eRk F G
+  have h₂ := eRk_sup_le_eRk_add_eRk (F ⊔ G) K
+  have h₃ := eRk_sup_le_eRk_add_eRk G K
+  have h₄ := eRk_sup_le_eRk_add_eRk F (G ⊔ K)
+  rw [sup_assoc] at h₂ ⊢
+  -- Both conditions say that the three ranks add up to at most the rank of the join: the
+  -- reverse inequalities are subadditivity, and the finite outer ranks cancel.
+  have tF := eRk_ne_top_iff.2 hF
+  have tK := eRk_ne_top_iff.2 hK
+  refine (?_ : _ ↔ M.eRk F + M.eRk G + M.eRk K ≤ M.eRk (F ⊔ (G ⊔ K) : M.Flat)).trans
+    (Iff.symm ?_)
+  · refine ⟨fun ⟨h, h'⟩ ↦ by rw [h, h'], fun h ↦ ?_⟩
+    have hd := le_antisymm h₁ ((ENat.add_le_add_iff_right tK).1 (h.trans h₂))
+    exact ⟨hd.symm, le_antisymm (by rwa [hd]) h₂⟩
+  · refine ⟨fun ⟨h, h'⟩ ↦ by rw [add_assoc, h, h'], fun h ↦ ?_⟩
+    rw [add_assoc] at h
+    have he := le_antisymm h₃ ((ENat.add_le_add_iff_left tF).1 (h.trans h₄))
+    exact ⟨he.symm, le_antisymm (by rwa [he]) h₄⟩
+
 /-- Bases of two flats together span the join of the flats. -/
 lemma closure_union_eq_sup_of_isBasis' {F G : M.Flat} {I J : Set α} (hI : M.IsBasis' I F)
     (hJ : M.IsBasis' J G) : M.closure (I ∪ J) = (F ⊔ G : M.Flat) := by
@@ -362,6 +474,14 @@ noncomputable instance instGradeMinOrder [M.RankFinite] : GradeMinOrder ℕ M.Fl
 @[simp] lemma grade_eq_toNat_eRk [M.RankFinite] (F : M.Flat) : grade ℕ F = (M.eRk F).toNat :=
   (rfl)
 
+/-- For a matroid of finite rank, the grade of a flat, cast to `ℕ∞`, is its rank. -/
+lemma natCast_grade [M.RankFinite] (F : M.Flat) : (grade ℕ F : ℕ∞) = M.eRk F := by
+  rw [grade_eq_toNat_eRk, ENat.natCast_toNat (M.isRkFinite_set _).eRk_lt_top.ne]
+
+/-- For a matroid of finite rank, the rank of the matroid is the grade of the top flat. -/
+lemma eRank_eq_grade_top [M.RankFinite] : M.eRank = grade ℕ (⊤ : M.Flat) := by
+  rw [natCast_grade, coe_top, eRk_ground]
+
 /-! ### Finiteness -/
 
 /-- Restricting a finite matroid to a flat gives a finite matroid on the same ambient type. -/
@@ -373,6 +493,18 @@ instance instFinite [M.Finite] : Finite M.Flat :=
   have : Finite {X : Set α | X ⊆ M.E} := M.ground_finite.finite_subsets.to_subtype
   Finite.of_injective (fun F : M.Flat ↦ (⟨F, F.coe_subset_ground⟩ : {X : Set α | X ⊆ M.E}))
     fun _ _ h ↦ SetLike.coe_injective (congrArg Subtype.val h)
+
+/-- If the flats of a matroid on a finite type are the sets satisfying a decidable condition, then
+they can be counted among the finite sets. -/
+lemma natCard_eq_card_filter [Fintype α] (q : Finset α → Prop) [DecidablePred q]
+    (h : ∀ F : Finset α, M.IsFlat F ↔ q F) : Nat.card M.Flat = (Finset.univ.filter q).card := by
+  classical
+  rw [← Fintype.card_subtype, ← Nat.card_eq_fintype_card]
+  exact Nat.card_congr
+    { toFun F := ⟨(F : Set α).toFinset, (h _).1 (by simpa using F.isFlat)⟩
+      invFun F := ⟨F.val, (h _).2 F.property⟩
+      left_inv F := SetLike.coe_injective (by simp)
+      right_inv F := Subtype.ext (by simp) }
 
 /-- A matroid with finitely many flats has finite rank: distinct finite subsets of a base have
 distinct closures. -/

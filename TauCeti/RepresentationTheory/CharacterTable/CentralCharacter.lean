@@ -56,6 +56,10 @@ centre, and is `TauCeti.isClassEigenrow_classSumRow` applied to a central charac
   central element `∑_g f(g) g`.
 * `TauCeti.Representation.isIntegral_centralCharacter_classSumCenter`: the values of the central
   character on the class sums are algebraic integers.
+* `Representation.card_mul_character_div_sub_eq_centralCharacter_sub`,
+  `Representation.isIntegral_card_mul_character_div_sub`: for irreducible characters `χ` and `ψ`
+  over an algebraically closed field of characteristic zero, `|C| (χ(g)/χ(1) - ψ(g)/ψ(1))` is the
+  difference of two central characters on the class sum of `C`, and it is an algebraic integer.
 * `TauCeti.Representation.centralCharacter_trivial_classSumCenter`: the worked case of the trivial
   representation, where the value on a class sum is the size of the class.
 
@@ -64,9 +68,11 @@ centre, and is `TauCeti.isClassEigenrow_classSumRow` applied to a central charac
 These declarations live in `TauCeti.Representation`, not in the root `Representation` namespace, so
 dot notation on a representation does not reach them: they are applied as `centralCharacter ρ`. The
 exceptions are `Representation.apply_classSumCenter_mul_character_one`,
-`Representation.apply_classSumCenter` and `Representation.sum_mul_character_mul_mul_character_one`,
-which mention no central character in their statements and live in the root namespace, so that they
-apply as `ρ.sum_mul_character_mul_mul_character_one`.
+`Representation.apply_classSumCenter`, `Representation.sum_mul_character_mul_mul_character_one`,
+`Representation.card_mul_character_div_sub_eq_centralCharacter_sub` and
+`Representation.isIntegral_card_mul_character_div_sub`, which are statements about characters and
+live in the root namespace, so that they apply as
+`ρ.sum_mul_character_mul_mul_character_one`.
 
 ## References
 
@@ -227,7 +233,39 @@ theorem isIntegral_centralCharacter_classSumCenter (C : ConjClasses G) :
     IsIntegral ℤ (centralCharacter ρ (classSumCenter C)) :=
   (isIntegral_classSumCenter k C).map ((centralCharacter ρ).restrictScalars ℤ)
 
+variable [CharZero k] {W : Type*} [AddCommGroup W] [Module k W] [FiniteDimensional k W]
+  (σ : _root_.Representation k G W) [σ.IsIrreducible]
+
+/-- **The difference of two central characters on a class sum.** For irreducible characters `χ` and
+`ψ` of a finite group over an algebraically closed field of characteristic zero, and `g` with
+conjugacy class `C`, the number `|C| (χ(g)/χ(1) - ψ(g)/ψ(1))` is the difference of the values of the
+central characters of `χ` and `ψ` on the class sum of `C`. -/
+theorem _root_.Representation.card_mul_character_div_sub_eq_centralCharacter_sub (g : G) :
+    (Nat.card (ConjClasses.mk g).carrier : k) *
+        (ρ.character g / ρ.character 1 - σ.character g / σ.character 1) =
+      centralCharacter ρ (classSumCenter (ConjClasses.mk g)) -
+        centralCharacter σ (classSumCenter (ConjClasses.mk g)) := by
+  rw [centralCharacter_classSumCenter ρ rfl
+      (by rw [ρ.char_one]; exact Representation.IsIrreducible.natCast_finrank_ne_zero ‹_›),
+    centralCharacter_classSumCenter σ rfl
+      (by rw [σ.char_one]; exact Representation.IsIrreducible.natCast_finrank_ne_zero ‹_›),
+    mul_sub, mul_div_assoc, mul_div_assoc]
+
 end Finite
+
+/-- For irreducible characters `χ` and `ψ` of a finite group over an algebraically closed field of
+characteristic zero, and `g` with conjugacy class `C`, the number `|C| (χ(g)/χ(1) - ψ(g)/ψ(1))` is
+an algebraic integer. -/
+theorem _root_.Representation.isIntegral_card_mul_character_div_sub [Finite G] [CharZero k]
+    {W : Type*} [AddCommGroup W] [Module k W] [FiniteDimensional k W]
+    (σ : _root_.Representation k G W) [σ.IsIrreducible] (g : G) :
+    IsIntegral ℤ ((Nat.card (ConjClasses.mk g).carrier : k) *
+      (ρ.character g / ρ.character 1 - σ.character g / σ.character 1)) := by
+  classical
+  have := Fintype.ofFinite G
+  rw [ρ.card_mul_character_div_sub_eq_centralCharacter_sub]
+  exact (isIntegral_centralCharacter_classSumCenter ρ _).sub
+    (isIntegral_centralCharacter_classSumCenter σ _)
 
 /-! ### The trivial representation -/
 

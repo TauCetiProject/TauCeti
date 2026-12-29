@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Decomposition
+public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Frobenius.Cohomology
 public import TauCeti.NumberTheory.NumberField.RestrictedRamification.Basic
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.ExplicitFunctoriality
 import TauCeti.NumberTheory.NumberField.RestrictedRamification.Cohomology
@@ -13,7 +14,6 @@ import TauCeti.NumberTheory.NumberField.RestrictedRamification.Inertia
 import TauCeti.RepresentationTheory.Homological.ContCohomology.CohomologyComparison
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Inflation.QuotientMap
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Unramified
-import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle.NormalClosure
 import TauCeti.GroupTheory.GroupAction.Quotient.Basic
 import TauCeti.Topology.Algebra.GroupAction.Discrete
 
@@ -26,12 +26,16 @@ a prime `Q` of the integral closure of `𝓞 F` in `F^alg` when its restriction 
 `I_Q` vanishes (the unramified condition of
 `TauCeti/RepresentationTheory/Homological/ContCohomology/Unramified.lean`). This file proves that
 only finitely many classes are unramified at every prime above every place outside `S`
-(`TauCeti.RestrictedRamification.finite_setOf_explicitRes1_inertiaGroup_eq_zero`).
+(`TauCeti.RestrictedRamification.finite_setOf_explicitRes1_inertiaGroup_eq_zero`); so the submodule
+`TauCeti.GaloisRep.unramifiedOutsideH1` of these classes is finite
+(`TauCeti.GaloisRep.finite_unramifiedOutsideH1`).
 
 ## Main results
 
 * `TauCeti.RestrictedRamification.finite_setOf_explicitRes1_inertiaGroup_eq_zero`: the classes of
   `H¹(G_F, V)` unramified at every prime above a place outside a finite set form a finite set.
+* `TauCeti.GaloisRep.finite_unramifiedOutsideH1`: the same statement for the submodule
+  `TauCeti.GaloisRep.unramifiedOutsideH1`.
 
 ## Implementation notes
 
@@ -41,12 +45,15 @@ the places outside `T` act trivially on `V`, so on them a class unramified there
 any of its cocycles `z`, which vanishes there. Hence `z` vanishes on the closed normal subgroup
 that these inertia groups generate
 (`groupCohomology.IsCocycle₁.topologicalClosure_normalClosure_le_zeroLocus`), which contains the
-kernel of `G_F → G_{F,T}` (`TauCeti.RestrictedRamification.fixingSubgroup_maxUnramifiedOutside_le`).
-Applied to the closed normal subgroup of elements acting trivially on `V`, the same lemma shows that
-the kernel of `G_F → G_{F,T}` acts trivially on `V`, so `G_{F,T}` acts continuously on `V`
-(`MonoidHom.distribMulActionOfSurjective`, `TauCeti.continuousSMul_of_isOpenMap`), and `z` descends
-to a cocycle of `G_{F,T}` (`TauCeti.ContCohomology.descendZ1Along`). Finally `H¹(G_{F,T}, V)` is
-finite (`TauCeti.RestrictedRamification.finite_H1_galoisGroupS`).
+kernel of `G_F → G_{F,T}` (`TauCeti.RestrictedRamification.fixingSubgroup_maxUnramifiedOutside_le`;
+together `TauCeti.RestrictedRamification.apply_eq_zero_of_restrictionS_eq_one`). Applied to the
+closed normal subgroup of elements acting trivially on `V`, the same lemma shows that the kernel of
+`G_F → G_{F,T}` acts trivially on `V`
+(`TauCeti.RestrictedRamification.smul_eq_self_of_restrictionS_eq_one`), so `G_{F,T}` acts
+continuously on `V` (`MonoidHom.distribMulActionOfSurjective`,
+`TauCeti.continuousSMul_of_isOpenMap`), and `z` descends to a cocycle of `G_{F,T}`
+(`TauCeti.ContCohomology.descendZ1Along`). Finally `H¹(G_{F,T}, V)` is finite
+(`TauCeti.RestrictedRamification.finite_H1_galoisGroupS`).
 
 ## References
 
@@ -97,14 +104,15 @@ theorem finite_setOf_explicitRes1_inertiaGroup_eq_zero (S : Set (HeightOneSpectr
   let r : G →ₜ* galoisGroupS F (AlgebraicClosure F) T := restrictionS F (AlgebraicClosure F) T
   have hr : Function.Surjective r := restrictionS_surjective F _ T
   -- `Gal(F^alg / K_T)` acts trivially, so `G_{F,T}` acts on `V` through `G_F`
-  have hK : (maxUnramifiedOutside F (AlgebraicClosure F) T).fixingSubgroup ≤
-      (MulAction.toPermHom G V).ker :=
-    fixingSubgroup_maxUnramifiedOutside_le
-      (Subgroup.isClosed_of_isOpen _ (isOpen_ker_toPermHom G V))
-      fun v hv Q hQ hQv ↦ (hI v hv Q hQ hQv).trans hE
+  have hIV (v : HeightOneSpectrum (𝓞 F)) (hv : v ∉ T)
+      (Q : Ideal (integralClosure (𝓞 F) (AlgebraicClosure F))) (hQ : Q.IsMaximal)
+      (hQv : Q.under (𝓞 F) = v.asIdeal) (σ : G) (hσ : σ ∈ GaloisRep.inertiaGroup F Q) (m : V) :
+      σ • m = m :=
+    hEV (hI v hv Q hQ hQv hσ) m
   let _ : DistribMulAction (galoisGroupS F (AlgebraicClosure F) T) V :=
-    (r : G →* _).distribMulActionOfSurjective hr fun g hg ↦
-      (MulAction.mem_ker_toPermHom_iff (G := G)).1 (hK ((restrictionS_eq_one_iff F _ T).1 hg))
+    (r : G →* _).distribMulActionOfSurjective hr fun _ hg ↦
+      smul_eq_self_of_restrictionS_eq_one
+        (Subgroup.isClosed_of_isOpen _ (isOpen_ker_toPermHom G V)) hIV hg
   have hsmul (g : G) (m : V) : r g • m = g • m :=
     MonoidHom.smul_distribMulActionOfSurjective _ hr _ g m
   have : ContinuousSMul (galoisGroupS F (AlgebraicClosure F) T) V :=
@@ -116,24 +124,33 @@ theorem finite_setOf_explicitRes1_inertiaGroup_eq_zero (S : Set (HeightOneSpectr
   refine (Set.finite_range (explicitMap1 _ V G V r (AddMonoidHom.id V) continuous_id
     hsmul)).subset fun x hx ↦ ?_
   induction x using QuotientAddGroup.induction_on with | H z => ?_
-  -- `z` vanishes on the inertia groups `s` outside `T`, hence on the closed normal subgroup they
-  -- generate, which contains `Gal(F^alg / K_T)`, the kernel of `r`
-  let s : Set G := {σ | ∃ v ∉ T, ∃ Q : Ideal (integralClosure (𝓞 F) (AlgebraicClosure F)),
-    Q.IsMaximal ∧ Q.under (𝓞 F) = v.asIdeal ∧ σ ∈ GaloisRep.inertiaGroup F Q}
-  have hKs := fixingSubgroup_maxUnramifiedOutside_le (Subgroup.isClosed_topologicalClosure _)
-    fun v hv Q hQ hQv σ hσ ↦ (Subgroup.normalClosure s).le_topologicalClosure
-      (Subgroup.subset_normalClosure ⟨v, hv, Q, hQ, hQv, hσ⟩)
-  have hsz := (mem_Z1_iff.1 z.property).2.topologicalClosure_normalClosure_le_zeroLocus
-    (mem_Z1_iff.1 z.property).1 (s := s)
-    (fun _ ⟨v, hv, Q, hQ, hQv, hσ⟩ ↦ hEV (hI v hv Q hQ hQv hσ))
-    fun σ ⟨v, hv, Q, hQ, hQv, hσ⟩ ↦
-      ((GaloisRep.inertiaGroup F Q).explicitRes1_mk_eq_zero_iff_of_smul_eq_self
-        (fun g ↦ hEV (hI v hv Q hQ hQv g.property)) z).1
-        (hx v (fun h ↦ hv (Or.inl h)) Q hQ hQv) ⟨σ, hσ⟩
-  -- so `z` descends to `G_{F,T}`
+  -- `z` vanishes on the inertia groups outside `T`, hence on the kernel of `r`, so it descends to
+  -- `G_{F,T}`
   have hz (g : G) (hg : r g = 1) : (z : G → V) g = 0 :=
-    (groupCohomology.mem_zeroLocus _).1 (hsz (hKs ((restrictionS_eq_one_iff F _ T).1 hg)))
+    apply_eq_zero_of_restrictionS_eq_one (mem_Z1_iff.1 z.property).2 (mem_Z1_iff.1 z.property).1
+      hIV (fun v hv Q hQ hQv σ hσ ↦
+        ((GaloisRep.inertiaGroup F Q).explicitRes1_mk_eq_zero_iff_of_smul_eq_self
+          (fun g ↦ hEV (hI v hv Q hQ hQv g.property)) z).1
+          (hx v (fun h ↦ hv (Or.inl h)) Q hQ hQv) ⟨σ, hσ⟩) hg
   have hq : Topology.IsQuotientMap r := isQuotientMap_restrictionS F _ T
   exact ⟨descendZ1Along (r := r) hq hsmul z hz, explicitMap1_descendZ1Along (r := r) hq hsmul z hz⟩
 
 end TauCeti.RestrictedRamification
+
+namespace TauCeti.GaloisRep
+
+variable {F : Type u} [Field F] [NumberField F]
+
+/-- **The submodule of classes unramified outside a finite set is finite.** For a number field `F`,
+a finite set `T` of finite places and a finite discrete `G_F`-module `V` with a compatible action of
+a semiring `k`, the submodule `unramifiedOutsideH1 F k V T` of `H¹(G_F, V)` is finite. -/
+theorem finite_unramifiedOutsideH1 {T : Set (HeightOneSpectrum (𝓞 F))} (hT : T.Finite)
+    (k : Type*) [Semiring k] (V : Type u) [AddCommGroup V] [Finite V] [TopologicalSpace V]
+    [DiscreteTopology V] [DistribMulAction (Field.absoluteGaloisGroup F) V]
+    [ContinuousSMul (Field.absoluteGaloisGroup F) V] [Module k V]
+    [SMulCommClass (Field.absoluteGaloisGroup F) k V] [ContinuousConstSMul k V] :
+    Finite (unramifiedOutsideH1 F k V T) :=
+  ((RestrictedRamification.finite_setOf_explicitRes1_inertiaGroup_eq_zero T hT V).subset
+    fun _ hx ↦ mem_unramifiedOutsideH1_iff.1 hx).to_subtype
+
+end TauCeti.GaloisRep

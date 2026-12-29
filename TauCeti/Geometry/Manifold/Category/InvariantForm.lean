@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Functor.Category
 public import TauCeti.CategoryTheory.Category.QuiverTotal
 public import TauCeti.Combinatorics.Quiver.Prefunctor
+public import TauCeti.Geometry.Manifold.DeRham.Subcomplex
 public import TauCeti.Geometry.Manifold.DifferentialForm.Closed.Basic
 
 /-!
@@ -15,8 +16,9 @@ public import TauCeti.Geometry.Manifold.DifferentialForm.Closed.Basic
 
 For a quiver with smooth source and target on its total arrow manifold, invariant forms are the
 forms on objects satisfying `s*ω = t*ω`. They are closed under exterior differentiation and wedge
-products. The object and arrow manifolds may have different models; neither properness nor
-étaleness is needed for these operations.
+products; the real ones form a subcomplex of the de Rham complex of the objects
+(`TauCeti.Quiver.invariantSubcomplex`). The object and arrow manifolds may have
+different models; neither properness nor étaleness is needed for these operations.
 
 A prefunctor smooth on objects and total arrows pulls invariant forms back to invariant forms;
 for rough forms, differentiability on objects and total arrows suffices
@@ -92,6 +94,20 @@ theorem invariantForms.mextDerivₗ_comp_mextDerivₗ :
       (invariantForms.mextDerivₗ I J hs ht V k) = 0 := by
   ext φ : 1
   exact Subtype.ext (LinearMap.congr_fun (TauCeti.mextDerivₗ_comp_mextDerivₗ I k) φ.val)
+
+variable (I J hs ht) in
+/-- The invariant real forms of a smooth presentation, as a subcomplex of the de Rham complex of the
+manifold of objects. For a proper étale groupoid presenting an orbifold, its cohomology
+`TauCeti.DeRhamSubcomplex.cohomology` is the de Rham cohomology of the orbifold. -/
+def invariantSubcomplex : DeRhamSubcomplex I C where
+  forms := invariantForms I J hs ht ℝ
+  mextDerivₗ_mem := mextDerivₗ_mem_invariantForms
+
+/-- The forms of the invariant subcomplex are the invariant forms. -/
+@[simp]
+theorem invariantSubcomplex_forms :
+    (invariantSubcomplex I J hs ht).forms k = invariantForms I J hs ht ℝ k :=
+  (rfl)
 
 /-- Wedge products, with any continuous bilinear coefficient pairing, preserve invariance. -/
 theorem wedgeWith_mem_invariantForms {V₁ V₂ V₃ : Type*} [NormedAddCommGroup V₁]

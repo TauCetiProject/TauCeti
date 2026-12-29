@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Basic
+public import Mathlib.Algebra.Module.ZMod
 public import Mathlib.CategoryTheory.ConcreteCategory.EpiMono
 public import Mathlib.CategoryTheory.Preadditive.Basic
 public import Mathlib.RingTheory.Artinian.Module
+import TauCeti.Algebra.Module.ZMod.Val
 
 /-!
 # Filtered modules with divided Frobenius maps
@@ -332,6 +334,20 @@ instance : SMul ℤ (M ⟶ N) := ⟨fun n f => homOfMem (zsmul_mem f.hom_mem_hom
 instance : AddCommGroup (M ⟶ N) :=
   Function.Injective.addCommGroup Hom.hom hom_injective hom_zero hom_add hom_neg hom_sub
     (fun f n => hom_nsmul n f) (fun f n => hom_zsmul n f)
+
+/-- Morphisms into a filtered Frobenius module killed by `n` form a `ZMod n`-module. -/
+abbrev homZModModule {n : ℕ} (hN : ∀ y : N, n • y = 0) : Module (ZMod n) (M ⟶ N) :=
+  AddCommGroup.zmodModule fun f => by
+    apply hom_ext
+    rw [hom_nsmul, hom_zero]
+    ext x
+    rw [LinearMap.smul_apply, LinearMap.zero_apply, hN]
+
+/-- Scaling a morphism by a residue acts on its linear map by the natural representative. -/
+@[simp]
+theorem hom_zmod_smul {n : ℕ} [NeZero n] [Module (ZMod n) (M ⟶ N)] (c : ZMod n) (f : M ⟶ N) :
+    (c • f).hom = c.val • f.hom := by
+  rw [ZMod.smul_eq_val_nsmul, hom_nsmul]
 
 instance : Preadditive (FilteredFrobeniusModule.{v} σ ϖ) where
   add_comp _ _ _ _ _ _ := hom_ext (by simp [LinearMap.comp_add])

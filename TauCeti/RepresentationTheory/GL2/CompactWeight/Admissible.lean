@@ -33,6 +33,8 @@ weights the polynomial `q = ∏_{ℓ ∈ S} (X - z ^ ℓ)` in `r` kills exactly 
   intertwining map from a subrepresentation preserves the support of a vector in the weight basis.
 * `TauCeti.CompactWeightModule.hasFiniteMultiplicities_orthogonalRep`: the action of `O(2)` on the
   compact weights has finite multiplicities.
+* `TauCeti.CompactWeightModule.hasFiniteMultiplicities_signTwist`: so do the twists of its
+  `(𝔤𝔩₂(ℂ), O(2))`-submodules by the sign character.
 
 ## References
 
@@ -45,6 +47,8 @@ public section
 noncomputable section
 
 open Complex Matrix Polynomial Representation
+
+attribute [local instance 100] LieRing.ofAssociativeRing
 
 namespace TauCeti
 
@@ -98,6 +102,14 @@ theorem hasFiniteMultiplicities_orthogonalRep :
   exact Module.Finite.of_injective Φ fun f f' h ↦ evalIntertwiningMap_injective
     (ρ := orthogonalRep k μ) hu
     (Subtype.ext (by simpa using (equivFinsupp k μ).injective (congrArg Subtype.val h)))
+
+/-- The twist of a `(𝔤𝔩₂(ℂ), O(2))`-submodule of the compact weights by a power of the sign
+character of `O(2)` is admissible: its `O(2)`-action has finite multiplicities. -/
+theorem hasFiniteMultiplicities_signTwist (P : GKSubmodule (gkModule k μ)) (δ : ZMod 2) :
+    (signTwist P δ).ρ.HasFiniteMultiplicities := by
+  rw [signTwist_def, GKModule.hasFiniteMultiplicities_charTwist_iff]
+  exact GKModule.hasFiniteMultiplicities_submodule
+    (by rw [gkModule_ρ]; exact hasFiniteMultiplicities_orthogonalRep) P
 
 end CompactWeightModule
 

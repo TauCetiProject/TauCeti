@@ -11,6 +11,7 @@ public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import Mathlib.Topology.Compactness.CompactlyGeneratedSpace
 public import Mathlib.Topology.Connected.PathConnected
 public import TauCeti.Topology.Compactness.CompactlyGeneratedSpace
+public import TauCeti.Topology.Convenient.KContinuousMul
 
 /-!
 # The James reduced product
@@ -72,10 +73,9 @@ or connectivity hypothesis:
 * `TauCeti.JamesReducedProduct.continuous_prod_iff`: a map out of `J X × K`, for `K` locally
   compact, is continuous if and only if its composites with the maps `S × K → J X × K` induced by
   the continuous families of words `S → Xⁿ` over compact Hausdorff spaces `S` are.
-* `TauCeti.JamesReducedProduct.continuous_mul`,
-  `TauCeti.JamesReducedProduct.continuous_mul_compactlyGenerated`: the multiplication of `J X` is
-  continuous on compactly generated spaces, in particular on the compactly generated product
-  `k(J X × J X)`.
+* The multiplication of `J X` is continuous on the compactly generated product `k(J X × J X)`: `J X`
+  is an instance of `TauCeti.KContinuousMul`. So products of continuous families of reduced words
+  over compactly generated spaces are continuous (`Continuous.mul_of_kContinuousMul`).
 * `TauCeti.JamesReducedProduct.range_mk`: the image of `Xʳ` is the set of reduced words of length
   at most `r`.
 * `TauCeti.JamesReducedProduct.isClosed_filtration`,
@@ -259,10 +259,15 @@ theorem mk_insertNth_basepoint {n : ℕ} (i : Fin (n + 1)) (v : Fin n → X) :
     | succ i => rw [← Fin.cons_self_tail v, Fin.insertNth_succ_cons, mk_cons, mk_cons, ih]
 
 /-- Appending the basepoint to a word does not change its reduced word. -/
-@[simp]
 theorem mk_snoc_basepoint {n : ℕ} (v : Fin n → X) :
     (mk (Fin.snoc v x₀ : Fin (n + 1) → X) : JamesReducedProduct X x₀) = mk v := by
   rw [← Fin.insertNth_last', mk_insertNth_basepoint]
+
+/-- Appending a letter to a word multiplies its reduced word on the right by that letter. -/
+@[simp]
+theorem mk_snoc {n : ℕ} (v : Fin n → X) (x : X) :
+    (mk (Fin.snoc v x : Fin (n + 1) → X) : JamesReducedProduct X x₀) = mk v * letter x := by
+  rw [← Fin.append_right_eq_snoc v fun _ ↦ x, mk_append, mk_fin_one]
 
 /-- Deleting a letter equal to the basepoint from a word does not change its reduced word. -/
 theorem mk_removeNth_of_eq_basepoint {n : ℕ} {v : Fin (n + 1) → X} {i : Fin (n + 1)}
@@ -279,6 +284,17 @@ theorem freeMonoidEquiv_mk_coe {n : ℕ} (v : Fin n → {x : X // x ≠ x₀}) :
     simp only [Function.comp_def] at this
     rw [← Fin.cons_self_tail v, List.ofFn_cons, FreeMonoid.ofList_cons, this, mk_cons, map_mul, ih,
       freeMonoidEquiv_letter_coe]
+
+/-- Right multiplication by letters other than the basepoint is jointly injective: such a letter is
+the last letter of the product. -/
+theorem mul_letter_eq_mul_letter_iff {w w' : JamesReducedProduct X x₀} {x x' : X} (hx : x ≠ x₀)
+    (hx' : x' ≠ x₀) : w * letter x = w' * letter x' ↔ w = w' ∧ x = x' := by
+  refine ⟨fun h ↦ ?_, fun ⟨h, h'⟩ ↦ h ▸ h' ▸ rfl⟩
+  replace h := congrArg (fun w ↦ (freeMonoidEquiv X x₀ w).toList) h
+  simp only [map_mul, letter_of_ne hx, letter_of_ne hx', MulEquiv.apply_symm_apply,
+    FreeMonoid.toList_mul, FreeMonoid.toList_of] at h
+  obtain ⟨h₁, h₂⟩ := List.append_inj' h rfl
+  exact ⟨(freeMonoidEquiv X x₀).injective (FreeMonoid.ext h₁), by simpa using h₂⟩
 
 /-! ### Length -/
 
@@ -573,6 +589,11 @@ theorem filtration_zero : filtration X x₀ 0 = {1} := by
   ext w
   simp [mem_filtration_iff]
 
+/-- The stage `J_0 X` consists of the empty word. -/
+instance : Unique (filtration X x₀ 0) where
+  default := ⟨1, by simp⟩
+  uniq w := Subtype.ext (by simpa using w.property)
+
 theorem filtration_one : filtration X x₀ 1 = range letter := by
   rw [← range_mk]
   ext w
@@ -594,6 +615,15 @@ theorem mul_mem_filtration {r s : ℕ} {w w' : JamesReducedProduct X x₀}
     w * w' ∈ filtration X x₀ (r + s) := by
   rw [mem_filtration_iff, length_mul]
   exact Nat.add_le_add hw hw'
+
+/-- The product of a word of `J_(r + 1) X` and a letter stays in `J_(r + 1) X` exactly when the word
+lies in `J_r X` or the letter is the basepoint. -/
+theorem mul_letter_mem_filtration_iff {r : ℕ} {w : JamesReducedProduct X x₀} {x : X}
+    (hw : w ∈ filtration X x₀ (r + 1)) :
+    w * letter x ∈ filtration X x₀ (r + 1) ↔ w ∈ filtration X x₀ r ∨ x = x₀ := by
+  by_cases hx : x = x₀
+  · simpa [hx] using hw
+  · simp [length_letter_of_ne hx, hx]
 
 /-! ### The topology -/
 
@@ -647,17 +677,20 @@ instance : UCompactlyGeneratedSpace.{u} (JamesReducedProduct X x₀) :=
   uCompactlyGeneratedSpace_of_isOpen fun _ hs => isOpen_iff.2 fun _ S g =>
     hs S ⟨_, continuous_mk g.continuous⟩
 
-/-- The letters of a compactly generated space depend continuously on the point. -/
+/-- The letters of a continuous family of points parametrized by a compactly generated space depend
+continuously on the parameter. -/
 @[fun_prop]
-theorem continuous_letter [CompactlyGeneratedSpace X] :
-    Continuous (letter : X → JamesReducedProduct X x₀) := by
+theorem continuous_letter {Z : Type v} [TopologicalSpace Z] [UCompactlyGeneratedSpace.{u} Z]
+    {g : Z → X} (hg : Continuous g) :
+    Continuous fun z => (letter (g z) : JamesReducedProduct X x₀) := by
   simpa only [mk_fin_one] using
-    continuous_mk (x₀ := x₀) (g := fun (x : X) (_ : Fin 1) => x) (by fun_prop)
+    continuous_mk (x₀ := x₀) (g := fun z (_ : Fin 1) => g z) (by fun_prop)
 
 /-- The letters `X → J X` of a compactly generated space form a topological embedding. -/
 theorem isEmbedding_letter [CompactlyGeneratedSpace X] :
     IsEmbedding (letter : X → JamesReducedProduct X x₀) := by
-  refine ⟨⟨le_antisymm continuous_letter.le_induced fun U hU => ?_⟩, letter_injective⟩
+  refine ⟨⟨le_antisymm (continuous_letter continuous_id).le_induced fun U hU => ?_⟩,
+    letter_injective⟩
   rw [isOpen_induced_iff]
   by_cases h₀ : x₀ ∈ U
   · -- The reduced words all of whose letters lie in `U`.
@@ -729,36 +762,21 @@ private theorem continuous_mul_right {K : Type v} [TopologicalSpace K] [LocallyC
   continuous_prod_iff.2 fun _ _ g =>
     (continuous_mk_mul g).comp ((hf.comp continuous_snd).prodMk continuous_fst)
 
-/-- The product of two continuous families of reduced words over a compactly generated space is
-continuous. So the multiplication of `J X` is continuous on every compactly generated space mapping
-to `J X × J X`, such as a simplex, with no assumption that `J X × J X` is compactly generated. -/
-@[fun_prop]
-protected theorem continuous_mul {Z : Type v} [TopologicalSpace Z] [UCompactlyGeneratedSpace.{u} Z]
-    {f g : Z → JamesReducedProduct X x₀} (hf : Continuous f) (hg : Continuous g) :
-    Continuous fun z => f z * g z :=
-  continuous_from_uCompactlyGeneratedSpace _ fun _ h =>
-    (continuous_mul_right (hg.comp h.continuous)).comp ((hf.comp h.continuous).prodMk continuous_id)
-
-/-- The multiplication `k(J X × J X) → J X` is continuous on the compactly generated product: `J X`
-is a monoid in compactly generated spaces. -/
-theorem continuous_mul_compactlyGenerated :
-    Continuous[TopologicalSpace.compactlyGenerated.{u}
-      (JamesReducedProduct X x₀ × JamesReducedProduct X x₀), _] fun p => p.1 * p.2 :=
-  continuous_from_compactlyGenerated _ fun _ g =>
-    JamesReducedProduct.continuous_mul (continuous_fst.comp g.continuous)
-      (continuous_snd.comp g.continuous)
-
-/-- The James reduced product is a topological monoid whenever its square `J X × J X` is compactly
-generated. -/
-theorem continuousMul_of_uCompactlyGeneratedSpace_prod
-    [UCompactlyGeneratedSpace.{u} (JamesReducedProduct X x₀ × JamesReducedProduct X x₀)] :
-    ContinuousMul (JamesReducedProduct X x₀) :=
-  ⟨JamesReducedProduct.continuous_mul continuous_fst continuous_snd⟩
+/-- The James reduced product is a monoid in compactly generated spaces: the multiplication
+`k(J X × J X) → J X` is continuous on the compactly generated product. So the product of two
+continuous families of reduced words over a compactly generated space, such as a simplex, is
+continuous (`Continuous.mul_of_kContinuousMul`), with no assumption that `J X × J X` is compactly
+generated. If it is, then `J X` is a topological monoid
+(`TauCeti.KContinuousMul.continuousMul`). -/
+instance : KContinuousMul (JamesReducedProduct X x₀) :=
+  ⟨continuous_from_compactlyGenerated _ fun _ g =>
+    (continuous_mul_right (continuous_snd.comp g.continuous)).comp
+      ((continuous_fst.comp g.continuous).prodMk continuous_id)⟩
 
 /-- Left and right translations by a reduced word are continuous. -/
 instance : SeparatelyContinuousMul (JamesReducedProduct X x₀) where
-  continuous_const_mul := JamesReducedProduct.continuous_mul continuous_const continuous_id
-  continuous_mul_const := JamesReducedProduct.continuous_mul continuous_id continuous_const
+  continuous_const_mul := continuous_const.mul_of_kContinuousMul continuous_id
+  continuous_mul_const := continuous_id.mul_of_kContinuousMul continuous_const
 
 /-- The words of length `n` whose reduced word lies in `J_r X` form a closed subset of the power
 `Xⁿ` when the basepoint is closed. -/

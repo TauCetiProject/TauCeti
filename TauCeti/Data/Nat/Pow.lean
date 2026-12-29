@@ -7,8 +7,10 @@ module
 
 public import Mathlib.Data.Nat.Prime.Defs
 public import Mathlib.Data.Set.Operations
+import Mathlib.Algebra.Order.Ring.Pow
 import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.Data.Nat.Factors
+import Mathlib.Tactic.Linarith
 
 /-!
 # Powers of natural numbers
@@ -50,6 +52,8 @@ again a power of `q`.
   of `q`.
 * `Nat.add_add_one_lt_two_pow_max_add_one`: `a + b + 1 < 2 ^ (max m n + 1)` when `a < 2 ^ m` and
   `b < 2 ^ n`.
+* `Nat.add_le_pow_two_pow`: `a + k ≤ a ^ (2 ^ k)` for `2 ≤ a`.
+* `Nat.two_mul_add_add_one_le_add_mul_pow`: `2 * (i + j) + 1 ≤ i + (i + 1) * q ^ j` for `3 ≤ q`.
 * `Nat.sq_le_two_pow_add_one`: `n ^ 2 ≤ 2 ^ (n + 1)`.
 * `Nat.pow_dvd_iff_forall_dvd_div_pow`: `p ^ k ∣ n` iff `p ∣ n / p ^ j` for every `j < k`.
 -/
@@ -234,5 +238,21 @@ theorem pow_add_pow_eq_two_mul_add_two_iff {p q i j : ℕ} (hpq : p ∣ q) (hq :
   · exact ⟨rfl, Or.inl (by omega)⟩
   · have := (dvd_pow_self 2 hk).trans hdvd
     omega
+
+/-- Iterated squaring of a natural number at least two dominates repeated increment. -/
+theorem add_le_pow_two_pow {a : ℕ} (ha : 2 ≤ a) (k : ℕ) : a + k ≤ a ^ (2 ^ k) := by
+  have h : StrictMono (fun n : ℕ => a ^ n) := fun _ _ hmn => Nat.pow_lt_pow_right ha hmn
+  calc
+    a + k = k + a ^ 1 := by rw [Nat.pow_one, Nat.add_comm]
+    _ ≤ a ^ (k + 1) := h.add_le_nat k 1
+    _ ≤ a ^ (2 ^ k) := h.monotone k.lt_two_pow_self
+
+/-- For `3 ≤ q`, the exponent `i + (i + 1) * q ^ j` is at least `2 * (i + j) + 1`. For `q = 2` this
+fails, for instance at `i = 0`, `j = 1`. -/
+theorem two_mul_add_add_one_le_add_mul_pow {q : ℕ} (hq : 3 ≤ q) (i j : ℕ) :
+    2 * (i + j) + 1 ≤ i + (i + 1) * q ^ j := by
+  have h : 1 + j * 2 ≤ q ^ j :=
+    (one_add_le_pow_of_two_add_nonneg (Nat.zero_le _) j).trans (Nat.pow_le_pow_left hq j)
+  nlinarith
 
 end Nat

@@ -61,6 +61,8 @@ of `(Pair.powerBounded K).polydisc n` over a nontrivially normed ultrametric fie
   morphisms over `S` with `Fin n → U.plus`.
 * `TauCeti.Huber.tateSeriesPair.evalHom`: evaluation morphism out of the uncompleted Tate-series
   pair `tateSeriesPair n A S` obtained by precomposing `Pair.polydisc.evalHom`.
+* `TauCeti.Huber.tateSeriesPair.evalAlgHom`: the same evaluation as an `A`-algebra map, for a target
+  whose structure map underlies the base morphism.
 * `TauCeti.Huber.Pair.polydisc.taylorHom` and `TauCeti.Huber.Pair.polydisc.zeroInvHom`: coordinate
   translations `Tᵢ ↦ Tᵢ + aᵢ` on `S.polydisc n` and the `n = 0` inverse morphism.
 
@@ -134,6 +136,16 @@ theorem toMvPowerSeries_polydiscVar {A : Type*} [CommRing A] [UniformSpace A]
     [IsUniformAddGroup A] [NonarchimedeanRing A] [CompleteSpace A] [T0Space A] {n : ℕ}
     (i : Fin n) : toMvPowerSeries n A (Pair.polydiscVar n A i) = MvPowerSeries.X i := by
   rw [toMvPowerSeries_coe, coe_weightedX]
+
+/-- A polydisc variable divides another one precisely when their indices coincide. -/
+@[simp] theorem Pair.polydiscVar_dvd_polydiscVar {n : ℕ} {A : Type*} [CommRing A]
+    [Nontrivial A] [UniformSpace A] [IsUniformAddGroup A] [NonarchimedeanRing A] [CompleteSpace A]
+    [T0Space A] {i j : Fin n} : Pair.polydiscVar n A i ∣ Pair.polydiscVar n A j ↔ i = j := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h ▸ dvd_refl _⟩
+  have hd := map_dvd (toMvPowerSeries n A) h
+  rw [toMvPowerSeries_polydiscVar, toMvPowerSeries_polydiscVar, MvPowerSeries.X_dvd_iff] at hd
+  by_contra hij
+  simpa using hd (Finsupp.single j 1) (Finsupp.single_eq_of_ne hij)
 
 /-- **A continuous ring homomorphism `A⟨T₁, …, Tₖ⟩ → A⟨T₁, …, Tₗ⟩` that fixes the constants and
 sends each variable `Tᵢ` to `T_{e i}` renames power series along `e`**, over a complete Hausdorff
@@ -492,6 +504,54 @@ theorem tateSeriesPair.toRingHom_evalHom {S : Pair A} {U : Pair C}
   rw [tateSeriesPair.evalHom, Pair.Hom.toRingHom_comp, RingHom.comp_apply,
     Pair.Hom.toRingHom_completionHom, UniformSpace.Completion.coeRingHom_apply]
   exact Pair.polydisc.toRingHom_evalHom_coe z t f
+
+/-- **Evaluation of `A⟨T₁, …, Tₙ⟩` at a tuple `t : Fin n → U.plus` as an `A`-algebra map**, for a
+complete Hausdorff Huber pair `U = (C, C⁺)` and a morphism `z : (A, A⁺) → U` whose underlying map is
+the structure map of the `A`-algebra `C`. -/
+noncomputable def tateSeriesPair.evalAlgHom [Algebra A C] {S : Pair A} {U : Pair C}
+    (z : Pair.Hom S U) (hz : z.toRingHom = algebraMap A C) {n : ℕ} (t : Fin n → U.plus) :
+    tateSeries n A →ₐ[A] C where
+  toRingHom := (tateSeriesPair.evalHom z t).toRingHom
+  commutes' a := by
+    rw [← hz]
+    simp [tateSeriesPair.toRingHom_evalHom, algebraMap_weightedRestrictedSubring, coe_weightedC]
+
+section EvalAlgHom
+
+variable [Algebra A C] {S : Pair A} {U : Pair C} (z : Pair.Hom S U)
+  (hz : z.toRingHom = algebraMap A C) {n : ℕ} (t : Fin n → U.plus)
+
+/-- The ring homomorphism underlying `tateSeriesPair.evalAlgHom z hz t` is that of the morphism of
+Huber pairs `tateSeriesPair.evalHom z t`. -/
+@[simp]
+theorem tateSeriesPair.toRingHom_evalAlgHom :
+    (tateSeriesPair.evalAlgHom z hz t : tateSeries n A →+* C) =
+      (tateSeriesPair.evalHom z t).toRingHom :=
+  (rfl)
+
+/-- On `f : tateSeries n A`, `tateSeriesPair.evalAlgHom z hz t` evaluates the restricted series `f`
+at `t` along `algebraMap A C`. -/
+theorem tateSeriesPair.evalAlgHom_apply (f : tateSeries n A) :
+    tateSeriesPair.evalAlgHom z hz t f =
+      weightedEval (algebraMap A C) (fun i ↦ (t i : C)) (f : MvPowerSeries (Fin n) A) := by
+  rw [← RingHom.coe_coe, tateSeriesPair.toRingHom_evalAlgHom, tateSeriesPair.toRingHom_evalHom, hz]
+
+/-- `tateSeriesPair.evalAlgHom z hz t` sends the variable `Tᵢ` to `t i`. -/
+@[simp]
+theorem tateSeriesPair.evalAlgHom_X (i : Fin n) :
+    tateSeriesPair.evalAlgHom z hz t (tateSeries.X n A i) = t i := by
+  simp [tateSeriesPair.evalAlgHom_apply, tateSeries.X_eq_weightedX, coe_weightedX]
+
+/-- `tateSeriesPair.evalAlgHom z hz t` is continuous. -/
+theorem tateSeriesPair.continuous_evalAlgHom : Continuous (tateSeriesPair.evalAlgHom z hz t) :=
+  (tateSeriesPair.evalHom z t).continuous_toRingHom
+
+/-- `tateSeriesPair.evalAlgHom z hz t` maps `A⁺⟨T₁, …, Tₙ⟩` into `C⁺`. -/
+theorem tateSeriesPair.evalAlgHom_mem_plus {f : tateSeries n A}
+    (hf : f ∈ tateSeriesPlus n A S.plus) : tateSeriesPair.evalAlgHom z hz t f ∈ U.plus :=
+  (tateSeriesPair.evalHom z t).map_mem_plus f (by rwa [Pair.weighted_plus_one_weight S])
+
+end EvalAlgHom
 
 end UniversalProperty
 

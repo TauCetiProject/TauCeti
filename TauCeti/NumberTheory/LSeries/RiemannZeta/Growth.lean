@@ -5,6 +5,7 @@ Authors: OpenAI Codex
 -/
 module
 
+public import Mathlib.Analysis.SpecialFunctions.Gamma.Digamma
 public import Mathlib.NumberTheory.LSeries.DirichletContinuation
 public import TauCeti.Analysis.Complex.GrowthOrder
 public import TauCeti.Analysis.Complex.VerticalStrip.Growth
@@ -17,6 +18,7 @@ import TauCeti.NumberTheory.LFunctions.GammaFactor.Vertical
 import TauCeti.NumberTheory.LFunctions.Zeros.Completion.RiemannZeta.Growth
 import TauCeti.NumberTheory.LSeries.RiemannZeta.Bounds
 import TauCeti.NumberTheory.LSeries.RiemannZeta.FunctionalEquation
+import TauCeti.NumberTheory.LSeries.RiemannZeta.LogDeriv.NearOne
 
 /-!
 # Growth of the pole-removed Riemann zeta function
@@ -43,6 +45,8 @@ the convexity exponent.
   `TauCeti.orderLE_LFunctionTrivChar₁_one`: the factorization and order at most one.
 * `TauCeti.LFunctions.logDeriv_zetaEntireCompletion_eq_add_logDeriv_Gammaℝ`: the factorization
   in logarithmic-derivative form.
+* `TauCeti.LFunctions.logDeriv_zetaEntireCompletion_eq_add_logDeriv_riemannZeta`: its unshifted
+  form `Ξ'/Ξ(s) = 1/s + 1/(s - 1) + Γℝ'/Γℝ(s) + ζ'/ζ(s)`, with `Γℝ'/Γℝ` in digamma form.
 * `TauCeti.hasVerticalStripGrowth_LFunctionTrivChar₁_one`: vertical-strip growth at large height.
 * `TauCeti.exists_norm_LFunctionTrivChar₁_one_le_rpow`: polynomial growth on vertical strips at
   every height.
@@ -110,6 +114,25 @@ theorem logDeriv_zetaEntireCompletion_eq_add_logDeriv_Gammaℝ {s : ℂ}
     rw [logDeriv_fun_mul (g := fun z : ℂ ↦ (Gammaℝ (z + 2))⁻¹) s hξ (inv_ne_zero hΓ)
       (differentiable_zetaEntireCompletion s) (hfun.inv hΓ), hl]
   linear_combination -hlog
+
+/-- Away from `0`, `1` and the zeros of `ζ`, the logarithmic derivative of the entire completion
+of zeta splits into those of `s (s - 1)`, of `Γℝ` (in digamma form) and of `ζ`. -/
+theorem logDeriv_zetaEntireCompletion_eq_add_logDeriv_riemannZeta {s : ℂ} (hs0 : s ≠ 0)
+    (hs1 : s ≠ 1) (hζ : riemannZeta s ≠ 0) :
+    logDeriv zetaEntireCompletion s =
+      s⁻¹ + (s - 1)⁻¹ + (digamma (s / 2) / 2 - (Real.log π : ℂ) / 2) +
+        logDeriv riemannZeta s := by
+  -- The poles of `Γℝ` other than `0` are trivial zeros of `ζ`.
+  have hΓ : Gammaℝ s ≠ 0 := by
+    rw [Ne, Gammaℝ_eq_zero_iff]
+    rintro ⟨_ | n, rfl⟩
+    · simp at hs0
+    · exact hζ (by simpa [neg_mul] using riemannZeta_neg_two_mul_nat_add_one n)
+  have hξ : zetaEntireCompletion s ≠ 0 := fun h ↦ hζ (zetaEntireCompletion_eq_zero_iff.mp h).1
+  rw [logDeriv_zetaEntireCompletion_eq_add_logDeriv_Gammaℝ hξ (Gammaℝ_add_two_ne_zero hΓ),
+    ← logDeriv_riemannZeta_add_inv_sub_one hs1 hζ, logDeriv_Gammaℝ_add_two hΓ,
+    logDeriv_Gammaℝ (ne_neg_two_mul_of_Gammaℝ_ne_zero hΓ)]
+  ring
 
 end TauCeti.LFunctions
 

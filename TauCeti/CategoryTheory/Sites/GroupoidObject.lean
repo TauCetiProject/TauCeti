@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.ContractedProduct
+public import Mathlib.CategoryTheory.Sites.CartesianMonoidal
+public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.MulActionSheaf
 
 /-!
 # Groupoid objects in presheaves and sheaves of sets
@@ -38,12 +39,15 @@ arrow from `x` to `g • x` (Stacks, Section 39.15 (0234), there for group schem
 ## Main declarations
 
 * `TauCeti.CategoryTheory.GroupoidObject C`: groupoid objects in presheaves of sets on `C`.
+* `TauCeti.CategoryTheory.GroupoidObject.e_unique`, `TauCeti.CategoryTheory.GroupoidObject.i_i`: the
+  identities are determined by the other data, and the inverse is an involution.
 * `TauCeti.CategoryTheory.GroupoidObject.isSeparated_X`: `X` is separated if `R` is.
 * `TauCeti.CategoryTheory.GroupoidObject.Fiber G U`: the groupoid of sections of `G` over `U`,
   with `Fiber.Hom.arr` the underlying section of `R` of a morphism.
 * `TauCeti.CategoryTheory.GroupoidObject.Hom`: morphisms of groupoid objects, pairs of morphisms
   `X ⟶ X'` and `R ⟶ R'` compatible with sources, targets and composition, and hence with
-  identities (`Hom.homR_e`), with identities `Hom.id` and composites `Hom.comp`.
+  identities (`Hom.homR_e`) and inverses (`Hom.homR_i`), with identities `Hom.id` and composites
+  `Hom.comp`.
 * `CategoryTheory.Sheaf.MulActionSheaf.actionGroupoid X`: the action groupoid of a sheaf of sets
   with an action of a sheaf of groups, with `actionGroupoid.homEquiv` identifying its morphisms
   `x ⟶ y` over `U` with the sections `g` of the group with `g • x = y`, and `isSheaf_R` the sheaf
@@ -143,6 +147,23 @@ lemma c_e' {U : Cᵒᵖ} (f : G.R.obj U) (y : G.X.obj U)
   obtain rfl : y = G.t.app U f := (G.s_e y).symm.trans h.symm
   exact G.c_e f
 
+/-- The composite of arrows depends only on the arrows. -/
+lemma c_congr {U : Cᵒᵖ} {f f' g g' : G.R.obj U} (hf : f = f') (hg : g = g')
+    (h : G.t.app U f = G.s.app U g) : G.c f g h = G.c f' g' (by rw [← hf, ← hg, h]) := by
+  subst hf hg
+  rfl
+
+variable {G} in
+/-- **Identities are unique**: a morphism `e' : X ⟶ R` which sends `x` to an arrow with target `x`
+that is a left unit for composition is `e`. -/
+lemma e_unique {e' : G.X ⟶ G.R}
+    (ht : ∀ ⦃U⦄ (x : G.X.obj U), G.t.app U (e'.app U x) = x)
+    (h : ∀ ⦃U⦄ (f : G.R.obj U), G.c (e'.app U (G.s.app U f)) f (ht _) = f) : e' = G.e := by
+  ext U x
+  have h₁ := h (G.e.app U x)
+  rw [c_e'] at h₁
+  rwa [G.s_e] at h₁
+
 variable {G} in
 /-- If the presheaf of arrows is separated, so is the presheaf of objects, since the identities
 `e : X ⟶ R` are a section of the source `s : R ⟶ X`. -/
@@ -238,6 +259,22 @@ lemma functor_ext {D : Type*} [Category* D] {F F' : D ⥤ Fiber.{w'} G U}
 
 end Fiber
 
+/-- An arrow from `x` to `x` which is equal to its square is the identity arrow of `x`. -/
+lemma eq_e_of_c_self (G : GroupoidObject.{w} C) {U : Cᵒᵖ} {r : G.R.obj U} {x : G.X.obj U}
+    (hs : G.s.app U r = x) (ht : G.t.app U r = x) (h : G.c r r (ht.trans hs.symm) = r) :
+    r = G.e.app U x := by
+  let φ : (⟨x⟩ : Fiber.{w} G U) ⟶ ⟨x⟩ := ⟨r, hs, ht⟩
+  have hφ : φ ≫ φ = φ ≫ 𝟙 _ := (Fiber.hom_ext h).trans (Category.comp_id φ).symm
+  exact congrArg Fiber.Hom.arr ((cancel_epi φ).1 hφ)
+
+/-- **The inverse is an involution.** -/
+@[simp]
+lemma i_i (G : GroupoidObject.{w} C) {U : Cᵒᵖ} (f : G.R.obj U) :
+    G.i.app U (G.i.app U f) = f := by
+  let φ : (⟨G.s.app U f⟩ : Fiber.{w} G U) ⟶ ⟨G.t.app U f⟩ := ⟨f, rfl, rfl⟩
+  have h := congrArg Fiber.Hom.arr (IsIso.inv_inv (f := φ))
+  rwa [Fiber.inv_arr, Fiber.inv_arr] at h
+
 section Hom
 
 variable (G) (G' : GroupoidObject.{w} C)
@@ -266,14 +303,31 @@ variable {G G'} {G'' : GroupoidObject.{w} C} (F : Hom G G')
 /-- A morphism of groupoid objects is compatible with identities. -/
 @[simp]
 lemma homR_e {U : Cᵒᵖ} (x : G.X.obj U) :
-    F.homR.app U (G.e.app U x) = G'.e.app U (F.homX.app U x) := by
-  let φ : (⟨F.homX.app U x⟩ : Fiber.{w} G' U) ⟶ ⟨F.homX.app U x⟩ :=
-    ⟨F.homR.app U (G.e.app U x), by rw [F.s_homR, G.s_e], by rw [F.t_homR, G.t_e]⟩
-  have hφ : φ ≫ φ = φ ≫ 𝟙 _ := by
-    rw [Category.comp_id]
-    refine Fiber.hom_ext ((F.homR_c _ _ (by rw [G.s_e, G.t_e])).symm.trans ?_)
-    exact congrArg (F.homR.app U) (G.e_c' x _ (by rw [G.s_e, G.t_e]))
-  exact congrArg Fiber.Hom.arr ((cancel_epi φ).1 hφ)
+    F.homR.app U (G.e.app U x) = G'.e.app U (F.homX.app U x) :=
+  G'.eq_e_of_c_self (by rw [F.s_homR, G.s_e]) (by rw [F.t_homR, G.t_e])
+    (by rw [← F.homR_c _ _ (by rw [G.s_e, G.t_e]), G.e_c'])
+
+/-- A morphism of groupoid objects is compatible with inverses. -/
+@[simp]
+lemma homR_i {U : Cᵒᵖ} (r : G.R.obj U) :
+    F.homR.app U (G.i.app U r) = G'.i.app U (F.homR.app U r) := by
+  let φ : (⟨G'.s.app U (F.homR.app U r)⟩ : Fiber.{w} G' U) ⟶ ⟨G'.t.app U (F.homR.app U r)⟩ :=
+    ⟨F.homR.app U r, rfl, rfl⟩
+  let ψ : (⟨G'.t.app U (F.homR.app U r)⟩ : Fiber.{w} G' U) ⟶ ⟨G'.s.app U (F.homR.app U r)⟩ :=
+    ⟨F.homR.app U (G.i.app U r), by rw [F.s_homR, G.s_i, F.t_homR],
+      by rw [F.t_homR, G.t_i, F.s_homR]⟩
+  have h : φ ≫ ψ = 𝟙 _ := Fiber.hom_ext <| by
+    rw [Fiber.comp_arr, Fiber.id_arr, ← F.homR_c _ _ (G.s_i r).symm, G.c_i, homR_e, F.s_homR]
+  rw [← Fiber.inv_arr φ, IsIso.inv_eq_of_hom_inv_id h]
+
+/-- If the composites of `π : X' ⟶ B` with the source and the target of `G'` agree, then so do the
+composites of `X ⟶ X' ⟶ B` with the source and the target of `G`: a groupoid object with a morphism
+to one over `B` is over `B`. -/
+lemma s_comp_homX_comp {B : Cᵒᵖ ⥤ Type w} (π : G'.X ⟶ B) (h : G'.s ≫ π = G'.t ≫ π) :
+    G.s ≫ F.homX ≫ π = G.t ≫ F.homX ≫ π := by
+  ext U r
+  exact (congrArg (π.app U) (F.s_homR r).symm).trans
+    (congr($(h).app U (F.homR.app U r)).trans (congrArg (π.app U) (F.t_homR r)))
 
 variable (G) in
 /-- The identity morphism of a groupoid object. -/

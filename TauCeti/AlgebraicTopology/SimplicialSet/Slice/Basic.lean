@@ -368,6 +368,13 @@ lemma objEquiv_apply {n : SimplexCategory} (σ : (slice p).obj (op n)) :
   rwa [← yonedaEquiv_comp, Category.id_comp, Equiv.apply_symm_apply, Equiv.symm_apply_apply,
     join.map_id, Category.id_comp] at h
 
+/-- The faces of the simplex of the slice given by a map `F : Δ[n + 1] ⟶ C_{/p}` are the
+restrictions of the corresponding map `Δ[n + 1] ⋆ K ⟶ C` along the faces of `Δ[n + 1]`. -/
+lemma objEquiv_δ_yonedaEquiv_coe {n : ℕ} (k : Fin (n + 2)) (F : Δ[n + 1] ⟶ slice p) :
+    (objEquiv ((slice p).δ k (yonedaEquiv F))).val =
+      join.map (stdSimplex.δ k) (𝟙 K) ≫ (homEquiv F).val := by
+  rw [← stdSimplex.yonedaEquiv_δ_comp, objEquiv_apply, Equiv.symm_apply_apply, homEquiv_comp_coe]
+
 /-- Maps to the slice are equal when the corresponding maps `X ⋆ K ⟶ C` are equal. -/
 lemma hom_ext {F G : X ⟶ slice p} (h : (homEquiv F).val = (homEquiv G).val) : F = G :=
   homEquiv.injective (Subtype.ext h)
@@ -531,6 +538,14 @@ lemma restrictionMap_fst (i : L ⟶ K) (p : X ⟶ S) (σ : K ⟶ X) :
 lemma restrictionMap_snd (i : L ⟶ K) (p : X ⟶ S) (σ : K ⟶ X) :
     restrictionMap i p σ ≫ Limits.pullback.snd _ _ = map (𝟙 K) p (by simp) :=
   Limits.pullback.lift_snd _ _ _
+
+/-- Restriction along an isomorphism of indexing simplicial sets is an isomorphism. -/
+instance isIso_restrictionMap_of_isIso_left (i : L ⟶ K) [IsIso i] (p : X ⟶ S) (σ : K ⟶ X) :
+    IsIso (restrictionMap i p σ) := by
+  have : IsIso (restrictionMap i p σ ≫ Limits.pullback.fst _ _) := by
+    rw [restrictionMap_fst]
+    infer_instance
+  exact IsIso.of_isIso_comp_right _ (Limits.pullback.fst _ _)
 
 /-- For an isomorphism `p`, the map `SSet.slice.restrictionMap i p σ` is an isomorphism. -/
 instance isIso_restrictionMap (i : L ⟶ K) (p : X ⟶ S) [IsIso p] (σ : K ⟶ X) :

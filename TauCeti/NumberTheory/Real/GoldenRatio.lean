@@ -13,6 +13,7 @@ public import Mathlib.NumberTheory.Real.GoldenRatio
 
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.RingTheory.Polynomial.SmallDegreeVieta
+import TauCeti.Analysis.Real.Sqrt.DecimalBounds
 
 /-!
 # Algebraic and numerical properties of the golden ratio
@@ -23,7 +24,8 @@ for instance to show that `φ` is a Pisot number and that the Mahler measure of 
 It also records the identity `φ⁻¹ = φ - 1`, which keeps computations with `φ⁻¹` inside `ℤ[φ]`, the
 Fibonacci recurrence for the powers of `φ⁻¹`, the integer and fractional parts of `φ` (so that `φ`
 is a fixed point of the Gauss map), the evaluation `TauCeti.goldenEval` of
-`ℤ[φ] = QuadraticAlgebra ℤ 1 1` at `φ`, the elementary bound `log φ < 1 / 2` (`φ² < e`), and the
+`ℤ[φ] = QuadraticAlgebra ℤ 1 1` at `φ`, the decimal bounds `1.6180339 < φ < 1.618034`, the
+elementary bound `log φ < 1 / 2` (`φ² < e`), and the
 lower bound `1 ≤ |q * φ - p| * |q * ψ - p|` for integers `p`
 and `q` that are not both zero, which holds because the product is the nonzero integer
 `p ^ 2 - p * q - q ^ 2`. Since `q * ψ - p = q * φ - p - q * √5`, this gives the bound
@@ -38,12 +40,14 @@ and `q` that are not both zero, which holds because the product is the nonzero i
 * `TauCeti.inv_goldenRatio_eq_goldenRatio_sub_one`, `TauCeti.inv_goldenRatio_sq`,
   `TauCeti.sqrt_one_sub_inv_goldenRatio`: `φ⁻¹ = φ - 1`, `φ⁻¹ ^ 2 = 1 - φ⁻¹` and
   `√(1 - φ⁻¹) = φ⁻¹`.
+* `TauCeti.inv_goldenRatio_mem_Ioo`: `φ⁻¹ ∈ (0, 1)`.
 * `TauCeti.inv_goldenRatio_pow_add_two_add_pow_add_one`,
   `TauCeti.goldenRatio_sq_mul_inv_goldenRatio_pow_add_two`:
   `φ⁻¹ ^ (n + 2) + φ⁻¹ ^ (n + 1) = φ⁻¹ ^ n` and `φ ^ 2 * φ⁻¹ ^ (n + 2) = φ⁻¹ ^ n`.
 * `TauCeti.inv_goldenRatio_pow_lt_pow_of_lt`: the powers of `φ⁻¹` are strictly decreasing.
 * `TauCeti.goldenEval_apply`: the evaluation at `φ` sends `a + b ω` to `a + b φ`.
 * `Nat.goldenRatio_pow_le_mul_fib_succ`: `φ ^ n ≤ φ * fib (n + 1)`.
+* `TauCeti.goldenRatio_gt_d7`, `TauCeti.goldenRatio_lt_d6`: `1.6180339 < φ < 1.618034`.
 * `TauCeti.log_goldenRatio_lt_one_half`: `Real.log Real.goldenRatio < 1 / 2`.
 * `TauCeti.one_le_abs_mul_goldenRatio_sub_mul_abs_mul_goldenConj_sub`: for integers `p` and `q`
   that are not both zero, `1 ≤ |q * φ - p| * |q * ψ - p|`.
@@ -78,9 +82,13 @@ theorem inv_goldenRatio_sq : φ⁻¹ ^ 2 = 1 - φ⁻¹ := by
   rw [Real.inv_goldenRatio, neg_sq, Real.goldenConj_sq]
   ring
 
+/-- The inverse `φ⁻¹ = (√5 - 1) / 2` of the golden ratio lies in `(0, 1)`. -/
+theorem inv_goldenRatio_mem_Ioo : φ⁻¹ ∈ Set.Ioo 0 1 :=
+  ⟨inv_pos.2 Real.goldenRatio_pos, inv_lt_one_of_one_lt₀ Real.one_lt_goldenRatio⟩
+
 /-- The square root of `1 - φ⁻¹` is the inverse `φ⁻¹` of the golden ratio. -/
 theorem sqrt_one_sub_inv_goldenRatio : √(1 - φ⁻¹) = φ⁻¹ := by
-  rw [← inv_goldenRatio_sq, Real.sqrt_sq (inv_pos.2 Real.goldenRatio_pos).le]
+  rw [← inv_goldenRatio_sq, Real.sqrt_sq inv_goldenRatio_mem_Ioo.1.le]
 
 /-- The powers of `φ⁻¹` satisfy the Fibonacci recurrence:
 `φ⁻¹ ^ (n + 2) + φ⁻¹ ^ (n + 1) = φ⁻¹ ^ n`. -/
@@ -98,8 +106,7 @@ theorem goldenRatio_sq_mul_inv_goldenRatio_pow_add_two (n : ℕ) :
 
 /-- The powers of `φ⁻¹` are strictly decreasing: `φ⁻¹ ^ j < φ⁻¹ ^ i` for `i < j`. -/
 theorem inv_goldenRatio_pow_lt_pow_of_lt {i j : ℕ} (h : i < j) : φ⁻¹ ^ j < φ⁻¹ ^ i :=
-  pow_lt_pow_right_of_lt_one₀ (inv_pos.2 Real.goldenRatio_pos)
-    (inv_lt_one_of_one_lt₀ Real.one_lt_goldenRatio) h
+  pow_lt_pow_right_of_lt_one₀ inv_goldenRatio_mem_Ioo.1 inv_goldenRatio_mem_Ioo.2 h
 
 /-- Evaluation of `ℤ[φ] = QuadraticAlgebra ℤ 1 1`, whose generator `ω` satisfies `ω² = 1 + ω`, at
 the golden ratio. -/
@@ -142,6 +149,16 @@ theorem _root_.Nat.goldenRatio_pow_le_mul_fib_succ (n : ℕ) : φ ^ n ≤ φ * N
     rw [← Real.goldenRatio_mul_fib_succ_add_fib, Nat.fib_add_two]
     push_cast
     nlinarith [Real.one_lt_goldenRatio, (Nat.cast_nonneg (Nat.fib n) : (0 : ℝ) ≤ _)]
+
+/-- The golden ratio is greater than `1.6180339`. -/
+theorem goldenRatio_gt_d7 : 1.6180339 < Real.goldenRatio := by
+  rw [Real.goldenRatio]
+  linarith [sqrt_five_gt_d7]
+
+/-- The golden ratio is less than `1.618034`. -/
+theorem goldenRatio_lt_d6 : Real.goldenRatio < 1.618034 := by
+  rw [Real.goldenRatio]
+  linarith [sqrt_five_lt_d6]
 
 /-- The natural logarithm of the golden ratio is strictly less than `1 / 2`. -/
 theorem log_goldenRatio_lt_one_half : Real.log Real.goldenRatio < 1 / 2 := by

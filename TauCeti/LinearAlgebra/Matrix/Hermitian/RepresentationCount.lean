@@ -5,13 +5,20 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Matrix.ColumnRowPartitioned
 public import Mathlib.LinearAlgebra.InvariantBasisNumber
 public import Mathlib.LinearAlgebra.Matrix.ConjTranspose
+public import Mathlib.LinearAlgebra.Matrix.Hermitian
 public import Mathlib.LinearAlgebra.Matrix.SesquilinearForm
 public import Mathlib.SetTheory.Cardinal.Finite
 import Mathlib.Algebra.Star.Pi
 import TauCeti.LinearAlgebra.BilinearMap.Gram.Congruence
+import TauCeti.LinearAlgebra.Matrix.Block.Congruence
 import TauCeti.LinearAlgebra.Matrix.ConjTranspose
+import TauCeti.LinearAlgebra.Matrix.ConjTranspose.Submatrix
+import TauCeti.LinearAlgebra.Matrix.DotProduct
+import TauCeti.LinearAlgebra.Matrix.Reindex
+import TauCeti.LinearAlgebra.Matrix.RowCol
 import TauCeti.LinearAlgebra.Matrix.ToLin
 
 /-!
@@ -23,11 +30,21 @@ the zero map can preserve a zero form but is not an embedding of a nonzero modul
 
 The counts use `Nat.card`, which returns zero for an infinite solution set. The solution sets are
 finite for finite index types over a finite coefficient semiring.
-These counts are unchanged by invertible source and target coordinate changes or by transposing
-both Gram matrices. When `B.mulVecLin` is injective, every representation is injective, so the
-two counts agree. Empty sources have count one.
+These counts are unchanged by invertible source and target coordinate changes, by relabelling the
+indices of either Gram matrix (`Matrix.hermitianRepresentationEquivSubmatrix`,
+`Matrix.hermitianEmbeddingEquivSubmatrix`), or by transposing both Gram matrices. When
+`B.mulVecLin` is injective, every representation is injective, so the two counts agree. Empty
+sources have count one.
 Over a semiring with the strong rank condition, embeddings into a smaller dimensional target
-have count zero.
+have count zero. A source of rank one is a single vector: for a singleton index type,
+`Matrix.hermitianRepresentationEquivOfUnique` identifies the representations with the vectors `v`
+such that `star v ⬝ᵥ G *ᵥ v` is the entry of `B`, and over a domain
+`Matrix.hermitianEmbeddingEquivOfUnique` identifies the embeddings with the nonzero such vectors.
+
+For a hermitian target, a representation of an orthogonal sum `A ⊕ D` is a representation of `A`
+together with a representation of `D` orthogonal to it
+(`Matrix.IsHermitian.hermitianRepresentationEquivFromBlocks`), and it is an embedding exactly when
+the two are jointly injective (`Matrix.IsHermitian.hermitianEmbeddingEquivFromBlocks`).
 
 The definitions apply to arbitrary Gram matrices over a commutative star semiring, without a
 hermitian hypothesis. For hermitian matrices they count the form-preserving maps used in local
@@ -288,7 +305,238 @@ theorem hermitianEmbeddingCount_conjTranspose_mul_mul_left [DecidableEq m]
     hermitianEmbeddingCount (P.valᴴ * G * P.val) B = hermitianEmbeddingCount G B :=
   (Nat.card_congr (hermitianEmbeddingEquivTarget G B P)).symm
 
+section Relabelling
+
+variable {S m' n' : Type*} [Fintype m']
+
+omit [Fintype n] in
+/-- Relabelling the basis of the target along `e` and that of the source along `f` sends a
+representation `X` to `X.submatrix e f`. -/
+def hermitianRepresentationEquivSubmatrix [AddCommMonoid S] [Mul S] [Star S] (G : Matrix m m S)
+    (B : Matrix n n S) (e : m' ≃ m) (f : n' ≃ n) :
+    {X : Matrix m n S // Xᴴ * G * X = B} ≃
+      {X : Matrix m' n' S // Xᴴ * G.submatrix e e * X = B.submatrix f f} :=
+  (reindex e.symm f.symm).subtypeEquiv fun X ↦ by
+    simpa only [reindex_apply, Equiv.symm_symm] using
+      (conjTranspose_submatrix_mul_mul_submatrix_eq_iff X G B e f).symm
+
+omit [Fintype n] in
+/-- Relabelling a representation relabels its rows and columns. -/
+@[simp]
+theorem hermitianRepresentationEquivSubmatrix_apply_val [AddCommMonoid S] [Mul S] [Star S]
+    (G : Matrix m m S) (B : Matrix n n S) (e : m' ≃ m) (f : n' ≃ n)
+    (X : {X : Matrix m n S // Xᴴ * G * X = B}) :
+    (hermitianRepresentationEquivSubmatrix G B e f X).val = X.val.submatrix e f :=
+  (rfl)
+
+omit [Fintype n] in
+/-- The inverse relabelling of a representation is along the inverse bijections. -/
+@[simp]
+theorem hermitianRepresentationEquivSubmatrix_symm_apply_val [AddCommMonoid S] [Mul S] [Star S]
+    (G : Matrix m m S) (B : Matrix n n S) (e : m' ≃ m) (f : n' ≃ n)
+    (X : {X : Matrix m' n' S // Xᴴ * G.submatrix e e * X = B.submatrix f f}) :
+    ((hermitianRepresentationEquivSubmatrix G B e f).symm X).val =
+      X.val.submatrix e.symm f.symm :=
+  (rfl)
+
+/-- Relabelling the bases of the target and of the source restricts to a bijection on injective
+representations. -/
+def hermitianEmbeddingEquivSubmatrix [Fintype n'] [CommSemiring S] [Star S] (G : Matrix m m S)
+    (B : Matrix n n S) (e : m' ≃ m) (f : n' ≃ n) :
+    {X : Matrix m n S // Xᴴ * G * X = B ∧ Function.Injective X.mulVecLin} ≃
+      {X : Matrix m' n' S //
+        Xᴴ * G.submatrix e e * X = B.submatrix f f ∧ Function.Injective X.mulVecLin} :=
+  (reindex e.symm f.symm).subtypeEquiv fun X ↦ by
+    simp only [reindex_apply, Equiv.symm_symm, conjTranspose_submatrix_mul_mul_submatrix_eq_iff,
+      coe_mulVecLin, mulVec_injective_submatrix_equiv_iff]
+
+/-- Relabelling an embedding relabels its rows and columns. -/
+@[simp]
+theorem hermitianEmbeddingEquivSubmatrix_apply_val [Fintype n'] [CommSemiring S] [Star S]
+    (G : Matrix m m S) (B : Matrix n n S) (e : m' ≃ m) (f : n' ≃ n)
+    (X : {X : Matrix m n S // Xᴴ * G * X = B ∧ Function.Injective X.mulVecLin}) :
+    (hermitianEmbeddingEquivSubmatrix G B e f X).val = X.val.submatrix e f :=
+  (rfl)
+
+/-- The inverse relabelling of an embedding is along the inverse bijections. -/
+@[simp]
+theorem hermitianEmbeddingEquivSubmatrix_symm_apply_val [Fintype n'] [CommSemiring S] [Star S]
+    (G : Matrix m m S) (B : Matrix n n S) (e : m' ≃ m) (f : n' ≃ n)
+    (X : {X : Matrix m' n' S //
+      Xᴴ * G.submatrix e e * X = B.submatrix f f ∧ Function.Injective X.mulVecLin}) :
+    ((hermitianEmbeddingEquivSubmatrix G B e f).symm X).val = X.val.submatrix e.symm f.symm :=
+  (rfl)
+
+omit [Fintype n] [Fintype m'] in
+/-- The representation count is unchanged by relabelling the basis of the source. -/
+@[simp]
+theorem hermitianRepresentationCount_submatrix_equiv_right
+    (G : Matrix m m R) (B : Matrix n n R) (f : n' ≃ n) :
+    hermitianRepresentationCount G (B.submatrix f f) = hermitianRepresentationCount G B := by
+  simpa only [hermitianRepresentationCount_def, Equiv.coe_refl, submatrix_id_id] using
+    (Nat.card_congr (hermitianRepresentationEquivSubmatrix G B (Equiv.refl m) f)).symm
+
+omit [Fintype n] in
+/-- The representation count is unchanged by relabelling the basis of the target. -/
+@[simp]
+theorem hermitianRepresentationCount_submatrix_equiv_left
+    (G : Matrix m m R) (B : Matrix n n R) (e : m' ≃ m) :
+    hermitianRepresentationCount (G.submatrix e e) B = hermitianRepresentationCount G B := by
+  simpa only [hermitianRepresentationCount_def, Equiv.coe_refl, submatrix_id_id] using
+    (Nat.card_congr (hermitianRepresentationEquivSubmatrix G B e (Equiv.refl n))).symm
+
+omit [Fintype m'] in
+/-- The embedding count is unchanged by relabelling the basis of the source. -/
+@[simp]
+theorem hermitianEmbeddingCount_submatrix_equiv_right [Fintype n']
+    (G : Matrix m m R) (B : Matrix n n R) (f : n' ≃ n) :
+    hermitianEmbeddingCount G (B.submatrix f f) = hermitianEmbeddingCount G B := by
+  simpa only [hermitianEmbeddingCount_def, Equiv.coe_refl, submatrix_id_id] using
+    (Nat.card_congr (hermitianEmbeddingEquivSubmatrix G B (Equiv.refl m) f)).symm
+
+/-- The embedding count is unchanged by relabelling the basis of the target. -/
+@[simp]
+theorem hermitianEmbeddingCount_submatrix_equiv_left
+    (G : Matrix m m R) (B : Matrix n n R) (e : m' ≃ m) :
+    hermitianEmbeddingCount (G.submatrix e e) B = hermitianEmbeddingCount G B := by
+  simpa only [hermitianEmbeddingCount_def, Equiv.coe_refl, submatrix_id_id] using
+    (Nat.card_congr (hermitianEmbeddingEquivSubmatrix G B e (Equiv.refl n))).symm
+
+end Relabelling
+
 end Coordinates
+
+section FromBlocks
+
+variable {k : Type*}
+
+section Semiring
+
+variable {S : Type*} [Semiring S] [StarRing S] {G : Matrix m m S}
+
+omit [Fintype n] in
+/-- **Representations of an orthogonal sum.** For a hermitian form `G`, a representation of the
+orthogonal sum `A ⊕ D` is a representation `P` of `A` together with a representation `Y` of `D`
+that is orthogonal to `P`. -/
+def IsHermitian.hermitianRepresentationEquivFromBlocks (hG : G.IsHermitian) (A : Matrix k k S)
+    (D : Matrix n n S) :
+    {X : Matrix m (k ⊕ n) S // Xᴴ * G * X = Matrix.fromBlocks A 0 0 D} ≃
+      Σ P : {P : Matrix m k S // Pᴴ * G * P = A},
+        {Y : Matrix m n S // Yᴴ * G * Y = D ∧ (P.valᴴ * G) * Y = 0} where
+  toFun X :=
+    have h := hG.conjTranspose_fromCols_mul_mul_fromCols_eq_fromBlocks_zero_iff.1
+      ((fromCols_toCols X.val).symm ▸ X.property)
+    ⟨⟨X.val.toCols₁, h.1⟩, ⟨X.val.toCols₂, h.2⟩⟩
+  invFun s := ⟨fromCols s.fst.val s.snd.val,
+    hG.conjTranspose_fromCols_mul_mul_fromCols_eq_fromBlocks_zero_iff.2
+      ⟨s.fst.property, s.snd.property⟩⟩
+  left_inv X := Subtype.ext (fromCols_toCols X.val)
+  right_inv _ := Sigma.subtype_ext (Subtype.ext (toCols₁_fromCols _ _)) (toCols₂_fromCols _ _)
+
+omit [Fintype n] in
+/-- The component of a representation of `A ⊕ D` on `A` consists of its first columns. -/
+@[simp]
+theorem IsHermitian.hermitianRepresentationEquivFromBlocks_apply_fst_val (hG : G.IsHermitian)
+    (A : Matrix k k S) (D : Matrix n n S)
+    (X : {X : Matrix m (k ⊕ n) S // Xᴴ * G * X = Matrix.fromBlocks A 0 0 D}) :
+    (hG.hermitianRepresentationEquivFromBlocks A D X).fst.val = X.val.toCols₁ :=
+  (rfl)
+
+omit [Fintype n] in
+/-- The component of a representation of `A ⊕ D` on `D` consists of its last columns. -/
+@[simp]
+theorem IsHermitian.hermitianRepresentationEquivFromBlocks_apply_snd_val (hG : G.IsHermitian)
+    (A : Matrix k k S) (D : Matrix n n S)
+    (X : {X : Matrix m (k ⊕ n) S // Xᴴ * G * X = Matrix.fromBlocks A 0 0 D}) :
+    (hG.hermitianRepresentationEquivFromBlocks A D X).snd.val = X.val.toCols₂ :=
+  (rfl)
+
+omit [Fintype n] in
+/-- The representation of `A ⊕ D` with components `P` and `Y` is the matrix `(P | Y)`. -/
+@[simp]
+theorem IsHermitian.hermitianRepresentationEquivFromBlocks_symm_apply_val (hG : G.IsHermitian)
+    (A : Matrix k k S) (D : Matrix n n S)
+    (s : Σ P : {P : Matrix m k S // Pᴴ * G * P = A},
+      {Y : Matrix m n S // Yᴴ * G * Y = D ∧ (P.valᴴ * G) * Y = 0}) :
+    ((hG.hermitianRepresentationEquivFromBlocks A D).symm s).val =
+      fromCols s.fst.val s.snd.val :=
+  (rfl)
+
+end Semiring
+
+variable [Fintype k] {G : Matrix m m R}
+
+/-- **Embeddings of an orthogonal sum.** For a hermitian form `G`, an injective representation of
+the orthogonal sum `A ⊕ D` is an injective representation `P` of `A` together with a representation
+`Y` of `D` that is orthogonal to `P` and for which `(P | Y)` is injective. -/
+def IsHermitian.hermitianEmbeddingEquivFromBlocks (hG : G.IsHermitian) (A : Matrix k k R)
+    (D : Matrix n n R) :
+    {X : Matrix m (k ⊕ n) R //
+        Xᴴ * G * X = Matrix.fromBlocks A 0 0 D ∧ Function.Injective X.mulVecLin} ≃
+      Σ P : {P : Matrix m k R // Pᴴ * G * P = A ∧ Function.Injective P.mulVecLin},
+        {Y : Matrix m n R // Yᴴ * G * Y = D ∧ (P.valᴴ * G) * Y = 0 ∧
+          Function.Injective (fromCols P.val Y).mulVecLin} where
+  toFun X :=
+    let s := hG.hermitianRepresentationEquivFromBlocks A D ⟨X.val, X.property.1⟩
+    have hX : Function.Injective (fromCols s.fst.val s.snd.val).mulVecLin := by
+      rw [hG.hermitianRepresentationEquivFromBlocks_apply_snd_val,
+        hG.hermitianRepresentationEquivFromBlocks_apply_fst_val, fromCols_toCols]
+      exact X.property.2
+    have hcol : (fromCols s.fst.val s.snd.val).col ∘ Sum.inl = s.fst.val.col :=
+      funext₂ fun j i ↦ by
+        rw [Function.comp_apply, col_apply, col_apply, fromCols_apply_inl]
+    ⟨⟨s.fst.val, s.fst.property, by
+        rw [coe_mulVecLin, mulVec_injective_iff] at hX ⊢
+        rw [← hcol]
+        exact hX.comp Sum.inl Sum.inl_injective⟩,
+      ⟨s.snd.val, s.snd.property.1, s.snd.property.2, hX⟩⟩
+  invFun s :=
+    let X := (hG.hermitianRepresentationEquivFromBlocks A D).symm
+      ⟨⟨s.fst.val, s.fst.property.1⟩, ⟨s.snd.val, s.snd.property.1, s.snd.property.2.1⟩⟩
+    ⟨X.val, X.property, by
+      rw [hG.hermitianRepresentationEquivFromBlocks_symm_apply_val]
+      exact s.snd.property.2.2⟩
+  left_inv X := Subtype.ext <| by
+    simp only [hermitianRepresentationEquivFromBlocks_symm_apply_val,
+      hermitianRepresentationEquivFromBlocks_apply_fst_val,
+      hermitianRepresentationEquivFromBlocks_apply_snd_val, fromCols_toCols]
+  right_inv s := Sigma.subtype_ext
+    (Subtype.ext <| by
+      simp only [hermitianRepresentationEquivFromBlocks_apply_fst_val,
+        hermitianRepresentationEquivFromBlocks_symm_apply_val, toCols₁_fromCols])
+    (by
+      simp only [hermitianRepresentationEquivFromBlocks_apply_snd_val,
+        hermitianRepresentationEquivFromBlocks_symm_apply_val, toCols₂_fromCols])
+
+/-- The component of an embedding of `A ⊕ D` on `A` consists of its first columns. -/
+@[simp]
+theorem IsHermitian.hermitianEmbeddingEquivFromBlocks_apply_fst_val (hG : G.IsHermitian)
+    (A : Matrix k k R) (D : Matrix n n R)
+    (X : {X : Matrix m (k ⊕ n) R //
+      Xᴴ * G * X = Matrix.fromBlocks A 0 0 D ∧ Function.Injective X.mulVecLin}) :
+    (hG.hermitianEmbeddingEquivFromBlocks A D X).fst.val = X.val.toCols₁ :=
+  (rfl)
+
+/-- The component of an embedding of `A ⊕ D` on `D` consists of its last columns. -/
+@[simp]
+theorem IsHermitian.hermitianEmbeddingEquivFromBlocks_apply_snd_val (hG : G.IsHermitian)
+    (A : Matrix k k R) (D : Matrix n n R)
+    (X : {X : Matrix m (k ⊕ n) R //
+      Xᴴ * G * X = Matrix.fromBlocks A 0 0 D ∧ Function.Injective X.mulVecLin}) :
+    (hG.hermitianEmbeddingEquivFromBlocks A D X).snd.val = X.val.toCols₂ :=
+  (rfl)
+
+/-- The embedding of `A ⊕ D` with components `P` and `Y` is the matrix `(P | Y)`. -/
+@[simp]
+theorem IsHermitian.hermitianEmbeddingEquivFromBlocks_symm_apply_val (hG : G.IsHermitian)
+    (A : Matrix k k R) (D : Matrix n n R)
+    (s : Σ P : {P : Matrix m k R // Pᴴ * G * P = A ∧ Function.Injective P.mulVecLin},
+      {Y : Matrix m n R // Yᴴ * G * Y = D ∧ (P.valᴴ * G) * Y = 0 ∧
+        Function.Injective (fromCols P.val Y).mulVecLin}) :
+    ((hG.hermitianEmbeddingEquivFromBlocks A D).symm s).val = fromCols s.fst.val s.snd.val :=
+  (rfl)
+
+end FromBlocks
 
 omit [Fintype n] in
 /-- Interchanging the two arguments in both forms preserves the representation count. -/
@@ -327,6 +575,93 @@ theorem hermitianEmbeddingCount_eq_zero_of_card_lt [StrongRankCondition R]
     refine ⟨fun X ↦ ?_⟩
     exact (not_le_of_gt h) (card_le_of_injective R X.val.mulVecLin X.property.2)
   exact Nat.card_of_isEmpty
+
+section Unique
+
+variable [Unique n]
+
+omit [Fintype n] in
+/-- For a singleton source index type, a representation `X` is determined by its column. -/
+def hermitianRepresentationEquivOfUnique (G : Matrix m m R) (B : Matrix n n R) :
+    {X : Matrix m n R // Xᴴ * G * X = B} ≃
+      {v : m → R // star v ⬝ᵥ G *ᵥ v = B default default} where
+  toFun X := ⟨X.val.col default, (conjTranspose_mul_mul_eq_iff_of_unique X.val G B).1 X.property⟩
+  invFun v := ⟨replicateCol n v.val, (conjTranspose_mul_mul_eq_iff_of_unique _ G B).2 <| by
+    rw [col_replicateCol, v.property]⟩
+  left_inv X := Subtype.ext (replicateCol_col_default X.val)
+  right_inv v := Subtype.ext (col_replicateCol v.val default)
+
+omit [Fintype n] in
+/-- The column equivalence of a rank-one source takes a representation to its column. -/
+@[simp]
+theorem hermitianRepresentationEquivOfUnique_apply_val (G : Matrix m m R) (B : Matrix n n R)
+    (X : {X : Matrix m n R // Xᴴ * G * X = B}) :
+    (hermitianRepresentationEquivOfUnique G B X).val = X.val.col default :=
+  (rfl)
+
+omit [Fintype n] in
+/-- The inverse column equivalence of a rank-one source takes a vector to the one-column matrix
+with that column. -/
+@[simp]
+theorem hermitianRepresentationEquivOfUnique_symm_apply_val (G : Matrix m m R) (B : Matrix n n R)
+    (v : {v : m → R // star v ⬝ᵥ G *ᵥ v = B default default}) :
+    ((hermitianRepresentationEquivOfUnique G B).symm v).val = replicateCol n v.val :=
+  (rfl)
+
+omit [Fintype n] in
+/-- **Representations of a rank-one source.** For a singleton source index type, the
+representation count is the number of vectors `v` with `star v ⬝ᵥ G *ᵥ v` equal to the single
+entry of `B`. -/
+theorem hermitianRepresentationCount_eq_natCard_star_dotProduct_mulVec
+    (G : Matrix m m R) (B : Matrix n n R) :
+    hermitianRepresentationCount G B =
+      Nat.card {v : m → R // star v ⬝ᵥ G *ᵥ v = B default default} :=
+  Nat.card_congr (hermitianRepresentationEquivOfUnique G B)
+
+/-- Over a domain, for a singleton source index type, an embedding `X` is determined by its
+column, which is a nonzero vector: a one-column matrix is injective exactly when its column is
+nonzero. -/
+def hermitianEmbeddingEquivOfUnique [IsDomain R] (G : Matrix m m R) (B : Matrix n n R) :
+    {X : Matrix m n R // Xᴴ * G * X = B ∧ Function.Injective X.mulVecLin} ≃
+      {v : m → R // star v ⬝ᵥ G *ᵥ v = B default default ∧ v ≠ 0} where
+  toFun X := ⟨X.val.col default,
+    (conjTranspose_mul_mul_eq_iff_of_unique X.val G B).1 X.property.1, by
+      rw [← mulVec_replicateCol_injective_iff (ι := n), replicateCol_col_default, ← coe_mulVecLin]
+      exact X.property.2⟩
+  invFun v := ⟨replicateCol n v.val, (conjTranspose_mul_mul_eq_iff_of_unique _ G B).2 <| by
+    rw [col_replicateCol, v.property.1], by
+      rw [coe_mulVecLin]
+      exact mulVec_replicateCol_injective_iff.2 v.property.2⟩
+  left_inv X := Subtype.ext (replicateCol_col_default X.val)
+  right_inv v := Subtype.ext (col_replicateCol v.val default)
+
+/-- The column equivalence of a rank-one source takes an embedding to its column. -/
+@[simp]
+theorem hermitianEmbeddingEquivOfUnique_apply_val [IsDomain R]
+    (G : Matrix m m R) (B : Matrix n n R)
+    (X : {X : Matrix m n R // Xᴴ * G * X = B ∧ Function.Injective X.mulVecLin}) :
+    (hermitianEmbeddingEquivOfUnique G B X).val = X.val.col default :=
+  (rfl)
+
+/-- The inverse column equivalence of a rank-one source takes a nonzero vector to the one-column
+matrix with that column. -/
+@[simp]
+theorem hermitianEmbeddingEquivOfUnique_symm_apply_val [IsDomain R]
+    (G : Matrix m m R) (B : Matrix n n R)
+    (v : {v : m → R // star v ⬝ᵥ G *ᵥ v = B default default ∧ v ≠ 0}) :
+    ((hermitianEmbeddingEquivOfUnique G B).symm v).val = replicateCol n v.val :=
+  (rfl)
+
+/-- **Embeddings of a rank-one source.** Over a domain, for a singleton source index type, the
+embedding count is the number of nonzero vectors `v` with `star v ⬝ᵥ G *ᵥ v` equal to the single
+entry of `B`: a one-column matrix is injective exactly when its column is nonzero. -/
+theorem hermitianEmbeddingCount_eq_natCard_star_dotProduct_mulVec [IsDomain R]
+    (G : Matrix m m R) (B : Matrix n n R) :
+    hermitianEmbeddingCount G B =
+      Nat.card {v : m → R // star v ⬝ᵥ G *ᵥ v = B default default ∧ v ≠ 0} :=
+  Nat.card_congr (hermitianEmbeddingEquivOfUnique G B)
+
+end Unique
 
 end Matrix
 

@@ -50,8 +50,9 @@ are proved here. Throughout this file `map_` is reserved, as elsewhere in the
 * `TauCeti.IsChevalleySystem.eq_of_aut_apply_eq_smul`: commuting with the Chevalley involution
   makes the scalars at `α` and `-α` equal, which together with
   `TauCeti.IsSl2System.mul_eq_one_of_map_eq_smul` makes each a square root of one.
-* `TauCeti.IsChevalleySystem.aut_apply_eq_or_eq_neg`: hence a root vector is carried to the root
-  vector of the permuted root, up to sign.
+* `TauCeti.IsChevalleySystem.aut_apply_eq_or_eq_neg`: a root vector is carried to the root
+  vector of the permuted root, up to sign, since the transported family is again a Chevalley system
+  for the same involution.
 * `TauCeti.IsChevalleySystem.exists_sign_aut_apply`: the same statement with the signs collected
   into a single function.
 
@@ -103,25 +104,15 @@ theorem eq_of_aut_apply_eq_smul (hcomm : ∀ z : L, σ (ω z) = ω (σ z)) {α :
 /-- **A normalising automorphism commuting with the Chevalley involution moves each root vector to
 the root vector of the permuted root, up to sign.**
 
-The two scalars attached to `α` and `-α` multiply to one and are equal, so each is a square root of
-one in a field. No sign is claimed for any particular root: the type-`A` graph automorphism already
-shows that they cannot all be made `+1`. -/
+The transport of the system along `σ` is again a Chevalley system for the same involution, and two
+such systems differ by signs (`TauCeti.IsChevalleySystem.eq_or_eq_neg`). No sign is claimed for any
+particular root: the type-`A` graph automorphism already shows that they cannot all be made `+1`. -/
 theorem aut_apply_eq_or_eq_neg (hcomm : ∀ z : L, σ (ω z) = ω (σ z)) (α : Weight K H L) :
     σ (x α) = x (weightPerm σ hσ α) ∨ σ (x α) = -x (weightPerm σ hσ α) := by
-  by_cases hα : α.IsNonZero
-  · obtain ⟨c, _, hc⟩ := hx.toIsSl2System.exists_map_eq_smul σ hσ hα
-    obtain ⟨d, _, hd⟩ := hx.toIsSl2System.exists_map_eq_smul σ hσ hα.neg
-    rw [weightPerm_neg] at hd
-    have hcd : c * d = 1 := hx.toIsSl2System.mul_eq_one_of_map_eq_smul σ hσ hα hc hd
-    have hceq : c = d := hx.eq_of_aut_apply_eq_smul σ hσ hcomm hα hc hd
-    have hsq : c * c = 1 := by rwa [← hceq] at hcd
-    rcases mul_self_eq_one_iff.mp hsq with h | h
-    · exact Or.inl (by rw [hc, h, one_smul])
-    · exact Or.inr (by rw [hc, h, neg_smul, one_smul])
-  · rw [not_not] at hα
-    rw [hx.toIsSl2System.eq_zero_of_isZero α hα,
-      hx.toIsSl2System.eq_zero_of_isZero _ ((weightPerm_isZero_iff σ hσ).mpr hα), map_zero]
-    exact Or.inl rfl
+  have hy : IsChevalleySystem ω fun β ↦ σ (x ((weightPerm σ hσ).symm β)) :=
+    ⟨hx.toIsSl2System.map σ hσ, fun β ↦ by
+      rw [weightPerm_symm_neg, ← hcomm, hx.map_root, map_neg]⟩
+  simpa only [Equiv.symm_apply_apply] using hx.eq_or_eq_neg hy (weightPerm σ hσ α)
 
 /-- The signs of `TauCeti.IsChevalleySystem.aut_apply_eq_or_eq_neg`, collected into one function.
 This is the form `γ (x_α) = ε_α • x_{γ α}` in which a graph automorphism of a pinned group is

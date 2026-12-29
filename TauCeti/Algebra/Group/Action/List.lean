@@ -8,13 +8,15 @@ module
 public import Mathlib.Algebra.BigOperators.Group.List.Basic
 public import Mathlib.Algebra.Group.Action.Defs
 public import Mathlib.Algebra.GroupWithZero.Action.Defs
+import Mathlib.Data.Nat.Order.Lemmas
 import TauCeti.Algebra.Group.Action.SemiconjBy
 
 /-!
 # Actions of list products
 
 Evaluation of a list product and its inverse in a monoid or group action as a right fold and a
-left fold of inverse actions (`List.prod_smul`, `List.inv_prod_smul`).
+left fold of inverse actions (`List.prod_smul`, `List.inv_prod_smul`). Scalars factor out of a
+product of multiples of a single element (`List.prod_map_smul_eq_prod_map_smul_pow`).
 
 For a family `g i` that acts on a type with a zero, nilpotence at a point is expressed by words: all
 products of `t` of the `g i` kill the point.
@@ -23,8 +25,13 @@ products of `t` of the `g i` kill the point.
   words of length `t` kill `g i • x`.
 * `TauCeti.list_prod_map_smul_eq_zero_of_pow_smul_eq_zero`: the words in a single letter `i` are
   the powers of `g i`.
+* `TauCeti.list_prod_map_smul_eq_zero_of_le_length`: if all words of length `l` kill `x`, then so do
+  all words of length at least `l`.
 * `TauCeti.list_prod_map_smul_smul_eq_zero_of_mul_eq_smul`: a word that kills `x` kills `a • x` if
   its letters commute with `a` up to a scalar.
+* `TauCeti.exists_list_prod_smul_ne_zero_and_forall_smul_eq_zero`: if all words of some length send
+  `v ≠ 0` to zero, then some word sends `v` to a nonzero element that every `g i` sends to zero.
+  Raising operators of representations use this to produce highest-weight vectors.
 -/
 
 public section
@@ -45,6 +52,16 @@ theorem inv_prod_smul {G α : Type*} [Group G] [MulAction G α] (l : List G) (a 
   induction l generalizing a with
   | nil => simp
   | cons g l ih => simp [mul_inv_rev, mul_smul, ih]
+
+/-- Scalars factor out of a product of multiples of a single element:
+`∏ (aₓ • c) = (∏ aₓ) • c ^ length`. -/
+theorem prod_map_smul_eq_prod_map_smul_pow {ι M R : Type*} [Monoid M] [Monoid R]
+    [MulAction M R] [IsScalarTower M R R] [SMulCommClass M R R] (l : List ι) (a : ι → M) (c : R) :
+    (l.map fun x ↦ a x • c).prod = (l.map a).prod • c ^ l.length := by
+  induction l with
+  | nil => simp
+  | cons x l ih => rw [map_cons, prod_cons, ih, smul_mul_smul_comm, map_cons, prod_cons,
+      length_cons, pow_succ']
 
 end List
 
@@ -67,6 +84,14 @@ theorem list_prod_map_smul_eq_zero_of_pow_smul_eq_zero [SMul A P] {r : ℕ} (hx 
   rw [List.eq_replicate_iff.mpr ⟨hr, hw⟩]
   simpa using hx
 
+/-- If every word of length `l` in the `g i` kills `x`, then so does every word of length at
+least `l`. -/
+theorem list_prod_map_smul_eq_zero_of_le_length [SMulZeroClass A P] [IsScalarTower A A P] {l : ℕ}
+    (hx : ∀ w : List ι, w.length = l → (w.map g).prod • x = 0) {w : List ι} (hw : l ≤ w.length) :
+    (w.map g).prod • x = 0 := by
+  rw [← w.take_append_drop (w.length - l), List.map_append, List.prod_append, ← smul_eq_mul,
+    smul_assoc, hx _ (by rw [List.length_drop]; lia), smul_zero]
+
 /-- If a word in the `g i` kills `x`, and each of its letters commutes with `a` up to a scalar, then
 the word kills `a • x`. -/
 theorem list_prod_map_smul_smul_eq_zero_of_mul_eq_smul (R : Type*) [Monoid R] [MulAction R A]
@@ -83,5 +108,18 @@ theorem list_prod_map_smul_smul_eq_zero_of_mul_eq_smul (R : Type*) [Monoid R] [M
       exact ⟨c * d, mul_mul_eq_smul_of_mul_eq_smul_left hd hc⟩
   obtain ⟨c, hc⟩ := h
   rw [← smul_assoc, smul_eq_mul, hc, ← smul_mul_assoc, ← smul_eq_mul, smul_assoc, hx, smul_zero]
+
+/-- If all words of some length in the family `x` send `v ≠ 0` to zero, then some word sends `v` to
+a nonzero element that every `x i` sends to zero. The action need not fix zero. -/
+theorem exists_list_prod_smul_ne_zero_and_forall_smul_eq_zero {ι M V : Type*} [Monoid M]
+    [Zero V] [MulAction M V] (x : ι → M) {v : V} (hv : v ≠ 0)
+    (h : ∃ l : ℕ, ∀ w : List ι, w.length = l → (w.map x).prod • v = 0) :
+    ∃ w : List ι, (w.map x).prod • v ≠ 0 ∧ ∀ i, x i • (w.map x).prod • v = 0 := by
+  obtain ⟨l, hlt, hl⟩ := Nat.exists_not_and_succ_of_not_zero_of_exists
+    (fun h0 => hv (by simpa using h0 [] rfl)) h
+  push Not at hlt
+  obtain ⟨w, hw, hne⟩ := hlt
+  refine ⟨w, hne, fun i => ?_⟩
+  simpa [mul_smul] using hl (i :: w) (by rw [List.length_cons, hw])
 
 end TauCeti

@@ -6,11 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Finsupp.MonomialOrder
+public import Mathlib.Algebra.Group.Submonoid.Operations
 public import Mathlib.Algebra.BigOperators.Finsupp.Basic
+public import Mathlib.Logic.Small.Defs
 
 /-!
 # Basic facts about monomial orders
 
+* `MonomialOrder.ofLeftInverse`: the monomial order which compares exponents by their images under
+  a monotone additive map, with a left inverse, to a well-ordered additive monoid.
 * `MonomialOrder.toSyn_lt_toSyn_add`: a proper multiple of an exponent is larger in every monomial
   order.
 * `MonomialOrder.toSyn_lt_toSyn_mapDomain_swap`: exchanging the exponents of two variables so that
@@ -24,6 +28,7 @@ symmetric polynomials and of polynomials invariant under transpositions of varia
 
 Finally, `MonomialOrder.single_lex_lt_single_of_lt` says that for the lexicographic order every
 power of a variable `Xⱼ` lies below every power `Xᵢ ^ d`, `d ≠ 0`, of a larger variable (`i < j`).
+By `MonomialOrder.nonempty_of_small`, a small type of variables has a monomial order.
 -/
 
 public section
@@ -33,6 +38,35 @@ open Finsupp
 namespace MonomialOrder
 
 variable {σ : Type*}
+
+section OfLeftInverse
+
+open scoped MonomialOrder
+
+variable {α : Type*} [AddCommMonoid α] [LinearOrder α] [IsOrderedAddMonoid α] [WellFoundedLT α]
+  (f : (σ →₀ ℕ) →+ α) (g : α → σ →₀ ℕ) (hg : Function.LeftInverse g f) (hf : Monotone f)
+
+/-- The monomial order which compares exponents by their images under a monotone additive map `f`
+to a well-ordered additive monoid. The left inverse `g` of `f` recovers an exponent from its
+image. -/
+noncomputable def ofLeftInverse : MonomialOrder σ where
+  syn := AddMonoidHom.mrange f
+  isOrderedAddMonoid_syn :=
+    { add_le_add_left := fun _ _ h c ↦ add_le_add_left (α := α) h c.val }
+  toSyn := AddEquiv.ofLeftInverse' f hg
+  toSyn_monotone := fun _ _ hab ↦ hf hab
+
+/-- The weak comparison in `MonomialOrder.ofLeftInverse`. -/
+theorem ofLeftInverse_le_iff {a b : σ →₀ ℕ} :
+    a ≼[ofLeftInverse f g hg hf] b ↔ f a ≤ f b :=
+  (Iff.rfl)
+
+/-- The strict comparison in `MonomialOrder.ofLeftInverse`. -/
+theorem ofLeftInverse_lt_iff {a b : σ →₀ ℕ} :
+    a ≺[ofLeftInverse f g hg hf] b ↔ f a < f b :=
+  (Iff.rfl)
+
+end OfLeftInverse
 
 /-- A proper multiple of an exponent is larger in every monomial order. -/
 theorem toSyn_lt_toSyn_add (m : MonomialOrder σ) (k : σ →₀ ℕ) {s : σ →₀ ℕ} (hs : s ≠ 0) :
@@ -125,5 +159,15 @@ theorem single_lex_lt_single_of_lt [LinearOrder σ] [WellFoundedGT σ] {i j : σ
   refine ⟨i, fun l hl ↦ ?_, ?_⟩
   · simp [hl.ne', (hl.trans hij).ne']
   · simpa [hij.ne'] using Nat.pos_of_ne_zero hd
+
+/-- A `v`-small type of variables has a monomial order with ordered type in the universe `v`. -/
+theorem nonempty_of_small.{v} [Small.{v} σ] : Nonempty (MonomialOrder.{_, v} σ) := by
+  -- Transport a lexicographic order from the model `Shrink σ` of `σ` in the universe `v`.
+  obtain ⟨_, _⟩ := exists_wellFoundedGT (Shrink.{v} σ)
+  have he : Monotone (Finsupp.domCongr (M := ℕ) (equivShrink σ)) := fun a b h ↦ by
+    simpa only [Finsupp.domCongr_apply, equivMapDomain_eq_mapDomain] using mapDomain_mono h
+  exact ⟨{ syn := (lex (σ := Shrink.{v} σ)).syn
+           toSyn := (Finsupp.domCongr (equivShrink σ)).trans lex.toSyn
+           toSyn_monotone := by simpa only [AddEquiv.coe_trans] using lex.toSyn_monotone.comp he }⟩
 
 end MonomialOrder

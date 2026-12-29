@@ -9,6 +9,8 @@ public import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Basic
 public import Mathlib.Analysis.CStarAlgebra.ContinuousLinearMap
 public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.Topology.Algebra.Module.Spaces.PointwiseConvergenceCLM
+import TauCeti.Algebra.Order.Field.DivOneAddSq
+import TauCeti.Topology.Algebra.Order.DivOneAddSq
 
 /-!
 # The Kaplansky function
@@ -64,14 +66,6 @@ theorem kaplanskyFunInv_def (s : ℝ) : kaplanskyFunInv s = s / (1 + √(1 - s ^
 
 private theorem one_add_sq_pos (t : ℝ) : 0 < 1 + t ^ 2 := by positivity
 
-/-- The function `ρ t = (1 + t ^ 2)⁻¹` of the Kaplansky difference identity is continuous. -/
-theorem continuous_inv_one_add_sq : Continuous fun t : ℝ => (1 + t ^ 2)⁻¹ :=
-  (continuous_const.add (continuous_pow 2)).inv₀ fun t => (one_add_sq_pos t).ne'
-
-/-- The function `σ t = t / (1 + t ^ 2)` of the Kaplansky difference identity is continuous. -/
-theorem continuous_div_one_add_sq : Continuous fun t : ℝ => t / (1 + t ^ 2) :=
-  continuous_id.div (continuous_const.add (continuous_pow 2)) fun t => (one_add_sq_pos t).ne'
-
 @[fun_prop]
 theorem continuous_kaplanskyFun : Continuous kaplanskyFun :=
   (continuous_const.mul continuous_id).div (continuous_const.add (continuous_pow 2))
@@ -97,11 +91,6 @@ theorem kaplanskyFun_kaplanskyFunInv {s : ℝ} (hs : |s| ≤ 1) :
   rw [kaplanskyFun_def, kaplanskyFunInv_def]
   field_simp
   linear_combination (-s) * hr
-
-/-- `t / (1 + t ^ 2)` takes values in `[-1 / 2, 1 / 2]`. -/
-theorem abs_div_one_add_sq_le (t : ℝ) : |t / (1 + t ^ 2)| ≤ 1 / 2 := by
-  rw [abs_div, abs_of_pos (one_add_sq_pos t), div_le_iff₀ (one_add_sq_pos t)]
-  nlinarith [sq_nonneg (|t| - 1), sq_abs t]
 
 /-! ### The functional calculus -/
 

@@ -275,9 +275,7 @@ instance IsPerfectoidTateRing.fixedPoints : IsPerfectoidTateRing p (FixedPoints.
   obtain ⟨k, hk⟩ := IsPGroup.iff_card.mp P.isPGroup
   have hp : p.Prime := Fact.out
   have : NeZero p := ⟨hp.ne_zero⟩
-  have : IsUniform (FixedPoints.subring A (P : Subgroup G)) := by
-    rw [isUniform_iff_isBounded_powerBoundedSubring, powerBoundedSubring_fixedPoints]
-    exact Subring.isBounded_preimage_subtype _ (isBounded_powerBoundedSubring p)
+  have := IsPerfectoidTateRing.isUniform p (R := A)
   -- Taking the orbit product costs `k` root levels; Frobenius descent needs another `k`.
   obtain ⟨t⟩ := PseudoUniformizerRoots.nonempty (p := p) (R := A)
   have hd : (t.rootPB (k + k) ^ p ^ k) ^ p ^ (k + 1) ∣ (p : powerBoundedSubring A) := by

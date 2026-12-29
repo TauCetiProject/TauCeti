@@ -8,6 +8,9 @@ module
 public import TauCeti.RingTheory.DedekindDomain.SInteger.ClassGroup
 public import TauCeti.RingTheory.DedekindDomain.SInteger.Unit.OfUnits
 public import TauCeti.AlgebraicGeometry.WeilDivisor.Dedekind.ClassGroup
+import Mathlib.RingTheory.Flat.Equalizer
+import Mathlib.RingTheory.Flat.TorsionFree
+import TauCeti.LinearAlgebra.Exact
 
 /-!
 # The unit and class group sequence of the `S`-integers
@@ -51,6 +54,9 @@ product.
 
 * `Set.exact_unitOfUnits_unitOrd`: exactness at the `S`-units, the kernel of `Set.unitOrd` being
   the units of `R`; injectivity of `Rˣ → 𝒪_Sˣ` is `TauCeti.SUnit.unitOfUnits_injective`.
+* `Set.exact_lTensor_unitOfUnits_unitOrd` and `Set.lTensor_unitOfUnits_injective`: for every
+  abelian group `Q`, the sequence `0 → Q ⊗ Rˣ → Q ⊗ 𝒪_Sˣ → Q ⊗ D` stays exact, where `D` is the
+  image of `Set.unitOrd`; `D` is torsion-free, hence flat over `ℤ`.
 * `Set.exact_unitOrd_invDivisorClass`: exactness at `⨁_{v ∈ S} ℤ`, the tuples of positive orders
   of `S`-units being exactly those whose inverse divisor class is trivial.
 * `Set.exact_invDivisorClass_extendedHom`: exactness at `Cl(R)`, by `range_invDivisorClass` and
@@ -145,6 +151,29 @@ theorem exact_unitOfUnits_unitOrd :
     simpa using ha
   · rintro ⟨a, rfl⟩
     exact ⟨a.toMul, by simp⟩
+
+/-- **The unit sequence stays exact after tensoring.** For every abelian group `Q`, the sequence
+`Q ⊗ Rˣ → Q ⊗ 𝒪_Sˣ → Q ⊗ D` is exact, where `D` is the image of the positive-order map
+`Set.unitOrd`. Right exactness of `Q ⊗ -` applies because `𝒪_Sˣ → D` is onto; with the full target
+`⨁_{v ∈ S} ℤ` in place of `D` the statement fails, since `Q ⊗ D → Q ⊗ ⨁_{v ∈ S} ℤ` need not be
+injective: for `S = {v}` with `[v]` of order `h` in the class group, `D = hℤ`, and for `Q = ℤ/n`
+with `1 < n ∣ h` the map `D/n → ℤ/n` is zero on a nonzero group.
+Injectivity on the left is `Set.lTensor_unitOfUnits_injective`. -/
+theorem exact_lTensor_unitOfUnits_unitOrd (Q : Type*) [AddCommGroup Q] :
+    Function.Exact ((TauCeti.SUnit.unitOfUnits S K).toAdditive.toIntLinearMap.lTensor Q)
+      ((S.unitOrd K).toIntLinearMap.rangeRestrict.lTensor Q) :=
+  lTensor_exact Q (exact_unitOfUnits_unitOrd S K).rangeRestrict
+    (LinearMap.surjective_rangeRestrict _)
+
+/-- **Tensoring keeps the units of `R` inside the `S`-units.** For every abelian group `Q`, the map
+`Q ⊗ Rˣ → Q ⊗ 𝒪_Sˣ` is injective. The image `D` of `Set.unitOrd` is a subgroup of the torsion-free
+group `⨁_{v ∈ S} ℤ`, hence flat over `ℤ`, so `Q ⊗ -` preserves the injectivity of `Rˣ → 𝒪_Sˣ` in
+the short exact sequence `0 → Rˣ → 𝒪_Sˣ → D → 0`. -/
+theorem lTensor_unitOfUnits_injective (Q : Type*) [AddCommGroup Q] :
+    Function.Injective ((TauCeti.SUnit.unitOfUnits S K).toAdditive.toIntLinearMap.lTensor Q) :=
+  LinearMap.lTensor_injective_of_exact_of_flat (S.unitOrd K).toIntLinearMap.rangeRestrict
+    (LinearMap.surjective_rangeRestrict _) _ (TauCeti.SUnit.unitOfUnits_injective S K)
+    (exact_unitOfUnits_unitOrd S K).rangeRestrict Q
 
 /-- The inverse divisor-class map `(n_v) ↦ ∏ [v] ^ (-n_v)` from the free abelian group on `S` to
 the class group of `R`. The inverse matches the positive orders of `Set.unitOrd`: the positive

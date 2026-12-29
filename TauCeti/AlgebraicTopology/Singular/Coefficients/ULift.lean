@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Category.ModuleCat.ULift
 public import TauCeti.AlgebraicTopology.Singular.Coefficients.MapCoefficients
 public import TauCeti.AlgebraicTopology.Singular.ModuleChains.Basic
 public import TauCeti.AlgebraicTopology.Singular.Reduced
+import TauCeti.AlgebraicTopology.Singular.Coefficients.RestrictScalars
 
 /-!
 # Singular homology with universe-lifted ring coefficients
@@ -47,6 +48,8 @@ multiplication `ULift ℤ ⊗ ULift ℤ ≅ ULift ℤ` (`ModuleCat.uliftTensorSe
 * `TopCat.singularHomologyUliftAddEquiv`: the induced natural additive equivalence with the
   homology of `TauCeti.singularChains (ULift.{u} R)`.
 * `TopCat.isZero_singularHomology_ulift_iff`: vanishing equivalence between the two models.
+* `TopCat.isIso_singularHomologyMap_ulift_iff`: a map induces an isomorphism in one model
+  exactly when it does in the other.
 * `TauCeti.uliftIntHomologyIso`: singular homology with coefficients in `ULift ℤ` is singular
   homology with coefficients in `ℤ`.
 * `TauCeti.tensorHom_uliftIntIso_hom_comp_leftUnitor_hom`: the isomorphism `ULift ℤ ≅ ℤ`
@@ -140,6 +143,17 @@ theorem isZero_singularHomology_ulift_iff (R : Type v) [Ring R] (X : TopCat.{max
     ModuleCat.isZero_iff_subsingleton]
   -- Restriction of scalars leaves the underlying carrier unchanged.
   rfl
+
+/-- A map induces an isomorphism on singular homology with `ULift.{u} R` coefficients over
+`R` if and only if it does over the lifted ring `ULift.{u} R`. -/
+theorem isIso_singularHomologyMap_ulift_iff (R : Type v) [Ring R] {X Y : TopCat.{max v u}}
+    (f : X ⟶ Y) (n : ℕ) :
+    IsIso (((singularHomologyFunctor (ModuleCat.{max v u} R) n).obj
+        (ModuleCat.of R (ULift.{u} R))).map f) ↔
+      IsIso (((singularHomologyFunctor (ModuleCat.{max v u} (ULift.{u} R)) n).obj
+        (ModuleCat.of (ULift.{u} R) (ULift.{u} R))).map f) :=
+  TauCeti.isIso_singularHomologyMap_iff_of_iso_restrictScalars
+    (ModuleCat.restrictScalarsUliftIso.{u} (R := R) (ULift.{u} R)).symm f n
 
 /-- **Additive equivalence between `R`-module homology with `ULift.{u} R` coefficients and
 singular chain homology over `ULift.{u} R`**, obtained by passing to underlying abelian groups in

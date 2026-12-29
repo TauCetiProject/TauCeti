@@ -76,7 +76,6 @@ structure IsTensorClass {C : Type u} [Category.{v} C] [HasExt.{t} (C ⥤ AddComm
     (ξ : Ext.{t} N K 2) (h : TensorClassFamily.{t} N K) : Prop where
   /-- Naturality in `TotalExt` classes `y` from `S` to `S'`. -/
   comm (D : Type u) [Category.{v} D] [HasExt.{t} (D ⥤ AddCommGrpCat.{w})]
-      [EnoughInjectives (D ⥤ AddCommGrpCat.{w})]
       (φ : D ⥤ C) (S S' : D ⥤ AddCommGrpCat.{w}) (y : TotalExt.{t} S S') :
     TotalExt.comp (TotalExt.map ((objectwiseTensor D).flip.obj (φ ⋙ N)) y)
         (DirectSum.of _ 2 (h D φ S')) =
@@ -151,7 +150,7 @@ theorem exists_isTensorClass {C : Type u} [Category.{v} C]
         ((objectwiseTensor.shortExact_map_flip_evaluation φ hS₂ S).extClass.comp
           (Ext.mk₀ (((objectwiseTensor D).flip.map (φ.whiskerLeft u)).app S)) (add_zero 1)) rfl,
     { comm := ?_, eq_of_flat := ?_, restrict := ?_ }⟩
-  · intro D _ _ _ φ S S' y
+  · intro D _ _ φ S S' y
     exact TotalExt.comp_degreeTwo_comm
       (objectwiseTensor.shortExact_map_flip_evaluation φ hS₁)
       (objectwiseTensor.shortExact_map_flip_evaluation φ hS₂)

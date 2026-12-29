@@ -18,8 +18,12 @@ products. One fixes the root generators and inverts the torus, while the other e
 the raising and lowering operators and fixes the torus.
 
 * `kashiwaraEquiv` combines `reverseOpEquiv` with `antipodeEquiv` and a sign change.
+* `kashiwaraEquiv_reverse_chevalleyInvolution_kashiwaraEquiv` is `Φ ∘ τ ∘ Φ = τ` for
+  `Φ = kashiwaraEquiv` and the anti-automorphism `τ` that exchanges `Eᵢ` and `Fᵢ` and fixes `K_y`.
 * `kashiwaraStar` and `kashiwaraPhi` are Kashiwara's `*` and `φ`, bundled as algebra
   equivalences to the opposite algebra. Apply `MulOpposite.unop` to read their values in `U`.
+* `kashiwaraPhi_negativeHalf_smul_of_forall_e_smul_eq_zero`: `φ(x⁻)` acts on a vector killed by
+  every `Eᵢ` by the augmentation of `x`.
 
 ## References
 
@@ -86,6 +90,19 @@ def kashiwaraEquiv : U ≃ₐ[K] U :=
 @[simp] theorem kashiwaraEquiv_symm_f (i : ι) :
     (kashiwaraEquiv D q).symm (f D q i) = f D q i * simpleKInv D q i := by
   simp [AlgEquiv.symm_apply_eq, normalizedF_def, mul_assoc]
+
+/-- Let `τ` be the anti-automorphism `reverse ∘ chevalleyInvolution`, which exchanges `Eᵢ` and `Fᵢ`
+and fixes `K_y`. Then `Φ ∘ τ ∘ Φ = τ` for `Φ = kashiwaraEquiv D q`. -/
+theorem kashiwaraEquiv_reverse_chevalleyInvolution_kashiwaraEquiv (x : U) :
+    kashiwaraEquiv D q (reverse D q (chevalleyInvolution D q (kashiwaraEquiv D q x))) =
+      reverse D q (chevalleyInvolution D q x) := by
+  induction x using induction D q with
+  | algebraMap' c => simp
+  | e i => simp [normalizedE_def, normalizedF_def, simpleK_def, simpleKInv_def, mul_assoc]
+  | f i => simp [normalizedE_def, normalizedF_def, simpleK_def, simpleKInv_def]
+  | k y => simp
+  | add a b ha hb => simp only [map_add, ha, hb]
+  | mul a b ha hb => simp only [map_mul, reverse_mul, ha, hb]
 
 /-- The normalized root generators and the full torus generate the algebra. -/
 @[elab_as_elim]
@@ -247,5 +264,23 @@ theorem kashiwaraStar_unop_kashiwaraPhi (x : U) :
     kashiwaraStar D q (unop (kashiwaraPhi D q x)) =
       kashiwaraPhi D q (unop (kashiwaraStar D q x)) := by
   induction x using normalized_induction D q <;> simp_all [Algebra.algebraMap_eq_smul_one]
+
+variable {D q} in
+/-- `φ(x⁻)` acts on a vector killed by every `Eᵢ` by the scalar `ε(x)`, the augmentation of `x`. -/
+theorem kashiwaraPhi_negativeHalf_smul_of_forall_e_smul_eq_zero {M : Type*} [AddCommGroup M]
+    [Module K M] [Module (QuantizedEnvelopingAlgebra D q) M]
+    [IsScalarTower K (QuantizedEnvelopingAlgebra D q) M] {m : M} (hm : ∀ i, e D q i • m = 0)
+    (x : Half (cartanBraiding D q) (cartanBraiding_symm D q)) :
+    unop (kashiwaraPhi D q (negativeHalf D q x)) • m = halfAugmentation _ _ x • m := by
+  obtain ⟨x, rfl⟩ := halfMk_surjective _ _ x
+  induction x using FreeAlgebra.induction with
+  | grade0 c => simp [Algebra.algebraMap_eq_smul_one]
+  | grade1 i => simp [normalizedE_def, mul_smul, hm]
+  | mul a b ha hb =>
+    simp only [map_mul, unop_mul, mul_smul] at ha hb ⊢
+    rw [ha, smul_comm, hb, smul_smul]
+  | add a b ha hb =>
+    simp only [map_add, unop_add, add_smul] at ha hb ⊢
+    rw [ha, hb]
 
 end TauCeti.QuantizedEnvelopingAlgebra
