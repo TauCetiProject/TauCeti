@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.ContractibleOrbit
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ModuliSpace
 import Mathlib.Geometry.Manifold.WhitneyEmbedding
+import TauCeti.Algebra.Order.BigOperators.Group.Finset
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.BrokenLimit
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.OffFinset
 import TauCeti.Geometry.Symplectic.Floer.Tameness
@@ -120,20 +121,15 @@ private theorem add_sum_le_and_eq_empty_of_masses {ε V A : ℝ} (hε : 0 < ε) 
     (h : V + ∑ z ∈ Z, m z + ∑ q, ∑ i, (W q i + ∑ z ∈ Zq q i, μ q i z) ≤ A) :
     V + ∑ q, ∑ i, W q i ≤ A ∧
       (A - ε < V + ∑ q, ∑ i, W q i → Z = ∅ ∧ ∀ q i, Zq q i = ∅) := by
-  have hsum {f : ℝ × ℝ → ℝ} {S : Finset (ℝ × ℝ)} (hf : ∀ z ∈ S, ε ≤ f z) :
-      0 ≤ ∑ z ∈ S, f z ∧ (∑ z ∈ S, f z < ε → S = ∅) := by
-    have h₀ (z) (hz : z ∈ S) := hε.le.trans (hf z hz)
-    exact ⟨Finset.sum_nonneg h₀, fun h ↦ Finset.eq_empty_of_forall_notMem fun z hz ↦
-      ((hf z hz).trans (Finset.single_le_sum h₀ hz)).not_gt h⟩
-  obtain ⟨hZ₀, hZ⟩ := hsum hm
-  have hq (q : Puncture) (i : Fin (k q)) := hsum (hμ q i)
-  have hqi (q : Puncture) := Finset.sum_nonneg fun i (_ : i ∈ Finset.univ) ↦ (hq q i).1
-  have hqs := Finset.sum_nonneg fun q (_ : q ∈ Finset.univ) ↦ hqi q
+  obtain ⟨hZ₀, hZ⟩ := Fintype.sum_sum_nonneg_and_eq_empty_of_le (ι := Unit) (Z := fun _ ↦ Z)
+    hε.le fun _ ↦ hm
+  -- The bubbles on the levels of all ends, indexed together.
+  obtain ⟨hq₀, hq⟩ := Fintype.sum_sum_nonneg_and_eq_empty_of_le (ι := Σ q, Fin (k q))
+    (Z := fun p ↦ Zq p.1 p.2) (μ := fun p ↦ μ p.1 p.2) hε.le fun p ↦ hμ p.1 p.2
+  simp only [Fintype.sum_unique] at hZ₀ hZ
+  rw [Fintype.sum_sigma] at hq₀ hq
   simp only [Finset.sum_add_distrib] at h
-  refine ⟨by linarith, fun hlt ↦ ⟨hZ (by linarith), fun q i ↦ (hq q i).2 ?_⟩⟩
-  have hle := (Finset.single_le_sum (fun i _ ↦ (hq q i).1) (Finset.mem_univ i)).trans
-    (Finset.single_le_sum (fun q _ ↦ hqi q) (Finset.mem_univ q))
-  linarith
+  exact ⟨by linarith, fun hlt ↦ ⟨hZ (by linarith) (), fun q i ↦ hq (by linarith) ⟨q, i⟩⟩⟩
 
 /-- **The pieces of a broken limit run between contractible orbits.** Let `v` be a solution of
 finite energy on `S`, and let `w q i` be Floer cylinders of `H'_q` of finite energy which at every
@@ -178,7 +174,7 @@ private theorem exists_orbits_of_chains (hω : ω.IsNondegenerate)
       (∀ q i, IsFloerTrajectory ω (positiveEndHamiltonian H q) (Jq q) (γ' q i.castSucc).val
         (γ' q i.succ).val (w q i)) ∧
       IsFloerPairOfPants ω K J (fun q t ↦ (y q).val (q.endSign * t)) v := by
-  obtain ⟨hJq, hJqt, hJqp⟩ := contDiffOn_and_tames_and_periodic_of_positiveEndChart hω hJ hJt hJe
+  obtain ⟨hJq, hJqt, hJqp⟩ := hω.contDiffOn_and_tames_and_periodic_of_positiveEndChart hJ hJt hJe
   have hend {q : Puncture} {f : ℝ × ℝ → M} {l : Filter ℝ} {g : ℝ → M}
       (hg : g ∈ periodicSolutions
         (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H q t)) 1)
@@ -277,8 +273,9 @@ theorem exists_pos_forall_exists_strictMono_levels_isFloerPairOfPants (hω : ω.
       (fun z hz ↦ exists_smoothAlmostComplexStructure_of_mem hJ hz) hKH hH
       (fun q ↦ (hHs q).of_le (by norm_num)) hJe he₁ hemb.injective
       (fun p ↦ injective_mvfderiv_iff.2 (hde p)) hnd
-      fun q _ hx ↦ isNondegenerateFixedPt_positiveEndHamiltonian_of_forall hω (hH q) (hHs q)
-        (hnd q) hx
+      fun q _ hx ↦ isNondegenerateFixedPt_positiveEndHamiltonian_of_isNondegenerateFixedPt hω
+        (hH q) (hHs q) hx <| by
+          simpa only [mul_zero] using hnd q _ (mem_periodicSolutions_comp_endSign_mul hx)
   have : Nonempty Puncture := ⟨.zero⟩
   obtain ⟨q₀, hq₀⟩ := Finite.exists_min κ
   refine ⟨min δ (κ q₀), lt_min hδ (hpos q₀).2.2, fun x u A hu hA ↦ ?_⟩

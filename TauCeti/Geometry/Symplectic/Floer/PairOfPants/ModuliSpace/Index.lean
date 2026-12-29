@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Cap.Monotone.Orbit
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ModuliSpace.Class
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ModuliSpace.Fredholm
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ModuliSpace.Monotone
 
 /-!
@@ -23,7 +24,7 @@ read at cap classes `κ_q` of the orbits, where `A_u` is the class of `u` relati
 (`TauCeti.Floer.CappedOrbit.hamiltonianGrading`). If the orbits are nondegenerate it is the Fredholm
 index of the linearized operator at `u`, the virtual dimension of the moduli space of pairs of pants
 near `u` (`IsFloerPairOfPants.isFredholm_jetOperator_floerFrameConformalJetCoeff_and_index_eq`, in
-the namespace `TauCeti.SmoothTwoForm`).
+the namespace `TauCeti.SmoothTwoForm`, which is restated through the index here).
 
 The index does not depend on the cap classes, and its parity depends only on the orbits. In a
 spherically monotone manifold it determines the energy of `u`, up to the integrated curvature of the
@@ -42,6 +43,8 @@ This is the counterpart for pairs of pants of the index of a Floer trajectory
 
 In the namespace `TauCeti.SmoothTwoForm.IsFloerPairOfPants`:
 
+* `isFredholm_jetOperator_floerFrameConformalJetCoeff_and_index_eq_index`: the index is the Fredholm
+  index of the linearized Floer operator.
 * `index_eq_index`: the index does not depend on the cap classes.
 * `even_index_sub`: the parity of the index.
 * `setIntegral_floerEnergyDensity_eq_mul_index_add_sum_augmentedAction_sub`: the energy of a Floer
@@ -88,7 +91,7 @@ variable (hσ : σ.IsSymplectic)
 `u` with contractible asymptotic orbits `x_q`, read at cap classes `κ_q` of the orbits, where `A_u`
 is the class of `u` relative to the `κ_q` and `2n` is the dimension of the manifold. For
 nondegenerate orbits it is the index of the linearized Floer operator at `u`
-(`isFredholm_jetOperator_floerFrameConformalJetCoeff_and_index_eq` in the namespace
+(`isFredholm_jetOperator_floerFrameConformalJetCoeff_and_index_eq_index` in the namespace
 `TauCeti.SmoothTwoForm.IsFloerPairOfPants`). -/
 def index (hu : IsFloerPairOfPants σ K J (fun q t ↦ (x q).val (q.endSign * t)) u)
     (κ : ∀ q, OrbitCapClass a c (x q)) : ℤ :=
@@ -107,6 +110,70 @@ theorem index_def (hu : IsFloerPairOfPants σ K J (fun q t ↦ (x q).val (q.endS
       CappedOrbit.hamiltonianGrading hσ hc (hHs .inf) ⟨x .inf, κ .inf⟩ -
       (Module.finrank ℝ E / 2 : ℕ) :=
   (rfl)
+
+section Fredholm
+
+open CovariantDerivative TauCeti.ConformalSobolev
+
+attribute [local instance] InnerProductSpace.complexToReal
+
+/-- **The index is the Fredholm index of the linearized Floer operator.** Under the assumptions of
+`isFredholm_jetOperator_floerFrameConformalJetCoeff_and_index_eq` in the namespace
+`TauCeti.SmoothTwoForm.IsFloerPairOfPants`, for a frame `χ` along `u` modelled on a complex inner
+product space `F`, the linearized Floer operator `W^{1,2}_0(S, F) → L²(S, F)` along `u` is Fredholm
+of index `ind(u)`, for all cap classes `κ_q` of the orbits. The complex dimension of `F` is half the
+dimension of `M`, since `χ` identifies `F` with the tangent spaces of `M`. -/
+theorem isFredholm_jetOperator_floerFrameConformalJetCoeff_and_index_eq_index
+    {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDimensional ℂ F] {T₀ : ℝ}
+    {Jq : Puncture → ℝ → ∀ x : M, AlmostComplexStructure (TangentSpace I x)}
+    (hu : IsFloerPairOfPants σ K J (fun q t ↦ (x q).val (q.endSign * t)) u)
+    (cov : CovariantDerivative I E (TangentSpace I : M → Type _))
+    [ContMDiffCovariantDerivative cov (⊤ : ℕ∞)] (htor : cov.IsTorsionFree)
+    (hK : ∀ z ∈ thricePuncturedSphereReal, ∀ (x : M) (v : ℂ),
+      ContMDiffAt (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) (⊤ : ℕ∞)
+        (uncurry fun z x ↦ K (equivRealProdCLM.symm z) x v) (z, x))
+    (hKH : ∀ q w y, T₀ ≤ q.endSign * (q.endCoord w).re →
+      K w y = H q (q.endCoord w).im y • q.endAngularForm w)
+    (hH : ∀ q, Periodic (H q) 1)
+    (hJ : ∀ α, ContDiffOn ℝ (⊤ : ℕ∞) (almostComplexInChartAt I α J)
+      (thricePuncturedSphereReal ×ˢ (extChartAt I α).target))
+    (hJt : ∀ z ∈ thricePuncturedSphereReal, ∀ x,
+      (hσ.isNondegenerate.symplecticFormAt x).Tames (J z x))
+    (hJe : ∀ q s t x, T₀ ≤ s → J (positiveEndChart q (s, t)) x = Jq q t x)
+    (hx : ∀ q, IsNondegenerateFixedPt I
+      (timeDependentFlowOf (fun t ↦ σ.hamiltonianVectorField (H q t)) 0 1) ((x q).val 0))
+    {χ : ∀ z, F ≃L[ℝ] TangentSpace I (u z)}
+    {ρ : ∀ q t, F ≃L[ℝ] TangentSpace I (orbitLoop (x q) t)}
+    (hχ : IsPairOfPantsFrame σ (imInnerSymplecticForm F) u (fun q ↦ orbitLoop (x q)) χ ρ)
+    (hχJ : IsComplexPairOfPantsFrame J u fun z ↦ (χ z : F →L[ℝ] TangentSpace I (u z)))
+    {Θ : Puncture → ℝ → ∀ y : M, F →L[ℝ] TangentSpace I y} {Ψ : Puncture → ℝ → F →L[ℝ] E}
+    (hΘ : ∀ q, σ.IsUnitaryOrbitFrame (fun t y ↦ (Jq q t y).toLinearMap.toContinuousLinearMap)
+      (positiveEndHamiltonian H q) ((x q).val 0) (Θ q) (Ψ q))
+    (hχe : ∀ q s t, T₀ ≤ s → ∀ v, χ (positiveEndChart q (s, t)) v =
+      Θ q t (u (positiveEndChart q (s, t))) v)
+    (κ : ∀ q, OrbitCapClass a c (x q)) :
+    let D := (jetOperator 2 (volume.restrict thricePuncturedSphereReal)
+        (σ.floerFrameConformalJetCoeff cov cylindricalWeight
+          (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+          (fun z y ↦ K (equivRealProdCLM.symm z) y 1)
+          (fun z y ↦ K (equivRealProdCLM.symm z) y Complex.I) u
+          fun z ↦ (χ z : F →L[ℝ] TangentSpace I (u z)))).comp
+      (H1 F thricePuncturedSphereReal cylindricalWeight).subtypeL
+    D.IsFredholm ∧ D.index = hu.index hσ hc hHs κ := by
+  intro D
+  obtain ⟨hD, hDind⟩ := hu.isFredholm_jetOperator_floerFrameConformalJetCoeff_and_index_eq hσ hc
+    cov htor hK hKH hH hHs hJ hJt hJe hx hχ hχJ hΘ hχe κ
+  have hF : Module.finrank ℝ F = Module.finrank ℝ E := (χ 0).toLinearEquiv.finrank_eq
+  have hn : Module.finrank ℂ F = Module.finrank ℝ E / 2 := by
+    rw [← hF, finrank_real_of_complex]
+    lia
+  refine ⟨hD, hDind.trans ?_⟩
+  rw [index_def, hn]
+  -- The gradings differ from `CappedOrbit.hamiltonianGrading` only in the proofs of smoothness of
+  -- the slices `H_q(t)` that they take, whose statements agree after unfolding.
+  rfl
+
+end Fredholm
 
 /-- **The parity of the index** of a Floer pair of pants is that of `μ(x_0) + μ(x_1) - μ(x_∞) - n`,
 whatever the cap classes at which the gradings are read. -/
@@ -188,11 +255,17 @@ theorem setIntegral_floerEnergyDensity_eq_mul_index_add_sum_augmentedAction_sub 
   have h := hu.setIntegral_floerEnergyDensity_eq_div_two_mul_index_add hσ ha hc
     (fun y b ↦ by rw [← ha, ← hc, hmon _ (hurewiczIntHom_mem_sphericalClasses y b)])
     hK hKH hH hHs hJ hJt hJe κ κ
-  simp only [fun q ↦ augmentedAction_eq hσ ha hc (hHs q) hmon ⟨x q, κ q⟩]
-  have hcast (m : ℤ) (n : ℕ) : (m : ℝ) = ((m - n : ℤ) : ℝ) + n := by
-    push_cast
-    ring
-  exact h.trans
-    (congrArg₂ (· - ·) (congrArg₂ (· + ·) (congrArg (τ / 2 * ·) (hcast _ _)) rfl) rfl)
+  -- `h` is stated with `CappedOrbit.action` and `CappedOrbit.grading`, of which
+  -- `CappedOrbit.hamiltonianAction` and `CappedOrbit.hamiltonianGrading` are abbreviations.
+  simp only [fun q ↦ augmentedAction_eq hσ ha hc (hHs q) hmon ⟨x q, κ q⟩, index_def,
+    CappedOrbit.hamiltonianAction, CappedOrbit.hamiltonianGrading]
+  dsimp only at h
+  rw [h]
+  generalize (Module.finrank ℝ E / 2 : ℕ) = n
+  push_cast
+  -- The gradings on the two sides take proofs of the smoothness of the slices `H_q(t)` whose
+  -- statements differ by unfolding `Function.uncurry` and composition, so `ring` matches them only
+  -- at default transparency.
+  ring!
 
 end TauCeti.SmoothTwoForm.IsFloerPairOfPants

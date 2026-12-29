@@ -35,8 +35,8 @@ and so preserves its parity.
 
 In the namespace `TauCeti.SmoothTwoForm`:
 
-* `isNondegenerateFixedPt_positiveEndHamiltonian_of_forall`: the orbits of `H'_q` are nondegenerate
-  if those of `H_q` are.
+* `isNondegenerateFixedPt_positiveEndHamiltonian_of_isNondegenerateFixedPt`: an orbit of `H'_q` is
+  nondegenerate if the corresponding orbit of `H_q` is.
 * `augmentedAction_positiveEndOrbit`: the augmented action of the orbit of `H'_q`.
 * `even_hamiltonianGrading_positiveEndOrbit_sub`: the parity of its grading.
 
@@ -114,29 +114,33 @@ private theorem positiveEndOrbit_eq_reflectOrbit (hH : Periodic (H q) 1) (hq : q
   rw [positiveEndOrbit_apply, reflectOrbit_apply, hq, neg_one_mul,
     (periodic_of_mem_periodicSolutions (contractiblePeriodicSolutions_subset x.property)).sub_eq']
 
-/-- **The orbits of `H'_q` are nondegenerate if those of `H_q` are**, in a closed manifold and for a
-smooth Hamiltonian `H_q` of period one. Compared with
+/-- **An orbit of `H'_q` is nondegenerate if the corresponding orbit of `H_q` is**, in a closed
+manifold and for a smooth Hamiltonian `H_q` of period one. A one-periodic orbit `x` of `H'_q` is
+read as the orbit `t ↦ x (±t)` of `H_q`, which starts at the same point `x 0`. Compared with
 `TauCeti.SmoothTwoForm.isNondegenerateFixedPt_positiveEndHamiltonian`, nothing is assumed of the
 reversed output Hamiltonian: the return map of an orbit run backwards has the inverse
 differential. -/
-theorem isNondegenerateFixedPt_positiveEndHamiltonian_of_forall [FiniteDimensional ℝ E]
-    [I.Boundaryless] [T2Space M] [CompactSpace M] (hω : ω.IsNondegenerate)
+theorem isNondegenerateFixedPt_positiveEndHamiltonian_of_isNondegenerateFixedPt
+    [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] [CompactSpace M] (hω : ω.IsNondegenerate)
     (hH : Periodic (H q) 1)
     (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) (⊤ : ℕ∞) (uncurry (H q)))
-    (hnd : ∀ y ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H q t)) 1,
-      IsNondegenerateFixedPt I
-        (timeDependentFlowOf (fun t ↦ ω.hamiltonianVectorField (H q t)) 0 1) (y 0))
     {x : ℝ → M} (hx : x ∈ periodicSolutions
-      (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H q t)) 1) :
+      (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H q t)) 1)
+    (hnd : IsNondegenerateFixedPt I
+      (timeDependentFlowOf (fun t ↦ ω.hamiltonianVectorField (H q t)) 0 1) (x 0)) :
     IsNondegenerateFixedPt I (timeDependentFlowOf
       (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H q t)) 0 1) (x 0) := by
   rcases q.endSign_eq_one_or_eq_neg_one with hq | hq
-  · rw [positiveEndHamiltonian_of_endSign_eq_one H hq] at hx ⊢
-    exact hnd x hx
+  · rw [positiveEndHamiltonian_of_endSign_eq_one H hq]
+    exact hnd
   · have hy := mem_periodicSolutions_comp_endSign_mul hx
     have hX := (hω.contMDiff_hamiltonianVectorField_uncurry le_rfl hHs).of_le
       (show (1 : WithTop ℕ∞) ≤ (⊤ : ℕ∞) by simp)
-    have h := (hnd _ hy).of_reversed hX
+    have hnd' : IsNondegenerateFixedPt I
+        (timeDependentFlowOf (fun t ↦ ω.hamiltonianVectorField (H q t)) 0 1)
+        (x (q.endSign * 0)) := by
+      rwa [mul_zero]
+    have h := hnd'.reverse (γ := fun t ↦ x (q.endSign * t)) hX
       (isCompleteVectorField_timeDependentSuspensionField_of_compactSpace hX)
       ((hω.contMDiff_hamiltonianVectorField_uncurry le_rfl
         (contMDiff_uncurry_positiveEndHamiltonian hHs)).of_le (by simp))

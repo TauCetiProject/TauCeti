@@ -20,7 +20,7 @@ for `X'`.
 
 ## Main results
 
-* `TauCeti.IsNondegenerateFixedPt.of_reversed`: the starting point of a nondegenerate periodic
+* `TauCeti.IsNondegenerateFixedPt.reverse`: the starting point of a nondegenerate periodic
   solution of `X` is a nondegenerate fixed point of the return map of the reversed field.
 -/
 
@@ -41,7 +41,7 @@ suspension of `X` be complete, let `γ` be a `θ`-periodic solution of `X`, and 
 `X' t = -X (θ - t)`. If `γ 0` is a nondegenerate fixed point of the return map `φ_{0,θ}` of `X`,
 then it is a nondegenerate fixed point of the return map of `X'`, whose differential at `γ 0` is the
 inverse. -/
-theorem IsNondegenerateFixedPt.of_reversed
+theorem IsNondegenerateFixedPt.reverse
     (hX : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent 1
       (fun p : ℝ × M ↦ (⟨p.2, X p.1 p.2⟩ : TangentBundle I M)))
     (hcomplete : IsCompleteVectorField (timeDependentSuspensionField X))

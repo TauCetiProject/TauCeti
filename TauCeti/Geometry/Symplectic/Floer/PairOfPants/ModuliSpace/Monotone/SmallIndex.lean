@@ -10,7 +10,9 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ModuliSpace.Index
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Index
 import Mathlib.Geometry.Manifold.Metrizable
 import Mathlib.Topology.Metrizable.ContinuousMap
+import TauCeti.Algebra.Order.BigOperators.Group.Finset
 import TauCeti.Data.Fin.Chain
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.End.Levels
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Curvature.Cylindrical
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ModuliSpace.BrokenLimit
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
@@ -30,10 +32,11 @@ product, and of index `1`, which show that the product is a chain map
 the moduli spaces of index `0` are compact, and that a sequence of index `1` breaks at most once, at
 one of the ends.
 
-The assumption on the data is that Floer pairs of pants have nonnegative index, that Floer
-trajectories of every end have nonnegative index, and that those of index `0` have equal ends. It
-holds for regular data: then the solutions near a given one form a manifold of dimension the index,
-on which translations act freely in the case of nonstationary trajectories. Nothing is assumed of
+The assumption on the data for excluding spheres is that Floer pairs of pants and Floer
+trajectories of every end have nonnegative index. The compactness in index `0` and the breaking in
+index `1` assume moreover that trajectories of index `0` have equal ends. Both hold for regular
+data: then the solutions near a given one form a manifold of dimension the index, on which
+translations act freely in the case of nonstationary trajectories. Nothing is assumed of
 the holomorphic spheres of the `J(z, ·)`: neither that the simple ones are regular, nor anything
 about multiply covered or constant components of the trees.
 
@@ -147,7 +150,7 @@ private theorem sum_setIntegral_floerEnergyDensity_level (κ : ∀ j, OrbitCapCl
         q.endSign * augmentedAction τ hσ ha hc (hHs q) y₁ -
         q.endSign * augmentedAction τ hσ ha hc (hHs q) y₀ := by
   obtain ⟨hJq, hJqt, hJqp⟩ :=
-    contDiffOn_and_tames_and_periodic_of_positiveEndChart hσ.isNondegenerate hJ hJt hJe
+    hσ.isNondegenerate.contDiffOn_and_tames_and_periodic_of_positiveEndChart hJ hJt hJe
   have hnd' (y : contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H q t)) 1) :=
     hnd q _ (contractiblePeriodicSolutions_subset y.property)
   rw [IsFloerTrajectory.sum_setIntegral_floerEnergyDensity_eq_mul_sum_index_add_augmentedAction_sub
@@ -268,22 +271,6 @@ private theorem exists_strictMono_tendsto_setIntegral_hamiltonianCurvature (u : 
   exact ⟨fun k ↦ φ (k + k₀), hφ.comp (strictMono_id.add_const k₀), ρ,
     hρ.comp (tendsto_add_atTop_nat k₀), fun k ↦ hk₀ (k + k₀) (Nat.le_add_left _ _)⟩
 
-/-- If a nonnegative integer `b` and finitely many nonnegative integers `ν p` add up to `1`, then
-either `b` is `1`, or one of the `ν p` is, and the others are `0`. -/
-private theorem eq_one_or_exists_eq_one_of_add_sum_eq_one {ι : Type*} [Fintype ι] {b : ℤ}
-    {ν : ι → ℤ} (hb : 0 ≤ b) (hν : ∀ p, 0 ≤ ν p) (h : b + ∑ p, ν p = 1) :
-    (b = 1 ∧ ∀ p, ν p = 0) ∨ (b = 0 ∧ ∃ p, ν p = 1 ∧ ∀ r ≠ p, ν r = 0) := by
-  classical
-  by_cases h₀ : ∀ p, ν p = 0
-  · exact .inl ⟨by simpa [h₀] using h, h₀⟩
-  obtain ⟨p, hp⟩ := not_forall.1 h₀
-  rw [← Finset.add_sum_erase _ _ (Finset.mem_univ p)] at h
-  have hs := Finset.sum_nonneg fun r (_ : r ∈ Finset.univ.erase p) ↦ hν r
-  have hp₀ := hν p
-  refine .inr ⟨by lia, p, by lia, fun r hr ↦ ?_⟩
-  exact (Finset.sum_eq_zero_iff_of_nonneg fun r _ ↦ hν r).1 (by lia) r
-    (Finset.mem_erase.2 ⟨hr, Finset.mem_univ r⟩)
-
 include hσ ha hK hKH hH hJ hJt hJe hnd hτ hmon
 
 /-- **The index can only drop in the limit of Floer pairs of pants in a monotone manifold, by an
@@ -334,11 +321,8 @@ theorem exists_subseq_isFloerPairOfPants_index_add_sum_index_le {d : ℤ} {u : �
     ⟨min ε (τ / 2) / 2, by positivity,
       (half_lt_self (by positivity)).trans_le (min_le_left _ _),
       (half_lt_self (by positivity)).trans_le (min_le_right _ _)⟩
-  -- Pass to a subsequence along which the integrated curvatures `R` converge, to `ρ`, so that the
+  -- Pass to a subsequence along which the integrated curvatures converge, to `ρ`, so that the
   -- energies are at most their limit plus the small `η`.
-  let R (w : ℝ × ℝ → M) : ℝ := ∫ z in thricePuncturedSphereReal, σ.hamiltonianCurvature
-    (fun z x ↦ K (equivRealProdCLM.symm z) x 1)
-    (fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I) z (w z)
   obtain ⟨φ₀, hφ₀, ρ, hρ, hρη⟩ :=
     exists_strictMono_tendsto_setIntegral_hamiltonianCurvature hσ hK hKH hH hHs u hη
   obtain ⟨φ₁, hφ₁, y, v, m, s, γ, w, hv, hw, hγ₀, hγ₁, htop, hs, ⟨Z, hZ⟩, hle, hconv⟩ :=
@@ -348,7 +332,9 @@ theorem exists_subseq_isFloerPairOfPants_index_add_sum_index_le {d : ℤ} {u : �
           ha hmon hK hKH hH hJ hJt hJe κ, hud]
         linarith [hρη k]
   -- The curvature integral of the limit is `ρ`, since the bubbling points form a null set.
-  have hRv : R v = ρ := tendsto_nhds_unique
+  have hRv : ∫ z in thricePuncturedSphereReal, σ.hamiltonianCurvature
+      (fun z x ↦ K (equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I) z (v z) = ρ := tendsto_nhds_unique
     (hω.tendsto_setIntegral_hamiltonianCurvature_of_eq_smul_endAngularForm
       (fun z hz x v ↦ (hK z hz x v).of_le (by simp)) hKH hH (fun q ↦ (hHs q).of_le (by simp))
       (fun n ↦ (hu (φ₀ (φ₁ n))).contMDiffOn_one.continuousOn) <| by
@@ -359,8 +345,6 @@ theorem exists_subseq_isFloerPairOfPants_index_add_sum_index_le {d : ℤ} {u : �
   refine ⟨_, hφ₀.comp hφ₁, y, v, hv, m, s, γ, w, hw, hγ₀, hγ₁, htop, hs, fun κ' k ↦ ?_⟩
   rw [setIntegral_floerEnergyDensity_add_sum_level hσ ha hc hK hKH hH hHs hJ hJt hJe hnd hmon hv hw
     hγ₀ hγ₁ κ' k] at hle hconv
-  change _ - R v ≤ _ at hle
-  change _ < _ - R v → _ at hconv
   rw [hRv] at hle hconv
   have hpar := even_index_add_sum_index_sub hσ hc hH hHs hnd hv hw hγ₀ hγ₁ κ' k (hu 0) κ
   rw [hud] at hpar
@@ -385,21 +369,25 @@ variable
       (fun t ↦ σ.hamiltonianVectorField (positiveEndHamiltonian H q t)) 1⦄ ⦃w : ℝ × ℝ → M⦄
     (hw : IsFloerTrajectory σ (positiveEndHamiltonian H q) (Jq q) y₀.val y₁.val w)
     (κ₀ : OrbitCapClass a c y₀) (κ₁ : OrbitCapClass a c y₁),
-    0 ≤ hw.index hσ hc (contMDiff_uncurry_positiveEndHamiltonian (hHs q)) κ₀ κ₁ ∧
-      (hw.index hσ hc (contMDiff_uncurry_positiveEndHamiltonian (hHs q)) κ₀ κ₁ = 0 → y₀ = y₁))
+    0 ≤ hw.index hσ hc (contMDiff_uncurry_positiveEndHamiltonian (hHs q)) κ₀ κ₁)
+  (hind_eq : ∀ q ⦃y₀ y₁ : contractiblePeriodicSolutions
+      (fun t ↦ σ.hamiltonianVectorField (positiveEndHamiltonian H q t)) 1⦄ ⦃w : ℝ × ℝ → M⦄
+    (hw : IsFloerTrajectory σ (positiveEndHamiltonian H q) (Jq q) y₀.val y₁.val w)
+    (κ₀ : OrbitCapClass a c y₀) (κ₁ : OrbitCapClass a c y₁),
+    hw.index hσ hc (contMDiff_uncurry_positiveEndHamiltonian (hHs q)) κ₀ κ₁ = 0 → y₀ = y₁)
 
 include hpants hind
 
 /-- **Floer pairs of pants of index at most one do not bubble in a monotone manifold.** Let `σ` be
 positively spherically monotone, `σ = τ c₁` on spherical classes with `τ > 0`, let the one-periodic
 orbits of the `H_q` be nondegenerate, and suppose that all Floer pairs of pants, and all Floer
-trajectories of the `H'_q`, have nonnegative index, and that trajectories of index `0` have equal
-ends, as for regular data. Let `u_k` be Floer pairs of pants with orbits `x_q`, of index `d ≤ 1`.
-Then there are a subsequence `φ` such that `u_(φ n)` converges locally uniformly on `S` to a Floer
-pair of pants `v`, and at every end `q` heights `s q i n → ∞` which drift apart such that the
-translates of the end by `s q i n` converge, locally uniformly on the whole plane, to Floer
-trajectories `w q i` of `H'_q`, which form a chain from the orbit of `v` to `x_q`. The indices of
-`v` and of the `w q i` add up to `d`, for every choice of cap classes. -/
+trajectories of the `H'_q`, have nonnegative index, as for regular data. Let `u_k` be Floer pairs
+of pants with orbits `x_q`, of index `d ≤ 1`. Then there are a subsequence `φ` such that `u_(φ n)`
+converges locally uniformly on `S` to a Floer pair of pants `v`, and at every end `q` heights
+`s q i n → ∞` which drift apart such that the translates of the end by `s q i n` converge, locally
+uniformly on the whole plane, to Floer trajectories `w q i` of `H'_q`, which form a chain from the
+orbit of `v` to `x_q`. The indices of `v` and of the `w q i` add up to `d`, for every choice of cap
+classes. -/
 theorem exists_subseq_tendsto_isFloerPairOfPants_of_index_le_one {d : ℤ} (hd : d ≤ 1)
     {u : ℕ → ℝ × ℝ → M}
     (hu : ∀ k, IsFloerPairOfPants σ K J (fun q t ↦ (x q).val (q.endSign * t)) (u k))
@@ -436,7 +424,7 @@ theorem exists_subseq_tendsto_isFloerPairOfPants_of_index_le_one {d : ℤ} (hd :
     obtain ⟨hle, hpar, -⟩ := key κ' k
     have h₀ := hpants hv κ'
     have h₁ := Finset.sum_nonneg fun q (_ : q ∈ Finset.univ) ↦ Finset.sum_nonneg
-      fun i (_ : i ∈ Finset.univ) ↦ (hind q (hw q i) (k q i.castSucc) (k q i.succ)).1
+      fun i (_ : i ∈ Finset.univ) ↦ hind q (hw q i) (k q i.castSucc) (k q i.succ)
     rw [Int.even_iff] at hpar
     lia
   let κ' (q : Puncture) : OrbitCapClass a c (y q) := Classical.arbitrary _
@@ -444,8 +432,11 @@ theorem exists_subseq_tendsto_isFloerPairOfPants_of_index_le_one {d : ℤ} (hd :
   obtain ⟨hconv, hlev⟩ := (key κ' k).2.2 (hd' κ' k)
   exact ⟨φ, hφ, y, v, hv, m, s, γ, w, hw, hγ₀, hγ₁, htop, hs, hconv, hlev, hd'⟩
 
+include hind_eq
+
 /-- **Floer pairs of pants of index zero converge in a monotone manifold.** Under the assumptions of
-`exists_subseq_tendsto_isFloerPairOfPants_of_index_le_one`, a sequence of Floer pairs of pants of
+`exists_subseq_tendsto_isFloerPairOfPants_of_index_le_one`, and if moreover Floer trajectories of
+the `H'_q` of index `0` have equal ends, as for regular data, a sequence of Floer pairs of pants of
 index `0` with orbits `x_q` has a subsequence that converges locally uniformly on `S` to a Floer
 pair of pants of index `0` with the same orbits: neither can a sphere bubble off, nor can a
 trajectory break off at an end. -/
@@ -460,7 +451,7 @@ theorem exists_subseq_tendsto_isFloerPairOfPants_of_index_eq_zero {u : ℕ → �
     exists_subseq_tendsto_isFloerPairOfPants_of_index_le_one hσ ha hc hK hKH hH hHs hJ hJt hJe hnd
       hτ hmon hpants hind zero_le_one hu κ hu₀
   let k (q : Puncture) (j : Fin (m q + 1)) : OrbitCapClass a c (γ q j) := Classical.arbitrary _
-  have hnn (q : Puncture) (i : Fin (m q)) := (hind q (hw q i) (k q i.castSucc) (k q i.succ)).1
+  have hnn (q : Puncture) (i : Fin (m q)) := hind q (hw q i) (k q i.castSucc) (k q i.succ)
   have hnn' (q : Puncture) := Finset.sum_nonneg fun i (_ : i ∈ Finset.univ) ↦ hnn q i
   have h₁ := Finset.sum_nonneg fun q (_ : q ∈ Finset.univ) ↦ hnn' q
   -- All trajectories have index `0`, so they do not change the orbits.
@@ -470,12 +461,12 @@ theorem exists_subseq_tendsto_isFloerPairOfPants_of_index_eq_zero {u : ℕ → �
     have hq := (Finset.sum_eq_zero_iff_of_nonneg fun q _ ↦ hnn' q).1 (by lia) q (Finset.mem_univ q)
     have hi := (Finset.sum_eq_zero_iff_of_nonneg fun i _ ↦ hnn q i).1 hq
     rw [← hγ₀, ← hγ₁]
-    exact Fin.induction rfl (fun i h ↦ h.trans ((hind q (hw q i) _ _).2 (hi i (Finset.mem_univ i))))
+    exact Fin.induction rfl (fun i h ↦ h.trans (hind_eq q (hw q i) _ _ (hi i (Finset.mem_univ i))))
       (Fin.last (m q))
   exact ⟨φ, hφ, v, hv, by linarith [hsum κ k, hpants hv κ], hconv⟩
 
 /-- **The Floer pairs of pants of index zero form a compact set in a monotone manifold.** Under the
-assumptions of `exists_subseq_tendsto_isFloerPairOfPants_of_index_le_one`, the maps `S → M` which
+assumptions of `exists_subseq_tendsto_isFloerPairOfPants_of_index_eq_zero`, the maps `S → M` which
 are Floer pairs of pants of index `0` with orbits `x_q` form a compact subset of `C(S, M)`,
 contained in the moduli space `TauCeti.SmoothTwoForm.floerPairOfPantsSpace`. For regular data this
 set is also discrete, so it is finite: its elements are counted by the pair-of-pants product. -/
@@ -490,7 +481,7 @@ theorem isCompact_setOf_isFloerPairOfPants_index_eq_zero (κ : ∀ q, OrbitCapCl
   refine isCompact_iff_isSeqCompact.2 fun f hf ↦ ?_
   choose u hu hu₀ hfu using hf
   obtain ⟨φ, hφ, v, hv, hv₀, hconv⟩ := exists_subseq_tendsto_isFloerPairOfPants_of_index_eq_zero hσ
-    ha hc hK hKH hH hHs hJ hJt hJe hnd hτ hmon hpants hind hu κ hu₀
+    ha hc hK hKH hH hHs hJ hJt hJe hnd hτ hmon hpants hind hind_eq hu κ hu₀
   refine ⟨⟨thricePuncturedSphereReal.domRestrict v, hv.contMDiffOn_one.continuousOn.domRestrict⟩,
     ⟨v, hv, hv₀, fun _ ↦ rfl⟩, φ, hφ, ContinuousMap.tendsto_iff_tendstoLocallyUniformly.2 ?_⟩
   exact (tendstoLocallyUniformlyOn_iff_tendstoLocallyUniformly_comp_coe.1 <|
@@ -498,9 +489,9 @@ theorem isCompact_setOf_isFloerPairOfPants_index_eq_zero (κ : ∀ q, OrbitCapCl
       hv.contMDiffOn_one.continuousOn).2 hconv).congr fun n z ↦ (hfu (φ n) z).symm
 
 /-- **Floer pairs of pants of index one break at most once in a monotone manifold.** Under the
-assumptions of `exists_subseq_tendsto_isFloerPairOfPants_of_index_le_one`, a sequence of Floer pairs
-of pants `u_k` of index `1` with orbits `x_q` has a subsequence `φ` that converges locally uniformly
-on `S` to a Floer pair of pants `v`, and
+assumptions of `exists_subseq_tendsto_isFloerPairOfPants_of_index_eq_zero`, a sequence of Floer
+pairs of pants `u_k` of index `1` with orbits `x_q` has a subsequence `φ` that converges locally
+uniformly on `S` to a Floer pair of pants `v`, and
 
 * either `v` has index `1` and the same orbits `x_q`,
 * or `v` has index `0`, its orbits `y_r` are those of the sequence at all ends `r` but one, `q`, and
@@ -537,8 +528,8 @@ theorem exists_subseq_tendsto_isFloerPairOfPants_of_index_eq_one {u : ℕ → �
   -- The levels of all ends, indexed together, and their indices.
   let ν (p : Σ q, Fin (m q)) : ℤ := (hw p.1 p.2).index hσ hc
     (contMDiff_uncurry_positiveEndHamiltonian (hHs p.1)) (k p.1 p.2.castSucc) (k p.1 p.2.succ)
-  have hν (p) : 0 ≤ ν p := (hind _ (hw p.1 p.2) _ _).1
-  have hν₀ {p} (h : ν p = 0) : γ p.1 p.2.castSucc = γ p.1 p.2.succ := (hind _ (hw p.1 p.2) _ _).2 h
+  have hν (p) : 0 ≤ ν p := hind _ (hw p.1 p.2) _ _
+  have hν₀ {p} (h : ν p = 0) : γ p.1 p.2.castSucc = γ p.1 p.2.succ := hind_eq _ (hw p.1 p.2) _ _ h
   have htot : hv.index hσ hc hHs κ₀ + ∑ p, ν p = 1 := by
     rw [Fintype.sum_sigma]
     exact hsum κ₀ k
@@ -548,7 +539,7 @@ theorem exists_subseq_tendsto_isFloerPairOfPants_of_index_eq_one {u : ℕ → �
       rw [← hγ₀, ← hγ₁]
       exact Fin.induction rfl (fun i hi ↦ hi.trans (hν₀ (h i))) (Fin.last (m q))
   obtain ⟨hv₁, h⟩ | ⟨hv₀, ⟨q, i⟩, hi₁, hother⟩ :=
-    eq_one_or_exists_eq_one_of_add_sum_eq_one (hpants hv κ₀) hν htot
+    Fintype.eq_one_or_exists_eq_one_of_add_sum_eq_one (hpants hv κ₀) hν htot
   · exact .inl ⟨funext fun q ↦ hend fun i ↦ h _, fun κ' ↦
       (hv.index_eq_index hσ hc hHs κ' κ₀).trans hv₁⟩
   obtain ⟨hs₀, hs₁⟩ := Fin.apply_castSucc_eq_apply_zero_and_apply_succ_eq_apply_last
