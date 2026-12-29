@@ -116,7 +116,8 @@ theorem periodize_mk_eq_tsum_map_mk' (h : ℍ → E) (z : ℍ) :
   rw [periodize_mk, ← map_psl2zToPSL2R_map_mk',
     ← ((Γ.map (QuotientGroup.mk' (center SL(2, ℤ)))).equivMapOfInjective _
       psl2zToPSL2R_injective).toEquiv.tsum_eq]
-  exact tsum_congr fun γ ↦ congrArg h (psl2zToPSL2R_smul _ z)
+  simp only [Subgroup.smul_def, MulEquiv.toEquiv_eq_coe, MulEquiv.coe_toEquiv,
+    coe_equivMapOfInjective_apply, psl2zToPSL2R_smul]
 
 /-- The periodization of the zero function vanishes. -/
 @[simp]

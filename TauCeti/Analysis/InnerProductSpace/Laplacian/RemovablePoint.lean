@@ -7,11 +7,11 @@ module
 
 public import Mathlib.Analysis.Distribution.TestFunction
 public import Mathlib.Analysis.InnerProductSpace.Laplacian
-import TauCeti.Analysis.Distribution.TestFunction.Integral
 import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Cutoff
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Integral
 import TauCeti.Analysis.Sobolev.WeakDeriv.Laplacian
+import TauCeti.MeasureTheory.Integral.Bochner.MeanZero
 import TauCeti.MeasureTheory.Integral.Bochner.ShrinkingBall
 import TauCeti.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.Topology.Algebra.Support
@@ -89,8 +89,7 @@ private theorem integral_laplacian_smul_eq_of_apply_eq_zero (hE : 2 ≤ Module.f
     (hΔ : LocallyIntegrableOn (Δ u) Ω μ) (h0 : u p = 0) (φ : 𝓓(Ω, ℝ)) :
     ∫ x, Δ (φ : E → ℝ) x • u x ∂μ = ∫ x, φ x • Δ u x ∂μ := by
   have : Nontrivial E := Module.nontrivial_of_finrank_pos (R := ℝ) (by omega)
-  obtain ⟨K, hK⟩ := (φ.contDiff.of_le (by simp)).exists_cutoff_norm_laplacian_mul_le
-    φ.hasCompactSupport p
+  obtain ⟨K, hK⟩ := (φ.contDiff.of_le (by simp)).exists_cutoff_norm_laplacian_mul_le p
   let r : ℕ → ℝ := fun j ↦ 1 / ((j : ℝ) + 1)
   have hr (j : ℕ) : 0 < r j := Nat.one_div_pos_of_nat
   have hr1 (j : ℕ) : r j ≤ 1 := (div_le_one (by positivity)).2 (by simp)
@@ -123,15 +122,9 @@ theorem _root_.ContDiffOn.integral_laplacian_smul_eq_integral_smul_laplacian_of_
       iteratedFDeriv_sub_const one_le_two]
   have h := integral_laplacian_smul_eq_of_apply_eq_zero (μ := μ) (u := fun x ↦ u x - u p) hE hp
     (hu.sub contDiffOn_const) (hc.sub continuousOn_const) (hΔv ▸ hΔ) (sub_self _) φ
-  rw [hΔv] at h
-  rw [← h]
-  by_cases hF : CompleteSpace F
-  swap
-  · rw [integral_of_not_completeSpace hF, integral_of_not_completeSpace hF]
-  have hsub := (LineDeriv.laplacianCLM ℝ E 𝓓(Ω, ℝ) φ).integral_smul_sub_const (μ := μ)
-    (hc.locallyIntegrableOn Ω.isOpen.measurableSet) (TestFunction.tsupport_subset _) (u p)
-  simp only [TestFunction.laplacianCLM_apply] at hsub
-  rw [hsub, integral_laplacian_eq_zero_of_hasCompactSupport (φ.contDiff.of_le (by simp))
-    φ.hasCompactSupport, zero_smul, sub_zero]
+  have hφ : ContDiff ℝ 2 φ := φ.contDiff.of_le (by simp)
+  rwa [hΔv, integral_smul_sub_const_of_integral_eq_zero
+    (hφ.continuous_laplacian.integrable_of_hasCompactSupport φ.hasCompactSupport.laplacian)
+    (integral_laplacian_eq_zero_of_hasCompactSupport hφ φ.hasCompactSupport)] at h
 
 end TauCeti

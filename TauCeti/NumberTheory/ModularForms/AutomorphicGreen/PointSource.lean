@@ -34,7 +34,7 @@ The point `z` may be elliptic; the orders of the stabilizers are accounted for b
 
 ## The argument
 
-The orbit series converges uniformly on compact subsets of `ℍ` after finitely many terms are removed
+The orbit series converges uniformly on bounded subsets of `ℍ` after finitely many terms are removed
 (`TauCeti.UpperHalfPlane.exists_summable_eventually_forall_norm_pointPairInvariant_smul_le`).
 The finitely many remaining terms are locally integrable, their singularities being logarithmic. So
 `G_{N,s}(z, ·)` is locally integrable and may be integrated term by term against a continuous
@@ -85,14 +85,15 @@ private theorem locallyIntegrable_pointPairInvariant_smul (hs : 0 < s.re) (z : �
   simp_rw [pointPairInvariant_smul_right]
   exact locallyIntegrable_pointPairInvariant_right hs _
 
-/-- The integrals of the absolute values of the terms of the Green series over a compact set
+/-- The integrals of the absolute values of the terms of the Green series over a bounded set
 converge. -/
 private theorem summable_setIntegral_norm_pointPairInvariant_smul (N : ℕ) (hs : 1 < s.re) (z : ℍ)
-    {K : Set ℍ} (hK : IsCompact K) :
+    {K : Set ℍ} (hK : Bornology.IsBounded K) :
     Summable fun γ : Gamma0Projective N ↦
       ∫ w in K, ‖pointPairInvariant s z ((γ : PSL(2, ℤ)) • w)‖ := by
   obtain ⟨a, ha, hle⟩ :=
-    exists_summable_eventually_forall_norm_pointPairInvariant_smul_le N hs isCompact_singleton hK
+    exists_summable_eventually_forall_norm_pointPairInvariant_smul_le N hs
+      Bornology.isBounded_singleton hK
   refine (ha.mul_right (volume.real K)).of_norm_bounded_eventually (hle.mono fun γ hγ ↦ ?_)
   exact norm_setIntegral_le_of_norm_le_const hK.measure_lt_top fun w hw ↦ by
     simpa only [norm_norm] using hγ z rfl w hw
@@ -104,7 +105,7 @@ theorem locallyIntegrable_automorphicGreen_right (N : ℕ) (hs : 1 < s.re) (z : 
   locallyIntegrable_iff.2 fun _ hK ↦ integrable_of_hasSum_of_summable_integral_norm
     (fun γ : Gamma0Projective N ↦
       (locallyIntegrable_pointPairInvariant_smul (by linarith) z γ).integrableOn_isCompact hK)
-    (summable_setIntegral_norm_pointPairInvariant_smul N hs z hK)
+    (summable_setIntegral_norm_pointPairInvariant_smul N hs z hK.isBounded)
     (ae_of_all _ fun w ↦ hasSum_automorphicGreen N hs z w)
 
 /-- The automorphic Green function is locally integrable in its first variable, for `1 < re s`. -/
@@ -128,7 +129,7 @@ theorem hasSum_integral_pointPairInvariant_smul_mul (N : ℕ) (hs : 1 < s.re) (z
   have hK : IsCompact (tsupport h) := hh
   have hsum : Summable fun γ : Gamma0Projective N ↦
       ∫ w, ‖pointPairInvariant s z ((γ : PSL(2, ℤ)) • w) * h w‖ := by
-    refine ((summable_setIntegral_norm_pointPairInvariant_smul N hs z hK).mul_right C)
+    refine ((summable_setIntegral_norm_pointPairInvariant_smul N hs z hK.isBounded).mul_right C)
       |>.of_nonneg_of_le (fun γ ↦ integral_nonneg fun w ↦ norm_nonneg _) fun γ ↦ ?_
     rw [← setIntegral_eq_integral_of_forall_compl_eq_zero (s := tsupport h) fun w hw ↦ by
       simp [image_eq_zero_of_notMem_tsupport hw], ← integral_mul_const]

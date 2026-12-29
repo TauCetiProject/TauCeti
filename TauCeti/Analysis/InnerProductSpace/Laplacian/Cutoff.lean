@@ -35,10 +35,10 @@ identities tested against `χ_R h` pass to `R → ∞`, giving the moments of a 
 harmonic polynomials.
 
 At the other end, cutoffs at a point `p` at scale `r → 0` have Laplacians of size `O(1/r²)`, also
-after multiplication by a fixed `C²` function of compact support
-(`ContDiff.exists_cutoff_norm_laplacian_mul_le`). They live on a ball whose volume is `O(r²)` in
-dimension at least two, so by `MeasureTheory.Measure.tendsto_integral_smul_of_norm_le_div_sq` their
-integrals against a function tending to zero at `p` tend to zero.
+after multiplication by a fixed `C²` function (`ContDiff.exists_cutoff_norm_laplacian_mul_le`). They
+live on a ball whose volume is `O(r²)` in dimension at least two, so by
+`MeasureTheory.Measure.tendsto_integral_smul_of_norm_le_div_sq` their integrals against a
+function tending to zero at `p` tend to zero.
 -/
 
 public section
@@ -94,23 +94,26 @@ theorem exists_forall_contDiff_cutoff_ball_norm_laplacian_le :
       abs_pow, abs_inv, abs_of_pos hR, mul_comm]
     exact mul_le_mul_of_nonneg_right ((hC₂ _).trans (le_max_right _ _)) (by positivity)
 
-/-- **Cutoffs of a compactly supported function at a point.** For a `C²` function `φ` with compact
-support and a point `p`, there are a constant `K` and, for every radius `0 < r ≤ 1`, a smooth `ρ`
-with values in `[0, 1]`, equal to `1` near `p` and to `0` off the ball of radius `2r` about `p`,
-such that `Δ (ρ φ)` is bounded by `K / r²` and vanishes off that ball. -/
+/-- **Cutoffs of a `C²` function at a point.** For a `C²` function `φ` and a point `p`, there are a
+constant `K` and, for every radius `0 < r ≤ 1`, a smooth `ρ` with values in `[0, 1]`, equal to `1`
+near `p` and to `0` off the ball of radius `2r` about `p`, such that `Δ (ρ φ)` is bounded by
+`K / r²` and vanishes off that ball. -/
 theorem _root_.ContDiff.exists_cutoff_norm_laplacian_mul_le {φ : E → ℝ} (hφ : ContDiff ℝ 2 φ)
-    (hφc : HasCompactSupport φ) (p : E) :
-    ∃ K : ℝ, ∀ r : ℝ, 0 < r → r ≤ 1 → ∃ ρ : E → ℝ, ContDiff ℝ ∞ ρ ∧
+    (p : E) : ∃ K : ℝ, ∀ r : ℝ, 0 < r → r ≤ 1 → ∃ ρ : E → ℝ, ContDiff ℝ ∞ ρ ∧
       (∀ x, 0 ≤ ρ x ∧ ρ x ≤ 1) ∧ ρ =ᶠ[𝓝 p] (fun _ ↦ 1) ∧
       (∀ x, 2 * r < dist x p → ρ x = 0) ∧
       (∀ x, 2 * r < dist x p → Δ (fun y ↦ ρ y * φ y) x = 0) ∧
       ∀ x, ‖Δ (fun y ↦ ρ y * φ y) x‖ ≤ K / r ^ 2 := by
   obtain ⟨C, hC⟩ := exists_forall_contDiff_cutoff_ball_norm_laplacian_le (E := E)
-  obtain ⟨M₀, hM₀⟩ := hφ.continuous.bounded_above_of_compact_support hφc
-  obtain ⟨M₁, hM₁⟩ := (hφ.continuous_fderiv two_ne_zero).bounded_above_of_compact_support
-    (hφc.fderiv (𝕜 := ℝ))
-  obtain ⟨M₂, hM₂⟩ := hφ.continuous_laplacian.bounded_above_of_compact_support hφc.laplacian
-  have h₀ : 0 ≤ M₀ := (norm_nonneg _).trans (hM₀ p)
+  have hB : IsCompact (closedBall p 2) := isCompact_closedBall p 2
+  have hp : p ∈ closedBall p 2 := mem_closedBall_self zero_le_two
+  obtain ⟨M₀, hM₀⟩ := hB.exists_bound_of_continuousOn hφ.continuous.continuousOn
+  obtain ⟨M₁, hM₁⟩ := hB.exists_bound_of_continuousOn
+    (hφ.continuous_fderiv two_ne_zero).continuousOn
+  obtain ⟨M₂, hM₂⟩ := hB.exists_bound_of_continuousOn hφ.continuous_laplacian.continuousOn
+  have h₀ : 0 ≤ M₀ := (norm_nonneg _).trans (hM₀ p hp)
+  have h₁ : 0 ≤ M₁ := (norm_nonneg _).trans (hM₁ p hp)
+  have h₂ : 0 ≤ M₂ := (norm_nonneg _).trans (hM₂ p hp)
   have hC0 : 0 ≤ C := by
     obtain ⟨χ, -, -, -, -, hd, -⟩ := hC 1 one_pos
     simpa using (norm_nonneg _).trans (hd 0)
@@ -118,15 +121,19 @@ theorem _root_.ContDiff.exists_cutoff_norm_laplacian_mul_le {φ : E → ℝ} (h�
   obtain ⟨χ, hχ, -, hχ1, hχ0, hχd, hχΔ, hχI⟩ := hC r hr
   have hzero (x : E) (hx : 2 * r < dist x p) : (fun y ↦ χ (y - p)) =ᶠ[𝓝 x] fun _ ↦ 0 :=
     (continuous_sub_right p).continuousAt.eventually (hχ0 _ (by rwa [← dist_eq_norm]))
-  have hρ : ContDiff ℝ ∞ fun x ↦ χ (x - p) := hχ.comp (contDiff_id.sub contDiff_const)
-  refine ⟨fun x ↦ χ (x - p), hρ, fun x ↦ hχI _,
-    (continuous_sub_right p).continuousAt.eventually (hχ1 _ (by simpa using hr)),
-    fun x hx ↦ (hzero x hx).self_of_nhds, fun x hx ↦ ?_, fun x ↦ ?_⟩
-  · have h : (fun y ↦ χ (y - p) * φ y) =ᶠ[𝓝 x] fun _ ↦ 0 :=
+  have hΔ0 (x : E) (hx : 2 * r < dist x p) : Δ (fun y ↦ χ (y - p) * φ y) x = 0 := by
+    have h : (fun y ↦ χ (y - p) * φ y) =ᶠ[𝓝 x] fun _ ↦ 0 :=
       (hzero x hx).mono fun y hy ↦ by simp only [hy, zero_mul]
     rw [(InnerProductSpace.laplacian_congr_nhds h).self_of_nhds,
       InnerProductSpace.laplacian_const, Pi.zero_apply]
-  · have hΔ : Δ (fun y ↦ χ (y - p)) x = Δ χ (x - p) := by
+  have hρ : ContDiff ℝ ∞ fun x ↦ χ (x - p) := hχ.comp (contDiff_id.sub contDiff_const)
+  refine ⟨fun x ↦ χ (x - p), hρ, fun x ↦ hχI _,
+    (continuous_sub_right p).continuousAt.eventually (hχ1 _ (by simpa using hr)),
+    fun x hx ↦ (hzero x hx).self_of_nhds, hΔ0, fun x ↦ ?_⟩
+  rcases lt_or_ge (2 * r) (dist x p) with hx | hx
+  · exact (norm_eq_zero.2 (hΔ0 x hx)).trans_le (by positivity)
+  · have hxB : x ∈ closedBall p 2 := mem_closedBall.2 (by linarith)
+    have hΔ : Δ (fun y ↦ χ (y - p)) x = Δ χ (x - p) := by
       simpa only [sub_eq_add_neg] using congrFun (laplacian_comp_add_right χ (-p)) x
     have hr2 : r ^ 2 ≤ r := by nlinarith
     have hχ1' : ‖χ (x - p)‖ ≤ 1 / r ^ 2 := by
@@ -139,7 +146,7 @@ theorem _root_.ContDiff.exists_cutoff_norm_laplacian_mul_le {φ : E → ℝ} (h�
     rw [hΔ]
     calc _ ≤ 1 / r ^ 2 * M₂ + 2 * (C / r ^ 2 * M₁) + M₀ * (C / r ^ 2) := by
           gcongr
-          exacts [hM₂ x, hM₁ x, hM₀ x, hχΔ _]
+          exacts [hM₂ x hxB, hM₁ x hxB, hM₀ x hxB, hχΔ _]
       _ = (M₂ + 2 * (C * M₁) + M₀ * C) / r ^ 2 := by ring
 
 omit [FiniteDimensional ℝ E] in

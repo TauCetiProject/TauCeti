@@ -81,7 +81,7 @@ eigenfunction with eigenvalue `s (1 - s)`
   `TauCeti.UpperHalfPlane.hasSum_automorphicGreen`: absolute convergence of the defining series
   for `1 < re s`.
 * `TauCeti.UpperHalfPlane.exists_summable_eventually_forall_norm_pointPairInvariant_smul_le`:
-  uniform convergence of the Green series for `z` and `w` in compact sets, up to finitely many
+  uniform convergence of the Green series for `z` and `w` in bounded sets, up to finitely many
   terms.
 * `TauCeti.UpperHalfPlane.automorphicGreen_smul_left`,
   `TauCeti.UpperHalfPlane.automorphicGreen_smul_right`: `Γ₀(N)`-invariance in each variable, with
@@ -322,18 +322,18 @@ theorem hasSum_automorphicGreen (N : ℕ) (hs : 1 < s.re) (z w : ℍ) :
       (automorphicGreen N s z w) :=
   (summable_norm_pointPairInvariant_smul N hs z w).of_norm.hasSum
 
-/-- **Uniform convergence of the Green series on compact sets.** For `1 < re s` and compact sets
+/-- **Uniform convergence of the Green series on bounded sets.** For `1 < re s` and bounded sets
 `K₁, K₂ ⊆ ℍ`, all but finitely many terms `g_s(z, γ w)` of the Green series are bounded, uniformly
 in `z ∈ K₁` and `w ∈ K₂`, by the terms of a convergent series. The exceptions are needed because
 `g_s(z, γ w)` is unbounded near `γ w = z`. -/
 theorem exists_summable_eventually_forall_norm_pointPairInvariant_smul_le (N : ℕ) (hs : 1 < s.re)
-    {K₁ K₂ : Set ℍ} (hK₁ : IsCompact K₁) (hK₂ : IsCompact K₂) :
+    {K₁ K₂ : Set ℍ} (hK₁ : Bornology.IsBounded K₁) (hK₂ : Bornology.IsBounded K₂) :
     ∃ a : Gamma0Projective N → ℝ, Summable a ∧
       ∀ᶠ γ : Gamma0Projective N in cofinite, ∀ z ∈ K₁, ∀ w ∈ K₂,
         ‖pointPairInvariant s z ((γ : PSL(2, ℤ)) • w)‖ ≤ a γ := by
   have hν : -1 < (s - 1).re := by simp; linarith
-  obtain ⟨R₁, hR₁⟩ := hK₁.isBounded.subset_closedBall UpperHalfPlane.I
-  obtain ⟨R₂, hR₂⟩ := hK₂.isBounded.subset_closedBall UpperHalfPlane.I
+  obtain ⟨R₁, hR₁⟩ := hK₁.subset_closedBall UpperHalfPlane.I
+  obtain ⟨R₂, hR₂⟩ := hK₂.subset_closedBall UpperHalfPlane.I
   obtain ⟨C, hC0, hC⟩ := (isBigO_legendreQ_rpow_Ici hν (Real.one_lt_cosh.2 one_ne_zero)
     ).exists_pos
   rw [isBigOWith_principal] at hC
