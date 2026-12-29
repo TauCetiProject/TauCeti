@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Reedy.WellOrder.Lifting
-public import Mathlib.Order.Interval.Set.SuccPred
 public import Mathlib.CategoryTheory.MorphismProperty.FunctorCategory
 
 import TauCeti.CategoryTheory.NatTrans
