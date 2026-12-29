@@ -53,28 +53,8 @@ theorem isWeakHomotopyEquivalence_doldKan
       (HomologicalComplex.homologyMap f (n + 1))).comp
         (Additive.toMul.symm.trans (K.doldKanPiAddEquivHomology n).toEquiv).bijective) using 1
     exact funext (K.doldKanPiAddEquivHomology_map f n)
-  have : IsWeakHomotopyEquivalence g' := by
-    refine (isWeakHomotopyEquivalence_iff_bijective_mapπ₀_and_bijective_π_map g').2 ⟨?_, ?_⟩
-    · convert ((π.zeroEquiv _ _).bijective.comp hb₀).comp (π.zeroEquiv _ _).symm.bijective
-      ext a
-      rw [Function.comp_apply, Function.comp_apply, π.zeroEquiv_map, Equiv.apply_symm_apply]
-    · intro x n
-      let tx := (M.vertexTranslation x).hom
-      let ty := (N.vertexTranslation (g'.app _ x)).hom
-      have hx : tx.app _ 0 = x := M.vertexTranslation_hom_app_zero x
-      have hy : ty.app _ 0 = g'.app _ x := N.vertexTranslation_hom_app_zero (g.app _ x)
-      have htx := π.bijective_map_of_isWeakHomotopyEquivalence (n := n + 1) tx 0 hx
-      have hty := π.bijective_map_of_isWeakHomotopyEquivalence (n := n + 1) ty 0 hy
-      rw [← Function.Bijective.of_comp_iff _ htx]
-      have hleft : (tx ≫ g').app (Opposite.op ⦋0⦌) 0 = g'.app (Opposite.op ⦋0⦌) x := by
-        rw [SSet.comp_app, types_comp_apply, hx]
-      have hright : (g' ≫ ty).app (Opposite.op ⦋0⦌) 0 = g'.app (Opposite.op ⦋0⦌) x := by
-        rw [SSet.comp_app, types_comp_apply, hzero, hy]
-      have he := π.bijective_map_congr (n := n + 1)
-        (vertexTranslation_hom_naturality g x) hleft hright
-      rw [← π.map_comp tx hx g' rfl hleft, he]
-      exact (π.map_comp g' hzero ty hy hright).symm ▸ hty.comp (hbπ n)
-  exact ‹IsWeakHomotopyEquivalence g'›
+  exact SimplicialObject.isWeakHomotopyEquivalence_of_bijective_π_map_zero g
+    (fun n ↦ Nat.casesOn n hb₀ hbπ)
 
 /-- Good truncation to nonpositive cohomological degrees followed by Dold–Kan sends a map
 that is a quasi-isomorphism in those degrees to a weak equivalence of underlying simplicial sets. -/
@@ -84,13 +64,7 @@ theorem isWeakHomotopyEquivalence_doldKan_truncLE'Map
     IsWeakHomotopyEquivalence (Functor.whiskerRight
       (Idempotents.DoldKan.Γ.map (HomologicalComplex.truncLE'Map f ComplexShape.embeddingDownNat))
       (forget (ModuleCat R))) := by
-  have : QuasiIso (HomologicalComplex.truncLE'Map f ComplexShape.embeddingDownNat) :=
-    ⟨fun n ↦ by
-      have := hf n
-      rw [quasiIsoAt_iff_isIso_homologyMap, ← isIso_comp_right_iff _
-        (L.truncLE'HomologyIso ComplexShape.embeddingDownNat n).hom,
-        K.truncLE'HomologyIso_hom_naturality f n]
-      infer_instance⟩
+  have := (HomologicalComplex.quasiIso_truncLE'Map_iff f).2 hf
   exact isWeakHomotopyEquivalence_doldKan _
 
 end TauCeti

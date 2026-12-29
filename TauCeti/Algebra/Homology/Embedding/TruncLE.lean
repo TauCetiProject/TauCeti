@@ -211,6 +211,16 @@ lemma truncLE'HomologyIso_hom_naturality {L : HomologicalComplex C c'}
   simpa only [homologyMap_comp, Category.assoc] using
     congrArg (fun g ↦ homologyMap g (e.f i)) hc
 
+/-- The map on good truncations is a quasi-isomorphism exactly when the original map
+is a quasi-isomorphism in the degrees of the embedded complex shape. -/
+lemma quasiIso_truncLE'Map_iff {L : HomologicalComplex C c'} [∀ i, L.HasHomology i]
+    (φ : K ⟶ L) : QuasiIso (truncLE'Map φ e) ↔ ∀ i, QuasiIsoAt φ (e.f i) := by
+  rw [quasiIso_iff]
+  refine forall_congr' fun i ↦ ?_
+  rw [quasiIsoAt_iff_isIso_homologyMap, quasiIsoAt_iff_isIso_homologyMap,
+    ← isIso_comp_right_iff _ (L.truncLE'HomologyIso e i).hom,
+    K.truncLE'HomologyIso_hom_naturality, isIso_comp_left_iff]
+
 end Homology
 
 end HomologicalComplex

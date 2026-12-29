@@ -6,51 +6,94 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.SimplicialSet.KanComplex.SimplicialGroup.Basic
+public import TauCeti.AlgebraicTopology.SimplicialSet.KanComplex.Whitehead
+import TauCeti.AlgebraicTopology.SimplicialSet.Vertex
 
 /-!
-# Vertex translation of simplicial modules
+# Vertex translation of simplicial groups
 
-On the underlying simplicial set, adding the degeneracies of a fixed vertex is a simplicial
-automorphism. It sends zero to the chosen vertex and commutes with maps of simplicial modules.
+Right multiplication by the degeneracies of a fixed vertex defines an automorphism of the
+underlying simplicial set. For simplicial modules, translation sends zero to the chosen vertex
+and commutes with linear maps, so weak equivalences can be checked at the zero basepoint.
 -/
 
 public section
 
 open CategoryTheory Simplicial
 
-namespace CategoryTheory.SimplicialObject
-
 universe u
+
+namespace SSet
+
+section Group
+
+variable {X : SSet.{u}} [∀ n, Group (X.obj n)]
+  (hX : ∀ ⦃m n : SimplexCategoryᵒᵖ⦄ (f : m ⟶ n) (a b : X.obj m),
+    X.map f (a * b) = X.map f a * X.map f b)
+
+/-- Right multiplication by a vertex, using its totally degenerate simplex in each degree. -/
+def mulVertexTranslation (x : X _⦋0⦌) : X ≅ X :=
+  NatIso.ofComponents
+    (fun Δ ↦ (Equiv.divRight (X.map (Δ.unop.const ⦋0⦌ 0).op x)).symm.toIso)
+    (by
+      intro Δ Δ' θ
+      ext a
+      exact ((hX θ a _).trans
+        (congrArg (X.map θ a * ·) (map_map_const_zero X θ.unop x))).symm)
+
+/-- The forward component of multiplicative vertex translation multiplies on the right. -/
+@[simp]
+theorem mulVertexTranslation_hom_app_apply (x : X _⦋0⦌) (Δ : SimplexCategoryᵒᵖ) (a : X.obj Δ) :
+    (mulVertexTranslation hX x).hom.app Δ a = a * X.map (Δ.unop.const ⦋0⦌ 0).op x := by
+  rfl
+
+/-- The inverse component of multiplicative vertex translation divides on the right. -/
+@[simp]
+theorem mulVertexTranslation_inv_app_apply (x : X _⦋0⦌) (Δ : SimplexCategoryᵒᵖ) (a : X.obj Δ) :
+    (mulVertexTranslation hX x).inv.app Δ a = a / X.map (Δ.unop.const ⦋0⦌ 0).op x := by
+  rfl
+
+end Group
+
+section AddGroup
+
+variable {X : SSet.{u}} [∀ n, AddGroup (X.obj n)]
+  (hX : ∀ ⦃m n : SimplexCategoryᵒᵖ⦄ (f : m ⟶ n) (a b : X.obj m),
+    X.map f (a + b) = X.map f a + X.map f b)
+
+/-- Right addition by a vertex, using its totally degenerate simplex in each degree. -/
+def addVertexTranslation (x : X _⦋0⦌) : X ≅ X :=
+  letI (n : SimplexCategoryᵒᵖ) : Group (X.obj n) :=
+    inferInstanceAs (Group (Multiplicative (X.obj n)))
+  mulVertexTranslation (fun _ _ f a b ↦ hX f a b) x
+
+/-- The forward component of additive vertex translation adds on the right. -/
+@[simp]
+theorem addVertexTranslation_hom_app_apply (x : X _⦋0⦌) (Δ : SimplexCategoryᵒᵖ) (a : X.obj Δ) :
+    (addVertexTranslation hX x).hom.app Δ a = a + X.map (Δ.unop.const ⦋0⦌ 0).op x := by
+  rfl
+
+/-- The inverse component of additive vertex translation subtracts on the right. -/
+@[simp]
+theorem addVertexTranslation_inv_app_apply (x : X _⦋0⦌) (Δ : SimplexCategoryᵒᵖ) (a : X.obj Δ) :
+    (addVertexTranslation hX x).inv.app Δ a = a - X.map (Δ.unop.const ⦋0⦌ 0).op x := by
+  rfl
+
+end AddGroup
+
+end SSet
+
+namespace CategoryTheory.SimplicialObject
 
 variable {R : Type*} [Ring R]
 
 /-- Translation by a vertex on the underlying simplicial set of a simplicial module. -/
 def vertexTranslation (M : SimplicialObject (ModuleCat.{u} R)) (x : M _⦋0⦌) :
-    (M ⋙ forget (ModuleCat R) : SSet) ≅ (M ⋙ forget (ModuleCat R) : SSet) where
-  hom :=
-    { app := fun Δ ↦ ↾fun (a : M.obj Δ) ↦
-        a + M.map (SimplexCategory.const Δ.unop ⦋0⦌ 0).op x
-      naturality := by
-        intro Δ Δ' θ
-        ext a
-        dsimp
-        rw [map_add, ← CategoryTheory.comp_apply, ← Functor.map_comp]
-        rw [show (SimplexCategory.const Δ.unop ⦋0⦌ 0).op ≫ θ =
-          (SimplexCategory.const Δ'.unop ⦋0⦌ 0).op from
-            congrArg Quiver.Hom.op (SimplexCategory.eq_const_to_zero _)] }
-  inv :=
-    { app := fun Δ ↦ ↾fun (a : M.obj Δ) ↦
-        a - M.map (SimplexCategory.const Δ.unop ⦋0⦌ 0).op x
-      naturality := by
-        intro Δ Δ' θ
-        ext a
-        dsimp
-        rw [map_sub, ← CategoryTheory.comp_apply, ← Functor.map_comp]
-        rw [show (SimplexCategory.const Δ.unop ⦋0⦌ 0).op ≫ θ =
-          (SimplexCategory.const Δ'.unop ⦋0⦌ 0).op from
-            congrArg Quiver.Hom.op (SimplexCategory.eq_const_to_zero _)] }
-  hom_inv_id := by ext Δ a; exact add_sub_cancel_right (G := M.obj Δ) a _
-  inv_hom_id := by ext Δ a; exact sub_add_cancel (G := M.obj Δ) a _
+    (M ⋙ forget (ModuleCat R) : SSet) ≅ (M ⋙ forget (ModuleCat R) : SSet) :=
+  letI (n : SimplexCategoryᵒᵖ) : AddGroup ((M ⋙ forget (ModuleCat R)).obj n) :=
+    inferInstanceAs (AddGroup (M.obj n))
+  SSet.addVertexTranslation (X := M ⋙ forget (ModuleCat R))
+    (fun _ _ f a b ↦ map_add (M.map f).hom a b) x
 
 /-- Translation adds the degeneracy of the translating vertex in each simplex degree. -/
 @[simp]
@@ -85,5 +128,49 @@ theorem vertexTranslation_hom_naturality {M N : SimplicialObject (ModuleCat.{u} 
     (N.vertexTranslation (f.app _ x)).hom.app Δ (f.app Δ a)
   rw [vertexTranslation_hom_app_apply, vertexTranslation_hom_app_apply, map_add, add_right_inj]
   exact ConcreteCategory.congr_hom (f.naturality (Δ.unop.const ⦋0⦌ 0).op) x
+
+open SSet SSet.KanComplex in
+/-- A map of simplicial modules that is bijective on homotopy classes of pointed simplices
+at zero in degree `n` is bijective in that degree at every vertex. -/
+theorem bijective_π_map_of_bijective_π_map_zero
+    {M N : SimplicialObject (ModuleCat.{u} R)} (g : M ⟶ N) {n : ℕ}
+    (hπ : Function.Bijective (π.map (n := n) (Functor.whiskerRight g (forget (ModuleCat R)))
+      (map_zero (g.app (Opposite.op ⦋0⦌)).hom))) (x : M _⦋0⦌) :
+    Function.Bijective (π.map (n := n) (Functor.whiskerRight g (forget (ModuleCat R)))
+      (x := x) rfl) := by
+  let g' := Functor.whiskerRight g (forget (ModuleCat R))
+  have hzero : g'.app (Opposite.op ⦋0⦌) (0 : M _⦋0⦌) = (0 : N _⦋0⦌) :=
+    map_zero (g.app (Opposite.op ⦋0⦌)).hom
+  -- Conjugate the map at `x` by the two translations from zero.
+  let tx := (M.vertexTranslation x).hom
+  let ty := (N.vertexTranslation (g'.app _ x)).hom
+  have hx : tx.app _ (0 : M _⦋0⦌) = x := M.vertexTranslation_hom_app_zero x
+  have hy : ty.app _ (0 : N _⦋0⦌) = g'.app _ x := N.vertexTranslation_hom_app_zero (g.app _ x)
+  have htx := π.bijective_map_of_isWeakHomotopyEquivalence (n := n) tx (0 : M _⦋0⦌) hx
+  have hty := π.bijective_map_of_isWeakHomotopyEquivalence (n := n) ty (0 : N _⦋0⦌) hy
+  rw [← Function.Bijective.of_comp_iff _ htx]
+  have hleft : (tx ≫ g').app (Opposite.op ⦋0⦌) (0 : M _⦋0⦌) = g'.app (Opposite.op ⦋0⦌) x := by
+    rw [SSet.comp_app, types_comp_apply, hx]
+  have hright : (g' ≫ ty).app (Opposite.op ⦋0⦌) (0 : M _⦋0⦌) = g'.app (Opposite.op ⦋0⦌) x := by
+    rw [SSet.comp_app, types_comp_apply, hzero, hy]
+  have he := π.bijective_map_congr (n := n)
+    (vertexTranslation_hom_naturality g x) hleft hright
+  rw [← π.map_comp tx hx g' rfl hleft, he]
+  exact (π.map_comp g' hzero ty hy hright).symm ▸ hty.comp hπ
+
+open SSet SSet.KanComplex in
+/-- For a map of simplicial modules, bijectivity on homotopy groups at zero implies a weak
+homotopy equivalence. Translation transports bijectivity to any other basepoint. -/
+theorem isWeakHomotopyEquivalence_of_bijective_π_map_zero
+    {M N : SimplicialObject (ModuleCat.{u} R)} (g : M ⟶ N)
+    (hπ : ∀ n, Function.Bijective (π.map (n := n) (Functor.whiskerRight g (forget (ModuleCat R)))
+      (map_zero (g.app (Opposite.op ⦋0⦌)).hom))) :
+    IsWeakHomotopyEquivalence (Functor.whiskerRight g (forget (ModuleCat R))) := by
+  let g' := Functor.whiskerRight g (forget (ModuleCat R))
+  refine (isWeakHomotopyEquivalence_iff_bijective_mapπ₀_and_bijective_π_map g').2 ⟨?_, ?_⟩
+  · convert ((π.zeroEquiv _ _).bijective.comp (hπ 0)).comp (π.zeroEquiv _ _).symm.bijective
+    ext a
+    rw [Function.comp_apply, Function.comp_apply, π.zeroEquiv_map, Equiv.apply_symm_apply]
+  · exact fun x n ↦ bijective_π_map_of_bijective_π_map_zero g (hπ (n + 1)) x
 
 end CategoryTheory.SimplicialObject

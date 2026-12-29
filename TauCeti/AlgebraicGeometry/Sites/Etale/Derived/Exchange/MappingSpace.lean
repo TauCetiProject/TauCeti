@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Homology.LinearHomComplex.Adjunction.Replacement
+public import TauCeti.Algebra.Homology.LinearHomComplex.Adjunction.MappingSpace
 public import TauCeti.AlgebraicGeometry.Sites.Etale.ModuleSheaf
-public import TauCeti.AlgebraicTopology.DoldKan.WeakEquivalence
 import TauCeti.Algebra.Homology.HomotopyCategory.KInjective
 
 /-!
@@ -28,7 +27,7 @@ images in the Stacks Project, Cohomology on Sites, Sections 21.18 and 21.19.
 
 public noncomputable section
 
-open CategoryTheory TauCeti
+open CategoryTheory
 
 namespace AlgebraicGeometry.Scheme.Hom
 
@@ -56,6 +55,7 @@ theorem isWeakHomotopyEquivalence_doldKan_smallEtaleAdjunction_linearHomComplexR
         ((f.smallEtaleAdjunction (ModuleCat.{u} Λ)).linearHomComplexReplacementMap ℤ K I)
         ComplexShape.embeddingDownNat))
       (CategoryTheory.forget (ModuleCat ℤ))) :=
-  isWeakHomotopyEquivalence_doldKan_truncLE'Map _ (fun _ ↦ inferInstance)
+  Adjunction.isWeakHomotopyEquivalence_doldKan_linearHomComplexReplacementMap ℤ
+    (f.smallEtaleAdjunction (ModuleCat.{u} Λ)) K I
 
 end AlgebraicGeometry.Scheme.Hom
