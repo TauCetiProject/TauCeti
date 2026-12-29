@@ -20,18 +20,19 @@ orthogonal complement of its kernel. Surjectivity of the map itself is not requi
 space is the native kernel of the differential, and the horizontal space is its orthogonal
 complement, for the given Riemannian metric.
 
-The adjoint of the differential is the canonical isometric horizontal lift. Its composite with
-the differential is exactly the native orthogonal projection onto the horizontal space; the
-complementary projection is the vertical one. Thus the differential decreases norms, with
-equality exactly on horizontal vectors, and horizontal lifting and the differential on horizontal
+For the horizontal lift, take both model spaces to be finite-dimensional. The metrics may
+be discontinuous. The adjoint of the differential gives the isometric horizontal lift.
+Applying the differential and then lifting gives the orthogonal projection onto the horizontal
+space. The complementary projection is the vertical one. The differential decreases norms, with
+equality exactly on horizontal vectors. Horizontal lifting and the differential on horizontal
 families preserve Gram matrices, linear independence, and orthonormality. Horizontal lifts of an
 orthonormal basis of the base tangent space, followed by an orthonormal basis of the vertical
 space, form an orthonormal basis of `T_x M` (`IsRiemannianSubmersion.horizontalVerticalBasis`).
-Where the base function is differentiable, its pullback gradient is the horizontal lift of its
-gradient and has the same length. Thus local bounds on energy differences and gradient norms
-pull back from the image
-(`IsRiemannianSubmersion.eventually_norm_mgradient_comp`). Product projections give
-submersions with arbitrary-dimensional fibres.
+On `C¹` manifolds, wherever the base function is differentiable, its pullback gradient is the
+horizontal lift of its gradient and has the same length. If it is differentiable at nearby image
+points, local bounds on energy differences and gradient norms pull back from the image
+(`IsRiemannianSubmersion.eventually_norm_mgradient_comp`). For the product metric on smooth
+manifolds the first projection is a Riemannian submersion with arbitrary-dimensional fibres.
 
 These results do not assert regularity of the horizontal distribution or construct horizontal
 lifts of curves.

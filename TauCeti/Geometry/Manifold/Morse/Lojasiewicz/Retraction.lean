@@ -17,9 +17,10 @@ import TauCeti.Geometry.Manifold.Riemannian.Distance
 /-!
 # Stable sets of a Łojasiewicz critical set
 
-Let `M` be a boundaryless manifold with a `C¹` Riemannian metric, let `f : M → ℝ` be `C²` with a
-complete negative gradient `-grad f` (for instance, `M` compact), and let `C` be a compact set of
-critical points of `f` on which `f` takes the value `b`. The **stable set** of `C`
+Let `M` be a finite-dimensional Hausdorff `C²` manifold without boundary carrying a `C¹`
+Riemannian metric. Let `f : M → ℝ` be `C²` with a complete negative gradient `-grad f` (as when
+`M` is compact), and let `C` be a compact set of critical points of `f` on which `f` takes the
+value `b`. The **stable set** of `C`
 (`TauCeti.negGradientStableSet`) consists of the points whose trajectory under the negative
 gradient flow of `f` converges to a point of `C`. For a point `x` of it, write `ℓ x` for the limit
 of its trajectory, `limUnder atTop (γ_x)`, a point of `C`

@@ -21,7 +21,7 @@ import TauCeti.Topology.Order.Monotone.Convergence
 /-!
 # Convergence of negative gradient trajectories trapped in a compact set
 
-Let `f` be a `C²` function on a finite-dimensional Hausdorff manifold `M` carrying a `C¹`
+Let `f` be a `C²` function on a finite-dimensional Hausdorff `C²` manifold `M` carrying a `C¹`
 Riemannian metric, and let `γ` be the maximal integral curve of the negative gradient `-grad f`
 through a point `x`. Neither `M` nor the sublevels of `f` need be compact, and the metric need not
 be complete. On the maximal interval, `f` decreases along `γ` with derivative `-‖grad f‖²`

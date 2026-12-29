@@ -12,9 +12,10 @@ import Mathlib.Analysis.Convex.Measure
 /-!
 # Length of a maximal integral curve
 
-The length of a maximal integral curve on a time interval is the integral of its speed over
-the intersection with its interval of existence. This works for arbitrary vector fields, even
-when the interval of existence is empty or the selected curve is not continuous.
+On a charted space with a pointwise Riemannian metric, the length of a maximal integral
+curve from `a` to `b` is the integral of its speed over the intersection of `(a, b)` with its
+interval of existence. This works for arbitrary vector fields, even when the interval of
+existence is empty or the selected curve is not continuous.
 -/
 
 public section

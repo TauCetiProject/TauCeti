@@ -24,7 +24,7 @@ import TauCeti.Topology.Order.Interval.Basic
 /-!
 # Exponential convergence of a negative gradient trajectory on a manifold
 
-Let `f` be a function on a finite-dimensional manifold `M` carrying a continuous Riemannian
+Let `f` be a function on a finite-dimensional `C¹` manifold `M` carrying a continuous Riemannian
 metric. Near a nondegenerate critical point `p` of `f`, the **Morse form of Łojasiewicz's
 gradient inequality** holds with exponent `1 / 2` and some `lam > 0`:
 
@@ -48,8 +48,8 @@ inequality holds (`IsPreconnected.constant_of_subset_criticalPoints`).
 
 ## Convergence to a cluster point
 
-Let `M` now be Hausdorff, with a `C¹` metric and a `C²` potential `f`. Let `γ` be the maximal
-integral curve of `-grad f` through `x`, and let `p` be a cluster point of `γ t` as `t → ∞`.
+Assume now that `M` is Hausdorff and `C²`, the metric is `C¹` and `f` is `C²`. Let `γ` be the
+maximal integral curve of `-grad f` through `x` and `p` a cluster point of `γ t` as `t → ∞`.
 **Łojasiewicz's convergence theorem**
 (`TauCeti.tendsto_maximalIntegralCurve_neg_mgradient_of_mapClusterPt`) gives convergence to `p`
 if `c * |f y - f p| ^ θ ≤ ‖grad f y‖` near `p` for some `c > 0` and `θ < 1`. It allows a
@@ -125,8 +125,8 @@ converges exponentially fast to a critical point
 * `IsPreconnected.constant_of_subset_criticalPoints`: a function is constant on a preconnected set
   of critical points near each of which a Łojasiewicz inequality with `c > 0` holds.
 
-For the maximal-trajectory results take `f` of class `C²` and a `C¹` metric on a Hausdorff
-manifold. The cluster-point estimates allow a boundary and do not require forward existence.
+For maximal trajectories take a `C²` function and a `C¹` metric on a finite-dimensional Hausdorff
+`C²` manifold. The cluster-point estimates allow a boundary and do not require forward existence.
 
 * `TauCeti.exists_sub_le_mul_exp_maximalIntegralCurve_neg_mgradient`: for a maximal trajectory
   with a cluster point `p` satisfying the square-gradient inequality (exponent `1 / 2`),
@@ -147,7 +147,8 @@ manifold. The cluster-point estimates allow a boundary and do not require forwar
   The second uses `|e t|` in the gradient inequality and gives the simpler upper bound
   `e a ^ (1 - θ) / (c₀ * (1 - θ))`. The hypotheses agree since `e t ≥ 0` on `[a, b]`.
   For `b ≤ a` the length is zero and `ENNReal.ofReal` truncates negative bounds to zero.
-  Both estimates allow manifolds with boundary.
+  Both estimates work on finite-dimensional `C¹` manifolds with pointwise metrics, allowing
+  boundaries and without a Hausdorff assumption.
   The maximal-trajectory versions for a `C²` potential and a `C¹` metric are
   `ContMDiff.pathELength_maximalIntegralCurve_neg_mgradient_le_of_lojasiewicz` and
   `ContMDiff.pathELength_maximalIntegralCurve_neg_mgradient_le_rpow`.

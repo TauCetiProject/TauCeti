@@ -44,7 +44,7 @@ trajectories of Morse functions
   `0` (`TauCeti.tendsto_maximalIntegralCurve_neg_mgradient_sq`).
 * **Energy, tail length and distance.** Along the trajectory the energy `f(γ t) - f(0)` is
   `x₀² exp (-4 t)` (`TauCeti.sq_maximalIntegralCurve_neg_mgradient_sq`). The length of the piece
-  between the times `t` and `s` is `|x₀| (exp (-2 t) - exp (-2 s))`, both sides vanishing for
+  from `t` to `s` is the positive part of `|x₀| (exp (-2 t) - exp (-2 s))`, hence zero for
   `s < t` (`TauCeti.pathELength_maximalIntegralCurve_neg_mgradient_sq`), so the tail length from
   time `t` on is `|x₀| exp (-2 t)`
   (`TauCeti.iSup_pathELength_maximalIntegralCurve_neg_mgradient_sq`). This is also the Riemannian
@@ -61,8 +61,8 @@ trajectories of Morse functions
   `x₀` for `t < 0`, solves the curve equation on `[0, ∞)`
   (`TauCeti.isMIntegralCurveOn_Ici_neg_mgradient_sq`). For `x₀ ≠ 0` its left derivative at `0`
   vanishes while `-grad f (x₀) = -2 x₀` does not, so it is an integral curve on no open interval
-  containing `0` (`TauCeti.not_isMIntegralCurveOn_Ioo_neg_mgradient_sq`). The maximal trajectory
-  `Γ` through `γ(1)` agrees with `s ↦ γ(1 + s)` exactly for `s ≥ -1`
+  containing `0` (`TauCeti.not_isMIntegralCurveOn_Ioo_neg_mgradient_sq`). For `x₀ ≠ 0` the
+  maximal trajectory `Γ` through `γ(1)` agrees with `s ↦ γ(1 + s)` exactly for `s ≥ -1`
   (`TauCeti.maximalIntegralCurve_neg_mgradient_sq_eq_iff`). This is why those theorems compare a
   forward curve with the maximal trajectory through one of its values at a positive time. That
   comparison makes `γ` converge to `0` (`TauCeti.tendsto_mul_exp_neg_two_mul_max_zero`), and at

@@ -14,7 +14,7 @@ import TauCeti.Topology.Order.Compact
 /-!
 # Convergence of prescribed forward gradient trajectories
 
-Let `f` be a `C²` function on a finite-dimensional Hausdorff manifold with a `C¹` Riemannian
+Let `f` be a `C²` function on a finite-dimensional Hausdorff `C²` manifold with a `C¹` Riemannian
 metric. Consider a prescribed negative-gradient solution on `[0, ∞)`. On a boundaryless
 manifold, a compact trap with finitely many critical points forces convergence to a critical point
 in that trap. In particular this applies to Morse functions, without compactness of the ambient

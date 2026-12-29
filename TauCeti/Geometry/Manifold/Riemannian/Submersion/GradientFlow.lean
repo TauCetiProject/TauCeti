@@ -18,25 +18,42 @@ import TauCeti.Topology.Order.Interval.Basic
 /-!
 # Negative gradient trajectories of a pullback along a Riemannian submersion
 
-Let `f : M → N` be a Riemannian submersion and `g : N → ℝ` a potential. Wherever `g` is
-differentiable, the gradient of `g ∘ f` is the horizontal lift of the gradient of `g`
+Let `f : M → N` be a Riemannian submersion between finite-dimensional `C¹` manifolds and
+`g : N → ℝ` a potential. Wherever `g` is differentiable, the gradient of `g ∘ f` is the horizontal
+lift of the gradient of `g`
 (`TauCeti.IsRiemannianSubmersion.mgradient_comp`). This file draws the consequences for the
-negative gradient flows `V = -grad (g ∘ f)` on `M` and `W = -grad g` on `N`. For a Morse function
-`g` on the base of a fibre bundle, `g ∘ f` is the Morse–Bott function whose critical submanifolds
-are the fibres over the critical points of `g`, used to compare Morse–Bott and Morse homology of
-fibre bundles. To compare maximal trajectories it suffices that `g` be `C²` along projected
-solution segments. Projection, lifting and length comparison allow boundaries.
+negative gradient fields `V = -grad (g ∘ f)` on `M` and `W = -grad g` on `N`. One application is
+to a smooth fibre bundle with projection `f` and a Morse function `g` on its base. The critical
+submanifolds of the Morse–Bott function `g ∘ f` are the fibres over the critical points of `g`,
+used to compare Morse–Bott and Morse homology of fibre bundles.
+
+## Standing assumptions
+
+* For projection of solutions and inclusion of maximal intervals, pointwise Riemannian metrics
+  suffice. Neither continuity of the metrics nor the Hausdorff property is required.
+* For comparison of maximal trajectories and projection of limits, assume in addition that
+  the base `N` is Hausdorff and `C²` with a `C¹` metric. This gives uniqueness downstairs
+  wherever `g` is `C²`.
+* For length estimates, the global lifting equivalence, convergence of trapped lifts and the
+  stable and unstable set identities, assume both manifolds are Hausdorff and `C²` with `C¹`
+  metrics. The trapped convergence and decay theorems and the set identities also assume
+  that `M` is boundaryless. All other results allow boundaries on both sides, and the base may
+  always have boundary.
+
+## Main results
 
 * **Projection.** If `g` is differentiable along the projected curve, `f` maps an integral curve
-  of `V` to one of `W` (`TauCeti.IsRiemannianSubmersion.isMIntegralCurveOn_comp`). With `C²`
-  regularity along projected solution segments, the maximal trajectories agree after projection
-  whenever existence on the base implies existence of the lift, including times outside both
-  intervals (`TauCeti.IsRiemannianSubmersion.apply_maximalIntegralCurve`). If a prescribed base
+  of `V` to one of `W` (`TauCeti.IsRiemannianSubmersion.isMIntegralCurveOn_comp`).
+* **Comparison.** Assume `g` is `C²` along the projection of each solution segment from time
+  zero to the time under consideration, for times in the lifted domain. The maximal
+  trajectories agree after projection whenever existence on the base implies existence of
+  the lift, including times outside both intervals
+  (`TauCeti.IsRiemannianSubmersion.apply_maximalIntegralCurve`). If a prescribed base
   trajectory `c` is defined on an interval containing zero and `c 0 = f z`, it agrees with the
   projection of the lifted trajectory through `z` on their common interval
   (`TauCeti.IsRiemannianSubmersion.eqOn_comp_maximalIntegralCurve_of_isMIntegralCurveOn`).
-  For length comparison, check regularity only along the projected solution segments from
-  zero to times inside the open integration interval where the lift exists. Its length is
+* **Length.** Check `C²` regularity of `g` along projections of solution segments from zero
+  to times inside the open integration interval where the lift exists. Its length is
   the integral of the base speed over this intersection
   (`TauCeti.IsRiemannianSubmersion.pathELength_maximalIntegralCurve_eq_setLIntegral`).
   In particular the lengths agree when the lift exists at every interior time where the base
@@ -55,7 +72,7 @@ solution segments. Projection, lifting and length comparison allow boundaries.
   (`TauCeti.IsRiemannianSubmersion.exists_tendsto_maximalIntegralCurve_neg_mgradient_comp`,
   `TauCeti.IsRiemannianSubmersion.exists_tendsto_atBot_maximalIntegralCurve_neg_mgradient_comp`).
   Compactness gives a cluster point of the lift over `x`. The gradient norms agree, so the
-  inequality pulls back. The base may have boundary.
+  inequality pulls back.
 * **Exponential decay.** In the trapped setting, if `λ * |g y - g x| ≤ ‖grad g y‖²` near `x`
   within the image for some `λ > 0`, as at a nondegenerate critical point, the Riemannian
   distance to the limit has an exponential upper bound for all sufficiently large positive
@@ -64,11 +81,12 @@ solution segments. Projection, lifting and length comparison allow boundaries.
   `exists_tendsto_and_riemannianEDist_le_mul_exp_maximalIntegralCurve_neg_mgradient_comp`,
   `TauCeti.IsRiemannianSubmersion.` +
   `exists_tendsto_atBot_and_riemannianEDist_le_mul_exp_maximalIntegralCurve_neg_mgradient_comp`).
-* **Tail length.** Suppose the base trajectory converges to `x` and `g` is `C²` along projected
-  solution segments. For each exponent `θ < 1` for which the local Łojasiewicz inequality
-  holds at `x` within the image, lower semicontinuity at `x` within the image gives a bound on
-  the length after `t` for all sufficiently large `t`. If the lift misses a nonnegative time,
-  this length eventually vanishes. Both manifolds may have boundary and need not be compact
+* **Tail length.** Suppose the base trajectory converges to `x`. For all sufficiently large
+  times in the lifted domain, assume `g` is `C²` along projections of solution segments from
+  zero to that time. Assume lower semicontinuity and a local Łojasiewicz inequality with
+  `c > 0` and `θ < 1` at `x` within the image. These give a bound on the length after `t` for
+  all sufficiently large `t`. If the lift misses a nonnegative time, this length eventually
+  vanishes. Neither manifold needs to be compact
   (`TauCeti.IsRiemannianSubmersion.` +
   `eventually_pathELength_maximalIntegralCurve_neg_mgradient_comp_le_rpow`). For `θ = 1 / 2`
   the length after `t` is at most a constant times the square root of the positive part of
@@ -76,7 +94,7 @@ solution segments. Projection, lifting and length comparison allow boundaries.
   (`TauCeti.IsRiemannianSubmersion.` +
   `exists_pathELength_le_mul_sqrt_maximalIntegralCurve_neg_mgradient_comp`).
 * **Stable and unstable sets.** Suppose `M` is boundaryless, `g` is `C²` at each image point
-  and a local Łojasiewicz inequality with exponent `θ < 1` holds at `x` within the image.
+  and a local Łojasiewicz inequality with `c > 0` and `θ < 1` holds at `x` within the image.
   For points over `x`, assume that eventually in the chosen time direction, existence on
   the base implies existence of the lift. Assume each lift over a trajectory converging to
   `x` has a compact trap in that direction. The points whose trajectories converge into the

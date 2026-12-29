@@ -54,9 +54,15 @@ arbitrary initial time is recovered by translating the parameter with
   `isPreconnected_maximalIntegralCurveInterval`: the maximal interval of existence is an open
   interval, and `zero_mem_maximalIntegralCurveInterval` puts `0` in it, uniformly in the initial
   point in `TauCeti.eventually_mem_maximalIntegralCurveInterval`.
-* `isMIntegralCurveOn_maximalIntegralCurve`: the maximal curve is an integral curve of `v` on the
-  maximal interval, with `maximalIntegralCurve_zero` giving its value at `0`; it is a global
-  integral curve when that interval is all of `ℝ`
+* `TauCeti.maximalIntegralCurve_eventuallyEq_of_not_Ici_subset`: if the interval misses a
+  nonnegative time, the selected curve eventually equals its initial point, for any field.
+
+For the solution and comparison results below assume a Hausdorff `C¹` manifold unless otherwise
+specified. These results allow boundaries.
+
+* `isMIntegralCurveOn_maximalIntegralCurve`: for a `C¹` field the maximal curve solves the
+  equation on the maximal interval. The lemma `maximalIntegralCurve_zero` gives its value at `0`.
+  The curve is a global solution when that interval is all of `ℝ`
   (`TauCeti.isMIntegralCurve_maximalIntegralCurve_of_eq_univ`).
 * `ContMDiffAt.maximalIntegralCurve_eq_const_of_eq_zero`: the maximal curve through a zero of the
   field is constant if the field is C¹ there, even without separation or boundary assumptions.

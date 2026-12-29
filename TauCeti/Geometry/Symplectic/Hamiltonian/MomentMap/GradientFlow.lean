@@ -19,14 +19,15 @@ import TauCeti.Topology.Compactness.Compact
 /-!
 # The negative gradient flow of the norm square of a torus moment map
 
-Let a compact commutative Lie group `G`, such as a torus, act smoothly on a finite-dimensional
-symplectic manifold `(M, σ)` without boundary, preserving `σ`, with moment map `μ : M → 𝔤*`, and
-let `T : 𝔤* → V` be a linear map into a real inner product space, for instance an isometry for an
-inner product on `𝔤*`. Equip `M` with a Riemannian metric, and let `f = ‖T ∘ μ‖²`. For a `C¹`
-metric we bound the tails of maximal negative gradient trajectories with a cluster point in
-a compact subset of a level of `f`. When `M` is compact, every trajectory converges and the
-stable stratum of each compact set of critical points on one level of `f` strong deformation
-retracts onto that set.
+Let a compact commutative Lie group `G`, such as a torus, act smoothly on a Hausdorff symplectic
+manifold `(M, σ)`, preserving `σ`, with moment map `μ : M → 𝔤*`. Both `G` and `M` have
+finite-dimensional boundaryless models. Let `T : 𝔤* → V` be a linear map into a real inner
+product space, for instance an isometry for an inner product on `𝔤*`. Equip `M` with a
+Riemannian metric and let `f = ‖T ∘ μ‖²`. For a `C¹` metric we bound the tails of maximal
+negative gradient trajectories with a cluster point in a compact subset of a level of `f`.
+If the metric is `C¹` and `M` is compact, every forward trajectory converges and the stable
+stratum of each compact set of critical points on one level of `f` strong deformation retracts
+onto that set.
 
 Near every point `x₀`, the function `f` satisfies Łojasiewicz's gradient inequality with exponent
 `3 / 4` in the preferred chart at `x₀`

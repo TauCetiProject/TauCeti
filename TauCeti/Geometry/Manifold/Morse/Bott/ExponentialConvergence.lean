@@ -16,8 +16,9 @@ import TauCeti.Topology.Maps.Proper.LocallyCompact
 /-!
 # Exponential convergence of gradient trajectories to a Morse–Bott critical submanifold
 
-Let `i : S → M` be a nondegenerate, or Morse–Bott, critical submanifold of a function `f` on a
-boundaryless manifold carrying a Riemannian metric. Its points are critical points of `f`, but
+Let `M` be a finite-dimensional `C²` manifold with a Riemannian metric and let `i : S → M` be a
+nondegenerate, or Morse–Bott, critical submanifold of a function `f` on `M`. Both `M` and `S`
+have boundaryless models. The points of the image are critical points of `f`, but
 they need not be isolated, so they need not be nondegenerate critical points, and the exponential
 convergence of negative gradient trajectories to nondegenerate critical points does not apply to
 them as stated. What that convergence uses is only Łojasiewicz's gradient inequality with exponent
@@ -35,7 +36,7 @@ carried to the gradient by
 `TauCeti.exists_mul_abs_sub_le_norm_mgradient_sq_of_fderiv_comp_extChartAt_symm`, since in that
 chart the differential of `f` is bounded by a multiple of the length of its gradient.
 
-When `S` is compact and connected, `f` takes a single value on the image of `i`, and a single
+When `S` is a compact connected `C¹` manifold, `f` is constant on the image of `i` and one
 constant `lam > 0` works on a whole neighbourhood of the image
 (`IsNondegenerateCriticalSubmanifold.exists_mul_abs_sub_le_norm_mgradient_sq_nhdsSet`).
 
