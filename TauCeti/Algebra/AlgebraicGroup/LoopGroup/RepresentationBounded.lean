@@ -274,9 +274,10 @@ theorem loopPoint_apply_matrixCoefficient_of_mem_weightSpace {x : X} {v : V}
   have hx := congrArg Units.val (DiagonalizableGroup.pointsMulEquiv_loopPoint (k := k) R ψ x)
   rw [LaurentSeries.val_unitX_zpow, DiagonalizableGroup.pointsMulEquiv_apply,
     DiagonalizableGroup.charOfPoint_apply_coe] at hx
-  rw [← BialgHom.mapDomain_loopPoint_cocharacter_id, BialgHom.mapDomain_apply, ofConv_toConv,
-    AlgHom.comp_apply, BialgHom.coe_toAlgHom, hπ, map_smul, hx, Algebra.algebraMap_eq_smul_one]
-  exact ((HahnSeries.single.linearMap _).map_smul (φ v) 1).symm
+  rw [← BialgHom.mapDomain_loopPoint_cocharacter_id, BialgHom.mapDomain_apply]
+  simp only [AlgHom.comp_apply, BialgHom.coe_toAlgHom, hπ, map_smul, hx]
+  ext n
+  simp [HahnSeries.coeff_single, Algebra.algebraMap_eq_smul_one]
 
 /-- If `a ≤ ⟨x, ψ⟩` for all weights `x` of `V`, then the loop `t^ψ` has the bound `a` on `V`. -/
 theorem loopPoint_mem_representationBoundedLoops {ψ : X →* Multiplicative ℤ} {a : ℤ}

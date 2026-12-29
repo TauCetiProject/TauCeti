@@ -183,6 +183,8 @@ theorem isClosedSubfunctor_representationBound [Module.Projective k V] :
   -- the bounds are equations in the coefficients of the loop.
   obtain ⟨S, _, _, f, hf, g, hg⟩ :=
     exists_faithfullyFlat_loopGrassmannianMapValue_eq_loopGrassmannianClass (R := A) z
+  -- The last universe is that of the test algebras. It has to be given, since it occurs only under
+  -- the quantifiers of the lemma.
   obtain ⟨I, hI⟩ :=
     exists_ideal_forall_mapValue_mem_representationBoundedLoops_iff.{u, v, w, u, u} V g a
   obtain ⟨J, hJ⟩ :=
@@ -210,7 +212,8 @@ theorem positiveLoopPerm_mem_representationBound_iff [Module.Projective k V]
       positiveLoopPerm k H A q z ∈ (representationBound k H V a b).obj A := by
     refine mem_representationBound_obj_iff.mpr fun B f g hg ↦ ?_
     let q' := AlgHom.mapValue (PowerSeries.mapAlgHom f.hom) q
-    have := mem_representationBound_obj_iff.mp hz B f (AlgHom.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k) q'⁻¹ * g) <| by
+    have := mem_representationBound_obj_iff.mp hz B f
+        (AlgHom.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k) q'⁻¹ * g) <| by
       rw [← positiveLoopPerm_loopGrassmannianClass, ← hg, loopGrassmannian_map_positiveLoopPerm]
       exact (hcancel (B := op (op B)) q' _).symm
     rw [mul_inv_rev, map_inv, inv_inv] at this

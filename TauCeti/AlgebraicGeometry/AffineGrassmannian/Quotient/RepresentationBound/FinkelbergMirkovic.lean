@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.HighestWeight.Induced
+public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootDatum.CoweightCocharacter
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.RepresentationBound.Basic
 public import TauCeti.LinearAlgebra.RootSystem.Dominance
 import TauCeti.AlgebraicGeometry.FunctorOfPoints.OpenClosed.Fpqc
@@ -211,7 +212,7 @@ in the bound of `μ` exactly when
 character of the opposite Borel subgroup with nonzero induced representation `∇(ν)`. Here
 `⟨w₀ ν, lam⟩` and `⟨ν, lam⟩` are the extreme values of `lam` on the weights of `∇(ν)`. -/
 theorem positiveLoopOrbit_loopPoint_le_finkelbergMirkovicBound_iff :
-    positiveLoopOrbit (loopPoint k (π.cocharacter (P.toLinearMap.coweightCocharacter lam))) ≤
+    positiveLoopOrbit (loopPoint k (π.cocharacter (P.coweightCocharacter lam))) ≤
         finkelbergMirkovicBound b π ψ μ ↔
       ∀ ν ∈ dominantChamber P b,
         ∀ χ : GroupLike k (H ⧸ (parabolicDefiningHopfIdeal (π.cocharacter ψ⁻¹)).toIdeal),
@@ -220,8 +221,8 @@ theorem positiveLoopOrbit_loopPoint_le_finkelbergMirkovicBound_iff :
           P.toLinearMap (longestElement P b • ν) μ ≤ P.toLinearMap (longestElement P b • ν) lam ∧
             P.toLinearMap ν lam ≤ P.toLinearMap ν μ := by
   simp_rw [finkelbergMirkovicBound_def, le_iInf_iff,
-    positiveLoopOrbit_loopPoint_le_representationBound_iff, LinearMap.pairing_coweightCocharacter,
-    neg_neg]
+    positiveLoopOrbit_loopPoint_le_representationBound_iff, coweightCocharacter_eq_toLinearMap,
+    LinearMap.pairing_coweightCocharacter, neg_neg]
   refine forall₄_congr fun ν _ χ hχ ↦ ⟨fun h hne ↦ ?_, fun h y hy ↦ ?_⟩
   · -- Both `ν` and `w₀ ν` are weights of the induced representation.
     obtain ⟨v, hv⟩ := BialgHom.isHighestWeight_iff.mp
@@ -229,8 +230,8 @@ theorem positiveLoopOrbit_loopPoint_le_finkelbergMirkovicBound_iff :
         hne).mpr rfl)
     have hν : weightSpace (π.oppositeParabolicInduced ψ χ) π.toCoalgHom (.ofAdd ν) ≠ ⊥ :=
       (Submodule.ne_bot_iff _).mpr ⟨v, hv.mem_weightSpace, hv.ne_zero⟩
-    have hν' := (BialgHom.weightSpace_ofAdd_smul_eq_bot_iff π hπ b hW (longestElement P b) ν).not.mpr
-      hν
+    have hν' :=
+      (BialgHom.weightSpace_ofAdd_smul_eq_bot_iff π hπ b hW (longestElement P b) ν).not.mpr hν
     exact ⟨(h _ hν').1, (h _ hν).2⟩
   · have hne : π.oppositeParabolicInduced ψ χ ≠ ⊥ := fun h₀ ↦ hy <| by
       have : Subsingleton (π.oppositeParabolicInduced ψ χ) :=
@@ -246,7 +247,7 @@ theorem positiveLoopOrbit_loopPoint_le_finkelbergMirkovicBound_iff :
 section, if `lam` is dominant and `⟨ν, lam⟩ ≤ ⟨ν, μ⟩` for all dominant weights `ν`. -/
 theorem positiveLoopOrbit_loopPoint_le_finkelbergMirkovicBound
     (h : ∀ ν ∈ dominantChamber P b, P.toLinearMap ν lam ≤ P.toLinearMap ν μ) :
-    positiveLoopOrbit (loopPoint k (π.cocharacter (P.toLinearMap.coweightCocharacter lam))) ≤
+    positiveLoopOrbit (loopPoint k (π.cocharacter (P.coweightCocharacter lam))) ≤
       finkelbergMirkovicBound b π ψ μ := by
   have := b.flip.isReduced
   refine (positiveLoopOrbit_loopPoint_le_finkelbergMirkovicBound_iff hroot hψ hW hlam).mpr
@@ -259,7 +260,7 @@ says that the open Schubert cell of a dominant coweight `μ` lies in the Finkelb
 `μ`. -/
 theorem positiveLoopOrbit_loopPoint_le_finkelbergMirkovicBound_of_rootLE
     (h : P.flip.rootLE b.flip lam μ) :
-    positiveLoopOrbit (loopPoint k (π.cocharacter (P.toLinearMap.coweightCocharacter lam))) ≤
+    positiveLoopOrbit (loopPoint k (π.cocharacter (P.coweightCocharacter lam))) ≤
       finkelbergMirkovicBound b π ψ μ :=
   positiveLoopOrbit_loopPoint_le_finkelbergMirkovicBound hroot hψ hW hlam fun ν hν ↦
     P.flip.map_le_map_of_rootLE b.flip (P.toLinearMap ν).toAddMonoidHom

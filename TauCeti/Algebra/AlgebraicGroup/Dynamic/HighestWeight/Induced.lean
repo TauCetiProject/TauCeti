@@ -13,6 +13,7 @@ public import TauCeti.Algebra.Coalgebra.Comodule.Induced.GroupLike
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Character
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Tangent.Smooth
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.WeightFiltration.Induced.Basic
+import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootDatum.CoweightCocharacter
 import TauCeti.Algebra.Coalgebra.Comodule.Induced.BigCell
 import TauCeti.LinearAlgebra.RootSystem.Dominance
 import TauCeti.LinearAlgebra.RootSystem.Indivisible
@@ -353,7 +354,7 @@ theorem toLinearMap_le_of_weightSpace_oppositeParabolicInduced_ne_bot [Finite ι
   have := b.flip.isReduced
   have := b.flip.flip.isReduced
   have := pairing_le_of_weightSpace_oppositeParabolicInduced_ne_bot
-    (ψ' := P.toLinearMap.coweightCocharacter μ) hχ (fun α hα h ↦ ?_) hy
+    (ψ' := P.coweightCocharacter μ) hχ (fun α hα h ↦ ?_) hy
   · simpa using this
   · obtain ⟨i, hi, rfl⟩ := exists_eq_ofAdd_root_mem_posRoots hroot hψ hα h
     rw [← posRoots_flip] at hi

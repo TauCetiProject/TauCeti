@@ -105,6 +105,7 @@ theorem isClosedSubfunctor_of_isSheaf_of_exists_faithfullyFlat {G : Subfunctor F
   have hij : χ ≫ i = φ ≫ j := by
     ext a
     exact Algebra.TensorProduct.algebraMap_apply' (R := A) (A := C) (B := B) a
+  -- The ring homomorphism underlying `i` is by definition the algebra map of `C ⊗[A] B` over `C`.
   have hi : i.hom.toRingHom.FaithfullyFlat :=
     RingHom.faithfullyFlat_algebraMap_iff.mpr
       (inferInstance : Module.FaithfullyFlat C (C ⊗[A] B))

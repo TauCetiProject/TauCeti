@@ -186,13 +186,16 @@ theorem exists_faithfullyFlat_loopGrassmannianMapValue_eq_loopGrassmannianClass
     exact ⟨t.down, ht.symm.trans (loopGrassmannianClass_def _).symm⟩
   choose l hl using hloc
   let g : WithConv (H →ₐ[k] (∀ i, B i)⸨X⸩) := (loopPiMulEquiv k ℤ fun i ↦ B i).symm l
-  refine ⟨∀ i, B i, inferInstance, inferInstance, AlgHom.pi fun i ↦ (f i).hom, hff, g, ?_⟩
+  have hpi : (AlgHom.pi fun i ↦ (f i).hom).toRingHom = RingHom.pi fun i ↦ (f i).hom.toRingHom :=
+    RingHom.ext fun _ ↦ funext fun i ↦ AlgHom.pi_apply _ _ i
+  refine ⟨∀ i, B i, inferInstance, inferInstance, AlgHom.pi fun i ↦ (f i).hom, hpi ▸ hff, g, ?_⟩
   -- The projections of the product form a cover, over whose members the two points agree.
   let p (i : Fin n) : CommAlgCat.of k (∀ i, B i) ⟶ B i :=
     CommAlgCat.ofHom (Pi.evalAlgHom k (fun i ↦ B i) i)
-  -- The map to the product given by the projections is the identity.
+  have hid : (RingHom.pi fun i ↦ (p i).hom.toRingHom) = RingHom.id (∀ i, B i) :=
+    RingHom.ext fun _ ↦ funext fun i ↦ Pi.evalAlgHom_apply k (fun i ↦ B i) i _
   have hp : (RingHom.pi fun i ↦ (p i).hom.toRingHom).FaithfullyFlat :=
-    .of_bijective Function.bijective_id
+    hid ▸ .of_bijective Function.bijective_id
   have hsep := (((isSheaf_iff_isSheaf_of_type _ _).mp (loopGrassmannian k H).property).isSeparated
     _ (CommAlgCat.generate_ofArrows_mem_fpqcTopology p hp))
   refine (Presieve.isSeparatedFor_iff_generate.mpr hsep).ext fun _ _ ⟨i⟩ ↦ ?_
