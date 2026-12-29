@@ -119,10 +119,14 @@ theorem fourierLaplace_inversion {Φ : ℝ → ℂ} {a θ : ℝ} (hΦ : Continuo
   have hmellin (s : ℂ) : mellin (fun x ↦ Φ (Real.log x)) s = fourierLaplace Φ s := by
     rw [mellin_eq_integral_exp_smul, fourierLaplace_def,
       ← integral_neg_eq_self fun θ : ℝ ↦ Φ θ * cexp (s * θ)]
-    simp [mul_comm]
+    refine integral_congr_ae (.of_forall fun u ↦ ?_)
+    simp only [Real.log_exp, smul_eq_mul, ofReal_neg, mul_neg, neg_mul]
+    exact mul_comm _ _
   have hconv : MellinConvergent (fun x ↦ Φ (Real.log x)) a := by
     rw [mellinConvergent_iff_integrable_exp_smul]
-    simpa [mul_comm] using hi.comp_neg
+    refine hi.comp_neg.congr (.of_forall fun u ↦ ?_)
+    simp only [Real.log_exp, smul_eq_mul, ofReal_neg, mul_neg, neg_mul]
+    exact mul_comm _ _
   have hcont : ContinuousAt (fun x ↦ Φ (Real.log x)) (Real.exp θ) :=
     ContinuousAt.comp (by rwa [Real.log_exp]) (Real.continuousAt_log (Real.exp_ne_zero θ))
   have h := mellinInv_mellin_eq a (fun x ↦ Φ (Real.log x)) (Real.exp_pos θ) hconv
@@ -130,7 +134,14 @@ theorem fourierLaplace_inversion {Φ : ℝ → ℂ} {a θ : ℝ} (hΦ : Continuo
   have hpow (s : ℂ) : cexp θ ^ s = cexp (s * θ) := by
     rw [cpow_def_of_ne_zero (Complex.exp_ne_zero _), ← ofReal_exp,
       ← ofReal_log (Real.exp_pos θ).le, Real.log_exp, mul_comm]
-  simpa [mellinInv, hmellin, hpow, mul_comm] using h
+  have hinv : mellinInv a (mellin fun x ↦ Φ (Real.log x)) (Real.exp θ) =
+      (2 * π)⁻¹ * ∫ t : ℝ, fourierLaplace Φ (a + t * I) * cexp (-(a + t * I) * θ) := by
+    rw [mellinInv, one_div, real_smul, ofReal_inv, ofReal_mul, ofReal_ofNat]
+    congr 1
+    refine integral_congr_ae (.of_forall fun t ↦ ?_)
+    simp only [ofReal_exp, hpow, hmellin, smul_eq_mul]
+    exact mul_comm _ _
+  rw [← hinv, h, Real.log_exp]
 
 /-- For smooth `Φ` with compact support the two-sided Laplace transform is integrable along every
 vertical line `Re λ = a`, so `TauCeti.fourierLaplace_inversion` applies to it. -/
