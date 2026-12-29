@@ -370,9 +370,8 @@ private theorem genFun_mul_prod_ne_coe [Nontrivial R] {β : ι → ℕ}
   refine Set.infinite_of_injective_forall_mem (α := ℕ)
     (f := fun k => Finsupp.equivFunOnFinite.symm (α + k • β)) (fun k l h => ?_)
     (fun k => ?_) W.support.finite_toSet
-  · obtain ⟨i, hi⟩ := Function.ne_iff.1 hβ.ne_zero
-    have h' := congrFun (Finsupp.equivFunOnFinite.symm.injective h) i
-    exact Nat.eq_of_mul_eq_mul_right (Nat.pos_of_ne_zero hi) (by simpa using h')
+  · exact IsAddTorsionFree.nsmul_left_injective hβ.ne_zero
+      (add_left_cancel (Finsupp.equivFunOnFinite.symm.injective h))
   · rw [mem_coe, MvPolynomial.mem_support_iff, hcoeff k]
     exact one_ne_zero
 

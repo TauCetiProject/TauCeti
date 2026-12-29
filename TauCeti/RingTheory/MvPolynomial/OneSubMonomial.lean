@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.Ideal.Span
 import Mathlib.Algebra.MvPolynomial.Nilpotent
 import TauCeti.Algebra.Group.UniqueProds.TorsionFree
 import TauCeti.Algebra.Module.Primitive.Quotient
+import TauCeti.Algebra.MonoidAlgebra.Adjoin
 import TauCeti.RingTheory.MvPolynomial.ToricIdeal.Basic
 
 /-!
@@ -67,22 +68,15 @@ the `γ`. -/
 theorem mem_of_mem_support_prod_one_sub_monomial {α : Type*} {S : AddSubmonoid (σ →₀ ℕ)}
     {s : Finset α} {γ : α → σ →₀ ℕ} (hγ : ∀ a ∈ s, γ a ∈ S) {r : α → R} {d : σ →₀ ℕ}
     (hd : d ∈ (∏ a ∈ s, (1 - monomial (γ a) (r a))).support) : d ∈ S := by
-  classical
-  induction s using Finset.induction_on generalizing d with
-  | empty =>
-    rw [Finset.prod_empty, mem_support_iff, coeff_one] at hd
-    obtain rfl : d = 0 := by_contra fun h => hd (by simp [h])
-    exact S.zero_mem
-  | insert a s ha ih =>
-    rw [Finset.prod_insert ha] at hd
-    obtain ⟨b, hb, c, hc, rfl⟩ := Finset.mem_add.1 (support_mul _ _ hd)
-    refine S.add_mem ?_ (ih (fun a' ha' => hγ a' (Finset.mem_insert_of_mem ha')) hc)
-    rw [mem_support_iff] at hb
-    by_cases hb0 : b = 0
-    · exact hb0 ▸ S.zero_mem
-    · by_cases hba : b = γ a
-      · exact hba ▸ hγ a (Finset.mem_insert_self a s)
-      · exact absurd (by simp [coeff_one, coeff_monomial, hb0, hba]) hb
+  -- The polynomials with exponents in `S` form a subalgebra, which contains all the factors.
+  have hmem {p : MvPolynomial σ R} :
+      p ∈ Algebra.adjoin R (AddMonoidAlgebra.of' R _ '' (S : Set (σ →₀ ℕ))) ↔
+        (p.support : Set (σ →₀ ℕ)) ⊆ S := by
+    rw [AddMonoidAlgebra.mem_adjoin_image_of'_iff, AddSubmonoid.closure_eq,
+      finsupp_support_eq_support]
+  refine hmem.1 (prod_mem fun a ha => sub_mem (one_mem _) (hmem.2 fun e he => ?_)) hd
+  rw [Finset.mem_singleton.1 (support_monomial_subset he)]
+  exact hγ a ha
 
 /-- Exponents that differ by a multiple of `γ` have congruent monomials modulo `1 - x^γ`. -/
 theorem monomial_add_nsmul_sub_monomial_mem_span (γ v : σ →₀ ℕ) (n : ℕ) :
@@ -140,10 +134,9 @@ private theorem eq_one_of_irreducible_one_sub_monomial {γ : σ →₀ ℕ}
   rcases h.isUnit_or_isUnit hfac with hu | hu
   · have h1 := (isUnit_iff.1 hu).2 γ' hγ'
     simp [coeff_one, eq_comm, hγ'] at h1
-  · have hi (i : ℕ) (hi : i ≠ 1) : γ' ≠ i • γ' := fun h => by
-      obtain ⟨j, hj⟩ := Finsupp.ne_iff.1 hγ'
-      have hj' : γ' j = i * γ' j := by simpa using DFunLike.congr_fun h j
-      exact hi (Nat.eq_of_mul_eq_mul_right (Nat.pos_of_ne_zero hj) (by lia))
+  · have hi (i : ℕ) (hi : i ≠ 1) : γ' ≠ i • γ' := fun h =>
+      hi (IsAddTorsionFree.nsmul_left_injective (a := ⇑γ') (by simpa using hγ')
+        (by simpa using congrArg (⇑) h.symm))
     have h1 := (isUnit_iff.1 hu).2 γ' hγ'
     rw [coeff_sum, Finset.sum_eq_single_of_mem 1 (Finset.mem_range.2 hm2) fun i _ h => by
       rw [coeff_monomial, ite_eq_right (hi i h)], one_nsmul, coeff_monomial, ite_eq_left rfl] at h1
@@ -195,8 +188,11 @@ private theorem prime_one_sub_monomial {γ : σ →₀ ℕ}
       refine monomial_sub_monomial_mem_toricIdeal ?_
       rw [ha, ha, Finsupp.mapRange_zero, map_zero]
       exact ((Submodule.Quotient.mk_eq_zero L).2 (Submodule.mem_span_singleton_self _)).symm
-  rw [← Ideal.span_singleton_prime hp0, ← hideal, show toricIdeal R a = RingHom.ker _ from
-    Ideal.ext fun _ => mem_toricIdeal_iff]
+  have hker : toricIdeal R a =
+      RingHom.ker (aeval (R := R) fun i => AddMonoidAlgebra.single (a i) (1 : R)).toRingHom := by
+    ext p
+    rw [mem_toricIdeal_iff, RingHom.mem_ker, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom]
+  rw [← Ideal.span_singleton_prime hp0, ← hideal, hker]
   exact RingHom.ker_isPrime _
 
 /-- Over a domain, `1 - x^γ` is prime exactly when `γ` is primitive: it is not a multiple `m • γ'`
