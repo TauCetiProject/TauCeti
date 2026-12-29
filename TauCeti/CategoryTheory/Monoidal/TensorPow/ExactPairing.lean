@@ -22,8 +22,9 @@ duals in the opposite order, the last factor of `Y^⊗n` is paired with the firs
   `CategoryTheory.ExactPairing.tensorPow_succ_coevaluation`: the recursive formulas;
 * `CategoryTheory.ExactPairing.tensorPowSuccIso_hom_evaluation`: the evaluation, computed from the
   other end;
-* `CategoryTheory.ExactPairing.tensorPowSuccIso_inv_whiskerRight_evaluation`: the cyclic rotations
-  of `Y^⊗(n+1)` and `X^⊗(n+1)` by one factor are adjoint for the nested evaluations.
+* `CategoryTheory.ExactPairing.tensorPowSuccIso_inv_whiskerRight_evaluation`: splitting off the last
+  factor of `Y^⊗(n+1)` and splitting off the last factor of `X^⊗(n+1)` are adjoint for the nested
+  evaluations.
 -/
 
 public section
@@ -123,8 +124,11 @@ theorem tensorPowSuccIso_hom_evaluation {X Y : C} (p : ExactPairing X Y) (n : �
       _ = _ := by
           rw [ih, hE]; simp only [e, E]; monoidal
 
-/-- Moving the last factor of `Y^⊗(n+1)` to the front and moving the last factor of `X^⊗(n+1)` to
-the front are adjoint to each other for the nested evaluations. -/
+/-- **Splitting off the last factor is adjoint to splitting off the last factor**, for the nested
+evaluations. Splitting `Y^⊗(n+1)` as `Y^⊗n ⊗ Y` contracts its last factor with the first factor of
+`X^⊗(n+1)` innermost; splitting `X^⊗(n+1)` as `X^⊗n ⊗ X` contracts its last factor with the first
+factor of `Y^⊗(n+1)` outermost. The two contractions agree. The factors are re-bracketed, not
+permuted. -/
 theorem tensorPowSuccIso_inv_whiskerRight_evaluation {X Y : C} (p : ExactPairing X Y) (n : ℕ) :
     (tensorPowSuccIso Y n).inv ▷ (X ⊗ tensorPow X n) ⊗≫
         tensorPow Y n ◁ @evaluation C _ _ X Y p ▷ tensorPow X n ⊗≫

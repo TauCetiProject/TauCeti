@@ -379,7 +379,8 @@ theorem tensorPowAddCommIso_zero_left_hom (X : C) (n : ℕ) :
     (tensorPowAddCommIso X 0 n).hom = (λ_ (tensorPow X n)).hom ≫ (ρ_ (tensorPow X n)).inv := by
   simp [tensorPowAddCommIso_hom, tensorPowAddIso_zero_right_inv]
 
-/-- Moving a joined pair of blocks to the left is moving the two blocks one after the other. -/
+/-- Re-bracketing a block with a joined pair of blocks on its right is re-bracketing it with the two
+blocks one after the other. -/
 @[reassoc]
 theorem whiskerLeft_tensorPowAddIso_hom_comp_tensorPowAddCommIso_hom (X : C) (m a b : ℕ) :
     tensorPow X m ◁ (tensorPowAddIso X a b).hom ≫ (tensorPowAddCommIso X m (b + a)).hom =
@@ -411,7 +412,8 @@ theorem whiskerLeft_tensorPowAddIso_hom_comp_tensorPowAddCommIso_hom (X : C) (m 
     eqToHom_whiskerRight_tensorPowAddIso_hom_assoc X (Nat.add_comm a m)]
   simp
 
-/-- Moving a joined pair of blocks to the right is moving the two blocks one after the other. -/
+/-- Re-bracketing a block with a joined pair of blocks on its left is re-bracketing it with the two
+blocks one after the other. -/
 @[reassoc]
 theorem tensorPowAddIso_hom_whiskerRight_comp_tensorPowAddCommIso_hom (X : C) (m a b : ℕ) :
     (tensorPowAddIso X a b).hom ▷ tensorPow X m ≫ (tensorPowAddCommIso X (b + a) m).hom =
@@ -430,16 +432,16 @@ theorem tensorPowAddIso_hom_whiskerRight_comp_tensorPowAddCommIso_hom (X : C) (m
   calc _ = e.hom ≫ e.inv ≫ (tensorPowAddIso X a b).hom ▷ tensorPow X m := by simp
     _ = _ := by rw [← h]; simp [e]
 
-/-- Moving a block of length one, with its trailing unit removed, from the right to the left end of
-a tensor power is appending it on the right. -/
+/-- Re-bracketing `X^⊗n ⊗ X^⊗1` as `X^⊗1 ⊗ X^⊗n`, with the trailing unit of `X^⊗1` removed, is
+appending a factor on the right. -/
 theorem whiskerLeft_rightUnitor_inv_comp_tensorPowAddCommIso_hom (X : C) (n : ℕ) :
     tensorPow X n ◁ (ρ_ X).inv ≫ (tensorPowAddCommIso X n 1).hom ≫ (ρ_ X).hom ▷ tensorPow X n =
       (tensorPowSuccIso X n).hom := by
   rw [tensorPowSuccIso_hom, ← tensorPowAddIso_one_hom,
     tensorPowAddCommIso_hom_comp_tensorPowAddIso_hom]
 
-/-- Moving a block of length one, with its trailing unit removed, from the left to the right end of
-a tensor power is splitting off the last factor. -/
+/-- Re-bracketing `X^⊗1 ⊗ X^⊗n` as `X^⊗n ⊗ X^⊗1`, with the trailing unit of `X^⊗1` removed, is
+splitting off the last factor. -/
 theorem rightUnitor_inv_whiskerRight_comp_tensorPowAddCommIso_hom (X : C) (n : ℕ) :
     (ρ_ X).inv ▷ tensorPow X n ≫ (tensorPowAddCommIso X 1 n).hom ≫ tensorPow X n ◁ (ρ_ X).hom =
       (tensorPowSuccIso X n).inv := by
