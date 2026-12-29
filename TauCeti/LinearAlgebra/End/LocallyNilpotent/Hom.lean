@@ -8,7 +8,6 @@ module
 public import Mathlib.LinearAlgebra.Dual.Defs
 public import TauCeti.LinearAlgebra.End.LocallyNilpotent
 import TauCeti.LinearAlgebra.End.LocallyNilpotent.Commute
-import TauCeti.LinearAlgebra.End.LocallyNilpotent.Neg
 
 /-!
 # Word kernels on spaces of linear maps
@@ -23,18 +22,19 @@ public section
 
 namespace Module.End
 
-variable {ι R M N : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
-
+variable {ι R S M N : Type*} [Semiring R] [Semiring S] [AddCommMonoid M] [Module R M] in
 /-- Precomposition by every word of length `d` kills a map exactly when the map vanishes on
 the `d`-th word range. -/
-theorem mem_wordKer_lcomp_iff [AddCommMonoid N] [Module R N] (f : ι → End R M)
-    (d : ℕ) (u : M →ₗ[R] N) :
-    u ∈ wordKer (fun i ↦ LinearMap.lcomp R N (f i)) d ↔ wordRange f d ≤ LinearMap.ker u := by
+theorem mem_wordKer_lcomp_iff [AddCommMonoid N] [Module R N] [Module S N]
+    [SMulCommClass R S N] (f : ι → End R M) (d : ℕ) (u : M →ₗ[R] N) :
+    u ∈ wordKer (fun i ↦ LinearMap.lcomp S N (f i)) d ↔ wordRange f d ≤ LinearMap.ker u := by
   induction d generalizing u with
   | zero => simp
   | succ d ih =>
     simp only [mem_wordKer_succ, ih, LinearMap.lcomp_apply', LinearMap.ker_comp,
       wordRange_succ, iSup_le_iff, Submodule.map_le_iff_le_comap]
+
+variable {ι R M N : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
 
 /-- Postcomposition by every word of length `d` kills a map exactly when its image lies in
 the `d`-th word kernel. -/

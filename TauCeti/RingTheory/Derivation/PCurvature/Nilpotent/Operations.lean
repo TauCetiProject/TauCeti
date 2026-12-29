@@ -8,9 +8,7 @@ module
 public import TauCeti.RingTheory.Derivation.PCurvature.Hom
 public import TauCeti.RingTheory.Derivation.PCurvature.Nilpotent
 public import TauCeti.RingTheory.Derivation.PCurvature.TensorProduct
-import Mathlib.LinearAlgebra.Dual.Lemmas
 import TauCeti.LinearAlgebra.End.LocallyNilpotent.Hom
-import TauCeti.LinearAlgebra.End.LocallyNilpotent.Neg
 import TauCeti.LinearAlgebra.End.TensorProduct
 
 /-!
