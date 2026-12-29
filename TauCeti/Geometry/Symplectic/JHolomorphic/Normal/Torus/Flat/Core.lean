@@ -145,10 +145,14 @@ theorem exists_normallyFramedTorus (h : IsFlatTube σ J Φ) :
     exact (L.orbitRelQuotientDiffeomorphQuotient (𝕜 := ℂ) ∞).symm.contMDiff.mdifferentiable
       (by simp)
   refine ⟨.ofField f (h.isPseudoholomorphic_comp_zeroSection.comp hD) v (fun x ↦ ?_)
-    fun x hx ↦ ?_, rfl, fun z ↦ congrArg Φ
-      ((congrArg (zeroSection ψ) (L.orbitRelQuotientDiffeomorphQuotient_symm_mk ∞ z)).trans
-        (zeroSection_mk ψ z)), D.surjective.range_comp (Φ ∘ zeroSection ψ)⟩
-  · exact ((Φ.contMDiffOn.contMDiffAt
+    fun x hx ↦ ?_, NormallyFramedTorus.ofField_lattice .., fun z ↦
+      (NormallyFramedTorus.ofField_toSmoothEmbedding_mk ..).trans (congrArg Φ
+        ((congrArg (zeroSection ψ) (L.orbitRelQuotientDiffeomorphQuotient_symm_mk ∞ z)).trans
+          (zeroSection_mk ψ z))),
+    (NormallyFramedTorus.range_ofField_toSmoothEmbedding ..).trans
+      (D.surjective.range_comp (Φ ∘ zeroSection ψ))⟩
+  · -- By definition, `⟨f x, v x⟩` is `tangentMap Φ ⟨ζ x, e 0 (D x)⟩`.
+    exact ((Φ.contMDiffOn.contMDiffAt
       (Φ.open_source.mem_nhds (hζΦ x))).contMDiffAt_tangentMap
         (X := (⟨ζ x, e 0 (D x)⟩ : TangentBundle 𝓘(ℝ, ℂ × ℂ) (FlatLine ψ))) (m := ∞)
         (by simp)).comp x ((he.contMDiff 0).comp D.contMDiff x)

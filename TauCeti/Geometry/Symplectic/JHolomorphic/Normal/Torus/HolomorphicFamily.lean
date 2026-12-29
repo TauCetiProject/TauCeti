@@ -89,11 +89,11 @@ private theorem conjWirtingerDeriv_fderiv_inr_add_add_eq_zero {G : ℂ × ℂ �
       ((conjCLE.toContinuousLinearMap.hasFDerivAt.comp _ hGd).const_mul μ)))
   have hkk := (hk.unique (hk'.congr_of_eventuallyEq (.of_forall fun p ↦ by
     simp [k, conjWirtingerDeriv_apply, mul_add])))
-  have hline : HasFDerivAt ((fun p ↦ fderiv ℝ G p (0, s)) ∘ fun w ↦ (w, 0)) _ z :=
-    (hDv (0, s)).comp z ((hasFDerivAt_id (𝕜 := ℝ) z).prodMk (hasFDerivAt_const (0 : ℂ) z))
+  have hline : HasFDerivAt (fun w ↦ fderiv ℝ G (w, 0) (0, s)) _ z :=
+    (hDv (0, s)).comp (f := fun w : ℂ ↦ (w, (0 : ℂ))) z
+      ((hasFDerivAt_id (𝕜 := ℝ) z).prodMk (hasFDerivAt_const (0 : ℂ) z))
   have h := DFunLike.congr_fun hkk (0, s)
-  rw [conjWirtingerDeriv_apply, show (fun w ↦ fderiv ℝ G (w, 0) (0, s)) =
-    (fun p ↦ fderiv ℝ G p (0, s)) ∘ fun w ↦ (w, 0) from rfl, hline.fderiv]
+  rw [conjWirtingerDeriv_apply, hline.fderiv]
   simp only [zero_apply, ContinuousLinearMap.comp_zero, zero_add, smul_add, add_apply, smul_apply,
     ContinuousLinearMap.flip_apply, hsymm (0, s), smul_eq_mul, ContinuousLinearMap.comp_apply,
     ContinuousLinearEquiv.coe_coe, ContinuousAlgEquiv.coeCLE_apply, conjCAE_apply,
@@ -196,6 +196,10 @@ private theorem mfderiv_apply_inl (hO : IsOpen O) (hO₀ : ∀ z, (z, 0) ∈ O)
   have h₂ := ((T.toSmoothEmbedding.contMDiff.mdifferentiableAt
     (by simp)).hasMFDerivAt).comp z (T.lattice.hasMFDerivAt_quotientMk z)
   have h := hasMFDerivAt_unique h₁ (h₂.congr_of_eventuallyEq (.of_forall hFT))
+  -- `TangentSpace I' y` is by definition `W` for every `y`, so both sides of `h` are maps
+  -- `ℂ →L[ℝ] W`, and the `tangentSpaceCast` between the fibres at `T [z]` and `F (z, 0)` is the
+  -- identity. At `u` the composites unfold to `dF (u, 0)` and to `dT u`, since the derivative of
+  -- the quotient map is `id`. The different fibres block rewriting with `comp_apply`.
   exact congrArg (fun A : ℂ →L[ℝ] W ↦ A u) h
 
 /-- The velocity of the curves of the family in the direction `1` tends to that of the torus. -/
@@ -212,6 +216,8 @@ private theorem tendsto_mfderiv_apply_inl_one (hO : IsOpen O) (hO₀ : ∀ z, (z
       (continuous_id.prodMk continuous_const)
   have h₂ : ContinuousAt (tangentMap 𝓘(ℝ, ℂ × ℂ) I' F) ⟨(z, 0), ((1, 0) : ℂ × ℂ)⟩ :=
     (hF.contMDiffAt (hO.mem_nhds (hO₀ z))).continuousAt_tangentMap (by simp)
+  -- The fibres over `F (z, 0)` and `T [z]` are both `W` by definition, so the equality in `W` of
+  -- `mfderiv_apply_inl` is the heterogeneous equality of the two tangent vectors.
   have h₃ : tangentMap 𝓘(ℝ, ℂ × ℂ) I' F ⟨(z, 0), ((1, 0) : ℂ × ℂ)⟩ =
       ⟨T.toSmoothEmbedding z,
         mfderiv 𝓘(ℝ, ℂ) I' T.toSmoothEmbedding (z : ℂ ⧸ T.lattice) (1 : ℂ)⟩ :=

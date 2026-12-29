@@ -104,21 +104,6 @@ theorem signTwisted_inf_contDiffCauchyRiemannKernel_eq_bot_iff_of_quasiPeriodic
   funext z
   simpa [ha₀ z] using congrFun hw0 z
 
-/-- The kernel of a circle-valued character of finite order has finite index. -/
-private theorem index_ker_ne_zero_of_isOfFinOrder {A : Type*} [AddGroup A] {ψ : AddChar A Circle}
-    (hψ : IsOfFinOrder ψ) : ψ.toAddMonoidHom.ker.index ≠ 0 := by
-  obtain ⟨n, hn, hψn⟩ := isOfFinOrder_iff_pow_eq_one.1 hψ
-  -- The values of `ψ` are `n`-th roots of unity, of which there are finitely many.
-  have hr : (ψ.toAddMonoidHom.range : Set (Additive Circle)).Finite := by
-    refine ((Circle.finite_setOf_pow_eq_one hn.ne').preimage
-      Additive.toMul.injective.injOn).subset ?_
-    rintro _ ⟨γ, rfl⟩
-    rw [Set.mem_preimage, Set.mem_ofPred_eq, AddChar.toAddMonoidHom_apply, toMul_ofMul,
-      ← pow_apply, hψn, one_apply]
-  have : Finite ψ.toAddMonoidHom.range := hr.to_subtype
-  rw [AddSubgroup.index_ker]
-  exact Nat.card_pos.ne'
-
 /-- **Twisted solutions on finite covers in a quasi-periodic frame.** Let `a` be a nowhere vanishing
 `C¹` solution of `∂bar a + ν a = 0` on `ℂ` with unitary multiplier `ψ` for a full lattice `Λ`. The
 equation `∂bar v + ν v = 0` has no nonzero `C¹` solution twisted by a sign character of a subgroup
@@ -149,7 +134,7 @@ theorem forall_signTwisted_inf_contDiffCauchyRiemannKernel_eq_bot_iff_of_quasiPe
         Λ.subtype_injective
       rw [← AddMonoidHom.range_eq_map, AddSubgroup.range_subtype,
         AddSubgroup.relIndex_top_right] at h
-      exact h ▸ index_ker_ne_zero_of_isOfFinOrder hψ
+      exact h ▸ AddChar.index_ker_ne_zero_of_isOfFinOrder hψ
     refine (key K hK hK₀ 0).1 (hN K hK hK₀ 0) ?_
     refine DFunLike.ext _ _ ?_
     rintro ⟨_, γ, hγ, rfl⟩
