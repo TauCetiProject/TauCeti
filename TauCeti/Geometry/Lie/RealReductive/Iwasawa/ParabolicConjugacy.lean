@@ -7,12 +7,12 @@ module
 
 public import TauCeti.Geometry.Lie.RealReductive.Iwasawa.MinimalParabolic
 public import TauCeti.Topology.Algebra.Group.Connected
-import TauCeti.Algebra.Group.Subgroup.Map
 import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Equiv
 import TauCeti.Geometry.Lie.Adjoint.Normalizer
 import TauCeti.Geometry.Lie.RealReductive.MaximalAbelian
 import TauCeti.Geometry.Lie.RealReductive.RestrictedWeylGroup
 import TauCeti.Geometry.Lie.RealReductive.TraceForm
+import TauCeti.GroupTheory.GroupAction.ConjAct
 
 /-!
 # Conjugacy of the minimal parabolic subgroups for a fixed Cartan involution
@@ -160,8 +160,9 @@ theorem exists_conj_minimalParabolic_eq [IsTopologicalGroup G] (h : D.cartan = D
   obtain ⟨H₀', hne', hpos'⟩ := D'.exists_regular
   obtain ⟨k, hk, hmap, X', hX', hchamber⟩ := exists_map_Ad_eq_and_forall_pos h hne H₀'
   have hS := Ad_mem_Nplus_iff hmap hpos hne' hpos' hX' hchamber
-  exact ⟨k, hk, hmap, Subgroup.map_conj_eq_iff.2 (conj_mem_Nplus_iff hS),
-    Subgroup.map_conj_eq_iff.2 (conj_mem_minimalParabolic_iff hmap hS)⟩
+  simp only [← Subgroup.conjAct_smul_eq_map]
+  exact ⟨k, hk, hmap, (Subgroup.eq_conjAct_smul_iff.2 (conj_mem_Nplus_iff hS)).symm,
+    (Subgroup.eq_conjAct_smul_iff.2 (conj_mem_minimalParabolic_iff hmap hS)).symm⟩
 
 variable (D) in
 /-- **Transport by `K`**: for `k ∈ K` there are Iwasawa data with the same Cartan involution, with
@@ -189,9 +190,10 @@ theorem exists_minimalParabolic_eq_map_conj {k : G} (hk : k ∈ D.K) :
       Submodule.mem_positiveRestrictedRootSubalgebra,
       Submodule.mem_positiveRestrictedRootSubalgebra,
       Submodule.apply_mem_positiveRestrictedRootSpace_iff he]
+  simp only [← Subgroup.conjAct_smul_eq_map]
   exact ⟨D', D.cartan.positiveIwasawaData_cartan _ _, h𝔞,
-    (Subgroup.map_conj_eq_iff.2 (conj_mem_Nplus_iff hS)).symm,
-    (Subgroup.map_conj_eq_iff.2 (conj_mem_minimalParabolic_iff h𝔞.symm hS)).symm⟩
+    Subgroup.eq_conjAct_smul_iff.2 (conj_mem_Nplus_iff hS),
+    Subgroup.eq_conjAct_smul_iff.2 (conj_mem_minimalParabolic_iff h𝔞.symm hS)⟩
 
 variable (D) in
 /-- **The minimal parabolic subgroups for a fixed Cartan involution form one conjugacy class under

@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Lie.Adjoint.Derivation
-public import TauCeti.Geometry.Lie.Exponential.Trotter
+public import TauCeti.Geometry.Lie.Exponential.Basic
+public import TauCeti.Geometry.Lie.Interior
 import TauCeti.Analysis.Calculus.InverseFunctionTheorem.LineDeriv
 import TauCeti.Geometry.Lie.Adjoint.Representation.Basic
 import TauCeti.Geometry.Lie.Exponential.Smoothness

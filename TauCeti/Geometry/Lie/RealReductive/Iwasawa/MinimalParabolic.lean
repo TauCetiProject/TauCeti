@@ -542,16 +542,10 @@ theorem toSubmodule_lieSubalgebraOfSubgroup_minimalParabolic_eq_restrictedRootSp
   · obtain ⟨H₀, hH₀, -⟩ := D.exists_regular
     rw [LieSubalgebra.mem_toSubmodule, mem_lieSubalgebraOfSubgroup D.isClosed_minimalParabolic]
       at hX
-    -- `⁅X, H₀⁆` is a limit of difference quotients in `𝔫₊`.
     have hXH : ⁅X, (H₀ : LeftInvariantDerivation I G)⁆ ∈
-        (lieSubalgebraOfSubgroup (I := I) D.Nplus).toSubmodule := by
-      refine (Submodule.isClosed_of_finiteDimensional _).mem_of_tendsto
-        (hasDerivAt_iff_tendsto_slope.1 (hasDerivAt_Ad_lieExp_smul_apply_zero (I := I) X H₀))
-        (Eventually.of_forall fun s ↦ ?_)
-      rw [slope_def_module, ← sub_sub_sub_cancel_right _ _ (H₀ : LeftInvariantDerivation I G)]
-      exact Submodule.smul_mem _ _
-        (sub_mem (D.Ad_sub_self_mem_of_mem_minimalParabolic (hX s) H₀.property)
-          (D.Ad_sub_self_mem_of_mem_minimalParabolic (hX 0) H₀.property))
+        (lieSubalgebraOfSubgroup (I := I) D.Nplus).toSubmodule :=
+      lie_mem_of_forall_Ad_lieExp_smul_sub_mem fun s ↦
+        D.Ad_sub_self_mem_of_mem_minimalParabolic (hX s) H₀.property
     -- Subtract `Y ∈ 𝔫₊` with the same bracket with `H₀`.
     obtain ⟨Y, hY, hYX⟩ := D.exists_lie_eq hH₀ (neg_mem hXH)
     have hker : X - Y ∈ LinearMap.ker (LieAlgebra.ad ℝ (LeftInvariantDerivation I G) H₀) := by
