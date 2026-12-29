@@ -17,9 +17,9 @@ covectors, with Hörmander's normal topology (`TauCeti.BundleTest.BundleDensityW
 
 A smooth bundle map `ϕ` from `V` to `U` over `X` acts on these spaces by transposition,
 `T ↦ T ∘ ϕ`, as a continuous linear map `𝓓'_Γ(X; U) → 𝓓'_Γ(X; V)`
-(`TauCeti.BundleTest.BundleDensityWaveFrontSpace.mapCLM`). Indeed the normal topology of the target
-is defined by the contractions with the smooth sections `s` of `V`, and the contraction of `T ∘ ϕ`
-with `s` is that of `T` with `ϕ s`.
+(`TauCeti.BundleTest.BundleDensityWaveFrontSpace.mapDualCLM`). Indeed the normal topology of the
+target is defined by the contractions with the smooth sections `s` of `V`, and the contraction of
+`T ∘ ϕ` with `s` is that of `T` with `ϕ s`.
 
 Now let `f : X → Y` be a smooth map proper on a set `C ⊆ X`, `V → Y` a smooth vector bundle and
 `ϕ x : V (f x) → U x` a smooth family of linear maps. If `Γ` is a cone of nonzero covectors over
@@ -35,7 +35,7 @@ pushforward of distribution densities through a bundle morphism `B₁ → f*B₂
 
 ## Main declarations
 
-* `TauCeti.BundleTest.BundleDensityWaveFrontSpace.mapCLM`: the transpose of a smooth bundle map.
+* `TauCeti.BundleTest.BundleDensityWaveFrontSpace.mapDualCLM`: the transpose of a smooth bundle map.
 * `TauCeti.BundleTest.BundleDensityWaveFrontSpace.mapPushforwardCLM`: the pushforward through a
   bundle morphism along a map proper on a fixed support.
 
@@ -83,8 +83,8 @@ variable {V : X → Type*} [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)]
 bundle map `ϕ` from `V` to `U` (`TauCeti.BundleTest.mapDualCLM`) is a continuous linear map from the
 functionals on the tests of `U` with wave front set in `Γ` to the functionals on the tests of `V`
 with wave front set in `Γ`, for the normal topologies. -/
-def mapCLM : BundleDensityWaveFrontSpace G U 𝕜 Γ →L[𝕜] BundleDensityWaveFrontSpace F V 𝕜 Γ where
-  toFun u := mk (mapDualCLM ϕ hϕ u.toFunctional)
+def mapDualCLM : BundleDensityWaveFrontSpace G U 𝕜 Γ →L[𝕜] BundleDensityWaveFrontSpace F V 𝕜 Γ where
+  toFun u := mk (BundleTest.mapDualCLM ϕ hϕ u.toFunctional)
     ((waveFrontSet_mapDualCLM_subset hϕ _).trans u.waveFrontSet_toFunctional_subset)
   map_add' u v := ext (by simp only [map_add, toFunctional_mk])
   map_smul' a u := ext (by simp only [map_smul, mapDualCLM_smul, toFunctional_mk, RingHom.id_apply])
@@ -95,15 +95,15 @@ def mapCLM : BundleDensityWaveFrontSpace G U 𝕜 Γ →L[𝕜] BundleDensityWav
           smulSectionDualCLM_mapDualCLM]
 
 @[simp]
-theorem toFunctional_mapCLM (u : BundleDensityWaveFrontSpace G U 𝕜 Γ) :
-    (mapCLM ϕ hϕ u).toFunctional = mapDualCLM ϕ hϕ u.toFunctional :=
+theorem toFunctional_mapDualCLM (u : BundleDensityWaveFrontSpace G U 𝕜 Γ) :
+    (mapDualCLM ϕ hϕ u).toFunctional = BundleTest.mapDualCLM ϕ hϕ u.toFunctional :=
   toFunctional_mk _ _
 
 /-- Bundle maps keep the members of `𝓓'_Γ` supported in a set `C`. -/
-theorem mapCLM_mem_supportedIn {C : Set X} {u : BundleDensityWaveFrontSpace G U 𝕜 Γ}
-    (hu : u ∈ supportedIn G U 𝕜 Γ C) : mapCLM ϕ hϕ u ∈ supportedIn F V 𝕜 Γ C :=
+theorem mapDualCLM_mem_supportedIn {C : Set X} {u : BundleDensityWaveFrontSpace G U 𝕜 Γ}
+    (hu : u ∈ supportedIn G U 𝕜 Γ C) : mapDualCLM ϕ hϕ u ∈ supportedIn F V 𝕜 Γ C :=
   mem_supportedIn.2 <| by
-    rw [toFunctional_mapCLM]
+    rw [toFunctional_mapDualCLM]
     exact (dsupport_mapDualCLM_subset ϕ hϕ _).trans (mem_supportedIn.1 hu)
 
 end Map
@@ -139,8 +139,8 @@ the normal topologies. -/
 def mapPushforwardCLM :
     supportedIn G U 𝕜 Γ C →L[𝕜] BundleDensityWaveFrontSpace F V 𝕜 (f.covectorPushforward C Γ) :=
   pushforwardCLM hΓ hcone hΓ0 f hC hΓC ∘L
-    (mapCLM ϕ hϕ ∘L (supportedIn G U 𝕜 Γ C).subtypeL).codRestrict _
-      fun u ↦ mapCLM_mem_supportedIn ϕ hϕ u.property
+    (mapDualCLM ϕ hϕ ∘L (supportedIn G U 𝕜 Γ C).subtypeL).codRestrict _
+      fun u ↦ mapDualCLM_mem_supportedIn ϕ hϕ u.property
 
 include hΓ hcone hΓ0 in
 /-- The pushforward `TauCeti.BundleTest.BundleDensityWaveFrontSpace.mapPushforwardCLM` is
@@ -153,7 +153,11 @@ theorem toFunctional_mapPushforwardCLM (u : supportedIn G U 𝕜 Γ C) :
   rw [mapPushforwardCLM, ContinuousLinearMap.comp_apply, toFunctional_pushforwardCLM,
     Pullback.mapPushforward_eq_pushforward]
   congr 1
-  exact toFunctional_mapCLM ϕ hϕ u.val
+  -- `rw` does not match the subspace of functionals on the tests of `f*V`, whose fibres are those
+  -- of `V` by definition, so the value of the codomain restriction is applied as a term.
+  exact (congrArg toFunctional (ContinuousLinearMap.coe_codRestrict_apply
+    (mapDualCLM ϕ hϕ ∘L (supportedIn G U 𝕜 Γ C).subtypeL) _ _ u)).trans <| by
+      rw [ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply, toFunctional_mapDualCLM]
 
 end MapPushforward
 

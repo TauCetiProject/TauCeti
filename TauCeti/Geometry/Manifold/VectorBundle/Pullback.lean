@@ -45,6 +45,8 @@ The file also records the functoriality of Mathlib's pullback `f *ᵖ E` in `C^n
 own carrier. The canonical map `Pullback.lift f` to the total space of `E` is `C^n`
 (`Bundle.Pullback.contMDiff_lift`), and a family of fibrewise maps inducing a `C^n` map of total
 spaces pulls back along a `C^n` map to one that does too (`Bundle.Pullback.contMDiff_fiberwise`).
+Composites of such families along one or two maps are again `C^n`
+(`Bundle.Pullback.contMDiff_fiberwise_comp`, `Bundle.Pullback.contMDiff_fiberwise_comp_comp`).
 When the model fibre is finite-dimensional over a complete field `𝕜`, `TauCeti.bundleDiffeomorph`
 and the fibre instances of `TauCeti.Topology.VectorBundle.Pullback` therefore make the pullback
 `x ↦ e (f x)` of a `C^n` family `e` of fibrewise linear equivalences again a `C^n` bundle
@@ -285,6 +287,73 @@ theorem compDiffeomorph_symm_apply (g : C^m⟮I', B'; I, B⟯) (f : C^m⟮I'', B
     (p : TotalSpace F ((f : B'' → B') *ᵖ ((g : B' → B) *ᵖ E))) :
     (compDiffeomorph (n := n) E g f).symm p = ⟨p.proj, p.snd⟩ :=
   (rfl)
+
+section FiberwiseComp
+
+variable {F' G : Type*} [NormedAddCommGroup F'] [NormedSpace 𝕜 F']
+  [NormedAddCommGroup G] [NormedSpace 𝕜 G]
+
+/-- **Composing with a pulled-back family of fibrewise maps.** If the families `φ b : E b → E' b`
+over `B` and `ψ x : E' (f x) → U x` over `B'` induce `C^n` maps of total spaces, for a `C^n` map
+`f : B' → B`, then so does the family of composites `θ x = ψ x ∘ φ (f x)`, from `f *ᵖ E` to `U`. -/
+theorem contMDiff_fiberwise_comp {E' : B → Type*} [∀ x, Nonempty (E' x)]
+    [∀ x, TopologicalSpace (E' x)] [TopologicalSpace (TotalSpace F' E')] [FiberBundle F' E']
+    {U : B' → Type*} [∀ x, TopologicalSpace (U x)] [TopologicalSpace (TotalSpace G U)]
+    [FiberBundle G U] {φ : ∀ b, E b → E' b}
+    (hφ : ContMDiff (I.prod 𝓘(𝕜, F)) (I.prod 𝓘(𝕜, F')) n
+      fun p : TotalSpace F E ↦ TotalSpace.mk' F' p.proj (φ p.proj p.snd))
+    (f : K) (hf : ContMDiff I' I n f) {ψ : ∀ x, ((f : B' → B) *ᵖ E') x → U x}
+    (hψ : ContMDiff (I'.prod 𝓘(𝕜, F')) (I'.prod 𝓘(𝕜, G)) n
+      fun p : TotalSpace F' ((f : B' → B) *ᵖ E') ↦ TotalSpace.mk' G p.proj (ψ p.proj p.snd))
+    {θ : ∀ x, ((f : B' → B) *ᵖ E) x → U x} (hθ : ∀ x (v : E (f x)), θ x v = ψ x (φ (f x) v)) :
+    ContMDiff (I'.prod 𝓘(𝕜, F)) (I'.prod 𝓘(𝕜, G)) n
+      fun p : TotalSpace F ((f : B' → B) *ᵖ E) ↦ TotalSpace.mk' G p.proj (θ p.proj p.snd) :=
+  (hψ.comp (contMDiff_fiberwise φ hφ f hf)).congr fun p ↦
+    congrArg (TotalSpace.mk' G p.proj) (hθ p.proj p.snd)
+
+/-- **Composing families of fibrewise maps along two maps.** If the families `ψ y : E (g y) → V y`
+over `B'` and `φ x : V (f x) → U x` over `B''` induce `C^n` maps of total spaces, for `C^n` maps
+`f : B'' → B'` and `g : B' → B`, then so does the family of composites `θ x = φ x ∘ ψ (f x)`, from
+`(g ∘ f) *ᵖ E` to `U`. The bundles are pulled back along the underlying continuous maps. -/
+theorem contMDiff_fiberwise_comp_comp {V : B' → Type*} [∀ x, Nonempty (V x)]
+    [∀ x, TopologicalSpace (V x)] [TopologicalSpace (TotalSpace F' V)] [FiberBundle F' V]
+    {U : B'' → Type*} [∀ x, TopologicalSpace (U x)] [TopologicalSpace (TotalSpace G U)]
+    [FiberBundle G U] (g : C^n⟮I', B'; I, B⟯) (f : C^n⟮I'', B''; I', B'⟯)
+    {ψ : ∀ y, ((ContinuousMap.ofClass g) *ᵖ E) y → V y}
+    (hψ : ContMDiff (I'.prod 𝓘(𝕜, F)) (I'.prod 𝓘(𝕜, F')) n
+      fun p : TotalSpace F ((ContinuousMap.ofClass g) *ᵖ E) ↦
+        TotalSpace.mk' F' p.proj (ψ p.proj p.snd))
+    {φ : ∀ x, ((ContinuousMap.ofClass f) *ᵖ V) x → U x}
+    (hφ : ContMDiff (I''.prod 𝓘(𝕜, F')) (I''.prod 𝓘(𝕜, G)) n
+      fun p : TotalSpace F' ((ContinuousMap.ofClass f) *ᵖ V) ↦
+        TotalSpace.mk' G p.proj (φ p.proj p.snd))
+    {θ : ∀ x, ((ContinuousMap.ofClass (g.comp f)) *ᵖ E) x → U x}
+    (hθ : ∀ x (v : E (g (f x))), θ x v = φ x (ψ (f x) v)) :
+    ContMDiff (I''.prod 𝓘(𝕜, F)) (I''.prod 𝓘(𝕜, G)) n
+      fun p : TotalSpace F ((ContinuousMap.ofClass (g.comp f)) *ᵖ E) ↦
+        TotalSpace.mk' G p.proj (θ p.proj p.snd) :=
+  have h := contMDiff_fiberwise_comp (E := (ContinuousMap.ofClass g) *ᵖ E) hψ
+    (ContinuousMap.ofClass f) f.contMDiff hφ (θ := fun x v ↦ φ x (ψ (f x) v)) fun _ _ ↦ rfl
+  -- `compDiffeomorph` is stated for the coercions of `g`, `f` and `g ∘ f`, equal by definition to
+  -- those of the underlying continuous maps.
+  (h.comp (compDiffeomorph (n := n) E g f).contMDiff).congr fun p ↦
+    congrArg (TotalSpace.mk' G p.proj) (hθ p.proj p.snd)
+
+/-- If a family `φ x : (id *ᵖ E) x → U x` out of the pullback along the identity induces a `C^n` map
+of total spaces, then so does the same family `ψ x : E x → U x` out of `E`. -/
+theorem contMDiff_fiberwise_of_pullback_id {U : B → Type*} [∀ x, TopologicalSpace (U x)]
+    [TopologicalSpace (TotalSpace G U)] [FiberBundle G U]
+    {φ : ∀ x, ((ContMDiffMap.id : C^m⟮I, B; I, B⟯) *ᵖ E) x → U x}
+    (hφ : ContMDiff (I.prod 𝓘(𝕜, F)) (I.prod 𝓘(𝕜, G)) n
+      fun p : TotalSpace F ((ContMDiffMap.id : C^m⟮I, B; I, B⟯) *ᵖ E) ↦
+        TotalSpace.mk' G p.proj (φ p.proj p.snd))
+    {ψ : ∀ x, E x → U x} (hψ : ∀ x v, ψ x v = φ x v) :
+    ContMDiff (I.prod 𝓘(𝕜, F)) (I.prod 𝓘(𝕜, G)) n
+      fun p : TotalSpace F E ↦ TotalSpace.mk' G p.proj (ψ p.proj p.snd) :=
+  (hφ.comp (idDiffeomorph (I := I) (m := m) (n := n) E).symm.contMDiff).congr fun p ↦
+    congrArg (TotalSpace.mk' G p.proj) (hψ p.proj p.snd)
+
+end FiberwiseComp
 
 /-- Under `compDiffeomorph`, the canonical map of the composite pullback is the composite of the
 canonical maps of the two steps. -/

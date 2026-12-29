@@ -27,6 +27,11 @@ map `f` to the smooth covector field `x ↦ ε (f x)` of `f*V` (`Bundle.Pullback
 and a smooth bundle map `A : V → W` pulls back to the smooth bundle map `x ↦ A (f x)` from `f*V`
 to `f*W` (`Bundle.Pullback.contMDiff_hom_comp`).
 
+A bundle morphism `A : V → f*E₂` from a bundle `V` over `B'` transposes to the linear maps
+`τ ↦ τ ∘ A x` from the pullback of the dual `E₂*` to the dual `V*`
+(`Bundle.Pullback.precompAlong`), a `C^n` map of total spaces when `A` is `C^n`
+(`Bundle.Pullback.contMDiff_precompAlong`).
+
 The fibres of the pullback `id*V` along the identity are those of `V`
 (`Bundle.Pullback.idEquiv`), and for smooth maps `f : X → Y` and `g : Y → Z` the fibres of the
 iterated pullback `f*(g*W)` are those of the pullback `(g ∘ f)*W` along the composite
@@ -137,6 +142,72 @@ theorem homDiffeomorph_symm_apply (f : K) (hf : ContMDiff IB' IB n f)
     (p : TotalSpace (F₁ →L[𝕜] F₂) ((f : B' → B) *ᵖ (fun b ↦ E₁ b →L[𝕜] E₂ b))) :
     (homDiffeomorph f hf).symm p = ⟨p.proj, (homEquiv f p.proj).symm p.snd⟩ :=
   (rfl)
+
+section Precomp
+
+variable {G : Type*} [NormedAddCommGroup G] [NormedSpace 𝕜 G]
+  {V : B' → Type*} [∀ x, AddCommGroup (V x)] [∀ x, Module 𝕜 (V x)]
+  [∀ x, TopologicalSpace (V x)]
+
+/-- The **transposes of a bundle morphism** `A : V → f *ᵖ E₂`, a family of continuous linear maps
+`A x : V x → E₂ (f x)`: the linear maps `τ ↦ τ ∘ A x` from the fibres `(E₂ (f x))*` of the pullback
+of the dual bundle `E₂*` to the fibres `(V x)*` of the dual bundle `V*`. -/
+def precompAlong (f : K) (A : ∀ x, V x →L[𝕜] ((f : B' → B) *ᵖ E₂) x) (x : B') :
+    ((f : B' → B) *ᵖ (fun b ↦ E₂ b →L[𝕜] Trivial B 𝕜 b)) x →ₗ[𝕜] (V x →L[𝕜] Trivial B' 𝕜 x) :=
+  -- The fibre of the pullback of `E₂*` at `x` is `(E₂ (f x))*`.
+  (ContinuousLinearMap.precomp 𝕜 (A x)).toLinearMap
+
+omit [TopologicalSpace B] [TopologicalSpace B'] [∀ x, IsTopologicalAddGroup (E₂ x)]
+  [∀ x, ContinuousSMul 𝕜 (E₂ x)] [ContinuousMapClass K B' B] in
+/-- The transpose of `A x` sends a covector `τ` of `E₂` at `f x` to `v ↦ τ (A x v)`. -/
+theorem precompAlong_apply (f : K) (A : ∀ x, V x →L[𝕜] ((f : B' → B) *ᵖ E₂) x) (x : B')
+    (τ : E₂ (f x) →L[𝕜] Trivial B 𝕜 (f x)) (v : V x) :
+    precompAlong f A x τ v = τ (A x v) :=
+  (rfl)
+
+variable [TopologicalSpace (TotalSpace G V)] [FiberBundle G V] [VectorBundle 𝕜 G V]
+
+/-- The transposes of a `C^n` bundle morphism `A : V → f *ᵖ E₂` are `C^n`, as a map of total spaces
+from the pullback of `E₂*` to `V*`. -/
+theorem contMDiff_precompAlong (f : K) (hf : ContMDiff IB' IB n f)
+    {A : ∀ x, V x →L[𝕜] ((f : B' → B) *ᵖ E₂) x}
+    (hA : ContMDiff IB' (IB'.prod 𝓘(𝕜, G →L[𝕜] F₂)) n
+      (fun x ↦ TotalSpace.mk' (G →L[𝕜] F₂)
+        (E := fun x ↦ V x →L[𝕜] ((f : B' → B) *ᵖ E₂) x) x (A x))) :
+    ContMDiff (IB'.prod 𝓘(𝕜, F₂ →L[𝕜] 𝕜)) (IB'.prod 𝓘(𝕜, G →L[𝕜] 𝕜)) n
+      (fun p : TotalSpace (F₂ →L[𝕜] 𝕜)
+          ((f : B' → B) *ᵖ (fun b ↦ E₂ b →L[𝕜] Trivial B 𝕜 b)) ↦
+        (⟨p.proj, precompAlong f A p.proj p.snd⟩ :
+          TotalSpace (G →L[𝕜] 𝕜) (fun x ↦ V x →L[𝕜] Trivial B' 𝕜 x))) := by
+  -- The identity of `𝕜` is a section of `Hom(f*𝕜, 𝕜)`, the trivial bundles over `B` and `B'`, with
+  -- constant coordinates.
+  have h₁ : ContMDiff IB' (IB'.prod 𝓘(𝕜, 𝕜 →L[𝕜] 𝕜)) n
+      (fun x ↦ TotalSpace.mk' (𝕜 →L[𝕜] 𝕜)
+        (E := fun x ↦ ((f : B' → B) *ᵖ (Trivial B 𝕜)) x →L[𝕜] Trivial B' 𝕜 x) x
+        (ContinuousLinearMap.id 𝕜 𝕜)) :=
+    TauCeti.contMDiff_hom_bundle_of_inCoordinates_eq_const
+      (V := (f : B' → B) *ᵖ (Trivial B 𝕜)) (W := Trivial B' 𝕜)
+      (c := fun _ ↦ ContinuousLinearMap.id 𝕜 𝕜) fun a x hx₁ hx₂ ↦ by
+        refine ContinuousLinearMap.ext fun u ↦ ?_
+        -- The preferred frame of `f*𝕜` is the pullback of the global frame of the trivial bundle,
+        -- whose coordinate is the identity by definition.
+        have hc : (trivializationAt 𝕜 ((f : B' → B) *ᵖ (Trivial B 𝕜)) a).symmL 𝕜 x u = u :=
+          (Trivialization.symmL_apply _ hx₁ u).trans
+            ((trivializationAt 𝕜 ((f : B' → B) *ᵖ (Trivial B 𝕜)) a).symm_apply_apply_mk hx₁ u)
+        unfold ContinuousLinearMap.inCoordinates
+        exact (Trivialization.continuousLinearMapAt_apply_of_mem 𝕜 _ hx₂ _).trans hc
+  -- Read a covector of `E₂` at `f x` as a linear map between the fibres of `f*E₂` and `f*𝕜`.
+  have h₂ := contMDiff_homEquiv_symm (E₁ := E₂) (E₂ := Trivial B 𝕜) (F₁ := F₂) (F₂ := 𝕜) f hf
+  have h₃ := ContMDiff.clm_bundle_comp (V₁ := V) (V₂ := (f : B' → B) *ᵖ E₂)
+    (V₃ := (f : B' → B) *ᵖ (Trivial B 𝕜)) h₂ (hA.comp (contMDiff_proj _))
+  refine (ContMDiff.clm_bundle_comp (V₁ := V) (V₂ := (f : B' → B) *ᵖ (Trivial B 𝕜))
+    (V₃ := Trivial B' 𝕜) (h₁.comp (contMDiff_proj _)) h₃).congr fun p ↦ ?_
+  rw [homEquiv_symm_apply]
+  -- Both sides are `v ↦ p.snd (A p.proj v)`, the fibres of `f*E₂` and `f*𝕜` being those of `E₂` and
+  -- `𝕜` by definition.
+  rfl
+
+end Precomp
 
 section Dual
 

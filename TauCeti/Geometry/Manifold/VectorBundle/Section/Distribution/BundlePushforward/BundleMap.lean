@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.BundleMap.Transpose
+public import TauCeti.Geometry.Manifold.VectorBundle.Pullback.Hom
+public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.BundleMap
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.BundlePushforward.Contraction
-import TauCeti.Geometry.Manifold.VectorBundle.Pullback.Hom
-import TauCeti.Geometry.Manifold.VectorBundle.Trivial
 
 /-!
 # Pushforward of distribution densities through a bundle morphism
@@ -25,7 +24,7 @@ needed for the pushforward to make sense: the fibres `B₁ x` over the different
 Distribution densities with values in `B` are the functionals on the tests of the dual `B*`, so
 this file works on the test side. There a morphism `A` is a family of linear maps from
 `(f*B₂*)_x = (B₂ (f x))*` to `(B₁ x)*`, the transposes `τ ↦ τ ∘ A x`
-(`TauCeti.BundleTest.Pullback.precompAlong`), and the pushforward is
+(`Bundle.Pullback.precompAlong`), and the pushforward is
 
 `(f_*^ϕ T) s = T (χ ϕ(f^*s))`, `ϕ(f^*s) x = ϕ x (s (f x))`,
 
@@ -47,9 +46,11 @@ mass `δ_x e` with values in `B₁` is sent to the point mass `δ_(f x) (A x e)`
   `TauCeti.BundleTest.Pullback.mapPushforward_apply_of_eventuallyEq`.
 * `TauCeti.BundleTest.Pullback.dsupport_mapPushforward_subset`: `supp (f_*^ϕ T) ⊆ f (supp T)`.
 * `TauCeti.BundleTest.Pullback.smulSectionDualCLM_mapPushforward`: contraction with a section.
-* `TauCeti.BundleTest.Pullback.mapPushforward_mapPushforward`: functoriality.
-* `TauCeti.BundleTest.Pullback.precompAlong`, `TauCeti.BundleTest.Pullback.contMDiff_precompAlong`:
-  the transposes `τ ↦ τ ∘ A x` of a smooth bundle morphism `A : B₁ → f*B₂`.
+* `TauCeti.BundleTest.Pullback.mapDualCLM_mapPushforward`,
+  `TauCeti.BundleTest.Pullback.mapPushforward_mapDualCLM`: compatibility with bundle maps over `Y`
+  and over `X`.
+* `TauCeti.BundleTest.Pullback.mapPushforward_mapPushforward`,
+  `TauCeti.BundleTest.Pullback.mapPushforward_contMDiffMap_id`: functoriality.
 * `TauCeti.BundleTest.Pullback.mapPushforward_precompAlong_delta_apply`:
   `δ_x e ↦ δ_(f x) (A x e)`.
 
@@ -104,7 +105,7 @@ the pushforward along `f` of the transpose `T ∘ ϕ`, a functional on the tests
 
 For `U = B₁*` and `V = B₂*` the duals of vector bundles over `X` and `Y`, `T` is a distribution
 density with values in `B₁` and `f_*^ϕ T` is one with values in `B₂`. The family `ϕ` then comes from
-a bundle morphism `B₁ → f*B₂` (`TauCeti.BundleTest.Pullback.precompAlong`), which is applied to `T`
+a bundle morphism `B₁ → f*B₂` (`Bundle.Pullback.precompAlong`), which is applied to `T`
 before pushing forward. -/
 def mapPushforward (hT : IsProperOnSupport ⇑T f) : BundleTest J F V →L_c[ℝ] W :=
   pushforward (mapDualCLM ϕ hϕ T) (hT.mono (dsupport_mapDualCLM_subset ϕ hϕ T))
@@ -135,6 +136,8 @@ theorem mapPushforward_apply_of_eventuallyEq (hT : IsProperOnSupport ⇑T f) (s 
   rw [mapPushforward_apply_eq_cutoffCompCLM ϕ hϕ hT s hχc hχ]
   refine map_eq_map_of_eventuallyEq T (eventually_nhdsSet_iff_forall.2 fun x hx ↦ ?_)
   filter_upwards [cutoffCompCLM_eventuallyEq hχc f s hχ hx, ht x hx] with z hz hz'
+  -- The fibre of `f*V` at `z` is `V (f z)` by definition, so `rw` does not apply to `hz` and the
+  -- equations are composed as terms.
   exact (mapCLM_apply ϕ hϕ _ z).trans ((congrArg (ϕ z) hz).trans hz'.symm)
 
 /-- **The support of the pushforward** lies in the image of the support:
@@ -173,6 +176,7 @@ theorem mapPushforward_smul {R : Type*} [Monoid R] [DistribMulAction R W] [SMulC
 
 /-- **The pushforward of a point mass** at `x`, with a continuous linear map `ℓ` on the fibre
 `U x`, is the functional `s ↦ ℓ (ϕ x (s (f x)))`, a point mass at `f x`. -/
+@[simp]
 theorem mapPushforward_delta_apply (x : X) (ℓ : U x →L[ℝ] W)
     (h : IsProperOnSupport ⇑(delta (I := I) (F := G) (V := U) x ℓ) f) (s : BundleTest J F V) :
     mapPushforward ϕ hϕ (delta (I := I) (F := G) (V := U) x ℓ) h s = ℓ (ϕ x (s (f x))) := by
@@ -181,6 +185,8 @@ theorem mapPushforward_delta_apply (x : X) (ℓ : U x →L[ℝ] W)
   rw [mapPushforward_apply_eq_cutoffCompCLM ϕ hϕ h s hχc (hχ.filter_mono (nhdsSet_mono
     (inter_subset_left.trans (dsupport_delta_subset (I := I) (F := G) x ℓ)))), delta_apply,
     mapCLM_apply]
+  -- The fibre of `f*V` at `x` is `V (f x)` by definition, so the value of the cut-off pullback is
+  -- substituted as a term instead of by `rw`.
   refine congrArg (fun v ↦ ℓ (ϕ x v)) ((cutoffCompCLM_apply χ hχc f s x).trans ?_)
   rw [hχ.self_of_nhdsSet x (mem_singleton x), one_smul]
 
@@ -213,18 +219,35 @@ theorem mapDualCLM_mapPushforward {F₀ : Type*} [NormedAddCommGroup F₀] [Norm
     (hα : ContMDiff (J.prod 𝓘(ℝ, F₀)) (J.prod 𝓘(ℝ, F)) ∞
       (fun p : TotalSpace F₀ V₀ ↦ (⟨p.proj, α p.proj p.snd⟩ : TotalSpace F V)))
     {β : ∀ x, ((ContinuousMap.ofClass f) *ᵖ V₀) x →ₗ[ℝ] U x}
-    (hβ : ContMDiff (I.prod 𝓘(ℝ, F₀)) (I.prod 𝓘(ℝ, G)) ∞
-      (fun p : TotalSpace F₀ ((ContinuousMap.ofClass f) *ᵖ V₀) ↦
-        (⟨p.proj, β p.proj p.snd⟩ : TotalSpace G U)))
     (hβϕα : ∀ x (v : V₀ (f x)), β x v = ϕ x (α (f x) v)) (hT : IsProperOnSupport ⇑T f) :
-    mapDualCLM α hα (mapPushforward ϕ hϕ T hT) = mapPushforward β hβ T hT := by
+    mapDualCLM α hα (mapPushforward ϕ hϕ T hT) =
+      mapPushforward β (Bundle.Pullback.contMDiff_fiberwise_comp (φ := fun y ↦ α y) hα
+        (ContinuousMap.ofClass f) f.contMDiff hϕ hβϕα) T hT := by
   ext s
   obtain ⟨χ, hχc, hχ⟩ := hT.exists_eventually_eq_one s.isCompact_tsupport
-  rw [mapDualCLM_apply, mapPushforward_apply_eq_cutoffCompCLM β hβ hT s hχc hχ]
+  rw [mapDualCLM_apply, mapPushforward_apply_eq_cutoffCompCLM β _ hT s hχc hχ]
   refine mapPushforward_apply_of_eventuallyEq ϕ hϕ hT _ fun x hx ↦ ?_
   filter_upwards [cutoffCompCLM_eventuallyEq hχc f s hχ hx] with z hz
   rw [mapCLM_apply, mapCLM_apply]
+  -- The fibre of `f*V₀` at `z` is `V₀ (f z)` by definition, so `rw` does not apply to `hz` and the
+  -- equations are composed as terms.
   exact (congrArg (β z) hz).trans (hβϕα z (s (f z)))
+
+/-- **A bundle map over `X` applied first.** For a smooth bundle map `ψ` from `U` to `U'` over `X`,
+pushing the transpose `T ∘ ψ` forward through `ϕ` is pushing `T` forward through the family
+`x ↦ ψ x ∘ ϕ x`. -/
+theorem mapPushforward_mapDualCLM {G' : Type*} [NormedAddCommGroup G'] [NormedSpace ℝ G']
+    {U' : X → Type*} [∀ x, AddCommGroup (U' x)] [∀ x, Module ℝ (U' x)]
+    [∀ x, TopologicalSpace (U' x)] [TopologicalSpace (TotalSpace G' U')] [FiberBundle G' U']
+    [VectorBundle ℝ G' U'] [ContMDiffVectorBundle ∞ G' U' I] (ψ : ∀ x, U x →ₗ[ℝ] U' x)
+    (hψ : ContMDiff (I.prod 𝓘(ℝ, G)) (I.prod 𝓘(ℝ, G')) ∞
+      (fun p : TotalSpace G U ↦ (⟨p.proj, ψ p.proj p.snd⟩ : TotalSpace G' U')))
+    {T : BundleTest I G' U' →L_c[ℝ] W} (hT : IsProperOnSupport ⇑T f)
+    (hψT : IsProperOnSupport ⇑(mapDualCLM ψ hψ T) f :=
+      hT.mono (dsupport_mapDualCLM_subset ψ hψ T)) :
+    mapPushforward ϕ hϕ (mapDualCLM ψ hψ T) hψT =
+      mapPushforward (fun x ↦ (ψ x).comp (ϕ x)) (hψ.comp hϕ) T hT := by
+  simp only [mapPushforward_eq_pushforward, mapDualCLM_mapDualCLM]
 
 end MapPushforward
 
@@ -257,39 +280,52 @@ theorem mapPushforward_mapPushforward
       (fun p : TotalSpace F' ((ContinuousMap.ofClass g) *ᵖ V') ↦
         (⟨p.proj, ψ p.proj p.snd⟩ : TotalSpace F V)))
     {θ : ∀ x, ((ContinuousMap.ofClass (g.comp f)) *ᵖ V') x →ₗ[ℝ] U x}
-    (hθ : ContMDiff (I.prod 𝓘(ℝ, F')) (I.prod 𝓘(ℝ, G)) ∞
-      (fun p : TotalSpace F' ((ContinuousMap.ofClass (g.comp f)) *ᵖ V') ↦
-        (⟨p.proj, θ p.proj p.snd⟩ : TotalSpace G U)))
     (hθϕψ : ∀ x (v : V' (g (f x))), θ x v = ϕ x (ψ (f x) v))
     (hT : IsProperOnSupport ⇑T f) (hgfT : IsProperOnSupport ⇑T (g.comp f))
     (hgT : IsProperOnSupport ⇑(mapPushforward ϕ hϕ T hT) g :=
       isProperOnSupport_mapPushforward ϕ hϕ hT hgfT) :
-    mapPushforward ψ hψ (mapPushforward ϕ hϕ T hT) hgT = mapPushforward θ hθ T hgfT := by
+    mapPushforward ψ hψ (mapPushforward ϕ hϕ T hT) hgT =
+      mapPushforward θ (Bundle.Pullback.contMDiff_fiberwise_comp_comp g f
+        (ψ := fun y ↦ ψ y) hψ (φ := fun x ↦ ϕ x) hϕ hθϕψ) T hgfT := by
+  -- Move `ψ` inside the pushforward along `f`, as the family `x ↦ ϕ x ∘ ψ (f x)` out of `f*(g*V')`.
+  let β (x : X) : ((ContinuousMap.ofClass f) *ᵖ ((ContinuousMap.ofClass g) *ᵖ V')) x →ₗ[ℝ] U x :=
+    θ x
+  simp only [mapPushforward_eq_pushforward ψ, mapPushforward_eq_pushforward θ,
+    mapDualCLM_mapPushforward ϕ hϕ hψ (β := β) hθϕψ, mapPushforward_eq_pushforward β]
+  rw [pushforward_pushforward _ (hgfT.mono (dsupport_mapDualCLM_subset _ _ T))]
+  congr 1
   ext s
-  -- The part `L` of the support of `T` over `supp s` is compact, and so is its image in `Y`.
-  set L := dsupport ⇑T ∩ (g.comp f) ⁻¹' closure {z | s z ≠ 0}
-  have hL : IsCompact L := hgfT.isCompact s.isCompact_tsupport
-  obtain ⟨χ, hχc, hχ⟩ := hL.exists_contMDiffMap_one_nhds_hasCompactSupport I
-  obtain ⟨χ', hχc', hχ'⟩ :=
-    (hL.image f.contMDiff.continuous).exists_contMDiffMap_one_nhds_hasCompactSupport J
-  -- `f (supp T) ∩ g⁻¹(supp s)` is the image of `L`.
-  have hfL : f '' dsupport ⇑T ∩ g ⁻¹' closure {z | s z ≠ 0} = f '' L := by
-    rw [← image_inter_preimage, preimage_preimage]
-    simp_rw [L, ← ContMDiffMap.comp_apply g f]
-  -- Near `f (supp T)`, the test `ψ (χ' g^*s)` of `V` is `y ↦ ψ y (s (g y))`.
-  have hs' {y : Y} (hy : y ∈ f '' dsupport ⇑T) :
-      ∀ᶠ z in 𝓝 y, mapCLM ψ hψ (cutoffCompCLM χ' hχc' g s) z = ψ z (s (g z)) :=
-    (cutoffCompCLM_eventuallyEq hχc' g s (by rwa [hfL]) hy).mono fun z hz ↦
-      (mapCLM_apply ψ hψ _ z).trans (congrArg (ψ z) hz)
-  rw [mapPushforward_apply_of_eventuallyEq ψ hψ hgT s fun _ hy ↦
-      hs' (dsupport_mapPushforward_subset ϕ hϕ hT hy),
-    mapPushforward_apply_eq_cutoffCompCLM θ hθ hgfT s hχc hχ]
-  refine mapPushforward_apply_of_eventuallyEq ϕ hϕ hT _ fun x hx ↦ ?_
-  filter_upwards [cutoffCompCLM_eventuallyEq hχc (g.comp f) s hχ hx,
-    (f.contMDiff.continuous.tendsto x).eventually (hs' ⟨x, hx, rfl⟩)] with z h h'
-  -- Both sides are `ϕ z (ψ (f z) (s (g (f z))))` near `x`.
-  exact ((mapCLM_apply θ hθ _ z).trans (congrArg (θ z) h)).trans
-    ((hθϕψ z (s (g (f z)))).trans (congrArg (ϕ z) h'.symm))
+  rw [ContinuousLinearMap.precompCompactConvergenceCLM_apply_apply, mapDualCLM_apply,
+    mapDualCLM_apply]
+  refine congrArg T (BundleTest.ext fun x ↦ ?_)
+  rw [mapCLM_apply, mapCLM_apply]
+  -- The fibres of `f*(g*V')` and `(g ∘ f)*V'` at `x` are both `V' (g (f x))` by definition, and
+  -- `(g.comp f) x = g (f x)` holds by `rfl`, so the equation is applied as a term.
+  exact congrArg (θ x) (compTestCLE_apply g f s x)
+
+/-- **The pushforward along the identity.** Pushing `T` forward along the identity of `Y` through a
+smooth family of linear maps `ϕ y : (id*V) y → U₁ y` is transposing it by the same family
+`ψ y : V y → U₁ y`. -/
+theorem mapPushforward_contMDiffMap_id {G₁ : Type*} [NormedAddCommGroup G₁] [NormedSpace ℝ G₁]
+    {U₁ : Y → Type*} [∀ y, AddCommGroup (U₁ y)] [∀ y, Module ℝ (U₁ y)]
+    [∀ y, TopologicalSpace (U₁ y)] [TopologicalSpace (TotalSpace G₁ U₁)] [FiberBundle G₁ U₁]
+    [VectorBundle ℝ G₁ U₁] [ContMDiffVectorBundle ∞ G₁ U₁ J]
+    {ϕ : ∀ y, ((ContinuousMap.ofClass (ContMDiffMap.id : C^∞⟮J, Y; J, Y⟯)) *ᵖ V) y →ₗ[ℝ] U₁ y}
+    (hϕ : ContMDiff (J.prod 𝓘(ℝ, F)) (J.prod 𝓘(ℝ, G₁)) ∞
+      (fun p : TotalSpace F
+          ((ContinuousMap.ofClass (ContMDiffMap.id : C^∞⟮J, Y; J, Y⟯)) *ᵖ V) ↦
+        (⟨p.proj, ϕ p.proj p.snd⟩ : TotalSpace G₁ U₁)))
+    {ψ : ∀ y, V y →ₗ[ℝ] U₁ y} (hψϕ : ∀ y (v : V y), ψ y v = ϕ y v)
+    {T : BundleTest J G₁ U₁ →L_c[ℝ] W}
+    (hT : IsProperOnSupport ⇑T (ContMDiffMap.id : C^∞⟮J, Y; J, Y⟯)) :
+    mapPushforward ϕ hϕ T hT =
+      mapDualCLM ψ (Bundle.Pullback.contMDiff_fiberwise_of_pullback_id (m := ∞)
+        (φ := fun y ↦ ϕ y) hϕ hψϕ) T := by
+  ext s
+  rw [mapDualCLM_apply]
+  refine mapPushforward_apply_of_eventuallyEq ϕ hϕ hT s fun _ _ ↦ Eventually.of_forall fun z ↦ ?_
+  -- `ContMDiffMap.id z` is `z` and the fibre `(id*V) z` is `V z`, both by definition.
+  exact (mapCLM_apply ψ _ s z).trans (hψϕ z (s z))
 
 end Functoriality
 
@@ -307,61 +343,6 @@ variable {F₁ : Type*} [NormedAddCommGroup F₁] [NormedSpace ℝ F₁]
   [∀ y, ContinuousSMul ℝ (B₂ y)] [TopologicalSpace (TotalSpace F₂ B₂)]
   [FiberBundle F₂ B₂] [VectorBundle ℝ F₂ B₂]
 
-/-- The **transposes of a bundle morphism** `A : B₁ → f*B₂`, a family of continuous linear maps
-`A x : B₁ x → B₂ (f x)`: the linear maps `τ ↦ τ ∘ A x` from the fibres `(B₂ (f x))*` of the pullback
-of the dual bundle `B₂*` to the fibres `(B₁ x)*` of the dual bundle `B₁*`. -/
-def precompAlong (f : C^∞⟮I, X; J, Y⟯) (A : ∀ x, B₁ x →L[ℝ] ((ContinuousMap.ofClass f) *ᵖ B₂) x)
-    (x : X) :
-    ((ContinuousMap.ofClass f) *ᵖ (fun y ↦ B₂ y →L[ℝ] Trivial Y ℝ y)) x →ₗ[ℝ]
-      (B₁ x →L[ℝ] Trivial X ℝ x) where
-  -- The fibre of the pullback of `B₂*` at `x` is `(B₂ (f x))*`.
-  toFun τ := ContinuousLinearMap.comp (show B₂ (f x) →L[ℝ] ℝ from τ) (A x)
-  map_add' _ _ := ContinuousLinearMap.add_comp _ _ _
-  map_smul' _ _ := ContinuousLinearMap.smul_comp _ _ _
-
-omit [FiniteDimensional ℝ E] [IsManifold I ∞ X] [T2Space X] [LocallyCompactSpace E']
-  [IsManifold J ∞ Y] [∀ y, IsTopologicalAddGroup (B₂ y)] [∀ y, ContinuousSMul ℝ (B₂ y)] in
-/-- The transpose of `A x` sends a covector `τ` of `B₂` at `f x` to `e ↦ τ (A x e)`. -/
-theorem precompAlong_apply (f : C^∞⟮I, X; J, Y⟯)
-    (A : ∀ x, B₁ x →L[ℝ] ((ContinuousMap.ofClass f) *ᵖ B₂) x) (x : X)
-    (τ : B₂ (f x) →L[ℝ] Trivial Y ℝ (f x)) (e : B₁ x) :
-    precompAlong f A x τ e = τ (A x e) :=
-  (rfl)
-
-omit [LocallyCompactSpace E'] [IsManifold J ∞ Y] in
-/-- The transposes of a smooth bundle morphism `A : B₁ → f*B₂` are smooth, as a map of total spaces
-from the pullback of `B₂*` to `B₁*`. -/
-theorem contMDiff_precompAlong (f : C^∞⟮I, X; J, Y⟯)
-    {A : ∀ x, B₁ x →L[ℝ] ((ContinuousMap.ofClass f) *ᵖ B₂) x}
-    (hA : ContMDiff I (I.prod 𝓘(ℝ, F₁ →L[ℝ] F₂)) ∞
-      (fun x ↦ TotalSpace.mk' (F₁ →L[ℝ] F₂)
-        (E := fun x ↦ B₁ x →L[ℝ] ((ContinuousMap.ofClass f) *ᵖ B₂) x) x (A x))) :
-    ContMDiff (I.prod 𝓘(ℝ, F₂ →L[ℝ] ℝ)) (I.prod 𝓘(ℝ, F₁ →L[ℝ] ℝ)) ∞
-      (fun p : TotalSpace (F₂ →L[ℝ] ℝ)
-          ((ContinuousMap.ofClass f) *ᵖ (fun y ↦ B₂ y →L[ℝ] Trivial Y ℝ y)) ↦
-        (⟨p.proj, precompAlong f A p.proj p.snd⟩ :
-          TotalSpace (F₁ →L[ℝ] ℝ) (fun x ↦ B₁ x →L[ℝ] Trivial X ℝ x))) := by
-  -- The identity of `ℝ` is a smooth section of `Hom(f*ℝ, ℝ)`, the trivial bundles over `Y` and `X`.
-  have h₁ : ContMDiff I (I.prod 𝓘(ℝ, ℝ →L[ℝ] ℝ)) ∞
-      (fun x ↦ TotalSpace.mk' (ℝ →L[ℝ] ℝ)
-        (E := fun x ↦ ((ContinuousMap.ofClass f) *ᵖ (Trivial Y ℝ)) x →L[ℝ] Trivial X ℝ x) x
-        (ContinuousLinearMap.id ℝ ℝ)) :=
-    (TauCeti.Manifold.contMDiff_hom_iff (V := (ContinuousMap.ofClass f) *ᵖ (Trivial Y ℝ))
-      (W := Trivial X ℝ) _).2 fun σ hσ ↦ Bundle.Trivial.contMDiff_mk_iff.2 ⟨contMDiff_id,
-        (Bundle.Trivial.contMDiff_mk_iff.1
-          ((Bundle.Pullback.contMDiff_iff (ContinuousMap.ofClass f) f.contMDiff).1 hσ).2).2⟩
-  -- Read a covector of `B₂` at `f x` as a linear map between the fibres of `f*B₂` and `f*ℝ`.
-  have h₂ := Bundle.Pullback.contMDiff_homEquiv_symm (E₁ := B₂) (E₂ := Trivial Y ℝ) (F₁ := F₂)
-    (F₂ := ℝ) (ContinuousMap.ofClass f) f.contMDiff
-  have h₃ := ContMDiff.clm_bundle_comp (V₁ := B₁) (V₂ := (ContinuousMap.ofClass f) *ᵖ B₂)
-    (V₃ := (ContinuousMap.ofClass f) *ᵖ (Trivial Y ℝ)) h₂ (hA.comp (contMDiff_proj _))
-  refine (ContMDiff.clm_bundle_comp (V₁ := B₁) (V₂ := (ContinuousMap.ofClass f) *ᵖ (Trivial Y ℝ))
-    (V₃ := Trivial X ℝ) (h₁.comp (contMDiff_proj _)) h₃).congr fun p ↦ ?_
-  rw [Bundle.Pullback.homEquiv_symm_apply]
-  -- Both sides are `e ↦ p.snd (A p.proj e)`, the fibres of `f*B₂` and `f*ℝ` being those of `B₂` and
-  -- `ℝ` by definition.
-  rfl
-
 variable [ContMDiffVectorBundle ∞ F₁ B₁ I] [ContMDiffVectorBundle ∞ F₂ B₂ J]
 
 /-- **Pushing a vector-valued point mass forward through a bundle morphism.** For a smooth bundle
@@ -378,12 +359,13 @@ theorem mapPushforward_precompAlong_delta_apply {f : C^∞⟮I, X; J, Y⟯}
     (h : IsProperOnSupport ⇑(delta (I := I) (F := F₁ →L[ℝ] ℝ)
       (V := fun x ↦ B₁ x →L[ℝ] Trivial X ℝ x) x ε) f)
     (s : BundleTest J (F₂ →L[ℝ] ℝ) (fun y ↦ B₂ y →L[ℝ] Trivial Y ℝ y)) :
-    mapPushforward (V := fun y ↦ B₂ y →L[ℝ] Trivial Y ℝ y) (precompAlong f A)
-        (contMDiff_precompAlong f hA)
+    mapPushforward (V := fun y ↦ B₂ y →L[ℝ] Trivial Y ℝ y) 
+        (Bundle.Pullback.precompAlong (ContinuousMap.ofClass f) A)
+        (Bundle.Pullback.contMDiff_precompAlong (ContinuousMap.ofClass f) f.contMDiff hA)
         (delta (I := I) (F := F₁ →L[ℝ] ℝ) (V := fun x ↦ B₁ x →L[ℝ] Trivial X ℝ x) x ε) h s =
       s (f x) (A x e) := by
   rw [mapPushforward_delta_apply, hε]
-  exact precompAlong_apply f A x (s (f x)) e
+  exact Bundle.Pullback.precompAlong_apply (ContinuousMap.ofClass f) A x (s (f x)) e
 
 end PrecompAlong
 

@@ -20,7 +20,8 @@ along `f`, when `f` is proper on its support, to a functional `f_*^ϕ T` on the 
 of distribution densities with values in `B₁` to distribution densities with values in `B₂` through
 a bundle morphism `B₁ → f*B₂`.
 
-The bundle morphism does not enlarge the wave front set, so `f_*^ϕ T` obeys the same bound as the
+The bundle morphism does not enlarge the wave front set
+(`TauCeti.BundleTest.waveFrontSet_mapDualCLM_subset`), so `f_*^ϕ T` obeys the same bound as the
 pushforward of scalar distribution densities: every covector `(y, η)` in its wave front set lies
 over a point `x ∈ supp T` with `f x = y`, at which either `η ∘ D f(x) = 0` or `(x, η ∘ D f(x))` lies
 in the wave front set of `T` (`TauCeti.BundleTest.Pullback.waveFrontSet_mapPushforward_subset`). The
@@ -30,7 +31,6 @@ set (`ContMDiffMap.covectorPushforward`).
 
 ## Main declarations
 
-* `TauCeti.BundleTest.waveFrontSet_mapDualCLM_subset`: `WF(T ∘ ϕ) ⊆ WF(T)`.
 * `TauCeti.BundleTest.Pullback.waveFrontSet_mapPushforward_subset`: the bound for `f_*^ϕ T`.
 * `TauCeti.BundleTest.Pullback.waveFrontSet_mapPushforward_subset_of_surjective`: the bound where
   the differential of `f` is surjective.
@@ -52,7 +52,7 @@ open scoped Manifold ContDiff CompactConvergenceCLM
 variable {E H X E' H' Y : Type*}
   [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
-  [TopologicalSpace X] [ChartedSpace H X] [T2Space X] [IsManifold I ∞ X] [LindelofSpace X]
+  [TopologicalSpace X] [ChartedSpace H X] [T2Space X] [IsManifold I ∞ X]
   {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] [FiniteDimensional ℝ G]
   {U : X → Type*} [∀ x, AddCommGroup (U x)] [∀ x, Module ℝ (U x)]
   [∀ x, TopologicalSpace (U x)] [TopologicalSpace (TotalSpace G U)]
@@ -60,22 +60,7 @@ variable {E H X E' H' Y : Type*}
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
   {𝕜 : Type*} [NormedField 𝕜] [NormedAlgebra ℝ 𝕜] [NormedAlgebra 𝕜 ℂ] [IsScalarTower ℝ 𝕜 ℂ]
 
-namespace TauCeti.BundleTest
-
-/-- **Smooth bundle maps do not enlarge wave front sets**: `WF(T ∘ ϕ) ⊆ WF(T)` for the transpose
-`TauCeti.BundleTest.mapDualCLM` of a smooth bundle map `ϕ`. -/
-theorem waveFrontSet_mapDualCLM_subset {V : X → Type*} [∀ x, AddCommGroup (V x)]
-    [∀ x, Module ℝ (V x)] [∀ x, TopologicalSpace (V x)] [TopologicalSpace (TotalSpace F V)]
-    [FiberBundle F V] [VectorBundle ℝ F V] [ContMDiffVectorBundle ∞ F V I]
-    {ϕ : ∀ x, V x →ₗ[ℝ] U x}
-    (hϕ : ContMDiff (I.prod 𝓘(ℝ, F)) (I.prod 𝓘(ℝ, G)) ∞
-      (fun p : TotalSpace F V ↦ (⟨p.proj, ϕ p.proj p.snd⟩ : TotalSpace G U)))
-    (T : BundleTest I G U →L_c[ℝ] 𝕜) :
-    waveFrontSet I (mapDualCLM ϕ hϕ T) ⊆ waveFrontSet I T := by
-  rw [mapDualCLM_eq_localOperatorDualCLM]
-  exact waveFrontSet_localOperatorDualCLM_mapLinearMap_subset hϕ T
-
-namespace Pullback
+namespace TauCeti.BundleTest.Pullback
 
 variable [NormedAddCommGroup E'] [InnerProductSpace ℝ E'] [FiniteDimensional ℝ E']
   [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'} [J.Boundaryless]
@@ -130,6 +115,4 @@ theorem waveFrontSet_mapPushforward_subset_covectorPushforward (hT : IsProperOnS
     ((dsupport_mapDualCLM_subset ϕ hϕ T).trans hTC)
     ((waveFrontSet_mapDualCLM_subset hϕ T).trans hTΓ)
 
-end Pullback
-
-end TauCeti.BundleTest
+end TauCeti.BundleTest.Pullback
