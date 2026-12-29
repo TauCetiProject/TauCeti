@@ -29,7 +29,9 @@ differential of the cone is `d (inrX x) = inrX (d x)` and `d (inlX x) = -inlX (d
 (`HomologicalComplex.homotopyCofiber.inrX_d_apply`,
 `HomologicalComplex.homotopyCofiber.inlX_d_apply`); where the differential of `K` vanishes, the
 latter is `d (inlX x) = inrX (φ x)`
-(`HomologicalComplex.homotopyCofiber.inlX_d_apply_of_d_eq_zero`).
+(`HomologicalComplex.homotopyCofiber.inlX_d_apply_of_d_eq_zero`). The coordinates of `d x` are
+`HomologicalComplex.homotopyCofiber.d_fstX_apply` and
+`HomologicalComplex.homotopyCofiber.d_sndX_apply`.
 
 For chain complexes indexed by `ℤ`, bases of `K` and `L` give the mapping cone the basis
 `HomologicalComplex.homotopyCofiber.basis`: the basis of `L.X i` followed by that of
@@ -107,6 +109,19 @@ theorem inlX_sndX_apply {i j : ι} (hij : c.Rel i j) (x : K.X j) :
     (sndX φ i).hom ((inlX φ j i hij).hom x) = 0 :=
   congr(($(inlX_sndX φ j i hij)).hom x)
 
+/-- The coordinate in `K` of the differential of an element of the mapping cone. -/
+theorem d_fstX_apply {i j k : ι} (hij : c.Rel i j) (hjk : c.Rel j k)
+    (x : (homotopyCofiber φ).X i) :
+    (fstX φ j k hjk).hom (((homotopyCofiber φ).d i j).hom x) =
+      -(K.d j k).hom ((fstX φ i j hij).hom x) :=
+  congr(($(d_fstX φ i j k hij hjk)).hom x)
+
+/-- The coordinate in `L` of the differential of an element of the mapping cone. -/
+theorem d_sndX_apply {i j : ι} (hij : c.Rel i j) (x : (homotopyCofiber φ).X i) :
+    (sndX φ j).hom (((homotopyCofiber φ).d i j).hom x) =
+      (φ.f j).hom ((fstX φ i j hij).hom x) + (L.d i j).hom ((sndX φ i).hom x) :=
+  congr(($(d_sndX φ i j hij)).hom x)
+
 /-- The inverse of `XEquiv` is the sum of the inclusions `inrX` and `inlX`. -/
 @[simp]
 theorem XEquiv_symm_apply {i j : ι} (hij : c.Rel i j) (y : L.X i × K.X j) :
@@ -144,7 +159,7 @@ theorem zeroEquiv_d {i j k : ι} (hij : c.Rel i j) (hjk : c.Rel j k)
     (x : (homotopyCofiber (0 : K ⟶ 0)).X i) :
     zeroEquiv K hjk (((homotopyCofiber (0 : K ⟶ 0)).d i j).hom x) =
       -(K.d j k).hom (zeroEquiv K hij x) :=
-  congr(($(d_fstX (0 : K ⟶ 0) i j k hij hjk)).hom x)
+  d_fstX_apply (0 : K ⟶ 0) hij hjk x
 
 /-- The inclusion `inrX` of `L.X i` into the mapping cone is injective. -/
 theorem inrX_hom_injective (i : ι) : Function.Injective (inrX φ i).hom :=

@@ -53,6 +53,9 @@ is invertible at every point, such as a reparametrisation of the `ℝ` factor of
 * `Bundle.ContMDiffRiemannianMetric.scalarCurvature_pullback_of_isInvertible`: the scalar
   curvature of `f^* g` at `x` is the scalar curvature of `g` at `f x`, for any smooth map `f` whose
   differential is invertible at every point.
+* `Bundle.ContMDiffRiemannianMetric.isConstantCurvatureTensor_pullback_iff_of_isInvertible`:
+  along a surjective map with invertible differential, the pullback metric has constant curvature
+  exactly when the original metric does, with the same curvature value.
 * `Bundle.ContMDiffRiemannianMetric.riemannCurvatureNorm_pullback_of_isInvertible`: the same
   preservation law for the full curvature norm.
 * `Bundle.ContMDiffRiemannianMetric.scalarCurvature_pullback`: in particular, along a
@@ -259,6 +262,23 @@ theorem scalarCurvature_pullback_of_isInvertible
   let _ : RiemannianBundle (fun y : N ↦ TangentSpace J y) := ⟨g.toRiemannianMetric⟩
   rw [scalarCurvature_def, scalarCurvature_def,
     (isLocalRiemannianIsometry_pullback_of_isInvertible g hf hinv).scalarCurvature_map x]
+
+/-- Pulling a metric back along a surjective map with invertible differential preserves and
+reflects the constant-curvature tensor condition. -/
+theorem isConstantCurvatureTensor_pullback_iff_of_isInvertible
+    (g : ContMDiffRiemannianMetric J ∞ F (fun y : N ↦ TangentSpace J y)) {f : M → N}
+    (hf : ContMDiff I J (∞ + 1) f) (hinv : ∀ x, (mfderiv I J f x).IsInvertible)
+    (hsurj : Function.Surjective f) (κ : ℝ) :
+    (g.pullback f hf (fun x ↦ (hinv x).injective)).IsConstantCurvatureTensor κ ↔
+      g.IsConstantCurvatureTensor κ := by
+  let g' := g.pullback f hf (fun x ↦ (hinv x).injective)
+  let : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g'.toRiemannianMetric⟩
+  let : RiemannianBundle (fun y : N ↦ TangentSpace J y) := ⟨g.toRiemannianMetric⟩
+  have hiso : TauCeti.IsLocalRiemannianIsometry I J f :=
+    g.isLocalRiemannianIsometry_pullback_of_isInvertible hf hinv
+  exact (isConstantCurvatureTensor_iff_of_riemannianBundle_eq (g := g') rfl κ).trans
+    ((hiso.isConstantCurvatureTensor_iff_of_surjective hsurj κ).symm.trans
+      (isConstantCurvatureTensor_iff_of_riemannianBundle_eq (g := g) rfl κ).symm)
 
 /-- The full curvature norm of a pulled-back metric agrees with the original norm at the
 image point when the differential is invertible. -/

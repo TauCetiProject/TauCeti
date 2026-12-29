@@ -38,6 +38,12 @@ theorem forgetToLocallyRingedSpace_map_restrictHomOfLE {V W : Opens X} (h : V �
     forgetToLocallyRingedSpace.map (X.restrictHomOfLE h) =
       X.toLocallyRingedSpace.restrictHomOfLE h := (rfl)
 
+/-- The inclusion between two open formal subschemes is an open immersion. -/
+instance isOpenImmersion_restrictHomOfLE {V W : Opens X} (h : V ≤ W) :
+    LocallyRingedSpace.IsOpenImmersion
+      (forgetToLocallyRingedSpace.map (X.restrictHomOfLE h)) :=
+  inferInstanceAs (LocallyRingedSpace.IsOpenImmersion (X.toLocallyRingedSpace.restrictHomOfLE h))
+
 /-- Composing `X.restrictHomOfLE h` with `X.ofRestrict W` recovers `X.ofRestrict V`. -/
 @[reassoc (attr := simp)]
 theorem restrictHomOfLE_ofRestrict {V W : Opens X} (h : V ≤ W) :

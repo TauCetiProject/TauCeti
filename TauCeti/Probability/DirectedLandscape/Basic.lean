@@ -131,6 +131,19 @@ theorem exists_hasLaw_costSlice_of_lt (hL : IsDirectedLandscape P L) {s t : ℝ}
   simpa only [h, add_sub_cancel] using
     hL.exists_hasLaw_costSlice s (Real.rpow_pos_of_pos (sub_pos.2 hst) (1 / 3))
 
+/-- Slice independence extends from the finite families in the definition to arbitrary
+families of time intervals with pairwise disjoint interiors. -/
+theorem iIndepFun_costSlice_of_pairwise {ι : Type*} {s t : ι → ℝ}
+    (hL : IsDirectedLandscape P L)
+    (hst : ∀ i, s i < t i) (hd : Pairwise (Disjoint on fun i ↦ Ioo (s i) (t i))) :
+    iIndepFun (fun i ω ↦ costSlice (hst i) (L ω)) P := by
+  refine iIndepFun_iff_finset.mpr fun u ↦ ?_
+  let e := (Fintype.equivFin ↥u).symm
+  have he : Injective (fun j ↦ (e j : ι)) := Subtype.val_injective.comp e.injective
+  exact iIndepFun.of_precomp e.surjective
+    (hL.iIndepFun_costSlice (fun j ↦ s (e j)) (fun j ↦ t (e j)) (fun j ↦ hst (e j))
+      fun _ _ hij ↦ hd (he.ne hij))
+
 /-- Over a time interval of length one the directed landscape has an Airy sheet law. -/
 theorem isAirySheetLaw_map_costSlice (hL : IsDirectedLandscape P L) (t : ℝ) :
     IsAirySheetLaw (P.map fun ω ↦ costSlice (lt_add_one t) (L ω)) := by
