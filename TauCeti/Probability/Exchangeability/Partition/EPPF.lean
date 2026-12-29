@@ -32,14 +32,16 @@ cylinder of each partition `p` of an initial segment the mass `f p.sizes`.
 * `TauCeti.IsEPPF.existsUnique_hasEPPF`: every EPPF belongs to exactly one measure on the partitions
   of `ℕ`, which is an exchangeable probability measure (`HasEPPF.isProbabilityMeasure`,
   `HasEPPF.isPartitionExchangeable`).
-* `MeasureTheory.Measure.isPartitionExchangeable_iff_existsUnique_eppf`: a probability measure on
-  the partitions of `ℕ` is exchangeable exactly when it has an EPPF, and the EPPF is then unique.
+* `MeasureTheory.Measure.isPartitionExchangeable_iff_existsUnique_isEPPF_and_hasEPPF`: a probability
+  measure on the partitions of `ℕ` is exchangeable exactly when it has an EPPF, and the EPPF is then
+  unique.
 * `MeasureTheory.Measure.HasEPPF.cond_preimage_singleton`: the predictive probabilities are ratios
-  of values of the EPPF.
+  of values of the EPPF (`HasEPPF.cond_real_preimage_singleton` in real numbers).
 * `MeasureTheory.Measure.HasEPPF.measure_setOf_sizes_eq`: the block sizes of the restriction to
-  `n` labels are `s` with probability `Multiset.bell s * f s`.
-* `MeasureTheory.Measure.HasEPPF.cond_setOf_sizes_eq`: given its block sizes, the restriction is
-  uniformly distributed over the partitions with these block sizes.
+  `n` labels are `s` with probability `Multiset.bell s * f s`
+  (`HasEPPF.measureReal_setOf_sizes_eq` in real numbers).
+* `MeasureTheory.Measure.HasEPPF.cond_preimage_singleton_setOf_sizes_eq`: given its block
+  sizes, the restriction is uniformly distributed over the partitions with these block sizes.
 
 ## References
 
@@ -121,6 +123,12 @@ theorem HasEPPF.measure_preimage_singleton (hμ : μ.HasEPPF f) {n : ℕ} (p : S
     μ (Setoid.comap Fin.val ⁻¹' {p}) = ENNReal.ofReal (f p.sizes) :=
   hμ n p
 
+/-- The value of `f` at the block sizes of `p`, if nonnegative, is the real mass of the cylinder of
+`p`. -/
+theorem HasEPPF.measureReal_preimage_singleton (hμ : μ.HasEPPF f) {n : ℕ} (p : Setoid (Fin n))
+    (hp : 0 ≤ f p.sizes) : μ.real (Setoid.comap Fin.val ⁻¹' {p}) = f p.sizes := by
+  rw [measureReal_def, hμ.measure_preimage_singleton, ENNReal.toReal_ofReal hp]
+
 /-- The total mass of a measure with EPPF `f` is `f 0`. -/
 theorem HasEPPF.measure_univ (hμ : μ.HasEPPF f) : μ Set.univ = ENNReal.ofReal (f 0) := by
   rw [← preimage_comap_val_zero ⊤, hμ, sizes_of_isEmpty]
@@ -133,7 +141,8 @@ theorem HasEPPF.isProbabilityMeasure (hμ : μ.HasEPPF f) (hf : IsEPPF f) :
 /-- A measure whose cylinder masses are a function of the block sizes is exchangeable. -/
 theorem HasEPPF.isPartitionExchangeable (hμ : μ.HasEPPF f) : μ.IsPartitionExchangeable := by
   have : IsFiniteMeasure μ := ⟨by rw [hμ.measure_univ]; exact ENNReal.ofReal_lt_top⟩
-  exact isPartitionExchangeable_iff_forall_sizes_eq.2 fun n p q h => by rw [hμ, hμ, h]
+  exact isPartitionExchangeable_iff_forall_measure_preimage_eq_of_sizes_eq.2
+    fun n p q h => by rw [hμ, hμ, h]
 
 /-- **An EPPF specifies one law.** For every EPPF `f` there is exactly one measure on the partitions
 of `ℕ` giving each partition `p` of an initial segment the probability `f p.sizes`. It is a
@@ -163,7 +172,7 @@ private theorem HasEPPF.eq_add_sum (hμ : μ.HasEPPF f) (hf : ∀ s, 0 ≤ f s) 
   exact (isConsistent_ofReal_sizes_iff hf).1 h n p
 
 /-- An exchangeable probability measure on the partitions of `ℕ` has an EPPF. -/
-theorem IsPartitionExchangeable.exists_isEPPF [IsProbabilityMeasure μ]
+theorem IsPartitionExchangeable.exists_isEPPF_and_hasEPPF [IsProbabilityMeasure μ]
     (hμ : μ.IsPartitionExchangeable) : ∃ f, IsEPPF f ∧ μ.HasEPPF f := by
   classical
   -- At block sizes, take the probability of a chosen partition with these block sizes.
@@ -191,10 +200,10 @@ theorem IsPartitionExchangeable.exists_isEPPF [IsProbabilityMeasure μ]
 
 /-- **Exchangeable laws and EPPFs.** A probability measure on the partitions of `ℕ` is exchangeable
 exactly when it has a unique EPPF. -/
-theorem isPartitionExchangeable_iff_existsUnique_eppf [IsProbabilityMeasure μ] :
+theorem isPartitionExchangeable_iff_existsUnique_isEPPF_and_hasEPPF [IsProbabilityMeasure μ] :
     μ.IsPartitionExchangeable ↔ ∃! f, IsEPPF f ∧ μ.HasEPPF f := by
   refine ⟨fun hμ => ?_, fun h => h.exists.choose_spec.2.isPartitionExchangeable⟩
-  obtain ⟨f, hf, hμf⟩ := hμ.exists_isEPPF
+  obtain ⟨f, hf, hμf⟩ := hμ.exists_isEPPF_and_hasEPPF
   exact ⟨f, ⟨hf, hμf⟩, fun g hg => hg.2.eq_of_isEPPF hμf hg.1 hf⟩
 
 /-- **Predictive probabilities.** Given that the restriction to the first `m` labels is `p`, a
@@ -214,6 +223,16 @@ theorem HasEPPF.cond_preimage_singleton (hμ : μ.HasEPPF f) {m n : ℕ} (hmn : 
       measure_mono_null hsub (by rw [hμ, ← hp, ENNReal.ofReal_zero])
     rw [h0, mul_zero, ← hp, div_zero, ENNReal.ofReal_zero]
   · rw [hμ, hμ, ENNReal.ofReal_div_of_pos hp, ENNReal.div_eq_inv_mul]
+
+/-- The predictive probability of a partition `q` of the first `n ≥ m` labels, given its restriction
+`p` to the first `m` labels, is the real number `f q.sizes / f p.sizes`. -/
+theorem HasEPPF.cond_real_preimage_singleton (hμ : μ.HasEPPF f) {m n : ℕ} (hmn : m ≤ n)
+    {p : Setoid (Fin m)} {q : Setoid (Fin n)} (hq : Setoid.comap (Fin.castLE hmn) q = p)
+    (hp : 0 ≤ f p.sizes) (hq0 : 0 ≤ f q.sizes) :
+    μ[|Setoid.comap Fin.val ⁻¹' {p}].real (Setoid.comap Fin.val ⁻¹' {q}) =
+      f q.sizes / f p.sizes := by
+  rw [measureReal_def, hμ.cond_preimage_singleton hmn hq hp,
+    ENNReal.toReal_ofReal (div_nonneg hq0 hp)]
 
 /-! ### The law of the block sizes -/
 
@@ -235,11 +254,18 @@ theorem HasEPPF.measure_setOf_sizes_eq (hμ : μ.HasEPPF f) {n : ℕ} {s : Multi
     Nat.card_eq_fintype_card.symm.trans (card_sizes hs (by rw [hn, Nat.card_fin]))
   rw [← h, tsum_congr hterm, tsum_fintype, Finset.sum_const, Finset.card_univ, hcard, nsmul_eq_mul]
 
+/-- The law of the block sizes in real numbers: `s` has probability `Multiset.bell s * f s`. -/
+theorem HasEPPF.measureReal_setOf_sizes_eq (hμ : μ.HasEPPF f) {n : ℕ} {s : Multiset ℕ}
+    (hs : 0 ∉ s) (hn : s.sum = n) (hf : 0 ≤ f s) :
+    μ.real {r | (Setoid.comap (Fin.val : Fin n → ℕ) r).sizes = s} = s.bell * f s := by
+  rw [measureReal_def, hμ.measure_setOf_sizes_eq hs hn, ENNReal.toReal_mul, ENNReal.toReal_natCast,
+    ENNReal.toReal_ofReal hf]
+
 /-- **The partition is uniform given its block sizes.** Conditionally on the block sizes of the
 restriction to the first `n` labels, if they have positive probability, each partition with these
 block sizes has the same probability `(Multiset.bell p.sizes)⁻¹`. -/
-theorem HasEPPF.cond_setOf_sizes_eq (hμ : μ.HasEPPF f) {n : ℕ} (p : Setoid (Fin n))
-    (hp : 0 < f p.sizes) :
+theorem HasEPPF.cond_preimage_singleton_setOf_sizes_eq (hμ : μ.HasEPPF f) {n : ℕ}
+    (p : Setoid (Fin n)) (hp : 0 < f p.sizes) :
     μ[Setoid.comap Fin.val ⁻¹' {p} | {r | (Setoid.comap (Fin.val : Fin n → ℕ) r).sizes = p.sizes}] =
       (p.sizes.bell : ENNReal)⁻¹ := by
   have hmeas : MeasurableSet {r | (Setoid.comap (Fin.val : Fin n → ℕ) r).sizes = p.sizes} :=

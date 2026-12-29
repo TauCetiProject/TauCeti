@@ -5,13 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.Fin.Tuple.Basic
 public import Mathlib.Data.Set.Card
 public import TauCeti.Order.Partition.Finpartition
 public import TauCeti.Order.Partition.Setoid
 public import TauCeti.Order.Setoid.Partition.Sizes
 import Mathlib.Data.Fintype.CardEmbedding
-import TauCeti.Data.Fintype.Fin
 
 /-!
 # Fibre partitions and fibre profiles of maps between finite types
@@ -46,7 +44,6 @@ the number of blocks, which reduces the count of such maps to a count of set par
   kernel of `f` and the multiset `Setoid.sizes` of their sizes.
 * `Setoid.sizes_ker_of_surjective` and `Setoid.sizes_eq_map_quotient`: the block sizes of the kernel
   of a surjection, listed by the points of the target, and of any setoid, listed by its classes.
-* `Fin.card_fiber_snoc`: appending an entry to a tuple enlarges the fibre over that entry by one.
 * `TauCeti.fibrePartition_eq_comap_bot`: the fibre partition of `f` is the pullback along `f` of
   the finest partition of its values.
 * `TauCeti.map_card_parts_fibrePartition`: the block sizes of the fibre partition of `f` are the
@@ -190,14 +187,6 @@ theorem _root_.Setoid.sizes_eq_map_quotient {α : Type*} [Finite α] (p : Setoid
   classical
   conv_lhs => rw [← p.ker_mk_eq]
   exact Setoid.sizes_ker_of_surjective Quotient.mk_surjective
-
-/-- Appending `c` to a tuple `g` adds one to the size of the fibre over `c`, and does not change the
-sizes of the other fibres. -/
-theorem _root_.Fin.card_fiber_snoc {β : Type*} [DecidableEq β] {n : ℕ} (g : Fin n → β) (b c : β) :
-    Nat.card {i // Fin.snoc (α := fun _ => β) g c i = b} =
-      Nat.card {i // g i = b} + if c = b then 1 else 0 := by
-  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype, Fin.card_filter_univ_castSucc,
-    Fin.snoc_castSucc, Fin.snoc_last]
 
 /-- The fibre sizes of `f` are the nonzero numbers of preimages of elements of the target. -/
 @[simp]

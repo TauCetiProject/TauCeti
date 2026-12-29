@@ -87,6 +87,7 @@ theorem preimage_comap_val_eq_preimage_comap_castSucc {n : ℕ} (S : Set (Setoid
   simp only [Set.mem_preimage, comap_castSucc_comap_val]
 
 /-- Every partition of `ℕ` restricts to the only partition of the empty initial segment. -/
+@[simp]
 theorem preimage_comap_val_zero (p : Setoid (Fin 0)) :
     comap (Fin.val : Fin 0 → ℕ) ⁻¹' {p} = Set.univ :=
   Set.eq_univ_of_forall fun _ => Setoid.ext fun i => i.elim0

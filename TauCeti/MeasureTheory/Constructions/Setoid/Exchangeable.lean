@@ -26,7 +26,7 @@ initial segments, and each of the following is equivalent to it.
 * The mass of the cylinder of a partition `p` of `Fin n` does not change when the labels of `p` are
   permuted (`isPartitionExchangeable_iff_measure_preimage_comap_val_singleton`).
 * The mass of the cylinder of `p` depends only on the block sizes of `p`
-  (`isPartitionExchangeable_iff_forall_sizes_eq`).
+  (`isPartitionExchangeable_iff_forall_measure_preimage_eq_of_sizes_eq`).
 * Restricting the partition of `Fin n` along any injection `Fin k ↪ Fin n` gives the same measure
   as restricting to the first `k` labels (`isPartitionExchangeable_iff_forall_map_comap_val`).
 * The measure is invariant under every permutation of `ℕ`, finitely supported or not
@@ -178,7 +178,7 @@ theorem IsPartitionExchangeable.measure_preimage_eq_of_sizes_eq (hμ : μ.IsPart
 /-- **Exchangeability tested on block sizes.** A finite measure on the partitions of `ℕ` is
 exchangeable exactly when the mass of the cylinder of a partition of the first `n` labels depends
 only on its multiset of block sizes. -/
-theorem isPartitionExchangeable_iff_forall_sizes_eq [IsFiniteMeasure μ] :
+theorem isPartitionExchangeable_iff_forall_measure_preimage_eq_of_sizes_eq [IsFiniteMeasure μ] :
     μ.IsPartitionExchangeable ↔ ∀ (n : ℕ) (p q : Setoid (Fin n)), p.sizes = q.sizes →
       μ (Setoid.comap Fin.val ⁻¹' {p}) = μ (Setoid.comap Fin.val ⁻¹' {q}) :=
   ⟨fun hμ _ _ _ => hμ.measure_preimage_eq_of_sizes_eq, fun h =>

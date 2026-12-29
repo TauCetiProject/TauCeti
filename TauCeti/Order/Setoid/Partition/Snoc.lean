@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.Fin.Tuple.Basic
 public import TauCeti.Order.Setoid.Partition.Sizes
+import TauCeti.Data.Fintype.Fin
 import TauCeti.Data.Multiset.Fintype
 import TauCeti.Order.Partition.Fibre
 

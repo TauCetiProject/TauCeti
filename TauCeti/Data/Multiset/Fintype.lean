@@ -49,6 +49,7 @@ theorem map_univ_val_eq_cons_erase {α β : Type*} [Fintype α] [DecidableEq α]
 
 /-- The multiset of values of a family indexed by `Option α` consists of its value at `none` and
 its values on `α`. -/
+@[simp]
 theorem map_univ_val_option {α β : Type*} [Fintype α] (f : Option α → β) :
     Finset.univ.val.map f = f none ::ₘ Finset.univ.val.map (f ∘ some) := by
   classical
