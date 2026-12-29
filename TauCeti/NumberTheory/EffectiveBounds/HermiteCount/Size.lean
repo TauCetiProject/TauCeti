@@ -19,9 +19,9 @@ of discriminant at most `N` inside a field of characteristic `0` by the natural 
 is Mathlib's degree bound `max 1 ⌊log (9N/4) / log (3π/4)⌋₊` and `C_N = coeffBoundOfDiscrBdd N`
 is the coefficient bound built from Mathlib's Minkowski bound `M_N = boundOfDiscBdd N`. This file
 determines the size of `H(N)`: with `L = log₂ N`, the logarithm `log₂ H(N)` is of the order of
-`L³`. So the count grows faster than every power of `N`, and it is the yardstick against which
-later explicit counts of number fields (for instance of fields unramified outside a fixed set of
-primes) are measured.
+`L³`. So the upper bound `H(N)`, which is at least `N ^ (0.32 (log₂ N)²)`, grows faster than every
+power of `N`. It is the yardstick against which later explicit counts of number fields (for instance
+of fields unramified outside a fixed set of primes) are measured.
 
 ## Main results
 
@@ -32,9 +32,6 @@ primes) are measured.
   the bounds `(D_N + 1) D_N L / 2 ≤ log₂ H(N) ≤ (D_N + 1) (D_N (L/2 + D_N + 2) + 3) + log₂ D_N`.
 * `NumberField.mul_logb_pow_three_le_logb_hermiteCountBound_and_le`: **the size of the Hermite
   count**, `0.32 L³ ≤ log₂ H(N) ≤ 2 (L + 3)³`.
-* `NumberField.monotone_hermiteCountBound_rankOfDiscrBdd`: `H(N)` is monotone in `N`, as are
-  `D_N`, `M_N` and `C_N` (`NumberField.hermiteTheorem.rankOfDiscrBdd_mono`,
-  `NumberField.hermiteTheorem.boundOfDiscBdd_mono`, `NumberField.coeffBoundOfDiscrBdd_mono`).
 
 All bounds hold for every natural `N`, including `N = 0`, where `log₂ 0 = 0` and `D_0 = 1`.
 
@@ -43,7 +40,8 @@ All bounds hold for every natural `N`, including `N = 0`, where `log₂ 0 = 0` a
 The constants come from `3 < π < 3.15`: then `2 ≤ 9/4 ≤ 3π/4`, `(3π/4)⁴ < 2⁵` and
 `(3π/4)⁹ < (9/4)¹⁰`, which give `L + 1` and `4/5 · L + 9/10` as an upper and a lower bound for
 `log (9N/4) / log (3π/4)`. The lower bound for `log₂ H(N)` keeps only the factor `√N` of `M_N`;
-the upper bound uses `√(1 + M_N²) ≤ M_N + 1 ≤ 2 √N 2^{D_N}` and `binom(D_N, ⌊D_N/2⌋) ≤ 2^{D_N}`.
+the upper bound uses `√(1 + M_N²) ≤ M_N + 1 ≤ 2 · 2^{D_N} · max √N 1` and
+`binom(D_N, ⌊D_N/2⌋) ≤ 2^{D_N}`.
 -/
 
 public section
@@ -107,61 +105,19 @@ theorem mul_logb_sub_lt_rankOfDiscrBdd (N : ℕ) :
     exact_mod_cast le_max_right _ _
   linarith
 
-/-- The degree bound `rankOfDiscrBdd N` is monotone in `N`. -/
-theorem rankOfDiscrBdd_mono : Monotone rankOfDiscrBdd := by
-  intro N N' h
-  have hc : 0 ≤ log (3 * π / 4) :=
-    (log_pos one_lt_two).le.trans log_three_mul_pi_div_four_bounds.1
-  refine max_le_max le_rfl (Nat.floor_le_floor (div_le_div_of_nonneg_right ?_ hc))
-  rcases Nat.eq_zero_or_pos N with rfl | hN
-  · rw [Nat.cast_zero, mul_zero, log_zero]
-    rcases Nat.eq_zero_or_pos N' with rfl | hN'
-    · simp
-    · exact log_nonneg (by nlinarith [(Nat.one_le_cast (α := ℝ)).2 hN'])
-  · exact log_le_log (by positivity) (by gcongr)
-
-/-- Mathlib's bound `boundOfDiscBdd N` for the Minkowski bound is monotone in `N`. -/
-theorem boundOfDiscBdd_mono : Monotone boundOfDiscBdd := by
-  intro N N' h
-  have hD := rankOfDiscrBdd_mono h
-  dsimp only [boundOfDiscBdd]
-  gcongr
-  exact one_le_two
-
 end hermiteTheorem
 
 open hermiteTheorem
 
 /-! ### The coefficient bound and the count -/
 
-/-- The coefficient bound `coeffBoundOfDiscrBdd N` is monotone in `N`. -/
-theorem coeffBoundOfDiscrBdd_mono : Monotone coeffBoundOfDiscrBdd := by
-  intro N N' h
-  have hD := rankOfDiscrBdd_mono h
-  have hM : (boundOfDiscBdd N : ℝ) ≤ boundOfDiscBdd N' := by exact_mod_cast boundOfDiscBdd_mono h
-  have hchoose : (rankOfDiscrBdd N).choose (rankOfDiscrBdd N / 2) ≤
-      (rankOfDiscrBdd N').choose (rankOfDiscrBdd N' / 2) :=
-    (Nat.choose_le_choose _ hD).trans (Nat.choose_le_middle _ _)
-  rw [coeffBoundOfDiscrBdd_def, coeffBoundOfDiscrBdd_def]
-  refine Nat.ceil_mono (mul_le_mul ?_ (by exact_mod_cast hchoose) (by positivity) (by positivity))
-  calc (max √(1 + (boundOfDiscBdd N : ℝ) ^ 2) 1) ^ rankOfDiscrBdd N
-      ≤ (max √(1 + (boundOfDiscBdd N' : ℝ) ^ 2) 1) ^ rankOfDiscrBdd N := by gcongr
-    _ ≤ (max √(1 + (boundOfDiscBdd N' : ℝ) ^ 2) 1) ^ rankOfDiscrBdd N' :=
-        pow_le_pow_right₀ (le_max_right _ _) hD
-
-/-- **The explicit Hermite count is monotone**: `H(N) ≤ H(N')` for `N ≤ N'`, where
-`H(N) = hermiteCountBound (rankOfDiscrBdd N) (coeffBoundOfDiscrBdd N)`. -/
-theorem monotone_hermiteCountBound_rankOfDiscrBdd :
-    Monotone fun N ↦ hermiteCountBound (rankOfDiscrBdd N) (coeffBoundOfDiscrBdd N) :=
-  fun _ _ h ↦ hermiteCountBound_mono (rankOfDiscrBdd_mono h) (coeffBoundOfDiscrBdd_mono h)
-
 /-- Bounds for the coefficient bound `C_N` through `s = max √N 1`: with `D = D_N`,
-`s ^ D ≤ C_N` and `2 C_N + 1 ≤ 2 ^ 3 · (2 · 2 ^ D) ^ D · 2 ^ D · s ^ D`. -/
+`s ^ D ≤ C_N` and `2 C_N + 1 ≤ 2 ^ (D² + 2 D + 3) · s ^ D`. -/
 private theorem coeffBoundOfDiscrBdd_bounds (N : ℕ) :
     (max √(N : ℝ) 1) ^ rankOfDiscrBdd N ≤ coeffBoundOfDiscrBdd N ∧
       2 * (coeffBoundOfDiscrBdd N : ℝ) + 1 ≤
-        2 ^ 3 * ((2 * 2 ^ rankOfDiscrBdd N) ^ rankOfDiscrBdd N * 2 ^ rankOfDiscrBdd N *
-          (max √(N : ℝ) 1) ^ rankOfDiscrBdd N) := by
+        2 ^ (rankOfDiscrBdd N * rankOfDiscrBdd N + 2 * rankOfDiscrBdd N + 3) *
+          (max √(N : ℝ) 1) ^ rankOfDiscrBdd N := by
   set D := rankOfDiscrBdd N with hDdef
   set M : ℝ := (boundOfDiscBdd N : ℝ) with hMdef
   set s : ℝ := max √(N : ℝ) 1
@@ -196,8 +152,8 @@ private theorem coeffBoundOfDiscrBdd_bounds (N : ℕ) :
   have hC : B ≤ (coeffBoundOfDiscrBdd N : ℝ) ∧ (coeffBoundOfDiscrBdd N : ℝ) < B + 1 := by
     rw [coeffBoundOfDiscrBdd_def]
     exact ⟨Nat.le_ceil _, Nat.ceil_lt_add_one (by positivity)⟩
-  have : (2 * 2 ^ D * s) ^ D * 2 ^ D = (2 * 2 ^ D) ^ D * 2 ^ D * s ^ D := by ring
-  exact ⟨hsD.trans hC.1, by nlinarith⟩
+  have hpow : 2 ^ (D * D + 2 * D + 3) * s ^ D = 8 * ((2 * 2 ^ D * s) ^ D * 2 ^ D) := by ring
+  exact ⟨hsD.trans hC.1, by rw [hpow]; linarith⟩
 
 /-- The two estimates for the logarithm of the Hermite count, in natural logarithms: with
 `D = D_N`, `log H(N)` lies between `(D + 1) D log N / 2` and
@@ -235,9 +191,7 @@ private theorem log_hermiteCountBound_bounds (N : ℕ) :
     nlinarith [log_nonneg hD1]
   · have hup : log (2 * C + 1) ≤ D * (log N / 2 + (D + 2) * log 2) + 3 * log 2 := by
       refine (log_le_log hC0 hupC).trans_eq ?_
-      rw [log_mul (by positivity) (by positivity), log_mul (by positivity) (by positivity),
-        log_mul (by positivity) (by positivity), log_pow, log_pow, log_pow, log_pow,
-        log_mul (by positivity) (by positivity), log_pow, hlogs]
+      rw [log_mul (by positivity) (by positivity), log_pow, log_pow, hlogs]
       push_cast
       ring
     nlinarith
