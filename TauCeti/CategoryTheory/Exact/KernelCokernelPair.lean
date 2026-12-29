@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Homology.ShortComplex.ShortExact
 public import Mathlib.CategoryTheory.Idempotents.Basic
 public import Mathlib.CategoryTheory.Limits.Shapes.Opposites.Kernels
 public import TauCeti.CategoryTheory.Limits.Shapes.Kernels
+import TauCeti.Algebra.Homology.ShortComplex.Exact
 
 /-!
 # Kernel–cokernel pairs
@@ -41,8 +42,6 @@ category with homology the notion coincides with Mathlib's
 
 ## Main results
 
-* `TauCeti.IsKernelCokernelPair.existsUnique_hom_of_comp_eq_zero`: a map of middle terms
-  preserving the kernels extends uniquely to a morphism of kernel–cokernel pairs.
 * `TauCeti.IsKernelCokernelPair.exists_retract`: in an idempotent complete category, a
   retraction of the middle term whose projector preserves the kernel extends to a retraction
   of short complexes.
@@ -189,19 +188,6 @@ section
 
 open CategoryTheory.Category
 
-/-- A map of middle terms extends uniquely when it preserves the specified kernels. -/
-theorem existsUnique_hom_of_comp_eq_zero {T : ShortComplex C}
-    (hS : IsKernelCokernelPair S)
-    (hT : IsKernelCokernelPair T) (f : S.X₂ ⟶ T.X₂) (w : S.f ≫ f ≫ T.g = 0) :
-    ∃! φ : S ⟶ T, φ.τ₂ = f := by
-  let a := hT.lift (S.f ≫ f) (by rwa [assoc])
-  let b := hS.desc (f ≫ T.g) w
-  refine ⟨ShortComplex.homMk a f b (hT.lift_f _ _) (hS.g_desc _ _).symm, rfl, ?_⟩
-  intro ψ hψ
-  refine ShortComplex.hom_ext _ _ ?_ hψ ?_
-  · exact hT.eq_lift _ _ _ (by rw [ψ.comm₁₂, hψ])
-  · exact hS.eq_desc _ _ _ (by rw [← ψ.comm₂₃, hψ])
-
 /-- In an idempotent complete category, let `X` be a retract of the middle term of a
 kernel–cokernel pair `S`. If the corresponding projector preserves the kernel, then `X` is the
 middle term of a short complex that is a retract of `S` via the given retraction on middle terms. -/
@@ -209,7 +195,8 @@ theorem exists_retract [IsIdempotentComplete C] (h : IsKernelCokernelPair S)
     {X : C} (r : Retract X S.X₂) (hw : S.f ≫ r.r ≫ r.i ≫ S.g = 0) :
     ∃ (A B : C) (i : A ⟶ X) (p : X ⟶ B) (w : i ≫ p = 0)
       (d : Retract (ShortComplex.mk i p w) S), d.i.τ₂ = r.i ∧ d.r.τ₂ = r.r := by
-  obtain ⟨e, he, hu⟩ := h.existsUnique_hom_of_comp_eq_zero h (r.r ≫ r.i) (by rwa [assoc])
+  obtain ⟨e, he, hu⟩ := ShortComplex.existsUnique_hom_of_comp_eq_zero
+    h.gIsCokernel h.fIsKernel (r.r ≫ r.i) (by rwa [assoc])
   have hee : e ≫ e = e := hu _ (by simp [he])
   obtain ⟨A, iA, pA, hiA, hpA⟩ := IsIdempotentComplete.idempotents_split _ e.τ₁
     (congrArg (fun φ : S ⟶ S ↦ φ.τ₁) hee)

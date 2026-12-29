@@ -87,8 +87,7 @@ theorem ext_eq_zero [HasExt.{t} C] (h : IsHomologicalSystem Θ) (i j : I)
     (hij : ¬ i < j)
     (x : Ext.{t} (Θ i) (Θ j) 1) : x = 0 := by
   obtain ⟨M, a, b, w, hS, rfl⟩ := x.exists_extClass_eq
-  obtain ⟨s⟩ := h.nonempty_splitting i j hij hS
-  exact hS.extClass_eq_zero_iff_exists_section.mpr ⟨s.s, s.s_g⟩
+  exact hS.extClass_eq_zero_iff_nonempty_splitting.mpr (h.nonempty_splitting i j hij hS)
 
 /-- Direct summands of objects filtered by a homological system of finite-length
 objects in an abelian category admit flags by the same family. -/

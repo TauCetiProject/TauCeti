@@ -14,9 +14,9 @@ import TauCeti.Algebra.Module.ProjectiveCover.Decomposition
 /-!
 # Testing a property on the left regular module
 
-For a complete family of labelled projective covers, each cover source is a summand
-of the regular module. In the other direction, every finitely generated projective
-is a finite biproduct of cover sources. For properties closed under
+A projective cover of a simple module is a summand of the regular module. Given
+a complete family of labelled covers, every finitely generated projective is a
+finite biproduct of the cover sources. For properties closed under
 retracts and finite coproducts, testing the regular module therefore amounts to testing
 the individual cover sources.
 The regular module need not have finite length.
@@ -24,13 +24,29 @@ The regular module need not have finite length.
 
 public section
 
-namespace TauCeti.LabelledCovers
+namespace TauCeti
 
 open CategoryTheory CategoryTheory.Limits
 
 universe u v w
 
-variable {R : Type u} [Ring R] {I : Type w} (D : LabelledCovers.{u, v} R I)
+variable {R : Type u} [Ring R]
+
+/-- A projective cover of a simple module is a summand of the left regular module. -/
+theorem IsProjectiveCover.nonempty_retract_regular {P L : ModuleCat.{u} R} [Simple L]
+    {π : P ⟶ L} (h : IsProjectiveCover π.hom) : Nonempty (Retract P (ModuleCat.of R R)) := by
+  have := h.projective_obj
+  have := IsSimpleModule.nontrivial R L
+  obtain ⟨x, hx⟩ := exists_ne (0 : L)
+  let f : ModuleCat.of R R ⟶ L := ModuleCat.ofHom (LinearMap.toSpanSingleton R _ x)
+  have hf : Epi f := (ModuleCat.epi_iff_surjective f).mpr
+    (IsSimpleModule.toSpanSingleton_surjective R hx)
+  obtain ⟨p, -, hp⟩ := h.isEssentialEpi.exists_comp_eq_and_isSplitEpi hf
+  exact ⟨⟨section_ p, p, IsSplitEpi.id p⟩⟩
+
+namespace LabelledCovers
+
+variable {I : Type w} (D : LabelledCovers.{u, v} R I)
 
 /-- A property closed under finite coproducts holds for all finitely generated
 projectives as soon as it holds for the labelled covers. -/
@@ -44,22 +60,14 @@ theorem prop_of_finite_projective (Q : ObjectProperty (ModuleCat.{v} R))
 
 variable (D : LabelledCovers.{u, u} R I)
 
-/-- A projective cover of a simple module is a summand of the left regular module. -/
-theorem nonempty_retract_regular (i : I) : Nonempty (Retract (D.P i) (ModuleCat.of R R)) := by
-  have := IsSimpleModule.nontrivial R (D.L i)
-  obtain ⟨x, hx⟩ := exists_ne (0 : D.L i)
-  let f : ModuleCat.of R R ⟶ D.L i := ModuleCat.ofHom (LinearMap.toSpanSingleton R _ x)
-  have hf : Epi f := (ModuleCat.epi_iff_surjective f).mpr
-    (IsSimpleModule.toSpanSingleton_surjective R hx)
-  obtain ⟨p, -, hp⟩ := (D.cover i).isEssentialEpi.exists_comp_eq_and_isSplitEpi hf
-  exact ⟨⟨section_ p, p, IsSplitEpi.id p⟩⟩
-
 /-- A property closed under retracts and finite coproducts holds on the regular module
 exactly when it holds on each labelled projective cover source. -/
 theorem prop_regular_iff (Q : ObjectProperty (ModuleCat.{u} R))
     [Q.IsStableUnderRetracts] [Q.IsClosedUnderFiniteCoproducts] :
     Q (ModuleCat.of R R) ↔ ∀ i, Q (D.P i) :=
-  ⟨fun h i ↦ Q.prop_of_retract (D.nonempty_retract_regular i).some h,
+  ⟨fun h i ↦ Q.prop_of_retract (D.cover i).nonempty_retract_regular.some h,
     fun h ↦ D.prop_of_finite_projective _ h _⟩
 
-end TauCeti.LabelledCovers
+end LabelledCovers
+
+end TauCeti
