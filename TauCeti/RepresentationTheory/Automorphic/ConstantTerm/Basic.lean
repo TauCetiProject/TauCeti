@@ -228,13 +228,12 @@ theorem constantTerm_mul_left_of_map_conj_eq {γ : 𝒢} (hγ : γ ∈ Γ) {N' :
     (hinv : ∀ δ ∈ Γ ⊓ N', ∀ x, f (δ * x) = f x) (g : 𝒢) :
     Γ.constantTerm N' f (γ * g) = Γ.constantTerm N f g := by
   let c : 𝒢 ≃ₜ* 𝒢 := TauCeti.ContinuousAut.conj γ
-  have hcγ : (c : 𝒢 →* 𝒢) = MulAut.conj γ :=
-    congrArg MulEquiv.toMonoidHom (TauCeti.ContinuousAut.toMulEquiv_conj γ)
+  have hc (x : 𝒢) : c x = γ * x * γ⁻¹ := TauCeti.ContinuousAut.conj_apply γ x
+  have hcγ : (c : 𝒢 →* 𝒢) = MulAut.conj γ := MonoidHom.ext fun x ↦ by simp [hc]
   have hΓ : Γ.map (c : 𝒢 →* 𝒢) = Γ := by
     rw [hcγ]
     exact mem_normalizer_iff_map_conj_eq.mp (le_normalizer hγ)
   have h := constantTerm_map_continuousMulEquiv Γ N c hΓ (hcγ ▸ hN) hf hinv (g * γ)
-  have hc (x : 𝒢) : c x = γ * x * γ⁻¹ := TauCeti.ContinuousAut.conj_apply γ x
   -- by left invariance, conjugating the variable of `f` is a right translation
   have hfc : f ∘ c = fun x ↦ f (x * γ⁻¹) := funext fun x ↦ by
     rw [Function.comp_apply, hc, mul_assoc, hγf]
