@@ -7,11 +7,10 @@ module
 
 public import Mathlib.RingTheory.Polynomial.Chebyshev
 public import TauCeti.Analysis.SpecialFunctions.Lame.Polynomial
-public import TauCeti.RingTheory.Polynomial.ThreeTermRecurrence
+public import TauCeti.RingTheory.Polynomial.ThreeTermRecurrence.LinearMap
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Basic
 public import TauCeti.Algebra.Polynomial.Sequence
 import TauCeti.LinearAlgebra.Eigenspace.Matrix
-import TauCeti.RingTheory.Polynomial.ThreeTermRecurrence.LinearMap
 import TauCeti.RingTheory.Polynomial.Vieta
 
 /-!
@@ -161,43 +160,6 @@ theorem lameUMatrix_two_one (k : ℝ) :
     norm_num [lameUMatrix_def, jacobiMatrix_apply, lameAlpha_zero, lameBeta_def, lameGamma_def]
   ring
 
-/-- **The type-`u` operator on Chebyshev polynomials.** In the variable `ξ = sn²`, where
-`cos 2φ = 2ξ − 1` for `φ = π/2 − am z`, the operator `2L − ν(ν + 1)k²`, with
-`L = lamePolynomialOperator ν k false false false`, sends `T_q(2ξ − 1)` to
-`½(ν − 2q)(ν + 2q + 1)k² T_{q+1}(2ξ − 1) + 4q²(2 − k²) T_q(2ξ − 1) +
-½(ν + 2q)(ν − 2q + 1)k² T_{q−1}(2ξ − 1)`. This is the three-term recurrence of the cosine
-coefficients of Lamé's equation in its trigonometric form (DLMF 29.6.3–29.6.4). -/
-theorem lamePolynomialOperator_chebyshevT_comp (ν k : ℝ) (q : ℤ) :
-    (2 : ℝ) • lamePolynomialOperator ν k false false false ((T ℝ q).comp (2 * X - 1)) -
-        (ν * (ν + 1) * k ^ 2) • (T ℝ q).comp (2 * X - 1) =
-      ((ν - 2 * q) * (ν + 2 * q + 1) * k ^ 2 / 2) • (T ℝ (q + 1)).comp (2 * X - 1) +
-        (4 * q ^ 2 * (2 - k ^ 2)) • (T ℝ q).comp (2 * X - 1) +
-        ((ν + 2 * q) * (ν - 2 * q + 1) * k ^ 2 / 2) • (T ℝ (q - 1)).comp (2 * X - 1) := by
-  -- The Chebyshev differential equation, the formula for `(1 - y²) T_q'` and the recurrence,
-  -- all at `y = 2ξ - 1`.
-  have h1 := congrArg (fun p : ℝ[X] ↦ p.comp (2 * X - 1))
-    (Chebyshev.one_sub_X_sq_mul_derivative_derivative_T_eq_poly_in_T (R := ℝ) q)
-  have h2 := congrArg (fun p : ℝ[X] ↦ p.comp (2 * X - 1))
-    (Chebyshev.one_sub_X_sq_mul_derivative_T_eq_poly_in_T (R := ℝ) (q - 1))
-  have h3 := congrArg (fun p : ℝ[X] ↦ p.comp (2 * X - 1)) (Chebyshev.T_add_one ℝ q)
-  have hu : C (2⁻¹ : ℝ) * 2 = 1 := by
-    rw [← C_ofNat, ← C_mul, inv_mul_cancel₀ two_ne_zero, C_1]
-  simp only [Function.iterate_succ, Function.iterate_zero, Function.comp_apply, id,
-    mul_comp, sub_comp, one_comp, pow_comp, X_comp, intCast_comp, ofNat_comp, add_comp,
-    sub_add_cancel] at h1 h2 h3
-  rw [lamePolynomialOperator_apply]
-  simp only [smul_eq_C_mul, derivative_comp, derivative_mul, derivative_ofNat, derivative_X,
-    derivative_one, Bool.toNat_false, Nat.cast_zero, lameTypeDegree_def, div_eq_mul_inv,
-    map_sub, map_add, map_mul, map_ofNat, map_pow, map_intCast, map_one, map_zero]
-  push_cast [C_0] at h2 ⊢
-  linear_combination
-    (-4 * (2 - C k ^ 2) + 4 * C k ^ 2 * (2 * X - 1)) * h1 + 2 * C k ^ 2 * h2 -
-      C (2⁻¹ : ℝ) * C k ^ 2 * (C ν * (C ν + 1) - 4 * (q : ℝ[X]) ^ 2 - 2 * q) * h3 -
-      (C k ^ 2 * (C ν * (C ν + 1) - 4 * (q : ℝ[X]) ^ 2 - 2 * q) * (2 * X - 1) *
-          (T ℝ q).comp (2 * X - 1) + 2 * C k ^ 2 * q * (T ℝ (q - 1)).comp (2 * X - 1)) * hu
-
-/-! ### From a matrix representation to Lamé eigenvalues -/
-
 /-- The operator `2L − ν(ν + 1)k²` on `ℝ[X]`, where `L = lamePolynomialOperator ν k s c d`.
 An eigenvector of `L` with eigenvalue `h` has eigenvalue `H = 2h − ν(ν + 1)k²` for this operator
 (DLMF 29.3.9). -/
@@ -214,12 +176,47 @@ theorem shiftedLamePolynomialOperator_def (ν k : ℝ) (s c d : Bool) :
     shiftedLamePolynomialOperator ν k s c d P =
       (2 : ℝ) • lamePolynomialOperator ν k s c d P - (ν * (ν + 1) * k ^ 2) • P := (rfl)
 
+/-- **The type-`u` operator on Chebyshev polynomials.** In the variable `ξ = sn²`, where
+`cos 2φ = 2ξ − 1` for `φ = π/2 − am z`, the operator `2L − ν(ν + 1)k²`, with
+`L = lamePolynomialOperator ν k false false false`, sends `T_q(2ξ − 1)` to
+`½(ν − 2q)(ν + 2q + 1)k² T_{q+1}(2ξ − 1) + 4q²(2 − k²) T_q(2ξ − 1) +
+½(ν + 2q)(ν − 2q + 1)k² T_{q−1}(2ξ − 1)`. This is the three-term recurrence of the cosine
+coefficients of Lamé's equation in its trigonometric form (DLMF 29.6.3–29.6.4). -/
+theorem lamePolynomialOperator_chebyshevT_comp (ν k : ℝ) (q : ℤ) :
+    shiftedLamePolynomialOperator ν k false false false ((T ℝ q).comp (2 * X - 1)) =
+      ((ν - 2 * q) * (ν + 2 * q + 1) * k ^ 2 / 2) • (T ℝ (q + 1)).comp (2 * X - 1) +
+        (4 * q ^ 2 * (2 - k ^ 2)) • (T ℝ q).comp (2 * X - 1) +
+        ((ν + 2 * q) * (ν - 2 * q + 1) * k ^ 2 / 2) • (T ℝ (q - 1)).comp (2 * X - 1) := by
+  -- The Chebyshev differential equation, the formula for `(1 - y²) T_q'` and the recurrence,
+  -- all at `y = 2ξ - 1`.
+  have h1 := congrArg (fun p : ℝ[X] ↦ p.comp (2 * X - 1))
+    (Chebyshev.one_sub_X_sq_mul_derivative_derivative_T_eq_poly_in_T (R := ℝ) q)
+  have h2 := congrArg (fun p : ℝ[X] ↦ p.comp (2 * X - 1))
+    (Chebyshev.one_sub_X_sq_mul_derivative_T_eq_poly_in_T (R := ℝ) (q - 1))
+  have h3 := congrArg (fun p : ℝ[X] ↦ p.comp (2 * X - 1)) (Chebyshev.T_add_one ℝ q)
+  have hu : C (2⁻¹ : ℝ) * 2 = 1 := by
+    rw [← C_ofNat, ← C_mul, inv_mul_cancel₀ two_ne_zero, C_1]
+  simp only [Function.iterate_succ, Function.iterate_zero, Function.comp_apply, id,
+    mul_comp, sub_comp, one_comp, pow_comp, X_comp, intCast_comp, ofNat_comp, add_comp,
+    sub_add_cancel] at h1 h2 h3
+  rw [shiftedLamePolynomialOperator_apply, lamePolynomialOperator_apply]
+  simp only [smul_eq_C_mul, derivative_comp, derivative_mul, derivative_ofNat, derivative_X,
+    derivative_one, Bool.toNat_false, Nat.cast_zero, lameTypeDegree_def, div_eq_mul_inv,
+    map_sub, map_add, map_mul, map_ofNat, map_pow, map_intCast, map_one, map_zero]
+  push_cast [C_0] at h2 ⊢
+  linear_combination
+    (-4 * (2 - C k ^ 2) + 4 * C k ^ 2 * (2 * X - 1)) * h1 + 2 * C k ^ 2 * h2 -
+      C (2⁻¹ : ℝ) * C k ^ 2 * (C ν * (C ν + 1) - 4 * (q : ℝ[X]) ^ 2 - 2 * q) * h3 -
+      (C k ^ 2 * (C ν * (C ν + 1) - 4 * (q : ℝ[X]) ^ 2 - 2 * q) * (2 * X - 1) *
+          (T ℝ q).comp (2 * X - 1) + 2 * C k ^ 2 * q * (T ℝ (q - 1)).comp (2 * X - 1)) * hu
+
+/-! ### From a matrix representation to Lamé eigenvalues -/
+
 section
 
 variable {ν n : ℕ} {k : ℝ} {s c d : Bool} (S : Polynomial.Sequence ℝ)
   {M : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
-  (hM : ∀ A : Fin (n + 1) → ℝ,
-    shiftedLamePolynomialOperator ν k s c d (∑ i, A i • S i) = ∑ i, (M *ᵥ A) i • S i)
+  (hM : M.Represents (S ∘ Fin.val) (shiftedLamePolynomialOperator ν k s c d))
 
 include hM
 
@@ -230,11 +227,9 @@ theorem mulVec_eq_smul_iff_lamePolynomialOperator_sum_eq (A : Fin (n + 1) → �
       ((H + ν * (ν + 1 : ℝ) * k ^ 2) / 2) • ∑ i, A i • S i := by
   have hinj :=
     (S.linearIndependent.comp _ (Fin.val_injective (n := n + 1))).fintypeLinearCombination_injective
-  rw [← hinj.eq_iff, map_smul,
-    Fintype.linearCombination_apply, Fintype.linearCombination_apply]
-  simp only [Function.comp_apply]
-  rw [← hM,
+  rw [← hinj.eq_iff, map_smul, hM.congr_fun A, Fintype.linearCombination_apply,
     shiftedLamePolynomialOperator_apply, sub_eq_iff_eq_add, ← add_smul]
+  simp only [Function.comp_apply]
   constructor
   · intro he
     rw [div_eq_inv_mul, ← smul_smul, ← he, inv_smul_smul₀ (two_ne_zero (α := ℝ))]
@@ -327,14 +322,6 @@ private def lameUSeq : Polynomial.Sequence ℝ where
 
 private theorem lameUSeq_apply (q : ℕ) : lameUSeq q = lameUBasis q := (rfl)
 
-/-- `lamePolynomialOperator_chebyshevT_comp` with scalar multiplications. -/
-private theorem lameUOperator_chebyshevT_comp (ν k : ℝ) (q : ℤ) :
-    shiftedLamePolynomialOperator ν k false false false ((T ℝ q).comp (2 * X - 1)) =
-      ((ν - 2 * q) * (ν + 2 * q + 1) * k ^ 2 / 2) • (T ℝ (q + 1)).comp (2 * X - 1) +
-        (4 * q ^ 2 * (2 - k ^ 2)) • (T ℝ q).comp (2 * X - 1) +
-        ((ν + 2 * q) * (ν - 2 * q + 1) * k ^ 2 / 2) • (T ℝ (q - 1)).comp (2 * X - 1) := by
-  simpa using lamePolynomialOperator_chebyshevT_comp ν k q
-
 /-- The shifted operator on the basis `lameUBasis`: the column `q` of `M`. -/
 private theorem lameUOperator_lameUBasis (ν k : ℝ) (q : ℕ) :
     shiftedLamePolynomialOperator ν k false false false (lameUBasis q) =
@@ -342,20 +329,20 @@ private theorem lameUOperator_lameUBasis (ν k : ℝ) (q : ℕ) :
         if q = 0 then 0 else lameAlpha ν k (q - 1) • lameUBasis (q - 1) := by
   rcases q with _ | _ | q
   · -- `T_{-1} = T_1`, and the factor `½` of the constant term.
-    have key := lameUOperator_chebyshevT_comp ν k 0
+    have key := lamePolynomialOperator_chebyshevT_comp ν k 0
     simp only [Int.cast_zero, zero_add, zero_sub, Chebyshev.T_neg_one, Chebyshev.T_zero,
       Chebyshev.T_one, one_comp] at key
     rw [lameUBasis_zero, map_smul, key, lameUBasis_succ, lameGamma_def, lameBeta_def]
     simp only [ite_true, add_zero, Nat.cast_zero, zero_add, Nat.cast_one, Chebyshev.T_one,
       X_comp]
     module
-  · have key := lameUOperator_chebyshevT_comp ν k 1
+  · have key := lamePolynomialOperator_chebyshevT_comp ν k 1
     simp only [Int.cast_one, sub_self, Chebyshev.T_zero, one_comp] at key
     simp only [lameUBasis_succ, lameUBasis_zero, Nat.cast_zero, zero_add, Nat.cast_one,
       one_ne_zero, ite_false, Nat.sub_self, lameAlpha_zero, lameGamma_def, lameBeta_def, key]
     norm_num
     module
-  · have key := lameUOperator_chebyshevT_comp ν k ((q + 1 : ℕ) + 1)
+  · have key := lamePolynomialOperator_chebyshevT_comp ν k ((q + 1 : ℕ) + 1)
     simp only [lameUBasis_succ, Nat.add_eq_zero_iff, one_ne_zero, and_false, ite_false,
       Nat.add_sub_cancel, lameGamma_def, lameBeta_def,
       lameAlpha_of_ne_zero _ _ (Nat.succ_ne_zero q), key]
@@ -371,16 +358,14 @@ private theorem lameUSum_apply (n : ℕ) (A : Fin (n + 1) → ℝ) :
     lameUSum n A = ∑ i, A i • lameUBasis i :=
   Fintype.linearCombination_apply ℝ _ A
 
-private theorem shiftedLamePolynomialOperator_sum_lameUSeq (k : ℝ) (n : ℕ)
-    (A : Fin (n + 1) → ℝ) :
-    shiftedLamePolynomialOperator ((2 * n : ℕ) : ℝ) k false false false
-        (∑ i, A i • lameUSeq i) =
-      ∑ i, (lameUMatrix (2 * n) k n *ᵥ A) i • lameUSeq i := by
+private theorem lameUMatrix_represents (k : ℝ) (n : ℕ) :
+    (lameUMatrix (2 * n) k n).Represents (fun i : Fin (n + 1) ↦ lameUSeq i)
+      (shiftedLamePolynomialOperator ((2 * n : ℕ) : ℝ) k false false false) := by
   rw [lameUMatrix_def]
   push_cast
-  exact map_sum_smul_eq_sum_jacobiMatrix_mulVec_smul _ _ _ (v := lameUSeq)
+  exact jacobiMatrix_represents _ _ _ (v := lameUSeq)
     (fun j _ ↦ by simpa only [lameUSeq_apply] using lameUOperator_lameUBasis (2 * n) k j)
-    (by rw [lameGamma_two_mul_add_one, zero_smul]) A
+    (by rw [lameGamma_two_mul_add_one, zero_smul])
 
 /-- The value at `ξ = sn²(z)` of `lameUSum n A`, in Chebyshev form (DLMF 29.15.43). -/
 private theorem eval_lameUSum (n : ℕ) (A : Fin (n + 1) → ℝ) (x : ℝ) :
@@ -436,7 +421,7 @@ theorem exists_isLamePolynomial_of_lameUMatrix_mulVec_eq_smul (hk₀ : k ≠ 0) 
   rw [lameUSum_apply]
   simpa only [lameUSeq_apply, Nat.cast_mul, Nat.cast_ofNat] using
     isLamePolynomial_sum_of_mulVec_eq_smul lameUSeq
-      (shiftedLamePolynomialOperator_sum_lameUSeq k n) hk₀ hk hA hMA
+      (lameUMatrix_represents k n) hk₀ hk hA hMA
 
 /-- **A Lamé polynomial of type `u` gives an eigenvector of `M`** (DLMF 29.15.1–29.15.7, 29.15.43),
 the converse of `exists_isLamePolynomial_of_lameUMatrix_mulVec_eq_smul`. Let `k² < 1` and let `P` be
@@ -456,7 +441,7 @@ theorem exists_lameUMatrix_mulVec_eq_smul_of_isLamePolynomial (hk : k ^ 2 < 1) {
             ∑ p : Fin n, A p.succ * Real.cos (2 * ((p : ℕ) + 1) * (π / 2 - jacobiAm k z)) := by
   obtain ⟨A, hA, he, rfl⟩ :=
     exists_mulVec_eq_smul_of_isLamePolynomial lameUSeq
-      (shiftedLamePolynomialOperator_sum_lameUSeq k n) hk (by simp [lameTypeDegree_def]) hP
+      (lameUMatrix_represents k n) hk (by simp [lameTypeDegree_def]) hP
   refine ⟨A, hA, ?_, ?_⟩
   · simpa only [Nat.cast_mul, Nat.cast_ofNat] using he
   · simpa only [lameUSum_apply, lameUSeq_apply] using eval_lameUSum_jacobiSn n A k
@@ -470,7 +455,7 @@ theorem eval_charpoly_lameUMatrix_eq_zero_iff (hk₀ : k ≠ 0) (hk : k ^ 2 < 1)
         false false false P := by
   simpa only [Nat.cast_mul, Nat.cast_ofNat] using
     eval_charpoly_eq_zero_iff_exists_isLamePolynomial lameUSeq
-      (shiftedLamePolynomialOperator_sum_lameUSeq k n) hk₀ hk (by simp [lameTypeDegree_def]) H
+      (lameUMatrix_represents k n) hk₀ hk (by simp [lameTypeDegree_def]) H
 
 /-- Let `k ≠ 0`, `k² < 1` and `ν = 2n + s + c + d`. Suppose that for each Lamé eigenvalue
 `h` of order `ν` and type `(s, c, d)`, the number `2h − shift` is a characteristic root of the

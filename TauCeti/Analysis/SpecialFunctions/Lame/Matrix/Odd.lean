@@ -11,7 +11,6 @@ public import TauCeti.RingTheory.Polynomial.ThreeTermRecurrence
 import Mathlib.Algebra.Polynomial.Eval.SMul
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Basic
 import TauCeti.RingTheory.Polynomial.Chebyshev.HalfAngle
-import TauCeti.RingTheory.Polynomial.ThreeTermRecurrence.LinearMap
 
 /-!
 # The tridiagonal matrices of the Lamé polynomials of types `s` and `c`
@@ -84,7 +83,7 @@ the operator on `V_p` and `W_p` into the three-term rule, after multiplication b
 `β₀` with the sign of the type. The polynomials `V_p(2ξ − 1)` (or `W_p(2ξ − 1)`) have degrees
 `p = 0, 1, 2, …`, so they form a basis of the polynomials of degree at most `n`
 (`Polynomial.Sequence`), and the three-term rule says that `M` is the matrix of the operator in
-this basis when `γ_{n+1} = 0` (`TauCeti.map_sum_smul_eq_sum_jacobiMatrix_mulVec_smul`).
+this basis when `γ_{n+1} = 0` (`TauCeti.jacobiMatrix_represents`).
 
 ## References
 
@@ -325,17 +324,15 @@ private def lameOddSeq (c : Bool) : Polynomial.Sequence ℝ where
 
 private theorem lameOddSeq_apply (c : Bool) (q : ℕ) : lameOddSeq c q = lameOddBasis c q := (rfl)
 
-private theorem shiftedLamePolynomialOperator_sum_lameOddSeq (k : ℝ) (c : Bool) (n : ℕ)
-    (A : Fin (n + 1) → ℝ) :
-    shiftedLamePolynomialOperator ((2 * n + 1 : ℕ) : ℝ) k (!c) c false
-        (∑ i, A i • (lameOddSeq c) i) =
-      ∑ i, (lameOddMatrix (2 * n + 1) k c n *ᵥ A) i • (lameOddSeq c) i := by
+private theorem lameOddMatrix_represents (k : ℝ) (c : Bool) (n : ℕ) :
+    (lameOddMatrix (2 * n + 1) k c n).Represents (fun i : Fin (n + 1) ↦ lameOddSeq c i)
+      (shiftedLamePolynomialOperator ((2 * n + 1 : ℕ) : ℝ) k (!c) c false) := by
   rw [lameOddMatrix_def]
   push_cast
-  exact map_sum_smul_eq_sum_jacobiMatrix_mulVec_smul _ _ _ (v := (lameOddSeq c))
+  exact jacobiMatrix_represents _ _ _ (v := (lameOddSeq c))
     (fun j _ ↦ by
       simpa only [lameOddSeq_apply] using lameOddOperator_lameOddBasis (2 * n + 1) k c j)
-    (by rw [lameOddGamma_two_mul_add_one, zero_smul]) A
+    (by rw [lameOddGamma_two_mul_add_one, zero_smul])
 
 /-! ### Chebyshev and Fourier forms -/
 
@@ -415,7 +412,7 @@ theorem exists_isLamePolynomial_of_lameOddMatrix_mulVec_eq_smul (hk₀ : k ≠ 0
   simpa only [Nat.cast_mul, Nat.cast_ofNat, Nat.cast_add, Nat.cast_one,
     add_assoc, one_add_one_eq_two] using
     isLamePolynomial_sum_of_mulVec_eq_smul (lameOddSeq c)
-      (shiftedLamePolynomialOperator_sum_lameOddSeq k c n) hk₀ hk hA hMA
+      (lameOddMatrix_represents k c n) hk₀ hk hA hMA
 
 /-- **A Lamé polynomial of type `s` or `c` gives an eigenvector of `M`** (DLMF 29.15.8–29.15.17,
 29.15.44–29.15.45), the converse of `exists_isLamePolynomial_of_lameOddMatrix_mulVec_eq_smul`. Let
@@ -442,7 +439,7 @@ theorem exists_lameOddMatrix_mulVec_eq_smul_of_isLamePolynomial (c : Bool) {n : 
   · exact absurd hP (not_isLamePolynomial_of_one_le_sq hk (by omega))
   obtain ⟨A, hA, he, rfl⟩ :=
     exists_mulVec_eq_smul_of_isLamePolynomial (lameOddSeq c)
-      (shiftedLamePolynomialOperator_sum_lameOddSeq k c n) hk (by simp) hP
+      (lameOddMatrix_represents k c n) hk (by simp) hP
   refine ⟨A, hA, ?_, ?_⟩
   · simpa only [Nat.cast_mul, Nat.cast_ofNat, Nat.cast_add, Nat.cast_one,
       add_assoc, one_add_one_eq_two] using he
@@ -460,7 +457,7 @@ theorem eval_charpoly_lameOddMatrix_eq_zero_iff (hk₀ : k ≠ 0) (hk : k ^ 2 < 
   simpa only [Nat.cast_mul, Nat.cast_ofNat, Nat.cast_add, Nat.cast_one,
     add_assoc, one_add_one_eq_two] using
     eval_charpoly_eq_zero_iff_exists_isLamePolynomial (lameOddSeq c)
-      (shiftedLamePolynomialOperator_sum_lameOddSeq k c n) hk₀ hk (by simp) H
+      (lameOddMatrix_represents k c n) hk₀ hk (by simp) H
 
 /-- **The characteristic polynomial of `M`** (DLMF 29.15.12, 29.15.17): for `k ≠ 0` and `k² < 1`,
 if `e₀ < ⋯ < e_n` are the eigenvalues of the Lamé polynomials of order `2n + 1` and type `s`
