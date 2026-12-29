@@ -10,9 +10,11 @@ public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Type
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.TypeOne.Simple
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.TypeOne.WeylModule.FiniteType
 import TauCeti.Algebra.HopfAlgebra.Module.Dual.Simple
+import TauCeti.CategoryTheory.Monoidal.Pivotal.LeftDual
+import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.FiniteType.TwoRho
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.TypeOne.Classification
-import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.TypeOne.DividedPower
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.TypeOne.Invariance
+import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.TypeOne.Pivotal
 
 /-!
 # Duals of the simple type-1 modules in finite type
@@ -29,11 +31,11 @@ As `-μ` is a weight of `L(λ)`, so is `-w₀μ`, and `λ + w₀μ` is in the co
 roots. In the same way `μ + w₀λ` is in `Q⁺`. Now `-w₀` preserves `Q⁺`, so `-(λ + w₀μ)` is in `Q⁺`
 too, and `λ + w₀μ = 0`.
 
+The square of the antipode is conjugation by `K_(-2ρ)`, so the two duals of a module are
+isomorphic, and the statement for the action through the antipode gives the one for its inverse.
+
 ## Main results
 
-* `IsHighestWeightVector.sub_weightAction_mem_closure`: if a highest-weight vector of weight `λ`
-  generates a type-1 module with finitely many weights, then `λ - wμ ∈ Q⁺` for every weight `μ` and
-  every `w` in the Weyl group.
 * `nonempty_dual_simpleModule_linearEquiv`, `nonempty_leftDual_simpleModule_linearEquiv`:
   `L(λ)* ≅ L(-w₀λ)`, for the action through the antipode and through its inverse.
 * `TypeOneModuleCat.nonempty_rightDual_iso_simpleObject`,
@@ -60,30 +62,6 @@ section Module
 
 variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] [DecidableEq ι] {D : CartanDatum ι X Y}
   {k : Type*} [Field k] [Algebra ℤ[T;T⁻¹] k]
-
-section Weights
-
-variable {M : Type*} [AddCommGroup M] [Module k M] [Module (IntegralFormBaseChange D k) M]
-  [IsScalarTower k (IntegralFormBaseChange D k) M] [DecidableEq X] {G : InternalGrading k M X}
-  {lam : X} {m : M}
-
-/-- If a highest-weight vector of weight `λ` generates a type-1 module with finitely many weights,
-then `λ - wμ` is a sum of simple roots for every weight `μ` of the module and every `w` in the Weyl
-group. -/
-theorem IsHighestWeightVector.sub_weightAction_mem_closure
-    (hm : IsHighestWeightVector D G.piece lam m) (h : SatisfiesWeightLaws D M G.piece)
-    (hgen : Submodule.span (IntegralFormBaseChange D k) {m} = ⊤)
-    (hfin : {μ | G.piece μ ≠ ⊥}.Finite) {μ : X} (hμ : G.piece μ ≠ ⊥) (w : D.weylGroup) :
-    lam - D.weightAction w μ ∈ AddSubmonoid.closure (range D.root) := by
-  have hx (x : M) : x ∈ ⨆ μ, G.piece μ := G.isInternal.submodule_iSup_eq_top ▸ Submodule.mem_top
-  obtain ⟨e⟩ := h.nonempty_linearEquiv_weightAction
-    (fun i x => h.exists_forall_dividedE_smul_eq_zero hfin i (hx x))
-    (fun i x => h.exists_forall_dividedF_smul_eq_zero hfin i (hx x)) w μ
-  refine hm.sub_mem_closure h hgen ?_
-  rw [← Submodule.nontrivial_iff_ne_bot] at hμ ⊢
-  exact e.toEquiv.nontrivial
-
-end Weights
 
 variable [IsIntegralFormTensorSeparated D k] [Fintype ι]
 
@@ -120,9 +98,9 @@ theorem nonempty_dual_simpleModule_linearEquiv (hD : D.IsFiniteType) (lam : X) :
   obtain ⟨mu, n, hn⟩ := h'.exists_isHighestWeightVector G'.finite_piece_ne_bot
   have hm := isHighestWeightVector_simpleModuleHighestVector k hlam
   -- `λ + w₀μ` and `μ + w₀λ` are both in `Q⁺`.
-  have h1 := hm.sub_weightAction_mem_closure h hm.span_eq_top G.finite_piece_ne_bot
+  have h1 := hm.sub_weightAction_mem_closure_of_finite h hm.span_eq_top G.finite_piece_ne_bot
     ((hG' mu).mp ((Submodule.ne_bot_iff _).mpr ⟨n, hn.mem, hn.ne_zero⟩)) hD.longestElement
-  have h2 := hn.sub_weightAction_mem_closure h' hn.span_eq_top G'.finite_piece_ne_bot
+  have h2 := hn.sub_weightAction_mem_closure_of_finite h' hn.span_eq_top G'.finite_piece_ne_bot
     ((hG' (-lam)).mpr (by
       rw [neg_neg]; exact (Submodule.ne_bot_iff _).mpr ⟨_, hm.mem, hm.ne_zero⟩)) hD.longestElement
   rw [← hD.neg_weightAction_longestElement_mem_closure_iff] at h2
@@ -144,30 +122,10 @@ theorem nonempty_leftDual_simpleModule_linearEquiv (hD : D.IsFiniteType) (lam : 
         (antipode_bijective_integralFormBaseChange D k)
       ≃ₗ[IntegralFormBaseChange D k]
         simpleModule D k (-D.weightAction hD.longestElement lam)) := by
-  classical
-  have hS := antipode_bijective_integralFormBaseChange D k
-  by_cases hlam : D.IsDominant lam
-  swap
-  · have := subsingleton_simpleModule_of_not_isDominant (k := k) hlam
-    have := subsingleton_simpleModule_of_not_isDominant (k := k)
-      (hD.isDominant_neg_weightAction_longestElement_iff.not.mpr hlam)
-    have := (leftDualEquiv k (IntegralFormBaseChange D k)
-      (simpleModule D k lam) hS).toEquiv.subsingleton
-    exact ⟨0⟩
-  have := finite_weylModule k hD lam
-  have := isSimpleModule_simpleModule k hlam
-  have := isSimpleModule_leftDual (M := simpleModule D k lam) hS
-  let G := simpleModuleGrading D k lam
-  have hfin := G.finite_dualPiece_ne_bot G.finite_piece_ne_bot
-  obtain ⟨mu, ⟨-, ⟨e⟩⟩, -⟩ := (satisfiesWeightLaws_simpleModule.leftDual hfin
-    hS).existsUnique_nonempty_linearEquiv_simpleModule (InternalGrading.finite_piece_ne_bot _)
-  -- The dual of the left dual is `L(λ)`, and it is also the dual of `L(μ)`.
-  obtain ⟨f⟩ := nonempty_dual_simpleModule_linearEquiv k hD mu
-  have hmu := (nonempty_simpleModule_linearEquiv_iff k hlam).mp
-    ⟨(leftDualEvalEquiv k (IntegralFormBaseChange D k) (simpleModule D k lam) hS).trans
-      ((dualCongr k (IntegralFormBaseChange D k) e.symm).trans f)⟩
-  have hmu' : -D.weightAction hD.longestElement lam = mu := by simp [hmu]
-  exact hmu' ▸ ⟨e⟩
+  obtain ⟨e⟩ := nonempty_dual_simpleModule_linearEquiv k hD lam
+  -- The square of the antipode is conjugation by `K_(-2ρ)`.
+  exact ⟨(unitLeftDualEquivDual k _ _ _ _
+    (antipode_antipode_eq_specializedKUnitsHom_conj D k hD.isTwoRho_twoRho.pairing_root)).trans e⟩
 
 end Module
 
@@ -202,13 +160,9 @@ theorem nonempty_leftDual_iso_simpleObject (hD : D.IsFiniteType) (lam : X)
     [Module.Finite k (simpleModule D k (-D.weightAction hD.longestElement lam))] :
     Nonempty ((ᘁ(simpleObject D k lam)) ≅
       simpleObject D k (-D.weightAction hD.longestElement lam)) := by
-  obtain ⟨e⟩ : Nonempty ((simpleObject D k (-D.weightAction hD.longestElement lam))ᘁ ≅
-      simpleObject D k lam) := by
-    have := finite_weylModule k hD
-      (-D.weightAction hD.longestElement (-D.weightAction hD.longestElement lam))
-    simpa using nonempty_rightDual_iso_simpleObject k hD (-D.weightAction hD.longestElement lam)
-  -- So `L(-w₀λ)` is a left dual of `L(λ)`, and left duals are unique.
-  exact ⟨leftDualIso HasLeftDual.exact (exactPairingCongrRight e.symm)⟩
+  let := pivotalCategory k hD.isTwoRho_twoRho.pairing_root
+  obtain ⟨e⟩ := nonempty_rightDual_iso_simpleObject k hD lam
+  exact ⟨leftDualIsoRightDual (simpleObject D k lam) ≪≫ e⟩
 
 end TypeOneModuleCat
 

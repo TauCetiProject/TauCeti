@@ -18,8 +18,9 @@ The common kernel of the functionals in a submodule of the contragredient dual o
 of `M`. Hence the dual of a finite-dimensional simple module is simple.
 
 Conversely, over any Hopf algebra, a module `M` of any dimension is simple if its dual is. If the
-antipode is bijective, a finite-dimensional `M` is the dual of its inverse-antipode contragredient.
-So the latter is simple if `M` is.
+antipode is bijective, the same two statements hold for the inverse-antipode contragredient of `M`:
+it is simple if `M` is simple and finite-dimensional, since `M` is then its dual, and `M` is simple
+if it is.
 
 ## Main definitions
 
@@ -40,6 +41,9 @@ So the latter is simple if `M` is.
   only if its dual is.
 * `TauCeti.BialgebraModule.isSimpleModule_leftDual`: the inverse-antipode contragredient of a
   finite-dimensional simple module is simple.
+* `TauCeti.BialgebraModule.isSimpleModule_of_isSimpleModule_leftDual`,
+  `TauCeti.BialgebraModule.isSimpleModule_leftDual_iff`: the converse, in any dimension, and the
+  equivalence for a finite-dimensional module.
 -/
 
 public section
@@ -126,32 +130,40 @@ theorem isSimpleModule_dual [IsSimpleModule H M]
   exact (eq_bot_or_eq_top _).symm
 
 omit [FiniteDimensional k M] in
+/-- The common part of the proofs for the two contragredients: `M` is simple if its linear dual is
+identified with a simple `H`-module on which every element of `H` acts by the transpose of the
+action of some element of `H` on `M`. -/
+private theorem isSimpleModule_of_linearEquiv_dual {E : Type*} [AddCommGroup E] [Module k E]
+    [Module H E] [IsSimpleModule H E] (e : E ≃ₗ[k] Module.Dual k M)
+    (he : ∀ h : H, ∃ h' : H, ∀ (φ : E) (m : M), e (h • φ) m = e φ (h' • m)) :
+    IsSimpleModule H M := by
+  have := IsSimpleModule.nontrivial H E
+  have := (Module.nontrivial_dual_iff k).mp e.symm.toEquiv.nontrivial
+  refine { eq_bot_or_eq_top := fun P => ?_ }
+  let N : Submodule H E :=
+    { ((P.restrictScalars k).dualAnnihilator.comap e.toLinearMap).toAddSubmonoid with
+      smul_mem' := fun h φ hφ => by
+        obtain ⟨h', hh'⟩ := he h
+        exact (Submodule.mem_dualAnnihilator _).mpr fun p hp =>
+          (hh' φ p).trans ((Submodule.mem_dualAnnihilator _).mp hφ _ (P.smul_mem h' hp)) }
+  have hN (f : Module.Dual k M) :
+      e.symm f ∈ N ↔ f ∈ (P.restrictScalars k).dualAnnihilator := by
+    change e (e.symm f) ∈ (P.restrictScalars k).dualAnnihilator ↔ _
+    rw [e.apply_symm_apply]
+  rcases eq_bot_or_eq_top N with h | h
+  · rw [← Submodule.restrictScalars_eq_top_iff k, ← Submodule.dualAnnihilator_eq_bot_iff]
+    exact .inr ((Submodule.eq_bot_iff _).mpr fun f hf => by simpa [h] using (hN f).mpr hf)
+  · rw [← Submodule.restrictScalars_eq_bot_iff k, ← Submodule.dualAnnihilator_eq_top_iff]
+    exact .inl (Submodule.eq_top_iff'.mpr fun f => (hN f).mp (h ▸ Submodule.mem_top))
+
+omit [FiniteDimensional k M] in
 variable (k H M) in
 /-- A module over a Hopf algebra is simple if its contragredient dual is. Nothing is assumed about
 the antipode or the dimension. -/
 theorem isSimpleModule_of_isSimpleModule_dual [IsSimpleModule H (Dual k H M)] :
-    IsSimpleModule H M := by
-  have : Nontrivial (Module.Dual k M) :=
-    have := IsSimpleModule.nontrivial H (Dual k H M)
-    (dualEquiv k H M).symm.toEquiv.nontrivial
-  have : Nontrivial M := not_subsingleton_iff_nontrivial.mp fun _ =>
-    not_subsingleton (Module.Dual k M) inferInstance
-  refine { eq_bot_or_eq_top := fun P => ?_ }
-  -- The functionals that vanish on `P` form a submodule of the dual.
-  have hmem (φ : Dual k H M) : φ ∈ LinearMap.ker (dualTranspose k H P.subtype) ↔
-      ∀ p ∈ P, dualEquiv k H M φ p = 0 := by
-    simp [LinearMap.mem_ker, Dual.ext_iff]
-  rcases eq_bot_or_eq_top (LinearMap.ker (dualTranspose k H P.subtype)) with h | h
-  · refine .inr (by_contra fun hP => ?_)
-    obtain ⟨f, hf, hle⟩ := (P.restrictScalars k).exists_le_ker_of_lt_top
-      (lt_top_iff_ne_top.mpr (by simpa using hP))
-    have h0 := (hmem ((dualEquiv k H M).symm f)).mpr fun p hp => by simpa using hle hp
-    rw [h, Submodule.mem_bot, LinearEquiv.map_eq_zero_iff] at h0
-    exact hf h0
-  · refine .inl ((Submodule.eq_bot_iff P).mpr fun p hp => ?_)
-    refine (Module.forall_dual_apply_eq_zero_iff k p).mp fun f => ?_
-    have h0 := (hmem ((dualEquiv k H M).symm f)).mp (h ▸ Submodule.mem_top) p hp
-    rwa [LinearEquiv.apply_symm_apply] at h0
+    IsSimpleModule H M :=
+  isSimpleModule_of_linearEquiv_dual (dualEquiv k H M) fun h =>
+    ⟨_, dualEquiv_smul_apply k H M h⟩
 
 /-- Over a Hopf algebra with surjective antipode, the contragredient dual of a finite-dimensional
 module is simple if and only if the module is. -/
@@ -167,6 +179,22 @@ theorem isSimpleModule_leftDual [IsSimpleModule H M]
     IsSimpleModule H (LeftDual k H M hS) :=
   have := IsSimpleModule.congr (leftDualEvalEquiv k H M hS).symm
   isSimpleModule_of_isSimpleModule_dual k H _
+
+omit [FiniteDimensional k M] in
+/-- A module over a Hopf algebra with bijective antipode is simple if its inverse-antipode
+contragredient is. Nothing is assumed about the dimension. -/
+theorem isSimpleModule_of_isSimpleModule_leftDual
+    (hS : Function.Bijective (HopfAlgebra.antipode k : H →ₗ[k] H))
+    [IsSimpleModule H (LeftDual k H M hS)] : IsSimpleModule H M :=
+  isSimpleModule_of_linearEquiv_dual (leftDualEquiv k H M hS) fun h =>
+    ⟨_, leftDualEquiv_smul_apply k H M hS h⟩
+
+/-- Over a Hopf algebra with bijective antipode, the inverse-antipode contragredient of a
+finite-dimensional module is simple if and only if the module is. -/
+theorem isSimpleModule_leftDual_iff
+    (hS : Function.Bijective (HopfAlgebra.antipode k : H →ₗ[k] H)) :
+    IsSimpleModule H (LeftDual k H M hS) ↔ IsSimpleModule H M :=
+  ⟨fun _ => isSimpleModule_of_isSimpleModule_leftDual hS, fun _ => isSimpleModule_leftDual hS⟩
 
 end Field
 
