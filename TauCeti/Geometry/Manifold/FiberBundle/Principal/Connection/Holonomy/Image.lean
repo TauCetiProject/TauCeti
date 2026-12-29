@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.Gauge
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.Representation
+import TauCeti.Geometry.Manifold.Diffeomorph.Equivariant
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.Classification
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.Range
 
@@ -177,11 +178,11 @@ theorem image_conjugacyClass_framedRepresentationLocus [LieGroup IG ∞ G] {x₀
       σ.flatBundleLift isQuotientCoveringMap (basepointLift x₀) := by
     rw [← hk, smul_smul, ← MulOpposite.op_mul, mul_inv_cancel, MulOpposite.op_one, one_smul]
   refine ⟨(MulAut.conj k).toMonoidHom.comp σ,
-    ⟨Φ.trans Ψ, fun y ↦ ?_, fun h y ↦ ?_, ?_⟩, hσ ▸ MonoidHom.conjugacyClass_eq_iff.2 ⟨k, rfl⟩⟩
-  · rw [Diffeomorph.coe_trans, Function.comp_apply, hΨproj, hproj]
-  · rw [Diffeomorph.coe_trans, Function.comp_apply, Function.comp_apply, hΦg, hΨg]
-  · rw [Diffeomorph.coe_trans, Function.comp_apply, hy₀k, hΨg, hΨ, smul_smul,
-      ← MulOpposite.op_mul, mul_inv_cancel, MulOpposite.op_one, one_smul]
+    ⟨Φ.trans Ψ, fun y ↦ (hΨproj (Φ y)).trans (hproj y), fun h ↦ Φ.trans_apply_smul Ψ
+      (fun h ↦ hΦg h.unop) (fun h ↦ hΨg h.unop) (MulOpposite.op h), ?_⟩,
+    hσ ▸ MonoidHom.conjugacyClass_eq_iff.2 ⟨k, rfl⟩⟩
+  rw [Diffeomorph.coe_trans, Function.comp_apply, hy₀k, hΨg, hΨ, smul_smul,
+    ← MulOpposite.op_mul, mul_inv_cancel, MulOpposite.op_one, one_smul]
 
 /-! ### The images of the holonomy maps -/
 
@@ -324,8 +325,7 @@ theorem conjugacyClass_mem_representationLocus_iff :
   obtain ⟨Ψ, hΨproj, hΨg, -⟩ :=
     σ.exists_diffeomorph_flatBundleCore_conj isQuotientCoveringMap (IB := IB) (IG := IG)
       (n := ∞) k
-  refine ⟨Φ.trans Ψ, fun y ↦ ?_, fun h y ↦ ?_⟩
-  · rw [Diffeomorph.coe_trans, Function.comp_apply, hΨproj, hproj]
-  · rw [Diffeomorph.coe_trans, Function.comp_apply, Function.comp_apply, hΦg, hΨg]
+  exact ⟨Φ.trans Ψ, fun y ↦ (hΨproj (Φ y)).trans (hproj y), fun h ↦ Φ.trans_apply_smul Ψ
+    (fun h ↦ hΦg h.unop) (fun h ↦ hΨg h.unop) (MulOpposite.op h)⟩
 
 end MonoidHom
