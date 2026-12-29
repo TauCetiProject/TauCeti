@@ -50,6 +50,12 @@ def GlobalNumberFields.HeckeCharacter.ofArtin :
   map_mul' χ ψ := ContinuousMonoidHom.ext fun c ↦
     map_mul Circle.toUnits (χ (ideleClassArtinMap K L c)) (ψ (ideleClassArtinMap K L c))
 
+/-- Forgetting continuity expresses the Artin pullback as a composite of monoid maps. -/
+@[simp]
+theorem GlobalNumberFields.HeckeCharacter.toMonoidHom_ofArtin (χ : Gal(L/K) →* Circle) :
+    (HeckeCharacter.ofArtin χ : IdeleClassGroup (𝓞 K) K →* ℂˣ) =
+      (Circle.toUnits.comp χ).comp (ideleClassArtinMap K L) := (rfl)
+
 /-- Evaluation of the Hecke character attached to a Galois character. -/
 @[simp]
 theorem GlobalNumberFields.HeckeCharacter.ofArtin_apply (χ : Gal(L/K) →* Circle)
@@ -82,10 +88,7 @@ theorem GlobalNumberFields.HeckeCharacter.mem_range_ofArtin_iff {μ : HeckeChara
       (ideleClassArtinMap K L).ker ≤ (μ : IdeleClassGroup (𝓞 K) K →* ℂˣ).ker := by
   constructor
   · rintro ⟨χ, rfl⟩
-    have hc : (HeckeCharacter.ofArtin χ : IdeleClassGroup (𝓞 K) K →* ℂˣ) =
-        (Circle.toUnits.comp χ).comp (ideleClassArtinMap K L) :=
-      MonoidHom.ext fun c ↦ Units.ext (HeckeCharacter.ofArtin_apply χ c)
-    rw [hc, ← MonoidHom.comap_ker]
+    rw [HeckeCharacter.toMonoidHom_ofArtin, ← MonoidHom.comap_ker]
     exact MonoidHom.ker_le_comap (ideleClassArtinMap K L) (Circle.toUnits.comp χ).ker
   · intro h
     let ψ := (ideleClassArtinMap K L).liftOfSurjective (ideleClassArtinMap_surjective K L)
