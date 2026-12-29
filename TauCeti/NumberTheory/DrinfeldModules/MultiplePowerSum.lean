@@ -31,6 +31,10 @@ entry `d`, respectively with every entry below `d`. With these conventions the e
 integer `d`. The definition of `S_d` groups the monic tuples by their degrees, and
 `TauCeti.DrinfeldModules.multiplePowerSum_eq_sum_monicTuples` recovers the sum over monic tuples.
 
+Both realisations are instances of `TauCeti.DrinfeldModules.degreeTupleSum f d`, the sum of
+`f₁(n₁) ⋯ f_r(n_r)` over degree tuples for arbitrary factors `f_i`, and their structural lemmas
+are proved once at that generality.
+
 ## Main statements
 
 * `TauCeti.DrinfeldModules.multiplePowerSum_cons`: the factorisation
@@ -39,8 +43,8 @@ integer `d`. The definition of `S_d` groups the monic tuples by their degrees, a
 * `TauCeti.DrinfeldModules.multiplePowerSumLT_eq_sum` and
   `TauCeti.DrinfeldModules.polylogPowerSumLT_eq_sum`: `S_{<d} = ∑_{0 ≤ j < d} S_j` for nonempty
   arrays, and likewise for `Si`.
-* `TauCeti.DrinfeldModules.multiplePowerSum_of_lt` and
-  `TauCeti.DrinfeldModules.polylogPowerSum_of_lt`: the sums vanish for `d < r - 1`.
+* `TauCeti.DrinfeldModules.multiplePowerSum_eq_zero_of_lt` and
+  `TauCeti.DrinfeldModules.polylogPowerSum_eq_zero_of_lt`: the sums vanish for `d < r - 1`.
 * `TauCeti.DrinfeldModules.multiplePowerSum_fin_one` and
   `TauCeti.DrinfeldModules.polylogPowerSum_fin_one`: in depth one and degree `d ≥ 0`,
   `S_d(ε; s) = ε ^ d S_d(s)` and `Si_d(ε; s) = ε ^ d ℓ_d⁻ˢ`.
@@ -125,7 +129,7 @@ theorem degreeTuples_zero (d : ℤ) : degreeTuples 0 d = if d = 0 then {![]} els
 
 /-- A strictly decreasing tuple of `r + 1` natural numbers below `d` exists only if
 `r + 1 ≤ d`. -/
-theorem degreeTuplesLT_succ_eq_empty (h : d ≤ r) : degreeTuplesLT (r + 1) d = ∅ := by
+theorem degreeTuplesLT_succ_eq_empty_of_le (h : d ≤ r) : degreeTuplesLT (r + 1) d = ∅ := by
   refine eq_empty_of_forall_notMem fun n hn ↦ ?_
   obtain ⟨hn, hlt⟩ := mem_degreeTuplesLT.mp hn
   have := card_le_card_of_injOn n (s := univ) (t := range d.toNat)
@@ -135,18 +139,18 @@ theorem degreeTuplesLT_succ_eq_empty (h : d ≤ r) : degreeTuplesLT (r + 1) d = 
 
 /-- A strictly decreasing tuple of `r` natural numbers with largest entry `d` exists only if
 `r ≤ d + 1`. -/
-theorem degreeTuples_eq_empty (h : d + 1 < r) : degreeTuples r d = ∅ := by
+theorem degreeTuples_eq_empty_of_lt (h : d + 1 < r) : degreeTuples r d = ∅ := by
   rcases r with _ | r
   · have : d ≠ 0 := by push_cast at h; omega
     simp [this]
-  · exact subset_empty.mp (degreeTuplesLT_succ_eq_empty (d := d + 1) (r := r)
+  · exact subset_empty.mp (degreeTuplesLT_succ_eq_empty_of_le (d := d + 1) (r := r)
       (by push_cast at h; omega) ▸ degreeTuples_subset_degreeTuplesLT)
 
 /-- No tuple of natural numbers has negative largest entry. -/
 theorem degreeTuples_eq_empty_of_neg (hd : d < 0) : degreeTuples r d = ∅ := by
   rcases r with _ | r
   · simp [hd.ne]
-  · exact degreeTuples_eq_empty (by omega)
+  · exact degreeTuples_eq_empty_of_lt (by omega)
 
 /-- Summing over the nonempty tuples with largest entry `m` is summing over their tails, the
 tuples with every entry below `m`. -/
@@ -197,13 +201,106 @@ theorem sum_degreeTuplesLT_succ_add_one {M : Type*} [AddCommMonoid M]
     ∑ n ∈ degreeTuplesLT (r + 1) (d + 1), f n =
       ∑ n ∈ degreeTuplesLT (r + 1) d, f n + ∑ n ∈ degreeTuples (r + 1) d, f n := by
   rcases lt_or_ge d 0 with hd | hd
-  · rw [degreeTuples_eq_empty_of_neg hd, degreeTuplesLT_succ_eq_empty (by omega),
-      degreeTuplesLT_succ_eq_empty (by omega), sum_empty, add_zero]
+  · rw [degreeTuples_eq_empty_of_neg hd, degreeTuplesLT_succ_eq_empty_of_le (by omega),
+      degreeTuplesLT_succ_eq_empty_of_le (by omega), sum_empty, add_zero]
   · lift d to ℕ using hd
     rw [sum_degreeTuplesLT_succ, sum_degreeTuplesLT_succ, ← Nat.cast_add_one, Int.toNat_natCast,
       Int.toNat_natCast, sum_range_succ]
 
 end DegreeTuples
+
+/-! ### Sums over degree tuples
+
+Both realisations below are sums over degree tuples of products `∏ i, f i (n i)`, and differ only
+in the factor `f`. -/
+
+section DegreeTupleSum
+
+variable {M : Type*} [CommSemiring M] {r : ℕ}
+
+/-- The sum of `f₁(n₁) ⋯ f_r(n_r)` over the strictly decreasing tuples `d = n₁ > ⋯ > n_r ≥ 0`.
+For `r = 0` it is `1` at `d = 0` and `0` otherwise. -/
+def degreeTupleSum (f : Fin r → ℕ → M) (d : ℤ) : M :=
+  ∑ n ∈ degreeTuples r d, ∏ i, f i (n i)
+
+/-- The sum of `f₁(n₁) ⋯ f_r(n_r)` over the strictly decreasing tuples `d > n₁ > ⋯ > n_r ≥ 0`.
+For `r = 0` it is `1` for every integer `d`. -/
+def degreeTupleSumLT (f : Fin r → ℕ → M) (d : ℤ) : M :=
+  ∑ n ∈ degreeTuplesLT r d, ∏ i, f i (n i)
+
+theorem degreeTupleSum_def (f : Fin r → ℕ → M) (d : ℤ) :
+    degreeTupleSum f d = ∑ n ∈ degreeTuples r d, ∏ i, f i (n i) :=
+  (rfl)
+
+theorem degreeTupleSumLT_def (f : Fin r → ℕ → M) (d : ℤ) :
+    degreeTupleSumLT f d = ∑ n ∈ degreeTuplesLT r d, ∏ i, f i (n i) :=
+  (rfl)
+
+@[simp]
+theorem degreeTupleSum_zero (f : Fin 0 → ℕ → M) (d : ℤ) :
+    degreeTupleSum f d = if d = 0 then 1 else 0 := by
+  rw [degreeTupleSum_def, degreeTuples_zero]
+  split_ifs <;> simp
+
+@[simp]
+theorem degreeTupleSumLT_zero (f : Fin 0 → ℕ → M) (d : ℤ) : degreeTupleSumLT f d = 1 := by
+  simp [degreeTupleSumLT_def]
+
+/-- The sum over tuples of depth `r` with largest entry `d` vanishes for `d < r - 1`. -/
+theorem degreeTupleSum_eq_zero_of_lt (f : Fin r → ℕ → M) {d : ℤ} (h : d + 1 < r) :
+    degreeTupleSum f d = 0 := by
+  rw [degreeTupleSum_def, degreeTuples_eq_empty_of_lt h, sum_empty]
+
+/-- The sum over tuples of depth `r + 1` with entries below `d` vanishes for `d ≤ r`. -/
+theorem degreeTupleSumLT_succ_eq_zero_of_le (f : Fin (r + 1) → ℕ → M) {d : ℤ} (h : d ≤ r) :
+    degreeTupleSumLT f d = 0 := by
+  rw [degreeTupleSumLT_def, degreeTuplesLT_succ_eq_empty_of_le h, sum_empty]
+
+/-- The sum over tuples with largest entry `d` vanishes for negative `d`. -/
+theorem degreeTupleSum_eq_zero_of_neg (f : Fin r → ℕ → M) {d : ℤ} (hd : d < 0) :
+    degreeTupleSum f d = 0 := by
+  rw [degreeTupleSum_def, degreeTuples_eq_empty_of_neg hd, sum_empty]
+
+/-- For `m ≥ 0`, the sum over nonempty tuples with largest entry `m` splits off its first
+factor. -/
+theorem degreeTupleSum_succ (f : Fin (r + 1) → ℕ → M) (m : ℕ) :
+    degreeTupleSum f m = f 0 m * degreeTupleSumLT (Fin.tail f) m := by
+  simp only [degreeTupleSum_def, degreeTupleSumLT_def, sum_degreeTuples_succ,
+    Fin.prod_univ_succ, Fin.cons_zero, Fin.cons_succ, mul_sum, Fin.tail]
+
+/-- In depth one and for `m ≥ 0`, the sum is its only term. -/
+theorem degreeTupleSum_fin_one (f : Fin 1 → ℕ → M) (m : ℕ) : degreeTupleSum f m = f 0 m := by
+  simp [degreeTupleSum_succ]
+
+/-- The first-variable factorisation of a sum over degree tuples, for every integer `d`. The
+first factor is given as a depth-one tuple `g` with the same first entry as `f`. -/
+theorem degreeTupleSum_eq_mul_degreeTupleSumLT (f : Fin (r + 1) → ℕ → M) {g : Fin 1 → ℕ → M}
+    (h : g 0 = f 0) (d : ℤ) :
+    degreeTupleSum f d = degreeTupleSum g d * degreeTupleSumLT (Fin.tail f) d := by
+  rcases lt_or_ge d 0 with hd | hd
+  · simp [degreeTupleSum_eq_zero_of_neg _ hd]
+  · lift d to ℕ using hd
+    rw [degreeTupleSum_succ, degreeTupleSum_fin_one, h]
+
+/-- The first-variable factorisation of a sum over degree tuples, for factors given by
+`Fin.cons`. -/
+theorem degreeTupleSum_cons (g : ℕ → M) (f : Fin r → ℕ → M) (d : ℤ) :
+    degreeTupleSum (Fin.cons g f) d = degreeTupleSum ![g] d * degreeTupleSumLT f d :=
+  degreeTupleSum_eq_mul_degreeTupleSumLT _ (by rfl) d
+
+/-- For nonempty tuples, the sum over entries below `d` is the sum over `0 ≤ j < d` of the sums
+over tuples with largest entry `j`. -/
+theorem degreeTupleSumLT_eq_sum (f : Fin (r + 1) → ℕ → M) (d : ℤ) :
+    degreeTupleSumLT f d = ∑ j ∈ range d.toNat, degreeTupleSum f j :=
+  sum_degreeTuplesLT_succ _ d
+
+/-- For nonempty tuples, raising the bound from `d` to `d + 1` adds the sum over tuples with
+largest entry `d`. -/
+theorem degreeTupleSumLT_add_one (f : Fin (r + 1) → ℕ → M) (d : ℤ) :
+    degreeTupleSumLT f (d + 1) = degreeTupleSumLT f d + degreeTupleSum f d :=
+  sum_degreeTuplesLT_succ_add_one _ d
+
+end DegreeTupleSum
 
 /-! ### Monic tuples -/
 
@@ -277,13 +374,13 @@ variable (F : Type*) [Field F] [Finite F] {r : ℕ}
 `d = deg a₁ > ⋯ > deg a_r ≥ 0`, computed in `F(θ)` by grouping the monic tuples by their
 degrees. For the empty array it is `1` at `d = 0` and `0` otherwise. -/
 def multiplePowerSum (ε : Fin r → F) (s : Fin r → ℕ) (d : ℤ) : RatFunc F :=
-  ∑ n ∈ degreeTuples r d, ∏ i, RatFunc.C (ε i) ^ n i * powerSum F (n i) (s i)
+  degreeTupleSum (fun i n ↦ RatFunc.C (ε i) ^ n * powerSum F n (s i)) d
 
 /-- The truncated multiple power sum `S_{<d}(ε; s)`: the sum of
 `ε₁ ^ deg a₁ ⋯ ε_r ^ deg a_r / (a₁ ^ s₁ ⋯ a_r ^ s_r)` over the monic `a₁, …, a_r` in `F[θ]` with
 `d > deg a₁ > ⋯ > deg a_r ≥ 0`. For the empty array it is `1` for every integer `d`. -/
 def multiplePowerSumLT (ε : Fin r → F) (s : Fin r → ℕ) (d : ℤ) : RatFunc F :=
-  ∑ n ∈ degreeTuplesLT r d, ∏ i, RatFunc.C (ε i) ^ n i * powerSum F (n i) (s i)
+  degreeTupleSumLT (fun i n ↦ RatFunc.C (ε i) ^ n * powerSum F n (s i)) d
 
 theorem multiplePowerSum_def (ε : Fin r → F) (s : Fin r → ℕ) (d : ℤ) :
     multiplePowerSum F ε s d =
@@ -326,65 +423,60 @@ theorem multiplePowerSumLT_eq_sum_monicTuplesLT (ε : Fin r → F) (s : Fin r �
 /-- The empty array has `S_d(∅) = 1` for `d = 0` and `S_d(∅) = 0` otherwise. -/
 @[simp]
 theorem multiplePowerSum_zero (ε : Fin 0 → F) (s : Fin 0 → ℕ) (d : ℤ) :
-    multiplePowerSum F ε s d = if d = 0 then 1 else 0 := by
-  rw [multiplePowerSum_def, degreeTuples_zero]
-  split_ifs <;> simp
+    multiplePowerSum F ε s d = if d = 0 then 1 else 0 :=
+  degreeTupleSum_zero _ d
 
 /-- The empty array has `S_{<d}(∅) = 1` for every integer `d`. -/
 @[simp]
 theorem multiplePowerSumLT_zero (ε : Fin 0 → F) (s : Fin 0 → ℕ) (d : ℤ) :
-    multiplePowerSumLT F ε s d = 1 := by
-  simp [multiplePowerSumLT_def]
+    multiplePowerSumLT F ε s d = 1 :=
+  degreeTupleSumLT_zero _ d
 
 /-- `S_d(ε; s) = 0` whenever `d < r - 1`, as no `r` monic polynomials of strictly decreasing
 degrees have largest degree `d`. -/
-theorem multiplePowerSum_of_lt (ε : Fin r → F) (s : Fin r → ℕ) {d : ℤ} (h : d + 1 < r) :
-    multiplePowerSum F ε s d = 0 := by
-  rw [multiplePowerSum_def, degreeTuples_eq_empty h, sum_empty]
+theorem multiplePowerSum_eq_zero_of_lt (ε : Fin r → F) (s : Fin r → ℕ) {d : ℤ} (h : d + 1 < r) :
+    multiplePowerSum F ε s d = 0 :=
+  degreeTupleSum_eq_zero_of_lt _ h
 
 /-- `S_{<d}(ε; s) = 0` for a nonempty array of depth `r + 1` whenever `d ≤ r`. -/
-theorem multiplePowerSumLT_succ_of_le (ε : Fin (r + 1) → F) (s : Fin (r + 1) → ℕ) {d : ℤ}
-    (h : d ≤ r) : multiplePowerSumLT F ε s d = 0 := by
-  rw [multiplePowerSumLT_def, degreeTuplesLT_succ_eq_empty h, sum_empty]
+theorem multiplePowerSumLT_succ_eq_zero_of_le (ε : Fin (r + 1) → F) (s : Fin (r + 1) → ℕ) {d : ℤ}
+    (h : d ≤ r) : multiplePowerSumLT F ε s d = 0 :=
+  degreeTupleSumLT_succ_eq_zero_of_le _ h
 
 /-- `S_d(ε; s) = 0` in negative degrees `d`. -/
-theorem multiplePowerSum_of_neg (ε : Fin r → F) (s : Fin r → ℕ) {d : ℤ} (hd : d < 0) :
-    multiplePowerSum F ε s d = 0 := by
-  rw [multiplePowerSum_def, degreeTuples_eq_empty_of_neg hd, sum_empty]
+theorem multiplePowerSum_eq_zero_of_neg (ε : Fin r → F) (s : Fin r → ℕ) {d : ℤ} (hd : d < 0) :
+    multiplePowerSum F ε s d = 0 :=
+  degreeTupleSum_eq_zero_of_neg _ hd
 
 /-- In degree `m ≥ 0`, the sum `S_m(ε; s)` of a nonempty array splits off its first variable:
 `S_m(ε; s) = ε₁ ^ m S_m(s₁) S_{<m}(ε₋; s₋)`. -/
 theorem multiplePowerSum_succ (ε : Fin (r + 1) → F) (s : Fin (r + 1) → ℕ) (m : ℕ) :
     multiplePowerSum F ε s m = RatFunc.C (ε 0) ^ m * powerSum F m (s 0) *
-      multiplePowerSumLT F (Fin.tail ε) (Fin.tail s) m := by
-  simp only [multiplePowerSum_def, multiplePowerSumLT_def, sum_degreeTuples_succ,
-    Fin.prod_univ_succ, Fin.cons_zero, Fin.cons_succ, mul_sum, Fin.tail]
+      multiplePowerSumLT F (Fin.tail ε) (Fin.tail s) m :=
+  degreeTupleSum_succ _ m
 
 /-- In depth one and degree `m ≥ 0`, the character contributes the factor `ε ^ m`:
 `S_m(ε; s) = ε ^ m S_m(s)`. -/
 theorem multiplePowerSum_fin_one (ε : Fin 1 → F) (s : Fin 1 → ℕ) (m : ℕ) :
-    multiplePowerSum F ε s m = RatFunc.C (ε 0) ^ m * powerSum F m (s 0) := by
-  simp [multiplePowerSum_succ]
+    multiplePowerSum F ε s m = RatFunc.C (ε 0) ^ m * powerSum F m (s 0) :=
+  degreeTupleSum_fin_one _ m
 
 /-- **The first-variable factorisation** `S_d(ε; s) = S_d(ε₁; s₁) S_{<d}(ε₋; s₋)`, for every
 integer `d`. -/
 theorem multiplePowerSum_cons (e : F) (ε : Fin r → F) (k : ℕ) (s : Fin r → ℕ) (d : ℤ) :
     multiplePowerSum F (Fin.cons e ε) (Fin.cons k s) d =
-      multiplePowerSum F ![e] ![k] d * multiplePowerSumLT F ε s d := by
-  rcases lt_or_ge d 0 with hd | hd
-  · simp [multiplePowerSum_of_neg F _ _ hd]
-  · lift d to ℕ using hd
-    simp [multiplePowerSum_succ]
+      multiplePowerSum F ![e] ![k] d * multiplePowerSumLT F ε s d :=
+  degreeTupleSum_eq_mul_degreeTupleSumLT _ (by rfl) d
 
 /-- For a nonempty array, `S_{<d}(ε; s) = ∑_{0 ≤ j < d} S_j(ε; s)`. -/
 theorem multiplePowerSumLT_eq_sum (ε : Fin (r + 1) → F) (s : Fin (r + 1) → ℕ) (d : ℤ) :
-    multiplePowerSumLT F ε s d = ∑ j ∈ range d.toNat, multiplePowerSum F ε s j := by
-  simp only [multiplePowerSumLT_def, multiplePowerSum_def, sum_degreeTuplesLT_succ]
+    multiplePowerSumLT F ε s d = ∑ j ∈ range d.toNat, multiplePowerSum F ε s j :=
+  degreeTupleSumLT_eq_sum _ d
 
 /-- For a nonempty array, `S_{<d+1}(ε; s) = S_{<d}(ε; s) + S_d(ε; s)` for every integer `d`. -/
 theorem multiplePowerSumLT_add_one (ε : Fin (r + 1) → F) (s : Fin (r + 1) → ℕ) (d : ℤ) :
     multiplePowerSumLT F ε s (d + 1) = multiplePowerSumLT F ε s d + multiplePowerSum F ε s d :=
-  sum_degreeTuplesLT_succ_add_one _ d
+  degreeTupleSumLT_add_one _ d
 
 end MultiplePowerSum
 
@@ -399,17 +491,15 @@ variable (F : Type*) [CommRing F] [IsDomain F] {r : ℕ}
 `d = d₁ > ⋯ > d_r ≥ 0`, where `ℓ_n` is the Carlitz product `TauCeti.carlitzDenominator`. For the
 empty array it is `1` at `d = 0` and `0` otherwise. -/
 def polylogPowerSum (ε : Fin r → F) (s : Fin r → ℕ) (d : ℤ) : RatFunc F :=
-  ∑ n ∈ degreeTuples r d,
-    ∏ i, RatFunc.C (ε i) ^ n i *
-      (algebraMap F[X] (RatFunc F) (carlitzDenominator F (n i)))⁻¹ ^ s i
+  degreeTupleSum (fun i n ↦ RatFunc.C (ε i) ^ n *
+    (algebraMap F[X] (RatFunc F) (carlitzDenominator F n))⁻¹ ^ s i) d
 
 /-- The truncated polylogarithm power sum `Si_{<d}(ε; s)`: the sum of
 `ε₁ ^ d₁ ⋯ ε_r ^ d_r / (ℓ_{d₁} ^ s₁ ⋯ ℓ_{d_r} ^ s_r)` over the integers
 `d > d₁ > ⋯ > d_r ≥ 0`. For the empty array it is `1` for every integer `d`. -/
 def polylogPowerSumLT (ε : Fin r → F) (s : Fin r → ℕ) (d : ℤ) : RatFunc F :=
-  ∑ n ∈ degreeTuplesLT r d,
-    ∏ i, RatFunc.C (ε i) ^ n i *
-      (algebraMap F[X] (RatFunc F) (carlitzDenominator F (n i)))⁻¹ ^ s i
+  degreeTupleSumLT (fun i n ↦ RatFunc.C (ε i) ^ n *
+    (algebraMap F[X] (RatFunc F) (carlitzDenominator F n))⁻¹ ^ s i) d
 
 theorem polylogPowerSum_def (ε : Fin r → F) (s : Fin r → ℕ) (d : ℤ) :
     polylogPowerSum F ε s d = ∑ n ∈ degreeTuples r d,
@@ -426,66 +516,61 @@ theorem polylogPowerSumLT_def (ε : Fin r → F) (s : Fin r → ℕ) (d : ℤ) :
 /-- The empty array has `Si_d(∅) = 1` for `d = 0` and `Si_d(∅) = 0` otherwise. -/
 @[simp]
 theorem polylogPowerSum_zero (ε : Fin 0 → F) (s : Fin 0 → ℕ) (d : ℤ) :
-    polylogPowerSum F ε s d = if d = 0 then 1 else 0 := by
-  rw [polylogPowerSum_def, degreeTuples_zero]
-  split_ifs <;> simp
+    polylogPowerSum F ε s d = if d = 0 then 1 else 0 :=
+  degreeTupleSum_zero _ d
 
 /-- The empty array has `Si_{<d}(∅) = 1` for every integer `d`. -/
 @[simp]
 theorem polylogPowerSumLT_zero (ε : Fin 0 → F) (s : Fin 0 → ℕ) (d : ℤ) :
-    polylogPowerSumLT F ε s d = 1 := by
-  simp [polylogPowerSumLT_def]
+    polylogPowerSumLT F ε s d = 1 :=
+  degreeTupleSumLT_zero _ d
 
 /-- `Si_d(ε; s) = 0` whenever `d < r - 1`. -/
-theorem polylogPowerSum_of_lt (ε : Fin r → F) (s : Fin r → ℕ) {d : ℤ} (h : d + 1 < r) :
-    polylogPowerSum F ε s d = 0 := by
-  rw [polylogPowerSum_def, degreeTuples_eq_empty h, sum_empty]
+theorem polylogPowerSum_eq_zero_of_lt (ε : Fin r → F) (s : Fin r → ℕ) {d : ℤ} (h : d + 1 < r) :
+    polylogPowerSum F ε s d = 0 :=
+  degreeTupleSum_eq_zero_of_lt _ h
 
 /-- `Si_{<d}(ε; s) = 0` for a nonempty array of depth `r + 1` whenever `d ≤ r`. -/
-theorem polylogPowerSumLT_succ_of_le (ε : Fin (r + 1) → F) (s : Fin (r + 1) → ℕ) {d : ℤ}
-    (h : d ≤ r) : polylogPowerSumLT F ε s d = 0 := by
-  rw [polylogPowerSumLT_def, degreeTuplesLT_succ_eq_empty h, sum_empty]
+theorem polylogPowerSumLT_succ_eq_zero_of_le (ε : Fin (r + 1) → F) (s : Fin (r + 1) → ℕ) {d : ℤ}
+    (h : d ≤ r) : polylogPowerSumLT F ε s d = 0 :=
+  degreeTupleSumLT_succ_eq_zero_of_le _ h
 
 /-- `Si_d(ε; s) = 0` in negative degrees `d`. -/
-theorem polylogPowerSum_of_neg (ε : Fin r → F) (s : Fin r → ℕ) {d : ℤ} (hd : d < 0) :
-    polylogPowerSum F ε s d = 0 := by
-  rw [polylogPowerSum_def, degreeTuples_eq_empty_of_neg hd, sum_empty]
+theorem polylogPowerSum_eq_zero_of_neg (ε : Fin r → F) (s : Fin r → ℕ) {d : ℤ} (hd : d < 0) :
+    polylogPowerSum F ε s d = 0 :=
+  degreeTupleSum_eq_zero_of_neg _ hd
 
 /-- In degree `m ≥ 0`, the sum `Si_m(ε; s)` of a nonempty array splits off its first variable:
 `Si_m(ε; s) = ε₁ ^ m ℓ_m⁻ˢ¹ Si_{<m}(ε₋; s₋)`. -/
 theorem polylogPowerSum_succ (ε : Fin (r + 1) → F) (s : Fin (r + 1) → ℕ) (m : ℕ) :
     polylogPowerSum F ε s m = RatFunc.C (ε 0) ^ m *
       (algebraMap F[X] (RatFunc F) (carlitzDenominator F m))⁻¹ ^ s 0 *
-        polylogPowerSumLT F (Fin.tail ε) (Fin.tail s) m := by
-  simp only [polylogPowerSum_def, polylogPowerSumLT_def, sum_degreeTuples_succ,
-    Fin.prod_univ_succ, Fin.cons_zero, Fin.cons_succ, mul_sum, Fin.tail]
+        polylogPowerSumLT F (Fin.tail ε) (Fin.tail s) m :=
+  degreeTupleSum_succ _ m
 
 /-- In depth one and degree `m ≥ 0`, `Si_m(ε; s) = ε ^ m ℓ_m⁻ˢ`. -/
 theorem polylogPowerSum_fin_one (ε : Fin 1 → F) (s : Fin 1 → ℕ) (m : ℕ) :
     polylogPowerSum F ε s m = RatFunc.C (ε 0) ^ m *
-      (algebraMap F[X] (RatFunc F) (carlitzDenominator F m))⁻¹ ^ s 0 := by
-  simp [polylogPowerSum_succ]
+      (algebraMap F[X] (RatFunc F) (carlitzDenominator F m))⁻¹ ^ s 0 :=
+  degreeTupleSum_fin_one _ m
 
 /-- **The first-variable factorisation** `Si_d(ε; s) = Si_d(ε₁; s₁) Si_{<d}(ε₋; s₋)`, for every
 integer `d`. -/
 theorem polylogPowerSum_cons (e : F) (ε : Fin r → F) (k : ℕ) (s : Fin r → ℕ) (d : ℤ) :
     polylogPowerSum F (Fin.cons e ε) (Fin.cons k s) d =
-      polylogPowerSum F ![e] ![k] d * polylogPowerSumLT F ε s d := by
-  rcases lt_or_ge d 0 with hd | hd
-  · simp [polylogPowerSum_of_neg F _ _ hd]
-  · lift d to ℕ using hd
-    simp [polylogPowerSum_succ]
+      polylogPowerSum F ![e] ![k] d * polylogPowerSumLT F ε s d :=
+  degreeTupleSum_eq_mul_degreeTupleSumLT _ (by rfl) d
 
 /-- For a nonempty array, `Si_{<d}(ε; s) = ∑_{0 ≤ j < d} Si_j(ε; s)`. -/
 theorem polylogPowerSumLT_eq_sum (ε : Fin (r + 1) → F) (s : Fin (r + 1) → ℕ) (d : ℤ) :
-    polylogPowerSumLT F ε s d = ∑ j ∈ range d.toNat, polylogPowerSum F ε s j := by
-  simp only [polylogPowerSumLT_def, polylogPowerSum_def, sum_degreeTuplesLT_succ]
+    polylogPowerSumLT F ε s d = ∑ j ∈ range d.toNat, polylogPowerSum F ε s j :=
+  degreeTupleSumLT_eq_sum _ d
 
 /-- For a nonempty array, `Si_{<d+1}(ε; s) = Si_{<d}(ε; s) + Si_d(ε; s)` for every integer
 `d`. -/
 theorem polylogPowerSumLT_add_one (ε : Fin (r + 1) → F) (s : Fin (r + 1) → ℕ) (d : ℤ) :
     polylogPowerSumLT F ε s (d + 1) = polylogPowerSumLT F ε s d + polylogPowerSum F ε s d :=
-  sum_degreeTuplesLT_succ_add_one _ d
+  degreeTupleSumLT_add_one _ d
 
 end PolylogPowerSum
 
