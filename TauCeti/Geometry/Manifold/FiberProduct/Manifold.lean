@@ -228,8 +228,8 @@ theorem contMDiffOn_transverseFiberProduct_iff (hm : m ≤ n)
         ContMDiffOn IW IY m (fun w ↦ (h w).val.2) s := by
   let := transverseFiberProductChartedSpace hn hf hg htrans
   have := isManifold_transverseFiberProduct hn hf hg htrans
-  rw [((isSmoothEmbedding_coe_transverseFiberProduct hn hf hg htrans).of_le hm).contMDiffOn_iff_comp,
-    contMDiffOn_prod_iff]
+  have hι := isSmoothEmbedding_coe_transverseFiberProduct hn hf hg htrans
+  rw [(hι.of_le hm).contMDiffOn_iff_comp, contMDiffOn_prod_iff]
   rfl
 
 /-- **The universal property of the transverse fibre product.** A map into the transverse fibre
