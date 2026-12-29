@@ -55,6 +55,22 @@ theorem seriesJet_def {R : Type*} [Ring R] [TopologicalSpace R]
     seriesJet a α L μ j = (j.factorial : R) * ∑'[L] k, seriesHasseDerivTerm a α μ j k :=
   (rfl)
 
+/-- A summable Hasse derivative series has sum given by the jet component divided by `j!`. -/
+theorem _root_.Summable.hasSum_seriesJet {𝕜 : Type*} [Field 𝕜] [CharZero 𝕜] [TopologicalSpace 𝕜]
+    {a : ℕ → 𝕜} {α μ : 𝕜} {j : ℕ} {L : SummationFilter ℕ}
+    (h : Summable (seriesHasseDerivTerm a α μ j) L) :
+    HasSum (seriesHasseDerivTerm a α μ j) (seriesJet a α L μ j / (j.factorial : 𝕜)) L := by
+  rw [seriesJet_def, mul_div_cancel_left₀ _ (by exact_mod_cast j.factorial_ne_zero)]
+  exact h.hasSum
+
+/-- For an unconditionally summable derivative series, the jet component agrees with the
+unconditional jet component along any nontrivial summation filter finer than `atTop`. -/
+theorem seriesJet_eq_of_summable {R : Type*} [Ring R] [TopologicalSpace R] [T2Space R]
+    {a : ℕ → R} {α μ : R} {j : ℕ} {L : SummationFilter ℕ} [L.LeAtTop] [L.NeBot]
+    (h : Summable (seriesHasseDerivTerm a α μ j)) :
+    seriesJet a α L μ j = seriesJet a α (unconditional ℕ) μ j := by
+  rw [seriesJet_def, seriesJet_def, tsum_eq_of_summable_unconditional h]
+
 /-- The order-zero term is the original power series term. -/
 @[simp]
 theorem seriesHasseDerivTerm_zero_order {R : Type*} [Ring R]
@@ -85,8 +101,7 @@ theorem seriesJet_eq_iteratedDeriv {𝕜 : Type*} [NontriviallyNormedField 𝕜]
     (h : ‖μ - α‖ₑ < (FormalMultilinearSeries.ofScalars 𝕜 a).radius) (j : ℕ) :
     seriesJet a α L μ j =
       iteratedDeriv j (fun z ↦ ∑' k, a k * (z - α) ^ k) μ := by
-  rw [seriesJet_def,
-    tsum_eq_of_summable_unconditional (summable_seriesHasseDerivTerm_of_lt_radius a h j),
+  rw [seriesJet_eq_of_summable (summable_seriesHasseDerivTerm_of_lt_radius a h j), seriesJet_def,
     ← tsum_mul_left,
     iteratedDeriv_comp_sub_const j (fun z ↦ ∑' k, a k * z ^ k) α]
   refine ((hasSum_iteratedDeriv_tsum_mul_pow a h j).congr_fun fun k ↦ ?_).tsum_eq

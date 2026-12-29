@@ -488,7 +488,7 @@ open scoped Topology in
 open Filter in
 /-- If the terms of a scalar power series converge at `z`, then `‖z‖ₑ` is at most the radius
 of convergence. -/
-theorem _root_.Filter.Tendsto.le_radius_ofScalars_of_tendsto {𝕜 : Type*}
+theorem _root_.Filter.Tendsto.le_radius_ofScalars {𝕜 : Type*}
     [NontriviallyNormedField 𝕜] {c : ℕ → 𝕜} {z l : 𝕜}
     (h : Tendsto (fun n ↦ c n * z ^ n) atTop (𝓝 l)) : ‖z‖ₑ ≤ (ofScalars 𝕜 c).radius := by
   apply (ofScalars 𝕜 c).le_radius_of_tendsto (l := ‖l‖)

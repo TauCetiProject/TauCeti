@@ -78,10 +78,9 @@ private theorem hasSum_aeval_seriesMonomial_jordanBlock {𝕜 : Type*}
       (jetToeplitz m (seriesJet a α L μ)) L := by
   rw [Matrix.hasSum_iff]
   intro i j
-  simp only [aeval_seriesMonomial_jordanBlock_apply, jetToeplitz_apply, seriesJet_def]
+  simp only [aeval_seriesMonomial_jordanBlock_apply, jetToeplitz_apply]
   split_ifs
-  · rw [mul_div_cancel_left₀ _ (by exact_mod_cast ((j : ℕ) - i).factorial_ne_zero)]
-    exact (h _ (by omega)).hasSum
+  · exact (h _ (by omega)).hasSum_seriesJet
   · exact hasSum_zero
 
 variable {n : Type*} [Fintype n] [DecidableEq n]
@@ -151,6 +150,16 @@ theorem hasSum_smul_sub_pow {𝕜 : Type*} [Field 𝕜] [TopologicalSpace 𝕜] 
   refine Pi.hasSum.mpr fun i ↦ hasSum_aeval_seriesMonomial_jordanBlock a α (μ i) (m i) ?_
   exact (summable_aeval_seriesMonomial_jordanBlock_iff a α (μ i) (m i) L).mp (h i)
 
+/-- If the ordinary partial sums of the matrix series converge, they tend to the primary
+function of the jet formed from the ordinary scalar derivative sums. -/
+theorem tendsto_sum_smul_sub_pow {𝕜 : Type*} [Field 𝕜] [TopologicalSpace 𝕜] [IsTopologicalRing 𝕜]
+    [IsAlgClosed 𝕜] [CharZero 𝕜] (a : ℕ → 𝕜) (α : 𝕜) (A : Matrix n n 𝕜)
+    (h : ∃ S, Tendsto (fun N ↦ ∑ k ∈ Finset.range N, a k • (A - α • 1) ^ k) atTop (𝓝 S)) :
+    Tendsto (fun N ↦ ∑ k ∈ Finset.range N, a k • (A - α • 1) ^ k) atTop
+      (𝓝 (primaryFunction A (seriesJet a α (conditional ℕ)))) :=
+  hasSum_conditional_nat_iff.mp
+    (hasSum_smul_sub_pow a α A (summable_conditional_nat_iff.mpr h))
+
 private theorem summable_smul_sub_pow_iff_radius (a : ℕ → ℂ) (α : ℂ) (A : Matrix n n ℂ)
     {L : SummationFilter ℕ} [L.LeAtTop]
     (hzero : ∀ μ, Summable (seriesHasseDerivTerm a α μ 0) L →
@@ -167,7 +176,7 @@ private theorem summable_smul_sub_pow_iff_radius (a : ℕ → ℂ) (α : ℂ) (A
   have hpos := (jordanIndex_pos_iff A μ).mpr hμ
   refine ⟨fun h ↦ ?_, fun h j hj ↦ ?_⟩
   · have ht := (hzero μ (h 0 hpos)).congr (seriesHasseDerivTerm_zero_order a α μ)
-    have hle := ht.le_radius_ofScalars_of_tendsto
+    have hle := ht.le_radius_ofScalars
     exact hle.lt_or_eq.imp_right fun heq ↦ ⟨heq, h _ (by omega)⟩
   · rcases h with hr | ⟨_, hs⟩
     · exact (summable_seriesHasseDerivTerm_of_lt_radius a hr j).mono_filter L.le_atTop
