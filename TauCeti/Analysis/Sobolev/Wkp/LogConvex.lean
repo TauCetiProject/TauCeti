@@ -71,7 +71,8 @@ private theorem norm_iteratedFDeriv_smoothField_value_le {j k : ℕ} (h : j ≤ 
     exact norm_smoothField_top_le phi _ x
   | succ j =>
     rw [← norm_iteratedGradientChain, seminorm_succ_apply, ← value_toOrderL h]
-    exact norm_iteratedGradientChain_smoothField_value_top_le j _ phi x (Set.subset_univ _)
+    exact norm_iteratedGradientChain_smoothField_value_top_le j _ phi x
+      (by simp only [Opens.coe_top, Set.subset_univ])
 
 /-- The derivatives of the mollifications of `u ∈ W^{k,∞}(E)` control its seminorms. -/
 private theorem seminorm_le_of_forall_norm_iteratedFDeriv_smoothField_value_le {j k : ℕ}
@@ -87,7 +88,8 @@ private theorem seminorm_le_of_forall_norm_iteratedFDeriv_smoothField_value_le {
   | succ j =>
     rw [seminorm_succ_apply]
     refine norm_le_of_forall_norm_smoothField_le _ hC fun phi x _ ↦ ?_
-    rw [← iteratedGradientChain_smoothField_value j _ phi x (Set.subset_univ _),
+    rw [← iteratedGradientChain_smoothField_value j _ phi x
+        (by simp only [Opens.coe_top, Set.subset_univ]),
       norm_iteratedGradientChain, value_toOrderL]
     exact hb phi x
 
@@ -108,7 +110,7 @@ theorem seminorm_succ_sq_le_four_mul {j k : ℕ} (h : j + 2 ≤ k) (u : Wkp mu �
   have hf := contDiff_smoothField phi (value k u)
   rw [← norm_fderiv_iteratedFDeriv]
   refine (hf.iteratedFDeriv_right (m := 2) (i := j)
-    (WithTop.coe_le_coe.2 (le_top : ((2 + j : ℕ) : ℕ∞) ≤ ⊤))).norm_fderiv_le_sqrt_four_mul
+    (by simp)).norm_fderiv_le_sqrt_four_mul
     (norm_iteratedFDeriv_smoothField_value_le _ u phi) (fun y ↦ ?_) x
   rw [norm_iteratedFDeriv_iteratedFDeriv, add_comm 2 j]
   exact norm_iteratedFDeriv_smoothField_value_le h u phi y
