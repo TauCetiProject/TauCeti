@@ -39,6 +39,36 @@ namespace TauCeti.Huber
 open PairOfDefinition UniformSpace TauCeti.Localization
 open scoped Topology
 
+/-- Localize a linear map on coefficients and record its scalar law for the induced map. -/
+private theorem exists_localized_retraction {A B : Type*} [CommRing A] [CommRing B]
+    [Algebra A B] (s : A) (S : Type*) [CommRing S] [Algebra A S] [IsLocalization.Away s S]
+    (S' : Type*) [CommRing S'] [Algebra B S'] [IsLocalization.Away (algebraMap A B s) S']
+    (σ : B →ₗ[A] A) :
+    ∃ r : S' →+ S, (∀ b : B, r (algebraMap B S' b) = algebraMap A S (σ b)) ∧
+      ∀ x : S, ∀ y : S', r (IsLocalization.Away.map S S' (algebraMap A B) s x * y) = x * r y := by
+  let F := IsLocalization.Away.map S S' (algebraMap A B) s
+  let _ : Algebra S S' := F.toAlgebra
+  let _ : Algebra A S' := ((algebraMap B S').comp (algebraMap A B)).toAlgebra
+  have _ : IsScalarTower A B S' := .of_algebraMap_eq fun _ ↦ rfl
+  have _ : IsScalarTower A S S' :=
+    .of_algebraMap_eq fun a ↦ (IsLocalization.Away.map_eq _ _ _ _ a).symm
+  have _ : IsLocalization (Algebra.algebraMapSubmonoid B (.powers s)) S' := by
+    rw [Algebra.algebraMapSubmonoid_powers]
+    infer_instance
+  set r : S' →ₗ[S] S := IsLocalizedModule.mapExtendScalars (.powers s)
+    (IsScalarTower.toAlgHom A B S').toLinearMap (Algebra.linearMap A S) S σ
+  have hrB (b : B) : r (algebraMap B S' b) = algebraMap A S (σ b) := by
+    have h := IsLocalizedModule.map_apply (.powers s) (IsScalarTower.toAlgHom A B S').toLinearMap
+      (Algebra.linearMap A S) σ b
+    rw [← IsLocalizedModule.mapExtendScalars_apply_apply (.powers s)
+      (IsScalarTower.toAlgHom A B S').toLinearMap (Algebra.linearMap A S) S σ] at h
+    simp only [AlgHom.toLinearMap_apply, IsScalarTower.coe_toAlgHom', Algebra.linearMap_apply] at h
+    exact h
+  have hrF (x : S) (y : S') : r (F x * y) = x * r y := by
+    rw [← RingHom.smul_toAlgebra F]
+    exact r.map_smul x y
+  exact ⟨r.toAddMonoidHom, hrB, hrF⟩
+
 variable {A B : Type*} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A]
   [CommRing B] [TopologicalSpace B] [IsTopologicalRing B] [Algebra A B]
 
@@ -132,38 +162,25 @@ theorem exists_retraction_completionLocMap (P : PairOfDefinition A)
     S' hden'
   have _ := isTopologicalRing_locUniformSpace P' (T.image (algebraMap A B)) (algebraMap A B s)
     S' hden'
-  -- the map `A[1/s] → B[1/φ(s)]` of localizations, and the retraction of it
+  obtain ⟨r, hrB, hrF⟩ := exists_localized_retraction s S S' σ
   let F := IsLocalization.Away.map S S' (algebraMap A B) s
-  let _ : Algebra S S' := F.toAlgebra
-  let _ : Algebra A S' := ((algebraMap B S').comp (algebraMap A B)).toAlgebra
-  have _ : IsScalarTower A B S' := .of_algebraMap_eq fun _ ↦ rfl
-  have _ : IsScalarTower A S S' :=
-    .of_algebraMap_eq fun a ↦ (IsLocalization.Away.map_eq _ _ _ _ a).symm
-  have _ : IsLocalization (Algebra.algebraMapSubmonoid B (.powers s)) S' := by
-    rw [Algebra.algebraMapSubmonoid_powers]
-    infer_instance
-  set r : S' →ₗ[S] S := IsLocalizedModule.mapExtendScalars (.powers s)
-    (IsScalarTower.toAlgHom A B S').toLinearMap (Algebra.linearMap A S) S σ
-  have hrB (b : B) : r (algebraMap B S' b) = algebraMap A S (σ b) := by
-    have h := IsLocalizedModule.map_apply (.powers s) (IsScalarTower.toAlgHom A B S').toLinearMap
-      (Algebra.linearMap A S) σ b
-    rw [← IsLocalizedModule.mapExtendScalars_apply_apply (.powers s)
-      (IsScalarTower.toAlgHom A B S').toLinearMap (Algebra.linearMap A S) S σ] at h
-    simp only [AlgHom.toLinearMap_apply, IsScalarTower.coe_toAlgHom', Algebra.linearMap_apply] at h
-    exact h
-  have hrF (x : S) (y : S') : r (F x * y) = x * r y := by
-    rw [← RingHom.smul_toAlgebra F]
-    exact r.map_smul x y
-  have hrc : Continuous r.toAddMonoidHom := by
+  have hrc : Continuous r := by
     have hc := continuous_localized_retraction P P' T s S hden S' hden' σ hσ
-      r.toAddMonoidHom hrB hrF
+      r hrB hrF
     rw [← locUniformSpace_toTopologicalSpace, ← locUniformSpace_toTopologicalSpace] at hc
     exact hc
   have hG := continuous_completionLocMap P T s S hden P' (algebraMap A B) hφ
     (T.image (algebraMap A B)) (algebraMap A B s) S' hden' rfl
     (fun _ ht ↦ Finset.mem_image_of_mem _ ht)
   have hR := AddMonoidHom.continuous_completion _ hrc
-  refine ⟨r.toAddMonoidHom.completion hrc, hR, ?_, ?_, ?_⟩
+  let G := completionLocMap P T s S hden P' (algebraMap A B) hφ
+      (T.image (algebraMap A B)) (algebraMap A B s) S' hden' rfl
+      (fun _ ht ↦ Finset.mem_image_of_mem _ ht)
+  have hGF (z : S) : G (z : Completion S) = (F z : Completion S') := by
+    -- Away.map is the specialization of IsLocalization.map to powers of the denominator.
+    unfold G F IsLocalization.Away.map
+    rw [completionLocMap_coe]
+  refine ⟨r.completion hrc, hR, ?_, ?_, ?_⟩
   · intro b
     rw [toCompletionLoc_apply, toCompletionLoc_apply, AddMonoidHom.completion_coe]
     exact congrArg (fun z : S ↦ (z : Completion S)) (hrB b)
@@ -172,16 +189,15 @@ theorem exists_retraction_completionLocMap (P : PairOfDefinition A)
     · exact isClosed_eq (hR.comp ((hG.comp continuous_fst).mul continuous_snd))
         (continuous_fst.mul (hR.comp continuous_snd))
     intro z w
-    rw [completionLocMap_coe, ← Completion.coe_mul, AddMonoidHom.completion_coe,
+    rw [hGF, ← Completion.coe_mul, AddMonoidHom.completion_coe,
       AddMonoidHom.completion_coe, ← Completion.coe_mul]
     exact congrArg (fun t : S ↦ (t : Completion S)) (hrF z w)
   intro x
   refine Completion.ext' (hR.comp hG) continuous_id ?_ x
   intro z
-  rw [Function.comp_apply, id_eq, completionLocMap_coe, AddMonoidHom.completion_coe]
+  rw [Function.comp_apply, id_eq, hGF, AddMonoidHom.completion_coe]
   have hr₁ : r 1 = 1 := by simpa [hσ₁] using hrB 1
   have hrF₁ : r (F z) = z := by simpa [hr₁] using hrF z 1
-  -- Away.map unfolds to the IsLocalization.map in the completion formula.
   exact congrArg _ hrF₁
 
 end
