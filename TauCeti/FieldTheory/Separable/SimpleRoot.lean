@@ -56,6 +56,9 @@ nontrivial commutative `K`-algebra, have the same multiplicity: for `p` irreduci
   has multiplicity `deg p / deg_s p`.
 * `TauCeti.rootMultiplicity_map_minpoly_eq_finInsepDegree`: every root of the minimal polynomial of
   `a` over `K` has multiplicity `[K(a) : K]_i`.
+* `TauCeti.multiplicity_minpoly_mul_finInsepDegree`: for a field extension `F' / F`, the minimal
+  polynomial over `F'` of a root `b` of the minimal polynomial of `a` over `F` divides the latter
+  with multiplicity `[F(a) : F]_i / [F'(b) : F']_i`.
 -/
 
 public section
@@ -245,5 +248,36 @@ theorem rootMultiplicity_map_minpoly_eq_finInsepDegree {K E L : Type*} [Field K]
     refine (Module.finrank_of_infinite_dimensional fun _ ↦ ha ?_).symm
     have := Algebra.IsAlgebraic.trans K (separableClosure K K⟮a⟯) K⟮a⟯
     exact (IntermediateField.AdjoinSimple.isIntegral_gen K a).1 (Algebra.IsIntegral.isIntegral _)
+
+/-- **The multiplicity of a factor of a minimal polynomial after a base change.** Let `F' / F` be a
+field extension, `a` integral over `F`, and `b` a root of the minimal polynomial `π` of `a` in an
+extension of `F'`. The minimal polynomial of `b` over `F'` divides `π` exactly `m` times, where
+`m · [F'⟮b⟯ : F']_i = [F⟮a⟯ : F]_i`. -/
+theorem multiplicity_minpoly_mul_finInsepDegree {F F' E K : Type*} [Field F] [Field F']
+    [Field E] [Field K] [Algebra F F'] [Algebra F E] [Algebra F' K] {a : E} {b : K}
+    (ha : IsIntegral F a) (hb : aeval b ((minpoly F a).map (algebraMap F F')) = 0) :
+    multiplicity (minpoly F' b) ((minpoly F a).map (algebraMap F F')) *
+      Field.finInsepDegree F' F'⟮b⟯ = Field.finInsepDegree F F⟮a⟯ := by
+  classical
+  let := ((algebraMap F' K).comp (algebraMap F F')).toAlgebra
+  have : IsScalarTower F F' K := .of_algebraMap_eq' rfl
+  have h0 : (minpoly F a).map (algebraMap F F') ≠ 0 :=
+    (Polynomial.map_ne_zero_iff (algebraMap F F').injective).2 (minpoly.ne_zero ha)
+  have hbi : IsIntegral F' b := ⟨_, (minpoly.monic ha).map _, by simpa [aeval_def] using hb⟩
+  have hfin : FiniteMultiplicity (minpoly F' b) ((minpoly F a).map (algebraMap F F')) :=
+    finiteMultiplicity_of_degree_pos_of_monic (minpoly.degree_pos hbi) (minpoly.monic hbi) h0
+  obtain ⟨r, hr, hndvd⟩ := hfin.exists_eq_pow_mul_and_not_dvd
+  have hrb : ¬(r.map (algebraMap F' K)).IsRoot b := by
+    rwa [IsRoot.def, eval_map_algebraMap, ← minpoly.dvd_iff]
+  have h0' : ((minpoly F a).map (algebraMap F F')).map (algebraMap F' K) ≠ 0 :=
+    (Polynomial.map_ne_zero_iff (algebraMap F' K).injective).2 h0
+  rw [← rootMultiplicity_map_minpoly_eq_finInsepDegree (minpoly.aeval F' b),
+    ← rootMultiplicity_map_minpoly_eq_finInsepDegree (K := F) (a := a) (x := b)
+      (by rwa [aeval_map_algebraMap] at hb),
+    IsScalarTower.algebraMap_eq F F' K, ← Polynomial.map_map]
+  generalize multiplicity (minpoly F' b) ((minpoly F a).map (algebraMap F F')) = m at *
+  rw [hr, Polynomial.map_mul, Polynomial.map_pow] at h0' ⊢
+  rw [rootMultiplicity_mul h0', rootMultiplicity_eq_zero hrb, add_zero, ← count_roots,
+    ← count_roots, roots_pow, Multiset.count_nsmul]
 
 end TauCeti

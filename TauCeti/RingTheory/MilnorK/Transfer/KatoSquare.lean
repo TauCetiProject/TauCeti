@@ -49,8 +49,9 @@ contains a normal extension of `F` of degree `p`, and it follows by induction on
 transfer of every finite extension of `F` is independent of the generating list
 (`TauCeti.MilnorK.towerTransfer_eq_towerTransfer_of_forall_finrank_eq_pow`). This applies to the
 prime-to-`p` closures of a field in an algebraic closure
-(`TauCeti.MilnorK.towerTransfer_eq_towerTransfer_of_maximal_isPExtension`). By a theorem of Kato the
-transfer is independent of the generating list over every field; that is not proved here.
+(`TauCeti.MilnorK.towerTransfer_eq_towerTransfer_of_maximal_isPExtension`). Independence over every
+field, which is a theorem of Kato, is deduced from this case in
+`TauCeti.MilnorK.towerTransfer_eq_towerTransfer`.
 
 ## Main results
 

@@ -19,6 +19,7 @@ import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 import TauCeti.FieldTheory.IntermediateField.LinearDisjoint
 import TauCeti.FieldTheory.IntermediateField.Map
 import TauCeti.FieldTheory.Normal.FixedField
+import TauCeti.FieldTheory.SeparableDegree
 
 /-!
 # Scalar extension of a generated field extension
@@ -42,7 +43,9 @@ so is `E / L` (`TauCeti.IntermediateField.finiteDimensional_of_adjoin_image_eq_t
 normal, then `[E : L]` divides `[K₁ : K]`
 (`TauCeti.IntermediateField.finrank_dvd_of_adjoin_image_eq_top`). When the two degrees agree and are
 prime to `[L : K]`, the image of any set of generators of `K₁ / K` generates `E / L`
-(`TauCeti.IntermediateField.adjoin_image_eq_top_of_coprime_finrank`).
+(`TauCeti.IntermediateField.adjoin_image_eq_top_of_coprime_finrank`). For every extension `K₁ / K`
+the inseparable degree of `E / L` divides that of `K₁ / K`
+(`TauCeti.IntermediateField.finInsepDegree_dvd_of_adjoin_image_eq_top`).
 
 In particular, for fields `K ⊆ L ⊆ Ω`, the canonical inclusion `K(α) → L(α)` makes `L(α)` a field
 quotient of `K(α) ⊗[K] L` whenever `α` is algebraic over `L`
@@ -248,6 +251,40 @@ theorem finrank_dvd_of_adjoin_image_eq_top {K K₁ L E : Type*} [Field K] [Field
     exact adjoin_le_iff.2 (subset_adjoin L' _)
   rw [← Module.finrank_mul_finrank L L' E, ← Module.finrank_mul_finrank K P K₁]
   exact mul_dvd_mul h₁ h₂
+
+/-- **Inseparable degrees divide under base change.** If `E` is generated over `L` by the image of a
+set `s ⊆ K₁`, then `[E : L]_i` divides `[K₁ : K]_i`. If `K₁` has infinite degree over the separable
+closure of `K` in it, this holds because `Field.finInsepDegree K K₁ = 0`. -/
+theorem finInsepDegree_dvd_of_adjoin_image_eq_top {K K₁ L E : Type*} [Field K] [Field K₁] [Field L]
+    [Field E] [Algebra K K₁] [Algebra K L] [Algebra K E] [Algebra K₁ E] [Algebra L E]
+    [IsScalarTower K K₁ E] [IsScalarTower K L E] {s : Set K₁}
+    (hgen : IntermediateField.adjoin L (algebraMap K₁ E '' s) = ⊤) :
+    Field.finInsepDegree L E ∣ Field.finInsepDegree K K₁ := by
+  by_cases h0 : Field.finInsepDegree K K₁ = 0
+  · rw [h0]; exact dvd_zero _
+  let S := separableClosure K K₁
+  have : FiniteDimensional S K₁ := FiniteDimensional.of_finrank_pos (Nat.pos_of_ne_zero h0)
+  have := Field.isAlgebraic_of_finInsepDegree_ne_zero h0
+  have : IsPurelyInseparable S K₁ := separableClosure.isPurelyInseparable K K₁
+  -- The composite `L'` of `L` and `S` is separable over `L`.
+  let L' := IntermediateField.adjoin L (Set.range (algebraMap S E))
+  have hsep : Algebra.IsSeparable L L' := by
+    rw [isSeparable_adjoin_iff_isSeparable]
+    rintro _ ⟨x, rfl⟩
+    have hx : IsSeparable K (algebraMap S E x) := IsSeparable.map (IsScalarTower.toAlgHom K S E)
+      (algebraMap S E).injective (Algebra.IsSeparable.isSeparable K x)
+    exact hx.tower_top L
+  let : Algebra S L' := ((algebraMap S E).codRestrict L'.toSubring
+    fun x ↦ subset_adjoin L _ ⟨x, rfl⟩).toAlgebra
+  have : IsScalarTower S L' E := .of_algebraMap_eq fun x ↦ rfl
+  have hgen' : IntermediateField.adjoin L' (algebraMap K₁ E '' s) = ⊤ := by
+    refine restrictScalars_injective L ?_
+    rw [restrictScalars_top, ← top_le_iff, ← hgen]
+    exact adjoin_le_iff.2 (subset_adjoin L' _)
+  have hins := isPurelyInseparable_of_adjoin_image_eq_top S hgen'
+  have hdvd := finrank_dvd_of_adjoin_image_eq_top (K := S) hgen'
+  rwa [← Field.finInsepDegree_mul_finInsepDegree (K := L) L',
+    Algebra.IsSeparable.finInsepDegree_eq, one_mul, IsPurelyInseparable.finInsepDegree_eq]
 
 /-- If `φ : K₁ ⊗[K] L →ₐ[K₁] E` is a surjective `K₁`-algebra homomorphism sending `1 ⊗ l` to
 `algebraMap L E l`, and `s` generates `K₁` over `K`, then the image of `s` generates `E` over

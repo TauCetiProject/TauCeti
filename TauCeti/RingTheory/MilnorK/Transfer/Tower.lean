@@ -34,10 +34,11 @@ composite of the simple transfers (`TauCeti.MilnorK.simpleTransfer`) along it is
 `N_l = N_{a₁/F} ∘ N_{a₂/F(a₁)} ∘ ⋯ ∘ N_{aᵣ/F(a₁, …, aᵣ₋₁)} : K_nᴹ(E) → K_nᴹ(F)`
 
 (`TauCeti.MilnorK.towerTransfer`). By a theorem of Kato it depends only on `E / F`, and is then the
-Milnor norm `N_{E/F}`. This file does not prove Kato's theorem in general. It proves the properties
-of `N_l` that hold for every generating list by induction along the tower, and compares two
-generating lists: up to torsion in general, and exactly if `E` has a power basis over `F` such that
-every polynomial over `F` of degree less than its dimension splits.
+Milnor norm `N_{E/F}`; this is proved in `TauCeti.MilnorK.towerTransfer_eq_towerTransfer`, and the
+norm is `TauCeti.MilnorK.norm`. This file proves the properties of `N_l` that hold for every
+generating list by induction along the tower, and compares two generating lists: up to torsion in
+general, and exactly if `E` has a power basis over `F` such that every polynomial over `F` of degree
+less than its dimension splits.
 
 * `N_l` commutes with a base change `F' / F` such that `E' = E ⊗[F] F'` is a field, for the
   generating list of `E' / F'` given by the image of `l`
