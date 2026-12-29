@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Algebra.Order.Group.Unbundled.Int
 public import Mathlib.Data.Nat.Bitwise
+import Mathlib.Algebra.BigOperators.Fin
 
 /-!
 # Fixed-width bit fields of a natural number
@@ -130,14 +131,12 @@ theorem lt_two_pow_mul_of_forall_bitField_eq_zero {w M n : ℕ} (hw : w ≠ 0)
 fields are equal. -/
 theorem eq_of_forall_bitField_eq {w M N n : ℕ} (hM : M < 2 ^ (w * n)) (hN : N < 2 ^ (w * n))
     (h : ∀ i < n, bitField w M i = bitField w N i) : M = N := by
-  refine eq_of_testBit_eq fun p ↦ ?_
-  rcases lt_or_ge p (w * n) with hp | hp
-  · -- bit `p` is bit `p % w` of field `p / w`
-    have hw : 0 < w := Nat.pos_of_ne_zero (by rintro rfl; simp at hp)
-    have hbit := congrArg (·.testBit (p % w)) (h (p / w) (Nat.div_lt_of_lt_mul hp))
-    simpa [testBit_bitField, Nat.mod_lt _ hw, Nat.div_add_mod] using hbit
-  · have hle := Nat.pow_le_pow_right Nat.two_pos hp
-    rw [testBit_lt_two_pow (hM.trans_le hle), testBit_lt_two_pow (hN.trans_le hle)]
+  rw [pow_mul] at hM hN
+  -- the fields are the digits in base `2 ^ w`, which `finFunctionFinEquiv` turns into the number
+  have hMN : (⟨M, hM⟩ : Fin ((2 ^ w) ^ n)) = ⟨N, hN⟩ :=
+    finFunctionFinEquiv.symm.injective <| funext fun i ↦ Fin.ext <| by
+      simpa only [finFunctionFinEquiv_symm_apply_val, bitField, pow_mul] using h i i.isLt
+  exact congrArg Fin.val hMN
 
 /-- **Casting out `2 ^ w - 1`.** A natural number with `n` fields of width `w` is congruent
 modulo `2 ^ w - 1` to the sum of these fields, because `2 ^ w` is congruent to `1`. A computation

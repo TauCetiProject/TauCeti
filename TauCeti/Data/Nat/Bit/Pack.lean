@@ -23,6 +23,7 @@ table.
 
 * `Nat.packRow`: the number with given fields, written field by field.
 * `Nat.packRows`: the number with given fields, written row by row.
+* `Nat.packRows_def`: `Nat.packRows` as a row of rows, in ordinary arithmetic.
 * `Nat.packRow_eq_sum`: `Nat.packRow` as the value of a word of digits in base `2 ^ w`.
 * `Nat.bitField_packRow`, `Nat.bitField_packRows`: the fields of these numbers.
 * `Nat.packRow_lt`, `Nat.packRows_lt`: these numbers have no bits beyond their fields.
@@ -52,6 +53,7 @@ theorem packRow_lt {w r : ℕ} {f : ℕ → ℕ} (hf : ∀ i < r, f i < 2 ^ w) :
 
 /-- Field `i` of `packRow w f r` is `f i` for `i < r`, if the values fit in their fields, and the
 fields from `r` on are zero. -/
+@[simp]
 theorem bitField_packRow {w r : ℕ} {f : ℕ → ℕ} (hf : ∀ j < r, f j < 2 ^ w) (i : ℕ) :
     bitField w (packRow w f r) i = if i < r then f i else 0 := by
   rw [packRow_eq_sum, bitField, pow_mul, sum_range_mul_pow_div_pow_mod hf]
@@ -62,6 +64,11 @@ below `2 ^ w`, written as `m` rows of `r` fields. -/
   packRow (Nat.mul w r) (fun i ↦ Nat.force (Nat.mul r i) fun o ↦
     packRow w (fun j ↦ f (Nat.add o j)) r) m
 
+/-- The number `packRows w r m f` is the row (`packRow`) of its `m` rows, each with `r` fields. -/
+theorem packRows_def (w r m : ℕ) (f : ℕ → ℕ) :
+    packRows w r m f = packRow (w * r) (fun i ↦ packRow w (fun j ↦ f (r * i + j)) r) m := by
+  simp only [packRows, force_eq, Nat.mul_eq, Nat.add_eq]
+
 /-- Each row of `packRows w r m f` fits in `w * r` bits, if the values fit in their fields. -/
 private theorem packRow_row_lt {w r m : ℕ} {f : ℕ → ℕ} (hf : ∀ i < r * m, f i < 2 ^ w) :
     ∀ i < m, packRow w (fun j ↦ f (r * i + j)) r < 2 ^ (w * r) := fun i hi ↦
@@ -71,10 +78,11 @@ private theorem packRow_row_lt {w r m : ℕ} {f : ℕ → ℕ} (hf : ∀ i < r *
 /-- `m` rows of `r` fields of width `w` take up `w * (r * m)` bits. -/
 theorem packRows_lt {w r m : ℕ} {f : ℕ → ℕ} (hf : ∀ i < r * m, f i < 2 ^ w) :
     packRows w r m f < 2 ^ (w * (r * m)) := by
-  simp only [packRows, force_eq, Nat.mul_eq, Nat.add_eq, ← mul_assoc]
+  rw [packRows_def, ← mul_assoc]
   exact packRow_lt (packRow_row_lt hf)
 
 /-- Field `k` of `packRows w r m f` is `f k`, if the values fit in their fields. -/
+@[simp]
 theorem bitField_packRows {w r m k : ℕ} {f : ℕ → ℕ} (hf : ∀ i < r * m, f i < 2 ^ w)
     (hk : k < r * m) : bitField w (packRows w r m f) k = f k := by
   have hr : 0 < r := Nat.pos_of_ne_zero (by rintro rfl; simp at hk)
@@ -86,9 +94,7 @@ theorem bitField_packRows {w r m k : ℕ} {f : ℕ → ℕ} (hf : ∀ i < r * m,
       bitField w (packRows w r m f) k := by
     simpa only [bitField, ← pow_mul, hkr] using
       div_pow_pow_mod_pow_div_pow_mod (2 ^ w) (packRows w r m f) (k / r) hj
-  rw [← h]
-  simp only [packRows, force_eq, Nat.mul_eq, Nat.add_eq]
-  rw [bitField_packRow (packRow_row_lt hf), ite_eq_left hi,
+  rw [← h, packRows_def, bitField_packRow (packRow_row_lt hf), ite_eq_left hi,
     bitField_packRow (fun j hj ↦ hf _ ?_), ite_eq_left hj, hkr]
   simpa only [mul_comm r] using Nat.mul_add_lt_mul_of_lt_of_lt hi hj
 

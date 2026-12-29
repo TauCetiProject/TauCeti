@@ -123,12 +123,12 @@ theorem bitField_mulTable {T U : ℕ} (hn : n = r * m ∧ n ≤ 2 ^ w)
   rw [mulTable, Nat.force_eq, Nat.force_eq]
   exact bitField_packRows hn (fun x ↦ by simp [hU x, hT]) x
 
-/-- The table of a product has no bits beyond its `n` fields. -/
-theorem mulTable_lt {T U : ℕ} (hn : n = r * m ∧ n ≤ 2 ^ w)
-    (hT : ∀ x : Fin n, Nat.bitField w T x = σ x) (hU : ∀ x : Fin n, Nat.bitField w U x = τ x) :
-    mulTable w r m T U < 2 ^ (w * n) := by
-  rw [mulTable, Nat.force_eq, Nat.force_eq]
-  exact packRows_lt (σ := σ * τ) hn fun x ↦ by simp [hU x, hT]
+/-- The number `mulTable w r m T U` has no bits beyond its `n` fields, whatever `T` and `U` are. -/
+theorem mulTable_lt (hn : n = r * m) (T U : ℕ) : mulTable w r m T U < 2 ^ (w * n) := by
+  rw [mulTable, Nat.force_eq, Nat.force_eq, hn]
+  exact Nat.packRows_lt fun i _ ↦ by
+    rw [Nat.readField_eq_bitField]
+    exact Nat.bitField_lt ..
 
 /-- The fields of `powTable w r m T l k` are the images under `σ ^ k`, if those of `T` are the
 images under `σ` and `k ≤ l`. -/
@@ -153,20 +153,18 @@ theorem bitField_powTable {T : ℕ} (hn : n = r * m ∧ n ≤ 2 ^ w)
     · have hmul := bitField_mulTable hn hsq hT
       rwa [← pow_succ, show k / 2 + k / 2 + 1 = k by omega] at hmul
 
-/-- The table of a power has no bits beyond its `n` fields. -/
-theorem powTable_lt {T : ℕ} (hn : n = r * m ∧ n ≤ 2 ^ w)
-    (hT : ∀ x : Fin n, Nat.bitField w T x = σ x) (hT' : T < 2 ^ (w * n)) {l k : ℕ} (hl : k ≤ l) :
+/-- The number `powTable w r m T l k` has no bits beyond its `n` fields, if `T` has none. -/
+theorem powTable_lt {T : ℕ} (hn : n = r * m ∧ n ≤ 2 ^ w) (hT : T < 2 ^ (w * n)) (l k : ℕ) :
     powTable w r m T l k < 2 ^ (w * n) := by
   cases l with
   | zero => exact oneTable_lt hn
   | succ l =>
-    have h := bitField_powTable hn hT (l := l) (k := k / 2) (by omega)
     simp only [powTable, Nat.force_eq]
     split_ifs
     · exact oneTable_lt hn
-    · exact hT'
-    · exact mulTable_lt hn h h
-    · exact mulTable_lt hn (bitField_mulTable hn h h) hT
+    · exact hT
+    · exact mulTable_lt hn.1 ..
+    · exact mulTable_lt hn.1 ..
 
 /-- The table of a permutation whose images are given by a function `f` on the numbers of the
 points. -/
@@ -206,7 +204,7 @@ instance [s : HasTable w r m σ] [t : HasTable w r m τ] : HasTable w r m (σ * 
   table := mulTable w r m s.table t.table
   size := s.size
   bitField_table := bitField_mulTable s.size s.bitField_table t.bitField_table
-  table_lt := mulTable_lt s.size s.bitField_table t.bitField_table
+  table_lt := mulTable_lt s.size.1 _ _
 
 instance (k : ℕ) [s : HasTable w r m σ] : HasTable w r m (σ ^ k) where
   table := Nat.force s.table fun T ↦ powTable w r m T k k
@@ -216,7 +214,7 @@ instance (k : ℕ) [s : HasTable w r m σ] : HasTable w r m (σ ^ k) where
     exact bitField_powTable s.size s.bitField_table le_rfl
   table_lt := by
     rw [Nat.force_eq]
-    exact powTable_lt s.size s.bitField_table s.table_lt le_rfl
+    exact powTable_lt s.size s.table_lt k k
 
 instance [s : HasTable w r m σ] : HasTable w r m σ⁻¹⁻¹ :=
   s.copy (inv_inv σ)
