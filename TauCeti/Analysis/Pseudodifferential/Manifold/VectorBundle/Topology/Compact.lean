@@ -8,9 +8,9 @@ module
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.FilteredAlgebra
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Sobolev
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Topology
-import TauCeti.Analysis.LocallyConvex.Barrelled
 import TauCeti.Analysis.Normed.Ring.PseudoUniformizer
 import TauCeti.Analysis.Pseudodifferential.Manifold.Topology.Compact
+import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Topology.Composition
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Topology.Localization
 import TauCeti.Topology.Algebra.OpenMapping.FSpace
 
@@ -43,7 +43,7 @@ operator norm between Sobolev spaces of all orders, for all choices of chart and
 Conversely, by the closed graph theorem a linear map `L` from a Fréchet space to the operators of
 order `m` is continuous when, for one order `q`, `a ↦ (L a) u` is continuous into `H^q(M; F)` for
 every smooth section `u`, in particular when one of the extensions of `L a` depends continuously on
-`a` in the operator norm. It follows that composition is jointly continuous.
+`a` in the operator norm.
 
 The hypothesis `n ≠ 0` cannot be dropped, already for operators on functions: see
 `TauCeti.Analysis.Pseudodifferential.Manifold.Topology.Compact`.
@@ -62,7 +62,6 @@ All declarations are in the namespace `TauCeti.sectionClassicalPseudodifferentia
 * `continuous_of_forall_continuous_toSectionChartSobolevSpace` and
   `continuous_of_continuous_sectionChartSobolevExtension`: automatic continuity of linear maps from
   Fréchet spaces, tested on smooth sections in one Sobolev space, or in one Sobolev operator norm.
-* `continuous_comp`: composition is jointly continuous.
 * `instContinuousMul` and `continuous_pow_of_continuous`: multiplication of operators of order `0`
   is jointly continuous, and the powers `P ^ k`, of order `k m`, of a continuous family are
   continuous.
@@ -71,8 +70,7 @@ All declarations are in the namespace `TauCeti.sectionClassicalPseudodifferentia
 
 * L. Hörmander, *The Analysis of Linear Partial Differential Operators III*, §18.1.
 * R. B. Melrose, *Introduction to Microlocal Analysis*, §5.3.
-* W. Rudin, *Functional Analysis*, 2nd ed., Theorems 2.15 and 2.17 (the closed graph theorem and
-  separately continuous bilinear maps).
+* W. Rudin, *Functional Analysis*, 2nd ed., Theorem 2.15 (the closed graph theorem).
 -/
 
 public section
@@ -282,62 +280,7 @@ theorem continuous_of_continuous_sectionChartSobolevExtension
 
 end Sobolev
 
-/-! ### Composition -/
-
-/-- **Composition is continuous.** Over a compact manifold modelled on `ℝⁿ`, `n ≠ 0`, the composite
-`P ∘ Q` of classical pseudodifferential operators `Q : Γ(E) → Γ(F)` of order `m'` and
-`P : Γ(F) → Γ(G)` of order `m`, an operator of order `m + m'`, depends jointly continuously on `P`
-and `Q`. -/
-theorem continuous_comp {U : Type*} [NormedAddCommGroup U] [NormedSpace ℂ U]
-    [FiniteDimensional ℂ U] {G : M → Type*} [TopologicalSpace (TotalSpace U G)]
-    [∀ x, AddCommGroup (G x)] [∀ x, Module ℝ (G x)] [∀ x, Module ℂ (G x)]
-    [∀ x, TopologicalSpace (G x)] [FiberBundle U G] [VectorBundle ℝ U G] [VectorBundle ℂ U G]
-    [ContMDiffVectorBundle ∞ U G 𝓘(ℝ, CoordinateSpace n)] {m' : ℝ} :
-    Continuous fun R : sectionClassicalPseudodifferentialOperators (n := n) (V := W) (E := F)
-          (W := U) (F := G) m ×
-        sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E) (W := W) (F := F)
-          m' ↦
-      (⟨R.1.val ∘ₗ R.2.val,
-        comp_mem_sectionClassicalPseudodifferentialOperators R.1.property R.2.property⟩ :
-          sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E) (W := U) (F := G)
-            (m + m')) := by
-  let B : sectionClassicalPseudodifferentialOperators (n := n) (V := W) (E := F) (W := U) (F := G)
-        m →ₗ[ℂ]
-      sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E) (W := W) (F := F)
-        m' →ₗ[ℂ]
-      sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E) (W := U) (F := G)
-        (m + m') :=
-    LinearMap.mk₂ ℂ (fun P Q ↦ ⟨P.val ∘ₗ Q.val,
-        comp_mem_sectionClassicalPseudodifferentialOperators P.property Q.property⟩)
-      (fun _ _ _ ↦ Subtype.ext (LinearMap.add_comp _ _ _))
-      (fun _ _ _ ↦ Subtype.ext (LinearMap.smul_comp _ _ _))
-      (fun _ _ _ ↦ Subtype.ext (LinearMap.comp_add _ _ _))
-      (fun _ _ _ ↦ Subtype.ext (LinearMap.comp_smul _ _ _))
-  obtain ⟨_, _, φ, χ, hφ, hχ, hχφ⟩ :=
-    exists_sum_cutoffPullback_eq_one_and_baseSet_cutoff (EM := CoordinateSpace n) (F := W) (V := F)
-  obtain ⟨_, _, ϑ, σ, hϑ, hσ, hσϑ⟩ :=
-    exists_sum_cutoffPullback_eq_one_and_baseSet_cutoff (EM := CoordinateSpace n) (F := U) (V := G)
-  -- Test the composite on smooth sections `u` in `H^0(M; G)`: `P (Q u)` is the value at
-  -- `Q u ∈ H^m(M; F)` of the extension of `P` to `H^m(M; F) → H^0(M; G)`.
-  refine LinearMap.continuous_uncurry_of_injective (𝕜 := ℂ)
-    (E := sectionClassicalPseudodifferentialOperators (n := n) (V := W) (E := F) (W := U)
-      (F := G) m)
-    (F := sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E) (W := W)
-      (F := F) m')
-    (G := sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E) (W := U)
-      (F := G) (m + m'))
-    B (g := fun R u ↦ toSectionChartSobolevSpace _ ϑ _ σ hσ (finBasis ℂ U) 0 (R.val u))
-    (continuous_pi (continuous_toSectionChartSobolevSpace_apply _ ϑ _ σ hσ _ 0))
-    (fun _ _ h ↦ Subtype.ext <| LinearMap.ext fun u ↦
-      toSectionChartSobolevSpace_injective _ ϑ _ σ hσ _ hϑ hσϑ 0 (congrFun h u))
-    (fun Q ↦ continuous_pi fun u ↦ ?_) fun P ↦ continuous_pi fun u ↦ ?_
-  · exact continuous_toSectionChartSobolevSpace_apply _ ϑ _ σ hσ _ 0 (Q.val u)
-  exact ((sectionChartSobolevExtension _ φ _ χ hχ (finBasis ℂ W) _ ϑ _ σ hσ (finBasis ℂ U) P.val m
-    0).continuous.comp (continuous_toSectionChartSobolevSpace_apply _ φ _ χ hχ _ m u)).congr
-      fun Q : sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E) (W := W)
-          (F := F) m' ↦
-        sectionChartSobolevExtension_toSectionChartSobolevSpace_of_mem P.property hφ hχφ
-          (sub_self m).ge (Q.val u)
+/-! ### Products and powers -/
 
 /-- The classical pseudodifferential operators on the sections of `E`, by their order. -/
 local notation "Ψ" => sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E)
