@@ -10,13 +10,13 @@ public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 public import Mathlib.Analysis.Normed.Module.Ball.Pointwise
 public import TauCeti.Analysis.BoundedVariation.Perimeter
-import Mathlib.Analysis.Calculus.LocalExtr.Basic
 import Mathlib.Analysis.Calculus.Deriv.Slope
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Metric
 import TauCeti.Topology.MetricSpace.ThickenedIndicator
 import TauCeti.Analysis.BoundedVariation.Calibration
 import TauCeti.Analysis.Calculus.ContDiff.LevelSet
 import TauCeti.Analysis.Calculus.FDeriv.LevelSet
+import TauCeti.Analysis.Calculus.FDeriv.ThickenedIndicator
 import TauCeti.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.Topology.Order.Sublevel
@@ -108,28 +108,6 @@ private theorem thickenedCutoff_of_notMem_thickening {s : Set E} {ε : ℝ} (hε
     (hx : x ∉ thickening ε s) : thickenedCutoff s ε x = 0 := by
   simp [thickenedCutoff, thickenedIndicatorAux_zero hε s hx]
 
-/-- The derivative of the thickened cutoff vanishes off the shell `s_ε \ closure s`, where the
-cutoff attains its maximum or its minimum, and is at most `ε⁻¹` everywhere. -/
-private theorem enorm_fderiv_thickenedCutoff_le [NormedSpace ℝ E] (s : Set E) {ε : ℝ}
-    (hε : 0 < ε) (x : E) :
-    ‖fderiv ℝ (thickenedCutoff s ε) x‖ₑ ≤
-      (thickening ε s \ closure s).indicator (fun _ => ENNReal.ofReal ε⁻¹) x := by
-  by_cases hx : x ∈ thickening ε s \ closure s
-  · rw [indicator_of_mem hx, ← ofReal_norm, ← Real.coe_toNNReal _ (inv_nonneg.2 hε.le),
-      Real.toNNReal_inv]
-    exact ENNReal.ofReal_le_ofReal (norm_fderiv_le_of_lipschitz ℝ
-      (thickenedCutoff_eq_coe (s := s) hε ▸ lipschitzWith_coe_thickenedIndicator hε s))
-  rw [indicator_of_notMem hx, nonpos_iff_eq_zero]
-  suffices fderiv ℝ (thickenedCutoff s ε) x = 0 by simp [this, eNorm_eq_nnNorm]
-  rw [Set.mem_sdiff, not_and_or, not_not] at hx
-  rcases hx with hx | hx
-  · refine IsLocalMin.fderiv_eq_zero (Filter.Eventually.of_forall fun y => ?_)
-    rw [thickenedCutoff_of_notMem_thickening hε hx, thickenedCutoff_eq_coe hε]
-    exact NNReal.coe_nonneg _
-  · refine IsLocalMax.fderiv_eq_zero (Filter.Eventually.of_forall fun y => ?_)
-    rw [thickenedCutoff_of_mem_closure ε hx, thickenedCutoff_eq_coe hε]
-    exact (Real.le_norm_self _).trans (norm_coe_thickenedIndicator_le hε s y)
-
 /-- The thickened cutoff differs from the indicator of the closure of `s` only on the shell
 `s_ε \ closure s`, and by at most one there. -/
 private theorem enorm_thickenedCutoff_sub_indicator_le (s : Set E) {ε : ℝ} (hε : 0 < ε)
@@ -158,11 +136,11 @@ private theorem totalVariationOn_thickenedCutoff_le (Ω : Opens E) (s : Set E) {
   have hmeas : MeasurableSet (thickening ε s \ closure s) :=
     isOpen_thickening.measurableSet.diff isClosed_closure.measurableSet
   have hlip := lipschitzWith_coe_thickenedIndicator hε s
-  rw [← thickenedCutoff_eq_coe hε] at hlip
-  rw [hlip.locallyLipschitz.locallyLipschitzOn |>.totalVariationOn_eq_setLIntegral_enorm_fderiv]
-  calc ∫⁻ x in Ω, ‖fderiv ℝ (thickenedCutoff s ε) x‖ₑ ∂μ
+  rw [thickenedCutoff_eq_coe hε,
+    hlip.locallyLipschitz.locallyLipschitzOn |>.totalVariationOn_eq_setLIntegral_enorm_fderiv]
+  calc ∫⁻ x in Ω, ‖fderiv ℝ (fun y ↦ (thickenedIndicator hε s y : ℝ)) x‖ₑ ∂μ
       ≤ ∫⁻ x in Ω, (thickening ε s \ closure s).indicator (fun _ => ENNReal.ofReal ε⁻¹) x ∂μ :=
-        lintegral_mono (enorm_fderiv_thickenedCutoff_le s hε)
+        lintegral_mono (enorm_fderiv_coe_thickenedIndicator_le hε s)
     _ = μ ((thickening ε s \ closure s) ∩ Ω) / ENNReal.ofReal ε := by
         rw [lintegral_indicator_const hmeas, Measure.restrict_apply hmeas,
           ENNReal.ofReal_inv_of_pos hε, ENNReal.div_eq_inv_mul]
