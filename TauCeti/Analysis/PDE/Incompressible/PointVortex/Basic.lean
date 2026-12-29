@@ -40,7 +40,8 @@ The circulations are arbitrary reals, of either sign and possibly zero.
 ## Main declarations
 
 * `TauCeti.PointVortex.velocity`: the vector field, with the Biot–Savart form
-  `TauCeti.PointVortex.velocity_eq_sum_biotSavartKernel` and the real and imaginary parts
+  `TauCeti.PointVortex.velocity_eq_sum_biotSavartKernel`, the quarter-turn form
+  `TauCeti.PointVortex.velocity_eq_I_mul_sum_smul`, and the real and imaginary parts
   `TauCeti.PointVortex.re_velocity`, `TauCeti.PointVortex.im_velocity`.
 * `TauCeti.PointVortex.analyticOnNhd_velocity`: it is real-analytic on the configurations with
   pairwise distinct positions, which form an open set (`TauCeti.isOpen_setOf_injective`).
@@ -100,7 +101,9 @@ theorem velocity_eq_sum_biotSavartKernel (Γ : ι → ℝ) (z : ι → ℂ) (j :
   rw [Complex.biotSavartKernel_eq_mul_conj_inv, real_smul, map_inv₀]
   ring
 
-private theorem velocity_eq_ofReal_smul (Γ : ι → ℝ) (z : ι → ℂ) (j : ι) :
+/-- The velocity is the quarter turn of a real-weighted sum of the separations.
+The weight of `z j - z l` is `Γ l / (2π ‖z j - z l‖²)`. -/
+theorem velocity_eq_I_mul_sum_smul (Γ : ι → ℝ) (z : ι → ℂ) (j : ι) :
     velocity Γ z j = I * ∑ l, ((2 * π)⁻¹ * (Γ l / ‖z j - z l‖ ^ 2) : ℝ) • (z j - z l) := by
   rw [velocity_eq_sum_biotSavartKernel, mul_sum]
   refine sum_congr rfl fun l _ ↦ ?_
@@ -113,7 +116,7 @@ private theorem velocity_eq_ofReal_smul (Γ : ι → ℝ) (z : ι → ℂ) (j : 
 theorem re_velocity (Γ : ι → ℝ) (z : ι → ℂ) (j : ι) :
     (velocity Γ z j).re =
       -((2 * π)⁻¹ * ∑ l, Γ l * ((z j).im - (z l).im) / ‖z j - z l‖ ^ 2) := by
-  rw [velocity_eq_ofReal_smul, I_mul_re, im_sum, mul_sum]
+  rw [velocity_eq_I_mul_sum_smul, I_mul_re, im_sum, mul_sum]
   congr 1
   refine sum_congr rfl fun l _ ↦ ?_
   rw [smul_im, sub_im, smul_eq_mul]
@@ -123,7 +126,7 @@ theorem re_velocity (Γ : ι → ℝ) (z : ι → ℂ) (j : ι) :
 theorem im_velocity (Γ : ι → ℝ) (z : ι → ℂ) (j : ι) :
     (velocity Γ z j).im =
       (2 * π)⁻¹ * ∑ l, Γ l * ((z j).re - (z l).re) / ‖z j - z l‖ ^ 2 := by
-  rw [velocity_eq_ofReal_smul, I_mul_im, re_sum, mul_sum]
+  rw [velocity_eq_I_mul_sum_smul, I_mul_im, re_sum, mul_sum]
   refine sum_congr rfl fun l _ ↦ ?_
   rw [smul_re, sub_re, smul_eq_mul]
   ring

@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.PDE.Incompressible.PointVortex.Maximal
 import TauCeti.Analysis.Complex.Circle.Basic
 import TauCeti.Analysis.Complex.Inner
-import TauCeti.Analysis.RCLike.DivConj
 
 /-!
 # The motion of two point vortices
@@ -60,18 +59,17 @@ variable {Γ : Fin 2 → ℝ} {z : ℝ → Fin 2 → ℂ} {s : Set ℝ} {t₀ t 
 /-- The first of two vortices moves with the velocity `(i / 2π) Γ₁ (z₀ - z₁) / |z₀ - z₁|²`. -/
 theorem velocity_fin_two_zero (Γ : Fin 2 → ℝ) (z : Fin 2 → ℂ) :
     velocity Γ z 0 = I / (2 * π) * (Γ 1 * (z 0 - z 1) / (‖z 0 - z 1‖ : ℂ) ^ 2) := by
-  have h := RCLike.div_conj_eq_mul_div_norm_sq (Γ 1 : ℂ) (z 0 - z 1)
-  rw [RCLike.ofReal_eq_complex_ofReal] at h
-  simp [velocity_apply, ← h]
+  rw [velocity_eq_I_mul_sum_smul, Fin.sum_univ_two, sub_self, smul_zero, zero_add, real_smul]
+  push_cast
+  ring
 
 /-- The second of two vortices moves with the velocity `-(i / 2π) Γ₀ (z₀ - z₁) / |z₀ - z₁|²`. -/
 theorem velocity_fin_two_one (Γ : Fin 2 → ℝ) (z : Fin 2 → ℂ) :
     velocity Γ z 1 = -(I / (2 * π) * (Γ 0 * (z 0 - z 1) / (‖z 0 - z 1‖ : ℂ) ^ 2)) := by
-  have h := RCLike.div_conj_eq_mul_div_norm_sq (Γ 0 : ℂ) (z 0 - z 1)
-  rw [RCLike.ofReal_eq_complex_ofReal] at h
-  rw [← h, ← neg_sub (z 1) (z 0)]
-  simp only [velocity_apply, Fin.sum_univ_two, sub_self, map_zero, div_zero, add_zero, map_neg,
-    div_neg, mul_neg, neg_neg]
+  rw [velocity_eq_I_mul_sum_smul, Fin.sum_univ_two, sub_self, smul_zero, add_zero, real_smul]
+  rw [norm_sub_rev (z 1), ← neg_sub (z 0) (z 1)]
+  push_cast
+  ring
 
 /-- Each vortex's speed is the absolute circulation of the other divided by `2πd`,
 where `d` is the distance between them. -/
