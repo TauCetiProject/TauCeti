@@ -22,8 +22,10 @@ This file proves that, if `M` is integrable along `i`, then `W l` is the span of
 `Fᵢ^(n) x`, where `x` is a weight vector with `Eᵢ x = 0` and weight `μ` with `⟨μ, hᵢ⟩ ≥ l`. This
 description does not mention `b`, so `W l` is the same for all lower string bases of `M` for `i`.
 
-The formulas for `Fᵢ^(n) (b j)` and `Eᵢ^(n) (b j)` hold up to a combination of the `b k` on longer
-strings, so the `W l` are stable under the divided powers. These are the hypotheses under which
+The formula for `Fᵢ^(n) (b j)` holds up to a combination of the `b k` with a larger value of
+`ε + φ`, and `W l` is stable under `Fᵢ^(n)`. Neither statement needs `M` to be integrable along `i`.
+If `M` is integrable along `i`, then the formula for `Eᵢ^(n) (b j)` holds up to a combination of the
+`b k` on longer strings, and `W l` is stable under `Eᵢ^(n)`. These are the hypotheses under which
 `TauCeti.map_stringLengthQuotientBasis_of_iterate_eq_some` and the results that follow it describe
 the endomorphisms that the divided powers induce on `W l / W (l + 1)`.
 
@@ -31,11 +33,12 @@ the endomorphisms that the divided powers induce on `W l / W (l + 1)`.
 
 In the namespace `TauCeti.QuantizedEnvelopingAlgebra.IsLowerStringBasis`:
 
-* `span_le_stringLength_eq`: the description of `W l` by the vectors that `Eᵢ` kills.
+* `span_le_stringLength_eq`: the description of `W l` by the vectors that `Eᵢ` kills, if `M` is
+  integrable along `i`.
 * `quantumDividedPower_f_smul_sub_mem_length`, `quantumDividedPower_e_smul_sub_mem_length`: the
-  formulas for the divided powers up to longer strings.
+  formulas for the divided powers up to longer strings, for `Eᵢ^(n)` if `M` is integrable along `i`.
 * `quantumDividedPower_f_smul_mem_span_length`, `quantumDividedPower_e_smul_mem_span_length`: the
-  stability of `W l`.
+  stability of `W l`, under `Eᵢ^(n)` if `M` is integrable along `i`.
 
 ## References
 
@@ -57,21 +60,6 @@ variable {ι X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K] [Decidab
   (h : IsLowerStringBasis D q b i wt ε fc ec) (hq : IsGenericQuantumParameter q)
 
 include h hq
-
-/-! ### Weights along strings -/
-
-/-- Moving `n` steps down a string lowers the weight by `n αᵢ`. -/
-theorem wt_of_iterate_f_eq_some {n : ℕ} {j k : I} (hk : Option.iterate fc n j = some k) :
-    wt k = wt j - n • D.root i := by
-  rw [Option.eq_add_nsmul_of_iterate_eq_some (s := wt) (d := -D.root i)
-    (fun _ _ hf => (h.wt_of_f_eq_some hq hf).trans (sub_eq_add_neg _ _)) hk, smul_neg,
-    ← sub_eq_add_neg]
-
-/-- Moving `n` steps up a string raises the weight by `n αᵢ`. -/
-theorem wt_of_iterate_e_eq_some {n : ℕ} {j k : I} (hk : Option.iterate ec n j = some k) :
-    wt k = wt j + n • D.root i :=
-  Option.eq_add_nsmul_of_iterate_eq_some (s := wt)
-    (fun _ _ he => by rw [h.wt_of_f_eq_some hq (h.f_eq_some_iff.2 he), sub_add_cancel]) hk
 
 /-! ### The divided powers up to longer strings -/
 
