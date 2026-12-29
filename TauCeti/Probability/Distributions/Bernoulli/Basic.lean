@@ -35,6 +35,8 @@ This file computes the elementary moments and transforms of the real-valued Bern
   values of the finitely supported function `single x p + single y (1 - p)`;
 * `Bool.bernoulliMeasure_half_singleton`: the fair Boolean Bernoulli law gives each outcome the mass
   `1 / 2`;
+* `bernoulliMeasure_half_singleton_mul_singleton`: for `x ≠ y`, the masses of `x` and `y` under the
+  fair law on them have product `1 / 4`;
 * `covariance_bernoulliMeasure`: on a space with measurable singletons, the covariance of any real
   functions `f` and `g` under `Ber(x, y, p)` is `p (1 - p) (f x - f y) (g x - g y)`;
 * `variance_bernoulliMeasure`: on a space with measurable singletons, the variance of any real
@@ -70,6 +72,8 @@ This file computes the elementary moments and transforms of the real-valued Bern
   `norm_one_sub_charFun_bernoulliMeasure_le` bounds its distance to `1`.
 * `ProbabilityTheory.HasLaw.pgf_bernoulliMeasure` computes the probability-generating function
   of a natural-valued Bernoulli random variable;
+* `ProbabilityTheory.HasLaw.integral_mul_comp_eq_of_bernoulliMeasure`: a natural-valued Bernoulli
+  random variable `W` satisfies `E[W f(W)] = p f(1)`;
 * `ProbabilityTheory.HasLaw.integrableExpSet_bernoulliMeasure` gives the exact exponential domain
   of a real-valued two-point random variable;
 * `ProbabilityTheory.HasLaw.mgf_bernoulliMeasure` and
@@ -165,6 +169,16 @@ theorem measureReal_bernoulliMeasure_singleton {α : Type*} [MeasurableSpace α]
 theorem _root_.Bool.bernoulliMeasure_half_singleton (b : Bool) :
     bernoulliMeasure true false unitInterval.half {b} = 2⁻¹ := by
   cases b <;> simp
+
+/-- For `x ≠ y`, the masses of `x` and `y` under the fair law `Ber(x, y, 1/2)` have product
+`1 / 4`. -/
+theorem bernoulliMeasure_half_singleton_mul_singleton {α : Type*} [MeasurableSpace α]
+    [MeasurableSingletonClass α] {x y : α} (h : x ≠ y) :
+    bernoulliMeasure x y unitInterval.half {x} * bernoulliMeasure x y unitInterval.half {y} =
+      4⁻¹ := by
+  rw [bernoulliMeasure_apply_singleton_left _ h, bernoulliMeasure_apply_singleton_right _ h,
+    unitInterval.symm_half, ← ENNReal.toReal_eq_toReal_iff' (by finiteness) (by finiteness)]
+  norm_num
 
 /-- The probability-generating function of a Bernoulli distribution. -/
 @[simp]
@@ -534,6 +548,17 @@ theorem pgf_bernoulliMeasure {X : Ω → ℕ} {p : unitInterval}
     pgf X P t = 1 - (p : ℝ) + (p : ℝ) * t :=
   (TauCeti.Probability.HasLaw.pgf_eq hX t).trans
     (TauCeti.Probability.pgf_bernoulliMeasure p t)
+
+/-- A natural-valued Bernoulli random variable `W` with success probability `p` satisfies
+`E[W f(W)] = p f(1)`: only the value `1` contributes. -/
+theorem integral_mul_comp_eq_of_bernoulliMeasure {W : Ω → ℕ} {p : unitInterval}
+    (hW : HasLaw W Ber((1 : ℕ), 0, p) P) (f : ℕ → ℝ) :
+    ∫ ω, (W ω : ℝ) * f (W ω) ∂P = p * f 1 := by
+  have h := hW.integral_comp (f := fun k : ℕ ↦ (k : ℝ) * f k)
+    (measurable_of_countable _).aestronglyMeasurable
+  simp only [Function.comp_def] at h
+  rw [h, integral_bernoulliMeasure]
+  simp
 
 /-- Every real exponential moment of a real-valued two-point random variable is integrable. -/
 theorem integrable_exp_mul_bernoulliMeasure {X : Ω → ℝ} {a b : ℝ} {p : unitInterval}

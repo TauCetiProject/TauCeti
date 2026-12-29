@@ -134,8 +134,9 @@ private theorem gaussianNegLogLikelihood_aux (x : ι → EuclideanSpace ℝ d)
     rw [gaussianNegLogLikelihood_eq, hs, Matrix.smul_mul, trace_smul, smul_eq_mul]
     ring
   have hSS : S * S⁻¹ = 1 := mul_nonsing_inv S ((isUnit_iff_isUnit_det S).1 hSpos.isUnit)
-  have hcrit := hSpos.log_det_add_card_le_log_det_add_trace_mul_inv hC
-  have hcrit_eq := hSpos.log_det_add_card_eq_log_det_add_trace_mul_inv_iff hC
+  have hcrit := hSpos.log_re_det_add_card_le_log_re_det_add_re_trace_mul_inv hC
+  have hcrit_eq := hSpos.log_re_det_add_card_eq_log_re_det_add_re_trace_mul_inv_iff hC
+  simp only [RCLike.re_to_real] at hcrit hcrit_eq
   have hq := hC.inv.posSemidef.euclideanQuadForm_nonneg (finiteMean ℝ x - m)
   have hq0 : euclideanQuadForm C⁻¹ (finiteMean ℝ x - m) = 0 ↔ m = finiteMean ℝ x := by
     rw [hC.inv.euclideanQuadForm_eq_zero_iff, sub_eq_zero, eq_comm]

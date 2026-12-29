@@ -95,7 +95,10 @@ homology `TauCeti.PlumbingGraph.completedCovectorHomology` is identified with th
 
 * I. Zemke, *The equivalence of lattice and Heegaard Floer homology*,
   [arXiv:2111.14962](https://arxiv.org/abs/2111.14962), §2.3 (the complex on the generators
-  `[K, E]` over `𝔽⟦U⟧`, as a direct product over the generators, and its grading).
+  `[K, E]` over `𝔽⟦U⟧`, as a direct product over the generators).
+* P. Ozsváth, A. Stipsicz and Z. Szabó, *Knots in lattice homology*,
+  [arXiv:1208.2617](https://arxiv.org/abs/1208.2617), §2.3 (the grading on a negative-definite
+  plumbing).
 -/
 
 public section

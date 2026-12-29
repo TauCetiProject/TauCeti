@@ -184,7 +184,10 @@ theorem exists_paths_vertexSeparator_card_eq [Finite V] (hst : s ≠ t) (hadj : 
 /-- **Menger's theorem for internally vertex-disjoint paths, predicate form.** Let `s` and `t` be
 vertices of a simple graph on a finite vertex type. Then `t` stays reachable
 from `s` after deleting any fewer than `k` vertices other than `s` and `t` exactly when there are
-`k` paths from `s` to `t` pairwise sharing no vertex other than `s` and `t`. -/
+`k` paths from `s` to `t` pairwise sharing no vertex other than `s` and `t`.
+
+The family `P` may repeat a path. If `s = t`, or if `s` and `t` are adjacent, both sides hold for
+every `k`: repeat the trivial path or the path of length one, respectively. -/
 theorem forall_reachable_induce_iff_exists_paths [Finite V] (k : ℕ) :
     (∀ (X : Finset V) (hs : s ∉ X) (ht : t ∉ X), #X < k →
         (G.induce (X : Set V)ᶜ).Reachable ⟨s, hs⟩ ⟨t, ht⟩) ↔
