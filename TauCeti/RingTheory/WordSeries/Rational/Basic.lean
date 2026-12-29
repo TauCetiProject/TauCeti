@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.WordSeries.Inverse
 public import TauCeti.RingTheory.WordSeries.Polynomial
 
 /-!
