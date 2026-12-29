@@ -54,6 +54,8 @@ Those statements were adapted from the lean-DLMF project
 * `TauCeti.exists_pos_eventually_norm_deriv_le_deltaDomain_of_isRegularlyVarying`: the
   corresponding Cauchy estimate, with a constant independent of the function, for functions of size
   `U(1/|1 - z|)` with `U` measurable and regularly varying, such as `U x = x ^ α * (log x) ^ β`;
+  `TauCeti.exists_pos_eventually_norm_iteratedDeriv_le_deltaDomain_of_isRegularlyVarying`: the
+  estimate for the `m`-th derivative. Both only need `g` holomorphic near `1` in the domain;
   `TauCeti.exists_pos_eventually_norm_deriv_le_deltaDomain`: the case of a power of `|1 - z|`.
 * `TauCeti.deriv_isBigO_of_isBigO`, `TauCeti.deriv_isLittleO_of_isLittleO`: singular
   differentiation with `O` and with `o`.
@@ -106,12 +108,13 @@ theorem exists_pos_eventually_forall_mem_closedBall_mem_deltaDomain (hφφ' : φ
 
 /-- **Cauchy's estimate in a Δ-domain**, for a regularly varying scale. Let `φ < φ'`, `1 < R`, and
 let `U` be measurable and regularly varying at `∞`. There is `K > 0` such that every `g` holomorphic
-on `Δ(φ, R)` with `‖g z‖ ≤ B U(1/|1 - z|)` as `z → 1` in `Δ(φ, R)` satisfies
+on the part of `Δ(φ, R)` near `1` with `‖g z‖ ≤ B U(1/|1 - z|)` as `z → 1` in `Δ(φ, R)` satisfies
 `‖g′ z‖ ≤ K B |1 - z|⁻¹ U(1/|1 - z|)` as `z → 1` in `Δ(φ', R)`. The constant does not depend on `g`
 or `B`. -/
 theorem exists_pos_eventually_norm_deriv_le_deltaDomain_of_isRegularlyVarying {ρ : ℝ} {U : ℝ → ℝ}
     (hU : IsRegularlyVarying ρ U) (hUm : Measurable U) (hφφ' : φ < φ') (hR : 1 < R) :
-    ∃ K > 0, ∀ (g : ℂ → E) (B : ℝ), DifferentiableOn ℂ g (deltaDomain φ R) →
+    ∃ K > 0, ∀ (g : ℂ → E) (B : ℝ),
+      (∀ᶠ z in 𝓝[deltaDomain φ R] 1, DifferentiableAt ℂ g z) →
       (∀ᶠ z in 𝓝[deltaDomain φ R] 1, ‖g z‖ ≤ B * U ‖1 - z‖⁻¹) →
       ∀ᶠ z in 𝓝[deltaDomain φ' R] 1, ‖deriv g z‖ ≤ K * B * (‖1 - z‖⁻¹ * U ‖1 - z‖⁻¹) := by
   obtain ⟨c, hc, hball⟩ :=
@@ -119,7 +122,7 @@ theorem exists_pos_eventually_norm_deriv_le_deltaDomain_of_isRegularlyVarying {�
   obtain ⟨D, hD, hUD⟩ :=
     hU.exists_pos_eventually_forall_mem_Icc_le_mul hUm (b := 2) (half_pos one_pos)
   refine ⟨D / c, by positivity, fun g B hg hbound ↦ ?_⟩
-  obtain ⟨ε, hε, hεB⟩ := Metric.mem_nhdsWithin_iff.1 hbound
+  obtain ⟨ε, hε, hεB⟩ := Metric.mem_nhdsWithin_iff.1 (hg.and hbound)
   have htop := tendsto_inv_norm_one_sub_nhdsWithin_deltaDomain_atTop φ' R
   filter_upwards [hball, self_mem_nhdsWithin, nhdsWithin_le_nhds (ball_mem_nhds (1 : ℂ)
     (half_pos hε)), htop.eventually hUD, htop.eventually hU.eventually_pos]
@@ -127,11 +130,11 @@ theorem exists_pos_eventually_norm_deriv_le_deltaDomain_of_isRegularlyVarying {�
   rw [mem_ball, dist_eq_norm, norm_sub_rev] at hzε
   have hz1 : 0 < ‖1 - z‖ := norm_pos_iff.2 (sub_ne_zero.2 (Ne.symm (mem_deltaDomain.1 hz).2.1))
   have hgz : ‖g z‖ ≤ B * U ‖1 - z‖⁻¹ :=
-    hεB ⟨by rw [mem_ball, dist_eq_norm, norm_sub_rev]; linarith,
-      deltaDomain_subset_deltaDomain hφφ'.le le_rfl hz⟩
+    (hεB ⟨by rw [mem_ball, dist_eq_norm, norm_sub_rev]; linarith,
+      deltaDomain_subset_deltaDomain hφφ'.le le_rfl hz⟩).2
   have hB : 0 ≤ B := nonneg_of_mul_nonneg_left ((norm_nonneg _).trans hgz) hzU
   have hbu (u : ℂ) (hu : u ∈ closedBall z (c * ‖1 - z‖)) :
-      ‖g u‖ ≤ B * D * U ‖1 - z‖⁻¹ := by
+      DifferentiableAt ℂ g u ∧ ‖g u‖ ≤ B * D * U ‖1 - z‖⁻¹ := by
     obtain ⟨hu, h1, h2⟩ := hzb u hu
     have hu1 : 0 < ‖1 - u‖ := by linarith
     -- On the disc the argument `1 / |1 - u|` of `U` is between half and twice `1 / |1 - z|`.
@@ -139,13 +142,52 @@ theorem exists_pos_eventually_norm_deriv_le_deltaDomain_of_isRegularlyVarying {�
       ⟨(le_div_iff₀ hu1).2 (by linarith), (div_le_iff₀ hu1).2 (by linarith)⟩
     have hUu := hzD _ hratio
     rw [← mul_div_assoc, inv_mul_cancel₀ hz1.ne', one_div] at hUu
-    calc ‖g u‖ ≤ B * U ‖1 - u‖⁻¹ :=
-          hεB ⟨by rw [mem_ball, dist_eq_norm, norm_sub_rev]; linarith, hu⟩
+    obtain ⟨hdu, hgu⟩ := hεB ⟨by rw [mem_ball, dist_eq_norm, norm_sub_rev]; linarith, hu⟩
+    refine ⟨hdu, ?_⟩
+    calc ‖g u‖ ≤ B * U ‖1 - u‖⁻¹ := hgu
       _ ≤ B * (D * U ‖1 - z‖⁻¹) := mul_le_mul_of_nonneg_left hUu hB
       _ = B * D * U ‖1 - z‖⁻¹ := by ring
-  refine (norm_deriv_le_of_forall_mem_closedBall_norm_le hg (mul_pos hc hz1)
-    (fun u hu ↦ (hzb u hu).1) hbu).trans_eq ?_
+  refine (norm_deriv_le_of_forall_mem_closedBall_norm_le
+    (fun u hu ↦ (hbu u hu).1.differentiableWithinAt) (mul_pos hc hz1) subset_rfl
+    fun u hu ↦ (hbu u hu).2).trans_eq ?_
   field_simp
+
+/-- **Repeated Cauchy estimates in a Δ-domain**, for a regularly varying scale. Let `φ < φ'`,
+`1 < R`, and let `U` be measurable and regularly varying at `∞`. For every `m` there is `K > 0` such
+that every `g` holomorphic on the part of `Δ(φ, R)` near `1` with `‖g z‖ ≤ B U(1/|1 - z|)` as
+`z → 1` in `Δ(φ, R)` satisfies `‖g⁽ᵐ⁾ z‖ ≤ K B |1 - z| ^ (-m) U(1/|1 - z|)` as `z → 1` in
+`Δ(φ', R)`. The constant does not depend on `g` or `B`. -/
+theorem exists_pos_eventually_norm_iteratedDeriv_le_deltaDomain_of_isRegularlyVarying
+    [CompleteSpace E] {ρ : ℝ} {U : ℝ → ℝ} (hU : IsRegularlyVarying ρ U) (hUm : Measurable U)
+    (hφφ' : φ < φ') (hR : 1 < R) (m : ℕ) :
+    ∃ K > 0, ∀ (g : ℂ → E) (B : ℝ),
+      (∀ᶠ z in 𝓝[deltaDomain φ R] 1, DifferentiableAt ℂ g z) →
+      (∀ᶠ z in 𝓝[deltaDomain φ R] 1, ‖g z‖ ≤ B * U ‖1 - z‖⁻¹) →
+      ∀ᶠ z in 𝓝[deltaDomain φ' R] 1,
+        ‖iteratedDeriv m g z‖ ≤ K * B * (‖1 - z‖⁻¹ ^ m * U ‖1 - z‖⁻¹) := by
+  induction m generalizing φ ρ U with
+  | zero =>
+    refine ⟨1, one_pos, fun g B _ hbound ↦ ?_⟩
+    simpa using hbound.filter_mono
+      (nhdsWithin_mono _ (deltaDomain_subset_deltaDomain hφφ'.le le_rfl))
+  | succ m ih =>
+    -- Differentiate once into the Δ-domain of the middle angle, then `m` more times.
+    have hφ₁ : φ < (φ + φ') / 2 := by linarith
+    obtain ⟨K₁, hK₁, h₁⟩ :=
+      exists_pos_eventually_norm_deriv_le_deltaDomain_of_isRegularlyVarying (E := E) hU hUm hφ₁ hR
+    have hV : IsRegularlyVarying (1 + ρ) fun x ↦ x * U x := by
+      simpa only [Real.rpow_one] using (isRegularlyVarying_rpow 1).mul hU
+    obtain ⟨K₂, hK₂, h₂⟩ := ih hV (measurable_id.mul hUm) (by linarith : (φ + φ') / 2 < φ')
+    refine ⟨K₂ * K₁, by positivity, fun g B hg hbound ↦ ?_⟩
+    have hg' : ∀ᶠ z in 𝓝[deltaDomain ((φ + φ') / 2) R] 1, DifferentiableAt ℂ (deriv g) z := by
+      refine Eventually.filter_mono
+        (nhdsWithin_mono _ (deltaDomain_subset_deltaDomain hφ₁.le le_rfl)) ?_
+      filter_upwards [eventually_eventually_nhdsWithin.2 hg, self_mem_nhdsWithin] with z hz hzΔ
+      rw [(isOpen_deltaDomain φ R).nhdsWithin_eq hzΔ] at hz
+      exact (analyticAt_iff_eventually_differentiableAt.2 hz).deriv.differentiableAt
+    filter_upwards [h₂ (deriv g) (K₁ * B) hg' (h₁ g B hg hbound)] with z hz
+    rw [iteratedDeriv_succ']
+    exact hz.trans_eq (by ring)
 
 /-- **Cauchy's estimate in a Δ-domain.** For `φ < φ'` and `1 < R` there is `K > 0` such that every
 `g` holomorphic on `Δ(φ, R)` with `‖g z‖ ≤ B |1 - z| ^ A` as `z → 1` in `Δ(φ, R)` satisfies
@@ -159,7 +201,10 @@ theorem exists_pos_eventually_norm_deriv_le_deltaDomain (hφφ' : φ < φ') (hR 
     (E := E) (isRegularlyVarying_rpow (-A)) (by fun_prop) hφφ' hR
   refine ⟨K, hK, fun g B hg hbound ↦ ?_⟩
   simp only [← Real.rpow_neg_eq_inv_rpow, neg_neg] at h
-  filter_upwards [h g B hg hbound, self_mem_nhdsWithin] with z hz hzΔ
+  have hg' : ∀ᶠ z in 𝓝[deltaDomain φ R] 1, DifferentiableAt ℂ g z :=
+    eventually_mem_nhdsWithin.mono fun z hz ↦
+      hg.differentiableAt ((isOpen_deltaDomain φ R).mem_nhds hz)
+  filter_upwards [h g B hg' hbound, self_mem_nhdsWithin] with z hz hzΔ
   have hz1 : 0 < ‖1 - z‖ :=
     norm_pos_iff.2 (sub_ne_zero.2 (Ne.symm (mem_deltaDomain.1 hzΔ).2.1))
   rwa [inv_mul_eq_div, ← Real.rpow_sub_one hz1.ne'] at hz

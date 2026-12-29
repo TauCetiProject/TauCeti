@@ -138,7 +138,9 @@ private theorem exists_pos_eventually_norm_coeff_le_of_one_sub_lt [CompleteSpace
       (fun z hz ↦ by
         rw [← eball_ofReal] at ha hz
         simpa only [zero_add] using hasSum_deriv_of_hasSum_pow_smul (𝕜 := ℂ) (f := f) (x := 0)
-          (by simpa only [zero_add] using ha) hz) (hderiv f B hf hbound)
+          (by simpa only [zero_add] using ha) hz) (hderiv f B
+        (eventually_mem_nhdsWithin.mono fun z hz ↦
+          hf.differentiableAt ((isOpen_deltaDomain φ R).mem_nhds hz)) hbound)
     rw [← map_add_atTop_eq_nat 1, eventually_map]
     filter_upwards [hb, (tendsto_natCast_atTop_atTop.comp (tendsto_add_atTop_nat 1)).eventually hUD,
       eventually_ge_atTop 1] with n hn hnD hn1
