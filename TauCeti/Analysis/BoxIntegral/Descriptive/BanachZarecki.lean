@@ -9,6 +9,7 @@ public import TauCeti.Analysis.BoxIntegral.Descriptive.LusinN
 import Mathlib.Topology.Connected.HausdorffMeasure
 import TauCeti.MeasureTheory.Function.Jacobian.ImageBound
 import TauCeti.MeasureTheory.Function.MetricDerivative.Variation
+import TauCeti.MeasureTheory.Integral.Lebesgue.Tsum
 import TauCeti.Order.Interval.Set.OrdConnected
 import TauCeti.Topology.ConnectedComponents
 import TauCeti.Topology.EMetricSpace.BoundedVariation
@@ -170,28 +171,6 @@ private theorem exists_mem_between_of_ne {U : Set ℝ}
   exact hne (ConnectedComponents.eq_of_mem_carrierIn
     (isPreconnected_Icc.subset_carrierIn hIcc (left_mem_Icc.2 hxy) hx (right_mem_Icc.2 hxy)) hy)
 
-/-- Given countably many sets `S i` of positive finite measure and values `v i`, there is a function
-whose integral is `∑ i, v i`, and whose integral over any set is at least the sum of the `v i` over
-the `S i` contained in it. The sum over these `i` is stated through a function `v' ≤ v`. -/
-private theorem exists_lintegral_eq_tsum {ι : Type*} [Countable ι] {S : ι → Set ℝ}
-    (hS : ∀ i, MeasurableSet (S i)) (h₀ : ∀ i, volume (S i) ≠ 0) (h : ∀ i, volume (S i) ≠ ∞)
-    (v : ι → ℝ≥0∞) :
-    ∃ g : ℝ → ℝ≥0∞, ∫⁻ x, g x = ∑' i, v i ∧ ∀ (A : Set ℝ) (v' : ι → ℝ≥0∞),
-      (∀ i, v' i ≠ 0 → S i ⊆ A) → (∀ i, v' i ≤ v i) → ∑' i, v' i ≤ ∫⁻ x in A, g x := by
-  have hv (i : ι) : v i / volume (S i) * volume (S i) = v i := ENNReal.div_mul_cancel (h₀ i) (h i)
-  have hmeas (i : ι) : Measurable ((S i).indicator fun _ ↦ v i / volume (S i)) :=
-    measurable_const.indicator (hS i)
-  refine ⟨fun x ↦ ∑' i, (S i).indicator (fun _ ↦ v i / volume (S i)) x, ?_, fun A v' hA hv' ↦ ?_⟩
-  · rw [lintegral_tsum fun i ↦ (hmeas i).aemeasurable]
-    exact tsum_congr fun i ↦ by rw [lintegral_indicator_const (hS i), hv]
-  · rw [lintegral_tsum fun i ↦ (hmeas i).aemeasurable]
-    refine tsum_le_tsum fun i ↦ ?_
-    beta_reduce
-    by_cases hi : v' i = 0
-    · simp [hi]
-    · rw [setLIntegral_indicator (hS i), inter_eq_left.2 (hA i hi), setLIntegral_const, hv]
-      exact hv' i
-
 /-- If the restricted variation of `F` on `P` is finite, then the image under `F` of the part of
 `[c, d]` outside the closure of `P`, for `c` and `d` in `P`, is controlled by a function with finite
 integral. -/
@@ -216,37 +195,38 @@ private theorem exists_volume_image_sdiff_closure_le_lintegral (hV : eVariationS
       (hx : x ∈ C.carrierIn) (hxcd : x ∈ Icc c d) : C.carrierIn ⊆ Icc c d :=
     (hSord C).subset_Icc_of_notMem (disjoint_right.1 (hSP C) hc) (disjoint_right.1 (hSP C) hd) hx
       hxcd
-  have hvol (C : ConnectedComponents U) : volume C.carrierIn ≠ ∞ := by
-    obtain ⟨x, hx⟩ := C.carrierIn_nonempty
+  have hhull (C : ConnectedComponents U) (x : ℝ) (hx : x ∈ C.carrierIn) :
+      ∃ c ∈ P, ∃ d ∈ P, c ≤ x ∧ x ≤ d := by
     obtain ⟨⟨c, hc, d, hd, hcx, hxd⟩, -⟩ := hmemU.1 (hSU C hx)
-    exact ne_top_of_le_ne_top (by simp) (measure_mono (hsub hc hd hx ⟨hcx.le, hxd.le⟩))
-  obtain ⟨g, hg, hgA⟩ := exists_lintegral_eq_tsum (fun C ↦ (hSo C).measurableSet)
-    (fun C ↦ ((hSo C).measure_pos volume C.carrierIn_nonempty).ne') hvol
-    fun C ↦ volume (F '' C.carrierIn)
-  refine ⟨g, ?_, fun c hc d hd ↦ ?_⟩
-  · rw [hg]
+    exact ⟨c, hc, d, hd, hcx.le, hxd.le⟩
+  have hvol (C : ConnectedComponents U) : volume C.carrierIn ≠ ∞ := by
+    have hx := C.carrierIn_nonempty.some_mem
+    obtain ⟨c, hc, d, hd, hxcd⟩ := hhull C _ hx
+    exact ne_top_of_le_ne_top (by simp) (measure_mono (hsub hc hd hx hxcd))
+  have hSm (C : ConnectedComponents U) := (hSo C).measurableSet.nullMeasurableSet (μ := volume)
+  -- on each component, take the constant whose integral is the measure of the image
+  have hv (C : ConnectedComponents U) := ENNReal.div_mul_cancel (b := volume (F '' C.carrierIn))
+    ((hSo C).measure_pos volume C.carrierIn_nonempty).ne' (hvol C)
+  refine ⟨fun x ↦ ∑' C : ConnectedComponents U, C.carrierIn.indicator
+    (fun _ ↦ volume (F '' C.carrierIn) / volume C.carrierIn) x, ?_, fun c hc d hd ↦ ?_⟩
+  · rw [lintegral_tsum_indicator_const hSm, tsum_congr hv]
     refine ne_top_of_le_ne_top hV (CompleteLattice.summable.tsum_le_of_sum_le fun s ↦ ?_)
     refine (Finset.sum_le_sum fun C _ ↦ Real.volume_le_diam _).trans
       (sum_ediam_image_le_eVariationStarOn (S := fun C : ConnectedComponents U ↦ C.carrierIn)
         (fun C _ ↦ C.carrierIn_nonempty) (fun C _ ↦ hSord C) (fun C _ ↦ hSP C)
-        (fun C _ x hx ↦ ?_) fun C _ C' _ hCC' x hx y hy hxy ↦
+        (fun C _ ↦ hhull C) fun C _ C' _ hCC' x hx y hy hxy ↦
           exists_mem_between_of_ne (fun _ ↦ hmemU) hCC' hx hy hxy)
-    obtain ⟨⟨c, hc, d, hd, hcx, hxd⟩, -⟩ := hmemU.1 (hSU C hx)
-    exact ⟨c, hc, d, hd, hcx.le, hxd.le⟩
   · have hcover : F '' (Icc c d \ closure P) ⊆
         ⋃ C : ConnectedComponents U, F '' (C.carrierIn ∩ Icc c d) := by
-      rintro _ ⟨x, ⟨hx, hxP⟩, rfl⟩
-      have hxU : x ∈ U := hmemU.2 ⟨⟨c, hc, d, hd,
+      rw [← image_iUnion, ← iUnion_inter, ConnectedComponents.iUnion_carrierIn]
+      exact image_mono fun x ⟨hx, hxP⟩ ↦ ⟨hmemU.2 ⟨⟨c, hc, d, hd,
         hx.1.lt_of_ne fun h ↦ hxP (h ▸ subset_closure hc),
-        hx.2.lt_of_ne fun h ↦ hxP (h ▸ subset_closure hd)⟩, hxP⟩
-      rw [← ConnectedComponents.iUnion_carrierIn (s := U)] at hxU
-      obtain ⟨C, hC⟩ := mem_iUnion.1 hxU
-      exact mem_iUnion.2 ⟨C, mem_image_of_mem F ⟨hC, hx⟩⟩
-    refine (measure_mono hcover).trans ((measure_iUnion_le _).trans
-      (hgA _ _ (fun C hC ↦ ?_) fun C ↦ measure_mono (image_mono inter_subset_left)))
+        hx.2.lt_of_ne fun h ↦ hxP (h ▸ subset_closure hd)⟩, hxP⟩, hx⟩
+    rw [setLIntegral_tsum_indicator_const hSm]
+    refine (measure_mono hcover).trans ((measure_iUnion_le _).trans (tsum_le_tsum fun C ↦ ?_))
     rcases (C.carrierIn ∩ Icc c d).eq_empty_or_nonempty with h | ⟨x, hx, hxcd⟩
-    · simp [h] at hC
-    · exact hsub hc hd hx hxcd
+    · simp [h]
+    · rw [inter_eq_left.2 (hsub hc hd hx hxcd), hv]
 
 /-- **Finite restricted variation and property (N) give `AC*`.** Let `P` be a bounded set whose
 closure lies in an order-connected set `J` on which `F` is continuous. If the restricted variation
