@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Dimension.Free
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import Mathlib.RingTheory.Valuation.Extension
+import TauCeti.RingTheory.LocalRing.ResidueField.Map
 
 /-!
 # Towers of valued fields
@@ -34,9 +35,8 @@ when the residue extension `k_M / k_K` is infinite.
   valued fields form a scalar tower.
 * `Valuation.HasExtension.finrank_residueField_tower`: the residue degree is multiplicative in
   towers.
-* `Valuation.HasExtension.finrank_residueField_eq_of_ringEquiv`,
-  `Valuation.HasExtension.finrank_residueField_eq_of_isEquiv`: the residue degree is invariant under
-  compatible isomorphisms of the valuation rings, and under equivalence of the valuations.
+* `Valuation.HasExtension.finrank_residueField_eq_of_isEquiv`: the residue degree is invariant under
+  equivalence of the valuations.
 
 ## References
 
@@ -97,34 +97,9 @@ theorem finrank_residueField_tower :
 
 section Congr
 
-variable {K K' L L' Γ₀ Γ₀' Γ₁ Γ₁' : Type*} [Field K] [Field K'] [Field L] [Field L']
-  [Algebra K L] [Algebra K' L']
+variable {K L Γ₀ Γ₀' Γ₁ Γ₁' : Type*} [Field K] [Field L] [Algebra K L]
   [LinearOrderedCommGroupWithZero Γ₀] [LinearOrderedCommGroupWithZero Γ₀']
   [LinearOrderedCommGroupWithZero Γ₁] [LinearOrderedCommGroupWithZero Γ₁']
-
-/-- **Isomorphic extensions of valuation rings have the same residue degree**: isomorphisms `i` of
-the valuation rings of the base fields and `j` of those of the extensions that commute with the
-inclusions give `[k_w : k_v] = [k_w' : k_v']`. -/
-theorem finrank_residueField_eq_of_ringEquiv {v : Valuation K Γ₀} {v' : Valuation K' Γ₀'}
-    {w : Valuation L Γ₁} {w' : Valuation L' Γ₁'} [v.HasExtension w] [v'.HasExtension w']
-    (i : v.valuationSubring ≃+* v'.valuationSubring)
-    (j : w.valuationSubring ≃+* w'.valuationSubring)
-    (h : ∀ x : v.valuationSubring,
-      (j (algebraMap v.valuationSubring w.valuationSubring x) : L') = algebraMap K' L' (i x)) :
-    finrank (ResidueField v.valuationSubring) (ResidueField w.valuationSubring) =
-      finrank (ResidueField v'.valuationSubring) (ResidueField w'.valuationSubring) := by
-  have hi (x) : ResidueField.mapEquiv i (residue _ x) = residue _ (i x) :=
-    ResidueField.map_residue _ x
-  have hj (x) : ResidueField.mapEquiv j (residue _ x) = residue _ (j x) :=
-    ResidueField.map_residue _ x
-  refine Algebra.finrank_eq_of_equiv_equiv (ResidueField.mapEquiv i) (ResidueField.mapEquiv j) ?_
-  ext x
-  obtain ⟨x, rfl⟩ := residue_surjective x
-  simp only [RingHom.comp_apply, RingEquiv.coe_toRingHom, hi, hj,
-    algebraMap_residue_eq_residue_algebraMap]
-  congr 1
-  ext
-  rw [coe_algebraMap_valuationSubring_eq, h]
 
 /-- **The residue degree only depends on the equivalence classes of the two valuations.** -/
 theorem finrank_residueField_eq_of_isEquiv {v : Valuation K Γ₀}
@@ -132,12 +107,12 @@ theorem finrank_residueField_eq_of_isEquiv {v : Valuation K Γ₀}
     [v'.HasExtension w'] (hv : v.IsEquiv v') (hw : w.IsEquiv w') :
     finrank (ResidueField v.valuationSubring) (ResidueField w.valuationSubring) =
       finrank (ResidueField v'.valuationSubring) (ResidueField w'.valuationSubring) :=
-  finrank_residueField_eq_of_ringEquiv
+  ResidueField.finrank_eq_of_ringEquiv
     (RingEquiv.subringCongr congr(($((isEquiv_iff_valuationSubring v v').1 hv)).toSubring))
     (RingEquiv.subringCongr congr(($((isEquiv_iff_valuationSubring w w').1 hw)).toSubring))
-    fun x ↦ by
-      rw [RingEquiv.coe_subringCongr_apply, RingEquiv.coe_subringCongr_apply,
-        coe_algebraMap_valuationSubring_eq]
+    fun x ↦ Subtype.ext <| by
+      rw [coe_algebraMap_valuationSubring_eq, RingEquiv.coe_subringCongr_apply,
+        RingEquiv.coe_subringCongr_apply, coe_algebraMap_valuationSubring_eq]
 
 end Congr
 

@@ -14,6 +14,7 @@ public import Mathlib.RingTheory.Valuation.Extension
 import Mathlib.RingTheory.Valuation.Algebraic
 import Mathlib.GroupTheory.SpecificGroups.Cyclic.Subgroup
 import TauCeti.Algebra.GroupWithZero.Range
+import TauCeti.GroupTheory.Index.CommutePow
 import TauCeti.RingTheory.Valuation.LinearIndependent
 import TauCeti.RingTheory.Valuation.ValueGroupTransport
 
@@ -230,10 +231,8 @@ theorem exists_map_algebraMap_eq_pow_of_ramificationIdx_dvd [Ring L] [Algebra K 
   · rcases eq_or_ne n 0 with rfl | hn0
     exacts [⟨1, by simp⟩, ⟨0, by simp [hx, hn0]⟩]
   let g : w.valueGroup := ⟨Units.mk0 (w x) hx, mem_valueGroup _ ⟨x, rfl⟩⟩
-  have hg : g ^ n ∈ ((w.comap (algebraMap K L)).valueGroup).subgroupOf w.valueGroup := by
-    obtain ⟨m, rfl⟩ := hn
-    rw [pow_mul]
-    exact pow_mem (Subgroup.pow_index_mem _ g) m
+  have hg : g ^ n ∈ ((w.comap (algebraMap K L)).valueGroup).subgroupOf w.valueGroup :=
+    Subgroup.pow_mem_of_index_dvd _ hn g
   obtain ⟨a, ha⟩ := mem_valueGroup_iff.1 (Subgroup.mem_subgroupOf.1 hg)
   exact ⟨a, by simpa [g] using ha⟩
 

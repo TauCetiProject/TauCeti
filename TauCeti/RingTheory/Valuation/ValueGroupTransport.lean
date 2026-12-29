@@ -41,8 +41,10 @@ whose values are values of `vK` is equivalent to a valuation with values in the 
 * `Valuation.eq_of_isEquiv_of_valueGroup_eq`: two equivalent valuations into a linearly ordered
   commutative group with zero `Γ₀` whose value groups are equal and cyclic, as subgroups of `Γ₀ˣ`,
   are equal.
-* `Valuation.HasExtension.exists_isEquiv_map_algebraMap_eq_pow`: valuations of `L` that extend `vK`
-  can be replaced by equivalent ones with values in the codomain of `vK` that agree on `K`.
+* `Valuation.HasExtension.exists_isEquiv_map_algebraMap_eq_pow`: if `vL` extends `vK` and, for some
+  `n ≠ 0`, the `n`-th power of every value of `vL` is attained on `K`, then `vL` is equivalent to a
+  valuation with values in the codomain of `vK` that restricts to `vK ^ n` on `K`. Extensions that
+  admit a common such `n` thus become comparable, with the same restriction to `K`.
 
 -/
 

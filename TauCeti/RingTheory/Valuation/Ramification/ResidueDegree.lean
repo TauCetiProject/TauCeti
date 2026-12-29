@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.Valuation.Extension
 public import TauCeti.RingTheory.Valuation.Ramification.FundamentalInequality
 public import TauCeti.RingTheory.Valuation.Ramification.Idx
 public import TauCeti.RingTheory.Valuation.Ramification.Tower
+import TauCeti.RingTheory.LocalRing.ResidueField.Map
 import TauCeti.RingTheory.Valuation.ValuationSubring
 
 /-!
@@ -97,12 +98,8 @@ theorem IsEquiv.residueDegree_eq {w : Valuation L Γ₁} {w' : Valuation L Γ₂
 
 /-- A valuation has residue degree `1` over its own field. -/
 @[simp]
-theorem residueDegree_self (w : Valuation K Γ) : w.residueDegree K = 1 := by
-  refine (HasExtension.residueDegree_eq_one_iff w w).2 fun r ↦ ?_
-  obtain ⟨x, rfl⟩ := residue_surjective r
-  refine ⟨residue _ x, (HasExtension.algebraMap_residue_eq_residue_algebraMap _ _ x).trans
-    (congrArg _ (Subtype.ext ?_))⟩
-  rw [HasExtension.coe_algebraMap_valuationSubring_eq, Algebra.algebraMap_self_apply]
+theorem residueDegree_self (w : Valuation K Γ) : w.residueDegree K = 1 :=
+  (HasExtension.residueDegree_eq_one_iff w w).2 fun r ↦ ⟨r, ResidueField.map_id_apply r⟩
 
 /-- Pulling back a valuation along a `K`-algebra equivalence preserves its residue degree over
 `K`. -/
@@ -116,10 +113,10 @@ theorem residueDegree_comap_algEquiv [Algebra K M] (w : Valuation M Γ) (e : L �
   let j : (w.comap (e : L →+* M)).valuationSubring ≃+* w.valuationSubring :=
     e.toRingEquiv.valuationSubringComap w.valuationSubring
   have hj (y) : (j y : M) = e y := RingEquiv.valuationSubringComap_apply_coe ..
-  refine HasExtension.finrank_residueField_eq_of_ringEquiv
-    (RingEquiv.subringCongr congr(($h).toSubring)) j fun x ↦ ?_
-  rw [hj, HasExtension.coe_algebraMap_valuationSubring_eq, e.commutes,
-    RingEquiv.coe_subringCongr_apply]
+  refine ResidueField.finrank_eq_of_ringEquiv
+    (RingEquiv.subringCongr congr(($h).toSubring)) j fun x ↦ Subtype.ext ?_
+  rw [hj, HasExtension.coe_algebraMap_valuationSubring_eq,
+    HasExtension.coe_algebraMap_valuationSubring_eq, e.commutes, RingEquiv.coe_subringCongr_apply]
 
 /-- **Multiplicativity of the residue degree in a tower** `M / L / K`, when `w` on `M` extends `v`
 on `L`. No valuation on `K` is needed. -/

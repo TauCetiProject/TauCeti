@@ -276,7 +276,7 @@ end DivisionRing
 section Sigma
 
 variable {K L Γ ι : Type*} [Field K] [Ring L] [Algebra K L]
-  [LinearOrderedCommMonoidWithZero Γ] [Nontrivial Γ]
+  [LinearOrderedCommMonoidWithZero Γ]
   {u : ι → Valuation L Γ} {κ : ι → Type*} {b : ∀ i, κ i → L}
 
 /-- **Families that are valuation independent for different valuations.** Let `u i` be valuations
@@ -292,6 +292,7 @@ theorem ValuationIndependent.linearIndependent_sigma
   classical
   rw [linearIndependent_iff']
   intro s c hc p hp
+  have : Nontrivial Γ := nontrivial_of_ne _ _ (h0 p.1 p.2)
   by_contra hcp
   -- Among the terms, each valued by its own valuation, let the one at `(i, k)` be largest.
   obtain ⟨⟨i, k⟩, hik, hmax⟩ := s.exists_max_image (fun p ↦ u p.1 (c p • b p.1 p.2)) ⟨p, hp⟩
