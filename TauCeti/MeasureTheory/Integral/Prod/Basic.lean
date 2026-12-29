@@ -50,6 +50,8 @@ Small pieces of product-measure theory with no `L²` or inner-product content.
   truncating relation is jointly measurable, and
   `TauCeti.aestronglyMeasurable_setIntegral_of_measurableSet` is its Bochner form for a jointly
   measurable integrand, such as the retarded Duhamel integral `t ↦ ∫_{s < t} K t s ds`.
+* `Measurable.setLIntegral_Ioc`: for measurable `a`, `b` and jointly measurable `g`, the integral
+  of `g (x, ·)` over `(a x, b x]` is measurable in `x`.
 * `TauCeti.measurable_setLIntegral_closedBall`: for a measurable `g` on `X × X`, the integral of
   `g (x, ·)` over `closedBall x t` is measurable in `x`.
 * `MeasureTheory.Integrable.integral_norm_mul_mul_prod_le`: the integrated norm of a separated
@@ -805,6 +807,20 @@ theorem ae_eq_zero_prod_of_forall_integral_mul_eq_zero {ι : Type*} [Countable �
     exact lintegral_eq_zero_of_ae_eq_zero (by filter_upwards [hy] with t ht; simp [ht])
   filter_upwards [(lintegral_eq_zero_iff' hG.aestronglyMeasurable.eNorm).1 hlin] with z hz
   simpa using hz
+
+/-- For a jointly measurable `g`, measurable endpoints `a` and `b` and an s-finite measure `μ`, the
+integral of `g (x, ·)` over the variable interval `(a x, b x]` is measurable in `x`. -/
+theorem _root_.Measurable.setLIntegral_Ioc {X ι : Type*} [MeasurableSpace X] [LinearOrder ι]
+    [TopologicalSpace ι] [OrderClosedTopology ι] [SecondCountableTopology ι] [MeasurableSpace ι]
+    [OpensMeasurableSpace ι] {μ : Measure ι} [SFinite μ] {g : X × ι → ℝ≥0∞} (hg : Measurable g)
+    {a b : X → ι} (ha : Measurable a) (hb : Measurable b) :
+    Measurable fun x ↦ ∫⁻ t in Set.Ioc (a x) (b x), g (x, t) ∂μ := by
+  have hS : MeasurableSet {z : X × ι | z.2 ∈ Set.Ioc (a z.1) (b z.1)} :=
+    (measurableSet_lt (ha.comp measurable_fst) measurable_snd).inter
+      (measurableSet_le measurable_snd (hb.comp measurable_fst))
+  convert (hg.indicator hS).lintegral_prod_right' (ν := μ) using 1
+  funext x
+  exact (lintegral_indicator measurableSet_Ioc _).symm
 
 section ClosedBall
 

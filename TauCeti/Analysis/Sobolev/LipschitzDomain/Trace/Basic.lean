@@ -30,7 +30,9 @@ function continuous up to the boundary, the local trace is the classical boundar
 cutoff product at the graph point (`W1p.lipschitzChartTrace_apply_ae_of_continuousOn`).
 These are the local operators used when assembling a boundary trace by a partition of unity;
 `Set.IsLipschitzDomainWith.exists_lipschitzChart_cutoffs` provides such a partition, with
-cutoffs satisfying the hypotheses of `W1p.lipschitzChartTrace`, on a bounded Lipschitz domain.
+cutoffs satisfying the hypotheses of `W1p.lipschitzChartTrace`, on a bounded Lipschitz domain, and
+`Set.IsLipschitzDomainWith.exists_lipschitzChart_cutoffs_frontier` keeps its boundary cutoffs, which
+sum to one on the frontier.
 
 Unlike reflection extension, taking a trace requires no shortening of the chart cylinder:
 the support need only lie inside the original cylinder.
@@ -254,5 +256,27 @@ theorem _root_.Set.IsLipschitzDomainWith.exists_lipschitzChart_cutoffs
     fun x hx => by rw [← hsum x hx, Finset.sum_coe_sort t (fun i => ψ i x)]⟩
   -- The shortened cylinder of the partition lies inside the full chart cylinder.
   exact (hψ i i.property).2.2.2.trans (preimage_mono normalCylinder_sub_subset)
+
+omit [MeasurableSpace E] [BorelSpace E] in
+/-- **Boundary cutoffs summing to one on the frontier.** A bounded Lipschitz domain `Omega` has
+finitely many Lipschitz boundary charts `e i`, `φ i` with radii `a i`, `b i` and smooth cutoffs
+`ψ i`, bounded together with their gradients by `M i` and supported in the chart cylinders, such
+that `∑ i, ψ i = 1` on the frontier of `Omega`. -/
+theorem _root_.Set.IsLipschitzDomainWith.exists_lipschitzChart_cutoffs_frontier
+    {Omega : Set (WithLp 2 (ℝ × E))} (hΩ : Omega.IsLipschitzDomainWith L)
+    (hb : Bornology.IsBounded Omega) :
+    ∃ (t : Finset (WithLp 2 (ℝ × E))) (e : t → WithLp 2 (ℝ × E) ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E))
+      (φ : t → E → ℝ) (a b : t → ℝ) (ψ : t → WithLp 2 (ℝ × E) → ℝ) (M : t → ℝ),
+      (∀ i, Omega.IsLipschitzChartWith L (e i) (φ i) (a i) (b i)) ∧
+      (∀ i, ContDiff ℝ ∞ (ψ i) ∧ 0 ≤ M i ∧ (∀ x, |ψ i x| ≤ M i) ∧ (∀ x, ‖∇ (ψ i) x‖ ≤ M i) ∧
+        tsupport (ψ i) ⊆ e i ⁻¹' normalCylinder (a i) (b i)) ∧
+      ∀ x ∈ frontier Omega, ∑ i, ψ i x = 1 := by
+  obtain ⟨t, e, φ, a, b, ψ₀, ψ, M, hchart, ⟨-, -, hψ₀Ω⟩, hψ, hsum⟩ :=
+    hΩ.exists_lipschitzChart_cutoffs hb
+  refine ⟨t, e, φ, a, b, ψ, M, hchart, hψ, fun x hx ↦ ?_⟩
+  -- The interior cutoff vanishes on the frontier, since `Omega` is open.
+  have hx₀ : ψ₀ x = 0 := image_eq_zero_of_notMem_tsupport fun hxs ↦
+    (((isLipschitzDomainWith_iff _ _).1 hΩ).1.frontier_eq ▸ hx).2 (hψ₀Ω hxs)
+  rw [← hsum x (frontier_subset_closure hx), hx₀, zero_add]
 
 end TauCeti

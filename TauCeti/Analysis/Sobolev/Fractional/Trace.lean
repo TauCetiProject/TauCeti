@@ -8,13 +8,13 @@ module
 public import TauCeti.Analysis.Sobolev.Fractional.Basic
 public import TauCeti.Analysis.Sobolev.Trace.Epigraph.Basic
 
-import Mathlib.Analysis.Calculus.ContDiff.WithLp
-import TauCeti.Analysis.Calculus.FDeriv.WithLp
 import TauCeti.Analysis.Calculus.SegmentIncrement
 import TauCeti.MeasureTheory.Constructions.HaarToSphere
 import TauCeti.MeasureTheory.Function.Lp.Translation
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.MeasureTheory.Integral.Hardy
+import TauCeti.MeasureTheory.Integral.Prod.Basic
+import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace.Prod
 
 /-!
 # Gagliardo's trace estimate on the half-space
@@ -25,10 +25,11 @@ finite Gagliardo–Slobodeckij energy of order `1 - 1 / p`, and
 
 `∫∫ |f x - f y|ᵖ / |x - y| ^ (n + p - 1) dx dy ≤ C ∫_{x₁ > a} |Du|ᵖ`.
 
-This file proves the estimate for `C¹` functions, then for the traces of functions in `W^{1,p}` of
-the half-space, and then, by flattening, for the traces of functions in `W^{1,p}` of the region
-above a Lipschitz graph, with a constant that depends on the graph only through its Lipschitz
-constant.
+This file proves this estimate, in which only the derivative of `u` enters, for `C¹` functions and
+then for the traces of functions in `W^{1,p}` of the half-space. By flattening, it then bounds the
+trace of a function `u` in `W^{1,p}` of the region above the graph of a `K`-Lipschitz function, read
+in the tangential coordinate, by the full Sobolev norm: its energy is at most
+`C ((1 + K) ‖u‖_{W^{1,p}})ᵖ`, with a constant `C` that is the same for all graphs.
 
 ## Proof
 
@@ -39,19 +40,22 @@ For an increment `h` put `r = ‖h‖`. Going from `(a, y)` up to `(a + r, y)`, 
 `A_r(y) = ∫₀ʳ |Du(a + t, y)| dt`.
 
 Take the `p`-th power, integrate in `y`, divide by `r ^ (n + p - 1)` and integrate in `h`. In polar
-coordinates the kernel becomes `r ^ -p`, so the first two terms contribute
-`∫ ∫₀^∞ (A_r(y) / r)ᵖ dr dy`, which Hardy's inequality (`TauCeti.hardy_le`) bounds on each normal
-line, and the third contributes at most `∫₀^∞ ∫ |Du(a + r, y)|ᵖ dy dr`. The estimate passes to
+coordinates the kernel becomes `r ^ -p`. Up to constants depending only on `n` and `p`, the first
+two terms therefore contribute at most `∫ ∫₀^∞ (A_r(y) / r)ᵖ dr dy`, which Hardy's inequality
+(`TauCeti.hardy_le`) bounds on each normal line, and the third contributes at most
+`∫₀^∞ ∫ |Du(a + r, y)|ᵖ dy dr`. The estimate passes to
 `W^{1,p}` by density of restrictions of test functions, since the energy is lower semicontinuous on
 `Lᵖ` (`TauCeti.lowerSemicontinuous_slobodeckijEnergy`).
 
 ## Main statements
 
-* `TauCeti.exists_slobodeckijEnergy_hyperplane_le`: the estimate for `C¹` functions.
-* `TauCeti.W1p.exists_slobodeckijEnergy_halfSpaceTrace_le`: the estimate for the trace on the
-  boundary of a half-space.
-* `TauCeti.W1p.exists_slobodeckijEnergy_normalEpigraphTrace_le`: the estimate for the trace on a
-  Lipschitz graph, read in the tangential coordinate.
+* `TauCeti.exists_slobodeckijEnergy_hyperplane_le`: the bound by `C ∫_{x₁ > a} |Du|ᵖ` for `C¹`
+  functions.
+* `TauCeti.W1p.exists_slobodeckijEnergy_halfSpaceTrace_le`: the bound by `C ‖∇u‖ᵖ` for the trace on
+  the boundary of a half-space.
+* `TauCeti.W1p.exists_slobodeckijEnergy_normalEpigraphTrace_le`: the bound by
+  `C ((1 + K) ‖u‖_{W^{1,p}})ᵖ` for the trace on the graph of a `K`-Lipschitz function, read in the
+  tangential coordinate.
 
 ## References
 
@@ -77,44 +81,6 @@ section Classical
 variable {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
   {u : WithLp 2 (ℝ × E) → G}
 
-omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-/-- A `C¹` function moves along the normal segment from `(a, y)` to `(a + r, y)` by at most the
-integral of its derivative there. -/
-private theorem eNorm_normal_sub_le [NormedSpace ℝ E] (hu : ContDiff ℝ 1 u) (a : ℝ) {r : ℝ}
-    (hr : 0 ≤ r) (y : E) :
-    ‖u (WithLp.toLp 2 (a + r, y)) - u (WithLp.toLp 2 (a, y))‖ₑ ≤
-      ∫⁻ t in Ioc 0 r, ‖fderiv ℝ u (WithLp.toLp 2 (a + t, y))‖ₑ := by
-  have h := enorm_sub_le_lintegral_fderiv_smul (u := fun z ↦ u (WithLp.toLp 2 (a, y) + z))
-    (hu.comp (contDiff_const.add contDiff_id)) (ω := WithLp.toLp 2 (1, (0 : E))) (by simp) hr
-  simpa [fderiv_comp_add_left, ← WithLp.toLp_smul, ← WithLp.toLp_add] using h
-
-/-- The tangential increment of a `C¹` function on a hyperplane `{t} × E` is at most `‖h‖` times
-its derivative there, in `Lᵖ`. -/
-private theorem lintegral_tangential_sub_rpow_le (hu : ContDiff ℝ 1 u) (t : ℝ) {q : ℝ}
-    (hq : 1 ≤ q) (h : E) :
-    ∫⁻ y, ‖u (WithLp.toLp 2 (t, y + h)) - u (WithLp.toLp 2 (t, y))‖ₑ ^ q ≤
-      ‖h‖ₑ ^ q * ∫⁻ y : E, ‖fderiv ℝ u (WithLp.toLp 2 (t, y))‖ₑ ^ q := by
-  have hg : ContDiff ℝ 1 (fun y : E ↦ u (WithLp.toLp 2 (t, y))) :=
-    hu.comp (WithLp.contDiff_toLp.comp (contDiff_const.prodMk contDiff_id))
-  refine (hg.lintegral_enorm_comp_add_sub_rpow_le (mu := volume) hq h).trans ?_
-  gcongr with y
-  rw [eNorm_le_iff_norm_le]
-  refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _) fun w ↦ ?_
-  rw [fderiv_comp_toLp_snd (hu.differentiable one_ne_zero _)]
-  simpa using (fderiv ℝ u (WithLp.toLp 2 (t, y))).le_opNorm (WithLp.toLp 2 (0, w))
-
-/-- The integrals of the derivative along the normal segments depend measurably on the height and
-the foot of the segment. -/
-private theorem measurable_lintegral_Ioc_fderiv (hu : ContDiff ℝ 1 u) (a : ℝ) :
-    Measurable fun z : ℝ × E ↦
-      ∫⁻ t in Ioc 0 z.1, ‖fderiv ℝ u (WithLp.toLp 2 (a + t, z.2))‖ₑ := by
-  have _ := hu.continuous_fderiv one_ne_zero
-  simp_rw [← lintegral_indicator measurableSet_Ioc]
-  refine Measurable.lintegral_prod_right' (f := fun w : (ℝ × E) × ℝ ↦
-    (Ioc 0 w.1.1).indicator (fun t ↦ ‖fderiv ℝ u (WithLp.toLp 2 (a + t, w.1.2))‖ₑ) w.2) ?_
-  exact Measurable.ite ((measurableSet_lt measurable_const measurable_snd).inter
-    (measurableSet_le measurable_snd (by fun_prop))) (by fun_prop) measurable_const
-
 /-- The bound of the three-segment estimate for increments of length `r`. -/
 private def segmentBound (u : WithLp 2 (ℝ × E) → G) (a q r : ℝ) : ℝ≥0∞ :=
   2 ^ (q - 1) * (2 ^ (q - 1) * (2 * ∫⁻ y : E,
@@ -124,8 +90,10 @@ private def segmentBound (u : WithLp 2 (ℝ × E) → G) (a q r : ℝ) : ℝ≥0
 private theorem measurable_segmentBound (hu : ContDiff ℝ 1 u) (a q : ℝ) :
     Measurable (segmentBound u a q) := by
   have _ := hu.continuous_fderiv one_ne_zero
-  have hI := ((measurable_lintegral_Ioc_fderiv hu a).pow_const q).lintegral_prod_right'
-    (ν := (volume : Measure E))
+  have hI := (((by fun_prop : Measurable fun z : (ℝ × E) × ℝ ↦
+    ‖fderiv ℝ u (WithLp.toLp 2 (a + z.2, z.1.2))‖ₑ).setLIntegral_Ioc (μ := volume)
+      (measurable_const (a := 0)) measurable_fst).pow_const q).lintegral_prod_right'
+        (ν := (volume : Measure E))
   have _ : Measurable fun r : ℝ ↦ ∫⁻ y : E, ‖fderiv ℝ u (WithLp.toLp 2 (a + r, y))‖ₑ ^ q :=
     Measurable.lintegral_prod_right'
       (f := fun z : ℝ × E ↦ ‖fderiv ℝ u (WithLp.toLp 2 (a + z.1, z.2))‖ₑ ^ q) (by fun_prop)
@@ -143,16 +111,16 @@ private theorem lintegral_boundary_sub_rpow_le (hu : ContDiff ℝ 1 u) (a : ℝ)
   set B : E → ℝ≥0∞ := fun y ↦
     ‖u (WithLp.toLp 2 (a + ‖h‖, y + h)) - u (WithLp.toLp 2 (a + ‖h‖, y))‖ₑ
   have _ := hu.continuous_fderiv one_ne_zero
-  have hA : Measurable A :=
-    (measurable_lintegral_Ioc_fderiv hu a).comp (measurable_const.prodMk measurable_id)
+  have hA : Measurable A := (by fun_prop : Measurable fun z : E × ℝ ↦
+    ‖fderiv ℝ u (WithLp.toLp 2 (a + z.2, z.1))‖ₑ).setLIntegral_Ioc measurable_const measurable_const
   have hK : (2 : ℝ≥0∞) ^ (q - 1) ≠ ∞ :=
     ENNReal.rpow_ne_top_of_nonneg (sub_nonneg.2 hq) ENNReal.ofNat_ne_top
   have hpt (y : E) : ‖u (WithLp.toLp 2 (a, y + h)) - u (WithLp.toLp 2 (a, y))‖ₑ ^ q ≤
       2 ^ (q - 1) * (2 ^ (q - 1) * (A (y + h) ^ q + A y ^ q) + B y ^ q) := by
     have h3 : ‖u (WithLp.toLp 2 (a, y + h)) - u (WithLp.toLp 2 (a, y))‖ₑ ≤
         (A (y + h) + A y) + B y := by
-      have h1 := eNorm_normal_sub_le hu a (norm_nonneg h) (y + h)
-      have h2 := eNorm_normal_sub_le hu a (norm_nonneg h) y
+      have h1 := hu.enorm_toLp_add_sub_le_lintegral_fderiv a (norm_nonneg h) (y + h)
+      have h2 := hu.enorm_toLp_add_sub_le_lintegral_fderiv a (norm_nonneg h) y
       rw [eNorm_sub_rev] at h1
       calc _ = ‖(u (WithLp.toLp 2 (a, y + h)) - u (WithLp.toLp 2 (a + ‖h‖, y + h))) +
             (u (WithLp.toLp 2 (a + ‖h‖, y)) - u (WithLp.toLp 2 (a, y))) +
@@ -170,23 +138,7 @@ private theorem lintegral_boundary_sub_rpow_le (hu : ContDiff ℝ 1 u) (a : ℝ)
     lintegral_const_mul' _ _ hK, lintegral_add_left (by fun_prop),
     lintegral_add_right_eq_self (fun y ↦ A y ^ q) h, ← two_mul, segmentBound, ofReal_norm]
   gcongr
-  exact lintegral_tangential_sub_rpow_le hu _ hq h
-
-/-- The integral over the half-space `(a, ∞) × E` in normal and tangential coordinates. -/
-private theorem setLIntegral_halfSpace_eq (a : ℝ) {F : WithLp 2 (ℝ × E) → ℝ≥0∞}
-    (hF : Measurable F) :
-    ∫⁻ x in {x | a < x.fst}, F x = ∫⁻ r in Ioi 0, ∫⁻ y, F (WithLp.toLp 2 (a + r, y)) := by
-  have hS : MeasurableSet {x : WithLp 2 (ℝ × E) | a < x.fst} :=
-    measurableSet_lt measurable_const (by fun_prop)
-  have h1 := (WithLp.volume_preserving_toLp ℝ E).setLIntegral_comp_preimage hS hF
-  have h2 : WithLp.toLp 2 ⁻¹' {x : WithLp 2 (ℝ × E) | a < x.fst} = Ioi a ×ˢ (univ : Set E) := by
-    ext z; simp
-  have h3 := (measurePreserving_add_left (volume : Measure ℝ) a).setLIntegral_comp_preimage
-    (measurableSet_Ioi (a := a)) (f := fun t ↦ ∫⁻ y, F (WithLp.toLp 2 (t, y)))
-    (Measurable.lintegral_prod_right' (f := fun z : ℝ × E ↦ F (WithLp.toLp 2 z)) (by fun_prop))
-  have h4 : (fun r : ℝ ↦ a + r) ⁻¹' Ioi a = Ioi 0 := by ext r; simp
-  rw [← h1, h2, Measure.volume_eq_prod, ← Measure.prod_restrict, Measure.restrict_univ,
-    lintegral_prod _ (by fun_prop), ← h3, h4]
+  exact hu.lintegral_enorm_toLp_add_sub_rpow_le _ hq h
 
 /-- **The radial integral.** After polar coordinates in the increment `h`, the three-segment
 estimate is integrated over `r = ‖h‖ ∈ (0, ∞)` by Hardy's inequality on every normal line. -/
@@ -199,11 +151,13 @@ private theorem lintegral_radial_le (hu : ContDiff ℝ 1 u) (a : ℝ) {q : ℝ} 
   have _ := hu.continuous_fderiv one_ne_zero
   have hK : (2 : ℝ≥0∞) ^ (q - 1) ≠ ∞ :=
     ENNReal.rpow_ne_top_of_nonneg (sub_nonneg.2 hq.le) ENNReal.ofNat_ne_top
-  have hA := measurable_lintegral_Ioc_fderiv hu a
+  have hA := (by fun_prop : Measurable fun z : (ℝ × E) × ℝ ↦
+    ‖fderiv ℝ u (WithLp.toLp 2 (a + z.2, z.1.2))‖ₑ).setLIntegral_Ioc (μ := volume)
+      (measurable_const (a := 0)) measurable_fst
   have hD : Measurable fun z : ℝ × E ↦ ‖fderiv ℝ u (WithLp.toLp 2 (a + z.1, z.2))‖ₑ ^ q := by
     fun_prop
-  rw [setLIntegral_halfSpace_eq a (by fun_prop), lintegral_add_right' _
-    hD.lintegral_prod_right'.aemeasurable, lintegral_const_mul' _ _ hK,
+  rw [AEMeasurable.setLIntegral_lt_fst_eq_lintegral_lintegral_toLp (by fun_prop),
+    lintegral_add_right' _ hD.lintegral_prod_right'.aemeasurable, lintegral_const_mul' _ _ hK,
     lintegral_const_mul' _ _ ENNReal.ofNat_ne_top, add_mul, one_mul, mul_assoc, mul_assoc]
   gcongr
   -- Exchange the two integrals and apply Hardy's inequality for every `y`.
@@ -271,8 +225,8 @@ theorem exists_slobodeckijEnergy_hyperplane_le (G : Type*) [NormedAddCommGroup G
   rcases eq_or_ne p ∞ with rfl | hp
   · -- The exponent `p.toReal` is zero, and the right side is the volume of the half-space.
     refine ⟨1, fun a u _ ↦ le_of_le_of_eq le_top ?_⟩
-    simp [setLIntegral_halfSpace_eq a (F := fun _ : WithLp 2 (ℝ × E) ↦ 1) measurable_const,
-      ENNReal.mul_top, NeZero.ne]
+    simp [(aemeasurable_const (b := (1 : ℝ≥0∞))).setLIntegral_lt_fst_eq_lintegral_lintegral_toLp
+      (V := E) (a := a), ENNReal.mul_top, NeZero.ne]
   have hp0 : p ≠ 0 := (zero_lt_one.trans hp1).ne'
   have hq : 1 < p.toReal := by simpa using (ENNReal.toReal_lt_toReal ENNReal.one_ne_top hp).2 hp1
   have hq0 : 0 < p.toReal := zero_lt_one.trans hq

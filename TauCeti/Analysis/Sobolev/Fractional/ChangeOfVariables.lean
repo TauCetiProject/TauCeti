@@ -10,6 +10,7 @@ public import TauCeti.MeasureTheory.Function.Lp.Precomposition
 public import TauCeti.MeasureTheory.Measure.Haar.Lipschitz
 import TauCeti.Analysis.Normed.Lp.ProdLp
 import TauCeti.MeasureTheory.Measure.Prod
+import TauCeti.MeasureTheory.Measure.Prod.Map
 import TauCeti.MeasureTheory.Measure.WithDensity
 import TauCeti.Topology.EMetricSpace.Rpow
 
@@ -34,9 +35,9 @@ When the map preserves the measure, only the kernel is distorted: for a measure-
 times that of `g` (`MeasureTheory.MeasurePreserving.slobodeckijEnergy_comp_le`). This bound holds
 for functions rather than classes of finite energy, so it also applies to operators, such as
 extensions by reflection, that are defined on all of `Lᵖ`. It is a case of
-`TauCeti.slobodeckijEnergy_comp_le_of_map_le`, in which the map may go to a space of another
-dimension and distort the measure by a bounded factor, as the projection of a Lipschitz graph to
-its base does.
+`AEMeasurable.slobodeckijEnergy_comp_le_of_map_le`, in which the map need only be Lipschitz on a
+set carrying the measure, may go to a space of another dimension and may distort the measure by a
+bounded factor, as the projection of a Lipschitz graph to its base does.
 -/
 
 public section
@@ -48,16 +49,21 @@ open scoped ENNReal NNReal
 
 namespace TauCeti
 
-/-- **Energy under a Lipschitz map of bounded volume distortion.** Let `f : E → F` be `K`-Lipschitz
-and push `μ` forward to at most `c ν`. If the energies of order `s` on `E` and of order `t` on `F`
-have the same nonnegative kernel exponent, `dim E + s p = dim F + t p ≥ 0`, then the energy of
-`g ∘ f` for `μ` is at most `(max K 1) ^ (dim E + s p) c²` times that of `g` for `ν`. The spaces may
-have different dimensions: `f` can be the projection of a graph in `ℝ × F` to `F`. -/
-theorem slobodeckijEnergy_comp_le_of_map_le {E F X : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [MeasurableSpace E] [NormedAddCommGroup F] [NormedSpace ℝ F]
-    [MeasurableSpace F] [OpensMeasurableSpace F] [SecondCountableTopology F] [NormedAddCommGroup X]
+/-- **Energy under a Lipschitz map of bounded volume distortion.** Let `f : E → F` be almost
+everywhere measurable for `μ` and `K`-Lipschitz on a set `S` carrying `μ`, and let it push `μ`
+forward to at most `c ν`, where `ν` is s-finite. If the energies of order `s` on `E` and of order
+`t` on `F` have the same nonnegative kernel exponent, `dim E + s p = dim F + t p ≥ 0`, then for
+every `g` almost everywhere strongly measurable for `ν` the energy of `g ∘ f` for `μ` is at most
+`(max K 1) ^ (dim E + s p) c²` times that of `g` for `ν`. The spaces may have different dimensions:
+`f` can be the projection of a graph in `ℝ × F` to `F`. A globally Lipschitz `f` is the case
+`S = Set.univ`. -/
+theorem _root_.AEMeasurable.slobodeckijEnergy_comp_le_of_map_le {E F X : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E] [NormedAddCommGroup F]
+    [NormedSpace ℝ F] [MeasurableSpace F] [OpensMeasurableSpace F] [SecondCountableTopology F]
+    [NormedAddCommGroup X]
     {μ : Measure E} {ν : Measure F} [SFinite ν] {f : E → F} {K : ℝ≥0} {c : ℝ≥0∞}
-    {s t : ℝ} {p : ℝ≥0∞} (hf : AEMeasurable f μ) (hfν : μ.map f ≤ c • ν) (hfK : LipschitzWith K f)
+    {s t : ℝ} {p : ℝ≥0∞} (hf : AEMeasurable f μ) (hfν : μ.map f ≤ c • ν) {S : Set E}
+    (hS : ∀ᵐ x ∂μ, x ∈ S) (hfK : LipschitzOnWith K f S)
     (hr : 0 ≤ (finrank ℝ E : ℝ) + s * p.toReal)
     (hst : (finrank ℝ E : ℝ) + s * p.toReal = (finrank ℝ F : ℝ) + t * p.toReal) {g : F → X}
     (hg : AEStronglyMeasurable g ν) :
@@ -71,21 +77,20 @@ theorem slobodeckijEnergy_comp_le_of_map_le {E F X : Type*} [NormedAddCommGroup 
   set G : F × F → ℝ≥0∞ := fun z ↦ ‖g z.1 - g z.2‖ₑ ^ p.toReal / ‖z.1 - z.2‖ₑ ^ r
   have hG : AEMeasurable G (ν.prod ν) :=
     ((hg.comp_fst.sub hg.comp_snd).eNorm.pow_const _).div (by fun_prop)
-  have hmap : (μ.prod μ).map (Prod.map f f) ≤ c ^ 2 • ν.prod ν := by
-    rw [← Measure.map_prod_map_of_aemeasurable μ μ hf hf]
-    refine (Measure.prod_mono hfν hfν).trans_eq ?_
-    rw [Measure.prod_smul_left, Measure.prod_smul_right, smul_smul, sq]
+  have hmap : (μ.prod μ).map (Prod.map f f) ≤ c ^ 2 • ν.prod ν :=
+    sq c ▸ hf.map_prodMap_le_smul hf hfν hfν
   have hG' : AEMeasurable G ((μ.prod μ).map (Prod.map f f)) :=
     hG.mono_ac ((Measure.absolutelyContinuous_of_le hmap).trans Measure.smul_absolutelyContinuous)
   calc slobodeckijEnergy μ s p (g ∘ f)
       ≤ ∫⁻ z, (↑(max K 1) : ℝ≥0∞) ^ r * G (Prod.map f f z) ∂μ.prod μ := by
         rw [slobodeckijEnergy_def]
-        refine lintegral_mono fun z ↦ ?_
+        refine lintegral_mono_ae ?_
+        filter_upwards [Measure.ae_prod_fst_and_snd hS hS] with z hz
         simp only [G, Function.comp_apply, Prod.map_fst, Prod.map_snd, div_eq_mul_inv]
         rw [mul_left_comm]
         gcongr
         simpa only [eDist_eq_eNorm_sub] using
-          hfK.lipschitzOnWith.inv_edist_rpow_le hr (Set.mem_univ z.1) (Set.mem_univ z.2)
+          hfK.inv_edist_rpow_le hr hz.1 hz.2
     _ = (↑(max K 1) : ℝ≥0∞) ^ r * ∫⁻ z, G z ∂(μ.prod μ).map (Prod.map f f) := by
         rw [lintegral_const_mul' _ _ (by finiteness), lintegral_map' hG' (hf.prodMap hf)]
     _ ≤ (↑(max K 1) : ℝ≥0∞) ^ r * ∫⁻ z, G z ∂(c ^ 2 • ν.prod ν) := by
@@ -115,8 +120,8 @@ theorem slobodeckijEnergy_comp_le (hf : MeasurePreserving f μ ν) (hfK : Lipsch
   swap
   · simp [slobodeckijEnergy_def, Measure.prod_eq_zero_of_not_sfinite hμ]
   have : SFinite ν := hf.map_eq ▸ inferInstance
-  simpa using slobodeckijEnergy_comp_le_of_map_le (c := 1) hf.aemeasurable
-    (by rw [one_smul, hf.map_eq]) hfK hr rfl hg
+  simpa using hf.aemeasurable.slobodeckijEnergy_comp_le_of_map_le (c := 1)
+    (by rw [one_smul, hf.map_eq]) (ae_of_all _ Set.mem_univ) hfK.lipschitzOnWith hr rfl hg
 
 end MeasureTheory.MeasurePreserving
 
@@ -142,10 +147,8 @@ theorem map_slobodeckijMeasure_le (he : LipschitzOnWith K e e.source)
   let w := fun z : E × E => (‖z.1 - z.2‖ₑ ^ q)⁻¹
   let A := (↑(max K 1) : ℝ≥0∞) ^ |q|
   let B := (K : ℝ≥0∞) ^ finrank ℝ E
-  have hp : (μ.prod μ).map (Prod.map e e) ≤ B ^ 2 • ν.prod ν := by
-    rw [← Measure.map_prod_map_of_aemeasurable μ μ hm hm]
-    refine (Measure.prod_mono hv hv).trans_eq ?_
-    rw [Measure.prod_smul_left, Measure.prod_smul_right, smul_smul, sq]
+  have hp : (μ.prod μ).map (Prod.map e e) ≤ B ^ 2 • ν.prod ν :=
+    sq B ▸ hm.map_prodMap_le_smul hm hv hv
   have hw : w ≤ᵐ[μ.prod μ] A • (w ∘ Prod.map e e) := by
     have hx : ∀ᵐ x ∂μ, x ∈ e.source := ae_restrict_mem e.open_source.measurableSet
     filter_upwards [Measure.ae_prod_fst_and_snd hx hx] with z hz

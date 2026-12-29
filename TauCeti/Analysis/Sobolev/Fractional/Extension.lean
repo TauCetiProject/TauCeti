@@ -288,7 +288,7 @@ private theorem slobodeckijEnergy_interiorExtension_le {s : ℝ} (hs0 : 0 < s) (
       indicator_apply_eq_zero.2 fun _ ↦ by rw [image_eq_zero_of_notMem_tsupport hx, zero_smul]
   rw [slobodeckijEnergy_congr_ae (coeFn_interiorExtension ψ u)]
   exact (slobodeckijEnergy_le_restrict_add_of_cthickening_subset hp0 hp le_rfl hδΩ
-    (aestronglyMeasurable_indicator_smul ψ u) hGK).trans (hAb u)
+    (aestronglyMeasurable_indicator_smul ψ u).eNorm hGK).trans (hAb u)
 
 /-- **A boundary piece above the graph.** If, in chart coordinates, the support of `ψ` has its
 closed `δ`-thickening inside the chart cylinder, the energy above the graph of the boundary piece
@@ -323,7 +323,7 @@ private theorem slobodeckijEnergy_chartLocalization_le {s : ℝ} (hp : p ≠ ∞
     fun z hz ↦ (h.symm_mem_iff hz.1).2 ((mem_normalEpigraph φc z).1 hz.2)
   rw [slobodeckijEnergy_congr_ae hv]
   refine (slobodeckijEnergy_le_restrict_add_of_cthickening_subset hp0 hp
-    Measure.restrict_le_self hδC ((Lp.aestronglyMeasurable _).congr hv) hK).trans ?_
+    Measure.restrict_le_self hδC ((Lp.aestronglyMeasurable _).congr hv).eNorm hK).trans ?_
   rw [Measure.restrict_restrict (isOpen_normalCylinder a b).measurableSet]
   gcongr ?_ + 2 * _ * ?_
   · -- Returning to the original coordinates does not change the energy.

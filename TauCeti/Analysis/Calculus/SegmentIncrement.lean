@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.TaylorIntegral
+public import Mathlib.Analysis.Normed.Lp.ProdLp
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.ContDiff
 
 import Mathlib.Analysis.Calculus.ContDiff.Operations
@@ -32,6 +33,8 @@ zero-length segment these hypotheses hold trivially.
   real-integral estimate.
 * `TauCeti.enorm_sub_le_lintegral_fderiv_smul`: for a `C¹` function, the increment between two
   points `a • ω` and `b • ω` of the line through a unit vector `ω`.
+* `ContDiff.enorm_toLp_add_sub_le_lintegral_fderiv`: for a `C¹` function on `WithLp p (ℝ × E)`, the
+  increment between `(a, y)` and `(a + r, y)`.
 * `TauCeti.enorm_apply_smul_le_lintegral_Ici`, `TauCeti.enorm_apply_smul_le_lintegral_Ioc`: the
   bounds of a `C¹` function along a ray by the integral of the norm of its derivative.
 
@@ -150,6 +153,16 @@ theorem enorm_sub_le_lintegral_fderiv_smul {ω : E} (hu : ContDiff ℝ 1 u) (hω
     simpa only [zero_add] using (hu.differentiable one_ne_zero (0 + t • ω)).deriv_comp_add_smul
   simpa only [hd, ← ofReal_norm, hω, ENNReal.ofReal_one, mul_one] using
     (fderiv ℝ u (t • ω)).le_opENorm ω
+
+/-- A `C¹` function on `WithLp p (ℝ × E)` moves along the segment from `(a, y)` to `(a + r, y)` in
+the first coordinate by at most the integral of the norm of its derivative there. -/
+theorem _root_.ContDiff.enorm_toLp_add_sub_le_lintegral_fderiv {p : ℝ≥0∞} [Fact (1 ≤ p)]
+    {u : WithLp p (ℝ × E) → F} (hu : ContDiff ℝ 1 u) (a : ℝ) {r : ℝ} (hr : 0 ≤ r) (y : E) :
+    ‖u (WithLp.toLp p (a + r, y)) - u (WithLp.toLp p (a, y))‖ₑ ≤
+      ∫⁻ t in Ioc 0 r, ‖fderiv ℝ u (WithLp.toLp p (a + t, y))‖ₑ := by
+  have h := enorm_sub_le_lintegral_fderiv_smul (u := fun z ↦ u (WithLp.toLp p (a, y) + z))
+    (hu.comp (contDiff_const.add contDiff_id)) (ω := WithLp.toLp p (1, (0 : E))) (by simp) hr
+  simpa [fderiv_comp_add_left, ← WithLp.toLp_smul, ← WithLp.toLp_add] using h
 
 open Metric
 
