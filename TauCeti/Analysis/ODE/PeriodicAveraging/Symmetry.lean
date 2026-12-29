@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.ODE.PeriodicAveraging.Primitive
 public import TauCeti.MeasureTheory.Integral.IntervalIntegral.Antiperiodic
-public import Mathlib.Algebra.Group.EvenFunction
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.Algebra.Ring.Periodic
