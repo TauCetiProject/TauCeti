@@ -177,7 +177,8 @@ theorem hasLocalEigenunits_pushforwardFrobenius
   hasLocalEigenunits_pushforwardSheafι (φ := (spaYFrobeniusRingIso P hI h).hom)
     (isColimitCoforkMapOfIsColimit (PresheafedSpace.forget _) _
       (isColimitQuotientRingCofork P hI h))
-    (nonwanderingSet_spaYFrobenius_base P hI) c.isUnit
+    (nonwanderingSet_spaYFrobenius_base P hI)
+    (c.isUnit.map ((pushforwardSheafι (quotientRingHom P hI h)).hom.app _).hom)
 
 /-- **`𝒪(n)` is an invertible sheaf** of `𝒪_𝒳`-modules. -/
 instance isInvertible_twist (n : ℤ) : SheafOfModules.IsInvertible.{v} (twist P hI h n) :=

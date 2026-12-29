@@ -12,6 +12,7 @@ public import TauCeti.Geometry.RingedSpace.PresheafedSpace.CyclicQuotient
 
 import TauCeti.CategoryTheory.Aut.Basic
 import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.Gluing
+import TauCeti.Topology.Category.TopCat.CyclicQuotient
 
 /-!
 # The quotient of a pre-adic space by an automorphism
@@ -76,7 +77,8 @@ variable {X : PreAdicSpace.{u}} {φ : X ⟶ X} [IsIso φ]
   {w : 𝟙 X.toPresheafedSpace ≫ q = φ.toHom ≫ q} (hq : IsColimit (Cofork.ofπ q w))
 
 /-- The homeomorphism underlying the automorphism `φ`. Its underlying function is `φ.base` by
-definition, so `rfl` proves the hypothesis `he` of the results on presheafed spaces. -/
+definition, so `rfl` proves the hypothesis `he` of the results on presheafed spaces
+and on topological spaces. -/
 private abbrev homeo (φ : X ⟶ X) [IsIso φ] : X ≃ₜ X :=
   TopCat.homeoOfIso (asIso φ.toHom.base)
 
@@ -115,7 +117,7 @@ spaces over the quotient, a power of `φ`. -/
 private theorem exists_hom_base_eq {x x' : X} (h : q.base x = q.base x') :
     ∃ g : X ⟶ X, g.toHom ≫ q = q ∧ g.base x' = x := by
   obtain ⟨n, hn⟩ :=
-    (PresheafedSpace.base_eq_base_iff_of_isColimit_cyclicQuotient
+    (TopCat.apply_eq_apply_iff_of_isColimit_cyclicQuotient
       (isColimitCoforkMapOfIsColimit (PresheafedSpace.forget _) w hq) (e := homeo φ) rfl).mp h
   let γ : Aut X := .of (asIso φ)
   -- the underlying morphism of `φ ^ n` is the power of the underlying morphism of `φ`
@@ -155,9 +157,8 @@ automorphism `φ` without non-wandering points, and a coequalizer `q : X ⟶ Z` 
 `x`. -/
 def cyclicQuotient : PreAdicSpace.{u} :=
   descend (fun _ : Unit ↦ X) (fun _ ↦ q)
-    (fun z ↦ ⟨(), (PresheafedSpace.isOpenQuotientMap_base_of_isColimit_cyclicQuotient
-      (isColimitCoforkMapOfIsColimit (PresheafedSpace.forget _) w hq)
-      (e := TopCat.homeoOfIso (asIso φ.toHom.base)) rfl).surjective z⟩)
+    (fun z ↦ ⟨(), (TopCat.isQuotientMap_of_isColimit_cofork _
+      (isColimitCoforkMapOfIsColimit (PresheafedSpace.forget _) w hq)).surjective z⟩)
     fun _ x ↦ isIso_stalkMap_of_notMem_nonwanderingSet hq hX (hφ ▸ Set.notMem_empty x)
 
 end Defs
@@ -180,7 +181,7 @@ theorem toCyclicQuotient_toHom : (toCyclicQuotient hq hX hφ).toHom = q :=
 theorem isOpenQuotientMap_toCyclicQuotient_base :
     IsOpenQuotientMap (toCyclicQuotient hq hX hφ).base := by
   rw [congrArg PresheafedSpace.Hom.base (toCyclicQuotient_toHom hq hX hφ)]
-  exact PresheafedSpace.isOpenQuotientMap_base_of_isColimit_cyclicQuotient
+  exact TopCat.isOpenQuotientMap_of_isColimit_cyclicQuotient
     (isColimitCoforkMapOfIsColimit (PresheafedSpace.forget _) w hq) (e := homeo φ) rfl
 
 /-- **The points of the quotient are the orbits**: two points of `X` have the same image in the
@@ -189,7 +190,7 @@ theorem toCyclicQuotient_base_eq_iff {e : X ≃ₜ X} (he : ⇑φ.base = e) {x y
     (toCyclicQuotient hq hX hφ).base x = (toCyclicQuotient hq hX hφ).base y ↔
       ∃ n : ℤ, (e ^ n) y = x := by
   rw [congrArg PresheafedSpace.Hom.base (toCyclicQuotient_toHom hq hX hφ)]
-  exact PresheafedSpace.base_eq_base_iff_of_isColimit_cyclicQuotient
+  exact TopCat.apply_eq_apply_iff_of_isColimit_cyclicQuotient
     (isColimitCoforkMapOfIsColimit (PresheafedSpace.forget _) w hq) he
 
 /-- **The quotient of a sheafy pre-adic space by an automorphism is sheafy.** -/

@@ -10,6 +10,8 @@ public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.Comap
 public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.CyclicQuotient
 public import TauCeti.Geometry.RingedSpace.PresheafedSpace.Restrict
 
+import TauCeti.Topology.Category.TopCat.CyclicQuotient
+
 /-!
 # The Fargues–Fontaine curve for ramified Witt vectors, as a pre-adic space
 
@@ -380,7 +382,7 @@ instance : Epi (ramifiedQuotientPresheafedHom P hI hπ hR) :=
 /-- The projection `𝒴 ⟶ X` of presheafed spaces is an open quotient map. -/
 theorem isOpenQuotientMap_ramifiedQuotientPresheafedHom_base :
     IsOpenQuotientMap (ramifiedQuotientPresheafedHom P hI hπ hR).base :=
-  PresheafedSpace.isOpenQuotientMap_base_of_isColimit_cyclicQuotient
+  TopCat.isOpenQuotientMap_of_isColimit_cyclicQuotient
     (isColimitCoforkMapOfIsColimit (PresheafedSpace.forget _) _
       (isColimitRamifiedQuotientPresheafedCofork P hI hπ hR))
     (ramifiedSpaYFrobeniusIso_hom_base P hI hπ hR)
@@ -391,7 +393,7 @@ theorem ramifiedQuotientPresheafedHom_base_eq_iff {y z : ramifiedSpaY π ϖ} :
     (ramifiedQuotientPresheafedHom P hI hπ hR).base y =
         (ramifiedQuotientPresheafedHom P hI hπ hR).base z ↔
       ∃ n : ℤ, (ramifiedFrobeniusHomeomorph hI hπ hR ^ n) z = y :=
-  PresheafedSpace.base_eq_base_iff_of_isColimit_cyclicQuotient
+  TopCat.apply_eq_apply_iff_of_isColimit_cyclicQuotient
     (isColimitCoforkMapOfIsColimit (PresheafedSpace.forget _) _
       (isColimitRamifiedQuotientPresheafedCofork P hI hπ hR))
     (ramifiedSpaYFrobeniusIso_hom_base P hI hπ hR)
