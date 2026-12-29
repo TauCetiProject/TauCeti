@@ -7,6 +7,9 @@ module
 
 public import TauCeti.Analysis.Normed.Algebra.GroupAlgebra.Basic
 public import TauCeti.MeasureTheory.Measure.Count.Topology
+import TauCeti.MeasureTheory.Group.ModularCharacter
+import TauCeti.MeasureTheory.Integral.Bochner.SumMeasure
+import TauCeti.MeasureTheory.Measure.Count.Integrable
 
 /-!
 # Point masses in the convolution algebra of a discrete group
@@ -14,8 +17,15 @@ public import TauCeti.MeasureTheory.Measure.Count.Topology
 For a discrete group `G` the convolution algebra `ℓ¹(G)` is `TauCeti.L1GroupAlgebra 𝕜 count`, for
 the counting measure on `G`. This file defines the point mass `δ_g`, the indicator function of
 `{g}`, as the element `TauCeti.L1GroupAlgebra.pointMass 𝕜 g` of this algebra. It has norm `1`
-(`TauCeti.L1GroupAlgebra.norm_pointMass`), and `δ_g * δ_h = δ_(g * h)`
-(`TauCeti.L1GroupAlgebra.pointMass_mul_pointMass`).
+(`TauCeti.L1GroupAlgebra.norm_pointMass`) and integral `1`
+(`TauCeti.L1GroupAlgebra.integral_pointMass`).
+
+Convolution with `δ_g` on the left is left translation by `g`
+(`TauCeti.L1GroupAlgebra.pointMass_mul`), and on the right it is right translation by `g⁻¹`
+(`TauCeti.L1GroupAlgebra.mul_pointMass`). Hence `δ_g * δ_h = δ_(g * h)`
+(`TauCeti.L1GroupAlgebra.pointMass_mul_pointMass`), and `δ_1` is a two-sided identity of `ℓ¹(G)`
+(`TauCeti.L1GroupAlgebra.pointMass_one_mul`, `TauCeti.L1GroupAlgebra.mul_pointMass_one`). The
+involution sends `δ_g` to `δ_(g⁻¹)` (`TauCeti.L1GroupAlgebra.star_pointMass`).
 
 ## References
 
@@ -34,22 +44,16 @@ section MeasurableSingletonClass
 
 variable [MeasurableSingletonClass G]
 
-/-- The indicator function of a point is integrable for the counting measure. -/
-private theorem integrable_indicator_singleton (g : G) :
-    Integrable (indicator {g} 1 : G → 𝕜) count :=
-  (integrable_indicator_iff (measurableSet_singleton _)).2 <|
-    integrableOn_const (by simp) (by simp)
-
 variable (𝕜) in
 /-- The point mass `δ_g` in `ℓ¹(G)`: the class of the indicator function of `{g}`. -/
 noncomputable def pointMass (g : G) : L1GroupAlgebra 𝕜 (count : Measure G) :=
-  ofIntegrable (integrable_indicator_singleton g)
+  ofIntegrable (integrable_indicator_singleton_count g 1)
 
 /-- The point mass at `g` is the indicator function of `{g}`. This is an equality of functions, as
 only the empty set is null for the counting measure. -/
 @[simp]
 theorem coeFn_ofConv_pointMass (g : G) : ⇑(pointMass 𝕜 g).ofConv = indicator {g} 1 :=
-  funext (ae_count_iff.1 (coeFn_ofConv_ofIntegrable (integrable_indicator_singleton g)))
+  funext (ae_count_iff.1 (coeFn_ofConv_ofIntegrable (integrable_indicator_singleton_count g 1)))
 
 /-- Point masses have norm `1`. -/
 @[simp]
@@ -59,20 +63,70 @@ theorem norm_pointMass (g : G) : ‖pointMass 𝕜 g‖ = 1 := by
   rw [integral_indicator (measurableSet_singleton _)]
   simp
 
+/-- Point masses have integral `1`. -/
+theorem integral_pointMass (g : G) : ∫ x, (pointMass 𝕜 g).ofConv x ∂count = 1 := by
+  rw [coeFn_ofConv_pointMass, integral_indicator (measurableSet_singleton _)]
+  simp
+
 end MeasurableSingletonClass
+
+variable [Group G] [TopologicalSpace G] [DiscreteTopology G] [BorelSpace G]
+
+/-- Left translation by `g` moves the point mass at `h` to `g * h`. -/
+@[simp]
+theorem leftTranslation_pointMass (g h : G) :
+    leftTranslation 𝕜 count g (pointMass 𝕜 h) = pointMass 𝕜 (g * h) := by
+  ext1
+  refine Lp.ext ((coeFn_ofConv_leftTranslation _ _).trans (.of_forall fun x ↦ ?_))
+  classical simp [indicator_apply, inv_mul_eq_iff_eq_mul]
+
+/-- The involution sends the point mass at `g` to the point mass at `g⁻¹`. -/
+@[simp]
+theorem star_pointMass (g : G) : star (pointMass 𝕜 g) = pointMass 𝕜 g⁻¹ := by
+  ext1
+  refine Lp.ext ((coeFn_ofConv_star _).trans (.of_forall fun x ↦ ?_))
+  classical
+  simp [modularCharacter_eq_one_of_discreteTopology, indicator_apply, inv_eq_iff_eq_inv, apply_ite]
+
+/-- Weighted right translation by `g` moves the point mass at `h` to `h * g⁻¹`. -/
+@[simp]
+theorem rightTranslation_pointMass (g h : G) :
+    rightTranslation 𝕜 count g (pointMass 𝕜 h) = pointMass 𝕜 (h * g⁻¹) := by
+  apply star_injective
+  simp [star_rightTranslation]
+
+/-- Convolution on the left with the point mass at `g` is left translation by `g`. -/
+theorem pointMass_mul (g : G) (f : L1GroupAlgebra 𝕜 (count : Measure G)) :
+    pointMass 𝕜 g * f = leftTranslation 𝕜 count g f := by
+  ext1
+  refine Lp.ext (((ofConv_mul_ae_eq _ _).trans (.of_forall fun x ↦ ?_)).trans
+    (coeFn_ofConv_leftTranslation g f).symm)
+  beta_reduce
+  rw [integral_count_eq_single g fun y hy ↦ by simp [hy]]
+  simp
+
+/-- Convolution on the right with the point mass at `g` is right translation by `g⁻¹`. -/
+theorem mul_pointMass (f : L1GroupAlgebra 𝕜 (count : Measure G)) (g : G) :
+    f * pointMass 𝕜 g = rightTranslation 𝕜 count g⁻¹ f := by
+  apply star_injective
+  rw [star_mul, star_pointMass, pointMass_mul, star_rightTranslation]
 
 /-- The convolution of the point masses at `g` and `h` is the point mass at `g * h`. -/
 @[simp]
-theorem pointMass_mul_pointMass [Group G] [TopologicalSpace G] [DiscreteTopology G] [BorelSpace G]
-    (g h : G) : pointMass 𝕜 g * pointMass 𝕜 h = pointMass 𝕜 (g * h) := by
-  ext1
-  refine Lp.ext ((ofConv_mul_ae_eq _ _).trans (.of_forall fun x ↦ ?_))
-  have key (y : G) :
-      indicator {g} (1 : G → 𝕜) y * indicator {h} (1 : G → 𝕜) (y⁻¹ * x) =
-        indicator {g} (fun y ↦ indicator {h} (1 : G → 𝕜) (y⁻¹ * x)) y := by
-    by_cases hy : y = g <;> simp [hy]
-  simp only [coeFn_ofConv_pointMass, key]
-  rw [integral_indicator (measurableSet_singleton _)]
-  classical simp [indicator_apply, inv_mul_eq_iff_eq_mul]
+theorem pointMass_mul_pointMass (g h : G) :
+    pointMass 𝕜 g * pointMass 𝕜 h = pointMass 𝕜 (g * h) := by
+  rw [pointMass_mul, leftTranslation_pointMass]
+
+/-- The point mass at `1` is a left identity of `ℓ¹(G)`. -/
+@[simp]
+theorem pointMass_one_mul (f : L1GroupAlgebra 𝕜 (count : Measure G)) :
+    pointMass 𝕜 1 * f = f := by
+  simp [pointMass_mul]
+
+/-- The point mass at `1` is a right identity of `ℓ¹(G)`. -/
+@[simp]
+theorem mul_pointMass_one (f : L1GroupAlgebra 𝕜 (count : Measure G)) :
+    f * pointMass 𝕜 1 = f := by
+  simp [mul_pointMass]
 
 end TauCeti.L1GroupAlgebra

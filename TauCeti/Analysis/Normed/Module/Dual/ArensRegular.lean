@@ -29,7 +29,8 @@ The failure of regularity is measured on each side of the pairing.
 * The *weakly almost periodic functionals* `B.weaklyAlmostPeriodic` are those `f` in the dual of `G`
   for which the operator `x ↦ (y ↦ f (B x y))` is weakly compact. Equivalently, both extensions
   agree at `f` for all bidual arguments (`ContinuousLinearMap.mem_weaklyAlmostPeriodic_iff`). They
-  form a closed subspace, which is everything exactly when `B` is regular.
+  form a closed subspace, which is everything exactly when `B` is regular, and which does not
+  depend on the order of the two variables (`ContinuousLinearMap.weaklyAlmostPeriodic_flip`).
 
 Hence `B` is Arens regular iff every operator `x ↦ (y ↦ f (B x y))` is weakly compact
 (`ContinuousLinearMap.isArensRegular_iff_isWeaklyCompact`), and iff for all bounded sequences `a`,
@@ -121,7 +122,8 @@ theorem mem_arensTopologicalCenter_iff_continuous {B : E →L[𝕜] F →L[𝕜]
 @[simp]
 theorem inclusionInDoubleDual_mem_arensTopologicalCenter (B : E →L[𝕜] F →L[𝕜] G) (x : E) :
     inclusionInDoubleDual 𝕜 E x ∈ B.arensTopologicalCenter :=
-  B.continuous_toWeakDual_arensExtension_inclusionInDoubleDual_right x
+  mem_arensTopologicalCenter_iff_continuous.2
+    (B.continuous_toWeakDual_arensExtension_inclusionInDoubleDual_right x)
 
 end Defs
 
@@ -147,6 +149,7 @@ theorem mem_arensTopologicalCenter_iff {B : E →L[𝕜] F →L[𝕜] G}
   simpa using congr_fun key (StrongDual.toWeakDual y)
 
 /-- A bounded bilinear map is Arens regular iff its topological center is the whole bidual. -/
+@[simp]
 theorem arensTopologicalCenter_eq_top_iff {B : E →L[𝕜] F →L[𝕜] G} :
     B.arensTopologicalCenter = ⊤ ↔ B.IsArensRegular := by
   simp only [Submodule.eq_top_iff', mem_arensTopologicalCenter_iff, isArensRegular_iff]
@@ -217,12 +220,13 @@ theorem IsArensRegular.of_norm_le_mul_norm (hB' : B'.IsArensRegular) (S : E →L
     (T : F →L[𝕜] F') (U : G →L[𝕜] G') (h : ∀ x y, U (B x y) = B' (S x) (T y)) {K : ℝ≥0}
     (hU : ∀ z, ‖z‖ ≤ K * ‖U z‖) : B.IsArensRegular := by
   rw [isArensRegular_iff] at hB' ⊢
+  have h' b a : U (B.flip b a) = B'.flip (T b) (S a) := by simpa only [flip_apply] using h a b
   intro x y
   ext f
   -- `f` extends along `U`, so it is enough to compare after applying the second adjoint of `U`.
   obtain ⟨g, rfl⟩ := U.surjective_precomp_of_norm_le_mul_norm hU f
   have h₁ := congr($(precomp_precomp_arensExtension B B' S T U h x y) g)
-  have h₂ := congr($(precomp_precomp_arensExtension B.flip B'.flip T S U (fun b a ↦ h a b) y x) g)
+  have h₂ := congr($(precomp_precomp_arensExtension B.flip B'.flip T S U h' y x) g)
   simpa using h₁.trans (congr($(hB' _ _) g).trans h₂.symm)
 
 /-- Arens regularity passes to quotients: if `U (B x y) = B' (S x) (T y)` with `S` and `T` open and
@@ -235,7 +239,8 @@ theorem IsArensRegular.of_isOpenMap (hB : B.IsArensRegular) (S : E →L[𝕜] E'
   obtain ⟨x, rfl⟩ := S.surjective_precomp_precomp_of_isOpenMap hS x
   obtain ⟨y, rfl⟩ := T.surjective_precomp_precomp_of_isOpenMap hT y
   rw [← precomp_precomp_arensExtension B B' S T U h, hB,
-    precomp_precomp_arensExtension B.flip B'.flip T S U fun b a ↦ h a b]
+    precomp_precomp_arensExtension B.flip B'.flip T S U fun b a ↦ by
+      simpa only [flip_apply] using h a b]
 
 end Inheritance
 
@@ -268,6 +273,14 @@ theorem mem_weaklyAlmostPeriodic_iff {B : E →L[𝕜] F →L[𝕜] G} {f : Stro
   rw [mem_weaklyAlmostPeriodic_iff_isWeaklyCompact, isWeaklyCompact_iff_forall_apply_comp_eq,
     forall_arensExtension_apply_eq_iff]
 
+/-- The weakly almost periodic functionals do not depend on the order of the two variables. -/
+@[simp]
+theorem weaklyAlmostPeriodic_flip {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+    (B : E →L[𝕜] F →L[𝕜] G) : B.flip.weaklyAlmostPeriodic = B.weaklyAlmostPeriodic := by
+  ext f
+  simp only [mem_weaklyAlmostPeriodic_iff, flip_flip]
+  exact ⟨fun h x y ↦ (h y x).symm, fun h y x ↦ (h x y).symm⟩
+
 /-- A functional `f` is weakly almost periodic iff for all bounded sequences `a` and `b` the
 iterated limits of `f (B (a m) (b n))` are equal whenever they exist. -/
 theorem mem_weaklyAlmostPeriodic_iff_forall_tendsto {B : E →L[𝕜] F →L[𝕜] G} {f : StrongDual 𝕜 G} :
@@ -292,6 +305,7 @@ theorem isClosed_weaklyAlmostPeriodic (B : E →L[𝕜] F →L[𝕜] G) :
     isClosed_eq (B.arensExtension x y).continuous (B.flip.arensExtension y x).continuous
 
 /-- A bounded bilinear map is Arens regular iff every functional is weakly almost periodic. -/
+@[simp]
 theorem weaklyAlmostPeriodic_eq_top_iff {B : E →L[𝕜] F →L[𝕜] G} :
     B.weaklyAlmostPeriodic = ⊤ ↔ B.IsArensRegular := by
   simp only [Submodule.eq_top_iff', mem_weaklyAlmostPeriodic_iff, isArensRegular_iff,

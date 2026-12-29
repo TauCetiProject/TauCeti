@@ -69,11 +69,12 @@ theorem forall_apply_comp_eq_iff_forall_tendsto {u : E →L[𝕜] StrongDual �
     have hyp (m) : y (u (a m)) = p m :=
       hy.apply_eq_of_tendsto_inclusionInDoubleDual _ (tendsto_map'_iff.2 (hp m))
     have hxq (n) : x (u.flip (b n)) = q n :=
-      hx.apply_eq_of_tendsto_inclusionInDoubleDual _ (tendsto_map'_iff.2 (hq n))
+      hx.apply_eq_of_tendsto_inclusionInDoubleDual _
+        (tendsto_map'_iff.2 (by simpa only [Function.comp_def, flip_apply] using hq n))
     have h₁ : x (y.comp u) = α := hx.apply_eq_of_tendsto_inclusionInDoubleDual _
-      (tendsto_map'_iff.2 (hα.congr fun m ↦ (hyp m).symm))
+      (tendsto_map'_iff.2 (hα.congr fun m ↦ by simp [hyp]))
     have h₂ : y (x.comp u.flip) = β := hy.apply_eq_of_tendsto_inclusionInDoubleDual _
-      (tendsto_map'_iff.2 (hβ.congr fun n ↦ (hxq n).symm))
+      (tendsto_map'_iff.2 (hβ.congr fun n ↦ by simp [hxq]))
     rw [← h₁, ← h₂, h]
   · -- By Helly's lemma, choose `(a n, b n)` inductively so that the required values of `x` and `y`
     -- on the finitely many functionals given by the earlier terms are attained exactly.
@@ -87,7 +88,7 @@ theorem forall_apply_comp_eq_iff_forall_tendsto {u : E →L[𝕜] StrongDual �
         obtain ⟨b, hb, hb'⟩ := StrongDual.exists_norm_lt_and_forall_apply_eq y
           (fun i : Option s ↦ i.elim (x.comp u.flip) fun ⟨c, _⟩ ↦ u c.1) one_pos
         exact ⟨(a, b), ⟨⟨ha, ha' none⟩, hb, hb' none⟩, fun c hc ↦
-          ⟨ha' (some ⟨c, hc⟩), hb' (some ⟨c, hc⟩)⟩⟩
+          ⟨(flip_apply u a c.2).symm.trans (ha' (some ⟨c, hc⟩)), hb' (some ⟨c, hc⟩)⟩⟩
     refine h (fun n ↦ (c n).1) (fun n ↦ (c n).2)
       (isBounded_iff_forall_norm_le.2 ⟨‖x‖ + 1, forall_mem_range.2 fun n ↦ (hc n).1.1.le⟩)
       (isBounded_iff_forall_norm_le.2 ⟨‖y‖ + 1, forall_mem_range.2 fun n ↦ (hc n).2.1.le⟩)
@@ -155,6 +156,7 @@ theorem isWeaklyCompact_iff_forall_tendsto_dual {E : Type*} [NormedAddCommGroup 
           α = β := by
   -- By Gantmacher's theorem it suffices to treat the adjoint, which is the form `(g, x) ↦ g (T x)`.
   rw [← isWeaklyCompact_precomp_iff, isWeaklyCompact_iff_forall_tendsto]
+  simp only [precomp_apply, comp_apply]
   exact ⟨fun h a g ha hg p q α β hp hα hq hβ ↦ (h g a hg ha q p β α hq hβ hp hα).symm,
     fun h g a hg ha q p β α hq hβ hp hα ↦ (h a g ha hg p q α β hp hα hq hβ).symm⟩
 

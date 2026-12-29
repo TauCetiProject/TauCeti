@@ -182,6 +182,7 @@ below, into an Arens regular algebra is Arens regular. -/
 theorem IsArensRegular.mul_of_norm_le_mul_norm (hB : (mul 𝕜 B).IsArensRegular) (θ : A →ₙₐ[𝕜] B)
     (hθ : Continuous θ) {K : ℝ≥0} (hK : ∀ a, ‖a‖ ≤ K * ‖θ a‖) : (mul 𝕜 A).IsArensRegular :=
   let T : A →L[𝕜] B := ⟨(θ : A →ₗ[𝕜] B), hθ⟩
+  -- `T` is `θ` as a continuous linear map, so the two have the same underlying function.
   have hT a : T a = θ a := rfl
   hB.of_norm_le_mul_norm T T T (fun a b ↦ by simp only [mul_apply', hT, map_mul])
     (by simpa only [hT] using hK)
@@ -191,6 +192,7 @@ Arens regular algebra is Arens regular. -/
 theorem IsArensRegular.mul_of_isOpenMap (hA : (mul 𝕜 A).IsArensRegular) (θ : A →ₙₐ[𝕜] B)
     (hθ : Continuous θ) (hθ' : IsOpenMap θ) : (mul 𝕜 B).IsArensRegular :=
   let T : A →L[𝕜] B := ⟨(θ : A →ₗ[𝕜] B), hθ⟩
+  -- `T` is `θ` as a continuous linear map, so the two have the same underlying function.
   have hT : ⇑T = θ := rfl
   hA.of_isOpenMap T T T (fun a b ↦ by simp only [mul_apply', hT, map_mul]) (hT ▸ hθ') (hT ▸ hθ')
 
@@ -199,11 +201,11 @@ The ideal need not be closed, in which case the quotient norm is only a seminorm
 theorem IsArensRegular.quotient {R : Type*} [SeminormedRing R] [NormedAlgebra 𝕜 R]
     (hR : (mul 𝕜 R).IsArensRegular) (I : Ideal R) [I.IsTwoSided] :
     (mul 𝕜 (R ⧸ I)).IsArensRegular :=
-  have hI : IsOpenMap (Ideal.Quotient.mkA 𝕜 I) := by
-    rw [Ideal.Quotient.coe_mkA]
-    exact I.isOpenMap_mkQ
-  hR.mul_of_isOpenMap (Ideal.Quotient.mkA 𝕜 I : R →ₐ[𝕜] R ⧸ I).toNonUnitalAlgHom
-    (Ideal.Quotient.mkA 𝕜 I).continuous hI
+  hR.mul_of_isOpenMap (Ideal.Quotient.mkA 𝕜 I : R →ₐ[𝕜] R ⧸ I)
+    (by simpa only [AlgHom.coe_toNonUnitalAlgHom, ContinuousAlgHom.coe_coe] using
+      (Ideal.Quotient.mkA 𝕜 I).continuous)
+    (by simpa only [AlgHom.coe_toNonUnitalAlgHom, ContinuousAlgHom.coe_coe,
+      Ideal.Quotient.coe_mkA] using Ideal.Quotient.isOpenMap_mk I)
 
 end ContinuousLinearMap
 
@@ -213,5 +215,5 @@ theorem NonUnitalSubalgebra.isArensRegular_mul {𝕜 A : Type*} [RCLike 𝕜]
     (S : NonUnitalSubalgebra 𝕜 A)
     (hA : (ContinuousLinearMap.mul 𝕜 A).IsArensRegular) :
     (ContinuousLinearMap.mul 𝕜 S).IsArensRegular :=
-  hA.mul_of_norm_le_mul_norm (NonUnitalSubalgebraClass.subtype S) continuous_subtypeVal (K := 1)
-    (by simp)
+  hA.mul_of_norm_le_mul_norm (NonUnitalSubalgebraClass.subtype S)
+    (by simpa using continuous_subtypeVal) (K := 1) (by simp)
