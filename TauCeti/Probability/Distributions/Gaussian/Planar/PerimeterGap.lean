@@ -72,6 +72,24 @@ private theorem continuousWithinAt_perimeterGap {w b : ℝ} {f g : ℝ → ℝ} 
   exact ((hB.const_mul w).add ((continuousWithinAt_id.mul (hΦ.const_sub 1)).mul
     (hφ b).continuousWithinAt)).sub (hr.mul ((hφ _).comp_continuousWithinAt hr))
 
+/-- A nonincreasing perimeter gap bounds the weighted strip perimeter by the remaining
+graph and the vertical sides at both ends of the interval. -/
+theorem stripRadius_mul_gaussianPDFReal_le_of_antitoneOn_perimeterGap {w b c : ℝ} {f : ℝ → ℝ}
+    (hbw : b < w)
+    (hi : IntervalIntegrable (fun t ↦ gaussianPDFReal 0 1 t * gaussianPDFReal 0 1 (f t) *
+      Real.sqrt (1 + (deriv f t) ^ 2)) volume b w)
+    (hlim : Tendsto (fun x ↦ cdf (gaussianReal 0 1) (f x)) (𝓝[<] w) (𝓝 c))
+    (hmono : AntitoneOn (perimeterGap w f) (Ico b w)) :
+    stripRadius w f b * gaussianPDFReal 0 1 (stripRadius w f b) ≤
+      w * (boundaryIntegral w f b + c * gaussianPDFReal 0 1 w) +
+        b * (1 - cdf (gaussianReal 0 1) (f b)) * gaussianPDFReal 0 1 b := by
+  have h : -(w * (c * gaussianPDFReal 0 1 w)) ≤ perimeterGap w f b := by
+    refine le_of_tendsto (tendsto_perimeterGap_nhdsLT_of_tendsto_cdf hbw hlim hi) ?_
+    filter_upwards [Ico_mem_nhdsLT hbw] with x hx
+    exact hmono ⟨le_rfl, hbw⟩ hx hx.1
+  simp only [perimeterGap_def] at h
+  linarith
+
 /-- **Integrating the planar perimeter comparison.** Let `f` be continuously differentiable on
 `(b, w)` with integrable Gaussian arc-length density there, and continuous from the right at `b`.
 Let `Φ(f(x))` tend to `c` at `w`, and suppose that `perimeterGap w f` has nonpositive derivative on
@@ -103,8 +121,9 @@ theorem stripRadius_mul_gaussianPDFReal_le_of_deriv_perimeterGap_nonpos {w b c :
         ⟨hx.1.le, hx.2.le⟩))
       rw [uIoo_of_le hbw.le] at ht
       simp only [hfg ht, hfg.deriv isOpen_Ioo ht]
-    refine (hasDerivAt_perimeterGap hg ((hd x hx).congr_of_eventuallyEq hev.symm)
-      ((hdc x hx).congr hev.deriv) hgi).differentiableAt.congr_of_eventuallyEq ?_
+    have hgx := (hd x hx).congr_of_eventuallyEq hev.symm
+    have hB := hasDerivAt_boundaryIntegral hg hgx.continuousAt ((hdc x hx).congr hev.deriv) hgi
+    refine (hasDerivAt_perimeterGap hg hgx hB).differentiableAt.congr_of_eventuallyEq ?_
     filter_upwards [Ioo_mem_nhds hx.1 hx.2] with y hy
     exact perimeterGap_congr (hfg hy)
       (hfg.mono (uIoo_of_le hy.2.le ▸ Ioo_subset_Ioo_left hy.1.le))
@@ -115,12 +134,7 @@ theorem stripRadius_mul_gaussianPDFReal_le_of_deriv_perimeterGap_nonpos {w b c :
     rcases hx.1.eq_or_lt with rfl | hbx
     · exact continuousWithinAt_perimeterGap hg hbw hfg hfb hi
     · exact (hdiff x ⟨hbx, hx.2⟩).continuousAt.continuousWithinAt
-  have h : -(w * (c * gaussianPDFReal 0 1 w)) ≤ perimeterGap w f b := by
-    refine le_of_tendsto (tendsto_perimeterGap_nhdsLT_of_tendsto_cdf hbw hlim hi) ?_
-    filter_upwards [Ico_mem_nhdsLT hbw] with x hx
-    exact hmono ⟨le_rfl, hbw⟩ hx hx.1
-  simp only [perimeterGap_def] at h
-  linarith
+  exact stripRadius_mul_gaussianPDFReal_le_of_antitoneOn_perimeterGap hbw hi hlim hmono
 
 /-- **Integrating the planar perimeter comparison for a concave profile.** Let `f` be an even
 concave profile on `(-w, w)`, differentiable on `(0, w)`, such that `Φ(f(x))` tends to `c` at `w`,

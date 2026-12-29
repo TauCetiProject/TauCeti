@@ -54,11 +54,11 @@ large-height and large-gap case. The graph integral may be improper at `w`. -/
 theorem deriv_perimeterGap_nonpos_of_le {w x : ℝ} {f : ℝ → ℝ} (hx : 0 ≤ x) (hxw : x ≤ w)
     (hanti : AntitoneOn f (Ico x w))
     (hgap : f x ≤ 3 / 2 ∨ stripRadius w f x ^ 2 - x ^ 2 ≤ f x ^ 2 + 3 / 2)
-    (hf : Measurable f) (hfx : DifferentiableAt ℝ f x) (hdfx : ContinuousAt (deriv f) x)
-    (hi : IntervalIntegrable (fun t ↦ gaussianPDFReal 0 1 t * gaussianPDFReal 0 1 (f t) *
-      √(1 + (deriv f t) ^ 2)) volume x w) :
+    (hf : Measurable f) (hfx : DifferentiableAt ℝ f x)
+    (hB : HasDerivAt (boundaryIntegral w f)
+      (-(gaussianPDFReal 0 1 x * gaussianPDFReal 0 1 (f x) * √(1 + (deriv f x) ^ 2))) x) :
     deriv (perimeterGap w f) x ≤ 0 := by
-  rw [(hasDerivAt_perimeterGap hf hfx hdfx hi).deriv]
+  rw [(hasDerivAt_perimeterGap hf hfx hB).deriv]
   apply mul_nonpos_of_nonneg_of_nonpos (gaussianPDFReal_nonneg _ _ _)
   have h := add_mul_gaussianPDFReal_le_of_stripRadius hx hxw hanti hgap (-deriv f x)
   rw [neg_sq] at h
