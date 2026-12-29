@@ -9,6 +9,7 @@ public import Mathlib.Data.Matrix.Basic
 public import Mathlib.RingTheory.IsTensorProduct
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 public import TauCeti.RingTheory.KrullDimension.FiniteType
+import Mathlib.RingTheory.Localization.Finiteness
 import Mathlib.RingTheory.Localization.Free
 import Mathlib.LinearAlgebra.Matrix.Invertible
 import Mathlib.LinearAlgebra.Matrix.Module
@@ -54,7 +55,8 @@ normalizing matrix `C` remains valid after extending scalars along any flat alge
 
 For an arbitrary field, Noether normalization followed by generic freeness supplies a
 nonzero principal localization on which the finite algebra is free
-(`Algebra.FiniteType.exists_injective_finite_free_localizedModule_powers`).
+(`Algebra.FiniteType.exists_injective_finite_free_localizedModule_powers`,
+`Algebra.FiniteType.exists_injective_finite_free_localization_away`).
 
 If the algebra `A` is a domain, it is torsion-free over the polynomial ring `k[X₀, …, Xₙ₋₁]` of a
 Noether normalization. For a commutative `k`-algebra `Ω`, the base change `Ω ⊗[k] A` is then finite
@@ -407,6 +409,43 @@ theorem Algebra.FiniteType.exists_injective_finite_free_localizedModule_powers
   rw [RingHom.algebraMap_toAlgebra, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom,
     map_eq_zero_iff g hg] at hp
   exact pow_ne_zero m hr hp
+
+/-- **Generic freeness after Noether normalization, as a localization.** A nonzero finitely
+generated algebra `A` over a field `k` has an injective `k`-algebra map `g : k[X₁, …, Xₙ] → A`
+and a nonzero polynomial `r` such that the localization `B` of `A` away from `g r` is nonzero,
+finite and free over `k[X₁, …, Xₙ][1/r]`.
+This repackages `Algebra.FiniteType.exists_injective_finite_free_localizedModule_powers` with `B`
+a ring rather than a localized module; the argument is extracted from the proof of
+`AlgebraicGeometry.Scheme.Hom.exists_isOpenImmersion_isFinite_flat_surjective_localizationAway_mvPolynomial`.
+-/
+theorem Algebra.FiniteType.exists_injective_finite_free_localization_away
+    (k A : Type*) [Field k] [CommRing A] [Nontrivial A] [Algebra k A]
+    [Algebra.FiniteType k A] :
+    ∃ (n : ℕ) (g : MvPolynomial (Fin n) k →ₐ[k] A), Function.Injective g ∧
+      ∃ r : MvPolynomial (Fin n) k, r ≠ 0 ∧
+        letI := g.toRingHom.toAlgebra
+        Nontrivial (Localization (Algebra.algebraMapSubmonoid A (.powers r))) ∧
+        Module.Finite (Localization.Away r)
+          (Localization (Algebra.algebraMapSubmonoid A (.powers r))) ∧
+        Module.Free (Localization.Away r)
+          (Localization (Algebra.algebraMapSubmonoid A (.powers r))) ∧
+        IsLocalization.Away (g r) (Localization (Algebra.algebraMapSubmonoid A (.powers r))) := by
+  obtain ⟨n, g, hg, r, hr, hfin, hfree, hloc0⟩ :=
+    exists_injective_finite_free_localizedModule_powers k A
+  let := g.toRingHom.toAlgebra
+  have : Module.Finite (MvPolynomial (Fin n) k) A := hfin
+  let B := Localization (Algebra.algebraMapSubmonoid A (.powers r))
+  let l : A →ₗ[MvPolynomial (Fin n) k] B :=
+    (IsScalarTower.toAlgHom (MvPolynomial (Fin n) k) A B).toLinearMap
+  let e := (IsLocalizedModule.linearEquiv (.powers r)
+    (LocalizedModule.mkLinearMap (.powers r) A) l).extendScalarsOfIsLocalization
+      (.powers r) (Localization.Away r)
+  refine ⟨n, g, hg, r, hr, (IsLocalization.toLocalizationMap _ B).nontrivial hloc0,
+    Module.Finite.of_isLocalizedModule (.powers r) l, Module.Free.of_equiv' hfree e, ?_⟩
+  -- `g r` is `algebraMap _ A r` for the algebra structure `g.toRingHom.toAlgebra`.
+  change IsLocalization.Away (algebraMap (MvPolynomial (Fin n) k) A r) B
+  simp only [IsLocalization.Away, ← Algebra.algebraMapSubmonoid_powers]
+  infer_instance
 
 attribute [local instance] MvPolynomial.algebraMvPolynomial in
 /-- **Base change of a Noether normalization.** Let `A` be a domain of finite type over a field `K`,

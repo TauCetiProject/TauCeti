@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.Ring.Basic
 public import Mathlib.Analysis.SpecialFunctions.Log.Base
+public import TauCeti.Analysis.AbsoluteValue.LogTwo
 public import TauCeti.LinearAlgebra.CoordTensor.Pad
 import Mathlib.Data.Fintype.Order
 import TauCeti.Algebra.Order.AbsoluteValue.Basic
@@ -49,6 +50,7 @@ prices are monotone.
   tensor, is an integral restriction of `T`.
 * `TauCeti.CoordTensor.isIntegralRestriction_of_coeff_eq_mul_prod`: `c` times a simple tensor with
   factors in `O_v` is an integral restriction of the scalar tensor `c`.
+* `TauCeti.CoordTensor.entrySize_eq_sup_logTwo`: the entry size is the largest `log₂ v(T_x)`.
 * `TauCeti.CoordTensor.entrySize_mul`, `TauCeti.CoordTensor.entrySize_smul`,
   `TauCeti.CoordTensor.entrySize_pad`, `TauCeti.CoordTensor.IsIntegralRestriction.entrySize_le`:
   the laws of a flexible price for the entry size.
@@ -332,6 +334,20 @@ theorem entrySize_smul (T : CoordTensor R ι) {c : R} (hc : c ≠ 0) :
     (mul_pos (v.pos hc) hT').ne (by rw [← key, h]; simp)
   rw [entrySize_of_coeff_ne_zero hcT, entrySize_of_coeff_ne_zero hT, key,
     Real.logb_mul (v.pos hc).ne' hT'.ne', WithBot.coe_add]
+
+omit [Finite ι] in
+/-- With finitely many indices, the entry size is the largest `log₂ v(T_x)` over the entries, an
+entry `0` contributing `⊥`. -/
+theorem entrySize_eq_sup_logTwo [Fintype ι] [DecidableEq ι] :
+    T.entrySize v = Finset.univ.sup fun x => v.logTwo (T.coeff x) := by
+  refine le_antisymm (entrySize_le_iff.2 fun x hx => ?_) (Finset.sup_le fun x _ => ?_)
+  · rw [← AbsoluteValue.logTwo_of_ne_zero hx]
+    exact Finset.le_sup (f := fun x => v.logTwo (T.coeff x)) (Finset.mem_univ x)
+  · by_cases hx : T.coeff x = 0
+    · rw [hx, AbsoluteValue.logTwo_zero]
+      exact bot_le
+    · rw [AbsoluteValue.logTwo_of_ne_zero hx]
+      exact logb_abv_coeff_le_entrySize hx
 
 omit [Finite ι] in
 /-- For a nonarchimedean absolute value, the entry size does not increase under integral

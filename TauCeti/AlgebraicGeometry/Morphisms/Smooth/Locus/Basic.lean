@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
+public import Mathlib.AlgebraicGeometry.Morphisms.Etale
 
 /-!
 # The smooth locus of a morphism
@@ -29,6 +29,10 @@ localizations of affine source charts as `R`-algebras.
 * `AlgebraicGeometry.Scheme.Hom.mem_smoothLocus_iff_formallySmooth_stalkMap_toAlgebra`: a
   morphism is smooth at a point exactly when its stalk map there is formally smooth.
 * `AlgebraicGeometry.Scheme.Hom.mem_smoothLocus_iff_isSmoothAt`: the affine-base chart criterion.
+* `AlgebraicGeometry.formallySmooth_stalkMap_specMap_iff`: for an `R`-algebra `A`, the stalk map of
+  `Spec A ⟶ Spec R` at a prime is formally smooth exactly when `A` is smooth over `R` at it.
+* `AlgebraicGeometry.Scheme.Hom.mem_smoothLocus_specMap_algebraMap_iff`: the criterion for the
+  spectrum of an `R`-algebra.
 * `AlgebraicGeometry.Scheme.Hom.smooth_smoothLocus_ι_comp`: the restriction of `f` to its smooth
   locus is smooth.
 * `AlgebraicGeometry.Scheme.Hom.smooth_ι_comp_iff_le_smoothLocus`: `f` is smooth on an open `U`
@@ -37,6 +41,13 @@ localizations of affine source charts as `R`-algebras.
   scheme over `S`, regarded as a scheme over `S`.
 * `AlgebraicGeometry.Scheme.Hom.preimage_smoothLocus_le_smoothLocus_pullback_snd`: the preimage
   of the smooth locus of `f` in `X ×_S T` lies in the smooth locus of `X ×_S T ⟶ T`.
+* `AlgebraicGeometry.Scheme.Hom.smoothLocus_inf_preimage_smoothLocus_le_smoothLocus_comp`: `p ≫ f`
+  is smooth at the smooth points of `p` that map to smooth points of `f`.
+* `AlgebraicGeometry.Scheme.Hom.smoothLocus_comp_le_smoothLocus_of_formallyUnramified`: for `b`
+  formally unramified and `f ≫ b` locally of finite presentation, `f` is smooth at the smooth
+  points of `f ≫ b`.
+* `AlgebraicGeometry.Scheme.Hom.smoothLocus_comp_of_etale`: for `b` étale, `f ≫ b` and `f` have the
+  same smooth locus.
 * `AlgebraicGeometry.Scheme.Hom.smooth_of_closedPoints_subset_smoothLocus`: on a Jacobson scheme,
   a morphism locally of finite presentation that is smooth at every closed point is smooth.
 * `AlgebraicGeometry.Scheme.Hom.smooth_of_transitive_on_closedPoints`: a reduced scheme
@@ -83,6 +94,17 @@ theorem preimage_smoothLocus_le_smoothLocus_pullback_snd (f : X ⟶ S) (g : T �
     (smoothLocus_eq_top (V.ι ≫ pullback.snd f g)).ge trivial
   rwa [← preimage_smoothLocus_eq] at this
 
+/-- For `p` and `f` locally of finite presentation, the composite `p ≫ f` is smooth at every smooth
+point of `p` whose image under `p` is a smooth point of `f`. -/
+theorem smoothLocus_inf_preimage_smoothLocus_le_smoothLocus_comp (p : X ⟶ S) (f : S ⟶ T)
+    [LocallyOfFinitePresentation p] [LocallyOfFinitePresentation f] :
+    p.smoothLocus ⊓ p ⁻¹ᵁ f.smoothLocus ≤ (p ≫ f).smoothLocus := by
+  rintro x ⟨hp, hf⟩
+  have h := (mem_smoothLocus.mp hf).comp (mem_smoothLocus.mp hp)
+  rw [← CommRingCat.hom_comp, ← stalkMap_comp] at h
+  -- the stalks of `T` at `(p ≫ f) x` and `f (p x)` agree definitionally, but not reducibly
+  exact mem_smoothLocus.mpr h
+
 /-- **Smoothness on a Jacobson scheme is tested at closed points.** If `X` is a Jacobson scheme
 and `f : X ⟶ S` is locally of finite presentation and smooth at every closed point of `X`, then
 `f` is smooth. -/
@@ -122,6 +144,30 @@ theorem mem_smoothLocus_iff_formallySmooth_stalkMap_toAlgebra (f : X ⟶ S)
   rw [← RingHom.formallySmooth_algebraMap, RingHom.algebraMap_toAlgebra]
   exact f.mem_smoothLocus
 
+/-- For `f` and `f ≫ b` locally of finite presentation and `b` formally unramified, `f` is smooth at
+every smooth point of `f ≫ b`. -/
+theorem smoothLocus_comp_le_smoothLocus_of_formallyUnramified (f : X ⟶ S) (b : S ⟶ T)
+    [LocallyOfFinitePresentation f] [LocallyOfFinitePresentation (f ≫ b)] [FormallyUnramified b] :
+    (f ≫ b).smoothLocus ≤ f.smoothLocus := by
+  intro x hx
+  have h : ((f.stalkMap x).hom.comp (b.stalkMap (f x)).hom).FormallySmooth := by
+    rw [← CommRingCat.hom_comp, ← stalkMap_comp]
+    -- the stalks of `T` at `(f ≫ b) x` and `b (f x)` agree definitionally, but not reducibly
+    exact mem_smoothLocus.mp hx
+  have hb := FormallyUnramified.stalkMap b (f x)
+  algebraize [(b.stalkMap (f x)).hom, (f.stalkMap x).hom,
+    (f.stalkMap x).hom.comp (b.stalkMap (f x)).hom]
+  apply f.mem_smoothLocus_iff_formallySmooth_stalkMap_toAlgebra.mpr
+  exact .of_restrictScalars (T.presheaf.stalk (b (f x))) _ _
+
+/-- For `f` locally of finite presentation and `b` étale, the composite `f ≫ b` is smooth at the
+same points as `f`. -/
+theorem smoothLocus_comp_of_etale (f : X ⟶ S) (b : S ⟶ T) [LocallyOfFinitePresentation f]
+    [Etale b] : (f ≫ b).smoothLocus = f.smoothLocus := by
+  refine le_antisymm (f.smoothLocus_comp_le_smoothLocus_of_formallyUnramified b) ?_
+  simpa only [b.smoothLocus_eq_top, preimage_top, inf_top_eq] using
+    f.smoothLocus_inf_preimage_smoothLocus_le_smoothLocus_comp b
+
 /-- Over an affine base, membership in the smooth locus is smoothness of the local algebra
 of any affine source neighbourhood, with scalars restricted along `R ≅ Γ(Spec R, ⊤)`. -/
 theorem mem_smoothLocus_iff_isSmoothAt {R : Type u} [CommRing R] {X : Scheme.{u}}
@@ -150,6 +196,31 @@ theorem mem_smoothLocus_iff_isSmoothAt {R : Type u} [CommRing R] {X : Scheme.{u}
   simp only [CommRingCat.hom_comp, CommRingCat.hom_ofHom] at h
   rw [RingHom.comp_assoc, hψ, hφ] at h
   exact h.symm
+
+/-- The stalk map of `Spec A ⟶ Spec R` at a prime of the `R`-algebra `A` is formally smooth exactly
+when `A` is smooth over `R` at that prime. The proof follows Christian Merten's proof of Mathlib's
+`AlgebraicGeometry.formallySmooth_stalkMap_iff`, the criterion for affine opens. -/
+theorem _root_.AlgebraicGeometry.formallySmooth_stalkMap_specMap_iff {R A : Type u} [CommRing R]
+    [CommRing A] [Algebra R A] (x : PrimeSpectrum A) :
+    ((Spec.algebraMap R A).stalkMap x).hom.FormallySmooth ↔ Algebra.IsSmoothAt R x.asIdeal := by
+  refine (RingHom.FormallySmooth.respectsIso.arrow_mk_iso_iff
+    (Scheme.arrowStalkMapSpecIso (CommRingCat.ofHom (algebraMap R A)) x)).trans ?_
+  let p := (x.comap (algebraMap R A)).asIdeal
+  have : x.asIdeal.LiesOver p := ⟨PrimeSpectrum.comap_asIdeal _ x⟩
+  let := Localization.AtPrime.algebraOfLiesOver p x.asIdeal
+  trans Algebra.FormallySmooth (Localization.AtPrime p) (Localization.AtPrime x.asIdeal)
+  · rw [← RingHom.formallySmooth_algebraMap, Localization.AtPrime.algebraMap_eq p x.asIdeal]
+    simp only [CommRingCat.hom_ofHom, p]
+  · have := Algebra.FormallyEtale.of_isLocalization (Rₘ := Localization.AtPrime p) p.primeCompl
+    exact (Algebra.FormallySmooth.iff_restrictScalars (R := R)).symm
+
+/-- For an `R`-algebra `A` with `Spec A ⟶ Spec R` locally of finite presentation, a prime of `A`
+belongs to the smooth locus of `Spec A ⟶ Spec R` exactly when `A` is smooth over `R` at it. -/
+theorem mem_smoothLocus_specMap_algebraMap_iff (R A : Type u) [CommRing R] [CommRing A]
+    [Algebra R A] [LocallyOfFinitePresentation (Spec.algebraMap R A)] (x : Spec (.of A)) :
+    haveI := PrimeSpectrum.isPrime x
+    x ∈ (Spec.algebraMap R A).smoothLocus ↔ Algebra.IsSmoothAt R x.asIdeal :=
+  mem_smoothLocus.trans (formallySmooth_stalkMap_specMap_iff x)
 
 /-- A base open supports a smooth restriction precisely when its full preimage
 is contained in the smooth locus. -/

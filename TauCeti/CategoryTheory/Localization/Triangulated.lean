@@ -24,7 +24,7 @@ distinguished triangles the triangles isomorphic to images of distinguished tria
 (`CategoryTheory.Triangulated.Localization.isTriangulated`).
 
 This is the transport used for homotopy categories that are identified with the stable
-category of a Frobenius exact category: Happel's triangulation of the stable category is
+category of a Frobenius exact category: the triangulation of the stable category is
 transported along the identification, after the shift of the homotopy category has been
 matched with stable suspension.
 
