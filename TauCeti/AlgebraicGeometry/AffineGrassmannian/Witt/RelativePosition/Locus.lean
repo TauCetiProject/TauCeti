@@ -9,25 +9,29 @@ public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.Perfect
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.RelativePosition.Basic
 
 /-!
-# Loci of bounded relative position
+# Loci of bounded and of exact relative position
 
 Let `k` be a commutative ring, `p` a prime, and `F` a functor on perfect `k`-algebras of
 characteristic `p`. For families of morphisms `α i` and `β i` from `F` to the Witt vector affine
 Grassmannian and bounds `μ i : Fin n → ℤ`, the points `x` of `F` such that `α i x` and `β i x` are
 in relative position at most `μ i` at every perfect field point, for all `i`, form a closed
-subfunctor of `F`. Bounded chains of lattices and the bounded spherical affine Deligne–Lusztig loci
-are of this form.
+subfunctor of `F`. If there are finitely many `i`, the points for which the relative position of
+`α i x` and `β i x` is exactly `μ i`, up to reordering, form an open subfunctor of it. Bounded
+chains of lattices and the affine Deligne–Lusztig loci in the affine Grassmannian are of this form.
 
 ## Main definitions
 
 * `TauCeti.AffineGrassmannian.wittRelativePositionLELocus`: the locus where the relative positions
   of `α i` and `β i` are at most `μ i`.
+* `TauCeti.AffineGrassmannian.wittRelativePositionLocus`: the locus where they are `μ i`.
 
 ## Main results
 
 * `TauCeti.AffineGrassmannian.wittRelativePositionLELocus_mono`: larger bounds give a larger locus.
 * `TauCeti.AffineGrassmannian.exists_ideal_map_mem_wittRelativePositionLELocus_iff`: the locus is
   closed in `F`.
+* `TauCeti.AffineGrassmannian.exists_ideal_map_mem_wittRelativePositionLocus_iff`: for finitely many
+  `i`, the exact locus is open in the bounded one.
 -/
 
 public section
@@ -82,6 +86,52 @@ theorem exists_ideal_map_mem_wittRelativePositionLELocus_iff (μ : I → Fin n �
   rw [iSup_le_iff, mem_wittRelativePositionLELocus]
   refine forall_congr' fun i ↦ ?_
   rw [NatTrans.naturality_apply, NatTrans.naturality_apply,
+    perfectAlgebraWittLatticeFunctor_map_apply, perfectAlgebraWittLatticeFunctor_map_apply]
+  exact hJ i T.property.natCast_eq_zero (f.hom.hom : S.obj →+* T.obj)
+
+/-- The points `x` of `F` such that the lattices `α i x` and `β i x` are in relative position `μ i`,
+up to reordering, at every perfect field point, for all `i`. -/
+noncomputable def wittRelativePositionLocus (μ : I → Fin n → ℤ)
+    (α β : I → (F ⟶ perfectAlgebraWittLatticeFunctor.{u, w} p n k)) : Subfunctor F where
+  obj S := {x | ∀ i, HasWittRelativePosition (μ i) ((α i).app S x) ((β i).app S x)}
+  map {S T} f x hx i := by
+    rw [NatTrans.naturality_apply, NatTrans.naturality_apply,
+      perfectAlgebraWittLatticeFunctor_map_apply, perfectAlgebraWittLatticeFunctor_map_apply]
+    exact HasWittRelativePosition.awayNatCastBaseChange (hx i) _
+
+/-- Unfolds `TauCeti.AffineGrassmannian.wittRelativePositionLocus`. -/
+@[simp]
+theorem mem_wittRelativePositionLocus {x : F.obj S} :
+    x ∈ (wittRelativePositionLocus μ α β).obj S ↔
+      ∀ i, HasWittRelativePosition (μ i) ((α i).app S x) ((β i).app S x) :=
+  Iff.rfl
+
+/-- The exact locus is contained in the bounded one. -/
+theorem wittRelativePositionLocus_le_wittRelativePositionLELocus :
+    wittRelativePositionLocus μ α β ≤ wittRelativePositionLELocus μ α β :=
+  fun _ _ hx ↦ mem_wittRelativePositionLELocus.mpr fun i ↦
+    (mem_wittRelativePositionLocus.mp hx i).hasWittRelativePositionLE
+
+/-- For finitely many `i`, the locus where the relative positions of `α i` and `β i` are `μ i` is
+open in the locus where they are at most `μ i`: for each point `x` over `S` there is an ideal `J` of
+`S` such that the image of `x` along `f : S → T` lies in the exact locus if and only if it lies in
+the bounded one and `J` generates the unit ideal of `T`. -/
+theorem exists_ideal_map_mem_wittRelativePositionLocus_iff [Finite I] (μ : I → Fin n → ℤ)
+    (α β : I → (F ⟶ perfectAlgebraWittLatticeFunctor.{u, w} p n k)) (x : F.obj S) :
+    ∃ J : Ideal S.obj, ∀ {T : (CommAlgCat.isPerfectFpAlgebra.{w} (R := k) p).FullSubcategory}
+      (f : S ⟶ T), F.map f x ∈ (wittRelativePositionLocus μ α β).obj T ↔
+        F.map f x ∈ (wittRelativePositionLELocus μ α β).obj T ∧
+          J.map (f.hom.hom : S.obj →+* T.obj) = ⊤ := by
+  have := Fintype.ofFinite I
+  choose J hJ using fun i ↦
+    exists_ideal_hasWittRelativePosition_iff (μ i) ((α i).app S x) ((β i).app S x)
+  refine ⟨∏ i, J i, fun {T} f ↦ ?_⟩
+  have hmap := map_prod (Ideal.mapHom (f.hom.hom : S.obj →+* T.obj)) J Finset.univ
+  simp only [Ideal.mapHom_apply] at hmap
+  rw [hmap, ← Ideal.isUnit_iff, IsUnit.prod_univ_iff, mem_wittRelativePositionLocus,
+    mem_wittRelativePositionLELocus, ← forall_and]
+  refine forall_congr' fun i ↦ ?_
+  rw [Ideal.isUnit_iff, NatTrans.naturality_apply, NatTrans.naturality_apply,
     perfectAlgebraWittLatticeFunctor_map_apply, perfectAlgebraWittLatticeFunctor_map_apply]
   exact hJ i T.property.natCast_eq_zero (f.hom.hom : S.obj →+* T.obj)
 

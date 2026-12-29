@@ -33,6 +33,12 @@ unit (`TauCeti.isPullback_one_of_isKernelPair_rightTranslationAlong`), and `q` i
 exactly when they differ by a point of `K`
 (`TauCeti.comp_eq_iff_exists_mul_comp_of_isKernelPair_rightTranslationAlong`). These facts need
 only a monoid object `G`.
+
+A monoidal functor between cartesian monoidal categories that preserves the kernel pair of `q`
+carries such a kernel pair to the corresponding one for `F.map q` and `F.map i`
+(`CategoryTheory.Functor.map_isKernelPair_rightTranslationAlong`). Applied to the pullback functor
+of over categories, this says that having right translation along `i` as kernel pair is stable
+under base change; that the base change of a quotient map is again one must be checked separately.
 -/
 
 public section
@@ -123,3 +129,22 @@ theorem isPullback_mul_inv_iff_isKernelPair_rightTranslationAlong {X : C} (i : K
       (by simp) (by simp)
 
 end TauCeti
+
+namespace CategoryTheory.Functor
+
+open TauCeti
+
+open scoped Obj in
+/-- A monoidal functor between cartesian monoidal categories that preserves the kernel pair of
+`q : M ⟶ X` carries a kernel pair given by the first projection and right translation along
+`i : K ⟶ M` to the kernel pair of `F.map q` given by the first projection and right translation
+along `F.map i`, where `F.obj M` carries the image monoid structure. -/
+theorem map_isKernelPair_rightTranslationAlong {C D : Type*} [Category C]
+    [CartesianMonoidalCategory C] [Category D] [CartesianMonoidalCategory D] (F : C ⥤ D)
+    [F.Monoidal] {K M X : C} [MonObj M] {i : K ⟶ M} {q : M ⟶ X} [PreservesLimit (cospan q q) F]
+    (h : IsKernelPair q (fst M K) (rightTranslationAlong i)) :
+    IsKernelPair (F.map q) (fst (F.obj M) (F.obj K)) (rightTranslationAlong (F.map i)) :=
+  (F.map_isPullback h).of_iso (asIso (prodComparison F M K)) (.refl _) (.refl _) (.refl _)
+    (by simp) (by simp [map_rightTranslationAlong]) (by simp) (by simp)
+
+end CategoryTheory.Functor

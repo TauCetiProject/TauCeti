@@ -56,9 +56,9 @@ controls the divergence `∑ᵢ (∇_{eᵢ} R)(·, eᵢ)` that enters the differ
 inequalities behind Taubes's gradient bound
 (`TauCeti.SeibergWitten.innerCovariantDerivative_self_add_mul_innerCovariantDerivative_self_le`),
 although `∇R` itself is not bounded. For the twisted spin connection `∇ + θ ⊗ J` this control is
-proved by the same argument applied to the scalar two-form `dθ`
-(`CovariantDerivative.IsMetricCompatible.`
-`sum_derivCurvatureTensor_addOneForm_smulRightOneForm_eq_add_smul`,
+proved through the codifferential of the scalar two-form `dθ`
+(`CovariantDerivative.`
+`sum_derivCurvatureTensor_addOneForm_smulRightOneForm_eq_add_codifferential_smul`,
 `TauCeti.SeibergWitten.sum_derivCurvatureTensor_addOneForm_smulRightOneForm_eq_add_smul`).
 
 ## Main results

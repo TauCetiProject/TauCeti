@@ -57,6 +57,8 @@ algebraically independent (`TauCeti.algebraicIndependent_jetCoord_symmetricCasim
 
 * `TauCeti.CurrentAlgebra.sugawaraCenterHom`: the homomorphism `q_j ↦ S_{-j-2}` from the coordinate
   algebra of Laurent series to the center at the critical level.
+* `TauCeti.CurrentAlgebra.sugawaraCenterEquiv`: the same map as an isomorphism of topological
+  algebras, if the modes topologically generate the center.
 
 ## Main results
 
@@ -68,6 +70,8 @@ algebraically independent (`TauCeti.algebraicIndependent_jetCoord_symmetricCasim
   algebra is a closed embedding, and matches the two filtrations.
 * `TauCeti.CurrentAlgebra.algebraicIndependent_sugawaraMode`: at the critical level the modes `Sₙ`
   are algebraically independent.
+* `TauCeti.CurrentAlgebra.dense_adjoin_range_sugawaraMode`: if the homomorphism is surjective, the
+  polynomials in the modes `Sₙ` are dense in the center.
 
 ## References
 
@@ -184,7 +188,6 @@ def sugawaraCenterHom (h : (2 * a) • Φ = killingForm K L) :
 variable (h : (2 * a) • Φ = killingForm K L)
 
 /-- The coordinate `q_j` goes to the Segal--Sugawara mode `S_{-j-2}`. -/
-@[simp]
 theorem coe_sugawaraCenterHom_coord (j : ℤ) :
     (sugawaraCenterHom (hΦ := hΦ) (hΦs := hΦs) h (LaurentCoordinateAlgebra.coord () j) : Û) =
       sugawaraMode Φ hΦ hΦs a (-j - 2) :=
@@ -194,6 +197,20 @@ theorem coe_sugawaraCenterHom_coord (j : ℤ) :
 theorem continuous_sugawaraCenterHom :
     Continuous (sugawaraCenterHom (hΦ := hΦ) (hΦs := hΦs) h) :=
   LaurentCoordinateAlgebra.continuous_lift _
+
+variable {h} in
+/-- If the homomorphism `TauCeti.CurrentAlgebra.sugawaraCenterHom` is surjective, then the
+polynomials in the Segal--Sugawara modes are dense in the critical center. -/
+theorem dense_adjoin_range_sugawaraMode
+    (hs : Function.Surjective (sugawaraCenterHom (hΦ := hΦ) (hΦs := hΦs) h)) :
+    Dense (Algebra.adjoin K (Set.range fun n : ℤ ↦
+      (⟨sugawaraMode Φ hΦ hΦs a n, sugawaraMode_mem_center h n⟩ : Z)) : Set Z) := by
+  refine (hs.denseRange.dense_image (continuous_sugawaraCenterHom h)
+    LaurentCoordinateAlgebra.dense_adjoin_range_coord).mono ?_
+  rw [← Subalgebra.coe_map, AlgHom.map_adjoin]
+  refine Algebra.adjoin_mono ?_
+  rintro _ ⟨_, ⟨⟨⟨⟩, j⟩, rfl⟩, rfl⟩
+  exact ⟨-j - 2, Subtype.ext (coe_sugawaraCenterHom_coord h j).symm⟩
 
 variable [Nontrivial L]
 
@@ -266,6 +283,43 @@ theorem isClosedEmbedding_sugawaraCenterHom :
   exact ⟨⟨hind, sugawaraCenterHom_injective h⟩,
     (AddMonoidHom.isUniformInducing_of_isInducing hind).isComplete_range.isClosed⟩
 
+section Equiv
+
+variable (hs : Function.Surjective (sugawaraCenterHom (hΦ := hΦ) (hΦs := hΦs) h))
+
+/-- If the Segal--Sugawara modes topologically generate the critical center, then the homomorphism
+`TauCeti.CurrentAlgebra.sugawaraCenterHom`, `q_j ↦ S_{-j-2}`, is an isomorphism of topological
+algebras from the coordinate algebra of Laurent series onto the center. -/
+def sugawaraCenterEquiv : LaurentCoordinateAlgebra Unit K ≃A[K] Z where
+  toAlgEquiv := AlgEquiv.ofBijective _ ⟨sugawaraCenterHom_injective h, hs⟩
+  -- the underlying function of `AlgEquiv.ofBijective f _` is `f` (`AlgEquiv.coe_ofBijective`)
+  continuous_toFun := continuous_sugawaraCenterHom h
+  continuous_invFun :=
+    ((AlgEquiv.ofBijective _ ⟨sugawaraCenterHom_injective h, hs⟩).toEquiv.toHomeomorphOfIsInducing
+      (isClosedEmbedding_sugawaraCenterHom h).isInducing).symm.continuous
+
+@[simp]
+theorem sugawaraCenterEquiv_apply (x : LaurentCoordinateAlgebra Unit K) :
+    sugawaraCenterEquiv h hs x = sugawaraCenterHom h x :=
+  -- by construction, `AlgEquiv.ofBijective_apply`
+  (rfl)
+
+/-- The inverse isomorphism undoes `TauCeti.CurrentAlgebra.sugawaraCenterHom`. -/
+@[simp]
+theorem sugawaraCenterEquiv_symm_sugawaraCenterHom (x : LaurentCoordinateAlgebra Unit K) :
+    (sugawaraCenterEquiv h hs).symm (sugawaraCenterHom h x) = x := by
+  rw [← sugawaraCenterEquiv_apply h hs, ContinuousAlgEquiv.symm_apply_apply]
+
+/-- The inverse isomorphism sends the Segal--Sugawara mode `Sₙ` to the coordinate `q_{-n-2}`. -/
+@[simp]
+theorem sugawaraCenterEquiv_symm_sugawaraMode (n : ℤ) :
+    (sugawaraCenterEquiv h hs).symm ⟨sugawaraMode Φ hΦ hΦs a n, sugawaraMode_mem_center h n⟩ =
+      LaurentCoordinateAlgebra.coord () (-n - 2) := by
+  rw [ContinuousAlgEquiv.symm_apply_eq, sugawaraCenterEquiv_apply]
+  exact Subtype.ext (by rw [coe_sugawaraCenterHom_coord, show -(-n - 2) - 2 = n by ring])
+
+end Equiv
+
 /-- **The Segal--Sugawara modes are algebraically independent at the critical level.** -/
 theorem algebraicIndependent_sugawaraMode :
     AlgebraicIndependent K fun n : ℤ ↦
@@ -273,7 +327,7 @@ theorem algebraicIndependent_sugawaraMode :
   convert ((LaurentCoordinateAlgebra.algebraicIndependent_coord Unit K).map'
     (sugawaraCenterHom_injective (hΦ := hΦ) (hΦs := hΦs) h)).comp (fun n : ℤ ↦ ((), -n - 2))
     (fun m n hmn ↦ by have := congrArg Prod.snd hmn; dsimp only at this; omega) using 1
-  exact funext fun n ↦ Subtype.ext (by simp)
+  exact funext fun n ↦ Subtype.ext (by simp [coe_sugawaraCenterHom_coord])
 
 end Critical
 

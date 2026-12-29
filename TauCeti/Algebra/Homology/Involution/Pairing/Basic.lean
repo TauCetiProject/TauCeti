@@ -93,6 +93,8 @@ the homology of `Hom_R(DC, DDC)^{hC₂}` depends only on the homotopy type of `C
   by the transposition `T`, and closed if `b` is.
 * `TauCeti.ModuleWithInvolution.pairingComplexMap_comp_pairingTranspose`: transposition commutes
   with pullbacks.
+* `TauCeti.ModuleWithInvolution.pairingComplexMap_formPairing`: the pullback of the pairing given by
+  a form is given by the pullback of the form.
 * `TauCeti.ModuleWithInvolution.symmetricPairingComplex_d_coeff_zero_apply`,
   `TauCeti.ModuleWithInvolution.symmetricPairingComplex_d_coeff_succ_apply`: the differential of
   `Hom_R(K, DK)^{hC₂}` on elements.
@@ -519,6 +521,35 @@ theorem pairingTranspose_formPairing (b : K.X 0 →ₗ[R] J.FormDual (L.X 0)) :
   · rw [formPairing_eq_zero b _ (show q ≠ 0 by omega), formPairing_eq_zero _ _ hp]
     simp
 
+/-- The pairing given by a sum of forms is the sum of the pairings. -/
+@[simp]
+theorem formPairing_add (b b' : K.X 0 →ₗ[R] J.FormDual (L.X 0)) :
+    J.formPairing K L (b + b') = J.formPairing K L b + J.formPairing K L b' := by
+  refine pairingComplex_X_ext fun p q h x y ↦ ?_
+  rw [pairingComplex_X_add_apply, LinearMap.add_apply, add_apply]
+  by_cases hp : p = 0
+  · obtain rfl : q = 0 := by omega
+    subst hp
+    iterate 3 rw [formPairing_apply]
+    simp
+  · simp [formPairing_eq_zero _ _ hp]
+
+/-- The pullback of the pairing given by a form `b` along chain maps `φ` and `ψ` is the pairing
+given by the pullback of `b` along their components in degree `0`. -/
+@[simp]
+theorem pairingComplexMap_formPairing (φ : K' ⟶ K) (ψ : L' ⟶ L)
+    (b : K.X 0 →ₗ[R] J.FormDual (L.X 0)) :
+    ((J.pairingComplexMap φ ψ).f 0).hom (J.formPairing K L b) =
+      J.formPairing K' L' (J.formDualMap (ψ.f 0).hom ∘ₗ b ∘ₗ (φ.f 0).hom) := by
+  refine pairingComplex_X_ext fun p q h x y ↦ ?_
+  rw [pairingComplexMap_f_apply]
+  by_cases hp : p = 0
+  · obtain rfl : q = 0 := by omega
+    subst hp
+    rw [formPairing_apply, formPairing_apply]
+    simp
+  · simp [formPairing_eq_zero _ _ hp]
+
 /-- The pairing given by a form `b` which vanishes on boundaries is closed. -/
 theorem d_formPairing_eq_zero (b : K.X 0 →ₗ[R] J.FormDual (L.X 0))
     (hK : ∀ x y, b ((K.d 1 0).hom x) y = 0) (hL : ∀ x y, b x ((L.d 1 0).hom y) = 0) (m : ℤ) :
@@ -827,6 +858,15 @@ theorem symmetricPairingComplexMap_comp (φ : K'' ⟶ K') (φ' : K' ⟶ K) :
   simp only [symmetricPairingComplexMap, pairingComplexMap_comp]
   exact ChainComplex.homotopyFixedPointsMap_comp _ _ _ _
 
+/-- Pulling back a symmetric class along `φ'` and then along `φ` is pulling it back along the
+composite `φ ≫ φ'`. -/
+theorem homologyMap_symmetricPairingComplexMap_comp_apply (φ : K'' ⟶ K') (φ' : K' ⟶ K) {n : ℤ}
+    (q : (J.symmetricPairingComplex K).homology n) :
+    (homologyMap (J.symmetricPairingComplexMap φ) n).hom
+        ((homologyMap (J.symmetricPairingComplexMap φ') n).hom q) =
+      (homologyMap (J.symmetricPairingComplexMap (φ ≫ φ')) n).hom q := by
+  rw [symmetricPairingComplexMap_comp, homologyMap_comp, AddCommGrpCat.comp_apply]
+
 /-- The pullback of an element of `Hom_R(K, DK)^{hC₂}` has as underlying pairing the pullback of
 the underlying pairing. -/
 @[reassoc (attr := simp)]
@@ -864,6 +904,17 @@ theorem symmetricPairingHomologyForget_homologyMap (φ : K' ⟶ K) {n : ℤ}
   have h := congr((homologyMap $(J.symmetricPairingComplexMap_comp_homotopyFixedPointsπ φ) n).hom q)
   simpa only [symmetricPairingHomologyForget_def, homologyMap_comp, AddCommGrpCat.hom_comp,
     AddMonoidHom.comp_apply] using h
+
+/-- Transport of symmetric structures along a composite is the composite of the transports. -/
+theorem homologyMap_symmetricPairingComplexMap_formDualComplexMap_comp_apply
+    {C C' C'' : ChainComplex (ModuleCat.{v} R) ℤ}
+    (φ : C ⟶ C') (ψ : C' ⟶ C'') {n : ℤ}
+    (q : (J.symmetricPairingComplex (J.formDualComplex C)).homology n) :
+    (homologyMap (J.symmetricPairingComplexMap (J.formDualComplexMap (φ ≫ ψ))) n).hom q =
+      (homologyMap (J.symmetricPairingComplexMap (J.formDualComplexMap ψ)) n).hom
+        ((homologyMap (J.symmetricPairingComplexMap (J.formDualComplexMap φ)) n).hom q) := by
+  rw [formDualComplexMap_comp, symmetricPairingComplexMap_comp, homologyMap_comp,
+    AddCommGrpCat.comp_apply]
 
 /-- The class underlying the class of a cycle `φ = (φ₀, φ₁, …)` is the class of `φ₀`. -/
 @[simp]

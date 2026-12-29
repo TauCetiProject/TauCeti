@@ -8,7 +8,7 @@ module
 public import TauCeti.Probability.BrownianMotion.Vector.InnerProduct
 public import TauCeti.Probability.Distributions.Uniform.Sphere.Basic
 
-import TauCeti.Probability.BrownianMotion.Level.Hit
+import TauCeti.Probability.BrownianMotion.Vector.Exit.Kernel
 import TauCeti.Probability.BrownianMotion.Vector.Law
 import TauCeti.Probability.Distributions.Uniform.Sphere.Rotation
 import TauCeti.Probability.Process.HittingTime
@@ -19,7 +19,8 @@ import TauCeti.Probability.Process.StoppedValue
 # The exit of Brownian motion from a ball about its starting point
 
 Let `W` be a Brownian motion in a nontrivial finite-dimensional real inner-product space `E`. The
-process `x + W` almost surely leaves every bounded set in finite time. It leaves the ball of radius
+process `x + W` almost surely leaves every bounded set in finite time
+(`TauCeti.Probability.IsPreBrownian.ae_hittingAfter_compl_ne_top`). It leaves the ball of radius
 `r > 0` about its starting point `x` at a point which is uniformly distributed on the boundary
 sphere and independent of the exit time.
 
@@ -28,8 +29,6 @@ if the path never leaves `A`.
 
 ## Main results
 
-* `TauCeti.Probability.IsBrownian.ae_hittingAfter_compl_ne_top`: bounded sets are left in finite
-  time.
 * `TauCeti.Probability.IsBrownian.hasLaw_eval_hittingAfter_compl_ball`: the exit position from a
   ball about the starting point is uniform on the sphere.
 * `TauCeti.Probability.IsBrownian.indepFun_hittingAfter_eval_hittingAfter_compl_ball`: the exit
@@ -43,33 +42,12 @@ if the path never leaves `A`.
 public section
 
 open MeasureTheory Metric ProbabilityTheory Set
-open scoped NNReal RealInnerProductSpace
+open scoped NNReal
 
 namespace TauCeti.Probability
 
 variable {Ω E : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} [NormedAddCommGroup E]
   {W : ℝ≥0 → Ω → E} {r : ℝ}
-
-/-- **Brownian motion leaves bounded sets.** From every starting point `x`, a Brownian motion in a
-nontrivial real inner-product space almost surely leaves a given bounded set in finite time. -/
-theorem IsBrownian.ae_hittingAfter_compl_ne_top [InnerProductSpace ℝ E] [Nontrivial E]
-    [MeasurableSpace E] [OpensMeasurableSpace E] (hW : IsBrownian W P) (x : E) {A : Set E}
-    (hA : Bornology.IsBounded A) :
-    ∀ᵐ ω ∂P, Function.hittingAfter (fun t ↦ x + W t ω) Aᶜ 0 ≠ ⊤ := by
-  obtain ⟨u, hu⟩ := exists_norm_eq E zero_le_one
-  obtain ⟨R, hR⟩ := hA.exists_norm_le
-  have hB := hW.isBrownianReal_inner_of_norm_eq_one hu
-  -- The coordinate in the direction `u` already leaves `[-R, R]`.
-  filter_upwards [hB.ae_hittingAfter_compl_ne_top ⟪u, x⟫ (isCompact_Icc (a := -R) (b := R)).ne_univ]
-    with ω hω
-  refine ne_top_of_le_ne_top hω ?_
-  have hsub : (fun y : E ↦ ⟪u, y⟫) ⁻¹' (Icc (-R) R)ᶜ ⊆ Aᶜ := fun y hy hyA ↦ hy <| abs_le.1 <|
-    (abs_real_inner_le_norm u y).trans (by rw [hu, one_mul]; exact hR y hyA)
-  have h : Function.hittingAfter (fun t ↦ x + W t ω) Aᶜ 0 ≤
-      Function.hittingAfter (fun t ↦ x + W t ω) ((⟪u, ·⟫) ⁻¹' (Icc (-R) R)ᶜ) 0 :=
-    Function.hittingAfter_set_antitone _ 0 hsub
-  rw [← congrFun (hittingAfter_comp (fun t ω ↦ x + W t ω) (⟪u, ·⟫) (Icc (-R) R)ᶜ 0) ω] at h
-  simpa only [inner_add_right] using h
 
 /-- The pair of the exit time from the ball of radius `r` about the origin and of the exit position,
 as a function of a continuous path. -/
@@ -148,7 +126,7 @@ private theorem map_exitPair (hr : 0 < r) {F : Ω → C(ℝ≥0, E)}
   have hEF : AEMeasurable (fun ω ↦ exitPair r (F ω)) P := hE.comp_aemeasurable hm
   have hfin : ∀ᵐ ω ∂P, (exitPair r (F ω)).1 ≠ ⊤ := by
     simpa only [exitPair, zero_add] using
-      hF.ae_hittingAfter_compl_ne_top 0 (isBounded_ball (x := (0 : E)) (r := r))
+      hF'.ae_hittingAfter_compl_ne_top (isBounded_ball (x := (0 : E)) (r := r)) 0
   have h := eq_fst_prod_map_smul_uniformSphereMeasure
     (ν := P.map fun ω ↦ exitPair r (F ω)) hr ?_ fun f ↦ ?_
   · rwa [Measure.fst_map_prodMk₀ hEF.fst hEF.snd] at h

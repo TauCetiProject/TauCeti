@@ -16,6 +16,7 @@ public import Mathlib.LinearAlgebra.Lagrange
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.Data.Finset.Sort
 import TauCeti.Data.Fin.Tuple.Sort
+import TauCeti.LinearAlgebra.Alternating.Basic
 import TauCeti.LinearAlgebra.Complex.Module
 import TauCeti.Topology.Algebra.Module.FiniteDimension
 
@@ -1081,16 +1082,7 @@ theorem IsOfType.apply_update_eq_neg_I_smul (hJ : ∀ v, J (J v) = -v)
     rw [h₄, smul_smul, ← Fin.update_cons_zero (u 0) (Fin.tail u) (J (u 0)), Fin.cons_self_tail]
     simp
   -- The other arguments are moved to the first place by a transposition.
-  set σ := Equiv.swap 0 i
-  have hσ : Function.update v i (J (v i)) ∘ σ = Function.update (v ∘ σ) 0 (J ((v ∘ σ) 0)) := by
-    rw [Function.update_comp_equiv]
-    simp [σ]
-  have h₆ : ω (Function.update v i (J (v i)) ∘ σ) =
-      Equiv.Perm.sign σ • ω (Function.update v i (J (v i))) :=
-    ω.toAlternatingMap.map_perm _ σ
-  have h₇ : ω (v ∘ σ) = Equiv.Perm.sign σ • ω v := ω.toAlternatingMap.map_perm _ σ
-  rw [hσ, hfirst, h₇] at h₆
-  rw [← smul_left_cancel_iff (Equiv.Perm.sign σ), ← h₆, smul_comm]
+  exact ω.toAlternatingMap.map_update_eq_smul_of_map_update_zero_eq_smul hfirst v i
 
 /-- Replacing `J` by `-J` exchanges the types `(p,q)` and `(q,p)`. -/
 theorem IsOfType.of_forall_apply_eq_neg {J' : V →L[ℝ] V} {ω : V [⋀^Fin k]→L[ℝ] F} {p q : ℕ}
@@ -1127,6 +1119,14 @@ theorem isOfType_of_apply_update_eq_I_smul {ω : V [⋀^Fin k]→L[ℝ] F}
     ext v
     simp [ContinuousLinearMap.alternatingDerivation_apply, h, Finset.sum_const,
       ← Nat.cast_smul_eq_nsmul ℂ, smul_smul]⟩
+
+/-- A form of positive degree on which applying `J` to the first argument multiplies the value by
+`I` has type `(k + 1, 0)`: by antisymmetry, the same then holds for every argument. -/
+theorem isOfType_of_apply_update_zero_eq_I_smul {ω : V [⋀^Fin (k + 1)]→L[ℝ] F}
+    (h : ∀ v : Fin (k + 1) → V, ω (Function.update v 0 (J (v 0))) = I • ω v) :
+    ω.IsOfType J (k + 1) 0 :=
+  isOfType_of_apply_update_eq_I_smul
+    (ω.toAlternatingMap.map_update_eq_smul_of_map_update_zero_eq_smul h)
 
 /-- Inserting a vector into a form of pure type `(k + 1, 0)` leaves a form of type `(k, 0)`. -/
 theorem IsOfType.curryLeftTopological (hJ : ∀ v, J (J v) = -v)

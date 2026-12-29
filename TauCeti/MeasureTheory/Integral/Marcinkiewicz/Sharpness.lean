@@ -24,7 +24,9 @@ constant `B` gives, for `1 < p < ∞` and `p' = p / (p - 1)`, the bounds
 (`TauCeti.eLpNorm_le_mul_of_le_eLpNormEssSup_of_memLp`,
 `TauCeti.eLorentzNorm_top_le_mul_of_le_eLpNormEssSup_of_memLorentz`). This file shows that neither
 constant can be lowered, for any `p`, `A` and `B`, already for operators acting on functions on the
-half-line `(0, ∞)` with Lebesgue measure.
+half-line `(0, ∞)` with Lebesgue measure. This measure is σ-finite, so the condition in
+those theorems that the norm has σ-finite support holds for every function in `L^∞` and does not
+appear here.
 
 One operator is extremal for every `p` simultaneously, the rescaled Hardy average
 
@@ -350,7 +352,8 @@ theorem isLeast_marcinkiewicz_strong_constant (hp : 1 < p) (A B : ℝ≥0) :
             C * eLpNorm f (ENNReal.ofReal p) (volume.restrict (Ioi 0))}
       (ENNReal.ofReal (p / (p - 1)) * (A : ℝ≥0∞) ^ p⁻¹ * (B : ℝ≥0∞) ^ (1 - p⁻¹)) := by
   refine ⟨fun T hadd hweak hinfty f hf hTf => eLpNorm_le_mul_of_le_eLpNormEssSup_of_memLp
-    hadd hweak hinfty hf hTf hp (.inl ENNReal.coe_ne_top), fun C hC => ?_⟩
+    (fun g h hg hh _ => hadd g h hg hh) hweak (fun g hg _ => hinfty g hg) hf hTf hp
+    (.inl ENNReal.coe_ne_top), fun C hC => ?_⟩
   rcases eq_or_ne A 0 with rfl | hA
   · simp [ENNReal.zero_rpow_of_pos (inv_pos.2 (zero_lt_one.trans hp))]
   rcases eq_or_ne B 0 with rfl | hB
@@ -382,7 +385,8 @@ theorem isLeast_marcinkiewicz_weak_constant (hp : 1 < p) (A B : ℝ≥0) :
             C * eLorentzNorm f (ENNReal.ofReal p) ∞ (volume.restrict (Ioi 0))}
       (ENNReal.ofReal (p / (p - 1)) * (A : ℝ≥0∞) ^ p⁻¹ * (B : ℝ≥0∞) ^ (1 - p⁻¹)) := by
   refine ⟨fun T hadd hweak hinfty f hf hTf =>
-    eLorentzNorm_top_le_mul_of_le_eLpNormEssSup_of_memLorentz hadd hweak hinfty hf hTf hp
+    eLorentzNorm_top_le_mul_of_le_eLpNormEssSup_of_memLorentz
+      (fun g h hg hh _ => hadd g h hg hh) hweak (fun g hg _ => hinfty g hg) hf hTf hp
       (.inl ENNReal.coe_ne_top), fun C hC => ?_⟩
   rcases eq_or_ne A 0 with rfl | hA
   · simp [ENNReal.zero_rpow_of_pos (inv_pos.2 (zero_lt_one.trans hp))]

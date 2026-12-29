@@ -333,7 +333,7 @@ private theorem sub_chartStep_sub_chartSum_mem_leadingIndexSubmodule (hx : ∀ p
     refine mem_leadingIndexSubmodule_add_one_of_notMem hle
       (sub_mem (sub_mem (hzM a ha) ?_) (chartSum_mem hx fun c hc =>
         hzM c (E.mem_chartIndices.mp hc).2.1)) hB
-    rw [chartStep_of_mem_residueBasis haB (ne_chartTop hmh haj hV)]
+    rw [chartStep_of_mem_residueBasis haB (ne_chartTop hmh haj hV), Ring.inverse_eq_inv']
     exact ((mem_superlevel hσ).mp (hz _ (Ici_add_chartShift_subset hmh haB Set.self_mem_Ici) _
       (φ_add_mul_eq_of_chartShift_le hmh haB le_rfl).ge)).2
 
