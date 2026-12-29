@@ -9,9 +9,9 @@ public import Mathlib.LinearAlgebra.TensorProduct.Tower
 import Mathlib.LinearAlgebra.TensorProduct.Associator
 
 /-!
-# Reordering a triple tensor product along a surjection of rings
+# Reordering a triple tensor product along a surjection of semirings
 
-Let `R → S` be a surjective map of commutative rings, `L` an `R`-module and `M`, `A` two
+Let `R → S` be a surjective map of commutative semirings, `L` an `R`-module and `M`, `A` two
 `S`-modules. Tensor products of `S`-modules over `R` and over `S` agree, so
 `(L ⊗[R] M) ⊗[R] A = A ⊗[S] ((S ⊗[R] L) ⊗[S] M)`.
 
@@ -27,11 +27,11 @@ open scoped TensorProduct
 
 namespace TensorProduct
 
-variable {R S : Type*} [CommRing R] [CommRing S] [Algebra R S]
+variable {R S : Type*} [CommSemiring R] [CommSemiring S] [Algebra R S]
   (hs : Function.Surjective (algebraMap R S))
-  (L M A : Type*) [AddCommGroup L] [Module R L]
-  [AddCommGroup M] [Module R M] [Module S M] [IsScalarTower R S M]
-  [AddCommGroup A] [Module R A] [Module S A] [IsScalarTower R S A]
+  (L M A : Type*) [AddCommMonoid L] [Module R L]
+  [AddCommMonoid M] [Module R M] [Module S M] [IsScalarTower R S M]
+  [AddCommMonoid A] [Module R A] [Module S A] [IsScalarTower R S A]
 
 /-- For a surjection `R → S`, an `R`-module `L` and `S`-modules `M` and `A`, the isomorphism
 `(L ⊗[R] M) ⊗[R] A ≃ A ⊗[S] ((S ⊗[R] L) ⊗[S] M)` that sends `(l ⊗ m) ⊗ a` to

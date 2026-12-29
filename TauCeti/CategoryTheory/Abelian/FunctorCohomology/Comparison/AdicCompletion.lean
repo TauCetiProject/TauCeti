@@ -43,7 +43,7 @@ namespace CategoryTheory.Functor
 
 universe t t' w v v' u u'
 
-variable {C : Type u} [Category.{v} C] {S : Type w} [CommRing S] {a : S}
+variable {C : Type u} [Category.{v} C] {S : Type*} [CommRing S] {a : S}
 
 /-- A map of coefficients that kills the multiples of `a` extends to the `(a)`-adic completion. -/
 private noncomputable def adicCompletionReduction {F : C ⥤ ModuleCat.{w} S}
