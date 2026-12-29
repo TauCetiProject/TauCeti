@@ -12,6 +12,7 @@ public import Mathlib.GroupTheory.FixedPointFree
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.RingTheory.AdicCompletion.Basic
 public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
+import Mathlib.RingTheory.Ideal.GoingUp
 import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 import TauCeti.Algebra.Ring.Frobenius.Lift
 import TauCeti.Dynamics.PeriodicPts.Basic
@@ -53,7 +54,7 @@ semilinear map `u⁻¹ φ` (`LinearMap.exists_basis_isFixedPt_of_residue_eq_pow`
 * `TauCeti.IsLocalRing.exists_units_map_eq_mul`: if the maximal ideal is finitely generated, every
   unit is of the form `φ x / x` for a unit `x`.
 * `TauCeti.IsLocalRing.residue_eq_pow_of_algebraMap`: if the residue field is algebraically closed,
-  every extension of a lift of Frobenius to a finite local algebra is again a lift of Frobenius.
+  every extension of a lift of Frobenius to an integral local algebra is again a lift of Frobenius.
 
 ## References
 
@@ -201,38 +202,39 @@ theorem exists_units_map_eq_mul (h𝔪 : (maximalIdeal O).FG) (hf : f ≠ 0)
   exact ⟨GeneralLinearGroup.det x,
     by simpa using congrArg (fun y ↦ (GeneralLinearGroup.det y : O)) hx⟩
 
-/-- **Lifts of Frobenius extend.** Let `S` be a finite local algebra over a local ring `R` with
-algebraically closed residue field. If an endomorphism `σ` of `R` lifts the `p ^ f`-power map of the
-residue field, so does every extension `φ'` of `σ` to `S`: the residue fields of `R` and `S`
-agree. -/
+/-- **Extensions of Frobenius lifts are Frobenius lifts.** Let `S` be an integral local algebra over
+a local ring `R` with algebraically closed residue field. If an endomorphism `σ` of `R` lifts the
+`p ^ f`-power map of the residue field, so does every endomorphism `φ'` of `S` that extends `σ`: the
+residue fields of `R` and `S` agree. -/
 theorem residue_eq_pow_of_algebraMap {R S : Type*} [CommRing R] [IsLocalRing R]
-    [IsAlgClosed (ResidueField R)] [CommRing S] [IsLocalRing S] [Algebra R S] [Module.Finite R S]
-    {p f : ℕ} [Fact p.Prime] {σ : R →+* R} (hσ : ∀ r, residue R (σ r) = residue R r ^ p ^ f)
-    {φ' : S →+* S} (hφ' : ∀ r, φ' (algebraMap R S r) = algebraMap R S (σ r)) (s : S) :
+    [IsAlgClosed (ResidueField R)] [CommRing S] [IsLocalRing S] [Algebra R S]
+    [Algebra.IsIntegral R S] {p f : ℕ} {σ : R →+* R}
+    (hσ : ∀ r, residue R (σ r) = residue R r ^ p ^ f) {φ' : S →+* S}
+    (hφ' : ∀ r, φ' (algebraMap R S r) = algebraMap R S (σ r)) (s : S) :
     residue S (φ' s) = residue S s ^ p ^ f := by
-  have hres (r : R) : algebraMap (ResidueField R) (ResidueField S) (residue R r) =
-      residue S (algebraMap R S r) := by
-    rw [← ResidueField.algebraMap_eq, ← ResidueField.algebraMap_eq,
-      ← IsScalarTower.algebraMap_apply, ← IsScalarTower.algebraMap_apply]
-  have h𝔪 : (maximalIdeal R).map (algebraMap R S) ≤ maximalIdeal S :=
-    IsLocalRing.map_maximalIdeal_le_of_isMaximal (maximalIdeal.isMaximal _)
-  have hle : (maximalIdeal R).map (algebraMap R S) ≤ (maximalIdeal S).comap φ' :=
-    Ideal.map_le_iff_le_comap.2 fun r hr ↦ by
-      rw [Ideal.mem_comap, Ideal.mem_comap, hφ']
-      refine h𝔪 (Ideal.mem_map_of_mem _ ?_)
-      rw [← residue_eq_zero_iff] at hr ⊢
-      rw [hσ, hr, zero_pow (pow_ne_zero _ (Fact.out : p.Prime).ne_zero)]
+  have : IsLocalHom (algebraMap R S) := ((local_hom_tfae _).out 3 1).1
+    (IsLocalRing.map_maximalIdeal_le_of_isMaximal (maximalIdeal.isMaximal _))
+  -- `σ` maps the maximal ideal of `R` to itself, because it lifts a power map.
+  have hσ𝔪 : maximalIdeal R ≤ (maximalIdeal R).comap σ := fun r hr ↦ by
+    rw [Ideal.mem_comap, ← residue_eq_zero_iff, hσ, (residue_eq_zero_iff r).2 hr,
+      ← map_zero (residue R), ← hσ, map_zero]
+  -- So the preimage of the maximal ideal of `S` under `φ'` lies over that of `R`.
+  have hcomap : ((maximalIdeal S).comap φ').comap (algebraMap R S) = maximalIdeal R := by
+    rw [Ideal.comap_comap, show φ'.comp (algebraMap R S) = (algebraMap R S).comp σ from
+      RingHom.ext hφ', ← Ideal.comap_comap, maximalIdeal_comap]
+    exact ((maximalIdeal.isMaximal R).eq_of_le (Ideal.IsPrime.ne_top inferInstance) hσ𝔪).symm
+  have hφ𝔪 : (maximalIdeal S).comap φ' = maximalIdeal S := eq_maximalIdeal <|
+    Ideal.isMaximal_of_isIntegral_of_isMaximal_comap _ (algebraMap_isIntegral_iff.2 inferInstance) _
+      (hcomap ▸ maximalIdeal.isMaximal R)
+  have : Algebra.IsIntegral R (ResidueField S) := .trans S
+  have : Algebra.IsIntegral (ResidueField R) (ResidueField S) := .tower_top R
   obtain ⟨r, hr⟩ := (IsAlgClosed.algebraMap_bijective_of_isIntegral
     (k := ResidueField R) (K := ResidueField S)).surjective (residue S s)
   obtain ⟨r, rfl⟩ := residue_surjective r
-  rw [hres] at hr
-  have hs : φ' (s - algebraMap R S r) ∈ maximalIdeal S := by
-    obtain ⟨n, -, hn⟩ := IsLocalRing.exists_maximalIdeal_pow_le_map (R := R) (S := S)
-    refine Ideal.IsPrime.mem_of_pow_mem inferInstance n ?_
-    rw [← map_pow]
-    refine hle (hn (Ideal.pow_mem_pow ?_ n))
-    rw [← residue_eq_zero_iff, map_sub, hr, sub_self]
-  rw [map_sub, hφ', ← residue_eq_zero_iff, map_sub, sub_eq_zero] at hs
-  rw [hs, ← hr, ← hres, hσ, map_pow, hres]
+  rw [ResidueField.algebraMap_residue] at hr
+  have hs : s - algebraMap R S r ∈ (maximalIdeal S).comap φ' := by
+    rw [hφ𝔪, ← residue_eq_zero_iff, map_sub, hr, sub_self]
+  rw [Ideal.mem_comap, map_sub, hφ', ← residue_eq_zero_iff, map_sub, sub_eq_zero] at hs
+  rw [hs, ← hr, ← ResidueField.algebraMap_residue, hσ, map_pow, ResidueField.algebraMap_residue]
 
 end TauCeti.IsLocalRing

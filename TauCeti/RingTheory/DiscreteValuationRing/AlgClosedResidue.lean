@@ -22,6 +22,7 @@ import TauCeti.RingTheory.AdicCompletion.Finite
 import TauCeti.RingTheory.DiscreteValuationRing.IntegralClosure.Basic
 import TauCeti.RingTheory.DiscreteValuationRing.Invariant
 import TauCeti.RingTheory.DiscreteValuationRing.Norm
+import TauCeti.RingTheory.IntegralClosure.IsIntegralClosure.Units
 import TauCeti.RingTheory.IntegralOrder.DivisionAlgebra
 import TauCeti.RingTheory.Invariant.Finite
 import TauCeti.RingTheory.LocalRing.Frobenius.Lift
@@ -409,22 +410,21 @@ variable {R K L} [Algebra R L] [IsScalarTower R K L]
 ring with algebraically closed residue field of characteristic `p`, with an endomorphism `σ` which
 lifts the `p ^ f`-power Frobenius of the residue field, where `f ≠ 0`. Let `L` be a finite extension
 of the fraction field `K` of `R`, and `φ` an endomorphism of `L` which extends `σ`. Then every `x`
-in `L` whose norm to `K` is a unit of `R` has the form `z / φ z`. The elements `x` with this
-property are the units of the integral closure of `R` in `L`. -/
-theorem exists_units_div_map_eq_of_norm_eq {p f : ℕ} [Fact p.Prime] [CharP (ResidueField R) p]
+in `L` whose norm to `K` is a unit of `R` has the form `z / φ z`. The elements of `L` whose norm to
+`K` is a unit of `R` are precisely the units of the integral closure of `R` in `L`. -/
+theorem exists_units_div_map_eq_of_norm_eq {p f : ℕ} [CharP (ResidueField R) p]
     (hf : f ≠ 0) {σ : R →+* R} (hσ : ∀ r, residue R (σ r) = residue R r ^ p ^ f) {φ : L →+* L}
     (hφ : ∀ r, φ (algebraMap R L r) = algebraMap R L (σ r)) {x : L}
     (hx : ∃ u : Rˣ, Algebra.norm K x = algebraMap R K u) : ∃ z : Lˣ, z / φ z = x := by
   obtain ⟨_, _, _, _, _⟩ := integralClosure_aux R K L
   -- `x` and `x⁻¹` are integral, so `x` is a unit `y` of the integral closure.
-  obtain ⟨y, rfl⟩ : ∃ y : (integralClosure R L)ˣ, algebraMap (integralClosure R L) L y = x := by
-    have hx₀ : x ≠ 0 := by
-      obtain ⟨u, hu⟩ := hx
-      exact Algebra.norm_ne_zero_iff.1 (hu ▸ (u.isUnit.map (algebraMap R K)).ne_zero)
-    obtain ⟨h, h'⟩ := (IntegralOrder.isIntegral_and_isIntegral_inv_iff_exists_norm_eq K
-      (x := .mk0 x hx₀)).2 hx
-    exact ⟨⟨⟨x, h⟩, ⟨_, h'⟩, Subtype.ext (mul_inv_cancel₀ hx₀),
-      Subtype.ext (inv_mul_cancel₀ hx₀)⟩, rfl⟩
+  have hx₀ : x ≠ 0 := by
+    obtain ⟨u, hu⟩ := hx
+    exact Algebra.norm_ne_zero_iff.1 (hu ▸ (u.isUnit.map (algebraMap R K)).ne_zero)
+  obtain ⟨y, hy⟩ := (IsIntegralClosure.mem_range_unitsMap_algebraMap_iff R
+    (A := integralClosure R L) (x := Units.mk0 x hx₀)).2
+      ((IntegralOrder.isIntegral_and_isIntegral_inv_iff_exists_norm_eq K).2 hx)
+  obtain rfl : algebraMap (integralClosure R L) L y = x := congrArg Units.val hy
   let φ' : integralClosure R L →+* integralClosure R L :=
     (φ.comp (integralClosure R L).val.toRingHom).codRestrict (integralClosure R L)
       fun s ↦ s.property.map_of_comp_eq σ φ (RingHom.ext hφ).symm

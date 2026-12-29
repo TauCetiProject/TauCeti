@@ -60,11 +60,12 @@ universe u
 variable {K : Type*} {L X : Type u} [Field K] [Field L] [Algebra K L] [FiniteDimensional K L]
   [CommGroup X] [Group.FG X] [IsMulTorsionFree X] [MulDistribMulAction Gal(L/K) X]
 
-omit [CommGroup X] [Group.FG X] [IsMulTorsionFree X] [MulDistribMulAction Gal(L/K) X] in
+omit [FiniteDimensional K L] [CommGroup X] [Group.FG X] [IsMulTorsionFree X]
+  [MulDistribMulAction Gal(L/K) X] in
 /-- If the norm from `L` to the field fixed by a subgroup `S` of `Gal(L/K)` is surjective, then the
 units of `L` that are fixed by `S` are products `∏ s • y`. -/
-theorem exists_prod_smul_units_eq_of_norm_surjective (S : Subgroup Gal(L/K)) [Fintype S]
-    (hN : Function.Surjective
+theorem _root_.Subgroup.exists_prod_smul_units_eq_of_norm_surjective (S : Subgroup Gal(L/K))
+    [Fintype S] (hN : Function.Surjective
       (Algebra.norm (IntermediateField.fixedField S) : L → IntermediateField.fixedField S))
     (x : Lˣ) (hx : ∀ s : S, s • x = x) :
     ∃ y : Lˣ, ∏ s : S, s • y = x := by
@@ -89,7 +90,7 @@ theorem exists_monoidHom_units_eq_inv_mul_smul_of_norm_surjective
     (c : Gal(L/K) → X →* Lˣ) (hc : ∀ γ δ x, c (γ * δ) x = c γ x * γ • c δ (γ⁻¹ • x)) :
     ∃ b : X →* Lˣ, ∀ γ x, c γ x = (b x)⁻¹ * γ • b (γ⁻¹ • x) :=
   exists_monoidHom_eq_inv_mul_smul_of_forall_isPGroup
-    (fun _ _ S _ _ ↦ exists_prod_smul_units_eq_of_norm_surjective S (hN _))
+    (fun _ _ S _ _ ↦ S.exists_prod_smul_units_eq_of_norm_surjective (hN _))
     (fun _ _ _ _ f hf ↦ IsMulCocycle₁.isMulCoboundary₁_of_faithfulSMul (E := L) (f := f) hf) c hc
 
 /-- **Equivariant homomorphisms from a lattice to the units are norms, for surjective norms.** Let
@@ -102,7 +103,7 @@ theorem exists_monoidHom_units_eq_prod_smul_of_norm_surjective
     (b : X →* Lˣ) (hb : ∀ (γ : Gal(L/K)) x, b (γ • x) = γ • b x) :
     ∃ c : X →* Lˣ, ∀ x, b x = ∏ γ : Gal(L/K), γ • c (γ⁻¹ • x) :=
   exists_monoidHom_eq_prod_smul_of_forall_isPGroup
-    (fun _ _ S _ _ ↦ exists_prod_smul_units_eq_of_norm_surjective S (hN _))
+    (fun _ _ S _ _ ↦ S.exists_prod_smul_units_eq_of_norm_surjective (hN _))
     (fun _ _ _ _ f hf ↦ IsMulCocycle₁.isMulCoboundary₁_of_faithfulSMul (E := L) (f := f) hf) b hb
 
 /-- **Homomorphisms from a lattice to the units with trivial norm, for surjective norms.** Let `L/K`
@@ -115,7 +116,7 @@ theorem exists_monoidHom_units_eq_prod_smul_div_of_norm_surjective
     (b : X →* Lˣ) (hb : ∀ x, ∏ γ : Gal(L/K), γ • b (γ⁻¹ • x) = 1) :
     ∃ c : Gal(L/K) → X →* Lˣ, ∀ x, b x = ∏ γ : Gal(L/K), γ • c γ (γ⁻¹ • x) / c γ x :=
   exists_monoidHom_eq_prod_smul_div_of_forall_isPGroup
-    (fun _ _ S _ _ ↦ exists_prod_smul_units_eq_of_norm_surjective S (hN _))
+    (fun _ _ S _ _ ↦ S.exists_prod_smul_units_eq_of_norm_surjective (hN _))
     (fun _ _ _ _ f hf ↦ IsMulCocycle₁.isMulCoboundary₁_of_faithfulSMul (E := L) (f := f) hf) b hb
 
 /-- **Cocycles of homomorphisms from a lattice to the units.** Let `K` be the fraction field of a

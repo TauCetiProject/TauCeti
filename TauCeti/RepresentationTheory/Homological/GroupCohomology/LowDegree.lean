@@ -9,6 +9,7 @@ import Mathlib.GroupTheory.OrderOfElement
 import Mathlib.CategoryTheory.Abelian.ShortExact
 import Mathlib.RepresentationTheory.Homological.GroupCohomology.LongExactSequence
 public import Mathlib.RepresentationTheory.Homological.GroupCohomology.LowDegree
+public import TauCeti.Algebra.GroupAction.TypeTags
 public import TauCeti.RepresentationTheory.Invariants
 
 /-!
@@ -38,6 +39,11 @@ input for descending such a cocycle to `G ⧸ N`. Summing the identity along the
 normal subgroup `N` shows that the norm of `N` multiplies a `2`-cocycle by the order of `N` up to an
 explicit coboundary.
 
+A group `G` acting on an abelian group `M` written multiplicatively acts on `Additive M`. The
+conditions on `M` in degrees zero and one which Mathlib and this library state in both notations,
+that invariant elements are norms, that a function is a crossed homomorphism, and that it is
+principal, are translated into each other.
+
 ## Main statements
 
 * `TauCeti.groupCohomology.H0IsoOfForallMemZpowers`: if `g` generates `G`, then `H⁰(G, A)` is
@@ -60,6 +66,10 @@ explicit coboundary.
   variables and takes `N`-fixed values.
 * `TauCeti.groupCohomology.sum_smul_apply_of_isCocycle₂`: the norm of a finite normal subgroup `N`
   multiplies a `2`-cocycle by `#N` up to a coboundary.
+* `TauCeti.groupCohomology.forall_exists_sum_smul_eq_additive_iff`,
+  `TauCeti.groupCohomology.isCocycle₁_additive_iff`,
+  `TauCeti.groupCohomology.isCoboundary₁_additive_iff`: norms, crossed homomorphisms and principal
+  crossed homomorphisms with values in `Additive M` in terms of `M`.
 -/
 
 public noncomputable section
@@ -265,5 +275,33 @@ theorem sum_smul_apply_of_isCocycle₂ {f : G × G → A} (hf : IsCocycle₂ f) 
 end Norm
 
 end IsCocycle₂
+
+/-! ### Multiplicative coefficients -/
+
+section Additive
+
+variable {G M : Type*} [CommGroup M]
+
+/-- Every invariant element of `Additive M` is a norm `∑ g • y` exactly when every invariant
+element of `M` is a norm `∏ g • y`. -/
+theorem forall_exists_sum_smul_eq_additive_iff [Monoid G] [Fintype G] [MulDistribMulAction G M] :
+    (∀ x : Additive M, (∀ g : G, g • x = x) → ∃ y : Additive M, ∑ g : G, g • y = x) ↔
+      ∀ x : M, (∀ g : G, g • x = x) → ∃ y : M, ∏ g : G, g • y = x := by
+  simp only [Additive.forall, Additive.exists, ← Additive.ofMul_smul, ← ofMul_prod,
+    Additive.ofMul.injective.eq_iff]
+
+variable [Monoid G] [MulDistribMulAction G M] {f : G → Additive M}
+
+/-- A function to `Additive M` is a crossed homomorphism exactly when it is one to `M`. -/
+theorem isCocycle₁_additive_iff : IsCocycle₁ f ↔ IsMulCocycle₁ fun g ↦ (f g).toMul := by
+  simp only [IsCocycle₁, IsMulCocycle₁, ← Additive.toMul_smul, ← toMul_add,
+    Additive.toMul.injective.eq_iff]
+
+/-- A function to `Additive M` is a principal crossed homomorphism exactly when it is one to `M`. -/
+theorem isCoboundary₁_additive_iff : IsCoboundary₁ f ↔ IsMulCoboundary₁ fun g ↦ (f g).toMul := by
+  simp only [IsCoboundary₁, IsMulCoboundary₁, Additive.exists, ← Additive.ofMul_smul,
+    ← ofMul_div, ← Equiv.eq_symm_apply, Additive.ofMul_symm_eq]
+
+end Additive
 
 end TauCeti.groupCohomology

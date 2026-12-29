@@ -15,6 +15,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Torus.Basic
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CharacterLattice.Finite
 import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.Basic
 import TauCeti.Algebra.AlgebraicGroup.Torus.BaseChange
+import TauCeti.Algebra.AlgebraicGroup.Torus.CharacterLattice.Basic
 import TauCeti.Algebra.AlgebraicGroup.Torus.Splitting
 import TauCeti.FieldTheory.GaloisCohomology.AlgClosedResidue
 import TauCeti.RingTheory.DiscreteValuationRing.AlgClosedResidue

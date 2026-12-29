@@ -76,7 +76,7 @@ variable {k L H : Type*} [CommRing k] [CommRing L] [IsDomain L] [Algebra k L] [C
 
 section Points
 
-variable {A : Type*} [CommRing A] [Algebra L A] [Algebra k A] [IsScalarTower k L A]
+variable {A : Type*} [CommSemiring A] [Algebra L A] [Algebra k A] [IsScalarTower k L A]
 
 /-- The point `λ(u)` of a group which is diagonalizable over `L`, for a cocharacter `λ` over `L` and
 a unit `u` of an `L`-algebra `A`, for instance `A = L`. The character `χ` takes the value `u ^ λ(χ)`
@@ -194,7 +194,7 @@ section Map
 
 variable {H' : Type*} [CommRing H'] [HopfAlgebra k H'] [Module.IsTorsionFree L (L ⊗[k] H')]
   (hsplit' : SplitsOver k L H') (φ : H →ₐc[k] H')
-  {A : Type*} [CommRing A] [Algebra L A] [Algebra k A] [IsScalarTower k L A]
+  {A : Type*} [CommSemiring A] [Algebra L A] [Algebra k A] [IsScalarTower k L A]
 
 /-- **Naturality of the cocharacter of a point.** The cocharacter of the image `b ∘ φ` of a point
 `b` is the image of the cocharacter of `b`. -/

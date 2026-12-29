@@ -14,6 +14,7 @@ import TauCeti.RingTheory.AdicCompletion.TopologicalBasis
 import TauCeti.RingTheory.DiscreteValuationRing.IntegralClosure.Basic
 import TauCeti.RingTheory.Ideal.Operations
 import TauCeti.RingTheory.IntegralClosure.IsIntegral.Basic
+import TauCeti.RingTheory.IntegralClosure.IsIntegralClosure.Units
 import TauCeti.RingTheory.IntegralClosure.TensorProduct
 
 /-!
@@ -139,21 +140,11 @@ over `R` exactly when the determinant of left multiplication by `x` is a unit of
 theorem isIntegral_and_isIntegral_inv_iff_exists_norm_eq {x : Dˣ} :
     IsIntegral R (x : D) ∧ IsIntegral R (↑x⁻¹ : D) ↔
       ∃ u : Rˣ, Algebra.norm K (x : D) = algebraMap R K u := by
-  have hmul : Algebra.norm K (x : D) * Algebra.norm K (↑x⁻¹ : D) = 1 := by
-    rw [← map_mul, x.mul_inv, map_one]
   rw [isIntegral_iff_isIntegral_norm K, isIntegral_iff_isIntegral_norm K (x := (↑x⁻¹ : D))]
-  constructor
-  · rintro ⟨h, h'⟩
-    obtain ⟨a, ha⟩ := IsIntegrallyClosed.isIntegral_iff.1 h
-    obtain ⟨b, hb⟩ := IsIntegrallyClosed.isIntegral_iff.1 h'
-    refine ⟨.mkOfMulEqOne a b (IsFractionRing.injective R K ?_), ha.symm⟩
-    rw [map_mul, ha, hb, hmul, map_one]
-  · rintro ⟨u, hu⟩
-    have h' : Algebra.norm K (↑x⁻¹ : D) = algebraMap R K ↑u⁻¹ :=
-      mul_left_cancel₀ (left_ne_zero_of_mul_eq_one hmul) <| by
-        rw [hmul, hu, ← map_mul, u.mul_inv, map_one]
-    rw [hu, h']
-    exact ⟨isIntegral_algebraMap, isIntegral_algebraMap⟩
+  have h := IsIntegralClosure.mem_range_unitsMap_algebraMap_iff R (A := R)
+    (x := Units.map (Algebra.norm K : D →* K) x)
+  simp only [← map_inv, Units.coe_map] at h
+  simp only [← h, MonoidHom.mem_range, Units.ext_iff, Units.coe_map, MonoidHom.coe_ofClass, eq_comm]
 
 /-- The product of two integral elements of `D` is integral, since the norm is multiplicative. -/
 private theorem isIntegral_mul {x y : D} (hx : IsIntegral R x) (hy : IsIntegral R y) :

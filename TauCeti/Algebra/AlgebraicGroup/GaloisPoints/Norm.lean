@@ -9,9 +9,9 @@ public import TauCeti.Algebra.AlgebraicGroup.FunctorOfPoints
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
 public import Mathlib.FieldTheory.Galois.Basic
 import TauCeti.Algebra.Algebra.Equiv
+import TauCeti.Algebra.Algebra.Tower
 import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.Basic
-import TauCeti.FieldTheory.Galois.Restriction
-import TauCeti.GroupTheory.Coset.Fiber
+import TauCeti.FieldTheory.Galois.Trace
 
 /-!
 # The norm on the points of a commutative affine group
@@ -30,6 +30,7 @@ the multiplicative group it is the norm `Lˣ → Kˣ` of fields.
 
 * `AlgHom.mapValue_galoisNorm`: in `T(L)`, the norm of `t` is the product of the conjugates of `t`.
 * `AlgHom.galoisNorm_mapValue_toAlgHom`: the norm of a point `b` of `T(K)` is `b ^ [L : K]`.
+* `AlgHom.galoisNorm_self`: the norm of the extension `K / K` is the identity.
 * `AlgHom.galoisNorm_mapValue_algEquiv`, `AlgHom.galoisNorm_mapValue_gal`: compatibility with
   isomorphisms of extensions, and invariance under `Gal(L/K)`.
 * `AlgHom.galoisNorm_galoisNorm`: transitivity in a tower of fields.
@@ -64,10 +65,8 @@ of its conjugates under `Gal(L/K)`; see `AlgHom.mapValue_galoisNorm`. -/
 noncomputable def galoisNorm : WithConv (H →ₐ[R] L) →* WithConv (H →ₐ[R] K) :=
   (MonoidHom.ofInjective (f := mapValue (H := H) (IsScalarTower.toAlgHom R K L))
       (mapValue_injective (algebraMap K L).injective)).symm.toMonoidHom.comp
-    { toFun t := ⟨_, prod_mapValue_mem_range K t⟩
-      map_one' := Subtype.ext (Finset.prod_eq_one fun _ _ ↦ map_one _)
-      map_mul' s t := Subtype.ext <|
-        (Finset.prod_congr rfl fun _ _ ↦ map_mul _ s t).trans Finset.prod_mul_distrib }
+    ((∏ γ : Gal(L/K), mapValue (H := H) ((γ : L →ₐ[K] L).restrictScalars R)).codRestrict _
+      fun t ↦ by rw [_root_.prod_apply]; exact prod_mapValue_mem_range K t)
 
 /-- In `T(L)`, the norm of `t` is the product of the conjugates of `t`. -/
 theorem mapValue_galoisNorm (t : WithConv (H →ₐ[R] L)) :
@@ -75,7 +74,7 @@ theorem mapValue_galoisNorm (t : WithConv (H →ₐ[R] L)) :
       ∏ γ : Gal(L/K), mapValue ((γ : L →ₐ[K] L).restrictScalars R) t := by
   rw [galoisNorm, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
     MonoidHom.apply_ofInjective_symm (f := mapValue (H := H) (IsScalarTower.toAlgHom R K L)),
-    MonoidHom.coe_mk, OneHom.coe_mk]
+    MonoidHom.codRestrict_apply, Subtype.coe_mk, _root_.prod_apply]
 
 variable {K}
 
@@ -86,6 +85,20 @@ theorem galoisNorm_mapValue_toAlgHom (b : WithConv (H →ₐ[R] K)) :
   rw [mapValue_galoisNorm, map_pow, ← IsGalois.card_aut_eq_finrank, Nat.card_eq_fintype_card,
     ← Finset.card_univ, ← Finset.prod_const]
   exact Finset.prod_congr rfl fun γ _ ↦ (mem_range_mapValue_toAlgHom_iff K).1 ⟨b, rfl⟩ γ
+
+/-- The lemma `AlgHom.galoisNorm_mapValue_toAlgHom` in the form for `simp`, which unfolds
+`AlgHom.mapValue`. -/
+@[simp]
+theorem galoisNorm_toConv_toAlgHom_comp (f : H →ₐ[R] K) :
+    galoisNorm K (toConv ((IsScalarTower.toAlgHom R K L).comp f)) =
+      toConv f ^ Module.finrank K L := by
+  rw [← galoisNorm_mapValue_toAlgHom (L := L), mapValue_apply, ofConv_toConv]
+
+/-- The norm of the extension `K / K` is the identity. -/
+@[simp]
+theorem galoisNorm_self (b : WithConv (H →ₐ[R] K)) : galoisNorm K b = b := by
+  simpa only [TauCeti.IsScalarTower.toAlgHom_self, mapValue_id, MonoidHom.id_apply,
+    Module.finrank_self, pow_one] using galoisNorm_mapValue_toAlgHom (L := K) b
 
 /-- **The norm is compatible with isomorphisms of extensions.** Let `σ : K ≃ K'` and `φ : L ≃ L'` be
 compatible isomorphisms of Galois extensions `L / K` and `L' / K'`. The norm of `φ(t)` is the image
@@ -112,6 +125,14 @@ theorem galoisNorm_mapValue_gal (γ : Gal(L/K)) (t : WithConv (H →ₐ[R] L)) :
     galoisNorm_mapValue_algEquiv .refl (γ.restrictScalars R) γ.commutes, AlgEquiv.refl_toAlgHom,
     mapValue_id, MonoidHom.id_apply]
 
+/-- The lemma `AlgHom.galoisNorm_mapValue_gal` in the form for `simp`, which unfolds
+`AlgHom.mapValue`. -/
+@[simp]
+theorem galoisNorm_toConv_gal_comp (γ : Gal(L/K)) (f : H →ₐ[R] L) :
+    galoisNorm K (toConv (((γ : L →ₐ[K] L).restrictScalars R).comp f)) =
+      galoisNorm K (toConv f) := by
+  rw [← galoisNorm_mapValue_gal γ (toConv f), mapValue_apply, ofConv_toConv]
+
 /-- **Transitivity of the norm** in a tower `M / L / K` of finite Galois extensions. -/
 @[simp]
 theorem galoisNorm_galoisNorm {M : Type*} [Field M] [Algebra R M] [Algebra K M] [Algebra L M]
@@ -124,21 +145,17 @@ theorem galoisNorm_galoisNorm {M : Type*} [Field M] [Algebra R M] [Algebra K M] 
     (IsScalarTower.toAlgHom R L M).comp (IsScalarTower.toAlgHom R K L) :=
     AlgHom.ext fun x ↦ IsScalarTower.algebraMap_apply K L M x
   rw [mapValue_galoisNorm, h, ← mapValue_mapValue, mapValue_galoisNorm, map_prod,
-    ← Fintype.prod_fiberwise (AlgEquiv.restrictNormalHom (F := K) (K₁ := M) L)]
+    ← Finset.prod_fiberwise _ (AlgEquiv.restrictNormalHom (F := K) (K₁ := M) L)]
   refine Finset.prod_congr rfl fun γ _ ↦ ?_
-  obtain ⟨δ, hδ⟩ := AlgEquiv.restrictNormalHom_surjective (F := K) (K₁ := L) M γ
   have h' : (IsScalarTower.toAlgHom R L M).comp ((γ : L →ₐ[K] L).restrictScalars R) =
-      ((δ : M →ₐ[K] M).restrictScalars R).comp (IsScalarTower.toAlgHom R L M) :=
-    AlgHom.ext fun x ↦ by rw [← hδ]; exact AlgEquiv.restrictNormal_commutes δ L x
+      ((γ.liftNormal M : M →ₐ[K] M).restrictScalars R).comp (IsScalarTower.toAlgHom R L M) :=
+    AlgHom.ext fun x ↦ (γ.liftNormal_commutes M x).symm
   rw [mapValue_mapValue, h', ← mapValue_mapValue, mapValue_galoisNorm, map_prod]
-  refine Eq.trans ?_ (MonoidHom.prod_fiber_eq_prod_ker_mul_left _ hδ
-    fun δ : Gal(M/K) ↦ mapValue ((δ : M →ₐ[K] M).restrictScalars R) t).symm
-  let e := (AlgEquiv.restrictNormalHom L).kerEquivOfRestrictNormalHom (.refl Gal(M/K))
-    (.id Gal(L/K)) Function.injective_id fun _ ↦ rfl
-  have he (ε) (x : M) : e ε x = ε.val x := MonoidHom.kerEquivOfRestrictNormalHom_apply ..
-  refine (Fintype.prod_equiv e.toEquiv _ _ fun ε ↦ ?_).symm
+  refine .trans (Finset.prod_congr rfl fun τ _ ↦ ?_)
+    (MonoidHom.prod_fiber_eq_prod_liftNormal_mul (AlgEquiv.restrictNormalHom L)
+      (fun g x ↦ AlgEquiv.restrictNormal_commutes g L x) γ _).symm
   rw [mapValue_mapValue]
-  exact congrArg (mapValue · t) (AlgHom.ext fun x ↦ congrArg δ (he ε x).symm)
+  exact congrArg (mapValue · t) (AlgHom.ext fun x ↦ by simp)
 
 /-- **Naturality in the group.** For a morphism `φ : H →ₐc[R] H'` of coordinate rings, that is, a
 homomorphism of groups from `Spec H'` to `Spec H`, the norm of the image of a point is the image of

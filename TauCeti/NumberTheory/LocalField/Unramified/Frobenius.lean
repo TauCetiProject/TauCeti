@@ -365,8 +365,7 @@ theorem ker_normalizedValuation_subset_range_commutatorMap_iterate {n : ℕ} (hn
   have h := ker_normalizedValuation_comp_normUnits_subset_range_commutatorMap_iterate (E := E)
     (L := Breve E) (φ := frobenius E) (fun x ↦ by simp only [Algebra.algebraMap_self_apply]) hn
   have hid : (Algebra.normUnits (Breve E) : (Breve E)ˣ →* (Breve E)ˣ) = .id _ :=
-    MonoidHom.ext fun x ↦ Units.ext (by
-      rw [Algebra.coe_normUnits, Algebra.norm_self, MonoidHom.id_apply, MonoidHom.id_apply])
+    MonoidHom.ext (Algebra.normUnits_self _)
   rwa [hid, MonoidHom.comp_id] at h
 
 /-! ### Fixed points of Frobenius -/

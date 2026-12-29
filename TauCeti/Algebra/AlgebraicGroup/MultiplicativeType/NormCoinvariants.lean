@@ -59,8 +59,9 @@ degrees `0` and `-1`.
   isomorphism and of its inverse.
 * `TauCeti.MultiplicativeType.twistedConjClassesNormMulEquivCoinvariants_mapDomain`: naturality in
   the group.
-* `TauCeti.MultiplicativeType.splitPointsMulEquiv_galoisNorm`: on the points of a split torus, the
-  norm is the norm of the values of the characters.
+* `TauCeti.MultiplicativeType.splitPointsMulEquiv_galoisNorm`,
+  `TauCeti.MultiplicativeType.galoisNorm_pointOfCocharacter`: on the points of a split torus, the
+  norm is the norm of the values of the characters, and the norm of `λ(u)` is `λ(N(u))`.
 
 ## References
 
@@ -135,6 +136,18 @@ theorem cocharacterOfPoint_galoisNorm [Coalgebra.IsCocomm k H] [FiniteDimensiona
       cocharacterOfPoint hsplit (o.comp (Algebra.normUnits K)) t := by
   rw [cocharacterOfPoint_apply, cocharacterOfPoint_apply, splitPointsMulEquiv_galoisNorm,
     MonoidHom.toIntDual_comp_apply]
+
+omit [Normal k M] in
+/-- The norm of the point `λ(u)`, for a cocharacter `λ` over `M ⊆ K` and a unit `u` of `L`, is the
+point `λ(N(u))`, where `N` is the norm of fields. -/
+theorem galoisNorm_pointOfCocharacter [Coalgebra.IsCocomm k H] [FiniteDimensional K L]
+    [IsGalois K L] [Algebra M K] [IsScalarTower k M K] [IsScalarTower M K L] (u : Lˣ)
+    (l : Multiplicative (CocharacterGroup k M H)) :
+    AlgHom.galoisNorm K (pointOfCocharacter hsplit u l) =
+      pointOfCocharacter hsplit (Algebra.normUnits K u) l := by
+  apply (splitPointsMulEquiv K hsplit).injective
+  rw [splitPointsMulEquiv_galoisNorm, splitPointsMulEquiv_pointOfCocharacter,
+    splitPointsMulEquiv_pointOfCocharacter, MonoidHom.comp_ofIntDual]
 
 variable [Coalgebra.IsCocomm k H] [FiniteDimensional K L]
   [Group.FG (CharacterGroup k M H)] [IsMulTorsionFree (CharacterGroup k M H)]

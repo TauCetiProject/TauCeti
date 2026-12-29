@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Module.ULift
 public import Mathlib.Algebra.Module.LinearMap.Defs
+public import TauCeti.Algebra.Algebra.ULift
 
 /-!
 # Universe lifts of linear maps
@@ -14,10 +15,14 @@ public import Mathlib.Algebra.Module.LinearMap.Defs
 An `S`-linear map `f : M →ₗ[S] N` transports along `ULift.moduleEquiv` to a `ULift S`-linear map
 `ULift M →ₗ[ULift S] ULift N`, the linear analogue of Mathlib's `AlgHom.ulift`.
 
+A homomorphism of abelian groups is linear over the integers in every universe, that is, over
+`ULift ℤ`.
+
 ## Main definitions
 
 * `LinearMap.ulift`: the transported linear map.
 * `LinearMap.down_ulift_apply`: it acts by `f` on the lowered element.
+* `AddMonoidHom.toULiftIntLinearMap`: a homomorphism of abelian groups as a `ULift ℤ`-linear map.
 -/
 
 public section
@@ -41,3 +46,19 @@ theorem down_ulift_apply (f : M →ₗ[S] N) (x : ULift.{w} M) :
     (f.ulift.{uS, uM, uN, w} x).down = f x.down := (rfl)
 
 end LinearMap
+
+namespace AddMonoidHom
+
+variable {M : Type uM} {N : Type uN} [AddCommGroup M] [AddCommGroup N]
+
+/-- A homomorphism of abelian groups as a linear map over the integers in a higher universe. -/
+def toULiftIntLinearMap (f : M →+ N) : M →ₗ[ULift.{w} ℤ] N :=
+  f.toIntLinearMap.extendScalarsOfSurjective
+    (ULift.algebraMap_surjective (R := ℤ) (A := ℤ) Function.surjective_id)
+
+@[simp]
+theorem toULiftIntLinearMap_apply (f : M →+ N) (x : M) :
+    toULiftIntLinearMap.{uM, uN, w} f x = f x :=
+  (rfl)
+
+end AddMonoidHom

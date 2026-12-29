@@ -9,9 +9,11 @@ public import Mathlib.RepresentationTheory.Homological.GroupCohomology.LowDegree
 public import Mathlib.RepresentationTheory.Homological.TateCohomology.Basic
 public import Mathlib.GroupTheory.PGroup
 import TauCeti.Algebra.GroupAction.TypeTags
+import TauCeti.Algebra.Module.ULift
 import TauCeti.GroupTheory.FiniteAbelian.TorsionFree
 import Mathlib.LinearAlgebra.FreeModule.PID
 import TauCeti.RepresentationTheory.Coinvariants
+import TauCeti.RepresentationTheory.Homological.GroupCohomology.LowDegree
 import TauCeti.RepresentationTheory.Homological.TateCohomology.Functoriality
 import TauCeti.RepresentationTheory.Homological.TateCohomology.LowDegree
 import TauCeti.RepresentationTheory.Homological.TateCohomology.NakayamaRim
@@ -94,7 +96,7 @@ end Rep
 
 namespace TauCeti
 
-open _root_.Rep
+open _root_.Rep TauCeti.groupCohomology
 
 /-- The conjugation action of `G` on the `k`-linear maps `X → M`. -/
 private noncomputable def conjRepresentation (k G M X : Type u) [CommRing k] [Group G]
@@ -214,44 +216,10 @@ theorem exists_linearMap_eq_sum_smul_sub_of_forall_isPGroup
 
 end Linear
 
-/-! ### The integers in a higher universe
+/-! ### Homomorphisms of abelian groups
 
 Tate cohomology is defined over a coefficient ring in the universe of the group. The theorems on
-homomorphisms of abelian groups are obtained from those on linear maps over `ULift ℤ`, on which
-`n : ULift ℤ` acts as the integer `n.down`, by definition. -/
-
-private theorem isUnit_or_isMaximal_span_uliftInt (p : ℕ) (hp : p.Prime) :
-    IsUnit (p : ULift.{u} ℤ) ∨ (Ideal.span {(p : ULift.{u} ℤ)}).IsMaximal := by
-  have h := (MulEquiv.prime_iff (ULift.ringEquiv.{0, u} (R := ℤ)).symm).2
-    (Nat.prime_iff_prime_int.1 hp)
-  rw [map_natCast] at h
-  exact .inr (PrincipalIdealRing.isMaximal_of_irreducible h.irreducible)
-
-private theorem finite_uliftInt (X : Type u) [AddCommGroup X] [AddGroup.FG X] :
-    Module.Finite (ULift.{u} ℤ) X :=
-  have : Module.Finite ℤ X := Module.Finite.iff_addGroup_fg.2 inferInstance
-  .of_restrictScalars_finite ℤ _ _
-
-private theorem isTorsionFree_uliftInt (X : Type u) [AddCommGroup X] [AddGroup.FG X]
-    [IsAddTorsionFree X] : Module.IsTorsionFree (ULift.{u} ℤ) X :=
-  have : Module.Free ℤ X := Module.free_int_of_isAddTorsionFree X
-  ⟨fun n hn ↦ smul_right_injective X (r := n.down) fun h ↦ hn.ne_zero (ULift.down_injective h)⟩
-
-private theorem exists_sum_smul_eq_of_exists_prod_smul_eq {G M : Type*} [Group G] [CommGroup M]
-    [MulDistribMulAction G M] {S : Subgroup G} [Fintype S]
-    (h : ∀ x : M, (∀ s : S, s • x = x) → ∃ y : M, ∏ s : S, s • y = x) (x : Additive M)
-    (hx : ∀ s : S, s • x = x) : ∃ y : Additive M, ∑ s : S, s • y = x := by
-  obtain ⟨y, hy⟩ := h x.toMul fun s ↦ by rw [← Additive.toMul_smul, hx]
-  refine ⟨.ofMul y, ?_⟩
-  simp only [← Additive.ofMul_smul, ← ofMul_prod, hy, ofMul_toMul]
-
-private theorem isCoboundary₁_of_isMulCoboundary₁ {G M : Type*} [Group G] [CommGroup M]
-    [MulDistribMulAction G M] {S : Subgroup G}
-    (h : ∀ f : S → M, IsMulCocycle₁ f → IsMulCoboundary₁ f) (f : S → Additive M)
-    (hf : IsCocycle₁ f) : IsCoboundary₁ f := by
-  obtain ⟨y, hy⟩ := h (fun s ↦ (f s).toMul) fun s t ↦ by
-    simp only [hf s t, toMul_add, Additive.toMul_smul]
-  exact ⟨.ofMul y, fun s ↦ Additive.toMul.injective (by simpa using hy s)⟩
+homomorphisms of abelian groups are obtained from those on linear maps over `ULift ℤ`. -/
 
 /-- **Cocycles of homomorphisms from a lattice.** Let a finite group `G` act on an abelian group `M`
 and on a finitely generated torsion-free abelian group `X`. Suppose that for every subgroup `S` of
@@ -268,13 +236,14 @@ theorem exists_addMonoidHom_eq_smul_sub_of_forall_isPGroup {G X M : Type u} [Gro
     (c : G → X →+ M) (hc : ∀ g h x, c (g * h) x = g • c h (g⁻¹ • x) + c g x) :
     ∃ b : X →+ M, ∀ g x, c g x = g • b (g⁻¹ • x) - b x := by
   have := CharP.charP_to_charZero (ULift.{u} ℤ)
-  have := finite_uliftInt X
-  have := isTorsionFree_uliftInt X
-  let l (f : X →+ M) : X →ₗ[ULift.{u} ℤ] M :=
-    { f with map_smul' := fun n x ↦ map_zsmul f n.down x }
+  have := Module.finite_uliftInt_of_addGroup_fg.{u} X
+  have := Module.isTorsionFree_uliftInt.{u} X
   obtain ⟨b, hb⟩ := exists_linearMap_eq_smul_sub_of_forall_isPGroup
-    isUnit_or_isMaximal_span_uliftInt h₀ h₁ (fun g ↦ l (c g)) hc
-  exact ⟨b.toAddMonoidHom, hb⟩
+    (fun _ hp ↦ .inr (ULift.isMaximal_span_natCast_int hp)) h₀ h₁
+    (fun g ↦ (c g).toULiftIntLinearMap)
+    (by simpa only [AddMonoidHom.toULiftIntLinearMap_apply] using hc)
+  exact ⟨b.toAddMonoidHom, by simpa only [AddMonoidHom.toULiftIntLinearMap_apply,
+    LinearMap.toAddMonoidHom_coe] using hb⟩
 
 /-- **Cocycles of homomorphisms from a lattice, written multiplicatively.** Let a finite group `G`
 act on an abelian group `M` and on a finitely generated torsion-free abelian group `X`. Suppose that
@@ -291,8 +260,9 @@ theorem exists_monoidHom_eq_inv_mul_smul_of_forall_isPGroup {G X M : Type u} [Gr
     (c : G → X →* M) (hc : ∀ g h x, c (g * h) x = c g x * g • c h (g⁻¹ • x)) :
     ∃ b : X →* M, ∀ g x, c g x = (b x)⁻¹ * g • b (g⁻¹ • x) := by
   obtain ⟨b, hb⟩ := exists_addMonoidHom_eq_smul_sub_of_forall_isPGroup
-    (fun p _ S _ hS ↦ exists_sum_smul_eq_of_exists_prod_smul_eq (h₀ p S hS))
-    (fun p _ S hS ↦ isCoboundary₁_of_isMulCoboundary₁ (h₁ p S hS))
+    (fun p _ S _ hS ↦ forall_exists_sum_smul_eq_additive_iff.2 (h₀ p S hS))
+    (fun p _ S hS _ hf ↦
+      isCoboundary₁_additive_iff.2 (h₁ p S hS _ (isCocycle₁_additive_iff.1 hf)))
     (fun g ↦ (c g).toAdditive) fun g h x ↦ Additive.toMul.injective (by simp [hc, mul_comm])
   refine ⟨MonoidHom.toAdditive.symm b, fun g x ↦ ?_⟩
   simpa [div_eq_inv_mul] using congrArg Additive.toMul (hb g (.ofMul x))
@@ -315,12 +285,13 @@ theorem exists_addMonoidHom_eq_sum_smul_of_forall_isPGroup
     (b : X →+ M) (hb : ∀ (g : G) x, b (g • x) = g • b x) :
     ∃ c : X →+ M, ∀ x, b x = ∑ g : G, g • c (g⁻¹ • x) := by
   have := CharP.charP_to_charZero (ULift.{u} ℤ)
-  have := finite_uliftInt X
-  have := isTorsionFree_uliftInt X
+  have := Module.finite_uliftInt_of_addGroup_fg.{u} X
+  have := Module.isTorsionFree_uliftInt.{u} X
   obtain ⟨c, hc⟩ := exists_linearMap_eq_sum_smul_of_forall_isPGroup
-    isUnit_or_isMaximal_span_uliftInt h₀ h₁
-    { b with map_smul' := fun n x ↦ map_zsmul b n.down x } hb
-  exact ⟨c.toAddMonoidHom, hc⟩
+    (fun _ hp ↦ .inr (ULift.isMaximal_span_natCast_int hp)) h₀ h₁
+    b.toULiftIntLinearMap (by simpa only [AddMonoidHom.toULiftIntLinearMap_apply] using hb)
+  exact ⟨c.toAddMonoidHom, by simpa only [AddMonoidHom.toULiftIntLinearMap_apply,
+    LinearMap.toAddMonoidHom_coe] using hc⟩
 
 /-- **Homomorphisms from a lattice with vanishing norm.** Let a finite group `G` act on an abelian
 group `M` and on a finitely generated torsion-free abelian group `X`. Suppose that for every
@@ -335,12 +306,13 @@ theorem exists_addMonoidHom_eq_sum_smul_sub_of_forall_isPGroup
     (b : X →+ M) (hb : ∀ x, ∑ g : G, g • b (g⁻¹ • x) = 0) :
     ∃ c : G → X →+ M, ∀ x, b x = ∑ g : G, (g • c g (g⁻¹ • x) - c g x) := by
   have := CharP.charP_to_charZero (ULift.{u} ℤ)
-  have := finite_uliftInt X
-  have := isTorsionFree_uliftInt X
+  have := Module.finite_uliftInt_of_addGroup_fg.{u} X
+  have := Module.isTorsionFree_uliftInt.{u} X
   obtain ⟨c, hc⟩ := exists_linearMap_eq_sum_smul_sub_of_forall_isPGroup
-    isUnit_or_isMaximal_span_uliftInt h₀ h₁
-    { b with map_smul' := fun n x ↦ map_zsmul b n.down x } hb
-  exact ⟨fun g ↦ (c g).toAddMonoidHom, hc⟩
+    (fun _ hp ↦ .inr (ULift.isMaximal_span_natCast_int hp)) h₀ h₁
+    b.toULiftIntLinearMap (by simpa only [AddMonoidHom.toULiftIntLinearMap_apply] using hb)
+  exact ⟨fun g ↦ (c g).toAddMonoidHom, by simpa only [AddMonoidHom.toULiftIntLinearMap_apply,
+    LinearMap.toAddMonoidHom_coe] using hc⟩
 
 end Additive
 
@@ -362,8 +334,9 @@ theorem exists_monoidHom_eq_prod_smul_of_forall_isPGroup
     (b : X →* M) (hb : ∀ (g : G) x, b (g • x) = g • b x) :
     ∃ c : X →* M, ∀ x, b x = ∏ g : G, g • c (g⁻¹ • x) := by
   obtain ⟨c, hc⟩ := exists_addMonoidHom_eq_sum_smul_of_forall_isPGroup
-    (fun p _ S _ hS ↦ exists_sum_smul_eq_of_exists_prod_smul_eq (h₀ p S hS))
-    (fun p _ S hS ↦ isCoboundary₁_of_isMulCoboundary₁ (h₁ p S hS))
+    (fun p _ S _ hS ↦ forall_exists_sum_smul_eq_additive_iff.2 (h₀ p S hS))
+    (fun p _ S hS _ hf ↦
+      isCoboundary₁_additive_iff.2 (h₁ p S hS _ (isCocycle₁_additive_iff.1 hf)))
     b.toAdditive fun g x ↦ hb g x.toMul
   refine ⟨MonoidHom.toAdditive.symm c, fun x ↦ ?_⟩
   simpa using congrArg Additive.toMul (hc (.ofMul x))
@@ -381,8 +354,9 @@ theorem exists_monoidHom_eq_prod_smul_div_of_forall_isPGroup
     (b : X →* M) (hb : ∀ x, ∏ g : G, g • b (g⁻¹ • x) = 1) :
     ∃ c : G → X →* M, ∀ x, b x = ∏ g : G, g • c g (g⁻¹ • x) / c g x := by
   obtain ⟨c, hc⟩ := exists_addMonoidHom_eq_sum_smul_sub_of_forall_isPGroup
-    (fun p _ S _ hS ↦ exists_sum_smul_eq_of_exists_prod_smul_eq (h₀ p S hS))
-    (fun p _ S hS ↦ isCoboundary₁_of_isMulCoboundary₁ (h₁ p S hS))
+    (fun p _ S _ hS ↦ forall_exists_sum_smul_eq_additive_iff.2 (h₀ p S hS))
+    (fun p _ S hS _ hf ↦
+      isCoboundary₁_additive_iff.2 (h₁ p S hS _ (isCocycle₁_additive_iff.1 hf)))
     b.toAdditive fun x ↦ Additive.toMul.injective (by simpa using hb x.toMul)
   refine ⟨fun g ↦ MonoidHom.toAdditive.symm (c g), fun x ↦ ?_⟩
   simpa using congrArg Additive.toMul (hc (.ofMul x))

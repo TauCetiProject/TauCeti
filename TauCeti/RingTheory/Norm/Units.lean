@@ -83,6 +83,11 @@ theorem Algebra.normUnits_unitsMap_algebraMap [Module.Free R S] (a : Rˣ) :
     Algebra.normUnits R (Units.map (algebraMap R S : R →* S) a) = a ^ Module.finrank R S :=
   Units.ext <| by simp
 
+/-- The norm on units of the extension `R` of `R` is the identity. -/
+@[simp]
+theorem Algebra.normUnits_self (a : Rˣ) : Algebra.normUnits R a = a :=
+  Units.ext <| by simp [Algebra.norm_self]
+
 /-- **Transitivity of the norm on units.** In a tower `B/A/R` of free algebras, the norm from `B`
 to `R` is the norm from `A` to `R` after the norm from `B` to `A`. -/
 theorem Algebra.normUnits_comp_normUnits {A B : Type*} [CommRing A] [Ring B] [Algebra R A]
@@ -203,7 +208,7 @@ theorem normGroup_eq_top_of_finrank_eq_one [Module.Free K L] (h : Module.finrank
 /-- The identity extension has the whole unit group as its norm group. -/
 @[simp]
 theorem normGroup_self (K : Type*) [CommRing K] : normGroup K K = ⊤ :=
-  top_unique fun a _ ↦ mem_normGroup_of_norm_eq (x := (a : K)) (by simp [Algebra.norm_self])
+  top_unique fun a _ ↦ ⟨a, Algebra.normUnits_self K a⟩
 
 /-- If the unit group is divisible, every unit is a norm from any nonzero finite free algebra.
 For example, this applies over an algebraically closed field. -/
