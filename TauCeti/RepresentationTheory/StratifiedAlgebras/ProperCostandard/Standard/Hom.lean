@@ -88,6 +88,13 @@ theorem standardProperCostandardHomEquiv_symm_apply (a : D.L i ⟶ D.L i) :
       standardHead D i le_rfl ≫ a ≫ properCostandardSocle ι i :=
   by rfl
 
+/-- The diagonal equivalence recovers the endomorphism between the head and socle maps. -/
+@[simp]
+theorem standardProperCostandardHomEquiv_apply_standardHead_comp (a : D.L i ⟶ D.L i) :
+    standardProperCostandardHomEquiv hi
+      (standardHead D i le_rfl ≫ a ≫ properCostandardSocle ι i) = a := by
+  rw [← standardProperCostandardHomEquiv_symm_apply hi, AddEquiv.apply_symm_apply]
+
 /-- The induced simple endomorphism recovers the original map via the head and socle. -/
 @[reassoc (attr := simp)]
 theorem standardHead_comp_standardProperCostandardHomEquiv_comp

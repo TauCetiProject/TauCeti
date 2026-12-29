@@ -100,8 +100,11 @@ theorem weighted_reciprocity (i j : I)
 
 /-- The dimension formula over a field. In the infinite-dimensional case
 `Module.finrank` records an infinite weight as zero.
-For a finite-dimensional algebra the two instances on the target follow from
-`isNoetherian_properCostandard k ι j (hι j)` and `isArtinian_properCostandard k ι j (hι j)`. -/
+For a finite-dimensional algebra, finite length gives both instances on the target.
+```lean
+obtain ⟨_, _⟩ := isFiniteLength_iff_isNoetherian_isArtinian.mp
+  (isFiniteLength_properCostandard k ι j ((ModuleCat.isEssentialMono_iff _).mp (hι j)).2)
+``` -/
 theorem weighted_reciprocity_finrank (k : Type*) [Field k] [Algebra k A] (i j : I)
     [IsNoetherian A (properCostandard ι j)] [IsArtinian A (properCostandard ι j)] :
     (h.hasFiniteFlag_standardQuotient_P i).multiplicities j *
