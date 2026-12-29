@@ -11,6 +11,7 @@ public import Mathlib.Geometry.Manifold.Diffeomorph
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import Mathlib.Analysis.Calculus.FDeriv.OfCompLeft
 import Mathlib.Analysis.Calculus.MeanValue
+import Mathlib.Topology.MetricSpace.Contracting
 import TauCeti.Analysis.Calculus.InverseFunctionTheorem.Parametric
 import TauCeti.Data.Set.Function
 
@@ -87,6 +88,21 @@ theorem antilipschitzWith_id_add (hlip : LipschitzWith K u) (hK : K < 1) :
     AntilipschitzWith (1 - K)⁻¹ fun x ↦ x + u x := by
   simpa using AntilipschitzWith.id.add_lipschitzWith hlip (by simpa using hK)
 
+/-- **A Lipschitz-small perturbation of the identity preserves every set containing its support.**
+If `u` is `K`-Lipschitz with `K < 1`, on a complete normed group, then `x ↦ x + u x` maps every set
+`s ⊇ support u` onto itself. For an `L`-Lipschitz vector field `ξ` this applies to `u = t • ξ` when
+`‖t‖ * L < 1`. -/
+theorem image_id_add_eq_self (hlip : LipschitzWith K u) (hK : K < 1) {s : Set E}
+    (hs : Function.support u ⊆ s) : (fun x ↦ x + u x) '' s = s := by
+  have hmem := (hlip.antilipschitzWith_id_add hK).injective.apply_mem_iff_of_eq_self
+    (fun x hx ↦ by simp [Function.notMem_support.1 hx]) hs
+  refine Subset.antisymm (image_subset_iff.2 fun x hx ↦ (hmem x).2 hx) fun y hy ↦ ?_
+  -- The preimage of `y` is the fixed point of the contraction `z ↦ y - u z`.
+  have hc : ContractingWith K fun z ↦ y - u z :=
+    ⟨hK, by simpa using (LipschitzWith.const y).sub hlip⟩
+  have hx : hc.fixedPoint + u hc.fixedPoint = y := eq_sub_iff_add_eq.1 hc.fixedPoint_isFixedPt.symm
+  exact ⟨_, (hmem _).1 (hx.symm ▸ hy), hx⟩
+
 /-- **A Lipschitz-small perturbation of the identity is a homeomorphism.** If `u : E → E` is
 `K`-Lipschitz with `K < 1` on a Banach space `E`, then `x ↦ x + u x` is a homeomorphism of `E`.
 The field `𝕜` only enters the proof, through Mathlib's `ApproximatesLinearOn.toHomeomorph`. -/
@@ -101,20 +117,6 @@ def idAddHomeomorph (hlip : LipschitzWith K u) (hK : K < 1) : E ≃ₜ E :=
 theorem coe_idAddHomeomorph (hlip : LipschitzWith K u) (hK : K < 1) :
     ⇑(hlip.idAddHomeomorph 𝕜 hK) = fun x ↦ x + u x :=
   (rfl)
-
-include 𝕜 in
-/-- **A Lipschitz-small perturbation of the identity preserves every set containing its support.**
-If `u` is `K`-Lipschitz with `K < 1`, then `x ↦ x + u x` maps every set `s ⊇ support u` onto
-itself. For an `L`-Lipschitz vector field `ξ` this applies to `u = t • ξ` when `‖t‖ * L < 1`. The
-field `𝕜` only enters the proof, through `LipschitzWith.idAddHomeomorph`. -/
-theorem image_id_add_eq_self (hlip : LipschitzWith K u) (hK : K < 1) {s : Set E}
-    (hs : Function.support u ⊆ s) : (fun x ↦ x + u x) '' s = s := by
-  rw [← hlip.coe_idAddHomeomorph 𝕜 hK]
-  set e := hlip.idAddHomeomorph 𝕜 hK
-  have hpre : e ⁻¹' s = s := Set.ext <| e.injective.apply_mem_iff_of_eq_self
-    (fun x hx ↦ by simp [e, Function.notMem_support.1 hx]) hs
-  conv_lhs => rw [← hpre]
-  exact image_preimage_eq s e.surjective
 
 /-- The inverse of `x ↦ x + u x` is `(1 - K)⁻¹`-Lipschitz. -/
 theorem lipschitzWith_idAddHomeomorph_symm (hlip : LipschitzWith K u)

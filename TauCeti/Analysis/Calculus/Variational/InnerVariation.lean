@@ -47,8 +47,9 @@ integral sign.
 
 ## Main results
 
-* `TauCeti.eventually_forall_fderiv_comp_innerVariation`: the chain rule
-  `D(u ∘ Ψ_t) x = Du(Ψ_t x) ∘ (1 + t Dξ(x))` holds for small `|t|`, at every `x` and for every `u`.
+* `TauCeti.eventually_forall_fderiv_comp_innerVariation`: for a Lipschitz `C¹` field `ξ` on a Banach
+  space, the chain rule `D(u ∘ Ψ_t) x = Du(Ψ_t x) ∘ (1 + t Dξ(x))` holds for small `|t|`, at every
+  `x` and for every `u`.
 * `TauCeti.hasDerivAt_integral_pullback_innerVariation`: the variational formula for a measurable
   field `M` of linear maps, bounded on the support of `ξ`, in place of `Du`.
 * `TauCeti.hasDerivAt_integral_comp_innerVariation_of_integrableOn`: the first inner variation for
@@ -70,20 +71,20 @@ open scoped ContDiff Manifold NNReal Topology
 
 namespace TauCeti
 
-variable {E G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  [NormedAddCommGroup G] [NormedSpace ℝ G] {ξ : E → E} {F : (E →L[ℝ] G) → ℝ}
+variable {E G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  [NormedAddCommGroup G] [NormedSpace ℝ G] {ξ : E → E} {L : ℝ≥0} {F : (E →L[ℝ] G) → ℝ}
 
 /-! ### The variation as a family of diffeomorphisms -/
 
-/-- `LipschitzWith.exists_diffeomorph_family_add_smul` for a compactly supported `C¹` field `ξ`,
-with a range of `t` in which `t • ξ` is `1 / 2`-Lipschitz, and with the points fixed by the
-diffeomorphisms expressed through their inverses. -/
-private theorem exists_diffeomorph_family (hξ : ContDiff ℝ 1 ξ) (hξc : HasCompactSupport ξ) :
+/-- `LipschitzWith.exists_diffeomorph_family_add_smul` for a Lipschitz `C¹` field `ξ`, with a
+range of `t` in which `t • ξ` is `1 / 2`-Lipschitz, and with the points fixed by the diffeomorphisms
+expressed through their inverses. -/
+private theorem exists_diffeomorph_family [CompleteSpace E] (hξ : ContDiff ℝ 1 ξ)
+    (hL : LipschitzWith L ξ) :
     ∃ ε > 0, ∃ Φ : ℝ → E ≃ₘ^1⟮𝓘(ℝ, E), 𝓘(ℝ, E)⟯ E,
       (∀ t : ℝ, |t| < ε → LipschitzWith (1 / 2) (t • ξ) ∧ ∀ x, Φ t x = x + t • ξ x) ∧
       (Continuous fun q : ℝ × E ↦ (Φ q.1).symm q.2) ∧ (∀ y, (Φ 0).symm y = y) ∧
       ∀ t y, ξ y = 0 → (Φ t).symm y = y := by
-  obtain ⟨L, hL⟩ := hξ.lipschitzWith_of_hasCompactSupport hξc one_ne_zero
   set ε : ℝ≥0 := (2 * (L + 1))⁻¹
   have hLε : ε * L ≤ 1 / 2 := by
     rw [← div_eq_inv_mul, div_le_iff₀ (by positivity), ← mul_assoc]
@@ -98,27 +99,26 @@ private theorem exists_diffeomorph_family (hξ : ContDiff ℝ 1 ξ) (hξc : HasC
   gcongr
   exact ht.le
 
-omit [FiniteDimensional ℝ E] in
 private theorem hasFDerivAt_id_add_smul (hξ : ContDiff ℝ 1 ξ) (t : ℝ) (x : E) :
     HasFDerivAt (fun x ↦ x + t • ξ x) (1 + t • fderiv ℝ ξ x) x :=
   (hasFDerivAt_id x).add ((hξ.differentiable one_ne_zero x).hasFDerivAt.const_smul t)
 
-omit [FiniteDimensional ℝ E] in
 private theorem norm_smul_fderiv_le (hξ : ContDiff ℝ 1 ξ) {t : ℝ}
     (hlip : LipschitzWith (1 / 2) (t • ξ)) (x : E) : ‖t • fderiv ℝ ξ x‖ ≤ 1 / 2 := by
   rw [← fderiv_const_smul (hξ.differentiable one_ne_zero x)]
   simpa using norm_fderiv_le_of_lipschitz ℝ hlip (x₀ := x)
 
-/-- **The chain rule for inner variations.** For a compactly supported `C¹` vector field `ξ` and
+/-- **The chain rule for inner variations.** For a Lipschitz `C¹` vector field `ξ` on a real Banach
+space, for instance a compactly supported one (`ContDiff.lipschitzWith_of_hasCompactSupport`), and
 all small `t`, the derivative of `u ∘ Ψ_t`, where `Ψ_t x = x + t • ξ x`, is
 `Du(Ψ_t x) ∘ (1 + t • Dξ(x))` at every point `x`. No differentiability of `u` is assumed: if `u` is
 not differentiable at `Ψ_t x`, then `u ∘ Ψ_t` is not differentiable at `x`, and both sides are
 zero. -/
-theorem eventually_forall_fderiv_comp_innerVariation (hξ : ContDiff ℝ 1 ξ)
-    (hξc : HasCompactSupport ξ) : ∀ᶠ t : ℝ in 𝓝 0, ∀ (u : E → G) (x : E),
+theorem eventually_forall_fderiv_comp_innerVariation [CompleteSpace E] (hξ : ContDiff ℝ 1 ξ)
+    (hL : LipschitzWith L ξ) : ∀ᶠ t : ℝ in 𝓝 0, ∀ (u : E → G) (x : E),
       fderiv ℝ (u ∘ fun y ↦ y + t • ξ y) x =
         (fderiv ℝ u (x + t • ξ x)).comp (1 + t • fderiv ℝ ξ x) := by
-  obtain ⟨ε, hε, Φ, hΦ, -⟩ := exists_diffeomorph_family hξ hξc
+  obtain ⟨ε, hε, Φ, hΦ, -⟩ := exists_diffeomorph_family hξ hL
   filter_upwards [Metric.ball_mem_nhds (0 : ℝ) hε] with t ht u x
   have hcoe : ⇑(Φ t) = fun x ↦ x + t • ξ x := funext fun x ↦ (hΦ t (by simpa using ht)).2 x
   have h := ((Φ t).isLocalDiffeomorph x).mfderiv_comp (I' := 𝓘(ℝ, G)) one_ne_zero u
@@ -131,14 +131,14 @@ theorem eventually_forall_fderiv_comp_innerVariation (hξ : ContDiff ℝ 1 ξ)
 private noncomputable def density (F : (E →L[ℝ] G) → ℝ) (M : E →L[ℝ] G) (A : E →L[ℝ] E) : ℝ :=
   F (M.comp (1 + A)) * |(1 + A).det|⁻¹
 
-omit [FiniteDimensional ℝ E] in
 private theorem density_zero (M : E →L[ℝ] G) : density F M 0 = F M := by
   simp [density, ContinuousLinearMap.one_def]
 
-omit [FiniteDimensional ℝ E] in
 private theorem contDiff_det_one_add :
     ContDiff ℝ 1 fun A : E →L[ℝ] E ↦ (1 + A).det :=
   ContinuousLinearMap.contDiff_det.comp (contDiff_const.add contDiff_id)
+
+variable [FiniteDimensional ℝ E]
 
 private theorem contDiffAt_density (hF : ContDiff ℝ 1 F) {p : (E →L[ℝ] G) × (E →L[ℝ] E)}
     (hp : ‖p.2‖ < 1) :
@@ -206,7 +206,7 @@ private theorem setIntegral_pullback_eq_setIntegral_density (hD : MeasurableSet 
       ∫ y in D, density F (M y) (t • fderiv ℝ ξ (Φ.symm y)) ∂μ := by
   have hcoe : ⇑Φ = fun x ↦ x + t • ξ x := funext hΦ
   have himage : Φ '' D = D := by
-    simpa only [hcoe, Pi.smul_apply] using hlip.image_id_add_eq_self ℝ (by norm_num)
+    simpa only [hcoe, Pi.smul_apply] using hlip.image_id_add_eq_self (by norm_num)
       ((support_const_smul_subset t ξ).trans hξD)
   conv_rhs => rw [← himage]
   rw [integral_image_eq_integral_abs_det_fderiv_smul μ hD (fun x _ ↦ by
@@ -236,7 +236,8 @@ theorem hasDerivAt_integral_pullback_innerVariation (hD : MeasurableSet D) (hF :
     HasDerivAt (fun t : ℝ ↦ ∫ x in D, F ((M (x + t • ξ x)).comp (1 + t • fderiv ℝ ξ x)) ∂μ)
       (∫ x in D, (fderiv ℝ F (M x) ((M x).comp (fderiv ℝ ξ x)) -
         F (M x) * LinearMap.trace ℝ E (fderiv ℝ ξ x).toLinearMap) ∂μ) 0 := by
-  obtain ⟨ε, hε, Φ, hΦ, hΦc, hΦ0, hΦfix⟩ := exists_diffeomorph_family hξ hξc
+  obtain ⟨L, hL⟩ := hξ.lipschitzWith_of_hasCompactSupport hξc one_ne_zero
+  obtain ⟨ε, hε, Φ, hΦ, hΦc, hΦ0, hΦfix⟩ := exists_diffeomorph_family hξ hL
   have hξ' : Continuous (fderiv ℝ ξ) := hξ.continuous_fderiv one_ne_zero
   obtain ⟨S, hS⟩ := (hξc.fderiv ℝ).exists_bound_of_continuous hξ'
   obtain ⟨C, hC⟩ := exists_norm_density_sub_le hF K
@@ -299,6 +300,7 @@ theorem hasDerivAt_integral_comp_innerVariation_of_integrableOn (hD : IsOpen D)
     HasDerivAt (fun t : ℝ ↦ ∫ x in D, F (fderiv ℝ (u ∘ fun y ↦ y + t • ξ y) x) ∂μ)
       (∫ x in D, (fderiv ℝ F (fderiv ℝ u x) ((fderiv ℝ u x).comp (fderiv ℝ ξ x)) -
         F (fderiv ℝ u x) * LinearMap.trace ℝ E (fderiv ℝ ξ x).toLinearMap) ∂μ) 0 := by
+  obtain ⟨L, hL⟩ := hξ.lipschitzWith_of_hasCompactSupport hξc one_ne_zero
   -- `u` is Lipschitz on a neighborhood of the support of `ξ`, so `Du` is bounded there.
   obtain ⟨δ, hδ, hδD⟩ := hξc.isCompact.exists_cthickening_subset_open hD hξD
   obtain ⟨K, hK⟩ := (hu.mono hδD).exists_lipschitzOnWith_of_compact hξc.isCompact.cthickening
@@ -309,7 +311,7 @@ theorem hasDerivAt_integral_comp_innerVariation_of_integrableOn (hD : IsOpen D)
   refine (hasDerivAt_integral_pullback_innerVariation hD.measurableSet hF
     (measurable_fderiv ℝ u).aestronglyMeasurable hξ hξc ((subset_tsupport ξ).trans hξD)
     (Eventually.of_forall hbound) hint).congr_of_eventuallyEq ?_
-  filter_upwards [eventually_forall_fderiv_comp_innerVariation (G := G) hξ hξc] with t ht
+  filter_upwards [eventually_forall_fderiv_comp_innerVariation (G := G) hξ hL] with t ht
   simp only [ht u]
 
 /-- **The first inner variation of `∫ F(Du)`.** Let `F` be a `C¹` function on the linear maps
