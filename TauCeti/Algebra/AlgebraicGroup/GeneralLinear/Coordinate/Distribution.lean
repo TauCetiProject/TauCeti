@@ -77,12 +77,8 @@ private theorem ker_counit_comp_centeredCoordinateAlgHom :
   have h : (Bialgebra.counitAlgHom R (coordinateHopfAlgebra R n)).comp
       (centeredCoordinateAlgHom R n) = aeval (0 : Fin n × Fin n → R) := by
     apply MvPolynomial.algHom_ext
-    intro ij
-    have hentry := congrArg (fun m : Matrix (Fin n) (Fin n) R ↦ m ij.1 ij.2)
-      (map_counit_genericMatrix R n)
-    simp only [Matrix.map_apply] at hentry
-    rw [AlgHom.comp_apply, centeredCoordinateAlgHom, aeval_X, map_sub, hentry,
-      AlgHom.commutes, aeval_X, Pi.zero_apply, Algebra.algebraMap_self_apply, sub_self]
+    rintro ⟨i, j⟩
+    by_cases hij : i = j <;> simp [hij]
   rw [h, coe_aeval_eq_eval, eval_zero, ker_constantCoeff]
 
 /-- Sending each variable to the corresponding entry of the generic matrix minus the identity
@@ -119,8 +115,19 @@ theorem identityJetBasis_apply (k : ℕ) (d : {d : (Fin n × Fin n) →₀ ℕ /
       (genericMatrix R n ij.1 ij.2 - algebraMap R _
         ((1 : Matrix (Fin n) (Fin n) R) ij.1 ij.2)) ^ e) := by
   rw [identityJetBasis, Module.Basis.map_apply, jetMonomialBasis_apply,
-    AlgEquiv.toLinearEquiv_apply, identityJetEquiv_mk, ← prod_X_pow_eq_monomial]
-  simp only [Finsupp.prod, map_prod, map_pow, centeredCoordinateAlgHom_X]
+    AlgEquiv.toLinearEquiv_apply, identityJetEquiv_mk, centeredCoordinateAlgHom,
+    aeval_monomial, map_one, one_mul]
+
+/-- The coordinates of a centered polynomial jet are its low-degree coefficients. -/
+@[simp]
+theorem identityJetBasis_repr_mk (k : ℕ) (p : MvPolynomial (Fin n × Fin n) R)
+    (d : {d : (Fin n × Fin n) →₀ ℕ // d.degree ≤ k}) :
+    (identityJetBasis R n k).repr (Ideal.Quotient.mk _ (centeredCoordinateAlgHom R n p)) d =
+      p.coeff d.val := by
+  rw [← identityJetEquiv_mk]
+  simp only [identityJetBasis, Module.Basis.map_repr, LinearEquiv.trans_apply,
+    ← AlgEquiv.toLinearEquiv_symm, AlgEquiv.toLinearEquiv_apply, AlgEquiv.symm_apply_apply,
+    jetMonomialBasis_repr_mk]
 
 /-- Identity jets of the general linear group are free over the base ring. -/
 instance (k : ℕ) : Module.Free R
@@ -145,9 +152,16 @@ theorem finrank_identityJets [Nontrivial R] (k : ℕ) :
 noncomputable def distributionsBasis (k : ℕ) :
     Module.Basis {d : (Fin n × Fin n) →₀ ℕ // d.degree ≤ k} R
       (distributions R (coordinateHopfAlgebra R n) k) :=
-  letI := Fintype.ofFinite {d : (Fin n × Fin n) →₀ ℕ // d.degree ≤ k}
   (identityJetBasis R n k).dualBasis.map
     (distributionsEquivDual R (coordinateHopfAlgebra R n) k).symm
+
+/-- Under jet duality, a coefficient distribution is the corresponding dual basis vector. -/
+@[simp]
+theorem distributionsEquivDual_distributionsBasis (k : ℕ)
+    (d : {d : (Fin n × Fin n) →₀ ℕ // d.degree ≤ k}) :
+    distributionsEquivDual R (coordinateHopfAlgebra R n) k (distributionsBasis R n k d) =
+      (identityJetBasis R n k).dualBasis d := by
+  simp [distributionsBasis, Module.Basis.map_apply]
 
 /-- A coefficient distribution extracts its indexed coefficient from any polynomial in the
 centered entries. -/
@@ -157,11 +171,7 @@ theorem distributionsBasis_apply_centeredCoordinateAlgHom (k : ℕ)
     (p : MvPolynomial (Fin n × Fin n) R) :
     (distributionsBasis R n k d).val.ofConv (centeredCoordinateAlgHom R n p) =
       p.coeff d.val := by
-  let := Fintype.ofFinite {d : (Fin n × Fin n) →₀ ℕ // d.degree ≤ k}
-  rw [distributionsBasis, Module.Basis.map_apply, ofConv_distributionsEquivDual_symm_apply,
-    Module.Basis.dualBasis_apply, ← identityJetEquiv_mk, identityJetBasis,
-    Module.Basis.map_repr, LinearEquiv.trans_apply, ← AlgEquiv.toLinearEquiv_apply,
-    LinearEquiv.symm_apply_apply,
-    jetMonomialBasis_repr_mk]
+  rw [← distributionsEquivDual_apply_mk, distributionsEquivDual_distributionsBasis,
+    Module.Basis.dualBasis_apply, identityJetBasis_repr_mk]
 
 end TauCeti.GeneralLinear
