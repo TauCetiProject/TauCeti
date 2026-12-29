@@ -33,7 +33,8 @@ Independence of null-measurable variables is also equivalent to the factorizatio
 
 ## Main statements
 
-* `ProbabilityTheory.IndepFun.lintegral_comp_prodMk_of_nullMeasurable`: the displayed identity.
+* `ProbabilityTheory.IndepFun.lintegral_comp_prodMk_eq_lintegral_lintegral_of_nullMeasurable`: the
+  displayed identity.
 * `ProbabilityTheory.indepFun_iff_lintegral_mul_eq_of_nullMeasurable`: independence as the
   factorization of lower integrals.
 -/
@@ -50,8 +51,9 @@ variable {Ω α β : Type*} [MeasurableSpace Ω] [MeasurableSpace α] [Measurabl
 
 /-- The expectation of a nonnegative measurable function of two independent null-measurable random
 variables is an iterated expectation. -/
-theorem IndepFun.lintegral_comp_prodMk_of_nullMeasurable [IsFiniteMeasure P] (h : X ⟂ᵢ[P] Y)
-    (hX : NullMeasurable X P) (hY : NullMeasurable Y P) {F : α × β → ℝ≥0∞} (hF : Measurable F) :
+theorem IndepFun.lintegral_comp_prodMk_eq_lintegral_lintegral_of_nullMeasurable [IsFiniteMeasure P]
+    (h : X ⟂ᵢ[P] Y) (hX : NullMeasurable X P) (hY : NullMeasurable Y P) {F : α × β → ℝ≥0∞}
+    (hF : Measurable F) :
     ∫⁻ ω, F (X ω, Y ω) ∂P = ∫⁻ ω, ∫⁻ ω', F (X ω, Y ω') ∂P ∂P := by
   -- On the completed space both variables are measurable, and they are still independent.
   have : IsFiniteMeasure P.completion := ⟨measure_lt_top P Set.univ⟩

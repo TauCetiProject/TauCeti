@@ -73,7 +73,8 @@ theorem lintegral_mul_exp_of_indepFun [IsFiniteMeasure P] (hZ : IsBESQLaw P δ x
       ∫⁻ ω, G (fun c : Set.Iic a ↦ Z c ω, Y ω) * ENNReal.ofReal (Real.exp (-(r * Z d ω))) ∂P =
         ∫⁻ ω', ∫⁻ ω, G (fun c : Set.Iic a ↦ Z c ω, Y ω') *
           ENNReal.ofReal (Real.exp (-(r * Z d ω))) ∂P ∂P :=
-    hind.symm.lintegral_comp_prodMk_of_nullMeasurable hY hZ.nullMeasurable_path
+    hind.symm.lintegral_comp_prodMk_eq_lintegral_lintegral_of_nullMeasurable hY
+      hZ.nullMeasurable_path
       (F := fun p ↦ G (fun c ↦ p.2 ⟨c, hcT c⟩, p.1) * ENNReal.ofReal (Real.exp (-(r * p.2 d))))
       (by fun_prop)
   rw [key ⟨b, hbT⟩, key ⟨a, hcT ⟨a, le_rfl⟩⟩, ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
