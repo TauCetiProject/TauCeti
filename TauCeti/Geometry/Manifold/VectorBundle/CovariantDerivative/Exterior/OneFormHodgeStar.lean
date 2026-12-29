@@ -157,10 +157,7 @@ theorem smoothExteriorCovDeriv_oneFormHodgeStar_apply
     cov.smoothExteriorCovDeriv (o.oneFormHodgeStar α) x ![u, v] =
       riemannianVolumeForm o x ![u, v] •
         -cov.smoothFormalAdjoint (leviCivitaConnection I M) α x := by
-  obtain ⟨b, hb, hJ⟩ := o.exists_orthonormalBasis_rightAngleAlmostComplexStructure x
-  have hvol : riemannianVolumeForm o x ![b 0, b 1] = 1 := by
-    rw [o.riemannianVolumeForm_eq_inner, hJ, real_inner_self_eq_norm_sq, b.orthonormal.1 1,
-      one_pow]
+  obtain ⟨b, hb, -, -, hvol⟩ := o.exists_orthonormalBasis_rightAngleAlmostComplexStructure x
   rw [apply_eq_smul_riemannianVolumeForm_of_apply_eq_one o _ hvol,
     cov.smoothExteriorCovDeriv_oneFormHodgeStar_apply_basis o α
       (hb.trans (o.toVectorBundleOrientation_apply x))]

@@ -128,7 +128,9 @@ theorem apply_eq_smul_of_apply_eq_one {N : Type*} [AddCommGroup N] [Module R N]
   have hφ (w : ι → E) : φ w = e.det w • φ e := by
     simpa using congr($(AlternatingMap.eq_basis_det_smulRight e φ.toAlternatingMap) w)
   rw [ω.apply_eq_det_mul e] at hb
-  rw [hφ v, hφ b, ω.apply_eq_det_mul e v, smul_smul, mul_assoc, mul_comm (ω e), hb, mul_one]
+  rw [hφ v, hφ b, ω.apply_eq_det_mul e v, smul_smul]
+  congr 1
+  linear_combination (-e.det v) * hb
 
 /-- A top-degree form on `ι → R` with values in any module, which is the determinant form times
 a fixed vector `c`, vanishes exactly when `c` does. -/

@@ -102,10 +102,8 @@ theorem AssociatedBundle.nondegenerate_restrict_atiyahBottForm_adHarmonicOneForm
   refine Submodule.coe_eq_zero.1 ?_
   refine (atiyahBottForm_nondegenerate hκ o hκs hκ').1 a fun b ↦ ?_
   obtain ⟨ha₁, ha₂⟩ := (mem_adHarmonicOneForms_iff hΘ _ hβ).1 ha
-  obtain ⟨_, ⟨σ, rfl⟩, γ, hγ, hsum⟩ := Submodule.mem_sup.1
-    (hcov.isCompl_range_ker_smoothOneFormLaplacian.sup_eq_top ▸ Submodule.mem_top
-      (x := adTensorialOneFormsEquivSection b))
-  rw [hcov.ker_smoothOneFormLaplacian] at hγ
+  obtain ⟨σ, γ, hγ, hsum⟩ :=
+    hcov.exists_eq_add_mem_harmonicOneForms (adTensorialOneFormsEquivSection b)
   obtain ⟨c, rfl⟩ := (adTensorialOneFormsEquivSection (P := P)).surjective γ
   obtain ⟨r, hr⟩ := (adTensorialOneFormsEquivSection (P := P)).surjective
     ((∇₀).smoothExteriorCodifferential (leviCivitaConnection I₀ M) ((∇₀).smoothExteriorCovDeriv σ))
@@ -114,9 +112,7 @@ theorem AssociatedBundle.nondegenerate_restrict_atiyahBottForm_adHarmonicOneForm
   have hb : b = r + adCovariantDeriv hβ hΘ ξ + c := by
     refine (adTensorialOneFormsEquivSection (P := P)).injective ?_
     rw [LinearEquiv.map_add, LinearEquiv.map_add, hr,
-      ← smoothCovariantDerivative_adTensorialZeroFormsEquivSection hβ hΘ, hξ, ← hsum,
-      CovariantDerivative.smoothOneFormLaplacian_def, LinearMap.add_apply, LinearMap.comp_apply,
-      LinearMap.comp_apply]
+      ← smoothCovariantDerivative_adTensorialZeroFormsEquivSection hβ hΘ, hξ, hsum]
   have hc : atiyahBottForm hκ o a c = 0 :=
     h ⟨c, (adTensorialOneFormsEquivSection_mem_harmonicOneForms_iff hΘ _).1 hγ⟩
   have hr0 : atiyahBottForm hκ o a r = 0 := by

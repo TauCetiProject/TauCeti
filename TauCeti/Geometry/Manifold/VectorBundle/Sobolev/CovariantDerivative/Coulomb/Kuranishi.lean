@@ -208,8 +208,7 @@ private theorem IsMetricCompatible.exists_eq_add_smoothExteriorCodifferential
   have hσ' : cov.smoothExteriorCodifferential (leviCivitaConnection I₀ M)
       (cov.smoothExteriorCovDeriv σ) + cov.smoothCovariantDerivative
         (cov.smoothFormalAdjoint (leviCivitaConnection I₀ M) σ) = γ - α := by
-    rw [← hσ, smoothOneFormLaplacian_def, LinearMap.add_apply, LinearMap.comp_apply,
-      LinearMap.comp_apply]
+    rw [← hσ, smoothOneFormLaplacian_apply]
   -- As `γ - α = d_∇* d_∇ σ + ∇ ∇* σ` is coclosed and `∇` is flat, `∇ ∇* σ` vanishes.
   have h0 := hcov.smoothCovariantDerivative_eq_zero_of_smoothFormalAdjoint_add_eq_zero hflat
     (by rw [hσ', map_sub, hγ, hα, sub_zero])

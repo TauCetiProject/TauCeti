@@ -97,14 +97,9 @@ theorem exists_orthonormalBasis_oneFormHodgeStar (o : Manifold.Orientation I M (
       riemannianVolumeForm o x ![b 0, b 1] = 1 ∧
         ∀ α : Cₛ^∞⟮I; E →L[ℝ] F, fun x : M ↦ TangentSpace I x →L[ℝ] V x⟯,
           o.oneFormHodgeStar α x (b 0) = -α x (b 1) ∧ o.oneFormHodgeStar α x (b 1) = α x (b 0) := by
-  obtain ⟨b, hb, hJ⟩ := o.exists_orthonormalBasis_rightAngleAlmostComplexStructure x
-  have hJ' : o.rightAngleAlmostComplexStructure x (b 1) = -b 0 := by
-    rw [← hJ, SmoothAlmostComplexStructure.apply_apply]
-  refine ⟨b, ?_, fun α ↦ ⟨by rw [oneFormHodgeStar_apply_apply, hJ], by
+  obtain ⟨b, -, hJ, hJ', hvol⟩ := o.exists_orthonormalBasis_rightAngleAlmostComplexStructure x
+  exact ⟨b, hvol, fun α ↦ ⟨by rw [oneFormHodgeStar_apply_apply, hJ], by
     rw [oneFormHodgeStar_apply_apply, hJ', map_neg, neg_neg]⟩⟩
-  rw [← riemannianVolumeForm_apply_orthonormal o x b
-    (hb.trans (o.toVectorBundleOrientation_apply x))]
-  exact congrArg _ (funext fun i ↦ by fin_cases i <;> rfl)
 
 section VolumeForm
 
@@ -126,9 +121,7 @@ theorem exists_eq_riemannianVolumeForm_smul
     ⟨fun x ↦ LinearMap.BilinMap.metricTrace (ContinuousLinearMap.toLinearMap₁₂ (C x)),
       fun x ↦ ContMDiffAt.metricTrace (V := V) (C.contMDiff x)⟩
   refine ⟨(-2⁻¹ : ℝ) • ξ, fun x u v ↦ ?_⟩
-  obtain ⟨b, -, hJ⟩ := o.exists_orthonormalBasis_rightAngleAlmostComplexStructure x
-  have hJ' : o.rightAngleAlmostComplexStructure x (b 1) = -b 0 := by
-    rw [← hJ, SmoothAlmostComplexStructure.apply_apply]
+  obtain ⟨b, -, hJ, hJ', hvol⟩ := o.exists_orthonormalBasis_rightAngleAlmostComplexStructure x
   have hB (u v : TangentSpace I x) : B x u v = ζ x ![u, v] := by simp [B]
   have hswap (u v : TangentSpace I x) : B x u v = -B x v u := by
     rw [hB, hB, (ζ x).apply_vecCons_swap]
@@ -138,8 +131,6 @@ theorem exists_eq_riemannianVolumeForm_smul
       simp [C]
     rw [h, Fin.sum_univ_two, hJ, hJ', map_neg, neg_apply, hswap (b 1)]
     module
-  have hvol : riemannianVolumeForm o x ![b 0, b 1] = 1 := by
-    rw [riemannianVolumeForm_eq_inner, hJ, real_inner_self_eq_norm_sq, b.orthonormal.1 1, one_pow]
   -- A two-form on the plane is its value on the unit square `(b 0, b 1)` times the area form.
   rw [apply_eq_smul_riemannianVolumeForm_of_apply_eq_one o (ζ x) hvol, ContMDiffSection.coe_smul,
     Pi.smul_apply, hξ, hB]

@@ -66,22 +66,6 @@ theorem rightAngleAlmostComplexStructure_apply
        (o.orientationAt x).rightAngleRotation v) :=
   (rfl)
 
-/-- Each tangent plane admits a positive orthonormal basis whose second vector is the
-positive right-angle rotation of its first vector. -/
-theorem exists_orthonormalBasis_rightAngleAlmostComplexStructure
-    (o : Manifold.Orientation I M (Fin 2)) (x : M) :
-    ∃ b : OrthonormalBasis (Fin 2) ℝ (TangentSpace I x),
-      b.toBasis.orientation = o.toVectorBundleOrientation x ∧
-        o.rightAngleAlmostComplexStructure x (b 0) = b 1 := by
-  let b := (o.orientationAt x).finOrthonormalBasis (by norm_num) (o.finrank_tangentSpace_eq x)
-  have hb : b.toBasis.orientation = o.orientationAt x :=
-    (o.orientationAt x).finOrthonormalBasis_orientation (by norm_num)
-      (o.finrank_tangentSpace_eq x)
-  refine ⟨b, hb.trans (o.toVectorBundleOrientation_apply x).symm, ?_⟩
-  let := o.fact_finrank_tangentSpace x
-  rw [o.rightAngleAlmostComplexStructure_apply]
-  exact (o.orientationAt x).rightAngleRotation_basis_zero hb
-
 /-- The metric-induced complex structure is orthogonal in each tangent plane. -/
 theorem inner_rightAngleAlmostComplexStructure
     (o : Manifold.Orientation I M (Fin 2)) (x : M) (v w : TangentSpace I x) :
@@ -108,5 +92,27 @@ theorem riemannianVolumeForm_eq_inner (o : Manifold.Orientation I M (Fin 2)) (x 
   let := o.fact_finrank_tangentSpace x
   rw [o.riemannianVolumeForm_eq_areaForm, o.rightAngleAlmostComplexStructure_apply,
     Orientation.inner_rightAngleRotation_left]
+
+/-- Each tangent plane admits a positive orthonormal basis `(e₁, e₂)` with `J e₁ = e₂` and
+`J e₂ = -e₁`, where `J` is the positive rotation by a right angle. The area form is `1` on it. -/
+theorem exists_orthonormalBasis_rightAngleAlmostComplexStructure
+    (o : Manifold.Orientation I M (Fin 2)) (x : M) :
+    ∃ b : OrthonormalBasis (Fin 2) ℝ (TangentSpace I x),
+      b.toBasis.orientation = o.toVectorBundleOrientation x ∧
+        o.rightAngleAlmostComplexStructure x (b 0) = b 1 ∧
+        o.rightAngleAlmostComplexStructure x (b 1) = -b 0 ∧
+        riemannianVolumeForm o x ![b 0, b 1] = 1 := by
+  let b : OrthonormalBasis (Fin 2) ℝ (TangentSpace I x) :=
+    (o.orientationAt x).finOrthonormalBasis (by norm_num) (o.finrank_tangentSpace_eq x)
+  have hb : b.toBasis.orientation = o.orientationAt x :=
+    (o.orientationAt x).finOrthonormalBasis_orientation (by norm_num)
+      (o.finrank_tangentSpace_eq x)
+  have hJ : o.rightAngleAlmostComplexStructure x (b 0) = b 1 := by
+    let := o.fact_finrank_tangentSpace x
+    rw [o.rightAngleAlmostComplexStructure_apply]
+    exact (o.orientationAt x).rightAngleRotation_basis_zero hb
+  refine ⟨b, hb.trans (o.toVectorBundleOrientation_apply x).symm, hJ, ?_, ?_⟩
+  · rw [← hJ, SmoothAlmostComplexStructure.apply_apply]
+  · rw [riemannianVolumeForm_eq_inner, hJ, real_inner_self_eq_norm_sq, b.orthonormal.1 1, one_pow]
 
 end TauCeti.Manifold.Orientation
