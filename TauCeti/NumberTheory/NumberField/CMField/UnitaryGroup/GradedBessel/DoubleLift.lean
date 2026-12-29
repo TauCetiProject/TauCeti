@@ -165,6 +165,38 @@ variable {X'' q : Type*} [Fintype X''] [DecidableEq X''] [Fintype q] [DecidableE
   {Y : V.gram.Grading X s N c} {Y' : V'.gram.Grading X' s' N c}
   {Y'' : V''.gram.Grading X₀ s'' N c''}
 
+private theorem isHermitian_neg_fromBlocks (V : FramedHermitianSpace E ε)
+    (V'' : FramedHermitianSpace E ε'') :
+    (fromBlocks (-V.gram) 0 0 V''.gram).IsHermitian :=
+  V.isHermitian_gram.neg.fromBlocks conjTranspose_zero V''.isHermitian_gram
+
+private theorem isUnit_neg_fromBlocks (V : FramedHermitianSpace E ε)
+    (V'' : FramedHermitianSpace E ε'') :
+    IsUnit (fromBlocks (-V.gram) 0 0 V''.gram) :=
+  isUnit_fromBlocks_zero₂₁.2 ⟨V.isUnit_gram.neg, V''.isUnit_gram⟩
+
+omit [Fintype ι'] [DecidableEq ι'] [DecidableEq X'] in
+private theorem gradeZeroPart_map_ι_cancel {n n₀ R : Type*} [Fintype n] [DecidableEq n]
+    [Fintype n₀] [DecidableEq n₀] [CommRing R] {A : Matrix n n E} {A₀ : Matrix n₀ n₀ E}
+    {w : n → ℤ} (Z : GradeZeroPart A A₀ w) (hA : A.IsHermitian) (huA : IsUnit A)
+    (huA₀ : IsUnit A₀) (f : E →+* R) {M₁ M₂ : Matrix n₀ n₀ R}
+    (hM : Z.ι.map f * M₁ = Z.ι.map f * M₂) : M₁ = M₂ := by
+  let S := Z.splitting hA huA huA₀
+  have hLf : S.ιCoord.map f * Z.ι.map f = 1 := by
+    rw [← Matrix.map_mul, ← GradeZeroPart.splitting_ι Z hA huA huA₀, S.ιCoord_mul_ι,
+      Matrix.map_one f (map_zero f) (map_one f)]
+  exact Matrix.mul_right_injective_of_inv (S.ιCoord.map f) (Z.ι.map f) hLf hM
+
+private theorem eq_of_grade_eq_one {l₁ l₂ : ι'} (h₁ : Y'.grade l₁ = 1) (h₂ : Y'.grade l₂ = 1) :
+    l₁ = l₂ := by
+  obtain ⟨x | b₁, hb₁⟩ := Y'.indexEquiv.symm.surjective l₁
+  · rw [← hb₁, Y'.grade_symm_inl] at h₁; omega
+  obtain ⟨y | b₂, hb₂⟩ := Y'.indexEquiv.symm.surjective l₂
+  · rw [← hb₂, Y'.grade_symm_inl] at h₂; omega
+  rw [← hb₁, Y'.grade_symm_inr] at h₁
+  rw [← hb₂, Y'.grade_symm_inr] at h₂
+  rw [← hb₁, ← hb₂, show b₁ = b₂ from Fin.ext (by omega)]
+
 /-- Two pairs of consecutive edges with the same grade-zero part are equal: `embX` is determined by
 intertwining `zeroPart.ι` (which has a left inverse) with the Levi sections, and `V′` has at most
 one basis vector of grade one, so `gradeOne` is unique. -/
@@ -173,44 +205,24 @@ theorem ext {D₁ D₂ : DoubleLiftData X'' q Y Y' Y''} (h : D₁.zeroPart = D�
     D₁ = D₂ := by
   have hgradeOne : D₁.gradeOne = D₂.gradeOne := by
     ext k
-    have h₁ := (D₁.gradeOne k).property
-    have h₂ := (D₂.gradeOne k).property
-    obtain ⟨x | b₁, hb₁⟩ := Y'.indexEquiv.symm.surjective (D₁.gradeOne k).val
-    · rw [← hb₁, Y'.grade_symm_inl] at h₁; omega
-    obtain ⟨y | b₂, hb₂⟩ := Y'.indexEquiv.symm.surjective (D₂.gradeOne k).val
-    · rw [← hb₂, Y'.grade_symm_inl] at h₂; omega
-    rw [← hb₁, Y'.grade_symm_inr] at h₁
-    rw [← hb₂, Y'.grade_symm_inr] at h₂
-    rw [← hb₁, ← hb₂, show b₁ = b₂ from Fin.ext (by omega)]
-  let B : Matrix ((q ⊕ q) ⊕ X ⊕ X'') ((q ⊕ q) ⊕ X ⊕ X'') E :=
-    fromBlocks (JD q E) 0 0 (fromBlocks (-1 : Matrix X X E) 0 0 (1 : Matrix X'' X'' E))
-  have hB : IsUnit B :=
+    exact eq_of_grade_eq_one (D₁.gradeOne k).property (D₂.gradeOne k).property
+  have hB : IsUnit (fromBlocks (JD q E) 0 0
+      (fromBlocks (-1 : Matrix X X E) 0 0 (1 : Matrix X'' X'' E))) :=
     isUnit_fromBlocks_zero₂₁.2 ⟨isUnit_JD, isUnit_fromBlocks_zero₂₁.2 ⟨isUnit_one.neg, isUnit_one⟩⟩
-  let L := B⁻¹ * D₁.zeroPart.ιᴴ * fromBlocks (-V.gram) 0 0 V''.gram
-  have hL : L * D₁.zeroPart.ι = 1 := by
-    rw [Matrix.mul_assoc, Matrix.mul_assoc, ← Matrix.mul_assoc D₁.zeroPart.ιᴴ,
-      D₁.zeroPart.gram_ιι, nonsing_inv_mul _ ((isUnit_iff_isUnit_det B).1 hB)]
-  have hcancel {R : Type _} [CommRing R] (f : E →+* R)
-      {M₁ M₂ : Matrix ((q ⊕ q) ⊕ X ⊕ X'') ((q ⊕ q) ⊕ X ⊕ X'') R}
-      (hM : D₁.zeroPart.ι.map f * M₁ = D₁.zeroPart.ι.map f * M₂) : M₁ = M₂ := by
-    have hLf : L.map f * D₁.zeroPart.ι.map f = 1 := by
-      rw [← Matrix.map_mul, hL, Matrix.map_one f (map_zero f) (map_one f)]
-    calc M₁ = (L.map f * D₁.zeroPart.ι.map f) * M₁ := by rw [hLf, Matrix.one_mul]
-      _ = L.map f * (D₁.zeroPart.ι.map f * M₁) := Matrix.mul_assoc _ _ _
-      _ = L.map f * (D₁.zeroPart.ι.map f * M₂) := by rw [hM]
-      _ = (L.map f * D₁.zeroPart.ι.map f) * M₂ := (Matrix.mul_assoc _ _ _).symm
-      _ = M₂ := by rw [hLf, Matrix.one_mul]
+  have hA := isHermitian_neg_fromBlocks V V''
+  have huA := isUnit_neg_fromBlocks V V''
   have hembX : D₁.embX = D₂.embX := by
     ext1 k
     apply Subtype.ext
     apply Prod.ext
     · apply Units.ext
-      have hfst := hcancel (algebraMap E (InfiniteAdeleRing E))
+      have hfst := gradeZeroPart_map_ι_cancel D₁.zeroPart hA huA hB
+        (algebraMap E (InfiniteAdeleRing E))
         ((D₁.intertwines_fst 1 k).symm.trans (h ▸ D₂.intertwines_fst 1 k))
       ext x y
       simpa using congrFun (congrFun hfst (.inr (.inr x))) (.inr (.inr y))
     · apply Units.ext
-      have hsnd := hcancel (algebraMap E 𝔸ᶠ[E])
+      have hsnd := gradeZeroPart_map_ι_cancel D₁.zeroPart hA huA hB (algebraMap E 𝔸ᶠ[E])
         ((D₁.intertwines_snd 1 k).symm.trans (h ▸ D₂.intertwines_snd 1 k))
       refine Matrix.ext fun x y ↦ ?_
       simpa using congrFun (congrFun hsnd (.inr (.inr x))) (.inr (.inr y))
@@ -254,17 +266,14 @@ def splitting (D : DoubleLiftData X'' q Y Y' Y'') :
     IsotropicSplitting ((fromBlocks (-V.gram) 0 0 V''.gram) ⊗ₖ V'.gram⁻¹ᵀ)
       ((fromBlocks (-1 : Matrix X X E) 0 0 (1 : Matrix X'' X'' E)) ⊗ₖ (1 : Matrix X' X' E))
       ({i : (ι ⊕ ι'') × ι' // 0 < Sum.elim Y.grade Y''.grade i.1 + -Y'.grade i.2} ⊕ q × X') :=
-  have hA : (fromBlocks (-V.gram) 0 0 V''.gram).IsHermitian :=
-    V.isHermitian_gram.neg.fromBlocks conjTranspose_zero V''.isHermitian_gram
-  have huA : IsUnit (fromBlocks (-V.gram) 0 0 V''.gram) :=
-    isUnit_fromBlocks_zero₂₁.2 ⟨V.isUnit_gram.neg, V''.isUnit_gram⟩
   have hH : (fromBlocks (-1 : Matrix X X E) 0 0 (1 : Matrix X'' X'' E)).IsHermitian :=
     isHermitian_one.neg.fromBlocks conjTranspose_zero isHermitian_one
   have hu : IsUnit (fromBlocks (-1 : Matrix X X E) 0 0 (1 : Matrix X'' X'' E)) :=
     isUnit_fromBlocks_zero₂₁.2 ⟨isUnit_one.neg, isUnit_one⟩
   (D.homZeroPart.splitting
-    (hA.kronecker V'.isHermitian_gram.inv.transpose)
-    (Matrix.IsUnit.kronecker huA ((isUnit_transpose _).2 (isUnit_nonsing_inv_iff.2 V'.isUnit_gram)))
+    ((isHermitian_neg_fromBlocks V V'').kronecker V'.isHermitian_gram.inv.transpose)
+    (Matrix.IsUnit.kronecker (isUnit_neg_fromBlocks V V'')
+      ((isUnit_transpose _).2 (isUnit_nonsing_inv_iff.2 V'.isUnit_gram)))
     (Matrix.IsUnit.kronecker (isUnit_fromBlocks_zero₂₁.2 ⟨isUnit_JD, hu⟩) isUnit_one)).comp
     (((IsotropicSplitting.removePlanes q hH hu).kroneckerTarget
       (isHermitian_one (n := X') (α := E)) isUnit_one).copy
@@ -523,10 +532,12 @@ def middleDoubleLift (Y : V.gram.Grading X s N c) (Y' : V'.gram.Grading X' s' N 
     embX := MonoidHom.id _
     det_embX := fun _ ↦ rfl
     intertwines_fst := fun g k ↦ by
-      rw [besselLeviSection_ratCoord_eq_fst, besselLeviSection_ratCoord_eq_fst]
+      rw [besselLeviSection_ratCoord_eq_fst, besselLeviSection_ratCoord_eq_fst,
+        middleZeroPart_ι, MonoidHom.id_apply]
       exact middleInclMat_intertwines (algebraMap E (InfiniteAdeleRing E)) Y Y'' _ _ _ _
     intertwines_snd := fun g k ↦ by
-      rw [besselLeviSection_ratCoord_eq_snd, besselLeviSection_ratCoord_eq_snd]
+      rw [besselLeviSection_ratCoord_eq_snd, besselLeviSection_ratCoord_eq_snd,
+        middleZeroPart_ι, MonoidHom.id_apply]
       exact middleInclMat_intertwines (algebraMap E 𝔸ᶠ[E]) Y Y'' _ _ _ _
     gradeOne := middleGradeOne Y' (hstring.div_two_sub_one_lt_length_middle hs)
       (by obtain ⟨k, rfl⟩ := hodd; omega)
@@ -648,21 +659,35 @@ private theorem lastIdx_mem_range_iff (Y : V.gram.Grading X s N c)
     (Y'' : V''.gram.Grading X₀ s'' N c'') (hz : 0 < s) (hs : s = 1) (hs'' : s'' = 0)
     (a : ι ⊕ ι'') :
     a ∈ Set.range (lastIdx Y Y'' hz) ↔ Sum.elim Y.grade Y''.grade a = 0 := by
+  have hodd : Odd s := ⟨0, by omega⟩
+  have heven'' : Even s'' := ⟨0, by omega⟩
+  have h0 : (⟨s / 2, Nat.div_lt_self hodd.pos one_lt_two⟩ : Fin s) = ⟨0, hz⟩ := by
+    ext; simp [hs]
   rcases a with i | i
-  · rcases hi : Y.indexEquiv i with x | b
-    · have hi' : i = Y.indexEquiv.symm (.inl x) :=
-        (Y.indexEquiv.symm_apply_eq.mpr hi.symm).symm
-      exact ⟨fun _ ↦ by simp [hi'], fun _ ↦ ⟨.inr (.inl x), by simp [lastIdx, hi']⟩⟩
-    · have hb : b = ⟨0, hz⟩ := by ext; omega
-      have hi' : i = Y.indexEquiv.symm (.inr ⟨0, hz⟩) :=
-        (Y.indexEquiv.symm_apply_eq.mpr (hb ▸ hi).symm).symm
-      exact ⟨fun _ ↦ by simp [hi', hs],
-        fun _ ↦ ⟨.inr (.inr (.inr ())), by simp [lastIdx, hi']⟩⟩
-  · rcases hi : Y''.indexEquiv i with x | b
-    · have hi' : i = Y''.indexEquiv.symm (.inl x) :=
-        (Y''.indexEquiv.symm_apply_eq.mpr hi.symm).symm
-      exact ⟨fun _ ↦ by simp [hi'], fun _ ↦ ⟨.inr (.inr (.inl x)), by simp [lastIdx, hi']⟩⟩
-    · exact (Nat.not_lt_zero _ (show (b : ℕ) < 0 by omega)).elim
+  · rw [Sum.elim_inl, Y.grade_eq_zero_iff_of_odd hodd, h0]
+    refine ⟨?_, ?_⟩
+    · rintro ⟨((e | e) | x | x | ⟨⟩), h⟩
+      · exact Empty.elim e
+      · exact Empty.elim e
+      · simp only [lastIdx, Sum.elim_inl, Sum.elim_inr, Sum.inl.injEq] at h
+        exact .inl ⟨x, h⟩
+      · simp only [lastIdx, Sum.elim_inr, Sum.elim_inl, reduceCtorEq] at h
+      · simp only [lastIdx, Sum.elim_inr, Sum.inl.injEq] at h
+        exact .inr h
+    · rintro (⟨x, rfl⟩ | rfl)
+      · exact ⟨.inr (.inl x), by simp [lastIdx]⟩
+      · exact ⟨.inr (.inr (.inr ())), by simp [lastIdx]⟩
+  · rw [Sum.elim_inr, Y''.grade_eq_zero_iff_of_even heven'']
+    refine ⟨?_, ?_⟩
+    · rintro ⟨((e | e) | x | x | ⟨⟩), h⟩
+      · exact Empty.elim e
+      · exact Empty.elim e
+      · simp only [lastIdx, Sum.elim_inr, Sum.elim_inl, reduceCtorEq] at h
+      · simp only [lastIdx, Sum.elim_inr, Sum.elim_inl, Sum.inr.injEq] at h
+        exact ⟨x, h⟩
+      · simp only [lastIdx, Sum.elim_inr, reduceCtorEq] at h
+    · rintro ⟨x, rfl⟩
+      exact ⟨.inr (.inr (.inl x)), by simp [lastIdx]⟩
 
 private def lastZeroPart (Y : V.gram.Grading X s N c) (Y'' : V''.gram.Grading X₀ s'' N c'')
     {p : E} (hp : p * star p = N) (hs : s = 1) (hs'' : s'' = 0) :
@@ -699,6 +724,13 @@ private def lastZeroPart (Y : V.gram.Grading X s N c) (Y'' : V''.gram.Grading X�
         Y.gram_apply_eq_zero_of_grade_add_ne_zero).neg.fromBlocks
         (.of_apply_eq_zero fun _ _ ↦ Y''.gram_apply_eq_zero_of_grade_add_ne_zero) }
 
+omit [Fintype X] [Fintype X₀] in
+private theorem lastZeroPart_ι (Y : V.gram.Grading X s N c)
+    (Y'' : V''.gram.Grading X₀ s'' N c'') {p : E} (hp : p * star p = N) (hs : s = 1)
+    (hs'' : s'' = 0) :
+    (lastZeroPart Y Y'' hp hs hs'').ι = lastInclMat Y Y'' (by omega) p :=
+  rfl
+
 private def lastEmbX (E X₀ : Type*) [Field E] [NumberField E] [IsCMField E]
     [Fintype X₀] [DecidableEq X₀] :
     adelicUnitaryGroup E (1 : X₀ → ℤˣ) →* adelicUnitaryGroup E (1 : X₀ ⊕ Unit → ℤˣ) :=
@@ -733,11 +765,11 @@ def lastDoubleLift (Y : V.gram.Grading X s N c) (Y' : V'.gram.Grading X' s' N c)
         map_one, mul_one]
     intertwines_fst := fun g k ↦ by
       rw [besselLeviSection_ratCoord_eq_fst, besselLeviSection_ratCoord_eq_fst, coe_lastEmbX,
-        coe_fromBlocksGL]
+        coe_fromBlocksGL, lastZeroPart_ι]
       exact lastInclMat_intertwines (algebraMap E (InfiniteAdeleRing E)) Y Y'' _ p _ _
     intertwines_snd := fun g k ↦ by
       rw [besselLeviSection_ratCoord_eq_snd, besselLeviSection_ratCoord_eq_snd, coe_lastEmbX,
-        coe_fromBlocksGL]
+        coe_fromBlocksGL, lastZeroPart_ι]
       exact lastInclMat_intertwines (algebraMap E 𝔸ᶠ[E]) Y Y'' _ p _ _
     gradeOne := Function.Embedding.ofIsEmpty
     stackedStringMap_apply := fun i l _ ↦ by simp [hstring.stackedStringMap_eq_zero hs] }
