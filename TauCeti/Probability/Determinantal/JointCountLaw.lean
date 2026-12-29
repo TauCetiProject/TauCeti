@@ -5,14 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Probability.ProbabilityMassFunction.Basic
 public import TauCeti.Probability.Determinantal.GeneratingFunction
 import Mathlib.Analysis.Normed.Group.Tannery
 import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
-import Mathlib.Topology.Algebra.InfiniteSum.Real
 import TauCeti.Analysis.Analytic.MultiIndex.Coeff
 import TauCeti.Analysis.SpecificLimits.SqrtFactorial
 import TauCeti.Probability.GeneratingFunction.Multivariate
+import TauCeti.Probability.ProbabilityMassFunction.HasSum
 import TauCeti.Topology.UniformSpace.UniformConvergence.Bounded
 
 /-!
@@ -524,18 +523,13 @@ theorem exists_isJointCountLaw_tendsto {ι : Type*} {l : Filter ι} [l.NeBot]
       simp
     simp only [one_pow, Finset.prod_const_one, mul_one, hk0, fredholmDet_zero] at h1
     simpa using RCLike.hasSum_re 𝕜 h1
-  let p : PMF (Fin m → ℕ) := ⟨fun a ↦ ENNReal.ofReal (RCLike.re (countLawCoeff K ν B a)), by
-    rw [CompleteLattice.summable.hasSum_iff, ← ENNReal.ofReal_tsum_of_nonneg hnn hone.summable,
-      hone.tsum_eq, ENNReal.ofReal_one]⟩
-  have hp (a : Fin m → ℕ) : p.toMeasure.real {a} = RCLike.re (countLawCoeff K ν B a) := by
-    rw [measureReal_def, PMF.toMeasure_apply_singleton _ _ (measurableSet_singleton a)]
-    exact ENNReal.toReal_ofReal (hnn a)
+  obtain ⟨P, hprob, hP⟩ := exists_isProbabilityMeasure_measureReal_singleton_eq hnn hone
   -- The windows of the joint count laws `Qᵢ` are pairwise disjoint.
   obtain ⟨i₀, hi₀⟩ := hQ.exists
-  refine ⟨p.toMeasure, ⟨hi₀.pairwise_disjoint, inferInstance, fun z hz ↦ ?_⟩,
-    fun a ↦ by simpa only [hp] using hre a⟩
-  have h1 := hasSum_measureReal_singleton_mul_prod_pow p.toMeasure hz
-  simp only [hp, hcoe] at h1
+  refine ⟨P, ⟨hi₀.pairwise_disjoint, inferInstance, fun z hz ↦ ?_⟩,
+    fun a ↦ by simpa only [hP] using hre a⟩
+  have h1 := hasSum_measureReal_singleton_mul_prod_pow P hz
+  simp only [hP, hcoe] at h1
   exact h1.unique (hasSum_countLawCoeff_mul_prod_pow hKm hs hK hB z)
 
 /-- **The convergence criterion under uniform convergence.** Let `μ` restricted to

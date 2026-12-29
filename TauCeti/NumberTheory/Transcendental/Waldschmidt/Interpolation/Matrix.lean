@@ -84,8 +84,8 @@ theorem waldschmidtInterpolationMatrix_apply {ι κ : Type*} (α b : Fin (n + 1)
   (rfl)
 
 /-- On columns whose grid points lie in a subspace `W` containing `e₀`, the row of the interpolation
-matrix with polynomial `F` and exponent `t'` is the image under a linear map `Φ t'` of the
-restriction of `F` to `W`, a polynomial of total degree at most `T₀` in `dim W` coordinates. -/
+matrix with polynomial `F` and exponent `t'` is the image under a linear map `Φ t'` of some
+polynomial of total degree at most `T₀` in `dim W` coordinates. -/
 private theorem exists_row_waldschmidtInterpolationMatrix_mem_map {ι κ : Type*}
     (α b : Fin (n + 1) → K) {F : ι → MvPolynomial (Fin (n + 1)) K} (t : ι → ℤ)
     (P : κ → Polynomial K) {s : κ → Fin (n + 1) → ℤ} {T₀ : ℕ}

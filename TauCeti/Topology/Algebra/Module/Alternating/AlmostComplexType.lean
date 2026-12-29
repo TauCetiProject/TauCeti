@@ -16,6 +16,7 @@ public import Mathlib.LinearAlgebra.Lagrange
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.Data.Finset.Sort
 import TauCeti.Data.Fin.Tuple.Sort
+import TauCeti.LinearAlgebra.Alternating.Basic
 import TauCeti.LinearAlgebra.Complex.Module
 import TauCeti.Topology.Algebra.Module.FiniteDimension
 
@@ -84,6 +85,8 @@ differential forms on an almost complex manifold.
 * `ContinuousAlternatingMap.isOfType_one_zero_iff`,
   `ContinuousAlternatingMap.isOfType_zero_one_iff`, `ContinuousLinearMap.typeProjection_one_zero`
   and `ContinuousLinearMap.typeProjection_zero_one`: one-forms.
+* `ContinuousLinearMap.typeProjection_zero_one_ofRealCLM_comp_eq_zero_iff`: the `(0,1)`-part of a
+  real covector vanishes only for the zero covector.
 * `ContinuousAlternatingMap.IsOfType.map_smul_complex` and
   `ContinuousAlternatingMap.IsOfType.map_smul_conj`: on a complex vector space, one-forms of type
   `(1,0)` are complex-linear and one-forms of type `(0,1)` are conjugate-linear.
@@ -558,6 +561,26 @@ theorem typeProjection_zero_one (J : V →L[ℝ] V) :
   rw [← neg_add', ← two_mul, inv_neg, mul_inv, inv_I]
   match_scalars <;> ring_nf
   norm_num
+
+/-- The `(0,1)`-part of a real covector `ξ`, for an endomorphism `J` of the vector space, is
+`v ↦ (ξ v + i ξ (J v)) / 2`. -/
+theorem typeProjection_zero_one_ofRealCLM_comp_apply (J : V →L[ℝ] V) (ξ : V →L[ℝ] ℝ) (v : V) :
+    J.typeProjection 0 1 (ContinuousAlternatingMap.ofSubsingleton ℝ V ℂ (0 : Fin 1)
+      (Complex.ofRealCLM ∘L ξ)) ![v] = (2 : ℂ)⁻¹ * (ξ v + Complex.I * ξ (J v)) := by
+  rw [typeProjection_zero_one]
+  simp [alternatingDerivation_apply_vecCons_fin_one, mul_add]
+
+/-- The `(0,1)`-part of a real covector `ξ` vanishes only for `ξ = 0`, since its real part is
+`ξ / 2`. -/
+@[simp]
+theorem typeProjection_zero_one_ofRealCLM_comp_eq_zero_iff (J : V →L[ℝ] V) {ξ : V →L[ℝ] ℝ} :
+    J.typeProjection 0 1 (ContinuousAlternatingMap.ofSubsingleton ℝ V ℂ (0 : Fin 1)
+      (Complex.ofRealCLM ∘L ξ)) = 0 ↔ ξ = 0 := by
+  refine ⟨fun h ↦ ext fun v ↦ ?_, fun h ↦ by
+    rw [h, comp_zero, (ContinuousAlternatingMap.ofSubsingleton_eq_zero_iff _).2 rfl, map_zero]⟩
+  have hv := J.typeProjection_zero_one_ofRealCLM_comp_apply ξ v
+  rw [h] at hv
+  simpa using (congrArg Complex.re hv).symm
 
 /-- On two-forms, for `J² = -1`, the square of the derivation sends `β` to
 `2 • (β ∘ (J × J) - β)`. -/
@@ -1059,16 +1082,7 @@ theorem IsOfType.apply_update_eq_neg_I_smul (hJ : ∀ v, J (J v) = -v)
     rw [h₄, smul_smul, ← Fin.update_cons_zero (u 0) (Fin.tail u) (J (u 0)), Fin.cons_self_tail]
     simp
   -- The other arguments are moved to the first place by a transposition.
-  set σ := Equiv.swap 0 i
-  have hσ : Function.update v i (J (v i)) ∘ σ = Function.update (v ∘ σ) 0 (J ((v ∘ σ) 0)) := by
-    rw [Function.update_comp_equiv]
-    simp [σ]
-  have h₆ : ω (Function.update v i (J (v i)) ∘ σ) =
-      Equiv.Perm.sign σ • ω (Function.update v i (J (v i))) :=
-    ω.toAlternatingMap.map_perm _ σ
-  have h₇ : ω (v ∘ σ) = Equiv.Perm.sign σ • ω v := ω.toAlternatingMap.map_perm _ σ
-  rw [hσ, hfirst, h₇] at h₆
-  rw [← smul_left_cancel_iff (Equiv.Perm.sign σ), ← h₆, smul_comm]
+  exact ω.toAlternatingMap.map_update_eq_smul_of_map_update_zero_eq_smul hfirst v i
 
 /-- Replacing `J` by `-J` exchanges the types `(p,q)` and `(q,p)`. -/
 theorem IsOfType.of_forall_apply_eq_neg {J' : V →L[ℝ] V} {ω : V [⋀^Fin k]→L[ℝ] F} {p q : ℕ}
@@ -1105,6 +1119,14 @@ theorem isOfType_of_apply_update_eq_I_smul {ω : V [⋀^Fin k]→L[ℝ] F}
     ext v
     simp [ContinuousLinearMap.alternatingDerivation_apply, h, Finset.sum_const,
       ← Nat.cast_smul_eq_nsmul ℂ, smul_smul]⟩
+
+/-- A form of positive degree on which applying `J` to the first argument multiplies the value by
+`I` has type `(k + 1, 0)`: by antisymmetry, the same then holds for every argument. -/
+theorem isOfType_of_apply_update_zero_eq_I_smul {ω : V [⋀^Fin (k + 1)]→L[ℝ] F}
+    (h : ∀ v : Fin (k + 1) → V, ω (Function.update v 0 (J (v 0))) = I • ω v) :
+    ω.IsOfType J (k + 1) 0 :=
+  isOfType_of_apply_update_eq_I_smul
+    (ω.toAlternatingMap.map_update_eq_smul_of_map_update_zero_eq_smul h)
 
 /-- Inserting a vector into a form of pure type `(k + 1, 0)` leaves a form of type `(k, 0)`. -/
 theorem IsOfType.curryLeftTopological (hJ : ∀ v, J (J v) = -v)

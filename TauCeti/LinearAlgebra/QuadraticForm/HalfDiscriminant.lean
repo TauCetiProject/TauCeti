@@ -74,7 +74,8 @@ nondegenerate although its polar form is zero.
   `QuadraticForm.isDiscrNondegenerate_iff_of_odd` read it on `disc(q)` and `disc'(q)`.
 * `QuadraticForm.IsDiscrNondegenerate.free`, `QuadraticForm.IsDiscrNondegenerate.finite`: a module
   carrying a nondegenerate form is free and finite.
-* `QuadraticMap.Equivalent.isDiscrNondegenerate_iff`: nondegeneracy is invariant under isometry.
+* `QuadraticMap.Equivalent.isDiscrNondegenerate_iff`: nondegeneracy is invariant under isometry;
+  `QuadraticForm.IsDiscrNondegenerate.basisRepr` is the case of the form in coordinates.
 * `QuadraticForm.IsDiscrNondegenerate.det_sq_eq_one`: an isometry of a nondegenerate form has
   determinant squaring to one, with no assumption on `2`.
 * `QuadraticForm.halfDiscr_smul_sq`, `QuadraticForm.isDiscrNondegenerate_smul_sq_iff`: `a x²` has
@@ -406,6 +407,13 @@ theorem IsDiscrNondegenerate.of_equivalent {N : Type*} [AddCommGroup N] [Module 
     simp [LinearMap.toMatrix_apply, Matrix.one_apply, Finsupp.single_apply]
   rwa [← hc, normalizedDiscr_comp q' b (b.map e.toLinearEquiv), hm, det_one, one_pow,
     one_mul] at hb
+
+omit [Fintype ι] [DecidableEq ι] in
+/-- A nondegenerate form stays nondegenerate when written in the coordinates of a basis. -/
+theorem IsDiscrNondegenerate.basisRepr [Finite ι] {q : QuadraticForm R M}
+    (hq : IsDiscrNondegenerate q) (b : Basis ι R M) :
+    IsDiscrNondegenerate (QuadraticMap.basisRepr q b) :=
+  hq.of_equivalent ⟨q.isometryEquivBasisRepr b⟩
 
 /-- **A linear map carrying a nondegenerate form to a form of the same rank is bijective**: if
 `q (f x) = q' x` for every `x`, where `q'` is nondegenerate and `q` lives on a free module of the

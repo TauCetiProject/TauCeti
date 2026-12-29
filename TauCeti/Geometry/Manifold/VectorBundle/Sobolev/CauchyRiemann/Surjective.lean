@@ -97,8 +97,7 @@ private theorem sobolevL_surjective_of_isMetricCompatible [CompactSpace M] [Conn
   have h0 := finrank_quotient_range_sobolevL_eq_finrank_kerFormalAdjoint A hD hDs cov hp hp_top
     hcov hJ hV
   rw [hker, finrank_bot] at h0
-  exact LinearMap.range_eq_top.1
-    (Submodule.Quotient.subsingleton_iff.1 (Module.finrank_zero_iff.1 h0))
+  exact (LinearMap.surjective_iff_finrank_coker_eq_zero _).2 h0
 
 end Metric
 

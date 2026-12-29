@@ -27,6 +27,8 @@ extensions of `Δ`.
 
 * `TauCeti.compactlySupportedForms.inner_toL2Form_mextDerivₗ`: `⟪dα, β⟫ = ⟪α, d*β⟫` in `L²`.
 * `TauCeti.compactlySupportedForms.inner_toL2Form_hodgeLaplacian`: `⟪Δα, β⟫ = ⟪α, Δβ⟫` in `L²`.
+* `TauCeti.compactlySupportedForms.inner_toL2Form_hodgeLaplacian_eq_add`:
+  `⟪Δα, β⟫ = ⟪dα, dβ⟫ + ⟪d*α, d*β⟫` in `L²`.
 * `TauCeti.compactlySupportedForms.inner_toL2Form_hodgeLaplacian_self_nonneg`: `0 ≤ ⟪Δα, α⟫`.
 * `TauCeti.SmoothForm.integralTopForm_inner_self_smul_riemannianVolumeForm_nonneg`,
   `TauCeti.SmoothForm.sq_integralTopForm_inner_smul_riemannianVolumeForm_le`: the inner product of
@@ -123,6 +125,22 @@ theorem inner_toL2Form_hodgeLaplacian (o : Manifold.Orientation I M (Fin m)) (hk
     ← integralTopForm_inner_smul_riemannianVolumeForm_eq_inner_toL2Form o, coe_hodgeLaplacian,
     coe_hodgeLaplacian]
   exact SmoothForm.integralTopForm_inner_hodgeLaplacian_eq_inner_hodgeLaplacian o hkl α β
+    (.inl α.property)
+
+/-- **The Dirichlet pairing in `L²`**: on an oriented boundaryless Riemannian manifold, strictly
+between degree `0` and the top degree, `⟪Δα, β⟫ = ⟪dα, dβ⟫ + ⟪d*α, d*β⟫` for compactly supported
+smooth forms `α` and `β`. -/
+theorem inner_toL2Form_hodgeLaplacian_eq_add (o : Manifold.Orientation I M (Fin m))
+    (hkl : k + 1 + (l + 1) = m) (α β : compactlySupportedForms I M (k + 1)) :
+    ⟪toL2Form I M (k + 1) (hodgeLaplacian o hkl α), toL2Form I M (k + 1) β⟫_ℝ =
+      ⟪toL2Form I M (k + 1 + 1) (mextDerivₗ I M (k + 1) α),
+          toL2Form I M (k + 1 + 1) (mextDerivₗ I M (k + 1) β)⟫_ℝ +
+        ⟪toL2Form I M k (codifferential o hkl α), toL2Form I M k (codifferential o hkl β)⟫_ℝ := by
+  have : LocallyCompactSpace H := I.locallyCompactSpace
+  have : LocallyCompactSpace M := ChartedSpace.locallyCompactSpace H M
+  simp only [← integralTopForm_inner_smul_riemannianVolumeForm_eq_inner_toL2Form o,
+    coe_hodgeLaplacian, coe_mextDerivₗ, coe_codifferential]
+  exact SmoothForm.integralTopForm_inner_hodgeLaplacian_add_one_add_one o hkl α β
     (.inl α.property)
 
 /-- **The Hodge Laplacian is nonnegative in `L²`**: on an oriented boundaryless Riemannian

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Matrix.EnergyNorm
 public import TauCeti.LinearAlgebra.Matrix.Krylov
-import TauCeti.Algebra.Polynomial.DivX
+import TauCeti.Algebra.Polynomial.Degree.OneSubXMul
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 
 /-!
@@ -176,11 +176,8 @@ theorem IsCGIterate.exists_sub_inv_mulVec_eq_aeval_mulVec (hA : IsUnit A)
       x - A⁻¹ *ᵥ b = aeval A p *ᵥ (x₀ - A⁻¹ *ᵥ b) := by
   obtain ⟨q, hq, hqx⟩ := mem_krylov_iff.1 hx.1
   refine ⟨1 - q * X, ?_, by simp, ?_⟩
-  · refine (natDegree_sub_le _ _).trans (max_le (by simp) ?_)
-    rcases eq_or_ne q 0 with rfl | hq0
-    · simp
-    · rw [natDegree_mul_X hq0]
-      exact (natDegree_lt_iff_degree_lt hq0).2 hq
+  · rw [← X_mul]
+    exact natDegree_one_sub_X_mul_le_iff.2 hq
   · -- `A e₀ = −r₀`, so `(1 − q(A) A) e₀ = e₀ + q(A) r₀ = e₀ + (x − x₀)`.
     have hqx' : aeval A q *ᵥ (A *ᵥ x₀ - b) = x₀ - x := by
       rw [← neg_sub, mulVec_neg, hqx, neg_sub]
@@ -192,17 +189,7 @@ degree at most `k` with `p(0) = 1`. -/
 theorem IsCGIterate.energyNorm_le_energyNorm_aeval_mulVec (hA : IsUnit A)
     (hx : IsCGIterate A b x₀ k x) {p : 𝕜[X]} (hp : p.natDegree ≤ k) (hp0 : p.eval 0 = 1) :
     energyNorm A (x - A⁻¹ *ᵥ b) ≤ energyNorm A (aeval A p *ᵥ (x₀ - A⁻¹ *ᵥ b)) := by
-  have hmem : aeval A (-divX p) *ᵥ (b - A *ᵥ x₀) ∈ krylov A (b - A *ᵥ x₀) k :=
-    aeval_mulVec_mem_krylov <| by
-      rw [degree_neg]
-      exact degree_divX_lt_of_natDegree_le hp
-  convert hx.energyNorm_le (y := A⁻¹ *ᵥ b + aeval A p *ᵥ (x₀ - A⁻¹ *ᵥ b)) _ using 2
-  · abel
-  · convert hmem using 1
-    conv_lhs => rw [← one_sub_neg_divX_mul_X hp0]
-    simp only [map_sub, map_mul, aeval_X, map_one, sub_mulVec, one_mulVec, ← mulVec_mulVec,
-      mulVec_sub_nonsing_inv_mulVec hA _ b, mulVec_neg]
-    abel
+  simpa using hx.energyNorm_le (A.inv_mulVec_add_aeval_mulVec_sub_mem_krylov hA b x₀ hp hp0)
 
 /-- **Finite termination.** For positive definite `A`, once `k` reaches the grade of the initial
 residual `r₀ = b − A x₀`, the dimension of `K_n(A, r₀)` for `n` the size of `A`, the `k`-th

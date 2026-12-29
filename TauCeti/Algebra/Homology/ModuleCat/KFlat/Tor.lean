@@ -9,10 +9,9 @@ public import Mathlib.Algebra.Homology.DerivedCategory.HomologySequence
 public import Mathlib.CategoryTheory.Monoidal.Tor
 public import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
 public import TauCeti.Algebra.Homology.ModuleCat.KFlat.BaseChange
-import Mathlib.Algebra.Homology.Embedding.ExtendHomology
 import Mathlib.CategoryTheory.Abelian.Projective.Extend
 import TauCeti.Algebra.Category.ModuleCat.Monoidal.Tor.ChangeOfRings
-import TauCeti.Algebra.Homology.Embedding.MapExtend
+import TauCeti.Algebra.Homology.Embedding.ExtendHomology.Map
 import TauCeti.Algebra.Homology.ModuleCat.KFlat.Basic
 
 /-!
@@ -59,16 +58,11 @@ variable {R S : Type u} [CommRing R] [CommRing S] (f : R →+* S)
 /-- The derived extension of scalars of a module, computed on a projective resolution. -/
 private def derivedExtendScalarsSingleIsoResolution (P : ProjectiveResolution M) :
     (derivedExtendScalars.{u, w, w'} f).obj ((DerivedCategory.singleFunctor _ 0).obj M) ≅
-      DerivedCategory.Q.obj ((((ModuleCat.extendScalars.{u, u, u} f).mapHomologicalComplex
-        (.down ℕ)).obj P.complex).extend ComplexShape.embeddingDownNat) :=
-  have : P.cochainComplex.IsKFlat :=
-    CochainComplex.isKFlat_of_boundedAbove_flat_moduleCat P.cochainComplex 0 fun _ ↦ inferInstance
+      DerivedCategory.Q.obj (((ModuleCat.extendScalars.{u, u, u} f).mapHomologicalComplex
+        (.up ℤ)).obj P.cochainComplex) :=
   (derivedExtendScalars f).mapIso ((DerivedCategory.singleFunctorIsoCompQ _ 0).app M ≪≫
       (asIso (DerivedCategory.Q.map P.π')).symm) ≪≫
-    derivedExtendScalarsKFlatIso f P.cochainComplex ≪≫
-    -- `P.cochainComplex` is `P.complex.extend ComplexShape.embeddingDownNat` by definition.
-    DerivedCategory.Q.mapIso (HomologicalComplex.mapExtendIso (ModuleCat.extendScalars f)
-      P.complex ComplexShape.embeddingDownNat)
+    derivedExtendScalarsKFlatIso f P.cochainComplex
 
 /-- **The cohomology of the derived extension of scalars of a module.** For an `R`-module `M`, the
 cohomology of `M ⊗^L_R S` in degree `-n` is the `n`-th left derived functor of extension of scalars
@@ -80,7 +74,9 @@ def homologyDerivedExtendScalarsSingleIso (n : ℕ) :
   (DerivedCategory.homologyFunctor _ _).mapIso
       (derivedExtendScalarsSingleIsoResolution f M (projectiveResolution M)) ≪≫
     (DerivedCategory.homologyFunctorFactors _ _).app _ ≪≫
-    HomologicalComplex.extendHomologyIso _ ComplexShape.embeddingDownNat (j := n) (by simp) ≪≫
+    -- `cochainComplex` is by definition the extension by zero of `complex`
+    HomologicalComplex.mapExtendHomologyIso (ModuleCat.extendScalars.{u, u, u} f)
+      (projectiveResolution M).complex ComplexShape.embeddingDownNat (j := n) (by simp) ≪≫
     ((projectiveResolution M).isoLeftDerivedObj _ n).symm
 
 /-- The derived extension of scalars of a module has no cohomology in positive degrees. -/

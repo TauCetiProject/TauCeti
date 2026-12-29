@@ -33,7 +33,7 @@ public section
 
 open CategoryTheory
 
-universe u v w a
+universe u v w w' a
 
 namespace TauCeti.InvariantWordAlgebra
 
@@ -46,7 +46,7 @@ variable {k : Type u} [CommRing k] {H : Type a} [CommRing H] [_root_.HopfAlgebra
     N.map f (φ R q n) = φ T q (N.map f n))
   (ν : HopfAlgebra.pointsFunctor (R := k) (H := H) ⟶ N)
   (hν : ∀ S, Function.Surjective (ν.app S).hom)
-  {Δ Δ' : Type w} [Monoid Δ] [Monoid Δ'] {η : Δ →* Q} {η' : Δ' →* Q}
+  {Δ : Type w} {Δ' : Type w'} [Monoid Δ] [Monoid Δ'] {η : Δ →* Q} {η' : Δ' →* Q}
   {A A' : CommAlgCat.{a} k}
   (e : (crossedCocycleFunctor N (fun R ↦ (φ R).comp η)
     fun _ _ f δ n ↦ hφ f (η δ) n).CorepresentableBy A)

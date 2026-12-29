@@ -33,8 +33,9 @@ of `k`, and reductions modulo the powers `Iⁿ` describe its `I`-adic topology.
   compatible with the reduction maps
   (`Representation.IntertwiningMap.quotSMulTop_comp_quotSMulTopMkQ`).
 * `Representation.smulTopSubrepresentation`: the subrepresentation `I • V` for an ideal `I`.
-* `Representation.quotientSMulTop`, `Representation.IntertwiningMap.quotientSMulTop`: the
-  reductions modulo an ideal `I`, on `V ⧸ I • V`.
+* `Representation.quotientSMulTop`, `Representation.quotientSMulTopMkQ`,
+  `Representation.IntertwiningMap.quotientSMulTop`: the reductions modulo an ideal `I`, on
+  `V ⧸ I • V`, and the reduction map.
 * `Representation.quotientSMulTopSpanSingletonEquiv`: reduction modulo the ideal `(r)` is
   reduction modulo `r`.
 * `Representation.quotSMulTopMulPow`, `Representation.quotSMulTopFactor`: multiplication by `xⁿ`
@@ -175,6 +176,29 @@ theorem quotientSMulTop_apply_mk (ρ : Representation k G V) (I : Ideal k) (g : 
     ρ.quotientSMulTop I g (Submodule.Quotient.mk x) = Submodule.Quotient.mk (ρ g x) :=
   (rfl)
 
+/-- The reduction map `V → V ⧸ I • V`, as an intertwining map from `ρ` to `ρ.quotientSMulTop I`: the
+quotient map `Subrepresentation.mkQ` by the subrepresentation `I • V`. -/
+def quotientSMulTopMkQ (ρ : Representation k G V) (I : Ideal k) :
+    IntertwiningMap ρ (ρ.quotientSMulTop I) :=
+  (ρ.smulTopSubrepresentation I).mkQ
+
+/-- `ρ.quotientSMulTopMkQ I` sends `x` to its class modulo `I • V`. -/
+@[simp]
+theorem quotientSMulTopMkQ_apply (ρ : Representation k G V) (I : Ideal k) (x : V) :
+    ρ.quotientSMulTopMkQ I x = Submodule.Quotient.mk x :=
+  congrFun (Subrepresentation.coe_mkQ _) x
+
+/-- The linear map underlying `ρ.quotientSMulTopMkQ I` is the quotient map `Submodule.mkQ`. -/
+@[simp]
+theorem toLinearMap_quotientSMulTopMkQ (ρ : Representation k G V) (I : Ideal k) :
+    (ρ.quotientSMulTopMkQ I).toLinearMap = (I • ⊤ : Submodule k V).mkQ :=
+  Subrepresentation.toLinearMap_mkQ _
+
+/-- The reduction map `V → V ⧸ I • V` is surjective. -/
+theorem quotientSMulTopMkQ_surjective (ρ : Representation k G V) (I : Ideal k) :
+    Function.Surjective (ρ.quotientSMulTopMkQ I) :=
+  Subrepresentation.mkQ_surjective _
+
 /-- Reduction modulo the ideal `(r)` is reduction modulo `r`. -/
 noncomputable def quotientSMulTopSpanSingletonEquiv (ρ : Representation k G V) (r : k) :
     (ρ.quotientSMulTop (Ideal.span {r})).Equiv (ρ.quotSMulTop r) :=
@@ -216,6 +240,12 @@ theorem toLinearMap_quotientSMulTop (f : IntertwiningMap ρ σ) (I : Ideal k) :
 theorem quotientSMulTop_apply_mk (f : IntertwiningMap ρ σ) (I : Ideal k) (x : V) :
     f.quotientSMulTop I (Submodule.Quotient.mk x) = Submodule.Quotient.mk (f x) :=
   (rfl)
+
+/-- Reducing an intertwining map modulo `I` is compatible with the reduction maps: the square
+formed by `f`, `f.quotientSMulTop I` and the two maps `quotientSMulTopMkQ I` commutes. -/
+theorem quotientSMulTop_comp_quotientSMulTopMkQ (f : IntertwiningMap ρ σ) (I : Ideal k) :
+    (f.quotientSMulTop I).comp (ρ.quotientSMulTopMkQ I) = (σ.quotientSMulTopMkQ I).comp f :=
+  IntertwiningMap.ext (LinearMap.ext fun _ ↦ by simp)
 
 /-- Reduction modulo an ideal sends the identity to the identity. -/
 @[simp]

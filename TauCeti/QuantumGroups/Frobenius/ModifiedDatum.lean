@@ -367,9 +367,9 @@ theorem linearIndependent_modifiedCoroot {L : ℕ} (hL : 0 < L) :
 
 /-! ### Reflexivity and the modified `CartanDatum` -/
 
-/-- Whenever the weight lattice `X` is finitely generated over `ℤ` (covering every finite-rank root
-datum, including `CartanDatum.simplyConnected` and `CartanDatum.rankOne`), the modified weight
-lattice `X*` is reflexive over `ℤ`. -/
+/-- Whenever the weight lattice `X` is finitely generated over `ℤ` (for instance for
+`CartanDatum.simplyConnected`, and for `CartanDatum.rankOne` when `Y` is finitely generated), the
+modified weight lattice `X*` is reflexive over `ℤ`. -/
 instance isReflexive_modifiedWeightLattice [Module.Finite ℤ X] (L : ℕ) :
     IsReflexive ℤ (D.modifiedWeightLattice L) := by
   have : IsReflexive ℤ X := .of_isPerfPair D.pairing
@@ -502,6 +502,36 @@ theorem simpleTorus_modifiedDatum (L : ℕ) (hL : 0 < L) (i : ι) :
   ext x
   simp [simpleTorus_def, ← frobeniusOrder_nsmul_modifiedCoroot]
   ring
+
+/-! ### The parameters `ζᵢ*` of the modified datum -/
+
+/-- If `ζ^(2 L) = 1`, `L ≥ 1`, then `ζᵢ* = ζ^(dᵢ ℓᵢ²)` satisfies `(ζᵢ*)² = 1`. -/
+theorem pow_modifiedDatum_symmetrizer_sq_eq_one {M : Type*} [Monoid M] {ζ : M} {L : ℕ}
+    (hL : 0 < L) (hζ : ζ ^ (2 * L) = 1) (i : ι) :
+    (ζ ^ (D.modifiedDatum L hL).symmetrizer i) ^ 2 = 1 := by
+  simpa only [D.toSymmetrizableDatum.frobeniusTarget_eq_pow_modifiedDatum_symmetrizer ζ L hL i,
+    ← toSymmetrizableDatum_modifiedDatum, toSymmetrizableDatum_symmetrizer] using
+    D.toSymmetrizableDatum.frobeniusTarget_sq_eq_one hζ i
+
+/-- If `ζ^L = 1`, `L ≥ 1`, then `ζᵢ* = ζ^(dᵢ ℓᵢ²)` is `1`. -/
+theorem pow_modifiedDatum_symmetrizer_eq_one {M : Type*} [Monoid M] {ζ : M} {L : ℕ}
+    (hL : 0 < L) (hζ : ζ ^ L = 1) (i : ι) : ζ ^ (D.modifiedDatum L hL).symmetrizer i = 1 := by
+  simpa only [D.toSymmetrizableDatum.frobeniusTarget_eq_pow_modifiedDatum_symmetrizer ζ L hL i,
+    ← toSymmetrizableDatum_modifiedDatum, toSymmetrizableDatum_symmetrizer] using
+    D.toSymmetrizableDatum.frobeniusTarget_eq_one_of_pow_eq_one hζ i
+
+/-- For `ν ∈ X*`, `ζ^⟨ν, ℓᵢ j dᵢ hᵢ⟩ = (ζᵢ*)^(⟨ν, hᵢ*⟩ j)`. -/
+theorem zpow_pairing_simpleTorus_mul {G : Type*} [DivisionMonoid G] (ζ : G) {L : ℕ} (hL : 0 < L)
+    (ν : D.modifiedWeightLattice L) (i : ι) (j : ℤ) :
+    ζ ^ (D.pairing (ν : X) (D.simpleTorus i) * (D.frobeniusOrder L i * j)) =
+      (ζ ^ (D.modifiedDatum L hL).symmetrizer i) ^
+        ((D.modifiedDatum L hL).pairing ν ((D.modifiedDatum L hL).coroot i) * j) := by
+  have h := LinearMap.congr_fun (D.simpleTorus_modifiedDatum L hL i) ν
+  rw [simpleTorus_def, LinearMap.smul_apply, LinearMap.smul_apply, coweightToModified_apply,
+    nsmul_eq_mul, nsmul_eq_mul] at h
+  rw [← zpow_natCast, ← zpow_mul, modifiedDatum_pairing, Dual.eval_apply]
+  congr 1
+  rw [← mul_assoc, mul_comm (D.pairing (ν : X) (D.simpleTorus i)), ← h, mul_assoc]
 
 /-! ### Invariance under normalization of the symmetrizer -/
 

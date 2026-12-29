@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.GradedAlgebra.AlgHom
 public import Mathlib.RingTheory.GradedAlgebra.Basic
 public import TauCeti.QuantumGroups.HalfAlgebra.Grading
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Basic
+public import TauCeti.QuantumGroups.QuantumInteger.CommutatorString
 public import TauCeti.RingTheory.GradedAlgebra.Generators
 public import TauCeti.RingTheory.GradedAlgebra.Rescale
 
@@ -29,6 +30,9 @@ The homogeneous pieces form an internal direct sum (`isInternal_gradedPiece`) be
 Lusztig's form is homogeneous (`TauCeti.map_eq_zero_of_mem_halfRadical`), yielding the
 `(ι →₀ ℤ)`-grading `instGradedAlgebra`, componentwise membership (`mem_gradedPiece_iff`), and
 compatibility of `DirectSum.decompose` with `map`, `rescale`, and `chevalleyInvolution`.
+
+If `w` is homogeneous, then so are the terms of its `q`-commutator strings under `Eᵢ` and `Fᵢ`
+(`qCommString_e_mem_gradedPiece`, `qCommString_f_mem_gradedPiece`).
 
 The maps from Lusztig's half algebra to the positive and negative parts of `U` identify their
 homogeneous pieces as images of the corresponding half-algebra pieces
@@ -191,6 +195,21 @@ theorem quantumDividedPower_f_mem_gradedPiece (i : ι) (n : ℕ) :
     quantumDividedPower (q ^ D.symmetrizer i) (f D q i) n ∈
       gradedPiece D q (-(n • Finsupp.single i 1)) := by
   rw [← smul_neg]; exact quantumDividedPower_mem_graded _ (f_mem_gradedPiece i) n
+
+/-- If `w` has degree `c`, then the term of length `r` of its string under `Eᵢ` has degree
+`c + r αᵢ`. -/
+theorem qCommString_e_mem_gradedPiece {c : ι →₀ ℤ} {w : QuantizedEnvelopingAlgebra D q}
+    (hw : w ∈ gradedPiece D q c) (p : K) (a : ℤ) (i : ι) (r : ℕ) :
+    qCommString p a (e D q i) w r ∈ gradedPiece D q (c + r • Finsupp.single i 1) :=
+  qCommString_mem_graded (e_mem_gradedPiece i) hw p a r
+
+/-- If `w` has degree `c`, then the term of length `r` of its string under `Fᵢ` has degree
+`c - r αᵢ`. -/
+theorem qCommString_f_mem_gradedPiece {c : ι →₀ ℤ} {w : QuantizedEnvelopingAlgebra D q}
+    (hw : w ∈ gradedPiece D q c) (p : K) (a : ℤ) (i : ι) (r : ℕ) :
+    qCommString p a (f D q i) w r ∈ gradedPiece D q (c - r • Finsupp.single i 1) := by
+  rw [sub_eq_add_neg, ← smul_neg]
+  exact qCommString_mem_graded (f_mem_gradedPiece i) hw p a r
 
 /-- A Cartan-datum morphism `φ : CartanDatum.Hom D D'` carries `gradedPiece D q c` into
 `gradedPiece D' q c`. -/

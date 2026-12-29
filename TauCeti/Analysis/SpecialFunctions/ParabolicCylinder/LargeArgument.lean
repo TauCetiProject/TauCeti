@@ -53,6 +53,9 @@ exponentially small in the smaller sector.
 * `TauCeti.parabolicCylinderU_eq_rotated_integral`: the Laplace form of `U` along the ray
   `arg t = θ`, `|θ| < π/4`, for `Re a > −½` and every complex `z`, with absolute convergence
   `TauCeti.integrableOn_parabolicCylinderU_rotated_integrand`.
+* `TauCeti.parabolicCylinderU_normalized_recurrence` and
+  `TauCeti.parabolicCylinderU_sum_recurrence`: parameter shifts for the normalized function
+  and its truncated expansion.
 * `TauCeti.hasAsymptoticExpansion_parabolicCylinderU` and
   `TauCeti.isBigO_parabolicCylinderU_sub_sum`: the expansion DLMF 12.9.1 of `U`.
 * `TauCeti.hasAsymptoticExpansion_parabolicCylinderV` and
@@ -311,7 +314,7 @@ private theorem parabolicCylinderU_coeff_succ (x : ℂ) (s : ℕ) :
 
 /-- The recurrence DLMF 12.8.1 for `G(a, z) = e^{z²/4} z^{a+½} U(a, z)`:
 `G(a, z) = G(a + 1, z) + (a + 3/2) z^{−2} G(a + 2, z)`. -/
-private theorem parabolicCylinderU_normalized_recurrence (a : ℂ) {z : ℂ} (hz : z ≠ 0) :
+theorem parabolicCylinderU_normalized_recurrence (a : ℂ) {z : ℂ} (hz : z ≠ 0) :
     cexp (z ^ 2 / 4) * z ^ (a + 1 / 2) * parabolicCylinderU a z =
       cexp (z ^ 2 / 4) * z ^ (a + 1 + 1 / 2) * parabolicCylinderU (a + 1) z +
         (a + 3 / 2) * (z ^ 2)⁻¹ *
@@ -324,6 +327,27 @@ private theorem parabolicCylinderU_normalized_recurrence (a : ℂ) {z : ℂ} (hz
   linear_combination -(cexp (z ^ 2 / 4) * z ^ (a + 1 / 2)) * hU -
     (a + 3 / 2) * cexp (z ^ 2 / 4) * z ^ (a + 1 / 2) * parabolicCylinderU (a + 2) z *
       inv_mul_cancel₀ (pow_ne_zero 2 hz)
+
+/-- The first `N + 1` terms of DLMF 12.9.1 obey the normalized recurrence, with only
+`N` terms at `a + 2` because that sum is multiplied by `z⁻²`. -/
+theorem parabolicCylinderU_sum_recurrence (a z : ℂ) (N : ℕ) :
+    (∑ s ∈ Finset.range (N + 1), (z ^ (2 * s))⁻¹ •
+      ((-1) ^ s * (ascPochhammer ℂ (2 * s)).eval (1 / 2 + a) / (s ! * 2 ^ s))) =
+    (∑ s ∈ Finset.range (N + 1), (z ^ (2 * s))⁻¹ •
+      ((-1) ^ s * (ascPochhammer ℂ (2 * s)).eval (1 / 2 + (a + 1)) / (s ! * 2 ^ s))) +
+    (a + 3 / 2) * (z ^ 2)⁻¹ * ∑ s ∈ Finset.range N, (z ^ (2 * s))⁻¹ •
+      ((-1) ^ s * (ascPochhammer ℂ (2 * s)).eval (1 / 2 + (a + 2)) / (s ! * 2 ^ s)) := by
+  have hc (s : ℕ) := parabolicCylinderU_coeff_succ (1 / 2 + (a + 1)) s
+  rw [show 1 / 2 + (a + 1) - 1 = 1 / 2 + a by ring,
+    show 1 / 2 + (a + 1) + 1 = 1 / 2 + (a + 2) by ring] at hc
+  rw [Finset.sum_range_succ' _ N, Finset.sum_range_succ' _ N, Finset.mul_sum, add_right_comm,
+    ← Finset.sum_add_distrib]
+  congr 1
+  · refine Finset.sum_congr rfl fun s _ => ?_
+    rw [hc, smul_eq_mul, smul_eq_mul, smul_eq_mul, show 2 * (s + 1) = 2 + 2 * s by ring,
+      pow_add, mul_inv]
+    ring
+  · simp
 
 /-- Downward step in the parameter: the expansions at `a + 1` and `a + 2` give the one at `a`. -/
 private theorem hasAsymptoticExpansion_parabolicCylinderU_of_add_one {S : Set ℂ} {a : ℂ}
@@ -355,17 +379,7 @@ private theorem hasAsymptoticExpansion_parabolicCylinderU_of_add_one {S : Set �
     · filter_upwards [h0] with z hz
       rw [parabolicCylinderU_normalized_recurrence a hz, mul_sub, sub_add_sub_comm]
       congr 1
-      have hc (s : ℕ) := parabolicCylinderU_coeff_succ (1 / 2 + (a + 1)) s
-      rw [show 1 / 2 + (a + 1) - 1 = 1 / 2 + a by ring,
-        show 1 / 2 + (a + 1) + 1 = 1 / 2 + (a + 2) by ring] at hc
-      rw [Finset.sum_range_succ' _ N, Finset.sum_range_succ' _ N, Finset.mul_sum, add_right_comm,
-        ← Finset.sum_add_distrib]
-      congr 1
-      · refine Finset.sum_congr rfl fun s _ => ?_
-        rw [hc, smul_eq_mul, smul_eq_mul, smul_eq_mul, show 2 * (s + 1) = 2 + 2 * s by ring,
-          pow_add, mul_inv]
-        ring
-      · simp
+      exact (parabolicCylinderU_sum_recurrence a z N).symm
 
 /-- **The expansion of `U` for large argument** (DLMF 12.9.1): for every complex `a` and every
 `δ > 0`, as `z → ∞` in `|arg z| ≤ 3π/4 − δ`,
