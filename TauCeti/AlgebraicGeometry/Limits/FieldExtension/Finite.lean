@@ -8,6 +8,8 @@ module
 public import TauCeti.AlgebraicGeometry.Limits.FieldExtension.DirectedUnion
 public import TauCeti.AlgebraicGeometry.Limits.Finite.Descent
 import Mathlib.AlgebraicGeometry.Morphisms.LocalFlatDescent
+import TauCeti.AlgebraicGeometry.Morphisms.Etale.Basic
+import TauCeti.AlgebraicGeometry.Morphisms.FpqcCover
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Map
 import TauCeti.CategoryTheory.MorphismProperty.Limits
 import TauCeti.FieldTheory.IntermediateField.FG
@@ -60,7 +62,7 @@ geometric integrality is stable under base change and descends along the surject
 
 public section
 
-open CategoryTheory Limits Opposite
+open CategoryTheory Limits Opposite TauCeti.AlgebraicGeometry
 
 namespace AlgebraicGeometry
 
@@ -111,12 +113,11 @@ theorem Scheme.Hom.exists_fg_isPullback_isFinite_etale_pullback_snd {E₀ : Inte
   have hψ : IsPullback (pullback.fst _ _) ((c.pullbackOver (u ≫ q')).π.app j)
       (c.π.app j.left) (pullback.fst _ _) :=
     (IsPullback.pullback_map_fst (by rw [Category.comp_id, c.w]) (.id_vert (u ≫ q'))).flip
-  have hL : (@Surjective ⊓ @Flat ⊓ @QuasiCompact : MorphismProperty Scheme.{u})
-      (Spec.algebraMap j.left.unop.val L) := ⟨⟨inferInstance, inferInstance⟩, inferInstance⟩
+  have hL : IsFpqcCover (Spec.algebraMap j.left.unop.val L) := inferInstance
+  have := IsFpqcCover.descendsAlong @Etale
   have hg : Etale (pullback.snd g (pullback.mapSnd _ q' (u ≫ q') u rfl)) :=
-    MorphismProperty.of_pullback_snd_of_descendsAlong (Q := @Surjective ⊓ @Flat ⊓ @QuasiCompact)
-      ⟨⟨MorphismProperty.of_isPullback hψ hL.1.1, MorphismProperty.of_isPullback hψ hL.1.2⟩,
-        MorphismProperty.of_isPullback hψ hL.2⟩ hp
+    MorphismProperty.of_pullback_snd_of_descendsAlong (Q := @IsFpqcCover)
+      (MorphismProperty.of_isPullback hψ hL) hp
   exact ⟨j.left.unop.val, j.hom.unop.le, j.left.unop.property, X', g, ‹_›, ‹_›, hg, b, sq⟩
 
 /-- Let `E₀ ≤ E₁ ≤ E₂` be intermediate fields of `L / K`. If `X ⟶ Y_L` is the base change of a
