@@ -43,7 +43,8 @@ metric; the two models are not compared here.
 
 ## Main definitions
 
-* `TauCeti.FlatKleinBottle.DeckGroup`: the deck group `ℤ ⋊ ℤ`, acting on `ℂ`.
+* The action of `TauCeti.FlatKleinBottle.DeckGroup` (defined in
+  `TauCeti.GroupTheory.SpecificGroups.KleinBottle`) on `ℂ`.
 * `TauCeti.FlatKleinBottle.DeckGroup.linearPart`: the linear part `x + iy ↦ x + (-1)ᵐ iy` of the
   action of an element with `m` glides.
 * `TauCeti.FlatKleinBottle.flatMetric`: the Euclidean metric, descended to the orbit space.

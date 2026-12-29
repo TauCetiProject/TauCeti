@@ -11,12 +11,13 @@ public import TauCeti.Algebra.Group.Units.Equiv
 import TauCeti.Algebra.Group.Hom.Conj
 
 /-!
-# The fundamental group of the Klein bottle as `ℤ ⋊ ℤ`
+# The Klein bottle group `ℤ ⋊ ℤ`
 
 The deck group of the flat Klein bottle (`TauCeti.FlatKleinBottle.DeckGroup`) is the semidirect
 product `ℤ ⋊ ℤ` in which the glide factor `right = k` acts on the shift factor `left = m` by
 `(-1) ^ k`. It has the presentation `⟨a, b | a b a⁻¹ = b⁻¹⟩` with `a = inr (ofAdd 1)` and
-`b = inl (ofAdd 1)`.
+`b = inl (ofAdd 1)`. `TauCeti.KleinBottle.fundamentalGroupMulEquiv` identifies this group with the
+fundamental group of the Klein bottle.
 
 This file collects the pure group theory of this group: its anti-automorphism with its opposite
 (`opMulEquiv`), the universal property (`lift`, `hom_ext`), its abelianization map onto `ℤ × ℤ/2`
