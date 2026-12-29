@@ -144,7 +144,7 @@ theorem explicitCoeff1_precomp_mem_unipotentInertiaDualH1 {a : k}
       ((congrArg ψ (cocyclesMap1_apply ..)).trans (hA _))).trans ?_
   rw [Submodule.coe_smul, hmap]
   refine (charpoly_map _ (TrivSqZeroExt.map (a • LinearMap.id : k →ₗ[k] k)).toRingHom).trans ?_
-  rw [ContinuousMonoidHom.coe_id, id, hc σ hσ]
+  rw [ContinuousMonoidHom.coe_id, id_eq, hc σ hσ]
   simp
 
 end Annihilator

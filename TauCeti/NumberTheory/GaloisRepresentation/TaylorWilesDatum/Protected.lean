@@ -222,8 +222,7 @@ theorem TaylorWilesDatum.exists_unipotentInertiaDualSelmerH1_eq_bot {F k M : Typ
   have hV (x) (hx : x ∈ unipotentInertiaDualSelmerH1 hψ hζ T P ∅) :=
     (mem_globalUnipotentInertiaDualH1_iff_explicitRes1_eq_zero v j hψ hζ hρo h2 hvp hprot).1
       ((mem_unipotentInertiaDualSelmerH1_iff hψ hζ |>.1 hx).2.1 v hvP j)
-  rw [MonoidHom.isProtectedAt_comp_iff, ← Subgroup.map_map,
-    ← separableClosureInertiaSubgroup_def] at hprot
+  rw [isProtectedAt_localRestriction_iff_map] at hprot
   -- Avoid also the places above the rational primes ramified in `F`.
   have hram := finite_setOf_not_isUnramifiedIn_under_int F
   obtain ⟨D, hcard, hDB, hdeg, hD⟩ := TaylorWilesDatum.exists_inf_locallyTrivialH1_eq_bot hp f C hρ
