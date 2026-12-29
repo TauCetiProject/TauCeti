@@ -47,6 +47,8 @@ order is equality.
 * `RootPairing.weylOrbitLE_iff_rootConeLE`: for a finite, reduced and crystallographic root pairing
   over a linearly ordered field and every base, **the order is cone dominance of the dominant
   representatives.**
+* `RootPairing.rootConeLE_dominantRepresentative_iff`: the same for the dominant representatives of
+  two weights `x` and `y`: they are comparable exactly when `x` lies in the convex hull of `W y`.
 * `RootPairing.weylOrbitLE_antisymm`: over a linearly ordered field, the relation is antisymmetric
   when the Weyl group is finite.
 * `RootPairing.Equiv.weylOrbitLE_weylOrbitEquiv_iff`: equivalences of root pairings preserve the
@@ -193,6 +195,14 @@ theorem weylOrbitLE_iff_rootConeLE (b : P.Base) {ω ω' : orbitRel.Quotient P.we
     weylOrbitEquivDominantChamber_symm_apply]
   exact weylOrbitLE_mk_iff.trans
     (P.mem_convexHull_orbit_weylGroup_iff_rootConeLE b y.property x.property)
+
+/-- **Cone dominance of dominant representatives**: the dominant representative of `x` lies below
+that of `y` exactly when `x` lies in the convex hull of the Weyl orbit of `y`. -/
+theorem rootConeLE_dominantRepresentative_iff (b : P.Base) {x y : M} :
+    P.rootConeLE b (P.dominantRepresentative b x) (P.dominantRepresentative b y) ↔
+      x ∈ convexHull 𝕜 (orbit P.weylGroup y) := by
+  rw [← weylOrbitLE_mk_iff, weylOrbitLE_iff_rootConeLE b, Quotient.mk''_eq_mk,
+    coe_weylOrbitEquivDominantChamber_mk, coe_weylOrbitEquivDominantChamber_mk]
 
 end Field
 

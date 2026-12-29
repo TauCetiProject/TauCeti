@@ -34,7 +34,9 @@ in its whole `σ`-conjugacy class is not proved here.
 For such a pair and `u ∈ W_J` the length is `ℓ(u x) = ℓ(u) + ℓ(x)`, and `u x` has the same
 invariants as `x`: the elements `u x` and `x` have a common twisted norm, hence the same Newton
 point, and the same class in `P∨ / Q∨`, hence the same Kottwitz class. The product `u x` is itself
-straight only for `u = 1`.
+straight only for `u = 1`. In the Bruhat order `x ≤ u x`, and if `v ≤ u x`, every twisted norm of
+`v` is the product of an element of `W_J` and an element below the corresponding norm of `x`
+(`RootPairing.Base.IsStraightFiniteParabolic.exists_mul_eq_twistedNorm`).
 
 ## The proof
 
@@ -410,6 +412,47 @@ theorem isStraight_mul_iff (hu : u ∈ b.extendedAffineParabolic J) :
   obtain ⟨w, -, rfl⟩ := mem_extendedAffineParabolic_iff.mp hu
   rw [extendedAffineLength_inclusion_affineWeylGroup, CoxeterSystem.length_eq_zero_iff] at hlen
   rw [hlen, map_one]
+
+/-- For `u ∈ W_J` the element `x` lies below `u x` in the Bruhat order. -/
+theorem extendedAffineBruhatLE_mul (hu : u ∈ b.extendedAffineParabolic J) :
+    b.ExtendedAffineBruhatLE x (u * x) :=
+  extendedAffineBruhatLE_mul_of_mem_extendedAffineParabolic hu h.length_lt
+
+/-- **The twisted norms of the elements below `u x`**: let `(J, x)` be a straight–finite-parabolic
+pair for the conjugation `σ` by a based automorphism, and let `v ≤ u x` with `u ∈ W_J`. Then every
+twisted norm `N_n(v)` is the product of an element of `W_J` and an element below `N_n(x)`. -/
+theorem exists_mul_eq_twistedNorm {v : P.extendedAffineWeylGroup} (hδ : δ ∈ b.basedAut)
+    (hu : u ∈ b.extendedAffineParabolic J) (hv : b.ExtendedAffineBruhatLE v (u * x)) (n : ℕ) :
+    ∃ q ∈ b.extendedAffineParabolic J, ∃ y,
+      b.ExtendedAffineBruhatLE y
+        ((P.conjExtendedAffineWeylGroup δ).toMonoidHom.twistedNorm n x) ∧
+      q * y = (P.conjExtendedAffineWeylGroup δ).toMonoidHom.twistedNorm n v := by
+  induction n with
+  | zero => exact ⟨1, one_mem _, 1, by simp [b.extendedAffineBruhatLE_refl], by simp⟩
+  | succ n ih =>
+    obtain ⟨q', hq', y', hy', hn⟩ := ih
+    obtain ⟨q, hq, y, hy, rfl⟩ := hv.exists_mul_eq_of_mem_extendedAffineParabolic hu
+    -- Move `σ q'` to the left of `y`, by the lifting property and `x σ(W_J) = W_J x`.
+    have hσq' := Subgroup.mem_map_of_mem (P.conjExtendedAffineWeylGroup δ).toMonoidHom hq'
+    rw [b.map_conjExtendedAffineWeylGroup_extendedAffineParabolic J hδ] at hσq'
+    obtain ⟨r, hr, hyr⟩ := hy.exists_upper_mul_right hσq'
+    rw [← b.map_conjExtendedAffineWeylGroup_extendedAffineParabolic J hδ] at hr
+    obtain ⟨r, hr, rfl⟩ := hr
+    rw [← inv_mul_cancel_right (x * _) x] at hyr
+    obtain ⟨q'', hq'', y'', hy'', heq⟩ :=
+      hyr.exists_mul_eq_of_mem_extendedAffineParabolic (h.mul_conj_mul_inv_mem hr)
+    refine ⟨q * q'', mul_mem hq hq'', y'' * P.conjExtendedAffineWeylGroup δ y', ?_, ?_⟩
+    · rw [MonoidHom.twistedNorm_succ]
+      refine hy''.mul_of_length_mul
+        ((b.extendedAffineBruhatLE_conjExtendedAffineWeylGroup_iff hδ).mpr hy') ?_
+      have hlen := MonoidHom.isStraight_iff.mp h.isStraight
+      have h1 := hlen (n + 1)
+      rw [MonoidHom.twistedNorm_succ] at h1
+      rw [h1, MulEquiv.coe_toMonoidHom, b.extendedAffineLength_conjExtendedAffineWeylGroup hδ,
+        hlen n]
+      ring
+    · rw [MonoidHom.twistedNorm_succ, ← hn, map_mul, mul_assoc q, ← mul_assoc q'', heq]
+      simp [mul_assoc]
 
 end IsStraightFiniteParabolic
 
