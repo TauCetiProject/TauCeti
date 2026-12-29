@@ -35,7 +35,9 @@ The integral also bounds the continuation. For `Re a ≤ 1` the kernel is bounde
   the explicit form of `Complex.kummerLaplace_zero_eq_cpow_neg_mul_exp_mul_upperIncompleteGamma`,
   which is 8.6.5 on the slit plane in terms of `Complex.kummerLaplace`;
 * `Complex.norm_exp_mul_upperIncompleteGammaLog_le`: for `Re a ≤ 1`,
-  `|e^{(1−a)w + e^w} Γ(a, e^w)| ≤ e^{π |Im a|} cos(θ/2)^{Re a − 1} / cos(Im w + θ)`.
+  `|e^{(1−a)w + e^w} Γ(a, e^w)| ≤ e^{π |Im a|} cos(θ/2)^{Re a − 1} / cos(Im w + θ)`;
+* `Complex.norm_upperIncompleteGammaLog_le`: `|Γ(a, z)| ≤ |z^a e^{−z}| / (Re z − c)` for every `a`,
+  when `Re z > c ≥ max (Re a − 1) 0`.
 
 ## References
 
@@ -176,5 +178,33 @@ theorem norm_exp_mul_upperIncompleteGammaLog_le {a w : ℂ} (ha : a.re ≤ 1) {�
   refine (mul_le_mul_of_nonneg_left hint (Real.exp_pos _).le).trans_eq ?_
   rw [hWre]
   field_simp
+
+/-- **An elementary bound on the sheet `|Im w| < π/2`.** For `z = e^w` with `Re z > c`, where
+`c ≥ max (Re a − 1) 0`, `|Γ(a, z)| ≤ |z^a e^{−z}| / (Re z − c)`. Unlike
+`Complex.norm_exp_mul_upperIncompleteGammaLog_le` it applies to every `a`, and its constant does
+not grow with `Im a`. -/
+theorem norm_upperIncompleteGammaLog_le {a w : ℂ} {c : ℝ} (hc : 0 ≤ c) (hac : a.re - 1 ≤ c)
+    (hw : |w.im| < π / 2) (hcw : c < (cexp w).re) :
+    ‖upperIncompleteGammaLog a w‖ ≤ ‖cexp (a * w - cexp w)‖ * ((cexp w).re - c)⁻¹ := by
+  rw [upperIncompleteGammaLog_eq_exp_mul_rayLaplace a (θ := 0) (by simpa using Real.pi_pos)
+    (by simpa using hw), norm_mul, TauCeti.rayLaplace_def]
+  simp only [ofReal_zero, zero_mul, exp_zero, one_mul, add_zero, mul_one, smul_eq_mul]
+  have hx : 0 < (cexp w).re - c := sub_pos.2 hcw
+  have hval : ∫ r in Ioi (0 : ℝ), Real.exp (-((cexp w).re - c) * r) = ((cexp w).re - c)⁻¹ := by
+    rw [integral_exp_mul_Ioi (by linarith), mul_zero, Real.exp_zero, neg_div_neg_eq, one_div]
+  rw [← hval]
+  gcongr
+  refine norm_integral_le_of_norm_le (exp_neg_integrableOn_Ioi 0 hx) ?_
+  filter_upwards [ae_restrict_mem measurableSet_Ioi] with r (hr : 0 < r)
+  have hcast : (1 + r : ℂ) = ((1 + r : ℝ) : ℂ) := by push_cast; rfl
+  -- `(1 + r)^{Re a − 1} ≤ (1 + r)^c ≤ e^{cr}`
+  have hpow : (1 + r) ^ (a.re - 1) ≤ Real.exp (c * r) := by
+    refine (Real.rpow_le_rpow_of_exponent_le (by linarith) hac).trans ?_
+    rw [mul_comm c, Real.exp_mul]
+    exact Real.rpow_le_rpow (by linarith) (by linarith [Real.add_one_le_exp r]) hc
+  rw [norm_mul, norm_exp, hcast, norm_cpow_eq_rpow_re_of_pos (by linarith), sub_re, one_re, neg_re,
+    re_mul_ofReal]
+  calc _ ≤ Real.exp (-((cexp w).re * r)) * Real.exp (c * r) := by gcongr
+    _ = _ := by rw [← Real.exp_add]; ring_nf
 
 end Complex
