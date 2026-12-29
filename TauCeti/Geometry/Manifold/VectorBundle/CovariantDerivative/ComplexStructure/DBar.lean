@@ -33,7 +33,10 @@ Where `J² = -1` it is antilinear, `∂bar_∇ α (j v) = -J ∂bar_∇ α (v)`
 `∂_∇ α = ∇α - ∂bar_∇ α` is complex linear
 (`CovariantDerivative.isComplexLinear_covariantDerivative_sub_covariantDBar`), and `|∂_∇ α| ≤ |∇α|`
 where `j` and `J` are isometric
-(`CovariantDerivative.norm_covariantDerivative_sub_covariantDBar_le`).
+(`CovariantDerivative.norm_covariantDerivative_sub_covariantDBar_le`). Where `J` does not
+increase norms, bounds on `∇α` and `∂bar_∇ α` show that `∇α` is nearly complex linear on pairs of
+vectors `(v, v')` with `v'` near `j v`
+(`CovariantDerivative.norm_covariantDerivative_add_le_of_norm_covariantDBar_le`).
 
 For a smooth section `α` and a smooth field `J`, `∂bar_∇ α` is a smooth section of `Hom(TM, V)`
 (`CovariantDerivative.contMDiff_covariantDBar`). Given a connection `∇ᵀ` on the tangent bundle,
@@ -138,6 +141,26 @@ theorem norm_covariantDerivative_sub_covariantDBar_le
   rw [hj] at h₃
   rw [h, norm_smul, Real.norm_of_nonneg (by positivity)]
   linarith
+
+/-- If `∇α` and `∂bar_∇ α` are bounded at a point where `J` does not increase norms, `∇α` is complex
+linear up to a small error on tangent vectors `v` and `v'` with `v'` near `j v`, since
+`∇_v α + J ∇_{v'} α = J ∇_{v' - j v} α + 2 ∂bar_∇ α (v)`. -/
+theorem norm_covariantDerivative_add_le_of_norm_covariantDBar_le
+    [RiemannianBundle (fun x : M ↦ TangentSpace I x)] (α : Π x : M, V x) {x : M}
+    (hJ : ∀ a, ‖J x a‖ ≤ ‖a‖) {A B a c : ℝ} (hA : ‖cov α x‖ ≤ A)
+    (hB : ‖cov.covariantDBar J j α x‖ ≤ B) {v v' : TangentSpace I x} (hv : ‖v‖ ≤ a)
+    (hv' : ‖v' - j x v‖ ≤ c) :
+    ‖cov α x v + J x (cov α x v')‖ ≤ A * c + 2 * B * a := by
+  have hsplit : cov α x v + J x (cov α x v') =
+      J x (cov α x (v' - j x v)) + (2 : ℝ) • cov.covariantDBar J j α x v := by
+    rw [covariantDBar_apply, map_sub, map_sub]
+    module
+  rw [hsplit]
+  refine (norm_add_le _ _).trans (add_le_add ?_ ?_)
+  · exact (hJ _).trans ((cov α x).le_of_opNorm_le_of_le hA hv')
+  · rw [norm_smul, Real.norm_ofNat, mul_assoc]
+    gcongr
+    exact (cov.covariantDBar J j α x).le_of_opNorm_le_of_le hB hv
 
 end Basic
 
