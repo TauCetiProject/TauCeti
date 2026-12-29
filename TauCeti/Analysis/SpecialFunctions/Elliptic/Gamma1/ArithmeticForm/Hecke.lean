@@ -55,6 +55,7 @@ and `T_p` is an endomorphism of the space of arithmetic modular forms (`TauCeti.
   `TauCeti.IsArithmeticCuspForm.existsUnique_eq_heckeSum`:
   existence and uniqueness of `T_p f`.
 * `TauCeti.arithmeticHecke_apply_ofPoint`: the values of `T_p f` over `ℂ` are the Hecke sums of `f`.
+* `TauCeti.eq_arithmeticHecke_iff`: `T_p f` is the only arithmetic modular form with these values.
 * `TauCeti.analyticAvatar_arithmeticHecke`, `TauCeti.analyticAvatar_arithmeticHecke_cuspForm`: the
   avatar of `T_p f` is the classical `T_p` of the avatar of `f`.
 * `TauCeti.arithmeticHecke_mem_arithmeticCuspForms`: `T_p` preserves the cusp forms.
@@ -200,7 +201,7 @@ private theorem existsUnique_arithmeticForms_eq_heckeSum (hp : p.Prime)
 variable (N k) in
 /-- **The Hecke operator `T_p` on arithmetic modular forms over `ℂ`**, for a prime `p`: the form
 `T_p f` is the one with values `p⁻¹ ∑ f(E / Φ, π(P))` over `ℂ`, see
-`TauCeti.arithmeticHecke_apply_ofPoint`. -/
+`TauCeti.arithmeticHecke_apply_ofPoint` and `TauCeti.eq_arithmeticHecke_iff`. -/
 noncomputable def arithmeticHecke (hp : p.Prime) : Module.End ℂ (arithmeticForms ℂ N k) where
   toFun f := (existsUnique_arithmeticForms_eq_heckeSum hp f).choose
   map_add' f g := by
@@ -224,6 +225,17 @@ theorem arithmeticHecke_apply_ofPoint (hp : p.Prime) (f : arithmeticForms ℂ N 
     (arithmeticHecke N k hp f).val (.of ℂ ℂ) (ofPoint hζ X) =
       heckeSum p (fun Y ↦ f.val (.of ℂ ℂ) (ofPoint hζ Y)) X :=
   (existsUnique_arithmeticForms_eq_heckeSum hp f).choose_spec.1 hζ X
+
+/-- **Characterization of `T_p f` by its values over `ℂ`**: an arithmetic modular form `g` is
+`T_p f` exactly when its values over `ℂ` are the Hecke sums `p⁻¹ ∑ f(E / Φ, π(P))`. -/
+theorem eq_arithmeticHecke_iff (hp : p.Prime) {f g : arithmeticForms ℂ N k} :
+    g = arithmeticHecke N k hp f ↔
+      ∀ {ζ : 𝟙_ (Over (Spec (.of ℂ))) ⟶ (mu (Spec (.of ℂ)) N).X} (hζ : IsPrimitiveSection ζ)
+        (X : exactOrder ℂ N), g.val (.of ℂ ℂ) (ofPoint hζ X) =
+          heckeSum p (fun Y ↦ f.val (.of ℂ ℂ) (ofPoint hζ Y)) X := by
+  refine ⟨fun h ↦ h ▸ arithmeticHecke_apply_ofPoint hp f, fun h ↦ ?_⟩
+  exact (existsUnique_arithmeticForms_eq_heckeSum hp f).unique h
+    (arithmeticHecke_apply_ofPoint hp f)
 
 /-- If the avatar of `f` is the modular form `F`, the avatar of `T_p f` is `T_p F`. -/
 theorem analyticAvatar_arithmeticHecke (hp : p.Prime) (f : arithmeticForms ℂ N k)
