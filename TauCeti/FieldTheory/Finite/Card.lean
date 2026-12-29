@@ -27,8 +27,8 @@ characteristic: multiplication by `q` is injective on such torsion.
   and `n` are coprime.
 * `TauCeti.FiniteField.natCast_natCard_ne_zero`: the order of a finite field is nonzero in every
   nonzero ring whose characteristic is prime to that of the field.
-* `TauCeti.FiniteField.natCast_natCard_eq_zero`: the order of a finite field `K`, or of any
-  commutative ring `K`, is zero in every `K`-algebra.
+* `TauCeti.FiniteField.natCast_natCard_eq_zero`: the order of a finite field `K` is zero in
+  every `K`-algebra. More generally so is `Nat.card K` for every commutative ring `K`.
 * `TauCeti.FiniteField.natCard_eq_ringChar_pow_log`: the order of a finite field is the
   indicated power of its characteristic.
 * `TauCeti.FiniteField.isUnit_natCast_natCard_iff`: the order of a finite field is invertible in a
@@ -105,6 +105,7 @@ theorem natCast_natCard_ne_zero {K : Type*} [Field K] [Finite K] {p : ℕ}
 
 /-- The order of a finite field `K` is zero in every `K`-algebra. This holds for every commutative
 ring `K`, where `Nat.card K = 0` if `K` is infinite. -/
+@[simp]
 theorem natCast_natCard_eq_zero (K R : Type*) [CommRing K] [Semiring R] [Algebra K R] :
     (Nat.card K : R) = 0 := by
   rcases finite_or_infinite K with _ | _

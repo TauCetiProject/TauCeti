@@ -26,7 +26,8 @@ commutative `R`-algebra by the twisted evaluation `x ↦ ∑ aᵢ x ^ q ^ i`
 This action is `K`-linear and turns products into composition. At the variable of `R[X]` it
 identifies `R{τ}` with the `K`-linear polynomials (`Polynomial.IsLinearOver`), the polynomials with
 `f(X + Y) = f(X) + f(Y)` and `f(c X) = c f(X)` for `c ∈ K`, under addition and composition. The
-derivative of `∑ aᵢ X ^ q ^ i` is the constant `a₀`, so it is separable exactly when `a₀` is a unit.
+derivative of `∑ aᵢ X ^ q ^ i` is the constant `a₀`, so this polynomial is separable exactly when
+`a₀` is a unit.
 
 If `q = p ^ r`, then `R{τ}` embeds by `τ ↦ F ^ r` in the ring `R{F}` of twisted polynomials
 with `F * a = a ^ p * F` (`SkewPolynomial.expandRingHom`). The image consists of the

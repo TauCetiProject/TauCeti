@@ -18,8 +18,11 @@ unit, every skew polynomial is `q * g + r` for unique `q` and `r` with `r` of sm
 `g`. This is division in the Ore extension `R[X; φ, 0]`, read through
 `TauCeti.OreExtension.skewPolynomialEquiv`.
 
-As in `TauCeti.OreExtension.exists_eq_mul_left_add_of_isUnit_coeff`, degree bounds are stated as the
-vanishing of coefficients: `g` has degree at most `n` when `g.coeff i = 0` for `i > n`.
+Mathlib has no degree for skew polynomials, so both degree bounds are stated as the vanishing of
+coefficients: `g` has degree at most `n` when `g.coeff i = 0` for `i > n`, and `r` has degree less
+than `n` when `r.coeff i = 0` for `i ≥ n`. The bound on `r` is stated in the same way in
+`TauCeti.OreExtension.exists_eq_mul_left_add_of_isUnit_coeff`, whose bound on `g` is
+`g.natDegree ≤ n`.
 
 ## Main statements
 

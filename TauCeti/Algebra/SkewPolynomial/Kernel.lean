@@ -44,11 +44,12 @@ The degree of `f` is written `f.support.sup id`, the largest exponent in the sup
 
 ## Main statements
 
-* `SkewPolynomial.finrank_twistedKer`: if `a₀ ≠ 0`, the kernel in a separably closed field has
-  dimension the degree of `f`.
-* `SkewPolynomial.map_twistedEval_twistedKerEquiv_symm_apply`: the twisted polynomial with kernel
-  `V` is `X * ∏_{v ∈ V, v ≠ 0} (1 - v⁻¹ X)`.
-* `SkewPolynomial.exists_mul_eq_iff_twistedKer_le`: right divisibility is inclusion of kernels.
+* `SkewPolynomial.finrank_twistedKer`: if `a₀ ≠ 0`, the kernel in a separably closed extension
+  has dimension the degree of `f`.
+* `SkewPolynomial.map_twistedEval_twistedKerEquiv_symm_apply`: the twisted polynomial with
+  constant term `1` and kernel `V` has polynomial `X * ∏_{v ∈ V, v ≠ 0} (1 - v⁻¹ X)`.
+* `SkewPolynomial.exists_mul_eq_iff_twistedKer_le`: right divisibility by `f` is inclusion of
+  kernels, if `a₀ ≠ 0`.
 * `SkewPolynomial.twistedKer_one_sub_X`: the kernel of `1 - τ` is `K`.
 
 ## References
@@ -247,8 +248,9 @@ theorem map_twistedEval_X_right_of_splits (hf : f.coeff 0 ≠ 0)
   rw [← h, h1, ← mul_assoc, ← Polynomial.C_mul,
     mul_inv_cancel_right₀ V.coeff_one_additivePolynomial_ne_zero, ← hP]
 
-/-- **A twisted polynomial is determined by its constant term and its kernel**, if the constant term
-is nonzero and the kernel is taken in an extension in which the polynomial splits. -/
+/-- **A twisted polynomial is determined by its constant term and its kernel.** Two twisted
+polynomials over `L` with the same nonzero constant term and the same kernel in an extension `E` are
+equal, if the polynomials `∑ aᵢ X ^ q ^ i` of both split in `E`. -/
 theorem eq_of_twistedKer_eq_of_splits {g : SkewPolynomial L} (hf : f.coeff 0 ≠ 0)
     (hfg : f.coeff 0 = g.coeff 0)
     (hsf : ((twistedEval (Nat.card K) f (Polynomial.X : L[X])).map (algebraMap L E)).Splits)

@@ -40,7 +40,7 @@ in one variable, under addition and composition.
 * `SkewPolynomial.twistedEval_X_right_injective`: the evaluation at the variable of `R[X]` is
   injective.
 * `SkewPolynomial.natDegree_twistedEval_X_right`: for `p > 1`, the polynomial `∑ aᵢ X ^ p ^ i` of a
-  skew polynomial of degree `n` has degree `p ^ n`.
+  nonzero skew polynomial of degree `n` has degree `p ^ n`.
 * `SkewPolynomial.derivative_twistedEval_X_right`,
   `SkewPolynomial.separable_twistedEval_X_right_iff`: when `p = 0` in `R`, the polynomial
   `∑ aᵢ X ^ p ^ i` has derivative `a₀`, and it is separable exactly when `a₀` is a unit.
@@ -177,7 +177,8 @@ theorem twistedEval_X_right_injective (hp : 1 < p) :
   rw [← coeff_twistedEval_X_right_pow p hp, ← coeff_twistedEval_X_right_pow p hp]
   exact congrArg (fun q : R[X] ↦ q.coeff (p ^ n)) h
 
-/-- The polynomial `∑ aᵢ X ^ p ^ i` of a twisted polynomial `f` of degree `n` has degree `p ^ n`. -/
+/-- For `p > 1`, the polynomial `∑ aᵢ X ^ p ^ i` of a nonzero skew polynomial `f` of degree `n` has
+degree `p ^ n`. -/
 theorem natDegree_twistedEval_X_right (hp : 1 < p) (hf : f ≠ 0) :
     (twistedEval p f (Polynomial.X : R[X])).natDegree = p ^ f.support.sup id := by
   have hs : f.support.Nonempty := Finset.ne_empty_iff_nonempty.1 (support_eq_empty.not.2 hf)

@@ -84,8 +84,7 @@ theorem powerSum_zero_left (k : ℕ) : powerSum F 0 k = 1 := by
 
 @[simp]
 theorem powerSum_zero_right (d : ℕ) : powerSum F d 0 = if d = 0 then 1 else 0 := by
-  simp [powerSum_def, card_monicsOfDegree, FiniteField.natCast_natCard_eq_zero F (RatFunc F),
-    zero_pow_eq]
+  simp [powerSum_def, card_monicsOfDegree, zero_pow_eq]
 
 open IsDedekindDomain.HeightOneSpectrum in
 /-- At each irreducible of degree `d`, the sum `S_d(k)` has a pole of order `k`

@@ -113,7 +113,7 @@ theorem sum_algebraMap_add_inv_pow_of_le_card {K : Type*} [Field K] [Algebra F K
     rw [sum_sub_distrib, sum_algebraMap_add_pow_of_lt_card x (by omega), pow_succ',
       ← mul_assoc, mul_inv_cancel₀ hx, one_mul]
     rcases Nat.eq_zero_or_pos n with rfl | hn
-    · simp [← Nat.card_eq_fintype_card, natCast_natCard_eq_zero F K]
+    · simp [← Nat.card_eq_fintype_card]
     · rw [ite_eq_right (by omega), sub_zero, ih hn (by omega)]
 
 /-- The sum of the values of a polynomial `g` of degree below `2 (q - 1)` over a finite field with
