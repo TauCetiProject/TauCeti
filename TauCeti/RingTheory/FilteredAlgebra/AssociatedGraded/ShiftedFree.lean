@@ -579,6 +579,7 @@ theorem initialSubmodule_top [Finite ι] :
 
 /-- A submodule of a finite shifted free module fills the module exactly when
 its initial submodule does, provided the filtration is complete and separated. -/
+@[simp]
 theorem initialSubmodule_eq_top_iff [Finite ι] (hF : IsCompleteFiltration F.ideal) :
     F.initialSubmodule w K = ⊤ ↔ K = ⊤ := by
   constructor
