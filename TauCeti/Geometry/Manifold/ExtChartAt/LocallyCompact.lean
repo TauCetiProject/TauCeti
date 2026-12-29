@@ -31,6 +31,8 @@ No smoothness, Hausdorffness, or boundarylessness assumption is needed.
 * `ModelWithCorners.locallyCompactSpace_of_nonempty_interior_extChartAt_target`: a compact subset
   with nonempty relative interior in an extended chart target forces local compactness of the model
   space.
+* `ModelWithCorners.finiteDimensional_of_isCompact_of_mem_interior`: by Riesz's theorem, a charted
+  space with a compact subset of nonempty interior is modelled on a finite-dimensional space.
 * `ModelWithCorners.locallyCompactSpace_of_extChartAt_interior_cover`: a covering family of compact
   pieces with covering relative interiors in inherited extended chart targets on a nonempty manifold
   forces local compactness of the model space.
@@ -47,7 +49,22 @@ namespace ModelWithCorners
 
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
-  {H : Type*} [TopologicalSpace H] (I : ModelWithCorners 𝕜 E H)
+  {H : Type*} [TopologicalSpace H]
+
+/-- **A charted space with a compact subset of nonempty interior is modelled on a finite-dimensional
+space.** This is Riesz's theorem (`FiniteDimensional.of_locallyCompact_manifold`) on the interior
+of the compact set, which is a nonempty locally compact open subset. -/
+theorem finiteDimensional_of_isCompact_of_mem_interior [CompleteSpace 𝕜]
+    (I : ModelWithCorners 𝕜 E H) {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [R1Space M]
+    {K : Set M} (hK : IsCompact K) {z : M} (hz : z ∈ interior K) : FiniteDimensional 𝕜 E := by
+  let U : TopologicalSpace.Opens M := ⟨interior K, isOpen_interior⟩
+  have : Nonempty U := ⟨⟨z, hz⟩⟩
+  have := isCompact_iff_compactSpace.1 hK
+  have : LocallyCompactSpace U := (IsOpenEmbedding.inclusion interior_subset
+    (isOpen_interior.preimage continuous_subtypeVal)).locallyCompactSpace
+  exact .of_locallyCompact_manifold U I
+
+variable (I : ModelWithCorners 𝕜 E H)
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
 
 /-- If an extended chart target contains a compact subset with nonempty relative interior, then the

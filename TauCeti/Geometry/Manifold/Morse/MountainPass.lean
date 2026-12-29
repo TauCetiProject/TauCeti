@@ -12,6 +12,7 @@ public import Mathlib.Topology.Order.LocalExtr
 import Mathlib.Topology.Perfect
 import TauCeti.Geometry.Manifold.Morse.CriticalPoints
 import TauCeti.Geometry.Manifold.Morse.Deformation
+import TauCeti.Geometry.Manifold.ExtChartAt.LocallyCompact
 import TauCeti.Geometry.Manifold.Topology
 import TauCeti.Topology.ConnectedComponents
 import TauCeti.Topology.Order.Sublevel
