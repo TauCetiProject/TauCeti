@@ -39,8 +39,10 @@ affine Cartier complement is ample on `A` itself
 complement of an affine open neighbourhood of the identity is such a divisor, because `A` is smooth,
 separated and integral, so every abelian variety carries an ample line bundle
 (`TauCeti.AlgebraicGeometry.AbelianVariety.exists_isAmple`) and is projective
-(`TauCeti.AlgebraicGeometry.AbelianVariety.isProjectiveOver`). No rational point beyond the identity
-and no perfectness of `k` is used.
+(`TauCeti.AlgebraicGeometry.AbelianVariety.isProjectiveOver`). For an ample class `a`, the class
+`a · [-1]^* a` is a symmetric ample class
+(`TauCeti.AlgebraicGeometry.AbelianVariety.exists_isAmple_and_pullback_inv_eq`). No rational point
+beyond the identity and no perfectness of `k` is used.
 
 ## References
 
@@ -178,6 +180,20 @@ theorem exists_isAmple : ∃ c : LineBundleClass A.toScheme, c.IsAmple := by
   exact ⟨_, A.isAmple_of_isAffineOpen_support_compl
     (A.toOver.hom.isEffectiveCartier_vanishingIdeal_compl_of_isAffineOpen hU ⟨A.zeroPoint, h₀⟩)
     (hcom.symm ▸ hU)⟩
+
+open LineBundleClass hiding mk in
+/-- **Every abelian variety carries a symmetric ample class**, over any field: for an ample class
+`a`, the class `a · [-1]^* a` is ample and invariant under pullback along the inversion `[-1]`. -/
+theorem exists_isAmple_and_pullback_inv_eq :
+    ∃ c : LineBundleClass A.toScheme, c.IsAmple ∧ pullback ι[A.toOver].left c = c := by
+  obtain ⟨a, ha⟩ := A.exists_isAmple
+  have : IsIso ι[A.toOver].left :=
+    inferInstanceAs (IsIso ((Over.forget (Spec (.of k))).map ι[A.toOver]))
+  have hι : ι[A.toOver].left ≫ ι[A.toOver].left = 𝟙 _ := by
+    rw [← Over.comp_left, GrpObj.inv_comp_inv, Over.id_left]
+  refine ⟨a * pullback ι[A.toOver].left a,
+    ha.mul ((isAmple_pullback_iff_of_isIso _ a).2 ha), ?_⟩
+  rw [pullback_mul, pullback_pullback_of_comp_eq_id hι, mul_comm]
 
 /-- **Every abelian variety is projective**, over any field. -/
 theorem isProjectiveOver :

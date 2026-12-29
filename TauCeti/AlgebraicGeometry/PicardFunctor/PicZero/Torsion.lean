@@ -25,7 +25,11 @@ Picard component `Pic⁰_{X/K}` is represented by a scheme `picardComponent (X �
 with no rational point of `X` assumed, so for `n` nonzero in `K` its `n`-torsion `Pic⁰_{X/K}[n]`
 is finite and étale over `K`. For every nonzero integer `n` the rank of `Pic⁰_{X/K}[n]` over `K`
 is the degree of multiplication by `n` on the Jacobian `jacobian (X ↘ Spec K)`, the abelian
-variety whose underlying group scheme is `Pic⁰_{X/K}`.
+variety whose underlying group scheme is `Pic⁰_{X/K}`. The Jacobian has dimension the genus `g` of
+`X` (`AlgebraicGeometry.Scheme.dim_jacobian`), and multiplication by `n` on an abelian variety of
+dimension `g` has degree `|n|^{2g}` in every characteristic
+(`TauCeti.AlgebraicGeometry.AbelianVariety.deg_mulBy_of_dim_eq`), so `Pic⁰_{X/K}[n]` has rank
+`|n|^{2g}`.
 
 ## Main declarations
 
@@ -37,6 +41,8 @@ In the namespace `AlgebraicGeometry.Scheme`:
   over `K`.
 * `finrank_torsion_picardComponent_zero`: for `n ≠ 0`, the rank of `Pic⁰_{X/K}[n]` over `K` is
   the degree of multiplication by `n` on the Jacobian.
+* `finrank_torsion_picardComponent_zero_eq_natAbs_pow`: for `n ≠ 0`, the rank of `Pic⁰_{X/K}[n]`
+  over `K` is `|n|^{2g}`.
 
 ## References
 
@@ -84,5 +90,15 @@ theorem finrank_torsion_picardComponent_zero (hn : n ≠ 0) (s : Spec (.of K)) :
       AbelianVariety.deg (AbelianVariety.mulBy (jacobian (X ↘ Spec (.of K))) n) := by
   rw [← commGrpMk_jacobian_toOver]
   exact (jacobian (X ↘ Spec (.of K))).finrank_torsion_eq_deg_mulBy hn s
+
+/-- **The rank of the `n`-torsion of `Pic⁰` is `|n|^{2g}`.** Let `X` be a smooth proper
+geometrically connected curve of genus `g` over `K`. For every nonzero integer `n`, the `n`-torsion
+`Pic⁰_{X/K}[n]` of the scheme `picardComponent (X ↘ Spec K) 0` representing `Pic⁰_{X/K}` has rank
+`|n|^{2g}` over `K`, in every characteristic. -/
+theorem finrank_torsion_picardComponent_zero_eq_natAbs_pow (hn : n ≠ 0) (s : Spec (.of K)) :
+    (GroupScheme.torsion (CommGrp.mk (picardComponent (X ↘ Spec (.of K)) 0)) n).X.hom.finrank s =
+      n.natAbs ^ (2 * X.genus K) := by
+  rw [X.finrank_torsion_picardComponent_zero hn s,
+    AbelianVariety.deg_mulBy_of_dim_eq _ X.dim_jacobian]
 
 end AlgebraicGeometry.Scheme

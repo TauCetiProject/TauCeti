@@ -29,8 +29,10 @@ Applying this count at every divisor `d` of `n`, the structure criterion for `n`
 (`TauCeti.AddCommGroup.nonempty_torsionBy_addEquiv_pi_zmod_iff`) shows that `A(Ω)[n]` is free
 of rank `r` over `ℤ/n` exactly when `deg [d] = d ^ r` for every `d ∣ n`
 (`AbelianVariety.nonempty_torsionBy_addEquiv_iff_deg_mulBy`).
-Once `deg [n] = n ^ (2 dim A)` is known, this gives the classical rank `2 dim A`. At a prime `ℓ`
-nonzero in `K` the rank is that of the Tate module,
+Since `deg [d] = |d| ^ (2 dim A)` (`TauCeti.AlgebraicGeometry.AbelianVariety.deg_mulBy_of_dim_eq`),
+this gives the classical structure `A(Ω)[n] ≅ (ℤ/n)^{2 dim A}` in every characteristic not
+dividing `n` (`AbelianVariety.nonempty_torsionBy_geometricPoints_addEquiv_pi_zmod`). At a prime
+`ℓ` nonzero in `K` the rank is that of the Tate module,
 `TauCeti.AlgebraicGeometry.AbelianVariety.pow_finrank_tateModule`.
 
 ## Main results
@@ -39,6 +41,8 @@ nonzero in `K` the rank is that of the Tate module,
   `Ω` is a separably closed extension of `K`.
 * `AbelianVariety.nonempty_torsionBy_addEquiv_iff_deg_mulBy`: `A(Ω)[n] ≅ (ℤ/n)^r` if and only
   if `deg [d] = d ^ r` for every divisor `d` of `n`.
+* `AbelianVariety.nonempty_torsionBy_geometricPoints_addEquiv_pi_zmod`: `A(Ω)[n] ≅ (ℤ/n)^{2g}`
+  when `A` has dimension `g` and `(n : K) ≠ 0`.
 
 ## References
 
@@ -93,5 +97,15 @@ theorem nonempty_torsionBy_addEquiv_iff_deg_mulBy {n : ℕ} (hn : (n : K) ≠ 0)
     rw [Int.cast_natCast]
     exact ne_zero_of_dvd_ne_zero hn (Nat.cast_dvd_cast hd)
   rw [A.natCard_torsionBy_geometricPoints Ω hd]
+
+/-- **The geometric torsion of an abelian variety.** If `A` has dimension `g`, then for every
+separably closed extension `Ω` of `K` and every natural number `n` nonzero in `K`, the group
+`A(Ω)[n]` is isomorphic to `(ℤ/n)^{2g}`. -/
+theorem nonempty_torsionBy_geometricPoints_addEquiv_pi_zmod {g : ℕ} (hg : A.dim = g) {n : ℕ}
+    (hn : (n : K) ≠ 0) :
+    Nonempty (AddSubgroup.torsionBy (A.Points Ω) (n : ℤ) ≃+ (Fin (2 * g) → ZMod n)) := by
+  rw [A.nonempty_torsionBy_addEquiv_iff_deg_mulBy Ω hn]
+  intro d _
+  rw [A.deg_mulBy_of_dim_eq hg, Int.natAbs_natCast]
 
 end TauCeti.AlgebraicGeometry.AbelianVariety
