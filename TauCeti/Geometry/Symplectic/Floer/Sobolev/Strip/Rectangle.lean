@@ -923,11 +923,12 @@ theorem hasIndexOneFrame {a₀ b₀ a₁ b₁ : ℝ → ℂ} (ha₀ : Differenti
     (hb₀ : Differentiable ℝ b₀) (ha₁ : Differentiable ℝ a₁) (hb₁ : Differentiable ℝ b₁)
     (hv₀ : ∀ s : ℝ, v s = a₀ s ::ₛ b₀ s ::ₛ .nil)
     (hv₁ : ∀ s : ℝ, v (s + Complex.I) = a₁ s ::ₛ b₁ s ::ₛ .nil) :
-    HasIndexOneFrame v (fun s ↦ torusTangentSpace ![a₀ s, b₀ s] ![deriv a₀ s, deriv b₀ s])
+    HasIndexOneFrame (fun z ↦ Sym.coeffEquiv ℂ 2 (v z))
+      (fun s ↦ torusTangentSpace ![a₀ s, b₀ s] ![deriv a₀ s, deriv b₀ s])
       fun s ↦ torusTangentSpace ![a₁ s, b₁ s] ![deriv a₁ s, deriv b₁ s] := by
   obtain ⟨ε₁, a, α, β, ha, hle, ha0, hα, hβ₀, hβ₁, hspan⟩ := h.exists_frame
   have hsub : 𝕊 ε₁ ⊆ 𝕊 ε := strip_subset hle
-  refine ⟨ε₁, a, α, β, 0, ha, h.differentiableOn.mono hsub, fun z _ ↦ ha0 z, hα, hβ₀,
+  refine ⟨2, ε₁, a, α, β, 0, ha, h.differentiableOn.mono hsub, fun z _ ↦ ha0 z, hα, hβ₀,
     fun i hi ↦ by rwa [Fin.eq_one_of_ne_zero i hi], fun s ↦ ?_, fun s ↦ ?_⟩
   · have hs : (s : ℂ) ∈ 𝕊 ε₁ := by constructor <;> simp <;> linarith [ha.pos]
     have hv₀' (s : ℝ) : v (s + 0) = a₀ s ::ₛ b₀ s ::ₛ .nil := by rw [add_zero, hv₀]

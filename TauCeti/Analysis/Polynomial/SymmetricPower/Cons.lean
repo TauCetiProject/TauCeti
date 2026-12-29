@@ -7,11 +7,9 @@ module
 
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.Calculus.FDeriv.Analytic
-public import TauCeti.Analysis.Polynomial.SymmetricPower
 public import TauCeti.RingTheory.Polynomial.SymmetricPower.Cons
 import Mathlib.Analysis.Analytic.Constructions
 import Mathlib.Analysis.Calculus.FDeriv.Mul
-import Mathlib.Analysis.Calculus.FDeriv.Pi
 
 /-!
 # Adjoining a root in elementary-symmetric coordinates, analytically
@@ -33,7 +31,8 @@ vector of the negative of the monic polynomial of `s`.
 * `Sym.hasFDerivAt_coeffEquiv_cons_coeffEquiv_symm`: its differential is `TauCeti.consCLM 𝕜 a`.
 * `Sym.fderiv_coeffEquiv_cons_coeffEquiv_symm_injective`: its differential is injective.
 * `Sym.hasFDerivAt_coeffEquiv_cons`: the derivative when the adjoined root and the tuple both move.
-* `Sym.norm_consDeriv_sub_le`: `Sym.consDeriv` is Lipschitz in the coordinates.
+* `Sym.norm_consDeriv_sub_le`, `Sym.norm_eval_toMonic_sub_le`: `Sym.consDeriv` and the value of
+  the monic polynomial at a point are Lipschitz in the coordinates.
 -/
 
 public section
@@ -124,7 +123,7 @@ theorem hasFDerivAt_coeffEquiv_cons {E : Type*} [NormedAddCommGroup E] [NormedSp
       consLinear 0 (coeffEquiv K n s) - Pi.single (Fin.last n) 1 := by
     have h := hs (coeffEquiv K n s) 0 1
     rw [zero_add] at h
-    rw [consDeriv_def, h]
+    rw [consDeriv_eq_neg_snoc, h]
     simp only [consLinear_apply]
     module
   have h₀ := (consCLM 𝕜 (0 : K)).hasFDerivAt.comp y hw
@@ -154,12 +153,25 @@ end MovingRoot
 theorem norm_consDeriv_sub_le {K : Type*} [NormedField K] [IsAlgClosed K] {n : ℕ} (s t : Sym K n) :
     ‖consDeriv s - consDeriv t‖ ≤ ‖coeffEquiv K n s - coeffEquiv K n t‖ := by
   refine (pi_norm_le_iff_of_nonneg (norm_nonneg _)).2 fun k ↦ ?_
-  rw [consDeriv_def, consDeriv_def]
+  rw [consDeriv_eq_neg_snoc, consDeriv_eq_neg_snoc]
   cases k using Fin.lastCases with
   | last => simp
   | cast i =>
     have h := norm_le_pi_norm (coeffEquiv K n s - coeffEquiv K n t) i
     rw [Pi.sub_apply, norm_sub_rev] at h
     simpa [-coeffEquiv_apply, neg_add_eq_sub] using h
+
+/-- The value at `q` of the monic polynomial of an unordered tuple is Lipschitz in the elementary
+symmetric coordinates. -/
+theorem norm_eval_toMonic_sub_le {K : Type*} [NormedField K] [IsAlgClosed K] {n : ℕ} (q : K)
+    (s t : Sym K n) :
+    ‖(toMonic s : Polynomial K).eval q - (toMonic t : Polynomial K).eval q‖ ≤
+      ‖coeffEquiv K n s - coeffEquiv K n t‖ * ∑ k : Fin (n + 1), ‖q‖ ^ (k : ℕ) := by
+  rw [← norm_neg, neg_sub, sub_eq_neg_add, ← sub_neg_eq_add, ← sum_consDeriv_mul_pow,
+    ← sum_consDeriv_mul_pow, ← Finset.sum_sub_distrib, Finset.mul_sum]
+  refine norm_sum_le_of_le _ fun k _ ↦ ?_
+  rw [← sub_mul, norm_mul, norm_pow]
+  gcongr
+  exact (norm_le_pi_norm (consDeriv s - consDeriv t) k).trans (norm_consDeriv_sub_le s t)
 
 end Sym

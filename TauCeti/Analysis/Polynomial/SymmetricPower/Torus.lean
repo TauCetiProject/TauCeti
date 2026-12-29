@@ -7,8 +7,8 @@ module
 
 public import Mathlib.Analysis.Complex.Polynomial.Basic
 public import TauCeti.Analysis.Polynomial.SymmetricPower.Cons
-import Mathlib.Analysis.Calculus.FDeriv.Pi
 import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
+import TauCeti.LinearAlgebra.Span.Range
 
 /-!
 # Tangent spaces of products of curves in elementary symmetric coordinates
@@ -72,20 +72,23 @@ theorem torusTangentSpace_cons (q p : ℂ) (x v : Fin n → ℂ) :
     torusTangentSpace (Fin.cons q x) (Fin.cons p v) =
       Submodule.span ℝ {p • Sym.consDeriv (Sym.ofFn x)} ⊔
         (torusTangentSpace x v).map ((consLinear q).restrictScalars ℝ) := by
-  rw [torusTangentSpace, torusTangentSpace, Submodule.map_span, ← Submodule.span_union,
-    Fin.range_fin_succ, ← Set.range_comp, Set.singleton_union]
-  congr 2
-  · simp [rootDeriv_cons_zero]
-  · congr 1
+  have h : (fun i ↦ (Fin.cons p v : Fin (n + 1) → ℂ) i • rootDeriv (Fin.cons q x) i) =
+      Fin.cons (p • Sym.consDeriv (Sym.ofFn x))
+        ((consLinear q).restrictScalars ℝ ∘ fun i ↦ v i • rootDeriv x i) := by
     funext i
-    simp [Fin.tail, rootDeriv_cons_succ]
+    cases i using Fin.cases <;> simp
+  rw [torusTangentSpace, torusTangentSpace, h, Submodule.span_range_fin_cons, Set.range_comp,
+    Submodule.map_span]
 
 /-- At distinct points of immersed curves the tangent space has real dimension `n`. -/
 theorem finrank_torusTangentSpace {x v : Fin n → ℂ} (hx : Function.Injective x)
     (hv : ∀ i, v i ≠ 0) : finrank ℝ (torusTangentSpace x v) = n := by
   have h := (linearIndependent_rootDeriv hx).units_smul fun i ↦ Units.mk0 (v i) (hv i)
-  have h' := finrank_span_eq_card (h.restrict_scalars' ℝ)
-  rwa [Fintype.card_fin] at h'
+  have hfun : ((fun i ↦ Units.mk0 (v i) (hv i)) • rootDeriv x) = fun i ↦ v i • rootDeriv x i := by
+    funext i
+    simp [Units.smul_def]
+  rw [hfun] at h
+  rw [torusTangentSpace_def, finrank_span_eq_card (h.restrict_scalars' ℝ), Fintype.card_fin]
 
 end TauCeti
 

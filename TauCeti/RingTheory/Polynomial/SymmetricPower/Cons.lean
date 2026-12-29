@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Lagrange
 public import TauCeti.RingTheory.Polynomial.SymmetricPower
+import TauCeti.Algebra.Polynomial.OfFn
 
 /-!
 # Adjoining a root in elementary symmetric coordinates
@@ -84,43 +85,36 @@ theorem consLinear_coeff (q : R) {p : R[X]} (hp : p.degree < n) :
     smul_eq_mul]
   cases k using Fin.cases <;> simp
 
+/-- Multiplying by `X - q` raises the degree bound by one. -/
+private theorem degree_X_sub_C_mul_lt (q : R) {p : R[X]} (hp : p.degree < n) :
+    ((X - C q) * p).degree < ((n + 1 : ℕ) : WithBot ℕ) := by
+  nontriviality R
+  rw [mul_comm, (monic_X_sub_C q).degree_mul, degree_X_sub_C, Nat.cast_succ]
+  exact WithBot.add_lt_add_right (by simp) hp
+
+/-- `TauCeti.consLinear q c` is the coefficient vector of `(X - q) * Polynomial.ofFn n c`. -/
+private theorem consLinear_eq_toFn [DecidableEq R] (q : R) (c : Fin n → R) :
+    consLinear q c = toFn (n + 1) ((X - C q) * ofFn n c) := by
+  have h := consLinear_coeff q (ofFn_degree_lt c)
+  rwa [show (fun i : Fin n ↦ (ofFn n c).coeff i) = c from toFn_comp_ofFn_eq_id n c] at h
+
 /-- The polynomial with coefficients `TauCeti.consLinear q c` vanishes at `q`. -/
 theorem sum_consLinear_mul_pow (q : R) (c : Fin n → R) :
     ∑ k, consLinear q c k * q ^ (k : ℕ) = 0 := by
-  have h₁ : ∑ k : Fin (n + 1), (Fin.cons 0 c : Fin (n + 1) → R) k * q ^ (k : ℕ) =
-      q * ∑ k, c k * q ^ (k : ℕ) := by
-    rw [Fin.sum_univ_succ, Finset.mul_sum]
-    simp only [Fin.cons_zero, zero_mul, Fin.cons_succ, Fin.val_succ, zero_add]
-    exact Finset.sum_congr rfl fun k _ ↦ by ring
-  have h₂ : ∑ k : Fin (n + 1), (Fin.snoc c 0 : Fin (n + 1) → R) k * q ^ (k : ℕ) =
-      ∑ k, c k * q ^ (k : ℕ) := by
-    rw [Fin.sum_univ_castSucc]
-    simp
-  simp only [consLinear_apply, Pi.sub_apply, Pi.smul_apply, smul_eq_mul, sub_mul, mul_assoc,
-    Finset.sum_sub_distrib, h₁, ← Finset.mul_sum, h₂, sub_self]
+  classical
+  rw [consLinear_eq_toFn, ← eval_ofFn,
+    ofFn_comp_toFn_eq_id_of_degree_lt (degree_X_sub_C_mul_lt q (ofFn_degree_lt c))]
+  simp
 
 /-- Multiplication by `X - q` is injective. -/
 theorem consLinear_injective (q : R) :
     Function.Injective (consLinear q : (Fin n → R) →ₗ[R] Fin (n + 1) → R) := by
+  classical
   refine (injective_iff_map_eq_zero _).2 fun c hc ↦ ?_
-  set p : R[X] := ∑ i : Fin n, C (c i) * X ^ (i : ℕ)
-  have hp : p.degree < n := degree_sum_fin_lt c
-  have hpc : (fun i : Fin n ↦ p.coeff i) = c := by
-    funext i
-    simp [p, coeff_X_pow, Fin.val_inj]
-  have h0 : (X - C q) * p = 0 := by
-    ext k
-    rcases lt_or_ge k (n + 1) with hk | hk
-    · rw [← hpc, consLinear_coeff q hp] at hc
-      exact congrFun hc ⟨k, hk⟩
-    · obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hk
-      have hp' (j : ℕ) (hj : n ≤ j) : p.coeff j = 0 :=
-        coeff_eq_zero_of_degree_lt (hp.trans_le (by exact_mod_cast hj))
-      rw [sub_mul, coeff_sub, coeff_C_mul, ← add_assoc, coeff_X_mul, hp' _ (by omega),
-        hp' _ (by omega)]
-      simp
-  rw [← hpc, (monic_X_sub_C q).mul_right_eq_zero_iff.1 h0]
-  exact funext fun i ↦ coeff_zero _
+  have h0 : (X - C q) * ofFn n c = 0 := by
+    rw [← ofFn_comp_toFn_eq_id_of_degree_lt (degree_X_sub_C_mul_lt q (ofFn_degree_lt c)),
+      ← consLinear_eq_toFn, hc, map_zero]
+  rw [← toFn_comp_ofFn_eq_id n c, (monic_X_sub_C q).mul_right_eq_zero_iff.1 h0, map_zero]
 
 /-- The coefficients of `-∏_{j ≠ i} (X - xⱼ)`: the derivative of the elementary symmetric
 coordinates of the unordered tuple `Sym.ofFn x` in the point `x i`. -/
@@ -217,6 +211,25 @@ def consDeriv (s : Sym R n) : Fin (n + 1) → R := fun k ↦ -(toMonic s : R[X])
 theorem consDeriv_apply (s : Sym R n) (k : Fin (n + 1)) :
     consDeriv s k = -(toMonic s : R[X]).coeff k := (rfl)
 
+/-- The derivative in the point of a one-point tuple, in the empty tuple. -/
+@[simp]
+theorem consDeriv_nil : consDeriv (.nil : Sym R 0) = fun _ ↦ -1 := by
+  funext k
+  rw [consDeriv_apply, toMonic_nil, Fin.fin_one_eq_zero k]
+  simp
+
+/-- Adjoining a point `q` to `s` multiplies the polynomial with coefficients `Sym.consDeriv s` by
+`X - q`. -/
+@[simp]
+theorem consDeriv_cons (q : R) (s : Sym R n) :
+    consDeriv (q ::ₛ s) = consLinear q (consDeriv s) := by
+  have h : consDeriv s = -fun k : Fin (n + 1) ↦ (toMonic s : R[X]).coeff k := rfl
+  have hdeg : (toMonic s : R[X]).degree < ((n + 1 : ℕ) : WithBot ℕ) :=
+    degree_le_natDegree.trans_lt (by rw [natDegree_toMonic]; exact_mod_cast n.lt_succ_self)
+  rw [h, map_neg, consLinear_coeff q hdeg]
+  funext k
+  rw [consDeriv_apply, toMonic_cons, Pi.neg_apply]
+
 /-- The value at `q` of the polynomial with coefficients `Sym.consDeriv s`. -/
 theorem sum_consDeriv_mul_pow (s : Sym R n) (q : R) :
     ∑ k, consDeriv s k * q ^ (k : ℕ) = -(toMonic s : R[X]).eval q := by
@@ -241,7 +254,7 @@ end CommRing
 variable {K : Type*} [Field K] [IsAlgClosed K] {n : ℕ}
 
 /-- `Sym.consDeriv s` in the elementary symmetric coordinates of `s`. -/
-theorem consDeriv_def (s : Sym K n) :
+theorem consDeriv_eq_neg_snoc (s : Sym K n) :
     consDeriv s = -(Fin.snoc (coeffEquiv K n s) 1 : Fin (n + 1) → K) := by
   funext k
   rw [consDeriv_apply, Pi.neg_apply]
@@ -269,7 +282,7 @@ theorem coeffEquiv_cons (q : K) (s : Sym K n) : coeffEquiv K (n + 1) (q ::ₛ s)
 `TauCeti.consLinear q`. -/
 theorem coeffEquiv_cons_eq_consLinear_add (q : K) (s : Sym K n) : coeffEquiv K (n + 1) (q ::ₛ s) =
     consLinear q (coeffEquiv K n s) + Pi.single (Fin.last n) (-q) := by
-  rw [coeffEquiv_cons, consLinear_apply, consDeriv_def]
+  rw [coeffEquiv_cons, consLinear_apply, consDeriv_eq_neg_snoc]
   funext k
   cases k using Fin.lastCases <;>
     simp [sub_eq_add_neg, -coeffEquiv_apply, (Fin.castSucc_lt_last _).ne]
