@@ -5,11 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Topology.CWComplex.Classical.Image
 public import TauCeti.Topology.CWComplex.Classical.Sigma
 public import TauCeti.Topology.CWComplex.Classical.Subcomplex
 public import TauCeti.Topology.CWComplex.Comparison
-public import TauCeti.Topology.Category.TopPair
 
 /-!
 # The category of CW pairs
@@ -29,7 +27,7 @@ continuous maps of pairs, not only the cellular ones, and the subspace may be em
 * `CWPair.point`: the one-point space, with `CWPair.ambientToPoint : (X, ∅) ⟶ (*, ∅)`.
 
 The pair `(X, *)` of a pointed CW complex is treated in
-`TauCeti.AlgebraicTopology.Homotopy.PointedHomotopyCat.CWPair`.
+`TauCeti.AlgebraicTopology.Homotopy.PointedHomotopyCat.CW.Pair`.
 -/
 
 public section
@@ -74,18 +72,11 @@ instance : isCWPair.{u}.IsClosedUnderIsomorphisms where
   of_iso {P Q} e h := by
     obtain ⟨_, _, A, hA⟩ := h
     let e₁ : P.fst ≃ₜ Q.fst := TopCat.homeoOfIso (proj₁.mapIso e)
+    have hQ : range Q.map = e₁ '' A := by
+      rw [hA]
+      exact (e₁.toEquiv.bijOn' (mapsTo_range_map e.hom) (mapsTo_range_map e.inv)).image_eq.symm
     have hr (x : P.fst) : e₁ x ∈ range Q.map ↔ x ∈ A := by
-      rw [← SetLike.mem_coe, hA]
-      constructor
-      · rintro ⟨y, hy⟩
-        refine ⟨Hom.snd e.inv y, (Hom.w_apply e.inv y).trans ?_⟩
-        rw [hy]
-        exact e₁.symm_apply_apply x
-      · rintro ⟨y, rfl⟩
-        exact ⟨Hom.snd e.hom y, Hom.w_apply e.hom y⟩
-    have hQ : range Q.map = e₁ '' A := Set.ext fun y ↦ by
-      obtain ⟨x, rfl⟩ := e₁.surjective y
-      rw [hr, e₁.injective.mem_set_image, SetLike.mem_coe]
+      rw [hQ, e₁.injective.mem_set_image, SetLike.mem_coe]
     have hC : e₁ '' univ = univ := image_univ_of_surjective e₁.surjective
     let _ : RelCWComplex (univ : Set Q.fst) ∅ :=
       e₁.isClosedEmbedding.relCWComplex hC (image_empty _)

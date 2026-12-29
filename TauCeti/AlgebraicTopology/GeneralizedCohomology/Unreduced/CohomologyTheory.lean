@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Homology.ExactSequence
-public import TauCeti.AlgebraicTopology.Homotopy.PointedHomotopyCat.CWPair
+public import TauCeti.AlgebraicTopology.Homotopy.PointedHomotopyCat.CW.Pair
 
 /-!
 # Unreduced cohomology theories on CW pairs
@@ -23,11 +23,12 @@ three differences. The absolute cohomology objects are the values on the pairs `
 separate functors with a comparison isomorphism. Excision is stated for two subcomplexes, since the
 complement of an open set in a CW complex need not be a CW complex. Additivity is stated for pairs.
 
-Let `C` be preadditive and balanced. If the inclusion `A → X` of a CW pair has a retraction and the
-biproduct `Eⁿ(A) ⊞ Eⁿ(X, A)` exists in `C`, then `Eⁿ(X)` is isomorphic to it
-(`TauCeti.UnreducedCohomologyTheory.isoBiprodOfRetraction`), naturally in maps of pairs that commute
-with the retractions. In particular, for a pointed CW complex `X` the cohomology object `Eⁿ(X)`
-splits as `Eⁿ(*) ⊞ Eⁿ(X, *)` when that biproduct exists
+Let `C` be preadditive and balanced. If the restriction `Eⁿ(X) ⟶ Eⁿ(A)` has a section,
+`Eⁿ(X, A) ⟶ Eⁿ(X)` is a monomorphism, and the biproduct `Eⁿ(A) ⊞ Eⁿ(X, A)` exists in `C`, then
+`Eⁿ(X)` is isomorphic to it (`TauCeti.UnreducedCohomologyTheory.isoBiprodOfSection`), naturally in
+maps of pairs that commute with the sections. This applies when the inclusion `A → X` has a
+retraction (`TauCeti.UnreducedCohomologyTheory.isoBiprodOfRetraction`). In particular, for a pointed
+CW complex `X` the cohomology object `Eⁿ(X)` splits as `Eⁿ(*) ⊞ Eⁿ(X, *)` when that biproduct exists
 (`TauCeti.UnreducedCohomologyTheory.augmentationIso`). This is the analogue on CW pairs of
 `TopPair.HomologyPretheory.cohomologyAugmentationIso`, which concerns theories on all pairs.
 Reduced theories, and the comparison of `Eⁿ(X, *)` with them, are not part of this file.
@@ -122,7 +123,7 @@ end Category
 
 end UnreducedCohomologyTheory
 
-/-! ### The splitting given by a retraction -/
+/-! ### Splittings of the cohomology of a pair -/
 
 namespace UnreducedCohomologyTheory
 
@@ -136,6 +137,79 @@ lemma mono_map_ambientπ_of_epi (X : CWPair.{u}) [Epi ((E.E n).map (CWPair.subsp
   ((E.exact_pair n X).exact 0).mono_g <|
     zero_of_epi_comp ((E.E n).map (CWPair.subspaceι.app X).op)
       ((E.exact_subspace n X).toIsComplex.zero 0)
+
+/-- The short complex `Eⁿ(X, A) → Eⁿ(X) → Eⁿ(A)` of a CW pair `(X, A)`. -/
+abbrev pairShortComplex (X : CWPair.{u}) : ShortComplex C :=
+  .mk ((E.E n).map (CWPair.ambientπ.app X).op) ((E.E n).map (CWPair.subspaceι.app X).op)
+    ((E.exact_ambient n X).toIsComplex.zero 0)
+
+section Section
+
+variable [Balanced C] {X : CWPair.{u}}
+  (s : (E.E n).obj (op (CWPair.subspace.obj X)) ⟶ (E.E n).obj (op (CWPair.ambient.obj X)))
+  (hs : s ≫ (E.E n).map (CWPair.subspaceι.app X).op = 𝟙 _)
+  [Mono ((E.E n).map (CWPair.ambientπ.app X).op)]
+
+/-- A section `s` of the restriction `Eⁿ(X) ⟶ Eⁿ(A)` splits the sequence
+`Eⁿ(X, A) → Eⁿ(X) → Eⁿ(A)` of a CW pair `(X, A)` if its first map is a monomorphism. By
+`mono_map_ambientπ_of_epi`, this is so if the restriction in degree `n - 1` is an epimorphism. -/
+def pairSplittingOfSection : (E.pairShortComplex n X).Splitting :=
+  .ofExactOfSection _ ((E.exact_ambient n X).exact 0) s hs ‹_›
+
+@[simp]
+lemma pairSplittingOfSection_s : (E.pairSplittingOfSection n s hs).s = s := (rfl)
+
+variable [HasBinaryBiproduct ((E.E n).obj (op (CWPair.subspace.obj X))) ((E.E n).obj (op X))]
+
+/-- The decomposition `Eⁿ(X) ≅ Eⁿ(A) ⊞ Eⁿ(X, A)` of the cohomology of a CW pair `(X, A)` given by a
+section `s` of the restriction `Eⁿ(X) ⟶ Eⁿ(A)`. The first summand is included by `s` and the second
+by `(X, ∅) ⟶ (X, A)`. -/
+def isoBiprodOfSection :
+    (E.E n).obj (op (CWPair.ambient.obj X)) ≅
+      (E.E n).obj (op (CWPair.subspace.obj X)) ⊞ (E.E n).obj (op X) :=
+  have : HasBinaryBiproduct (E.pairShortComplex n X).op.X₁ (E.pairShortComplex n X).op.X₃ :=
+    inferInstanceAs (HasBinaryBiproduct (op ((E.E n).obj (op (CWPair.subspace.obj X))))
+      (op ((E.E n).obj (op X))))
+  (E.pairSplittingOfSection n s hs).op.isoBinaryBiproduct.unop.symm ≪≫
+    (biprod.opIso ((E.E n).obj (op (CWPair.subspace.obj X))) ((E.E n).obj (op X))).unop
+
+@[reassoc (attr := simp)]
+lemma inl_isoBiprodOfSection_inv :
+    biprod.inl ≫ (E.isoBiprodOfSection n s hs).inv = s :=
+  Quiver.Hom.op_inj (by simp [isoBiprodOfSection])
+
+@[reassoc (attr := simp)]
+lemma inr_isoBiprodOfSection_inv :
+    biprod.inr ≫ (E.isoBiprodOfSection n s hs).inv = (E.E n).map (CWPair.ambientπ.app X).op :=
+  Quiver.Hom.op_inj (by simp [isoBiprodOfSection])
+
+/-- The first component of the splitting is restriction to the subspace. -/
+@[reassoc (attr := simp)]
+lemma isoBiprodOfSection_hom_fst :
+    (E.isoBiprodOfSection n s hs).hom ≫ biprod.fst = (E.E n).map (CWPair.subspaceι.app X).op :=
+  Quiver.Hom.op_inj (by simp [isoBiprodOfSection])
+
+/-- The splitting is natural in maps of pairs that commute with the sections. -/
+@[reassoc]
+theorem isoBiprodOfSection_hom_naturality {Y : CWPair.{u}}
+    [Mono ((E.E n).map (CWPair.ambientπ.app Y).op)]
+    [HasBinaryBiproduct ((E.E n).obj (op (CWPair.subspace.obj Y))) ((E.E n).obj (op Y))]
+    (s' : (E.E n).obj (op (CWPair.subspace.obj Y)) ⟶ (E.E n).obj (op (CWPair.ambient.obj Y)))
+    (hs' : s' ≫ (E.E n).map (CWPair.subspaceι.app Y).op = 𝟙 _) (f : X ⟶ Y)
+    (hf : s' ≫ (E.E n).map (CWPair.ambient.map f).op =
+      (E.E n).map (CWPair.subspace.map f).op ≫ s) :
+    (E.E n).map (CWPair.ambient.map f).op ≫ (E.isoBiprodOfSection n s hs).hom =
+      (E.isoBiprodOfSection n s' hs').hom ≫
+        biprod.map ((E.E n).map (CWPair.subspace.map f).op) ((E.E n).map f.op) := by
+  rw [← Iso.inv_comp_eq, ← Category.assoc, ← Iso.eq_comp_inv]
+  refine biprod.hom_ext' _ _ ?_ ?_
+  · simp only [inl_isoBiprodOfSection_inv_assoc, biprod.inl_map_assoc,
+      inl_isoBiprodOfSection_inv, hf]
+  · simp only [inr_isoBiprodOfSection_inv_assoc, biprod.inr_map_assoc,
+      inr_isoBiprodOfSection_inv, ← Functor.map_comp, ← op_comp,
+      CWPair.ambientπ.naturality, Functor.id_map]
+
+end Section
 
 section Retraction
 
@@ -156,59 +230,37 @@ lemma mono_map_ambientπ_of_retraction : Mono ((E.E n).map (CWPair.ambientπ.app
   exact E.mono_map_ambientπ_of_epi m X
 
 variable [Balanced C]
-
-/-- A retraction `r : X ⟶ A` of the inclusion of a CW pair `(X, A)` splits the short exact sequence
-`Eⁿ(X, A) → Eⁿ(X) → Eⁿ(A)`. -/
-def pairSplittingOfRetraction :
-    (ShortComplex.mk ((E.E n).map (CWPair.ambientπ.app X).op)
-      ((E.E n).map (CWPair.subspaceι.app X).op)
-      ((E.exact_ambient n X).toIsComplex.zero 0)).Splitting :=
-  .ofExactOfSection _ ((E.exact_ambient n X).exact 0) ((E.E n).map r.op)
-    (E.map_retraction_comp_map_subspaceι n r hr) (E.mono_map_ambientπ_of_retraction n r hr)
-
-/-- The section `Eⁿ(A) ⟶ Eⁿ(X)` of the splitting given by `r` is induced by `r`. -/
-@[simp]
-lemma pairSplittingOfRetraction_s :
-    (E.pairSplittingOfRetraction n r hr).s = (E.E n).map r.op := (rfl)
-
-variable [HasBinaryBiproduct ((E.E n).obj (op (CWPair.subspace.obj X))) ((E.E n).obj (op X))]
+  [HasBinaryBiproduct ((E.E n).obj (op (CWPair.subspace.obj X))) ((E.E n).obj (op X))]
 
 /-- The decomposition `Eⁿ(X) ≅ Eⁿ(A) ⊞ Eⁿ(X, A)` of the cohomology of a CW pair `(X, A)` with a
 retraction `r : X ⟶ A` of the inclusion. The first summand is included by `r` and the second by
 `(X, ∅) ⟶ (X, A)`. -/
 def isoBiprodOfRetraction :
     (E.E n).obj (op (CWPair.ambient.obj X)) ≅
-      (E.E n).obj (op (CWPair.subspace.obj X)) ⊞ (E.E n).obj (op X) where
-  hom := biprod.lift ((E.E n).map (CWPair.subspaceι.app X).op)
-    (E.pairSplittingOfRetraction n r hr).r
-  inv := biprod.desc ((E.E n).map r.op) ((E.E n).map (CWPair.ambientπ.app X).op)
-  hom_inv_id := by
-    rw [biprod.lift_desc, add_comm]
-    exact (E.pairSplittingOfRetraction n r hr).id
-  inv_hom_id := by
-    have := (E.pairSplittingOfRetraction n r hr).f_r
-    have := (E.pairSplittingOfRetraction n r hr).s_r
-    have := (E.exact_ambient n X).toIsComplex.zero 0
-    have := E.map_retraction_comp_map_subspaceι n r hr
-    ext <;> simp_all
+      (E.E n).obj (op (CWPair.subspace.obj X)) ⊞ (E.E n).obj (op X) :=
+  have := E.mono_map_ambientπ_of_retraction n r hr
+  E.isoBiprodOfSection n ((E.E n).map r.op) (E.map_retraction_comp_map_subspaceι n r hr)
 
 @[reassoc (attr := simp)]
 lemma inl_isoBiprodOfRetraction_inv :
-    biprod.inl ≫ (E.isoBiprodOfRetraction n r hr).inv = (E.E n).map r.op := by
-  simp [isoBiprodOfRetraction]
+    biprod.inl ≫ (E.isoBiprodOfRetraction n r hr).inv = (E.E n).map r.op :=
+  have := E.mono_map_ambientπ_of_retraction n r hr
+  E.inl_isoBiprodOfSection_inv n _ _
 
 @[reassoc (attr := simp)]
 lemma inr_isoBiprodOfRetraction_inv :
     biprod.inr ≫ (E.isoBiprodOfRetraction n r hr).inv =
-      (E.E n).map (CWPair.ambientπ.app X).op := by
-  simp [isoBiprodOfRetraction]
+      (E.E n).map (CWPair.ambientπ.app X).op :=
+  have := E.mono_map_ambientπ_of_retraction n r hr
+  E.inr_isoBiprodOfSection_inv n _ _
 
 /-- The first component of the splitting is restriction to the subspace. -/
 @[reassoc (attr := simp)]
 lemma isoBiprodOfRetraction_hom_fst :
     (E.isoBiprodOfRetraction n r hr).hom ≫ biprod.fst =
-      (E.E n).map (CWPair.subspaceι.app X).op := by
-  simp [isoBiprodOfRetraction]
+      (E.E n).map (CWPair.subspaceι.app X).op :=
+  have := E.mono_map_ambientπ_of_retraction n r hr
+  E.isoBiprodOfSection_hom_fst n _ _
 
 /-- The splitting is natural in maps of pairs that commute with the retractions. -/
 @[reassoc]
@@ -219,14 +271,11 @@ theorem isoBiprodOfRetraction_hom_naturality {Y : CWPair.{u}}
     (hf : CWPair.ambient.map f ≫ r' = r ≫ CWPair.subspace.map f) :
     (E.E n).map (CWPair.ambient.map f).op ≫ (E.isoBiprodOfRetraction n r hr).hom =
       (E.isoBiprodOfRetraction n r' hr').hom ≫
-        biprod.map ((E.E n).map (CWPair.subspace.map f).op) ((E.E n).map f.op) := by
-  rw [← Iso.inv_comp_eq, ← Category.assoc, ← Iso.eq_comp_inv]
-  refine biprod.hom_ext' _ _ ?_ ?_
-  · simp only [inl_isoBiprodOfRetraction_inv_assoc, biprod.inl_map_assoc,
-      inl_isoBiprodOfRetraction_inv, ← Functor.map_comp, ← op_comp, hf]
-  · simp only [inr_isoBiprodOfRetraction_inv_assoc, biprod.inr_map_assoc,
-      inr_isoBiprodOfRetraction_inv, ← Functor.map_comp, ← op_comp,
-      CWPair.ambientπ.naturality, Functor.id_map]
+        biprod.map ((E.E n).map (CWPair.subspace.map f).op) ((E.E n).map f.op) :=
+  have := E.mono_map_ambientπ_of_retraction n r hr
+  have := E.mono_map_ambientπ_of_retraction n r' hr'
+  E.isoBiprodOfSection_hom_naturality n _ _ _ _ f <| by
+    simp only [← Functor.map_comp, ← op_comp, hf]
 
 end Retraction
 

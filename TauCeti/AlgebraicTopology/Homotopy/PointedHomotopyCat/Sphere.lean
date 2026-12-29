@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.Homotopy.PointedHomotopyCat.CWComplex
+public import TauCeti.AlgebraicTopology.Homotopy.PointedHomotopyCat.CW.Complex
 public import TauCeti.AlgebraicTopology.Sphere.ReducedSuspension
 public import TauCeti.Geometry.Sphere.LinearIsometry
 public import TauCeti.Topology.CWComplex.Classical.Sphere.Subtype
