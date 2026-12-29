@@ -37,6 +37,8 @@ mixed space leaves the volume of every set unchanged.
   `ι → mixedSpace K`, for any family `b` of vectors of `ι → K`, is `|N (det b)|`;
 * `NumberField.mixedEmbedding.volume_image_mul_left`: multiplication by `c` scales volume by
   `mixedEmbedding.norm c`;
+* `NumberField.mixedEmbedding.volume_preimage_mul_left`: taking the preimage under multiplication
+  by `c` of nonzero norm scales volume by `(mixedEmbedding.norm c)⁻¹`;
 * `NumberField.mixedEmbedding.mixedSpace.map_volume_mul_left`: the corresponding pushforward
   of volume for a multiplier of nonzero algebra norm;
 * `NumberField.mixedEmbedding.integral_comp_mul_left`: the corresponding change of variables
@@ -84,6 +86,18 @@ theorem volume_image_mul_left (c : mixedSpace K) (A : Set (mixedSpace K)) :
     volume ((c * ·) '' A) = ENNReal.ofReal (mixedEmbedding.norm c) * volume A := by
   have h : (c * ·) = ⇑(Algebra.lmul ℝ (mixedSpace K) c) := funext fun _ ↦ by simp
   rw [h, Measure.addHaar_image_linearMap, ← Algebra.norm_apply, abs_algebraNorm]
+
+open scoped Classical in
+/-- **The preimage of a set under multiplication by `c`** of nonzero mixed norm has the volume of
+the set divided by the mixed norm of `c`. The set `A` is arbitrary, as in
+`volume_image_mul_left`. -/
+theorem volume_preimage_mul_left {c : mixedSpace K} (hc : mixedEmbedding.norm c ≠ 0)
+    (A : Set (mixedSpace K)) :
+    volume ((c * ·) ⁻¹' A) = ENNReal.ofReal (mixedEmbedding.norm c)⁻¹ * volume A := by
+  have h : (c * ·) = ⇑(Algebra.lmul ℝ (mixedSpace K) c) := funext fun _ ↦ by simp
+  rw [← abs_algebraNorm, abs_ne_zero] at hc
+  rw [h, Measure.addHaar_preimage_linearMap _ (by rwa [← Algebra.norm_apply]),
+    ← Algebra.norm_apply, abs_inv, abs_algebraNorm]
 
 open scoped Classical in
 /-- Left multiplication by `c` of nonzero algebra norm pushes volume on the mixed space

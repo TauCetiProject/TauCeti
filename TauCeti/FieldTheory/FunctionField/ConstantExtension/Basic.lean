@@ -8,7 +8,9 @@ module
 public import TauCeti.FieldTheory.FunctionField.GeometricDegree
 public import TauCeti.FieldTheory.FunctionField.ConstantField
 public import Mathlib.FieldTheory.Normal.Basic
-public import Mathlib.FieldTheory.PurelyInseparable.PerfectClosure
+public import Mathlib.FieldTheory.PurelyInseparable.Basic
+import TauCeti.FieldTheory.IntermediateField.Adjoin.BaseChange
+import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 import TauCeti.FieldTheory.RatFunc.Transcendental
 
 /-!
@@ -100,28 +102,9 @@ variable [IsScalarTower k k' F'] [IsScalarTower k F F']
 /-- A compositum with finite constants is finite over the original field. The ambient field
 `F'` is assumed to be precisely the compositum of `F` and `k'`. -/
 theorem finiteDimensional_of_constantCompositum_eq_top [FiniteDimensional k k']
-    (h : constantCompositum F k' F' = ⊤) : FiniteDimensional F F' := by
-  let : Algebra.EssFiniteType k k' := inferInstance
-  obtain ⟨S, hS⟩ := IntermediateField.fg_top k k'
-  have htop : IntermediateField.adjoin F ((algebraMap k' F') '' (S : Set k')) = ⊤ := by
-    rw [← constantCompositum_eq_adjoin_of_adjoin_eq_top (F := F) (k' := k')
-      (F' := F') S hS]
-    exact h
-  have hfinite : Finite ((algebraMap k' F') '' (S : Set k')) :=
-    S.finite_toSet.image _
-  let : Finite ((algebraMap k' F') '' (S : Set k')) := hfinite
-  have hi : ∀ x ∈ (algebraMap k' F') '' (S : Set k'), IsIntegral F x := by
-    rintro x ⟨c, _, rfl⟩
-    exact (IsIntegral.algebraMap (Algebra.IsIntegral.isIntegral (R := k) c)).tower_top
-  have := IntermediateField.finiteDimensional_adjoin hi
-  rw [htop] at this
-  #adaptation_note /-- Before the Mathlib bump to 9a422c5b, which includes
-  leanprover-community/mathlib4#45954 (`AlgEquiv` generalized to non-unital algebras, with the
-  scalar actions now part of its type), the last step was
-  `exact IntermediateField.topEquiv.toLinearEquiv.finiteDimensional`. That now times out at
-  `whnf` while unifying the instance arguments of `toLinearEquiv`; naming the fields explicitly
-  avoids the search. -/
-  exact Module.Finite.equiv (IntermediateField.topEquiv (F := F) (E := F')).toLinearEquiv
+    (h : constantCompositum F k' F' = ⊤) : FiniteDimensional F F' :=
+  TauCeti.IntermediateField.finiteDimensional_of_adjoin_image_eq_top k (K₁ := k') (s := Set.univ)
+    (by rwa [Set.image_univ, ← constantCompositum_def])
 
 variable (E : Type*) {F E' F' : Type*} [Field E] [Field F] [Field E'] [Field F'] [Algebra E F]
   [Algebra E E'] [Algebra E F'] [Algebra F F'] [Algebra E' F'] [IsScalarTower E F F']
@@ -148,17 +131,9 @@ theorem finiteDimensional_base_of_isIntegrallyClosedIn [FiniteDimensional F F']
 /-- Adjoining purely inseparable constants produces a purely inseparable extension of the
 original field, whether or not the constant extension is finite. -/
 theorem isPurelyInseparable_of_constantCompositum_eq_top [IsPurelyInseparable k k']
-    (h : constantCompositum F k' F' = ⊤) : IsPurelyInseparable F F' := by
-  obtain ⟨q, _⟩ := ExpChar.exists k
-  have := expChar_of_injective_algebraMap (algebraMap k F).injective q
-  rw [isPurelyInseparable_iff_perfectClosure_eq_top]
-  apply top_le_iff.mp
-  rw [← h, constantCompositum_def]
-  refine IntermediateField.adjoin_le_iff.mpr ?_
-  rintro _ ⟨c, rfl⟩
-  obtain ⟨n, a, ha⟩ := IsPurelyInseparable.pow_mem k q c
-  exact (mem_perfectClosure_iff_pow_mem q).mpr ⟨n, algebraMap k F a, by
-    rw [← map_pow, ← ha, ← IsScalarTower.algebraMap_apply, ← IsScalarTower.algebraMap_apply]⟩
+    (h : constantCompositum F k' F' = ⊤) : IsPurelyInseparable F F' :=
+  TauCeti.IntermediateField.isPurelyInseparable_of_adjoin_image_eq_top k (K₁ := k') (s := Set.univ)
+    (by rwa [Set.image_univ, ← constantCompositum_def])
 
 /-! ### The constant field of the compositum -/
 
@@ -182,19 +157,9 @@ then its image generates the compositum `F' = F · k'` over `k'`.  For instance,
 `F = k(x, y)` then `F · k' = k'(x, y)`. -/
 theorem adjoin_image_eq_top_of_constantCompositum_eq_top {S : Set F}
     (hS : IntermediateField.adjoin k S = ⊤) (h : constantCompositum F k' F' = ⊤) :
-    IntermediateField.adjoin k' (algebraMap F F' '' S) = ⊤ := by
-  set E := IntermediateField.adjoin k' (algebraMap F F' '' S)
-  -- `E` contains the image of `F = k(S)`, so it is an intermediate field of `F' / F`.
-  have hFE : ∀ f : F, algebraMap F F' f ∈ E := by
-    have hle : IntermediateField.adjoin k S ≤
-        (E.restrictScalars k).comap (IsScalarTower.toAlgHom k F F') :=
-      IntermediateField.adjoin_le_iff.mpr fun z hz ↦
-        IntermediateField.subset_adjoin k' _ ⟨z, hz, rfl⟩
-    exact fun f ↦ hle (hS ▸ IntermediateField.mem_top)
-  have hle := (constantCompositum_le_iff F k' F'
-    (K := E.toSubfield.toIntermediateField hFE)).mpr fun c ↦ E.algebraMap_mem c
-  rw [h] at hle
-  exact top_le_iff.mp fun z _ ↦ hle IntermediateField.mem_top
+    IntermediateField.adjoin k' (algebraMap F F' '' S) = ⊤ :=
+  TauCeti.IntermediateField.adjoin_image_eq_top_of_subset_range hS
+    ((constantCompositum_def F k' F').symm.trans h) subset_rfl
 
 /-- **Separability over an adjoined set persists in the compositum**: if `F` is separable
 algebraic over `k(S)`, then `F' = F · k'` is separable algebraic over `k'(S)`. In particular, a

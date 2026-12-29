@@ -96,11 +96,7 @@ theorem isZero_singularCohomology_preimageSkeletonPair_of_odd
     IsZero ((preimageSkeletonPair p C n).singularCohomology (ModuleCat.of R R) k M m) := by
   rcases lt_or_ge m n with hmn | hnm
   · -- Below the cell dimension the relative cohomology vanishes for any Serre fibration.
-    have h := isZero_singularCohomology_preimageSkeleton hp R k M C (n : ℤ) m (by lia)
-    rwa [TopPair.ofInclusion_congr _
-      (preimage_mono (f := p) (skeletonLT_subset_skeletonLT_succ C n))
-      (preimageSkeleton_eq_preimage_skeletonLT p n _ rfl)
-      (preimageSkeleton_eq_preimage_skeletonLT p (n + 1) _ (by lia))] at h
+    exact isZero_singularCohomology_preimageSkeletonPair_of_lt C R k M hp n hmn
   · obtain ⟨q, rfl⟩ := Nat.exists_eq_add_of_le' hnm
     refine IsZero.of_iso ((IsZero.iff_id_eq_zero _).2 (Pi.hom_ext _ _ fun j ↦ ?_))
       (preimageSkeletonPairSingularCohomologyIsoPi C hp R k M n q)
@@ -207,12 +203,7 @@ theorem isZero_singularCohomology_of_evenCells_of_odd
   obtain ⟨N, hN⟩ := exists_skeletonLT_eq_complex (univ : Set B)
   have hE : p ⁻¹' (skeletonLT (univ : Set B) (N : ℕ∞) : Set B) = univ := by
     rw [hN N le_rfl, preimage_univ]
-  have hD (q : ℕ) (_ : Odd q) : IsZero ((_root_.TopCat.of (p ⁻¹' (∅ : Set B) : Set E)
-      ).singularCohomology (ModuleCat.of R R) k M q) := by
-    have : IsEmpty (_root_.TopCat.of (p ⁻¹' (∅ : Set B) : Set E)) := by
-      simp only [preimage_empty]
-      infer_instance
-    exact isZero_singularCohomology_of_isEmpty _ _ _ _ q
+  have hD (q : ℕ) (_ : Odd q) := isZero_singularCohomology_preimage_empty (ModuleCat.of R R) k M p q
   exact (isZero_singularCohomology_preimage_skeletonLT_of_odd hp R k M hcell hfib hD N hm).of_iso
     (asIso (_root_.TopCat.singularCohomologyMap (p.preimageIsoOfEqUniv hE).hom m))
 
