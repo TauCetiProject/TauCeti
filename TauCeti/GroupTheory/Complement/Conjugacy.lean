@@ -37,9 +37,9 @@ applies induction either in `G ⧸ Q`, when `Q` is normal, or in the normalizer 
   subgroup of coprime order and index are conjugate.
 * `Subgroup.IsComplement'.exists_mem_conj_smul_eq_of_isSolvable_quotient`: complements of a normal
   subgroup of coprime order and index with solvable quotient are conjugate.
-* `Subgroup.IsLocalComplement.exists_mem_conj_smul_eq_of_coprime`: two local complements of a
-  normal subgroup `N` in the same subgroup, of order coprime to `|N|`, are conjugate if they or `N`
-  are solvable.
+* `Subgroup.IsLocalComplement.exists_mem_conj_smul_eq_of_coprime`: two local complements of `N`
+  in the same subgroup `L`, of order coprime to `|N|`, are conjugate if `N` is normal in `L` and
+  they or `N` are solvable.
 
 ## References
 
@@ -247,11 +247,12 @@ theorem IsComplement'.exists_mem_conj_smul_eq_of_isSolvable_quotient [N.Normal]
   exists_mem_conj_smul_eq_of_finite hcop hH hK fun _ =>
     exists_conj_smul_eq_of_isSolvable_right_of_finite hcop hH hK
 
-/-- **Conjugacy of coprime local complements.** Two local complements `H` and `K` of a normal
-subgroup `N` in the same subgroup `L` are conjugate by an element of `N`, if the orders of `N` and
-`H` are coprime and `N` or `H` is solvable. The index of `N` in the whole group plays no role. -/
-theorem IsLocalComplement.exists_mem_conj_smul_eq_of_coprime [N.Normal] {L : Subgroup G}
-    (hcop : Nat.Coprime (Nat.card N) (Nat.card H))
+/-- **Conjugacy of coprime local complements.** Two local complements `H` and `K` of a
+subgroup `N` in the same subgroup `L`, in which `N` is normal, are conjugate by an element of `N`,
+if the orders of `N` and `H` are coprime and `N` or `H` is solvable. Neither normality of `N` in the
+whole group nor its index there plays a role. -/
+theorem IsLocalComplement.exists_mem_conj_smul_eq_of_coprime {L : Subgroup G}
+    [(N.subgroupOf L).Normal] (hcop : Nat.Coprime (Nat.card N) (Nat.card H))
     (hsolv : Group.IsSolvable N ∨ Group.IsSolvable H) (hH : N.IsLocalComplement H L)
     (hK : N.IsLocalComplement K L) : ∃ n ∈ N, MulAut.conj n • H = K := by
   have hH' := hH.isComplement'_subgroupOf

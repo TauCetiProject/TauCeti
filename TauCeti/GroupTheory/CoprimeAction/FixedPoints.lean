@@ -8,8 +8,9 @@ module
 public import Mathlib.GroupTheory.SemidirectProduct
 public import Mathlib.GroupTheory.Solvable
 public import TauCeti.Algebra.Group.Conj
-public import TauCeti.GroupTheory.GroupAction.Quotient.MulDistribMulAction
+public import TauCeti.GroupTheory.GroupAction.Quotient.Basic
 import TauCeti.Algebra.Group.End
+import TauCeti.Algebra.Group.Subgroup.Conjugates
 import TauCeti.Algebra.Group.Subgroup.Pointwise
 import TauCeti.GroupTheory.Complement.Conjugacy
 import TauCeti.GroupTheory.Complement.Supplement
@@ -52,7 +53,6 @@ fixed points of `Γ ⧸ N`.
 
 ## Main results
 
-* `Subgroup.smul_conj_smul`: `s • x H x⁻¹ = (s • x) (s • H) (s • x)⁻¹`.
 * `TauCeti.exists_forall_inr_smul_inl_smul_eq_of_coprime`: an `S`-invariant `X`-orbit contains an
   `S`-fixed point.
 * `TauCeti.exists_forall_apply_eq_and_inl_smul_eq_of_coprime`: the `S`-fixed points of an
@@ -90,14 +90,6 @@ public section
 open scoped Pointwise
 
 open SemidirectProduct MulAction
-
-/-- An action by automorphisms carries the conjugate of a subgroup `H` by `x` to the conjugate of
-`s • H` by `s • x`. -/
-theorem Subgroup.smul_conj_smul {S Γ : Type*} [Group S] [Group Γ] [MulDistribMulAction S Γ] (s : S)
-    (x : Γ) (H : Subgroup Γ) : s • MulAut.conj x • H = MulAut.conj (s • x) • s • H := by
-  ext y
-  simp only [Subgroup.mem_pointwise_smul_iff_inv_smul_mem, ← map_inv, MulAut.smul_def,
-    MulAut.conj_apply, smul_mul', smul_inv', inv_smul_smul]
 
 namespace TauCeti
 
@@ -290,7 +282,9 @@ theorem exists_forall_smul_conj_smul_eq_of_coprime
   have hinr (s : S) (K : Subgroup Γ) :
       (inr s : Γ ⋊[MulDistribMulAction.toMulAut S Γ] S) • K = s • K := by
     rw [MulAction.compHom_smul_def, conjMulAut, lift_inr]
-    rfl
+    ext y
+    simp only [Subgroup.mem_smul_pointwise_iff_exists, MulAut.smul_def,
+      MulDistribMulAction.toMulAut_apply, MulDistribMulAction.toMulEquiv_apply]
   obtain ⟨x, hx⟩ := exists_forall_inr_smul_inl_smul_eq_of_coprime
     (φ := MulDistribMulAction.toMulAut S Γ) hcop hsolv (ω := H) fun s => by
       simpa only [hinl, hinr] using hH s
@@ -373,7 +367,8 @@ theorem exists_mem_inf_fixedPoints_subgroup_conj_smul_eq_of_coprime {N H K : Sub
   -- The elements of `N` conjugating `H` to `K` form a coset of the normalizer `M` of `H` in `N`.
   let M : Subgroup Γ := N ⊓ (stabilizer (MulAut Γ) H).comap MulAut.conj
   have hMN : M ≤ N := inf_le_left
-  have hM {x : Γ} : x ∈ M ↔ x ∈ N ∧ MulAut.conj x • H = H := Iff.rfl
+  have hM {x : Γ} : x ∈ M ↔ x ∈ N ∧ MulAut.conj x • H = H := by
+    simp only [M, Subgroup.mem_inf, Subgroup.mem_comap, mem_stabilizer_iff]
   have hmem (s : S) : g⁻¹ * (s • g) ∈ M := by
     refine hM.2 ⟨N.mul_mem (N.inv_mem hgN) ?_, ?_⟩
     · exact hN s ▸ Subgroup.smul_mem_pointwise_smul g s N hgN
@@ -415,7 +410,8 @@ theorem map_mk'_fixedPoints_subgroup_of_coprime (N : Subgroup Γ) [N.Normal] [Qu
     (hcop : Nat.Coprime (Nat.card S) (Nat.card N))
     (hsolv : Group.IsSolvable S ∨ Group.IsSolvable N) :
     (FixedPoints.subgroup S Γ).map (QuotientGroup.mk' N) = FixedPoints.subgroup S (Γ ⧸ N) :=
-  map_fixedPoints_subgroup_of_coprime (QuotientGroup.mk'_surjective N) (fun _ _ => rfl)
+  map_fixedPoints_subgroup_of_coprime (QuotientGroup.mk'_surjective N)
+    (fun s x => (MulAction.Quotient.smul_mk N s x).symm)
     (by rwa [QuotientGroup.ker_mk']) (by rwa [QuotientGroup.ker_mk'])
 
 end Translation
