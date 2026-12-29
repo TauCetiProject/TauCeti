@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.RamificationInertia.Ramification
 public import Mathlib.RingTheory.WittVector.Basic
 
+import TauCeti.RingTheory.DiscreteValuationRing.IntegralBasis
 import TauCeti.RingTheory.DiscreteValuationRing.TotallyRamified
 import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
 import TauCeti.RingTheory.LocalRing.RingHom.Basic

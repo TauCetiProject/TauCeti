@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.AdicCompletion.Basic
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import Mathlib.RingTheory.RamificationInertia.Basic
 import Mathlib.LinearAlgebra.Dimension.OrzechProperty
 import TauCeti.NumberTheory.RamificationInertia.Tower
+import TauCeti.RingTheory.AdicCompletion.Finite
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
 import TauCeti.RingTheory.RamificationInertia.DiscreteValuationRing
 
@@ -25,6 +27,8 @@ basis, is treated in `TauCeti.RingTheory.DiscreteValuationRing.TotallyRamified`.
 
 ## Main results
 
+* `TauCeti.IsDiscreteValuationRing.finite_of_isPrecomplete`: over a complete local ring `R` whose
+  maximal ideal does not map to zero, `S` is finite if the residue extension is finite.
 * `TauCeti.IsDiscreteValuationRing.span_range_pow_mul_eq_top`: if the residue classes of the `y j`
   span `l` over `k`, then the products `ϖ ^ i * y j` with `i < e` span `S` over `R`. Here `R` can be
   any local ring over which `S` is finite.
@@ -44,17 +48,31 @@ open IsLocalRing Module
 
 namespace TauCeti.IsDiscreteValuationRing
 
-section Span
+section LocalBase
 
 variable {R S : Type*} [CommRing R] [IsLocalRing R] [CommRing S] [IsDomain S]
-  [IsDiscreteValuationRing S] [Algebra R S] [IsLocalHom (algebraMap R S)] [Module.Finite R S]
+  [IsDiscreteValuationRing S] [Algebra R S] [IsLocalHom (algebraMap R S)]
+
+/-- Let `R` be a complete local ring and `S` a discrete valuation ring over `R` whose residue field
+is finite over that of `R`. If the maximal ideal of `R` does not map to zero, then `S` is a finite
+`R`-module. -/
+theorem finite_of_isPrecomplete [IsPrecomplete (maximalIdeal R) R]
+    [Module.Finite (ResidueField R) (ResidueField S)]
+    (h : (maximalIdeal R).map (algebraMap R S) ≠ ⊥) : Module.Finite R S := by
+  have : Module.Finite R (ResidueField S) := .trans (ResidueField R) _
+  -- The extension of the maximal ideal is a positive power of the maximal ideal of `S`.
+  refine .of_radical_map_maximalIdeal_eq R S ?_
+  have he : (maximalIdeal S).ramificationIdx R ≠ 0 :=
+    (Ideal.ramificationIdx_pos_of_isDedekindDomain _ h).ne'
+  rw [map_maximalIdeal_eq_pow_ramificationIdx h, Ideal.radical_pow _ he,
+    Ideal.IsPrime.radical inferInstance]
 
 /-- Let `R` be a local ring and `S` a discrete valuation ring that is finite over `R`. Let `ϖ` be a
 uniformizer of `S` and `e` the ramification index of `S` over `R`. If the residue classes of
 elements `y j` of `S` span the residue field of `S` over that of `R`, then the products
 `ϖ ^ i * y j` with `i < e` span `S` over `R`. -/
-theorem span_range_pow_mul_eq_top {ι : Type*} {ϖ : S} (hϖ : Irreducible ϖ) {y : ι → S}
-    (hy : Submodule.span (ResidueField R) (Set.range (residue S ∘ y)) = ⊤) :
+theorem span_range_pow_mul_eq_top [Module.Finite R S] {ι : Type*} {ϖ : S} (hϖ : Irreducible ϖ)
+    {y : ι → S} (hy : Submodule.span (ResidueField R) (Set.range (residue S ∘ y)) = ⊤) :
     Submodule.span R (Set.range fun p : Fin ((maximalIdeal S).ramificationIdx R) × ι ↦
       ϖ ^ (p.1 : ℕ) * y p.2) = ⊤ := by
   set e := (maximalIdeal S).ramificationIdx R
@@ -93,7 +111,7 @@ theorem span_range_pow_mul_eq_top {ι : Type*} {ϖ : S} (hϖ : Irreducible ϖ) {
     ← hϖ.span_pow_eq_maximalIdeal_pow]
   exact Submodule.add_mem_sup hx (by simpa [Ideal.mem_span_singleton] using hs)
 
-end Span
+end LocalBase
 
 variable {R S : Type*} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
   [CommRing S] [IsDomain S] [IsDiscreteValuationRing S] [Algebra R S]

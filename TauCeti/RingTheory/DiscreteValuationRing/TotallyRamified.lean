@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.AdicCompletion.Basic
 public import Mathlib.RingTheory.AdjoinRoot
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
@@ -13,10 +12,8 @@ public import Mathlib.RingTheory.Polynomial.Eisenstein.Basic
 public import Mathlib.RingTheory.RamificationInertia.Ramification
 import TauCeti.Algebra.Polynomial.Derivative
 import TauCeti.Algebra.Ring.Units
-import TauCeti.RingTheory.AdicCompletion.Finite
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
 import TauCeti.RingTheory.DiscreteValuationRing.IntegralBasis
-import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
 import TauCeti.RingTheory.Polynomial.Eisenstein.DiscreteValuationRing
 import TauCeti.RingTheory.RamificationInertia.DiscreteValuationRing
 
@@ -29,7 +26,8 @@ every uniformizer `π` of `A` the powers `1, π, …, π ^ (e - 1)` form a basis
 the minimal polynomial `φ` of `π` over `R` is an Eisenstein polynomial of degree `e`. Hence
 `A ≃ R[X] ⧸ (φ)`, sending the class of `X` to `π`. Writing `ϖ` for a uniformizer of `R`, this
 polynomial is `φ = X ^ e + ϖ θ` with `deg θ < e` and `θ(0)` a unit, and `π ^ e = -ϖ θ(π)` with
-`θ(π)` a unit of `A`. If `R` is complete, then `A` is automatically finite over `R`.
+`θ(π)` a unit of `A`. If `R` is complete, then `A` is automatically finite over `R`
+(`TauCeti.IsDiscreteValuationRing.finite_of_isPrecomplete`).
 
 The main application is to a complete discrete valuation ring `A` of mixed characteristic
 `(0, p)` with perfect residue field `k`, over the Witt vectors `R = W(k)` through the unique ring
@@ -45,8 +43,7 @@ smaller than `e = v_A(ϖ)`. This makes the powers linearly independent over `R`,
 polynomial of degree `e` with unit leading coefficient vanishing at `π` an Eisenstein
 polynomial. Finiteness of `A` over `R` enters only through Nakayama's lemma, to pass from
 `A = R + R π + ⋯ + R π ^ (e - 1) + ϖ A`, which follows from the residue fields agreeing, to the
-spanning statement. Over a complete `R`, Nakayama's lemma for complete rings gives finiteness, more
-generally whenever the residue field of `A` is finite over that of `R`.
+spanning statement.
 
 ## Main results
 
@@ -55,8 +52,6 @@ generally whenever the residue field of `A` is finite over that of `R`.
 * `TauCeti.IsDiscreteValuationRing.linearIndependent_pow`: they are linearly independent over `R`.
 * `TauCeti.IsDiscreteValuationRing.isEisensteinAt_of_aeval_eq_zero`: a polynomial of degree `e`
   with unit leading coefficient and root `π` is Eisenstein.
-* `TauCeti.IsDiscreteValuationRing.finite_of_isPrecomplete`: over a complete local ring `R`
-  whose maximal ideal does not map to zero, `A` is finite if the residue extension is finite.
 * `TauCeti.IsDiscreteValuationRing.span_pow_eq_top`: if `A` is finite over `R` with the same residue
   field, they span `A`. Here `R` can be any local ring.
 * `TauCeti.IsDiscreteValuationRing.powerBasisOfIrreducible`: the power basis of `A` over `R`
@@ -207,20 +202,6 @@ section Generation
 
 variable {R A : Type*} [CommRing R] [IsLocalRing R] [CommRing A] [IsDomain A]
   [_root_.IsDiscreteValuationRing A] [Algebra R A] [IsLocalHom (algebraMap R A)]
-
-/-- Let `R` be a complete local ring and `A` a discrete valuation ring over `R` whose residue field
-is finite over that of `R`. If the maximal ideal of `R` does not map to zero, then `A` is a finite
-`R`-module. -/
-theorem finite_of_isPrecomplete [IsPrecomplete (maximalIdeal R) R]
-    [Module.Finite (ResidueField R) (ResidueField A)]
-    (h : (maximalIdeal R).map (algebraMap R A) ≠ ⊥) : Module.Finite R A := by
-  have : Module.Finite R (ResidueField A) := .trans (ResidueField R) _
-  -- The extension of the maximal ideal is a positive power of the maximal ideal of `A`.
-  refine .of_radical_map_maximalIdeal_eq R A ?_
-  have he : (maximalIdeal A).ramificationIdx R ≠ 0 :=
-    (Ideal.ramificationIdx_pos_of_isDedekindDomain _ h).ne'
-  rw [map_maximalIdeal_eq_pow_ramificationIdx h, Ideal.radical_pow _ he,
-    Ideal.IsPrime.radical inferInstance]
 
 /-- **The powers of a uniformizer span.** Let `R` be a local ring and `A` a discrete valuation ring
 that is finite over `R` and has the residue field of `R`. Then the powers `1, π, …, π ^ (e - 1)` of
