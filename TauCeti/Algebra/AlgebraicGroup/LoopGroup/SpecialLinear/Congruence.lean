@@ -99,6 +99,18 @@ theorem coe_positiveLoopMatrixHom_apply (g : WithConv (coordinateHopfAlgebra k n
         ((pointsMulEquiv (R := k) (A := R⟦X⟧) n g : Matrix (Fin n) (Fin n) R⟦X⟧) i j) :=
   (rfl)
 
+/-- The matrix of a positive loop is the matrix of the point over `R⸨t⸩` obtained from it by the
+coefficient inclusion `R⟦t⟧ → R⸨t⸩`. -/
+theorem pointsMulEquiv_mapValue_ofPowerSeriesAlg
+    (g : WithConv (coordinateHopfAlgebra k n →ₐ[k] R⟦X⟧)) :
+    pointsMulEquiv (R := k) (A := R⸨X⸩) n
+        (AlgHom.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k : R⟦X⟧ →ₐ[k] R⸨X⸩) g) =
+      positiveLoopMatrixHom k R n g := by
+  have h : (HahnSeries.ofPowerSeriesAlg ℤ k : R⟦X⟧ →ₐ[k] R⸨X⸩).toRingHom =
+      HahnSeries.ofPowerSeries ℤ R :=
+    RingHom.ext fun p ↦ congrFun (HahnSeries.coe_ofPowerSeriesAlg ℤ k) p
+  rw [pointsMulEquiv_mapValue, h, positiveLoopMatrixHom_apply]
+
 /-- The matrix of a positive loop is the matrix of the loop it defines: `positiveLoopMatrixHom`
 is the inclusion `TauCeti.HopfAlgebra.positiveLoopToLoop` of positive loops into loops, followed
 by the identification `pointsMulEquiv` of loops of `SLₙ` with matrices over `R⸨t⸩`. -/
@@ -107,15 +119,9 @@ theorem pointsMulEquiv_positiveLoopToLoop_app (R : CommAlgCat.{w} k)
     pointsMulEquiv (R := k) (A := R⸨X⸩) n
         ((HopfAlgebra.positiveLoopToLoop k (coordinateHopfAlgebra k n)).app R g) =
       positiveLoopMatrixHom k R n g := by
-  have h : (HahnSeries.ofPowerSeriesAlg ℤ k : R⟦X⟧ →ₐ[k] R⸨X⸩).toRingHom =
-      HahnSeries.ofPowerSeries ℤ R :=
-    RingHom.ext fun p ↦ congrFun (HahnSeries.coe_ofPowerSeriesAlg ℤ k) p
   rw [HopfAlgebra.positiveLoopToLoop_app_apply]
-  -- A positive loop at `R` is by definition a point of `coordinateHopfAlgebra k n` in `R⟦t⟧`, so
-  -- `pointsMulEquiv_mapValue` and `positiveLoopMatrixHom_apply` apply to it.
-  refine (pointsMulEquiv_mapValue k n (HahnSeries.ofPowerSeriesAlg ℤ k) g).trans ?_
-  rw [h]
-  exact (positiveLoopMatrixHom_apply g).symm
+  -- A positive loop at `R` is by definition a point of `coordinateHopfAlgebra k n` in `R⟦t⟧`.
+  exact pointsMulEquiv_mapValue_ofPowerSeriesAlg g
 
 variable (k R n) in
 /-- A positive loop of `SLₙ` is determined by its matrix over `R⸨t⸩`. -/

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.Finset.Card
 public import Mathlib.Order.UpperLower.Basic
+import Mathlib.Data.Set.Card
 import Mathlib.Order.Interval.Finset.Nat
 
 /-!
@@ -15,6 +16,8 @@ import Mathlib.Order.Interval.Finset.Nat
 A finite set closed under predecessors is a range (`Finset.eq_range_card_iff`); so is a finite
 lower set of naturals (`Finset.mem_iff_lt_card_of_isLowerSet`).
 Filtering `range h` by `c * s ≤ m` truncates the range at `m / c + 1` when `c > 0`.
+Every finite set with `n` elements is listed without repetition by `range n`
+(`Finset.exists_injOn_image_range_eq`).
 -/
 
 public section
@@ -56,5 +59,12 @@ theorem filter_range_mul_le {h c m : ℕ} (hc : 0 < c) :
 theorem filter_range_mul_le_of_div_lt {h c m : ℕ} (hc : 0 < c) (hm : m / c < h) :
     (range h).filter (fun s ↦ c * s ≤ m) = range (m / c + 1) := by
   rw [filter_range_mul_le hc, min_eq_right hm]
+
+/-- A finite set of `n` elements is listed without repetition by the first `n` natural numbers. -/
+theorem exists_injOn_image_range_eq {α : Type*} [DecidableEq α] [Nonempty α] {s : Finset α} {n : ℕ}
+    (hs : #s = n) : ∃ v : ℕ → α, Set.InjOn v (range n) ∧ (range n).image v = s := by
+  obtain ⟨v, hv⟩ := (range n).finite_toSet.exists_bijOn_of_encard_eq (t := (s : Set α))
+    (by rw [Set.encard_coe_eq_coe_finsetCard, Set.encard_coe_eq_coe_finsetCard, card_range, hs])
+  exact ⟨v, hv.injOn, by exact_mod_cast hv.image_eq⟩
 
 end Finset

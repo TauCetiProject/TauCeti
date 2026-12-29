@@ -11,7 +11,7 @@ public import TauCeti.RingTheory.DedekindDomain.SInteger.Unit
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Over
 import TauCeti.RingTheory.Valuation.Center
 import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.Basic
-import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.InertiaSubgroup
+import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.Inertia.Subgroup
 
 /-!
 # Galois action on Kummer roots of `S`-units

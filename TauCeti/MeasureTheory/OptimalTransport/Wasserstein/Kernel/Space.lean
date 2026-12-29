@@ -107,11 +107,7 @@ theorem lipschitzWith_comp_of_polishSpace {Y : Type*} [PseudoMetricSpace Y] [Pol
     (hκ₀ : ∃ x, HasFiniteMoment p (κ x)) :
     LipschitzWith L (fun μ : WassersteinSpace p X ↦ μ.comp κ hκ hκ₀) := by
   intro μ ν
-  have h (μ : WassersteinSpace p X) :
-      HasFiniteMoment p (κ ∘ₘ ((μ : ProbabilityMeasure X) : Measure X)) := by
-    simpa only [toMeasure_comp] using (μ.comp κ hκ hκ₀).hasFiniteMoment
-  simpa only [edist_def, toMeasure_comp] using
-    wassersteinEDist_comp_le_mul_of_polishSpace Fact.out (h μ) (h ν) hκ
+  simpa only [edist_def, toMeasure_comp] using wassersteinEDist_comp_le_mul_of_polishSpace hκ
 
 end Lipschitz
 

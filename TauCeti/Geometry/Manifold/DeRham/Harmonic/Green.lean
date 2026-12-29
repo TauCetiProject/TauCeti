@@ -232,14 +232,8 @@ theorem toL2Form_greenOperator_mem_graph_hodgeLaplacian
           (compactlySupportedForms.ofCompactSpace 𝓘(ℝ, CoordinateSpace n) M (k + 1)
             (harmonicProjection o hkl hkl' φ))) ∈
       (L2Form.hodgeLaplacian o hkl).graph := by
-  have hΔ : compactlySupportedForms.hodgeLaplacian o hkl'
-      (compactlySupportedForms.ofCompactSpace 𝓘(ℝ, CoordinateSpace n) M (k + 1)
-        (greenOperator o hkl hkl' φ)) =
-      compactlySupportedForms.ofCompactSpace 𝓘(ℝ, CoordinateSpace n) M (k + 1) φ -
-        compactlySupportedForms.ofCompactSpace 𝓘(ℝ, CoordinateSpace n) M (k + 1)
-          (harmonicProjection o hkl hkl' φ) :=
-    Subtype.ext (by simp)
-  rw [← map_sub, ← hΔ]
+  rw [← compactlySupportedForms.toL2Form_ofCompactSpace_sub, ← hodgeLaplacian_greenOperator,
+    ← compactlySupportedForms.hodgeLaplacian_ofCompactSpace]
   exact L2Form.toL2Form_mem_graph_hodgeLaplacian o hkl hkl' _
 
 end L2

@@ -15,13 +15,11 @@ import Mathlib.Probability.Kernel.Composition.MeasureCompProd
 import TauCeti.Analysis.Convex.Cocoercive
 import TauCeti.MeasureTheory.Measure.WithDensity
 import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Kernel.Basic
-import TauCeti.Probability.Distributions.Chi.Gaussian
 import TauCeti.Probability.Distributions.Gaussian.Affine
 import TauCeti.Probability.Distributions.Gaussian.Density
 import TauCeti.Probability.Kernel.Composition.Power
 import TauCeti.Probability.Kernel.Randomization
 import TauCeti.Probability.Moments.SecondOrder
-import TauCeti.Probability.Moments.Variance
 
 /-!
 # The unadjusted Langevin kernel

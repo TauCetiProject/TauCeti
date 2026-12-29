@@ -11,6 +11,8 @@ public import TauCeti.MeasureTheory.OptimalTransport.Duality.Compact
 public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Duality
 public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.FiniteSupport
 public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Pushforward
+import Mathlib.MeasureTheory.Integral.BoundedContinuousFunction
+import TauCeti.MeasureTheory.OptimalTransport.Duality.LowerSemicontinuous
 import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Infinity.Basic
 import TauCeti.Probability.Kernel.Composition.Power
 
@@ -33,7 +35,8 @@ The ground space `Y` is a separable pseudometric space whose measurable structur
 standard Borel and contains the open sets, for instance a Polish metric space with its Borel
 σ-algebra. The two-kernel estimate only requires measurable source spaces; the Lipschitz
 corollary also requires an extended pseudometric on the source. Both mixtures are assumed to
-have finite `p`-moment.
+have finite `p`-moment. Into a Polish space, strong duality with bounded continuous potentials gives
+both estimates for every exponent `0 ≤ p ≤ ∞` and without conditions on the moments.
 
 A Markov kernel that multiplies the Wasserstein distance between probability measures by at most
 `c` moves the law of its chain towards any probability measure `ν` up to the *one-step defect*
@@ -53,8 +56,9 @@ for every exponent `1 ≤ p` on a standard Borel extended pseudometric space wit
   the `L^p (π)` seminorm of any almost-everywhere bound on the pointwise distances of the kernels;
 * `TauCeti.wassersteinEDist_comp_le_mul` — a Markov kernel with `W_p (κ x, κ y) ≤ L d(x, y)`
   satisfies `W_p (κ ∘ₘ μ, κ ∘ₘ ν) ≤ L W_p (μ, ν)`;
-* `TauCeti.wassersteinEDist_comp_le_mul_of_polishSpace` — the same between Polish spaces for every
-  exponent `1 ≤ p ≤ ∞`;
+* `TauCeti.wassersteinEDist_comp_le_eLpNorm_of_polishSpace`,
+  `TauCeti.wassersteinEDist_comp_le_mul_of_polishSpace` — the same into a Polish space, for every
+  exponent `0 ≤ p ≤ ∞` and without conditions on the moments;
 * `ProbabilityTheory.Kernel.wassersteinEDist_pow_comp_le` — on a bounded space, iterating gives
   `W_p ((κ ^ t) ∘ₘ μ, (κ ^ t) ∘ₘ ν) ≤ L ^ t W_p (μ, ν)` for a Markov kernel `κ` on it.
 * `ProbabilityTheory.Kernel.wassersteinEDist_pow_comp_le_add` — the law after `k` steps is within
@@ -97,6 +101,25 @@ first against the kernels and then against `π` turns its dual value into
 `∫ (Φ x + Ψ x') dπ`, and weak duality for the pair `(κ x, η x')` bounds each `Φ x + Ψ x'` by the
 `p`-th power of `W_p (κ x, η x')` plus the quantization displacements
 (`TauCeti.ofReal_integral_add_integral_le_wassersteinEDist_add_rpow`). -/
+
+omit [PseudoMetricSpace Y] [OpensMeasurableSpace Y] [TopologicalSpace.SeparableSpace Y] in
+/-- The dual value of two potentials for two mixtures is the integral, against a coupling of the
+sources, of their dual values for the pairs of kernel laws. -/
+private theorem kantorovichDualValue_comp_comp_eq_integral {μ : Measure X} {ν : Measure X'}
+    {κ : Kernel X Y} {η : Kernel X' Y} {π : Measure (X × X')} (hπ : IsCoupling π μ ν)
+    {f₁ f₂ : Y → ℝ} (hf₁ : Integrable f₁ (κ ∘ₘ μ)) (hf₂ : Integrable f₂ (η ∘ₘ ν)) :
+    kantorovichDualValue (κ ∘ₘ μ) (η ∘ₘ ν) f₁ f₂ =
+      ∫ z, ((∫ y, f₁ y ∂κ z.1) + ∫ y, f₂ y ∂η z.2) ∂π := by
+  -- a mixture is the composition of its kernel with a constant kernel, so integrals against
+  -- it are iterated integrals
+  rw [Measure.comp_eq_comp_const_apply] at hf₁ hf₂
+  have hF₁ : Integrable (fun x ↦ ∫ y, f₁ y ∂κ x) μ := by
+    simpa only [Kernel.const_apply] using hf₁.integral_comp
+  have hF₂ : Integrable (fun x ↦ ∫ y, f₂ y ∂η x) ν := by
+    simpa only [Kernel.const_apply] using hf₂.integral_comp
+  rw [kantorovichDualValue_def, Measure.comp_eq_comp_const_apply, Measure.comp_eq_comp_const_apply,
+    Kernel.integral_comp hf₁, Kernel.integral_comp hf₂, Kernel.const_apply, Kernel.const_apply,
+    ← kantorovichDualValue_def, kantorovichDualValue_eq_integral hπ hF₁ hF₂]
 
 /-- **Duality on a finite subspace.** For measurable maps `q₁`, `q₂` into a finite subspace `t`, if
 the distance of the kernel laws, enlarged by the two displacements of `q₁` and `q₂`, is almost
@@ -143,24 +166,14 @@ private theorem wassersteinEDist_map_comp_map_comp_le_eLpNorm (hp1 : 1 ≤ p) (h
   have hf₂ (ρ : Measure Y) [IsFiniteMeasure ρ] : Integrable (fun y ↦ ψ (q₂ y)) ρ :=
     .of_bound (hψc.measurable.comp hq₂).aestronglyMeasurable Cψ
       (.of_forall fun y ↦ hCψ _ (mem_univ _))
-  -- a mixture is the composition of its kernel with a constant kernel, so integrals against
-  -- it are iterated integrals
-  have hint₁ : ∫ y, φ (q₁ y) ∂(κ ∘ₘ μ) = ∫ x, ∫ y, φ (q₁ y) ∂κ x ∂μ := by
-    rw [Measure.comp_eq_comp_const_apply, Kernel.integral_comp (hf₁ _), Kernel.const_apply]
-  have hint₂ : ∫ y, ψ (q₂ y) ∂(η ∘ₘ ν) = ∫ x, ∫ y, ψ (q₂ y) ∂η x ∂ν := by
-    rw [Measure.comp_eq_comp_const_apply, Kernel.integral_comp (hf₂ _), Kernel.const_apply]
-  have hF₁ : Integrable (fun x ↦ ∫ y, φ (q₁ y) ∂κ x) μ := by
-    simpa only [Kernel.const_apply] using (hf₁ ((κ ∘ₖ Kernel.const Unit μ) ())).integral_comp
-  have hF₂ : Integrable (fun x ↦ ∫ y, ψ (q₂ y) ∂η x) ν := by
-    simpa only [Kernel.const_apply] using (hf₂ ((η ∘ₖ Kernel.const Unit ν) ())).integral_comp
   -- integrating the potentials against the kernels turns the dual value into an integral
   -- against the source coupling
   have hvalue : kantorovichDualValue α β φ ψ =
       ∫ z, ((∫ y, φ (q₁ y) ∂κ z.1) + ∫ y, ψ (q₂ y) ∂η z.2) ∂π := by
     rw [kantorovichDualValue_def,
       integral_map hq₁.aemeasurable hφc.aestronglyMeasurable,
-      integral_map hq₂.aemeasurable hψc.aestronglyMeasurable, hint₁, hint₂,
-      ← kantorovichDualValue_def, kantorovichDualValue_eq_integral hπ hF₁ hF₂]
+      integral_map hq₂.aemeasurable hψc.aestronglyMeasurable, ← kantorovichDualValue_def,
+      kantorovichDualValue_comp_comp_eq_integral hπ (hf₁ _) (hf₂ _)]
   rw [hvalue]
   refine TauCeti.MeasureTheory.ofReal_integral_le_lintegral_ofReal.trans
     (lintegral_mono_ae (hκη.mono fun z hz ↦ ?_))
@@ -276,20 +289,19 @@ theorem wassersteinEDist_comp_le_eLpNorm (hp1 : 1 ≤ p) (hp : p ≠ ∞)
         rw [← hδε]
         ring
 
-/-- **Wasserstein-Lipschitz Markov kernels.** If the laws of a Markov kernel `κ` into a
-separable pseudometric space with a standard Borel measurable structure satisfy
-`W_p (κ x, κ y) ≤ L d(x, y)` for a finite exponent `1 ≤ p < ∞`, then
-`W_p (κ ∘ₘ μ, κ ∘ₘ ν) ≤ L W_p (μ, ν)` for all probability measures `μ` and `ν` whose mixtures have
-finite `p`-moment. -/
-theorem wassersteinEDist_comp_le_mul [PseudoEMetricSpace X] (hp1 : 1 ≤ p) (hp : p ≠ ∞)
-    {μ ν : Measure X} [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
-    {κ : Kernel X Y} [IsMarkovKernel κ]
-    (hκμ : HasFiniteMoment p (κ ∘ₘ μ)) (hκν : HasFiniteMoment p (κ ∘ₘ ν)) {L : ℝ≥0}
-    (hκ : ∀ x y, wassersteinEDist p (κ x) (κ y) ≤ L * edist x y) :
+omit [OpensMeasurableSpace Y] [TopologicalSpace.SeparableSpace Y] [StandardBorelSpace Y] in
+/-- If every coupling of the sources bounds the distance of the mixtures by the `L^p` seminorm of a
+bound on the distances of the kernel laws, then a kernel with `W_p (κ x, κ y) ≤ L d(x, y)`
+multiplies distances by at most `L`. -/
+private theorem wassersteinEDist_comp_le_mul_of_forall_isCoupling [PseudoEMetricSpace X]
+    {μ ν : Measure X} [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] {κ : Kernel X Y} {L : ℝ≥0}
+    (hκ : ∀ x y, wassersteinEDist p (κ x) (κ y) ≤ L * edist x y)
+    (h : ∀ (π : Measure (X × X)) (g : X × X → ℝ≥0∞), IsCoupling π μ ν →
+      (∀ z, wassersteinEDist p (κ z.1) (κ z.2) ≤ g z) →
+      wassersteinEDist p (κ ∘ₘ μ) (κ ∘ₘ ν) ≤ eLpNorm g p π) :
     wassersteinEDist p (κ ∘ₘ μ) (κ ∘ₘ ν) ≤ L * wassersteinEDist p μ ν := by
   rcases eq_or_ne L 0 with rfl | hL
-  · simpa using wassersteinEDist_comp_le_eLpNorm hp1 hp hκμ hκν (isCoupling_prod μ ν)
-      (g := 0) (.of_forall fun z ↦ by simpa using hκ z.1 z.2)
+  · simpa using h _ 0 (isCoupling_prod μ ν) fun z ↦ by simpa using hκ z.1 z.2
   -- every coupling of the sources bounds the mixtures, with its objective scaled by `L`
   have hcoupling : ∀ π, IsCoupling π μ ν → wassersteinEDist p (κ ∘ₘ μ) (κ ∘ₘ ν) ≤
       L * eLpNorm (fun z : X × X ↦ edist z.1 z.2) p π := by
@@ -297,8 +309,7 @@ theorem wassersteinEDist_comp_le_mul [PseudoEMetricSpace X] (hp1 : 1 ≤ p) (hp 
     by_cases hd : AEStronglyMeasurable (fun z : X × X ↦ edist z.1 z.2) π
     swap
     · simp [eLpNorm_of_not_aestronglyMeasurable hd, hL]
-    refine (wassersteinEDist_comp_le_eLpNorm hp1 hp hκμ hκν hπ
-      (g := fun z ↦ L * edist z.1 z.2) (.of_forall fun z ↦ hκ z.1 z.2)).trans ?_
+    refine (h π (fun z ↦ L * edist z.1 z.2) hπ fun z ↦ hκ z.1 z.2).trans ?_
     exact eLpNorm_le_nnreal_smul_eLpNorm_of_ae_le_mul'
       (hd.aemeasurable.const_mul _).aestronglyMeasurable (.of_forall fun z ↦ by simp) p
   by_contra hbound
@@ -312,36 +323,89 @@ theorem wassersteinEDist_comp_le_mul [PseudoEMetricSpace X] (hp1 : 1 ≤ p) (hp 
     simpa only [mul_comm] using ENNReal.mul_lt_of_lt_div hπlt
   exact (hcoupling π hπ).not_gt hobj
 
-/-- **Wasserstein-Lipschitz Markov kernels between Polish spaces**, for every exponent
-`1 ≤ p ≤ ∞`. If the laws of a Markov kernel `κ` satisfy `W_p (κ x, κ y) ≤ L d(x, y)`, then
+/-- **Wasserstein-Lipschitz Markov kernels.** If the laws of a Markov kernel `κ` into a
+separable pseudometric space with a standard Borel measurable structure satisfy
+`W_p (κ x, κ y) ≤ L d(x, y)` for a finite exponent `1 ≤ p < ∞`, then
 `W_p (κ ∘ₘ μ, κ ∘ₘ ν) ≤ L W_p (μ, ν)` for all probability measures `μ` and `ν` whose mixtures have
-finite `p`-moment. For `p < ∞` this is `TauCeti.wassersteinEDist_comp_le_mul`, and `W_∞` is the
-supremum of the distances for finite exponents. -/
-theorem wassersteinEDist_comp_le_mul_of_polishSpace [PseudoEMetricSpace X]
-    {Y : Type*} [PseudoMetricSpace Y] [PolishSpace Y] [MeasurableSpace Y] [BorelSpace Y]
-    (hp1 : 1 ≤ p) {μ ν : Measure X} [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
+finite `p`-moment. -/
+theorem wassersteinEDist_comp_le_mul [PseudoEMetricSpace X] (hp1 : 1 ≤ p) (hp : p ≠ ∞)
+    {μ ν : Measure X} [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
     {κ : Kernel X Y} [IsMarkovKernel κ]
     (hκμ : HasFiniteMoment p (κ ∘ₘ μ)) (hκν : HasFiniteMoment p (κ ∘ₘ ν)) {L : ℝ≥0}
     (hκ : ∀ x y, wassersteinEDist p (κ x) (κ y) ≤ L * edist x y) :
-    wassersteinEDist p (κ ∘ₘ μ) (κ ∘ₘ ν) ≤ L * wassersteinEDist p μ ν := by
+    wassersteinEDist p (κ ∘ₘ μ) (κ ∘ₘ ν) ≤ L * wassersteinEDist p μ ν :=
+  wassersteinEDist_comp_le_mul_of_forall_isCoupling hκ fun _ _ hπ hg ↦
+    wassersteinEDist_comp_le_eLpNorm hp1 hp hκμ hκν hπ (.of_forall hg)
+
+section Polish
+
+variable {Y : Type*} [PseudoMetricSpace Y] [PolishSpace Y] [MeasurableSpace Y] [BorelSpace Y]
+  {μ : Measure X} {ν : Measure X'} [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
+  {κ : Kernel X Y} {η : Kernel X' Y} [IsMarkovKernel κ] [IsMarkovKernel η]
+
+/-- The case of a finite positive exponent in `wassersteinEDist_comp_le_eLpNorm_of_polishSpace`:
+integrate bounded continuous dual potentials against the kernels and the source coupling, and apply
+weak duality to each pair of kernel laws. -/
+private theorem wassersteinEDist_comp_le_eLpNorm_of_polishSpace_of_ne_top (hp0 : p ≠ 0)
+    (hp : p ≠ ∞) {π : Measure (X × X')} (hπ : IsCoupling π μ ν) {g : X × X' → ℝ≥0∞}
+    (hg : AEMeasurable g π) (hκη : ∀ᵐ z ∂π, wassersteinEDist p (κ z.1) (η z.2) ≤ g z) :
+    wassersteinEDist p (κ ∘ₘ μ) (η ∘ₘ ν) ≤ eLpNorm g p π := by
+  have hr : 0 < p.toReal := ENNReal.toReal_pos hp0 hp
+  refine (ENNReal.rpow_le_rpow_iff hr).1 ?_
+  rw [wassersteinEDist_rpow_eq_transportCost measurable_edist hp0 hp,
+    eLpNorm_rpow_eq_lintegral hp0 hp hg]
+  have hc : Continuous fun z : Y × Y ↦ edist z.1 z.2 ^ p.toReal :=
+    ENNReal.continuous_rpow_const.comp continuous_edist
+  refine (isLUB_ofReal_kantorovichDualValue_boundedContinuous_of_lowerSemicontinuous
+    hc.lowerSemicontinuous).2 ?_
+  rintro _ ⟨φ, ψ, hfeas, rfl⟩
+  rw [kantorovichDualValue_comp_comp_eq_integral hπ (φ.integrable _) (ψ.integrable _)]
+  refine TauCeti.MeasureTheory.ofReal_integral_le_lintegral_ofReal.trans
+    (lintegral_mono_ae (hκη.mono fun z hz ↦ ?_))
+  refine le_trans ?_ (ENNReal.rpow_le_rpow hz hr.le)
+  rw [wassersteinEDist_rpow_eq_transportCost measurable_edist hp0 hp, ← kantorovichDualValue_def]
+  exact hfeas.ofReal_kantorovichDualValue_le_transportCost (φ.integrable _) (ψ.integrable _)
+
+/-- **The Wasserstein distance of two mixtures in a Polish space.** For Markov kernels `κ` and `η`
+into a Polish space and every exponent `0 ≤ p ≤ ∞`, the Wasserstein distance of the mixtures
+`κ ∘ₘ μ` and `η ∘ₘ ν` is at most the `L^p (π)` seminorm of any `π`-almost-everywhere bound `g` on
+the pointwise distance `(x, x') ↦ W_p (κ x, η x')`, for every coupling `π` of `μ` and `ν`. Unlike in
+`TauCeti.wassersteinEDist_comp_le_eLpNorm`, the mixtures need not have finite moments. -/
+theorem wassersteinEDist_comp_le_eLpNorm_of_polishSpace {π : Measure (X × X')}
+    (hπ : IsCoupling π μ ν) {g : X × X' → ℝ≥0∞}
+    (hκη : ∀ᵐ z ∂π, wassersteinEDist p (κ z.1) (η z.2) ≤ g z) :
+    wassersteinEDist p (κ ∘ₘ μ) (η ∘ₘ ν) ≤ eLpNorm g p π := by
+  -- a bound that is not almost everywhere measurable has infinite seminorm
+  by_cases hg : AEStronglyMeasurable g π
+  swap
+  · simp [eLpNorm_of_not_aestronglyMeasurable hg]
+  have hfin {q : ℝ≥0∞} (hq : q ≠ ∞) (hqp : q ≤ p) :
+      wassersteinEDist q (κ ∘ₘ μ) (η ∘ₘ ν) ≤ eLpNorm g q π := by
+    rcases eq_or_ne q 0 with rfl | hq0
+    · rw [wassersteinEDist_exponent_zero measurable_edist ⟨_, isCoupling_prod _ _⟩]
+      exact zero_le
+    · exact wassersteinEDist_comp_le_eLpNorm_of_polishSpace_of_ne_top hq0 hq hπ hg.aemeasurable
+        (hκη.mono fun z hz ↦ (wassersteinEDist_mono_exponent hqp _ _).trans hz)
   rcases eq_or_ne p ∞ with rfl | hp
-  · rw [wassersteinEDist_top_eq_iSup]
-    refine iSup_le fun q ↦ ?_
-    -- The bound for finite exponents applies to the exponent `max q 1`.
-    have hmom {ρ : Measure Y} [IsProbabilityMeasure ρ] (h : HasFiniteMoment ∞ ρ) :
-        HasFiniteMoment (max q 1 : ℝ≥0) ρ :=
-      hasFiniteMoment_def.2 ((hasFiniteMoment_def.1 h).imp fun _ h ↦ h.mono_exponent le_top)
-    calc wassersteinEDist q (κ ∘ₘ μ) (κ ∘ₘ ν)
-        ≤ wassersteinEDist (max q 1 : ℝ≥0) (κ ∘ₘ μ) (κ ∘ₘ ν) :=
-          wassersteinEDist_mono_exponent (ENNReal.coe_le_coe.2 (le_max_left q 1)) _ _
-      _ ≤ L * wassersteinEDist (max q 1 : ℝ≥0) μ ν :=
-          wassersteinEDist_comp_le_mul (ENNReal.one_le_coe_iff.2 (le_max_right q 1))
-            ENNReal.coe_ne_top (hmom hκμ) (hmom hκν)
-            fun x y ↦ (wassersteinEDist_mono_exponent le_top _ _).trans (hκ x y)
-      _ ≤ L * wassersteinEDist ∞ μ ν := by
-          gcongr
-          exact wassersteinEDist_mono_exponent le_top μ ν
-  · exact wassersteinEDist_comp_le_mul hp1 hp hκμ hκν hκ
+  · -- `W_∞` is the supremum of the distances for finite exponents
+    have : IsProbabilityMeasure π := hπ.isProbabilityMeasure
+    rw [wassersteinEDist_top_eq_iSup]
+    exact iSup_le fun q ↦ (hfin ENNReal.coe_ne_top le_top).trans
+      (eLpNorm_le_eLpNorm_of_exponent_le le_top)
+  · exact hfin hp le_rfl
+
+/-- **Wasserstein-Lipschitz Markov kernels into Polish spaces**, for every exponent `0 ≤ p ≤ ∞`. If
+the laws of a Markov kernel `κ` satisfy `W_p (κ x, κ y) ≤ L d(x, y)`, then
+`W_p (κ ∘ₘ μ, κ ∘ₘ ν) ≤ L W_p (μ, ν)` for all probability measures `μ` and `ν`. Unlike in
+`TauCeti.wassersteinEDist_comp_le_mul`, the mixtures need not have finite moments. -/
+theorem wassersteinEDist_comp_le_mul_of_polishSpace [PseudoEMetricSpace X] {μ ν : Measure X}
+    [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] {κ : Kernel X Y} [IsMarkovKernel κ] {L : ℝ≥0}
+    (hκ : ∀ x y, wassersteinEDist p (κ x) (κ y) ≤ L * edist x y) :
+    wassersteinEDist p (κ ∘ₘ μ) (κ ∘ₘ ν) ≤ L * wassersteinEDist p μ ν :=
+  wassersteinEDist_comp_le_mul_of_forall_isCoupling hκ fun _ _ hπ hg ↦
+    wassersteinEDist_comp_le_eLpNorm_of_polishSpace hπ (.of_forall hg)
+
+end Polish
 
 end TauCeti
 

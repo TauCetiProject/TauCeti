@@ -16,6 +16,10 @@ Restriction along an open immersion `j : U ⟶ Y` is lax monoidal with invertibl
 The restriction--pullback isomorphism identifies this tensor map with the inverse of the
 canonical pullback comparison (`Scheme.Modules.restrictFunctorIsoPullback_inv_app_tensor`).
 
+Call a module `M` flat if tensoring with `M` is exact on all modules. Flatness passes to open
+subschemes (`Scheme.Modules.preservesFiniteLimits_tensorLeft_restrict`): a module `N` on `U` is the
+restriction of `j_* N`, so `M|_U ⊗ N` is the restriction of `M ⊗ j_* N`.
+
 ## References
 
 * G. M. Kelly, *Doctrinal adjunction*, Lecture Notes in Mathematics 420 (1974).
@@ -24,6 +28,7 @@ canonical pullback comparison (`Scheme.Modules.restrictFunctorIsoPullback_inv_ap
 public section
 
 open CategoryTheory MonoidalCategory Functor.LaxMonoidal Functor.OplaxMonoidal
+open CategoryTheory.Limits hiding pullback
 
 namespace AlgebraicGeometry.Scheme.Modules
 
@@ -90,6 +95,21 @@ lemma restrictFunctorIsoPullback_inv_app_tensor (M N : Y.Modules) :
       (restrictAdjunction_counit_app_tensor j) M N).symm
   rw [hd] at h
   exact h
+
+/-- The restriction of a flat module along an open immersion is flat: tensoring with `M|_U` is the
+exact functor `N ↦ (M ⊗ j_* N)|_U`. -/
+instance preservesFiniteLimits_tensorLeft_restrict (M : Y.Modules)
+    [PreservesFiniteLimits (tensorLeft M)] : PreservesFiniteLimits (tensorLeft (M.restrict j)) := by
+  have : (pushforward j).IsRightAdjoint := (restrictAdjunction j).isRightAdjoint
+  have : PreservesFiniteLimits (pullback j) :=
+    preservesFiniteLimits_of_natIso (restrictFunctorIsoPullback j)
+  have : PreservesFiniteLimits (pushforward j ⋙ tensorLeft M ⋙ pullback j) := inferInstance
+  exact preservesFiniteLimits_of_natIso (F := pushforward j ⋙ tensorLeft M ⋙ pullback j)
+    (Functor.isoWhiskerLeft (pushforward j) (Functor.Monoidal.commTensorLeft (pullback j) M).symm ≪≫
+      (Functor.associator _ _ _).symm ≪≫
+      Functor.isoWhiskerRight (asIso (pullbackPushforwardAdjunction j).counit) (tensorLeft _) ≪≫
+      Functor.leftUnitor _ ≪≫
+      (curriedTensor _).mapIso ((restrictFunctorIsoPullback j).app M).symm)
 
 end OpenImmersion
 
