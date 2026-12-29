@@ -27,6 +27,8 @@ of a tensor product. No Noetherian hypothesis is made.
   prime is integrally closed.
 * `IsLocalization.forall_isDomain_and_isIntegrallyClosed`: a localization of a normal ring is
   normal (Stacks, Lemma 10.37.13 (037C)).
+* `IsIntegrallyClosed.of_localizationAway_of_forall_dvd`: a domain is integrally closed if it is so
+  after inverting `x` and after inverting `y`, where `x ≠ 0` and `y` is a nonzerodivisor modulo `x`.
 * `RingEquiv.forall_isDomain_and_isIntegrallyClosed`: normality is invariant under ring
   isomorphisms.
 * `TauCeti.forall_isDomain_and_isIntegrallyClosed_of_isIntegrallyClosed`: an integrally closed
@@ -65,6 +67,56 @@ theorem IsLocalization.forall_isDomain_and_isIntegrallyClosed {R : Type*} [CommR
     (IsLocalization.algEquiv (q.under R).primeCompl _ (Localization.AtPrime q)).toRingEquiv
   obtain ⟨_, _⟩ := hR (q.under R)
   exact ⟨e.symm.toMulEquiv.isDomain _, IsIntegrallyClosed.of_equiv e⟩
+
+/-- If inverting `x` in a domain `R` gives an integrally closed ring, an element of the fraction
+field integral over `R` has a power of `x` as a denominator. -/
+private theorem IsLocalization.Away.exists_pow_mul_eq_algebraMap_of_isIntegral {R S K : Type*}
+    [CommRing R] [IsDomain R] [CommRing S] [Algebra R S] [IsIntegrallyClosed S] [Field K]
+    [Algebra R K] [IsFractionRing R K] {x : R} (hx : x ≠ 0) [IsLocalization.Away x S] {f : K}
+    (hf : IsIntegral R f) : ∃ (n : ℕ) (c : R), algebraMap R K x ^ n * f = algebraMap R K c := by
+  have hle : Submonoid.powers x ≤ nonZeroDivisors R :=
+    powers_le_nonZeroDivisors_of_noZeroDivisors hx
+  let := localizationAlgebraOfSubmonoidLe S K _ _ hle
+  have := localization_isScalarTower_of_submonoid_le S K _ _ hle
+  have := IsFractionRing.isFractionRing_of_isDomain_of_isLocalization (.powers x) S K
+  obtain ⟨g, rfl⟩ := (isIntegrallyClosed_iff K).mp ‹_› (hf.tower_top (A := S))
+  obtain ⟨n, c, hc⟩ := IsLocalization.Away.surj x g
+  refine ⟨n, c, ?_⟩
+  rw [IsScalarTower.algebraMap_apply R S K, ← map_pow, ← map_mul, mul_comm, hc,
+    ← IsScalarTower.algebraMap_apply]
+
+/-- **Normality from two localizations.** Let `x ≠ 0` and `y` be elements of a domain `R` such that
+`y` is a nonzerodivisor modulo `x`. If the localizations of `R` away from `x` and away from `y` are
+integrally closed, then so is `R`: it is their intersection in the fraction field. -/
+theorem IsIntegrallyClosed.of_localizationAway_of_forall_dvd {R S T : Type*} [CommRing R]
+    [IsDomain R] [CommRing S] [Algebra R S] [CommRing T] [Algebra R T] {x y : R} (hx : x ≠ 0)
+    (hxy : ∀ c, x ∣ y * c → x ∣ c) [IsLocalization.Away x S] [IsLocalization.Away y T]
+    [IsIntegrallyClosed S] [IsIntegrallyClosed T] : IsIntegrallyClosed R := by
+  let K := FractionRing R
+  have hxK : algebraMap R K x ≠ 0 := (map_ne_zero_iff _ (IsFractionRing.injective R K)).mpr hx
+  have hpow (n : ℕ) : ∀ c, x ∣ y ^ n * c → x ∣ c := by
+    induction n with
+    | zero => simp
+    | succ n ih => exact fun c h ↦ ih c (hxy _ (by rwa [pow_succ', mul_assoc] at h))
+  -- a power of `x` dividing `y ^ n * c` divides `c`, one factor at a time
+  have hdvd (m n : ℕ) : ∀ c, x ^ m ∣ y ^ n * c → x ^ m ∣ c := by
+    induction m with
+    | zero => simp
+    | succ m ih =>
+      intro c h
+      obtain ⟨d, rfl⟩ := ih c ((pow_dvd_pow x m.le_succ).trans h)
+      rw [pow_succ, mul_left_comm, mul_dvd_mul_iff_left (pow_ne_zero m hx)] at h
+      exact pow_succ x m ▸ mul_dvd_mul_left _ (hpow n d h)
+  refine (isIntegrallyClosed_iff K).mpr fun {f} hf ↦ ?_
+  obtain ⟨m, c, hc⟩ := IsLocalization.Away.exists_pow_mul_eq_algebraMap_of_isIntegral (S := S) hx hf
+  obtain ⟨n, d, hd⟩ : ∃ (n : ℕ) (d : R), algebraMap R K y ^ n * f = algebraMap R K d := by
+    rcases eq_or_ne y 0 with rfl | hy
+    · exact ⟨1, 0, by simp⟩
+    · exact IsLocalization.Away.exists_pow_mul_eq_algebraMap_of_isIntegral (S := T) hy hf
+  obtain ⟨e, rfl⟩ := hdvd m n c ⟨d, IsFractionRing.injective R K (by
+    rw [map_mul, map_mul, map_pow, map_pow, ← hc, ← hd, mul_left_comm])⟩
+  rw [map_mul, map_pow] at hc
+  exact ⟨e, (mul_left_cancel₀ (pow_ne_zero m hxK) hc).symm⟩
 
 /-- **Normality is invariant under ring isomorphisms.** If every localization of `R` at a prime is
 an integrally closed domain and `R ≃+* S`, then so is every localization of `S` at a prime: along

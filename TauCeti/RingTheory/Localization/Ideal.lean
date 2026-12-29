@@ -263,6 +263,14 @@ theorem algebraMap_dvd_algebraMap_iff {a b : R} :
     algebraMap_mem_map_algebraMap_iff M]
   simp_rw [Ideal.mem_span_singleton]
 
+/-- A prime element dividing no element of `M` remains prime in the localization at `M`, provided it
+does not become zero there. The latter is automatic when `M` consists of nonzerodivisors. -/
+theorem prime_algebraMap {p : R} (hp : Prime p) (hp₀ : algebraMap R S p ≠ 0)
+    (h : ∀ m ∈ M, ¬p ∣ m) : Prime (algebraMap R S p) := by
+  rw [← Ideal.span_singleton_prime hp₀, ← Set.image_singleton, ← Ideal.map_span]
+  exact isPrime_of_isPrime_disjoint M S _ ((Ideal.span_singleton_prime hp.ne_zero).mpr hp)
+    (Set.disjoint_left.mpr fun m hm hmp ↦ h m hm (Ideal.mem_span_singleton.mp hmp))
+
 /-- **Common denominators in an extended ideal.** For finitely many elements of the extension of
 an ideal `I` to the localization at `M`, a single element of `M` multiplies each of them into the
 image of `I`. -/

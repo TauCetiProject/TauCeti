@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.Ideal.MinimalPrime.Finite
 public import TauCeti.RingTheory.Spectrum.Prime.Topology
 
 import Mathlib.GroupTheory.MonoidLocalization.UniqueFactorization
+import TauCeti.RingTheory.Localization.Ideal
 import TauCeti.RingTheory.Localization.NumDen
 import Mathlib.RingTheory.UniqueFactorizationDomain.Ideal
 
@@ -185,10 +186,9 @@ theorem IsAffineOpen.exists_prime_eq_span_of_mem_minimalPrimes
   have hspan : (Ideal.span {π}).map (algebraMap R (Localization.AtPrime p)) =
       Ideal.span {algebraMap R _ π} := by
     rw [Ideal.map_span, Set.image_singleton]
-  have hprime : Prime (algebraMap R (Localization.AtPrime p) π) := by
-    refine (Ideal.span_singleton_prime ((map_ne_zero_iff _ hinj).mpr hπ.ne_zero)).mp ?_
-    rw [← hspan]
-    exact Ideal.isPrime_map_of_isLocalizationAtPrime p hπp
+  have hprime : Prime (algebraMap R (Localization.AtPrime p) π) :=
+    IsLocalization.prime_algebraMap p.primeCompl hπ ((map_ne_zero_iff _ hinj).mpr hπ.ne_zero)
+      fun _ hm h ↦ hm (p.mem_of_dvd h hπq)
   have hdvd : π' ∣ algebraMap R _ π := Ideal.mem_span_singleton.mp (hqP' hπq)
   have hP'eq : Ideal.span {π'} = Ideal.span {algebraMap R _ π} :=
     Ideal.span_singleton_eq_span_singleton.mpr (hπ'.associated_of_dvd hprime hdvd)
