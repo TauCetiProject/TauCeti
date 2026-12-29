@@ -36,8 +36,10 @@ For a quasi-coherent `𝒪_Y`-module `M`, the projection formula `π_* π^* M �
 
 * `AlgebraicGeometry.Scheme.Hom.trace_app_apply`: over an affine open `V`, the trace is the trace
   of the finite projective algebra `Γ(X, π ⁻¹ᵁ V)` over `Γ(Y, V)`.
-* `AlgebraicGeometry.Scheme.Hom.pushforwardPullbackTrace_app_smul_pullbackSections`: over an
-  affine open `V`, the trace with coefficients sends `b • π^* m` to `Tr(b) • m`.
+* `AlgebraicGeometry.Scheme.Hom.pushforwardPullbackTrace_app_smul_pullbackSections`: the trace
+  with coefficients sends `b • π^* m` to `Tr_π(b) • m`. Over an affine open,
+  `Scheme.Hom.pushforwardPullbackTrace_app_smul_pullbackSections_of_isAffineOpen` writes `Tr_π(b)`
+  as the trace of the finite projective algebra.
 * `AlgebraicGeometry.Scheme.Hom.pushforward_map_pullback_map_comp_pushforwardPullbackTrace`: the
   trace with coefficients is natural in `M`.
 
@@ -124,7 +126,7 @@ open MonoidalCategory Scheme.Modules
 /-- **The trace `π_* π^* M ⟶ M` of a finite locally free morphism `π`, with coefficients in a
 quasi-coherent module `M`.** It is the projection formula
 `π_* π^* M ≅ π_* (π^* M ⊗ 𝒪_X) ≅ M ⊗ π_* 𝒪_X` followed by `M ⊗ Tr_π : M ⊗ π_* 𝒪_X ⟶ M ⊗ 𝒪_Y ≅ M`.
-Over an affine open `V` of `Y` it sends `b • π^* m` to `Tr(b) • m`
+It sends `b • π^* m` to `Tr_π(b) • m`
 (`AlgebraicGeometry.Scheme.Hom.pushforwardPullbackTrace_app_smul_pullbackSections`). -/
 noncomputable def pushforwardPullbackTrace (M : Y.Modules) [M.IsQuasicoherent] :
     (Scheme.Modules.pushforward π).obj ((Scheme.Modules.pullback π).obj M) ⟶ M :=
@@ -143,19 +145,13 @@ theorem pushforwardPullbackTrace_def (M : Y.Modules) [M.IsQuasicoherent] :
             (Y₂ := 𝟙_ Y.Modules) π.trace ≫ (ρ_ M).hom :=
   (rfl)
 
-/-- Over an affine open `V` of `Y`, the trace with coefficients sends `b • π^* m`, for a function
-`b` on `π ⁻¹ᵁ V` and a section `m` of `M` over `V`, to `Tr(b) • m`, where `Tr` is the trace of the
-finite projective algebra `Γ(X, π ⁻¹ᵁ V)` over `Γ(Y, V)`. -/
+/-- The trace with coefficients sends `b • π^* m`, for a function `b` on `π ⁻¹ᵁ V` and a section
+`m` of `M` over an open `V` of `Y`, to `Tr_π(b) • m`. The value `Tr_π(b)` is a section of the unit
+module `𝒪_Y` over `V`, read as a function on `V` so that it acts on `m`. -/
 theorem pushforwardPullbackTrace_app_smul_pullbackSections (M : Y.Modules) [M.IsQuasicoherent]
-    {V : Y.Opens} (hV : IsAffineOpen V) (b : Γ(X, π ⁻¹ᵁ V)) (m : Γ(M, V)) :
-    letI := (π.app V).hom.toAlgebra
-    haveI : Module.Finite Γ(Y, V) Γ(X, π ⁻¹ᵁ V) := π.finite_app V hV
-    haveI := π.projective_app ⟨V, hV⟩
+    {V : Y.Opens} (b : Γ(X, π ⁻¹ᵁ V)) (m : Γ(M, V)) :
     (π.pushforwardPullbackTrace M).app V (b • π.pullbackSections M V m) =
-      Algebra.projectiveTrace Γ(Y, V) Γ(X, π ⁻¹ᵁ V) b • m := by
-  let := (π.app V).hom.toAlgebra
-  have : Module.Finite Γ(Y, V) Γ(X, π ⁻¹ᵁ V) := π.finite_app V hV
-  have := π.projective_app ⟨V, hV⟩
+      (by exact π.trace.app V b : Γ(Y, V)) • m := by
   -- The section `b • π^* m` is the image of `m ⊗ b` under the projection formula.
   have h : ((Scheme.Modules.pushforward π).map (ρ_ _).inv).app V (b • π.pullbackSections M V m) =
       (π.tensorPushforwardHom M (𝟙_ X.Modules)).app V
@@ -168,6 +164,7 @@ theorem pushforwardPullbackTrace_app_smul_pullbackSections (M : Y.Modules) [M.Is
   have h' := (asIso (π.tensorPushforwardHom M (𝟙_ X.Modules))).modules_hom_inv_id_app_apply V
     (tmulRight M (L := (Scheme.Modules.pushforward π).obj (𝟙_ X.Modules)) b m)
   rw [asIso_hom, asIso_inv, ← h] at h'
+  refine Eq.trans ?_ (rightUnitor_hom_app_tmulRight M (π.trace.app V b) m)
   calc (π.pushforwardPullbackTrace M).app V (b • π.pullbackSections M V m)
       = (ρ_ M).hom.app V ((whiskerLeft M (Y₁ := (Scheme.Modules.pushforward π).obj (𝟙_ X.Modules))
           (Y₂ := 𝟙_ Y.Modules) π.trace).app V
@@ -181,19 +178,40 @@ theorem pushforwardPullbackTrace_app_smul_pullbackSections (M : Y.Modules) [M.Is
           (Scheme.Modules.Hom.comp_app_apply _ _ _).trans (Scheme.Modules.Hom.comp_app_apply _ _ _)
     _ = (ρ_ M).hom.app V (tmulRight M (L := 𝟙_ Y.Modules) (π.trace.app V b) m) :=
         congrArg _ (whiskerLeft_app_tmulRight M π.trace b m)
-    _ = Algebra.projectiveTrace Γ(Y, V) Γ(X, π ⁻¹ᵁ V) b • m :=
-        (rightUnitor_hom_app_tmulRight M _ m).trans (congrArg (· • m) (π.trace_app_apply hV b))
+
+/-- The trace with coefficients sends the pullback `π^* m` of a section `m` of `M` over an open `V`
+of `Y` to `Tr_π(1) • m`. -/
+theorem pushforwardPullbackTrace_app_pullbackSections (M : Y.Modules) [M.IsQuasicoherent]
+    {V : Y.Opens} (m : Γ(M, V)) :
+    (π.pushforwardPullbackTrace M).app V (π.pullbackSections M V m) =
+      (by exact π.trace.app V (1 : Γ(X, π ⁻¹ᵁ V)) : Γ(Y, V)) • m := by
+  rw [← π.pushforwardPullbackTrace_app_smul_pullbackSections M, one_smul]
+
+/-- Over an affine open `V` of `Y`, the trace with coefficients sends `b • π^* m`, for a function
+`b` on `π ⁻¹ᵁ V` and a section `m` of `M` over `V`, to `Tr(b) • m`, where `Tr` is the trace of the
+finite projective algebra `Γ(X, π ⁻¹ᵁ V)` over `Γ(Y, V)`. -/
+theorem pushforwardPullbackTrace_app_smul_pullbackSections_of_isAffineOpen (M : Y.Modules)
+    [M.IsQuasicoherent] {V : Y.Opens} (hV : IsAffineOpen V) (b : Γ(X, π ⁻¹ᵁ V)) (m : Γ(M, V)) :
+    letI := (π.app V).hom.toAlgebra
+    haveI : Module.Finite Γ(Y, V) Γ(X, π ⁻¹ᵁ V) := π.finite_app V hV
+    haveI := π.projective_app ⟨V, hV⟩
+    (π.pushforwardPullbackTrace M).app V (b • π.pullbackSections M V m) =
+      Algebra.projectiveTrace Γ(Y, V) Γ(X, π ⁻¹ᵁ V) b • m :=
+  (π.pushforwardPullbackTrace_app_smul_pullbackSections M b m).trans
+    (congrArg (· • m) (π.trace_app_apply hV b))
 
 /-- Over an affine open `V` of `Y`, the trace with coefficients sends the pullback `π^* m` of a
-section `m` of `M` over `V` to `Tr(1) • m`. -/
-theorem pushforwardPullbackTrace_app_pullbackSections (M : Y.Modules) [M.IsQuasicoherent]
-    {V : Y.Opens} (hV : IsAffineOpen V) (m : Γ(M, V)) :
+section `m` of `M` over `V` to `Tr(1) • m`, where `Tr` is the trace of the finite projective
+algebra `Γ(X, π ⁻¹ᵁ V)` over `Γ(Y, V)`. -/
+theorem pushforwardPullbackTrace_app_pullbackSections_of_isAffineOpen (M : Y.Modules)
+    [M.IsQuasicoherent] {V : Y.Opens} (hV : IsAffineOpen V) (m : Γ(M, V)) :
     letI := (π.app V).hom.toAlgebra
     haveI : Module.Finite Γ(Y, V) Γ(X, π ⁻¹ᵁ V) := π.finite_app V hV
     haveI := π.projective_app ⟨V, hV⟩
     (π.pushforwardPullbackTrace M).app V (π.pullbackSections M V m) =
-      Algebra.projectiveTrace Γ(Y, V) Γ(X, π ⁻¹ᵁ V) 1 • m := by
-  rw [← π.pushforwardPullbackTrace_app_smul_pullbackSections M hV, one_smul]
+      Algebra.projectiveTrace Γ(Y, V) Γ(X, π ⁻¹ᵁ V) 1 • m :=
+  (π.pushforwardPullbackTrace_app_pullbackSections M m).trans
+    (congrArg (· • m) (π.trace_app_apply hV 1))
 
 /-- The trace with coefficients is natural in the quasi-coherent coefficient module. -/
 @[reassoc]
