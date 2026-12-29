@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.TensorProduct.Dual
 public import TauCeti.RingTheory.Extension.Cotangent.Coefficients
+import TauCeti.LinearAlgebra.LinearEquiv.Basic
 
 /-!
 # The first cohomology of the dual of the naive cotangent complex
@@ -115,13 +116,11 @@ theorem map_toInfinitesimal_bijective (P : Extension.{w} R S) :
       P.cotangentComplex.dualMap ∘ₗ e₂.dualMap.toLinearMap := by
     ext ψ x
     simpa using congr(ψ ($h x))
-  let e := Submodule.Quotient.equiv (LinearMap.range P.infinitesimal.cotangentComplex.dualMap)
-    (LinearMap.range P.cotangentComplex.dualMap) e₁.dualMap <| by
-      rw [← LinearMap.range_comp, hd, LinearMap.range_comp_of_range_eq_top _ e₂.dualMap.range]
+  let e := LinearMap.cokerEquivOfComp e₂.dualMap e₁.dualMap hd
   have he : H1DualCotangentComplex.map P.toInfinitesimal = e.toLinearMap := by
     refine Submodule.linearMap_qext _ (LinearMap.ext fun φ ↦ ?_)
     simp only [LinearMap.comp_apply, Submodule.mkQ_apply, map_mk, LinearEquiv.coe_toLinearMap, e,
-      Submodule.Quotient.equiv_apply, Submodule.mapQ_apply]
+      LinearMap.cokerEquivOfComp_mk]
     exact congrArg _ (LinearMap.ext fun x ↦ by simp [e₁])
   exact he ▸ e.bijective
 
@@ -164,22 +163,21 @@ variable (T) (N : Type*) [AddCommGroup N] [Module S N] [Module T N] [IsScalarTow
   (P : Extension.{w} R S)
 
 /-- The pairing of the kernel of `N ⊗ d` with the cokernel of the dual map of `d`. It sends `x` to
-the linear map whose value at the class of `φ : I/I² → S` is the image of `x` under
-`N ⊗ I/I² → N ⊗ S ≅ N`. -/
+the linear map whose value at the class of `φ : I/I² → S` is the contraction of `x` with `φ`, the
+image of `x` under `N ⊗ I/I² → N ⊗ S ≅ N`. -/
 def toHom : P.coeffH1Cotangent T N →ₗ[T] P.H1DualCotangentComplex →ₗ[S] N where
-  toFun x := Submodule.liftQ _
-    { toFun φ := _root_.TensorProduct.rid S N (φ.lTensor N x)
-      map_add' := by simp [LinearMap.lTensor_add]
-      map_smul' := by simp [LinearMap.lTensor_smul] } <| by
+  toFun x := Submodule.liftQ _ (LinearMap.tensorComponent.flip x.val) <| by
     rintro _ ⟨ψ, rfl⟩
-    have h := LinearMap.lTensor_comp_apply N ψ P.cotangentComplex x
+    have h := LinearMap.tensorComponent_lTensor ψ P.cotangentComplex x.val
     rw [mem_coeffH1Cotangent.mp x.property, map_zero] at h
-    simpa [LinearMap.dualMap_apply'] using h
+    exact h.symm
   map_add' x y := by
     ext
     simp
   map_smul' t x := by
     refine Submodule.linearMap_qext _ (LinearMap.ext fun φ ↦ ?_)
+    simp only [LinearMap.comp_apply, Submodule.mkQ_apply, LinearMap.smul_apply,
+      Submodule.liftQ_apply, LinearMap.flip_apply, LinearMap.tensorComponent_def]
     -- As functions, `rid S N` and `φ.lTensor N` are the `T`-linear maps of `AlgebraTensorModule`.
     exact ((AlgebraTensorModule.rid S T N).toLinearMap ∘ₗ
       AlgebraTensorModule.lTensor T N φ).map_smul t x.val
@@ -188,28 +186,30 @@ variable {T N P}
 
 @[simp]
 theorem toHom_apply_mk (x : P.coeffH1Cotangent T N) (φ : Dual S P.Cotangent) :
-    toHom T N P x (Submodule.Quotient.mk φ) = _root_.TensorProduct.rid S N (φ.lTensor N x) :=
+    toHom T N P x (Submodule.Quotient.mk φ) = LinearMap.tensorComponent φ x.val :=
   (rfl)
+
+/-- The pairing `toHom` does not depend on the ring acting on the coefficients. -/
+@[simp]
+theorem toHom_changeScalars (T' : Type*) [CommRing T'] [Algebra S T'] [Module T' N]
+    [IsScalarTower S T' N] (x : P.coeffH1Cotangent T N) :
+    toHom T' N P (changeScalars T' x) = toHom T N P x := by
+  refine Submodule.linearMap_qext _ (LinearMap.ext fun φ ↦ ?_)
+  simp
 
 /-- The map `toHom` is natural in the coefficients. -/
 theorem toHom_mapCoeff {N' : Type*} [AddCommGroup N'] [Module S N'] [Module T N']
     [IsScalarTower S T N'] (g : N →ₗ[T] N') (x : P.coeffH1Cotangent T N) :
     toHom T N' P (coeffH1Cotangent.mapCoeff P g x) = g.restrictScalars S ∘ₗ toHom T N P x := by
   refine Submodule.linearMap_qext _ (LinearMap.ext fun φ ↦ ?_)
-  have h : (_root_.TensorProduct.rid S N').toLinearMap ∘ₗ φ.lTensor N' ∘ₗ
-      (g.restrictScalars S).rTensor P.Cotangent =
-        g.restrictScalars S ∘ₗ (_root_.TensorProduct.rid S N).toLinearMap ∘ₗ φ.lTensor N := by
-    ext
-    simp
-  simpa only [LinearMap.comp_apply, Submodule.mkQ_apply, toHom_apply_mk,
-    LinearEquiv.coe_toLinearMap, coeffH1Cotangent.coe_mapCoeff] using LinearMap.congr_fun h x.val
+  simp
 
 /-- The map `toHom` is natural in the presentation. -/
 theorem toHom_map {P' : Extension.{w'} R S} (f : P.Hom P') (x : P.coeffH1Cotangent T N) :
     toHom T N P' (coeffH1Cotangent.map T N f x) =
       toHom T N P x ∘ₗ H1DualCotangentComplex.map f := by
   refine Submodule.linearMap_qext _ (LinearMap.ext fun φ ↦ ?_)
-  simp [LinearMap.lTensor_comp_apply]
+  simp
 
 variable (T N P) in
 /-- **The universal property.** If `I/I²` is finite projective and `S ⊗[P] Ω[P⁄R]` is projective,
@@ -217,26 +217,19 @@ then the elements of the kernel of `N ⊗ d` are the linear maps to `N` from the
 map of `d`. -/
 theorem toHom_bijective [Module.Finite S P.Cotangent] [Projective S P.Cotangent]
     [Projective S P.CotangentSpace] : Function.Bijective (toHom T N P) := by
-  let e := (_root_.TensorProduct.comm S N P.Cotangent).ofSubmodules
-    ((P.coeffH1Cotangent T N).restrictScalars S)
-    (LinearMap.ker (P.cotangentComplex.rTensor N)) <| by
-      ext x
-      obtain ⟨x, rfl⟩ := (_root_.TensorProduct.comm S N P.Cotangent).surjective x
-      simp [LinearMap.rTensor_comm]
+  have hker : (P.coeffH1Cotangent T N).restrictScalars S =
+      LinearMap.ker (P.cotangentComplex.lTensor N) :=
+    Submodule.ext fun _ ↦ mem_coeffH1Cotangent
+  let e := LinearEquiv.ofEq _ _ hker ≪≫ₗ LinearMap.kerEquivOfComp
+    (g := P.cotangentComplex.rTensor N) (_root_.TensorProduct.comm S N P.Cotangent)
+    (_root_.TensorProduct.comm S N P.CotangentSpace) (by ext; simp)
   have he (x : P.coeffH1Cotangent T N) :
       (e x : P.Cotangent ⊗[S] N) = _root_.TensorProduct.comm S N P.Cotangent x.val :=
-    LinearEquiv.ofSubmodules_apply ..
+    LinearMap.coe_kerEquivOfComp_apply ..
   have h (x) :
       toHom T N P x = TauCeti.kerRTensorEquivHomDualCokernel N P.cotangentComplex (e x) := by
     refine Submodule.linearMap_qext _ (LinearMap.ext fun φ ↦ ?_)
-    have h : (_root_.TensorProduct.rid S N).toLinearMap ∘ₗ φ.lTensor N =
-        LinearMap.applyₗ φ ∘ₗ (TauCeti.tensorEquivDualHom S P.Cotangent N).toLinearMap ∘ₗ
-          (_root_.TensorProduct.comm S N P.Cotangent).toLinearMap := by
-      ext
-      simp
-    simpa only [LinearMap.comp_apply, Submodule.mkQ_apply, toHom_apply_mk,
-      LinearEquiv.coe_toLinearMap, LinearMap.applyₗ_apply_apply, he,
-      TauCeti.kerRTensorEquivHomDualCokernel_apply_mk] using LinearMap.congr_fun h x.val
+    simp [he]
   exact (funext h : ⇑(toHom T N P) = _) ▸
     ((TauCeti.kerRTensorEquivHomDualCokernel N P.cotangentComplex).bijective.comp e.bijective)
 

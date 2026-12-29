@@ -9,6 +9,9 @@ public import Mathlib.RingTheory.RingHom.Smooth
 public import Mathlib.RingTheory.Smooth.Basic
 import Mathlib.RingTheory.LocalProperties.Exactness
 import Mathlib.RingTheory.RingHom.LocallyStandardSmooth
+import TauCeti.LinearAlgebra.LinearEquiv.Basic
+import TauCeti.LinearAlgebra.TensorProduct.Basic
+import TauCeti.RingTheory.Extension.Cotangent.Basic
 import TauCeti.RingTheory.Extension.Cotangent.FlatLift
 import TauCeti.RingTheory.Extension.Cotangent.Smooth
 import TauCeti.RingTheory.Smooth.Lifting
@@ -134,9 +137,8 @@ def mapCoeff (g : N →ₗ[T] N') : P.coeffH1Cotangent T N →ₗ[T] P.coeffH1Co
   (AlgebraTensorModule.rTensor S P.Cotangent g).restrict fun x hx ↦ by
     rw [mem_coeffH1Cotangent] at hx ⊢
     -- As functions, the maps of `AlgebraTensorModule` are `rTensor` and `lTensor`.
-    have h := (LinearMap.lTensor_comp_rTensor (f := g.restrictScalars S)
-      (g := P.cotangentComplex)).trans (LinearMap.rTensor_comp_lTensor ..).symm
-    exact (LinearMap.congr_fun h x).trans (by rw [LinearMap.comp_apply, hx, map_zero])
+    exact (LinearMap.lTensor_rTensor_comm (g.restrictScalars S) P.cotangentComplex x).trans
+      (by rw [hx, map_zero])
 
 @[simp]
 theorem coe_mapCoeff (g : N →ₗ[T] N') (x : P.coeffH1Cotangent T N) :
@@ -185,17 +187,6 @@ variable {R' S' : Type*} [CommRing R'] [CommRing S'] [Algebra R' S'] [Algebra R 
   (T) (N : Type*) [AddCommGroup N] [Module S N] [Module S' N] [Module T N]
   [IsScalarTower S T N] [IsScalarTower S' T N] [IsScalarTower S S' N]
 
-omit [Algebra S' T] [Module T N] [IsScalarTower S T N] [IsScalarTower S' T N] in
-/-- The map of naive cotangent complexes induced by a homomorphism, with coefficients. -/
-private theorem lTensor_cotangentComplex_map (f : P.Hom P') (x : N ⊗[S] P.Cotangent) :
-    P'.cotangentComplex.lTensor N
-        (mapOfCompatibleSMul S' S S' N P'.Cotangent ((Cotangent.map f).lTensor N x)) =
-      mapOfCompatibleSMul S' S S' N P'.CotangentSpace
-        ((CotangentSpace.map f).lTensor N (P.cotangentComplex.lTensor N x)) := by
-  induction x with
-  | tmul n m => simp [CotangentSpace.map_cotangentComplex]
-  | add x y hx hy => simp only [map_add, hx, hy]
-
 /-- The map of first homology induced by a homomorphism of presentations. The coefficients are a
 module over the algebra `S'` presented by the target. -/
 protected def map (f : P.Hom P') : P.coeffH1Cotangent T N →ₗ[T] P'.coeffH1Cotangent T N :=
@@ -237,9 +228,10 @@ theorem map_bijective_of_changeScalars (T₀ : Type*) [CommRing T₀] [Algebra S
 theorem map_eq [IsScalarTower R S S'] (f g : P.Hom P') :
     coeffH1Cotangent.map T N f = coeffH1Cotangent.map T N g := by
   ext x
-  rw [← sub_eq_zero, coe_map, coe_map, ← map_sub, ← LinearMap.sub_apply, ← LinearMap.lTensor_sub,
-    Cotangent.map_sub_map, LinearMap.lTensor_comp, LinearMap.comp_apply,
-    mem_coeffH1Cotangent.mp x.property, map_zero, map_zero]
+  have h : (Cotangent.map f).lTensor N x.val - (Cotangent.map g).lTensor N x.val = 0 := by
+    simpa [LinearMap.lTensor_sub, LinearMap.lTensor_comp_apply, mem_coeffH1Cotangent.mp x.property]
+      using congr(($(Cotangent.map_sub_map f g)).lTensor N x.val)
+  simp [sub_eq_zero.mp h]
 
 /-- The map induced by a homomorphism of presentations is natural in the coefficients. -/
 theorem map_mapCoeff {N' : Type*} [AddCommGroup N'] [Module S N'] [Module S' N'] [Module T N']
@@ -304,29 +296,22 @@ theorem map_id (P : Extension.{w} R S) :
 
 /-- The first homology with coefficients in `S` is Mathlib's `Algebra.Extension.H1Cotangent`. -/
 def equivH1Cotangent (P : Extension.{w} R S) : P.coeffH1Cotangent S S ≃ₗ[S] P.H1Cotangent :=
-  (_root_.TensorProduct.lid S P.Cotangent).ofSubmodules _ (LinearMap.ker P.cotangentComplex) <| by
-    ext x
-    rw [Submodule.mem_map_equiv, mem_coeffH1Cotangent, LinearMap.mem_ker,
-      ← (_root_.TensorProduct.lid S P.CotangentSpace).map_eq_zero_iff]
-    simp
+  LinearMap.kerEquivOfComp (_root_.TensorProduct.lid S P.Cotangent)
+    (_root_.TensorProduct.lid S P.CotangentSpace) (by ext; simp)
 
 @[simp]
 theorem val_equivH1Cotangent (P : Extension.{w} R S) (x : P.coeffH1Cotangent S S) :
     (equivH1Cotangent P x).val = _root_.TensorProduct.lid S P.Cotangent x :=
-  (rfl)
+  LinearMap.coe_kerEquivOfComp_apply ..
 
 /-- The isomorphism `equivH1Cotangent` is natural in the presentation. -/
 theorem equivH1Cotangent_map {P : Extension.{w} R S} {P' : Extension.{w'} R S} (f : P.Hom P')
     (x : P.coeffH1Cotangent S S) :
     equivH1Cotangent P' (coeffH1Cotangent.map S S f x) =
       H1Cotangent.map f (equivH1Cotangent P x) := by
-  have h : (_root_.TensorProduct.lid S P'.Cotangent).toLinearMap ∘ₗ (Cotangent.map f).lTensor S =
-      Cotangent.map f ∘ₗ (_root_.TensorProduct.lid S P.Cotangent).toLinearMap := by
-    ext
-    simp
   refine h1Cotangentι_ext _ _ ?_
   rw [val_equivH1Cotangent, coe_map_of_same]
-  exact (LinearMap.congr_fun h x.val).trans <|
+  exact (LinearMap.lid_lTensor_apply (Cotangent.map f) x.val).trans <|
     (congrArg (Cotangent.map f) (val_equivH1Cotangent P x).symm).trans
       (H1Cotangent.map_apply_coe f _).symm
 
@@ -438,28 +423,25 @@ variable {T' : Type*} [CommRing T'] [Algebra R T'] [Algebra S T'] [IsScalarTower
 variable [Algebra T' T] (T) (N : Type*) [AddCommGroup N] [Module S N] [Module T' N] [Module T N]
   [IsScalarTower S T N] [IsScalarTower T' T N] [IsScalarTower S T' N]
 
-/-- Let `f : P → E` be a homomorphism of presentations over `S → T'` such that `E` is smooth over
-`P` and the kernel of `E` is extended from that of `P`. Then `P` and `E` have the same first
-homology with coefficients in a `T'`-module. -/
-theorem map_bijective_of_smooth_of_ker_eq_map {P : Extension.{w} R S} {E : Extension.{w} R T'}
-    (f : P.Hom E) (hf : f.toRingHom.Smooth) (hker : E.ker = P.ker.map f.toRingHom) :
+/-- Let `f : P → E` be a homomorphism of presentations over `S → T'` such that `E` is formally
+smooth over `P` and the conormal module of `E` is the base change of that of `P`. Then `P` and `E`
+have the same first homology with coefficients in a `T'`-module. -/
+theorem map_bijective_of_formallySmooth_of_isBaseChange {P : Extension.{w} R S}
+    {E : Extension.{w'} R T'} (f : P.Hom E) (hf : f.toRingHom.FormallySmooth)
+    (hbc : IsBaseChange T' (Cotangent.map f)) :
     Function.Bijective (coeffH1Cotangent.map T N f) := by
-  let := f.toRingHom.toAlgebra
-  have : Smooth P.Ring E.Ring := hf
-  have halg : algebraMap P.Ring E.Ring = f.toRingHom := rfl
-  apply map_bijective_of_isBaseChange
-  · exact f.isBaseChange_cotangentMap_of_flat_of_ker_eq_map halg hker
-  · obtain ⟨ρ, hρ⟩ := CotangentSpace.exists_retraction_liftBaseChange f hf.formallySmooth
-    have h : AlgebraTensorModule.cancelBaseChange S T' T N P.CotangentSpace ∘ₗ
-        AlgebraTensorModule.lTensor T N ρ ∘ₗ mapOfCompatibleSMul T' S T N E.CotangentSpace ∘ₗ
-          AlgebraTensorModule.lTensor T N (CotangentSpace.map f) = LinearMap.id := by
-      ext n x
-      have hx : ρ (CotangentSpace.map f x) = 1 ⊗ₜ x := by
-        simpa using LinearMap.congr_fun hρ (1 ⊗ₜ x)
-      simp [hx]
-    exact LinearMap.injective_of_comp_eq_id _
-      ((AlgebraTensorModule.cancelBaseChange S T' T N _).toLinearMap ∘ₗ
-        AlgebraTensorModule.lTensor T N ρ) (by rw [LinearMap.comp_assoc, h])
+  refine map_bijective_of_isBaseChange T N f hbc ?_
+  obtain ⟨ρ, hρ⟩ := CotangentSpace.exists_retraction_liftBaseChange f hf
+  have h : AlgebraTensorModule.cancelBaseChange S T' T N P.CotangentSpace ∘ₗ
+      AlgebraTensorModule.lTensor T N ρ ∘ₗ mapOfCompatibleSMul T' S T N E.CotangentSpace ∘ₗ
+        AlgebraTensorModule.lTensor T N (CotangentSpace.map f) = LinearMap.id := by
+    ext n x
+    have hx : ρ (CotangentSpace.map f x) = 1 ⊗ₜ x := by
+      simpa using LinearMap.congr_fun hρ (1 ⊗ₜ x)
+    simp [hx]
+  exact LinearMap.injective_of_comp_eq_id _
+    ((AlgebraTensorModule.cancelBaseChange S T' T N _).toLinearMap ∘ₗ
+      AlgebraTensorModule.lTensor T N ρ) (by rw [LinearMap.comp_assoc, h])
 
 variable {N}
 
@@ -467,14 +449,14 @@ variable {N}
 private theorem map_bijective_of_isStandardSmooth [IsStandardSmooth S T'] {P : Extension.{w} R S}
     {Q : Extension.{w'} R T'} [FormallySmooth R P.Ring] [FormallySmooth R Q.Ring] (f : P.Hom Q) :
     Function.Bijective (coeffH1Cotangent.map T N f) := by
-  obtain ⟨E, g, hg, hker⟩ := P.exists_hom_isStandardSmooth (T := T')
+  obtain ⟨E, g, hg, hbc⟩ := P.exists_hom_isStandardSmooth_isBaseChange_cotangentMap (B := T')
   have := g.formallySmooth_ring hg.smooth.formallySmooth
   have h : (coeffH1Cotangent.map T N f : P.coeffH1Cotangent T N → Q.coeffH1Cotangent T N) =
       equivOfFormallySmooth T N E Q ∘ coeffH1Cotangent.map T N g :=
     funext fun x ↦ (equivOfFormallySmooth_map g f x).symm
   rw [h]
-  exact (LinearEquiv.bijective _).comp (map_bijective_of_smooth_of_ker_eq_map T N g
-    hg.smooth hker)
+  exact (LinearEquiv.bijective _).comp
+    (map_bijective_of_formallySmooth_of_isBaseChange T N g hg.smooth.formallySmooth hbc)
 
 /-- **Smooth invariance.** Let `T'` be smooth over `S`, and let `f` be a homomorphism of formally
 smooth presentations over `S → T'`. Then `f` induces a bijection of the first homology with

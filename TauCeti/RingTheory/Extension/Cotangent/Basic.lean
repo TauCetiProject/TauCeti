@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Extension.Basic
+public import Mathlib.RingTheory.Extension.Cotangent.Basic
 public import TauCeti.RingTheory.Ideal.Quotient.EquivOfEqKer
 
 /-!
@@ -14,7 +14,8 @@ public import TauCeti.RingTheory.Ideal.Quotient.EquivOfEqKer
 For an extension `E` of an `R`-algebra `S`, the conormal module `E.Cotangent` is `J ⧸ J²` for `J`
 the kernel of `E.Ring → S`. This file compares it with `I ⧸ I²` for an ideal `I` which is equal to
 `J` but given in another form, for instance by generators. It also records that linear maps out of
-`E.Cotangent` are determined by their values on classes of elements of `J`.
+`E.Cotangent` are determined by their values on classes of elements of `J`, and that a homomorphism
+of extensions is compatible with the differentials `J ⧸ J² → S ⊗ Ω` tensored with a module.
 
 ## Main definitions
 
@@ -27,9 +28,13 @@ the kernel of `E.Ring → S`. This file compares it with `I ⧸ I²` for an idea
 
 * `Algebra.Extension.Cotangent.hom_ext`: linear maps out of the conormal module agree when they
   agree on classes of elements of the kernel.
+* `Algebra.Extension.lTensor_cotangentComplex_map`: the maps induced by a homomorphism of extensions
+  commute with the differentials, after tensoring with a module.
 -/
 
 public section
+
+open TensorProduct
 
 namespace Algebra.Extension
 
@@ -83,5 +88,19 @@ theorem cotangentEquivOfEqKerₛₗ_apply (x : I.Cotangent) :
 @[simp]
 theorem cotangentEquivOfEqKerₛₗ_symm_apply (x : E.Cotangent) :
     (E.cotangentEquivOfEqKerₛₗ hI).symm x = (E.cotangentEquivOfEqKer hI).symm x := (rfl)
+
+/-- The maps of naive cotangent complexes induced by a homomorphism of extensions over `S → S'`
+commute with the differentials, after tensoring with an `S'`-module `N`. -/
+theorem lTensor_cotangentComplex_map {R' S' : Type*} [CommRing R'] [CommRing S'] [Algebra R' S']
+    [Algebra R R'] [Algebra S S'] [Algebra R S'] [IsScalarTower R R' S'] {P : Extension R S}
+    {P' : Extension R' S'} (N : Type*) [AddCommMonoid N] [Module S N] [Module S' N]
+    [IsScalarTower S S' N] (f : P.Hom P') (x : N ⊗[S] P.Cotangent) :
+    P'.cotangentComplex.lTensor N
+        (mapOfCompatibleSMul S' S S' N P'.Cotangent ((Cotangent.map f).lTensor N x)) =
+      mapOfCompatibleSMul S' S S' N P'.CotangentSpace
+        ((CotangentSpace.map f).lTensor N (P.cotangentComplex.lTensor N x)) := by
+  induction x with
+  | tmul n m => simp [CotangentSpace.map_cotangentComplex]
+  | add x y hx hy => simp only [map_add, hx, hy]
 
 end Algebra.Extension

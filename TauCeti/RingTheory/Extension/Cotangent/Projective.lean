@@ -21,7 +21,8 @@ Let `S` be an `R`-algebra of finite type. This file studies the condition that t
 `I/I²` of a formally smooth presentation `P → S` of finite type with kernel `I` is finite projective
 over `S`. The condition does not depend on the presentation, because the conormal module of one
 formally smooth presentation `Q` is a direct summand of the sum of the conormal module of another
-one and `S ⊗[Q] Ω[Q⁄R]`. It is local on `Spec S`, it passes from `S` to a smooth
+one and `S ⊗[Q] Ω[Q⁄R]`. For the same reason, it then holds for formally smooth presentations that
+are only essentially of finite type. It is local on `Spec S`, it passes from `S` to a smooth
 `S`-algebra, and it holds for syntomic algebras.
 
 ## Main definitions
@@ -99,11 +100,11 @@ theorem projective_cotangent_of_projective (P : Extension.{w} R S) (Q : Extensio
   .of_split i r h
 
 /-- **Finite projectivity of the conormal module is local.** Let `Q` be a formally smooth
-presentation of `S` of finite type. If `Spec S` is covered by principal opens, each of which has a
-formally smooth presentation with finite projective conormal module, then the conormal module of `Q`
-is finite projective. -/
+presentation of `S` that is essentially of finite type. If `Spec S` is covered by principal opens,
+each of which has a formally smooth presentation with finite projective conormal module, then the
+conormal module of `Q` is finite projective. -/
 theorem finite_and_projective_cotangent_of_span_eq_top (Q : Extension.{w} R S)
-    [FormallySmooth R Q.Ring] [FiniteType R Q.Ring] (s : Set S) (hs : Ideal.span s = ⊤)
+    [FormallySmooth R Q.Ring] [EssFiniteType R Q.Ring] (s : Set S) (hs : Ideal.span s = ⊤)
     (h : ∀ g : s, ∃ P : Extension.{w'} R (Localization.Away g.val), FormallySmooth R P.Ring ∧
       Module.Finite (Localization.Away g.val) P.Cotangent ∧
         Projective (Localization.Away g.val) P.Cotangent) :
@@ -116,12 +117,12 @@ theorem finite_and_projective_cotangent_of_span_eq_top (Q : Extension.{w} R S)
     obtain ⟨E, q, hE, hq⟩ :=
       Q.exists_hom_isStandardSmooth_isBaseChange_cotangentMap (B := Localization.Away g.val)
     have := q.formallySmooth_ring hE.smooth.formallySmooth
-    have : FiniteType R E.Ring := by
+    have : EssFiniteType R E.Ring := by
       let := q.toRingHom.toAlgebra
       have : IsScalarTower R Q.Ring E.Ring :=
         .of_algebraMap_eq fun r ↦ (q.toRingHom_algebraMap r).symm
       have : IsStandardSmooth Q.Ring E.Ring := hE
-      exact .trans (S := Q.Ring) inferInstance inferInstance
+      exact .comp R Q.Ring E.Ring
     obtain ⟨P, _, _, _⟩ := h g
     exact ⟨E, q, hq, P.finite_cotangent_of_formallySmooth E,
       P.projective_cotangent_of_projective E⟩
@@ -132,10 +133,11 @@ theorem finite_and_projective_cotangent_of_span_eq_top (Q : Extension.{w} R S)
     (Rₚ := fun g ↦ Localization.Away g.val) fun g ↦ Cotangent.map (q g)
 
 /-- Let `T` be smooth over `S`. If a formally smooth presentation of `S` has finite projective
-conormal module, then so has every formally smooth presentation of `T` of finite type. -/
+conormal module, then so has every formally smooth presentation of `T` that is essentially of finite
+type. -/
 theorem finite_and_projective_cotangent_of_smooth [Smooth S T] (P : Extension.{w} R S)
     (Q : Extension.{w'} R T) [FormallySmooth R P.Ring]
-    [FormallySmooth R Q.Ring] [FiniteType R Q.Ring] [Module.Finite S P.Cotangent]
+    [FormallySmooth R Q.Ring] [EssFiniteType R Q.Ring] [Module.Finite S P.Cotangent]
     [Projective S P.Cotangent] : Module.Finite T Q.Cotangent ∧ Projective T Q.Cotangent := by
   obtain ⟨s, hs, hstd⟩ := Smooth.exists_span_eq_top_isStandardSmooth S T
   refine Q.finite_and_projective_cotangent_of_span_eq_top s hs fun g ↦ ?_
@@ -144,10 +146,10 @@ theorem finite_and_projective_cotangent_of_smooth [Smooth S T] (P : Extension.{w
     P.exists_hom_isStandardSmooth_isBaseChange_cotangentMap (B := Localization.Away g.val)
   exact ⟨E, f.formallySmooth_ring hE.smooth.formallySmooth, .equiv hf.equiv, .of_equiv hf.equiv⟩
 
-/-- Every formally smooth presentation of finite type of a syntomic algebra has finite projective
-conormal module. -/
+/-- Every formally smooth presentation of a syntomic algebra that is essentially of finite type has
+finite projective conormal module. -/
 theorem finite_and_projective_cotangent_of_isSyntomic [TauCeti.Algebra.IsSyntomic R S]
-    (Q : Extension.{w} R S) [FormallySmooth R Q.Ring] [FiniteType R Q.Ring] :
+    (Q : Extension.{w} R S) [FormallySmooth R Q.Ring] [EssFiniteType R Q.Ring] :
     Module.Finite S Q.Cotangent ∧ Projective S Q.Cotangent := by
   -- Locally the algebra is a relative global complete intersection, and the conormal module of its
   -- presentation is free.
@@ -176,11 +178,11 @@ class HasFiniteProjectiveConormal : Prop where
     Module.Finite S P.Cotangent ∧ Projective S P.Cotangent
 
 variable {R S} in
-/-- If `S` has finite projective conormal module over `R`, then this holds for every formally smooth
-presentation of finite type. -/
+/-- If `S` has finite projective conormal module over `R`, then every formally smooth presentation
+of `S` that is essentially of finite type has finite projective conormal module. -/
 theorem HasFiniteProjectiveConormal.finite_and_projective_cotangent
     [h : HasFiniteProjectiveConormal R S] (Q : Extension R S) [FormallySmooth R Q.Ring]
-    [FiniteType R Q.Ring] : Module.Finite S Q.Cotangent ∧ Projective S Q.Cotangent := by
+    [EssFiniteType R Q.Ring] : Module.Finite S Q.Cotangent ∧ Projective S Q.Cotangent := by
   obtain ⟨P, _, _, _, _⟩ := h.exists_extension
   exact ⟨P.finite_cotangent_of_formallySmooth Q, P.projective_cotangent_of_projective Q⟩
 

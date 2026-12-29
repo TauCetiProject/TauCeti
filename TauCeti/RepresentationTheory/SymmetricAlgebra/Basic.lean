@@ -10,7 +10,6 @@ public import Mathlib.RepresentationTheory.Subrepresentation
 public import Mathlib.RingTheory.Invariant.Basic
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.GradedMap
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Semilinear
-import TauCeti.LinearAlgebra.SymmetricAlgebra.BasisComparison
 
 /-!
 # The induced action on a symmetric algebra and its invariant subalgebra
