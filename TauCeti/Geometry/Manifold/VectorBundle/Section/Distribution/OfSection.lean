@@ -55,6 +55,9 @@ For each model covector `v : G →L[ℝ] ℝ`, the corresponding component acts 
   bundle tests `TauCeti.BundleDistribution.ofSection_coe_add`),
   `TauCeti.BundleDistribution.ofSection_smul` and `TauCeti.BundleDistribution.ofSection_sum`; it
   only depends on the readings almost everywhere (`TauCeti.BundleDistribution.ofSection_congr_ae`).
+* `TauCeti.BundleDistribution.ofContMDiffSection`: the inclusion of the smooth sections into the
+  distributional sections as a real-linear map, with
+  `TauCeti.BundleDistribution.ofContMDiffSection_apply`.
 * `TauCeti.BundleDistribution.smulLeftDualCLM_ofSection_of_locallyIntegrableSection`: the product of
   the distributional section of a locally integrable section `u` with a smooth function `f` is the
   distributional section of `f u`; for smooth sections,
@@ -407,6 +410,20 @@ theorem ofSection_smul (u : (x : M) → W x) (a : ℝ) :
     · rw [ofSection_eq_zero_of_not_locallyIntegrableSection hu, smul_zero]
       refine ofSection_eq_zero_of_not_locallyIntegrableSection fun h ↦ hu ?_
       simpa [smul_smul, inv_mul_cancel₀ ha] using h.smul a⁻¹
+
+variable (I G W) in
+/-- The inclusion of the smooth sections of `W` into the distributional sections, `u ↦ ofSection u`,
+as a real-linear map. -/
+def ofContMDiffSection : Cₛ^∞⟮I; G, W⟯ →ₗ[ℝ] BundleDistribution I M G W where
+  toFun u := ofSection I G u
+  map_add' u v := ofSection_add (u.contMDiff.continuous.locallyIntegrableSection I)
+    (v.contMDiff.continuous.locallyIntegrableSection I)
+  map_smul' a u := ofSection_smul u a
+
+@[simp]
+theorem ofContMDiffSection_apply (u : Cₛ^∞⟮I; G, W⟯) :
+    ofContMDiffSection I G W u = ofSection I G u :=
+  (rfl)
 
 /-- The distributional section of a finite sum of locally integrable sections is the sum of their
 distributional sections. -/

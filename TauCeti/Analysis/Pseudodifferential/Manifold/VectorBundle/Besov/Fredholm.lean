@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Besov.BundleDistribution
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.BundleDistribution
-import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet.OfSection
+import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Density.Besov.Smooth
 
 /-!
 # Elliptic operators are Fredholm on the Besov and Hölder–Zygmund spaces
@@ -111,8 +111,7 @@ omit [NeZero n] [∀ x, Module ℂ (F x)] [∀ x, IsScalarTower ℝ ℂ (F x)]
 private theorem exists_besovSpace_eq_ofSection (f : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯) :
     ∃ v, B.besovToDistribution φ s p q v =
       BundleDistribution.ofSection 𝓘(ℝ, CoordinateSpace n) W f :=
-  ⟨B.ofMemBesov φ (B.memBesov_of_singularSupport_eq_empty φ
-    (BundleDistribution.singularSupport_ofSection_eq_empty f.contMDiff)), by simp⟩
+  ⟨B.besovOfContMDiffSection φ s p q f, B.besovToDistribution_besovOfContMDiffSection φ s p q f⟩
 
 omit [Fact (1 ≤ q)] in
 /-- Elliptic regularity on the little Besov spaces, for elements of the little Besov spaces. -/
@@ -135,8 +134,8 @@ private theorem exists_littleBesovSpace_eq_ofSection
     (f : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯) :
     ∃ v : B.littleBesovSpace φ s p, B.besovToDistribution φ s p ∞ v =
       BundleDistribution.ofSection 𝓘(ℝ, CoordinateSpace n) W f :=
-  ⟨B.ofMemLittleBesov φ (B.memLittleBesov_of_singularSupport_eq_empty φ
-    (BundleDistribution.singularSupport_ofSection_eq_empty f.contMDiff)), by simp⟩
+  ⟨⟨_, B.besovOfContMDiffSection_mem_littleBesovSpace φ s p f⟩,
+    B.besovToDistribution_besovOfContMDiffSection φ s p ∞ f⟩
 
 /-! ### Besov spaces -/
 
