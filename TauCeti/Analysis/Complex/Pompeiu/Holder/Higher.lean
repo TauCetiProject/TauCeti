@@ -150,8 +150,8 @@ theorem exists_contDiffOn_holderOnWith_iteratedFDeriv_cauchyTransform
   | succ k ih =>
     -- The real action is uniquely determined by the compatible complex action.
     cases NormedSpace.restrictScalars_eq (𝕜 := ℝ) (𝕜' := ℂ) (E := F)
-    have : FiniteDimensional ℂ (ℂ →L[ℝ] F) :=
-      ContinuousLinearMap.finiteDimensional_of_smulCommClass
+    have : IsNoetherian ℂ (ℂ →L[ℝ] F) :=
+      ContinuousLinearMap.isNoetherian_of_smulCommClass
     obtain ⟨C, hC⟩ := ih (F := ℂ →L[ℝ] F)
     refine ⟨C + (2 * (r + R)).toNNReal, fun {f H M} hf hs hH hM ↦ ?_⟩
     have hc : HasCompactSupport f :=

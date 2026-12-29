@@ -118,8 +118,12 @@ private theorem exists_eventuallyEq_norm_add_sum_smul_sq_comp
   set m : M → StrongDual ℝ E := fun y ↦ LinearMap.toContinuousLinearMap (μ y)
   -- Read `T` as a continuous linear map `T'` on the continuous dual `𝔤*`; `𝔤` is the model space
   -- `E`, so `μ y` is a linear form on `E`.
-  set T' : StrongDual ℝ E →L[ℝ] V := LinearMap.compCoeStrongDual (F := E) T
-  have hT' (y : M) : T' (m y) = T (μ y) := T.compCoeStrongDual_toContinuousLinearMap (F := E) (μ y)
+  let T₀ : Module.Dual ℝ E →ₗ[ℝ] V := T
+  set T' : StrongDual ℝ E →L[ℝ] V := T₀.compCoeStrongDual
+  have hT' (y : M) : T' (m y) = T (μ y) := by
+    dsimp only [T', m]
+    rw [LinearMap.compCoeStrongDual_apply]
+    exact congrArg T₀ (LinearMap.coe_toContinuousLinearMap (μ y : E →ₗ[ℝ] ℝ))
   obtain ⟨W, hW, s, w, Φ, R, -, hΦ, hR, hpΦ⟩ :=
     exists_eventuallyEq_norm_sq_comp_of_comp_eq_weightMomentMap (by simp) hg hgF hrange hvan T'
   have hfun : (fun y ↦ ‖T (μ y)‖ ^ 2) ∘ ψ.symm = fun v ↦ ‖T' ((m ∘ ψ.symm) v)‖ ^ 2 :=

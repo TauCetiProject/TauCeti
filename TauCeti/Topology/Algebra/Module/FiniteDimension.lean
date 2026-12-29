@@ -12,7 +12,6 @@ public import Mathlib.Topology.Instances.Matrix
 public import Mathlib.Algebra.Star.Module
 public import Mathlib.Topology.Algebra.Star
 public import Mathlib.LinearAlgebra.Multilinear.Basic
-public import Mathlib.LinearAlgebra.Multilinear.FiniteDimensional
 public import Mathlib.Topology.Algebra.Module.Alternating.Basic
 public import Mathlib.Analysis.Normed.Module.Seminorm.Basic
 public import Mathlib.Topology.Algebra.Ring.Ideal
@@ -21,6 +20,7 @@ public import Mathlib.Topology.Algebra.Module.Star
 public import TauCeti.LinearAlgebra.Basis.Semilinear
 -- Private: `Subspace.dual_finrank_eq` is used only inside proofs.
 import Mathlib.LinearAlgebra.Dual.Lemmas
+import Mathlib.Topology.Algebra.Group.Quotient
 import TauCeti.Topology.Algebra.Module.Multilinear.ModuleTopology
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 
@@ -28,7 +28,8 @@ import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 # Finite-dimensional topological vector spaces
 
 A compatible star operation on a finite-dimensional Hausdorff topological vector space over a
-complete trivially starred field is continuous (`FiniteDimensional.continuousStar`).
+complete nontrivially normed field with a continuous star is continuous
+(`FiniteDimensional.continuousStar`).
 
 The linear-map conversion API preserves composition and recovers a continuous linear map after
 forgetting continuity. `LinearMap.toContinuousLinearMap_coe` only needs finite dimension on the
@@ -36,33 +37,33 @@ source. `LinearMap.toContinuousLinearMap_comp` needs finite dimension on the sou
 intermediate space; the target may be any topological vector space.
 `Module.End.toContinuousLinearMap_apply` identifies the values of an endomorphism and its
 continuous version.
-A linear map `T` on the algebraic dual of a finite-dimensional normed space is read as the
-continuous linear map `LinearMap.compCoeStrongDual T` on the continuous dual
-(`LinearMap.compCoeStrongDual_apply`).
+A linear map `T` on the algebraic dual of a finite-dimensional space with continuous scalar
+multiplication is read as the continuous linear map `LinearMap.compCoeStrongDual T` on the
+continuous dual (`LinearMap.compCoeStrongDual_apply`).
 
 Since every linear functional on a finite-dimensional Hausdorff topological vector space is
 continuous, the continuous dual `E →L[𝕜] 𝕜` has the same dimension as `E`:
 `ContinuousLinearMap.dual_finrank_eq`.
 For a basis `b` of the continuous dual, `Module.Basis.predualVector` represents coordinate `i`
-as evaluation at a primal vector (`Module.Basis.apply_predualVector`), through the inverse
-double-dual evaluation map. Every vector `v` is the combination `∑ᵢ bᵢ(v) • b.predualVector i` of
-these vectors (`Module.Basis.sum_apply_smul_predualVector`).
+as evaluation at a primal vector (`Module.Basis.apply_predualVector`). Every vector `v` is the
+combination `∑ᵢ bᵢ(v) • b.predualVector i` of these vectors
+(`Module.Basis.sum_apply_smul_predualVector`).
 
 A continuous linear map into a finite-dimensional Hausdorff topological vector space, from a space
 of the same `finrank`, is invertible as soon as it is injective
-(`ContinuousLinearMap.isInvertible_iff_injective_of_finrank_eq`): the inverse is linear on a
-finite-dimensional Hausdorff space, hence continuous.
+(`ContinuousLinearMap.isInvertible_iff_injective_of_finrank_eq`), and similarly for surjectivity
+when the domain is finite-dimensional
+(`ContinuousLinearMap.isInvertible_iff_surjective_of_finrank_eq`).
 
-Continuous `𝕜`-linear maps from a finite-dimensional space into a space that is finite-dimensional
-over a second division ring `𝕜'`, acting continuously and commuting with `𝕜`, form a
-finite-dimensional space over `𝕜'`, for instance over `ℂ` for real-linear maps into a complex
-space (`ContinuousLinearMap.finiteDimensional_of_smulCommClass`). No topology on the scalars and
-no relation between `𝕜` and `𝕜'` is needed.
+Continuous `R`-linear maps from a finite `R`-module into a module that is Noetherian over a second
+ring `S`, acting continuously and commuting with `R`, form a Noetherian (hence finite) `S`-module,
+for instance finite-dimensional over `ℂ` for real-linear maps into a complex space
+(`ContinuousLinearMap.isNoetherian_of_smulCommClass`). No topology on the scalars and no relation
+between `R` and `S` is needed.
 
-A multilinear map `f : MultilinearMap (RingHom.id
-𝕜) M N` on finitely many finite-dimensional Hausdorff
-topological vector spaces over a complete nontrivially normed field is continuous when addition
-and scalar multiplication are continuous in the codomain:
+A multilinear map `f : MultilinearMap (RingHom.id 𝕜) M N` on finitely many finite-dimensional
+Hausdorff topological vector spaces over a complete nontrivially normed field is continuous when
+addition and scalar multiplication are continuous in the codomain:
 `MultilinearMap.continuous_of_finiteDimensional`. The codomain need only be an additive
 commutative monoid. No norm is required on the domain modules or codomain, and no bound on the
 map is assumed.
@@ -74,30 +75,30 @@ construction, say — rather than from analysis. In particular alternating maps 
 are the same as continuous alternating maps: `AlternatingMap.toContinuousAlternatingMap` is the
 alternating companion of `LinearMap.toContinuousLinearMap`.
 
-Continuous multilinear and continuous alternating maps between finite free modules over a
-Noetherian ring form finite modules, `ContinuousMultilinearMap.instModuleFinite` and
-`ContinuousAlternatingMap.instModuleFinite`, the multilinear and alternating companions of
-Mathlib's `ContinuousLinearMap.instModuleFinite`. No topological assumption beyond what makes them
-a module is needed: they embed linearly into the finite module of multilinear maps. Over a field
-this says that spaces of continuous multilinear maps between finite-dimensional spaces are
+Continuous multilinear and continuous alternating maps from finitely many finite modules into a
+Noetherian module over a commutative ring are Noetherian (hence finite) modules,
+`ContinuousMultilinearMap.instIsNoetherian` and `ContinuousAlternatingMap.instIsNoetherian`, the
+multilinear and alternating companions of Mathlib's `ContinuousLinearMap.instModuleFinite`. Over a
+field this says that spaces of continuous multilinear maps between finite-dimensional spaces are
 finite-dimensional.
 
 In the same setting every seminorm on a finite-dimensional Hausdorff topological vector space is
-continuous: `Seminorm.continuous_of_finiteDimensional`. Such a seminorm is dominated by a multiple
-of the sup norm of the coordinates in a basis, and those coordinates are continuous. This is how a
-norm defined by algebra, such as the spectral norm of a finite field extension, is compared with a
-topology given in advance.
+continuous: `Seminorm.continuous_of_finiteDimensional`. This is how a norm defined by algebra,
+such as the spectral norm of a finite field extension, is compared with a topology given in advance.
 
 The inverse of the continuous coordinate equivalence `Module.Basis.equivFunL` of a finite
 basis `v` sends a coordinate vector `x` to the linear combination `∑ i, x i • v i`:
 `Module.Basis.equivFunL_symm_apply`, the continuous counterpart of
 `Module.Basis.equivFun_symm_apply`. Over a field with a continuous star, the conjugation of the
-coordinates `Module.Basis.coordConj` is continuous: `Module.Basis.coordConjL`.
+coordinates `Module.Basis.coordConj` in a finite basis is continuous: `Module.Basis.coordConjL`.
 The matrix of a continuous endomorphism in a finite basis `b` is a continuous linear map
 `ContinuousLinearMap.toMatrixCLM b : (E →L[𝕜] E) →L[𝕜] Matrix ι ι 𝕜`, whose determinant is the
-determinant of the endomorphism (`ContinuousLinearMap.det_toMatrixCLM`). On a finite free module
-over a stably finite semiring, a right inverse of a continuous endomorphism is a left inverse:
-`ContinuousLinearMap.comp_eq_one_comm`, the continuous companion of `LinearMap.comp_eq_id_comm`.
+determinant of the endomorphism (`ContinuousLinearMap.det_toMatrixCLM`), and which commutes with
+composition and total inverses (`ContinuousLinearMap.toMatrixCLM_comp`,
+`ContinuousLinearMap.toMatrixCLM_inverse`, `ContinuousLinearMap.toLinearMap_inverse`). On a finite
+free module over a stably finite semiring, a right inverse of a continuous endomorphism is a left
+inverse: `ContinuousLinearMap.comp_eq_one_comm`, the continuous companion of
+`LinearMap.comp_eq_id_comm`.
 A composition `S ∘ T` of continuous linear maps expands in the products `b l ∘ a k` of finite
 bases `b` and `a` of the spaces of continuous linear maps containing `S` and `T`, with the products
 of their coordinates as coefficients: `ContinuousLinearMap.comp_eq_sum_coord`.
@@ -108,11 +109,11 @@ linear map out of `E →L[𝕜] G` is determined by its values on the rank-one m
 (`LinearMap.ext_smulRight`), and a linear map out of `E →L[𝕜] E' →L[𝕜] G` by its values on the
 rank-one maps `ξ ⊗ η ⊗ v` (`LinearMap.ext_smulRight_smulRight`). A continuous functional `ξ` is
 `∑ₖ ξ(eₖ) eᵏ` (`Module.Basis.sum_apply_smul_coord_toContinuousLinearMap`). Likewise a continuous
-multilinear map `A : E × ⋯ × E → G` is the sum of the rank-one maps
-`e^{k₁} ⊗ ⋯ ⊗ e^{kₘ} ⊗ A(e_{k₁}, …, e_{kₘ})` (`ContinuousMultilinearMap.sum_smulRight_apply_basis`,
-also for different spaces in each argument), so a linear map out of these multilinear maps is
-determined by its values on the rank-one maps `ξ₁ ⊗ ⋯ ⊗ ξₘ ⊗ v`, built with
-`ContinuousMultilinearMap.mkPiRing` (`LinearMap.ext_mkPiRing_compContinuousLinearMap`).
+multilinear map `A : F₁ × ⋯ × Fₘ → G` is the sum of the rank-one maps
+`e^{k₁} ⊗ ⋯ ⊗ e^{kₘ} ⊗ A(e_{k₁}, …, e_{kₘ})` (`ContinuousMultilinearMap.sum_smulRight_apply_basis`),
+so a linear map out of these multilinear maps is determined by its values on the rank-one maps
+`ξ₁ ⊗ ⋯ ⊗ ξₘ ⊗ v`, built with `ContinuousMultilinearMap.mkPiRing`
+(`LinearMap.ext_mkPiRing_compContinuousLinearMap`).
 
 A closed subspace `S` of finite codimension has a topological complement inside every dense
 subspace `D`: `Submodule.exists_le_isTopCompl_of_dense`. Consequently `S ⊔ D` is the whole space
@@ -121,21 +122,21 @@ subspace `D`: `Submodule.exists_le_isTopCompl_of_dense`. Consequently `S ⊔ D` 
 algebra all of whose ideals are closed is generated by its intersection with a dense subalgebra.
 
 A linear map with dense range out of a finite-dimensional space into a Hausdorff topological
-vector space is surjective, since its range is finite-dimensional and therefore closed:
-`LinearMap.surjective_of_denseRange`. For an algebra map `f : A → B` with dense range into a
-topological `K`-algebra, this makes `A ⧸ (J ∩ A) → B ⧸ J` bijective whenever `B ⧸ J` is Hausdorff
-and `A ⧸ (J ∩ A)` is finite over `K`: `Ideal.quotientMapₐ_bijective_of_denseRange`.
+vector space is surjective: `LinearMap.surjective_of_denseRange`. For an algebra map `f : A → B`
+with dense range into a `K`-algebra with continuous addition and `K`-scalar multiplication, this
+makes `A ⧸ (J ∩ A) → B ⧸ J` bijective whenever `B ⧸ J` is Hausdorff and `A ⧸ (J ∩ A)` is finite
+over `K`: `Ideal.quotientMapₐ_bijective_of_denseRange`.
 A dense-range linear map into a finite-dimensional Hausdorff space sends spanning sets to
 spanning sets over the larger field, even when it is only linear over the smaller ring:
 `DenseRange.span_image_eq_top`.
 
-A linear map `Λ` vanishing on the kernel of a continuous linear map `J` into a finite-dimensional
-Hausdorff topological vector space is continuous, since it factors through the finite-dimensional
-range of `J`: `LinearMap.continuous_of_ker_le_ker`. No topological assumption on the domain is
-needed.
+A linear map `Λ` vanishing on the kernel of a continuous finite-rank linear map `J` into a
+Hausdorff topological vector space is continuous: `LinearMap.continuous_of_ker_le_ker`. No
+topological assumption on the domain is needed.
 
-An injective continuous affine map with finite-dimensional domain is a closed embedding, hence
-proper: `ContinuousAffineMap.isClosedEmbedding_of_injective`, the affine companion of Mathlib's
+An injective continuous affine map between topological affine spaces whose domain direction space
+is finite-dimensional and whose codomain is Hausdorff is a closed embedding, hence proper:
+`ContinuousAffineMap.isClosedEmbedding_of_injective`, the affine companion of Mathlib's
 `LinearMap.isClosedEmbedding_of_injective`.
 
 Every action by `𝕜`-linear maps on a finite-dimensional Hausdorff topological vector space over a
@@ -149,13 +150,21 @@ from the action. It is one for the action of the linear automorphisms themselves
 public section
 
 /-- A star operation compatible with a finite-dimensional Hausdorff topological vector space over
-a complete trivially starred field is continuous, since it is linear. -/
+a complete nontrivially normed field with a continuous star is continuous. -/
 theorem FiniteDimensional.continuousStar (𝕜 E : Type*) [NontriviallyNormedField 𝕜]
-    [CompleteSpace 𝕜] [StarRing 𝕜] [TrivialStar 𝕜] [AddCommGroup E] [Module 𝕜 E]
+    [CompleteSpace 𝕜] [Star 𝕜] [ContinuousStar 𝕜] [AddCommGroup E] [Module 𝕜 E]
     [TopologicalSpace E] [IsTopologicalAddGroup E] [ContinuousSMul 𝕜 E] [T2Space E]
-    [FiniteDimensional 𝕜 E] [StarAddMonoid E] [StarModule 𝕜 E] : ContinuousStar E :=
-  ⟨LinearMap.continuous_of_finiteDimensional (𝕜 := 𝕜)
-    { starLinearEquiv 𝕜 (A := E) with map_smul' := fun r x ↦ by simp }⟩
+    [FiniteDimensional 𝕜 E] [StarAddMonoid E] [StarModule 𝕜 E] : ContinuousStar E := by
+  let b := Module.finBasis 𝕜 E
+  refine ⟨?_⟩
+  have hstar : (star : E → E) = fun x ↦ ∑ i, star (b.equivFun x i) • star (b i) := by
+    ext x
+    calc star x = star (∑ i, b.equivFun x i • b i) := by rw [b.sum_equivFun]
+      _ = ∑ i, star (b.equivFun x i) • star (b i) := by rw [star_sum]; simp_rw [star_smul]
+  rw [hstar]
+  exact continuous_finsetSum _ fun i _ ↦
+    (continuous_star.comp ((continuous_apply i).comp (continuous_equivFun_basis b))).smul
+      continuous_const
 
 namespace LinearMap
 
@@ -187,25 +196,21 @@ end LinearMap
 namespace LinearMap
 
 variable {𝕜 F V : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
-  [NormedAddCommGroup F] [NormedSpace 𝕜 F] [FiniteDimensional 𝕜 F]
-  [AddCommGroup V] [TopologicalSpace V] [IsTopologicalAddGroup V]
+  [AddCommGroup F] [TopologicalSpace F] [Module 𝕜 F] [ContinuousSMul 𝕜 F] [FiniteDimensional 𝕜 F]
+  [AddCommMonoid V] [TopologicalSpace V] [ContinuousAdd V]
   [Module 𝕜 V] [ContinuousSMul 𝕜 V]
 
-/-- A linear map `T : F* → V` on the algebraic dual of a finite-dimensional normed space, read as a
-continuous linear map on the continuous dual `StrongDual 𝕜 F`: the composite of `T` with the
-inclusion of the continuous dual into the algebraic one. -/
+/-- A linear map `T : F* → V` on the algebraic dual of a finite-dimensional space with continuous
+scalar multiplication, read as a continuous linear map on the continuous dual `StrongDual 𝕜 F`:
+the composite of `T` with the inclusion of the continuous dual into the algebraic one. -/
 noncomputable def compCoeStrongDual (T : Module.Dual 𝕜 F →ₗ[𝕜] V) : StrongDual 𝕜 F →L[𝕜] V :=
-  LinearMap.toContinuousLinearMap (T ∘ₗ ContinuousLinearMap.coeLM 𝕜)
+  have := isModuleTopologyOfFiniteDimensional (𝕜 := 𝕜) (E := StrongDual 𝕜 F)
+  ⟨T ∘ₗ ContinuousLinearMap.coeLM 𝕜, IsModuleTopology.continuous_of_linearMap _⟩
 
 @[simp]
 theorem compCoeStrongDual_apply (T : Module.Dual 𝕜 F →ₗ[𝕜] V) (ν : StrongDual 𝕜 F) :
-    T.compCoeStrongDual ν = T ν := by
-  simp [compCoeStrongDual]
-
-/-- On a linear form `φ` read in the continuous dual, `T.compCoeStrongDual` is `T φ`. -/
-theorem compCoeStrongDual_toContinuousLinearMap (T : Module.Dual 𝕜 F →ₗ[𝕜] V)
-    (φ : Module.Dual 𝕜 F) : T.compCoeStrongDual (LinearMap.toContinuousLinearMap φ) = T φ := by
-  rw [compCoeStrongDual_apply, LinearMap.coe_toContinuousLinearMap]
+    T.compCoeStrongDual ν = T ν :=
+  (rfl)
 
 end LinearMap
 
@@ -213,20 +218,33 @@ namespace ContinuousLinearMap
 
 variable {𝕜 E : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
   [AddCommGroup E] [TopologicalSpace E] [IsTopologicalAddGroup E]
-  [Module 𝕜 E] [ContinuousSMul 𝕜 E] [T2Space E] [FiniteDimensional 𝕜 E]
+  [Module 𝕜 E] [ContinuousSMul 𝕜 E] [T2Space E]
 
-/-- In finite dimensions the continuous dual `E →L[𝕜] 𝕜` has the same dimension as `E`: every
-linear functional on a finite-dimensional Hausdorff topological vector space is continuous, so
-the continuous dual coincides with the algebraic one. -/
-theorem dual_finrank_eq : Module.finrank 𝕜 (E →L[𝕜] 𝕜) = Module.finrank 𝕜 E := by
+/-- In finite dimensions the continuous dual `E →L[𝕜] 𝕜` has the same dimension as `E`. -/
+theorem dual_finrank_eq [FiniteDimensional 𝕜 E] :
+    Module.finrank 𝕜 (E →L[𝕜] 𝕜) = Module.finrank 𝕜 E := by
   rw [← LinearEquiv.finrank_eq
     (LinearMap.toContinuousLinearMap : (E →ₗ[𝕜] 𝕜) ≃ₗ[𝕜] E →L[𝕜] 𝕜)]
   exact Subspace.dual_finrank_eq
 
-/-- The matrix in a basis `b` of a continuous endomorphism of a finite-dimensional space, as a
-continuous linear map. -/
+/-- Forgetting continuity commutes with the total inverse of a finite-dimensional
+endomorphism, including its zero value at a nonunit. -/
+@[simp] theorem toLinearMap_inverse [FiniteDimensional 𝕜 E] (A : E →L[𝕜] E) :
+    A.inverse.toLinearMap = Ring.inverse A.toLinearMap := by
+  let e : (E →L[𝕜] E) ≃* (E →ₗ[𝕜] E) :=
+    { toFun := toLinearMap
+      invFun := LinearMap.toContinuousLinearMap
+      left_inv := LinearMap.toContinuousLinearMap_coe
+      right_inv := LinearMap.coe_toContinuousLinearMap
+      map_mul' _ _ := rfl }
+  have he (B : E →L[𝕜] E) : e B = B.toLinearMap := rfl
+  simpa only [he, ContinuousLinearMap.ringInverse_eq_inverse] using map_ringInverse e A
+
+/-- The matrix in a finite basis `b` of a continuous endomorphism of a Hausdorff topological vector
+space, as a continuous linear map. -/
 noncomputable def toMatrixCLM {ι : Type*} [Fintype ι] [DecidableEq ι]
     (b : Module.Basis ι 𝕜 E) : (E →L[𝕜] E) →L[𝕜] Matrix ι ι 𝕜 :=
+  have := b.finiteDimensional_of_finite
   LinearMap.toContinuousLinearMap
     ((LinearMap.toMatrix b b).toLinearMap.comp (ContinuousLinearMap.coeLM 𝕜))
 
@@ -241,38 +259,22 @@ theorem det_toMatrixCLM {ι : Type*} [Fintype ι] [DecidableEq ι] (b : Module.B
     (f : E →L[𝕜] E) : (toMatrixCLM b f).det = LinearMap.det (f : E →ₗ[𝕜] E) :=
   LinearMap.det_toMatrix b _
 
-
 /-- Matrix coordinates preserve composition. -/
 theorem toMatrixCLM_comp {ι : Type*} [Fintype ι] [DecidableEq ι]
     (b : Module.Basis ι 𝕜 E) (A B : E →L[𝕜] E) :
     toMatrixCLM b (A.comp B) = toMatrixCLM b A * toMatrixCLM b B := by
   simp only [toMatrixCLM_apply, toLinearMap_comp, LinearMap.toMatrix_comp b b b]
 
-end ContinuousLinearMap
-
-namespace ContinuousLinearMap
-
-variable {𝕜 V : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
-  [NormedAddCommGroup V] [NormedSpace 𝕜 V] [FiniteDimensional 𝕜 V]
-
-/-- Forgetting continuity commutes with the total inverse of a finite-dimensional
-endomorphism, including its zero value at a nonunit. -/
-@[simp] theorem toLinearMap_inverse (A : V →L[𝕜] V) :
-    A.inverse.toLinearMap = Ring.inverse A.toLinearMap := by
-  have h := map_ringInverse (Module.End.toContinuousLinearMap (𝕜 := 𝕜) V).symm A
-  -- The finite-dimensional endomorphism equivalence forgets continuity certificates.
-  change (Ring.inverse A).toLinearMap = Ring.inverse A.toLinearMap at h
-  simpa only [ContinuousLinearMap.ringInverse_eq_inverse] using h
-
 /-- Matrix coordinates commute with the total inverse, including at singular operators. -/
 theorem toMatrixCLM_inverse {ι : Type*} [Fintype ι] [DecidableEq ι]
-    (b : Module.Basis ι 𝕜 V) (A : V →L[𝕜] V) :
+    (b : Module.Basis ι 𝕜 E) (A : E →L[𝕜] E) :
     toMatrixCLM b A.inverse = (toMatrixCLM b A)⁻¹ := by
+  have := b.finiteDimensional_of_finite
   simp only [toMatrixCLM_apply, toLinearMap_inverse, LinearMap.toMatrix_ringInverse]
 
 /-- Matrix coordinates of composition with a total inverse. -/
 theorem toMatrixCLM_comp_inverse {ι : Type*} [Fintype ι] [DecidableEq ι]
-    (b : Module.Basis ι 𝕜 V) (A B : V →L[𝕜] V) :
+    (b : Module.Basis ι 𝕜 E) (A B : E →L[𝕜] E) :
     toMatrixCLM b (A.comp B.inverse) = toMatrixCLM b A * (toMatrixCLM b B)⁻¹ := by
   rw [toMatrixCLM_comp, toMatrixCLM_inverse]
 
@@ -360,13 +362,14 @@ theorem isInvertible_iff_surjective_of_finrank_eq [FiniteDimensional 𝕜 U] {A 
     (LinearMap.injective_iff_surjective_of_finrank_eq_finrank (f := (A : U →ₗ[𝕜] G)) hdim)
 
 /-- A nonzero continuous linear map between lines over a complete normed field is an
-equivalence. -/
+equivalence. The domain need not be assumed Hausdorff: an injective continuous linear map embeds
+it into the codomain. -/
 noncomputable def continuousLinearEquivOfRankOne {𝕜 X Y : Type*}
     [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
     [TopologicalSpace X] [TopologicalSpace Y]
     [AddCommGroup X] [AddCommGroup Y] [Module 𝕜 X] [Module 𝕜 Y]
-    [IsTopologicalAddGroup X] [IsTopologicalAddGroup Y] [ContinuousSMul 𝕜 X] [ContinuousSMul 𝕜 Y]
-    [T2Space X] [T2Space Y] (f : X →L[𝕜] Y)
+    [ContinuousAdd X] [IsTopologicalAddGroup Y] [ContinuousSMul 𝕜 X] [ContinuousSMul 𝕜 Y]
+    [T2Space Y] (f : X →L[𝕜] Y)
     (hX : Module.finrank 𝕜 X = 1) (hY : Module.finrank 𝕜 Y = 1) (hf : f ≠ 0) : X ≃L[𝕜] Y :=
   have _hfinX := Module.finite_of_finrank_eq_succ hX
   have _hfinY := Module.finite_of_finrank_eq_succ hY
@@ -374,31 +377,47 @@ noncomputable def continuousLinearEquivOfRankOne {𝕜 X Y : Type*}
   have hs := surjective_of_ne_zero_of_finrank_eq_one hY hn
   have hi := (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
     (hX.trans hY.symm)).mpr hs
-  (LinearEquiv.ofBijective f.toLinearMap ⟨hi, hs⟩).toContinuousLinearEquiv
+  have := isModuleTopologyOfFiniteDimensional (𝕜 := 𝕜) (E := Y)
+  let e := LinearEquiv.ofBijective f.toLinearMap ⟨hi, hs⟩
+  { e with
+    continuous_toFun := f.continuous
+    continuous_invFun := IsModuleTopology.continuous_of_linearMap e.symm.toLinearMap }
+
+/-- The rank-one equivalence coerces to the original continuous linear map. -/
+@[simp]
+theorem coe_continuousLinearEquivOfRankOne {𝕜 X Y : Type*}
+    [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
+    [TopologicalSpace X] [TopologicalSpace Y] [AddCommGroup X] [AddCommGroup Y]
+    [Module 𝕜 X] [Module 𝕜 Y] [ContinuousAdd X] [IsTopologicalAddGroup Y]
+    [ContinuousSMul 𝕜 X] [ContinuousSMul 𝕜 Y] [T2Space Y]
+    (f : X →L[𝕜] Y) (hX : Module.finrank 𝕜 X = 1) (hY : Module.finrank 𝕜 Y = 1)
+    (hf : f ≠ 0) :
+    (f.continuousLinearEquivOfRankOne hX hY hf : X →L[𝕜] Y) = f :=
+  ContinuousLinearMap.ext fun _ ↦ rfl
 
 /-- The rank-one equivalence acts by the original continuous linear map. -/
 @[simp]
 theorem continuousLinearEquivOfRankOne_apply {𝕜 X Y : Type*}
     [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
     [TopologicalSpace X] [TopologicalSpace Y] [AddCommGroup X] [AddCommGroup Y]
-    [Module 𝕜 X] [Module 𝕜 Y] [IsTopologicalAddGroup X] [IsTopologicalAddGroup Y]
-    [ContinuousSMul 𝕜 X] [ContinuousSMul 𝕜 Y] [T2Space X] [T2Space Y]
+    [Module 𝕜 X] [Module 𝕜 Y] [ContinuousAdd X] [IsTopologicalAddGroup Y]
+    [ContinuousSMul 𝕜 X] [ContinuousSMul 𝕜 Y] [T2Space Y]
     (f : X →L[𝕜] Y) (hX : Module.finrank 𝕜 X = 1) (hY : Module.finrank 𝕜 Y = 1)
     (hf : f ≠ 0) (x : X) :
-    f.continuousLinearEquivOfRankOne hX hY hf x = f x := by
-  rw [continuousLinearEquivOfRankOne]
-  rfl
+    f.continuousLinearEquivOfRankOne hX hY hf x = f x :=
+  (rfl)
 
+omit [FiniteDimensional 𝕜 G] in
 /-- **Completing a surjection to an isomorphism.** A surjective continuous linear map
-`A : U → G` out of a finite-dimensional Hausdorff topological vector space extends, for every
-finite-dimensional Hausdorff `F` with `dim F + dim G = dim U`, to an invertible map
-`(c, A) : U → F × G`. The map `c` is a projection onto the kernel of `A` followed by an
-isomorphism of that kernel with `F`. -/
+`A : U → G` from a finite-dimensional Hausdorff topological vector space to a Hausdorff
+topological vector space extends, for every finite-dimensional Hausdorff `F` with
+`dim F + dim G = dim U`, to an invertible map `(c, A) : U → F × G`. -/
 theorem exists_isInvertible_prod_of_surjective {F : Type*} [AddCommGroup F] [TopologicalSpace F]
     [IsTopologicalAddGroup F] [Module 𝕜 F] [ContinuousSMul 𝕜 F] [T2Space F] [FiniteDimensional 𝕜 F]
     [T2Space U] [FiniteDimensional 𝕜 U] {A : U →L[𝕜] G} (hA : Function.Surjective A)
     (hdim : Module.finrank 𝕜 F + Module.finrank 𝕜 G = Module.finrank 𝕜 U) :
     ∃ c : U →L[𝕜] F, (c.prod A).IsInvertible := by
+  have := FiniteDimensional.of_surjective (A : U →ₗ[𝕜] G) hA
   -- By rank–nullity the kernel `K` of `A` has the dimension of `F`.
   have h := LinearMap.finrank_range_add_finrank_ker (A : U →ₗ[𝕜] G)
   rw [LinearMap.range_eq_top_of_surjective _ hA, finrank_top] at h
@@ -423,20 +442,33 @@ end ContinuousLinearMap
 
 namespace ContinuousLinearMap
 
-variable {𝕜 𝕜' E F : Type*} [DivisionRing 𝕜] [DivisionRing 𝕜']
-  [AddCommGroup E] [TopologicalSpace E] [Module 𝕜 E] [FiniteDimensional 𝕜 E]
-  [AddCommGroup F] [TopologicalSpace F] [IsTopologicalAddGroup F] [Module 𝕜 F] [Module 𝕜' F]
-  [SMulCommClass 𝕜 𝕜' F] [ContinuousConstSMul 𝕜' F] [FiniteDimensional 𝕜' F]
+variable {R S E F : Type*} [Semiring R] [Ring S]
+  [AddCommMonoid E] [TopologicalSpace E] [Module R E] [Module.Finite R E]
+  [AddCommGroup F] [TopologicalSpace F] [ContinuousAdd F] [Module R F] [Module S F]
+  [SMulCommClass R S F] [ContinuousConstSMul S F] [IsNoetherian S F]
 
-/-- Continuous `𝕜`-linear maps from a finite-dimensional topological module into a space
-that is finite-dimensional over a second division ring `𝕜'`, acting continuously and commuting with
-`𝕜`, form a finite-dimensional space over `𝕜'`. For instance real-linear maps into a
-finite-dimensional complex space form a finite-dimensional complex space. The two scalar rings
-need not be related: the maps embed `𝕜'`-linearly into the finite-dimensional space of
-`𝕜`-linear maps. This generalizes Mathlib's `ContinuousLinearMap.finiteDimensional`, the case
-`𝕜' = 𝕜` over a field. -/
-theorem finiteDimensional_of_smulCommClass : FiniteDimensional 𝕜' (E →L[𝕜] F) :=
-  .of_injective (coeLM 𝕜' : (E →L[𝕜] F) →ₗ[𝕜'] E →ₗ[𝕜] F) coe_injective
+/-- Continuous `R`-linear maps from a finite `R`-module into a module that is Noetherian over a
+second ring `S`, acting continuously and commuting with `R`, form a Noetherian (hence finite)
+`S`-module. For instance real-linear maps into a finite-dimensional complex space form a
+finite-dimensional complex space. The two scalar rings need not be related. -/
+theorem isNoetherian_of_smulCommClass : IsNoetherian S (E →L[R] F) := by
+  obtain ⟨n, f, hf⟩ := Module.Finite.exists_fin' R E
+  let Φ : (E →L[R] F) →ₗ[S] (Fin n → F) :=
+    { toFun L i := L (f (Pi.single i 1))
+      map_add' _ _ := rfl
+      map_smul' _ _ := rfl }
+  refine isNoetherian_of_injective Φ fun L₁ L₂ hL ↦ ContinuousLinearMap.ext fun x ↦ ?_
+  obtain ⟨c, rfl⟩ := hf x
+  have hfx : f c = ∑ i, c i • f (Pi.single i 1) := by
+    simp_rw [← map_smul]
+    rw [← map_sum]
+    congr 1
+    ext j
+    simp [Pi.single_apply]
+  rw [hfx, map_sum, map_sum]
+  exact Finset.sum_congr rfl fun i _ ↦ by
+    rw [map_smul, map_smul]
+    exact congrArg (c i • ·) (congrFun hL i)
 
 end ContinuousLinearMap
 
@@ -491,7 +523,7 @@ namespace AlternatingMap
 
 variable {𝕜 ι M N : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜] [Finite ι]
   [AddCommGroup M] [Module 𝕜 M] [TopologicalSpace M] [IsTopologicalAddGroup M]
-  [ContinuousSMul 𝕜 M] [T2Space M] [FiniteDimensional 𝕜 M] [AddCommGroup N] [Module 𝕜 N]
+  [ContinuousSMul 𝕜 M] [T2Space M] [FiniteDimensional 𝕜 M] [AddCommMonoid N] [Module 𝕜 N]
   [TopologicalSpace N] [ContinuousAdd N] [ContinuousSMul 𝕜 N]
 
 /-- On a finite-dimensional Hausdorff topological vector space over a complete nontrivially
@@ -521,32 +553,49 @@ end AlternatingMap
 
 namespace ContinuousMultilinearMap
 
-variable {R ι N : Type*} {M : ι → Type*} [CommRing R] [IsNoetherianRing R] [Finite ι]
-  [∀ i, AddCommGroup (M i)] [∀ i, Module R (M i)] [∀ i, TopologicalSpace (M i)]
-  [∀ i, Module.Finite R (M i)] [∀ i, Module.Free R (M i)] [AddCommGroup N] [Module R N]
-  [TopologicalSpace N] [ContinuousAdd N] [ContinuousConstSMul R N] [Module.Finite R N]
-  [Module.Free R N]
+variable {R ι N : Type*} {M : ι → Type*} [CommRing R] [Finite ι]
+  [∀ i, AddCommMonoid (M i)] [∀ i, Module R (M i)] [∀ i, TopologicalSpace (M i)]
+  [∀ i, Module.Finite R (M i)] [AddCommGroup N] [Module R N]
+  [TopologicalSpace N] [ContinuousAdd N] [ContinuousConstSMul R N] [IsNoetherian R N]
 
-/-- The space of continuous multilinear maps between finite free modules over a Noetherian ring
-is a finite module. -/
-instance instModuleFinite : Module.Finite R (ContinuousMultilinearMap R M N) :=
-  .of_injective toMultilinearMapLinear toMultilinearMap_injective
+/-- The space of continuous multilinear maps from finitely many finite modules into a Noetherian
+module over a commutative ring is a Noetherian (hence finite) module. -/
+instance instIsNoetherian : IsNoetherian R (ContinuousMultilinearMap R M N) := by
+  classical
+  have := Fintype.ofFinite ι
+  choose k f hf using fun i ↦ Module.Finite.exists_fin' R (M i)
+  let Φ : ContinuousMultilinearMap R M N →ₗ[R] ((∀ i, Fin (k i)) → N) :=
+    { toFun T j := T fun i ↦ f i (Pi.single (j i) 1)
+      map_add' _ _ := rfl
+      map_smul' _ _ := rfl }
+  refine isNoetherian_of_injective Φ fun T₁ T₂ hT ↦ ContinuousMultilinearMap.ext fun v ↦ ?_
+  choose c hc using fun i ↦ hf i (v i)
+  have hv : v = fun i ↦ ∑ a : Fin (k i), c i a • f i (Pi.single a 1) := funext fun i ↦ by
+    rw [← hc i]
+    simp_rw [← map_smul]
+    rw [← _root_.map_sum]
+    congr 1
+    ext a
+    simp [Pi.single_apply]
+  rw [hv, map_sum_finset, map_sum_finset]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  rw [map_smul_univ, map_smul_univ]
+  exact congrArg ((∏ i, c i (j i)) • ·) (congrFun hT j)
 
 end ContinuousMultilinearMap
 
 namespace ContinuousAlternatingMap
 
-variable {R ι M N : Type*} [CommRing R] [IsNoetherianRing R] [Finite ι] [AddCommGroup M]
-  [Module R M] [TopologicalSpace M] [Module.Finite R M] [Module.Free R M] [AddCommGroup N]
+variable {R ι M N : Type*} [CommRing R] [Finite ι] [AddCommMonoid M]
+  [Module R M] [TopologicalSpace M] [Module.Finite R M] [AddCommGroup N]
   [Module R N] [TopologicalSpace N] [ContinuousAdd N] [ContinuousConstSMul R N]
-  [Module.Finite R N] [Module.Free R N]
+  [IsNoetherian R N]
 
-/-- The space of continuous alternating maps between finite free modules over a Noetherian ring
-is a finite module. -/
-instance instModuleFinite : Module.Finite R (M [⋀^ι]→L[R] N) :=
-  .of_injective (ContinuousMultilinearMap.toMultilinearMapLinear.comp
-      (toContinuousMultilinearMapLinear (R := R)))
-    (ContinuousMultilinearMap.toMultilinearMap_injective.comp toContinuousMultilinearMap_injective)
+/-- The space of continuous alternating maps from a finite module into a Noetherian module over a
+commutative ring is a Noetherian (hence finite) module. -/
+instance instIsNoetherian : IsNoetherian R (M [⋀^ι]→L[R] N) :=
+  isNoetherian_of_injective (toContinuousMultilinearMapLinear (R := R))
+    toContinuousMultilinearMap_injective
 
 end ContinuousAlternatingMap
 
@@ -592,16 +641,14 @@ equivalence. -/
   ext x i
   simp [equivFun_apply]
 
-variable [Fintype ι]
-
 /-- The inverse of the continuous coordinate equivalence of a finite basis `v` sends a coordinate
 vector `x` to the linear combination `∑ i, x i • v i`. -/
-@[simp] theorem equivFunL_symm_apply (v : Basis ι 𝕜 E) (x : ι → 𝕜) :
+@[simp] theorem equivFunL_symm_apply [Fintype ι] (v : Basis ι 𝕜 E) (x : ι → 𝕜) :
     v.equivFunL.symm x = ∑ i, x i • v i :=
   v.equivFunL.symm_apply_eq.2 <| funext fun i ↦ by
     rw [equivFunL_apply, ← equivFun_apply, ← v.equivFun_symm_apply, LinearEquiv.apply_symm_apply]
 
-variable [StarRing 𝕜] [ContinuousStar 𝕜]
+variable [Finite ι] [StarRing 𝕜] [ContinuousStar 𝕜]
 
 /-- The conjugation of the coordinates `Module.Basis.coordConj` in a finite basis `v`, as a
 continuous conjugate-linear automorphism. -/
@@ -612,8 +659,8 @@ noncomputable def coordConjL (v : Basis ι 𝕜 E) : E ≃SL[starRingEnd 𝕜] E
 one. -/
 @[simp] theorem coordConjL_toLinearEquiv (v : Basis ι 𝕜 E) :
     v.coordConjL.toLinearEquiv = v.coordConj :=
-  LinearEquiv.ext fun x ↦ by
-    simp [coordConjL, coordConj_apply]
+  LinearEquiv.ext fun x ↦ v.ext_elem fun i ↦ by
+    simp [coordConjL, ← equivFun_apply]
 
 /-- The continuous conjugation of the coordinates evaluates as the algebraic one. -/
 @[simp] theorem coordConjL_apply (v : Basis ι 𝕜 E) (x : E) : v.coordConjL x = v.coordConj x :=
@@ -653,7 +700,7 @@ section SmulRight
 variable {𝕜 E G : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
   [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E] [IsTopologicalAddGroup E]
   [ContinuousSMul 𝕜 E] [FiniteDimensional 𝕜 E] [T2Space E]
-  [AddCommGroup G] [Module 𝕜 G] [TopologicalSpace G] [IsTopologicalAddGroup G]
+  [AddCommMonoid G] [Module 𝕜 G] [TopologicalSpace G] [ContinuousAdd G]
   [ContinuousSMul 𝕜 G]
 
 /-- A continuous linear functional on a finite-dimensional space is the combination
@@ -676,7 +723,7 @@ theorem Module.Basis.sum_coord_smulRight {ι : Type*} [Fintype ι] (b : Module.B
 
 /-- Linear maps out of the continuous linear maps `E →L[𝕜] G`, for a finite-dimensional `E`,
 agree as soon as they agree on the rank-one maps `ξ ⊗ v`. -/
-theorem LinearMap.ext_smulRight {W : Type*} [AddCommGroup W] [Module 𝕜 W]
+theorem LinearMap.ext_smulRight {W : Type*} [AddCommMonoid W] [Module 𝕜 W]
     {T T' : (E →L[𝕜] G) →ₗ[𝕜] W}
     (h : ∀ (ξ : E →L[𝕜] 𝕜) (v : G), T (ξ.smulRight v) = T' (ξ.smulRight v)) : T = T' := by
   refine LinearMap.ext fun L ↦ ?_
@@ -686,10 +733,11 @@ theorem LinearMap.ext_smulRight {W : Type*} [AddCommGroup W] [Module 𝕜 W]
 /-- Linear maps out of the continuous bilinear maps `E →L[𝕜] E' →L[𝕜] G`, for finite-dimensional
 `E` and `E'`, agree as soon as they agree on the rank-one maps `ξ ⊗ η ⊗ v`,
 `(u, w) ↦ ξ(u) η(w) v`. -/
-theorem LinearMap.ext_smulRight_smulRight {E' W : Type*} [AddCommGroup E'] [Module 𝕜 E']
+theorem LinearMap.ext_smulRight_smulRight {E' G' W : Type*} [AddCommGroup E'] [Module 𝕜 E']
     [TopologicalSpace E'] [IsTopologicalAddGroup E'] [ContinuousSMul 𝕜 E'] [FiniteDimensional 𝕜 E']
-    [T2Space E'] [AddCommGroup W] [Module 𝕜 W] {T T' : (E →L[𝕜] E' →L[𝕜] G) →ₗ[𝕜] W}
-    (h : ∀ (ξ : E →L[𝕜] 𝕜) (η : E' →L[𝕜] 𝕜) (v : G),
+    [T2Space E'] [AddCommGroup G'] [Module 𝕜 G'] [TopologicalSpace G'] [IsTopologicalAddGroup G']
+    [ContinuousSMul 𝕜 G'] [AddCommMonoid W] [Module 𝕜 W] {T T' : (E →L[𝕜] E' →L[𝕜] G') →ₗ[𝕜] W}
+    (h : ∀ (ξ : E →L[𝕜] 𝕜) (η : E' →L[𝕜] 𝕜) (v : G'),
       T (ξ.smulRight (η.smulRight v)) = T' (ξ.smulRight (η.smulRight v))) :
     T = T' :=
   LinearMap.ext_smulRight fun ξ L ↦ LinearMap.congr_fun
@@ -722,22 +770,25 @@ theorem ContinuousMultilinearMap.sum_smulRight_apply_basis {κ : Type*} {F ι : 
     rw [Finset.prod_eq_zero (Finset.mem_univ j) (by simp [hj]), zero_smul]
   · simp
 
-/-- Linear maps out of the continuous multilinear maps `E × ⋯ × E → G`, for a finite-dimensional
-`E`, agree as soon as they agree on the rank-one maps `ξ₁ ⊗ ⋯ ⊗ ξₘ ⊗ v`,
+/-- Linear maps out of the continuous multilinear maps `F₁ × ⋯ × Fₘ → G`, for finite-dimensional
+spaces `Fᵢ`, agree as soon as they agree on the rank-one maps `ξ₁ ⊗ ⋯ ⊗ ξₘ ⊗ v`,
 `(u₁, …, uₘ) ↦ ξ₁(u₁) ⋯ ξₘ(uₘ) v`. -/
-theorem LinearMap.ext_mkPiRing_compContinuousLinearMap {ι W : Type*} [Fintype ι]
-    [AddCommGroup W] [Module 𝕜 W] {T T' : ContinuousMultilinearMap 𝕜 (fun _ : ι ↦ E) G →ₗ[𝕜] W}
-    (h : ∀ (ξ : ι → E →L[𝕜] 𝕜) (v : G),
+theorem LinearMap.ext_mkPiRing_compContinuousLinearMap {ι W : Type*} {F : ι → Type*} [Fintype ι]
+    [∀ i, AddCommGroup (F i)] [∀ i, Module 𝕜 (F i)] [∀ i, TopologicalSpace (F i)]
+    [∀ i, IsTopologicalAddGroup (F i)] [∀ i, ContinuousSMul 𝕜 (F i)]
+    [∀ i, FiniteDimensional 𝕜 (F i)] [∀ i, T2Space (F i)]
+    [AddCommMonoid W] [Module 𝕜 W] {T T' : ContinuousMultilinearMap 𝕜 F G →ₗ[𝕜] W}
+    (h : ∀ (ξ : ∀ i, F i →L[𝕜] 𝕜) (v : G),
       T ((ContinuousMultilinearMap.mkPiRing 𝕜 ι v).compContinuousLinearMap ξ) =
         T' ((ContinuousMultilinearMap.mkPiRing 𝕜 ι v).compContinuousLinearMap ξ)) :
     T = T' := by
   classical
   refine LinearMap.ext fun A ↦ ?_
-  rw [← A.sum_smulRight_apply_basis fun _ ↦ Module.finBasis 𝕜 E, map_sum, map_sum]
+  rw [← A.sum_smulRight_apply_basis fun i ↦ Module.finBasis 𝕜 (F i), map_sum, map_sum]
   refine Finset.sum_congr rfl fun r _ ↦ ?_
   -- Each summand is the rank-one map `mkPiRing` built from the coordinate functionals.
-  convert h (fun i ↦ LinearMap.toContinuousLinearMap ((Module.finBasis 𝕜 E).coord (r i)))
-    (A fun i ↦ Module.finBasis 𝕜 E (r i)) using 2 <;>
+  convert h (fun i ↦ LinearMap.toContinuousLinearMap ((Module.finBasis 𝕜 (F i)).coord (r i)))
+    (A fun i ↦ Module.finBasis 𝕜 (F i) (r i)) using 2 <;>
   · ext u
     simp [ContinuousMultilinearMap.mkPiRing_apply]
 
@@ -823,52 +874,60 @@ namespace LinearMap
 variable {𝕜 X F G : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
   [AddCommGroup X] [Module 𝕜 X] [TopologicalSpace X]
   [AddCommGroup F] [TopologicalSpace F] [IsTopologicalAddGroup F] [Module 𝕜 F]
-  [ContinuousSMul 𝕜 F] [T2Space F] [FiniteDimensional 𝕜 F]
-  [AddCommGroup G] [TopologicalSpace G] [IsTopologicalAddGroup G] [Module 𝕜 G]
+  [ContinuousSMul 𝕜 F] [T2Space F]
+  [AddCommMonoid G] [TopologicalSpace G] [ContinuousAdd G] [Module 𝕜 G]
   [ContinuousSMul 𝕜 G]
 
 /-- **A linear map vanishing on the kernel of a continuous finite-rank map is continuous.** If
-`J` is continuous into a finite-dimensional Hausdorff topological vector space and `Λ` vanishes on
-the kernel of `J`, then `Λ` factors through the finite-dimensional range of `J`, hence is
-continuous. -/
-theorem continuous_of_ker_le_ker {J : X →ₗ[𝕜] F} {Λ : X →ₗ[𝕜] G} (hJ : Continuous J)
-    (h : ker J ≤ ker Λ) : Continuous Λ := by
-  let L : range J →ₗ[𝕜] G := (ker J).liftQ Λ h ∘ₗ J.quotKerEquivRange.symm.toLinearMap
+`J` is continuous into a Hausdorff topological vector space with finite-dimensional range and `Λ`
+vanishes on the kernel of `J`, then `Λ` is continuous. -/
+theorem continuous_of_ker_le_ker {J : X →ₗ[𝕜] F} [FiniteDimensional 𝕜 (LinearMap.range J)]
+    {Λ : X →ₗ[𝕜] G} (hJ : Continuous J) (h : ker J ≤ ker Λ) : Continuous Λ := by
+  let b := Module.finBasis 𝕜 (LinearMap.range J)
+  choose pre hpre using fun i ↦ (b i).property
+  let L : LinearMap.range J →ₗ[𝕜] G := b.constr 𝕜 fun i ↦ Λ (pre i)
   have hΛ : ⇑Λ = L ∘ J.rangeRestrict := by
     ext x
-    have hx : J.quotKerEquivRange.symm (J.rangeRestrict x) = Submodule.Quotient.mk x := by
-      rw [LinearEquiv.symm_apply_eq]
-      exact Subtype.ext (J.quotKerEquivRange_apply_mk x).symm
-    simp [L, hx]
+    let y : X := ∑ i, b.equivFun (J.rangeRestrict x) i • pre i
+    have hxy : x - y ∈ ker J := by
+      rw [mem_ker, map_sub, sub_eq_zero]
+      have hJy : J y = ∑ i, b.equivFun (J.rangeRestrict x) i • (b i : F) := by
+        simp [y, map_sum, map_smul, hpre]
+      have hsum := congrArg Subtype.val (b.sum_equivFun (J.rangeRestrict x))
+      simp only [Submodule.coe_sum, SetLike.val_smul] at hsum
+      exact (hJy.trans hsum).symm
+    have h0 : Λ (x - y) = 0 := mem_ker.1 (h hxy)
+    have hxeq : Λ x = Λ y := by
+      calc Λ x = Λ ((x - y) + y) := by rw [sub_add_cancel]
+        _ = Λ (x - y) + Λ y := map_add Λ _ _
+        _ = Λ y := by rw [h0, zero_add]
+    simp [hxeq, L, y, map_sum, map_smul, Module.Basis.constr_apply_fintype]
+  have := isModuleTopologyOfFiniteDimensional (𝕜 := 𝕜) (E := LinearMap.range J)
   rw [hΛ]
-  exact L.continuous_of_finiteDimensional.comp (hJ.subtype_mk _)
+  exact (IsModuleTopology.continuous_of_linearMap L).comp (hJ.subtype_mk _)
 
 end LinearMap
 
 namespace ContinuousAffineMap
 
-variable {𝕜 E F : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
-  [AddCommGroup E] [TopologicalSpace E] [IsTopologicalAddGroup E]
-  [Module 𝕜 E] [ContinuousSMul 𝕜 E] [FiniteDimensional 𝕜 E]
-  [AddCommGroup F] [TopologicalSpace F] [IsTopologicalAddGroup F]
-  [Module 𝕜 F] [ContinuousSMul 𝕜 F] [T2Space F]
+variable {𝕜 V P W Q : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
+  [AddCommGroup V] [TopologicalSpace V] [Module 𝕜 V] [ContinuousSMul 𝕜 V] [FiniteDimensional 𝕜 V]
+  [TopologicalSpace P] [AddTorsor V P] [IsTopologicalAddTorsor P]
+  [AddCommGroup W] [TopologicalSpace W] [Module 𝕜 W] [ContinuousSMul 𝕜 W]
+  [TopologicalSpace Q] [AddTorsor W Q] [IsTopologicalAddTorsor Q] [T2Space Q]
 
-/-- An injective continuous affine map with finite-dimensional domain is a closed embedding: it is
-the translate of its linear part, which is an injective linear map, by `f 0`. This is the affine
-companion of `LinearMap.isClosedEmbedding_of_injective`. -/
-theorem isClosedEmbedding_of_injective {f : E →ᴬ[𝕜] F} (hf : Function.Injective f) :
+/-- An injective continuous affine map between topological affine spaces whose domain direction
+space is finite-dimensional and whose codomain is Hausdorff is a closed embedding. This is the
+affine companion of `LinearMap.isClosedEmbedding_of_injective`. -/
+theorem isClosedEmbedding_of_injective {f : P →ᴬ[𝕜] Q} (hf : Function.Injective f) :
     Topology.IsClosedEmbedding f := by
-  have : T2Space E := T2Space.of_injective_continuous hf f.cont
-  have hker : LinearMap.ker (f.contLinear : E →ₗ[𝕜] F) = ⊥ :=
-    LinearMap.ker_eq_bot.2 (f.toAffineMap.linear_injective_iff.2 hf)
-  have hf' : ⇑f = (· + f 0) ∘ f.contLinear := by
-    ext x
-    have h := (f : E →ᵃ[𝕜] F).linear_apply_vsub x 0
-    rw [vsub_eq_sub, vsub_eq_sub, sub_zero] at h
-    simp [h]
-  rw [hf']
-  exact (Homeomorph.addRight (f 0)).isClosedEmbedding.comp
-    (LinearMap.isClosedEmbedding_of_injective hker)
+  have := IsTopologicalAddTorsor.to_isTopologicalAddGroup V P
+  have := IsTopologicalAddTorsor.to_isTopologicalAddGroup W Q
+  have : T2Space W := (Homeomorph.vaddConst (Classical.arbitrary Q)).symm.t2Space
+  have hinj : Function.Injective f.contLinear := f.toAffineMap.linear_injective_iff.2 hf
+  have : T2Space V := T2Space.of_injective_continuous hinj f.contLinear.continuous
+  exact AffineMap.isClosedEmbedding_linear_iff.1 <|
+    LinearMap.isClosedEmbedding_of_injective (LinearMap.ker_eq_bot.2 hinj)
 
 end ContinuousAffineMap
 
@@ -893,16 +952,26 @@ theorem Continuous.continuousOn_range_affineLine {𝕜 E Y : Type*}
     exact he.isInducing.continuousOn_image_iff.mpr h.continuousOn
 
 /-- **Finite quotients along a dense algebra map.** Let `f : A → B` be a `K`-algebra map with dense
-range into a topological `K`-algebra, and `J` an ideal of `B` with `B ⧸ J` Hausdorff. If
-`A ⧸ (J ∩ A)` is finite over `K`, then the induced map `A ⧸ (J ∩ A) → B ⧸ J` is bijective. -/
+range into a `K`-algebra with continuous addition and `K`-scalar multiplication, and `J` an ideal
+of `B` with `B ⧸ J` Hausdorff. If `A ⧸ (J ∩ A)` is finite over `K`, then the induced map
+`A ⧸ (J ∩ A) → B ⧸ J` is bijective. -/
 theorem Ideal.quotientMapₐ_bijective_of_denseRange {K A B : Type*} [NontriviallyNormedField K]
     [CompleteSpace K] [CommRing A] [Algebra K A] [CommRing B] [Algebra K B] [TopologicalSpace B]
-    [IsTopologicalRing B] [ContinuousSMul K B] {f : A →ₐ[K] B} (hf : DenseRange f) (J : Ideal B)
+    [ContinuousAdd B] [ContinuousSMul K B] {f : A →ₐ[K] B} (hf : DenseRange f) (J : Ideal B)
     [T2Space (B ⧸ J)] [Module.Finite K (A ⧸ J.comap (f : A →+* B))] :
     Function.Bijective (Ideal.quotientMapₐ J f le_rfl) := by
-  have : ContinuousSMul K (B ⧸ J) := continuousSMul_of_algebraMap K (B ⧸ J) <| by
-    rw [IsScalarTower.algebraMap_eq K B (B ⧸ J), RingHom.coe_comp, Ideal.Quotient.algebraMap_eq]
-    exact continuous_quot_mk.comp (continuous_algebraMap K B)
+  have : ContinuousNeg B := ⟨by
+    have hneg : (Neg.neg : B → B) = fun b : B ↦ (-1 : K) • b :=
+      funext fun b ↦ (neg_one_smul K b).symm
+    rw [hneg]
+    exact continuous_const.smul continuous_id⟩
+  have : IsTopologicalAddGroup B := {}
+  have : IsTopologicalAddGroup (B ⧸ J) := QuotientAddGroup.instIsTopologicalAddGroup _
+  have hq : IsOpenQuotientMap (Ideal.Quotient.mk J) :=
+    QuotientAddGroup.isOpenQuotientMap_mk
+  have : ContinuousSMul K (B ⧸ J) := ⟨by
+    rw [← (IsOpenQuotientMap.id.prodMap hq).continuous_comp_iff]
+    exact continuous_quot_mk.comp continuous_smul⟩
   -- The range contains the dense image of `A` in `B ⧸ J`.
   refine ⟨Ideal.quotientMap_injective, LinearMap.surjective_of_denseRange
     (f := (Ideal.quotientMapₐ J f le_rfl).toLinearMap) (Dense.mono ?_

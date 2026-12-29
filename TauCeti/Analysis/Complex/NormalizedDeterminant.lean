@@ -219,7 +219,7 @@ theorem ContinuousOn.normalizedDet {X : Type*} [TopologicalSpace X] {A : X → E
 namespace Module.Basis
 
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F]
-  {ι : Type*} [Fintype ι] (b : Basis ι ℂ F)
+  {ι : Type*} [Finite ι] (b : Basis ι ℂ F)
 
 /-- **Conjugating an automorphism by the conjugation of the coordinates inverts its normalized
 determinant**, since it conjugates the determinant
@@ -229,6 +229,7 @@ circle. -/
 theorem normalizedDet_coordConjL_trans_trans_coordConjL (A : F ≃L[ℂ] F) :
     (b.coordConjL.trans (A.trans b.coordConjL) : F ≃L[ℂ] F).normalizedDet =
       A.normalizedDet⁻¹ := by
+  have := Fintype.ofFinite ι
   have h : ((b.coordConjL.trans (A.trans b.coordConjL) : F ≃L[ℂ] F).toLinearEquiv : F →ₗ[ℂ] F) =
       b.coordConj.toLinearMap ∘ₛₗ (A.toLinearEquiv : F →ₗ[ℂ] F) ∘ₛₗ b.coordConj.toLinearMap :=
     LinearMap.ext fun v ↦ by simp

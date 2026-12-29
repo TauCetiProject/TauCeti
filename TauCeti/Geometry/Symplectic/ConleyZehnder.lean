@@ -323,6 +323,7 @@ end Matrix
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
   (ω : SymplecticForm V) {ι : Type*} [Fintype ι] [DecidableEq ι]
 
+omit [FiniteDimensional ℝ V] in
 /-- The symplectic matrices, in a symplectic basis `b`, of a continuous family of linear maps
 preserving `ω` depend continuously on the parameter. -/
 theorem continuous_toGLSymplectic {X : Type*} [TopologicalSpace X] {b : Basis (ι ⊕ ι) ℝ V}
@@ -345,6 +346,7 @@ def matrixPath {b : Basis (ι ⊕ ι) ℝ V}
   source' := ω.toGLSymplectic_congr hb (congrArg ContinuousLinearMap.toLinearMap Ψ.source) _ _
   target' := ω.toGLSymplectic_congr hb (congrArg ContinuousLinearMap.toLinearMap Ψ.target) _ _
 
+omit [FiniteDimensional ℝ V] in
 /-- At each time, `TauCeti.SymplecticForm.matrixPath` is the symplectic matrix of the map. -/
 @[simp]
 theorem matrixPath_apply {b : Basis (ι ⊕ ι) ℝ V}
@@ -353,6 +355,7 @@ theorem matrixPath_apply {b : Basis (ι ⊕ ι) ℝ V}
     ω.matrixPath hb Ψ hΨ t = ω.toGLSymplectic hb (Ψ t) (hΨ t) :=
   (rfl)
 
+omit [FiniteDimensional ℝ V] in
 /-- **The Conley–Zehnder index does not depend on the symplectic basis.** The matrices of a path
 `Ψ` of linear maps preserving `ω` in two symplectic bases indexed by the same type have the same
 Conley–Zehnder index: they are conjugate by the change of basis matrix, which is symplectic. -/
@@ -414,6 +417,7 @@ theorem apply_propagatorPath_apply {S : ℝ → V →L[ℝ] V} (hS : Continuous 
   exact apply_dysonSeriesLeft_apply_dysonSeriesLeft hS ω.toBilinForm.toContinuousBilinearMap
     hSω t v w
 
+omit [FiniteDimensional ℝ V] in
 /-- The matrices of a concatenation of two paths of linear maps preserving `ω` are, at each time,
 the concatenation of their matrices. -/
 theorem matrixPath_trans_apply {b : Basis (ι ⊕ ι) ℝ V}

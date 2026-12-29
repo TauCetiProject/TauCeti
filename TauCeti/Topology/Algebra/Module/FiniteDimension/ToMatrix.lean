@@ -30,12 +30,13 @@ namespace ContinuousLinearMap
 
 variable {𝕜 E ι : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
   [AddCommGroup E] [TopologicalSpace E] [IsTopologicalAddGroup E]
-  [Module 𝕜 E] [ContinuousSMul 𝕜 E] [T2Space E] [FiniteDimensional 𝕜 E]
+  [Module 𝕜 E] [ContinuousSMul 𝕜 E] [T2Space E]
   [Fintype ι] [DecidableEq ι]
 
 /-- The matrix of a continuous endomorphism in a basis `b`, as a continuous linear equivalence
 `(E →L[𝕜] E) ≃L[𝕜] Matrix ι ι 𝕜`. Its forward map is `ContinuousLinearMap.toMatrixCLM b`. -/
 noncomputable def toMatrixCLE (b : Module.Basis ι 𝕜 E) : (E →L[𝕜] E) ≃L[𝕜] Matrix ι ι 𝕜 :=
+  have := b.finiteDimensional_of_finite
   LinearEquiv.toContinuousLinearEquiv
     ((LinearMap.toContinuousLinearMap : (E →ₗ[𝕜] E) ≃ₗ[𝕜] E →L[𝕜] E).symm.trans
       (LinearMap.toMatrix b b))
