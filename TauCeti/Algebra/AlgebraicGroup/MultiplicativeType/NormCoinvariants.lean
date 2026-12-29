@@ -224,7 +224,7 @@ include hN in
 /-- If `o` is surjective, so is `o ∘ N`. -/
 private theorem comp_normUnits_surjective (hsurj : Surjective o) :
     Surjective (o.comp (Algebra.normUnits K : Lˣ →* Kˣ)) :=
-  hsurj.comp (IntermediateField.norm_bot_surjective_iff.1 (hN ⊥)).normUnits
+  hsurj.comp (norm_bot_surjective_iff.1 (hN ⊥)).normUnits
 
 omit [Coalgebra.IsCocomm k H] [Group.FG (CharacterGroup k M H)]
   [IsMulTorsionFree (CharacterGroup k M H)] in

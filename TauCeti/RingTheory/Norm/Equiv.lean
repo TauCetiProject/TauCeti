@@ -24,7 +24,7 @@ Mathlib's `Algebra.norm_eq_of_equiv_equiv`.
 
 Compatible isomorphisms also intertwine the norms on units (`RingEquiv.normUnits_unitsMap`,
 `AlgEquiv.normUnits_unitsMap`), and the norm to the trivial intermediate field `⊥` is surjective
-exactly when the norm to the base field is (`TauCeti.IntermediateField.norm_bot_surjective_iff`).
+exactly when the norm to the base field is (`TauCeti.norm_bot_surjective_iff`).
 -/
 
 public section
@@ -50,7 +50,7 @@ theorem _root_.AlgEquiv.normUnits_unitsMap {K L M : Type*} [CommRing K] [Ring L]
 
 /-- The norm from `L` to the trivial intermediate field `K` of `L / K` is surjective exactly when
 the norm from `L` to `K` is. -/
-theorem IntermediateField.norm_bot_surjective_iff {K L : Type*} [Field K] [Field L]
+theorem norm_bot_surjective_iff {K L : Type*} [Field K] [Field L]
     [Algebra K L] :
     Function.Surjective (Algebra.norm (⊥ : IntermediateField K L) :
       L → (⊥ : IntermediateField K L)) ↔ Function.Surjective (Algebra.norm K : L → K) := by
