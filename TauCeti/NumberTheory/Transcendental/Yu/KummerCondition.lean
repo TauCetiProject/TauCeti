@@ -21,25 +21,30 @@ abstract disc and Kummer data: the `q`-th roots `γ_j` are assumed to lie in the
 the convergence radii `c J` of the auxiliary functions are free, and the Kummer separation is a
 linear independence hypothesis over an unspecified coefficient field `F₀`. This file derives all
 of these from the hypotheses that Yu states at the start of his §2 (Yu 1990, (2.15) and
-(2.23)–(2.25)).
+(2.23)–(2.25)). Here `E` is the number field, `K` the complete `p`-adic field, `σ : F →+* K` the
+embedding of the larger number field `F ⊇ E`, and Yu's generators `α_j` are the `β j : E`.
 
 * **The radius `p ^ θ`.** Yu's Lemma 1.1 in the form (2.24),
-  `TauCeti.Yu.norm_pow_prime_pow_kappa_mul_pow_sub_one_lt`, puts `α_j ^ (p ^ κ) ζ ^ r_j` at
-  distance less than `p ^ (-(θ + 1 / (p - 1)))` from `1` once `α_j ζ ^ r'_j` is a principal unit
-  of depth `1 / e` and `r_j ≡ p ^ κ r'_j (mod G)`. Since the logarithm is an isometry on the
-  exponential disc, every combination `∑ j, (l_j - (b_j / b_n) l_n) log (α_j ^ (p ^ κ) ζ ^ r_j)`
-  with integer `l` and `‖b_j‖ ≤ ‖b_n‖` has norm below that bound, and the functions
-  `z ↦ exp (z ∑ …)` stay normal after rescaling `z` by `p ^ θ`. This is Yu's choice of radius
-  in the extrapolation (the normality statement after (2.80)); it is `c J = p ^ θ` at every stage.
-* **The `q`-th roots.** A `q`-th root `γ_j` of `α_j ^ (p ^ κ) ζ ^ r_j` lies in the exponential
-  disc as soon as it lies in the residue class of `1`: for `q` prime to `p` the `q`-th power map
-  preserves the distance from `1` of a principal unit
+  `TauCeti.Yu.norm_pow_prime_pow_kappa_mul_pow_sub_one_lt`, puts `σ(β_j ^ (p ^ κ) ζ ^ r_j)` at
+  distance less than `p ^ (-(θ + 1 / (p - 1)))` from `1` once `σ(β_j ζ ^ r'_j)` is a principal
+  unit of depth `1 / e` and `r_j ≡ p ^ κ r'_j (mod G)`. Since the logarithm is an isometry on the
+  exponential disc, every combination
+  `∑ j, (l_j - (b_j / b_n) l_n) log σ(β_j ^ (p ^ κ) ζ ^ r_j)` with integer `l` and
+  `‖b_j‖ ≤ ‖b_n‖` has norm below that bound, and the functions `z ↦ exp (z ∑ …)` stay normal
+  after rescaling `z` by `p ^ θ`. This is Yu's choice of radius in the extrapolation (the
+  normality statement after (2.80)); it is `c J = p ^ θ` at every stage.
+* **The `q`-th roots.** A `q`-th root `γ_j ∈ F` of `β_j ^ (p ^ κ) ζ ^ r_j` lies in the
+  exponential disc under `σ` as soon as `σ(γ_j)` lies in the residue class of `1`: for `q` prime
+  to `p` the `q`-th power map preserves the distance from `1` of a principal unit
   (`TauCeti.norm_pow_sub_one_eq_norm_sub_one`). This is how Yu fixes the roots in (2.25).
-* **The Kummer separation.** Yu's Kummer condition (2.15),
-  `[K(α₀ ^ (1 / q), α₁ ^ (1 / q), …, αₙ ^ (1 / q)) : K] = q ^ (n + 1)` with the roots taken in
-  the `p`-adic field, gives through `TauCeti.linearIndependent_prod_pow_pow_of_pow_eq_primitiveRoot`
-  (Yu's (2.97) and (2.110)) the independence of the reduced monomials in the
-  `y_j ^ s = (α_j ^ (1 / q)) ^ (p ^ κ s)` over `F₀ = K(ξ ^ G₁)`, for every `s` prime to `q`.
+* **The Kummer separation.** Yu's Kummer condition (2.15) reads
+  `[E(x₀, x_1, …, x_n) : E] = q ^ (n + 1)` for the field generated inside `K`, where the `x_j ∈ K`
+  are `q`-th roots of the `n` elements `β_j`, and `x₀ ^ q = ζ_q ^ k d ^ q` with `d ∈ E` and `ζ_q` a
+  primitive root of unity of `q`-power order. Through
+  `TauCeti.linearIndependent_prod_pow_pow_of_pow_eq_primitiveRoot` (Yu's (2.97) and (2.110)) it
+  gives the independence of the reduced monomials in the `(x_j ^ (p ^ κ)) ^ s` over
+  `F₀ = E(σ(ε) ^ G₁)`, for every `s` prime to `q`; here `σ(ε) ^ G₁` is Yu's root of unity
+  `ξ ^ G₁`.
 
 ## Main results
 
