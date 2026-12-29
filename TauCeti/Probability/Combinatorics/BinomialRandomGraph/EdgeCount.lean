@@ -31,6 +31,8 @@ to the uniform random graph with a fixed number of edges, by
 * `SimpleGraph.binomialRandom_map_ncard_edgeSet`: the number of edges has a binomial law, with
   mean `SimpleGraph.integral_ncard_edgeSet_binomialRandom` and variance
   `SimpleGraph.variance_ncard_edgeSet_binomialRandom`.
+* `SimpleGraph.hasLaw_ncard_edgeSet_binomialRandom`: the same law in `HasLaw` form, for the number
+  of edges as a real random variable.
 * `SimpleGraph.binomialRandom_real_le_abs_two_mul_ncard_edgeSet_div_sub_le`: the average degree
   differs from `n p` by at least `ε` with probability at most `2 p / ε ^ 2`.
 * `SimpleGraph.tendsto_binomialRandom_real_le_abs_two_mul_ncard_edgeSet_div_sub`: if `p n → 0`,
@@ -67,8 +69,10 @@ theorem binomialRandom_map_ncard_edgeSet :
     ← binomialRandom_map_edgeSet, Measure.map_map measurable_ncard measurable_edgeSet,
     Function.comp_def]
 
-/-- The number of edges of `G(V, p)`, as a real random variable, has a binomial law. -/
-private theorem hasLaw_ncard_edgeSet :
+/-- The number of edges of `G(V, p)`, as a real random variable, has the binomial law with one trial
+for each pair of distinct vertices. This is the `HasLaw` form of
+`SimpleGraph.binomialRandom_map_ncard_edgeSet`. -/
+theorem hasLaw_ncard_edgeSet_binomialRandom :
     HasLaw (fun G : SimpleGraph V => (G.edgeSet.ncard : ℝ)) Bin(ℝ, (Nat.card V).choose 2, p)
       G(V, p) where
   aemeasurable := Measurable.of_discrete.aemeasurable
@@ -80,13 +84,13 @@ private theorem hasLaw_ncard_edgeSet :
 @[simp]
 theorem integral_ncard_edgeSet_binomialRandom :
     ∫ G, (G.edgeSet.ncard : ℝ) ∂G(V, p) = p * (Nat.card V).choose 2 :=
-  integral_of_hasLaw_binomial (hasLaw_ncard_edgeSet p)
+  integral_of_hasLaw_binomial (hasLaw_ncard_edgeSet_binomialRandom p)
 
 /-- The variance of the number of edges of `G(V, p)` is `p (1 - p)` times the number of pairs of
 distinct vertices. -/
 theorem variance_ncard_edgeSet_binomialRandom :
     Var[fun G => (G.edgeSet.ncard : ℝ); G(V, p)] = p * (1 - p) * (Nat.card V).choose 2 :=
-  TauCeti.Probability.variance_of_hasLaw_binomial (hasLaw_ncard_edgeSet p)
+  TauCeti.Probability.variance_of_hasLaw_binomial (hasLaw_ncard_edgeSet_binomialRandom p)
 
 /-- The mean square distance between the average degree `2 M / n` of `G(V, p)` and `n p` is at most
 `2 p`: the variance is at most `2 p (1 - p)`, and the bias is at most `p`. -/
