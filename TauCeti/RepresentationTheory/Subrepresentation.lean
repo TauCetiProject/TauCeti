@@ -120,6 +120,7 @@ coset `g H` (`Subrepresentation.map_eq_map_of_mk_eq`).
 * `Representation.mem_cyclicSubrepresentation_self`
 * `Representation.cyclicSubrepresentation_le_iff`
 * `Representation.toSubmodule_cyclicSubrepresentation`
+* `Representation.fg_cyclicSubrepresentation`
 * `Representation.mem_cyclicSubrepresentation_iff`
 * `Representation.mem_cyclicSubrepresentation_iff_exists_asAlgebraHom`
 * `Representation.mem_of_mem_cyclicSubrepresentation`
@@ -840,6 +841,12 @@ theorem toSubmodule_cyclicSubrepresentation (v : W) :
     ⟨Submodule.span A (Set.range fun g ↦ ρ g v), fun g _ hw ↦ ρ.apply_mem_span_range_apply v g hw⟩
   exact cyclicSubrepresentation_le_iff (σ := σ).2 <|
     Submodule.subset_span ⟨1, by simp⟩
+
+/-- A finite orbit generates a subrepresentation finite over the ground semiring. -/
+theorem fg_cyclicSubrepresentation {v : W} (hv : (Set.range fun g ↦ ρ g v).Finite) :
+    (ρ.cyclicSubrepresentation v).toSubmodule.FG := by
+  rw [toSubmodule_cyclicSubrepresentation]
+  exact Submodule.fg_span hv
 
 /-- A vector lies in `A[G] · v` exactly when it is an `A`-linear combination of translates of `v`.
 -/

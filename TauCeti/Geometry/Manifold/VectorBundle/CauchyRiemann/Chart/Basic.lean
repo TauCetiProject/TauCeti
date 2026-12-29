@@ -51,6 +51,10 @@ bounded operator between Sobolev spaces of sections, whose chart data are
 * `TauCeti.FiniteBundleAtlas.triv_apply_symm_eq_chartZeroOrder`: the same in the coordinates of
   a point of the domain of chart `i`, the value of `D` in a direction `η` on a section with
   constant fibre coordinate.
+* `TauCeti.FiniteBundleAtlas.isZeroOneForm_iff_coord_tangentHom`: on the image of a chart, a
+  one-form is a `(0,1)`-form exactly when its reading is complex antilinear.
+* `TauCeti.FiniteBundleAtlas.chartZeroOrder_apply_I_smul`: the zeroth-order term `Zᵢ` takes values
+  in complex antilinear maps.
 * `TauCeti.FiniteBundleAtlas.chartZeroOrder_I_smul`: the zeroth-order term of a complex-linear
   real Cauchy–Riemann operator is complex linear on the chart image.
 * `TauCeti.FiniteBundleAtlas.complexAntilinearPartL_fderiv_coordChangeL_add_chartZeroOrder`: the
@@ -137,6 +141,33 @@ theorem exists_norm_chartZeroOrder_apply_le (hD : IsRealCauchyRiemannOperator F 
 
 end Smooth
 
+section ZeroOneForm
+
+open SmoothAlmostComplexStructure
+
+variable {E : Type u} [NormedAddCommGroup E] [NormedSpace ℂ E]
+  {M : Type*} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℂ, E) ∞ M]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedSpace ℂ F]
+  {V : M → Type*} [TopologicalSpace (TotalSpace F V)] [∀ x, AddCommGroup (V x)]
+  [∀ x, Module ℝ (V x)] [∀ x, Module ℂ (V x)] [∀ x, TopologicalSpace (V x)]
+  [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
+  [FiberBundle F V] [VectorBundle ℝ F V] [VectorBundle ℂ F V]
+  (A : FiniteBundleAtlas E M F V)
+
+/-- On the image of a chart, a one-form is read as a complex antilinear map exactly when it is a
+`(0,1)`-form at the corresponding point. -/
+theorem isZeroOneForm_iff_coord_tangentHom (i : Fin A.n)
+    (θ : ∀ x, TangentSpace 𝓘(ℝ, E) x →L[ℝ] V x) {y : E} (hy : y ∈ A.image i) :
+    (ofComplexManifold E M).IsZeroOneForm (θ ((A.chart i).symm y)) ↔
+      ∀ v, A.tangentHom.coord i θ y (Complex.I • v) =
+        -(Complex.I • A.tangentHom.coord i θ y v) := by
+  rw [coord_tangentHom]
+  exact isZeroOneForm_iff_inCoordinates
+    (inTangentCoordinates_ofComplexManifold (A.dom_subset_chart_source i (A.symm_mem_dom hy)))
+    (A.dom_subset_baseSet i (A.symm_mem_dom hy))
+
+end ZeroOneForm
+
 section Complex
 
 open SmoothAlmostComplexStructure
@@ -212,6 +243,16 @@ theorem triv_apply_symm_eq_chartZeroOrder
   rw [hv, ← (A.tangent.triv i).continuousLinearMapAt_apply_of_mem ℝ hb η] at hvη
   -- The charts and trivializations of `A.tangent` are by definition those at the centres of `A`.
   exact hvη.trans hη.symm
+
+omit [∀ x, ContinuousSMul ℂ (V x)] in
+/-- **The zeroth-order term is a `(0,1)`-form.** On the image of chart `i`, the zeroth-order term
+of a real Cauchy–Riemann operator takes values in complex antilinear maps. -/
+theorem chartZeroOrder_apply_I_smul (hD : IsRealCauchyRiemannOperator F (ofComplexManifold E M) D)
+    {i : Fin A.n} {z : E} (hz : z ∈ A.image i) (u : F) (v : E) :
+    A.chartZeroOrder D i z u (Complex.I • v) = -(Complex.I • A.chartZeroOrder D i z u v) := by
+  have : ∀ x, ContinuousSMul ℂ (V x) := VectorBundle.continuousSMul ℂ F V
+  rw [A.chartZeroOrder_apply_eq_coord_tangentHom hD hz]
+  exact (A.isZeroOneForm_iff_coord_tangentHom i _ hz).1 (hD.isZeroOneForm _ _) v
 
 /-- **The zeroth-order term of a complex-linear operator is complex linear.** On the image of
 chart `i`, the zeroth-order term `Zᵢ` of a real Cauchy–Riemann operator commuting with
