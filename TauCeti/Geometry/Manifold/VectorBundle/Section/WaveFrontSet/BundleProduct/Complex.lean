@@ -303,13 +303,14 @@ theorem bundleProductComplex_eq_mapCLM_bundleProduct (h : NoOppositeCovectors S 
   refine extendComplexCLM_injective ?_
   -- Let `R = (q (S T))_ℂ`. Expanding `T_ℂ = T - i (i T)` gives `q (S T_ℂ) = R`, and expanding
   -- `S_ℂ` in the same way gives `q (S_ℂ T_ℂ) = R - i (i R) = 2 R`.
+  have hR : mapCLM contMDiff_tensorToComplexCLM (bundleProduct _ _ hT) =
+      extendComplexCLM (mapCLM contMDiff_tensorToComplexCLM (S.bundleProduct T h)) := by
+    rw [bundleProduct_congr rfl (extendComplexCLM_eq_add_smul_mapCLM T) hT,
+      mapCLM_bundleProduct_add_smul_right h₀, bundleProduct_algebraMap_postcomp h,
+      mapCLM_postcomp, extendComplexCLM_eq_add_smul_mapCLM (mapCLM _ _)]
   rw [extendComplexCLM_bundleProductComplex,
     bundleProduct_congr (extendComplexCLM_eq_add_smul_mapCLM S) rfl,
-    mapCLM_bundleProduct_add_smul_left hT,
-    bundleProduct_congr rfl (extendComplexCLM_eq_add_smul_mapCLM T) hT,
-    mapCLM_bundleProduct_add_smul_right h₀, bundleProduct_algebraMap_postcomp h, mapCLM_postcomp,
-    ← extendComplexCLM_eq_add_smul_mapCLM, extendComplexCLM_add_smul_mapCLM, smul_smul,
-    inv_mul_cancel₀ two_ne_zero, one_smul]
+    mapCLM_bundleProduct_add_smul_left hT, hR, two_inv_smul_extendComplexCLM_add_smul_mapCLM]
 
 /-! ### Complex bilinearity -/
 

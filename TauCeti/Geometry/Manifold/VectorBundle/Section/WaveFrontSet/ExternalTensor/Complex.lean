@@ -135,9 +135,7 @@ theorem mapCLM_externalTensorProduct_mapCLM_fiberSMulCLM_left {c : ℂ}
   rw [externalTensorProduct_mapCLM_left, mapCLM_comp, mapCLM_comp]
   refine mapCLM_congr _ _ (fun p ↦ ContinuousLinearMap.coe_injective <|
     ExternalTensor.linearMap_ext fun v w ↦ ?_) _
-  rw [ContinuousLinearMap.coe_coe, ContinuousLinearMap.coe_coe, ContinuousLinearMap.comp_apply,
-    ContinuousLinearMap.comp_apply, ExternalTensor.mapL_tmul, fiberSMulCLM_apply,
-    ContinuousLinearMap.id_apply, hc, fiberSMulCLM_apply]
+  simp [hc]
 
 omit [∀ x, Module ℂ (V x)] [∀ x, IsScalarTower ℝ ℂ (V x)] [VectorBundle ℂ F V] in
 /-- If `ψ (v ⊗ c w) = c ψ (v ⊗ w)`, then `ψ (S ⊠ (c T)) = c ψ (S ⊠ T)`, where `c` acts through the
@@ -151,9 +149,7 @@ theorem mapCLM_externalTensorProduct_mapCLM_fiberSMulCLM_right {c : ℂ}
   rw [externalTensorProduct_mapCLM_right, mapCLM_comp, mapCLM_comp]
   refine mapCLM_congr _ _ (fun p ↦ ContinuousLinearMap.coe_injective <|
     ExternalTensor.linearMap_ext fun v w ↦ ?_) _
-  rw [ContinuousLinearMap.coe_coe, ContinuousLinearMap.coe_coe, ContinuousLinearMap.comp_apply,
-    ContinuousLinearMap.comp_apply, ExternalTensor.mapL_tmul, fiberSMulCLM_apply,
-    ContinuousLinearMap.id_apply, hc, fiberSMulCLM_apply]
+  simp [hc]
 
 /-- **The complex-linear extension of a complex-bilinear image of an external tensor product.** If
 `ψ` is complex-bilinear, then `(ψ (S ⊠ T))_ℂ = ½ ψ (S_ℂ ⊠ T_ℂ)`. -/
@@ -171,13 +167,24 @@ theorem extendComplexCLM_mapCLM_externalTensorProduct
           (extendComplexCLM T : BundleDistribution J N F' W ℂ)) := by
   -- Let `R = (ψ (S ⊠ T))_ℂ`. Expanding `T_ℂ = T - i (i T)` gives `ψ (S ⊠ T_ℂ) = R`, and expanding
   -- `S_ℂ` in the same way gives `ψ (S_ℂ ⊠ T_ℂ) = R - i (i R) = 2 R`.
-  rw [extendComplexCLM_eq_add_smul_mapCLM S, add_externalTensorProduct, smul_externalTensorProduct,
-    map_add, mapCLM_smul, mapCLM_externalTensorProduct_mapCLM_fiberSMulCLM_left hψ hl,
-    extendComplexCLM_eq_add_smul_mapCLM T, externalTensorProduct_add, externalTensorProduct_smul,
-    map_add, mapCLM_smul, mapCLM_externalTensorProduct_mapCLM_fiberSMulCLM_right hψ hr,
-    externalTensorProduct_algebraMap_postcomp, mapCLM_postcomp,
-    ← extendComplexCLM_eq_add_smul_mapCLM, extendComplexCLM_add_smul_mapCLM, smul_smul,
-    inv_mul_cancel₀ two_ne_zero, one_smul]
+  have hT : mapCLM hψ (externalTensorProduct
+      (((algebraMapCLM ℝ ℂ).restrictScalars ℝ).postcompCompactConvergenceCLM _ S)
+      (extendComplexCLM T : BundleDistribution J N F' W ℂ)) =
+        extendComplexCLM (mapCLM hψ (S.externalTensorProduct T)) := by
+    rw [extendComplexCLM_eq_add_smul_mapCLM T, externalTensorProduct_add,
+      externalTensorProduct_smul, map_add, mapCLM_smul,
+      mapCLM_externalTensorProduct_mapCLM_fiberSMulCLM_right hψ hr,
+      externalTensorProduct_algebraMap_postcomp, mapCLM_postcomp,
+      extendComplexCLM_eq_add_smul_mapCLM (mapCLM hψ _)]
+  have hS : mapCLM hψ (externalTensorProduct (extendComplexCLM S : BundleDistribution I M F V ℂ)
+      (extendComplexCLM T : BundleDistribution J N F' W ℂ)) =
+        extendComplexCLM (mapCLM hψ (S.externalTensorProduct T)) +
+          (-Complex.I) • mapCLM (contMDiff_fiberSMulCLM G U Complex.I)
+            (extendComplexCLM (mapCLM hψ (S.externalTensorProduct T))) := by
+    rw [extendComplexCLM_eq_add_smul_mapCLM S, add_externalTensorProduct,
+      smul_externalTensorProduct, map_add, mapCLM_smul,
+      mapCLM_externalTensorProduct_mapCLM_fiberSMulCLM_left hψ hl, hT]
+  rw [hS, two_inv_smul_extendComplexCLM_add_smul_mapCLM]
 
 end Bilinear
 

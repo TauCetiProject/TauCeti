@@ -278,6 +278,13 @@ theorem extendComplexCLM_add_smul_mapCLM (u : BundleDistribution I M F V) :
   rw [mapCLM_fiberSMulCLM_extendComplexCLM, smul_smul, neg_mul, Complex.I_mul_I, neg_neg, one_smul,
     ← two_smul ℂ]
 
+/-- For a complex-linear functional `R = u_ℂ`, `½ (R - i (i R)) = R`, where the inner `i` acts on
+the fibres and the outer one on the values. -/
+theorem two_inv_smul_extendComplexCLM_add_smul_mapCLM (u : BundleDistribution I M F V) :
+    (2⁻¹ : ℂ) • (extendComplexCLM u + (-Complex.I) • mapCLM (contMDiff_fiberSMulCLM F V Complex.I)
+      (extendComplexCLM u)) = extendComplexCLM u := by
+  rw [extendComplexCLM_add_smul_mapCLM, smul_smul, inv_mul_cancel₀ two_ne_zero, one_smul]
+
 end MapCLM
 
 end BundleDistribution
