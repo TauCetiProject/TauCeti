@@ -44,6 +44,8 @@ the parity and level results below separate empty and nonempty index types.
   `I_{r,s} = I_ι ⊕ -I_κ` is unimodular of signature `(#ι, 0, #κ)`.
 * `TauCeti.IntegralLattice.isEven_unitLattice_orthogonalSum_neg_iff`: `I_{r,s}` is even exactly in
   rank zero.
+* `TauCeti.IntegralLattice.not_anisotropic_norm_unitLattice_orthogonalSum_neg`: `I_{r,s}` is
+  isotropic over `ℚ` when `r, s > 0`.
 
 ## References
 
@@ -293,6 +295,18 @@ theorem signature_unitLattice_orthogonalSum_neg :
       (Fintype.card ι, 0, Fintype.card κ) := by
   simp [signature_orthogonalSum, sigPos_neg, sigNeg_neg, sigPos_unitLattice, sigNeg_unitLattice,
     sigNull_unitLattice]
+
+/-- The standard lattice `I_{r,s} = I_ι ⊕ -I_κ` with `r, s > 0` is isotropic over `ℚ`: the sum
+`e₊ + e₋` of a coordinate vector of `I_ι` and one of `-I_κ` has norm `1 - 1 = 0`. -/
+theorem not_anisotropic_norm_unitLattice_orthogonalSum_neg [Nonempty ι] [Nonempty κ] :
+    ¬((unitLattice ι).orthogonalSum (-unitLattice κ)).norm.Anisotropic := by
+  classical
+  obtain ⟨i⟩ := ‹Nonempty ι›
+  obtain ⟨k⟩ := ‹Nonempty κ›
+  intro h
+  have hx := h (Pi.single i 1, Pi.single k 1)
+    (by simp [norm_apply, orthogonalSum_form, neg_form, unitLattice_form_apply, Pi.single_apply])
+  simpa using congrArg (fun p ↦ p.1 i) hx
 
 end Signed
 
