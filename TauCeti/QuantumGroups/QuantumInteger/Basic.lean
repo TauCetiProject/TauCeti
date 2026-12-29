@@ -274,7 +274,7 @@ group-like generator. -/
 theorem quantumInteger_succ_mul_inv_pow_sub {q : K} (hq : q - q⁻¹ ≠ 0) (n : ℕ) :
     quantumInteger q (n + 1) * q⁻¹ ^ n - quantumInteger q n * q⁻¹ ^ (n + 1) = 1 := by
   have hq0 := ne_zero_of_sub_inv_ne_zero hq
-  have hpow : q ^ n * q⁻¹ ^ n = 1 := by rw [← mul_pow, mul_inv_cancel₀ hq0, one_pow]
+  have hpow := pow_mul_pow_eq_one n (mul_inv_cancel₀ hq0)
   rw [quantumInteger_natCast_succ hq n, pow_succ]
   linear_combination hpow
 
@@ -389,6 +389,15 @@ theorem quantumInteger_eq_zero_iff {q : K} (hq : q ≠ 0) (r : ℤ) :
   rw [quantumInteger_def, div_eq_zero_iff, or_iff_left hd, sub_eq_zero, two_mul, zpow_add₀ hq,
     zpow_neg]
   constructor <;> intro h <;> field_simp at h ⊢ <;> linear_combination h
+
+/-- If `q ^ (2 * n) = 1`, then the symmetric quantum integer of index `n` vanishes. -/
+theorem quantumInteger_eq_zero_of_pow_eq_one {q : K} {n : ℕ} (hn : q ^ (2 * n) = 1) :
+    quantumInteger q n = 0 := by
+  by_cases hq : q = 0
+  · simp [hq, quantumInteger]
+  refine (quantumInteger_eq_zero_iff hq (n : ℤ)).mpr ?_
+  have he : (2 : ℤ) * (n : ℤ) = ((2 * n : ℕ) : ℤ) := by push_cast; ring
+  rwa [he, zpow_natCast]
 
 /-- Every nonzero-index quantum integer is nonzero at a generic parameter. -/
 theorem quantumInteger_ne_zero {q : K} (hq : IsGenericQuantumParameter q) {r : ℤ}

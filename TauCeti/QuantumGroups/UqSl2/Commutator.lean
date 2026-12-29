@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Algebra.Basic
-public import TauCeti.QuantumGroups.QuantumInteger.Basic
+public import TauCeti.QuantumGroups.QuantumInteger.Commutation
 public import TauCeti.QuantumGroups.UqSl2.Basic
 
 import Mathlib.Tactic
@@ -32,7 +32,7 @@ The convention follows A. Virelizier, *Quantum groups*, Section 2.4.
 
 The two power-commutator formulas are the pair of identities
 `E F^r - F^r E = [r]_q F^(r-1) (q^(1-r) K - q^(r-1) K⁻¹) / (q - q⁻¹)` and
-`E^r F - F E^r = [r]_q (q^(r-1) K - q^(1-r) K⁻¹) E^(r-1) / (q - q⁻¹)`, stated here as
+`E^r F - F E^r = [r]_q E^(r-1) (q^(r-1) K - q^(1-r) K⁻¹) / (q - q⁻¹)`, stated here as
 `e_mul_f_pow` and `e_pow_mul_f`; they are J. C. Jantzen, *Lectures on Quantum Groups*,
 Graduate Studies in Mathematics 6, AMS, 1996, §1.3 (5) and (6). They are the formulas used by
 the proof of Jantzen's Proposition 2.10, the root-of-unity centrality statement credited in
@@ -55,77 +55,20 @@ theorem kInv_mul_f_pow (r : ℕ) :
     kInv q * f q ^ r = (q ^ 2) ^ r • (f q ^ r * kInv q) :=
   mul_pow_of_mul_eq_smul_mul kInv_mul_f r
 
-/-- The totalized form of `TauCeti.quantumInteger_succ_mul_inv_pow_sub`: the coefficient of `K`
-in the power-commutator formula at `r + 1`, read off from the one at `r`. Both sides vanish at
-`q = ±1` and at `q = 0`, where `(q - q⁻¹)⁻¹ = 0`. -/
-private theorem commutator_k_coefficient (r : ℕ) :
-    (q - q⁻¹)⁻¹ + quantumInteger q (r + 1) * (q - q⁻¹)⁻¹ * q⁻¹ ^ 2 * q⁻¹ ^ r =
-    quantumInteger q (r + 1 + 1) * (q - q⁻¹)⁻¹ * q⁻¹ ^ (r + 1) := by
-  rcases eq_or_ne (q - q⁻¹) 0 with hq | hq
-  · simp [hq]
-  have h := quantumInteger_succ_mul_inv_pow_sub hq (r + 1)
-  push_cast at h
-  linear_combination (-(q - q⁻¹)⁻¹) * h
-
-/-- The coefficient of `K⁻¹`, obtained from `commutator_k_coefficient` at the reciprocal
-parameter: `[r]_q` is invariant under `q ↦ q⁻¹` and the denominator only changes sign. -/
-private theorem commutator_kInv_coefficient (r : ℕ) :
-    (q - q⁻¹)⁻¹ + quantumInteger q (r + 1) * (q - q⁻¹)⁻¹ * q ^ 2 * q ^ r =
-    quantumInteger q (r + 1 + 1) * (q - q⁻¹)⁻¹ * q ^ (r + 1) := by
-  have h := commutator_k_coefficient (q := q⁻¹) r
-  rw [inv_inv, ← neg_sub q q⁻¹, inv_neg] at h
-  simp only [quantumInteger_inv] at h
-  linear_combination -h
-
-/-- The induction shared by the two power-commutator formulas.
-
-Here `x` and `y` are the two opposite generators, and `u`, `v` the two weight elements of their
-commutator, `u` being the one that `y` scales by `q⁻²`. Instantiating at `(E, F, K, K⁻¹)` gives
-`e_mul_f_pow` and at `(F, E, K⁻¹, K)` gives `f_mul_e_pow`, so the base case, the degenerate
-branch at `q = ±1` and the successor normalization are maintained once. -/
-private theorem commutator_pow_aux {A : Type*} [Ring A] [Algebra ℂ A] {x y u v : A}
-    (hxy : x * y = y * x + (q - q⁻¹)⁻¹ • (u - v))
-    (hu : u * y = q⁻¹ ^ 2 • (y * u)) (hv : v * y = q ^ 2 • (y * v)) (r : ℕ) :
-    x * y ^ r = y ^ r * x +
-      (quantumInteger q r * (q - q⁻¹)⁻¹) • (y ^ (r - 1) *
-        (q⁻¹ ^ (r - 1) • u - q ^ (r - 1) • v)) := by
-  rcases eq_or_ne (q - q⁻¹) 0 with hq | hq
-  · -- At `q = ±1` the defining relation makes `x` and `y` commute, and `(q - q⁻¹)⁻¹ = 0`.
-    have hc : Commute x y :=
-      (commute_iff_eq x y).mpr (by rw [hxy, hq, inv_zero, zero_smul, add_zero])
-    simp [hq, (hc.pow_right r).eq]
-  induction r with
-  | zero => simp
-  | succ r ih =>
-    -- The first nontrivial power is precisely the defining commutator relation.
-    rcases r with _ | r
-    · simpa [quantumInteger_one hq] using hxy
-    have hy (n : ℕ) (z : A) : y ^ n * (y * z) = y ^ (n + 1) * z := by
-      rw [← mul_assoc, ← pow_succ]
-    -- The `K` and `K⁻¹` coefficients are two forms of the quantum-integer recurrence.
-    have hk := commutator_k_coefficient (q := q) r
-    have hkInv := commutator_kInv_coefficient (q := q) r
-    rw [pow_succ, ← mul_assoc, ih]
-    simp only [Nat.add_sub_cancel, add_mul, sub_mul, mul_add, mul_sub, smul_mul_assoc,
-      mul_smul_comm, mul_assoc, hxy, hu, hv, smul_sub, smul_smul, hy]
-    push_cast
-    linear_combination (norm := module)
-      hk • (y ^ (r + 1) * u) - hkInv • (y ^ (r + 1) * v)
-
 /-- The commutator formula for `E` and a natural power of `F`:
 `E F^r = F^r E + [r]_q F^(r-1) (q^(1-r) K - q^(r-1) K⁻¹) / (q-q⁻¹)`. -/
 theorem e_mul_f_pow (r : ℕ) :
     e q * f q ^ r = f q ^ r * e q +
       (quantumInteger q r * (q - q⁻¹)⁻¹) • (f q ^ (r - 1) *
         (q⁻¹ ^ (r - 1) • k q - q ^ (r - 1) • kInv q)) :=
-  commutator_pow_aux (eq_add_of_sub_eq' e_mul_f_sub_f_mul_e) k_mul_f kInv_mul_f r
+  mul_pow_eq_pow_mul_add_quantumInteger (eq_add_of_sub_eq' e_mul_f_sub_f_mul_e) k_mul_f kInv_mul_f r
 
 /-- The same formula with the roles of `E` and `F`, and of `K` and `K⁻¹`, exchanged. -/
 private theorem f_mul_e_pow (r : ℕ) :
     f q * e q ^ r = e q ^ r * f q +
       (quantumInteger q r * (q - q⁻¹)⁻¹) • (e q ^ (r - 1) *
         (q⁻¹ ^ (r - 1) • kInv q - q ^ (r - 1) • k q)) :=
-  commutator_pow_aux
+  mul_pow_eq_pow_mul_add_quantumInteger
     (by linear_combination (norm := module) -e_mul_f_sub_f_mul_e (q := q))
     kInv_mul_e k_mul_e r
 
