@@ -196,6 +196,21 @@ theorem hochschildFace_last (a : Fin (n + 2) → A) :
   funext k
   cases k using Fin.cases <;> simp [natContract, natRotate]
 
+/-- The zeroth Hochschild face of `(x, y, a₀, …)` is `(x y, a₀, …)`. -/
+theorem hochschildFace_zero_cons_cons (x y : A) (a : Fin n → A) :
+    hochschildFace 0 (Fin.cons x (Fin.cons y a : Fin (n + 1) → A) : Fin (n + 2) → A) =
+      Fin.cons (x * y) a := by
+  rw [← Fin.castSucc_zero, hochschildFace_castSucc, Fin.castSucc_zero, Fin.contractNth_zero_cons,
+    Fin.cons_zero, Fin.tail_cons]
+
+/-- A Hochschild face other than the zeroth and the last one of `(x, a₀, …, aₙ₊₁)` is `x` followed
+by the previous face of `(a₀, …, aₙ₊₁)`. -/
+theorem hochschildFace_succ_castSucc_cons (i : Fin (n + 1)) (x : A) (a : Fin (n + 2) → A) :
+    hochschildFace i.succ.castSucc (Fin.cons x a : Fin (n + 3) → A) =
+      Fin.cons x (hochschildFace i.castSucc a) := by
+  rw [hochschildFace_castSucc, hochschildFace_castSucc, ← Fin.succ_castSucc,
+    Fin.contractNth_succ_cons]
+
 private theorem hochschildFace_castSucc_comp_val (j : Fin (n + 1)) (b : ℕ → A) :
     hochschildFace j.castSucc (fun k : Fin (n + 2) ↦ b k) =
       fun k : Fin (n + 1) ↦ natContract j b k := by
@@ -257,6 +272,11 @@ theorem hochschildFace_const_of_isIdempotentElem {x : A} (hx : IsIdempotentElem 
     simp only [Fin.contractNth, hx.eq, ite_self]
 
 end Mul
+
+/-- The zeroth Hochschild face of `(1, a₀, …, aₙ)` is `(a₀, …, aₙ)`. -/
+theorem hochschildFace_zero_cons_one [MulOneClass A] (a : Fin (n + 1) → A) :
+    hochschildFace 0 (Fin.cons 1 a : Fin (n + 2) → A) = a := by
+  rw [← Fin.cons_self_tail a, hochschildFace_zero_cons_cons, one_mul]
 
 /-- The two Hochschild faces adjacent to a noninitial unit argument agree. -/
 theorem hochschildFace_castSucc_eq_succ_of_apply_succ_eq_one [MulOneClass A]

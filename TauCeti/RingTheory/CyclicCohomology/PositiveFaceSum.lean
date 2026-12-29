@@ -12,11 +12,11 @@ import TauCeti.Data.Fin.Tuple.Basic
 /-!
 # Hochschild faces of a tuple in terms of its first entries
 
-Let `M` be a commutative monoid. This file describes the Hochschild faces
+Let `M` be a type with a multiplication. This file describes the Hochschild faces
 (`TauCeti.hochschildFace`) of a tuple `(y, u, …)` of elements of `M` in terms of its first entries.
 The zeroth face multiplies `y` and `u`. The other faces treat `y` as a coefficient: they do not
 change the entry `u`, apart from the first one, and commute with the multiplication of `y` by an
-element of `M`.
+element of `M`, if the multiplication is associative.
 
 The alternating sum of the faces other than the zeroth one is therefore an operator on functions
 `F y R` of an element `y` and a tuple `R`, which can be computed one entry at a time. This is the
@@ -42,25 +42,12 @@ variable {M : Type*} {n : ℕ}
 
 section Face
 
-/-- The zeroth Hochschild face of `(y, u, R)` is `(y u, R)`. -/
-theorem hochschildFace_zero_cons_cons [Mul M] (y u : M) (R : Fin n → M) :
-    hochschildFace 0 (Fin.cons y (Fin.cons u R : Fin (n + 1) → M) : Fin (n + 2) → M) =
-      Fin.cons (y * u) R := by
-  rw [← Fin.castSucc_zero, hochschildFace_castSucc, Fin.castSucc_zero, Fin.contractNth_zero_cons,
-    Fin.cons_zero, Fin.tail_cons]
-
-/-- A Hochschild face of `(y, R)` other than the first and the last one contracts `R`. -/
-theorem hochschildFace_castSucc_succ_cons [Mul M] (i : Fin n) (y : M) (R : Fin (n + 1) → M) :
-    hochschildFace i.castSucc.succ (Fin.cons y R : Fin (n + 2) → M) =
-      Fin.cons y (Fin.contractNth i.castSucc (· * ·) R) := by
-  rw [Fin.succ_castSucc, hochschildFace_castSucc, ← Fin.succ_castSucc, Fin.contractNth_succ_cons]
-
 /-- The first Hochschild face of `(y, u, v, R)` is `(y, u v, R)`. -/
 theorem hochschildFace_succ_zero_cons_cons_cons [Mul M] (y u v : M) (R : Fin n → M) :
     hochschildFace (Fin.succ 0) (Fin.cons y (Fin.cons u (Fin.cons v R : Fin (n + 1) → M) :
       Fin (n + 2) → M) : Fin (n + 3) → M) = Fin.cons y (Fin.cons (u * v) R : Fin (n + 1) → M) := by
-  rw [← Fin.castSucc_zero, hochschildFace_castSucc_succ_cons, Fin.castSucc_zero,
-    Fin.contractNth_zero_cons, Fin.cons_zero, Fin.tail_cons]
+  rw [← hochschildFace_zero_cons_cons, ← Fin.castSucc_zero, Fin.succ_castSucc,
+    hochschildFace_succ_castSucc_cons]
 
 /-- The faces of `(y, u, R)` of index at least two are those of `(y, R)` of index at least one, with
 the entry `u` inserted. -/
@@ -76,10 +63,8 @@ theorem hochschildFace_succ_succ_cons_cons [Mul M] (i : Fin (n + 1)) (y u : M)
   rw [← Fin.cons_self_tail (hochschildFace i.succ (Fin.cons y R : Fin (n + 2) → M))] at h
   simpa only [Fin.insertNth_succ_cons, Fin.insertNth_zero'] using h
 
-variable [CommMonoid M]
-
 /-- The first Hochschild face of the pair `(y, u)` is `y u`. -/
-theorem hochschildFace_succ_zero_cons_cons (y u : M) (R : Fin 0 → M) :
+theorem hochschildFace_succ_zero_cons_cons [CommMagma M] (y u : M) (R : Fin 0 → M) :
     hochschildFace (Fin.succ 0) (Fin.cons y (Fin.cons u R : Fin 1 → M) : Fin 2 → M) =
       Fin.cons (y * u) R := by
   rw [show (Fin.succ 0 : Fin 2) = Fin.last 1 from rfl, hochschildFace_last]
@@ -89,13 +74,18 @@ theorem hochschildFace_succ_zero_cons_cons (y u : M) (R : Fin 0 → M) :
 
 /-- The faces of `(y z, R)` other than the zeroth one are those of `(y, R)`, with the first entry
 multiplied by `z`. -/
-theorem hochschildFace_succ_cons_mul (i : Fin (n + 1)) (y z : M) (R : Fin (n + 1) → M) :
+theorem hochschildFace_succ_cons_mul [Semigroup M] (i : Fin (n + 1)) (y z : M)
+    (R : Fin (n + 1) → M) :
     hochschildFace i.succ (Fin.cons (y * z) R : Fin (n + 2) → M) =
       Fin.cons (hochschildFace i.succ (Fin.cons y R : Fin (n + 2) → M) 0 * z)
         (Fin.tail (hochschildFace i.succ (Fin.cons y R : Fin (n + 2) → M))) := by
   induction i using Fin.lastCases with
   | last => simp [Fin.succ_last, mul_assoc]
-  | cast i => simp only [hochschildFace_castSucc_succ_cons, Fin.cons_zero, Fin.tail_cons]
+  | cast i =>
+    cases n with
+    | zero => exact i.elim0
+    | succ n =>
+      simp only [Fin.succ_castSucc, hochschildFace_succ_castSucc_cons, Fin.cons_zero, Fin.tail_cons]
 
 end Face
 
@@ -164,16 +154,15 @@ theorem positiveFaceSum_sum [Mul M] {ι : Type*} (s : Finset ι) (F : ι → M �
   simp only [positiveFaceSum, Finset.smul_sum]
   exact Finset.sum_comm
 
-variable [CommMonoid M]
-
 /-- The operator `positiveFaceSum` for a tuple with one entry. -/
-theorem positiveFaceSum_cons (F : M → (Fin 0 → M) → N) (y u : M) (R : Fin 0 → M) :
+theorem positiveFaceSum_cons [CommMagma M] (F : M → (Fin 0 → M) → N) (y u : M) (R : Fin 0 → M) :
     positiveFaceSum F y (Fin.cons u R) = F (y * u) R := by
   rw [positiveFaceSum, Fin.sum_univ_one, hochschildFace_succ_zero_cons_cons]
   simp
 
 /-- The operator `positiveFaceSum` commutes with the multiplication of the coefficient. -/
-theorem positiveFaceSum_mul (F : M → (Fin n → M) → N) (y z : M) (R : Fin (n + 1) → M) :
+theorem positiveFaceSum_mul [Semigroup M] (F : M → (Fin n → M) → N) (y z : M)
+    (R : Fin (n + 1) → M) :
     positiveFaceSum F (y * z) R = positiveFaceSum (fun y' ↦ F (y' * z)) y R := by
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [hochschildFace_succ_cons_mul]

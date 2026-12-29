@@ -39,20 +39,23 @@ section `J`, until the degree is zero or one.
 * `TauCeti.TruncatedPowerMonoid.degreePart e s`: the weight part `B^cy(Π_e; s)`.
 * `TauCeti.TruncatedPowerMonoid.constIsoDegreePartZero`: the isomorphism `S⁰ ≅ B^cy(Π_e; 0)`.
 * `TauCeti.TruncatedPowerMonoid.evenChain`, `TauCeti.TruncatedPowerMonoid.oddChain`: the chains
-  `J ^ m (x ^ i)` and `J ^ m (x ^ (i - 1), x)`, which generate the homology.
+  `J ^ m (x ^ i)` and `J ^ m (x ^ (i - 1), x)`. Every homology class is represented by a multiple of
+  one of them. They are cycles, except possibly for the chain `J ^ (d + 1) (1)` of weight
+  `(d + 1) e`: its boundary is `e J ^ d (x ^ (e - 1), x)`, so for `e > 1` a multiple
+  `a J ^ (d + 1) (1)` is a cycle exactly when `e a = 0`.
 * `TauCeti.TruncatedPowerMonoid.evenCoeff`, `TauCeti.TruncatedPowerMonoid.oddCoeff`: the linear
   functionals which detect them.
-* `TauCeti.TruncatedPowerMonoid.degreePartHomologyEquiv`,
-  `TauCeti.TruncatedPowerMonoid.degreePartHomologySuccEquiv`: the homology of `B^cy(Π_e; d e + i)`
+* `TauCeti.TruncatedPowerMonoid.degreePartHomologyEvenEquiv`,
+  `TauCeti.TruncatedPowerMonoid.degreePartHomologyOddEquiv`: the homology of `B^cy(Π_e; d e + i)`
   in the degrees `2 d` and `2 d + 1`, for `0 < i < e`.
-* `TauCeti.TruncatedPowerMonoid.degreePartHomologyEquivOfDvd`,
-  `TauCeti.TruncatedPowerMonoid.degreePartHomologySuccEquivOfDvd`: the homology of
+* `TauCeti.TruncatedPowerMonoid.degreePartSuccMulHomologyOddEquiv`,
+  `TauCeti.TruncatedPowerMonoid.degreePartSuccMulHomologyEvenEquiv`: the homology of
   `B^cy(Π_e; (d + 1) e)` in the degrees `2 d + 1` and `2 d + 2`.
 
 ## Main results
 
 * `TauCeti.TruncatedPowerMonoid.isZero_reducedHomology_degreePart`,
-  `TauCeti.TruncatedPowerMonoid.isZero_reducedHomology_degreePart_of_dvd`: the vanishing in the
+  `TauCeti.TruncatedPowerMonoid.isZero_reducedHomology_degreePart_succ_mul`: the vanishing in the
   other degrees.
 
 ## References
@@ -69,13 +72,14 @@ public section
 
 noncomputable section
 
-open CategoryTheory Finset
+open CategoryTheory Finset Opposite
 
 universe u
 
 namespace TauCeti.TruncatedPowerMonoid
 
 open reducedCyclicBar
+open SimplicialObject (reducedChains)
 
 variable {k : Type u} [CommRing k] {e n : ℕ}
 
@@ -89,12 +93,6 @@ private lemma chainCons_mem {s : ℕ} {y : TruncatedPowerMonoid.{u} e}
   chainMk_mem_weightChains fun hx ↦ by
     rw [Fin.sum_univ_succ]
     simpa using h (hx 0) fun i ↦ by simpa using hx i.succ
-
-/-- Multiplication by `x ^ a` adds `a` to the degree, if the product is nonzero. -/
-private lemma degree_mul_X_pow {y : TruncatedPowerMonoid.{u} e} {a : ℕ} (h : y * X ^ a ≠ 0) :
-    degree (y * X ^ a) = degree y + a := by
-  rw [degree.map_mul h, degree_X_pow]
-  exact not_le.1 fun h' ↦ right_ne_zero_of_mul h (X_pow_eq_zero_iff.2 h')
 
 /-- If `(y, R)` has weight `s`, then the divided difference
 `∑_{j < a} (y x ^ (a - 1 - j), x, x ^ j, R)` has weight `s + a`. -/
@@ -240,7 +238,7 @@ lemma oddCoeff_zero_chainCons (p q i : ℕ) (R : Fin 0 → TruncatedPowerMonoid.
       if p < e ∧ q < e ∧ p + q = i then (q : k) else 0 := by
   refine (chainDesc_mk _ _ _).trans ?_
   have h₁ : (Fin.cons (X ^ p) (Fin.cons (X ^ q) R : Fin 1 → TruncatedPowerMonoid.{u} e) :
-    Fin 2 → TruncatedPowerMonoid.{u} e) 1 = X ^ q := rfl
+    Fin 2 → TruncatedPowerMonoid.{u} e) 1 = X ^ q := by rw [Fin.cons_one, Fin.cons_zero]
   rw [h₁, Fin.cons_zero]
   by_cases hp : p < e
   · by_cases hq : q < e
@@ -253,11 +251,12 @@ lemma evenChain_mem_weightChains (m i : ℕ) :
     evenChain k e m i ∈ weightChains k (2 * m) degree (m * e + i) := by
   induction m with
   | zero =>
+    rw [evenChain_zero]
     refine chainCons_mem fun h _ ↦ ?_
     rw [degree_X_pow (not_le.1 (X_pow_eq_zero_iff.not.1 h))]
     simp
   | succ m ih =>
-    rw [add_mul, one_mul, add_right_comm]
+    rw [evenChain_succ, add_mul, one_mul, add_right_comm]
     exact periodicitySection_mem_weightChains ih
 
 /-- The chain `J ^ m (x ^ (i - 1), x)` has weight `m e + i`. -/
@@ -265,22 +264,24 @@ lemma oddChain_mem_weightChains (m : ℕ) {i : ℕ} (hi : i ≠ 0) :
     oddChain k e m i ∈ weightChains k (2 * m + 1) degree (m * e + i) := by
   induction m with
   | zero =>
+    rw [oddChain_zero]
     refine chainCons_mem fun h h' ↦ ?_
     have h' : (X : TruncatedPowerMonoid.{u} e) ≠ 0 := by simpa using h' 0
     rw [degree_X_pow (not_le.1 (X_pow_eq_zero_iff.not.1 h)), Fin.sum_univ_one, Fin.cons_zero,
       degree_X (not_le.1 (X_eq_zero_iff.not.1 h'))]
     omega
   | succ m ih =>
-    rw [add_mul, one_mul, add_right_comm]
+    rw [oddChain_succ, add_mul, one_mul, add_right_comm]
     exact periodicitySection_mem_weightChains ih
 
 /-- The coefficient of `J ^ m (x ^ i)` is `1`. -/
 lemma evenCoeff_evenChain (he : 1 < e) (m : ℕ) {i : ℕ} (hi : i < e) :
     evenCoeff k e m i (evenChain k e m i) = 1 := by
   induction m with
-  | zero => exact (evenCoeff_zero_chainCons i i _).trans (by simp [hi])
+  | zero => rw [evenChain_zero, evenCoeff_zero_chainCons, ite_eq_left ⟨hi, rfl⟩]
   | succ m ih =>
-    exact (congrArg _ (periodicityMap_periodicitySection k he _)).trans ih
+    rw [evenChain_succ, evenCoeff_succ, LinearMap.comp_apply,
+      periodicityMap_periodicitySection k he, ih]
 
 /-- The coefficient of `J ^ m (x ^ (i - 1), x)` is `1`. -/
 lemma oddCoeff_oddChain (he : 1 < e) (m : ℕ) {i : ℕ} (hi₀ : i ≠ 0) (hi : i ≤ e) :
@@ -289,24 +290,37 @@ lemma oddCoeff_oddChain (he : 1 < e) (m : ℕ) {i : ℕ} (hi₀ : i ≠ 0) (hi :
   | zero =>
     have h := oddCoeff_zero_chainCons (k := k) (e := e) (i - 1) 1 i Fin.elim0
     rw [pow_one] at h
-    exact h.trans (by rw [ite_eq_left (by omega), Nat.cast_one])
+    rw [oddChain_zero, h, ite_eq_left (by omega), Nat.cast_one]
   | succ m ih =>
-    exact (congrArg _ (periodicityMap_periodicitySection k he _)).trans ih
+    rw [oddChain_succ, oddCoeff_succ, LinearMap.comp_apply,
+      periodicityMap_periodicitySection k he, ih]
 
 /-- The chain `J ^ m (x ^ i)` is zero for `i ≥ e`. -/
 lemma evenChain_eq_zero (m : ℕ) {i : ℕ} (hi : e ≤ i) : evenChain k e m i = 0 := by
   induction m with
-  | zero => exact (congrArg (chainCons k · _) (X_pow_eq_zero_iff.2 hi)).trans (chainCons_zero _)
-  | succ m ih => exact (congrArg _ ih).trans (map_zero _)
+  | zero => rw [evenChain_zero, X_pow_eq_zero_iff.2 hi, chainCons_zero]
+  | succ m ih => rw [evenChain_succ, ih, map_zero]
 
 /-- The chain `J ^ m (x ^ (i - 1), x)` is zero for `i > e`. -/
 lemma oddChain_eq_zero (m : ℕ) {i : ℕ} (hi : e < i) : oddChain k e m i = 0 := by
   induction m with
-  | zero => exact (congrArg (chainCons k · _)
-      (X_pow_eq_zero_iff.2 (Nat.le_sub_one_of_lt hi))).trans (chainCons_zero _)
-  | succ m ih => exact (congrArg _ ih).trans (map_zero _)
+  | zero => rw [oddChain_zero, X_pow_eq_zero_iff.2 (Nat.le_sub_one_of_lt hi), chainCons_zero]
+  | succ m ih => rw [oddChain_succ, ih, map_zero]
 
 /-! ### Cycles -/
+
+/-- Every chain of degree zero is a cycle. The degree is written as `2 * 0`, as it occurs in the
+inductions on `m` for chains of degree `2 * m`. -/
+private lemma d_two_mul_zero (z : (barChains k e).X (2 * 0)) :
+    (barChains k e).d (2 * 0) (2 * 0 - 1) z = 0 := by
+  rw [HomologicalComplex.shape _ _ _ (by simp)]
+  exact LinearMap.zero_apply _
+
+/-- The periodicity map sends cycles to cycles. -/
+private lemma d_periodicityMap_eq_zero {z : (barChains k e).X (n + 3)}
+    (hd : (barChains k e).d (n + 3) (n + 2) z = 0) :
+    (barChains k e).d (n + 1) n (periodicityMap k e (n + 1) z) = 0 := by
+  rw [d_periodicityMap, hd, map_zero]
 
 /-- If `z` is a cycle and `S z` is homologous to `g`, then `z` is homologous to `J g`. -/
 private lemma exists_eq_periodicitySection_add_d {z : (barChains k e).X (n + 2)}
@@ -345,10 +359,13 @@ private theorem exists_eq_even_add_d (m i : ℕ) {z : (barChains k e).X (2 * m)}
     rw [add_mul, one_mul, add_right_comm, Nat.add_sub_cancel] at hS
     have hdS : (barChains k e).d (2 * m) (2 * m - 1) (periodicityMap k e (2 * m) z) = 0 := by
       cases m with
-      | zero => rw [HomologicalComplex.shape _ _ _ (by simp)]; rfl
-      | succ m => exact (d_periodicityMap k z).trans ((congrArg _ hd).trans (map_zero _))
+      | zero => exact d_two_mul_zero _
+      | succ m => exact d_periodicityMap_eq_zero hd
     obtain ⟨w, hw⟩ := exists_eq_periodicitySection_add_d hd (ih hS hdS)
-    exact ⟨w, hw.trans (congrArg (· + _) (map_smul _ _ _))⟩
+    refine ⟨w, hw.trans ?_⟩
+    rw [evenChain_succ, evenCoeff_succ, LinearMap.comp_apply]
+    -- The degrees `2 * (m + 1)` and `2 * m + 2` agree by definition, but not syntactically.
+    exact congrArg (· + _) (map_smul _ _ _)
 
 /-- Every cycle of degree `2 m + 1` and weight `m e + i` is homologous to a multiple of
 `J ^ m (x ^ (i - 1), x)`. -/
@@ -390,8 +407,11 @@ private theorem exists_eq_odd_add_d (m i : ℕ) {z : (barChains k e).X (2 * m + 
     have hS := periodicityMap_mem_weightChains hz
     rw [add_mul, one_mul, add_right_comm, Nat.add_sub_cancel] at hS
     obtain ⟨w, hw⟩ := exists_eq_periodicitySection_add_d hd
-      (ih hS ((d_periodicityMap k z).trans ((congrArg _ hd).trans (map_zero _))))
-    exact ⟨w, hw.trans (congrArg (· + _) (map_smul _ _ _))⟩
+      (ih hS (d_periodicityMap_eq_zero hd))
+    refine ⟨w, hw.trans ?_⟩
+    rw [oddChain_succ, oddCoeff_succ, LinearMap.comp_apply]
+    -- The degrees `2 * (m + 1) + 1` and `2 * m + 3` agree by definition, but not syntactically.
+    exact congrArg (· + _) (map_smul _ _ _)
 
 /-- Every cycle of degree `n` and weight less than `⌊n / 2⌋ e` is a boundary. -/
 private theorem exists_d_eq_of_lt (n : ℕ) {s : ℕ} (hs : s < n / 2 * e)
@@ -413,7 +433,7 @@ private theorem exists_d_eq_of_lt (n : ℕ) {s : ℕ} (hs : s < n / 2 * e)
           simp at hs'
         obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
         obtain ⟨w, hw⟩ := ih hs' (periodicityMap_mem_weightChains hz)
-          ((d_periodicityMap k z).trans ((congrArg _ hd).trans (map_zero _)))
+          (d_periodicityMap_eq_zero hd)
         exact ⟨w, by rw [hw, zero_add]⟩
     obtain ⟨w, hw⟩ := exists_eq_periodicitySection_add_d hd hS
     exact ⟨w, by rw [hw, map_zero, zero_add]⟩
@@ -424,10 +444,11 @@ private theorem exists_d_eq_of_lt (n : ℕ) {s : ℕ} (hs : s < n / 2 * e)
 lemma evenCoeff_d (m i : ℕ) (w : (barChains k e).X (2 * m + 1)) :
     evenCoeff k e m i ((barChains k e).d (2 * m + 1) (2 * m) w) = 0 := by
   induction m with
-  | zero =>
-    have h := ConcreteCategory.congr_hom (d_one_zero k (e := e)) w
-    exact (congrArg (evenCoeff k e 0 i) h).trans (map_zero _)
-  | succ m ih => exact (congrArg (evenCoeff k e m i) (d_periodicityMap k w)).symm.trans (ih _)
+  | zero => exact (congrArg (evenCoeff k e 0 i) (d_one_zero_apply w)).trans (map_zero _)
+  | succ m ih =>
+    rw [evenCoeff_succ, LinearMap.comp_apply]
+    -- The degrees `2 * (m + 1)` and `2 * m + 2` agree by definition, but not syntactically.
+    exact (congrArg (evenCoeff k e m i) (d_periodicityMap k w)).symm.trans (ih _)
 
 /-- The boundary of `(x ^ g, x ^ a, x ^ b)`. -/
 private lemma d_two_one_chainCons (g a b : ℕ) (R : Fin 0 → TruncatedPowerMonoid.{u} e) :
@@ -500,6 +521,8 @@ private lemma oddCoeff_d_mem (m : ℕ) {i : ℕ} (Z : Submodule k k)
     have h' := (Submodule.mem_bot _).1 (h.le ⟨w, rfl⟩)
     exact (Submodule.Quotient.mk_eq_zero _).1 h'
   | succ m ih =>
+    rw [oddCoeff_succ, LinearMap.comp_apply]
+    -- The degrees `2 * (m + 1) + 1` and `2 * m + 3` agree by definition, but not syntactically.
     exact Set.mem_of_eq_of_mem (congrArg (oddCoeff k e m i) (d_periodicityMap k w)).symm (ih _)
 
 /-- The boundary of `J ^ (m + 1) (x ^ i)` is `e J ^ m (x ^ (i + e - 1), x)`. It is zero for `i > 0`.
@@ -509,20 +532,23 @@ lemma d_evenChain_succ (m i : ℕ) :
       e • oddChain k e m (i + e) := by
   induction m with
   | zero =>
+    rw [evenChain_succ, evenChain_zero, oddChain_zero]
     refine (d_periodicitySection_zero k _ _).trans ?_
     rcases Nat.eq_zero_or_pos e with rfl | he
     · rw [zero_smul, zero_smul]
     · rw [← pow_add, ← Nat.add_sub_assoc he]
-      rfl
   | succ m ih =>
-    exact (d_periodicitySection k _).trans ((congrArg _ ih).trans (map_nsmul _ _ _))
+    rw [evenChain_succ, oddChain_succ, ← map_nsmul, ← ih]
+    -- The degrees `2 * (m + 1)` and `2 * m + 2` agree by definition, but not syntactically.
+    exact d_periodicitySection k _
 
 /-- For `i > 0` the chain `J ^ m (x ^ i)` is a cycle. -/
 lemma d_evenChain (m : ℕ) {i : ℕ} (hi : i ≠ 0) :
     (barChains k e).d (2 * m) (2 * m - 1) (evenChain k e m i) = 0 := by
   cases m with
-  | zero => rw [HomologicalComplex.shape _ _ _ (by simp)]; rfl
+  | zero => exact d_two_mul_zero _
   | succ m =>
+    -- The degrees `2 * (m + 1)` and `2 * m + 2` agree by definition, but not syntactically.
     refine (d_evenChain_succ m i).trans ?_
     rw [oddChain_eq_zero m (by omega), smul_zero]
 
@@ -530,8 +556,10 @@ lemma d_evenChain (m : ℕ) {i : ℕ} (hi : i ≠ 0) :
 lemma d_oddChain (m i : ℕ) :
     (barChains k e).d (2 * m + 1) (2 * m) (oddChain k e m i) = 0 := by
   induction m with
-  | zero => exact ConcreteCategory.congr_hom (d_one_zero k (e := e)) _
+  | zero => exact d_one_zero_apply _
   | succ m ih =>
+    rw [oddChain_succ]
+    -- The degrees `2 * (m + 1)` and `2 * m + 2` agree by definition, but not syntactically.
     exact (d_periodicitySection k _).trans ((congrArg _ ih).trans (map_zero _))
 
 /-! ### The homology of the weight parts -/
@@ -542,14 +570,36 @@ whose exponents have sum `s`. -/
 abbrev degreePart (s : ℕ) : ConnesCyclicObject Pointed.{u} :=
   weightPart (degree : PointedMonoidWeight (TruncatedPowerMonoid.{u} e) ℕ) s
 
+/-- The only tuple of nonzero elements of weight zero is `(1, …, 1)`. -/
+private lemma eq_one_of_sum_degree_eq_zero {x : Fin (n + 1) → TruncatedPowerMonoid.{u} e}
+    (hx : ∀ i, x i ≠ 0) (h : id (List.ofFn fun i ↦ degree (x i)).sum = 0) : x = 1 :=
+  funext fun i ↦ by
+    rw [id_eq, List.sum_ofFn, Finset.sum_eq_zero_iff] at h
+    rw [← X_pow_degree (hx i), h i (Finset.mem_univ i), pow_zero, Pi.one_apply]
+
 variable (e) in
 /-- **The part of weight zero.** The only tuple of weight zero in each degree is `(1, …, 1)`, so
 `B^cy(Π_e; 0)` is the constant cyclic pointed set `S⁰`. -/
 def constIsoDegreePartZero [NeZero e] :
     (Functor.const _).obj (typeToPointed.obj PUnit.{u + 1}) ≅ degreePart.{u} e 0 :=
-  constIsoTraceWeightPart degree id add_comm rfl fun {n x} hx h ↦ funext fun i ↦ by
-    rw [id_eq, List.sum_ofFn, Finset.sum_eq_zero_iff] at h
-    rw [← X_pow_degree (hx i), h i (Finset.mem_univ i), pow_zero, Pi.one_apply]
+  constIsoTraceWeightPart degree id add_comm rfl eq_one_of_sum_degree_eq_zero
+
+/-- The isomorphism `S⁰ ≅ B^cy(Π_e; 0)` sends the element other than the basepoint to `(1, …, 1)`.
+-/
+@[simp]
+lemma val_constIsoDegreePartZero_hom_app_some [NeZero e] (a : CyclicCategory) :
+    (((constIsoDegreePartZero.{u} e).hom.app (op a)).toFun (some PUnit.unit)).val =
+      reducedCyclicBar.mk 1 := by
+  rw [constIsoDegreePartZero,
+    val_constIsoTraceWeightPart_hom_app_some _ _ _ _ eq_one_of_sum_degree_eq_zero]
+
+/-- The isomorphism `B^cy(Π_e; 0) ≅ S⁰` sends every simplex other than the basepoint to the element
+of `S⁰` other than the basepoint. -/
+lemma constIsoDegreePartZero_inv_app_of_ne_point [NeZero e] {a : CyclicCategory}
+    {z : (degreePart.{u} e 0).obj (op a)} (hz : z ≠ ((degreePart.{u} e 0).obj (op a)).point) :
+    ((constIsoDegreePartZero.{u} e).inv.app (op a)).toFun z = some PUnit.unit := by
+  rw [constIsoDegreePartZero,
+    constIsoTraceWeightPart_inv_app_of_ne_point _ _ _ _ eq_one_of_sum_degree_eq_zero hz]
 
 /-- The functional `oddCoeff` is zero for `i = 0`. -/
 lemma oddCoeff_zero_right (m : ℕ) : oddCoeff k e m 0 = 0 := by
@@ -559,7 +609,7 @@ lemma oddCoeff_zero_right (m : ℕ) : oddCoeff k e m 0 = 0 := by
     rw [LinearMap.zero_apply, ite_eq_right_iff]
     rintro ⟨-, h⟩
     rw [Nat.eq_zero_of_add_eq_zero_left h, Nat.cast_zero]
-  | succ m ih => exact (congrArg (· ∘ₗ _) ih).trans (LinearMap.zero_comp _)
+  | succ m ih => rw [oddCoeff_succ, ih, LinearMap.zero_comp]
 
 section Homology
 
@@ -636,7 +686,7 @@ theorem isZero_reducedHomology_degreePart (h₀ : j ≠ 2 * d) (h₁ : j ≠ 2 *
 
 /-- **The homology in degree `2 d`, for weights not divisible by `e`.** For `0 < i < e`, the reduced
 homology of `B^cy(Π_e; d e + i)` in degree `2 d` is `k`. -/
-def degreePartHomologyEquiv :
+def degreePartHomologyEvenEquiv :
     (SimplicialObject.reducedHomology k (2 * d)).obj
       ((ConnesCyclicObject.toSimplicial _).obj (degreePart.{u} e (d * e + i))) ≃ₗ[k] k :=
   weightPartHomologyEquiv (evenCoeff k e d i) ⊤ (fun y _ ↦ evenCoeff_d d i y)
@@ -650,18 +700,18 @@ def degreePartHomologyEquiv :
       rw [h, zero_smul, zero_add] at hw
       exact ⟨w, hw.symm⟩) ≪≫ₗ Submodule.topEquiv
 
-/-- The equivalence `degreePartHomologyEquiv` sends the class of a cycle to its value under
+/-- The equivalence `degreePartHomologyEvenEquiv` sends the class of a cycle to its value under
 `evenCoeff`. So it sends the class of `J ^ d (x ^ i)` to `1`. -/
-lemma degreePartHomologyEquiv_moduleCatKerHomologyClass
+lemma degreePartHomologyEvenEquiv_moduleCatKerHomologyClass
     (z : LinearMap.ker (((reducedChains k).obj ((ConnesCyclicObject.toSimplicial _).obj
       (degreePart.{u} e (d * e + i)))).d (2 * d) ((ComplexShape.down ℕ).next (2 * d))).hom) :
-    degreePartHomologyEquiv k hi₀ hi (HomologicalComplex.moduleCatKerHomologyClass _ rfl z) =
+    degreePartHomologyEvenEquiv k hi₀ hi (HomologicalComplex.moduleCatKerHomologyClass _ rfl z) =
       evenCoeff k e d i ((weightPartChainι k degree (d * e + i)).f (2 * d) z) :=
   coe_weightPartHomologyEquiv_moduleCatKerHomologyClass ..
 
 /-- **The homology in degree `2 d + 1`, for weights not divisible by `e`.** For `0 < i < e`, the
 reduced homology of `B^cy(Π_e; d e + i)` in degree `2 d + 1` is `k`. -/
-def degreePartHomologySuccEquiv :
+def degreePartHomologyOddEquiv :
     (SimplicialObject.reducedHomology k (2 * d + 1)).obj
       ((ConnesCyclicObject.toSimplicial _).obj (degreePart.{u} e (d * e + i))) ≃ₗ[k] k :=
   weightPartHomologyEquiv (oddCoeff k e d i) ⊤
@@ -677,13 +727,13 @@ def degreePartHomologySuccEquiv :
       rw [h, zero_smul, zero_add] at hw
       exact ⟨w, hw.symm⟩) ≪≫ₗ Submodule.topEquiv
 
-/-- The equivalence `degreePartHomologySuccEquiv` sends the class of a cycle to its value under
+/-- The equivalence `degreePartHomologyOddEquiv` sends the class of a cycle to its value under
 `oddCoeff`. So it sends the class of `J ^ d (x ^ (i - 1), x)` to `1`. -/
-lemma degreePartHomologySuccEquiv_moduleCatKerHomologyClass
+lemma degreePartHomologyOddEquiv_moduleCatKerHomologyClass
     (z : LinearMap.ker (((reducedChains k).obj ((ConnesCyclicObject.toSimplicial _).obj
       (degreePart.{u} e (d * e + i)))).d (2 * d + 1)
         ((ComplexShape.down ℕ).next (2 * d + 1))).hom) :
-    degreePartHomologySuccEquiv k hi₀ hi (HomologicalComplex.moduleCatKerHomologyClass _ rfl z) =
+    degreePartHomologyOddEquiv k hi₀ hi (HomologicalComplex.moduleCatKerHomologyClass _ rfl z) =
       oddCoeff k e d i ((weightPartChainι k degree (d * e + i)).f (2 * d + 1) z) :=
   coe_weightPartHomologyEquiv_moduleCatKerHomologyClass ..
 
@@ -721,7 +771,7 @@ private lemma mul_evenCoeff_eq_zero [NeZero e] (m : ℕ) {z : (barChains k e).X 
 
 /-- The reduced homology of `B^cy(Π_e; (d + 1) e)` vanishes in the degrees other than `2 d + 1` and
 `2 d + 2`. -/
-theorem isZero_reducedHomology_degreePart_of_dvd (h₀ : j ≠ 2 * d + 1) (h₁ : j ≠ 2 * d + 2) :
+theorem isZero_reducedHomology_degreePart_succ_mul (h₀ : j ≠ 2 * d + 1) (h₁ : j ≠ 2 * d + 2) :
     Limits.IsZero ((SimplicialObject.reducedHomology k j).obj
       ((ConnesCyclicObject.toSimplicial _).obj (degreePart.{u} e ((d + 1) * e)))) := by
   rcases Nat.eq_zero_or_pos e with rfl | he
@@ -735,7 +785,7 @@ variable [NeZero e]
 
 /-- **The homology in degree `2 d + 1`, for weights divisible by `e`.** The reduced homology of
 `B^cy(Π_e; (d + 1) e)` in degree `2 d + 1` is `k / e`. -/
-def degreePartHomologyEquivOfDvd :
+def degreePartSuccMulHomologyOddEquiv :
     (SimplicialObject.reducedHomology k (2 * d + 1)).obj
       ((ConnesCyclicObject.toSimplicial _).obj (degreePart.{u} e ((d + 1) * e))) ≃ₗ[k]
         k ⧸ Ideal.span {(e : k)} :=
@@ -763,20 +813,20 @@ def degreePartHomologyEquivOfDvd :
         (congrArg (· + _) ((d_smul_evenChain_succ k d a).trans (congrArg (· • _) ha))).trans
           hw.symm⟩) ≪≫ₗ Submodule.topEquiv
 
-/-- The equivalence `degreePartHomologyEquivOfDvd` sends the class of a cycle to the class modulo
-`e` of its value under `oddCoeff`. -/
-lemma degreePartHomologyEquivOfDvd_moduleCatKerHomologyClass
+/-- The equivalence `degreePartSuccMulHomologyOddEquiv` sends the class of a cycle to the class
+modulo `e` of its value under `oddCoeff`. -/
+lemma degreePartSuccMulHomologyOddEquiv_moduleCatKerHomologyClass
     (z : LinearMap.ker (((reducedChains k).obj ((ConnesCyclicObject.toSimplicial _).obj
       (degreePart.{u} e ((d + 1) * e)))).d (2 * d + 1)
         ((ComplexShape.down ℕ).next (2 * d + 1))).hom) :
-    degreePartHomologyEquivOfDvd k (HomologicalComplex.moduleCatKerHomologyClass _ rfl z) =
+    degreePartSuccMulHomologyOddEquiv k (HomologicalComplex.moduleCatKerHomologyClass _ rfl z) =
       Ideal.Quotient.mk (Ideal.span {(e : k)})
         (oddCoeff k e d e ((weightPartChainι k degree ((d + 1) * e)).f (2 * d + 1) z)) :=
   coe_weightPartHomologyEquiv_moduleCatKerHomologyClass ..
 
 /-- **The homology in degree `2 d + 2`, for weights divisible by `e`.** The reduced homology of
 `B^cy(Π_e; (d + 1) e)` in degree `2 d + 2` is the `e`-torsion of `k`. -/
-def degreePartHomologySuccEquivOfDvd :
+def degreePartSuccMulHomologyEvenEquiv :
     (SimplicialObject.reducedHomology k (2 * d + 2)).obj
       ((ConnesCyclicObject.toSimplicial _).obj (degreePart.{u} e ((d + 1) * e))) ≃ₗ[k]
         Submodule.torsionBy k k (e : k) :=
@@ -802,13 +852,13 @@ def degreePartHomologySuccEquivOfDvd :
       rw [h, zero_smul, zero_add] at hw
       exact ⟨w, hw.symm⟩)
 
-/-- The equivalence `degreePartHomologySuccEquivOfDvd` sends the class of a cycle to its value under
-`evenCoeff`. -/
-lemma coe_degreePartHomologySuccEquivOfDvd_moduleCatKerHomologyClass
+/-- The equivalence `degreePartSuccMulHomologyEvenEquiv` sends the class of a cycle to its value
+under `evenCoeff`. -/
+lemma coe_degreePartSuccMulHomologyEvenEquiv_moduleCatKerHomologyClass
     (z : LinearMap.ker (((reducedChains k).obj ((ConnesCyclicObject.toSimplicial _).obj
       (degreePart.{u} e ((d + 1) * e)))).d (2 * d + 2)
         ((ComplexShape.down ℕ).next (2 * d + 2))).hom) :
-    (degreePartHomologySuccEquivOfDvd k (HomologicalComplex.moduleCatKerHomologyClass _ rfl z) :
+    (degreePartSuccMulHomologyEvenEquiv k (HomologicalComplex.moduleCatKerHomologyClass _ rfl z) :
       k) =
         evenCoeff k e (d + 1) 0 ((weightPartChainι k degree ((d + 1) * e)).f (2 * d + 2) z) :=
   coe_weightPartHomologyEquiv_moduleCatKerHomologyClass ..

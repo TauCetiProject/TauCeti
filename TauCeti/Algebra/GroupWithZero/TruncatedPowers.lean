@@ -184,6 +184,12 @@ theorem degree_X_pow {n : ℕ} (h : n < e) : degree (X ^ n : TruncatedPowerMonoi
 theorem degree_X (h : 1 < e) : degree (X : TruncatedPowerMonoid.{u} e) = 1 := by
   rw [← pow_one X, degree_X_pow h]
 
+/-- Multiplication by `x ^ n` adds `n` to the degree, if the product is nonzero. -/
+theorem degree_mul_X_pow {a : TruncatedPowerMonoid.{u} e} {n : ℕ} (h : a * X ^ n ≠ 0) :
+    degree (a * X ^ n) = degree a + n := by
+  rw [degree.map_mul h, degree_X_pow]
+  exact not_le.1 fun h' ↦ right_ne_zero_of_mul h (X_pow_eq_zero_iff.2 h')
+
 /-- A nonzero element is the power of the generator with its degree as exponent. -/
 theorem X_pow_degree {a : TruncatedPowerMonoid.{u} e} (ha : a ≠ 0) : X ^ degree a = a := by
   cases a with

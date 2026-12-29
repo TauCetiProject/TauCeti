@@ -351,8 +351,8 @@ theorem homotopyEquivNormalizedQuotientComplex_inv :
 instance quasiIso_normalizedQuotientComplexπ : QuasiIso G.normalizedQuotientComplexπ :=
   G.homotopyEquivNormalizedQuotientComplex.quasiIso_hom
 
-/-- **The complex of degenerate chains is acyclic.** A degenerate chain which is a cycle is a
-boundary. In degree zero there are no nonzero degenerate chains. -/
+/-- **Degenerate cycles are boundaries.** A degenerate chain which is a cycle is a boundary in
+`K[G]`. In degree zero there are no nonzero degenerate chains. -/
 theorem exists_d_eq_of_mem_degenerateChains {n : ℕ} {x : G _⦋n + 1⦌}
     (hx : x ∈ G.degenerateChains (n + 1)) (hd : K[G].d (n + 1) n x = 0) :
     ∃ y, K[G].d (n + 2) (n + 1) y = x := by

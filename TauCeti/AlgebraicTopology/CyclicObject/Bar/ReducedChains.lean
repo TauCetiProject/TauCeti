@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Homology.ModuleCat.Basic
 public import TauCeti.AlgebraicTopology.CyclicObject.Bar.Weight
 public import TauCeti.AlgebraicTopology.SimplicialObject.ReducedHomology
 public import TauCeti.RingTheory.CyclicCohomology.PositiveFaceSum
+import Mathlib.Tactic.Abel
 import TauCeti.AlgebraicTopology.DoldKan.ModuleCat
 
 /-!
@@ -18,25 +19,38 @@ Let `P` be a monoid with zero and `k` a ring. The reduced chains of degree `n` o
 bar construction `B^cy(P)` are the free `k`-module on the tuples `(x₀, …, xₙ)` of nonzero elements
 of `P`. It is convenient to have a generator for every tuple, which is zero if some entry is. This
 file gives the description of linear maps, of the differential and of the weight decomposition in
-terms of these generators.
+terms of these generators. It also computes the reduced homology of a weight part `B^cy(P; m)` in a
+fixed degree from a linear map on the chains of `B^cy(P)` which detects the cycles of weight `m`.
 
 ## Main definitions
 
-* `TauCeti.reducedCyclicBar.reducedChains k X`: the complex of reduced chains of a simplicial
-  pointed set `X`, and `TauCeti.reducedCyclicBar.chainComplex k P`: that of `B^cy(P)`.
+* `TauCeti.reducedCyclicBar.chainComplex k P`: the complex of reduced chains
+  (`CategoryTheory.SimplicialObject.reducedChains`) of `B^cy(P)`.
 * `TauCeti.reducedCyclicBar.chainMk k x`: the generator of a tuple `x`.
 * `TauCeti.reducedCyclicBar.chainCons k y R`: the generator of the tuple with first entry `y`,
   followed by the entries of `R`.
 * `TauCeti.reducedCyclicBar.chainDesc`: the linear map with given values on tuples.
-* `TauCeti.reducedCyclicBar.weightChains k w m n`: the chains of weight `m`.
+* `TauCeti.reducedCyclicBar.firstFaceDegeneracy k P n`: the composite `s₀ d₀` on reduced chains.
+* `TauCeti.reducedCyclicBar.weightChains k n w m`: the chains of weight `m`.
 * `TauCeti.reducedCyclicBar.weightPartChainι`, `TauCeti.reducedCyclicBar.weightPartChainπ`: the
   inclusion of the chains of the weight part `B^cy(P; m)` and its retraction.
+* `TauCeti.reducedCyclicBar.weightPartHomologyEquiv`: the reduced homology of `B^cy(P; m)` in terms
+  of the values of a linear map on cycles of weight `m`.
 
 ## Main results
 
 * `TauCeti.reducedCyclicBar.d_chainMk`, `TauCeti.reducedCyclicBar.d_chainCons`: the differential.
+* `TauCeti.reducedCyclicBar.d_one_zero`: the differential from degree one to degree zero vanishes
+  if `P` is commutative.
+* `TauCeti.reducedCyclicBar.exists_d_eq_firstFaceDegeneracy`: the chain `s₀ d₀ z` is a boundary if
+  it is a cycle.
 * `TauCeti.reducedCyclicBar.range_weightPartChainι`: the chains of the weight part are those of
   weight `m`.
+* `TauCeti.reducedCyclicBar.weightPartChainι_weightPartChainπ_chainMk_of_eq`,
+  `TauCeti.reducedCyclicBar.weightPartChainπ_chainMk_of_ne`: the retraction keeps the tuples of
+  weight `m` and kills the tuples of nonzero elements of another weight.
+* `TauCeti.reducedCyclicBar.isZero_reducedHomology_weightPart`: the reduced homology of
+  `B^cy(P; m)` vanishes in a degree in which every cycle of weight `m` is a boundary.
 -/
 
 public section
@@ -44,18 +58,13 @@ public section
 noncomputable section
 
 open CategoryTheory Opposite Simplicial ModuleCat
+open SimplicialObject (reducedChains)
 
 universe u v
 
 namespace TauCeti.reducedCyclicBar
 
 variable (k : Type u) [Ring k]
-
-/-- The complex of reduced chains of a simplicial pointed set, with coefficients in `k`. Its
-homology is `CategoryTheory.SimplicialObject.reducedHomology`. -/
-abbrev reducedChains : SimplicialObject Pointed.{u} ⥤ ChainComplex (ModuleCat.{u} k) ℕ :=
-  (SimplicialObject.whiskering _ _).obj (reducedFree k) ⋙
-    AlgebraicTopology.alternatingFaceMapComplex _
 
 variable (P : Type u) [MonoidWithZero P]
 
@@ -111,6 +120,9 @@ def chainDesc (f : (Fin (n + 1) → P) → M) (hf : ∀ x i, x i = 0 → f x = 0
   (reducedFreeDesc (X := (reducedCyclicBar P).obj (op (.mk n))) (M := .of k M)
     ((objIso (op (.mk n))).hom ≫ Pointed.smashPow.lift (X := Pointed.of (0 : P)) f hf)).hom
 
+/-- The linear map `chainDesc f hf` has the value `f x` on the generator of the tuple `x`. This is
+not a `simp` lemma, since `simp` unfolds the module `(chainComplex k P).X n` on the left-hand side.
+-/
 lemma chainDesc_mk (f : (Fin (n + 1) → P) → M) (hf : ∀ x i, x i = 0 → f x = 0)
     (x : Fin (n + 1) → P) : chainDesc f hf (chainMk k x) = f x :=
   (reducedFreeDesc_mk _ _).trans <|
@@ -148,6 +160,64 @@ lemma d_chainCons (y u : P) (R : Fin n → P) :
     (chainComplex k P).d (n + 1) n (chainCons k y (Fin.cons u R)) =
       chainCons k (y * u) R - positiveFaceSum (chainCons k) y (Fin.cons u R) :=
   (d_chainMk _).trans (sum_neg_one_pow_smul_hochschildFace_cons_cons (chainMk k) y u R)
+
+/-- For a commutative monoid with zero, the differential from degree one to degree zero vanishes. -/
+theorem d_one_zero {P : Type u} [CommMonoidWithZero P] : (chainComplex k P).d 1 0 = 0 := by
+  refine ModuleCat.hom_ext (chain_hom_ext fun x ↦ ?_)
+  cases x using Fin.consCases with | _ y R
+  cases R using Fin.consCases with | _ u R
+  refine (d_chainCons y u R).trans ?_
+  rw [positiveFaceSum_cons, sub_self, ModuleCat.hom_zero, LinearMap.zero_apply]
+
+/-- For a commutative monoid with zero, every chain of degree one is a cycle. -/
+lemma d_one_zero_apply {P : Type u} [CommMonoidWithZero P] (z : (chainComplex k P).X 1) :
+    (chainComplex k P).d 1 0 z = 0 := by
+  rw [d_one_zero]
+  exact LinearMap.zero_apply _
+
+/-! ### The composite of the zeroth face and the zeroth degeneracy -/
+
+variable (k P n) in
+/-- The composite `s₀ d₀` on the reduced chains of `B^cy(P)`. -/
+def firstFaceDegeneracy : (chainComplex k P).X (n + 1) →ₗ[k] (chainComplex k P).X (n + 1) :=
+  (SimplicialObject.σ (X := (ConnesCyclicObject.toSimplicial _).obj (reducedCyclicBar P) ⋙
+      reducedFree k) 0).hom ∘ₗ
+    (SimplicialObject.δ (X := (ConnesCyclicObject.toSimplicial _).obj (reducedCyclicBar P) ⋙
+      reducedFree k) 0).hom
+
+/-- The composite `s₀ d₀` sends the generator of `(y, u, R)` to that of `(y u, 1, R)`. -/
+lemma firstFaceDegeneracy_chainCons (y u : P) (R : Fin n → P) :
+    firstFaceDegeneracy k P n (chainCons k y (Fin.cons u R)) =
+      chainCons k (y * u) (Fin.cons 1 R) := by
+  refine (congrArg _ (δ_chainMk 0 _)).trans ((σ_chainMk 0 _).trans (congrArg _ ?_))
+  rw [hochschildFace_zero_cons_cons, Fin.insertNth_succ_cons, Fin.insertNth_zero']
+
+/-- If `s₀ d₀ z` is a cycle, then it is a boundary, since it is degenerate. -/
+lemma exists_d_eq_firstFaceDegeneracy (z : (chainComplex k P).X (n + 1))
+    (hz : (chainComplex k P).d (n + 1) n (firstFaceDegeneracy k P n z) = 0) :
+    ∃ w, (chainComplex k P).d (n + 2) (n + 1) w = firstFaceDegeneracy k P n z :=
+  SimplicialObject.exists_d_eq_of_mem_degenerateChains _
+    (SimplicialObject.σ_mem_degenerateChains _ 0 _) hz
+
+/-- In positive degrees, the composite `s₀ d₀` commutes with the differentials. -/
+lemma d_firstFaceDegeneracy (z : (chainComplex k P).X (n + 2)) :
+    (chainComplex k P).d (n + 2) (n + 1) (firstFaceDegeneracy k P (n + 1) z) =
+      firstFaceDegeneracy k P n ((chainComplex k P).d (n + 2) (n + 1) z) := by
+  refine LinearMap.congr_fun (f := ((chainComplex k P).d (n + 2) (n + 1)).hom ∘ₗ
+    firstFaceDegeneracy k P (n + 1)) (g := firstFaceDegeneracy k P n ∘ₗ
+      ((chainComplex k P).d (n + 2) (n + 1)).hom) (chain_hom_ext fun x ↦ ?_) z
+  cases x using Fin.consCases with | _ y R
+  cases R using Fin.consCases with | _ u R
+  cases R using Fin.consCases with | _ v R
+  rw [LinearMap.comp_apply, LinearMap.comp_apply]
+  have h := map_positiveFaceSum (firstFaceDegeneracy k P n)
+    (fun y' (R' : Fin n → P) ↦ chainCons k y' (Fin.cons u R')) y (Fin.cons v R)
+  simp only [firstFaceDegeneracy_chainCons] at h
+  rw [firstFaceDegeneracy_chainCons, d_chainCons, d_chainCons, positiveFaceSum_cons_cons,
+    positiveFaceSum_cons_cons, map_sub, map_sub, h, firstFaceDegeneracy_chainCons,
+    firstFaceDegeneracy_chainCons, mul_one, one_mul, mul_assoc,
+    positiveFaceSum_mul (fun y' (R' : Fin n → P) ↦ chainCons k y' (Fin.cons 1 R'))]
+  abel
 
 /-! ### Weights -/
 
@@ -233,6 +303,25 @@ lemma weightPartChainπ_weightPartChainι (n : ℕ)
     (weightPartChainπ k w m).f n ((weightPartChainι k w m).f n z) = z :=
   ConcreteCategory.congr_hom
     (HomologicalComplex.congr_hom (weightPartChainι_comp_weightPartChainπ k w m) n) z
+
+/-- The projection onto the chains of a weight part keeps the generators of the tuples of weight
+`m`. -/
+lemma weightPartChainι_weightPartChainπ_chainMk_of_eq {x : Fin (n + 1) → P}
+    (h : ∑ i, w (x i) = m) :
+    (weightPartChainι k w m).f n ((weightPartChainπ k w m).f n (chainMk k x)) = chainMk k x := by
+  obtain ⟨z, hz⟩ := (range_weightPartChainι k w m n).ge (chainMk_mem_weightChains fun _ ↦ h)
+  exact (congrArg (fun z ↦ (weightPartChainι k w m).f n ((weightPartChainπ k w m).f n z))
+    hz.symm).trans ((congrArg _ (weightPartChainπ_weightPartChainι k w m n z)).trans hz)
+
+/-- The projection onto the chains of a weight part kills the generators of the tuples of nonzero
+elements of a weight other than `m`. -/
+lemma weightPartChainπ_chainMk_of_ne {x : Fin (n + 1) → P} (hx : ∀ i, x i ≠ 0)
+    (h : ∑ i, w (x i) ≠ m) : (weightPartChainπ k w m).f n (chainMk k x) = 0 := by
+  refine (reducedFree_map_mk _ _).trans <|
+    (congrArg _ (Pointed.wedgeSummandπ_app_toFun_of_ne _ _ ?_)).trans reducedFreeMk_point
+  have h' := traceWeight_mk (a := .mk n) w id hx
+  rw [id_eq, List.sum_ofFn] at h'
+  exact h'.trans_ne h
 
 /-- The chains of the weight part `B^cy(P; m)` have weight `m`. -/
 lemma weightPartChainι_mem_weightChains (n : ℕ)

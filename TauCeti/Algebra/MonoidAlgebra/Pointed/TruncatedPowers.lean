@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.AdjoinRoot
 public import TauCeti.Algebra.GroupWithZero.TruncatedPowers
 public import TauCeti.Algebra.MonoidAlgebra.Pointed.Basic
+import TauCeti.RingTheory.AdjoinRoot.Basic
 
 /-!
 # Truncated polynomial algebras as pointed monoid algebras
@@ -36,16 +37,14 @@ namespace TauCeti.TruncatedPowerMonoid
 
 variable (e : ℕ) (k : Type*) [CommRing k]
 
-private theorem root_pow_eq_zero : AdjoinRoot.root (Polynomial.X ^ e : Polynomial k) ^ e = 0 := by
-  simpa using AdjoinRoot.eval₂_root (Polynomial.X ^ e : Polynomial k)
-
 /-- **Truncated polynomial algebras.** The pointed monoid algebra of `Π_e` is the truncated
 polynomial algebra `k[X] / (X ^ e)`. -/
 def pointedMonoidAlgebraEquiv :
     PointedMonoidAlgebra k (TruncatedPowerMonoid.{u} e) ≃ₐ[k]
       AdjoinRoot (Polynomial.X ^ e : Polynomial k) :=
   AlgEquiv.ofAlgHom
-    (PointedMonoidAlgebra.lift k _ _ (lift (AdjoinRoot.root _) (root_pow_eq_zero e k)))
+    (PointedMonoidAlgebra.lift k _ _
+      (lift (AdjoinRoot.root _) (AdjoinRoot.root_X_pow_pow_eq_zero e)))
     (AdjoinRoot.liftAlgHom _ (Algebra.ofId k _) (PointedMonoidAlgebra.of k _ X) (by
       simp [← map_pow, X_pow_self]))
     (AdjoinRoot.algHom_ext (by simp))

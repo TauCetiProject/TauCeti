@@ -43,6 +43,8 @@ differences of `x ^ a`; the identities follow from the additivity of these sums 
 * `TauCeti.TruncatedPowerMonoid.d_periodicitySection_zero`: in degree zero, the differential of
   `J (y)` is `e (y x ^ (e - 1), x)`.
 * `TauCeti.TruncatedPowerMonoid.periodicityMap_periodicitySection`: `S J = 1`.
+* `TauCeti.TruncatedPowerMonoid.d_periodicityHomotopy_add`: the homotopy formula
+  `d h + h d = -1 + s₀ d₀ + J S` in degrees at least two.
 * `TauCeti.TruncatedPowerMonoid.exists_eq_periodicitySection_periodicityMap_add_d`: a cycle `z` of
   degree at least two is homologous to `J (S z)`.
 
@@ -154,7 +156,8 @@ lemma d_dividedDifference_cons (a : ℕ) (y v : TruncatedPowerMonoid.{u} e)
         positiveFaceSum (dividedDifference k a) y (Fin.cons v R) := by
   have h : dividedDifference k a = fun y (R : Fin n → TruncatedPowerMonoid.{u} e) ↦
       ∑ j ∈ range a, chainCons k (y * X ^ (a - 1 - j))
-        (Fin.cons X (Fin.cons (X ^ j) R : Fin (n + 1) → TruncatedPowerMonoid.{u} e)) := rfl
+        (Fin.cons X (Fin.cons (X ^ j) R : Fin (n + 1) → TruncatedPowerMonoid.{u} e)) :=
+    funext fun y ↦ funext fun R ↦ dividedDifference_def k a y R
   rw [← sum_chainCons_sub_chainCons, h, positiveFaceSum_sum, ← sum_add_distrib, ← sum_sub_distrib,
     dividedDifference, map_sum]
   refine sum_congr rfl fun j _ ↦ ?_
@@ -264,14 +267,15 @@ lemma periodicityMap_chainCons {a b : ℕ} (ha : a < e) (hb : b < e) (y : Trunca
       (Fin.cons (X ^ a) (Fin.cons (X ^ b) R : Fin (n + 1) → TruncatedPowerMonoid.{u} e))) =
         if e ≤ a + b then chainCons k (y * X ^ (a + b - e)) R else 0 := by
   refine (chainDesc_mk _ _ _).trans ?_
-  have h₂ : (2 : Fin (n + 2 + 1)) = Fin.succ (Fin.succ 0) := rfl
+  have h₂ : (2 : Fin (n + 2 + 1)) = Fin.succ (Fin.succ 0) := by
+    rw [Fin.succ_zero_eq_one, Fin.succ_one_eq_two]
   simp [degree_X_pow ha, degree_X_pow hb, h₂, ← Fin.succ_zero_eq_one, -Fin.succ_zero_eq_one']
 
 /-! ### The identities -/
 
 /-- The homotopy formula `d h + h d = -1 + s₀ d₀ + J S` on the generator of `(y, u, v, R)`, where
 `s₀ d₀ (y, u, v, R) = (y u, 1, v, R)`. -/
-private lemma d_periodicityHomotopy_add (y u v : TruncatedPowerMonoid.{u} e)
+private lemma d_periodicityHomotopy_add_chainCons (y u v : TruncatedPowerMonoid.{u} e)
     (R : Fin n → TruncatedPowerMonoid.{u} e) :
     (barChains k e).d (n + 3) (n + 2)
         (periodicityHomotopy k e (n + 1) (chainCons k y
@@ -428,56 +432,25 @@ theorem periodicityMap_periodicitySection (he : 1 < e)
 
 /-! ### Homologous cycles -/
 
-/-- The composite `s₀ d₀` on the reduced chains. -/
-private def firstFaceDegeneracy (n : ℕ) :
-    (barChains k e).X (n + 1) →ₗ[k]
-      (barChains k e).X (n + 1) :=
-  (SimplicialObject.σ (X := (ConnesCyclicObject.toSimplicial _).obj
-      (reducedCyclicBar (TruncatedPowerMonoid.{u} e)) ⋙ ModuleCat.reducedFree k) 0).hom ∘ₗ
-    (SimplicialObject.δ (X := (ConnesCyclicObject.toSimplicial _).obj
-      (reducedCyclicBar (TruncatedPowerMonoid.{u} e)) ⋙ ModuleCat.reducedFree k) 0).hom
-
-private lemma firstFaceDegeneracy_chainCons (y u : TruncatedPowerMonoid.{u} e)
-    (R : Fin n → TruncatedPowerMonoid.{u} e) :
-    firstFaceDegeneracy k n (chainCons k y (Fin.cons u R)) =
-      chainCons k (y * u) (Fin.cons 1 R) := by
-  refine (congrArg _ (δ_chainMk 0 _)).trans ((σ_chainMk 0 _).trans (congrArg _ ?_))
-  rw [hochschildFace_zero_cons_cons, Fin.insertNth_succ_cons, Fin.insertNth_zero']
-
-/-- If `s₀ d₀ z` is a cycle, then it is a boundary, since it is degenerate. -/
-private lemma exists_d_eq_firstFaceDegeneracy
-    (z : (barChains k e).X (n + 1))
-    (hz : (barChains k e).d (n + 1) n
-      (firstFaceDegeneracy k n z) = 0) :
-    ∃ w : (barChains k e).X (n + 2),
-      (barChains k e).d (n + 2) (n + 1) w =
-        firstFaceDegeneracy k n z :=
-  SimplicialObject.exists_d_eq_of_mem_degenerateChains _
-    (SimplicialObject.σ_mem_degenerateChains _ 0 _) hz
-
-private lemma d_firstFaceDegeneracy
-    (z : (barChains k e).X (n + 2)) :
-    (barChains k e).d (n + 2) (n + 1)
-        (firstFaceDegeneracy k (n + 1) z) =
-      firstFaceDegeneracy k n
-        ((barChains k e).d (n + 2) (n + 1) z) := by
-  refine LinearMap.congr_fun (f := ((barChains k e).d (n + 2) (n + 1)).hom ∘ₗ
-    firstFaceDegeneracy k (n + 1)) (g := firstFaceDegeneracy k n ∘ₗ
-      ((barChains k e).d (n + 2) (n + 1)).hom) (chain_hom_ext fun x ↦ ?_) z
-  cases x using Fin.consCases with | _ y R
-  cases R using Fin.consCases with | _ u R
-  cases R using Fin.consCases with | _ v R
-  rw [LinearMap.comp_apply, LinearMap.comp_apply]
-  have h := map_positiveFaceSum (firstFaceDegeneracy k n)
-    (fun y' (R' : Fin n → TruncatedPowerMonoid.{u} e) ↦ chainCons k y' (Fin.cons u R')) y
-    (Fin.cons v R)
-  simp only [firstFaceDegeneracy_chainCons] at h
-  rw [firstFaceDegeneracy_chainCons, d_chainCons, d_chainCons, positiveFaceSum_cons_cons,
-    positiveFaceSum_cons_cons, map_sub, map_sub, h, firstFaceDegeneracy_chainCons,
-    firstFaceDegeneracy_chainCons, mul_one, one_mul, mul_assoc,
-    positiveFaceSum_mul (fun y' (R' : Fin n → TruncatedPowerMonoid.{u} e) ↦
-      chainCons k y' (Fin.cons 1 R'))]
-  abel
+/-- **The homotopy formula.** In degrees at least two, `d h + h d = -1 + s₀ d₀ + J S`. -/
+theorem d_periodicityHomotopy_add (z : (barChains k e).X (n + 2)) :
+    (barChains k e).d (n + 3) (n + 2) (periodicityHomotopy k e (n + 1) z) +
+      periodicityHomotopy k e n ((barChains k e).d (n + 2) (n + 1) z) =
+        -z + firstFaceDegeneracy k _ (n + 1) z +
+          periodicitySection k e n (periodicityMap k e n z) := by
+  have h := LinearMap.congr_fun (f := ((barChains k e).d (n + 3) (n + 2)).hom ∘ₗ
+      periodicityHomotopy k e (n + 1) + periodicityHomotopy k e n ∘ₗ
+        ((barChains k e).d (n + 2) (n + 1)).hom)
+    (g := -LinearMap.id + firstFaceDegeneracy k _ (n + 1) +
+      periodicitySection k e n ∘ₗ periodicityMap k e n) (chain_hom_ext fun x ↦ by
+        cases x using Fin.consCases with | _ y R
+        cases R using Fin.consCases with | _ u R
+        cases R using Fin.consCases with | _ v R
+        simp only [LinearMap.add_apply, LinearMap.comp_apply, LinearMap.neg_apply,
+          LinearMap.id_apply, firstFaceDegeneracy_chainCons]
+        exact d_periodicityHomotopy_add_chainCons k y u v R) z
+  simpa only [LinearMap.add_apply, LinearMap.comp_apply, LinearMap.neg_apply,
+    LinearMap.id_apply] using h
 
 /-- **Periodicity.** Every cycle `z` of degree at least two is homologous to `J (S z)`. -/
 theorem exists_eq_periodicitySection_periodicityMap_add_d
@@ -485,44 +458,22 @@ theorem exists_eq_periodicitySection_periodicityMap_add_d
     (hz : (barChains k e).d (n + 2) (n + 1) z = 0) :
     ∃ w, z = periodicitySection k e n (periodicityMap k e n z) +
       (barChains k e).d (n + 3) (n + 2) w := by
-  have h := LinearMap.congr_fun (f := ((barChains k e).d (n + 3) (n + 2)).hom ∘ₗ
-      periodicityHomotopy k e (n + 1) + periodicityHomotopy k e n ∘ₗ
-        ((barChains k e).d (n + 2) (n + 1)).hom)
-    (g := -LinearMap.id + firstFaceDegeneracy k (n + 1) +
-      periodicitySection k e n ∘ₗ periodicityMap k e n) (chain_hom_ext fun x ↦ by
-        cases x using Fin.consCases with | _ y R
-        cases R using Fin.consCases with | _ u R
-        cases R using Fin.consCases with | _ v R
-        simp only [LinearMap.add_apply, LinearMap.comp_apply, LinearMap.neg_apply,
-          LinearMap.id_apply, firstFaceDegeneracy_chainCons]
-        exact d_periodicityHomotopy_add k y u v R) z
-  simp only [LinearMap.add_apply, LinearMap.comp_apply, LinearMap.neg_apply,
-    LinearMap.id_apply] at h
+  have h := d_periodicityHomotopy_add k z
   -- The chain `s₀ d₀ z` is a degenerate cycle, hence a boundary.
-  obtain ⟨w, hw⟩ := exists_d_eq_firstFaceDegeneracy k z
-    ((d_firstFaceDegeneracy k z).trans ((congrArg _ hz).trans (map_zero _)))
+  obtain ⟨w, hw⟩ := exists_d_eq_firstFaceDegeneracy z
+    ((d_firstFaceDegeneracy z).trans ((congrArg _ hz).trans (map_zero _)))
   refine ⟨w - periodicityHomotopy k e (n + 1) z, ?_⟩
   rw [hz, map_zero, add_zero] at h
   rw [map_sub, hw, h]
   abel
-
-/-- The differential from degree one to degree zero vanishes. -/
-theorem d_one_zero : (barChains k e).d 1 0 = 0 := by
-  refine ModuleCat.hom_ext (chain_hom_ext fun x ↦ ?_)
-  cases x using Fin.consCases with | _ y R
-  cases R using Fin.consCases with | _ u R
-  refine (d_chainCons y u R).trans ?_
-  rw [positiveFaceSum_cons, sub_self]
-  rfl
 
 /-- Every generator `(y, x ^ a)` of degree one is homologous to `a (y x ^ (a - 1), x)`. -/
 theorem exists_chainCons_eq_nsmul_add_d (a : ℕ) (y : TruncatedPowerMonoid.{u} e)
     (R : Fin 0 → TruncatedPowerMonoid.{u} e) :
     ∃ w, chainCons k y (Fin.cons (X ^ a) R) = a • chainCons k (y * X ^ (a - 1)) (Fin.cons X R) +
       (barChains k e).d 2 1 w := by
-  obtain ⟨w, hw⟩ := exists_d_eq_firstFaceDegeneracy k (chainCons k y (Fin.cons (X ^ a) R)) (by
-    rw [d_one_zero]
-    rfl)
+  obtain ⟨w, hw⟩ := exists_d_eq_firstFaceDegeneracy (chainCons k y (Fin.cons (X ^ a) R))
+    (d_one_zero_apply _)
   refine ⟨w - dividedDifference k a y R, ?_⟩
   rw [map_sub, hw, firstFaceDegeneracy_chainCons, d_dividedDifference_two_one]
   abel
