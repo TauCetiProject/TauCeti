@@ -117,6 +117,7 @@ private theorem pinchInfinityPoly_bezout :
   linear_combination pinchInfinityPoly_mul a b
 
 /-- **`Q∞` and `u ^ 3` are coprime**, by the Bézout identity `TauCeti.pinchInfinityPoly_mul`. -/
+@[simp]
 theorem isCoprime_pinchInfinityPoly_X_pow_three :
     IsCoprime (pinchInfinityPoly a b) (X ^ 3) :=
   ⟨_, _, pinchInfinityPoly_bezout a b⟩
