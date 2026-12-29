@@ -15,8 +15,8 @@ import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.Differential
 import TauCeti.Algebra.Lie.AdjointAction.Basic
 import TauCeti.Algebra.Lie.AdjointAction.CentralizerFiltration
 import TauCeti.Algebra.Lie.Reductive.Basic
-import TauCeti.Algebra.Lie.Sl2.EigenspaceMap
 import TauCeti.Algebra.Lie.Sl2.RangeKer
+import TauCeti.Algebra.Lie.Sl2.TripleOrZero.EigenspaceMap
 
 /-!
 # Opposite roots of a reductive group
@@ -294,13 +294,13 @@ theorem lie_ne_zero_of_mem_adjointWeightSpace
   obtain ⟨w, hw, hw₀⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hαβ
   have hv : ⁅y, w⁆ ∈ Derivation.adjointWeightSpace T.coordinateMap.hom (Multiplicative.ofAdd β) :=
     Derivation.lie_mem_adjointWeightSpace_ofAdd (neg_add_cancel_left α β) hy hw
+  have hcw : c (α + β) = ((2 + n : ℤ) : k) := by
+    rw [map_add, hcα, hn]
+    norm_cast
   have hv₀ : ⁅y, w⁆ ≠ 0 := fun h0 ↦ hw₀ <| Submodule.disjoint_def.mp
-    (t.disjoint_ker_toEnd_f_eigenspace (K := k) (M := Dual k (Bialgebra.CotangentSpace k H))
-      (μ := c (α + β)) fun m hm ↦ by
-        rw [map_add, hcα, hn] at hm
-        have : (2 + n + m : ℕ) = (0 : k) := by push_cast; rw [hm]; ring
-        have := Nat.cast_eq_zero.mp this
-        omega) w h0 (Module.End.mem_eigenspace_iff.mpr (hc _ w hw))
+    (t.isSl2TripleOrZero.disjoint_ker_toEnd_f_eigenspace_intCast (K := k)
+      (M := Dual k (Bialgebra.CotangentSpace k H)) (j := 2 + n) (by omega)) w h0
+    (Module.End.mem_eigenspace_iff.mpr (hcw ▸ hc _ w hw))
   -- It is a multiple of `z`, so it is killed by `x`. But no nonzero vector of the image of `y` is.
   obtain ⟨a, ha⟩ := T.exists_smul_eq_of_mem_adjointWeightSpace hH hβ hz hz₀ hv
   refine hv₀ (Submodule.disjoint_def.mp

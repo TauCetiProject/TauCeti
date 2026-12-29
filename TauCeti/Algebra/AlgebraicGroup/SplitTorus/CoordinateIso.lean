@@ -84,10 +84,10 @@ theorem characterCoordinateRingIso_injective [Nontrivial R] :
     Function.Injective (characterCoordinateRingIso (σ := σ) (τ := τ) R) := by
   intro φ ψ h
   ext1 χ
-  have hχ (θ : (σ →₀ ℤ) ≃+ (τ →₀ ℤ)) :=
-    characterCoordinateRingIso_hom_single R θ (Multiplicative.ofAdd χ) 1
-  exact congrArg Multiplicative.toAdd <|
-    MonoidAlgebra.single_left_injective one_ne_zero ((hχ φ).symm.trans (h ▸ hχ ψ))
+  have hχ := characterCoordinateRingIso_hom_single R ψ (Multiplicative.ofAdd χ) 1
+  rw [← h, characterCoordinateRingIso_hom_single] at hχ
+  simpa only [AddEquiv.toMultiplicative_apply_apply, toAdd_ofAdd] using
+    congrArg Multiplicative.toAdd (MonoidAlgebra.single_left_injective one_ne_zero hχ)
 
 /-- Over a nontrivial ring, two coordinate isomorphisms given by isomorphisms of character lattices
 are equal exactly when the lattice isomorphisms are. -/
