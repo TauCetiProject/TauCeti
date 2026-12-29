@@ -9,15 +9,28 @@ public import TauCeti.CategoryTheory.Abelian.SubquotientPresentation
 public import TauCeti.CategoryTheory.Monoidal.Action.Projective
 public import Mathlib.CategoryTheory.Simple
 
+import TauCeti.CategoryTheory.Adjunction.Additive
+
 /-!
 # Subquotient reachability in exact module categories
 
 An object `Y` is action-reachable from `X` when it has a chosen subquotient presentation
-inside `A ⊙ₗ X` for some acting object `A`. In an exact module over a rigid category with
-enough projectives, this is equivalent to being a quotient of an action object. The
-conversion uses the splitting obtained by acting on the presentation's inclusion with
-a projective object covering the unit. On simple objects the relation is symmetric by
-the action adjunction, and hence defines a setoid.
+inside `A ⊙ₗ X` for some acting object `A`. Reachability is reflexive, and over a rigid
+monoidal category it is transitive.
+
+Let `M` be an exact module category over a rigid monoidal category `C` with enough projectives,
+and suppose that the functor `actionRight C Y` preserves epimorphisms. Then `Y` is reachable from
+`X` if and only if `Y` is a quotient of an action object `A ⊙ₗ X`. If moreover `X` is simple and
+`Y` is nonzero, then `X` is reachable from `Y`. When `actionRight C m` preserves epimorphisms for
+every simple object `m`, reachability is therefore an equivalence relation on simple objects.
+
+## Main definitions and results
+
+* `TauCeti.ActionReachable`: subquotient reachability through the action.
+* `TauCeti.ActionReachable.iff_exists_epi`: reachability is being a quotient of an action
+  object.
+* `TauCeti.ActionReachable.trans` and `TauCeti.ActionReachable.symm`.
+* `TauCeti.simpleActionReachabilitySetoid`: the equivalence relation on simple objects.
 
 ## References
 
@@ -41,44 +54,54 @@ variable (C : Type u₁) [Category.{v₁} C] [MonoidalCategory C]
 def ActionReachable (X Y : M) : Prop :=
   ∃ A : C, Nonempty (SubquotientPresentation (A ⊙ₗ X) Y)
 
-namespace ActionReachable
+variable {C}
 
-variable {C} {X Y Z : M}
+/-- The defining characterization of `ActionReachable`. -/
+theorem ActionReachable.iff_exists_presentation {X Y : M} :
+    ActionReachable C X Y ↔ ∃ A : C, Nonempty (SubquotientPresentation (A ⊙ₗ X) Y) :=
+  (Iff.rfl)
 
 /-- An epimorphism from an action object supplies the full subquotient presentation. -/
-theorem of_epi (A : C) (f : A ⊙ₗ X ⟶ Y) [Epi f] : ActionReachable C X Y :=
+theorem ActionReachable.of_epi {X Y : M} (A : C) (f : A ⊙ₗ X ⟶ Y) [Epi f] :
+    ActionReachable C X Y :=
   ⟨A, ⟨SubquotientPresentation.ofEpiTop f⟩⟩
 
 /-- A monomorphism into an action object supplies a subquotient presentation. -/
-theorem of_mono (A : C) (f : Y ⟶ A ⊙ₗ X) [Mono f] : ActionReachable C X Y :=
+theorem ActionReachable.of_mono {X Y : M} (A : C) (f : Y ⟶ A ⊙ₗ X) [Mono f] :
+    ActionReachable C X Y :=
   ⟨A, ⟨SubquotientPresentation.ofMono f⟩⟩
 
-/-- Isomorphic objects are reachable, using the action unitor and the given isomorphism. -/
-theorem of_iso (e : X ≅ Y) : ActionReachable C X Y :=
-  of_epi (𝟙_ C) ((λₗ X).hom ≫ e.hom)
+/-- Isomorphic objects are reachable from each other. -/
+theorem _root_.CategoryTheory.Iso.actionReachable {X Y : M} (e : X ≅ Y) :
+    ActionReachable C X Y :=
+  ActionReachable.of_epi (𝟙_ C) ((λₗ X).hom ≫ e.hom)
 
-/-- Reachability is reflexive without an exactness or rigidity hypothesis. -/
-theorem refl (X : M) : ActionReachable C X X := of_iso (Iso.refl X)
+namespace ActionReachable
+
+variable {X Y Z : M}
+
+/-- Every object is reachable from itself. -/
+@[simp]
+theorem refl (X : M) : ActionReachable C X X := (Iso.refl X).actionReachable
 
 variable [RigidCategory C] [EnoughProjectives C] [IsExactModule C M]
   [(MonoidalLeftAction.actionRight C Y).PreservesEpimorphisms]
 
-/-- Acting on the inclusion of a subquotient presentation by a projective cover of the unit
-splits it, giving an epimorphism from an action object onto the presented object. -/
+/-- In an exact module, an object with a subquotient presentation in `A ⊙ₗ X` is a quotient of
+an action object `B ⊙ₗ X`, provided that `actionRight C Y` preserves epimorphisms. -/
 theorem exists_epi_of_presentation (A : C) (Q : SubquotientPresentation (A ⊙ₗ X) Y) :
     ∃ (B : C) (f : B ⊙ₗ X ⟶ Y), Epi f := by
-  let P := Projective.over (𝟙_ C)
-  have : Projective P := inferInstance
+  -- `P ⊙ₗ Y ⟶ Y` is an epimorphism from a projective `P`; acting by `P` splits the
+  -- inclusion of the presentation.
+  obtain ⟨P, p, hP, -, hp⟩ := IsExactModule.exists_epi_actionObj (C := C) Y
   have : IsSplitMono (P ⊴ₗ Q.Z.arrow) :=
     IsExactModule.isSplitMono_actionHomRight P Q.Z.arrow
   have : Epi (P ⊴ₗ Q.π) := (MonoidalLeftAction.actionLeft M P).map_epi Q.π
-  have : Epi (Projective.π (𝟙_ C) ⊵ₗ Y) :=
-    (MonoidalLeftAction.actionRight C Y).map_epi (Projective.π (𝟙_ C))
-  exact ⟨P ⊗ A, (αₗ P A X).hom ≫ retraction (P ⊴ₗ Q.Z.arrow) ≫
-    P ⊴ₗ Q.π ≫ (Projective.π (𝟙_ C) ⊵ₗ Y) ≫ (λₗ Y).hom, inferInstance⟩
+  exact ⟨P ⊗ A, (αₗ P A X).hom ≫ retraction (P ⊴ₗ Q.Z.arrow) ≫ P ⊴ₗ Q.π ≫ p,
+    inferInstance⟩
 
-/-- In an exact module, subquotient reachability is equivalent to the existence of an
-epimorphism from an action object, for arbitrary objects of the module category. -/
+/-- In an exact module, `Y` is reachable from `X` if and only if it is a quotient of an action
+object `A ⊙ₗ X`, provided that `actionRight C Y` preserves epimorphisms. -/
 theorem iff_exists_epi : ActionReachable C X Y ↔
     ∃ (A : C) (f : A ⊙ₗ X ⟶ Y), Epi f := by
   constructor
@@ -87,8 +110,8 @@ theorem iff_exists_epi : ActionReachable C X Y ↔
   · rintro ⟨A, f, hf⟩
     exact of_epi A f
 
-/-- Epi witnesses for two reachable steps compose by acting on the first epimorphism
-and using the action associator; the two original epimorphisms are retained. -/
+/-- Epimorphisms witnessing two reachability steps, together with an epimorphism witnessing the
+composite step: the action associator followed by `B ⊴ₗ f` and `g`. -/
 theorem exists_epi_comp [(MonoidalLeftAction.actionRight C Z).PreservesEpimorphisms]
     (hXY : ActionReachable C X Y) (hYZ : ActionReachable C Y Z) :
     ∃ (A B : C) (f : A ⊙ₗ X ⟶ Y) (g : B ⊙ₗ Y ⟶ Z),
@@ -100,11 +123,11 @@ theorem exists_epi_comp [(MonoidalLeftAction.actionRight C Z).PreservesEpimorphi
 
 omit [EnoughProjectives C] [IsExactModule C M]
   [(MonoidalLeftAction.actionRight C Y).PreservesEpimorphisms] in
-/-- Mapping the two arrows of a presentation by an action functor and composing
-presentations proves transitivity through the action associator. Exactness of the module
-and enough projectives are unnecessary for this direction. -/
+/-- Over a rigid monoidal category, reachability is transitive. -/
 theorem trans (hXY : ActionReachable C X Y) (hYZ : ActionReachable C Y Z) :
     ActionReachable C X Z := by
+  -- Act by `B` on the presentation of `Y` in `A ⊙ₗ X` and compose with the presentation of
+  -- `Z` in `B ⊙ₗ Y`, reassociating through the action associator.
   obtain ⟨A, ⟨Q⟩⟩ := hXY
   obtain ⟨B, ⟨R⟩⟩ := hYZ
   have : Mono (B ⊴ₗ Q.Z.arrow) := (MonoidalLeftAction.actionLeft M B).map_mono Q.Z.arrow
@@ -114,43 +137,46 @@ theorem trans (hXY : ActionReachable C X Y) (hYZ : ActionReachable C Y Z) :
       (SubquotientPresentation.ofEpiTop (B ⊴ₗ Q.π))
   exact ⟨B ⊗ A, ⟨S.trans R⟩⟩
 
-/-- A nonzero epi to a simple object has a nonzero adjunction transpose; if its source
-object is simple, this transpose is mono and witnesses reverse reachability. -/
-theorem symm [Simple X] [Simple Y] (h : ActionReachable C X Y) :
+/-- In an exact module, if `Y` is reachable from a simple object `X` and `Y` is nonzero, then
+`X` is reachable from `Y`, provided that `actionRight C Y` preserves epimorphisms. -/
+theorem symm [Simple X] (h : ActionReachable C X Y) (hY : ¬IsZero Y) :
     ActionReachable C Y X := by
+  -- The adjunction transpose `X ⟶ ᘁA ⊙ₗ Y` of a nonzero epimorphism `A ⊙ₗ X ⟶ Y` is nonzero,
+  -- hence a monomorphism out of the simple object `X`.
   obtain ⟨A, f, hf⟩ := iff_exists_epi.mp h
   let adj := MonoidalLeftAction.actionLeftAdjunction (M := M) (ᘁA) A
-  let g : X ⟶ (ᘁA) ⊙ₗ Y := adj.homEquiv X Y f
-  have hf0 : f ≠ 0 := by
-    intro h0
-    exact (id_ne_zero Y) ((IsZero.iff_id_eq_zero Y).mp (IsZero.of_epi_eq_zero f h0))
-  have hg0 : g ≠ 0 := by
-    intro h0
-    apply hf0
-    apply (adj.homEquiv X Y).injective
-    calc
-      adj.homEquiv X Y f = 0 := h0
-      _ = adj.homEquiv X Y 0 := by
-        rw [Adjunction.homEquiv_apply]
-        change 0 = adj.unit.app X ≫ (MonoidalLeftAction.actionLeft M (ᘁA)).map 0
-        rw [(MonoidalLeftAction.actionLeft M (ᘁA)).map_zero, comp_zero]
+  have hf0 : f ≠ 0 := fun h0 ↦ hY (IsZero.of_epi_eq_zero f h0)
+  let g : X ⟶ (ᘁA) ⊙ₗ Y := adj.homAddEquiv X Y f
+  have hg0 : g ≠ 0 := ((adj.homAddEquiv X Y).map_ne_zero_iff).mpr hf0
   have : Mono g := mono_of_ne_zero_from_simple hg0
   exact of_mono (ᘁA) g
 
 end ActionReachable
 
+variable (C)
+
 /-- The subquotient reachability equivalence relation on simple objects of an exact module.
 Its quotient identifies all simple objects in each action component, including isomorphic ones. -/
 def simpleActionReachabilitySetoid [RigidCategory C] [EnoughProjectives C]
     [IsExactModule C M]
-    [∀ m : M, (MonoidalLeftAction.actionRight C m).PreservesEpimorphisms] :
+    [hepi : ∀ (m : M) [Simple m], (MonoidalLeftAction.actionRight C m).PreservesEpimorphisms] :
     Setoid {X : M // Simple X} where
   r X Y := ActionReachable C X.val Y.val
   iseqv := ⟨fun X ↦ ActionReachable.refl X.val,
     fun {X Y} h ↦ by
       have := X.property
       have := Y.property
-      exact h.symm,
+      exact h.symm (Simple.not_isZero _),
     fun {_ _ _} h h' ↦ h.trans h'⟩
+
+/-- Two simple objects are related by `simpleActionReachabilitySetoid` exactly when they are
+action-reachable. -/
+@[simp]
+theorem simpleActionReachabilitySetoid_r_iff [RigidCategory C] [EnoughProjectives C]
+    [IsExactModule C M]
+    [hepi : ∀ (m : M) [Simple m], (MonoidalLeftAction.actionRight C m).PreservesEpimorphisms]
+    (X Y : {X : M // Simple X}) :
+    (simpleActionReachabilitySetoid C (hepi := hepi)).r X Y ↔ ActionReachable C X.val Y.val :=
+  (Iff.rfl)
 
 end TauCeti

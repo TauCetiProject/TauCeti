@@ -11,11 +11,15 @@ public import Mathlib.CategoryTheory.Monoidal.Action.LinearFunctor
 /-!
 # Vanishing of module functors on action components
 
-An epi-preserving left-linear functor into an abelian module category vanishes on
-every object reachable from an object where it vanishes. In particular, its vanishing
-on simple objects is constant on the action components of an exact module category.
-This is the support propagation used with EGNO Lemma 7.6.6 in the component argument
-of Proposition 7.6.7 and the dual-unit criterion of Lemma 7.12.6.
+Let `M` be an exact module category over a rigid monoidal category `C` with enough projectives,
+and let `F : M ⥤ N` be an epi-preserving lax left-linear functor into a `C`-module category `N`
+with zero morphisms. If `Y` is action-reachable from `X`, the functor `actionRight C Y` preserves
+epimorphisms and `F` vanishes at `X`, then `F` vanishes at `Y`. If `X` is simple, `Y` is nonzero
+and both `actionRight C X` and `actionRight C Y` preserve epimorphisms, then `F` vanishes at `X`
+if and only if it vanishes at `Y`. In particular, the vanishing of `F` on simple objects is
+constant on the action components of `M`. This is the support propagation used with EGNO
+Lemma 7.6.6 in the component argument of Proposition 7.6.7 and the dual-unit criterion of
+Lemma 7.12.6.
 
 ## References
 
@@ -36,25 +40,28 @@ namespace TauCeti.ActionReachable
 variable {C : Type u₁} [Category.{v₁} C] [MonoidalCategory C] [RigidCategory C]
   [EnoughProjectives C] {M : Type u₂} [Category.{v₂} M] [Abelian M]
   [MonoidalLeftAction C M] [IsExactModule C M]
-  {N : Type u₃} [Category.{v₃} N] [Abelian N] [MonoidalLeftAction C N]
+  {N : Type u₃} [Category.{v₃} N] [HasZeroMorphisms N] [MonoidalLeftAction C N]
   {X Y : M}
   [(MonoidalLeftAction.actionRight C Y).PreservesEpimorphisms]
 
-/-- Vanishing at an object propagates along subquotient action reachability for an
-epi-preserving left-linear functor, without requiring the objects to be simple. -/
-theorem isZero_obj (h : ActionReachable C X Y) (F : M ⥤ N) [F.LeftLinear C]
+/-- If `Y` is reachable from `X` in an exact module and `actionRight C Y` preserves
+epimorphisms, then an epi-preserving lax left-linear functor vanishing at `X` vanishes at `Y`.
+The objects need not be simple. -/
+theorem isZero_obj (h : ActionReachable C X Y) (F : M ⥤ N) [F.LaxLeftLinear C]
     [F.PreservesEpimorphisms] (hX : IsZero (F.obj X)) : IsZero (F.obj Y) := by
   obtain ⟨A, f, hf⟩ := iff_exists_epi.mp h
   have hAX : IsZero (A ⊙ₗ F.obj X) :=
     (MonoidalLeftAction.actionLeft N A).map_isZero hX
-  have hFAX : IsZero (F.obj (A ⊙ₗ X)) := hAX.of_iso (Functor.LeftLinear.μₗIso F A X).symm
+  have hFAX : IsZero (F.obj (A ⊙ₗ X)) := hAX.of_iso (asIso (Functor.LaxLeftLinear.μₗ F A X)).symm
   exact IsZero.of_epi (F.map f) hFAX
 
-/-- On simple objects, vanishing of a module functor is constant on a reachability class. -/
-theorem isZero_obj_iff [Simple X] [Simple Y] (h : ActionReachable C X Y)
+/-- If `Y` is reachable from a simple object `X` in an exact module, `Y` is nonzero, and both
+`actionRight C X` and `actionRight C Y` preserve epimorphisms, then an epi-preserving lax
+left-linear functor vanishes at `X` if and only if it vanishes at `Y`. -/
+theorem isZero_obj_iff [Simple X] (h : ActionReachable C X Y) (hY : ¬IsZero Y)
     [(MonoidalLeftAction.actionRight C X).PreservesEpimorphisms]
-    (F : M ⥤ N) [F.LeftLinear C] [F.PreservesEpimorphisms] :
+    (F : M ⥤ N) [F.LaxLeftLinear C] [F.PreservesEpimorphisms] :
     IsZero (F.obj X) ↔ IsZero (F.obj Y) :=
-  ⟨h.isZero_obj F, h.symm.isZero_obj F⟩
+  ⟨h.isZero_obj F, (h.symm hY).isZero_obj F⟩
 
 end TauCeti.ActionReachable
