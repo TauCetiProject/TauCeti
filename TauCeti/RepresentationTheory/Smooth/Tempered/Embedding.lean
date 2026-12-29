@@ -49,6 +49,9 @@ The same statements are proved for Casselman's strict criterion.
 
 * `Representation.hasUnitaryCentralCharacter_baseChangeAlong_iff`: the central character of
   `ℂ ⊗[E, ι] ρ` is unitary exactly when that of `ρ` is `ι`-unitary.
+* `Representation.IsIotaTempered.norm_sq_le`,
+  `Representation.SatisfiesIotaStrictCasselmanCriterion.norm_sq_lt`: over every field `E`, the bounds
+  hold for the exponents of `ρ` itself.
 * `Representation.isIotaTempered_iff`, `Representation.satisfiesIotaStrictCasselmanCriterion_iff`:
   over an algebraically closed field, the criteria in terms of the central character and the
   exponents of `ρ` itself.
@@ -61,9 +64,11 @@ The same statements are proved for Casselman's strict criterion.
   embedding for representations with Weil exponents over an algebraically closed field.
 * `Representation.HasWeilExponents.isAbsolutelyTempered_iff`: such a representation is absolutely
   tempered as soon as it is `ι`-tempered for one `ι`.
-* `Representation.isIotaTempered_ofLinearCharacter_iff`,
-  `Representation.satisfiesIotaStrictCasselmanCriterion_ofLinearCharacter_iff`: the case of
-  characters of `GL₁`.
+* `Representation.isIotaTempered_iff_of_subsingleton`,
+  `Representation.satisfiesIotaStrictCasselmanCriterion_iff_of_subsingleton`,
+  `Representation.isIotaTempered_ofLinearCharacter_iff`,
+  `Representation.satisfiesIotaStrictCasselmanCriterion_ofLinearCharacter_iff`: for `GL₁` only the
+  central character matters.
 
 ## References
 
@@ -286,6 +291,35 @@ theorem SatisfiesIotaStrictCasselmanCriterion.isIotaTempered
     (h : SatisfiesIotaStrictCasselmanCriterion ι ρ) : IsIotaTempered ι ρ :=
   SatisfiesStrictCasselmanCriterion.isTempered h
 
+/-- An `ι`-tempered representation is admissible. -/
+theorem IsIotaTempered.isAdmissible (h : IsIotaTempered ι ρ) : IsAdmissible ρ :=
+  (isAdmissible_baseChangeAlong_iff ι ρ).1 (isIotaTempered_def.1 h).toIsAdmissible
+
+/-- An `ι`-tempered representation has an `ι`-unitary central character. -/
+theorem IsIotaTempered.hasIotaUnitaryCentralCharacter (h : IsIotaTempered ι ρ) :
+    HasIotaUnitaryCentralCharacter ι ρ :=
+  hasUnitaryCentralCharacter_baseChangeAlong_iff.1
+    (isIotaTempered_def.1 h).hasUnitaryCentralCharacter
+
+/-- The exponents `χ` of an `ι`-tempered representation satisfy `|ι (χ a)| ^ 2 ≤ δ_P(a)` on the
+negative cones. If `E` is not algebraically closed, this can be weaker than `ι`-temperedness, as
+`ℂ ⊗[E, ι] ρ` can have further exponents. -/
+theorem IsIotaTempered.norm_sq_le (h : IsIotaTempered ι ρ) {r : ℕ} {b : m → Fin r}
+    {χ : (Fin r → Fˣ) →* Eˣ} (hχ : IsBlockExponent ρ b χ) {a : Fin r → Fˣ}
+    (ha : a ∈ blockNegativeCone F b) : ‖ι (χ a)‖ ^ 2 ≤ blockScalarModulus F b a :=
+  (isIotaTempered_def.1 h).norm_sq_le b _ (isBlockExponent_baseChangeAlong_comp_iff.2 hχ) a ha
+
+/-- The exponents `χ` of a representation satisfying Casselman's strict criterion at `ι` satisfy
+`|ι (χ a)| ^ 2 < δ_P(a)` on the negative cones, away from the elements which are compact modulo the
+centre. -/
+theorem SatisfiesIotaStrictCasselmanCriterion.norm_sq_lt
+    (h : SatisfiesIotaStrictCasselmanCriterion ι ρ) {r : ℕ} {b : m → Fin r}
+    {χ : (Fin r → Fˣ) →* Eˣ} (hχ : IsBlockExponent ρ b χ) {a : Fin r → Fˣ}
+    (ha : a ∈ blockNegativeCone F b) (ha' : a ∉ blockCompactModCenter F b) :
+    ‖ι (χ a)‖ ^ 2 < blockScalarModulus F b a :=
+  (satisfiesIotaStrictCasselmanCriterion_def.1 h).norm_sq_lt b _
+    (isBlockExponent_baseChangeAlong_comp_iff.2 hχ) a ha ha'
+
 /-- For a complex representation, temperedness is `ι`-temperedness for the identity embedding. -/
 @[simp]
 theorem isIotaTempered_id_iff [Module ℂ V] {ρ : Representation ℂ (GL m F) V} :
@@ -305,14 +339,29 @@ theorem satisfiesIotaStrictCasselmanCriterion_id_iff [Module ℂ V]
   exact ρ.baseChangeEquivBaseChangeAlongAlgebraMap.satisfiesStrictCasselmanCriterion_iff.symm.trans
     ρ.baseChangeSelfEquiv.satisfiesStrictCasselmanCriterion_iff
 
+/-- **A representation of `GL₁`** over `E` is `ι`-tempered exactly when it is admissible with
+`ι`-unitary central character. -/
+theorem isIotaTempered_iff_of_subsingleton [Subsingleton m] :
+    IsIotaTempered ι ρ ↔ IsAdmissible ρ ∧ HasIotaUnitaryCentralCharacter ι ρ := by
+  rw [isIotaTempered_def, isTempered_iff_of_subsingleton, isAdmissible_baseChangeAlong_iff,
+    hasUnitaryCentralCharacter_baseChangeAlong_iff]
+
+/-- **A representation of `GL₁`** over `E` satisfies Casselman's strict criterion at `ι` exactly
+when it is admissible with `ι`-unitary central character. -/
+theorem satisfiesIotaStrictCasselmanCriterion_iff_of_subsingleton [Subsingleton m] :
+    SatisfiesIotaStrictCasselmanCriterion ι ρ ↔
+      IsAdmissible ρ ∧ HasIotaUnitaryCentralCharacter ι ρ := by
+  rw [satisfiesIotaStrictCasselmanCriterion_def,
+    satisfiesStrictCasselmanCriterion_iff_of_subsingleton, isAdmissible_baseChangeAlong_iff,
+    hasUnitaryCentralCharacter_baseChangeAlong_iff]
+
 /-- **A character of `GL₁`** over `E` is `ι`-tempered exactly when it is smooth and its values have
 absolute value `1` at `ι`. -/
 @[simp]
 theorem isIotaTempered_ofLinearCharacter_iff [Subsingleton m] {χ : GL m F →* Eˣ} :
     IsIotaTempered ι (ofLinearCharacter χ) ↔ IsSmoothCharacter χ ∧
       ∀ z, ‖ι (χ (GeneralLinearGroup.scalar m z))‖ = 1 := by
-  rw [isIotaTempered_def, isTempered_iff_of_subsingleton, isAdmissible_baseChangeAlong_iff,
-    hasUnitaryCentralCharacter_baseChangeAlong_iff,
+  rw [isIotaTempered_iff_of_subsingleton,
     hasIotaUnitaryCentralCharacter_ofLinearCharacter_iff, ← isSmooth_ofLinearCharacter_iff]
   exact and_congr_left' ⟨fun _ ↦ inferInstance, fun _ ↦ inferInstance⟩
 
@@ -323,9 +372,8 @@ theorem satisfiesIotaStrictCasselmanCriterion_ofLinearCharacter_iff [Subsingleto
     {χ : GL m F →* Eˣ} :
     SatisfiesIotaStrictCasselmanCriterion ι (ofLinearCharacter χ) ↔ IsSmoothCharacter χ ∧
       ∀ z, ‖ι (χ (GeneralLinearGroup.scalar m z))‖ = 1 := by
-  rw [satisfiesIotaStrictCasselmanCriterion_def,
-    satisfiesStrictCasselmanCriterion_iff_of_subsingleton, ← isTempered_iff_of_subsingleton,
-    ← isIotaTempered_def, isIotaTempered_ofLinearCharacter_iff]
+  rw [satisfiesIotaStrictCasselmanCriterion_iff_of_subsingleton,
+    ← isIotaTempered_iff_of_subsingleton, isIotaTempered_ofLinearCharacter_iff]
 
 section Criterion
 

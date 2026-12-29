@@ -59,6 +59,8 @@ group modulo `p` with its multiplicity in characteristic zero.
   of `χ` is the line of `χ` with values mapped to `A`.
 * `Representation.charEigenspace_baseChange_of_free`: eigenspaces commute with a free extension of
   scalars.
+* `Representation.charEigenspace_baseChange_comp_eq_bot_iff`: an eigenspace vanishes after a free
+  extension of scalars exactly when it vanishes before.
 * `Representation.charEigenspace_baseChange_ne_bot_iff`: for a representation over an algebraically
   closed field `k`, the characters with a nonzero eigenspace after an extension of fields are
   those of `k`.
@@ -136,6 +138,15 @@ theorem charEigenspace_baseChange_of_free [Module.Free R A] (ρ : Representation
   intro v
   rw [charEigenspace_eq_invariants_charTwist, mem_invariants]
 
+/-- The eigenspace of a character `χ` vanishes after a free extension of scalars to a nontrivial
+ring exactly when it vanishes before. -/
+@[simp]
+theorem charEigenspace_baseChange_comp_eq_bot_iff [Module.Free R A] [Nontrivial A]
+    (ρ : Representation R G V) (χ : G →* Rˣ) :
+    (ρ.baseChange A).charEigenspace ((Units.map (algebraMap R A : R →* A)).comp χ) = ⊥ ↔
+      ρ.charEigenspace χ = ⊥ := by
+  rw [charEigenspace_baseChange_of_free, ← Submodule.baseChange_bot, Submodule.baseChange_inj]
+
 /-- **The characters occurring after an extension of an algebraically closed field.** For a
 representation `ρ` over an algebraically closed field `k` and a field `L` over `k`, a character
 `G →* Lˣ` has a nonzero eigenspace in `L ⊗[k] ρ` exactly when its values lie in `k` and it has a
@@ -157,12 +168,10 @@ theorem charEigenspace_baseChange_ne_bot_iff {k L W : Type*} [Field k] [IsAlgClo
           ⟨End.mem_eigenspace_iff.2 (by rw [← baseChange_apply, hx]), hx0⟩)
       exact (TauCeti.mem_range_iff_exists_units_map_eq (algebraMap k L) (χ g)).1
         (TauCeti.IsAlgClosed.isIntegral_iff_mem_range.1 hg.isAlgebraic_of_baseChange.isIntegral)
-    refine ⟨χ₀, hχ₀, fun h0 ↦ h ?_⟩
-    rw [← hχ₀, charEigenspace_baseChange_of_free, h0, Submodule.baseChange_bot]
-  · rintro ⟨χ₀, rfl, h⟩ h0
-    rw [charEigenspace_baseChange_of_free, ← Submodule.baseChange_bot, Submodule.baseChange_inj]
-      at h0
-    exact h h0
+    subst hχ₀
+    exact ⟨χ₀, rfl, (charEigenspace_baseChange_comp_eq_bot_iff ρ χ₀).not.1 h⟩
+  · rintro ⟨χ₀, rfl, h⟩
+    exact (charEigenspace_baseChange_comp_eq_bot_iff ρ χ₀).not.2 h
 
 /-- **The rank of an eigenspace does not depend on the domain of scalars.** For an injective
 extension `R → A` of domains and a representation `ρ` of a finitely generated group over `R`, the

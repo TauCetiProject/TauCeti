@@ -37,6 +37,9 @@ monotone rankings, whose parabolic subgroups are the standard ones, already give
   nonzero representation is an exponent along a constant ranking.
 * `Representation.IsBlockExponent.isSmoothCharacter`: the exponents of a smooth representation over
   a field are smooth.
+* `Representation.isBlockExponent_baseChange_comp_iff`,
+  `Representation.isBlockExponent_baseChangeAlong_comp_iff`: a character `χ` with values in the
+  field of coefficients is an exponent of `ρ` exactly when it is one of a scalar extension of `ρ`.
 * `Representation.isBlockExponent_baseChange_iff`,
   `Representation.isBlockExponent_baseChangeAlong_iff`: the exponents of a scalar extension of a
   representation over an algebraically closed field;
@@ -133,6 +136,16 @@ theorem isBlockExponent_const [Nontrivial V] {ω : Fˣ →* kˣ}
   rw [MonoidHom.comp_apply, Subgroup.subtype_apply, coe_blockScalar, diagGL_const, hω,
     MonoidHom.comp_apply, Pi.evalMonoidHom_apply]
 
+/-- **Free extension of scalars preserves and reflects exponents**: a character `χ` with values in
+the base ring is an exponent of `ρ` exactly when it is one of `L ⊗ ρ`. -/
+@[simp]
+theorem isBlockExponent_baseChange_comp_iff {L : Type*} [CommRing L] [Algebra k L]
+    [Module.Free k L] [Nontrivial L] :
+    IsBlockExponent (ρ.baseChange L) b ((Units.map (algebraMap k L : k →* L)).comp χ) ↔
+      IsBlockExponent ρ b χ := by
+  rw [isBlockExponent_def, ← baseChange_comp]
+  exact isJacquetExponent_baseChange_comp_iff
+
 end Ring
 
 section Field
@@ -159,6 +172,19 @@ theorem IsBlockExponent.isSmoothCharacter [TopologicalSpace F] [IsTopologicalRin
   refine IsJacquetExponent.isSmoothCharacter h (continuous_induced_rng.2 ?_)
   simpa only [Function.comp_def, coe_blockScalar] using
     continuous_diagGL.comp (continuous_pi fun i ↦ continuous_apply (b i))
+
+/-- **Extension of scalars along a homomorphism** `φ : k →+* L` from a field preserves and reflects
+exponents: a character `χ` is an exponent of `ρ` exactly when `φ ∘ χ` is one after the
+extension. -/
+@[simp]
+theorem isBlockExponent_baseChangeAlong_comp_iff {L : Type*} [CommRing L] [Nontrivial L]
+    {φ : k →+* L} {χ : (α → Fˣ) →* kˣ} :
+    IsBlockExponent (ρ.baseChangeAlong φ) b ((Units.map (φ : k →* L)).comp χ) ↔
+      IsBlockExponent ρ b χ :=
+  -- The structure homomorphism of the `k`-algebra `L` is `φ` by definition.
+  letI := φ.toAlgebra
+  (ρ.baseChangeEquivBaseChangeAlongAlgebraMap (B := L)).isBlockExponent_iff.symm.trans
+    isBlockExponent_baseChange_comp_iff
 
 /-- **Exponents after an extension of scalars.** Let `ρ` be a representation over an algebraically
 closed field `k` and let `L` be a field over `k`. The exponents of `L ⊗ ρ` are the exponents of `ρ`,

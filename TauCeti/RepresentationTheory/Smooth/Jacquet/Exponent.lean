@@ -29,9 +29,10 @@ subquotients of `V_N`. Over a smaller field `V_N` can be nonzero without having 
 normalisation by the square root of the modulus character is made, so that the definition makes
 sense over every ring.
 
-Exponents are compatible with extension of scalars. Over an algebraically closed field `k`, the
-exponents of `L ⊗ ρ` for a field `L` over `k` are exactly the exponents of `ρ`, with their values
-mapped to `L`.
+Exponents are compatible with extension of scalars. A character `χ` with values in a field `k` is an
+exponent of `ρ` exactly when it is one of `L ⊗ ρ`, for every field `L` over `k`. Over an
+algebraically closed field `k`, the exponents of `L ⊗ ρ` for a field `L` over `k` are exactly the
+exponents of `ρ`, with their values mapped to `L`.
 
 ## Main definitions
 
@@ -47,6 +48,8 @@ mapped to `L`.
   the groups and of the spaces.
 * `Representation.IsJacquetExponent.isSmoothCharacter`: the exponents of a smooth representation
   over a field are smooth characters, if `φ` is continuous.
+* `Representation.isJacquetExponent_baseChange_comp_iff`: a free extension of scalars preserves and
+  reflects the exponents with values in the base ring.
 * `Representation.isJacquetExponent_baseChange_iff`: the exponents of a scalar extension of a
   representation over an algebraically closed field.
 
@@ -122,6 +125,38 @@ theorem isJacquetExponent_of_apply_eq_smul [Nontrivial V] [IsTrivial (ρ.comp N.
   exact isJacquetExponent_iff_exists_notMem_ker.2
     ⟨v, by simpa [coinvariantsKer_eq_bot] using hv, fun a ↦ by simp [h]⟩
 
+section BaseChange
+
+variable {L : Type*} [CommRing L] [Algebra k L]
+
+/-- The Jacquet exponents of `L ⊗ ρ` are the characters with a nonzero eigenspace in the scalar
+extension `L ⊗ V_N` of the Jacquet module of `ρ`. -/
+theorem isJacquetExponent_baseChange_iff_charEigenspace_ne_bot {χ : A →* Lˣ} :
+    IsJacquetExponent (ρ.baseChange L) N φ χ ↔
+      charEigenspace (baseChange L ((ρ.toCoinvariants N).comp φ)) χ ≠ ⊥ := by
+  -- Restrict the comparison `L ⊗ V_N ≃ (L ⊗ V)_N` of representations of `P ⧸ N` to `A`.
+  let ψ := (QuotientGroup.mk' N).comp φ
+  have hρ : (ρ.quotientToCoinvariants N).comp ψ = (ρ.toCoinvariants N).comp φ := by
+    rw [← MonoidHom.comp_assoc, ofQuotient_comp_mk']
+  have hL : ((ρ.baseChange L).quotientToCoinvariants N).comp ψ =
+      ((ρ.baseChange L).toCoinvariants N).comp φ := by
+    rw [← MonoidHom.comp_assoc, ofQuotient_comp_mk']
+  have e := ((quotientToCoinvariantsBaseChangeEquiv L ρ N).res ψ).charEigenspaceEquiv χ
+  rw [isJacquetExponent_def, ← hL, ← Submodule.nontrivial_iff_ne_bot, ← e.nontrivial_congr,
+    ← baseChange_comp, hρ, Submodule.nontrivial_iff_ne_bot]
+
+/-- **Free extension of scalars preserves and reflects Jacquet exponents**: a character `χ` with
+values in the base ring is a Jacquet exponent of `ρ` exactly when it is one of `L ⊗ ρ`. -/
+@[simp]
+theorem isJacquetExponent_baseChange_comp_iff {A : Type*} [Group A] {φ : A →* P} {χ : A →* kˣ}
+    [Module.Free k L] [Nontrivial L] :
+    IsJacquetExponent (ρ.baseChange L) N φ ((Units.map (algebraMap k L : k →* L)).comp χ) ↔
+      IsJacquetExponent ρ N φ χ :=
+  isJacquetExponent_baseChange_iff_charEigenspace_ne_bot.trans
+    (charEigenspace_baseChange_comp_eq_bot_iff _ χ).not
+
+end BaseChange
+
 end Ring
 
 section Field
@@ -174,18 +209,9 @@ the Jacquet exponents of `ρ`, with their values mapped to `L`. -/
 theorem isJacquetExponent_baseChange_iff [IsAlgClosed k] {L : Type*} [Field L] [Algebra k L]
     {χ : A →* Lˣ} : IsJacquetExponent (ρ.baseChange L) N φ χ ↔
       ∃ χ₀ : A →* kˣ, (Units.map (algebraMap k L : k →* L)).comp χ₀ = χ ∧
-        IsJacquetExponent ρ N φ χ₀ := by
-  -- Restrict the comparison `L ⊗ V_N ≃ (L ⊗ V)_N` of representations of `P ⧸ N` to `A`.
-  let ψ := (QuotientGroup.mk' N).comp φ
-  have hρ : (ρ.quotientToCoinvariants N).comp ψ = (ρ.toCoinvariants N).comp φ := by
-    rw [← MonoidHom.comp_assoc, ofQuotient_comp_mk']
-  have hL : ((ρ.baseChange L).quotientToCoinvariants N).comp ψ =
-      ((ρ.baseChange L).toCoinvariants N).comp φ := by
-    rw [← MonoidHom.comp_assoc, ofQuotient_comp_mk']
-  have e := ((quotientToCoinvariantsBaseChangeEquiv L ρ N).res ψ).charEigenspaceEquiv χ
-  rw [isJacquetExponent_def, ← hL, ← Submodule.nontrivial_iff_ne_bot, ← e.nontrivial_congr,
-    ← baseChange_comp, hρ, Submodule.nontrivial_iff_ne_bot]
-  exact charEigenspace_baseChange_ne_bot_iff _ χ
+        IsJacquetExponent ρ N φ χ₀ :=
+  isJacquetExponent_baseChange_iff_charEigenspace_ne_bot.trans
+    (charEigenspace_baseChange_ne_bot_iff _ χ)
 
 end Field
 
