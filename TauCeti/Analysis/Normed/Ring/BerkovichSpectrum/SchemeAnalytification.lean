@@ -9,8 +9,14 @@ public import Mathlib.AlgebraicGeometry.AffineScheme
 public import TauCeti.AlgebraicGeometry.ResidueField
 public import TauCeti.AlgebraicGeometry.Scheme.BaseAlgebra
 public import TauCeti.Analysis.Normed.Ring.BerkovichSpectrum.Analytification
+public import TauCeti.Analysis.Normed.Ring.BerkovichSpectrum.ResidueField
 public import TauCeti.Analysis.Normed.Unbundled.MulRingSeminorm.FractionField
+import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Basic
+import TauCeti.AlgebraicGeometry.Morphisms.Separated.AffineOverlap
+import TauCeti.AlgebraicGeometry.Pullback.SpecMap
+import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 import TauCeti.AlgebraicGeometry.StructureSheaf.Stalk.BaseAlgebra
+import TauCeti.Topology.Compactness.LocallyCompact
 
 /-!
 # The Berkovich analytification of a scheme over a seminormed ring
@@ -34,9 +40,13 @@ open charts of it:
   `Spec A` are pairs of a prime `𝔭` and an absolute value on `κ(𝔭)`, those of
   `TauCeti.AffineAnalytification k A` are multiplicative seminorms on `A`; the bijection sends
   `(𝔭, |·|)` to `a ↦ |a(𝔭)|`, and back a seminorm to its kernel and the absolute value it induces
-  on the residue field.
-* `TauCeti.SchemeAnalytification.map`: a morphism of schemes over `Spec k` induces a continuous map
-  of analytifications, functorially. For an open immersion it is an open embedding
+  on the residue field. It is natural in `A`
+  (`TauCeti.SchemeAnalytification.specHomeomorph_map_specMap`).
+* `TauCeti.SchemeAnalytification.mapOfCommSq`: a morphism `W → X` from a scheme over `Spec K` to a
+  scheme over `Spec k`, lying over `Spec φ` for a bounded ring homomorphism `φ : k → K`, induces a
+  continuous map `(W / K)^an → (X / k)^an`.
+* `TauCeti.SchemeAnalytification.map`: in particular, a morphism of schemes over `Spec k` induces a
+  continuous map of analytifications, functorially. For an open immersion it is an open embedding
   (`TauCeti.SchemeAnalytification.isOpenEmbedding_map`) onto the points over its image
   (`TauCeti.SchemeAnalytification.range_map`).
 * `TauCeti.SchemeAnalytification.affineChart`: an open immersion `Spec A → X` over `k` gives an open
@@ -46,6 +56,30 @@ open charts of it:
   `TauCeti.SchemeAnalytification.range_affineChart`).
 * `TauCeti.SchemeAnalytification.toSpectrum`, `TauCeti.SchemeAnalytification.continuous_point`: the
   continuous structure maps `(X / k)^an → M(k)` and `(X / k)^an → X`.
+* `TauCeti.SchemeAnalytification.fiberHomeomorph`: the fibre of `(X / k)^an → M(k)` over a point
+  `v` is homeomorphic to the analytification over the completed residue field `ℋ(v)` of the base
+  change `X ×_{Spec k} Spec ℋ(v)`, through the map induced by the projection to `X`. It is natural
+  in `X` (`TauCeti.SchemeAnalytification.fiberHomeomorph_map`), and on the charts
+  `Spec (ℋ(v) ⊗[k] A)` of the base change it is the affine identification
+  `TauCeti.AffineAnalytification.fiberHomeomorph`
+  (`TauCeti.SchemeAnalytification.fiberHomeomorph_affineChart`). Over a normed field such as
+  `ℋ(v)`, every point restricts to the norm of the field
+  (`TauCeti.SchemeAnalytification.seminorm_algebraMap_eq`).
+
+The charts give the topological properties of the global space:
+
+* `TauCeti.SchemeAnalytification.instT2Space`: if `X` is separated over `Spec k`, then
+  `(X / k)^an` is Hausdorff. Two affine charts `Spec A` and `Spec B` meet in the chart of an
+  affine scheme `Spec C` with `A ⊗[k] B → C` surjective
+  (`AlgebraicGeometry.exists_surjective_productMap_of_isSeparated`), and restriction
+  `(Spec C / k)^an → (Spec A / k)^an × (Spec B / k)^an` is then a proper map
+  (`TauCeti.AffineAnalytification.isProperMap_comap_prodMk_comap`), so an ultrafilter converging
+  in both charts converges in the chart of `Spec C`. Separatedness is needed: for the affine line
+  with a doubled origin, the two copies of a point over the origin cannot be separated.
+* `TauCeti.SchemeAnalytification.instLocallyCompactSpace`,
+  `TauCeti.SchemeAnalytification.instSigmaCompactSpace`: if `X` is locally of finite type over
+  `Spec k`, then `(X / k)^an` is locally compact, and σ-compact when `X` is moreover
+  quasi-compact.
 
 ## References
 
@@ -58,7 +92,7 @@ public section
 
 universe u
 
-open CategoryTheory AlgebraicGeometry Opposite Set Topology
+open CategoryTheory AlgebraicGeometry Opposite Set Topology Limits
 
 namespace TauCeti
 
@@ -171,28 +205,95 @@ theorem toSpectrum_apply (y : SchemeAnalytification X) (c : k) :
 
 /-! ### Functoriality -/
 
-/-- The continuous map `(X / k)^an → (Y / k)^an` induced by a morphism `g : X ⟶ Y` of schemes over
-`Spec k`: a point `(x, |·|)` goes to `(g x, |·| ∘ g^♯)`, where `g^♯ : κ(g x) → κ(x)` is the map of
-residue fields. -/
--- The body is exposed: the seminorm of `map g y` lives on the residue field at `(map g y).point`,
--- which consumers must identify definitionally with the residue field at `g.left y.point`.
-@[expose] noncomputable def map (g : X ⟶ Y) :
-    C(SchemeAnalytification X, SchemeAnalytification Y) where
-  toFun y :=
-    ⟨g.left y.point, y.seminorm.comp (ConcreteCategory.hom (g.left.residueFieldMap y.point)),
-      fun c ↦ by
-        rw [MulRingSeminorm.comp_apply]
-        exact (congrArg y.seminorm (g.left.residueFieldMap_algebraMap k y.point c)).trans_le
-          (y.seminorm_algebraMap_le c)⟩
-  continuous_toFun := continuous_iff.mpr fun V f W hW ↦ by
-    convert isOpen_setOf_evalAt_mem (g.left ⁻¹ᵁ V) (g.left.app V f) hW using 1
-    ext y
-    -- `g x ∈ V` and `x ∈ g ⁻¹ᵁ V` are the same proposition.
-    refine ⟨fun ⟨h, hf⟩ ↦ ⟨h, ?_⟩, fun ⟨h, hf⟩ ↦ ⟨g.left.mem_preimage.mp h, ?_⟩⟩
+section MapOfCommSq
+
+variable {K : Type u} [SeminormedCommRing K] {W : Over (Spec (CommRingCat.of K))}
+  (φ : k →+* K) (hφ : φ.IsBounded)
+
+/-- The continuous map `(W / K)^an → (X / k)^an` induced by a morphism `g : W → X` lying over
+`Spec φ : Spec K → Spec k`, for a bounded ring homomorphism `φ : k →+* K`: a point `(w, |·|)` goes
+to `(g w, |·| ∘ g^♯)`, where `g^♯ : κ(g w) → κ(w)` is the map of residue fields. For `K = k` and
+`φ` the identity this is `TauCeti.SchemeAnalytification.map`. -/
+-- The body is exposed: the seminorm of `mapOfCommSq φ hφ g hg w` lives on the residue field at
+-- its point, which consumers must identify definitionally with the residue field at `g w.point`.
+@[expose] noncomputable def mapOfCommSq (g : W.left ⟶ X.left)
+    (hg : CommSq g W.hom X.hom (Spec.map (CommRingCat.ofHom φ))) :
+    C(SchemeAnalytification W, SchemeAnalytification X) where
+  toFun w :=
+    ⟨g w.point, w.seminorm.comp (ConcreteCategory.hom (g.residueFieldMap w.point)), fun c ↦ by
+      rw [MulRingSeminorm.comp_apply,
+        g.residueFieldMap_algebraMap_of_comp_eq (R := k) (S := K) hg.w]
+      simpa only [Spectrum.comap_apply, toSpectrum_apply] using
+        (Spectrum.comap φ hφ (toSpectrum w)).apply_le_norm c⟩
+  continuous_toFun := continuous_iff.mpr fun V f U hU ↦ by
+    convert isOpen_setOf_evalAt_mem (g ⁻¹ᵁ V) (g.app V f) hU using 1
+    ext w
+    -- `g w ∈ V` and `w ∈ g ⁻¹ᵁ V` are the same proposition.
+    refine ⟨fun ⟨h, hf⟩ ↦ ⟨h, ?_⟩, fun ⟨h, hf⟩ ↦ ⟨g.mem_preimage.mp h, ?_⟩⟩
     · dsimp only [evalAt] at hf ⊢
       rwa [MulRingSeminorm.comp_apply, Scheme.evaluation_naturality_apply] at hf
     · dsimp only [evalAt] at hf ⊢
       rwa [MulRingSeminorm.comp_apply, Scheme.evaluation_naturality_apply]
+
+variable (g : W.left ⟶ X.left) (hg : CommSq g W.hom X.hom (Spec.map (CommRingCat.ofHom φ)))
+
+/-- The point of `X` under `mapOfCommSq φ hφ g hg w` is the image under `g` of the point under
+`w`. -/
+@[simp]
+theorem mapOfCommSq_point (w : SchemeAnalytification W) :
+    (mapOfCommSq φ hφ g hg w).point = g w.point :=
+  (rfl)
+
+/-- The seminorm of `mapOfCommSq φ hφ g hg w` is that of `w` composed with the map of residue
+fields. -/
+@[simp]
+theorem mapOfCommSq_seminorm_apply (w : SchemeAnalytification W)
+    (a : X.left.residueField (mapOfCommSq φ hφ g hg w).point) :
+    (mapOfCommSq φ hφ g hg w).seminorm a = w.seminorm (g.residueFieldMap w.point a) :=
+  MulRingSeminorm.comp_apply _ _ _
+
+/-- The structure map to `M(k)` after `TauCeti.SchemeAnalytification.mapOfCommSq` is the structure
+map to `M(K)` followed by `TauCeti.Spectrum.comap φ`. -/
+@[simp]
+theorem toSpectrum_mapOfCommSq (w : SchemeAnalytification W) :
+    toSpectrum (mapOfCommSq φ hφ g hg w) = Spectrum.comap φ hφ (toSpectrum w) :=
+  Spectrum.ext fun c ↦ by
+    rw [Spectrum.comap_apply, toSpectrum_apply, toSpectrum_apply, mapOfCommSq_seminorm_apply]
+    exact congrArg w.seminorm
+      (g.residueFieldMap_algebraMap_of_comp_eq (R := k) (S := K) hg.w w.point c)
+
+/-- **Composition of changes of base.** For bounded ring homomorphisms `φ : k →+* K` and
+`ψ : K →+* L`, the map induced by `g` over `Spec φ` after the map induced by `h` over `Spec ψ` is
+the map induced by `h ≫ g` over `Spec (ψ.comp φ)`. -/
+theorem mapOfCommSq_mapOfCommSq {L : Type u} [SeminormedCommRing L]
+    {V : Over (Spec (CommRingCat.of L))} (ψ : K →+* L) (hψ : ψ.IsBounded) (h : V.left ⟶ W.left)
+    (hh : CommSq h V.hom W.hom (Spec.map (CommRingCat.ofHom ψ))) (w : SchemeAnalytification V) :
+    mapOfCommSq φ hφ g hg (mapOfCommSq ψ hψ h hh w) =
+      mapOfCommSq (ψ.comp φ) (hψ.comp hφ) (h ≫ g)
+        ⟨by rw [CommRingCat.ofHom_comp, Spec.map_comp, (hh.horiz_comp hg).w]⟩ w := by
+  refine ext rfl fun a ↦ ?_
+  simp only [mapOfCommSq_seminorm_apply, Scheme.residueFieldMap_comp]
+  -- The remaining `residueFieldCongr` is taken along an equation of definitionally equal points.
+  rfl
+
+end MapOfCommSq
+
+/-- The continuous map `(X / k)^an → (Y / k)^an` induced by a morphism `g : X ⟶ Y` of schemes over
+`Spec k`: a point `(x, |·|)` goes to `(g x, |·| ∘ g^♯)`, where `g^♯ : κ(g x) → κ(x)` is the map of
+residue fields. It is `TauCeti.SchemeAnalytification.mapOfCommSq` for the identity of `k`. -/
+-- The body is exposed: the seminorm of `map g y` lives on the residue field at `(map g y).point`,
+-- which consumers must identify definitionally with the residue field at `g.left y.point`.
+@[expose] noncomputable def map (g : X ⟶ Y) :
+    C(SchemeAnalytification X, SchemeAnalytification Y) :=
+  mapOfCommSq (RingHom.id k) RingHom.isBounded_id g.left
+    ⟨by rw [CommRingCat.ofHom_id, Spec.map_id, Category.comp_id, Over.w]⟩
+
+/-- The map induced by a morphism over `Spec k` is `TauCeti.SchemeAnalytification.mapOfCommSq` for
+the identity of `k`. Not a simp lemma: `map` is the simpler form. -/
+theorem map_eq_mapOfCommSq (g : X ⟶ Y) :
+    map g = mapOfCommSq (RingHom.id k) RingHom.isBounded_id g.left
+      ⟨by rw [CommRingCat.ofHom_id, Spec.map_id, Category.comp_id, Over.w]⟩ :=
+  (rfl)
 
 /-- The point of `X` under `map g y` is the image under `g` of the point under `y`. -/
 @[simp]
@@ -219,19 +320,49 @@ theorem map_id : map (𝟙 X) = ContinuousMap.id _ := by
 /-- The analytification of a composite is the composite of the analytifications. -/
 theorem map_comp (f : X ⟶ Y) (g : Y ⟶ Z) : map (f ≫ g) = (map g).comp (map f) := by
   ext y : 1
-  refine ext rfl fun a ↦ ?_
-  simp only [map_seminorm_apply, ContinuousMap.comp_apply, Over.comp_left,
-    Scheme.residueFieldMap_comp]
-  -- The remaining `residueFieldCongr` is taken along an equation of definitionally equal points.
-  rfl
+  simp only [ContinuousMap.comp_apply, map_eq_mapOfCommSq, mapOfCommSq_mapOfCommSq,
+    RingHom.comp_id, Over.comp_left]
 
 /-- A morphism over `Spec k` commutes with the structure maps to `M(k)`. -/
 @[simp]
 theorem toSpectrum_map (g : X ⟶ Y) (y : SchemeAnalytification X) :
-    toSpectrum (map g y) = toSpectrum y :=
-  Spectrum.ext fun c ↦ by
-    simp only [toSpectrum_apply, map_seminorm_apply]
-    exact congrArg y.seminorm (g.left.residueFieldMap_algebraMap k y.point c)
+    toSpectrum (map g y) = toSpectrum y := by
+  rw [map_eq_mapOfCommSq, toSpectrum_mapOfCommSq, Spectrum.comap_id, ContinuousMap.id_apply]
+
+section MapOfCommSq
+
+variable {K : Type u} [SeminormedCommRing K] {W W' : Over (Spec (CommRingCat.of K))}
+  (φ : k →+* K) (hφ : φ.IsBounded) (g : W.left ⟶ X.left)
+  (hg : CommSq g W.hom X.hom (Spec.map (CommRingCat.ofHom φ)))
+
+/-- `TauCeti.SchemeAnalytification.mapOfCommSq` after the map induced by a morphism over `Spec K`
+is `TauCeti.SchemeAnalytification.mapOfCommSq` of the composite. -/
+theorem mapOfCommSq_map (h : W' ⟶ W) (w : SchemeAnalytification W') :
+    mapOfCommSq φ hφ g hg (map h w) =
+      mapOfCommSq φ hφ (h.left ≫ g) ⟨by rw [Category.assoc, hg.w, ← Category.assoc, Over.w]⟩ w := by
+  simp only [map_eq_mapOfCommSq, mapOfCommSq_mapOfCommSq, RingHom.id_comp]
+
+/-- The map induced by a morphism over `Spec k` after `TauCeti.SchemeAnalytification.mapOfCommSq`
+is `TauCeti.SchemeAnalytification.mapOfCommSq` of the composite. -/
+theorem map_mapOfCommSq (h : X ⟶ Y) (w : SchemeAnalytification W) :
+    map h (mapOfCommSq φ hφ g hg w) =
+      mapOfCommSq φ hφ (g ≫ h.left) ⟨by rw [Category.assoc, Over.w, hg.w]⟩ w := by
+  simp only [map_eq_mapOfCommSq, mapOfCommSq_mapOfCommSq, RingHom.comp_id]
+
+end MapOfCommSq
+
+section NormedField
+
+variable {K : Type u} [NormedField K] {W : Over (Spec (CommRingCat.of K))}
+
+/-- Over a normed field `K`, every point of the analytification restricts to the norm of `K`: its
+image in `M(K)` is the norm point (`TauCeti.Spectrum.eq_normPoint`). Not a simp lemma: `simp`
+rewrites the image of `c` in the residue field into the value of a global section. -/
+theorem seminorm_algebraMap_eq (w : SchemeAnalytification W) (c : K) :
+    w.seminorm (algebraMap K (W.left.residueField w.point) c) = ‖c‖ :=
+  (toSpectrum_apply w c).symm.trans (Spectrum.eq_normPoint_iff.mp (toSpectrum w).eq_normPoint c)
+
+end NormedField
 
 /-! ### Open immersions -/
 
@@ -475,6 +606,41 @@ theorem toSpectrum_specHomeomorph
     exact (toAffine_apply y _).trans
       (congrArg y.seminorm (Scheme.Spec.algebraMap_residueField_apply k (.of A) y.point c)).symm
 
+/-- `TauCeti.SchemeAnalytification.specHomeomorph` is natural along a change of base: for a bounded
+ring homomorphism `φ : k →+* K` and a ring homomorphism `q : A →+* B` from a `k`-algebra to a
+`K`-algebra lying over `φ`, the map of analytifications induced by `Spec q : Spec B → Spec A`
+corresponds to composition of seminorms with `q`. -/
+theorem specHomeomorph_mapOfCommSq_specMap {K B : Type u} [SeminormedCommRing K] [CommRing B]
+    [Algebra K B] (φ : k →+* K) (hφ : φ.IsBounded) (q : A →+* B)
+    (hq : CommSq (Spec.map (CommRingCat.ofHom q))
+      (Over.mk (Spec.map (CommRingCat.ofHom (algebraMap K B)))).hom
+      (Over.mk (Spec.map (CommRingCat.ofHom (algebraMap k A)))).hom
+      (Spec.map (CommRingCat.ofHom φ)))
+    (y : SchemeAnalytification (Over.mk (Spec.map (CommRingCat.ofHom (algebraMap K B))))) (a : A) :
+    specHomeomorph A (mapOfCommSq φ hφ (Spec.map (CommRingCat.ofHom q)) hq y) a =
+      specHomeomorph B y (q a) := by
+  rw [specHomeomorph_apply, specHomeomorph_apply, mapOfCommSq_seminorm_apply]
+  exact congrArg y.seminorm <|
+    (Scheme.Γevaluation_naturality_apply (Spec.map (CommRingCat.ofHom q)) y.point _).trans
+      (congrArg _ (ConcreteCategory.congr_hom
+        (Scheme.ΓSpecIso_inv_naturality (CommRingCat.ofHom q)) a).symm)
+
+variable {B : Type u} [CommRing B] [Algebra k B] in
+/-- `TauCeti.SchemeAnalytification.specHomeomorph` is natural: for a `k`-algebra homomorphism
+`q : A →ₐ[k] B`, the map of analytifications induced by `Spec q : Spec B → Spec A` corresponds to
+`TauCeti.AffineAnalytification.comap q`, composition of seminorms with `q`. -/
+theorem specHomeomorph_map_specMap (q : A →ₐ[k] B)
+    (hq : Spec.map (CommRingCat.ofHom (q : A →+* B)) ≫
+      Spec.map (CommRingCat.ofHom (algebraMap k A)) = Spec.map (CommRingCat.ofHom (algebraMap k B)))
+    (y : SchemeAnalytification (Over.mk (Spec.map (CommRingCat.ofHom (algebraMap k B))))) :
+    specHomeomorph A (map (Over.homMk (U := Over.mk (Spec.map (CommRingCat.ofHom (algebraMap k B))))
+      (V := Over.mk (Spec.map (CommRingCat.ofHom (algebraMap k A))))
+      (Spec.map (CommRingCat.ofHom (q : A →+* B))) hq) y) =
+      AffineAnalytification.comap q (specHomeomorph B y) :=
+  AffineAnalytification.ext fun a ↦ by
+    simp only [map_eq_mapOfCommSq, Over.homMk_left, specHomeomorph_mapOfCommSq_specMap,
+      AffineAnalytification.comap_apply, RingHom.coe_coe]
+
 end Spec
 
 /-! ### Affine charts -/
@@ -514,6 +680,32 @@ theorem toSpectrum_affineChart (z : AffineAnalytification k A) :
     toSpectrum (affineChart ι hι z) = AffineAnalytification.toSpectrum z := by
   rw [affineChart_apply, toSpectrum_map, ← toSpectrum_specHomeomorph, Homeomorph.apply_symm_apply]
 
+variable {B : Type u} [CommRing B] [Algebra k B] in
+/-- The affine chart of `Spec B → Spec A → X`, for a `k`-algebra homomorphism `q : A →ₐ[k] B`, is
+the affine chart of `ι : Spec A → X` composed with `TauCeti.AffineAnalytification.comap q`. -/
+theorem affineChart_specMap_comp (q : A →ₐ[k] B)
+    (hqι : (Spec.map (CommRingCat.ofHom (q : A →+* B)) ≫ ι) ≫ X.hom =
+      Spec.map (CommRingCat.ofHom (algebraMap k B)))
+    (z : AffineAnalytification k B) :
+    affineChart (Spec.map (CommRingCat.ofHom (q : A →+* B)) ≫ ι) hqι z =
+      affineChart ι hι (AffineAnalytification.comap q z) := by
+  have hq : Spec.map (CommRingCat.ofHom (q : A →+* B)) ≫
+      Spec.map (CommRingCat.ofHom (algebraMap k A)) =
+        Spec.map (CommRingCat.ofHom (algebraMap k B)) := by
+    rw [← Spec.map_comp, ← CommRingCat.ofHom_comp, q.comp_algebraMap]
+  have hhom : Over.homMk (U := Over.mk (Spec.map (CommRingCat.ofHom (algebraMap k B))))
+      (Spec.map (CommRingCat.ofHom (q : A →+* B)) ≫ ι) hqι =
+        Over.homMk (U := Over.mk (Spec.map (CommRingCat.ofHom (algebraMap k B))))
+          (V := Over.mk (Spec.map (CommRingCat.ofHom (algebraMap k A))))
+          (Spec.map (CommRingCat.ofHom (q : A →+* B))) hq ≫
+        Over.homMk (U := Over.mk (Spec.map (CommRingCat.ofHom (algebraMap k A)))) ι hι := by
+    ext
+    simp
+  rw [affineChart_apply, affineChart_apply, hhom, map_comp, ContinuousMap.comp_apply]
+  congr 1
+  apply (specHomeomorph A).injective
+  rw [specHomeomorph_map_specMap, Homeomorph.apply_symm_apply, Homeomorph.apply_symm_apply]
+
 variable [IsOpenImmersion ι]
 
 /-- As a morphism over `Spec k`, an open immersion `ι` is still an open immersion. -/
@@ -538,6 +730,342 @@ theorem range_affineChart : range (affineChart ι hι) = {y | y.point ∈ range 
     (Over.homMk_left _ _)
 
 end Chart
+
+/-! ### Hausdorffness and local compactness -/
+
+section Separated
+
+open Filter
+
+variable {A : Type u} [CommRing A] [Algebra k A]
+
+/-- Affine charts along equal morphisms are equal. -/
+private theorem affineChart_congr {ι ι' : Spec (CommRingCat.of A) ⟶ X.left} (h : ι = ι')
+    (hι : ι ≫ X.hom = Spec.map (CommRingCat.ofHom (algebraMap k A)))
+    (hι' : ι' ≫ X.hom = Spec.map (CommRingCat.ofHom (algebraMap k A))) :
+    affineChart ι hι = affineChart ι' hι' := by
+  subst h
+  rfl
+
+/-- If a filter converges, along the affine chart of `Spec C → Spec A → X`, to a point in the
+affine chart of `ι : Spec A → X`, then its restriction along `q : A →ₐ[k] C` converges to the
+corresponding point of `(Spec A / k)^an`. -/
+private theorem tendsto_comap_of_tendsto_affineChart {C : Type u} [CommRing C] [Algebra k C]
+    (ι : Spec (CommRingCat.of A) ⟶ X.left) [IsOpenImmersion ι]
+    (hι : ι ≫ X.hom = Spec.map (CommRingCat.ofHom (algebraMap k A))) (q : A →ₐ[k] C)
+    (hqι : (Spec.map (CommRingCat.ofHom (q : A →+* C)) ≫ ι) ≫ X.hom =
+      Spec.map (CommRingCat.ofHom (algebraMap k C)))
+    {l : Filter (AffineAnalytification k C)} {y : AffineAnalytification k A}
+    (h : Tendsto (affineChart _ hqι) l (𝓝 (affineChart ι hι y))) :
+    Tendsto (AffineAnalytification.comap q) l (𝓝 y) := by
+  rw [(isOpenEmbedding_affineChart ι hι).isEmbedding.tendsto_nhds_iff]
+  have : affineChart ι hι ∘ AffineAnalytification.comap q = affineChart _ hqι :=
+    funext fun w => (affineChart_specMap_comp ι hι q hqι w).symm
+  rwa [this]
+
+/-- **The analytification of a scheme separated over `Spec k` is Hausdorff.** -/
+instance instT2Space [IsSeparated X.hom] : T2Space (SchemeAnalytification X) := by
+  refine t2_iff_ultrafilter.mpr fun {y z} 𝒰 hy hz => ?_
+  obtain ⟨U, hU, hyU, -⟩ :=
+    exists_isAffineOpen_mem_and_subset (TopologicalSpace.Opens.mem_top y.point)
+  obtain ⟨A, _, _, ιA, _, hA, hrA⟩ := hU.exists_isOpenImmersion_range_eq X.hom
+  obtain ⟨V, hV, hzV, -⟩ :=
+    exists_isAffineOpen_mem_and_subset (TopologicalSpace.Opens.mem_top z.point)
+  obtain ⟨B, _, _, ιB, _, hB, hrB⟩ := hV.exists_isOpenImmersion_range_eq X.hom
+  obtain ⟨C, _, _, qA, qB, hq, _, hAB, hrange⟩ :=
+    exists_surjective_productMap_of_isSeparated X.hom ιA hA ιB hB
+  have hψA : (Spec.map (CommRingCat.ofHom (qA : A →+* C)) ≫ ιA) ≫ X.hom =
+      Spec.map (CommRingCat.ofHom (algebraMap k C)) := by
+    rw [Category.assoc, hA, ← Spec.map_comp, ← CommRingCat.ofHom_comp, qA.comp_algebraMap]
+  have hψB : (Spec.map (CommRingCat.ofHom (qB : B →+* C)) ≫ ιB) ≫ X.hom =
+      Spec.map (CommRingCat.ofHom (algebraMap k C)) := by
+    rw [Category.assoc, hB, ← Spec.map_comp, ← CommRingCat.ofHom_comp, qB.comp_algebraMap]
+  -- The chart of `Spec C`, the intersection of the two charts.
+  set ψ := affineChart _ hψA
+  have hψ := isOpenEmbedding_affineChart _ hψA
+  obtain ⟨yA, rfl⟩ : y ∈ range (affineChart ιA hA) := by rw [range_affineChart, hrA]; exact hyU
+  obtain ⟨zB, rfl⟩ : z ∈ range (affineChart ιB hB) := by rw [range_affineChart, hrB]; exact hzV
+  have hmem : range ψ ∈ 𝒰 := by
+    have hrψ : range ψ = range (affineChart ιA hA) ∩ range (affineChart ιB hB) := by
+      simp only [ψ, range_affineChart, hrange, mem_inter_iff, ofPred_and]
+    rw [hrψ]
+    exact inter_mem
+      (hy ((isOpenEmbedding_affineChart ιA hA).isOpen_range.mem_nhds (mem_range_self yA)))
+      (hz ((isOpenEmbedding_affineChart ιB hB).isOpen_range.mem_nhds (mem_range_self zB)))
+  -- Pull the ultrafilter back to the chart `ψ` and restrict it to `A` and to `B`.
+  set 𝒰' := 𝒰.comap hψ.injective hmem
+  have hmap : Filter.map ψ (𝒰' : Filter (AffineAnalytification k C)) = 𝒰 :=
+    Filter.map_comap_of_mem hmem
+  have htA := tendsto_comap_of_tendsto_affineChart ιA hA qA hψA (by rwa [Tendsto, hmap])
+  have htB := tendsto_comap_of_tendsto_affineChart ιB hB qB hψB
+    (by rwa [affineChart_congr hAB.symm hψB hψA, Tendsto, hmap])
+  obtain ⟨w, hw, -⟩ := (isProperMap_iff_ultrafilter.mp
+    (AffineAnalytification.isProperMap_comap_prodMk_comap qA qB hq)).2 (htA.prodMk_nhds htB)
+  obtain ⟨rfl, rfl⟩ := Prod.mk.inj hw
+  rw [← affineChart_specMap_comp ιA hA qA hψA, ← affineChart_specMap_comp ιB hB qB hψB]
+  exact DFunLike.congr_fun (affineChart_congr hAB hψA hψB) w
+
+end Separated
+
+section FiniteType
+
+open Filter
+
+variable [LocallyOfFiniteType X.hom]
+
+/-- Every point of `X` lies in the image of an open immersion `ι : Spec A → X` over `Spec k` with
+`A` of finite type over `k`. -/
+private theorem exists_isOpenImmersion_mem_range (x : X.left) :
+    ∃ (A : Type u) (_ : CommRing A) (_ : Algebra k A) (_ : Algebra.FiniteType k A)
+      (ι : Spec (CommRingCat.of A) ⟶ X.left) (_ : IsOpenImmersion ι)
+      (_ : ι ≫ X.hom = Spec.map (CommRingCat.ofHom (algebraMap k A))), x ∈ range ι := by
+  obtain ⟨A, g, _, y, φ, hφ, rfl, hA⟩ := X.hom.exists_isOpenImmersion_finiteType x
+  let : Algebra k A := φ.hom.toAlgebra
+  exact ⟨A, _, _, RingHom.finiteType_algebraMap.mp hA, g, inferInstance, hφ.symm,
+    mem_range_self y⟩
+
+/-- **The analytification of a scheme locally of finite type over `k` is locally compact.** It is
+covered by the open affine charts of finitely generated `k`-algebras, which are locally compact
+(`TauCeti.AffineAnalytification.instWeaklyLocallyCompactSpace`). -/
+instance instLocallyCompactSpace : LocallyCompactSpace (SchemeAnalytification X) := by
+  refine TauCeti.locallyCompactSpace_of_forall_exists_mem_nhds fun y => ?_
+  obtain ⟨A, _, _, _, ι, _, hι, hy⟩ := exists_isOpenImmersion_mem_range y.point
+  have he := isOpenEmbedding_affineChart ι hι
+  exact ⟨range (affineChart ι hι), he.isOpen_range.mem_nhds (by rw [range_affineChart]; exact hy),
+    he.isEmbedding.toHomeomorph.symm.isOpenEmbedding.locallyCompactSpace⟩
+
+/-- The analytification of a quasi-compact scheme locally of finite type over `k`, for instance of
+a scheme of finite type over `k`, is σ-compact: it is covered by finitely many affine charts of
+finitely generated `k`-algebras, which are σ-compact
+(`TauCeti.AffineAnalytification.instSigmaCompactSpace`). -/
+instance instSigmaCompactSpace [CompactSpace X.left] :
+    SigmaCompactSpace (SchemeAnalytification X) := by
+  choose A _ _ _ ι _ hι hx using exists_isOpenImmersion_mem_range (X := X)
+  obtain ⟨t, ht⟩ := isCompact_univ.elim_finite_subcover (fun x => range (ι x))
+    (fun x => (ι x).isOpenEmbedding.isOpen_range) fun x _ => mem_iUnion.mpr ⟨x, hx x⟩
+  refine isSigmaCompact_univ_iff.mp ?_
+  convert isSigmaCompact_biUnion t.countable_toSet
+    fun x _ => isSigmaCompact_range (affineChart (ι x) (hι x)).continuous
+  refine (eq_univ_of_forall fun y => ?_).symm
+  obtain ⟨x, hxt, hyx⟩ := mem_iUnion₂.mp (ht (mem_univ y.point))
+  exact mem_iUnion₂.mpr ⟨x, hxt, by rw [range_affineChart]; exact hyx⟩
+
+end FiniteType
+
+section Fiber
+
+/-! ### The fibres of the structure map -/
+
+open scoped MulRingSeminorm TensorProduct
+
+variable {X : Over (Spec (CommRingCat.of k))} (v : Spectrum k)
+
+variable (X) in
+/-- The map from the analytification of the base change `X ×_{Spec k} Spec ℋ(v)` over the
+completed residue field `ℋ(v)` to `(X / k)^an`, induced by the projection to `X`. -/
+private noncomputable abbrev fromBaseChange :
+    C(SchemeAnalytification ((Over.pullback (Spec.map (CommRingCat.ofHom
+      (algebraMap k v.toMulRingSeminorm.ResidueField)))).obj X), SchemeAnalytification X) :=
+  mapOfCommSq (algebraMap k v.toMulRingSeminorm.ResidueField) v.isBounded_residueMap
+    (pullback.fst X.hom _) ⟨pullback.condition⟩
+
+/-- The image of `TauCeti.SchemeAnalytification.fromBaseChange` lies over `v`. -/
+private theorem toSpectrum_fromBaseChange (y : SchemeAnalytification ((Over.pullback (Spec.map
+      (CommRingCat.ofHom (algebraMap k v.toMulRingSeminorm.ResidueField)))).obj X)) :
+    toSpectrum (fromBaseChange X v y) = v := by
+  rw [toSpectrum_mapOfCommSq, (toSpectrum y).eq_normPoint]
+  exact v.comap_residueMap_normPoint
+
+section Chart
+
+variable {A : Type u} [CommRing A] [Algebra k A] (ι : Spec (CommRingCat.of A) ⟶ X.left)
+  (hι : ι ≫ X.hom = Spec.map (CommRingCat.ofHom (algebraMap k A)))
+
+/-- The affine chart `Spec (ℋ(v) ⊗[k] A) → X ×_{Spec k} Spec ℋ(v)` of the base change attached to
+`ι : Spec A → X`: the tensor-product chart of `ι` and the identity of `Spec ℋ(v)`. -/
+private noncomputable abbrev baseChangeChart :
+    Spec (CommRingCat.of (v.toMulRingSeminorm.ResidueField ⊗[k] A)) ⟶
+      ((Over.pullback (Spec.map (CommRingCat.ofHom
+        (algebraMap k v.toMulRingSeminorm.ResidueField)))).obj X).left :=
+  AlgebraicGeometry.tensorProductChart (iA := 𝟙 _) (iC := 𝟙 _)
+    (IsPullback.of_hasPullback X.hom (Spec.map (CommRingCat.ofHom
+      (algebraMap k v.toMulRingSeminorm.ResidueField)))).flip
+    (by rw [Category.comp_id, Category.id_comp]) (by rw [Category.comp_id, hι])
+
+private theorem baseChangeChart_comp_hom :
+    baseChangeChart v ι hι ≫ ((Over.pullback (Spec.map (CommRingCat.ofHom
+        (algebraMap k v.toMulRingSeminorm.ResidueField)))).obj X).hom =
+      Spec.map (CommRingCat.ofHom (algebraMap v.toMulRingSeminorm.ResidueField
+        (v.toMulRingSeminorm.ResidueField ⊗[k] A))) :=
+  (AlgebraicGeometry.tensorProductChart_fst _ _ _).trans (Category.comp_id _)
+
+/-- On `Spec (ℋ(v) ⊗[k] A)`, the map induced by `Spec (A → ℋ(v) ⊗[k] A)` is the inverse of the
+affine fibre homeomorphism `TauCeti.AffineAnalytification.fiberHomeomorph`. -/
+private theorem mapOfCommSq_specMap_includeRight
+    (w : AffineAnalytification v.toMulRingSeminorm.ResidueField
+      (v.toMulRingSeminorm.ResidueField ⊗[k] A)) :
+    mapOfCommSq (algebraMap k v.toMulRingSeminorm.ResidueField) v.isBounded_residueMap _
+        (CommRingCat.isPushout_tensorProduct k v.toMulRingSeminorm.ResidueField A |>
+          isPullback_SpecMap_of_isPushout _ _ _ _).flip.toCommSq ((specHomeomorph _).symm w) =
+      (specHomeomorph A).symm ((AffineAnalytification.fiberHomeomorph v).symm w).val := by
+  refine (specHomeomorph A).injective (AffineAnalytification.ext fun a ↦ ?_)
+  rw [specHomeomorph_mapOfCommSq_specMap, Homeomorph.apply_symm_apply, Homeomorph.apply_symm_apply,
+    AffineAnalytification.fiberHomeomorph_symm_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
+    Algebra.TensorProduct.includeRight_apply]
+
+/-- On an affine chart `j : Spec (ℋ(v) ⊗[k] A) → X ×_{Spec k} Spec ℋ(v)` lying over
+`ι : Spec A → X`, the map to `(X / k)^an` is the affine chart of `ι` after the inverse of the affine
+fibre homeomorphism. -/
+private theorem fromBaseChange_affineChart
+    (j : Spec (CommRingCat.of (v.toMulRingSeminorm.ResidueField ⊗[k] A)) ⟶
+      ((Over.pullback (Spec.map (CommRingCat.ofHom
+        (algebraMap k v.toMulRingSeminorm.ResidueField)))).obj X).left)
+    (hj : j ≫ ((Over.pullback (Spec.map (CommRingCat.ofHom
+        (algebraMap k v.toMulRingSeminorm.ResidueField)))).obj X).hom =
+      Spec.map (CommRingCat.ofHom (algebraMap v.toMulRingSeminorm.ResidueField
+        (v.toMulRingSeminorm.ResidueField ⊗[k] A))))
+    (hjι : j ≫ pullback.fst X.hom _ = Spec.map (CommRingCat.ofHom
+      (Algebra.TensorProduct.includeRight :
+        A →ₐ[k] v.toMulRingSeminorm.ResidueField ⊗[k] A).toRingHom) ≫ ι)
+    (w : AffineAnalytification v.toMulRingSeminorm.ResidueField
+      (v.toMulRingSeminorm.ResidueField ⊗[k] A)) :
+    fromBaseChange X v (affineChart j hj w) =
+      affineChart ι hι ((AffineAnalytification.fiberHomeomorph v).symm w).val := by
+  rw [affineChart_apply, affineChart_apply, mapOfCommSq_map,
+    ← mapOfCommSq_specMap_includeRight v w, map_mapOfCommSq]
+  simp only [Over.homMk_left, hjι]
+
+/-- A point of the base change lies in the affine chart of the base change of `ι` exactly when its
+image in `X` lies in the image of `ι`. -/
+private theorem mem_range_affineChart_baseChangeChart_iff [IsOpenImmersion ι]
+    (y : SchemeAnalytification ((Over.pullback (Spec.map (CommRingCat.ofHom
+      (algebraMap k v.toMulRingSeminorm.ResidueField)))).obj X)) :
+    y ∈ range (affineChart (baseChangeChart v ι hι) (baseChangeChart_comp_hom v ι hι)) ↔
+      (fromBaseChange X v y).point ∈ range ι := by
+  rw [range_affineChart, AlgebraicGeometry.range_tensorProductChart, mapOfCommSq_point]
+  -- Every point of `Spec ℋ(v)` is in the image of the identity, and the other condition says that
+  -- the projection of `y.point` to `X` lies in the image of `ι`.
+  exact and_iff_right ⟨_, rfl⟩
+
+end Chart
+
+private theorem fromBaseChange_injective : Function.Injective (fromBaseChange X v) := by
+  intro y₁ y₂ h
+  obtain ⟨A, _, _, ι, _, hι, hx⟩ :=
+    X.hom.exists_isOpenImmersion_mem_range (fromBaseChange X v y₁).point
+  obtain ⟨w₁, rfl⟩ := (mem_range_affineChart_baseChangeChart_iff v ι hι y₁).mpr hx
+  obtain ⟨w₂, rfl⟩ := (mem_range_affineChart_baseChangeChart_iff v ι hι y₂).mpr (h ▸ hx)
+  rw [fromBaseChange_affineChart v ι hι _ _ (AlgebraicGeometry.tensorProductChart_snd _ _ _),
+    fromBaseChange_affineChart v ι hι _ _ (AlgebraicGeometry.tensorProductChart_snd _ _ _)] at h
+  rw [(AffineAnalytification.fiberHomeomorph v).symm.injective
+    (Subtype.ext ((isOpenEmbedding_affineChart ι hι).injective h))]
+
+private theorem exists_fromBaseChange_eq {y : SchemeAnalytification X} (hy : toSpectrum y = v) :
+    ∃ y', fromBaseChange X v y' = y := by
+  obtain ⟨A, _, _, ι, _, hι, hx⟩ := X.hom.exists_isOpenImmersion_mem_range y.point
+  obtain ⟨z, rfl⟩ : y ∈ range (affineChart ι hι) := by rw [range_affineChart]; exact hx
+  have hz : AffineAnalytification.toSpectrum z = v := (toSpectrum_affineChart ι hι z).symm.trans hy
+  exact ⟨affineChart (baseChangeChart v ι hι) (baseChangeChart_comp_hom v ι hι)
+    (AffineAnalytification.fiberHomeomorph v ⟨z, hz⟩), by
+      rw [fromBaseChange_affineChart v ι hι _ _ (AlgebraicGeometry.tensorProductChart_snd _ _ _),
+        Homeomorph.symm_apply_apply]⟩
+
+private theorem isOpenMap_fromBaseChange :
+    IsOpenMap fun y ↦ (⟨fromBaseChange X v y, toSpectrum_fromBaseChange v y⟩ :
+      {y : SchemeAnalytification X // toSpectrum y = v}) := by
+  refine isOpenMap_iff_nhds_le.mpr fun y ↦ ?_
+  obtain ⟨A, _, _, ι, _, hι, hx⟩ :=
+    X.hom.exists_isOpenImmersion_mem_range (fromBaseChange X v y).point
+  have hK := isOpenEmbedding_affineChart (baseChangeChart v ι hι) (baseChangeChart_comp_hom v ι hι)
+  obtain ⟨w, rfl⟩ := (mem_range_affineChart_baseChangeChart_iff v ι hι y).mpr hx
+  have he : IsOpenEmbedding
+      fun z : {z : AffineAnalytification k A // AffineAnalytification.toSpectrum z = v} ↦
+        (⟨affineChart ι hι z, (toSpectrum_affineChart ι hι z).trans z.property⟩ :
+          {y : SchemeAnalytification X // toSpectrum y = v}) :=
+    ((isOpenEmbedding_affineChart ι hι).restrictPreimage {y | toSpectrum y = v}).comp
+      ((Homeomorph.refl _).subtype fun z ↦ by simp).isOpenEmbedding
+  -- Near `y`, the map is the inverse affine fibre homeomorphism followed by the chart of `ι`.
+  have hcomp : (fun y ↦ (⟨fromBaseChange X v y, toSpectrum_fromBaseChange v y⟩ :
+      {y : SchemeAnalytification X // toSpectrum y = v})) ∘
+        affineChart (baseChangeChart v ι hι) (baseChangeChart_comp_hom v ι hι) =
+      (fun z ↦ ⟨affineChart ι hι z, (toSpectrum_affineChart ι hι z).trans z.property⟩) ∘
+        (AffineAnalytification.fiberHomeomorph v).symm :=
+    funext fun w ↦ Subtype.ext (fromBaseChange_affineChart v ι hι _ _
+      (AlgebraicGeometry.tensorProductChart_snd _ _ _) w)
+  rw [← hK.map_nhds_eq, Filter.map_map, hcomp, ← Filter.map_map, Homeomorph.map_nhds_eq,
+    he.map_nhds_eq]
+  exact (congrArg 𝓝 (congrFun hcomp w)).le
+
+variable (X) in
+/-- **The fibre of the analytification over a point of the base.** For a point `v` of `M(k)` with
+completed residue field `ℋ(v)`, the points of `(X / k)^an` lying over `v` form a subspace
+homeomorphic to the analytification over `ℋ(v)` of the base change `X ×_{Spec k} Spec ℋ(v)`. The
+inverse sends a point to its image under the projection to `X`
+(`TauCeti.SchemeAnalytification.coe_fiberHomeomorph_symm`).
+
+This globalizes `TauCeti.AffineAnalytification.fiberHomeomorph`, which identifies the points of
+`(Spec A / k)^an` over `v` with those of `(Spec (ℋ(v) ⊗[k] A) / ℋ(v))^an`. -/
+noncomputable def fiberHomeomorph :
+    {y : SchemeAnalytification X // toSpectrum y = v} ≃ₜ
+      SchemeAnalytification ((Over.pullback (Spec.map (CommRingCat.ofHom
+        (algebraMap k v.toMulRingSeminorm.ResidueField)))).obj X) :=
+  ((Equiv.ofBijective _ ⟨fun _ _ h ↦ fromBaseChange_injective v (congrArg Subtype.val h),
+      fun y ↦ (exists_fromBaseChange_eq v y.property).imp fun _ h ↦ Subtype.ext h⟩)
+    |>.toHomeomorphOfContinuousOpen ((fromBaseChange X v).continuous.subtype_mk _)
+      (isOpenMap_fromBaseChange v)).symm
+
+/-- The inverse of `TauCeti.SchemeAnalytification.fiberHomeomorph` is the map induced by the
+projection `X ×_{Spec k} Spec ℋ(v) → X`, which lies over `Spec ℋ(v) → Spec k`. -/
+@[simp]
+theorem coe_fiberHomeomorph_symm (y : SchemeAnalytification ((Over.pullback (Spec.map
+      (CommRingCat.ofHom (algebraMap k v.toMulRingSeminorm.ResidueField)))).obj X)) :
+    ((fiberHomeomorph X v).symm y : SchemeAnalytification X) =
+      mapOfCommSq (algebraMap k v.toMulRingSeminorm.ResidueField) v.isBounded_residueMap
+        (pullback.fst X.hom _) ⟨pullback.condition⟩ y :=
+  (rfl)
+
+/-- **Naturality of the fibre identification.** For a morphism `g : X ⟶ Y` over `Spec k`, the map of
+fibres over `v` induced by `TauCeti.SchemeAnalytification.map g` corresponds to the map of
+analytifications over `ℋ(v)` induced by the base change of `g`. -/
+theorem fiberHomeomorph_map {Y : Over (Spec (CommRingCat.of k))} (g : X ⟶ Y)
+    (y : {y : SchemeAnalytification X // toSpectrum y = v}) :
+    fiberHomeomorph Y v ⟨map g y, (toSpectrum_map g y).trans y.property⟩ =
+      map ((Over.pullback (Spec.map (CommRingCat.ofHom
+        (algebraMap k v.toMulRingSeminorm.ResidueField)))).map g) (fiberHomeomorph X v y) := by
+  obtain ⟨y, rfl⟩ := (fiberHomeomorph X v).symm.surjective y
+  refine (fiberHomeomorph Y v).symm.injective (Subtype.ext ?_)
+  rw [Homeomorph.symm_apply_apply, Homeomorph.apply_symm_apply]
+  rw [Subtype.coe_mk, coe_fiberHomeomorph_symm,
+    coe_fiberHomeomorph_symm, mapOfCommSq_map, map_mapOfCommSq]
+  simp only [Over.pullback_map_left, pullback.lift_fst]
+
+/-- **The fibre identification on affine charts.** Let `ι : Spec A → X` be a morphism over `Spec k`
+and let `j : Spec (ℋ(v) ⊗[k] A) → X ×_{Spec k} Spec ℋ(v)` be its base change: the morphism over
+`Spec ℋ(v)` whose projection to `X` is `Spec (A → ℋ(v) ⊗[k] A)` followed by `ι`. Then
+`TauCeti.SchemeAnalytification.fiberHomeomorph` sends the affine chart of `ι` at `z` to the affine
+chart of `j` at the image of `z` under `TauCeti.AffineAnalytification.fiberHomeomorph`. -/
+theorem fiberHomeomorph_affineChart {A : Type u} [CommRing A] [Algebra k A]
+    (ι : Spec (CommRingCat.of A) ⟶ X.left)
+    (hι : ι ≫ X.hom = Spec.map (CommRingCat.ofHom (algebraMap k A)))
+    (j : Spec (CommRingCat.of (v.toMulRingSeminorm.ResidueField ⊗[k] A)) ⟶
+      ((Over.pullback (Spec.map (CommRingCat.ofHom
+        (algebraMap k v.toMulRingSeminorm.ResidueField)))).obj X).left)
+    (hj : j ≫ ((Over.pullback (Spec.map (CommRingCat.ofHom
+        (algebraMap k v.toMulRingSeminorm.ResidueField)))).obj X).hom =
+      Spec.map (CommRingCat.ofHom (algebraMap v.toMulRingSeminorm.ResidueField
+        (v.toMulRingSeminorm.ResidueField ⊗[k] A))))
+    (hjι : j ≫ pullback.fst X.hom _ = Spec.map (CommRingCat.ofHom
+      (Algebra.TensorProduct.includeRight :
+        A →ₐ[k] v.toMulRingSeminorm.ResidueField ⊗[k] A).toRingHom) ≫ ι)
+    (z : {z : AffineAnalytification k A // AffineAnalytification.toSpectrum z = v}) :
+    fiberHomeomorph X v
+        ⟨affineChart ι hι z, (toSpectrum_affineChart ι hι z).trans z.property⟩ =
+      affineChart j hj (AffineAnalytification.fiberHomeomorph v z) := by
+  refine (fiberHomeomorph X v).symm.injective (Subtype.ext ?_)
+  rw [Homeomorph.symm_apply_apply, coe_fiberHomeomorph_symm,
+    fromBaseChange_affineChart v ι hι j hj hjι, Homeomorph.symm_apply_apply]
+
+end Fiber
 
 end SchemeAnalytification
 

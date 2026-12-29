@@ -11,7 +11,6 @@ public import Mathlib.Analysis.Complex.Trigonometric
 public import Mathlib.Analysis.SpecialFunctions.Arcosh
 public import Mathlib.Analysis.SpecialFunctions.Artanh
 public import Mathlib.Analysis.SpecialFunctions.Sigmoid
-public import Mathlib.Analysis.SpecialFunctions.Trigonometric.ArctanDeriv
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Series
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
@@ -53,6 +52,8 @@ derivative. These facts support changes of variable in hypergeometric differenti
   because that derivative is at most `1`.
 * `Real.tanh_half` — `tanh (x / 2) = (exp x - 1) / (exp x + 1)`.
 * `Real.tendsto_tanh_atTop` and `Real.tendsto_tanh_atBot` — `Real.tanh` tends to `±1` at `±∞`.
+* `Real.mul_tanh_pow_nonneg` — `x * tanh y ^ n` is nonnegative for odd `n` when `x` and `y`
+  have the same sign.
 * `Real.hasDerivAt_inv_cosh` — the derivative of `(cosh x)⁻¹` is `-tanh x * (cosh x)⁻¹`.
 * `Real.one_add_exp_two_mul`, `Real.one_add_tanh`, `Real.one_sub_tanh`,
   `Real.one_sub_tanh_div_two`, `Real.one_add_tanh_div_two`, `Real.one_add_tanh_le` and
@@ -71,12 +72,12 @@ derivative. These facts support changes of variable in hypergeometric differenti
 * `Real.tendsto_sinh_atTop` — `Real.sinh` tends to infinity at `+∞`.
 * `Real.cosh_add_le_exp_abs_mul_cosh` — `cosh (x + y) ≤ exp |y| * cosh x`: a shift by `y` changes
   `Real.cosh` by a factor between `exp (-|y|)` and `exp |y|`.
+* `Real.cosh_dist_le_exp_dist_mul_cosh_dist` — in a pseudometric space,
+  `cosh (dist x z) ≤ exp (dist x y) * cosh (dist y z)`.
 * `Real.bijOn_cosh_sub_one_Ioi` — `u ↦ cosh u - 1` maps `(0, ∞)` bijectively onto `(0, ∞)`.
 * `Real.abs_lt_arcosh_iff`, `Real.abs_le_arcosh_iff` and `Real.image_cosh_Ioi_abs` — for
   `1 ≤ u`, `|s| < arcosh u ↔ cosh s < u` and `|s| ≤ arcosh u ↔ cosh s ≤ u`, so `Real.cosh` maps
   `(|s|, ∞)` onto `(cosh s, ∞)`.
-* `Real.hasDerivAt_log_tanh_div_two` and `Real.hasDerivAt_two_mul_arctan_exp` give primitives
-  of the hyperbolic cosecant and secant, with limits `0` and `π` at positive infinity.
 * `Real.hasDerivAt_log_cosh`, `Real.abs_sub_log_two_le_log_cosh` and `Real.log_cosh_le_abs` —
   `log (cosh x)` has derivative `tanh x` and lies between `|x| - log 2` and `|x|`, so it is a
   smooth version of `|x|`.
@@ -109,6 +110,8 @@ derivative. These facts support changes of variable in hypergeometric differenti
 * `Real.cosh_eq_one_add_two_mul_sinh_half_sq` — `cosh x = 1 + 2 * sinh (x / 2) ^ 2`, the
   half-argument formula that turns `cosh` into a square under the substitution
   `s = 2 sinh (x / 2)`.
+* `Real.cosh_add_one_div_cosh_sub_one` — `(cosh x + 1) / (cosh x - 1) = (tanh² (x / 2))⁻¹`,
+  written with `sinh (x / 2) / cosh (x / 2)`.
 * `Real.one_add_sq_div_two_le_cosh` — `1 + x ^ 2 / 2 ≤ cosh x`, the lower companion of
   Mathlib's `Real.cosh_le_exp_half_sq`, which bounds Laplace-type integrals of `exp (-c cosh x)`
   by Gaussian ones.
@@ -284,6 +287,15 @@ theorem tendsto_tanh_atBot : Filter.Tendsto tanh Filter.atBot (nhds (-1)) := by
   simpa [Function.comp_def, tanh_neg] using
     (tendsto_tanh_atTop.comp Filter.tendsto_neg_atBot_atTop).neg
 
+/-- An odd power of `tanh y` has the sign of `y`, so its product with any `x` of the same sign as
+`y` is nonnegative. -/
+theorem mul_tanh_pow_nonneg {x y : ℝ} (h : 0 ≤ x * y) {n : ℕ} (hn : Odd n) :
+    0 ≤ x * tanh y ^ n := by
+  rcases mul_nonneg_iff.1 h with ⟨hx, hy⟩ | ⟨hx, hy⟩
+  · exact mul_nonneg hx (pow_nonneg (tanh_nonneg_iff.2 hy) n)
+  · refine mul_nonneg_of_nonpos_of_nonpos hx (hn.pow_nonpos ?_)
+    exact not_lt.1 fun h' ↦ hy.not_gt (tanh_pos_iff.1 h')
+
 /-- `1 + tanh x = exp x / cosh x`, since `cosh x + sinh x = exp x`. -/
 theorem one_add_tanh (x : ℝ) : 1 + tanh x = exp x / cosh x := by
   have := (cosh_pos x).ne'
@@ -376,6 +388,16 @@ theorem cosh_eq_one_add_two_mul_sinh_half_sq (x : ℝ) : cosh x = 1 + 2 * sinh (
   have h := cosh_two_mul (x / 2)
   rw [show 2 * (x / 2) = x by ring, cosh_sq] at h
   linarith
+
+/-- The half-argument form of `(cosh x + 1) / (cosh x - 1)`: it is the reciprocal of
+`tanh² (x / 2) = (sinh (x / 2) / cosh (x / 2)) ^ 2`, since `cosh x + 1 = 2 cosh² (x / 2)` and
+`cosh x - 1 = 2 sinh² (x / 2)`. -/
+theorem cosh_add_one_div_cosh_sub_one (x : ℝ) :
+    (cosh x + 1) / (cosh x - 1) = ((sinh (x / 2) / cosh (x / 2)) ^ 2)⁻¹ := by
+  rw [div_pow, inv_div, cosh_eq_one_add_two_mul_sinh_half_sq,
+    show 1 + 2 * sinh (x / 2) ^ 2 + 1 = 2 * cosh (x / 2) ^ 2 by rw [cosh_sq]; ring,
+    show 1 + 2 * sinh (x / 2) ^ 2 - 1 = 2 * sinh (x / 2) ^ 2 by ring,
+    mul_div_mul_left _ _ two_ne_zero]
 
 /-- `1 + x ^ 2 / 2 ≤ cosh x`: the first two terms of the power series of `Real.cosh` bound it
 from below. -/
@@ -485,6 +507,17 @@ theorem cosh_add_le_exp_abs_mul_cosh (x y : ℝ) : cosh (x + y) ≤ exp |y| * co
   rw [cosh_eq, cosh_eq]
   linarith
 
+/-- In a pseudometric space, moving one of two points from `y` to `x` multiplies the hyperbolic
+cosine of their distance by at most `exp (dist x y)`. -/
+theorem cosh_dist_le_exp_dist_mul_cosh_dist {X : Type*} [PseudoMetricSpace X] (x y z : X) :
+    cosh (dist x z) ≤ exp (dist x y) * cosh (dist y z) := by
+  calc cosh (dist x z) ≤ cosh (dist y z + dist x y) := by
+        rw [cosh_le_cosh, abs_of_nonneg dist_nonneg, abs_of_nonneg (by positivity), add_comm]
+        exact dist_triangle x y z
+    _ ≤ exp (dist x y) * cosh (dist y z) := by
+        simpa only [abs_of_nonneg dist_nonneg] using
+          cosh_add_le_exp_abs_mul_cosh (dist y z) (dist x y)
+
 /-- The shifted hyperbolic cosine `u ↦ cosh u - 1` maps `(0, ∞)` bijectively onto `(0, ∞)`. -/
 theorem bijOn_cosh_sub_one_Ioi :
     Set.BijOn (fun u : ℝ ↦ cosh u - 1) (Set.Ioi 0) (Set.Ioi 0) := by
@@ -508,42 +541,6 @@ theorem image_cosh_Ioi_abs (s : ℝ) : cosh '' Set.Ioi |s| = Set.Ioi (cosh s) :=
   rw [← cosh_abs s]
   exact continuous_cosh.continuousOn.image_Ioi_of_strictMonoOn
     (cosh_strictMonoOn.mono (Set.Ici_subset_Ici.2 (abs_nonneg s))) tendsto_cosh_atTop
-
-/-- A primitive of the hyperbolic cosecant away from zero. -/
-theorem hasDerivAt_log_tanh_div_two {x : ℝ} (hx : x ≠ 0) :
-    HasDerivAt (fun t : ℝ ↦ log (tanh (t / 2))) (1 / sinh x) x := by
-  have hsinh := sinh_ne_zero.mpr (div_ne_zero hx two_ne_zero)
-  have ht : tanh (x / 2) ≠ 0 := by
-    rw [tanh_eq_sinh_div_cosh]
-    exact div_ne_zero hsinh (cosh_pos _).ne'
-  refine (((hasDerivAt_tanh (x / 2)).comp (h₂ := Real.tanh) x
-    ((hasDerivAt_id' x).div_const 2)).log ht).congr_deriv ?_
-  have hs : sinh x = 2 * sinh (x / 2) * cosh (x / 2) := by
-    rw [← sinh_two_mul, mul_div_cancel₀ _ two_ne_zero]
-  simp only [Function.comp_apply, tanh_eq_sinh_div_cosh, hs]
-  field_simp [hsinh]
-
-open Filter Topology in
-/-- The logarithmic primitive of the hyperbolic cosecant vanishes at infinity. -/
-theorem tendsto_log_tanh_div_two_atTop :
-    Tendsto (fun x : ℝ ↦ log (tanh (x / 2))) atTop (𝓝 0) := by
-  simpa using (tendsto_tanh_atTop.comp (tendsto_id.atTop_div_const two_pos)).log
-    (by norm_num : (1 : ℝ) ≠ 0)
-
-/-- A primitive of the hyperbolic secant. -/
-theorem hasDerivAt_two_mul_arctan_exp (x : ℝ) :
-    HasDerivAt (fun t : ℝ ↦ 2 * arctan (exp t)) (1 / cosh x) x := by
-  refine ((hasDerivAt_exp x).arctan.const_mul 2).congr_deriv ?_
-  rw [cosh_eq, exp_neg]
-  field_simp
-  ring
-
-open Filter Topology in
-/-- The primitive of the hyperbolic secant tends to π at infinity. -/
-theorem tendsto_two_mul_arctan_exp_atTop :
-    Tendsto (fun x : ℝ ↦ 2 * arctan (exp x)) atTop (𝓝 π) := by
-  simpa only [Function.comp_apply, mul_div_cancel₀ π two_ne_zero] using
-    ((tendsto_arctan_atTop.mono_right nhdsWithin_le_nhds).comp tendsto_exp_atTop).const_mul 2
 
 /-- The derivative of `log (cosh x)` is `tanh x`. -/
 theorem hasDerivAt_log_cosh (x : ℝ) :

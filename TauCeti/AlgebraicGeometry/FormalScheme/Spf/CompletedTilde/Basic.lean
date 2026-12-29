@@ -47,6 +47,8 @@ not finite, `i^* M~` need not be the completion of `M~`: for `A` noetherian its 
 
 * `TauCeti.FormalScheme.Spf.isFinitePresentation_pullbackTilde_obj`: `i^* M~` is coherent for a
   finitely presented module `M`.
+* `TauCeti.FormalScheme.Spf.pullbackTilde.hom_ext`: a morphism out of `i^* M~` is determined by its
+  values on the global sections given by the elements of `M`.
 * `PreservesFiniteLimits (pullbackTilde A)`, for `A` noetherian. Together with the preservation of
   colimits by a left adjoint, this makes `M ↦ M^Δ` exact: `PreservesFiniteLimits (completedTilde A)`
   and `PreservesFiniteColimits (completedTilde A)`.
@@ -91,13 +93,12 @@ variable {A} in
 /-- The module `i^* M~` on `Spf A` is coherent when `M` is finitely presented. -/
 theorem isFinitePresentation_pullbackTilde_obj (M : ModuleCat.{u} A)
     [Module.FinitePresentation A M] : ((pullbackTilde A).obj M).IsFinitePresentation := by
-  have := AlgebraicGeometry.isFinitePresentation_tilde (R := .of A) M
-  obtain ⟨P, hP⟩ := Scheme.Modules.exists_isFinite_presentation_of_isAffine (tilde (R := .of A) M)
   -- The equivalence of modules on the scheme `Spec A` with modules on it as a formal scheme is the
-  -- identity by definition, so `P` is also a presentation there. The arguments are explicit because
+  -- identity by definition, so `M~` is also coherent there. The instance is explicit because
   -- instance search does not see through this identification.
-  exact @Modules.isFinitePresentation_pullback_obj_of_presentation _ _ (ofSpfToSpec A)
-    ((Spec (.of A)).toFormalSchemeModulesEquiv.inverse.obj (tilde (R := .of A) M)) P hP
+  exact @Modules.isFinitePresentation_pullback _ _ (ofSpfToSpec A)
+    ((Spec (.of A)).toFormalSchemeModulesEquiv.inverse.obj (tilde (R := .of A) M))
+    (AlgebraicGeometry.isFinitePresentation_tilde (R := .of A) M)
 
 /-- The module associated with the `A`-module `A` is the structure sheaf: `A^Δ ≅ 𝒪`. -/
 noncomputable def pullbackTildeSelfIso :
@@ -107,6 +108,13 @@ noncomputable def pullbackTildeSelfIso :
   letI e : (Spec (.of A)).toFormalSchemeModulesEquiv.inverse.obj
       (tilde (R := .of A) (ModuleCat.of A A)) ≅ SheafOfModules.unit _ := tildeSelf (R := .of A)
   (Modules.pullback (ofSpfToSpec A)).mapIso e ≪≫ Modules.pullbackObjUnitIso (ofSpfToSpec A)
+
+/-- The isomorphism `A^Δ ≅ 𝒪` is the inverse image of `A~ ≅ 𝒪`, followed by `i^* 𝒪 ≅ 𝒪`. -/
+theorem pullbackTildeSelfIso_hom :
+    (pullbackTildeSelfIso A).hom = (Modules.pullback (ofSpfToSpec A)).map
+      ((Spec (.of A)).toFormalSchemeModulesEquiv.inverse.map (tildeSelf (R := .of A)).hom) ≫
+        (Modules.pullbackObjUnitIso (ofSpfToSpec A)).hom :=
+  (rfl)
 
 instance : (pullbackTilde A).IsLeftAdjoint := by
   have h : (tilde.functor (.of A)).IsLeftAdjoint :=
@@ -235,6 +243,26 @@ theorem sectionsFunctor_map_toGlobalSections {M N : ModuleCat.{u} A} (g : M ⟶ 
   exact (sectionsFunctor_map_unitApp g ⊤ _).trans
     (congrArg (unitApp N ⊤) (AlgebraicGeometry.tilde_map_val_app_toOpen (R := .of A) g ⊤ m))
 
+/-- Two morphisms out of `i^* M~` are equal if they agree on the global sections given by the
+elements of `M`. The ring `A` need not be noetherian. -/
+theorem hom_ext {M : ModuleCat.{u} A} {F : (ofSpf A).Modules} {φ ψ : (pullbackTilde A).obj M ⟶ F}
+    (h : ∀ m : M, (Modules.sectionsFunctor (ofSpf A) ⊤).map φ (toGlobalSections M m) =
+      (Modules.sectionsFunctor (ofSpf A) ⊤).map ψ (toGlobalSections M m)) : φ = ψ := by
+  let adj := SheafOfModules.pullbackPushforwardAdjunction (toRingCatSheafHom (ofSpfToSpec A))
+  let G := (Spec (.of A)).toFormalSchemeModulesEquiv.inverse.obj (tilde (R := .of A) M)
+  -- The adjoint `M~ ⟶ i_* F` of `χ` sends the section of `M~` given by `m` to the value of `χ` on
+  -- the section of `i^* M~` given by `m`. By definition, `i^* M~` is the inverse image of `G`, and
+  -- sections of `i_* F` over `⊤` are sections of `F` over `⊤`.
+  have key (χ : (pullbackTilde A).obj M ⟶ F) (m : M) :
+      (adj.homEquiv G F χ).val.app (op ⊤) (tilde.toOpen (R := .of A) M ⊤ m) =
+        (Modules.sectionsFunctor (ofSpf A) ⊤).map χ (toGlobalSections M m) := by
+    refine (congrArg (fun k ↦ k.val.app (op ⊤) (tilde.toOpen (R := .of A) M ⊤ m))
+      (adj.homEquiv_unit G F χ)).trans ?_
+    rw [toGlobalSections_apply, unitApp_apply]
+    exact (SheafOfModules.openSectionsFunctor_map_apply (U := ⊤) χ _).symm
+  exact (adj.homEquiv G F).injective <| AlgebraicGeometry.tilde_hom_ext (R := .of A) fun m ↦
+    (key φ m).trans ((h m).trans (key ψ m).symm)
+
 /-- The isomorphism `A^Δ ≅ 𝒪` sends the global section given by `a ∈ A` to the global function `a`
 of `Spf A`. As these sections generate `A^Δ`, this determines the isomorphism. -/
 @[simp]
@@ -285,8 +313,6 @@ variable [IsNoetherianRing A]
 /-- For a noetherian adic ring `A`, the functor `M ↦ i^* M~` is left exact, since `i` is flat. It is
 also right exact, being a left adjoint. -/
 instance : PreservesFiniteLimits (pullbackTilde A) := by
-  have := Modules.preservesFiniteLimits_pullback_of_flat (ofSpfToSpec A)
-    fun p ↦ flat_stalkMap_ofSpfToSpec (A := A) p
   dsimp only [pullbackTilde]
   infer_instance
 

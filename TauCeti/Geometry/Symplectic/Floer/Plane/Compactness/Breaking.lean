@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Compactness.End
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.LimitOrbit
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Regularity
+import TauCeti.Geometry.Symplectic.Floer.Plane.End.Data
 import TauCeti.MeasureTheory.Measure.Lebesgue.Basic
 
 /-!
@@ -258,8 +259,8 @@ theorem
       (uncurry fun (w : ℝ × ℝ) x ↦ p.endSign * H (p.endSign * w.2) x) :=
     hHs'.comp ((contDiff_snd.contMDiff.comp contMDiff_fst).prodMk contMDiff_snd)
   -- The end structures have period one, since the end lift does.
-  have hJper (t : ℝ) : Jend (t + 1) = Jend t := funext fun x ↦ by
-    rw [← hJ T₀ (t + 1) x le_rfl, ← hJ T₀ t x le_rfl, realChart_cylindricalEndLift_add_one]
+  have hJper : Periodic Jend 1 :=
+    periodic_endStructure_of_eq fun ζ hζ ↦ funext fun x ↦ hJ ζ.1 ζ.2 x hζ
   obtain ⟨δ, hδ, h1⟩ :=
     exists_pos_forall_tendsto_setIntegral_floerEnergyDensity_ball_off_finset_translates_of_ends_Ici
       hω (Ks := fun _ _ ↦ 0) (Kt := fun w x ↦ p.endSign * H (p.endSign * w.2) x)

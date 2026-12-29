@@ -10,6 +10,7 @@ public import TauCeti.Analysis.SpecialFunctions.Legendre.SecondKind.Basic
 import all TauCeti.Analysis.SpecialFunctions.Legendre.SecondKind.Basic
 import Mathlib.Analysis.SpecialFunctions.Sqrt
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
+import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 
 /-!
 # Argument derivative and boundary flux of the Legendre function of the second kind
@@ -19,6 +20,13 @@ interval `1 < t`. Its argument derivative is expressed in terms of `Q_ν` and `Q
 We use this formula to prove that `(1 - t²) Q_ν'(t) → 1` as `t → 1⁺`. For the radial Green
 function `g_s(r) = -2 Q_{s-1}(cosh r)`, this gives the limiting outward flux
 `2π sinh(r) g_s'(r) → 4π` around the pole.
+
+Away from `t = 1` the same formula, together with Legendre's equation for `Q_ν''`, shows that each
+derivative gains one order of decay over `Q_ν = O(t^{-(re ν + 1)})`
+(`Complex.isBigO_legendreQ_rpow_Ici`): on `[t₀, ∞)` with `1 < t₀`,
+`Q_ν' = O(t^{-(re ν + 2)})` and `Q_ν'' = O(t^{-(re ν + 3)})` uniformly
+(`Complex.isBigO_deriv_legendreQ_rpow_Ici`, `Complex.isBigO_iterate_deriv_two_legendreQ_rpow_Ici`).
+These bounds let series of point-pair invariants `g_s` be differentiated term by term.
 
 ## References
 
@@ -150,5 +158,61 @@ theorem tendsto_one_sub_sq_mul_deriv_legendreQ_nhdsGT_one {ν : ℂ} (hν : -1 <
   rw [(hasDerivAt_legendreQ_right hν ht').deriv]
   field_simp
   ring
+
+/-! ### Decay of the derivatives -/
+
+section Decay
+
+variable {ν : ℂ} {t₀ : ℝ}
+
+/-- **Uniform decay of `Q_ν'`**: for `-1 < re ν` and `1 < t₀`,
+`Q_ν'(t) = O(t ^ (-(re ν + 2)))` uniformly on `[t₀, ∞)`. -/
+theorem isBigO_deriv_legendreQ_rpow_Ici (hν : -1 < ν.re) (ht₀ : 1 < t₀) :
+    deriv (legendreQ ν) =O[𝓟 (Ici t₀)] fun t ↦ t ^ (-(ν.re + 2)) := by
+  have hν' : -1 < (ν + 1).re := by rw [add_re, one_re]; linarith
+  have hl : ∀ᶠ t in 𝓟 (Ici t₀), 0 < t :=
+    eventually_principal.2 fun t ht ↦ by linarith [ht.out]
+  -- `Q_ν' = (ν + 1) (t² - 1)⁻¹ (Q_{ν+1} - t Q_ν)`
+  have he : deriv (legendreQ ν) =ᶠ[𝓟 (Ici t₀)]
+      fun t ↦ (ν + 1) * (((t : ℂ) ^ 2 - 1)⁻¹ * (legendreQ (ν + 1) t - t * legendreQ ν t)) :=
+    eventually_principal.2 fun t ht ↦ by
+      rw [(hasDerivAt_legendreQ_right hν (ht₀.trans_le ht)).deriv, div_eq_mul_inv, mul_assoc]
+  have hQ₁ : legendreQ (ν + 1) =O[𝓟 (Ici t₀)] fun t ↦ t ^ (-ν.re) :=
+    (isBigO_legendreQ_rpow_Ici hν' ht₀).trans
+      (TauCeti.isBigO_rpow_rpow_Ici (by rw [add_re, one_re]; linarith)
+        (zero_lt_one.trans ht₀))
+  have htQ : (fun t ↦ (t : ℂ) * legendreQ ν t) =O[𝓟 (Ici t₀)] fun t ↦ t ^ (-ν.re) :=
+    (isBigO_legendreQ_rpow_Ici hν ht₀).ofReal_mul_rpow (by ring)
+  refine (((TauCeti.isBigO_inv_sq_sub_one_Ici ht₀).mul (hQ₁.sub htQ)).const_mul_left _).congr'
+    he.symm (hl.mono fun t ht0 ↦ ?_)
+  dsimp only
+  rw [← Real.rpow_add ht0]
+  ring_nf
+
+/-- **Uniform decay of `Q_ν''`**: for `-1 < re ν` and `1 < t₀`,
+`Q_ν''(t) = O(t ^ (-(re ν + 3)))` uniformly on `[t₀, ∞)`. -/
+theorem isBigO_iterate_deriv_two_legendreQ_rpow_Ici (hν : -1 < ν.re) (ht₀ : 1 < t₀) :
+    deriv^[2] (legendreQ ν) =O[𝓟 (Ici t₀)] fun t ↦ t ^ (-(ν.re + 3)) := by
+  have hl : ∀ᶠ t in 𝓟 (Ici t₀), 0 < t :=
+    eventually_principal.2 fun t ht ↦ by linarith [ht.out]
+  -- Legendre's equation gives `Q_ν'' = (t² - 1)⁻¹ (ν (ν + 1) Q_ν - 2 t Q_ν')`.
+  have he : deriv^[2] (legendreQ ν) =ᶠ[𝓟 (Ici t₀)] fun t ↦ ((t : ℂ) ^ 2 - 1)⁻¹ *
+      (ν * (ν + 1) * legendreQ ν t - 2 * (t * deriv (legendreQ ν) t)) :=
+    eventually_principal.2 fun t ht ↦ by
+      have ht1 : 1 < t := ht₀.trans_le ht
+      have hne : (t : ℂ) ^ 2 - 1 ≠ 0 := by exact_mod_cast (by nlinarith : t ^ 2 - 1 ≠ 0)
+      rw [eq_inv_mul_iff_mul_eq₀ hne]
+      linear_combination (-1 : ℂ) * legendreQ_ode hν ht1
+  have htQ' : (fun t ↦ (t : ℂ) * deriv (legendreQ ν) t) =O[𝓟 (Ici t₀)]
+      fun t ↦ t ^ (-(ν.re + 1)) :=
+    (isBigO_deriv_legendreQ_rpow_Ici hν ht₀).ofReal_mul_rpow (by ring)
+  refine ((TauCeti.isBigO_inv_sq_sub_one_Ici ht₀).mul
+    (((isBigO_legendreQ_rpow_Ici hν ht₀).const_mul_left _).sub
+      (htQ'.const_mul_left _))).congr' he.symm (hl.mono fun t ht0 ↦ ?_)
+  dsimp only
+  rw [← Real.rpow_add ht0]
+  ring_nf
+
+end Decay
 
 end Complex

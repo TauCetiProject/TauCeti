@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.Basic
 public import TauCeti.AlgebraicGeometry.ProjectiveBundle.Basic
+import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.ClosedImmersion
 import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.Quasicoherent
 import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.Restrict
 import TauCeti.AlgebraicGeometry.Cohomology.OpenImmersion
@@ -15,6 +16,7 @@ import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveSpace.TwistingSheaf
 import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveSpace.Vanishing
 import TauCeti.AlgebraicGeometry.Morphisms.Affine.TargetLocal
 import TauCeti.AlgebraicGeometry.ProjectiveBundle.Chart
+import TauCeti.AlgebraicGeometry.ProjectiveBundle.RankOne
 import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Frame
 
 /-!
@@ -46,6 +48,8 @@ projective space over `Γ(S, U)`, on which the cohomology of `𝒪(n)` is known.
   the case of a vector bundle of rank at most `q`.
 * `projectiveBundle.isZero_higherDirectImage_projection_of_rank_le`, in the namespace
   `TauCeti.AlgebraicGeometry.ProjectiveBundles`: the case of a vector bundle for `π` itself.
+* `projectiveBundle.isZero_higherDirectImage_projection_of_rank_le_one`: if `E` has rank at most
+  one, then `R^q π_* F = 0` for `q > 0` and every sheaf of modules `F`, quasi-coherent or not.
 * `projectiveBundle.isZero_higherDirectImage_twistingSheaf`: `R^q π_* 𝒪(n) = 0` for `q > 0`,
   provided `-rank E < n` wherever `E` has rank `q + 1`.
 * `projectiveBundle.isZero_pushforward_twistingSheaf_of_neg`: `π_* 𝒪(n) = 0` for `n < 0` if `E` has
@@ -130,6 +134,27 @@ theorem isZero_higherDirectImage_projection_of_rank_le (E : FiniteLocallyFreeShe
     (𝟙 _ : _ ⟶ projectiveBundle S E.obj)
       |>.isZero_higherDirectImage_of_rank_le_of_isAffineHom_to_projectiveBundle F hq
 
+/-- **Projective bundles of rank at most one.** If the vector bundle `E` has rank at most one, then
+`R^q π_* F = 0` for every `q ≠ 0` and every sheaf of modules `F` on `P(E)`, quasi-coherent or not:
+locally on `S`, the projection `π` is an isomorphism or its source is empty. -/
+theorem isZero_higherDirectImage_projection_of_rank_le_one (E : FiniteLocallyFreeSheaf S)
+    (hE : ∀ x, E.rank x ≤ 1) (F : (projectiveBundle S E.obj).Modules) {q : ℕ} (hq : q ≠ 0) :
+    IsZero (((projection S E.obj).higherDirectImage q).obj F) := by
+  obtain ⟨q, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hq
+  obtain ⟨U, hU, hcover, hb⟩ := E.exists_isAffineOpen_iSup_eq_top_basis_sections
+  refine ((projection S E.obj).isZero_higherDirectImage_iff_of_iSup_eq_top U hcover _ _).2
+    fun x ↦ ?_
+  obtain hx | hx := Nat.le_one_iff_eq_zero_or_eq_one.1 (hE x)
+  · -- `Γ(E, U x)` is the value of the sections functor by definition
+    have : Subsingleton ((Scheme.Modules.sectionsFunctor (U x)).obj E.obj) :=
+      ((hb x).some.reindex (finCongr hx)).equivFun.toEquiv.subsingleton
+    have : IsEmpty (projection S E.obj ⁻¹ᵁ U x).toScheme :=
+      Function.isEmpty (projectionChartIso (hU x)).hom
+    exact Scheme.Hom.isZero_higherDirectImage_of_isEmpty _ _ _
+  · have := isIso_projection_morphismRestrict_of_linearEquiv (hU x)
+      (((hb x).some.reindex (finCongr hx)).equivFun ≪≫ₗ LinearEquiv.funUnique (Fin 1) _ _)
+    exact Scheme.Hom.isZero_higherDirectImage_succ_of_isClosedImmersion _ _ _
+
 section TwistingSheaf
 
 open Scheme.Modules _root_.AlgebraicGeometry.Scheme.Modules
@@ -169,12 +194,11 @@ theorem isZero_higherDirectImage_twistingSheaf {q : ℕ} (hq : q ≠ 0) {n : ℤ
     (h : ∀ x, E.rank x = q + 1 → -(E.rank x : ℤ) < n) :
     IsZero (((projection S E.obj).higherDirectImage q).obj (twistingSheaf S E.obj n).obj) := by
   refine isZero_higherDirectImage_twistingSheaf_of_frames E fun x R M _ _ _ b ↦ ?_
-  rcases lt_trichotomy (E.rank x) (q + 1) with hx | hx | hx
-  · exact b.subsingleton_cohomology_proj_of_card_le _ _ (by simpa using hx)
+  by_cases hx : E.rank x = q + 1
   · exact b.subsingleton_cohomology_twistingSheaf_of_neg_card_lt (by simpa using h x hx)
       (Nat.pos_of_ne_zero hq)
-  · exact b.subsingleton_cohomology_twistingSheaf_of_lt_card n (Nat.pos_of_ne_zero hq)
-      (by simpa using hx)
+  exact b.subsingleton_cohomology_twistingSheaf_of_card_ne n (Nat.pos_of_ne_zero hq)
+    (by simpa using hx)
 
 /-- The direct image of a negative twist of a projective bundle vanishes if `E` has rank one
 nowhere. Where `E` is a line bundle, `π` is an isomorphism and `π_* 𝒪(n)` is invertible. -/

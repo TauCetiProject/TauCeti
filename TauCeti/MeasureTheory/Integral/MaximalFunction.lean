@@ -40,9 +40,10 @@ import TauCeti.MeasureTheory.Integral.Average
 -- `TauCeti.Analysis.Normed.Module.Ball` is imported privately: it supplies
 -- `TauCeti.preimage_smul_ball_smul_norm` inside the proof of the dilation invariance.
 import TauCeti.Analysis.Normed.Module.Ball
--- `TauCeti.MeasureTheory.Covering.DensityTheorem` is imported privately: Lebesgue's
--- differentiation theorem along balls, `IsUnifLocDoublingMeasure.ae_tendsto_setLAverage_ball`, is
--- used only inside the proof of `TauCeti.ae_enorm_le_maximalFunction`.
+-- `TauCeti.MeasureTheory.Covering.DensityTheorem` is imported privately: the lower bound for the
+-- averages over small balls,
+-- `IsUnifLocDoublingMeasure.ae_forall_lt_eventually_lt_setLAverage_ball`, is used only inside the
+-- proof of `TauCeti.ae_enorm_le_maximalFunction`.
 import TauCeti.MeasureTheory.Covering.DensityTheorem
 -- `TauCeti.MeasureTheory.Integral.Dilation` and `Mathlib.Analysis.Normed.Affine.AddTorsor` are
 -- imported privately: the homothety scaling of the lower Lebesgue integral,
@@ -1041,27 +1042,16 @@ theorem ae_enorm_eq_zero_of_maximalFunction_eq_zero {f : E → F}
   exact (lintegral_eq_zero_iff' hf.restrict).1 (hav.resolve_right measure_ball_lt_top.ne)
 
 /-- **The maximal function dominates the function**: `‖f x‖ₑ ≤ M f x` for almost every `x`. By
-Lebesgue's differentiation theorem, at almost every `x` the averages of `‖f‖ₑ` over the balls
-centred at `x` tend to `‖f x‖ₑ`, and each of them is at most `M f x`. No integrability of `f` is
-needed. -/
+Lebesgue's differentiation theorem, at almost every `x` the averages of `‖f‖ₑ` over the small balls
+centred at `x` exceed every `t < ‖f x‖ₑ`, and each of them is at most `M f x`. No integrability of
+`f` is needed. -/
 theorem ae_enorm_le_maximalFunction {f : E → F} (hf : AEMeasurable (fun x => ‖f x‖ₑ) μ) :
     ∀ᵐ x ∂μ, ‖f x‖ₑ ≤ maximalFunction μ f x := by
-  -- Lebesgue's differentiation theorem is applied to the truncations `min ‖f‖ₑ k`: they are
-  -- bounded by `k`, so their integrals are finite near every point.
-  have htrunc (k : ℕ) : ∀ᵐ x ∂μ, min ‖f x‖ₑ k ≤ maximalFunction μ f x := by
-    have := μ.isLocallyFiniteMeasure_smul (ENNReal.natCast_ne_top k)
-    have : IsLocallyFiniteMeasure (μ.withDensity fun y => min ‖f y‖ₑ k) :=
-      Measure.isLocallyFiniteMeasure_of_le
-        ((withDensity_mono (.of_forall fun _ => min_le_right _ _)).trans (withDensity_const _).le)
-    filter_upwards [IsUnifLocDoublingMeasure.ae_tendsto_setLAverage_ball μ
-      (f := fun y => min ‖f y‖ₑ k) (hf.min aemeasurable_const)] with x hx
-    refine le_of_tendsto hx (eventually_nhdsWithin_of_forall fun r (hr : 0 < r) => ?_)
-    exact (setLAverage_mono_ae _ (.of_forall fun _ => min_le_left _ _)).trans
-      (setLAverage_le_maximalFunction μ f x hr)
-  filter_upwards [ae_all_iff.2 htrunc] with x hx
-  by_contra! hlt
-  obtain ⟨k, hk⟩ := ENNReal.exists_nat_gt hlt.ne_top
-  exact (lt_min hlt hk).not_ge (hx k)
+  filter_upwards [IsUnifLocDoublingMeasure.ae_forall_lt_eventually_lt_setLAverage_ball μ hf]
+    with x hx
+  refine le_of_forall_lt fun t ht => ?_
+  obtain ⟨r, hr, hr0⟩ := ((hx t ht).and self_mem_nhdsWithin).exists
+  exact hr.trans_le (setLAverage_le_maximalFunction μ f x hr0)
 
 section Weighted
 

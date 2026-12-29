@@ -45,12 +45,18 @@ the transition maps of the functor of lattices of the Witt vector affine Grassma
   coordinatewise image of the lattice.
 * `TauCeti.ProjectiveLattice.toSubmodule_awayNatCastBaseChange_le_iff`: it lies in a submodule
   exactly when the coordinatewise image of every vector of the lattice does.
-* `TauCeti.ProjectiveLattice.awayNatCastBaseChangeEquiv`: it is isomorphic to `B' ⊗[B] Λ`.
+* `TauCeti.ProjectiveLattice.awayNatCastBaseChangeEquiv`: it is isomorphic to `B' ⊗[B] Λ`,
+  naturally in `B'` (`TauCeti.ProjectiveLattice.awayNatCastBaseChangeEquiv_rTensor`).
+* `TauCeti.ProjectiveLattice.awayNatCastBaseChangeMap`: the semilinear map from `Λ` to its base
+  change, which exhibits it as a base change of modules
+  (`TauCeti.ProjectiveLattice.isBaseChange_of_eq_awayNatCastBaseChangeMap`).
 * `TauCeti.ProjectiveLattice.compLeft_mem_awayNatCastBaseChange_iff`: whether it contains the image
   of a vector is detected by the linear functionals on the lattice.
 * `TauCeti.ProjectiveLattice.awayNatCastBaseChange_mono`: inclusions are preserved.
 * `TauCeti.ProjectiveLattice.awayNatCastBaseChange_id`,
   `TauCeti.ProjectiveLattice.awayNatCastBaseChange_comp`: functoriality.
+* `TauCeti.ProjectiveLattice.awayNatCastBaseChange_bijective`: base change along a bijective ring
+  map is bijective.
 * `TauCeti.ProjectiveLattice.awayNatCastBaseChange_standard`: the standard lattice is preserved.
 * `TauCeti.ProjectiveLattice.awayNatCastBaseChange_GL_smul`: compatibility with `GL ι (B[1/n])`,
   in particular with the multiples `n^k Λ`
@@ -208,6 +214,78 @@ theorem awayNatCastBaseChangeEquiv_tmul
   refine (baseChangeEquiv_tmul _ _ _ b x).trans (congrArg (b • ·) (funext fun i ↦ ?_))
   simp [RingHom.algebraMap_toAlgebra]
 
+/-- **The comparison is natural.** Let `f : B →+* B'` and `f' : B →+* B''` be ring maps and
+`φ : B' → B''` a map of `B`-algebras for the algebra structures they define. The comparison for `f'`
+composed with `φ ⊗ Λ` is the comparison for `f` followed by the coordinatewise map
+`B'[1/n]^ι → B''[1/n]^ι` induced by `φ`. -/
+theorem awayNatCastBaseChangeEquiv_rTensor {B'' : Type*} [CommRing B'']
+    [FaithfulSMul B'' (Localization.Away (n : B''))] (f' : B →+* B'')
+    (Λ : ProjectiveLattice B (Localization.Away (n : B)) (ι → Localization.Away (n : B))) :
+    letI := f.toAlgebra
+    letI := f'.toAlgebra
+    ∀ (φ : B' →ₐ[B] B'') (z : B' ⊗[B] Λ.toSubmodule),
+      (Λ.awayNatCastBaseChangeEquiv f' (φ.toLinearMap.rTensor _ z) :
+          ι → Localization.Away (n : B'')) =
+        (Localization.awayNatCastMap n (φ : B' →+* B'')).compLeft ι
+          (Λ.awayNatCastBaseChangeEquiv f z) := by
+  let := f.toAlgebra
+  let := f'.toAlgebra
+  intro φ z
+  have hφ : (φ : B' →+* B'').comp f = f' := φ.comp_algebraMap
+  induction z with
+  | add z w hz hw => simp only [map_add, Submodule.coe_add, hz, hw]
+  | tmul b x =>
+    rw [LinearMap.rTensor_tmul, awayNatCastBaseChangeEquiv_tmul, awayNatCastBaseChangeEquiv_tmul,
+      Localization.compLeft_awayNatCastMap_smul]
+    refine congrArg (φ b • ·) (funext fun i ↦ ?_)
+    simp only [← hφ, Localization.awayNatCastMap_comp, RingHom.compLeft_apply,
+      Function.comp_apply, RingHom.comp_apply]
+
+/-- The map `Λ → Λ'` from a lattice to its base change `Λ'` along `f` which applies
+`B[1/n] → B'[1/n]` to the coordinates. -/
+noncomputable def awayNatCastBaseChangeMap
+    {Λ : ProjectiveLattice B (Localization.Away (n : B)) (ι → Localization.Away (n : B))}
+    {Λ' : ProjectiveLattice B' (Localization.Away (n : B')) (ι → Localization.Away (n : B'))}
+    (h : Λ.awayNatCastBaseChange f = Λ') : Λ.toSubmodule →ₛₗ[f] Λ'.toSubmodule :=
+  ((Localization.awayNatCastSemilinearMap n f).compLeftSemilinear ι).restrict fun v hv ↦
+    h ▸ (congrFun (Localization.coe_compLeftSemilinear_awayNatCastSemilinearMap n f ι) v).symm ▸
+      compLeft_mem_awayNatCastBaseChange f hv
+
+/-- The map from a lattice to its base change applies `B[1/n] → B'[1/n]` to the coordinates. -/
+@[simp]
+theorem coe_awayNatCastBaseChangeMap
+    {Λ : ProjectiveLattice B (Localization.Away (n : B)) (ι → Localization.Away (n : B))}
+    {Λ' : ProjectiveLattice B' (Localization.Away (n : B')) (ι → Localization.Away (n : B'))}
+    (h : Λ.awayNatCastBaseChange f = Λ') (v : Λ.toSubmodule) :
+    (awayNatCastBaseChangeMap f h v : ι → Localization.Away (n : B')) =
+      (Localization.awayNatCastMap n f).compLeft ι v :=
+  congrFun (Localization.coe_compLeftSemilinear_awayNatCastSemilinearMap n f ι) _
+
+/-- The map from a lattice to its base change along the identity is the identity. -/
+@[simp]
+theorem awayNatCastBaseChangeMap_id [FaithfulSMul B (Localization.Away (n : B))]
+    {Λ : ProjectiveLattice B (Localization.Away (n : B)) (ι → Localization.Away (n : B))}
+    (h : Λ.awayNatCastBaseChange (.id B) = Λ) (v : Λ.toSubmodule) :
+    awayNatCastBaseChangeMap (.id B) h v = v :=
+  Subtype.ext <| (coe_awayNatCastBaseChangeMap _ h v).trans <|
+    congrFun (Localization.coe_compLeft_awayNatCastMap_id n ι) _
+
+/-- The map from a lattice `Λ` to its base change `Λ'` along `B → B'` is a base change of modules:
+it induces an isomorphism `B' ⊗[B] Λ ≃ Λ'`. The map is written as a linear map `l`. -/
+theorem isBaseChange_of_eq_awayNatCastBaseChangeMap [i : Algebra B B']
+    {Λ : ProjectiveLattice B (Localization.Away (n : B)) (ι → Localization.Away (n : B))}
+    {Λ' : ProjectiveLattice B' (Localization.Away (n : B')) (ι → Localization.Away (n : B'))}
+    (h : Λ.awayNatCastBaseChange (algebraMap B B') = Λ') (l : Λ.toSubmodule →ₗ[B] Λ'.toSubmodule)
+    (hl : ∀ v, l v = awayNatCastBaseChangeMap (algebraMap B B') h v) : IsBaseChange B' l := by
+  -- Write the algebra structure as that defined by a ring map `f`.
+  obtain ⟨f, hf⟩ : ∃ f : B →+* B', f.toAlgebra = i := ⟨algebraMap B B', toAlgebra_algebraMap⟩
+  subst hf h
+  let := f.toAlgebra
+  refine .of_equiv (Λ.awayNatCastBaseChangeEquiv f) fun v ↦ Subtype.ext ?_
+  -- `algebraMap B B'` is `f`, by definition of `f.toAlgebra`.
+  exact (awayNatCastBaseChangeEquiv_tmul ..).trans <| (one_smul ..).trans <|
+    (coe_awayNatCastBaseChangeMap f rfl v).symm.trans (congrArg Subtype.val (hl v).symm)
+
 /-- **Membership in a base change is detected by linear functionals.** Let `v` be a vector with
 `n ^ m • v ∈ Λ`. The coordinatewise image of `v` lies in the base change of `Λ` along `f` exactly
 when, for every linear functional `g` on `Λ`, the image `f (g (n ^ m • v))` is divisible by
@@ -298,6 +376,38 @@ theorem awayNatCastBaseChange_comp (g : B' →+* B'')
   rw [← toSubmodule_inj]
   simp only [toSubmodule_awayNatCastBaseChange, ← coe_toSubmodule]
   exact Localization.span_compLeft_awayNatCastMap_comp_image n f g ι _
+
+/-- The maps from a lattice to its base changes compose. -/
+@[simp]
+theorem awayNatCastBaseChangeMap_comp_awayNatCastBaseChangeMap {g : B' →+* B''} {k : B →+* B''}
+    [hk : RingHomCompTriple f g k]
+    {Λ : ProjectiveLattice B (Localization.Away (n : B)) (ι → Localization.Away (n : B))}
+    {Λ' : ProjectiveLattice B' (Localization.Away (n : B')) (ι → Localization.Away (n : B'))}
+    {Λ'' : ProjectiveLattice B'' (Localization.Away (n : B'')) (ι → Localization.Away (n : B''))}
+    (h : Λ.awayNatCastBaseChange f = Λ') (h' : Λ'.awayNatCastBaseChange g = Λ'') :
+    (awayNatCastBaseChangeMap g h').comp (awayNatCastBaseChangeMap f h) =
+      awayNatCastBaseChangeMap k (by rw [← hk.comp_eq, awayNatCastBaseChange_comp, h, h']) := by
+  ext v i
+  simp only [LinearMap.comp_apply, coe_awayNatCastBaseChangeMap, ← hk.comp_eq,
+    Localization.awayNatCastMap_comp, RingHom.compLeft_apply, Function.comp_apply,
+    RingHom.comp_apply]
+
+/-- Base change of lattices along a bijective ring map is bijective. -/
+theorem awayNatCastBaseChange_bijective (hf : Function.Bijective f) :
+    Function.Bijective (awayNatCastBaseChange f :
+      ProjectiveLattice B (Localization.Away (n : B)) (ι → Localization.Away (n : B)) → _) := by
+  have : FaithfulSMul B (Localization.Away (n : B)) := by
+    refine (faithfulSMul_iff_algebraMap_injective _ _).mpr
+      (Function.Injective.of_comp (f := Localization.awayNatCastMap n f) ?_)
+    simpa only [Function.comp_def, Localization.awayNatCastMap_algebraMap] using
+      (FaithfulSMul.algebraMap_injective B' (Localization.Away (n : B'))).comp hf.1
+  let e := RingEquiv.ofBijective f hf
+  refine Function.bijective_iff_has_inverse.mpr
+    ⟨awayNatCastBaseChange (e.symm : B' →+* B), fun Λ ↦ ?_, fun Λ ↦ ?_⟩
+  · have h : (e.symm : B' →+* B).comp f = RingHom.id B := e.symm_toRingHom_comp_toRingHom
+    rw [← awayNatCastBaseChange_comp, h, awayNatCastBaseChange_id]
+  · have h : f.comp (e.symm : B' →+* B) = RingHom.id B' := e.toRingHom_comp_symm_toRingHom
+    rw [← awayNatCastBaseChange_comp, h, awayNatCastBaseChange_id]
 
 /-- The base change of the standard lattice is the standard lattice. -/
 @[simp]

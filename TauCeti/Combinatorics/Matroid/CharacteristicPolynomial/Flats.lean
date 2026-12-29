@@ -8,6 +8,8 @@ module
 public import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.CharPoly
 public import TauCeti.Combinatorics.Matroid.CharacteristicPolynomial.Basic
 public import TauCeti.Combinatorics.Matroid.Flat.Mobius
+import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra
+import TauCeti.Combinatorics.Matroid.Flat.Interval
 
 /-!
 # The characteristic polynomial as a sum over flats
@@ -17,7 +19,9 @@ Möbius value `μ(⊥, F)` in the lattice of flats (`Matroid.Flat.mu_bot_eq_sum`
 preserves rank, each flat contributes `μ(⊥, F) X^(r(M) - r(F))` to the polynomial
 (`Matroid.characteristicPolynomial_eq_sum_flats`). So the polynomial of `M` is the characteristic
 polynomial `TauCeti.charPoly` of the lattice of flats, graded by the rank
-(`Matroid.characteristicPolynomial_eq_charPoly_flat`).
+(`Matroid.characteristicPolynomial_eq_charPoly_flat`). In particular it depends only on the lattice
+of flats (`Matroid.characteristicPolynomial_eq_of_orderIso`), and it is monic of degree the rank of
+`M` (`Matroid.monic_characteristicPolynomial`, `Matroid.natDegree_characteristicPolynomial`).
 
 For a matroid consisting of a single loop, the two subsets cancel in Whitney's sum, whereas
 the only flat contributes one to the sum over flats.
@@ -61,5 +65,29 @@ theorem characteristicPolynomial_eq_charPoly_flat [M.Loopless] [Fintype M.Flat] 
   classical
   rw [characteristicPolynomial_eq_sum_flats, TauCeti.charPoly_def, Icc_bot_top]
   simp only [Flat.grade_eq_toNat_eRk, Flat.coe_top, eRk_ground]
+
+/-- The characteristic polynomial of a finite loopless matroid is monic. -/
+theorem monic_characteristicPolynomial [M.Loopless] : M.characteristicPolynomial.Monic := by
+  have := Fintype.ofFinite M.Flat
+  rw [characteristicPolynomial_eq_charPoly_flat]
+  exact TauCeti.monic_charPoly _
+
+/-- The degree of the characteristic polynomial of a finite loopless matroid is the rank. -/
+@[simp]
+theorem natDegree_characteristicPolynomial [M.Loopless] :
+    M.characteristicPolynomial.natDegree = M.eRank.toNat := by
+  have := Fintype.ofFinite M.Flat
+  rw [characteristicPolynomial_eq_charPoly_flat, TauCeti.natDegree_charPoly]
+  simp [Flat.grade_eq_toNat_eRk]
+
+/-- The characteristic polynomial of a loopless matroid depends only on its lattice of flats. -/
+theorem characteristicPolynomial_eq_of_orderIso {β : Type*} {M : Matroid α} {N : Matroid β}
+    [M.Finite] [N.Finite] [M.Loopless] [N.Loopless] (e : M.Flat ≃o N.Flat) :
+    M.characteristicPolynomial = N.characteristicPolynomial := by
+  classical
+  rw [characteristicPolynomial_eq_sum_flats, characteristicPolynomial_eq_sum_flats]
+  refine sum_equiv e.toEquiv (by simp) fun F _ ↦ ?_
+  rw [RelIso.coe_fn_toEquiv, Flat.eRk_orderIso_apply, Flat.eRank_eq_of_orderIso e,
+    ← map_bot e, e.mu_map]
 
 end Matroid

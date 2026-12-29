@@ -131,8 +131,8 @@ theorem memLp_floerConformalJetCoeff_preglueEnd (ω : SymplecticForm V)
     (fun z hz ↦ hKs z hz _) (fun z hz ↦ hKt z hz _)
     (fun z hz ↦ (contDiffOn_preglueEnd (n := 1) hxq hxp hu hv hvp hR.le).contDiffAt
       (isOpen_thricePuncturedSphereReal.mem_nhds hz))
-    (fun p z hz hzR ↦ ω.isComplexLinearMap_perturbedFDeriv_preglueEnd hH hHd (hJeq q) (hK q)
-      hxq hxp hu hF hv hvp hvF hR p hz hzR)
+    (fun p z hz hzR ↦ ω.isComplexLinearMap_perturbedFDeriv_preglueEnd (hH q) (hHd q) (hJeq q)
+      (hK q) hxq hxp hu hF hv hvp hvF hR p hz hzR)
     (fun p ↦ tendstoUniformlyOn_preglueEnd_positiveEndChart hxp hvp (hux p) hvy hR)
     (fun p ↦ tendstoUniformlyOn_sliceDefect_preglueEnd_positiveEndChart hxp hvp
       (fun p t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H p t)) (hδ p) hδv hR)
@@ -236,8 +236,8 @@ theorem isFredholm_floerConformalSobolevOperator_preglueEnd (ω : SymplecticForm
     (fun z hz ↦ hKs z hz _) (fun z hz ↦ hKt z hz _)
     (fun z hz ↦ (contDiffOn_preglueEnd (n := 1) hxq (hxp q) hu hv hvp hR.le).contDiffAt
       (isOpen_thricePuncturedSphereReal.mem_nhds hz)) (fun z hz ↦ hJc z hz _)
-    (fun p z hz hzR ↦ ω.isComplexLinearMap_perturbedFDeriv_preglueEnd hH hHd (hJeq q) (hK q)
-      hxq (hxp q) hu hF hv hvp hvF hR p hz hzR)
+    (fun p z hz hzR ↦ ω.isComplexLinearMap_perturbedFDeriv_preglueEnd (hH q) (hHd q) (hJeq q)
+      (hK q) hxq (hxp q) hu hF hv hvp hvF hR p hz hzR)
     (fun p ↦ tendstoUniformlyOn_preglueEnd_positiveEndChart (hxp q) hvp (hux p) hvy hR)
     (fun p ↦ tendstoUniformlyOn_sliceDefect_preglueEnd_positiveEndChart (hxp q) hvp
       (fun p t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H p t)) (hδ p) hδv hR)

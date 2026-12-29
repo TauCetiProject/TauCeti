@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.AlgebraicGeometry.EllipticCurve.Affine.Point
+public import Mathlib.AlgebraicGeometry.EllipticCurve.NormalForms
 
 /-!
 # The curve `y² = x³ - x`
@@ -25,12 +27,16 @@ rational over the base field.
 
 * `TauCeti.CurveX3SubX.curve_a₁` and its siblings: the coefficients of `y² = x³ - x`.
 * `TauCeti.CurveX3SubX.Δ_curve`: the discriminant of `y² = x³ - x` is `64`.
-* `TauCeti.CurveX3SubX.map_curve`: `y² = x³ - x` is preserved by every ring homomorphism.
+* `TauCeti.CurveX3SubX.map_curve` and `TauCeti.CurveX3SubX.baseChange_curve`: `y² = x³ - x` is
+  preserved by every ring homomorphism and every base change.
+* `TauCeti.CurveX3SubX.pointZero_eq_some` and its siblings: the coordinates of `T₀`, `T₁` and `T₋₁`.
 * `TauCeti.CurveX3SubX.pointZero_ne_pointOne` and its siblings: `O`, `T₀`, `T₁` and `T₋₁` are
   pairwise distinct.
 * `TauCeti.CurveX3SubX.neg_eq_self_iff`: the points of order dividing two are `O`, `T₀`, `T₁`
   and `T₋₁`.
 * `TauCeti.CurveX3SubX.addOrderOf_pointZero`: `T₀` has order two, in every characteristic.
+* `TauCeti.CurveX3SubX.pointZero_mem_torsionBy_two`: `T₀` is killed by two.
+* `TauCeti.CurveX3SubX.pointZero_add_pointNegOne`: `T₀ + T₋₁ = T₁`.
 * `TauCeti.CurveX3SubX.addOrderOf_eq_two_iff`: the points of order two are `T₀`, `T₁` and `T₋₁`.
 -/
 
@@ -48,17 +54,14 @@ section Coefficients
 variable (R : Type*) [CommRing R]
 
 /-- The coefficient `a₁` of `y² = x³ - x` is `0`. -/
-@[simp]
 theorem curve_a₁ : (curve R).a₁ = 0 :=
   (rfl)
 
 /-- The coefficient `a₂` of `y² = x³ - x` is `0`. -/
-@[simp]
 theorem curve_a₂ : (curve R).a₂ = 0 :=
   (rfl)
 
 /-- The coefficient `a₃` of `y² = x³ - x` is `0`. -/
-@[simp]
 theorem curve_a₃ : (curve R).a₃ = 0 :=
   (rfl)
 
@@ -72,10 +75,13 @@ theorem curve_a₄ : (curve R).a₄ = -1 :=
 theorem curve_a₆ : (curve R).a₆ = 0 :=
   (rfl)
 
+/-- `y² = x³ - x` is in short normal form: `a₁ = a₂ = a₃ = 0`. -/
+instance : (curve R).IsShortNF :=
+  ⟨curve_a₁ R, curve_a₂ R, curve_a₃ R⟩
+
 end Coefficients
 
 /-- The discriminant of `y² = x³ - x` is `64`. -/
-@[simp]
 theorem Δ_curve (R : Type*) [CommRing R] : (curve R).Δ = 64 := by
   simp only [Δ, b₂, b₄, b₆, b₈, curve_a₁, curve_a₂, curve_a₃, curve_a₄, curve_a₆]
   ring
@@ -85,6 +91,12 @@ theorem Δ_curve (R : Type*) [CommRing R] : (curve R).Δ = 64 := by
 theorem map_curve {R S : Type*} [CommRing R] [CommRing S] (f : R →+* S) :
     (curve R).map f = curve S := by
   ext <;> simp
+
+/-- The base change of `y² = x³ - x` along an algebra is `y² = x³ - x`. -/
+@[simp]
+theorem baseChange_curve (R S : Type*) [CommRing R] [CommRing S] [Algebra R S] :
+    (curve R).baseChange S = curve S :=
+  map_curve _
 
 /-- The affine points of `y² = x³ - x` are the solutions of `y² = x³ - x`. -/
 @[simp]
@@ -109,6 +121,11 @@ def pointZero : (curve K).toAffine.Point :=
   .some 0 0 (Affine.nonsingular_zero.mpr ⟨curve_a₆ K, .inr (by simp)⟩)
 
 variable {K} in
+/-- `T₀` is the affine point `(0, 0)`. -/
+theorem pointZero_eq_some (h : (curve K).toAffine.Nonsingular 0 0) : pointZero K = .some 0 0 h :=
+  (rfl)
+
+variable {K} in
 /-- `T₀` is not the point at infinity. -/
 @[simp]
 theorem pointZero_ne_zero : pointZero K ≠ 0 :=
@@ -125,6 +142,15 @@ def pointNegOne : (curve K).toAffine.Point :=
   .mk ((equation_iff (-1) 0).mpr (by ring))
 
 variable {K}
+
+/-- `T₁` is the affine point `(1, 0)`. -/
+theorem pointOne_eq_some (h : (curve K).toAffine.Nonsingular 1 0) : pointOne K = .some 1 0 h :=
+  (rfl)
+
+/-- `T₋₁` is the affine point `(-1, 0)`. -/
+theorem pointNegOne_eq_some (h : (curve K).toAffine.Nonsingular (-1) 0) :
+    pointNegOne K = .some (-1) 0 h :=
+  (rfl)
 
 /-- `T₁` is not the point at infinity. -/
 @[simp]
@@ -190,6 +216,22 @@ theorem addOrderOf_pointZero : addOrderOf (pointZero K) = 2 :=
   addOrderOf_eq_prime (by
     rw [two_nsmul, pointZero]
     exact Affine.Point.add_self_of_Y_eq (by simp [Affine.negY])) pointZero_ne_zero
+
+omit [NeZero (2 : K)] in
+/-- `T₀ = (0, 0)` is killed by two. -/
+theorem pointZero_mem_torsionBy_two :
+    pointZero K ∈ AddSubgroup.torsionBy (curve K).toAffine.Point ((2 : ℕ) : ℤ) := by
+  rw [AddSubgroup.torsionBy.nsmul_iff, ← addOrderOf_pointZero (K := K)]
+  exact addOrderOf_nsmul_eq_zero _
+
+/-- `T₀ + T₋₁ = T₁` on `y² = x³ - x`: the sum is killed by two, and it is none of `O`, `T₀` and
+`T₋₁`. -/
+theorem pointZero_add_pointNegOne : pointZero K + pointNegOne K = pointOne K := by
+  have h0 : -pointZero K = pointZero K := by simp
+  have h1 : -pointNegOne K = pointNegOne K := by simp
+  have h := (neg_eq_self_iff (pointZero K + pointNegOne K)).1 (by rw [neg_add, h0, h1])
+  rw [add_eq_zero_iff_eq_neg, h1, add_eq_left, add_eq_right] at h
+  simpa using h
 
 /-- **The points of order two on `y² = x³ - x`** are `(0, 0)`, `(1, 0)` and `(-1, 0)`. -/
 theorem addOrderOf_eq_two_iff (T : (curve K).toAffine.Point) :

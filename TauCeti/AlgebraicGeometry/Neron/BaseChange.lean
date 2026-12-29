@@ -30,6 +30,9 @@ the smoothness of `g` cannot be dropped.
   under base change along `g` when `P`-schemes over the new base are `P`-schemes over the old one.
 * `TauCeti.AlgebraicGeometry.Neron.NeronMappingProperty.pullback`: the Néron mapping property
   is stable under smooth base change.
+* `TauCeti.AlgebraicGeometry.Neron.NeronMappingProperty.fromSpecStalkOfMem`: at a point of an open
+  subscheme `U` of `S`, the property relative to the local scheme of `U` gives the property relative
+  to the local scheme of `S`.
 * `TauCeti.AlgebraicGeometry.Neron.NeronModel.baseChange`: the base change of a Néron model of
   `A` along a smooth morphism, as a Néron model of the base change of `A`.
 * `TauCeti.AlgebraicGeometry.Neron.NeronModel.pullback_map_extendHom`: base change commutes with
@@ -72,6 +75,26 @@ as the pullback of `j` along `g`, then `X ×_S S'` has the property relative to 
 theorem NeronMappingProperty.pullback [Smooth g] (sq : IsPullback j' g' g j) {X : Over S}
     (h : NeronMappingProperty j X) : NeronMappingProperty j' ((Over.pullback g).obj X) :=
   MappingProperty.pullback (fun Y (_ : Smooth Y.hom) ↦ by dsimp; infer_instance) sq h
+
+/-- Let `s` be a point of an open `U` of `S`. The local schemes of `U` and of `S` at `s` are
+isomorphic over `U`, so the Néron mapping property relative to `Spec 𝒪_{U,s} ⟶ U` gives the property
+relative to `Spec 𝒪_{S,s} ⟶ U`. -/
+theorem NeronMappingProperty.fromSpecStalkOfMem {U : S.Opens} {s : S} (hs : s ∈ U)
+    {X : Over U.toScheme} (h : NeronMappingProperty (U.toScheme.fromSpecStalk ⟨s, hs⟩) X) :
+    NeronMappingProperty (U.fromSpecStalkOfMem s hs) X := by
+  let x : U.toScheme := ⟨s, hs⟩
+  let t : Spec (U.toScheme.presheaf.stalk x) ⟶ Spec (S.presheaf.stalk s) :=
+    Spec.map (U.ι.stalkMap x)
+  -- Instance search does not find this for `f = U.ι` directly.
+  have key {X Y : Scheme.{u}} (f : X ⟶ Y) [IsOpenImmersion f] (x : X) :
+    IsIso (Spec.map (f.stalkMap x)) := inferInstance
+  have : IsIso t := key U.ι x
+  have ht : t ≫ U.fromSpecStalkOfMem s hs = U.toScheme.fromSpecStalk x := by
+    rw [← cancel_mono U.ι, Category.assoc, Scheme.Opens.fromSpecStalkOfMem_ι]
+    exact Scheme.SpecMap_stalkMap_fromSpecStalk U.ι
+  have sq : IsPullback (U.fromSpecStalkOfMem s hs) (inv t) (𝟙 _) (U.toScheme.fromSpecStalk x) :=
+    .of_vert_isIso ⟨by rw [Category.comp_id, IsIso.eq_inv_comp, ht]⟩
+  exact (h.pullback sq).of_iso ((Over.pullbackId).app X)
 
 namespace NeronModel
 

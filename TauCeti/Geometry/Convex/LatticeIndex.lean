@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Module.Lattice.Basic
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.GroupTheory.Index
 public import Mathlib.LinearAlgebra.AffineSpace.AffineSubspace.Defs
 public import Mathlib.LinearAlgebra.AffineSpace.Independent
 public import Mathlib.LinearAlgebra.StdBasis
+import TauCeti.Algebra.Module.Lattice.RelIndex
 import TauCeti.GroupTheory.Index.Basic
 import TauCeti.LinearAlgebra.AffineSpace.Combination
 import TauCeti.LinearAlgebra.Basis.IntSpan
@@ -50,12 +52,23 @@ the index of the simplex (Haase–Paffenholz–Piechnik–Santos, §4.3).
 * `Submodule.edgeLattice_le_directionLattice`: the edge lattice lies in the direction lattice.
 * `Submodule.edgeLattice_eq_vectorSpan_int`: the edge lattice of a set of lattice points is its
   `vectorSpan` over `ℤ`.
+* `Submodule.latticeIndex_eq_one_iff`: a set has index `1` exactly when its edge lattice contains
+  its direction lattice.
+* `Submodule.latticeIndex_ne_one_of_mem_directionLattice_of_notMem`: a criterion for an index
+  different from `1`, by a subgroup that contains the edge lattice.
+* `Submodule.latticeIndex_ne_zero`: for `[L.IsLattice ℝ]`, a finite set of lattice points has
+  finite index.
+* `Submodule.sum_smul_mem_edgeLattice_iff`: for an affinely independent set `s` of lattice points,
+  a combination of the points of `s` with weights of sum `0` lies in the edge lattice exactly when
+  the weights are integers.
 * `Submodule.latticeIndex_eq_one_of_subsingleton`: a set with at most one point has index `1`.
 * `Submodule.edgeLattice_inf_directionLattice_of_subset`: for an affinely independent set `s` of
   lattice points and `t ⊆ s`, the vectors of the edge lattice of `s` parallel to `t` form the edge
   lattice of `t`.
 * `Submodule.latticeIndex_dvd_of_subset`: the index of a face of a lattice simplex divides the
   index of the simplex.
+* `Submodule.latticeIndex_eq_of_subset_of_le`: a face of a lattice simplex of finite index whose
+  index is at least that of the simplex has the same index.
 * `Submodule.latticeIndex_eq_relIndex_of_injective`: for an injective additive map `f : N →+ E`
   with range `L`, the index is a relative index of subgroups of `N`.
 * `Submodule.latticeIndex_span_int_basisFun`: for the standard lattice of `ι → ℝ`, the index is
@@ -143,6 +156,18 @@ theorem directionLattice_mono {t : Finset E} (h : t ⊆ s) :
 theorem latticeIndex_def :
     L.latticeIndex s = (L.edgeLattice s).relIndex (L.directionLattice s) := (rfl)
 
+/-- A finite set has index `1` exactly when its edge lattice contains its direction lattice. -/
+theorem latticeIndex_eq_one_iff :
+    L.latticeIndex s = 1 ↔ L.directionLattice s ≤ L.edgeLattice s := by
+  rw [latticeIndex_def, AddSubgroup.relIndex_eq_one]
+
+/-- A finite set `s` does not have index `1` if some subgroup `H` contains each vector of `L` that
+is the difference of two points of `s`, but misses a vector of the direction lattice of `s`. -/
+theorem latticeIndex_ne_one_of_mem_directionLattice_of_notMem {H : AddSubgroup E}
+    (hH : ∀ p ∈ s, ∀ q ∈ s, p - q ∈ L → p - q ∈ H) {v : E} (hv : v ∈ L.directionLattice s)
+    (hvH : v ∉ H) : L.latticeIndex s ≠ 1 :=
+  fun h ↦ hvH ((L.edgeLattice_le_iff s).2 hH ((L.latticeIndex_eq_one_iff s).1 h hv))
+
 /-- The edge lattice of `s` lies in its direction lattice. -/
 theorem edgeLattice_le_directionLattice : L.edgeLattice s ≤ L.directionLattice s :=
   (L.edgeLattice_le_iff s).2 fun _ hp _ hq hL ↦
@@ -169,6 +194,39 @@ theorem latticeIndex_empty : L.latticeIndex ∅ = 1 :=
 @[simp]
 theorem latticeIndex_singleton (p : E) : L.latticeIndex {p} = 1 :=
   L.latticeIndex_eq_one_of_subsingleton {p} (by simp)
+
+/-- In a lattice `L`, a finite set of lattice points has nonzero, that is finite, index. -/
+theorem latticeIndex_ne_zero [L.IsLattice ℝ] (hs : (s : Set E) ⊆ L) : L.latticeIndex s ≠ 0 := by
+  have hE := L.edgeLattice_eq_vectorSpan_int s hs
+  have hD : L.directionLattice s =
+      (L ⊓ (vectorSpan ℝ (s : Set E)).restrictScalars ℤ).toAddSubgroup := by
+    ext z
+    simp
+  rw [latticeIndex_def, hE, hD]
+  refine IsLattice.relIndex_ne_zero ℝ ?_ fun z hz ↦ ?_
+  · rw [← toAddSubgroup_le, ← hE, ← hD]
+    exact L.edgeLattice_le_directionLattice s
+  · rw [vectorSpan_def ℤ, span_span_of_tower, ← vectorSpan_def]
+    exact hz.2
+
+/-- Let `s` be an affinely independent set of lattice points. A combination `∑ x ∈ s, a x • x`
+whose weights sum to `0` lies in the edge lattice of `s` exactly when its weights are integers. -/
+theorem sum_smul_mem_edgeLattice_iff (hs : (s : Set E) ⊆ L)
+    (hind : AffineIndependent ℝ ((↑) : s → E)) {a : E → ℝ} (ha : ∑ x ∈ s, a x = 0) :
+    ∑ x ∈ s, a x • x ∈ L.edgeLattice s ↔ ∀ x ∈ s, ∃ n : ℤ, a x = n := by
+  rw [L.edgeLattice_eq_vectorSpan_int s hs, Submodule.mem_toAddSubgroup,
+    TauCeti.mem_vectorSpan_finset_iff]
+  constructor
+  · rintro ⟨n, hn, h⟩ x hx
+    refine ⟨n x, hind.eq_of_sum_eq_sum_subtype (w₂ := fun x ↦ (n x : ℝ)) ?_ ?_ x hx⟩
+    · rw [ha, ← Int.cast_sum, hn, Int.cast_zero]
+    · simpa [Int.cast_smul_eq_zsmul] using h.symm
+  · intro h
+    choose! n hn using h
+    refine ⟨n, ?_, Finset.sum_congr rfl fun x hx ↦ ?_⟩
+    · rw [Finset.sum_congr rfl hn] at ha
+      exact_mod_cast ha
+    · rw [hn x hx, Int.cast_smul_eq_zsmul]
 
 /-- Let `s` be an affinely independent set of lattice points and `t ⊆ s`. The vectors of the edge
 lattice of `s` that are parallel to `t` form the edge lattice of `t`. -/
@@ -207,6 +265,14 @@ theorem latticeIndex_dvd_of_subset (hs : (s : Set E) ⊆ L)
   rw [latticeIndex_def, latticeIndex_def,
     ← L.edgeLattice_inf_directionLattice_of_subset s hs hind hts, AddSubgroup.inf_relIndex_right]
   exact AddSubgroup.relIndex_dvd_of_le_right (L.directionLattice_mono s hts)
+
+/-- Let `s` be a lattice simplex of finite index. A face `t ⊆ s` whose index is at least the index
+of `s` has the same index as `s`. -/
+theorem latticeIndex_eq_of_subset_of_le (hs : (s : Set E) ⊆ L)
+    (hind : AffineIndependent ℝ ((↑) : s → E)) (h0 : L.latticeIndex s ≠ 0) {t : Finset E}
+    (hts : t ⊆ s) (hle : L.latticeIndex s ≤ L.latticeIndex t) :
+    L.latticeIndex t = L.latticeIndex s :=
+  (Nat.le_of_dvd (Nat.pos_of_ne_zero h0) (L.latticeIndex_dvd_of_subset s hs hind hts)).antisymm hle
 
 /-- Let `f : N →+ E` be injective with range `L`. Then the index of `s` is computed in `N`: it is
 the relative index of the group generated by the vectors whose images are differences of two

@@ -33,6 +33,8 @@ identity in `𝒢(O)`.
 
 * `TauCeti.HopfAlgebra.isOpen_congruenceSubgroup`: the congruence subgroup of an open level is
   open when `H` is of finite type.
+* `TauCeti.HopfAlgebra.isClosed_congruenceSubgroup`: the congruence subgroup of a closed level is
+  closed, for every `H`.
 * `TauCeti.HopfAlgebra.isOpen_congruenceSubgroup_maximalIdeal_pow`: over a compact Hausdorff
   noetherian local ring, the congruence subgroups of the levels `m ^ n` are open.
 * `TauCeti.HopfAlgebra.hasBasis_nhds_one_congruenceSubgroup`: congruence subgroups of the levels of
@@ -77,6 +79,18 @@ theorem isOpen_congruenceSubgroup [ContinuousSub R] [Algebra.FiniteType k H] {I 
   rw [hset]
   exact s.finite_toSet.isOpen_biInter fun h _ ↦
     hI.preimage (((PointTopology.continuous_withConv_iff.1 continuous_id) h).sub continuous_const)
+
+/-- The congruence subgroup of a closed level `I` is closed in the point topology. Nothing is
+assumed of `H`. -/
+theorem isClosed_congruenceSubgroup [ContinuousSub R] {I : Ideal R} (hI : IsClosed (I : Set R)) :
+    IsClosed (congruenceSubgroup k H I : Set (WithConv (H →ₐ[k] R))) := by
+  have hset : (congruenceSubgroup k H I : Set (WithConv (H →ₐ[k] R))) =
+      ⋂ h, (fun x : WithConv (H →ₐ[k] R) ↦ x.ofConv h - algebraMap k R (counit h)) ⁻¹' I := by
+    ext x
+    simp only [SetLike.mem_coe, mem_congruenceSubgroup_iff, Set.mem_iInter, Set.mem_preimage]
+  rw [hset]
+  exact isClosed_iInter fun h ↦
+    hI.preimage ((PointTopology.continuous_eval_ofConv h).sub continuous_const)
 
 open scoped PointTopology in
 /-- **Congruence subgroups form a neighbourhood basis of the identity.** If ideals `J i` of `R`

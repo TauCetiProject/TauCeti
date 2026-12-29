@@ -8,10 +8,12 @@ module
 public import TauCeti.Analysis.InnerProductSpace.NormDet.Basic
 public import TauCeti.Analysis.Calculus.FDeriv.Det.Basic
 import Mathlib.Analysis.Calculus.Deriv.Mul
-import Mathlib.Analysis.SpecialFunctions.Sqrt
+import Mathlib.Analysis.InnerProductSpace.Calculus
+import TauCeti.Analysis.Calculus.ContDiff.Matrix
 import TauCeti.Analysis.InnerProductSpace.Adjoint
 import TauCeti.Analysis.InnerProductSpace.Trace.Free
 import TauCeti.LinearAlgebra.Determinant.Basic
+import TauCeti.Topology.Algebra.Module.FiniteDimension
 
 /-!
 # Jacobians at isometries and on subspaces
@@ -20,6 +22,10 @@ The derivative of the norm determinant at a linear isometry is the trace of the 
 composed with the adjoint isometry. On a subspace, a Gram determinant on the full domain
 expresses the norm determinant of the restricted map. A uniform first-order bound controls
 the plane Jacobian of `1 + B` when `‖B‖ ≤ 1`.
+
+At an injective map `A` the norm determinant is smooth (`ContinuousLinearMap.contDiffAt_normDet`),
+and its derivative is `H ↦ normDet A * trace (L ∘ H)` with `L` the Moore–Penrose inverse of `A`
+(`ContinuousLinearMap.hasFDerivAt_normDet`).
 
 Adapted from Riccardo Brasca's
 [ColdingMinicozziTheory](https://github.com/riccardobrasca/ColdingMinicozziTheory)
@@ -58,8 +64,76 @@ theorem normDet_domRestrict_eq_sqrt_det
       ((A.comp i).adjoint.comp (A.comp i)).det := by
     rw [hGram]
     exact hdet
-  rw [hGramDet, ← (A.comp i).normDet_sq]
-  exact (Real.sqrt_sq (A.toLinearMap.domRestrict S).normDet_nonneg).symm
+  rw [hGramDet]
+  exact normDet_eq_sqrt_det_adjoint_comp_self (A.comp i)
+
+section NormDet
+
+variable {U V : Type*} [NormedAddCommGroup U] [InnerProductSpace ℝ U] [FiniteDimensional ℝ U]
+  [NormedAddCommGroup V] [InnerProductSpace ℝ V] [CompleteSpace V]
+
+omit [CompleteSpace V] in
+/-- **The norm determinant is smooth at injective maps.** -/
+theorem contDiffAt_normDet {n : ℕ∞ω} {A : U →L[ℝ] V} (hA : Function.Injective A) :
+    ContDiffAt ℝ n (fun B : U →L[ℝ] V ↦ B.toLinearMap.normDet) A := by
+  let b := stdOrthonormalBasis ℝ U
+  have hd : ContDiff ℝ n fun B : U →L[ℝ] V ↦ (Matrix.gram ℝ fun i ↦ B (b i)).det :=
+    .matrix_det fun i j ↦ by
+      simp only [Matrix.gram_apply]
+      exact (contDiff_id.clm_apply contDiff_const).inner ℝ (contDiff_id.clm_apply contDiff_const)
+  have hne : A.toLinearMap.normDet ≠ 0 := (A.toLinearMap.normDet_ne_zero_tfae.out 1 5).2 hA
+  have h (B : U →L[ℝ] V) := B.toLinearMap.normDet_eq_sqrt_det_gram b
+  rw [h, Real.sqrt_ne_zero'] at hne
+  simp only [h]
+  exact hd.contDiffAt.sqrt hne.ne'
+
+/-- **Jacobi's formula for the norm determinant.** Let `L` be a left inverse of `A : U → V` for
+which `A ∘ L` is self-adjoint, that is, the Moore–Penrose inverse of an injective `A`. Then the
+derivative of `B ↦ normDet B` at `A` is `H ↦ normDet A * trace (L ∘ H)`. -/
+theorem hasFDerivAt_normDet {A : U →L[ℝ] V} {L : V →L[ℝ] U} (hL : L ∘L A = 1)
+    (hAL : IsSelfAdjoint (A ∘L L)) :
+    HasFDerivAt (fun B : U →L[ℝ] V ↦ B.toLinearMap.normDet)
+      (A.toLinearMap.normDet • (TauCeti.traceCLM ℝ U).comp (compL ℝ U V U L)) A := by
+  have hinj : Function.Injective A := Function.LeftInverse.injective (g := L) fun u ↦ congr($hL u)
+  have hne : A.toLinearMap.normDet ≠ 0 := (A.toLinearMap.normDet_ne_zero_tfae.out 1 5).2 hinj
+  have hAL' : L.adjoint ∘L A.adjoint = A ∘L L := by
+    rw [← adjoint_comp]
+    exact hAL.adjoint_eq
+  -- `L L†` is the inverse of `A† A`.
+  have hLLA : (L ∘L L.adjoint) ∘L A.adjoint = L := by
+    rw [comp_assoc, hAL', ← comp_assoc, hL, one_def, id_comp]
+  have hinv : (A.adjoint ∘L A) ∘L (L ∘L L.adjoint) = 1 :=
+    comp_eq_one_comm.1 (by rw [← comp_assoc, hLLA, hL])
+  have hQ : HasFDerivAt (fun B : U →L[ℝ] V ↦ B.adjoint ∘L B) _ A :=
+    (hasFDerivAt_id A).clm_adjoint.clm_comp (hasFDerivAt_id A)
+  have hdet := HasFDerivAt.comp (f := fun B : U →L[ℝ] V ↦ B.adjoint ∘L B) A
+    (hasFDerivAt_det_of_comp_eq_one hinv) hQ
+  have hsq : LinearMap.det (A.adjoint ∘L A).toLinearMap = A.toLinearMap.normDet ^ 2 := by
+    simpa only [RCLike.ofReal_real_eq_id, _root_.id] using A.normDet_sq.symm
+  have hd := hdet.sqrt (by
+    rw [Function.comp_apply, hsq]
+    exact pow_ne_zero 2 hne)
+  simp only [normDet_eq_sqrt_det_adjoint_comp_self]
+  refine hd.congr_fderiv ?_
+  ext H
+  have h₁ : TauCeti.traceCLM ℝ U ((L ∘L L.adjoint) ∘L A.adjoint ∘L H) =
+      TauCeti.traceCLM ℝ U (L ∘L H) := by
+    rw [← comp_assoc, hLLA]
+  have h₂ : TauCeti.traceCLM ℝ U ((L ∘L L.adjoint) ∘L H.adjoint ∘L A) =
+      TauCeti.traceCLM ℝ U (L ∘L H) := by
+    have hadj : (L ∘L L.adjoint) ∘L H.adjoint ∘L A =
+        ((A.adjoint ∘L H) ∘L (L ∘L L.adjoint)).adjoint := by
+      simp only [adjoint_comp, adjoint_adjoint, comp_assoc]
+    rw [hadj, TauCeti.traceCLM_apply, trace_adjoint, RCLike.conj_to_real, ← TauCeti.traceCLM_apply,
+      traceCLM_comp_comm, h₁]
+  simp only [id_eq] at h₁ h₂ ⊢
+  simp only [_root_.smul_apply, comp_apply, _root_.add_apply, compL_apply, flip_apply,
+    adjointRealCLM_apply, map_add, smul_eq_mul, Function.comp_apply, hsq,
+    Real.sqrt_sq A.toLinearMap.normDet_nonneg, h₁, h₂, id_apply]
+  field_simp
+  ring
+
+end NormDet
 
 /-- At a linear isometry, the derivative of the geometric Jacobian is the trace of the
 derivative composed with the adjoint of the isometry. -/
@@ -70,31 +144,14 @@ theorem hasDerivAt_normDet_of_isometry
     (hA : HasDerivAt A A' t₀) (hA₀ : Isometry (A t₀)) :
     HasDerivAt (fun t ↦ (A t).toLinearMap.normDet)
       (LinearMap.trace ℝ U ((A t₀).adjoint.comp A').toLinearMap) t₀ := by
-  have hAdj : HasDerivAt (fun t ↦ (A t).adjoint) A'.adjoint t₀ := by
-    simpa only [Function.comp_def, ContinuousLinearMap.adjointRealCLM_apply] using
-      (ContinuousLinearMap.adjointRealCLM (𝕜 := ℝ)).hasFDerivAt.comp_hasDerivAt t₀ hA
-  let B := (A t₀).adjoint.comp A'
-  let Q : ℝ → U →L[ℝ] U := fun t ↦ (A t).adjoint.comp (A t)
-  have hQ : HasDerivAt Q (B.adjoint + B) t₀ := by
-    simpa only [Q, B, ContinuousLinearMap.adjoint_comp, ContinuousLinearMap.adjoint_adjoint]
-      using hAdj.clm_comp hA
-  have hQ₀ : Q t₀ = 1 :=
-    (ContinuousLinearMap.isometry_iff_adjoint_comp_self (A t₀)).mp hA₀
-  have hdet := ContinuousLinearMap.hasFDerivAt_det_one.comp_hasDerivAt_of_eq t₀ hQ hQ₀.symm
-  simp only [Function.comp_def] at hdet
-  have hdet₀ : LinearMap.det (Q t₀).toLinearMap = 1 := by
-    rw [hQ₀, ContinuousLinearMap.toLinearMap_one, Module.End.one_eq_id, LinearMap.det_id]
-  have hJ : (fun t ↦ √(Q t).det) = fun t ↦ (A t).toLinearMap.normDet := by
-    funext t
-    dsimp only [Q]
-    rw [← (A t).normDet_sq]
-    exact Real.sqrt_sq (A t).toLinearMap.normDet_nonneg
-  have hd := hdet.sqrt (hdet₀.trans_ne one_ne_zero)
-  rw [hJ] at hd
-  refine hd.congr_deriv ?_
-  simp only [hdet₀, Real.sqrt_one, mul_one, map_add, TauCeti.traceCLM_apply,
-    ContinuousLinearMap.trace_adjoint, RCLike.conj_to_real]
-  ring
+  have hL : (A t₀).adjoint ∘L A t₀ = 1 := (isometry_iff_adjoint_comp_self (A t₀)).1 hA₀
+  have hdet : (A t₀).toLinearMap.normDet = 1 :=
+    (⟨(A t₀).toLinearMap, (AddMonoidHomClass.isometry_iff_norm _).1 hA₀⟩ :
+      U →ₗᵢ[ℝ] V).normDet_eq_one
+  have hself : IsSelfAdjoint (A t₀ ∘L (A t₀).adjoint) := by
+    rw [isSelfAdjoint_iff', adjoint_comp, adjoint_adjoint]
+  refine ((hasFDerivAt_normDet hL hself).comp_hasDerivAt t₀ hA).congr_deriv ?_
+  simp [hdet]
 
 /-- At the identity, the derivative of the area Jacobian on a plane is the trace of the
 derivative after orthogonal projection onto that plane. -/

@@ -27,6 +27,9 @@ every `aᵢ` lies in `I` by `RingTheory.Sequence.IsWeaklyRegular.mem_ofList_smul
 
 * `RingTheory.Sequence.IsWeaklyRegular.cotangentBasis`: for a weakly regular sequence on `R`, the
   basis of `I ⧸ I²` over `R ⧸ I` given by the classes of the elements of the sequence.
+* `RingTheory.Sequence.IsWeaklyRegular.linearIndependent_toCotangent_of_map`: the linear
+  independence of the classes, for a weakly regular sequence listing every member of a family of
+  elements indexed by any type.
 * `RingTheory.Sequence.IsWeaklyRegular.getElem_notMem_ofList_sq`: when `I ≠ R`, no element of
   the sequence lies in `I²`.
 * `RingTheory.Sequence.IsWeaklyRegular.extensionCotangentBasis`: the same basis over `S`, for an
@@ -87,6 +90,25 @@ theorem cotangentBasis_apply (h : IsWeaklyRegular R rs) (i : Fin rs.length) :
     h.cotangentBasis i =
       (Ideal.ofList rs).toCotangent ⟨rs[i], Ideal.subset_span (List.getElem_mem _)⟩ :=
   Module.Basis.mk_apply _ _ _
+
+/-- Let `g : σ → R` be a family of elements and let `l` be a list containing every index, possibly
+more than once. If the sequence `l.map g` is weakly regular on `R` and `I` is the ideal it
+generates, then the classes of the `g j` are linearly independent in `I ⧸ I²` over `R ⧸ I`. This is
+the linear independence of `IsWeaklyRegular.cotangentBasis` for a family indexed by an arbitrary
+type. -/
+theorem linearIndependent_toCotangent_of_map {σ : Type*} {g : σ → R} {l : List σ}
+    (h : IsWeaklyRegular R (l.map g)) (hmem : ∀ j, j ∈ l) :
+    LinearIndependent (R ⧸ Ideal.ofList (l.map g)) fun j ↦
+      (Ideal.ofList (l.map g)).toCotangent
+        ⟨g j, Ideal.subset_span (List.mem_map_of_mem (hmem j))⟩ := by
+  -- Choose a position `f j` of each index `j` in `l`.
+  choose f hf using fun j ↦ List.mem_iff_get.mp (hmem j)
+  have hinj : Function.Injective (finCongr (List.length_map g).symm ∘ f) :=
+    (finCongr _).injective.comp (Function.LeftInverse.injective hf)
+  convert h.cotangentBasis.linearIndependent.comp _ hinj using 1
+  ext j
+  rw [Function.comp_apply, cotangentBasis_apply]
+  simp [← List.get_eq_getElem, hf]
 
 /-- No element of a weakly regular sequence generating a proper ideal `I` lies in `I²`. -/
 theorem getElem_notMem_ofList_sq (h : IsWeaklyRegular R rs) (hI : Ideal.ofList rs ≠ ⊤)

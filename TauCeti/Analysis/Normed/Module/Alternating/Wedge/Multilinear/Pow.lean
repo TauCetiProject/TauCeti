@@ -8,6 +8,10 @@ module
 public import Mathlib.Analysis.Normed.Module.Multilinear.Curry
 public import TauCeti.Analysis.Normed.Module.Alternating.Wedge.Multilinear.Basic
 public import TauCeti.Topology.Algebra.Module.Alternating.Wedge.Pow.Basic
+import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
+import TauCeti.Analysis.Normed.Module.Alternating.Basic
+import TauCeti.Data.Nat.Choose.Multinomial
+import TauCeti.Topology.Algebra.Module.Alternating.Wedge.TwoForm
 
 /-!
 # Evaluating a multilinear map on the wedge powers of a form
@@ -35,6 +39,7 @@ smoothness and its exterior derivative for a form on a manifold, to the wedge of
 * `ContinuousMultilinearMap.multilinearWedgePow_apply`: the signed permutation sum formula.
 * `ContinuousMultilinearMap.multilinearWedgePow_zero_apply`: for `k = 0` it is the constant `f`.
 * `ContinuousMultilinearMap.multilinearWedgePow_one_apply`: for `k = 1` it is `f(φ)`.
+* `ContinuousMultilinearMap.multilinearWedgePow_two_apply`: the six-term formula for `f(φ ∧ φ)`.
 * `ContinuousMultilinearMap.multilinearWedgePow_succ`: the recursion in `k`.
 * `ContinuousAlternatingMap.wedgePow_eq_multilinearWedgePow`: the wedge powers
   `ContinuousAlternatingMap.wedgePow` of a real form are the case of the product map.
@@ -44,6 +49,10 @@ smoothness and its exterior derivative for a form on a manifold, to the wedge of
   `ContinuousMultilinearMap.multilinearWedgePow_compContinuousMultilinearMap`,
   `ContinuousMultilinearMap.compContinuousLinearMap_multilinearWedgePow`: naturality in the
   coefficients and in the vectors.
+* `ContinuousMultilinearMap.norm_multilinearWedgePow_le`,
+  `ContinuousMultilinearMap.norm_multilinearWedgePow_sub_le`,
+  `ContinuousMultilinearMap.continuous_multilinearWedgePow`: the norm bound, the local
+  Lipschitz bound and the continuity of `f(φ ∧ ⋯ ∧ φ)` in the form `φ`.
 
 ## References
 
@@ -167,6 +176,22 @@ theorem multilinearWedgePow_one_apply (f : V [×1]→L[ℝ] W) (φ : E [⋀^Fin 
   rw [Finset.sum_const, hcard, ← Nat.cast_smul_eq_nsmul ℝ, smul_smul, pow_one,
     inv_mul_cancel₀ hm, one_smul]
 
+/-- **The square of a two-form along a bilinear map**: `f(φ ∧ φ)` takes on `(a, b, c, d)` the
+sum, over the six ways to choose two of the four vectors for the first factor, of the signed
+values of `f`. -/
+theorem multilinearWedgePow_two_apply (f : V [×2]→L[ℝ] W) (φ : E [⋀^Fin 2]→L[ℝ] V)
+    (a b c d : E) :
+    f.multilinearWedgePow φ ![a, b, c, d] =
+      f ![φ ![a, b], φ ![c, d]] - f ![φ ![a, c], φ ![b, d]] + f ![φ ![a, d], φ ![b, c]] +
+        f ![φ ![b, c], φ ![a, d]] - f ![φ ![b, d], φ ![a, c]] + f ![φ ![c, d], φ ![a, b]] := by
+  let μ := TauCeti.continuousMultilinearCurryFin2 ℝ V W f
+  have hμ (x : Fin 2 → V) : f x = μ (x 0) (x 1) := by
+    simp [μ, show ![x 0, x 1] = x from FinVec.etaExpand_eq x]
+  rw [multilinearWedgePow_apply_eq_multilinearWedge f φ (by simp),
+    multilinearWedge_apply_eq_pairedWedge f μ hμ]
+  exact (ContinuousAlternatingMap.pairedWedge_apply_two_two μ μ.continuous₂ φ φ a b c d).trans
+    (by simp [μ])
+
 /-- **Recursion for `f(φ ∧ ⋯ ∧ φ)`.** With `f` curried in its last argument, `f(φ^{k+1})` is the
 paired wedge of `f.curryRight (φ^k)`, a form with values in `V →L[ℝ] W`, with `φ` along the
 evaluation pairing. -/
@@ -278,6 +303,88 @@ theorem smul_multilinearWedgePow (c : ℝ) (f : V [×k]→L[ℝ] W) (φ : E [⋀
     (c • f).multilinearWedgePow φ = c • f.multilinearWedgePow φ :=
   ContinuousAlternatingMap.ext fun v ↦
     congrArg (· (v ∘ Fin.cast (sum_const_eq_mul k m))) (smul_multilinearWedge c f fun _ ↦ φ)
+
+/-- `f(φ ∧ ⋯ ∧ φ)` vanishes for `f = 0`, also in degree `k = 0`. -/
+@[simp]
+theorem zero_multilinearWedgePow (φ : E [⋀^Fin m]→L[ℝ] V) :
+    (0 : V [×k]→L[ℝ] W).multilinearWedgePow φ = 0 := by
+  simpa using smul_multilinearWedgePow 0 (0 : V [×k]→L[ℝ] W) φ
+
+/-- `f(φ ∧ ⋯ ∧ φ)` changes sign with the multilinear map `f`. -/
+@[simp]
+theorem neg_multilinearWedgePow (f : V [×k]→L[ℝ] W) (φ : E [⋀^Fin m]→L[ℝ] V) :
+    (-f).multilinearWedgePow φ = -f.multilinearWedgePow φ := by
+  simpa using smul_multilinearWedgePow (-1) f φ
+
+/-- `f(φ ∧ ⋯ ∧ φ)` is subtractive in the multilinear map `f`. -/
+@[simp]
+theorem sub_multilinearWedgePow (f f' : V [×k]→L[ℝ] W) (φ : E [⋀^Fin m]→L[ℝ] V) :
+    (f - f').multilinearWedgePow φ = f.multilinearWedgePow φ - f'.multilinearWedgePow φ := by
+  rw [sub_eq_add_neg, add_multilinearWedgePow, neg_multilinearWedgePow, sub_eq_add_neg]
+
+/-! ### Size and dependence on the form -/
+
+/-- **Norm bound**: `‖f(φ ∧ ⋯ ∧ φ)‖ ≤ (m k)! / (m!)ᵏ ‖f‖ ‖φ‖ᵏ` for a form `φ` of degree `m`. -/
+theorem norm_multilinearWedgePow_le (f : V [×k]→L[ℝ] W) (φ : E [⋀^Fin m]→L[ℝ] V) :
+    ‖f.multilinearWedgePow φ‖ ≤
+      (m * k).factorial / (m.factorial : ℝ) ^ k * ‖f‖ * ‖φ‖ ^ k := by
+  rw [ContinuousAlternatingMap.norm_eq_of_forall_apply_eq_comp (finCongr (sum_const_eq_mul k m))
+    (g := f.multilinearWedge fun _ ↦ φ) fun v ↦ by
+      simp only [multilinearWedgePow_apply_eq_multilinearWedge _ _ (sum_const_eq_mul k m),
+        Function.comp_def, finCongr_apply]]
+  simpa [Nat.cast_multinomial_const, mul_comm k m] using f.norm_multilinearWedge_apply_le fun _ ↦ φ
+
+/-- **Local Lipschitz bound**: `‖f(φ ∧ ⋯ ∧ φ) - f(ψ ∧ ⋯ ∧ ψ)‖` is at most
+`(m k)! / (m!)ᵏ ‖f‖ k max(‖φ‖, ‖ψ‖)ᵏ⁻¹ ‖φ - ψ‖` for forms `φ` and `ψ` of degree `m`. -/
+theorem norm_multilinearWedgePow_sub_le (f : V [×k]→L[ℝ] W) (φ ψ : E [⋀^Fin m]→L[ℝ] V) :
+    ‖f.multilinearWedgePow φ - f.multilinearWedgePow ψ‖ ≤
+      (m * k).factorial / (m.factorial : ℝ) ^ k * ‖f‖ *
+        (k * max ‖φ‖ ‖ψ‖ ^ (k - 1) * ‖φ - ψ‖) := by
+  have h : ‖(f.multilinearWedge fun _ ↦ φ) - f.multilinearWedge fun _ ↦ ψ‖ ≤
+      (m * k).factorial / (m.factorial : ℝ) ^ k * ‖f‖ *
+        (k * max ‖φ‖ ‖ψ‖ ^ (k - 1) * ‖φ - ψ‖) := by
+    have hle := f.norm_multilinearWedge_le (E := E) (n := fun _ ↦ m)
+    rw [Nat.cast_multinomial_const, Fintype.card_fin, mul_comm k m] at hle
+    refine ((multilinearWedge (E := E) (n := fun _ ↦ m) f).norm_image_sub_le
+      (fun _ ↦ φ) fun _ ↦ ψ).trans ?_
+    rw [Fintype.card_fin, mul_assoc, mul_assoc]
+    rcases k.eq_zero_or_pos with rfl | hk
+    · simp
+    have : Nonempty (Fin k) := ⟨⟨0, hk⟩⟩
+    rw [Pi.sub_def, pi_norm_const, pi_norm_const, pi_norm_const, ← mul_assoc (k : ℝ)]
+    gcongr
+  refine (ContinuousAlternatingMap.norm_eq_of_forall_apply_eq_comp
+    (finCongr (sum_const_eq_mul k m)) fun v ↦ ?_).trans_le h
+  simp only [_root_.sub_apply, multilinearWedgePow_apply_eq_multilinearWedge _ _
+    (sum_const_eq_mul k m), Function.comp_def, finCongr_apply]
+
+/-- `f(φ ∧ ⋯ ∧ φ)` is continuous in the form `φ`. -/
+@[fun_prop]
+theorem continuous_multilinearWedgePow (f : V [×k]→L[ℝ] W) :
+    Continuous fun φ : E [⋀^Fin m]→L[ℝ] V ↦ f.multilinearWedgePow φ := by
+  refine continuous_iff_continuousAt.2 fun φ ↦ tendsto_iff_norm_sub_tendsto_zero.2 ?_
+  refine squeeze_zero (fun _ ↦ norm_nonneg _) (fun ψ ↦ f.norm_multilinearWedgePow_sub_le ψ φ) ?_
+  have : Continuous fun ψ : E [⋀^Fin m]→L[ℝ] V ↦
+      (m * k).factorial / (m.factorial : ℝ) ^ k * ‖f‖ *
+        (k * max ‖ψ‖ ‖φ‖ ^ (k - 1) * ‖ψ - φ‖) := by fun_prop
+  simpa using this.tendsto φ
+
+/-- `f(c φ ∧ ⋯ ∧ c φ) = cᵏ f(φ ∧ ⋯ ∧ φ)`. -/
+@[simp]
+theorem multilinearWedgePow_smul (f : V [×k]→L[ℝ] W) (c : ℝ) (φ : E [⋀^Fin m]→L[ℝ] V) :
+    f.multilinearWedgePow (c • φ) = c ^ k • f.multilinearWedgePow φ := by
+  ext v
+  rw [_root_.smul_apply, multilinearWedgePow_apply_eq_multilinearWedge _ _ (sum_const_eq_mul k m),
+    multilinearWedgePow_apply_eq_multilinearWedge _ _ (sum_const_eq_mul k m),
+    (multilinearWedge f).map_smul_univ (fun _ ↦ c) fun _ ↦ φ]
+  simp
+
+/-- `f(0 ∧ ⋯ ∧ 0) = 0` for `k ≠ 0`. -/
+@[simp]
+theorem multilinearWedgePow_zero_right (f : V [×k]→L[ℝ] W) (hk : k ≠ 0) :
+    f.multilinearWedgePow (0 : E [⋀^Fin m]→L[ℝ] V) = 0 := by
+  have h := f.multilinearWedgePow_smul 0 (0 : E [⋀^Fin m]→L[ℝ] V)
+  rwa [smul_zero, zero_pow hk, zero_smul] at h
 
 end ContinuousMultilinearMap
 

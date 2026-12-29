@@ -30,6 +30,13 @@ functor has invertible, hence epimorphic, tensorators.
   with intersections as infima.
 * `CategoryTheory.Functor.kerMonoidalIdeal F`: the kernel of an additive lax monoidal functor `F`
   with epimorphic tensorators, out of a monoidal preadditive category, as a tensor ideal.
+
+## Main results
+
+* `TauCeti.MonoidalIdeal.eq_top_iff_id_tensorUnit_mem`: a tensor ideal is everything exactly when
+  it contains the identity of the tensor unit.
+* `TauCeti.MonoidalIdeal.eq_zero_of_mem_hom_unit`: if every nonzero endomorphism of the tensor unit
+  is invertible, then a tensor ideal other than `⊤` contains none of them.
 -/
 
 public section
@@ -156,6 +163,25 @@ theorem tensorHom_mem_right {X₁ Y₁ X₂ Y₂ : C} {f : X₁ ⟶ Y₁} (g : X
     (hf : f ∈ I.hom X₁ Y₁) : f ⊗ₘ g ∈ I.hom (X₁ ⊗ X₂) (Y₁ ⊗ Y₂) := by
   rw [tensorHom_def]
   exact I.comp_mem_right _ (I.whiskerRight_mem X₂ hf)
+
+variable {I} in
+/-- A tensor ideal is everything exactly when it contains the identity of the tensor unit. -/
+theorem eq_top_iff_id_tensorUnit_mem : I = ⊤ ↔ 𝟙 (𝟙_ C) ∈ I.hom (𝟙_ C) (𝟙_ C) := by
+  refine ⟨fun h ↦ h ▸ mem_top _, fun h ↦ top_le_iff.1 <| le_def.2 fun X Y f _ ↦ ?_⟩
+  have hf : f = (λ_ X).inv ≫ (𝟙 (𝟙_ C) ▷ X) ≫ (λ_ X).hom ≫ f := by simp
+  rw [hf]
+  exact I.comp_mem_left _ (I.comp_mem_right _ (I.whiskerRight_mem X h))
+
+variable {I} in
+/-- If every nonzero endomorphism of the tensor unit is invertible, then a tensor ideal other than
+`⊤` contains no nonzero endomorphism of the tensor unit. -/
+theorem eq_zero_of_mem_hom_unit (hC : ∀ a : 𝟙_ C ⟶ 𝟙_ C, a ≠ 0 → IsIso a) (hI : I ≠ ⊤)
+    {a : 𝟙_ C ⟶ 𝟙_ C} (ha : a ∈ I.hom (𝟙_ C) (𝟙_ C)) : a = 0 := by
+  by_contra h0
+  have := hC a h0
+  refine hI (eq_top_iff_id_tensorUnit_mem.2 ?_)
+  rw [← IsIso.hom_inv_id a]
+  exact I.comp_mem_right _ ha
 
 end MonoidalIdeal
 

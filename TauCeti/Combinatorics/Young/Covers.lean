@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Set.Card
 public import Mathlib.Order.Grade
 public import TauCeti.Combinatorics.Young.Addable
 
@@ -26,6 +27,8 @@ time, which is how standard tableaux enter.
 * `YoungDiagram.covBy_iff`, `YoungDiagram.covBy_iff_exists_isCorner`: every cover adds one addable
   cell or, read downwards, erases one corner.
 * `YoungDiagram.instGradeMinOrder`: Young's lattice is graded by the number of cells.
+* `YoungDiagram.encard_upperCovers`, `YoungDiagram.encard_lowerCovers`: a diagram is covered by as
+  many diagrams as it has addable cells, and covers as many as it has corners.
 
 ## References
 
@@ -68,6 +71,26 @@ theorem covBy_iff_exists_isCorner : μ ⋖ ν ↔ ∃ c, IsCorner ν c ∧ μ = 
   refine ⟨fun h ↦ ?_, fun ⟨c, hc, hμ⟩ ↦ hμ ▸ hc.erase_covBy⟩
   obtain ⟨c, hc, rfl⟩ := covBy_iff.mp h
   exact ⟨c, hc.isCorner_addCell, hc.erase_addCell.symm⟩
+
+/-- The diagrams covering `μ` in Young's lattice are the diagrams `addCell μ c`, one for each
+addable cell `c` of `μ`. -/
+theorem encard_upperCovers (μ : YoungDiagram) : {ν | μ ⋖ ν}.encard = μ.addables.card := by
+  have h : {ν | μ ⋖ ν} = addCell μ '' μ.addables := by
+    ext ν
+    simp [covBy_iff, eq_comm]
+  rw [h, Set.InjOn.encard_image, Set.encard_coe_eq_coe_finsetCard]
+  intro c hc d hd hcd
+  have hcd' : c ∈ addCell μ d := hcd ▸ mem_addCell_self μ c
+  exact ((mem_addables.mp hd).mem_addCell_iff.mp hcd').resolve_left (mem_addables.mp hc).notMem
+
+/-- The diagrams covered by `μ` in Young's lattice are the diagrams `erase μ c`, one for each
+corner `c` of `μ`. -/
+theorem encard_lowerCovers (μ : YoungDiagram) : {ν | ν ⋖ μ}.encard = μ.corners.card := by
+  have h : {ν | ν ⋖ μ} = erase μ '' μ.corners := by
+    ext ν
+    simp [covBy_iff_exists_isCorner, eq_comm]
+  rw [h, Set.InjOn.encard_image, Set.encard_coe_eq_coe_finsetCard]
+  exact fun c hc _ _ hcd ↦ (erase_inj (mem_corners.mp hc).mem).mp hcd
 
 /-- **Young's lattice is graded** by the number of cells of a diagram. -/
 instance instGradeMinOrder : GradeMinOrder ℕ YoungDiagram where

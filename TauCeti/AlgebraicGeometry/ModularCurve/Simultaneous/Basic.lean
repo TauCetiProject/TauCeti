@@ -90,18 +90,13 @@ noncomputable def tensorRepresentableBy :
     (P ⊗ Q).RepresentableBy (U.baseChangeFunctor.obj (D.rep U)) :=
   representableByBaseChange (snd P Q) R (D.universal U, R.homEquiv (U.baseChangeFunctorHom _))
     (Functor.Monoidal.snd_app_apply _) fun T α hα ↦ by
-      have hu (t : T ⟶ D.rep U) : P.map (U.baseChangeFunctor.map t).op (D.universal U) =
-          (D.representableBy U).homEquiv t := by
-        rw [← D.representableBy_homEquiv_id]
-        -- the maps of `P.fibre U` are those of `P` along base changes, by definition of `fibre`
-        exact ((D.representableBy U).homEquiv_eq t).symm
       obtain ⟨k, hk, huniq⟩ := (D.representableBy U).homEquiv.bijective.existsUnique α.1
       rw [Functor.Monoidal.snd_app_apply] at hα
       refine ⟨k, Prod.ext ?_ ?_, fun k' hk' ↦ huniq k' ?_⟩
-      · rw [Functor.Monoidal.tensorObj_map_apply_fst, hu, hk]
+      · rw [Functor.Monoidal.tensorObj_map_apply_fst, D.map_baseChangeFunctor_map_universal, hk]
       · rw [Functor.Monoidal.tensorObj_map_apply_snd, ← R.homEquiv_comp,
           EllObj.baseChangeFunctor_map_baseChangeFunctorHom, hα]
-      · exact (hu k').symm.trans <|
+      · exact (D.map_baseChangeFunctor_map_universal k').symm.trans <|
           (Functor.Monoidal.tensorObj_map_apply_fst _ _).symm.trans (congrArg Prod.fst hk')
 
 /-- The bijection of `tensorRepresentableBy` sends an arrow `f : X ⟶ U_{𝒫_U}` to the pull-back of
@@ -177,8 +172,7 @@ private theorem IsRigid.eq_of_comp_base_eq (hP : P.IsRigid)
   simp only [Functor.Monoidal.tensorObj_map_apply_fst, Functor.Monoidal.tensorObj_map_apply_snd,
     Functor.Monoidal.whiskerLeft_app_apply_fst, Functor.Monoidal.whiskerLeft_app_apply_snd,
     Functor.Monoidal.fst_app_apply, Functor.Monoidal.snd_app_apply] at hp₁ hq₁ hp₂ hq₂
-  -- `σ₁` and `σ₂` are isomorphisms over `T` with the same effect on the `𝒫`-structures
-  have : IsIso σ₂ := (EllObj.isIso_iff_isIso_base _ _).2 (by rw [hσ₂b]; exact IsIso.id T)
+  -- `σ₁` and `σ₂` are arrows over the identity of `T` with the same effect on the `𝒫`-structures
   rw [hP.eq_of_base_eq_of_map_eq σ₁ σ₂ (hσ₁b.trans hσ₂b.symm) _ (hp₁.trans hp₂.symm)] at hq₁
   -- the common isomorphism carries the arrow `ey` to `ex`
   have hcomp : σ₂ ≫ ey = ex := by

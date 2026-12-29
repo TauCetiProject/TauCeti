@@ -6,8 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Coulomb.Wave
+public import Mathlib.Analysis.SpecialFunctions.OrdinaryHypergeometric
 import TauCeti.Analysis.ODE.Complex.RegularSingularPoint
+import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Contiguous.Basic
+import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Transformation
 
 /-!
 # The power series of the regular Coulomb wave
@@ -29,6 +32,12 @@ This gives the power series `F_ℓ(η, ρ) = C_ℓ(η) ∑_{k ≥ ℓ+1} A^ℓ_k
 real `ρ` and every real `η`, including `η = 0`, and the leading behaviour `F_ℓ ∼ C_ℓ ρ^{ℓ+1}` and
 `F'_ℓ ∼ (ℓ + 1) C_ℓ ρ^ℓ` at the origin (DLMF 33.5.1).
 
+By Kummer's transformation `φ(z) = (2ℓ + 1)! e^{−iz} 𝐌(ℓ + 1 − iη, 2ℓ + 2, 2iz)`, and the Taylor
+coefficients of `e^z 𝐌(a, b, −xz)` are terminating Gauss sums
+(`Complex.hasSum_ordinaryHypergeometric_neg_natCast_mul_pow`). This gives each coefficient as a
+terminating Gauss sum (DLMF 33.6.4),
+`A^ℓ_k = (−i)^{k−ℓ−1}/(k − ℓ − 1)! · F(ℓ + 1 − k, ℓ + 1 − iη; 2ℓ + 2; 2)`.
+
 ## Main definitions
 
 * `TauCeti.coulombSeriesCoeff`: the coefficients, shifted so that
@@ -42,13 +51,18 @@ real `ρ` and every real `η`, including `η = 0`, and the leading behaviour `F_
   value `1` at `0` is `∑ A^ℓ_{ℓ+1+j} z^j`.
 * `TauCeti.hasSum_coulombFComplex`, `TauCeti.hasSum_coulombF`: the power series of the regular
   wave (DLMF 33.6.1), at complex and at real radius.
+* `TauCeti.coulombSeriesCoeff_eq_ordinaryHypergeometric`: terminating Gauss sums (DLMF 33.6.4).
 * `TauCeti.isEquivalent_coulombF_nhds_zero`, `TauCeti.isEquivalent_deriv_coulombF_nhds_zero`:
   the behaviour of `F_ℓ` and `F'_ℓ` at the origin (DLMF 33.5.1).
 
 ## References
 
 * NIST Digital Library of Mathematical Functions, [33.5.1](https://dlmf.nist.gov/33.5.E1) and
-  [§33.6](https://dlmf.nist.gov/33.6), equations 33.6.1–33.6.3.
+  [§33.6](https://dlmf.nist.gov/33.6), equations 33.6.1–33.6.4.
+
+The statement of DLMF 33.6.4 follows B. Braams, `lean-DLMF`
+(<https://github.com/bjbraams/lean-DLMF>), file `DLMF/Coulomb/RhoEtaSeries/PowerSeries.lean`,
+`powerSeriesCoeff_eq_matrixHypergeometric2F1`; the proof here is different.
 -/
 
 public section
@@ -157,11 +171,8 @@ theorem differentiable_coulombFReduced (ℓ : ℕ) (η : ℝ) :
 /-- `φ(0) = 1`. -/
 @[simp]
 theorem coulombFReduced_zero (ℓ : ℕ) (η : ℝ) : coulombFReduced ℓ η 0 = 1 := by
-  have hG : Gamma (2 * (ℓ : ℂ) + 2) = ((2 * ℓ + 1 : ℕ) ! : ℂ) := by
-    rw [show 2 * (ℓ : ℂ) + 2 = ((2 * ℓ + 1 : ℕ) : ℂ) + 1 by push_cast; ring,
-      Gamma_nat_eq_factorial]
-  have hf : ((2 * ℓ + 1 : ℕ) ! : ℂ) ≠ 0 := by exact_mod_cast Nat.factorial_ne_zero _
-  simp [coulombFReduced_def, regularizedHGFun_zero, hG, hf]
+  have hf : ((2 * ℓ + 1)! : ℂ) ≠ 0 := by exact_mod_cast Nat.factorial_ne_zero _
+  simp [coulombFReduced_def, regularizedHGFun_zero, Gamma_two_mul_natCast_add_two, hf]
 
 /-- **The reduced Coulomb wave equation**: `z φ'' + (2ℓ + 2) φ' + (z − 2η) φ = 0` for
 `φ(z) = (2ℓ + 1)! e^{iz} 𝐌(ℓ + 1 + iη, 2ℓ + 2, −2iz)`, at every complex `z`. It is `−2i e^{iz}`
@@ -187,6 +198,33 @@ theorem hasSum_coulombFReduced (ℓ : ℕ) (η : ℝ) (z : ℂ) :
     HasSum (fun j ↦ (coulombSeriesCoeff ℓ η j : ℂ) * z ^ j) (coulombFReduced ℓ η z) :=
   hasSum_coulombSeriesCoeff_of_ode (differentiable_coulombFReduced ℓ η)
     (coulombFReduced_zero ℓ η) (coulombFReduced_ode ℓ η) z
+
+/-! ### The coefficients as terminating Gauss sums -/
+
+/-- **The coefficients as terminating Gauss sums** (DLMF 33.6.4):
+`A^ℓ_{ℓ+1+j}(η) = (−i)^j/j! · F(−j, ℓ + 1 − iη; 2ℓ + 2; 2)`. -/
+theorem coulombSeriesCoeff_eq_ordinaryHypergeometric (ℓ : ℕ) (η : ℝ) (j : ℕ) :
+    (coulombSeriesCoeff ℓ η j : ℂ) = (-I) ^ j / j ! *
+      ₂F₁ (-(j : ℂ)) (ℓ + 1 - η * I) (2 * ℓ + 2) (2 : ℂ) := by
+  have hb : ∀ m : ℕ, 2 * (ℓ : ℂ) + 2 ≠ -m := ne_neg_natCast_of_re_pos (by
+    simp only [add_re, mul_re, re_ofNat, natCast_re, im_ofNat, natCast_im, mul_zero, sub_zero]
+    positivity)
+  have hf : ((2 * ℓ + 1)! : ℂ) ≠ 0 := by exact_mod_cast Nat.factorial_ne_zero _
+  -- By Kummer's transformation `φ(z) = (2ℓ + 1)! e^{−iz} 𝐌(ℓ + 1 − iη, 2ℓ + 2, 2iz)`, whose Taylor
+  -- coefficients are terminating Gauss sums.
+  have h (z : ℂ) : HasSum (fun n ↦ (-I) ^ n / n ! *
+      ₂F₁ (-(n : ℂ)) (ℓ + 1 - η * I) (2 * ℓ + 2) (2 : ℂ) * z ^ n) (coulombFReduced ℓ η z) := by
+    have h := (hasSum_ordinaryHypergeometric_neg_natCast_mul_pow ((ℓ : ℂ) + 1 - η * I) hb 2
+      (-I * z)).mul_left ((2 * ℓ + 1)! : ℂ)
+    rw [Gamma_two_mul_natCast_add_two] at h
+    rw [coulombFReduced_def, regularizedHGFun_singleton_eq_exp_mul,
+      show 2 * (ℓ : ℂ) + 2 - (ℓ + 1 + η * I) = ℓ + 1 - η * I by ring,
+      show -(-2 * z * I) = -2 * (-I * z) by ring, mul_left_comm, ← mul_assoc (cexp _),
+      ← Complex.exp_add, show z * I + -2 * z * I = -I * z by ring]
+    refine h.congr_fun fun n ↦ ?_
+    rw [mul_pow]
+    field_simp
+  exact (congrFun (eq_of_forall_hasSum_mul_pow h (hasSum_coulombFReduced ℓ η)) j).symm
 
 /-! ### The power series of the regular wave -/
 

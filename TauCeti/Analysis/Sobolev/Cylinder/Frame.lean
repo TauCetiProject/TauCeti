@@ -73,7 +73,7 @@ isomorphism exactly when the other is
 (`TauCeti.CylinderSobolev.isInvertible_jetOperator_firstOrderJetCoeff_trivializedCoeff_iff`).
 The ends `∂s + J (∂t - S_±)` are trivialized along the same loop, so when two trivializations
 differ by a loop `g` of symplectic maps the Conley–Zehnder indices of both ends shift by the same
-amount `2 μ(g)` (`TauCeti.SymplecticForm.conleyZehnderIndex_frameChange`), while the index of the
+amount `-2 μ(g)` (`TauCeti.SymplecticForm.conleyZehnderIndex_frameChange`), while the index of the
 cylinder operator does not change.
 
 ## References

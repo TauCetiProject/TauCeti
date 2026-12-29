@@ -178,6 +178,15 @@ theorem odlyzkoKernel_nonneg (x : ℝ) : 0 ≤ odlyzkoKernel x := by
   · exact (odlyzkoKernel_pos_iff.mpr h).le
   · exact (odlyzkoKernel_eq_zero_of_one_le_abs h).ge
 
+/-- The kernel attains its maximum `1` at the center. -/
+theorem odlyzkoKernel_le_one (x : ℝ) : odlyzkoKernel x ≤ 1 := by
+  rcases le_or_gt |x| 1 with h | h
+  · rw [← odlyzkoKernel_abs, ← odlyzkoKernel_zero]
+    exact strictAntiOn_odlyzkoKernel.antitoneOn ⟨le_rfl, zero_le_one⟩ ⟨abs_nonneg x, h⟩
+      (abs_nonneg x)
+  · rw [odlyzkoKernel_eq_zero_of_one_le_abs h.le]
+    exact zero_le_one
+
 /-- The zero set is the complement of the open unit interval about zero. -/
 @[simp]
 theorem odlyzkoKernel_eq_zero_iff {x : ℝ} : odlyzkoKernel x = 0 ↔ 1 ≤ |x| := by
@@ -350,10 +359,5 @@ theorem isPositiveDefiniteSub_odlyzkoKernel :
     rw [odlyzkoKernel_eq_two_mul_convolution, Complex.real_smul, Complex.ofReal_mul]
   rw [heq]
   exact hp.real_smul (by norm_num)
-
-/-- The kernel is largest at the origin. -/
-theorem odlyzkoKernel_le_one (x : ℝ) : odlyzkoKernel x ≤ 1 := by
-  simpa [Real.norm_of_nonneg (odlyzkoKernel_nonneg x)] using
-    isPositiveDefiniteSub_odlyzkoKernel.norm_apply_le_map_zero_re x
 
 end TauCeti

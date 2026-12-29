@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Basic
 public import TauCeti.Algebra.AlgebraicGroup.BaseChange.Basic
+public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
 public import TauCeti.Algebra.Bialgebra.SymmetricAlgebra.BaseChange
 import TauCeti.LinearAlgebra.SymmetricAlgebra.Functoriality
 
@@ -38,6 +39,10 @@ generators, and the one-dimensional additive group `𝔾ₐ`.
   coordinate.
 * `TauCeti.AdditiveGroup.gaScalarTensorBialgEquiv_one_tmul_gaScalarTensorBialgEquiv_one_tmul`: the
   equivalence is compatible with a scalar tower `R → k → K`.
+* `TauCeti.AdditiveGroup.gaPointsMulEquiv_symm_ofConv_gaScalarTensorBialgEquiv_tmul`: the
+  equivalence is compatible with the points of `𝔾ₐ` over `k` and over `K`.
+* `BialgHom.mapDomain_gaPointsMulEquiv_symm_baseChange`: for a homomorphism `x : 𝔾ₐ → G`, the
+  points of the base change of `x` are the base changes of the points of `x`.
 * `TauCeti.AdditiveGroup.baseChangePointsMulEquiv`: base-changed vector-group points are
   `k`-linear maps `M →ₗ[k] A`.
 * `TauCeti.AdditiveGroup.toAdd_baseChangePointsMulEquiv_apply`: the equivalence reads a
@@ -230,6 +235,37 @@ theorem gaScalarTensorBialgEquiv_one_tmul_gaScalarTensorBialgEquiv_one_tmul {R :
       rw [Algebra.TensorProduct.tmul_mul_tmul, one_mul]
     rw [hk, map_mul, hkK, map_mul, ha, hb, hK, map_mul]
   | add a b ha hb => simp only [TensorProduct.tmul_add, map_add, ha, hb]
+
+/-- **The points of `𝔾ₐ` commute with base change.** The point `a` of `𝔾ₐ` over `K`, composed with
+`gaScalarTensorBialgEquiv`, sends `s ⊗ p` to `s` times the value at `p` of the point `a` of `𝔾ₐ`
+over `k`. -/
+@[simp]
+theorem gaPointsMulEquiv_symm_ofConv_gaScalarTensorBialgEquiv_tmul {A : Type*}
+    [CommSemiring A] [Algebra k A] [Algebra K A] [IsScalarTower k K A] (a : Multiplicative A)
+    (s : K) (p : SymmetricAlgebra k k) :
+    ((gaPointsMulEquiv (R := K) (A := A)).symm a).ofConv
+        (gaScalarTensorBialgEquiv (k := k) (K := K) (s ⊗ₜ p)) =
+      s • ((gaPointsMulEquiv (R := k) (A := A)).symm a).ofConv p := by
+  have h : ((gaPointsMulEquiv (R := K) (A := A)).symm a).ofConv.comp
+      (gaScalarTensorBialgEquiv (k := k) (K := K)).toBialgHom.toAlgHom =
+        AlgHom.liftEquiv k K _ A ((gaPointsMulEquiv (R := k) (A := A)).symm a).ofConv := by
+    ext
+    simp
+  simpa only [AlgHom.comp_apply, BialgHom.coe_toAlgHom, BialgEquiv.coe_toBialgHom,
+    AlgHom.liftEquiv_tmul] using DFunLike.congr_fun h (s ⊗ₜ p)
+
+/-- **The points of the base change of `x : 𝔾ₐ → G`.** The base change of `x` along `k → K` sends
+`a` to the base change of the point `x(a)`. -/
+theorem _root_.BialgHom.mapDomain_gaPointsMulEquiv_symm_baseChange {H : Type*} [Semiring H]
+    [Bialgebra k H] (x : H →ₐc[k] SymmetricAlgebra k k)
+    {A : Type*} [CommSemiring A] [Algebra k A] [Algebra K A] [IsScalarTower k K A] (a : A) :
+    ((gaScalarTensorBialgEquiv (k := k) (K := K)).toBialgHom.comp
+      (Bialgebra.TensorProduct.map (BialgHom.id K K) x)).mapDomain
+        ((gaPointsMulEquiv (R := K)).symm (.ofAdd a)) =
+      AlgHom.baseChangePointsMulEquiv (k := k) (K := K) (A := H) (R := A)
+        (x.mapDomain ((gaPointsMulEquiv (R := k)).symm (.ofAdd a))) := by
+  ext h
+  simp
 
 end GaCoordinateBialgebra
 

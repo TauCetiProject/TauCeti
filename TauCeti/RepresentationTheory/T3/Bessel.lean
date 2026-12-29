@@ -29,8 +29,9 @@ For nonzero `v`, `v₁`, `v₂` the product of `(r₁ v₁ / 2, -r₁ / (2 v₁)
 At `(r, v) = (w, e^{iχ})`, `(r₁, v₁) = (u, 1)` and `(r₂, v₂) = (s, -e^{-iα})` the two conditions
 are Graf's relations `u - s cos α = w cos χ`, `s sin α = w sin χ` (DLMF 10.23.6), and after the
 substitution `j = -k` the identity is Graf's addition theorem DLMF 10.23.7 for integer order. At
-`v = v₁ = v₂ = 1` it is Neumann's addition theorem DLMF 10.23.2. Both hold here for all complex
-arguments, since for integer order every term is entire.
+`v = v₁ = v₂ = 1` it is Neumann's addition theorem DLMF 10.23.2
+(`Complex.hasSum_besselJ_addition`). Both hold here for all complex arguments, since for integer
+order every term is entire.
 
 ## Main statements
 
@@ -40,7 +41,6 @@ arguments, since for integer order every term is entire.
   elements in the coordinates `(r, v)`.
 * `Complex.hasSum_besselJ_intCast_mul_besselJ_mul_exp`: Graf's addition theorem for integer
   order (DLMF 10.23.7).
-* `Complex.hasSum_besselJ_intCast_add`: Neumann's addition theorem for integer order (DLMF 10.23.2).
 
 ## References
 
@@ -142,12 +142,5 @@ theorem hasSum_besselJ_intCast_mul_besselJ_mul_exp {u s w α χ : ℂ}
     simp only [← neg_mul, ← cos_sub_sin_I]
     simp only [exp_mul_I]
     linear_combination -hcos + I * hsin
-
-/-- **Neumann's addition theorem for integer order** (DLMF 10.23.2 at `𝒞 = J`, `ν = n`):
-`J_n(u + s) = ∑_j J_{n - j}(u) J_j(s)` for all complex `u`, `s`. -/
-theorem hasSum_besselJ_intCast_add (u s : ℂ) (n : ℤ) :
-    HasSum (fun j : ℤ => besselJ (n - j : ℤ) u * besselJ j s) (besselJ n (u + s)) := by
-  simpa using hasSum_zpow_mul_besselJ_mul_zpow_mul_besselJ (r := u + s) (r₁ := u) (r₂ := s)
-    one_ne_zero one_ne_zero one_ne_zero (by ring) (by ring) n
 
 end Complex

@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 public import Mathlib.Probability.Process.Adapted
 public import TauCeti.Topology.Order.LimWithin
 import Mathlib.MeasureTheory.Constructions.Polish.StronglyMeasurable
+import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.Basic
 import TauCeti.Topology.Order.LeftRight
 
@@ -153,8 +154,7 @@ theorem TendstoInMeasure.rightLimWithin_ae_eq [EMetricSpace E] {t : ι}
     (fun ω ↦ Function.rightLimWithin (X · ω) T t) =ᵐ[μ] X t := by
   rcases eq_or_neBot (𝓝[T ∩ Ioi t] t) with ht | ht
   · exact .of_forall fun ω ↦ rightLimWithin_eq_of_eq_bot _ ht
-  obtain ⟨w, hw, hwt⟩ := h.exists_seq_tendsto_ae'
-  filter_upwards [hwt, hlim] with ω hω hlimω
-  exact tendsto_nhds_unique ((tendsto_rightLimWithin_of_tendsto hlimω).comp hw) hω
+  filter_upwards [h.ae_tendsto_of_ae_exists_tendsto hlim] with ω hω
+  exact tendsto_nhds_unique (tendsto_rightLimWithin_of_tendsto ⟨_, hω⟩) hω
 
 end MeasureTheory

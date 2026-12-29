@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.WeilNumber.Mixed
+public import TauCeti.NumberTheory.WeilNumber.Weight.IotaDecomposition
 public import Mathlib.RepresentationTheory.Intertwining
 public import TauCeti.RepresentationTheory.LinearCharacter.Basic
 
@@ -56,6 +57,8 @@ lift, so it is stable under `W`.
   values are Weil `q`-numbers of integer weights.
 * `Representation.isMixed_apply_inv_iff`, `TauCeti.IsMixed.apply_zpow`: if `ρ(w)` is mixed, so are
   `ρ(w⁻¹)` and every `ρ(w ^ k)`.
+* `Representation.Equiv.isGeometric_iff`, `Representation.Equiv.weightMultiset_apply`: invariance
+  under isomorphism.
 * `Representation.isGeometric_iff_of_exact`, `Representation.isGeometric_prod_iff`,
   `Representation.IsGeometric.tprod`, `Representation.isGeometric_dual_iff`: the linear
   operations.
@@ -72,6 +75,10 @@ lift, so it is stable under `W`.
   `Representation.weightPart_apply_le_comap_of_finite_image_ker`: if `ρ` has finite image on the
   kernel of `d`, elements with the same image under `d` have the same weight parts, and, for `d`
   with commutative target, these are stable under `ρ`.
+* `Representation.iotaWeightPart_apply_eq_of_finite_image_ker`,
+  `Representation.iotaWeightPart_apply_le_comap_of_finite_image_ker`: the same for the parts of a
+  given weight at a field embedding `ι` into `ℂ`, for elements whose characteristic polynomials
+  split.
 
 ## References
 
@@ -151,6 +158,16 @@ theorem IsGeometric.of_surjective (h : ρ.IsGeometric q) (π : IntertwiningMap �
     (hπ : Function.Surjective π) : τ.IsGeometric q :=
   isGeometric_iff.mpr fun w ↦
     (h.isMixed w).of_surjective (π := π.toLinearMap) hπ (π.isIntertwining' w)
+
+/-- Isomorphic representations are geometric together. -/
+theorem Equiv.isGeometric_iff (e : Equiv σ ρ) : σ.IsGeometric q ↔ ρ.IsGeometric q :=
+  ⟨fun h ↦ h.of_injective e.symm.toIntertwiningMap e.symm.injective,
+    fun h ↦ h.of_injective e.toIntertwiningMap e.injective⟩
+
+/-- An element acts with the same weights on isomorphic representations. -/
+theorem Equiv.weightMultiset_apply (e : Equiv σ ρ) (w : W) :
+    weightMultiset q (σ w) = weightMultiset q (ρ w) := by
+  rw [← e.conj_apply_self w, weightMultiset_conj]
 
 /-- **Geometricity along a short exact sequence.** If `0 → σ --i--> ρ --π--> τ → 0` is an exact
 sequence of representations, which need not split, then `ρ` is geometric exactly when `σ` and `τ`
@@ -299,5 +316,35 @@ theorem weightPart_apply_le_comap_of_finite_image_ker [CommMonoid N] {d : W →*
   · rw [map_mul, map_mul, mul_right_comm, ← map_mul, mul_inv_cancel, map_one, one_mul]
 
 end Degree
+
+section DegreeIota
+
+variable {E W V N : Type*} [Field E] [Group W] [AddCommGroup V] [Module E V]
+  [FiniteDimensional E V] {ρ : Representation E W V} {ι : E →+* ℂ}
+
+/-- **The `ι`-weight decomposition is independent of the Frobenius lift.** If the image under `ρ` of
+the kernel of a homomorphism `d` is finite, two elements with the same image under `d`, whose
+characteristic polynomials split, have the same `ι`-weight parts. -/
+theorem iotaWeightPart_apply_eq_of_finite_image_ker [MulOneClass N] {d : W →* N}
+    (hd : (ρ '' (d.ker : Set W)).Finite) {w w' : W} (hw : (ρ w).charpoly.Splits)
+    (hw' : (ρ w').charpoly.Splits) (h : d w = d w') (q β : ℝ) :
+    iotaWeightPart ι q β (ρ w) = iotaWeightPart ι q β (ρ w') := by
+  obtain ⟨n, hn, hpow⟩ := ρ.exists_pow_eq_pow_of_finite_image_ker d hd h
+  rw [← iotaWeightPart_pow hw hn, hpow, iotaWeightPart_pow hw' hn]
+
+/-- If the image under `ρ` of the kernel of a homomorphism `d` to a commutative monoid is finite,
+as for the degree of a Weil group, the `ι`-weight parts of `ρ(x)` are stable under `ρ` for every `x`
+such that the characteristic polynomial of `ρ(x)` splits. -/
+theorem iotaWeightPart_apply_le_comap_of_finite_image_ker [CommMonoid N] {d : W →* N}
+    (hd : (ρ '' (d.ker : Set W)).Finite) {x : W} (hx : (ρ x).charpoly.Splits) (y : W) (q β : ℝ) :
+    iotaWeightPart ι q β (ρ x) ≤ (iotaWeightPart ι q β (ρ x)).comap (ρ y) := by
+  -- `ρ(y)` carries the parts of `ρ(x)` to those of `ρ(y x y⁻¹)`, and `d (y x y⁻¹) = d x`.
+  rw [← Submodule.map_le_iff_le_comap]
+  refine ((ρ y).map_iotaWeightPart_le (G := ρ (y * x * y⁻¹)) ?_).trans_eq
+    (iotaWeightPart_apply_eq_of_finite_image_ker hd (by rwa [charpoly_apply_conj]) hx ?_ q β)
+  · simp [← Module.End.mul_eq_comp, ← map_mul]
+  · rw [map_mul, map_mul, mul_right_comm, ← map_mul, mul_inv_cancel, map_one, one_mul]
+
+end DegreeIota
 
 end Representation

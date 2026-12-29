@@ -12,6 +12,7 @@ public import TauCeti.AlgebraicGeometry.Modules.AffineRestriction
 public import TauCeti.AlgebraicGeometry.Modules.Sections
 
 import TauCeti.AlgebraicGeometry.Gluing.Relative
+import TauCeti.AlgebraicGeometry.Morphisms.OpenImmersion
 import TauCeti.AlgebraicGeometry.Sites.SmallAffineZariski
 
 /-!
@@ -60,6 +61,8 @@ over arbitrary `X`-schemes are not treated here.
 * `AlgebraicGeometry.Scheme.Modules.grassmannianChartMap_comp`: the comparison morphisms compose.
 * `AlgebraicGeometry.Scheme.Modules.isPullback_grassmannianι_fromSpec`: over an affine open `U`,
   the relative Grassmannian is `G(k, Γ(E, U))` over `Spec Γ(X, U)`.
+* `AlgebraicGeometry.Scheme.Modules.opensRange_grassmannianι`: the part over an affine open `U` is
+  the inverse image of `U`.
 * `AlgebraicGeometry.Scheme.Modules.iSup_opensRange_grassmannianι_eq_top`: the parts over the
   affine opens cover the relative Grassmannian.
 * `AlgebraicGeometry.Scheme.Hom.grassmannian_hom_ext_of_affinePairs`: for `f : Y ⟶ X`, it
@@ -347,6 +350,13 @@ instance isOpenImmersion_grassmannianι (U : X.affineOpens) :
     IsOpenImmersion (grassmannianι E k U) :=
   MorphismProperty.of_isPullback (P := @IsOpenImmersion) (isPullback_grassmannianι E k U)
     inferInstance
+
+/-- The part of the relative Grassmannian over an affine open `U` is the inverse image of `U` under
+the structure morphism. -/
+theorem opensRange_grassmannianι (U : X.affineOpens) :
+    (grassmannianι E k U).opensRange = grassmannianToBase E k ⁻¹ᵁ U.val := by
+  rw [← U.val.opensRange_ι,
+    Scheme.preimage_opensRange_of_isPullback (isPullback_grassmannianι E k U)]
 
 /-- The parts of the relative Grassmannian over the affine opens cover it. -/
 theorem iSup_opensRange_grassmannianι_eq_top :

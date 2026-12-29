@@ -48,7 +48,7 @@ here, while the generation step is the general generation of `SL ι F` by transv
 * `Matrix.ProjectiveSpecialLinearGroup.isSimpleGroup_of_sq_ne_one` and
   `Matrix.ProjectiveSpecialLinearGroup.isSimpleGroup_of_four_le_natCard`: `PSL ι F` is simple on at
   least two coordinates over a field with a nonzero element whose square is not one, for example a
-  field with at least four elements.
+  finite field with at least four elements.
 
 ## References
 
@@ -136,9 +136,10 @@ theorem isSimpleGroup_of_sq_ne_one [Nontrivial ι] {a : F} (ha : a ≠ 0) (hasq 
     IsSimpleGroup (ProjectiveSpecialLinearGroup ι F) :=
   isSimpleGroup_of_commutator_eq_top (SpecialLinearGroup.commutator_eq_top ha hasq)
 
-/-- **`PSL_n(F)` is simple for `n ≥ 2`** over a field with at least four elements. This extends
-Mathlib's `Matrix.ProjectiveSpecialLinearGroup.rank_two_simple` from `Fin 2` to every finite
-coordinate type with at least two elements. -/
+/-- **`PSL_n(F)` is simple for `n ≥ 2`** over a finite field with at least four elements; for an
+infinite field use `isSimpleGroup_of_sq_ne_one`. This extends Mathlib's
+`Matrix.ProjectiveSpecialLinearGroup.rank_two_simple` from `Fin 2` to every finite coordinate type
+with at least two elements. -/
 theorem isSimpleGroup_of_four_le_natCard [Nontrivial ι] (hF : 4 ≤ Nat.card F) :
     IsSimpleGroup (ProjectiveSpecialLinearGroup ι F) :=
   isSimpleGroup_of_commutator_eq_top (SpecialLinearGroup.commutator_eq_top_of_four_le_natCard hF)
