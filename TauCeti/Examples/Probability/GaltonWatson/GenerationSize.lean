@@ -52,6 +52,14 @@ instance : IsProbabilityMeasure offspringLaw := by
   constructor
   simp [offspringLaw_def, ENNReal.inv_four_add_inv_four, ENNReal.inv_two_add_inv_two]
 
+/-- The mean of `¼ δ₀ + ¼ δ₁ + ½ δ₂` is `5 / 4`. -/
+theorem offspringMean_offspringLaw : offspringLaw.offspringMean = 5 / 4 := by
+  simp only [offspringLaw_def, offspringMean_add, offspringMean_smul, offspringMean_dirac,
+    smul_eq_mul, Nat.cast_zero, Nat.cast_one, Nat.cast_ofNat, mul_zero, zero_add, mul_one]
+  rw [ENNReal.inv_mul_cancel two_ne_zero ENNReal.ofNat_ne_top, ENNReal.eq_div_iff (by simp)
+    (by simp), mul_add, ENNReal.mul_inv_cancel (by simp) (by simp)]
+  norm_num
+
 /-- The generating function of `¼ δ₀ + ¼ δ₁ + ½ δ₂` is `¼ + ¼ s + ½ s²`. -/
 theorem pgf_offspringLaw (s : ℝ) : pgf id offspringLaw s = 1 / 4 + s / 4 + s ^ 2 / 2 := by
   have h (k : ℕ) : Integrable (fun n : ℕ ↦ s ^ n) (dirac k) := integrable_dirac (by simp)
