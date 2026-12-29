@@ -25,8 +25,8 @@ over a field.
 
 * `IsClosedMap.image_eq_of_mapsTo_of_noetherianSpace`: `f(Z) = Z`.
 * `IsClosedMap.preimage_eq_of_mapsTo_of_noetherianSpace`: `f⁻¹(Z) = Z`.
-* `TauCeti.mem_stabilizer_iff_mapsTo_of_noetherianSpace`: the stabilizer of a closed set consists of
-  the elements that carry it into itself.
+* `IsClosed.mem_stabilizer_iff_mapsTo_of_noetherianSpace`: the stabilizer of a closed set consists
+  of the elements that carry it into itself.
 -/
 
 public section
@@ -63,7 +63,7 @@ end IsClosedMap
 open scoped Pointwise in
 /-- For a group acting by homeomorphisms on a Noetherian space, an element stabilizes a closed set
 as soon as it carries the set into itself. -/
-theorem TauCeti.mem_stabilizer_iff_mapsTo_of_noetherianSpace {G X : Type*} [Group G]
+theorem IsClosed.mem_stabilizer_iff_mapsTo_of_noetherianSpace {G X : Type*} [Group G]
     [TopologicalSpace X] [NoetherianSpace X] [MulAction G X] [ContinuousConstSMul G X] {Z : Set X}
     (hZ : IsClosed Z) {g : G} : g ∈ MulAction.stabilizer G Z ↔ MapsTo (g • ·) Z Z := by
   rw [MulAction.mem_stabilizer_set]

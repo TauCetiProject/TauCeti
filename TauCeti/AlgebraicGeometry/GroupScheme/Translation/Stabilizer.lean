@@ -110,7 +110,7 @@ theorem mem_translationStabilizer_iff_mapsTo [TopologicalSpace.NoetherianSpace G
   let := ModObj.regular G
   let := SchemeAction.translationMulAction G G
   have := SchemeAction.continuousConstSMul_translationMulAction (G := G) (X := G)
-  rw [translationStabilizer_def, mem_stabilizer_iff_mapsTo_of_noetherianSpace hZ]
+  rw [translationStabilizer_def, hZ.mem_stabilizer_iff_mapsTo_of_noetherianSpace]
   simp only [SchemeAction.translationMulAction_regular_smul]
 
 end Base

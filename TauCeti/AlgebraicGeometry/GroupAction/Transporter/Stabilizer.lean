@@ -58,7 +58,7 @@ theorem mem_stabilizer_support_of_transporterIdeal_le_ker {g : 𝟙_ (Over (Spec
   have := continuousConstSMul_translationMulAction (G := G) (X := X)
   let Y : Over (Spec (.of K)) := Over.mk (D.subschemeι ≫ X.hom)
   let j : Y ⟶ X := Over.homMk D.subschemeι rfl
-  rw [mem_stabilizer_iff_mapsTo_of_noetherianSpace D.support.isClosed]
+  rw [D.support.isClosed.mem_stabilizer_iff_mapsTo_of_noetherianSpace]
   simp only [translationMulAction_smul]
   have h := (transporterIdeal_le_ker_iff_forall_smul G j D g).1 hg (toUnit Y) (𝟙 Y)
   rw [Category.id_comp, ← comp_translation_hom] at h
