@@ -65,13 +65,13 @@ Exactness of a complex of smooth representations is computed on the underlying m
   compact induction is exact.
 * `TauCeti.SmoothRep.preservesHomology_cIndFunctor_of_isOpen`: compact induction from an open
   subgroup is exact, without a hypothesis of local profiniteness.
-* `TauCeti.SmoothRep.preservesFiniteLimits_cIndFunctor_openSubgroup`,
-  `TauCeti.SmoothRep.preservesFiniteColimits_cIndFunctor_openSubgroup`: the same exactness, as
+* `OpenSubgroup.preservesFiniteLimits_cIndFunctor_openSubgroup`,
+  `OpenSubgroup.preservesFiniteColimits_cIndFunctor_openSubgroup`: the same exactness, as
   preservation of finite limits and of finite colimits.
 * `TauCeti.SmoothRep.exact_map_indFunctor_of_compactSpace`,
   `TauCeti.SmoothRep.preservesHomology_indFunctor_of_compactSpace`: smooth induction is exact
   when `G ⧸ H` is compact.
-* `TauCeti.SmoothRep.exact_map_indFunctor_bot`,
+* `CategoryTheory.ShortComplex.Exact.map_indFunctor_bot`,
   `TauCeti.SmoothRep.preservesHomology_indFunctor_bot`: smooth induction from the trivial subgroup
   is exact, without a hypothesis of local profiniteness.
 * `TauCeti.SmoothRep.exact_map_indFunctor_of_hasUnitProOrder`,
@@ -278,7 +278,8 @@ private theorem exact_map_indFunctor_of_lift {S : ShortComplex (SmoothRep.{max v
 /-- **Smooth induction from the trivial subgroup is exact**: it sends exact sequences of smooth
 representations of the trivial subgroup to exact sequences. The group `G` need not be locally
 profinite, and no compactness is assumed. -/
-theorem exact_map_indFunctor_bot {S : ShortComplex (SmoothRep.{max v w} A (⊥ : Subgroup G))}
+theorem _root_.CategoryTheory.ShortComplex.Exact.map_indFunctor_bot
+    {S : ShortComplex (SmoothRep.{max v w} A (⊥ : Subgroup G))}
     (hS : S.Exact) : (S.map (indFunctor A (⊥ : Subgroup G))).Exact :=
   exact_map_indFunctor_of_lift hS fun F hF hφF ↦ by
     -- a preimage that depends only on the value, so that `s ∘ F` has the stabilizer of `F`
@@ -297,7 +298,7 @@ profinite. -/
 instance preservesHomology_indFunctor_bot :
     (indFunctor.{u, v, w} A (⊥ : Subgroup G)).PreservesHomology := by
   refine ((Functor.exact_tfae (indFunctor.{u, v, w} A (⊥ : Subgroup G))).out 2 3).1 ?_
-  exact fun _ hS ↦ exact_map_indFunctor_bot hS
+  exact fun _ hS ↦ hS.map_indFunctor_bot
 
 end Induction
 
@@ -382,13 +383,13 @@ section OpenSubgroup
 variable [SeparatelyContinuousMul G] (U : OpenSubgroup G)
 
 /-- Compact induction from an open subgroup preserves finite limits. -/
-theorem preservesFiniteLimits_cIndFunctor_openSubgroup :
+theorem _root_.OpenSubgroup.preservesFiniteLimits_cIndFunctor_openSubgroup :
     PreservesFiniteLimits (cIndFunctor.{u, v, w} A (U : Subgroup G)) :=
   have := preservesHomology_cIndFunctor_of_isOpen.{u, v, w} (A := A) U.isOpen
   Functor.preservesFiniteLimits_of_preservesHomology _
 
 /-- Compact induction from an open subgroup preserves finite colimits. -/
-theorem preservesFiniteColimits_cIndFunctor_openSubgroup :
+theorem _root_.OpenSubgroup.preservesFiniteColimits_cIndFunctor_openSubgroup :
     PreservesFiniteColimits (cIndFunctor.{u, v, w} A (U : Subgroup G)) :=
   have := preservesHomology_cIndFunctor_of_isOpen.{u, v, w} (A := A) U.isOpen
   Functor.preservesFiniteColimits_of_preservesHomology _

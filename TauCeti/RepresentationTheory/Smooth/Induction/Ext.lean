@@ -29,7 +29,7 @@ invariants.
 
 ## Main results
 
-* `TauCeti.SmoothRep.subsingleton_ext_indFunctor`: the vanishing for a subgroup `H` whose smooth
+* `Subgroup.subsingleton_ext_indFunctor`: the vanishing for a subgroup `H` whose smooth
   induction preserves homology, and for `X` with projective restriction to `H`.
 * `TauCeti.SmoothRep.subsingleton_ext_trivial_indFunctor_bot`: representations induced from the
   trivial subgroup have no higher `Ext` from the trivial representation on `A`.
@@ -55,7 +55,7 @@ variable {G : Type v} [Group G] [TopologicalSpace G] {A : Type u} [CommRing A]
 /-- **`Ext` into a smoothly induced representation vanishes** in positive degrees when smooth
 induction from the subgroup `H` preserves homology and the restriction of the first argument to `H`
 is projective. -/
-theorem subsingleton_ext_indFunctor [SeparatelyContinuousMul G] (H : Subgroup G)
+theorem _root_.Subgroup.subsingleton_ext_indFunctor [SeparatelyContinuousMul G] (H : Subgroup G)
     [(indFunctor.{u, v, w'} A H).PreservesHomology]
     [HasExt.{w} (SmoothRep.{max v w'} A G)] (X : SmoothRep.{max v w'} A G)
     [Projective ((resFunctor.{max v w'} A
@@ -84,7 +84,7 @@ theorem subsingleton_ext_trivial_indFunctor_bot
     -- Restriction keeps the module, and the trivial action composed with the inclusion
     -- is trivial by definition.
     projective_trivial (A := A) (G := (⊥ : Subgroup G)) hasUnitProOrder_of_subsingleton
-  exact subsingleton_ext_indFunctor.{w, max u t, u, v} (⊥ : Subgroup G) _ Y n
+  exact (⊥ : Subgroup G).subsingleton_ext_indFunctor.{w, max u t, u, v} _ Y n
 
 /-- For a compact group `G` and a smooth discrete representation `X`, the smooth representation
 `C(G, X)` is acyclic for the trivial representation on `A`. -/

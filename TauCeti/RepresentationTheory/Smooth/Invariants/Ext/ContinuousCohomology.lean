@@ -30,7 +30,7 @@ compact and has invertible pro-order in `A`, see
 
 * `TauCeti.SmoothRep.extTrivialEquivContinuousCohomology`: for a compact group `G`, the
   isomorphism `Extⁿ(A, V) ≃ₗ[A] Hⁿ(G, V)`.
-* `TauCeti.SmoothRep.extOfMulActionQuotientEquivContinuousCohomology`: for a compact open subgroup
+* `OpenSubgroup.extOfMulActionQuotientEquivContinuousCohomology`: for a compact open subgroup
   `U` of `G`, the isomorphism `Extⁿ(A[G ⧸ U], V) ≃ₗ[A] Hⁿ(U, V)`.
 
 ## Main results
@@ -42,13 +42,13 @@ compact and has invertible pro-order in `A`, see
 * `TauCeti.SmoothRep.extTrivialEquivContinuousCohomology_extMk`: the first isomorphism sends the
   class of a homogeneous cocycle, seen as a morphism into the homogeneous resolution, to its class
   in continuous cohomology.
-* `TauCeti.SmoothRep.extOfMulActionQuotientEquivContinuousCohomology_apply`: the second isomorphism
+* `OpenSubgroup.extOfMulActionQuotientEquivContinuousCohomology_apply`: the second isomorphism
   is Frobenius reciprocity on `Ext`, followed by the first isomorphism for `U`.
 * `TauCeti.SmoothRep.extTrivialEquivContinuousCohomology_comp_mk₀` and
-  `TauCeti.SmoothRep.extOfMulActionQuotientEquivContinuousCohomology_comp_mk₀`: the two
+  `OpenSubgroup.extOfMulActionQuotientEquivContinuousCohomology_comp_mk₀`: the two
   isomorphisms are natural in `V`.
 * `TauCeti.SmoothRep.coe_zeroIso_hom_extTrivialEquivContinuousCohomology_mk₀` and
-  `TauCeti.SmoothRep.coe_zeroIso_hom_extOfMulActionQuotientEquivContinuousCohomology_mk₀`: in degree
+  `OpenSubgroup.coe_zeroIso_hom_extOfMulActionQuotientEquivContinuousCohomology_mk₀`: in degree
   zero, where `H⁰` is the module of invariant vectors, the two isomorphisms send a morphism to its
   value at `1 : A` and at the coset `U`.
 
@@ -205,59 +205,61 @@ variable {A : Type u} [CommRing A] [TopologicalSpace A] [DiscreteTopology A]
 topological group `G` and a smooth representation `V` of `G` over `A`, the group
 `Extⁿ(A[G ⧸ U], V)` in smooth representations of `G` is the continuous cohomology `Hⁿ(U, V)` of `U`
 with coefficients in the discrete module `V`. -/
-noncomputable def extOfMulActionQuotientEquivContinuousCohomology :
+noncomputable def _root_.OpenSubgroup.extOfMulActionQuotientEquivContinuousCohomology :
     Ext.{w} (of (ofMulAction A G (G ⧸ (U : Subgroup G)))) V n ≃ₗ[A]
       continuousCohomology n ((equivSmoothDiscreteTopRep A (U : Subgroup G)).functor.obj
         ((resFunctor.{max u v} A (⟨(U : Subgroup G).subtype, continuous_subtypeVal⟩ :
           (U : Subgroup G) →ₜ* G)).obj V)).obj :=
   letI := HasExt.standard (SmoothRep.{max u v} A (U : Subgroup G))
   haveI : CompactSpace (U : Subgroup G) := ‹CompactSpace U›
-  (extOfMulActionQuotientEquiv U V n).trans (extTrivialEquivContinuousCohomology.{_, u, v, 0} _ n)
+  (U.extOfMulActionQuotientEquiv V n).trans (extTrivialEquivContinuousCohomology.{_, u, v, 0} _ n)
 
 /-- The isomorphism `Extⁿ(A[G ⧸ U], V) ≃ Hⁿ(U, V)` is Frobenius reciprocity on `Ext`, followed by
 the isomorphism `Extⁿ(A, V) ≃ Hⁿ(U, V)` for the compact group `U`. -/
-theorem extOfMulActionQuotientEquivContinuousCohomology_apply
+theorem _root_.OpenSubgroup.extOfMulActionQuotientEquivContinuousCohomology_apply
     (x : Ext.{w} (of (ofMulAction A G (G ⧸
     (U : Subgroup G)))) V n) :
     letI := HasExt.standard (SmoothRep.{max u v} A (U : Subgroup G))
     haveI : CompactSpace (U : Subgroup G) := ‹CompactSpace U›
-    extOfMulActionQuotientEquivContinuousCohomology U V n x =
-      extTrivialEquivContinuousCohomology.{_, u, v, 0} _ n (extOfMulActionQuotientEquiv U V n x) :=
+    OpenSubgroup.extOfMulActionQuotientEquivContinuousCohomology U V n x =
+      extTrivialEquivContinuousCohomology.{_, u, v, 0} _ n (U.extOfMulActionQuotientEquiv V n x) :=
   (rfl)
 
 /-- The isomorphism `Extⁿ(A[G ⧸ U], V) ≃ Hⁿ(U, V)` is natural in `V`. -/
-theorem extOfMulActionQuotientEquivContinuousCohomology_comp_mk₀ {V W : SmoothRep.{max u v} A G}
+theorem _root_.OpenSubgroup.extOfMulActionQuotientEquivContinuousCohomology_comp_mk₀
+    {V W : SmoothRep.{max u v} A G}
     (f : V ⟶ W) (x : Ext.{w} (of (ofMulAction A G (G ⧸ (U : Subgroup G)))) V n) :
-    extOfMulActionQuotientEquivContinuousCohomology U W n (x.comp (Ext.mk₀ f) (add_zero n)) =
+    OpenSubgroup.extOfMulActionQuotientEquivContinuousCohomology U W n
+      (x.comp (Ext.mk₀ f) (add_zero n)) =
       ((continuousCohomologyFunctor A (U : Subgroup G) n).map
         ((equivSmoothDiscreteTopRep A (U : Subgroup G)).functor.map
           ((resFunctor.{max u v} A (⟨(U : Subgroup G).subtype, continuous_subtypeVal⟩ :
             (U : Subgroup G) →ₜ* G)).map f)).hom).hom
-          (extOfMulActionQuotientEquivContinuousCohomology U V n x) := by
+          (OpenSubgroup.extOfMulActionQuotientEquivContinuousCohomology U V n x) := by
   let := HasExt.standard (SmoothRep.{max u v} A (U : Subgroup G))
   have : CompactSpace (U : Subgroup G) := ‹CompactSpace U›
-  rw [extOfMulActionQuotientEquivContinuousCohomology_apply]
+  rw [OpenSubgroup.extOfMulActionQuotientEquivContinuousCohomology_apply]
   exact (congrArg (extTrivialEquivContinuousCohomology.{_, u, v, 0} _ n)
-    (extOfMulActionQuotientEquiv_comp_mk₀ U V n f x)).trans
+    (U.extOfMulActionQuotientEquiv_comp_mk₀ V n f x)).trans
       (extTrivialEquivContinuousCohomology_comp_mk₀.{_, u, v, 0} n _ _)
 
 variable {V} in
 /-- **The isomorphism `Extⁿ(A[G ⧸ U], V) ≃ Hⁿ(U, V)` in degree zero**: under `H⁰(U, V) ≅ V^U`, the
 class of a morphism `f : A[G ⧸ U] ⟶ V` goes to the value of `f` at the coset `U`. -/
 @[simp]
-theorem coe_zeroIso_hom_extOfMulActionQuotientEquivContinuousCohomology_mk₀
+theorem _root_.OpenSubgroup.coe_zeroIso_hom_extOfMulActionQuotientEquivContinuousCohomology_mk₀
     (f : of (ofMulAction A G (G ⧸ (U : Subgroup G))) ⟶ V) :
     ((ContinuousCohomology.zeroIso ((equivSmoothDiscreteTopRep A (U : Subgroup G)).functor.obj
       ((resFunctor.{max u v} A (⟨(U : Subgroup G).subtype, continuous_subtypeVal⟩ :
         (U : Subgroup G) →ₜ* G)).obj V)).obj).hom
-          (extOfMulActionQuotientEquivContinuousCohomology.{w} U V 0 (Ext.mk₀ f))).val =
+          (U.extOfMulActionQuotientEquivContinuousCohomology.{w} V 0 (Ext.mk₀ f))).val =
       f.hom.hom (MonoidAlgebra.single ((1 : G) : G ⧸ (U : Subgroup G)) 1) := by
   let := HasExt.standard (SmoothRep.{max u v} A (U : Subgroup G))
   have : CompactSpace (U : Subgroup G) := ‹CompactSpace U›
-  rw [extOfMulActionQuotientEquivContinuousCohomology_apply]
+  rw [OpenSubgroup.extOfMulActionQuotientEquivContinuousCohomology_apply]
   refine (congrArg (fun y ↦ ((ContinuousCohomology.zeroIso _).hom
     (extTrivialEquivContinuousCohomology.{_, u, v, 0} _ 0 y)).val)
-      (extOfMulActionQuotientEquiv_mk₀ U V f)).trans ?_
+      (U.extOfMulActionQuotientEquiv_mk₀ V f)).trans ?_
   refine (coe_zeroIso_hom_extTrivialEquivContinuousCohomology_mk₀.{_, u, v, 0} _).trans ?_
   -- the composite sends `1` to `f` of the image of the identity-coset vector of `c-Ind_U^G A`
   exact congrArg f.hom.hom ((congrArg (cIndTrivialIso A U).hom.hom.hom
