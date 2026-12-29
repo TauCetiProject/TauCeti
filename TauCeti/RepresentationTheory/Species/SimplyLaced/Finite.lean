@@ -76,8 +76,17 @@ theorem reflection_nonneg_of_mem_branchSystem_reflectAt
     let hq' := @Quiver.instFintypeReflectHom V q hq i
     have hadm := (isSinkAdmissible_iff (q := q') (hq := hq') h' l).mp hl
     rw [reflectionList_eq_vertexPreReflectionList (q := q') (hq := hq') h' hadm] at hj
-    exact vertexPreReflection_nonneg_of_vertexPreReflectionList_eq_single
+    have hbound := le_sum_outgoing_of_vertexPreReflectionList_eq_single
       (q := q') (hq := hq') hi.isSource_reflectAt hadm hj hnn hne
+    intro k
+    rcases eq_or_ne k i with rfl | hk
+    · have hzero (a : V) : Fintype.card (a ⟶ k) = 0 :=
+        Fintype.card_eq_zero_iff.mpr (hi.isSource_reflectAt.isEmpty_hom a)
+      rw [vertexPreReflection_apply_self]
+      simpa only [Pi.zero_apply, hzero, Nat.cast_zero, add_zero, ← sub_eq_neg_add, sub_nonneg]
+        using hbound
+    · rw [vertexPreReflection_apply_of_ne V i _ hk]
+      exact hnn k
   rw [h.reflection_eq_vertexPreReflection hi]
   intro j
   rw [← vertexPreReflection_reflect_apply (V := V) i i x j]
