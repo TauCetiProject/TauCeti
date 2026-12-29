@@ -274,10 +274,10 @@ theorem isFredholm_sobolevGaugeFixedLinearizationL (ψ : Γ(W⁺)) (h : t + (1 :
 
 /-- **The split end**: at the zero spinor the gauge-fixed linearization is the direct sum
 `T ⊕ D_A⁺` of the abelian deformation operator and the Dirac operator. -/
-theorem sobolevGaugeFixedLinearizationL_zero (h : t + (1 : ℕ) ≤ r) (h' : t + 1 ≤ r) :
+theorem sobolevGaugeFixedLinearizationL_zero (h : t + (1 : ℕ) ≤ r) :
     s.sobolevGaugeFixedLinearizationL hs P₁ P₂ P₃ P₄ hA' 0 h =
       (s.sobolevAbelianDeformationL hs P₁ P₃ h).prodMap
-        (sobolevDiracL hs h' (leviCivitaConnection I₀ X)
+        (sobolevDiracL hs (by exact_mod_cast h : t + 1 ≤ r) (leviCivitaConnection I₀ X)
           (isMetricCompatible_leviCivitaConnection I₀) hA' rfl P₂ P₄) :=
   SquareChartPartition.continuousLinearMap_prod_ext fun θ φ ↦ by
     rw [sobolevGaugeFixedLinearizationL_ofContMDiffSection, gaugeFixedLinearizationSection_def]
@@ -299,24 +299,24 @@ theorem continuous_sobolevGaugeFixedLinearizationL_smul (ψ : Γ(W⁺)) (h : t +
   simp_rw [s.sobolevGaugeFixedLinearizationL_smul hs P₁ P₂ P₃ P₄ hA' ψ h]
   fun_prop
 
-/-- The index of the gauge-fixed linearization is the sum of those of the abelian deformation
-operator and of the Dirac operator. -/
-theorem index_sobolevGaugeFixedLinearizationL_eq_add (ψ : Γ(W⁺)) (h : t + (1 : ℕ) = r)
-    (h' : t + 1 ≤ r) :
-    (s.sobolevGaugeFixedLinearizationL hs P₁ P₂ P₃ P₄ hA' ψ h.le).index =
-      (s.sobolevAbelianDeformationL hs P₁ P₃ h.le).index +
-        (sobolevDiracL hs h' (leviCivitaConnection I₀ X)
-          (isMetricCompatible_leviCivitaConnection I₀) hA' rfl P₂ P₄).index := by
-  have hpath := (s.continuous_sobolevGaugeFixedLinearizationL_smul hs P₁ P₂ P₃ P₄ hA' ψ h.le
-    ).index_eq_of_preconnectedSpace (fun c ↦
-      s.isFredholm_sobolevGaugeFixedLinearizationL hs P₁ P₂ P₃ P₄ hA' (c • ψ) h) 1 0
-  have h₀ : (0 : ℝ) • ψ = 0 := ContMDiffSection.ext fun x ↦ zero_smul ℝ (ψ x)
-  have h₁ : (1 : ℝ) • ψ = ψ := ContMDiffSection.ext fun x ↦ one_smul ℝ (ψ x)
-  simp only [h₀, h₁] at hpath
-  rw [hpath, s.sobolevGaugeFixedLinearizationL_zero hs P₁ P₂ P₃ P₄ hA' h.le h']
-  exact (s.isFredholm_sobolevAbelianDeformationL hs P₁ P₃ h).index_prodMap
-    (isFredholm_sobolevDiracL hs rfl P₂ P₄ (leviCivitaConnection I₀ X)
-      (isMetricCompatible_leviCivitaConnection I₀) hA' (by exact_mod_cast h))
+/-- **The gauge-fixed linearization is a Fredholm deformation of `T ⊕ D_A⁺`**, where `D_A⁺` is
+complex linear: the operators on the segment from `T ⊕ D_A⁺` to `ℒ_ψ` are the linearizations
+`ℒ_{c ψ}`. -/
+theorem isSplitDeformation_sobolevGaugeFixedLinearizationL (ψ : Γ(W⁺)) (h : t + (1 : ℕ) = r) :
+    SeibergWitten.IsSplitDeformation (s.sobolevAbelianDeformationL hs P₁ P₃ h.le)
+      (sobolevDiracL hs (by exact_mod_cast h.le : t + 1 ≤ r) (leviCivitaConnection I₀ X)
+        (isMetricCompatible_leviCivitaConnection I₀) hA' rfl P₂ P₄)
+      (P₂.sobolevAlmostComplexStructure r) (P₄.sobolevAlmostComplexStructure t)
+      (s.sobolevGaugeFixedLinearizationL hs P₁ P₂ P₃ P₄ hA' ψ h.le) where
+  isFredholm_left := s.isFredholm_sobolevAbelianDeformationL hs P₁ P₃ h
+  isFredholm_right := isFredholm_sobolevDiracL hs rfl P₂ P₄ (leviCivitaConnection I₀ X)
+    (isMetricCompatible_leviCivitaConnection I₀) hA' (by exact_mod_cast h)
+  isComplexLinearMap := isComplexLinearMap_sobolevDiracL hs _ (leviCivitaConnection I₀ X)
+    (isMetricCompatible_leviCivitaConnection I₀) hA' rfl P₂ P₄
+  isFredholm_segment c _ := by
+    rw [← s.sobolevGaugeFixedLinearizationL_zero hs P₁ P₂ P₃ P₄ hA' h.le,
+      ← s.sobolevGaugeFixedLinearizationL_smul hs P₁ P₂ P₃ P₄ hA' ψ h.le c]
+    exact s.isFredholm_sobolevGaugeFixedLinearizationL hs P₁ P₂ P₃ P₄ hA' (c • ψ) h
 
 /-- **The index of the gauge-fixed linearization** of the Seiberg–Witten equations is
 `ind_ℝ D_A⁺ - (b₀ - b₁ + b₂⁺)`, on a closed four-manifold oriented by its `Spinᶜ` structure. Here
@@ -326,15 +326,15 @@ theorem index_sobolevGaugeFixedLinearizationL (ψ : Γ(W⁺))
     (om : Manifold.Orientation 𝓘(ℝ, CoordinateSpace n) X (Fin (2 + 2)))
     (hom : ∀ x, OrthonormalFrameLift.fiberOrientation s
       (Orientation.map (Fin 4) b.repr.toLinearEquiv o) x = om.orientationAt x)
-    (h : t + (1 : ℕ) = r) (h' : t + 1 ≤ r) :
+    (h : t + (1 : ℕ) = r) :
     (s.sobolevGaugeFixedLinearizationL hs P₁ P₂ P₃ P₄ hA' ψ h.le).index =
-      (sobolevDiracL hs h' (leviCivitaConnection I₀ X) (isMetricCompatible_leviCivitaConnection I₀)
-          hA' rfl P₂ P₄).index -
+      (sobolevDiracL hs (by exact_mod_cast h.le : t + 1 ≤ r) (leviCivitaConnection I₀ X)
+          (isMetricCompatible_leviCivitaConnection I₀) hA' rfl P₂ P₄).index -
         (finrank ℝ (deRhamCohomology 𝓘(ℝ, CoordinateSpace n) X 0) -
           finrank ℝ (deRhamCohomology 𝓘(ℝ, CoordinateSpace n) X 1) +
             finrank ℝ ((harmonicForms om (show 2 + 2 = 2 + 2 from rfl)).comap
               (SmoothForm.selfDualForms om).subtype)) := by
-  rw [s.index_sobolevGaugeFixedLinearizationL_eq_add hs P₁ P₂ P₃ P₄ hA' ψ h h',
+  rw [(s.isSplitDeformation_sobolevGaugeFixedLinearizationL hs P₁ P₂ P₃ P₄ hA' ψ h).index_eq_add,
     ContinuousLinearMap.index_eq_finrank_sub,
     s.finrank_ker_sobolevAbelianDeformationL hs P₁ P₃ om hom h.le,
     s.finrank_quotient_range_sobolevAbelianDeformationL hs P₁ P₃ om hom h]
@@ -343,60 +343,31 @@ theorem index_sobolevGaugeFixedLinearizationL (ψ : Γ(W⁺))
 
 /-! ### The orientation of the determinant line -/
 
-/-- The operators on the segment from `T ⊕ D_A⁺` to the gauge-fixed linearization `ℒ_ψ` are the
-linearizations `ℒ_{c ψ}`, so they are Fredholm. -/
-theorem isFredholm_prodMap_add_smul_sub (ψ : Γ(W⁺)) (h : t + (1 : ℕ) = r) (h' : t + 1 ≤ r)
-    (c : ℝ) :
-    let S := (s.sobolevAbelianDeformationL hs P₁ P₃ h.le).prodMap
-      (sobolevDiracL hs h' (leviCivitaConnection I₀ X) (isMetricCompatible_leviCivitaConnection I₀)
-        hA' rfl P₂ P₄)
-    (S + c • (s.sobolevGaugeFixedLinearizationL hs P₁ P₂ P₃ P₄ hA' ψ h.le - S)).IsFredholm := by
-  dsimp only
-  rw [← s.sobolevGaugeFixedLinearizationL_zero hs P₁ P₂ P₃ P₄ hA' h.le h',
-    ← s.sobolevGaugeFixedLinearizationL_smul hs P₁ P₂ P₃ P₄ hA' ψ h.le c]
-  exact s.isFredholm_sobolevGaugeFixedLinearizationL hs P₁ P₂ P₃ P₄ hA' (c • ψ) h
-
-/-- **The gauge-fixed linearization is a Fredholm deformation of `T ⊕ D_A⁺`**, where `D_A⁺` is
-complex linear: the operators on the segment from `T ⊕ D_A⁺` to `ℒ_ψ` are the linearizations
-`ℒ_{c ψ}`. -/
-theorem isSplitDeformation_sobolevGaugeFixedLinearizationL (ψ : Γ(W⁺)) (h : t + (1 : ℕ) = r)
-    (h' : t + 1 = r) :
-    SeibergWitten.IsSplitDeformation (s.sobolevAbelianDeformationL hs P₁ P₃ h.le)
-      (sobolevDiracL hs h'.le (leviCivitaConnection I₀ X)
-        (isMetricCompatible_leviCivitaConnection I₀) hA' rfl P₂ P₄)
-      (P₂.sobolevAlmostComplexStructure r) (P₄.sobolevAlmostComplexStructure t)
-      (s.sobolevGaugeFixedLinearizationL hs P₁ P₂ P₃ P₄ hA' ψ h.le) where
-  isFredholm_left := s.isFredholm_sobolevAbelianDeformationL hs P₁ P₃ h
-  isFredholm_right := isFredholm_sobolevDiracL hs rfl P₂ P₄ (leviCivitaConnection I₀ X)
-    (isMetricCompatible_leviCivitaConnection I₀) hA' h'
-  isComplexLinearMap := isComplexLinearMap_sobolevDiracL hs h'.le (leviCivitaConnection I₀ X)
-    (isMetricCompatible_leviCivitaConnection I₀) hA' rfl P₂ P₄
-  isFredholm_segment c _ :=
-    s.isFredholm_prodMap_add_smul_sub hs P₁ P₂ P₃ P₄ hA' ψ h h'.le c
-
 /-- **The orientation of the gauge-fixed linearization.** The orientation of the determinant line of
 `ℒ_ψ : H^(t + 1) → H^t` given by an element `x ≠ 0` of the determinant line of the abelian
 deformation operator `T` and by the complex orientation of the Dirac operator `D_A⁺`: these orient
 the determinant line of `ℒ_0 = T ⊕ D_A⁺`, and the orientation is transported along `c ↦ ℒ_{c ψ}`.
-Since `ker T = H¹(X; ℝ)` and `coker T = H⁰(X; ℝ) ⊕ H²₊(X; ℝ)`, the element `x` is a homology
-orientation of `X`. -/
+Since `dim ker T = b₁` and `dim coker T = b₀ + b₂⁺`
+(`TauCeti.SpinCStructure.finrank_ker_sobolevAbelianDeformationL`,
+`TauCeti.SpinCStructure.finrank_quotient_range_sobolevAbelianDeformationL`), the element `x` plays
+the role of a homology orientation of `X`; no identification of `det T` with the determinant line
+of de Rham cohomology is made here. -/
 def gaugeFixedLinearizationOrientation (ψ : Γ(W⁺)) (h : t + (1 : ℕ) = r)
     {x : (s.sobolevAbelianDeformationL hs P₁ P₃ h.le).detLine} (hx : x ≠ 0) :
     Module.Ray ℝ (s.sobolevGaugeFixedLinearizationL hs P₁ P₂ P₃ P₄ hA' ψ h.le).detLine :=
   SeibergWitten.splitDetLineOrientation
-    (s.isSplitDeformation_sobolevGaugeFixedLinearizationL hs P₁ P₂ P₃ P₄ hA' ψ h
-      (by exact_mod_cast h)) hx
+    (s.isSplitDeformation_sobolevGaugeFixedLinearizationL hs P₁ P₂ P₃ P₄ hA' ψ h) hx
 
 /-- The orientation of `ℒ_ψ` is the orientation from the split end `T ⊕ D_A⁺`
 (`TauCeti.SeibergWitten.splitDetLineOrientation`). In particular
-`TauCeti.SeibergWitten.splitDetLineOrientation_units_smul` applies: opposite homology orientations
-give opposite orientations. -/
-theorem gaugeFixedLinearizationOrientation_def (ψ : Γ(W⁺)) (h : t + (1 : ℕ) = r) (h' : t + 1 = r)
+`TauCeti.SeibergWitten.splitDetLineOrientation_units_smul` applies: opposite orientations of
+`det T` give opposite orientations. -/
+theorem gaugeFixedLinearizationOrientation_def (ψ : Γ(W⁺)) (h : t + (1 : ℕ) = r)
     {x : (s.sobolevAbelianDeformationL hs P₁ P₃ h.le).detLine} (hx : x ≠ 0) :
     s.gaugeFixedLinearizationOrientation hs P₁ P₂ P₃ P₄ hA' ψ h hx =
       SeibergWitten.splitDetLineOrientation
         (L := s.sobolevGaugeFixedLinearizationL hs P₁ P₂ P₃ P₄ hA' ψ h.le)
-        (s.isSplitDeformation_sobolevGaugeFixedLinearizationL hs P₁ P₂ P₃ P₄ hA' ψ h h') hx :=
+        (s.isSplitDeformation_sobolevGaugeFixedLinearizationL hs P₁ P₂ P₃ P₄ hA' ψ h) hx :=
   (rfl)
 
 end TauCeti.SpinCStructure

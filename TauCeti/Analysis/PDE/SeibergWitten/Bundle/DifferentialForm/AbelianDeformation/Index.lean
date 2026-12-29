@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.ASDDeformation.Hodge.Index
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.DifferentialForm.AbelianDeformation
-import TauCeti.Geometry.Manifold.VectorBundle.Section.Trivial
+import TauCeti.Geometry.Manifold.DifferentialForm.DegreeZero
 
 /-!
 # The kernel and cokernel of the abelian deformation operator of a `Spinᶜ` structure
@@ -76,34 +76,6 @@ local instance finiteDimensional_abelianDeformationIndexModel : FiniteDimensiona
 open TwoFormModel
 
 local notation "Λ⁺" => selfDual o hQ b
-
-/-! ### Smooth functions as zero-forms -/
-
-section Functions
-
-variable {EM : Type*} [NormedAddCommGroup EM] [NormedSpace ℝ EM]
-  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ EM H}
-  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
-
-/-- Smooth functions on `M`, as sections of the trivial line bundle, are smooth zero-forms. -/
-private def functionSectionEquiv : Cₛ^∞⟮I; ℝ, Trivial M ℝ⟯ ≃ₗ[ℝ] SmoothForm I M ℝ 0 where
-  toFun f := SmoothForm.ofFunction (ContMDiffSection.trivialEquiv f)
-  map_add' f g := Subtype.ext (funext fun x ↦ ContinuousAlternatingMap.ext fun v ↦ by
-    simp [RoughForm.ofFunction_apply])
-  map_smul' c f := Subtype.ext (funext fun x ↦ ContinuousAlternatingMap.ext fun v ↦ by
-    simp [RoughForm.ofFunction_apply])
-  invFun β := ⟨fun x ↦ β.val x 0,
-    Bundle.Trivial.contMDiff_mk_iff.2 ⟨contMDiff_id, β.contMDiff_apply_zero⟩⟩
-  left_inv f := ContMDiffSection.ext fun x ↦ by simp [RoughForm.ofFunction_apply]
-  right_inv β := Subtype.ext (funext fun x ↦ ContinuousAlternatingMap.ext fun v ↦ by
-    simp [RoughForm.ofFunction_apply, Subsingleton.elim v 0])
-
-/-- The section of a smooth zero-form takes its values. -/
-private theorem functionSectionEquiv_symm_apply (β : SmoothForm I M ℝ 0) (x : M) :
-    functionSectionEquiv.symm β x = β.val x 0 :=
-  rfl
-
-end Functions
 
 /-! ### Comparison with the operator of the oriented manifold -/
 
@@ -186,10 +158,25 @@ private theorem bijective_selfDualFormsToSection :
 private def deformationTargetEquiv :
     (SmoothForm I M ℝ 0 × SmoothForm.selfDualForms (I := I) (M := M) om) ≃ₗ[ℝ]
       Cₛ^∞⟮I; ℝ × Λ⁺, Trivial M ℝ ×ᵇ s.selfDualTwoFormBundle o hQ b⟯ :=
-  (functionSectionEquiv.symm.prodCongr
+  (SmoothBundleForm.degreeZeroEquiv.prodCongr
     (.ofBijective _ (s.bijective_selfDualFormsToSection hs om hom))).trans
       (ContMDiffSection.prodLinearEquiv ℝ I ℝ Λ⁺ ∞ (Trivial M ℝ)
         (s.selfDualTwoFormBundle o hQ b)).symm
+
+/-- The function component at `x` of the section of `ℝ ⊕ Λ⁺_s` given by a smooth zero-form `f` and
+a smooth self-dual two-form is the value of `f` at `x`. -/
+private theorem deformationTargetEquiv_apply_fst
+    (p : SmoothForm I M ℝ 0 × SmoothForm.selfDualForms (I := I) (M := M) om) (x : M) :
+    (s.deformationTargetEquiv (hQ := hQ) hs om hom p x).1 = p.1.val x 0 := by
+  simp [deformationTargetEquiv]
+
+/-- The two-vector of the `Λ⁺_s` component of the section given by a smooth function and a smooth
+self-dual two-form `η` is that of `η`. -/
+private theorem selfDualTwoVector_deformationTargetEquiv_apply_snd
+    (p : SmoothForm I M ℝ 0 × SmoothForm.selfDualForms (I := I) (M := M) om) (x : M) :
+    s.selfDualTwoVector o hQ b x (s.deformationTargetEquiv (hQ := hQ) hs om hom p x).2 =
+      (alternatingFormEquiv (TangentSpace I x) 2).symm ((p.2 : SmoothForm I M ℝ 2).val x) := by
+  simpa [deformationTargetEquiv] using s.selfDualTwoVector_selfDualFormsToSection hs om hom p.2 x
 
 /-- The abelian deformation operator of `s` is that of the oriented manifold `M`, followed by the
 identification of the targets. -/
@@ -199,22 +186,18 @@ private theorem abelianDeformationSection_eq :
         SeibergWitten.abelianDeformationOperator om ∘ₗ
           (SmoothBundleForm.toContMDiffSectionEquiv I ℝ (Trivial M ℝ) 1).symm.toLinearMap := by
   refine LinearMap.ext fun θ ↦ ContMDiffSection.ext fun x ↦ Prod.ext ?_ ?_
-  · simp only [deformationTargetEquiv, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-      LinearEquiv.trans_apply, LinearEquiv.prodCongr_apply, abelianDeformationSection_apply,
-      ContMDiffSection.prodLinearEquiv_symm_apply, ContMDiffSection.coe_add, Pi.add_apply,
-      ContMDiffSection.inlLinearMap_apply, ContMDiffSection.inrLinearMap_apply, Prod.mk_add_mk,
-      add_zero, functionSectionEquiv_symm_apply,
-      SeibergWitten.abelianDeformationOperator_apply_fst]
+  · -- The first components agree since `div θ♯ = -d*θ`.
     have h := SmoothForm.codifferential_apply_eq_neg_divergence_metricDual om
       (show 0 + 1 + 3 = 2 + 2 from rfl) (SmoothBundleForm.ofContMDiffSection θ) x
-    rw [Submodule.coe_smul, Pi.smul_apply, _root_.smul_apply,
-      SmoothBundleForm.toContMDiffSectionEquiv_symm_apply, h,
-      SmoothBundleForm.coe_ofContMDiffSection, smul_eq_mul, neg_mul_neg]
-  · refine (s.selfDualTwoVector o hQ b x).injective ?_
+    rw [Subsingleton.elim 0 ![]] at h
+    simp [deformationTargetEquiv_apply_fst, abelianDeformationSection_apply,
+      SeibergWitten.abelianDeformationOperator_apply_fst, h]
+  · -- The second components have the same two-vectors, those of the self-dual part of `dθ`.
+    refine (s.selfDualTwoVector o hQ b x).injective ?_
     have h := s.selfDualTwoVector_selfDualPartForm_eq (hQ := hQ) om hom
       (mextDerivₗ I 1 (SmoothBundleForm.ofContMDiffSection θ)) x
-    simpa [deformationTargetEquiv, s.selfDualTwoVector_selfDualFormsToSection hs om hom,
-      selfDualDerivSection_apply, mextDerivₗ_apply] using h
+    simpa [selfDualTwoVector_deformationTargetEquiv_apply_snd, selfDualDerivSection_apply,
+      mextDerivₗ_apply] using h
 
 end Comparison
 

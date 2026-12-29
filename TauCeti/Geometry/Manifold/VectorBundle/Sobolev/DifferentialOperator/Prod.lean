@@ -92,6 +92,17 @@ variable {ι κ ν : Type*} [Fintype ι] [Fintype κ] [Fintype ν]
   (C : SquareChartPartition ν 𝓘(ℝ, E) (F × G →L[ℝ] ℝ)
     (fun x ↦ (V ×ᵇ W) x →L[ℝ] DensityBundle 𝓘(ℝ, E) M x)) {s t : ℝ}
 
+variable {A B} in
+/-- Two bounded operators on `H^s(V) × H^s(W)` which agree on the pairs of smooth sections are
+equal. -/
+theorem continuousLinearMap_prod_ext {N : Type*} [TopologicalSpace N] [T2Space N]
+    [AddCommMonoid N] [Module ℝ N] {L L' : A.sobolevSpace s × B.sobolevSpace s →L[ℝ] N}
+    (h : ∀ u v, L (A.ofContMDiffSection s u, B.ofContMDiffSection s v) =
+      L' (A.ofContMDiffSection s u, B.ofContMDiffSection s v)) : L = L' :=
+  DFunLike.coe_injective <|
+    ((A.denseRange_ofContMDiffSection s).prodMap (B.denseRange_ofContMDiffSection s)).equalizer
+      L.continuous L'.continuous (funext fun p ↦ h p.1 p.2)
+
 variable (s) in
 /-- **The Sobolev space of a direct sum**: the isomorphism `H^s(V ⊕ W) ≃ H^s(V) × H^s(W)` whose
 components are the actions of the two projections `Γ(V ⊕ W) → Γ(V)` and `Γ(V ⊕ W) → Γ(W)`. -/
@@ -106,10 +117,7 @@ def sobolevSpaceProdEquiv :
         (inlLinearMap_mem_differentialOperators_zero (E₁ := V) (E₂ := W)) (by simp)).coprod
       (B.sobolevDifferentialOperatorCLM C
         (inrLinearMap_mem_differentialOperators_zero (E₁ := V) (E₂ := W)) (by simp)))
-    (DFunLike.coe_injective <|
-      ((A.denseRange_ofContMDiffSection s).prodMap (B.denseRange_ofContMDiffSection s)).equalizer
-        (ContinuousLinearMap.continuous _) (ContinuousLinearMap.continuous _) <|
-          funext fun u ↦ by simp [Prod.map])
+    (continuousLinearMap_prod_ext fun u v ↦ by simp)
     (DFunLike.coe_injective <| (C.denseRange_ofContMDiffSection s).equalizer
       (ContinuousLinearMap.continuous _) (ContinuousLinearMap.continuous _) <|
         funext fun u ↦ by
@@ -181,17 +189,6 @@ theorem sobolevDifferentialOperatorProdCLM_ofContMDiffSection
         B'.ofContMDiffSection t (sndLinearMap ℝ 𝓘(ℝ, E) F' G' ∞ V' W'
           (P ((prodLinearEquiv ℝ 𝓘(ℝ, E) F G ∞ V W).symm (u, v))))) := by
   simp [sobolevDifferentialOperatorProdCLM, ← map_add]
-
-variable {A B A' B'} in
-/-- Two bounded operators on `H^s(V) × H^s(W)` which agree on the pairs of smooth sections are
-equal. -/
-theorem continuousLinearMap_prod_ext {N : Type*} [TopologicalSpace N] [T2Space N]
-    [AddCommMonoid N] [Module ℝ N] {L L' : A.sobolevSpace s × B.sobolevSpace s →L[ℝ] N}
-    (h : ∀ u v, L (A.ofContMDiffSection s u, B.ofContMDiffSection s v) =
-      L' (A.ofContMDiffSection s u, B.ofContMDiffSection s v)) : L = L' :=
-  DFunLike.coe_injective <|
-    ((A.denseRange_ofContMDiffSection s).prodMap (B.denseRange_ofContMDiffSection s)).equalizer
-      L.continuous L'.continuous (funext fun p ↦ h p.1 p.2)
 
 /-- Through the isomorphisms `H^s(V ⊕ W) ≃ H^s(V) × H^s(W)`, the action of an operator between
 direct sums on Sobolev sections of the direct sum is its action on pairs. -/

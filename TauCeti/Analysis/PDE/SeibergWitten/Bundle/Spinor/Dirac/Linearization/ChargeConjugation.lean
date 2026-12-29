@@ -36,8 +36,9 @@ two ends can be compared.
 
 ## Main definitions
 
-* `TauCeti.SpinCStructure.gaugeRowChargeConjEquiv`: the isomorphism `(f, ω) ↦ (f, κ ω)` of the
-  sections of `ℝ ⊕ Λ⁺_s` and `ℝ ⊕ Λ⁺_{s'}`.
+* `TauCeti.SpinCStructure.abelianDeformationTargetChargeConjEquiv`: the isomorphism
+  `(f, ω) ↦ (f, κ ω)` of the sections of `ℝ ⊕ Λ⁺_s` and `ℝ ⊕ Λ⁺_{s'}`, the targets of the abelian
+  deformation operators.
 * `TauCeti.SpinCStructure.variationChargeConjEquiv`: charge conjugation `(θ, φ) ↦ (-θ, Θ φ)` of
   variations.
 * `TauCeti.SpinCStructure.gaugeFixedTargetChargeConjEquiv`: the isomorphism
@@ -116,7 +117,7 @@ local notation "Λ¹B" => fun x : B ↦ TangentSpace IB x [⋀^Fin 1]→L[ℝ] T
 variable (o hQ b) in
 /-- The isomorphism `(f, ω) ↦ (f, κ ω)` of the smooth sections of `ℝ ⊕ Λ⁺_s` and of
 `ℝ ⊕ Λ⁺_{s'}`, for the charge conjugate `s'` of `s`. -/
-def gaugeRowChargeConjEquiv :
+def abelianDeformationTargetChargeConjEquiv :
     Cₛ^∞⟮IB; ℝ × Λ⁺, Trivial B ℝ ×ᵇ s.selfDualTwoFormBundle o hQ b⟯ ≃ₗ[C^∞⟮IB, B; ℝ⟯]
       Cₛ^∞⟮IB; ℝ × Λ⁺, Trivial B ℝ ×ᵇ s.chargeConj.selfDualTwoFormBundle o hQ b⟯ :=
   ContMDiffSection.prodCongr (.refl _ _) (s.selfDualChargeConjSectionLinearEquiv o hQ b)
@@ -124,11 +125,11 @@ def gaugeRowChargeConjEquiv :
 omit [FiniteDimensional ℝ EB] [T2Space B] in
 /-- The value of `(f, ω) ↦ (f, κ ω)` at a point. -/
 @[simp]
-theorem gaugeRowChargeConjEquiv_apply
+theorem abelianDeformationTargetChargeConjEquiv_apply
     (u : Cₛ^∞⟮IB; ℝ × Λ⁺, Trivial B ℝ ×ᵇ s.selfDualTwoFormBundle o hQ b⟯) (x : B) :
-    s.gaugeRowChargeConjEquiv o hQ b u x =
+    s.abelianDeformationTargetChargeConjEquiv o hQ b u x =
       ((u x).1, s.selfDualTwoFormBundleChargeConjEquiv o hQ b x (u x).2) := by
-  simp [gaugeRowChargeConjEquiv]
+  simp [abelianDeformationTargetChargeConjEquiv]
 
 /-- **Charge conjugation of variations** `(θ, φ) ↦ (-θ, Θ φ)`, where `θ` is the variation of the
 coordinate of the connections `A + i θ`. -/
@@ -165,7 +166,7 @@ def gaugeFixedTargetChargeConjEquiv :
       ≃ₗ[C^∞⟮IB, B; ℝ⟯]
     Cₛ^∞⟮IB; (ℝ × Λ⁺) × o.HalfSpinModel hQ b ρ' hρ' (-1),
       s.chargeConj.gaugeFixedTargetBundle o hQ b ρ' hρ'⟯ :=
-  ContMDiffSection.prodCongr ((s.gaugeRowChargeConjEquiv o hQ b).trans (.neg _))
+  ContMDiffSection.prodCongr ((s.abelianDeformationTargetChargeConjEquiv o hQ b).trans (.neg _))
     (s.halfSpinorSectionChargeConjLinearEquiv IB hρ hρ' j hj (by simp))
 
 omit [FiniteDimensional ℝ EB] [T2Space B] in
@@ -174,7 +175,7 @@ omit [FiniteDimensional ℝ EB] [T2Space B] in
 theorem gaugeFixedTargetChargeConjEquiv_def :
     s.gaugeFixedTargetChargeConjEquiv (o := o) (hQ := hQ) (b := b) (hρ := hρ) (hρ' := hρ')
         (IB := IB) j hj =
-      ContMDiffSection.prodCongr ((s.gaugeRowChargeConjEquiv o hQ b).trans (.neg _))
+      ContMDiffSection.prodCongr ((s.abelianDeformationTargetChargeConjEquiv o hQ b).trans (.neg _))
         (s.halfSpinorSectionChargeConjLinearEquiv IB hρ hρ' j hj (by simp)) :=
   (rfl)
 
@@ -217,9 +218,10 @@ theorem abelianDeformationSection_chargeConj
     (θ : Cₛ^∞⟮IB; EB [⋀^Fin 1]→L[ℝ] ℝ, Λ¹B⟯) :
     s.chargeConj.abelianDeformationSection o hQ b
         (s.contMDiff_fiberwiseMap_frameFiber_chargeConj hs) θ =
-      s.gaugeRowChargeConjEquiv o hQ b (s.abelianDeformationSection o hQ b hs θ) := by
+      s.abelianDeformationTargetChargeConjEquiv o hQ b
+        (s.abelianDeformationSection o hQ b hs θ) := by
   ext x : 1
-  simp only [gaugeRowChargeConjEquiv_apply, abelianDeformationSection_apply,
+  simp only [abelianDeformationTargetChargeConjEquiv_apply, abelianDeformationSection_apply,
     selfDualDerivSection_apply, selfDualPartSection_apply, selfDualPartForm_chargeConj]
 
 variable [ContMDiffFiberBundle ∞ SpinC s.P IB IC]

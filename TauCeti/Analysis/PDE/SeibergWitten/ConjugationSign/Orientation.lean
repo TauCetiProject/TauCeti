@@ -22,7 +22,7 @@ element `x` of `det T` and the complex orientation of `det D` orient `det (T ⊕
 transport along the segment orients `det L`
 (`TauCeti.SeibergWitten.splitDetLineOrientation`). This is how the determinant line of the
 gauge-fixed linearized Seiberg–Witten equations is oriented: there `T` is the real deformation
-operator on one-forms, whose determinant line is oriented by a homology orientation, `D` is the
+operator on one-forms, with kernel and cokernel of dimensions `b₁` and `b₀ + b₂⁺`, `D` is the
 Dirac operator, and `L - T ⊕ D` has order zero.
 
 Charge conjugation is given by isomorphisms `e₁`, `e₂` of `T` with an operator `T'`, which enter
@@ -156,29 +156,52 @@ theorem splitDetLineOrientation_units_smul (u : ℝˣ) {x : T.detLine} (hx : x �
   simp only [h]
 
 omit [CompleteSpace N] [CompleteSpace Q] in
-include H in
-/-- The index of `L` is the sum of the indices of `T` and `D`. -/
-private theorem index_eq_add : L.index = T.index + D.index := by
+/-- The index of a Fredholm deformation `L` of `T ⊕ D` is the sum of the indices of `T` and `D`. -/
+theorem IsSplitDeformation.index_eq_add (H : IsSplitDeformation T D J JQ L) :
+    L.index = T.index + D.index := by
   rw [← H.isFredholm_left.index_prodMap H.isFredholm_right]
   refine (ContinuousLinearMap.index_eq_of_segment _ _ fun c ↦ ?_).symm
   convert H.isFredholm_segment c (by simp) using 1
   module
 
-omit [CompleteSpace P] [CompleteSpace Q] in
-/-- The real index of `D` is twice its complex index. -/
-private theorem index_eq_two_mul (hJ : IsComplexLinearMap J JQ (D : P →ₗ[ℝ] Q)) :
+omit [CompleteSpace N] [CompleteSpace Q] in
+/-- If the kernel and the cokernel of `T` have dimensions `b₁` and `1 + b⁺` and the index of `L` is
+`2k`, then the complex index of `D` satisfies `2 ind_ℂ D - (1 - b₁ + b⁺) = 2k`. -/
+private theorem two_mul_complexIndex_sub_eq {b₁ bp k : ℕ}
+    (hT₁ : finrank ℝ (LinearMap.ker (T : M →ₗ[ℝ] N)) = b₁)
+    (hT₂ : finrank ℝ (N ⧸ LinearMap.range (T : M →ₗ[ℝ] N)) = 1 + bp) (hk : L.index = 2 * k) :
     letI := J.complexModule
     letI := JQ.complexModule
-    D.index = 2 * ((finrank ℂ (LinearMap.ker hJ.toComplexLinearMap) : ℤ) -
-      finrank ℂ (Q ⧸ LinearMap.range hJ.toComplexLinearMap)) := by
+    2 * ((finrank ℂ (LinearMap.ker (H.isComplexLinearMap.toComplexContinuousLinearMap :
+        P →ₗ[ℂ] Q)) : ℤ) - finrank ℂ (Q ⧸ LinearMap.range
+          (H.isComplexLinearMap.toComplexContinuousLinearMap : P →ₗ[ℂ] Q))) -
+      (1 - b₁ + bp) = 2 * k := by
+  let := J.complexModule
+  let := JQ.complexModule
+  rw [H.isComplexLinearMap.coe_toComplexContinuousLinearMap, ← LinearMap.index_eq_finrank_sub,
+    ← H.isComplexLinearMap.index_eq_two_mul, ← D.index_def, ← hk, H.index_eq_add,
+    T.index_eq_finrank_sub, hT₁, hT₂]
+  push_cast
+  ring
+
+omit [CompleteSpace M] [CompleteSpace N] [CompleteSpace P] [CompleteSpace Q] in
+/-- At time `0` the segment from `T ⊕ D` to `L` is `T` plus the restriction to `ℝ` of the
+complex-linear packaging of `D`. -/
+private theorem prodMap_restrictScalars_toComplexContinuousLinearMap
+    (hJ : IsComplexLinearMap J JQ (D : P →ₗ[ℝ] Q)) :
+    letI := J.complexModule
+    letI := JQ.complexModule
+    letI := J.complexModule_isScalarTower
+    letI := JQ.complexModule_isScalarTower
+    (T : M →ₗ[ℝ] N).prodMap ((hJ.toComplexContinuousLinearMap : P →ₗ[ℂ] Q).restrictScalars ℝ) =
+      ((T.prodMap D + (0 : ℝ) • (L - T.prodMap D) : M × P →L[ℝ] N × Q) :
+        M × P →ₗ[ℝ] N × Q) := by
   let := J.complexModule
   let := JQ.complexModule
   let := J.complexModule_isScalarTower
   let := JQ.complexModule_isScalarTower
-  have h := hJ.toComplexLinearMap.index_restrictScalars ℝ
-  rw [Complex.finrank_real_complex, hJ.toComplexLinearMap.index_eq_finrank_sub] at h
-  -- `hJ.toComplexLinearMap.restrictScalars ℝ` is `D` by definition.
-  exact D.index_def.trans h
+  rw [zero_smul, add_zero, ContinuousLinearMap.coe_prodMap,
+    ← ContinuousLinearMap.coe_restrictScalars, hJ.restrictScalars_toComplexContinuousLinearMap]
 
 omit [CompleteSpace M] [CompleteSpace N] [CompleteSpace M'] [CompleteSpace N'] [CompleteSpace P]
   [CompleteSpace Q] [CompleteSpace P'] [CompleteSpace Q'] in
@@ -291,29 +314,23 @@ theorem neg_one_pow_smul_map_detLineCongr_splitDetLineOrientation
   let := JQ'.complexModule
   let := J'.complexModule_isScalarTower
   let := JQ'.complexModule_isScalarTower
-  obtain ⟨_, _⟩ := hJ.finiteDimensional_ker_coker
-  obtain ⟨_, _⟩ := hJ'.finiteDimensional_ker_coker
-  let S : P →L[ℂ] Q := { hJ.toComplexLinearMap with cont := D.continuous }
-  let S' : P' →L[ℂ] Q' := { hJ'.toComplexLinearMap with cont := D'.continuous }
+  obtain ⟨_, _⟩ := hJ.coe_toComplexContinuousLinearMap ▸ hJ.finiteDimensional_ker_coker
+  obtain ⟨_, _⟩ := hJ'.coe_toComplexContinuousLinearMap ▸ hJ'.finiteDimensional_ker_coker
   obtain ⟨z, hz, hz₀⟩ := hJ.exists_isComplexPositiveDetLine
   obtain ⟨z', hz', hz'₀⟩ := hJ'.exists_isComplexPositiveDetLine
-  have hd : 2 * ((finrank ℂ (LinearMap.ker (S : P →ₗ[ℂ] Q)) : ℤ) -
-      finrank ℂ (Q ⧸ LinearMap.range (S : P →ₗ[ℂ] Q))) - (1 - b₁ + bp) = 2 * k := by
-    refine (congrArg (· - (1 - b₁ + bp : ℤ)) (index_eq_two_mul hJ).symm).trans ?_
-    rw [← hk, index_eq_add H, T.index_eq_finrank_sub, hT₁, hT₂]
-    push_cast
-    ring
-  have h := neg_one_pow_smul_map_detLineCongr_detLineOrientationTransport_eq (D := S) (D' := S')
+  have h := neg_one_pow_smul_map_detLineCongr_detLineOrientationTransport_eq
+    (D := hJ.toComplexContinuousLinearMap) (D' := hJ'.toComplexContinuousLinearMap)
     (L := fun c : ℝ ↦ T.prodMap D + c • (L - T.prodMap D))
     (L' := fun c : ℝ ↦ T'.prodMap D' + c • (L' - T'.prodMap D')) e₁ e₂
     (LinearMap.ext fun v ↦ congr($he v)) j₁ j₂
     (fun v ↦ by rw [J.complexModule_I_smul, J'.complexModule_I_smul, hj₁])
     (fun w ↦ by rw [JQ.complexModule_I_smul, JQ'.complexModule_I_smul, hj₂])
     (Continuous.continuousOn (by fun_prop)) hL (Continuous.continuousOn (by fun_prop)) hL'
-    (by rw [zero_smul, add_zero]; rfl) (by rw [zero_smul, add_zero]; rfl)
+    (prodMap_restrictScalars_toComplexContinuousLinearMap hJ)
+    (prodMap_restrictScalars_toComplexContinuousLinearMap hJ')
     (fun c ↦ comp_prodCongr_neg_eq hc₁ hc₂
       (segment_comp_eq e₁ e₂ he j₁ j₂ hj c₁ c₂ hc₁ hc₂ hLL c))
-    hT₁ hT₂ hd hx ((hJ.isComplexPositiveDetLine_iff z).1 hz)
+    hT₁ hT₂ (two_mul_complexIndex_sub_eq H hT₁ hT₂ hk) hx ((hJ.isComplexPositiveDetLine_iff z).1 hz)
     ((hJ'.isComplexPositiveDetLine_iff z').1 hz')
   -- Read the comparison at time `1` on `det L` and `det L'`.
   have hL₁ : ((T'.prodMap D' + (1 : ℝ) • (L' - T'.prodMap D') : M' × P' →L[ℝ] N' × Q') :
@@ -324,6 +341,9 @@ theorem neg_one_pow_smul_map_detLineCongr_splitDetLineOrientation
   rw [splitDetLineOrientation_eq H hx hz hz₀, splitDetLineOrientation_eq H' _ hz' hz'₀,
     detLineCongr_eq hc₁ hc₂ hLL]
   simp only [ContinuousLinearMap.detLineCongr_def]
+  -- `h` is about the determinant lines of the restrictions to `ℝ` of the complex packagings of `D`
+  -- and `D'`, which are `D` and `D'` by definition (`restrictScalars_toComplexContinuousLinearMap`
+  -- is pointwise `rfl`); determinant lines depend on the operator, so `h` cannot be rewritten.
   exact h
 
 end TauCeti.SeibergWitten
