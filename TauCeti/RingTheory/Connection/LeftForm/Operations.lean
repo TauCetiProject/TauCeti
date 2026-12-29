@@ -7,6 +7,8 @@ module
 
 public import TauCeti.RingTheory.Connection.Hom
 public import TauCeti.RingTheory.Connection.LeftForm
+public import TauCeti.RingTheory.Connection.Quotient
+public import TauCeti.RingTheory.Connection.Submodule
 import TauCeti.LinearAlgebra.TensorProduct.Map
 
 /-!
@@ -23,6 +25,11 @@ contractions, tensor products and Hom in this convention.
   expressed via `leftForm`.
 * `TauCeti.ModuleConnection.lTensorHomToHomLTensor_leftForm_hom`:
   `(∇ φ) (m) = ∇ (φ m) - (1 ⊗ φ) (∇ m)`.
+* `TauCeti.ModuleConnection.leftForm_moduleConnection`: `d.moduleConnection.leftForm a = d a ⊗ 1`.
+* `TauCeti.ModuleConnection.lTensorHomToHomLTensor_leftForm_dual`:
+  `(∇ f) (m) = d (f m) ⊗ 1 - (1 ⊗ f) (∇ m)`.
+* `TauCeti.ModuleConnection.leftForm_quotient_mk` and `TauCeti.ModuleConnection.leftForm_restrict`:
+  the left form on quotient and restricted connections.
 
 ## References
 
@@ -76,5 +83,39 @@ theorem lTensorHomToHomLTensor_leftForm_hom {R A Ω M N : Type*} [CommSemiring R
       c'.leftForm (φ m) - φ.lTensor Ω (c.leftForm m) := by
   rw [leftForm_apply, lTensorHomToHomLTensor_comm_apply, rTensorHomToHomRTensor_hom, map_sub,
     leftForm_apply, leftForm_apply, LinearMap.lTensor_comm]
+
+/-- The left form of the unit connection `d.moduleConnection` sends `a` to `d a ⊗ 1`. -/
+theorem leftForm_moduleConnection {R A Ω : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
+    [AddCommMonoid Ω] [Module A Ω] [Module R Ω] (d : Derivation R A Ω) (a : A) :
+    d.moduleConnection.leftForm a = d a ⊗ₜ[A] (1 : A) := by
+  rw [leftForm_apply, Derivation.moduleConnection_apply, TensorProduct.comm_tmul]
+
+/-- **The dual connection with the forms on the left**:
+`(∇ f) (m) = d (f m) ⊗ 1 - (1 ⊗ f) (∇ m)`. -/
+theorem lTensorHomToHomLTensor_leftForm_dual {R A Ω M : Type*} [CommSemiring R] [CommRing A]
+    [Algebra R A] [AddCommGroup Ω] [Module A Ω] [Module R Ω] [AddCommMonoid M] [Module A M]
+    [Module.Projective A M] [Module.Finite A M] {d : Derivation R A Ω}
+    (c : ModuleConnection d M) (f : Module.Dual A M) (m : M) :
+    lTensorHomToHomLTensor (.id A) M Ω A (c.dual.leftForm f) m =
+      d (f m) ⊗ₜ[A] (1 : A) - f.lTensor Ω (c.leftForm m) := by
+  rw [dual_def, lTensorHomToHomLTensor_leftForm_hom, leftForm_moduleConnection]
+
+/-- The left form of a quotient connection commutes with the quotient map `N.mkQ`. -/
+theorem leftForm_quotient_mk {R A Ω M : Type*} [CommSemiring R] [CommRing A] [Algebra R A]
+    [AddCommGroup Ω] [Module A Ω] [Module R Ω] [AddCommGroup M] [Module A M]
+    {d : Derivation R A Ω} (c : ModuleConnection d M) (N : Submodule A M)
+    (hN : ∀ m ∈ N, N.mkQ.rTensor Ω (c m) = 0) (m : M) :
+    (c.quotient N hN).leftForm (N.mkQ m) = N.mkQ.lTensor Ω (c.leftForm m) :=
+  (isHorizontal_iff_leftForm c (c.quotient N hN) N.mkQ).mp (isHorizontal_mkQ c N hN) m
+
+/-- The left form of a restricted connection commutes with the submodule inclusion `P.subtype`. -/
+theorem leftForm_restrict {R A Ω M : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
+    [AddCommMonoid Ω] [Module A Ω] [Module R Ω] [AddCommMonoid M] [Module A M]
+    {d : Derivation R A Ω} (c : ModuleConnection d M) (P : Submodule A M)
+    (hinj : Function.Injective (P.subtype.rTensor Ω))
+    (hP : ∀ m ∈ P, c m ∈ LinearMap.range (P.subtype.rTensor Ω)) (m : P) :
+    P.subtype.lTensor Ω ((c.restrict P hinj hP).leftForm m) = c.leftForm m.val :=
+  ((isHorizontal_iff_leftForm (c.restrict P hinj hP) c P.subtype).mp
+    (isHorizontal_subtype_restrict hinj hP) m).symm
 
 end TauCeti.ModuleConnection
