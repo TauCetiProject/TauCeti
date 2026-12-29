@@ -66,7 +66,7 @@ theorem map_mem_of_mem_adjoin {R E F M : Type*} [CommRing R] [Field E] [Field F]
 
 /-- Let `L` be an intermediate field of `F / E`, and let `d` be a derivation of `F` that maps `E`
 into `L`. Then `d` maps every element of `L` that is separable over `E` into `L`. -/
-theorem map_mem_of_isSeparable {R E F : Type*} [CommRing R] [Field E] [Field F] [Algebra R F]
+theorem map_mem_of_isSeparable {R E F : Type*} [CommSemiring R] [Field E] [Field F] [Algebra R F]
     [Algebra E F] (d : Derivation R F F) {L : IntermediateField E F}
     (hE : ∀ e : E, d (algebraMap E F e) ∈ L) {x : F} (hxL : x ∈ L) (hx : IsSeparable E x) :
     d x ∈ L := by
