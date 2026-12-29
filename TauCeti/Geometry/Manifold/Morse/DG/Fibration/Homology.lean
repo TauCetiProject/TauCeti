@@ -45,9 +45,10 @@ unstable manifolds. When `1` is the only unit, as in `ZMod 2`, there is no choic
 orientation, and every `S` representing fundamental classes of the trajectory spaces extends
 (`TauCeti.IsAdaptedPseudoGradient.RepresentsFundamentalClasses.extendsToLatourCells`). Over rings
 with `2 ≠ 0`, such as `ℤ`, representing fundamental classes does not imply the condition: for the
-height function of the circle some `S` represents fundamental classes of the trajectory spaces but
-does not extend to the Latour cells. Its Barraud–Cornea cocycle is not that of a Brown model, so the
-proof here does not apply to it (`TauCeti.Geometry.Manifold.Morse.DG.Circle.Extension`).
+height function of the circle some `S` with coefficient `1` on both trajectories from the maximum to
+the minimum represents fundamental classes of the trajectory spaces but does not extend to the
+Latour cells. The Barraud–Cornea cocycle of such an `S` is not that of a Brown model, so the proof
+here does not apply to it (`TauCeti.Geometry.Manifold.Morse.DG.Circle.Extension`).
 
 ## Outline of the proof
 

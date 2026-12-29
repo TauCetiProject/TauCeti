@@ -37,9 +37,9 @@ zero. With both coefficients equal to `1` they add up to `2`. The twisted differ
 The obstruction is found on the Barraud–Cornea cocycle: for a cocycle of a Brown model the
 augmentation of the entry from the maximum to the minimum vanishes
 (`TauCeti.BrownModel.loopChainAugmentation_cocycle_m_eq_zero_of_unique_index_zero`), and this
-augmentation is the sum of the two coefficients. So the Barraud–Cornea cocycle of the chain system
-with both coefficients `1` is not the cocycle of a Brown model, and the proof of the fibration
-theorem does not apply to it.
+augmentation is the sum of the two coefficients. So, when `2 ≠ 0`, the Barraud–Cornea cocycle of a
+chain system with both coefficients `1` is not the cocycle of a Brown model, and the proof of the
+fibration theorem does not apply to it.
 
 ## Main results
 
@@ -50,9 +50,12 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   augmentation zero.
 * `augment_chain_circleCos_eq_zero_of_extendsToLatourCells`: the same for a chain system extending
   to the Latour cells.
+* `augment_chain_circleCos_eq_two_of_forall_zeroEquiv_eq_one`: with coefficient `1` on both
+  trajectories from the maximum to the minimum, this augmentation is `2`.
 * `exists_representsFundamentalClasses_and_not_extendsToLatourCells_circleCos`: over every
-  commutative ring with `2 ≠ 0`, some chain system represents fundamental classes of the trajectory
-  spaces of the cosine and does not extend to the Latour cells.
+  commutative ring with `2 ≠ 0`, some chain system with coefficient `1` on both trajectories
+  represents fundamental classes of the trajectory spaces of the cosine and does not extend to the
+  Latour cells.
 
 ## References
 
@@ -159,38 +162,52 @@ private theorem exists_isFundamentalClassRel_zeroEquiv_eq_one_circleCos
   · exact ⟨0, fun h ↦ absurd h hxy⟩
 
 include hdense in
-/-- **Representing fundamental classes of the trajectory spaces does not imply extending to the
-Latour cells.** Over every commutative ring `R` with `2 ≠ 0`, such as `ℤ`, some twisting chain
-system on the trajectory spaces of the cosine represents fundamental classes of them but does not
-extend to the Latour cells: the one with coefficient `1` on both trajectories from the maximum to
-the minimum. -/
-theorem exists_representsFundamentalClasses_and_not_extendsToLatourCells_circleCos
-    [Countable ι] (h2 : (2 : R) ≠ 0) :
-    ∃ S : TwistingChainSystem (fun x : criticalPoints 𝓘(ℝ) circleCos ↦
-        (manifoldMorseIndex 𝓘(ℝ) circleCos x : ℤ)) (hX.morseBrokenTrajectorySpaceComp hc) R,
-      hX.RepresentsFundamentalClasses hc S ∧ ¬ hX.ExtendsToLatourCells hc S := by
-  have h := hX.isMorseSmale_of_finrank_eq_one isMorse_circleCos (Module.finrank_self ℝ)
-  have hidx := manifoldMorseIndex_circleCosMaxCrit_eq_add_one
-  choose μ hμ using hX.exists_isFundamentalClassRel_zeroEquiv_eq_one_circleCos (c := c) (R := R)
-  obtain ⟨S, hS⟩ := exists_isRepresenting_of_forall_morseBrokenTrajectorySpaceBoundary_eq_empty
-    (hX := hX) hc hdense (fun x y _ ↦ hX.morseBrokenTrajectorySpaceBoundary_circleCos_eq_empty x y)
-    μ
-  refine ⟨S, (hX.representsFundamentalClasses_iff hc).2 ⟨μ, fun x y hxy ↦ (hμ x y hxy).1, hS⟩,
-    fun hΓ ↦ h2 ?_⟩
-  -- The trajectory space from the maximum to the minimum has two points, of coefficient `1`.
-  have hlt : manifoldMorseIndex 𝓘(ℝ) circleCos circleCosMinCrit <
-      manifoldMorseIndex 𝓘(ℝ) circleCos circleCosMaxCrit := by omega
-  have := h.finite_coe_morseBrokenTrajectorySpace (c := c) isMorse_circleCos hidx.le
+/-- If a twisting chain system `S` of the cosine has coefficient `1` on both trajectories from the
+maximum to the minimum, its `0`-chain there has augmentation `2`. When `2 ≠ 0`, its Barraud–Cornea
+cocycle is therefore not that of a Brown model, by
+`augment_chain_circleCos_eq_zero_of_brownModel_cocycle_eq`. -/
+theorem augment_chain_circleCos_eq_two_of_forall_zeroEquiv_eq_one
+    (S : TwistingChainSystem (fun x : criticalPoints 𝓘(ℝ) circleCos ↦
+      (manifoldMorseIndex 𝓘(ℝ) circleCos x : ℤ)) (hX.morseBrokenTrajectorySpaceComp hc) R)
+    (hS : ∀ w, NormalizedCubicalChain.zeroEquiv _ R
+      (S.chain circleCosMaxCrit circleCosMinCrit 0) w = 1) :
+    NormalizedCubicalChain.augment _ R (S.chain circleCosMaxCrit circleCosMinCrit 0) = 2 := by
+  have := (hX.isMorseSmale_of_finrank_eq_one isMorse_circleCos
+    (Module.finrank_self ℝ)).finite_coe_morseBrokenTrajectorySpace (c := c) isMorse_circleCos
+      manifoldMorseIndex_circleCosMaxCrit_eq_add_one.le
   have hcard : Nat.card (hX.morseBrokenTrajectorySpace c circleCosMaxCrit circleCosMinCrit) = 2 :=
     (Nat.card_eq_of_bijective _
       (hX.bijective_circleCosTrajectory (hdense circleCosMaxCrit circleCosMinCrit))).symm.trans
         (by simp)
   have haug := NormalizedCubicalChain.augment_eq_natCard_of_forall_zeroEquiv_eq_one (R := R)
-    (X := hX.morseBrokenTrajectorySpace c circleCosMaxCrit circleCosMinCrit)
-    ((hμ _ _ hlt).2 _ ((TwistingChainSystem.isRepresenting_iff _ _).1 hS circleCosMaxCrit
-      circleCosMinCrit (by omega)))
-  rw [hX.augment_chain_circleCos_eq_zero_of_extendsToLatourCells hdense hc S hΓ] at haug
-  exact_mod_cast (haug.trans (congrArg Nat.cast hcard)).symm
+    (X := hX.morseBrokenTrajectorySpace c circleCosMaxCrit circleCosMinCrit) hS
+  exact_mod_cast haug.trans (congrArg Nat.cast hcard)
+
+include hdense in
+/-- **Representing fundamental classes of the trajectory spaces does not imply extending to the
+Latour cells.** Over every commutative ring `R` with `2 ≠ 0`, such as `ℤ`, some twisting chain
+system on the trajectory spaces of the cosine with coefficient `1` on both trajectories from the
+maximum to the minimum represents fundamental classes of the trajectory spaces but does not extend
+to the Latour cells. -/
+theorem exists_representsFundamentalClasses_and_not_extendsToLatourCells_circleCos
+    [Countable ι] (h2 : (2 : R) ≠ 0) :
+    ∃ S : TwistingChainSystem (fun x : criticalPoints 𝓘(ℝ) circleCos ↦
+        (manifoldMorseIndex 𝓘(ℝ) circleCos x : ℤ)) (hX.morseBrokenTrajectorySpaceComp hc) R,
+      hX.RepresentsFundamentalClasses hc S ∧
+        (∀ w, NormalizedCubicalChain.zeroEquiv _ R
+          (S.chain circleCosMaxCrit circleCosMinCrit 0) w = 1) ∧
+        ¬ hX.ExtendsToLatourCells hc S := by
+  have hidx := manifoldMorseIndex_circleCosMaxCrit_eq_add_one
+  choose μ hμ using hX.exists_isFundamentalClassRel_zeroEquiv_eq_one_circleCos (c := c) (R := R)
+  obtain ⟨S, hS⟩ := exists_isRepresenting_of_forall_morseBrokenTrajectorySpaceBoundary_eq_empty
+    (hX := hX) hc hdense (fun x y _ ↦ hX.morseBrokenTrajectorySpaceBoundary_circleCos_eq_empty x y)
+    μ
+  have hone := (hμ circleCosMaxCrit circleCosMinCrit (by omega)).2 _
+    ((TwistingChainSystem.isRepresenting_iff _ _).1 hS circleCosMaxCrit circleCosMinCrit (by omega))
+  exact ⟨S, (hX.representsFundamentalClasses_iff hc).2 ⟨μ, fun x y hxy ↦ (hμ x y hxy).1, hS⟩, hone,
+    fun hΓ ↦ h2 <|
+      (hX.augment_chain_circleCos_eq_two_of_forall_zeroEquiv_eq_one hdense hc S hone).symm.trans
+        (hX.augment_chain_circleCos_eq_zero_of_extendsToLatourCells hdense hc S hΓ)⟩
 
 end IsAdaptedPseudoGradient
 
