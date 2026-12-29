@@ -48,8 +48,7 @@ theorem isPreperiodicPt_ofPolynomial_X_sq_mk_iff (x : F) :
 theorem canonicalHeight_ofPolynomial_X_sq_mk_two :
     (ofPolynomial (X ^ 2 : F[X])).canonicalHeight (Projectivization.mk F ![2, 1] (by simp)) =
       Real.log 2 := by
-  rw [canonicalHeight_ofPolynomial_X_pow, Projectivization.normalizedHeight_rat_mk_one]
-  exact absLogHeight₁_ofNat 2
+  simp
 
 /-- The point `[-2 : 1]` has canonical height zero for `z ↦ z² - 2`, being mapped to the fixed point
 `[2 : 1]`, while its absolute logarithmic height is `log 2`. -/
@@ -69,12 +68,11 @@ theorem canonicalHeight_ofPolynomial_X_sq_sub_two :
       (by rw [degree_ofPolynomial, natDegree_X_pow_sub_C])).mpr
       (Function.isPreperiodicPt_iff_exists_iterate_add_eq.mpr ⟨1, 1, one_pos, ?_⟩)
     exact (congrArg (toEnd f) hstep).trans (hfix.trans hstep.symm)
-  · rw [Projectivization.normalizedHeight_rat_mk_one, absLogHeight₁_neg]
-    exact absLogHeight₁_ofNat 2
+  · simp
 
 /-- Over `ℚ` the absolute and the relative canonical heights agree. -/
 example (f : RationalMap ℚ) :
     f.canonicalHeight = f.relCanonicalHeight :=
-  funext fun P ↦ by simp [canonicalHeight_eq_div]
+  funext fun P ↦ by simp [canonicalHeight_eq_relCanonicalHeight_div]
 
 end TauCeti.Examples.RationalMap

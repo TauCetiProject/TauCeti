@@ -43,7 +43,8 @@ compatible with field embeddings, and over a number field `K` it is the relative
 * `TauCeti.RationalMap.canonicalHeight_eq_iff`: `h_f` is the only function `g` at bounded distance
   from `h` with `g (f P) = d * g P`.
 * `TauCeti.RationalMap.canonicalHeight_map_mapProjective`: compatibility with field embeddings.
-* `TauCeti.RationalMap.canonicalHeight_eq_div`: comparison with the relative canonical height.
+* `TauCeti.RationalMap.canonicalHeight_eq_relCanonicalHeight_div`: comparison with the relative
+  canonical height.
 * `TauCeti.RationalMap.canonicalHeight_ofPolynomial_X_pow`: the canonical height of `z ↦ z ^ d` is
   the absolute logarithmic height.
 
@@ -84,13 +85,21 @@ theorem exists_abs_normalizedHeight_toEnd_sub_le (K : Type*) [Field K] [Generali
   have hE : (0 : ℝ) < finrank K E := Nat.cast_pos.mpr finrank_pos
   refine ⟨C / finrank K E, div_nonneg hC0 hE.le, fun P ↦ ?_⟩
   induction P using Projectivization.ind with | h x hx =>
-  have hx' : (G.map E.subtype).eval x = fun i ↦ MvPolynomial.aeval x (G.forms i) :=
-    funext (G.eval_map_algebraMap x)
+  -- The inclusion of `E` is by definition the algebra map of `Ω` over `E`.
+  have hE' : E.subtype = algebraMap E Ω := rfl
+  have hx' : (G.map E.subtype).eval x = fun i ↦ MvPolynomial.aeval x (G.forms i) := by
+    rw [hE']
+    exact funext (G.eval_map_algebraMap x)
+  -- Heights over `E` are `[E : K]` times heights over `K`.
+  have hscale (a b : ℝ) :
+      |finrank K E * a - d * (finrank K E * b)| = finrank K E * |a - d * b| := by
+    rw [mul_left_comm, ← mul_sub, abs_mul, abs_of_pos hE]
+  have h := hC x (by simp)
+  rw [GeneralizedGlobalField.normalizedHeight_extend K E,
+    GeneralizedGlobalField.normalizedHeight_extend K E, hscale] at h
   rw [map_mk, toEnd_mk, Projectivization.normalizedHeight_mk, Projectivization.normalizedHeight_mk,
-    degree_mk, hx', le_div_iff₀' hE, ← abs_of_pos hE, ← abs_mul, mul_sub, mul_left_comm,
-    ← GeneralizedGlobalField.normalizedHeight_extend K E,
-    ← GeneralizedGlobalField.normalizedHeight_extend K E]
-  exact hC x (by simp)
+    degree_mk, hx']
+  exact (le_div_iff₀' hE).mpr h
 
 /-- The **canonical height** `h_f` of a rational map `f` over a field `F` algebraic over `ℚ`: Tate's
 limit of the absolute logarithmic height `h` of `ℙ¹(F)` along the action of `f`, with factor
@@ -124,8 +133,8 @@ theorem canonicalHeight_map_mapProjective (σ : F →+* F') (f : RationalMap F)
 
 /-- **Absolute and relative canonical heights**: over a number field `K` the canonical height is the
 relative canonical height divided by `[K : ℚ]`. This holds in every degree. -/
-theorem canonicalHeight_eq_div {K : Type*} [Field K] [NumberField K] (f : RationalMap K)
-    (P : ℙ K (Fin 2 → K)) :
+theorem canonicalHeight_eq_relCanonicalHeight_div {K : Type*} [Field K] [NumberField K]
+    (f : RationalMap K) (P : ℙ K (Fin 2 → K)) :
     f.canonicalHeight P = f.relCanonicalHeight P / finrank ℚ K := by
   have h : Projectivization.normalizedHeight ℚ (Ω := K) (ι := Fin 2) =
       (finrank ℚ K : ℝ)⁻¹ • Projectivization.logHeight :=
