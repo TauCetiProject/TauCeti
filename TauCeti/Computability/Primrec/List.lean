@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Computability.Primrec.List
+public import Mathlib.Data.List.Lex
 public import Mathlib.Data.List.Rotate
 public import TauCeti.Data.List.Sections
 
@@ -138,6 +139,91 @@ theorem exists_le_length {β γ : Type*} [Primcodable β] [Primcodable γ]
   (hR.exists_mem_list.comp
     (Primrec.list_range.comp (Primrec.succ.comp (Primrec.list_length.comp hf)))
     Primrec.id).of_eq fun _ => by simp only [List.mem_range, Nat.lt_succ_iff, id_eq]
+
+private theorem list_lt_iff_findIdx {α : Type*} [LinearOrder α] (l₁ l₂ : List α) :
+    l₁ < l₂ ↔
+      match (List.range (min l₁.length l₂.length)).find?
+        (fun k => decide (l₁[k]? ≠ l₂[k]?)) with
+      | none => l₁.length < l₂.length
+      | some k => match l₁[k]?, l₂[k]? with
+        | some a, some b => a < b
+        | _, _ => False := by
+  induction l₁ generalizing l₂ with
+  | nil => cases l₂ <;> simp
+  | cons a l₁ ih =>
+    cases l₂ with
+    | nil => simp
+    | cons b l₂ =>
+      have hrange : List.range (min (l₁.length + 1) (l₂.length + 1)) =
+          0 :: (List.range (min l₁.length l₂.length)).map (· + 1) := by
+        rw [show min (l₁.length + 1) (l₂.length + 1) = min l₁.length l₂.length + 1 by omega,
+          List.range_succ_eq_map]
+      simp only [List.length_cons, hrange, List.find?_cons, List.getElem?_cons_zero,
+        ne_eq, decide_not]
+      by_cases hab : a = b
+      · subst hab
+        simp only [decide_true, Bool.not_true, List.find?_map, Function.comp_def,
+          List.getElem?_cons_succ]
+        have := ih l₂
+        simp only [ne_eq, decide_not] at this
+        cases hf : (List.range (min l₁.length l₂.length)).find?
+            (fun k => !decide (l₁[k]? = l₂[k]?)) with
+        | none =>
+          rw [hf] at this
+          simpa [List.lt_iff_lex_lt, List.lex_cons_iff] using this
+        | some k =>
+          rw [hf] at this
+          simpa [List.lt_iff_lex_lt, List.lex_cons_iff] using this
+      · have hlt : (a :: l₁) < (b :: l₂) ↔ a < b := by
+          -- The `LinearOrder (List α)` instance defines `<` as `List.Lex (· < ·)`.
+          change List.Lex (· < ·) (a :: l₁) (b :: l₂) ↔ a < b
+          exact ⟨fun h => by cases h with | rel h => exact h | cons _ => exact (hab rfl).elim,
+            List.Lex.rel⟩
+        simp [hab, hlt]
+
+/-- Lexicographic strict order on `List α` is primitive recursive when strict order on `α` is. -/
+theorem list_lt {α : Type*} [Primcodable α] [LinearOrder α]
+    (hlt : PrimrecRel ((· < ·) : α → α → Prop)) :
+    PrimrecRel ((· < ·) : List α → List α → Prop) := by
+  let diffIdx (p : List α × List α) : Option ℕ :=
+    (List.range (min p.1.length p.2.length)).find? fun k => decide (p.1[k]? ≠ p.2[k]?)
+  have hdiff : Primrec diffIdx :=
+    Primrec.list_find?
+      (Primrec.list_range.comp (Primrec.nat_min.comp
+        (Primrec.list_length.comp Primrec.fst) (Primrec.list_length.comp Primrec.snd)))
+      ((Primrec.eq.comp
+        (Primrec.list_getElem?.comp (Primrec.fst.comp Primrec.fst) Primrec.snd)
+        (Primrec.list_getElem?.comp (Primrec.snd.comp Primrec.fst) Primrec.snd)).not.decide).to₂
+  have hcmp : Primrec fun r : ((List α × List α) × ℕ) × α =>
+      (r.1.1.2[r.1.2]?.map (fun b => decide (r.2 < b))).getD false :=
+    Primrec.option_getD.comp
+      (Primrec.option_map
+        (Primrec.list_getElem?.comp (Primrec.snd.comp (Primrec.fst.comp Primrec.fst))
+          (Primrec.snd.comp Primrec.fst))
+        (hlt.decide.comp (Primrec.snd.comp Primrec.fst) Primrec.snd).to₂)
+      (Primrec.const false)
+  have hopt : Primrec fun q : (List α × List α) × ℕ =>
+      (q.1.1[q.2]?.map fun a => (q.1.2[q.2]?.map fun b => decide (a < b)).getD false).getD false :=
+    Primrec.option_getD.comp
+      (Primrec.option_map
+        (Primrec.list_getElem?.comp (Primrec.fst.comp Primrec.fst) Primrec.snd)
+        hcmp.to₂)
+      (Primrec.const false)
+  have hbool : Primrec fun p : List α × List α =>
+      ((diffIdx p).map fun k =>
+        (p.1[k]?.map fun a => (p.2[k]?.map fun b => decide (a < b)).getD false).getD false).getD
+        (decide (p.1.length < p.2.length)) :=
+    Primrec.option_getD.comp
+      (Primrec.option_map hdiff hopt.to₂)
+      ((Primrec.nat_lt.comp (Primrec.list_length.comp Primrec.fst)
+        (Primrec.list_length.comp Primrec.snd)).decide)
+  refine (Primrec.eq.comp hbool (Primrec.const true)).primrecRel.of_eq fun l₁ l₂ => ?_
+  rw [list_lt_iff_findIdx]
+  dsimp only [diffIdx]
+  cases (List.range (min l₁.length l₂.length)).find? (fun k => decide (l₁[k]? ≠ l₂[k]?)) with
+  | none => simp
+  | some k =>
+    cases h1 : l₁[k]? <;> cases h2 : l₂[k]? <;> simp [h1, h2]
 
 end PrimrecRel
 
