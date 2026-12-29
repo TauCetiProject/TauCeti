@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.SimpleModule.Basic
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Basic
 public import TauCeti.Algebra.Category.ModuleCat.FilteredColimits
 public import TauCeti.Algebra.Category.ModuleCat.Lcomp
@@ -14,12 +15,13 @@ public import TauCeti.Algebra.Category.ModuleCat.Tower.MittagLeffler.Basic
 import TauCeti.LinearAlgebra.LinearMap.PseudoInverse
 
 /-!
-# The continuous dual of an inverse limit of vector spaces
+# The continuous dual of an inverse limit of modules
 
-For a tower of vector spaces over a discrete field, a continuous functional on the limit
+For a tower of modules over a discrete semisimple ring, a continuous functional on the limit
 is the pullback of a functional at a finite stage. If the tower is Mittag-Leffler, a stage
 functional vanishing on the limit already vanishes after pullback to some later stage.
-Consequently the filtered colimit of the stage duals is the continuous dual of the limit.
+For a commutative scalar ring, these facts identify the filtered colimit of the stage duals
+with the continuous dual of the limit.
 This applies in particular to towers of finite-dimensional vector spaces.
 
 For a Greenlees tower over a prime field, this is the limit-colimit comparison used to
@@ -63,9 +65,10 @@ theorem exists_dual_comp_transitionOfLE_eq_zero (hF : F.IsMittagLeffler) {n : �
       exact hf (homOfLE hnk).op ⟨x, rfl⟩
   simpa only [LinearMap.comp_apply, LinearMap.zero_apply, hy] using LinearMap.congr_fun hg y
 
-variable [DivisionRing K] (F : ModuleTower.{v} K) [TopologicalSpace K] [DiscreteTopology K] in
-/-- Over a discrete division ring, every continuous functional on the limit of a tower of
-vector spaces is the pullback of a functional on a stage. -/
+variable [Ring K] [IsSemisimpleRing K] (F : ModuleTower.{v} K)
+  [TopologicalSpace K] [DiscreteTopology K] in
+/-- Over a discrete semisimple ring, every continuous functional on the limit of a module
+tower is the pullback of a functional on a stage. -/
 theorem exists_dual_comp_limπ (f : F.lim →L[K] K) :
     ∃ (n : ℕ) (g : Module.Dual K (F.obj (op n))), g ∘ₗ F.limπ n = f.toLinearMap := by
   have hzero : ({0} : Set K) ∈ 𝓝 (f 0) := by
@@ -76,7 +79,7 @@ theorem exists_dual_comp_limπ (f : F.lim →L[K] K) :
   exact ⟨n, (LinearMap.exists_comp_eq_iff_ker_le_of_isSemisimpleModule
     (F.limπ n) f.toLinearMap).2 hn⟩
 
-variable [Field K] (F : ModuleTower.{v} K) [TopologicalSpace K] [DiscreteTopology K]
+variable [CommRing K] (F : ModuleTower.{v} K) [TopologicalSpace K] [DiscreteTopology K]
 
 /-- Pullback along projections gives a cocone of stage duals over the continuous dual. -/
 private def continuousDualCocone : Cocone F.dualDiagram where
@@ -102,6 +105,8 @@ private def continuousDualCocone : Cocone F.dualDiagram where
         rw [F.limπ_apply]
         exact congrArg (ModuleCat.lcompObjEquiv K K K (F.obj (op i)) g)
           ((F.map_apply_of_mem_lim x.property f.op).trans (F.limπ_apply i x).symm) }
+
+variable [IsSemisimpleRing K]
 
 private def isColimitContinuousDualCocone (hF : F.IsMittagLeffler) :
     IsColimit F.continuousDualCocone := by
