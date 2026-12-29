@@ -6,7 +6,7 @@ Authors: Jin-Cheng Guu
 module
 /- AI assistance: aided by Muse Spark, Codex, Claude -/
 
-public import TauCeti.CategoryTheory.Monoidal.Action.Balanced.Associativity
+public import TauCeti.CategoryTheory.Monoidal.Action.Balanced.Associativity.Basic
 
 /-!
 # Ordinary consumers of relative balanced associativity
