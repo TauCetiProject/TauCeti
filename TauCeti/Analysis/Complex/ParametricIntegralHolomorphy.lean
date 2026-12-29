@@ -139,6 +139,21 @@ private theorem norm_mul_cpow_le_add {t : ℝ} (ht : 0 < t) (z : ℂ) {σ₁ σ�
     Real.norm_of_nonneg (Real.rpow_nonneg ht.le _), ← mul_add]
   exact mul_le_mul_of_nonneg_left (Real.rpow_le_rpow_add_rpow_of_mem_Icc ht hs) (norm_nonneg z)
 
+/-- If `F a ^ s` is a.e. strongly measurable and the positive function `a` agrees almost everywhere
+where `F` does not vanish with an a.e. measurable function `b`, then `F a ^ w` is a.e. strongly
+measurable for every `w`. -/
+private theorem aestronglyMeasurable_mul_cpow {X : Type*} [MeasurableSpace X] {ν : Measure X}
+    {F : X → ℂ} {a b : X → ℝ} (ha : ∀ x, 0 < a x) (hb : AEMeasurable b ν)
+    (hba : ∀ᵐ x ∂ν, ‖F x‖ ≠ 0 → b x = a x) {s : ℂ}
+    (h : AEStronglyMeasurable (fun x ↦ F x * (a x : ℂ) ^ s) ν) (w : ℂ) :
+    AEStronglyMeasurable (fun x ↦ F x * (a x : ℂ) ^ w) ν := by
+  have h' : AEStronglyMeasurable (fun x ↦ (a x : ℂ) ^ s • F x) ν := by
+    simpa only [smul_eq_mul, mul_comm] using h
+  simpa only [smul_eq_mul, mul_comm] using h'.cpow_smul_of_ae_eq
+    (ae_of_all _ fun x _ ↦ Complex.ofReal_ne_zero.2 (ha x).ne')
+    (Complex.measurable_ofReal.comp_aemeasurable hb)
+    (hba.mono fun _ hx hf ↦ congrArg Complex.ofReal (hx (norm_ne_zero_iff.2 hf))) w
+
 /-- **Convergence of a Mellin-type integral between two exponents.** Let `a` be a positive
 function on a measure space and let `σ₁ < σ₂`. If `F a ^ σ₁` and `F a ^ σ₂` are integrable, then so
 is `F a ^ s` for every complex `s` with `σ₁ ≤ re s ≤ σ₂`. -/
@@ -152,15 +167,9 @@ theorem integrable_mul_cpow_of_re_mem_Icc {X : Type*} [MeasurableSpace X] {ν : 
   obtain ⟨b, hb, hba⟩ := exists_aemeasurable_eq_of_mul_rpow (ae_of_all _ fun x ↦ (ha x).le) hσ.ne
     (h₁.norm.aemeasurable.congr (ae_of_all _ (h_norm σ₁)))
     (h₂.norm.aemeasurable.congr (ae_of_all _ (h_norm σ₂)))
-  have hσ₁ : AEStronglyMeasurable (fun x ↦ (a x : ℂ) ^ (σ₁ : ℂ) • F x) ν := by
-    simpa only [smul_eq_mul, mul_comm, Complex.ofReal_cpow (ha _).le]
-      using h₁.aestronglyMeasurable
-  have hsMeas := hσ₁.cpow_smul_of_ae_eq
-    (ae_of_all _ fun x _ ↦ Complex.ofReal_ne_zero.2 (ha x).ne')
-    (Complex.measurable_ofReal.comp_aemeasurable hb)
-    (hba.mono fun _ hx hf ↦ congrArg Complex.ofReal (hx (norm_ne_zero_iff.2 hf))) s
-  exact (h₁.norm.add h₂.norm).mono' (by simpa only [smul_eq_mul, mul_comm] using hsMeas)
+  refine (h₁.norm.add h₂.norm).mono' (aestronglyMeasurable_mul_cpow ha hb hba (s := σ₁) ?_ s)
     (ae_of_all _ fun x ↦ norm_mul_cpow_le_add (ha x) (F x) hs)
+  simpa only [Complex.ofReal_cpow (ha _).le] using h₁.aestronglyMeasurable
 
 /-- **Holomorphy of a Mellin-type integral on a strip.** Let `a` be a positive function on a
 measure space. If `F a ^ σ₁` and `F a ^ σ₂` are integrable, then
@@ -239,26 +248,20 @@ theorem differentiableOn_integral_mul_cpow {X : Type*} [MeasurableSpace X] (ν :
   obtain ⟨b, hb, hba⟩ := exists_aemeasurable_eq_of_mul_rpow (ae_of_all _ fun x ↦ (ha x).le)
     (by linarith : α + 1 < α + 2).ne
     (hint _ (by linarith)).aemeasurable (hint _ (by linarith)).aemeasurable
-  have hshift (s w : ℂ) (hs : AEStronglyMeasurable (fun x ↦ F x * (a x : ℂ) ^ s) ν) :
-      AEStronglyMeasurable (fun x ↦ F x * (a x : ℂ) ^ w) ν := by
-    have hs' : AEStronglyMeasurable (fun x ↦ (a x : ℂ) ^ s • F x) ν := by
-      simpa only [smul_eq_mul, mul_comm] using hs
-    simpa only [smul_eq_mul, mul_comm] using hs'.cpow_smul_of_ae_eq
-      (ae_of_all _ fun x _ ↦ Complex.ofReal_ne_zero.2 (ha x).ne')
-      (Complex.measurable_ofReal.comp_aemeasurable hb)
-      (hba.mono fun _ hx hf ↦ congrArg Complex.ofReal (hx (norm_ne_zero_iff.2 hf))) w
   by_cases hF : AEStronglyMeasurable F ν; swap
   · -- If `F` is not a.e. strongly measurable, no integrand `F x * a x ^ s` is, so all the
     -- integrals vanish.
     have h0 : (fun s : ℂ ↦ ∫ x, F x * (a x : ℂ) ^ s ∂ν) = fun _ ↦ 0 := by
       funext s
       refine integral_undef fun hi ↦ hF ?_
-      simpa only [Complex.cpow_zero, mul_one] using hshift s 0 hi.aestronglyMeasurable
+      simpa only [Complex.cpow_zero, mul_one] using
+        aestronglyMeasurable_mul_cpow ha hb hba hi.aestronglyMeasurable 0
     rw [h0]
     exact differentiableOn_const _
   -- Near `s` the integral is the one on the strip `(α + re s) / 2 < re w < re s + 1`.
   have hint' (σ : ℝ) (hσ : α < σ) : Integrable (fun x ↦ F x * (a x ^ σ : ℝ)) ν := by
-    have h_meas := hshift 0 σ (by simpa only [Complex.cpow_zero, mul_one] using hF)
+    have h_meas := aestronglyMeasurable_mul_cpow ha hb hba (s := 0)
+      (by simpa only [Complex.cpow_zero, mul_one] using hF) σ
     simp only [← Complex.ofReal_cpow (ha _).le] at h_meas
     refine (integrable_norm_iff h_meas).1 ((hint σ hσ).congr (ae_of_all _ fun x ↦ ?_))
     simp [abs_of_pos (Real.rpow_pos_of_pos (ha x) σ)]
