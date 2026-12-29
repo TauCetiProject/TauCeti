@@ -22,7 +22,6 @@ are equivalences if `S` is the discrete monoidal category of a group.
   then restriction of scalars along the associator of the action.
 * `TauCeti.actionModUnitNatIso`: transport by the unit of `S` is restriction of scalars along the
   unitor of the action.
-* `TauCeti.actionModBaseEquivalence`: the action equivalence with both action functors explicit.
 * `TauCeti.actionModEquivalence`: for a group `G`, the equivalence `Mod C A ≌ Mod C (g ⊙ₗ A)`.
 -/
 
@@ -93,26 +92,13 @@ section Group
 
 variable {G : Type u₂} [Group G] [MonoidalLeftAction (Discrete G) C] [TensorAction (Discrete G) C]
 
-variable (C) in
-/-- The action equivalence with both functors given explicitly by the action of `g` and `g⁻¹`.
-These projections must reduce in the types of modules over transported monoid objects. -/
--- Expose the projections for the dependent types of the unit and counit below.
-@[expose, simps! functor inverse]
-def actionModBaseEquivalence (g : G) : C ≌ C :=
-  ((actionLeftEquivalence C g).changeFunctor
-    (eqToIso (actionLeftEquivalence_functor C g))).changeInverse
-      (eqToIso (actionLeftEquivalence_inverse C g))
-
 /-- An element of a group acting on `C` by monoidal functors induces an equivalence from the
 `A`-modules to the modules over its transport of `A`. -/
 -- Expose the underlying functors in the types of the unit and counit components.
 @[expose]
 noncomputable def actionModEquivalence (g : G) (A : C) [MonObj A] :
     Mod C A ≌ Mod C ((actionLeft C (Discrete.mk g)).obj A) :=
-  letI : (actionModBaseEquivalence C g).functor.Monoidal :=
-    inferInstanceAs (actionLeft C (Discrete.mk g)).Monoidal
-  letI := (actionModBaseEquivalence C g).inverseMonoidal
-  (actionModBaseEquivalence C g).mapMod A
+  (actionLeftEquivalence C g).mapMod A
 
 /-- The functor of `actionModEquivalence` is the functor on module objects induced by the action
 functor. -/
@@ -124,63 +110,44 @@ theorem actionModEquivalence_functor (g : G) (A : C) [MonObj A] :
 /-- The inverse transports by `g⁻¹` and restricts scalars along the unit. -/
 @[simp]
 theorem actionModEquivalence_inverse (g : G) (A : C) [MonObj A] :
-    letI : (actionModBaseEquivalence C g).functor.Monoidal :=
-      inferInstanceAs (actionLeft C (Discrete.mk g)).Monoidal
-    letI := (actionModBaseEquivalence C g).inverseMonoidal
-    letI : (actionModBaseEquivalence C g).IsMonoidal := inferInstance
     (actionModEquivalence g A).inverse =
-      (actionModBaseEquivalence C g).inverse.mapMod ((actionLeft C (Discrete.mk g)).obj A) ⋙
-        Mod.comap (A := A) (B := (actionModBaseEquivalence C g).inverse.obj
-          ((actionModBaseEquivalence C g).functor.obj A))
-          ((actionModBaseEquivalence C g).toAdjunction.unit.app A) := by
-  let : (actionModBaseEquivalence C g).functor.Monoidal :=
-    inferInstanceAs (actionLeft C (Discrete.mk g)).Monoidal
-  let := (actionModBaseEquivalence C g).inverseMonoidal
-  exact Equivalence.mapMod_inverse (actionModBaseEquivalence C g) A
+      (actionLeft C (Discrete.mk g⁻¹)).mapMod ((actionLeft C (Discrete.mk g)).obj A) ⋙
+        Mod.comap (A := A) (B := (actionLeftEquivalence C g).inverse.obj
+          ((actionLeftEquivalence C g).functor.obj A))
+          ((actionLeftEquivalence C g).toAdjunction.unit.app A) :=
+  Equivalence.mapMod_inverse (actionLeftEquivalence C g) A
 
 /-- The underlying hom of the unit at `M`. -/
 @[simp]
 theorem actionModEquivalence_unitIso_hom_app_hom (g : G) (A : C) [MonObj A]
     (M : Mod C A) :
     ((actionModEquivalence g A).unitIso.hom.app M).hom =
-      (actionModBaseEquivalence C g).unitIso.hom.app M.X := by
-  let : (actionModBaseEquivalence C g).functor.Monoidal :=
-    inferInstanceAs (actionLeft C (Discrete.mk g)).Monoidal
-  let := (actionModBaseEquivalence C g).inverseMonoidal
-  exact Equivalence.mapMod_unitIso_hom_app_hom (actionModBaseEquivalence C g) A M
+      (actionLeftEquivalence C g).unitIso.hom.app M.X :=
+  Equivalence.mapMod_unitIso_hom_app_hom (actionLeftEquivalence C g) A M
 
 /-- The underlying inv of the unit at `M`. -/
 @[simp]
 theorem actionModEquivalence_unitIso_inv_app_hom (g : G) (A : C) [MonObj A]
     (M : Mod C A) :
     ((actionModEquivalence g A).unitIso.inv.app M).hom =
-      (actionModBaseEquivalence C g).unitIso.inv.app M.X := by
-  let : (actionModBaseEquivalence C g).functor.Monoidal :=
-    inferInstanceAs (actionLeft C (Discrete.mk g)).Monoidal
-  let := (actionModBaseEquivalence C g).inverseMonoidal
-  exact Equivalence.mapMod_unitIso_inv_app_hom (actionModBaseEquivalence C g) A M
+      (actionLeftEquivalence C g).unitIso.inv.app M.X :=
+  Equivalence.mapMod_unitIso_inv_app_hom (actionLeftEquivalence C g) A M
 
 /-- The underlying hom of the counit at `M`. -/
 @[simp]
 theorem actionModEquivalence_counitIso_hom_app_hom (g : G) (A : C) [MonObj A]
     (M : Mod C ((actionLeft C (Discrete.mk g)).obj A)) :
     ((actionModEquivalence g A).counitIso.hom.app M).hom =
-      (actionModBaseEquivalence C g).counitIso.hom.app M.X := by
-  let : (actionModBaseEquivalence C g).functor.Monoidal :=
-    inferInstanceAs (actionLeft C (Discrete.mk g)).Monoidal
-  let := (actionModBaseEquivalence C g).inverseMonoidal
-  exact Equivalence.mapMod_counitIso_hom_app_hom (actionModBaseEquivalence C g) A M
+      (actionLeftEquivalence C g).counitIso.hom.app M.X :=
+  Equivalence.mapMod_counitIso_hom_app_hom (actionLeftEquivalence C g) A M
 
 /-- The underlying inv of the counit at `M`. -/
 @[simp]
 theorem actionModEquivalence_counitIso_inv_app_hom (g : G) (A : C) [MonObj A]
     (M : Mod C ((actionLeft C (Discrete.mk g)).obj A)) :
     ((actionModEquivalence g A).counitIso.inv.app M).hom =
-      (actionModBaseEquivalence C g).counitIso.inv.app M.X := by
-  let : (actionModBaseEquivalence C g).functor.Monoidal :=
-    inferInstanceAs (actionLeft C (Discrete.mk g)).Monoidal
-  let := (actionModBaseEquivalence C g).inverseMonoidal
-  exact Equivalence.mapMod_counitIso_inv_app_hom (actionModBaseEquivalence C g) A M
+      (actionLeftEquivalence C g).counitIso.inv.app M.X :=
+  Equivalence.mapMod_counitIso_inv_app_hom (actionLeftEquivalence C g) A M
 
 end Group
 

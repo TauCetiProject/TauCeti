@@ -15,7 +15,8 @@ import TauCeti.Geometry.Manifold.VectorField.CoordinateFrame
 
 In the basis-adapted Euclidean coordinates of `TauCeti.Manifold.chartInvMap`, the components of
 the Euclidean gradient are directional derivatives along the chart-local frame. The identity
-holds for an arbitrary real function, using the totalized derivatives on both sides.
+holds for an arbitrary real function, using the totalized derivatives on both sides. The same
+identity is stated for the Fréchet derivative applied to the standard basis vectors.
 
 The chart computation is adapted from
 [TauCetiProject/TauCeti#40536](https://github.com/TauCetiProject/TauCeti/pull/40536).
@@ -55,5 +56,17 @@ theorem gradient_comp_chartInvMap_apply [I.Boundaryless] [IsManifold I 1 M] (p :
     ← extChartAt_chartInvMap hy, chartLocalFrame_def,
     (Module.finBasis ℝ E).mvfderiv_localFrame_trivializationAt_eq_fderivWithin p
       hx_src u k, I.range_eq_univ, fderivWithin_univ]
+
+/-- The partial derivatives of the coordinate reading of `u` are the derivatives of `u` along the
+chart frame. -/
+theorem fderiv_comp_chartInvMap_basisFun [I.Boundaryless] [IsManifold I 1 M] (p : M) (u : M → ℝ)
+    {y : EuclideanSpace ℝ (Fin (finrank ℝ E))}
+    (hy : (finBasis ℝ E).euclideanEquivL.symm y ∈ (extChartAt I p).target)
+    (i : Fin (finrank ℝ E)) :
+    fderiv ℝ (fun z ↦ u (chartInvMap (I := I) p z)) y (EuclideanSpace.basisFun _ ℝ i) =
+      mvfderiv I u (chartInvMap (I := I) p y)
+        (chartLocalFrame (I := I) p i (chartInvMap (I := I) p y)) := by
+  rw [← gradient_comp_chartInvMap_apply p hy i, EuclideanSpace.basisFun_apply,
+    ← inner_gradient_left, EuclideanSpace.inner_single_right, one_mul, conj_trivial]
 
 end TauCeti.Manifold

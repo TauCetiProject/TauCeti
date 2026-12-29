@@ -52,7 +52,9 @@ is the bracket. So `∇_X (β Y) - ∇_Y (β X) - β [X, Y]` is the class of
 * `TauCeti.AssociatedBundle.exteriorCovDerivOne_adTensorialFormsEquivAdjointBundleForms`: the two
   exterior covariant derivatives agree.
 * `TauCeti.AssociatedBundle.smoothExteriorCovDeriv_adTensorialOneFormsEquivSection`: the same for
-  smooth sections.
+  the smooth section of a tensorial one-form.
+* `TauCeti.AssociatedBundle.smoothExteriorCovDeriv_adTensorialOneFormsEquivSection_eq_zero_iff`:
+  the section of a tensorial one-form `b` is closed exactly when `d_A b = 0`.
 * `TauCeti.AssociatedBundle.adTensorialFormsEquivAdjointBundleForms_adBracket_apply`: the bracket of
   tensorial one-forms on the base.
 * `TauCeti.AssociatedBundle.adTensorialFormsEquivAdjointBundleForms_adCurvature_add_apply`: the
@@ -347,6 +349,21 @@ theorem smoothExteriorCovDeriv_adTensorialOneFormsEquivSection [FiniteDimensiona
   rw [CovariantDerivative.smoothExteriorCovDeriv_apply,
     degreeOneEquiv_symm_adTensorialOneFormsEquivSection,
     exteriorCovDerivOne_adTensorialFormsEquivAdjointBundleForms hβ hA, toContMDiffSection_apply]
+
+/-- The section of a tensorial one-form `b` is closed for the connection which `A` induces on
+`ad(P)` exactly when `d_A b = 0`. -/
+theorem smoothExteriorCovDeriv_adTensorialOneFormsEquivSection_eq_zero_iff
+    [FiniteDimensional ℝ EB] [IB.Boundaryless] [T2Space B] [IG.Boundaryless]
+    [ContMDiffVectorBundle ∞ (AdjointModule IG G) (AdjointBundle IG G P) IB]
+    {β : EG →L[ℝ] EG →L[ℝ] EG} (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆)
+    (hA : IsConnectionForm A) (b : adTensorialForms G P IB IG 1) :
+    haveI := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hA ⊤
+    (covariantDerivative (F := AdjointModule IG G) A).smoothExteriorCovDeriv
+        (adTensorialOneFormsEquivSection b) = 0 ↔ adCovariantExtDeriv hβ hA b = 0 := by
+  have := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hA ⊤
+  rw [smoothExteriorCovDeriv_adTensorialOneFormsEquivSection hβ hA,
+    ← toContMDiffSectionEquiv_apply]
+  exact (LinearEquiv.map_eq_zero_iff _).trans (LinearEquiv.map_eq_zero_iff _)
 
 section Curvature
 
