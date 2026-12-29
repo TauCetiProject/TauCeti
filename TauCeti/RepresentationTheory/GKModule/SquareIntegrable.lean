@@ -14,8 +14,18 @@ public import TauCeti.RepresentationTheory.GKModule.Globalization
 For a real reductive group take `Z` to be the connected real split centre,
 `K` a maximal compact subgroup and `ι` the map to the complexified Lie algebra.
 The condition asks for a Hilbert globalization of the compact-finite module
-which is unitary and square-integrable after a positive real twist. We use Haar measure on the
-quotient with its Borel σ-algebra.
+on which a positive real twist is unitary, has a unitary character on `Z`
+and has square-integrable compact-finite coefficients modulo `Z`. We use Haar
+measure on the quotient with its Borel σ-algebra.
+
+## References
+
+* J. Bernstein and B. Krötz, *Smooth Fréchet globalizations of Harish-Chandra modules*,
+  Israel J. Math. 199 (2014), 45–111, §§1 and 4.1, on globalizations and
+  the module of compact-finite vectors.
+* A. W. Knapp, *Local Langlands correspondence: the Archimedean case*, Proc. Sympos. Pure
+  Math. 55, Part 2 (1994), 393–410, §§1–2, pp. 395–401, on twists and the classification
+  of tempered representations.
 -/
 
 public noncomputable section
@@ -33,9 +43,10 @@ variable {𝔤 : Type*} [LieRing 𝔤] [LieAlgebra ℂ 𝔤] [Module ℝ 𝔤]
   {V : Type*} [AddCommGroup V] [Module ℂ V] [LieRingModule 𝔤 V] [LieModule ℂ 𝔤 V]
 
 /-- The given representation is a Hilbert globalization of the module and becomes
-unitary with square-integrable compact-finite matrix coefficients modulo `Z`
-after twisting by a continuous positive character. Both the intertwiner and
-the derivative test concern the original action. -/
+unitary after twisting by a continuous positive character. In the twist, `Z` acts
+through a unitary character and the compact-finite matrix coefficients are
+square-integrable modulo `Z`. The intertwiner and derivative test concern the
+original action. -/
 structure IsEssentiallySquareIntegrableGlobalization (M : GKModule Ad V)
     (ι : GroupLieAlgebra I G →ₗ[ℝ] 𝔤) (Z : Subgroup G) [Z.Normal]
     (π : ContRepresentation ℂ G W) : Prop where
@@ -43,12 +54,13 @@ structure IsEssentiallySquareIntegrableGlobalization (M : GKModule Ad V)
   complete : CompleteSpace W
   /-- The module identifies with the compact-finite vectors for the original action. -/
   exists_globalization : ∃ f, M.IsGlobalization ι π f
-  /-- A continuous positive character makes the action unitary and the compact-finite
-  coefficients square-integrable for Haar measure on the quotient. -/
+  /-- Some continuous positive twist is unitary, restricts to a unitary character
+  on `Z` and has square-integrable compact-finite coefficients for Haar measure
+  on the quotient. -/
   twist :
     letI := borel (G ⧸ Z)
     letI : BorelSpace (G ⧸ Z) := ⟨rfl⟩
-    π.HasSquareIntegrableTwist Z K Measure.haar
+    π.HasSquareIntegrableKFiniteTwistMod Z K Measure.haar
 
 variable {M : GKModule Ad V} {ι : GroupLieAlgebra I G →ₗ[ℝ] 𝔤} {Z : Subgroup G} [Z.Normal]
   {U : Type*} [AddCommGroup U] [Module ℂ U] [LieRingModule 𝔤 U] [LieModule ℂ 𝔤 U]

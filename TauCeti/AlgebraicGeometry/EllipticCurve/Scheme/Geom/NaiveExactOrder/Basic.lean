@@ -223,11 +223,7 @@ has naive exact order `N`, then so does its base change, the `S'`-point `P'` of 
 theorem IsOfNaiveExactOrder.pointsPullback {P : 𝟙_ (Over S) ⟶ Over.mk E.structureMap}
     (h : E.IsOfNaiveExactOrder P N) : E'.IsOfNaiveExactOrder (pointsPullback hg h0 P) N := by
   apply (isOfNaiveExactOrder_pointsBaseChangeEquiv_iff hg h0).mp
-  have hP : pointsBaseChangeEquiv hg h0 (EllipticCurveGeom.pointsPullback hg h0 P) =
-      toUnit (Over.mk f) ≫ P := by
-    ext1
-    simp
-  rw [hP]
+  rw [pointsBaseChangeEquiv_pointsPullback]
   exact h.comp (toUnit (Over.mk f))
 
 end BaseChange
