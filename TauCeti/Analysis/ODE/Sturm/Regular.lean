@@ -7,7 +7,8 @@ module
 
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 import Mathlib.Analysis.Calculus.Deriv.Prod
-import TauCeti.Analysis.ODE.Gronwall
+import Mathlib.LinearAlgebra.Matrix.Notation
+import TauCeti.Analysis.ODE.Gronwall.Uniqueness
 
 /-!
 # Regular Sturm–Liouville equations as first-order systems
@@ -106,23 +107,22 @@ theorem continuousOn_w (h : C.IsSolution lam g u w) : ContinuousOn w (Icc a b) :
 quasi-derivative. -/
 theorem eq_zero_of_eq_zero (h : C.IsSolution lam 0 u w) {c : ℝ} (hc : c ∈ Icc a b)
     (huc : u c = 0) (hwc : w c = 0) {x : ℝ} (hx : x ∈ Icc a b) : u x = 0 ∧ w x = 0 := by
-  -- The system is linear with coefficients bounded on `[a, b]`, so Grönwall's inequality applies.
-  obtain ⟨K₁, hK₁⟩ := isCompact_Icc.exists_bound_of_continuousOn
-    (C.continuousOn_p.inv₀ fun y hy ↦ (C.pos_p y hy).ne')
-  obtain ⟨K₂, hK₂⟩ := isCompact_Icc.exists_bound_of_continuousOn
-    (C.continuousOn_q.sub (C.continuousOn_r.const_mul lam))
-  have hzero := eq_zero_of_norm_deriv_le_mul_norm_self_of_mem_Icc (K := max K₁ K₂)
-    (f := fun y ↦ (u y, w y))
-    (fun y hy ↦ (h.hasDerivWithinAt_u hy).prodMk (h.hasDerivWithinAt_w hy))
-    (fun y hy ↦ ?_) hc (by simp [huc, hwc]) x hx
+  -- `(u, w)` and `0` solve the same linear system, whose matrix is continuous on `[a, b]`.
+  have hzero := (convex_Icc a b).eqOn_of_hasDerivWithinAt_mulVec
+    (M := fun y ↦ !![0, (C.p y)⁻¹; C.q y - lam * C.r y, 0])
+    (v := fun y ↦ ![u y, w y]) (w := fun _ ↦ 0)
+    (fun i j ↦ ?_) (fun y hy ↦ hasDerivWithinAt_pi.2 fun i ↦ ?_)
+    (fun y _ ↦ by simpa only [Matrix.mulVec_zero] using hasDerivWithinAt_const y (Icc a b) 0) hc
+    (by simp [huc, hwc]) hx
   · simpa using hzero
-  · have h0 : 0 ≤ K₁ := (norm_nonneg _).trans (hK₁ y hy)
-    simp only [Pi.zero_apply, mul_zero, sub_zero, Prod.norm_mk, div_eq_inv_mul, norm_mul]
-    refine max_le ?_ ?_
-    · exact mul_le_mul ((hK₁ y hy).trans (le_max_left _ _)) (le_max_right _ _) (norm_nonneg _)
-        (h0.trans (le_max_left _ _))
-    · exact mul_le_mul ((hK₂ y hy).trans (le_max_right _ _)) (le_max_left _ _) (norm_nonneg _)
-        (h0.trans (le_max_left _ _))
+  · have hp : ContinuousOn (fun y ↦ (C.p y)⁻¹) (Icc a b) :=
+      C.continuousOn_p.inv₀ fun y hy ↦ (C.pos_p y hy).ne'
+    have hq : ContinuousOn (fun y ↦ C.q y - lam * C.r y) (Icc a b) :=
+      C.continuousOn_q.sub (C.continuousOn_r.const_mul lam)
+    fin_cases i <;> fin_cases j <;> simp [continuousOn_const, hp, hq]
+  · fin_cases i
+    · simpa [Matrix.mulVec, dotProduct, div_eq_inv_mul] using h.hasDerivWithinAt_u hy
+    · simpa [Matrix.mulVec, dotProduct] using h.hasDerivWithinAt_w hy
 
 /-- **A nontrivial solution and its quasi-derivative have no common zero.** If `(u, w)` solves the
 homogeneous equation and does not vanish identically on `[a, b]`, then `u² + w² > 0` on
