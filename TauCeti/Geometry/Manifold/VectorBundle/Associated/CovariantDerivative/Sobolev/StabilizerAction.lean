@@ -85,7 +85,7 @@ private theorem linearCombination_sobolevMapCLM_gaugeActionOneForm_eq_zero
         0 := by
   have : CompleteSpace EG := FiniteDimensional.completeSpace ℝ EG
   refine DFunLike.coe_injective ((B.denseRange_ofContMDiffSection s).equalizer
-    (ContinuousLinearMap.continuous _) continuous_const (funext fun σ ↦ ?_))
+    (ContinuousLinearMap.continuous _) (ContinuousLinearMap.continuous _) (funext fun σ ↦ ?_))
   -- On a smooth one-form `σ` the combination is the pointwise one.
   have hσ : Finsupp.linearCombination ℝ (fun u : gaugeStabilizer Θ ↦
       (gaugeActionOneForm (AdjointModule IG G) (u : gaugeGroup G P 𝓘(ℝ, E) IG)).clmApply σ) c =
