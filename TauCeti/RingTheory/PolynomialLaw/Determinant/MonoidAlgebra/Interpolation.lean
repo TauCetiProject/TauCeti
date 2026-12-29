@@ -29,10 +29,10 @@ coefficients, the determinant over `A` is continuous
 (`TauCeti.Determinant.isContinuous_of_isLocallyConstant_coefficientChange`). Combined with
 uniqueness from Frobenius density, this proves the integral interpolation theorem
 (`TauCeti.Determinant.existsUnique_interpolation`): prescribed Frobenius polynomials
-`P v ∈ A[X]` whose reductions modulo every `J r` are realized by a determinant with locally
+`P v ∈ A[X]` whose reductions modulo every `J i` are realized by a determinant with locally
 constant coefficients are the Frobenius polynomials of exactly one continuous determinant over
 `A`. This is how determinants over complete coefficient rings, such as Hecke algebras, are
-built from congruences modulo each `J r`.
+built from congruences modulo each `J i`.
 
 ## Main results
 
@@ -114,21 +114,21 @@ end InverseLimit
 
 section Interpolation
 
-variable [Group G] [TopologicalSpace G]
+variable [Group G] [TopologicalSpace G] [Preorder ι]
 
 /-- **Integral interpolation.** Let `A` be a commutative ring with a topology making its additive
 group a topological group (for instance a topological ring), separated and complete for a
-descending chain of ideals `J r` that form a basis of neighbourhoods of `0`, and let
+descending family of ideals `J r` that form a basis of neighbourhoods of `0`, and let
 `Frob : V → G` be a family of elements whose conjugates are dense in `G`. Fix polynomials
 `P v ∈ A[X]`, and suppose that for every `r` some determinant `D r` on `(A ⧸ J r)[G]` has
 locally constant characteristic coefficients and characteristic polynomial `P v mod J r` at every
 `Frob v`. Then exactly one continuous determinant on `A[G]` has characteristic polynomial `P v`
 at every `Frob v` (Scholze, Corollary 5.1.11). -/
 theorem existsUnique_interpolation {V : Type*} [TopologicalSpace A] [IsTopologicalAddGroup A]
-    (J : ℕ → Ideal A) (hJ : Antitone J)
+    (J : ι → Ideal A) (hJ : Antitone J)
     (hbasis : (𝓝 (0 : A)).HasBasis (fun _ ↦ True) fun r ↦ (J r : Set A))
     (hsep : ⨅ r, J r = ⊥)
-    (hcomplete : ∀ a : (r : ℕ) → A ⧸ J r,
+    (hcomplete : ∀ a : (r : ι) → A ⧸ J r,
       (∀ r s (h : r ≤ s), Ideal.Quotient.factor (hJ h) (a s) = a r) →
         ∃ x : A, ∀ r, Ideal.Quotient.mk (J r) x = a r)
     (Frob : V → G) (hdense : Dense {g : G | ∃ v h, g = h * Frob v * h⁻¹})
