@@ -237,7 +237,7 @@ private theorem setIntegral_mark (a b : ℝ≥0) {i j : ℕ} (hij : i < j) {S : 
   rw [IndepFun_iff_Indep] at hind
   have hj : (markLaw a b).real ((fun β : ℕ → Bool ↦ β j) ⁻¹' {true}) = a / (a + b) := by
     rw [markLaw_def, ← coe_markProb]
-    exact measureReal_infinitePi_bernoulliMeasure_eval_eq_true (markProb a b) j
+    exact measureReal_infinitePi_bernoulliMeasure_eval_eq_true (fun _ ↦ markProb a b) j
   have hf : (fun β : ℕ → Bool ↦ if β j = true then (1 : ℝ) else 0) =
       ((fun β : ℕ → Bool ↦ β j) ⁻¹' {true}).indicator 1 := by
     ext β
