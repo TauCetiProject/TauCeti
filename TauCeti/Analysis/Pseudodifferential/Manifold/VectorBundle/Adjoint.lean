@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Smoothin
 public import TauCeti.Geometry.Manifold.DifferentialOperator.FormalAdjoint.Basic
 import TauCeti.Analysis.InnerProductSpace.Complex.Basic
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.IntegralPairing
+import TauCeti.Geometry.Manifold.ChartedSpace
 import TauCeti.Geometry.Manifold.DifferentialOperator.FormalAdjoint.Complex
 import TauCeti.Geometry.Manifold.PartitionOfUnity.Complex
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
@@ -936,12 +937,10 @@ theorem exists_mem_sectionClassicalPseudodifferentialOperators_forall_integral_i
   have : IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V G := hG
   have : IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ W G' := hG'
   rcases eq_or_ne n 0 with hn | hn
-  · -- In dimension `0`, the compact manifold `M` is finite and discrete, as each chart is injective
-    -- into a point, and its points have positive measure.
-    have : DiscreteTopology M := by
+  · -- In dimension `0`, the compact manifold `M` is finite, and its points have positive measure.
+    have : Finite M := by
       subst hn
-      exact ChartedSpace.discreteTopology (CoordinateSpace 0) M
-    have : Finite M := finite_of_compact_of_discrete
+      exact ChartedSpace.finite_of_compactSpace (CoordinateSpace 0) M
     have : μ.IsOpenPosMeasure := hμ.isPositiveDensityMeasure.isOpenPosMeasure
     have : IsContinuousRiemannianBundle V G :=
       IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓘(ℝ, CoordinateSpace n))

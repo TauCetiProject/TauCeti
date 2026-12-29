@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.ModuleCat.Colimits
 public import Mathlib.LinearAlgebra.FreeModule.Basic
+public import Mathlib.RingTheory.Flat.Basic
 import TauCeti.Algebra.DirectSum.Module
 
 /-!
@@ -20,8 +21,9 @@ the inclusions of `c` give a linear equivalence of `⨁ i, X i` with `c.pt`
 (`TauCeti.ModuleCat.directSumEquivOfIsColimit`), without a condition on the universe of the index
 type. So every element of `c.pt` is a finite sum of elements of the summands
 (`TauCeti.ModuleCat.exists_sum_inj_eq_of_isColimit`), such a sum vanishes only if every term does
-(`TauCeti.ModuleCat.eq_zero_of_sum_inj_eq_zero_of_isColimit`), and a coproduct of free modules is
-free (`TauCeti.ModuleCat.free_of_isColimit_cofan`).
+(`TauCeti.ModuleCat.eq_zero_of_sum_inj_eq_zero_of_isColimit`), a coproduct of free modules is free
+(`TauCeti.ModuleCat.free_of_isColimit_cofan`), and over a commutative ring a coproduct of flat
+modules is flat (`TauCeti.ModuleCat.flat_of_isColimit_cofan`).
 -/
 
 public section
@@ -95,5 +97,11 @@ theorem free_of_isColimit_cofan (hc : IsColimit c) [∀ i, Module.Free R (X i)] 
     Module.Free R c.pt := by
   classical
   exact .of_equiv (directSumEquivOfIsColimit hc)
+
+/-- A coproduct of flat modules over a commutative ring is flat. -/
+theorem flat_of_isColimit_cofan {R : Type*} [CommRing R] {X : ι → ModuleCat.{v} R} {c : Cofan X}
+    (hc : IsColimit c) [∀ i, Module.Flat R (X i)] : Module.Flat R c.pt := by
+  classical
+  exact .of_linearEquiv (directSumEquivOfIsColimit hc).symm
 
 end TauCeti.ModuleCat

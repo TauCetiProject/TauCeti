@@ -15,6 +15,7 @@ import TauCeti.Algebra.BigOperators.Finset.Pairs
 import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
 import TauCeti.LinearAlgebra.Matrix.DetailedBalance
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 
 /-!
@@ -377,6 +378,21 @@ theorem toMatrix_eq_diagonal_iff
   refine ⟨fun h i ↦ ?_, fun hf ↦ b.ext fun i ↦ ?_⟩
   · simp [h, Matrix.toLin_self, Matrix.diagonal_apply]
   · simp [hf, Matrix.toLin_self, Matrix.diagonal_apply]
+
+/-- If the columns of `b` are eigenvectors of an invertible matrix, its inverse is diagonal
+in that basis with reciprocal diagonal entries. -/
+theorem toMatrix_mulVecLin_inv_eq_diagonal {K ι κ : Type*} [Semifield K] [Fintype ι]
+    [DecidableEq ι] [Fintype κ] [DecidableEq κ] (b : Module.Basis κ K (ι → K))
+    {s : (Matrix ι ι K)ˣ} {d : κ → K}
+    (he : ∀ i, (s : Matrix ι ι K) *ᵥ b i = d i • b i) :
+    LinearMap.toMatrix b b (↑s⁻¹ : Matrix ι ι K).mulVecLin = Matrix.diagonal d⁻¹ := by
+  rw [b.toMatrix_eq_diagonal_iff]
+  intro i
+  rw [Matrix.mulVecLin_apply, Pi.inv_apply]
+  have h : d i • ((↑s⁻¹ : Matrix ι ι K) *ᵥ b i) = b i := by
+    rw [← Matrix.mulVec_smul, ← he i, Matrix.GeneralLinearGroup.inv_mulVec_mulVec]
+  have hd := Matrix.GeneralLinearGroup.ne_zero_of_mulVec_eq_smul (b.ne_zero i) (he i)
+  exact ((inv_smul_eq_iff₀ hd).mpr h.symm).symm
 
 end Module.Basis
 
