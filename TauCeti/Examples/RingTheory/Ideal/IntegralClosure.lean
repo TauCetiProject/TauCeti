@@ -13,6 +13,7 @@ import TauCeti.Data.Fin.Tuple.Basic
 import TauCeti.RingTheory.Ideal.IntegralClosure.PowersOfGenerators
 import TauCeti.RingTheory.MvPolynomial.Ideal
 import TauCeti.RingTheory.MvPolynomial.Ideal.AssociatedGraded
+import TauCeti.RingTheory.MvPolynomial.ZeroDimensional.SquaresOfVariables
 import TauCeti.RingTheory.RegularLocalRing.AssociatedGraded
 import TauCeti.RingTheory.RegularLocalRing.MvPowerSeries
 
@@ -133,10 +134,8 @@ variable [Nontrivial k]
 /-- The monomial `x y` does not lie in `(x², y²)`. -/
 theorem X_mul_X_notMem_span_sq :
     X 0 * X 1 ∉ (span {X 0 ^ 2, X 1 ^ 2} : Ideal (MvPolynomial (Fin 2) k)) := by
-  intro h
-  have h' := mem_map_of_mem (coeToMvPowerSeries.ringHom (σ := Fin 2) (R := k)) h
-  rw [map_span] at h'
-  exact MvPowerSeries.X_mul_X_notMem_span_sq k (by simpa [Set.image_pair] using h')
+  have h := quotient_mk_prod_X_span_range_X_sq_ne_zero (R := k) (σ := Fin 2)
+  rwa [Ne, Ideal.Quotient.eq_zero_iff_mem, Fin.prod_univ_two, Fin.range_fin_two] at h
 
 /-- Over a nontrivial ring `k`, the variable `x` lies in the radical of `(x², y²)`, but not in its
 integral closure. -/
