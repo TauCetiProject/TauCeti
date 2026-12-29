@@ -205,16 +205,6 @@ private theorem beta_pel_conditions {Φ : CMType E} {σ : E →+* ℂ} (hσ : σ
     simp [β, RingOfIntegers.coe_eq_algebraMap, ← IsScalarTower.algebraMap_apply]
   rw [h1, hcomp, h2]
 
-/-- A natural number coprime to `m!` lies in no finite place of `E` of absolute norm at most
-`m`. -/
-private theorem natCast_notMem_of_coprime_factorial {E : Type*} [Field E] [NumberField E]
-    {m N : ℕ} (hN : m.factorial.Coprime N) {w : HeightOneSpectrum (𝓞 E)}
-    (hw : Ideal.absNorm w.asIdeal ≤ m) : (N : 𝓞 E) ∉ w.asIdeal := by
-  have hpos : 0 < Ideal.absNorm w.asIdeal :=
-    Nat.pos_of_ne_zero (by simp [Ideal.absNorm_eq_zero_iff, w.ne_bot])
-  exact natCast_notMem_of_coprime_absNorm w.isPrime.ne_top
-    (hN.of_dvd_left (Nat.dvd_factorial hpos hw)).symm
-
 /-- If neither `k` nor `r` lies in the finite place `w`, then no divisor of `(k (r²)^d)^e` lies
 in `w`. This is applied to `#T`, using the bound of
 `TauCeti.exists_forall_dvd_exists_pelData`. -/
@@ -288,7 +278,7 @@ theorem exists_pelData_isGoodAt_of_isSafePlace (hK₀ : Module.finrank ℚ K₀ 
     fun w hwB ↦ ?_, fun 𝔑 h𝔑 hN𝔑 ↦ ?_⟩
   · -- `N` is coprime to `s`, which is the factorial of a number that is at least `N(w)`.
     have := Finset.le_sup (f := fun w : HeightOneSpectrum (𝓞 E) ↦ Ideal.absNorm w.asIdeal) hwB
-    exact natCast_notMem_of_coprime_factorial hN_cop (by omega)
+    exact w.natCast_notMem_of_coprime_factorial hN_cop (by omega)
   · -- A safe place `w` does not contain the divisors `r` and `N(κ)` of `N`, so not `#T` either.
     obtain ⟨D, hDβ, hDlev, -, -, hDT⟩ :=
       hN₀_pel 𝔑 h𝔑 ((Nat.cast_dvd_cast (dvd_mul_left N₀ _)).trans hN𝔑)

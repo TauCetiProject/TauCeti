@@ -9,7 +9,6 @@ public import Mathlib.NumberTheory.NumberField.CMField
 public import TauCeti.NumberTheory.NumberField.CMType.Basic
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.AddChar
 
-import TauCeti.NumberTheory.NumberField.CMField.Basic
 import TauCeti.NumberTheory.NumberField.CMType.Generalized.PositiveCone
 import TauCeti.NumberTheory.NumberField.Discriminant.Different
 

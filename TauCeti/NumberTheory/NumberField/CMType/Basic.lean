@@ -387,6 +387,21 @@ theorem flipPair_flipPair (Φ : CMType E) (φ : E →+* ℂ) :
   simp only [mem_flipPair]
   tauto
 
+/-- `flipPair Φ φ` depends only on the conjugate pair `{φ, star φ}`. -/
+@[simp]
+theorem flipPair_star (Φ : CMType E) (φ : E →+* ℂ) :
+    flipPair Φ (star φ) = flipPair Φ φ := by
+  ext ψ
+  simp only [mem_flipPair, star_star, or_comm]
+
+/-- Flipping a conjugate pair commutes with taking the complementary CM type. -/
+@[simp]
+theorem star_flipPair (Φ : CMType E) (φ : E →+* ℂ) :
+    star (flipPair Φ φ) = flipPair (star Φ) φ := by
+  ext ψ
+  simp only [mem_star, mem_flipPair]
+  tauto
+
 /-- A quarter of the CM types contain two given embeddings from different conjugate pairs:
 exchanging the choice in the pair of `ψ` matches the types containing `φ` and `ψ` with those
 containing `φ` but not `ψ`. If there are infinitely many CM types, both sides are `0`. -/

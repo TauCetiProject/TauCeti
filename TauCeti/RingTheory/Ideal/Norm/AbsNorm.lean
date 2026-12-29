@@ -106,6 +106,8 @@ nonzero `s`, so the index `Submodule.cardQuot` is multiplicative along this chai
   proper ideal does not lie in it.
 * `IsDedekindDomain.HeightOneSpectrum.coprime_absNorm_sub_one_of_natCast_mem`: a rational prime in
   a height-one prime `P` is prime to `N P - 1`.
+* `IsDedekindDomain.HeightOneSpectrum.natCast_notMem_of_coprime_factorial`: a natural number
+  coprime to `m!` lies in no height-one prime of absolute norm at most `m`.
 * `Finset.disjoint_setOf_natCast_mem_of_coprime_prod_absNorm`: prime support whose norm product
   is coprime to a natural number is disjoint from the primes containing that number.
 * `Ideal.finprod_pow_count_eq_absNorm`: for a nonzero ideal `J` of a Dedekind domain `R`, the
@@ -681,6 +683,15 @@ theorem coprime_absNorm_sub_one_of_natCast_mem {R : Type*} [CommRing R] [IsDedek
   refine Nat.Coprime.of_dvd_left hdvd ?_
   simpa using (Nat.coprime_self_sub_right (Nat.one_le_iff_ne_zero.mpr h0)).mpr
     (Nat.coprime_one_right _)
+
+/-- A natural number coprime to `m!` lies in no height-one prime of absolute norm at most `m`. -/
+theorem natCast_notMem_of_coprime_factorial {R : Type*} [CommRing R] [IsDedekindDomain R]
+    [Ring.HasFiniteQuotients R] (P : HeightOneSpectrum R) {m N : ℕ}
+    (hN : m.factorial.Coprime N) (hP : Ideal.absNorm P.asIdeal ≤ m) : (N : R) ∉ P.asIdeal := by
+  have hpos : 0 < Ideal.absNorm P.asIdeal :=
+    Nat.pos_of_ne_zero (by simpa using P.natCast_absNorm_ne_zero (α := ℕ))
+  exact Ideal.natCast_notMem_of_coprime_absNorm P.isPrime.ne_top
+    (hN.of_dvd_left (Nat.dvd_factorial hpos hP)).symm
 
 end IsDedekindDomain.HeightOneSpectrum
 
