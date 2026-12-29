@@ -34,6 +34,7 @@ and for a rational point `Ad(g)` is the extension of scalars of conjugation over
 * `TauCeti.GaloisPoints.conjIso_mapOver_hom_comp`: compatibility with homomorphisms over `L`.
 * `TauCeti.GaloisPoints.mapOver_inv_smul`: if `ψ : G_L ≅ G'_L` satisfies `σ(ψ) = ψ ∘ Ad(g)`, then
   `ψ⁻¹` carries the action of `σ` on `G'(L)` to `x ↦ g σ(x) g⁻¹` on `G(L)`.
+* `TauCeti.GaloisPoints.scalarConj_hom_eq_iff`: this relation for `ψ` in terms of `ψ⁻¹`.
 * `TauCeti.GaloisPoints.scalarConj_refl_hom_of_conjIso_eq_refl`,
   `TauCeti.GaloisPoints.scalarConj_refl_hom_of_isCentralPoint`: the identity satisfies this relation
   if `Ad(g)` is trivial, in particular for a central point `g`.
@@ -252,6 +253,24 @@ theorem mapOver_inv_smul {σ : L ≃ₐ[k] L}
     (h : e.hom.hom.scalarConj σ = (e.hom ≫ (conjIso g).hom).hom) (x : GaloisPoints k H' L) :
     mapOver e.inv (σ • x) = g * σ • mapOver e.inv x * g⁻¹ := by
   rw [smul_mapOver, ← mapOver_conjIso_hom, ← mapOver_comp, conjIso_hom_comp_scalarConj_inv h]
+
+/-- **The relation `σ(ψ) = ψ ∘ Ad(g)` in terms of `ψ⁻¹`**: it holds if and only if
+`Ad(g) ∘ σ(ψ⁻¹) = ψ⁻¹`. The statement is in coordinates, which reverses the order of composition. -/
+theorem scalarConj_hom_eq_iff {σ : L ≃ₐ[k] L}
+    {e : baseChange (K := L) H' ≅ baseChange (K := L) H} {g : GaloisPoints k H L} :
+    e.hom.hom.scalarConj σ = (e.hom ≫ (conjIso g).hom).hom ↔
+      (conjIso g).hom ≫ _root_.CommHopfAlgCat.ofHom (e.inv.hom.scalarConj σ) = e.inv := by
+  refine ⟨conjIso_hom_comp_scalarConj_inv, fun h ↦ ?_⟩
+  have hinv : _root_.CommHopfAlgCat.ofHom (e.inv.hom.scalarConj σ) ≫
+      _root_.CommHopfAlgCat.ofHom (e.hom.hom.scalarConj σ) = 𝟙 _ :=
+    _root_.CommHopfAlgCat.hom_ext <| by
+      rw [_root_.CommHopfAlgCat.hom_comp, _root_.CommHopfAlgCat.hom_ofHom,
+        _root_.CommHopfAlgCat.hom_ofHom, ← BialgHom.scalarConj_comp,
+        ← _root_.CommHopfAlgCat.hom_comp, e.inv_hom_id, hom_id_eq_bialgHom_id,
+        AlgEquiv.scalarConj_bialgHom_id]
+  have key : _root_.CommHopfAlgCat.ofHom (e.hom.hom.scalarConj σ) = e.hom ≫ (conjIso g).hom := by
+    rw [← cancel_epi e.inv, e.inv_hom_id_assoc, ← h, Category.assoc, hinv, Category.comp_id]
+  exact congrArg _root_.CommHopfAlgCat.Hom.hom key
 
 /-- If an isomorphism `ψ : G_L ≅ G'_L` satisfies `σ(ψ) = ψ ∘ Ad(x)`, then `ψ' = ψ ∘ Ad(g)` satisfies
 `σ(ψ') = ψ' ∘ Ad(g⁻¹ x σ(g))`. The statement is in coordinates. -/

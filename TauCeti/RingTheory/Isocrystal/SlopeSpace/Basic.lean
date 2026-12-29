@@ -13,6 +13,7 @@ import TauCeti.GroupTheory.GroupAction.Hom
 import TauCeti.LinearAlgebra.Basis.Span.Extend
 import TauCeti.LinearAlgebra.Finsupp.SupportMinimal
 import TauCeti.LinearAlgebra.LinearIndependent.SpanEq
+import TauCeti.LinearAlgebra.LinearMap.FixedPoints
 import TauCeti.LinearAlgebra.TensorProduct.Map
 import TauCeti.Order.Monotone.FiberCard
 import TauCeti.Order.SupIndep
@@ -48,6 +49,8 @@ of an affine group.
 
 ## Main results
 
+* `LinearMap.slopeSpace_zero_eq_span_fixedPoints`: if `σ` has elements of every period, then the
+  slope space of slope `0` is spanned by the fixed vectors.
 * `LinearMap.map_mem_slopeSpaceₛₗ`, `LinearMap.map_mem_slopeSpace`: maps that intertwine two
   semilinear endomorphisms preserve slopes.
 * `LinearMap.apply_apply_mem_slopeSpace_add`: if `σ` fixes `π ≠ 0`, slopes add under bilinear maps.
@@ -289,6 +292,18 @@ section AddCommGroup
 
 variable {L V : Type*} [Field L] [AddCommGroup V] [Module L V] {σ : L →+* L} {Φ : V →ₛₗ[σ] V}
   {π : L} {q : ℚ}
+
+/-- **The slope space of slope `0` is spanned by the fixed vectors**, if `σ` has an element of every
+minimal period `n > 0`. This assumption cannot be dropped. If `σ = id` and `Φ = -1` on `V = L`, with
+`2 ≠ 0` in `L`, then the slope space is `V` and `0` is the only fixed vector. -/
+theorem slopeSpace_zero_eq_span_fixedPoints (hper : ∀ n ≠ 0, ∃ x, minimalPeriod σ x = n) :
+    Φ.slopeSpace π 0 = Submodule.span L (fixedPoints Φ) := by
+  refine le_antisymm (slopeSpace_le_iff.2 fun n a v hn ha hv ↦ ?_)
+    (Submodule.span_le.2 fun v hv ↦ mem_slopeSpace_zero_of_apply_eq hv)
+  obtain ⟨c, rfl⟩ := hper n hn.ne'
+  have ha0 : a = 0 := by simpa using ha
+  exact mem_span_fixedPoints_of_isPeriodicPt (minimalPeriod_pos_iff_mem_periodicPts.1 hn)
+    (hv.trans (by simp [ha0]))
 
 /-! ### Subobjects -/
 
