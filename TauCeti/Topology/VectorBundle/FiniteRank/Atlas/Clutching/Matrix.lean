@@ -30,9 +30,9 @@ for the trivial bundles of rank `n` over `A` and `B`, and so clutches a bundle o
 These bundles are described by matrices. The bundles clutched by `u` and `v` are isomorphic exactly
 when `v (a|S) = (b|S) u` for invertible matrices `a` over `A` and `b` over `B`. Block sums clutch
 Whitney sums, and `E_u ⊕ E_v ≅ E_{uv} ⊕ 𝕜ⁿ`, since `diag(u, v)` and `diag(uv, 1)` differ by a
-product of elementary matrices, which extends to `A`. If `A` is R₁ and `S` is locally compact,
-homotopic matrices clutch isomorphic bundles. Every bundle over `X` whose pullbacks to `A` and `B`
-are trivial of the same constant rank is clutched by a matrix.
+product of elementary matrices, which extends to `A`. If `A` is R₁ and `S` is weakly locally
+compact, homotopic matrices clutch isomorphic bundles. Every bundle over `X` whose pullbacks to `A`
+and `B` are trivial of the same constant rank is clutched by a matrix.
 
 For a pushout in `CompHaus`, `TauCeti.ClutchingFrames` describes when a given vector bundle is
 clutched by a matrix, by means of frames.
@@ -54,7 +54,7 @@ clutched by a matrix, by means of frames.
   sides are clutched by matrices.
 * `TauCeti.FiniteRankAtlas.nonempty_matrixClutching_blockSumGL_iso`: block sums clutch Whitney sums.
 * `TauCeti.FiniteRankAtlas.nonempty_matrixClutching_iso_of_joined`: homotopic matrices clutch
-  isomorphic bundles, for `A` R₁ and `S` locally compact.
+  isomorphic bundles, for `A` R₁ and `S` weakly locally compact.
 * `TauCeti.FiniteRankAtlas.nonempty_whitneySum_matrixClutching_iso`: `E_u ⊕ E_v ≅ E_{uv} ⊕ 𝕜ⁿ`.
 
 ## References
@@ -175,7 +175,8 @@ theorem pullbackMap_matrixClutchingPullbackInlIso_hom_comp (u : GL (Fin n) C(S, 
         pullbackMap g.hom (matrixClutchingPullbackInrIso sq hm u).hom :=
   (congrArg (pullbackMap m.hom (matrixClutchingPullbackInlIso sq hm u).hom ≫ ·)
     (matrixClutchingData_iso_hom u).symm).trans
-      (pullbackMap_clutchingInverseCompPullbackInlIso_hom_app_comp sq hm (matrixClutchingData m g u))
+      (pullbackMap_clutchingInverseCompPullbackInlIso_hom_app_comp sq hm
+        (matrixClutchingData m g u))
 
 /-- A bundle clutched by a matrix of size `n` has rank `n`. -/
 @[simp] theorem rank_matrixClutching (u : GL (Fin n) C(S, 𝕜)) :
@@ -205,6 +206,7 @@ theorem nonempty_matrixClutching_iso_matrixClutching_iff {u v : GL (Fin n) C(S, 
           GeneralLinearGroup.map (ContinuousMap.compRightAlgHom 𝕜 𝕜 g.hom).toRingHom b * u := by
   refine (clutchingEquivalence 𝕜 sq hm).fullyFaithfulInverse.isoEquiv.nonempty_congr.symm.trans <|
     CategoricalPullback.nonempty_iso_iff.trans ?_
+  -- The entries of `GeneralLinearGroup.map f a` are by definition the images of those of `a`.
   have key (a : GL (Fin n) C(A, 𝕜)) (b : GL (Fin n) C(B, 𝕜)) :=
     (pullbackMap_trivialMatrixHom_comp_iso_hom_eq_iff (m := m) (g := g) (u := u) (v := v)
       (M := a.val) (N := b.val)).trans
@@ -352,9 +354,10 @@ section Homotopy
 variable [R1Space A] [ParacompactSpace A] [RegularSpace B]
   (sq : IsPushout m g i j) (hm : IsClosedEmbedding m)
 
-/-- **Homotopic matrices clutch isomorphic bundles**, for `A` R₁ and `S` locally compact. -/
-theorem nonempty_matrixClutching_iso_of_joined [LocallyCompactSpace S] {u v : GL (Fin n) C(S, 𝕜)}
-    (h : Joined u v) : Nonempty (matrixClutching sq hm u ≅ matrixClutching sq hm v) :=
+/-- **Homotopic matrices clutch isomorphic bundles**, for `A` R₁ and `S` weakly locally compact. -/
+theorem nonempty_matrixClutching_iso_of_joined [WeaklyLocallyCompactSpace S]
+    {u v : GL (Fin n) C(S, 𝕜)} (h : Joined u v) :
+    Nonempty (matrixClutching sq hm u ≅ matrixClutching sq hm v) :=
   nonempty_clutchingEquivalence_inverse_obj_iso_of_finiteRankAtlasHomotopic sq hm
     (finiteRankAtlasHomotopic_trivialGLIso h)
 
@@ -364,7 +367,6 @@ theorem nonempty_matrixClutching_iso_of_inv_mul_mem_connectedComponentOfOne [Com
     {u v : GL (Fin n) C(S, 𝕜)}
     (h : u⁻¹ * v ∈ Subgroup.connectedComponentOfOne (GL (Fin n) C(S, 𝕜))) :
     Nonempty (matrixClutching sq hm u ≅ matrixClutching sq hm v) := by
-  have : R1Space S := hm.isInducing.r1Space
   rw [Subgroup.mem_connectedComponentOfOne_iff_joined] at h
   refine nonempty_matrixClutching_iso_of_joined sq hm ?_
   simpa using h.map (continuous_const.mul continuous_id :

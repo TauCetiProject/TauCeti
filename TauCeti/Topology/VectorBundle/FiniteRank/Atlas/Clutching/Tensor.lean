@@ -88,6 +88,9 @@ theorem nonempty_matrixClutching_kroneckerHom_iso {k n : ℕ} (u : GL (Fin k) C(
   let μ := Functor.Monoidal.μIso (pullbackFunctor 𝕜 m.hom) P.fst Q.fst
   let μ' := Functor.Monoidal.μIso (pullbackFunctor 𝕜 g.hom) P.snd Q.snd
   let z := tensorIso P.iso Q.iso
+  -- By definition `μ.hom` and `μ'.hom` are tensor comparisons `pullbackTensorIso`
+  -- (`pullbackFunctor_μ`), and the tensor product of morphisms of bundles is `tensorHom`. The
+  -- lemmas on these are applied by unification, since the bundles agree only after unfolding.
   have h : Nonempty (P ⊗ Q ≅ matrixClutchingData m g w) := by
     refine CategoricalPullback.nonempty_iso_iff.2 ⟨α, β, (CommSq.vert_comp_w_of_eq
       (r := (μ.symm ≪≫ z ≪≫ μ').hom) (t := z.hom) (a := μ'.inv) (a' := μ.inv)

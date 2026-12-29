@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.LinearAlgebra.Matrix.Kronecker
 public import Mathlib.Topology.Instances.Matrix
+public import TauCeti.Topology.Algebra.Module.Matrix
 public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.HomotopyInvariance
 public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Tensor
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Elementary
@@ -23,7 +24,8 @@ of the entries with a continuous map to pullback, and Kronecker products to tens
 
 In particular an invertible matrix `u` of continuous functions gives an automorphism of a trivial
 bundle (`TauCeti.FiniteRankAtlas.trivialGLIso`), and every automorphism arises from a unique `u`.
-Over a locally compact space, a path of invertible matrices gives a homotopy of automorphisms.
+Over a weakly locally compact space, a path of invertible matrices gives a homotopy of
+automorphisms.
 
 ## Main definitions
 
@@ -57,43 +59,40 @@ variable {𝕜 : Type v} [NontriviallyNormedField 𝕜] {X Y : Type*} [Topologic
 
 /-- Matrices with entries in `C(X, 𝕜)` are the bundle morphisms between trivial atlases of constant
 ranks: the matrix `M` acts on the fibre over `x` by the matrix `M(x)` of its values at `x`. -/
--- The fibre of `trivial 𝕜 X (.const X n)` over `x` is `Fin n → 𝕜` only after unfolding `trivial`, and
--- the fibre of a pullback only after unfolding `pullback`. So here and in the lemmas below, the
+-- The fibre of `trivial 𝕜 X (.const X n)` over `x` is `Fin n → 𝕜` only after unfolding `trivial`,
+-- and the fibre of a pullback only after unfolding `pullback`. So in the lemmas below the
 -- statements on matrices are applied to bundle maps by unification and not by rewriting.
 def trivialMatrixHom : Matrix (Fin n) (Fin m) C(X, 𝕜) ≃+
-    (trivial 𝕜 X (.const X m) ⟶ trivial 𝕜 X (.const X n)) where
-  toFun M :=
-    { fiberMap x := (M.map (· x)).mulVecLin
-      continuous_totalSpaceMap := continuous_mk_trivial_const_iff.2 ⟨continuous_proj _, by
-        have h := (continuous_mk_trivial_const_iff (𝕜 := 𝕜) (X := X) (n := m)
-          (b := fun p : TotalSpace Unit (trivial 𝕜 X (.const X m)).Fiber ↦ p.proj)
-          (s := fun p ↦ p.snd)).1 continuous_id
-        exact (continuous_matrix fun i j ↦ (M i j).continuous.comp h.1).matrix_mulVec h.2⟩ }
-  invFun f := .of fun i j ↦
-    ⟨fun x ↦ f.fiberMap x (Pi.single j 1 : Fin m → 𝕜) i,
-      ((continuous_apply i).comp ((trivialConstHomAddEquiv m n f).continuous.clm_apply
-        continuous_const)).congr fun x ↦ congrFun
-          (LinearMap.congr_fun (coe_trivialConstHomAddEquiv_apply f x) (Pi.single j 1)) i⟩
-  left_inv M := by
-    ext i j x
-    exact congrFun (Matrix.mulVec_single_one (M.map (· x)) j) i
-  right_inv f := hom_ext fun x ↦ LinearMap.pi_ext' fun j ↦ LinearMap.ext_ring <| funext fun i ↦
-    congrFun (Matrix.mulVec_single_one
-      (Matrix.of fun i j ↦ f.fiberMap x (Pi.single j 1 : Fin m → 𝕜) i) j) i
-  map_add' M N := hom_ext fun x ↦ by
-    rw [fiberMap_add]
-    exact (congrArg _ (Matrix.map_add _ (fun _ _ ↦ rfl) M N)).trans (Matrix.mulVecLin_add _ _)
+    (trivial 𝕜 X (.const X m) ⟶ trivial 𝕜 X (.const X n)) :=
+  AddEquiv.trans
+    { toFun M := (⟨fun x ↦ (M.map (· x)).mulVecCLM, Matrix.continuous_mulVecCLM.comp
+        (continuous_matrix fun i j ↦ (M i j).continuous)⟩ : C(X, (Fin m → 𝕜) →L[𝕜] (Fin n → 𝕜)))
+      invFun g := .of fun i j ↦ ⟨fun x ↦ g x (Pi.single j 1) i,
+        (continuous_apply i).comp (g.continuous.clm_apply continuous_const)⟩
+      left_inv M := by
+        ext i j x
+        simp
+      right_inv g := by
+        refine ContinuousMap.ext fun x ↦ ContinuousLinearMap.coe_injective <|
+          LinearMap.pi_ext' fun j ↦ LinearMap.ext_ring <| funext fun i ↦ ?_
+        simp
+      map_add' M N := by
+        ext x v i
+        simp [Matrix.map_add (fun f : C(X, 𝕜) ↦ f x) (fun _ _ ↦ by simp)] }
+    (trivialConstHomAddEquiv m n).symm
 
 /-- The morphism of a matrix of functions acts on the fibre over `x` by the matrix of values at
 `x`. -/
 @[simp] theorem fiberMap_trivialMatrixHom (M : Matrix (Fin n) (Fin m) C(X, 𝕜)) (x : X) :
-    (trivialMatrixHom M).fiberMap x = (M.map (· x)).mulVecLin := (rfl)
+    (trivialMatrixHom M).fiberMap x = (M.map (· x)).mulVecLin :=
+  (fiberMap_trivialConstHomAddEquiv_symm _ x).trans (Matrix.toLinearMap_mulVecCLM _)
 
 /-- The entries of the matrix of a morphism of trivial bundles are the coordinates of the images of
 the standard basis vectors. -/
 @[simp] theorem trivialMatrixHom_symm_apply
     (f : trivial 𝕜 X (.const X m) ⟶ trivial 𝕜 X (.const X n)) (i : Fin n) (j : Fin m) (x : X) :
-    trivialMatrixHom.symm f i j x = f.fiberMap x (Pi.single j 1 : Fin m → 𝕜) i := (rfl)
+    trivialMatrixHom.symm f i j x = f.fiberMap x (Pi.single j 1 : Fin m → 𝕜) i :=
+  congrFun (LinearMap.congr_fun (coe_trivialConstHomAddEquiv_apply f x) (Pi.single j 1)) i
 
 /-- The morphism of the identity matrix is the identity. -/
 @[simp] theorem trivialMatrixHom_one :
@@ -111,9 +110,10 @@ theorem trivialMatrixHom_mul (M : Matrix (Fin n) (Fin m) C(X, 𝕜))
     have h : (M * N).map (· x) = M.map (· x) * N.map (· x) := by
       ext i j
       simp [Matrix.mul_apply]
-    rw [fiberMap_comp, fiberMap_trivialMatrixHom, h]
+    rw [fiberMap_trivialMatrixHom, h, fiberMap_comp]
     -- By unification of the fibres, see `trivialMatrixHom`.
-    exact Matrix.mulVecLin_mul _ _
+    exact (Matrix.mulVecLin_mul _ _).trans <| congrArg₂ LinearMap.comp
+      (fiberMap_trivialMatrixHom M x).symm (fiberMap_trivialMatrixHom N x).symm
 
 /-- The pullback along `f` of the morphism of a matrix of functions is the morphism of the matrix
 of their composites with `f`. -/
@@ -154,8 +154,8 @@ theorem tensorHom_trivialMatrixHom_comp (M : Matrix (Fin n) (Fin m) C(X, 𝕜))
         (fun w ↦ (Hom.fiberCLM_apply _ x w).trans
           (LinearMap.congr_fun (fiberMap_trivialMatrixHom N x) w)) v).trans <|
         (congrArg (· *ᵥ v) hMN).trans ?_
-  exact congrArg ((reindex finProdFinEquiv finProdFinEquiv (M ⊗ₖ N)).map (· x) *ᵥ ·)
-    (hT _ _ x v).symm
+  exact (congrArg ((reindex finProdFinEquiv finProdFinEquiv (M ⊗ₖ N)).map (· x) *ᵥ ·)
+    (hT _ _ x v).symm).trans (LinearMap.congr_fun (fiberMap_trivialMatrixHom _ x) _).symm
 
 /-- The automorphism of the trivial bundle of rank `n` given by an invertible matrix of continuous
 functions. -/
@@ -193,11 +193,12 @@ theorem trivialGLIso_injective :
     Function.Injective (trivialGLIso (𝕜 := 𝕜) (X := X) (n := n)) := fun _ _ h ↦
   Units.ext (trivialMatrixHom.injective (congrArg Iso.hom h))
 
-/-- **Paths of invertible matrices are homotopies of automorphisms.** Over a locally compact space,
-the automorphisms of a trivial bundle given by two invertible matrices joined by a path of
-invertible matrices are homotopic through isomorphisms. -/
-theorem finiteRankAtlasHomotopic_trivialGLIso [LocallyCompactSpace X] {u v : GL (Fin n) C(X, 𝕜)}
-    (h : Joined u v) : (trivialGLIso u).FiniteRankAtlasHomotopic (trivialGLIso v) := by
+/-- **Paths of invertible matrices are homotopies of automorphisms.** Over a weakly locally
+compact space, the automorphisms of a trivial bundle given by two invertible matrices joined by a
+path of invertible matrices are homotopic through isomorphisms. -/
+theorem finiteRankAtlasHomotopic_trivialGLIso [WeaklyLocallyCompactSpace X]
+    {u v : GL (Fin n) C(X, 𝕜)} (h : Joined u v) :
+    (trivialGLIso u).FiniteRankAtlasHomotopic (trivialGLIso v) := by
   obtain ⟨γ⟩ := h
   obtain ⟨W, hW⟩ := ContinuousMap.exists_evalGL_prodMk_eq ⟨γ, γ.continuous⟩
   have hW (x : X) (t : unitInterval) : W.val.map (· (x, t)) = (γ t).val.map (· x) := by

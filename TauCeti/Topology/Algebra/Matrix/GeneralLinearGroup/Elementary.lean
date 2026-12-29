@@ -41,7 +41,7 @@ real circle.
 
 * `TauCeti.continuous_transvectionUnit`: the elementary matrix `1 + a Eᵢⱼ` depends continuously
   on `a`.
-* `ContinuousMap.exists_evalGL_prodMk_eq`: over a locally compact `X`, a continuous family of
+* `ContinuousMap.exists_evalGL_prodMk_eq`: over a weakly locally compact `X`, a continuous family of
   invertible matrices over `C(X, R)` with parameter in `T`, for instance a path, is the family of
   slices of an invertible matrix over `C(X × T, R)`.
 * `ContinuousMap.evalGL_homotopic_one_of_mem_elementarySubgroup`: the evaluation of an elementary
@@ -130,10 +130,10 @@ theorem coe_inv_evalGL (g : GL n C(X, R)) (x : X) :
   ext
   simp
 
-/-- **Uncurrying a family of invertible matrices.** Let `X` be locally compact. A continuous family
-of invertible matrices of functions on `X` with parameter in `T`, for instance a path, comes from an
-invertible matrix of functions on `X × T`. -/
-theorem exists_evalGL_prodMk_eq [LocallyCompactSpace X] {T : Type*} [TopologicalSpace T]
+/-- **Uncurrying a family of invertible matrices.** Let `X` be weakly locally compact. A
+continuous family of invertible matrices of functions on `X` with parameter in `T`, for instance a
+path, comes from an invertible matrix of functions on `X × T`. -/
+theorem exists_evalGL_prodMk_eq [WeaklyLocallyCompactSpace X] {T : Type*} [TopologicalSpace T]
     (γ : C(T, GL n C(X, R))) :
     ∃ w : GL n C(X × T, R), ∀ x t, evalGL w (x, t) = evalGL (γ t) x := by
   have hc (v : C(T, Matrix n n C(X, R))) (i j : n) :

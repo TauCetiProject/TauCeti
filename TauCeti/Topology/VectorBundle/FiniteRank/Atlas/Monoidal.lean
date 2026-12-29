@@ -371,6 +371,7 @@ theorem pullbackFunctor_comp_ε :
     Functor.LaxMonoidal.ε (pullbackFunctor 𝕜 i ⋙ pullbackFunctor 𝕜 m) =
       𝟙 (𝟙_ (FiniteRankAtlas 𝕜 S)) := by
   rw [Functor.LaxMonoidal.comp_ε, pullbackFunctor_ε, pullbackFunctor_ε]
+  -- The pullbacks of the trivial line bundle are literally equal (`pullback_tensorUnit`).
   exact (Category.id_comp _).trans ((pullbackFunctor 𝕜 m).map_id _)
 
 /-- The tensor comparisons for pullbacks along equal maps agree. -/
@@ -381,6 +382,8 @@ theorem pullbackTensorIso_hom_comp_eqToHom {f f' : C(S, T)} (h : f = f')
         (pullbackTensorIso f' D D').hom := by
   subst h
   simp only [eqToHom_refl, MonoidalCategory.id_tensorHom_id]
+  -- The product `⊗` is `tensor` by definition (`tensorObj_def`), so the identity laws are applied
+  -- by unification.
   exact (Category.comp_id _).trans (Category.id_comp _).symm
 
 /-- The identification of the two ways of pulling bundles back along a commutative square is
@@ -394,6 +397,7 @@ instance isMonoidal_pullbackFunctorCompIsoOfCommSq_hom (h : i.comp m = j.comp g)
   tensor D D' := by
     rw [pullbackFunctor_comp_μ, pullbackFunctor_comp_μ]
     simp only [pullbackFunctorCompIsoOfCommSq_hom_app]
+    -- The iterated pullbacks are literally the pullbacks along the composites (`pullback_comp`).
     exact pullbackTensorIso_hom_comp_eqToHom h D D'
 
 end CommSq
