@@ -86,6 +86,14 @@ theorem baseChangeAlgebraMapEquiv_tmul [Algebra A B] (ρ : Representation A G V)
     ρ.baseChangeAlgebraMapEquiv (b ⊗ₜ[A] v) = (TensorAlong.tmul b v : TensorAlong _ V) :=
   TensorAlong.algebraMapEquiv_tmul b v
 
+/-- The inverse of the comparison with `Representation.baseChange` is the identity on pure
+tensors. -/
+@[simp]
+theorem baseChangeAlgebraMapEquiv_symm_tmul [Algebra A B] (ρ : Representation A G V) (b : B)
+    (v : V) : ρ.baseChangeAlgebraMapEquiv.symm (TensorAlong.tmul b v : TensorAlong _ V) =
+      b ⊗ₜ[A] v :=
+  TensorAlong.algebraMapEquiv_symm_tmul b v
+
 section Equiv
 
 variable {W : Type*} [AddCommMonoid W] [Module A W] {ρ : Representation A G V}

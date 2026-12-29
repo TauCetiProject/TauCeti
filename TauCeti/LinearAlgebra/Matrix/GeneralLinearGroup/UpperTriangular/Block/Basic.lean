@@ -276,6 +276,13 @@ theorem coe_reindex (e : m ≃ n) (p : blockTriangularGroup R b) :
     (reindex e b p : GL n R) = e.reindexGL R p :=
   (rfl)
 
+/-- The inverse of the relabelling isomorphism relabels the rows and columns by the inverse. -/
+@[simp]
+theorem coe_reindex_symm (e : m ≃ n) (p : blockTriangularGroup R (b ∘ e.symm)) :
+    ((reindex e b).symm p : GL m R) = e.symm.reindexGL R p := by
+  obtain ⟨q, rfl⟩ := (reindex e b).surjective p
+  rw [MulEquiv.symm_apply_apply, coe_reindex, Equiv.reindexGL_symm_apply_reindexGL]
+
 /-- Relabelling the indices preserves the unipotent radicals. -/
 theorem reindex_mem_ker_diagBlocks_iff (e : m ≃ n) (p : blockTriangularGroup R b) :
     reindex e b p ∈ (diagBlocks R (b ∘ e.symm)).ker ↔ p ∈ (diagBlocks R b).ker := by

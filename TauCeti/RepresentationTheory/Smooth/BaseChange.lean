@@ -44,7 +44,8 @@ smooth, respectively admissible, exactly when `V` is.
   subgroup `U` and flat `B`, `B ⊗_A V^U → (B ⊗_A V)^U` is bijective.
 * `Representation.isSmooth_baseChange_iff`, `Representation.isAdmissible_baseChange_iff`:
   faithfully flat base change preserves and reflects smoothness and admissibility;
-  `Representation.isAdmissible_baseChangeAlong_iff` is the form for a homomorphism of fields.
+  `Representation.isSmooth_baseChangeAlong_iff` and
+  `Representation.isAdmissible_baseChangeAlong_iff` are the forms for a homomorphism of fields.
 -/
 
 public section
@@ -190,6 +191,15 @@ theorem isAdmissible_baseChange_iff (ρ : Representation A G V) :
     (invariantsBaseChangeMap_comp_subtype_bijective_of_isCompact (ρ := ρ) (B := B) hU)
   rw [← baseChange_comp, ← Module.Finite.equiv_iff e]
   exact ⟨fun _ ↦ .of_finite_tensorProduct_of_faithfullyFlat B, fun _ ↦ inferInstance⟩
+
+/-- Extension of scalars along a homomorphism of fields preserves and reflects smoothness. -/
+@[simp]
+theorem isSmooth_baseChangeAlong_iff {k L W : Type*} [Field k] [Field L] [AddCommGroup W]
+    [Module k W] (φ : k →+* L) (ρ : Representation k G W) :
+    IsSmooth (ρ.baseChangeAlong φ) ↔ IsSmooth ρ :=
+  -- The structure homomorphism of the `k`-algebra `L` is `φ` by definition.
+  letI := φ.toAlgebra
+  (ρ.baseChangeAlgebraMapEquiv (B := L)).isSmooth_iff.symm.trans (isSmooth_baseChange_iff L ρ)
 
 /-- Extension of scalars along a homomorphism of fields preserves and reflects admissibility. -/
 @[simp]
