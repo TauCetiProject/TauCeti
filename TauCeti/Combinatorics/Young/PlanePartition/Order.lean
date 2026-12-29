@@ -43,11 +43,11 @@ instance : LT PlanePartition := ⟨fun π ρ => ⇑π < ⇑ρ⟩
 
 /-- The entrywise maximum of two plane partitions. -/
 noncomputable instance : Max PlanePartition where
-  max π ρ := ⟨π.entries ⊔ ρ.entries, fun _ _ h => sup_le_sup (π.antitone h) (ρ.antitone h)⟩
+  max π ρ := ⟨π.entries ⊔ ρ.entries, π.antitone.sup ρ.antitone⟩
 
 /-- The entrywise minimum of two plane partitions. -/
 noncomputable instance : Min PlanePartition where
-  min π ρ := ⟨π.entries ⊓ ρ.entries, fun _ _ h => inf_le_inf (π.antitone h) (ρ.antitone h)⟩
+  min π ρ := ⟨π.entries ⊓ ρ.entries, π.antitone.inf ρ.antitone⟩
 
 @[simp, norm_cast]
 theorem coe_le_coe : ⇑π ≤ ⇑ρ ↔ π ≤ ρ := Iff.rfl
