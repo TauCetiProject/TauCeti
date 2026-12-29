@@ -16,7 +16,7 @@ import TauCeti.MeasureTheory.Group.Convolution.IntervalBound
 import TauCeti.MeasureTheory.Group.Convolution.Subadditive
 import TauCeti.Probability.Distributions.Stable.PDF
 import TauCeti.Probability.Independence.InfinitePi
-import TauCeti.Probability.Independence.Integration
+import TauCeti.Probability.Independence.SectionBound
 import TauCeti.Probability.LocalLimit.UniformBound
 import TauCeti.Probability.Moments.FukNagaev
 import TauCeti.Probability.Renewal.StableLimit
@@ -320,48 +320,6 @@ variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : ℕ → Ω → 
 
 /-! ### Sums without a large gap -/
 
-/-- Let `s` and `t` be disjoint blocks of independent variables. If the sum over `t` gives every
-window of length `h` a mass at most `Q`, then the probability that the sum over `s ∪ t` lies in a
-given window of length `h`, jointly with an event `E` of the block `s`, is at most `Q * P E`. -/
-private theorem measureReal_sum_union_mem_Icc_le (hindep : iIndepFun X P)
-    (hX : ∀ i, AEMeasurable (X i) P) {s t : Finset ℕ} (hst : Disjoint s t)
-    {E : Set (s → ℝ≥0)} (hE : MeasurableSet E) {Q h : ℝ}
-    (hQ : ∀ y, P.real {ω | ∑ i ∈ t, (X i ω : ℝ) ∈ Icc y (y + h)} ≤ Q) (x : ℝ) :
-    P.real {ω | ∑ i ∈ s ∪ t, (X i ω : ℝ) ∈ Icc x (x + h) ∧ (fun i : s ↦ X i ω) ∈ E} ≤
-      Q * P.real {ω | (fun i : s ↦ X i ω) ∈ E} := by
-  have := hindep.isProbabilityMeasure
-  have hQ0 : 0 ≤ Q := measureReal_nonneg.trans (hQ 0)
-  have hY : AEMeasurable (fun ω (i : s) ↦ X i ω) P := aemeasurable_pi_iff.2 fun i ↦ hX i
-  have hZ : AEMeasurable (fun ω (i : t) ↦ X i ω) P := aemeasurable_pi_iff.2 fun i ↦ hX i
-  let S : Set ((s → ℝ≥0) × (t → ℝ≥0)) :=
-    {p | ∑ i, (p.1 i : ℝ) + ∑ i, (p.2 i : ℝ) ∈ Icc x (x + h)}
-  have hS : MeasurableSet S := measurableSet_preimage (by fun_prop) measurableSet_Icc
-  have key := (hindep.indepFun_finset₀ s t hst hX).setLIntegral_comp_le_mul_lintegral hY hZ hS
-    (f := E.indicator 1) (measurable_one.indicator hE) (b := ENNReal.ofReal Q)
-    (.of_forall fun y ↦ ?_)
-  · have hEP : NullMeasurableSet {ω | (fun i : s ↦ X i ω) ∈ E} P := hY.nullMeasurable hE
-    have hcomp : (fun ω ↦ E.indicator (1 : (s → ℝ≥0) → ℝ≥0∞) fun i : s ↦ X i ω) =
-        {ω | (fun i : s ↦ X i ω) ∈ E}.indicator 1 := rfl
-    have hEr (A : Set Ω) := hEP.mono_ac (Measure.absolutelyContinuous_of_le
-      (Measure.restrict_le_self (μ := P) (s := A)))
-    rw [hcomp, lintegral_indicator_one₀ hEP, lintegral_indicator_one₀ (hEr _),
-      Measure.restrict_apply₀ (hEr _)] at key
-    have hset : {ω | ∑ i ∈ s ∪ t, (X i ω : ℝ) ∈ Icc x (x + h) ∧ (fun i : s ↦ X i ω) ∈ E} =
-        {ω | (fun i : s ↦ X i ω) ∈ E} ∩ (fun ω ↦ (fun i : s ↦ X i ω, fun i : t ↦ X i ω)) ⁻¹' S := by
-      ext ω
-      simp only [S, Finset.sum_union hst, mem_ofPred_eq, mem_inter_iff, mem_preimage,
-        Finset.sum_coe_sort s fun i ↦ (X i ω : ℝ), Finset.sum_coe_sort t fun i ↦ (X i ω : ℝ),
-        and_comm]
-    have h := ENNReal.toReal_mono (by finiteness) key
-    rwa [ENNReal.toReal_mul, ENNReal.toReal_ofReal hQ0, ← hset] at h
-  · rw [Measure.map_apply_of_aemeasurable hZ (measurable_prodMk_left hS)]
-    refine (ENNReal.le_ofReal_iff_toReal_le (by finiteness) hQ0).2
-      (le_of_eq_of_le ?_ (hQ (x - ∑ i, (y i : ℝ))))
-    congr 2
-    ext ω
-    simp only [S, mem_preimage, mem_ofPred_eq, mem_Icc, Finset.sum_coe_sort t fun i ↦ (X i ω : ℝ)]
-    constructor <;> rintro ⟨h1, h2⟩ <;> constructor <;> linarith
-
 /-- The uniform window bound for the sum over a block `t`, in terms of the norming constant at any
 `n` with `|t| ≤ n ≤ 2 |t| + 1`. -/
 private theorem exists_measureReal_sum_mem_Icc_le (hindep : iIndepFun X P)
@@ -398,101 +356,83 @@ private theorem exists_measureReal_sum_mem_Icc_le (hindep : iIndepFun X P)
     _ ≤ C * (1 + h) / (c * a n) := by gcongr; exact hca n _ htn hnt
     _ = _ := by field_simp
 
-/-- The event that a sum of coordinates is at least `u` while each of its terms is at most `v` is
-measurable. -/
-private theorem measurableSet_le_sum_and_forall_le {ι : Type*} (s : Finset ι) (u v : ℝ) :
-    MeasurableSet {w : ι → ℝ≥0 | u ≤ ∑ i ∈ s, (w i : ℝ) ∧ ∀ i ∈ s, (w i : ℝ) ≤ v} := by
-  have hm (i : ι) : Measurable fun w : ι → ℝ≥0 ↦ (w i : ℝ) :=
-    (measurable_pi_apply i).coe_nnreal_real
-  simp only [ofPred_and, ofPred_forall]
-  exact (measurableSet_le measurable_const (Finset.measurable_fun_sum s fun i _ ↦ hm i)).inter
-    (s.measurableSet_biInter fun i _ ↦ measurableSet_le (hm i) measurable_const)
-
-/-- The Fuk–Nagaev bound at half the level, for a block of consecutive variables. -/
-private theorem exists_measureReal_sum_Ico_ge_le (hindep : iIndepFun X P)
+/-- The Fuk–Nagaev bound at half the level, for a block of at most `n` variables. -/
+private theorem exists_measureReal_half_le_sum_le (hindep : iIndepFun X P)
     (hid : ∀ n, IdentDistrib (X n) (X 0) P P) (hα : α < 1)
     (hF : IsRegularlyVarying (-α) (tailFn (P.map (X 0)))) {γ : ℝ} (hγ : 0 < γ) :
-    ∃ K ≥ 0, ∀ (l m n : ℕ), m ≤ l + n → ∀ x : ℝ, 0 < x →
-      P.real {ω | x / 2 ≤ ∑ i ∈ Finset.Ico l m, (X i ω : ℝ) ∧
-        ∀ i ∈ Finset.Ico l m, (X i ω : ℝ) ≤ γ * x} ≤
+    ∃ K ≥ 0, ∀ (s : Finset ℕ) (n : ℕ), s.card ≤ n → ∀ x : ℝ, 0 < x →
+      P.real {ω | x / 2 ≤ ∑ i ∈ s, (X i ω : ℝ) ∧ ∀ i ∈ s, (X i ω : ℝ) ≤ γ * x} ≤
         K * (n * tailFn (P.map (X 0)) x) ^ (2 * γ)⁻¹ := by
   have := hindep.isProbabilityMeasure
-  obtain ⟨K, hK0, hK⟩ := hindep.exists_measureReal_sum_range_ge_le_tailFn hid hα hF (2 * γ)
+  obtain ⟨K, hK0, hK⟩ := hindep.exists_measureReal_sum_ge_le_tailFn hid hα hF (2 * γ)
   obtain ⟨K', hK'0, hK'⟩ := exists_tailFn_mul_le_mul_tailFn (P.map (X 0)) hF one_half_pos
-  refine ⟨Real.exp (2 * γ)⁻¹ * (K * K') ^ (2 * γ)⁻¹, by positivity, fun l m n hn x hx ↦ ?_⟩
-  -- The block has the law of an initial block of the same length.
-  have hshift : P.real {ω | x / 2 ≤ ∑ i ∈ Finset.Ico l m, (X i ω : ℝ) ∧
-        ∀ i ∈ Finset.Ico l m, (X i ω : ℝ) ≤ γ * x} =
-      P.real {ω | x / 2 ≤ ∑ i ∈ Finset.range (m - l), (X i ω : ℝ) ∧
-        ∀ i < m - l, (X i ω : ℝ) ≤ 2 * γ * (x / 2)} := by
-    let A : Set (ℕ → ℝ≥0) := {w | x / 2 ≤ ∑ i ∈ Finset.range (m - l), (w i : ℝ) ∧
-      ∀ i ∈ Finset.range (m - l), (w i : ℝ) ≤ 2 * γ * (x / 2)}
-    have hA : MeasurableSet A := measurableSet_le_sum_and_forall_le _ _ _
-    have hlaw (j : ℕ) : P.real {ω | (fun k ↦ X (j + k) ω) ∈ A} =
-        (Measure.infinitePi fun _ : ℕ ↦ P.map (X 0)).real A := by
-      rw [← hindep.map_shift_eq_infinitePi hid j, map_measureReal_apply_of_aemeasurable
-        (aemeasurable_pi_iff.2 fun k ↦ (hid (j + k)).aemeasurable_fst) hA]
-      rfl
-    have h := (hlaw l).trans (hlaw 0).symm
-    simp only [A, mem_ofPred_eq, zero_add, Finset.mem_range] at h
-    rw [← h]
-    congr 1
-    ext ω
-    simp only [mem_ofPred_eq, Finset.sum_Ico_eq_sum_range, Finset.mem_Ico]
-    refine and_congr_right fun _ ↦ ⟨fun H i hi ↦ ?_, fun H i hi ↦ ?_⟩
-    · exact (H (l + i) ⟨by omega, by omega⟩).trans_eq (by ring)
-    · have := H (i - l) (by omega)
-      rw [Nat.add_sub_cancel' hi.1] at this
-      exact this.trans_eq (by ring)
-  rw [hshift]
-  refine (hK (m - l) (x / 2) (by positivity)).trans ?_
+  refine ⟨Real.exp (2 * γ)⁻¹ * (K * K') ^ (2 * γ)⁻¹, by positivity, fun s n hn x hx ↦ ?_⟩
+  have h := hK s (x / 2) (by positivity)
+  rw [show 2 * γ * (x / 2) = γ * x by ring] at h
+  refine h.trans ?_
   have hF0 := tailFn_nonneg (P.map (X 0))
   rw [mul_assoc (Real.exp _), ← Real.mul_rpow (by positivity) (mul_nonneg n.cast_nonneg (hF0 x))]
   gcongr Real.exp _ * ?_ ^ _
   · have := hF0 (x / 2)
     positivity
-  calc K * (m - l : ℕ) * tailFn (P.map (X 0)) (x / 2)
+  calc K * s.card * tailFn (P.map (X 0)) (x / 2)
       ≤ K * n * (K' * tailFn (P.map (X 0)) x) := by
         have := hF0 (x / 2)
         gcongr
-        · omega
-        · exact (congrArg _ (by ring)).trans_le (hK' x)
+        exact (congrArg _ (by ring)).trans_le (hK' x)
     _ = _ := by ring
 
-/-- The contribution of the event that a block `s` of consecutive indices carries half of the
-sum. -/
+/-- The contribution of the event that a block `s` of the indices carries half of the sum. -/
 private theorem exists_measureReal_sum_mem_Icc_and_half_le_sum_le (hindep : iIndepFun X P)
     (hid : ∀ n, IdentDistrib (X n) (X 0) P P) (hα : α ∈ Ioo 0 1)
     (hF : IsRegularlyVarying (-α) (tailFn (P.map (X 0)))) (ha : ∀ n, 0 < a n)
     (han : Tendsto (fun n : ℕ ↦ n * tailFn (P.map (X 0)) (a n)) atTop (𝓝 1)) {γ : ℝ}
     (hγ : 0 < γ) :
-    ∃ C, ∀ (l m n : ℕ) (t : Finset ℕ), Disjoint (Finset.Ico l m) t →
-      Finset.Ico l m ∪ t = Finset.range n → n ≤ 2 * t.card + 1 → ∀ x h : ℝ, 0 < x → 0 ≤ h →
+    ∃ C, ∀ (n : ℕ) (s t : Finset ℕ), Disjoint s t → s ∪ t = Finset.range n →
+      n ≤ 2 * t.card + 1 → ∀ x h : ℝ, 0 < x → 0 ≤ h →
       P.real {ω | ∑ i ∈ Finset.range n, (X i ω : ℝ) ∈ Icc x (x + h) ∧
-        x / 2 ≤ ∑ i ∈ Finset.Ico l m, (X i ω : ℝ) ∧ ∀ i ∈ Finset.Ico l m, (X i ω : ℝ) ≤ γ * x} ≤
+        x / 2 ≤ ∑ i ∈ s, (X i ω : ℝ) ∧ ∀ i ∈ s, (X i ω : ℝ) ≤ γ * x} ≤
         C * (1 + h) * (n * tailFn (P.map (X 0)) x) ^ (2 * γ)⁻¹ / a n := by
+  have := hindep.isProbabilityMeasure
   obtain ⟨C, hC0, hC⟩ := exists_measureReal_sum_mem_Icc_le hindep hid hα hF ha han
-  obtain ⟨K, _, hK⟩ := exists_measureReal_sum_Ico_ge_le hindep hid hα.2 hF hγ
-  refine ⟨C * K, fun l m n t hst hn hnt x h hx hh ↦ ?_⟩
-  have hcard : (Finset.Ico l m).card + t.card = n := by
+  obtain ⟨K, _, hK⟩ := exists_measureReal_half_le_sum_le hindep hid hα.2 hF hγ
+  refine ⟨C * K, fun n s t hst hn hnt x h hx hh ↦ ?_⟩
+  have hcard : s.card + t.card = n := by
     rw [← Finset.card_union_of_disjoint hst, hn, Finset.card_range]
-  rw [Nat.card_Ico] at hcard
-  let E : Set (Finset.Ico l m → ℝ≥0) :=
-    {w | x / 2 ≤ ∑ i, (w i : ℝ) ∧ ∀ i ∈ Finset.univ, (w i : ℝ) ≤ γ * x}
-  have hE : MeasurableSet E := measurableSet_le_sum_and_forall_le _ _ _
-  have hmem (ω : Ω) : (fun i : Finset.Ico l m ↦ X i ω) ∈ E ↔
-      x / 2 ≤ ∑ i ∈ Finset.Ico l m, (X i ω : ℝ) ∧ ∀ i ∈ Finset.Ico l m, (X i ω : ℝ) ≤ γ * x := by
-    simp only [E, mem_ofPred_eq, Finset.sum_coe_sort _ fun i ↦ (X i ω : ℝ),
-      Finset.mem_univ, true_imp_iff, Subtype.forall]
-  have key := measureReal_sum_union_mem_Icc_le hindep (fun i ↦ (hid i).aemeasurable_fst) hst hE
-    (fun y ↦ hC n t (by omega) hnt y h hh) x
-  simp only [hn, hmem] at key
-  have := ha n
-  calc _ ≤ _ := key
-    _ ≤ C * (1 + h) / a n * (K * (n * tailFn (P.map (X 0)) x) ^ (2 * γ)⁻¹) := by
-        gcongr
-        exact hK l m n (by omega) x hx
-    _ = _ := by ring
+  have hX (i : ℕ) : AEMeasurable (X i) P := (hid i).aemeasurable_fst
+  -- The event `E` of the block `s`, and the event `S` that the two blocks sum to `[x, x + h]`.
+  let E : Set (s → ℝ≥0) := {w | x / 2 ≤ ∑ i, (w i : ℝ) ∧ ∀ i, (w i : ℝ) ≤ γ * x}
+  let S : Set ((s → ℝ≥0) × (t → ℝ≥0)) :=
+    {p | ∑ i, (p.1 i : ℝ) + ∑ i, (p.2 i : ℝ) ∈ Icc x (x + h)}
+  have hE : MeasurableSet E := by
+    simp only [E, ofPred_and, ofPred_forall]
+    exact (measurableSet_le (by fun_prop) (by fun_prop)).inter
+      (.iInter fun i ↦ measurableSet_le (by fun_prop) (by fun_prop))
+  have hS : MeasurableSet S := measurableSet_preimage (by fun_prop) measurableSet_Icc
+  have key := (hindep.indepFun_finset₀ s t hst hX).measureReal_preimage_inter_preimage_le
+    (aemeasurable_pi_iff.2 fun i ↦ hX i) (aemeasurable_pi_iff.2 fun i ↦ hX i) hE hS
+    (b := C * (1 + h) / a n) fun w _ ↦
+      le_of_eq_of_le ?_ (hC n t (by omega) hnt (x - ∑ i, (w i : ℝ)) h hh)
+  · have hEs : (fun ω (i : s) ↦ X i ω) ⁻¹' E =
+        {ω | x / 2 ≤ ∑ i ∈ s, (X i ω : ℝ) ∧ ∀ i ∈ s, (X i ω : ℝ) ≤ γ * x} := by
+      ext ω
+      simp only [E, mem_preimage, mem_ofPred_eq, Finset.sum_coe_sort s fun i ↦ (X i ω : ℝ),
+        Subtype.forall]
+    have := ha n
+    calc _ = _ := by
+          congr 1 with ω
+          simp only [hEs, S, ← hn, Finset.sum_union hst, mem_ofPred_eq, mem_inter_iff, mem_preimage,
+            Finset.sum_coe_sort s fun i ↦ (X i ω : ℝ), Finset.sum_coe_sort t fun i ↦ (X i ω : ℝ),
+            and_comm]
+      _ ≤ _ := key
+      _ ≤ C * (1 + h) / a n * (K * (n * tailFn (P.map (X 0)) x) ^ (2 * γ)⁻¹) := by
+          rw [hEs]
+          gcongr
+          exact hK s n (by omega) x hx
+      _ = _ := by ring
+  · congr 1 with ω
+    simp only [S, mem_preimage, mem_ofPred_eq, mem_Icc, Finset.sum_coe_sort t fun i ↦ (X i ω : ℝ)]
+    constructor <;> rintro ⟨h1, h2⟩ <;> constructor <;> linarith
 
 /-- **The local bound for sums without a large gap.** Let `X 0, X 1, …` be independent identically
 distributed nonnegative random variables whose tail `G(x) = P(X 0 > x)` is regularly varying with
@@ -525,8 +465,8 @@ theorem _root_.ProbabilityTheory.iIndepFun.exists_measureReal_sum_range_mem_Icc_
     Finset.Ico_disjoint_Ico_consecutive _ _ _
   have hunion : Finset.Ico 0 (n / 2) ∪ Finset.Ico (n / 2) n = Finset.range n := by
     rw [Finset.Ico_union_Ico_eq_Ico (Nat.zero_le _) (Nat.div_le_self n 2), Finset.range_eq_Ico]
-  have h1 := hC _ _ n _ hdisj hunion (by rw [Nat.card_Ico]; omega) x h hx hh
-  have h2 := hC _ _ n _ hdisj.symm (by rw [Finset.union_comm, hunion])
+  have h1 := hC n _ _ hdisj hunion (by rw [Nat.card_Ico]; omega) x h hx hh
+  have h2 := hC n _ _ hdisj.symm (by rw [Finset.union_comm, hunion])
     (by rw [Nat.card_Ico]; omega) x h hx hh
   refine ((measureReal_mono fun ω hω ↦ ?_).trans (measureReal_union_le _ _)).trans
     ((add_le_add h1 h2).trans_eq (by ring))

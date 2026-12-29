@@ -12,7 +12,6 @@ import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Analysis.Asymptotics.RegularVariation.Karamata
 import TauCeti.Analysis.Asymptotics.RegularVariation.Norming
 import TauCeti.Analysis.Asymptotics.RegularVariation.Sequence
-import TauCeti.Analysis.Asymptotics.RegularVariation.TailFunction
 import TauCeti.Probability.Renewal.LargeDeviation
 
 /-!

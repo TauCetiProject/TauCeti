@@ -33,11 +33,13 @@ renewal theorems with infinite mean, are proved.
 
 * `ProbabilityTheory.iIndepFun.measureReal_sum_ge_le_fukNagaev`: the inequality for independent
   nonnegative summands indexed by a finite set.
-* `ProbabilityTheory.iIndepFun.measureReal_sum_range_ge_le_fukNagaev`: the case of `n` independent
-  identically distributed summands, where the sum of the truncated moments is `n E[X^t; X ≤ y]`.
-* `ProbabilityTheory.iIndepFun.exists_measureReal_sum_range_ge_le_tailFn`: for identically
-  distributed summands whose tail `F((x, ∞))` is regularly varying with index `-α`, `α < 1`, and
-  for `γ > 0`, `P(X 0 + ⋯ + X (n - 1) ≥ x, max X i ≤ γ x) ≤ e^{1/γ} (K n F((x, ∞)))^{1/γ}`.
+* `ProbabilityTheory.iIndepFun.measureReal_sum_ge_le_fukNagaev_of_identDistrib`: the case of `n`
+  independent identically distributed summands, where the sum of the truncated moments is
+  `n E[X^t; X ≤ y]`.
+* `ProbabilityTheory.iIndepFun.exists_measureReal_sum_ge_le_tailFn`: for identically distributed
+  summands whose tail `F((x, ∞))` is regularly varying with index `-α`, `α < 1`, and for `γ > 0`,
+  `P(∑ i ∈ s, X i ≥ x, max X i ≤ γ x) ≤ e^{1/γ} (K |s| F((x, ∞)))^{1/γ}`, with `K` independent of
+  the finite set `s`.
 
 ## Implementation notes
 
@@ -172,18 +174,18 @@ theorem measureReal_sum_ge_le_fukNagaev {X : ι → Ω → ℝ≥0} (hindep : iI
   · simp
   · exact measureReal_sum_ge_le_fukNagaev_of_pos hindep hX s hx hy ht
 
-/-- **The Fuk–Nagaev inequality for identically distributed nonnegative summands.** Let `X 0, X 1,
-…` be independent identically distributed nonnegative random variables, `x ≥ 0` and `0 ≤ t ≤ 1`.
-Then the probability that `X 0 + ⋯ + X (n - 1) ≥ x` while `X i ≤ y` for every
-`i < n` is at most `e^{x/y} (n E[X 0 ^ t; X 0 ≤ y] / (x y^{t-1}))^{x/y}`. -/
-theorem measureReal_sum_range_ge_le_fukNagaev {X : ℕ → Ω → ℝ≥0} (hindep : iIndepFun X P)
-    (hid : ∀ i, IdentDistrib (X i) (X 0) P P) (n : ℕ) {x y t : ℝ} (hx : 0 ≤ x)
+/-- **The Fuk–Nagaev inequality for identically distributed nonnegative summands.** Let the
+`X i` be independent nonnegative random variables with the law of `X i₀`, `s` a finite set of
+indices, `x ≥ 0` and `0 ≤ t ≤ 1`. Then the probability that `∑ i ∈ s, X i ≥ x` while `X i ≤ y` for
+every `i ∈ s` is at most `e^{x/y} (|s| E[X i₀ ^ t; X i₀ ≤ y] / (x y^{t-1}))^{x/y}`. -/
+theorem measureReal_sum_ge_le_fukNagaev_of_identDistrib {X : ι → Ω → ℝ≥0} (hindep : iIndepFun X P)
+    {i₀ : ι} (hid : ∀ i, IdentDistrib (X i) (X i₀) P P) (s : Finset ι) {x y t : ℝ} (hx : 0 ≤ x)
     (ht : t ∈ Icc (0 : ℝ) 1) :
-    P.real {ω | x ≤ ∑ i ∈ Finset.range n, (X i ω : ℝ) ∧ ∀ i < n, (X i ω : ℝ) ≤ y} ≤
-      Real.exp (x / y) *
-        ((n * ∫ ω in {ω | (X 0 ω : ℝ) ≤ y}, (X 0 ω : ℝ) ^ t ∂P) / (x * y ^ (t - 1))) ^ (x / y) := by
+    P.real {ω | x ≤ ∑ i ∈ s, (X i ω : ℝ) ∧ ∀ i ∈ s, (X i ω : ℝ) ≤ y} ≤
+      Real.exp (x / y) * ((s.card * ∫ ω in {ω | (X i₀ ω : ℝ) ≤ y}, (X i₀ ω : ℝ) ^ t ∂P) /
+        (x * y ^ (t - 1))) ^ (x / y) := by
   have hmom : ∀ i, ∫ ω in {ω | (X i ω : ℝ) ≤ y}, (X i ω : ℝ) ^ t ∂P =
-      ∫ ω in {ω | (X 0 ω : ℝ) ≤ y}, (X 0 ω : ℝ) ^ t ∂P := by
+      ∫ ω in {ω | (X i₀ ω : ℝ) ≤ y}, (X i₀ ω : ℝ) ^ t ∂P := by
     intro i
     have hg : Measurable fun u : ℝ≥0 ↦ {v : ℝ≥0 | (v : ℝ) ≤ y}.indicator (fun v ↦ (v : ℝ) ^ t) u :=
       (measurable_coe_nnreal_real.pow_const t).indicator
@@ -192,66 +194,64 @@ theorem measureReal_sum_range_ge_le_fukNagaev {X : ℕ → Ω → ℝ≥0} (hind
       (hid j).aemeasurable_fst.nullMeasurable
         (measurableSet_le measurable_coe_nnreal_real measurable_const)
     have h := ((hid i).comp hg).integral_eq
-    simp_rw [Function.comp_def, ← indicator_comp_right (X i), ← indicator_comp_right (X 0),
+    simp_rw [Function.comp_def, ← indicator_comp_right (X i), ← indicator_comp_right (X i₀),
       Function.comp_def, preimage_ofPred_eq] at h
-    rwa [← integral_indicator₀ (hs i), ← integral_indicator₀ (hs 0)]
-  have h := measureReal_sum_ge_le_fukNagaev hindep (fun i ↦ (hid i).aemeasurable_fst)
-    (Finset.range n) (y := y) hx ht
+    rwa [← integral_indicator₀ (hs i), ← integral_indicator₀ (hs i₀)]
+  have h := measureReal_sum_ge_le_fukNagaev hindep (fun i ↦ (hid i).aemeasurable_fst) s
+    (y := y) hx ht
   simpa [hmom] using h
 
-/-- **The Fuk–Nagaev inequality for a regularly varying tail.** Let `X 0, X 1, …` be independent
-identically distributed nonnegative random variables whose tail `F((x, ∞))` is regularly varying
-with index `-α`, `α < 1`, and let `γ` be real. There is `K > 0` such that, for every `n` and
-`x > 0`, the probability that `X 0 + ⋯ + X (n - 1) ≥ x` while `X i ≤ γ x` for every `i < n` is at
-most `e^{1/γ} (K n F((x, ∞)))^{1/γ}`. The bound has content for `γ > 0`; for `γ ≤ 0` the event is
-empty. -/
-theorem exists_measureReal_sum_range_ge_le_tailFn {X : ℕ → Ω → ℝ≥0} (hindep : iIndepFun X P)
-    (hid : ∀ i, IdentDistrib (X i) (X 0) P P) {α : ℝ} (hα : α < 1)
-    (hF : TauCeti.IsRegularlyVarying (-α) (TauCeti.tailFn (P.map (X 0)))) (γ : ℝ) :
-    ∃ K > 0, ∀ (n : ℕ) (x : ℝ), 0 < x →
-      P.real {ω | x ≤ ∑ i ∈ Finset.range n, (X i ω : ℝ) ∧ ∀ i < n, (X i ω : ℝ) ≤ γ * x} ≤
-        Real.exp γ⁻¹ * (K * n * TauCeti.tailFn (P.map (X 0)) x) ^ γ⁻¹ := by
+/-- **The Fuk–Nagaev inequality for a regularly varying tail.** Let the `X i` be independent
+nonnegative random variables with the law `F` of `X i₀`, whose tail `F((x, ∞))` is regularly varying
+with index `-α`, `α < 1`, and let `γ` be real. There is `K > 0` such that, for every finite set `s`
+of indices and every `x > 0`, the probability that `∑ i ∈ s, X i ≥ x` while `X i ≤ γ x` for every
+`i ∈ s` is at most `e^{1/γ} (K |s| F((x, ∞)))^{1/γ}`. The bound has content for `γ > 0`; for `γ ≤ 0`
+the event is empty. -/
+theorem exists_measureReal_sum_ge_le_tailFn {X : ι → Ω → ℝ≥0} (hindep : iIndepFun X P) {i₀ : ι}
+    (hid : ∀ i, IdentDistrib (X i) (X i₀) P P) {α : ℝ} (hα : α < 1)
+    (hF : TauCeti.IsRegularlyVarying (-α) (TauCeti.tailFn (P.map (X i₀)))) (γ : ℝ) :
+    ∃ K > 0, ∀ (s : Finset ι) (x : ℝ), 0 < x →
+      P.real {ω | x ≤ ∑ i ∈ s, (X i ω : ℝ) ∧ ∀ i ∈ s, (X i ω : ℝ) ≤ γ * x} ≤
+        Real.exp γ⁻¹ * (K * s.card * TauCeti.tailFn (P.map (X i₀)) x) ^ γ⁻¹ := by
   have := hindep.isProbabilityMeasure
   rcases le_or_gt γ 0 with hγ | hγ
-  · refine ⟨1, one_pos, fun n x hx ↦ ?_⟩
-    have h := measureReal_sum_ge_eq_zero_of_nonpos (P := P) (X := X) (Finset.range n) hx
-      (mul_nonpos_of_nonpos_of_nonneg hγ hx.le)
-    simp only [Finset.mem_range] at h
-    rw [h, one_mul]
+  · refine ⟨1, one_pos, fun s x hx ↦ ?_⟩
+    rw [measureReal_sum_ge_eq_zero_of_nonpos s hx (mul_nonpos_of_nonpos_of_nonneg hγ hx.le),
+      one_mul]
     exact mul_nonneg (Real.exp_pos _).le
-      (Real.rpow_nonneg (mul_nonneg n.cast_nonneg (TauCeti.tailFn_nonneg _ x)) _)
-  set F : Measure ℝ≥0 := P.map (X 0)
-  have hX0 : AEMeasurable (X 0) P := (hid 0).aemeasurable_fst
-  -- The truncated mean is dominated by the tail: `E[X 0; X 0 ≤ y] ≤ K₁ y F((y, ∞))`.
+      (Real.rpow_nonneg (mul_nonneg s.card.cast_nonneg (TauCeti.tailFn_nonneg _ x)) _)
+  set F : Measure ℝ≥0 := P.map (X i₀)
+  have hXi₀ : AEMeasurable (X i₀) P := (hid i₀).aemeasurable_fst
+  -- The truncated mean is dominated by the tail: `E[X i₀; X i₀ ≤ y] ≤ K₁ y F((y, ∞))`.
   obtain ⟨K₁, hK₁pos, hK₁⟩ := TauCeti.exists_setIntegral_rpow_le_mul_tailFn F hF hα
-  have hmom : ∀ y > 0, ∫ ω in {ω | (X 0 ω : ℝ) ≤ y}, (X 0 ω : ℝ) ^ (1 : ℝ) ∂P ≤
+  have hmom : ∀ y > 0, ∫ ω in {ω | (X i₀ ω : ℝ) ≤ y}, (X i₀ ω : ℝ) ^ (1 : ℝ) ∂P ≤
       K₁ * y * TauCeti.tailFn F y := by
     intro y hy
     have hS : MeasurableSet {u : ℝ≥0 | (u : ℝ) ≤ y} :=
       measurableSet_le measurable_coe_nnreal_real measurable_const
     have h := hK₁ y hy
-    rw [setIntegral_map hS (measurable_coe_nnreal_real.pow_const _).aestronglyMeasurable hX0,
+    rw [setIntegral_map hS (measurable_coe_nnreal_real.pow_const _).aestronglyMeasurable hXi₀,
       Real.rpow_one] at h
     exact h
   -- The tail at `γ x` is comparable with the tail at `x`: `F((γ x, ∞)) ≤ K₂ F((x, ∞))`.
   obtain ⟨K₂, hK₂pos, hratio⟩ := TauCeti.exists_tailFn_mul_le_mul_tailFn F hF hγ
-  refine ⟨K₁ * γ * K₂, by positivity, fun n x hx ↦ ?_⟩
+  refine ⟨K₁ * γ * K₂, by positivity, fun s x hx ↦ ?_⟩
   have hγx : 0 < γ * x := mul_pos hγ hx
-  have h := measureReal_sum_range_ge_le_fukNagaev hindep hid n hx.le
+  have h := measureReal_sum_ge_le_fukNagaev_of_identDistrib hindep hid s hx.le
     (y := γ * x) (t := 1) ⟨zero_le_one, le_rfl⟩
   have hexp : x / (γ * x) = γ⁻¹ := by field_simp
   rw [hexp, sub_self, Real.rpow_zero, mul_one] at h
   refine h.trans (mul_le_mul_of_nonneg_left (Real.rpow_le_rpow ?_ ?_ (inv_nonneg.2 hγ.le))
     (Real.exp_pos _).le)
-  · exact div_nonneg (mul_nonneg n.cast_nonneg
-      (integral_nonneg fun ω ↦ Real.rpow_nonneg (X 0 ω).coe_nonneg _)) hx.le
+  · exact div_nonneg (mul_nonneg s.card.cast_nonneg
+      (integral_nonneg fun ω ↦ Real.rpow_nonneg (X i₀ ω).coe_nonneg _)) hx.le
   · rw [div_le_iff₀ hx]
-    calc (n : ℝ) * ∫ ω in {ω | (X 0 ω : ℝ) ≤ γ * x}, (X 0 ω : ℝ) ^ (1 : ℝ) ∂P
-        ≤ n * (K₁ * (γ * x) * TauCeti.tailFn F (γ * x)) :=
-          mul_le_mul_of_nonneg_left (hmom _ hγx) n.cast_nonneg
-      _ ≤ n * (K₁ * (γ * x) * (K₂ * TauCeti.tailFn F x)) := by
+    calc (s.card : ℝ) * ∫ ω in {ω | (X i₀ ω : ℝ) ≤ γ * x}, (X i₀ ω : ℝ) ^ (1 : ℝ) ∂P
+        ≤ s.card * (K₁ * (γ * x) * TauCeti.tailFn F (γ * x)) :=
+          mul_le_mul_of_nonneg_left (hmom _ hγx) s.card.cast_nonneg
+      _ ≤ s.card * (K₁ * (γ * x) * (K₂ * TauCeti.tailFn F x)) := by
           gcongr
           exact hratio x
-      _ = K₁ * γ * K₂ * n * TauCeti.tailFn F x * x := by ring
+      _ = K₁ * γ * K₂ * s.card * TauCeti.tailFn F x * x := by ring
 
 end ProbabilityTheory.iIndepFun
