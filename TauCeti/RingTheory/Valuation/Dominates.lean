@@ -214,30 +214,24 @@ theorem exists_valuationSubring_residue_eq {A K L Ω : Type*} [CommRing A] [IsDo
   -- `A`, so the map induced by `f` extends to it
   obtain ⟨V, hV⟩ := ValuationSubring.exists_dominates L A
   have hmem := hV.isCenteredAt.algebraMap_mem
+  -- `A` is the valuation ring of `w` on `K`; `w.valuationSubring` is by definition `w.integer`
+  let w := valuation A K
+  let e : A ≃+* w.valuationSubring := equivInteger A K
+  have hw : V.comap (algebraMap K L) = w.valuationSubring :=
+    ValuationSubring.comap_eq_of_map_maximalIdeal_le (e.symm : w.valuationSubring →+* A)
+      (algebraMap A L) (map_maximalIdeal_le _) hmem
+      (fun a ha ↦ (hV.isCenteredAt.algebraMap_mem_nonunits_iff a).mpr ha) (algebraMap K L)
+      fun x ↦ by
+        obtain ⟨a, rfl⟩ := e.surjective x
+        rw [RingHom.coe_coe, e.symm_apply_apply, coe_equivInteger_apply,
+          ← IsScalarTower.algebraMap_apply]
   have hVK (x : K) : algebraMap K L x ∈ V ↔ x ∈ (algebraMap A K).range := by
-    refine ⟨fun hx ↦ ?_, ?_⟩
-    · rcases ValuationRing.isInteger_or_isInteger A x with h | ⟨a, ha⟩
-      · exact h
-      rcases eq_or_ne x 0 with rfl | hx0
-      · exact zero_mem _
-      -- `a = x⁻¹` is a unit of `V`, hence of `A`
-      have haV : algebraMap A L a ∉ V.nonunits := by
-        rw [IsScalarTower.algebraMap_apply A K L, ha, map_inv₀,
-          ValuationSubring.mem_nonunits_iff_or]
-        simp [hx0, hx]
-      rw [hV.isCenteredAt.algebraMap_mem_nonunits_iff, notMem_maximalIdeal] at haV
-      obtain ⟨u, rfl⟩ := haV
-      exact ⟨↑u⁻¹, by rw [← inv_inv x, ← ha]; exact map_units_inv (algebraMap A K) u⟩
-    · rintro ⟨a, rfl⟩
-      rw [← IsScalarTower.algebraMap_apply]
-      exact hmem a
+    rw [← ValuationSubring.mem_comap, hw, Valuation.mem_valuationSubring_iff,
+      ← Valuation.mem_integer_iff, mem_integer_iff, RingHom.mem_range]
   obtain ⟨Γ, _, v, rfl⟩ : ∃ (Γ : Type _) (_ : LinearOrderedCommGroupWithZero Γ)
       (v : Valuation L Γ), v.valuationSubring = V := ⟨_, _, _, V.valuationSubring_valuation⟩
-  -- the residue field of `v` is algebraic over that of `A`, the valuation ring of `v` on `K`
-  let w := valuation A K
-  have : w.HasExtension v := .ofComapInteger <| SetLike.ext fun x ↦
-    (hVK x).trans (mem_integer_iff A K x).symm
-  let e : A ≃+* w.valuationSubring := equivInteger A K
+  -- the residue field of `v` is algebraic over that of `w`
+  have : w.HasExtension v := .ofComapInteger <| congrArg ValuationSubring.toSubring hw
   let f' : w.valuationSubring →+* Ω := f.comp e.symm
   have : IsLocalHom f' := RingHom.isLocalHom_comp f (e.symm : w.valuationSubring →+* A)
   let : Algebra (ResidueField w.valuationSubring) Ω := (ResidueField.lift f').toAlgebra

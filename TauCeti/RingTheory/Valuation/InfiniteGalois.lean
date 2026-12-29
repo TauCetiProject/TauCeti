@@ -12,6 +12,7 @@ import Mathlib.FieldTheory.Galois.IsGaloisGroup
 import Mathlib.FieldTheory.Galois.Profinite
 import Mathlib.RingTheory.Invariant.Profinite
 import Mathlib.RingTheory.Valuation.LocalSubring
+import TauCeti.Algebra.CharP.Frobenius.PowRingHom
 import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Basic
 import TauCeti.FieldTheory.Normal.FixedField
 import TauCeti.RingTheory.Invariant.Basic
@@ -189,33 +190,26 @@ theorem exists_algEquiv_residue_eq [Normal K L] (A : ValuationSubring L) {Ω : T
   let _ : TopologicalSpace B := ⊥
   have : DiscreteTopology B := ⟨rfl⟩
   have := TauCeti.InfiniteGalois.continuousSMul_integralClosure O K L
+  have hinv (b : B) (hb : b ∈ FixedPoints.subalgebra O B Gal(L/K)) :
+      ψ₁ (residue A (ι b)) = ψ₂ (residue A (ι b)) := by
+    -- the invariant `b` has a power `b ^ q ^ n` in `K`
+    obtain ⟨q, _⟩ := ExpChar.exists K
+    have := TauCeti.IntermediateField.isPurelyInseparable_fixedField_top K L
+    obtain ⟨n, y, hy⟩ := IsPurelyInseparable.pow_mem K q
+      (⟨b, (IntermediateField.mem_fixedField_iff _ _).mpr fun σ _ ↦ by
+        rw [← AlgEquiv.smul_def, ← integralClosure.coe_smul, FixedPoints.mem_subalgebra.mp hb]⟩ :
+        IntermediateField.fixedField (⊤ : Subgroup Gal(L/K)))
+    have hy' : algebraMap K L y = (ι b ^ q ^ n : A) := congrArg Subtype.val hy
+    have : ExpChar L q := expChar_of_injective_algebraMap (algebraMap K L).injective q
+    have : ExpChar A q := A.subtype.expChar Subtype.val_injective q
+    have key := h y (hy' ▸ (ι b ^ q ^ n).property)
+    simp only [hy', Subtype.coe_eta, map_pow] at key
+    exact TauCeti.pow_expChar_pow_injective_of_ringHom (ψ₁.comp (residue A)) q n key
   obtain ⟨g, hg⟩ :=
     TauCeti.Algebra.IsInvariant.exists_comp_eq_of_comp_algebraMap_eq_of_compactSpace
       (FixedPoints.subalgebra O B Gal(L/K)) Gal(L/K)
-      ((ψ₁.comp (residue A)).comp ι) ((ψ₂.comp (residue A)).comp ι) <| by
-    obtain ⟨q, hq⟩ := ExpChar.exists K
-    -- an invariant `b` has a power `b ^ q ^ n` in `K`
-    ext ⟨b, hb⟩
-    have := TauCeti.IntermediateField.isPurelyInseparable_fixedField_top K L
-    have hbL : (b : L) ∈ IntermediateField.fixedField (⊤ : Subgroup Gal(L/K)) := by
-      refine (IntermediateField.mem_fixedField_iff _ _).mpr fun σ _ ↦ ?_
-      rw [← AlgEquiv.smul_def, ← integralClosure.coe_smul, FixedPoints.mem_subalgebra.mp hb]
-    obtain ⟨n, y, hy⟩ := IsPurelyInseparable.pow_mem K q
-      (⟨b, hbL⟩ : IntermediateField.fixedField (⊤ : Subgroup Gal(L/K)))
-    have hy' : algebraMap K L y = (b : L) ^ q ^ n := congrArg Subtype.val hy
-    have key := h y (hy' ▸ pow_mem (hB b) _)
-    simp only [hy', ← SubmonoidClass.mk_pow _ (hB b), map_pow] at key
-    cases hq with
-    | zero =>
-      rw [one_pow, pow_one, pow_one] at key
-      exact key
-    | prime hp =>
-      have := charP_of_injective_algebraMap (algebraMap K L).injective q
-      have hA : ((q : ℕ) : A) = 0 := Subtype.ext (CharP.cast_eq_zero L q)
-      have : CharP Ω q := (CharP.charP_iff_prime_eq_zero hp).mpr <| by
-        rw [← map_natCast (ψ₁.comp (residue A)), hA, map_zero]
-      have := ExpChar.prime (R := Ω) hp
-      exact iterateFrobenius_inj Ω q n key
+      ((ψ₁.comp (residue A)).comp ι) ((ψ₂.comp (residue A)).comp ι)
+      (RingHom.ext fun b ↦ hinv b b.property)
   -- `A` is the localization of `B` at its centre
   have hc := A.isCenteredAt_centerIdeal fun b : B ↦ (A.valuation_le_one_iff _).mpr (hB b)
   have := hc.isPrime

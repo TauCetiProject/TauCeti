@@ -7,14 +7,16 @@ module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Galois.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.GoodReduction
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.MapAlong
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.TorsionReduction
-public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.MulByInt.IsSepClosed
 -- Proof-only: a map acting on residues through ring maps keeps the maximal ideal and the poles.
 import TauCeti.RingTheory.Valuation.ResidueAction
 -- Proof-only: the residue field of a valuation of a separably closed field is separably closed.
 import TauCeti.RingTheory.Henselian.IntegrallyClosed
 -- Proof-only: transport of points along an equality of curves keeps their coordinates.
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Basic
+-- Proof-only: the `N`-torsion does not grow beyond a separably closed field.
+import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.MulByInt.IsSepClosed
 
 /-!
 # Reduction of points intertwines endomorphisms acting on residues

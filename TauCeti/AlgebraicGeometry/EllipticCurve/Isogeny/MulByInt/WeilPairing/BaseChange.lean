@@ -8,12 +8,13 @@ module
 public import TauCeti.Algebra.Module.Torsion.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.Map.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.MapAlong
-public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.MulByInt.IsSepClosed
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.MulByInt.WeilPairing.Basic
 -- Proof-only: a principal divisor supported on rational points is carried along `f`.
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.Map.Place
 -- Proof-only: `f` intertwines translation by `P` with translation by `f P`.
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.Translation.Map
+-- Proof-only: `E[N](F) → E[N](K)` is bijective over separably closed fields.
+import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.MulByInt.IsSepClosed
 
 /-!
 # The Weil pairing under change of field
@@ -45,9 +46,9 @@ translation by `f S`,
   field.
 * `WeierstrassCurve.weilPairing_torsionByCongr_cast`: the Weil pairing is unchanged when the curve
   is transported along an equality.
-* `WeierstrassCurve.coe_weilPairing_torsionBaseChange`: the same for a curve over a base ring `k`
-  and the map `E[N](F) → E[N](K)` induced by a `k`-embedding `F → K`
-  (`WeierstrassCurve.torsionBaseChange`).
+* `WeierstrassCurve.coe_weilPairing_torsionBaseChange`: the Weil pairing of a curve over a base ring
+  `k` is carried along a `k`-embedding `ψ : F → K`, `e_N(ψ P, ψ Q) = ψ (e_N(P, Q))`, for the map
+  `WeierstrassCurve.torsionBaseChange`.
 
 ## References
 
@@ -158,16 +159,8 @@ theorem coe_weilPairing_torsionBaseChange [C.IsElliptic] (N : ℕ) [NeZero N] (h
     (hK : (N : K) ≠ 0) (P Q : AddSubgroup.torsionBy (C⁄F).toAffine.Point (N : ℤ)) :
     ((weilPairing (C⁄K) N hK (C.torsionBaseChange ψ N P) (C.torsionBaseChange ψ N Q)).toMul :
       Kˣ) = ψ ((weilPairing (C⁄F) N hF P Q).toMul : Fˣ) := by
-  let m := (C⁄F).torsionMapAlong (ψ : F →+* K) N
-  -- the map induced by `ψ` is `m` followed by the identification of `(C⁄F).map ψ` with `C⁄K`
-  have hm (R : AddSubgroup.torsionBy (C⁄F).toAffine.Point (N : ℤ)) : C.torsionBaseChange ψ N R =
-      (AddEquiv.cast (M := fun V ↦ V.toAffine.Point) (C.map_baseChange ψ)).torsionByCongr N
-        (m R) := by
-    refine Subtype.ext ?_
-    rw [coe_torsionBaseChange_apply, Point.map_eq_cast_mapAlong,
-      AddEquiv.torsionByCongr_apply_coe, AddEquiv.cast_apply, coe_torsionMapAlong_apply]
-  rw [hm, hm]
-  exact congr((($((weilPairing_torsionByCongr_cast (C.map_baseChange ψ) N hK (m P) (m Q)).trans
+  rw [torsionBaseChange_apply, torsionBaseChange_apply]
+  exact congr((($((weilPairing_torsionByCongr_cast (C.map_baseChange ψ) N hK _ _).trans
     (weilPairing_torsionMapAlong (C⁄F) (ψ : F →+* K) N hF P Q))).toMul : Kˣ))
 
 end AlgHom
