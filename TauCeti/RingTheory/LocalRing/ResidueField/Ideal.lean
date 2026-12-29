@@ -35,6 +35,8 @@ scheme is its local ring.
 
 * `Ideal.ResidueField.exists_mul_algebraMap_eq`: every element of `κ(P)` is a fraction `x / y` of
   elements of `R` with `y ∉ P`.
+* `Ideal.ResidueField.exists_comp_algebraMap_eq`: a homomorphism to a field with kernel `P` factors
+  through `κ(P)`.
 * `Ideal.ResidueField.map_comp_map`: the residue field maps of `f` and `g` compose to that of
   `g ∘ f`.
 * `Ideal.ResidueField.isScalarTower`: compatible algebra structures between the residue fields at
@@ -70,6 +72,14 @@ theorem Ideal.ResidueField.exists_mul_algebraMap_eq (P : Ideal R) [P.IsPrime] (z
   obtain ⟨y, rfl⟩ := Ideal.Quotient.mk_surjective y
   exact ⟨x, y, fun h ↦ nonZeroDivisors.ne_zero hy (Ideal.Quotient.eq_zero_iff_mem.mpr h),
     by simpa only [Ideal.algebraMap_quotient_residueField_mk] using hxy⟩
+
+/-- A ring homomorphism to a field with kernel `P` factors through the residue field `κ(P)`. -/
+theorem Ideal.ResidueField.exists_comp_algebraMap_eq {K : Type*} [Field K] {P : Ideal R}
+    [P.IsPrime] {f : R →+* K} (hf : RingHom.ker f = P) :
+    ∃ g : P.ResidueField →+* K, g.comp (algebraMap R P.ResidueField) = f :=
+  have hu : P.primeCompl ≤ (IsUnit.submonoid K).comap f := fun _ hx ↦
+    Ne.isUnit fun h ↦ hx (hf ▸ RingHom.mem_ker.mpr h)
+  ⟨Ideal.ResidueField.lift P f hf.ge hu, RingHom.ext (lift_algebraMap P f hf.ge hu)⟩
 
 /-- The residue field maps `κ(P) → κ(Q)` along `f` and `κ(Q) → κ(Q')` along `g` compose to the
 residue field map `κ(P) → κ(Q')` along `g ∘ f`. -/

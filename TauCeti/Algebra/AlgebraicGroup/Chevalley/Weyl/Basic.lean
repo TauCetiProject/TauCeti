@@ -143,7 +143,9 @@ theorem map_list_prod_simpleWeylLift (A : Type v) [CommRing A]
     RootPairing.Base.wordProd_def, List.map_map]
   simp only [Function.comp_def, coe_simpleSupportEquivSimplyConnectedBase_apply, hf]
 
-private theorem map_weylElement_one {A : Type*} {B : Type*} [CommRing A] [CommRing B]
+/-- Scalar extension preserves the pinned simple Weyl representatives. -/
+@[simp]
+theorem map_weylElement_one {A : Type*} {B : Type*} [CommRing A] [CommRing B]
     (f : A →+* B) (i : Fin t.rank) :
     (D.pointsPresentation A).map (D.pointsPresentation B) f
         (D.weylElement (t.simpleIndex ht i) A 1) =

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.BigCell.Parametrization
+public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Borel
 import TauCeti.Algebra.Algebra.Hom
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.OrderedProduct
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Positive.Blocks
@@ -53,6 +54,8 @@ coordinates are images of units too. These preimages define an inverse of `φ`.
   `U⁻(A) × T(A) × U(A)` onto these points, so the factorization is unique.
 * `ChevalleyDatum.map_mem_range_bigCellMul_iff_of_isLocalHom`: a local homomorphism of
   commutative rings detects whether a point lies in the big cell.
+* `ChevalleyDatum.mem_borelSubgroup_iff_blockTriangular`: over every commutative ring, `B(A)` is
+  the group of block upper triangular points.
 
 ## References
 
@@ -347,5 +350,35 @@ theorem map_mem_range_bigCellMul_iff_of_isLocalHom {A B : Type*} [CommRing A] [C
     GeneralLinear.IntegralPointsPresentation.coe_map]
   refine forall_congr' fun a ↦ ?_
   rw [Matrix.GeneralLinearGroup.val_map_apply, Matrix.det_map_toSquareBlockProp, isUnit_map_iff]
+
+variable {D} in
+/-- **The Borel-type subgroup is the group of block upper triangular points**, for the weight blocks
+ordered by decreasing height, over every commutative ring. -/
+theorem mem_borelSubgroup_iff_blockTriangular {A : Type*} [CommRing A] {g : D.points A} :
+    g ∈ D.borelSubgroup A ↔
+      ((g : Matrix.GeneralLinearGroup (Fin D.dim) A) :
+        Matrix (Fin D.dim) (Fin D.dim) A).BlockTriangular
+          (orderedWeightBlock (t.weightDegree ht) D.weight) := by
+  refine ⟨D.blockTriangular_of_mem_borelSubgroup A, fun h => ?_⟩
+  obtain ⟨⟨v, s, u⟩, hg⟩ := D.mem_range_bigCellMul_iff_forall_isUnit_det_toSquareBlockProp.mpr
+    fun a => h.isUnit_det_toSquareBlockProp (Matrix.isUnits_det_units _)
+      (p := fun j => orderedWeightBlock (t.weightDegree ht) D.weight j ≤ a)
+      fun _ _ hji hi => hji.trans hi
+  rw [bigCellMul_apply, mul_assoc] at hg
+  have hb : D.torusPoints A s * (u : D.points A) ∈ D.borelSubgroup A :=
+    mul_mem (D.range_torusPoints_le_borelSubgroup A ⟨s, rfl⟩)
+      (D.positivePoints_le_borelSubgroup A u.property)
+  -- The lower unitriangular factor `v` is block upper triangular too, so it is the identity.
+  have hv' : (v : D.points A) = g * (D.torusPoints A s * (u : D.points A))⁻¹ :=
+    eq_mul_inv_of_mul_eq hg
+  have hvtri := h.mul (D.blockTriangular_of_mem_borelSubgroup A (inv_mem hb))
+  rw [← Units.val_mul, ← Subgroup.coe_mul, ← hv'] at hvtri
+  have hv : (v : D.points A) = 1 := by
+    refine Subtype.ext <| Units.ext ?_
+    rw [Subgroup.coe_one, Units.val_one]
+    simpa only [Matrix.mul_one] using Matrix.mul_eq_of_blockUnitriangular_toDual
+      (D.blockUnitriangular_toDual_of_mem_negativePoints A v.property)
+      Matrix.blockTriangular_one Matrix.blockTriangular_one (by rwa [Matrix.mul_one])
+  rwa [← hg, hv, one_mul]
 
 end TauCeti.DynkinType.ChevalleyDatum

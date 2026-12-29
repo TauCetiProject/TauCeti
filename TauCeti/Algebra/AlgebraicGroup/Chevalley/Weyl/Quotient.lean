@@ -203,6 +203,12 @@ theorem weylSubgroupQuotientMulEquiv_mk_weylSubgroupMap [Nontrivial A] {B : Type
       weylSubgroupQuotientMulEquiv_mk_simpleWeylLift,
       weylSubgroupQuotientMulEquiv_mk_simpleWeylLift]
 
+/-- Every Weyl-group element is the class of some element of `D.weylSubgroup A`. -/
+theorem exists_weylSubgroupQuotientMulEquiv_mk_eq [Nontrivial A]
+    (w : (t.simplyConnectedRootDatum ht).weylGroup) :
+    ∃ g : N, D.weylSubgroupQuotientMulEquiv A (QuotientGroup.mk g) = w :=
+  QuotientGroup.mk_surjective.exists.mp ((D.weylSubgroupQuotientMulEquiv A).surjective w)
+
 end
 
 noncomputable section
