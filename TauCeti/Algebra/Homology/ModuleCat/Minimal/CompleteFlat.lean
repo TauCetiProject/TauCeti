@@ -93,15 +93,15 @@ its differentials. Then `C` has a deformation retract `N` whose differential `N�
 `𝔪 Nʲ`. -/
 private theorem exists_homotopyEquiv_range_d_le (C : HomologicalComplex (ModuleCat.{v} R) c)
     [∀ k, Module.Flat R (C.X k)] [∀ k, IsAdicComplete (maximalIdeal R) (C.X k)] {i j : ι}
-    (hij : c.Rel i j) (hne : i ≠ j) :
+    (hne : i ≠ j) :
     ∃ (N : HomologicalComplex (ModuleCat.{v} R) c) (e : HomotopyEquiv N C),
       e.hom ≫ e.inv = 𝟙 N ∧
         LinearMap.range (N.d i j).hom ≤ maximalIdeal R • (⊤ : Submodule R (N.X j)) := by
   have := TauCeti.IsOrthonormalizable.of_flat (R := R) (V := C.X j)
   obtain ⟨σ, hσ, hσd⟩ := TauCeti.IsOrthonormalizable.exists_comp_comp_eq_self_and_sub_mem
     (I := maximalIdeal R) (C.d i j).hom
-  obtain ⟨N, e, he, hker, -⟩ := C.exists_homotopyEquiv_of_comp_d_comp_eq (ModuleCat.ofHom σ) hij
-    hne (by ext x; exact congr($hσ x))
+  obtain ⟨N, e, he, hker, -⟩ := C.exists_homotopyEquiv_of_comp_d_comp_eq (ModuleCat.ofHom σ) hne
+    (by ext x; exact congr($hσ x))
   refine ⟨N, e, he, ?_⟩
   -- On the image `y` of `Nⁱ`, `σ ∘ d` vanishes, so `d y = d y - d (σ (d y))` lies in `𝔪 Cʲ`.
   rintro _ ⟨x, rfl⟩
@@ -170,7 +170,8 @@ theorem exists_isMinimal_homotopyEquiv_of_flat (hc : ∀ k, ¬ c.Rel k k)
   have hrel : c.Rel i j := by
     by_contra h
     simp [D.shape i j h] at hij
-  obtain ⟨N, e, he, hNij⟩ := D.exists_homotopyEquiv_range_d_le hrel fun h ↦ hc i (h ▸ hrel)
+  obtain ⟨N, e, he, hNij⟩ :=
+    D.exists_homotopyEquiv_range_d_le (i := i) (j := j) fun h ↦ hc i (h ▸ hrel)
   have hN := flat_and_isAdicComplete_of_retract e.hom e.inv he (maximalIdeal R)
   have : ∀ k, Module.Flat R (N.X k) := fun k ↦ (hN k).1
   have : ∀ k, IsAdicComplete (maximalIdeal R) (N.X k) := fun k ↦ (hN k).2

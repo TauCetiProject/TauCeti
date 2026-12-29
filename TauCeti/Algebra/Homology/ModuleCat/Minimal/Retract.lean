@@ -142,16 +142,20 @@ private noncomputable def cancelHomotopy (hij : c.Rel i j) : Homotopy (cancelMap
     · exact cancelHom_of_ne_left C σ hk
 
 variable (C σ) in
-/-- **Cancelling a block.** Let `d : Cⁱ ⟶ Cʲ`, with `c.Rel i j` and `i ≠ j`, be a differential of a
+/-- **Cancelling a block.** Let `d : Cⁱ ⟶ Cʲ`, with `i ≠ j`, be a differential of a
 complex of modules and `σ : Cʲ ⟶ Cⁱ` a map with `σ ∘ d ∘ σ = σ`. Then `C` has a deformation retract
 `N`, with chain maps `e.hom : N ⟶ C` and `e.inv : C ⟶ N` such that `e.hom ≫ e.inv = 𝟙 N` and
 `e.inv ≫ e.hom` is homotopic to `𝟙 C`, whose terms are killed by `σ ∘ d` in degree `i` and by
 `d ∘ σ` in degree `j`. The contractible summand removed is the one on which `d` restricts to an
 isomorphism `range (σ ∘ d) ≅ range (d ∘ σ)`, with inverse `σ`. -/
-theorem exists_homotopyEquiv_of_comp_d_comp_eq (hij : c.Rel i j) (hne : i ≠ j)
-    (hσ : σ ≫ C.d i j ≫ σ = σ) :
+theorem exists_homotopyEquiv_of_comp_d_comp_eq (hne : i ≠ j) (hσ : σ ≫ C.d i j ≫ σ = σ) :
     ∃ (N : HomologicalComplex (ModuleCat.{v} R) c) (e : HomotopyEquiv N C),
       e.hom ≫ e.inv = 𝟙 N ∧ e.hom.f i ≫ C.d i j ≫ σ = 0 ∧ e.hom.f j ≫ σ ≫ C.d i j = 0 := by
+  by_cases hij : c.Rel i j
+  swap
+  -- Off the shape `d = 0`, so the conditions are vacuous and `C` is its own retract.
+  · exact ⟨C, HomotopyEquiv.refl C, by simp, by simp [C.shape i j hij],
+      by simp [C.shape i j hij]⟩
   let p := cancelMap C σ
   refine ⟨kernel p, HomotopyEquiv.ofKernel p (cancelMap_idem hij hne hσ) (cancelHomotopy hij),
     by simp, ?_, ?_⟩
