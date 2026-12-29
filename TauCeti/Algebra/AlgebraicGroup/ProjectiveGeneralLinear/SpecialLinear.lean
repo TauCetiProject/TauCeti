@@ -6,9 +6,7 @@ Authors: Codex
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Center.RepresentableQuotient
-public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.CentralIsogeny
-public import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.Center.Basic
 import TauCeti.AlgebraicGeometry.GroupScheme.CentralIsogeny.Isomorphism
 
@@ -28,9 +26,8 @@ proved in `SpecialLinear.CentralIsogeny` and the centerless target from
 affine-group morphism out of `SLₙ` factors uniquely through `SLₙ ⟶ PGLₙ` iff its scheme-theoretic
 kernel contains `Z(SLₙ)` (`existsUnique_comp_conjugationMap_iff`).
 
-The homomorphism `SLₙ → PGLₙ` commutes with base change along every morphism of commutative rings
-(`SpecialLinear.baseChangeMap_conjugationMap_comp`). So the projection of `SLₙ` to its center
-quotient becomes `SLₙ → PGLₙ` after scalar extension
+Since `SLₙ → PGLₙ` commutes with base change (`SpecialLinear.baseChangeMap_conjugationMap_comp`),
+the projection of `SLₙ` to its center quotient becomes `SLₙ → PGLₙ` after scalar extension
 (`baseChangeMap_specialLinearCenterQuotientIso_hom_comp_centerQuotientι`).
 
 ## References
@@ -45,19 +42,6 @@ open CategoryTheory
 namespace TauCeti.ProjectiveGeneralLinear
 
 universe u v
-
-/-- **The homomorphism `SLₙ → PGLₙ` commutes with base change.** -/
-@[reassoc]
-theorem _root_.TauCeti.SpecialLinear.baseChangeMap_conjugationMap_comp (n : ℕ) (R : Type u)
-    [CommRing R] (K : Type (max u v)) [CommRing K] [Algebra R K] :
-    CommHopfAlgCat.baseChangeMap (K := K) (SpecialLinear.conjugationMap n R) ≫
-        (SpecialLinear.coordinateHopfAlgebraBaseChangeIso R K n).hom =
-      (coordinateHopfAlgebraBaseChangeIso n R K).hom ≫ SpecialLinear.conjugationMap n K := by
-  rw [SpecialLinear.conjugationMap_def, SpecialLinear.conjugationMap_def,
-    ← baseChangeMap_conjugationMap_comp_assoc,
-    ← SpecialLinear.baseChangeMap_coordinateMap_comp_coordinateHopfAlgebraBaseChangeIso_hom]
-  rw [← CommHopfAlgCat.baseChangeFunctor_map, ← CommHopfAlgCat.baseChangeFunctor_map,
-    ← CommHopfAlgCat.baseChangeFunctor_map, Functor.map_comp, Category.assoc]
 
 variable (n : ℕ) (k : Type u) [Field k]
 

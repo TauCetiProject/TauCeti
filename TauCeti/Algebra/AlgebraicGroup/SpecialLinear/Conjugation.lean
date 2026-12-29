@@ -6,7 +6,8 @@ Authors: Codex
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Points
-public import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.Conjugation
+public import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.BaseChange
+public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Projective
 import TauCeti.LinearAlgebra.Matrix.Determinant.Involution
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ProjGenLinGroup.Determinant
@@ -20,7 +21,8 @@ the conjugation matrix of the generic matrix of `SLₙ` and its inverse. Over ev
 value algebra it sends a determinant-one matrix to its inner automorphism of the matrix
 algebra. Over a field, its scheme-theoretic kernel is the represented centre of `SLₙ`, which
 for positive `n` is `μₙ`. This identifies the whole kernel scheme, including its infinitesimal
-structure when the characteristic divides `n`.
+structure when the characteristic divides `n`. The morphism commutes with base change
+(`TauCeti.SpecialLinear.baseChangeMap_conjugationMap_comp`).
 
 A class of invertible matrices over a commutative ring lifts to `SLₙ` exactly when its determinant
 is an `n`-th power (`TauCeti.SpecialLinear.pointOfMatrix_mem_range_mapDomain_conjugationMap_iff`).
@@ -40,7 +42,7 @@ open CategoryTheory WithConv
 
 namespace TauCeti.SpecialLinear
 
-universe u w
+universe u v w
 
 noncomputable section
 
@@ -55,6 +57,20 @@ def conjugationMap (R : Type u) [CommRing R] :
 theorem conjugationMap_def (R : Type u) [CommRing R] :
     conjugationMap n R =
       ProjectiveGeneralLinear.conjugationMap n R ≫ coordinateMap R n := (rfl)
+
+/-- **The homomorphism `SLₙ → PGLₙ` commutes with base change.** -/
+@[reassoc]
+theorem baseChangeMap_conjugationMap_comp (R : Type u) [CommRing R] (K : Type (max u v))
+    [CommRing K] [Algebra R K] :
+    CommHopfAlgCat.baseChangeMap (K := K) (conjugationMap n R) ≫
+        (coordinateHopfAlgebraBaseChangeIso R K n).hom =
+      (ProjectiveGeneralLinear.coordinateHopfAlgebraBaseChangeIso n R K).hom ≫
+        conjugationMap n K := by
+  rw [conjugationMap_def, conjugationMap_def,
+    ← ProjectiveGeneralLinear.baseChangeMap_conjugationMap_comp_assoc,
+    ← baseChangeMap_coordinateMap_comp_coordinateHopfAlgebraBaseChangeIso_hom,
+    ← CommHopfAlgCat.baseChangeFunctor_map, ← CommHopfAlgCat.baseChangeFunctor_map,
+    ← CommHopfAlgCat.baseChangeFunctor_map, Functor.map_comp, Category.assoc]
 
 /-- **`SLₙ → PGLₙ` in coordinates**: the conjugation homomorphism sends the generic matrix of
 `GL_{n²}`, read in `O(PGLₙ)`, to the conjugation matrix of the generic matrix `X` of `SLₙ`, whose
