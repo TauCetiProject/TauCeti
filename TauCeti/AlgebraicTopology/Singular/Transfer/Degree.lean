@@ -148,7 +148,9 @@ theorem injective_homologyMap_singularTransfer (hp : IsCoveringMap p) {d : ℕ}
   have hfin (b : B) : Finite ↥(p ⁻¹' {b}) :=
     Nat.finite_of_card_ne_zero (by rw [hd b]; rintro rfl; exact hdne Nat.cast_zero)
   -- Natural-number scaling is linear even when the coefficient division ring is noncommutative.
-  refine LinearMap.injective_of_comp_eq_smul_id (a := d) ?_ ?_
+  refine LinearMap.injective_of_comp_eq_smul_id
+    (g := (SSet.homologyMap (TopCat.toSSet.map p) (ModuleCat.of k k) n).hom)
+    (a := d) ?_ ?_
   · intro x y hxy
     apply (IsSMulRegular.of_ne_zero hdne)
     simpa only [Nat.cast_smul_eq_nsmul] using hxy
