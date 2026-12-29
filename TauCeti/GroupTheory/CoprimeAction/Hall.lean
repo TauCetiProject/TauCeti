@@ -111,7 +111,7 @@ private theorem IsHallFor.exists_mem_fixedPoints_subgroup_le_conj_smul_of_coprim
     have hN : IsPiGroup {p} N := isPiGroup_piCore _ G
     have hNbot : N ≠ ⊥ :=
       ne_bot_of_le_ne_bot hQ (le_piCore ((isPiGroup_singleton_iff hp).2 hQp))
-    have hNA (a : A) : a • N = N := (inferInstance : N.Characteristic).smul_eq a
+    have hNA (a : A) : a • N = N := Subgroup.Characteristic.smul_eq a N
     have : MulAction.QuotientAction A N := MulAction.quotientAction_of_smul_mem fun a b hb =>
       hNA a ▸ Subgroup.smul_mem_pointwise_smul b a N hb
     have hcopN := hcop.coprime_dvd_right N.card_subgroup_dvd_card

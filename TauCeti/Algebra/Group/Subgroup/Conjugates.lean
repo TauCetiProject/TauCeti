@@ -103,9 +103,9 @@ variable {α G : Type*} [Monoid α] [Group G] [MulDistribMulAction α G]
 `a • H` by `a • g`. -/
 theorem smul_conj_smul (a : α) (g : G) (H : Subgroup G) :
     a • MulAut.conj g • H = MulAut.conj (a • g) • a • H := by
-  ext x
-  simp only [mem_smul_pointwise_iff_exists, exists_exists_and_eq_and, MulAut.smul_def,
-    MulAut.conj_apply, smul_mul', smul_inv']
+  rw [pointwise_smul_def (a := a) (MulAut.conj g • H), pointwise_smul_def (a := a) H]
+  -- `MulDistribMulAction.toMonoidEnd α G a` evaluates to `a • g` at `g`.
+  exact H.map_conj_smul (MulDistribMulAction.toMonoidEnd α G a) g
 
 /-- For an action by endomorphisms, the conjugate of an invariant subgroup by a fixed point is
 invariant. -/

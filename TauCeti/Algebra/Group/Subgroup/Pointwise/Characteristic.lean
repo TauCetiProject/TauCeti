@@ -19,8 +19,9 @@ public section
 open scoped Pointwise
 
 /-- A group action by automorphisms fixes every characteristic subgroup. -/
+@[simp]
 theorem Subgroup.Characteristic.smul_eq {A G : Type*} [Group A] [Group G] [MulDistribMulAction A G]
-    {H : Subgroup G} (h : H.Characteristic) (a : A) : a • H = H := by
+    (a : A) (H : Subgroup G) [h : H.Characteristic] : a • H = H := by
   have heq : MulDistribMulAction.toMonoidEnd A G a =
       (MulDistribMulAction.toMulEquiv G a).toMonoidHom := by
     -- Both homomorphisms evaluate to `a • x` at each `x`.
