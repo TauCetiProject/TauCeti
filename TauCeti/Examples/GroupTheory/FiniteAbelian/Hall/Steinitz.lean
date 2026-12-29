@@ -71,8 +71,8 @@ private theorem hallMul_one_two_add_oneOne (hp : p.Prime) :
       single ⟨3, .indiscrete 3⟩ 1 +
         single ⟨3, Nat.Partition.singletonSecondRow 1⟩ (2 * p + 1 : ℤ) +
           single (columnClass 3) ((p + 1) * (p ^ 2 + p + 1) : ℤ) := by
-  rw [map_add, hallMul_one_two hp, ← mul_one (p + 1 : ℤ), ← smul_eq_mul, ← Finsupp.smul_single,
-    map_smul, hallMul_one_oneOne hp]
+  rw [map_add, hallMul_one_two hp, ← Finsupp.smul_single_one (columnClass 2) (p + 1 : ℤ), map_smul,
+    hallMul_one_oneOne hp]
   ext L
   simp only [add_apply, smul_apply, Finsupp.single_apply, smul_eq_mul]
   split_ifs <;> ring

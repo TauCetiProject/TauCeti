@@ -269,8 +269,9 @@ theorem elementaryProduct_eq_columnProduct (p : ℕ) (A : FinAbPGroupClass) :
   funext j
   rw [YoungDiagram.rowLen_transpose]
 
-/-- The diagram of `(1^n)` has the single column `n`, so its column product is the class
-`u_{(1^n)}` itself. -/
+/-- The column product of `(1^n)` is the class `u_{(1^n)}` itself. For `n > 0` the diagram of
+`(1^n)` has the single column `n`; for `n = 0` the diagram is empty, and the empty product is the
+unit `u_∅ = u_{(1^0)}`. -/
 @[simp]
 theorem elementaryProduct_columnClass {p : ℕ} (hp : 1 < p) (n : ℕ) :
     elementaryProduct p (columnClass n) = single (columnClass n) 1 := by
