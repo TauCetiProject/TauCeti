@@ -9,7 +9,6 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Steinberg.Matsumot
 public import TauCeti.NumberTheory.KTheory.Rat.AlgebraicK2
 
 import TauCeti.NumberTheory.Padics.PadicNumbers
-import TauCeti.NumberTheory.Padics.PadicVal.Rat
 
 /-!
 # Checks for the unramified subgroup of `K₂`
