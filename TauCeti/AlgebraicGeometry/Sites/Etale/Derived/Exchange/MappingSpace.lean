@@ -47,15 +47,12 @@ instance isKInjective_smallEtalePushforward
 /-- The comparison from the Hom complex out of resolved inverse image to the Hom complex
 into termwise direct image of a K-injective complex induces a weak homotopy equivalence
 of Dold–Kan mapping space models for the derived étale adjunction. -/
-theorem isWeakHomotopyEquivalence_doldKan_smallEtaleAdjunction_linearHomComplexReplacementMap
+theorem isWeakHomotopyEquivalence_cochainToSSet_smallEtaleAdjunction_linearHomComplexReplacementMap
     (K : CochainComplex (Sheaf Y.smallEtaleTopology (ModuleCat.{u} Λ)) ℤ)
     (I : CochainComplex (Sheaf X.smallEtaleTopology (ModuleCat.{u} Λ)) ℤ) [I.IsKInjective] :
-    SSet.IsWeakHomotopyEquivalence (Functor.whiskerRight
-      (Idempotents.DoldKan.Γ.map (HomologicalComplex.truncLE'Map
-        ((f.smallEtaleAdjunction (ModuleCat.{u} Λ)).linearHomComplexReplacementMap ℤ K I)
-        ComplexShape.embeddingDownNat))
-      (CategoryTheory.forget (ModuleCat ℤ))) :=
-  Adjunction.isWeakHomotopyEquivalence_doldKan_linearHomComplexReplacementMap ℤ
+    SSet.IsWeakHomotopyEquivalence ((TauCeti.cochainToSSet ℤ).map
+      ((f.smallEtaleAdjunction (ModuleCat.{u} Λ)).linearHomComplexReplacementMap ℤ K I)) :=
+  Adjunction.isWeakHomotopyEquivalence_cochainToSSet_linearHomComplexReplacementMap ℤ
     (f.smallEtaleAdjunction (ModuleCat.{u} Λ)) K I
 
 end AlgebraicGeometry.Scheme.Hom

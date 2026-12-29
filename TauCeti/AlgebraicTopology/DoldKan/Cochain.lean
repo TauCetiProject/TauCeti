@@ -35,11 +35,9 @@ universe u
 
 noncomputable section
 
-variable (R : Type u)
-
 section Ring
 
-variable [Ring R]
+variable (R : Type*) [Ring R]
 
 /-- Send a cochain complex to the underlying simplicial set of the Dold–Kan image of its
 good homological truncation. The values of this functor are Kan complexes.
@@ -89,7 +87,7 @@ instance (K : CochainComplex (ModuleCat.{u} R) ℤ) :
 
 end Ring
 
-variable [CommRing R]
+variable (R : Type u) [CommRing R]
 
 /-- The functor to simplicial sets uses the Alexander–Whitney lax monoidal structure
 on Dold–Kan and the lax monoidal good truncation. -/

@@ -29,12 +29,10 @@ variable (R : Type*) [Ring R] {C : Type u₁} {D : Type u₂} [Category.{v} C] [
 
 /-- The Hom-complex replacement comparison for a K-injective target induces a weak homotopy
 equivalence on the underlying simplicial sets after good truncation and Dold–Kan. -/
-theorem isWeakHomotopyEquivalence_doldKan_linearHomComplexReplacementMap
+theorem isWeakHomotopyEquivalence_cochainToSSet_linearHomComplexReplacementMap
     (K : CochainComplex C ℤ) (I : CochainComplex D ℤ) [I.IsKInjective] :
-    SSet.IsWeakHomotopyEquivalence (Functor.whiskerRight
-      (Idempotents.DoldKan.Γ.map (HomologicalComplex.truncLE'Map
-        (adj.linearHomComplexReplacementMap R K I) ComplexShape.embeddingDownNat))
-      (forget (ModuleCat R))) :=
-  TauCeti.isWeakHomotopyEquivalence_doldKan_truncLE'Map _ (fun _ ↦ inferInstance)
+    SSet.IsWeakHomotopyEquivalence
+      ((TauCeti.cochainToSSet R).map (adj.linearHomComplexReplacementMap R K I)) :=
+  TauCeti.isWeakHomotopyEquivalence_cochainToSSet_map _ (fun _ ↦ inferInstance)
 
 end CategoryTheory.Adjunction

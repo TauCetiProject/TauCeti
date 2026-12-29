@@ -13,8 +13,8 @@ import TauCeti.AlgebraicTopology.SimplicialSet.Vertex
 # Vertex translation of simplicial groups
 
 Right multiplication by the degeneracies of a fixed vertex defines an automorphism of the
-underlying simplicial set. For simplicial modules, translation sends zero to the chosen vertex
-and commutes with linear maps, so weak equivalences can be checked at the zero basepoint.
+underlying simplicial set. Translation sends the identity to the chosen vertex and commutes
+with group homomorphisms, so weak equivalences can be checked at the identity basepoint.
 -/
 
 public section
@@ -53,6 +53,77 @@ theorem mulVertexTranslation_inv_app_apply (x : X _⦋0⦌) (Δ : SimplexCategor
     (mulVertexTranslation hX x).inv.app Δ a = a / X.map (Δ.unop.const ⦋0⦌ 0).op x := by
   rfl
 
+/-- Translation sends the identity vertex to the translating vertex. -/
+theorem mulVertexTranslation_hom_app_one (x : X _⦋0⦌) :
+    (mulVertexTranslation hX x).hom.app _ 1 = x := by
+  simp [SimplexCategory.const_eq_id]
+
+variable {Y : SSet.{u}} [∀ n, Group (Y.obj n)]
+  (hY : ∀ ⦃m n : SimplexCategoryᵒᵖ⦄ (f : m ⟶ n) (a b : Y.obj m),
+    Y.map f (a * b) = Y.map f a * Y.map f b)
+  (g : X ⟶ Y) (hg : ∀ n (a b : X.obj n), g.app n (a * b) = g.app n a * g.app n b)
+
+include hg in
+/-- Vertex translation commutes with degreewise multiplicative maps. -/
+theorem mulVertexTranslation_hom_naturality (x : X _⦋0⦌) :
+    (mulVertexTranslation hX x).hom ≫ g =
+      g ≫ (mulVertexTranslation hY (g.app _ x)).hom := by
+  ext Δ a
+  -- Evaluate the two composites as functions on simplices.
+  change g.app Δ ((mulVertexTranslation hX x).hom.app Δ a) =
+    (mulVertexTranslation hY (g.app _ x)).hom.app Δ (g.app Δ a)
+  rw [mulVertexTranslation_hom_app_apply, mulVertexTranslation_hom_app_apply, hg]
+  exact congrArg (g.app Δ a * ·)
+    (ConcreteCategory.congr_hom (g.naturality (Δ.unop.const ⦋0⦌ 0).op) x)
+
+include hX hY in
+open KanComplex in
+/-- A degreewise multiplicative map of simplicial groups that is bijective on homotopy classes
+of pointed simplices at the identity in degree `n` is bijective in that degree at every vertex. -/
+theorem bijective_π_map_of_bijective_π_map_one {n : ℕ}
+    (hπ : Function.Bijective (π.map (n := n) g
+      (map_one (MonoidHom.mk' (g.app (Opposite.op ⦋0⦌)) (hg _)))))
+    (x : X _⦋0⦌) : Function.Bijective (π.map (n := n) g (x := x) rfl) := by
+  let := kanComplex_of_group hX
+  let := kanComplex_of_group hY
+  have hone : g.app (Opposite.op ⦋0⦌) 1 = 1 :=
+    map_one (MonoidHom.mk' (g.app (Opposite.op ⦋0⦌)) (hg _))
+  -- Conjugate the map at `x` by the two translations from the identity.
+  let tx := (mulVertexTranslation hX x).hom
+  let ty := (mulVertexTranslation hY (g.app _ x)).hom
+  have hx : tx.app _ 1 = x := mulVertexTranslation_hom_app_one hX x
+  have hy : ty.app _ 1 = g.app _ x := mulVertexTranslation_hom_app_one hY (g.app _ x)
+  have htx := π.bijective_map_of_isWeakHomotopyEquivalence (n := n) tx 1 hx
+  have hty := π.bijective_map_of_isWeakHomotopyEquivalence (n := n) ty 1 hy
+  rw [← Function.Bijective.of_comp_iff _ htx]
+  have hleft : (tx ≫ g).app (Opposite.op ⦋0⦌) 1 = g.app (Opposite.op ⦋0⦌) x := by
+    rw [SSet.comp_app, types_comp_apply, hx]
+  have hright : (g ≫ ty).app (Opposite.op ⦋0⦌) 1 = g.app (Opposite.op ⦋0⦌) x := by
+    rw [SSet.comp_app, types_comp_apply, hone, hy]
+  have he := π.bijective_map_congr (n := n)
+    (mulVertexTranslation_hom_naturality hX hY g hg x) hleft hright
+  rw [← π.map_comp tx hx g rfl hleft, he]
+  exact (π.map_comp g hone ty hy hright).symm ▸ hty.comp hπ
+
+include hX hY in
+open KanComplex in
+/-- For a degreewise multiplicative map of simplicial groups, bijectivity on homotopy groups
+at the identity implies a weak homotopy equivalence. -/
+theorem isWeakHomotopyEquivalence_of_bijective_π_map_one
+    (hπ : ∀ n, Function.Bijective (π.map (n := n) g
+      (map_one (MonoidHom.mk' (g.app (Opposite.op ⦋0⦌)) (hg _))))) :
+    IsWeakHomotopyEquivalence g := by
+  let := kanComplex_of_group hX
+  let := kanComplex_of_group hY
+  refine (isWeakHomotopyEquivalence_iff_bijective_mapπ₀_and_bijective_π_map g).2 ⟨?_, ?_⟩
+  · convert ((π.zeroEquiv _ _).bijective.comp (hπ 0)).comp (π.zeroEquiv _ _).symm.bijective
+    ext a
+    have hone : g.app (Opposite.op ⦋0⦌) 1 = 1 :=
+      map_one (MonoidHom.mk' (g.app (Opposite.op ⦋0⦌)) (hg _))
+    simpa only [Function.comp_apply, Equiv.apply_symm_apply] using
+      (π.zeroEquiv_map g hone ((π.zeroEquiv X 1).symm a)).symm
+  · exact fun x n ↦ bijective_π_map_of_bijective_π_map_one hX hY g hg (hπ (n + 1)) x
+
 end Group
 
 section AddGroup
@@ -78,6 +149,25 @@ theorem addVertexTranslation_hom_app_apply (x : X _⦋0⦌) (Δ : SimplexCategor
 theorem addVertexTranslation_inv_app_apply (x : X _⦋0⦌) (Δ : SimplexCategoryᵒᵖ) (a : X.obj Δ) :
     (addVertexTranslation hX x).inv.app Δ a = a - X.map (Δ.unop.const ⦋0⦌ 0).op x := by
   rfl
+
+include hX in
+open KanComplex in
+/-- For a degreewise additive map of simplicial groups, bijectivity on homotopy groups
+at zero implies a weak homotopy equivalence. -/
+theorem isWeakHomotopyEquivalence_of_bijective_π_map_zero
+    {Y : SSet.{u}} [∀ n, AddGroup (Y.obj n)]
+    (hY : ∀ ⦃m n : SimplexCategoryᵒᵖ⦄ (f : m ⟶ n) (a b : Y.obj m),
+      Y.map f (a + b) = Y.map f a + Y.map f b)
+    (g : X ⟶ Y) (hg : ∀ n (a b : X.obj n), g.app n (a + b) = g.app n a + g.app n b)
+    (hπ : ∀ n, Function.Bijective (π.map (n := n) g
+      (map_zero (AddMonoidHom.mk' (g.app (Opposite.op ⦋0⦌)) (hg _))))) :
+    IsWeakHomotopyEquivalence g :=
+  letI (n : SimplexCategoryᵒᵖ) : Group (X.obj n) :=
+    inferInstanceAs (Group (Multiplicative (X.obj n)))
+  letI (n : SimplexCategoryᵒᵖ) : Group (Y.obj n) :=
+    inferInstanceAs (Group (Multiplicative (Y.obj n)))
+  isWeakHomotopyEquivalence_of_bijective_π_map_one
+    (fun _ _ f a b ↦ hX f a b) (fun _ _ f a b ↦ hY f a b) g hg hπ
 
 end AddGroup
 
@@ -110,67 +200,5 @@ theorem vertexTranslation_inv_app_apply (M : SimplicialObject (ModuleCat.{u} R))
     (dsimp% only [Functor.comp_obj] (M.vertexTranslation x).inv.app Δ a) =
       a - M.map (Δ.unop.const ⦋0⦌ 0).op x := by
   rfl
-
-/-- Translation sends the zero vertex to the translating vertex. -/
-theorem vertexTranslation_hom_app_zero (M : SimplicialObject (ModuleCat.{u} R)) (x : M _⦋0⦌) :
-    (M.vertexTranslation x).hom.app _ (0 : M _⦋0⦌) = x := by
-  rw [vertexTranslation_hom_app_apply]
-  simp [SimplexCategory.const_eq_id]
-
-/-- Vertex translation commutes with maps of simplicial modules. -/
-theorem vertexTranslation_hom_naturality {M N : SimplicialObject (ModuleCat.{u} R)}
-    (f : M ⟶ N) (x : M _⦋0⦌) :
-    (M.vertexTranslation x).hom ≫ Functor.whiskerRight f (forget (ModuleCat R)) =
-      Functor.whiskerRight f (forget (ModuleCat R)) ≫ (N.vertexTranslation (f.app _ x)).hom := by
-  ext Δ a
-  -- Evaluate the compositions in the underlying simplicial sets.
-  change f.app Δ ((M.vertexTranslation x).hom.app Δ a) =
-    (N.vertexTranslation (f.app _ x)).hom.app Δ (f.app Δ a)
-  rw [vertexTranslation_hom_app_apply, vertexTranslation_hom_app_apply, map_add, add_right_inj]
-  exact ConcreteCategory.congr_hom (f.naturality (Δ.unop.const ⦋0⦌ 0).op) x
-
-open SSet SSet.KanComplex in
-/-- A map of simplicial modules that is bijective on homotopy classes of pointed simplices
-at zero in degree `n` is bijective in that degree at every vertex. -/
-theorem bijective_π_map_of_bijective_π_map_zero
-    {M N : SimplicialObject (ModuleCat.{u} R)} (g : M ⟶ N) {n : ℕ}
-    (hπ : Function.Bijective (π.map (n := n) (Functor.whiskerRight g (forget (ModuleCat R)))
-      (map_zero (g.app (Opposite.op ⦋0⦌)).hom))) (x : M _⦋0⦌) :
-    Function.Bijective (π.map (n := n) (Functor.whiskerRight g (forget (ModuleCat R)))
-      (x := x) rfl) := by
-  let g' := Functor.whiskerRight g (forget (ModuleCat R))
-  have hzero : g'.app (Opposite.op ⦋0⦌) (0 : M _⦋0⦌) = (0 : N _⦋0⦌) :=
-    map_zero (g.app (Opposite.op ⦋0⦌)).hom
-  -- Conjugate the map at `x` by the two translations from zero.
-  let tx := (M.vertexTranslation x).hom
-  let ty := (N.vertexTranslation (g'.app _ x)).hom
-  have hx : tx.app _ (0 : M _⦋0⦌) = x := M.vertexTranslation_hom_app_zero x
-  have hy : ty.app _ (0 : N _⦋0⦌) = g'.app _ x := N.vertexTranslation_hom_app_zero (g.app _ x)
-  have htx := π.bijective_map_of_isWeakHomotopyEquivalence (n := n) tx (0 : M _⦋0⦌) hx
-  have hty := π.bijective_map_of_isWeakHomotopyEquivalence (n := n) ty (0 : N _⦋0⦌) hy
-  rw [← Function.Bijective.of_comp_iff _ htx]
-  have hleft : (tx ≫ g').app (Opposite.op ⦋0⦌) (0 : M _⦋0⦌) = g'.app (Opposite.op ⦋0⦌) x := by
-    rw [SSet.comp_app, types_comp_apply, hx]
-  have hright : (g' ≫ ty).app (Opposite.op ⦋0⦌) (0 : M _⦋0⦌) = g'.app (Opposite.op ⦋0⦌) x := by
-    rw [SSet.comp_app, types_comp_apply, hzero, hy]
-  have he := π.bijective_map_congr (n := n)
-    (vertexTranslation_hom_naturality g x) hleft hright
-  rw [← π.map_comp tx hx g' rfl hleft, he]
-  exact (π.map_comp g' hzero ty hy hright).symm ▸ hty.comp hπ
-
-open SSet SSet.KanComplex in
-/-- For a map of simplicial modules, bijectivity on homotopy groups at zero implies a weak
-homotopy equivalence. Translation transports bijectivity to any other basepoint. -/
-theorem isWeakHomotopyEquivalence_of_bijective_π_map_zero
-    {M N : SimplicialObject (ModuleCat.{u} R)} (g : M ⟶ N)
-    (hπ : ∀ n, Function.Bijective (π.map (n := n) (Functor.whiskerRight g (forget (ModuleCat R)))
-      (map_zero (g.app (Opposite.op ⦋0⦌)).hom))) :
-    IsWeakHomotopyEquivalence (Functor.whiskerRight g (forget (ModuleCat R))) := by
-  let g' := Functor.whiskerRight g (forget (ModuleCat R))
-  refine (isWeakHomotopyEquivalence_iff_bijective_mapπ₀_and_bijective_π_map g').2 ⟨?_, ?_⟩
-  · convert ((π.zeroEquiv _ _).bijective.comp (hπ 0)).comp (π.zeroEquiv _ _).symm.bijective
-    ext a
-    rw [Function.comp_apply, Function.comp_apply, π.zeroEquiv_map, Equiv.apply_symm_apply]
-  · exact fun x n ↦ bijective_π_map_of_bijective_π_map_zero g (hπ (n + 1)) x
 
 end CategoryTheory.SimplicialObject

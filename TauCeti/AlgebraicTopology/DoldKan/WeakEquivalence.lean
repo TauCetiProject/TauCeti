@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicTopology.DoldKan.Cochain
 public import TauCeti.AlgebraicTopology.DoldKan.HomotopyGroups
 public import TauCeti.AlgebraicTopology.SimplicialSet.KanComplex.Whitehead
 import TauCeti.AlgebraicTopology.SimplicialSet.KanComplex.SimplicialGroup.Translation
@@ -53,18 +54,29 @@ theorem isWeakHomotopyEquivalence_doldKan
       (HomologicalComplex.homologyMap f (n + 1))).comp
         (Additive.toMul.symm.trans (K.doldKanPiAddEquivHomology n).toEquiv).bijective) using 1
     exact funext (K.doldKanPiAddEquivHomology_map f n)
-  exact SimplicialObject.isWeakHomotopyEquivalence_of_bijective_π_map_zero g
+  let (Δ : SimplexCategoryᵒᵖ) : AddGroup ((M ⋙ forget (ModuleCat R)).obj Δ) :=
+    inferInstanceAs (AddGroup (M.obj Δ))
+  let (Δ : SimplexCategoryᵒᵖ) : AddGroup ((N ⋙ forget (ModuleCat R)).obj Δ) :=
+    inferInstanceAs (AddGroup (N.obj Δ))
+  exact SSet.isWeakHomotopyEquivalence_of_bijective_π_map_zero
+    (X := M ⋙ forget (ModuleCat R)) (Y := N ⋙ forget (ModuleCat R))
+    (fun _ _ θ a b ↦ map_add (M.map θ).hom a b)
+    (fun _ _ θ a b ↦ map_add (N.map θ).hom a b) g'
+    (fun Δ a b ↦ map_add (g.app Δ).hom a b)
     (fun n ↦ Nat.casesOn n hb₀ hbπ)
 
 /-- Good truncation to nonpositive cohomological degrees followed by Dold–Kan sends a map
 that is a quasi-isomorphism in those degrees to a weak equivalence of underlying simplicial sets. -/
-theorem isWeakHomotopyEquivalence_doldKan_truncLE'Map
+theorem isWeakHomotopyEquivalence_cochainToSSet_map
     {K L : CochainComplex (ModuleCat.{u} R) ℤ} (f : K ⟶ L)
     (hf : ∀ n : ℕ, QuasiIsoAt f (ComplexShape.embeddingDownNat.f n)) :
-    IsWeakHomotopyEquivalence (Functor.whiskerRight
-      (Idempotents.DoldKan.Γ.map (HomologicalComplex.truncLE'Map f ComplexShape.embeddingDownNat))
-      (forget (ModuleCat R))) := by
-  have := (HomologicalComplex.quasiIso_truncLE'Map_iff f).2 hf
-  exact isWeakHomotopyEquivalence_doldKan _
+    IsWeakHomotopyEquivalence ((cochainToSSet R).map f) := by
+  let f' := (ComplexShape.embeddingDownNat.truncLE'Functor (ModuleCat R)).map f
+  let : QuasiIso f' := (HomologicalComplex.quasiIso_truncLE'Map_iff f).2 hf
+  let := isWeakHomotopyEquivalence_doldKan f'
+  let : IsWeakHomotopyEquivalence ((cochainToSSet R).map f ≫ eqToHom (cochainToSSet_obj R L)) := by
+    rw [cochainToSSet_map_comp_eqToHom]
+    infer_instance
+  exact IsWeakHomotopyEquivalence.of_postcomp _ (eqToHom (cochainToSSet_obj R L))
 
 end TauCeti
