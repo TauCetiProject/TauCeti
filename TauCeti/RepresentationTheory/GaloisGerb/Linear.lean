@@ -86,7 +86,7 @@ variable {V W} in
 @[simp] theorem add_hom (g g' : V ⟶ W) :
     (g + g').hom = g.hom + g'.hom := (rfl)
 
-/-- Addition distributes over composition of gerb morphisms. -/
+/-- Composition of gerb morphisms distributes over addition in both arguments. -/
 instance : Preadditive (GerbRep.{f, k, x, e, v} S rho) where
   add_comp _ _ _ g h j := by
     apply hom_ext
@@ -106,7 +106,7 @@ variable {V W} in
     letI : SMulCommClass E F K := SMul.comp.smulCommClass S.rightHom
     (c • g).hom = c • g.hom := (rfl)
 
-/-- Scalar multiplication on gerb morphisms is linear in both composition slots. -/
+/-- Composition of gerb morphisms is `F`-linear in each argument. -/
 instance : Linear F (GerbRep.{f, k, x, e, v} S rho) where
   smul_comp _ _ _ c g h := by
     let := MulSemiringAction.compHom K S.rightHom
