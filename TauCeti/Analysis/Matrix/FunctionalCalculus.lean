@@ -210,8 +210,10 @@ theorem IsHermitian.cfc_map_starAlgHom {𝕜' : Type*} [RCLike 𝕜'] (hA : A.Is
     (φ : 𝕜 →⋆ₐ[ℝ] 𝕜') (f : ℝ → ℝ) : cfc f (A.map φ) = (cfc f A).map φ := by
   let Φ : Matrix n n 𝕜 →⋆ₐ[ℝ] Matrix n n 𝕜' := { φ.toAlgHom.mapMatrix with map_star' := star_map φ }
   have hΦ : Continuous Φ := LinearMap.continuous_of_finiteDimensional Φ.toAlgHom.toLinearMap
-  exact (Φ.map_cfc f A (A.finite_real_spectrum.continuousOn f) hΦ hA.isSelfAdjoint
-    (hA.isSelfAdjoint.map Φ)).symm
+  have hΦ' (M : Matrix n n 𝕜) : Φ M = M.map φ := AlgHom.mapMatrix_apply φ.toAlgHom M
+  have h := Φ.map_cfc f A (A.finite_real_spectrum.continuousOn f) hΦ hA.isSelfAdjoint
+    (hA.isSelfAdjoint.map Φ)
+  simpa only [hΦ'] using h.symm
 
 /-- **The functional calculus commutes with transposition**: `cfc f Aᵀ = (cfc f A)ᵀ`. -/
 @[simp]

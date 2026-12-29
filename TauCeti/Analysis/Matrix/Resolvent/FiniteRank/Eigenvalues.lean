@@ -13,6 +13,7 @@ import TauCeti.Analysis.Matrix.Resolvent.Secular
 import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Pi.Coordinates
+import TauCeti.Topology.Instances.Matrix
 
 /-!
 # Outlier eigenvalues of finite-rank perturbations
@@ -23,8 +24,9 @@ compressed resolvents `(U k)ᴴ (H k - x)⁻¹ U k` tend to `s x • 1` for `x >
 function `1 + θ i * s x` is negative for `b < x < ρ i` and positive for `x > max b (ρ i)`. Then the
 outliers of `B k`, its eigenvalues that stay above some `y > b`, tend to the points `ρ i > b`,
 counted with multiplicity, and all other eigenvalues of `B k` eventually lie below every `y > b`.
-Suppose in addition that for every `y < b` the number of eigenvalues of `H k` greater than `y` tends
-to infinity. Then each eigenvalue of `B k` of fixed index beyond the outliers tends to the edge `b`.
+Let `r` be an index beyond the outliers, and suppose in addition that for every `y < b` eventually
+more than `r + d` eigenvalues of `H k` are greater than `y`, where `d` is the number of columns of
+`U k`. Then the eigenvalue of `B k` with index `r`, in decreasing order, tends to the edge `b`.
 
 The proof counts eigenvalues by inertia. Fix `x > b` different from every `ρ i`. Test vectors
 `(H k - x)⁻¹ U a` show that `B k` eventually has at least as many eigenvalues above `x` as there are
@@ -229,7 +231,7 @@ theorem eventually_card_le_card_lt_eigenvalues₀_of_tendsto_resolvent
       (fun a ha ↦ hpos a fun i hi ↦ ha i (by simpa using hi)) (hB k)
   · -- The diagonal entries of the isotropic resolvent are nonpositive, so `σ > 0` is impossible.
     have hσ' : 0 < σ := hσ.lt_of_ne (by rintro rfl; norm_num at hi)
-    have hii := (RCLike.continuous_re.tendsto _).comp ((hiso.apply_nhds i).apply_nhds i)
+    have hii := (RCLike.continuous_re.tendsto _).comp (tendsto_iff_tendsto_apply.1 hiso i i)
     rw [Matrix.smul_apply, one_apply_eq, smul_eq_mul, mul_one, RCLike.ofReal_re] at hii
     filter_upwards [hx, hii.eventually_const_lt hσ'] with k hk hk'
     refine absurd hk' (not_lt.2 ?_)
@@ -356,13 +358,15 @@ Theorem 2.1). Under the hypotheses on `H k`, `U k` and `ρ` of
 `TauCeti.eventually_forall_eigenvalues_notMem_of_tendsto_resolvent`, let `c ≥ b` and let `r` be an
 index such that at most `r` of the points `ρ i` exceed `c` and, if `c > b`, more than `r` of them
 are at least `c`. In other words, `c` has index `r` in the decreasing sequence of the points
-`ρ i > b`, continued by `b, b, …`. In the case `c = b` suppose also that for every `y < b` the
-number of eigenvalues of `H k` greater than `y` tends to infinity. Then the eigenvalue `μ k` with
-index `r` of `H k + U Θ Uᴴ`, in decreasing order, tends to `c`. Here `μ k` need only be this
-eigenvalue eventually, so some of the matrices may have size at most `r`. -/
-theorem tendsto_eigenvalues₀_of_tendsto_resolvent {c : ℝ} (hc : b ≤ c)
-    (hbulk : c = b → ∀ y, y < b → Tendsto (fun k ↦ #{j | y < (hH k).eigenvalues₀ j}) l atTop)
-    {r : ℕ} (hr : #{i | c < ρ i} ≤ r) (hr' : b < c → r < #{i | c ≤ ρ i}) {μ : κ → ℝ}
+`ρ i > b`, continued by `b, b, …`. In the case `c = b` suppose also that for every `y < b`
+eventually more than `r + d` eigenvalues of `H k` are greater than `y`, where `d = Fintype.card m`
+is the number of columns of `U k`. Then the eigenvalue `μ k` with index `r` of `H k + U Θ Uᴴ`, in
+decreasing order, tends to `c`. Here `μ k` need only be this eigenvalue eventually, so some of the
+matrices may have size at most `r`. -/
+theorem tendsto_eigenvalues₀_of_tendsto_resolvent {c : ℝ} (hc : b ≤ c) {r : ℕ}
+    (hbulk : c = b → ∀ y, y < b →
+      ∀ᶠ k in l, r + Fintype.card m < #{j | y < (hH k).eigenvalues₀ j})
+    (hr : #{i | c < ρ i} ≤ r) (hr' : b < c → r < #{i | c ≤ ρ i}) {μ : κ → ℝ}
     (hμ : ∀ᶠ k in l, ∃ h : r < Fintype.card (ι k), (hB k).eigenvalues₀ ⟨r, h⟩ = μ k) :
     Tendsto μ l (𝓝 c) := by
   -- Compare with the number of eigenvalues beyond points `x` that are none of the `ρ i`.
@@ -396,7 +400,8 @@ end Outliers
 /-- **The ordered eigenvalues for ordered outliers.** Under the hypotheses of
 `TauCeti.tendsto_eigenvalues₀_of_tendsto_resolvent`, let `U k` have `r` columns and let
 `ρ₀ ≥ ⋯ ≥ ρ_{r - 1}`. If `ρ i ≥ b`, then the eigenvalue with index `i` of `H k + U Θ Uᴴ`, in
-decreasing order, tends to `ρ i`. -/
+decreasing order, tends to `ρ i`. In the case `ρ i = b` this assumes that for every `y < b`
+eventually more than `i + r` eigenvalues of `H k` are greater than `y`. -/
 theorem tendsto_eigenvalues₀_of_tendsto_resolvent_of_antitone {r : ℕ}
     {U : ∀ k, Matrix (ι k) (Fin r) 𝕜} {θ ρ : Fin r → ℝ}
     (hB : ∀ k, (H k + U k * diagonal (fun i ↦ (θ i : 𝕜)) * (U k)ᴴ).IsHermitian)
@@ -406,11 +411,12 @@ theorem tendsto_eigenvalues₀_of_tendsto_resolvent_of_antitone {r : ℕ}
     (hneg : ∀ i x, b < x → x < ρ i → 1 + θ i * s x < 0)
     (hpos : ∀ i x, b < x → ρ i < x → 0 < 1 + θ i * s x)
     (hρ : Antitone ρ) {i : Fin r} (hi : b ≤ ρ i)
-    (hbulk : ρ i = b → ∀ y, y < b → Tendsto (fun k ↦ #{j | y < (hH k).eigenvalues₀ j}) l atTop)
+    (hbulk : ρ i = b → ∀ y, y < b → ∀ᶠ k in l, i + r < #{j | y < (hH k).eigenvalues₀ j})
     {μ : κ → ℝ}
     (hμ : ∀ᶠ k in l, ∃ h : i < Fintype.card (ι k), (hB k).eigenvalues₀ ⟨i, h⟩ = μ k) :
     Tendsto μ l (𝓝 (ρ i)) :=
-  tendsto_eigenvalues₀_of_tendsto_resolvent hH hB hb hiso hneg hpos hi hbulk
+  tendsto_eigenvalues₀_of_tendsto_resolvent hH hB hb hiso hneg hpos hi
+    (by simpa only [Fintype.card_fin] using hbulk)
     (not_lt.1 (mt (Tuple.lt_card_gt_iff_apply_gt_of_antitone hρ).1 (lt_irrefl _)))
     (fun _ ↦ (Tuple.lt_card_ge_iff_apply_ge_of_antitone hρ).2 le_rfl) hμ
 

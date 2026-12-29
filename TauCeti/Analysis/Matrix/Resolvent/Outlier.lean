@@ -185,8 +185,7 @@ theorem tendsto_star_dotProduct_inv_sub_smul_one_mulVec_of_le_nhds {C : ℝ}
     rw [dist_eq_norm]
     refine ((hH k).norm_star_dotProduct_inv_sub_smul_one_mulVec_sub_le_parameter hδ
       (fun j ↦ by linarith [hxj j]) (fun j ↦ ?_) (u k)).trans (by gcongr)
-    linarith [hxj j, norm_sub_le_norm_sub_add_norm_sub ((hH k).eigenvalues j : 𝕜) z x,
-      norm_sub_rev z (x : 𝕜)]
+    linarith [(hH k).sub_le_norm_eigenvalues_sub hxj ((norm_sub_rev z _).trans_le hz.le) j]
 
 /-- The secular sum tends to the limiting transform at every real point above the edge. -/
 private theorem tendsto_secSum (hb : ∀ y, b < y → ∀ᶠ k in l, ∀ j, (hH k).eigenvalues j < y)

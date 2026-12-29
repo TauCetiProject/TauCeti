@@ -63,6 +63,8 @@ entries back into diagonal entries. The resolvent identities specialize Mathlib'
   the base field;
 * `Matrix.IsHermitian.le_norm_eigenvalues_sub_ofReal` — a real number that exceeds every eigenvalue
   by at least `δ` has distance at least `δ` from the eigenvalues;
+* `Matrix.IsHermitian.sub_le_norm_eigenvalues_sub` — a parameter within `η` of one at distance at
+  least `δ` from the eigenvalues has distance at least `δ - η` from them;
 * `Matrix.IsHermitian.l2_opNorm_inv_sub_smul_one_le_inv` — the resolvent bound
   `‖(A - z • 1)⁻¹‖ ≤ δ⁻¹` for `z` at distance at least `δ` from the eigenvalues, also for real `z`;
 * `Matrix.IsHermitian.l2_opNorm_inv_sub_smul_one_le` — the resolvent bound
@@ -275,6 +277,15 @@ theorem le_norm_eigenvalues_sub_ofReal {μ δ : ℝ} (h : ∀ j, hA.eigenvalues 
     δ ≤ ‖(hA.eigenvalues j : 𝕜) - μ‖ := by
   rw [norm_sub_rev, ← RCLike.ofReal_sub, RCLike.norm_ofReal]
   exact (le_sub_iff_add_le'.2 (h j)).trans (le_abs_self _)
+
+/-- If a parameter `x` is at distance at least `δ` from the eigenvalues of a Hermitian matrix, a
+parameter within `η` of `x` is at distance at least `δ - η`. -/
+theorem sub_le_norm_eigenvalues_sub {x y : 𝕜} {δ η : ℝ}
+    (hx : ∀ j, δ ≤ ‖(hA.eigenvalues j : 𝕜) - x‖) (hxy : ‖y - x‖ ≤ η) (j : n) :
+    δ - η ≤ ‖(hA.eigenvalues j : 𝕜) - y‖ := by
+  have h := norm_add_le ((hA.eigenvalues j : 𝕜) - y) (y - x)
+  rw [sub_add_sub_cancel] at h
+  linarith [hx j]
 
 /-- A real number above every eigenvalue of a Hermitian matrix lies outside its real spectrum. -/
 theorem notMem_spectrum_of_forall_eigenvalues_lt {μ : ℝ} (hμA : ∀ j, hA.eigenvalues j < μ) :

@@ -188,7 +188,8 @@ theorem memLp [FiniteDimensional ℝ E] (h : IsSubgaussianVector x c μ) (p : �
     MemLp x p μ := by
   let b := stdOrthonormalBasis ℝ E
   rw [funext fun ω ↦ (b.sum_repr' (x ω)).symm]
-  exact memLp_finsetSum _ fun i _ ↦
+  refine memLp_finsetSum _ fun i _ ↦ ?_
+  simpa only [Function.comp_def, ContinuousLinearMap.toSpanSingleton_apply] using
     (ContinuousLinearMap.toSpanSingleton ℝ (b i)).comp_memLp' ((h (b i)).memLp p)
 
 /-- A sub-Gaussian vector in a finite-dimensional space is integrable. -/

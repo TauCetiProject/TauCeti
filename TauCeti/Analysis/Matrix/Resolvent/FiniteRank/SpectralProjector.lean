@@ -80,7 +80,8 @@ private theorem projector_equations {n : Type*} [Fintype n] [DecidableEq n] {A :
     abel
 
 /-- The two projector equations of `projector_equations` without the error terms, and with the
-compressed resolvent and its square replaced by scalars, determine the compressed projector. -/
+compressions `Uᴴ R U` and `Uᴴ R² U` of the resolvent and of its square replaced by multiples of the
+identity, determine the compressed projector. -/
 private theorem eq_diagonal_of_projector_equations {Q T : Matrix m m 𝕜} {σ : ℝ}
     (hQ : Q.IsHermitian) (h₁ : (1 + (σ : 𝕜) • 1 * diagonal fun i ↦ (θ i : 𝕜)) * Q = 0)
     (h₂ : Q * (diagonal fun i ↦ (θ i : 𝕜)) * (s' : 𝕜) • 1 + (σ : 𝕜) • 1 -
@@ -141,8 +142,7 @@ private theorem tendsto_of_projector_equations {Q M M₂ T E₁ E₂ : κ → Ma
   have e₂ := tendsto_nhds_unique ((((hQ₀.mul_const _).mul (hM₂.mono_left hu)).add hM).sub
     (hT₀.mul ((hM.const_mul _).const_add 1)))
     ((hE₂.mono_left hu).congr' (hu (h₂.mono fun _ h ↦ h.symm)))
-  have hQ₀h : Q₀.IsHermitian := tendsto_nhds_unique
-    (((continuous_id.matrix_conjTranspose.tendsto _).comp hQ₀).congr fun k ↦ hQh k) hQ₀
+  have hQ₀h : Q₀.IsHermitian := isClosed_setOfPred_isHermitian.mem_of_tendsto hQ₀ (.of_forall hQh)
   exact eq_diagonal_of_projector_equations hQ₀h e₁ e₂ ▸ hQ₀
 
 variable (hB : ∀ k, (H k + U k * diagonal (fun i ↦ (θ i : 𝕜)) * (U k)ᴴ).IsHermitian)

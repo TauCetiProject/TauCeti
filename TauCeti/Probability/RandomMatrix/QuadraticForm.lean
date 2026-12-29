@@ -150,20 +150,20 @@ end ProbabilityTheory.iIndepFun
 namespace TauCeti.Probability
 
 /-- **Almost-sure concentration in a normalized direction.** For every `n` let
-`Z n 0, …, Z n (n - 1)` be independent complex variables with common second absolute moment `v`,
+`Z n 0, …, Z n (n - 1)` be independent complex variables with common second absolute moment `v n`,
 sub-Gaussian in every direction with a variance proxy `K` that does not depend on `n`, and let `uₙ`
 be the vector `(Z n 0, …, Z n (n - 1)) / √n`. If the Hermitian `n × n` matrix `Aₙ` is independent of
 `uₙ` for every `n`, with any coupling across `n`, then for non-real `z` almost surely
-`uₙᴴ (Aₙ - z)⁻¹ uₙ` minus `v` times the normalized trace of `(Aₙ - z)⁻¹` tends to `0`. -/
+`uₙᴴ (Aₙ - z)⁻¹ uₙ` minus `v n` times the normalized trace of `(Aₙ - z)⁻¹` tends to `0`. -/
 theorem ae_tendsto_star_dotProduct_inv_sub_smul_one_mulVec_sub_mul_normalizedResolventTrace
     {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {K : ℝ≥0} {Z : ∀ n, Fin n → Ω → ℂ}
-    (hind : ∀ n, iIndepFun (Z n) P) (hZ : ∀ n i, IsSubgaussianVector (Z n i) K P) {v : ℝ}
-    (hv : ∀ n i, ∫ ω, ‖Z n i ω‖ ^ 2 ∂P = v) {A : ∀ n, Ω → Matrix (Fin n) (Fin n) ℂ}
+    (hind : ∀ n, iIndepFun (Z n) P) (hZ : ∀ n i, IsSubgaussianVector (Z n i) K P) {v : ℕ → ℝ}
+    (hv : ∀ n i, ∫ ω, ‖Z n i ω‖ ^ 2 ∂P = v n) {A : ∀ n, Ω → Matrix (Fin n) (Fin n) ℂ}
     (hA : ∀ n, AEMeasurable (A n) P) (hherm : ∀ n, ∀ᵐ ω ∂P, (A n ω).IsHermitian)
     (hAZ : ∀ n, IndepFun (A n) (fun ω i ↦ Z n i ω) P) {z : ℂ} (hz : z.im ≠ 0) :
     ∀ᵐ ω ∂P, Tendsto (fun n : ℕ ↦ star (fun i ↦ (((√n)⁻¹ : ℝ) : ℂ) * Z n i ω) ⬝ᵥ
         (A n ω - z • 1)⁻¹ *ᵥ (fun i ↦ (((√n)⁻¹ : ℝ) : ℂ) * Z n i ω) -
-          (v : ℂ) * (A n ω).normalizedResolventTrace z) atTop (𝓝 0) := by
+          (v n : ℂ) * (A n ω).normalizedResolventTrace z) atTop (𝓝 0) := by
   have : IsProbabilityMeasure P := (hind 0).isProbabilityMeasure
   let L : ℝ≥0 := max K 1
   have : 0 < (L : ℝ) := by exact_mod_cast one_pos.trans_le (le_max_right K 1)

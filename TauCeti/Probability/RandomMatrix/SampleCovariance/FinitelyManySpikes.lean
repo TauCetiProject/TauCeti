@@ -21,6 +21,7 @@ import TauCeti.Probability.Moments.SubGaussian.ToComplex
 import TauCeti.Probability.RandomMatrix.SampleCovariance.Companion
 import TauCeti.Probability.RandomMatrix.SampleCovariance.MarchenkoPastur
 import TauCeti.Probability.StrongLaw
+import TauCeti.Topology.Instances.Matrix
 import TauCeti.Topology.Order.Lattice
 
 /-!
@@ -149,12 +150,12 @@ private abbrev spikeRows (a : ℕ × ℕ → ℂ) (r n : ℕ) : Matrix (Fin n) (
 /-- The companion of the rows `r, …, r + s - 1` plus the finite-rank term of the rows
 `0, …, r - 1`, scaled by their population variances `max (τ i) 0`. -/
 private abbrev spikedCompanion (τ : ℕ → ℝ) (a : ℕ × ℕ → ℂ) (r s n : ℕ) : Matrix (Fin n) (Fin n) ℂ :=
-  companion (fun ij ↦ a (ij.1 + r, ij.2)) s n +
+  sampleCovarianceCompanion (fun ij ↦ a (ij.1 + r, ij.2)) s n +
     spikeRows a r n * diagonal (fun i : Fin r ↦ ((max (τ i) 0 : ℝ) : ℂ)) * (spikeRows a r n)ᴴ
 
 private lemma isHermitian_spikedCompanion (τ : ℕ → ℝ) (a : ℕ × ℕ → ℂ) (r s n : ℕ) :
     (spikedCompanion τ a r s n).IsHermitian :=
-  (isHermitian_companion (fun ij ↦ a (ij.1 + r, ij.2)) s n).add
+  (isHermitian_sampleCovarianceCompanion (fun ij ↦ a (ij.1 + r, ij.2)) s n).add
     (isHermitian_mul_mul_conjTranspose _ (isHermitian_diagonal_ofReal _))
 
 private lemma spikeRows_eq_smul (a : ℕ × ℕ → ℂ) (r n : ℕ) :
@@ -197,8 +198,8 @@ private lemma companion_spikedCorner (hτ : ∀ i, r ≤ i → τ i = 1) (a : �
   have hXr : (Matrix.of fun (i : Fin p) (j : Fin n) ↦ a (i, j)).submatrix (e ∘ Sum.inr) id =
       Matrix.of fun (i : Fin s) (j : Fin n) ↦ a (i + r, j) := by ext; simp [hr]
   simp only [hXl, hXr, hl] at h
-  rw [spikedCorner, h, smul_add, spikedCompanion, companion_def, spikeRows_mul_mul_conjTranspose,
-    Fintype.card_fin]
+  rw [spikedCorner, h, smul_add, spikedCompanion, sampleCovarianceCompanion_def,
+    spikeRows_mul_mul_conjTranspose, Fintype.card_fin]
   simp only [RCLike.ofReal_eq_complex_ofReal]
 
 /-- The entries of a spectral projector of the spiked sample covariance at the first coordinates in
@@ -225,12 +226,13 @@ directions of the rows `0, …, r - 1`. -/
 private structure IsGoodArray (y : ℝ≥0) (p : ℕ → ℕ) (a : ℕ × ℕ → ℂ) : Prop where
   size (r : ℕ) : ∀ᶠ n in atTop, max (p n - r) 1 + r = p n
   edge (r : ℕ) (t : ℝ) (ht : (1 + √(y : ℝ)) ^ 2 < t) : ∀ᶠ n in atTop, ∀ j,
-    (isHermitian_companion (fun ij ↦ a (ij.1 + r, ij.2)) (max (p n - r) 1) n).eigenvalues j < t
+    (isHermitian_sampleCovarianceCompanion (fun ij ↦ a (ij.1 + r, ij.2))
+      (max (p n - r) 1) n).eigenvalues j < t
   bulk (r : ℕ) (t : ℝ) (ht : t < (1 + √(y : ℝ)) ^ 2) : Tendsto (fun n ↦ #{j | t <
-    (isHermitian_companion (fun ij ↦ a (ij.1 + r, ij.2)) (max (p n - r) 1) n).eigenvalues₀ j})
-      atTop atTop
+    (isHermitian_sampleCovarianceCompanion (fun ij ↦ a (ij.1 + r, ij.2))
+      (max (p n - r) 1) n).eigenvalues₀ j}) atTop atTop
   iso (r : ℕ) (t : ℝ) (ht : (1 + √(y : ℝ)) ^ 2 < t) : Tendsto (fun n ↦ (spikeRows a r n)ᴴ *
-    (companion (fun ij ↦ a (ij.1 + r, ij.2)) (max (p n - r) 1) n - (t : ℂ) • 1)⁻¹ *
+    (sampleCovarianceCompanion (fun ij ↦ a (ij.1 + r, ij.2)) (max (p n - r) 1) n - (t : ℂ) • 1)⁻¹ *
       spikeRows a r n) atTop (𝓝 (((marchenkoPasturCompanion y t : ℝ) : ℂ) • 1))
   norm (r : ℕ) : ∀ᶠ n in atTop, ∀ i, ∑ j, ‖spikeRows a r n j i‖ ^ 2 ≤ 2
 
@@ -244,10 +246,11 @@ private lemma IsGoodArray.tendsto_eigenvalues₀_spikedCompanion (ha : IsGoodArr
   · exact tendsto_eigenvalues₀_of_tendsto_resolvent_of_antitone _ _ (ha.edge r) (ha.iso r)
       (fun _ _ ↦ secular_neg_of_lt_spikeLimit) (fun _ _ ↦ secular_pos_of_spikeLimit_lt)
       (fun i i' h ↦ monotone_spikeLimit y (hanti i.isLt i'.isLt h)) (i := ⟨j, hj⟩)
-      (edge_le_spikeLimit y (τ j)) (fun _ ↦ ha.bulk r) hμ
+      (edge_le_spikeLimit y (τ j))
+      (fun _ t ht ↦ (ha.bulk r t ht).eventually_gt_atTop _) hμ
   · rw [spikeLimit_eq_edge hτ hj]
-    refine tendsto_eigenvalues₀_of_rank_sub_le _ _ hμ (ha.edge r) (ha.bulk r)
-      (.of_forall fun n ↦ ?_)
+    refine tendsto_eigenvalues₀_of_rank_sub_le _ _ hμ (ha.edge r)
+      (fun t ht ↦ (ha.bulk r t ht).eventually_gt_atTop _) (.of_forall fun n ↦ ?_)
     rw [add_sub_cancel_left]
     exact (rank_mul_le_left _ _).trans
       ((rank_le_card_width _).trans ((Fintype.card_fin r).trans_le hj))
@@ -303,12 +306,12 @@ private lemma IsGoodArray.tendsto_cfc_indicator_apply (ha : IsGoodArray y p a)
     have hτi : 1 + √(y : ℝ) < τ i := edge_lt_spikeLimit_iff.1 (hOb _ hi)
     exact (hlim _).2 (hOτ i hτi (by simpa only [spikeLimit, hτi, ↓reduceIte] using hi))
   have h := tendsto_conjTranspose_mul_cfc_indicator_mul_of_tendsto_resolvent
-    (θ := fun i : Fin R ↦ max (τ i) 0) (fun n ↦ isHermitian_companion _ _ n) (ha.norm R)
-    (ha.edge R) (ha.iso R) (fun _ _ ↦ secular_neg_of_lt_spikeLimit)
+    (θ := fun i : Fin R ↦ max (τ i) 0) (fun n ↦ isHermitian_sampleCovarianceCompanion _ _ n)
+    (ha.norm R) (ha.edge R) (ha.iso R) (fun _ _ ↦ secular_neg_of_lt_spikeLimit)
     (fun _ _ ↦ secular_pos_of_spikeLimit_lt)
     (hasDerivAt_marchenkoPasturCompanion_of_lt hψ).differentiableAt.hasDerivAt hO hOc hOb hOρ
     (continuousAt_inv₀ (pos_of_one_add_sqrt_sq_lt hψ).ne')
-  have hent := (tendsto_pi_nhds.1 (tendsto_pi_nhds.1 h ⟨i, hiR⟩) ⟨j, hjR⟩).const_mul
+  have hent := (tendsto_iff_tendsto_apply.1 h ⟨i, hiR⟩ ⟨j, hjR⟩).const_mul
     ((√(τ i) * √(τ j) : ℝ) : ℂ)
   convert hent.congr' ?_ using 2
   · rw [diagonal_apply]
@@ -343,13 +346,14 @@ private lemma ae_isGoodArray {x : ℕ × ℕ → Ω → ℂ} {ν : Measure ℂ}
     (add_left_injective r).prodMap Function.injective_id
   have hq (r : ℕ) := hp.natCast_max_sub_one_div hy' r
   have (r n : ℕ) : NeZero (max (p n - r) 1) := ⟨by omega⟩
-  filter_upwards [ae_all_iff.2 fun r ↦ ae_tendsto_iSup_eigenvalues_companion
+  filter_upwards [ae_all_iff.2 fun r ↦ ae_tendsto_iSup_eigenvalues_sampleCovarianceCompanion
       (x := fun ij ↦ x (ij.1 + r, ij.2)) (fun ij ↦ hx _) (hindep.precomp (hinj r))
         hν.integral_eq_zero hvar (hν.memLp 4) hy (hq r),
     ae_all_iff.2 fun r ↦ marchenkoPastur_ae (x := fun ij ↦ x (ij.1 + r, ij.2)) (fun ij ↦ hx _)
       (hindep.precomp (hinj r)) hν.integral_eq_zero hvar hy (hq r),
-    ae_all_iff.2 fun r ↦ ae_forall_tendsto_conjTranspose_mul_inv_companion_sub_smul_one_mul
-      (r := r) hx hindep hvar hsub hy (hq r),
+    ae_all_iff.2 fun r ↦
+      ae_forall_tendsto_conjTranspose_mul_inv_sampleCovarianceCompanion_sub_smul_one_mul (r := r)
+        hx hindep hvar hsub hy (hq r),
     ae_forall_tendsto_sum_norm_inv_sqrt_smul_sq (fun i j ↦ hx (i, j))
       (fun _ _ _ h ↦ hindep.indepFun (by simpa using h))
       fun _ ↦ integrable_of_integral_eq_one hvar] with ω hedge hbulk hiso hnorm
@@ -365,7 +369,7 @@ private lemma ae_isGoodArray {x : ℕ × ℕ → Ω → ℂ} {ν : Measure ℂ}
     have h := card_lt_eigenvalues₀_sampleCovariance_le (Matrix.of fun (i : Fin (max (p n - r) 1))
       (j : Fin n) ↦ x (i + r, j) ω) ((isHermitian_conjTranspose_mul_self _).smul (.all _))
         (le_max_right t 0)
-    simp only [companion_def, Fintype.card_fin] at h ⊢
+    simp only [sampleCovarianceCompanion_def, Fintype.card_fin] at h ⊢
     exact h.trans (card_le_card (monotone_filter_right _ fun _ _ h ↦ (le_max_left t 0).trans_lt h))
   · simpa only [of_apply, Complex.real_smul, norm_mul, norm_star] using
       (hnorm i).eventually (ge_mem_nhds (hvar.trans_lt one_lt_two))
@@ -491,8 +495,8 @@ theorem ae_tendsto_norm_sq_apply_sampleCovariance_diagonal_sqrt_mul
     ae_tendsto_cfc_indicator_sampleCovariance_diagonal_sqrt_mul_apply hx hindep hvar hsub hy hp hτ]
     with ω hlam hproj j hj hsimple e he he₁ k
   obtain ⟨O, hO, hOc, hOb, hOτ, hP⟩ := exists_mem_nhds_eventually_cfc_indicator_eq_vecMulVec
-    (lam := fun i ↦ spikeLimit y (τ i)) (fun n ↦ isHermitian_sampleCovariance _) hlam
-    (fun i hi ↦ (spikeLimit_eq_edge hτ hi).le) (edge_lt_spikeLimit_iff.2 hj)
+    (lam := fun i ↦ spikeLimit y (τ i)) (fun n ↦ isHermitian_sampleCovariance _)
+    (fun i _ ↦ hlam i) (fun i hi ↦ (spikeLimit_eq_edge hτ hi).le) (edge_lt_spikeLimit_iff.2 hj)
     (fun i h ↦ hsimple i ((spikeLimit_eq_iff hj).1 h))
   have h := (RCLike.continuous_re.tendsto _).comp (hproj (τ j) hj O
     (by simpa only [spikeLimit, hj, ↓reduceIte] using hO) hOc hOb (fun i hi hiO ↦

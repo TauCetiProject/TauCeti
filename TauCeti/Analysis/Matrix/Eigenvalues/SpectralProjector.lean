@@ -50,9 +50,9 @@ is a multiple of `A - ρ`.
   multiplicity, lies in `Ω`, the spectral projector is `θ θᴴ` for a unit eigenvector `θ` with
   eigenvalue in `Ω`; `Matrix.IsHermitian.cfc_indicator_eq_vecMulVec_of_mulVec_eq_smul` states this
   for coordinate vectors.
-* `Matrix.exists_mem_nhds_eventually_cfc_indicator_eq_vecMulVec`: if the ordered eigenvalues of a
-  family of matrices converge, the spectral projectors near a simple limit are eventually `e eᴴ` for
-  the unit eigenvectors `e` with the corresponding index.
+* `Matrix.exists_mem_nhds_eventually_cfc_indicator_eq_vecMulVec`: if an ordered eigenvalue of a
+  family of matrices and its two neighbours converge, and the limit is simple, the spectral
+  projectors near it are eventually `e eᴴ` for the unit eigenvectors `e` with the same index.
 * `Matrix.IsHermitian.l2_opNorm_cfc_indicator_le`, `Matrix.tendsto_l2_opNorm_cfc_indicator`: the
   norm of `cfc (Ω.indicator f) A` is small if `f` is small at the eigenvalues in `Ω`.
 * `Matrix.IsHermitian.cfc_indicator_one_mul_sub_smul_one`,
@@ -210,17 +210,18 @@ theorem Matrix.tendsto_l2_opNorm_cfc_indicator {𝕜 κ : Type*} [RCLike 𝕜] {
   exact ((hA k).l2_opNorm_cfc_indicator_le (half_pos hε).le hk).trans_lt (half_lt_self hε)
 
 open Filter Topology Matrix in
-/-- **The spectral projector at a simple limit of eigenvalues.** For every `i`, let the eigenvalue
-with index `i` of the Hermitian matrices `S k`, in decreasing order, tend to `lam i`. Suppose that
-`lam j > b` differs from all other `lam i`, and that `lam i ≤ b` for `i ≥ r`. Then `lam j` has a
-compact neighbourhood `O` above `b` that contains no other `lam i`, such that for all unit
+/-- **The spectral projector at a simple limit of eigenvalues.** Let `lam` be a real sequence such
+that `lam j > b` differs from all other `lam i`, and `lam i ≤ b` for `i ≥ r`. For `i = j` and its
+neighbours `i = j - 1` and `i = j + 1`, let the eigenvalue with index `i` of the Hermitian matrices
+`S k`, in decreasing order, tend to `lam i`; the other eigenvalues need not converge. Then `lam j`
+has a compact neighbourhood `O` above `b` that contains no other `lam i`, such that for all unit
 eigenvectors `e k` of `S k` with index `j`, the spectral projector of `S k` on `O` is eventually
 `e k (e k)ᴴ`. -/
 theorem Matrix.exists_mem_nhds_eventually_cfc_indicator_eq_vecMulVec {𝕜 κ : Type*} [RCLike 𝕜]
     {l : Filter κ} {ι : κ → Type*} [∀ k, Fintype (ι k)] [∀ k, DecidableEq (ι k)]
     {S : ∀ k, Matrix (ι k) (ι k) 𝕜} (hS : ∀ k, (S k).IsHermitian) {lam : ℕ → ℝ} {b : ℝ} {r j : ℕ}
-    (hlam : ∀ i : ℕ, Tendsto (fun k ↦ if h : i < Fintype.card (ι k) then
-      (hS k).eigenvalues₀ ⟨i, h⟩ else 0) l (𝓝 (lam i)))
+    (hlam : ∀ i : ℕ, i = j - 1 ∨ i = j ∨ i = j + 1 → Tendsto (fun k ↦
+      if h : i < Fintype.card (ι k) then (hS k).eigenvalues₀ ⟨i, h⟩ else 0) l (𝓝 (lam i)))
     (hr : ∀ i, r ≤ i → lam i ≤ b) (hb : b < lam j) (hj : ∀ i, lam i = lam j → i = j) :
     ∃ O ∈ 𝓝 (lam j), IsCompact O ∧ (∀ x ∈ O, b < x) ∧ (∀ i, lam i ∈ O → i = j) ∧
       ∀ e : ∀ k, ι k → 𝕜, (∀ᶠ k in l, ∃ h : j < Fintype.card (ι k),
@@ -239,11 +240,13 @@ theorem Matrix.exists_mem_nhds_eventually_cfc_indicator_eq_vecMulVec {𝕜 κ : 
     by_contra h
     exact hδF hi (.inl ⟨i, ⟨not_le.1 fun hir ↦ (hOb _ hi).not_ge (hr i hir), h⟩, rfl⟩)
   refine ⟨_, hO, isCompact_closedBall _ _, hOb, hOj, fun e he he₁ ↦ ?_⟩
-  have hout (i : ℕ) : ∀ᶠ k in l, i ≠ j → (if h : i < Fintype.card (ι k) then
-      (hS k).eigenvalues₀ ⟨i, h⟩ else 0) ∉ Metric.closedBall (lam j) δ :=
+  have hout (i : ℕ) (hij : i = j - 1 ∨ i = j ∨ i = j + 1) : ∀ᶠ k in l, i ≠ j →
+      (if h : i < Fintype.card (ι k) then (hS k).eigenvalues₀ ⟨i, h⟩ else 0) ∉
+        Metric.closedBall (lam j) δ :=
     eventually_imp_distrib_left.2 fun hi ↦
-      (hlam i).eventually (Metric.isClosed_closedBall.isOpen_compl.mem_nhds (mt (hOj i) hi))
-  filter_upwards [hout (j - 1), hout (j + 1), (hlam j).eventually hO, he, he₁]
+      (hlam i hij).eventually (Metric.isClosed_closedBall.isOpen_compl.mem_nhds (mt (hOj i) hi))
+  filter_upwards [hout (j - 1) (.inl rfl), hout (j + 1) (.inr (.inr rfl)),
+    (hlam j (.inr (.inl rfl))).eventually hO, he, he₁]
     with k h₁ h₂ hjO ⟨hjk, hek⟩ hek₁
   rw [dite_eq_left hjk] at hjO
   refine (hS k).cfc_indicator_eq_vecMulVec_of_mulVec_eq_smul hek₁ hek hjO ?_

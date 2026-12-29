@@ -191,10 +191,11 @@ theorem Matrix.tendsto_conjTranspose_mul_inv_sub_smul_one_mul_self_mul {𝕜 κ 
   -- For `0 < h < δ / 2` the point `ρ + h` has distance at least `δ / 2` from the eigenvalues.
   have hsmall : ∀ᶠ h : ℝ in 𝓝[>] 0, h ∈ Set.Ioo 0 (δ / 2) := Ioo_mem_nhdsGT (half_pos hδ)
   filter_upwards [hsmall.prod_mk (hU.and hgap)] with ⟨h, k⟩ ⟨⟨hh, hhδ⟩, hUk, hk⟩
-  have hk' (j) : δ / 2 ≤ ‖((hH k).eigenvalues j : 𝕜) - ((ρ + h : ℝ) : 𝕜)‖ := by
-    have := (hk j).trans (norm_sub_le_norm_sub_add_norm_sub _ ((ρ + h : ℝ) : 𝕜) _)
-    rw [← RCLike.ofReal_sub (ρ + h), add_sub_cancel_left, RCLike.norm_ofReal, abs_of_pos hh] at this
-    linarith
+  have hρh : ‖((ρ + h : ℝ) : 𝕜) - (ρ : 𝕜)‖ ≤ δ / 2 := by
+    rw [← RCLike.ofReal_sub, add_sub_cancel_left, RCLike.norm_ofReal, abs_of_pos hh]
+    exact hhδ.le
+  have hk' := (hH k).sub_le_norm_eigenvalues_sub hk hρh
+  rw [sub_half] at hk'
   have hunit {z : 𝕜} {ε : ℝ} (hε : 0 < ε) (hz : ∀ j, ε ≤ ‖((hH k).eigenvalues j : 𝕜) - z‖) :=
     isUnit_sub_smul_one_of_notMem_spectrum ((hH k).notMem_spectrum_of_forall_le_norm_sub hε hz)
   have hres := inv_sub_smul_one_sub_inv_sub_smul_one_eq

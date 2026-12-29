@@ -22,7 +22,8 @@ Subtracting from `m i` does not destroy an upper bound on a product: if `m i * x
 
 If `k n / n → a` with `a > 0`, then `k n → ∞`, and subtracting a constant `r` from `k n` does not
 change the limit of the proportion. The truncated values `max (k n - r) 1` are positive for every
-`n`, and they are equal to `k n - r` for large `n`.
+`n`, and they are equal to `k n - r` for large `n`. More generally, a sequence with a positive
+limiting proportion is eventually equal to an everywhere positive one.
 
 ## Main results
 
@@ -34,6 +35,8 @@ change the limit of the proportion. The truncated values `max (k n - r) 1` are p
   then eventually `(m i - k i) * x i ≤ d`.
 * `Filter.Tendsto.atTop_of_natCast_div`: if `k i / m i → a` with `a > 0`, and `m i → ∞`, then
   `k i → ∞`.
+* `Filter.Tendsto.exists_neZero_and_eventually_eq_of_natCast_div`: if `k i / m i → a` with `a > 0`,
+  then `k` is eventually equal to a family of positive integers with the same limiting proportion.
 * `Filter.Tendsto.eventually_max_sub_one_add_eq_of_natCast_div`,
   `Filter.Tendsto.natCast_max_sub_one_div`: `max (k n - r) 1 + r = k n` for large `n`, and
   `max (k n - r) 1 / n → a`, if `a > 0`.
@@ -87,6 +90,21 @@ theorem atTop_of_natCast_div {ι 𝕜 : Type*} [Field 𝕜] [LinearOrder 𝕜] [
     [Archimedean 𝕜] [TopologicalSpace 𝕜] [OrderTopology 𝕜] {l : Filter ι} {k m : ι → ℕ} {a : 𝕜}
     (hk : Tendsto (fun i ↦ (k i : 𝕜) / m i) l (𝓝 a)) (ha : 0 < a) (hm : Tendsto m l atTop) :
     Tendsto k l atTop := tendsto_natCast_atTop_iff.1 ((tendsto_natCast_atTop_iff.2 hm).num ha hk)
+
+/-- If `k i / m i → a` with `a > 0`, for natural numbers `k i` and `m i`, then `k` is eventually
+equal to a family `k'` of positive integers with `k' i / m i → a`. This reduces limit theorems for
+objects of size `k i` to nonempty ones. -/
+theorem exists_neZero_and_eventually_eq_of_natCast_div {ι 𝕜 : Type*} [Semifield 𝕜] [LinearOrder 𝕜]
+    [TopologicalSpace 𝕜] [ClosedIicTopology 𝕜] {l : Filter ι} {k m : ι → ℕ} {a : 𝕜}
+    (hk : Tendsto (fun i ↦ (k i : 𝕜) / m i) l (𝓝 a)) (ha : 0 < a) :
+    ∃ k' : ι → ℕ, (∀ i, NeZero (k' i)) ∧ (∀ᶠ i in l, k' i = k i) ∧
+      Tendsto (fun i ↦ (k' i : 𝕜) / m i) l (𝓝 a) := by
+  have h : ∀ᶠ i in l, max (k i) 1 = k i := by
+    filter_upwards [hk.eventually_const_lt ha] with i hi
+    refine max_eq_left (Nat.one_le_iff_ne_zero.2 fun h ↦ hi.ne' ?_)
+    rw [h, Nat.cast_zero, zero_div]
+  exact ⟨fun i ↦ max (k i) 1, fun _ ↦ .of_pos (lt_max_of_lt_right one_pos), h,
+    hk.congr' (h.mono fun i hi ↦ by simp only [hi])⟩
 
 /-- If `k n / n → a` with `a < 1`, then `n - k n → ∞`. -/
 theorem sub_atTop_of_natCast_div (hk : Tendsto (fun n : ℕ ↦ (k n : ℝ) / n) atTop (𝓝 a))
