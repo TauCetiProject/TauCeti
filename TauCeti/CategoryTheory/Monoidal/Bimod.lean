@@ -32,8 +32,9 @@ synthesized without a separate module-category tensor-right instance.
 
 ## Main definitions
 
-* `Bimod.tensorπ P Q : P.X ⊗ Q.X ⟶ (P.tensorBimod Q).X`: the quotient map onto `P ⊗_S Q`, and
-  `Bimod.tensorDesc`, the factorization of a balanced morphism through it.
+* `Bimod.tensorπ P Q : P.X ⊗ Q.X ⟶ (P.tensorBimod Q).X`: the quotient map onto `P ⊗_S Q`,
+  `Bimod.tensorπIsColimit`, its coequalizer property, and `Bimod.tensorDesc`, the factorization of
+  a balanced morphism through it.
 * `Bimod.whiskerLeftTensorDesc X`: the factorization through `X ⊗ (P ⊗_S Q)` of a morphism out of
   `X ⊗ (P ⊗ Q)` that is balanced over `S`.
 * `Bimod.BalancedHom P Q W`: the `S`-balanced morphisms `P ⊗ Q ⟶ W` compatible with the left
@@ -166,6 +167,14 @@ theorem tensorπ_condition (P : Bimod R S) (Q : Bimod S T) :
 
 instance (P : Bimod R S) (Q : Bimod S T) : Epi (tensorπ P Q) :=
   inferInstanceAs (Epi (coequalizer.π _ _))
+
+/-- The quotient map `P ⊗ Q ⟶ P ⊗_S Q` is a coequalizer of the right action of `S` on `P` and its
+left action on `Q`. -/
+noncomputable def tensorπIsColimit (P : Bimod R S) (Q : Bimod S T) :
+    IsColimit (Cofork.ofπ (tensorπ P Q)
+        ((tensorπ_condition P Q).trans (Category.assoc _ _ _).symm) :
+      Cofork (P.actRight ▷ Q.X) ((α_ P.X S.X Q.X).hom ≫ P.X ◁ Q.actLeft)) :=
+  coequalizerIsCoequalizer _ _
 
 /-- Morphisms out of `P ⊗_S Q` are determined by their composites with the quotient map. -/
 @[ext]

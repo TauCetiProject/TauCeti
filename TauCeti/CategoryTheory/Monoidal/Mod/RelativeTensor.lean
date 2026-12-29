@@ -8,8 +8,11 @@ module
 public import TauCeti.CategoryTheory.Monoidal.Bimod
 public import TauCeti.CategoryTheory.Monoidal.Mod.OneSided
 public import TauCeti.CategoryTheory.Monoidal.Mod.Action
+public import TauCeti.CategoryTheory.Monoidal.Mod.Colimits
 public import TauCeti.CategoryTheory.Monoidal.Action.LinearFunctor
 public import Mathlib.CategoryTheory.Limits.Constructions.EpiMono
+
+import TauCeti.CategoryTheory.Limits.Shapes.Equalizers
 
 /-!
 # Tensoring right modules with a bimodule
@@ -34,6 +37,10 @@ along the identification of right `A`-modules with bimodules over the trivial mo
 This file records the structure of these functors:
 
 * they depend functorially on `V` (`Bimod.rightModTensorFunctor`);
+* for fixed `V`, they preserve colimits of every small shape that `C` has, in particular
+  coequalizers (`Bimod.isColimitMapCoconeRightModTensorOfIsColimit`,
+  `Bimod.preservesColimitsOfShape_rightModTensor` and
+  `Bimod.preservesColimitsOfSize_rightModTensor`);
 * tensoring with `V` and then with `W` is tensoring with `V ⊗_B W`
   (`Bimod.rightModTensorCompIso`), and tensoring with the regular bimodule `A` is the identity
   (`Bimod.rightModTensorRegularIso`);
@@ -706,5 +713,82 @@ theorem isLeftLinear_rightModTensorCompIso_hom (W : Bimod B D) :
   monoidal
 
 end Linear
+
+section Coequalizers
+
+variable (V : Bimod A B)
+
+omit [HasCoequalizers C]
+  [∀ X : C, PreservesColimitsOfSize.{0, 0} (tensorLeft X)]
+  [∀ X : C, PreservesColimitsOfSize.{0, 0} (tensorRight X)] in
+/-- The right action of `A`, tensored with `V`, is natural in the right module. -/
+@[reassoc]
+theorem whiskerRight_whiskerRight_smul_whiskerRight {M N : Mod Cᴹᵒᵖ (mop A.X)} (h : M ⟶ N) :
+    (h.hom.unmop ▷ A.X) ▷ V.X ≫ γ[mop A.X, N.X].unmop ▷ V.X =
+      γ[mop A.X, M.X].unmop ▷ V.X ≫ h.hom.unmop ▷ V.X := by
+  rw [← comp_whiskerRight, ← comp_whiskerRight, ((ofRightMod A).map h).right_act_hom]
+
+omit [HasCoequalizers C]
+  [∀ X : C, PreservesColimitsOfSize.{0, 0} (tensorLeft X)]
+  [∀ X : C, PreservesColimitsOfSize.{0, 0} (tensorRight X)] in
+/-- The action of `A` on `V`, after reassociating, is natural in the right module. -/
+@[reassoc]
+theorem whiskerRight_whiskerRight_associator_hom_whiskerLeft_actLeft
+    {M N : Mod Cᴹᵒᵖ (mop A.X)} (h : M ⟶ N) :
+    (h.hom.unmop ▷ A.X) ▷ V.X ≫ (α_ (unmop N.X) A.X V.X).hom ≫ unmop N.X ◁ V.actLeft =
+      ((α_ (unmop M.X) A.X V.X).hom ≫ unmop M.X ◁ V.actLeft) ≫ h.hom.unmop ▷ V.X := by
+  rw [associator_naturality_left_assoc, ← whisker_exchange, Category.assoc]
+
+/-- Tensoring with a fixed bimodule maps every colimit cocone of right modules, over a small shape
+`J` for which `C` has colimits, to a colimit cocone. -/
+noncomputable def isColimitMapCoconeRightModTensorOfIsColimit {J : Type} [SmallCategory J]
+    [HasColimitsOfShape J C] {K : J ⥤ Mod Cᴹᵒᵖ (mop A.X)} {c : Cocone K} (hc : IsColimit c) :
+    IsColimit ((rightModTensor V).mapCocone c) := by
+  -- On carriers this is `TauCeti.isColimitOfIsColimitCofork`: the cocone tensored with `A ⊗ V`
+  -- and with `V` stays colimiting, and `M ⊗_A V` is pointwise the coequalizer of the two actions
+  -- of `A`. The carrier functors `U` preserves these colimits because `C` has them and the
+  -- tensor functors preserve them; `W` reflects colimits.
+  let U := Mod.forget (D := Cᴹᵒᵖ) (mop A.X) ⋙ unmopFunctor C
+  let W := Mod.forget (D := Cᴹᵒᵖ) (mop B.X) ⋙ unmopFunctor C
+  let α : K ⋙ U ⋙ tensorRight A.X ⋙ tensorRight V.X ⟶ K ⋙ U ⋙ tensorRight V.X :=
+    { app j := γ[mop A.X, (K.obj j).X].unmop ▷ V.X
+      naturality _ _ u := whiskerRight_whiskerRight_smul_whiskerRight V (K.map u) }
+  let β : K ⋙ U ⋙ tensorRight A.X ⋙ tensorRight V.X ⟶ K ⋙ U ⋙ tensorRight V.X :=
+    { app j := (α_ (unmop (K.obj j).X) A.X V.X).hom ≫ unmop (K.obj j).X ◁ V.actLeft
+      naturality _ _ u :=
+        whiskerRight_whiskerRight_associator_hom_whiskerLeft_actLeft V (K.map u) }
+  let π : K ⋙ U ⋙ tensorRight V.X ⟶ K ⋙ rightModTensor V ⋙ W :=
+    { app j := rightModTensorπ V (K.obj j)
+      naturality _ _ u := (rightModTensorπ_map_hom V (K.map u)).symm }
+  have hπ (N : Mod Cᴹᵒᵖ (mop A.X)) :
+      IsColimit (Cofork.ofπ (rightModTensorπ V N)
+          ((rightModTensorπ_condition V N).trans (Category.assoc _ _ _).symm) :
+        Cofork (γ[mop A.X, N.X].unmop ▷ V.X)
+          ((α_ (unmop N.X) A.X V.X).hom ≫ unmop N.X ◁ V.actLeft)) :=
+    tensorπIsColimit ((ofRightMod A).obj N) V
+  exact isColimitOfReflects W (TauCeti.isColimitOfIsColimitCofork (α := α) (β := β) (π := π)
+    (cH := W.mapCocone ((rightModTensor V).mapCocone c))
+    (f := γ[mop A.X, c.pt.X].unmop ▷ V.X)
+    (g := (α_ (unmop c.pt.X) A.X V.X).hom ≫ unmop c.pt.X ◁ V.actLeft)
+    (p := rightModTensorπ V c.pt) (fun j ↦ hπ (K.obj j))
+    (isColimitOfPreserves (U ⋙ tensorRight A.X ⋙ tensorRight V.X) hc)
+    (isColimitOfPreserves (U ⋙ tensorRight V.X) hc)
+    (fun j ↦ whiskerRight_whiskerRight_smul_whiskerRight V (c.ι.app j))
+    (fun j ↦ whiskerRight_whiskerRight_associator_hom_whiskerLeft_actLeft V (c.ι.app j))
+    (fun j ↦ (rightModTensorπ_map_hom V (c.ι.app j)).symm) (hπ c.pt))
+
+/-- Relative tensoring with a fixed bimodule preserves colimits of every small shape `J` for
+which `C` has colimits. With the ambient `HasCoequalizers C`, this gives preservation of
+coequalizers by instance inference. -/
+instance preservesColimitsOfShape_rightModTensor (J : Type) [SmallCategory J]
+    [HasColimitsOfShape J C] : PreservesColimitsOfShape J (rightModTensor V) where
+  preservesColimit := { preserves := fun hc ↦ ⟨isColimitMapCoconeRightModTensorOfIsColimit V hc⟩ }
+
+/-- If `C` has all small colimits, relative tensoring with a fixed bimodule preserves them. -/
+instance preservesColimitsOfSize_rightModTensor [HasColimitsOfSize.{0, 0} C] :
+    PreservesColimitsOfSize.{0, 0} (rightModTensor V) where
+  preservesColimitsOfShape := preservesColimitsOfShape_rightModTensor V _
+
+end Coequalizers
 
 end Bimod
