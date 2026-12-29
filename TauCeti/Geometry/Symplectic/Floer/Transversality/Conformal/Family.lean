@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Family
 public import TauCeti.Geometry.Symplectic.Floer.Transversality.Conformal.Residual
 import Mathlib.Analysis.Calculus.LineDeriv.Basic
 import TauCeti.Analysis.Calculus.ContDiff.Prod
+import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Fredholm.LevelSet.GlobalParametric
 
 /-!
@@ -194,8 +195,7 @@ private theorem IsCompactlyVaryingFloerFamily.floerParameterDeriv_perturbed_inl
         (fun r ↦ Kt r.1) u (q, b) z).comp (ContinuousLinearMap.inl ℝ P _) := by
   have hd := (h.perturbed hCU hχ).hasFDerivAt_floerOperator (u := u) hU
     (q := (q, b)) ⟨hq, mem_univ _⟩ hz
-  rw [floerParameterDeriv_def]
-  exact (HasFDerivAt.comp q hd (hasFDerivAt_prodMk_left q b)).fderiv
+  rw [floerParameterDeriv_def, fderiv_slice_left hd.differentiableAt, hd.fderiv]
 
 variable [Fact (1 ≤ p)]
 
@@ -271,15 +271,15 @@ private theorem IsCompactlyVaryingFloerFamily.surjective_floerConformalExtendedO
   have hP := h.perturbed hCU hχ'
   have hqb : (q, b) ∈ O ×ˢ (univ : Set (SupportedInCarrier ((ℝ × ℝ) × V) ℝ ⊤ C)) :=
     ⟨hq, mem_univ _⟩
-  obtain ⟨hJc, hsc, htc⟩ := hP.contDiffOn_apply hqb
+  obtain ⟨hJc, hsc, htc⟩ := (hP.of_le (Nat.le_add_left 1 n)).contDiffOn_apply hqb
+  rw [Nat.cast_one] at hJc hsc htc
+  norm_num only at hJc hsc htc
   have hn {z : ℝ × ℝ} (hz : z ∈ U) : U ×ˢ (univ : Set V) ∈ 𝓝 (z, u z) :=
     (hρ.isOpen.prod isOpen_univ).mem_nhds ⟨hz, mem_univ _⟩
-  have h2 : (2 : WithTop ℕ∞) ≤ (n + 1 : ℕ) + 1 := by exact_mod_cast Nat.le_add_left 2 n
-  have h3 : (3 : WithTop ℕ∞) ≤ (n + 1 : ℕ) + 2 := by exact_mod_cast Nat.le_add_left 3 n
   have hspan := range_floerConformalW1pOperator_sup_range_conformalHamiltonianVariationL_eq_top
-    hρ hUc hp hpt hCU (fun z hz ↦ (hJc.contDiffAt (hn hz)).of_le h2) (fun z hz ↦ hJJ z hz _)
-    (fun z hz ↦ (hsc.contDiffAt (hn hz)).of_le h3) (fun z hz ↦ (htc.contDiffAt (hn hz)).of_le h3)
-    hu (hP.memLp_top_floerConformalJetCoeff hρ hqb hu₁ huB) hD.isClosed_range hD.finite_coker hC
+    hρ hUc hp hpt hCU (fun z hz ↦ hJc.contDiffAt (hn hz)) (fun z hz ↦ hJJ z hz _)
+    (fun z hz ↦ hsc.contDiffAt (hn hz)) (fun z hz ↦ htc.contDiffAt (hn hz)) hu
+    (hP.memLp_top_floerConformalJetCoeff hρ hqb hu₁ huB) hD.isClosed_range hD.finite_coker hC
   intro g
   obtain ⟨_, ⟨η, rfl⟩, _, ⟨k, rfl⟩, rfl⟩ := Submodule.mem_sup.1 (hspan ▸ Submodule.mem_top (x := g))
   refine ⟨(η, (0, (χ q)⁻¹ • k)), ?_⟩

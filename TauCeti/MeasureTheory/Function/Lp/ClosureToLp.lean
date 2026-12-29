@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 public import TauCeti.Topology.ContinuousMap.ExtendZero
 import Mathlib.MeasureTheory.Function.Holder
 import Mathlib.MeasureTheory.Integral.IntegrableOn
+import TauCeti.MeasureTheory.Function.Lp.Exponent
 import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
 import TauCeti.MeasureTheory.Measure.Restrict
 import TauCeti.Topology.ContinuousMap.Algebra
@@ -110,15 +111,12 @@ end Top
 
 variable {X F : Type*} [TopologicalSpace X] {Ω : Opens X} [NormedAddCommGroup F]
   [MeasurableSpace X] [OpensMeasurableSpace X] [CompactSpace (closure (Ω : Set X))]
-
-variable [SecondCountableTopologyEither X F] (μ : Measure X) [IsFiniteMeasureOnCompacts μ]
-  (p : ℝ≥0∞)
+  (μ : Measure X) [IsFiniteMeasureOnCompacts μ] (p : ℝ≥0∞)
 
 /-- A continuous function on the compact closure of `Ω` belongs to every `Lᵖ(Ω)`. -/
 theorem memLp_extendZero (u : C(closure (Ω : Set X), F)) :
     MemLp u.extendZero p (μ.restrict (Ω : Set X)) :=
-  .of_bound ((u.continuousOn_extendZero.mono subset_closure).aestronglyMeasurable
-    Ω.isOpen.measurableSet) ‖u‖ (.of_forall u.norm_extendZero_le)
+  (u.memLp_top_extendZero measurableSet_closure.nullMeasurableSet).mono_exponent le_top
 
 variable [Fact (1 ≤ p)]
 
@@ -129,30 +127,19 @@ variable (𝕜 : Type*) [NormedField 𝕜] [NormedSpace 𝕜 F]
 /-- The classes in `Lᵖ(Ω)` of the continuous functions on the compact closure of `Ω`, as a
 continuous linear map. -/
 def closureToLp : C(closure (Ω : Set X), F) →L[𝕜] Lp F p (μ.restrict (Ω : Set X)) :=
-  LinearMap.mkContinuous
-    { toFun := fun u ↦ (memLp_extendZero μ p u).toLp _
-      map_add' := fun u v ↦ by
-        simp only [extendZero_add]
-        exact MemLp.toLp_add _ _
-      map_smul' := fun c u ↦ by
-        simp only [extendZero_smul, RingHom.id_apply]
-        exact MemLp.toLp_const_smul _ _ }
-    ((μ.restrict (Ω : Set X)).real univ ^ p.toReal⁻¹) fun u ↦ by
-      refine Lp.norm_le_of_ae_bound (norm_nonneg u) ?_
-      filter_upwards [(memLp_extendZero μ p u).coeFn_toLp] with x h
-      exact (congrArg _ h).trans_le (u.norm_extendZero_le x)
+  Lp.ofExponentLEL 𝕜 F le_top ∘L extendZeroToLpTopL 𝕜 measurableSet_closure.nullMeasurableSet
 
 /-- The class of `u` is represented by the extension of `u` by zero. -/
 theorem coeFn_closureToLp (u : C(closure (Ω : Set X), F)) :
-    closureToLp μ p 𝕜 u =ᵐ[μ.restrict (Ω : Set X)] u.extendZero :=
-  (memLp_extendZero μ p u).coeFn_toLp
+    closureToLp μ p 𝕜 u =ᵐ[μ.restrict (Ω : Set X)] u.extendZero := by
+  rw [closureToLp, ContinuousLinearMap.comp_apply, Lp.coeFn_ofExponentLEL]
+  exact coeFn_extendZeroToLpTopL 𝕜 _ u
 
 end NormedField
 
 /-- Taking `Lᵖ` classes commutes with postcomposition by a continuous linear map. -/
 theorem closureToLp_comp_compLeftContinuous {𝕜 G : Type*} [NontriviallyNormedField 𝕜]
-    [NormedSpace 𝕜 F] [NormedAddCommGroup G] [NormedSpace 𝕜 G] [SecondCountableTopologyEither X G]
-    (L : F →L[𝕜] G) :
+    [NormedSpace 𝕜 F] [NormedAddCommGroup G] [NormedSpace 𝕜 G] (L : F →L[𝕜] G) :
     (closureToLp μ p 𝕜).comp (L.compLeftContinuous 𝕜 (closure (Ω : Set X))) =
       (L.compLpL p (μ.restrict (Ω : Set X))).comp (closureToLp μ p 𝕜) := by
   refine ContinuousLinearMap.ext fun u ↦ Lp.ext ?_

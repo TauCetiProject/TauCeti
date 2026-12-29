@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Section
 import Mathlib.Analysis.Calculus.LineDeriv.Basic
 import TauCeti.Analysis.Calculus.ContDiff.Prod
 import TauCeti.Analysis.Calculus.ContinuousMap.Parameter
+import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Fredholm.Parametric
 import TauCeti.Analysis.Fredholm.Stabilization
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Regularity
@@ -19,6 +20,7 @@ import TauCeti.LinearAlgebra.Prod
 import TauCeti.MeasureTheory.Function.Lp.ClosureToLp
 import TauCeti.MeasureTheory.Function.Lp.Deriv
 import TauCeti.MeasureTheory.Function.LpSeminorm.AbsolutelyContinuous
+import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
 
 /-!
 # The conformal Floer section of a family of data
@@ -179,15 +181,6 @@ theorem contDiffOn_apply (hq : q ∈ O) :
     h.contDiffOn_ds.comp_prodMap_prodMk_right fun _ hz ↦ ⟨hq, hz⟩,
     h.contDiffOn_dt.comp_prodMap_prodMk_right fun _ hz ↦ ⟨hq, hz⟩⟩
 
-/-- The data at one parameter: the structure is `C¹` and the Hamiltonians are `C²` on `U × V`. -/
-private theorem contDiffOn_data (hq : q ∈ O) :
-    ContDiffOn ℝ 1 (uncurry (J q)) (U ×ˢ univ) ∧ ContDiffOn ℝ 2 (uncurry (Ks q)) (U ×ˢ univ) ∧
-      ContDiffOn ℝ 2 (uncurry (Kt q)) (U ×ˢ univ) :=
-  have h' := h.contDiffOn_apply hq
-  ⟨h'.1.of_le (by exact_mod_cast Nat.le_add_left 1 n),
-    h'.2.1.of_le (by exact_mod_cast Nat.le_add_left 2 n),
-    h'.2.2.of_le (by exact_mod_cast Nat.le_add_left 2 n)⟩
-
 /-- The structure and the zeroth-order term, as functions of the parameter and the target point over
 one point of `U`, are differentiable. -/
 private theorem differentiableAt_data (hU : IsOpen U) (hq : q ∈ O) {z : ℝ × ℝ} (hz : z ∈ U)
@@ -216,7 +209,8 @@ private theorem differentiableAt_hamiltonianVectorField (hU : IsOpen U) (hq : q 
         ((hG.contDiffAt ((hU.prod isOpen_univ).mem_nhds ⟨hz, mem_univ y⟩)).of_le
           (by norm_num))).differentiableAt one_ne_zero)
       ((differentiableAt_const z).prodMk differentiableAt_id)
-  obtain ⟨-, hs, ht⟩ := h.contDiffOn_data hq
+  obtain ⟨-, hs, ht⟩ := (h.of_le n.zero_le).contDiffOn_apply hq
+  rw [Nat.cast_zero, zero_add] at hs ht
   exact ⟨hX hs, hX ht⟩
 
 /-- **The Floer operators of a family are differentiable in the parameter.** At every point of `U`
@@ -260,7 +254,8 @@ the base data. -/
 theorem memLp_top_floerConformalJetCoeff (hρ : IsWeight U ρ) (hq : q ∈ O)
     (hu : ContDiffOn ℝ 1 u U) {B : ℝ} (huB : ∀ z ∈ U, ‖(√(ρ z))⁻¹ • fderiv ℝ u z (0, 1)‖ ≤ B) :
     MemLp (ω.floerConformalJetCoeff ρ (J q) (Ks q) (Kt q) u) ∞ (areaMeasure U ρ) := by
-  obtain ⟨hJ, hs, ht⟩ := h.contDiffOn_data hq
+  obtain ⟨hJ, hs, ht⟩ := (h.of_le n.zero_le).contDiffOn_apply hq
+  rw [Nat.cast_zero, zero_add] at hJ hs ht
   have hn {z : ℝ × ℝ} (hz : z ∈ U) : U ×ˢ (univ : Set V) ∈ 𝓝 (z, u z) :=
     (hρ.isOpen.prod isOpen_univ).mem_nhds ⟨hz, mem_univ _⟩
   have hc := ω.continuousOn_floerConformalJetCoeff hρ (fun z hz ↦ hJ.contDiffAt (hn hz))
@@ -292,13 +287,11 @@ theorem memLp_inv_sqrt_smul_floerParameterDeriv (hρ : IsWeight U ρ) (hq : q �
       obtain ⟨h₁', h₂', h₃'⟩ := h.eq_base q hq z hz hzZ
       exact ⟨h₁.trans h₁'.symm, h₂.trans h₂'.symm, h₃.trans h₃'.symm⟩)
   have hd (z : ℝ × ℝ) (hz : z ∈ Z) := h.prod_mem_nhds hρ.isOpen hq (h.subset hz) (u z)
+  have h₀ := h.of_le n.zero_le
   have hS := MemLp.mono_ac_top (ω.memLp_floerParameterDeriv hρ.isOpen h.isCompact h.subset
-    (fun z hz ↦ (h.contDiffOn_structure.contDiffAt (hd z hz)).of_le
-      (by exact_mod_cast Nat.le_add_left 1 n))
-    (fun z hz ↦ (h.contDiffOn_ds.contDiffAt (hd z hz)).of_le
-      (by exact_mod_cast Nat.le_add_left 2 n))
-    (fun z hz ↦ (h.contDiffOn_dt.contDiffAt (hd z hz)).of_le
-      (by exact_mod_cast Nat.le_add_left 2 n)) hu hvan ∞)
+    (fun z hz ↦ by simpa using h₀.contDiffOn_structure.contDiffAt (hd z hz))
+    (fun z hz ↦ by simpa using h₀.contDiffOn_ds.contDiffAt (hd z hz))
+    (fun z hz ↦ by simpa using h₀.contDiffOn_dt.contDiffAt (hd z hz)) hu hvan ∞)
     (areaMeasure_absolutelyContinuous (ρ := ρ))
   refine ((memLp_indicator_inv_sqrt hρ h.isCompact h.subset r).smul (r := r) hS).ae_eq ?_
   filter_upwards [ae_areaMeasure_mem hρ.isOpen.measurableSet] with z hzU
@@ -481,12 +474,9 @@ private theorem exists_contDiff_ae_eq_indicator_add [CompleteSpace V] [SecondCou
       ∀ x, β x =ᵐ[areaMeasure U ρ] fun z ↦
         K.indicator (fun z ↦ (√(ρ z))⁻¹ • fderiv ℝ w z (0, 1)) z +
           ((x : Lp (V × V × V) p (areaMeasure U ρ)) z).2.2 := by
-  have hb : MemLp (K.indicator fun z ↦ (√(ρ z))⁻¹ • fderiv ℝ w z (0, 1)) p (areaMeasure U ρ) := by
-    rw [memLp_indicator_iff_restrict hK.measurableSet.nullMeasurableSet]
-    have : IsFiniteMeasure ((areaMeasure U ρ).restrict K) :=
-      ⟨by simpa using hρ.areaMeasure_lt_top hK hKU⟩
-    exact .of_bound (aestronglyMeasurable_inv_sqrt_smul_fderiv hρ.aemeasurable w (0, 1)).restrict B
-      (.of_forall hwB)
+  have hb := memLp_indicator_of_forall_norm_le
+    (aestronglyMeasurable_inv_sqrt_smul_fderiv hρ.aemeasurable w (0, 1)) hK.measurableSet
+    (hρ.areaMeasure_lt_top hK hKU).ne (fun z _ ↦ hwB z) p
   let L := (ContinuousLinearMap.snd ℝ V V).comp (ContinuousLinearMap.snd ℝ V (V × V))
   let S : ConformalSobolev.W1p V U ρ p →L[ℝ] Lp V p (areaMeasure U ρ) :=
     (L.compLpL p (areaMeasure U ρ)).comp (ConformalSobolev.W1p V U ρ p).subtypeL
@@ -672,11 +662,9 @@ private theorem floerParameterDeriv_eq (h : IsCompactlyVaryingFloerFamily ω U �
         fderiv ℝ (fun r : P × V ↦ ω.floerZerothOrder (J r.1) (Ks r.1) (Kt r.1) z r.2) (q, u z)
           (μ, 0) := by
   obtain ⟨hJ, hG⟩ := h.differentiableAt_data hU hq hz (u z)
-  have hi := hasFDerivAt_prodMk_left (𝕜 := ℝ) q (u z)
-  have hd := (((HasFDerivAt.comp (g := fun r : P × V ↦ J r.1 z r.2) q hJ.hasFDerivAt hi).clm_apply
+  have hd := ((hJ.hasFDerivAt_slice_fst.clm_apply
     (hasFDerivAt_const (fderiv ℝ u z (0, 1)) q)).const_add (fderiv ℝ u z (1, 0))).add
-      (HasFDerivAt.comp (g := fun r : P × V ↦ ω.floerZerothOrder (J r.1) (Ks r.1) (Kt r.1) z r.2) q
-        hG.hasFDerivAt hi)
+      hG.hasFDerivAt_slice_fst
   have hF : (fun q ↦ ω.floerOperator (J q) (Ks q) (Kt q) u z) = _ :=
     funext fun q ↦ ω.floerOperator_eq_add_floerZerothOrder (J q) (Ks q) (Kt q) u z
   rw [floerParameterDeriv_def, hF]
@@ -748,19 +736,13 @@ private theorem fderiv_add_fderiv_eq (h : IsCompactlyVaryingFloerFamily ω U ρ 
     ω.floerConformalJetCoeff ρ (J q) (Ks q) (Kt q) u z v +
       (√(ρ z))⁻¹ • ω.floerParameterDeriv J Ks Kt u q z μ := by
   obtain ⟨hJ, hG⟩ := h.differentiableAt_data hU hq hz (u z)
-  have hi := hasFDerivAt_prodMk_right (𝕜 := ℝ) q (u z)
-  have hJ' := (HasFDerivAt.comp (g := fun r : P × V ↦ J r.1 z r.2) (u z) hJ.hasFDerivAt hi).fderiv
   have hG₁ := hasFDerivAt_floerConformalZerothOrder_uncurry (ρ := ρ) hG
-  have hG' := (HasFDerivAt.comp (g := fun r : P × V ↦
-    ω.floerConformalZerothOrder ρ (J r.1) (Ks r.1) (Kt r.1) z r.2) (u z) hG₁ hi).fderiv
-  have hs : (μ, v.1) = (μ, (0 : V)) + ((0 : P), v.1) := by simp
   rw [h.floerConformalJetCoeff_eq hU hq hz, h.floerParameterDeriv_eq hU hq hz,
-    firstOrderJetCoeff_apply, hs, map_add, map_add]
-  have e₁ : fderiv ℝ (J q z) (u z) = _ := hJ'
-  have e₂ : fderiv ℝ (ω.floerConformalZerothOrder ρ (J q) (Ks q) (Kt q) z) (u z) = _ := hG'
-  rw [e₁, e₂, hG₁.fderiv]
+    firstOrderJetCoeff_apply, fderiv_apply_eq_fderiv_slice_left_add_fderiv_slice_right hJ,
+    fderiv_apply_eq_fderiv_slice_left_add_fderiv_slice_right hG₁.differentiableAt,
+    fderiv_slice_left hJ, fderiv_slice_left hG₁.differentiableAt, hG₁.fderiv]
   simp only [add_apply, ContinuousLinearMap.flip_apply, ContinuousLinearMap.comp_apply,
-    ContinuousLinearMap.inr_apply, smul_apply, map_smul, smul_add]
+    ContinuousLinearMap.inl_apply, smul_apply, map_smul, smul_add]
   abel
 
 /-- The extended operator at a map `u` is represented by the pointwise derivative of the Floer

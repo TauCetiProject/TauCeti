@@ -63,9 +63,6 @@ theorem coeFn_applyToLpL (h : MemLp f p μ) (x : E) :
 /-- The operator of the zero field is `0`. -/
 @[simp]
 theorem applyToLpL_zero : applyToLpL (0 : α → E →L[𝕜] F) p μ = 0 := by
-  refine ContinuousLinearMap.ext fun x ↦ Lp.ext
-    ((coeFn_applyToLpL (MemLp.zero (ε := E →L[𝕜] F)) x).trans ?_)
-  filter_upwards [Lp.coeFn_zero F p μ] with a ha
-  rw [Pi.zero_apply, zero_apply, zero_apply, ha, Pi.zero_apply]
+  rw [applyToLpL, dite_eq_left (MemLp.zero (ε := E →L[𝕜] F)), MemLp.toLp_zero, map_zero]
 
 end TauCeti

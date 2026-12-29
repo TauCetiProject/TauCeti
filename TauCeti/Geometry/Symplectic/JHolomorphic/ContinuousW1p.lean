@@ -92,7 +92,7 @@ namespace TauCeti.ContinuousW1p
 
 open WeakDerivStep
 
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure] {Ω : Opens E}
   [CompactSpace (closure (Ω : Set E))] {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
@@ -196,6 +196,7 @@ theorem cauchyRiemannSection_eq_zero_iff (j : E →L[ℝ] E) {J : F → F →L[�
   · rwa [hs, Pi.zero_apply, sub_eq_zero] at hx
   · rw [hs, Pi.zero_apply, sub_eq_zero, hx]
 
+variable [FiniteDimensional ℝ E] in
 /-- The Cauchy–Riemann section is the classical Cauchy–Riemann operator at almost every point at
 which the element is differentiable. -/
 theorem cauchyRiemannSection_ae_eq_cauchyRiemannOperator_of_differentiableAt (j : E →L[ℝ] E)
@@ -209,6 +210,7 @@ theorem cauchyRiemannSection_ae_eq_cauchyRiemannOperator_of_differentiableAt (j 
 
 /-! ### Changes of coordinates in the target -/
 
+variable [FiniteDimensional ℝ E] in
 /-- **Naturality of the Cauchy–Riemann section in the target.** If the derivative of `φ` intertwines
 `J` and `J'` at the values of `u`, then the section of `J'` at `φ ∘ u` is the section of `J` at `u`
 followed by the derivative of `φ`. -/
@@ -229,6 +231,7 @@ theorem coeFn_cauchyRiemannSection_superposition (j : E →L[ℝ] E) {J : F → 
     ← ContinuousLinearMap.comp_assoc, ← ContinuousLinearMap.comp_assoc, hφJ]
   simp only [ContinuousLinearMap.comp_assoc]
 
+variable [FiniteDimensional ℝ E] in
 /-- A change of coordinates in the target preserves the zeros of the Cauchy–Riemann section. -/
 theorem cauchyRiemannSection_superposition_eq_zero_iff (j : E →L[ℝ] E) {J : F → F →L[ℝ] F}
     {J' : G → G →L[ℝ] G} {φ : F → G} {u : ContinuousW1p μ Ω p F}
@@ -342,6 +345,7 @@ theorem coeFn_fderiv_cauchyRiemannSection_right (j : E →L[ℝ] E) {J : F → F
     ← Function.comp_def J Prod.snd, fderiv_comp_snd]
   simp
 
+variable [FiniteDimensional ℝ E] in
 /-- The derivative of the Cauchy–Riemann section of one structure is the classical linearization
 `cauchyRiemannLinearization` at almost every point at which the element and the direction are
 differentiable. -/

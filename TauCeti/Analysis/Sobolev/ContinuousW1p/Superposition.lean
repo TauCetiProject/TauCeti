@@ -82,14 +82,14 @@ variable {F G H : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpa
   [NormedAddCommGroup G] [NormedSpace ℝ G] [CompleteSpace G]
   [NormedAddCommGroup H] [NormedSpace ℝ H] [CompleteSpace H]
 
-omit [CompleteSpace G] in
+omit [FiniteDimensional ℝ E] [CompleteSpace G] in
 private theorem eventually_contDiffAt {n : ℕ∞ω} (hn : n ≠ (∞ : ℕ∞ω)) {f : F → G}
     {u : ContinuousW1p μ Ω p F} (hf : ∀ x, ContDiffAt ℝ n f (prev _ u x)) :
     ∀ᶠ v : ContinuousW1p μ Ω p F in 𝓝 u, ∀ x, ContDiffAt ℝ n f (prev _ v x) := by
   filter_upwards [(isOpen_mapsToSet (isOpen_setOf_contDiffAt (𝕜 := ℝ) (f := f) hn)).mem_nhds
     (mem_mapsToSet.2 hf)] with v hv using mem_mapsToSet.1 hv
 
-omit [CompleteSpace G] in
+omit [FiniteDimensional ℝ E] [CompleteSpace G] in
 private theorem contDiffAt_of_mem_mapsToSet {n : ℕ∞ω} {f : F → G} {W : Set F} (hW : IsOpen W)
     (hf : ContDiffOn ℝ n f W) {u : ContinuousW1p μ Ω p F} (hu : u ∈ mapsToSet W)
     (x : closure (Ω : Set E)) : ContDiffAt ℝ n f (prev _ u x) :=
@@ -101,7 +101,7 @@ private def compAlong (f : F → G) (u : ContinuousW1p μ Ω p F)
   ⟨fun x ↦ f (prev _ u x), continuous_iff_continuousAt.2 fun x ↦
     (hf x).continuousAt.comp (prev _ u).continuous.continuousAt⟩
 
-omit [CompleteSpace G] in
+omit [FiniteDimensional ℝ E] [CompleteSpace G] in
 private theorem compAlong_apply (f : F → G) (u : ContinuousW1p μ Ω p F)
     (hf : ∀ x, ContDiffAt ℝ 1 f (prev _ u x)) (x : closure (Ω : Set E)) :
     compAlong f u hf x = f (prev _ u x) := rfl
@@ -113,7 +113,7 @@ private def fderivAlong (f : F → G) (u : ContinuousW1p μ Ω p F)
     ((hf x).fderiv_right (m := 0) (by simp)).continuousAt.comp
       (prev _ u).continuous.continuousAt⟩
 
-omit [CompleteSpace G] in
+omit [FiniteDimensional ℝ E] [CompleteSpace G] in
 private theorem fderivAlong_apply (f : F → G) (u : ContinuousW1p μ Ω p F)
     (hf : ∀ x, ContDiffAt ℝ 1 f (prev _ u x)) (x : closure (Ω : Set E)) :
     fderivAlong f u hf x = fderiv ℝ f (prev _ u x) := rfl
@@ -124,7 +124,7 @@ private def compFDeriv (f : F → G) (u : ContinuousW1p μ Ω p F)
   (ContinuousLinearMap.compL ℝ E F G).extendZeroHolderL measurableSet_closure.nullMeasurableSet p
     (fderivAlong f u hf) (weakFDeriv _ u)
 
-omit [CompleteSpace G] in
+omit [FiniteDimensional ℝ E] [CompleteSpace G] in
 private theorem coeFn_compFDeriv (f : F → G) (u : ContinuousW1p μ Ω p F)
     (hf : ∀ x, ContDiffAt ℝ 1 f (prev _ u x)) :
     compFDeriv f u hf =ᵐ[μ.restrict (Ω : Set E)] fun x ↦
@@ -211,7 +211,7 @@ theorem superposition_superposition_eq_self {f : F → G} {g : G → F} {u : Con
 
 /-! ### Smoothness -/
 
-omit [CompleteSpace G] in
+omit [FiniteDimensional ℝ E] [CompleteSpace G] in
 private theorem contDiffAt_mkD_prev (n : ℕ∞) {f : F → G} {W : Set F} (hW : IsOpen W)
     (hf : ContDiffOn ℝ (n : ℕ∞ω) f W) {u : ContinuousW1p μ Ω p F} (hu : ∀ x, prev _ u x ∈ W) :
     ContDiffAt ℝ (n : ℕ∞ω) (fun v : ContinuousW1p μ Ω p F ↦
@@ -316,7 +316,7 @@ section Parameter
 
 variable {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P]
 
-omit [CompleteSpace G] in
+omit [FiniteDimensional ℝ E] [CompleteSpace G] in
 private theorem contDiffAt_mkD_comp_prodMk_nat (n : ℕ) {f : P × F → G} {a : P}
     {u : ContinuousW1p μ Ω p F} (hf : ∀ x, ContDiffAt ℝ n f (a, prev _ u x)) :
     ContDiffAt ℝ n (fun q : P × ContinuousW1p μ Ω p F ↦
@@ -328,7 +328,7 @@ private theorem contDiffAt_mkD_comp_prodMk_nat (n : ℕ) {f : P × F → G} {a :
     hf 0).comp (a, u) (contDiffAt_fst.prodMk
       ((prevL (closureToLp μ p ℝ (Ω := Ω) (F := F))).contDiff.contDiffAt.comp _ contDiffAt_snd))
 
-omit [CompleteSpace G] in
+omit [FiniteDimensional ℝ E] [CompleteSpace G] in
 /-- **The values of a map depending on a parameter** along an element, `(b, v) ↦ (x ↦ f (b, v x))`
 as a map to the continuous functions on the closure of `Ω`, are `C^n` at `(a, u)`, `n ≤ ∞`, if `f`
 is `C^n` at the pairs `(a, u x)`. No derivative of `f` is lost, since only the values of `v`
@@ -343,7 +343,7 @@ theorem contDiffAt_mkD_comp_prodMk (n : ℕ∞) {f : P × F → G} {a : P} {u : 
     exact fun m ↦ contDiffAt_mkD_comp_prodMk_nat m fun x ↦ (hf x).of_le (by simp)
   | coe n => exact contDiffAt_mkD_comp_prodMk_nat n hf
 
-omit [CompleteSpace G] in
+omit [FiniteDimensional ℝ E] [CompleteSpace G] in
 /-- The derivative of `(b, v) ↦ (x ↦ f (b, v x))` at `(a, u)` in the direction `(b, ξ)` is
 `x ↦ f'(a, u x) (b, ξ x)`, if `f` is `C¹` at the pairs `(a, u x)`. -/
 theorem fderiv_mkD_comp_prodMk_apply {f : P × F → G} {a : P} {u : ContinuousW1p μ Ω p F}
