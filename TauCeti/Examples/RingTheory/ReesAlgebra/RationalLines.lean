@@ -166,17 +166,8 @@ theorem coord_pow_mul_coord :
 
 /-- Every residue class of the ring of rational lines is represented by a constant from `K`. -/
 theorem surjective_algebraMap_residueField :
-    Function.Surjective (algebraMap K (IsLocalRing.ResidueField (RationalLines F K))) := by
-  have h : ⇑(algebraMap K (IsLocalRing.ResidueField (RationalLines F K))) =
-      residueFieldEquivOfSurjective Ideal.Quotient.mk_surjective ∘
-        algebraMap K (IsLocalRing.ResidueField (MvPowerSeries (Fin 2) K)) := by
-    ext c
-    rw [Function.comp_apply, IsScalarTower.algebraMap_apply K (MvPowerSeries (Fin 2) K)
-        (IsLocalRing.ResidueField (MvPowerSeries (Fin 2) K)),
-      IsLocalRing.ResidueField.algebraMap_eq, residueFieldEquivOfSurjective_residue,
-      IsScalarTower.algebraMap_apply K (RationalLines F K), IsLocalRing.ResidueField.algebraMap_eq,
-      Ideal.Quotient.mk_algebraMap]
-  exact h ▸ (residueFieldEquivOfSurjective _).surjective.comp
+    Function.Surjective (algebraMap K (IsLocalRing.ResidueField (RationalLines F K))) :=
+  surjective_algebraMap_residueField_of_surjective (Ideal.Quotient.mkₐ_surjective K _)
     MvPowerSeries.surjective_algebraMap_residueField
 
 section Invariants

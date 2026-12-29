@@ -53,6 +53,9 @@ identifies `ResidueField R` with `L` as an `R₀`-algebra. More generally, a rin
   of residue fields is trivial exactly when `A` surjects onto `ResidueField B`.
 * `TauCeti.residueFieldEquivOfSurjective`: `ResidueField A ≃+* ResidueField B` induced by a
   surjective ring homomorphism `A →+* B` of local rings.
+* `TauCeti.surjective_algebraMap_residueField_of_surjective`: along a surjective `K`-algebra map of
+  local rings, if `K` surjects onto the residue field of the source, then also onto that of the
+  target.
 * `TauCeti.card_residueField_of_surjective`: along a surjective ring homomorphism of
   local rings, the residue fields have the same number of elements.
 * `TauCeti.natCard_residueField_mem_maximalIdeal`: the cast cardinality of the residue field
@@ -309,6 +312,20 @@ theorem residueFieldEquivOfSurjective_symm_residue (hf : Function.Surjective f) 
     (residueFieldEquivOfSurjective hf).symm (residue B (f a)) = residue A a :=
   (residueFieldEquivOfSurjective hf).symm_apply_eq.mpr
     (residueFieldEquivOfSurjective_residue hf a).symm
+
+/-- If `K` surjects onto the residue field of a local `K`-algebra `A`, then it surjects onto the
+residue field of every local `K`-algebra `B` onto which `A` surjects, for instance of a local
+quotient of `A`. -/
+theorem surjective_algebraMap_residueField_of_surjective {K : Type*} [CommRing K] [Algebra K A]
+    [Algebra K B] {f : A →ₐ[K] B} (hf : Function.Surjective f)
+    (hK : Function.Surjective (algebraMap K (ResidueField A))) :
+    Function.Surjective (algebraMap K (ResidueField B)) := by
+  have : IsLocalHom f := ⟨(IsLocalHom.of_surjective (f : A →+* B) hf).map_nonunit⟩
+  intro y
+  obtain ⟨a, rfl⟩ := (residue_surjective.comp hf) y
+  obtain ⟨c, hc⟩ := hK (residue A a)
+  exact ⟨c, by rw [← (ResidueField.mapAlgHom f).commutes, hc, ResidueField.mapAlgHom_residue,
+    Function.comp_apply]⟩
 
 /-- Along a surjective ring homomorphism of local rings, the residue fields have the same number
 of elements, so the residue field of a quotient `A ⧸ I` by a proper ideal has as many elements as
