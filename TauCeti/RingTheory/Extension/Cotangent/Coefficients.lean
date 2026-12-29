@@ -114,18 +114,22 @@ variable {P : Extension.{w} R S} {N : Type*} [AddCommGroup N] [Module S N] [Modu
   [IsScalarTower S T' N]
 
 /-- The first homology with coefficients in `N` does not depend on the ring acting on `N`. -/
-def changeScalars (x : P.coeffH1Cotangent T N) : P.coeffH1Cotangent T' N :=
-  ⟨x, mem_coeffH1Cotangent.mpr (mem_coeffH1Cotangent.mp x.property)⟩
+def changeScalars : P.coeffH1Cotangent T N ≃ₗ[S] P.coeffH1Cotangent T' N where
+  toFun x := ⟨x, mem_coeffH1Cotangent.mpr (mem_coeffH1Cotangent.mp x.property)⟩
+  invFun x := ⟨x, mem_coeffH1Cotangent.mpr (mem_coeffH1Cotangent.mp x.property)⟩
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
 
 @[simp]
 theorem coe_changeScalars (x : P.coeffH1Cotangent T N) :
     (changeScalars T' x : N ⊗[S] P.Cotangent) = x :=
   (rfl)
 
-theorem changeScalars_bijective :
-    Function.Bijective (changeScalars T' : P.coeffH1Cotangent T N → P.coeffH1Cotangent T' N) :=
-  Function.bijective_iff_has_inverse.mpr ⟨changeScalars T, fun _ ↦ Subtype.ext (by simp),
-    fun _ ↦ Subtype.ext (by simp)⟩
+@[simp]
+theorem changeScalars_symm :
+    (changeScalars T' : P.coeffH1Cotangent T N ≃ₗ[S] P.coeffH1Cotangent T' N).symm =
+      changeScalars T :=
+  (rfl)
 
 end ChangeScalars
 
@@ -205,6 +209,7 @@ theorem coe_map (f : P.Hom P') (x : P.coeffH1Cotangent T N) :
 
 /-- The map induced by a homomorphism of presentations does not depend on the ring acting on the
 coefficients. -/
+@[simp]
 theorem changeScalars_map (T₀ : Type*) [CommRing T₀] [Algebra S T₀] [Algebra S' T₀] [Module T₀ N]
     [IsScalarTower S T₀ N] [IsScalarTower S' T₀ N] (f : P.Hom P') (x : P.coeffH1Cotangent T N) :
     changeScalars T₀ (coeffH1Cotangent.map T N f x) =
@@ -222,8 +227,8 @@ theorem map_bijective_of_changeScalars (T₀ : Type*) [CommRing T₀] [Algebra S
     Function.Bijective (coeffH1Cotangent.map T N f) := by
   have hf : changeScalars T₀ ∘ coeffH1Cotangent.map T N f =
       coeffH1Cotangent.map T₀ N f ∘ changeScalars T₀ := funext (changeScalars_map T N T₀ f)
-  rw [← (changeScalars_bijective T₀).of_comp_iff', hf]
-  exact h.comp (changeScalars_bijective T₀)
+  rw [← (changeScalars T₀).bijective.of_comp_iff', hf]
+  exact h.comp (changeScalars T₀).bijective
 
 /-- Two homomorphisms of presentations over the same map `S → S'` induce the same map. -/
 theorem map_eq (f g : P.Hom P') :
