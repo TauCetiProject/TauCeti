@@ -10,6 +10,7 @@ import TauCeti.LinearAlgebra.Charpoly.Aeval.Comp
 import TauCeti.LinearAlgebra.Charpoly.CoprimeFactor
 import TauCeti.LinearAlgebra.Charpoly.Degree
 import TauCeti.LinearAlgebra.Charpoly.Quotient
+import TauCeti.LinearAlgebra.End.OrbitSpan
 
 /-!
 # Invariant subspaces with a prescribed characteristic polynomial
@@ -43,35 +44,20 @@ private theorem exists_invariant_charpoly_restrict_eq_of_irreducible (T : E →�
   have hker : ker (aeval T p) ≠ ⊥ := fun h ↦ hp.coprime_iff_not_dvd.1
     (isUnit_aeval_iff_isCoprime_charpoly.1 ((isUnit_iff_ker_eq_bot _).2 h)).symm hdvd
   obtain ⟨v, hv, hv0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hker
-  rw [mem_ker] at hv
-  let φ : K[X] →ₗ[K] E := applyₗ v ∘ₗ (aeval T).toLinearMap
-  have hφ (q : K[X]) : φ q = aeval T q v := rfl
-  let W := (degreeLT K p.natDegree).map φ
-  -- modulo `p`, every polynomial has degree less than that of `p`
-  have hmem (q : K[X]) : aeval T q v ∈ W := by
-    refine ⟨q %ₘ p, ?_, ?_⟩
-    · rw [SetLike.mem_coe, mem_degreeLT, ← degree_eq_natDegree hpm.ne_zero]
-      exact degree_modByMonic_lt q hpm
-    · conv_rhs => rw [← modByMonic_add_div q p, mul_comm p]
-      simp [hφ, hv]
-  have hW : ∀ x ∈ W, T x ∈ W := by
-    rintro _ ⟨q, -, rfl⟩
-    have h := hmem (X * q)
-    rwa [map_mul, aeval_X, mul_apply_eq_comp] at h
-  have hW0 : Nontrivial W := ⟨⟨⟨v, by simpa using hmem 1⟩, 0, by simpa [Subtype.ext_iff] using hv0⟩⟩
+  let W := Submodule.span K (Set.range fun n : ℕ ↦ T^[n] v)
+  have hW : ∀ x ∈ W, T x ∈ W := Module.End.mapsTo_span_range_iterate T v
+  have hW0 : Nontrivial W :=
+    ⟨⟨⟨v, Submodule.subset_span ⟨0, rfl⟩⟩, 0, by simpa [Subtype.ext_iff] using hv0⟩⟩
   have haeval : aeval (T.restrict hW) p = 0 := by
-    refine (Module.End.aeval_restrict_eq_zero_iff T hW p).2 ?_
-    rintro _ ⟨q, -, rfl⟩
-    rw [hφ, mem_ker, ← mul_apply_eq_comp, ← map_mul, mul_comm, map_mul, mul_apply_eq_comp, hv,
-      map_zero]
+    refine (Module.End.aeval_restrict_eq_zero_iff T hW p).2 (Submodule.span_le.2 ?_)
+    rintro _ ⟨n, rfl⟩
+    exact Set.MapsTo.iterate (Module.End.mapsTo_ker_aeval T p) n hv
   obtain ⟨j, hj⟩ := (T.restrict hW).exists_charpoly_eq_pow_of_isNilpotent_aeval hp hpm
     (haeval ▸ IsNilpotent.zero)
   have hdim : finrank K W = j * p.natDegree := by
     rw [← (T.restrict hW).charpoly_natDegree, hj, hpm.natDegree_pow]
-  have hle : finrank K W ≤ p.natDegree := by
-    have : Module.Finite K (degreeLT K p.natDegree) := .equiv (degreeLTEquiv K _).symm
-    refine (Submodule.finrank_map_le φ _).trans_eq ?_
-    rw [(degreeLTEquiv K _).finrank_eq, finrank_fin_fun]
+  have hle : finrank K W ≤ p.natDegree :=
+    Module.End.finrank_span_range_iterate_le_natDegree T hpm hv
   have hj1 : j = 1 := by
     have h0 : 0 < j * p.natDegree := hdim ▸ finrank_pos
     exact le_antisymm (Nat.le_of_mul_le_mul_right (by rwa [one_mul, ← hdim]) hp.natDegree_pos)

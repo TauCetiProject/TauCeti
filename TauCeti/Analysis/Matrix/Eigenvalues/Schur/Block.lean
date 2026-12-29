@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Charpoly.Basic
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.ChangeBasis
+import TauCeti.Analysis.InnerProductSpace.Orthonormal.InvariantSubspace
 import TauCeti.LinearAlgebra.Charpoly.InvariantSubspace
 import TauCeti.LinearAlgebra.Charpoly.OrthogonalCompression
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Block
@@ -157,10 +158,8 @@ theorem exists_unitary_blockTriangular_charpoly_iff (A : Matrix ι ι 𝕜) (b :
     exact Finset.prod_congr rfl fun a _ ↦ hp a
   · rintro ⟨hp, hA⟩
     let std := EuclideanSpace.basisFun ι 𝕜
-    have hT : LinearMap.toMatrix std.toBasis std.toBasis A.toEuclideanLin = A := by
-      rw [toEuclideanLin_eq_toLin_orthonormal, LinearMap.toMatrix_toLin]
     obtain ⟨e, he⟩ := (A.toEuclideanLin.exists_orthonormalBasis_blockTriangular_charpoly_iff b p).2
-      ⟨hp, by rw [← hA, ← LinearMap.charpoly_toMatrix _ std.toBasis, hT]⟩
+      ⟨hp, by rw [toEuclideanLin_eq_toLin_orthonormal, charpoly_toLin, hA]⟩
     let U : unitaryGroup ι 𝕜 :=
       ⟨std.toBasis.toMatrix e.toBasis, std.toMatrix_orthonormalBasis_mem_unitary e⟩
     have hU : star U.val * A * U.val = LinearMap.toMatrix e.toBasis e.toBasis A.toEuclideanLin := by
