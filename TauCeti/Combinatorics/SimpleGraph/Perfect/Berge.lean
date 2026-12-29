@@ -10,6 +10,7 @@ public import TauCeti.Combinatorics.SimpleGraph.Walk.InducedPath
 
 import TauCeti.Combinatorics.SimpleGraph.Clique.CliqueCoclique
 import TauCeti.Combinatorics.SimpleGraph.Coloring.IndepNum
+import TauCeti.Combinatorics.SimpleGraph.Connectivity.Subgraph
 import TauCeti.Combinatorics.SimpleGraph.CycleGraph
 
 /-!
@@ -166,16 +167,14 @@ theorem IsBerge.exists_mem_support_adj_of_odd_interval (hG : G.IsBerge)
     z ∉ q.support ∧ ∃ w ∈ q.support, G.Adj w z := by
   have hst := hq.isPath.nil_iff_eq.not.mp (Walk.not_nil_iff_lt_length.mpr ho.pos)
   have hz : z ∉ q.support := fun h ↦ hst ((hna z h hza).symm.trans (hnb z h hzb))
-  have exclude {u v x : V} {p : G.Walk u v} (hp : p.IsPath) (hx : x ≠ v)
+  have exclude {u v x : V} {p : G.Walk u v} (hp : p.IsPath) (hxu : x ≠ u) (hx : x ≠ v)
       (h : ∀ w ∈ p.support, G.Adj w x → w = u) : x ∉ p.support := by
     intro hm
-    obtain ⟨i, rfl, hi⟩ := Walk.mem_support_iff_exists_getVert.mp hm
-    have hil := hi.lt_of_ne (mt (hp.getVert_eq_end_iff hi).mpr hx)
-    have he := h _ (p.getVert_mem_support _) (p.adj_getVert_succ hil).symm
-    exact Nat.succ_ne_zero i ((hp.getVert_eq_start_iff hil).mp he)
-  have ha := exclude (x := a) hq.isPath
+    obtain ⟨w, hw, hne⟩ := hp.exists_toSubgraph_adj_ne hm hxu hx u
+    exact hne (h w (Walk.mem_support_of_adj_toSubgraph hw.symm) hw.symm.adj_sub)
+  have ha := exclude hq.isPath hsa.ne.symm
     (fun e ↦ ((G.compl_adj _ _).mp hab).2 (e.symm ▸ htb)) hna
-  have hb := exclude (x := b) hq.reverse.isPath
+  have hb := exclude hq.reverse.isPath htb.ne.symm
     (fun e ↦ ((G.compl_adj _ _).mp hab).2 (e.symm ▸ hsa.symm)) (by simpa using hnb)
   rw [Walk.support_reverse, List.mem_reverse] at hb
   have hpath := hq.cons_concat hsa.symm htb hab ha hb hna hnb
