@@ -93,14 +93,11 @@ base. -/
 theorem Equiv.image_saturatedSet {ι₂ M₂ N₂ : Type*} [AddCommGroup M₂] [Module R M₂]
     [AddCommGroup N₂] [Module R N₂] {Q : RootPairing ι₂ R M₂ N₂} (e : P.Equiv Q) (μ : M) :
     e.weightEquiv '' P.saturatedSet b μ = Q.saturatedSet (b.map e) (e.weightEquiv μ) := by
-  classical
-  have hle (x y : M) : Q.rootLE (b.map e) (e.weightEquiv x) (e.weightEquiv y) ↔ P.rootLE b x y :=
-    e.rootLE_weightMap_iff _ (by simp [Base.support_map_eq]) x y
   ext y
   obtain ⟨x, rfl⟩ := e.weightEquiv.surjective y
   rw [e.weightEquiv.injective.mem_set_image, mem_saturatedSet_iff, mem_saturatedSet_iff,
     e.weylGroupEquiv.surjective.forall]
-  exact forall_congr' fun w ↦ by rw [e.weylGroupEquiv_smul, hle]
+  exact forall_congr' fun w ↦ by rw [e.weylGroupEquiv_smul, e.rootLE_weightEquiv_map_iff]
 
 /-- **The saturated set is convex along root strings**: if `x` and `x - n α` are members, so is
 `x - m α` for every natural number `m ≤ n`. -/

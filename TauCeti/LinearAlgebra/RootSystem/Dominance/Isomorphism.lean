@@ -26,10 +26,11 @@ they are recovered from the dominant chamber.
   `f` and pairing with the simple coroot `βⱼ^∨` for `βⱼ = f αᵢ` gives `⟨x, αᵢ^∨⟩ ≤ ⟨f x, βⱼ^∨⟩`, and
   equality follows by symmetry.
 
-The order may be replaced by the weights of irreducible representations in characteristic zero: the
-weights of the one with highest weight `μ` lie below `μ`, and `μ - αᵢ` is a weight when `αᵢ` is a
-simple root with `⟨μ, αᵢ^∨⟩ ≠ 0`. These two properties, `RootPairing.Base.IsHighestWeightFamily`,
-already determine the simple roots. In this form the root datum of a reductive group in
+The order may be replaced by the weights of irreducible representations in characteristic zero: for
+dominant integral `μ`, the weights of the one with highest weight `μ` lie below `μ`, and `μ - αᵢ` is
+a weight when `αᵢ` is a simple root with `⟨μ, αᵢ^∨⟩ ≠ 0`. Families of sets of weights with these
+properties (`RootPairing.Base.IsHighestWeightFamily`, which asks the first one for every dominant
+`μ`) already determine the simple roots. In this form the root datum of a reductive group in
 characteristic zero is read off from its category of representations with the weight functor of a
 maximal torus. In characteristic `p` Weyl modules have both properties, but irreducible
 representations can fail the second: that of highest weight `p μ` is a Frobenius twist, with all its
@@ -40,8 +41,9 @@ coroots.
 
 ## Main definitions
 
-* `RootPairing.Base.IsHighestWeightFamily`: a family of sets of weights, indexed by highest weights,
-  bounded by the dominance order and containing `μ - αᵢ` when `⟨μ, αᵢ^∨⟩ ≠ 0`.
+* `RootPairing.Base.IsHighestWeightFamily`: a family of sets of weights, indexed by highest weights;
+  the set at a dominant `μ` is bounded above by `μ` in the dominance order, and the set at a dominant
+  integral `μ` contains `μ - αᵢ` when `⟨μ, αᵢ^∨⟩ ≠ 0`.
 
 ## Main results
 
@@ -163,7 +165,7 @@ theorem exists_equiv_iff_rootLE {f : M ≃ₗ[R] M₂} :
   refine ⟨?_, fun ⟨hdom, hle⟩ ↦ exists_equiv_of_map_posRootCone_eq hdom ?_⟩
   · rintro ⟨e, rfl, rfl⟩
     exact ⟨fun x ↦ e.weightEquiv_mem_dominantChamber_map_iff b, fun x _ y _ ↦
-      e.rootLE_weightMap_iff _ (by simp [Base.support_map_eq]) x y⟩
+      e.rootLE_weightEquiv_map_iff x y⟩
   · -- every weight is a difference of dominant ones, so the order on these determines the monoid
     have hmem (z : M) : f z ∈ posRootCone Q c ↔ z ∈ posRootCone P b := by
       obtain ⟨y, hy, x, hx, rfl⟩ := P.exists_mem_dominantChamber_sub_eq b z

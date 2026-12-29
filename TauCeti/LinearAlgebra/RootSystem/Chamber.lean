@@ -299,18 +299,18 @@ base.** -/
 theorem smul_dominantChamber (g : P.Aut) :
     g • dominantChamber P b = dominantChamber P (b.map g) := by
   ext x
-  obtain ⟨x, rfl⟩ := MulAction.surjective g x
-  -- `g • x` is `g.weightEquiv x` by definition of the action
-  exact smul_mem_smul_set_iff.trans (g.weightEquiv_mem_dominantChamber_map_iff b).symm
+  obtain ⟨x, rfl⟩ : ∃ y, g • y = x := MulAction.surjective g x
+  rw [smul_mem_smul_set_iff, ← Equiv.weightHom_apply_eq_smul, Equiv.weightHom_apply,
+    Equiv.weightEquiv_mem_dominantChamber_map_iff]
 
 /-- **An automorphism carries the open dominant chamber of a base to that of the transported
 base.** -/
 theorem smul_openDominantChamber (g : P.Aut) :
     g • openDominantChamber P b = openDominantChamber P (b.map g) := by
   ext x
-  obtain ⟨x, rfl⟩ := MulAction.surjective g x
-  -- `g • x` is `g.weightEquiv x` by definition of the action
-  exact smul_mem_smul_set_iff.trans (g.weightEquiv_mem_openDominantChamber_map_iff b).symm
+  obtain ⟨x, rfl⟩ : ∃ y, g • y = x := MulAction.surjective g x
+  rw [smul_mem_smul_set_iff, ← Equiv.weightHom_apply_eq_smul, Equiv.weightHom_apply,
+    Equiv.weightEquiv_mem_openDominantChamber_map_iff]
 
 /-- The open dominant chamber is contained in the closed one. -/
 lemma openDominantChamber_subset_dominantChamber :
