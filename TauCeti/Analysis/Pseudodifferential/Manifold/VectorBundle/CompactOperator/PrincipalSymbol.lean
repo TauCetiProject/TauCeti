@@ -67,6 +67,8 @@ symbol of an operator in `𝒫^m_s`.
   space of compact operators.
 * `TauCeti.sectionClassicalClosurePrincipalSymbol_eq_iff`: two operators in `𝒫^m_s` have the same
   symbol exactly when they differ by a compact operator.
+* `exists_forall_exists_isCompactOperator_norm_sub_le_of_sectionClassicalClosurePrincipalSymbol`:
+  a bound for the symbol of an operator in `𝒫^m_s` bounds its distance to the compact operators.
 * `TauCeti.sectionClassicalClosurePrincipalSymbol_surjective`: every continuous homogeneous symbol
   is the symbol of an operator in `𝒫^m_s`.
 
@@ -444,6 +446,42 @@ theorem sectionClassicalClosurePrincipalSymbol_eq_iff
   rw [← LinearMap.sub_mem_ker_iff, ker_sectionClassicalClosurePrincipalSymbol, Submodule.mem_comap]
   -- Membership in `compactOperator` is by definition `IsCompactOperator`.
   exact Iff.rfl
+
+/-- **A bound for the symbol bounds the distance to a compact operator.** Let `cᵢ` be charts with
+cutoffs `θᵢ` whose pullbacks add up to `1`, supported over trivializations `Tᵢ`, `T'ᵢ` of `E`, `F`.
+There is a constant `C` such that for every `S` in the closure of the operators of order `m`, a
+bound `r > 0` for the readings of the symbol of `S` at the unit frequencies over the supports of
+the `θᵢ` gives a compact operator `K` with `‖S - K‖ ≤ C r`. -/
+theorem exists_forall_exists_isCompactOperator_norm_sub_le_of_sectionClassicalClosurePrincipalSymbol
+    {α : Type*} [Fintype α] {c : α → OpenPartialHomeomorph M (CoordinateSpace n)}
+    (hc : ∀ i, c i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+    {θ : ∀ i, 𝓓(⟨(c i).target, (c i).open_target⟩, ℝ)}
+    (T : α → Trivialization V (π V E)) [∀ i, MemTrivializationAtlas (T i)]
+    (T' : α → Trivialization W (π W F)) [∀ i, MemTrivializationAtlas (T' i)]
+    (hθ : ∀ x, ∑ i, (c i).cutoffPullback (hc i) (θ i) 1 x = 1)
+    (hθT : ∀ i, (c i).symm '' tsupport (θ i) ⊆ (T i).baseSet ∩ (T' i).baseSet) :
+    ∃ C, 0 ≤ C ∧ ∀ S : sectionClassicalPseudodifferentialOperatorClosure he ψ t ρ hρ b he' φ t' χ hχ
+        b' hψ hρψ m s hq, ∀ r, 0 < r →
+      (∀ i, ∀ y ∈ tsupport (θ i), ∀ u : CoordinateSpace n, ‖u‖ = 1 →
+        ‖chartFrameReading (T i) (T' i) (c i) (sectionClassicalClosurePrincipalSymbol he ψ t ρ hρ b
+          he' φ t' χ hχ b' hψ hρψ hφ hχφ m s hq S).val (y, u)‖ ≤ r) →
+      ∃ K : sectionChartSobolevSpace he ψ t ρ hρ b s →L[ℂ]
+          sectionChartSobolevSpace he' φ t' χ hχ b' q, IsCompactOperator K ∧
+        ‖S.val - K‖ ≤ C * r := by
+  obtain ⟨C, -, hC⟩ :=
+    exists_forall_exists_isCompactOperator_norm_sectionChartSobolevExtension_sub_le (t := t)
+    (hρ := hρ) (b := b) (t' := t') (hχ := hχ) (b' := b') hψ hρψ hφ hχφ m s hq hc T T' hθ hθT
+  refine ⟨1 + |C|, by positivity, fun S r hr hS ↦ ?_⟩
+  obtain ⟨K, hK, hSK⟩ :=
+    exists_mem_norm_sub_le_of_forall_norm_chartFrameReading_continuousSymbolExtension_le
+      (isReadingBounded_sectionChartSobolevExtensionLinearMap he ψ t ρ hρ b he' φ t' χ hχ b' hψ hρψ
+        hφ hχφ m s hq) hc T T' hθT
+      (𝒦 := compactOperator (RingHom.id ℂ) (sectionChartSobolevSpace he ψ t ρ hρ b s)
+        (sectionChartSobolevSpace he' φ t' χ hχ b' q)) (C := C) (fun P r hr h ↦ by
+          rw [coe_continuousPrincipalSymbolLinearMap] at h
+          rw [sectionChartSobolevExtensionLinearMap_apply]
+          exact hC P P.property r hr h) hr hS
+  exact ⟨K, mem_compactOperator.1 hK, hSK⟩
 
 /-- **Surjectivity of the extended principal symbol.** Every continuous positively homogeneous
 `Hom(E, F)`-valued symbol of degree `m` is the symbol of an operator `H^s(M; E) → H^q(M; F)`,
