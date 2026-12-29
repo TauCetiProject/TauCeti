@@ -79,23 +79,16 @@ noncomputable def inflH1MaximalProP :
     (cohomFpMap p (QuotientTopGroup.mk (proPKernel p G)) 1).hom.toLinearMap <| by
     -- Read through the identifications of `H¹` with continuous characters, the map is the
     -- pullback of characters along the quotient map, which the universal property makes bijective.
-    have h : ⇑(cohomFpMap p (QuotientTopGroup.mk (proPKernel p G))
-      1).hom.toLinearMap =
-        (cohomFpLinearEquivContinuousZModDual p G).symm ∘
-          (QuotientTopGroup.mk (proPKernel p G)).continuousZModDualMap (n := p) ∘
-            cohomFpLinearEquivContinuousZModDual p (maximalProPQuotient p G) :=
-      funext fun x ↦ (LinearEquiv.eq_symm_apply _).2
-        (cohomFpLinearEquivContinuousZModDual_cohomFpMap p _ x)
     have hq : QuotientTopGroup.mk (proPKernel p G) =
         (⟨maximalProPQuotient.mk p G, maximalProPQuotient.continuous_mk p G⟩ :
           G →ₜ* maximalProPQuotient p G) := by
       ext x
       exact (QuotientTopGroup.mk_apply (proPKernel p G) x).trans
         (maximalProPQuotient.mk_apply p G x).symm
-    rw [h, hq]
-    exact (cohomFpLinearEquivContinuousZModDual p G).symm.bijective.comp
-      (maximalProPQuotient.continuousZModDualMap_bijective.comp
-        (cohomFpLinearEquivContinuousZModDual p (maximalProPQuotient p G)).bijective)
+    -- The underlying linear map of the morphism has the same coercion to a function.
+    change Function.Bijective (cohomFpMap p (QuotientTopGroup.mk (proPKernel p G)) 1)
+    rw [coe_cohomFpMap_one, hq, EquivLike.comp_bijective, EquivLike.bijective_comp]
+    exact maximalProPQuotient.continuousZModDualMap_bijective
 
 omit [CompactSpace G] [TotallyDisconnectedSpace G] in
 /-- The degree-one equivalence is the usual contravariant cohomology map along `G → G(p)`. -/
@@ -128,8 +121,7 @@ theorem inflH2MaximalProP_injective :
   have : ContinuousSMul G (ZMod p) := ⟨continuous_snd⟩
   have htrivG : ∀ (g : G) (m : ZMod p), g • m = m := fun _ _ ↦ rfl
   exact (injective_cohomFpMap_quotientMk_two_iff p G (proPKernel p G) htrivG).2
-    (explicitInfl2_proPKernel_injective (p := p) htrivG
-      fun m ↦ by rw [nsmul_eq_mul, ZMod.natCast_self, zero_mul])
+    (explicitInfl2_proPKernel_injective htrivG (ZModModule.char_nsmul_eq_zero p))
 
 omit [CompactSpace G] [TotallyDisconnectedSpace G] in
 /-- **Degree-two inflation from the maximal pro-`p` quotient is surjective when `H²(G, 𝔽_p)` is

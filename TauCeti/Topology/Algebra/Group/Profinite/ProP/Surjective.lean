@@ -118,26 +118,19 @@ on continuous `𝔽_p`-duals is injective, that is, when no nonzero continuous c
 theorem surjective_iff_injective_continuousZModDualMap (hH : IsProP p H) (f : G →ₜ* H) :
     Function.Surjective f ↔ Function.Injective (f.continuousZModDualMap (n := p)) := by
   refine ⟨ContinuousMonoidHom.continuousZModDualMap_injective_of_surjective, fun hf ↦ ?_⟩
-  refine (hH.surjective_iff_surjective_quotient_index_eq f.toMonoidHom f.continuous).2
-    fun U hU ↦ ?_
-  -- `U` is the kernel of a character `χ`; injectivity of the transpose makes `χ ∘ f` nontrivial,
-  -- so the image of `G` in the quotient of prime order `p` is not trivial, hence everything.
+  refine (MonoidHom.range_eq_top (f := f.toMonoidHom)).1 <|
+    hH.eq_top_of_forall_not_le_openNormalSubgroup_index_eq
+      f.continuous.isClosedMap.isClosed_range fun U hU hle ↦ hp.out.ne_one ?_
+  -- `U` is the kernel of a character `χ`; if the image of `f` lies in `U`, then `χ ∘ f` is trivial,
+  -- so injectivity of the transpose makes `χ` trivial and `U` everything.
   obtain ⟨χ, hχ⟩ := exists_continuousMonoidHom_ker_eq hU
-  have hcard : Nat.card (H ⧸ U.toSubgroup) = p := (Subgroup.index_eq_card _).symm.trans hU
-  have : Fact (Nat.card (H ⧸ U.toSubgroup)).Prime := ⟨hcard ▸ Fact.out⟩
-  rcases ((QuotientGroup.mk' U.toSubgroup).comp f.toMonoidHom).range.eq_bot_or_eq_top_of_prime_card
-    with hbot | htop
-  · refine absurd hU fun hU ↦ (Fact.out : p.Prime).ne_one ?_
-    have hχ1 : χ = 1 := Additive.ofMul.injective <| hf <| Additive.toMul.injective <|
-      ContinuousMonoidHom.ext fun g ↦ by
-        have hg : f g ∈ U.toSubgroup := (QuotientGroup.eq_one_iff _).1 <|
-          DFunLike.congr_fun (MonoidHom.range_eq_bot_iff.1 hbot) g
-        rw [ContinuousMonoidHom.toMul_continuousZModDualMap_apply,
-          ContinuousMonoidHom.toMul_continuousZModDualMap_apply, toMul_ofMul, toMul_ofMul]
-        simpa using (hχ ▸ hg : f g ∈ χ.ker)
-    rw [← hU, ← hχ, hχ1]
-    exact Subgroup.index_eq_one.2 (MonoidHom.ker_one)
-  · exact MonoidHom.range_eq_top.1 htop
+  have hχ1 : χ = 1 := Additive.ofMul.injective <| hf <| Additive.toMul.injective <|
+    ContinuousMonoidHom.ext fun g ↦ by
+      rw [ContinuousMonoidHom.toMul_continuousZModDualMap_apply,
+        ContinuousMonoidHom.toMul_continuousZModDualMap_apply, toMul_ofMul, toMul_ofMul]
+      simpa using (hχ ▸ hle ⟨g, rfl⟩ : f g ∈ χ.ker)
+  rw [← hU, ← hχ, hχ1]
+  exact Subgroup.index_eq_one.2 (MonoidHom.ker_one)
 
 /-- **Conjugates of unit powers of topological generators generate.** If `x` topologically
 generates a profinite pro-`p` group `H` and each `y i` is conjugate to the `p`-adic power of `x i`

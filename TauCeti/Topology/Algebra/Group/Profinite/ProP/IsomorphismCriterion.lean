@@ -87,14 +87,8 @@ theorem IsProP.surjective_iff_injective_cohomFpMap_one (hH : IsProP p H) (φ : G
     Function.Surjective φ ↔ Function.Injective (cohomFpMap p φ 1) := by
   -- Read through the identifications of `H¹` with continuous characters, the map is the
   -- transpose of `φ`.
-  have h : ⇑(cohomFpMap p φ 1) = (cohomFpLinearEquivContinuousZModDual p G).symm ∘
-      φ.continuousZModDualMap (n := p) ∘ cohomFpLinearEquivContinuousZModDual p H :=
-    funext fun x ↦ (LinearEquiv.eq_symm_apply _).2
-      (cohomFpLinearEquivContinuousZModDual_cohomFpMap p φ x)
-  rw [hH.surjective_iff_injective_continuousZModDualMap φ, h]
-  exact ⟨fun hi ↦ (cohomFpLinearEquivContinuousZModDual p G).symm.injective.comp
-      (hi.comp (cohomFpLinearEquivContinuousZModDual p H).injective),
-    fun hi ↦ (hi.of_comp.of_comp_right (cohomFpLinearEquivContinuousZModDual p H).surjective)⟩
+  rw [hH.surjective_iff_injective_continuousZModDualMap φ, coe_cohomFpMap_one,
+    EquivLike.comp_injective, EquivLike.injective_comp]
 
 end Surjective
 
@@ -173,8 +167,8 @@ theorem IsProP.bijective_iff_bijective_cohomFpMap_one_and_injective_cohomFpMap_t
   -- Since `N ≤ Φ(G)` the transgression is injective, and since inflation is injective it is zero;
   -- so `H¹(N, 𝔽_p)^G` vanishes and `N = 1`.
   have htg := transgression_injective_of_le_proPFrattini hNc
-    (ker_le_proPFrattini_of_surjective_cohomFpMap_one h1.2) htriv fun m ↦ by
-      rw [nsmul_eq_mul, ZMod.natCast_self, zero_mul]
+    (ker_le_proPFrattini_of_surjective_cohomFpMap_one h1.2) htriv
+    (ZModModule.char_nsmul_eq_zero p)
   have hinfl := injective_explicitInfl2_ker htriv hs h2
   have : Subsingleton (H1ConjInvariants G (ZMod p) N) := ⟨fun x y ↦ htg <| hinfl <| by
     rw [explicitInfl2_transgression, explicitInfl2_transgression]⟩

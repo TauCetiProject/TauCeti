@@ -107,14 +107,6 @@ theorem injective_cohomFpMap_quotientMk_two_iff (N : Subgroup G) [N.Normal]
       ⇑(explicitInfl2 G (ZMod p) N) ∘ ⇑((cohomFpAddEquivH2 p (G ⧸ N) htrivQ).trans eFix) :=
     funext fun x ↦ cohomFpAddEquivH2_cohomFpMap_quotientMk_eq_explicitInfl2 p G N htriv htrivQ
       eN heN hequiv x
-  constructor
-  · intro hi
-    have hc := (cohomFpAddEquivH2 p G htriv).injective.comp hi
-    rw [h] at hc
-    exact hc.of_comp_right (EquivLike.surjective _)
-  · intro hi
-    have hc := hi.comp (EquivLike.injective ((cohomFpAddEquivH2 p (G ⧸ N) htrivQ).trans eFix))
-    rw [← h] at hc
-    exact hc.of_comp
+  rw [← EquivLike.comp_injective _ (cohomFpAddEquivH2 p G htriv), h, EquivLike.injective_comp]
 
 end TauCeti

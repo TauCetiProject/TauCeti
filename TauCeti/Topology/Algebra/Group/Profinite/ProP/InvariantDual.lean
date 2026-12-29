@@ -181,10 +181,9 @@ the `G`-invariant part `H¹(N, 𝔽_p)^G` of `H¹(N, 𝔽_p)` vanishes exactly w
 theorem IsProP.subsingleton_H1ConjInvariants_iff_eq_bot (hG : IsProP p G)
     (hN : IsClosed (N : Set G)) :
     Subsingleton (H1ConjInvariants G (ZMod p) N) ↔ N = ⊥ := by
-  have hpM : ∀ m : ZMod p, p • m = 0 := fun m ↦ by
-    rw [nsmul_eq_mul, ZMod.natCast_self, zero_mul]
   -- `H¹(N, 𝔽_p)^G` is the continuous `𝔽_p`-dual of `Q = N ⧸ Nᵖ[N, G]`.
-  let e := H1ConjInvariantsEquivOfSmulEqSelf (N := N) hG.smul_zmod_eq_self p hpM
+  let e := H1ConjInvariantsEquivOfSmulEqSelf (N := N) hG.smul_zmod_eq_self p
+    (ZModModule.char_nsmul_eq_zero p)
   have : CompactSpace N := isCompact_iff_compactSpace.mp hN.isCompact
   have hQ : IsProP p (N ⧸ (pLowerCentralStep p N).subgroupOf N) :=
     (isPGroup_quotient_pLowerCentralStep_subgroupOf N).isProP
@@ -201,10 +200,8 @@ theorem IsProP.subsingleton_H1ConjInvariants_iff_eq_bot (hG : IsProP p G)
     rw [FunLike.coe_one, Pi.one_apply, eq_comm, QuotientGroup.eq_one_iff,
       Subgroup.mem_subgroupOf] at hq
     exact hq
-  · rintro rfl
-    -- The quotient of the trivial subgroup has no nontrivial characters.
-    refine ⟨fun x y ↦ e.injective (Additive.toMul.injective (ContinuousMonoidHom.ext fun q ↦ ?_))⟩
-    obtain ⟨n, rfl⟩ := QuotientGroup.mk_surjective q
-    rw [Subsingleton.elim n 1, QuotientGroup.mk_one, map_one, map_one]
+  · -- The trivial group has vanishing `H¹`.
+    rintro rfl
+    exact Subtype.val_injective.subsingleton
 
 end TauCeti
