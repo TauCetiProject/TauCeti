@@ -199,11 +199,12 @@ theorem exists_isPrime_of_sq_add_notMem (I : Ideal A) (hT : ∀ x : A, IsSquare 
     (M : Submonoid A) (h : ∀ b ∈ M, ∀ t ∈ T, b ^ 2 + t ∉ I) :
     ∃ P : Ideal A, P.IsPrime ∧ I ≤ P ∧ Disjoint (M : Set A) P ∧
       ∀ t ∈ T, ∀ u ∉ P, u ^ 2 + t ∉ P := by
-  have hI : Disjoint (I : Set A) (M.sqAddCone hT) := Set.disjoint_right.2 <| by
+  have hsq : ∀ b ∈ M, b ^ 2 ∈ T := fun b _ ↦ hT _ (.sq b)
+  have hI : Disjoint (I : Set A) (M.sqAddCone hsq) := Set.disjoint_right.2 <| by
     intro x hx
     obtain ⟨b, hb, t, ht, rfl⟩ := Submonoid.mem_sqAddCone.mp hx
     exact h b hb t ht
-  obtain ⟨P, hIP, hP⟩ := zorn_le_nonempty₀ {J : Ideal A | Disjoint (J : Set A) (M.sqAddCone hT)}
+  obtain ⟨P, hIP, hP⟩ := zorn_le_nonempty₀ {J : Ideal A | Disjoint (J : Set A) (M.sqAddCone hsq)}
     (fun c hc hc' K hK ↦ ⟨sSup c, Set.disjoint_left.2 fun x hx ↦ by
       obtain ⟨J, hJ, hxJ⟩ := (Submodule.mem_sSup_of_directed ⟨K, hK⟩ hc'.directedOn).1 hx
       exact Set.disjoint_left.1 (hc hJ) hxJ, fun _ ↦ le_sSup⟩) I hI

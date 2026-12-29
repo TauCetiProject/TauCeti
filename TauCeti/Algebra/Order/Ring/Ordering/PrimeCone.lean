@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Order.Ring.Ordering.Space
 public import TauCeti.FieldTheory.RealClosure.Basic
 public import Mathlib.RingTheory.Localization.FractionRing
 
+import TauCeti.Algebra.Order.Monoid.Submonoid.Map
 import TauCeti.Algebra.Order.Ring.Ordering.Extension
 import TauCeti.Algebra.Order.Ring.Ordering.PreorderingClosure
 
@@ -143,7 +144,7 @@ theorem exists_isOrdering_comap_eq (hP : P.IsOrdering) (K : Type*) [Field K]
   refine ⟨nonneg K, isOrdering_nonneg K, ?_⟩
   ext a
   rw [mem_comap, mem_nonneg]
-  simpa using (P.toAddSubmonoid.mem_iff_nonneg_of_ker hP.isSpanning
+  simpa using (P.toAddSubmonoid.mem_iff_nonneg_of_ker_le hP.isSpanning
     π.toAddMonoidHom hnn hπ a).symm
 
 end IsOrdering
@@ -163,7 +164,7 @@ theorem isOrdering_iff_exists_ringHom {A : Type u} [CommRing A] (P : Subsemiring
       rw [hker, mem_supportIdeal] at hk
       exact (mem_support.mp hk).1
     refine ⟨F, _, _, ‹_›, hF, φ, ?_⟩
-    simpa using P.toAddSubmonoid.mem_iff_nonneg_of_ker hP.isSpanning φ.toAddMonoidHom hnn hφ
+    simpa using P.toAddSubmonoid.mem_iff_nonneg_of_ker_le hP.isSpanning φ.toAddMonoidHom hnn hφ
   · have hP : P = (TauCeti.OrderingSpace.ofLinearOrder F).cone.comap φ := by
       ext a
       simp [hφ]
