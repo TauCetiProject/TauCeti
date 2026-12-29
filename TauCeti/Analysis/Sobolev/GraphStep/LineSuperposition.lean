@@ -13,6 +13,7 @@ import TauCeti.Analysis.Calculus.FDeriv.BoundedContinuousFunction
 import TauCeti.Analysis.Sobolev.GraphStep.ContDiff
 import TauCeti.Analysis.Sobolev.WeakDeriv.ChainRule
 import TauCeti.MeasureTheory.Function.Lp.BoundedContinuous
+import TauCeti.MeasureTheory.Function.Lp.Curry
 import TauCeti.MeasureTheory.Function.Lp.Operator.LpMultiplication
 import TauCeti.MeasureTheory.Measure.Restrict
 import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Basic
@@ -318,9 +319,8 @@ private theorem contDiffAt_compLeft_graphBCF (hp : p ≠ ∞) {c : ℝ × F → 
 /-! ### Multiplication by a map evaluated along a path -/
 
 /-- The class in `Lᵠ` of the composite of a Sobolev path with a map, when it lies in `Lᵠ`. -/
-private def compLp (q : ℝ≥0∞) (hp : p ≠ ∞) (c : ℝ × F → Z) (ξ : SobolevPath p F) : Lp Z q μ₀ :=
-  open Classical in
-  if h : MemLp (fun s ↦ c (s, toZeroAtInfty hp ξ s)) q μ₀ then h.toLp _ else 0
+private abbrev compLp (q : ℝ≥0∞) (hp : p ≠ ∞) (c : ℝ × F → Z) (ξ : SobolevPath p F) : Lp Z q μ₀ :=
+  curryLp q μ₀ (fun z : SobolevPath p F × ℝ ↦ c (z.2, toZeroAtInfty hp z.1 z.2)) ξ
 
 private theorem compLp_top_eq (hp : p ≠ ∞) {c : ℝ × F → Z} (h : IsStationaryAtEnds a b O c)
     (hO : IsOpen O) (hc : ContinuousOn c O) {ξ : SobolevPath p F}
@@ -330,8 +330,7 @@ private theorem compLp_top_eq (hp : p ≠ ∞) {c : ℝ × F → Z} (h : IsStati
       fun s ↦ c (s, toZeroAtInfty hp ξ s) :=
     (BoundedContinuousFunction.coeFn_toLpTop μ₀ _).trans
       (.of_forall (compLeft_graphBCF_apply hp h hO hc hξ))
-  rw [compLp, dite_eq_left ((Lp.memLp _).ae_eq hae)]
-  exact Lp.ext ((MemLp.coeFn_toLp _).trans hae.symm)
+  exact Lp.ext ((coeFn_curryLp ((Lp.memLp _).ae_eq hae)).trans hae.symm)
 
 omit [ProperSpace F] in
 /-- **Multiplication by an operator-valued map along a Sobolev path**: the operator
@@ -439,9 +438,8 @@ private theorem memLp_apply_toZeroAtInfty (hp : p ≠ ∞) (h : IsStationaryAtEn
 private theorem coeFn_compLp (hp : p ≠ ∞) (h : IsStationaryAtEnds a b O ψ)
     (hO : IsOpen O) (hψ : DifferentiableOn ℝ ψ O) (ha : ψ (a, 0) = 0) (hb : ψ (b, 0) = 0)
     {ξ : SobolevPath p F} (hξ : ∀ s, (s, toZeroAtInfty hp ξ s) ∈ O) :
-    compLp p hp ψ ξ =ᵐ[μ₀] fun s ↦ ψ (s, toZeroAtInfty hp ξ s) := by
-  rw [compLp, dite_eq_left (memLp_apply_toZeroAtInfty hp h hO hψ ha hb hξ)]
-  exact MemLp.coeFn_toLp _
+    compLp p hp ψ ξ =ᵐ[μ₀] fun s ↦ ψ (s, toZeroAtInfty hp ξ s) :=
+  coeFn_curryLp (memLp_apply_toZeroAtInfty hp h hO hψ ha hb hξ)
 
 /-- The derivative of the superposition operator with values in `Lᵖ`: multiplication by the
 partial derivative of `ψ` along the path. -/
