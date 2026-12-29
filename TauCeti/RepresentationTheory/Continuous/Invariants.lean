@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RepresentationTheory.Continuous.TopRep
+public import Mathlib.RepresentationTheory.Invariants
 public import Mathlib.CategoryTheory.Adjunction.Basic
 public import TauCeti.RepresentationTheory.Continuous.Subrepresentation
 import Mathlib.Dynamics.FixedPoints.Topology
@@ -49,8 +50,11 @@ homomorphism `G → G ⧸ S` together with the inclusion `Xˢ ↪ X`.
 
 ## Main results
 
-* `ContRepresentation.isClosed_invariants`: the invariants of a representation on a Hausdorff
-  space are closed, hence complete in a complete ambient space.
+* `ContRepresentation.invariants_toRepresentation`: the invariants are those of the underlying
+  representation.
+* `Representation.isClosed_invariants`, `ContRepresentation.isClosed_invariants`: the invariants
+  of a representation acting by continuous maps on a Hausdorff space are closed, hence complete in
+  a complete ambient space.
 * `TopRep.invariantsFunctor_map`, `TopRep.invariantsFunctor_map_hom`: taking invariants restricts a
   morphism to invariant vectors, as a bundled morphism and as a continuous linear map.
 * `ContRepresentation.apply_mem_invariants_restrict`: the invariants of `π|_S` are a
@@ -64,8 +68,9 @@ homomorphism `G → G ⧸ S` together with the inclusion `Xˢ ↪ X`.
 * `TopRep.isIso_invariantsResMap_quotientToInvariantsι`: taking quotient invariants and then
   invariants under the quotient recovers the original invariants.
 
-These declarations live in the root `AddSubgroup`, `ContRepresentation` and `TopRep` namespaces,
-rather than under `TauCeti`, so that dot notation on the Mathlib types they extend elaborates.
+These declarations live in the root `AddSubgroup`, `Representation`, `ContRepresentation` and
+`TopRep` namespaces, rather than under `TauCeti`, so that dot notation on the Mathlib types they
+extend elaborates.
 -/
 
 public section
@@ -101,7 +106,28 @@ theorem continuousLinearEquivInvariants_symm_val (S : AddSubgroup M)
 
 end AddSubgroup
 
+namespace Representation
+
+/-- The invariants of a representation acting by continuous maps on a Hausdorff space form a
+closed subspace: they are the intersection of the closed fixed-point sets of the operators
+`ρ g`. -/
+theorem isClosed_invariants {R G V : Type*} [CommRing R] [Group G] [AddCommGroup V] [Module R V]
+    [TopologicalSpace V] [T2Space V] {ρ : Representation R G V} (hρ : ∀ g, Continuous (ρ g)) :
+    IsClosed (ρ.invariants : Set V) := by
+  simpa only [← invariants_eq_inter, Submodule.carrier_eq_coe] using
+    (isClosed_iInter fun g ↦ isClosed_fixedPoints (hρ g))
+
+end Representation
+
 namespace ContRepresentation
+
+/-- The invariants of a continuous representation do not depend on the topology: they are the
+invariants of the underlying representation. -/
+@[simp]
+theorem invariants_toRepresentation {R G V : Type*} [CommRing R] [Group G] [AddCommGroup V]
+    [Module R V] [TopologicalSpace V] [IsTopologicalAddGroup V] (π : ContRepresentation R G V) :
+    π.toRepresentation.invariants = π.invariants :=
+  Submodule.ext fun v ↦ (Representation.mem_invariants _ v).trans (mem_invariants v).symm
 
 section Closed
 

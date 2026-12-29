@@ -10,8 +10,8 @@ public import Mathlib.LinearAlgebra.Matrix.BilinearForm
 public import Mathlib.LinearAlgebra.SymplecticGroup
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.LinearAlgebra.Dual.Lemmas
-import Mathlib.Tactic.LinearCombination
 import TauCeti.LinearAlgebra.BilinearForm.LinearIndependent
+import TauCeti.LinearAlgebra.SesquilinearForm.Isotropic.Family
 
 /-!
 # Symplectic bases extending a prescribed Lagrangian basis
@@ -24,9 +24,11 @@ half of symplectic coordinates.
 
 The construction works in every characteristic. First extend the coordinate functionals of
 the prescribed basis to the ambient space using Mathlib's `Subspace.dualLift`, then use
-`LinearMap.BilinForm.toDual` to find dual partners. Correct the partners by a strictly
-triangular combination of the original vectors to make them isotropic. The correction uses
-no division by two and is proved over a commutative ring.
+`LinearMap.BilinForm.toDual` to find dual partners. Correct the partners by a triangular
+combination of the original vectors to make them isotropic. This correction is
+`LinearMap.exists_dual_isotropic_family`, for `ε`-hermitian forms over a commutative ring whose
+values `B x x` on the partners have the form `d + ε * σ d`. For an alternating form these values
+are zero, so no division by two is needed.
 
 The resulting family has Gram matrix `Matrix.J`, so it is a basis by
 `LinearMap.BilinForm.linearIndependent_of_apply_eq_J` and dimension counting.
@@ -34,9 +36,9 @@ The resulting family has Gram matrix `Matrix.J`, so it is a basis by
 Our convention is Mathlib's `Matrix.J`: the dual vector pairs to `1` with its prescribed
 partner, and the prescribed vector pairs to `-1` with its dual.
 
-For a symmetric form over a ring in which `2` is invertible, dual partners of an isotropic family
-can likewise be chosen isotropic (`LinearMap.BilinForm.IsSymm.exists_dual_isotropic_family`),
-with half of each diagonal pairing in the correction.
+For a symmetric form over a ring in which `2` is invertible, dual partners of a countable isotropic
+family can likewise be chosen isotropic (`LinearMap.BilinForm.IsSymm.exists_dual_isotropic_family`),
+since each diagonal value is the sum of its two halves.
 
 ## References
 
@@ -54,70 +56,33 @@ open Module Submodule
 section CommRing
 
 variable {R V : Type*} [CommRing R] [AddCommGroup V] [Module R V]
-  {ι : Type*} [Finite ι] [DecidableEq ι] {B : BilinForm R V}
+  {ι : Type*} [Countable ι] [DecidableEq ι] {B : BilinForm R V}
 
-/-- Dual partners of an isotropic family can be chosen isotropic, over any commutative ring.
-Here `B (f i) (e j) = δᵢⱼ` fixes the signs to agree with `Matrix.J`. -/
+/-- Dual partners of a countable isotropic family can be chosen isotropic, over any commutative
+ring, changing each partner by an element of the span of the family. Here `B (f i) (e j) = δᵢⱼ`
+fixes the signs to agree with `Matrix.J`. -/
 theorem IsAlt.exists_dual_isotropic_family (hB : B.IsAlt) (e f : ι → V)
     (he : ∀ i j, B (e i) (e j) = 0)
     (hfe : ∀ i j, B (f i) (e j) = if i = j then 1 else 0) :
     ∃ f' : ι → V,
       (∀ i j, B (f' i) (e j) = if i = j then 1 else 0) ∧
-      (∀ i j, B (f' i) (f' j) = 0) := by
-  let : Fintype ι := Fintype.ofFinite ι
-  -- This auxiliary enumeration chooses a strict triangle without reindexing the given family.
-  let a := Fintype.equivFin ι
-  let c (i j : ι) : R := if a j < a i then B (f i) (f j) else 0
-  let f' (i : ι) : V := f i + ∑ j, c i j • e j
-  have hf'e (i j : ι) : B (f' i) (e j) = if i = j then 1 else 0 := by
-    simp [f', he, hfe]
-  have hef' (i j : ι) : B (e i) (f' j) = -(if j = i then 1 else 0) := by
-    rw [← hB.neg_eq, hf'e]
-  have hff' (i j : ι) : B (f i) (f' j) = B (f i) (f j) + c j i := by
-    simp [f', hfe]
-  refine ⟨f', hf'e, fun i j ↦ ?_⟩
-  have hpair : B (f' i) (f' j) = B (f i) (f j) + c j i - c i j := by
-    simp [f', hff', hef', sub_eq_add_neg]
-  rw [hpair]
-  rcases lt_trichotomy (a i) (a j) with hij | hij | hji
-  · simp only [c, hij, not_lt_of_gt hij, ite_true, ite_false, sub_zero]
-    rw [← hB.neg_eq (f i) (f j), add_neg_cancel]
-  · obtain rfl := a.injective hij
-    simp [c, hB.self_eq_zero]
-  · simp [c, hji, not_lt_of_gt hji]
+      (∀ i j, B (f' i) (f' j) = 0) ∧
+      (∀ i, f' i - f i ∈ span R (Set.range e)) :=
+  LinearMap.exists_dual_isotropic_family (σ := .id R) (ε := -1) (fun x y ↦ by simp [hB.neg_eq])
+    e f (fun i ↦ ⟨0, by simp [hB.self_eq_zero]⟩) he hfe
 
-/-- Dual partners of an isotropic family can be chosen isotropic for a symmetric form, over any
-commutative ring in which `2` is invertible: `B (f i) (e j) = δᵢⱼ` and `B (f i) (f j) = 0`. -/
+/-- Dual partners of a countable isotropic family can be chosen isotropic for a symmetric form,
+over any commutative ring in which `2` is invertible: `B (f i) (e j) = δᵢⱼ` and
+`B (f i) (f j) = 0`. Each partner changes only by an element of the span of the family. -/
 theorem IsSymm.exists_dual_isotropic_family [Invertible (2 : R)] (hB : B.IsSymm) (e f : ι → V)
     (he : ∀ i j, B (e i) (e j) = 0)
     (hfe : ∀ i j, B (f i) (e j) = if i = j then 1 else 0) :
     ∃ f' : ι → V,
       (∀ i j, B (f' i) (e j) = if i = j then 1 else 0) ∧
-      (∀ i j, B (f' i) (f' j) = 0) := by
-  let : Fintype ι := Fintype.ofFinite ι
-  -- This auxiliary enumeration chooses a strict triangle without reindexing the given family.
-  let a := Fintype.equivFin ι
-  let c (i j : ι) : R :=
-    if a j < a i then -B (f i) (f j) else if i = j then -(⅟2 * B (f i) (f i)) else 0
-  let f' (i : ι) : V := f i + ∑ j, c i j • e j
-  have hf'e (i j : ι) : B (f' i) (e j) = if i = j then 1 else 0 := by
-    simp [f', he, hfe]
-  have hef' (i j : ι) : B (e i) (f' j) = if j = i then 1 else 0 := by
-    rw [hB.eq, hf'e]
-  have hff' (i j : ι) : B (f i) (f' j) = B (f i) (f j) + c j i := by
-    simp [f', hfe]
-  refine ⟨f', hf'e, fun i j ↦ ?_⟩
-  have hpair : B (f' i) (f' j) = B (f i) (f j) + c j i + c i j := by
-    simp [f', hff', hef']
-  rw [hpair]
-  rcases lt_trichotomy (a i) (a j) with hij | hij | hji
-  · have hne : i ≠ j := fun h ↦ hij.ne (congrArg a h)
-    simp [c, hij, not_lt_of_gt hij, hne, hB.eq (f j) (f i)]
-  · obtain rfl := a.injective hij
-    simp only [c, lt_irrefl, ite_false, ite_true]
-    linear_combination -B (f i) (f i) * invOf_two_add_invOf_two (R := R)
-  · have hne : j ≠ i := fun h ↦ hji.ne (congrArg a h)
-    simp [c, hji, not_lt_of_gt hji, hne]
+      (∀ i j, B (f' i) (f' j) = 0) ∧
+      (∀ i, f' i - f i ∈ span R (Set.range e)) :=
+  LinearMap.exists_dual_isotropic_family (σ := .id R) (ε := 1) (fun x y ↦ by simp [hB.eq x y])
+    e f (fun i ↦ ⟨⅟2 * B (f i) (f i), by simp [← add_mul]⟩) he hfe
 
 end CommRing
 
@@ -140,7 +105,7 @@ theorem IsAlt.exists_basis_toMatrix_eq_J_inl_eq_of_finrank
     by_cases hij : i = j <;> simp [f, hij]
   have he (i j : ι) : B (e i) (e j) = 0 :=
     (mem_orthogonal_iff.mp (hU (e j).property)) (e i) (e i).property
-  obtain ⟨f', hf'e, hf'f'⟩ := hB.exists_dual_isotropic_family (fun i ↦ (e i : V)) f he hfe
+  obtain ⟨f', hf'e, hf'f', -⟩ := hB.exists_dual_isotropic_family (fun i ↦ (e i : V)) f he hfe
   let d : ι ⊕ ι → V := Sum.elim (fun i ↦ (e i : V)) f'
   have hd (i j : ι ⊕ ι) : B (d i) (d j) = Matrix.J ι K i j := by
     rcases i with i | i <;> rcases j with j | j

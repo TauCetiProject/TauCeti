@@ -157,7 +157,7 @@ theorem isIso_singularHomologyMap_isTerminalPUnit_from_of_subsingleton (Y : TopC
     IsIso (((singularHomologyFunctor (ModuleCat.{u} k) q).obj (ModuleCat.of k k)).map
       (TopCat.isTerminalPUnit.from Y)) := by
   rcases q with _ | i
-  · exact IsIso.of_isIso_fac_right (singularHomologyMap_singularHomology₀ε _ _)
+  · exact isIso_singularHomologyMap_zero_of_pathConnectedSpace _ _
   · exact (isIso_singularHomologyMap_isTerminalPUnit_from_succ_iff k Y i).2 (hY i)
 
 end TauCeti

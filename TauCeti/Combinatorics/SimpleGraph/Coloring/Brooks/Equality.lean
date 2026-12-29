@@ -19,6 +19,8 @@ import TauCeti.Combinatorics.SimpleGraph.Sum
 * `SimpleGraph.Connected.colorable_maxDegree` proves Brooks' theorem. A connected
   finite graph of maximum degree `Δ` can be coloured with `Δ` colours unless it is complete
   or an odd cycle.
+* `SimpleGraph.Preconnected.colorable_maxDegree_of_even_card` gives the same colouring bound
+  for every preconnected noncomplete graph of even order.
 * `SimpleGraph.Connected.chromaticNumber_eq_maxDegree_add_one_iff` characterises the connected
   finite graphs attaining the greedy bound `χ = Δ + 1` as precisely those two families.
 
@@ -78,6 +80,16 @@ theorem Connected.colorable_maxDegree [Fintype V] {G : SimpleGraph V}
   -- IsBipartite abbreviates colourability with two colours.
   exact (colorable_congr e).mpr (IsBipartite.cycleGraph_of_even heven)
 
+/-- A preconnected noncomplete graph of even order can be coloured with as many colours
+as its maximum degree. -/
+theorem Preconnected.colorable_maxDegree_of_even_card [Fintype V] {G : SimpleGraph V}
+    [DecidableRel G.Adj] (hG : G.Preconnected) (htop : G ≠ ⊤) (hV : Even (Fintype.card V)) :
+    G.Colorable G.maxDegree := by
+  have := SimpleGraph.nontrivial_iff.mp (nontrivial_of_ne _ _ htop)
+  have hc := (connected_iff G).mpr ⟨hG, inferInstance⟩
+  refine hc.colorable_maxDegree htop fun h ↦ Nat.not_odd_iff_even.mpr hV ?_
+  simpa only [Nat.card_eq_fintype_card] using h.odd_natCard
+
 /-- A connected finite graph needs one more colour than its maximum degree exactly when
 it is complete or an odd cycle. -/
 theorem Connected.chromaticNumber_eq_maxDegree_add_one_iff [Fintype V] {G : SimpleGraph V}
@@ -89,8 +101,9 @@ theorem Connected.chromaticNumber_eq_maxDegree_add_one_iff [Fintype V] {G : Simp
   exact (chromaticNumber_eq_iff_colorable_not_colorable.mp h).2
     (hG.colorable_maxDegree hn.1 hn.2)
 
--- Connectivity is essential in both statements. A triangle and an isolated vertex
--- attain the greedy bound without belonging to either exceptional family.
+-- Connectivity is essential in all three statements. A triangle and an isolated vertex
+-- attain the greedy bound without belonging to either exceptional family. This graph has
+-- four vertices, so the even-order theorem also needs preconnectedness.
 example : let G := (⊤ : SimpleGraph (Fin 3)) ⊕g (⊤ : SimpleGraph (Fin 1))
     ¬G.Connected ∧ G ≠ ⊤ ∧ ¬G.IsOddCycle ∧ G.chromaticNumber = 3 ∧ G.maxDegree = 2 := by
   intro G

@@ -14,6 +14,7 @@ import Mathlib.RingTheory.Localization.Ideal
 import Mathlib.RingTheory.Localization.LocalizationLocalization
 import Mathlib.RingTheory.Localization.Submodule
 import Mathlib.RingTheory.Regular.Flat
+import TauCeti.Algebra.Regular.SMul
 import TauCeti.RingTheory.Localization.Colon
 import TauCeti.RingTheory.Localization.Ideal
 import TauCeti.RingTheory.Regular.Generators
@@ -48,6 +49,8 @@ weakly regular in the corresponding localization of `B`.
 * `RingTheory.Sequence.IsWeaklyRegular.exists_mem_of_isLocalization`: a sequence weakly regular in
   a localization `M⁻¹R` of a Noetherian ring stays weakly regular in every localization inverting
   a suitable element of `M`.
+* `Ideal.exists_notMem_forall_algebraMap_mem_nonZeroDivisors`: an element of a Noetherian ring that
+  is a nonzerodivisor in `R_P` is one in `R_Q` for all primes `Q` near `P`.
 * `RingTheory.Sequence.IsWeaklyRegular.exists_notMem_of_perm`: a weakly regular sequence of a
   Noetherian ring contained in a prime `P` can be permuted in every localization inverting a
   suitable element outside `P`.
@@ -171,6 +174,24 @@ theorem IsWeaklyRegular.exists_mem_of_isLocalization [IsNoetherianRing R] (M : S
   refine ⟨∏ i, r i, prod_mem fun i _ ↦ hr i, fun N T _ _ _ hu ↦
     (isWeaklyRegular_map_iff_forall_map_colon_le N T rs).mpr fun i hi ↦ hle ⟨i, hi⟩ T _ ?_⟩
   exact isUnit_of_dvd_unit (map_dvd _ (Finset.dvd_prod_of_mem _ (Finset.mem_univ _))) hu
+
+/-- **Nonzerodivisors spread out.** If the image of an element `a` of a noetherian ring `R` in the
+localization `R_P` at a prime `P` is a nonzerodivisor, then there is `r ∉ P` such that the image of
+`a` is a nonzerodivisor in `R_Q` for every prime `Q` not containing `r`. -/
+theorem _root_.Ideal.exists_notMem_forall_algebraMap_mem_nonZeroDivisors [IsNoetherianRing R]
+    (P : Ideal R) [P.IsPrime] {a : R}
+    (ha : algebraMap R (Localization.AtPrime P) a ∈ nonZeroDivisors (Localization.AtPrime P)) :
+    ∃ r ∉ P, ∀ (Q : Ideal R) [Q.IsPrime], r ∉ Q →
+      algebraMap R (Localization.AtPrime Q) a ∈ nonZeroDivisors (Localization.AtPrime Q) := by
+  have key (Q : Ideal R) [Q.IsPrime] :
+      algebraMap R (Localization.AtPrime Q) a ∈ nonZeroDivisors (Localization.AtPrime Q) ↔
+        IsWeaklyRegular (Localization.AtPrime Q)
+          ([a].map (algebraMap R (Localization.AtPrime Q))) := by
+    rw [List.map_singleton, isWeaklyRegular_singleton_iff,
+      TauCeti.isSMulRegular_iff_mem_nonZeroDivisors]
+  obtain ⟨r, hr, H⟩ := ((key P).mp ha).exists_mem_of_isLocalization P.primeCompl
+  exact ⟨r, hr, fun Q _ hQ ↦ (key Q).mpr <| H Q.primeCompl _ <|
+    IsLocalization.map_units _ (⟨r, hQ⟩ : Q.primeCompl)⟩
 
 /-- A weakly regular sequence of a Noetherian ring contained in a prime `P` can be permuted in
 every localization in which a suitable element outside `P` becomes a unit. -/

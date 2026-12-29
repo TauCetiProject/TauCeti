@@ -116,22 +116,29 @@ theorem FrameValid.box {R : W → W → Prop} {φ : Formula α}
   (frameValid_iff R).mpr fun V w =>
     (sat_box R V w φ).mpr fun y _ => (frameValid_iff R).mp h V y
 
-/-- Restricting a model to a successor-closed set of worlds preserves truth there. -/
-theorem sat_subtype_iff {s : Set W} (hs : ∀ ⦃x y⦄, x ∈ s → R x y → y ∈ s)
-    (x : s) (φ : Formula α) :
-    Sat (fun a b : s => R a b) (fun p => Subtype.val ⁻¹' V p) x φ ↔ Sat R V x φ := by
+/-- Pulling a model back along a map whose image is closed under successors preserves
+and reflects satisfaction. -/
+theorem sat_comap_iff {X : Type*} {f : X → W}
+    (hf : ∀ a y, R (f a) y → ∃ b, f b = y)
+    (x : X) (φ : Formula α) :
+    Sat (fun a b => R (f a) (f b)) (fun p => f ⁻¹' V p) x φ ↔ Sat R V (f x) φ := by
   induction φ generalizing x with
   | var p => simp only [sat_var, Set.mem_preimage]
   | bot => simp only [not_sat_bot]
-  | imp φ ψ ihφ ihψ =>
-    simp only [sat_imp, ihφ x, ihψ x]
+  | imp φ ψ ihφ ihψ => simp only [sat_imp, ihφ x, ihψ x]
   | box φ ih =>
-    simp only [sat_box]
+    simp only [sat_box, ih]
     constructor
     · intro h y hy
-      exact (ih ⟨y, hs x.property hy⟩).mp (h _ hy)
-    · intro h y hy
-      exact (ih y).mpr (h y hy)
+      obtain ⟨z, rfl⟩ := hf x y hy
+      exact h z hy
+    · exact fun h y hy => h (f y) hy
+
+/-- Restricting a model to a successor-closed set of worlds preserves truth there. -/
+theorem sat_subtype_iff {s : Set W} (hs : ∀ ⦃x y⦄, x ∈ s → R x y → y ∈ s)
+    (x : s) (φ : Formula α) :
+    Sat (fun a b : s => R a b) (fun p => Subtype.val ⁻¹' V p) x φ ↔ Sat R V x φ :=
+  sat_comap_iff R V (f := Subtype.val) (fun a y hy => ⟨⟨y, hs a.property hy⟩, rfl⟩) x φ
 
 end Truth
 

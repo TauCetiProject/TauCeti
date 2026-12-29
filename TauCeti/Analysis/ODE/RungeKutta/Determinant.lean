@@ -66,8 +66,9 @@ private noncomputable def realStabAux : ℝ[X] :=
 /-- The numerator `P = det (1 - X A + X 𝟙 bᵀ)` of the stability function equals
 `Q + X bᵀ adj (1 - X A) 𝟙`, where `Q = A.charpolyRev` is the denominator. -/
 private theorem realStabNum_eq_add : T.realStabNum = T.A.charpolyRev + X * T.realStabAux := by
-  rw [realStabNum_def, charpolyRev, map_sub_one_vecMulVec, smul_sub, ← sub_add, ← smul_vecMulVec,
-    det_add_vecMulVec, mulVec_smul, dotProduct_smul, smul_eq_mul, charpolyRev, realStabAux]
+  simp only [realStabNum_def, charpolyRev, map_sub_one_vecMulVec, smul_sub, ← sub_add]
+  rw [← smul_vecMulVec, det_add_vecMulVec]
+  simp [mulVec_smul, realStabAux]
 
 /-- `bᵀ adj (1 - X A) 𝟙` evaluated at `x`. -/
 private theorem eval_realStabAux (x : ℝ) :

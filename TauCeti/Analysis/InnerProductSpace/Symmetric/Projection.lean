@@ -35,6 +35,8 @@ squared lengths `‖P_{K i} y‖²` of the projections onto pairwise orthogonal 
 * `ContinuousLinearMap.isSymmetricProjection_of_apply`: an idempotent self-adjoint continuous
   linear map is a symmetric projection.
 * `LinearMap.IsSymmetricProjection.norm_sq_eq_add_norm_sq`: `‖y‖² = ‖p y‖² + ‖(1 - p) y‖²`.
+* `LinearMap.IsSymmetricProjection.norm_sq_eq_add_norm_sub_apply_sq`: the same splitting with the
+  residual written `y - p y`.
 * `LinearMap.IsSymmetricProjection.norm_apply_le`: `‖p y‖ ≤ ‖y‖`.
 * `LinearMap.IsSymmetricProjection.norm_sub_apply_le`: `‖y - p y‖ ≤ ‖y‖`.
 * `LinearMap.IsSymmetricProjection.inner_self_apply_eq_norm_sq`: `⟪y, p y⟫ = ‖p y‖²`.
@@ -42,6 +44,8 @@ squared lengths `‖P_{K i} y‖²` of the projections onto pairwise orthogonal 
   ranges of `A` and `B` are orthogonal.
 * `LinearMap.IsSymmetric.pairwise_isOrtho_range`: symmetric endomorphisms whose pairwise
   products vanish have pairwise orthogonal ranges.
+* `LinearMap.isSymmetric_of_forall_mem_orthogonal`: an endomorphism `P` with `P x ∈ U` and
+  `x - P x ∈ Uᗮ` for every `x` is symmetric.
 -/
 
 public section
@@ -60,6 +64,12 @@ theorem norm_sq_eq_add_norm_sq {p : E →ₗ[𝕜] E} (hp : p.IsSymmetricProject
     rw [hp.isSymmetric, ← mul_apply_eq_comp, hp.isIdempotentElem.mul_one_sub_self,
       LinearMap.zero_apply, inner_zero_right]
   simpa [sq] using norm_add_sq_eq_norm_sq_add_norm_sq_of_inner_eq_zero _ _ h_orth
+
+/-- A symmetric projection `p` splits the squared norm orthogonally into the projection and the
+residual: `‖y‖² = ‖p y‖² + ‖y - p y‖²`. -/
+theorem norm_sq_eq_add_norm_sub_apply_sq {p : E →ₗ[𝕜] E} (hp : p.IsSymmetricProjection) (y : E) :
+    ‖y‖ ^ 2 = ‖p y‖ ^ 2 + ‖y - p y‖ ^ 2 := by
+  simpa using hp.norm_sq_eq_add_norm_sq y
 
 /-- A symmetric projection does not increase norms: `‖p y‖ ≤ ‖y‖`. -/
 theorem norm_apply_le {p : E →ₗ[𝕜] E} (hp : p.IsSymmetricProjection) (y : E) :
@@ -103,6 +113,24 @@ theorem pairwise_isOrtho_range {ι : Type*} {A : ι → E →ₗ[𝕜] E} (hA : 
   fun _ _ hij ↦ (hA _).isOrtho_range_of_mul_eq_zero (h hij)
 
 end LinearMap.IsSymmetric
+
+namespace LinearMap
+
+variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
+
+/-- An endomorphism `P` that splits every vector `x` into a part `P x` in a subspace `U` and a
+residual `x - P x` orthogonal to `U` is symmetric: both `⟪P x, y⟫` and `⟪x, P y⟫` equal
+`⟪P x, P y⟫`. -/
+theorem isSymmetric_of_forall_mem_orthogonal {P : E →ₗ[𝕜] E} {U : Submodule 𝕜 E}
+    (hP : ∀ x, P x ∈ U ∧ x - P x ∈ Uᗮ) : P.IsSymmetric := by
+  intro x y
+  have h₁ : ⟪P x, y - P y⟫_𝕜 = 0 := Submodule.inner_right_of_mem_orthogonal (hP x).1 (hP y).2
+  have h₂ : ⟪x - P x, P y⟫_𝕜 = 0 := Submodule.inner_left_of_mem_orthogonal (hP y).1 (hP x).2
+  rw [inner_sub_right, sub_eq_zero] at h₁
+  rw [inner_sub_left, sub_eq_zero] at h₂
+  rw [h₁, h₂]
+
+end LinearMap
 
 namespace ContinuousLinearMap
 

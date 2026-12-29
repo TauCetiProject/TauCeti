@@ -15,6 +15,7 @@ import TauCeti.Geometry.Lie.Adjoint.Exponential.Formula
 import TauCeti.Geometry.Lie.RealReductive.Iwasawa.ExpSubgroup
 import TauCeti.Geometry.Lie.RealReductive.Iwasawa.Model
 import TauCeti.Geometry.Lie.RealReductive.Polar
+import TauCeti.Geometry.Lie.RealReductive.Quotient
 
 /-!
 # Iwasawa data of a real reductive group
@@ -154,7 +155,7 @@ theorem injOn_lieExp_𝔞 : Set.InjOn (lieExp (I := I) (G := G)) D.𝔞 :=
 /-- `𝔨 ∩ 𝔞 = 0`. -/
 theorem disjoint_lieSubalgebraOfSubgroup_K_𝔞 :
     Disjoint (lieSubalgebraOfSubgroup (I := I) D.K).toSubmodule D.𝔞 :=
-  D.cartan.isCompl_lieSubalgebraOfSubgroup_fixedSubgroup_cartanP.disjoint.mono_right
+  D.cartan.isSymmetricPair.isCompl_lieSubalgebraOfSubgroup_cartanP.disjoint.mono_right
     D.isMaximalAbelianInP.le_cartanP
 
 /-- The restricted root spaces of `𝔞` span the Lie algebra. -/
@@ -168,7 +169,7 @@ theorem disjoint_restrictedRootSpace_zero_𝔫 :
     Disjoint (D.𝔞.restrictedRootSpace 0) D.𝔫.toSubmodule :=
   D.isMaximalAbelianInP.disjoint_restrictedRootSpace_zero_of_disjoint two_ne_zero.isUnit
     D.cartan.isReductiveCartanInvolution_differential.involutive <| by
-      rw [← D.cartan.lieSubalgebraOfSubgroup_fixedSubgroup]
+      rw [← D.cartan.isSymmetricPair.lieSubalgebraOfSubgroup_eq]
       exact D.isCompl_sup.disjoint
 
 /-- The exponential is injective on `𝔫`, so every element of `N` has a unique logarithm in `𝔫`. -/

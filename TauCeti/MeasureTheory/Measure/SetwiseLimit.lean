@@ -11,17 +11,30 @@ import TauCeti.MeasureTheory.Measure.Real
 import Mathlib.Analysis.Normed.Group.Tannery
 
 /-!
-# Setwise ultrafilter limits of dominated measures
+# Setwise limits of measures
+
+This file constructs measures as setwise limits of families of measures.
 
 A family of measures eventually dominated by a finite measure has a setwise ultrafilter limit.
 The same finite measure dominates the limit and allows countable additivity to pass to the limit.
 This is used to construct limits of the finite-dimensional marginals of random fields.
 
+Without domination, uniform convergence suffices: if the masses of a family of finite measures
+converge uniformly on the measurable sets, along a nontrivial filter, then the limit is the mass
+function of a finite measure. This is used to construct limits in total variation.
+
+## Main statements
+
+* `MeasureTheory.Measure.exists_le_tendsto_apply_of_eventually_le`: setwise ultrafilter limits of
+  dominated measures;
+* `MeasureTheory.exists_isFiniteMeasure_measureReal_eq_of_tendstoUniformlyOn`: uniform limits, on
+  the measurable sets, of the masses of finite measures.
+
 ## Related formalization
 
 B. Braams, [lean-MSSS at 6826ba2](https://github.com/bjbraams/lean-MSSS/blob/6826ba2/MSSS/Lattice/Gibbs/Existence.lean),
-`MSSS.exists_measure_of_eventually_le`, is a statement reference. Here countable additivity
-uses Mathlib's dominated convergence theorem for series.
+`MSSS.exists_measure_of_eventually_le`, is a statement reference for the dominated case. Here
+countable additivity in that case uses Mathlib's dominated convergence theorem for series.
 -/
 
 open Filter Set Function
@@ -72,3 +85,55 @@ public theorem exists_le_tendsto_apply_of_eventually_le {Ω κ : Type*} [Measura
     exact hp s
 
 end MeasureTheory.Measure
+
+namespace MeasureTheory
+
+variable {α : Type*} [MeasurableSpace α]
+
+/-- Countable additivity passes to a uniform limit, on the measurable sets, of the masses of
+finite measures. -/
+private theorem hasSum_of_tendstoUniformlyOn {ι : Type*} {l : Filter ι} [l.NeBot]
+    {μ : ι → Measure α} [∀ i, IsFiniteMeasure (μ i)] {f : Set α → ℝ}
+    (h : TendstoUniformlyOn (fun i s ↦ (μ i).real s) f l {s | MeasurableSet s})
+    {A : ℕ → Set α} (hA : ∀ n, MeasurableSet (A n)) (hd : Pairwise (Disjoint on A)) :
+    HasSum (fun n ↦ f (A n)) (f (⋃ n, A n)) := by
+  set C : ℕ → Set α := fun N ↦ ⋃ n ∈ Finset.range N, A n
+  have hC (N : ℕ) : MeasurableSet (C N) := Finset.measurableSet_biUnion _ fun n _ ↦ hA n
+  have hμsum (i : ι) (N : ℕ) : ∑ n ∈ Finset.range N, (μ i).real (A n) = (μ i).real (C N) :=
+    (measureReal_biUnion_finset (hd.set_pairwise _) fun n _ ↦ hA n).symm
+  -- Finite additivity: the partial sums are the values of `f` on the partial unions.
+  have hsum (N : ℕ) : ∑ n ∈ Finset.range N, f (A n) = f (C N) := by
+    refine tendsto_nhds_unique (tendsto_finsetSum _ fun n _ ↦ h.tendsto_at (hA n)) ?_
+    simpa only [hμsum] using h.tendsto_at (hC N)
+  -- Each `μ i` is countably additive.
+  have hμC (i : ι) : Tendsto (fun N ↦ (μ i).real (C N)) atTop (𝓝 ((μ i).real (⋃ n, A n))) := by
+    have hμA : HasSum (fun n ↦ (μ i).real (A n)) ((μ i).real (⋃ n, A n)) := by
+      rw [measureReal_iUnion hd hA]
+      exact (summable_measure_toReal hA hd).hasSum
+    simpa only [hμsum] using hμA.tendsto_sum_nat
+  -- The convergence is uniform on the partial unions, so the two limits can be interchanged.
+  have hu : TendstoUniformly (fun i N ↦ (μ i).real (C N)) (fun N ↦ f (C N)) l :=
+    fun u hu ↦ (h u hu).mono fun _ hi N ↦ hi _ (hC N)
+  rw [hasSum_iff_tendsto_nat_of_nonneg
+    fun n ↦ ge_of_tendsto' (h.tendsto_at (hA n)) fun _ ↦ measureReal_nonneg, funext hsum]
+  exact hu.tendsto_of_eventually_tendsto (.of_forall hμC) (h.tendsto_at (.iUnion hA))
+
+/-- A set function that is the uniform limit, on the measurable sets, of the masses of finite
+measures along a nontrivial filter is the mass function of a finite measure. -/
+public theorem exists_isFiniteMeasure_measureReal_eq_of_tendstoUniformlyOn {ι : Type*}
+    {l : Filter ι} [l.NeBot] {μ : ι → Measure α} [∀ i, IsFiniteMeasure (μ i)] {f : Set α → ℝ}
+    (h : TendstoUniformlyOn (fun i s ↦ (μ i).real s) f l {s | MeasurableSet s}) :
+    ∃ ν : Measure α, IsFiniteMeasure ν ∧ ∀ s, MeasurableSet s → ν.real s = f s := by
+  have hf_nonneg {s : Set α} (hs : MeasurableSet s) : 0 ≤ f s :=
+    ge_of_tendsto' (h.tendsto_at hs) fun _ ↦ measureReal_nonneg
+  let ν : Measure α := Measure.ofMeasurable (fun s _ ↦ ENNReal.ofReal (f s))
+    (by
+      have : f ∅ = 0 := tendsto_nhds_unique (h.tendsto_at MeasurableSet.empty) (by simp)
+      simp [this])
+    (fun A hA hd ↦ by
+      rw [← (hasSum_of_tendstoUniformlyOn h hA hd).tsum_eq, ENNReal.ofReal_tsum_of_nonneg
+        (fun n ↦ hf_nonneg (hA n)) (hasSum_of_tendstoUniformlyOn h hA hd).summable])
+  refine ⟨ν, ⟨by simp [ν, Measure.ofMeasurable_apply univ MeasurableSet.univ]⟩, fun s hs ↦ ?_⟩
+  rw [measureReal_def, Measure.ofMeasurable_apply s hs, ENNReal.toReal_ofReal (hf_nonneg hs)]
+
+end MeasureTheory

@@ -96,6 +96,8 @@ developed in `TauCeti/Topology/Algebra/GroupAction/FixedPoints.lean`.
 * `FixedPoints.subgroup_bot` and `FixedPoints.subgroup_top`: the fixed subgroups of `⊥` and `⊤`.
 * `FixedPoints.subgroup_subgroupOf`: for `U ≤ T`, the fixed subgroup of `U` viewed as a subgroup
   of `T` is the fixed subgroup of `U`.
+* `TauCeti.fixedPoints_addSubgroup_subgroupOf`: the same identification for an additive group with a
+  distributive action.
 * `FixedPoints.subgroup_map_subtype`: for a subgroup `U` of a subgroup `M` of `G`, the fixed
   subgroup of the image of `U` in `G` is the fixed subgroup of `U`.
 * `FixedPoints.mem_subgroup_quotient_iff_comap_mk'` and
@@ -108,6 +110,8 @@ developed in `TauCeti/Topology/Algebra/GroupAction/FixedPoints.lean`.
 * `FixedPoints.apply_mem_subgroup_iff` and `FixedPoints.map_subgroup`: an isomorphism of groups
   intertwining two actions along a surjection of the acting monoids identifies their fixed
   subgroups.
+* `FixedPoints.map_subgroup_comap`: for such an isomorphism along a surjection `e` of groups, the
+  fixed subgroup of `e⁻¹(T)` is carried onto that of `T`.
 * `MonoidHom.map_fixedPointsSubgroup_of_commute`: an automorphism commuting with an action
   `ρ : E →* MulAut Γ` maps its fixed subgroup onto itself.
 * `MonoidHom.fixedSecondSubgroup`, `MonoidHom.firstFactorActionOnFixed`, and
@@ -285,6 +289,15 @@ variable (G) in
 theorem fixedPoints_addSubgroup_top :
     FixedPoints.addSubgroup (⊤ : Subgroup G) M = FixedPoints.addSubgroup G M :=
   SetLike.coe_injective <| fixedPoints_top G M
+
+/-- For subgroups `H ≤ K`, the elements of `M` fixed by `H`, viewed as a subgroup of `K`, are the
+elements fixed by `H`. -/
+@[simp]
+theorem fixedPoints_addSubgroup_subgroupOf {H K : Subgroup G} (h : H ≤ K) :
+    FixedPoints.addSubgroup (H.subgroupOf K) M = FixedPoints.addSubgroup H M := by
+  ext m
+  simp only [FixedPoints.mem_addSubgroup, Subtype.forall, Subgroup.mk_smul, Subgroup.mem_subgroupOf]
+  exact ⟨fun hm g hg ↦ hm g (h hg) hg, fun hm g _ hg ↦ hm g hg⟩
 
 /-- If the `G`-action on `M` is trivial, every element is fixed by every subgroup. -/
 @[simp]
@@ -635,6 +648,23 @@ theorem _root_.FixedPoints.map_subgroup (hφ : Function.Surjective φ)
   simpa using (FixedPoints.apply_mem_subgroup_iff hφ hf g).symm
 
 end MulEquiv
+
+section Comap
+
+variable {S S' Γ Γ' : Type*} [Group S] [Group S'] [Group Γ] [Group Γ']
+  [MulDistribMulAction S Γ] [MulDistribMulAction S' Γ'] {f : Γ ≃* Γ'} {e : S →* S'}
+
+/-- If `f : Γ ≃* Γ'` satisfies `f (s • g) = e s • f g` for a surjection `e : S →* S'` of groups,
+then `f` maps the fixed subgroup of the preimage `e⁻¹(T)` of a subgroup `T` of `S'` onto the fixed
+subgroup of `T`. -/
+theorem _root_.FixedPoints.map_subgroup_comap (he : Function.Surjective e)
+    (hf : ∀ (s : S) (g : Γ), f (s • g) = e s • f g) (T : Subgroup S') :
+    (FixedPoints.subgroup (T.comap e) Γ).map (f : Γ →* Γ') = FixedPoints.subgroup T Γ' :=
+  FixedPoints.map_subgroup (e.subgroupComap_surjective T he) fun s g ↦ by
+    rw [Subgroup.smul_def, hf]
+    exact congrArg (fun t : S' ↦ t • f g) (e.subgroupComap_apply_coe T s).symm
+
+end Comap
 
 section Functoriality
 

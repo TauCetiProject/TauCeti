@@ -64,6 +64,7 @@ subspaces (`isPreAdic.isSheafy_iff`), the mechanism of Wedhorn's Remark 8.27.
   an open immersion.
 * `TauCeti.PreAdicSpace.isSheafy_restrict_of_range_subset`: if the restriction of `X` to an open
   is sheafy, so is its restriction to every smaller open.
+* `TauCeti.AdicSpace.isOpenImmersion_of_comp`: cancellation for open immersions.
 * `TauCeti.AdicSpace.isPullback_of_isOpenImmersion`: a commutative square of adic spaces with an
   open immersion opposite a monomorphism is a pullback once the preimage of the image of the
   monomorphism lies in the image of the open immersion.
@@ -512,6 +513,15 @@ theorem exists_comp_eq_iff_of_isOpenImmersion :
   exact Set.range_comp_subset_range _ _
 
 end Lift
+
+/-- **Cancellation for open immersions**: if `f ≫ g` and `g` are open immersions, so is `f`. -/
+theorem isOpenImmersion_of_comp {X Y Z : AdicSpace.{u}} (f : X ⟶ Y) (g : Y ⟶ Z)
+    [PreAdicSpace.IsOpenImmersion g.hom] [PreAdicSpace.IsOpenImmersion (f ≫ g).hom] :
+    PreAdicSpace.IsOpenImmersion f.hom := by
+  have H : Set.range (f ≫ g).hom.base ⊆ Set.range g.hom.base :=
+    (exists_comp_eq_iff_of_isOpenImmersion g (f ≫ g)).mp ⟨f, rfl⟩
+  rw [liftOfIsOpenImmersion_uniq g (f ≫ g) H f rfl]
+  infer_instance
 
 /-- **Pullback criterion along an open immersion of adic spaces.** A commutative square of adic
 spaces whose left side `iU` is an open immersion and whose right side `iV` is a monomorphism is a

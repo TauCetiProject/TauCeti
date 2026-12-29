@@ -14,6 +14,8 @@ public import TauCeti.RepresentationTheory.Continuous.Multiplicity
 public import TauCeti.RepresentationTheory.Intertwining
 public import TauCeti.RepresentationTheory.RepresentationRing.Compact
 public import TauCeti.RepresentationTheory.RepresentationRing.Continuous.Finrank
+import TauCeti.LinearAlgebra.Trace.Exact
+import TauCeti.RepresentationTheory.Continuous.Basic
 
 /-!
 # The equivariant index of an equivariant Fredholm operator
@@ -40,6 +42,10 @@ It vanishes
 on invertible operators and does not change under composition with equivalences of
 representations on either side. For unitary representations on Hilbert spaces, the cokernel is the
 kernel of the adjoint, so `ind_G T = [ker T] - [ker T†]` and `ind_G T† = - ind_G T`.
+
+Between finite-dimensional representations `π` and `ρ` of a compact group, over `ℝ` or `ℂ`, every
+intertwining map `T` has equivariant index `[π] - [ρ]`, whatever `T` is: the class of the range of
+`T` cancels in `[ker T] - [coker T]`.
 
 The Hom rank `TauCeti.SplitK0.homFinrank 𝕜 σ` of a finite-dimensional continuous representation
 `σ` takes `ind_G T` to `dim Hom_G(σ, ker T) - dim Hom_G(σ, coker T)`. When `𝕜` is `ℝ` or `ℂ`,
@@ -83,6 +89,10 @@ character, and characters detect the representation ring of a compact group
   index is `dim Hom_G(σ, ker T) - dim Hom_G(σ, coker T)`.
 * `ContIntertwiningMap.equivariantIndex_eq_zero_of_bijective`: bijective intertwining maps have
   equivariant index zero.
+* `ContIntertwiningMap.equivariantIndex_eq_sub_of_finiteDimensional`: between finite-dimensional
+  representations of a compact group, the equivariant index is `[π] - [ρ]`.
+* `ContIntertwiningMap.equivariantIndex_eq_of_equiv`: equivalences of the sources and of the
+  targets that match the kernels and the ranges keep the equivariant index.
 * `ContIntertwiningMap.equivariantIndex_comp_equiv` and
   `ContIntertwiningMap.equivariantIndex_equiv_comp`: composing with an equivalence of
   representations does not change the equivariant index.
@@ -263,26 +273,86 @@ theorem equivariantIndex_id
 
 end Basic
 
+section FiniteDimensional
+
+variable {𝕜 G E F : Type*} [RCLike 𝕜] [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
+  [CompactSpace G] [NormedAddCommGroup E] [NormedSpace 𝕜 E] [FiniteDimensional 𝕜 E]
+  [NormedAddCommGroup F] [NormedSpace 𝕜 F] [FiniteDimensional 𝕜 F]
+  {π : ContRepresentation 𝕜 G E} {ρ : ContRepresentation 𝕜 G F}
+
+/-- **The equivariant index in finite dimensions.** Every intertwining map between continuous
+finite-dimensional representations `π` and `ρ` of a compact group has equivariant index
+`[π] - [ρ]`, so it does not depend on the map. -/
+theorem equivariantIndex_eq_sub_of_finiteDimensional (T : π →ⁱL ρ)
+    (hT : T.toContinuousLinearMap.IsFredholm)
+    (hπ : ∀ v, Continuous fun g ↦ π g v) (hρ : ∀ w, Continuous fun g ↦ ρ g w) :
+    T.equivariantIndex hT hπ hρ =
+      SplitK0.of (ContFDRep.ofContRepresentation π (continuous_clm_apply.2 hπ)) -
+        SplitK0.of (ContFDRep.ofContRepresentation ρ (continuous_clm_apply.2 hρ)) := by
+  -- Characters detect the representation ring, and at each group element the trace on the range of
+  -- `T` cancels in the character of `[ker T] - [coker T]`.
+  refine repRingCharacter_contRepRingToRepRing_injective (funext fun g ↦ ?_)
+  let R := T.toContinuousLinearMap.range
+  have hR : ∀ w ∈ R, ρ g w ∈ R := by
+    rintro _ ⟨v, rfl⟩
+    exact ⟨π g v, T.isIntertwining g v⟩
+  let r : R →ₗ[𝕜] R := (ρ g : F →ₗ[𝕜] F).restrict hR
+  -- The trace is additive along `0 → ker T → E → range T → 0` and `0 → range T → F → coker T → 0`.
+  have hE : π.toRepresentation.character g =
+      T.kerRepresentation.toRepresentation.character g + LinearMap.trace 𝕜 R r := by
+    refine LinearMap.trace_eq_add_of_exact (i := T.toContinuousLinearMap.ker.subtype)
+      (π := (T.toContinuousLinearMap : E →ₗ[𝕜] F).rangeRestrict) (Submodule.subtype_injective _)
+      (LinearMap.surjective_rangeRestrict _) ?_ ?_ ?_
+    · intro v
+      simp [Subtype.ext_iff]
+    · ext v
+      exact (T.coe_kerRepresentation_apply g v).symm
+    · ext v
+      exact T.isIntertwining g v
+  have hF : ρ.toRepresentation.character g =
+      LinearMap.trace 𝕜 R r + T.cokerRepresentation.toRepresentation.character g := by
+    refine LinearMap.trace_eq_add_of_exact (Submodule.subtype_injective _)
+      (Submodule.mkQ_surjective _) (LinearMap.exact_subtype_mkQ _) ?_ ?_
+    · ext v
+      rfl
+    · ext v
+      exact (T.cokerRepresentation_apply_mk g v).symm
+  simp [hE, hF]
+  ring
+
+end FiniteDimensional
+
 section Composition
 
-variable {𝕜 G E F F' : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜] [Monoid G]
-  [TopologicalSpace G] [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F]
-  [NormedSpace 𝕜 F] [NormedAddCommGroup F'] [NormedSpace 𝕜 F']
-  {π : ContRepresentation 𝕜 G E} {ρ : ContRepresentation 𝕜 G F} {σ : ContRepresentation 𝕜 G F'}
+variable {𝕜 G E E' F F' : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜] [Monoid G]
+  [TopologicalSpace G] [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup E']
+  [NormedSpace 𝕜 E'] [NormedAddCommGroup F] [NormedSpace 𝕜 F] [NormedAddCommGroup F']
+  [NormedSpace 𝕜 F'] {π : ContRepresentation 𝕜 G E} {π' : ContRepresentation 𝕜 G E'}
+  {ρ : ContRepresentation 𝕜 G F} {ρ' σ : ContRepresentation 𝕜 G F'}
 
-/-- Intertwining maps out of the same representation with equal kernels have equal kernel
-classes: the kernel representations are both the restriction of the source representation. -/
-private theorem of_kerRepresentation_eq_of_ker_eq (S : π →ⁱL ρ) (T : π →ⁱL σ)
-    [FiniteDimensional 𝕜 S.toContinuousLinearMap.ker]
-    [FiniteDimensional 𝕜 T.toContinuousLinearMap.ker]
-    (h : S.toContinuousLinearMap.ker = T.toContinuousLinearMap.ker)
-    (hS : Continuous S.kerRepresentation) (hT : Continuous T.kerRepresentation) :
-    (SplitK0.of (ContFDRep.ofContRepresentation S.kerRepresentation hS) : contRepRing 𝕜 G) =
-      SplitK0.of (ContFDRep.ofContRepresentation T.kerRepresentation hT) := by
-  refine SplitK0.of_congr (ContFDRep.ofContRepresentationIso
-    (LinearEquiv.ofEq _ _ h) (fun g v ↦ ?_) _ _)
-  ext
-  simp only [LinearEquiv.coe_ofEq_apply, coe_kerRepresentation_apply]
+/-- **Equivalences of the source and the target keep the equivariant index.** Let `T` and `T'` be
+equivariant Fredholm operators, `e` an equivalence between their sources matching their kernels, and
+`f` an equivalence between their targets mapping the range of `T` onto that of `T'`. Then `T` and
+`T'` have the same equivariant index: `e` identifies the kernel representations
+(`ContIntertwiningMap.kerRepresentationCongr`) and `f` the cokernel representations
+(`ContIntertwiningMap.cokerRepresentationCongr`). -/
+theorem equivariantIndex_eq_of_equiv {T : π →ⁱL ρ} {T' : π' →ⁱL ρ'} (e : π.Equiv π')
+    (f : ρ.Equiv ρ') (he : ∀ v, T' (e v) = 0 ↔ T v = 0)
+    (hf : T.toContinuousLinearMap.range.map (f.toLinearEquiv : F →ₗ[𝕜] F') =
+      T'.toContinuousLinearMap.range)
+    (hT : T.toContinuousLinearMap.IsFredholm) (hT' : T'.toContinuousLinearMap.IsFredholm)
+    (hπ : ∀ v, Continuous fun g ↦ π g v) (hρ : ∀ w, Continuous fun g ↦ ρ g w)
+    (hπ' : ∀ v, Continuous fun g ↦ π' g v) (hρ' : ∀ w, Continuous fun g ↦ ρ' g w) :
+    T.equivariantIndex hT hπ hρ = T'.equivariantIndex hT' hπ' hρ' := by
+  have := hT'.finite_ker
+  have := hT'.isClosed_range
+  have := hT'.finite_coker
+  let K := kerRepresentationCongr e he
+  let C := cokerRepresentationCongr f hf
+  exact T.equivariantIndex_eq_sub_of_linearEquiv hT hπ hρ _ _
+    (T'.continuous_kerRepresentation hπ') (T'.continuous_cokerRepresentation hρ')
+    K.toContinuousLinearEquiv.toLinearEquiv K.toContIntertwiningMap.isIntertwining
+    C.toContinuousLinearEquiv.toLinearEquiv C.toContIntertwiningMap.isIntertwining
 
 /-- **Composing on the right with an equivalence does not change the equivariant index.** For an
 equivalence `e : π ≃ ρ` and an equivariant Fredholm `T : ρ →ⁱL σ`, the composite `T ∘ e` has the
@@ -294,39 +364,17 @@ theorem equivariantIndex_comp_equiv (T : ρ →ⁱL σ) (e : π.Equiv ρ)
     (hσ : ∀ w, Continuous fun g ↦ σ g w) :
     (T.comp e.toContIntertwiningMap).equivariantIndex
         (hT.comp_equiv e.toContinuousLinearEquiv) hπ hσ =
-      T.equivariantIndex hT hρ hσ := by
-  have := hT.finite_ker
-  have := hT.isClosed_range
-  have := hT.finite_coker
+      T.equivariantIndex hT hρ hσ :=
   -- The Fredholm proof in the statement has the type of a `∘SL` composite, which matches the
-  -- intertwining-map composite only after unfolding, so `rw [equivariantIndex_def]` would see an
-  -- ill-typed goal. Restate it with that composite's type before rewriting.
-  have hTe : (T.comp e.toContIntertwiningMap).toContinuousLinearMap.IsFredholm :=
-    hT.comp_equiv e.toContinuousLinearEquiv
-  change (T.comp e.toContIntertwiningMap).equivariantIndex hTe hπ hσ = _
-  have := hTe.finite_ker
-  have := hTe.isClosed_range
-  have := hTe.finite_coker
-  have hker : (T.comp e.toContIntertwiningMap).toContinuousLinearMap.ker.map
-      (e.toLinearEquiv : E →ₗ[𝕜] F) = T.toContinuousLinearMap.ker :=
-    (congrArg _ (LinearMap.ker_comp _ _)).trans
-      (Submodule.map_comap_eq_of_surjective e.surjective _)
-  have hrange : (T.comp e.toContIntertwiningMap).toContinuousLinearMap.range =
-      T.toContinuousLinearMap.range :=
-    LinearMap.range_comp_of_range_eq_top _ (LinearMap.range_eq_top.mpr e.surjective)
-  rw [equivariantIndex_def, equivariantIndex_def]
-  congr 1
-  · refine SplitK0.of_congr (ContFDRep.ofContRepresentationIso
-      (e.toLinearEquiv.ofSubmodules _ _ hker) (fun g v ↦ ?_) _ _)
-    ext
-    simp only [LinearEquiv.ofSubmodules_apply, coe_kerRepresentation_apply]
-    exact e.toContIntertwiningMap.isIntertwining g v
-  · refine SplitK0.of_congr (ContFDRep.ofContRepresentationIso
-      (Submodule.quotEquivOfEq _ _ hrange) (fun g x ↦ ?_) _ _)
-    induction x using Submodule.Quotient.induction_on with
-    | H w =>
-      rw [cokerRepresentation_apply_mk, Submodule.quotEquivOfEq_mk, Submodule.quotEquivOfEq_mk,
-        cokerRepresentation_apply_mk]
+  -- intertwining-map composite only after unfolding, so it is left for unification to fill in.
+  equivariantIndex_eq_of_equiv e (.refl σ)
+    (fun v ↦ by
+      rw [ContIntertwiningMap.comp_apply, ContRepresentation.Equiv.coe_toContIntertwiningMap])
+    (by
+      rw [ContRepresentation.Equiv.map_toLinearEquiv_refl,
+        ContIntertwiningMap.toContinuousLinearMap_comp, ContinuousLinearMap.toLinearMap_comp]
+      exact LinearMap.range_comp_of_range_eq_top _ (LinearMap.range_eq_top.mpr e.surjective))
+    _ hT hπ hσ hρ hσ
 
 /-- **Composing on the left with an equivalence does not change the equivariant index.** For an
 equivariant Fredholm `T : π →ⁱL ρ` and an equivalence `e : ρ ≃ σ`, the composite `e ∘ T` has the
@@ -338,37 +386,17 @@ theorem equivariantIndex_equiv_comp (T : π →ⁱL ρ) (e : ρ.Equiv σ)
     (hσ : ∀ w, Continuous fun g ↦ σ g w) :
     (e.toContIntertwiningMap.comp T).equivariantIndex
         (hT.equiv_comp e.toContinuousLinearEquiv) hπ hσ =
-      T.equivariantIndex hT hπ hρ := by
-  have := hT.finite_ker
-  have := hT.isClosed_range
-  have := hT.finite_coker
-  -- As in `equivariantIndex_comp_equiv`, restate the Fredholm proof in the statement with the
-  -- intertwining-map composite's type so that `rw [equivariantIndex_def]` sees a well-typed goal.
-  have heT : (e.toContIntertwiningMap.comp T).toContinuousLinearMap.IsFredholm :=
-    hT.equiv_comp e.toContinuousLinearEquiv
-  change (e.toContIntertwiningMap.comp T).equivariantIndex heT hπ hσ = _
-  have := heT.finite_ker
-  have := heT.isClosed_range
-  have := heT.finite_coker
-  have hker : (e.toContIntertwiningMap.comp T).toContinuousLinearMap.ker =
-      T.toContinuousLinearMap.ker :=
-    LinearMap.ker_comp_of_ker_eq_bot _ (LinearMap.ker_eq_bot.mpr e.injective)
-  have hrange : T.toContinuousLinearMap.range.map (e.toLinearEquiv : F →ₗ[𝕜] F') =
-      (e.toContIntertwiningMap.comp T).toContinuousLinearMap.range :=
-    (LinearMap.range_comp _ _).symm
-  rw [equivariantIndex_def, equivariantIndex_def]
-  congr 1
-  · exact of_kerRepresentation_eq_of_ker_eq _ _ hker _ _
-  · refine SplitK0.of_congr (ContFDRep.ofContRepresentationIso
-      (Submodule.Quotient.equiv _ _ e.toLinearEquiv hrange).symm (fun g x ↦ ?_) _ _)
-    induction x using Submodule.Quotient.induction_on with
-    | H w =>
-      simp only [cokerRepresentation_apply_mk, Submodule.Quotient.equiv_symm,
-        Submodule.Quotient.equiv_apply, Submodule.mapQ_apply]
-      congr 1
-      exact e.toLinearEquiv.symm_apply_eq.mpr
-        ((e.toContIntertwiningMap.isIntertwining g _).trans
-          (congrArg (σ g) (e.apply_symm_apply w))).symm
+      T.equivariantIndex hT hπ hρ :=
+  -- As in `equivariantIndex_comp_equiv`, the Fredholm proof of the composite is left to
+  -- unification.
+  (equivariantIndex_eq_of_equiv (.refl π) e
+    (fun v ↦ by
+      rw [ContIntertwiningMap.comp_apply, ContRepresentation.Equiv.coe_toContIntertwiningMap,
+        ContRepresentation.Equiv.refl_apply, EmbeddingLike.map_eq_zero_iff])
+    (by
+      rw [ContIntertwiningMap.toContinuousLinearMap_comp, ContinuousLinearMap.toLinearMap_comp]
+      exact (LinearMap.range_comp _ _).symm)
+    hT _ hπ hρ hπ hσ).symm
 
 end Composition
 
@@ -419,7 +447,10 @@ theorem equivariantIndex_adjoint :
   rw [T.equivariantIndex_eq_sub_ker_adjoint hT hπ hρ hπu hρu,
     (T.adjoint hπu hρu).equivariantIndex_eq_sub_ker_adjoint hT' hρ hπ hρu hπu, neg_sub]
   congr 1
-  exact of_kerRepresentation_eq_of_ker_eq _ _ (by rw [adjoint_adjoint]) _ _
+  let K := kerRepresentationCongr (T := (T.adjoint hπu hρu).adjoint hρu hπu) (T' := T) (.refl π)
+    fun v ↦ by rw [adjoint_adjoint, ContRepresentation.Equiv.refl_apply]
+  exact SplitK0.of_congr (ContFDRep.ofContRepresentationIso
+    K.toContinuousLinearEquiv.toLinearEquiv K.toContIntertwiningMap.isIntertwining _ _)
 
 include hπu hρu in
 /-- **Homotopy invariance of the Hom ranks of the equivariant index.** Along a family of

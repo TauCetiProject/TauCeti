@@ -46,6 +46,8 @@ the generally noncommutative universal enveloping algebra.
   divided-power stability for any semigroup action.
 * `TauCeti.Associative.dividedPower_neg_smul_mem`: negation preserves divided-power stability of a
   subgroup.
+* `TauCeti.Associative.dividedPower_neg_mem_iff`: a subset closed under negation contains a divided
+  power of `-a` exactly when it contains that of `a`.
 * `LinearMap.map_dividedPower_smul_of_intertwines`: a rational linear intertwiner transports
   divided-power actions between modules.
 * `LinearEquiv.dividedPower_smul_mem_of_intertwines`: an equivalence transports divided-power
@@ -398,6 +400,14 @@ theorem dividedPower_neg_smul_mem {V : Type*} [AddCommGroup V] [Module A V] {S :
     exact hM v hv
   · rw [dividedPower_neg, hn.neg_one_pow, neg_one_smul, neg_smul]
     exact neg_mem (hM v hv)
+
+/-- A subset closed under negation contains the `n`-th divided power of `-a` exactly when it
+contains that of `a`. -/
+theorem dividedPower_neg_mem_iff {S : Type*} [SetLike S A] [NegMemClass S A] (T : S) (a : A)
+    (n : ℕ) : dividedPower n (-a) ∈ T ↔ dividedPower n a ∈ T := by
+  rcases Nat.even_or_odd n with hn | hn
+  · simp [hn.neg_one_pow]
+  · simp [hn.neg_one_pow]
 
 /-- The signed divided-power binomial formula for commuting elements of an associative algebra. -/
 theorem dividedPower_sub {x y : A} (hxy : Commute x y) (n : ℕ) :

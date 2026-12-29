@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 public import Mathlib.Topology.Algebra.Module.Spaces.ContinuousLinearMap
 public import TauCeti.Topology.Algebra.Module.Equiv.Pi
+public import TauCeti.Topology.Algebra.Module.Spaces.ContinuousLinearMap
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import Mathlib.Topology.Instances.Matrix
@@ -36,6 +37,9 @@ bounded-convergence continuity nor continuous inversion of linear equivalences r
 * `ContinuousLinearMap.isInvertible_of_bijective_pi` equips any bijective continuous linear map
   `M →L[R] (κ → R)` from a topological `R`-module `M` into a finite coordinate space `κ → R`
   with a continuous inverse;
+* `ContinuousAt.eventually_isInvertible_pi_clm` and
+  `ContinuousWithinAt.eventually_isInvertible_pi_clm` show that a continuous family of continuous
+  linear maps between finite coordinate spaces stays invertible near a point where it is bijective;
 * `ContinuousAt.pi_clm_inverse`, `ContinuousWithinAt.pi_clm_inverse`, and
   `ContinuousOn.pi_clm_inverse` prove that for a continuous family
   `T : Y → (ι → 𝕜) →L[𝕜] (κ → 𝕜)` of continuous linear maps between finite coordinate spaces,
@@ -53,27 +57,14 @@ namespace TauCeti
 /-- For a finite index type `ι` over a nontrivially normed field `𝕜` and a topological `𝕜`-module
 `G`, evaluating at the standard basis vectors `Pi.single i 1` gives a continuous linear equivalence
 between `(ι → 𝕜) →L[𝕜] G` (with the bounded-convergence topology) and `ι → G` without requiring
-`CompleteSpace 𝕜`. -/
+`CompleteSpace 𝕜`. It is `ContinuousLinearMap.piDomainEquivL` followed by evaluation at `1` on each
+factor. -/
 noncomputable def piRingContinuousLinearEquiv (𝕜 ι G : Type*) [NontriviallyNormedField 𝕜]
     [Finite ι] [DecidableEq ι] [AddCommGroup G] [TopologicalSpace G] [IsTopologicalAddGroup G]
     [Module 𝕜 G] [ContinuousSMul 𝕜 G] : ((ι → 𝕜) →L[𝕜] G) ≃L[𝕜] (ι → G) :=
   letI := Fintype.ofFinite ι
-  let e := LinearEquiv.piRing 𝕜 G ι 𝕜
-  let rankOne (i : ι) : G →L[𝕜] ((ι → 𝕜) →L[𝕜] G) :=
-    ((ContinuousLinearMap.proj (R := 𝕜) (φ := fun _ : ι ↦ 𝕜) i).precomp G).comp
-      ContinuousLinearMap.toSpanSingletonCLE.toContinuousLinearMap
-  { toFun L := e L.toLinearMap
-    map_add' L₁ L₂ := e.map_add L₁.toLinearMap L₂.toLinearMap
-    map_smul' c L := e.map_smul c L.toLinearMap
-    invFun g := ⟨e.symm g, (e.symm g).continuous_on_pi⟩
-    left_inv L := ContinuousLinearMap.ext fun v ↦ DFunLike.congr_fun (e.left_inv L.toLinearMap) v
-    right_inv := e.right_inv
-    continuous_toFun := continuous_pi fun i ↦ continuous_eval_const (Pi.single i 1)
-    continuous_invFun :=
-      (continuous_finsetSum Finset.univ fun i _ ↦
-        (rankOne i).continuous.comp (continuous_apply i)).congr
-        fun g ↦ ContinuousLinearMap.ext fun v ↦ by
-          simp [rankOne, e] }
+  (ContinuousLinearMap.piDomainEquivL 𝕜 𝕜 (fun _ : ι ↦ 𝕜) G).trans
+    (.piCongrRight fun _ ↦ ContinuousLinearMap.toSpanSingletonCLE.symm)
 
 section
 
@@ -83,9 +74,8 @@ variable {𝕜 ι Y G : Type*} [NontriviallyNormedField 𝕜] [Finite ι] [Topol
 /-- `TauCeti.piRingContinuousLinearEquiv` evaluates a continuous linear map on `Pi.single i 1`. -/
 @[simp] theorem piRingContinuousLinearEquiv_apply [DecidableEq ι]
     (L : (ι → 𝕜) →L[𝕜] G) (i : ι) :
-    piRingContinuousLinearEquiv 𝕜 ι G L i = L (Pi.single i 1) :=
-  letI := Fintype.ofFinite ι
-  LinearEquiv.piRing_apply (S := 𝕜) L.toLinearMap i
+    piRingContinuousLinearEquiv 𝕜 ι G L i = L (Pi.single i 1) := by
+  simp [piRingContinuousLinearEquiv]
 
 /-- The inverse of `TauCeti.piRingContinuousLinearEquiv` expands a vector in the standard basis. -/
 @[simp] theorem piRingContinuousLinearEquiv_symm_apply {κ : Type*} [Fintype κ] [DecidableEq κ]
@@ -93,8 +83,10 @@ variable {𝕜 ι Y G : Type*} [NontriviallyNormedField 𝕜] [Finite ι] [Topol
     (piRingContinuousLinearEquiv 𝕜 κ G).symm g v = ∑ i : κ, v i • g i := by
   -- `piRingContinuousLinearEquiv` only assumes `[Finite κ]` and uses `Fintype.ofFinite κ`
   -- internally, whereas the RHS sum uses the caller's `[Fintype κ]` instance.
-  let _ := Fintype.ofFinite κ
-  refine (LinearEquiv.piRing_symm_apply (S := 𝕜) g v).trans ?_
+  simp only [piRingContinuousLinearEquiv, ContinuousLinearEquiv.symm_trans_apply,
+    ContinuousLinearEquiv.piCongrRight_symm_apply, ContinuousLinearEquiv.symm_symm,
+    ContinuousLinearMap.piDomainEquivL_symm_apply,
+    ContinuousLinearMap.toSpanSingletonCLE_apply_apply]
   congr!
 
 /-- Over a nontrivially normed field `𝕜` and a finite index type `ι`, a family
@@ -104,8 +96,8 @@ theorem continuousWithinAt_pi_clm_iff_apply_single_one [DecidableEq ι]
     {T : Y → (ι → 𝕜) →L[𝕜] G} {s : Set Y} {y₀ : Y} :
     ContinuousWithinAt T s y₀ ↔
       ∀ i : ι, ContinuousWithinAt (fun y ↦ T y (Pi.single i 1)) s y₀ :=
-  (piRingContinuousLinearEquiv 𝕜 ι G).toHomeomorph.isInducing.continuousWithinAt_iff.trans
-    continuousWithinAt_pi
+  (piRingContinuousLinearEquiv 𝕜 ι G).toHomeomorph.isInducing.continuousWithinAt_iff.trans <| by
+    simp [Function.comp_def, continuousWithinAt_pi]
 
 /-- Over a nontrivially normed field `𝕜` and a finite index type `ι`, a family
 `T : Y → (ι → 𝕜) →L[𝕜] G` into a topological `𝕜`-module `G` is continuous at `y₀` if and only if
@@ -113,7 +105,8 @@ each basis evaluation `y ↦ T y (Pi.single i 1)` is continuous at `y₀`. -/
 theorem continuousAt_pi_clm_iff_apply_single_one [DecidableEq ι]
     {T : Y → (ι → 𝕜) →L[𝕜] G} {y₀ : Y} :
     ContinuousAt T y₀ ↔ ∀ i : ι, ContinuousAt (fun y ↦ T y (Pi.single i 1)) y₀ :=
-  (piRingContinuousLinearEquiv 𝕜 ι G).toHomeomorph.isInducing.continuousAt_iff.trans continuousAt_pi
+  (piRingContinuousLinearEquiv 𝕜 ι G).toHomeomorph.isInducing.continuousAt_iff.trans <| by
+    simp [Function.comp_def, continuousAt_pi]
 
 /-- Over a nontrivially normed field `𝕜` and a finite index type `ι`, a family
 `T : Y → (ι → 𝕜) →L[𝕜] G` into a topological `𝕜`-module `G` is continuous on `s` if and only if
@@ -121,14 +114,16 @@ each basis evaluation `y ↦ T y (Pi.single i 1)` is continuous on `s`. -/
 theorem continuousOn_pi_clm_iff_apply_single_one [DecidableEq ι]
     {T : Y → (ι → 𝕜) →L[𝕜] G} {s : Set Y} :
     ContinuousOn T s ↔ ∀ i : ι, ContinuousOn (fun y ↦ T y (Pi.single i 1)) s :=
-  (piRingContinuousLinearEquiv 𝕜 ι G).toHomeomorph.isInducing.continuousOn_iff.trans continuousOn_pi
+  (piRingContinuousLinearEquiv 𝕜 ι G).toHomeomorph.isInducing.continuousOn_iff.trans <| by
+    simp [Function.comp_def, continuousOn_pi]
 
 /-- Over a nontrivially normed field `𝕜` and a finite index type `ι`, a family
 `T : Y → (ι → 𝕜) →L[𝕜] G` into a topological `𝕜`-module `G` is continuous if and only if each
 basis evaluation `y ↦ T y (Pi.single i 1)` is continuous. -/
 theorem continuous_pi_clm_iff_apply_single_one [DecidableEq ι] {T : Y → (ι → 𝕜) →L[𝕜] G} :
     Continuous T ↔ ∀ i : ι, Continuous fun y ↦ T y (Pi.single i 1) :=
-  (piRingContinuousLinearEquiv 𝕜 ι G).toHomeomorph.isInducing.continuous_iff.trans continuous_pi_iff
+  (piRingContinuousLinearEquiv 𝕜 ι G).toHomeomorph.isInducing.continuous_iff.trans <| by
+    simp [Function.comp_def, continuous_pi_iff]
 
 end
 
@@ -194,7 +189,10 @@ theorem ContinuousLinearMap.isInvertible_of_bijective_pi {R M κ : Type*}
   exact .of_inverse (g := ⟨e.symm.toLinearMap, LinearMap.continuous_on_pi _⟩)
     (ext e.apply_symm_apply) (ext e.symm_apply_apply)
 
-private theorem eventually_isInvertible_pi_clm_within {𝕜 ι κ Y : Type*}
+/-- If `T : Y → (ι → 𝕜) →L[𝕜] (κ → 𝕜)` between finite coordinate spaces over a nontrivially normed
+field `𝕜` is continuous within `s` at `y₀` and `T y₀` is bijective, then `T y` is invertible for all
+`y` in `s` near `y₀`, without requiring `CompleteSpace 𝕜`. -/
+theorem ContinuousWithinAt.eventually_isInvertible_pi_clm {𝕜 ι κ Y : Type*}
     [NontriviallyNormedField 𝕜] [Finite ι] [Finite κ] [TopologicalSpace Y]
     {T : Y → (ι → 𝕜) →L[𝕜] (κ → 𝕜)} {s : Set Y} {y₀ : Y}
     (hT : ContinuousWithinAt T s y₀) (hbij : Function.Bijective (T y₀)) :
@@ -232,6 +230,16 @@ private theorem eventually_isInvertible_pi_clm_within {𝕜 ι κ Y : Type*}
     simp [hSM y, Matrix.mulVec_mulVec, Matrix.mul_nonsing_inv (M y) hy.isUnit]
   exact (e.bijective.of_comp_iff (f := T y)).1 ⟨hleft.injective, hright.surjective⟩
 
+/-- If `T : Y → (ι → 𝕜) →L[𝕜] (κ → 𝕜)` between finite coordinate spaces over a nontrivially normed
+field `𝕜` is continuous at `y₀` and `T y₀` is bijective, then `T y` is invertible for all `y` near
+`y₀`, without requiring `CompleteSpace 𝕜`. -/
+theorem ContinuousAt.eventually_isInvertible_pi_clm {𝕜 ι κ Y : Type*}
+    [NontriviallyNormedField 𝕜] [Finite ι] [Finite κ] [TopologicalSpace Y]
+    {T : Y → (ι → 𝕜) →L[𝕜] (κ → 𝕜)} {y₀ : Y} (hT : ContinuousAt T y₀)
+    (hbij : Function.Bijective (T y₀)) : ∀ᶠ y in 𝓝 y₀, (T y).IsInvertible := by
+  rw [← nhdsWithin_univ]
+  exact hT.continuousWithinAt.eventually_isInvertible_pi_clm hbij
+
 section Pointwise
 
 variable {𝕜 ι κ Y : Type*} [NontriviallyNormedField 𝕜] [Finite ι] [Finite κ] [TopologicalSpace Y]
@@ -246,7 +254,7 @@ theorem ContinuousWithinAt.pi_clm_inverse (hT : ContinuousWithinAt T s y₀)
   have := Fintype.ofFinite ι
   have := Fintype.ofFinite κ
   exact hT.clm_inverse_of_eventually_isInvertible ((T y₀).isInvertible_of_bijective_pi hbij)
-    (eventually_isInvertible_pi_clm_within hT hbij)
+    (hT.eventually_isInvertible_pi_clm hbij)
 
 /-- If `T : Y → (ι → 𝕜) →L[𝕜] (κ → 𝕜)` between finite coordinate spaces over a nontrivially normed
 field `𝕜` is continuous at `y₀` and `T y₀` is bijective, then `y ↦ (T y).inverse` is continuous at
@@ -256,8 +264,7 @@ theorem ContinuousAt.pi_clm_inverse (hT : ContinuousAt T y₀) (hbij : Function.
   have := Fintype.ofFinite ι
   have := Fintype.ofFinite κ
   exact hT.clm_inverse_of_eventually_isInvertible
-    (nhdsWithin_univ (a := y₀) ▸
-      eventually_isInvertible_pi_clm_within ((continuousWithinAt_univ T y₀).2 hT) hbij)
+    (hT.eventually_isInvertible_pi_clm hbij)
 
 /-- Along a family `T : Y → (ι → 𝕜) →L[𝕜] (κ → 𝕜)` between finite coordinate spaces over a
 nontrivially normed field `𝕜` that is continuous on `s` and bijective at every point of `s`,

@@ -109,6 +109,11 @@ def binomialHom (f : R →+* S) : PreLambdaHom (binomial R) (binomial S) where
 theorem coe_binomialHom (f : R →+* S) : ⇑(binomialHom f) = f :=
   (rfl)
 
+/-- The underlying ring homomorphism of `binomialHom f` is `f`. -/
+@[simp]
+theorem toRingHom_binomialHom (f : R →+* S) : (binomialHom f : R →+* S) = f :=
+  RingHom.ext fun x => by rw [RingHom.coe_coe, coe_binomialHom]
+
 /-! ### Integer multiples of a line element -/
 
 section IsLine

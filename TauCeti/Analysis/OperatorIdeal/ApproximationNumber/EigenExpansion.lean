@@ -10,7 +10,7 @@ import TauCeti.Analysis.InnerProductSpace.Completion
 import TauCeti.Analysis.Normed.Operator.Completion
 import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.Schmidt
 import TauCeti.Topology.Algebra.InfiniteSum.Constructions
-import TauCeti.Topology.Order.DecreasingRearrangement
+import TauCeti.Topology.Order.DecreasingRearrangement.Basic
 import TauCeti.Topology.Order.OrderClosed
 
 /-!

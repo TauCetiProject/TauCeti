@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.FreeGroup.Basic
+public import TauCeti.Algebra.AlgebraicGroup.BaseChange.Basic
 public import TauCeti.Algebra.AlgebraicGroup.FunctorOfPoints
 public import TauCeti.RingTheory.PiTensorProduct.Equiv
 public import TauCeti.RingTheory.PiTensorProduct.Map
@@ -97,6 +98,33 @@ theorem mapValue_universalWordPoint {A : Type*} [CommSemiring A] [Algebra R A]
     fun i ↦ by
       rw [MonoidHom.comp_apply, universalWordPoint_of, AlgHom.mapValue_apply,
         WithConv.ofConv_toConv]
+
+/-- The universal word point after scalar extension is the universal word point for the
+base-changed coordinate Hopf algebra. -/
+theorem baseChangePointsMulEquiv_mapValue_universalWordPoint
+    (S : Type*) [CommSemiring S] [Algebra R S] [Fintype I] (w : FreeGroup I) :
+    AlgHom.baseChangePointsMulEquiv (k := R) (K := S) (A := B)
+      (AlgHom.mapValue
+        (((baseChangeAlgEquiv (R := R) S (fun _ : I ↦ B)).toAlgHom.restrictScalars R).comp
+          Algebra.TensorProduct.includeRight) (universalWordPoint R B w)) =
+      universalWordPoint S (S ⊗[R] B) w := by
+  let f := ((baseChangeAlgEquiv (R := R) S (fun _ : I ↦ B)).toAlgHom.restrictScalars R).comp
+    Algebra.TensorProduct.includeRight
+  have h : (AlgHom.baseChangePointsMulEquiv (k := R) (K := S) (A := B)).toMonoidHom.comp
+      ((AlgHom.mapValue (H := B) f).comp (universalWordPoint R B)) =
+        universalWordPoint S (S ⊗[R] B) := by
+    apply FreeGroup.ext_hom
+    intro i
+    apply (AlgHom.baseChangePointsMulEquiv (k := R) (K := S) (A := B)).symm.injective
+    simp only [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, MulEquiv.symm_apply_apply,
+      universalWordPoint_of]
+    apply ofConv_injective
+    ext b
+    simp only [AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_apply, f,
+      AlgHom.restrictScalars_apply, Algebra.TensorProduct.includeRight_apply,
+      AlgEquiv.coe_toAlgHom, baseChangeAlgEquiv_one_tmul_singleAlgHom,
+      AlgHom.baseChangePointsMulEquiv_symm_apply]
+  exact DFunLike.congr_fun h w
 
 variable (R B) in
 /-- The algebra map `⨂[R] _ : J, B → ⨂[R] _ : I, B` induced by a finite family of words `w` in

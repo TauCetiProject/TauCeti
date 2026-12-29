@@ -11,6 +11,7 @@ public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CharacterLattice.Bas
 public import TauCeti.RingTheory.Spectrum.Prime.Action
 public import TauCeti.Topology.ConnectedComponents
 import Mathlib.Topology.Algebra.OpenSubgroup
+import TauCeti.FieldTheory.KrullTopology
 
 /-!
 # Galois action on geometric component groups
@@ -140,26 +141,16 @@ theorem isOpen_stabilizer_geometricComponent (H : FiniteTypeCommHopfAlgCat.{u, u
     IsOpen (MulAction.stabilizer (Field.absoluteGaloisGroup k) x :
       Set (Field.absoluteGaloisGroup k)) := by
   obtain ⟨g, rfl⟩ := geometricComponentMap_surjective H x
-  obtain ⟨s, hs⟩ := Algebra.FiniteType.out (R := k) (A := H)
-  let U : Subgroup (Field.absoluteGaloisGroup k) :=
-    ⨅ a : s, MulAction.stabilizer (Field.absoluteGaloisGroup k) (g.ofConv a)
-  have hU : IsOpen (U : Set (Field.absoluteGaloisGroup k)) := by
-    rw [Subgroup.coe_iInf]
-    apply isOpen_iInter_of_finite
-    intro a
-    exact stabilizer_isOpen_of_isIntegral (g.ofConv a)
-  apply Subgroup.isOpen_mono (H₁ := U) (H₂ :=
-    MulAction.stabilizer (Field.absoluteGaloisGroup k) (geometricComponentMap H g)) ?_ hU
-  intro σ hσ
-  rw [MulAction.mem_stabilizer_iff, ← geometricComponentMap_mapValue]
-  apply congrArg (geometricComponentMap H)
-  apply WithConv.ext
-  apply AlgHom.ext_of_adjoin_eq_top hs
-  intro a ha
-  have hfix := MulAction.mem_stabilizer_iff.mp (Subgroup.mem_iInf.mp hσ ⟨a, ha⟩)
-  rw [Field.absoluteGaloisGroup.smul_def] at hfix
-  simpa only [AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_apply,
-    AlgEquiv.toAlgHom_apply] using hfix
+  -- The absolute Galois group inherits the Krull topology of these automorphisms.
+  have hcont : Continuous (Field.absoluteGaloisGroup.toAlgEquiv (k := k)) := continuous_id
+  refine Subgroup.isOpen_mono (H₁ := (MulAction.stabilizer _ g.ofConv).comap
+    Field.absoluteGaloisGroup.toAlgEquiv.toMonoidHom) (fun σ hσ ↦ ?_)
+    ((g.ofConv.stabilizer_isOpen_of_finiteType fun _ ↦
+      Algebra.IsIntegral.isIntegral _).preimage hcont)
+  have hfix : Field.absoluteGaloisGroup.toAlgEquiv σ • g.ofConv = g.ofConv :=
+    MulAction.mem_stabilizer_iff.mp (Subgroup.mem_comap.mp hσ)
+  rw [MulAction.mem_stabilizer_iff, ← geometricComponentMap_mapValue, AlgHom.mapValue_apply,
+    ← AlgEquiv.smul_algHom_def, hfix, toConv_ofConv]
 
 /-- The absolute-Galois action on geometric components is continuous. -/
 instance (H : FiniteTypeCommHopfAlgCat.{u, u} k) :

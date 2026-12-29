@@ -49,6 +49,7 @@ homogeneous components shows that the integral closure of `R[It]` in `R[t]` is `
 * `Ideal.IsIntegralElem.map`, `Ideal.map_integralClosure_le`: integral equations persist along
   ring homomorphisms, so `I‾.map f ≤ (I.map f)‾`.
 * `Ideal.le_integralClosure`, `Ideal.integralClosure_le_radical`: `I ≤ I‾ ≤ √I`.
+* `Ideal.mem_integralClosure_of_pow_mem_pow`: if `x ^ n ∈ I ^ n` with `n ≠ 0`, then `x ∈ I‾`.
 * `Ideal.integralClosure_idem`: the integral closure of `I‾` is `I‾`.
 * `Ideal.integralClosure_pow_mul_integralClosure_pow_le`, `Ideal.integralClosure_pow_le` and
   `Ideal.integralClosure_mul_integralClosure_le`: multiplicativity of integral closure.
@@ -202,6 +203,14 @@ theorem le_integralClosure (I : Ideal R) : I ≤ I.integralClosure := fun x hx �
   rw [← pow_one I] at hx ⊢
   exact mem_integralClosure_pow_iff_isIntegral_monomial.mpr
     (isIntegral_algebraMap (x := (⟨_, reesAlgebra.monomial_mem.mpr hx⟩ : reesAlgebra I)))
+
+/-- If `x ^ n ∈ I ^ n` for some `n ≠ 0`, then `x ∈ I‾`: `x` is a root of `X ^ n - x ^ n`. -/
+theorem mem_integralClosure_of_pow_mem_pow {n : ℕ} (hn : n ≠ 0) (hx : x ^ n ∈ I ^ n) :
+    x ∈ I.integralClosure := by
+  rw [← pow_one I, mem_integralClosure_pow_iff_isIntegral_monomial]
+  refine IsIntegral.of_pow (Nat.pos_of_ne_zero hn) ?_
+  rw [monomial_pow, one_mul]
+  exact isIntegral_algebraMap (x := (⟨_, reesAlgebra.monomial_mem.mpr hx⟩ : reesAlgebra I))
 
 /-- Integral closure of ideals is monotone. -/
 @[gcongr]

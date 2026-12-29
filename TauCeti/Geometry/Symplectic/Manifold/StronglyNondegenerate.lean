@@ -8,7 +8,9 @@ module
 public import TauCeti.Geometry.Symplectic.Manifold.Flat
 import Mathlib.Analysis.LocallyConvex.SeparatingDual
 import TauCeti.Analysis.Normed.Operator.Banach
+import TauCeti.Geometry.Manifold.MFDeriv.Chart.Preferred
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 
 /-!
 # Strongly nondegenerate two-forms and their contraction inverse
@@ -49,6 +51,8 @@ This file develops the strongly nondegenerate case on any model.
 * `TauCeti.SmoothTwoForm.injective_flat_of_surjective`: a flat map onto the dual is injective.
 * `TauCeti.SmoothTwoForm.isNondegenerate_of_surjective_flat`: strongly nondegenerate forms are
   nondegenerate.
+* `TauCeti.SmoothTwoForm.completeSpace_of_isInvertible_flat`: an invertible flat map at one point
+  implies completeness of the model space.
 * `TauCeti.SmoothTwoForm.isInvertible_flat_iff_surjective`: on a Banach model, a flat map is
   invertible exactly when it is onto the dual.
 * `TauCeti.SmoothTwoForm.flatEquiv`: the flat map at a point where it is onto the dual, as a
@@ -105,6 +109,18 @@ theorem isNondegenerate_of_surjective_flat (h : ∀ x, Function.Surjective (σ.f
     injective_flat_of_surjective (h x) <| by
       ext v
       rw [flat_apply, hw, map_zero, zero_apply]
+
+variable (σ) in
+/-- If the flat map at one point is invertible, the model space is complete because it is
+continuously linearly equivalent to its continuous dual. -/
+theorem completeSpace_of_isInvertible_flat (hf : (σ.flat x).IsInvertible) :
+    CompleteSpace E := by
+  -- Transport the flat map to the model and its dual by the chart differential.
+  obtain ⟨e, -⟩ := isInvertible_mvfderiv_extend (I := I) (IsManifold.chart_mem_maximalAtlas x)
+    (mem_chart_source H x)
+  obtain ⟨f, -⟩ := hf
+  let d := (e.symm.trans f).trans (e.arrowCongr (ContinuousLinearEquiv.refl ℝ ℝ))
+  exact ContinuousLinearMap.completeSpace_of_isInvertible (f := d.toContinuousLinearMap) ⟨d, rfl⟩
 
 variable [CompleteSpace E]
 

@@ -26,8 +26,8 @@ namespace Derivation
 variable {R A M : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
 variable [AddCancelCommMonoid M] [Module A M] [Module R M]
 
-/-- A derivation vanishes on every idempotent. -/
-@[simp]
+/-- A derivation vanishes on every idempotent. This is not a `simp` lemma: its left-hand side
+matches the value of every derivation, and `simp` would try to prove each argument idempotent. -/
 theorem apply_eq_zero_of_isIdempotentElem (D : Derivation R A M) {e : A}
     (he : IsIdempotentElem e) : D e = 0 := by
   have := D.leibniz e e

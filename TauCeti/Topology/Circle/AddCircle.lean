@@ -58,6 +58,7 @@ on `(0, 1)`.
   class of `x`.
 * `AddCircle.re_toCircle_coe`, `AddCircle.im_toCircle_coe` — the real and imaginary parts of
   `AddCircle.toCircle` at the class of `t` are `cos (2πt / T)` and `sin (2πt / T)`.
+* `AddCircle.coe_mul_arg_toCircle` — the class of `T / (2π) * arg z` inverts `AddCircle.toCircle`.
 * `AddCircle.toCircle_half_period`, `AddCircle.coe_half_period_ne_zero` — the half period is sent
   to `-1`, so it is not `0`.
 * `AddCircle.coe_add_half_period_ne` — adding the half period moves every point.
@@ -108,6 +109,10 @@ theorem TauCeti.isQuotientMap_prodMap_id_circleExp {X : Type*} [TopologicalSpace
 
 namespace AddCircle
 
+/-- For a nonzero period, every point of the unit circle has an additive representative. -/
+theorem surjective_toCircle {T : ℝ} (hT : T ≠ 0) : Function.Surjective (@toCircle T) := by
+  simpa only [Function.Surjective, homeomorphCircle_apply] using (homeomorphCircle hT).surjective
+
 /-- The inverse homeomorphism `AddCircle.homeomorphCircle.symm` carries `1 : Circle` to `0`. -/
 @[simp]
 theorem homeomorphCircle_symm_one {T : ℝ} (hT : T ≠ 0) :
@@ -128,6 +133,16 @@ theorem homeomorphCircle_one_symm_exp (x : ℝ) :
     (AddCircle.homeomorphCircle one_ne_zero).symm (Circle.exp (2 * Real.pi * x)) =
       (x : UnitAddCircle) := by
   simpa using homeomorphCircle_symm_exp one_ne_zero x
+
+open Real in
+/-- On any circle of nonzero period `T`, the class of `T / (2 * π) * arg z` inverts
+`AddCircle.toCircle`. -/
+@[simp]
+theorem coe_mul_arg_toCircle {T : ℝ} (hT : T ≠ 0) (t : AddCircle T) :
+    ((T / (2 * π) * Complex.arg (toCircle t) : ℝ) : AddCircle T) = t := by
+  refine injective_toCircle hT ?_
+  rw [toCircle_apply_mk, ← mul_assoc, div_mul_div_cancel₀' two_pi_pos.ne',
+    div_self hT, one_mul, Circle.exp_arg]
 
 /-- The real part of `AddCircle.toCircle` at the class of `t` is `cos (2πt / T)`. -/
 @[simp]
@@ -463,8 +478,7 @@ theorem exists_eq_add_zsmul_iff_exists_linearIsometryEquiv {T : ℝ} (hT : T ≠
   · rintro ⟨L, hL⟩
     obtain ⟨u, hu⟩ := linear_isometry_complex L
     -- Every point of the circle is `toCircle a` for some `a`.
-    obtain ⟨a, rfl⟩ : ∃ a : AddCircle T, a.toCircle = u := by
-      simpa only [homeomorphCircle_apply] using (homeomorphCircle hT).surjective u
+    obtain ⟨a, rfl⟩ := surjective_toCircle hT u
     rcases hu with rfl | rfl
     · exact ⟨a, 1, rfl, fun θ ↦ injective_toCircle hT (Circle.ext (by simp [hL, toCircle_add]))⟩
     · exact ⟨a, -1, rfl, fun θ ↦ injective_toCircle hT (Circle.ext (by

@@ -118,8 +118,8 @@ theorem stabilizer_continuousAdjointRepresentation_eq_centralizer
   ext g
   rw [mem_stabilizer_continuousAdjointRepresentation_iff, Subgroup.mem_centralizer_iff,
     Set.forall_mem_range]
-  refine ⟨fun h t ↦ ?_, fun h ↦ Ad_apply_eq_self_of_forall_commute fun t ↦ (h t).symm⟩
-  rw [eq_comm, ← mul_inv_eq_iff_eq_mul, conj_lieExp, map_smul, h]
+  exact ⟨fun h t ↦ (commute_lieExp_of_Ad_apply_eq_self (by rw [map_smul, h])).symm,
+    fun h ↦ Ad_apply_eq_self_of_forall_commute fun t ↦ (h t).symm⟩
 
 /-- **The adjoint stabilizer `Z_G(Y)` is a closed subgroup.** -/
 theorem isClosed_stabilizer_continuousAdjointRepresentation (Y : LeftInvariantDerivation I G) :

@@ -59,6 +59,7 @@ regular `p`.
 
 * `PowerSeries.norm_frobeniusAlgebra_frobeniusSubst`: `N (φ a) = a ^ p`.
 * `PowerSeries.norm_frobeniusAlgebra_C`: `N (C c) = C (c ^ p)`.
+* `PowerSeries.norm_frobeniusAlgebra_neg_one`: `N (-1) = (-1) ^ p`.
 * `PowerSeries.norm_frobeniusAlgebra_frobeniusSubst_sub_one_add_X`: `N (φ a - Y) = a ^ p - Y`.
 * `PowerSeries.norm_frobeniusAlgebra_one_add_X`: `N Y = (-1) ^ (p - 1) * Y`.
 * `PowerSeries.norm_frobeniusAlgebra_X`: `N X = (-1) ^ (p - 1) * X`.
@@ -131,6 +132,11 @@ theorem norm_frobeniusAlgebra_frobeniusSubst (a : R⟦X⟧) :
 @[simp]
 theorem norm_frobeniusAlgebra_C (c : R) : N (C c) = C (c ^ p) := by
   rw [← frobeniusSubst_C p c, norm_frobeniusAlgebra_frobeniusSubst p hp, map_pow]
+
+/-- **Norm of `-1`.** Coleman's norm sends `-1` to `(-1) ^ p`, so `N (-1) = 1` at `p = 2`. -/
+@[simp]
+theorem norm_frobeniusAlgebra_neg_one : N (-1) = (-1) ^ p := by
+  simpa using norm_frobeniusAlgebra_C p hp (-1)
 
 /-- **The characteristic polynomial of `1 + X`.** For every scalar `a`, Coleman's norm of
 `φ a - (1 + X)` is `a ^ p - (1 + X)`. Equivalently, multiplication by `1 + X` has characteristic

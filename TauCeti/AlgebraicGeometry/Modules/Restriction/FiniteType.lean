@@ -11,6 +11,8 @@ public import TauCeti.Algebra.Category.ModuleCat.Sheaf.FiniteType
 public import TauCeti.AlgebraicGeometry.Modules.FiniteType
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.Basic
 
+import TauCeti.Algebra.Category.ModuleCat.Sheaf.GeneratingSections
+
 /-!
 # Restriction criteria for modules of finite type on schemes
 
@@ -19,6 +21,9 @@ inverse of the equivalence between modules on an open subscheme and modules on i
 preserves finite type. Consequently, finite type can be checked on restrictions to any open
 cover, or to all affine opens. This is the finite-type analogue of
 `AlgebraicGeometry.Scheme.Modules.isQuasicoherent_iff_of_iSup_eq_top`.
+
+A module of finite type is, near every point, a quotient of a free module of finite rank on an open
+subscheme (`AlgebraicGeometry.Scheme.Modules.exists_epi_free_restrict`).
 -/
 
 public section
@@ -81,6 +86,27 @@ theorem isFiniteType_of_isFiniteType_restrict_affineOpens {X : Scheme.{u}}
 end TauCeti.AlgebraicGeometry
 
 namespace AlgebraicGeometry.Scheme.Modules
+
+/-- Every point has an open neighbourhood on which a given module of finite type is a quotient of a
+free module of finite rank. -/
+theorem exists_epi_free_restrict {X : Scheme.{u}} (M : X.Modules) [M.IsFiniteType] (x : X) :
+    ∃ (U : X.Opens) (_ : x ∈ U) (I : Type u) (_ : Finite I)
+      (π : Quiver.Hom (V := U.toScheme.Modules) (SheafOfModules.free I) (M.restrict U.ι)),
+      Epi π := by
+  obtain ⟨q, hq⟩ := SheafOfModules.IsFiniteType.exists_localGeneratorsData.{u} M
+  obtain ⟨i, hi⟩ := (Opens.coversTop_iff X q.X).1 q.coversTop |>.exists_mem x
+  let U : X.Opens := q.X i
+  -- Carry the generators of `M` over `U` through the equivalence between modules on the slice site
+  -- and modules on the open subscheme.
+  let F : SheafOfModules (X.ringCatSheaf.over U) ⥤ SheafOfModules U.toScheme.ringCatSheaf :=
+    (overEquiv U).functor
+  have : Limits.PreservesColimitsOfSize.{u, u} F :=
+    (overEquiv U).toAdjunction.leftAdjoint_preservesColimits
+  let G := (q.generators i).mapIso F (U.sheafOfModulesEquivOverUnit X.ringCatSheaf).symm
+    ((overFunctorEquiv U).app M)
+  have : (q.generators i).IsFiniteType := hq.isFiniteType i
+  have : G.IsFiniteType := SheafOfModules.GeneratingSections.isFiniteType_mapIso _ _ _ _
+  exact ⟨U, hi, G.I, SheafOfModules.GeneratingSections.IsFiniteType.finite, G.π, G.epi⟩
 
 /-- A module is of finite type on a union of opens if it is of finite type on each member. -/
 theorem isFiniteType_restrict_iSup {X : Scheme.{u}} (M : X.Modules) {ι : Type*}

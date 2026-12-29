@@ -9,7 +9,11 @@ public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 -- `Nat.card` occurs in the statement of `TauCeti.card_residueField_of_surjective`.
 public import Mathlib.SetTheory.Cardinal.Finite
 import Mathlib.Algebra.CharP.Algebra
+import Mathlib.Algebra.CharP.Lemmas
+public import TauCeti.Algebra.Order.Ring.IsPowMul
 import Mathlib.Algebra.CharP.Quotient
+import Mathlib.FieldTheory.Finite.Basic
+import TauCeti.Algebra.GroupWithZero.Units.Finite
 
 /-!
 # The quotient by a maximal ideal of a local ring
@@ -33,6 +37,8 @@ identifies `ResidueField R` with `L` as an `R₀`-algebra. More generally, a rin
   vanishes on the maximal ideal.
 * `TauCeti.charP_of_maximalIdeal_le_ker`: a nonzero ring receiving such a homomorphism has the
   characteristic of the residue field.
+* `IsLocalRing.add_pow_natCard_residueField_pow`: if the maximal ideal vanishes in an `R`-algebra
+  and the residue field has `q` elements, the `q ^ n`-th power map of the algebra is additive.
 * `TauCeti.quotientEquivResidueField`: `R ⧸ 𝔪 ≃ₗ[R] κ` for a maximal ideal `𝔪`,
   sending the class of `r` to `residue R r`.
 * `TauCeti.quotientToResidueField`: `R ⧸ I →+* κ` for an ideal `I ≤ 𝔪`, sending the class of `r`
@@ -54,6 +60,13 @@ identifies `ResidueField R` with `L` as an `R₀`-algebra. More generally, a rin
 * `TauCeti.dvd_natCard_residueField`: any element whose principal ideal contains the maximal
   ideal divides the cast cardinality of the residue field.
 * `TauCeti.algebraMap_dvd_natCard_residueField`: the same divisibility in every `R`-algebra.
+* `IsLocalRing.pow_natCard_residueField_sub_self_mem_maximalIdeal`,
+  `IsLocalRing.dvd_pow_natCard_residueField_sub_self`: if the residue field is finite with `q`
+  elements, then `a ^ q ≡ a` modulo the maximal ideal, and modulo any element generating it.
+* `IsLocalRing.algebraMap_pow_natCard_residueField_of_algebraMap_eq_zero`: in an `R`-algebra in
+  which a generator of the maximal ideal vanishes, the image of `R` consists of solutions of
+  `a ^ q = a`. So a power-multiplicative function is at most `1` on this image
+  (`IsPowMul.apply_algebraMap_le_one_of_algebraMap_eq_zero`).
 -/
 
 public section
@@ -123,6 +136,60 @@ theorem algebraMap_dvd_natCard_residueField {A : Type*} [Semiring A] [Algebra R 
     (hπ : maximalIdeal R ≤ Ideal.span {π}) :
     algebraMap R A π ∣ (Nat.card (ResidueField R) : A) := by
   simpa using map_dvd (algebraMap R A) (dvd_natCard_residueField hπ)
+
+section FiniteResidueField
+
+variable [Finite (ResidueField R)]
+
+/-- If the residue field of a local ring is finite with `q` elements, then `a ^ q ≡ a` modulo the
+maximal ideal. -/
+theorem _root_.IsLocalRing.pow_natCard_residueField_sub_self_mem_maximalIdeal (a : R) :
+    a ^ Nat.card (ResidueField R) - a ∈ maximalIdeal R :=
+  residue_eq_residue_iff.1 (by rw [map_pow, pow_natCard])
+
+/-- If the residue field of a local ring is finite with `q` elements, every element whose principal
+ideal contains the maximal ideal divides `a ^ q - a`. -/
+theorem _root_.IsLocalRing.dvd_pow_natCard_residueField_sub_self {π : R}
+    (hπ : maximalIdeal R ≤ Ideal.span {π}) (a : R) : π ∣ a ^ Nat.card (ResidueField R) - a :=
+  Ideal.mem_span_singleton.1 (hπ (pow_natCard_residueField_sub_self_mem_maximalIdeal a))
+
+/-- If the residue field of a local ring `R` is finite with `q` elements and the maximal ideal
+vanishes in an `R`-algebra `A`, then the `q ^ n`-th power map of `A` is additive. -/
+theorem _root_.IsLocalRing.add_pow_natCard_residueField_pow {A : Type*} [CommSemiring A]
+    [Algebra R A] (h : maximalIdeal R ≤ RingHom.ker (algebraMap R A)) (s t : A) (n : ℕ) :
+    (s + t) ^ Nat.card (ResidueField R) ^ n =
+      s ^ Nat.card (ResidueField R) ^ n + t ^ Nat.card (ResidueField R) ^ n := by
+  cases subsingleton_or_nontrivial A
+  · exact Subsingleton.elim _ _
+  cases nonempty_fintype (ResidueField R)
+  obtain ⟨p, _⟩ := CharP.exists (ResidueField R)
+  obtain ⟨m, hp, hcard⟩ := FiniteField.card (ResidueField R) p
+  have : Fact p.Prime := ⟨hp⟩
+  have := charP_of_maximalIdeal_le_ker h p
+  rw [Nat.card_eq_fintype_card, hcard, ← pow_mul]
+  exact add_pow_char_pow s t p _
+
+/-- If the residue field of a local ring `R` is finite with `q` elements and `A` is an `R`-algebra
+in which a generator of the maximal ideal vanishes, then the image of `R` in `A` consists of
+solutions of `a ^ q = a`. -/
+theorem _root_.IsLocalRing.algebraMap_pow_natCard_residueField_of_algebraMap_eq_zero {A : Type*}
+    [Semiring A] [Algebra R A] {π : R} (hπ : maximalIdeal R ≤ Ideal.span {π})
+    (h0 : algebraMap R A π = 0) (a : R) :
+    algebraMap R A a ^ Nat.card (ResidueField R) = algebraMap R A a := by
+  obtain ⟨b, hb⟩ := dvd_pow_natCard_residueField_sub_self hπ a
+  rw [← map_pow, sub_eq_iff_eq_add'.1 hb, map_add, map_mul, h0, zero_mul, add_zero]
+
+/-- If `A` is an algebra over a local ring `R` with finite residue field and a generator of the
+maximal ideal of `R` vanishes in `A`, then a power-multiplicative function on `A` is at most `1` on
+the image of `R`. -/
+theorem _root_.IsPowMul.apply_algebraMap_le_one_of_algebraMap_eq_zero {A Γ : Type*} [Semiring A]
+    [Algebra R A] [MonoidWithZero Γ] [LinearOrder Γ] [ZeroLEOneClass Γ] [PosMulStrictMono Γ]
+    {f : A → Γ} (hf : IsPowMul f) {π : R} (hπ : maximalIdeal R ≤ Ideal.span {π})
+    (h0 : algebraMap R A π = 0) (a : R) : f (algebraMap R A a) ≤ 1 :=
+  hf.apply_le_one_of_pow_eq_self Finite.one_lt_card
+    (algebraMap_pow_natCard_residueField_of_algebraMap_eq_zero hπ h0 a)
+
+end FiniteResidueField
 
 /-- The quotient of a local ring by a maximal ideal is its residue field, as an `R`-linear
 equivalence sending the class of `r` to `residue R r`. -/

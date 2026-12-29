@@ -125,7 +125,7 @@ theorem hasDerivAt_mfderiv_timeDependentFlowOf_self_of_forall_eq_zero
   -- Each flow map fixes `p`, so its differential is read in the single chart at `p`.
   exact (mdifferentiableAt_timeDependentFlowOf hX₁
     (mem_timeDependentFlowDomain_of_forall_eq_zero hp t u)).mfderiv_eq_fderiv_extChartAt_conj
-    (timeDependentFlowOf_eq_self_of_forall_eq_zero hX₁ hp t u)
+    (timeDependentFlowOf_eq_self_of_forall_eq_zero (fun _ ↦ hX₁.contMDiffAt) hp t u)
 
 /-- **The composition law of the linearized flow at a common rest point.** For a jointly `C¹`
 time-dependent vector field `X` vanishing at `p` at all times, the differentials at `p` of the
@@ -139,7 +139,7 @@ theorem mfderiv_timeDependentFlowOf_eq_comp_of_forall_eq_zero
       (mfderiv I I (timeDependentFlowOf X t u) p : E →L[ℝ] E).comp
         (mfderiv I I (timeDependentFlowOf X s t) p) := by
   -- Both flow maps fix `p`, so the chain rule for the composition law is read at `p`.
-  have hfix := timeDependentFlowOf_eq_self_of_forall_eq_zero hX hp s t
+  have hfix := timeDependentFlowOf_eq_self_of_forall_eq_zero (fun _ ↦ hX.contMDiffAt) hp s t
   have hu := mfderiv_timeDependentFlowOf_trans_of_mem hX
     (mem_timeDependentFlowDomain_of_forall_eq_zero hp s t)
     (hfix ▸ mem_timeDependentFlowDomain_of_forall_eq_zero hp t u)

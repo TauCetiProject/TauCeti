@@ -15,6 +15,9 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Projective
 The determinant-twisted substitution descends to an action of `PGL₂` and commutes with
 base change. This is the action on binary quartics used in two-descent.
 
+By `invariants_eq_of_smul_eq`, quartics in the same projective orbit after
+an injective base change have equal quadratic and cubic invariants.
+
 ## References
 
 * M. Bhargava and A. Shankar, *Binary quartic forms having bounded invariants, and the
@@ -109,5 +112,16 @@ theorem sq_mul_mk_diagGL_smul_apply (u : Rˣ) (f : BinaryQuartic R) (i : Fin 5) 
     (g : PGL(2, R)) : ProjGenLinGroup.map φ g • (φ ∘ f) = φ ∘ (g • f) := by
   induction g using ProjGenLinGroup.induction_on with
   | mk g => simp
+
+/-- Two quartics have the same invariants `I` and `J` if they become projectively equivalent
+after an injective change of coefficients. -/
+theorem invariants_eq_of_smul_eq {φ : R →+* S}
+    (hinj : Function.Injective φ) {f f' : BinaryQuartic R} {g : PGL(2, S)}
+    (h : g • (φ ∘ f) = φ ∘ f') : invI f = invI f' ∧ invJ f = invJ f' := by
+  constructor
+  · apply hinj
+    rw [← invI_comp, ← invI_comp, ← h, invI_smul_projGenLinGroup]
+  · apply hinj
+    rw [← invJ_comp, ← invJ_comp, ← h, invJ_smul_projGenLinGroup]
 
 end TauCeti.BinaryQuartic

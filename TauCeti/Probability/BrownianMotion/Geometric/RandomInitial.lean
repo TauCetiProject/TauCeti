@@ -28,8 +28,11 @@ The exponentially normalized absolute powers are true martingales. Consequently
 the same growth factor gives conditional absolute moments between any two dates.
 Without any initial moment assumption, the discounted process is a native local
 martingale (`locally_martingale_discounted_geometricBrownianMotion_random_initial`).
-These statements concern the explicit exponential process; they do not assert
-that it solves a stochastic differential equation.
+These statements concern the explicit exponential process. If `W` is progressive with almost surely
+continuous paths, then it is a strong solution of `dS = μ S dt + σ S dW` with initial value `ξ`
+(`TauCeti.Probability.IsFilteredPreBrownianReal.isStrongSolution_geometricBrownianMotion`), and
+every strong solution is almost surely given by this formula at all times
+(`TauCeti.Probability.IsStrongSolution.eq_geometricBrownianMotion`).
 
 ## References
 

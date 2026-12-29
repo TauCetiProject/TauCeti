@@ -41,6 +41,7 @@ an additive character `TauCeti.GradedAlgebra.rescaleChar s : AddChar (ι →₀ 
 * `TauCeti.GradedAlgebra.rescaleChar_apply`, `TauCeti.GradedAlgebra.rescaleChar_single`, and
   `TauCeti.GradedAlgebra.rescaleChar_neg_single`: evaluation of `rescaleChar` on general weights and
   signed basis vectors.
+* `TauCeti.GradedAlgebra.rescaleChar_zpow`: evaluation of `rescaleChar` for powers of one unit.
 
 ## References
 
@@ -180,6 +181,19 @@ theorem rescaleChar_neg_single (s : ι → Rˣ) (i : ι) :
     rescaleChar s (-Finsupp.single i 1) = (((s i)⁻¹ : Rˣ) : R) := by
   rw [rescaleChar_apply]
   simp
+
+/-- For powers `s j = u ^ a j` of one unit `u`, with `a : ι → ℤ`, `rescaleChar s` evaluates at
+`c` to `u ^ ∑ j, c j * a j`. -/
+theorem rescaleChar_zpow (u : Rˣ) (a : ι → ℤ) (c : ι →₀ ℤ) :
+    rescaleChar (fun j ↦ u ^ a j) c = ((u ^ Finsupp.linearCombination ℤ a c : Rˣ) : R) := by
+  induction c using Finsupp.induction_linear with
+  | zero => simp
+  | add c d hc hd => rw [AddChar.map_add_eq_mul, hc, hd, map_add, zpow_add, Units.val_mul]
+  | single j n =>
+    rcases eq_or_ne n 0 with rfl | hn
+    · simp
+    · rw [rescaleChar_apply, Finsupp.support_single _ hn, Finset.prod_singleton,
+        Finsupp.single_eq_same, Finsupp.linearCombination_single, smul_eq_mul, mul_comm, zpow_mul]
 
 end RescaleChar
 

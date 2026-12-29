@@ -39,6 +39,10 @@ the coinvariants as `TauCeti.groupHomology.coresCoinvariants`. The action commut
 connecting maps of short exact sequences restricted to `N`
 (`TauCeti.groupHomology.δ_comp_conjNormalMap`).
 
+With trivial coefficients, two homomorphisms conjugate by an element of the target induce the same
+map on homology (`TauCeti.groupHomology.map_trivial_eq_of_conj`). This is the case of trivial
+coefficients of `TauCeti.groupHomology.map_eq_of_conj`.
+
 ## References
 
 * K. S. Brown, *Cohomology of Groups*, Chapter III, §8.
@@ -49,7 +53,7 @@ public section
 open CategoryTheory Rep
 open scoped Pointwise
 
-universe u
+universe u v w
 
 namespace TauCeti.groupHomology
 
@@ -169,29 +173,13 @@ theorem conjCores_mul_right (M : Rep k G) (A : Subgroup G) (β : B →* G) (g : 
     (h : ∀ b, g⁻¹ * β b * g ∈ A) (a : A) (n : ℕ) :
     conjCores M A β (g * a) (conjCores_mul_right_mem A β g h a) n =
       conjCores M A β g h n := by
-  let φ := (MulAut.conj a⁻¹).toMonoidHom
-  have hφ : ∀ x, φ x = a⁻¹ * x * a := by
-    intro x
-    simp [φ]
-  let f := innerConjCoeff a φ hφ (res A.subtype M)
-  have hf : map φ f n = 𝟙 _ :=
-    map_eq_id_of_inner a φ hφ (res A.subtype M) f
-      (fun m ↦ innerConjCoeff_hom_apply a φ hφ (res A.subtype M) m) n
-  have hfl : f.hom.toLinearMap = (res A.subtype M).ρ a⁻¹ := by
-    exact innerConjCoeff_hom_toLinearMap a φ hφ (res A.subtype M)
-  have hc : conjCores M A β g h n ≫ map φ f n =
-      conjCores M A β (g * a) (conjCores_mul_right_mem A β g h a) n := by
-    rw [conjCores_def, conjCores_def, ← map_comp]
-    apply map_congr ?_ ?_ n
-    · ext b
-      simp [φ, conjCoresHom, mul_assoc]
-    · simp only [Rep.hom_comp_toLinearMap, Rep.resMap_hom_toLinearMap,
-        conjCoresCoeff_hom_toLinearMap, hfl]
-      -- Restricting coefficients along `A.subtype` evaluates at the ambient element of `a⁻¹`.
-      -- The subgroup inverse coerces to `(a : G)⁻¹`, so this is the underlying linear-map equation.
-      change M.ρ (a : G)⁻¹ ∘ₗ M.ρ g⁻¹ = M.ρ (g * a)⁻¹
-      rw [mul_inv_rev, map_mul, Module.End.mul_eq_comp]
-  simpa only [hf, Category.comp_id] using hc.symm
+  rw [conjCores_def, conjCores_def]
+  refine (map_eq_of_conj a _ _ (fun b ↦ Subtype.ext (by simp [mul_assoc])) ?_ n).symm
+  rw [conjCoresCoeff_hom_toLinearMap, conjCoresCoeff_hom_toLinearMap]
+  -- Restricting coefficients along `A.subtype` evaluates at the ambient element of `a⁻¹`.
+  -- The subgroup inverse coerces to `(a : G)⁻¹`, so this is the underlying linear-map equation.
+  change M.ρ (g * a)⁻¹ = M.ρ (a : G)⁻¹ ∘ₗ M.ρ g⁻¹
+  rw [mul_inv_rev, map_mul, Module.End.mul_eq_comp]
 
 end TauCeti.groupHomology
 
@@ -316,7 +304,10 @@ namespace TauCeti.groupHomology
 
 open _root_.groupHomology
 
-variable {k G : Type u} [CommRing k] [Group G] (N : Subgroup G) [N.Normal] (A : Rep k G)
+section Coefficients
+
+variable {k : Type u} {G : Type v} [CommRing k] [Group G] (N : Subgroup G) [N.Normal]
+  (A : Rep.{w} k G)
 
 /-- The coefficient morphism of conjugation by `g ∈ G` on the homology of the normal subgroup
 `N`: the action of `g`, from `A|_N` to the pullback of `A|_N` along `n ↦ g n g⁻¹`. -/
@@ -340,6 +331,10 @@ theorem conjNormalCoeff_hom_apply (g : G) (a : A) :
     (conjNormalCoeff N A g).hom a = A.ρ g a :=
   (rfl)
 
+end Coefficients
+
+variable {k G : Type u} [CommRing k] [Group G] (N : Subgroup G) [N.Normal] (A : Rep k G)
+
 /-- The action of `g ∈ G` on `Hₙ(N, A)` for a normal subgroup `N`: the map induced by the
 conjugation `n ↦ g n g⁻¹` of `N` and the action of `g` on coefficients. -/
 noncomputable def conjNormalMap (g : G) (n : ℕ) :
@@ -351,6 +346,21 @@ morphism `conjNormalCoeff`. -/
 theorem conjNormalMap_def (g : G) (n : ℕ) :
     conjNormalMap N A g n = map (MulAut.conjNormal g).toMonoidHom (conjNormalCoeff N A g) n :=
   (rfl)
+
+/-- With trivial coefficients, conjugation acts on homology by conjugating the group
+and leaving the coefficients unchanged. -/
+theorem conjNormalMap_trivial (V : Type u) [AddCommGroup V] [Module k V] (g : G) (n : ℕ) :
+    conjNormalMap N (Rep.trivial k G V) g n =
+      map (A := Rep.trivial k N V) (B := Rep.trivial k N V)
+        (MulAut.conjNormal g).toMonoidHom (Rep.ofHom ⟨LinearMap.id, by intro h; rfl⟩) n := by
+  -- Restriction preserves the trivial action, so the coefficient map is the identity.
+  have hcoeff : conjNormalCoeff N (Rep.trivial k G V) g =
+      Rep.ofHom ⟨LinearMap.id, by intro h; rfl⟩ := by
+    ext
+    rw [conjNormalCoeff_hom_toLinearMap]
+    rfl
+  rw [conjNormalMap_def, hcoeff]
+  rfl
 
 /-- The action of `g` on `Hₙ(N, A)` is conjugation-corestriction from `N` to itself for the
 inclusion of `N` and the conjugating element `g⁻¹`. -/
@@ -407,17 +417,11 @@ followed by the map to `Hₙ(G, A)` induced by the inclusion is that map, becaus
 theorem conjNormalMap_comp_map_subtype (g : G) (n : ℕ) :
     conjNormalMap N A g n ≫ map N.subtype (𝟙 (res N.subtype A)) n =
       map N.subtype (𝟙 (res N.subtype A)) n := by
-  let φ := (MulAut.conj g).toMonoidHom
-  have hφ : ∀ x, φ x = g⁻¹⁻¹ * x * g⁻¹ := fun x ↦ by simp [φ]
-  have hinner : map φ (innerConjCoeff g⁻¹ φ hφ A) n = 𝟙 _ :=
-    map_eq_id_of_inner g⁻¹ φ hφ _ _ (innerConjCoeff_hom_apply g⁻¹ φ hφ _) n
-  conv_rhs => rw [← Category.comp_id (map N.subtype (𝟙 (res N.subtype A)) n), ← hinner]
-  rw [conjNormalMap_def, ← map_comp, ← map_comp]
-  refine map_congr (MonoidHom.ext fun m ↦ ?_) ?_ n
-  · simp [φ, MulAut.conjNormal_apply]
-  · simp only [Rep.hom_comp_toLinearMap, Rep.resMap_hom_toLinearMap, Rep.hom_id,
-      conjNormalCoeff_hom_toLinearMap, innerConjCoeff_hom_toLinearMap, inv_inv,
-      Representation.IntertwiningMap.toLinearMap_id, LinearMap.id_comp, LinearMap.comp_id]
+  rw [conjNormalMap_def, ← map_comp]
+  refine (map_eq_of_conj g⁻¹ _ _ (fun x ↦ by simp [MulAut.conjNormal_apply]) ?_ n).symm
+  simp only [Rep.hom_comp_toLinearMap, Rep.resMap_hom_toLinearMap, Rep.hom_id,
+    conjNormalCoeff_hom_toLinearMap, inv_inv, Representation.IntertwiningMap.toLinearMap_id,
+    LinearMap.id_comp, LinearMap.comp_id]
 
 variable {N} in
 /-- The coefficient morphisms of conjugation by `g` are natural in the representation. -/
@@ -482,5 +486,19 @@ theorem range_coresCoinvariants (n : ℕ) :
     LinearMap.range (coresCoinvariants N A n) =
       LinearMap.range (map N.subtype (𝟙 (res N.subtype A)) n).hom :=
   Submodule.range_liftQ _ _ _
+
+section Trivial
+
+/-- **Conjugate homomorphisms induce the same map on homology with trivial coefficients.** If
+`ψ x = g⁻¹ * φ x * g` for all `x`, then `φ` and `ψ` induce the same map `Hₙ(H, V) ⟶ Hₙ(G, V)`. -/
+theorem map_trivial_eq_of_conj {k G H : Type u} [CommRing k] [Group G] [Group H] (V : Type u)
+    [AddCommGroup V] [Module k V] {φ ψ : H →* G} (g : G) (h : ∀ x, ψ x = g⁻¹ * φ x * g) (n : ℕ) :
+    map φ (isIntertwiningMap_trivial (R := k) V φ).toRes n =
+      map ψ (isIntertwiningMap_trivial (R := k) V ψ).toRes n :=
+  map_eq_of_conj g _ _ h (by
+    ext
+    simp) n
+
+end Trivial
 
 end TauCeti.groupHomology

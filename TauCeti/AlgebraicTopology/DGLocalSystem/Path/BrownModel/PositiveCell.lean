@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.PositiveCell
 public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.ReplacementCell
 public import TauCeti.AlgebraicTopology.Singular.Cubical.CrossProduct.Relative
 public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.CoefficientPairing
+import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.Relative.DirectSum
 
 /-!
 # The fibration comparison over the cells of positive dimension
@@ -52,10 +53,11 @@ that a cycle of coefficient vectors whose append map bounds modulo `∂P` is its
 that every relative cycle of `(P, ∂P)` is, up to a relative boundary, the append map of a cycle of
 coefficient vectors (`TauCeti.exists_d_eq_of_cubicalChainModuleLof_sum_sub_differential_mem`,
 `TauCeti.exists_sub_cubicalChainModuleLof_sum_sub_differential_mem`). These combine with the
-quasi-isomorphism onto the skeletal quotient by `TauCeti.exists_relative_boundary_of_comp`, as for
-the based path space, the inclusion of a point, in
-`TauCeti.AlgebraicTopology.DGLocalSystem.Path.PositiveCell`, with the coefficients in the chains of
-the fibre in place of the chains on the Moore loops.
+quasi-isomorphism onto the skeletal quotient by `TauCeti.exists_relative_boundary_of_comp`. For the
+based path space, the inclusion of a point, the corresponding statement in
+`TauCeti.AlgebraicTopology.DGLocalSystem.Path.PositiveCell`, with coefficients in the chains on the
+Moore loops, is instead deduced from
+`TauCeti.exists_mapRange_eq_and_linearCombination_add_differential_sub_mem_of_isColimit`.
 
 ## Main results
 
@@ -77,12 +79,14 @@ public section
 
 noncomputable section
 
+universe u
+
 namespace TauCeti
 
 open CategoryTheory Limits Set Topology Topology.RelCWComplex MooreReplacement unitInterval
 
-variable {E B : Type} [TopologicalSpace E] [TopologicalSpace B] {p : C(E, B)} {b : B}
-  {C D : Set B} [RelCWComplex C D] {R : Type} [CommRing R]
+variable {E B : Type u} [TopologicalSpace E] [TopologicalSpace B] {p : C(E, B)} {b : B}
+  {C D : Set B} [RelCWComplex C D] {R : Type u} [CommRing R]
 
 variable (p C) in
 /-- The part `∂P` of the pullback of the Moore-path replacement to the disks of the `n`-cells

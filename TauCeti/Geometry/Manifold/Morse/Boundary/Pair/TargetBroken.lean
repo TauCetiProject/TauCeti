@@ -75,6 +75,10 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `tendsto_exp_smul_mvfderiv_comp_flow_comp_unstableFrame_of_targetBroken`: the λ-lemma on frames
   there: rescaled by `e^{-T}`, the derivatives of `g ∘ Ψ_T` along the unstable frame of
   `W^u_{X₀}(p)` tend to `dg_{z₀} ∘ F_b(z₀) ∘ C_{pb}(y₀)`.
+* `tendsto_exp_smul_stableNormal_comp_mfderiv_flow_of_targetBroken`: in
+  particular, rescaled by `e^{-T}`, the normal coordinates at `Ψ_T wₙ` of the stable manifold of a
+  third pseudo-gradient `X₂`, along these frames, tend to the composite `C_{bs}(z₀) ∘ C_{pb}(y₀)`
+  of comparison maps.
 * `surjective_snd_comp_trajectoryComparison_comp_pairComparison`: for `ind p = ind b = ind r + 1`
   this limit is onto, so its kernel is a line
   (`TauCeti.IsAdaptedPseudoGradient.finrank_ker_of_surjective`).
@@ -219,6 +223,62 @@ theorem tendsto_exp_smul_mvfderiv_comp_flow_comp_unstableFrame_of_targetBroken
     rw [ContinuousLinearMap.comp_apply, pairComparison_apply]
   rw [← hC]
   exact hX₁.tendsto_exp_smul_mvfderiv_comp_flow_comp hφb ha hc hg hw hL hT hcross hz
+
+omit hφr in
+/-- **Comparison maps through a configuration broken at the target.** Let `X₂` be a third
+pseudo-gradient, adapted to `f₂` and linear in a Morse chart `φs` at a critical point `s`. Let `y₀`
+be a point of `W^u_{X₀}(p) ∩ W^s_{X₁}(b)` and `z₀` a point of `W^u_{X₁}(b) ∩ W^s_{X₂}(s)`. Let
+`wₙ ∈ W^u_{X₀}(p)` tend to `y₀`, and `Tₙ → ∞` with `Ψ_{Tₙ} wₙ → z₀` and `Ψ_{Tₙ} wₙ ∈ W^s_{X₂}(s)`
+for the flow `Ψ` of `X₁`. Then the normal coordinates of `W^s_{X₂}(s)` at `Ψ_{Tₙ} wₙ`, along the
+image under `dΨ_{Tₙ}` of the unstable frame of `W^u_{X₀}(p)` at `wₙ`, rescaled by `e^{-Tₙ}`, tend to
+
+`C_{bs}(z₀) ∘ C_{pb}(y₀)`,
+
+the composite of the comparison maps of the pairs `(X₁, X₂)` at `z₀` and `(X₀, X₁)` at `y₀`. -/
+theorem tendsto_exp_smul_stableNormal_comp_mfderiv_flow_of_targetBroken
+    (hf₀ : IsMorse 𝓘(ℝ, E) f₀) (hf₁ : IsMorse 𝓘(ℝ, E) f₁) {f₂ : M → ℝ}
+    {X₂ : (x : M) → TangentSpace 𝓘(ℝ, E) x} {hX₂ : IsAdaptedPseudoGradient f₂ X₂} {s : M}
+    {φs : MorseChart E f₂ s} (hφs : ∀ y ∈ φs.toChart.source,
+      φs.coord (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φs.toChart y (X₂ y)) =
+        fun i ↦ -(φs.weight i * φs.coord (φs.toChart y) i)) {y₀ z₀ : M}
+    (hy₀ : y₀ ∈ hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet b)
+    (hz₀ : z₀ ∈ hX₁.flow.unstableSet b ∩ hX₂.flow.stableSet s) {ι : Type*} {l : Filter ι}
+    {w : ι → M} {T : ι → ℝ} (hw : Tendsto w l (𝓝 y₀))
+    (hwu : ∀ᶠ n in l, w n ∈ hX₀.flow.unstableSet p) (hT : Tendsto T l atTop)
+    (hz : Tendsto (fun n ↦ hX₁.flow (T n) (w n)) l (𝓝 z₀))
+    (hzs : ∀ᶠ n in l, hX₁.flow (T n) (w n) ∈ hX₂.flow.stableSet s) :
+    Tendsto (fun n ↦ Real.exp (-T n) • (hX₂.stableNormal φs (hX₁.flow (T n) (w n))).comp
+        ((mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) (hX₁.flow (T n)) (w n)).comp (hX₀.unstableFrame φp (w n)))) l
+      (𝓝 ((hX₁.pairComparison hX₂ φb φs z₀).comp (hX₀.pairComparison hX₁ φp φb y₀))) := by
+  -- Near `z₀`, the normal coordinates are read off the derivative of `φs ∘ Φ_a`, for the flow `Φ`
+  -- of `X₂` and one time `a`; apply the λ-lemma on frames to this function.
+  obtain ⟨a, ha⟩ := hX₂.exists_eventually_mem_linearForwardTimes hφs hz₀.2
+  have ha₀ := ha.self_of_nhds hz₀.2
+  have hlim := tendsto_exp_smul_mvfderiv_comp_flow_comp_unstableFrame_of_targetBroken hφp hφb hf₀
+    hf₁ hy₀ hz₀.1 (hX₂.contMDiffAt_one_toChart_comp_flow_of_mem_linearForwardTimes ha₀) hw hwu hT hz
+  set N := Real.exp (-a) • LinearMap.toContinuousLinearMap φs.negativeCoord
+  have hG : (hX₁.pairComparison hX₂ φb φs z₀).comp (hX₀.pairComparison hX₁ φp φb y₀) =
+      N.comp ((mvfderiv 𝓘(ℝ, E) (φs.toChart ∘ hX₂.flow a) z₀).comp
+        ((hX₁.unstableFrame φb z₀).comp (hX₀.pairComparison hX₁ φp φb y₀))) := by
+    ext v : 1
+    rw [ContinuousLinearMap.comp_apply, pairComparison_apply,
+      stableNormal_eq_comp_mvfderiv hφs ha₀]
+    -- Both sides evaluate the same composite at `v`.
+    rfl
+  rw [hG]
+  refine ((continuous_const.clm_comp continuous_id).continuousAt.tendsto.comp hlim).congr' ?_
+  filter_upwards [hz.eventually ha, hzs] with n hn hns
+  have hd : MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ, E) (φs.toChart ∘ hX₂.flow a) (hX₁.flow (T n) (w n)) :=
+    (hX₂.contMDiffAt_one_toChart_comp_flow_of_mem_linearForwardTimes (hn hns)).mdifferentiableAt
+      one_ne_zero
+  have hc := mvfderiv_comp (w n) hd
+    ((hX₁.contMDiff_flow_apply (T n)).mdifferentiableAt (by simp))
+  ext v : 1
+  simp only [Function.comp_apply, id_eq]
+  rw [stableNormal_eq_comp_mvfderiv hφs (hn hns), hc]
+  -- Both sides evaluate the same composite at `v`, with the factor `e^{-Tₙ}` moved out of `N`; the
+  -- tangent spaces are the model space by definition.
+  exact map_smul N _ _
 
 /-! ### The orientation of the limiting kernel -/
 

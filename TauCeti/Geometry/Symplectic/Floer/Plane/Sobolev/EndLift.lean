@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.JetOperator
+public import TauCeti.Analysis.Sobolev.Strip.Jet
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Sobolev.Transfer
 import TauCeti.Geometry.Symplectic.Floer.Plane.Linearization
+import TauCeti.Geometry.Symplectic.Floer.Sobolev.BandChart
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.BandChart
 import TauCeti.Geometry.Symplectic.JHolomorphic.RealChart
 
@@ -37,7 +39,8 @@ into its end.
   (`TauCeti.AlmostComplexStructure.norm_rotation_sub_rotation_le`). So composing an essentially
   bounded coefficient field with the rotation of a field of structures changes neither the
   Fredholm property nor the index of its jet operator
-  (`TauCeti.Floer.PSSPlane.isFredholm_and_index_jetOperator_endRotation_comp`).
+  (`TauCeti.Floer.PSSPlane.isFredholm_and_index_jetOperator_endRotation_comp`), as for the rotation
+  of any conformal band chart.
 * **The operator in the end lift.** Where the structures are `J_e(t)` and the perturbation is that
   of the plane, beyond the height `2` of the end, the coefficient field of `D_u` read through the
   transfer differs from the rotation of `J_e(t, u)` composed with the coefficient field of the
@@ -127,6 +130,20 @@ theorem endRotation_neg_comp_endRotation (J : AlmostComplexStructure V) (t : ℝ
   rw [endRotation_def, endRotation_def]
   exact J.rotation_neg_comp_rotation (Real.cos_sq_add_sin_sq _)
 
+/-- **The rotation part of the end lift.** For `(a, b) = dφ (1, 0)` and the conformal scale `r` of
+the end lift `φ` at `ζ = (s, t)`, the map `r⁻¹ (a + b J)` is the rotation of `J` at `t`. -/
+theorem endLiftScale_inv_smul_fderiv_realChart_positive (J : AlmostComplexStructure V)
+    (ζ : ℝ × ℝ) :
+    (endLiftScale ζ)⁻¹ •
+        ((fderiv ℝ (realChart positive.cylindricalEndLift) ζ (1, 0)).1 •
+            ContinuousLinearMap.id ℝ V +
+          (fderiv ℝ (realChart positive.cylindricalEndLift) ζ (1, 0)).2 •
+            J.toLinearMap.toContinuousLinearMap) =
+      endRotation J ζ.2 := by
+  have hr := (endLiftScale_pos ζ).ne'
+  rw [fderiv_realChart_positive_one_zero, endRotation_def, AlmostComplexStructure.rotation_def,
+    smul_add, smul_smul, smul_smul, inv_mul_cancel_left₀ hr, inv_mul_cancel_left₀ hr]
+
 /-- **Rotating by the end lift keeps a jet operator Fredholm of the same index.** For a field `L`
 of almost complex structures on the cylinder, the rotation `cos (2π t) + sin (2π t) L(s, t)` of
 the end lift is invertible, with inverse the rotation of `-L(s, t)`, so composing an essentially
@@ -141,26 +158,12 @@ theorem isFredholm_and_index_jetOperator_endRotation_comp {p : ℝ≥0∞} [Fact
     ((jetOperator p μ fun ζ ↦ (endRotation (L ζ) ζ.2).comp (N ζ)).comp ι).IsFredholm ∧
       ((jetOperator p μ fun ζ ↦ (endRotation (L ζ) ζ.2).comp (N ζ)).comp ι).index =
         ((jetOperator p μ N).comp ι).index := by
-  have h₁ : ∀ᵐ ζ ∂μ, (endRotation (L ζ) ζ.2).comp (endRotation (-L ζ) ζ.2) =
-      ContinuousLinearMap.id ℝ V := .of_forall fun ζ ↦ endRotation_comp_endRotation_neg _ _
-  have h₂ : ∀ᵐ ζ ∂μ, (endRotation (-L ζ) ζ.2).comp (endRotation (L ζ) ζ.2) =
-      ContinuousLinearMap.id ℝ V := .of_forall fun ζ ↦ endRotation_neg_comp_endRotation _ _
-  exact ⟨isFredholm_jetOperator_comp_comp hR hR' hN h₁ h₂ h,
-    index_jetOperator_comp_comp hR hR' hN h₁ h₂ ι⟩
-
-/-- **The rotation part of the end lift.** For `(a, b) = dφ (1, 0)` and the conformal scale `r` of
-the end lift `φ` at `ζ = (s, t)`, the map `r⁻¹ (a + b J)` is the rotation of `J` at `t`. -/
-theorem endLiftScale_inv_smul_fderiv_realChart_positive (J : AlmostComplexStructure V)
-    (ζ : ℝ × ℝ) :
-    (endLiftScale ζ)⁻¹ •
-        ((fderiv ℝ (realChart positive.cylindricalEndLift) ζ (1, 0)).1 •
-            ContinuousLinearMap.id ℝ V +
-          (fderiv ℝ (realChart positive.cylindricalEndLift) ζ (1, 0)).2 •
-            J.toLinearMap.toContinuousLinearMap) =
-      endRotation J ζ.2 := by
-  have hr := (endLiftScale_pos ζ).ne'
-  rw [fderiv_realChart_positive_one_zero, endRotation_def, AlmostComplexStructure.rotation_def,
-    smul_add, smul_smul, smul_smul, inv_mul_cancel_left₀ hr, inv_mul_cancel_left₀ hr]
+  have hrot (L' : ℝ × ℝ → AlmostComplexStructure V) (ζ : ℝ × ℝ) :
+      endRotation (L' ζ) ζ.2 = endLiftBandChart.rotation L' ζ := by
+    rw [ConformalBandChart.rotation_def, endLiftBandChart_scale, endLiftBandChart_chart,
+      endLiftScale_inv_smul_fderiv_realChart_positive]
+  simp only [hrot L, hrot fun ζ ↦ -L ζ] at hR hR' ⊢
+  exact endLiftBandChart.isFredholm_and_index_jetOperator_rotation_comp hR hR' hN h
 
 end TauCeti.Floer.PSSPlane
 

@@ -28,6 +28,10 @@ to the surface along which they meet.
 * `TauCeti.HeegaardSplitting.coe_mem_right_iff`: a point of the first handlebody lies in the
   second exactly when it corresponds to a point of the frontier of the standard handlebody.
 * `TauCeti.HeegaardSplitting.coe_mem_left_iff`: the same, with the two handlebodies exchanged.
+* `TauCeti.HeegaardSplitting.coe_mem_inter_iff_left`,
+  `TauCeti.HeegaardSplitting.coe_mem_inter_iff_right`: a point of either handlebody lies on the
+  Heegaard surface `H₁ ∩ H₂` exactly when it corresponds to a point of the frontier of the standard
+  handlebody.
 
 ## References
 
@@ -72,6 +76,26 @@ theorem coe_mem_left_iff (hE : finrank ℝ E = 3) (e : s.right ≃ₜ handlebody
   have := s.symm.coe_mem_right_iff hE
   rw [symm_left, symm_right, symm_genus] at this
   exact this e x
+
+/-- **A point of the first handlebody lies on the Heegaard surface exactly when it corresponds to a
+point of the boundary surface of the standard handlebody.** In a splitting of a manifold without
+boundary charted on a three-dimensional real normed space, a point of the first handlebody lies in
+`H₁ ∩ H₂` exactly when, under a homeomorphism of the first handlebody onto the standard one, it
+corresponds to a point of the frontier of the standard handlebody in `ℂ × ℝ`. -/
+theorem coe_mem_inter_iff_left (hE : finrank ℝ E = 3) (e : s.left ≃ₜ handlebody s.genus)
+    (x : s.left) :
+    (x : M) ∈ s.left ∩ s.right ↔ (e x : ℂ × ℝ) ∈ frontier (handlebody s.genus) :=
+  (and_iff_right x.property).trans (s.coe_mem_right_iff hE e x)
+
+/-- **A point of the second handlebody lies on the Heegaard surface exactly when it corresponds to
+a point of the boundary surface of the standard handlebody.** In a splitting of a manifold without
+boundary charted on a three-dimensional real normed space, a point of the second handlebody lies in
+`H₁ ∩ H₂` exactly when, under a homeomorphism of the second handlebody onto the standard one, it
+corresponds to a point of the frontier of the standard handlebody in `ℂ × ℝ`. -/
+theorem coe_mem_inter_iff_right (hE : finrank ℝ E = 3) (e : s.right ≃ₜ handlebody s.genus)
+    (x : s.right) :
+    (x : M) ∈ s.left ∩ s.right ↔ (e x : ℂ × ℝ) ∈ frontier (handlebody s.genus) :=
+  (and_iff_left x.property).trans (s.coe_mem_left_iff hE e x)
 
 end HeegaardSplitting
 

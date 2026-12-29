@@ -49,6 +49,9 @@ as they do under graded commutativity, then `e` has degree `0`.
 * `TauCeti.mem_zero_of_forall_mul_eq`: a left identity has degree `0` if the degrees form a
   right-cancellative additive monoid and the elements of degree `0` commute with the homogeneous
   elements.
+
+For graded rings commutative up to an arbitrary sign function, see `TauCeti.IsEpsilonCommutative`
+in `TauCeti.RingTheory.GradedAlgebra.Supercommutativity.Epsilon`.
 -/
 
 public section

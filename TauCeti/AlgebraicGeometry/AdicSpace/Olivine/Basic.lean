@@ -345,11 +345,9 @@ discrete point, an analytic one a d-analytic point, since continuous analytic po
 (Wedhorn, Remarks 7.40(5) and 7.42(2)). -/
 theorem toSpa_surjective : Function.Surjective (toSpa : OlivineSpectrum Aplus → spa Aplus) := by
   intro z
-  by_cases hana : IsAnalyticPoint z.val
-  · obtain ⟨x, hx, -⟩ := exists_not_isDiscrete_of_isMicrobial z
-      (hana.isMicrobial ((mem_spa_iff Aplus z.val).mp z.property).1)
-    exact ⟨x, hx⟩
-  · exact ⟨discretePoint z hana, rfl⟩
+  obtain ⟨y, h, hsupp, hr⟩ := exists_specializes_isRankLeOne z
+  exact ⟨⟨z.val, y.val, z.property, y.property, hr, (subtype_specializes_iff _ _).mp h, hsupp⟩,
+    rfl⟩
 
 end Huber
 

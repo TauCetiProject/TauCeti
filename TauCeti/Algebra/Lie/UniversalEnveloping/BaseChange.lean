@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Lie.BaseChange
+public import Mathlib.RingTheory.TensorProduct.Maps
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Basic
 
 /-!
@@ -30,6 +31,9 @@ transport Hochschild's central `p`-polynomials along a field extension.
 
 * `UniversalEnvelopingAlgebra.baseChangeRingHom`: the ring homomorphism
   `U_R(L) →+* U_A(A ⊗[R] L)` sending `ι x` to `ι (1 ⊗ x)`.
+* `UniversalEnvelopingAlgebra.baseChangeAlgEquiv`: the `A`-algebra isomorphism
+  `A ⊗[R] U_R(L) ≃ₐ[A] U_A(A ⊗[R] L)`, `a ⊗ u ↦ a • baseChangeRingHom u`, with inverse
+  `ι (a ⊗ x) ↦ a ⊗ ι x`: the enveloping algebra commutes with extension of scalars.
 
 ## Main results
 
@@ -41,6 +45,9 @@ transport Hochschild's central `p`-polynomials along a field extension.
   on the target through `algebraMap R A`.
 * `UniversalEnvelopingAlgebra.baseChangeRingHom_mem_center`: central elements map to
   central elements.
+* `UniversalEnvelopingAlgebra.baseChangeAlgEquiv_tmul` and
+  `UniversalEnvelopingAlgebra.baseChangeAlgEquiv_symm_ι_tmul`: the values of the isomorphism and
+  its inverse on pure tensors and on generators.
 -/
 
 public section
@@ -164,5 +171,105 @@ theorem baseChangeRingHom_mem_center {u : UniversalEnvelopingAlgebra R L}
     rw [hax, map_smul, lie_smul, ← baseChangeRingHom_ι, LieRing.of_associative_ring_bracket,
       (hx.map (baseChangeRingHom R A L)).eq, sub_self, smul_zero]
   | add s t hs ht => rw [map_add, lie_add, hs, ht, add_zero]
+
+/-! ### The isomorphism `A ⊗[R] U_R(L) ≃ U_A(A ⊗[R] L)` -/
+
+section Equiv
+
+attribute [local instance] algebraOfBaseChange isScalarTowerOfBaseChange
+
+-- With the file's local Lie ring on `U_R(L)`, the base change `A ⊗[R] U_R(L)` is also a Lie ring
+-- by extension of scalars, with a bracket that is not definitionally the commutator. The lift out
+-- of `U_A(A ⊗[R] L)` needs the commutator; declared later, this instance is tried first.
+private local instance : LieRing (A ⊗[R] UniversalEnvelopingAlgebra R L) :=
+  LieRing.ofAssociativeRing
+
+variable (R A L)
+
+/-- The `A`-algebra map `A ⊗[R] U_R(L) → U_A(A ⊗[R] L)`, `a ⊗ u ↦ a • baseChangeRingHom u`. -/
+private noncomputable def tensorToBaseChange :
+    A ⊗[R] UniversalEnvelopingAlgebra R L →ₐ[A] UniversalEnvelopingAlgebra A (A ⊗[R] L) :=
+  AlgHom.liftEquiv R A _ _ (lift R (baseChangeLieHom R A L))
+
+/-- The base change of `ι`, `a ⊗ x ↦ a ⊗ ι x`, sends brackets to commutators. -/
+private theorem baseChange_ι_lie (s t : A ⊗[R] L) :
+    (ι R : L →ₗ⁅R⁆ UniversalEnvelopingAlgebra R L).toLinearMap.baseChange A ⁅s, t⁆ =
+      (ι R : L →ₗ⁅R⁆ UniversalEnvelopingAlgebra R L).toLinearMap.baseChange A s *
+          (ι R : L →ₗ⁅R⁆ UniversalEnvelopingAlgebra R L).toLinearMap.baseChange A t -
+        (ι R : L →ₗ⁅R⁆ UniversalEnvelopingAlgebra R L).toLinearMap.baseChange A t *
+          (ι R : L →ₗ⁅R⁆ UniversalEnvelopingAlgebra R L).toLinearMap.baseChange A s := by
+  induction s using TensorProduct.inductionOn with
+  | add s₁ s₂ h₁ h₂ => rw [add_lie, map_add, h₁, h₂, map_add, add_mul, mul_add]; abel
+  | tmul a x =>
+    induction t using TensorProduct.inductionOn with
+    | add t₁ t₂ h₁ h₂ => rw [lie_add, map_add, h₁, h₂, map_add, add_mul, mul_add]; abel
+    | tmul b y =>
+      simp only [LieAlgebra.ExtendScalars.bracket_tmul, LinearMap.baseChange_tmul,
+        LieHom.coe_toLinearMap, LieHom.map_lie, LieRing.of_associative_ring_bracket,
+        Algebra.TensorProduct.tmul_mul_tmul, mul_comm b a, tmul_sub]
+
+/-- The `A`-algebra map `U_A(A ⊗[R] L) → A ⊗[R] U_R(L)` lifting the Lie algebra map
+`a ⊗ x ↦ a ⊗ ι x`. -/
+private noncomputable def baseChangeToTensor :
+    UniversalEnvelopingAlgebra A (A ⊗[R] L) →ₐ[A] A ⊗[R] UniversalEnvelopingAlgebra R L :=
+  lift A
+    { toLinearMap := (ι R : L →ₗ⁅R⁆ UniversalEnvelopingAlgebra R L).toLinearMap.baseChange A
+      map_lie' := baseChange_ι_lie R A L _ _ }
+
+private theorem baseChangeToTensor_ι_tmul (a : A) (x : L) :
+    baseChangeToTensor R A L (ι A (a ⊗ₜ[R] x)) = a ⊗ₜ[R] ι R x := by
+  rw [baseChangeToTensor, lift_ι_apply]
+  -- The Lie homomorphism lifted above is a structure literal; it applies as its linear map.
+  exact LinearMap.baseChange_tmul _ a x
+
+private theorem tensorToBaseChange_tmul (a : A) (u : UniversalEnvelopingAlgebra R L) :
+    tensorToBaseChange R A L (a ⊗ₜ[R] u) = a • baseChangeRingHom R A L u := by
+  rw [tensorToBaseChange, AlgHom.liftEquiv_tmul, baseChangeRingHom_apply]
+
+/-- **Extension of scalars for universal enveloping algebras.** For a commutative `R`-algebra
+`A`, the enveloping algebra of the base change `A ⊗[R] L` is the base change of the enveloping
+algebra of `L`: `a ⊗ u ↦ a • baseChangeRingHom u`, with inverse `ι (a ⊗ x) ↦ a ⊗ ι x`. -/
+noncomputable def baseChangeAlgEquiv :
+    A ⊗[R] UniversalEnvelopingAlgebra R L ≃ₐ[A] UniversalEnvelopingAlgebra A (A ⊗[R] L) :=
+  AlgEquiv.ofAlgHom (tensorToBaseChange R A L) (baseChangeToTensor R A L)
+    (hom_ext A <| LieHom.ext fun t => by
+      induction t using TensorProduct.inductionOn with
+      | add s t hs ht =>
+        simp only [LieHom.coe_comp, Function.comp_apply, map_add] at hs ht ⊢
+        rw [hs, ht]
+      | tmul a x =>
+        simp only [LieHom.coe_comp, Function.comp_apply, AlgHom.coe_toLieHom, AlgHom.coe_comp,
+          AlgHom.coe_id, id_eq]
+        rw [baseChangeToTensor_ι_tmul, tensorToBaseChange_tmul, baseChangeRingHom_ι, ← map_smul,
+          smul_tmul', smul_eq_mul, mul_one])
+    (Algebra.TensorProduct.ext_ring <| hom_ext R <| LieHom.ext fun x => by
+      simp only [LieHom.coe_comp, Function.comp_apply, AlgHom.coe_toLieHom, AlgHom.coe_comp,
+        AlgHom.coe_restrictScalars', Algebra.TensorProduct.includeRight_apply, AlgHom.coe_id,
+        id_eq]
+      rw [tensorToBaseChange_tmul, one_smul, baseChangeRingHom_ι, baseChangeToTensor_ι_tmul])
+
+variable {R A L}
+
+/-- `baseChangeAlgEquiv` sends `a ⊗ u` to `a • baseChangeRingHom u`. -/
+@[simp]
+theorem baseChangeAlgEquiv_tmul (a : A) (u : UniversalEnvelopingAlgebra R L) :
+    baseChangeAlgEquiv R A L (a ⊗ₜ[R] u) = a • baseChangeRingHom R A L u :=
+  tensorToBaseChange_tmul R A L a u
+
+/-- The inverse of `baseChangeAlgEquiv` sends the generator `ι (a ⊗ x)` to `a ⊗ ι x`. -/
+theorem baseChangeAlgEquiv_symm_ι_tmul (a : A) (x : L) :
+    (baseChangeAlgEquiv R A L).symm (ι A (a ⊗ₜ[R] x)) = a ⊗ₜ[R] ι R x :=
+  baseChangeToTensor_ι_tmul R A L a x
+
+/-- The `simp`-normal form of `baseChangeAlgEquiv_symm_ι_tmul`, stated for the canonical
+generators as `simp` writes them. -/
+@[simp]
+theorem baseChangeAlgEquiv_symm_ι_tmul' (a : A) (x : L) :
+    (baseChangeAlgEquiv R A L).symm
+        (mkAlgHom A (A ⊗[R] L) (TensorAlgebra.ι A (a ⊗ₜ[R] x))) =
+      a ⊗ₜ[R] mkAlgHom R L (TensorAlgebra.ι R x) :=
+  baseChangeAlgEquiv_symm_ι_tmul a x
+
+end Equiv
 
 end UniversalEnvelopingAlgebra
