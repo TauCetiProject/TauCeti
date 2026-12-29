@@ -36,6 +36,7 @@ scheme as soon as it is open and its fibre square over `S` is connected
   factorization of morphisms and of homomorphisms.
 * `CategoryTheory.Grp.isOpenSubgroup_of_eq_connectedComponent`: the connected component of the unit
   section.
+* `CategoryTheory.Grp.isOpenSubgroup_range`: the image of a homomorphism, when it is open.
 * `CategoryTheory.Grp.isIso_of_isOpenImmersion_of_surjective`: a surjective homomorphism that is an
   open immersion is an isomorphism.
 
@@ -233,6 +234,56 @@ theorem isOpenSubgroup_of_eq_connectedComponent [PreconnectedSpace S] {U : G.X.l
     rw [GrpObj.comp_inv, h1ι, MonObj.one_eq_one, inv_one]
 
 end Connected
+
+section Image
+
+variable {G} {H : Grp (Over S)}
+
+/-- A morphism whose image lies in that of `f` lifts to `f` after a surjective base change. -/
+private theorem exists_surjective_comp_eq_comp (f : H ⟶ G) {T : Over S} (a : T ⟶ G.X)
+    (ha : Set.range a.left ⊆ Set.range f.hom.hom.left) :
+    ∃ (T' : Over S) (p : T' ⟶ T) (a' : T' ⟶ H.X), Function.Surjective p.left ∧
+      p ≫ a = a' ≫ f.hom.hom := by
+  refine ⟨Over.mk (pullback.fst a.left f.hom.hom.left ≫ T.hom), Over.homMk (pullback.fst _ _),
+    Over.homMk (pullback.snd _ _) ?_, fun t ↦ ?_, Over.OverMorphism.ext pullback.condition⟩
+  · rw [← Over.w f.hom.hom, ← pullback.condition_assoc, Over.w a]
+    rfl
+  · obtain ⟨h, hh⟩ := ha ⟨t, rfl⟩
+    obtain ⟨z, hz, -⟩ := Scheme.Pullback.exists_preimage_pullback t h hh.symm
+    exact ⟨z, hz⟩
+
+/-- A morphism whose image lies, after a surjective base change, in that of `f` has image in that
+of `f`. -/
+private theorem range_subset_of_surjective_comp (f : H ⟶ G) {T T' : Over S} {p : T' ⟶ T}
+    (hp : Function.Surjective p.left) {c : T ⟶ G.X} {c' : T' ⟶ H.X}
+    (h : p ≫ c = c' ≫ f.hom.hom) : Set.range c.left ⊆ Set.range f.hom.hom.left := by
+  rintro - ⟨t, rfl⟩
+  obtain ⟨t', rfl⟩ := hp t
+  exact ⟨c'.left t', by simp only [← Scheme.Hom.comp_apply, ← Over.comp_left, h]⟩
+
+/-- **An open image is an open subgroup scheme.** If the image of a homomorphism of group schemes is
+open, it is an open subgroup scheme. This applies to homomorphisms that are flat and locally of
+finite presentation, for instance étale ones. -/
+theorem isOpenSubgroup_range (f : H ⟶ G) (hf : IsOpen (Set.range f.hom.hom.left)) :
+    G.IsOpenSubgroup ⟨Set.range f.hom.hom.left, hf⟩ where
+  range_one_subset := by
+    -- The coercion of the open subscheme to a set is by definition the image of `f`.
+    change _ ⊆ Set.range f.hom.hom.left
+    rw [← IsMonHom.one_hom f.hom.hom, Over.comp_left]
+    exact Scheme.Hom.range_comp_subset_range _ _
+  range_mul_subset {T a b} ha hb := by
+    obtain ⟨T₁, p, a', hp, h₁⟩ := exists_surjective_comp_eq_comp f a ha
+    obtain ⟨T₂, q, b', hq, h₂⟩ := exists_surjective_comp_eq_comp f (p ≫ b)
+      ((Scheme.Hom.range_comp_subset_range _ _).trans hb)
+    refine range_subset_of_surjective_comp f (p := q ≫ p) (c' := (q ≫ a') * b')
+      (by simpa using hp.comp hq) ?_
+    rw [MonObj.comp_mul, MonObj.mul_comp, Category.assoc, Category.assoc, Category.assoc, h₁, h₂]
+  range_inv_subset {T a} ha := by
+    obtain ⟨T₁, p, a', hp, h₁⟩ := exists_surjective_comp_eq_comp f a ha
+    refine range_subset_of_surjective_comp f hp (c' := a'⁻¹) ?_
+    rw [GrpObj.comp_inv, GrpObj.inv_comp, h₁]
+
+end Image
 
 /-- A homomorphism of group schemes whose underlying morphism of schemes is a surjective open
 immersion is an isomorphism. -/

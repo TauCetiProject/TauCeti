@@ -10,10 +10,10 @@ import TauCeti.AlgebraicGeometry.GroupScheme.Lang.Grp
 public import TauCeti.AlgebraicGeometry.Morphisms.Etale.FormallyEtale
 import TauCeti.AlgebraicGeometry.Frobenius.FixedPoints
 import TauCeti.AlgebraicGeometry.GroupScheme.Etale
-import TauCeti.AlgebraicGeometry.Morphisms.Finite.Colimits
+import TauCeti.AlgebraicGeometry.GroupScheme.Separated
+import TauCeti.AlgebraicGeometry.Morphisms.LocallyQuasiFinite
 import TauCeti.AlgebraicGeometry.Morphisms.Unramified.Section
 import TauCeti.AlgebraicGeometry.RationalPoint.Basic
-import TauCeti.AlgebraicGeometry.RationalPoint.Finite.Basic
 
 /-!
 # Étaleness of the Lang map
@@ -25,7 +25,8 @@ endomorphism `ψ` of the group, where `F` is Frobenius; this includes `F ^ n −
 the `q ^ n`-power Frobenius. In particular, for a group
 scheme locally of finite presentation over the field, the Lang map and its fibre over
 the identity are étale. The kernel is the disjoint union of copies of the base
-indexed by the rational points of the group, so it is finite when the group is of finite type.
+indexed by the rational points of the group. When the group is of finite type, the kernel of
+`F ≫ ψ − id` is finite over the field for every `ψ`.
 
 ## References
 
@@ -84,12 +85,34 @@ instance etale_langMap [LocallyOfFinitePresentation G.X.hom] :
     Etale (langMap k a ha G).hom.hom.hom.left := by
   simpa [langMap_def] using etale_qPowerFrobeniusCommGrpHom_comp_sub_id k a ha G (𝟙 G)
 
+/-- The kernel of `F ≫ ψ − id` is étale over `k`, for every endomorphism `ψ` of a commutative group
+scheme locally of finite presentation over the finite field `k`. -/
+instance etale_kernel_qPowerFrobeniusCommGrpHom_comp_sub_id [LocallyOfFinitePresentation G.X.hom]
+    (ψ : G ⟶ G) :
+    Etale (kernel ((CommGrp.forget₂Grp _).map
+      (qPowerFrobeniusCommGrpHom k a ha G ≫ ψ - 𝟙 G))).X.hom :=
+  Grp.etale_kernel_hom _ (etale_qPowerFrobeniusCommGrpHom_comp_sub_id k a ha G ψ)
+
+/-- The kernel of `F ≫ ψ − id` is finite over `k`, for every endomorphism `ψ` of a commutative group
+scheme of finite type over the finite field `k`. -/
+instance isFinite_kernel_qPowerFrobeniusCommGrpHom_comp_sub_id [QuasiCompact G.X.hom]
+    [LocallyOfFinitePresentation G.X.hom] (ψ : G ⟶ G) :
+    IsFinite (kernel ((CommGrp.forget₂Grp _).map
+      (qPowerFrobeniusCommGrpHom k a ha G ≫ ψ - 𝟙 G))).X.hom := by
+  -- The kernel is étale and closed in `G`, so it is quasi-compact and quasi-finite over a field.
+  let f := (CommGrp.forget₂Grp _).map (qPowerFrobeniusCommGrpHom k a ha G ≫ ψ - 𝟙 G)
+  have := isClosedImmersion_kernel_ι_hom_hom_left f
+  have : QuasiCompact ((CommGrp.forget₂Grp _).obj G).X.hom := inferInstanceAs (QuasiCompact G.X.hom)
+  have : QuasiCompact (kernel f).X.hom := by
+    rw [← Over.w (kernel.ι f).hom.hom]
+    infer_instance
+  exact .of_locallyQuasiFinite _
+
 /-- The scheme-theoretic kernel of the Lang map is étale over the finite field. -/
 instance etale_langKernel [LocallyOfFinitePresentation G.X.hom] :
     Etale (langKernel k a ha G).X.hom := by
-  rw [langKernel_eq_kernel]
-  exact Grp.etale_kernel_hom ((CommGrp.forget₂Grp _).map (langMap k a ha G))
-    (etale_langMap k a ha G)
+  rw [langKernel_eq_kernel, langMap_def, ← Category.comp_id (qPowerFrobeniusCommGrpHom k a ha G)]
+  infer_instance
 
 /-- The disjoint union of the rational points of the group maps isomorphically to the
 scheme-theoretic Lang kernel. Each component is the lift of the corresponding rational point
@@ -130,17 +153,7 @@ theorem sigmaDesc_langKernelLift_comp_hom :
 /-- The Lang kernel of a finite-type commutative group scheme over a finite field is finite. -/
 instance isFinite_langKernel [QuasiCompact G.X.hom] [LocallyOfFinitePresentation G.X.hom] :
     IsFinite (langKernel k a ha G).X.hom := by
-  have : Finite k := Nat.finite_of_card_ne_zero (ha ▸ pow_ne_zero a (Fact.out : p.Prime).ne_zero)
-  have : Finite (𝟙_ (Over (Spec (.of k))) ⟶ G.X) :=
-    Scheme.Hom.finite_over_hom (𝟙 _) G.X
-  let H := (langKernel k a ha G).X
-  let s (x : 𝟙_ (Over (Spec (.of k))) ⟶ G.X) : Spec (.of k) ⟶ H.left :=
-    (langKernelLift k a ha x (by simp)).left
-  have : IsIso (Sigma.desc s) := isIso_sigmaDesc_langKernelLift k a ha G
-  have : IsFinite (Sigma.desc s ≫ H.hom) := by
-    rw [sigmaDesc_langKernelLift_comp_hom]
-    exact TauCeti.IsFinite.sigmaDesc fun _ ↦ inferInstance
-  exact (MorphismProperty.cancel_left_of_respectsIso (P := @IsFinite) (Sigma.desc s) H.hom).1
-    inferInstance
+  rw [langKernel_eq_kernel, langMap_def, ← Category.comp_id (qPowerFrobeniusCommGrpHom k a ha G)]
+  infer_instance
 
 end TauCeti.GroupScheme
