@@ -124,18 +124,22 @@ theorem hasGoodModel_iff_exists_baseChange_iso {A : AbelianVariety K} :
     A.HasGoodModel R ↔ ∃ 𝒜 : AbelianScheme (Spec (.of R)),
       Nonempty (𝒜.baseChange (Spec.map (CommRingCat.ofHom (algebraMap R K))) ≅
         AbelianScheme.ofAbelianVariety A) := by
+  -- the underlying objects over `Spec K` are the ones in the definition of good reduction, by
+  -- `AbelianScheme.baseChange_toOver` and `AbelianScheme.ofAbelianVariety_toOver`, which hold by
+  -- definition
   refine ⟨fun ⟨𝒜, ⟨e⟩⟩ ↦ ⟨𝒜, ?_⟩, fun ⟨𝒜, ⟨e⟩⟩ ↦ ⟨𝒜, ⟨AbelianScheme.toOverFunctor.mapIso e⟩⟩⟩
   let B := 𝒜.baseChange (Spec.map (CommRingCat.ofHom (algebraMap R K)))
-  let i : A.toOver ≅ B.toOver := e.symm
-  -- `i` need not respect the group laws, but its translate `g` that preserves the unit does
+  let C := AbelianScheme.ofAbelianVariety A
+  let i : C.toOver ≅ B.toOver := e.symm
+  -- `i` need not respect the group laws, but its translate `g` that preserves the unit does;
+  -- the structure morphism of `C` is that of `A`, again by `AbelianScheme.ofAbelianVariety_toOver`
   obtain ⟨g, ⟨_, hg⟩, -⟩ := existsUnique_isMonHom_comp_leftTranslation_hom_eq_of_flat
     (fun V ↦ A.toOver.hom.isIso_app_of_universallyClosed_of_geometricallyIntegral V) i.hom
-  have hiso : IsIso g := by
+  have : IsIso g := by
     rw [(Iso.eq_comp_inv _).2 hg]
     infer_instance
-  let g' : (AbelianScheme.ofAbelianVariety A).toOver ≅ B.toOver := @asIso _ _ _ _ g hiso
-  have : IsMonHom g'.hom := ‹IsMonHom g›
-  exact ⟨(AbelianScheme.isoMk g').symm⟩
+  have : IsMonHom (asIso g).hom := by rwa [asIso_hom]
+  exact ⟨(AbelianScheme.isoMk (asIso g)).symm⟩
 
 /-- **Good reduction is stable under base change.** Let `A` be an abelian variety over `K` with good
 reduction over `R`. Let `L` be an extension of `K` and `O` a commutative `R`-algebra mapping to `L`
@@ -150,6 +154,9 @@ theorem HasGoodModel.baseChange {A : AbelianVariety K} (h : A.HasGoodModel R) (O
       t ≫ Spec.map (CommRingCat.ofHom (algebraMap R K)) := by
     rw [← Spec.map_comp, ← Spec.map_comp, ← CommRingCat.ofHom_comp, ← CommRingCat.ofHom_comp,
       ← IsScalarTower.algebraMap_eq, ← IsScalarTower.algebraMap_eq]
+  -- `toOverFunctor` sends an iterated base change of `𝒜` to the iterated pullback of `𝒜.toOver`, by
+  -- definition (`AbelianScheme.toOverFunctor_obj`, `AbelianScheme.baseChange_toOver`), so its value
+  -- on the comparison of base changes composes with the pullback of the marking `e` along `t`
   exact ⟨𝒜.baseChange s, ⟨AbelianScheme.toOverFunctor.mapIso
     (𝒜.baseChangeCompIsoOfEq _ hcomm ≪≫ (𝒜.baseChangeCompIsoOfEq t rfl).symm) ≪≫
       (Over.pullback t).mapIso e ≪≫ eqToIso (A.baseChange_toOver L).symm⟩⟩

@@ -50,9 +50,13 @@ theorem HasGoodModel.exists_mulEquiv_points (h : A.HasGoodModel R) :
         Φ M' (specOverMap σ ≫ p) = specOverMap (σ.restrictScalars R) ≫ Φ M p := by
   obtain ⟨𝒜, ⟨e⟩⟩ := hasGoodModel_iff_exists_baseChange_iso.1 h
   let s := Spec.map (CommRingCat.ofHom (algebraMap R K))
-  -- the marking as an isomorphism of group objects over `K`
+  -- the marking as an isomorphism of group objects over `K`; its source and target are those of
+  -- `toOverFunctor.mapIso e.symm` by definition, by `AbelianScheme.ofAbelianVariety_toOver` and
+  -- `AbelianScheme.grpMk_baseChange_toOver`
   let g : A.toOver ≅ ((Over.pullback s).mapGrp.obj (Grp.mk 𝒜.toOver)).X :=
     AbelianScheme.toOverFunctor.mapIso e.symm
+  -- the same two lemmas identify the group laws, and `g.hom` is `toOverHom e.inv` by definition of
+  -- `Functor.mapIso`
   have : IsMonHom g.hom := inferInstanceAs (IsMonHom (AbelianScheme.toOverHom e.inv))
   let Φ (M : Type u) [CommRing M] [Algebra K M] [Algebra R M] [IsScalarTower R K M] :=
     (Hom.mulEquivCongrRight g (Over.mk (Spec.map (CommRingCat.ofHom (algebraMap K M))))).trans
