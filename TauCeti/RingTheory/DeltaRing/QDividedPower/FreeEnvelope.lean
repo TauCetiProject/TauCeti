@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.DeltaRing.FreeAlgebra
 public import TauCeti.RingTheory.DeltaRing.QDividedPower
 import Mathlib.RingTheory.AdicCompletion.LocalRing
 import Mathlib.RingTheory.Regular.Flat
+import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Extension
 import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Quotient
 import TauCeti.RingTheory.AdicCompletion.Regular.Pair
 import TauCeti.RingTheory.DeltaRing.DerivedComplete
@@ -365,10 +366,14 @@ private theorem exists_leftInverse_adicCompletion (h : IsWeaklyRegular A [q - 1,
     mem_frobeniusPreimageIdeal.1 (X_mem_frobeniusPreimageIdeal (p := p) (q := q) s)
   obtain ⟨k, ⟨hk, hki, hky, -⟩, -⟩ := hup (D := FreeEnvelope p q S) isDeltaMap_algebraMap
     (X p q) z' fun s ↦ by rw [hz', map_qInteger]
-  obtain ⟨v, hv, hvk⟩ := exists_isDeltaMap_comp_algebraMap_adicCompletion hE hpI hk
-    (by
-      rw [Ideal.map_span, Set.image_pair, map_sub, map_one, map_natCast, ← RingHom.comp_apply, hki]
-      exact isDerivedComplete_self)
+  have hkc : IsDerivedComplete ((Ideal.span {i q - 1, (p : E)}).map k) (FreeEnvelope p q S) := by
+    rw [Ideal.map_span, Set.image_pair, map_sub, map_one, map_natCast, ← RingHom.comp_apply, hki]
+    exact isDerivedComplete_self
+  algebraize [k]
+  let v := (hE.uniqueAlgHomAdicCompletion (isDerivedComplete_map_iff.1 hkc)).default.toRingHom
+  have hvk : v.comp (algebraMap E T) = k := AlgHom.comp_algebraMap _
+  have hv : IsDeltaMap p v := isDeltaMap_of_comp_algebraMap_adicCompletion
+    (Submodule.fg_span (by simp)) hpI (by rwa [hvk]) (by rwa [hvk])
   -- The `δ`-map `v ∘ u` fixes the generators, so it is the identity.
   have hvu : v.comp u = .id _ := by
     have hA : (v.comp u).comp (algebraMap A _) = algebraMap A _ := by
@@ -411,7 +416,6 @@ noncomputable abbrev reduction : FreeEnvelope p q S →+* Reduction p q S :=
 
 variable (p q S) in
 /-- In the reduction modulo `q - 1`, the element `q` becomes `1`. -/
-@[simp]
 theorem reduction_algebraMap_self :
     reduction p q S (algebraMap A (FreeEnvelope p q S) q) = 1 := by
   rw [← sub_eq_zero, ← map_one (reduction p q S), ← map_sub, Ideal.Quotient.eq_zero_iff_mem]

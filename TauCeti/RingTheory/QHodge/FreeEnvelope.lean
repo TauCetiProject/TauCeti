@@ -351,11 +351,8 @@ theorem exists_isRationalComparison (hB : IsRegular (p : B)) (hC : IsDeltaMap p 
   have hr : IsDeltaMap p (reduction p q S) := isDeltaMap_quotient_mk _
   have hpK : IsUnit (p : K) := by
     simpa using IsLocalization.Away.algebraMap_isUnit (S := K) (p : Reduction p q S)
-  have hφ (s : Submonoid.powers (p : Reduction p q S)) :
-      IsUnit (algebraMap _ K (frobenius p (Reduction p q S) s)) := by
-    obtain ⟨n, hn⟩ := s.property
-    rw [← hn]
-    simpa using hpK.pow n
+  have hφ := isUnit_algebraMap_frobenius_of_forall_mem (p := p) (B := K)
+    (S := Submonoid.powers (p : Reduction p q S)) fun _ ⟨n, hn⟩ ↦ ⟨n, by simp [← hn]⟩
   let _ : DeltaRing p K := localization hφ
   have hDK : IsDeltaMap p (algebraMap (Reduction p q S) K) := isDeltaMap_algebraMap_localization hφ
   have hinj : Function.Injective (algebraMap (Reduction p q S) K) :=

@@ -14,9 +14,9 @@ public import TauCeti.RingTheory.WittVector.Primitive.Basic
 public import TauCeti.RingTheory.WittVector.Teichmuller.Coeff
 public import TauCeti.RingTheory.WittVector.Units
 
-import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import TauCeti.Algebra.Regular.NatCast
 import TauCeti.RingTheory.DeltaRing.Free
+import TauCeti.RingTheory.Perfect.PerfectClosure
 import TauCeti.RingTheory.WittVector.AdicLift
 import TauCeti.RingTheory.WittVector.Dwork
 import TauCeti.RingTheory.WittVector.MapEquiv
@@ -598,17 +598,18 @@ theorem exists_isDeltaMap_apply_eq_one {A : Type u} [CommRing A] [DeltaRing p A]
     (hq : delta p q = 0) (hne : Ideal.span {q - 1, (p : A)} ≠ ⊤) :
     ∃ (k : Type u) (_ : Field k) (_ : CharP k p) (_ : PerfectRing k p) (f : A →+* 𝕎 k),
       IsDeltaMap p f ∧ f q = 1 := by
-  obtain ⟨m, hm, hle⟩ := Ideal.exists_le_maximal _ hne
-  let _ := Ideal.Quotient.field m
-  let k := AlgebraicClosure (A ⧸ m)
-  let g : A →+* k := (algebraMap (A ⧸ m) k).comp (Ideal.Quotient.mk m)
-  have hg {a : A} (ha : a ∈ Ideal.span {q - 1, (p : A)}) : g a = 0 := by
-    rw [RingHom.comp_apply, Ideal.Quotient.eq_zero_iff_mem.2 (hle ha), map_zero]
-  have hk : CharP k p := (CharP.charP_iff_prime_eq_zero Fact.out).2 <| by
-    rw [← map_natCast g, hg (Ideal.subset_span (by simp))]
-  refine ⟨k, inferInstance, hk, inferInstance, _, (deltaLift p A k g).property, ?_⟩
+  let I := Ideal.span {q - 1, (p : A)}
+  have := Ideal.Quotient.nontrivial_iff.2 hne
+  obtain ⟨m, hm⟩ := Ideal.exists_maximal (A ⧸ I)
+  have hp0 : (p : A ⧸ I) = 0 := by
+    rw [← map_natCast (Ideal.Quotient.mk I), Ideal.Quotient.eq_zero_iff_mem]
+    exact Ideal.subset_span (by simp)
+  obtain ⟨k, _, hk, hk', φ, -⟩ := m.exists_ringHom_perfectField_ker_eq hp0
+  let g := φ.comp (Ideal.Quotient.mk I)
+  refine ⟨k, _, hk, hk', _, (deltaLift p A k g).property, ?_⟩
   have hgq : g q = 1 := by
-    rw [← sub_eq_zero, ← map_one g, ← map_sub, hg (Ideal.subset_span (by simp))]
+    rw [RingHom.comp_apply, (Ideal.Quotient.mk_eq_one_iff_sub_mem q).2 (Ideal.subset_span (by simp)),
+      map_one]
   rw [deltaLift_apply, toWittVector_eq_teichmuller hq, map_teichmuller, hgq, map_one]
 
 end WittVector

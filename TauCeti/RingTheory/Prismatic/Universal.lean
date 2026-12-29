@@ -118,13 +118,6 @@ private theorem isWeaklyRegular (hreg : IsWeaklyRegular A [(p : A), d]) :
   simpa only [List.map_cons, List.map_nil, map_natCast] using
     (isWeaklyRegular_map_algebraMap_iff (OrientedCompletion p d) (OrientedCompletion p d) _).mpr h
 
-/-- If `(p, d)` is weakly regular in `A`, then `d` is a nonzerodivisor of the `(p, d)`-adic
-completion. -/
-theorem isRegular_algebraMap (hreg : IsWeaklyRegular A [(p : A), d]) :
-    IsRegular (algebraMap A (OrientedCompletion p d) d) :=
-  (Commute.isRegular_iff fun _ ↦ Commute.all _ _).mpr
-    ((isWeaklyRegular_cons_iff _ _ _).mp (isWeaklyRegular hreg)).1
-
 variable (p d) [DeltaRing p A]
 
 /-- The `δ`-structure `TauCeti.DeltaRing.adicCompletion` on the `(p, d)`-adic completion. -/
@@ -171,7 +164,7 @@ variable (hd : IsDistinguished p d) (hreg : IsWeaklyRegular A [(p : A), d])
 /-- **The oriented prism `(Â, (d))`** on the `(p, d)`-adic completion `Â` of a `δ`-ring `A`, for a
 distinguished element `d` such that `(p, d)` is a weakly regular pair. -/
 def orientedCompletion : Prism p (OrientedCompletion p d) :=
-  ofIsDistinguished (OrientedCompletion.isRegular_algebraMap hreg)
+  ofIsDistinguished (hreg.isRegular_algebraMap_adicCompletion rfl)
     (hd.map (OrientedCompletion.isDeltaMap_algebraMap p d))
     (OrientedCompletion.isDerivedComplete p d)
 
@@ -200,22 +193,26 @@ be a `δ`-map with `f d ∈ J`. This is the map of prisms `(Â, (d)) → (B, J)`
 (`orientedCompletionLift_algebraMap`). It is unique by `orientedCompletion_hom_ext`. -/
 def orientedCompletionLift (hf : IsDeltaMap p f) (hfd : f d ∈ Q.ideal) :
     Hom (orientedCompletion hd hreg) Q :=
+  letI : Algebra A B := f.toAlgebra
+  let g := (hreg.uniqueAlgHomAdicCompletion
+    ((isDerivedComplete_map_iff (S := B)).1 (isDerivedComplete_map hfd))).default
+  have hgf : g.toRingHom.comp (algebraMap A (OrientedCompletion p d)) = f := RingHom.ext g.commutes
   -- The `δ`-structure `instDeltaRing` is `DeltaRing.adicCompletion` by definition.
-  have h := exists_isDeltaMap_comp_algebraMap_adicCompletion hreg
-    (OrientedCompletion.natCast_mem_span p d) hf (isDerivedComplete_map hfd)
-  { toRingHom := h.choose
-    isDeltaMap := h.choose_spec.1
+  { toRingHom := g.toRingHom
+    isDeltaMap := isDeltaMap_of_comp_algebraMap_adicCompletion (OrientedCompletion.fg_span p d)
+      (OrientedCompletion.natCast_mem_span p d) (hgf ▸ isDerivedComplete_map hfd) (hgf ▸ hf)
     map_ideal_le := by
       rw [orientedCompletion_ideal, Ideal.map_span, Set.image_singleton,
         Ideal.span_singleton_le_iff_mem]
-      exact (RingHom.congr_fun h.choose_spec.2 d).symm ▸ hfd }
+      exact (RingHom.congr_fun hgf d).symm ▸ hfd }
 
 /-- The map of prisms `orientedCompletionLift hd hreg hf hfd` extends `f`. -/
 @[simp]
 theorem orientedCompletionLift_algebraMap (hf : IsDeltaMap p f) (hfd : f d ∈ Q.ideal) (a : A) :
     orientedCompletionLift hd hreg hf hfd (algebraMap A (OrientedCompletion p d) a) = f a :=
-  RingHom.congr_fun (exists_isDeltaMap_comp_algebraMap_adicCompletion hreg
-    (OrientedCompletion.natCast_mem_span p d) hf (isDerivedComplete_map hfd)).choose_spec.2 a
+  letI : Algebra A B := f.toAlgebra
+  -- For the algebra structure `f.toAlgebra`, `algebraMap A B` is `f` by definition.
+  AlgHom.commutes _ a
 
 /-- The map of prisms `orientedCompletionLift hd hreg hf hfd` extends `f`. -/
 theorem orientedCompletionLift_comp_algebraMap (hf : IsDeltaMap p f) (hfd : f d ∈ Q.ideal) :
