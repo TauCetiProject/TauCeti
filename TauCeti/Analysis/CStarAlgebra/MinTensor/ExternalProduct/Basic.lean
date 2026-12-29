@@ -367,10 +367,8 @@ theorem projectionClass_externalProduct {p : A} (hp : IsStarProjection p)
 theorem map_lid_externalProduct (y : UnitizationKZero ℂ B) :
     map (MinTensorProduct.lidStarAlgEquiv B).toNonUnitalStarAlgHom
       (externalProduct ℂ B (projectionClass ℂ (.one ℂ)) y) = y := by
-  have h : (MinTensorProduct.lidStarAlgEquiv B).toNonUnitalStarAlgHom.comp
-      (MinTensorProduct.projectionTmul (.one ℂ)) = .id ℂ B :=
-    NonUnitalStarAlgHom.ext fun b ↦ by simp
-  rw [projectionClass_externalProduct, map_map, h, map_id, AddMonoidHom.id_apply]
+  rw [projectionClass_externalProduct, map_map,
+    MinTensorProduct.lidStarAlgEquiv_comp_projectionTmul_one, map_id, AddMonoidHom.id_apply]
 
 /-- **Right unit.** The class of `1 : ℂ` is a right unit for the external product, under
 `A ⊗min ℂ ≃ A`. -/
@@ -378,10 +376,8 @@ theorem map_lid_externalProduct (y : UnitizationKZero ℂ B) :
 theorem map_rid_externalProduct (x : UnitizationKZero ℂ A) :
     map (MinTensorProduct.ridStarAlgEquiv A).toNonUnitalStarAlgHom
       (externalProduct A ℂ x (projectionClass ℂ (.one ℂ))) = x := by
-  have h : (MinTensorProduct.ridStarAlgEquiv A).toNonUnitalStarAlgHom.comp
-      (MinTensorProduct.tmulProjection (.one ℂ)) = .id ℂ A :=
-    NonUnitalStarAlgHom.ext fun a ↦ by simp
-  rw [externalProduct_projectionClass, map_map, h, map_id, AddMonoidHom.id_apply]
+  rw [externalProduct_projectionClass, map_map,
+    MinTensorProduct.ridStarAlgEquiv_comp_tmulProjection_one, map_id, AddMonoidHom.id_apply]
 
 end UnitizationKZero
 
