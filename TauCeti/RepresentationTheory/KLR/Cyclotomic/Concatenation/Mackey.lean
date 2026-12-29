@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.Algebra.Exact.Basic
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Concatenation.LastStrand
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Concatenation.Grading
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Actions
@@ -33,7 +34,7 @@ noncomputable section
 namespace TauCeti.KLR.CyclotomicQuiverHeckeAlgebra
 
 open MulOpposite
-open QuiverHeckeAlgebra (lastColorIdempotent lastColorIdempotent_def psi)
+open QuiverHeckeAlgebra (blockMap e lastColorIdempotent lastColorIdempotent_def psi)
 
 variable {I k : Type*} [Fintype I] [DecidableEq I] [CommRing k]
   {A : SymmetrizableDatum I} {P : Parameters A k} {Λ : I → ℕ} {n : ℕ}
@@ -78,10 +79,34 @@ instance initialBlockTensorLeftModule : Module middle (initialBlockTensor P Λ n
 instance initialBlockTensorRightModule : Module middleᵐᵒᵖ (initialBlockTensor P Λ n) :=
   BalancedTensorProduct.rightModule middleᵐᵒᵖ
 
+/-- The two outer actions on the initial-block tensor commute. -/
+instance : SMulCommClass middle middleᵐᵒᵖ (initialBlockTensor P Λ n) :=
+  BalancedTensorProduct.outerSMulCommClass middle middleᵐᵒᵖ
+
+/-- The outer left action commutes with ground-ring scalars. -/
+instance : SMulCommClass middle k (initialBlockTensor P Λ n) :=
+  BalancedTensorProduct.leftSMulCommClass middle
+
+/-- The outer right action commutes with ground-ring scalars. -/
+instance : SMulCommClass middleᵐᵒᵖ k (initialBlockTensor P Λ n) :=
+  BalancedTensorProduct.rightSMulCommClass middleᵐᵒᵖ
+
+/-- The outer left action restricts to the ground-ring action. -/
+instance : IsScalarTower k middle (initialBlockTensor P Λ n) :=
+  BalancedTensorProduct.leftIsScalarTower middle
+
+/-- The outer right action restricts to the ground-ring action. -/
+instance : IsScalarTower k middleᵐᵒᵖ (initialBlockTensor P Λ n) :=
+  BalancedTensorProduct.rightIsScalarTower middleᵐᵒᵖ
+
 variable (P Λ n) in
 /-- The pure tensor of two elements over the initial cyclotomic block. -/
 def initialBlockTensorTmul (a b : middle) : initialBlockTensor P Λ n :=
   BalancedTensorProduct.tmul k small a b
+
+/-- The initial-block pure tensor is the balanced pure tensor for the initial-block actions. -/
+theorem initialBlockTensorTmul_def (a b : middle) :
+    initialBlockTensorTmul P Λ n a b = BalancedTensorProduct.tmul k small a b := (rfl)
 
 /-- An initial-block coefficient can be moved from one tensor factor to the other. -/
 theorem initialBlockTensorTmul_balance (c : small) (a b : middle) :
@@ -107,31 +132,39 @@ private theorem commute_initialBlockMap_lastColor (c : I) (a : small) :
   simp only [lastColorIdempotent_def]
   exact commute_initialBlockMap_mkAlgHom_blockMap _ _ le_rfl a _
 
-private theorem place_p_eq_diagonal (c : I) :
-    place (p c) = mkAlgHom (QuiverHeckeAlgebra.diagonal (P := P)
-      (fun t : Fin (n + 2) → I ↦ if t (Fin.last n).castSucc = c then 1 else 0)) := by
+private theorem place_p_eq_blockMap (c : I) :
+    place (p c) = mkAlgHom (blockMap P n 1 (n + 2) (by omega) (e fun _ ↦ c)) := by
   simp only [initialBlockMap_mkAlgHom, lastColorIdempotent_def,
     QuiverHeckeAlgebra.blockMap_blockMap, zero_add]
-  exact congrArg mkAlgHom
-    (QuiverHeckeAlgebra.blockMap_e_const_eq_diagonal (Fin.last n).castSucc c)
+
+private theorem place_p_eq_diagonal (c : I) :
+    place (p c) = mkAlgHom (QuiverHeckeAlgebra.diagonal (P := P)
+      (fun t ↦ if t (Fin.last n).castSucc = c then 1 else 0)) :=
+  (place_p_eq_blockMap c).trans
+    (congrArg mkAlgHom (QuiverHeckeAlgebra.blockMap_e_const_eq_diagonal (Fin.last n).castSucc c))
+
+private theorem diagonal_mul_lastCrossing (c : I) (r : Fin (n + 2)) :
+    mkAlgHom (QuiverHeckeAlgebra.diagonal (P := P)
+      (fun t ↦ if t r = c then 1 else 0)) * cross =
+      cross * mkAlgHom (QuiverHeckeAlgebra.diagonal
+        (fun t ↦ if t (Equiv.swap (Fin.last n).castSucc (Fin.last (n + 1)) r) = c
+          then 1 else 0)) := by
+  rw [← map_mul, ← map_mul, QuiverHeckeAlgebra.diagonal_mul_psi]
+  rfl
 
 private theorem lastColorIdempotent_mul_lastCrossing (c : I) :
     q c * cross = cross * place (p c) := by
-  dsimp only
-  rw [place_p_eq_diagonal, QuiverHeckeAlgebra.lastColorIdempotent_eq_diagonal, ← map_mul,
-    ← map_mul, QuiverHeckeAlgebra.diagonal_mul_psi]
-  congr 3
-  funext t
-  simp [Fin.last, Fin.castSucc]
+  rw [place_p_eq_diagonal]
+  simpa only [QuiverHeckeAlgebra.lastColorIdempotent_eq_diagonal,
+    Equiv.swap_apply_right] using
+    diagonal_mul_lastCrossing (P := P) (Λ := Λ) c (Fin.last (n + 1))
 
 private theorem place_lastColorIdempotent_mul_lastCrossing (c : I) :
     place (p c) * cross = cross * q c := by
-  dsimp only
-  rw [place_p_eq_diagonal, QuiverHeckeAlgebra.lastColorIdempotent_eq_diagonal, ← map_mul,
-    ← map_mul, QuiverHeckeAlgebra.diagonal_mul_psi]
-  congr 3
-  funext t
-  simp [Fin.last, Fin.castSucc]
+  rw [place_p_eq_diagonal]
+  simpa only [QuiverHeckeAlgebra.lastColorIdempotent_eq_diagonal,
+    Equiv.swap_apply_left] using
+    diagonal_mul_lastCrossing (P := P) (Λ := Λ) c (Fin.last n).castSucc
 
 private theorem commute_place_inc_cross (a : small) : Commute (place (inc a)) cross := by
   rw [initialBlockMap_initialBlockMap]
@@ -170,24 +203,20 @@ theorem lastCrossingMap_tmul (i j : I) (a b : middle) :
 /-- The last-crossing map intertwines the outer left actions. -/
 theorem lastCrossingMap_smul (i j : I) (c : middle) (x : initialBlockTensor P Λ n) :
     lastCrossingMap P Λ n i j (c • x) = place c * lastCrossingMap P Λ n i j x := by
-  induction x using BalancedTensorProduct.induction_on with
-  | ht a b =>
-    simpa only [initialBlockTensorTmul] using (show
-        lastCrossingMap P Λ n i j (c • initialBlockTensorTmul P Λ n a b) =
-          place c * lastCrossingMap P Λ n i j (initialBlockTensorTmul P Λ n a b) by
-      simp only [smul_initialBlockTensorTmul, lastCrossingMap_tmul, map_mul, mul_assoc])
-  | ha x y hx hy => simp only [smul_add, map_add, hx, hy, mul_add]
+  let _ : Module middle large := Module.compHom large (place).toRingHom
+  unfold lastCrossingMap
+  refine BalancedTensorProduct.lift_smul_left middle _ _ (fun s a b ↦ ?_) c x
+  change place (s * a) * _ * place b = place s * (place a * _ * place b)
+  simp only [map_mul, mul_assoc]
 
 /-- The last-crossing map intertwines the outer right actions. -/
 theorem lastCrossingMap_op_smul (i j : I) (c : middle) (x : initialBlockTensor P Λ n) :
     lastCrossingMap P Λ n i j (op c • x) = lastCrossingMap P Λ n i j x * place c := by
-  induction x using BalancedTensorProduct.induction_on with
-  | ht a b =>
-    simpa only [initialBlockTensorTmul] using (show
-        lastCrossingMap P Λ n i j (op c • initialBlockTensorTmul P Λ n a b) =
-          lastCrossingMap P Λ n i j (initialBlockTensorTmul P Λ n a b) * place c by
-      simp only [op_smul_initialBlockTensorTmul, lastCrossingMap_tmul, map_mul, mul_assoc])
-  | ha x y hx hy => simp only [smul_add, map_add, hx, hy, add_mul]
+  let _ : Module middleᵐᵒᵖ large := Module.compHom large (place).toRingHom.op
+  unfold lastCrossingMap
+  refine BalancedTensorProduct.lift_smul_right middleᵐᵒᵖ _ _ (fun s a b ↦ ?_) (op c) x
+  change place a * _ * place (b * unop s) = (place a * _ * place b) * place (unop s)
+  simp only [map_mul, mul_assoc]
 
 private theorem lastCrossingMap_tmul_mem_corner (i j : I) (a b : middle) :
     lastCrossingMap P Λ n i j (initialBlockTensorTmul P Λ n a b) ∈
@@ -222,25 +251,17 @@ theorem lastColorTensorProjection_tmul (i j : I) (a b : middle) :
 /-- The projection commutes with the outer left action. -/
 theorem lastColorTensorProjection_smul (i j : I) (c : middle) (x : initialBlockTensor P Λ n) :
     lastColorTensorProjection P Λ n i j (c • x) = c • lastColorTensorProjection P Λ n i j x := by
-  induction x using BalancedTensorProduct.induction_on with
-  | ht a b =>
-    simpa only [initialBlockTensorTmul] using (show
-        lastColorTensorProjection P Λ n i j (c • initialBlockTensorTmul P Λ n a b) =
-          c • lastColorTensorProjection P Λ n i j (initialBlockTensorTmul P Λ n a b) by
-      simp only [smul_initialBlockTensorTmul, lastColorTensorProjection_tmul, mul_assoc])
-  | ha x y hx hy => simp only [smul_add, map_add, hx, hy]
+  unfold lastColorTensorProjection
+  refine BalancedTensorProduct.map_smul_left middle _ _ _ _ (fun s a ↦ ?_) c x
+  exact mul_assoc s a (p j)
 
 /-- The projection commutes with the outer right action. -/
 theorem lastColorTensorProjection_op_smul (i j : I) (c : middle) (x : initialBlockTensor P Λ n) :
     lastColorTensorProjection P Λ n i j (op c • x) =
       op c • lastColorTensorProjection P Λ n i j x := by
-  induction x using BalancedTensorProduct.induction_on with
-  | ht a b =>
-    simpa only [initialBlockTensorTmul] using (show
-        lastColorTensorProjection P Λ n i j (op c • initialBlockTensorTmul P Λ n a b) =
-          op c • lastColorTensorProjection P Λ n i j (initialBlockTensorTmul P Λ n a b) by
-      simp only [op_smul_initialBlockTensorTmul, lastColorTensorProjection_tmul, mul_assoc])
-  | ha x y hx hy => simp only [smul_add, map_add, hx, hy]
+  unfold lastColorTensorProjection
+  refine BalancedTensorProduct.map_smul_right middleᵐᵒᵖ _ _ _ _ (fun s b ↦ ?_) (op c) x
+  exact (mul_assoc (p i) b (unop s)).symm
 
 private theorem isIdempotentElem_mkAlgHom_lastColor (c : I) : IsIdempotentElem (p c) :=
   (QuiverHeckeAlgebra.isIdempotentElem_lastColorIdempotent P n c).map mkAlgHom
@@ -309,7 +330,7 @@ variable (P Λ n) in
 to the corner cut by the two final last colours. -/
 def lastColorCornerComparison (i j : I) :
     LinearMap.range (lastColorTensorProjection P Λ n i j) →ₗ[k] cornerSubmodule k (q i) (q j) :=
-  ((lastCrossingMap P Λ n i j).codRestrict _ (lastCrossingMap_mem_corner i j)).domRestrict _
+  (lastCrossingMap P Λ n i j).restrict (fun x _ ↦ lastCrossingMap_mem_corner i j x)
 
 /-- On the cut summand the comparison has the same underlying value as the last-crossing map. -/
 @[simp]
@@ -319,33 +340,24 @@ theorem coe_lastColorCornerComparison_apply (i j : I)
   (rfl)
 
 /-- For distinct colours the last-crossing comparison from the cut summand is surjective. -/
-theorem surjective_lastColorCornerComparison {i j : I} (hij : i ≠ j) :
+theorem lastColorCornerComparison_surjective {i j : I} (hij : i ≠ j) :
     Function.Surjective (lastColorCornerComparison P Λ n i j) := by
-  intro z
-  obtain ⟨x, hx⟩ := (range_lastCrossingMap hij).ge z.property
-  let cut := lastColorTensorProjection P Λ n i j
-  refine ⟨⟨cut x, LinearMap.mem_range_self cut x⟩, Subtype.ext ?_⟩
-  rw [coe_lastColorCornerComparison_apply, ← LinearMap.comp_apply,
-    lastCrossingMap_comp_lastColorTensorProjection, hx]
+  rw [lastColorCornerComparison, LinearMap.surjective_restrict_iff, ← LinearMap.range_comp,
+    lastCrossingMap_comp_lastColorTensorProjection, range_lastCrossingMap hij]
 
 private theorem cutCross_mem_gradedPiece (i j : I) :
     q i * cross * q j ∈ gradedPiece P (n + 2) Λ (A.crossingDegree i j) := by
-  rw [lastColorIdempotent_mul_lastCrossing, mul_assoc, place_p_eq_diagonal]
+  rw [lastColorIdempotent_mul_lastCrossing, mul_assoc, place_p_eq_blockMap]
   dsimp only
-  rw [QuiverHeckeAlgebra.lastColorIdempotent_eq_diagonal, ← map_mul, ← map_mul,
-    QuiverHeckeAlgebra.diagonal_mul_diagonal]
+  rw [lastColorIdempotent_def, ← map_mul, ← map_mul,
+    ← QuiverHeckeAlgebra.blockMap_concat_tmul n 1 1 (n + 2) (by omega),
+    QuiverHeckeAlgebra.concat_e_tmul_e]
   apply mkAlgHom_mem_gradedPiece
-  rw [QuiverHeckeAlgebra.diagonal_def, Finset.mul_sum]
-  apply sum_mem
-  intro t _
-  by_cases hi : t (Fin.last n).castSucc = i
-  · by_cases hj : t (Fin.last (n + 1)) = j
-    · have hi' : t ⟨(Fin.last n : ℕ), by omega⟩ = i := hi
-      have hj' : t ⟨(Fin.last n : ℕ) + 1, by omega⟩ = j := hj
-      simpa only [Pi.mul_apply, hi, hj, hi', hj', ite_true, mul_one, one_smul] using
-        (QuiverHeckeAlgebra.psi_mul_e_mem_gradedPiece P (Fin.last n) t)
-    · simp [hi, hj]
-  · simp [hi]
+  have h := QuiverHeckeAlgebra.blockMap_psi_mul_e_mem_gradedPiece (P := P) (a := n) (m := n + 2)
+    (by omega) (0 : Fin (2 - 1)) (Fin.append (fun _ : Fin 1 ↦ i) (fun _ : Fin 1 ↦ j))
+  change _ ∈ QuiverHeckeAlgebra.gradedPiece P (n + 2) (A.crossingDegree i j) at h
+  rw [map_mul, QuiverHeckeAlgebra.blockMap_psi] at h
+  exact h
 
 /-- The last-crossing comparison adds the crossing degree to the sum of the degrees of its
 two homogeneous coefficients. -/
