@@ -8,7 +8,7 @@ module
 public import Mathlib.Computability.RE
 public import TauCeti.NumberTheory.Dioph.Coding
 public import TauCeti.NumberTheory.Dioph.NormalForm
-import Mathlib.Data.List.GetD
+import TauCeti.Computability.Primrec.Basic
 import TauCeti.Computability.RE
 import TauCeti.Data.List.OfFn
 
@@ -71,15 +71,6 @@ theorem primrecPred_polyExpr_eval_int_eq_zero (n : ℕ) :
   Primrec.eq.comp ((PolyExpr.primrec₂_eval_fin n).comp Primrec.snd Primrec.fst)
     (Primrec.const 0)
 
-private theorem eval_sum_elim_natCast_list {n : ℕ} (e : PolyExpr (Fin n ⊕ ℕ))
-    (x : Fin n → ℕ) (l : List ℕ) :
-    e.eval (Sum.elim (fun i => (x i : ℤ)) fun j => (l.map (Nat.cast : ℕ → ℤ)).getD j 0) =
-      e.eval ((Nat.cast : ℕ → ℤ) ∘ Sum.elim x fun j => l.getD j 0) := by
-  congr 1
-  ext (i | j)
-  · rfl
-  · simpa using List.getD_map l 0 (Nat.cast : ℕ → ℤ)
-
 /-- **Uniform witness search over `ℕ`.** Given a polynomial expression `e` in `n` free variables
 and natural-number witness variables, a witness arity `m`, and an input tuple `x : Fin n → ℕ`, the
 existence of `y : Fin m → ℕ` making `e` vanish is recursively enumerable uniformly in `(e, m, x)`.
@@ -90,21 +81,19 @@ theorem rePred_exists_polyExpr_eval_nat_eq_zero (n : ℕ) :
       ∃ y : Fin p.1.2 → ℕ,
         p.1.1.eval (Nat.cast ∘ Sum.elim p.2 fun j => if h : j < p.1.2 then y ⟨j, h⟩ else 0) =
           0 := by
-  have hcast : Primrec fun q : ((PolyExpr (Fin n ⊕ ℕ) × ℕ) × (Fin n → ℕ)) × List ℕ =>
-      (fun i : Fin n => (q.1.2 i : ℤ), q.2.map (Nat.cast : ℕ → ℤ)) :=
-    Primrec.pair
-      (Primrec.fin_curry.2 (Primrec.int_natCast.comp
-        (Primrec.fin_app.comp (Primrec.snd.comp (Primrec.fst.comp Primrec.fst)) Primrec.snd)))
-      (Primrec.list_map Primrec.snd (Primrec.int_natCast.comp Primrec.snd).to₂)
+  have hv : Primrec₂ fun (q : ((PolyExpr (Fin n ⊕ ℕ) × ℕ) × (Fin n → ℕ)) × List ℕ)
+      (v : Fin n ⊕ ℕ) =>
+      ((Nat.cast : ℕ → ℤ) ∘ Sum.elim q.1.2 fun j => q.2.getD j 0) v :=
+    Primrec.int_natCast.comp (Primrec₂.sumElim
+      (Primrec.fin_app.comp (Primrec.snd.comp (Primrec.fst.comp Primrec.fst)) Primrec.snd).to₂
+      ((Primrec.list_getD 0).comp (Primrec.snd.comp Primrec.fst) Primrec.snd).to₂)
   have heval : PrimrecPred fun q : ((PolyExpr (Fin n ⊕ ℕ) × ℕ) × (Fin n → ℕ)) × List ℕ =>
-      q.1.1.1.eval (Sum.elim (fun i => (q.1.2 i : ℤ))
-        fun j => (q.2.map (Nat.cast : ℕ → ℤ)).getD j 0) = 0 :=
+      q.1.1.1.eval (Nat.cast ∘ Sum.elim q.1.2 fun j => q.2.getD j 0) = 0 :=
     Primrec.eq.comp
-      ((PolyExpr.primrec₂_eval_sum_fin_list n).comp hcast
-        (Primrec.fst.comp (Primrec.fst.comp Primrec.fst)))
+      (hv.polyExpr_eval.comp Primrec.id (Primrec.fst.comp (Primrec.fst.comp Primrec.fst)))
       (Primrec.const 0)
   exact (REPred.exists_ofFn (Primrec.snd.comp Primrec.fst).to_comp
-    (heval.of_eq fun q => by rw [eval_sum_elim_natCast_list]).computablePred.to_re).of_eq fun p =>
+    heval.computablePred.to_re).of_eq fun p =>
       exists_congr fun y => by simp only [List.getD_ofFn]
 
 /-- For any integer polynomial `p` in `n` free variables and `m` witness variables, the set of
