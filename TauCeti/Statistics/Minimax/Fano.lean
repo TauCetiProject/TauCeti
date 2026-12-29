@@ -17,6 +17,7 @@ import TauCeti.InformationTheory.KullbackLeibler.Basic
 import TauCeti.InformationTheory.KullbackLeibler.Bernoulli
 import TauCeti.InformationTheory.KullbackLeibler.ChainRule
 import TauCeti.Probability.Distributions.Uniform.Finite.Basic
+import TauCeti.Probability.Kernel.OfFunOfCountable
 import TauCeti.Statistics.Minimax.ReductionToTesting
 
 /-!
@@ -267,11 +268,11 @@ theorem inv_mul_sum_klDiv_eq (hM : 1 ≤ M) (Q : Measure X) [IsFiniteMeasure Q] 
     (M : ℝ≥0∞)⁻¹ * ∑ j, klDiv (P j) Q = mutualInfoUniform P + klDiv (uniformMixture P) Q := by
   have : NeZero M := ⟨by omega⟩
   let κ : Kernel (Fin M) X := Kernel.ofFunOfCountable P
-  have : IsMarkovKernel κ := ⟨fun j ↦ inferInstanceAs (IsProbabilityMeasure (P j))⟩
+  have : IsMarkovKernel κ := Kernel.isMarkovKernel_ofFunOfCountable inferInstance
   have h := Measure.klDiv_compProd_prod_eq_mutualInfo_add (uniformOn univ) κ Q
   rw [κ.mutualInfo_uniformOn_univ_compProd, κ.comp_uniformOn_univ, ← Measure.compProd_const,
     klDiv_compProd_right, Probability.lintegral_uniformOn_univ, Fintype.card_fin] at h
-  simpa [κ, Kernel.ofFunOfCountable] using h
+  simpa [κ] using h
 
 /-- The mutual information is at most the average divergence of the laws from any finite
 measure. -/

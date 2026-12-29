@@ -10,6 +10,7 @@ public import TauCeti.InformationTheory.MutualInformation.Basic
 import Mathlib.Probability.Kernel.Composition.Lemmas
 import TauCeti.InformationTheory.KullbackLeibler.Basic
 import TauCeti.InformationTheory.KullbackLeibler.ChainRule
+import TauCeti.MeasureTheory.MeasurableSpace.Embedding
 import TauCeti.Probability.Kernel.Composition.MeasureCompProd
 
 /-!
@@ -97,8 +98,9 @@ constant kernel is the mutual information of its value, scaled by the mass of `�
 theorem condMutualInfo_const (ν : Measure γ) [IsFiniteMeasure ν] (ρ : Measure (α × β))
     [IsFiniteMeasure ρ] : condMutualInfo (Kernel.const γ ρ) ν = ν Set.univ * ρ.mutualInfo := by
   have h : (Kernel.const γ ρ).fst ×ₖ (Kernel.const γ ρ).snd =
-      Kernel.const γ (ρ.fst.prod ρ.snd) :=
-    Kernel.prod_const (α := γ) ρ.fst ρ.snd
+      Kernel.const γ (ρ.fst.prod ρ.snd) := by
+    rw [Kernel.fst_const, Kernel.snd_eq, Kernel.map_const _ measurable_snd, ← Measure.snd,
+      Kernel.prod_const]
   rw [condMutualInfo_def, h, Measure.compProd_const, Measure.compProd_const,
     Measure.klDiv_prod_right, Measure.mutualInfo_def]
 
@@ -111,7 +113,8 @@ theorem condMutualInfo_map_swap (κ : Kernel γ (α × β)) [IsFiniteKernel κ] 
     rw [Kernel.map_prod_swap, ← Kernel.swapRight_eq, Kernel.fst_swapRight, Kernel.snd_swapRight]
   rw [condMutualInfo_def, condMutualInfo_def, hprod, Measure.compProd_map measurable_swap,
     Measure.compProd_map measurable_swap]
-  exact Measure.klDiv_map_measurableEquiv _ _
-    ((MeasurableEquiv.refl γ).prodCongr MeasurableEquiv.prodComm)
+  simpa only [MeasurableEquiv.coe_prodCongr, MeasurableEquiv.coe_refl,
+    MeasurableEquiv.coe_prodComm] using Measure.klDiv_map_measurableEquiv (ν ⊗ₘ κ)
+      (ν ⊗ₘ (κ.fst ×ₖ κ.snd)) ((MeasurableEquiv.refl γ).prodCongr MeasurableEquiv.prodComm)
 
 end ProbabilityTheory.Kernel

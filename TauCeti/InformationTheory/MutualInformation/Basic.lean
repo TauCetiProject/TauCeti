@@ -13,6 +13,7 @@ import Mathlib.InformationTheory.KullbackLeibler.DataProcessing
 import Mathlib.Probability.Kernel.Composition.Lemmas
 import TauCeti.InformationTheory.KullbackLeibler.Basic
 import TauCeti.InformationTheory.KullbackLeibler.ChainRule
+import TauCeti.MeasureTheory.MeasurableSpace.Embedding
 import TauCeti.MeasureTheory.Measure.Prod.Diagonal
 import TauCeti.Probability.Kernel.Composition.ParallelComp
 
@@ -26,8 +27,9 @@ from `ρ` to the product of its marginals,
 
 with values in `ℝ≥0∞`. If `ρ` is the joint law of two random variables, it measures how far they
 are from being independent. If `ρ = μ ⊗ₘ κ`, it is the information that the output of the channel
-`κ` carries about an input of law `μ`; bounded losses in estimation problems are controlled by it
-through Fano's inequality. The definition makes sense on all measurable spaces.
+`κ` carries about an input of law `μ`; Fano's inequality turns an upper bound on it into a lower
+bound for the error probability or the risk of every procedure that recovers the input from the
+output. The definition makes sense on all measurable spaces.
 
 ## Main definitions
 
@@ -149,8 +151,7 @@ theorem mutualInfo_map_swap (ρ : Measure (α × β)) [SigmaFinite ρ.fst] [Sigm
     mutualInfo (ρ.map Prod.swap) = mutualInfo ρ := by
   have : SigmaFinite ρ := .of_map ρ measurable_fst.aemeasurable ‹SigmaFinite ρ.fst›
   rw [mutualInfo_def, mutualInfo_def, Measure.fst_map_swap, Measure.snd_map_swap,
-    ← Measure.prod_swap]
-  exact Measure.klDiv_map_measurableEquiv _ _ MeasurableEquiv.prodComm
+    ← Measure.prod_swap, ← MeasurableEquiv.coe_prodComm, Measure.klDiv_map_measurableEquiv]
 
 /-- **Data processing** for the mutual information: applying a Markov kernel to each of the two
 coordinates does not increase it. -/
@@ -187,8 +188,7 @@ theorem klDiv_fst_prod_eq_mutualInfo_add (ρ : Measure (α × β)) [IsProbabilit
     klDiv ρ (ρ.fst.prod ξ) = mutualInfo ρ + klDiv ρ.snd ξ := by
   have hswap (ν : Measure β) [IsFiniteMeasure ν] :
       klDiv (ρ.map Prod.swap) (ν.prod ρ.fst) = klDiv ρ (ρ.fst.prod ν) := by
-    rw [← Measure.prod_swap]
-    exact Measure.klDiv_map_measurableEquiv _ _ MeasurableEquiv.prodComm
+    rw [← Measure.prod_swap, ← MeasurableEquiv.coe_prodComm, Measure.klDiv_map_measurableEquiv]
   -- The chain rule splits off a first marginal, so exchange the two coordinates.
   have h := TauCeti.klDiv_eq_klDiv_fst_add_klDiv_prod (ρ := ρ.map Prod.swap) (μ := ξ) (μ' := ρ.fst)
   rwa [Measure.fst_map_swap, hswap, hswap, ← mutualInfo_def, add_comm] at h
