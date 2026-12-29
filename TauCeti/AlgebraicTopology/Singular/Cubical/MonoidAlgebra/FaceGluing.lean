@@ -240,8 +240,10 @@ open HomologicalComplex TopPair in
 `Fᵢ` (a face of `A`). At a point `p` of `A` lying in no face `Fⱼ`, `j ≠ i`, the chain `cᵢ`
 represents the image of `∂ ν` in the local homology `Hₘ(A, A ∖ {p}; k)`.
 
-Conversely, a sum of face chains representing the local images of `∂ ν` on dense face interiors
-represents `∂ ν` (`TauCeti.isRepresentingCycle_map_sum`). -/
+Conversely, when `A` is a compact Hausdorff manifold of dimension `m`, a sum of face chains whose
+push-forward to `X` is a cycle, and which represent the local images of `∂ ν` on face interiors
+with dense union, each disjoint from the other faces, represents `∂ ν`
+(`TauCeti.isRepresentingCycle_map_sum`). -/
 theorem IsRepresentingChain.isCubicalRepresentative_of_cubicalChainDifferential_eq_sum
     {n m : ℕ} (hmn : m + 1 = n)
     {ν : ((TopPair.ofSubset A).cubicalChainComplex k).homology n}

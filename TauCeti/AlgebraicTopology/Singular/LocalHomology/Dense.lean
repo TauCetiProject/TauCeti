@@ -173,17 +173,15 @@ theorem localHomologyRestriction_eq_zero_of_isOpenEmbedding {X : Type w} [Topolo
           inferInstance
       rw [← localHomologyRestriction_comp_apply N (singleton_subset_iff.2 (mem_image_of_mem j hw))
         hBU]
-      exact ⟨fun h ↦ hinj (h.trans (map_zero _).symm), fun h ↦ by rw [h, map_zero]⟩
+      exact map_eq_zero_iff _ hinj
     filter_upwards [hB] with w hw
     rw [hzero w hw, hzero z (mem_of_mem_nhds hB)]
   -- So vanishing of the local class is a locally constant condition on `S`.
-  have := isPreconnected_iff_preconnectedSpace.1 hS
-  let f : S → Prop := fun z ↦
+  let f : M → Prop := fun z ↦
     localHomologyRestriction N (singleton_subset_iff.2 (hjU z)) k θ = 0
-  have hf : IsLocallyConstant f := (IsLocallyConstant.iff_eventually_eq f).2 fun z ↦ by
-    filter_upwards [(continuous_subtypeVal.tendsto z).eventually (hloc z)] with w hw
-    exact propext hw
-  exact Eq.mp (hf.apply_eq_of_preconnectedSpace ⟨x, hx⟩ ⟨y, hy⟩) hθ
+  have hf : IsLocallyConstant f :=
+    (IsLocallyConstant.iff_eventually_eq f).2 fun z ↦ (hloc z).mono fun _ ↦ propext
+  exact Eq.mp (hf.apply_eq_of_isPreconnected hS hx hy) hθ
 
 /-- **The local classes of a class along an open set vanish on whole preconnected sets.** Let `U`
 be an open subset of `M`, let `θ ∈ Hₖ(M, M ∖ U; N)`, and let `S ⊆ U` be preconnected. If the image

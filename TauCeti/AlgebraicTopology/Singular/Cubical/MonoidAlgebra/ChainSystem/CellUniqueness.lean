@@ -17,9 +17,13 @@ Let `S` be a twisting chain system on spaces `M x y` with composition maps
 `κ x y : M x y × U y → U x`. In Morse theory `M x y` is a compactified trajectory space and `U x` a
 compactified unstable manifold (a Latour cell). Suppose that `S` represents classes
 `μ x y ∈ H(M x y, ∂ M x y; k)` and `C` represents fundamental classes `ν x ∈ H(U x, ∂ U x; k)`, with
-coefficients in a commutative ring `k`. This file shows that, when the spaces and the cells are
-compact with collared boundaries and the cells have connected interiors, `μ` is determined up to
-units of `k` attached to the generators: if `S'`, `C'`, `μ'`, `ν'` are other such data, there are
+coefficients in a commutative ring `k`. This file shows that `μ` is determined up to units of `k`
+attached to the generators, under the following hypotheses: the spaces and the cells are compact
+Hausdorff with collared boundaries; the interiors of `M x y` and `U x` are manifolds of dimensions
+`ind x - ind y - 1` and `ind x`, the latter connected, and `∂ U x` is a manifold of dimension
+`ind x - 1`; and each face map `κ x y` lands in `∂ U x`, is injective on the interior of
+`M x y × U y`, whose image misses the faces of every other `y'`, and carries the boundary of the
+product off that image. Then if `S'`, `C'`, `μ'`, `ν'` are other such data, there are
 units `u x` with `ν' x = (u x)⁻¹ • ν x` for `0 ≤ ind x` and `μ' x y = ((u x)⁻¹ * u y) • μ x y` for
 `0 ≤ ind y < ind x` (`TauCeti.CellChainSystem.IsRepresenting.exists_units_smul_eq`). So, when all
 indices are nonnegative, as Morse indices are, `S'` represents the same classes as the gauge
@@ -196,13 +200,8 @@ theorem CellChainSystem.IsRepresenting.exists_units_smul_eq
     ∃ u : P → kˣ, (∀ x, 0 ≤ ind x → ν' x = (((u x)⁻¹ : kˣ) : k) • ν x) ∧
       ∀ x y, 0 ≤ ind y → ind y < ind x →
         μ' x y = (((u x)⁻¹ : kˣ) * u y : k) • μ x y := by
-  have hv (x : P) : ∃ v : kˣ, 0 ≤ ind x → ν' x = (v : k) • ν x := by
-    by_cases hx : 0 ≤ ind x
-    · obtain ⟨v, hv⟩ := (hν x hx).exists_units_smul_eq (hG x hx) (hj x) (compl_compl _).symm
-        (hcolU x hx) (hν' x hx)
-      exact ⟨v, fun _ ↦ hv⟩
-    · exact ⟨1, fun h ↦ (hx h).elim⟩
-  choose v hv using hv
+  choose! v hv using fun x hx ↦
+    (hν x hx).exists_units_smul_eq (hG x hx) (hj x) (compl_compl _).symm (hcolU x hx) (hν' x hx)
   refine ⟨fun x ↦ (v x)⁻¹, fun x hx ↦ by rw [inv_inv, hv x hx], fun x y h₀ hyx ↦ ?_⟩
   have : T2Space (O x y) := (ho x y).isEmbedding.t2Space
   refine cubicalHomology_compl_range_ext_of_isCollared (hF x y h₀ hyx) (ho x y)
