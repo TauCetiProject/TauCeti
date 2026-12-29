@@ -9,7 +9,6 @@ public import TauCeti.Probability.MarkovChain.Invariant
 public import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
 public import Mathlib.MeasureTheory.Integral.DominatedConvergence
 public import TauCeti.Combinatorics.Enumerative.ExcursionProcess
-import TauCeti.Probability.MarkovChain.Returns
 
 /-!
 # Sums over a return cycle and the cycle formula

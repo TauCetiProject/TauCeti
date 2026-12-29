@@ -29,7 +29,8 @@ such that `∑_{k < T_x⁺} |f (X_k) - ∫ f ∂π|` is square integrable for th
 where `σ²_x(f) = π {x} · E_x (∑_{k < T_x⁺} (f (X_k) - ∫ f ∂π))²` is the regenerative variance
 (`ProbabilityTheory.Kernel.regenerativeVariance`), which may be `0`. The chain need not be
 aperiodic, `f` need not be bounded, and the state space need not be finite. Since the limit law
-determines its variance, `σ²_x(f)` does not depend on the reference state `x`.
+determines its variance, `σ²_x(f) = σ²_y(f)` for any two states `x`, `y` from which the cycle sum of
+`|f - ∫ f ∂π|` is square integrable.
 
 The proof cuts the path at its visits to `x`. The sums `V_j` of `f - ∫ f ∂π` over the successive
 return cycles are independent and identically distributed, centred by the cycle formula, with second
@@ -48,8 +49,9 @@ fundamental matrix is `ProbabilityTheory.Kernel.Invariant.tendstoInDistribution_
 
 * `ProbabilityTheory.Kernel.Invariant.tendstoInDistribution_markovChainLaw_of_memLp_cycleSum`: the
   **central limit theorem for countable Markov chains**, from every initial law.
-* `ProbabilityTheory.Kernel.Invariant.regenerativeVariance_eq_regenerativeVariance`: the
-  regenerative variance does not depend on the reference state.
+* `ProbabilityTheory.Kernel.Invariant.regenerativeVariance_eq_regenerativeVariance`:
+  `σ²_x(f) = σ²_y(f)` for any two states `x`, `y` from which the cycle sum of `|f - ∫ f ∂π|` is
+  square integrable.
 
 ## References
 

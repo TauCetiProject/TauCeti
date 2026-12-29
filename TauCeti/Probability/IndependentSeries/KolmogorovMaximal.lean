@@ -23,6 +23,10 @@ inequality for `S n`, with the running maximum of `|S k|` in place of `|S n|`.
 The partial sums form a martingale, so their squares form a submartingale, to which Doob's maximal
 inequality applies.
 
+Applied to the variables from an index on, the inequality bounds the oscillation of the partial sums
+over a window of indices
+(`ProbabilityTheory.iIndepFun.measureReal_exists_le_abs_sum_sub_sum_le`).
+
 ## References
 
 * R. Durrett, *Probability: Theory and Examples*, 5th edition (version of 11 January 2019),
@@ -102,5 +106,45 @@ theorem measureReal_exists_le_abs_partialSum_le {X : ℕ → Ω → ℝ} (hind :
   · by_cases hi : i < n
     · rw [← integral_congr_ae (hXY i hi), hmean i hi]
     · simp [hY0 i hi]
+
+/-- **Oscillation of partial sums over a window.** Let `X i` be independent centred random
+variables with variances at most `v`. The probability that some partial sum `∑_{i < k} X i`, with
+`k` at distance at most `L` from `m`, is at distance at least `a > 0` from `∑_{i < m} X i` is at
+most `8 L v / a ^ 2`. -/
+theorem measureReal_exists_le_abs_sum_sub_sum_le {X : ℕ → Ω → ℝ} (hind : iIndepFun X μ)
+    (hX : ∀ i, MemLp (X i) 2 μ) (hmean : ∀ i, μ[X i] = 0) {v : ℝ} (hv : ∀ i, Var[X i; μ] ≤ v)
+    (m L : ℕ) {a : ℝ} (ha : 0 < a) :
+    μ.real {ω | ∃ k, m ≤ k + L ∧ k ≤ m + L ∧
+      a ≤ |∑ i ∈ range k, X i ω - ∑ i ∈ range m, X i ω|} ≤ 8 * L * v / a ^ 2 := by
+  have := hind.isProbabilityMeasure
+  -- Compare both partial sums with the one at the left end `p` of the window.
+  set p := m - L
+  have hshift (j : ℕ) (ω : Ω) : ∑ i ∈ range (p + j), X i ω - ∑ i ∈ range p, X i ω =
+      partialSum (fun i ↦ X (p + i)) j ω := by
+    rw [sum_range_add, add_sub_cancel_left, partialSum_apply]
+  have hsub : {ω | ∃ k, m ≤ k + L ∧ k ≤ m + L ∧
+      a ≤ |∑ i ∈ range k, X i ω - ∑ i ∈ range m, X i ω|} ⊆
+      {ω | ∃ j ≤ 2 * L, a / 2 ≤ |partialSum (fun i ↦ X (p + i)) j ω|} := by
+    rintro ω ⟨k, hk₁, hk₂, hk⟩
+    have hk' := hshift (k - p) ω
+    have hm' := hshift (m - p) ω
+    rw [Nat.add_sub_of_le (by omega)] at hk' hm'
+    by_contra hne
+    simp only [Set.mem_ofPred_eq, not_exists, not_and, not_le] at hne
+    have h₁ := hne (k - p) (by omega)
+    have h₂ := hne (m - p) (by omega)
+    rw [← hk'] at h₁
+    rw [← hm'] at h₂
+    rw [abs_lt] at h₁ h₂
+    exact hk.not_gt (abs_lt.2 ⟨by linarith, by linarith⟩)
+  calc _ ≤ _ := measureReal_mono hsub
+    _ ≤ (∑ i ∈ range (2 * L), Var[X (p + i); μ]) / (a / 2) ^ 2 :=
+        (hind.precomp (add_right_injective p)).measureReal_exists_le_abs_partialSum_le
+          (fun i _ ↦ hX _) (fun i _ ↦ hmean _) (half_pos ha)
+    _ ≤ (∑ _i ∈ range (2 * L), v) / (a / 2) ^ 2 := by gcongr; exact hv _
+    _ = 8 * L * v / a ^ 2 := by
+        simp only [sum_const, card_range, nsmul_eq_mul, Nat.cast_mul, Nat.cast_ofNat]
+        field_simp
+        ring
 
 end ProbabilityTheory.iIndepFun

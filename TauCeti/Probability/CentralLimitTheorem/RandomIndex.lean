@@ -29,12 +29,11 @@ number of renewals before `n`, which is not independent of the summands.
 The proof compares `N n` with the deterministic index `⌊c n⌋₊`. By Kolmogorov's maximal inequality
 the partial sums of centred independent variables oscillate by `o(√n)` in probability over windows
 of `o(n)` indices, uniformly over the window, so replacing the random index by the deterministic one
-does not change the limit.
+does not change the limit. The bound over a window is
+`ProbabilityTheory.iIndepFun.measureReal_exists_le_abs_sum_sub_sum_le`.
 
 ## Main statements
 
-* `ProbabilityTheory.iIndepFun.measureReal_exists_le_abs_sum_sub_sum_le`: the oscillation of the
-  partial sums of independent centred variables over a window of indices around `m`.
 * `ProbabilityTheory.iIndepFun.tendstoInMeasure_inv_sqrt_mul_sum_sub_sum`: the partial sums at two
   indices at distance `o(n)` in probability differ by `o(√n)` in probability.
 * `ProbabilityTheory.tendstoInDistribution_inv_sqrt_mul_sum_sub_of_tendstoInMeasure`: the
@@ -50,53 +49,13 @@ does not change the limit.
 
 public section
 
-open MeasureTheory Filter Finset TauCeti.Probability
+open MeasureTheory Filter Finset
 open scoped Topology
 
 namespace ProbabilityTheory
 
 variable {Ω Ω' : Type*} {mΩ : MeasurableSpace Ω} {mΩ' : MeasurableSpace Ω'} {P : Measure Ω}
   {P' : Measure Ω'} {X : ℕ → Ω → ℝ}
-
-/-- **Oscillation of partial sums over a window.** Let `X i` be independent centred random
-variables with variances at most `v`. The probability that some partial sum `∑_{i < k} X i`, with
-`k` at distance at most `L` from `m`, is at distance at least `a > 0` from `∑_{i < m} X i` is at
-most `8 L v / a ^ 2`. -/
-theorem iIndepFun.measureReal_exists_le_abs_sum_sub_sum_le (hind : iIndepFun X P)
-    (hX : ∀ i, MemLp (X i) 2 P) (hmean : ∀ i, P[X i] = 0) {v : ℝ} (hv : ∀ i, Var[X i; P] ≤ v)
-    (m L : ℕ) {a : ℝ} (ha : 0 < a) :
-    P.real {ω | ∃ k, m ≤ k + L ∧ k ≤ m + L ∧
-      a ≤ |∑ i ∈ range k, X i ω - ∑ i ∈ range m, X i ω|} ≤ 8 * L * v / a ^ 2 := by
-  have := hind.isProbabilityMeasure
-  -- Compare both partial sums with the one at the left end `p` of the window.
-  set p := m - L
-  have hshift (j : ℕ) (ω : Ω) : ∑ i ∈ range (p + j), X i ω - ∑ i ∈ range p, X i ω =
-      partialSum (fun i => X (p + i)) j ω := by
-    rw [sum_range_add, add_sub_cancel_left, partialSum_apply]
-  have hsub : {ω | ∃ k, m ≤ k + L ∧ k ≤ m + L ∧
-      a ≤ |∑ i ∈ range k, X i ω - ∑ i ∈ range m, X i ω|} ⊆
-      {ω | ∃ j ≤ 2 * L, a / 2 ≤ |partialSum (fun i => X (p + i)) j ω|} := by
-    rintro ω ⟨k, hk₁, hk₂, hk⟩
-    have hk' := hshift (k - p) ω
-    have hm' := hshift (m - p) ω
-    rw [Nat.add_sub_of_le (by omega)] at hk' hm'
-    by_contra hne
-    simp only [Set.mem_ofPred_eq, not_exists, not_and, not_le] at hne
-    have h₁ := hne (k - p) (by omega)
-    have h₂ := hne (m - p) (by omega)
-    rw [← hk'] at h₁
-    rw [← hm'] at h₂
-    rw [abs_lt] at h₁ h₂
-    exact hk.not_gt (abs_lt.2 ⟨by linarith, by linarith⟩)
-  calc _ ≤ _ := measureReal_mono hsub
-    _ ≤ (∑ i ∈ range (2 * L), Var[X (p + i); P]) / (a / 2) ^ 2 :=
-        (hind.precomp (add_right_injective p)).measureReal_exists_le_abs_partialSum_le
-          (fun i _ => hX _) (fun i _ => hmean _) (half_pos ha)
-    _ ≤ (∑ _i ∈ range (2 * L), v) / (a / 2) ^ 2 := by gcongr; exact hv _
-    _ = 8 * L * v / a ^ 2 := by
-        simp only [sum_const, card_range, nsmul_eq_mul, Nat.cast_mul, Nat.cast_ofNat]
-        field_simp
-        ring
 
 /-- **Partial sums at nearby random indices.** Let `X i` be independent centred random variables
 with bounded variances. If the random indices `N n` and the deterministic indices `m n` satisfy
@@ -184,8 +143,7 @@ private theorem tendstoInDistribution_inv_sqrt_mul_sum_range_floor [IsProbabilit
     simp_rw [← Real.sqrt_div (Nat.cast_nonneg _)]
     exact ((tendsto_nat_floor_mul_div_atTop hc.le).comp tendsto_natCast_atTop_atTop).sqrt
   refine (hclt.continuous_comp_prodMk_of_tendstoInMeasure_const (g := fun z : ℝ × ℝ => z.1 * z.2)
-    (by fun_prop) (tendstoInMeasure_of_tendsto_ae (fun _ => aestronglyMeasurable_const)
-      (ae_of_all P fun _ => hr)) fun _ => aemeasurable_const).congr
+    (by fun_prop) hr.tendstoInMeasure_const fun _ => aemeasurable_const).congr
     (fun n => .of_forall fun ω => ?_) (.of_forall fun ω => div_mul_cancel₀ _ hsc.ne')
   rcases Nat.eq_zero_or_pos ⌊c * n⌋₊ with h0 | h0
   · simp [h0]
@@ -231,8 +189,7 @@ theorem tendstoInDistribution_inv_sqrt_mul_sum_sub_of_tendstoInMeasure [IsProbab
   have hN' : TendstoInMeasure P (fun (n : ℕ) ω => ((N n ω : ℝ) - ⌊c * n⌋₊) / n) atTop 0 := by
     have hfl : Tendsto (fun n : ℕ => (⌊c * n⌋₊ : ℝ) / n) atTop (𝓝 c) :=
       (tendsto_nat_floor_mul_div_atTop hc).comp tendsto_natCast_atTop_atTop
-    have h := hN.sub (tendstoInMeasure_of_tendsto_ae (μ := P)
-      (fun _ => aestronglyMeasurable_const) (ae_of_all P fun _ => hfl))
+    have h := hN.sub hfl.tendstoInMeasure_const
     simpa only [sub_div, sub_self] using! h
   have hosc := hind'.tendstoInMeasure_inv_sqrt_mul_sum_sub_sum hL hmean (fun i => (hvar i).le) hN'
   have hdet := tendstoInDistribution_inv_sqrt_mul_sum_range_floor hc

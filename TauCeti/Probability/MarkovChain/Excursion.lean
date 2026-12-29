@@ -24,8 +24,8 @@ of the path seen from its first entrance, and this shifted path has the law of t
 `x` by the strong Markov property.
 
 It follows that the sums of a function over the successive return cycles to `x` are independent
-copies, from every such initial law, of the cycle sum of the chain started at `x`. For the chain
-started at `x`, the strong law of large numbers then gives the almost sure convergence of their
+copies, from every such initial law, of the cycle sum of the chain started at `x`. The strong law
+of large numbers then gives, from every such initial law, the almost sure convergence of their
 averages to the integral of the function against the cycle occupation measure.
 
 ## Main statements
@@ -140,17 +140,18 @@ theorem IsRecurrent.identDistrib_sum_excursion_cycleSum {M : Type*} [AddCommMono
 
 /-- **The strong law for excursion sums.** At a recurrent state `x` of a chain on a countable
 state space, let `h`, with values in a Banach space, be integrable for the cycle occupation
-measure. The sums `h x + ∑_{y ∈ excursion w x j} h y` of `h` over the successive return cycles of
-the chain started at `x` are independent copies of the cycle sum of `h`, so their averages converge
-almost surely to `∫ h ∂(κ.cycleOccupation x)`. -/
+measure. For the chain started from any probability from which it enters `x` almost surely, the sums
+`h x + ∑_{y ∈ excursion w x j} h y` of `h` over the successive return cycles are independent copies
+of the cycle sum of `h`, so their averages converge almost surely to
+`∫ h ∂(κ.cycleOccupation x)`. -/
 theorem IsRecurrent.ae_tendsto_inv_smul_sum_excursion {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [CompleteSpace E] (hx : κ.IsRecurrent x) {h : α → E}
+    [NormedSpace ℝ E] [CompleteSpace E] (hx : κ.IsRecurrent x)
+    (hν : ∀ᵐ w ∂markovChainLaw ν κ, Function.hittingAfter w {x} 0 ≠ ⊤) {h : α → E}
     (hh : Integrable h (κ.cycleOccupation x)) :
-    ∀ᵐ w ∂markovChainLaw (Measure.dirac x) κ,
+    ∀ᵐ w ∂markovChainLaw ν κ,
       Tendsto (fun N : ℕ => (N : ℝ)⁻¹ • ∑ j ∈ range N, (h x + ((excursion w x j).map h).sum))
         atTop (𝓝 (∫ y, h y ∂κ.cycleOccupation x)) := by
   borelize E
-  have hν := ae_hittingAfter_zero_ne_top_markovChainLaw_dirac κ x
   have hid := hx.identDistrib_sum_excursion_cycleSum hν h
   filter_upwards [strong_law_ae _ ((hid 0).integrable_iff.2 (integrable_cycleSum hh))
     (fun i j hij => (hx.iIndepFun_sum_excursion hν h).indepFun hij)

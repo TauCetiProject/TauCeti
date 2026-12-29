@@ -160,13 +160,14 @@ theorem IsRecurrent.ae_tendsto_inv_visitCount_smul_sum_range [Countable α] (hx 
     ∀ᵐ w ∂markovChainLaw ν κ, Function.hittingAfter w {x} 0 ≠ ⊤ →
       Tendsto (fun n => (visitCount w x n : ℝ)⁻¹ • ∑ k ∈ range n, h (w k)) atTop
         (𝓝 (∫ y, h y ∂κ.cycleOccupation x)) := by
+  have hx₀ := ae_hittingAfter_zero_ne_top_markovChainLaw_dirac κ x
   -- Started at `x`, the path returns infinitely often and the cycle averages converge.
   have hdirac : ∀ᵐ w ∂markovChainLaw (Measure.dirac x) κ, {n | w n = x}.Infinite ∧
       Tendsto (fun n => (visitCount w x n : ℝ)⁻¹ • ∑ k ∈ range n, h (w k)) atTop
         (𝓝 (∫ y, h y ∂κ.cycleOccupation x)) := by
     filter_upwards [(κ.ae_infinite_setOf_eq_markovChainLaw_dirac_iff x).mpr
-        (isRecurrent_iff.mp hx), hx.ae_tendsto_inv_smul_sum_excursion hh,
-      hx.ae_tendsto_inv_smul_sum_excursion hh.norm] with w hw hf hnorm
+        (isRecurrent_iff.mp hx), hx.ae_tendsto_inv_smul_sum_excursion hx₀ hh,
+      hx.ae_tendsto_inv_smul_sum_excursion hx₀ hh.norm] with w hw hf hnorm
     exact ⟨hw, tendsto_inv_visitCount_smul_sum_range hw hf hnorm⟩
   -- From any initial law, the path after its first entrance `n₀` to `x` behaves as from `x`.
   filter_upwards [Measure.ae_shift_iterate_of_hittingAfter_eq ν κ (measurableSet_singleton x)
