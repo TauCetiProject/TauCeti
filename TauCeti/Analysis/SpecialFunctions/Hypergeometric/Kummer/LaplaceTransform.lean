@@ -23,6 +23,7 @@ import TauCeti.Analysis.SpecialFunctions.Pochhammer
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Elementary
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Gauss
+import TauCeti.MeasureTheory.Integral.DominatedConvergence
 
 /-!
 # Primitives, Laplace and Mellin transforms of the Kummer and Tricomi functions
@@ -37,16 +38,19 @@ powers throughout.
 * `Complex.hasDerivAt_regularizedHGFun_sub_one_div`, `Complex.hasDerivAt_neg_kummerU_sub_one_div`:
   for `a ≠ 1`, `𝐌(a - 1, b - 1, ·)/(a - 1)` and `-U(a - 1, b - 1, ·)/(a - 1)` are primitives of
   `𝐌(a, b, ·)` and, on the slit plane, of `U(a, b, ·)` (DLMF 13.10.1, 13.10.2).
-* `Complex.hasSum_integral_cpow_mul_exp_neg_mul_mul_regularizedHGFun`: termwise integration of
+* `Complex.integrableOn_cpow_mul_exp_neg_mul_mul_regularizedHGFun`,
+  `Complex.hasSum_integral_cpow_mul_exp_neg_mul_mul_regularizedHGFun`: termwise integration of
   `∫₀^∞ t^{b-1} e^{-zt} 𝐌(a, c, k t) dt` into the series of `Γ(b) z^{-b} 𝐅(a, b; c; k / z)`,
   under the convergence of a majorant series.
 * `Complex.integral_cpow_mul_exp_neg_mul_mul_regularizedHGFun_self`:
   `∫₀^∞ t^{b-1} e^{-zt} 𝐌(a, b, t) dt = z^{-b} (1 - z⁻¹)^{-a}` for `Re b > 0`, `Re z > 1`
   (DLMF 13.10.4).
-* `Complex.integral_cpow_mul_exp_neg_mul_regularizedHGFun`:
+* `Complex.integrableOn_cpow_mul_exp_neg_mul_regularizedHGFun`,
+  `Complex.integral_cpow_mul_exp_neg_mul_regularizedHGFun`:
   `∫₀^∞ t^{b-1} e^{-t} 𝐌(a, c, t) dt = Γ(b) Γ(c - a - b) / (Γ(c - a) Γ(c - b))` for
   `0 < Re b < Re(c - a)` (DLMF 13.10.5).
-* `Complex.integral_cpow_mul_regularizedHGFun_neg`: the Mellin transform
+* `Complex.integrableOn_cpow_mul_regularizedHGFun_neg`,
+  `Complex.integral_cpow_mul_regularizedHGFun_neg`: the Mellin transform
   `∫₀^∞ t^{s-1} 𝐌(a, b, -t) dt = Γ(s) Γ(a - s) / (Γ(a) Γ(b - s))` for `0 < Re s < Re a`
   (DLMF 13.10.10).
 * `Complex.integrableOn_cpow_mul_exp_neg_mul_mul_kummerU`,
@@ -117,13 +121,13 @@ theorem hasDerivAt_neg_kummerU_sub_one_div {a : ℂ} (ha : a ≠ 1) (b : ℂ) {z
 
 /-! ### Laplace transforms of `𝐌` -/
 
-/-- **The Laplace transform of `𝐌` as a Gauss series.** For `Re b > 0` and `Re z > 0`, if the
-majorant series `∑ ‖𝐅ₙ(a, Re b; c) (k / Re z)ⁿ‖` converges, where `𝐅ₙ(a, x; c)` are the
-coefficients of `𝐅(a, x; c; ·)`, then `∫₀^∞ t^{b-1} e^{-zt} 𝐌(a, c, k t) dt` is the sum of
-`Γ(b) z^{-b} 𝐅ₙ(a, b; c) (k / z)ⁿ`. -/
-theorem hasSum_integral_cpow_mul_exp_neg_mul_mul_regularizedHGFun {a b c k z : ℂ}
+/-- Absolute convergence of the Laplace transform of `𝐌` under the Gauss majorant condition.
+The proof also gives the transform. -/
+private theorem laplace_regularizedHGFun {a b c k z : ℂ}
     (hb : 0 < b.re) (hz : 0 < z.re)
     (hs : Summable fun n : ℕ => ‖(regularizedGaussHGFunSeries a b.re c).coeff n * (k / z.re) ^ n‖) :
+    IntegrableOn (fun t : ℝ =>
+      (t : ℂ) ^ (b - 1) * exp (-(z * t)) * regularizedHGFun {a} {c} (k * t)) (Ioi 0) ∧
     HasSum (fun n : ℕ => Gamma b * z ^ (-b) * ((regularizedGaussHGFunSeries a b c).coeff n *
         (k / z) ^ n))
       (∫ t in Ioi (0 : ℝ),
@@ -163,18 +167,41 @@ theorem hasSum_integral_cpow_mul_exp_neg_mul_mul_regularizedHGFun {a b c k z : �
       hcoeff, neg_add, cpow_add _ _ hz0, cpow_neg z (n : ℂ),
       cpow_natCast, div_pow]
     field_simp
-  have hpt : ∀ t ∈ Ioi (0 : ℝ), ∑' n, F n t =
-      (t : ℂ) ^ (b - 1) * exp (-(z * t)) * regularizedHGFun {a} {c} (k * t) := by
+  have hpt : ∀ t ∈ Ioi (0 : ℝ), HasSum (fun n => F n t)
+      ((t : ℂ) ^ (b - 1) * exp (-(z * t)) * regularizedHGFun {a} {c} (k * t)) := by
     intro t (ht : 0 < t)
     have ht0 : (t : ℂ) ≠ 0 := ofReal_ne_zero.2 ht.ne'
-    refine (((hasSum_regularizedHGFun (by simp) (k * t)).mul_left
-      ((t : ℂ) ^ (b - 1) * exp (-(z * t)))).congr_fun fun n => ?_).tsum_eq
+    refine ((hasSum_regularizedHGFun (by simp) (k * t)).mul_left
+      ((t : ℂ) ^ (b - 1) * exp (-(z * t)))).congr_fun fun n => ?_
     simp only [hF]
     rw [show b + n - 1 = b - 1 + n by ring, cpow_add _ _ ht0, cpow_natCast, mul_pow]
     ring
+  refine ⟨TauCeti.integrable_of_hasSum_of_summable_integral_norm hint hsum
+    ((ae_restrict_iff' measurableSet_Ioi).2 (Filter.Eventually.of_forall hpt)), ?_⟩
   have h := hasSum_integral_of_summable_integral_norm hint hsum
-  rw [setIntegral_congr_fun measurableSet_Ioi hpt] at h
+  rw [setIntegral_congr_fun measurableSet_Ioi (fun t ht => (hpt t ht).tsum_eq)] at h
   simpa only [hval] using h
+
+/-- Absolute convergence of the Laplace transform of `𝐌` under the Gauss majorant condition. -/
+theorem integrableOn_cpow_mul_exp_neg_mul_mul_regularizedHGFun {a b c k z : ℂ}
+    (hb : 0 < b.re) (hz : 0 < z.re)
+    (hs : Summable fun n : ℕ => ‖(regularizedGaussHGFunSeries a b.re c).coeff n * (k / z.re) ^ n‖) :
+    IntegrableOn (fun t : ℝ =>
+      (t : ℂ) ^ (b - 1) * exp (-(z * t)) * regularizedHGFun {a} {c} (k * t)) (Ioi 0) :=
+  (laplace_regularizedHGFun hb hz hs).1
+
+/-- **The Laplace transform of `𝐌` as a Gauss series.** For `Re b > 0` and `Re z > 0`, if the
+majorant series `∑ ‖𝐅ₙ(a, Re b; c) (k / Re z)ⁿ‖` converges, where `𝐅ₙ(a, x; c)` are the
+coefficients of `𝐅(a, x; c; ·)`, then `∫₀^∞ t^{b-1} e^{-zt} 𝐌(a, c, k t) dt` is the sum of
+`Γ(b) z^{-b} 𝐅ₙ(a, b; c) (k / z)ⁿ`. -/
+theorem hasSum_integral_cpow_mul_exp_neg_mul_mul_regularizedHGFun {a b c k z : ℂ}
+    (hb : 0 < b.re) (hz : 0 < z.re)
+    (hs : Summable fun n : ℕ => ‖(regularizedGaussHGFunSeries a b.re c).coeff n * (k / z.re) ^ n‖) :
+    HasSum (fun n : ℕ => Gamma b * z ^ (-b) * ((regularizedGaussHGFunSeries a b c).coeff n *
+        (k / z) ^ n))
+      (∫ t in Ioi (0 : ℝ),
+        (t : ℂ) ^ (b - 1) * exp (-(z * t)) * regularizedHGFun {a} {c} (k * t)) :=
+  (laplace_regularizedHGFun hb hz hs).2
 
 /-- **The Laplace transform of `𝐌`** (DLMF 13.10.4): for `Re b > 0` and `Re z > 1`,
 `∫₀^∞ t^{b-1} e^{-zt} 𝐌(a, b, t) dt = z^{-b} (1 - z⁻¹)^{-a}`, for every `a`. -/
@@ -196,21 +223,49 @@ theorem integral_cpow_mul_exp_neg_mul_mul_regularizedHGFun_self (a : ℂ) {b z :
     regularizedGaussHGFun_eq_one_sub_cpow_neg_div_Gamma a b hz1, one_div]
   field_simp [Gamma_ne_zero_of_re_pos hb]
 
+/-- Absolute convergence of the Laplace transform at rate one in DLMF 13.10.5.
+The proof also gives the transform. -/
+private theorem laplace_regularizedHGFun_one {a b c : ℂ} (hb : 0 < b.re)
+    (hbc : b.re < (c - a).re) :
+    IntegrableOn (fun t : ℝ =>
+      (t : ℂ) ^ (b - 1) * exp (-(t : ℂ)) * regularizedHGFun {a} {c} t) (Ioi 0) ∧
+    ∫ t in Ioi (0 : ℝ), (t : ℂ) ^ (b - 1) * exp (-(t : ℂ)) * regularizedHGFun {a} {c} t =
+      Gamma b * Gamma (c - a - b) / (Gamma (c - a) * Gamma (c - b)) := by
+  have hre : 0 < (c - a - b).re := by simp only [sub_re] at hbc ⊢; linarith
+  have h := laplace_regularizedHGFun (a := a) (c := c) (k := 1)
+    (z := 1) hb (by simp) (by
+      simpa using summable_norm_coeff_regularizedGaussHGFunSeries_mul_pow_of_re_pos (a := a)
+        (b := b.re) (c := c) (z := 1) (by simp) (by simpa using hbc))
+  simp only [one_mul, one_cpow, div_one, one_pow, mul_one] at h
+  obtain ⟨hi, h⟩ := h
+  refine ⟨hi, ?_⟩
+  rw [h.unique ((hasSum_coeff_regularizedGaussHGFunSeries_one hre).mul_left (Gamma b)),
+    mul_div_assoc]
+
+/-- Absolute convergence of the Laplace transform at rate one in DLMF 13.10.5. -/
+theorem integrableOn_cpow_mul_exp_neg_mul_regularizedHGFun {a b c : ℂ} (hb : 0 < b.re)
+    (hbc : b.re < (c - a).re) :
+    IntegrableOn (fun t : ℝ =>
+      (t : ℂ) ^ (b - 1) * exp (-(t : ℂ)) * regularizedHGFun {a} {c} t) (Ioi 0) :=
+  (laplace_regularizedHGFun_one hb hbc).1
+
 /-- **The Laplace transform of `𝐌` at the rate `1`** (DLMF 13.10.5): for `0 < Re b < Re(c - a)`,
 `∫₀^∞ t^{b-1} e^{-t} 𝐌(a, c, t) dt = Γ(b) Γ(c - a - b) / (Γ(c - a) Γ(c - b))`, for every `c`,
 including the poles of `Γ`. -/
 theorem integral_cpow_mul_exp_neg_mul_regularizedHGFun {a b c : ℂ} (hb : 0 < b.re)
     (hbc : b.re < (c - a).re) :
     ∫ t in Ioi (0 : ℝ), (t : ℂ) ^ (b - 1) * exp (-(t : ℂ)) * regularizedHGFun {a} {c} t =
-      Gamma b * Gamma (c - a - b) / (Gamma (c - a) * Gamma (c - b)) := by
-  have hre : 0 < (c - a - b).re := by simp only [sub_re] at hbc ⊢; linarith
-  have h := hasSum_integral_cpow_mul_exp_neg_mul_mul_regularizedHGFun (a := a) (c := c) (k := 1)
-    (z := 1) hb (by simp) (by
-      simpa using summable_norm_coeff_regularizedGaussHGFunSeries_mul_pow_of_re_pos (a := a)
-        (b := b.re) (c := c) (z := 1) (by simp) (by simpa using hbc))
-  simp only [one_mul, one_cpow, div_one, one_pow, mul_one] at h
-  rw [h.unique ((hasSum_coeff_regularizedGaussHGFunSeries_one hre).mul_left (Gamma b)),
-    mul_div_assoc]
+      Gamma b * Gamma (c - a - b) / (Gamma (c - a) * Gamma (c - b)) :=
+  (laplace_regularizedHGFun_one hb hbc).2
+
+/-- Absolute convergence of the Mellin transform in DLMF 13.10.10. -/
+theorem integrableOn_cpow_mul_regularizedHGFun_neg {a : ℂ} (b : ℂ) {s : ℂ} (hs : 0 < s.re)
+    (hsa : s.re < a.re) :
+    IntegrableOn (fun t : ℝ => (t : ℂ) ^ (s - 1) * regularizedHGFun {a} {b} (-(t : ℂ)))
+      (Ioi 0) := by
+  refine (integrableOn_cpow_mul_exp_neg_mul_regularizedHGFun (a := b - a) (c := b) hs
+    (by simpa using hsa)).congr_fun (fun t _ => ?_) measurableSet_Ioi
+  rw [regularizedHGFun_singleton_eq_exp_mul a b, neg_neg, ← mul_assoc]
 
 /-- **The Mellin transform of `𝐌(a, b, -t)`** (DLMF 13.10.10): for `0 < Re s < Re a`,
 `∫₀^∞ t^{s-1} 𝐌(a, b, -t) dt = Γ(s) Γ(a - s) / (Γ(a) Γ(b - s))`, for every `b`, including the
