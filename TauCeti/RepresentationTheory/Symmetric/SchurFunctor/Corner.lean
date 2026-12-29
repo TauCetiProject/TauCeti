@@ -100,8 +100,9 @@ theorem multilinearIdempotent_def :
   (rfl)
 
 /-- The multilinear idempotent is idempotent. -/
-theorem isIdempotentElem_multilinearIdempotent : IsIdempotentElem (multilinearIdempotent R w) :=
-  (orthogonalIdempotents_weightIdempotent R ι n).idem _
+theorem isIdempotentElem_multilinearIdempotent : IsIdempotentElem (multilinearIdempotent R w) := by
+  rw [multilinearIdempotent_def]
+  exact (orthogonalIdempotents_weightIdempotent R ι n).idem _
 
 variable {R w} in
 /-- An element of the corner of the multilinear idempotent vanishes on the word monomial `x_{I,J}`
@@ -114,14 +115,12 @@ theorem corner_val_apply_homogeneousWordMonomial_eq_zero
   have he := isIdempotentElem_multilinearIdempotent R w
   simp only [← Sym.sum_single_eq_sum_single_iff_exists_perm] at h
   rcases not_and_or.1 h with h | h
-  · exact (congrArg (fun g : SchurAlgebra R ι n ↦ g (homogeneousWordMonomial R ι I J))
-      (he.mul_corner_val f)).symm.trans
-        ((weightIdempotent_mul_apply_homogeneousWordMonomial _ _ I J).trans
-          (ite_eq_right (Ne.symm h)))
-  · exact (congrArg (fun g : SchurAlgebra R ι n ↦ g (homogeneousWordMonomial R ι I J))
-      (he.corner_val_mul f)).symm.trans
-        ((mul_weightIdempotent_apply_homogeneousWordMonomial _ _ I J).trans
-          (ite_eq_right (Ne.symm h)))
+  · have key := weightIdempotent_mul_apply_homogeneousWordMonomial
+      (∑ t, Finsupp.single (w t) 1) f.val I J
+    rwa [← multilinearIdempotent_def, he.mul_corner_val, ite_eq_right (Ne.symm h)] at key
+  · have key := mul_weightIdempotent_apply_homogeneousWordMonomial
+      (∑ t, Finsupp.single (w t) 1) f.val I J
+    rwa [← multilinearIdempotent_def, he.corner_val_mul, ite_eq_right (Ne.symm h)] at key
 
 variable {R w} in
 /-- The value of a Schur-algebra element on `x_{w ∘ π, w ∘ σ}` only depends on `π σ⁻¹`. -/
@@ -253,14 +252,19 @@ noncomputable def multilinearCornerEquiv :
   (AlgEquiv.ofLinearEquiv (LinearEquiv.ofBijective _ (cornerCoeff_bijective R w))
     (cornerCoeff_mul R w)).symm
 
+private theorem multilinearCornerEquiv_symm_apply
+    (f : (isIdempotentElem_multilinearIdempotent R w).Corner) :
+    (multilinearCornerEquiv R w).symm f = cornerCoeff R w f :=
+  rfl
+
 /-- The coefficients of the group-algebra element attached to a corner element `f` are the values
 of `f` on the word monomials `x_{w ∘ π, w}`. -/
 @[simp]
 theorem coeff_multilinearCornerEquiv_symm
     (f : (isIdempotentElem_multilinearIdempotent R w).Corner) (π : Equiv.Perm (Fin n)) :
     ((multilinearCornerEquiv R w).symm f).coeff π =
-      f.val (homogeneousWordMonomial R ι (w ∘ π) w) :=
-  coeff_cornerCoeff R w f π
+      f.val (homogeneousWordMonomial R ι (w ∘ π) w) := by
+  rw [multilinearCornerEquiv_symm_apply, coeff_cornerCoeff]
 
 /-- The corner element attached to `a` takes the coefficients of `a` as its values on the word
 monomials `x_{w ∘ π, w}`. -/
@@ -276,9 +280,8 @@ theorem val_multilinearCornerEquiv_single (π : Equiv.Perm (Fin n)) (r : R) :
     (multilinearCornerEquiv R w (single π r)).val = r • letterPerm R w π := by
   have h : multilinearCornerEquiv R w (single π r) =
       r • (isIdempotentElem_multilinearIdempotent R w).compress (letterPerm R w π) := by
-    rw [← AlgEquiv.eq_symm_apply, map_smul]
-    refine Eq.trans ?_ (congrArg (r • ·) (cornerCoeff_letterPerm R w π).symm)
-    rw [MonoidAlgebra.smul_single, smul_eq_mul, mul_one]
+    rw [← AlgEquiv.eq_symm_apply, map_smul, multilinearCornerEquiv_symm_apply,
+      cornerCoeff_letterPerm, MonoidAlgebra.smul_single, smul_eq_mul, mul_one]
   rw [h, IsIdempotentElem.Corner.val_smul, val_compress_letterPerm]
 
 /-- The element attached to the identity permutation is the multilinear idempotent. -/
@@ -392,8 +395,8 @@ private theorem coe_multilinearTensorEquiv (a : MonoidAlgebra R (Equiv.Perm (Fin
 @[simp]
 theorem coe_multilinearTensorEquiv_single (σ : Equiv.Perm (Fin n)) (r : R) :
     (multilinearTensorEquiv w b (single σ r) : ⨂[R] _ : Fin n, M) =
-      r • (Basis.piTensorProduct fun _ : Fin n ↦ b) (w ∘ σ) :=
-  orbitMap_single w b σ r
+      r • (Basis.piTensorProduct fun _ : Fin n ↦ b) (w ∘ σ) := by
+  rw [coe_multilinearTensorEquiv, orbitMap_single]
 
 /-- **Left multiplication in the group algebra is the action of the corner on `eT`.** -/
 theorem coe_multilinearTensorEquiv_mul (a x : MonoidAlgebra R (Equiv.Perm (Fin n))) :
