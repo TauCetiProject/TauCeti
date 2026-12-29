@@ -7,10 +7,9 @@ module
 
 public import TauCeti.Topology.Algebra.Group.PValuation
 public import Mathlib.Algebra.Module.ZMod
-public import Mathlib.GroupTheory.QuotientGroup.Basic
-public import Mathlib.Algebra.DirectSum.Module
-public import Mathlib.Algebra.Lie.Basic
-import Mathlib.Tactic.LinearCombination
+public import TauCeti.Algebra.Lie.Graded.DirectSum
+import TauCeti.GroupTheory.Commutator.Basic
+import TauCeti.GroupTheory.QuotientGroup.Basic
 
 /-!
 # The graded Lie algebra of a p-valued group over the prime field
@@ -40,42 +39,7 @@ open DirectSum
 namespace TauCeti.PValuation
 
 variable {p : ℕ} [Fact p.Prime] {G : Type*} [Group G] [TopologicalSpace G]
-  [IsTopologicalGroup G] (v : PValuation p G) {r s t : ℝ≥0} {x y : G}
-
-/-- The strict filtration subgroup at a finite weight. -/
-def filtrationGT (r : ℝ≥0) : Subgroup G where
-  carrier := {x | ↑r < v x}
-  one_mem' := by simp
-  mul_mem' hx hy := (lt_min hx hy).trans_le (v.min_le_mul _ _)
-  inv_mem' hx := by simpa using hx
-
-@[simp]
-theorem mem_filtrationGT : x ∈ v.filtrationGT r ↔ ↑r < v x :=
-  (Iff.rfl)
-
-theorem filtrationGT_le (r : ℝ≥0) : v.filtrationGT r ≤ v.filtration r :=
-  fun _ hx => (v.mem_filtration _ _).mpr (v.mem_filtrationGT.mp hx).le
-
-/-- Commuting with an arbitrary group element strictly raises any finite lower bound. -/
-theorem commutator_mem_filtrationGT (x : G) (hy : y ∈ v.filtration r) :
-    ⁅x, y⁆ ∈ v.filtrationGT r := by
-  have hx : 0 < v x := zero_le.trans_lt (v.inv_lt x)
-  rw [mem_filtrationGT]
-  exact (ENNReal.lt_add_right ENNReal.coe_ne_top hx.ne').trans_le
-    ((add_le_add_left ((v.mem_filtration _ _).mp hy) _).trans
-      ((add_comm _ _).le.trans (v.add_le_commutator x y)))
-
-instance (r : ℝ≥0) : (v.filtrationGT r).Normal where
-  conj_mem x hx y := by
-    rw [← MulAut.conj_apply, conj_eq_commutatorElement_mul]
-    exact (v.filtrationGT r).mul_mem (v.commutator_mem_filtrationGT y
-      (v.filtrationGT_le r hx)) hx
-
-theorem commutator_mem_filtration (hx : x ∈ v.filtration r) (hy : y ∈ v.filtration s) :
-    ⁅x, y⁆ ∈ v.filtration ↑(r + s) := by
-  rw [mem_filtration, ENNReal.coe_add]
-  rw [mem_filtration] at hx hy
-  exact (add_le_add hx hy).trans (v.add_le_commutator x y)
+  [IsTopologicalGroup G] (v : PValuation p G) {r s t : ℝ≥0}
 
 /-- The homogeneous component of weight `r`, written additively. -/
 abbrev gradedPiece (r : ℝ≥0) :=
@@ -86,10 +50,8 @@ instance (r : ℝ≥0) :
   mul_comm a b := by
     obtain ⟨x, rfl⟩ := QuotientGroup.mk_surjective a
     obtain ⟨y, rfl⟩ := QuotientGroup.mk_surjective b
-    rw [← commutatorElement_eq_one_iff_mul_comm, ← QuotientGroup.mk'_apply,
-      ← QuotientGroup.mk'_apply, ← map_commutatorElement, QuotientGroup.mk'_apply,
-      QuotientGroup.eq_one_iff]
-    exact v.commutator_mem_filtrationGT x y.property
+    apply Commute.eq
+    exact QuotientGroup.commute_mk_iff.mpr (v.commutator_mem_filtrationGT x y.property)
 
 /-- The symbol in weight `r` of an element in the corresponding filtration subgroup. -/
 def gradedMk (r : ℝ≥0) (x : v.filtration r) : v.gradedPiece r :=
@@ -99,10 +61,8 @@ theorem gradedMk_def (r : ℝ≥0) (x : v.filtration r) :
     v.gradedMk r x = Additive.ofMul (QuotientGroup.mk x) :=
   (rfl)
 
-theorem gradedMk_surjective (r : ℝ≥0) : Function.Surjective (v.gradedMk r) := by
-  intro a
-  obtain ⟨x, hx⟩ := QuotientGroup.mk_surjective a.toMul
-  exact ⟨x, (congrArg Additive.ofMul hx).trans (ofMul_toMul a)⟩
+theorem gradedMk_surjective (r : ℝ≥0) : Function.Surjective (v.gradedMk r) :=
+  Additive.ofMul.surjective.comp QuotientGroup.mk_surjective
 
 @[simp]
 theorem gradedMk_eq_zero_iff (a : v.filtration r) :
@@ -112,8 +72,8 @@ theorem gradedMk_eq_zero_iff (a : v.filtration r) :
 
 theorem gradedMk_eq_gradedMk_iff (a b : v.filtration r) :
     v.gradedMk r a = v.gradedMk r b ↔ ↑r < v ((a : G)⁻¹ * b) := by
-  rw [gradedMk_def, gradedMk_def, Additive.ofMul.apply_eq_iff_eq, QuotientGroup.eq,
-    Subgroup.mem_subgroupOf, mem_filtrationGT, Subgroup.coe_mul, Subgroup.coe_inv]
+  rw [gradedMk_def, gradedMk_def, Additive.ofMul.apply_eq_iff_eq,
+    QuotientGroup.eq_subgroupOf, QuotientGroup.eq, mem_filtrationGT]
 
 @[simp]
 theorem gradedMk_mul (a b : v.filtration r) :
@@ -148,42 +108,42 @@ instance (r : ℝ≥0) : Module (ZMod p) (v.gradedPiece r) :=
 theorem gradedMk_conj (a : v.filtration r) (g : G)
     (h : g * (a : G) * g⁻¹ ∈ v.filtration r) :
     v.gradedMk r ⟨g * (a : G) * g⁻¹, h⟩ = v.gradedMk r a := by
-  have hc := v.commutator_mem_filtrationGT g a.property
-  let c : v.filtration r := ⟨⁅g, (a : G)⁆, v.filtrationGT_le r hc⟩
-  have he : (⟨g * (a : G) * g⁻¹, h⟩ : v.filtration r) = c * a :=
-    Subtype.ext conj_eq_commutatorElement_mul
-  rw [he, gradedMk_mul, (v.gradedMk_eq_zero_iff c).mpr hc, zero_add]
+  rw [gradedMk_def, gradedMk_def, Additive.ofMul.apply_eq_iff_eq,
+    QuotientGroup.eq_iff_div_mem, div_eq_mul_inv]
+  exact v.commutator_mem_filtrationGT g a.property
 
 section Lift
 
-variable {A : Type*} [AddGroup A] (f : v.filtration r → A)
+variable {A : Type*} [AddMonoid A]
+
+/-- Additive maps from a graded piece are determined by their values on symbols. -/
+theorem gradedPiece_ext {φ ψ : v.gradedPiece r →+ A}
+    (h : ∀ a, φ (v.gradedMk r a) = ψ (v.gradedMk r a)) : φ = ψ := by
+  refine AddMonoidHom.ext fun z => ?_
+  obtain ⟨a, rfl⟩ := v.gradedMk_surjective r z
+  exact h a
+
+variable (f : v.filtration r → A)
   (hm : ∀ a b, f (a * b) = f a + f b)
   (hz : ∀ a, ↑r < v a.val → f a = 0)
 
 /-- Descend an additive function on the filtration term that kills the strict term. -/
 def gradedLift : v.gradedPiece r →+ A :=
   MonoidHom.toAdditiveLeft (QuotientGroup.lift _
-    (MonoidHom.mk' (fun a => Multiplicative.ofAdd (f a)) fun a b => by
-      simp only [hm, ofAdd_add]) (by
+    { toFun := fun a => Multiplicative.ofAdd (f a)
+      map_one' := by simp only [hz 1 (by simp), ofAdd_zero]
+      map_mul' := fun a b => by simp only [hm, ofAdd_add] } (by
         intro a ha
-        rw [MonoidHom.mem_ker, MonoidHom.mk'_apply, hz a ha, ofAdd_zero]))
+        change Multiplicative.ofAdd (f a) = 1
+        rw [hz a (v.mem_filtrationGT.mp ha), ofAdd_zero]))
 
 @[simp]
 theorem gradedLift_gradedMk (a : v.filtration r) :
-    v.gradedLift f hm hz (v.gradedMk r a) = f a :=
-  (rfl)
+    v.gradedLift f hm hz (v.gradedMk r a) = f a := by
+  simp only [gradedLift, gradedMk_def, MonoidHom.toAdditiveLeft_apply_apply, toMul_ofMul,
+    QuotientGroup.lift_mk, MonoidHom.coe_mk, OneHom.coe_mk, toAdd_ofAdd]
 
 end Lift
-
-/-- The commutator of representatives in the filtration at the sum of the weights. -/
-def filteredCommutator (a : v.filtration r) (b : v.filtration s) :
-    v.filtration ↑(r + s) :=
-  ⟨⁅(a : G), (b : G)⁆, v.commutator_mem_filtration a.property b.property⟩
-
-@[simp]
-theorem coe_filteredCommutator (a : v.filtration r) (b : v.filtration s) :
-    (v.filteredCommutator a b : G) = ⁅(a : G), (b : G)⁆ :=
-  (rfl)
 
 private theorem symbol_mul_left (a b : v.filtration r) (c : v.filtration s) :
     v.gradedMk (r + s) (v.filteredCommutator (a * b) c) =
@@ -191,9 +151,10 @@ private theorem symbol_mul_left (a b : v.filtration r) (c : v.filtration s) :
         v.gradedMk (r + s) (v.filteredCommutator b c) := by
   have h := Subgroup.Normal.conj_mem
     _ (v.filteredCommutator b c).property (a : G)
-  have e : v.filteredCommutator (a * b) c = ⟨_, h⟩ * v.filteredCommutator a c :=
-    Subtype.ext (commutatorElement_mul_left_eq_conj_mul (a : G) b c)
-  rw [e, gradedMk_mul, gradedMk_conj]
+  have e : v.filteredCommutator (a * b) c = ⟨_, h⟩ * v.filteredCommutator a c := by
+    apply Subtype.ext
+    simp only [coe_filteredCommutator, Subgroup.coe_mul, commutatorElement_mul_left_eq_conj_mul]
+  erw [e, gradedMk_mul, gradedMk_conj]
   exact add_comm _ _
 
 private theorem symbol_mul_right (a : v.filtration r) (b c : v.filtration s) :
@@ -206,33 +167,31 @@ private theorem symbol_mul_right (a : v.filtration r) (b c : v.filtration s) :
     apply Subtype.ext
     simp only [coe_filteredCommutator, Subgroup.coe_mul,
       commutatorElement_mul_right_eq_mul_conj, mul_assoc]
-  rw [e, gradedMk_mul, gradedMk_conj]
+  erw [e, gradedMk_mul, gradedMk_conj]
 
 private def bracketRight (s : ℝ≥0) (a : v.filtration r) :
     v.gradedPiece s →+ v.gradedPiece (r + s) :=
   v.gradedLift (fun b => v.gradedMk _ (v.filteredCommutator a b)) (v.symbol_mul_right a)
     fun b hb => by
-      rw [gradedMk_eq_zero_iff, coe_filteredCommutator, ENNReal.coe_add]
+      erw [gradedMk_eq_zero_iff, coe_filteredCommutator, ENNReal.coe_add]
       exact (ENNReal.add_lt_add_left ENNReal.coe_ne_top hb).trans_le
         ((add_le_add_left ((v.mem_filtration _ _).mp a.property) _).trans
           (v.add_le_commutator a b))
 
 private theorem bracketRight_mk (a : v.filtration r) (b : v.filtration s) :
-    v.bracketRight s a (v.gradedMk s b) = v.gradedMk (r + s) (v.filteredCommutator a b) :=
-  (rfl)
+    v.bracketRight s a (v.gradedMk s b) = v.gradedMk (r + s) (v.filteredCommutator a b) := by
+  rw [bracketRight, gradedLift_gradedMk]
 
 /-- The biadditive commutator pairing between homogeneous components. -/
 def gradedBracket (r s : ℝ≥0) :
     v.gradedPiece r →+ v.gradedPiece s →+ v.gradedPiece (r + s) :=
   v.gradedLift (v.bracketRight s) (by
     intro a b
-    refine AddMonoidHom.ext fun z => ?_
-    obtain ⟨c, rfl⟩ := v.gradedMk_surjective s z
+    refine v.gradedPiece_ext fun c => ?_
     simp only [_root_.add_apply, bracketRight_mk, symbol_mul_left]) (by
     intro a ha
-    refine AddMonoidHom.ext fun z => ?_
-    obtain ⟨b, rfl⟩ := v.gradedMk_surjective s z
-    rw [_root_.zero_apply, bracketRight_mk, gradedMk_eq_zero_iff,
+    refine v.gradedPiece_ext fun b => ?_
+    erw [_root_.zero_apply, bracketRight_mk, gradedMk_eq_zero_iff,
       coe_filteredCommutator, ENNReal.coe_add]
     exact (ENNReal.add_lt_add_right ENNReal.coe_ne_top ha).trans_le
       ((add_le_add_right ((v.mem_filtration _ _).mp b.property) _).trans
@@ -241,16 +200,22 @@ def gradedBracket (r s : ℝ≥0) :
 @[simp]
 theorem gradedBracket_gradedMk (a : v.filtration r) (b : v.filtration s) :
     v.gradedBracket r s (v.gradedMk r a) (v.gradedMk s b) =
-      v.gradedMk (r + s) (v.filteredCommutator a b) :=
-  (rfl)
+      v.gradedMk (r + s) (v.filteredCommutator a b) := by
+  rw [gradedBracket, gradedLift_gradedMk, bracketRight_mk]
+
+/-- The homogeneous commutator pairing is alternating, including in characteristic two. -/
+@[simp]
+theorem gradedBracket_self (a : v.gradedPiece r) : v.gradedBracket r r a a = 0 := by
+  obtain ⟨b, rfl⟩ := v.gradedMk_surjective r a
+  have h : v.filteredCommutator b b = 1 := Subtype.ext (by simp)
+  erw [gradedBracket_gradedMk, h, gradedMk_one]
 
 /-- The associated graded vector space, indexed by finite nonnegative weights. -/
 abbrev Graded := ⨁ r, v.gradedPiece r
 
 /-- The biadditive extension of the homogeneous bracket to the direct sum. -/
 def gradedLieBracket : v.Graded →+ v.Graded →+ v.Graded :=
-  toAddMonoid fun r => (toAddMonoid fun s =>
-    ((v.gradedBracket r s).compr₂ (of v.gradedPiece (r + s))).flip).flip
+  DirectSum.bracketOfGraded (· + ·) v.gradedBracket
 
 /-- The bracket on the direct sum extends the commutator pairing. -/
 instance : Bracket v.Graded v.Graded where
@@ -312,60 +277,20 @@ private theorem bracket_jacobi_mk (a : v.filtration r) (b : v.filtration s)
   rw [e _ c b, e (v.gradedBracket s t _ _) a c, e (v.gradedBracket t r _ _) b a]
   simp only [gradedBracket_gradedMk]
   apply v.of_mk_add_of_mk_add_of_mk (by ac_rfl) (by ac_rfl)
-  simp only [coe_filteredCommutator, commutatorElement_commutatorElement_conj_mul]
-
-private theorem bracket_jacobi (x y z : v.Graded) :
-    v.gradedLieBracket (v.gradedLieBracket x y) z + v.gradedLieBracket (v.gradedLieBracket y z) x +
-      v.gradedLieBracket (v.gradedLieBracket z x) y = 0 := by
-  induction x using DirectSum.induction_on with
-  | zero => simp only [map_zero, _root_.zero_apply, add_zero]
-  | add x x' hx hx' =>
-    simp only [map_add, _root_.add_apply] at *
-    linear_combination (norm := abel) hx + hx'
-  | of r a =>
-    induction y using DirectSum.induction_on with
-    | zero => simp only [map_zero, _root_.zero_apply, add_zero]
-    | add y y' hy hy' =>
-      simp only [map_add, _root_.add_apply] at *
-      linear_combination (norm := abel) hy + hy'
-    | of s b =>
-      induction z using DirectSum.induction_on with
-      | zero => simp only [map_zero, _root_.zero_apply, add_zero]
-      | add z z' hz hz' =>
-        simp only [map_add, _root_.add_apply] at *
-        linear_combination (norm := abel) hz + hz'
-      | of t c =>
-        obtain ⟨a, rfl⟩ := v.gradedMk_surjective r a
-        obtain ⟨b, rfl⟩ := v.gradedMk_surjective s b
-        obtain ⟨c, rfl⟩ := v.gradedMk_surjective t c
-        simp only [gradedLieBracket_apply, of_lie_of]
-        exact v.bracket_jacobi_mk a b c
+  repeat' erw [coe_filteredCommutator]
+  exact commutatorElement_commutatorElement_conj_mul (a : G) b c
 
 /-- The associated graded Lie ring of the valuation filtration. -/
-instance : LieRing v.Graded where
-  add_lie x y z := by
-    simp only [Bracket.bracket, map_add, _root_.add_apply]
-  lie_add x y z := map_add (v.gradedLieBracket x) y z
-  lie_self x := by
-    simp only [← gradedLieBracket_apply]
-    induction x using DirectSum.induction_on with
-    | zero => simp
-    | of r a =>
-      obtain ⟨b, rfl⟩ := v.gradedMk_surjective r a
-      have h : v.filteredCommutator b b = 1 := Subtype.ext (by simp)
-      rw [gradedLieBracket_apply, of_lie_of, gradedBracket_gradedMk, h, gradedMk_one, map_zero]
-    | add x y hx hy =>
-      simp only [map_add, _root_.add_apply, hx, hy, zero_add, add_zero]
-      rw [← AddMonoidHom.flip_apply v.gradedLieBracket x y, bracket_flip,
-        _root_.neg_apply v.gradedLieBracket, _root_.neg_apply, add_neg_cancel]
-  leibniz_lie x y z := by
-    have swap (a b) : v.gradedLieBracket b a = -v.gradedLieBracket a b := by
-      rw [← AddMonoidHom.flip_apply, bracket_flip,
-        _root_.neg_apply v.gradedLieBracket, _root_.neg_apply]
-    simp only [← gradedLieBracket_apply]
-    rw [swap (v.gradedLieBracket y z) x, swap (v.gradedLieBracket x z) y, swap z x,
-      map_neg, _root_.neg_apply]
-    linear_combination (norm := abel) -v.bracket_jacobi x y z
+instance : LieRing v.Graded :=
+  DirectSum.lieRingOfHomogeneous v.gradedLieBracket (by exact v.bracket_flip) (by
+    intro r a
+    rw [gradedLieBracket_apply, of_lie_of, gradedBracket_self, map_zero]) (by
+    intro r s t a b c
+    obtain ⟨a, rfl⟩ := v.gradedMk_surjective r a
+    obtain ⟨b, rfl⟩ := v.gradedMk_surjective s b
+    obtain ⟨c, rfl⟩ := v.gradedMk_surjective t c
+    simp only [gradedLieBracket_apply, of_lie_of]
+    exact v.bracket_jacobi_mk a b c)
 
 /-- The commutator makes the associated graded vector space a Lie algebra over the prime field. -/
 instance : LieAlgebra (ZMod p) v.Graded where
