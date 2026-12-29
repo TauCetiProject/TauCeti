@@ -9,6 +9,7 @@ public import Mathlib.Probability.Moments.SubGaussian
 import Mathlib.Probability.Distributions.Bernoulli
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.Exp.Chord
+import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
 import TauCeti.MeasureTheory.Function.ConditionalExpectation
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.Order
 import TauCeti.MeasureTheory.Function.LpSeminorm.Exp
@@ -370,13 +371,10 @@ theorem hasSubgaussianMGF_sum_range_of_predictable_mem_Icc (hμ : μ Set.univ �
   | succ n hn =>
     have hS := hn (fun i hi ↦ hY i (by lia)) (fun i hi ↦ hint i (by lia))
       (fun i hi ↦ hA i (by lia)) (fun i hi ↦ hbound i (by lia)) fun i hi ↦ hmean i (by lia)
-    have hSm : AEStronglyMeasurable[ℱ n] (fun ω ↦ ∑ i ∈ Finset.range n, Y i ω) μ := by
-      -- `Finset.aestronglyMeasurable_fun_sum` is only stated for the σ-algebra of the measure.
-      rw [← Finset.sum_fn]
-      refine Finset.sum_induction _ (AEStronglyMeasurable[ℱ n] · μ) (fun _ _ ↦ .add)
-        aestronglyMeasurable_zero fun i hi ↦ ?_
-      have hi := Finset.mem_range.1 hi
-      exact (hY i (by lia)).mono (ℱ.mono hi)
+    have hSm : AEStronglyMeasurable[ℱ n] (fun ω ↦ ∑ i ∈ Finset.range n, Y i ω) μ :=
+      Finset.aestronglyMeasurable_fun_sum' _ fun i hi ↦ by
+        have hi := Finset.mem_range.1 hi
+        exact (hY i (by lia)).mono (ℱ.mono hi)
     simp_rw [Finset.sum_range_succ _ n]
     exact hS.add_of_condExp_eq_zero (mΩ := mΩ) (ℱ.le n) hSm
       (hint n n.lt_succ_self) (hA n n.lt_succ_self) (hbound n n.lt_succ_self)
