@@ -106,20 +106,9 @@ variable {U : Ultrafilter {s : Set A // #s < κ}}
 diagonal intersections. -/
 theorem isNormalFine_iff_diag_mem :
     U.IsNormalFine ↔ U.IsFine ∧
-      ∀ f : A → Set {s : Set A // #s < κ}, (∀ a, f a ∈ U) → {s | ∀ a ∈ s.val, s ∈ f a} ∈ U := by
-  refine (isNormalFine_iff U).trans (and_congr_right fun _ ↦ ⟨fun h f hf ↦ ?_, fun h g hg ↦ ?_⟩)
-  · by_contra hdiag
-    have hc : ∀ᶠ s in U, ∃ a ∈ s.val, s ∉ f a := by
-      filter_upwards [compl_mem_iff_notMem.mpr hdiag] with s hs
-      simpa using hs
-    have : Nonempty A := let ⟨_, a, _⟩ := hc.exists; ⟨a⟩
-    choose! g hg using fun s (hs : ∃ a ∈ s.val, s ∉ f a) ↦ hs
-    obtain ⟨a, ha⟩ := h g (hc.mono fun s hs ↦ (hg s hs).1)
-    obtain ⟨s, ⟨hs, rfl⟩, hsf⟩ := ((hc.and ha).and (hf a)).exists
-    exact (hg s hs).2 hsf
-  · by_contra! hne
-    obtain ⟨s, hs, hgs⟩ := U.nonempty_of_mem (U.inter_mem (h (fun a ↦ {s | g s ≠ a}) hne) hg)
-    exact hs (g s) hgs rfl
+      ∀ f : A → Set {s : Set A // #s < κ}, (∀ a, f a ∈ U) → {s | ∀ a ∈ s.val, s ∈ f a} ∈ U :=
+  (isNormalFine_iff U).trans <| and_congr_right fun _ ↦
+    forall_exists_eventually_eq_iff_forall_diag_mem fun a (s : {s : Set A // #s < κ}) ↦ a ∈ s.val
 
 /-- A normal ultrafilter is closed under diagonal intersections. -/
 theorem IsNormalFine.diag_mem (hU : U.IsNormalFine) {f : A → Set {s : Set A // #s < κ}}
