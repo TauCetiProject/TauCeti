@@ -31,7 +31,7 @@ the closure with small extended symbol
 (`TauCeti.exists_mem_norm_sub_le_of_forall_norm_chartFrameReading_continuousSymbolExtension_le`),
 and the elements with vanishing extended symbol lie in `𝒦` when `𝒦` is closed
 (`TauCeti.mem_of_continuousSymbolExtension_eq_zero`). If
-moreover `H` is complete, `𝒦` is a subspace consisting of elements of the closure with vanishing
+moreover `H` is complete, `𝒦` consists of elements of the closure with vanishing
 symbol, and every continuous symbol is a limit of symbols `σ u`, then the extended symbol map is
 surjective, by successive approximation
 (`AddMonoidHom.exists_apply_eq_of_mem_closure_range`,
@@ -462,24 +462,21 @@ private theorem partitionReading_apply
       chartFrameReading (T z.1) (T' z.1) (c z.1) G.val z.2 :=
   rfl
 
-include hc hθ hθT in
+include hc hθ hθT hlow in
 /-- **Surjectivity of the extended symbol map.** Let `H` be complete, and let `cᵢ` be charts with
 cutoffs `θᵢ` whose pullbacks add up to `1`, supported over trivializations `Tᵢ`, `T'ᵢ` of `E`, `F`.
 Suppose that
 
-* a bound `r` for the readings of `σ u` at the unit frequencies over the supports of the `θᵢ` gives
-  an element of a subspace `𝒦` at distance at most `C r` from `R u`;
+* a bound `r > 0` for the readings of `σ u` at the unit frequencies over the supports of the `θᵢ`
+  gives an element of a subset `𝒦` at distance at most `C r` from `R u`;
 * `𝒦` lies in the closure of the range of `R`, and its elements have vanishing extended symbol;
 * the readings of every continuous homogeneous symbol at these frequencies are uniform limits of the
   readings of symbols `σ u`.
 
 Then every continuous homogeneous symbol is the extended symbol of an element of the closure of the
 range of `R`. -/
-theorem continuousSymbolExtension_surjective [CompleteSpace H] {𝒦 : Submodule ℂ H} {C : ℝ}
-    (hlow : ∀ u r, 0 ≤ r → (∀ i, ∀ y ∈ tsupport (θ i), ∀ η : CoordinateSpace n, ‖η‖ = 1 →
-      ‖chartFrameReading (T i) (T' i) (c i) (σ u).val (y, η)‖ ≤ r) →
-        ∃ k ∈ 𝒦, ‖R u - k‖ ≤ C * r)
-    (h𝒦R : 𝒦 ≤ R.rangeClosure)
+theorem continuousSymbolExtension_surjective [CompleteSpace H]
+    (h𝒦R : 𝒦 ⊆ (R.rangeClosure : Set H))
     (h𝒦 : ∀ S : R.rangeClosure, (S : H) ∈ 𝒦 → continuousSymbolExtension h S = 0)
     (happrox : ∀ G ∈ continuousSectionHomogeneousCotangentSymbols n V E W F m, ∀ δ > 0, ∃ u,
       ∀ i, ∀ y ∈ tsupport (θ i), ∀ η : CoordinateSpace n, ‖η‖ = 1 →
@@ -516,7 +513,10 @@ theorem continuousSymbolExtension_surjective [CompleteSpace H] {𝒦 : Submodule
     R.toRangeClosure.toAddMonoidHom (C := C) (fun u ↦ ?_)
     (Metric.mem_closure_range_iff.2 fun δ hδ ↦ ?_)
   · set g := ρ.comp (continuousSymbolExtension h).toAddMonoidHom (R.toRangeClosure.toAddMonoidHom u)
-    obtain ⟨k, hk, hkC⟩ := hlow u ‖g‖ (norm_nonneg g) fun i y hy η hη ↦ by
+    -- A vanishing reading is lifted by `0`.
+    rcases eq_or_ne g 0 with hg | hg
+    · exact ⟨0, by rw [map_zero, hg], by rw [norm_zero, hg, norm_zero, mul_zero]⟩
+    obtain ⟨k, hk, hkC⟩ := hlow u ‖g‖ (norm_pos_iff.2 hg) fun i y hy η hη ↦ by
       have h₁ := g.norm_coe_le_norm ⟨i, (y, η), hy, by simpa using hη⟩
       simpa only [g, ρ, AddMonoidHom.comp_apply, LinearMap.toAddMonoidHom_coe,
         partitionReading_apply, continuousSymbolExtension_toRangeClosure] using h₁

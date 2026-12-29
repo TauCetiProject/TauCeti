@@ -510,7 +510,7 @@ theorem sectionClassicalClosurePrincipalSymbol_surjective : Function.Surjective
   refine continuousSymbolExtension_surjective
     (isReadingBounded_sectionChartSobolevExtensionLinearMap he ψ t ρ hρ b he' φ t' χ hχ b' hψ hρψ
       hφ hχφ m s hq) hc (fun i ↦ trivializationAt V E (x i))
-    (fun i ↦ trivializationAt W F (x i)) hθ hθT hC
+    (fun i ↦ trivializationAt W F (x i)) hθ hθT (fun P r hr ↦ hC P r hr.le)
     (compactOperator_le_sectionClassicalPseudodifferentialOperatorClosure he ψ t ρ hρ b he' φ t' χ
       hχ b' hψ hρψ m s hq)
     (fun T hT ↦
