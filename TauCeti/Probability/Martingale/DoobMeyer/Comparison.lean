@@ -80,6 +80,13 @@ private lemma ofReal_smoothTransitionIntegral_add_setLIntegral_le [MeasurableSpa
   simpa only [h_arg, sub_self, smoothTransitionIntegral_of_nonpos le_rfl, ENNReal.ofReal_zero,
     zero_add, deriv_smoothTransitionIntegral, stieltjesMeasureOfMono_sub_const] using h
 
+omit [SecondCountableTopology ι] [CompactIccSpace ι] in
+/-- If `B - A` is predictable and every `A t` is measurable, then every `B t` is measurable. -/
+private lemma IsStronglyPredictable.measurable_of_sub [MeasurableSpace ι] [BorelSpace ι]
+    (hBA : IsStronglyPredictable 𝓕 (B - A)) (hA : ∀ t, Measurable (A t)) (t : ι) :
+    Measurable (B t) := by
+  simpa using ((hBA.stronglyAdapted t).mono (𝓕.le t)).measurable.add (hA t)
+
 /-- The comparison at two fixed times `a ≤ b`: if the Doléans measure of `A` is at most the one of
 `B` on the predictable σ-algebra and `B - A` is predictable, then almost surely the increment of `A`
 on `(a, b]` is at most the increment of `B`. -/
@@ -87,12 +94,12 @@ private lemma IsStronglyPredictable.ae_sub_apply_le_of_trim_doleansMeasureOfMono
     [MeasurableSpace ι] [BorelSpace ι] [SFinite P] (hBA : IsStronglyPredictable 𝓕 (B - A))
     (hA : ∀ t, Measurable (A t)) (hA_mono : ∀ ω, Monotone (A · ω))
     (hA_rc : ∀ ω, IsRightContinuous (A · ω))
-    (hB : ∀ t, Measurable (B t)) (hB_mono : ∀ ω, Monotone (B · ω))
-    (hB_rc : ∀ ω, IsRightContinuous (B · ω))
+    (hB_mono : ∀ ω, Monotone (B · ω)) (hB_rc : ∀ ω, IsRightContinuous (B · ω))
     (h : (P.doleansMeasureOfMono A).trim 𝓕.predictable_le_prod
       ≤ (P.doleansMeasureOfMono B).trim 𝓕.predictable_le_prod)
     {a b : ι} (hab : a ≤ b) (hint : Integrable (fun ω ↦ A b ω - A a ω) P) :
     ∀ᵐ ω ∂P, (B - A) a ω ≤ (B - A) b ω := by
+  have hB := hBA.measurable_of_sub hA
   have hA_meas := measurable_stieltjesMeasureOfMono hA hA_mono hA_rc
   -- the integrand is equal on `(a, b] × Ω` to a predictable process
   let H (t : ι) (ω : Ω) : ℝ≥0∞ := ENNReal.ofReal (Real.smoothTransition ((B - A) a ω - (B - A) t ω))
@@ -148,13 +155,12 @@ theorem IsStronglyPredictable.ae_monotone_sub_of_trim_doleansMeasureOfMono_le
     (hA : ∀ t, Measurable (A t)) (hA_mono : ∀ ω, Monotone (A · ω))
     (hA_rc : ∀ ω, IsRightContinuous (A · ω))
     (hA_int : ∀ t, Integrable (fun ω ↦ A t ω - A ⊥ ω) P)
-    (hB : ∀ t, Measurable (B t)) (hB_mono : ∀ ω, Monotone (B · ω))
-    (hB_rc : ∀ ω, IsRightContinuous (B · ω))
+    (hB_mono : ∀ ω, Monotone (B · ω)) (hB_rc : ∀ ω, IsRightContinuous (B · ω))
     (h : (P.doleansMeasureOfMono A).trim 𝓕.predictable_le_prod
       ≤ (P.doleansMeasureOfMono B).trim 𝓕.predictable_le_prod) :
     ∀ᵐ ω ∂P, Monotone ((B - A) · ω) :=
   Probability.ae_monotone_of_ae_le_of_isRightContinuous
-    (fun s t hst ↦ hBA.ae_sub_apply_le_of_trim_doleansMeasureOfMono_le hA hA_mono hA_rc hB hB_mono
+    (fun s t hst ↦ hBA.ae_sub_apply_le_of_trim_doleansMeasureOfMono_le hA hA_mono hA_rc hB_mono
       hB_rc h hst (((hA_int t).sub (hA_int s)).congr (ae_of_all _ fun ω ↦ by simp)))
     (ae_of_all _ fun ω ↦ (hB_rc ω).sub (hA_rc ω))
 
@@ -166,15 +172,15 @@ theorem IsStronglyPredictable.ae_monotone_sub_iff_trim_doleansMeasureOfMono_le
     (hA : ∀ t, Measurable (A t)) (hA_mono : ∀ ω, Monotone (A · ω))
     (hA_rc : ∀ ω, IsRightContinuous (A · ω))
     (hA_int : ∀ t, Integrable (fun ω ↦ A t ω - A ⊥ ω) P)
-    (hB : ∀ t, Measurable (B t)) (hB_mono : ∀ ω, Monotone (B · ω))
-    (hB_rc : ∀ ω, IsRightContinuous (B · ω)) :
+    (hB_mono : ∀ ω, Monotone (B · ω)) (hB_rc : ∀ ω, IsRightContinuous (B · ω)) :
     (∀ᵐ ω ∂P, Monotone ((B - A) · ω)) ↔
       (P.doleansMeasureOfMono A).trim 𝓕.predictable_le_prod
         ≤ (P.doleansMeasureOfMono B).trim 𝓕.predictable_le_prod := by
   refine ⟨fun h ↦ trim_mono 𝓕.predictable_le_prod (Measure.doleansMeasureOfMono_mono
-      (measurable_stieltjesMeasureOfMono hB hB_mono hB_rc) le_rfl (h.mono fun ω hω ↦
+      (measurable_stieltjesMeasureOfMono (hBA.measurable_of_sub hA) hB_mono hB_rc) le_rfl
+      (h.mono fun ω hω ↦
         (hA_mono ω).stieltjesMeasureOfMono_le_of_monotone_sub (hA_rc ω) (hB_rc ω) hω)),
-    hBA.ae_monotone_sub_of_trim_doleansMeasureOfMono_le hA hA_mono hA_rc hA_int hB hB_mono hB_rc⟩
+    hBA.ae_monotone_sub_of_trim_doleansMeasureOfMono_le hA hA_mono hA_rc hA_int hB_mono hB_rc⟩
 
 /-- **A predictable submartingale of finite variation is nondecreasing.** Let `A` and `B` have
 nondecreasing right-continuous paths and let the increments `A t - A ⊥` be integrable. If `B - A` is
@@ -188,9 +194,7 @@ theorem Submartingale.ae_monotone_of_isStronglyPredictable_sub [SigmaFiniteFiltr
     ∀ᵐ ω ∂P, Monotone ((B - A) · ω) := by
   borelize ι
   have hP : SigmaFinite P := .of_trim (𝓕.le ⊥)
-  have hB (t : ι) : Measurable (B t) := by
-    simpa using ((hBA.stronglyMeasurable t).mono (𝓕.le t)).measurable.add (hA t)
-  exact hBA_pred.ae_monotone_sub_of_trim_doleansMeasureOfMono_le hA hA_mono hA_rc hA_int hB hB_mono
+  exact hBA_pred.ae_monotone_sub_of_trim_doleansMeasureOfMono_le hA hA_mono hA_rc hA_int hB_mono
     hB_rc (hBA.trim_doleansMeasureOfMono_le hA hA_mono hA_rc hA_int hB_mono hB_rc)
 
 /-- **Domination of the increments of a predictable process of finite variation.** Let `B`, `C₁` and

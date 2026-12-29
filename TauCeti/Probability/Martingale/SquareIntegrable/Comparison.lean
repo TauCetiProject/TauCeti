@@ -84,7 +84,7 @@ theorem ae_monotone_sub_of_setLIntegral_eNorm_sub_sq_le [MeasurableSpace ι] [Bo
     have hA_int (t : ι) : Integrable (A t) P :=
       ((hY_two t).norm.integrable_sq.sub (hYA.integrable t)).congr (ae_of_all _ fun ω ↦ by simp)
     exact (hA_int t).sub (hA_int ⊥)
-  refine hKA.ae_monotone_sub_of_trim_doleansMeasureOfMono_le hA hA_mono hA_rc hA_int hK hK_mono
+  refine hKA.ae_monotone_sub_of_trim_doleansMeasureOfMono_le hA hA_mono hA_rc hA_int hK_mono
     hK_rc (Measure.trim_doleansMeasureOfMono_le_of_forall_Ioc_prod (fun t ↦ ?_)
       fun a b hab S hS ↦ ?_)
   · exact (Measure.integrable_sub_iff_doleansMeasureOfMono_ne_top hK hK_mono hK_rc bot_le).1

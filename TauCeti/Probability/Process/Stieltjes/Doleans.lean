@@ -9,7 +9,7 @@ public import Mathlib.Probability.Martingale.Basic
 public import TauCeti.Probability.Kernel.Composition.Swap
 public import TauCeti.Probability.Kernel.Stieltjes
 public import TauCeti.Probability.Process.Predictable.Basic
-import TauCeti.MeasureTheory.Measure.Typeclasses.SFinite
+import TauCeti.MeasureTheory.Measure.Domination
 import TauCeti.Probability.Kernel.Composition.MeasureCompProd
 import TauCeti.Probability.Martingale.Basic
 
