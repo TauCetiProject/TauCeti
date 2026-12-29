@@ -28,9 +28,12 @@ applications to `Λ`-periodic functions on `E`.
 ## Main results
 
 * `AddSubgroup.exists_encard_vadd_mem_preimage_spanProjection_le`: a point lies in boundedly many
-  translates of the tube over a compact set.
+  translates of the tube over a compact set. `AddSubgroup.exists_encard_spanProjection_sub_mem_le`
+  is the same statement with the periods subtracted.
 * `AddSubgroup.finite_setOf_exists_spanProjection_sub_mem`: only finitely many translates of the
   tube over a compact set meet a compact set.
+* `AddSubgroup.norm_sub_spanProjection_le`: the distance of a point to the span of `Λ` is at most
+  its distance to an element of `Λ`.
 -/
 
 public section
@@ -70,6 +73,12 @@ theorem spanProjection_sub (x : E) (a : Λ) :
     spanProjection Λ (x - a) = spanProjection Λ x - periodInSpan a := by
   rw [map_sub, spanProjection_coe]
 
+/-- The distance of a point to the span of the periods is at most its distance to a period. -/
+theorem norm_sub_spanProjection_le (x : E) (a : Λ) : ‖x - spanProjection Λ x‖ ≤ ‖x - a‖ := by
+  rw [← Submodule.starProjection_apply, ← dist_eq_norm, Submodule.dist_starProjection_eq_infDist,
+    ← dist_eq_norm]
+  exact Metric.infDist_le_dist_of_mem (Submodule.subset_span a.property)
+
 variable [DiscreteTopology Λ] {K : Set (Submodule.span ℝ (Λ : Set E))}
 
 variable (Λ) in
@@ -81,6 +90,20 @@ theorem exists_encard_vadd_mem_preimage_spanProjection_le (hK : IsCompact K) :
   refine ⟨spanProjection Λ (a +ᵥ x), ha, ?_⟩
   rw [AddSubgroup.vadd_def, vadd_eq_add, map_add, spanProjection_coe, Submodule.coe_add,
     AddSubgroup.vadd_def, vadd_eq_add]
+
+variable (Λ) in
+/-- A point lies in boundedly many translates of the tube over a compact set. This is
+`exists_encard_vadd_mem_preimage_spanProjection_le` with the periods subtracted. -/
+theorem exists_encard_spanProjection_sub_mem_le (hK : IsCompact K) :
+    ∃ N : ℕ, ∀ x : E, {a : Λ | spanProjection Λ (x - a) ∈ K}.encard ≤ N := by
+  obtain ⟨N, hN⟩ := Λ.exists_encard_vadd_mem_preimage_spanProjection_le hK
+  refine ⟨N, fun x ↦ ?_⟩
+  have hset : {a : Λ | spanProjection Λ (x - a) ∈ K} =
+      Neg.neg ⁻¹' {a : Λ | a +ᵥ x ∈ spanProjection Λ ⁻¹' K} := by
+    ext a
+    simp [AddSubgroup.vadd_def, sub_eq_neg_add, -AddSubgroup.spanProjection_coe]
+  rw [hset, encard_preimage_of_injective_subset_range neg_injective (by simp)]
+  exact hN x
 
 variable (Λ) in
 /-- Only finitely many translates of the tube over a compact set meet a compact set. -/

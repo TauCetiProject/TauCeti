@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumericalAnalysis.FiniteElement.RaviartThomas.Interpolation
-import TauCeti.Geometry.Euclidean.Volume.Measure
 
 /-!
 # Stability of Raviart–Thomas interpolation on a fixed simplex
@@ -163,8 +162,7 @@ theorem exists_norm_raviartThomasInterpolant_le :
     simpa only [norm_norm] using hu
   · intro i
     have hai := Finset.single_le_sum (fun j _ ↦ ha j) (Finset.mem_univ i)
-    refine bound (Measure.euclideanHausdorffMeasure_lt_top_iff.2
-      ((K.faceOpposite i).hausdorffMeasure_closedInterior_lt_top le_rfl))
+    refine bound (K.faceOpposite i).euclideanHausdorffMeasure_closedInterior_lt_top
       (hai.trans (le_add_of_nonneg_left measureReal_nonneg)) ?_
     intro y hy
     rw [norm_norm]

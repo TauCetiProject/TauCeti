@@ -35,6 +35,7 @@ a finitely generated abelian group `M` with `ℤ_[p] ⊗ M` (`PadicInt.tensorAdi
   `adicCompletionRingEquiv p x • of _ M m`.
 * `PadicInt.tensorAdicCompletionEquiv_smul`: the equivalence intertwines multiplication by
   `a ∈ ℤ_[p]` on the left factor with multiplication by `adicCompletionRingEquiv p a`.
+* `PadicInt.tensorAdicCompletionEquiv_baseChange`: the equivalence is natural in `M`.
 -/
 
 public section
@@ -137,5 +138,16 @@ theorem tensorAdicCompletionEquiv_smul (M : Type) [AddCommGroup M] [Module.Finit
   induction t using TensorProduct.inductionOn with
   | tmul x m => simp [TensorProduct.smul_tmul', mul_smul]
   | add t u ht hu => rw [smul_add, map_add, ht, hu, map_add, smul_add]
+
+/-- `tensorAdicCompletionEquiv p M` is natural in the finitely generated abelian group `M`. -/
+theorem tensorAdicCompletionEquiv_baseChange {M N : Type} [AddCommGroup M] [Module.Finite ℤ M]
+    [AddCommGroup N] [Module.Finite ℤ N] (f : M →ₗ[ℤ] N) (t : ℤ_[p] ⊗[ℤ] M) :
+    tensorAdicCompletionEquiv p N (f.baseChange ℤ_[p] t) =
+      AdicCompletion.map _ f (tensorAdicCompletionEquiv p M t) := by
+  induction t using TensorProduct.inductionOn with
+  | tmul x m =>
+    rw [LinearMap.baseChange_tmul, tensorAdicCompletionEquiv_tmul, tensorAdicCompletionEquiv_tmul,
+      map_smul, map_of]
+  | add t u ht hu => rw [map_add, map_add, ht, hu, map_add, map_add]
 
 end PadicInt

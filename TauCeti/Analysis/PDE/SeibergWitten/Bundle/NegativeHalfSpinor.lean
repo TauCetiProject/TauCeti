@@ -241,7 +241,7 @@ theorem continuous_cliffordMul_canonicalSpinor :
       (b.repr.symm.continuous.comp_continuousOn hframe)
   refine ((hinl.totalSpaceMk_associatedBundleMk hmodel).congr fun v _ ↦ ?_).continuousAt hs
   rw [cliffordMul_canonicalSpinor_eq_mk hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu (t.symm v.proj 1),
-    SpinCStructure.vectorFrame_apply_eq_repr_symm, frameAt_canonicalSpinCStructureInl,
+    OrthonormalFrameLift.vectorFrame_apply_eq_repr_symm, frameAt_canonicalSpinCStructureInl,
     LinearMap.flip_apply]
 
 /-! ### The complex linear isomorphism with `(E x, J x)` -/

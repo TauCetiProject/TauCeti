@@ -53,6 +53,8 @@ operators `MeasureTheory.Lp.reCLM` and `MeasureTheory.Lp.imCLM` between `Lp ℝ 
 * `MeasureTheory.Lp.coeFn_add_ae_eq_of_ae_eq`, `MeasureTheory.Lp.coeFn_sub_ae_eq_of_ae_eq`,
   `MeasureTheory.Lp.coeFn_neg_ae_eq_of_ae_eq`, `MeasureTheory.Lp.coeFn_smul_ae_eq_of_ae_eq`: if
   `⇑u =ᵐ[μ] g` and `⇑v =ᵐ[μ] h`, then `⇑(u + v) =ᵐ[μ] g + h`, and similarly for `-` and `•`.
+* `MeasureTheory.Lp.coeFn_finsetSum_smul`: the finite linear combination `∑ i ∈ s, c i • f i` in
+  `Lᵖ` is almost everywhere `fun x ↦ ∑ i ∈ s, c i • f i x`.
 * `MeasureTheory.Lp.coeFn_finsetSum_smul_toLp`: the finite linear combination
   `∑ i ∈ s, c i • (hf i).toLp (f i)` is almost everywhere `fun x ↦ ∑ i ∈ s, c i • f i x`.
 * `MeasureTheory.Lp.dist_toLp_finsetSum_smul_toLp`: the distance from `hf.toLp f` to a finite
@@ -72,8 +74,8 @@ operators `MeasureTheory.Lp.reCLM` and `MeasureTheory.Lp.imCLM` between `Lp ℝ 
   the norm of `∑ i ∈ s, c i • g i` in `Lᵖ` is the `Lᵖ` seminorm of the pointwise linear
   combination.
 * `MeasureTheory.Lp.exists_sigmaFinite_restrict_sum_smul_eq`: a finite family in `Lᵖ`, for
-  `p ≠ ∞`, has one measurable carrier with σ-finite restricted measure on which every linear
-  combination keeps its full norm.
+  `p ≠ ∞`, has one measurable carrier with σ-finite restricted measure, off which the whole
+  family vanishes almost everywhere and on which every linear combination keeps its full norm.
 * `MeasureTheory.Lp.aestronglyMeasurable_sqrt_sum_sq`: the square function
   `(∑ i, ‖φ i‖ ^ 2)^{1/2}` of a finite family in `Lᵖ` is almost everywhere strongly measurable.
 * `MeasureTheory.Lp.coeFn_sub_ae_eq_zero_iff`: `⇑(u - v)` vanishes almost everywhere on `s`
@@ -204,6 +206,14 @@ theorem eLpNorm_smul_add_smul_coeFn [NormedRing 𝕜] [Module 𝕜 E] [IsBounded
   rw [eNorm_def]
   exact eLpNorm_congr_ae (coeFn_add_ae_eq_of_ae_eq (coeFn_smul _ _) (coeFn_smul _ _)).symm
 
+/-- A finite linear combination `∑ i ∈ s, c i • f i` in `Lᵖ` is almost everywhere the pointwise
+linear combination `fun x ↦ ∑ i ∈ s, c i • f i x`. -/
+theorem coeFn_finsetSum_smul [NormedRing 𝕜] [Module 𝕜 E] [IsBoundedSMul 𝕜 E] {ι : Type*}
+    (s : Finset ι) (c : ι → 𝕜) (f : ι → Lp E p μ) :
+    ⇑(∑ i ∈ s, c i • f i) =ᵐ[μ] fun x ↦ ∑ i ∈ s, c i • f i x :=
+  (coeFn_finsetSum s _).trans <| (eventuallyEq_sum fun i _ ↦ coeFn_smul (c i) (f i)).trans
+    (.of_forall fun x ↦ by simp [Finset.sum_apply])
+
 /-- A finite linear combination `∑ i ∈ s, c i • (hf i).toLp (f i)` of `Lp` classes is almost
 everywhere the pointwise linear combination `fun x ↦ ∑ i ∈ s, c i • f i x`. -/
 theorem coeFn_finsetSum_smul_toLp [NormedRing 𝕜] [Module 𝕜 E] [IsBoundedSMul 𝕜 E] {ι : Type*}
@@ -286,22 +296,24 @@ theorem norm_sum_smul_eq_toReal_eLpNorm [NormedRing 𝕜] [Module 𝕜 E] [IsBou
   rw [norm_def, ← eNorm_def, eNorm_sum_smul_eq_eLpNorm]
 
 /-- A finite family in a finite-exponent Bochner space is carried by one measurable
-set with σ-finite restricted measure. Every linear combination has its full norm
-on that same set. -/
+set with σ-finite restricted measure. Almost everywhere off that set the whole family
+vanishes, and every linear combination has its full norm on it. -/
 theorem exists_sigmaFinite_restrict_sum_smul_eq [NormedRing 𝕜] [Module 𝕜 E]
     [IsBoundedSMul 𝕜 E] {ι : Type*} [Fintype ι]
     (f : ι → Lp E p μ) (hp : p ≠ ∞) :
     ∃ A, MeasurableSet A ∧ SigmaFinite (μ.restrict A) ∧
+      (∀ᵐ t ∂μ, t ∉ A → ∀ i, f i t = 0) ∧
       ∀ c : ι → 𝕜, eLpNorm (fun t ↦ ∑ i, c i • f i t) p (μ.restrict A) =
         ‖∑ i, c i • f i‖ₑ := by
   have hf : MemLp (fun t i ↦ f i t) p μ := memLp_pi_iff.mpr fun i ↦ Lp.memLp (f i)
   obtain ⟨A, hA, hz, hσ⟩ := (hf.aefinStronglyMeasurable hp).exists_set_sigmaFinite
-  refine ⟨A, hA, hσ, fun c ↦ ?_⟩
+  have hzero : ∀ᵐ t ∂μ, t ∉ A → ∀ i, f i t = 0 :=
+    ((ae_restrict_iff' hA.compl).mp hz).mono fun t ht htA i ↦ congrFun (ht htA) i
+  refine ⟨A, hA, hσ, hzero, fun c ↦ ?_⟩
   rw [eNorm_sum_smul_eq_eLpNorm]
   apply eLpNorm_restrict_eq_of_ae_compl_eq_zero
-  filter_upwards [(ae_restrict_iff' hA.compl).mp hz] with t ht htA
-  have hzero (i : ι) : f i t = 0 := congrFun (ht htA) i
-  simp [hzero]
+  filter_upwards [hzero] with t ht htA
+  simp [ht htA]
 
 /-- The square function `s ↦ (∑ i, ‖φ i s‖ ^ 2)^{1/2}` of a finite family in `Lᵖ` is almost
 everywhere strongly measurable. -/

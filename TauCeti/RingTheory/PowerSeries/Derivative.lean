@@ -54,7 +54,8 @@ of an iterated weighted derivative as a factorial-scaled coefficient after subst
   of a family of power series on which an operator acts as the derivative.
 * `PowerSeries.derivative_map`: the derivative commutes with change of coefficients;
   `PowerSeries.derivative_restrictScalars_mapAlgHom` is the form for the derivative as a
-  `k`-derivation and a `k`-algebra homomorphism.
+  `k`-derivation and a `k`-algebra homomorphism, and `PowerSeries.iterate_derivative_map` the one
+  for iterated derivatives.
 * `PowerSeries.derivative_rescale`: the chain rule `(f(a X))' = a f'(a X)` for rescaling.
 * `PowerSeries.derivative_mk_inv_factorial_smul`: the derivative of an exponential generating
   series `∑ₙ (cₙ / n!) Xⁿ` shifts the sequence `c`.
@@ -87,6 +88,12 @@ of an iterated weighted derivative as a factorial-scaled coefficient after subst
   differentiates the coefficients of `P`.
 * `PowerSeries.polynomial_map_algebraMap_smul`: the actions of `R[X]` and `S[X]` on `A⟦X⟧` agree
   along a scalar tower `R → S → A`.
+* `PowerSeries.algebraMap_polynomial_mem_nonZeroDivisors`: over a field, the image of a nonzero
+  polynomial in `A⟦X⟧` is not a zero divisor.
+* `PowerSeries.map_polynomial_smul`: a change of coefficients of `A⟦X⟧` that is compatible with the
+  maps from `R` commutes with the action of `R[X]`.
+* `PowerSeries.coeff_addMonoidAlgebraMap_smul`: applying an `R`-linear functional on `A` to the
+  coefficients of a polynomial over `A` commutes with the action on series over `R`.
 * `PowerSeries.polynomial_C_smul`, `PowerSeries.polynomial_X_smul`,
   `PowerSeries.polynomial_X_pow_smul`, `PowerSeries.polynomial_monomial_smul`: under the action
   of `R[X]` on `A⟦X⟧`, constants act as scalars, `Xʲ` as multiplication by `Xʲ`, and `a Xʲ` as
@@ -144,6 +151,13 @@ variable {R S : Type*} [CommSemiring R] [CommSemiring S]
 theorem derivative_map (φ : R⟦X⟧) (f : R →+* S) : d⁄dX (map f φ) = map f (d⁄dX φ) := by
   ext n
   simp [coeff_derivative]
+
+/-- Iterated derivatives of power series commute with change of coefficients. -/
+@[simp]
+theorem iterate_derivative_map (φ : R⟦X⟧) (f : R →+* S) (m : ℕ) :
+    (d⁄dX)^[m] (map f φ) = map f ((d⁄dX)^[m] φ) :=
+  (Function.Semiconj.iterate_right (f := map f) (ga := d⁄dX) (gb := d⁄dX)
+    (fun g ↦ (derivative_map g f).symm) m φ).symm
 
 /-- The derivative, as a `k`-derivation of power series over a `k`-algebra, commutes with change of
 coefficients along a `k`-algebra homomorphism. -/
@@ -676,6 +690,29 @@ theorem polynomial_map_algebraMap_smul {S : Type*} [CommSemiring S] [Algebra R S
     ← Polynomial.polynomial_map_coe, ← Polynomial.polynomial_map_coe, Polynomial.map_map,
     ← IsScalarTower.algebraMap_eq]
 
+/-- A change of coefficients `σ : A → B` that is compatible with the maps from `R` commutes with the
+action of `R[X]` on power series. -/
+theorem map_polynomial_smul {R A B : Type*} [CommSemiring R] [CommSemiring A] [CommSemiring B]
+    [Algebra R A] [Algebra R B] (σ : A →+* B)
+    (hσ : ∀ r, σ (algebraMap R A r) = algebraMap R B r) (P : Polynomial R) (f : A⟦X⟧) :
+    map σ (P • f) = P • map σ f := by
+  rw [Algebra.smul_def, Algebra.smul_def, _root_.map_mul, algebraMap_apply', algebraMap_apply']
+  congr 1
+  ext n
+  simp [hσ]
+
+/-- Applying an `R`-linear functional on `A` to the coefficients of a polynomial over `A` commutes
+with the action on power series over `R`. -/
+theorem coeff_addMonoidAlgebraMap_smul {R A : Type*} [CommSemiring R] [CommSemiring A]
+    [Algebra R A] (l : A →ₗ[R] R) (P : Polynomial A) (f : R⟦X⟧) (n : ℕ) :
+    coeff n ((AddMonoidAlgebra.map (l : A →+ R) P : Polynomial R) • f) =
+      l (coeff n (P • map (algebraMap R A) f)) := by
+  simp only [Algebra.smul_def, algebraMap_apply', coeff_mul, map_sum]
+  refine Finset.sum_congr rfl fun ij _ ↦ ?_
+  simp only [coeff_map, Polynomial.coeff_coe, AddMonoidAlgebra.coeff_map, Finsupp.mapRange_apply,
+    AddMonoidHom.coe_ofClass, Algebra.algebraMap_self_apply]
+  rw [mul_comm (P.coeff _), ← Algebra.smul_def, map_smul, smul_eq_mul, mul_comm (coeff _ f)]
+
 /-- Nonzero polynomials over the base field act injectively on power series over any
 commutative algebra. -/
 instance {k K : Type*} [Field k] [CommRing K] [Algebra k K] :
@@ -688,6 +725,14 @@ instance {k K : Type*} [Field k] [CommRing K] [Algebra k K] :
     rw [← X_pow_order_mul_divXPowOrder (f := (p : k⟦X⟧))] at hfg
     simp only [map_mul, map_pow, map_X, mul_assoc] at hfg
     exact hu.mul_right_injective (X_pow_mul_injective hfg)
+
+/-- The image of a nonzero polynomial over a field `k` is not a zero divisor among the power series
+over any commutative `k`-algebra. -/
+theorem algebraMap_polynomial_mem_nonZeroDivisors {k K : Type*} [Field k] [CommRing K] [Algebra k K]
+    {p : Polynomial k} (hp : p ≠ 0) :
+    algebraMap (Polynomial k) K⟦X⟧ p ∈ nonZeroDivisors K⟦X⟧ :=
+  mem_nonZeroDivisors_iff_right.2 fun x hx ↦ by
+    rwa [mul_comm x, ← Algebra.smul_def, smul_eq_zero_iff_right hp] at hx
 
 end Algebra
 

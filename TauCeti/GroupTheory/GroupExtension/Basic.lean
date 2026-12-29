@@ -8,6 +8,7 @@ module
 public import Mathlib.GroupTheory.GroupExtension.Defs
 public import Mathlib.GroupTheory.Index
 
+import Mathlib.GroupTheory.GroupExtension.Basic
 import Mathlib.Tactic.Group
 
 /-!
@@ -22,9 +23,15 @@ This file provides operations on an existing group extension.
 * `GroupExtension.rightHom_eq_one_iff`: an element of the total group projects to `1` exactly
   when it comes from the kernel term.
 * `GroupExtension.index_range_inl`: the image of the kernel term has index the cardinality of the
-  quotient term.
+  quotient term, and `GroupExtension.finiteIndex_range_inl`: it has finite index if the quotient
+  term is finite.
+* `GroupExtension.exists_eq_inl_mul_of_rightHom_eq`: elements with the same image in the quotient
+  term differ by an element of the kernel term.
+* `GroupExtension.Section.mk_section_bijective`: the values of a section represent the cosets of
+  the image of the kernel term.
 * `GroupExtension.inl_surjective`: if the quotient term is trivial, the inclusion of the kernel
   term is surjective.
+* `GroupExtension.inlEquivOfSubsingleton`: a trivial quotient makes the inclusion an isomorphism.
 * `GroupExtension.relabelKer`: relabels the kernel term of a group extension.
 * `GroupExtension.relabelQuotient`: relabels the quotient term of a group extension.
 * `GroupExtension.relabel`: relabels both the kernel and quotient terms of a group extension.
@@ -95,6 +102,35 @@ theorem index_range_inl (S : GroupExtension N E G) : S.inl.range.index = Nat.car
   rw [S.range_inl_eq_ker_rightHom, Subgroup.index_ker,
     MonoidHom.range_eq_top_of_surjective _ S.rightHom_surjective, Subgroup.card_top]
 
+/-- If the quotient term of a group extension is finite, the image of the kernel term has finite
+index. -/
+@[to_additive
+  /-- If the quotient term of an additive group extension is finite, the image of the kernel term
+  has finite index. -/]
+theorem finiteIndex_range_inl (S : GroupExtension N E G) [Finite G] : S.inl.range.FiniteIndex :=
+  ⟨by rw [S.index_range_inl]; exact Nat.card_pos.ne'⟩
+
+/-- Two elements of a group extension with the same image in the quotient term differ by an element
+of the kernel term on the left. -/
+@[to_additive
+  /-- Two elements of an additive group extension with the same image in the quotient term differ
+  by an element of the kernel term on the left. -/]
+theorem exists_eq_inl_mul_of_rightHom_eq (S : GroupExtension N E G) {e e' : E}
+    (h : S.rightHom e = S.rightHom e') : ∃ n, e = S.inl n * e' := by
+  obtain ⟨n, hn⟩ : e * e'⁻¹ ∈ S.inl.range := by
+    rw [S.range_inl_eq_ker_rightHom, MonoidHom.mem_ker, map_mul, map_inv, h, mul_inv_cancel]
+  exact ⟨n, by rw [hn, inv_mul_cancel_right]⟩
+
+/-- The values of a section represent the cosets of the image of the kernel term. -/
+@[to_additive
+  /-- The values of a section represent the cosets of the image of the kernel term. -/]
+theorem Section.mk_section_bijective {S : GroupExtension N E G} (σ : S.Section) :
+    Function.Bijective fun g ↦ ((σ g : E) : E ⧸ S.inl.range) := by
+  refine (Function.Bijective.of_comp_iff' S.quotientRangeInlEquivRight.bijective _).1 ?_
+  convert Function.bijective_id
+  ext g
+  simp [quotientRangeInlEquivRight]
+
 /-- If the quotient term of a group extension is trivial, the inclusion of the kernel term is
 surjective. -/
 @[to_additive
@@ -104,6 +140,37 @@ theorem inl_surjective (S : GroupExtension N E G) [Subsingleton G] : Function.Su
   fun w ↦ by
     rw [← MonoidHom.mem_range, S.range_inl_eq_ker_rightHom, MonoidHom.mem_ker]
     exact Subsingleton.elim _ _
+
+section SubsingletonQuotient
+
+variable (S : GroupExtension N E G) [Subsingleton G]
+
+/-- With trivial quotient the inclusion identifies the kernel with the total group. -/
+@[to_additive
+  /-- For a trivial quotient the inclusion identifies the kernel with the total additive group. -/]
+noncomputable def inlEquivOfSubsingleton : N ≃* E :=
+  MulEquiv.ofBijective S.inl ⟨S.inl_injective, S.inl_surjective⟩
+
+/-- The forward map is the original inclusion. -/
+@[to_additive (attr := simp)
+  /-- The forward map is the inclusion of the additive kernel. -/]
+lemma inlEquivOfSubsingleton_apply (n : N) : S.inlEquivOfSubsingleton n = S.inl n := (rfl)
+
+/-- The inclusion takes the inverse image of an element back to that element. -/
+@[to_additive (attr := simp)
+  /-- The additive inclusion takes the inverse image back to the original element. -/]
+lemma inl_inlEquivOfSubsingleton_symm (e : E) :
+    S.inl (S.inlEquivOfSubsingleton.symm e) = e := by
+  rw [← inlEquivOfSubsingleton_apply, MulEquiv.apply_symm_apply]
+
+/-- The inverse equivalence recovers an element of the kernel from its inclusion. -/
+@[to_additive (attr := simp)
+  /-- The inverse additive equivalence recovers a kernel element from its inclusion. -/]
+lemma inlEquivOfSubsingleton_symm_inl (n : N) :
+    S.inlEquivOfSubsingleton.symm (S.inl n) = n := by
+  rw [← inlEquivOfSubsingleton_apply, MulEquiv.symm_apply_apply]
+
+end SubsingletonQuotient
 
 /-- Relabel the kernel term of a group extension along a multiplicative equivalence. -/
 @[to_additive /-- Relabel the kernel term of an additive group extension along an additive
