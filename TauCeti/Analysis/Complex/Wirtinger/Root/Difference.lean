@@ -31,8 +31,10 @@ the elements of `S` has elementary symmetric functions which solve the same equa
 `ν` and `μ`.
 
 The multiplicity of `0` among the differences is the sum of the squares of the multiplicities of the
-elements of `S`, so the collisions of the roots of `S` are the zeros of a second multiset solving
-the same equation.
+elements of `S`. It is `m` where the elements of `S` are distinct, and larger exactly where two of
+them collide. So the collisions of the roots of `S` are the points where the multiplicity of `0` in
+a second multiset solving the same equation rises above its generic value `m`; the zeros of the
+differences themselves include the `m` trivial differences `w - w`.
 
 ## The proof
 
@@ -44,6 +46,9 @@ members are differentiable, so that the derivative can be computed root by root.
 
 ## Main results
 
+* `TauCeti.hasFDerivAt_const_add_comp_sub`, `TauCeti.conjWirtingerDeriv_const_add_comp_sub`: the
+  affine map `y ↦ w + A (y - x)`, for a complex-antilinear `A`, has real derivative `A` and
+  conjugate Wirtinger derivative `A`.
 * `TauCeti.conjWirtingerDeriv_esymm_map_product_sub`: if the conjugate Wirtinger derivatives of the
   elementary symmetric functions of `S` are those of roots `w` with `\bar∂ w = δ w`, for an additive
   map `δ`, the same holds for the differences of the elements of `S`.
@@ -64,6 +69,27 @@ namespace TauCeti
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
 
+/-- The affine map `y ↦ w + A (y - x)`, for a continuous complex-antilinear map `A`, has the real
+derivative `A` everywhere. -/
+theorem hasFDerivAt_const_add_comp_sub {W : Type*} [NormedAddCommGroup W] [NormedSpace ℂ W]
+    (A : V →L⋆[ℂ] W) (w : W) (x y : V) :
+    HasFDerivAt (fun y ↦ w + A (y - x)) ((A : V →+ W).toRealLinearMap A.continuous) y := by
+  have h := (((A : V →+ W).toRealLinearMap A.continuous).hasFDerivAt.comp y
+    ((hasFDerivAt_id y).sub_const x)).const_add w
+  rwa [ContinuousLinearMap.comp_id] at h
+
+/-- **The conjugate Wirtinger derivative of an affine antilinear map.** The affine map
+`y ↦ w + A (y - x)`, for a continuous complex-antilinear map `A`, has the conjugate Wirtinger
+derivative `A` at `x`. -/
+theorem conjWirtingerDeriv_const_add_comp_sub {W : Type*} [NormedAddCommGroup W]
+    [NormedSpace ℂ W] (A : V →L⋆[ℂ] W) (w : W) (x : V) :
+    conjWirtingerDeriv (fun y ↦ w + A (y - x)) x = A := by
+  ext u
+  rw [conjWirtingerDeriv_apply_eq_complexAntilinearPartL,
+    (hasFDerivAt_const_add_comp_sub A w x x).fderiv,
+    ContinuousLinearMap.complexAntilinearPartL_eq_self_iff.2 fun v ↦ by simp [map_smulₛₗ]]
+  rfl
+
 /-- **The conjugate Wirtinger derivatives of the elementary symmetric functions of the
 differences.** Let `S(y)` be multisets of `m` complex numbers for `y` near `x`, with elementary
 symmetric functions real differentiable at `x`. Suppose that these have the conjugate Wirtinger
@@ -83,27 +109,17 @@ theorem conjWirtingerDeriv_esymm_map_product_sub {S : V → Multiset ℂ} {x : V
       (((S x ×ˢ S x).map fun p ↦ p.1 - p.2).map fun u ↦
         (((S x ×ˢ S x).map fun p ↦ p.1 - p.2).erase u).esymm k • δ u).sum := by
   classical
-  obtain ⟨q, hq⟩ := Multiset.exists_esymm_map_product_eq_aeval_esymm
+  obtain ⟨q, hq⟩ := MvPolynomial.exists_esymm_map_product_eq_aeval_esymm
     (X 0 - X 1 : MvPolynomial (Fin 2) ℂ) m (k + 1)
   replace hq (s : Multiset ℂ) (hs : Multiset.card s = m) := hq s hs
   simp only [map_sub, aeval_X, Matrix.cons_val_zero, Matrix.cons_val_one, aeval_eq_eval] at hq
   -- the affine functions `v w` have the value `w` and the derivative `δ w` at `x`
   let v (w : ℂ) (y : V) : ℂ := w + δ w (y - x)
   have hvx (w : ℂ) : v w x = w := by simp [v]
-  let L (w : ℂ) : V →L[ℝ] ℂ :=
-    { toFun := δ w
-      map_add' := map_add _
-      map_smul' := fun r u ↦ by simp [← Complex.coe_smul]
-      cont := (δ w).continuous }
-  have hvL (w : ℂ) : HasFDerivAt (v w) (L w) x :=
-    ((L w).hasFDerivAt.comp x ((hasFDerivAt_id x).sub_const x)).const_add w
-  have hv (w : ℂ) : DifferentiableAt ℝ (v w) x := (hvL w).differentiableAt
-  have hv' (w : ℂ) : conjWirtingerDeriv (v w) x = δ w := by
-    ext u
-    rw [conjWirtingerDeriv_apply, (hvL w).fderiv]
-    simp only [L, ContinuousLinearMap.coe_mk', LinearMap.coe_mk, AddHom.coe_mk, map_smulₛₗ,
-      smul_eq_mul, conj_I]
-    linear_combination (-(2 : ℂ)⁻¹ * δ w u) * I_mul_I
+  have hv (w : ℂ) : DifferentiableAt ℝ (v w) x :=
+    (hasFDerivAt_const_add_comp_sub (δ w) w x x).differentiableAt
+  have hv' (w : ℂ) : conjWirtingerDeriv (v w) x = δ w :=
+    conjWirtingerDeriv_const_add_comp_sub (δ w) w x
   have h1 : conjWirtingerDeriv (fun y ↦ ((S y ×ˢ S y).map fun p ↦ p.1 - p.2).esymm (k + 1)) x =
       conjWirtingerDeriv (fun y ↦ (((S x).map (v · y) ×ˢ (S x).map (v · y)).map
         fun p ↦ p.1 - p.2).esymm (k + 1)) x := by
@@ -127,19 +143,6 @@ theorem conjWirtingerDeriv_esymm_map_product_sub {S : V → Multiset ℂ} {x : V
   simp only [hvx, conjWirtingerDeriv_fun_sub (hv _) (hv _), hv', Function.comp_apply, map_sub]
   rw [Multiset.map_erase_of_mem _ _ hp]
 
-/-- The sum `∑_{w ∈ s} e_k(s ∖ w) (- w ν - \bar w μ)`, in terms of `e_{k+1}(s)`. -/
-private theorem sum_map_esymm_erase_smul_eq (s : Multiset ℂ) (ν μ : V →L⋆[ℂ] ℂ) (k : ℕ) :
-    (s.map fun w ↦ (s.erase w).esymm k • -(w • ν + conj w • μ)).sum =
-      -((((k + 1 : ℕ) : ℂ) * s.esymm (k + 1)) • ν +
-        (s.map fun w ↦ conj w * (s.erase w).esymm k).sum • μ) := by
-  have h := s.sum_map_mul_esymm_map_erase id k
-  simp only [id, Multiset.map_id'] at h
-  push_cast
-  have hsmul (g : ℂ → ℂ) (c : V →L⋆[ℂ] ℂ) : (s.map g).sum • c = (s.map fun w ↦ g w • c).sum := by
-    rw [Multiset.sum_smul (R := ℂ) (M := V →L⋆[ℂ] ℂ), Multiset.map_map, Function.comp_def]
-  rw [← h, hsmul, hsmul, ← Multiset.sum_map_add, ← Multiset.sum_map_neg', Multiset.map_map]
-  exact congrArg _ (Multiset.map_congr rfl fun w _ ↦ by rw [Function.comp_apply]; module)
-
 /-- **The differences of the roots solve the equation of the roots.** Let `S(y)` be multisets of `m`
 complex numbers for `y` near `x`, whose elementary symmetric functions are real differentiable at
 `x` and satisfy at `x` the equation of the elementary symmetric functions of `m` solutions of
@@ -162,15 +165,26 @@ theorem conjWirtingerDeriv_esymm_map_product_sub_add_add_eq_zero {S T : V → Mu
   let δ : ℂ →+ (V →L⋆[ℂ] ℂ) := AddMonoidHom.mk' (fun w ↦ -(w • ν + conj w • μ)) fun w w' ↦ by
     rw [map_add]
     module
+  -- the weighted Vieta identity for the values `δ w`
+  have hsum (s : Multiset ℂ) (l : ℕ) : (s.map fun w ↦ (s.erase w).esymm l • δ w).sum =
+      -((((l + 1 : ℕ) : ℂ) * s.esymm (l + 1)) • ν +
+        (s.map fun w ↦ conj w * (s.erase w).esymm l).sum • μ) := by
+    have h := s.sum_map_esymm_map_erase_smul_add_smul id conj ν μ l
+    simp only [id, Multiset.map_id'] at h
+    rw [← h, ← Multiset.sum_map_neg', Multiset.map_map]
+    exact congrArg _ (Multiset.map_congr rfl fun w _ ↦ by
+      rw [Function.comp_apply, ← smul_neg]
+      rfl)
   have h := conjWirtingerDeriv_esymm_map_product_sub hcard
     (fun i hi ↦ hS (i + 1) (mem_Icc.2 ⟨by omega, hi⟩)) δ (fun i hi ↦ ?_) k
   · rw [Filter.EventuallyEq.conjWirtingerDeriv_eq (hT.mono fun y hy ↦
-      congrArg (Multiset.esymm · (k + 1)) hy), h, hT.self_of_nhds]
-    simp only [δ, AddMonoidHom.mk'_apply, sum_map_esymm_erase_smul_eq, Nat.add_sub_cancel]
+      congrArg (Multiset.esymm · (k + 1)) hy), h, hT.self_of_nhds, hsum, Nat.add_sub_cancel]
+    push_cast
     module
   · have h := heq (i + 1) (mem_Icc.2 ⟨by omega, hi⟩)
-    simp only [δ, AddMonoidHom.mk'_apply, sum_map_esymm_erase_smul_eq]
     rw [Nat.add_sub_cancel] at h
+    rw [hsum]
+    push_cast
     linear_combination (norm := module) h
 
 end TauCeti

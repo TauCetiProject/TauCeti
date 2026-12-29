@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Complex.RiemannSurface.Branch.Values
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Multisection.RootMultigraph
 import TauCeti.Algebra.BigOperators.Multiset.Count
 import TauCeti.Analysis.Complex.RiemannSurface.Multisection.Unbranched
@@ -121,9 +120,8 @@ theorem count_zero_eq_of_evalFundamentalClass_nonpos [∀ x, DecidableEq (V x)]
   · rw [Multiset.count_eq_zero]
     intro he
     obtain ⟨s, -, hs⟩ := Multiset.mem_map.1 he
-    obtain ⟨s₁, s₂, hne⟩ := (𝒩.proj c).nonconstant
-    refine A.snd_ne_zero_of_evalFundamentalClass_nonpos hD hDs h hZ hsmooth hhol
-      ⟨s₁, s₂, by rwa [← hproj, ← hproj]⟩ hdeg (not_forall.1 h0) s ?_
+    refine A.snd_ne_zero_of_evalFundamentalClass_nonpos hD hDs h hZ hsmooth hhol hdeg
+      (not_forall.1 h0) s ?_
     rw [hs]
 
 /-- **Normal multisections in nonpositive degree are unbranched.** Let `V` be a line bundle with

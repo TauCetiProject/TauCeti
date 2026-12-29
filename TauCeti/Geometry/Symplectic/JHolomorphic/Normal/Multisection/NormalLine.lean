@@ -208,6 +208,7 @@ theorem snd_eq_zero_of_genus_le_one (hS : eulerChar S = 0)
     (isRealCauchyRiemannOperator_normalCauchyRiemannOperator (f := f) (hn := hn) P ℂ
       (by simp) hdim hf) h hZ hu hhol hne hS hC hgap c
 
+omit [ConnectedSpace S] in
 /-- **Confinement of normal multisections in a normal line of nonpositive degree.** Let `f` be a
 pseudoholomorphic embedding of a closed connected Riemann surface `S`, with `A`, `ν i` and `μ i` as
 in `TauCeti.SmoothEmbedding.snd_eq_zero_of_evalFundamentalClass_neg`, and suppose that
@@ -217,7 +218,7 @@ on the finite unbranched coverings of `S` of degree at most `m`: for every holom
 `φ*N` with `(φ*D_N) σ = 0` vanishes. Then the only normal multisection of `N` of degree `m` for the
 coefficients of `D_N` is `m` times the zero section. No bound on the genus of the components of the
 multisection and no adjunction formula is assumed. -/
-theorem eq_replicate_zero_of_evalFundamentalClass_nonpos
+theorem eq_replicate_zero_of_evalFundamentalClass_nonpos [PreconnectedSpace S]
     (hf : IsPseudoholomorphic (ofComplexManifold ℂ S) J f)
     (A : letI := f.normalSpaceFiberBundle hn hdim
       letI := f.normalSpaceVectorBundle hn hdim

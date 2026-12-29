@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.MvPolynomial.Monad
 public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.RingTheory.MvPolynomial.Symmetric.FundamentalTheorem
+import Mathlib.RingTheory.MvPolynomial.Symmetric.Eval
 import TauCeti.Data.Multiset.Bind
 import TauCeti.Data.Multiset.Fintype
 
@@ -33,7 +34,7 @@ a symmetric polynomial in the elementary symmetric polynomials is unique.
   symmetry.
 * `MvPolynomial.IsSymmetric.exists_aeval_eq_aeval_esymm`: the values of a symmetric polynomial are
   polynomial expressions in the elementary symmetric functions of the arguments.
-* `Multiset.exists_esymm_map_product_eq_aeval_esymm`: the elementary symmetric functions of the
+* `MvPolynomial.exists_esymm_map_product_eq_aeval_esymm`: the elementary symmetric functions of the
   values `f(a, b)` of a polynomial at the pairs of elements of a multiset `s`, for instance of the
   differences `a - b`, are polynomial expressions in those of `s`.
 * `TauCeti.esymmSubst`: the substitution of the elementary symmetric polynomials
@@ -72,14 +73,12 @@ algebra. This is the fundamental theorem of symmetric polynomials (`MvPolynomial
 after evaluation. -/
 theorem IsSymmetric.exists_aeval_eq_aeval_esymm {σ R : Type*} [Fintype σ] [CommRing R]
     {p : MvPolynomial σ R} (hp : p.IsSymmetric) (m : ℕ) (hm : Fintype.card σ ≤ m) :
-    ∃ q : MvPolynomial (Fin m) R, ∀ {A : Type*} [CommRing A] [Algebra R A] (w : σ → A),
-      aeval w p = aeval (fun i : Fin m ↦ (Finset.univ.val.map w).esymm (i + 1)) q := by
-  obtain ⟨q, hq⟩ := esymmAlgHom_surjective R hm ⟨p, hp⟩
-  refine ⟨q, fun w ↦ ?_⟩
-  have h : p = aeval (fun i : Fin m ↦ esymm σ R (i + 1)) q := by
-    rw [← esymmAlgHom_apply, hq]
-  rw [h, ← AlgHom.comp_apply, comp_aeval]
-  simp only [aeval_esymm_eq_multiset_esymm]
+    ∃ q : MvPolynomial (Fin m) R, ∀ {A : Type*} [CommSemiring A] [Algebra R A] (w : σ → A),
+      aeval w p = aeval (fun i : Fin m ↦ (Finset.univ.val.map w).esymm (i + 1)) q :=
+  ⟨rename (Fin.castLE hm) ((esymmAlgEquiv σ R rfl).symm ⟨p, hp⟩), fun w ↦ by
+    rw [aeval_rename, ← symmetricSubalgebra.aevalMultiset_map w ⟨p, hp⟩,
+      symmetricSubalgebra.aevalMultiset_apply]
+    rfl⟩
 
 /-- **The elementary symmetric functions of the values of a polynomial at the pairs of roots.** For
 a polynomial `f` in two variables, the elementary symmetric functions of the multiset of the values
@@ -87,9 +86,9 @@ a polynomial `f` in two variables, the elementary symmetric functions of the mul
 polynomials in the elementary symmetric functions `e₁(s), …, e_m(s)`, which do not depend on `s`.
 For `f = X 0 - X 1` these are the elementary symmetric functions of the differences of the elements
 of `s`. -/
-theorem _root_.Multiset.exists_esymm_map_product_eq_aeval_esymm {R : Type*} [CommRing R]
+theorem exists_esymm_map_product_eq_aeval_esymm {R : Type*} [CommRing R]
     (f : MvPolynomial (Fin 2) R) (m j : ℕ) :
-    ∃ q : MvPolynomial (Fin m) R, ∀ {A : Type*} [CommRing A] [Algebra R A] (s : Multiset A),
+    ∃ q : MvPolynomial (Fin m) R, ∀ {A : Type*} [CommSemiring A] [Algebra R A] (s : Multiset A),
       Multiset.card s = m →
         ((s ×ˢ s).map fun x ↦ aeval ![x.1, x.2] f).esymm j =
           aeval (fun i : Fin m ↦ s.esymm (i + 1)) q := by

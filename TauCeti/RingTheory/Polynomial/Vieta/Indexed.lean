@@ -23,6 +23,9 @@ families with repeated indices.
 
 * `Multiset.sum_map_mul_esymm_map_erase`: Euler's identity
   `∑_{i ∈ s} a(i) e_k(a(s ∖ i)) = (k + 1) e_{k+1}(a(s))`.
+* `Multiset.sum_map_esymm_map_erase_smul_add_smul`: Euler's identity with weights in a module,
+  `∑_{i ∈ s} e_k(a(s ∖ i)) (a(i) ν + g(i) μ)` is
+  `(k + 1) e_{k+1}(a(s)) ν + (∑_{i ∈ s} g(i) e_k(a(s ∖ i))) μ`.
 * `Multiset.eq_zero_of_forall_sum_map_esymm_map_erase_smul_eq_zero`: if `a` is injective on `s`,
   the triangular system `∑_{i ∈ s} e_j(a(s ∖ i)) f(i) = 0`, `0 ≤ j < card s`, has only the zero
   solution in a vector space over a field of characteristic zero, repeated indices included.
@@ -63,6 +66,22 @@ theorem sum_map_mul_esymm_map_erase {R : Type*} [CommSemiring R] (s : Multiset �
       rw [hs, sum_map_add, sum_map_mul_left, ih (k + 1), ih k, Multiset.esymm_cons]
       push_cast
       ring
+
+/-- **Euler's identity with weights in a module.** For a multiset `s` of indices, values
+`a, g : ι → R` and vectors `ν`, `μ` of an `R`-module, the sum
+`∑_{i ∈ s} e_k(a(s ∖ i)) (a(i) ν + g(i) μ)` is
+`(k + 1) e_{k+1}(a(s)) ν + (∑_{i ∈ s} g(i) e_k(a(s ∖ i))) μ`, by
+`Multiset.sum_map_mul_esymm_map_erase`. -/
+theorem sum_map_esymm_map_erase_smul_add_smul {R M : Type*} [CommSemiring R] [AddCommMonoid M]
+    [Module R M] (s : Multiset ι) (a g : ι → R) (ν μ : M) (k : ℕ) :
+    (s.map fun i ↦ ((s.erase i).map a).esymm k • (a i • ν + g i • μ)).sum =
+      (((k + 1 : ℕ) : R) * (s.map a).esymm (k + 1)) • ν +
+        (s.map fun i ↦ g i * ((s.erase i).map a).esymm k).sum • μ := by
+  rw [Nat.cast_succ, ← sum_map_mul_esymm_map_erase, sum_smul, sum_smul, map_map, map_map,
+    ← sum_map_add]
+  refine congrArg sum (map_congr rfl fun i _ ↦ ?_)
+  rw [Function.comp_apply, Function.comp_apply, smul_add, smul_smul, smul_smul, mul_comm (a i),
+    mul_comm (g i)]
 
 /-- **A triangular system with repeated roots.** Let `s` be a multiset of indices with
 `card s = m`, let `a : ι → K` be injective on `s`, and let `f : ι → M` take values in a vector

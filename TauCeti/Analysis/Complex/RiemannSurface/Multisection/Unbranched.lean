@@ -21,9 +21,11 @@ collisions of the points of `R y` by the sum of the squares of their multiplicit
 `∑_{e ∈ R y} (multiplicity of e in R y) = ∑_e (multiplicity of e in R y)²`.
 
 At a general point `y` all the points `u_c s`, `p_c s = y`, are distinct and unramified over `M`,
-and the sum is `∑ c, N_c² deg p_c`. It is larger exactly where some `p_c` is ramified or two points
-of the components have the same image. So it is constant if and only if the components are
-unbranched coverings of `M` whose images neither meet nor cross themselves.
+and the sum is `∑ c, N_c² deg p_c`. It is larger exactly where some `p_c` is ramified or two
+distinct points of the components over `y` have the same image. So it is constant if and only if
+the components are unbranched coverings of `M` and, over each point of `M`, distinct points of the
+components have distinct images. When the maps `u_c` lie over the projections `p_c`, as for
+multisections of a bundle, this says that the images neither meet nor cross themselves.
 
 ## Main results
 
@@ -115,8 +117,7 @@ private theorem sum_mult_sq_mul_degree_eq_sum_fiber [T2Space M] [PreconnectedSpa
       𝒩.mult s.1 * localMultiplicity (𝒩.proj s.1) s.2 * 𝒩.mult s.1 := by
   rw [fiber, Finset.sum_sigma]
   refine Finset.sum_congr rfl fun c _ ↦ ?_
-  rw [← (𝒩.proj c).card_fiberMultiset y, card_fiberMultiset ((𝒩.proj c).finite_fiber y),
-    fiberMultiplicitySum_eq_sum ((𝒩.proj c).finite_fiber y), Finset.mul_sum]
+  rw [degree_eq_fiber_sum (𝒩.proj c) y, Finset.mul_sum]
   exact Finset.sum_congr rfl fun s _ ↦ by ring
 
 /-- A point `s` of a component of multiplicity `N` occurs exactly `N` times in the multisection if
@@ -130,34 +131,23 @@ theorem count_eq_mult_iff [DecidableEq E] (c : 𝒩.Component) (s : 𝒩.Surface
   have hmem : (⟨c, s⟩ : Σ c, 𝒩.Surface c) ∈
       (𝒩.fiber (𝒩.proj c s)).filter fun s' ↦ 𝒩.map s'.1 s'.2 = 𝒩.map c s :=
     Finset.mem_filter.2 ⟨𝒩.mem_fiber.2 rfl, rfl⟩
-  have hc := 𝒩.mult_pos c
-  have hs := localMultiplicity_pos (𝒩.proj c) s
-  rw [𝒩.count_eq_sum_fiber, ← Finset.add_sum_erase _ _ hmem]
   constructor
   · intro h
-    have h1 : localMultiplicity (𝒩.proj c) s = 1 := by
-      by_contra hne
-      have : 𝒩.mult c * 2 ≤ 𝒩.mult c * localMultiplicity (𝒩.proj c) s :=
-        Nat.mul_le_mul_left _ (by omega)
-      dsimp only at h
-      omega
+    have h1 : localMultiplicity (𝒩.proj c) s = 1 :=
+      le_antisymm ((mul_le_iff_le_one_right (𝒩.mult_pos c)).1
+        (h ▸ 𝒩.mult_mul_localMultiplicity_le_count c s)) (localMultiplicity_pos (𝒩.proj c) s)
     refine ⟨h1, fun s' hs' he ↦ by_contra fun hne ↦ ?_⟩
-    have h0 : ∑ s ∈ ((𝒩.fiber (𝒩.proj c s)).filter fun s' ↦ 𝒩.map s'.1 s'.2 = 𝒩.map c s).erase
-        ⟨c, s⟩, 𝒩.mult s.1 * localMultiplicity (𝒩.proj s.1) s.2 = 0 := by
-      dsimp only at h
-      rw [h1] at h
-      omega
-    exact (Nat.mul_pos (𝒩.mult_pos s'.1) (localMultiplicity_pos (𝒩.proj s'.1) s'.2)).ne'
-      (Finset.sum_eq_zero_iff.1 h0 s' (Finset.mem_erase.2 ⟨hne, Finset.mem_filter.2
-        ⟨𝒩.mem_fiber.2 hs', he⟩⟩))
+    -- a second point with the same image would contribute a positive summand
+    have hlt := Finset.single_lt_sum hne hmem (Finset.mem_filter.2 ⟨𝒩.mem_fiber.2 hs', he⟩)
+      (f := fun s : Σ c, 𝒩.Surface c ↦ 𝒩.mult s.1 * localMultiplicity (𝒩.proj s.1) s.2)
+      (Nat.mul_pos (𝒩.mult_pos s'.1) (localMultiplicity_pos (𝒩.proj s'.1) s'.2))
+      fun _ _ _ ↦ Nat.zero_le _
+    rw [← 𝒩.count_eq_sum_fiber, h, h1, mul_one] at hlt
+    exact lt_irrefl _ hlt
   · rintro ⟨h1, h2⟩
-    rw [Finset.sum_eq_zero, add_zero]
-    · dsimp only
-      rw [h1, mul_one]
-    · intro s' hs'
-      obtain ⟨hne, hs'⟩ := Finset.mem_erase.1 hs'
-      obtain ⟨hs', he⟩ := Finset.mem_filter.1 hs'
-      exact (hne (h2 s' (𝒩.mem_fiber.1 hs') he)).elim
+    rw [𝒩.count_eq_sum_fiber, Finset.sum_eq_single_of_mem _ hmem fun s' hs' hne ↦
+      (hne (h2 s' (𝒩.mem_fiber.1 (Finset.mem_filter.1 hs').1) (Finset.mem_filter.1 hs').2)).elim]
+    rw [h1, mul_one]
 
 /-- The summands over a point of the components in `∑ c, N_c² deg p_c` and in the sum of the squared
 multiplicities. -/

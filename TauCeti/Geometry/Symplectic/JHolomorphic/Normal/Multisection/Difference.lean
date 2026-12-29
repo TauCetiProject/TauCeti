@@ -22,8 +22,11 @@ sections: if `R x` are the multisets of points of a normal multisection of degre
 of the `m²` differences `v - w` of points `v`, `w` of `R x` form a normal multisection of degree
 `m²` for the same coefficients.
 
-The new multisection meets the zero section at the collisions of the points of `R`. So a statement
-about the zeros of normal multisections, applied to the differences, controls the collisions.
+The multiplicity of `0` in the new multisection is the sum of the squares of the multiplicities of
+the points of `R x`: it is `m`, from the differences `v - v`, where the points of `R x` are
+distinct, and rises above `m` exactly at the collisions of the points of `R`. So a statement about
+the multiplicity of the zero section in normal multisections, applied to the differences, controls
+the collisions.
 
 ## Main results
 
@@ -72,8 +75,9 @@ theorem IsNormalMultisection.map_product_sub (hR : A.IsNormalMultisection ν μ 
     A.IsNormalMultisection ν μ (m * m) fun x ↦ (R x ×ˢ R x).map fun p ↦ p.1 - p.2 where
   card_eq x := by simp [hR.card_eq]
   contDiffOn_esymm i j _ := by
-    obtain ⟨q, hq⟩ := Multiset.exists_esymm_map_product_eq_aeval_esymm
+    obtain ⟨q, hq⟩ := MvPolynomial.exists_esymm_map_product_eq_aeval_esymm
       (X 0 - X 1 : MvPolynomial (Fin 2) ℂ) m j
+    replace hq (s : Multiset ℂ) (hs : Multiset.card s = m) := hq s hs
     simp only [map_sub, aeval_X, Matrix.cons_val_zero, Matrix.cons_val_one] at hq
     refine (ContDiffOn.aeval_mvPolynomial (f := fun z (k : Fin m) ↦
       (A.multisectionCoord i R z).esymm (k + 1)) (fun k ↦ hR.contDiffOn_esymm i (k + 1)
@@ -81,16 +85,14 @@ theorem IsNormalMultisection.map_product_sub (hR : A.IsNormalMultisection ν μ 
     rw [A.multisectionCoord_map_product_sub i R hz, hq _ (by simp [hR.card_eq])]
   conjWirtingerDeriv_esymm_add_add_eq_zero i z hz j hj := by
     have himg : (A.image i : Set ℂ) ∈ 𝓝 z := (A.image i).isOpen.mem_nhds hz
-    let L (c : ℂ) : ℂ →L⋆[ℂ] ℂ := c • ((starL ℂ : ℂ ≃L⋆[ℂ] ℂ) : ℂ →L⋆[ℂ] ℂ)
-    have hL (c : ℂ) : L c 1 = c := by simp [L]
     have h := conjWirtingerDeriv_esymm_map_product_sub_add_add_eq_zero (m := m)
       (S := A.multisectionCoord i R) (.of_forall fun y ↦ by simp [hR.card_eq])
       (fun k hk ↦ ((hR.contDiffOn_esymm i k hk).contDiffAt himg).differentiableAt one_ne_zero)
-      (L (ν i z)) (L (μ i z))
-      (fun k hk ↦ ContinuousLinearMap.coe_injective (LinearMap.ext_ring (by
-        simpa [hL] using hR.conjWirtingerDeriv_esymm_add_add_eq_zero i z hz k hk)))
+      (ν i z • ((starL ℂ : ℂ ≃L⋆[ℂ] ℂ) : ℂ →L⋆[ℂ] ℂ))
+      (μ i z • ((starL ℂ : ℂ ≃L⋆[ℂ] ℂ) : ℂ →L⋆[ℂ] ℂ))
+      (fun k hk ↦ hR.conjWirtingerDeriv_esymm_add_smul_add_smul_eq_zero i hz hk)
       (mem_of_superset himg fun y hy ↦ A.multisectionCoord_map_product_sub i R hy)
       (Finset.mem_Icc.1 hj).1
-    simpa [hL] using DFunLike.congr_fun h 1
+    simpa using DFunLike.congr_fun h 1
 
 end TauCeti.FiniteBundleAtlas
