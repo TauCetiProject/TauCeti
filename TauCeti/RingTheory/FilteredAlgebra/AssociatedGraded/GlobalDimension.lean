@@ -8,7 +8,9 @@ module
 public import TauCeti.RingTheory.FilteredAlgebra.AssociatedGraded.ShiftedFree
 public import TauCeti.RingTheory.FilteredAlgebra.AssociatedGraded.Opposite
 public import TauCeti.RingTheory.GlobalDimension
+import Mathlib.Data.DFinsupp.Small
 import Mathlib.RingTheory.Finiteness.Cardinality
+import TauCeti.Logic.Small.Opposite
 import TauCeti.RingTheory.Morita.GlobalDimension
 
 /-!
@@ -117,23 +119,23 @@ theorem globalDimension_le_iSup_quotient_initialSubmodule
 
 /-- The left global dimension of a complete separated filtered ring is at most
 that of its associated graded ring when the latter is left noetherian. -/
-theorem globalDimension_le_associatedGraded [Small.{v} A] [Small.{v} F.AssociatedGraded]
+theorem globalDimension_le_associatedGraded [Small.{v} A]
     [IsNoetherianRing F.AssociatedGraded] (hF : IsCompleteFiltration F.ideal) :
     globalDimension.{v} A ≤ globalDimension.{v} F.AssociatedGraded := by
+  have (n : ℕ) : Small.{v} (F.GradedPiece n) :=
+    small_of_surjective QuotientAddGroup.mk_surjective
+  have : Small.{v} F.AssociatedGraded := DFinsupp.small
   rw [globalDimension_eq_globalDimension.{v, u} F.AssociatedGraded]
   exact (globalDimension_le_iSup_quotient_initialSubmodule hF).trans
     (iSup₂_le fun _ _ => Abelian.projectiveDimension_le_globalDimension _)
 
 /-- The right global dimension bound, with no left noetherianity assumption. -/
 theorem globalDimension_mulOpposite_le_associatedGraded
-    [Small.{v} Aᵐᵒᵖ] [Small.{v} F.AssociatedGradedᵐᵒᵖ]
+    [Small.{v} A]
     [IsNoetherianRing F.AssociatedGradedᵐᵒᵖ] (hF : IsCompleteFiltration F.ideal) :
     globalDimension.{v} Aᵐᵒᵖ ≤ globalDimension.{v} F.AssociatedGradedᵐᵒᵖ := by
-  rw [globalDimension_eq_globalDimension.{v, u} Aᵐᵒᵖ,
-    globalDimension_eq_globalDimension.{v, u} F.AssociatedGradedᵐᵒᵖ]
   have := isNoetherianRing_of_ringEquiv _ F.associatedGradedOpEquiv.symm
-  exact (globalDimension_le_associatedGraded.{u, u}
-    (isCompleteFiltration_op hF)).trans_eq
+  exact (globalDimension_le_associatedGraded (isCompleteFiltration_op hF)).trans_eq
     F.associatedGradedOpEquiv.globalDimension_eq
 
 end TauCeti.AlgFiltration
