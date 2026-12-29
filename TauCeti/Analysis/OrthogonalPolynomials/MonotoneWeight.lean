@@ -11,6 +11,7 @@ import Mathlib.Topology.Algebra.Polynomial
 import TauCeti.Algebra.Polynomial.Roots
 import TauCeti.Algebra.Polynomial.Splits
 import TauCeti.Analysis.OrthogonalPolynomials.Zeros
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
 import TauCeti.MeasureTheory.Measure.WithDensity
