@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Abelian.Length
+public import TauCeti.CategoryTheory.Abelian.SubquotientHull
 public import TauCeti.CategoryTheory.Semisimple.Basic
 
 import TauCeti.Algebra.Homology.ShortComplex.ShortExact
@@ -28,6 +29,9 @@ lattice of subobjects is complemented
 small coproducts of simple objects is `TauCeti.complementedLattice_iff_exists_iso_sigma`. It
 assumes that `Subobject X` is compactly generated and that the category is locally small and
 well-powered, with small coproducts, wide pullbacks and exact filtered colimits.
+
+The simple subquotients of finite sums of copies of a semisimple object `X` are its simple
+subobjects (`CategoryTheory.IsSemisimpleObject.subquotientHull_iff_exists_ne_zero`).
 
 ## References
 
@@ -140,5 +144,25 @@ instance : (IsSemisimpleObject (C := C)).IsClosedUnderSubobjects where
 
 instance : (IsSemisimpleObject (C := C)).IsClosedUnderQuotients where
   prop_of_epi f _ h := h.of_epi f
+
+/-- **Simple members of the hull of a semisimple object.** A simple object is a subquotient of a
+finite sum of copies of a semisimple object `X` exactly when it maps nontrivially to `X`, that is,
+when it is a subobject of `X`. -/
+theorem subquotientHull_iff_exists_ne_zero (h : IsSemisimpleObject X) [Simple Y] :
+    subquotientHull X Y ↔ ∃ f : Y ⟶ X, f ≠ 0 := by
+  constructor
+  · intro hY
+    obtain ⟨ι, _, Z, i, p, _, _⟩ := subquotientHull_iff.1 hY
+    -- The epimorphism `p` out of the semisimple object `Z` gives a nonzero morphism `s : Y ⟶ Z`,
+    -- and some component of `s ≫ i` is nonzero.
+    have hZ : IsSemisimpleObject Z := (IsSemisimpleObject.biproduct _ fun _ ↦ h).of_mono i
+    have hp : p ≠ 0 := fun hp ↦ Simple.not_isZero Y (IsZero.of_epi_eq_zero p hp)
+    obtain ⟨s, hs⟩ := (exists_nonzero_from_simple_iff_exists_nonzero_to_simple hZ).2 ⟨p, hp⟩
+    by_contra! h0
+    refine hs ((cancel_mono i).1 (biproduct.hom_ext _ _ fun j ↦ ?_))
+    rw [h0 ((s ≫ i) ≫ biproduct.π _ j), zero_comp, zero_comp]
+  · rintro ⟨f, hf⟩
+    have := mono_of_ne_zero_from_simple hf
+    exact (subquotientHull X).prop_of_mono f subquotientHull_self
 
 end CategoryTheory.IsSemisimpleObject

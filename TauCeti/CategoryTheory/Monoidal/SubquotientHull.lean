@@ -7,9 +7,15 @@ module
 
 public import TauCeti.CategoryTheory.Monoidal.SumOfUnits
 public import Mathlib.CategoryTheory.Monoidal.Subcategory
+import TauCeti.CategoryTheory.Monoidal.Epi
+import TauCeti.CategoryTheory.Monoidal.Mono
 
 /-!
-# Transport of tensor-closed subquotient hulls
+# Subquotient hulls and tensor products
+
+If the tensor product preserves monomorphisms and epimorphisms in each variable, the tensor product
+of a member of the hull of `X` and a member of the hull of `X'` lies in the hull of `X ⊗ X'`
+(`TauCeti.subquotientHull.tensor`).
 
 A monoidal equivalence identifies the hulls of corresponding objects, including the condition
 that these hulls are closed under tensor products. Together with transport of sums of units,
@@ -21,6 +27,35 @@ this allows representation-theoretic criteria to be stated in an equivalent tens
 -/
 
 public section
+
+namespace TauCeti
+
+open CategoryTheory Limits MonoidalCategory
+
+universe v u
+
+variable {C : Type u} [Category.{v} C] [Preadditive C] [HasFiniteBiproducts C]
+  [MonoidalCategory C] [MonoidalPreadditive C]
+
+/-- **Tensor products of subquotients.** If `Y` is a subquotient of a finite sum of copies of `X`,
+and `Y'` of a finite sum of copies of `X'`, then `Y ⊗ Y'` is a subquotient of a finite sum of copies
+of `X ⊗ X'`, provided that tensoring preserves monomorphisms and epimorphisms. -/
+theorem subquotientHull.tensor [∀ X : C, (tensorLeft X).PreservesMonomorphisms]
+    [∀ X : C, (tensorRight X).PreservesMonomorphisms]
+    [∀ X : C, (tensorLeft X).PreservesEpimorphisms]
+    [∀ X : C, (tensorRight X).PreservesEpimorphisms] {X X' Y Y' : C}
+    (h : subquotientHull X Y) (h' : subquotientHull X' Y') :
+    subquotientHull (X ⊗ X') (Y ⊗ Y') := by
+  obtain ⟨ι, _, Z, i, p, _, _⟩ := subquotientHull_iff.1 h
+  obtain ⟨κ, _, Z', i', p', _, _⟩ := subquotientHull_iff.1 h'
+  have : Mono (i ⊗ₘ i') := by
+    rw [MonoidalCategory.tensorHom_def]
+    infer_instance
+  exact subquotientHull.mk ((i ⊗ₘ i') ≫ (rightDistributor _ _ ≪≫
+    (biproduct.mapIso fun _ ↦ leftDistributor _ _) ≪≫
+    biproductBiproductIso (fun _ : ι ↦ κ) fun _ _ ↦ X ⊗ X').hom) (p ⊗ₘ p')
+
+end TauCeti
 
 namespace CategoryTheory.Equivalence
 

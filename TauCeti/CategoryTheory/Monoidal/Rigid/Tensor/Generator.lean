@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.CategoryTheory.Abelian.SubquotientHull
 public import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Basic
 public import TauCeti.CategoryTheory.Monoidal.Rigid.Functor
-public import TauCeti.CategoryTheory.Monoidal.TensorPow.MonoidalFunctor
+public import TauCeti.CategoryTheory.Monoidal.TensorPow.RetractHull
 
 /-!
 # Tensor generators
@@ -37,6 +38,8 @@ comodules be read on any category monoidally equivalent to them.
 
 * `TauCeti.IsTensorGenerator`: the object `X` tensor-generates with its right dual, unfolded by
   `TauCeti.isTensorGenerator_iff`.
+* `TauCeti.IsTensorGenerator.of_tensorPow` and `TauCeti.IsTensorGenerator.of_tensorPowRetractHull`:
+  it suffices to reach every object from tensor powers of `X`, without its dual.
 * `CategoryTheory.Equivalence.isTensorGenerator_obj_iff` and
   `CategoryTheory.Equivalence.exists_isTensorGenerator_iff`: tensor generators correspond under a
   monoidal equivalence.
@@ -70,6 +73,32 @@ theorem isTensorGenerator_iff (X : C) [HasRightDual X] :
     IsTensorGenerator X ↔ ∀ Y : C, ∃ (ι : Type) (_ : Finite ι) (a b : ι → ℕ) (Z : C)
       (i : Z ⟶ ⨁ fun j ↦ tensorPow X (a j) ⊗ tensorPow Xᘁ (b j)) (p : Z ⟶ Y), Mono i ∧ Epi p :=
   Iff.rfl
+
+/-- An object tensor-generates if every object is a quotient of a subobject of a finite direct sum
+of its tensor powers: the dual is not needed. -/
+theorem IsTensorGenerator.of_tensorPow {X : C} [HasRightDual X]
+    (h : ∀ Y : C, ∃ (ι : Type) (_ : Finite ι) (a : ι → ℕ) (Z : C)
+      (i : Z ⟶ ⨁ fun j ↦ tensorPow X (a j)) (p : Z ⟶ Y), Mono i ∧ Epi p) :
+    IsTensorGenerator X := by
+  refine (isTensorGenerator_iff X).2 fun Y ↦ ?_
+  obtain ⟨ι, _, a, Z, i, p, _, hp⟩ := h Y
+  exact ⟨ι, inferInstance, a, fun _ ↦ 0, Z,
+    i ≫ (biproduct.mapIso fun j ↦ (ρ_ (tensorPow X (a j))).symm).hom, p, mono_comp _ _, hp⟩
+
+/-- An object `X` tensor-generates if every object is a subquotient of a finite sum of copies of a
+retract of a finite sum of tensor powers of `X`. -/
+theorem IsTensorGenerator.of_tensorPowRetractHull {C : Type u} [Category.{v} C] [Preadditive C]
+    [HasFiniteBiproducts C] [MonoidalCategory C] {X : C} [HasRightDual X]
+    (h : ∀ Y : C, ∃ W, tensorPowRetractHull X W ∧ subquotientHull W Y) :
+    IsTensorGenerator X := by
+  refine .of_tensorPow fun Y ↦ ?_
+  obtain ⟨W, hW, hY⟩ := h Y
+  obtain ⟨ι, _, Z, i, p, _, hp⟩ := subquotientHull_iff.1 hY
+  obtain ⟨κ, _, a, ⟨r⟩⟩ := (tensorPowRetractHull_iff X W).1 hW
+  exact ⟨Σ _ : ι, κ, inferInstance, fun j ↦ a j.2, Z,
+    i ≫ biproduct.map (fun _ ↦ r.i) ≫
+      (biproductBiproductIso (fun _ : ι ↦ κ) fun _ k ↦ tensorPow X (a k)).hom, p,
+    inferInstance, hp⟩
 
 end TauCeti
 

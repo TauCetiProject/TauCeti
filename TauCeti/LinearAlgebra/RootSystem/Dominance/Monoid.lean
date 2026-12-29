@@ -23,7 +23,9 @@ representations of an affine group scheme form a semisimple category, that its s
 indexed by the dominant weights, and that the simple object of weight `μ + ν` occurs in the tensor
 product of the simple objects of weights `μ` and `ν`. Then every simple object occurs in a tensor
 product of simple objects whose weights are in a finite generating set. So the direct sum of the
-simple objects of these weights is a tensor generator, and the group scheme is of finite type.
+simple objects of these weights is a tensor generator, and the group scheme is of finite type. This
+is `TauCeti.IsCartanFamily.finiteType`. That a nonzero dominant weight has pairwise distinct
+multiples gives connectedness, by `TauCeti.IsCartanFamily.geometricallyConnected`.
 
 ## Main definitions
 
@@ -33,6 +35,8 @@ simple objects of these weights is a tensor generator, and the group scheme is o
 
 * `RootPairing.fg_dominantWeights`: for a root pairing over `ℤ` with finitely generated weight
   lattice, the monoid of dominant weights is finitely generated.
+* `RootPairing.nsmul_left_injective_dominantWeights`: over `ℤ`, the multiples of a nonzero dominant
+  weight are pairwise distinct.
 
 ## References
 
@@ -81,5 +85,20 @@ theorem fg_dominantWeights [Module.Finite ℤ M] (P : RootPairing ι ℤ M N) (b
   convert AddSubmonoid.fg_iInf_comap_nonneg fun i : b.support ↦ (P.coroot' i).toAddMonoidHom
   ext x
   simp [AddSubmonoid.mem_iInf]
+
+/-- The dominant weights of a root pairing over `ℤ` with a finitely generated weight lattice form a
+finitely generated monoid. -/
+instance [Module.Finite ℤ M] (P : RootPairing ι ℤ M N) (b : P.Base) :
+    IsAddFG (P.dominantWeights b) :=
+  (AddMonoid.fg_iff_addSubmonoid_fg _).2 (P.fg_dominantWeights b)
+
+/-- The multiples of a nonzero dominant weight of a root pairing over `ℤ` are pairwise distinct,
+since the weight lattice is torsion-free. -/
+theorem nsmul_left_injective_dominantWeights (P : RootPairing ι ℤ M N) (b : P.Base)
+    {x : P.dominantWeights b} (hx : x ≠ 0) : Function.Injective fun n : ℕ ↦ n • x := by
+  have : Module.IsReflexive ℤ M := .of_isPerfPair P.toLinearMap
+  have : HasUniqueDiv M := Module.isTorsionFree_int_iff_hasUniqueDiv.1 inferInstance
+  have h := IsAddTorsionFree.nsmul_left_injective (Subtype.coe_ne_coe.2 hx : (x : M) ≠ 0)
+  exact .of_comp (f := Subtype.val) (by simpa [Function.comp_def] using h)
 
 end RootPairing
