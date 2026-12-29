@@ -60,29 +60,6 @@ variable {p : ℕ} [Fact p.Prime] {k : Type*} [Field k] [CharP k p]
   [_root_.IsDiscreteValuationRing A]
   (hres : Function.Surjective (algebraMap (WittVector p k) (ResidueField A)))
 
-omit [CharP k p] [_root_.IsDiscreteValuationRing A] in
-/-- If `p = 0` in a domain `A` over `W(k)`, then `W(k) → A` factors through `W(k) → k`. -/
-private theorem ker_constantCoeff_le_ker_algebraMap (hp : (p : A) = 0) :
-    RingHom.ker (_root_.WittVector.constantCoeff : WittVector p k →+* k) ≤
-      RingHom.ker (algebraMap (WittVector p k) A) :=
-  -- The square of the kernel of `W(k) → k` is contained in `(p)`, which maps to zero in `A`.
-  (RingHom.ker_isPrime _).le_of_pow_le ((ker_constantCoeff_pow_succ_le 1).trans (by simp [hp]))
-
-omit [CharP k p] [_root_.IsDiscreteValuationRing A] in
-/-- If `p = 0` in a domain `A` over `W(k)`, then a nonzero element of `A` that is integral over
-`W(k)` is integral over the field `k`, and so it is a unit. -/
-private theorem isUnit_of_isIntegral (hp : (p : A) = 0) {x : A} (hx : x ≠ 0)
-    (h : IsIntegral (WittVector p k) x) : IsUnit x := by
-  let g : k →+* A := RingHom.liftOfSurjective _ (_root_.WittVector.constantCoeff_surjective p)
-    ⟨algebraMap (WittVector p k) A, ker_constantCoeff_le_ker_algebraMap hp⟩
-  have hg : g.comp _root_.WittVector.constantCoeff = algebraMap (WittVector p k) A :=
-    RingHom.liftOfRightInverse_comp ..
-  obtain ⟨f, hf, hfx⟩ := h
-  let := g.toAlgebra
-  refine IsIntegral.isUnit (R := k)
-    ⟨f.map _root_.WittVector.constantCoeff, hf.map _, ?_⟩ hx
-  rw [eval₂_map, RingHom.algebraMap_toAlgebra, hg, hfx]
-
 include hres
 
 /-- Let `A` be a discrete valuation ring over `W(k)`, and let `W(k)` map onto its residue field.
@@ -100,7 +77,7 @@ theorem annihilator_logKaehlerDifferential_le :
   by_cases hp : (p : A) = 0
   · rw [← IsLocalRing.ker_eq_maximalIdeal _ (_root_.WittVector.constantCoeff_surjective p)] at hx
     rw [hp, zero_dvd_iff]
-    exact ker_constantCoeff_le_ker_algebraMap hp hx
+    exact ker_constantCoeff_le_of_natCast_mem (RingHom.ker_isPrime _).isRadical (by simp [hp]) hx
   · have := perfectRing_of_surjective_algebraMap_residueField hp hres
     simpa using map_dvd (algebraMap (WittVector p k) A)
       ((IsLocalRing.mem_maximalIdeal_iff_dvd (_root_.WittVector.irreducible p).maximalIdeal_eq).mp
@@ -145,7 +122,7 @@ theorem annihilator_logKaehlerDifferential :
       Ideal.span
         {(b : A) * aeval (b : A) (derivative (minpoly (WittVector p k) (b : A)))} := by
   by_cases hp : (p : A) = 0
-  · rw [minpoly.eq_zero fun h ↦ hb.not_isUnit (isUnit_of_isIntegral hp hb.ne_zero h),
+  · rw [minpoly.eq_zero fun h ↦ hb.not_isUnit (isUnit_of_isIntegral_of_natCast_eq_zero hp hb.ne_zero h),
       eq_bot_iff.mpr ((annihilator_logKaehlerDifferential_le hres).trans (by simp [hp]))]
     simp
   · rw [(logKaehlerDifferentialEquiv hres hp hb).annihilator_eq, Ideal.annihilator_quotient]
