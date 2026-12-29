@@ -19,7 +19,7 @@ import TauCeti.NumberTheory.LSeries.RiemannZeta.ZeroSum.Bounds
 # The von Koch criterion for the Riemann hypothesis
 
 For each real `θ`, the Riemann zeta function has no zeros in `θ < Re s` exactly when
-the error in the prime-power counting function `ψ(x)` is `O(x ^ θ * log x ^ 2)`.
+the error `ψ(x) - x` in Chebyshev's function is `O(x ^ θ * log x ^ 2)`.
 At `θ = 1/2` this gives the classical square-root bound with two logarithms.
 
 Use the truncated explicit formula at the full height `T = x`. The zero-free half-plane
@@ -29,8 +29,8 @@ slightly larger exponent, by the one-sided form of Landau's argument.
 
 ## References
 
-* H. Davenport, *Multiplicative Number Theory*, 3rd ed., revised by H. L. Montgomery, §17,
-  for the truncated explicit formula and its use under the Riemann hypothesis.
+* H. Davenport, *Multiplicative Number Theory*, 3rd ed., revised by H. L. Montgomery,
+  §17 for the truncated explicit formula and §18 for the error term in `ψ(x)` under RH.
 * `TauCeti.LFunctions.exists_norm_psi_sub_self_add_sum_zetaZeroMult_mul_cpow_div_le`
   at `T = x` supplies the full-height estimate.
 * `TauCeti.LFunctions.exists_sum_zetaZeroMult_mul_rpow_div_norm_le` bounds the weighted
@@ -48,8 +48,8 @@ namespace TauCeti
 
 open LFunctions
 
-/-- A zero-free half-plane gives the prime-power counting error with two logarithms.
-The constant is independent of the boundary exponent. -/
+/-- If zeta has no zeros in `Re s > θ`, then `|ψ(x) - x| ≤ C x^θ (log x)²` for every
+real `x ≥ 2`, with a single positive constant `C` independent of `θ`. -/
 theorem exists_abs_psi_sub_self_le_of_zeroFreeRightOf :
     ∃ C > (0 : ℝ), ∀ {θ : ℝ}, ZeroFreeRightOf θ riemannZeta →
       ∀ {x : ℝ}, 2 ≤ x → |Chebyshev.psi x - x| ≤ C * x ^ θ * Real.log x ^ 2 := by
@@ -128,7 +128,7 @@ theorem riemannHypothesis_iff_psi_sub_self_isBigO :
     zeroFreeRightOf_riemannZeta_iff_psi_sub_self_isBigO]
 
 /-- Under RH the error in `ψ(x)` is of order at most `x ^ (1/2 + ε)` for every
-positive `ε`, by absorbing the logarithms into the extra power of `x`. -/
+positive `ε`. -/
 theorem psi_sub_self_isBigO_of_riemannHypothesis (h : RiemannHypothesis) {ε : ℝ} (hε : 0 < ε) :
     (fun x ↦ Chebyshev.psi x - x) =O[atTop] (fun x : ℝ ↦ x ^ (1 / 2 + ε)) := by
   have hψ := riemannHypothesis_iff_psi_sub_self_isBigO.mp h
