@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Symplectic.Complex.Module.DetLine
 import TauCeti.Analysis.Fredholm.ContinuousFamily
 import TauCeti.Analysis.Fredholm.Prod
 import TauCeti.Analysis.PDE.SeibergWitten.ConjugationSign.Transport
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Intertwining
 
 /-!
 # The orientation from the split end, and its conjugation sign
@@ -202,36 +203,6 @@ private theorem prodMap_restrictScalars_toComplexContinuousLinearMap
   rw [zero_smul, add_zero, ContinuousLinearMap.coe_prodMap,
     ← ContinuousLinearMap.coe_restrictScalars, hJ.restrictScalars_toComplexContinuousLinearMap]
 
-omit [CompleteSpace P] [CompleteSpace Q] in
-/-- The real map underlying the complex-linear packaging of `D` is `D`. -/
-private theorem coe_eq_restrictScalars_toComplexContinuousLinearMap
-    (hJ : IsComplexLinearMap J JQ (D : P →ₗ[ℝ] Q)) :
-    letI := J.complexModule
-    letI := JQ.complexModule
-    letI := J.complexModule_isScalarTower
-    letI := JQ.complexModule_isScalarTower
-    (D : P →ₗ[ℝ] Q) = (hJ.toComplexContinuousLinearMap : P →ₗ[ℂ] Q).restrictScalars ℝ := by
-  let := J.complexModule
-  let := JQ.complexModule
-  let := J.complexModule_isScalarTower
-  let := JQ.complexModule_isScalarTower
-  rw [← ContinuousLinearMap.coe_restrictScalars, hJ.restrictScalars_toComplexContinuousLinearMap]
-
-/-- Replacing the second summand `g` by an equal map `g₁` does not change the element `x ⊗ y` of the
-determinant line of `f ⊕ g`. -/
-private theorem detLineCongrOfEq_detLineProdMapEquiv_symm_tmul {M N P Q : Type*}
-    [AddCommGroup M] [Module ℝ M] [AddCommGroup N] [Module ℝ N] [AddCommGroup P] [Module ℝ P]
-    [AddCommGroup Q] [Module ℝ Q] {f : M →ₗ[ℝ] N} {g g₁ : P →ₗ[ℝ] Q} {k : M × P →ₗ[ℝ] N × Q}
-    [FiniteDimensional ℝ (LinearMap.ker f)] [FiniteDimensional ℝ (N ⧸ LinearMap.range f)]
-    [FiniteDimensional ℝ (LinearMap.ker g)] [FiniteDimensional ℝ (Q ⧸ LinearMap.range g)]
-    [FiniteDimensional ℝ (LinearMap.ker g₁)] [FiniteDimensional ℝ (Q ⧸ LinearMap.range g₁)]
-    (hg : g = g₁) (h : f.prodMap g₁ = k) (x : f.detLine) (y : g.detLine) :
-    detLineCongrOfEq h ((detLineProdMapEquiv f g₁).symm (x ⊗ₜ detLineCongrOfEq hg y)) =
-      detLineCongrOfEq ((congrArg f.prodMap hg).trans h)
-        ((detLineProdMapEquiv f g).symm (x ⊗ₜ y)) := by
-  subst hg
-  simp
-
 omit [CompleteSpace M] [CompleteSpace N] [CompleteSpace M'] [CompleteSpace N'] [CompleteSpace P]
   [CompleteSpace Q] [CompleteSpace P'] [CompleteSpace Q'] in
 /-- If `c₁ = (-e₁ × j₁)` and `c₂ = (-e₂ × j₂)` intertwine `T ⊕ D` with `T' ⊕ D'` and `L` with `L'`,
@@ -244,13 +215,13 @@ private theorem segment_comp_eq (e₁ : M ≃L[ℝ] M') (e₂ : N ≃L[ℝ] N')
     (hLL : L' ∘L (c₁ : M × P →L[ℝ] M' × P') = (c₂ : N × Q →L[ℝ] N' × Q') ∘L L) (c : ℝ) :
     (T'.prodMap D' + c • (L' - T'.prodMap D')) ∘L (c₁ : M × P →L[ℝ] M' × P') =
       (c₂ : N × Q →L[ℝ] N' × Q') ∘L (T.prodMap D + c • (L - T.prodMap D)) := by
-  refine ContinuousLinearMap.ext fun v ↦ ?_
-  have h₁ : L' (c₁ v) = c₂ (L v) := congr($hLL v)
-  have h₂ : T' (e₁ v.1) = e₂ (T v.1) := congr($he v.1)
-  have h₀ : T'.prodMap D' (c₁ v) = c₂ (T.prodMap D v) := by
+  have h₀ : T'.prodMap D' ∘L (c₁ : M × P →L[ℝ] M' × P') =
+      (c₂ : N × Q →L[ℝ] N' × Q') ∘L T.prodMap D := by
+    refine ContinuousLinearMap.ext fun v ↦ ?_
+    have h₂ : T' (e₁ v.1) = e₂ (T v.1) := congr($he v.1)
     simp [hc₁, hc₂, h₂, hj]
-  simp only [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe, _root_.add_apply,
-    _root_.smul_apply, _root_.sub_apply, map_add, map_smul, map_sub, h₀, h₁]
+  exact ContinuousLinearMap.add_smul_comp_eq_comp_add_smul _ _ h₀
+    (by rwa [add_sub_cancel, add_sub_cancel]) c
 
 omit [CompleteSpace M] [CompleteSpace N] [CompleteSpace M'] [CompleteSpace N'] [CompleteSpace P]
   [CompleteSpace Q] [CompleteSpace P'] [CompleteSpace Q'] in
@@ -345,6 +316,8 @@ theorem neg_one_pow_smul_map_detLineCongr_splitDetLineOrientation
   let := JQ'.complexModule_isScalarTower
   obtain ⟨_, _⟩ := hJ.coe_toComplexContinuousLinearMap ▸ hJ.finiteDimensional_ker_coker
   obtain ⟨_, _⟩ := hJ'.coe_toComplexContinuousLinearMap ▸ hJ'.finiteDimensional_ker_coker
+  have hDc := hJ.coe_eq_restrictScalars_toComplexContinuousLinearMap
+  have hDc' := hJ'.coe_eq_restrictScalars_toComplexContinuousLinearMap
   obtain ⟨z, hz, hz₀⟩ := hJ.exists_isComplexPositiveDetLine
   obtain ⟨z', hz', hz'₀⟩ := hJ'.exists_isComplexPositiveDetLine
   have h := neg_one_pow_smul_map_detLineCongr_detLineOrientationTransport_eq
@@ -360,12 +333,12 @@ theorem neg_one_pow_smul_map_detLineCongr_splitDetLineOrientation
     (fun c ↦ comp_prodCongr_neg_eq hc₁ hc₂
       (segment_comp_eq e₁ e₂ he j₁ j₂ hj c₁ c₂ hc₁ hc₂ hLL c))
     hT₁ hT₂ (two_mul_complexIndex_sub_eq H hT₁ hT₂ hk) hx
-    ((hJ.isComplexPositiveDetLine_iff_toComplexContinuousLinearMap z
-      (coe_eq_restrictScalars_toComplexContinuousLinearMap hJ)).1 hz)
-    ((hJ'.isComplexPositiveDetLine_iff_toComplexContinuousLinearMap z'
-      (coe_eq_restrictScalars_toComplexContinuousLinearMap hJ')).1 hz')
+    ((hJ.isComplexPositiveDetLine_iff_toComplexContinuousLinearMap z hDc).1 hz)
+    ((hJ'.isComplexPositiveDetLine_iff_toComplexContinuousLinearMap z' hDc').1 hz')
   -- Replace the complex packagings of `D` and `D'` by `D` and `D'`.
-  simp only [detLineCongrOfEq_detLineProdMapEquiv_symm_tmul] at h
+  simp only [detLineCongrOfEq_detLineProdMapEquiv_symm_tmul rfl hDc.symm,
+    detLineCongrOfEq_detLineProdMapEquiv_symm_tmul rfl hDc'.symm,
+    detLineCongrOfEq_apply_detLineCongrOfEq, detLineCongrOfEq_rfl, LinearEquiv.refl_apply] at h
   -- Read the comparison at time `1` on `det L` and `det L'`.
   have hL₁ : ((T'.prodMap D' + (1 : ℝ) • (L' - T'.prodMap D') : M' × P' →L[ℝ] N' × Q') :
       M' × P' →ₗ[ℝ] N' × Q') = L' := by rw [one_smul, add_sub_cancel]

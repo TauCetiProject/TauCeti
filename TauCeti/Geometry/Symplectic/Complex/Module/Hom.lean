@@ -284,6 +284,24 @@ theorem IsComplexLinearMap.restrictScalars_toComplexContinuousLinearMap [Topolog
   ext
   rfl
 
+/-- The real-linear map underlying a continuous map `F` which intertwines `J` and `J'` is the real
+map underlying the `ℂ`-linear map underlying its packaging
+`IsComplexLinearMap.toComplexContinuousLinearMap`. This is
+`IsComplexLinearMap.restrictScalars_toComplexContinuousLinearMap` for the underlying linear maps. -/
+theorem IsComplexLinearMap.coe_eq_restrictScalars_toComplexContinuousLinearMap [TopologicalSpace V]
+    [TopologicalSpace W] {J : AlmostComplexStructure V} {J' : AlmostComplexStructure W}
+    {F : V →L[ℝ] W} (hF : IsComplexLinearMap J J' (F : V →ₗ[ℝ] W)) :
+    letI := J.complexModule
+    letI := J'.complexModule
+    letI := J.complexModule_isScalarTower
+    letI := J'.complexModule_isScalarTower
+    (F : V →ₗ[ℝ] W) = (hF.toComplexContinuousLinearMap : V →ₗ[ℂ] W).restrictScalars ℝ := by
+  let := J.complexModule
+  let := J'.complexModule
+  let := J.complexModule_isScalarTower
+  let := J'.complexModule_isScalarTower
+  rw [← ContinuousLinearMap.coe_restrictScalars, hF.restrictScalars_toComplexContinuousLinearMap]
+
 /-- Forgetting a continuous `ℂ`-linear map down to the real scalars and repackaging recovers the
 original continuous `ℂ`-linear map. -/
 @[simp]
