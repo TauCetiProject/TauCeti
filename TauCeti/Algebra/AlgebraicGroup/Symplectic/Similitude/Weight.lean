@@ -466,23 +466,27 @@ theorem rootWeight_eq_coefficient (root : RootSubgroupIndex g) :
   cases root <;> simp [rootWeight]
 
 /-- The root of the positive long root subgroup is `2eᵢ - e_t`. -/
+@[simp]
 theorem rootWeight_positiveLong (i : Fin g) :
     rootWeight (.positiveLong i) = 2 • standardWeight i - multiplierWeight g := by
   rw [← standardWeight_add_pairedWeight i, rootWeight, letterWeight_inl, letterWeight_inr]
   abel
 
 /-- The root of the negative long root subgroup is `e_t - 2eᵢ`. -/
+@[simp]
 theorem rootWeight_negativeLong (i : Fin g) :
     rootWeight (.negativeLong i) = multiplierWeight g - 2 • standardWeight i := by
   rw [← standardWeight_add_pairedWeight i, rootWeight, letterWeight_inl, letterWeight_inr]
   abel
 
 /-- The root of the difference root subgroup is `eᵢ - eⱼ`. -/
+@[simp]
 theorem rootWeight_difference {i j : Fin g} (hij : i ≠ j) :
     rootWeight (.difference i j hij) = standardWeight i - standardWeight j := by
   rw [rootWeight, letterWeight_inl, letterWeight_inl]
 
 /-- The root of the positive sum root subgroup is `eᵢ + eⱼ - e_t`. -/
+@[simp]
 theorem rootWeight_positiveSum {i j : Fin g} (hij : i < j) :
     rootWeight (.positiveSum i j hij) =
       standardWeight i + standardWeight j - multiplierWeight g := by
@@ -490,6 +494,7 @@ theorem rootWeight_positiveSum {i j : Fin g} (hij : i < j) :
   abel
 
 /-- The root of the negative sum root subgroup is `e_t - eᵢ - eⱼ`. -/
+@[simp]
 theorem rootWeight_negativeSum {i j : Fin g} (hij : i < j) :
     rootWeight (.negativeSum i j hij) =
       multiplierWeight g - (standardWeight i + standardWeight j) := by

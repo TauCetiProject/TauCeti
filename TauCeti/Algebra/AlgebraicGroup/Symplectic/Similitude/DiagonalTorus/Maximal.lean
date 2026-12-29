@@ -83,6 +83,16 @@ theorem weightEquiv_apply_succ (wt : Weight m) (i : Fin m) :
     weightEquiv.{u} m wt (ULift.up i.succ) = wt.2 i :=
   (rfl)
 
+/-- The weight with a given exponent vector. -/
+@[simp]
+theorem weightEquiv_symm_apply (x : ULift.{u} (Fin (m + 1)) →₀ ℤ) :
+    (weightEquiv.{u} m).symm x = (x (ULift.up 0), fun i ↦ x (ULift.up i.succ)) := by
+  rw [AddEquiv.symm_apply_eq]
+  ext ⟨k⟩
+  induction k using Fin.cases with
+  | zero => rw [weightEquiv_apply_zero]
+  | succ i => rw [weightEquiv_apply_succ]
+
 /-- The multiplier weight is the coordinate vector `ε₀`. -/
 theorem weightEquiv_multiplierWeight :
     weightEquiv.{u} m (multiplierWeight m) = Finsupp.single (ULift.up 0) 1 := by
@@ -259,8 +269,9 @@ theorem pointsMulEquiv_mapDomain_splitTorusCoordinateMap :
       diagonalTorusPoints (BialgHom.mapDomain (A := A) (weightCoordinateIso R m).hom.hom t) := by
     rw [splitTorusCoordinateMap_def, _root_.CommHopfAlgCat.hom_comp, BialgHom.mapDomain_comp,
       MonoidHom.comp_apply]
-    -- The components of `mapPointsFunctor` are the maps `BialgHom.mapDomain` by definition.
-    exact mapPointsFunctor_diagonalTorusCoordinateMap_app (CommAlgCat.of R A) _
+    exact ((BialgHom.mapDomain_apply _ _).trans
+      (CommHopfAlgCat.Hom.mapPointsFunctor_app_apply _ (CommAlgCat.of R A) _).symm).trans
+        (mapPointsFunctor_diagonalTorusCoordinateMap_app (CommAlgCat.of R A) _)
   rw [h, pointsMulEquiv_diagonalTorusPoints]
 
 /-- **The diagonal torus on points.** The point with coordinates `(s₀, s₁, …, sₘ)` goes to the

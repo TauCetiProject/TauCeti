@@ -53,7 +53,6 @@ In the namespace `TauCeti.SymplecticSimilitude`:
 public section
 
 open CategoryTheory Matrix WithConv
-open scoped TensorProduct
 open TauCeti.AdditiveGroup (gaPointsMulEquiv)
 open TauCeti.GLSymplecticFin (RootSubgroupIndex)
 
@@ -129,8 +128,9 @@ theorem coe_pointsMulEquiv_mapDomain_rootSubgroupCoordinateMap
         GL (Fin (m + m)) A), 1) := by
   have hq : BialgHom.mapDomain (A := A) (Symplectic.rootSubgroupCoordinateMap root).hom q =
       Symplectic.rootSubgroupPoints root q :=
-    -- The components of `mapPointsFunctor` are the maps `BialgHom.mapDomain` by definition.
-    Symplectic.mapPointsFunctor_rootSubgroupCoordinateMap_app root (CommAlgCat.of R A) q
+    ((BialgHom.mapDomain_apply _ _).trans
+      (CommHopfAlgCat.Hom.mapPointsFunctor_app_apply _ (CommAlgCat.of R A) _).symm).trans
+        (Symplectic.mapPointsFunctor_rootSubgroupCoordinateMap_app root (CommAlgCat.of R A) q)
   rw [rootSubgroupCoordinateMap_def, _root_.CommHopfAlgCat.hom_comp, BialgHom.mapDomain_comp,
     MonoidHom.comp_apply, hq]
   refine (ConstantFormSimilitude.coe_pointsMulEquiv_mapDomain_kernelInclusionCoordinateMap
@@ -211,20 +211,9 @@ theorem hasConjugationWeight_rootSubgroupCoordinateMap :
       (splitMaximalTorus R m).coordinateMap.hom
       (.ofAdd (weightEquiv.{u} m (rootWeight root))) := by
   rw [splitMaximalTorus_coordinateMap]
-  refine BialgHom.hasConjugationWeight_iff.mpr ?_
-  -- The relation on points, for the universal points of the torus and of `𝔾ₐ`.
-  have h := mapDomain_splitTorusCoordinateMap_mul_mapDomain_rootSubgroupCoordinateMap
-    (A := MonoidAlgebra R (Multiplicative (ULift.{u} (Fin (m + 1)) →₀ ℤ)) ⊗[R] SymmetricAlgebra R R)
-    root (toConv Algebra.TensorProduct.includeLeft) (1 ⊗ₜ[R] SymmetricAlgebra.ι R R 1)
-  have hga : (gaPointsMulEquiv (R := R)).symm (Multiplicative.ofAdd
-      ((1 : MonoidAlgebra R (Multiplicative (ULift.{u} (Fin (m + 1)) →₀ ℤ))) ⊗ₜ[R]
-        SymmetricAlgebra.ι R R 1)) = toConv Algebra.TensorProduct.includeRight := by
-    rw [MulEquiv.symm_apply_eq]
-    apply Multiplicative.toAdd.injective
-    rw [toAdd_ofAdd, AdditiveGroup.toAdd_gaPointsMulEquiv, ofConv_toConv,
-      Algebra.TensorProduct.includeRight_apply]
-  rwa [hga, ofConv_toConv, Algebra.TensorProduct.includeLeft_apply,
-    Algebra.TensorProduct.tmul_mul_tmul, mul_one, one_mul] at h
+  refine BialgHom.hasConjugationWeight_iff_forall.mpr fun A _ _ t a ↦ ?_
+  let : CommRing A := (algebraMap R A).commSemiringToCommRing
+  exact mapDomain_splitTorusCoordinateMap_mul_mapDomain_rootSubgroupCoordinateMap root t a
 
 end RootSubgroup
 

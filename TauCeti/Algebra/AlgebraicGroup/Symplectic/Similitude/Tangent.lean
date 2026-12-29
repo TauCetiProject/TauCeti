@@ -110,6 +110,7 @@ variable (root : RootSubgroupIndex m)
     (Bialgebra.CounitAlgebra R (AdditiveGroup.coordinateHopfAlgebra R) B))
 
 /-- **The differential of a root subgroup of `GSp₂ₘ`** has the standard root matrix. -/
+@[simp]
 theorem submatrix_tangentMatrix_rootSubgroup :
     (tM (derivationComp (B := B) (rootSubgroupCoordinateMap R root).hom d)).submatrix
         finSumFinEquiv finSumFinEquiv =
@@ -120,19 +121,16 @@ theorem submatrix_tangentMatrix_rootSubgroup :
   rw [Matrix.submatrix_apply, Matrix.map_apply, ConstantFormSimilitude.matrixCoord_def,
     Matrix.map_apply] at hcoord
   rw [Matrix.submatrix_apply, ConstantFormSimilitude.tangentMatrix_apply,
-    algEquivSelf_derivationComp_apply]
-  refine (congrArg (fun x ↦ Bialgebra.CounitAlgebra.algEquivSelf R
-    (AdditiveGroup.coordinateHopfAlgebra R) B (d x)) hcoord).trans ?_
+    algEquivSelf_derivationComp_apply, BialgHom.coe_toAlgHom, hcoord]
   exact Symplectic.algEquivSelf_derivation_one_add_tangentMatrix_apply root d a b
 
 /-- The differential of a root subgroup of `GSp₂ₘ` has scalar zero. -/
+@[simp]
 theorem tangentMultiplier_rootSubgroup :
     tμ (derivationComp (B := B) (rootSubgroupCoordinateMap R root).hom d) = 0 := by
-  rw [ConstantFormSimilitude.tangentMultiplier_apply, algEquivSelf_derivationComp_apply]
-  refine (congrArg (fun x ↦ Bialgebra.CounitAlgebra.algEquivSelf R
-    (AdditiveGroup.coordinateHopfAlgebra R) B (d x))
-      (rootSubgroupCoordinateMap_multiplierCoord R root)).trans ?_
-  rw [Derivation.map_one_eq_zero, map_zero]
+  rw [ConstantFormSimilitude.tangentMultiplier_apply, algEquivSelf_derivationComp_apply,
+    BialgHom.coe_toAlgHom, rootSubgroupCoordinateMap_multiplierCoord, Derivation.map_one_eq_zero,
+    map_zero]
 
 end RootSubgroup
 
@@ -144,6 +142,7 @@ variable (v : ULift.{u} (Fin (m + 1)) → B)
 
 /-- **The differential of the diagonal torus of `GSp₂ₘ`.** The tangent vector with coordinates
 `(v₀, v₁, …, vₘ)` goes to `diag(v₁, …, vₘ, v₀ - v₁, …, v₀ - vₘ)`. -/
+@[simp]
 theorem submatrix_tangentMatrix_splitTorus :
     (tM (derivationComp (B := B) (splitTorusCoordinateMap R m).hom
       ((SplitTorus.tangentLinearEquiv (R := R) (B := B)).symm v))).submatrix
@@ -155,9 +154,7 @@ theorem submatrix_tangentMatrix_splitTorus :
     (finSumFinEquiv a)) (finSumFinEquiv b)
   rw [Matrix.map_apply, ConstantFormSimilitude.matrixCoord_def, Matrix.map_apply] at hcoord
   rw [Matrix.submatrix_apply, ConstantFormSimilitude.tangentMatrix_apply,
-    algEquivSelf_derivationComp_apply]
-  refine (congrArg (fun x ↦ Bialgebra.CounitAlgebra.algEquivSelf R _ B
-    ((SplitTorus.tangentLinearEquiv (R := R) (B := B)).symm v x)) hcoord).trans ?_
+    algEquivSelf_derivationComp_apply, BialgHom.coe_toAlgHom, hcoord]
   obtain rfl | hab := eq_or_ne a b
   · rw [Matrix.diagonal_apply_eq, Matrix.diagonal_apply_eq, Equiv.symm_apply_apply,
       SplitTorus.algEquivSelf_tangentLinearEquiv_symm_single, toAdd_ofAdd]
@@ -170,14 +167,13 @@ theorem submatrix_tangentMatrix_splitTorus :
       (finSumFinEquiv.injective.ne hab), map_zero, map_zero]
 
 /-- The differential of the diagonal torus of `GSp₂ₘ` has as scalar the coordinate `v₀`. -/
+@[simp]
 theorem tangentMultiplier_splitTorus :
     tμ (derivationComp (B := B) (splitTorusCoordinateMap R m).hom
       ((SplitTorus.tangentLinearEquiv (R := R) (B := B)).symm v)) = v (ULift.up 0) := by
-  rw [ConstantFormSimilitude.tangentMultiplier_apply, algEquivSelf_derivationComp_apply]
-  refine (congrArg (fun x ↦ Bialgebra.CounitAlgebra.algEquivSelf R _ B
-    ((SplitTorus.tangentLinearEquiv (R := R) (B := B)).symm v x))
-      splitTorusCoordinateMap_multiplierCoord).trans ?_
-  rw [SplitTorus.algEquivSelf_tangentLinearEquiv_symm_single, toAdd_ofAdd,
+  rw [ConstantFormSimilitude.tangentMultiplier_apply, algEquivSelf_derivationComp_apply,
+    BialgHom.coe_toAlgHom, splitTorusCoordinateMap_multiplierCoord,
+    SplitTorus.algEquivSelf_tangentLinearEquiv_symm_single, toAdd_ofAdd,
     weightEquiv_multiplierWeight]
   simp
 

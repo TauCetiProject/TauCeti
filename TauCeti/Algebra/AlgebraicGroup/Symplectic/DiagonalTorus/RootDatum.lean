@@ -505,6 +505,14 @@ theorem diagonalRootDatum_coroot_apply (root : RootSubgroupIndex m) (i : ULift.{
     (diagonalRootDatum.{u} m).coroot root i = root.corootVector i.down := by
   cases root <;> simp [Pi.single_apply, ULift.ext_iff]
 
+/-- The coroot of the opposite index is the negative of the coroot. -/
+@[simp]
+theorem diagonalRootDatum_coroot_opposite (root : RootSubgroupIndex m) :
+    (diagonalRootDatum.{u} m).coroot root.opposite = -(diagonalRootDatum.{u} m).coroot root := by
+  ext i
+  rw [Pi.neg_apply, diagonalRootDatum_coroot_apply, diagonalRootDatum_coroot_apply,
+    RootSubgroupIndex.corootVector_opposite, Pi.neg_apply]
+
 /-- A coroot evaluates on a character by the dot pairing. -/
 theorem diagonalRootDatum_coroot'_apply (p : RootSubgroupIndex m) (x : ULift.{u} (Fin m) →₀ ℤ) :
     (diagonalRootDatum.{u} m).coroot' p x =

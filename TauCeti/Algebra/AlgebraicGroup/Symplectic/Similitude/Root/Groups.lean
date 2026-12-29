@@ -62,6 +62,11 @@ theorem latticeEquiv_apply (x : (ULift.{u} (Fin m) →₀ ℤ) × ℤ) :
     latticeEquiv m x = weightEquiv.{u} m ((toGspCharacterLattice.{u} m).symm x) :=
   (rfl)
 
+/-- The inverse of the lattice comparison goes through the weight lattice. -/
+theorem latticeEquiv_symm_apply (x : ULift.{u} (Fin (m + 1)) →₀ ℤ) :
+    (latticeEquiv m).symm x = toGspCharacterLattice.{u} m ((weightEquiv.{u} m).symm x) :=
+  (rfl)
+
 /-- The lattice comparison sends the image of a weight in the lattice of `TauCeti.gspRootDatum` to
 its exponent vector. -/
 @[simp]
