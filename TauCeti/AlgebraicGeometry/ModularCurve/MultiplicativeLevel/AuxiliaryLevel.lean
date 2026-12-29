@@ -5,13 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.ModularCurve.MultiplicativeLevel.Restrict
+public import TauCeti.AlgebraicGeometry.ModularCurve.MultiplicativeLevel.ArithmeticForm.Basic
 import Mathlib.RingTheory.TensorProduct.IncludeLeftSubRight
 import TauCeti.AlgebraicGeometry.ModularCurve.MultiplicativeLevel.Universal.Marking
+import TauCeti.Data.Nat.Cast.IsUnit
 import TauCeti.RingTheory.Smooth.GeometricallyReduced
 
 /-!
-# Descent of weak arithmetic modular forms from an auxiliary level
+# Descent of arithmetic modular forms from an auxiliary level
 
 Let `f` be a weak arithmetic modular form of weight `k` on `Γ₁(N)` over a ring `K`. For `M ≥ 1` it
 gives a form of level `N * M`, whose value at a curve marked by `μ_{NM}` is the value of `f` at the
@@ -33,6 +34,10 @@ Over an algebraically closed field `K` in which `N` is invertible too, the desce
 only be checked for marked curves over `K` itself
 (`IsWeakArithmeticForm.apply_eq_of_forall_apply_eq`).
 
+Over a field, a form of level `N` satisfies the conditions at the cusps exactly when the form of
+level `N * M` which it gives does. So arithmetic modular forms and cusp forms descend by the same
+criterion.
+
 ## Main results
 
 * `TauCeti.IsWeakArithmeticForm.exists_apply_restrict_eq`: descent from level `N * M` to level `N`.
@@ -41,6 +46,9 @@ only be checked for marked curves over `K` itself
 * `TauCeti.weakArithmeticFormsRestrict_injective` and
   `TauCeti.mem_range_weakArithmeticFormsRestrict_iff`: the forms of level `N` are the forms of level
   `N * M` which satisfy the descent condition.
+* `TauCeti.mem_range_arithmeticFormsRestrict_iff` and
+  `TauCeti.mem_range_arithmeticCuspFormsRestrict_iff`: the same for arithmetic modular forms and
+  for arithmetic cusp forms over a field.
 * `TauCeti.IsWeakArithmeticForm.apply_eq_of_forall_apply_eq`: over an algebraically closed field in
   which `N` and `M` are nonzero the descent condition may be checked at points.
 
@@ -195,6 +203,77 @@ theorem mem_range_weakArithmeticFormsRestrict_iff (h : N.Coprime M) (hM : IsUnit
     refine ⟨⟨f, mem_weakArithmeticForms.mpr hf⟩, Subtype.ext ?_⟩
     rw [coe_weakArithmeticFormsRestrict]
     exact funext₂ hfg
+
+/-! ### Descent of the conditions at the cusps -/
+
+section Cusps
+
+variable {K : Type u} [Field K] [NeZero (N : K)] [NeZero ((N * M : ℕ) : K)]
+
+/-- Restriction of arithmetic modular forms from level `N` to level `N * M` is injective, for `M`
+prime to `N`. -/
+theorem arithmeticFormsRestrict_injective (h : N.Coprime M) (k : ℤ) :
+    Function.Injective (arithmeticFormsRestrict K (dvd_mul_right N M) k) := fun f f' hff' ↦
+  Subtype.ext <|
+    (mem_arithmeticForms.mp f.property).toIsWeakArithmeticForm.eq_of_apply_restrict_eq h
+      ((NeZero.ne ((N * M : ℕ) : K)).isUnit.natCast_of_dvd (Nat.dvd_mul_left M N))
+      (mem_arithmeticForms.mp f'.property).toIsWeakArithmeticForm fun A Y ↦ by
+      simpa only [coe_arithmeticFormsRestrict] using congrArg (fun F ↦ F.val A Y) hff'
+
+/-- Restriction of arithmetic cusp forms from level `N` to level `N * M` is injective, for `M` prime
+to `N`. -/
+theorem arithmeticCuspFormsRestrict_injective (h : N.Coprime M) (k : ℤ) :
+    Function.Injective (arithmeticCuspFormsRestrict K (dvd_mul_right N M) k) := fun f f' hff' ↦
+  Subtype.ext <|
+    (mem_arithmeticCuspForms.mp f.property).toIsWeakArithmeticForm.eq_of_apply_restrict_eq h
+      ((NeZero.ne ((N * M : ℕ) : K)).isUnit.natCast_of_dvd (Nat.dvd_mul_left M N))
+      (mem_arithmeticCuspForms.mp f'.property).toIsWeakArithmeticForm fun A Y ↦ by
+      simpa only [coe_arithmeticCuspFormsRestrict] using congrArg (fun F ↦ F.val A Y) hff'
+
+/-- **The arithmetic modular forms of level `N` inside those of level `N * M`**, for `M` prime to
+`N`: an arithmetic modular form of level `N * M` is the restriction of one of level `N` exactly when
+its value at a marked curve depends only on the restriction of the marking to `μ_N`. There is no
+further condition at the cusps. -/
+theorem mem_range_arithmeticFormsRestrict_iff (h : N.Coprime M)
+    {g : arithmeticForms K (N * M) k} :
+    g ∈ LinearMap.range (arithmeticFormsRestrict K (dvd_mul_right N M) k) ↔
+      ∀ (A : CommAlgCat.{u} K) (Y Y' : MuMarkedWeierstrassCurve A (N * M)),
+        Y.restrict (dvd_mul_right N M) = Y'.restrict (dvd_mul_right N M) →
+          g.val A Y = g.val A Y' := by
+  constructor
+  · rintro ⟨f, rfl⟩ A Y Y' hY
+    simp only [coe_arithmeticFormsRestrict, hY]
+  · intro hinv
+    have hg := mem_arithmeticForms.mp g.property
+    obtain ⟨f, hf, hfg⟩ := hg.toIsWeakArithmeticForm.exists_apply_restrict_eq h
+      ((NeZero.ne ((N * M : ℕ) : K)).isUnit.natCast_of_dvd (Nat.dvd_mul_left M N)) hinv
+    have hfg := funext₂ hfg
+    exact ⟨⟨f, mem_arithmeticForms.mpr <|
+      (hf.isArithmeticForm_comp_restrict_iff (dvd_mul_right N M)).mp (hfg ▸ hg)⟩,
+      Subtype.ext ((coe_arithmeticFormsRestrict _ _).trans hfg)⟩
+
+/-- **The arithmetic cusp forms of level `N` inside those of level `N * M`**, for `M` prime to `N`:
+an arithmetic cusp form of level `N * M` is the restriction of one of level `N` exactly when its
+value at a marked curve depends only on the restriction of the marking to `μ_N`. -/
+theorem mem_range_arithmeticCuspFormsRestrict_iff (h : N.Coprime M)
+    {g : arithmeticCuspForms K (N * M) k} :
+    g ∈ LinearMap.range (arithmeticCuspFormsRestrict K (dvd_mul_right N M) k) ↔
+      ∀ (A : CommAlgCat.{u} K) (Y Y' : MuMarkedWeierstrassCurve A (N * M)),
+        Y.restrict (dvd_mul_right N M) = Y'.restrict (dvd_mul_right N M) →
+          g.val A Y = g.val A Y' := by
+  constructor
+  · rintro ⟨f, rfl⟩ A Y Y' hY
+    simp only [coe_arithmeticCuspFormsRestrict, hY]
+  · intro hinv
+    have hg := mem_arithmeticCuspForms.mp g.property
+    obtain ⟨f, hf, hfg⟩ := hg.toIsWeakArithmeticForm.exists_apply_restrict_eq h
+      ((NeZero.ne ((N * M : ℕ) : K)).isUnit.natCast_of_dvd (Nat.dvd_mul_left M N)) hinv
+    have hfg := funext₂ hfg
+    exact ⟨⟨f, mem_arithmeticCuspForms.mpr <|
+      (hf.isArithmeticCuspForm_comp_restrict_iff (dvd_mul_right N M)).mp (hfg ▸ hg)⟩,
+      Subtype.ext ((coe_arithmeticCuspFormsRestrict _ _).trans hfg)⟩
+
+end Cusps
 
 /-! ### Checking the descent condition at points -/
 
