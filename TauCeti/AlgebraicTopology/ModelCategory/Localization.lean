@@ -68,11 +68,20 @@ theorem weakEquivalence_iff_isIso_map {H : Type u''} [Category.{v''} H]
     let _ : IsIso (L.map f) := hf
     let f₀ := CofibrantObject.HoCat.resolutionMap f
     let f₁ := FibrantObject.HoCat.resolutionMap f₀
-    -- `L` turns the resolutions into natural isomorphisms, so it inverts `f₀` and `f₁` as well.
-    have hf₀ : IsIso (L.map f₀) := (NatIso.isIso_map_iff
-      (asIso (CofibrantObject.HoCat.resolutionCompToLocalizationNatTrans L)) f).2 hf
-    have : IsIso (L.map f₁) := (NatIso.isIso_map_iff
-      (asIso (FibrantObject.HoCat.resolutionCompToLocalizationNatTrans L)) f₀).1 hf₀
+    -- `L` turns the resolutions into natural isomorphisms, so it inverts `f₀` and `f₁` as well. The
+    -- resolution functors take values in homotopy categories, where `f` goes to the class of
+    -- `homMk f₀`, and `f₀` to the class of `homMk f₁`. The isomorphisms
+    -- `toHoCatCompToLocalizationIso L` go back from these classes to the morphisms of `C`.
+    have hf₀ : IsIso (L.map f₀) :=
+      (NatIso.isIso_map_iff (CofibrantObject.HoCat.toHoCatCompToLocalizationIso L)
+        (CofibrantObject.homMk f₀)).1
+        ((NatIso.isIso_map_iff
+          (asIso (CofibrantObject.HoCat.resolutionCompToLocalizationNatTrans L)) f).2 hf)
+    have : IsIso (L.map f₁) :=
+      (NatIso.isIso_map_iff (FibrantObject.HoCat.toHoCatCompToLocalizationIso L)
+        (FibrantObject.homMk f₁)).1
+        ((NatIso.isIso_map_iff
+          (asIso (FibrantObject.HoCat.resolutionCompToLocalizationNatTrans L)) f₀).1 hf₀)
     have hf₁ : WeakEquivalence f₁ := weakEquivalence_of_isIso_map_of_bifibrant L f₁
     exact (CofibrantObject.HoCat.weakEquivalence_resolutionMap_iff f).1
       ((FibrantObject.HoCat.weakEquivalence_resolutionMap_iff f₀).1 hf₁)

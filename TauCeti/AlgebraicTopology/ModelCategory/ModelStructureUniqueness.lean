@@ -7,6 +7,8 @@ module
 
 public import TauCeti.AlgebraicTopology.ModelCategory.Localization
 
+import TauCeti.CategoryTheory.MorphismProperty.WeakFactorizationSystem
+
 /-!
 # Uniqueness of a model structure
 
@@ -63,14 +65,13 @@ trivial fibration of `M₂`. -/
 lemma trivialFibrations_le_of_cofibrations_ge (M₁ M₂ : ModelCategory C)
     (hcof : (letI := M₂; cofibrations C) ≤ (letI := M₁; cofibrations C)) :
     (letI := M₁; trivialFibrations C) ≤ (letI := M₂; trivialFibrations C) := by
-  have h₁ : (letI := M₁; (cofibrations C).rlp) = (letI := M₁; trivialFibrations C) := by
+  have h₁ : (letI := M₁; IsWeakFactorizationSystem (cofibrations C) (trivialFibrations C)) := by
     let _ := M₁
-    exact cofibrations_rlp C
-  have h₂ : (letI := M₂; (cofibrations C).rlp) = (letI := M₂; trivialFibrations C) := by
+    infer_instance
+  have h₂ : (letI := M₂; IsWeakFactorizationSystem (cofibrations C) (trivialFibrations C)) := by
     let _ := M₂
-    exact cofibrations_rlp C
-  rw [← h₁, ← h₂]
-  exact antitone_rlp hcof
+    infer_instance
+  exact IsWeakFactorizationSystem.right_le_right_of_left_le_left hcof
 
 /-- If every cofibration of `M₂` is a cofibration of `M₁` and `Z` is fibrant in `M₁`, then maps
 `X ⟶ Z` that are right homotopic in `M₁` are right homotopic in `M₂`. -/
@@ -225,14 +226,14 @@ lemma weakEquivalences_eq (M₁ M₂ : ModelCategory C)
 lemma fibrations_eq (M₁ M₂ : ModelCategory C)
     (htc : (letI := M₁; trivialCofibrations C) = (letI := M₂; trivialCofibrations C)) :
     (letI := M₁; fibrations C) = (letI := M₂; fibrations C) := by
-  calc
-    (letI := M₁; fibrations C) = (letI := M₁; (trivialCofibrations C).rlp) := by
-      let _ := M₁
-      exact (trivialCofibrations_rlp C).symm
-    _ = (letI := M₂; (trivialCofibrations C).rlp) := by rw [htc]
-    _ = (letI := M₂; fibrations C) := by
-      let _ := M₂
-      exact trivialCofibrations_rlp C
+  have h₁ : (letI := M₁; IsWeakFactorizationSystem (trivialCofibrations C) (fibrations C)) := by
+    let _ := M₁
+    infer_instance
+  have h₂ : (letI := M₂; IsWeakFactorizationSystem (trivialCofibrations C) (fibrations C)) := by
+    let _ := M₂
+    infer_instance
+  exact le_antisymm (IsWeakFactorizationSystem.right_le_right_of_left_le_left htc.ge)
+    (IsWeakFactorizationSystem.right_le_right_of_left_le_left htc.le)
 
 /-- Two model structures with the same fibrations, cofibrations and weak equivalences are equal. -/
 lemma eq_of_fibrations_eq_of_cofibrations_eq_of_weakEquivalences_eq (M₁ M₂ : ModelCategory C)

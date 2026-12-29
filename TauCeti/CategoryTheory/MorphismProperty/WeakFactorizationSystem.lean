@@ -37,6 +37,10 @@ For a functorial factorization `h`, these apply to `h.factorizationData`. In par
 functorial factorization realizes at most one weak factorization system
 (`IsWeakFactorizationSystem.eq_and_eq_of_hasFactorization_inf`).
 
+The two classes of a weak factorization system determine each other, and a larger left class means a
+smaller right class (`IsWeakFactorizationSystem.right_le_right_of_left_le_left` and its dual
+`IsWeakFactorizationSystem.left_le_left_of_right_le_right`).
+
 A weak factorization system `(L, R)` on `C` induces weak factorization systems
 
 * `(R.op, L.op)` on the opposite category `Cᵒᵖ` (`IsWeakFactorizationSystem.op`);
@@ -157,6 +161,18 @@ theorem eq_and_eq_of_hasFactorization_inf {L' R' : MorphismProperty C}
     { Z := (h f).Z, i := (h f).i, p := (h f).p, hi := (h f).hi.2, hp := (h f).hp.2 }
   exact ⟨h₁.retracts_ofHoms_i_of_wfs.symm.trans h₂.retracts_ofHoms_i_of_wfs,
     h₁.retracts_ofHoms_p_of_wfs.symm.trans h₂.retracts_ofHoms_p_of_wfs⟩
+
+/-- Let `(L, R)` and `(L', R')` be weak factorization systems. If `L'` is contained in `L`, then `R`
+is contained in `R'`. -/
+lemma right_le_right_of_left_le_left {L' R' : MorphismProperty C} [IsWeakFactorizationSystem L' R']
+    (h : L' ≤ L) : R ≤ R' :=
+  (rlp_eq_of_wfs L R).ge.trans ((antitone_rlp h).trans (rlp_eq_of_wfs L' R').le)
+
+/-- Let `(L, R)` and `(L', R')` be weak factorization systems. If `R'` is contained in `R`, then `L`
+is contained in `L'`. -/
+lemma left_le_left_of_right_le_right {L' R' : MorphismProperty C} [IsWeakFactorizationSystem L' R']
+    (h : R' ≤ R) : L ≤ L' :=
+  (llp_eq_of_wfs L R).ge.trans ((antitone_llp h).trans (llp_eq_of_wfs L' R').le)
 
 end IsWeakFactorizationSystem
 
