@@ -65,6 +65,8 @@ The actions are linear maps into `Module.End R M`; representations are Lie algeb
   polynomial action exactly when it restricts to it.
 * `TauCeti.CurrentAlgebra.extendAction_lie`, `TauCeti.CurrentAlgebra.extendExtensionAction_lie`:
   extension preserves commutators.
+* `TauCeti.CurrentAlgebra.extendAction_mul_sub_mul`: extension preserves the commutator relations of
+  a residue central extension whose central element acts by a scalar.
 * `TauCeti.CurrentAlgebra.forall_comp_extendAction_eq_iff`,
   `TauCeti.CurrentAlgebra.forall_comp_extendExtensionAction_eq_iff`: a linear map intertwines two
   extensions exactly when it intertwines the polynomial actions.
@@ -278,6 +280,27 @@ theorem extendAction_lie (hρL : ∀ p q : P, ρ ⁅p, q⁆ = ρ p * ρ q - ρ q
     eventually_apply_trunc_apply_trunc_eq ρ hρ v u m).exists
   rw [← h, hρL, LinearMap.sub_apply, LinearMap.sub_apply, mul_apply_eq_comp,
     mul_apply_eq_comp, mul_apply_eq_comp, mul_apply_eq_comp, huv, hvu]
+
+/-- **Extension preserves the affine commutator relations.** If the operators `ρ p` of the
+polynomial currents satisfy the commutator relations of the residue central extension of `Φ` at the
+central value `a`, then so do the operators of the formal currents. -/
+theorem extendAction_mul_sub_mul (Φ : LinearMap.BilinForm R L) (a : R)
+    (hρΦ : ∀ p q : P, ρ p * ρ q - ρ q * ρ p = ρ ⁅p, q⁆ +
+      algebraMap R (Module.End R M) (a * LieAlgebra.LoopAlgebra.residuePairing R ℤ L Φ p q))
+    (u v : C) :
+    extendAction ρ hρ u * extendAction ρ hρ v - extendAction ρ hρ v * extendAction ρ hρ u =
+      extendAction ρ hρ ⁅u, v⁆ + algebraMap R (Module.End R M) (a * residuePairing R L Φ u v) := by
+  ext m
+  obtain ⟨Mu, hu⟩ := exists_mem_orderSubmodule R L u
+  obtain ⟨Mv, hv⟩ := exists_mem_orderSubmodule R L v
+  obtain ⟨N, h, huv, hvu, hNu, hNv⟩ := (eventually_apply_lie_trunc_eq ρ hρ u v m |>.and <|
+    eventually_apply_trunc_apply_trunc_eq ρ hρ u v m |>.and <|
+    eventually_apply_trunc_apply_trunc_eq ρ hρ v u m |>.and <|
+    eventually_ge_atTop (1 - Mu) |>.and <| eventually_ge_atTop (1 - Mv)).exists
+  rw [LinearMap.sub_apply, mul_apply_eq_comp, mul_apply_eq_comp, LinearMap.add_apply, ← h, ← huv,
+    ← hvu, ← residuePairing_ofLoop_trunc R L Φ hu hv (by omega : 0 < N + Mv)
+      (by omega : 0 < Mu + N), residuePairing_ofLoop, ← mul_apply_eq_comp, ← mul_apply_eq_comp,
+    ← LinearMap.sub_apply, hρΦ, LinearMap.add_apply]
 
 /-- A linear map intertwines the extensions of two smooth polynomial actions exactly when it
 intertwines the polynomial actions. -/

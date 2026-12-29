@@ -8,7 +8,7 @@ module
 
 public import TauCeti.Algebra.Lie.Current.Sugawara.Field
 public import TauCeti.Algebra.Lie.Current.Sugawara.Vacuum.Basic
-public import TauCeti.Algebra.Lie.Current.Vacuum.VertexAlgebra
+public import TauCeti.Algebra.Lie.Current.Vacuum.Mode
 public import TauCeti.Algebra.Lie.Killing.Basic
 
 /-!
@@ -18,6 +18,8 @@ For the affine vacuum vertex algebra, the field of the quadratic Sugawara state
 is the Killing-Casimir contraction of normally ordered current fields. Its
 coefficient [[n+1]] acts by the completed Sugawara mode S_n, so these completed
 operators are coefficients of a vertex-algebra field.
+The modes of the state in the completed enveloping algebra
+(`TauCeti.CurrentAlgebra.vacuumMode`) are the Sugawara modes themselves.
 
 ## References
 
@@ -77,5 +79,16 @@ theorem ncoeff_vacuumFormalVertexAxioms_field_sugawaraVacuum_apply_eq_limSmul
         ModuleTower.limSmul hV (sugawaraMode Φ hΦ hΦs a n) v := by
   rw [vacuumFormalVertexAxioms_field_sugawaraVacuum Φ hΦ hΦs a]
   exact ncoeff_normalOrder_currentField_casimir_apply_eq_limSmul Φ hΦ hΦs a hV n v
+
+omit [HasUniqueDiv (VacuumModule Φ hΦ hΦs a)] in
+/-- **The modes of the quadratic Sugawara state in `Û` are the Sugawara modes**, shifted by one:
+`(S₋₂|0⟩)₍ₙ₊₁₎ = Sₙ`. -/
+theorem vacuumMode_sugawaraVacuum (n : ℤ) :
+    vacuumMode (n + 1) (sugawaraVacuum Φ hΦ hΦs a) = sugawaraMode Φ hΦ hΦs a n := by
+  let b := Module.finBasis K L
+  rw [sugawaraVacuum_eq_sum b, sugawaraMode_eq_sum b, map_sum]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [← vacuumMode_ncoeff_currentField_ncoeff_currentField_vacuum]
+  simp only [ncoeff_currentField, envelopingAction_apply, mul_smul]
 
 end TauCeti.CurrentAlgebra

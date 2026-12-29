@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Algebra.Vertex.NthProduct
 import TauCeti.Algebra.BigOperators.Finprod
+import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.Data.Int.PascalRecurrence
+import TauCeti.RingTheory.Binomial.Convolution
 import TauCeti.RingTheory.Binomial.PascalSum
 
 /-!
@@ -24,10 +26,18 @@ The proof follows from the Pascal recurrence on `(m, n, r)` via
 (`VertexOperator.ncoeff_nthProduct_apply_eq_finsum`) and the `n = 0` commutator formula
 (`VertexOperator.IsLocalOfOrder.lie_ncoeff_eq_sum_nthProduct`) as base cases.
 
+The operators `C ↦ A₍ₘ₎ C` on the space of all fields satisfy the same commutator formula as the
+modes `A₍ₘ₎`: if `A` and `B` are local of order `N`, then
+`A₍ₘ₎ (B₍ₙ₎ C) - B₍ₙ₎ (A₍ₘ₎ C) = ∑ l < N, (m choose l) (A₍ₗ₎ B)₍ₘ₊ₙ₋ₗ₎ C`
+for every field `C`, local to `A` and `B` or not. Here the terms in which a mode of `C` stands
+between modes of `A` and `B` cancel, and the rest is Vandermonde's identity.
+
 ## Main results
 
 * `VertexOperator.IsLocalOfOrder.borcherds_finsum`: the field-level Borcherds identity in
   `finsum` form over any commutative ring.
+* `VertexOperator.IsLocalOfOrder.nthProduct_nthProduct_sub`: the commutator formula for the
+  operators `C ↦ A₍ₘ₎ C` on fields.
 
 ## References
 
@@ -209,5 +219,230 @@ theorem IsLocalOfOrder.borcherds_finsum {A B : VertexOperator R V} {N : ℕ}
     borcherdsRHSTerm₂] using borcherds_eq h v m n r
 
 end BorcherdsField
+
+/-! ### Commutators of product operators -/
+
+section ProductOperators
+
+variable {R V : Type*} [CommRing R] [AddCommGroup V] [Module R V]
+
+/-- The binomial convolution of the commutators `⁅A₍ₘ₋ᵢ₎, B₍ₙ₋ⱼ₎⁆` over `i + j = s`, in terms of the
+products `A₍ₗ₎ B`. -/
+private theorem IsLocalOfOrder.sum_antidiagonal_choose_smul_lie_ncoeff_sub
+    {A B : VertexOperator R V} {N : ℕ}
+    (h : A.IsLocalOfOrder B N) (m n : ℤ) (s : ℕ) :
+    ∑ ij ∈ antidiagonal s, (Ring.choose m ij.1 * Ring.choose n ij.2) •
+        ⁅A[[m - ij.1]], B[[n - ij.2]]⁆ =
+      ∑ l ∈ range N, (Ring.choose m l * Ring.choose (m + n - l) s) •
+        (nthProduct (l : ℤ) A B)[[m + n - l - s]] := by
+  have hidx : ∀ ij ∈ antidiagonal s, ∀ l : ℕ,
+      m - ij.1 + (n - ij.2) - l = m + n - l - s := fun ij hij l ↦ by
+    rw [← mem_antidiagonal.1 hij]; push_cast; ring
+  rw [sum_congr rfl fun ij hij ↦ by
+    rw [h.lie_ncoeff_eq_sum_nthProduct, smul_sum, sum_congr rfl fun l _ ↦ by
+      rw [hidx ij hij l, smul_smul] ], sum_comm]
+  refine sum_congr rfl fun l _ ↦ ?_
+  rw [← sum_smul, show m + n - (l : ℤ) = m - l + n by ring,
+    Ring.add_choose_eq s (Commute.all (m - l) n), mul_sum]
+  congr 1
+  refine sum_congr rfl fun ij _ ↦ ?_
+  -- `C(m, i) C(m - i, l) = C(m, l) C(m - l, i)`: both count disjoint pairs of subsets.
+  have hc (i l : ℕ) : Ring.choose m i * Ring.choose (m - i) l =
+      (i + l).choose i * Ring.choose m (i + l) := by
+    simpa using (Ring.choose_smul_choose m (Nat.le_add_right i l)).symm
+  rw [mul_right_comm, hc, ← mul_assoc, hc, add_comm l, Nat.choose_symm_add]
+
+/-- The binomial convolution of the commutators `⁅A₍ᵢ₎, B₍ⱼ₎⁆` over `i + j = s`, in terms of the
+products `A₍ₗ₎ B`. -/
+private theorem IsLocalOfOrder.sum_antidiagonal_choose_smul_lie_ncoeff
+    {A B : VertexOperator R V} {N : ℕ}
+    (h : A.IsLocalOfOrder B N) (m n : ℤ) (s : ℕ) :
+    ∑ ij ∈ antidiagonal s, (Ring.choose m ij.1 * Ring.choose n ij.2) •
+        ⁅A[[(ij.1 : ℤ)]], B[[(ij.2 : ℤ)]]⁆ =
+      ∑ l ∈ range N, if l ≤ s then (Ring.choose m l * Ring.choose (m + n - l) (s - l)) •
+        (nthProduct (l : ℤ) A B)[[(s : ℤ) - l]] else 0 := by
+  have hidx : ∀ ij ∈ antidiagonal s, ∀ l : ℕ,
+      (ij.1 : ℤ) + ij.2 - l = s - l := fun ij hij l ↦ by
+    rw [← mem_antidiagonal.1 hij]; push_cast; ring
+  rw [sum_congr rfl fun ij hij ↦ by
+    rw [h.lie_ncoeff_eq_sum_nthProduct, smul_sum, sum_congr rfl fun l _ ↦ by
+      rw [hidx ij hij l, smul_smul] ], sum_comm]
+  refine sum_congr rfl fun l _ ↦ ?_
+  rw [← sum_smul]
+  split_ifs with hl
+  · rw [TauCeti.Ring.sum_antidiagonal_choose_mul_choose_mul_choose m n s l hl]
+  · rw [sum_eq_zero fun ij hij ↦ ?_, zero_smul]
+    rw [Ring.choose_natCast, Nat.choose_eq_zero_of_lt
+      (by have := mem_antidiagonal.1 hij; omega), Nat.cast_zero, mul_zero]
+
+/-- The modes `A₍ᵣ₋ᵢ₊ⱼ₎` kill all the vectors `B₍ᵢ₎ v`, `i ≥ 0`, once `j` is large: only finitely
+many of these vectors are nonzero. -/
+private theorem exists_forall_ncoeff_add_sub_apply_ncoeff_eq_zero (A B : VertexOperator R V)
+    (v : V) (r : ℤ) :
+    ∃ K : ℕ, ∀ i j : ℕ, K ≤ j → (A[[r - i + j]]) ((B[[(i : ℤ)]]) v) = 0 := by
+  obtain ⟨I, hI⟩ := B.exists_forall_ncoeff_apply_eq_zero v
+  choose J hJ using fun i : ℕ ↦ A.exists_forall_ncoeff_add_apply_eq_zero ((B[[(i : ℤ)]]) v) (r - i)
+  refine ⟨(range I).sup J, fun i j hj ↦ ?_⟩
+  by_cases hi : i < I
+  · exact hJ i j ((le_sup (mem_range.2 hi)).trans hj)
+  · rw [hI i (by omega), map_zero]
+
+/-- The vectors `A₍ⱼ₎ B₍ᵢ₎ v` with `i, j ≥ 0` vanish once `i + j` is large. -/
+private theorem exists_forall_ncoeff_apply_ncoeff_eq_zero (A B : VertexOperator R V) (v : V) :
+    ∃ K : ℕ, ∀ i j : ℕ, K ≤ i + j → (A[[(j : ℤ)]]) ((B[[(i : ℤ)]]) v) = 0 := by
+  obtain ⟨I, hI⟩ := B.exists_forall_ncoeff_apply_eq_zero v
+  choose J hJ using fun i : ℕ ↦ A.exists_forall_ncoeff_apply_eq_zero ((B[[(i : ℤ)]]) v)
+  refine ⟨I + (range I).sup J, fun i j hj ↦ ?_⟩
+  by_cases hi : i < I
+  · exact hJ i j (by have := le_sup (f := J) (mem_range.2 hi); omega)
+  · rw [hI i (by omega), map_zero]
+
+/-- The modes of `A₍ₘ₎ (B₍ₙ₎ C)` on a vector, as a double sum over any large enough square. -/
+private theorem exists_ncoeff_nthProduct_nthProduct_apply_eq_sum (A B C : VertexOperator R V)
+    (m n k : ℤ) (v : V) :
+    ∃ K₀ : ℕ, ∀ K, K₀ ≤ K → ((nthProduct m A (nthProduct n B C))[[k]]) v =
+      ∑ i ∈ range K, ∑ j ∈ range K, ((-1 : ℤ) ^ (i + j) * (Ring.choose m i * Ring.choose n j)) •
+        ((A[[m - i]]) ((B[[n - j]]) ((C[[k + i + j]]) v)) -
+          (n.negOnePow : ℤ) • (A[[m - i]]) ((C[[n + k + i - j]]) ((B[[(j : ℤ)]]) v)) -
+          (m.negOnePow : ℤ) • (B[[n - j]]) ((C[[m + k - i + j]]) ((A[[(i : ℤ)]]) v)) +
+          ((m + n).negOnePow : ℤ) •
+            (C[[m + n + k - i - j]]) ((B[[(j : ℤ)]]) ((A[[(i : ℤ)]]) v))) := by
+  obtain ⟨K₁, h₁⟩ := A.exists_forall_ncoeff_apply_eq_zero v
+  obtain ⟨K₂, h₂⟩ := (nthProduct n B C).exists_forall_ncoeff_add_apply_eq_zero v k
+  obtain ⟨K₃, h₃⟩ := B.exists_forall_ncoeff_apply_eq_zero v
+  obtain ⟨K₄, h₄⟩ := C.exists_forall_ncoeff_add_apply_eq_zero v k
+  obtain ⟨K₅, h₅⟩ := exists_forall_ncoeff_apply_ncoeff_eq_zero B A v
+  obtain ⟨K₆, h₆⟩ := exists_forall_ncoeff_add_sub_apply_ncoeff_eq_zero C A v (m + k)
+  refine ⟨K₁ + K₂ + K₃ + K₄ + K₅ + K₆, fun K hK ↦ ?_⟩
+  rw [ncoeff_nthProduct_apply_eq_sum m A _ k v (K := K) (fun i hi ↦ h₁ i (by omega))
+    (fun i hi ↦ h₂ i (by omega))]
+  refine sum_congr rfl fun i _ ↦ ?_
+  rw [ncoeff_nthProduct_apply_eq_sum n B C (k + i) v (K := K) (fun j hj ↦ h₃ j (by omega))
+      (fun j hj ↦ by
+        rw [show k + (i : ℤ) + j = k + ((i + j : ℕ) : ℤ) by push_cast; ring]
+        exact h₄ (i + j) (by omega)),
+    ncoeff_nthProduct_apply_eq_sum n B C (m + k - i) ((A[[(i : ℤ)]]) v) (K := K)
+      (fun j hj ↦ h₅ i j (by omega)) (fun j hj ↦ h₆ i j (by omega)),
+    map_sum, smul_sum, ← sum_sub_distrib, smul_sum, smul_sum]
+  refine sum_congr rfl fun j _ ↦ ?_
+  rw [show n + (k + i) - (j : ℤ) = n + k + i - j by ring,
+    show n + (m + k - i) - (j : ℤ) = m + n + k - i - j by ring, Int.negOnePow_add, Units.val_mul]
+  simp only [map_zsmul, map_sub, Units.smul_def]
+  module
+
+/-- The modes of `A₍ₘ₎ (B₍ₙ₎ C) - B₍ₙ₎ (A₍ₘ₎ C)` on a vector only involve commutators of modes of
+`A` and `B`. -/
+private theorem exists_nthProduct_nthProduct_sub_apply_eq_sum (A B C : VertexOperator R V)
+    (m n k : ℤ) (v : V) :
+    ∃ K₀ : ℕ, ∀ K, K₀ ≤ K →
+      ((nthProduct m A (nthProduct n B C) - nthProduct n B (nthProduct m A C))[[k]]) v =
+      ∑ s ∈ range K, (-1 : ℤ) ^ s •
+        ((∑ ij ∈ antidiagonal s, (Ring.choose m ij.1 * Ring.choose n ij.2) •
+            ⁅A[[m - ij.1]], B[[n - ij.2]]⁆) ((C[[k + s]]) v) -
+          ((m + n).negOnePow : ℤ) • (C[[m + n + k - s]])
+            ((∑ ij ∈ antidiagonal s, (Ring.choose m ij.1 * Ring.choose n ij.2) •
+              ⁅A[[(ij.1 : ℤ)]], B[[(ij.2 : ℤ)]]⁆) v)) := by
+  obtain ⟨K₁, h₁⟩ := exists_ncoeff_nthProduct_nthProduct_apply_eq_sum A B C m n k v
+  obtain ⟨K₂, h₂⟩ := exists_ncoeff_nthProduct_nthProduct_apply_eq_sum B A C n m k v
+  obtain ⟨K₃, h₃⟩ := C.exists_forall_ncoeff_add_apply_eq_zero v k
+  obtain ⟨K₄, h₄⟩ := exists_forall_ncoeff_apply_ncoeff_eq_zero A B v
+  obtain ⟨K₅, h₅⟩ := exists_forall_ncoeff_apply_ncoeff_eq_zero B A v
+  refine ⟨K₁ + K₂ + K₃ + K₄ + K₅, fun K hK ↦ ?_⟩
+  -- In the difference the terms with `C` in the middle cancel.
+  let f (i j : ℕ) : V := ((-1 : ℤ) ^ (i + j) * (Ring.choose m i * Ring.choose n j)) •
+    (⁅A[[m - i]], B[[n - j]]⁆ ((C[[k + (i + j : ℕ)]]) v) -
+      ((m + n).negOnePow : ℤ) • (C[[m + n + k - (i + j : ℕ)]])
+        (⁅A[[(i : ℤ)]], B[[(j : ℤ)]]⁆ v))
+  have hf (i j : ℕ) (hij : K ≤ i + j) : f i j = 0 := by
+    simp only [f, Ring.lie_def, LinearMap.sub_apply, mul_apply_eq_comp]
+    rw [h₃ _ (by omega), h₄ j i (by omega), h₅ i j (by omega)]
+    simp
+  have h₂' := h₂ K (by omega)
+  rw [sum_comm] at h₂'
+  rw [map_sub, Pi.sub_apply, LinearMap.sub_apply, h₁ K (by omega), h₂', ← sum_sub_distrib]
+  trans ∑ i ∈ range K, ∑ j ∈ range K, f i j
+  · refine sum_congr rfl fun i _ ↦ ?_
+    rw [← sum_sub_distrib]
+    refine sum_congr rfl fun j _ ↦ ?_
+    simp only [f, Ring.lie_def, LinearMap.sub_apply, mul_apply_eq_comp, map_sub]
+    push_cast
+    rw [show k + (j : ℤ) + i = k + i + j by ring, show k + ((i : ℤ) + j) = k + i + j by ring,
+      show m + k + (j : ℤ) - i = m + k - i + j by ring,
+      show n + k - (j : ℤ) + i = n + k + i - j by ring,
+      show n + m + k - (j : ℤ) - i = m + n + k - i - j by ring,
+      show m + n + k - ((i : ℤ) + j) = m + n + k - i - j by ring, add_comm n m, add_comm j i]
+    module
+  · rw [← TauCeti.sum_range_triangle K f hf]
+    simp only [← Nat.sum_antidiagonal_eq_sum_range_succ f]
+    refine sum_congr rfl fun s _ ↦ ?_
+    simp only [LinearMap.sum_apply, LinearMap.smul_apply, map_sum, map_zsmul, smul_sum]
+    rw [← sum_sub_distrib, smul_sum]
+    refine sum_congr rfl fun ij hij ↦ ?_
+    simp only [f, mem_antidiagonal.1 hij]
+    module
+
+/-- The modes of `D₍ₚ₋ₗ₎ C` on a vector, with the second half of the sum shifted by `l`. -/
+private theorem exists_nthProduct_apply_eq_sum (D C : VertexOperator R V) (p k : ℤ) (l : ℕ)
+    (v : V) :
+    ∃ K₀ : ℕ, ∀ K, K₀ ≤ K → ((nthProduct (p - l) D C)[[k]]) v =
+      ∑ s ∈ range K, (-1 : ℤ) ^ s •
+        (Ring.choose (p - l) s • (D[[p - l - s]]) ((C[[k + s]]) v) -
+          (p.negOnePow : ℤ) • (C[[p + k - s]])
+            (if l ≤ s then Ring.choose (p - l) (s - l) • (D[[(s : ℤ) - l]]) v else 0)) := by
+  obtain ⟨K₁, h₁⟩ := D.exists_forall_ncoeff_apply_eq_zero v
+  obtain ⟨K₂, h₂⟩ := C.exists_forall_ncoeff_add_apply_eq_zero v k
+  refine ⟨K₁ + K₂ + l, fun K hK ↦ ?_⟩
+  obtain ⟨K, rfl⟩ := Nat.exists_eq_add_of_le (show l ≤ K by omega)
+  rw [ncoeff_nthProduct_apply_eq_sum (p - l) D C k v (K := l + K) (fun i hi ↦ h₁ i (by omega))
+    (fun i hi ↦ h₂ i (by omega))]
+  simp only [smul_sub, sum_sub_distrib]
+  congr 1
+  -- The last `l` terms on the left vanish, and so do the first `l` terms on the right.
+  rw [eventually_constant_sum (N := K) (fun s hs ↦ by
+      rw [h₁ s (by omega), map_zero, smul_zero, smul_zero, smul_zero]) (Nat.le_add_left K l),
+    sum_range_add, sum_eq_zero (s := range l) (fun s hs ↦ by
+      rw [ite_eq_right (by have := mem_range.1 hs; omega), map_zero, smul_zero, smul_zero]),
+    zero_add]
+  refine sum_congr rfl fun s _ ↦ ?_
+  have hsign : ((p - l).negOnePow : ℤ) = (-1) ^ l * (p.negOnePow : ℤ) := by
+    rw [Int.negOnePow_sub, Units.val_mul, Int.coe_negOnePow_natCast, mul_comm]
+  rw [ite_eq_left (by omega), Nat.add_sub_cancel_left, Units.smul_def, hsign, pow_add,
+    show p + k - ((l + s : ℕ) : ℤ) = p - l + k - s by push_cast; ring,
+    show ((l + s : ℕ) : ℤ) - l = s by push_cast; ring, map_zsmul]
+  module
+
+/-- **The commutator formula for product operators.** If `A` and `B` are local of order `N`, then
+for every field `C` and all `m n : ℤ`,
+`A₍ₘ₎ (B₍ₙ₎ C) - B₍ₙ₎ (A₍ₘ₎ C) = ∑ l < N, (m choose l) (A₍ₗ₎ B)₍ₘ₊ₙ₋ₗ₎ C`.
+So the operators `C ↦ A₍ₘ₎ C` on all fields satisfy the commutator formula
+`VertexOperator.IsLocalOfOrder.lie_ncoeff_eq_sum_nthProduct` of the modes `A₍ₘ₎`. No locality with
+`C` is needed. -/
+theorem IsLocalOfOrder.nthProduct_nthProduct_sub {A B : VertexOperator R V} {N : ℕ}
+    (h : A.IsLocalOfOrder B N) (C : VertexOperator R V) (m n : ℤ) :
+    nthProduct m A (nthProduct n B C) - nthProduct n B (nthProduct m A C) =
+      ∑ l ∈ range N, Ring.choose m l • nthProduct (m + n - l) (nthProduct (l : ℤ) A B) C := by
+  refine ext_ncoeff fun k ↦ LinearMap.ext fun v ↦ ?_
+  obtain ⟨K₁, h₁⟩ := exists_nthProduct_nthProduct_sub_apply_eq_sum A B C m n k v
+  choose K₂ h₂ using fun l : ℕ ↦
+    exists_nthProduct_apply_eq_sum (nthProduct (l : ℤ) A B) C (m + n) k l v
+  have hK (l : ℕ) (hl : l ∈ range N) : K₂ l ≤ K₁ + (range N).sup K₂ :=
+    (le_sup hl).trans (Nat.le_add_left _ _)
+  simp only [map_sum, Finset.sum_apply, LinearMap.sum_apply, map_zsmul, Pi.smul_apply,
+    LinearMap.smul_apply]
+  rw [h₁ _ (Nat.le_add_right _ ((range N).sup K₂)),
+    sum_congr rfl fun l hl ↦ congrArg (Ring.choose m l • ·) (h₂ l _ (hK l hl)),
+    sum_congr rfl fun l _ ↦ smul_sum, sum_comm]
+  refine sum_congr rfl fun s _ ↦ ?_
+  rw [h.sum_antidiagonal_choose_smul_lie_ncoeff_sub, h.sum_antidiagonal_choose_smul_lie_ncoeff]
+  simp only [LinearMap.sum_apply, LinearMap.smul_apply, map_sum, smul_sum]
+  rw [← sum_sub_distrib, smul_sum]
+  refine sum_congr rfl fun l _ ↦ ?_
+  split_ifs
+  · simp only [LinearMap.smul_apply, map_zsmul]
+    module
+  · simp only [LinearMap.zero_apply, map_zero]
+    module
+
+end ProductOperators
 
 end VertexOperator

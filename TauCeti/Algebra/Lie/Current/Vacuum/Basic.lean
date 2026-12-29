@@ -89,6 +89,7 @@ base ring is an arbitrary commutative ring.
   fields kill the vacuum.
 * `TauCeti.CurrentAlgebra.eq_top_of_vacuum_mem_of_forall_ncoeff_currentField_apply_mem`: the
   vacuum generates the vacuum module under the modes of the current fields.
+* `TauCeti.CurrentAlgebra.vacuumModule_induction`: the resulting induction principle.
 * `TauCeti.CurrentAlgebra.ncoeff_zero_currentField_ncoeff_currentField_vacuum`,
   `TauCeti.CurrentAlgebra.ncoeff_one_currentField_ncoeff_currentField_vacuum` and
   `TauCeti.CurrentAlgebra.ncoeff_currentField_ncoeff_currentField_vacuum_eq_zero_of_two_le`: the
@@ -272,6 +273,25 @@ theorem eq_top_of_vacuum_mem_of_forall_ncoeff_currentField_apply_mem
   obtain ⟨u, rfl⟩ := exists_smul_vacuum_eq v
   exact smul_mem_of_forall_ncoeff_currentField_apply_mem
     (smoothModules_quotient_orderLeftIdeal Φ hΦ hΦs a 0) hW u hvac
+
+variable {Φ hΦ hΦs a} in
+/-- **Induction on the vacuum module.** A property of vectors which is stable under sums and scalar
+multiples holds for every vector if it holds for `|0⟩` and is inherited from `v` by every
+`xₙ v = J^x[[n]] v`. -/
+@[elab_as_elim]
+theorem vacuumModule_induction {p : VacuumModule Φ hΦ hΦs a → Prop}
+    (vacuum : p (vacuum Φ hΦ hΦs a))
+    (ncoeff_apply : ∀ (x : L) (n : ℤ) v, p v → p (((J x)[[n]]) v))
+    (add : ∀ v w, p v → p w → p (v + w)) (smul : ∀ (r : R) v, p v → p (r • v))
+    (v : VacuumModule Φ hΦ hΦs a) : p v :=
+  let W : Submodule R (VacuumModule Φ hΦ hΦs a) :=
+    { carrier := {v | p v}
+      zero_mem' := by simpa using smul 0 _ vacuum
+      add_mem' := add _ _
+      smul_mem' := fun r _ ↦ smul r _ }
+  have hW : W = ⊤ := eq_top_of_vacuum_mem_of_forall_ncoeff_currentField_apply_mem vacuum
+    ncoeff_apply
+  (hW ▸ Submodule.mem_top : v ∈ W)
 
 /-! ### Products of the generating states -/
 

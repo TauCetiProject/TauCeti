@@ -50,6 +50,7 @@ products (`lie_ncoeff_nthProduct`).
   finite-sum and `finsum` forms.
 * `VertexOperator.comp_ncoeff_nthProduct`: `n`-th products are natural for linear maps
   intertwining the modes of their factors.
+* `VertexOperator.nthProduct_idField_left`: `id₍ₙ₎ B` is `B` for `n = -1` and zero otherwise.
 * `VertexOperator.nthProduct_derivative_left`: `(∂A)₍ₙ₎ B = -n • A₍ₙ₋₁₎ B`.
 * `VertexOperator.derivative_nthProduct`: `∂(A₍ₙ₎ B) = (∂A)₍ₙ₎ B + A₍ₙ₎ (∂B)`.
 * `VertexOperator.lie_ncoeff_nthProduct_eq_add`, `VertexOperator.lie_ncoeff_nthProduct`:
@@ -482,5 +483,20 @@ theorem ncoeff_nthProduct_apply_eq_finsum (A B : VertexOperator R V) (n r : ℤ)
       (fun i hi ↦ hP i (le_trans (le_max_left _ _) hi))]
   refine sum_congr rfl fun i _ ↦ ?_
   rw [mul_smul, Units.smul_def]
+
+/-- Products with the identity field on the left: `id₍₋₁₎ B = B`, and `id₍ₙ₎ B = 0` for
+`n ≠ -1`. -/
+@[simp]
+theorem nthProduct_idField_left (n : ℤ) (B : VertexOperator R V) :
+    nthProduct n idField B = if n = -1 then B else 0 := by
+  refine ext_ncoeff fun m ↦ LinearMap.ext fun v ↦ ?_
+  have hi (i : ℕ) : (i : ℤ) ≠ -1 := by omega
+  rw [ncoeff_nthProduct_apply_eq_finsum, finsum_eq_single _ 0 fun i hi₀ ↦ ?_]
+  · split_ifs with h <;> simp [h]
+  · by_cases hn : n - i = -1
+    · -- Then `0 ≤ n < i`, so the binomial coefficient vanishes.
+      lift n to ℕ using by omega
+      simp [Ring.choose_natCast, Nat.choose_eq_zero_of_lt (show n < i by omega)]
+    · simp [hn, hi]
 
 end VertexOperator
