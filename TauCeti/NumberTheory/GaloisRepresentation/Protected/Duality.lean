@@ -59,8 +59,8 @@ When `K` contains the `p`-th roots of unity, `M` is isomorphic to its Kummer dua
   `L_v^⊥ = H¹_ur(K, Hom(M, μ_p))`.
 * `MonoidHom.IsProtectedAt.mem_unramifiedH1_internalHom_iff_forall_dualityMap1_eq_zero`:
   the same, with `L_v` tested at a tame generator.
-* `TauCeti.explicitCoeff1_precomp_mem_unipotentInertiaDualH1`: `L_v^⊥` is stable under the
-  transposes of scalars.
+* `TauCeti.explicitCoeff1_precomp_mem_unipotentInertiaDualH1`: `L_v^⊥` is functorial for the
+  equivariant maps that preserve the condition on first-order lifts.
 * `MonoidHom.IsProtectedAt.explicitRes1_map_eq_zero_iff_forall_dualityMap1_eq_zero`: the dual
   condition `L_v^⊥` along `φ : G_K → G` is vanishing on `φ(I_K)`.
 * `MonoidHom.IsProtectedAt.firstOrderMatrix_sub_one_sq_eq_zero_iff_forall_dualityMap1_eq_zero`:
@@ -119,33 +119,33 @@ theorem mem_unipotentInertiaDualH1_iff {y : H1 (AbsoluteGaloisGroup K)
   simp only [unipotentInertiaDualH1, AddSubgroup.mem_iInf, AddMonoidHom.mem_ker]
 
 variable {p ρ ψ} in
-/-- **`L_v^⊥` is stable under scalars.** If the equivariant endomorphism `A` of `M ≅ ad⁰ ρ` is
-multiplication by a scalar `a : k` on `ad⁰ ρ`, then its transpose on `Hom(M, μ_p)` maps `L_v^⊥` to
-itself, since multiplying `c` by `a` preserves the condition on the first-order lift
-`(1 + ε c) ρ`. -/
-theorem explicitCoeff1_precomp_mem_unipotentInertiaDualH1 {a : k}
-    (A : M →+[AbsoluteGaloisGroup K] M)
-    (hA : ∀ m, ψ (A m) = a • ψ m) {y : H1 (AbsoluteGaloisGroup K)
-      (InternalHom (AbsoluteGaloisGroup K) M (KummerCoeff K p))}
-    (hy : y ∈ unipotentInertiaDualH1 p ρ ψ) :
+/-- **Functoriality of `L_v^⊥`.** Let `A : M → M'` be an equivariant map from `M ≅ ad⁰ ρ` to
+`M' ≅ ad⁰ ρ'` that preserves the condition on first-order lifts: if `(1 + ε X) ρ(σ)` has
+characteristic polynomial `(X - 1) ^ 2`, for `σ` in inertia and `X` the matrix of `m`, then so does
+`(1 + ε X') ρ'(σ)`, for `X'` the matrix of `A m`. Then precomposition with `A` maps the annihilator
+in `H¹(K, Hom(M', μ_p))` to the annihilator in `H¹(K, Hom(M, μ_p))`. -/
+theorem explicitCoeff1_precomp_mem_unipotentInertiaDualH1
+    {ρ' : Field.absoluteGaloisGroup K →* GL (Fin 2) k} {M' : Type} [AddCommGroup M']
+    [TopologicalSpace M'] [DiscreteTopology M'] [DistribMulAction (AbsoluteGaloisGroup K) M']
+    [ContinuousSMul (AbsoluteGaloisGroup K) M'] [Finite M']
+    {ψ' : M' ≃+ LinearMap.ker (traceLinearMap (Fin 2) k k)} (A : M →+[AbsoluteGaloisGroup K] M')
+    (hA : ∀ σ ∈ inertiaSubgroup K, ∀ m,
+      (firstOrderMatrix (ρ σ) (ψ m) : Matrix (Fin 2) (Fin 2) k[ε]).charpoly = (X - 1) ^ 2 →
+        (firstOrderMatrix (ρ' σ) (ψ' (A m)) : Matrix (Fin 2) (Fin 2) k[ε]).charpoly = (X - 1) ^ 2)
+    {y : H1 (AbsoluteGaloisGroup K) (InternalHom (AbsoluteGaloisGroup K) M' (KummerCoeff K p))}
+    (hy : y ∈ unipotentInertiaDualH1 p ρ' ψ') :
     explicitCoeff1 (AbsoluteGaloisGroup K) _ (InternalHom.precomp (AbsoluteGaloisGroup K) A)
       continuous_of_discreteTopology y ∈ unipotentInertiaDualH1 p ρ ψ := by
   refine mem_unipotentInertiaDualH1_iff.2 fun c hc ↦ ?_
-  rw [← dualityMap1_explicitCoeff1, explicitCoeff1_mk]
-  refine mem_unipotentInertiaDualH1_iff.1 hy _ fun σ hσ ↦ ?_
-  -- The lift attached to `a • c` is the image of the lift attached to `c` under `ε ↦ a ε`.
-  have hmap (Q : Matrix (Fin 2) (Fin 2) k) : (firstOrderMatrix (ρ σ) (a • Q) :
-      Matrix (Fin 2) (Fin 2) k[ε]) = (TrivSqZeroExt.map (a • LinearMap.id : k →ₗ[k] k)).mapMatrix
-        (firstOrderMatrix (ρ σ) Q : Matrix (Fin 2) (Fin 2) k[ε]) := by
-    rw [coe_firstOrderMatrix, coe_firstOrderMatrix]
-    ext i j <;> simp
-  refine (congrArg (fun X : LinearMap.ker (traceLinearMap (Fin 2) k k) ↦
-    (firstOrderMatrix (ρ σ) X : Matrix (Fin 2) (Fin 2) k[ε]).charpoly)
-      ((congrArg ψ (cocyclesMap1_apply ..)).trans (hA _))).trans ?_
-  rw [Submodule.coe_smul, hmap]
-  refine (charpoly_map _ (TrivSqZeroExt.map (a • LinearMap.id : k →ₗ[k] k)).toRingHom).trans ?_
-  rw [ContinuousMonoidHom.coe_id, id_eq, hc σ hσ]
-  simp
+  -- The image of the class of `c` under `A` is the class of the cocycle `A ∘ c`.
+  obtain ⟨c', hc', hval⟩ : ∃ c' : Z1 (AbsoluteGaloisGroup K) M',
+      explicitCoeff1 (AbsoluteGaloisGroup K) M A continuous_of_discreteTopology c = c' ∧
+        ∀ g, (c' : AbsoluteGaloisGroup K → M') g = A ((c : AbsoluteGaloisGroup K → M) g) :=
+    ⟨_, explicitCoeff1_mk .., cocyclesMap1_apply _ _ _ _ _ _ _ _ c⟩
+  rw [← dualityMap1_explicitCoeff1, hc']
+  refine mem_unipotentInertiaDualH1_iff.1 hy c' fun σ hσ ↦ ?_
+  rw [hval]
+  exact hA σ hσ _ (hc σ hσ)
 
 end Annihilator
 

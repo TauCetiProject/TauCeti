@@ -45,6 +45,8 @@ decomposition map and moves `Q`.
 
 ## Main results
 
+* `IsDedekindDomain.HeightOneSpectrum.exists_decompositionMap_eq_conj`: the decomposition maps along
+  two embeddings are conjugate in `G_K`.
 * `IsDedekindDomain.HeightOneSpectrum.exists_range_decompositionMap_eq`: for every prime `Q` over
   `v` there is an embedding `τ` whose decomposition map has image `D_Q` and maps inertia onto `I_Q`.
 * `IsDedekindDomain.HeightOneSpectrum.exists_isMaximal_range_decompositionMap_eq`: for every
@@ -96,6 +98,15 @@ theorem decompositionMap_comp (g : Field.absoluteGaloisGroup K)
     v.decompositionMap (τ.comp (absoluteGaloisGroupRestrictEquiv K g :
       SeparableClosure K →ₐ[K] SeparableClosure K)) σ = g⁻¹ * v.decompositionMap τ σ * g :=
   (absoluteGaloisGroupRestrictEquiv K).injective <| by simp [absoluteGaloisGroupMap_comp]
+
+/-- The decomposition maps along two embeddings are conjugate by an element of `G_K`. -/
+theorem exists_decompositionMap_eq_conj
+    (τ τ' : SeparableClosure K →ₐ[K] SeparableClosure (v.adicCompletion K)) :
+    ∃ g : Field.absoluteGaloisGroup K, ∀ σ : AbsoluteGaloisGroup (v.adicCompletion K),
+      v.decompositionMap τ' σ = g⁻¹ * v.decompositionMap τ σ * g := by
+  obtain ⟨h, rfl⟩ := τ.exists_comp_eq_of_normal τ'
+  obtain ⟨g, rfl⟩ := (absoluteGaloisGroupRestrictEquiv K).surjective h
+  exact ⟨g, v.decompositionMap_comp τ g⟩
 
 section LocalRestriction
 
@@ -232,14 +243,12 @@ theorem exists_isMaximal_range_decompositionMap_eq
     (S := integralClosure (𝓞 K) (AlgebraicClosure K)) v.asIdeal
   obtain ⟨τ₀, hD, hI⟩ := v.exists_range_decompositionMap_eq Q
   -- `τ` differs from the embedding `τ₀` attached to `Q` by some `g ∈ G_K`, and induces `g⁻¹ • Q`.
-  obtain ⟨h, rfl⟩ := τ₀.exists_comp_eq_of_normal τ
-  obtain ⟨g, rfl⟩ := (absoluteGaloisGroupRestrictEquiv K).surjective h
-  have hconj : (v.decompositionMap (τ₀.comp (absoluteGaloisGroupRestrictEquiv K g :
-        SeparableClosure K →ₐ[K] SeparableClosure K)) :
+  obtain ⟨g, hg⟩ := v.exists_decompositionMap_eq_conj τ₀ τ
+  have hconj : (v.decompositionMap τ :
       AbsoluteGaloisGroup (v.adicCompletion K) →* Field.absoluteGaloisGroup K) =
       (MulAut.conj g⁻¹).toMonoidHom.comp (v.decompositionMap τ₀ :
         AbsoluteGaloisGroup (v.adicCompletion K) →* Field.absoluteGaloisGroup K) :=
-    MonoidHom.ext fun σ ↦ by simp [decompositionMap_comp]
+    MonoidHom.ext fun σ ↦ by simp [hg]
   refine ⟨g⁻¹ • Q, inferInstance, ?_, ?_, ?_⟩
   · rw [Ideal.under_smul, ← Ideal.over_def Q v.asIdeal]
   · rw [hconj, MonoidHom.range_comp, hD]

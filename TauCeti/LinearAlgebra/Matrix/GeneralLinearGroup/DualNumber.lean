@@ -34,6 +34,8 @@ matrix `Q` over `A`. This file sets up this description of `GL n A[ε]`.
 * `TauCeti.firstOrderMatrix_mul`: the multiplication rule for the matrices `(1 + εQ) P`.
 * `TauCeti.firstOrderMatrix_conj`: conjugating `P` and `Q` by a matrix `g` over `A` conjugates
   `(1 + εQ) P` by `g`.
+* `TauCeti.charpoly_firstOrderMatrix_conj` and `TauCeti.charpoly_firstOrderMatrix_smul`: the
+  characteristic polynomial of `(1 + εQ) P` after conjugating `P` and `Q`, and after scaling `Q`.
 * `TauCeti.eq_firstOrderMatrix`: every invertible matrix over `A[ε]` is of the form `(1 + εQ) P`.
 * `TauCeti.mem_glDualNumberKernel_iff`: the kernel of the reduction consists of the `1 + εY`.
 * `TauCeti.glDualNumberReduction_map_inlHom`: the inclusion `GL n A → GL n A[ε]` is a section of the
@@ -285,6 +287,23 @@ theorem firstOrderMatrix_conj_sub_one_sq_eq_zero_iff (P R : GL n A) (Q : Matrix 
     rw [firstOrderMatrix_conj, GeneralLinearGroup.innerAut_apply, MulAut.conj_apply, Units.val_mul,
       Units.val_mul]
   rw [h, ← map_one e, ← map_sub, ← map_pow, EmbeddingLike.map_eq_zero_iff, map_one]
+
+/-- Conjugating `R` and `Q` by the same matrix does not change the characteristic polynomial of
+`(1 + εQ) R`. -/
+theorem charpoly_firstOrderMatrix_conj (P R : GL n A) (Q : Matrix n n A) :
+    (firstOrderMatrix (MulAut.conj P R) (GeneralLinearGroup.innerAut P Q) :
+      Matrix n n A[ε]).charpoly = (firstOrderMatrix R Q : Matrix n n A[ε]).charpoly := by
+  rw [firstOrderMatrix_conj, MulAut.conj_apply, Units.val_mul, Units.val_mul, coe_units_inv,
+    charpoly_units_conj]
+
+/-- Multiplying `Q` by `a` changes the characteristic polynomial of `(1 + εQ) P` by `ε ↦ a ε`. -/
+theorem charpoly_firstOrderMatrix_smul (P : GL n A) (a : A) (Q : Matrix n n A) :
+    (firstOrderMatrix P (a • Q) : Matrix n n A[ε]).charpoly =
+      (firstOrderMatrix P Q : Matrix n n A[ε]).charpoly.map
+        (TrivSqZeroExt.map (a • LinearMap.id : A →ₗ[A] A)).toRingHom := by
+  rw [← charpoly_map]
+  congr 1
+  ext i j <;> simp
 
 /-- The isomorphism `firstOrderMatrixEquiv` has the value `1 + εY` at `Y`. -/
 @[simp]

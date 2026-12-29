@@ -190,13 +190,9 @@ theorem explicitMap1_smul_eq_explicitCoeff1 {H N : Type*} [Monoid H] [Topologica
     (hr : ∀ m, f (r • m) = B (f m)) (x : H1 G M) :
     explicitMap1 G M H N φ f hf hequiv (r • x) =
       explicitCoeff1 H N B hB (explicitMap1 G M H N φ f hf hequiv x) := by
-  induction x using QuotientAddGroup.induction_on with
-  | H z =>
-    rw [H1.smul_mk, explicitMap1_mk, explicitMap1_mk, explicitCoeff1_mk]
-    refine congrArg _ (Subtype.ext (funext fun h ↦ ?_))
-    rw [cocyclesMap1_apply, cocyclesMap1_apply H N H N _ _ _ fun g n ↦ B.map_smul g n,
-      cocyclesMap1_apply]
-    exact hr _
+  rw [H1.smul_def, explicitCoeff1_eq_explicitMap1]
+  exact explicitMap1_explicitMap1_of_comp_eq _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+    (ContinuousMonoidHom.ext fun h ↦ by simp) (AddMonoidHom.ext fun m ↦ by simpa using hr m) x
 
 variable [ContinuousMul G]
 

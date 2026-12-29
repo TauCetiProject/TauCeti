@@ -206,9 +206,9 @@ theorem mem_unramifiedH1_iff_forall_charpoly_firstOrderMatrix_eq
       rw [← firstOrderMatrix_zero_right, firstOrderMatrix_one_inv, firstOrderMatrix_mul,
         firstOrderMatrix_mul, hcm]
       simp [sub_eq_neg_add]
-    rw [hconj, Units.val_mul, Units.val_mul, coe_units_inv, charpoly_units_conj']
-    refine (Matrix.charpoly_map _ _).trans ?_
-    simp [(isProtectedAt_iff_charpoly.1 h).2 σ hσ]
+    rw [hconj, Units.val_mul, Units.val_mul, coe_units_inv, charpoly_units_conj',
+      GeneralLinearGroup.val_map_apply, charpoly_map, (isProtectedAt_iff_charpoly.1 h).2 σ hσ]
+    simp
   · -- At a tame generator, the characteristic polynomial gives `(ρ(τ) - 1) ^ 2 = 0`.
     obtain ⟨τ, hτ⟩ := exists_topologicalClosure_zpowers_inertiaTameCharacter_eq_top K
     refine (h.mem_unramifiedH1_iff_firstOrderMatrix_sub_one_sq_eq_zero hc hp h2 hτ hψ c).2 ?_
