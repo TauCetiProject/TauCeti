@@ -1,0 +1,144 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.MeasureTheory.Group.QuotientMeasure.Subgroup
+public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.UpperUnitriangular
+public import TauCeti.Topology.Instances.Matrix
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Commutator
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Commutator
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.DiagonalConjugation
+import TauCeti.MeasureTheory.Group.ModularCharacter
+import TauCeti.Topology.Algebra.Group.Conjugacy
+
+/-!
+# The general linear group and its upper-unitriangular subgroup are unimodular
+
+Let `K` be a locally compact Hausdorff field. The modular characters of `GLₙ(K)` and of its subgroup
+`N` of upper-unitriangular matrices are trivial. Consequently there is a nonzero measure on
+`N \ GLₙ(K)` that is finite on compact sets and invariant under right translation by `GLₙ(K)`, which
+is unique up to scaling by `Subgroup.exists_eq_smul_quotientMeasure`.
+
+The modular character of `GLₙ(K)` is trivial on commutators, hence on matrices of determinant one if
+`K` has more than two elements, and on the centre; and `gⁿ` is the product of a scalar matrix and a
+matrix of determinant one. That of `N` is invariant under conjugation by diagonal matrices, which
+rescales the transvections generating `N`. For a field with two elements both groups are finite.
+
+## Main results
+
+* `Matrix.GeneralLinearGroup.modularCharacter_eq_one`: `GLₙ(K)` is unimodular.
+* `TauCeti.UpperUnitriangularGroup.modularCharacter_eq_one`: so is `N`.
+* `TauCeti.UpperUnitriangularGroup.exists_smulInvariantMeasure`: the invariant measure on
+  `N \ GLₙ(K)`.
+
+## References
+
+* G. B. Folland, *A Course in Abstract Harmonic Analysis*, CRC Press, 1995, §§2.4 and 2.6.
+-/
+
+public section
+
+open Matrix MeasureTheory Measure
+
+open scoped NNReal
+
+/-- A field without elements other than `0` and `1` is finite. -/
+private theorem exists_ne_zero_ne_one_or_finite (K : Type*) [Field K] :
+    (∃ a : K, a ≠ 0 ∧ a ≠ 1) ∨ Finite K := by
+  by_cases h : ∃ a : K, a ≠ 0 ∧ a ≠ 1
+  · exact .inl h
+  · push Not at h
+    exact .inr <| Set.finite_univ_iff.1 <| (Set.toFinite {0, 1}).subset fun a _ ↦ by
+      simpa [or_iff_not_imp_left] using h a
+
+variable {K : Type*} [Field K] [TopologicalSpace K] [IsTopologicalRing K] [LocallyCompactSpace K]
+  [T2Space K]
+
+/-- **The general linear group over a locally compact field is unimodular.** -/
+theorem Matrix.GeneralLinearGroup.modularCharacter_eq_one {ι : Type*} [Fintype ι] [DecidableEq ι] :
+    (modularCharacter : GL ι K →* ℝ≥0) = 1 := by
+  ext g : 1
+  rcases isEmpty_or_nonempty ι with hι | hι
+  · rw [Subsingleton.elim g 1, map_one, map_one]
+  rcases exists_ne_zero_ne_one_or_finite K with ⟨a, ha₀, ha₁⟩ | hK
+  · have hpow : modularCharacter g ^ Fintype.card ι = 1 := by
+      let z : GL ι K := GeneralLinearGroup.scalar ι (GeneralLinearGroup.det g)
+      have hz : modularCharacter z = 1 :=
+        TauCeti.modularCharacter_eq_one_of_mem_center (TauCeti.scalar_mem_center _)
+      have hmem : g ^ Fintype.card ι * z⁻¹ ∈ commutator (GL ι K) := by
+        rw [commutator_eq_ker_det ha₀ ha₁, MonoidHom.mem_ker]
+        simp [z]
+      have h := Group.Abelianization.commutator_le_ker
+        (modularCharacter : GL ι K →* ℝ≥0).toHomUnits hmem
+      replace h := congrArg Units.val (MonoidHom.mem_ker.1 h)
+      rwa [MonoidHom.coe_toHomUnits, Units.val_one, map_mul, map_inv, hz, inv_one, mul_one,
+        map_pow] at h
+    exact (pow_eq_one_iff_of_nonneg zero_le Fintype.card_ne_zero).1 hpow
+  · exact TauCeti.modularCharacter_eq_one_of_mem_of_isCompact (K := ⊤) (Set.toFinite _).isCompact
+      (Subgroup.mem_top g)
+
+namespace TauCeti.UpperUnitriangularGroup
+
+/-- Conjugation by a diagonal matrix multiplies the parameter of a transvection by an arbitrary
+`a ≠ 0`, and preserves the modular character. So `e(a d) = e((a - 1) d) e(d)` and `e(d)` have the
+same modular character. -/
+private theorem modularCharacter_transvection {n : ℕ} {a : K} (ha₀ : a ≠ 0) (ha₁ : a ≠ 1)
+    {i j : Fin n} (hij : i < j) (c : K) : modularCharacter (transvection hij c) = 1 := by
+  let t : Fin n → Kˣ := Function.update 1 i (Units.mk0 a ha₀)
+  let d : K := (a - 1)⁻¹ * c
+  have hconj : (upperUnitriangularGroup (Fin n) K).normalizerConj
+      ⟨GeneralLinearGroup.diagonal t, diagGL_mem_normalizer t⟩ (transvection hij d) =
+      transvection hij c * transvection hij d := by
+    rw [← transvection_add]
+    have hc : c + d = a * d := by
+      have : a - 1 ≠ 0 := sub_ne_zero.2 ha₁
+      simp only [d]; field_simp; ring
+    refine Subtype.ext (((upperUnitriangularGroup (Fin n) K).coe_normalizerConj_apply _ _).trans
+      (Units.ext (Matrix.ext fun k l ↦ ?_)))
+    refine (diagGL_mul_mul_inv_apply t _ k l).trans ?_
+    rw [hc]
+    by_cases h : i = k ∧ j = l
+    · obtain ⟨rfl, rfl⟩ := h
+      simp [t, hij.ne']
+    · rw [coe_transvection_apply_of_ne _ _ h, coe_transvection_apply_of_ne _ _ h]
+      by_cases hkl : k = l
+      · subst hkl; simp
+      · simp [hkl]
+  have h := (ContinuousMulEquiv.modularCharacter_apply _ _).symm.trans
+    (congrArg modularCharacter hconj)
+  rw [map_mul] at h
+  exact mul_right_cancel₀ (modularCharacterFun_pos _).ne' (h.symm.trans (one_mul _).symm)
+
+/-- **The group of upper-unitriangular matrices over a locally compact field is unimodular.** -/
+theorem modularCharacter_eq_one {n : ℕ} :
+    (modularCharacter : upperUnitriangularGroup (Fin n) K →* ℝ≥0) = 1 := by
+  rcases exists_ne_zero_ne_one_or_finite K with ⟨a, ha₀, ha₁⟩ | hK
+  · refine MonoidHom.eq_of_eqOn_dense (s := superdiagonalTransvections 1) ?_ fun g hg ↦ ?_
+    · rw [← superdiagonalSubgroup_eq_closure, superdiagonalSubgroup_one]
+    · obtain ⟨i, j, hij, -, c, rfl⟩ := mem_superdiagonalTransvections_iff.1 hg
+      exact modularCharacter_transvection ha₀ ha₁ hij c
+  · ext g : 1
+    exact TauCeti.modularCharacter_eq_one_of_mem_of_isCompact (K := ⊤) (Set.toFinite _).isCompact
+      (Subgroup.mem_top g)
+/-- **The invariant measure on `N \ GLₙ(K)`**: there is a nonzero measure on the space of cosets
+`N x` that is finite on compact sets and invariant under the right translations `N x ↦ N (x g)`. -/
+theorem exists_smulInvariantMeasure [SecondCountableTopology K] (n : ℕ)
+    [MeasurableSpace (GL (Fin n) K)] [BorelSpace (GL (Fin n) K)] :
+    ∃ ρ : Measure (MulAction.orbitRel.Quotient (upperUnitriangularGroup (Fin n) K) (GL (Fin n) K)),
+      ρ ≠ 0 ∧ IsFiniteMeasureOnCompacts ρ ∧ SMulInvariantMeasure (GL (Fin n) K)ᵐᵒᵖ
+        (MulAction.orbitRel.Quotient (upperUnitriangularGroup (Fin n) K) (GL (Fin n) K)) ρ := by
+  let μ : Measure (GL (Fin n) K) := (haar : Measure (GL (Fin n) K)).inv
+  let ν : Measure (upperUnitriangularGroup (Fin n) K) := haar.inv
+  obtain ⟨ρ, ⟨hfin, hinv, hρ⟩, -⟩ := Subgroup.exists_unique_quotientMeasure _ μ ν fun u ↦ by
+    rw [modularCharacter_eq_one, GeneralLinearGroup.modularCharacter_eq_one, one_apply,
+      one_apply]
+  refine ⟨ρ, ?_, hfin, hinv⟩
+  rintro rfl
+  obtain ⟨f, hfc, hfn, hf1⟩ := exists_continuous_nonneg_pos (1 : GL (Fin n) K)
+  refine (f.continuous.integral_pos_of_hasCompactSupport_nonneg_ne_zero (μ := μ) hfc hfn hf1).ne' ?_
+  rw [hρ f f.continuous hfc, integral_zero_measure]
+
+end TauCeti.UpperUnitriangularGroup

@@ -15,6 +15,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular
 Over a ring whose points are closed, upper-unitriangular matrices are a closed subset of the
 general linear group. Their diagonal entries equal one and their entries below the diagonal
 vanish. Continuity of ring operations is not required.
+In particular they form a locally compact group if the general linear group is locally compact.
 
 ## Main results
 
@@ -49,5 +50,9 @@ instance isClosed_upperUnitriangularGroup :
   · simp only [Set.ofPred_forall]
     exact isClosed_iInter fun i ↦
       isClosed_singleton.preimage (continuous_id.matrix_elem i i)
+
+/-- The upper-unitriangular matrices are locally compact if the general linear group is. -/
+instance [LocallyCompactSpace (GL ι R)] : LocallyCompactSpace (upperUnitriangularGroup ι R) :=
+  (isClosed_upperUnitriangularGroup ι R).isClosedEmbedding_subtypeVal.locallyCompactSpace
 
 end TauCeti

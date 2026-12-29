@@ -9,6 +9,8 @@ module
 -- `Fin n → R`, hence the characters of `Uₙ₊₁(R)`; `RCLike` occurs in the statements of the
 -- finite-ring section.
 public import TauCeti.Analysis.Fourier.FiniteAbelian.PontryaginDuality
+-- `stabilizeGL` occurs in the statements about the characters of `Uₘ₊₁(R)` inside `Uₙ₊₁(R)`.
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Stable
 -- `diagGLConj` occurs in the statements about conjugation by the diagonal torus, and with it
 -- `superdiagonalSubgroup` and `transvection`, which occur in the statements.
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.DiagonalConjugation
@@ -77,6 +79,8 @@ yields a primitive additive character when `n ≥ 1`, and `U₁(F)` is trivial.
 * `TauCeti.UpperUnitriangularGroup.exists_comp_diagGLConj_eq_of_isRegularChar`: over a finite
   field with values in an `RCLike` field, the diagonal torus permutes the regular characters
   transitively.
+* `TauCeti.UpperUnitriangularGroup.adjacentChar_stabilizeGL`: the character with all coefficients
+  `1` is compatible with the embedding `u ↦ diag(u, 1)`.
 
 ## Implementation notes
 
@@ -97,6 +101,19 @@ its construction as an additive character read through a homomorphism to `Multip
 public section
 
 open Matrix
+
+namespace TauCeti
+
+/-- The embedding `u ↦ diag(u, 1)` of `GLₘ(R)` in `GLₙ(R)` maps upper-unitriangular matrices to
+upper-unitriangular matrices. -/
+theorem stabilizeGL_mem_upperUnitriangularGroup {R : Type*} [Ring R] {m n : ℕ} (h : m ≤ n)
+    {u : GL (Fin m) R} (hu : u ∈ upperUnitriangularGroup (Fin m) R) :
+    stabilizeGL R h u ∈ upperUnitriangularGroup (Fin n) R := by
+  rw [UpperUnitriangularGroup.mem_iff, isUpperUnitriangular_def] at hu ⊢
+  refine ⟨fun i j hij ↦ ?_, fun i ↦ ?_⟩ <;> rw [coe_stabilizeGL_apply] <;> split_ifs
+  exacts [hu.1 hij, one_apply_ne (ne_of_gt hij), hu.2 _, one_apply_eq i]
+
+end TauCeti
 
 namespace TauCeti.UpperUnitriangularGroup
 
@@ -138,7 +155,28 @@ theorem adjacentChar_transvection (ψ : AddChar R M) (a : Fin n → R) (i : Fin 
     rw [← toAdd_adjacentHom_apply, adjacentHom_transvection]
     simp [hne]
 
+/-- The character of `Uₙ₊₁(R)` with all coefficients `1` restricts to the one of `Uₘ₊₁(R)`, embedded
+by `u ↦ diag(u, 1)`. -/
+theorem adjacentChar_stabilizeGL {m : ℕ} (h : m + 1 ≤ n + 1) (ψ : AddChar R M)
+    (u : upperUnitriangularGroup (Fin (m + 1)) R) :
+    adjacentChar ψ 1 ⟨stabilizeGL R h u, stabilizeGL_mem_upperUnitriangularGroup h u.property⟩ =
+      adjacentChar ψ 1 u := by
+  have hmn : m ≤ n := Nat.le_of_succ_le_succ h
+  rw [adjacentChar_apply, adjacentChar_apply]
+  congr 1
+  rw [← Finset.sum_subset (Finset.subset_univ (Finset.univ.map (Fin.castLEEmb hmn)))]
+  · simp [coe_stabilizeGL_apply, Fin.castSucc, Fin.succ, Fin.castAdd, Fin.castLE]
+  · intro i _ hi
+    have hi' : ¬ (i : ℕ) < m := fun hlt ↦ hi (by simpa using ⟨⟨i, hlt⟩, rfl⟩)
+    simp [coe_stabilizeGL_apply, hi', one_apply_ne, i.castSucc_lt_succ.ne]
+
 end Ring
+
+/-- The characters attached to opposite additive characters are inverse to each other. -/
+theorem adjacentChar_mul_adjacentChar_inv {R : Type u} [Ring R] {n : ℕ} {M : Type v} [CommMonoid M]
+    (ψ : AddChar R M) (a : Fin n → R) (u : upperUnitriangularGroup (Fin (n + 1)) R) :
+    adjacentChar ψ a u * adjacentChar ψ⁻¹ a u = 1 := by
+  rw [adjacentChar_apply, adjacentChar_apply, ← mul_apply, mul_inv_cancel, one_apply]
 
 /-! ### Regular characters -/
 
