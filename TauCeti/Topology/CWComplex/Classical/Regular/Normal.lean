@@ -33,6 +33,8 @@ complex it is the union of the frontier with the base that is a subcomplex
 
 ## Main results
 
+* `Topology.RelCWComplex.IsNormal.exists_subcomplex_eq_base_union_closedCell`: in a normal complex,
+  the union of the base and any closed cell is a subcomplex.
 * `Topology.RelCWComplex.isNormal_iff`: normality in terms of open cells meeting closed cells.
 * `Topology.RelCWComplex.IsNormal.closedCell_subset_cellFrontier`: in a normal complex, a closed
   cell whose open cell meets the frontier of another cell is contained in that frontier.
@@ -63,6 +65,19 @@ underlying set of a subcomplex. For an absolute CW complex this says that every 
 subcomplex, see `Topology.RelCWComplex.IsNormal.exists_subcomplex_eq_closedCell`. -/
 def IsNormal : Prop :=
   ∀ (n : ℕ) (i : cell C n), ∃ E : Subcomplex C, (E : Set X) = D ∪ closedCell n i
+
+/-- The definition of normality, as an equivalence. In a Hausdorff space see also
+`Topology.RelCWComplex.isNormal_iff`. -/
+theorem isNormal_def :
+    IsNormal C ↔
+      ∀ (n : ℕ) (i : cell C n), ∃ E : Subcomplex C, (E : Set X) = D ∪ closedCell n i :=
+  Iff.rfl
+
+/-- In a normal relative CW complex, the union of the base and any closed cell is the underlying
+set of a subcomplex. -/
+theorem IsNormal.exists_subcomplex_eq_base_union_closedCell (hC : IsNormal C) (n : ℕ)
+    (i : cell C n) : ∃ E : Subcomplex C, (E : Set X) = D ∪ closedCell n i :=
+  hC n i
 
 variable [T2Space X]
 
@@ -130,7 +145,7 @@ namespace IsNormal
 /-- In a normal CW complex, every closed cell is the underlying set of a subcomplex. -/
 theorem exists_subcomplex_eq_closedCell (hC : IsNormal C) (n : ℕ) (i : cell C n) :
     ∃ E : Subcomplex C, (E : Set X) = closedCell n i := by
-  simpa only [empty_union] using hC n i
+  simpa only [empty_union] using hC.exists_subcomplex_eq_base_union_closedCell n i
 
 variable [T2Space X]
 

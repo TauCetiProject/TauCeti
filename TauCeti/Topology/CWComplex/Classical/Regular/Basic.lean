@@ -45,7 +45,9 @@ frontiers are unions of cells by definition.
 
 * `Topology.RelCWComplex.IsRegular.isNormal`: regular CW complexes are normal.
 * `Topology.RelCWComplex.IsRegular.exists_subcomplex_eq_closedCell`: every closed cell of a regular
-  CW complex is the underlying set of a subcomplex.
+  CW complex is the underlying set of a subcomplex. For a relative complex it is the union of the
+  closed cell with the base
+  (`Topology.RelCWComplex.IsRegular.exists_subcomplex_eq_base_union_closedCell`).
 * `Topology.RelCWComplex.IsRegular.cellFrontier_eq_iUnion_closedCell`: the frontier of an
   `(n + 1)`-cell is the union of the closed `n`-cells it contains.
 
@@ -152,6 +154,12 @@ theorem isNormal (hC : IsRegular C) : IsNormal C := by
         exact (ih e j ⟨x, hxj, hxe⟩).trans (he.trans (cellFrontier_subset_closedCell _ i))
     · cases eq_of_not_disjoint_openCell (not_disjoint_iff.2 ⟨x, hxj, hxi⟩)
       exact openCell_subset_closedCell _ _
+
+/-- In a regular relative CW complex in a Hausdorff space, the union of the base and any closed cell
+is the underlying set of a subcomplex. -/
+theorem exists_subcomplex_eq_base_union_closedCell (hC : IsRegular C) (n : ℕ) (i : cell C n) :
+    ∃ E : Subcomplex C, (E : Set X) = D ∪ closedCell n i :=
+  hC.isNormal.exists_subcomplex_eq_base_union_closedCell n i
 
 end IsRegular
 
