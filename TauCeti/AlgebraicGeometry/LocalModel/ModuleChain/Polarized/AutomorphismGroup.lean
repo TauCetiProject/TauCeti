@@ -251,7 +251,8 @@ private theorem coe_similitudePointsMulEquiv_polarizedAutPointsEquiv_symm
 /-- The unit of `R ⊗ E` given by the point which corresponds to an automorphism `e` of the standard
 polarized chain is the action of `e` on the modules, regarded as an element of `R ⊗ E`. Here `E` is
 the order of endomorphisms preserving the lattices. -/
-@[simp]
+-- `↓` because `simp` would otherwise rewrite the inner term by `coe_similitudePointsMulEquiv` first
+@[simp↓]
 theorem val_fst_similitudePointsMulEquiv_polarizedAutPointsEquiv_symm
     (e : (standard D R).Iso (standard D R)) :
     (UnitGroup.similitudePointsMulEquiv _ _ R ((polarizedAutPointsEquiv hϖ R).symm e)).val.1.val =
@@ -265,7 +266,8 @@ theorem val_fst_similitudePointsMulEquiv_polarizedAutPointsEquiv_symm
 
 /-- The multiplier given by the point which corresponds to an automorphism `e` of the standard
 polarized chain is the unit by which `e` acts on the line. -/
-@[simp]
+-- `↓` as for the first component
+@[simp↓]
 theorem snd_similitudePointsMulEquiv_polarizedAutPointsEquiv_symm
     (e : (standard D R).Iso (standard D R)) :
     (UnitGroup.similitudePointsMulEquiv _ _ R ((polarizedAutPointsEquiv hϖ R).symm e)).val.2 =

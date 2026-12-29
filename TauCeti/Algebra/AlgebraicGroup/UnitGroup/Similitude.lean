@@ -127,10 +127,8 @@ private theorem similitudePointsHom_mapValue {S T : CommAlgCat.{u} R} (g : S ⟶
     (h : similitudePointsHom τ S x = prodBaseRingPointsMulEquiv R A S y) :
     similitudePointsHom τ T (AlgHom.mapValue g.hom x) =
       prodBaseRingPointsMulEquiv R A T (AlgHom.mapValue g.hom y) := by
-  rw [prodBaseRingPointsMulEquiv_mapValue, ← h, similitudePointsHom, similitudePointsHom,
-    MonoidHom.comp_apply, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, MulEquiv.coe_toMonoidHom,
-    prodBaseRingPointsMulEquiv_mapValue]
-  simpa only [MonoidHom.comp_apply] using
+  simpa only [similitudePointsHom, prodBaseRingPointsMulEquiv_mapValue, ← h, MonoidHom.comp_apply,
+    MulEquiv.coe_toMonoidHom] using
     (DFunLike.congr_fun (τ.prodMap_comp_similitudeInvolution_baseChangeOp g.hom) _).symm
 
 /-- The endomorphism of the coordinate ring of the group of units of `A × R` which is
@@ -159,12 +157,11 @@ include hτ in
 theorem similitudeEnd_comp_similitudeEnd : similitudeEnd τ ≫ similitudeEnd τ = 𝟙 _ := by
   refine CommHopfAlgCat.hom_ext_of_apply_points (fun S ↦ prodBaseRingPointsMulEquiv R A S)
     (fun S ↦ (prodBaseRingPointsMulEquiv R A S).injective) fun S x ↦ ?_
-  rw [← BialgHom.mapDomain_apply, ← BialgHom.mapDomain_apply, _root_.CommHopfAlgCat.hom_comp,
-    CommHopfAlgCat.hom_id_eq_bialgHom_id, BialgHom.mapDomain_comp, BialgHom.mapDomain_id,
-    MonoidHom.comp_apply, MonoidHom.id_apply, prodBaseRingPointsMulEquiv_mapDomain_similitudeEnd,
-    prodBaseRingPointsMulEquiv_mapDomain_similitudeEnd,
-    AlgEquiv.similitudeInvolution_similitudeInvolution _
-      (AlgEquiv.baseChangeOp_unop_baseChangeOp S hτ)]
+  simp only [← BialgHom.mapDomain_apply, _root_.CommHopfAlgCat.hom_comp, BialgHom.mapDomain_comp,
+    CommHopfAlgCat.hom_id_eq_bialgHom_id, BialgHom.mapDomain_id, MonoidHom.comp_apply,
+    MonoidHom.id_apply, prodBaseRingPointsMulEquiv_mapDomain_similitudeEnd]
+  exact AlgEquiv.similitudeInvolution_similitudeInvolution _
+    (AlgEquiv.baseChangeOp_unop_baseChangeOp S hτ) _
 
 /-- The coordinate ring of the **group scheme of similitudes** of a finite free `R`-algebra `A` with
 involution `τ`. It represents the pairs of units `(g, c)` of `S ⊗ A` and `S` with `τ(g) g = c`
@@ -201,15 +198,15 @@ theorem map_prodBaseRingPointsMulEquiv_range_mapDomain_similitudeInclusion :
       (prodBaseRingPointsMulEquiv R A S).toMonoidHom = (τ.baseChangeOp S).similitudes := by
   ext x
   have h : (prodBaseRingPointsMulEquiv R A S).symm x ∈
-      Set.range (BialgHom.mapDomain (A := S) (similitudeInclusion τ hτ).hom) ↔
+      (BialgHom.mapDomain (A := S) (similitudeInclusion τ hτ).hom).range ↔
         BialgHom.mapDomain (similitudeEnd τ).hom ((prodBaseRingPointsMulEquiv R A S).symm x) =
-          (prodBaseRingPointsMulEquiv R A S).symm x :=
-    Set.ext_iff.1 (CommHopfAlgCat.range_mapDomain_mkFixedPoints_involutionAction _
+          (prodBaseRingPointsMulEquiv R A S).symm x := by
+    rw [← SetLike.mem_coe, MonoidHom.coe_range]
+    exact Set.ext_iff.1 (CommHopfAlgCat.range_mapDomain_mkFixedPoints_involutionAction _
       (similitudeEnd_comp_similitudeEnd τ hτ) S) _
-  rw [AlgEquiv.mem_similitudes_iff_similitudeInvolution_eq, Subgroup.mem_map_equiv,
-    ← SetLike.mem_coe, MonoidHom.coe_range, h,
-    ← (prodBaseRingPointsMulEquiv R A S).injective.eq_iff,
-    prodBaseRingPointsMulEquiv_mapDomain_similitudeEnd, MulEquiv.apply_symm_apply]
+  simp only [Subgroup.mem_map_equiv, h, MulEquiv.eq_symm_apply, MulEquiv.apply_symm_apply,
+    prodBaseRingPointsMulEquiv_mapDomain_similitudeEnd,
+    AlgEquiv.mem_similitudes_iff_similitudeInvolution_eq]
 
 /-- The `S`-points of the group scheme of similitudes of `A` are the similitudes of `S ⊗ A`. -/
 def similitudePointsMulEquiv :
@@ -223,6 +220,7 @@ variable {S}
 
 /-- The similitude given by a point is the pair of units given by its image in the group of units of
 `A × R`. -/
+@[simp]
 theorem coe_similitudePointsMulEquiv (f : WithConv (similitudeHopfAlgebra τ hτ →ₐ[R] S)) :
     (similitudePointsMulEquiv τ hτ S f : (S ⊗[R] A)ˣ × Sˣ) =
       prodBaseRingPointsMulEquiv R A S (BialgHom.mapDomain (similitudeInclusion τ hτ).hom f) :=
@@ -234,10 +232,11 @@ theorem similitudePointsMulEquiv_mapValue {T : Type u} [CommRing T] [Algebra R T
     similitudePointsMulEquiv τ hτ T (AlgHom.mapValue g f) =
       τ.similitudesBaseChangeMap g (similitudePointsMulEquiv τ hτ S f) :=
   Subtype.ext <| by
-    rw [coe_similitudePointsMulEquiv, AlgEquiv.coe_similitudesBaseChangeMap,
-      coe_similitudePointsMulEquiv, ← MonoidHom.comp_apply, BialgHom.mapValue_mapDomain,
-      MonoidHom.comp_apply, prodBaseRingPointsMulEquiv_mapValue, MonoidHom.coe_prodMap,
-      Prod.map_apply']
+    have h : BialgHom.mapDomain (similitudeInclusion τ hτ).hom (AlgHom.mapValue g f) =
+        AlgHom.mapValue g (BialgHom.mapDomain (similitudeInclusion τ hτ).hom f) :=
+      DFunLike.congr_fun (BialgHom.mapValue_mapDomain (similitudeInclusion τ hτ).hom g) f
+    simp only [coe_similitudePointsMulEquiv, AlgEquiv.coe_similitudesBaseChangeMap, h,
+      prodBaseRingPointsMulEquiv_mapValue, MonoidHom.coe_prodMap, Prod.map_apply']
 
 end Points
 
@@ -252,6 +251,7 @@ def similitudeBasePointsMulEquiv :
 
 /-- The similitude of `A` given by an `R`-point is obtained from that of `R ⊗ A` by contracting the
 scalar factor. -/
+@[simp]
 theorem coe_similitudeBasePointsMulEquiv (f : WithConv (similitudeHopfAlgebra τ hτ →ₐ[R] R)) :
     (similitudeBasePointsMulEquiv τ hτ f : Aˣ × Rˣ) =
       (Units.mapEquiv (Algebra.TensorProduct.lid R A).toMulEquiv

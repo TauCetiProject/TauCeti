@@ -75,7 +75,7 @@ theorem snd_similitudeInvolution (x : Aˣ × Rˣ) : (τ.similitudeInvolution x).
 @[simp]
 theorem val_inv_fst_similitudeInvolution (x : Aˣ × Rˣ) :
     (((τ.similitudeInvolution x).1⁻¹ : Aˣ) : A) = ((x.2⁻¹ : Rˣ) : R) • (τ x.1).unop := by
-  rw [← Prod.fst_inv, ← map_inv, val_fst_similitudeInvolution, Prod.snd_inv, Prod.fst_inv, inv_inv]
+  simpa using τ.val_fst_similitudeInvolution x⁻¹
 
 /-- If `τ` is an involution, so is `(g, c) ↦ (c τ(g)⁻¹, c)`. -/
 theorem similitudeInvolution_similitudeInvolution (hτ : ∀ a, τ (τ a).unop = MulOpposite.op a)
