@@ -118,6 +118,16 @@ theorem braidOperator_symm_mem_integralForm (i : ι)
     (braidOperator hgen i).symm x ∈ integralForm D K ↔ x ∈ integralForm D K := by
   rw [← braidOperator_mem_integralForm_iff hgen i, AlgEquiv.apply_symm_apply]
 
+/-- Applying a word in the braid operators preserves membership in the integral form. -/
+@[simp]
+theorem list_prod_map_braidOperator_mem_integralForm_iff (w : List ι)
+    (x : QuantizedEnvelopingAlgebra D (laurentParameter K)) :
+    (w.map (braidOperator hgen)).prod x ∈ integralForm D K ↔ x ∈ integralForm D K := by
+  induction w with
+  | nil => simp
+  | cons i w ih => simpa only [List.map_cons, List.prod_cons, AlgEquiv.mul_apply,
+      braidOperator_mem_integralForm_iff] using ih
+
 /-- Lusztig's braid operator `Tᵢ` maps `U_A` onto itself. -/
 @[simp] theorem map_braidOperator_integralForm (i : ι) :
     (integralForm D K).map ((braidOperator hgen i).toAlgHom.restrictScalars ℤ[T;T⁻¹]) =

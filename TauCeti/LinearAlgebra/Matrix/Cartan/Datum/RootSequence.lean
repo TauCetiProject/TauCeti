@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.RealRoot
 import TauCeti.GroupTheory.Coxeter.StrongExchange
+import TauCeti.LinearAlgebra.LinearIndependent.AddSubmonoidClosure
 
 /-!
 # The root sequence of a reduced word
@@ -97,6 +98,80 @@ theorem getElem_rootSeq (ω : List ι) (k : ℕ) (hk : k < ω.length) :
     | succ k =>
       simp [ih k (by simpa using hk), CoxeterSystem.wordProd_cons]
 
+omit [DecidableEq ι] in
+/-- The entry of the root sequence at a word position, in simple-root coordinates. -/
+noncomputable def rootSeqDegree (w : List ι) (p : Fin w.length) : ι →₀ ℤ :=
+  ((w.take p).map D.rootLatticeReflection).prod (Finsupp.single w[p] 1)
+
+omit [DecidableEq ι] in
+/-- The coordinates at a position are obtained by applying the prefix reflections to the
+simple-root coordinate at that position. -/
+theorem rootSeqDegree_def (w : List ι) (p : Fin w.length) :
+    D.rootSeqDegree w p =
+      ((w.take p).map D.rootLatticeReflection).prod (Finsupp.single w[p] 1) := (rfl)
+
+private theorem linearCombination_root_reflected (w : List ι) (c : ι →₀ ℤ) :
+    Finsupp.linearCombination ℤ D.root ((w.map D.rootLatticeReflection).prod c) =
+      D.weightAction (D.weylCoxeterSystem.wordProd w) (Finsupp.linearCombination ℤ D.root c) := by
+  induction w with
+  | nil => simp
+  | cons i w ih =>
+    simp only [List.map_cons, List.prod_cons, mul_apply_eq_comp, CoxeterSystem.wordProd_cons,
+      map_mul, D.weightAction_weylCoxeterSystem_simple]
+    rw [← ih, D.reflection_linearCombination_root, D.rootLatticeReflection_apply]
+
+omit [DecidableEq ι] in
+/-- The root in the weight lattice represented by the coordinates at a word position. -/
+theorem linearCombination_root_rootSeqDegree (w : List ι) (p : Fin w.length) :
+    Finsupp.linearCombination ℤ D.root (D.rootSeqDegree w p) =
+      (D.rootSeq w)[p.val]'(by rw [length_rootSeq]; exact p.isLt) := by
+  classical
+  rw [rootSeqDegree_def, linearCombination_root_reflected, D.getElem_rootSeq w _ p.isLt]
+  simp
+
+omit [DecidableEq ι] in
+private theorem linearCombination_simpleTorus_reflected (w : List ι) (c : ι →₀ ℤ) :
+    Finsupp.linearCombination ℤ D.simpleTorus ((w.map D.rootLatticeReflection).prod c) =
+      (w.map D.coreflection).prod (Finsupp.linearCombination ℤ D.simpleTorus c) := by
+  induction w with
+  | nil => simp
+  | cons i w ih =>
+    simp only [List.map_cons, List.prod_cons, mul_apply_eq_comp, ← ih]
+    rw [D.rootLatticeReflection_apply, D.coreflection_apply,
+      D.pairing_root_linearCombination_eq_symmetrizer_mul, D.pairing_linearCombination_root_coroot,
+      map_sub, map_zsmul, Finsupp.linearCombination_single, one_smul, D.simpleTorus_def, smul_comm,
+      ← natCast_zsmul, smul_smul]
+
+omit [DecidableEq ι] in
+/-- Using the root-sequence coefficients on the simple toral directions gives the prefix
+translate of the simple toral direction at that position. -/
+theorem linearCombination_simpleTorus_rootSeqDegree (w : List ι) (p : Fin w.length) :
+    Finsupp.linearCombination ℤ D.simpleTorus (D.rootSeqDegree w p) =
+      ((w.take p).map D.coreflection).prod (D.simpleTorus w[p]) := by
+  rw [rootSeqDegree_def, linearCombination_simpleTorus_reflected]
+  simp
+
+private theorem coe_wordProd_eq_prod_coreflection (w : List ι) :
+    (D.weylCoxeterSystem.wordProd w : Y ≃ₗ[ℤ] Y) = (w.map D.coreflection).prod := by
+  induction w with
+  | nil => simp
+  | cons i w ih =>
+    simp [CoxeterSystem.wordProd_cons, Subgroup.coe_mul, ih]
+
+omit [DecidableEq ι] in
+/-- The root paired with its weighted coroot has value twice the symmetrizer of the simple
+letter at that position. In particular the symmetrizer used for a root vector is determined by
+its root degree. -/
+theorem pairing_rootSeqDegree (w : List ι) (p : Fin w.length) :
+    D.pairing (Finsupp.linearCombination ℤ D.root (D.rootSeqDegree w p))
+      (Finsupp.linearCombination ℤ D.simpleTorus (D.rootSeqDegree w p)) =
+        2 * D.symmetrizer w[p] := by
+  classical
+  rw [D.linearCombination_root_rootSeqDegree, D.getElem_rootSeq w _ p.isLt,
+    D.linearCombination_simpleTorus_rootSeqDegree, ← D.coe_wordProd_eq_prod_coreflection,
+    D.pairing_weightAction]
+  exact D.pairing_root_simpleTorus_self w[p]
+
 /-- Every member of a root sequence is `u αⱼ` for a splitting `ω = ω₁ j ω₂` with `u` the product
 of `ω₁`. -/
 theorem mem_rootSeq {ω : List ι} {β : X} : β ∈ D.rootSeq ω ↔ ∃ ω₁ j ω₂, ω = ω₁ ++ j :: ω₂ ∧
@@ -155,6 +230,22 @@ theorem nodup_rootSeq {ω : List ι} (hω : D.weylCoxeterSystem.IsReduced ω) :
     rw [← LinearEquiv.eq_symm_apply, reflection_symm, reflection_root_self] at h
     exact D.linearIndependent_root.ne_zero i (D.eq_zero_of_mem_closure_of_neg_mem
       (AddSubmonoid.subset_closure (mem_range_self i)) (h ▸ D.mem_closure_of_mem_rootSeq hω' hβ))
+
+/-- The root degrees at distinct positions in a reduced word are distinct. -/
+theorem rootSeqDegree_injective {w : List ι} (hw : D.weylCoxeterSystem.IsReduced w) :
+    Function.Injective (D.rootSeqDegree w) := by
+  intro p r hp
+  apply Fin.ext
+  exact (List.Nodup.getElem_inj_iff (D.nodup_rootSeq hw)).mp <| by
+    rw [← D.linearCombination_root_rootSeqDegree w p,
+      ← D.linearCombination_root_rootSeqDegree w r, hp]
+
+/-- Each root in a reduced word has nonnegative simple-root coefficients. -/
+theorem rootSeqDegree_nonneg {w : List ι} (hw : D.weylCoxeterSystem.IsReduced w)
+    (p : Fin w.length) : 0 ≤ D.rootSeqDegree w p := by
+  rw [← D.linearIndependent_root.linearCombination_mem_addSubmonoidClosure_iff,
+    D.linearCombination_root_rootSeqDegree]
+  exact D.mem_closure_of_mem_rootSeq hw (List.getElem_mem _)
 
 /-- Every inversion of `w⁻¹` occurs in the root sequence of every word with product `w`, reduced
 or not. -/
