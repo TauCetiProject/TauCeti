@@ -9,7 +9,9 @@ public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import TauCeti.Analysis.InnerProductSpace.Spectrum
 public import TauCeti.Analysis.Semigroups.Group.Flow
 public import TauCeti.Analysis.Semigroups.Group.Generator
+public import TauCeti.Analysis.Normed.Lp.ProdLp
 public import TauCeti.Dynamics.Flow.Stable
+import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
@@ -34,7 +36,23 @@ negative-gradient convention used by Morse theory is recovered by applying these
 * `ContinuousLinearMap.flow`: the flow `exp (t A)` of a bounded linear operator.
 * `ContinuousLinearMap.stableSubspace`, `ContinuousLinearMap.unstableSubspace`: the stable and
   unstable sets of `0` for this flow, as linear subspaces; negating `A` exchanges them
-  (`ContinuousLinearMap.stableSubspace_neg`), and both are invariant under the flow.
+  (`ContinuousLinearMap.stableSubspace_neg`), and both are invariant under the flow and under `A`,
+  and more generally preserved by operators intertwining two generators
+  (`ContinuousLinearMap.apply_mem_stableSubspace_of_comp_eq`).
+* `ContinuousLinearMap.stableSubspace_le_stableSubspace_sub_smul_id`,
+  `ContinuousLinearMap.unstableSubspace_sub_smul_id_le`: passing from `A` to `A - δ` with `0 ≤ δ`
+  enlarges the stable subspace and shrinks the unstable one.
+* `ContinuousLinearMap.mem_stableSubspace_iff_of_apply_eq_smul`,
+  `ContinuousLinearMap.mem_unstableSubspace_iff_of_apply_eq_smul`: a nonzero eigenvector is stable
+  exactly when its eigenvalue is negative, and unstable exactly when it is positive.
+* `ContinuousLinearMap.mem_stableSubspace_withLpProdMap`,
+  `ContinuousLinearMap.mem_unstableSubspace_withLpProdMap`: the stable and the unstable subspace of
+  a block sum are computed componentwise.
+* `ContinuousLinearMap.strictMono_apply_exp_smul_apply_of_forall_pos`: a symmetric bilinear form `B`
+  with `B (A v) v > 0` for `v ≠ 0` strictly increases along the nonzero orbits of the flow. Hence it
+  is negative definite on the stable subspace
+  (`ContinuousLinearMap.apply_self_neg_of_mem_stableSubspace`) and positive definite on the unstable
+  one (`ContinuousLinearMap.apply_self_pos_of_mem_unstableSubspace`).
 * `ContinuousLinearMap.hasDerivAt_inner_exp_smul_apply`: the derivative of a quadratic form
   `⟪S w, w⟫` along an orbit `w(t) = exp (t • A) v` of the flow;
   `ContinuousLinearMap.hasDerivAt_inner_exp_smul_apply_of_isSymmetric` is the form
@@ -60,7 +78,7 @@ Chapter 2.
 public section
 
 open Filter NormedSpace Set Topology
-open scoped InnerProductSpace
+open scoped ENNReal InnerProductSpace
 
 noncomputable section
 
@@ -167,6 +185,141 @@ theorem exp_smul_apply_mem_unstableSubspace_iff {A : X →L[ℝ] X} {t : ℝ} {v
   rw [← SetLike.mem_coe, ← SetLike.mem_coe, coe_unstableSubspace, ← flow_apply,
     _root_.Flow.apply_mem_unstableSet_iff]
 
+section Intertwining
+
+variable {Y : Type*} [NormedAddCommGroup Y] [NormedSpace ℝ Y] [CompleteSpace Y] {T : X →L[ℝ] Y}
+  {A : X →L[ℝ] X} {B : Y →L[ℝ] Y} {v : X}
+
+/-- A bounded operator `T` intertwining `A` with `B`, for instance an operator commuting with
+`A = B`, maps the stable subspace of `A` into that of `B`. -/
+theorem apply_mem_stableSubspace_of_comp_eq (h : T ∘L A = B ∘L T) (hv : v ∈ A.stableSubspace) :
+    T v ∈ B.stableSubspace := by
+  rw [mem_stableSubspace] at hv ⊢
+  simpa only [apply_exp_smul_apply_of_comp_eq h, map_zero, Function.comp_def] using
+    (T.continuous.tendsto 0).comp hv
+
+/-- A bounded operator `T` intertwining `A` with `B`, for instance an operator commuting with
+`A = B`, maps the unstable subspace of `A` into that of `B`. -/
+theorem apply_mem_unstableSubspace_of_comp_eq (h : T ∘L A = B ∘L T)
+    (hv : v ∈ A.unstableSubspace) : T v ∈ B.unstableSubspace := by
+  rw [← stableSubspace_neg] at hv ⊢
+  exact apply_mem_stableSubspace_of_comp_eq (by rw [comp_neg, h, neg_comp]) hv
+
+/-- A bounded operator maps its stable subspace into itself. -/
+theorem apply_mem_stableSubspace (hv : v ∈ A.stableSubspace) : A v ∈ A.stableSubspace :=
+  apply_mem_stableSubspace_of_comp_eq rfl hv
+
+/-- A bounded operator maps its unstable subspace into itself. -/
+theorem apply_mem_unstableSubspace (hv : v ∈ A.unstableSubspace) : A v ∈ A.unstableSubspace :=
+  apply_mem_unstableSubspace_of_comp_eq rfl hv
+
+end Intertwining
+
+/-- Shifting an operator by `-δ`, with `0 ≤ δ`, enlarges its stable subspace. -/
+theorem stableSubspace_le_stableSubspace_sub_smul_id (A : X →L[ℝ] X) {δ : ℝ} (hδ : 0 ≤ δ) :
+    A.stableSubspace ≤ (A - δ • ContinuousLinearMap.id ℝ X).stableSubspace := fun v hv ↦ by
+  rw [mem_stableSubspace] at hv ⊢
+  refine squeeze_zero_norm' ?_ (tendsto_zero_iff_norm_tendsto_zero.1 hv)
+  filter_upwards [eventually_ge_atTop 0] with t ht
+  rw [exp_smul_sub_smul_id, smul_apply, norm_smul, Real.norm_of_nonneg (Real.exp_pos _).le]
+  exact mul_le_of_le_one_left (norm_nonneg _)
+    (Real.exp_le_one_iff.2 (neg_nonpos.2 (mul_nonneg hδ ht)))
+
+/-- Shifting an operator by `-δ`, with `0 ≤ δ`, shrinks its unstable subspace. -/
+theorem unstableSubspace_sub_smul_id_le (A : X →L[ℝ] X) {δ : ℝ} (hδ : 0 ≤ δ) :
+    (A - δ • ContinuousLinearMap.id ℝ X).unstableSubspace ≤ A.unstableSubspace := by
+  have h := (-(A - δ • ContinuousLinearMap.id ℝ X)).stableSubspace_le_stableSubspace_sub_smul_id hδ
+  rwa [neg_sub, sub_sub_cancel_left, stableSubspace_neg, ← neg_sub A, stableSubspace_neg] at h
+
+/-- An eigenvector lies in the stable subspace exactly when it is `0` or its eigenvalue is
+negative. -/
+theorem mem_stableSubspace_iff_of_apply_eq_smul {A : X →L[ℝ] X} {v : X} {μ : ℝ}
+    (hv : A v = μ • v) : v ∈ A.stableSubspace ↔ v = 0 ∨ μ < 0 := by
+  simp only [mem_stableSubspace, exp_smul_apply_of_apply_eq_smul hv]
+  refine ⟨fun h ↦ or_iff_not_imp_right.2 fun hμ ↦ norm_le_zero_iff.1 ?_, ?_⟩
+  · refine ge_of_tendsto (by simpa using h.norm) ?_
+    filter_upwards [eventually_ge_atTop 0] with t ht
+    rw [norm_smul, Real.norm_of_nonneg (Real.exp_pos _).le]
+    exact le_mul_of_one_le_left (norm_nonneg v)
+      (Real.one_le_exp (mul_nonneg (not_lt.1 hμ) ht))
+  · rintro (rfl | hμ)
+    · simp
+    · simpa using (Real.tendsto_exp_atBot.comp (tendsto_id.const_mul_atTop_of_neg hμ)).smul_const v
+
+/-- An eigenvector lies in the unstable subspace exactly when it is `0` or its eigenvalue is
+positive. -/
+theorem mem_unstableSubspace_iff_of_apply_eq_smul {A : X →L[ℝ] X} {v : X} {μ : ℝ}
+    (hv : A v = μ • v) : v ∈ A.unstableSubspace ↔ v = 0 ∨ 0 < μ := by
+  rw [← stableSubspace_neg, mem_stableSubspace_iff_of_apply_eq_smul (μ := -μ)
+    (by rw [neg_apply, hv, neg_smul]), neg_lt_zero]
+
+section BlockSum
+
+variable {Y : Type*} [NormedAddCommGroup Y] [NormedSpace ℝ Y] [CompleteSpace Y] {p : ℝ≥0∞}
+  [Fact (1 ≤ p)] {A : X →L[ℝ] X} {B : Y →L[ℝ] Y} {v : WithLp p (X × Y)}
+
+/-- A pair is stable for a block sum `A ⊕ B` exactly when its components are stable for `A` and
+for `B`. The priority makes `simp` use this before unfolding membership by
+`mem_stableSubspace`. -/
+@[simp high]
+theorem mem_stableSubspace_withLpProdMap :
+    v ∈ (A.withLpProdMap p B).stableSubspace ↔
+      v.fst ∈ A.stableSubspace ∧ v.snd ∈ B.stableSubspace := by
+  simp only [mem_stableSubspace, ← withLpProdMap_smul, exp_withLpProdMap, withLpProdMap_apply,
+    (WithLp.prodContinuousLinearEquiv p ℝ X Y).toHomeomorph.isInducing.tendsto_nhds_iff]
+  simp [Prod.tendsto_iff, Function.comp_def]
+
+/-- A pair is unstable for a block sum `A ⊕ B` exactly when its components are unstable for `A` and
+for `B`. The priority makes `simp` use this before unfolding membership by
+`mem_unstableSubspace`. -/
+@[simp high]
+theorem mem_unstableSubspace_withLpProdMap :
+    v ∈ (A.withLpProdMap p B).unstableSubspace ↔
+      v.fst ∈ A.unstableSubspace ∧ v.snd ∈ B.unstableSubspace := by
+  simp only [← stableSubspace_neg, ← withLpProdMap_neg, mem_stableSubspace_withLpProdMap]
+
+end BlockSum
+
+/-- **A bilinear Lyapunov form increases along the flow.** If `B` is symmetric and `B (A v) v > 0`
+for `v ≠ 0`, then `t ↦ B (w t) (w t)` is strictly increasing along every nonzero orbit
+`w t = exp (t • A) v`. -/
+theorem strictMono_apply_exp_smul_apply_of_forall_pos {A : X →L[ℝ] X} {B : X →L[ℝ] X →L[ℝ] ℝ}
+    (hB : ∀ v w, B v w = B w v) (hAB : ∀ v, v ≠ 0 → 0 < B (A v) v) {v : X} (hv : v ≠ 0) :
+    StrictMono fun t : ℝ ↦ B (exp (t • A) v) (exp (t • A) v) := by
+  refine strictMono_of_hasDerivAt_pos (f' := fun t ↦
+    B (A (exp (t • A) v)) (exp (t • A) v) + B (exp (t • A) v) (A (exp (t • A) v)))
+    (fun t ↦ ?_) fun t ↦ ?_
+  · have h := A.hasDerivAt_exp_smul_apply t v
+    rw [← A.apply_exp_smul_apply] at h
+    exact (B.hasFDerivAt.comp_hasDerivAt t h).clm_apply h
+  · have h0 : exp (t • A) v ≠ 0 := by
+      rw [← flow_apply]
+      intro h
+      exact hv ((A.flow.toHomeomorph t).injective (h.trans (by simp)))
+    rw [hB (exp (t • A) v)]
+    linarith [hAB _ h0]
+
+/-- **A bilinear Lyapunov form is negative definite on the stable subspace.** If `B` is symmetric
+and `B (A v) v > 0` for `v ≠ 0`, then `B v v < 0` for every nonzero `v` in the stable subspace. -/
+theorem apply_self_neg_of_mem_stableSubspace {A : X →L[ℝ] X} {B : X →L[ℝ] X →L[ℝ] ℝ}
+    (hB : ∀ v w, B v w = B w v) (hAB : ∀ v, v ≠ 0 → 0 < B (A v) v) {v : X}
+    (hv : v ∈ A.stableSubspace) (hv0 : v ≠ 0) : B v v < 0 := by
+  have hmono := strictMono_apply_exp_smul_apply_of_forall_pos hB hAB hv0
+  have hlim : Tendsto (fun t : ℝ ↦ B (exp (t • A) v) (exp (t • A) v)) atTop (𝓝 0) := by
+    simpa [Function.comp_def] using
+      ((B.continuous.clm_apply continuous_id).tendsto 0).comp (mem_stableSubspace.1 hv)
+  simpa using (hmono zero_lt_one).trans_le (hmono.monotone.ge_of_tendsto hlim 1)
+
+/-- **A bilinear Lyapunov form is positive definite on the unstable subspace.** If `B` is symmetric
+and `B (A v) v > 0` for `v ≠ 0`, then `B v v > 0` for every nonzero `v` in the unstable
+subspace. -/
+theorem apply_self_pos_of_mem_unstableSubspace {A : X →L[ℝ] X} {B : X →L[ℝ] X →L[ℝ] ℝ}
+    (hB : ∀ v w, B v w = B w v) (hAB : ∀ v, v ≠ 0 → 0 < B (A v) v) {v : X}
+    (hv : v ∈ A.unstableSubspace) (hv0 : v ≠ 0) : 0 < B v v := by
+  rw [← stableSubspace_neg] at hv
+  simpa using apply_self_neg_of_mem_stableSubspace (B := -B) (by simpa using hB)
+    (by simpa using hAB) hv hv0
+
 end ContinuousLinearMap
 
 namespace ContinuousLinearMap
@@ -232,12 +385,9 @@ private theorem flow_neg_apply_eq_sum (hT : (T : E →ₗ[ℝ] E).IsSymmetric)
         hT.eigenvalues hn i • hT.eigenvectorBasis hn i :=
       hT.apply_eigenvectorBasis hn i
     simpa using congrArg (fun w : E ↦ -w) hi'
-  have hti : (t • -T) (hT.eigenvectorBasis hn i) =
-      (t * -hT.eigenvalues hn i) • hT.eigenvectorBasis hn i := by
-    rw [_root_.smul_apply, hi, smul_smul]
   rw [OrthonormalBasis.coe_toBasis, map_smul,
-    ContinuousLinearMap.exp_apply_of_apply_eq_smul _ hti, ← Real.exp_eq_exp_ℝ]
-  simp only [mul_neg, smul_smul]
+    ContinuousLinearMap.exp_smul_apply_of_apply_eq_smul hi]
+  simp only [neg_mul, smul_smul, mul_comm t]
   rw [mul_comm ((hT.eigenvectorBasis hn).toBasis.repr v i)]
 
 /-- In an ordered orthonormal eigenbasis, the flow generated by `-T` multiplies the

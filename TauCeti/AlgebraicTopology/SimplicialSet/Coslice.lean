@@ -204,6 +204,13 @@ lemma homEquiv_comp_coe (f : Y ⟶ X) (F : X ⟶ coslice p) :
     ← opIso_inv_comp_opFunctor_map_homEquiv_coe, join.opIso_inv_comp_opFunctor_map_map_assoc,
     CategoryTheory.Functor.map_id]
 
+/-- The map `K ⋆ X ⟶ C` corresponding to `f : X ⟶ C_{p/}` factors through the tautological map
+`K ⋆ C_{p/} ⟶ C`, which corresponds to the identity of the coslice. -/
+@[reassoc (attr := simp)]
+lemma join_map_comp_homEquiv_id (f : X ⟶ coslice p) :
+    join.map (𝟙 K) f ≫ (homEquiv (𝟙 (coslice p))).val = (homEquiv f).val := by
+  rw [← homEquiv_comp_coe, Category.comp_id]
+
 variable (p) in
 /-- The coslice `C_{p/}` represents the presheaf of maps `K ⋆ X ⟶ C` extending `p`. -/
 noncomputable def representableBy : (functor p).RepresentableBy (coslice p) where
@@ -265,7 +272,7 @@ noncomputable def π : coslice p ⟶ C :=
 along the inclusion `X ⟶ K ⋆ X`. -/
 @[reassoc (attr := simp)]
 lemma comp_π (F : X ⟶ coslice p) : F ≫ π p = join.inr K X ≫ (homEquiv F).val := by
-  rw [π, ← join.inr_map_assoc (𝟙 K) F, ← homEquiv_comp_coe, Category.comp_id]
+  rw [π, ← join.inr_map_assoc (𝟙 K) F, join_map_comp_homEquiv_id]
 
 variable (p) in
 /-- **The projection of the coslice is opposite to the projection of the slice**: through the
@@ -331,10 +338,8 @@ noncomputable def map (i : L ⟶ K) (g : C ⟶ D) (h : i ≫ p ≫ g = q) : cosl
 @[simp high]
 lemma homEquiv_comp_map_coe (F : X ⟶ coslice p) (i : L ⟶ K) (g : C ⟶ D) (h : i ≫ p ≫ g = q) :
     (homEquiv (F ≫ map i g h)).val = join.map i (𝟙 X) ≫ (homEquiv F).val ≫ g := by
-  have hF := homEquiv_comp_coe F (𝟙 (coslice p))
-  rw [Category.comp_id] at hF
-  rw [map, homEquiv_comp_coe, Equiv.apply_symm_apply, hF, Category.assoc,
-    ← join.map_comp_assoc, ← join.map_comp_assoc]
+  rw [map, homEquiv_comp_coe, Equiv.apply_symm_apply, ← join_map_comp_homEquiv_id F,
+    Category.assoc, ← join.map_comp_assoc, ← join.map_comp_assoc]
   simp
 
 /-- Postcomposing a family of cocones with `g` postcomposes the corresponding map with `g`. -/

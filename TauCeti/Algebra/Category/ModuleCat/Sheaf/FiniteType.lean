@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.LocallyFree
+import TauCeti.Algebra.Category.ModuleCat.Sheaf.Pushforward.Basic
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Stalk
 import TauCeti.Topology.Sets.OpenCover
 
@@ -284,16 +285,8 @@ theorem isFiniteType_pushforward_of_isLeftAdjoint
     {M : SheafOfModules.{u} R} [hM : M.IsFiniteType] :
     ((pushforward φ).obj M).IsFiniteType := by
   obtain ⟨P, _⟩ := IsFiniteType.exists_localGeneratorsData M
-  refine (P.pushforward G φ η fun X Y f ↦ ?_).isFiniteType
-  let G' := Over.post (X := X) G ⋙ Over.map f
-  have : G'.IsContinuous (K.over X) (J.over Y) := Functor.isContinuous_comp _ _ _ (J.over _) _
-  have : G'.IsCocontinuous (K.over X) (J.over Y) := isCocontinuous_comp _ _ _ (J.over _)
-  let a : S.over X ⟶
-      (G'.sheafPushforwardContinuous RingCat.{u} (K.over X) (J.over Y)).obj (R.over Y) :=
-    ((Over.forget X).sheafPushforwardContinuous RingCat.{u} (K.over X) K).map φ
-  have : IsIso a := Functor.map_isIso _ φ
-  have : (pushforward.{u} a).IsLeftAdjoint := isLeftAdjoint_pushforward_of_isIso a
-  infer_instance
+  exact (P.pushforward G φ η
+    (preservesColimitsOfSize_pushforward_overPost_comp_overMap G φ)).isFiniteType
 
 end map
 

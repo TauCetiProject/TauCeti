@@ -15,7 +15,9 @@ import TauCeti.Analysis.Meromorphic.Multiset
 Deligne's archimedean Gamma factor of a Hodge structure is a finite product of powers of
 `Γ_ℝ(s + a)` and `Γ_ℂ(s + a)` with integral shifts `a`. This file records such a factor as a
 list of shifted factors with natural exponents, and computes its meromorphic order at every
-integer: it is minus the number of factors, counted with exponents, that have a pole there.
+integer: it is minus the number of factors, counted with exponents, that have a pole there. Such
+a product has no zeros as a meromorphic germ, so with Mathlib's junk value `0` at the poles it is
+in meromorphic normal form, and it vanishes exactly at its poles.
 
 ## Main definitions
 
@@ -33,6 +35,11 @@ integer: it is minus the number of factors, counted with exponents, that have a 
   the pole count do not change under a permutation of the list.
 * `TauCeti.meromorphicOrderAt_hodgeGammaFactor`: the product has order `-gammaPoleOrder` at an
   integer.
+* `TauCeti.meromorphicNFOn_hodgeGammaFactor`: the product is in meromorphic normal form on `ℂ`,
+  since its reciprocal is entire (`TauCeti.differentiable_inv_hodgeGammaFactor`).
+* `TauCeti.meromorphicOrderAt_hodgeGammaFactor_neg_iff`,
+  `TauCeti.analyticAt_hodgeGammaFactor_iff`: the product has a pole exactly where it vanishes, and
+  is analytic exactly where it does not.
 
 ## References
 
@@ -113,6 +120,27 @@ theorem meromorphicOrderAt_eval (g : ShiftedGamma) (m : ℤ) :
     rw [eval_complex_eq_comp, meromorphicOrderAt_comp_add_const_eq_meromorphicOrderAt,
       ← Int.cast_add, meromorphicOrderAt_Gammaℂ_intCast, poleOrder_complex]
     split_ifs <;> simp
+
+/-- A shifted factor has no zeros as a meromorphic germ. -/
+theorem meromorphicOrderAt_eval_nonpos (g : ShiftedGamma) (s : ℂ) :
+    meromorphicOrderAt g.eval s ≤ 0 := by
+  cases g with
+  | real a =>
+    rw [eval_real_eq_comp, meromorphicOrderAt_comp_add_const_eq_meromorphicOrderAt]
+    exact meromorphicOrderAt_Gammaℝ_nonpos _
+  | complex a =>
+    rw [eval_complex_eq_comp, meromorphicOrderAt_comp_add_const_eq_meromorphicOrderAt]
+    exact meromorphicOrderAt_Gammaℂ_nonpos _
+
+/-- The reciprocal of a shifted factor is entire. -/
+theorem differentiable_inv_eval (g : ShiftedGamma) : Differentiable ℂ g.eval⁻¹ := by
+  cases g with
+  | real a =>
+    rw [eval_real_eq_comp]
+    exact differentiable_Gammaℝ_inv.comp (by fun_prop)
+  | complex a =>
+    rw [eval_complex_eq_comp]
+    exact differentiable_Gammaℂ_inv.comp (by fun_prop)
 
 end ShiftedGamma
 
@@ -217,5 +245,55 @@ theorem meromorphicOrderAt_hodgeGammaFactor (factors : List (ShiftedGamma × ℕ
     norm_cast
     push_cast
     ring
+
+/-- The reciprocal of the product of a list of shifted factors is entire. -/
+theorem differentiable_inv_hodgeGammaFactor (factors : List (ShiftedGamma × ℕ)) :
+    Differentiable ℂ (hodgeGammaFactor factors)⁻¹ := by
+  induction factors with
+  | nil => simp
+  | cons f l ih =>
+    rw [hodgeGammaFactor_cons, mul_inv, ← inv_pow]
+    exact (f.1.differentiable_inv_eval.pow f.2).mul ih
+
+/-- The product of a list of shifted factors is in meromorphic normal form on `ℂ`: its junk value
+at each pole is `0`. -/
+theorem meromorphicNFOn_hodgeGammaFactor (factors : List (ShiftedGamma × ℕ)) :
+    MeromorphicNFOn (hodgeGammaFactor factors) Set.univ :=
+  meromorphicNFOn_inv.mp <| AnalyticOnNhd.meromorphicNFOn <|
+    analyticOnNhd_univ_iff_differentiable.mpr (differentiable_inv_hodgeGammaFactor factors)
+
+/-- The product of a list of shifted factors has no zeros as a meromorphic germ. -/
+theorem meromorphicOrderAt_hodgeGammaFactor_nonpos (factors : List (ShiftedGamma × ℕ)) (s : ℂ) :
+    meromorphicOrderAt (hodgeGammaFactor factors) s ≤ 0 := by
+  induction factors with
+  | nil => simp
+  | cons f l ih =>
+    have hf := f.1.meromorphic_eval s
+    rw [hodgeGammaFactor_cons,
+      meromorphicOrderAt_mul (hf.pow f.2) (meromorphic_hodgeGammaFactor l s),
+      meromorphicOrderAt_pow hf]
+    refine add_nonpos ?_ ih
+    have h := f.1.meromorphicOrderAt_eval_nonpos s
+    generalize meromorphicOrderAt f.1.eval s = o at h ⊢
+    induction o using WithTop.recTopCoe with
+    | top => simp at h
+    | coe k =>
+      have hk : k ≤ 0 := by exact_mod_cast h
+      exact_mod_cast mul_nonpos_of_nonneg_of_nonpos (Int.natCast_nonneg f.2) hk
+
+/-- The product of a list of shifted factors has a pole exactly where it vanishes. -/
+theorem meromorphicOrderAt_hodgeGammaFactor_neg_iff {factors : List (ShiftedGamma × ℕ)}
+    {s : ℂ} :
+    meromorphicOrderAt (hodgeGammaFactor factors) s < 0 ↔ hodgeGammaFactor factors s = 0 := by
+  rw [lt_iff_le_and_ne, ← not_iff_not, ← Ne,
+    ← (meromorphicNFOn_hodgeGammaFactor factors (Set.mem_univ s)).meromorphicOrderAt_eq_zero_iff]
+  simp [meromorphicOrderAt_hodgeGammaFactor_nonpos factors s]
+
+/-- The product of a list of shifted factors is analytic exactly where it does not vanish. -/
+theorem analyticAt_hodgeGammaFactor_iff {factors : List (ShiftedGamma × ℕ)} {s : ℂ} :
+    AnalyticAt ℂ (hodgeGammaFactor factors) s ↔ hodgeGammaFactor factors s ≠ 0 := by
+  have hNF := meromorphicNFOn_hodgeGammaFactor factors (Set.mem_univ s)
+  rw [← hNF.meromorphicOrderAt_nonneg_iff_analyticAt, ← hNF.meromorphicOrderAt_eq_zero_iff]
+  exact ⟨fun h ↦ le_antisymm (meromorphicOrderAt_hodgeGammaFactor_nonpos factors s) h, ge_of_eq⟩
 
 end TauCeti

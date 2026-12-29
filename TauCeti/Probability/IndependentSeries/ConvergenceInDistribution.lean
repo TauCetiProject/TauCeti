@@ -14,7 +14,6 @@ import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.Cauchy
 import TauCeti.MeasureTheory.Function.TendstoInDistribution
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Concentration
-import TauCeti.MeasureTheory.Measure.Prokhorov
 import TauCeti.MeasureTheory.Measure.Tight.Dual
 import TauCeti.MeasureTheory.Measure.Tight.Law
 
@@ -212,10 +211,8 @@ theorem ae_exists_tendsto_partialSum_of_tendstoInDistribution
     (h : TendstoInDistribution (partialSum X) atTop Y (fun _ ↦ μ) μ') :
     ∀ᵐ ω ∂μ, ∃ l, Tendsto (fun n ↦ partialSum X n ω) atTop (𝓝 l) := by
   have hS := h.forall_aemeasurable
-  have ht : IsTightMeasureSet (Set.range fun n ↦ μ.map (partialSum X n)) := by
-    simpa only [Measure.coe_toProbabilityMeasure] using
-      TauCeti.isTightMeasureSet_range_of_tendsto h.tendsto
-  have hD := TauCeti.isTightMeasureSet_range_map_sub hS hS ht ht
+  have hT := h.isTightMeasureSet_range_map
+  have hD := TauCeti.isTightMeasureSet_range_map_sub hS hS hT hT
   have hconv : TendstoInMeasure μ (fun (p : ℕ × ℕ) ω ↦ partialSum X p.1 ω - partialSum X p.2 ω)
       atTop 0 := by
     have hD0 : IsTightMeasureSet (Set.range fun p : ℕ × ℕ ↦

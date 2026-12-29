@@ -9,6 +9,8 @@ public import TauCeti.Geometry.Symplectic.Floer.Energy
 public import TauCeti.Analysis.Complex.RealChart
 public import TauCeti.MeasureTheory.Function.Jacobian.Plane
 import Mathlib.Analysis.Calculus.FDeriv.Symmetric
+import TauCeti.Analysis.Complex.OperatorNorm
+import TauCeti.Analysis.Green.Basic
 import TauCeti.Geometry.Symplectic.Floer.Translation.Basic
 import TauCeti.LinearAlgebra.Complex.Module
 
@@ -45,11 +47,15 @@ domain.
 
 * `TauCeti.Floer.perturbationPullback`: the pullback `φ^*K` of a perturbation datum, evaluated on
   a tangent vector.
+* `TauCeti.Floer.perturbationOfComponents`: the datum on `ℂ` with given components `(K_s, K_t)` in
+  real coordinates.
 
 ## Main results
 
 * `TauCeti.Floer.perturbationPullback_comp`: pullback is compatible with composition of
   coordinate changes.
+* `TauCeti.Floer.contDiff_uncurry_of_perturbationPullback_eq`: a Hamiltonian `G(t)` which is a
+  component of `φ^*K` along a line `s = s₀` is as smooth as `K`.
 * `TauCeti.Floer.fderiv_perturbationPullback_sub_fderiv_perturbationPullback`: the domain-derivative
   part `∂_s K_t - ∂_t K_s` of the curvature scales by `det dφ`, for any target.
 * `TauCeti.Floer.perturbationPullback_realChart`: the pullback of a datum on `ℂ` along a
@@ -61,6 +67,7 @@ domain.
 * `TauCeti.Floer.exists_eq_mul_of_perturbationPullback`: if the pullback along a map with
   nonzero complex-linear derivative is `h dt` at a point, then the components of the datum at the
   image point are constant multiples of `h`.
+* `TauCeti.Floer.perturbationOfComponents_eq`: a covector on `ℂ` is the datum of its components.
 * `TauCeti.Floer.differentiableAt_domain_of_differentiableAt`,
   `TauCeti.Floer.differentiableAt_target_of_differentiableAt`: a datum on `ℂ` that is
   differentiable jointly in the domain and target points is differentiable in each of them, in
@@ -110,6 +117,42 @@ namespace TauCeti
 namespace Floer
 
 variable {X : Type*}
+
+/-- The covector field `v ↦ Re v · K_s(w, x) + Im v · K_t(w, x)` on `ℂ` whose components in real
+coordinates are `(K_s, K_t)`: the perturbation datum on `ℂ` with these components. For each target
+point `x` it is the planar one-form `TauCeti.Green.oneForm` of `K_s(·, x)` and `K_t(·, x)`. -/
+noncomputable def perturbationOfComponents (Ks Kt : ℝ × ℝ → X → ℝ) (w : ℂ) (x : X) : ℂ →L[ℝ] ℝ :=
+  Green.oneForm (fun z ↦ Ks (Complex.equivRealProdCLM z) x)
+    (fun z ↦ Kt (Complex.equivRealProdCLM z) x) w
+
+@[simp]
+theorem perturbationOfComponents_apply (Ks Kt : ℝ × ℝ → X → ℝ) (w : ℂ) (x : X) (v : ℂ) :
+    perturbationOfComponents Ks Kt w x v =
+      v.re * Ks (Complex.equivRealProdCLM w) x + v.im * Kt (Complex.equivRealProdCLM w) x := by
+  simp [perturbationOfComponents, mul_comm]
+
+/-- The `ds` component of the datum with components `(K_s, K_t)` is `K_s`. -/
+theorem perturbationOfComponents_one (Ks Kt : ℝ × ℝ → X → ℝ) :
+    (fun z x ↦ perturbationOfComponents Ks Kt (Complex.equivRealProdCLM.symm z) x 1) = Ks := by
+  funext z x
+  simp
+
+/-- The `dt` component of the datum with components `(K_s, K_t)` is `K_t`. -/
+theorem perturbationOfComponents_I (Ks Kt : ℝ × ℝ → X → ℝ) :
+    (fun z x ↦ perturbationOfComponents Ks Kt (Complex.equivRealProdCLM.symm z) x Complex.I) =
+      Kt := by
+  funext z x
+  simp
+
+/-- A covector on `ℂ` is determined by its components: if `K_s(w, x) = L 1` and `K_t(w, x) = L i`,
+the datum with components `(K_s, K_t)` is `L` at `(w, x)`. -/
+theorem perturbationOfComponents_eq {Ks Kt : ℝ × ℝ → X → ℝ} {w : ℂ} {x : X} {L : ℂ →L[ℝ] ℝ}
+    (hs : Ks (Complex.equivRealProdCLM w) x = L 1)
+    (ht : Kt (Complex.equivRealProdCLM w) x = L Complex.I) :
+    perturbationOfComponents Ks Kt w x = L := by
+  ext v
+  rw [perturbationOfComponents_apply, hs, ht, L.apply_eq_re_smul_one_add_im_smul_I v, smul_eq_mul,
+    smul_eq_mul]
 
 /-- The pullback `φ^*K` of the perturbation one-form `K = K_s ds + K_t dt` along a change of
 domain coordinates `φ`, evaluated on the tangent vector `v` at `w` and the target point `x`: it is
@@ -170,6 +213,26 @@ theorem perturbationPullback_comp_add_right (φ : ℝ × ℝ → ℝ × ℝ) (Ks
       perturbationPullback φ Ks Kt v (w + c) := by
   funext x
   simp only [perturbationPullback_apply, fderiv_comp_add_right]
+
+/-- **Hamiltonians read off a perturbation are as regular.** Let `K_s` and `K_t` be `Cⁿ` jointly on
+`U × X`, and let `φ` be a `C^{n + 1}` change of coordinates which maps the line `s = s₀` into `U`.
+If on that line a component of the pullback `φ^*K` is `G(t)`, then `G` is `Cⁿ` jointly in `(t, x)`.
+For the chart of a cylindrical end on which `φ^*K = H(t) dt`, the `dt` component is `H`. -/
+theorem contDiff_uncurry_of_perturbationPullback_eq [NormedAddCommGroup X] [NormedSpace ℝ X]
+    {φ : ℝ × ℝ → ℝ × ℝ} {Ks Kt : ℝ × ℝ → X → ℝ} {G : ℝ → X → ℝ} {U : Set (ℝ × ℝ)} {s₀ : ℝ}
+    {v : ℝ × ℝ} {n : WithTop ℕ∞} (hφ : ContDiff ℝ (n + 1) φ) (hφU : ∀ t, φ (s₀, t) ∈ U)
+    (hKs : ContDiffOn ℝ n (uncurry Ks) (U ×ˢ univ)) (hKt : ContDiffOn ℝ n (uncurry Kt) (U ×ˢ univ))
+    (h : ∀ t, perturbationPullback φ Ks Kt v (s₀, t) = G t) : ContDiff ℝ n (uncurry G) := by
+  have hχ : ContDiff ℝ n fun q : ℝ × X ↦ ((s₀, q.1) : ℝ × ℝ) := contDiff_const.prodMk contDiff_fst
+  have hφ' := ((hφ.of_le le_self_add).comp hχ).prodMk contDiff_snd
+  have hdφ : ContDiff ℝ n fun q : ℝ × X ↦ fderiv ℝ φ (s₀, q.1) v :=
+    ((hφ.fderiv_right le_rfl).clm_apply contDiff_const).comp hχ
+  have hmem (q : ℝ × X) : (φ (s₀, q.1), q.2) ∈ U ×ˢ (univ : Set X) := ⟨hφU q.1, mem_univ _⟩
+  convert (hdφ.fst.mul (hKs.comp_contDiff hφ' hmem)).add
+    (hdφ.snd.mul (hKt.comp_contDiff hφ' hmem)) using 1
+  funext ⟨t, x⟩
+  rw [uncurry_apply_pair, ← h, perturbationPullback_apply]
+  rfl
 
 /-- The domain derivative of a component of the pullback `φ^*K`, by the product and chain rules:
 the second derivative of `φ` falls on the coefficient and the first derivative of `φ` on `K`. -/

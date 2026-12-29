@@ -97,7 +97,7 @@ namespace TauCeti.SmoothEmbedding
 
 section Complex
 
-variable {E V P H G M N : Type}
+variable {E V H G M N : Type} {P : Type*}
   [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
   [NormedAddCommGroup P] [NormedSpace ℝ P] [FiniteDimensional ℝ P]

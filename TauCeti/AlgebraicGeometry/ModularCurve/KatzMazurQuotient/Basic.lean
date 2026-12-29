@@ -30,6 +30,8 @@ of `𝒫/H` among moduli problems is not part of the definition.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.descOfIsCategoricalQuotient`: the factorisation of an
   invariant morphism through a morphism which is the categorical quotient on every representing
   scheme.
+* `TauCeti.AlgebraicGeometry.ModuliProblem.isoOfIsCategoricalQuotient`: two such quotients of `𝒫` by
+  the same action are isomorphic.
 
 ## Main results
 
@@ -151,6 +153,39 @@ theorem existsUnique_comp_eq_of_isCategoricalQuotient_mapRep (D'' : P''.RelRepDa
       (hψ.trans (comp_descOfIsCategoricalQuotient hq D'' φ hφ).symm)⟩
 
 end UniversalProperty
+
+section Uniqueness
+
+variable {P'' : ModuliProblem B} {ρ : H →* Aut P} {D : P.RelRepData} {D' : P'.RelRepData}
+  {D'' : P''.RelRepData} {q : P ⟶ P'} {q' : P ⟶ P''}
+  (hq : ∀ X : EllObj B, CategoryTheory.IsCategoricalQuotient (D.schemeAction ρ X)
+    (D.mapRep D' q X).left)
+  (hq' : ∀ X : EllObj B, CategoryTheory.IsCategoricalQuotient (D.schemeAction ρ X)
+    (D.mapRep D'' q' X).left)
+
+/-- **Uniqueness of quotients computed on representing schemes**: two morphisms from `𝒫` which are
+categorical quotients by the same action on every representing scheme have isomorphic targets, by
+the unique isomorphism compatible with them (`comp_isoOfIsCategoricalQuotient_hom`). -/
+noncomputable def isoOfIsCategoricalQuotient : P' ≅ P'' where
+  hom := descOfIsCategoricalQuotient hq D'' q'
+    (asIso_hom_comp_eq_of_isCategoricalQuotient_mapRep hq')
+  inv := descOfIsCategoricalQuotient hq' D' q
+    (asIso_hom_comp_eq_of_isCategoricalQuotient_mapRep hq)
+  hom_inv_id := hom_ext_of_isCategoricalQuotient_mapRep hq D' (by simp)
+  inv_hom_id := hom_ext_of_isCategoricalQuotient_mapRep hq' D'' (by simp)
+
+/-- The first quotient morphism followed by the comparison isomorphism is the second. -/
+@[reassoc (attr := simp)]
+theorem comp_isoOfIsCategoricalQuotient_hom : q ≫ (isoOfIsCategoricalQuotient hq hq').hom = q' :=
+  comp_descOfIsCategoricalQuotient hq D'' q' _
+
+/-- The second quotient morphism followed by the inverse of the comparison isomorphism is the
+first. -/
+@[reassoc (attr := simp)]
+theorem comp_isoOfIsCategoricalQuotient_inv : q' ≫ (isoOfIsCategoricalQuotient hq hq').inv = q :=
+  comp_descOfIsCategoricalQuotient hq' D' q _
+
+end Uniqueness
 
 end Monoid
 

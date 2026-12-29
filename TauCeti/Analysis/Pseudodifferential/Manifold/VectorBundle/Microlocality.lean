@@ -25,9 +25,10 @@ import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Dual
 Let `M` be a σ-compact manifold modelled on `ℝⁿ`, let `E`, `F` be smooth complex vector bundles
 over `M` with finite-dimensional model fibres, and let `P : Γ(E) → Γ(F)` be a classical
 pseudodifferential operator (`TauCeti.sectionClassicalPseudodifferentialOperators`). Its transpose
-`T ↦ T ∘ P` (`TauCeti.BundleTest.sectionPseudodifferentialDualCLM`) acts on the real functionals on
-the bundle tests of `F`, for instance on distributional sections of a bundle. This file proves that
-the transpose does not enlarge wave front sets (Hörmander III, §18.1):
+`T ↦ T ∘ P` (`TauCeti.BundleTest.sectionPseudodifferentialDualCLM`) acts on the functionals on the
+bundle tests of `F`, for instance on distributional sections of a bundle. This file proves that the
+transpose does not enlarge the wave front sets of real- or complex-valued functionals (Hörmander
+III, §18.1):
 
 * `TauCeti.BundleTest.IsMicrolocallySmoothAt.sectionPseudodifferentialDualCLM`: if `T` is
   microlocally smooth at a nonzero covector `ξ`, then so is `T ∘ P`;
@@ -54,13 +55,14 @@ On the Sobolev scale the transpose loses at most the order `m` of `P`, for every
 * `TauCeti.BundleTest.sobolevSingularSupport_sectionPseudodifferentialDualCLM_subset`: the
   `H^{s - m}` singular support of `T ∘ P` lies in the `H^s` singular support of `T`.
 
-It loses at most `m` orders of local Besov regularity as well, for every real `s` and all
-`1 ≤ p, q ≤ ∞` (`TauCeti.BundleTest.IsLocallyMemBesovAt.sectionPseudodifferentialDualCLM`): if `T`
-is `B^s_{p,q}` near `x`, then `T ∘ P` is `B^{s - m}_{p,q}` near `x`. For `p = q = ∞` this is the
-order shift on the local Hölder–Zygmund spaces `𝒞^s_loc`, at every real order. The same holds on
-the little Besov spaces `b^s_{p,∞}`, the closures of the Schwartz functions in `B^s_{p,∞}`
-(`TauCeti.BundleTest.IsLocallyMemLittleBesovAt.sectionPseudodifferentialDualCLM`), and in
-particular on the local little Hölder–Zygmund spaces `c^s_loc`.
+On real functionals the transpose loses at most `m` orders of local Besov regularity as well, for
+every real `s` and all `1 ≤ p, q ≤ ∞`
+(`TauCeti.BundleTest.IsLocallyMemBesovAt.sectionPseudodifferentialDualCLM`): if `T` is `B^s_{p,q}`
+near `x`, then `T ∘ P` is `B^{s - m}_{p,q}` near `x`. For `p = q = ∞` this is the order shift on the
+local Hölder–Zygmund spaces `𝒞^s_loc`, at every real order. The same holds on the little Besov
+spaces `b^s_{p,∞}`, the closures of the Schwartz functions in `B^s_{p,∞}`
+(`TauCeti.BundleTest.IsLocallyMemLittleBesovAt.sectionPseudodifferentialDualCLM`), and in particular
+on the local little Hölder–Zygmund spaces `c^s_loc`.
 Likewise it loses at most `m` orders of local regularity on the `Lᵖ` Bessel-potential scale
 `H^{s,p}`, for every real `s` and `1 < p < ∞`
 (`TauCeti.BundleTest.IsLocallyMemSobolevAt.sectionPseudodifferentialDualCLM`).
@@ -146,6 +148,7 @@ variable {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
   [∀ x, TopologicalSpace (F x)] [FiberBundle W F] [VectorBundle ℝ W F] [VectorBundle ℂ W F]
   [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)]
   {P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯} {m : ℝ}
+  {𝕜 : Type*} [NormedField 𝕜] [NormedAlgebra ℝ 𝕜] [NormedAlgebra 𝕜 ℂ] [IsScalarTower ℝ 𝕜 ℂ]
 
 namespace BundleTest
 
@@ -238,6 +241,36 @@ private theorem smulLeftCLM_eq_sum_chartTestCLM [SigmaCompactSpace M]
   · rw [image_eq_zero_of_notMem_tsupport fun h ↦ hp (hρ'e' h), zero_smul]
     exact (Finset.sum_eq_zero fun j _ ↦ chartTestCLM_apply_of_notMem _ _ _ _ _ hp).symm
 
+omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [FiniteDimensional ℂ V]
+  [∀ x, IsScalarTower ℝ ℂ (E x)] [∀ x, IsScalarTower ℝ ℂ (F x)] in
+/-- **The chart symbols of the entries of `P` along a basis.** For cutoffs `Φ`, `Ψ` in a chart `e`,
+the matrix entries of `P` along `v` and the complex-linear extensions of the coordinates `(b j)*` of
+a real basis of the model fibre of `F` are quantizations of classical symbols `a j` in `e`, which
+are smoothing if `P` has order `-∞`. -/
+private theorem exists_symbol_sectionEntry_coord
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (tE : Trivialization V (π V E)) [MemTrivializationAtlas tE]
+    {ρ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯} (hρ : tsupport ρ ⊆ tE.baseSet) (v : V)
+    {e : OpenPartialHomeomorph M (CoordinateSpace n)}
+    (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+    (Φ Ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ))
+    (t' : Trivialization W (π W F)) [MemTrivializationAtlas t']
+    {ρ' : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯} (hρ' : tsupport ρ' ⊆ t'.baseSet)
+    {ι : Type*} (b : Module.Basis ι ℝ W) :
+    ∃ a : ι → ClassicalSymbol n ℂ ℂ m,
+      (∀ j (u : 𝓢(CoordinateSpace n, ℂ)) y,
+        quantizeSchwartzValue (a j).toSymbol.coefficient u y =
+          e.complexChartCompression he Φ Ψ (sectionEntry tE ρ hρ v t' ρ' hρ'
+            (StrongDual.extendRCLike (𝕜 := ℂ) (b.coord j).toContinuousLinearMap) P)
+            (ContMDiffMap.ofContDiff u (u.smooth ⊤)) y) ∧
+      (P ∈ sectionSmoothingPseudodifferentialOperators → ∀ j, (a j).toSymbol.IsSmoothing) := by
+  choose a ha using fun j ↦ (mem_classicalPseudodifferentialOperators_iff.1
+    ((mem_sectionClassicalPseudodifferentialOperators_iff.1 hP).2 tE ρ hρ v t' ρ' hρ'
+      (StrongDual.extendRCLike (𝕜 := ℂ) (b.coord j).toContinuousLinearMap))).2 e he Φ Ψ
+  exact ⟨a, ha, fun hPs j ↦ isSmoothing_of_eq_complexChartCompression
+    ((mem_sectionSmoothingPseudodifferentialOperators_iff_sectionEntry.1 hPs).2 tE ρ hρ v t' ρ'
+      hρ' (StrongDual.extendRCLike (𝕜 := ℂ) (b.coord j).toContinuousLinearMap)) he (ha j)⟩
+
 /-- **One piece of the transpose in a chart.** Let `c` be a chart over which `E` is trivialized by
 `tE`, `χ` a cutoff on its target, `e` a chart whose inverse agrees with that of `c` on the support
 of `χ`, and `ρ'` a compactly supported smooth function supported in the source of `e` and in the
@@ -263,12 +296,12 @@ private theorem exists_forall_apply_smulLeftCLM_eq_and_isMicrolocallyAt [SigmaCo
     (t' : Trivialization W (π W F)) [MemTrivializationAtlas t']
     {ρ' : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯} (hρ'c : IsCompact (tsupport ρ'))
     (hρ'e : tsupport ρ' ⊆ e.source) (hρ't : tsupport ρ' ⊆ t'.baseSet)
-    (T : BundleTest 𝓘(ℝ, CoordinateSpace n) W F →L_c[ℝ] ℝ) :
+    (T : BundleTest 𝓘(ℝ, CoordinateSpace n) W F →L_c[ℝ] 𝕜) :
     ∃ D : 𝓓'((⊤ : Opens (CoordinateSpace n)), ℂ),
       (∀ φ : 𝓓(⟨c.target, c.open_target⟩, ℝ), (∀ y ∈ tsupport φ, χ y = 1) →
-        (T (smulLeftCLM ρ' (sectionPseudodifferentialCLM P hP (tE.chartTestCLM c
+        algebraMap 𝕜 ℂ (T (smulLeftCLM ρ' (sectionPseudodifferentialCLM P hP (tE.chartTestCLM c
           (contMDiffOn_of_mem_maximalAtlas hc) hcE
-          (TestFunction.postcompCLM (ContinuousLinearMap.toSpanSingleton ℝ v) φ)))) : ℂ) =
+          (TestFunction.postcompCLM (ContinuousLinearMap.toSpanSingleton ℝ v) φ))))) =
           D (TestFunction.monoCLM ℝ φ)) ∧
       ∀ x ∈ c.source, e.symm =ᶠ[𝓝 (c x)] c.symm →
         ∀ ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ, ξ ≠ 0 →
@@ -293,16 +326,8 @@ private theorem exists_forall_apply_smulLeftCLM_eq_and_isMicrolocallyAt [SigmaCo
     inter_subset_left.trans θ.tsupport_subset
   -- The entries of `P` along `v` and the complex-linear extensions of a real basis of `W`.
   let b := Module.finBasis ℝ W
-  choose a ha using fun j ↦ (mem_classicalPseudodifferentialOperators_iff.1
-    ((mem_sectionClassicalPseudodifferentialOperators_iff.1 hP).2 tE ρ hρ v t' ρ' hρ't
-      (StrongDual.extendRCLike (𝕜 := ℂ) (b.coord j).toContinuousLinearMap))).2 e he Φ Ψ
+  obtain ⟨a, ha, has⟩ := exists_symbol_sectionEntry_coord hP tE hρ v he Φ Ψ t' hρ't b
   choose R hR using fun j ↦ exists_hasNearDiagonalKernel_of_eq_complexChartCompression he (ha j)
-  -- If `P` has order `-∞`, so do its entries, and their chart symbols are smoothing.
-  have has (hPs : P ∈ sectionSmoothingPseudodifferentialOperators) (j) :
-      (a j).toSymbol.IsSmoothing :=
-    isSmoothing_of_eq_complexChartCompression
-      ((mem_sectionSmoothingPseudodifferentialOperators_iff_sectionEntry.1 hPs).2 tE ρ hρ v t' ρ'
-        hρ't (StrongDual.extendRCLike (𝕜 := ℂ) (b.coord j).toContinuousLinearMap)) he (ha j)
   -- The components of `T` in `e'` and `t'`, cut off by `θ` and extended by zero to `ℝⁿ`.
   let S (j : Fin (Module.finrank ℝ W)) := Distribution.cutoffCLM θ.contDiff hθs
     (t'.chartComponent e' (contMDiffOn_of_mem_maximalAtlas he') he't T (b j))
@@ -316,7 +341,7 @@ private theorem exists_forall_apply_smulLeftCLM_eq_and_isMicrolocallyAt [SigmaCo
       fun y hy ↦ hρ1 y (Or.inl hy)
     rw [← val_symm_chartTestCLM, c.complexCutoffPullback_congr hc he (ψ' := Ψ) rfl heq.symm] at hs
     rw [smulLeftCLM_eq_sum_chartTestCLM hP hρ v he hρ't he' he't (he's ▸ inter_subset_left)
-      (fun p _ ↦ by simp [e']) hρ'e' hΦ1 θ.contDiff hθs hθ1 b hR ha hs, map_sum, ofReal_sum,
+      (fun p _ ↦ by simp [e']) hρ'e' hΦ1 θ.contDiff hθs hθ1 b hR ha hs, map_sum, map_sum,
       _root_.sum_apply]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
     rw [hD j]
@@ -347,12 +372,12 @@ private theorem restrictCLM_chartComponent_sectionPseudodifferentialDualCLM_eq_s
     (hK' : ∀ s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯, s.tsupport ⊆ c.symm '' tsupport χ →
       (P s).tsupport ⊆ K')
     {κ : Type*} [Fintype κ] {g : κ → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯}
-    (hg : ∀ p ∈ K', ∑ k, g k p = 1) {T : BundleTest 𝓘(ℝ, CoordinateSpace n) W F →L_c[ℝ] ℝ}
+    (hg : ∀ p ∈ K', ∑ k, g k p = 1) {T : BundleTest 𝓘(ℝ, CoordinateSpace n) W F →L_c[ℝ] 𝕜}
     {D : κ → 𝓓'((⊤ : Opens (CoordinateSpace n)), ℂ)}
     (hD : ∀ k (φ : 𝓓(⟨c.target, c.open_target⟩, ℝ)), (∀ y ∈ tsupport φ, χ y = 1) →
-      (T (smulLeftCLM (g k) (sectionPseudodifferentialCLM P hP (tE.chartTestCLM c
+      algebraMap 𝕜 ℂ (T (smulLeftCLM (g k) (sectionPseudodifferentialCLM P hP (tE.chartTestCLM c
         (contMDiffOn_of_mem_maximalAtlas hc) hcE
-        (TestFunction.postcompCLM (ContinuousLinearMap.toSpanSingleton ℝ v) φ)))) : ℂ) =
+        (TestFunction.postcompCLM (ContinuousLinearMap.toSpanSingleton ℝ v) φ))))) =
         D k (TestFunction.monoCLM ℝ φ)) :
     (Distribution.restrictCLM (tE.chartComponent c (contMDiffOn_of_mem_maximalAtlas hc) hcE
       (sectionPseudodifferentialDualCLM P hP T) v) : 𝓓'(B, ℂ)) =
@@ -381,7 +406,7 @@ private theorem restrictCLM_chartComponent_sectionPseudodifferentialDualCLM_eq_s
     simp_rw [hΦ₀p, ← ContMDiffSection.tsupport_def]
     exact hK' _ hs
   rw [← sum_smulLeftCLM_eq_self Finset.univ (s := Φ₀) (χ := g) fun p hp ↦ hg p (hΦ₀ hp), map_sum,
-    ofReal_sum, _root_.sum_apply]
+    map_sum, _root_.sum_apply]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
   rw [hD k φ hφχ]
   congr 1
@@ -400,7 +425,7 @@ private theorem IsMicrolocallyAt.sectionPseudodifferentialDualCLM [SigmaCompactS
     (hPr : Distribution.IsInvariantMicrolocalRegularity Pr)
     (hQr : Distribution.IsInvariantMicrolocalRegularity Qr) (htr : TransposeTransfers m Pr Qr)
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
-    {T : BundleTest 𝓘(ℝ, CoordinateSpace n) W F →L_c[ℝ] ℝ} {x : M}
+    {T : BundleTest 𝓘(ℝ, CoordinateSpace n) W F →L_c[ℝ] 𝕜} {x : M}
     {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ} (hξ : ξ ≠ 0)
     (h : IsMicrolocallyAt Pr T x ξ ∨ P ∈ sectionSmoothingPseudodifferentialOperators) :
     IsMicrolocallyAt Qr (sectionPseudodifferentialDualCLM P hP T) x ξ := by
@@ -452,7 +477,7 @@ private theorem IsMicrolocallyAt.sectionPseudodifferentialDualCLM [SigmaCompactS
 microlocally smooth at a nonzero covector `ξ` if `T` is, or if `P` has order `-∞`. -/
 private theorem isMicrolocallySmoothAt_sectionPseudodifferentialDualCLM_of_or [SigmaCompactSpace M]
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
-    {T : BundleTest 𝓘(ℝ, CoordinateSpace n) W F →L_c[ℝ] ℝ} {x : M}
+    {T : BundleTest 𝓘(ℝ, CoordinateSpace n) W F →L_c[ℝ] 𝕜} {x : M}
     {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ} (hξ : ξ ≠ 0)
     (h : IsMicrolocallySmoothAt T x ξ ∨ P ∈ sectionSmoothingPseudodifferentialOperators) :
     IsMicrolocallySmoothAt (sectionPseudodifferentialDualCLM P hP T) x ξ :=
@@ -473,7 +498,7 @@ functional `T` on the bundle tests of `F` is microlocally smooth at a nonzero co
 is its transpose `T ∘ P` by a classical pseudodifferential operator `P : Γ(E) → Γ(F)`. -/
 theorem IsMicrolocallySmoothAt.sectionPseudodifferentialDualCLM [SigmaCompactSpace M]
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
-    {T : BundleTest 𝓘(ℝ, CoordinateSpace n) W F →L_c[ℝ] ℝ} {x : M}
+    {T : BundleTest 𝓘(ℝ, CoordinateSpace n) W F →L_c[ℝ] 𝕜} {x : M}
     {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ} (hξ : ξ ≠ 0)
     (h : IsMicrolocallySmoothAt T x ξ) :
     IsMicrolocallySmoothAt (sectionPseudodifferentialDualCLM P hP T) x ξ :=
@@ -484,7 +509,7 @@ wave front set of the transpose `T ∘ P` of a functional `T` on the bundle test
 classical pseudodifferential operator `P : Γ(E) → Γ(F)` lies in the wave front set of `T`. -/
 theorem waveFrontSet_sectionPseudodifferentialDualCLM_subset [SigmaCompactSpace M]
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
-    (T : BundleTest 𝓘(ℝ, CoordinateSpace n) W F →L_c[ℝ] ℝ) :
+    (T : BundleTest 𝓘(ℝ, CoordinateSpace n) W F →L_c[ℝ] 𝕜) :
     waveFrontSet 𝓘(ℝ, CoordinateSpace n) (sectionPseudodifferentialDualCLM P hP T) ⊆
       waveFrontSet 𝓘(ℝ, CoordinateSpace n) T :=
   fun _ hp ↦ mem_waveFrontSet_iff.2 ⟨(mem_waveFrontSet_iff.1 hp).1, fun h ↦
@@ -496,7 +521,7 @@ theorem waveFrontSet_sectionPseudodifferentialDualCLM_subset [SigmaCompactSpace 
 the singular support of `T`. -/
 theorem singularSupport_sectionPseudodifferentialDualCLM_subset [SigmaCompactSpace M]
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
-    (T : BundleTest 𝓘(ℝ, CoordinateSpace n) W F →L_c[ℝ] ℝ) :
+    (T : BundleTest 𝓘(ℝ, CoordinateSpace n) W F →L_c[ℝ] 𝕜) :
     singularSupport 𝓘(ℝ, CoordinateSpace n) (sectionPseudodifferentialDualCLM P hP T) ⊆
       singularSupport 𝓘(ℝ, CoordinateSpace n) T := by
   rw [← proj_image_waveFrontSet, ← proj_image_waveFrontSet]
@@ -508,7 +533,7 @@ section, the transpose `T ∘ P` has empty wave front set. -/
 theorem waveFrontSet_sectionPseudodifferentialDualCLM_eq_empty [SigmaCompactSpace M]
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
     (hPs : P ∈ sectionSmoothingPseudodifferentialOperators)
-    (T : BundleTest 𝓘(ℝ, CoordinateSpace n) W F →L_c[ℝ] ℝ) :
+    (T : BundleTest 𝓘(ℝ, CoordinateSpace n) W F →L_c[ℝ] 𝕜) :
     waveFrontSet 𝓘(ℝ, CoordinateSpace n) (sectionPseudodifferentialDualCLM P hP T) = ∅ :=
   eq_empty_iff_forall_notMem.2 fun _ hp ↦ (mem_waveFrontSet_iff.1 hp).2
     (isMicrolocallySmoothAt_sectionPseudodifferentialDualCLM_of_or hP
@@ -520,7 +545,7 @@ singular support. -/
 theorem singularSupport_sectionPseudodifferentialDualCLM_eq_empty [SigmaCompactSpace M]
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
     (hPs : P ∈ sectionSmoothingPseudodifferentialOperators)
-    (T : BundleTest 𝓘(ℝ, CoordinateSpace n) W F →L_c[ℝ] ℝ) :
+    (T : BundleTest 𝓘(ℝ, CoordinateSpace n) W F →L_c[ℝ] 𝕜) :
     singularSupport 𝓘(ℝ, CoordinateSpace n) (sectionPseudodifferentialDualCLM P hP T) = ∅ :=
   singularSupport_eq_empty_iff_waveFrontSet_eq_empty.2
     (waveFrontSet_sectionPseudodifferentialDualCLM_eq_empty hP hPs T)
@@ -536,7 +561,7 @@ theorem IsMicrolocallySmoothAt.of_sectionPseudodifferentialDualCLM [SigmaCompact
     {Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
     (hQ : Q ∈ sectionClassicalPseudodifferentialOperators m')
     (hPQ : P ∘ₗ Q - LinearMap.id ∈ sectionSmoothingPseudodifferentialOperators)
-    {T : BundleTest 𝓘(ℝ, CoordinateSpace n) W F →L_c[ℝ] ℝ} {x : M}
+    {T : BundleTest 𝓘(ℝ, CoordinateSpace n) W F →L_c[ℝ] 𝕜} {x : M}
     {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ} (hξ : ξ ≠ 0)
     (h : IsMicrolocallySmoothAt (BundleTest.sectionPseudodifferentialDualCLM P hP T) x ξ) :
     IsMicrolocallySmoothAt T x ξ := by
@@ -544,7 +569,7 @@ theorem IsMicrolocallySmoothAt.of_sectionPseudodifferentialDualCLM [SigmaCompact
     sectionSmoothingPseudodifferentialOperators_le_sectionClassicalPseudodifferentialOperators _ hPQ
   -- `T = (T ∘ P) ∘ Q - T ∘ (P ∘ Q - 1)`.
   rw [eq_sectionPseudodifferentialDualCLM_comp_sub hP hQ hR T, sub_eq_add_neg,
-    ← neg_one_smul ℝ (BundleTest.sectionPseudodifferentialDualCLM _ hR T)]
+    ← neg_one_smul 𝕜 (BundleTest.sectionPseudodifferentialDualCLM _ hR T)]
   exact (h.sectionPseudodifferentialDualCLM hQ hξ).add
     ((isMicrolocallySmoothAt_sectionPseudodifferentialDualCLM_of_or hR hξ (.inr hPQ)).smul _)
 
@@ -556,7 +581,7 @@ theorem IsMicrolocallySmoothAt.of_sectionPseudodifferentialDualCLM [SigmaCompact
 order `m` is microlocally `H^{s - m}` there. -/
 theorem IsMicrolocallySobolevAt.sectionPseudodifferentialDualCLM [SigmaCompactSpace M]
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m) {s : ℝ}
-    {T : BundleTest 𝓘(ℝ, CoordinateSpace n) W F →L_c[ℝ] ℝ} {x : M}
+    {T : BundleTest 𝓘(ℝ, CoordinateSpace n) W F →L_c[ℝ] 𝕜} {x : M}
     {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ} (hξ : ξ ≠ 0)
     (h : IsMicrolocallySobolevAt s T x ξ) :
     IsMicrolocallySobolevAt (s - m) (sectionPseudodifferentialDualCLM P hP T) x ξ :=
@@ -578,7 +603,7 @@ by a classical pseudodifferential operator `P : Γ(E) → Γ(F)` of order `m` li
 front set of `T`: `WF_{s - m}(T ∘ P) ⊆ WF_s(T)`. -/
 theorem sobolevWaveFrontSet_sectionPseudodifferentialDualCLM_subset [SigmaCompactSpace M]
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (s : ℝ)
-    (T : BundleTest 𝓘(ℝ, CoordinateSpace n) W F →L_c[ℝ] ℝ) :
+    (T : BundleTest 𝓘(ℝ, CoordinateSpace n) W F →L_c[ℝ] 𝕜) :
     sobolevWaveFrontSet 𝓘(ℝ, CoordinateSpace n) (s - m)
         (sectionPseudodifferentialDualCLM P hP T) ⊆
       sobolevWaveFrontSet 𝓘(ℝ, CoordinateSpace n) s T :=
@@ -592,7 +617,7 @@ functional `T` on the bundle tests of `F` by a classical pseudodifferential oper
 `singsupp_{s - m}(T ∘ P) ⊆ singsupp_s(T)`. -/
 theorem sobolevSingularSupport_sectionPseudodifferentialDualCLM_subset [SigmaCompactSpace M]
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (s : ℝ)
-    (T : BundleTest 𝓘(ℝ, CoordinateSpace n) W F →L_c[ℝ] ℝ) :
+    (T : BundleTest 𝓘(ℝ, CoordinateSpace n) W F →L_c[ℝ] 𝕜) :
     sobolevSingularSupport 𝓘(ℝ, CoordinateSpace n) (s - m)
         (sectionPseudodifferentialDualCLM P hP T) ⊆
       sobolevSingularSupport 𝓘(ℝ, CoordinateSpace n) s T := by

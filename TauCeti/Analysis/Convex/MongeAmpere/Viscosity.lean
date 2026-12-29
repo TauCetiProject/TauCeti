@@ -87,7 +87,8 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteS
 /-- `u` is a **viscosity subsolution** of the Monge–Ampère equation `det D²u = f` on `Ω`: whenever
 a function `φ`, of class `C²` at `x₀ ∈ Ω` and convex on a neighbourhood of `x₀`, touches `u` from
 above at `x₀` (that is, `u - φ` has a local maximum at `x₀`), the Hessian of `φ` satisfies
-`f x₀ ≤ det D²φ(x₀)`. The Hessian is the derivative of the gradient `∇ φ` at `x₀`. -/
+`f x₀ ≤ det D²φ(x₀)`. The Hessian is the derivative of the gradient `∇ φ` at `x₀`. The space `E` is
+meant to be finite-dimensional: otherwise `det` is identically `1` by convention. -/
 structure IsMongeAmpereViscositySubsolution (Ω : Set E) (u f : E → ℝ) : Prop where
   /-- The viscosity inequality `f x₀ ≤ det D²φ(x₀)` for a convex `C²` test function `φ`
   touching `u` from above at `x₀`. -/
@@ -98,7 +99,8 @@ structure IsMongeAmpereViscositySubsolution (Ω : Set E) (u f : E → ℝ) : Pro
 /-- `u` is a **viscosity supersolution** of the Monge–Ampère equation `det D²u = f` on `Ω`:
 whenever a function `φ`, of class `C²` at `x₀ ∈ Ω` and convex on a neighbourhood of `x₀`, touches
 `u` from below at `x₀` (that is, `u - φ` has a local minimum at `x₀`), the Hessian of `φ`
-satisfies `det D²φ(x₀) ≤ f x₀`. The Hessian is the derivative of the gradient `∇ φ` at `x₀`. -/
+satisfies `det D²φ(x₀) ≤ f x₀`. The Hessian is the derivative of the gradient `∇ φ` at `x₀`. The
+space `E` is meant to be finite-dimensional: otherwise `det` is identically `1` by convention. -/
 structure IsMongeAmpereViscositySupersolution (Ω : Set E) (u f : E → ℝ) : Prop where
   /-- The viscosity inequality `det D²φ(x₀) ≤ f x₀` for a convex `C²` test function `φ`
   touching `u` from below at `x₀`. -/

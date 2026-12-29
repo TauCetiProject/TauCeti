@@ -34,6 +34,8 @@ number of descents changes when a letter is prepended or two words are joined.
 * `List.card_univ_inversions_get_rotateBlocks`: if the last letter satisfies `p`, and interchanging
   adjacent letters `x` and `z` with `p x` false and `p z` true always changes the number of
   inversions by `c`, then rotating the blocks changes it by `c` for each letter not satisfying `p`.
+* `List.length_mem_descentSet_get_append_cons_cons`: the position of a letter `a` followed by `b` is
+  a descent exactly when `b < a`.
 * `List.maj_descentSet_get_append_singleton`: appending `a` adds the length of the list to the major
   index if the last letter is greater than `a`, and nothing otherwise.
 * `List.card_descentSet_get_cons`, `List.card_descentSet_get_append_cons`: the number of descents of
@@ -131,6 +133,13 @@ theorem descentSet_get_ofFn {α : Type*} [LT α] [DecidableLT α] {n : ℕ} (u :
     descentSet (ofFn u).get = descentSet u := by
   ext i
   simp
+
+/-- If the letters `a` and `b` follow the word `l₁`, then the position of `a` is a descent exactly
+when `b < a`. -/
+theorem length_mem_descentSet_get_append_cons_cons {α : Type*} [LT α] [DecidableLT α]
+    (l₁ : List α) (a b : α) (l₂ : List α) :
+    l₁.length ∈ descentSet (l₁ ++ a :: b :: l₂).get ↔ b < a := by
+  simp [getElem_append_right]
 
 /-- Appending a letter `a` to a word adds the length of the word to its major index if the last
 letter of the word is greater than `a`, and nothing otherwise. -/

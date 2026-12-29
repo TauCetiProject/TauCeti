@@ -105,7 +105,7 @@ theorem hasDerivAt_flowIntegral (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : Tangen
     ((hcont.mono (uIcc_subset_setOf_mem_flowDomain ht)).intervalIntegrable)
     (hcont.stronglyMeasurableAtFilter hopen t ht) (hcont.continuousAt (hopen.mem_nhds ht))
 
-omit [CompleteSpace E] [CompleteSpace F] in
+omit [CompleteSpace E] [CompleteSpace F] [BoundarylessManifold I M] in
 /-- **Additivity of the trajectory integral.** If time `s` is defined at `x` and time `t` is
 defined at `φₛ x`, then `∫₀^(s+t) f(φᵤ x) du = ∫₀ˢ f(φᵤ x) du + ∫₀ᵗ f(φᵤ(φₛ x)) du`. -/
 theorem flowIntegral_add (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M)))
@@ -204,7 +204,7 @@ private theorem flowOf_integralField
     simp
   refine ⟨mem_flowDomain.mpr (hc.subset_maximalIntegralCurveInterval h0 hc0 htab), ?_⟩
   rw [flowOf_apply]
-  exact hc.eqOn_maximalIntegralCurve (contMDiff_integralField hv hf) h0 hc0 htab
+  exact hc.eqOn_maximalIntegralCurve (fun _ _ ↦ contMDiff_integralField hv hf _) h0 hc0 htab
 
 /-- **The trajectory integral is jointly regular.** For a `C^n` vector field `v` and a `C^n`
 function `f`, `1 ≤ n`, the trajectory integral `(t, x) ↦ ∫₀ᵗ f(φₛ x) ds` is `C^n` on the domain

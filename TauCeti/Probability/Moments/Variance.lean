@@ -20,6 +20,7 @@ import TauCeti.MeasureTheory.Function.Lp.Iterated
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.MeasureTheory.Integral.Average.InnerProduct
+import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
 import TauCeti.MeasureTheory.Integral.Bochner.Fintype
 import TauCeti.MeasureTheory.Integral.Average.Tendsto
 import TauCeti.MeasureTheory.Integral.MinkowskiIntegral
@@ -27,6 +28,7 @@ import TauCeti.MeasureTheory.Measure.Bool
 import TauCeti.MeasureTheory.OuterMeasure.BorelCantelli
 import TauCeti.Probability.ConditionalProbability
 import TauCeti.Probability.Moments.Covariance.Basic
+import TauCeti.Probability.Moments.Covariance.Sum
 
 /-!
 # The mean squared distance between two independent copies and nonzero-variance bounds
@@ -96,6 +98,8 @@ deviation `√Var[X]`.
   every state bounds the variance under a probability measure `μ` by `c` times that under `ν`.
 * `TauCeti.variance_indicator_one`: the indicator of a measurable set `s` has variance
   `μ s (1 - μ s)` under a probability measure.
+* `TauCeti.measureReal_mul_integral_sq_le_variance`: a random variable `X` vanishing on a measurable
+  set `B` has variance at least `μ B · ∫ X² dμ` under a probability measure `μ`.
 * `TauCeti.exists_variance_ne_zero_of_forall_measureReal_singleton_lt_one`: on a finite
   probability space with measurable singletons and no atom of full mass, some real function has
   nonzero variance.
@@ -288,17 +292,8 @@ theorem MemLp.integral_norm_sub_integral_sq [IsProbabilityMeasure μ] {f : α �
     (hf : MemLp f 2 μ) :
     ∫ x, ‖f x - ∫ y, f y ∂μ‖ ^ 2 ∂μ =
       (∫ x, ‖f x‖ ^ 2 ∂μ) - ‖∫ x, f x ∂μ‖ ^ 2 := by
-  by_cases hE : CompleteSpace E
-  swap
-  · simp only [integral_of_not_completeSpace hE, sub_zero, norm_zero]
-    ring
-  -- The orthogonal splitting of the square oscillation about `0` over the whole space.
-  have h := TauCeti.setIntegral_norm_sub_sq_eq_setIntegral_norm_sub_setAverage_sq_add
-    (s := univ) (c := 0) (measure_ne_top μ univ) (hf.integrable one_le_two).integrableOn
-    (by simpa only [sub_zero] using
-      ((memLp_two_iff_integrable_sq_norm hf.aestronglyMeasurable).mp hf).integrableOn)
-  simp only [Measure.restrict_univ, sub_zero, average_eq_integral, probReal_univ, one_mul] at h
-  linarith
+  simpa only [average_eq_integral, probReal_univ, one_mul] using
+    hf.measureReal_univ_mul_integral_norm_sub_average_sq
 
 /-- **Variances under conditioning on events of mass tending to one.** Let `f` be a
 square-integrable function with values in a real Hilbert space on a probability space. Along any
@@ -461,6 +456,26 @@ theorem variance_indicator_one {Ω : Type*} [MeasurableSpace Ω] {μ : Measure �
     (memLp_const (1 : ℝ)).indicator hs.nullMeasurableSet
   rw [variance_eq_sub hX, hsq, integral_indicator_one hs]
   ring
+
+/-- Under a probability measure `μ`, a real random variable `X` vanishing on a measurable set `B`
+has variance at least `μ B · ∫ X² dμ`. -/
+theorem measureReal_mul_integral_sq_le_variance {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
+    [IsProbabilityMeasure μ] {B : Set Ω} (hB : MeasurableSet B) {X : Ω → ℝ}
+    (hX : AEStronglyMeasurable X μ) (hXB : ∀ x ∈ B, X x = 0) :
+    μ.real B * ∫ x, X x ^ 2 ∂μ ≤ variance X μ := by
+  by_cases hX2 : MemLp X 2 μ
+  · -- Cauchy–Schwarz on `Bᶜ` gives `(∫ X)² ≤ μ(Bᶜ) ∫ X²`.
+    have hcs := sq_setIntegral_le_measureReal_mul_setIntegral_sq X Bᶜ (measure_ne_top μ _)
+      hX2.integrable_sq.integrableOn
+    rw [setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx => hXB x (not_not.1 hx),
+      setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx => by simp [hXB x (not_not.1 hx)],
+      probReal_compl_eq_one_sub hB] at hcs
+    rw [variance_eq_sub hX2]
+    simp only [Pi.pow_apply]
+    linarith
+  · -- Otherwise the second moment is the junk value `0`.
+    rw [integral_undef (mt (memLp_two_iff_integrable_sq hX).2 hX2), mul_zero]
+    exact variance_nonneg X μ
 
 /-- On a finite probability space with measurable singletons and no atom of full mass, some real
 function has nonzero variance: the indicator of a state of mass `p ∈ (0, 1)` has variance
@@ -648,12 +663,10 @@ theorem variance_weighted_coordinate_sum_of_covariance_eq_zero {Ω ι : Type*} [
     (hX : ∀ i ∈ s, MemLp (X i) 2 P)
     (hcov : (s : Set ι).Pairwise fun i j ↦ cov[X i, X j; P] = 0) :
     Var[fun ω ↦ ∑ i ∈ s, a i * X i ω; P] = ∑ i ∈ s, a i ^ 2 * Var[X i; P] := by
-  rw [variance_fun_sum' fun i hi ↦ (hX i hi).const_mul (a i)]
-  refine Finset.sum_congr rfl fun i hi ↦ ?_
-  rw [Finset.sum_eq_single_of_mem i hi fun j hj hji ↦ by
-      rw [covariance_const_mul_left, covariance_const_mul_right, hcov hi hj hji.symm, mul_zero,
-        mul_zero],
-    covariance_self ((hX i hi).const_mul (a i)).aemeasurable, variance_const_mul]
+  rw [← covariance_self (Finset.aemeasurable_fun_sum s fun i hi ↦
+      ((hX i hi).const_mul (a i)).aemeasurable),
+    covariance_weighted_coordinate_sum_of_covariance_eq_zero a a hX hcov]
+  simp only [sq]
 
 /-- Chebyshev's bound for a weighted sum of pairwise uncorrelated square-integrable variables on a
 finite measure space. -/

@@ -143,6 +143,20 @@ theorem norm_inversion_zero_one {V : Type*} [NormedAddCommGroup V] [InnerProduct
     (x : V) : ‖inversion (0 : V) 1 x‖ = ‖x‖⁻¹ := by
   rw [norm_inversion_zero, one_pow, one_div]
 
+/-- Inversion about the origin turns scalar multiplication into multiplication by the reciprocal. -/
+theorem inversion_zero_smul {V : Type*} [NormedAddCommGroup V]
+    [InnerProductSpace ℝ V] (R a : ℝ) (v : V) :
+    inversion 0 R (a • v) = a⁻¹ • inversion 0 R v := by
+  by_cases ha : a = 0
+  · simp [ha]
+  by_cases hv : v = 0
+  · simp [hv]
+  simp only [inversion, dist_zero_right, norm_smul, Real.norm_eq_abs,
+    vsub_eq_sub, sub_zero, vadd_eq_add, add_zero, smul_smul]
+  congr 1
+  rw [div_pow, div_pow, mul_pow, sq_abs]
+  field_simp [ha, norm_ne_zero_iff.2 hv]
+
 /-- The distance between two inverted points, as an extended nonnegative norm. -/
 theorem eNorm_inversion_sub_inversion {V : Type*} [NormedAddCommGroup V]
     [InnerProductSpace ℝ V] {c x y : V} (hx : x ≠ c) (hy : y ≠ c) (R : ℝ) :
@@ -177,6 +191,20 @@ theorem norm_inversion_lt_inv_iff {V : Type*} [NormedAddCommGroup V] [InnerProdu
     {r : ℝ} (hr : 0 < r) {v : V} (hv : v ≠ 0) :
     ‖inversion (0 : V) 1 v‖ < r⁻¹ ↔ r < ‖v‖ := by
   rw [norm_inversion_zero_one, inv_lt_inv₀ (norm_pos_iff.2 hv) hr]
+
+/-- Under inversion in the unit sphere, a nonzero vector has image of norm at least `r⁻¹`
+exactly when its norm is at most `r`. -/
+theorem inv_le_norm_inversion_iff {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
+    {r : ℝ} (hr : 0 < r) {v : V} (hv : v ≠ 0) :
+    r⁻¹ ≤ ‖inversion (0 : V) 1 v‖ ↔ ‖v‖ ≤ r := by
+  rw [norm_inversion_zero_one, inv_le_inv₀ hr (norm_pos_iff.2 hv)]
+
+/-- Under inversion in the unit sphere, a nonzero vector has image of norm at most `r⁻¹`
+exactly when its norm is at least `r`. -/
+theorem norm_inversion_le_inv_iff {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
+    {r : ℝ} (hr : 0 < r) {v : V} (hv : v ≠ 0) :
+    ‖inversion (0 : V) 1 v‖ ≤ r⁻¹ ↔ r ≤ ‖v‖ := by
+  rw [norm_inversion_zero_one, inv_le_inv₀ (norm_pos_iff.2 hv) hr]
 
 /-- **Inversion is conformal**: its derivative at `x` multiplies inner products by
 `(R / dist x c) ^ 4`. At the centre both sides vanish. -/

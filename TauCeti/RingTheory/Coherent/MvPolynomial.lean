@@ -34,7 +34,8 @@ variable-inclusion homomorphism (`MvPolynomial.flat_rename`) preserves finite pr
 ## References
 
 * N. Bourbaki, *Algèbre Commutative*, Ch. I, §2, Exercise 12(e).
-* [The Stacks Project, Example 10.90.8, Tag 05CV](https://stacks.math.columbia.edu/tag/05CV).
+* R. G. Swan, *K-Theory of Coherent Rings*, Lemma 3.2(2) and Corollary 3.3,
+  <https://math.uchicago.edu/~swan/coherent.pdf>.
 -/
 
 public section
@@ -42,9 +43,9 @@ public section
 namespace MvPolynomial
 
 /-- If every finite-variable polynomial ring `MvPolynomial (Fin n) R` is coherent, then
-`MvPolynomial σ R` is coherent for every variable type `σ` (Stacks, Example 10.90.8, Tag 05CV;
-Bourbaki, *Algèbre Commutative*, Ch. I, §2, Exercise 12(e)). -/
-@[stacks 05CV]
+`MvPolynomial σ R` is coherent for every variable type `σ` (Bourbaki, *Algèbre Commutative*,
+Ch. I, §2, Exercise 12(e)). This is the polynomial case of Swan’s criterion for filtered unions
+of coherent subrings (Lemma 3.2(2)). -/
 theorem isCoherentRing_of_forall_fin {R : Type*} [CommRing R]
     (hfin : ∀ n : ℕ, TauCeti.IsCoherentRing (MvPolynomial (Fin n) R)) (σ : Type*) :
     TauCeti.IsCoherentRing (MvPolynomial σ R) := by
@@ -82,8 +83,8 @@ theorem isCoherentRing_of_forall_fin {R : Type*} [CommRing R]
       LinearEquiv.ofEq _ _ hmap'
 
 /-- Every polynomial ring `MvPolynomial σ R` in arbitrarily (possibly infinitely) many variables
-over a Noetherian commutative ring `R` is a coherent ring (Stacks, Example 10.90.8, Tag 05CV). -/
-@[stacks 05CV]
+over a Noetherian commutative ring `R` is a coherent ring (Swan, Corollary 3.3, for the
+infinite-variable case). -/
 instance isCoherentRing {R σ : Type*} [CommRing R] [IsNoetherianRing R] :
     TauCeti.IsCoherentRing (MvPolynomial σ R) :=
   isCoherentRing_of_forall_fin (fun _ ↦ inferInstance) σ

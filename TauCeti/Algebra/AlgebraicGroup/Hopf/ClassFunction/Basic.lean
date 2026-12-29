@@ -40,6 +40,10 @@ Laurent polynomial is a class function on the multiplicative group.
   commutative rings when `H` is a ring.
 * `TauCeti.HopfAlgebra.pointConjugationAlgHom_apply_of_mem_classFunctions`: conjugation by a
   rational point fixes class functions.
+* `TauCeti.HopfAlgebra.convPow_id_apply_mem_classFunctions`: the power maps `x ↦ x ^ n` pull class
+  functions back to class functions.
+* `TauCeti.HopfAlgebra.antipode_mem_classFunctions`: the inversion `x ↦ x⁻¹` pulls class functions
+  back to class functions.
 * `TauCeti.HopfAlgebra.classFunctionsMap`: the algebra map of class functions induced by a
   bialgebra map, with `classFunctionsMap_id` and `classFunctionsMap_comp`.
 * `TauCeti.HopfAlgebra.classFunctions_eq_top_iff_isCocomm`: all functions are class functions
@@ -130,6 +134,23 @@ theorem mem_classFunctions_iff_forall {f : H} :
       (g x : WithConv (H →ₐ[k] A)), (g * x * g⁻¹).ofConv f = x.ofConv f :=
   ⟨fun hf _ _ _ g x ↦ apply_mul_mul_inv_of_mem_classFunctions hf g x,
     fun h ↦ mem_classFunctions_of_apply_conj_universal (h _ _ _)⟩
+
+/-- **Class functions pull back to class functions under the power maps**: if `f` is a class
+function, then so is `x ↦ f(x ^ n)`. The coordinate map of `x ↦ x ^ n` is the `n`-th convolution
+power of the identity of `H`. -/
+theorem convPow_id_apply_mem_classFunctions {f : H} (hf : f ∈ classFunctions k H) (n : ℕ) :
+    (toConv (AlgHom.id k H) ^ n).ofConv f ∈ classFunctions k H := by
+  refine mem_classFunctions_iff_forall.mpr fun A _ _ g x ↦ ?_
+  rw [AlgHom.ofConv_convPow_id_apply, AlgHom.ofConv_convPow_id_apply, conj_pow,
+    apply_mul_mul_inv_of_mem_classFunctions hf]
+
+/-- **Class functions pull back to class functions under inversion**: if `f` is a class function,
+then so is `x ↦ f(x⁻¹)`, which is the antipode of `f`. -/
+theorem antipode_mem_classFunctions {f : H} (hf : f ∈ classFunctions k H) :
+    HopfAlgebraStruct.antipode k f ∈ classFunctions k H := by
+  refine mem_classFunctions_iff_forall.mpr fun A _ _ g x ↦ ?_
+  rw [← algHom_inv_apply, ← algHom_inv_apply, conj_inv,
+    apply_mul_mul_inv_of_mem_classFunctions hf]
 
 /-- The class functions are the whole coordinate algebra exactly when the coordinate map of
 conjugation is the second-factor inclusion. -/

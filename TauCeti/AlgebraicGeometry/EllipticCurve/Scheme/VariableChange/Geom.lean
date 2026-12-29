@@ -28,6 +28,8 @@ the section `[x : y : 1]` to `[u²x + r : u³y + u²sx + t : 1]`.
   multiplication by integers.
 * `WeierstrassCurve.affineSection_left_toEllipticCurveGeomVariableChangeIso_hom`: its effect on a
   section given by affine coordinates.
+* `WeierstrassCurve.pointsPullback_affineSection_of_smul_eq`: the pullback along it of a section
+  given by affine coordinates.
 
 ## References
 
@@ -102,5 +104,18 @@ theorem affineSection_left_toEllipticCurveGeomVariableChangeIso_hom (hC : C • 
   rw [← cancel_mono W.toEllipticCurveGeomIso.hom, Category.assoc,
     toEllipticCurveGeomVariableChangeIso_hom_toEllipticCurveGeomIso_hom]
   simp
+
+/-- **Change of variables for a section given by coordinates.** If `C • W = W'` for
+`C = (u, r, s, t)`, the section `[x : y : 1]` of `W` pulls back along
+`toEllipticCurveGeomVariableChangeIso` to the section `[x' : y' : 1]` of `W'` with
+`x = u²x' + r` and `y = u³y' + u²sx' + t`. -/
+theorem pointsPullback_affineSection_of_smul_eq (hC : C • W = W') {x y x' y' : R}
+    (h : W.toAffine.Equation x y) (h' : W'.toAffine.Equation x' y') (hx : C.u ^ 2 * x' + C.r = x)
+    (hy : C.u ^ 3 * y' + C.u ^ 2 * C.s * x' + C.t = y) :
+    EllipticCurveGeom.pointsPullback (f := 𝟙 _) (g := (toEllipticCurveGeomVariableChangeIso hC).hom)
+      (.of_horiz_isIso ⟨by simp⟩) (by simp) (W.affineSection h) = W'.affineSection h' := by
+  subst hx hy
+  refine ((EllipticCurveGeom.eq_pointsPullback_iff _ _).mpr ?_).symm
+  rw [affineSection_left_toEllipticCurveGeomVariableChangeIso_hom, Category.id_comp]
 
 end WeierstrassCurve

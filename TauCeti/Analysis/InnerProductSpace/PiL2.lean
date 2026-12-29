@@ -154,8 +154,6 @@ Borel measurable structure on the scalar field.
   embedding `f : ι ↪ κ` reads off the coordinates in the range of `f`.
 * `EuclideanSpace.basisFun_toBasis_constrL_apply`:
   `(EuclideanSpace.basisFun ι 𝕜).toBasis.constrL y g` expands as `∑ i, g i • y i`.
-* `EuclideanSpace.truncVec` and `EuclideanSpace.tailVec`: coordinatewise truncation to `[-t, t]`
-  and its complementary tail on `EuclideanSpace ℝ ι`.
 * `LinearIsometryEquiv.submodulePiLp_orthogonalProjectionOnto`,
   `LinearIsometryEquiv.map_starProjection_apply`, and
   `LinearIsometryEquiv.mem_orthogonal_iff_forall_mem_orthogonal`: coordinatewise orthogonal
@@ -1302,61 +1300,6 @@ theorem adjoint_piLpExtendByZero_castLEEmb_apply (hm : m ≤ n) (x : EuclideanSp
       take hm x := by
   ext i
   simp [take_apply]
-
-end EuclideanSpace
-
-namespace EuclideanSpace
-
-section Truncation
-
-variable {ι : Type*}
-
-/-- Coordinatewise truncation of a real Euclidean vector to `[-t, t]`. -/
-def truncVec (t : ℝ) (g : EuclideanSpace ℝ ι) : EuclideanSpace ℝ ι :=
-  PiLp.coordIndicator {r : ℝ | |r| ≤ t} g
-
-/-- Defining formula for `EuclideanSpace.truncVec`. -/
-theorem truncVec_def (t : ℝ) (g : EuclideanSpace ℝ ι) :
-    truncVec t g = PiLp.coordIndicator {r : ℝ | |r| ≤ t} g :=
-  (rfl)
-
-/-- Coordinatewise tail of a real Euclidean vector outside `[-t, t]`. -/
-def tailVec (t : ℝ) (g : EuclideanSpace ℝ ι) : EuclideanSpace ℝ ι :=
-  PiLp.coordIndicator {r : ℝ | t < |r|} g
-
-/-- Defining formula for `EuclideanSpace.tailVec`. -/
-theorem tailVec_def (t : ℝ) (g : EuclideanSpace ℝ ι) :
-    tailVec t g = PiLp.coordIndicator {r : ℝ | t < |r|} g :=
-  (rfl)
-
-@[simp]
-theorem truncVec_apply (t : ℝ) (g : EuclideanSpace ℝ ι) (i : ι) :
-    truncVec t g i = if |g i| ≤ t then g i else 0 := by
-  simp [truncVec, Set.indicator_apply]
-
-@[simp]
-theorem tailVec_apply (t : ℝ) (g : EuclideanSpace ℝ ι) (i : ι) :
-    tailVec t g i = if t < |g i| then g i else 0 := by
-  simp [tailVec, Set.indicator_apply]
-
-/-- Splitting a real Euclidean vector into its coordinatewise truncation and tail. -/
-theorem truncVec_add_tailVec (t : ℝ) (g : EuclideanSpace ℝ ι) :
-    truncVec t g + tailVec t g = g := by
-  have hcompl : {r : ℝ | |r| ≤ t}ᶜ = {r : ℝ | t < |r|} := by
-    ext r
-    simp [not_le]
-  simpa only [truncVec, tailVec, hcompl] using
-    PiLp.coordIndicator_add_compl {r : ℝ | |r| ≤ t} g
-
-/-- Each coordinate of `EuclideanSpace.truncVec t g` has absolute value at most `t` when `0 ≤ t`. -/
-theorem abs_truncVec_apply_le {t : ℝ} (ht : 0 ≤ t) (g : EuclideanSpace ℝ ι) (i : ι) :
-    |truncVec t g i| ≤ t := by
-  simp only [truncVec_apply]
-  split_ifs with h
-  · exact h
-  · simpa using ht
-
-end Truncation
 
 end EuclideanSpace
 

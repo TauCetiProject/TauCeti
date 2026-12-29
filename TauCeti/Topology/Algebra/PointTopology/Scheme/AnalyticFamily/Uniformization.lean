@@ -54,6 +54,9 @@ nonzero integer `m`.
 
 ## Main results
 
+* `TauCeti.SchemePointTopology.IsUniformization.isAnalyticFamilyAt_toMul`,
+  `TauCeti.SchemePointTopology.IsUniformization.toMul_add_of_mem`: a uniformisation of the complex
+  points is holomorphic at every point, and the family of points is periodic under the kernel.
 * `TauCeti.SchemePointTopology.isUniformization_iff`,
   `TauCeti.SchemePointTopology.isUniformization_complex_iff`: the definition, unfolded, and its
   form for the complex points, where the family of complex points under `e` is `e` itself.
@@ -81,6 +84,10 @@ nonzero integer `m`.
 * `TauCeti.SchemePointTopology.IsUniformization.quotientKerEquiv`: for a uniformisation `e` of
   the complex points by a finite-dimensional `V`, the induced isomorphism of topological groups
   `V / ker e ≃ A(ℂ)`.
+* `TauCeti.SchemePointTopology.IsUniformization.isMulCommutative_points`: a uniformised group of
+  points is commutative.
+* `TauCeti.SchemePointTopology.IsUniformization.isOpenQuotientMap`: a uniformisation of the complex
+  points by a finite-dimensional space is an open quotient map.
 * `TauCeti.SchemePointTopology.IsUniformization.isZLattice_toIntSubmodule_ker`,
   `TauCeti.SchemePointTopology.IsUniformization.isZLattice`: the kernel of a uniformisation is a
   full lattice, in the form of `IsZLattice`; for finite-dimensional `V` it is free
@@ -170,6 +177,33 @@ variable {e : V →+ Additive (Points (R := R) A.hom)}
 theorem isAnalyticFamilyAt (h : IsUniformization e) (z : V) :
     IsAnalyticFamilyAt (fun z ↦ mapAlgHom (IsScalarTower.toAlgHom k R ℂ) (e z).toMul) z :=
   (h.isAnalyticImmersionAt z).isAnalyticFamilyAt
+
+/-- A uniformisation of the complex points is a family of complex points that is a holomorphic
+immersion at every point. -/
+theorem isAnalyticImmersionAt_toMul {e : V →+ Additive (Points (R := ℂ) A.hom)}
+    (h : IsUniformization e) (z : V) : IsAnalyticImmersionAt (fun z ↦ (e z).toMul) z := by
+  obtain ⟨-, -, -, himm, -⟩ := isUniformization_complex_iff.1 h
+  exact himm z
+
+/-- A uniformisation of the complex points is a family of complex points holomorphic at every
+point. -/
+theorem isAnalyticFamilyAt_toMul {e : V →+ Additive (Points (R := ℂ) A.hom)}
+    (h : IsUniformization e) (z : V) : IsAnalyticFamilyAt (fun z ↦ (e z).toMul) z :=
+  (h.isAnalyticImmersionAt_toMul z).isAnalyticFamilyAt
+
+omit [Algebra k ℂ] [Algebra R ℂ] [IsScalarTower k R ℂ] [NormedSpace ℂ V] in
+/-- The family of points under a homomorphism `e`, for instance a uniformisation, is periodic under
+the kernel of `e`. -/
+theorem toMul_add_of_mem {L : Submodule ℤ V} (hL : e.ker = L.toAddSubgroup) {l : V} (hl : l ∈ L)
+    (z : V) : (e (z + l)).toMul = (e z).toMul := by
+  have h : e l = 0 := by rwa [← AddMonoidHom.mem_ker, hL, Submodule.mem_toAddSubgroup]
+  rw [map_add, h, add_zero]
+
+/-- A uniformised group of points is commutative, being a quotient of a vector space. -/
+theorem isMulCommutative_points (h : IsUniformization e) :
+    IsMulCommutative (Points (R := R) A.hom) :=
+  Function.Surjective.isMulCommutative (M := Multiplicative V)
+    (f := AddMonoidHom.toMultiplicativeLeft e) fun x ↦ h.surjective (.ofMul x)
 
 /-- A `ℤ`-submodule that is the kernel of a uniformisation is discrete. -/
 theorem discreteTopology (h : IsUniformization e) {L : Submodule ℤ V}
@@ -450,9 +484,7 @@ end Map
 /-- A uniformisation of the complex points is continuous. -/
 theorem continuous_of_complex {e : V →+ Additive (Points (R := ℂ) A.hom)}
     (h : IsUniformization e) : Continuous e :=
-  continuous_iff_continuousAt.2 fun z ↦ by
-    obtain ⟨-, -, -, hz, -⟩ := isUniformization_complex_iff.1 h
-    exact (hz z).isAnalyticFamilyAt.continuousAt
+  continuous_iff_continuousAt.2 fun z ↦ (h.isAnalyticFamilyAt_toMul z).continuousAt
 
 /-- The quotient of the source of a uniformisation of the complex points by its kernel is
 compact. -/
@@ -491,6 +523,14 @@ theorem quotientKerEquiv_mk [FiniteDimensional ℂ V] {e : V →+ Additive (Poin
   have : T2Space (Additive (Points (R := ℂ) A.hom)) :=
     inferInstanceAs (T2Space (Points (R := ℂ) A.hom))
   simp [quotientKerEquiv]
+
+/-- A uniformisation of the complex points is an open quotient map. -/
+theorem isOpenQuotientMap [FiniteDimensional ℂ V] {e : V →+ Additive (Points (R := ℂ) A.hom)}
+    (h : IsUniformization e) : IsOpenQuotientMap e := by
+  have he : ⇑e = h.quotientKerEquiv ∘ QuotientAddGroup.mk := funext fun v ↦ by simp
+  rw [he]
+  exact h.quotientKerEquiv.toHomeomorph.isOpenQuotientMap.comp
+    QuotientAddGroup.isOpenQuotientMap_mk
 
 /-- **The torsion count of a uniformised group.** If `e` uniformises a commutative group scheme
 `A` by a finite-dimensional space `V`, then for every integer `m` the `Nat.card` of the points of

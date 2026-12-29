@@ -8,6 +8,7 @@ module
 public import Mathlib.NumberTheory.LSeries.Basic
 public import Mathlib.NumberTheory.LSeries.RiemannZeta
 import Mathlib.NumberTheory.EulerProduct.DirichletLSeries
+import TauCeti.Analysis.SpecialFunctions.Pow.EulerFactor
 import TauCeti.NumberTheory.LSeries.Convergence
 import TauCeti.NumberTheory.LSeries.EulerProduct
 
@@ -58,11 +59,10 @@ theorem LSeriesHasSum_riemannZeta_pow_div_riemannZeta_two_mul {a : ℕ → ℂ} 
       have hneg : -(2 * s) = -s + -s := by ring
       rw [hneg, Complex.cpow_add _ _ (Nat.cast_ne_zero.mpr p.prop.ne_zero), pow_two]
     have h1 := Complex.one_sub_prime_cpow_ne_zero p.prop hs
-    have h2 := Complex.one_sub_prime_cpow_ne_zero p.prop hs2
     have hsq : 1 - (p : ℂ) ^ (-(2 * s)) = (1 - (p : ℂ) ^ (-s)) * (1 + (p : ℂ) ^ (-s)) := by
       rw [hexp]
       ring
-    have h3 : 1 + (p : ℂ) ^ (-s) ≠ 0 := right_ne_zero_of_mul (hsq ▸ h2)
+    have h3 := Complex.one_add_natCast_cpow_neg_ne_zero p (zero_lt_one.trans hs).ne'
     rw [hsq, mul_inv, div_eq_mul_inv, inv_pow, pow_succ']
     field_simp
   have H : HasProd (fun p : Nat.Primes ↦ ((1 - (p : ℂ) ^ (-s))⁻¹) ^ (k + 1))

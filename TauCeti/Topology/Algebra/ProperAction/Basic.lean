@@ -21,7 +21,8 @@ sphere, are shown to be Hausdorff.
 Even without a separation axiom on `X`, the quotient map `X → X ⧸ G` of a continuous action of a
 compact group is closed, because the saturation of a closed set `A` is the projection to `X` of the
 closed set `{(g, x) | g • x ∈ A}` of `G × X`, and the projection `G × X → X` is a closed map. Its
-fibres are orbits, continuous images of `G`, so it is proper.
+fibres are orbits, continuous images of `G`, so it is proper. It is also generalizing, because a
+closed map lifts specializations and `G` acts by homeomorphisms.
 
 A proper action also restricts to a proper action on every invariant subspace, and more generally
 pulls back along any equivariant topological embedding. It even pulls back to a subgroup acting on
@@ -43,6 +44,8 @@ type tags (`Multiplicative.properSMul`, `Additive.properVAdd`).
 * `MulAction.isClosedMap_quotientMk_of_compactSpace`,
   `MulAction.isProperMap_quotientMk_of_compactSpace`: for a continuous action of a compact group,
   with no separation axiom, the quotient map `X → X ⧸ G` is closed and proper.
+* `TauCeti.MulAction.generalizingMap_quotientMk_of_compactSpace`: under the same hypotheses, the
+  quotient map `X → X ⧸ G` is generalizing.
 * `TauCeti.properSMul_prod`: a diagonal action is proper as soon as it is proper on the first
   factor and continuous on a Hausdorff second factor.
 * `Topology.IsEmbedding.properSMul`: an action which a topological embedding intertwines with a
@@ -104,6 +107,21 @@ theorem isClosedMap_quotientMk_of_compactSpace : IsClosedMap (Quotient.mk (orbit
     simp only [Set.mem_preimage, Set.mem_image, Quotient.eq, orbitRel_apply, mem_orbit_iff,
       Prod.exists]
     exact ⟨fun ⟨_, ha, g, hg⟩ ↦ ⟨g, x, hg ▸ ha, rfl⟩, fun ⟨g, _, ha, rfl⟩ ↦ ⟨_, ha, g, rfl⟩⟩
+
+/-- **The orbit map of a compact group is generalizing.** For a continuous action of a compact
+group `G` on `X`, generalizations lift along the quotient map `X → X ⧸ G`. -/
+@[to_additive TauCeti.AddAction.generalizingMap_quotientMk_of_compactSpace /-- **The orbit map of a
+compact additive group is generalizing.** For a continuous additive action of a compact additive
+group `G` on `X`, generalizations lift along the quotient map `X → X ⧸ G`. -/]
+theorem _root_.TauCeti.MulAction.generalizingMap_quotientMk_of_compactSpace :
+    GeneralizingMap (Quotient.mk (orbitRel G X)) := by
+  intro x y' h
+  induction y' using Quotient.inductionOn with | h y => ?_
+  -- the closed orbit map lifts `⟦y⟧ ⤳ ⟦x⟧` to `y ⤳ g • x`, which `g⁻¹` moves to `g⁻¹ • y ⤳ x`
+  obtain ⟨z, hyz, hz⟩ := isClosedMap_quotientMk_of_compactSpace.specializingMap h
+  obtain ⟨g, rfl⟩ := orbitRel_apply.1 (Quotient.exact hz)
+  exact ⟨g⁻¹ • y, by simpa using hyz.map (continuous_const_smul g⁻¹),
+    Quotient.sound (mem_orbit y g⁻¹)⟩
 
 /-- **The orbit map of a compact group is proper.** For a continuous action of a compact group `G`
 on `X`, the quotient map `X → X ⧸ G` is proper. -/
