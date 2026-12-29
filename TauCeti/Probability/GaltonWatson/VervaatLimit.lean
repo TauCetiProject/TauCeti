@@ -10,7 +10,6 @@ public import TauCeti.Combinatorics.Tree.Plane.Interpolated.Path
 public import TauCeti.Probability.BrownianMotion.Bridge.Standard
 public import TauCeti.Probability.GaltonWatson.ConditionedTree
 import Mathlib.Topology.ContinuousMap.SecondCountableSpace
-import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.Slutsky
 import TauCeti.MeasureTheory.Function.TendstoInDistribution
 import TauCeti.MeasureTheory.Measure.Typeclasses.Probability
@@ -105,12 +104,10 @@ theorem TendstoInDistribution.interpolate_lukasiewiczPath_rotate_vervaatIndex {�
     · exact hmeas hi hm
     · simpa [div_neg, Pi.neg_def] using
         (hmeas (neg_nonneg.2 hi) (by simpa [div_neg, Pi.neg_def] using hm.neg)).neg
-  · refine .of_tendsto_center (tendsto_inv_atTop_zero.comp hc) fun ε hε ↦
-      tendsto_const_nhds.congr' ?_
+  · refine tendstoInProbability_of_ae_dist_le (tendsto_inv_atTop_zero.comp hc) ?_
     filter_upwards [hc.eventually_ge_atTop 0] with i hi
-    refine (measure_eq_zero_iff_ae_notMem.2 ?_).symm
     filter_upwards [hw i] with ω hω
-    simpa [dist_interpolate_lukasiewiczPath_rotate_vervaatIndex_vervaat hω hi] using hε
+    simp [dist_interpolate_lukasiewiczPath_rotate_vervaatIndex_vervaat hω hi, abs_of_nonneg hi]
 
 namespace Measure
 

@@ -7,7 +7,8 @@ module
 
 public import TauCeti.Analysis.Normed.Module.Dual.Grothendieck.Basic
 public import TauCeti.Analysis.Normed.Order.DualOrderContinuity
-import TauCeti.Analysis.LocallyConvex.Mazur
+import TauCeti.Analysis.Normed.Order.Lattice.Dini
+import TauCeti.Analysis.Normed.Order.Lattice.Dual
 import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
 import TauCeti.Topology.Order.PointwiseLimit
 
@@ -15,10 +16,8 @@ import TauCeti.Topology.Order.PointwiseLimit
 # Grothendieck normed lattices
 
 The dual norm of a Grothendieck normed lattice is order continuous. A decreasing sequence of
-positive functionals that is weak-star null is weakly null by the Grothendieck property. Every
-convex combination of its terms dominates a later term on the positive cone, so has at least the
-norm of that term. The closed convex hull of the sequence is weakly closed and contains zero, so
-the norms of the terms tend to zero.
+positive functionals that is weak-star null is weakly null by the Grothendieck property. In
+the dual lattice this sequence is antitone, so Dini's theorem gives norm convergence to zero.
 
 Consequently every norm-bounded disjoint sequence in a Grothendieck normed lattice is weakly
 null. This is the necessary condition that Kühn's characterization of Grothendieck Banach lattices
@@ -53,52 +52,26 @@ universe v
 variable {E : Type*} [NormedAddCommGroup E] [Lattice E] [IsOrderedAddMonoid E] [HasSolidNorm E]
   [NormedSpace ℝ E]
 
-/-- The functionals dominating some term of `f` on the positive cone. -/
-private def dominatingSet (f : ℕ → StrongDual ℝ E) : Set (StrongDual ℝ E) :=
-  ⋃ m, ⋂ x, ⋂ (_ : 0 ≤ x), {g | f m x ≤ g x}
-
-omit [IsOrderedAddMonoid E] [HasSolidNorm E] in
-/-- For a sequence decreasing on the positive cone, the dominating functionals form a convex set. -/
-private theorem convex_dominatingSet {f : ℕ → StrongDual ℝ E}
-    (hdec : ∀ n x, 0 ≤ x → f (n + 1) x ≤ f n x) : Convex ℝ (dominatingSet f) := by
-  refine Directed.convex_iUnion (directed_of_isDirected_le fun m n hmn ↦ ?_) fun m ↦
-    convex_iInter₂ fun x _ ↦ convex_halfSpace_ge (ContinuousLinearMap.apply ℝ ℝ x).isLinear (f m x)
-  simp only [subset_def, mem_iInter, mem_ofPred_eq]
-  exact fun g hg x hx ↦
-    (antitone_nat_of_succ_le (f := fun n ↦ f n x) (fun n ↦ hdec n x hx) hmn).trans (hg x hx)
-
-/-- For positive functionals, the closure of the dominating set lies outside the open ball whose
-radius is the infimum of the norms of the terms. -/
-private theorem iInf_norm_le_of_mem_closure_dominatingSet {f : ℕ → StrongDual ℝ E}
-    (hpos : ∀ n, Monotone (f n)) {g : StrongDual ℝ E} (hg : g ∈ closure (dominatingSet f)) :
-    ⨅ n, ‖f n‖ ≤ ‖g‖ := by
-  refine closure_minimal ?_ (isClosed_le continuous_const continuous_norm) hg
-  intro g hg
-  obtain ⟨m, hm⟩ := mem_iUnion.1 hg
-  simp only [mem_iInter, mem_ofPred_eq] at hm
-  exact (ciInf_le ⟨0, by rintro _ ⟨n, rfl⟩; exact norm_nonneg _⟩ m).trans
-    ((f m).opNorm_le_opNorm_of_monotone_of_le_of_nonneg (hpos m) hm)
-
 /-- **Proposition 2.22.** In a Grothendieck normed lattice, decreasing weak-star null sequences
 of positive functionals are norm null. -/
 theorem hasSequentiallyOrderContinuousDualNorm (hE : IsGrothendieck ℝ E) :
     HasSequentiallyOrderContinuousDualNorm E := by
-  intro f hpos hdec hlim
+  intro f _ hdec hlim
   have hweak : Tendsto (fun n ↦ toWeakSpace ℝ (StrongDual ℝ E) (f n)) atTop
       (𝓝 (toWeakSpace ℝ (StrongDual ℝ E) 0)) :=
     tendsto_toWeakSpace_iff_forall_eval_tendsto.2 fun φ ↦ by
       simpa using isGrothendieck_iff_forall_eval_tendsto_zero.1 hE f (fun x ↦ by
         simpa using tendsto_apply_of_tendsto_apply_nonneg f (fun _ ↦ 0) hlim x) φ
-  -- The weak limit `0` of the sequence lies in the weakly closed set `closure (dominatingSet f)`.
-  have hg : (0 : StrongDual ℝ E) ∈ closure (dominatingSet f) :=
-    (convex_dominatingSet hdec).closure.mem_of_tendsto_weak (𝕜 := ℝ) isClosed_closure
-      (fun n ↦ subset_closure (mem_iUnion_of_mem n (by simp))) hweak
-  have hanti : Antitone fun n ↦ ‖f n‖ := antitone_nat_of_succ_le fun n ↦
-    (f (n + 1)).opNorm_le_opNorm_of_monotone_of_le_of_nonneg (hpos (n + 1)) (hdec n)
-  have hinf : ⨅ n, ‖f n‖ = 0 :=
-    le_antisymm (by simpa using iInf_norm_le_of_mem_closure_dominatingSet hpos hg)
-      (le_ciInf fun n ↦ norm_nonneg _)
-  simpa only [hinf] using tendsto_atTop_ciInf hanti ⟨0, by rintro _ ⟨n, rfl⟩; exact norm_nonneg _⟩
+  -- The sequence is antitone in the dual lattice, where Dini's theorem applies.
+  let g (n : ℕ) : LatticeDual E := LatticeDual.toStrongDual.symm (f n)
+  have hg : Antitone g := antitone_nat_of_succ_le fun n ↦ LatticeDual.le_def.2 fun x hx ↦ by
+    simpa [g] using hdec n x hx
+  have hgweak : Tendsto (fun n ↦ toWeakSpace ℝ (LatticeDual E) (g n)) atTop
+      (𝓝 (toWeakSpace ℝ (LatticeDual E) 0)) := by
+    let L : StrongDual ℝ E →L[ℝ] LatticeDual E :=
+      LatticeDual.toStrongDual.symm.toContinuousLinearEquiv.toContinuousLinearMap
+    simpa [L, g] using L.tendsto_toWeakSpace_comp hweak
+  simpa [g] using (hg.tendsto_of_tendsto_toWeakSpace hgweak).norm
 
 /-- The dual norm of a Grothendieck normed lattice is order continuous. -/
 theorem hasOrderContinuousDualNorm (hE : IsGrothendieck ℝ E) :

@@ -31,7 +31,9 @@ arbitrary base `R` to lifting problems over `S` itself.
 `AlgHom.liftEquiv_rTensor_apply` describes evaluation after mapping the left tensor factor
 and postcomposing the evaluation map compatibly. The adjunction is natural in the algebra `A`: for
 `f : A' →ₐ[R] A`, the extension of `g.comp f` is the extension of `g` composed with `S ⊗[R] f`
-(`AlgHom.liftEquiv_comp_map`).
+(`AlgHom.liftEquiv_comp_map`). So if `S ⊗[R] f` is bijective, then precomposition with `f` is
+bijective on `R`-algebra maps into each `S`-algebra
+(`AlgHom.comp_right_bijective_of_map_bijective`).
 
 When an `R`-algebra map `φ : A →ₐ[R] B` into an `S`-algebra `B` carries an `R`-basis of `A` to an
 `S`-basis of `B`, the induced `S`-algebra multiplication map `AlgHom.liftEquiv R S A B φ` is
@@ -102,6 +104,18 @@ theorem liftEquiv_comp_map {R S A A' B : Type*} [CommSemiring R] [CommSemiring S
     (g.liftEquiv R S A B).comp (Algebra.TensorProduct.map (AlgHom.id S S) f) =
       (g.comp f).liftEquiv R S A' B :=
   Algebra.TensorProduct.ext' fun s a ↦ by simp
+
+/-- If an `R`-algebra map `f : A' →ₐ[R] A` becomes bijective after extension of scalars to `S`, then
+precomposition with `f` is bijective on `R`-algebra maps into each `S`-algebra `B`. -/
+theorem comp_right_bijective_of_map_bijective {R S A A' B : Type*} [CommSemiring R]
+    [CommSemiring S] [Algebra R S] [Semiring A] [Algebra R A] [Semiring A'] [Algebra R A']
+    [Semiring B] [Algebra R B] [Algebra S B] [IsScalarTower R S B] {f : A' →ₐ[R] A}
+    (hf : Function.Bijective (Algebra.TensorProduct.map (AlgHom.id S S) f)) :
+    Function.Bijective fun g : A →ₐ[R] B ↦ g.comp f := by
+  refine ((liftEquiv R S A' B).bijective.of_comp_iff' _).mp ?_
+  convert ((AlgEquiv.ofBijective _ hf).symm.arrowCongr (AlgEquiv.refl (A₁ := B))).bijective.comp
+    (liftEquiv R S A B).bijective using 1
+  exact funext fun g ↦ (liftEquiv_comp_map g f).symm
 
 section Comp
 

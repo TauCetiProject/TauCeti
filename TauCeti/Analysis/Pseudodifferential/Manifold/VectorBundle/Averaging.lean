@@ -157,7 +157,7 @@ theorem sectionClassicalPrincipalSymbol_averageMap_linHom [FiniteDimensional ℂ
   have hmem (g : G) :=
     (linHom_apply_mem_sectionClassicalPseudodifferentialOperators_iff hσE hσF g).2 hP
   rw [Representation.averageMap_apply,
-    sectionClassicalPrincipalSymbol_smul (Submodule.sum_mem _ fun g _ ↦ hmem g),
+    sectionClassicalPrincipalSymbol_smul,
     sectionClassicalPrincipalSymbol_sum _ fun g _ ↦ hmem g]
 
 /-! ### Actions through fibre maps -/

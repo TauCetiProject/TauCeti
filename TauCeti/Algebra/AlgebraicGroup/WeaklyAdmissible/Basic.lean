@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.BaseChange.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight.Tower
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Conjugation
-public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Semilinear
+public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Semilinear.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.BaseChange
 public import TauCeti.RingTheory.Isocrystal.WeaklyAdmissible.Basic
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.WeightFiltration.Tower
@@ -140,11 +140,9 @@ theorem eq_neg_log_of_groupLike (hv : ∀ x, v (σ x) = v x) (h : IsWeaklyAdmiss
     n = -WithZero.log (v (b.ofConv χ.val)) := by
   let _ : Comodule E H E := Comodule.groupLike χ
   let e : Basis Unit L (L ⊗[E] E) := (Basis.singleton Unit E).baseChange L
-  have he (j) : e j = 1 ⊗ₜ 1 := by simp [e]
-  have hFil : HasFiltrationType (l.towerWeightFiltration L E) fun _ : Unit ↦ n := by
-    rw [funext (l.towerWeightFiltration_eq_span e (w := fun _ ↦ n) fun j ↦ ?_)]
-    · exact (e.baseChange K).hasFiltrationType_span _
-    · rw [he, LinearMap.rTensor_tmul, l.mem_cocharacterWeightSpace, Comodule.baseChange_coact,
+  have hFil := l.hasFiltrationType_towerWeightFiltration (L := L) (w := fun _ ↦ n)
+    ((Basis.singleton Unit E).baseChange K) fun j ↦ by
+      rw [Basis.baseChange_apply, l.mem_cocharacterWeightSpace, Comodule.baseChange_coact,
         Comodule.baseChangeCoact_tmul, Comodule.groupLike_coact_apply]
       simp [hn]
   have hWA := (h.isWeaklyAdmissible hv E).hodgeNumber_eq

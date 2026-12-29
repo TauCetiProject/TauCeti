@@ -26,19 +26,20 @@ manifold is one, by a tubular neighbourhood of a Whitney embedding
 
 If `φ` is a closed two-form and the loops `u(s, ·)`, `s ∈ [s₁, s₂]`, of a cylinder all stay
 `ε`-close to the first one after `e`, for a small `ε` that does not depend on the cylinder, then the
-integral of `φ` over the cylinder is bounded by a constant which depends only on a bound for the
-derivative of `e ∘ u` along its two end loops. Neither the length `s₂ - s₁` nor the derivative of
-`u` inside the cylinder enters: the cylinder can be contracted to its first loop through the
-segments of `E'` (`TauCeti.loopInterpolation`), retracted to `M` by `R`, and by Stokes' theorem its
-integral is that over the annulus swept out between its first and last loops.
+integral of `φ` over the cylinder is at most `A η`, where `η` is the distance of its two end loops
+and `A` depends only on a bound for the derivative of `e ∘ u` along them. Neither the length
+`s₂ - s₁` nor the derivative of `u` inside the cylinder enters: the cylinder can be contracted to
+its first loop through the segments of `E'` (`TauCeti.loopInterpolation`), retracted to `M` by `R`,
+and by Stokes' theorem its integral is that over the annulus swept out between its first and last
+loops.
 
 This is the form in which a long thin neck of a holomorphic curve or of a Floer trajectory carries a
-bounded amount of every closed two-form.
+bounded amount of every closed two-form, and a small amount if its two end loops are close.
 
 ## Main results
 
 * `TauCeti.exists_pos_forall_exists_forall_norm_rectangleIntegral_le`: the integral of a closed
-  two-form over a narrow cylinder is bounded through its two end loops.
+  two-form over a narrow cylinder is bounded through its two end loops, linearly in their distance.
 
 ## References
 
@@ -169,22 +170,24 @@ private theorem rectangleIntegral_eq_comp_loopInterpolation [IsManifold I 2 M]
 which is a retract of an open subset `V` of a finite-dimensional normed space, through `e : M → V`
 and `R : V → M` of class `C²` with `R ∘ e = id`, and let `φ` be a closed `C¹` two-form on `M`.
 
-There is `ε > 0` such that for every `C` there is a constant `A` with the following property. Let
-`u` be a `C²` map of a band `(a, b) × ℝ` into `M`, of period one in `t` there, and let `s₁`, `s₂`
-be heights in `(a, b)`. If the loops `e(u(s, ·))` between `s₁` and `s₂` are `ε`-close to the loop
-`e(u(s₁, ·))`, and the derivative of `e ∘ u` is at most `C` along the loops at `s₁` and `s₂`, then
-the integral of `φ` over `[s₁, s₂] × [0, 1]` is at most `A`. The constant depends neither on the
-length of the cylinder nor on the derivative of `u` inside it. -/
+There is `ε > 0` such that for every `C` there is a constant `A ≥ 0` with the following property.
+Let `u` be a `C²` map of a band `(a, b) × ℝ` into `M`, of period one in `t` there, and let `s₁`,
+`s₂` be heights in `(a, b)`. If the loops `e(u(s, ·))` between `s₁` and `s₂` are `ε`-close to the
+loop `e(u(s₁, ·))`, the loops at `s₁` and `s₂` are `η`-close to each other, and the derivative of
+`e ∘ u` is at most `C` along these two loops, then the integral of `φ` over `[s₁, s₂] × [0, 1]` is
+at most `A η`. The constant depends neither on the length of the cylinder nor on the derivative of
+`u` inside it. -/
 theorem exists_pos_forall_exists_forall_norm_rectangleIntegral_le [IsManifold I 2 M]
     [CompactSpace M] [FiniteDimensional ℝ E'] (hφ : IsSmoothForm I 1 φ)
     (hdφ : mextDeriv φ = 0) (he : ContMDiff I 𝓘(ℝ, E') 2 e) (hV : IsOpen V) (heV : ∀ x, e x ∈ V)
     (hR : ContMDiffOn 𝓘(ℝ, E') I 2 R V) (hRe : ∀ x, R (e x) = x) :
-    ∃ ε > 0, ∀ C, ∃ A, ∀ ⦃u : ℝ × ℝ → M⦄ ⦃a b s₁ s₂ : ℝ⦄, s₁ ∈ Ioo a b → s₂ ∈ Ioo a b →
+    ∃ ε > 0, ∀ C, ∃ A ≥ 0, ∀ ⦃u : ℝ × ℝ → M⦄ ⦃a b s₁ s₂ η : ℝ⦄, s₁ ∈ Ioo a b → s₂ ∈ Ioo a b →
       ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 2 u (Ioo a b ×ˢ univ) →
       (∀ s ∈ Ioo a b, ∀ t, u (s, t + 1) = u (s, t)) →
       (∀ s ∈ [[s₁, s₂]], ∀ t, dist (e (u (s₁, t))) (e (u (s, t))) ≤ ε) →
+      (∀ t, dist (e (u (s₁, t))) (e (u (s₂, t))) ≤ η) →
       (∀ t, ‖fderiv ℝ (e ∘ u) (s₁, t)‖ ≤ C) → (∀ t, ‖fderiv ℝ (e ∘ u) (s₂, t)‖ ≤ C) →
-      ‖rectangleIntegral φ u (s₁, 0) (s₂, 1)‖ ≤ A := by
+      ‖rectangleIntegral φ u (s₁, 0) (s₂, 1)‖ ≤ A * η := by
   have : IsManifold I 1 M := IsManifold.of_le one_le_two
   have : ProperSpace E' := FiniteDimensional.proper ℝ E'
   -- A closed tube around `e(M)` inside `V`, over which `R^* φ` is bounded.
@@ -194,7 +197,8 @@ theorem exists_pos_forall_exists_forall_norm_rectangleIntegral_le [IsManifold I 
     (hφ.of_le (by norm_num)) hV (hR.of_le one_le_two) hKc.cthickening hεV
   obtain ⟨S, hS⟩ := smoothTransition.exists_forall_norm_deriv_le
   have hS₀ : 0 ≤ S := (norm_nonneg _).trans (hS 0)
-  refine ⟨ε, hε, fun C ↦ ⟨A * (S * ε) * C, fun u a b s₁ s₂ hs₁ hs₂ hu hper hclose hC₁ hC₂ ↦ ?_⟩⟩
+  refine ⟨ε, hε, fun C ↦ ⟨A * S * max C 0, by positivity,
+    fun u a b s₁ s₂ η hs₁ hs₂ hu hper hclose hη hC₁ hC₂ ↦ ?_⟩⟩
   -- Replace `u` by a map on the whole cylinder which agrees with it between `s₁` and `s₂`.
   obtain ⟨u', hu', hper', heq⟩ := exists_contMDiff_periodic_eq_of_contMDiffOn_Ioo_prod
     (n := (2 : ℕ∞)) (lt_min hs₁.1 hs₂.1) (max_lt hs₁.2 hs₂.2) hu hper
@@ -226,10 +230,13 @@ theorem exists_pos_forall_exists_forall_norm_rectangleIntegral_le [IsManifold I 
     exact ((fderiv ℝ (e ∘ u) (s, t)).le_opNorm (0, 1)).trans (by simpa using hC t)
   obtain ⟨hd₁, hv₁⟩ := hvel s₁ left_mem_uIcc hs₁ hC₁
   obtain ⟨hd₂, hv₂⟩ := hvel s₂ right_mem_uIcc hs₂ hC₂
-  refine norm_rectangleIntegral_comp_loopInterpolation_le
+  have hη₀ : 0 ≤ η := dist_nonneg.trans (hη 0)
+  refine (norm_rectangleIntegral_comp_loopInterpolation_le (ε := η)
     (fun y hy ↦ (hR.contMDiffAt (hV.mem_nhds (hεV hy))).mdifferentiableAt two_ne_zero) hA₀ hS₀ hA
-    (htube s₂ right_mem_uIcc) hS hd₁ hd₂ hv₁ hv₂ fun t ↦ ?_
-  rw [heqs _ left_mem_uIcc, heqs _ right_mem_uIcc]
-  exact hclose s₂ right_mem_uIcc t
+    (htube s₂ right_mem_uIcc) hS hd₁ hd₂ hv₁ hv₂ fun t ↦ ?_).trans ?_
+  · rw [heqs _ left_mem_uIcc, heqs _ right_mem_uIcc]
+    exact hη t
+  · calc A * (S * η) * C ≤ A * (S * η) * max C 0 := by gcongr; exact le_max_left C 0
+      _ = A * S * max C 0 * η := by ring
 
 end TauCeti

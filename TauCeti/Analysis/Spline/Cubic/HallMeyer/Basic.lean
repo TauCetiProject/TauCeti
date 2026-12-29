@@ -49,6 +49,7 @@ for its derivatives from the Taylor residuals of `e` at a point towards both end
   inside a piece, in terms of the length of that piece.
 * `TauCeti.completeSpline_error_le_hallMeyer`: all four bounds on a mesh with `h ≤ K d` for the
   length `d` of every piece.
+* `TauCeti.completeSpline_error_le_two`: the constant-two bounds of Stoer and Bulirsch.
 * `TauCeti.tendstoUniformlyOn_iteratedDerivWithin_completeSpline`,
   `TauCeti.eventually_abs_iteratedDerivWithin_three_sub_completeSpline_lt`: convergence of the
   interpolants and their derivatives as the mesh size tends to `0`.
@@ -668,6 +669,53 @@ theorem completeSpline_error_le_hallMeyer {K : ℝ} (hn : 0 < n)
     rw [hzero, abs_zero]
     have := hallMeyerConst_pos k
     positivity
+
+/-- **Error of complete cubic spline interpolation** (Stoer–Bulirsch, (2.4.3.3), p. 109).
+Let `s` be a cubic spline on breakpoints
+`x 0, …, x n`, `n ≥ 1`, interpolating a function `f` of class `C⁴` on `[x 0, x n]` with the
+complete end conditions `s' = f'` at `x 0` and `x n`. If `|f⁽⁴⁾| ≤ L` on `[x 0, x n]`, every step
+`x (i + 1) - x i` is at most `h` and `h ≤ K (x (i + 1) - x i)`, then
+`|f⁽ᵏ⁾ - s⁽ᵏ⁾| ≤ 2 L h^(4 - k)` on `[x 0, x n]` for `k ≤ 2`, and `|f''' - s'''| ≤ 2 K L h` in the
+interior of every piece. All derivatives of `f`, and those of `s` of order at most `2`, are taken
+within `[x 0, x n]`. The breakpoints need not be assumed increasing: the conditions on the steps
+force them to be strictly increasing unless no step is positive, and then `[x 0, x n]` has at most
+one point and the bounds hold trivially. -/
+theorem completeSpline_error_le_two (hn : 0 < n) {K : ℝ}
+    (hf : ContDiffOn ℝ 4 f (Icc (x 0) (x (Fin.last n))))
+    (hL : ∀ y ∈ Icc (x 0) (x (Fin.last n)),
+      |iteratedDerivWithin 4 f (Icc (x 0) (x (Fin.last n))) y| ≤ L)
+    (hh : ∀ i : Fin n, x i.succ - x i.castSucc ≤ h)
+    (hK : ∀ i : Fin n, h ≤ K * (x i.succ - x i.castSucc))
+    (hs : IsCubicSpline x s) (hfs : ∀ i, s (x i) = f (x i))
+    (hend : (EndCondition.complete (derivWithin f (Icc (x 0) (x (Fin.last n))) (x 0))
+      (derivWithin f (Icc (x 0) (x (Fin.last n))) (x (Fin.last n)))).Holds
+        (x 0) (x (Fin.last n)) s) :
+    (∀ k ≤ 2, ∀ y ∈ Icc (x 0) (x (Fin.last n)),
+      |iteratedDerivWithin k f (Icc (x 0) (x (Fin.last n))) y -
+        iteratedDerivWithin k s (Icc (x 0) (x (Fin.last n))) y| ≤ 2 * L * h ^ (4 - k)) ∧
+    ∀ i : Fin n, ∀ y ∈ Ioo (x i.castSucc) (x i.succ),
+      |iteratedDerivWithin 3 f (Icc (x 0) (x (Fin.last n))) y - iteratedDeriv 3 s y| ≤
+        2 * K * L * h := by
+  obtain ⟨h₁, h₂⟩ := completeSpline_error_le_hallMeyer hn hf hL hh hK hs hfs hend
+  -- The sharper bounds already imply that the factors multiplying the constants are nonnegative.
+  constructor
+  · intro k hk y hy
+    refine (h₁ k hk y hy).trans ?_
+    have hnonneg := (abs_nonneg _).trans (h₁ k hk y hy)
+    rw [mul_assoc] at hnonneg
+    rw [mul_assoc, mul_assoc]
+    exact mul_le_mul_of_nonneg_right (by interval_cases k <;> norm_num)
+      (nonneg_of_mul_nonneg_right hnonneg (hallMeyerConst_pos k))
+  · intro i y hy
+    refine (h₂ i y hy).trans ?_
+    have hd := sub_pos.2 (hy.1.trans hy.2)
+    have hK1 : 1 ≤ K := le_of_mul_le_mul_right (by simpa using (hh i).trans (hK i)) hd
+    have hK0 : 0 < K := zero_lt_one.trans_le hK1
+    have hnonneg := (abs_nonneg _).trans (h₂ i y hy)
+    rw [mul_assoc] at hnonneg
+    rw [mul_assoc, mul_assoc (2 * K)]
+    exact mul_le_mul_of_nonneg_right (by linarith [inv_le_one_of_one_le₀ hK1])
+      (nonneg_of_mul_nonneg_right hnonneg (div_pos (add_pos hK0 (inv_pos.mpr hK0)) zero_lt_two))
 
 end Error
 

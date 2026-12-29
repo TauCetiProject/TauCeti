@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.MvPolynomial.PDeriv
+public import TauCeti.RingTheory.Kaehler.DeRham.Cartier.Lift
 public import TauCeti.RingTheory.Kaehler.DeRham.LieDerivative.Basic
+import TauCeti.RingTheory.Kaehler.DeRham.Cartier.Isomorphism
+import TauCeti.LinearAlgebra.ExteriorAlgebra.Contraction
 import TauCeti.RingTheory.Derivation.PPow
 
 /-!
@@ -22,8 +25,8 @@ that
 is exact.
 
 This file checks the last sign in the case `p = 3`, `τ = dx ∧ dy`, `D = Q = 0` and `P = ∂/∂x` on
-`k[x, y]`, where `k` is a commutative ring of characteristic `3`. The values of `ℱ` are written out
-by hand: `ℱ τ = x ^ 2 y ^ 2 dx ∧ dy` and `ℱ(ι_P τ) = ℱ(dy) = y ^ 2 dy`. Since `Q = 0`, the sum
+`k[x, y]`, where `k` is a commutative ring of characteristic `3`. We use `KaehlerDeRham.cartierLift`
+to compute `ℱ τ = x ^ 2 y ^ 2 dx ∧ dy` and `ℱ(ι_P τ) = ℱ(dy) = y ^ 2 dy`. Since `Q = 0`, the sum
 reduces to the term `L_P ^ 2 (ι_P (ℱ τ))`. Since `P ^ 3 = 0` (`Derivation.pPow_pderiv`) and
 `Q ^ 3 = 0`, the term `ι_{P ^ 3 - Q ^ 3} (ℱ τ)` vanishes. The remaining sum
 `L_P ^ 2 (x ^ 2 y ^ 2 dy) + y ^ 2 dy` is zero, while with the other sign the form
@@ -93,31 +96,44 @@ public theorem lieP_lieP :
 
 variable [CharP k 3]
 
-/-- In characteristic `3`, `L_P ^ 2 (x ^ 2 y ^ 2 dy) + y ^ 2 dy = 0`. This is the specialized
-congruence with its correct sign. -/
-public theorem lieP_lieP_add_eq_zero :
-    lieP k (lieP k ((X 0 ^ 2 * X 1 ^ 2 : Poly k) • dForm k (X 1))) +
-      (X 1 ^ 2 : Poly k) • dForm k (X 1) = 0 := by
-  have h3 : (3 : Poly k) = 0 := by exact_mod_cast CharP.cast_eq_zero (Poly k) 3
-  rw [lieP_lieP, ← add_smul, show (2 * X 1 ^ 2 + X 1 ^ 2 : Poly k) = 3 * X 1 ^ 2 by ring, h3,
-    zero_mul, zero_smul]
+local notation "ℱ" => cartierLift 3 (mvPolynomialBasis k (Fin 2)) X
+local notation "τ" => dForm k (X 0) * dForm k (X 1)
+local notation "ιP" => contractLeft (Q := (0 : QuadraticForm (Poly k) Ω[Poly k⁄k]))
+  (Derivation.liftKaehlerDifferential (P k))
 
-/-- In characteristic `3`, `L_P ^ 2 (x ^ 2 y ^ 2 dy) - y ^ 2 dy` is not exact, so the opposite sign
-fails. -/
+private theorem lift_dForm (i : Fin 2) :
+    ℱ (dForm k (X i)) = (X i ^ 2 : Poly k) • dForm k (X i) := by
+  simpa only [mvPolynomialBasis_apply, dForm] using
+    cartierLift_ι_basis 3 (mvPolynomialBasis k (Fin 2)) X i
+
+private theorem contract_lift :
+    ιP (ℱ τ) = (X 0 ^ 2 * X 1 ^ 2 : Poly k) • dForm k (X 1) := by
+  rw [map_mul, lift_dForm, lift_dForm, smul_mul_assoc, mul_smul_comm, smul_smul,
+    contractLeft_smul_dForm_mul_dForm]
+
+private theorem lift_contract : ℱ (ιP τ) = (X 1 ^ 2 : Poly k) • dForm k (X 1) := by
+  have h : ιP τ = dForm k (X 1) := by
+    rw [dForm, dForm, ExteriorAlgebra.ι, contractLeft_ι_mul, contractLeft_ι]
+    simp
+  rw [h, lift_dForm]
+
+/-- Katz's plus sign gives zero for `τ = dx ∧ dy` in characteristic three. -/
+public theorem lieP_lieP_add_eq_zero :
+    lieP k (lieP k (ιP (ℱ τ))) + ℱ (ιP τ) = 0 := by
+  have h3 : (3 : Poly k) = 0 := by exact_mod_cast CharP.cast_eq_zero (Poly k) 3
+  rw [contract_lift, lift_contract, lieP_lieP, ← add_smul,
+    show (2 * X 1 ^ 2 + X 1 ^ 2 : Poly k) = 3 * X 1 ^ 2 by ring, h3, zero_mul, zero_smul]
+
+/-- The opposite sign gives a nonzero Cartier basis class, hence a non-exact form. -/
 public theorem lieP_lieP_sub_notMem_range_extDeriv :
-    lieP k (lieP k ((X 0 ^ 2 * X 1 ^ 2 : Poly k) • dForm k (X 1))) -
-      (X 1 ^ 2 : Poly k) • dForm k (X 1) ∉ LinearMap.range (extDeriv k (Poly k)) := by
+    lieP k (lieP k (ιP (ℱ τ))) - ℱ (ιP τ) ∉ LinearMap.range (extDeriv k (Poly k)) := by
   have : Nontrivial k := CharP.nontrivial_of_char_ne_one (v := 3) (by decide)
-  rw [lieP_lieP, ← sub_smul, show (2 * X 1 ^ 2 - X 1 ^ 2 : Poly k) = X 1 ^ 2 by ring, dForm,
-    ← _root_.map_smul, ι_mem_range_extDeriv_iff]
-  rintro ⟨f, hf⟩
-  have h : pderiv 1 f = (X 1 ^ 2 : Poly k) := by
-    simpa using congrArg (pderiv (R := k) (1 : Fin 2)).liftKaehlerDifferential hf
-  -- the coefficient of `y ^ 2` in `∂f/∂y` is a multiple of `3`, and in `y ^ 2` it is `1`
-  have h1 := congrArg (fun g : Poly k ↦ g.coeff (Finsupp.single 1 2)) h
-  have h3 : (2 + 1 : k) = 0 := by exact_mod_cast CharP.cast_eq_zero k 3
-  simp only [coeff_pderiv, Finsupp.single_eq_same, Nat.cast_ofNat, h3, mul_zero, coeff_X_pow,
-    ↓reduceIte] at h1
-  exact zero_ne_one h1
+  rw [contract_lift, lift_contract, lieP_lieP, ← sub_smul,
+    show (2 * X 1 ^ 2 - X 1 ^ 2 : Poly k) = X 1 ^ 2 by ring]
+  have h := (mvPolynomialCohomologyBasis 3 k (Fin 2)).ne_zero (0, {1})
+  rw [mvPolynomialCohomologyBasis_eq_mk, ne_eq, IsDGAlgebra.quotientMk_eq_zero_iff,
+    IsDGAlgebra.mem_boundaries] at h
+  simpa [TauCeti.ExteriorAlgebra.basis_singleton, mvPolynomialBasis_apply, dForm,
+    X_pow_eq_monomial] using h
 
 end TauCeti.Examples.CartierLiftSign

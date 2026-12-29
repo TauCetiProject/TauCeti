@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 public import TauCeti.NumberTheory.NahmSeries.AnalyticSum.Basic
 public import TauCeti.NumberTheory.NahmSeries.RogersValue
+import Mathlib.Data.Pi.Interval
 import TauCeti.Analysis.Complex.Periodic.Basic
 import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
 import TauCeti.Analysis.SpecialFunctions.Gaussian.PolynomialLatticeSum
@@ -87,6 +88,16 @@ theorem sqrt_smul_nahmSaddleVariable (A : Matrix ι ι ℝ) {ε : ℝ} (hε : 0 
   rw [Pi.smul_apply, nahmSaddleVariable_apply, smul_eq_mul, ← mul_assoc,
     Real.mul_self_sqrt hε.le, Pi.add_apply]
   field_simp
+
+/-- For `ε > 0` only finitely many indices have a bounded saddle variable. -/
+theorem finite_setOf_norm_nahmSaddleVariable_le (A : Matrix ι ι ℝ) {ε : ℝ} (hε : 0 < ε) (r : ℝ) :
+    {n : ι → ℕ | ‖nahmSaddleVariable A ε n‖ ≤ r}.Finite := by
+  classical
+  refine (Set.finite_Icc 0 fun i ↦ ⌈r / √ε - Real.log (nahmSolution A i) / ε⌉₊).subset
+    fun n hn ↦ ⟨zero_le, fun i ↦ ?_⟩
+  have h := (le_abs_self _).trans ((norm_le_pi_norm _ i).trans hn)
+  rw [nahmSaddleVariable_apply, ← le_div_iff₀' (Real.sqrt_pos.2 hε)] at h
+  exact_mod_cast (le_sub_iff_add_le.2 h).trans (Nat.le_ceil _)
 
 /-- The points of the radial paths lie in the upper half-plane. -/
 private theorem im_pos_of_eq_div {m : ℕ} (hm : m ≠ 0) {ε : ℝ} (hε : 0 < ε) {τ : ℂ}

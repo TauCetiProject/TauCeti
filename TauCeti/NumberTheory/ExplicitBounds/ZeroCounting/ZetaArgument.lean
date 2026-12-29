@@ -38,7 +38,13 @@ namespace TauCeti
 
 /-- A bound `C` for `|N(T) - ϑ(T)/π - 1|` for `0 ≤ T ≤ H`, with `N(T)` counting
 zeros with `0 < Im ρ ≤ T` with multiplicity. The recorded bounds of Bellotti–Wong and
-Trudgian supply the parameters `(30610046000, 2.5167)` and `(6800000, 2)`, respectively. -/
+Trudgian supply the parameters `(30610046000, 2.5167)` and `(6800000, 2)`, respectively.
+
+The cited bounds are for the argument function `S(T)` of the zeta function. At a height `T > 0`
+where `ζ` has no zero `σ + iT` with `1/2 ≤ σ < 1`, the quantity here is `S(T)`, by
+`TauCeti.LFunctions.zeroCountingFunction_eq_riemannSiegelTheta_div_pi_add_one_add_riemannZetaS`. The
+other heights `T > 0` are isolated, and there the quantity is the limit of `S` from the right. The
+published numerical bounds on `S(T)` are not proved here. -/
 def ZetaArgumentBoundUpTo (H C : ℝ) : Prop :=
   ∀ T ∈ Icc 0 H,
     |(riemannZetaData.zeroCountingFunction T : ℝ) - riemannSiegelTheta T / π - 1| ≤ C

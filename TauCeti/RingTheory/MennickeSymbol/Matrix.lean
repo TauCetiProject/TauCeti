@@ -187,6 +187,16 @@ noncomputable def toSL (p : MennickePair I) :
 theorem ofSL_toSL (p : MennickePair I) : ofSL p.toSL = p := by
   ext <;> simp [toSL]
 
+@[simp]
+theorem toSL_apply_zero_zero (p : MennickePair I) :
+    (p.toSL : SpecialLinearGroup (Fin 2) A) 0 0 = p.fst := by
+  rw [← ofSL_fst, ofSL_toSL]
+
+@[simp]
+theorem toSL_apply_zero_one (p : MennickePair I) :
+    (p.toSL : SpecialLinearGroup (Fin 2) A) 0 1 = p.snd := by
+  rw [← ofSL_snd, ofSL_toSL]
+
 /-- **Every Mennicke pair is a first row in `SL₂(A, I)`.** -/
 theorem ofSL_surjective : Function.Surjective (ofSL (I := I)) :=
   fun p ↦ ⟨p.toSL, ofSL_toSL p⟩
