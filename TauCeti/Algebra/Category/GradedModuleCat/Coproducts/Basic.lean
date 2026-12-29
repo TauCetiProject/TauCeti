@@ -133,6 +133,17 @@ assumption on the index type. -/
 instance projective_directSumObj [∀ j, Projective (M j)] : Projective (directSumObj M) :=
   Projective.of_isColimit_cofan (coproductCofanIsColimit M)
 
+/-- The category of graded modules has all small colimits. -/
+instance : HasColimitsOfSize.{w, w} (GradedModuleCat.{max w v} 𝒜) :=
+  has_colimits_of_hasCoequalizers_and_coproducts
+
+/-- The underlying module of a small colimit of graded modules is the colimit of the underlying
+modules. -/
+instance : PreservesColimitsOfSize.{w, w} (toModuleCat.{max w v} (𝒜 := 𝒜)) :=
+  have (J : Type w) : PreservesColimitsOfShape (Discrete J) (toModuleCat.{max w v} (𝒜 := 𝒜)) :=
+    preservesColimitsOfShape_of_discrete _
+  preservesColimits_of_preservesCoequalizers_and_coproducts _
+
 /-- The degreewise direct sum of a family of internally graded modules is canonically isomorphic
 to their categorical biproduct whenever the biproduct exists. -/
 def directSumObjIsoBiproduct [HasBiproduct M] : directSumObj M ≅ ⨁ M :=
