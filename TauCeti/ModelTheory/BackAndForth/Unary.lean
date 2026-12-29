@@ -20,7 +20,8 @@ the same atomic type and, for each profile, the numbers of unused points agree u
 
 The proof generalizes the original pure-set calculation in
 `TauCeti.ModelTheory.BackAndForth.PureSet`, which now follows by taking the unique profile.
-If the unused counts agree without truncation, the same argument works at every ordinal
+Unused points are counted in `ℕ∞`, so every infinite multiplicity counts as `⊤`.
+If these counts agree for each profile, the same argument works at every ordinal
 (`TauCeti.SameAtomicType.bfEquiv_of_encard_unaryProfile_eq`).
 From level `ω` on, this agreement is also necessary (`TauCeti.bfEquiv_iff_of_omega0_le_of_unary`).
 There is no bound on the number of predicates. Even with infinitely many, a single move tests
@@ -31,34 +32,13 @@ public section
 
 universe u v w w' o
 
-open FirstOrder FirstOrder.Language FirstOrder.Language.Structure Fin Set
-
-namespace FirstOrder.Language
-
-/-- The set of unary relation symbols true of a point. -/
-def unaryProfile (L : Language.{u, v}) {M : Type w} [L.Structure M] (x : M) :
-    Set (L.Relations 1) :=
-  {R | RelMap R ![x]}
-
-@[simp]
-theorem mem_unaryProfile {L : Language.{u, v}} {M : Type w} [L.Structure M]
-    {x : M} {R : L.Relations 1} :
-    R ∈ L.unaryProfile x ↔ RelMap R ![x] :=
-  Iff.rfl
-
-end FirstOrder.Language
+open FirstOrder FirstOrder.Language Fin Set
 
 namespace TauCeti
 
 variable {L : Language.{u, v}} [L.IsRelational]
   {M : Type w} {N : Type w'} [L.Structure M] [L.Structure N]
   {n : ℕ} {a : Fin n → M} {b : Fin n → N} {x : M} {y : N}
-
-/-- Corresponding entries of tuples of the same atomic type have the same unary profile. -/
-theorem SameAtomicType.unaryProfile_eq (h : SameAtomicType (L := L) a b) (i : Fin n) :
-    L.unaryProfile (a i) = L.unaryProfile (b i) := by
-  ext R
-  simpa only [mem_unaryProfile, Matrix.cons_fin_one, Function.comp_def] using h.rel_iff R ![i]
 
 variable [∀ m, IsEmpty (L.Relations (m + 2))]
 

@@ -7,7 +7,6 @@ module
 
 public import TauCeti.ModelTheory.Scott.Height
 import TauCeti.GroupTheory.Perm.Basic
-import TauCeti.ModelTheory.BackAndForth.Unary
 import Mathlib.Data.Fin.Tuple.Reflection
 
 /-!
