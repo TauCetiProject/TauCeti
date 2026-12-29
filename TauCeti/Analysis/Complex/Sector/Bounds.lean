@@ -46,6 +46,14 @@ point of an exterior sector `{z : ℂ | r < ‖z‖ ∧ |arg z| < θ}` with `0 �
 sector `{z : ℂ | |arg z| < α ∧ r < ‖z‖}` is preconnected
 (`Complex.isPreconnected_setOf_abs_arg_lt_and_lt_norm`).
 
+On `|arg z| ≤ π - δ` with `-π / 2 ≤ δ`, a nonnegative real translate satisfies
+`sin (min δ (π / 2)) * ‖z‖ ≤ ‖z + t‖`
+(`Complex.sin_min_mul_norm_le_norm_add_ofReal_of_abs_arg_le`). If `0 ≤ Re z`, translating to
+the right does not decrease the norm. If `Re z < 0`, the distance to the real axis is at least
+`sin δ * ‖z‖`. This bound is adapted from B. Braams, `lean-DLMF`
+(<https://github.com/bjbraams/lean-DLMF>), file `DLMF/GeneralizedHypergeometric/Confluence.lean`
+(`mul_norm_le_norm_add_natCast_of_arg`).
+
 For open discs centered in a sector, the tangent angle from the origin to `Metric.ball c r` is
 controlled by `r / ‖c‖`: when `0 ≤ δ` and `r ≤ ‖c‖ * sin δ` (with `arg c ± δ` avoiding the
 branch cut), every `z ∈ Metric.ball c r` satisfies `|arg z - arg c| < δ`
@@ -280,6 +288,29 @@ theorem sin_half_mul_norm_add_le_norm_add_ofReal_of_abs_arg_le {z : ℂ} {δ : �
   · exact (mul_le_mul_of_nonneg_right (sin_half_le_cos_half_arg_of_abs_arg_le hδ hs) hzt).trans
       (cos_half_arg_mul_norm_add_le_norm_add_ofReal z t)
   · exact (mul_nonpos_of_nonneg_of_nonpos hsin hzt.le).trans (norm_nonneg _)
+
+/-- On the closed sector `|arg z| ≤ π - δ` with `-π / 2 ≤ δ`, every translate of `z` by a
+nonnegative real `t` satisfies `sin (min δ (π / 2)) * ‖z‖ ≤ ‖z + t‖`. The constant is `1` when
+`π / 2 ≤ δ` and `sin δ` otherwise; it is positive exactly when `0 < δ`. -/
+theorem sin_min_mul_norm_le_norm_add_ofReal_of_abs_arg_le {z : ℂ} {δ t : ℝ}
+    (hδ : -(π / 2) ≤ δ) (hs : |arg z| ≤ π - δ) (ht : 0 ≤ t) :
+    Real.sin (min δ (π / 2)) * ‖z‖ ≤ ‖z + (t : ℂ)‖ := by
+  rcases le_or_gt 0 z.re with hre | hre
+  · -- For `0 ≤ Re z`, adding `t` does not decrease the norm.
+    refine (mul_le_of_le_one_left (norm_nonneg _) (Real.sin_le_one _)).trans ?_
+    rw [← sq_le_sq₀ (norm_nonneg _) (norm_nonneg _), norm_add_ofReal_sq]
+    nlinarith [mul_nonneg ht hre]
+  · -- Otherwise `π / 2 < |arg z| ≤ π - δ`, and `‖z‖ sin δ ≤ |Im z| ≤ ‖z + t‖`.
+    have harg : π / 2 < |arg z| := lt_of_not_ge fun h => hre.not_ge (abs_arg_le_pi_div_two_iff.1 h)
+    rw [min_eq_left (by linarith)]
+    have hsin : Real.sin δ ≤ |Real.sin (arg z)| := by
+      have hmono := Real.sin_le_sin_of_le_of_le_pi_div_two hδ
+        (by linarith) (by linarith : δ ≤ π - |arg z|)
+      rw [Real.sin_pi_sub] at hmono
+      rwa [Real.abs_sin_eq_sin_abs_of_abs_le_pi (abs_arg_le_pi z)]
+    calc Real.sin δ * ‖z‖ ≤ |Real.sin (arg z)| * ‖z‖ := by gcongr
+      _ = |z.im| := by rw [← norm_mul_sin_arg, abs_mul, abs_norm, mul_comm]
+      _ ≤ ‖z + (t : ℂ)‖ := by simpa using abs_im_le_norm (z + t)
 
 /-- A nonzero complex number with `|arg s| < π` lies in the slit plane. -/
 theorem mem_slitPlane_of_abs_arg_lt {s : ℂ} (hs : |s.arg| < Real.pi) (hs0 : s ≠ 0) :
