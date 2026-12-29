@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.SquaredBessel.Basic
 public import Mathlib.Probability.Independence.Basic
+import TauCeti.Analysis.SpecialFunctions.Exp.ENNReal.Basic
 import TauCeti.Probability.Independence.NullMeasurable
 
 /-!
@@ -79,12 +80,6 @@ theorem lintegral_mul_exp_of_indepFun [IsFiniteMeasure P] (hZ : IsBESQLaw P δ x
   exact lintegral_congr fun ω' ↦ hZ.lintegral_mul_exp a b hab hbT lam hlam
     (fun z ↦ G (z, Y ω')) (hG.comp measurable_prodMk_right)
 
-/-- The Laplace weight of a sum is the product of the Laplace weights. -/
-private theorem ofReal_exp_neg_mul_add (r u v : ℝ) :
-    ENNReal.ofReal (Real.exp (-(r * (u + v)))) =
-      ENNReal.ofReal (Real.exp (-(r * u))) * ENNReal.ofReal (Real.exp (-(r * v))) := by
-  rw [← ENNReal.ofReal_mul (Real.exp_nonneg _), ← Real.exp_add, mul_add, neg_add]
-
 /-- **Additivity of the squared Bessel laws** (Shiga and Watanabe). If `Z` and `Z'` have the squared
 Bessel laws of dimensions `δ` and `δ'` from `x` and `x'` on the horizon `T`, and their paths up to
 `T` are independent, then `Z + Z'` has the squared Bessel law of dimension `δ + δ'` from
@@ -121,7 +116,9 @@ theorem add [IsFiniteMeasure P] (hZ : IsBESQLaw P δ x T Z) (hZ' : IsBESQLaw P �
           ENNReal.ofReal (Real.exp (-(lam * (Z + Z') b ω))) ∂P
         = ∫⁻ ω, G (fun c ↦ Z c ω + Z' c ω) * ENNReal.ofReal (Real.exp (-(lam * Z' b ω))) *
             ENNReal.ofReal (Real.exp (-(lam * Z b ω))) ∂P :=
-          lintegral_congr fun ω ↦ by simp only [Pi.add_apply, ofReal_exp_neg_mul_add]; ring
+          lintegral_congr fun ω ↦ by
+            simp only [Pi.add_apply, mul_add, neg_add, ENNReal.ofReal_exp_add]
+            ring
       _ = _ := h₁
       _ = ENNReal.ofReal ((1 + 2 * lam * ((b : ℝ) - a)) ^ (-(δ / 2))) *
             ∫⁻ ω, G (fun c ↦ Z c ω + Z' c ω) * ENNReal.ofReal (Real.exp (-(μ * Z a ω))) *
@@ -132,7 +129,7 @@ theorem add [IsFiniteMeasure P] (hZ : IsBESQLaw P δ x T Z) (hZ' : IsBESQLaw P �
           rw [h₂, ← mul_assoc, ← ENNReal.ofReal_mul (Real.rpow_nonneg hpos.le _), ← hpow]
           congr 1
           exact lintegral_congr fun ω ↦ by
-            simp only [Pi.add_apply, ofReal_exp_neg_mul_add]
+            simp only [Pi.add_apply, mul_add, neg_add, ENNReal.ofReal_exp_add]
             exact mul_assoc _ _ _
 
 end TauCeti.Probability.IsBESQLaw

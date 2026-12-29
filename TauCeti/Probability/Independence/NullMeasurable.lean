@@ -84,8 +84,7 @@ theorem indepFun_iff_lintegral_mul_eq_of_nullMeasurable (hX : NullMeasurable X P
     (measurable_one.indicator ht)
   have hmul (ω : Ω) : s.indicator (1 : α → ℝ≥0∞) (X ω) * t.indicator (1 : β → ℝ≥0∞) (Y ω) =
       (X ⁻¹' s ∩ Y ⁻¹' t).indicator 1 ω := by
-    rw [Set.inter_indicator_one]
-    rfl
+    simp only [Set.inter_indicator_one, Pi.mul_apply, ← Set.indicator_comp_right, Pi.one_comp]
   simp only [hmul] at key
   rw [lintegral_indicator_one₀ ((hX hs).inter (hY ht))] at key
   exact key.trans (congrArg₂ (· * ·) (lintegral_indicator_one₀ (hX hs))

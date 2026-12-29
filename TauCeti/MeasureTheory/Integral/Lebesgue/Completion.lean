@@ -40,8 +40,8 @@ theorem lintegral_completion (μ : Measure α) (f : α → ℝ≥0∞) :
   apply le_antisymm
   · obtain ⟨g, hg, hgf, hfg⟩ :=
       exists_measurable_le_lintegral_eq (α := NullMeasurableSpace α μ) (μ := μ.completion) f
-    have hg' : NullMeasurable (α := α) g μ :=
-      nullMeasurable_iff_measurable_nullMeasurableSpace.2 hg
+    -- Measurability on the completed space `NullMeasurableSpace α μ` unfolds to `NullMeasurable`.
+    have hg' : NullMeasurable (α := α) g μ := hg
     calc ∫⁻ x, f x ∂μ.completion = ∫⁻ x, g x ∂μ.completion := hfg
       _ = ∫⁻ x, g x ∂μ := MeasurePreserving.lintegral_comp' (α := NullMeasurableSpace α μ)
         μ.measurePreserving_id_completion hg'.aemeasurable

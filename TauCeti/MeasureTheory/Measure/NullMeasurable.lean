@@ -27,8 +27,6 @@ measurability this needs a countable index set.
 
 ## Main declarations
 
-* `MeasureTheory.nullMeasurable_iff_measurable_nullMeasurableSpace`: null-measurable maps are the
-  measurable maps on the completed space.
 * `MeasureTheory.nullMeasurable_pi_iff`: a map into a product is null-measurable iff its
   coordinates are.
 * `MeasureTheory.QuasiMeasurePreserving.measurable_completion`: quasi-measure-preserving
@@ -50,17 +48,12 @@ namespace MeasureTheory
 variable {α β : Type*} [MeasurableSpace α] [MeasurableSpace β] {μ : Measure α} {ν : Measure β}
   {f : α → β}
 
-/-- A map is null-measurable if and only if it is measurable on the completed space. -/
-theorem nullMeasurable_iff_measurable_nullMeasurableSpace :
-    NullMeasurable f μ ↔ @Measurable (NullMeasurableSpace α μ) β _ _ f :=
-  Iff.rfl
-
 /-- A map into a product, over an index set of any size, is null-measurable if and only if each of
 its coordinates is. -/
 theorem nullMeasurable_pi_iff {ι : Type*} {X : ι → Type*} [∀ i, MeasurableSpace (X i)]
-    {g : α → ∀ i, X i} : NullMeasurable g μ ↔ ∀ i, NullMeasurable (fun a ↦ g a i) μ := by
-  simp only [nullMeasurable_iff_measurable_nullMeasurableSpace]
-  exact measurable_pi_iff
+    {g : α → ∀ i, X i} : NullMeasurable g μ ↔ ∀ i, NullMeasurable (fun a ↦ g a i) μ :=
+  -- `NullMeasurable` unfolds to measurability on the completed space `NullMeasurableSpace α μ`.
+  measurable_pi_iff (α := NullMeasurableSpace α μ)
 
 /-- A quasi-measure-preserving map is measurable between the completed σ-algebras: it pulls
 null-measurable sets back to null-measurable sets. -/
