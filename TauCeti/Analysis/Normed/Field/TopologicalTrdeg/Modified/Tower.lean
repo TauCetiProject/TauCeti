@@ -86,20 +86,14 @@ private theorem modifiedTopologicalTrdeg_le_topologicalTrdeg_add [IsUltrametricD
     f.fieldRange_le_of_dense_setOf_isAlgebraic_adjoin hf.continuous htd
       (F := F.toSubfield.toIntermediateField hLF) hFc (Set.subset_union_right.trans hF)
       (AlgHom.mem_fieldRange.mpr ⟨y, rfl⟩)
-  -- The isometric embedding `M → E₁ → E` over `K` lands in `F`. By definition, the function
-  -- underlying `φ` is `f ∘ algebraMap M E₁`, and composing the corestriction of `φ` to `F` with
-  -- the inclusion `Subtype.val` of `F` gives back `φ`.
-  let φ : M →ₐ[K] E :=
-    { f.toRingHom.comp (algebraMap M E₁) with
-      commutes' x := by
-        simp [IsScalarTower.algebraMap_apply K L M, ← IsScalarTower.algebraMap_apply L M E₁,
-          IsScalarTower.algebraMap_apply K L E] }
+  -- The isometric embedding `M → E₁ → E` over `K` lands in `F`.
+  let φ : M →ₐ[K] E := (f.comp (IsScalarTower.toAlgHom L M E₁)).restrictScalars K
   have hφ : IsInducing φ :=
     (hf.comp (algebraMap_isometry M E₁)).isUniformInducing.isInducing
   calc modifiedTopologicalTrdeg K M ≤ topologicalTrdeg K F :=
         modifiedTopologicalTrdeg_le_topologicalTrdeg_of_algHom
           (φ.codRestrict F.toSubalgebra fun _ ↦ hfF _ : M →ₐ[K] F)
-          (IsInducing.subtypeVal.of_comp_iff.mp hφ)
+          (hφ.codRestrict (s := (F : Set E)) fun _ ↦ hfF _)
     _ ≤ (g '' s ∪ f '' t).encard := hFtr
     _ ≤ topologicalTrdeg K E₂ + topologicalTrdeg L E₁ := (Set.encard_union_le _ _).trans <|
         add_le_add ((Set.encard_image_le _ _).trans hs) ((Set.encard_image_le _ _).trans ht)
@@ -180,12 +174,11 @@ theorem modifiedTopologicalTrdeg_le_of_dense_setOf_isAlgebraic
         -- Both `g` and `f` send the image of `c ∈ K'` to the image of `c` in `E`.
         exact (f.commutes c ▸ g.commutes c) ▸ hfF _)
       (AlgHom.mem_fieldRange.mpr ⟨y, rfl⟩)
-  -- The algebra map `L' → E` is `g` by definition, so composing the corestriction of
-  -- `IsScalarTower.toAlgHom L L' E` to `F` with the inclusion `Subtype.val` of `F` gives `g`.
+  -- The algebra map `L' → E` is `g` by definition.
   calc modifiedTopologicalTrdeg L L' ≤ topologicalTrdeg L F :=
         modifiedTopologicalTrdeg_le_topologicalTrdeg_of_algHom
           ((IsScalarTower.toAlgHom L L' E).codRestrict F.toSubalgebra hgF : L' →ₐ[L] F)
-          (IsInducing.subtypeVal.of_comp_iff.mp hg.isUniformInducing.isInducing)
+          (hg.isUniformInducing.isInducing.codRestrict (s := (F : Set E)) hgF)
     _ ≤ (f '' s).encard := hFtr
     _ ≤ a := (Set.encard_image_le _ _).trans hs
 
