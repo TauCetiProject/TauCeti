@@ -17,72 +17,26 @@ For a site with weak sheafification and a morphism property `proet`, a
 The topology and the class of pro-étale maps are parameters. Equivalence is tested on
 points, so the site need not represent composable pairs.
 
-* For jointly monic legs inducing equivalences on points,
-  `quotientPresheaf.isKernelPair_π_of_equivalence` computes the presheaf kernel pair.
-  With sheafification on a subcanonical site, `quotientSheaf.kernelPair_of_equivalence`
-  gives the sheaf version.
 * `isProEtaleEquivRel_prod_iff` treats the total relation given a binary self-product.
 * `Diamond.presentation` chooses a `Diamond.Presentation` of a diamond.
-* On a subcanonical site, `Diamond.Presentation.atlas` is an epimorphism.
+* On a subcanonical site, `Diamond.Presentation.atlas` is an epimorphism and
+  `Diamond.Presentation.isColimitAtlas` exhibits it as a coequalizer.
   If identities belong to the given class, `Diamond.uliftYoneda` gives the representable case.
-* With full sheafification on a subcanonical site, `Diamond.relation_eq` identifies the
+* With full sheafification on a subcanonical site,
+  `Diamond.Presentation.isIso_pullbackLift` identifies the
   relation with the fibre product of the atlas with itself.
 
 ## References
 
 * Peter Scholze, *Étale cohomology of diamonds*, Definitions 11.1–11.2 and
   Proposition 11.3 (i)–(ii), p. 54. Here the quotient uses the supplied topology.
-* The pointwise proofs adapt `quotientPresheaf.isKernelPair_π`,
+* The atlas comparison is related to `quotientPresheaf.isKernelPair_π`,
   `quotientPresheaf.isKernelPair_uliftπ` and `quotientSheaf.kernelPair` in Tau Ceti.
 -/
 
 public section
 
 open CategoryTheory CategoryTheory.Limits TauCeti.CategoryTheory
-
-namespace TauCeti.CategoryTheory
-
-open Opposite
-
-universe w v u
-
-variable {C : Type u} [Category.{v} C] {R X : C} {s t : R ⟶ X} [JointlyMono₂ s t]
-
-/-- Jointly monic legs defining an equivalence on each set of points give the kernel pair
-of the projection to the presheaf quotient. -/
-theorem quotientPresheaf.isKernelPair_π_of_equivalence
-    (h : ∀ T, _root_.Equivalence (Rel.ofPairHom s t T)) :
-    IsKernelPair (quotientPresheaf.π t s) (yoneda.map s) (yoneda.map t) := by
-  have e := quotientPresheaf.condition t s
-  refine ⟨⟨e⟩, ⟨evaluationJointlyReflectsLimits _ fun T ↦
-    (isLimitMapConePullbackConeEquiv _ e).symm ?_⟩⟩
-  refine IsPullback.isLimit ((Types.isPullback_iff _ _ _ _).2
-    ⟨NatTrans.congr_app e T, ?_, ?_⟩)
-  · rintro a b ⟨hs, ht⟩
-    exact JointlyMono₂.right_cancellation (p₁ := s) (p₂ := t) a b hs ht
-  · exact fun a b ↦ (quotientPresheaf.π_app_eq_iff (h (unop T)) a b).mp
-
-/-- On a subcanonical site with sheafification, jointly monic legs defining an equivalence
-on each set of points give the kernel pair of the projection to the quotient sheaf. -/
-theorem quotientSheaf.kernelPair_of_equivalence {J : GrothendieckTopology C}
-    [J.Subcanonical] [HasSheafify J (Type (max v w))]
-    (h : ∀ T, _root_.Equivalence (Rel.ofPairHom s t T)) :
-    IsKernelPair (quotientSheaf.π.{w} J t s) (J.uliftYoneda.{w}.map s)
-      (J.uliftYoneda.{w}.map t) := by
-  have hπ : quotientPresheaf.uliftπ.{w} t s =
-      Functor.whiskerRight (quotientPresheaf.π t s) uliftFunctor.{w} :=
-    NatTrans.ext (funext fun T ↦
-      ConcreteCategory.hom_ext _ _ (quotientPresheaf.uliftπ_app.{w} t s T))
-  have hu : IsKernelPair (quotientPresheaf.uliftπ.{w} t s) (uliftYoneda.{w}.map s)
-      (uliftYoneda.{w}.map t) := by
-    rw [hπ]
-    exact ((Functor.whiskeringRight Cᵒᵖ _ _).obj uliftFunctor.{w, v}).map_isPullback
-      (quotientPresheaf.isKernelPair_π_of_equivalence h)
-  rw [quotientSheaf.π_def]
-  apply IsKernelPair.comp_sheafificationIso_hom
-  exact hu.map (presheafToSheaf J _)
-
-end TauCeti.CategoryTheory
 
 namespace TauCeti.Perf
 
@@ -161,6 +115,10 @@ variable {J proet F}
 noncomputable def presentation (h : Diamond J proet F) : Presentation J proet F :=
   Classical.choice ((nonempty_presentation J proet F).mp h)
 
+/-- The selected presentation is the classical choice from the existence assertion. -/
+theorem presentation_def (h : Diamond J proet F) :
+    presentation h = Classical.choice ((nonempty_presentation J proet F).mp h) := (rfl)
+
 /-- The quotient by a pro-étale equivalence relation is a diamond. -/
 theorem of_quotientSheaf {s t : R ⟶ X} (h : IsProEtaleEquivRel proet s t) :
     Diamond J proet (quotientSheaf.{w} J t s) :=
@@ -212,19 +170,38 @@ theorem Presentation.condition :
     J.uliftYoneda.{w}.map P.s ≫ P.atlas = J.uliftYoneda.{w}.map P.t ≫ P.atlas := by
   rw [P.atlas_def, quotientSheaf.condition_assoc]
 
+/-- The atlas is the coequalizer of the two projections of the presented relation. -/
+noncomputable def Presentation.isColimitAtlas :
+    IsColimit (Cofork.ofπ P.atlas P.condition) :=
+  IsColimit.ofIsoColimit (quotientSheaf.isColimit J P.t P.s)
+    (Cofork.ext P.iso.symm P.atlas_def.symm)
+
 /-- The specified relation is the kernel pair of the atlas. -/
 theorem Presentation.isKernelPair [HasSheafify J (Type (max v w))] :
     IsKernelPair P.atlas (J.uliftYoneda.{w}.map P.s) (J.uliftYoneda.{w}.map P.t) := by
-  rw [P.atlas_def]
-  have : JointlyMono₂ P.s P.t := P.relation.1
-  exact (quotientSheaf.kernelPair_of_equivalence P.relation.2.1).comp_of_mono
+  rw [P.atlas_def, quotientSheaf.π_def]
+  apply IsKernelPair.comp_of_mono
+  apply IsKernelPair.comp_sheafificationIso_hom
+  suffices h : IsKernelPair (quotientPresheaf.uliftπ.{w} P.t P.s)
+      (CategoryTheory.uliftYoneda.{w}.map P.s) (CategoryTheory.uliftYoneda.{w}.map P.t) from
+    h.map (presheafToSheaf J _)
+  obtain ⟨hm, he, _⟩ := (isProEtaleEquivRel_iff proet P.s P.t).mp P.relation
+  refine IsPullback.of_forall_isPullback_app fun T ↦ (Types.isPullback_iff _ _ _ _).2
+    ⟨NatTrans.congr_app (quotientPresheaf.uliftπ_condition P.t P.s) T, ?_, ?_⟩
+  · rintro a b ⟨hs, ht⟩
+    exact ULift.ext (hm.right_cancellation a.down b.down
+      (congrArg ULift.down hs) (congrArg ULift.down ht))
+  · intro a b hab
+    rw [quotientPresheaf.uliftπ_app, quotientPresheaf.uliftπ_app] at hab
+    obtain ⟨r, hs, ht⟩ := (quotientPresheaf.π_app_eq_iff (he T.unop) a.down b.down).mp
+      (congrArg ULift.down hab)
+    exact ⟨ULift.up r, ULift.ext hs, ULift.ext ht⟩
 
 /-- The map from the relation to the self-intersection of the atlas is an isomorphism. -/
-theorem relation_eq [HasSheafify J (Type (max v w))] :
+theorem Presentation.isIso_pullbackLift [HasSheafify J (Type (max v w))] :
     IsIso (pullback.lift _ _ P.condition) :=
   P.isKernelPair.isIso_pullbackLift
 
 end Diamond
 
 end TauCeti.Perf
-
