@@ -7,8 +7,8 @@ module
 
 public import TauCeti.RingTheory.Perfectoid.AMax.BDeRham.Galois
 
-import TauCeti.NumberTheory.Padics.Complex.KummerChart.Uniformizer
-import TauCeti.RingTheory.Perfectoid.Chart.PeriodRatio
+import TauCeti.NumberTheory.Padics.Complex.KummerChart.Existence
+import TauCeti.RingTheory.Perfectoid.Chart.Period.Ratio
 
 /-!
 # Ratios of elements of `B_max` fixed near `1`

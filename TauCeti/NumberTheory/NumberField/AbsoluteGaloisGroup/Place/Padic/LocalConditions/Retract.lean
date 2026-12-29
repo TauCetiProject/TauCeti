@@ -11,7 +11,7 @@ public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.L
 import TauCeti.FieldTheory.Galois.Restriction
 import TauCeti.LinearAlgebra.End.Aeval
 import TauCeti.RingTheory.Perfectoid.AMax.GaloisAdmissible.Functoriality
-import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.InertiaSubgroup
+import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.Inertia.Subgroup
 import TauCeti.RingTheory.Valuation.ValuationSubring
 
 /-!
