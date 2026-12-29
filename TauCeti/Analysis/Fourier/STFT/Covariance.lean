@@ -14,6 +14,7 @@ import TauCeti.Analysis.InnerProductSpace.L2.Star
 import TauCeti.MeasureTheory.Function.Lp.Translation
 import TauCeti.MeasureTheory.Measure.Haar.Prod.Basic
 import Mathlib.MeasureTheory.Group.Integral
+import Mathlib.Probability.HasLaw
 
 /-!
 # Covariance of the short-time Fourier transform
@@ -34,6 +35,10 @@ simply under the basic symmetries of time-frequency analysis applied to the sign
 * **The Fourier transform.** The `L²` Fourier transform carries `π(x, ω)` to `π(ω, -x)` up to the
   phase `e(x·ω)`, and Plancherel gives `V_ĝ f̂(x, ω) = e(-x·ω) V_g f(-ω, x)`.
 
+In the last three cases the modulus of the new coefficient is the modulus of a coefficient
+composed with a volume-preserving map of phase space, so integrability and the `L¹` norm carry
+over between the two coefficients.
+
 ## Main declarations
 
 * `TauCeti.TimeFrequencyAnalysis.integrable_stft_shift_iff` and
@@ -47,6 +52,12 @@ simply under the basic symmetries of time-frequency analysis applied to the sign
 * `TauCeti.TimeFrequencyAnalysis.stft_negLpₗᵢ`, `TauCeti.TimeFrequencyAnalysis.stft_star` and
   `TauCeti.TimeFrequencyAnalysis.stft_fourier`: the coefficients of the reflected, the conjugated
   and the Fourier transformed signal.
+* `TauCeti.TimeFrequencyAnalysis.integrable_stft_negLpₗᵢ_iff`,
+  `TauCeti.TimeFrequencyAnalysis.integrable_stft_star_iff` and
+  `TauCeti.TimeFrequencyAnalysis.integrable_stft_fourier_iff`, with the `L¹` norm identities
+  `TauCeti.TimeFrequencyAnalysis.integral_norm_stft_negLpₗᵢ`,
+  `TauCeti.TimeFrequencyAnalysis.integral_norm_stft_star` and
+  `TauCeti.TimeFrequencyAnalysis.integral_norm_stft_fourier`.
 
 ## References
 
@@ -196,5 +207,77 @@ theorem stft_fourier (g f : H) (z : E × E) :
       ← AddChar.map_add_eq_mul]
     simp [inner_neg_left, real_inner_comm]
   rw [h, ← mul_assoc, hphase, one_mul]
+
+/-- **Modulus of the coefficient of Fourier transforms.** `|V_ĝ f̂(x, ω)| = |V_g f(-ω, x)|`. -/
+theorem norm_stft_fourier (g f : H) (z : E × E) :
+    ‖stft (𝓕 g) (𝓕 f) z‖ = ‖stft g f (-z.2, z.1)‖ := by
+  rw [stft_fourier, norm_mul, Circle.norm_coe, one_mul]
+
+/-! ### Integrability and `L¹` norms -/
+
+/-- If `|V_g' f'|` is `|V_g f|` composed with a volume-preserving map of phase space, then `V_g' f'`
+is integrable if and only if `V_g f` is. -/
+private theorem integrable_stft_iff_of_norm_eq {e : E × E → E × E}
+    (he : MeasurePreserving e volume volume) {g' f' g f : H}
+    (h : ∀ z, ‖stft g' f' z‖ = ‖stft g f (e z)‖) :
+    Integrable (stft g' f') ↔ Integrable (stft g f) := by
+  rw [← integrable_norm_iff (continuous_stft _ _).aestronglyMeasurable,
+    ← integrable_norm_iff (continuous_stft _ _).aestronglyMeasurable]
+  exact (integrable_congr (.of_forall h)).trans
+    (he.integrable_comp (continuous_stft g f).norm.aestronglyMeasurable)
+
+/-- If `|V_g' f'|` is `|V_g f|` composed with a volume-preserving map of phase space, then the two
+coefficients have the same `L¹` norm. -/
+private theorem integral_norm_stft_eq_of_norm_eq {e : E × E → E × E}
+    (he : MeasurePreserving e volume volume) {g' f' g f : H}
+    (h : ∀ z, ‖stft g' f' z‖ = ‖stft g f (e z)‖) :
+    ∫ z, ‖stft g' f' z‖ = ∫ z, ‖stft g f z‖ :=
+  (integral_congr_ae (.of_forall h)).trans
+    (he.hasLaw.integral_comp (continuous_stft g f).norm.aestronglyMeasurable)
+
+/-- Reflecting the signal and reflecting the window have the same effect on integrability of the
+coefficient. -/
+theorem integrable_stft_negLpₗᵢ_iff {g f : H} :
+    Integrable (stft g (negLpₗᵢ ℂ f)) ↔ Integrable (stft (negLpₗᵢ ℂ g) f) := by
+  have : (volume : Measure (E × E)).IsNegInvariant := isNegInvariant_volume_prod
+  exact integrable_stft_iff_of_norm_eq (Measure.measurePreserving_neg volume) fun z ↦ by
+    rw [stft_negLpₗᵢ]
+
+/-- Conjugating the signal and conjugating the window have the same effect on integrability of the
+coefficient. -/
+theorem integrable_stft_star_iff {g f : H} :
+    Integrable (stft g (star f)) ↔ Integrable (stft (star g) f) :=
+  integrable_stft_iff_of_norm_eq (measurePreserving_prodMap_id_neg (μ := volume) (ν := volume))
+    fun z ↦ by rw [stft_star, Complex.norm_conj, Prod.map_apply, id]
+
+/-- Taking the Fourier transform of both the window and the signal preserves integrability of the
+coefficient. -/
+@[simp]
+theorem integrable_stft_fourier_iff {g f : H} :
+    Integrable (stft (𝓕 g) (𝓕 f)) ↔ Integrable (stft g f) :=
+  integrable_stft_iff_of_norm_eq
+    (measurePreserving_prodMap_neg_id_comp_swap (μ := volume) (ν := volume)) (norm_stft_fourier g f)
+
+/-- Reflecting the signal and reflecting the window have the same effect on the `L¹` norm of the
+coefficient. -/
+theorem integral_norm_stft_negLpₗᵢ (g f : H) :
+    ∫ z, ‖stft g (negLpₗᵢ ℂ f) z‖ = ∫ z, ‖stft (negLpₗᵢ ℂ g) f z‖ := by
+  have : (volume : Measure (E × E)).IsNegInvariant := isNegInvariant_volume_prod
+  exact integral_norm_stft_eq_of_norm_eq (Measure.measurePreserving_neg volume) fun z ↦ by
+    rw [stft_negLpₗᵢ]
+
+/-- Conjugating the signal and conjugating the window have the same effect on the `L¹` norm of the
+coefficient. -/
+theorem integral_norm_stft_star (g f : H) :
+    ∫ z, ‖stft g (star f) z‖ = ∫ z, ‖stft (star g) f z‖ :=
+  integral_norm_stft_eq_of_norm_eq (measurePreserving_prodMap_id_neg (μ := volume) (ν := volume))
+    fun z ↦ by rw [stft_star, Complex.norm_conj, Prod.map_apply, id]
+
+/-- Taking the Fourier transform of both the window and the signal preserves the `L¹` norm of the
+coefficient. -/
+theorem integral_norm_stft_fourier (g f : H) :
+    ∫ z, ‖stft (𝓕 g) (𝓕 f) z‖ = ∫ z, ‖stft g f z‖ :=
+  integral_norm_stft_eq_of_norm_eq
+    (measurePreserving_prodMap_neg_id_comp_swap (μ := volume) (ν := volume)) (norm_stft_fourier g f)
 
 end TauCeti.TimeFrequencyAnalysis
