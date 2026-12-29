@@ -39,6 +39,12 @@ is the valuation at `q = ∞`, and the coefficients are Laurent polynomials with
 fixed by `q ↦ q⁻¹`. Such a polynomial is an integer if it has no pole at `∞`: it then has no
 positive powers of `q`, and by the symmetry no negative ones.
 
+Two constructions preserve almost orthonormal families, over any commutative ring with a
+valuation. One may add to the vectors combinations of the family with coefficients of value less
+than `1`. And one may change some of the vectors by combinations of other members of the family so
+that they become orthogonal to these members, modulo elements of value less than `1`: the
+coefficients of these combinations then have value less than `1`.
+
 ## Main results
 
 * `LinearMap.BilinForm.valuation_apply_self_eq_sup_sq`: the theorem.
@@ -48,6 +54,12 @@ positive powers of `q`, and by the symmetry no negative ones.
   family is linearly independent, over any commutative ring without zero divisors with a valuation.
 * `LinearMap.BilinForm.exists_eq_or_eq_neg_of_valuation_apply_self_sub_one_lt_one`: the consequence
   for integral coefficients.
+* `LinearMap.BilinForm.exists_mem_support_valuation_le_valuation_apply`: the coefficients of a
+  combination `x` of the family are bounded by the values of the products `B (b m) x`.
+* `LinearMap.BilinForm.valuation_apply_sub_lt_one_of_eq_add_linearCombination`: adding combinations
+  with coefficients of value less than `1`.
+* `LinearMap.BilinForm.valuation_apply_sub_lt_one_of_sub_mem_span_image`: projecting away from a
+  part of the family.
 
 ## References
 
@@ -60,6 +72,109 @@ public section
 namespace LinearMap.BilinForm
 
 open TauCeti
+
+section Perturbation
+
+variable {R Γ₀ M ι κ : Type*} [CommRing R] [LinearOrderedCommGroupWithZero Γ₀] {v : Valuation R Γ₀}
+
+section AddCommMonoid
+
+variable [AddCommMonoid M] [Module R M] {B : LinearMap.BilinForm R M} {b : ι → M}
+
+/-- The products of the vectors of an almost orthonormal family have value at most `1`. -/
+theorem valuation_apply_le_one_of_valuation_apply_sub_lt_one [DecidableEq ι]
+    (hb : ∀ i j, v (B (b i) (b j) - if i = j then 1 else 0) < 1) (i j : ι) :
+    v (B (b i) (b j)) ≤ 1 := by
+  rw [← sub_add_cancel (B (b i) (b j)) (if i = j then 1 else 0)]
+  refine v.map_add_le (hb i j).le ?_
+  split_ifs <;> simp
+
+/-- **The coefficients of a combination of an almost orthonormal family** are bounded by its
+products with the vectors of the family: if `x = ∑ i, l i • b i`, then for every `i` in the support
+of `l` there is an `m` in the support with `v (l i) ≤ v (B (b m) x)`. -/
+theorem exists_mem_support_valuation_le_valuation_apply [DecidableEq ι]
+    (hb : ∀ i j, v (B (b i) (b j) - if i = j then 1 else 0) < 1) {l : ι →₀ R} {i : ι}
+    (hi : i ∈ l.support) :
+    ∃ m ∈ l.support, v (l i) ≤ v (B (b m) (Finsupp.linearCombination R b l)) := by
+  -- Take a coefficient `l m` of largest value.
+  obtain ⟨m, hm, hmax⟩ := l.support.exists_max_image (fun i ↦ v (l i)) ⟨i, hi⟩
+  refine ⟨m, hm, ?_⟩
+  rcases eq_or_ne (v (l m)) 0 with h0 | h0
+  · exact (hmax i hi).trans (h0 ▸ zero_le)
+  -- In `B (b m) x = ∑ k, l k * B (b m) (b k)` the summand for `k = m` has the largest value.
+  have hdiag : v (l m * B (b m) (b m)) = v (l m) := by
+    rw [map_mul, v.map_eq_one_of_sub_one_lt_one (x := B (b m) (b m)) (by simpa using hb m m),
+      mul_one]
+  have hsum : B (b m) (Finsupp.linearCombination R b l) =
+      ∑ k ∈ l.support, l k * B (b m) (b k) := by
+    simp [Finsupp.linearCombination_apply, Finsupp.sum]
+  rw [hsum, v.map_sum_eq_of_lt hm fun k hk ↦ ?_, hdiag]
+  · exact hmax i hi
+  · obtain ⟨hk, hkm⟩ := Finset.mem_sdiff.1 hk
+    rw [hdiag, map_mul]
+    refine (mul_le_mul_left (hmax k hk) _).trans_lt
+      (mul_lt_of_lt_one_right (pos_iff_ne_zero.2 h0) ?_)
+    simpa [Ne.symm (Finset.notMem_singleton.1 hkm)] using hb m k
+
+/-- **Small changes of an almost orthonormal family.** If to distinct vectors `b (f k)` of an almost
+orthonormal family one adds combinations of the family with coefficients of value less than `1`,
+then the resulting family is almost orthonormal. -/
+theorem valuation_apply_sub_lt_one_of_eq_add_linearCombination [DecidableEq ι] [DecidableEq κ]
+    (hb : ∀ i j, v (B (b i) (b j) - if i = j then 1 else 0) < 1) {f : κ → ι}
+    (hf : Function.Injective f) {c : κ → M} {l : κ → ι →₀ R} (hl : ∀ k i, v (l k i) < 1)
+    (hc : ∀ k, c k = b (f k) + Finsupp.linearCombination R b (l k)) (k m : κ) :
+    v (B (c k) (c m) - if k = m then 1 else 0) < 1 := by
+  have hbb := valuation_apply_le_one_of_valuation_apply_sub_lt_one hb
+  -- A functional with values at most `1` on the family has value less than `1` on the combinations.
+  have hlt (g : M →ₗ[R] R) (hg : ∀ i, v (g (b i)) ≤ 1) (k : κ) :
+      v (g (Finsupp.linearCombination R b (l k))) < 1 := by
+    rw [Finsupp.apply_linearCombination, Finsupp.linearCombination_apply, Finsupp.sum]
+    refine v.map_sum_lt one_ne_zero fun i _ ↦ ?_
+    rw [smul_eq_mul, map_mul]
+    exact mul_lt_one_of_lt_of_le (hl k i) (hg i)
+  have hbc (i : ι) : v (B (b i) (c m)) ≤ 1 := by
+    rw [hc, map_add]
+    exact v.map_add_le (hbb i _) (hlt (B (b i)) (hbb i) m).le
+  have hsplit : B (c k) (c m) - (if k = m then 1 else 0) =
+      (B (b (f k)) (b (f m)) - if f k = f m then 1 else 0) +
+        B (b (f k)) (Finsupp.linearCombination R b (l m)) +
+        LinearMap.flip B (c m) (Finsupp.linearCombination R b (l k)) := by
+    rw [LinearMap.flip_apply, hc k, map_add, LinearMap.add_apply]
+    nth_rw 1 [hc m]
+    rw [map_add]
+    simp only [hf.eq_iff]
+    ring
+  rw [hsplit]
+  exact v.map_add_lt (v.map_add_lt (hb _ _) (hlt (B (b (f k))) (hbb _) m))
+    (hlt (LinearMap.flip B (c m)) (fun i ↦ by rw [LinearMap.flip_apply]; exact hbc i) k)
+
+end AddCommMonoid
+
+/-- **Projections of an almost orthonormal family.** Let `b` be an almost orthonormal family and `t`
+a set of indices. Suppose that each `s k` differs from a vector `b (f k)` with `f k ∉ t` by a
+combination of the `b j` with `j ∈ t`, that the products `B (b j) (s k)` with `j ∈ t` have value
+less than `1`, for instance because they are zero, and that `f` is injective. Then the family `s` is
+almost orthonormal. -/
+theorem valuation_apply_sub_lt_one_of_sub_mem_span_image [DecidableEq ι] [DecidableEq κ]
+    [AddCommGroup M] [Module R M] {B : LinearMap.BilinForm R M} {b : ι → M}
+    (hb : ∀ i j, v (B (b i) (b j) - if i = j then 1 else 0) < 1) {t : Set ι} {f : κ → ι}
+    (hf : Function.Injective f) (hft : ∀ k, f k ∉ t) {s : κ → M}
+    (hs : ∀ k, s k - b (f k) ∈ Submodule.span R (b '' t))
+    (hst : ∀ k, ∀ j ∈ t, v (B (b j) (s k)) < 1) (k m : κ) :
+    v (B (s k) (s m) - if k = m then 1 else 0) < 1 := by
+  choose l hlt hl using fun k ↦ (Finsupp.mem_span_image_iff_linearCombination R).1 (hs k)
+  refine valuation_apply_sub_lt_one_of_eq_add_linearCombination hb hf (l := l) (fun k i ↦ ?_)
+    (fun k ↦ by rw [hl, add_sub_cancel]) k m
+  by_cases hi : i ∈ (l k).support
+  · obtain ⟨j, hj, hle⟩ := exists_mem_support_valuation_le_valuation_apply hb hi
+    have hjt : j ∈ t := (Finsupp.mem_supported R (l k)).1 (hlt k) hj
+    have hjf : j ≠ f k := fun h ↦ hft k (h ▸ hjt)
+    refine hle.trans_lt ?_
+    rw [hl, map_sub]
+    exact v.map_sub_lt (hst k j hjt) (by simpa [hjf] using hb j (f k))
+  · simp [Finsupp.notMem_support_iff.1 hi]
+
+end Perturbation
 
 section CommRing
 
