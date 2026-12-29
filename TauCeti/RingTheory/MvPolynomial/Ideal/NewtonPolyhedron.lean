@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.MvPolynomial.NewtonPolytope
 public import TauCeti.RingTheory.MvPolynomial.Ideal.Monomial
+import Mathlib.Algebra.Order.UpperLower
 import TauCeti.Analysis.Convex.Hull
 import TauCeti.RingTheory.MvPolynomial.Ideal
 
@@ -145,7 +146,8 @@ theorem newtonPolyhedron_add_Ici [Finite σ] (I : Ideal (MvPolynomial σ R)) :
       {s | monomial s (1 : R) ∈ I} := by
     refine Set.Subset.antisymm ?_ fun s hs ↦ Set.mem_add.2 ⟨s, hs, 0, by simp, add_zero s⟩
     rintro _ ⟨a, ha, b, -, rfl⟩
-    exact I.mem_of_dvd (monomial_dvd_monomial.2 ⟨Or.inr le_self_add, dvd_rfl⟩) ha
+    by_contra hab
+    exact I.isLowerSet_setOf_monomial_notMem (show a ≤ a + b from le_self_add) hab ha
   rw [← newtonPolyhedron_top (R := R)]
   simp only [newtonPolyhedron_def]
   rw [← convexHull_add, ← Set.image_add, hexp]
@@ -154,9 +156,8 @@ theorem newtonPolyhedron_add_Ici [Finite σ] (I : Ideal (MvPolynomial σ R)) :
 point `y ≥ x`. -/
 theorem isUpperSet_newtonPolyhedron [Finite σ] (I : Ideal (MvPolynomial σ R)) :
     IsUpperSet I.newtonPolyhedron := by
-  intro x y hxy hx
   rw [← I.newtonPolyhedron_add_Ici]
-  exact Set.mem_add.2 ⟨x, hx, y - x, Set.mem_Ici.2 (sub_nonneg.2 hxy), add_sub_cancel x y⟩
+  exact (IsUpperSet.Ici 0).add_left
 
 /-- In finitely many variables, if `R` is nontrivial, the Newton polyhedron of the ideal spanned by
 the monomials with exponents in `S` is the sum of the convex hull of `S` and the nonnegative
@@ -185,8 +186,9 @@ theorem IsMonomial.newtonPolyhedron_mul (hI : I.IsMonomial) (hJ : J.IsMonomial) 
     refine ⟨fun ⟨a, ha, b, hb, hab⟩ ↦ ?_, fun ⟨a, ha, b, hb, hab⟩ ↦ ⟨a, ha, b, hb, hab.le⟩⟩
     -- Add the difference between `s` and `a + b` to `b`.
     obtain ⟨d, rfl⟩ := le_iff_exists_add.1 hab
-    exact ⟨a, ha, b + d, J.mem_of_dvd (monomial_dvd_monomial.2 ⟨Or.inr le_self_add, dvd_rfl⟩) hb,
-      (add_assoc a b d).symm⟩
+    refine ⟨a, ha, b + d, ?_, (add_assoc a b d).symm⟩
+    by_contra hbd
+    exact J.isLowerSet_setOf_monomial_notMem (show b ≤ b + d from le_self_add) hbd hb
   simp only [newtonPolyhedron_def, hexp, Set.image_add, convexHull_add]
 
 /-- The Newton polyhedron of the power `I ^ n`, `n ≠ 0`, of a monomial ideal is the dilation by `n`

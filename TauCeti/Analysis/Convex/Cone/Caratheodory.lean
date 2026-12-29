@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
 public import TauCeti.LinearAlgebra.LinearIndependent.Basic
 import TauCeti.Analysis.Normed.Module.LinearIndependent
+import TauCeti.Geometry.Convex.Cone.Relations
 
 /-!
 # Carathéodory's theorem for cones, bounded coefficients and relative openness
@@ -73,32 +74,6 @@ section Field
 variable {𝕜 E : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] [AddCommGroup E]
   [Module 𝕜 E]
 
-/-- One step of Carathéodory's reduction: a suitable nonnegative multiple of a vector `b` with a
-positive coordinate, supported where the nonnegative vector `c` is, can be subtracted from `c` so
-that the difference is nonnegative with strictly fewer nonzero coordinates. -/
-private theorem exists_nonneg_sub_smul_card_lt {b c : κ → 𝕜} (hc : 0 ≤ c)
-    (hbc : ∀ k, c k = 0 → b k = 0) (hpos : ∃ k, 0 < b k) :
-    ∃ τ : 𝕜, 0 ≤ τ ∧ 0 ≤ c - τ • b ∧ (Finset.univ.filter fun k ↦ (c - τ • b) k ≠ 0).card <
-      (Finset.univ.filter fun k ↦ c k ≠ 0).card := by
-  -- Subtract the largest multiple `τ b` keeping all coefficients nonnegative.
-  obtain ⟨k₁, hk₁P, hk₁⟩ := (Finset.univ.filter fun k ↦ 0 < b k).exists_min_image
-    (fun k ↦ c k / b k) (by obtain ⟨k, hk⟩ := hpos; exact ⟨k, by simpa using hk⟩)
-  simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hk₁P hk₁
-  set τ := c k₁ / b k₁ with hτ_def
-  have hτ : 0 ≤ τ := div_nonneg (hc k₁) hk₁P.le
-  have hck₁ : c k₁ ≠ 0 := fun h ↦ hk₁P.ne' (hbc k₁ h)
-  refine ⟨τ, hτ, fun k ↦ ?_, Finset.card_lt_card ?_⟩
-  · simp only [Pi.zero_apply, Pi.sub_apply, Pi.smul_apply, smul_eq_mul, sub_nonneg]
-    rcases lt_or_ge 0 (b k) with hbk | hbk
-    · exact (le_div_iff₀ hbk).1 (hk₁ k hbk)
-    · exact (mul_nonpos_of_nonneg_of_nonpos hτ hbk).trans (hc k)
-  · refine Finset.ssubset_iff_of_subset (fun k ↦ ?_) |>.2 ⟨k₁, ?_, ?_⟩
-    · simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-      intro hk hck
-      simp [hck, hbc k hck] at hk
-    · simpa using hck₁
-    · simp [hτ_def, div_mul_cancel₀ _ hk₁P.ne']
-
 /-- Carathéodory's reduction, keeping track of a linear functional `ℓ` of the coefficients. If
 every nontrivial linear relation among the `g k` can be replaced by one, supported in the same
 place, with a positive coefficient and a nonpositive value of `ℓ`, then the reduction to linearly
@@ -110,8 +85,7 @@ private theorem exists_linearIndepOn_and_sum_mul_le (g : κ → E) (ℓ : κ →
     ∃ c' : κ → 𝕜, 0 ≤ c' ∧ (∀ k, c k = 0 → c' k = 0) ∧ ∑ k, c' k • g k = ∑ k, c k • g k ∧
       LinearIndepOn 𝕜 g (support c') ∧ ∑ k, c k * ℓ k ≤ ∑ k, c' k * ℓ k := by
   classical
-  induction hn : (Finset.univ.filter fun k ↦ c k ≠ 0).card using Nat.strong_induction_on
-    generalizing c with
+  induction hn : (support c).ncard using Nat.strong_induction_on generalizing c with
   | _ n ih =>
   by_cases hli : LinearIndepOn 𝕜 g (support c)
   · exact ⟨c, hc, fun _ h ↦ h, rfl, hli, le_rfl⟩
@@ -120,7 +94,9 @@ private theorem exists_linearIndepOn_and_sum_mul_le (g : κ → E) (ℓ : κ →
   obtain ⟨a, has, hsum, k₀, hk₀⟩ := hli
   obtain ⟨b, hba, hbsum, hpos, hbℓ⟩ := hrel a (fun h ↦ hk₀ (congrFun h k₀)) hsum
   have hbc (k) (hk : c k = 0) : b k = 0 := hba k (has k (by simpa using hk))
-  obtain ⟨τ, hτ, hc₁, hlt⟩ := exists_nonneg_sub_smul_card_lt hc hbc hpos
+  obtain ⟨τ, hτ, hc₁, hss⟩ :=
+    exists_pos_sub_smul_nonneg_support_ssubset hc (Set.toFinite _) hbc hpos
+  have hlt := Set.ncard_lt_ncard hss (Set.toFinite _)
   obtain ⟨c', hc', hzero, hsum', hli', hle⟩ := ih _ (hn ▸ hlt) hc₁ rfl
   refine ⟨c', hc', fun k hk ↦ hzero k (by simp [hk, hbc k hk]), hsum'.trans ?_, hli', ?_⟩
   · simp only [Pi.sub_apply, Pi.smul_apply, smul_eq_mul, sub_smul, mul_smul,
@@ -128,7 +104,7 @@ private theorem exists_linearIndepOn_and_sum_mul_le (g : κ → E) (ℓ : κ →
   · refine le_trans ?_ hle
     simp only [Pi.sub_apply, Pi.smul_apply, smul_eq_mul, sub_mul, mul_assoc,
       Finset.sum_sub_distrib, ← Finset.mul_sum]
-    exact (le_sub_self_iff _).2 (mul_nonpos_of_nonneg_of_nonpos hτ hbℓ)
+    exact (le_sub_self_iff _).2 (mul_nonpos_of_nonneg_of_nonpos hτ.le hbℓ)
 
 /-- **Carathéodory's theorem for cones.** A nonnegative combination `∑ k, c k • g k` of finitely
 many vectors is also a nonnegative combination `∑ k, c' k • g k` in which the vectors carrying

@@ -172,7 +172,9 @@ theorem IsMonomial.monomial_mem_integralClosure_iff_exponentVector_mem (hI : I.I
     simp only [Multiset.mem_cons, forall_eq_or_imp] at ht
     refine ⟨(a + d) ::ₘ t, by simp, ?_, by simp_all [add_right_comm]⟩
     simp only [Multiset.mem_cons, forall_eq_or_imp, Set.mem_ofPred_eq]
-    exact ⟨I.mem_of_dvd (monomial_dvd_monomial.2 ⟨Or.inr le_self_add, dvd_rfl⟩) ht.1, ht.2⟩
+    refine ⟨?_, ht.2⟩
+    by_contra had
+    exact I.isLowerSet_setOf_monomial_notMem (show a ≤ a + d from le_self_add) had ht.1
   · rintro ⟨t, ht0, ht, hsum⟩
     exact ⟨t.card, by simpa using ht0, hI.monomial_mem_pow_iff.2 ⟨t, ht, rfl, hsum.le⟩⟩
 
@@ -251,7 +253,6 @@ private theorem exists_one_le_of_linearIndepOn [Finite σ] {κ : Type*} [Fintype
     (hσ : Nat.card σ ≤ m) (hsum : (m : ℚ) ≤ ∑ k, u k) : ∃ k, 1 ≤ u k := by
   classical
   have := Fintype.ofFinite σ
-  by_contra! hlt
   have hcard : (Finset.univ.filter fun k ↦ u k ≠ 0).card ≤ m := by
     have := hli.linearIndependent.fintype_card_le_finrank
     rw [Module.finrank_fintype_fun_eq_card, ← Nat.card_eq_fintype_card (α := σ)] at this
@@ -259,12 +260,14 @@ private theorem exists_one_le_of_linearIndepOn [Finite σ] {κ : Type*} [Fintype
     rw [Fintype.card_subtype]
     simp
   rw [← Finset.sum_filter_ne_zero] at hsum
-  rcases (Finset.univ.filter fun k ↦ u k ≠ 0).eq_empty_or_nonempty with h0 | h0
-  · rw [h0, Finset.sum_empty] at hsum
-    exact hm (by exact_mod_cast hsum.antisymm m.cast_nonneg)
-  · have := Finset.sum_lt_sum_of_nonempty h0 fun k _ ↦ hlt k
-    rw [Finset.sum_const, nsmul_one] at this
-    exact absurd (hsum.trans_lt this) (not_lt.2 (by exact_mod_cast hcard))
+  have hm' : (0 : ℚ) < m := by exact_mod_cast Nat.pos_of_ne_zero hm
+  have hsum' : ∑ _ ∈ Finset.univ.filter (fun k ↦ u k ≠ 0), (1 : ℚ) ≤
+      ∑ k ∈ Finset.univ.filter (fun k ↦ u k ≠ 0), u k := by
+    rw [Finset.sum_const, nsmul_one]
+    exact le_trans (by exact_mod_cast hcard) hsum
+  obtain ⟨k, -, hk⟩ := Finset.exists_le_of_sum_le
+    (Finset.nonempty_of_sum_ne_zero (hm'.trans_le hsum).ne') hsum'
+  exact ⟨k, hk⟩
 
 /-- The inductive step in the theorem of Reid, Roberts and Vitulli, for a proper monomial ideal `I`:
 if `I ^ n` is integrally closed and `n + 1` is at least the number of variables, every monomial
