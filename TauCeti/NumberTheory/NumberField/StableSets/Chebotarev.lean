@@ -39,8 +39,8 @@ The fixing subgroup of `M ∩ 𝓛` in `Gal(M/K)` is written `(𝓛.comap M.val)
   stable, or persistent.
 * `NumberField.Set.isStable_iff_forall_dirichletDensity_pos_of_symmDiff_frobeniusPrimeSet`: for
   these sets it is enough that the density is positive over every finite subextension.
-* `NumberField.Set.isPersistent_of_frobeniusPrimeSet_one_sdiff`: a set containing almost all primes
-  that split completely in `M` is persistent for every `𝓛 / K`.
+* `NumberField.Set.isPersistent_of_almostSubset_frobeniusPrimeSet_one`: a set containing almost all
+  primes that split completely in `M` is persistent for every `𝓛 / K`.
 * `NumberField.Set.not_isStable_compl_frobeniusPrimeSet_one`: the primes that do not split
   completely in `M` are not stable for `𝓛 ⊇ M`.
 
@@ -144,7 +144,7 @@ theorem isStable_iff_forall_dirichletDensity_pos_of_symmDiff_frobeniusPrimeSet
 
 /-- A set containing almost all primes of `K` that split completely in `M` is persistent for every
 extension `𝓛 / K` (Ivanov, Corollary 3.4). -/
-theorem isPersistent_of_frobeniusPrimeSet_one_sdiff
+theorem isPersistent_of_almostSubset_frobeniusPrimeSet_one
     (hS : (frobeniusPrimeSet K M 1 \ S).HasDirichletDensity 0) (𝓛 : IntermediateField K Ω) :
     S.IsPersistent 𝓛 :=
   (isPersisting_of_frobeniusPrimeSet_sdiff hS

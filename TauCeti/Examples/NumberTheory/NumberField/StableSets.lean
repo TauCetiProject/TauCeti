@@ -49,7 +49,8 @@ theorem isStable_iff_I_notMem :
 /-- The primes that split completely in `ℚ(i)` are persistent for every extension `𝓛 / ℚ`. -/
 theorem isPersistent_frobeniusPrimeSet_one (𝓛 : IntermediateField ℚ ℂ) :
     (frobeniusPrimeSet ℚ ℚ⟮Complex.I⟯ 1).IsPersistent 𝓛 := by
-  refine NumberField.Set.isPersistent_of_frobeniusPrimeSet_one_sdiff (M := ℚ⟮Complex.I⟯) ?_ 𝓛
+  refine NumberField.Set.isPersistent_of_almostSubset_frobeniusPrimeSet_one
+    (M := ℚ⟮Complex.I⟯) ?_ 𝓛
   rw [Set.sdiff_self]
   exact NumberField.Set.hasDirichletDensity_empty
 

@@ -121,12 +121,7 @@ theorem IsLowerDirichletDensityBound.of_primesAbove_sup {Ω : Type*} [Field Ω] 
     refine Nat.le_of_mul_le_mul_left ?_ (Module.finrank_pos (R := K) (M := L))
     exact (Module.finrank_mul_finrank K L ↥(L ⊔ L₀)).trans_le
       (IntermediateField.finrank_sup_le L L₀)
-  have htower : HeightOneSpectrum.primesAbove (𝓞 K) (𝓞 ↥(L ⊔ L₀)) S =
-      HeightOneSpectrum.primesAbove (𝓞 L) (𝓞 ↥(L ⊔ L₀))
-        (HeightOneSpectrum.primesAbove (𝓞 K) (𝓞 L) S) := by
-    ext
-    simp
-  rw [htower] at h
+  rw [← HeightOneSpectrum.primesAbove_primesAbove (𝓞 K) (𝓞 L)] at h
   have hpos : 0 < Module.finrank L ↥(L ⊔ L₀) := Module.finrank_pos
   exact h.of_primesAbove.mono (by gcongr)
 
@@ -151,9 +146,8 @@ complement of `S` have density `1 - δ`. -/
 theorem HasDirichletDensity.primesAbove_compl {δ : ℝ}
     (h : (HeightOneSpectrum.primesAbove (𝓞 K) (𝓞 L) S).HasDirichletDensity δ) :
     (HeightOneSpectrum.primesAbove (𝓞 K) (𝓞 L) Sᶜ).HasDirichletDensity (1 - δ) := by
-  convert h.compl
-  ext
-  simp
+  rw [HeightOneSpectrum.primesAbove_compl]
+  exact h.compl
 
 /-- If `S` has Dirichlet density one, so does the set of primes of `L` above `S`. -/
 theorem HasDirichletDensity.primesAbove_one (h : S.HasDirichletDensity 1) :

@@ -48,6 +48,8 @@ A finite subextension `L` of `𝓛 / K` is an intermediate field `L ≤ 𝓛` wh
 
 * `NumberField.Set.isStable_iff_exists_isLowerDirichletDensityBound`: a set is stable if and only if
   its densities in the finite subextensions have a common positive lower bound.
+* `NumberField.Set.isStabilizing_bot_of_forall_isLowerDirichletDensityBound`: a common lower bound
+  `ε > 0` for these densities makes `K` a `(1 + 1 / ε)`-stabilizing field.
 * `NumberField.Set.isStable_iff_exists_isStabilizing_bot`: a stable set has `K` as a stabilizing
   field.
 * `NumberField.Set.IsPersistent.isStableWith`: a persistent set is `r`-stable for every `r > 1`.
@@ -148,6 +150,17 @@ theorem IsStabilizing.mono (h : S.IsStabilizing 𝓛 L₀ r) (hr : r ≤ r') :
   obtain ⟨hlow, b, hb, hup⟩ := H L h₀ h₁
   exact ⟨hlow, b, hb.trans_le (by gcongr), hup⟩
 
+/-- A field that is `r`-stabilizing for `S` is `r`-stabilizing for every `T ⊇ S`. -/
+theorem IsStabilizing.mono_set (h : S.IsStabilizing 𝓛 L₀ r) (hST : S ⊆ T) :
+    T.IsStabilizing 𝓛 L₀ r := by
+  obtain ⟨hle, hL₀, S₀, hS₀, H⟩ := h
+  exact ⟨hle, hL₀, S₀, hS₀.trans hST, H⟩
+
+/-- A field that is persisting for `S` is persisting for every `T ⊇ S`. -/
+theorem IsPersisting.mono_set (h : S.IsPersisting 𝓛 L₀) (hST : S ⊆ T) : T.IsPersisting 𝓛 L₀ := by
+  obtain ⟨hle, hL₀, S₀, hS₀, H⟩ := h
+  exact ⟨hle, hL₀, S₀, hS₀.trans hST, H⟩
+
 /-- A finite subextension containing a stabilizing field is stabilizing. -/
 theorem IsStabilizing.of_le (h : S.IsStabilizing 𝓛 L₀ r) (h₀ : L₀ ≤ L₁) (h₁ : L₁ ≤ 𝓛)
     [NumberField L₁] : S.IsStabilizing 𝓛 L₁ r := by
@@ -215,6 +228,18 @@ end NumberField
 theorem IsStableWith.mono (h : S.IsStableWith 𝓛 r) (hr : r ≤ r') : S.IsStableWith 𝓛 r' :=
   h.imp fun _ hL₀ ↦ hL₀.mono hr
 
+/-- If `S` is `r`-stable, so is every `T ⊇ S`. -/
+theorem IsStableWith.mono_set (h : S.IsStableWith 𝓛 r) (hST : S ⊆ T) : T.IsStableWith 𝓛 r :=
+  h.imp fun _ hL₀ ↦ hL₀.mono_set hST
+
+/-- If `S` is stable, so is every `T ⊇ S`. -/
+theorem IsStable.mono_set (h : S.IsStable 𝓛) (hST : S ⊆ T) : T.IsStable 𝓛 :=
+  h.imp fun _ hr ↦ ⟨hr.1, hr.2.mono_set hST⟩
+
+/-- If `S` is persistent, so is every `T ⊇ S`. -/
+theorem IsPersistent.mono_set (h : S.IsPersistent 𝓛) (hST : S ⊆ T) : T.IsPersistent 𝓛 :=
+  h.imp fun _ hL₀ ↦ hL₀.mono_set hST
+
 /-- A set with an `r`-stabilizing field is stable. -/
 theorem IsStabilizing.isStable (h : S.IsStabilizing 𝓛 L₀ r) : S.IsStable 𝓛 :=
   ⟨r, h.one_lt, L₀, h⟩
@@ -257,8 +282,9 @@ theorem IsPersistent.of_sdiff (h : S.IsPersistent 𝓛) (hST : (S \ T).HasDirich
 /-! ### Stability is a uniform lower bound for the densities -/
 
 /-- If `ε > 0` is a lower density bound for the primes of `L` above `S`, for every finite
-subextension `L` of `𝓛 / K`, then `K` is a stabilizing field for `S`. -/
-private theorem isStabilizing_bot_of_isLowerDirichletDensityBound {ε : ℝ} (hε : 0 < ε)
+subextension `L` of `𝓛 / K`, then `K` is a `(1 + 1 / ε)`-stabilizing field for `S` (Ivanov,
+Proposition 2.8). -/
+theorem isStabilizing_bot_of_forall_isLowerDirichletDensityBound {ε : ℝ} (hε : 0 < ε)
     (H : ∀ L ≤ 𝓛, ∀ [NumberField L],
       IsLowerDirichletDensityBound (HeightOneSpectrum.primesAbove (𝓞 K) (𝓞 L) S) ε) :
     S.IsStabilizing 𝓛 ⊥ (1 + 1 / ε) :=
@@ -271,7 +297,8 @@ above `S`, for every finite subextension `L` of `𝓛 / K`. -/
 theorem isStable_iff_exists_isLowerDirichletDensityBound :
     S.IsStable 𝓛 ↔ ∃ ε > 0, ∀ L ≤ 𝓛, ∀ [NumberField L],
       IsLowerDirichletDensityBound (HeightOneSpectrum.primesAbove (𝓞 K) (𝓞 L) S) ε := by
-  refine ⟨?_, fun ⟨ε, hε, H⟩ ↦ (isStabilizing_bot_of_isLowerDirichletDensityBound hε H).isStable⟩
+  refine ⟨?_, fun ⟨ε, hε, H⟩ ↦
+    (isStabilizing_bot_of_forall_isLowerDirichletDensityBound hε H).isStable⟩
   rintro ⟨r, -, L₀, hle, hL₀, S₀, hS₀, a, ha, H⟩
   refine ⟨a / Module.finrank K L₀, div_pos ha (mod_cast Module.finrank_pos), fun L hL _ ↦ ?_⟩
   have := FiniteDimensional.right ℚ K L
@@ -285,7 +312,7 @@ constant than the one it is stable for. -/
 theorem isStable_iff_exists_isStabilizing_bot : S.IsStable 𝓛 ↔ ∃ r, S.IsStabilizing 𝓛 ⊥ r := by
   refine ⟨fun h ↦ ?_, fun ⟨r, hr⟩ ↦ hr.isStable⟩
   obtain ⟨ε, hε, H⟩ := isStable_iff_exists_isLowerDirichletDensityBound.mp h
-  exact ⟨_, isStabilizing_bot_of_isLowerDirichletDensityBound hε H⟩
+  exact ⟨_, isStabilizing_bot_of_forall_isLowerDirichletDensityBound hε H⟩
 
 /-- A stable set for `𝓛 / K` is stable for every subextension `𝓛' / K`. -/
 theorem IsStable.anti (h : S.IsStable 𝓛) (h𝓛 : 𝓛' ≤ 𝓛) : S.IsStable 𝓛' := by
