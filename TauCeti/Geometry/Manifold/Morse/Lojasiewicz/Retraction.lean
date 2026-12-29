@@ -48,7 +48,7 @@ sense, nor isolated, and `C` need not be a submanifold. Under this hypothesis:
   (`TauCeti.exists_strong_deformation_retraction_negGradientStableSet_of_lojasiewicz`).
 
 The input is Łojasiewicz's finite-length bound
-(`ContMDiff.pathELength_maximalIntegralCurve_neg_mgradient_le_of_lojasiewicz`): a forward orbit
+(`ContMDiff.pathELength_maximalIntegralCurve_neg_mgradient_le_rpow`): a forward orbit
 segment starting at `x` that stays near `C` with `f ≥ b` has Riemannian length, hence Riemannian
 displacement, at most `(f x - b) ^ (1 - θ) / (c (1 - θ))`. The topological consequences
 of such a bound hold for every flow on a metric space with a Lyapunov function, by
@@ -145,26 +145,21 @@ private theorem riemannianEDist_negGradientFlow_le {b c θ : ℝ} (hc : 0 < c) (
     (hb : b ≤ f (negGradientFlow hf hcomp T x)) :
     Manifold.riemannianEDist I (negGradientFlow hf hcomp T x) x ≤
       ENNReal.ofReal ((f x - b) ^ (1 - θ) / (c * (1 - θ))) := by
-  have huniv := hcomp.maximalIntegralCurveInterval_eq_univ x
+  have hsub : Icc 0 T ⊆ maximalIntegralCurveInterval (-mgradient I f) x := by
+    simp [hcomp.maximalIntegralCurveInterval_eq_univ x]
   have hbt : ∀ t ∈ Icc 0 T, b ≤ f (negGradientFlow hf hcomp t x) := fun t ht ↦
     hb.trans (antitone_negGradientFlow hf hcomp x ht.2)
-  have h0 : maximalIntegralCurve (-mgradient I f) x 0 = x := by
-    rw [← negGradientFlow_apply hf hcomp, Flow.map_zero_apply]
   simp only [negGradientFlow_apply] at hloj hb hbt ⊢
-  -- The length of the segment bounds its displacement, and Łojasiewicz's inequality its length.
-  have hlen := hf.pathELength_maximalIntegralCurve_neg_mgradient_le_of_lojasiewicz hθ hc
-    (by simp [huniv]) (fun _ ↦ hb) fun t ht ↦
-      hloj t (Ico_subset_Icc_self ht) (hbt t (Ico_subset_Icc_self ht))
-  rw [h0] at hlen
   rw [Manifold.riemannianEDist_comm]
-  calc Manifold.riemannianEDist I x (maximalIntegralCurve (-mgradient I f) x T)
-      ≤ Manifold.pathELength I (maximalIntegralCurve (-mgradient I f) x) 0 T :=
-        Manifold.riemannianEDist_le_pathELength
-          (((contMDiffOn_maximalIntegralCurve_neg_mgradient hf).of_le one_le_two).mono
-            (by simp [huniv])) h0 rfl hT
-    _ ≤ _ := hlen
-    _ ≤ _ := ENNReal.ofReal_le_ofReal (div_le_div_of_nonneg_right
-      (sub_le_self _ (Real.rpow_nonneg (sub_nonneg.2 hb) _)) (mul_pos hc (sub_pos.2 hθ)).le)
+  refine (Manifold.riemannianEDist_le_pathELength
+    (((contMDiffOn_maximalIntegralCurve_neg_mgradient hf).of_le one_le_two).mono hsub)
+    maximalIntegralCurve_zero rfl hT).trans ?_
+  have hlen := hf.pathELength_maximalIntegralCurve_neg_mgradient_le_rpow hθ hc hsub
+    (fun _ ↦ hb) fun t ht ↦ by
+      have hle := hbt t (Ico_subset_Icc_self ht)
+      rw [abs_of_nonneg (sub_nonneg.mpr hle)]
+      exact hloj t (Ico_subset_Icc_self ht) hle
+  simpa only [maximalIntegralCurve_zero] using hlen
 
 variable {b c θ : ℝ} (hc : 0 < c) (hθ : θ < 1)
 
