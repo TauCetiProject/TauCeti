@@ -828,9 +828,8 @@ private theorem edgeHermiteFunction_succ_eq {m : ℕ} (hm : m ≠ 0) (σ : ℝ) 
     ring
   have h12 : ((m + 1 : ℕ) : ℝ) ^ ((1 : ℝ) / 12) =
       ((m + 1 : ℝ) / m) ^ ((1 : ℝ) / 12) * (m : ℝ) ^ ((1 : ℝ) / 12) := by
-    rw [Real.div_rpow (by positivity) hm0.le, div_mul_cancel₀ _ (Real.rpow_pos_of_pos hm0 _).ne']
-    push_cast
-    rfl
+    rw [Real.div_rpow (by positivity) hm0.le, div_mul_cancel₀ _ (Real.rpow_pos_of_pos hm0 _).ne',
+      Nat.cast_add_one]
   simp only [edgeHermiteFunction]
   rw [harg, harg, two_mul_sqrt_add_inv_mul_edgeShift hm0, h12, Nat.cast_succ]
   ring
@@ -852,8 +851,7 @@ theorem tendsto_edgeHermiteFunction_pred (t₀ : ℝ) :
       (𝓝 (Real.airyAi t₀)) := by
     refine hlim.congr' ?_
     filter_upwards [(eventually_ne_atTop 0).prod_inl (𝓝 t₀)] with p hp
-    rw [edgeHermiteFunction_succ_eq hp]
-    rfl
+    simp only [Function.comp_apply, Prod.map_fst, Prod.map_snd, id, edgeHermiteFunction_succ_eq hp]
   refine (hsucc.comp ((tendsto_sub_atTop_nat 1).prodMap tendsto_id)).congr' ?_
   filter_upwards [(eventually_ge_atTop 1).prod_inl (𝓝 t₀)] with p hp
   simp only [Function.comp_apply, Prod.map_fst, Prod.map_snd, id, Nat.sub_add_cancel hp]

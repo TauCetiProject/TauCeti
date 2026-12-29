@@ -585,16 +585,18 @@ theorem tendsto_sq_measureReal_hermiteBetaEnsemble_one_even_forall_mul_sub_le (s
       (𝓝 (tracyWidomTwo s * Real.exp (-∫ x in Ioi s, hastingsMcLeod x))) := by
   obtain ⟨hu, hdet⟩ := tendsto_edgeDetOf_edgeHermiteFunction s
   rw [edgeDetOf_airyAi] at hdet
-  have hn : Tendsto (fun k : ℕ ↦ 2 * k + 1) atTop atTop :=
-    tendsto_atTop_mono (fun k ↦ (by omega : k ≤ 2 * k + 1)) tendsto_id
-  have hgue :=
-    (tendsto_measureReal_gueMeasure_forall_mul_sub_orderedEigenvalues_le_tracyWidomTwo s).comp hn
-  refine (hgue.mul hdet).congr' (hu.mono fun k hk ↦ ?_)
+  have hN : Tendsto (fun k : ℕ ↦ 2 * (k + 1)) atTop atTop :=
+    (tendsto_id.const_mul_atTop' two_pos).comp (tendsto_add_atTop_nat 1)
+  have hgue : Tendsto (fun N : ℕ ↦ (gueMeasure N).real {H | ∀ i, (N : ℝ) ^ (2 / 3 : ℝ) *
+      (selfAdjoint.orderedEigenvalues H i - 2) ≤ s}) atTop (𝓝 (tracyWidomTwo s)) := by
+    rw [← tendsto_add_atTop_iff_nat 1]
+    simpa only [Nat.cast_add_one] using
+      tendsto_measureReal_gueMeasure_forall_mul_sub_orderedEigenvalues_le_tracyWidomTwo s
+  refine ((hgue.comp hN).mul hdet).congr' (hu.mono fun k hk ↦ ?_)
   have h0 : (0 : ℝ) < (2 * (k + 1) : ℕ) := by positivity
-  have h1 : ((2 * k + 1 : ℕ) : ℝ) + 1 = (2 * (k + 1) : ℕ) := by push_cast; ring
-  simp only [Function.comp_apply, h1, Real.rpow_two_div_three_eq_rpow_one_div_six_pow_four h0.le]
+  rw [Function.comp_apply]
+  simp only [Real.rpow_two_div_three_eq_rpow_one_div_six_pow_four h0.le]
   rw [sq_measureReal_eq_mul_edgeDetOf_edgeHermiteFunction (Real.rpow_pos_of_pos h0 _)
     (by simpa [one_div] using Real.rpow_inv_natCast_pow h0.le (by norm_num : (6 : ℕ) ≠ 0)) hk]
-  rfl
 
 end TauCeti.Probability

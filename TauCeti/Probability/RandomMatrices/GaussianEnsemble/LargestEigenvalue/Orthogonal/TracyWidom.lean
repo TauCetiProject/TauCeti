@@ -42,7 +42,7 @@ the continuous `F₁` also holds with converging thresholds.
 
 As a limit of distribution functions, `F₁` is nondecreasing, so its logarithmic derivative
 `½ (r + q)`, for `r(s) = ∫ₛ^∞ q²`, is nonnegative. With `r' = -q²` this gives the lower tail bound
-`F₁(s) ≤ F₁(0) exp(¼ + r(0) s / 4)` for `s ≤ 0`, and so `F₁(s) → 0` as `s → -∞`.
+`F₁(s) ≤ F₁(a) exp(¼ + r(a) (s - a) / 4)` for `s ≤ a`, and so `F₁(s) → 0` as `s → -∞`.
 
 ## Main definitions
 
@@ -314,45 +314,45 @@ theorem airyResolventDiag_add_hastingsMcLeod_nonneg (s : ℝ) :
   rw [← airyResolventDiag_eq_integral] at h
   linarith [(mul_nonneg_iff_of_pos_left (tracyWidomOne_pos s)).1 h]
 
-/-- An exponential bound for the lower tail of `F₁`: for `s ≤ 0` and `r = ∫₀^∞ q(x)² dx`,
-`F₁(s) ≤ F₁(0) exp(¼ + r s / 4)`. -/
-theorem tracyWidomOne_le_mul_exp {s : ℝ} (hs : s ≤ 0) :
-    tracyWidomOne s ≤ tracyWidomOne 0 * Real.exp (1 / 4 + airyResolventDiag 0 * s / 4) := by
+/-- An exponential bound for the lower tail of `F₁`: for `s ≤ a` and `r = ∫ₐ^∞ q(x)² dx`,
+`F₁(s) ≤ F₁(a) exp(¼ + r (s - a) / 4)`. -/
+theorem tracyWidomOne_le_mul_exp {a s : ℝ} (hs : s ≤ a) :
+    tracyWidomOne s ≤ tracyWidomOne a * Real.exp (1 / 4 + airyResolventDiag a * (s - a) / 4) := by
   set r := airyResolventDiag
   have hr (x : ℝ) : 0 < r x := airyResolventDiag_pos x
   have hanti : Antitone r :=
     antitone_of_hasDerivAt_nonpos hasDerivAt_airyResolventDiag fun s ↦ neg_nonpos.2 (sq_nonneg _)
-  -- `1 / r(x) - x + (4 / r(0)) log F₁(x)` is nondecreasing on `(-∞, 0]`.
-  let g : ℝ → ℝ := fun x ↦ (r x)⁻¹ - x + 4 / r 0 * Real.log (tracyWidomOne x)
+  -- `1 / r(x) - x + (4 / r(a)) log F₁(x)` is nondecreasing on `(-∞, a]`.
+  let g : ℝ → ℝ := fun x ↦ (r x)⁻¹ - x + 4 / r a * Real.log (tracyWidomOne x)
   have hg (x : ℝ) : HasDerivAt g (hastingsMcLeod x ^ 2 / r x ^ 2 - 1 +
-      4 / r 0 * ((r x + hastingsMcLeod x) / 2)) x :=
+      4 / r a * ((r x + hastingsMcLeod x) / 2)) x :=
     ((((hasDerivAt_airyResolventDiag x).inv (hr x).ne').sub (hasDerivAt_id x)).add
       ((hasDerivAt_log_tracyWidomOne x).const_mul _)).congr_deriv (by ring)
-  have hmono : MonotoneOn g (Iic 0) := by
-    refine monotoneOn_of_hasDerivAt_nonneg (convex_Iic 0) (fun x _ ↦ hg x) fun x hx ↦ ?_
+  have hmono : MonotoneOn g (Iic a) := by
+    refine monotoneOn_of_hasDerivAt_nonneg (convex_Iic a) (fun x _ ↦ hg x) fun x hx ↦ ?_
     rw [interior_Iic] at hx
-    -- The derivative is at least `((r + q) / r)² ≥ 0`, since `0 ≤ r + q` and `r(0) ≤ r(x)`.
-    have h1 : 2 * (r x + hastingsMcLeod x) / r x ≤ 2 * (r x + hastingsMcLeod x) / r 0 :=
+    -- The derivative is at least `((r + q) / r)² ≥ 0`, since `0 ≤ r + q` and `r(a) ≤ r(x)`.
+    have h1 : 2 * (r x + hastingsMcLeod x) / r x ≤ 2 * (r x + hastingsMcLeod x) / r a :=
       div_le_div_of_nonneg_left (mul_nonneg zero_le_two
-        (airyResolventDiag_add_hastingsMcLeod_nonneg x)) (hr 0) (hanti hx.le)
+        (airyResolventDiag_add_hastingsMcLeod_nonneg x)) (hr a) (hanti hx.le)
     have h2 : hastingsMcLeod x ^ 2 / r x ^ 2 - 1 + 2 * (r x + hastingsMcLeod x) / r x =
         ((r x + hastingsMcLeod x) / r x) ^ 2 := by
       have := (hr x).ne'
       field_simp
       ring
-    rw [show 4 / r 0 * ((r x + hastingsMcLeod x) / 2) = 2 * (r x + hastingsMcLeod x) / r 0 by ring]
+    rw [show 4 / r a * ((r x + hastingsMcLeod x) / 2) = 2 * (r x + hastingsMcLeod x) / r a by ring]
     linarith [sq_nonneg ((r x + hastingsMcLeod x) / r x)]
   have h := hmono hs self_mem_Iic hs
   have h0 : 0 < (r s)⁻¹ := inv_pos.2 (hr s)
-  simp only [g, sub_zero] at h
-  rw [← Real.log_le_log_iff (tracyWidomOne_pos s) (mul_pos (tracyWidomOne_pos 0) (Real.exp_pos _)),
-    Real.log_mul (tracyWidomOne_pos 0).ne' (Real.exp_pos _).ne', Real.log_exp]
-  have h4 := mul_le_mul_of_nonneg_left h (by linarith [hr 0] : 0 ≤ r 0 / 4)
-  have h5 (a L : ℝ) : r 0 / 4 * (a + 4 / r 0 * L) = r 0 * a / 4 + L := by
-    have := (hr 0).ne'
+  simp only [g] at h
+  rw [← Real.log_le_log_iff (tracyWidomOne_pos s) (mul_pos (tracyWidomOne_pos a) (Real.exp_pos _)),
+    Real.log_mul (tracyWidomOne_pos a).ne' (Real.exp_pos _).ne', Real.log_exp]
+  have h4 := mul_le_mul_of_nonneg_left h (by linarith [hr a] : 0 ≤ r a / 4)
+  have h5 (x L : ℝ) : r a / 4 * (x + 4 / r a * L) = r a * x / 4 + L := by
+    have := (hr a).ne'
     field_simp
-  rw [h5, h5, mul_inv_cancel₀ (hr 0).ne', mul_sub] at h4
-  linarith [mul_pos (hr 0) h0]
+  rw [h5, h5, mul_sub _ (r a)⁻¹, mul_inv_cancel₀ (hr a).ne', mul_sub] at h4
+  linarith [mul_pos (hr a) h0]
 
 /-- **The GOE Tracy–Widom distribution function tends to `0` at `-∞`.** -/
 theorem tendsto_tracyWidomOne_atBot : Tendsto tracyWidomOne atBot (𝓝 0) := by
@@ -362,7 +362,8 @@ theorem tendsto_tracyWidomOne_atBot : Tendsto tracyWidomOne atBot (𝓝 0) := by
         (airyResolventDiag_pos 0)).atBot_div_const (by norm_num)))).const_mul _
   rw [mul_zero] at h
   exact tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds h (.of_forall fun s ↦
-    (tracyWidomOne_pos s).le) ((eventually_le_atBot 0).mono fun _ ↦ tracyWidomOne_le_mul_exp)
+    (tracyWidomOne_pos s).le) ((eventually_le_atBot 0).mono fun s hs ↦ by
+    simpa only [sub_zero] using tracyWidomOne_le_mul_exp hs)
 
 /-- **The GOE Tracy–Widom law**: the probability measure on `ℝ` whose distribution function is
 `F₁` (`TauCeti.cdf_tracyWidomOneMeasure`). It is the limit in distribution of the edge-rescaled

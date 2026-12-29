@@ -84,11 +84,10 @@ private theorem sum_mul_ladderMatrix (c : ℝ) (k : Fin (2 * m)) (x : ℝ) : ∑
     lastCoeff c k * dilatedHermiteFunction c (2 * m) x := by
   -- The row lemmas for Jacobi matrices take the vector extended by zero.
   set w : ℕ → ℝ := fun j ↦ if j < 2 * m then dilatedHermiteFunction c j x else 0 with hw
-  have hv : (fun j : Fin (2 * m) ↦ dilatedHermiteFunction c j x) = fun j : Fin (2 * m) ↦ w j :=
-    funext fun j ↦ by simp [hw]
   have hwn : w (2 * m) = 0 := by simp [hw]
-  change ((fun j : Fin (2 * m) ↦ dilatedHermiteFunction c j x) ᵥ* ladderMatrix c m) k = _
-  rw [ladderMatrix, vecMul_transpose, hv, deriv_dilatedHermiteFunction, lastCoeff]
+  have hsum : ∑ j : Fin (2 * m), dilatedHermiteFunction c j x * ladderMatrix c m j k =
+      ((fun j : Fin (2 * m) ↦ w j) ᵥ* ladderMatrix c m) k := by simp [vecMul, dotProduct, hw]
+  rw [hsum, ladderMatrix, vecMul_transpose, deriv_dilatedHermiteFunction, lastCoeff]
   obtain ⟨_ | k, hk⟩ := k
   · rw [jacobiMatrix_mulVec_apply_zero _ _ _ hwn hk]
     simp [hw, show 1 < 2 * m by omega, show 1 ≠ 2 * m by omega]
@@ -371,6 +370,6 @@ theorem sq_measureReal_hermiteBetaEnsemble_one_forall_le (hc : 0 < c) {t : ℝ} 
   rw [one_sub_gram_add_eq hc, skewGram_mul_ladderMatrix_eq hc, LinearOrderedField.smul_Iic hc, ← h,
     ← LinearOrderedField.smul_Iic hs, ← skewGram_mul_ladderMatrix_eq hs, det_mul,
     ← pfaffian_skewGram_sq, ← h3, ← mul_pow, mul_comm _ κ, ← hκ _ measurableSet_Iic]
-  rfl
+  simp only [mem_Iic]
 
 end TauCeti.Probability
