@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors, Richard Eager
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Datum
+public import TauCeti.LinearAlgebra.RootSystem.EquivComp
 public import TauCeti.LinearAlgebra.RootSystem.PairingInvariance
 public import TauCeti.LinearAlgebra.RootSystem.Sublattice
 import TauCeti.LinearAlgebra.RootSystem.Base.PairingInvariance
@@ -24,6 +25,9 @@ The inclusion of `Λ(D)` is a morphism from this root datum to the simply connec
 `t`. It is an equivalence if `Λ(D)` is the whole weight lattice, as for
 `TauCeti.DynkinType.scChevalleyDatum`.
 
+The chosen basis of `Λ(D)` identifies `Λ(D)` with the character lattice of a standard split torus.
+The root datum is also given in these coordinates.
+
 Nothing is asserted here about the group scheme of `D`.
 
 ## Main definitions
@@ -35,6 +39,10 @@ Nothing is asserted here about the group scheme of `D`.
   the whole weight lattice.
 * `TauCeti.DynkinType.ChevalleyDatum.rootDatumBase`: the simple roots of `t`, as a base of the root
   datum of `D`.
+* `TauCeti.DynkinType.ChevalleyDatum.coordinateRootDatum`: the root datum of `D` on the character
+  lattice of the standard split torus.
+* `TauCeti.DynkinType.ChevalleyDatum.coordinateRootDatumBase`: the simple roots of `t`, as a base of
+  that root datum.
 
 ## Main results
 
@@ -45,6 +53,9 @@ Nothing is asserted here about the group scheme of `D`.
 * `TauCeti.DynkinType.ChevalleyDatum.corootKer_rootDatum`: it is semisimple, in the sense that only
   the character `0` pairs to zero with all coroots.
 * `TauCeti.DynkinType.ChevalleyDatum.hasCartanType_rootDatum`: it is of type `t`.
+* `TauCeti.DynkinType.ChevalleyDatum.coordinateRootDatum_root_apply` and
+  `TauCeti.DynkinType.ChevalleyDatum.coordinateRootDatum_coroot_single`: the roots and coroots in
+  coordinates.
 
 ## References
 
@@ -167,5 +178,89 @@ noncomputable def rootDatumEquiv (hD : D.weightLattice = ⊤) :
 theorem rootDatumEquiv_toHom (hD : D.weightLattice = ⊤) :
     (D.rootDatumEquiv hD).toHom = D.rootDatumHom :=
   RootPairing.comapWeightEquiv_toHom ..
+
+section Coordinates
+
+/-! The character lattice of a standard split torus of rank `r` is `ULift (Fin r) →₀ ℤ`. The chosen
+basis of `Λ(D)` identifies `Λ(D)` with this lattice. -/
+
+/-- **The root datum of a Chevalley datum in coordinates.** It is `D.rootDatum`, transported along
+the chosen basis of `Λ(D)` to the character lattice of the standard split torus. -/
+noncomputable def coordinateRootDatum : RootDatum (Fin t.numRoots)
+    (ULift.{0} (Fin t.rank) →₀ ℤ) (Module.Dual ℤ (ULift.{0} (Fin t.rank) →₀ ℤ)) :=
+  D.rootDatum.mapDual (.refl _) (D.weightLatticeBasis.reindex Equiv.ulift.symm).repr
+
+/-- The chosen basis of `Λ(D)`, as an equivalence of root data. -/
+noncomputable def rootDatumEquivCoordinate : D.rootDatum.Equiv D.coordinateRootDatum :=
+  D.rootDatum.equivMapDual _ _
+
+@[simp]
+theorem rootDatumEquivCoordinate_weightEquiv : D.rootDatumEquivCoordinate.weightEquiv =
+    (D.weightLatticeBasis.reindex Equiv.ulift.symm).repr :=
+  RootPairing.equivMapDual_weightEquiv ..
+
+@[simp]
+theorem rootDatumEquivCoordinate_indexEquiv :
+    D.rootDatumEquivCoordinate.indexEquiv = .refl _ :=
+  RootPairing.equivMapDual_indexEquiv ..
+
+/-- The roots in coordinates are the coordinate roots. -/
+@[simp]
+theorem coordinateRootDatum_root_apply (γ : Fin t.numRoots) (i : ULift.{0} (Fin t.rank)) :
+    D.coordinateRootDatum.root γ i = D.coordinateRoot γ i.down := by
+  rw [coordinateRootDatum, RootPairing.mapDual_root_apply, Module.Basis.repr_reindex_apply,
+    ← D.weightLatticeBasis_repr_rootDatum_root, Equiv.refl_symm, Equiv.refl_apply, Equiv.symm_symm,
+    Equiv.ulift_apply]
+
+@[simp]
+theorem coordinateRootDatum_toLinearMap :
+    D.coordinateRootDatum.toLinearMap = Module.Dual.eval ℤ _ :=
+  RootPairing.mapDual_toLinearMap ..
+
+/-- The coordinates of a coroot are its values at the chosen basis of `Λ(D)`. -/
+@[simp]
+theorem coordinateRootDatum_coroot_single (γ : Fin t.numRoots) (i : ULift.{0} (Fin t.rank)) :
+    D.coordinateRootDatum.coroot γ (Finsupp.single i 1) =
+      (t.simplyConnectedRootDatum ht).coroot' γ (D.weightLatticeBasis i.down) := by
+  rw [coordinateRootDatum, RootPairing.mapDual_coroot_apply]
+  simp [RootPairing.coroot']
+
+/-- The reflections of the root datum in coordinates permute the roots as those of `t`. -/
+@[simp]
+theorem coordinateRootDatum_reflectionPerm :
+    D.coordinateRootDatum.reflectionPerm = (t.simplyConnectedRootDatum ht).reflectionPerm := by
+  ext i j : 2
+  simpa using (D.rootDatumEquivCoordinate.toHom.indexEquiv_reflectionPerm i j).symm
+
+/-- The roots and coroots in coordinates pair as those of `t`. -/
+@[simp]
+theorem coordinateRootDatum_pairing (α β : Fin t.numRoots) :
+    D.coordinateRootDatum.pairing α β = (t.simplyConnectedRootDatum ht).pairing α β := by
+  simpa using D.rootDatumEquivCoordinate.toHom.pairing (i := α) (j := β)
+
+/-- The root datum in coordinates is reduced. -/
+instance isReduced_coordinateRootDatum : D.coordinateRootDatum.IsReduced :=
+  D.rootDatumEquivCoordinate.symm.toHom.isReduced_source
+
+/-- The simple roots of `t`, as a base of the root datum in coordinates. -/
+noncomputable def coordinateRootDatumBase : D.coordinateRootDatum.Base :=
+  (t.simplyConnectedBase ht).mapOfPairingIn (.refl _)
+    (RootPairing.pairingIn_eq_of_pairing_eq (e := Equiv.refl _) D.coordinateRootDatum_pairing)
+
+/-- The base of the root datum in coordinates has the same indices as the base of the simply
+connected root datum. -/
+@[simp]
+theorem coordinateRootDatumBase_support :
+    D.coordinateRootDatumBase.support = (t.simplyConnectedBase ht).support := by
+  rw [coordinateRootDatumBase, RootPairing.Base.support_mapOfPairingIn, Equiv.refl_toEmbedding,
+    Finset.map_refl]
+
+/-- The root datum in coordinates of a Chevalley datum of type `t` has Cartan type `t`. -/
+theorem hasCartanType_coordinateRootDatum :
+    HasCartanType D.coordinateRootDatum D.coordinateRootDatumBase t := by
+  rw [coordinateRootDatumBase]
+  exact (hasCartanType_simplyConnectedRootDatum t ht).mapOfPairingIn _ _
+
+end Coordinates
 
 end TauCeti.DynkinType.ChevalleyDatum
