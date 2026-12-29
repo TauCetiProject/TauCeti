@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.BaseChange.Action
+public import TauCeti.Algebra.Group.Subgroup.FiniteRange
 public import TauCeti.RepresentationTheory.Langlands.LGroup.Semisimple
 import TauCeti.Algebra.AlgebraicGroup.Representation.SemisimplePoint.BaseChange
 
@@ -51,7 +52,7 @@ variable {k : Type u} [CommRing k] {H : _root_.CommHopfAlgCat.{u} k} {W : Type*}
 
 section Coefficients
 
-variable (R : Type u) [CommRing R] [Algebra k R] [Algebra K R] [IsScalarTower k K R]
+variable (R : Type*) [CommRing R] [Algebra k R] [Algebra K R] [IsScalarTower k K R]
 
 /-- **The L-group does not change under base change**: the isomorphism of `G(R) ⋊ W` with the
 L-group `G_K(R) ⋊ W` of the base change of `G` to `K`, for every `K`-algebra `R`. -/
@@ -132,12 +133,12 @@ theorem baseChange_apply (x : LGroup σ k) :
 @[simp]
 theorem baseChange_left (x : LGroup σ k) :
     (baseChange σ K x).left = AlgHom.pointsBaseChange K x.left := by
-  rw [AlgHom.pointsBaseChange_def]
-  exact congrArg (AlgHom.baseChangePointsMulEquiv (K := K)) (mapValue_left σ (Algebra.ofId k K) x)
+  rw [baseChange_apply, baseChangeMulEquiv_left, mapValue_left, AlgHom.pointsBaseChange_def,
+    MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom]
 
 @[simp]
-theorem baseChange_right (x : LGroup σ k) : (baseChange σ K x).right = x.right :=
-  mapValue_right σ (Algebra.ofId k K) x
+theorem baseChange_right (x : LGroup σ k) : (baseChange σ K x).right = x.right := by
+  rw [baseChange_apply, baseChangeMulEquiv_right, mapValue_right]
 
 @[simp]
 theorem baseChange_inl (g : WithConv (H →ₐ[k] k)) :
@@ -167,12 +168,12 @@ the base change of `G`, if `G` is of finite type and the field `K` of coefficien
 theorem isSemisimple_baseChangeMulEquiv_iff {x : LGroup σ K} :
     IsSemisimple (baseChangeMulEquiv σ K K x) ↔ IsSemisimple x := by
   wlog hσ : (orderOf (σ x.right) : K) ≠ 0
-  · refine iff_of_false (fun h ↦ hσ ?_) fun h ↦ hσ h.natCast_orderOf_ne_zero
+  · refine iff_of_false (fun h ↦ hσ ?_) fun h ↦ hσ h.natCast_orderOf_apply_right_ne_zero
     rw [← orderOf_baseChangeAction σ K (algebraMap k K).injective]
-    exact h.natCast_orderOf_ne_zero
+    simpa only [baseChangeMulEquiv_right] using h.natCast_orderOf_apply_right_ne_zero
   have hw := pow_orderOf_eq_one (σ x.right)
   rw [isSemisimple_iff_twistedNorm hσ hw, isSemisimple_iff_twistedNorm hσ (by
-      rw [baseChangeMulEquiv_right, MonoidHom.comp_apply, ← map_pow, hw, map_one]),
+      rw [baseChangeMulEquiv_right, baseChangeAction_apply, ← map_pow, hw, map_one]),
     baseChangeMulEquiv_left, baseChangeMulEquiv_right]
   refine .trans (iff_of_eq <| congrArg _ ?_) (isSemisimplePoint_baseChangePointsMulEquiv_iff _)
   exact (MonoidHom.map_twistedNorm

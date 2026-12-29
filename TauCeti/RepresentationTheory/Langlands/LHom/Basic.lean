@@ -311,9 +311,8 @@ instance instSMul : SMul (WithConv (B →ₐ[E] E)) (LHom σ τ) where
   smul g φ :=
     { hom := g • φ.hom
       cocycle := g • φ.cocycle
-      continuous_cocycle := CrossedCocycle.continuous_smul φ.continuous_cocycle <| by
-        simpa [Function.comp_def] using
-          continuous_left.comp ((continuous_mul_const (inl g⁻¹ : LGroup τ E)).comp continuous_inr)
+      continuous_cocycle :=
+        CrossedCocycle.continuous_smul φ.continuous_cocycle (continuous_action_const _)
       cocycle_smul := fun w ↦ by
         have h : ((τ w)⁻¹).asIso.hom ≫ (g • φ.hom) =
             pointsAction τ E w g • (((τ w)⁻¹).asIso.hom ≫ φ.hom) := by
@@ -332,8 +331,9 @@ theorem smul_cocycle (g : WithConv (B →ₐ[E] E)) (φ : LHom σ τ) :
 
 /-- The points of the target act on L-homomorphisms by conjugation. -/
 instance instMulAction : MulAction (WithConv (B →ₐ[E] E)) (LHom σ τ) where
-  one_smul φ := LHom.ext (one_smul _ φ.hom) (one_smul _ φ.cocycle)
-  mul_smul g g' φ := LHom.ext (mul_smul g g' φ.hom) (mul_smul g g' φ.cocycle)
+  one_smul φ := LHom.ext (by rw [smul_hom, one_smul]) (by rw [smul_cocycle, one_smul])
+  mul_smul g g' φ := LHom.ext (by rw [smul_hom, smul_hom, smul_hom, mul_smul])
+    (by rw [smul_cocycle, smul_cocycle, smul_cocycle, mul_smul])
 
 /-- The conjugation action if the coordinate ring of the target is given as an unbundled Hopf
 algebra, for example as a base change. Instance search does not find `instMulAction` in this case,
@@ -344,6 +344,7 @@ instance instMulActionOf {B' : Type u} [CommRing B'] [HopfAlgebra E B']
   instMulAction (τ := τ')
 
 /-- The point homomorphism of a conjugate is the conjugate of the point homomorphism. -/
+@[simp]
 theorem pointHom_smul_apply (g : WithConv (B →ₐ[E] E)) (φ : LHom σ τ) (x : LGroup σ E) :
     (g • φ).pointHom x = inl g * φ.pointHom x * (inl g)⁻¹ := by
   have h := CommHopfAlgCat.Hom.mapDomain_smul_apply φ.hom g (CommAlgCat.of E E) x.left
@@ -354,17 +355,19 @@ theorem pointHom_smul_apply (g : WithConv (B →ₐ[E] E)) (φ : LHom σ τ) (x 
 
 omit [SeparatelyContinuousMul (LGroup τ E)] in
 /-- Conjugation of the outer factor of a composite conjugates the composite. -/
+@[simp]
 theorem smul_comp [SeparatelyContinuousMul (LGroup υ E)] (g : WithConv (C →ₐ[E] E))
     (ψ : LHom τ υ) (φ : LHom σ τ) : (g • ψ).comp φ = g • ψ.comp φ :=
-  ext_of_pointHom (CommHopfAlgCat.Hom.smul_comp ..)
+  ext_of_pointHom (by rw [comp_hom, smul_hom, smul_hom, comp_hom, CommHopfAlgCat.Hom.smul_comp])
     (by ext x : 1; simp [pointHom_smul_apply, -BialgHom.mapDomain_apply])
 
 /-- Conjugation of the inner factor of a composite by `g` conjugates the composite by the image of
 `g`. So composition is defined on equivalence classes. -/
+@[simp]
 theorem comp_smul [SeparatelyContinuousMul (LGroup υ E)] (ψ : LHom τ υ)
     (g : WithConv (B →ₐ[E] E)) (φ : LHom σ τ) :
     ψ.comp (g • φ) = BialgHom.mapDomain ψ.hom.hom g • ψ.comp φ :=
-  ext_of_pointHom (CommHopfAlgCat.Hom.comp_smul ..)
+  ext_of_pointHom (by rw [comp_hom, smul_hom, smul_hom, comp_hom, CommHopfAlgCat.Hom.comp_smul])
     (by ext x : 1; simp [pointHom_smul_apply, -BialgHom.mapDomain_apply])
 
 end Conj
@@ -424,11 +427,13 @@ theorem id_comap (σ : W →* Aut A) (ι : W' →ₜ* W) :
   LHom.ext rfl <| CrossedCocycle.ext fun _ ↦ by simp
 
 /-- Pull-back is compatible with composition. -/
+@[simp]
 theorem comap_comp [IsTopologicalSemiring E] (ψ : LHom τ υ) (φ : LHom σ τ) (ι : W' →ₜ* W) :
     (ψ.comp φ).comap ι = (ψ.comap ι).comp (φ.comap ι) :=
   LHom.ext rfl <| CrossedCocycle.ext fun _ ↦ by simp
 
 /-- Pull-back is compatible with conjugation. -/
+@[simp]
 theorem comap_smul [IsTopologicalSemiring E] [SeparatelyContinuousMul (LGroup τ E)]
     (g : WithConv (B →ₐ[E] E)) (φ : LHom σ τ) (ι : W' →ₜ* W)
     [SeparatelyContinuousMul (LGroup (τ.comp (ι : W' →* W)) E)] : (g • φ).comap ι = g • φ.comap ι :=

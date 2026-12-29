@@ -73,7 +73,7 @@ its adelic points.
   `AlgHom.baseChangePointsMulEquiv`.
 * `TauCeti.PointTopology.baseChangePointsContinuousMulEquiv`: base change as an equivalence of
   topological monoids of points.
-* `AlgHom.continuous_pointsBaseChange`: base change of base-valued points is continuous.
+* `TauCeti.AlgHom.continuous_pointsBaseChange`: base change of base-valued points is continuous.
 
 ## References
 
@@ -399,7 +399,7 @@ theorem toHomeomorph_baseChangePointsContinuousMulEquiv :
 
 /-- Base change of base-valued points to a topological algebra is continuous. -/
 @[fun_prop]
-theorem _root_.AlgHom.continuous_pointsBaseChange [TopologicalSpace k] [TopologicalSpace K]
+theorem _root_.TauCeti.AlgHom.continuous_pointsBaseChange [TopologicalSpace k] [TopologicalSpace K]
     [IsTopologicalSemiring K] [ContinuousSMul k K] :
     Continuous (AlgHom.pointsBaseChange (k := k) (A := A) K) := by
   rw [AlgHom.pointsBaseChange_def]

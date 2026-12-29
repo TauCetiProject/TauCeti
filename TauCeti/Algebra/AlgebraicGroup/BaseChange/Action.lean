@@ -41,15 +41,24 @@ variable {k : Type u} [CommRing k] {H : _root_.CommHopfAlgCat.{v} k} {W : Type*}
   (σ : W →* Aut H) (K : Type w) [CommRing K] [Algebra k K]
 
 /-- **Base change of an action** of `W` on an affine group over `k` to an action on its base change
-to `K`. -/
+to `K`. This is an abbreviation because the base change of the restriction of `σ` along `W' → W` has
+to agree reducibly with the restriction of the base change. Otherwise a statement that compares
+objects over the two actions, such as `TauCeti.Langlands.LHom.baseChange_comap`, is not type-correct
+for `rw`. To compute with it, use `baseChangeAction_apply` and `baseChangeAction_hom`. -/
 abbrev baseChangeAction : W →* Aut (baseChange (K := K) H) :=
   ((baseChangeFunctor (k := k) (K := K)).mapAut H).comp σ
+
+/-- An element of `W` acts on the base change by the image of its action under the base change
+functor. -/
+theorem baseChangeAction_apply (w : W) :
+    baseChangeAction σ K w = (baseChangeFunctor (k := k) (K := K)).mapAut H (σ w) :=
+  (rfl)
 
 /-- An element of `W` acts on the base change by the base change of the automorphism by which it
 acts on `G`. -/
 theorem baseChangeAction_hom (w : W) :
     (baseChangeAction σ K w).asIso.hom = baseChangeMap (K := K) (σ w).asIso.hom := by
-  rw [MonoidHom.comp_apply, Functor.mapAut_apply_asIso, Functor.mapIso_hom, baseChangeFunctor_map]
+  rw [baseChangeAction_apply, Functor.mapAut_apply_asIso, Functor.mapIso_hom, baseChangeFunctor_map]
 
 /-- The inverse automorphism of the base change is the base change of the inverse automorphism. -/
 theorem baseChangeAction_inv_hom (w : W) :
@@ -72,10 +81,6 @@ theorem pointsBaseChange_pointsAction (w : W) (g : WithConv (H →ₐ[k] k)) :
   rw [pointsAction_apply, pointsAction_apply, baseChangeAction_inv_hom, hom_baseChangeMap,
     BialgHom.mapDomain_pointsBaseChange]
 
-instance finite_range_baseChangeAction [Finite σ.range] : Finite (baseChangeAction σ K).range := by
-  rw [MonoidHom.range_comp]
-  exact Set.Finite.to_subtype (Set.toFinite _ |>.image _)
-
 /-- If `G` is flat over `k` and `k` embeds into `K`, then an element of `W` acts on `G` and on its
 base change by automorphisms of the same order. -/
 theorem orderOf_baseChangeAction [Module.Flat k H] (hK : Function.Injective (algebraMap k K))
@@ -83,8 +88,9 @@ theorem orderOf_baseChangeAction [Module.Flat k H] (hK : Function.Injective (alg
   have hinj : Function.Injective ((baseChangeFunctor (k := k) (K := K)).mapAut H) := by
     intro g g' h
     have h' := congrArg (fun a ↦ a.asIso.hom) h
-    exact Aut.ext <| Iso.ext <| baseChangeMap_injective_hom hK <|
-      (baseChangeAction_hom (.id _) K g).symm.trans <| h'.trans (baseChangeAction_hom (.id _) K g')
-  rw [MonoidHom.comp_apply, orderOf_injective _ hinj]
+    rw [Functor.mapAut_apply_asIso, Functor.mapAut_apply_asIso, Functor.mapIso_hom,
+      Functor.mapIso_hom, baseChangeFunctor_map, baseChangeFunctor_map] at h'
+    exact Aut.ext <| Iso.ext <| baseChangeMap_injective_hom hK h'
+  rw [baseChangeAction_apply, orderOf_injective _ hinj]
 
 end TauCeti.CommHopfAlgCat

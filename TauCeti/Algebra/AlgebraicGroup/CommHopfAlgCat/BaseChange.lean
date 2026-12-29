@@ -35,6 +35,8 @@ evaluated on `K`-algebras.
 * `CommHopfAlgCat.baseChangeAlgEquiv`: the underlying algebra of base change, available as
   `H.baseChangeAlgEquiv`.
 * `CommHopfAlgCat.baseChangeMap`: scalar extension of a coordinate morphism.
+* `CommHopfAlgCat.baseChangeMap_id` and `CommHopfAlgCat.baseChangeMap_comp`: scalar extension
+  preserves identities and composition.
 * `CommHopfAlgCat.baseChangeMap_injective_hom`: scalar extension along an injective algebra map
   distinguishes coordinate morphisms whose target is flat over the ground ring.
 * `CommHopfAlgCat.baseChangeMap_unit_comp_counit`: base change preserves the trivial morphism.
@@ -171,27 +173,27 @@ theorem _root_.CommHopfAlgCat.Hom.faithfullyFlat_of_faithfullyFlat_baseChangeMap
   refine RingHom.FaithfullyFlat.of_lTensor (S := k) K (f := φ.hom.toAlgHom) ?_
   rwa [hom_baseChangeMap, Bialgebra.TensorProduct.map_toAlgHom, BialgHom.id_toAlgHom] at h
 
+/-- Scalar extension preserves identities. -/
+@[simp]
+theorem baseChangeMap_id (H : _root_.CommHopfAlgCat.{v} k) :
+    baseChangeMap (K := K) (𝟙 H) = 𝟙 (baseChange (K := K) H) :=
+  _root_.CommHopfAlgCat.hom_ext (TauCeti.Bialgebra.TensorProduct.map_id k K K H)
+
+/-- Scalar extension preserves composition. -/
+@[simp]
+theorem baseChangeMap_comp {H L M : _root_.CommHopfAlgCat.{v} k} (φ : H ⟶ L) (ψ : L ⟶ M) :
+    baseChangeMap (K := K) (φ ≫ ψ) = baseChangeMap (K := K) φ ≫ baseChangeMap (K := K) ψ := by
+  apply _root_.CommHopfAlgCat.hom_ext
+  simp only [hom_baseChangeMap, CommHopfAlgCat.hom_comp,
+    TauCeti.Bialgebra.TensorProduct.map_id_comp]
+
 /-- Base change is functorial on commutative Hopf algebras. -/
 noncomputable abbrev baseChangeFunctor :
     _root_.CommHopfAlgCat.{v} k ⥤ _root_.CommHopfAlgCat.{max w v} K where
   obj H := baseChange (K := K) H
   map φ := baseChangeMap (K := K) φ
-  map_id H := by
-    apply _root_.CommHopfAlgCat.hom_ext
-    apply _root_.BialgHom.ext
-    intro x
-    have hAlg :
-        ((baseChangeMap (K := K) (𝟙 H)).hom).toAlgHom =
-          ((𝟙 (baseChange (K := K) H) : baseChange (K := K) H ⟶
-            baseChange (K := K) H).hom).toAlgHom := by
-      apply Algebra.TensorProduct.ext'
-      intro s h
-      simp
-    exact AlgHom.congr_fun hAlg x
-  map_comp φ ψ := by
-    apply _root_.CommHopfAlgCat.hom_ext
-    simp only [hom_baseChangeMap, CommHopfAlgCat.hom_comp,
-      TauCeti.Bialgebra.TensorProduct.map_id_comp]
+  map_id H := baseChangeMap_id H
+  map_comp φ ψ := baseChangeMap_comp φ ψ
 
 /-- The object part of `baseChangeFunctor` is the bundled base-change object. -/
 @[simp]

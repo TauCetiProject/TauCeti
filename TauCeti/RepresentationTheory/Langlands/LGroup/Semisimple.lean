@@ -62,8 +62,8 @@ the image of every `w` in `σ(W)`, by `isSemisimple_inr` and `isSemisimple_inr_i
 * `TauCeti.Langlands.LGroup.IsSemisimple.map` and
   `TauCeti.Langlands.LGroup.isSemisimple_map_iff_of_surjective`: homomorphisms of L-groups preserve
   semisimple elements, and closed immersions detect them.
-* `TauCeti.Langlands.LGroup.IsSemisimple.natCast_orderOf_ne_zero`: if `(g, w)` is semisimple, then
-  `w` acts on `G` with order nonzero in `K`.
+* `TauCeti.Langlands.LGroup.IsSemisimple.natCast_orderOf_apply_right_ne_zero`: if `(g, w)` is
+  semisimple, then `w` acts on `G` with order nonzero in `K`.
 * `TauCeti.Langlands.LGroup.IsSemisimple.mapValue`: change of coefficients preserves semisimple
   elements, if `K` is perfect.
 
@@ -156,33 +156,28 @@ theorem isSemisimple_zpow_iff {n : ℤ} (hn : (n : K) ≠ 0) (x : LGroup σ K) :
 
 /-- If `(g, w)` is a semisimple element of the L-group, then the order of the automorphism by which
 `w` acts on `G` is nonzero in `K`. -/
-theorem IsSemisimple.natCast_orderOf_ne_zero {x : LGroup σ K} (hx : IsSemisimple x) :
+theorem IsSemisimple.natCast_orderOf_apply_right_ne_zero {x : LGroup σ K} (hx : IsSemisimple x) :
     (orderOf (σ x.right) : K) ≠ 0 := by
-  -- The projection of the finite form to the constant group takes `x` to the constant point of `w`,
-  -- which is therefore semisimple.
-  let π := (ConstantGroup.action σ.range.subtype).coordinateRightHom.hom
-  let c := ((BialgHom.mapDomain (A := K) π).comp
-    (ConstantGroup.semidirectPoint σ.range.subtype K)).comp inr
-  have hπ (y) := ConstantGroup.mapDomain_coordinateRightHom_semidirectPoint (A := K)
-    σ.range.subtype y
-  have hc : Function.Injective c := fun q q' h ↦
-    (ConstantGroup.ofId_comp_eval_bijective (R := k) (S := K)).1 <| toConv_injective <|
-      (hπ (inr q)).symm.trans <| h.trans (hπ (inr q'))
-  have hx' : BialgHom.mapDomain π (toFiniteForm σ.subtype_comp_rangeRestrict x) =
-      c (σ.rangeRestrict x.right) := by
-    rw [toFiniteForm_apply]
-    exact (hπ _).trans (hπ (inr (σ.rangeRestrict x.right))).symm
-  have hs := ((isSemisimple_def x).mp hx).mapDomain π
-  rw [hx'] at hs
+  -- The elements of `σ(W)` give points of the constant group, and this is injective.
+  let c := (AlgHom.mapValue (Algebra.ofId k K)).comp (ConstantGroup.toPoints k σ.range)
+  have hc (q) : c q = toConv ((Algebra.ofId k K).comp (ConstantGroup.eval k σ.range q)) :=
+    ofConv_injective (by simp [c])
+  have hinj : Function.Injective c := fun q q' h ↦
+    (ConstantGroup.ofId_comp_eval_bijective (R := k) (S := K)).1 <| toConv_injective <| by
+      rwa [hc, hc] at h
+  -- The projection of the finite form takes `x` to the point of `w`, which is therefore semisimple.
+  have hs := ((isSemisimple_def x).mp hx).mapDomain
+    (ConstantGroup.action σ.range.subtype).coordinateRightHom.hom
+  rw [toFiniteForm_apply, ConstantGroup.mapDomain_coordinateRightHom_semidirectPoint, ← hc] at hs
   have hs' : (orderOf (c (σ.rangeRestrict x.right)) : K) ≠ 0 :=
     hs.natCast_orderOf_ne_zero (c.isOfFinOrder (isOfFinOrder_of_finite _))
-  rwa [orderOf_injective c hc, ← Subgroup.orderOf_coe, MonoidHom.coe_rangeRestrict] at hs'
+  rwa [orderOf_injective c hinj, ← Subgroup.orderOf_coe, MonoidHom.coe_rangeRestrict] at hs'
 
 /-- The element `(1, w)` of the L-group is semisimple exactly when the order of the automorphism by
 which `w` acts on `G` is nonzero in `K`. -/
 theorem isSemisimple_inr_iff (w : W) :
     IsSemisimple (inr w : LGroup σ K) ↔ (orderOf (σ w) : K) ≠ 0 := by
-  refine ⟨fun hs ↦ hs.natCast_orderOf_ne_zero, fun hn ↦ ?_⟩
+  refine ⟨fun hs ↦ hs.natCast_orderOf_apply_right_ne_zero, fun hn ↦ ?_⟩
   have hw : σ.rangeRestrict (w ^ orderOf (σ w)) = 1 :=
     Subtype.ext (by simp [pow_orderOf_eq_one])
   rw [isSemisimple_def]
@@ -342,7 +337,7 @@ theorem IsSemisimple.map {x : LGroup σ K} (hx : IsSemisimple x)
   -- For the product `n` of the two orders, `w ^ n` acts trivially on both groups.
   have hn : ((orderOf (σ x.right) * orderOf (σ' (f x.right)) : ℕ) : K) ≠ 0 := by
     rw [Nat.cast_mul]
-    exact mul_ne_zero hx.natCast_orderOf_ne_zero hσ'
+    exact mul_ne_zero hx.natCast_orderOf_apply_right_ne_zero hσ'
   rw [isSemisimple_map_iff_twistedNorm h hn (by
     rw [mul_comm, pow_mul, pow_orderOf_eq_one, one_pow])]
   exact ((isSemisimple_iff_twistedNorm hn (by

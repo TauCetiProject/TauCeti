@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Group.Subgroup.FiniteRange
 public import TauCeti.RepresentationTheory.Langlands.LGroup.Semisimple
 public import TauCeti.RepresentationTheory.Langlands.LHom.Basic
 import TauCeti.GroupTheory.SemidirectProduct
@@ -44,7 +45,8 @@ to be admissible.
   has order nonzero in `E`.
 * `TauCeti.Langlands.LHom.isAdmissible_id`, `TauCeti.Langlands.LHom.IsAdmissible.comp`,
   `TauCeti.Langlands.LHom.isAdmissible_smul_iff`, `TauCeti.Langlands.LHom.IsAdmissible.comap`:
-  identities, composites, conjugates and pull-backs. Composites and pull-backs need `E` perfect.
+  identities, composites, conjugates and pull-backs. The results on composites and pull-backs
+  assume `E` perfect.
 
 ## References
 
@@ -78,12 +80,12 @@ theorem isSemisimple_pointHom [PerfectField E] [Finite σ.range] [Finite τ.rang
     {x : LGroup σ E} (hφ : LGroup.IsSemisimple (φ.pointHom (inr x.right)))
     (hx : LGroup.IsSemisimple x) : LGroup.IsSemisimple (φ.pointHom x) := by
   have hτ : (orderOf (τ x.right) : E) ≠ 0 := by
-    simpa only [pointHom_right, right_inr] using hφ.natCast_orderOf_ne_zero
+    simpa only [pointHom_right, right_inr] using hφ.natCast_orderOf_apply_right_ne_zero
   -- For the product `n` of the two orders, `w ^ n` acts trivially on both groups.
   set n := orderOf (σ x.right) * orderOf (τ x.right) with hn
   have hn0 : (n : E) ≠ 0 := by
     rw [hn, Nat.cast_mul]
-    exact mul_ne_zero hx.natCast_orderOf_ne_zero hτ
+    exact mul_ne_zero hx.natCast_orderOf_apply_right_ne_zero hτ
   have hσn : σ (x ^ n).right = 1 := by
     rw [pow_right, map_pow, hn, pow_mul, pow_orderOf_eq_one, one_pow]
   have hdecomp : x ^ n = inl (x ^ n).left * inr (x.right ^ n) := by
@@ -148,11 +150,10 @@ variable {W' : Type*} [Group W'] [TopologicalSpace W'] {ι : W' →ₜ* W}
 
 /-- **Pull-backs of admissible L-homomorphisms over a perfect field are admissible.** This applies
 to inflation from the Galois form to the Weil form and to restriction to a place. -/
-theorem IsAdmissible.comap [PerfectField E] [Finite τ.range]
-    [Finite (τ.comp (ι : W' →* W)).range] {φ : LHom σ τ} (hφ : φ.IsAdmissible) :
-    (φ.comap ι).IsAdmissible := fun w ↦ by
+theorem IsAdmissible.comap [PerfectField E] [Finite τ.range] {φ : LHom σ τ}
+    (hφ : φ.IsAdmissible) : (φ.comap ι).IsAdmissible := fun w ↦ by
   have hτ : (orderOf (τ (ι w)) : E) ≠ 0 := by
-    simpa only [pointHom_right, right_inr] using (hφ (ι w)).natCast_orderOf_ne_zero
+    simpa only [pointHom_right, right_inr] using (hφ (ι w)).natCast_orderOf_apply_right_ne_zero
   have h := map_pointHom_comap φ ι (inr w)
   rw [LGroup.map_inr] at h
   refine (LGroup.isSemisimple_map_iff_of_surjective (σ' := τ) (φ := 𝟙 B) (f := (ι : W' →* W))
