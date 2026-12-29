@@ -330,20 +330,10 @@ theorem turingReducible_encodeTree_iff [Primcodable α] {X : Set ℕ} :
           ((ComputableIn.option_map Primrec.decode₂.computableIn hc₂).pair
             (ComputableIn.const false)), fun n => ?_⟩
     beta_reduce
-    rw [mem_encodeTree_iff]
-    cases h : Encodable.decode₂ (List α) n with
-    | none =>
-      simp only [Option.map_none, Option.getD_none, Bool.false_eq_true, false_iff, not_exists,
-        not_and]
-      intro σ _ hσ
-      have hmem := Encodable.mem_decode₂.2 hσ
-      rw [h] at hmem
-      exact Option.not_mem_none σ hmem
-    | some σ =>
-      rw [Option.map_some, Option.getD_some, hceq]
-      refine ⟨fun hσ => ⟨σ, hσ, Encodable.mem_decode₂.1 h⟩, fun ⟨τ, hτ, hτn⟩ => ?_⟩
-      rw [Encodable.mem_decode₂.2 hτn, Option.some_inj] at h
-      rwa [← h]
+    rw [mem_encodeTree_iff_decode₂]
+    cases Encodable.decode₂ (List α) n with
+    | none => simp
+    | some σ => simp [hceq]
 
 /-- Code a sequence `f : ℕ → ℕ` by its graph `{⟨n, f n⟩ | n : ℕ}`. -/
 def encodeNatPath (f : ℕ → ℕ) : Set ℕ :=

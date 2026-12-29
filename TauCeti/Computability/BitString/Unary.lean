@@ -65,7 +65,7 @@ theorem length_unaryBlock (a : ℕ) : (unaryBlock a).length = a + 1 := by
   simp [unaryBlock]
 
 /-- Single unary blocks admit unique parsing before arbitrary suffixes. -/
-@[simp]
+@[simp↓]
 theorem unaryBlock_append_eq_iff {a b : ℕ} {u v : List Bool} :
     unaryBlock a ++ u = unaryBlock b ++ v ↔ a = b ∧ u = v := by
   constructor
@@ -82,7 +82,7 @@ theorem unaryBlock_injective : Function.Injective unaryBlock := fun a b h =>
   (unaryBlock_append_eq_iff (u := []) (v := []).1 (by simp only [List.append_nil, h])).1
 
 /-- Two unary blocks are equal if and only if they encode the same natural number. -/
-@[simp]
+@[simp↓]
 theorem unaryBlock_inj {a b : ℕ} : unaryBlock a = unaryBlock b ↔ a = b :=
   unaryBlock_injective.eq_iff
 
@@ -178,16 +178,17 @@ theorem eq_unaryEncode_decodeUnary (bs : List Bool) :
       simp [unaryEncode_append, unaryEncode_cons, unaryBlock, List.append_assoc]
 
 /-- Scanning `unaryEncode σ` followed by `k` copies of `true` recovers `(σ, k)`. -/
-@[simp]
+@[simp↓]
 theorem decodeUnary_unaryEncode_append_replicate (σ : List ℕ) (k : ℕ) :
     decodeUnary (unaryEncode σ ++ List.replicate k true) = (σ, k) := by
   rw [decodeUnary_def, List.foldl_append, foldl_decodeUnaryStep_unaryEncode, List.nil_append,
     foldl_decodeUnaryStep_replicate_true, Nat.zero_add]
 
 /-- Scanning `unaryEncode σ` recovers `(σ, 0)`. -/
-@[simp]
+@[simp↓]
 theorem decodeUnary_unaryEncode (σ : List ℕ) : decodeUnary (unaryEncode σ) = (σ, 0) := by
-  simpa using decodeUnary_unaryEncode_append_replicate σ 0
+  simpa only [List.replicate_zero, List.append_nil] using
+    decodeUnary_unaryEncode_append_replicate σ 0
 
 /-- Appending bits to a string only extends the list of completed entries returned by
 `decodeUnary`. -/
@@ -208,7 +209,7 @@ theorem decodeUnary_fst_prefix_of_prefix {bs cs : List Bool} (h : bs <+: cs) :
   exact decodeUnary_fst_prefix_append bs t
 
 /-- `unaryEncode` both preserves and reflects the list prefix relation. -/
-@[simp]
+@[simp↓]
 theorem unaryEncode_prefix_iff {σ τ : List ℕ} :
     unaryEncode σ <+: unaryEncode τ ↔ σ <+: τ :=
   ⟨fun h => by simpa using decodeUnary_fst_prefix_of_prefix h,
@@ -220,7 +221,7 @@ theorem unaryEncode_injective : Function.Injective unaryEncode := fun σ τ h =>
   have h₂ : τ <+: σ := unaryEncode_prefix_iff.1 (by rw [h])
   exact h₁.eq_of_length (le_antisymm h₁.length_le h₂.length_le)
 
-@[simp]
+@[simp↓]
 theorem unaryEncode_inj {σ τ : List ℕ} : unaryEncode σ = unaryEncode τ ↔ σ = τ :=
   unaryEncode_injective.eq_iff
 
@@ -252,5 +253,17 @@ example (σ τ ρ : List ℕ) : (unaryEncode (σ ++ τ) <+: unaryEncode ρ) ↔ 
 example (a b : ℕ) : (unaryBlock a = unaryBlock b) ↔ a = b := by simp
 example (a b : ℕ) (u v : List Bool) :
     (unaryBlock a ++ u = unaryBlock b ++ v) ↔ a = b ∧ u = v := by simp
+example (b : ℕ) : (unaryBlock 0 = unaryBlock b) ↔ 0 = b := by simp
+example (a b : ℕ) : (unaryBlock (a + 1) = unaryBlock b) ↔ a + 1 = b := by simp
+example (b : ℕ) (u v : List Bool) :
+    (unaryBlock 0 ++ u = unaryBlock b ++ v) ↔ 0 = b ∧ u = v := by simp
+example (a b : ℕ) (u v : List Bool) :
+    (unaryBlock (a + 1) ++ u = unaryBlock b ++ v) ↔ a + 1 = b ∧ u = v := by simp
+example : decodeUnary (unaryEncode []) = ([], 0) := by simp
+example (k : ℕ) : decodeUnary (unaryEncode [] ++ List.replicate k true) = ([], k) := by simp
+example (τ : List ℕ) : (unaryEncode [] = unaryEncode τ) ↔ τ = [] := by simp
+example (σ : List ℕ) : (unaryEncode σ = unaryEncode []) ↔ σ = [] := by simp
+example (σ : List ℕ) : (unaryEncode σ <+: unaryEncode []) ↔ σ = [] := by simp
+example (τ : List ℕ) : unaryEncode [] <+: unaryEncode τ := by simp
 
 end TauCeti.BitString

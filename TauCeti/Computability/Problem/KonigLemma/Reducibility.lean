@@ -10,7 +10,6 @@ public import TauCeti.SecondOrderArithmetic.OmegaModels.JumpIdeal
 import Mathlib.Data.List.GetD
 import TauCeti.Computability.Approximation.Jump
 import TauCeti.Computability.Primrec.List
-import TauCeti.Data.List.Range
 import TauCeti.SecondOrderArithmetic.OmegaModels.KleeneTree
 
 /-!
@@ -19,14 +18,14 @@ import TauCeti.SecondOrderArithmetic.OmegaModels.KleeneTree
 This file places `Problem.wkl`, `Problem.kl`, and `Problem.tj` in the Weihrauch, computable, and
 `ω`-model reducibility hierarchies:
 
-* **Strong Weihrauch reductions.** `Problem.id ≤_sW Problem.wkl`, `Problem.wkl ≤_sW Problem.kl`,
-  `Problem.tj ≤_sW Problem.kl` (via the witness-code tree of the bounded halting approximation to
-  an oracle's jump), and `Problem.wkl * Problem.tj ≤_sW Problem.kl` (pairing witness-code guesses
-  for `U'` with bits of a binary path while enforcing bounded halting checks of the second-stage
-  code `e` against the simulated oracle `(Z ⊕ U) ⊕ U'`). Combined with
+* **Strong Weihrauch reductions.** `Problem.id ≤_sW Problem.wkl`, `Problem.wkl ≤_sc Problem.tj`,
+  and `Problem.wkl * Problem.tj ≤_sW Problem.kl` (pairing witness-code guesses for `U'` with bits
+  of a binary path while enforcing bounded halting checks of the second-stage code `e` against the
+  simulated oracle `(Z ⊕ U) ⊕ U'`). Combined with
   `TauCeti.ReverseMathematics.kl_strongWeihrauchReducible_wkl_compProd_tj` from
   `TauCeti.Computability.Problem.KonigLemma.UnaryTree`, this yields the exact strong Weihrauch
-  degree `Problem.kl ≡_sW Problem.wkl * Problem.tj`.
+  degree `Problem.kl ≡_sW Problem.wkl * Problem.tj`, from which `Problem.wkl ≤_sW Problem.kl` and
+  `Problem.tj ≤_sW Problem.kl` follow by embedding each factor into `Problem.wkl * Problem.tj`.
 * **Computable and `ω`-model consequences.** `Problem.kl ≡_ω Problem.tj`, while
   `¬ (Problem.kl ≤_c Problem.tj)` (applying `WKL * TJ ≤_sW KL` to a `∅'`-computable Kleene tree
   with no `∅'`-computable branch), `¬ (Problem.wkl ≤_ω Problem.id)`,
@@ -156,120 +155,11 @@ theorem wkl_strongComputableReducible_tj : Problem.wkl ≤_sc Problem.tj :=
       let ⟨S, hS, hSX⟩ := Problem.exists_mem_solutions_wkl_turingReducible_jump hX
       ⟨S, hS, (Problem.mem_solutions_tj.1 hY).symm ▸ hSX⟩⟩
 
-private def natTreeOfBool (T : Set (List Bool)) : Set (List ℕ) :=
-  List.map Bool.toNat '' T
+end BasicReductions
 
-private theorem isInfiniteTree_natTreeOfBool {T : Set (List Bool)} (hT : IsInfiniteBinaryTree T) :
-    IsInfiniteTree (natTreeOfBool T) ∧ IsFinitelyBranching (natTreeOfBool T) := by
-  have htree : IsTree (natTreeOfBool T) := isTree_iff.2 fun σ a ⟨w, hw, heq⟩ => by
-    refine ⟨w.take σ.length, hT.isTree.mem_of_prefix (w.take_prefix σ.length) hw, ?_⟩
-    simpa [List.map_take] using congrArg (List.take σ.length) heq
-  have hinj : Function.Injective (List.map Bool.toNat) :=
-    List.map_injective_iff.2 fun a b h => by cases a <;> cases b <;> simp at h ⊢
-  have hfin : IsFinitelyBranching (natTreeOfBool T) :=
-    isFinitelyBranching_iff.2 fun σ _ =>
-      (Set.finite_range Bool.toNat).subset fun a ⟨w, _, heq⟩ => by
-        obtain ⟨b, -, rfl⟩ := List.mem_map.1 (heq ▸ (by simp : a ∈ σ ++ [a]))
-        exact ⟨b, rfl⟩
-  exact ⟨isInfiniteTree_iff.2 ⟨htree, hT.infinite.image hinj.injOn⟩, hfin⟩
+/-! ### `WKL * TJ ≤_sW KL` via alternating witness-code and binary-path tree -/
 
-private def natTreeOfBoolPred (q : ℕ × List ℕ) : Bool :=
-  match Encodable.decode₂ (List ℕ) q.1 with
-  | none => false
-  | some σ =>
-    σ.all (fun x => decide (x < 2)) &&
-      decide (q.2[Encodable.encode (σ.map fun x => decide (x = 1))]? = some 1)
-
-private theorem primrec_natTreeOfBoolPred : Primrec natTreeOfBoolPred := by
-  have hmap : Primrec fun σ : List ℕ => σ.map fun x => decide (x = 1) :=
-    Primrec.list_map Primrec.id ((Primrec.eq.comp Primrec.snd (Primrec.const 1)).decide).to₂
-  have hbody : Primrec₂ fun (q : ℕ × List ℕ) (σ : List ℕ) =>
-      σ.all (fun x => decide (x < 2)) &&
-        decide (q.2[Encodable.encode (σ.map fun x => decide (x = 1))]? = some 1) :=
-    (Primrec.and.comp
-      (Primrec.list_all Primrec.snd
-        ((Primrec.nat_lt.comp Primrec.snd (Primrec.const 2)).decide).to₂)
-      ((Primrec.eq.comp
-        (Primrec.list_getElem?.comp (Primrec.snd.comp Primrec.fst)
-          (Primrec.encode.comp (hmap.comp Primrec.snd)))
-        (Primrec.const (some 1))).decide)).to₂
-  refine (Primrec.option_casesOn ((Primrec.decode₂ (α := List ℕ)).comp Primrec.fst)
-    (Primrec.const false) hbody).of_eq fun ⟨n, l⟩ => ?_
-  unfold natTreeOfBoolPred
-  cases Encodable.decode₂ (List ℕ) n <;> simp
-
-private theorem setOf_natTreeOfBoolPred (T : Set (List Bool)) :
-    {n | natTreeOfBoolPred (n,
-      (List.range ((Encodable.decode₂ (List ℕ) n).elim 0
-        fun σ => Encodable.encode (σ.map fun x => decide (x = 1)) + 1)).map
-        ((encodeTree T).indicator 1)) = true} =
-      encodeNatTree (natTreeOfBool T) := by
-  classical
-  ext n
-  simp only [Set.mem_ofPred_eq, natTreeOfBoolPred, mem_encodeTree_iff_decode₂]
-  cases hd : Encodable.decode₂ (List ℕ) n with
-  | none => simp
-  | some σ =>
-    simp only [Option.elim_some, Bool.and_eq_true, List.all_eq_true, decide_eq_true_eq,
-      List.getElem?_map_range_indicator_eq_some_one_iff, Nat.lt_succ_self, true_and,
-      encode_mem_encodeTree_iff]
-    constructor
-    · rintro ⟨hlt, hwT⟩
-      refine ⟨σ.map fun x => decide (x = 1), hwT, ?_⟩
-      clear hd hwT
-      induction σ with
-      | nil => rfl
-      | cons x xs ih =>
-        have hx : x < 2 := hlt x (by simp)
-        have hih := ih (fun y hy => hlt y (by simp [hy]))
-        match x, hx with | 0, _ => simp [hih] | 1, _ => simp [hih]
-    · rintro ⟨w, hwT, hmap⟩
-      subst hmap
-      have hinv : (w.map Bool.toNat).map (fun x => decide (x = 1)) = w :=
-        Function.LeftInverse.list_map (fun b => by cases b <;> rfl) w
-      refine ⟨fun x hx => let ⟨b, _, hb⟩ := List.mem_map.1 hx; by cases b <;> simp [← hb], ?_⟩
-      rwa [hinv]
-
-/-- Weak König's lemma strongly Weihrauch-reduces to König's lemma. -/
-theorem wkl_strongWeihrauchReducible_kl : Problem.wkl ≤_sW Problem.kl := by
-  let b : ℕ → ℕ := fun n =>
-    (Encodable.decode₂ (List ℕ) n).elim 0 fun σ =>
-      Encodable.encode (σ.map fun x => decide (x = 1)) + 1
-  have hmap_prim : Primrec fun σ : List ℕ => σ.map fun x => decide (x = 1) :=
-    Primrec.list_map Primrec.id ((Primrec.eq.comp Primrec.snd (Primrec.const 1)).decide).to₂
-  have hb : Primrec b :=
-    (Primrec.option_casesOn (Primrec.decode₂ (α := List ℕ)) (Primrec.const 0)
-      (Primrec.succ.comp (Primrec.encode.comp (hmap_prim.comp Primrec.snd))).to₂).of_eq fun n => by
-        dsimp only [b]; cases Encodable.decode₂ (List ℕ) n <;> simp
-  obtain ⟨Φ, hΦ⟩ :=
-    exists_code_computesCharFun_answers_pred hb.to_comp primrec_natTreeOfBoolPred.to_comp
-  obtain ⟨Ψ, hΨ⟩ := exists_code_computesCharFun_preimage
-    (f := fun i : ℕ => Nat.pair i 1) (Primrec₂.natPair.comp Primrec.id (Primrec.const 1)).to_comp
-  refine strongWeihrauchReducible_iff.2 ⟨Φ, Ψ, fun X hX => ?_⟩
-  obtain ⟨T, hT, rfl⟩ := Problem.mem_instances_wkl.1 hX
-  obtain ⟨hinf, hfin⟩ := isInfiniteTree_natTreeOfBool hT
-  have hset := setOf_natTreeOfBoolPred T
-  refine ⟨encodeNatTree (natTreeOfBool T),
-    Problem.encodeNatTree_mem_instances_kl.2 ⟨hinf, hfin⟩,
-    hset ▸ hΦ (encodeTree T), fun Y hY => ?_⟩
-  obtain ⟨T', -, -, hT', f, hf, rfl⟩ := Problem.mem_solutions_kl.1 hY
-  obtain rfl := encodeTree_injective hT'
-  let g : ℕ → Bool := fun i => decide (f i = 1)
-  have hg : IsPath g T := isPath_iff.2 fun k => by
-    obtain ⟨w, hwT, heq⟩ := isPath_iff.1 hf k
-    have hmap_eq := congrArg (List.map fun x => decide (x = 1)) heq
-    have hinv : (w.map Bool.toNat).map (fun x => decide (x = 1)) = w :=
-      Function.LeftInverse.list_map (fun b => by cases b <;> rfl) w
-    rw [hinv] at hmap_eq
-    have hinit : (Descriptive.Tree.initialSegment f k).map (fun x => decide (x = 1)) =
-        Descriptive.Tree.initialSegment g k :=
-      Descriptive.Tree.map_initialSegment (fun x => decide (x = 1)) f k
-    rwa [← hinit, ← hmap_eq]
-  have hpre : (fun i => Nat.pair i 1) ⁻¹' encodeNatPath f = pathSet g := by
-    ext i
-    simp [mem_encodeNatPath_iff, mem_pathSet_iff, g, eq_comm]
-  exact ⟨pathSet g, Problem.pathSet_mem_solutions_wkl.2 ⟨hT, hg⟩,
-    hpre ▸ hΨ (encodeNatPath f)⟩
+section CompProdToKL
 
 private def witnessNodeCheck (l σ : List ℕ) : Bool :=
   (List.range σ.length).all fun i =>
@@ -346,73 +236,6 @@ private theorem witnessNodeCheck_eq_true_iff {A : Set ℕ} {σ : List ℕ} {k : 
   · rintro (⟨h0, hnone⟩ | ⟨hne, htr, hbef⟩)
     · exact Or.inl ⟨h0, fun s hs => by rw [hs_iff s hs]; exact hnone s hs⟩
     · exact Or.inr ⟨hne, htr, fun t ht => by rw [ht_iff t ht]; exact hbef t ht⟩
-
-/-- The Turing jump is strongly Weihrauch-reducible to König's lemma
-[DM, Prop. 3.6.10; cf. S, III.7.2(3)]. -/
-theorem tj_strongWeihrauchReducible_kl : Problem.tj ≤_sW Problem.kl := by
-  let b : ℕ → ℕ := fun n => (Encodable.decode₂ (List ℕ) n).elim 0 fun σ => σ.length + σ.sum
-  let p : ℕ × List ℕ → Bool := fun q =>
-    (Encodable.decode₂ (List ℕ) q.1).elim false (witnessNodeCheck q.2)
-  have hb : Primrec b :=
-    (Primrec.option_casesOn (Primrec.decode₂ (α := List ℕ)) (Primrec.const 0)
-      (Primrec.nat_add.comp (Primrec.list_length.comp Primrec.snd)
-        (Primrec.list_sum Primrec.snd)).to₂).of_eq fun n => by
-          dsimp only [b]; cases Encodable.decode₂ (List ℕ) n <;> simp
-  have hp : Primrec p :=
-    (Primrec.option_casesOn ((Primrec.decode₂ (α := List ℕ)).comp Primrec.fst) (Primrec.const false)
-      (primrec₂_witnessNodeCheck.comp (Primrec.snd.comp Primrec.fst) Primrec.snd).to₂).of_eq
-        fun ⟨n, l⟩ => by dsimp only [p]; cases Encodable.decode₂ (List ℕ) n <;> simp
-  obtain ⟨Φ, hΦ⟩ := exists_code_computesCharFun_answers_pred hb.to_comp hp.to_comp
-  obtain ⟨c₀, hc₀⟩ := exists_code_computesCharFun_preimage
-    (f := fun i : ℕ => Nat.pair i 0) (Primrec₂.natPair.comp Primrec.id (Primrec.const 0)).to_comp
-  let jumpMat (A : Set ℕ) : ℕ × ℕ → Bool := fun q => A.jumpApproximationBool q.2 q.1
-  refine strongWeihrauchReducible_iff.2 ⟨Φ, c₀.boolNot, fun A _ =>
-    ⟨encodeNatTree (witnessCodeTree (jumpMat A)),
-      Problem.encodeNatTree_mem_instances_kl.2
-        ⟨isInfiniteTree_witnessCodeTree, isFinitelyBranching_witnessCodeTree⟩,
-      ?_, fun Y hY => ⟨A.jump, Problem.mem_solutions_tj.2 rfl, ?_⟩⟩⟩
-  · have hset : {n | p (n, (List.range (b n)).map (A.indicator 1)) = true} =
-        encodeNatTree (witnessCodeTree (jumpMat A)) := by
-      ext n
-      simp only [Set.mem_ofPred_eq, p, b, mem_encodeTree_iff_decode₂]
-      cases hd : Encodable.decode₂ (List ℕ) n with
-      | none => simp
-      | some σ => simp only [Option.elim_some, witnessNodeCheck_eq_true_iff le_rfl, jumpMat]
-    simpa only [hset] using hΦ A
-  · obtain ⟨T, -, -, hT, f, hf, rfl⟩ := Problem.mem_solutions_kl.1 hY
-    obtain rfl := encodeTree_injective hT
-    obtain rfl := isPath_witnessCodeTree_iff.1 hf
-    have hcomp : ((fun i => Nat.pair i 0) ⁻¹' encodeNatPath (witnessCode (jumpMat A)))ᶜ =
-        A.jump := by
-      ext i
-      rw [Set.mem_compl_iff, Set.mem_preimage, pair_mem_encodeNatPath_iff,
-        ← ne_eq, witnessCode_ne_zero_iff, Set.mem_jump_iff_exists_jumpApproximationBool]
-    simpa only [hcomp] using (hc₀ (encodeNatPath (witnessCode (jumpMat A)))).compl
-
-/-- **König's lemma codes the jump** (Dzhafarov–Mummert, Proposition 3.6.10): relative to every
-set `A`, there is an `A`-computable instance of `KL` each of whose solutions `Y` satisfies that
-`Y ⊕ A` computes `A'`. -/
-theorem Problem.kl_codesJump : Problem.kl.CodesJump :=
-  codesJump_iff_tj_computableReducible.2
-    tj_strongWeihrauchReducible_kl.weihrauchReducible.computableReducible
-
-/-- König's lemma does not admit computable solutions. -/
-theorem Problem.kl_not_admitsComputableSolutions : ¬Problem.kl.AdmitsComputableSolutions :=
-  Problem.kl_codesJump.not_admitsComputableSolutions
-
-/-- König's lemma does not admit low solutions. -/
-theorem Problem.kl_not_admitsLowSolutions : ¬Problem.kl.AdmitsLowSolutions :=
-  Problem.kl_codesJump.not_admitsLowSolutions
-
-/-- König's lemma does not admit cone avoidance. -/
-theorem Problem.kl_not_admitsConeAvoidance : ¬Problem.kl.AdmitsConeAvoidance :=
-  Problem.kl_codesJump.not_admitsConeAvoidance
-
-end BasicReductions
-
-/-! ### `WKL * TJ ≤_sW KL` via alternating witness-code and binary-path tree -/
-
-section CompProdToKL
 
 private def approxJoinOracle (ans : ℕ → Option ℕ) (σ : List ℕ) (z : ℕ) : Option ℕ :=
   if z < σ.length then
@@ -846,9 +669,7 @@ theorem wkl_compProd_tj_strongWeihrauchReducible_kl :
   obtain ⟨hf1, -, hg⟩ := exists_isPath_of_isNatPath_compProdNatTree he hf
   let g : ℕ → Bool := fun i => decide ((f i).unpair.2 = 1)
   refine ⟨U.jump.join (pathSet g),
-    Problem.join_mem_solutions_compProd.2 ⟨hall, Problem.mem_solutions_tj.2 rfl,
-      encodeTree T, Problem.encodeTree_mem_instances_wkl.2 hT, he,
-      Problem.pathSet_mem_solutions_wkl.2 ⟨hT, hg⟩⟩,
+    (Problem.mem_solutions_wkl_compProd_tj he).2 ⟨hT, g, hg, rfl⟩,
     hΨ _ _ fun m => ?_⟩
   refine ⟨?_, fun k b hb => ?_⟩
   · let k := max (Nat.pair (m / 2) (f (m / 2)) + 1) (f (m / 2) + 1)
@@ -873,6 +694,79 @@ theorem wkl_compProd_tj_strongWeihrauchReducible_kl :
 theorem kl_strongWeihrauchEquivalent_wkl_compProd_tj :
     Problem.kl ≡_sW Problem.wkl * Problem.tj :=
   ⟨kl_strongWeihrauchReducible_wkl_compProd_tj, wkl_compProd_tj_strongWeihrauchReducible_kl⟩
+
+/-- Weak König's lemma strongly Weihrauch-reduces to König's lemma (via the left-factor
+embedding into `WKL * TJ`). -/
+theorem wkl_strongWeihrauchReducible_kl : Problem.wkl ≤_sW Problem.kl := by
+  refine StrongWeihrauchReducible.trans ?_ wkl_compProd_tj_strongWeihrauchReducible_kl
+  obtain ⟨cL, hcL⟩ := exists_code_computesCharFun_join_left
+  obtain ⟨cR, hcR⟩ := exists_code_computesCharFun_join_right
+  obtain ⟨j, hj⟩ := exists_code_computesCharFun_join
+  let e : Code := cL.subst cL
+  obtain ⟨cs, hcs⟩ := exists_code_computesCharFun_const (A := {e.encodeCode})
+    (Primrec.eq.comp Primrec.id (Primrec.const e.encodeCode)).computablePred
+  refine strongWeihrauchReducible_iff.2 ⟨j (j .oracle .oracle) cs, cR, fun X hX => ?_⟩
+  have he : ∀ Y : Set ℕ, ComputesCharFun ((X.join X).join Y).oracle e X :=
+    fun Y => (hcL (X.join X) Y).subst (hcL X X)
+  refine ⟨encodeCompProdInst X X e,
+    Problem.encodeCompProdInst_mem_instances_compProd.2
+      ⟨by simp, fun Y _ => ⟨X, hX, he Y⟩⟩,
+    by
+      rw [encodeCompProdInst_def]
+      exact hj _ _ _ _ _ (hj _ _ _ _ _ (computesCharFun_oracle X) (computesCharFun_oracle X))
+        (hcs _),
+    fun S hS => ?_⟩
+  obtain ⟨Z', U', e', heq, -, Y, -, W, -, he', V, hV, rfl⟩ := Problem.mem_solutions_compProd.1 hS
+  obtain ⟨rfl, hU', rfl⟩ := encodeCompProdInst_inj.1 heq
+  rw [hU'] at he'
+  obtain rfl : W = Z' := he'.unique (he Y)
+  exact ⟨V, hV, hcR Y V⟩
+
+/-- The Turing jump is strongly Weihrauch-reducible to König's lemma (via the right-factor
+embedding into `WKL * TJ` using `id_strongWeihrauchReducible_wkl`)
+[DM, Prop. 3.6.10; cf. S, III.7.2(3)]. -/
+theorem tj_strongWeihrauchReducible_kl : Problem.tj ≤_sW Problem.kl := by
+  refine StrongWeihrauchReducible.trans ?_ wkl_compProd_tj_strongWeihrauchReducible_kl
+  obtain ⟨Φ_id, _, hΦ_id⟩ := strongWeihrauchReducible_iff.1 id_strongWeihrauchReducible_wkl
+  obtain ⟨cL, hcL⟩ := exists_code_computesCharFun_join_left
+  obtain ⟨j, hj⟩ := exists_code_computesCharFun_join
+  let e : Code := Φ_id.subst (cL.subst cL)
+  obtain ⟨cs, hcs⟩ := exists_code_computesCharFun_const (A := {e.encodeCode})
+    (Primrec.eq.comp Primrec.id (Primrec.const e.encodeCode)).computablePred
+  refine strongWeihrauchReducible_iff.2 ⟨j (j .oracle .oracle) cs, cL, fun X _ => ?_⟩
+  obtain ⟨W, hW, hWX, -⟩ := hΦ_id X (by simp)
+  have he : ∀ Y : Set ℕ, ComputesCharFun ((X.join X).join Y).oracle e W :=
+    fun Y => ((hcL (X.join X) Y).subst (hcL X X)).subst hWX
+  refine ⟨encodeCompProdInst X X e,
+    Problem.encodeCompProdInst_mem_instances_compProd.2
+      ⟨by simp, fun Y _ => ⟨W, hW, he Y⟩⟩,
+    by
+      rw [encodeCompProdInst_def]
+      exact hj _ _ _ _ _ (hj _ _ _ _ _ (computesCharFun_oracle X) (computesCharFun_oracle X))
+        (hcs _),
+    fun S hS => ?_⟩
+  obtain ⟨Z', U', e', heq, -, Y, hY, _, -, -, V, -, rfl⟩ := Problem.mem_solutions_compProd.1 hS
+  obtain ⟨rfl, rfl, rfl⟩ := encodeCompProdInst_inj.1 heq
+  exact ⟨Y, hY, hcL Y V⟩
+
+/-- **König's lemma codes the jump** (Dzhafarov–Mummert, Proposition 3.6.10): relative to every
+set `A`, there is an `A`-computable instance of `KL` each of whose solutions `Y` satisfies that
+`Y ⊕ A` computes `A'`. -/
+theorem Problem.kl_codesJump : Problem.kl.CodesJump :=
+  codesJump_iff_tj_computableReducible.2
+    tj_strongWeihrauchReducible_kl.weihrauchReducible.computableReducible
+
+/-- König's lemma does not admit computable solutions. -/
+theorem Problem.kl_not_admitsComputableSolutions : ¬Problem.kl.AdmitsComputableSolutions :=
+  Problem.kl_codesJump.not_admitsComputableSolutions
+
+/-- König's lemma does not admit low solutions. -/
+theorem Problem.kl_not_admitsLowSolutions : ¬Problem.kl.AdmitsLowSolutions :=
+  Problem.kl_codesJump.not_admitsLowSolutions
+
+/-- König's lemma does not admit cone avoidance. -/
+theorem Problem.kl_not_admitsConeAvoidance : ¬Problem.kl.AdmitsConeAvoidance :=
+  Problem.kl_codesJump.not_admitsConeAvoidance
 
 end CompProdToKL
 
@@ -905,21 +799,12 @@ theorem kl_not_computableReducible_tj : ¬ (Problem.kl ≤_c Problem.tj) := by
   let e : Code := cT.subst cR
   have he : ComputesCharFun (((∅ : Set ℕ).join ∅).join (∅ : Set ℕ).jump).oracle e (encodeTree T) :=
     (hcR _ _).subst (computesCharFun_iff.2 hcT)
-  have hall : ∀ Y ∈ Problem.tj.solutions ∅, ∃ W ∈ Problem.wkl.instances,
-      ComputesCharFun (((∅ : Set ℕ).join ∅).join Y).oracle e W := fun Y hY => by
-    rw [Problem.mem_solutions_tj.1 hY]
-    exact ⟨encodeTree T, Problem.encodeTree_mem_instances_wkl.2 hT, he⟩
   let X := encodeCompProdInst ∅ ∅ e
   have hX : X ∈ (Problem.wkl * Problem.tj).instances :=
-    Problem.encodeCompProdInst_mem_instances_compProd.2 ⟨by simp, hall⟩
+    (Problem.encodeCompProdInst_mem_instances_wkl_compProd_tj he).2 hT
   obtain ⟨X', -, hX'X, hback⟩ := computableReducible_iff.1 hred X hX
   obtain ⟨S, hS, hSred⟩ := hback X'.jump (Problem.mem_solutions_tj.2 rfl)
-  obtain ⟨Z', U', e', heq, -, Y, hY, W, -, he', V, hV, rfl⟩ := Problem.mem_solutions_compProd.1 hS
-  obtain ⟨rfl, rfl, rfl⟩ := encodeCompProdInst_inj.1 heq
-  rw [Problem.mem_solutions_tj.1 hY] at he' hSred
-  obtain rfl : W = encodeTree T := he'.unique he
-  obtain ⟨T₁, -, hT₁, g, hg, rfl⟩ := Problem.mem_solutions_wkl.1 hV
-  obtain rfl := encodeTree_injective hT₁
+  obtain ⟨-, g, hg, rfl⟩ := (Problem.mem_solutions_wkl_compProd_tj he).1 hS
   have hXcomp : TuringReducible X.oracle (∅ : Set ℕ).oracle := by
     dsimp only [X]
     rw [encodeCompProdInst_def]

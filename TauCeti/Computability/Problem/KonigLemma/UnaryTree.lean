@@ -30,6 +30,9 @@ recovers an infinite path through `T`.
 
 ## Main results
 
+* `TauCeti.ReverseMathematics.Problem.encodeCompProdInst_mem_instances_wkl_compProd_tj`,
+  `TauCeti.ReverseMathematics.Problem.mem_solutions_wkl_compProd_tj`: characterization of
+  instances and solutions of `WKL * TJ` for a fixed second-stage binary tree.
 * `TauCeti.ReverseMathematics.kl_strongWeihrauchReducible_wkl_compProd_tj`:
   `Problem.kl ≤_sW Problem.wkl * Problem.tj`.
 
@@ -249,6 +252,49 @@ private theorem computesCharFun_decodeUnary_of_isPath {T : Set (List ℕ)} (hT :
       subst hb
       rw [hval n.unpair.1 k hlt, decide_eq_true_eq, mem_encodeNatPath_iff]
 
+/-- When `e` computes `encodeTree T` from `(Z ⊕ U) ⊕ U'`, `encodeCompProdInst Z U e` is an
+instance of `WKL * TJ` if and only if `T` is an infinite binary tree. -/
+theorem Problem.encodeCompProdInst_mem_instances_wkl_compProd_tj {Z U : Set ℕ} {e : Code}
+    {T : Set (List Bool)}
+    (he : ComputesCharFun ((Z.join U).join U.jump).oracle e (encodeTree T)) :
+    encodeCompProdInst Z U e ∈ (Problem.wkl * Problem.tj).instances ↔
+      IsInfiniteBinaryTree T := by
+  rw [Problem.encodeCompProdInst_mem_instances_compProd]
+  constructor
+  · rintro ⟨-, hall⟩
+    obtain ⟨W, hW, he'⟩ := hall U.jump (Problem.mem_solutions_tj.2 rfl)
+    rwa [he'.unique he, Problem.encodeTree_mem_instances_wkl] at hW
+  · intro hT
+    refine ⟨by simp, fun Y hY => ?_⟩
+    rw [Problem.mem_solutions_tj.1 hY]
+    exact ⟨encodeTree T, Problem.encodeTree_mem_instances_wkl.2 hT, he⟩
+
+/-- When `e` computes `encodeTree T` from `(Z ⊕ U) ⊕ U'`, the solutions of
+`encodeCompProdInst Z U e` in `WKL * TJ` are precisely the joins `U' ⊕ pathSet g` for infinite
+paths `g` through `T` (with `T` an infinite binary tree). -/
+theorem Problem.mem_solutions_wkl_compProd_tj {Z U S : Set ℕ} {e : Code}
+    {T : Set (List Bool)}
+    (he : ComputesCharFun ((Z.join U).join U.jump).oracle e (encodeTree T)) :
+    S ∈ (Problem.wkl * Problem.tj).solutions (encodeCompProdInst Z U e) ↔
+      IsInfiniteBinaryTree T ∧ ∃ g : ℕ → Bool, IsPath g T ∧ U.jump.join (pathSet g) = S := by
+  constructor
+  · intro hS
+    obtain ⟨Z', U', e', heq, -, Y, hY, W, -, he', V, hV, rfl⟩ :=
+      Problem.mem_solutions_compProd.1 hS
+    obtain ⟨rfl, rfl, rfl⟩ := encodeCompProdInst_inj.1 heq
+    rw [Problem.mem_solutions_tj.1 hY] at he' ⊢
+    obtain rfl : W = encodeTree T := he'.unique he
+    obtain ⟨T', hT', hT'eq, g, hg, rfl⟩ := Problem.mem_solutions_wkl.1 hV
+    obtain rfl := encodeTree_injective hT'eq
+    exact ⟨hT', g, hg, rfl⟩
+  · rintro ⟨hT, g, hg, rfl⟩
+    refine Problem.join_mem_solutions_compProd.2
+      ⟨(Problem.encodeCompProdInst_mem_instances_compProd.1
+          ((Problem.encodeCompProdInst_mem_instances_wkl_compProd_tj he).2 hT)).2,
+        Problem.mem_solutions_tj.2 rfl, encodeTree T,
+        Problem.encodeTree_mem_instances_wkl.2 hT, he,
+        Problem.pathSet_mem_solutions_wkl.2 ⟨hT, hg⟩⟩
+
 /-- König's lemma strongly Weihrauch-reduces to `WKL * TJ`. -/
 theorem kl_strongWeihrauchReducible_wkl_compProd_tj :
     Problem.kl ≤_sW Problem.wkl * Problem.tj := by
@@ -270,26 +316,14 @@ theorem kl_strongWeihrauchReducible_wkl_compProd_tj :
   have he_bin : ComputesCharFun (((∅ : Set ℕ).join (encodeNatTree T)).join
       (encodeNatTree T).jump).oracle e_bin (encodeTree (unaryBinaryTree T)) :=
     (hcR _ _).subst (by simpa only [setOf_exists_unaryBinaryPred T] using hcj (encodeNatTree T))
-  have hall : ∀ Y ∈ Problem.tj.solutions (encodeNatTree T),
-      ∃ W ∈ Problem.wkl.instances,
-        ComputesCharFun (((∅ : Set ℕ).join (encodeNatTree T)).join Y).oracle e_bin W := by
-    intro Y hY
-    rw [Problem.mem_solutions_tj.1 hY]
-    exact ⟨encodeTree (unaryBinaryTree T),
-      Problem.encodeTree_mem_instances_wkl.2 (isInfiniteBinaryTree_unaryBinaryTree hT.infinite),
-      he_bin⟩
   refine ⟨encodeCompProdInst ∅ (encodeNatTree T) e_bin,
-    Problem.encodeCompProdInst_mem_instances_compProd.2 ⟨by simp, hall⟩,
+    (Problem.encodeCompProdInst_mem_instances_wkl_compProd_tj he_bin).2
+      (isInfiniteBinaryTree_unaryBinaryTree hT.infinite),
     by
       rw [encodeCompProdInst_def]
       exact hj _ _ _ _ _ (hj _ _ _ _ _ (hc0 _) (computesCharFun_oracle _)) (hcs _),
     fun YV hYV => ?_⟩
-  obtain ⟨Z', U', e', heq, -, Y, hY, W, -, he', V, hV, rfl⟩ := Problem.mem_solutions_compProd.1 hYV
-  obtain ⟨rfl, rfl, rfl⟩ := encodeCompProdInst_inj.1 heq
-  rw [Problem.mem_solutions_tj.1 hY] at he' ⊢
-  obtain rfl : W = encodeTree (unaryBinaryTree T) := he'.unique he_bin
-  obtain ⟨T', -, hT'eq, g, hg, rfl⟩ := Problem.mem_solutions_wkl.1 hV
-  obtain rfl := encodeTree_injective hT'eq
+  obtain ⟨-, g, hg, rfl⟩ := (Problem.mem_solutions_wkl_compProd_tj he_bin).1 hYV
   obtain ⟨f, hf, hfcomp⟩ := computesCharFun_decodeUnary_of_isPath hT.isTree hfin hg hcdec
   exact ⟨encodeNatPath f, Problem.encodeNatPath_mem_solutions_kl.2 ⟨hT, hfin, hf⟩,
     (hcR _ _).subst hfcomp⟩

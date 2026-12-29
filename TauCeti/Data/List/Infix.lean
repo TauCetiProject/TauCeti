@@ -10,7 +10,6 @@ public import Mathlib.Data.List.Rotate
 public import Mathlib.Logic.Equiv.Defs
 
 import Mathlib.Algebra.BigOperators.Group.List.Basic
-import Mathlib.Order.SuccPred.Archimedean
 import Mathlib.Order.SuccPred.Nat
 
 /-!
