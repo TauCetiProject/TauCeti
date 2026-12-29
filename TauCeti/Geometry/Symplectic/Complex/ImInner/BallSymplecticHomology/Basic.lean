@@ -55,12 +55,13 @@ every choice of them, so in particular for the Floer counts.
   (`TauCeti.ContinuationSystem.isZero_of_isColimit_indexClassicalHomologyFunctor`,
   `TauCeti.ContinuationSystem.isZero_colimit_indexSpectralSequenceFunctor_page_X`) as well.
 
-This file does not build the Floer continuation system of the ball. If the Floer complexes of the
-Hamiltonians `a ‖z‖²`, for non-resonant slopes that keep crossing multiples of `π`, and their
-continuation cocycles, with coefficients in a differential graded local system `𝓕` over an
-algebra concentrated in degrees `≤ 0`, are assembled into a continuation system, that system is
-graded in this sense and its direct limit is `SH_*(D²ⁿ; 𝓕)`; the theorem then gives
-`SH_*(D²ⁿ; 𝓕) = 0`, with no boundedness hypothesis on the homology of `𝓕`.
+The Floer continuation system of the ball itself, made of the mod-two counts of Floer trajectories
+and continuation cylinders of the Hamiltonians `a ‖z‖²`, is built in
+`TauCeti.Geometry.Symplectic.Complex.ImInner.BallSymplecticHomology.FloerSystem`
+(`TauCeti.ContinuationSystem.mulNormSq`). It is graded in this sense, and its direct limit is
+`SH_*(D²ⁿ; 𝓕)` with coefficients in a differential graded local system `𝓕` over an algebra
+concentrated in degrees `≤ 0`; the theorem gives `SH_*(D²ⁿ; 𝓕) = 0`, with no boundedness hypothesis
+on the homology of `𝓕`.
 
 The hypotheses on the slopes and on the dimension matter. The constant system with one generator
 of index `n (2 ⌊a / π⌋ + 1)` and the Kronecker continuation cocycles is graded by the constant
@@ -186,8 +187,8 @@ graded by the Hamiltonians `a i ‖z‖²` on a nonzero space, over a differenti
 concentrated in cohomological degrees `≤ 0`, with slopes outside `π ℤ`. If every slope `a i` is
 followed along `ι` by a slope `a j` across a multiple of `π`, as when the slopes are unbounded along
 `ι`, every colimit of the cohomology of `S` vanishes, in every degree and for every coefficient
-module. Once the Floer continuation system of the ball is built and shown to satisfy
-`IsGradedByMulNormSq`, this gives `SH_*(D²ⁿ; 𝓕) = 0`. -/
+module. For the Floer continuation system of the ball, `TauCeti.ContinuationSystem.mulNormSq`, this
+is `SH_*(D²ⁿ; 𝓕) = 0`. -/
 theorem isZero_of_isColimit_homologyFunctor [Nontrivial G] (hS : S.IsGradedByMulNormSq G a)
     (ha : ∀ i (k : ℤ), a i ≠ k * Real.pi)
     (hcross : ∀ i, ∃ j, i ≤ j ∧ ⌊a i / Real.pi⌋ < ⌊a j / Real.pi⌋)

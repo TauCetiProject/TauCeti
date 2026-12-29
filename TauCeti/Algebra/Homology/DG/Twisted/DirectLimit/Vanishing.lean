@@ -42,8 +42,9 @@ This is the algebraic mechanism behind the vanishing of the symplectic homology 
 orbit, the origin, whose Conley–Zehnder index rises by `2n` each time the slope crosses a multiple
 of `π`. The Floer complexes of these Hamiltonians, with coefficients in a differential graded local
 system `𝓕`, therefore have indices escaping upwards, and the results here give
-`SH_*(D²ⁿ; 𝓕) = 0` once they are assembled into a continuation system; that construction is not
-made here. The route through the colimit spectral sequence, whose second page is the vanishing
+`SH_*(D²ⁿ; 𝓕) = 0` once they are assembled into a continuation system, which is done for the
+mod-two counts in `TauCeti.Geometry.Symplectic.Complex.ImInner.BallSymplecticHomology.FloerSystem`.
+The route through the colimit spectral sequence, whose second page is the vanishing
 classical symplectic homology with coefficients in the cohomology of `𝓕`, needs that cohomology to
 be bounded for the spectral sequence to converge. The degree argument needs no hypothesis on `𝓕`:
 it also covers `𝓕 = ⊕_{k ∈ ℤ} ℤ[k]`, whose cohomology is bounded neither below nor above.
