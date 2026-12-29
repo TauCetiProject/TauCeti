@@ -7,7 +7,8 @@ module
 
 public import Mathlib.Analysis.Convex.Function
 public import TauCeti.Analysis.Matrix.Exponential.Log
-public import TauCeti.Analysis.Matrix.StrongSubadditivity
+public import TauCeti.Analysis.Matrix.Entropy
+import TauCeti.Analysis.Matrix.Entropy.JointConvexity
 import TauCeti.Analysis.Matrix.PosDef
 
 /-!
@@ -23,8 +24,8 @@ which is the input of the matrix Bernstein and Chernoff inequalities.
 We follow Tropp's derivation from the joint convexity of the relative entropy
 `D(ρ ‖ σ) = Tr (ρ (log ρ - log σ))`.
 
-* **Joint convexity.** For positive definite arguments the relative entropy is jointly convex,
-  `Matrix.PosDef.relativeEntropy_smul_add_smul_le`, a consequence of its monotonicity under the
+* **Joint convexity.** The relative entropy is jointly convex,
+  `Matrix.relativeEntropy_smul_add_smul_le`, a consequence of its monotonicity under the
   partial trace.
 * **The variational formula.** For Hermitian `L` and positive semidefinite `Y`, Klein's inequality
   `Tr Y - Tr Z ≤ D(Y ‖ Z)` at `Z = exp L`, whose logarithm is `L`, reads
@@ -137,7 +138,8 @@ theorem IsHermitian.concaveOn_re_trace_exp_add_cfc_log {H : Matrix n n ℂ} (hH 
   -- `D(Zᵢ ‖ Aᵢ) = Tr (Zᵢ H)`.
   have hY : (a • Z₁ + b • Z₂).PosSemidef :=
     (hZ₁.posSemidef.smul ha).add (hZ₂.posSemidef.smul hb)
-  have hJ := PosDef.relativeEntropy_smul_add_smul_le hZ₁ hZ₂ hA₁ hA₂ ha hb
+  have hJ := relativeEntropy_smul_add_smul_le hZ₁.posSemidef hZ₂.posSemidef hA₁.posSemidef
+    hA₂.posSemidef ha hb
   rw [hY.1.relativeEntropy_eq_neg_vonNeumannEntropy_sub (hA.ker_mulVecLin_le _),
     hZ₁.1.relativeEntropy_eq_neg_vonNeumannEntropy_sub (hA₁.ker_mulVecLin_le _),
     hZ₂.1.relativeEntropy_eq_neg_vonNeumannEntropy_sub (hA₂.ker_mulVecLin_le _), ← EReal.coe_mul,
