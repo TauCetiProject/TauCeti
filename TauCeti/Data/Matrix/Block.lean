@@ -398,6 +398,7 @@ public theorem dotProduct_blockDiagonal'_mulVec (M : ∀ k, Matrix (m k) (n k) �
 omit [∀ k, Fintype (m k)] in
 /-- The entry `⟨k, i⟩` of `blockDiagonal' M *ᵥ v` is the entry `i` of `M k` applied to the
 restriction of `v` to block `k`. -/
+@[simp]
 public theorem blockDiagonal'_mulVec_apply (M : ∀ k, Matrix (m k) (n k) α) (v : (Σ k, n k) → α)
     (k : o) (i : m k) : (blockDiagonal' M *ᵥ v) ⟨k, i⟩ = (M k *ᵥ fun j ↦ v ⟨k, j⟩) i := by
   simp only [mulVec, dotProduct, Fintype.sum_sigma, blockDiagonal'_apply']
