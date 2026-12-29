@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Distribution.TemperateGrowth
 public import TauCeti.Dynamics.HardSphere.CollisionKernel.Scatter
 public import TauCeti.Dynamics.HardSphere.Maxwellian
 import TauCeti.Analysis.Calculus.MeanValue.PolynomialGrowth
@@ -32,7 +33,9 @@ where `(v', w') = σ_ω(v, w)` are the scattered velocities (`TauCeti.HardSphere
 
 ## Main results
 
-Let `g` be measurable with `|g v| ≤ C exp(−β ‖v‖² / 2)`, where `β > 0`.
+Let `g` be measurable with `|g v| ≤ C exp(−β ‖v‖² / 2)`, where `β > 0`. The convergence, the
+splitting and the bound below hold for every velocity measure `volume` of temperate growth, for
+instance a Haar measure or its restriction to a ball.
 
 * `TauCeti.HardSphere.integrable_collisionKernel_mul_scatter` and
   `TauCeti.HardSphere.integrable_collisionKernel_mul`: the gain and the loss integral converge
@@ -42,7 +45,7 @@ Let `g` be measurable with `|g v| ≤ C exp(−β ‖v‖² / 2)`, where `β > 0
   `TauCeti.HardSphere.collisionOperator_eq_gain_sub_loss_of_integrable` this holds for every `g` for
   which both integrals converge absolutely.
 * `TauCeti.HardSphere.abs_collisionOperator_le`: `|Q(g, g)(v)| ≤ C' (1 + ‖v‖) exp(−β ‖v‖² / 2)`,
-  where the explicit constant `C'` depends only on `C`, `β`, the space and the chosen Haar measure.
+  where the explicit constant `C'` depends only on `C`, `β`, the space and its measure.
   This holds also without measurability.
 * `TauCeti.HardSphere.collisionLoss_eq`: for the canonical volume of a space of dimension `d` the
   loss is `g(v) ω_{d−1} ∫ ‖w − v‖ g(w) dw`, with `ω_{d−1}` the volume of the unit ball of `ℝ^{d−1}`.
@@ -166,11 +169,9 @@ theorem abs_mul_scatter_le {F : Type*} [NormedAddCommGroup F] [InnerProductSpace
     (p : F × F) :
     |g (scatter ν p).1 * g (scatter ν p).2| ≤
       C ^ 2 * (Real.exp (-β * ‖p.1‖ ^ 2 / 2) * Real.exp (-β * ‖p.2‖ ^ 2 / 2)) := by
-  have h := scatter_norm_sq_add ν hν p
   refine (abs_mul_le_mul_exp_neg_mul_sq_norm_div_two hg _ _).trans_eq ?_
-  rw [← Real.exp_add, ← Real.exp_add]
-  congr 2
-  linear_combination (-β / 2) * h
+  simpa only [one_mul, sub_zero] using
+    congrArg (fun x : ℝ ↦ C ^ 2 * x) (mul_exp_neg_mul_norm_sub_sq_scatter_mul 1 β 0 ν hν p)
 
 private theorem collisionKernel_mul_le {F : Type*} [NormedAddCommGroup F]
     [InnerProductSpace ℝ F] {v w : F} {ω : sphere (0 : F) 1} {C β a : ℝ}
@@ -264,11 +265,10 @@ theorem _root_.Measurable.collisionOperator {g : E → ℝ} (hg : Measurable g) 
 
 end General
 
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-  [MeasureSpace E] [BorelSpace E] [(volume : Measure E).IsAddHaarMeasure]
-
 section Gaussian
 
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [MeasureSpace E]
+  [SecondCountableTopology E] [BorelSpace E] [(volume : Measure E).HasTemperateGrowth]
 variable {g : E → ℝ} {C β : ℝ}
 
 /-- A measurable function with the Gaussian bound of the gain and the loss is integrable when
@@ -309,13 +309,15 @@ bound (`β > 0`). -/
 theorem collisionOperator_eq_gain_sub_loss (hβ : 0 < β) (hgm : Measurable g)
     (hg : ∀ v, |g v| ≤ C * Real.exp (-β * ‖v‖ ^ 2 / 2)) (v : E) :
     collisionOperator g v = collisionGain g v - collisionLoss g v :=
+  have := Measure.HasTemperateGrowth.sigmaFinite (volume : Measure E)
   collisionOperator_eq_gain_sub_loss_of_integrable
     (integrable_collisionKernel_mul_scatter hβ hgm hg v)
     (integrable_collisionKernel_mul hβ hgm hg v)
 
+omit [SecondCountableTopology E] in
 /-- **Gaussian bound for the collision operator.** If `|g v| ≤ C exp(−β ‖v‖² / 2)` with
 `β > 0`, then `|Q(g, g)(v)| ≤ C' (1 + ‖v‖) exp(−β ‖v‖² / 2)` with an explicit constant `C'` that
-depends only on `C`, `β`, the space and its Haar measure `volume` (which also normalizes the surface
+depends only on `C`, `β`, the space and its measure `volume` (which also normalizes the surface
 measure `volume.toSphere`). No measurability is needed. -/
 theorem abs_collisionOperator_le (hβ : 0 < β)
     (hg : ∀ v, |g v| ≤ C * Real.exp (-β * ‖v‖ ^ 2 / 2)) (v : E) :

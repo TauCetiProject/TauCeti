@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Distribution.TemperateGrowth
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.Algebra.Order.ToIntervalMod
+public import Mathlib.MeasureTheory.Constructions.HaarToSphere
 import TauCeti.Analysis.PSeries.Shifted
 import TauCeti.Analysis.SpecialFunctions.Gaussian.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
@@ -28,6 +29,11 @@ intervals imply this hypothesis directly.
 Restricting a measure of temperate growth to a set keeps temperate growth
 (`MeasureTheory.Measure.HasTemperateGrowth.restrict`), so for instance Lebesgue measure on a
 half-line defines a tempered distribution, the Heaviside function.
+
+A measure of temperate growth gives finite mass to every ball about `0`
+(`MeasureTheory.Measure.HasTemperateGrowth.measure_closedBall_lt_top`). So it is σ-finite
+(`MeasureTheory.Measure.HasTemperateGrowth.sigmaFinite`), and its surface measure on the unit sphere
+is finite (`MeasureTheory.Measure.HasTemperateGrowth.isFiniteMeasure_toSphere`).
 
 The weight `(1 + ‖x‖) ^ n * exp (-b ‖x‖ ^ 2)` with `b > 0` is integrable against every measure of
 temperate growth on a normed group whose open sets are measurable
@@ -52,6 +58,42 @@ namespace MeasureTheory.Measure
 instance HasTemperateGrowth.restrict {E : Type*} [NormedAddCommGroup E] [MeasurableSpace E]
     (μ : Measure E) [μ.HasTemperateGrowth] (s : Set E) : (μ.restrict s).HasTemperateGrowth :=
   ⟨⟨μ.integrablePower, (integrable_pow_neg_integrablePower μ).restrict⟩⟩
+
+section Finite
+
+variable {E : Type*} [NormedAddCommGroup E] [MeasurableSpace E] (μ : Measure E)
+  [μ.HasTemperateGrowth]
+
+/-- A measure of temperate growth gives finite mass to every ball about `0`. -/
+theorem HasTemperateGrowth.measure_closedBall_lt_top (r : ℝ) :
+    μ (Metric.closedBall 0 r) < ⊤ := by
+  rcases lt_or_ge r 0 with hr | hr
+  · simp [Metric.closedBall_eq_empty.2 hr]
+  refine (measure_mono fun x hx ↦ ?_).trans_lt
+    ((integrable_pow_neg_integrablePower μ).measure_norm_ge_lt_top
+      (Real.rpow_pos_of_pos (by positivity : 0 < 1 + r) (-(μ.integrablePower : ℝ))))
+  have hx : ‖x‖ ≤ r := mem_closedBall_zero_iff.1 hx
+  rw [mem_ofPred_eq, Real.norm_of_nonneg (by positivity)]
+  exact Real.rpow_le_rpow_of_nonpos (by positivity) (by gcongr) (by simp)
+
+/-- A measure of temperate growth is σ-finite. This is not an instance, so that the search for
+`SigmaFinite` does not lead to `HasTemperateGrowth`. -/
+theorem HasTemperateGrowth.sigmaFinite : SigmaFinite μ :=
+  ⟨⟨{ set := fun n : ℕ ↦ Metric.closedBall 0 n
+      set_mem := fun _ ↦ trivial
+      finite := fun n ↦ measure_closedBall_lt_top μ n
+      spanning := Metric.iUnion_closedBall_nat 0 }⟩⟩
+
+/-- The surface measure on the unit sphere of a measure of temperate growth is finite. -/
+instance HasTemperateGrowth.isFiniteMeasure_toSphere [NormedSpace ℝ E] [BorelSpace E] :
+    IsFiniteMeasure μ.toSphere where
+  measure_univ_lt_top := by
+    rw [toSphere_apply_univ']
+    exact ENNReal.mul_lt_top (ENNReal.natCast_lt_top _) <|
+      (measure_mono (sdiff_subset.trans Metric.ball_subset_closedBall)).trans_lt
+        (measure_closedBall_lt_top μ 1)
+
+end Finite
 
 section Gaussian
 

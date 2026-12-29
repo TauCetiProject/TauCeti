@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Dynamics.HardSphere.CollisionOperator.Basic
+import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.MeasureTheory.Measure.Lebesgue.HalfSpaceStrip
 import TauCeti.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
@@ -49,10 +50,7 @@ theorem collisionLoss_standardGaussian :
     rw [Probability.stdGaussian_eq_withDensity_norm,
       MeasureTheory.integral_withDensity_ofReal (by fun_prop) (.of_forall fun _ ↦ by positivity),
       finrank_euclideanSpace_fin, Probability.integral_id_chiMeasure (by positivity) one_pos] at h
-    have hΓ : Real.Gamma ((3 : ℕ) / 2) = √π / 2 := by
-      rw [show ((3 : ℕ) / 2 : ℝ) = 1 / 2 + 1 by norm_num, Real.Gamma_add_one (by norm_num),
-        Real.Gamma_one_half_eq]
-      ring
+    have hΓ : Real.Gamma ((3 : ℕ) / 2) = √π / 2 := by simpa using Real.Gamma_three_halves
     have hΓ' : Real.Gamma (((3 : ℕ) + 1) / 2) = 1 := by
       rw [show (((3 : ℕ) + 1) / 2 : ℝ) = 2 by norm_num, Real.Gamma_two]
     rw [hΓ, hΓ'] at h
@@ -79,10 +77,8 @@ theorem not_integrable_gain_indicator :
           g (scatter (p.2 : EuclideanSpace ℝ (Fin 2)) (0, p.1)).2))
       (volume.prod (volume : Measure (EuclideanSpace ℝ (Fin 2))).toSphere) := by
   intro g h
-  have hne : (volume : Measure (EuclideanSpace ℝ (Fin 2))).toSphere ≠ 0 :=
-    fun h0 ↦ (Measure.toSphere_real_univ_pos
-      (volume : Measure (EuclideanSpace ℝ (Fin 2)))).ne' (by simp [h0])
-  have : (ae (volume : Measure (EuclideanSpace ℝ (Fin 2))).toSphere).NeBot := ae_neBot.2 hne
+  have : (ae (volume : Measure (EuclideanSpace ℝ (Fin 2))).toSphere).NeBot :=
+    ae_neBot.2 (Measure.toSphere_ne_zero _)
   obtain ⟨ω, hω⟩ := h.prod_left_ae.exists
   have hω₁ : ‖(ω : EuclideanSpace ℝ (Fin 2))‖ = 1 := norm_eq_of_mem_sphere ω
   refine (measure_mono ?_).trans_lt (hω.measure_norm_ge_lt_top one_pos) |>.ne
