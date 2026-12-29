@@ -222,10 +222,10 @@ theorem isIso_scalarVectorActionKernelMap (hq : IsDiscrNondegenerate q) :
           (toConv (c.ofConv.comp ((scalarVectorActionKernelMap b).hom : _ →ₐ[R] R[T;T⁻¹]))) =
         toConv (c.ofConv.comp
           ((scalarMap b).hom : coordinateHopfAlgebra b →ₐ[R] R[T;T⁻¹])) := by
-    rw [CommHopfAlgCat.quotientPointsHom_apply, ← mkQuotient_comp_scalarVectorActionKernelMap,
-      ← CommHopfAlgCat.Hom.mapPointsFunctor_app_apply (_ ≫ _),
-      CommHopfAlgCat.Hom.mapPointsFunctor_comp_app_apply,
-      CommHopfAlgCat.Hom.mapPointsFunctor_app_apply, CommHopfAlgCat.Hom.mapPointsFunctor_app_apply]
+    rw [← CommHopfAlgCat.Hom.mapPointsFunctor_app_apply,
+      ← CommHopfAlgCat.Hom.mapPointsFunctor_app_apply,
+      CommHopfAlgCat.mapPointsFunctor_eq_quotientPointsHom_of_mkQuotient_comp _ _ _
+        (mkQuotient_comp_scalarVectorActionKernelMap b)]
   refine ⟨fun c c' h ↦ toConv_comp_scalarMap_injective b ?_, fun p ↦ ?_⟩
   · exact (hcomp c).symm.trans ((congrArg _ h).trans (hcomp c'))
   · obtain ⟨c, hc⟩ := (toConv_comp_vectorActionMap_eq_one_iff b hq _).mp
