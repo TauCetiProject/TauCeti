@@ -157,6 +157,7 @@ theorem nonempty_matrixClutching_kroneckerHom_iso {k n : ℕ} (u : GL (Fin k) C(
           congrArg ((tensorTrivialIso (.const S k) (.const S n)).hom ≫ ·)
             ((congrArg _ hw).trans (matrixClutchingData_iso_hom w).symm)
   rw [matrixClutching_def, matrixClutching_def, matrixClutching_def]
+  -- The product `⊗` of bundles is `tensor` by definition (`tensorObj_def`).
   exact h.map fun e ↦ (clutchingEquivalence 𝕜 sq hm).inverse.mapIso e.symm ≪≫
     (Functor.Monoidal.μIso (clutchingEquivalence 𝕜 sq hm).inverse P Q).symm
 

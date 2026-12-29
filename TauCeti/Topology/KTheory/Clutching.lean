@@ -8,7 +8,6 @@ module
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.StableComponent.Basic
 public import TauCeti.Topology.KTheory.Ring
 public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Clutching.Tensor
-import TauCeti.Analysis.Matrix.GeneralLinearGroup.IdentityComponent
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.StableComponent.Homotopy
 import TauCeti.Topology.Category.TopCat.ClosedEmbedding
 import TauCeti.Topology.Category.TopCat.Normal

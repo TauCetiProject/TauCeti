@@ -88,8 +88,8 @@ def trivialMatrixHom : Matrix (Fin n) (Fin m) C(X, 𝕜) ≃+
     (trivialMatrixHom M).fiberMap x = (M.map (· x)).mulVecLin :=
   (fiberMap_trivialConstHomAddEquiv_symm _ x).trans (Matrix.toLinearMap_mulVecCLM _)
 
-/-- The continuous linear map on the fibre over `x` given by the morphism of a matrix of functions is
-multiplication by the matrix of values at `x`. -/
+/-- The continuous linear map on the fibre over `x` given by the morphism of a matrix of functions
+is multiplication by the matrix of values at `x`. -/
 theorem fiberCLM_trivialMatrixHom_apply (M : Matrix (Fin n) (Fin m) C(X, 𝕜)) (x : X)
     (w : Fin m → 𝕜) : (trivialMatrixHom M).fiberCLM x w = M.map (· x) *ᵥ w :=
   -- By unification of the fibres, see `trivialMatrixHom`.

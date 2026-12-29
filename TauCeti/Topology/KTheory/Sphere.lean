@@ -10,7 +10,6 @@ public import TauCeti.Analysis.CStarAlgebra.ContinuousMap.CircleKTheory
 public import TauCeti.Topology.KTheory.Clutching
 public import TauCeti.Topology.KTheory.Reduced
 public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Clutching.Sphere
-import TauCeti.Analysis.Matrix.GeneralLinearGroup.StableComponent
 
 /-!
 # The complex `K`-theory of the two-sphere
@@ -177,7 +176,7 @@ generator. -/
   simp [sphereEquiv_apply]
 
 /-- The integer part of a class of `K⁰(S²)` is its rank. -/
-@[simp] theorem fst_sphereEquiv_symm (x₀ : OnePoint ℂ) (y : TopologicalKZero ℂ (OnePoint ℂ)) :
+theorem fst_sphereEquiv_symm (x₀ : OnePoint ℂ) (y : TopologicalKZero ℂ (OnePoint ℂ)) :
     (sphereEquiv.symm y).fst = augmentation ℂ x₀ y := by
   rw [← augmentation_sphereEquiv x₀, RingEquiv.apply_symm_apply]
 

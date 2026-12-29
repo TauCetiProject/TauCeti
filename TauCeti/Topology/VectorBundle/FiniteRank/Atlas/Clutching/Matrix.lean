@@ -196,9 +196,10 @@ theorem pullbackMap_matrixClutchingPullbackInlIso_hom_comp (u : GL (Fin n) C(S, 
 /-- A bundle is clutched by `u` exactly when its clutching datum is that of `u`. -/
 theorem nonempty_matrixClutching_iso_iff {u : GL (Fin n) C(S, 𝕜)} {D : FiniteRankAtlas 𝕜 X} :
     Nonempty (matrixClutching sq hm u ≅ D) ↔
-      Nonempty (matrixClutchingData m g u ≅ (clutchingEquivalence 𝕜 sq hm).functor.obj D) :=
+      Nonempty (matrixClutchingData m g u ≅ (clutchingEquivalence 𝕜 sq hm).functor.obj D) := by
+  rw [matrixClutching_def]
   let e := clutchingEquivalence 𝕜 sq hm
-  ⟨fun ⟨a⟩ ↦ ⟨(e.counitIso.app _).symm ≪≫ e.functor.mapIso a⟩,
+  exact ⟨fun ⟨a⟩ ↦ ⟨(e.counitIso.app _).symm ≪≫ e.functor.mapIso a⟩,
     fun ⟨b⟩ ↦ ⟨e.inverse.mapIso b ≪≫ (e.unitIso.app D).symm⟩⟩
 
 /-- **Change of frames.** Two invertible matrices clutch isomorphic bundles exactly when they differ
@@ -208,6 +209,7 @@ theorem nonempty_matrixClutching_iso_matrixClutching_iff {u v : GL (Fin n) C(S, 
       ∃ (a : GL (Fin n) C(A, 𝕜)) (b : GL (Fin n) C(B, 𝕜)),
         v * GeneralLinearGroup.map (ContinuousMap.compRightAlgHom 𝕜 𝕜 m.hom).toRingHom a =
           GeneralLinearGroup.map (ContinuousMap.compRightAlgHom 𝕜 𝕜 g.hom).toRingHom b * u := by
+  rw [matrixClutching_def, matrixClutching_def]
   refine (clutchingEquivalence 𝕜 sq hm).fullyFaithfulInverse.isoEquiv.nonempty_congr.symm.trans <|
     CategoricalPullback.nonempty_iso_iff.trans ?_
   -- The entries of `GeneralLinearGroup.map f a` are by definition the images of those of `a`.
@@ -217,6 +219,8 @@ theorem nonempty_matrixClutching_iso_matrixClutching_iff {u v : GL (Fin n) C(S, 
       (Units.ext_iff (u := v * GeneralLinearGroup.map (ContinuousMap.compRightAlgHom 𝕜 𝕜
         m.hom).toRingHom a) (v := GeneralLinearGroup.map (ContinuousMap.compRightAlgHom 𝕜 𝕜
           g.hom).toRingHom b * u)).symm
+  -- The bundles in the clutching data are literally trivial (`matrixClutchingData_fst` and
+  -- `matrixClutchingData_snd`), so `e` and `f` are automorphisms of trivial bundles.
   constructor
   · rintro ⟨e, f, h⟩
     obtain ⟨a, rfl⟩ := trivialGLIso_surjective e
@@ -303,9 +307,9 @@ theorem nonempty_matrixClutching_blockSumGL_iso (u : GL (Fin k) C(S, 𝕜)) (v :
   have hl := Fin.castAdd_injective k n
   have hr := Fin.natAdd_injective n k
   -- The components of `matrixClutchingDataHom` are by definition the bundle maps of the constant
-  -- matrices, and composites, identities and zero morphisms are formed componentwise. The identities
-  -- above are applied by unification and not by rewriting, since the bundles in the clutching data
-  -- agree with the trivial bundles only after unfolding `matrixClutchingData`.
+  -- matrices, and composites, identities and zero morphisms are formed componentwise. The
+  -- identities above are applied by unification and not by rewriting, since the bundles in the
+  -- clutching data agree with the trivial bundles only after unfolding `matrixClutchingData`.
   let b : BinaryBicone (matrixClutchingData m g u) (matrixClutchingData m g v) :=
     { pt := matrixClutchingData m g (blockSumGL _ (u, v))
       fst := matrixClutchingDataHom _ _ (one_submatrix_castAdd_mul_blockSumGL (u, v)).symm
@@ -366,8 +370,11 @@ variable [R1Space A] [ParacompactSpace A] [RegularSpace B]
 /-- **Homotopic matrices clutch isomorphic bundles**, for `A` R₁ and `S` weakly locally compact. -/
 theorem nonempty_matrixClutching_iso_of_joined [WeaklyLocallyCompactSpace S]
     {u v : GL (Fin n) C(S, 𝕜)} (h : Joined u v) :
-    Nonempty (matrixClutching sq hm u ≅ matrixClutching sq hm v) :=
-  nonempty_clutchingEquivalence_inverse_obj_iso_of_finiteRankAtlasHomotopic sq hm
+    Nonempty (matrixClutching sq hm u ≅ matrixClutching sq hm v) := by
+  rw [matrixClutching_def, matrixClutching_def]
+  -- The gluing isomorphisms of the two data are by definition `trivialGLIso u` and
+  -- `trivialGLIso v`, as pullbacks of trivial bundles are literally trivial (`pullback_trivial`).
+  exact nonempty_clutchingEquivalence_inverse_obj_iso_of_finiteRankAtlasHomotopic sq hm
     (finiteRankAtlasHomotopic_trivialGLIso h)
 
 /-- For `A` R₁ and `S` compact, matrices that differ by an element of the identity component clutch
