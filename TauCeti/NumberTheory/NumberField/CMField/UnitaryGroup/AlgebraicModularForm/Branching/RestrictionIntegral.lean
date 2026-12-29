@@ -15,13 +15,13 @@ import TauCeti.RepresentationTheory.Coinduced.Precomp
 /-!
 # Corank-one branching restriction of algebraic modular forms
 
-Let `E` be a CM field with CM type `Φ`, let `(ν, e)` be a weight of `U(n + 1)^Φ` and `(κ₀, e)` a
+Let `E` be a CM field with CM type `Φ`, let `(ν, e)` be a weight of `U(n + 1)^Φ` and `(κ₀, e₀)` a
 weight of `U(n)^Φ`, and let `br` be a branching matrix intertwining the block inclusion
 `g ↦ glBlockSucc g` of `GL_n(ℂ)^Φ` into `GL_{n+1}(ℂ)^Φ`. Restricting a coinduced function `ψ` on
 the standard definite space of rank `n + 1` along the finite adelic block inclusion
 `g ↦ glBlockSucc g` (`TauCeti.finiteAdelicUnitaryGroup.blockSuccHom`) and applying `br` to its
 Weyl coordinates defines a linear map `TauCeti.CMType.branchingRestriction` to the coinduced
-functions of weight `(κ₀, e)` on rank `n`. It is equivariant for right translation along
+functions of weight `(κ₀, e₀)` on rank `n`. It is equivariant for right translation along
 `blockSuccHom E n`, preserves algebraic modular forms, and carries forms of a level `(K, χ)` to
 forms of level `(J, χ')` for any `J ≤ K.comap (blockSuccHom E n)`, where `χ'` is `χ` pulled back
 along `blockSuccHom E n` (`χ' k = χ (blockSuccHom E n k)`).
@@ -80,13 +80,13 @@ open TauCeti.finiteAdelicUnitaryGroup
 namespace TauCeti.CMType
 
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E] [DecidableEq (InfinitePlace E)]
-  (Φ : CMType E) (n : ℕ) (ν κ₀ : InfinitePlace E → YoungDiagram) (e : InfinitePlace E → ℤ)
+  (Φ : CMType E) (n : ℕ) (ν κ₀ : InfinitePlace E → YoungDiagram) (e e₀ : InfinitePlace E → ℤ)
   [∀ τ, DecidableEq (BoundedSSYT (n + 1) (ν τ))] [∀ τ, DecidableEq (BoundedSSYT n (κ₀ τ))]
 
 local notation "X₁" => FramedHermitianSpace.standard E (Fin (n + 1))
 local notation "X₀" => FramedHermitianSpace.standard E (Fin n)
 local notation "ρ₁" => Φ.schurWeightRep (n + 1) ν e
-local notation "ρ₀" => Φ.schurWeightRep n κ₀ e
+local notation "ρ₀" => Φ.schurWeightRep n κ₀ e₀
 
 /-- Rational block inclusion on the standard definite unitary group. -/
 private def standardBlockSuccHom (E : Type*) [Field E] [NumberField E] [IsCMField E] (n : ℕ) :
@@ -117,17 +117,17 @@ private theorem finiteRationalEmbedding_comp_standardBlockSuccHom (E : Type*) [F
       FramedHermitianSpace.coe_finiteRationalEmbedding_standard, coe_standardBlockSuccHom]
     exact RingHom.map_glBlockSucc (algebraMap E (FiniteAdeleRing (𝓞 E) E)) (γ : GL (Fin n) E)
 
-/-- **Corank-one branching restriction** of coinduced functions on the standard definite space of
-rank `n + 1` to rank `n`: evaluate at `blockSuccHom E n g` and apply the branching matrix `br` to
-the Weyl coordinates. -/
-def branchingRestriction
+/-- The corank-one branching restriction bundled as an intertwining map along `blockSuccHom E n`. -/
+private def branchingRestrictionMap
     (br : Matrix (∀ τ, BoundedSSYT n (κ₀ τ)) (∀ τ, BoundedSSYT (n + 1) (ν τ)) ℂ)
     (hbr : ∀ g : InfinitePlace E → GL (Fin n) ℂ,
       br * (prodSchurRep (R := ℂ) (N := fun _ ↦ n + 1) ν e
           (fun τ ↦ glBlockSucc ℂ n (g τ)) : Matrix _ _ ℂ) =
-        (prodSchurRep (R := ℂ) (N := fun _ ↦ n) κ₀ e g : Matrix _ _ ℂ) * br) :
-    coindV (X₁).finiteRationalEmbedding ((X₁).coefficientRep ρ₁) →ₗ[ℂ]
-      coindV (X₀).finiteRationalEmbedding ((X₀).coefficientRep ρ₀) :=
+        (prodSchurRep (R := ℂ) (N := fun _ ↦ n) κ₀ e₀ g : Matrix _ _ ℂ) * br) :
+    Representation.IntertwiningMap
+      ((coind (X₁).finiteRationalEmbedding ((X₁).coefficientRep ρ₁)).comp (blockSuccHom E n) :
+        Representation ℂ (finiteAdelicUnitaryGroup E (Fin n)) _)
+      (coind (X₀).finiteRationalEmbedding ((X₀).coefficientRep ρ₀)) :=
   let f : Representation.IntertwiningMap
       (((X₁).coefficientRep ρ₁).comp (standardBlockSuccHom E n)) ((X₀).coefficientRep ρ₀) :=
     { toLinearMap :=
@@ -137,7 +137,7 @@ def branchingRestriction
         simp only [LinearMap.comp_apply, MonoidHom.comp_apply]
         rw [WeylCoord.coords_arrowCongr_toLin',
           Φ.coords_coefficientRep_schurWeightRep_standard ν e (standardBlockSuccHom E n γ),
-          Φ.coords_coefficientRep_schurWeightRep_standard κ₀ e γ,
+          Φ.coords_coefficientRep_schurWeightRep_standard κ₀ e₀ γ,
           WeylCoord.coords_arrowCongr_toLin', mulVec_mulVec]
         have hmap : (fun τ ↦ GeneralLinearGroup.map (ComplexEmbedding.conjugate (Φ.embedding τ))
               (standardBlockSuccHom E n γ : GL (Fin (n + 1)) E)) =
@@ -146,11 +146,24 @@ def branchingRestriction
           funext τ
           rw [coe_standardBlockSuccHom, RingHom.map_glBlockSucc]
         rw [hmap, hbr, ← mulVec_mulVec] }
-  ((coindMap (X₀).finiteRationalEmbedding f).comp
+  (coindMap (X₀).finiteRationalEmbedding f).comp
     (coindPrecomp (τ := ((X₁).coefficientRep ρ₁).comp (standardBlockSuccHom E n))
-      (finiteRationalEmbedding_comp_standardBlockSuccHom E n) (fun _ ↦ rfl))).toLinearMap
+      (finiteRationalEmbedding_comp_standardBlockSuccHom E n) (fun _ ↦ rfl))
 
-variable {Φ n ν κ₀ e}
+/-- **Corank-one branching restriction** of coinduced functions on the standard definite space of
+rank `n + 1` to rank `n`: evaluate at `blockSuccHom E n g` and apply the branching matrix `br` to
+the Weyl coordinates. -/
+def branchingRestriction
+    (br : Matrix (∀ τ, BoundedSSYT n (κ₀ τ)) (∀ τ, BoundedSSYT (n + 1) (ν τ)) ℂ)
+    (hbr : ∀ g : InfinitePlace E → GL (Fin n) ℂ,
+      br * (prodSchurRep (R := ℂ) (N := fun _ ↦ n + 1) ν e
+          (fun τ ↦ glBlockSucc ℂ n (g τ)) : Matrix _ _ ℂ) =
+        (prodSchurRep (R := ℂ) (N := fun _ ↦ n) κ₀ e₀ g : Matrix _ _ ℂ) * br) :
+    coindV (X₁).finiteRationalEmbedding ((X₁).coefficientRep ρ₁) →ₗ[ℂ]
+      coindV (X₀).finiteRationalEmbedding ((X₀).coefficientRep ρ₀) :=
+  (Φ.branchingRestrictionMap n ν κ₀ e e₀ br hbr).toLinearMap
+
+variable {Φ n ν κ₀ e e₀}
 
 /-- Evaluating `branchingRestriction` at `g` applies `br` to the coordinates of `ψ` at
 `blockSuccHom E n g`. -/
@@ -160,15 +173,15 @@ theorem branchingRestriction_apply
     (hbr : ∀ g : InfinitePlace E → GL (Fin n) ℂ,
       br * (prodSchurRep (R := ℂ) (N := fun _ ↦ n + 1) ν e
           (fun τ ↦ glBlockSucc ℂ n (g τ)) : Matrix _ _ ℂ) =
-        (prodSchurRep (R := ℂ) (N := fun _ ↦ n) κ₀ e g : Matrix _ _ ℂ) * br)
+        (prodSchurRep (R := ℂ) (N := fun _ ↦ n) κ₀ e₀ g : Matrix _ _ ℂ) * br)
     (ψ : coindV (X₁).finiteRationalEmbedding ((X₁).coefficientRep ρ₁))
     (g : finiteAdelicUnitaryGroup E (Fin n)) :
-    (Φ.branchingRestriction n ν κ₀ e br hbr ψ).val g =
+    (Φ.branchingRestriction n ν κ₀ e e₀ br hbr ψ).val g =
       WeylCoord.ofCoords (br *ᵥ (ψ.val (blockSuccHom E n g)).coords) :=
   WeylCoord.ext <| by
-    simp only [branchingRestriction, IntertwiningMap.coe_toLinearMap, IntertwiningMap.comp_apply,
-      coe_coindMap_apply_apply, coindPrecomp_apply, IntertwiningMap.coe_mk,
-      WeylCoord.coords_arrowCongr_toLin']
+    simp only [branchingRestriction, branchingRestrictionMap, IntertwiningMap.coe_toLinearMap,
+      IntertwiningMap.comp_apply, coe_coindMap_apply_apply, coindPrecomp_apply,
+      IntertwiningMap.coe_mk, WeylCoord.coords_arrowCongr_toLin']
 
 /-- In coordinates, `branchingRestriction` multiplies the value at `blockSuccHom E n g` by `br`. -/
 theorem coords_branchingRestriction_apply
@@ -176,10 +189,10 @@ theorem coords_branchingRestriction_apply
     (hbr : ∀ g : InfinitePlace E → GL (Fin n) ℂ,
       br * (prodSchurRep (R := ℂ) (N := fun _ ↦ n + 1) ν e
           (fun τ ↦ glBlockSucc ℂ n (g τ)) : Matrix _ _ ℂ) =
-        (prodSchurRep (R := ℂ) (N := fun _ ↦ n) κ₀ e g : Matrix _ _ ℂ) * br)
+        (prodSchurRep (R := ℂ) (N := fun _ ↦ n) κ₀ e₀ g : Matrix _ _ ℂ) * br)
     (ψ : coindV (X₁).finiteRationalEmbedding ((X₁).coefficientRep ρ₁))
     (g : finiteAdelicUnitaryGroup E (Fin n)) :
-    ((Φ.branchingRestriction n ν κ₀ e br hbr ψ).val g).coords =
+    ((Φ.branchingRestriction n ν κ₀ e e₀ br hbr ψ).val g).coords =
       br *ᵥ (ψ.val (blockSuccHom E n g)).coords := by
   rw [branchingRestriction_apply]
 
@@ -190,34 +203,32 @@ theorem branchingRestriction_coind
     (hbr : ∀ g : InfinitePlace E → GL (Fin n) ℂ,
       br * (prodSchurRep (R := ℂ) (N := fun _ ↦ n + 1) ν e
           (fun τ ↦ glBlockSucc ℂ n (g τ)) : Matrix _ _ ℂ) =
-        (prodSchurRep (R := ℂ) (N := fun _ ↦ n) κ₀ e g : Matrix _ _ ℂ) * br)
+        (prodSchurRep (R := ℂ) (N := fun _ ↦ n) κ₀ e₀ g : Matrix _ _ ℂ) * br)
     (h : finiteAdelicUnitaryGroup E (Fin n))
     (ψ : coindV (X₁).finiteRationalEmbedding ((X₁).coefficientRep ρ₁)) :
-    Φ.branchingRestriction n ν κ₀ e br hbr
+    Φ.branchingRestriction n ν κ₀ e e₀ br hbr
         (coind (X₁).finiteRationalEmbedding ((X₁).coefficientRep ρ₁) (blockSuccHom E n h) ψ) =
       coind (X₀).finiteRationalEmbedding ((X₀).coefficientRep ρ₀) h
-        (Φ.branchingRestriction n ν κ₀ e br hbr ψ) :=
-  Subtype.ext <| funext fun g ↦ by
-    simp only [branchingRestriction_apply, coe_coind_apply, map_mul]
+        (Φ.branchingRestriction n ν κ₀ e e₀ br hbr ψ) :=
+  IntertwiningMap.isIntertwining _ _ (Φ.branchingRestrictionMap n ν κ₀ e e₀ br hbr) h ψ
 
 /-- **Branching restriction preserves algebraic modular forms**: if `ψ` is an algebraic modular
 form of weight `(ν, e)` on rank `n + 1`, then its branching restriction is an algebraic modular
-form of weight `(κ₀, e)` on rank `n`. -/
+form of weight `(κ₀, e₀)` on rank `n`. -/
 theorem branchingRestriction_mem_algebraicModularForms
     {br : Matrix (∀ τ, BoundedSSYT n (κ₀ τ)) (∀ τ, BoundedSSYT (n + 1) (ν τ)) ℂ}
     {hbr : ∀ g : InfinitePlace E → GL (Fin n) ℂ,
       br * (prodSchurRep (R := ℂ) (N := fun _ ↦ n + 1) ν e
           (fun τ ↦ glBlockSucc ℂ n (g τ)) : Matrix _ _ ℂ) =
-        (prodSchurRep (R := ℂ) (N := fun _ ↦ n) κ₀ e g : Matrix _ _ ℂ) * br}
+        (prodSchurRep (R := ℂ) (N := fun _ ↦ n) κ₀ e₀ g : Matrix _ _ ℂ) * br}
     {ψ : coindV (X₁).finiteRationalEmbedding ((X₁).coefficientRep ρ₁)}
     (hψ : ψ ∈ (X₁).algebraicModularForms ρ₁) :
-    Φ.branchingRestriction n ν κ₀ e br hbr ψ ∈ (X₀).algebraicModularForms ρ₀ := by
-  rw [FramedHermitianSpace.mem_algebraicModularForms_iff] at hψ ⊢
-  obtain ⟨U, hU⟩ := hψ
-  -- The open preimage of the stabilizer `U` under `blockSuccHom E n` stabilizes the restriction.
-  refine ⟨⟨U.toSubgroup.comap (blockSuccHom E n),
-    U.isOpen.preimage (continuous_blockSuccHom E n)⟩, fun k hk g ↦ ?_⟩
-  simp only [branchingRestriction_apply, map_mul, hU (blockSuccHom E n k) hk (blockSuccHom E n g)]
+    Φ.branchingRestriction n ν κ₀ e e₀ br hbr ψ ∈ (X₀).algebraicModularForms ρ₀ := by
+  rw [FramedHermitianSpace.algebraicModularForms_def] at hψ ⊢
+  rw [mem_smoothVectors_iff] at hψ
+  refine (Φ.branchingRestrictionMap n ν κ₀ e e₀ br hbr).apply_mem_smoothVectors ?_
+  rw [mem_smoothVectors_iff, stabilizer_comp]
+  exact hψ.preimage (continuous_blockSuccHom E n)
 
 /-- **Branching restriction preserves level forms** for any subgroup `J` mapping into `K` under
 `blockSuccHom E n`, with the pulled-back character. -/
@@ -226,14 +237,14 @@ theorem branchingRestriction_mem_algebraicModularFormsOfLevel
     {hbr : ∀ g : InfinitePlace E → GL (Fin n) ℂ,
       br * (prodSchurRep (R := ℂ) (N := fun _ ↦ n + 1) ν e
           (fun τ ↦ glBlockSucc ℂ n (g τ)) : Matrix _ _ ℂ) =
-        (prodSchurRep (R := ℂ) (N := fun _ ↦ n) κ₀ e g : Matrix _ _ ℂ) * br}
+        (prodSchurRep (R := ℂ) (N := fun _ ↦ n) κ₀ e₀ g : Matrix _ _ ℂ) * br}
     {K : Subgroup (finiteAdelicUnitaryGroup E (Fin (n + 1)))} {χ : K →* ℂ}
     {J : Subgroup (finiteAdelicUnitaryGroup E (Fin n))} {χ' : J →* ℂ}
     (hJK : J ≤ K.comap (blockSuccHom E n))
     (hχ : ∀ k : J, χ' k = χ ⟨blockSuccHom E n k, hJK k.property⟩)
     {ψ : coindV (X₁).finiteRationalEmbedding ((X₁).coefficientRep ρ₁)}
     (hψ : ψ ∈ (X₁).algebraicModularFormsOfLevel ρ₁ K χ) :
-    Φ.branchingRestriction n ν κ₀ e br hbr ψ ∈ (X₀).algebraicModularFormsOfLevel ρ₀ J χ' := by
+    Φ.branchingRestriction n ν κ₀ e e₀ br hbr ψ ∈ (X₀).algebraicModularFormsOfLevel ρ₀ J χ' := by
   rw [FramedHermitianSpace.mem_algebraicModularFormsOfLevel_iff] at hψ ⊢
   refine ⟨branchingRestriction_mem_algebraicModularForms hψ.1, fun k g ↦ ?_⟩
   apply WeylCoord.ext
@@ -249,16 +260,16 @@ private theorem comp_coords_smul_branchingRestriction {R : Type*} [CommRing R] (
     {hbr : ∀ g : InfinitePlace E → GL (Fin n) ℂ,
       br.map (Int.castRingHom ℂ) * (prodSchurRep (R := ℂ) (N := fun _ ↦ n + 1) ν e
           (fun τ ↦ glBlockSucc ℂ n (g τ)) : Matrix _ _ ℂ) =
-        (prodSchurRep (R := ℂ) (N := fun _ ↦ n) κ₀ e g : Matrix _ _ ℂ) *
+        (prodSchurRep (R := ℂ) (N := fun _ ↦ n) κ₀ e₀ g : Matrix _ _ ℂ) *
           br.map (Int.castRingHom ℂ)}
     (c : ℂ) (ψ : coindV (X₁).finiteRationalEmbedding ((X₁).coefficientRep ρ₁))
     (g : finiteAdelicUnitaryGroup E (Fin n)) :
-    f ∘ ((c • Φ.branchingRestriction n ν κ₀ e (br.map (Int.castRingHom ℂ)) hbr ψ).val g).coords =
+    f ∘ ((c • Φ.branchingRestriction n ν κ₀ e e₀ (br.map (Int.castRingHom ℂ)) hbr ψ).val g).coords =
       f c • (br.map (Int.castRingHom R) *ᵥ (f ∘ (ψ.val (blockSuccHom E n g)).coords)) := by
   ext i
   simp only [Function.comp_apply, Submodule.coe_smul, Pi.smul_apply, WeylCoord.coords_smul,
-    coords_branchingRestriction_apply, smul_eq_mul, map_mul, mulVec, dotProduct, map_sum,
-    map_apply, Int.coe_castRingHom, map_intCast]
+    coords_branchingRestriction_apply, smul_eq_mul, map_mul, f.map_mulVec, Matrix.map_map]
+  rw [← RingHom.coe_comp, RingHom.ext_int (f.comp (Int.castRingHom ℂ)) (Int.castRingHom R)]
 
 /-! ### Archimedean squared Gram norm bound -/
 
@@ -272,7 +283,7 @@ theorem re_star_dotProduct_prodGramMatrix_smul_branchingRestriction_le
     {hbr : ∀ g : InfinitePlace E → GL (Fin n) ℂ,
       br.map (Int.castRingHom ℂ) * (prodSchurRep (R := ℂ) (N := fun _ ↦ n + 1) ν e
           (fun τ ↦ glBlockSucc ℂ n (g τ)) : Matrix _ _ ℂ) =
-        (prodSchurRep (R := ℂ) (N := fun _ ↦ n) κ₀ e g : Matrix _ _ ℂ) *
+        (prodSchurRep (R := ℂ) (N := fun _ ↦ n) κ₀ e₀ g : Matrix _ _ ℂ) *
           br.map (Int.castRingHom ℂ)}
     {C : ℝ}
     (hnorm : ∀ ξ : (∀ τ, BoundedSSYT (n + 1) (ν τ)) → ℂ,
@@ -282,7 +293,7 @@ theorem re_star_dotProduct_prodGramMatrix_smul_branchingRestriction_le
     (σ : ℂ →+* ℂ) (c : ℂ)
     (ψ : coindV (X₁).finiteRationalEmbedding ((X₁).coefficientRep ρ₁))
     (g : finiteAdelicUnitaryGroup E (Fin n)) :
-    let v := σ ∘ ((c • Φ.branchingRestriction n ν κ₀ e (br.map (Int.castRingHom ℂ)) hbr ψ).val
+    let v := σ ∘ ((c • Φ.branchingRestriction n ν κ₀ e e₀ (br.map (Int.castRingHom ℂ)) hbr ψ).val
       g).coords
     let w := σ ∘ (ψ.val (blockSuccHom E n g)).coords
     (star v ⬝ᵥ prodGramMatrix ℂ (fun _ ↦ n) κ₀ *ᵥ v).re ≤
@@ -323,7 +334,7 @@ theorem weylGauge_smul_branchingRestriction_le_of_mul_eq_smul
     {hbrℂ : ∀ g : InfinitePlace E → GL (Fin n) ℂ,
       br.map (Int.castRingHom ℂ) * (prodSchurRep (R := ℂ) (N := fun _ ↦ n + 1) ν e
           (fun τ ↦ glBlockSucc ℂ n (g τ)) : Matrix _ _ ℂ) =
-        (prodSchurRep (R := ℂ) (N := fun _ ↦ n) κ₀ e g : Matrix _ _ ℂ) *
+        (prodSchurRep (R := ℂ) (N := fun _ ↦ n) κ₀ e₀ g : Matrix _ _ ℂ) *
           br.map (Int.castRingHom ℂ)}
     {d : finiteAdelicUnitaryGroup E (Fin (n + 1))} {a : F}
     (hbrF : ∀ g : InfinitePlace E → GL (Fin n) F,
@@ -331,13 +342,14 @@ theorem weylGauge_smul_branchingRestriction_le_of_mul_eq_smul
           (prodSchurRep (R := F) (N := fun _ ↦ n + 1) ν e
             (fun τ ↦ (padicComponents p σp d τ)⁻¹ * glBlockSucc F n (g τ)) :
               Matrix _ _ F) =
-        a • ((prodSchurRep (R := F) (N := fun _ ↦ n) κ₀ e g : Matrix _ _ F) *
+        a • ((prodSchurRep (R := F) (N := fun _ ↦ n) κ₀ e₀ g : Matrix _ _ F) *
             br.map (Int.castRingHom F)))
     {c : ℂ} (hc : ‖j c‖ ≤ ‖a‖)
     (ψ : coindV (X₁).finiteRationalEmbedding ((X₁).coefficientRep ρ₁))
     (g : finiteAdelicUnitaryGroup E (Fin n)) :
-    weylGauge (N := fun _ ↦ n) j κ₀ e (padicComponents p σp) g
-        ((c • Φ.branchingRestriction n ν κ₀ e (br.map (Int.castRingHom ℂ)) hbrℂ ψ).val g).coords ≤
+    weylGauge (N := fun _ ↦ n) j κ₀ e₀ (padicComponents p σp) g
+        ((c • Φ.branchingRestriction n ν κ₀ e e₀
+          (br.map (Int.castRingHom ℂ)) hbrℂ ψ).val g).coords ≤
       weylGauge (N := fun _ ↦ n + 1) j ν e (padicComponents p σp) (blockSuccHom E n g * d)
         (ψ.val (blockSuccHom E n g)).coords := by
   have : IsUltrametricDist F := .of_normedAlgebra ℚ_[p]
@@ -362,7 +374,7 @@ theorem smul_branchingRestriction_mem_integralFormsAt_one_of_mul_eq_smul [IsUltr
     {hbrℂ : ∀ g : InfinitePlace E → GL (Fin n) ℂ,
       br.map (Int.castRingHom ℂ) * (prodSchurRep (R := ℂ) (N := fun _ ↦ n + 1) ν e
           (fun τ ↦ glBlockSucc ℂ n (g τ)) : Matrix _ _ ℂ) =
-        (prodSchurRep (R := ℂ) (N := fun _ ↦ n) κ₀ e g : Matrix _ _ ℂ) *
+        (prodSchurRep (R := ℂ) (N := fun _ ↦ n) κ₀ e₀ g : Matrix _ _ ℂ) *
           br.map (Int.castRingHom ℂ)}
     {d : finiteAdelicUnitaryGroup E (Fin (n + 1))} {a : F}
     (hbrF : ∀ g : InfinitePlace E → GL (Fin n) F,
@@ -370,13 +382,13 @@ theorem smul_branchingRestriction_mem_integralFormsAt_one_of_mul_eq_smul [IsUltr
           (prodSchurRep (R := F) (N := fun _ ↦ n + 1) ν e
             (fun τ ↦ (padicComponents p σp d τ)⁻¹ * glBlockSucc F n (g τ)) :
               Matrix _ _ F) =
-        a • ((prodSchurRep (R := F) (N := fun _ ↦ n) κ₀ e g : Matrix _ _ F) *
+        a • ((prodSchurRep (R := F) (N := fun _ ↦ n) κ₀ e₀ g : Matrix _ _ F) *
             br.map (Int.castRingHom F)))
     {c : ℂ} (hc : ‖j c‖ ≤ ‖a‖)
     {ψ : coindV (X₁).finiteRationalEmbedding ((X₁).coefficientRep ρ₁)}
     (hψ : ψ ∈ Φ.integralFormsAt ν e p j d) :
-    c • Φ.branchingRestriction n ν κ₀ e (br.map (Int.castRingHom ℂ)) hbrℂ ψ ∈
-      Φ.integralFormsAt κ₀ e p j 1 := by
+    c • Φ.branchingRestriction n ν κ₀ e e₀ (br.map (Int.castRingHom ℂ)) hbrℂ ψ ∈
+      Φ.integralFormsAt κ₀ e₀ p j 1 := by
   rw [mem_integralFormsAt] at hψ ⊢
   intro g
   rw [mul_one]
@@ -392,7 +404,7 @@ private theorem intertwining_of_diag
             (fun τ ↦ GeneralLinearGroup.diagonal (Fin.snoc 1 (z τ)) * glBlockSucc F n (g τ)) :
               Matrix _ _ F) =
         (∏ τ, ((z τ ^ b τ : Fˣ) : F)) •
-          ((prodSchurRep (R := F) (N := fun _ ↦ n) κ₀ e g : Matrix _ _ F) *
+          ((prodSchurRep (R := F) (N := fun _ ↦ n) κ₀ e₀ g : Matrix _ _ F) *
             br.map (Int.castRingHom F)))
     {d : finiteAdelicUnitaryGroup E (Fin (n + 1))} {s : InfinitePlace E → Fˣ}
     (hd : ∀ τ, padicComponents p σp d τ = GeneralLinearGroup.diagonal (Fin.snoc 1 (s τ)))
@@ -402,7 +414,7 @@ private theorem intertwining_of_diag
           (fun τ ↦ (padicComponents p σp d τ)⁻¹ * glBlockSucc F n (g τ)) :
             Matrix _ _ F) =
       (∏ τ, (((s τ)⁻¹ ^ b τ : Fˣ) : F)) •
-        ((prodSchurRep (R := F) (N := fun _ ↦ n) κ₀ e g : Matrix _ _ F) *
+        ((prodSchurRep (R := F) (N := fun _ ↦ n) κ₀ e₀ g : Matrix _ _ F) *
           br.map (Int.castRingHom F)) := by
   have hd_inv (τ : InfinitePlace E) :
       (padicComponents p σp d τ)⁻¹ = GeneralLinearGroup.diagonal (Fin.snoc 1 (s τ)⁻¹) := by
@@ -415,14 +427,14 @@ private theorem intertwining_of_one
       br.map (Int.castRingHom F) *
           (prodSchurRep (R := F) (N := fun _ ↦ n + 1) ν e
             (fun τ ↦ glBlockSucc F n (g τ)) : Matrix _ _ F) =
-        (prodSchurRep (R := F) (N := fun _ ↦ n) κ₀ e g : Matrix _ _ F) *
+        (prodSchurRep (R := F) (N := fun _ ↦ n) κ₀ e₀ g : Matrix _ _ F) *
           br.map (Int.castRingHom F))
     (g : InfinitePlace E → GL (Fin n) F) :
     br.map (Int.castRingHom F) *
         (prodSchurRep (R := F) (N := fun _ ↦ n + 1) ν e
           (fun τ ↦ (padicComponents p σp (1 : finiteAdelicUnitaryGroup E (Fin (n + 1))) τ)⁻¹ *
             glBlockSucc F n (g τ)) : Matrix _ _ F) =
-      (1 : F) • ((prodSchurRep (R := F) (N := fun _ ↦ n) κ₀ e g : Matrix _ _ F) *
+      (1 : F) • ((prodSchurRep (R := F) (N := fun _ ↦ n) κ₀ e₀ g : Matrix _ _ F) *
           br.map (Int.castRingHom F)) := by
   simpa only [map_one, Pi.one_apply, inv_one, one_mul, one_smul] using hbrF g
 
@@ -437,7 +449,7 @@ theorem weylGauge_smul_branchingRestriction_le_of_diag
     {hbrℂ : ∀ g : InfinitePlace E → GL (Fin n) ℂ,
       br.map (Int.castRingHom ℂ) * (prodSchurRep (R := ℂ) (N := fun _ ↦ n + 1) ν e
           (fun τ ↦ glBlockSucc ℂ n (g τ)) : Matrix _ _ ℂ) =
-        (prodSchurRep (R := ℂ) (N := fun _ ↦ n) κ₀ e g : Matrix _ _ ℂ) *
+        (prodSchurRep (R := ℂ) (N := fun _ ↦ n) κ₀ e₀ g : Matrix _ _ ℂ) *
           br.map (Int.castRingHom ℂ)}
     {b : InfinitePlace E → ℤ}
     (hbrF : ∀ (g : InfinitePlace E → GL (Fin n) F) (z : InfinitePlace E → Fˣ),
@@ -446,15 +458,16 @@ theorem weylGauge_smul_branchingRestriction_le_of_diag
             (fun τ ↦ GeneralLinearGroup.diagonal (Fin.snoc 1 (z τ)) * glBlockSucc F n (g τ)) :
               Matrix _ _ F) =
         (∏ τ, ((z τ ^ b τ : Fˣ) : F)) •
-          ((prodSchurRep (R := F) (N := fun _ ↦ n) κ₀ e g : Matrix _ _ F) *
+          ((prodSchurRep (R := F) (N := fun _ ↦ n) κ₀ e₀ g : Matrix _ _ F) *
             br.map (Int.castRingHom F)))
     {d : finiteAdelicUnitaryGroup E (Fin (n + 1))} {s : InfinitePlace E → Fˣ}
     (hd : ∀ τ, padicComponents p σp d τ = GeneralLinearGroup.diagonal (Fin.snoc 1 (s τ)))
     {c : ℂ} (hc : ‖j c‖ ≤ ‖∏ τ, (((s τ)⁻¹ ^ b τ : Fˣ) : F)‖)
     (ψ : coindV (X₁).finiteRationalEmbedding ((X₁).coefficientRep ρ₁))
     (g : finiteAdelicUnitaryGroup E (Fin n)) :
-    weylGauge (N := fun _ ↦ n) j κ₀ e (padicComponents p σp) g
-        ((c • Φ.branchingRestriction n ν κ₀ e (br.map (Int.castRingHom ℂ)) hbrℂ ψ).val g).coords ≤
+    weylGauge (N := fun _ ↦ n) j κ₀ e₀ (padicComponents p σp) g
+        ((c • Φ.branchingRestriction n ν κ₀ e e₀
+          (br.map (Int.castRingHom ℂ)) hbrℂ ψ).val g).coords ≤
       weylGauge (N := fun _ ↦ n + 1) j ν e (padicComponents p σp) (blockSuccHom E n g * d)
         (ψ.val (blockSuccHom E n g)).coords :=
   weylGauge_smul_branchingRestriction_le_of_mul_eq_smul p j
@@ -468,7 +481,7 @@ theorem smul_branchingRestriction_mem_integralFormsAt_one_of_diag [IsUltrametric
     {hbrℂ : ∀ g : InfinitePlace E → GL (Fin n) ℂ,
       br.map (Int.castRingHom ℂ) * (prodSchurRep (R := ℂ) (N := fun _ ↦ n + 1) ν e
           (fun τ ↦ glBlockSucc ℂ n (g τ)) : Matrix _ _ ℂ) =
-        (prodSchurRep (R := ℂ) (N := fun _ ↦ n) κ₀ e g : Matrix _ _ ℂ) *
+        (prodSchurRep (R := ℂ) (N := fun _ ↦ n) κ₀ e₀ g : Matrix _ _ ℂ) *
           br.map (Int.castRingHom ℂ)}
     {b : InfinitePlace E → ℤ}
     (hbrF : ∀ (g : InfinitePlace E → GL (Fin n) F) (z : InfinitePlace E → Fˣ),
@@ -477,15 +490,15 @@ theorem smul_branchingRestriction_mem_integralFormsAt_one_of_diag [IsUltrametric
             (fun τ ↦ GeneralLinearGroup.diagonal (Fin.snoc 1 (z τ)) * glBlockSucc F n (g τ)) :
               Matrix _ _ F) =
         (∏ τ, ((z τ ^ b τ : Fˣ) : F)) •
-          ((prodSchurRep (R := F) (N := fun _ ↦ n) κ₀ e g : Matrix _ _ F) *
+          ((prodSchurRep (R := F) (N := fun _ ↦ n) κ₀ e₀ g : Matrix _ _ F) *
             br.map (Int.castRingHom F)))
     {d : finiteAdelicUnitaryGroup E (Fin (n + 1))} {s : InfinitePlace E → Fˣ}
     (hd : ∀ τ, padicComponents p σp d τ = GeneralLinearGroup.diagonal (Fin.snoc 1 (s τ)))
     {c : ℂ} (hc : ‖j c‖ ≤ ‖∏ τ, (((s τ)⁻¹ ^ b τ : Fˣ) : F)‖)
     {ψ : coindV (X₁).finiteRationalEmbedding ((X₁).coefficientRep ρ₁)}
     (hψ : ψ ∈ Φ.integralFormsAt ν e p j d) :
-    c • Φ.branchingRestriction n ν κ₀ e (br.map (Int.castRingHom ℂ)) hbrℂ ψ ∈
-      Φ.integralFormsAt κ₀ e p j 1 :=
+    c • Φ.branchingRestriction n ν κ₀ e e₀ (br.map (Int.castRingHom ℂ)) hbrℂ ψ ∈
+      Φ.integralFormsAt κ₀ e₀ p j 1 :=
   smul_branchingRestriction_mem_integralFormsAt_one_of_mul_eq_smul p j
     (intertwining_of_diag p j hbrF hd) hc hψ
 
@@ -498,19 +511,20 @@ theorem weylGauge_smul_branchingRestriction_le
     {hbrℂ : ∀ g : InfinitePlace E → GL (Fin n) ℂ,
       br.map (Int.castRingHom ℂ) * (prodSchurRep (R := ℂ) (N := fun _ ↦ n + 1) ν e
           (fun τ ↦ glBlockSucc ℂ n (g τ)) : Matrix _ _ ℂ) =
-        (prodSchurRep (R := ℂ) (N := fun _ ↦ n) κ₀ e g : Matrix _ _ ℂ) *
+        (prodSchurRep (R := ℂ) (N := fun _ ↦ n) κ₀ e₀ g : Matrix _ _ ℂ) *
           br.map (Int.castRingHom ℂ)}
     (hbrF : ∀ g : InfinitePlace E → GL (Fin n) F,
       br.map (Int.castRingHom F) *
           (prodSchurRep (R := F) (N := fun _ ↦ n + 1) ν e
             (fun τ ↦ glBlockSucc F n (g τ)) : Matrix _ _ F) =
-        (prodSchurRep (R := F) (N := fun _ ↦ n) κ₀ e g : Matrix _ _ F) *
+        (prodSchurRep (R := F) (N := fun _ ↦ n) κ₀ e₀ g : Matrix _ _ F) *
           br.map (Int.castRingHom F))
     {c : ℂ} (hc : ‖j c‖ ≤ 1)
     (ψ : coindV (X₁).finiteRationalEmbedding ((X₁).coefficientRep ρ₁))
     (g : finiteAdelicUnitaryGroup E (Fin n)) :
-    weylGauge (N := fun _ ↦ n) j κ₀ e (padicComponents p σp) g
-        ((c • Φ.branchingRestriction n ν κ₀ e (br.map (Int.castRingHom ℂ)) hbrℂ ψ).val g).coords ≤
+    weylGauge (N := fun _ ↦ n) j κ₀ e₀ (padicComponents p σp) g
+        ((c • Φ.branchingRestriction n ν κ₀ e e₀
+          (br.map (Int.castRingHom ℂ)) hbrℂ ψ).val g).coords ≤
       weylGauge (N := fun _ ↦ n + 1) j ν e (padicComponents p σp) (blockSuccHom E n g)
         (ψ.val (blockSuccHom E n g)).coords := by
   simpa only [mul_one] using
@@ -525,19 +539,19 @@ theorem smul_branchingRestriction_mem_integralFormsAt_one [IsUltrametricDist F]
     {hbrℂ : ∀ g : InfinitePlace E → GL (Fin n) ℂ,
       br.map (Int.castRingHom ℂ) * (prodSchurRep (R := ℂ) (N := fun _ ↦ n + 1) ν e
           (fun τ ↦ glBlockSucc ℂ n (g τ)) : Matrix _ _ ℂ) =
-        (prodSchurRep (R := ℂ) (N := fun _ ↦ n) κ₀ e g : Matrix _ _ ℂ) *
+        (prodSchurRep (R := ℂ) (N := fun _ ↦ n) κ₀ e₀ g : Matrix _ _ ℂ) *
           br.map (Int.castRingHom ℂ)}
     (hbrF : ∀ g : InfinitePlace E → GL (Fin n) F,
       br.map (Int.castRingHom F) *
           (prodSchurRep (R := F) (N := fun _ ↦ n + 1) ν e
             (fun τ ↦ glBlockSucc F n (g τ)) : Matrix _ _ F) =
-        (prodSchurRep (R := F) (N := fun _ ↦ n) κ₀ e g : Matrix _ _ F) *
+        (prodSchurRep (R := F) (N := fun _ ↦ n) κ₀ e₀ g : Matrix _ _ F) *
           br.map (Int.castRingHom F))
     {c : ℂ} (hc : ‖j c‖ ≤ 1)
     {ψ : coindV (X₁).finiteRationalEmbedding ((X₁).coefficientRep ρ₁)}
     (hψ : ψ ∈ Φ.integralFormsAt ν e p j 1) :
-    c • Φ.branchingRestriction n ν κ₀ e (br.map (Int.castRingHom ℂ)) hbrℂ ψ ∈
-      Φ.integralFormsAt κ₀ e p j 1 :=
+    c • Φ.branchingRestriction n ν κ₀ e e₀ (br.map (Int.castRingHom ℂ)) hbrℂ ψ ∈
+      Φ.integralFormsAt κ₀ e₀ p j 1 :=
   smul_branchingRestriction_mem_integralFormsAt_one_of_mul_eq_smul p j (d := 1) (a := (1 : F))
     (intertwining_of_one p j hbrF) (by simpa only [norm_one] using hc) hψ
 

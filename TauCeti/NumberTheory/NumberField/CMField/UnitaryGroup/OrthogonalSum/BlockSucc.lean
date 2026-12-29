@@ -127,17 +127,14 @@ variable (E : Type*) [Field E] [NumberField E] [IsCMField E] (n : ℕ)
 the upper-left block and fixing the last basis vector. -/
 noncomputable def blockSuccHom :
     finiteAdelicUnitaryGroup E (Fin n) →* finiteAdelicUnitaryGroup E (Fin (n + 1)) :=
-  ((glBlockSucc (FiniteAdeleRing (𝓞 E) E) n).comp
-    (finiteAdelicUnitaryGroup E (Fin n)).subtype).codRestrict
-      (finiteAdelicUnitaryGroup E (Fin (n + 1))) fun g ↦
-    glBlockSucc_mem_unitarySubgroup (FiniteAdeleRing (𝓞 E) E) n g.property
+  (Unitary.map (glBlockSuccStar (FiniteAdeleRing (𝓞 E) E) n)).toMonoidHom
 
 /-- The finite block inclusion acts on matrices as `glBlockSucc`. -/
 @[simp]
 theorem coe_blockSuccHom (g : finiteAdelicUnitaryGroup E (Fin n)) :
     (blockSuccHom E n g : GL (Fin (n + 1)) (FiniteAdeleRing (𝓞 E) E)) =
       glBlockSucc (FiniteAdeleRing (𝓞 E) E) n g :=
-  (rfl)
+  coe_glBlockSuccStar (FiniteAdeleRing (𝓞 E) E) n g
 
 /-- Reindexing the finite adelic block-diagonal point `diag(g, 1)` along `finSumUnitEquiv n` gives
 `blockSuccHom E n g`. -/
@@ -150,14 +147,17 @@ theorem reindexGL_sumHom_one (g : finiteAdelicUnitaryGroup E (Fin n)) :
   exact reindexGL_fromBlocksGL_one _ _ _
 
 /-- The finite block inclusion is injective. -/
-theorem blockSuccHom_injective : Function.Injective (blockSuccHom E n) := fun g h hgh ↦
-  Subtype.ext <| glBlockSucc_injective (FiniteAdeleRing (𝓞 E) E) n <| by
-    simpa only [coe_blockSuccHom] using congrArg Subtype.val hgh
+theorem blockSuccHom_injective : Function.Injective (blockSuccHom E n) :=
+  Unitary.map_injective (f := glBlockSuccStar (FiniteAdeleRing (𝓞 E) E) n) <| by
+    simpa only [Function.Injective, coe_glBlockSuccStar] using
+      glBlockSucc_injective (FiniteAdeleRing (𝓞 E) E) n
 
 /-- The finite block inclusion is continuous. -/
 @[fun_prop]
 theorem continuous_blockSuccHom : Continuous (blockSuccHom E n) :=
-  continuous_induced_rng.2 <| continuous_glBlockSucc.comp continuous_subtypeVal
+  continuous_induced_rng.2 <| by
+    simpa only [Function.comp_def, coe_blockSuccHom] using
+      (continuous_glBlockSucc (R := FiniteAdeleRing (𝓞 E) E) (n := n)).comp continuous_subtypeVal
 
 end finiteAdelicUnitaryGroup
 
