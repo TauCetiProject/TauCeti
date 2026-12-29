@@ -16,14 +16,13 @@ import TauCeti.Order.Compare
 /-!
 # Divisible ordered abelian groups
 
-An ordered abelian group, written multiplicatively, in which every element has an `n`-th root for
-every `n ≠ 0` is densely ordered. If it is also nontrivial, then finitely many inequalities
-`g * c ^ k ≤ 1` in one unknown `c` can be solved as soon as they can be solved in some other ordered
-abelian group in which the coefficients `g` satisfy the same inequalities.
+In a nontrivial ordered abelian group, written multiplicatively, in which every element has an
+`n`-th root for every `n ≠ 0`, finitely many inequalities `g * c ^ k ≤ 1` in one unknown `c` can be
+solved as soon as they can be solved in some other ordered abelian group in which the coefficients
+`g` satisfy the same inequalities.
 
-## Main results
+## Main result
 
-* `TauCeti.denselyOrdered_of_isRootableBy`: a divisible ordered abelian group is densely ordered.
 * `TauCeti.exists_forall_mul_zpow_le_one_iff_mul_zpow_le_one`: let `p : G →* M` and `q : G →* N`
   be homomorphisms to ordered abelian groups with `p g ≤ 1 ↔ q g ≤ 1` for all `g`, and let `N` be
   nontrivial and divisible. For every `b : M` and every finite set of pairs `(g, k)` there is
@@ -37,16 +36,6 @@ elimination of one quantifier in the theory of nontrivial divisible ordered abel
 public section
 
 namespace TauCeti
-
-/-- An ordered abelian group in which every element has an `n`-th root for every `n ≠ 0` is densely
-ordered. -/
-@[to_additive /-- An ordered abelian group in which every element is divisible by every `n ≠ 0` is
-densely ordered. -/]
-theorem denselyOrdered_of_isRootableBy (Γ : Type*) [CommGroup Γ] [LinearOrder Γ]
-    [IsOrderedMonoid Γ] [IsRootableBy Γ ℕ] : DenselyOrdered Γ where
-  dense a b hab := by
-    obtain ⟨m, hm⟩ := IsRootableBy.exists_root (a * b) (two_ne_zero (α := ℕ))
-    exact ⟨m, mem_Ioo_of_sq_eq_mul hab hm⟩
 
 /-- **Solving finitely many inequalities in one unknown.** Let `p : G →* M` and `q : G →* N` be
 homomorphisms to ordered abelian groups that send the same elements of `G` below `1`, where `N` is
@@ -63,7 +52,9 @@ theorem exists_forall_mul_zpow_le_one_iff_mul_zpow_le_one {G M N : Type*} [Group
     {p : G →* M} {q : G →* N} (hpq : ∀ g, p g ≤ 1 ↔ q g ≤ 1) (S : Finset (G × ℤ)) (b : M) :
     ∃ c : N, ∀ s ∈ S, p s.1 * b ^ s.2 ≤ 1 ↔ q s.1 * c ^ s.2 ≤ 1 := by
   classical
-  have := denselyOrdered_of_isRootableBy N
+  have : DenselyOrdered N := denselyOrdered_of_forall_isSquare fun x =>
+    (isSquare_iff_exists_sq x).2 <|
+      (IsRootableBy.exists_root x two_ne_zero).imp fun _ h => h.symm
   -- A common multiple `n` of the nonzero exponents.
   let n : ℕ := ∏ s ∈ S with s.2 ≠ 0, s.2.natAbs
   have hn : 0 < n := Finset.prod_pos fun s hs => Int.natAbs_pos.2 (Finset.mem_filter.1 hs).2
