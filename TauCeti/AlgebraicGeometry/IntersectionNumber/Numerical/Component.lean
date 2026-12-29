@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.IdealSheaf.Over
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Sequence
 public import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
 public import TauCeti.AlgebraicGeometry.IntersectionNumber.Numerical.Basic
+import TauCeti.AlgebraicGeometry.IdealSheaf.GenericPoint
 import TauCeti.AlgebraicGeometry.IdealSheaf.PushforwardSubscheme
 import TauCeti.AlgebraicGeometry.LineBundle.TensorProduct
 import TauCeti.AlgebraicGeometry.Modules.FinitePresentation.Devissage
@@ -20,6 +21,7 @@ import TauCeti.AlgebraicGeometry.Modules.Stalk.Iso
 import TauCeti.AlgebraicGeometry.Modules.Stalk.Pushforward
 import TauCeti.AlgebraicGeometry.Noetherian
 import TauCeti.AlgebraicGeometry.Scheme.KrullDimension
+import TauCeti.CategoryTheory.Comma.Over.OverClass
 import TauCeti.Topology.KrullDimension.Basic
 import TauCeti.Topology.KrullDimension.Irreducible
 
@@ -98,19 +100,10 @@ theorem eulerIntersectionNumber_pullback_vanishingIdeal (i : Z ⟶ X) [IsClosedI
     LineBundleClass.eulerIntersectionNumber k (fun j ↦ LineBundleClass.pullback
         (vanishingIdeal ⟨closure {i (genericPoint Z)}, isClosed_closure⟩).subschemeι (a j)) =
       LineBundleClass.eulerIntersectionNumber k fun j ↦ LineBundleClass.pullback i (a j) := by
-  let C : Closeds X := ⟨closure {i (genericPoint Z)}, isClosed_closure⟩
-  have hC : Set.range i = C := by
-    have h := (genericPoint_spec Z).image i.continuous
-    rw [Set.image_univ, i.isClosedEmbedding.isClosed_range.closure_eq] at h
-    exact h.def.symm
-  let e := IsClosedImmersion.lift (vanishingIdeal C).subschemeι i
-    (by simpa using Scheme.IdealSheafData.vanishingIdeal_le_ker_of_range_subset i hC.le)
-  have he : e ≫ (vanishingIdeal C).subschemeι = i := IsClosedImmersion.lift_fac _ _ _
-  have : IsIso e := i.isIso_lift_subschemeι_vanishingIdeal hC
-  have : e.IsOver (Spec (.of k)) :=
-    ⟨by rw [Scheme.IdealSheafData.over_eq_subschemeι_comp, reassoc_of% he, comp_over]⟩
-  simp only [← he, ← LineBundleClass.pullback_comp]
-  exact (LineBundleClass.eulerIntersectionNumber_pullback_of_isIso k e _).symm
+  obtain ⟨e, _, he⟩ := i.exists_isIso_subschemeι_closure_genericPoint
+  have : e.IsOver (Spec (.of k)) := homIsOver_of_comp_eq _ he
+  rw [← LineBundleClass.eulerIntersectionNumber_pullback_of_isIso k e]
+  simp only [LineBundleClass.pullback_comp, he]
 
 /-- For a point `z` of a closed subscheme `i : Z ⟶ X`, the numerical intersection numbers along the
 reduced closures of `z` in `Z` and of `i z` in `X` agree. -/

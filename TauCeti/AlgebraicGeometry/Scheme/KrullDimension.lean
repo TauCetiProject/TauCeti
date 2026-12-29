@@ -340,20 +340,17 @@ theorem topologicalKrullDim_preimage_pullback_fst_eq_of_field {k : Type u} [Fiel
   let φ := Spec.map (CommRingCat.ofHom (algebraMap k K))
   let π := pullback.fst G.hom φ
   let I := Scheme.IdealSheafData.vanishingIdeal Z
-  have hr : Set.range I.subschemeι = (Z : Set G.left) := by
-    rw [I.range_subschemeι, Scheme.IdealSheafData.coe_support_vanishingIdeal]
-  have hl : Set.range (I.comap π).subschemeι = π ⁻¹' (Z : Set G.left) := by
-    rw [Scheme.IdealSheafData.range_subschemeι, Scheme.IdealSheafData.support_comap]
-    exact congrArg (Set.preimage π) (Scheme.IdealSheafData.coe_support_vanishingIdeal Z)
+  have hI : (I.support : Set G.left) = Z := Scheme.IdealSheafData.coe_support_vanishingIdeal Z
+  have hπ : ((I.comap π).support : Set _) = π ⁻¹' (Z : Set G.left) := by
+    rw [Scheme.IdealSheafData.support_comap]
+    exact congrArg (Set.preimage π) hI
   calc
-    _ = topologicalKrullDim (Set.range (I.comap π).subschemeι) :=
-      congrArg (fun W : Set _ ↦ topologicalKrullDim W) hl.symm
-    _ = topologicalKrullDim (I.comap π).subscheme :=
-      topologicalKrullDim_range_of_isPreimmersion _
+    _ = topologicalKrullDim (I.comap π).subscheme := by
+      rw [Scheme.IdealSheafData.topologicalKrullDim_subscheme, hπ]
     _ = _ := (I.comapPullbackFstIso G.hom φ).hom.homeomorph.isHomeomorph.topologicalKrullDim_eq
     _ = _ := topologicalKrullDim_pullback_Spec_map_of_field (L := K) (I.subschemeι ≫ G.hom)
-    _ = _ := (topologicalKrullDim_range_of_isPreimmersion I.subschemeι).symm.trans
-      (congrArg (fun W : Set G.left ↦ topologicalKrullDim W) hr)
+    _ = _ := I.topologicalKrullDim_subscheme.trans
+      (congrArg (fun W : Set G.left ↦ topologicalKrullDim W) hI)
 
 /-- **Dimension under extension of the base field, for a cartesian square.** If `X'` is the base
 change of a scheme `X` locally of finite type over a field `K` along `Spec K' ⟶ Spec K`, then

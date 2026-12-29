@@ -70,10 +70,8 @@ example (a : Empty → LineBundleClass (Spec (.of k[ε]))) (x : Spec (.of k[ε])
   let f : k[ε] →ₐ[k] k := TrivSqZeroExt.fstHom k k k
   let i : Spec (.of k) ⟶ Spec (.of k[ε]) := Spec.map (CommRingCat.ofHom f.toRingHom)
   have : IsClosedImmersion i := .spec_of_surjective _ fun c ↦ ⟨TrivSqZeroExt.inl c, rfl⟩
-  have : i.IsOver (Spec (.of k)) := ⟨by
-    refine (Spec.map_comp _ _).symm.trans (congrArg Spec.map ?_)
-    ext c
-    exact f.commutes c⟩
+  have : i.IsOver (Spec (.of k)) :=
+    inferInstanceAs ((Spec.map (CommRingCat.ofHom f.toRingHom)).IsOver _)
   have hx : i (genericPoint (Spec (.of k))) = x :=
     Subsingleton.elim (α := PrimeSpectrum k[ε]) _ _
   subst hx
@@ -105,12 +103,6 @@ theorem eulerIntersectionNumber_planeCurve (hV : Module.finrank k V = 3)
   rw [eulerIntersectionNumber_eq_eulerDegree k (hI.topologicalKrullDim_subscheme_le (d := 1)
     (topologicalKrullDim_proj_le_of_finrank_eq_succ (n := 2) hV))]
   simpa using eulerDegree_pullback_zpow_twistingSheaf_one_projectivePlane hV hI hd 1
-
-/-- The ideal sheaf of a line has the class of `𝒪(-1)`, written as a power of `𝒪(1)`. -/
-theorem mk_toInvertibleSheaf_hyperplaneIdeal_eq_zpow {v : V} (hv : v ≠ 0) :
-    LineBundleClass.mk (isEffectiveCartier_hyperplaneIdeal k hv).toInvertibleSheaf =
-      LineBundleClass.mk ⟨Proj.twistingSheaf 𝒮 1, inferInstance⟩ ^ (-1 : ℤ) := by
-  rw [mk_toInvertibleSheaf_hyperplaneIdeal hv, lineBundleClass_twistingSheaf_eq_zpow k V (-1)]
 
 /-- A line in the plane has `𝒪(1)`-degree `1`. -/
 theorem eulerIntersectionNumber_line (hV : Module.finrank k V = 3) {v : V} (hv : v ≠ 0) :
