@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.TypeAHeckeAlgebra.SignedCheckedR.L2
 public import TauCeti.Data.Finset.Inversions
 import TauCeti.Analysis.Normed.Lp.Diagonal.Positive
-import TauCeti.Data.Fintype.Fiber.Basic
 
 /-!
 # Inversion gauge on Hilbert word spaces
@@ -77,9 +76,8 @@ variable [DecidableEq (Fin n → ι)]
 theorem inversionGauge_mul_mul_inversionGauge_single_apply (u v : Fin n → ι) :
     (inversionGauge 𝕜 ι n * X * inversionGauge 𝕜 ι n) (lp.single 2 v 1) u =
       (-1 : 𝕜) ^ (#(univ.inversions u) + #(univ.inversions v)) * X (lp.single 2 v 1) u := by
-  simp only [mul_apply_eq_comp, inversionGauge_single, inversionGauge_apply, pow_add]
-  rw [← smul_eq_mul _ (1 : 𝕜), lp.single_smul, map_smul]
-  simp [mul_assoc]
+  unfold inversionGauge
+  simp only [lp.diagonalCLM_mul_mul_diagonalCLM_single_apply, lp.coe_mk, pow_add]
 
 /-- Every diagonal matrix coefficient is preserved, hence so is any diagonal state. -/
 @[simp↓]
@@ -109,13 +107,13 @@ theorem inversionGauge_mul_mul_inversionGauge_single_apply_append
   · subst b
     by_cases h : X (lp.single 2 v 1) u = 0
     · simp [h]
-    obtain ⟨σ, rfl⟩ := Function.exists_perm_of_map_univ_eq (hX h)
-    have cross : (∑ i, #{j | a j < (v ∘ σ) i}) = ∑ i, #{j | a j < v i} :=
-      Equiv.sum_comp σ fun i ↦ #{j | a j < v i}
-    rw [card_univ_inversions_append, card_univ_inversions_append, cross]
-    rw [add_assoc _ _ (#(univ.inversions a)), add_assoc (#(univ.inversions v)),
-      add_add_add_comm]
-    simp [← two_mul, pow_add, pow_mul]
+    have diff := card_univ_inversions_append_add_eq_of_map_eq a (hX h)
+    have exponents : #(univ.inversions (Fin.append u a)) + #(univ.inversions (Fin.append v a)) +
+        2 * #(univ.inversions v) = #(univ.inversions u) + #(univ.inversions v) +
+        2 * #(univ.inversions (Fin.append v a)) := by omega
+    have signs := congrArg (fun k : ℕ ↦ (-1 : 𝕜) ^ k) exponents
+    simp only [pow_add, pow_mul, neg_one_sq, one_pow, mul_one] at signs
+    simp only [↓reduceIte, pow_add, signs]
   · simp [hab]
 
 end Coefficients

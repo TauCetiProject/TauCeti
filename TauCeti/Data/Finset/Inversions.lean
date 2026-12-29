@@ -448,6 +448,18 @@ theorem card_univ_inversions_append {m : ℕ} (u : Fin m → β) (v : Fin n → 
   simp [split, Fin.sum_univ_add, h, fun i j ↦ (h i j).not_gt, sum_add_distrib,
     -sum_boole, card_filter, add_assoc, (Fin.strictMono_castAdd n).lt_iff_lt]
 
+/-- Appending a common tail preserves the difference of inversion counts of words
+with the same multiset of letters. -/
+theorem card_univ_inversions_append_add_eq_of_map_eq {m : ℕ} {u v : Fin m → β}
+    (a : Fin n → β) (h : univ.val.map u = univ.val.map v) :
+    #(univ.inversions (Fin.append u a)) + #(univ.inversions v) =
+      #(univ.inversions (Fin.append v a)) + #(univ.inversions u) := by
+  have cross : (∑ i, #{j | a j < u i}) = ∑ i, #{j | a j < v i} := by
+    simpa only [Multiset.map_map, sum_map_val, Function.comp_apply] using
+      congrArg (fun s : Multiset β ↦ (s.map fun x ↦ #{j | a j < x}).sum) h
+  rw [card_univ_inversions_append, card_univ_inversions_append, cross]
+  ac_rfl
+
 /-- Deleting the entry at `k` of a tuple `b` splits a product over the inversions of `b` into the
 product over the inversions of the remaining entries and the factors at the inversions `(k, j)`
 and `(i, k)`. -/
