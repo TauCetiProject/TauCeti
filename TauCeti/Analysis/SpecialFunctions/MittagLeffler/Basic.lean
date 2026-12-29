@@ -19,6 +19,7 @@ import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 import TauCeti.Analysis.Analytic.OfScalars
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
+import TauCeti.Analysis.SpecificLimits.Normed
 
 /-!
 # The two-parameter Mittag-Leffler function
@@ -131,6 +132,14 @@ theorem summable_norm_pow_div_Gamma_mul_add {α : ℝ} (hα : 0 < α) (β z : �
         rw [mul_pow, div_pow, one_pow]
         field_simp
     _ ≤ C * (1 / 2) ^ k := mul_le_mul_of_nonneg_right (hC k) (by positivity)
+
+/-- For `α = 0` the series of `E_{0,β}(w)` converges exactly when `‖w‖ < 1` or `Γ(β) = 0`; the
+latter happens at the poles of `Γ`, where Mathlib's `Complex.Gamma` takes the value `0`. -/
+theorem summable_pow_div_Gamma_zero_mul_add_iff (β w : ℂ) :
+    (Summable fun k : ℕ ↦ w ^ k / Complex.Gamma ((0 : ℝ) * k + β)) ↔
+      Complex.Gamma β = 0 ∨ ‖w‖ < 1 := by
+  simp only [ofReal_zero, zero_mul, zero_add]
+  exact TauCeti.summable_geometric_div_const_iff w (Complex.Gamma β)
 
 end Complex
 
