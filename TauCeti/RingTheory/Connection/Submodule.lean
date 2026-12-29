@@ -51,6 +51,11 @@ is flat or the relevant submodule is a direct summand
   `TauCeti.ModuleConnection.IsFlat.kerConnection`: characteristic API, universal property,
   covariant derivative, and flatness for `kerConnection`.
 
+The image of a horizontal map is stable by
+`TauCeti.ModuleConnection.IsHorizontal.apply_mem_range_rTensor_range`. When the tensor
+of the image inclusion is injective, the factorization onto the image is horizontal by
+`TauCeti.ModuleConnection.IsHorizontal.rangeRestrict`.
+
 ## References
 
 * N. M. Katz, *Nilpotent connections and the monodromy theorem*, Publ. Math. IHÉS 39 (1970), §1.
@@ -111,6 +116,23 @@ theorem IsHorizontal.codRestrict {cN : ModuleConnection d N} {f : N →ₗ[A] M}
   rw [rTensor_subtype_restrict, ← LinearMap.comp_apply, ← LinearMap.rTensor_comp,
     LinearMap.subtype_comp_codRestrict]
   exact (isHorizontal_iff ..).1 hf n
+
+/-- A horizontal map takes values in a stable submodule, its image. This uses no
+injectivity assumption on the tensor of the image inclusion. -/
+theorem IsHorizontal.apply_mem_range_rTensor_range {cN : ModuleConnection d N} {f : M →ₗ[A] N}
+    (hf : c.IsHorizontal cN f) {n : N} (hn : n ∈ LinearMap.range f) :
+    cN n ∈ LinearMap.range ((LinearMap.range f).subtype.rTensor Ω) := by
+  obtain ⟨m, rfl⟩ := hn
+  rw [← LinearMap.rTensor_range]
+  exact ⟨c m, ((isHorizontal_iff ..).mp hf m).symm⟩
+
+/-- The surjection onto the image of a horizontal map is horizontal for the induced
+connection. Together with `isHorizontal_subtype_restrict` this gives the image factorization. -/
+theorem IsHorizontal.rangeRestrict {cN : ModuleConnection d N} {f : M →ₗ[A] N}
+    (hf : c.IsHorizontal cN f) (hi : Function.Injective ((LinearMap.range f).subtype.rTensor Ω)) :
+    c.IsHorizontal (cN.restrict (LinearMap.range f) hi
+      fun _ hn ↦ hf.apply_mem_range_rTensor_range hn) f.rangeRestrict :=
+  hf.codRestrict hi (fun _ hn ↦ hf.apply_mem_range_rTensor_range hn) (LinearMap.mem_range_self f)
 
 /-- Contraction of `c.restrict P hP h` agrees with contraction of `c` on `P`. -/
 @[simp]

@@ -127,7 +127,7 @@ theorem unitNorm_unitNorm {C : Type*} [CommRing C] [IsDedekindDomain C]
     letI := IsScalarTower.to₁₃₄ R B C M
     S.unitNorm K ((primesAbove R B S).unitNorm L u) =
       S.unitNorm K (B := C) (L := M) (Subgroup.inclusion (unit_mono M
-        (by intro w; simp [under_under B])) u) := by
+        (by intro w; simp)) u) := by
   apply Subtype.ext
   apply Units.ext
   simp [Algebra.norm_norm]
