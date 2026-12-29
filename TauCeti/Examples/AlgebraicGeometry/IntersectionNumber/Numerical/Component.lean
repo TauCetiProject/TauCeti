@@ -75,8 +75,8 @@ example (a : Empty → LineBundleClass (Spec (.of k[ε]))) (x : Spec (.of k[ε])
   have hx : i (genericPoint (Spec (.of k))) = x :=
     Subsingleton.elim (α := PrimeSpectrum k[ε]) _ _
   subst hx
-  rw [i.eulerIntersectionNumber_pullback_vanishingIdeal k a, eulerIntersectionNumber_dualNumber,
-    eulerIntersectionNumber_of_isEmpty]
+  rw [i.eulerIntersectionNumber_pullback_vanishingIdeal_closure_genericPoint k a,
+    eulerIntersectionNumber_dualNumber, eulerIntersectionNumber_of_isEmpty]
   have h := Scheme.Modules.lengthEulerChar_trivial_spec k (.of k)
   rw [show Module.length k (CommRingCat.of k) = 1 from Module.length_eq_one k k] at h
   exact (congrArg (2 * ·) h).symm
@@ -162,7 +162,8 @@ theorem exists_support_hyperplaneIdeal_eq_closure (hV : Module.finrank k V = 3) 
     refine (Scheme.IdealSheafData.mem_support_iff_stalkIdeal_ne_top _ _).mp ?_ htop
     rw [← SetLike.mem_coe, Scheme.IdealSheafData.support_comap]
     exact hmem
-  · rw [I.subschemeι.eulerIntersectionNumber_pullback_vanishingIdeal k fun _ : Unit ↦ _, hdeg]
+  · rw [I.subschemeι.eulerIntersectionNumber_pullback_vanishingIdeal_closure_genericPoint k
+      fun _ : Unit ↦ _, hdeg]
 
 /-- **A line and a point.** The union of a line and a closed point of the plane, with its reduced
 structure, has `𝒪(1)`-degree `1`, whether or not the point lies on the line. The component formula
