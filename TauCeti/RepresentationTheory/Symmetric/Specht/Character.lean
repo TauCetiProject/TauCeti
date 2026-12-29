@@ -183,7 +183,7 @@ theorem spechtChar_shapePartition (D : YoungDiagram) (σ : Equiv.Perm (Fin D.car
   let e := spechtSubrepresentationCongr (R := R) (ofPartition_shapePartition D)
     (YoungDiagram.card_ofPartition (shapePartition D)).symm rfl
   refine (congrFun (Representation.char_iso e) σ).trans ?_
-  simp [Equiv.permCongr_def]
+  simp
 
 /-! ## Descent to the conjugacy classes -/
 
