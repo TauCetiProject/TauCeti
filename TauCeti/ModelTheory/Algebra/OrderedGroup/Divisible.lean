@@ -230,10 +230,7 @@ theorem elementarilyEquivalent_of_doag (M N : Type*) [orderedGroup.Structure M]
     [orderedGroup.Structure N] [M ⊨ Theory.doag] [N ⊨ Theory.doag] : M ≅[orderedGroup] N := by
   have := (nontrivial_of_doag M).to_nonempty
   have := (nontrivial_of_doag N).to_nonempty
-  let := orderedGroupStructure PUnit.{1}
-  obtain ⟨f⟩ := nonempty_punit_embedding M
-  obtain ⟨g⟩ := nonempty_punit_embedding N
-  exact Theory.hasQuantifierElimination_doag.{0}.elementarilyEquivalent f g
+  exact Theory.isComplete_doag.models_elementarily_equivalent M N
 
 attribute [local instance] orderedGroupStructure
 
