@@ -51,7 +51,7 @@ theorem characteristicPolynomial_restrict_contract_eq_sum [DecidableEq M.Flat] {
       ∑ H ∈ Icc F G,
         C (IncidenceAlgebra.mu ℤ F H) * X ^ ((M.eRk G).toNat - (M.eRk H).toNat) := by
   classical
-  have := Flat.restrict_contract_loopless hFG
+  have := Flat.restrict_contract_loopless F G
   have hF : M.eRk F ≠ ⊤ := eRk_ne_top_iff.2 (M.isRkFinite_set _)
   let e := Flat.iccOrderIso hFG
   have hbot : e ⟨F, le_rfl, hFG⟩ = ⊥ :=

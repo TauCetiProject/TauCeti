@@ -165,7 +165,7 @@ end Preorder
 `f * g = 1`, where `f` is `1` on the diagonal and `2 deg f(a, b) < ρ b - ρ a` for all `a < b`, then
 `2 deg g(a, b) < ρ b - ρ a` for all `a < b`. -/
 theorem two_mul_natDegree_apply_lt_of_mul_eq_one [Ring R] [PartialOrder α] [LocallyFiniteOrder α]
-    [DecidableEq α] {ρ : α → ℕ} (hρ : Monotone ρ) {f g : IncidenceAlgebra R[X] α} (hfg : f * g = 1)
+    [DecidableEq α] {ρ : α → ℕ} {f g : IncidenceAlgebra R[X] α} (hfg : f * g = 1)
     (hdiag : ∀ a, f a a = 1) (hf : ∀ a b, a < b → 2 * (f a b).natDegree < ρ b - ρ a) {a b : α}
     (hab : a < b) : 2 * (g a b).natDegree < ρ b - ρ a := by
   obtain ⟨hself, hrec⟩ := mul_eq_one_iff.1 hfg
@@ -181,13 +181,13 @@ theorem two_mul_natDegree_apply_lt_of_mul_eq_one [Ring R] [PartialOrder α] [Loc
   refine natDegree_sum_le_of_forall_le _ _ fun x hx ↦ ?_
   obtain ⟨hax, hxb⟩ := mem_Ioc.1 hx
   have h₁ := hf a x hax
-  have h₂ := hρ hxb
   refine natDegree_mul_le.trans ?_
   obtain rfl | hxb' := hxb.eq_or_lt
   · have hone : g x x = 1 := by simpa [hdiag] using hself x
     rw [hone, natDegree_one]
     omega
-  · have h₃ := ih _ (hn ▸ card_Icc_lt_card_Icc_left hab.le hax le_rfl) hxb' rfl
+  · have h₂ := hf x b hxb'
+    have h₃ := ih _ (hn ▸ card_Icc_lt_card_Icc_left hab.le hax le_rfl) hxb' rfl
     omega
 
 end IncidenceAlgebra

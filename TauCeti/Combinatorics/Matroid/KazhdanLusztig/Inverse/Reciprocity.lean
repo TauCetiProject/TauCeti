@@ -61,12 +61,12 @@ theorem reflect_inverseKazhdanLusztigIncidence :
         incidenceSignTwist (grade ℕ) (reflect (grade ℕ) M.characteristicIncidence) := by
   classical
   rw [← reflect_incidenceSignTwist]
-  refine reflect_eq_mul_reflect_of_mul_eq_one grade_mono (fun F G h ↦ ?_)
-    (fun _ _ ↦ natDegree_inverseKazhdanLusztigIncidence_le)
+  refine reflect_eq_mul_reflect_of_mul_eq_one grade_mono (fun F G _ ↦ ?_)
+    (fun F G _ ↦ natDegree_inverseKazhdanLusztigIncidence_le F G)
     incidenceSignTwist_kazhdanLusztigIncidence_mul_inverseKazhdanLusztigIncidence
     inverseKazhdanLusztigIncidence_mul_incidenceSignTwist_kazhdanLusztigIncidence ?_ ?_
   · rw [natDegree_incidenceSignTwist_apply]
-    exact natDegree_kazhdanLusztigIncidence_le h
+    exact natDegree_kazhdanLusztigIncidence_le F G
   · rw [reflect_incidenceSignTwist, ← map_mul,
       mul_eq_one_comm.1 reflect_characteristicIncidence_mul_characteristicIncidence, map_one]
   · rw [reflect_incidenceSignTwist, reflect_kazhdanLusztigIncidence, map_mul]

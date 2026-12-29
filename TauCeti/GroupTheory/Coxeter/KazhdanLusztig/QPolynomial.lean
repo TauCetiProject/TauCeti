@@ -200,7 +200,6 @@ theorem two_mul_natDegree_qPolynomial_lt {u v : W} (huv : cs.BruhatLE u v) (hne 
   refine two_mul_natDegree_apply_lt_of_mul_eq_one (ρ := cs.length)
     (f := incidenceSignTwist cs.length cs.pIncidenceAlgebra)
     (g := incidenceSignTwist cs.length cs.pIncidenceInverse)
-    cs.bruhatPartialOrder_length_strictMono.monotone
     (map_mul_eq_one _ cs.pIncidenceAlgebra_mul_pIncidenceInverse) (fun a ↦ by simp)
     (fun a b hab ↦ ?_) (cs.bruhatPartialOrder_lt.2 ⟨huv, hne⟩)
   rw [natDegree_incidenceSignTwist_apply, cs.pIncidenceAlgebra_apply]

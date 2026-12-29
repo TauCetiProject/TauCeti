@@ -45,12 +45,14 @@ namespace Matroid
 
 variable {α : Type*} {M : Matroid α} [M.Finite]
 
-/-- The constant term of the entry of the inverse Kazhdan–Lusztig function at `F ≤ G` is
+/-- The constant term of the entry of the inverse Kazhdan–Lusztig function at `(F, G)` is
 `(-1) ^ (r(G) - r(F)) μ(F, G)`, where `μ` is the Möbius function of the lattice of flats. -/
-theorem coeff_zero_inverseKazhdanLusztigIncidence [DecidableEq M.Flat] {F G : M.Flat}
-    (hFG : F ≤ G) :
+theorem coeff_zero_inverseKazhdanLusztigIncidence [DecidableEq M.Flat] (F G : M.Flat) :
     (M.inverseKazhdanLusztigIncidence F G).coeff 0 =
       (-1) ^ (grade ℕ G - grade ℕ F) * mu ℤ F G := by
+  by_cases hFG : F ≤ G
+  swap
+  · simp [apply_eq_zero_of_not_le hFG]
   set n := grade ℕ G - grade ℕ F with hn
   -- The constant term is the coefficient of `t ^ n` in the reversal, given by reciprocity.
   have h := congrArg (fun g : IncidenceAlgebra ℤ[X] M.Flat ↦ (g F G).coeff n)
@@ -69,7 +71,7 @@ theorem coeff_zero_inverseKazhdanLusztigIncidence [DecidableEq M.Flat] {F G : M.
     have h₃ : (incidenceSignTwist (grade ℕ) (reflect (grade ℕ) M.characteristicIncidence)
         H G).natDegree ≤ grade ℕ G - grade ℕ H := by
       rw [natDegree_incidenceSignTwist_apply, reflect_apply]
-      exact natDegree_reflect_le_of_natDegree_le (natDegree_characteristicIncidence_le hHG)
+      exact natDegree_reflect_le_of_natDegree_le (natDegree_characteristicIncidence_le H G)
     refine coeff_eq_zero_of_natDegree_lt (natDegree_mul_le.trans_lt ?_)
     omega
 
@@ -79,14 +81,14 @@ theorem coeff_zero_inverseKazhdanLusztigPolynomial (M : Matroid α) [M.Finite]
     [DecidableEq M.Flat] :
     M.inverseKazhdanLusztigPolynomial.coeff 0 =
       (-1) ^ M.eRank.toNat * mu ℤ (⊥ : M.Flat) ⊤ := by
-  rw [← inverseKazhdanLusztigIncidence_bot_top, coeff_zero_inverseKazhdanLusztigIncidence bot_le]
+  rw [← inverseKazhdanLusztigIncidence_bot_top, coeff_zero_inverseKazhdanLusztigIncidence]
   simp
 
 /-- The constant term of the inverse Kazhdan–Lusztig polynomial of a matroid is positive. -/
 theorem coeff_zero_inverseKazhdanLusztigPolynomial_pos (M : Matroid α) [M.Finite] :
     0 < M.inverseKazhdanLusztigPolynomial.coeff 0 := by
   classical
-  rw [← inverseKazhdanLusztigIncidence_bot_top, coeff_zero_inverseKazhdanLusztigIncidence bot_le]
+  rw [← inverseKazhdanLusztigIncidence_bot_top, coeff_zero_inverseKazhdanLusztigIncidence]
   exact neg_one_pow_mul_mu_pos bot_le
 
 /-- The inverse Kazhdan–Lusztig polynomial of a matroid is nonzero. -/

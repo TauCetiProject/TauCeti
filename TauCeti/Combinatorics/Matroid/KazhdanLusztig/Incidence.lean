@@ -103,7 +103,7 @@ polynomial of the restriction `M ↾ F`. -/
 /-- The characteristic function is `1` on the diagonal. -/
 @[simp] lemma characteristicIncidence_self [M.Finite] (F : M.Flat) :
     M.characteristicIncidence F F = 1 := by
-  have := Flat.restrict_contract_loopless (le_refl F)
+  have := Flat.restrict_contract_loopless F F
   have h : (M ↾ (F : Set α)) ／ (F : Set α) = emptyOn α :=
     eRank_eq_zero_iff_eq_emptyOn.1 (by simp [eRank_def])
   rw [characteristicIncidence_apply_of_le le_rfl]
@@ -114,7 +114,7 @@ polynomial of the restriction `M ↾ F`. -/
     M.kazhdanLusztigIncidence F F = 1 := by
   rw [kazhdanLusztigIncidence_apply_of_le le_rfl]
   refine TauCeti.isKL_kazhdanLusztigPolynomial.eq_one_of_eRank_eq_zero
-    (Flat.restrict_contract_loopless le_rfl) ?_
+    (Flat.restrict_contract_loopless F F) ?_
   simp [eRank_def]
 
 /-- The Kazhdan–Lusztig function is a unit of the incidence algebra. -/
@@ -134,8 +134,8 @@ private theorem apply_eq_of_Icc {R : Type*} [Zero R] {f : IncidenceAlgebra R M.F
     f F G = g F' G' := by
   by_cases hFG : F ≤ G
   · have hFG' := e.le_iff_le_of_Icc.1 hFG
-    have := Flat.restrict_contract_loopless hFG
-    have := Flat.restrict_contract_loopless hFG'
+    have := Flat.restrict_contract_loopless F G
+    have := Flat.restrict_contract_loopless F' G'
     exact h hFG hFG' ((Flat.iccOrderIso hFG).symm.trans (e.trans (Flat.iccOrderIso hFG')))
   · rw [apply_eq_zero_of_not_le hFG, apply_eq_zero_of_not_le (mt e.le_iff_le_of_Icc.2 hFG)]
 
@@ -168,24 +168,28 @@ theorem two_mul_natDegree_kazhdanLusztigIncidence_lt (hFG : F < G) :
   simp only [Flat.grade_eq_toNat_eRk] at hlt ⊢
   rw [kazhdanLusztigIncidence_apply_of_le hFG.le, ← hrank]
   refine TauCeti.isKL_kazhdanLusztigPolynomial.two_mul_natDegree_lt
-    (Flat.restrict_contract_loopless hFG.le) (pos_of_ne_zero fun h ↦ ?_)
+    (Flat.restrict_contract_loopless F G) (pos_of_ne_zero fun h ↦ ?_)
   rw [h, ENat.toNat_zero] at hrank
   omega
 
 /-- The degree of an entry of the Kazhdan–Lusztig function is at most the rank of the interval. -/
-theorem natDegree_kazhdanLusztigIncidence_le (hFG : F ≤ G) :
+theorem natDegree_kazhdanLusztigIncidence_le (F G : M.Flat) :
     (M.kazhdanLusztigIncidence F G).natDegree ≤ grade ℕ G - grade ℕ F := by
-  obtain rfl | hlt := hFG.eq_or_lt
-  · simp
-  · have := two_mul_natDegree_kazhdanLusztigIncidence_lt hlt
-    omega
+  by_cases hFG : F ≤ G
+  · obtain rfl | hlt := hFG.eq_or_lt
+    · simp
+    · have := two_mul_natDegree_kazhdanLusztigIncidence_lt hlt
+      omega
+  · simp [apply_eq_zero_of_not_le hFG]
 
 /-- The degree of an entry of the characteristic function is at most the rank of the interval. -/
-theorem natDegree_characteristicIncidence_le (hFG : F ≤ G) :
+theorem natDegree_characteristicIncidence_le (F G : M.Flat) :
     (M.characteristicIncidence F G).natDegree ≤ grade ℕ G - grade ℕ F := by
-  rw [characteristicIncidence_apply_of_le hFG, Flat.grade_eq_toNat_eRk, Flat.grade_eq_toNat_eRk,
-    ← Flat.toNat_eRank_restrict_contract hFG]
-  exact natDegree_characteristicPolynomial_le _
+  by_cases hFG : F ≤ G
+  · rw [characteristicIncidence_apply_of_le hFG, Flat.grade_eq_toNat_eRk, Flat.grade_eq_toNat_eRk,
+      ← Flat.toNat_eRank_restrict_contract hFG]
+    exact natDegree_characteristicPolynomial_le _
+  · simp [apply_eq_zero_of_not_le hFG]
 
 /-- The constant term of an entry of the characteristic function is the Möbius function. -/
 theorem coeff_zero_characteristicIncidence [DecidableEq M.Flat] (F G : M.Flat) :
@@ -220,7 +224,7 @@ theorem reflect_kazhdanLusztigIncidence :
   let e := Flat.iccOrderIso hFG
   rw [reflect_apply, kazhdanLusztigIncidence_apply_of_le hFG, Flat.grade_eq_toNat_eRk,
     Flat.grade_eq_toNat_eRk, ← Flat.toNat_eRank_restrict_contract hFG,
-    TauCeti.isKL_kazhdanLusztigPolynomial.reflect_eq_sum (Flat.restrict_contract_loopless hFG),
+    TauCeti.isKL_kazhdanLusztigPolynomial.reflect_eq_sum (Flat.restrict_contract_loopless F G),
     IncidenceAlgebra.mul_apply]
   -- a flat `H` of the interval `[F, G]` corresponds to the flat `H \ F` of the interval minor
   refine (sum_bij' (fun H hH ↦ e ⟨H, mem_Icc.1 hH⟩) (fun X _ ↦ (e.symm X : M.Flat))

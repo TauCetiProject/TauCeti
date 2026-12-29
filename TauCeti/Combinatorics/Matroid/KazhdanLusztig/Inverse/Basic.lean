@@ -119,12 +119,17 @@ Kazhdan–Lusztig function. -/
 /-- **The strict-chain expansion.** The entry of the inverse Kazhdan–Lusztig function at `F ≤ G` is
 the sum over the strict chains of flats `F = F₀ < ⋯ < Fₘ = G` of `(-1) ^ (r(G) - r(F) + m)` times
 the product of the Kazhdan–Lusztig polynomials of the minors `(M ↾ Fᵢ) ／ Fᵢ₋₁`. A chain has at
-most `r(G) - r(F)` steps. -/
-theorem inverseKazhdanLusztigIncidence_apply_eq_sum_strictChains {F G : M.Flat} (hFG : F ≤ G) :
+most `r(G) - r(F)` steps. If `F ≤ G` does not hold, there are no chains and both sides are zero. -/
+theorem inverseKazhdanLusztigIncidence_apply_eq_sum_strictChains (F G : M.Flat) :
     M.inverseKazhdanLusztigIncidence F G =
       ∑ m ∈ range (grade ℕ G - grade ℕ F + 1), ∑ l ∈ strictChains F G m,
         (-1) ^ (grade ℕ G - grade ℕ F + m) *
           (l.zipWith M.kazhdanLusztigIncidence l.tail).prod := by
+  by_cases hFG : F ≤ G
+  swap
+  · rw [apply_eq_zero_of_not_le hFG]
+    exact (sum_eq_zero fun m _ ↦ sum_eq_zero fun l hl ↦
+      absurd (le_of_mem_strictChains hl) hFG).symm
   have hf : 1 - -(M.kazhdanLusztigIncidence - 1) = M.kazhdanLusztigIncidence := by
     rw [neg_sub, sub_sub_cancel]
   have hinv : M.kazhdanLusztigIncidence⁻¹ʳ =
@@ -236,7 +241,7 @@ diagonal. -/
 theorem two_mul_natDegree_inverseKazhdanLusztigIncidence_lt {F G : M.Flat} (hFG : F < G) :
     2 * (M.inverseKazhdanLusztigIncidence F G).natDegree < grade ℕ G - grade ℕ F := by
   classical
-  refine two_mul_natDegree_apply_lt_of_mul_eq_one grade_mono
+  refine two_mul_natDegree_apply_lt_of_mul_eq_one
     incidenceSignTwist_kazhdanLusztigIncidence_mul_inverseKazhdanLusztigIncidence
     (fun F ↦ by simp) (fun F G h ↦ ?_) hFG
   rw [natDegree_incidenceSignTwist_apply]
@@ -252,12 +257,14 @@ theorem two_mul_natDegree_inverseKazhdanLusztigPolynomial_lt (h : 0 < M.eRank) :
 
 /-- The degree of an entry of the inverse Kazhdan–Lusztig function is at most the rank of the
 interval. -/
-theorem natDegree_inverseKazhdanLusztigIncidence_le {F G : M.Flat} (hFG : F ≤ G) :
+theorem natDegree_inverseKazhdanLusztigIncidence_le (F G : M.Flat) :
     (M.inverseKazhdanLusztigIncidence F G).natDegree ≤ grade ℕ G - grade ℕ F := by
-  obtain rfl | hlt := hFG.eq_or_lt
-  · simp
-  · have := two_mul_natDegree_inverseKazhdanLusztigIncidence_lt hlt
-    omega
+  by_cases hFG : F ≤ G
+  · obtain rfl | hlt := hFG.eq_or_lt
+    · simp
+    · have := two_mul_natDegree_inverseKazhdanLusztigIncidence_lt hlt
+      omega
+  · simp [apply_eq_zero_of_not_le hFG]
 
 variable (M)
 

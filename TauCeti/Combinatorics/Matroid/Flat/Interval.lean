@@ -177,9 +177,13 @@ lemma eRank_restrict_contract_add_eRk (hFG : F ≤ G) :
     ((M ↾ (G : Set α)) ／ (F : Set α)).eRank + M.eRk F = M.eRk G := by
   rw [← restrict_eRk_eq M (SetLike.coe_subset_coe.2 hFG), eRank_contract_add_eRk, eRank_restrict]
 
-/-- The interval minor `(M ↾ G) ／ F` of a pair of flats `F ≤ G` has no loops. -/
-lemma restrict_contract_loopless (hFG : F ≤ G) : ((M ↾ (G : Set α)) ／ (F : Set α)).Loopless :=
-  (G.isFlat.isFlat_restrict_iff.2 ⟨F.isFlat, hFG⟩).contract_loopless
+/-- The minor `(M ↾ G) ／ F` of a pair of flats `F` and `G` has no loops. If `F ≤ G`, it is the
+interval minor. -/
+lemma restrict_contract_loopless (F G : M.Flat) :
+    ((M ↾ (G : Set α)) ／ (F : Set α)).Loopless := by
+  rw [← contract_inter_ground_eq, restrict_ground_eq]
+  exact (G.isFlat.isFlat_restrict_iff.2
+    ⟨F.isFlat.inter G.isFlat, inter_subset_right⟩).contract_loopless
 
 /-- In a matroid of finite rank, the rank of the interval minor `(M ↾ G) ／ F` is the difference of
 the ranks of `G` and `F`. -/
