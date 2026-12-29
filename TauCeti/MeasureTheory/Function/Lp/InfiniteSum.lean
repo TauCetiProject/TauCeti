@@ -161,7 +161,7 @@ theorem integrable_tsum_of_summable_integral_norm [Countable ι] {X V : Type*}
 /-- A countable sum has integrable weighted norm if the weighted norms of the terms
 have summable integrals. The weight may vanish where the series fails to converge. -/
 theorem integrable_mul_norm_tsum [Countable ι] {X V : Type*} [MeasurableSpace X]
-    [NormedAddCommGroup V] [CompleteSpace V] {μ : Measure X} {w : X → ℝ} {f : ι → X → V}
+    [SeminormedAddCommGroup V] [CompleteSpace V] {μ : Measure X} {w : X → ℝ} {f : ι → X → V}
     (hwm : AEStronglyMeasurable w μ) (hw0 : 0 ≤ᵐ[μ] w)
     (hi : ∀ n, AEStronglyMeasurable (f n) μ)
     (hw : ∀ n, Integrable (fun x ↦ w x * ‖f n x‖) μ)
@@ -181,7 +181,7 @@ theorem integrable_mul_norm_tsum [Countable ι] {X V : Type*} [MeasurableSpace X
 /-- The spatial moment of a sum is integrable whenever the absolute moments are summable. -/
 theorem integrable_norm_rpow_mul_norm_tsum [Countable ι] {X V : Type*}
     [SeminormedAddGroup X]
-    [MeasurableSpace X] [OpensMeasurableSpace X] [NormedAddCommGroup V]
+    [MeasurableSpace X] [OpensMeasurableSpace X] [SeminormedAddCommGroup V]
     [CompleteSpace V] {μ : Measure X} {f : ι → X → V} {β : ℝ}
     (hi : ∀ n, AEStronglyMeasurable (f n) μ)
     (hw : ∀ n, Integrable (fun x ↦ ‖x‖ ^ β * ‖f n x‖) μ)
