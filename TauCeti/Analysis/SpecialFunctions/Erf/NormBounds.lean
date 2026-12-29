@@ -27,10 +27,10 @@ All three come from the half-line integral
 
 ## Main results
 
-* `TauCeti.Complex.norm_erfc_le_exp_neg_re_sq`,
-  `TauCeti.Complex.norm_erfc_le_exp_neg_re_sq_div`,
-  `TauCeti.Complex.norm_erfc_le_two_add_exp_neg_re_sq`: the three bounds.
-* `TauCeti.Complex.tendsto_erfc_zero`: the limit.
+* `TauCeti.Complex.norm_erfc_le_exp_neg_sq_re`,
+  `TauCeti.Complex.norm_erfc_le_exp_neg_sq_re_div`,
+  `TauCeti.Complex.norm_erfc_le_two_add_exp_neg_sq_re`: the three bounds.
+* `TauCeti.Complex.tendsto_erfc_nhds_zero_of_tendsto_re_atTop`: the limit.
 
 ## References
 
@@ -62,8 +62,14 @@ private theorem norm_erfc_eq (z : ℂ) :
   field_simp
   linear_combination -‖erfc z‖ * hexp
 
+/-- The norm of the integrand `e^{−s²/4 − zs}`. -/
+private theorem norm_cexp_neg_sq_div_four_sub_mul (z : ℂ) (s : ℝ) :
+    ‖cexp (-(s : ℂ) ^ 2 / 4 - z * s)‖ = Real.exp (-s ^ 2 / 4 - z.re * s) := by
+  rw [Complex.norm_exp, sub_re, re_mul_ofReal]
+  norm_cast
+
 /-- In the closed right half-plane, `|erfc z| ≤ e^{−Re z²}`. -/
-theorem norm_erfc_le_exp_neg_re_sq {z : ℂ} (hz : 0 ≤ z.re) : ‖erfc z‖ ≤ Real.exp (-(z ^ 2).re) := by
+theorem norm_erfc_le_exp_neg_sq_re {z : ℂ} (hz : 0 ≤ z.re) : ‖erfc z‖ ≤ Real.exp (-(z ^ 2).re) := by
   have hint : ‖∫ s in Ioi (0 : ℝ), cexp (-(s : ℂ) ^ 2 / 4 - z * s)‖ ≤ √π := by
     have hg := integral_gaussian_Ioi (1 / 4)
     rw [show √(π / (1 / 4)) = 2 * √π by
@@ -74,15 +80,14 @@ theorem norm_erfc_le_exp_neg_re_sq {z : ℂ} (hz : 0 ≤ z.re) : ‖erfc z‖ �
     refine norm_integral_le_of_norm_le
       (integrable_exp_neg_mul_sq (by norm_num : (0 : ℝ) < 1 / 4)).integrableOn ?_
     filter_upwards [ae_restrict_mem measurableSet_Ioi] with s (hs : 0 < s)
-    rw [Complex.norm_exp, Real.exp_le_exp, sub_re, re_mul_ofReal, ← ofReal_pow, ← ofReal_neg,
-      show (4 : ℂ) = (4 : ℝ) by norm_num, ← ofReal_div, ofReal_re]
+    rw [norm_cexp_neg_sq_div_four_sub_mul, Real.exp_le_exp]
     nlinarith [mul_nonneg hz hs.le]
   have hπ : 0 < √π := Real.sqrt_pos.2 Real.pi_pos
   rw [norm_erfc_eq, div_mul_eq_mul_div, div_le_iff₀ hπ]
   gcongr
 
 /-- In the open right half-plane, `|erfc z| ≤ e^{−Re z²} / (√π Re z)`. -/
-theorem norm_erfc_le_exp_neg_re_sq_div {z : ℂ} (hz : 0 < z.re) :
+theorem norm_erfc_le_exp_neg_sq_re_div {z : ℂ} (hz : 0 < z.re) :
     ‖erfc z‖ ≤ Real.exp (-(z ^ 2).re) / (√π * z.re) := by
   have hint : ‖∫ s in Ioi (0 : ℝ), cexp (-(s : ℂ) ^ 2 / 4 - z * s)‖ ≤ z.re⁻¹ := by
     have hneg : -z.re < 0 := neg_lt_zero.2 hz
@@ -91,18 +96,17 @@ theorem norm_erfc_le_exp_neg_re_sq_div {z : ℂ} (hz : 0 < z.re) :
     rw [← hv]
     refine norm_integral_le_of_norm_le (integrableOn_exp_mul_Ioi hneg 0) ?_
     filter_upwards with s
-    rw [Complex.norm_exp, Real.exp_le_exp, sub_re, re_mul_ofReal, ← ofReal_pow, ← ofReal_neg,
-      show (4 : ℂ) = (4 : ℝ) by norm_num, ← ofReal_div, ofReal_re]
+    rw [norm_cexp_neg_sq_div_four_sub_mul, Real.exp_le_exp]
     nlinarith [sq_nonneg s]
   rw [norm_erfc_eq, ← div_div, div_eq_mul_inv _ z.re]
   gcongr
 
 /-- On the whole plane, `|erfc z| ≤ 2 + e^{−Re z²}`. The constant comes from the reflection
 `erfc (−z) = 2 − erfc z`, which reduces the left half-plane to the right one. -/
-theorem norm_erfc_le_two_add_exp_neg_re_sq (z : ℂ) : ‖erfc z‖ ≤ 2 + Real.exp (-(z ^ 2).re) := by
+theorem norm_erfc_le_two_add_exp_neg_sq_re (z : ℂ) : ‖erfc z‖ ≤ 2 + Real.exp (-(z ^ 2).re) := by
   rcases le_total 0 z.re with hz | hz
-  · linarith [norm_erfc_le_exp_neg_re_sq hz]
-  · have h := norm_erfc_le_exp_neg_re_sq (z := -z) (by simpa using hz)
+  · linarith [norm_erfc_le_exp_neg_sq_re hz]
+  · have h := norm_erfc_le_exp_neg_sq_re (z := -z) (by simpa using hz)
     rw [neg_sq] at h
     rw [← neg_neg z, erfc_neg, neg_neg]
     refine (norm_sub_le _ _).trans ?_
@@ -111,7 +115,7 @@ theorem norm_erfc_le_two_add_exp_neg_re_sq (z : ℂ) : ‖erfc z‖ ≤ 2 + Real
 
 /-- `erfc` tends to `0` along every filter on which `Re z → ∞` while `Re z²` stays bounded
 below, for example as `z → ∞` in the closed sector `|ph z| ≤ π/4`. -/
-theorem tendsto_erfc_zero {ι : Type*} {l : Filter ι} {u : ι → ℂ} {C : ℝ}
+theorem tendsto_erfc_nhds_zero_of_tendsto_re_atTop {ι : Type*} {l : Filter ι} {u : ι → ℂ} {C : ℝ}
     (hu : Tendsto (fun x ↦ (u x).re) l atTop) (hu2 : ∀ᶠ x in l, C ≤ (u x ^ 2).re) :
     Tendsto (fun x ↦ erfc (u x)) l (𝓝 0) := by
   have hπ : 0 < √π := Real.sqrt_pos.2 Real.pi_pos
@@ -119,7 +123,7 @@ theorem tendsto_erfc_zero {ι : Type*} {l : Filter ι} {u : ι → ℂ} {C : ℝ
     (tendsto_const_nhds.div_atTop (hu.const_mul_atTop hπ) : Tendsto (fun x ↦
       Real.exp (-C) / (√π * (u x).re)) l (𝓝 0))
   filter_upwards [hu.eventually_gt_atTop 0, hu2] with x hx hx2
-  refine (norm_erfc_le_exp_neg_re_sq_div hx).trans ?_
+  refine (norm_erfc_le_exp_neg_sq_re_div hx).trans ?_
   gcongr
 
 end TauCeti.Complex

@@ -8,10 +8,9 @@ module
 public import Mathlib.Analysis.RCLike.Sqrt
 public import TauCeti.Analysis.LaplaceTransform.Basic
 public import TauCeti.Analysis.SpecialFunctions.Erf.Fresnel.Basic
-import TauCeti.Analysis.Complex.Sqrt
+import TauCeti.Analysis.Complex.Sqrt.Sector
 import TauCeti.Analysis.SpecialFunctions.Erf.Fresnel.Relations
 import TauCeti.Analysis.SpecialFunctions.Erf.LaplaceTransform
-import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 
 /-!
 # Laplace transforms of the Fresnel integrals
@@ -69,54 +68,47 @@ private theorem hasLaplace_re_im_of_add_sub {C S : ℝ → ℂ} {p q : ℂ}
 
 /-! ### Linear argument -/
 
+/-- For `cc' = 2` and `|ph c| ≤ π/4`, the transform of `(c'/2) erf (√π c t/2)`, with the argument of
+`erfc` written in terms of `c'` and `a/π`. -/
+private theorem hasLaplace_mul_erf_sqrt_pi_mul (ha : 0 < a.re) {c c' p : ℂ} (hc : |c.im| ≤ c.re)
+    (hcc : c * c' = 2)
+    (hp : c' / 2 * (cexp ((√π * c' / 2 * (a / π)) ^ 2) *
+      Complex.erfc (√π * c' / 2 * (a / π))) = p) :
+    HasLaplace (fun t : ℝ ↦ c' / 2 * Complex.erf (√π * c / 2 * t)) a (p / a) := by
+  have hπ0 : (√π : ℂ) ≠ 0 := Complex.ofReal_sqrt_ne_zero Real.pi_pos
+  have hπ2 : (√π : ℂ) ^ 2 = π := Complex.sq_ofReal_sqrt Real.pi_pos.le
+  have hc0 : c ≠ 0 := left_ne_zero_of_mul (hcc ▸ two_ne_zero)
+  have hb : (√π : ℂ) * c / 2 = (√π / 2 : ℝ) * c := by
+    push_cast
+    ring
+  have h := (hasLaplace_erf_mul (b := √π * c / 2) (by
+    rw [hb, im_ofReal_mul, re_ofReal_mul, abs_mul, abs_of_nonneg (by positivity)]
+    gcongr) (by simp [hπ0, hc0]) ha).fun_const_smul (c' / 2)
+  have harg : a / (2 * (√π * c / 2)) = √π * c' / 2 * (a / π) := by
+    rw [← hπ2]
+    field_simp
+    linear_combination -a * hcc
+  rw [show a ^ 2 / (4 * (√π * c / 2) ^ 2) = (a / (2 * (√π * c / 2))) ^ 2 by ring, harg] at h
+  simpa only [smul_eq_mul, ← hp, mul_div_assoc] using h
+
 /-- The transforms of `C(t) ± iS(t)`, from that of `erf (bt)` at `b = √π (1 ∓ i)/2`. -/
 private theorem hasLaplace_fresnelC_add_sub_I_mul_fresnelS (ha : 0 < a.re) :
     HasLaplace (fun t : ℝ ↦ fresnelC t + I * fresnelS t) a
         ((fresnelAuxF (a / π) + I * fresnelAuxG (a / π)) / a) ∧
       HasLaplace (fun t : ℝ ↦ fresnelC t - I * fresnelS t) a
         ((fresnelAuxF (a / π) - I * fresnelAuxG (a / π)) / a) := by
-  have hπ := Real.sqrt_pos.2 Real.pi_pos
-  have hπ0 : (√π : ℂ) ≠ 0 := Complex.ofReal_sqrt_ne_zero Real.pi_pos
-  have hπ2 : (√π : ℂ) ^ 2 = π := Complex.sq_ofReal_sqrt Real.pi_pos.le
-  have hm : (1 - I : ℂ) ≠ 0 := fun h ↦ by simpa using congrArg re h
-  have hp := Complex.one_add_I_ne_zero
   have hpm : (1 + I) * (1 - I) = 2 := by linear_combination -I_sq
-  -- the two parameters
-  have harg {b b' : ℂ} (hb : b ≠ 0) (hbb : 2 * b * b' = π) : a / (2 * b) = b' * (a / π) := by
-    rw [← hbb]
-    have : b' ≠ 0 := by
-      rintro rfl
-      simp [eq_comm, Real.pi_ne_zero] at hbb
-    field_simp
-  have key {b b' : ℂ} (hb : b ≠ 0) (hbs : |b.im| ≤ b.re) (hbb : 2 * b * b' = π) :
-      HasLaplace (fun t : ℝ ↦ Complex.erf (b * t)) a
-        (cexp ((b' * (a / π)) ^ 2) * Complex.erfc (b' * (a / π)) / a) := by
-    have h := hasLaplace_erf_mul hbs hb ha
-    rwa [show a ^ 2 / (4 * b ^ 2) = (a / (2 * b)) ^ 2 by rw [div_pow, mul_pow]; norm_num,
-      harg hb hbb] at h
   constructor
-  · have h := (key (b := (√π : ℂ) * (1 - I) / 2) (b' := (√π : ℂ) * (1 + I) / 2)
-      (by simp [hπ0, hm]) (by simp [abs_div, abs_of_pos hπ])
-      (by linear_combination (√π : ℂ) ^ 2 / 2 * hpm + hπ2)).fun_const_smul ((1 + I) / 2)
-    simp only [smul_eq_mul, ← fresnelC_add_I_mul_fresnelS] at h
-    convert h using 1
-    have hg := fresnelAuxG_sub_I_mul_fresnelAuxF (a / π)
-    generalize cexp (((√π : ℂ) * (1 + I) / 2 * (a / π)) ^ 2) = E at *
-    generalize Complex.erfc ((√π : ℂ) * (1 + I) / 2 * (a / π)) = W at *
-    rw [← mul_div_assoc]
-    congr 1
-    linear_combination I * hg + (fresnelAuxF (a / π) - E * W / 2) * I_sq
-  · have h := (key (b := (√π : ℂ) * (1 + I) / 2) (b' := (√π : ℂ) * (1 - I) / 2)
-      (by simp [hπ0, hp]) (by simp [abs_div, abs_of_pos hπ])
-      (by linear_combination (√π : ℂ) ^ 2 / 2 * hpm + hπ2)).fun_const_smul ((1 - I) / 2)
-    simp only [smul_eq_mul, ← fresnelC_sub_I_mul_fresnelS] at h
-    convert h using 1
-    have hg := fresnelAuxG_add_I_mul_fresnelAuxF (a / π)
-    generalize cexp (((√π : ℂ) * (1 - I) / 2 * (a / π)) ^ 2) = E at *
-    generalize Complex.erfc ((√π : ℂ) * (1 - I) / 2 * (a / π)) = W at *
-    rw [← mul_div_assoc]
-    congr 1
-    linear_combination -I * hg + (fresnelAuxF (a / π) - E * W / 2) * I_sq
+  · simp only [fresnelC_add_I_mul_fresnelS]
+    refine hasLaplace_mul_erf_sqrt_pi_mul ha (by simp) (by rw [mul_comm, hpm]) ?_
+    linear_combination -I * fresnelAuxG_sub_I_mul_fresnelAuxF (a / π) -
+      (fresnelAuxF (a / π) - cexp ((√π * (1 + I) / 2 * (a / π)) ^ 2) *
+        Complex.erfc (√π * (1 + I) / 2 * (a / π)) / 2) * I_sq
+  · simp only [fresnelC_sub_I_mul_fresnelS]
+    refine hasLaplace_mul_erf_sqrt_pi_mul ha (by simp) hpm ?_
+    linear_combination I * fresnelAuxG_add_I_mul_fresnelAuxF (a / π) -
+      (fresnelAuxF (a / π) - cexp ((√π * (1 - I) / 2 * (a / π)) ^ 2) *
+        Complex.erfc (√π * (1 - I) / 2 * (a / π)) / 2) * I_sq
 
 /-- **DLMF 7.14.5**: for `Re a > 0`, `∫₀^∞ e^{−at} C(t) dt = f(a/π) / a`. -/
 theorem hasLaplace_fresnelC (ha : 0 < a.re) :
@@ -135,8 +127,27 @@ theorem hasLaplace_fresnelS (ha : 0 < a.re) :
 
 /-! ### Square-root argument -/
 
-private theorem sqrt_ne_zero_of_re_pos {w : ℂ} (hw : 0 < w.re) : sqrt w ≠ 0 :=
-  sqrt_eq_zero_iff.not.2 fun h ↦ by simp [h] at hw
+/-- For `cc' = 2` and `√b = c/√2`, the transform of `(c'/2) erf ((√π c/2) √(2t/π))`, whose argument
+is `√(bt)`. -/
+private theorem hasLaplace_mul_erf_sqrt_pi_mul_sqrt (ha : 0 < a.re) {b c c' : ℂ}
+    (hb : sqrt b = (√2 : ℂ)⁻¹ * c) (hcc : c * c' = 2) (hab : 0 < (a + b).re) :
+    HasLaplace (fun t : ℝ ↦ c' / 2 * Complex.erf (√π * c / 2 * √(2 * t / π))) a
+      (1 / (√2 * a * sqrt (a + b))) := by
+  have h2 : (√2 : ℂ) ≠ 0 := Complex.ofReal_sqrt_ne_zero two_pos
+  have hπ0 : (√π : ℂ) ≠ 0 := Complex.ofReal_sqrt_ne_zero Real.pi_pos
+  have ha0 : a ≠ 0 := ne_zero_of_re_pos ha
+  have hab0 := sqrt_ne_zero_of_re_pos hab
+  have h := (hasLaplace_erf_sqrt (b := b) ha hab).fun_const_smul (c' / 2)
+  convert (hasLaplace_congr_Ioi fun t (ht : 0 < t) ↦ ?_).1 h using 1
+  · rw [smul_eq_mul, hb]
+    field_simp
+    linear_combination -hcc
+  · rw [smul_eq_mul, sqrt_mul_ofReal b ht.le, hb, Real.sqrt_div (by positivity),
+      Real.sqrt_mul zero_le_two]
+    congr 2
+    push_cast
+    field_simp
+    rw [Complex.sq_ofReal_sqrt_two, mul_comm]
 
 /-- The transforms of `C(√(2t/π)) ± iS(√(2t/π))` are `1/(√2 a √(a ∓ i))`, from that of `erf √(bt)`
 at `b = ∓i`. -/
@@ -145,39 +156,14 @@ private theorem hasLaplace_fresnelC_add_sub_I_mul_fresnelS_sqrt (ha : 0 < a.re) 
         (1 / (√2 * a * sqrt (a - I))) ∧
       HasLaplace (fun t : ℝ ↦ fresnelC √(2 * t / π) - I * fresnelS √(2 * t / π)) a
         (1 / (√2 * a * sqrt (a + I))) := by
-  have h2 : (√2 : ℂ) ≠ 0 := Complex.ofReal_sqrt_ne_zero two_pos
-  have h22 : (√2 : ℂ) ^ 2 = 2 := Complex.sq_ofReal_sqrt_two
-  have hπ0 : (√π : ℂ) ≠ 0 := Complex.ofReal_sqrt_ne_zero Real.pi_pos
-  have ha0 : a ≠ 0 := by
-    rintro rfl
-    simp at ha
-  have hp0 := sqrt_ne_zero_of_re_pos (w := a + I) (by simpa using ha)
-  have hq0 := sqrt_ne_zero_of_re_pos (w := a - I) (by simpa using ha)
-  have hI : sqrt I = (√2 : ℂ)⁻¹ * (1 + I) := by rw [sqrt_I, Real.sqrt_inv, ofReal_inv]
-  have hnI : sqrt (-I) = (√2 : ℂ)⁻¹ * (1 - I) := by rw [sqrt_neg_I, Real.sqrt_inv, ofReal_inv]
-  -- `(√π/2) c √(2t/π) = √(bt)` when `√b = c/√2`
-  have harg {b c : ℂ} (hb : sqrt b = (√2 : ℂ)⁻¹ * c) {t : ℝ} (ht : 0 < t) :
-      (√π : ℂ) * c / 2 * (√(2 * t / π) : ℝ) = sqrt (b * t) := by
-    rw [mul_comm b, sqrt_ofReal_mul ht.le, sqrt_ofReal_of_nonneg ht.le, hb,
-      Real.sqrt_div (by positivity), Real.sqrt_mul zero_le_two]
-    push_cast
-    field_simp
-    rw [h22]
+  have hpm : (1 + I) * (1 - I) = 2 := by linear_combination -I_sq
   constructor
-  · have h := (hasLaplace_erf_sqrt (b := -I) ha (by simpa using ha)).fun_const_smul ((1 + I) / 2)
-    convert (hasLaplace_congr_Ioi fun t (ht : 0 < t) ↦ ?_).1 h using 1
-    · rw [smul_eq_mul, hnI, ← sub_eq_add_neg]
-      field_simp
-      linear_combination I_sq
-    · simp only [smul_eq_mul]
-      rw [← harg hnI ht, ← fresnelC_add_I_mul_fresnelS]
-  · have h := (hasLaplace_erf_sqrt (b := I) ha (by simpa using ha)).fun_const_smul ((1 - I) / 2)
-    convert (hasLaplace_congr_Ioi fun t (ht : 0 < t) ↦ ?_).1 h using 1
-    · rw [smul_eq_mul, hI]
-      field_simp
-      linear_combination I_sq
-    · simp only [smul_eq_mul]
-      rw [← harg hI ht, ← fresnelC_sub_I_mul_fresnelS]
+  · simp only [fresnelC_add_I_mul_fresnelS, sub_eq_add_neg a]
+    exact hasLaplace_mul_erf_sqrt_pi_mul_sqrt ha (by rw [sqrt_neg_I, Real.sqrt_inv, ofReal_inv])
+      (by rw [mul_comm, hpm]) (by simpa using ha)
+  · simp only [fresnelC_sub_I_mul_fresnelS]
+    exact hasLaplace_mul_erf_sqrt_pi_mul_sqrt ha (by rw [sqrt_I, Real.sqrt_inv, ofReal_inv])
+      hpm (by simpa using ha)
 
 /-- With `p = √(a + i)` and `q = √(a − i)`, `Re a > 0`, one has `pq = √(a² + 1)`,
 `(p + q)/√2 = √(√(a² + 1) + a)` and `(p − q)/(i√2) = √(√(a² + 1) − a)`. -/
@@ -192,7 +178,7 @@ private theorem sqrt_add_I_sqrt_sub_I (ha : 0 < a.re) :
   have hp2 := sq_sqrt (a + I)
   have hq2 := sq_sqrt (a - I)
   have hpq : sqrt (a + I) * sqrt (a - I) = sqrt (a ^ 2 + 1) := by
-    rw [sqrt, sqrt, sqrt, ← mul_cpow_of_re_pos (by simpa using ha) (by simpa using ha)]
+    rw [← sqrt_mul_of_re_pos (by simpa using ha) (by simpa using ha)]
     congr 1
     linear_combination -I_sq
   set p := sqrt (a + I)
@@ -200,7 +186,7 @@ private theorem sqrt_add_I_sqrt_sub_I (ha : 0 < a.re) :
   have hsum : 0 < (p + q).re := by
     rw [add_re]
     positivity
-  have hsum0 : p + q ≠ 0 := fun h ↦ by simp [h] at hsum
+  have hsum0 : p + q ≠ 0 := ne_zero_of_re_pos hsum
   refine ⟨hpq, ?_, ?_⟩
   · rw [← hpq, ← sqrt_sq_of_re_pos (z := (p + q) / √2)]
     · congr 1
@@ -227,8 +213,8 @@ theorem hasLaplace_fresnelC_sqrt (ha : 0 < a.re) :
       (sqrt (sqrt (a ^ 2 + 1) + a) / (2 * a * sqrt (a ^ 2 + 1))) := by
   obtain ⟨hp, hq⟩ := hasLaplace_fresnelC_add_sub_I_mul_fresnelS_sqrt ha
   obtain ⟨h1, h2, -⟩ := sqrt_add_I_sqrt_sub_I ha
-  have hp0 := sqrt_ne_zero_of_re_pos (w := a + I) (by simpa using ha)
-  have hq0 := sqrt_ne_zero_of_re_pos (w := a - I) (by simpa using ha)
+  have hp0 := sqrt_ne_zero_of_re_pos (z := a + I) (by simpa using ha)
+  have hq0 := sqrt_ne_zero_of_re_pos (z := a - I) (by simpa using ha)
   convert (hasLaplace_re_im_of_add_sub hp hq).1 using 1
   rw [← h2, ← h1]
   field_simp
@@ -240,8 +226,8 @@ theorem hasLaplace_fresnelS_sqrt (ha : 0 < a.re) :
       (sqrt (sqrt (a ^ 2 + 1) - a) / (2 * a * sqrt (a ^ 2 + 1))) := by
   obtain ⟨hp, hq⟩ := hasLaplace_fresnelC_add_sub_I_mul_fresnelS_sqrt ha
   obtain ⟨h1, -, h2⟩ := sqrt_add_I_sqrt_sub_I ha
-  have hp0 := sqrt_ne_zero_of_re_pos (w := a + I) (by simpa using ha)
-  have hq0 := sqrt_ne_zero_of_re_pos (w := a - I) (by simpa using ha)
+  have hp0 := sqrt_ne_zero_of_re_pos (z := a + I) (by simpa using ha)
+  have hq0 := sqrt_ne_zero_of_re_pos (z := a - I) (by simpa using ha)
   convert (hasLaplace_re_im_of_add_sub hp hq).2 using 1
   rw [← h2, ← h1]
   field_simp

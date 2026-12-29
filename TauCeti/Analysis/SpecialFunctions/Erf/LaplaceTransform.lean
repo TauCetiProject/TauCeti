@@ -9,9 +9,14 @@ public import Mathlib.Analysis.RCLike.Sqrt
 public import TauCeti.Analysis.LaplaceTransform.Basic
 public import TauCeti.Analysis.SpecialFunctions.Erf.Complex
 import Mathlib.Analysis.SpecialFunctions.Sqrt
+import TauCeti.Analysis.Complex.Sector.RealPart
 import TauCeti.Analysis.Complex.Sqrt.Sector
 import TauCeti.Analysis.LaplaceTransform.Elementary
 import TauCeti.Analysis.SpecialFunctions.Erf.NormBounds
+import TauCeti.Analysis.SpecialFunctions.Exp.Decay
+import TauCeti.Analysis.SpecialFunctions.Exp.Limits
+import TauCeti.MeasureTheory.Integral.Exp.Decay
+import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 
 /-!
 # Laplace and Fourier transforms of the error functions
@@ -72,31 +77,6 @@ private theorem sq_re_nonneg {z : ℂ} (hz : |z.im| ≤ z.re) : 0 ≤ (z ^ 2).re
 private theorem sq_re_pos {z : ℂ} (hz : |z.im| < z.re) : 0 < (z ^ 2).re :=
   (sq_re_pos_iff ((abs_nonneg _).trans hz.le)).2 hz
 
-/-- The fundamental theorem of calculus on `(0, ∞)` for a primitive which has a limit at `0+`. -/
-private theorem integral_Ioi_eq_sub {G g : ℝ → ℂ} {l m : ℂ}
-    (hG : ∀ t ∈ Ioi (0 : ℝ), HasDerivAt G (g t) t) (hg : IntegrableOn g (Ioi 0))
-    (h0 : Tendsto G (𝓝[>] 0) (𝓝 l)) (h1 : Tendsto G atTop (𝓝 m)) :
-    ∫ t in Ioi (0 : ℝ), g t = m - l := by
-  simpa using integral_Ioi_deriv_mul_eq_sub (u := fun _ : ℝ ↦ (1 : ℂ)) (u' := fun _ ↦ 0)
-    (fun t _ ↦ hasDerivAt_const t (1 : ℂ)) hG (by simpa [Pi.mul_def, Pi.add_def] using hg)
-    (by simpa [Pi.mul_def] using h0) (by simpa [Pi.mul_def] using h1)
-
-/-- A continuous function on `(0, ∞)` bounded by `C e^{−ct}` with `c > 0` is integrable. -/
-private theorem integrableOn_of_norm_le {g : ℝ → ℂ} {C c : ℝ} (hc : 0 < c)
-    (hg : ContinuousOn g (Ioi 0)) (hb : ∀ t : ℝ, 0 < t → ‖g t‖ ≤ C * Real.exp (-c * t)) :
-    IntegrableOn g (Ioi 0) :=
-  ((integrableOn_exp_mul_Ioi (neg_lt_zero.2 hc) 0).const_mul C).mono'
-    (hg.aestronglyMeasurable measurableSet_Ioi)
-    ((ae_restrict_mem measurableSet_Ioi).mono hb)
-
-/-- A function bounded by `C e^{−ct}` with `c > 0` tends to `0`. -/
-private theorem tendsto_zero_of_norm_le {g : ℝ → ℂ} {C c : ℝ} (hc : 0 < c)
-    (hb : ∀ t : ℝ, 0 < t → ‖g t‖ ≤ C * Real.exp (-c * t)) : Tendsto g atTop (𝓝 0) := by
-  refine squeeze_zero_norm' ((eventually_gt_atTop 0).mono hb) ?_
-  have h := (Real.tendsto_exp_atBot.comp
-    (tendsto_id.const_mul_atTop_of_neg (neg_lt_zero.2 hc))).const_mul C
-  simpa [Function.comp_def] using h
-
 /-! ### The transform of `erfc (bt)` -/
 
 section Linear
@@ -106,7 +86,7 @@ variable {b s : ℂ}
 /-- Completing the square: `e^{−st − b²t²}` decays exponentially. -/
 private theorem exists_exp_sub_le (hb : |b.im| ≤ b.re) (hbs : |b.im| < b.re ∨ 0 < s.re) :
     ∃ C c : ℝ, 0 < c ∧ ∀ t : ℝ, 0 < t →
-      Real.exp (-s.re * t - (b ^ 2).re * t ^ 2) ≤ C * Real.exp (-c * t) := by
+      Real.exp (-(s.re * t) - (b ^ 2).re * t ^ 2) ≤ C * Real.exp (-(c * t)) := by
   rcases hbs with hb' | hs
   · have hB := sq_re_pos hb'
     refine ⟨Real.exp ((1 - s.re) ^ 2 / (4 * (b ^ 2).re)), 1, one_pos, fun t _ ↦ ?_⟩
@@ -117,11 +97,11 @@ private theorem exists_exp_sub_le (hb : |b.im| ≤ b.re) (hbs : |b.im| < b.re �
     nlinarith [mul_nonneg (sq_re_nonneg hb) (sq_nonneg t)]
 
 private theorem norm_cexp_mul_erfc_le (hb : |b.im| ≤ b.re) {t : ℝ} (ht : 0 < t) :
-    ‖cexp (-s * t) * Complex.erfc (b * t)‖ ≤ Real.exp (-s.re * t - (b ^ 2).re * t ^ 2) := by
-  have h := Complex.norm_erfc_le_exp_neg_re_sq (z := b * t)
+    ‖cexp (-s * t) * Complex.erfc (b * t)‖ ≤ Real.exp (-(s.re * t) - (b ^ 2).re * t ^ 2) := by
+  have h := Complex.norm_erfc_le_exp_neg_sq_re (z := b * t)
     (by rw [re_mul_ofReal]; exact mul_nonneg ((abs_nonneg _).trans hb) ht.le)
   rw [mul_pow, ← ofReal_pow, re_mul_ofReal] at h
-  rw [norm_mul, Complex.norm_exp, re_mul_ofReal, neg_re, sub_eq_add_neg, Real.exp_add]
+  rw [norm_mul, neg_mul, Complex.norm_exp_neg_mul_ofReal, sub_eq_add_neg, Real.exp_add]
   gcongr
 
 private theorem integrableOn_cexp_mul_erfc (hb : |b.im| ≤ b.re)
@@ -131,7 +111,7 @@ private theorem integrableOn_cexp_mul_erfc (hb : |b.im| ≤ b.re)
   have hcont : Continuous fun t : ℝ ↦ cexp (-s * t) * Complex.erfc (b * t) :=
     (by fun_prop : Continuous fun t : ℝ ↦ cexp (-s * t)).mul
       (Complex.differentiable_erfc.continuous.comp (by fun_prop))
-  exact integrableOn_of_norm_le hc hcont.continuousOn fun t ht ↦
+  exact integrableOn_Ioi_of_norm_le_mul_exp_neg_mul hc hcont.aestronglyMeasurable fun t ht ↦
     (norm_cexp_mul_erfc_le hb ht).trans (hC t ht)
 
 private theorem hasDerivAt_erfc_mul_add (b d : ℂ) (t : ℝ) :
@@ -177,23 +157,22 @@ private theorem tendsto_erfcMulPrimitive_atTop (hb : |b.im| ≤ b.re) (hb0 : b �
       (tendsto_id.const_mul_atTop (re_pos_of_abs_im_le_re hb hb0))
   have h1 : Tendsto (fun t : ℝ ↦ cexp (s ^ 2 / (4 * b ^ 2)) *
       Complex.erfc (b * t + s / (2 * b))) atTop (𝓝 0) := by
-    have h := (Real.tendsto_exp_atBot.comp
-      (tendsto_id.const_mul_atTop_of_neg (neg_lt_zero.2 hc))).const_mul C
-    rw [mul_zero] at h
-    refine squeeze_zero_norm' ?_ h
+    refine squeeze_zero_norm' ?_ (Real.tendsto_const_mul_exp_neg_mul_atTop C hc)
     filter_upwards [hre.eventually_ge_atTop 0, eventually_gt_atTop 0] with t ht0 ht
     refine le_trans ?_ (hC t ht)
     calc ‖cexp (s ^ 2 / (4 * b ^ 2)) * Complex.erfc (b * t + s / (2 * b))‖
         ≤ ‖cexp (s ^ 2 / (4 * b ^ 2)) * cexp (-(b * t + s / (2 * b)) ^ 2)‖ := by
           rw [norm_mul, norm_mul, Complex.norm_exp (-_), neg_re]
           gcongr
-          exact Complex.norm_erfc_le_exp_neg_re_sq ht0
+          exact Complex.norm_erfc_le_exp_neg_sq_re ht0
       _ = _ := by
-          rw [cexp_mul_cexp_neg_add_sq hb0, norm_mul, Complex.norm_exp, Complex.norm_exp,
-            re_mul_ofReal, neg_re, neg_re, mul_pow, ← ofReal_pow, re_mul_ofReal, sub_eq_add_neg,
-            Real.exp_add]
-  exact ((h1.sub (tendsto_zero_of_norm_le hc fun t ht ↦
-    (norm_cexp_mul_erfc_le hb ht).trans (hC t ht))).div_const s).trans_eq (by simp)
+          rw [cexp_mul_cexp_neg_add_sq hb0, norm_mul, neg_mul, Complex.norm_exp_neg_mul_ofReal,
+            mul_pow, ← neg_mul (b ^ 2), norm_cexp_neg_mul_sq, ← Real.exp_add, neg_mul,
+            ← sub_eq_add_neg]
+  have h2 : Tendsto (fun t : ℝ ↦ cexp (-s * t) * Complex.erfc (b * t)) atTop (𝓝 0) :=
+    squeeze_zero_norm' ((eventually_gt_atTop 0).mono fun t ht ↦
+      (norm_cexp_mul_erfc_le hb ht).trans (hC t ht)) (Real.tendsto_const_mul_exp_neg_mul_atTop C hc)
+  exact ((h1.sub h2).div_const s).trans_eq (by simp)
 
 /-- **The Laplace transform of `erfc (bt)`.** For `|ph b| ≤ π/4`, `b ≠ 0` and `s ≠ 0` it is
 `(1 − e^{s²/(4b²)} erfc (s/(2b))) / s`. If `|ph b| < π/4` this holds for every `s ≠ 0`; on the
@@ -207,7 +186,7 @@ theorem hasLaplace_erfc_mul (hb : |b.im| ≤ b.re) (hb0 : b ≠ 0) (hs : s ≠ 0
   refine HasLaplace.intro hint ?_
   simp only [smul_eq_mul] at hint ⊢
   have hderiv := hasDerivAt_erfcMulPrimitive hb0 hs
-  rw [integral_Ioi_eq_sub (fun t _ ↦ hderiv t) hint
+  rw [integral_Ioi_of_hasDerivAt_of_tendsto_nhdsGT (fun t _ ↦ hderiv t) hint
     ((hderiv 0).continuousAt.tendsto.mono_left nhdsWithin_le_nhds)
     (tendsto_erfcMulPrimitive_atTop hb hb0 hbs)]
   simp only [erfcMulPrimitive, ofReal_zero, mul_zero, zero_add, Complex.exp_zero,
@@ -219,9 +198,7 @@ absolute convergence. This is the limiting case `a = 0` of DLMF 7.14.1, stated a
 of the Laplace transform `TauCeti.hasLaplace_erfc_mul`. -/
 theorem hasLaplace_erfc_mul_at_zero (hb : |b.im| < b.re) :
     HasLaplace (fun t : ℝ ↦ Complex.erfc (b * t)) 0 (1 / (b * √π)) := by
-  have hb0 : b ≠ 0 := by
-    rintro rfl
-    simp at hb
+  have hb0 : b ≠ 0 := ne_zero_of_re_pos ((abs_nonneg _).trans_lt hb)
   refine (integrableOn_cexp_mul_erfc (s := -1) hb.le (Or.inl hb)).hasLaplace.of_tendsto (by simp)
     (eventually_mem_nhdsWithin.mono fun z hz ↦ hasLaplace_erfc_mul hb.le hb0 hz (Or.inl hb)) ?_
   -- the limit is a difference quotient at `0`
@@ -232,7 +209,8 @@ theorem hasLaplace_erfc_mul_at_zero (hb : |b.im| < b.re) :
     have h2 := (Complex.hasDerivAt_erfc (0 / (2 * b))).comp (0 : ℂ)
       ((hasDerivAt_id (0 : ℂ)).div_const (2 * b))
     refine (h1.mul h2).congr_deriv ?_
-    simp
+    simp only [zero_div, zero_mul, zero_add, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true,
+      zero_pow, neg_zero, Complex.exp_zero, mul_one, one_mul]
     field_simp
   refine (hasDerivAt_iff_tendsto_slope.1 hd).neg.congr' ?_ |>.trans_eq (by rw [neg_neg])
   filter_upwards with z
@@ -254,9 +232,7 @@ boundary rays, where `erf (bt)` stays bounded, give the transforms of the Fresne
 theorem hasLaplace_erf_mul (hb : |b.im| ≤ b.re) (hb0 : b ≠ 0) (hs : 0 < s.re) :
     HasLaplace (fun t : ℝ ↦ Complex.erf (b * t)) s
       (cexp (s ^ 2 / (4 * b ^ 2)) * Complex.erfc (s / (2 * b)) / s) := by
-  have hs0 : s ≠ 0 := by
-    rintro rfl
-    simp at hs
+  have hs0 : s ≠ 0 := ne_zero_of_re_pos hs
   have h := (hasLaplace_one hs).fun_sub (hasLaplace_erfc_mul hb hb0 hs0 (Or.inr hs))
   simp only [Complex.erfc_def (b * _), sub_sub_cancel] at h
   convert h using 1
@@ -269,9 +245,7 @@ integral `F`. The limiting case `a = 0` is `TauCeti.hasLaplace_erfc_mul_at_zero`
 theorem integral_cexp_two_mul_I_mul_erfc {a : ℂ} (hb : |b.im| < b.re) (ha : a ≠ 0) :
     ∫ t in Ioi (0 : ℝ), cexp (2 * I * a * t) * Complex.erfc (b * t) =
       1 / (a * √π) * dawson (a / b) + I / (2 * a) * (1 - cexp (-(a / b) ^ 2)) := by
-  have hb0 : b ≠ 0 := by
-    rintro rfl
-    simp at hb
+  have hb0 : b ≠ 0 := ne_zero_of_re_pos ((abs_nonneg _).trans_lt hb)
   have hs : -(2 * I * a) ≠ 0 := by simp [ha]
   have h := (hasLaplace_erfc_mul hb.le hb0 hs (Or.inl hb)).integral_eq
   simp only [neg_neg, smul_eq_mul] at h
@@ -332,7 +306,8 @@ private theorem tendsto_erfc_add_div_sqrt_nhdsGT (γ : ℂ) (hκ : |κ.im| ≤ �
     refine tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩
     · simpa using (Real.continuous_sqrt.tendsto 0).mono_left nhdsWithin_le_nhds
     · exact eventually_mem_nhdsWithin.mono fun t ht ↦ Real.sqrt_pos.2 ht
-  refine Complex.tendsto_erfc_zero (C := -|(γ ^ 2).re| + 2 * (γ * κ).re) ?_ ?_
+  refine Complex.tendsto_erfc_nhds_zero_of_tendsto_re_atTop
+    (C := -|(γ ^ 2).re| + 2 * (γ * κ).re) ?_ ?_
   · simp only [add_re, re_mul_ofReal, div_ofReal_re]
     refine Tendsto.add_atTop ((hr.mono_right nhdsWithin_le_nhds).const_mul γ.re) ?_
     simp only [div_eq_mul_inv]
@@ -359,31 +334,29 @@ private theorem tendsto_erfc_add_div_sqrt_atTop {γ : ℂ} (κ : ℂ) (hγ : |γ
 private theorem exists_norm_cexp_mul_erfc_add_div_sqrt_le (hκ : |κ.im| ≤ κ.re)
     (hs : 0 < (α ^ 2 + s).re) (hα : 0 ≤ α.re ∨ 0 < s.re) :
     ∃ C c : ℝ, 0 < c ∧ ∀ t : ℝ, 0 < t →
-      ‖cexp (-s * t) * Complex.erfc (α * √t + κ / √t)‖ ≤ C * Real.exp (-c * t) := by
-  have hexp (t : ℝ) (ht : 0 < t) : Real.exp (-s.re * t) *
+      ‖cexp (-s * t) * Complex.erfc (α * √t + κ / √t)‖ ≤ C * Real.exp (-(c * t)) := by
+  have hexp (t : ℝ) (ht : 0 < t) : Real.exp (-(s.re * t)) *
       Real.exp (-((α * √t + κ / √t) ^ 2).re) ≤
-        Real.exp (-(2 * (α * κ).re)) * Real.exp (-(α ^ 2 + s).re * t) := by
+        Real.exp (-(2 * (α * κ).re)) * Real.exp (-((α ^ 2 + s).re * t)) := by
     rw [← Real.exp_add, ← Real.exp_add, Real.exp_le_exp, re_add_div_sqrt_sq α κ ht, add_re]
     linarith [div_nonneg (sq_re_nonneg hκ) ht.le]
-  have hnorm (t : ℝ) : ‖cexp (-s * t)‖ = Real.exp (-s.re * t) := by
-    rw [Complex.norm_exp, re_mul_ofReal, neg_re]
   rcases hα with hα | hs'
   · refine ⟨_, _, hs, fun t ht ↦ le_trans ?_ (hexp t ht)⟩
-    rw [norm_mul, hnorm]
+    rw [norm_mul, neg_mul, Complex.norm_exp_neg_mul_ofReal]
     gcongr
-    refine Complex.norm_erfc_le_exp_neg_re_sq ?_
+    refine Complex.norm_erfc_le_exp_neg_sq_re ?_
     rw [add_re, re_mul_ofReal, div_ofReal_re]
     have := (abs_nonneg _).trans hκ
     positivity
   · refine ⟨2 + Real.exp (-(2 * (α * κ).re)), min s.re (α ^ 2 + s).re, lt_min hs' hs,
       fun t ht ↦ ?_⟩
-    rw [norm_mul, hnorm]
-    calc Real.exp (-s.re * t) * ‖Complex.erfc (α * √t + κ / √t)‖
-        ≤ Real.exp (-s.re * t) * (2 + Real.exp (-((α * √t + κ / √t) ^ 2).re)) := by
+    rw [norm_mul, neg_mul, Complex.norm_exp_neg_mul_ofReal]
+    calc Real.exp (-(s.re * t)) * ‖Complex.erfc (α * √t + κ / √t)‖
+        ≤ Real.exp (-(s.re * t)) * (2 + Real.exp (-((α * √t + κ / √t) ^ 2).re)) := by
           gcongr
-          exact Complex.norm_erfc_le_two_add_exp_neg_re_sq _
-      _ ≤ 2 * Real.exp (-s.re * t) +
-          Real.exp (-(2 * (α * κ).re)) * Real.exp (-(α ^ 2 + s).re * t) := by
+          exact Complex.norm_erfc_le_two_add_exp_neg_sq_re _
+      _ ≤ 2 * Real.exp (-(s.re * t)) +
+          Real.exp (-(2 * (α * κ).re)) * Real.exp (-((α ^ 2 + s).re * t)) := by
           linarith [hexp t ht]
       _ ≤ _ := by
           rw [add_mul]
@@ -395,7 +368,8 @@ private theorem integrableOn_cexp_mul_erfc_add_div_sqrt (hκ : |κ.im| ≤ κ.re
     (hs : 0 < (α ^ 2 + s).re) (hα : 0 ≤ α.re ∨ 0 < s.re) :
     IntegrableOn (fun t : ℝ ↦ cexp (-s * t) • Complex.erfc (α * √t + κ / √t)) (Ioi 0) := by
   obtain ⟨C, c, hc, hC⟩ := exists_norm_cexp_mul_erfc_add_div_sqrt_le hκ hs hα
-  refine integrableOn_of_norm_le hc ?_ hC
+  refine integrableOn_Ioi_of_norm_le_mul_exp_neg_mul hc
+    (ContinuousOn.aestronglyMeasurable ?_ measurableSet_Ioi) hC
   refine ContinuousOn.mul (by fun_prop) (Complex.differentiable_erfc.continuous.comp_continuousOn
     (ContinuousOn.add (by fun_prop) (ContinuousOn.div (by fun_prop) (by fun_prop) ?_)))
   exact fun t ht ↦ Complex.ofReal_sqrt_ne_zero ht
@@ -476,18 +450,20 @@ private theorem hasLaplace_erfc_add_div_sqrt_of_ne_zero (hκ : |κ.im| ≤ κ.re
     HasLaplace (fun t : ℝ ↦ Complex.erfc (α * √t + κ / √t)) s
       (cexp (-(2 * κ * (α + β))) / (β * (α + β))) := by
   have hs2 : 0 < (α ^ 2 + s).re := hβs ▸ sq_re_pos hβ
-  have hβ0 : β ≠ 0 := by
-    rintro rfl
-    simp at hβ
+  have hβ0 : β ≠ 0 := ne_zero_of_re_pos ((abs_nonneg _).trans_lt hβ)
   have hint := integrableOn_cexp_mul_erfc_add_div_sqrt hκ hs2 hα
   obtain ⟨C, c, hc, hC⟩ := exists_norm_cexp_mul_erfc_add_div_sqrt_le hκ hs2 hα
+  have h0 : Tendsto (fun t : ℝ ↦ cexp (-s * t) * Complex.erfc (α * √t + κ / √t)) atTop (𝓝 0) :=
+    squeeze_zero_norm' ((eventually_gt_atTop 0).mono hC)
+      (Real.tendsto_const_mul_exp_neg_mul_atTop C hc)
   have hlim : Tendsto (erfcSqrtPrimitive α β κ s) atTop (𝓝 0) :=
     ((((((tendsto_erfc_add_div_sqrt_atTop κ hβ.le hβ0).const_mul _).add
       ((tendsto_erfc_add_div_sqrt_atTop (-κ) hβ.le hβ0).const_mul _)).const_mul _).sub
-        (tendsto_zero_of_norm_le hc hC)).div_const s).trans_eq (by simp)
+        h0).div_const s).trans_eq (by simp)
   refine HasLaplace.intro hint ?_
   simp only [smul_eq_mul] at hint ⊢
-  rw [integral_Ioi_eq_sub (fun t ht ↦ hasDerivAt_erfcSqrtPrimitive hβ0 hβs hs ht) hint
+  rw [integral_Ioi_of_hasDerivAt_of_tendsto_nhdsGT
+    (fun t ht ↦ hasDerivAt_erfcSqrtPrimitive hβ0 hβs hs ht) hint
     (tendsto_erfcSqrtPrimitive_nhdsGT hκ hβ0 (by linear_combination -hβs) hs) hlim, zero_sub,
     neg_neg]
 
@@ -519,27 +495,15 @@ theorem hasLaplace_erfc_mul_sqrt_add_div_sqrt (hκ : |κ.im| ≤ κ.re) (hs : 0 
           rw [add_zero]
           exact continuousAt_id.cpow continuousAt_const (Or.inl hs)
         exact ContinuousAt.comp (f := fun z : ℂ ↦ α ^ 2 + z) h (by fun_prop)
-      have hpos := (abs_nonneg _).trans_lt (abs_im_sqrt_lt_re_iff.2 hs)
-      have hne : sqrt (α ^ 2) ≠ 0 := fun h ↦ by simp [h] at hpos
-      have hne' : α + sqrt (α ^ 2) ≠ 0 := fun h ↦ by
-        have := congrArg re h
-        rw [add_re, zero_re] at this
-        linarith
       have h : ContinuousAt (fun z : ℂ ↦ cexp (-(2 * κ * (α + sqrt (α ^ 2 + z)))) /
           (sqrt (α ^ 2 + z) * (α + sqrt (α ^ 2 + z)))) 0 :=
-        ContinuousAt.div (by fun_prop) (by fun_prop) (by rw [add_zero]; exact mul_ne_zero hne hne')
+        ContinuousAt.div (by fun_prop) (by fun_prop) (by
+          rw [add_zero]
+          exact mul_ne_zero (sqrt_ne_zero_of_re_pos hs) (add_sqrt_ne_zero hα' (Or.inl hs)))
       simpa using h.tendsto.mono_left nhdsWithin_le_nhds
   · exact hasLaplace_erfc_add_div_sqrt_of_ne_zero hκ (abs_im_sqrt_lt_re_iff.2 hs) (sq_sqrt _) hs0 hα
 
 variable {a b c : ℂ}
-
-/-- For `t > 0`, `√(at) = √a √t` with principal roots. -/
-private theorem sqrt_mul_ofReal (a : ℂ) {t : ℝ} (ht : 0 ≤ t) : sqrt (a * t) = sqrt a * √t := by
-  rw [mul_comm, sqrt_ofReal_mul ht, sqrt_ofReal_of_nonneg ht, mul_comm]
-
-private theorem sqrt_div_ofReal (c : ℂ) {t : ℝ} (ht : 0 ≤ t) : sqrt (c / t) = sqrt c / √t := by
-  rw [div_eq_mul_inv, ← ofReal_inv, sqrt_mul_ofReal c (inv_nonneg.2 ht), Real.sqrt_inv,
-    ofReal_inv, div_eq_mul_inv]
 
 /-- **DLMF 7.14.4**: for `Re b > 0` and `Re c ≥ 0`, with principal square roots,
 `∫₀^∞ e^{(a − b)t} erfc (√(at) + √(c/t)) dt = e^{−2(√a √c + √b √c)} / (√b (√a + √b))`, as the
@@ -580,15 +544,9 @@ theorem hasLaplace_erf_sqrt (ha : 0 < a.re) (hab : 0 < (a + b).re) :
     (s := a) (κ := 0) (by simp) (by rwa [sq_sqrt, add_comm]) (Or.inl (sqrt_re_nonneg b)))
   simp only [zero_div, add_zero, mul_zero, zero_mul, neg_zero, Complex.exp_zero, sq_sqrt,
     Complex.erfc_def, sub_sub_cancel, add_comm b a] at h
-  have ha0 : a ≠ 0 := by
-    rintro rfl
-    simp at ha
-  have hpos := (abs_nonneg _).trans_lt (abs_im_sqrt_lt_re_iff.2 hab)
-  have h1 : sqrt (a + b) ≠ 0 := fun h ↦ by simp [h] at hpos
-  have h2 : sqrt b + sqrt (a + b) ≠ 0 := fun h ↦ by
-    have := congrArg re h
-    rw [add_re, zero_re] at this
-    linarith [sqrt_re_nonneg b]
+  have ha0 : a ≠ 0 := ne_zero_of_re_pos ha
+  have h1 : sqrt (a + b) ≠ 0 := sqrt_ne_zero_of_re_pos hab
+  have h2 : sqrt b + sqrt (a + b) ≠ 0 := add_sqrt_ne_zero (sqrt_re_nonneg b) (Or.inl hab)
   convert (hasLaplace_congr_Ioi fun t (ht : 0 < t) ↦ ?_).1 h using 1
   · field_simp
     linear_combination sq_sqrt b - sq_sqrt (a + b)
