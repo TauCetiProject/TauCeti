@@ -12,7 +12,7 @@ public import Mathlib.RingTheory.PowerSeries.Substitution
 import Mathlib.FieldTheory.Finite.Basic
 import Mathlib.RingTheory.MvPowerSeries.Expand
 import Mathlib.Tactic.LinearCombination
-import TauCeti.RingTheory.AdicCompletion.Surjective
+import TauCeti.RingTheory.AdicCompletion.CompleteFiltration
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
 import TauCeti.RingTheory.LocalRing.MaximalIdeal.Basic
 import TauCeti.RingTheory.LocalRing.ResidueField.Map
@@ -642,8 +642,8 @@ end IsSemilinearLubinTateInterpolant
 namespace IsLubinTateInterpolant
 
 /-- A solution whose coefficients are fixed by `φ` solves the semilinear problem for `φ`. -/
-theorem semilinear {f g : O⟦X⟧} {a : σ → O} {H : MvPowerSeries σ O} {φ : O →+* O}
-    (h : IsLubinTateInterpolant f g a H) (hφ : H.map φ = H) :
+theorem isSemilinearLubinTateInterpolant {f g : O⟦X⟧} {a : σ → O} {H : MvPowerSeries σ O}
+    {φ : O →+* O} (h : IsLubinTateInterpolant f g a H) (hφ : H.map φ = H) :
     IsSemilinearLubinTateInterpolant φ f g a H :=
   ⟨h.constantCoeff_eq_zero, h.coeff_single, by rw [hφ, h.subst_eq]⟩
 
@@ -772,7 +772,7 @@ theorem IsLubinTateSeries.existsUnique_isSemilinearLubinTateInterpolant
     exact (mem_maximalIdeal π).mpr hπ.not_isUnit
   -- `d ^ (k + 2) = π b` with `b` in the maximal ideal, so `x ↦ x - b φ(x)` is bijective
   have hb (k : ℕ) : Function.Bijective fun x ↦ x - e * (π * e) ^ (k + 1) * φ x :=
-    RingHom.bijective_id_sub_mul_of_mem hφm <| Ideal.mul_mem_left _ _ <|
+    φ.bijective_id_sub_mul_of_mem hφm <| Ideal.mul_mem_left _ _ <|
       Ideal.pow_mem_of_mem _ (Ideal.mul_mem_right _ _ ((mem_maximalIdeal π).mpr hπ.not_isUnit)) _
         k.succ_pos
   obtain ⟨H, hH₀, hH₁, hH⟩ := exists_defect_eq_zero hπ.maximalIdeal_eq hφ hf hg

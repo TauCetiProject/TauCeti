@@ -102,20 +102,23 @@ theorem lubinTateCharacter_mk_eq_mul_of_isArithFrobeniusLift (hπ : Irreducible 
   let _ : Algebra 𝒪[K] Ω := (ι.comp (algebraMap 𝒪[K] (AlgebraicClosure K))).toAlgebra
   let _ : Algebra 𝒪[Breve K] Ω := (j.comp (algebraMap 𝒪[Breve K] (Breve K))).toAlgebra
   have hι (x : 𝒪[K]) : algebraMap 𝒪[K] Ω x = ι (algebraMap 𝒪[K] (AlgebraicClosure K) x) := rfl
+  have hj' (x : 𝒪[Breve K]) : algebraMap 𝒪[Breve K] Ω x = j x := by
+    rw [RingHom.algebraMap_toAlgebra, RingHom.comp_apply, Algebra.algebraMap_ofSubsemiring_apply]
   have : IsScalarTower 𝒪[K] 𝒪[Breve K] Ω := .of_algebraMap_eq fun x ↦ by
-    rw [hι, RingHom.algebraMap_toAlgebra, RingHom.comp_apply, algebraMap_algebraMap_integer_breve,
+    rw [hι, hj', ← Algebra.algebraMap_ofSubsemiring_apply, algebraMap_algebraMap_integer_breve,
       IsScalarTower.algebraMap_apply 𝒪[K] K (AlgebraicClosure K),
-      IsScalarTower.algebraMap_apply K (Unramified K) (AlgebraicClosure K)]
-    refine (hj _).symm.trans (congrArg j ?_)
-    rw [← coe_toAlgHom, AlgHom.commutes]
-    -- the structure map `𝒪[K] → K` is by definition the inclusion
-    rfl
+      IsScalarTower.algebraMap_apply K (Unramified K) (AlgebraicClosure K),
+      IntermediateField.algebraMap_apply, ← hj, ← coe_toAlgHom, AlgHom.commutes,
+      Algebra.algebraMap_ofSubsemiring_apply]
   have hτ (x : 𝒪[K]) : τ (algebraMap 𝒪[K] Ω x) = algebraMap 𝒪[K] Ω x := by
-    rw [hι, hτι]
-    exact congrArg ι (((σ : Gal(AlgebraicClosure K/K)).toAlgHom.restrictScalars 𝒪[K]).commutes x)
-  exact lubinTateCharacter_mk_eq_mul_of_commutes hπ hϖ hv { ι with commutes' := fun _ ↦ rfl }
-    (τ := .ofCommutes τ hτ) hτι fun x ↦
-      (hτj _).trans (congrArg j (coe_integerFrobenius_apply x).symm)
+    rw [hι, hτι, IsScalarTower.algebraMap_apply 𝒪[K] K (AlgebraicClosure K)]
+    exact congrArg ι (AlgEquiv.commutes (A₁ := AlgebraicClosure K) σ _)
+  -- `ι` as a homomorphism of `𝒪[K]`-algebras; it has the same underlying function
+  let ι' : AlgebraicClosure K →ₐ[𝒪[K]] Ω := { ι with commutes' := fun x ↦ (hι x).symm }
+  have hι' (x : AlgebraicClosure K) : ι' x = ι x := rfl
+  exact lubinTateCharacter_mk_eq_mul_of_commutes hπ hϖ hv ι' (τ := .ofCommutes τ hτ)
+    (fun x ↦ by rw [AlgEquiv.ofCommutes_apply, hι', hτι, hι'])
+    fun x ↦ by rw [AlgEquiv.ofCommutes_apply, hj', hτj, hj', coe_integerFrobenius_apply]
 
 /-- **The explicit Lubin–Tate reciprocity law for units**: `χ_π(Art(u)) = u⁻¹`. -/
 @[simp]

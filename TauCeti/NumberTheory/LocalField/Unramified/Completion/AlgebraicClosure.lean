@@ -8,7 +8,7 @@ module
 public import TauCeti.NumberTheory.LocalField.Unramified.Completion
 public import TauCeti.NumberTheory.LocalField.Unramified.Inertia.Basic
 import Mathlib.Analysis.Normed.Field.Instances
-import TauCeti.Analysis.Normed.Unbundled.SpectralNorm.Basic
+import TauCeti.Analysis.Normed.Unbundled.SpectralNorm.Completion
 
 /-!
 # Frobenius lifts and the completed maximal unramified extension
@@ -43,24 +43,19 @@ universe u
 variable {E : Type u} [Field E] [ValuativeRel E] [TopologicalSpace E]
   [IsNonarchimedeanLocalField E]
 
-/-- An isometric automorphism `σ` of a normed field `C` which acts on an isometrically embedded
-`E^{ur}` as Frobenius extends to the completion of `C`, and acts there on `Breve E` as Frobenius. -/
-private theorem exists_ringEquiv_completion {C : Type*} [NormedField C] {i : Unramified E →+* C}
-    (hi : Isometry i) {σ : C ≃+* C} (hσ : Isometry σ)
-    (h : ∀ x, σ (i x) = i (unramifiedFrobenius E x)) :
-    ∃ (j : Breve E →+* Completion C) (τ : Completion C ≃+* Completion C),
-      (∀ x : Unramified E, j x = (i x : Completion C)) ∧
-      (∀ x : C, τ x = (σ x : Completion C)) ∧ ∀ y, τ (j y) = j (frobenius E y) := by
-  have hσ' : Continuous σ.symm := (hσ.right_inv σ.apply_symm_apply).continuous
+/-- An isometric embedding `i` of `E^{ur}` into a normed field `C` extends to the completions. If a
+continuous self-map `τ` of the completion of `C` acts on the image of `i` as Frobenius, then it acts
+on `Breve E` as Frobenius. -/
+private theorem exists_ringHom_completion {C : Type*} [NormedField C] {i : Unramified E →+* C}
+    (hi : Isometry i) {τ : Completion C → Completion C} (hτ : Continuous τ)
+    (h : ∀ x, τ (i x) = i (unramifiedFrobenius E x)) :
+    ∃ j : Breve E →+* Completion C, (∀ x : Unramified E, j x = (i x : Completion C)) ∧
+      ∀ y, τ (j y) = j (frobenius E y) := by
   let j := Completion.mapRingHom i hi.continuous
-  let τ := Completion.mapRingEquiv σ hσ.continuous hσ'
   have hj (x : Unramified E) : j x = (i x : Completion C) := Completion.mapRingHom_coe _ x
-  have hτ (x : C) : τ x = (σ x : Completion C) := by
-    rw [Completion.mapRingEquiv_apply, Completion.map_coe hσ.uniformContinuous]
   have hjc : Continuous j := Completion.coe_mapRingHom i hi.continuous ▸ Completion.continuous_map
-  exact ⟨j, τ, hj, hτ, Completion.ext'
-    ((Completion.continuous_mapRingEquiv σ hσ.continuous hσ').comp hjc)
-    (hjc.comp continuous_frobenius) fun x ↦ by rw [hj, hτ, h, frobenius_coe, hj]⟩
+  exact ⟨j, hj, Completion.ext' (hτ.comp hjc) (hjc.comp continuous_frobenius) fun x ↦ by
+    rw [hj, h, frobenius_coe, hj]⟩
 
 /-- **A Frobenius lift and the Frobenius of `Breve E` have a common extension.** For an arithmetic
 Frobenius lift `σ` of a nonarchimedean local field `E` there are a field `Ω` with embeddings `ι` of
@@ -80,12 +75,17 @@ theorem IsArithFrobeniusLift.exists_ringEquiv_extends_frobenius {σ : Field.abso
   let _ := spectralNorm.normedAlgebra E (Unramified E)
   let _ := spectralNorm.normedAlgebra E (AlgebraicClosure E)
   let σ' : Gal(AlgebraicClosure E/E) := σ
+  have hσ' (x : Unramified E) : σ' x = (unramifiedFrobenius E x : AlgebraicClosure E) :=
+    (restrictMaximalUnramifiedHom_coe_apply σ x).symm.trans
+      (congrArg Subtype.val (DFunLike.congr_fun (isArithFrobeniusLift_def.1 hσ) x))
   -- the structure map `E^{ur} → E^{alg}` is by definition the inclusion `(Unramified E).val`
-  obtain ⟨j, τ, hj, hτ, h⟩ := exists_ringEquiv_completion (σ := σ'.toRingEquiv)
+  obtain ⟨j, hj, h⟩ := exists_ringHom_completion
     (i := algebraMap (Unramified E) (AlgebraicClosure E))
-    (Unramified E).val.isometry σ'.toAlgHom.isometry
-    (fun x ↦ (restrictMaximalUnramifiedHom_coe_apply σ x).symm.trans
-      (congrArg Subtype.val (DFunLike.congr_fun (isArithFrobeniusLift_def.1 hσ) x)))
-  exact ⟨Completion (AlgebraicClosure E), inferInstance, Completion.coeRingHom, j, τ, hj, hτ, h⟩
+    (Unramified E).val.isometry σ'.completion.continuous fun x ↦
+      (σ'.completion_coe _).trans (congrArg _ (hσ' x))
+  -- `Completion.coeRingHom` is by definition the coercion into the completion, and the ring
+  -- isomorphism underlying `σ'.completion` has the same function
+  exact ⟨Completion (AlgebraicClosure E), inferInstance, Completion.coeRingHom, j,
+    σ'.completion.toAlgEquiv.toRingEquiv, hj, σ'.completion_coe, h⟩
 
 end TauCeti

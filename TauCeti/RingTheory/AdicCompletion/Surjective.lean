@@ -12,7 +12,6 @@ import Mathlib.RingTheory.AdicCompletion.Noetherian
 import Mathlib.RingTheory.Nakayama
 import TauCeti.Algebra.Group.Subgroup.SuccessiveApproximation
 import TauCeti.RingTheory.AdicCompletion.Basic
-import TauCeti.RingTheory.AdicCompletion.CompleteFiltration
 import TauCeti.RingTheory.Ideal.Operations
 import TauCeti.RingTheory.LocalRing.RingHom.Basic
 
@@ -46,10 +45,6 @@ ideal, this is the statement that `φ` is surjective exactly when the relative c
 * `TauCeti.surjective_of_isPrecomplete_of_lifts_generators`: the criterion above.
 * `AddMonoidHom.surjective_of_forall_exists_sub_eq_smul`: the criterion for additive maps which
   carry multiplication by `a` to multiplication by `b`.
-* `AddMonoidHom.bijective_id_sub_of_mem_pow_smul_top`: `x ↦ x - T x` is bijective on a complete
-  module when the additive map `T` raises the adic filtration.
-* `RingHom.bijective_id_sub_mul_of_mem`: over an `I`-adically complete ring, `x ↦ x - b φ(x)` is
-  bijective for `b ∈ I` and an endomorphism `φ` which preserves `I`.
 * `Ideal.mk_map_pow_comp_surjective`: lifting congruences modulo `J.map f` to its powers.
 * `IsLocalRing.surjective_of_maximalIdeal_le_sup_map`: the cotangent criterion for surjectivity
   onto a Noetherian local ring.
@@ -179,32 +174,6 @@ theorem AddMonoidHom.surjective_of_forall_exists_sub_eq_smul {R S M N : Type*} [
   intro y
   have hy : y ∈ (DistribSMul.toAddMonoidHom N (b ^ 0)).range := ⟨y, by simp⟩
   exact hsurj.subset_range hy
-
-/-- **Neumann invertibility for additive maps.** Let `M` be `I`-adically complete, and let `T` be an
-additive endomorphism of `M` that carries every `I ^ n M` into `I ^ (n + 1) M`. Then `x ↦ x - T x`
-is bijective. The map `T` need not be linear; it may for instance be semilinear. -/
-theorem AddMonoidHom.bijective_id_sub_of_mem_pow_smul_top {R M : Type*} [CommRing R]
-    [AddCommGroup M] [Module R M] {I : Ideal R} [IsAdicComplete I M] (T : M →+ M)
-    (hT : ∀ n, ∀ x ∈ (I ^ n • ⊤ : Submodule R M), T x ∈ (I ^ (n + 1) • ⊤ : Submodule R M)) :
-    Function.Bijective fun x ↦ x - T x := by
-  -- `T` is only additive, so regard the `I`-adic filtration as one by `ℤ`-submodules
-  have h := ((TauCeti.isCompleteFiltration_pow_smul_top (M := M) I).restrictScalars ℤ).bijOn_one_sub
-    (T := T.toIntLinearMap) fun n ↦
-      Submodule.map_le_iff_le_comap.mpr fun x hx ↦ by simpa using hT n x (by simpa using hx)
-  have hT' : (fun x ↦ x - T x) = ⇑(1 - T.toIntLinearMap) := by ext; simp
-  simpa [hT', Set.bijOn_univ] using h
-
-/-- **Semilinear equations over a complete ring.** Let `R` be `I`-adically complete, let `φ` be an
-endomorphism of `R` with `φ(I) ⊆ I`, and let `b ∈ I`. Then the equation `x - b φ(x) = y` has a
-unique solution `x` for every `y`. -/
-theorem RingHom.bijective_id_sub_mul_of_mem {R : Type*} [CommRing R] {I : Ideal R}
-    [IsAdicComplete I R] {φ : R →+* R} (hφ : I ≤ I.comap φ) {b : R} (hb : b ∈ I) :
-    Function.Bijective fun x ↦ x - b * φ x := by
-  refine ((AddMonoidHom.mulLeft b).comp φ.toAddMonoidHom).bijective_id_sub_of_mem_pow_smul_top
-    (I := I) fun n x hx ↦ ?_
-  rw [smul_eq_mul, Ideal.mul_top] at hx ⊢
-  rw [pow_succ']
-  exact Ideal.mul_mem_mul hb (((Ideal.pow_right_mono hφ n).trans (Ideal.le_comap_pow φ n)) hx)
 
 namespace IsLocalRing
 

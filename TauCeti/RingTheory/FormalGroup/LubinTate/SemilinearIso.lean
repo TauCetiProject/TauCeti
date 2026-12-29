@@ -157,7 +157,8 @@ theorem exists_formalGroupIso_map_eq_subst_act [IsAdicComplete (maximalIdeal A) 
       MvPowerSeries.subst (fun i ↦ PowerSeries.toMvPowerSeries i θ)
         ((hg.formalGroup hϖ).map (algebraMap O A)).toPowerSeries := by
     have hX (i : Fin 2) := hθ.subst hf₀ hf₀ fun _ ↦
-      (isLubinTateInterpolant_X hf₀ i).semilinear (MvPowerSeries.map_X (φ : A →+* A) i)
+      (isLubinTateInterpolant_X hf₀ i).isSemilinearLubinTateInterpolant
+        (MvPowerSeries.map_X (φ : A →+* A) i)
     simp only [PowerSeries.toMvPowerSeries_eq_subst, PowerSeries.subst_def]
     refine huniq (a := fun _ ↦ 1) ?_ ?_
     · simpa using hθ.subst hf₀ hf₀ fun _ ↦
