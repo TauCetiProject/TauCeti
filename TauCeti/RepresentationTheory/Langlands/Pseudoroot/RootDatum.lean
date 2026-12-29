@@ -47,6 +47,8 @@ The actions of the Weyl group on `N` and of the relative Weyl group on the fixed
 
 * `RootPairing.isPseudoroot_of_sq_eq`: the pseudoroot of a square root of `q`.
 * `RootPairing.isPseudoroot_of_two_smul_eq`: the pseudoroot of a half of `Σ`.
+* `RootPairing.isPseudoroot_fixedWeylTwist_of_two_mul_eq`: for an unramified group, the pseudoroot
+  of a half of `Σ` on the lattice fixed by Frobenius.
 * `RootPairing.isPseudoroot_one_of_isEmpty`: without roots, `1` is a pseudoroot.
 * `RootPairing.mem_monoidAlgebraInvariants_weylTwist_iff`: the relation between the coefficients of
   an invariant function.
@@ -224,6 +226,18 @@ theorem fixedWeylTwist_apply (w : P.fixedWeylGroup σ)
   rw [fixedWeylTwist, CrossedCocycle.compDual_apply, MonoidHom.comp_apply]
   simp
 
+/-- The inverse of the value of the cocycle of the unramified group at `w μ`, as for the absolute
+root datum (`RootPairing.inv_weylTwist_apply_weylCoweightAction`). -/
+theorem inv_fixedWeylTwist_apply_fixedWeylCoweightAction (w : P.fixedWeylGroup σ)
+    (μ : Multiplicative (LinearMap.fixedSubmodule σ.coweightMap)) :
+    (P.fixedWeylTwist σ b q w (P.fixedWeylCoweightAction σ w μ))⁻¹ =
+      q ^ ((P.toLinearMap (twoWeylVector P b) (P.fixedWeylCoweightAction σ w μ).toAdd -
+        P.toLinearMap (twoWeylVector P b) μ.toAdd) / 2) := by
+  have hw : .ofAdd ((P.fixedWeylCoweightAction σ w μ).toAdd : N) =
+      P.weylCoweightAction w (.ofAdd (μ.toAdd : N)) := by simp
+  rw [fixedWeylTwist_apply, hw, inv_weylTwist_apply_weylCoweightAction, ← hw, toAdd_ofAdd,
+    toAdd_ofAdd]
+
 /-- **The coefficients of a function invariant under the twisted action of the relative Weyl
 group**, for an unramified group: the relation is that for the absolute root datum
 (`RootPairing.mem_monoidAlgebraInvariants_weylTwist_iff`), on the lattice fixed by Frobenius. -/
@@ -233,12 +247,31 @@ theorem mem_monoidAlgebraInvariants_fixedWeylTwist_iff {k : Type*} [CommSemiring
       f.coeff (P.fixedWeylCoweightAction σ w μ) =
         ↑(q ^ ((P.toLinearMap (twoWeylVector P b) (P.fixedWeylCoweightAction σ w μ).toAdd -
           P.toLinearMap (twoWeylVector P b) μ.toAdd) / 2)) * f.coeff μ := by
-  rw [CrossedCocycle.mem_monoidAlgebraInvariants_iff_coeff]
-  refine forall₂_congr fun w μ ↦ ?_
-  have hw : .ofAdd ((P.fixedWeylCoweightAction σ w μ).toAdd : N) =
-      P.weylCoweightAction w (.ofAdd (μ.toAdd : N)) := by simp
-  rw [fixedWeylTwist_apply, hw, inv_weylTwist_apply_weylCoweightAction, ← hw, toAdd_ofAdd,
-    toAdd_ofAdd]
+  simp only [CrossedCocycle.mem_monoidAlgebraInvariants_iff_coeff,
+    inv_fixedWeylTwist_apply_fixedWeylCoweightAction]
+
+variable {q} in
+/-- **A half `η` of the sum of the positive roots on the lattice fixed by Frobenius gives a
+pseudoroot** of the unramified group, the inverse of the value of `η` at `q`. The sum of the
+positive roots need not have a half in `M`. -/
+theorem isPseudoroot_fixedWeylTwist_of_two_mul_eq
+    {η : LinearMap.fixedSubmodule σ.coweightMap →+ ℤ}
+    (hη : ∀ y, 2 * η y = P.toLinearMap (twoWeylVector P b) y) :
+    IsPseudoroot (P.fixedWeylTwist σ b q)
+      ((P.flip.cocharacterHom (twoWeylVector P b) q).comp (P.fixedCoweightsSubtype σ))
+      ((zpowersHom kˣ q).comp η.toMultiplicative)⁻¹ where
+  sq_eq := by
+    refine MonoidHom.ext fun μ ↦ ?_
+    simp [← hη, two_mul, zpow_add, sq]
+  affineAction_eq w := by
+    refine MonoidHom.ext fun μ ↦ ?_
+    obtain ⟨μ, rfl⟩ := (P.fixedWeylCoweightAction σ w).surjective μ
+    have h := P.inv_fixedWeylTwist_apply_fixedWeylCoweightAction σ b q w μ
+    rw [← hη, ← hη, ← mul_sub, Int.mul_ediv_cancel_left _ two_ne_zero, zpow_sub,
+      inv_eq_iff_eq_inv] at h
+    rw [CrossedCocycle.affineAction_apply, _root_.mul_apply, h, MonoidHom.dualAction_apply,
+      MulEquiv.symm_apply_apply]
+    simp
 
 variable {P σ b q} in
 /-- **Pseudoroots restrict to the unramified group**: a pseudoroot for the absolute root datum
