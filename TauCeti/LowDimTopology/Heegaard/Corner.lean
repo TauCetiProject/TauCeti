@@ -483,8 +483,9 @@ private theorem boundaryNext_nextSide (c : Corner Point) :
 
 /-! ### Squares -/
 
-/-- The other corners of the region at a square: at the other ends of the two arcs bounding the
-quadrant, and opposite the end of the two steps. -/
+/-- For compatible signs of the crossings, the quadrants at the other ends of the two arcs bounding
+a quadrant `c`, and the quadrant opposite the end of the two steps from `c`, taken in either order,
+lie in the region of `c`. -/
 private theorem IsCrossingSign.regionAt_corners (hσ : H.IsCrossingSign σ) (c : Corner Point) :
     H.regionAt (H.alphaStep c).crossBeta = H.regionAt c ∧
       H.regionAt (H.betaStep σ c).crossAlpha = H.regionAt c ∧
@@ -496,8 +497,8 @@ private theorem IsCrossingSign.regionAt_corners (hσ : H.IsCrossingSign σ) (c :
   · rw [← crossBeta_crossAlpha, ← alphaStep_crossAlpha, regionAt_crossBeta_alphaStep,
       hσ.regionAt_crossAlpha_betaStep]
 
-/-- The ends of the two arcs bounding a quadrant differ from the opposites of the ends of the two
-steps, and these from the quadrant, when the region is a square. -/
+/-- If the corners at the other ends of the two arcs bounding the quadrant `c` differ, then the
+opposite of the end of the two steps from `c`, taken in either order, is not `c`. -/
 private theorem opposite_betaStep_alphaStep_ne
     (h : (H.alphaStep c).crossBeta ≠ (H.betaStep σ c).crossAlpha) :
     (H.betaStep σ (H.alphaStep c)).opposite ≠ c ∧ (H.alphaStep (H.betaStep σ c)).opposite ≠ c := by

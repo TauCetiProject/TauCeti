@@ -256,6 +256,12 @@ variable (c : Corner Point)
 @[simp]
 theorem gridCorner_zero_zero : H.gridCorner σ c 0 0 = c := (rfl)
 
+theorem gridCorner_zero_right (i : ℕ) : H.gridCorner σ c i 0 = (H.alphaStep ^ i) c := by
+  simp [gridCorner]
+
+theorem gridCorner_zero_left (j : ℕ) : H.gridCorner σ c 0 j = (H.betaStep σ ^ j) c := by
+  simp [gridCorner]
+
 theorem gridCorner_succ_left (i j : ℕ) :
     H.gridCorner σ c (i + 1) j = H.alphaStep (H.gridCorner σ c i j) := by
   rw [gridCorner, gridCorner, pow_succ', Equiv.Perm.mul_apply]
@@ -275,7 +281,7 @@ theorem isPositive_gridCorner (i j : ℕ) :
   induction i with
   | zero =>
     induction j with
-    | zero => rfl
+    | zero => rw [gridCorner_zero_zero]
     | succ j ih => rw [gridCorner_zero_succ, isPositive_betaStep, ih]
   | succ i ih => rw [gridCorner_succ_left, isPositive_alphaStep, ih]
 
@@ -286,13 +292,15 @@ theorem alpha_point_gridCorner (i j : ℕ) :
   | zero => rfl
   | succ i ih => rw [gridCorner_succ_left, alpha_point_alphaStep, ih]
 
+@[simp]
 theorem beta_point_gridCorner_zero (j : ℕ) :
     H.beta (H.gridCorner σ c 0 j).point = H.beta c.point := by
   induction j with
-  | zero => rfl
+  | zero => rw [gridCorner_zero_zero]
   | succ j ih => rw [gridCorner_zero_succ, beta_point_betaStep, ih]
 
 /-- The quadrant across the `β`-curve is in the region before the last `α`-step. -/
+@[simp]
 theorem regionAt_crossBeta_gridCorner_succ (i j : ℕ) :
     H.regionAt (H.gridCorner σ c (i + 1) j).crossBeta = H.regionAt (H.gridCorner σ c i j) := by
   rw [gridCorner_succ_left, regionAt_crossBeta_alphaStep]
@@ -407,12 +415,12 @@ private theorem gridCorner_ne_opposite_of_le_one (hσ : H.IsCrossingSign σ)
       rw [hs hi (by omega), e', hs (by omega) (by omega), betaStep_opposite_betaStep,
         opposite_opposite]
 
-/-- **A grid of squares has no rotational symmetry.** No corner of the grid is opposite another:
-otherwise the half turn exchanging the two would preserve the part of the grid between them, and
-a point, an arc or a square in the middle would be mapped to itself. -/
+/-- **A grid of squares has no rotational symmetry.** No corner of the grid is opposite another. -/
 theorem gridCorner_ne_opposite (hσ : H.IsCrossingSign σ) (h : H.IsSquareGrid σ c k l)
     {i j i' j' : ℕ} (hi : i ≤ k) (hj : j ≤ l) (hi' : i' ≤ k) (hj' : j' ≤ l) :
     H.gridCorner σ c i j ≠ (H.gridCorner σ c i' j').opposite := by
+  -- Otherwise the half turn exchanging the two would preserve the part of the grid between them,
+  -- and a point, an arc or a square in the middle would be mapped to itself.
   wlog hii : i ≤ i' generalizing i j i' j'
   · exact fun e => this hi' hj' hi hj (by omega) (by rw [e, opposite_opposite])
   obtain ⟨a, rfl⟩ := Nat.exists_eq_add_of_le hii
@@ -524,11 +532,13 @@ private theorem exists_isSwept (hσ : H.IsCrossingSign σ) (hD : HasConvexCorner
   obtain ⟨l, hl, hl₁, hl₂⟩ := hD.exists_side (H.betaStep σ) crossBeta (H.isPositive_betaStep σ)
     (fun _ hd => sub_crossBeta_betaStep hσ hd)
     (fun _ hd h₁ h => (hD.eq_one hd h h₁).2.2.1) hc hc₁ hc₀
+  simp only [← H.gridCorner_zero_right σ] at hk₁ hk₂
+  simp only [← gridCorner_zero_left] at hl₁ hl₂
   obtain ⟨hc₂, -, -, hc₃⟩ := hD.eq_one hc hc₀ hc₁
   have hone : ∀ i < k, ∀ j < l, 1 ≤ D (H.regionAt (H.gridCorner σ c i j)) := by
     intro i hi j hj
-    have h₁ : 1 ≤ D (H.regionAt (H.gridCorner σ c i 0)) := (hk₂ i hi).1
-    have h₂ : 1 ≤ D (H.regionAt (H.gridCorner σ c 0 j)) := (hl₂ j hj).1
+    have h₁ := (hk₂ i hi).1
+    have h₂ := (hl₂ j hj).1
     have := sweep hσ hD hsq hc hc₂ (fun i hi => (hk₂ i hi).1) (fun j hj => (hl₂ j hj).1) j hj i hi
     omega
   exact ⟨k, l, hD, hσ, hc, hk, hl, fun i hi j hj => hsq _ (hone i hi j hj), hone, hc₃, hk₁, hl₁⟩
@@ -615,7 +625,8 @@ private theorem eq_zero_of_gridCorner_eq (h : IsSwept H σ c k l D) {i j : ℕ} 
     obtain rfl : i = k := by omega
     obtain rfl : j = l := by omega
     have h₃ := h.convex.eq_zero (d := c) (e := c.opposite) (point_opposite c) (opposite_ne c)
-      (h.one_le 0 hi₀ 0 hj₀) (by rw [← e]; exact h.one_le_opposite hi₀ le_rfl hj₀ le_rfl)
+      (by simpa using h.one_le 0 hi₀ 0 hj₀)
+      (by rw [← e]; exact h.one_le_opposite hi₀ le_rfl hj₀ le_rfl)
     omega
 
 /-- The two sides of the grid from `c` do not meet again. -/
@@ -664,15 +675,18 @@ private theorem eq_of_gridCorner_eq (h : IsSwept H σ c k l D) {i j i' j' : ℕ}
   rcases le_total j j' with hjj | hjj
   · obtain ⟨b, rfl⟩ := Nat.exists_eq_add_of_le' hjj
     have := h.eq_zero_of_gridCorner_eq (by omega) (by omega)
-      (back j (b := 0) (b' := b) (by omega) hj' (by simpa using e₁)).symm
+      ((back j (b := 0) (b' := b) (by omega) hj' (by simpa using e₁)).symm.trans
+        (H.gridCorner_zero_zero σ c))
     omega
   · obtain ⟨b, rfl⟩ := Nat.exists_eq_add_of_le' hjj
     have e₂ := back j' (b := b) (b' := 0) hj (by omega) (by simpa using e₁)
     rcases Nat.eq_zero_or_pos b with rfl | hb
-    · have := h.eq_zero_of_gridCorner_eq (by omega) (by omega) e₂.symm
+    · have := h.eq_zero_of_gridCorner_eq (by omega) (by omega)
+        (e₂.symm.trans (H.gridCorner_zero_zero σ c))
       omega
     · rcases Nat.eq_zero_or_pos a with rfl | ha
-      · have := h.eq_zero_of_gridCorner_eq (i := 0) (by omega) (by omega) e₂
+      · have := h.eq_zero_of_gridCorner_eq (i := 0) (by omega) (by omega)
+          (e₂.trans (H.gridCorner_zero_zero σ c))
         omega
       · exact absurd e₂ (h.gridCorner_zero_ne (by omega) (by omega) ha hb)
 
@@ -742,8 +756,8 @@ theorem IsSquareGrid.alphaArcBoundary_alphaBoundary_gridDomain [DecidableEq Poin
   simp only [Pi.single_apply, Pi.add_apply, Pi.sub_apply, gridCorner_zero_zero, eq_comm (a := p)]
   ring
 
-/-- The point measure of the domain of a grid of squares counts the places of the point among the
-corners of the squares. -/
+/-- The point measure of the domain of a grid of squares is a quarter of the number of places of
+the point among the corners of the squares. -/
 theorem IsSquareGrid.pointMeasure_gridDomain [DecidableEq Point] (hσ : H.IsCrossingSign σ)
     (h : H.IsSquareGrid σ c k l) (p : Point) :
     H.pointMeasure (H.gridDomain σ c k l) p = ((∑ i ∈ range k, ∑ j ∈ range l,
@@ -840,7 +854,7 @@ theorem hammingDist_eq_two [DecidableEq Point] (h : H.IsEmptyRectangle σ x y c 
   obtain ⟨a, b, hab, hxa, hxb, hya, hyb, hxy⟩ := h.exists_corners
   have hk := h.width_pos
   have ha : H.point x a ≠ H.point y a := fun e => by
-    rw [hxa, hya] at e
+    rw [hxa, hya, ← H.gridCorner_zero_zero σ c] at e
     have := h.eq_of_point_eq 0 k.zero_le 0 l.zero_le k le_rfl 0 l.zero_le e
     omega
   have hb : H.point x b ≠ H.point y b := fun e => by
@@ -931,7 +945,8 @@ theorem gridDomain_mem_hatDomains (hσ : H.IsCrossingSign σ) (hN : H.IsNice χ)
       H.pointMeasure (H.gridDomain σ c k l) (H.point x i) = 0 := by
     refine h.pointMeasure_eq_zero hσ fun i' hi' j' hj' e => ?_
     rcases h.empty i' hi' j' hj' i e.symm with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-    · exact hi.1 (by simpa using congrArg H.alpha (e.symm.trans hxa.symm))
+    · rw [gridCorner_zero_zero, ← hxa] at e
+      exact hi.1 (by simpa using congrArg H.alpha e.symm)
     · exact hi.2 (by simpa using congrArg H.alpha (e.symm.trans hxb.symm))
   rw [maslovIndex_apply, he, generatorPointMeasure_apply, generatorPointMeasure_apply,
     sum_eq_add a b hab (fun i _ hi => hout i hi) (by simp) (by simp),
@@ -1027,7 +1042,7 @@ private theorem IsSwept.exists_isEmptyRectangle [DecidableEq Point] (h : IsSwept
       exact .inr (h.eq_of_point_eq hi hj le_rfl le_rfl e.symm)
     · rw [Function.update_of_ne htb] at e
       by_cases hta : t = a
-      · rw [hta, hxa] at e
+      · rw [hta, hxa, ← H.gridCorner_zero_zero σ c] at e
         exact .inl (h.eq_of_point_eq hi hj k.zero_le l.zero_le e.symm)
       · obtain ⟨d, hd, hd₁⟩ := h.exists_one_le hi hj
         have := (H.pointMeasure_eq_zero_iff_regionAt h.convex.nonneg _).mp
@@ -1042,14 +1057,13 @@ private theorem IsNice.isSquareAt_of_mem_hatDomains [DecidableEq Point] (hN : H.
     (hm : hammingDist (H.point x) (H.point y) = 2) {d : Corner Point}
     (hd : 1 ≤ D (H.regionAt d)) : H.IsSquareAt σ d := by
   obtain ⟨hD, hz, hD0, hμ⟩ := mem_hatDomains_iff.mp hD
-  obtain ⟨hσ, hc⟩ := isConnectedCrossingSign_iff.mp hσ
   have hr (z : Basepoint) : H.basepoint z ≠ H.regionAt d := fun e => by
     rw [← e, hz] at hd
     omega
   have he := (hN.eulerMeasure_eq_zero_iff hD0 hz).mp
     (hN.eulerMeasure_eq_zero_of_hammingDist_eq_two hD hD0 hz hm hμ.le) (H.regionAt d)
-  refine hσ.isSquareAt ((isNice_iff.mp hN _ hr).2.resolve_left fun h2 => ?_)
-    fun s t hs ht => hc s t (hs ▸ hr) (hs.trans ht.symm)
+  refine hσ.isCrossingSign.isSquareAt ((isNice_iff.mp hN _ hr).2.resolve_left fun h2 => ?_)
+    fun s t hs ht => hσ.sameCycle (hs ▸ hr) (hs.trans ht.symm)
   have := he h2
   omega
 
@@ -1082,7 +1096,6 @@ theorem IsNice.exists_isEmptyRectangle [DecidableEq Point] (hN : H.IsNice χ)
     (hσ : H.IsConnectedCrossingSign σ) (hD : D ∈ H.hatDomains χ x y)
     (hm : hammingDist (H.point x) (H.point y) = 2) :
     ∃ c k l, H.IsEmptyRectangle σ x y c k l ∧ H.gridDomain σ c k l = D := by
-  have hD' := hD
   obtain ⟨hDd, hz, hD0, hμ⟩ := mem_hatDomains_iff.mp hD
   have hconv := hN.hasConvexCorners_of_mem_hatDomains hD hm
   have hsq (d : Corner Point) := hN.isSquareAt_of_mem_hatDomains hσ hD hm (d := d)
@@ -1104,7 +1117,7 @@ theorem IsNice.exists_isEmptyRectangle [DecidableEq Point] (hN : H.IsNice χ)
     rcases lt_or_ge 0 (D (H.regionAt q)) with h₃ | h₃
     · exact ⟨q, rfl, hq, h₃⟩
     · exact ⟨q.opposite, point_opposite q, q.isPositive_opposite.mpr hq, by omega⟩
-  obtain ⟨k, l, hS⟩ := exists_isSwept (isConnectedCrossingSign_iff.mp hσ).1 hconv hsq hc hc₁
+  obtain ⟨k, l, hS⟩ := exists_isSwept hσ.isCrossingSign hconv hsq hc hc₁
     (by rw [hca, hx]; omega)
   -- The swept rectangle is a counted domain to `y` below `D`, so it starts at `x` and is `D`.
   obtain ⟨x', hR⟩ := hS.exists_isEmptyRectangle hDd hz hm
@@ -1124,7 +1137,7 @@ theorem IsNice.mem_hatDomains_iff_exists_isEmptyRectangle [DecidableEq Point] (h
     (hσ : H.IsConnectedCrossingSign σ) (hm : hammingDist (H.point x) (H.point y) = 2) :
     D ∈ H.hatDomains χ x y ↔ ∃ c k l, H.IsEmptyRectangle σ x y c k l ∧ H.gridDomain σ c k l = D :=
   ⟨fun hD => hN.exists_isEmptyRectangle hσ hD hm, fun ⟨_, _, _, hR, hD⟩ =>
-    hD ▸ hR.gridDomain_mem_hatDomains (isConnectedCrossingSign_iff.mp hσ).1 hN⟩
+    hD ▸ hR.gridDomain_mem_hatDomains hσ.isCrossingSign hN⟩
 
 /-- In a nice diagram in which the regions without basepoints have connected boundary, a counted
 domain moving two points has multiplicities zero and one. -/
@@ -1132,7 +1145,7 @@ theorem IsNice.le_one_of_mem_hatDomains [DecidableEq Point] (hN : H.IsNice χ)
     (hσ : H.IsConnectedCrossingSign σ) (hD : D ∈ H.hatDomains χ x y)
     (hm : hammingDist (H.point x) (H.point y) = 2) : D ≤ 1 := by
   obtain ⟨c, k, l, hR, rfl⟩ := hN.exists_isEmptyRectangle hσ hD hm
-  exact hR.gridDomain_le_one (isConnectedCrossingSign_iff.mp hσ).1
+  exact hR.gridDomain_le_one hσ.isCrossingSign
 
 /-- In a nice diagram in which the regions without basepoints have connected boundary, finitely many
 domains are counted between two generators which differ on two `α`-curves, with no admissibility

@@ -39,7 +39,9 @@ pieces, as the finger moves of `TauCeti.LowDimTopology.Heegaard.FingerMove` requ
 depend on the orientations of the curves
 (`TauCeti.HeegaardRegionSystem.HasConnectedRegionBoundaries.reverseBeta`,
 `TauCeti.HeegaardRegionSystem.HasConnectedRegionBoundaries.reverseAlpha`), nor on which family is
-called `α` (`TauCeti.HeegaardRegionSystem.HasConnectedRegionBoundaries.swap`).
+called `α` (`TauCeti.HeegaardRegionSystem.HasConnectedRegionBoundaries.swap`). The same holds for
+`TauCeti.HeegaardRegionSystem.IsConnectedCrossingSign`, which fixes the signs and only asks about
+the regions without basepoints, when the signs are changed accordingly.
 
 ## Main definitions
 
@@ -272,6 +274,16 @@ theorem isConnectedCrossingSign_iff :
         H.sideRegion s = H.sideRegion t → (H.boundaryNext σ).SameCycle s t :=
   Iff.rfl
 
+theorem IsConnectedCrossingSign.isCrossingSign (h : H.IsConnectedCrossingSign σ) :
+    H.IsCrossingSign σ :=
+  h.1
+
+/-- Two sides of arcs on the same region without basepoints are joined by the boundary walk. -/
+theorem IsConnectedCrossingSign.sameCycle (h : H.IsConnectedCrossingSign σ) {s t : ArcSide Point}
+    (hs : ∀ z, H.basepoint z ≠ H.sideRegion s) (hst : H.sideRegion s = H.sideRegion t) :
+    (H.boundaryNext σ).SameCycle s t :=
+  h.2 s t hs hst
+
 /-- When the boundaries of all regions are connected, so are those of the regions without
 basepoints. -/
 theorem HasConnectedRegionBoundaries.exists_isConnectedCrossingSign
@@ -279,29 +291,40 @@ theorem HasConnectedRegionBoundaries.exists_isConnectedCrossingSign
   have ⟨σ, hσ, hc⟩ := h
   ⟨σ, hσ, fun s t _ => hc s t⟩
 
-/-- The boundary walks of a diagram can be checked in a diagram whose sides and walks correspond to
-its own. -/
-private theorem HasConnectedRegionBoundaries.of_equiv
-    {H' : HeegaardRegionSystem n Point Region Basepoint} (h : H.HasConnectedRegionBoundaries)
-    (τ : (Point → Bool) → Point → Bool) (e : ArcSide Point ≃ ArcSide Point)
-    (hτ : ∀ σ, H.IsCrossingSign σ → H'.IsCrossingSign (τ σ))
-    (hr : ∀ s, H'.sideRegion (e s) = H.sideRegion s)
-    (he : ∀ σ s, H'.boundaryNext (τ σ) (e s) = e (H.boundaryNext σ s)) :
-    H'.HasConnectedRegionBoundaries := by
-  obtain ⟨σ, hσ, hc⟩ := h
-  refine ⟨τ σ, hτ σ hσ, fun s t hst => ?_⟩
-  have hconj : H'.boundaryNext (τ σ) = e * H.boundaryNext σ * e⁻¹ :=
-    Equiv.ext fun s => by simpa using he σ (e.symm s)
+/-- Connectedness of the boundaries of the regions satisfying `P` can be checked in a diagram whose
+sides and walks correspond to those of the given one. -/
+private theorem sameCycle_of_exists_equiv {H' : HeegaardRegionSystem n Point Region Basepoint}
+    {σ' : Point → Bool} {P : Region → Prop}
+    (he : ∃ e : ArcSide Point ≃ ArcSide Point, (∀ s, H'.sideRegion (e s) = H.sideRegion s) ∧
+      ∀ s, H'.boundaryNext σ' (e s) = e (H.boundaryNext σ s))
+    (h : ∀ s t, P (H.sideRegion s) → H.sideRegion s = H.sideRegion t →
+      (H.boundaryNext σ).SameCycle s t) (s t : ArcSide Point) (hs : P (H'.sideRegion s))
+    (hst : H'.sideRegion s = H'.sideRegion t) : (H'.boundaryNext σ').SameCycle s t := by
+  obtain ⟨e, hr, he⟩ := he
+  have hconj : H'.boundaryNext σ' = e * H.boundaryNext σ * e⁻¹ :=
+    Equiv.ext fun s => by simpa using he (e.symm s)
+  have hr' (s : ArcSide Point) : H.sideRegion (e⁻¹ s) = H'.sideRegion s := by
+    rw [← hr]
+    simp
   rw [hconj, Equiv.Perm.sameCycle_conj]
-  refine hc _ _ ?_
-  rw [← hr, ← hr]
-  simpa using hst
+  exact h _ _ (by rwa [hr']) (by rwa [hr', hr'])
 
-/-- Connectedness of the boundaries of the regions does not depend on the orientations of the
-`β`-curves. -/
-theorem HasConnectedRegionBoundaries.reverseBeta (h : H.HasConnectedRegionBoundaries) :
-    H.reverseBeta.HasConnectedRegionBoundaries := by
-  refine h.of_equiv (fun σ p => !σ p)
+/-- Reversing the orientations of the `β`-curves reverses the signs of the crossings. -/
+theorem IsCrossingSign.reverseBeta (hσ : H.IsCrossingSign σ) :
+    H.reverseBeta.IsCrossingSign (fun p => !σ p) := by
+  intro p
+  have := H.isCrossingSign_iff.1 hσ p
+  cases h : σ p <;> simp_all
+
+variable (H σ) in
+/-- The sides of the arcs, and the boundary walks, after the change of
+`TauCeti.HeegaardRegionSystem.IsCrossingSign.reverseBeta`. -/
+private theorem exists_equiv_reverseBeta :
+    ∃ e : ArcSide Point ≃ ArcSide Point,
+      (∀ s', H.reverseBeta.sideRegion (e s') = H.sideRegion s') ∧
+      ∀ s', H.reverseBeta.boundaryNext (fun p => !σ p) (e s') =
+        e (H.boundaryNext σ s') := by
+  refine ⟨
     { toFun
         | .alphaLeft p => .alphaLeft p
         | .alphaRight p => .alphaRight p
@@ -313,27 +336,52 @@ theorem HasConnectedRegionBoundaries.reverseBeta (h : H.HasConnectedRegionBounda
         | .betaLeft p => .betaRight (H.betaNext.symm p)
         | .betaRight p => .betaLeft (H.betaNext.symm p)
       left_inv := by rintro (p | p | p | p) <;> simp
-      right_inv := by rintro (p | p | p | p) <;> simp } ?_ ?_ ?_
-  · intro σ hσ p
-    have := H.isCrossingSign_iff.1 hσ p
-    cases h : σ p <;> simp_all
+      right_inv := by rintro (p | p | p | p) <;> simp }, ?_, ?_⟩
   · rintro (p | p | p | p) <;> simp
-  · rintro σ (p | p | p | p)
+  · rintro (p | p | p | p)
     · cases h : σ (H.alphaNext p) <;> simp [h]
     · cases h : σ p <;> simp [h]
     · cases h : σ (H.betaNext p) <;> simp [h]
     · cases h : σ p <;> simp [h]
+
+/-- Connectedness of the boundaries of the regions does not depend on the orientations of the
+`β`-curves. -/
+theorem HasConnectedRegionBoundaries.reverseBeta (h : H.HasConnectedRegionBoundaries) :
+    H.reverseBeta.HasConnectedRegionBoundaries :=
+  have ⟨σ, hσ, hc⟩ := h
+  ⟨_, hσ.reverseBeta, fun s₁ s₂ => sameCycle_of_exists_equiv (P := fun _ => True)
+    (H.exists_equiv_reverseBeta σ) (fun s₁ s₂ _ => hc s₁ s₂) s₁ s₂ trivial⟩
+
+/-- Connectedness of the boundaries of the regions without basepoints does not depend on the
+orientations of the `β`-curves, when the signs are changed accordingly. -/
+theorem IsConnectedCrossingSign.reverseBeta (h : H.IsConnectedCrossingSign σ) :
+    H.reverseBeta.IsConnectedCrossingSign (fun p => !σ p) :=
+  ⟨h.isCrossingSign.reverseBeta, fun s₁ s₂ hs =>
+    sameCycle_of_exists_equiv (P := fun r => ∀ z, H.basepoint z ≠ r) (H.exists_equiv_reverseBeta σ)
+      (fun _ _ => h.sameCycle) s₁ s₂ fun z => by simpa only [reverseBeta_basepoint] using hs z⟩
 
 @[simp]
 theorem hasConnectedRegionBoundaries_reverseBeta_iff :
     H.reverseBeta.HasConnectedRegionBoundaries ↔ H.HasConnectedRegionBoundaries :=
   ⟨fun h => by simpa using h.reverseBeta, fun h => h.reverseBeta⟩
 
-/-- Connectedness of the boundaries of the regions does not depend on the orientations of the
-`α`-curves. -/
-theorem HasConnectedRegionBoundaries.reverseAlpha (h : H.HasConnectedRegionBoundaries)
-    (s : Finset (Fin n)) : (H.reverseAlpha s).HasConnectedRegionBoundaries := by
-  refine h.of_equiv (fun σ p => if H.alpha p ∈ s then !σ p else σ p)
+/-- Reversing the orientations of some `α`-curves reverses the signs of the crossings on them. -/
+theorem IsCrossingSign.reverseAlpha (hσ : H.IsCrossingSign σ) (s : Finset (Fin n)) :
+    (H.reverseAlpha s).IsCrossingSign (fun p => if H.alpha p ∈ s then !σ p else σ p) := by
+  intro p
+  have := H.isCrossingSign_iff.1 hσ p
+  simp only [isPositiveCrossing_iff] at this ⊢
+  by_cases hp : H.alpha p ∈ s <;> cases h : σ p <;> simp_all
+
+variable (H σ) in
+/-- The sides of the arcs, and the boundary walks, after the change of
+`TauCeti.HeegaardRegionSystem.IsCrossingSign.reverseAlpha`. -/
+private theorem exists_equiv_reverseAlpha (s : Finset (Fin n)) :
+    ∃ e : ArcSide Point ≃ ArcSide Point,
+      (∀ s', (H.reverseAlpha s).sideRegion (e s') = H.sideRegion s') ∧
+      ∀ s', (H.reverseAlpha s).boundaryNext (fun p => if H.alpha p ∈ s then !σ p else σ p) (e s') =
+        e (H.boundaryNext σ s') := by
+  refine ⟨
     { toFun
         | .alphaLeft p => if H.alpha p ∈ s then .alphaRight (H.alphaNext p) else .alphaLeft p
         | .alphaRight p => if H.alpha p ∈ s then .alphaLeft (H.alphaNext p) else .alphaRight p
@@ -346,28 +394,54 @@ theorem HasConnectedRegionBoundaries.reverseAlpha (h : H.HasConnectedRegionBound
         | .betaRight p => .betaRight p
       left_inv := by rintro (p | p | p | p) <;> by_cases hp : H.alpha p ∈ s <;> simp [hp]
       right_inv := by
-        rintro (p | p | p | p) <;> by_cases hp : H.alpha p ∈ s <;> simp [hp] } ?_ ?_ ?_
-  · intro σ hσ p
-    have := H.isCrossingSign_iff.1 hσ p
-    simp only [isPositiveCrossing_iff] at this ⊢
-    by_cases hp : H.alpha p ∈ s <;> cases h : σ p <;> simp_all
+        rintro (p | p | p | p) <;> by_cases hp : H.alpha p ∈ s <;> simp [hp] }, ?_, ?_⟩
   · rintro (p | p | p | p) <;> by_cases hp : H.alpha p ∈ s <;> simp [hp]
-  · rintro σ (p | p | p | p)
+  · rintro (p | p | p | p)
     · by_cases hp : H.alpha p ∈ s <;> cases h : σ (H.alphaNext p) <;> simp [h, hp]
     · by_cases hp : H.alpha p ∈ s <;> cases h : σ p <;> simp [h, hp]
     · by_cases hp : H.alpha (H.betaNext p) ∈ s <;> cases h : σ (H.betaNext p) <;> simp [h, hp]
     · by_cases hp : H.alpha p ∈ s <;> cases h : σ p <;> simp [h, hp]
+
+/-- Connectedness of the boundaries of the regions does not depend on the orientations of the
+`α`-curves. -/
+theorem HasConnectedRegionBoundaries.reverseAlpha (h : H.HasConnectedRegionBoundaries)
+    (s : Finset (Fin n)) : (H.reverseAlpha s).HasConnectedRegionBoundaries :=
+  have ⟨σ, hσ, hc⟩ := h
+  ⟨_, hσ.reverseAlpha s, fun s₁ s₂ => sameCycle_of_exists_equiv (P := fun _ => True)
+    (H.exists_equiv_reverseAlpha σ s) (fun s₁ s₂ _ => hc s₁ s₂) s₁ s₂ trivial⟩
+
+/-- Connectedness of the boundaries of the regions without basepoints does not depend on the
+orientations of the `α`-curves, when the signs are changed accordingly. -/
+theorem IsConnectedCrossingSign.reverseAlpha (h : H.IsConnectedCrossingSign σ)
+    (s : Finset (Fin n)) : (H.reverseAlpha s).IsConnectedCrossingSign
+      (fun p => if H.alpha p ∈ s then !σ p else σ p) :=
+  ⟨h.isCrossingSign.reverseAlpha s, fun s₁ s₂ hs =>
+    sameCycle_of_exists_equiv (P := fun r => ∀ z, H.basepoint z ≠ r)
+      (H.exists_equiv_reverseAlpha σ s) (fun _ _ => h.sameCycle) s₁ s₂
+      fun z => by simpa only [reverseAlpha_basepoint] using hs z⟩
 
 @[simp]
 theorem hasConnectedRegionBoundaries_reverseAlpha_iff {s : Finset (Fin n)} :
     (H.reverseAlpha s).HasConnectedRegionBoundaries ↔ H.HasConnectedRegionBoundaries :=
   ⟨fun h => by simpa using h.reverseAlpha s, fun h => h.reverseAlpha s⟩
 
-/-- Connectedness of the boundaries of the regions does not depend on which of the two families of
-curves is called `α`. -/
-theorem HasConnectedRegionBoundaries.swap (h : H.HasConnectedRegionBoundaries) :
-    H.swap.HasConnectedRegionBoundaries := by
-  refine h.of_equiv (fun σ p => !σ p)
+/-- Exchanging the two families of curves reverses the signs of the crossings. -/
+theorem IsCrossingSign.swap (hσ : H.IsCrossingSign σ) :
+    H.swap.IsCrossingSign (fun p => !σ p) := by
+  intro p
+  have := H.isCrossingSign_iff.1 hσ p
+  simp only [isPositiveCrossing_iff] at this ⊢
+  cases h : σ p <;> simp_all
+
+variable (H σ) in
+/-- The sides of the arcs, and the boundary walks, after the change of
+`TauCeti.HeegaardRegionSystem.IsCrossingSign.swap`. -/
+private theorem exists_equiv_swap :
+    ∃ e : ArcSide Point ≃ ArcSide Point,
+      (∀ s', H.swap.sideRegion (e s') = H.sideRegion s') ∧
+      ∀ s', H.swap.boundaryNext (fun p => !σ p) (e s') =
+        e (H.boundaryNext σ s') := by
+  refine ⟨
     { toFun
         | .alphaLeft p => .betaLeft p
         | .alphaRight p => .betaRight p
@@ -379,17 +453,29 @@ theorem HasConnectedRegionBoundaries.swap (h : H.HasConnectedRegionBoundaries) :
         | .betaLeft p => .alphaLeft p
         | .betaRight p => .alphaRight p
       left_inv := by rintro (p | p | p | p) <;> rfl
-      right_inv := by rintro (p | p | p | p) <;> rfl } ?_ ?_ ?_
-  · intro σ hσ p
-    have := H.isCrossingSign_iff.1 hσ p
-    simp only [isPositiveCrossing_iff] at this ⊢
-    cases h : σ p <;> simp_all
+      right_inv := by rintro (p | p | p | p) <;> rfl }, ?_, ?_⟩
   · rintro (p | p | p | p) <;> simp
-  · rintro σ (p | p | p | p)
+  · rintro (p | p | p | p)
     · cases h : σ (H.alphaNext p) <;> simp [h]
     · cases h : σ p <;> simp [h]
     · cases h : σ (H.betaNext p) <;> simp [h]
     · cases h : σ p <;> simp [h]
+
+/-- Connectedness of the boundaries of the regions does not depend on which of the two families of
+curves is called `α`. -/
+theorem HasConnectedRegionBoundaries.swap (h : H.HasConnectedRegionBoundaries) :
+    H.swap.HasConnectedRegionBoundaries :=
+  have ⟨σ, hσ, hc⟩ := h
+  ⟨_, hσ.swap, fun s₁ s₂ => sameCycle_of_exists_equiv (P := fun _ => True)
+    (H.exists_equiv_swap σ) (fun s₁ s₂ _ => hc s₁ s₂) s₁ s₂ trivial⟩
+
+/-- Connectedness of the boundaries of the regions without basepoints does not depend on which
+of the two families of curves is called `α`, when the signs are changed accordingly. -/
+theorem IsConnectedCrossingSign.swap (h : H.IsConnectedCrossingSign σ) :
+    H.swap.IsConnectedCrossingSign (fun p => !σ p) :=
+  ⟨h.isCrossingSign.swap, fun s₁ s₂ hs =>
+    sameCycle_of_exists_equiv (P := fun r => ∀ z, H.basepoint z ≠ r) (H.exists_equiv_swap σ)
+      (fun _ _ => h.sameCycle) s₁ s₂ fun z => by simpa only [swap_basepoint] using hs z⟩
 
 @[simp]
 theorem hasConnectedRegionBoundaries_swap_iff :

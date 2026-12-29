@@ -508,13 +508,13 @@ private theorem eq_zero_of_forall_eq [Nonempty Point]
   · exact (hβ p).symm.trans (hβL p)
   · exact h'.elim (Classical.arbitrary Point)
 
-/-- **A nonnegative domain from a generator `x` to itself with point measure zero at `x` is zero.**
-Its boundary is a combination of whole curves. Each curve contains a point of `x`, where the domain
-vanishes on all four quadrants, so the curve has coefficient zero, and the domain has the same
-multiplicity on all regions along the curve, which is zero. -/
+/-- **A nonnegative domain from a generator `x` to itself with point measure zero at `x` is
+zero.** -/
 theorem IsDomainBetween.eq_zero_of_generatorPointMeasure_eq_zero [Nonempty Point]
     (hD : H.IsDomainBetween x x D) (hD0 : 0 ≤ D) (h : H.generatorPointMeasure x D = 0) :
     D = 0 := by
+  -- The boundary of the domain is a combination of whole curves, and each curve contains a point
+  -- of `x`.
   obtain ⟨hα, hβ⟩ := isDomainBetween_self_iff_arcBoundary_eq_zero.mp hD
   obtain ⟨a, ha⟩ := (H.alphaArcBoundary_eq_zero_iff _).mp hα
   obtain ⟨b, hb⟩ := (H.betaArcBoundary_eq_zero_iff _).mp hβ
@@ -527,7 +527,7 @@ theorem IsDomainBetween.eq_zero_of_generatorPointMeasure_eq_zero [Nonempty Point
     have hk := (H.pointMeasure_eq_zero_iff hD0 _).mp (h i (mem_univ i))
     simp only [cornerRegion_eq] at hk
     exact ⟨hk 0, hk 1, hk 2, hk 3⟩
-  -- So the boundary of the domain is zero.
+  -- So each curve has coefficient zero in the boundary of the domain, which is zero.
   have hαp (p : Point) : D (H.alphaLeft p) = D (H.alphaRight p) := by
     have h₁ := ha p
     have h₂ := ha (H.point x (H.alpha p))
