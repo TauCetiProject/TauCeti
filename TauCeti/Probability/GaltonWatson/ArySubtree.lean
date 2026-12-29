@@ -33,7 +33,8 @@ below every fixed point of `g`, while `q n` increases to the probability in ques
   `q (n + 1) = P(Bin(L, 1 - q n) < d)`.
 * `MeasureTheory.Measure.isLeast_bgwLaw_hasRootedArySubtree`: the probability that the BGW tree has
   no `d`-ary subtree at the root is the least `s ∈ [0, 1]` with `P(Bin(L, 1 - s) < d) = s`
-  (Lyons–Peres, Theorem 5.29). No assumption is made on `ν`.
+  (Lyons–Peres, Theorem 5.29). Here `ν` is an arbitrary probability measure on `ℕ`; no condition on
+  its mean or its moments is needed.
 
 ## References
 

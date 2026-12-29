@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Measure.Real
 public import TauCeti.Combinatorics.Tree.ChildCount
+import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
 import Mathlib.MeasureTheory.Measure.Continuity
 
 /-!
@@ -202,7 +203,7 @@ theorem measurableSet_setOf_hasRootedArySubtreeOfHeight (d n : ℕ) :
   | zero => simp
   | succ n ih =>
     simp only [hasRootedArySubtreeOfHeight_succ]
-    exact measurable_childCount ih (t := Set.Ici d) .of_discrete
+    exact measurableSet_le measurable_const (measurable_childCount ih)
 
 /-- The set of trees with a `d`-ary subtree at the root is measurable. -/
 theorem measurableSet_setOf_hasRootedArySubtree (d : ℕ) :
