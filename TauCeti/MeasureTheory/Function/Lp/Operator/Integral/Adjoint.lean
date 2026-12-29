@@ -389,10 +389,13 @@ end TauCeti
 
 /-! ### Kernels known off the support
 
-The rest of the file concerns a bounded operator `T` on `L²` of a pseudometric space that
-is integration against a kernel `k` only away from the support of its argument, as singular
-integral operators are. The kernel need not satisfy any integral bound, only a bound away from the
-diagonal with the first variable in a bounded set. -/
+We first identify the adjoint of a bounded operator between two `L²` spaces when its kernel
+`k` represents the operator on a product of two finite-measure sets and is bounded there.
+
+On a pseudometric space, we then consider operators represented by `k` away from the support
+of their input. Let `s` be a closed set of finite measure carrying the adjoint's input.
+For each bounded set `t` and each `r > 0`, we assume a uniform bound on `k x y` for `x ∈ s`,
+`y ∈ t` and `dist x y ≥ r`. No integral bound on `k` is needed. -/
 
 namespace TauCeti
 
