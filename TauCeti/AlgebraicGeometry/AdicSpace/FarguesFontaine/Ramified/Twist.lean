@@ -101,6 +101,8 @@ local notation "W" => RamifiedWittVector π
 abbrev ramifiedPushforwardFrobenius :
     pushforwardSheaf (ramifiedQuotientRingSheafedSpaceHom P hI hπ hR h) ⟶
       pushforwardSheaf (ramifiedQuotientRingSheafedSpaceHom P hI hπ hR h) :=
+  -- the invariance of `q` is stated for the right-hand side of the definitional equality
+  -- `ramifiedSpaYFrobeniusRingSheafedSpaceIso_hom_hom`
   pushforwardSheafEnd (φ := (ramifiedSpaYFrobeniusRingSheafedSpaceIso P hI hπ hR h).hom)
     (PreAdicSpace.comp_toCyclicQuotientRingSheafedSpaceHom_hom _ h _)
 
@@ -145,8 +147,8 @@ theorem ramifiedPushforwardFrobenius_hom_app_ramifiedPushforwardStructureHom
   refine (congr($(pushforwardSheafEnd_hom_app
     (φ := (ramifiedSpaYFrobeniusRingSheafedSpaceIso P hI hπ hR h).hom)
     (PreAdicSpace.comp_toCyclicQuotientRingSheafedSpaceHom_hom _ h _) U) _)).trans ?_
-  -- the morphism of ringed spaces underlying Frobenius of `𝒴` is by definition the image of the
-  -- morphism of pre-adic spaces under the functor that forgets the topology on sections
+  -- `ramifiedSpaYFrobeniusRingSheafedSpaceIso_hom_hom` holds by definition, so the left-hand side
+  -- is the map on sections of `ramifiedSpaYFrobeniusIso`
   exact ramifiedSpaYFrobeniusIso_hom_appLE_ramifiedSpaYStructureHom P hI hπ hR _ _
 
 private theorem exists_pushforwardSheafι_eq_ramifiedSpaYStructureHom :
@@ -233,6 +235,8 @@ theorem hasLocalEigenunits_ramifiedSpaXUniformizer :
     (φ := (ramifiedSpaYFrobeniusRingSheafedSpaceIso P hI hπ hR h).hom)
     (isColimitCoforkMapOfIsColimit (PresheafedSpace.forget _) _
       (isColimitRamifiedQuotientRingSheafedSpaceCofork P hI hπ hR h))
+    -- on points, `ramifiedSpaYFrobeniusRingSheafedSpaceIso` is `ramifiedSpaYFrobeniusIso` by
+    -- definition
     (nonwanderingSet_ramifiedSpaYFrobeniusIso_hom_base P hI hπ hR)
     ((ramifiedSpaXUniformizer P hI hπ hR h).isUnit.map
       ((pushforwardSheafι (ramifiedQuotientRingSheafedSpaceHom P hI hπ hR h)).hom.app _).hom)
@@ -297,6 +301,8 @@ theorem bijective_ramifiedTwistRestrict (n : ℤ)
     Function.Bijective (ramifiedTwistRestrict P hI hπ hR h n hVU) :=
   bijective_eigensheafRestrict (φ := (ramifiedSpaYFrobeniusRingSheafedSpaceIso P hI hπ hR h).hom)
     (isColimitRamifiedQuotientRingSheafedSpaceCofork P hI hπ hR h)
+    -- on points, `ramifiedSpaYFrobeniusRingSheafedSpaceIso` is `ramifiedSpaYFrobeniusIso` by
+    -- definition
     ((ramifiedSpaYFrobeniusIso_hom_base P hI hπ hR).symm ▸ hV) hVU hU
     ((Units.isUnit _).map (CommRingCat.Hom.hom _))
 

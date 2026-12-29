@@ -17,9 +17,9 @@ import TauCeti.Topology.Homeomorph.Semiconj
 # Quotients of topological spaces by a homeomorphism
 
 Let `φ` be a homeomorphism of a topological space `X` and let `q : X ⟶ Z` be a coequalizer of `𝟙 X`
-and `φ` in `TopCat`. This file describes `Z` by the orbits of the integer powers of `φ`. Every
-statement takes the colimit property of `q` as a hypothesis, so it applies to every construction of
-the quotient.
+and `φ` in `TopCat`. This file describes `Z` by the orbits of the integer powers of `φ`, taking the
+colimit property of `q` as a hypothesis, so that the results apply to every construction of the
+quotient. Conversely, it recognizes `q` as such a coequalizer from its topology and its fibres.
 
 The homeomorphism is an argument `e : X ≃ₜ X` with `⇑φ = e`, so that the integer powers can be taken
 in the form in which they are known in an application.
@@ -32,6 +32,8 @@ in the form in which they are known in an application.
   by the nonzero powers of `φ`, for instance a wandering open.
 * `TopCat.preimage_eq_iUnion_preimage_zpow`: the preimage of the image of a set is the union of the
   translates of the set.
+* `TopCat.isColimitCoforkOfIsQuotientMap`: conversely, a quotient map whose fibres are the orbits of
+  `φ` is a coequalizer of `𝟙 X` and `φ`.
 -/
 
 public section
@@ -43,7 +45,11 @@ namespace TopCat
 universe u
 
 variable {X Z : TopCat.{u}} {φ : X ⟶ X} {q : X ⟶ Z} {w : 𝟙 X ≫ q = φ ≫ q}
-  (hq : IsColimit (Cofork.ofπ q w)) {e : X ≃ₜ X} (he : ⇑φ = e)
+  {e : X ≃ₜ X}
+
+section OfIsColimit
+
+variable (hq : IsColimit (Cofork.ofπ q w)) (he : ⇑φ = e)
 include hq he
 
 /-- **The points of the quotient are the orbits**: two points of `X` have the same image in the
@@ -92,5 +98,22 @@ theorem preimage_eq_iUnion_preimage_zpow {V : Set X} {U : Set Z} (hVU : V ⊆ q 
     obtain ⟨k, hk⟩ := (apply_eq_apply_iff_of_isColimit_cyclicQuotient hq he).mp hxy
     exact ⟨k, hk ▸ hy⟩
   · exact (apply_eq_apply_iff_of_isColimit_cyclicQuotient hq he).mpr ⟨k, rfl⟩ ▸ hVU hk
+
+end OfIsColimit
+
+/-- **Recognizing the quotient by a homeomorphism**: a quotient map `q` with `q ∘ φ = q` is a
+coequalizer of the identity and `φ` when any two points with the same image are related by an
+integer power of `φ`. -/
+noncomputable def isColimitCoforkOfIsQuotientMap (he : ⇑φ = e) (hq : IsQuotientMap q)
+    (h : ∀ x y, q x = q y → ∃ n : ℤ, (e ^ n) y = x) : IsColimit (Cofork.ofπ q w) :=
+  Cofork.IsColimit.mk' _ fun s ↦
+    have hs : Function.Semiconj s.π e (1 : s.pt ≃ₜ s.pt) := fun x ↦ he ▸ congr($s.condition x).symm
+    have hfac : Function.FactorsThrough s.π q := fun x y hxy ↦ by
+      obtain ⟨n, rfl⟩ := h x y hxy
+      simpa using hs.homeomorph_zpow_right n y
+    have hlift : q ≫ TopCat.ofHom (hq.lift s.π.hom hfac) = s.π :=
+      TopCat.hom_ext (hq.lift_comp s.π.hom hfac)
+    have : Epi q := (TopCat.epi_iff_surjective q).mpr hq.surjective
+    ⟨TopCat.ofHom (hq.lift s.π.hom hfac), hlift, fun hm ↦ (cancel_epi q).mp (hm.trans hlift.symm)⟩
 
 end TopCat

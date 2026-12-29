@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.AdicSpace.FarguesFontaine.StructurePresh
 public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.CyclicQuotient
 
 import TauCeti.CategoryTheory.Thin
+import TauCeti.Topology.Category.TopCat.CyclicQuotient
 
 /-!
 # The Frobenius orbit space as a pre-adic space
@@ -275,22 +276,13 @@ private def isColimitQuotientBaseCofork :
       (quotientPresheafedHom P hI).base (congrArg PresheafedSpace.Hom.base
         ((Category.id_comp _).trans
           (spaYFrobenius_toHom_comp_quotientPresheafedHom P hI).symm))) :=
-  Cofork.IsColimit.mk' _ fun s ↦
-    have hs : Function.Semiconj s.π (frobeniusHomeomorph hI) (1 : s.pt ≃ₜ s.pt) := fun v ↦
-      (congrArg s.π (congrFun (spaYFrobenius_base P hI) v)).symm.trans congr($s.condition v).symm
-    have hzpow (n : ℤ) (v : spaY p ϖ) : s.π ((frobeniusHomeomorph hI ^ n) v) = s.π v :=
-      (hs.homeomorph_zpow_right n v).trans congr($(one_zpow (α := s.pt ≃ₜ s.pt) n) (s.π v))
-    ⟨TopCat.ofHom ⟨spaX.lift hI (s.π ·) hzpow, by
-        rw [(isOpenQuotientMap_quotientMap hI).isQuotientMap.continuous_iff]
-        exact (continuous_congr fun v ↦ (spaX.lift_quotientMap hI _ hzpow v).symm).mp
-          s.π.hom.continuous⟩,
-      TopCat.hom_ext (ContinuousMap.ext fun v ↦ spaX.lift_quotientMap hI _ hzpow v), fun hm ↦
-        TopCat.hom_ext (ContinuousMap.ext fun x ↦ spaX.inductionOn (hI := hI) x fun v ↦
-          congr($hm v).trans (spaX.lift_quotientMap hI _ hzpow v).symm)⟩
+  -- on points, `q` is `quotientMap` (`quotientPresheafedHom_base_apply`)
+  TopCat.isColimitCoforkOfIsQuotientMap (spaYFrobenius_base P hI)
+    (isOpenQuotientMap_quotientMap hI).isQuotientMap fun v v' ↦ (quotientMap_eq_iff hI v v').mp
 
 /-- On sections over an open `U` of `𝒳`, Frobenius of `q_* 𝒪_𝒴` is the pullback of functions on
 `q⁻¹ U` along Frobenius of `𝒴`. -/
-private theorem pushforwardSpaYPresheafFrobenius_app_eq_appLE (U : Opens (spaX hI))
+theorem pushforwardSpaYPresheafFrobenius_app_eq_appLE (U : Opens (spaX hI))
     (hU : (Opens.map (quotientTopHom hI)).obj U ≤
       (Opens.map (spaYFrobenius P hI).toHom.base).obj ((Opens.map (quotientTopHom hI)).obj U)) :
     (pushforwardSpaYPresheafFrobenius P hI).app (op U) =
@@ -319,6 +311,7 @@ def isColimitQuotientPresheafedCofork :
           ((spaYPresheaf P ϖ).map_id (op ((Opens.map (quotientTopHom hI)).obj U)))).symm
         (pushforwardSpaYPresheafFrobenius_app_eq_appLE P hI U _)) _ _ ?_
       (isLimitForkMapOfIsLimit ((evaluation _ _).obj (op U)) _ (isLimitSpaXPresheafFork P hI))
+    -- the map on sections of `q` is by definition the inclusion `spaXPresheafι`
     exact Fork.ext (Iso.refl _) ((Category.id_comp _).trans (Category.comp_id _).symm)
 
 instance : Epi (quotientPresheafedHom P hI) :=
@@ -350,6 +343,7 @@ the image of that point. -/
 @[simp]
 theorem quotientPresheafedDesc_base_quotientMap (hg : (spaYFrobenius P hI).toHom ≫ g = g)
     (v : spaY p ϖ) : (quotientPresheafedDesc g hg).base (quotientMap hI v) = g.base v :=
+  -- the orbit of `v` is by definition `q v`, and a composite is evaluated one map at a time
   congr(PresheafedSpace.Hom.base $(quotientPresheafedHom_comp_quotientPresheafedDesc hg) v)
 
 /-- **Morphisms out of `𝒳` are determined by their composites with `q`**: the projection is an
@@ -583,6 +577,14 @@ abbrev spaYFrobeniusRingSheafedSpaceIso :
   SheafyPreAdicSpace.forgetToRingSheafedSpace.mapIso
     (ObjectProperty.isoMk _ (asIso (spaYFrobenius P hI)))
 
+/-- The morphism of presheafed spaces of rings underlying `spaYFrobeniusRingSheafedSpaceIso` is
+`spaYFrobenius`, with the topology on sections forgotten. -/
+theorem spaYFrobeniusRingSheafedSpaceIso_hom_hom :
+    (spaYFrobeniusRingSheafedSpaceIso P hI h).hom.hom =
+      PreAdicSpace.toRingPresheafedSpaceHom (spaYFrobenius P hI).toHom :=
+  -- `forgetToRingSheafedSpace` is `toRingPresheafedSpaceHom` on morphisms, by definition
+  (rfl)
+
 /-- After forgetting the topology on sections, the projection `q : 𝒴 → 𝒳` is the coequalizer of the
 identity and Frobenius in presheafed spaces of commutative rings. -/
 def isColimitQuotientRingSheafedSpaceCofork :
@@ -590,6 +592,7 @@ def isColimitQuotientRingSheafedSpaceCofork :
       (quotientRingSheafedSpaceHom P hI h).hom
       (PreAdicSpace.comp_toCyclicQuotientRingSheafedSpaceHom_hom
         (isColimitQuotientPresheafedCofork P hI) h _)) :=
+  -- Frobenius is read by the definitional equality `spaYFrobeniusRingSheafedSpaceIso_hom_hom`
   PreAdicSpace.isColimitToCyclicQuotientRingSheafedSpaceHomCofork
     (isColimitQuotientPresheafedCofork P hI) h _
 

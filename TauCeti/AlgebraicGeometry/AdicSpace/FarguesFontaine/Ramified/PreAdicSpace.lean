@@ -507,6 +507,14 @@ abbrev ramifiedSpaYFrobeniusRingSheafedSpaceIso :
   SheafyPreAdicSpace.forgetToRingSheafedSpace.mapIso
     (ObjectProperty.isoMk _ (ramifiedSpaYFrobeniusIso P hI hπ hR))
 
+/-- The morphism of presheafed spaces of rings underlying `ramifiedSpaYFrobeniusRingSheafedSpaceIso`
+is `ramifiedSpaYFrobeniusIso`, with the topology on sections forgotten. -/
+theorem ramifiedSpaYFrobeniusRingSheafedSpaceIso_hom_hom :
+    (ramifiedSpaYFrobeniusRingSheafedSpaceIso P hI hπ hR h).hom.hom =
+      PreAdicSpace.toRingPresheafedSpaceHom (ramifiedSpaYFrobeniusIso P hI hπ hR).hom.toHom :=
+  -- `forgetToRingSheafedSpace` is `toRingPresheafedSpaceHom` on morphisms, by definition
+  (rfl)
+
 /-- After forgetting the topology on sections, the projection `q : 𝒴 ⟶ X` is the coequalizer of the
 identity and Frobenius in presheafed spaces of commutative rings. -/
 def isColimitRamifiedQuotientRingSheafedSpaceCofork :
@@ -514,6 +522,8 @@ def isColimitRamifiedQuotientRingSheafedSpaceCofork :
       (g := (ramifiedSpaYFrobeniusRingSheafedSpaceIso P hI hπ hR h).hom.hom)
       (ramifiedQuotientRingSheafedSpaceHom P hI hπ hR h).hom
       (PreAdicSpace.comp_toCyclicQuotientRingSheafedSpaceHom_hom _ h _)) :=
+  -- Frobenius is read by the definitional equality
+  -- `ramifiedSpaYFrobeniusRingSheafedSpaceIso_hom_hom`
   PreAdicSpace.isColimitToCyclicQuotientRingSheafedSpaceHomCofork _ h _
 
 end TauCeti.FarguesFontaine

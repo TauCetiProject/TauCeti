@@ -168,9 +168,12 @@ end Defs
 theorem cyclicQuotient_toPresheafedSpace : (cyclicQuotient hq hX hφ).toPresheafedSpace = Z :=
   (rfl)
 
+-- The projection is exposed, as `toDescend` is: its underlying morphism must be definitionally `q`
+-- for sections of its direct image sheaf to be compared with sections over preimages under `q`.
 /-- **The projection onto the quotient of a pre-adic space by an automorphism.** -/
-def toCyclicQuotient : X ⟶ cyclicQuotient hq hX hφ :=
-  toDescend (X := fun _ : Unit ↦ X) (π := fun _ ↦ q) _ _ (fun _ _ ↦ comap_stalkMap_eq hq) ()
+@[expose] def toCyclicQuotient : X ⟶ cyclicQuotient hq hX hφ :=
+  toDescend (X := fun _ : Unit ↦ X) (π := fun _ ↦ q) _ _
+    (by exact fun _ _ ↦ comap_stalkMap_eq hq) ()
 
 /-- The morphism of presheafed spaces underlying the projection is `q`. -/
 @[simp]
