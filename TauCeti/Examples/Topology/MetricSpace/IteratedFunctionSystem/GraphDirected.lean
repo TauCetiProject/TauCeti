@@ -196,10 +196,19 @@ theorem singleEdge_tgt : singleEdge.tgt = fun _ ↦ 1 :=
 /-- The Perron root of the system with one edge is `0` at every exponent, so it is never `1`. -/
 theorem perronRoot_singleEdge (β : ℝ) : singleEdge.perronRoot β = 0 := by
   obtain ⟨x, -, hx, h⟩ := singleEdge.exists_mulVec_eq_perronRoot_smul β
+  have hrow (v : Fin 2) : ∑ _ ∈ singleEdge.outEdges v, (1 / 2 : ℝ) ^ β * x 1 =
+      singleEdge.perronRoot β * x v := by
+    simpa [GraphIFS.weightMatrix_mulVec_apply] using congrFun h v
+  have ho₀ : singleEdge.outEdges 0 = Finset.univ := by
+    ext
+    simp
+  have ho₁ : singleEdge.outEdges 1 = ∅ := by
+    ext
+    simp
   have h₁ : singleEdge.perronRoot β * x 1 = 0 := by
-    simpa [Matrix.mulVec, dotProduct] using (congrFun h 1).symm
+    rw [← hrow, ho₁, Finset.sum_empty]
   have h₀ : (1 / 2 : ℝ) ^ β * x 1 = singleEdge.perronRoot β * x 0 := by
-    simpa [Matrix.mulVec, dotProduct] using congrFun h 0
+    rw [← hrow, ho₀, Fintype.sum_unique]
   by_contra hr
   have hx₁ : x 1 = 0 := (mul_eq_zero.1 h₁).resolve_left hr
   rw [hx₁, mul_zero, eq_comm] at h₀

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Matrix.Spectrum
+public import Mathlib.Analysis.Normed.Algebra.Spectrum
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import TauCeti.Combinatorics.MultiDigraph.AdjMatrix
 public import TauCeti.Combinatorics.MultiDigraph.StronglyConnected
@@ -37,7 +37,8 @@ exponent (`TauCeti.GraphIFS.existsUnique_perronRoot_eq_one`). Both conclusions h
 Perron root of the matrix of edge counts is not `0`. The exponent is always nonnegative
 (`TauCeti.GraphIFS.nonneg_of_perronRoot_eq_one`).
 
-The graph need not be strongly connected. If it is, the matrices `G.weightMatrix β` are irreducible
+The graph need not be strongly connected. If all vertices are joined by walks with at least one
+edge, then the matrices `G.weightMatrix β` are irreducible
 (`TauCeti.GraphIFS.isIrreducible_weightMatrix_iff`), and the Perron root has an eigenvector with
 positive entries (`TauCeti.GraphIFS.exists_pos_mulVec_eq_perronRoot_smul`).
 
@@ -98,11 +99,11 @@ theorem weightMatrix_mulVec_apply [Fintype V] (β : ℝ) (x : V → ℝ) (u : V)
   rw [sum_comm]
   simp [ite_and]
 
-/-- A weighted incidence matrix is irreducible exactly when the graph is strongly connected,
-whatever the exponent. -/
+/-- A weighted incidence matrix is irreducible exactly when all vertices of the graph are joined by
+walks with at least one edge, whatever the exponent. -/
 theorem isIrreducible_weightMatrix_iff :
-    (G.weightMatrix β).IsIrreducible ↔ G.IsStronglyConnected :=
-  MultiDigraph.isIrreducible_iff_isStronglyConnected (G.weightMatrix_nonneg β)
+    (G.weightMatrix β).IsIrreducible ↔ G.IsSStronglyConnected :=
+  MultiDigraph.isIrreducible_iff_isSStronglyConnected (G.weightMatrix_nonneg β)
     fun _ _ ↦ G.weightMatrix_pos_iff
 
 /-! ### The Perron root -/
@@ -159,9 +160,9 @@ theorem exists_mulVec_eq_perronRoot_smul [Nonempty V] (β : ℝ) :
   exact ⟨x, hx, hx₀, by rw [h, perronRoot, hρ, ENNReal.toReal_ofReal hr]⟩
 
 variable {G} in
-/-- If the graph is strongly connected, then the Perron root has an eigenvector whose entries are
-positive. -/
-theorem exists_pos_mulVec_eq_perronRoot_smul (h : G.IsStronglyConnected) (β : ℝ) :
+/-- If all vertices of the graph are joined by walks with at least one edge, then the Perron root
+has an eigenvector whose entries are positive. -/
+theorem exists_pos_mulVec_eq_perronRoot_smul (h : G.IsSStronglyConnected) (β : ℝ) :
     ∃ x : V → ℝ, (∀ v, 0 < x v) ∧ G.weightMatrix β *ᵥ x = G.perronRoot β • x := by
   cases isEmpty_or_nonempty V
   · exact ⟨0, isEmptyElim, Subsingleton.elim _ _⟩
@@ -214,6 +215,15 @@ theorem perronRoot_le_maxRatio_rpow_mul (h : β ≤ γ) :
   G.perronRoot_le_mul (by positivity) fun e ↦
     Real.rpow_le_rpow (by positivity) (mod_cast G.ratio_le_maxRatio e) (sub_nonneg.2 h)
 
+/-- Lowering the exponent from `β` to `γ` multiplies the Perron root by at most the power `γ - β` of
+the smallest ratio. -/
+private theorem perronRoot_le_iInf_ratio_rpow_mul (h : γ ≤ β) :
+    G.perronRoot γ ≤ ((⨅ e, G.ratio e : ℝ≥0) : ℝ) ^ (γ - β) * G.perronRoot β := by
+  cases isEmpty_or_nonempty ι
+  · simp
+  exact G.perronRoot_le_mul (by positivity) fun e ↦ Real.rpow_le_rpow_of_nonpos G.iInf_ratio_pos
+    (mod_cast ciInf_le (OrderBot.bddBelow _) e) (sub_nonpos.2 h)
+
 /-- Raising the exponent from `β` to `γ` multiplies the Perron root by at least the power `γ - β` of
 the smallest ratio. -/
 theorem iInf_ratio_rpow_mul_le_perronRoot (h : β ≤ γ) :
@@ -221,10 +231,10 @@ theorem iInf_ratio_rpow_mul_le_perronRoot (h : β ≤ γ) :
   cases isEmpty_or_nonempty ι
   · simp
   have hm : (0 : ℝ) < (⨅ e, G.ratio e : ℝ≥0) := G.iInf_ratio_pos
-  rw [mul_comm, ← le_div_iff₀ (Real.rpow_pos_of_pos hm _), div_eq_inv_mul, ← Real.rpow_neg hm.le,
-    neg_sub]
-  exact G.perronRoot_le_mul (by positivity) fun e ↦ Real.rpow_le_rpow_of_nonpos hm
-    (mod_cast ciInf_le (OrderBot.bddBelow _) e) (sub_nonpos.2 h)
+  refine (mul_le_mul_of_nonneg_left (G.perronRoot_le_iInf_ratio_rpow_mul h)
+    (by positivity)).trans ?_
+  rw [← mul_assoc, ← Real.rpow_add hm]
+  simp
 
 /-- The Perron root is a nonincreasing function of the exponent. -/
 theorem antitone_perronRoot : Antitone G.perronRoot := fun β γ h ↦
@@ -252,10 +262,7 @@ theorem continuous_perronRoot : Continuous G.perronRoot := by
     · exact (min_le_right _ _).trans (G.antitone_perronRoot h)
   · rcases le_total β γ with h | h
     · exact (G.antitone_perronRoot h).trans (le_max_right _ _)
-    · refine le_trans ?_ (le_max_left _ _)
-      rw [← neg_sub β γ, Real.rpow_neg hm.le, ← div_eq_inv_mul,
-        le_div_iff₀ (Real.rpow_pos_of_pos hm _), mul_comm]
-      exact G.iInf_ratio_rpow_mul_le_perronRoot h
+    · exact (G.perronRoot_le_iInf_ratio_rpow_mul h).trans (le_max_left _ _)
 
 /-- The Perron root tends to `0` as the exponent tends to infinity. -/
 theorem tendsto_perronRoot_atTop : Tendsto G.perronRoot atTop (𝓝 0) := by
@@ -350,7 +357,8 @@ variable [Nonempty V] {G} (hsrc : Surjective G.src)
 include hsrc
 
 /-- If every vertex is the source of an edge, then the Perron root is strictly decreasing in the
-exponent (Mauldin and Williams 1988, Theorem 2). -/
+exponent (Mauldin and Williams 1988, Theorem 2, there for graphs with at most one edge from a vertex
+to another and for cycles with product of ratios below `1`). -/
 theorem strictAnti_perronRoot : StrictAnti G.perronRoot :=
   G.strictAnti_perronRoot_iff.2 (one_pos.trans_le (one_le_perronRoot_zero hsrc))
 
