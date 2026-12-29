@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
-import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+import TauCeti.Analysis.MellinTransform
+import TauCeti.MeasureTheory.Integral.RpowLaplace
 import Mathlib.MeasureTheory.Integral.Prod
 
 /-!
@@ -21,13 +23,17 @@ integrand:
 `∫ x in Ioi 0, x ^ (-(α + 1)) • g x =
   Γ(α + 1)⁻¹ • ∫ s in Ioi 0, s ^ α • ∫ x in Ioi 0, exp (-(x * s)) • g x`.
 
-The only hypothesis is integrability of the left-hand integrand, which by Tonelli's theorem is
-exactly the absolute integrability needed for Fubini's theorem, since
-`‖x ^ (-(α + 1))‖ = x ^ (-(Re α + 1))`. The real-exponent case is
-`TauCeti.integral_Ioi_rpow_neg_smul`.
+For `-1 < Re α`, the only additional hypothesis is integrability of the left-hand integrand.
+By Tonelli's theorem this is exactly the absolute integrability needed for Fubini's theorem,
+since `‖x ^ (-(α + 1))‖ = x ^ (-(Re α + 1))`.
+The product and exchange proofs follow `TauCeti.integrable_rpow_mul_exp_neg_mul_smul_prod`
+and `TauCeti.integral_Ioi_rpow_neg_smul` in `RpowLaplace.lean`. The finite-interval formula
+adapts B. Braams's `integral_rpow_mul_eq` from `lean-DLMF`,
+`DLMF/Gamma/IntegralRepresentations/PrymAndOscillatory.lean`.
 
 ## Main results
 
+* `Complex.integral_cpow_mul_eq_integral_laplace_on_interval`: the finite-interval exchange.
 * `Complex.integral_Ioi_cpow_mul_exp_neg_mul`: Euler's integral
   `∫ s in Ioi 0, s ^ α * exp (-(x * s)) = x ^ (-(α + 1)) * Γ(α + 1)`.
 * `Complex.integrable_cpow_mul_exp_neg_mul_smul_prod`: the joint integrand of the Gamma-mixture
@@ -51,63 +57,39 @@ the integral diverges, and `0 ^ (-(α + 1)) = 0`. -/
 theorem integral_Ioi_cpow_mul_exp_neg_mul (hα : -1 < α.re) {x : ℝ} (hx : 0 ≤ x) :
     ∫ s in Ioi (0 : ℝ), (s : ℂ) ^ α * (Real.exp (-(x * s)) : ℂ) =
       (x : ℂ) ^ (-(α + 1)) * Gamma (α + 1) := by
-  rcases hx.eq_or_lt with rfl | hx
-  · have hne : -(α + 1) ≠ 0 := fun h ↦ by
-      have := congrArg re h
-      simp only [neg_re, add_re, one_re, zero_re] at this
-      linarith
-    rw [ofReal_zero, zero_cpow hne, zero_mul]
-    simp [setIntegral_Ioi_zero_cpow]
-  have h := integral_cpow_mul_exp_neg_mul_Ioi (a := α + 1) (by simp; linarith) hx
-  simp only [add_sub_cancel_right] at h
-  rw [one_div, inv_cpow _ _ (by rw [arg_ofReal_of_nonneg hx.le]; exact Real.pi_ne_zero.symm),
-    ← cpow_neg] at h
-  push_cast
-  exact h
+  have h := TauCeti.integral_multHaar_cpow_mul_exp_neg_mul hx (z := α + 1) (by simp; linarith)
+  have hm := TauCeti.integral_multHaar_cpow_smul (fun s ↦ (Real.exp (-(x * s)) : ℂ)) (α + 1)
+  simp only [mellin, add_sub_cancel_right, smul_eq_mul] at hm
+  exact hm.symm.trans h
 
-/-- The joint integrand `(x, s) ↦ s ^ α exp (-x s) • g x` of the Gamma-mixture representation is
+/-- For `-1 < Re α`, the joint integrand `(x, s) ↦ s ^ α exp (-x s) • g x` is
 integrable on the product of two positive half-lines whenever `x ↦ x ^ (-(α + 1)) • g x` is
 integrable on the positive half-line. -/
 theorem integrable_cpow_mul_exp_neg_mul_smul_prod (hα : -1 < α.re)
     (hint : IntegrableOn (fun x : ℝ ↦ (x : ℂ) ^ (-(α + 1)) • g x) (Ioi 0)) :
     Integrable (Function.uncurry fun x s : ℝ ↦ ((s : ℂ) ^ α * (Real.exp (-(x * s)) : ℂ)) • g x)
       ((volume.restrict (Ioi 0)).prod (volume.restrict (Ioi 0))) := by
-  have hΓ : Gamma (α + 1) ≠ 0 := Gamma_ne_zero_of_re_pos (by simp; linarith)
-  have hsint (x : ℝ) (hx : 0 < x) :
-      IntegrableOn (fun s : ℝ ↦ (s : ℂ) ^ α * (Real.exp (-(x * s)) : ℂ)) (Ioi 0) := by
-    refine Integrable.of_integral_ne_zero ?_
-    rw [integral_Ioi_cpow_mul_exp_neg_mul hα hx.le]
-    exact mul_ne_zero (cpow_ne_zero_iff.2 (Or.inl (ofReal_ne_zero.2 hx.ne'))) hΓ
-  -- `g` is recovered from the integrand by multiplying back the nonvanishing power.
   have hg : AEStronglyMeasurable g (volume.restrict (Ioi 0)) := by
-    refine ((Measurable.aestronglyMeasurable (by fun_prop : Measurable fun x : ℝ ↦
-      (x : ℂ) ^ (α + 1))).smul hint.aestronglyMeasurable).congr ?_
+    refine (aestronglyMeasurable_fun_smul_iff₀
+      (by fun_prop : Measurable fun x : ℝ ↦ (x : ℂ) ^ (-(α + 1))).aestronglyMeasurable
+      ?_).mp hint.aestronglyMeasurable
     filter_upwards [ae_restrict_mem measurableSet_Ioi] with x (hx : 0 < x)
-    rw [Pi.smul_apply', smul_smul, ← cpow_add _ _ (ofReal_ne_zero.2 hx.ne'), add_neg_cancel,
-      cpow_zero, one_smul]
-  have hmeas : AEStronglyMeasurable (Function.uncurry fun x s : ℝ ↦
-      ((s : ℂ) ^ α * (Real.exp (-(x * s)) : ℂ)) • g x)
-      ((volume.restrict (Ioi 0)).prod (volume.restrict (Ioi 0))) :=
-    (Measurable.aestronglyMeasurable (by fun_prop)).smul hg.comp_fst
-  rw [integrable_prod_iff hmeas]
-  constructor
-  · filter_upwards [ae_restrict_mem measurableSet_Ioi] with x (hx : 0 < x)
-    exact (hsint x hx).smul_const (g x)
-  · refine (hint.norm.const_mul (Real.Gamma (α.re + 1))).congr ?_
+    exact cpow_ne_zero_iff.2 (Or.inl (ofReal_ne_zero.2 hx.ne'))
+  have hr : IntegrableOn (fun x : ℝ ↦ x ^ (-(α.re + 1)) • g x) (Ioi 0) := by
+    refine Integrable.congr' hint
+      ((by fun_prop : Measurable fun x : ℝ ↦ x ^ (-(α.re + 1))).aestronglyMeasurable.smul hg) ?_
     filter_upwards [ae_restrict_mem measurableSet_Ioi] with x (hx : 0 < x)
-    have hE := Real.integral_rpow_mul_exp_neg_mul_Ioi (a := α.re + 1) (by linarith) hx
-    rw [add_sub_cancel_right] at hE
-    simp only [Function.uncurry_apply_pair, norm_smul]
-    rw [integral_mul_const, setIntegral_congr_fun measurableSet_Ioi (fun s (hs : 0 < s) ↦ by
-        rw [norm_mul, norm_cpow_eq_rpow_re_of_pos hs, norm_real, Real.norm_of_nonneg
-          (Real.exp_pos _).le]),
-      hE, norm_cpow_eq_rpow_re_of_pos hx, one_div, Real.inv_rpow hx.le,
-      ← Real.rpow_neg hx.le]
-    simp only [neg_re, add_re, one_re]
-    ring
+    rw [norm_smul, norm_smul, norm_cpow_eq_rpow_re_of_pos hx, neg_re, add_re, one_re,
+      Real.norm_of_nonneg (Real.rpow_nonneg hx.le _)]
+  refine (TauCeti.integrable_rpow_mul_exp_neg_mul_smul_prod hα hr).congr'
+    ((Measurable.aestronglyMeasurable (by fun_prop)).smul hg.comp_fst) ?_
+  filter_upwards [Measure.quasiMeasurePreserving_snd.ae (ae_restrict_mem measurableSet_Ioi)]
+    with ⟨x, s⟩ (hs : 0 < s)
+  simp only [Function.uncurry_apply_pair, norm_smul, norm_mul, norm_cpow_eq_rpow_re_of_pos hs,
+    norm_real, Real.norm_of_nonneg (Real.rpow_nonneg hs.le _)]
 
-/-- **Complex powers as Gamma mixtures of exponentials.** For `-1 < Re α`, a power-weighted
-half-line integral is a power-weighted integral of Laplace transforms:
+/-- **Complex powers as Gamma mixtures of exponentials.** For `-1 < Re α`, if the weighted integrand
+on the left is integrable on `(0, ∞)`, its integral equals the weighted Laplace integral
 `∫ x in Ioi 0, x ^ (-(α + 1)) • g x =
   Γ(α + 1)⁻¹ • ∫ s in Ioi 0, s ^ α • ∫ x in Ioi 0, exp (-(x * s)) • g x`. -/
 theorem integral_Ioi_cpow_neg_smul (hα : -1 < α.re)
@@ -133,5 +115,35 @@ theorem integral_Ioi_cpow_neg_smul (hα : -1 < α.re)
       congr 1
       refine setIntegral_congr_fun measurableSet_Ioi fun s _ ↦ ?_
       simp only [mul_smul, coe_smul, integral_smul]
+
+/-- For `Re z < 1`, `R ≥ 0` and `t^(z-1) g t` integrable on `(0, R]`, the Gamma mixture
+`t^(z-1) = Γ(1 - z)⁻¹ ∫₀^∞ s^(-z) e^(-ts) ds` gives
+`∫₀^R t^(z-1) g t dt = Γ(1 - z)⁻¹ ∫₀^∞ s^(-z) ∫₀^R e^(-ts) g t dt ds`. -/
+theorem integral_cpow_mul_eq_integral_laplace_on_interval {z : ℂ} (hz : z.re < 1)
+    {R : ℝ} (hR : 0 ≤ R) {g : ℝ → ℝ}
+    (hint : IntegrableOn (fun t : ℝ ↦ (t : ℂ) ^ (z - 1) * g t) (Ioc 0 R)) :
+    ∫ t in (0 : ℝ)..R, (t : ℂ) ^ (z - 1) * g t = (Gamma (1 - z))⁻¹ *
+      ∫ s in Ioi (0 : ℝ), (s : ℂ) ^ (-z) *
+        ((∫ t in (0 : ℝ)..R, Real.exp (-(t * s)) * g t : ℝ) : ℂ) := by
+  set G : ℝ → ℂ := (Ioc 0 R).indicator fun t ↦ (g t : ℂ)
+  have he : -(-z + 1) = z - 1 := by ring
+  have hset : Ioi (0 : ℝ) ∩ Ioc 0 R = Ioc 0 R := inter_eq_right.2 Ioc_subset_Ioi_self
+  have hG : (fun t : ℝ ↦ (t : ℂ) ^ (-(-z + 1)) • G t) =
+      (Ioc 0 R).indicator fun t ↦ (t : ℂ) ^ (z - 1) * g t := by
+    rw [← indicator_smul (Ioc 0 R) (fun t : ℝ ↦ (t : ℂ) ^ (-(-z + 1)))]
+    simp only [he, smul_eq_mul]
+  have h := integral_Ioi_cpow_neg_smul (α := -z) (g := G) (by simpa using hz)
+    (by rw [hG]; exact ((integrable_indicator_iff measurableSet_Ioc).2 hint).integrableOn)
+  rw [hG, setIntegral_indicator measurableSet_Ioc, hset, neg_add_eq_sub,
+    smul_eq_mul] at h
+  rw [intervalIntegral.integral_of_le hR, h]
+  congr 1
+  refine setIntegral_congr_fun measurableSet_Ioi fun s _ ↦ ?_
+  have hI : (fun x : ℝ ↦ Real.exp (-(x * s)) • G x) =
+      (Ioc 0 R).indicator fun x ↦ ((Real.exp (-(x * s)) * g x : ℝ) : ℂ) := by
+    rw [← indicator_smul (Ioc 0 R) (fun x ↦ Real.exp (-(x * s)))]
+    simp only [ofReal_mul, real_smul]
+  rw [smul_eq_mul, hI, setIntegral_indicator measurableSet_Ioc, hset,
+    intervalIntegral.integral_of_le hR, integral_complex_ofReal]
 
 end Complex

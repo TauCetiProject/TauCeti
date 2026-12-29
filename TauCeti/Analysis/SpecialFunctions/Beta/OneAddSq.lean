@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.MellinTransform
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
+import TauCeti.Analysis.MellinTransform.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.MellinBarnes.Basic
 
 /-!
@@ -44,17 +45,10 @@ theorem hasMellin_one_add_sq_cpow_neg {s a : ℂ} (hs : 0 < s.re) (hsa : s.re < 
       (Gamma (s / 2) * Gamma (a - s / 2) / (2 * Gamma a)) := by
   have h := hasMellin_one_add_cpow_neg (s := s / 2) (a := a)
     (by simp only [div_ofNat_re]; linarith) (by simp only [div_ofNat_re]; linarith)
-  have hf : (fun t : ℝ ↦ (1 + (t : ℂ) ^ 2) ^ (-a)) =
-      fun t : ℝ ↦ (1 + ((t ^ (2 : ℝ) : ℝ) : ℂ)) ^ (-a) := by
-    funext t
-    rw [Real.rpow_two, ofReal_pow]
-  have h2 : s / ((2 : ℝ) : ℂ) = s / 2 := by norm_num
-  rw [hf]
-  refine ⟨(MellinConvergent.comp_rpow two_ne_zero).2 (h2 ▸ h.1), ?_⟩
-  have hm := mellin_comp_rpow (fun u : ℝ ↦ (1 + (u : ℂ)) ^ (-a)) s 2
-  rw [hm, h2, h.2, abs_two, ← ofReal_ofNat, ← coe_smul, smul_eq_mul]
-  push_cast
-  ring
+  convert h.comp_sq using 1
+  · simp only [ofReal_pow]
+  · rw [real_smul, ofReal_inv, ofReal_ofNat]
+    ring
 
 /-- For `0 < Re s < 2`, `t ↦ t^(s-1) / (1 + t²)` is integrable on `(0, ∞)`. -/
 theorem integrableOn_cpow_mul_inv_one_add_sq {s : ℂ} (hs : 0 < s.re) (hs2 : s.re < 2) :

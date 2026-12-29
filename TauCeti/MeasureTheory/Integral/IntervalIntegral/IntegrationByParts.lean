@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
+public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.MeasureTheory.Integral.Prod
@@ -32,7 +33,13 @@ the initial integrals of `f` into a bound for the integral of `f` against a `C¹
 `‖∫ x in a..b, ψ x • f x‖ ≤ B * (‖ψ b‖ + ∫ x in a..b, ‖ψ' x‖)`. This is how oscillatory-integral
 estimates such as van der Corput's lemma pass from the bare oscillatory factor to an amplitude.
 
+The substitution for arbitrary positive natural powers adapts B. Braams's `integral_comp_pow`
+from `lean-DLMF`, `DLMF/Gamma/IntegralRepresentations/PrymAndOscillatory.lean`.
+
 ## Main declarations
+
+* `TauCeti.intervalIntegral.integral_rpow_mul_eq_integral_comp_pow`
+* `TauCeti.intervalIntegral.tendsto_integral_comp_pow`
 
 * `TauCeti.intervalIntegral.integral_two_mul_smul_comp_sq`
 * `TauCeti.intervalIntegral.integral_integral_deriv_smul_comp_of_deriv_nonneg`
@@ -156,6 +163,41 @@ theorem norm_integral_smul_le_of_forall_norm_integral_le {𝕜 E : Type*}
       gcongr
       exact hB b (right_mem_Icc.2 hab)
     _ = B * (‖ψ b‖ + ∫ x in a..b, ‖ψ' x‖) := by ring
+
+open Filter
+open scoped Topology
+
+/-- The substitution `u = tⁿ`: for `n > 0` and `R ≥ 0`,
+`∫₀^(Rⁿ) u^(1/n - 1) g u du = n ∫₀^R g(tⁿ) dt`. -/
+theorem integral_rpow_mul_eq_integral_comp_pow {n : ℕ} (hn : 0 < n) {R : ℝ} (hR : 0 ≤ R)
+    (g : ℝ → ℝ) :
+    ∫ u in (0 : ℝ)..R ^ n, u ^ ((1 : ℝ) / n - 1) * g u = n * ∫ t in (0 : ℝ)..R, g (t ^ n) := by
+  have h := intervalIntegral.integral_deriv_smul_comp_of_deriv_nonneg (a := 0) (b := R)
+    (f := fun t ↦ t ^ n) (f' := fun t ↦ n * t ^ (n - 1))
+    (g := fun u ↦ u ^ ((1 : ℝ) / n - 1) * g u) (by fun_prop)
+    (fun t _ ↦ by simpa using hasDerivAt_pow n t)
+    (fun t ht ↦ by have : 0 < t := by simpa [hR] using ht.1
+                   positivity)
+  rw [zero_pow hn.ne'] at h
+  rw [← h, ← intervalIntegral.integral_const_mul]
+  refine intervalIntegral.integral_congr_ae (.of_forall fun t ht ↦ ?_)
+  rw [uIoc_of_le hR] at ht
+  have h1 : (t ^ n) ^ ((1 : ℝ) / n - 1) * t ^ (n - 1) = 1 := by
+    have hn' : (n : ℝ) ≠ 0 := by positivity
+    rw [← Real.rpow_natCast t n, ← Real.rpow_mul ht.1.le, ← Real.rpow_natCast t (n - 1),
+      ← Real.rpow_add ht.1, Nat.cast_sub hn, Nat.cast_one,
+      show (n : ℝ) * (1 / n - 1) + (n - 1) = 0 by field_simp; ring, Real.rpow_zero]
+  simp only [smul_eq_mul, Function.comp_apply]
+  linear_combination (n * g (t ^ n)) * h1
+
+/-- For `n > 0`, if `∫₀^R t^(1/n - 1) g t dt → L`, then `∫₀^R g(tⁿ) dt → L / n`. -/
+theorem tendsto_integral_comp_pow {n : ℕ} (hn : 0 < n) {g : ℝ → ℝ} {L : ℝ}
+    (hg : Tendsto (fun R : ℝ ↦ ∫ t in (0 : ℝ)..R, t ^ ((1 : ℝ) / n - 1) * g t) atTop (𝓝 L)) :
+    Tendsto (fun R : ℝ ↦ ∫ t in (0 : ℝ)..R, g (t ^ n)) atTop (𝓝 ((n : ℝ)⁻¹ * L)) := by
+  refine ((hg.comp (tendsto_pow_atTop hn.ne')).const_mul (n : ℝ)⁻¹).congr' ?_
+  filter_upwards [eventually_ge_atTop 0] with R hR
+  rw [Function.comp_apply, integral_rpow_mul_eq_integral_comp_pow hn hR,
+    inv_mul_cancel_left₀ (by positivity)]
 
 end intervalIntegral
 
