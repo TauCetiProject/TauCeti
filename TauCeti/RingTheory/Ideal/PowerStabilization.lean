@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.HopkinsLevitzki
 public import Mathlib.RingTheory.Ideal.Operations
 public import TauCeti.Algebra.Algebra.Operations
 
@@ -19,11 +20,15 @@ be commutative.
 In Wedhorn's proof of Proposition 7.49(2) such an `i` is produced from a finitely generated `I` by
 localizing at `1 + I`; that step is not part of this file.
 
+The powers of an ideal of a commutative Artinian ring always stabilize, so some power is idempotent.
+
 ## Main results
 
 * `Ideal.pow_succ_eq_pow_of_forall_mul_eq_zero`: an `i ∈ I` whose `1 + i` annihilates `I ^ n`
   gives `I ^ (n + 1) = I ^ n`.
 * `Ideal.pow_eq_pow_of_forall_mul_eq_zero`: hence `I ^ k = I ^ n` for all `k ≥ n`.
+* `Ideal.exists_isIdempotentElem_pow`: in a commutative Artinian ring, some power `I ^ (n + 2)` is
+  idempotent.
 
 ## References
 
@@ -56,5 +61,14 @@ from `n` on. -/
 theorem pow_eq_pow_of_forall_mul_eq_zero (hi : i ∈ I) (h : ∀ x ∈ I ^ n, (1 + i) * x = 0) {k : ℕ}
     (hk : n ≤ k) : I ^ k = I ^ n :=
   Submodule.pow_eq_pow_of_pow_succ_eq_pow (pow_succ_eq_pow_of_forall_mul_eq_zero hi h) hk
+
+/-- For every ideal `I` of a commutative Artinian ring, some power `I ^ (n + 2)` is idempotent. -/
+theorem exists_isIdempotentElem_pow {A : Type*} [CommRing A] [IsArtinianRing A] (I : Ideal A) :
+    ∃ n, IsIdempotentElem (I ^ (n + 2)) := by
+  obtain ⟨n, hn⟩ := IsArtinian.monotone_stabilizes (R := A) (M := A)
+    ⟨fun n ↦ OrderDual.toDual (I ^ n), fun _ _ h ↦ Ideal.pow_le_pow_right h⟩
+  have hn' (m : ℕ) (hm : n ≤ m) : I ^ n = I ^ m := hn m hm
+  exact ⟨n, by
+    rw [IsIdempotentElem, ← pow_add, ← hn' (n + 2) (by omega), ← hn' _ (by omega)]⟩
 
 end Ideal

@@ -46,7 +46,8 @@ submodule `I M` (`Ideal.tensorEquivSMulTop`): a bilinear map `B` on `I × M` giv
 with `a • x ↦ B a x`.
 
 Along a flat ring map `R → S` the base change `S ⊗[R] I` is the extended ideal `I S`
-(`Ideal.liftBaseChange_idealMap_bijective`), so the fibres of `I` and `I S` at a field-valued point
+(`Ideal.liftBaseChange_idealMap_bijective`; `Ideal.baseChangeEquivMap` is the equivalence whenever
+`S ⊗[R] I → S ⊗[R] R` is injective), so the fibres of `I` and `I S` at a field-valued point
 of `S` have the same dimension (`Ideal.finrank_tensor_map_of_flat`). Without flatness, over a
 commutative `S`, the map `S ⊗[R] I → I S` is still surjective
 (`Ideal.liftBaseChange_idealMap_surjective`), hence bijective when `I` and `I S` are invertible
@@ -387,19 +388,28 @@ theorem span_singleton_subtype_lTensor_injective {x : R}
       ((isSMulRegular_algebraMap_iff S).1
         ((TauCeti.isSMulRegular_iff_mem_nonZeroDivisors _).2 hx)))
 
+/-- If `S ⊗[R] I → S ⊗[R] R` is injective, for instance when `S` is flat over `R`, multiplication
+`s ⊗ x ↦ s * algebraMap R S x` identifies the base change `S ⊗[R] I` with the extended ideal `I S`.
+The construction follows the proof of Mathlib's `Ideal.FG.of_FG_map_of_faithfullyFlat`. -/
+noncomputable def baseChangeEquivMap (I : Ideal R)
+    (h : Function.Injective (I.subtype.lTensor S)) :
+    S ⊗[R] I ≃ₗ[S] I.map (algebraMap R S) :=
+  LinearEquiv.ofInjective ((AlgebraTensorModule.rid R S S).toLinearMap ∘ₗ I.subtype.baseChange S)
+    ((AlgebraTensorModule.rid R S S).injective.comp h) ≪≫ₗ LinearEquiv.ofEq _ _ (by
+      rw [map_eq_baseChange_map_rid, LinearMap.range_comp, Submodule.baseChange])
+
+@[simp]
+theorem coe_baseChangeEquivMap_tmul (I : Ideal R) (h : Function.Injective (I.subtype.lTensor S))
+    (s : S) (x : I) : (I.baseChangeEquivMap h (s ⊗ₜ x) : S) = s * algebraMap R S x := by
+  simp [baseChangeEquivMap, Algebra.smul_def, mul_comm]
+
 /-- Along a flat ring map `R → S`, the fibre of the extended ideal `I S` at a field-valued point
-`S → F` has the same dimension as the fibre of `I`: by flatness, `S ⊗[R] I` is `I S`. The
-identification `S ⊗[R] I ≃ I S` follows the construction in the proof of Mathlib's
-`Ideal.FG.of_FG_map_of_faithfullyFlat`. -/
+`S → F` has the same dimension as the fibre of `I`: by flatness, `S ⊗[R] I` is `I S`
+(`Ideal.baseChangeEquivMap`). -/
 theorem finrank_tensor_map_of_flat [Module.Flat R S] (I : Ideal R) :
     Module.finrank F (F ⊗[S] I.map (algebraMap R S)) = Module.finrank F (F ⊗[R] I) := by
-  let f : S ⊗[R] I →ₗ[S] S := (AlgebraTensorModule.rid R S S).toLinearMap ∘ₗ I.subtype.baseChange S
-  have hf : Function.Injective f := (AlgebraTensorModule.rid R S S).injective.comp
+  let e := I.baseChangeEquivMap (S := S)
     (Module.Flat.lTensor_preserves_injective_linearMap _ I.injective_subtype)
-  have hrange : LinearMap.range f = I.map (algebraMap R S) := by
-    rw [map_eq_baseChange_map_rid, LinearMap.range_comp, Submodule.baseChange]
-  let e : S ⊗[R] I ≃ₗ[S] I.map (algebraMap R S) :=
-    LinearEquiv.ofInjective f hf ≪≫ₗ LinearEquiv.ofEq _ _ hrange
   rw [← (e.baseChange S F _ _).finrank_eq,
     (AlgebraTensorModule.cancelBaseChange R S F F I).finrank_eq]
 

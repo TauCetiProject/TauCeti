@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.HopfAlgebra.Integral
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 import Mathlib.LinearAlgebra.Trace
+import TauCeti.Algebra.HopfAlgebra.Cointegral.DualBasis
 
 /-!
 # Integrals, cointegrals and the rank of a commutative Hopf algebra
@@ -50,18 +51,10 @@ theorem IsRightCointegral.counit_mul_apply_one [Module.Free R H] [Module.Finite 
     counit (R := R) t * φ 1 = φ t * Module.finrank R H := by
   classical
   let r := ℛ R t
-  have hrec (x : H) :
-      ∑ i ∈ r.index, φ (x * r.left i) • HopfAlgebra.antipode R (r.right i) = φ t • x := by
-    rw [← (LinearMap.isRightInvariantIntegral_iff_isRightCointegral.mpr hφ).strong_invariance
-      (ℛ R x) r]
-    have h (y : H) : φ (y * t) = counit (R := R) y * φ t := by
-      simp [(mem_leftIntegral_iff.mp ht) y]
-    simp only [h, mul_comm _ (φ t), mul_smul, ← Finset.smul_sum]
-    rw [Coalgebra.sum_counit_smul (ℛ R x)]
   have hend : ∑ i ∈ r.index, (φ ∘ₗ LinearMap.mulRight R (r.left i)).smulRight
       (HopfAlgebra.antipode R (r.right i)) = φ t • LinearMap.id := by
     ext x
-    simpa using hrec x
+    simpa using hφ.sum_apply_mul_smul_antipode ht r x
   have htr := congrArg (LinearMap.trace R H) hend
   simp only [map_sum, LinearMap.trace_smulRight, map_smul, LinearMap.trace_id, smul_eq_mul,
     LinearMap.comp_apply, LinearMap.mulRight_apply] at htr

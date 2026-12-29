@@ -341,12 +341,7 @@ theorem _root_.Ideal.fittingIdeal_map_of_injective (I : Ideal A) [Module.Finite 
     [Module.Finite B (I.map (algebraMap A B))]
     (h : Function.Injective (I.subtype.lTensor B)) (k : ℕ) :
     fittingIdeal B (I.map (algebraMap A B)) k = (fittingIdeal A I k).map (algebraMap A B) := by
-  let f : B ⊗[A] I →ₗ[B] B := (AlgebraTensorModule.rid A B B).toLinearMap ∘ₗ I.subtype.baseChange B
-  have hf : Function.Injective f := (AlgebraTensorModule.rid A B B).injective.comp h
-  have hr : LinearMap.range f = I.map (algebraMap A B) := by
-    rw [Ideal.map_eq_baseChange_map_rid, LinearMap.range_comp, Submodule.baseChange]
-  rw [← fittingIdeal_congr ((LinearEquiv.ofInjective f hf).trans (LinearEquiv.ofEq _ _ hr)),
-    fittingIdeal_baseChange]
+  rw [← fittingIdeal_congr (I.baseChangeEquivMap h), fittingIdeal_baseChange]
 
 end Ideal
 

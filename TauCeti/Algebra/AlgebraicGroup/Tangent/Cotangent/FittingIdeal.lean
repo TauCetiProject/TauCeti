@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Bialgebra.TensorProduct
 public import Mathlib.RingTheory.HopfAlgebra.TensorProduct
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Cotangent
 public import TauCeti.Algebra.HopfAlgebra.Integral.Basic
+public import TauCeti.RingTheory.FiniteType.EqualizerIdeal
 public import TauCeti.RingTheory.FittingIdeal.Basic
 import Mathlib.Algebra.CharP.Invertible
 import Mathlib.Data.Nat.Prime.Factorial
@@ -19,11 +20,13 @@ import TauCeti.Algebra.AlgebraicGroup.Frobenius.Image
 import TauCeti.Algebra.AlgebraicGroup.Smooth.CharZero
 import TauCeti.Algebra.AlgebraicGroup.Tangent.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Tangent.InvariantDerivation
+import TauCeti.RingTheory.Derivation.Basic
 import TauCeti.RingTheory.Derivation.DerivativeMonomial
 import TauCeti.RingTheory.FittingIdeal.BaseChange
 import TauCeti.RingTheory.FittingIdeal.Determinant
 import TauCeti.RingTheory.Ideal.Cotangent.Artinian
 import TauCeti.RingTheory.Ideal.Cotangent.Span
+import TauCeti.RingTheory.Ideal.Idempotent.FG
 import TauCeti.RingTheory.Ideal.IsAugmentation
 
 /-!
@@ -77,14 +80,6 @@ section CommRing
 
 variable {R A : Type*} [CommRing R] [CommRing A] [_root_.Bialgebra R A]
 
-/-- The augmentation ideal of a commutative bialgebra which is finite over the base ring is
-finitely generated, whether or not the base ring is Noetherian. -/
-instance finite_augmentationIdeal [Module.Finite R A] :
-    Module.Finite A (AugmentationIdeal R A) := by
-  have := Module.Finite.of_surjective _
-    (_root_.Bialgebra.counitAlgHom R A).augmentationProjection_surjective
-  exact Module.Finite.of_restrictScalars_finite R A _
-
 /-- An element of the zeroth Fitting ideal of the augmentation ideal is an integral. -/
 theorem mem_leftIntegral_of_mem_fittingIdeal_augmentationIdeal
     [Module.Finite A (AugmentationIdeal R A)] {t : A}
@@ -97,50 +92,6 @@ theorem mem_leftIntegral_of_mem_fittingIdeal_augmentationIdeal
   linear_combination h'
 
 variable (S : Type*) [CommRing S] [Algebra R S]
-
-attribute [local instance] Algebra.TensorProduct.rightAlgebra in
-/-- The augmentation ideal `I` of `A` stays injective in `A` after extension of scalars from `A` to
-`S ⊗[R] A`: as `(S ⊗[R] A) ⊗[A] I` is `S ⊗[R] I`, this holds because `I` is a direct summand of `A`
-over `R`. -/
-private theorem lTensor_subtype_augmentationIdeal_injective :
-    Function.Injective ((AugmentationIdeal R A).subtype.lTensor (S ⊗[R] A)) := by
-  set I := AugmentationIdeal R A
-  -- `s ⊗ x ↦ (s ⊗ 1) ⊗ x`
-  let Ψ : S ⊗[R] I →ₗ[R] (S ⊗[R] A) ⊗[A] I :=
-    TensorProduct.mapOfCompatibleSMul A R R (S ⊗[R] A) I ∘ₗ
-      (Algebra.TensorProduct.includeLeft : S →ₐ[R] S ⊗[R] A).toLinearMap.rTensor I
-  have hΨ (s : S) (x : I) : Ψ (s ⊗ₜ x) = (s ⊗ₜ[R] (1 : A)) ⊗ₜ[A] x := rfl
-  have hsurj : Function.Surjective Ψ := by
-    intro z
-    induction z with
-    | add y z hy hz =>
-      obtain ⟨y, rfl⟩ := hy
-      obtain ⟨z, rfl⟩ := hz
-      exact ⟨y + z, map_add _ _ _⟩
-    | tmul b x =>
-      induction b with
-      | add b c hb hc =>
-        obtain ⟨y, hy⟩ := hb
-        obtain ⟨z, hz⟩ := hc
-        exact ⟨y + z, by rw [map_add, hy, hz, TensorProduct.add_tmul]⟩
-      | tmul s a =>
-        refine ⟨s ⊗ₜ (a • x), ?_⟩
-        rw [hΨ, ← TensorProduct.smul_tmul, Algebra.smul_def]
-        simp [Algebra.TensorProduct.right_algebraMap_apply]
-  -- `I` is an `R`-linear direct summand of `A`
-  have hinj : Function.Injective ((I.subtype.restrictScalars R).lTensor S) :=
-    (_root_.Bialgebra.counitAlgHom R A).lTensor_subtype_ker_injective S
-  have hcomp (z : S ⊗[R] I) : TensorProduct.rid A (S ⊗[R] A) (I.subtype.lTensor (S ⊗[R] A) (Ψ z)) =
-      (I.subtype.restrictScalars R).lTensor S z := by
-    induction z with
-    | add y z hy hz => simp only [map_add, hy, hz]
-    | tmul s x =>
-      rw [hΨ]
-      simp [Algebra.smul_def, Algebra.TensorProduct.right_algebraMap_apply]
-  intro y z hyz
-  obtain ⟨y, rfl⟩ := hsurj y
-  obtain ⟨z, rfl⟩ := hsurj z
-  exact congrArg Ψ (hinj (by rw [← hcomp, ← hcomp, hyz]))
 
 attribute [local instance] Algebra.TensorProduct.rightAlgebra in
 /-- **The Fitting ideals of the augmentation ideal commute with base change.** For an `R`-algebra
@@ -156,8 +107,9 @@ theorem fittingIdeal_augmentationIdeal_baseChange [Module.Finite A (Augmentation
   have : Module.Finite (S ⊗[R] A)
       ((AugmentationIdeal R A).map (algebraMap A (S ⊗[R] A))) := h ▸ inferInstance
   rw [fittingIdeal_congr (LinearEquiv.ofEq _ _ h),
-    Ideal.fittingIdeal_map_of_injective _ (lTensor_subtype_augmentationIdeal_injective S)]
-  rfl
+    Ideal.fittingIdeal_map_of_injective _
+      ((_root_.Bialgebra.counitAlgHom R A).lTensor_tensorProduct_subtype_ker_injective S),
+    Algebra.TensorProduct.algebraMap_eq_includeRight]
 
 end CommRing
 
@@ -196,11 +148,9 @@ private theorem exists_span_range_eq_augmentationIdeal_and_derivation [_root_.Bi
     exact hx i
   refine ⟨_, x, fun i ↦ leftInvariantDerivation (Derivation.cotangentLinearEquiv (b.coord i)), hxI,
     fun i j ↦ ?_⟩
-  rw [RingHom.mem_ker]
-  change _root_.Bialgebra.counitAlgHom k A _ = 0
-  rw [map_sub, _root_.Bialgebra.counitAlgHom_apply, counit_leftInvariantDerivation,
-    Derivation.algEquivSelf_cotangentLinearEquiv_apply, hcot, Basis.coord_apply, Basis.repr_self,
-    Finsupp.single_apply]
+  rw [RingHom.mem_ker, RingHom.coe_coe, map_sub, _root_.Bialgebra.counitAlgHom_apply,
+    counit_leftInvariantDerivation, Derivation.algEquivSelf_cotangentLinearEquiv_apply, hcot,
+    Basis.coord_apply, Basis.repr_self, Finsupp.single_apply]
   rcases eq_or_ne i j with rfl | hij
   · simp
   · simp [hij]
@@ -228,10 +178,8 @@ private theorem exists_mul_prod_pow_mem_fittingIdeal [Algebra k A] {p : ℕ} [hp
     refine (Submodule.mem_span_range_iff_exists_fun B).2
       ⟨fun i ↦ ⟨c i ^ p, (hB _).2 ⟨c i, rfl⟩⟩, Subtype.ext (Subtype.ext ?_)⟩
     simp [w, sum_pow_char, mul_pow]
-  have hv : Submodule.span A (Set.range fun i ↦ (⟨x i, hxI i⟩ : I)) = ⊤ := by
-    refine eq_top_iff.2 fun ⟨y, hy⟩ _ ↦ ?_
-    obtain ⟨c, rfl⟩ := (Submodule.mem_span_range_iff_exists_fun A).1 (hx ▸ hy)
-    exact (Submodule.mem_span_range_iff_exists_fun A).2 ⟨c, Subtype.ext (by simp)⟩
+  have hv : Submodule.span A (Set.range fun i ↦ (⟨x i, hxI i⟩ : I)) = ⊤ :=
+    (Submodule.span_range_subtype_eq_top_iff I hxI).2 hx
   have hdetw := fittingIdeal_zero_eq_span_det_of_span_eq_top hw
   rw [hdetw, Ne, Ideal.span_eq_bot] at hne
   push Not at hne
@@ -264,7 +212,8 @@ private theorem pow_eq_zero_of_mul_prod_pow_eq_zero [Algebra k A] {p : ℕ} [hp 
   have hm : (m.map x).prod = ∏ i, x i ^ (p - 1) := by
     rw [Multiset.map_nsmul, Multiset.prod_nsmul, Finset.prod_pow, Finset.prod_eq_multiset_prod]
   obtain ⟨a, ha, hya⟩ := Derivation.exists_mem_nsmul_eq_mul_of_mul_prod_map_eq_zero D hx hD
-    (c := y ^ p) (fun i ↦ by rw [Derivation.leibniz_pow]; simp) (m := m) (by rw [hm, h])
+    (c := y ^ p) (fun i ↦ (D i).map_pow_eq_zero_of_natCast_eq_zero (CharP.cast_eq_zero A p) y)
+    (m := m) (by rw [hm, h])
   set q := ∏ j ∈ m.toFinset, (m.count j).factorial
   have hq : ¬ p ∣ q := by
     intro hdvd
@@ -310,14 +259,11 @@ private theorem fittingIdeal_augmentationIdeal_zero_ne_bot_of_perfectField (k : 
   have hmem (y : A) : y ∈ B ↔ ∃ x, x ^ p = y := by simp [B]
   have hHopf : B.IsHopfSubalgebra := isHopfSubalgebra_iterateFrobeniusRange k A p 1
   let : _root_.HopfAlgebra k B := hHopf.hopfAlgebra
-  -- if every element is a `p`-th power, then `I = I ^ p = I ^ 2`
+  -- if every element is a `p`-th power, then the radical ideal `I` is idempotent
   have hlt : Module.finrank k B < Module.finrank k A := by
     refine Submodule.finrank_lt (s := Subalgebra.toSubmodule B) fun htop ↦ hI ?_
-    refine le_antisymm Ideal.mul_le_left fun x hx ↦ ?_
-    obtain ⟨y, rfl⟩ := (hmem x).1 ((SetLike.ext_iff.1 htop x).2 trivial)
-    have hy := (RingHom.ker_isPrime _).mem_of_pow_mem p hx
-    rw [← sq]
-    exact Ideal.pow_le_pow_right hp.two_le (Ideal.pow_mem_pow hy p)
+    exact (RingHom.ker_isPrime _).isRadical.isIdempotentElem_of_exists_pow_eq hp.two_le
+      fun x _ ↦ (hmem x).1 ((SetLike.ext_iff.1 htop x).2 trivial)
   have hcomap : AugmentationIdeal k B = (AugmentationIdeal k A).comap (algebraMap B A) :=
     hHopf.valBialgHom.comap_augmentationIdeal.symm
   have : Module.Finite B ((AugmentationIdeal k A).comap (algebraMap B A)) := hcomap ▸ inferInstance

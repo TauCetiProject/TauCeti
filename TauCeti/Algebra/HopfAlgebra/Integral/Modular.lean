@@ -229,7 +229,8 @@ theorem IsRightInvariantIntegral.nakayamaAut_symm_eq_winding (hφ : φ.IsRightIn
   have hz (i) : φ (z * rt.left i) = φ (rt.left i * y) := by
     rw [← hF.apply_mul_nakayamaAut z, AlgEquiv.apply_symm_apply]
   calc z = ∑ i ∈ rt.index, φ (z * rt.left i) • antipode k (rt.right i) :=
-        (hφ.sum_apply_mul_smul_antipode ht htφ rt z).symm
+        by
+        rw [hφ.sum_apply_mul_smul_antipode ht rt z, htφ, one_smul]
     _ = antipode k (∑ i ∈ rt.index, φ (rt.left i * y) • rt.right i) := by
         simp [hz, map_sum]
     _ = antipode k (∑ j ∈ r.index, φ (t * r.left j) • antipode k (r.right j)) := by

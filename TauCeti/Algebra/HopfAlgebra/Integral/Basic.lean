@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.HopfAlgebra.Convolution
 public import Mathlib.RingTheory.Bialgebra.Equiv
+public import Mathlib.RingTheory.Bialgebra.TensorProduct
 public import Mathlib.Algebra.Module.Submodule.Equiv
 public import TauCeti.Algebra.Bialgebra.Coop
 public import TauCeti.Algebra.Bialgebra.MulOpposite
@@ -28,6 +29,9 @@ dual-basis partner formulas. We also record integral correspondences under `TauC
 (`MulOpposite.op_mem_leftIntegral_iff`, `MulOpposite.op_mem_rightIntegral_iff`).
 These comparisons allow existence and dimension results for integrals to be transferred
 between presentations and between the two handedness conventions.
+
+Integrals are stable under extension of scalars: if `t` is an integral of `H`, then `1 ⊗ t` is an
+integral of `S ⊗[R] H` (`one_tmul_mem_leftIntegral`, `one_tmul_mem_rightIntegral`).
 
 ## References
 
@@ -132,6 +136,24 @@ theorem leftIntegral_self : leftIntegral R R = ⊤ := by
 theorem rightIntegral_self : rightIntegral R R = ⊤ := by
   ext t
   simp [mem_rightIntegral_iff, smul_eq_mul, mul_comm]
+
+/-- If `t` is a left integral of `H`, then `1 ⊗ t` is a left integral of `S ⊗[R] H`. -/
+theorem one_tmul_mem_leftIntegral (S : Type*) [CommSemiring S] [Algebra R S] {t : H}
+    (ht : t ∈ leftIntegral R H) : (1 : S) ⊗ₜ[R] t ∈ leftIntegral S (S ⊗[R] H) := by
+  refine mem_leftIntegral_iff.2 fun z ↦ ?_
+  induction z with
+  | add x y hx hy => simp only [add_mul, map_add, add_smul, hx, hy]
+  | tmul s h =>
+    simp [mem_leftIntegral_iff.1 ht h, TensorProduct.smul_tmul']
+
+/-- If `t` is a right integral of `H`, then `1 ⊗ t` is a right integral of `S ⊗[R] H`. -/
+theorem one_tmul_mem_rightIntegral (S : Type*) [CommSemiring S] [Algebra R S] {t : H}
+    (ht : t ∈ rightIntegral R H) : (1 : S) ⊗ₜ[R] t ∈ rightIntegral S (S ⊗[R] H) := by
+  refine mem_rightIntegral_iff.2 fun z ↦ ?_
+  induction z with
+  | add x y hx hy => simp only [mul_add, map_add, add_smul, hx, hy]
+  | tmul s h =>
+    simp [mem_rightIntegral_iff.1 ht h, TensorProduct.smul_tmul']
 
 end Bialgebra
 

@@ -7,6 +7,8 @@ module
 
 public import Mathlib.RingTheory.HopkinsLevitzki
 import Mathlib.RingTheory.Ideal.IdempotentFG
+import TauCeti.Algebra.Module.Submodule.Pointwise
+import TauCeti.RingTheory.Ideal.PowerStabilization
 
 /-!
 # Generators of the cotangent space of an ideal of an Artinian ring
@@ -20,7 +22,6 @@ spanning `I ⧸ I²` can be corrected to the family `x + f (1 - x)`, which has t
 
 ## Main results
 
-* `Ideal.exists_isIdempotentElem_pow`: some power `I ^ (n + 2)` is idempotent.
 * `Ideal.exists_span_range_eq_of_le_sup_sq`: a nonempty family spanning `I` modulo `I²` can be
   changed modulo `I²` to a family generating `I`.
 -/
@@ -30,14 +31,6 @@ public section
 namespace Ideal
 
 variable {A : Type*} [CommRing A] [IsArtinianRing A]
-
-/-- A power of an ideal of an Artinian ring, with exponent at least two, is idempotent. -/
-theorem exists_isIdempotentElem_pow (I : Ideal A) : ∃ n, IsIdempotentElem (I ^ (n + 2)) := by
-  obtain ⟨n, hn⟩ := IsArtinian.monotone_stabilizes (R := A) (M := A)
-    ⟨fun n ↦ OrderDual.toDual (I ^ n), fun _ _ h ↦ Ideal.pow_le_pow_right h⟩
-  have hn' (m : ℕ) (hm : n ≤ m) : I ^ n = I ^ m := hn m hm
-  exact ⟨n, by
-    rw [IsIdempotentElem, ← pow_add, ← hn' (n + 2) (by omega), ← hn' _ (by omega)]⟩
 
 /-- In an Artinian ring, a nonempty family `x` of elements of `I` which generates `I` modulo `I ^ 2`
 can be changed modulo `I ^ 2` to a family which generates `I`. -/
@@ -60,16 +53,9 @@ theorem exists_span_range_eq_of_le_sup_sq {ι : Type*} [Nonempty ι] {I : Ideal 
     intro i
     rw [← sub_sub_cancel (x i + f * (1 - x i)) (x i)]
     exact sub_mem (Ideal.mem_sup_left (subset_span ⟨i, rfl⟩)) (Ideal.mem_sup_right (hy i))
-  have hJpow (m : ℕ) : I ≤ J ⊔ I ^ (m + 1) := by
-    induction m with
-    | zero => simp
-    | succ m ih =>
-      refine hJ.trans (sup_le le_sup_left ?_)
-      calc I ^ 2 ≤ I * (J ⊔ I ^ (m + 1)) := by rw [sq]; exact Ideal.mul_mono_right ih
-        _ ≤ J ⊔ I ^ (m + 1 + 1) := by
-          rw [Ideal.mul_sup, ← pow_succ']
-          exact sup_le_sup_right Ideal.mul_le_right _
-  refine (hJpow (n + 1)).trans (sup_le le_rfl ?_)
+  have hJpow := Submodule.le_sup_pow_smul (I := I) (by rwa [smul_eq_mul, ← sq]) (n + 1)
+  rw [smul_eq_mul, ← pow_succ] at hJpow
+  refine hJpow.trans (sup_le le_rfl ?_)
   rw [hfI, span_singleton_le_iff_mem]
   obtain ⟨i⟩ := ‹Nonempty ι›
   have : f * (x i + f * (1 - x i)) = f := by linear_combination (1 - x i) * hf.eq

@@ -187,7 +187,7 @@ theorem exists_mem_nsmul_eq_mul_of_mul_prod_map_eq_zero (D : ι → Derivation R
     {Q : ι → A} (hQ : ∀ j, Q j ∈ J) (hDQ : ∀ i j, D i (Q j) - (if i = j then 1 else 0) ∈ J)
     {c : A} (hc : ∀ i, D i c = 0) {m : Multiset ι} (h : c * (m.map Q).prod = 0) :
     ∃ a ∈ J, (∏ j ∈ m.toFinset, (m.count j).factorial) • c = c * a := by
-  obtain ⟨l, rfl⟩ := Quot.exists_rep m
+  obtain ⟨l, rfl⟩ : ∃ l : List ι, (l : Multiset ι) = m := ⟨m.toList, m.coe_toList⟩
   -- the operators are `c`-linear because every `D i` kills `c`
   have hlin (l : List ι) (x : A) : (l.map fun i ↦ (D i : Module.End R A)).prod (c * x) =
       c * (l.map fun i ↦ (D i : Module.End R A)).prod x := by
@@ -198,10 +198,8 @@ theorem exists_mem_nsmul_eq_mul_of_mul_prod_map_eq_zero (D : ι → Derivation R
   rw [ite_eq_left rfl, one_mul] at key
   refine ⟨_, neg_mem key, ?_⟩
   have h0 := hlin l ((l : Multiset ι).map Q).prod
-  have h' : c * ((l : Multiset ι).map Q).prod = 0 := h
-  rw [h', map_zero] at h0
+  rw [h, map_zero] at h0
   rw [mul_neg, mul_sub, ← h0, zero_sub, neg_neg, mul_smul_comm, mul_one]
-  rfl
 
 variable {K : Type*} [Field K] [CharZero K] [Algebra K A]
 

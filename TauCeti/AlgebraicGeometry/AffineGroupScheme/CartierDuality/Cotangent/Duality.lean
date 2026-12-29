@@ -83,16 +83,10 @@ theorem groupSchemeDegree_add_groupSchemeDegree_cartierDual (hv : ∀ x, 0 ≤ v
   have hfp (G : FiniteLocallyFreeCommAffineGroupSchemeCat (CommRingCat.of R)) :
       Module.FinitePresentation R (Bialgebra.CotangentSpace R (coordinateHopfAlgebra R G)) :=
     inferInstanceAs (Module.FinitePresentation R ((cotangentSpaceFunctor R).obj (op G)))
-  obtain ⟨x, hx, hxG⟩ := v.exists_fittingIdeal_eq_span_and_fittingDegree_eq
-    (M := Bialgebra.CotangentSpace R (coordinateHopfAlgebra R G))
-  obtain ⟨y, hy, hyG⟩ := v.exists_fittingIdeal_eq_span_and_fittingDegree_eq
-    (M := Bialgebra.CotangentSpace R (coordinateHopfAlgebra R (cartierDual R G)))
-  have h := fittingIdeal_cotangentSpace_mul_cartierDual G
-  rw [hx, hy, Ideal.span_singleton_mul_span_singleton] at h
   rw [groupSchemeDegree_eq_fittingDegree_cotangentSpace,
-    groupSchemeDegree_eq_fittingDegree_cotangentSpace, hxG, hyG, ← v.map_mul]
-  exact le_antisymm (map_le_map_of_dvd hv (Ideal.span_singleton_le_span_singleton.1 h.ge))
-    (map_le_map_of_dvd hv (Ideal.span_singleton_le_span_singleton.1 h.le))
+    groupSchemeDegree_eq_fittingDegree_cotangentSpace, ← v.fittingDegree_prod hv]
+  exact v.fittingDegree_eq_of_fittingIdeal_eq_span hv (by
+    rw [fittingIdeal_prod_zero, fittingIdeal_cotangentSpace_mul_cartierDual G])
 
 /-- Over a local Bézout ring, for `v` nonnegative on `R`, the degree of a finite locally free
 commutative group scheme is at most the valuation of its order. -/

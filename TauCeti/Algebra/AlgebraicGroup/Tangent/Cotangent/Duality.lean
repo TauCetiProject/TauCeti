@@ -67,16 +67,6 @@ private theorem exists_mem_fittingIdeal_tmul_ne_zero {R : Type*} (K A : Type*) [
   rw [fittingIdeal_augmentationIdeal_baseChange, Ideal.map_eq_bot_iff_le_ker]
   exact fun t ht ↦ h t ht
 
-/-- Elements of the zeroth Fitting ideal of the augmentation ideal are integrals after any extension
-of scalars. -/
-private theorem tmul_mem_leftIntegral {R : Type*} (S : Type*) {A : Type*} [CommRing R]
-    [CommRing S] [Algebra R S] [CommRing A] [_root_.Bialgebra R A] [Module.Finite R A] {a : A}
-    (ha : a ∈ fittingIdeal A (AugmentationIdeal R A) 0) :
-    (1 : S) ⊗ₜ[R] a ∈ leftIntegral S (S ⊗[R] A) := by
-  refine mem_leftIntegral_of_mem_fittingIdeal_augmentationIdeal ?_
-  rw [fittingIdeal_augmentationIdeal_baseChange]
-  exact Ideal.mem_map_of_mem _ ha
-
 variable (R H : Type*) [CommRing R] [CommRing H] [_root_.HopfAlgebra R H] [Coalgebra.IsCocomm R H]
   [Module.Finite R H]
 
@@ -95,16 +85,17 @@ theorem span_apply_fittingIdeal_augmentationIdeal_eq_top [Module.Projective R H]
   have hint : (1 : m.ResidueField) ⊗ₜ[R] φ ∈
       rightIntegral m.ResidueField (m.ResidueField ⊗[R] ConvolutionDual R H) :=
     ((isUnimodular_iff _ _).1 (isUnimodular_of_commSemiring _ _)).le
-      (tmul_mem_leftIntegral m.ResidueField hφ)
+      (one_tmul_mem_leftIntegral _
+        (mem_leftIntegral_of_mem_fittingIdeal_augmentationIdeal hφ))
   let e := ConvolutionDual.baseChangeBialgEquiv R m.ResidueField H
   have hcoint : IsRightCointegral (e (1 ⊗ₜ[R] φ)).ofConv :=
     (toConv_mem_rightIntegral_iff _).1 (e.apply_mem_rightIntegral_iff.2 hint)
   have hne : (e (1 ⊗ₜ[R] φ)).ofConv ≠ 0 := by
     intro h
-    have h' : e (1 ⊗ₜ[R] φ) = 0 := congrArg WithConv.toConv h
-    exact hφ0 ((map_eq_zero_iff e (EquivLike.injective e)).1 h')
+    exact hφ0 ((map_eq_zero_iff e (EquivLike.injective e)).1 (WithConv.ofConv_eq_zero.1 h))
   refine (hcoint.isFrobeniusFunctional hne).apply_ne_zero_of_mem_leftIntegral
-    (tmul_mem_leftIntegral m.ResidueField ht) ht0 ?_
+    (one_tmul_mem_leftIntegral _
+      (mem_leftIntegral_of_mem_fittingIdeal_augmentationIdeal ht)) ht0 ?_
   rw [ConvolutionDual.baseChangeBialgEquiv_tmul_apply_tmul, one_mul, one_mul, ← RingHom.mem_ker,
     Ideal.ker_algebraMap_residueField]
   exact hle (Ideal.subset_span ⟨φ, hφ, t, ht, rfl⟩)
