@@ -8,7 +8,6 @@ module
 public import TauCeti.Combinatorics.CombinatorialMap.SuccessorClosure.Vertex
 public import TauCeti.Combinatorics.CombinatorialMap.Bipartite
 public import TauCeti.Combinatorics.CombinatorialMap.LabelledTree
-import TauCeti.Logic.Function.Iterate
 
 /-!
 # The closure of a labelled map is a quadrangulation
@@ -36,10 +35,6 @@ this edge are, in the order of the face permutation of the closed map,
 
 ## Main statements
 
-* `TauCeti.CombinatorialMap.closureRotation_false_eq_false`,
-  `TauCeti.CombinatorialMap.IsUnitDrop.closureRotation_false_eq_false`,
-  `TauCeti.CombinatorialMap.IsUnitDrop.closureTarget_eq_true`: values of the closure rotation for
-  any set of active corners, the last two under the unit-drop condition.
 * `TauCeti.CombinatorialMap.isQuadrangulation_closureMap`: the closed map is a quadrangulation.
 * `TauCeti.CombinatorialMap.faceCount_closureMap`, `TauCeti.CombinatorialMap.eulerChar_closureMap`:
   its number of faces and its Euler characteristic.
@@ -63,131 +58,7 @@ namespace CombinatorialMap
 
 variable {D : Type*} {T : CombinatorialMap D} {ℓ : D → ℤ} {A : Set D}
 
-/-! ### Values of the closure rotation -/
-
-/-- Let `y` and `x = φⁿ y`, `n > 0`, be active corners with the same label `m`. If no active corner
-strictly between them has the label `m - 1` or the successor of `x` (or no successor, if `x` has
-none), then the closure rotation sends the arriving end `(x, false)` to `(y, false)`. -/
-theorem closureRotation_false_eq_false {x y : A} {n : ℕ} (hn : 0 < n)
-    (hyx : T.facePerm^[n] y = x) (hxy : ℓ x = ℓ y)
-    (hno : ∀ k, 0 < k → k < n → T.facePerm^[k] y ∈ A → ℓ (T.facePerm^[k] y) ≠ ℓ x - 1 ∧
-      T.closureSucc ℓ A (T.facePerm^[k] y) ≠ T.closureSucc ℓ A x) :
-    T.closureRotation ℓ A (x, false) = (y, false) := by
-  have hs : T.closureSucc ℓ A y = T.closureSucc ℓ A x := by
-    rw [← hyx, closureSucc_iterate_facePerm (hyx ▸ hxy) fun k hk hkn hkA ↦ ?_]
-    exact hxy ▸ (hno k hk hkn hkA).1
-  have hback {i : ℕ} (hi : i ≤ n) : T.facePerm.symm^[i] x = T.facePerm^[n - i] y := by
-    rw [← hyx, T.facePerm.leftInverse_symm.iterate_iterate_of_le hi]
-  have hy : T.facePerm.symm^[n] x = y := by simpa using hback le_rfl
-  -- It is enough that `y` is the first return of `x` to a set avoiding the corners between them.
-  have key {S : Set D} (hyS : (y : D) ∈ S)
-      (hS : ∀ k, 0 < k → k < n → T.facePerm^[k] y ∉ S) : inducedMap T.facePerm.symm S x = y := by
-    rw [← hy]
-    refine inducedMap_eq_iterate_of_first_return hn (hy ▸ hyS) fun i hi hin ↦ ?_
-    rw [hback hin.le]
-    exact hS _ (by omega) (by omega)
-  cases hx : T.closureSucc ℓ A x with
-  | some j =>
-    have hret : inducedMap T.facePerm.symm (T.closureCornerSet ℓ A j) x = y := by
-      refine key (T.mem_closureCornerSet_of_closureSucc ℓ A y.property (hs.trans hx))
-        fun k hk hkn hkS ↦ ?_
-      obtain hkj | ⟨hkA, hkj⟩ := (T.mem_closureCornerSet_iff ℓ A).1 hkS
-      · refine (hno k hk hkn (hkj ▸ mem_of_closureSucc_eq_some hx)).1 ?_
-        rw [hkj, label_eq_of_closureSucc_eq_some hx]
-      · exact (hno k hk hkn hkA).2 (hkj.trans hx.symm)
-    have hne : (y : D) ≠ j := fun h ↦ closureSucc_ne_some_self ((hs.trans hx).trans (by rw [h]))
-    rw [closureRotation_false_of_closureSucc_eq_some T ℓ A hx,
-      closureTarget_of_ne T ℓ A _ _ (hret.trans_ne hne)]
-    exact Prod.ext (Subtype.ext hret) rfl
-  | none =>
-    rw [closureRotation_false_of_closureSucc_eq_none T ℓ A hx]
-    exact Prod.ext (Subtype.ext (key ⟨y.property, hs.trans hx⟩ fun k hk hkn ⟨hkA, hknone⟩ ↦
-      (hno k hk hkn hkA).2 (hknone.trans hx.symm))) rfl
-
-namespace IsUnitDrop
-
-/-- Under the unit-drop condition, let `x` be `j` or an active corner with successor `j`, in a
-finite face. If the corner `φ⁻¹ x` is active and its label is at most `ℓ j`, then the closure target
-of `x` is the departing end `(j, true)`: going back along the face from `x`, no corner with
-successor `j` comes before `j`. -/
-theorem closureTarget_eq_true (hT : T.IsUnitDrop ℓ A) {j : D} (hj : j ∈ A)
-    {x : T.closureCornerSet ℓ A j} (hxφ : (x : D) ∈ periodicPts T.facePerm)
-    (hx : T.facePerm.symm x ∈ A)
-    (hℓ : ℓ (T.facePerm.symm x) ≤ ℓ j) : T.closureTarget ℓ A j hj x = (⟨j, hj⟩, true) := by
-  refine closureTarget_of_eq T ℓ A hj x (by_contra fun hne ↦ ?_)
-  obtain ⟨hyA, hy⟩ := (T.mem_closureArrivals_iff ℓ A).1
-    (inducedMap_mem_closureArrivals_of_ne T ℓ A hne)
-  have htop : positiveReturnTime T.facePerm.symm (T.closureCornerSet ℓ A j) x ≠ ⊤ := by
-    obtain ⟨n, hn, hper⟩ := hxφ
-    have hback : T.facePerm.symm^[n] x = x :=
-      (congrArg _ hper.eq.symm).trans (T.facePerm.leftInverse_symm.iterate n x)
-    exact positiveReturnTime_ne_top_iff.2 ⟨n, hn, by rw [hback]; exact x.property⟩
-  obtain ⟨n, hn, hxy, -, hno⟩ := nextVisit_eq_some_iff.1 (nextVisit_eq_some_inducedMap htop)
-  set y := inducedMap T.facePerm.symm (T.closureCornerSet ℓ A j) x
-  have hyx : T.facePerm^[n] y = x := by rw [← hxy, iterate_apply_iterate_symm_apply]
-  have hback {i : ℕ} (hi : i ≤ n) : T.facePerm.symm^[i] x = T.facePerm^[n - i] y := by
-    rw [← hyx, T.facePerm.leftInverse_symm.iterate_iterate_of_le hi]
-  have hℓj := label_eq_of_closureSucc_eq_some hy
-  -- By the unit-drop condition, `j` is the first active corner after `y` with a smaller label.
-  obtain ⟨m, hm, hmj, -, hfirst⟩ :=
-    nextVisit_eq_some_iff.1 ((hT.closureSucc_eq_nextVisit_lt hyA).symm.trans hy)
-  -- The corner `y` meets `x` at time `n`, not later than its successor `j` at time `m`.
-  have hnm : n ≤ m := by
-    by_contra! hlt
-    refine hno (n - m) (by omega) (by omega) ?_
-    rw [hback (n.sub_le m), Nat.sub_sub_self hlt.le, hmj]
-    exact T.self_mem_closureCornerSet ℓ A j
-  -- So the corner before `x` is not `y`, and it comes before `j` with a label smaller than `ℓ y`.
-  have hprev : T.facePerm^[n - 1] y = T.facePerm.symm x := (hback hn).symm
-  rw [← hprev] at hx hℓ
-  obtain hn1 | hn1 := (n - 1).eq_zero_or_pos
-  · rw [hn1, iterate_zero_apply] at hℓ
-    omega
-  · exact hfirst (n - 1) hn1 (by omega) ⟨hx, by omega⟩
-
-/-- Under the unit-drop condition, let `y` and `x = φⁿ y`, `n > 0`, be active corners with the same
-label. If the labels of the active corners strictly between them are greater than this label, then
-the closure rotation sends the arriving end `(x, false)` to `(y, false)`. -/
-theorem closureRotation_false_eq_false (hT : T.IsUnitDrop ℓ A) {x y : A} {n : ℕ} (hn : 0 < n)
-    (hyx : T.facePerm^[n] y = x) (hxy : ℓ x = ℓ y)
-    (hℓ : ∀ k, 0 < k → k < n → T.facePerm^[k] y ∈ A → ℓ x < ℓ (T.facePerm^[k] y)) :
-    T.closureRotation ℓ A (x, false) = (y, false) := by
-  refine CombinatorialMap.closureRotation_false_eq_false hn hyx hxy fun k hk hkn hkA ↦ ?_
-  have hlt := hℓ k hk hkn hkA
-  refine ⟨by omega, fun hs ↦ ?_⟩
-  cases hx : T.closureSucc ℓ A x with
-  | some j =>
-    have := label_eq_of_closureSucc_eq_some hx
-    have := label_eq_of_closureSucc_eq_some (hs.trans hx)
-    omega
-  | none =>
-    -- The label of `x` is smaller than that of this corner, so this corner has a successor.
-    have hkx : T.facePerm^[n - k] (T.facePerm^[k] y) = x := by
-      rw [← iterate_add_apply, Nat.sub_add_cancel hkn.le, hyx]
-    exact nextVisit_eq_none_iff.1
-      ((hT.closureSucc_eq_nextVisit_lt hkA).symm.trans (hs.trans hx)) (n - k) (by omega)
-      (hkx.symm ▸ ⟨x.property, hlt⟩)
-
-end IsUnitDrop
-
 /-! ### The faces of the closed map -/
-
-/-- Every face of the closed map of finitely many corners contains an arriving end. -/
-theorem exists_faceOf_closureMap_false_eq [Finite A] (h : Bijective (T.closureRotation ℓ A))
-    (f : (T.closureMap ℓ A h).Face) : ∃ d, (T.closureMap ℓ A h).faceOf (d, false) = f := by
-  obtain ⟨⟨d, _ | _⟩, rfl⟩ := faceOf_surjective _ f
-  · exact ⟨d, rfl⟩
-  · -- Along the boundary, departing ends follow the successors, so their labels go down.
-    have hwf : WellFounded fun a b : A ↦ ℓ a < ℓ b := Finite.wellFounded_of_trans_of_irrefl _
-    induction d using hwf.induction with
-    | _ d ih =>
-      rw [← faceOf_facePerm, facePerm_closureMap_apply, Bool.not_true]
-      have hc := T.closureCorner_closureRotation_false ℓ A d
-      generalize T.closureRotation ℓ A (d, false) = x at hc ⊢
-      obtain ⟨e, _ | _⟩ := x
-      · exact ⟨e, rfl⟩
-      · rw [closureCorner_true] at hc
-        exact ih e (by simp [label_eq_of_closureSucc_eq_some hc.symm])
 
 section Faces
 
@@ -223,7 +94,7 @@ theorem facePerm_closureMap_false_of_label_le {d : D} (hd : ℓ (T.α d) ≤ ℓ
   have hφ : T.facePerm.symm (T.σ d) = T.α d := by simp [symm_apply_eq]
   rw [facePerm_closureMap_apply, Bool.not_false,
     closureRotation_true_of_mem T ℓ univ (mem_univ _)]
-  exact (isUnitDrop_univ_of_abs_sub_le_one hσ hα).closureTarget_eq_true (mem_univ _)
+  exact (isUnitDrop_univ_of_abs_sub_le_one hσ hα).closureTarget_of_label_le (mem_univ _)
     (T.facePerm.injective.mem_periodicPts _) (mem_univ _) (by rw [hφ, hσ]; exact hd)
 
 omit [Finite D] hα in
@@ -235,7 +106,7 @@ theorem facePerm_closureMap_true_of_label_eq {d : D} (hd : ℓ (T.α d) = ℓ d)
       (⟨d, mem_univ d⟩, false) := by
   have hℓ : ℓ (T.facePerm d) = ℓ d := by rw [facePerm_apply, hσ, hd]
   rw [facePerm_closureMap_apply, Bool.not_true]
-  exact closureRotation_false_eq_false one_pos rfl hℓ (by omega)
+  exact closureRotation_false_of_iterate_facePerm_eq one_pos rfl hℓ (by omega)
 
 /-- Suppose that all corners are active and that the labels are constant around the vertices and
 change by at most `1` along the edges. If the label goes up by `1` along the dart `d`, then the
@@ -256,7 +127,7 @@ theorem exists_facePerm_closureMap_true_of_label_eq_add_one {d : D} (hd : ℓ (T
   refine ⟨j, hj, ?_, ?_⟩
   · rw [facePerm_closureMap_apply, Bool.not_true,
       closureRotation_false_of_closureSucc_eq_some T ℓ univ hj]
-    refine hT.closureTarget_eq_true (mem_univ _) (T.facePerm.injective.mem_periodicPts _)
+    refine hT.closureTarget_of_label_le (mem_univ _) (T.facePerm.injective.mem_periodicPts _)
       (mem_univ _) ?_
     rw [symm_apply_apply, label_eq_of_closureSucc_eq_some hj]
     omega
@@ -276,7 +147,8 @@ theorem exists_facePerm_closureMap_true_of_label_eq_add_one {d : D} (hd : ℓ (T
         exact hfirst k hk0 (by omega) ⟨mem_univ _, by omega⟩
     rw [facePerm_closureMap_apply, Bool.not_true]
     have hjd : ℓ j = ℓ d := by omega
-    exact hT.closureRotation_false_eq_false n.succ_pos hnj hjd fun k hk hkn _ ↦ hlt k hk hkn
+    exact hT.closureRotation_false_of_iterate_facePerm_eq n.succ_pos hnj hjd
+      fun k hk hkn _ ↦ hlt k hk hkn
 
 /-- **The two corners of an edge of `T` give one face.** If all corners are active and the labels
 are constant around the vertices and change by at most `1` along the edges, then the arriving ends

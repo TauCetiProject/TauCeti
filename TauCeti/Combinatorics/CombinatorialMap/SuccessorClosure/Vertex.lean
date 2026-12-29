@@ -9,6 +9,7 @@ public import TauCeti.Combinatorics.CombinatorialMap.EulerCharacteristic
 public import TauCeti.Combinatorics.CombinatorialMap.Graph
 public import TauCeti.Combinatorics.CombinatorialMap.SuccessorClosure.Closure
 import TauCeti.Combinatorics.CombinatorialMap.Connectivity
+import TauCeti.Dynamics.Ergodic.InducedMap.Perm
 
 /-!
 # The vertices of the closure of labelled corners
@@ -161,30 +162,39 @@ theorem vertexOf_closureMap_false_eq_iff_of_closureSucc_eq_none {d d' : A}
     (hd : T.closureSucc ℓ A d = none) (hd' : T.closureSucc ℓ A d' = none) :
     (T.closureMap ℓ A h).vertexOf (d, false) = (T.closureMap ℓ A h).vertexOf (d', false) ↔
       T.faceOf (d : D) = T.faceOf (d' : D) := by
-  refine ⟨fun hv ↦ ?_, fun hf ↦ ?_⟩
-  · have := ((vertexOf_eq_vertexOf_iff _).1 hv).apply_eq_of_apply_eq (f := extraFace T ℓ A)
-      fun x ↦ by rw [closureMap_σ_apply, extraFace_closureRotation]
-    simpa [extraFace_false hd, extraFace_false hd'] using this
-  · -- The rotation is the first return of `φ⁻¹` to the active corners without successor.
-    have key {d d' : A} (hd : T.closureSucc ℓ A d = none) (hd' : T.closureSucc ℓ A d' = none)
-        {n : ℕ} (hn : T.facePerm.symm^[n] d = d') :
-        (T.closureMap ℓ A h).vertexOf (d, false) = (T.closureMap ℓ A h).vertexOf (d', false) := by
-      obtain ⟨k, hk⟩ := (exists_iterate_inducedMap_eq_iff
-        (A := {x | x ∈ A ∧ T.closureSucc ℓ A x = none}) ⟨d'.property, hd'⟩).2 ⟨n, hn⟩
-      clear hn
-      induction k generalizing d with
-      | zero => rw [Subtype.ext (hk : (d : D) = d')]
-      | succ k ih =>
-        rw [← vertexOf_σ, closureMap_σ_apply,
-          closureRotation_false_of_closureSucc_eq_none T ℓ A hd]
-        exact ih (mapsTo_inducedMap _ {x | x ∈ A ∧ T.closureSucc ℓ A x = none} ⟨d.property, hd⟩).2
-          (by rwa [iterate_succ_apply] at hk)
-    obtain ⟨i, hi⟩ := T.faceOf_eq_faceOf_iff.1 hf
-    obtain ⟨n, rfl | rfl⟩ := i.eq_nat_or_neg
-    · refine (key hd' hd (n := n) ?_).symm
-      rw [← hi, zpow_natCast, Perm.coe_pow, T.facePerm.leftInverse_symm.iterate n]
-    · refine key hd hd' (n := n) ?_
-      rw [← hi, zpow_neg, zpow_natCast, ← inv_pow, Perm.coe_pow, Perm.inv_def]
+  -- The rotation, restricted to the arriving ends of the corners without successor, is the first
+  -- return of `φ⁻¹` to these corners.
+  let g := (T.closureMap ℓ A h).σ.subtypePerm (p := fun x ↦ (extraFace T ℓ A x).isSome)
+    fun x ↦ by rw [closureMap_σ_apply, extraFace_closureRotation]
+  let e (x : {x // (extraFace T ℓ A x).isSome}) : D := x.val.1
+  have hsome {x : A × Bool} (hx : (extraFace T ℓ A x).isSome) :
+      ∃ i : A, T.closureSucc ℓ A i = none ∧ x = (i, false) := by
+    obtain ⟨i, _ | _⟩ := x
+    · cases hi : T.closureSucc ℓ A i with
+      | none => exact ⟨i, hi, rfl⟩
+      | some j => simp [extraFace, hi] at hx
+    · simp [extraFace_true] at hx
+  have hg : Semiconj e g
+      (inducedMap T.facePerm.symm {x | x ∈ A ∧ T.closureSucc ℓ A x = none}) := by
+    rintro ⟨x, hx⟩
+    obtain ⟨i, hi, rfl⟩ := hsome hx
+    simp [e, g, closureRotation_false_of_closureSucc_eq_none T ℓ A hi]
+  have he : Injective e := by
+    rintro ⟨x, hx⟩ ⟨y, hy⟩ hxy
+    obtain ⟨i, -, rfl⟩ := hsome hx
+    obtain ⟨j, -, rfl⟩ := hsome hy
+    exact Subtype.ext (congrArg (·, false) (Subtype.ext hxy))
+  have hrange : range e = {x | x ∈ A ∧ T.closureSucc ℓ A x = none} := by
+    refine Subset.antisymm ?_ fun i hi ↦
+      ⟨⟨(⟨i, hi.1⟩, false), by simp [extraFace_false (d := ⟨i, hi.1⟩) hi.2]⟩, rfl⟩
+    rintro _ ⟨⟨x, hx⟩, rfl⟩
+    obtain ⟨i, hi, rfl⟩ := hsome hx
+    exact ⟨i.property, hi⟩
+  have key := hg.sameCycle_iff_of_inducedMap he hrange
+    (x := ⟨(d, false), by simp [extraFace_false hd]⟩)
+    (y := ⟨(d', false), by simp [extraFace_false hd']⟩)
+  rw [vertexOf_eq_vertexOf_iff, faceOf_eq_faceOf_iff, ← Perm.sameCycle_inv (f := T.facePerm)]
+  exact Perm.sameCycle_subtypePerm.symm.trans key
 
 omit [Finite D] in
 /-- An extra vertex is not the vertex of a departing end. -/
