@@ -11,6 +11,7 @@ public import TauCeti.Analysis.SpecialFunctions.Trigonometric.TrigPoly
 
 import TauCeti.Analysis.Complex.Polynomial.Circle
 import TauCeti.Analysis.Fourier.Monomial
+import TauCeti.LinearAlgebra.Span.Basic
 
 /-!
 # Trigonometric polynomials on the circle form a Haar space
@@ -202,7 +203,7 @@ polynomials of degree at most `n`. -/
 private theorem eq_zero_of_add_smul_cosCircle_add_smul_sinCircle_eq_zero {n : ℕ}
     {f : C(AddCircle (2 * π), ℝ)} (hf : f ∈ trigPolyDegLE n) {a b : ℝ}
     (h : f + a • cosCircle (n + 1) + b • sinCircle (n + 1) = 0) : a = 0 ∧ b = 0 := by
-  obtain ⟨P, hP, hfP⟩ := exists_eval_eq_of_mem_trigPolyDegLE hf
+  obtain ⟨P, _, hfP⟩ := exists_eval_eq_of_mem_trigPolyDegLE hf
   -- Multiplied by `z^{n+1}`, the relation becomes a polynomial identity in `z = e^{iθ}`.
   set Q : ℂ[X] := X * P + C (a / 2 + b / (2 * I)) * X ^ (2 * n + 2) + C (a / 2 - b / (2 * I))
   have hQ : Q = 0 := by
@@ -217,16 +218,10 @@ private theorem eq_zero_of_add_smul_cosCircle_add_smul_sinCircle_eq_zero {n : �
     simp only [eval_zero, eval_add, eval_mul, eval_X, eval_C, eval_pow, Q]
     linear_combination (toCircle x : ℂ) ^ (n + 1) * hfx - (toCircle x : ℂ) * hfP x - a * hcos -
       b * hsin
-  have hP1 : P.coeff (2 * n + 1) = 0 :=
-    coeff_eq_zero_of_degree_lt ((mem_degreeLE.1 hP).trans_lt (by exact_mod_cast by omega))
   have h0 : (a / 2 - b / (2 * I) : ℂ) = 0 := by
     simpa [Q] using congrArg (fun p : ℂ[X] ↦ p.coeff 0) hQ
-  have h2 : (a / 2 + b / (2 * I) : ℂ) = 0 := by
-    simpa [Q, hP1, coeff_C_mul, -map_add] using
-      congrArg (fun p : ℂ[X] ↦ p.coeff (2 * n + 1 + 1)) hQ
-  have ha : (a : ℂ) = 0 := by linear_combination h0 + h2
-  have hb : (b : ℂ) / I = 0 := by linear_combination h2 - h0
-  exact ⟨by exact_mod_cast ha, by simpa [I_ne_zero] using hb⟩
+  rw [div_mul_eq_div_div] at h0
+  simpa [div_eq_zero_iff] using Complex.ext_iff.mp h0
 
 /-- The trigonometric polynomials of degree at most `n` have dimension at least `2n + 1`. -/
 private theorem le_finrank_trigPolyDegLE (n : ℕ) : 2 * n + 1 ≤ finrank ℝ (trigPolyDegLE n) := by
@@ -243,8 +238,7 @@ private theorem le_finrank_trigPolyDegLE (n : ℕ) : 2 * n + 1 ≤ finrank ℝ (
       simpa using (eq_zero_of_add_smul_cosCircle_add_smul_sinCircle_eq_zero (neg_mem h)
         (a := 1) (b := 0) (by simp)).1
     have h2 : W < W ⊔ ℝ ∙ sinCircle (n + 1) := Submodule.lt_sup_iff_notMem.2 fun h ↦ by
-      obtain ⟨g, hg, c, hc, hgc⟩ := Submodule.mem_sup.1 h
-      obtain ⟨t, rfl⟩ := Submodule.mem_span_singleton.1 hc
+      obtain ⟨g, hg, t, hgc⟩ := Submodule.mem_sup_span_singleton.mp h
       simpa using (eq_zero_of_add_smul_cosCircle_add_smul_sinCircle_eq_zero (neg_mem hg)
         (a := -t) (b := 1) (by rw [← hgc]; module)).2
     have h3 : W ⊔ ℝ ∙ sinCircle (n + 1) ≤ trigPolyDegLE (n + 1) :=
