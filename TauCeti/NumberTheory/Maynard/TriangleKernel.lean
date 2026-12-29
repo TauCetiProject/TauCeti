@@ -26,7 +26,7 @@ one the form is positive definite.
   for the second form needs qualification.
 -/
 
-@[expose] public noncomputable section
+public noncomputable section
 
 namespace TauCeti.SieveMaynard
 
@@ -36,6 +36,11 @@ open Set
 `1, 1-P₁, (1-P₁)², P₂`. -/
 def maynardQuadratic (a b c d x y : ℝ) : ℝ :=
   a + b * (1 - (x + y)) + c * (1 - (x + y)) ^ 2 + d * (x ^ 2 + y ^ 2)
+
+/-- Pointwise formula for the symmetric quadratic in Maynard's basis. -/
+theorem maynardQuadratic_def (a b c d x y : ℝ) :
+    maynardQuadratic a b c d x y =
+      a + b * (1 - (x + y)) + c * (1 - (x + y)) ^ 2 + d * (x ^ 2 + y ^ 2) := (rfl)
 
 /-- The two coordinate slices give the same function. -/
 theorem maynardQuadratic_comm (a b c d x y : ℝ) :
@@ -113,6 +118,10 @@ theorem integral_sq_integral_maynardLinear_pos_iff (a b : ℝ) :
 def maynardTriangleKernel (x y : ℝ) : ℝ :=
   x ^ 2 + y ^ 2 - (1 - 2 * (x + y)) ^ 2
 
+/-- Pointwise formula for the quadratic generator of the kernel. -/
+theorem maynardTriangleKernel_def (x y : ℝ) :
+    maynardTriangleKernel x y = x ^ 2 + y ^ 2 - (1 - 2 * (x + y)) ^ 2 := (rfl)
+
 /-- The generator belongs to the four-dimensional family in the statement of Lemma 8.2. -/
 theorem maynardTriangleKernel_eq (x y : ℝ) :
     maynardTriangleKernel x y = maynardQuadratic (-1) 4 (-4) 1 x y := by
@@ -120,7 +129,7 @@ theorem maynardTriangleKernel_eq (x y : ℝ) :
   ring
 
 /-- The two families of coordinate integrals vanish pointwise. -/
-theorem integral_maynardTriangleKernel (y : ℝ) :
+@[simp] theorem integral_maynardTriangleKernel (y : ℝ) :
     (∫ x in (0 : ℝ)..(1 - y), maynardTriangleKernel x y) = 0 ∧
     (∫ x in (0 : ℝ)..(1 - y), maynardTriangleKernel y x) = 0 := by
   simp_rw [maynardTriangleKernel_eq, maynardQuadratic_comm _ _ _ _ y, integral_maynardQuadratic]
@@ -148,7 +157,7 @@ private theorem integral_sq_maynardTriangleKernel_slice (y : ℝ) :
   all_goals apply Continuous.intervalIntegrable; fun_prop
 
 /-- The generator nevertheless has strictly positive squared norm on the triangle. -/
-theorem integral_sq_maynardTriangleKernel :
+@[simp] theorem integral_sq_maynardTriangleKernel :
     ∫ y in (0 : ℝ)..1, ∫ x in (0 : ℝ)..(1 - y), maynardTriangleKernel x y ^ 2 =
       (1 : ℝ) / 45 := by
   simp_rw [integral_sq_maynardTriangleKernel_slice]
