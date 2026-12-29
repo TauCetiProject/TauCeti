@@ -9,7 +9,10 @@ public import TauCeti.Algebra.Lie.Sl2.TripleOrZero.HyperbolicShift.Existence
 import TauCeti.Algebra.Lie.SkewAdjoint
 import TauCeti.Algebra.Lie.Sl2.TripleOrZero.EigenspaceMap
 import TauCeti.Algebra.Lie.Sl2.TripleOrZero.PrimitivePair
+import TauCeti.Algebra.Lie.ToEndPow
+import TauCeti.LinearAlgebra.BilinearForm.Null.Pair
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
+import TauCeti.LinearAlgebra.SesquilinearForm.AdjointPair
 
 /-!
 # Classification of integral alcove shifts in orthogonal and symplectic Lie algebras
@@ -159,9 +162,10 @@ private theorem apply_swap (hs : (B.primitiveForm h e f n).IsSymm) (hu : u ∈ p
 private theorem apply_eq_zero_of_add_ne_zero (hB : B.lieInvariant L) (hfy : ⁅f, y⁆ = 0) {a b : K}
     (hyu : ⁅y, u⁆ = a • u) (hyv : ⁅y, v⁆ = b • v) (hab : a + b ≠ 0) (n : ℕ) :
     B u ((toEnd K L M f ^ n) v) = 0 := by
-  have h := apply_lie_toEnd_pow_apply_of_lie_eq_zero hB hfy n u v
-  simp only [hyu, hyv, map_smul, LinearMap.smul_apply, smul_eq_mul] at h
-  exact (mul_eq_zero.mp (by linear_combination h : (a + b) * _ = 0)).resolve_left hab
+  refine (hB.isSkewAdjoint_toEnd y).apply_eq_zero_of_mem_genEigenspace (.of_ne_zero hab)
+    (End.mem_eigenspace_iff.mpr hyu) (End.mem_eigenspace_iff.mpr ?_)
+  rw [toEnd_apply_apply, lie_pow_toEnd_of_lie_eq_zero (by rw [← lie_skew, hfy, neg_zero]), hyv,
+    map_smul]
 
 variable [CharZero K]
 
@@ -206,16 +210,13 @@ private theorem exists_pair (hB : B.lieInvariant L) (t : IsSl2TripleOrZero h e f
   · exact ⟨a, hpos, u, hu, v, hv, hyu, hyv, huv⟩
 
 omit [CharZero K] in
-/-- An isotropic vector and a vector not orthogonal to it span a plane. -/
+/-- Two isotropic vectors for `B(u, fⁿ v)` that are not orthogonal span a plane. -/
 private theorem finrank_span_pair (huu : B u ((toEnd K L M f ^ n) u) = 0)
-    (huv : B u ((toEnd K L M f ^ n) v) ≠ 0) : finrank K (Submodule.span K {u, v}) = 2 := by
-  have hu0 : u ≠ 0 := by rintro rfl; simp at huv
+    (hvv : B v ((toEnd K L M f ^ n) v) = 0) (huv : B u ((toEnd K L M f ^ n) v) ≠ 0) :
+    finrank K (Submodule.span K {u, v}) = 2 := by
   have hli : LinearIndependent K ![u, v] := by
-    refine LinearIndependent.pair_iff.mpr fun a b hab ↦ ?_
-    have h := congrArg (fun m ↦ B u ((toEnd K L M f ^ n) m)) hab
-    simp only [map_add, map_smul, huu, smul_eq_mul, mul_zero, zero_add, map_zero] at h
-    have hb := (mul_eq_zero.mp h).resolve_right huv
-    exact ⟨(smul_eq_zero.mp (by simpa [hb] using hab)).resolve_right hu0, hb⟩
+    apply linearIndependent_pair_of_null (b := B.compl₂ (toEnd K L M f ^ n)) <;>
+      rwa [LinearMap.compl₂_apply]
   rw [← Matrix.range_cons_cons_empty u v ![], finrank_span_eq_card hli, Fintype.card_fin]
 
 /-- If `U_n` is a hyperbolic plane, then the derived algebra of the centralizer kills its isotropic
@@ -335,7 +336,7 @@ private theorem IsHyperbolicShift.exists_lie_eq_zero_apply_ne_zero
   have hstab (N : Submodule K M) := le_of_forall_apply_eq_smul (N := N)
     (p := primitives K M h e n) (s.iSup_eigenspace_toEnd_intCast_eq_top t)
     (fun _ ↦ t.lie_mem_ker_toEnd_e_inf_eigenspace s.lie_e s.lie_f)
-  obtain ⟨u, -, v, -, hyu, -, huv, h1, h2⟩ := s.exists_pair hB t hnd hs hn
+  obtain ⟨u, -, v, -, hyu, hyv, huv, h1, h2⟩ := s.exists_pair hB t hnd hs hn
   by_contra! hcon
   -- The kernel of `y` on `U_n` is not zero, because `U_n` is not the plane of `u` and `v`.
   obtain ⟨w, hw, hyw, hw0⟩ : ∃ w ∈ primitives K M h e n, ⁅y, w⁆ = 0 ∧ w ≠ 0 := by
@@ -353,8 +354,12 @@ private theorem IsHyperbolicShift.exists_lie_eq_zero_apply_ne_zero
     have huu : B u ((toEnd K L M f ^ n) u) = 0 :=
       apply_eq_zero_of_add_ne_zero (a := 1) (b := 1) hB s.lie_f (by simpa using hyu)
         (by simpa using hyu) (by rw [one_add_one_eq_two]; exact two_ne_zero) n
+    have hvv : B v ((toEnd K L M f ^ n) v) = 0 :=
+      apply_eq_zero_of_add_ne_zero (a := -1) (b := -1) hB s.lie_f (by simpa using hyv)
+        (by simpa using hyv)
+        (by rw [← neg_add, one_add_one_eq_two]; exact neg_ne_zero.mpr two_ne_zero) n
     have := Submodule.finrank_mono hle
-    rw [finrank_span_pair huu huv] at this
+    rw [finrank_span_pair huu hvv huv] at this
     omega
   -- By polarization the kernel is isotropic, and it is orthogonal to the other eigenvectors.
   refine hw0 (congrArg Subtype.val (hnd.1 ⟨w, hw⟩ fun p ↦ ?_))
@@ -439,6 +444,8 @@ private theorem exists_pair_of_isSymm (s : IsIntegralAlcoveShift K M e f y)
   have hv0 : v ≠ 0 := by rintro rfl; simp at huv
   have huu : B u ((toEnd K _ M f ^ n) u) = 0 := apply_eq_zero_of_add_ne_zero hinv s.lie_f hyu hyu
     (by exact_mod_cast (by omega : a + a ≠ 0)) n
+  have hvv : B v ((toEnd K _ M f ^ n) v) = 0 := apply_eq_zero_of_add_ne_zero hinv s.lie_f hyv hyv
+    (by exact_mod_cast (by omega : -a + -a ≠ 0)) n
   -- `y` lies in the derived algebra of the centralizer, so `U_n` is not the plane of `u` and `v`.
   have hnle : ¬ primitives K M h e n ≤ Submodule.span K {u, v} := fun hle ↦ by
     have := lie_eq_zero_of_le_span_pair hinv t s hs hu huu huv hle
@@ -466,7 +473,7 @@ private theorem exists_pair_of_isSymm (s : IsIntegralAlcoveShift K M e f y)
     · exact Submodule.smul_mem _ _ (hpos hw hyw (by grind))
   · have := Submodule.finrank_lt_finrank_of_lt
       (lt_of_le_not_ge (Submodule.span_le.mpr (Set.pair_subset hu hv)) hnle)
-    rwa [finrank_span_pair huu huv] at this
+    rwa [finrank_span_pair huu hvv huv] at this
 
 /-- **Integral alcove shifts are hyperbolic shifts.** For a nondegenerate symmetric or alternating
 form `B`, an integral alcove shift of a triple in `skewAdjointLieSubalgebra B` is a hyperbolic shift

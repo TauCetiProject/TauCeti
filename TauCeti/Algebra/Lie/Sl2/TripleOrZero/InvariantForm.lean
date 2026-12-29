@@ -9,6 +9,8 @@ public import TauCeti.Algebra.Lie.InvariantForm.Basic
 public import TauCeti.Algebra.Lie.Sl2.TripleOrZero.Multiplicity
 import TauCeti.Algebra.Lie.Sl2.TripleOrZero.EigenspaceMap
 import TauCeti.Algebra.Lie.Sl2.TripleOrZero.Spectrum
+import TauCeti.Algebra.Lie.ToEndPow
+import TauCeti.LinearAlgebra.BilinearForm.Basic
 import TauCeti.LinearAlgebra.BilinearForm.SymplecticBasis
 import TauCeti.LinearAlgebra.SesquilinearForm.AdjointPair
 
@@ -118,10 +120,7 @@ form `B` and `x` commuting with `f`, `B(x u, fⁿ v) = -B(u, fⁿ (x v))`. -/
 theorem apply_lie_toEnd_pow_apply_of_lie_eq_zero (hB : B.lieInvariant L) {x : L} (hfx : ⁅f, x⁆ = 0)
     (n : ℕ) (u v : M) :
     B ⁅x, u⁆ ((toEnd R L M f ^ n) v) = -B u ((toEnd R L M f ^ n) ⁅x, v⁆) := by
-  have hc := LinearMap.congr_fun
-    ((LieModule.commute_toEnd_of_lie_eq_zero (R := R) M hfx).pow_left n).eq v
-  simp only [mul_apply_eq_comp, toEnd_apply_apply] at hc
-  rw [hB, hc]
+  rw [hB, TauCeti.lie_pow_toEnd_of_lie_eq_zero (by rw [← lie_skew, hfx, neg_zero])]
 
 /-- For a symmetric invariant form `B`, the form `γ_n` is `(-1)ⁿ`-symmetric. -/
 theorem primitiveForm_swap_of_isSymm (hB : B.lieInvariant L) (hs : B.IsSymm)
@@ -177,20 +176,12 @@ theorem isSymm_or_isAlt_primitiveForm (hB : B.lieInvariant L) (hsa : B.IsSymm �
   · exact .inr (isAlt_primitiveForm_of_isAlt hB ha hn)
   · exact .inl (isSymm_primitiveForm_of_isAlt hB ha hn)
 
-/-- A form that is both symmetric and alternating vanishes if `2 ≠ 0` and `R` has no zero
-divisors. -/
-private theorem eq_zero_of_isSymm_of_isAlt {N : Type*} [AddCommGroup N] [Module R N]
-    {C : LinearMap.BilinForm R N} (hs : C.IsSymm) (ha : C.IsAlt) : C = 0 := by
-  refine LinearMap.ext₂ fun u v ↦ ?_
-  have h := ha.neg_eq v u
-  rw [hs.eq, neg_eq_iff_add_eq_zero, ← two_mul] at h
-  exact (mul_eq_zero.mp h).resolve_left two_ne_zero
-
 /-- For a symmetric invariant form `B`, a nonzero form `γ_n` is symmetric exactly when `n` is
 even. -/
 theorem isSymm_primitiveForm_iff_even (hB : B.lieInvariant L) (hs : B.IsSymm)
     (h0 : B.primitiveForm h e f n ≠ 0) : (B.primitiveForm h e f n).IsSymm ↔ Even n :=
-  ⟨fun h' ↦ by_contra fun hn ↦ h0 (eq_zero_of_isSymm_of_isAlt h'
+  ⟨fun h' ↦ by_contra fun hn ↦ h0 (TauCeti.BilinForm.eq_zero_of_isSymm_of_isAlt
+    (IsRegular.of_ne_zero' two_ne_zero).left h'
     (isAlt_primitiveForm_of_isSymm hB hs (Nat.not_even_iff_odd.mp hn))),
     isSymm_primitiveForm_of_isSymm hB hs⟩
 
@@ -198,7 +189,8 @@ theorem isSymm_primitiveForm_iff_even (hB : B.lieInvariant L) (hs : B.IsSymm)
 odd. -/
 theorem isSymm_primitiveForm_iff_odd (hB : B.lieInvariant L) (ha : B.IsAlt)
     (h0 : B.primitiveForm h e f n ≠ 0) : (B.primitiveForm h e f n).IsSymm ↔ Odd n :=
-  ⟨fun h' ↦ by_contra fun hn ↦ h0 (eq_zero_of_isSymm_of_isAlt h'
+  ⟨fun h' ↦ by_contra fun hn ↦ h0 (TauCeti.BilinForm.eq_zero_of_isSymm_of_isAlt
+    (IsRegular.of_ne_zero' two_ne_zero).left h'
     (isAlt_primitiveForm_of_isAlt hB ha (Nat.not_odd_iff_even.mp hn))),
     isSymm_primitiveForm_of_isAlt hB ha⟩
 

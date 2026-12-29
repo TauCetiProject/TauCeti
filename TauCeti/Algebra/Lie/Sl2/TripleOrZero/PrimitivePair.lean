@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Lie.SkewAdjoint.OfPair
 public import TauCeti.Algebra.Lie.Sl2.TripleOrZero.InvariantForm
 import TauCeti.Algebra.Lie.SkewAdjoint
 import TauCeti.Algebra.Lie.Sl2.TripleOrZero.EigenspaceMap
+import TauCeti.Algebra.Lie.ToEndPow
 
 /-!
 # The centralizer of a triple in an orthogonal or symplectic Lie algebra
@@ -85,11 +86,9 @@ variable {f} in
 theorem lie_skewAdjointOfPrimitivePair {x : skewAdjointLieSubalgebra B} (hx : ⁅f, x⁆ = 0)
     (u v : M) : ⁅x, skewAdjointOfPrimitivePair hB f n u v⁆ =
       skewAdjointOfPrimitivePair hB f n ⁅x, u⁆ v + skewAdjointOfPrimitivePair hB f n u ⁅x, v⁆ := by
-  have hc (k : ℕ) (m : M) : ⁅x, (toEnd K (skewAdjointLieSubalgebra B) M f ^ k) m⁆ =
-      (toEnd K (skewAdjointLieSubalgebra B) M f ^ k) ⁅x, m⁆ :=
-    LinearMap.congr_fun ((LieModule.commute_toEnd_of_lie_eq_zero M hx).symm.pow_right k).eq m
-  simp only [skewAdjointOfPrimitivePair_apply, lie_sum, lie_smul, lie_skewAdjointOfPair, hc,
-    smul_add, Finset.sum_add_distrib]
+  have hxf : ⁅x, f⁆ = 0 := by rw [← lie_skew, hx, neg_zero]
+  simp only [skewAdjointOfPrimitivePair_apply, lie_sum, lie_smul, lie_skewAdjointOfPair,
+    TauCeti.lie_pow_toEnd_of_lie_eq_zero hxf, smul_add, Finset.sum_add_distrib]
 
 end LinearMap.BilinForm
 
