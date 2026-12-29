@@ -33,9 +33,9 @@ convergence on a dense set into the liminf inequality everywhere.
 
 ## Main results
 
-* `TauCeti.exists_mem_nhds_eventually_forall_le_of_mem_interior`: eventually quasiconvex
-  functions are eventually uniformly bounded above near every interior point of the effective
-  domain of their upper epi-limit.
+* `TauCeti.exists_mem_nhds_eventually_forall_le_of_mem_interior_gammaLimsup_lt_top`:
+  eventually quasiconvex functions are eventually uniformly bounded above near every interior
+  point of the effective domain of their upper epi-limit.
 * `TauCeti.EpiTendsto.tendsto_of_mem_interior`: an epi-convergent sequence of eventually convex
   functions converges pointwise on the interior of the effective domain of the limit.
 * `Convex.gammaLimsup_le_of_dense_limsup_le`: a convex function locally bounded above at one
@@ -81,7 +81,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 /-- **Equi-boundedness from above.** Eventually quasiconvex functions `f n : E → EReal` on a
 finite-dimensional real normed space are eventually bounded above by one real number on a
 neighbourhood of every interior point of the set where their upper epi-limit is below `⊤`. -/
-theorem exists_mem_nhds_eventually_forall_le_of_mem_interior
+theorem exists_mem_nhds_eventually_forall_le_of_mem_interior_gammaLimsup_lt_top
     (hf : ∀ᶠ n in atTop, QuasiconvexOn ℝ univ (f n))
     (hx : x ∈ interior {y | gammaLimsup f y < ⊤}) :
     ∃ U ∈ 𝓝 x, ∃ M : ℝ, ∀ᶠ n in atTop, ∀ y ∈ U, f n y ≤ M := by
@@ -124,7 +124,7 @@ theorem EpiTendsto.tendsto_of_mem_interior (h : EpiTendsto f g)
     Tendsto (fun n ↦ f n x) atTop (𝓝 (g x)) := by
   have hγ := epiTendsto_iff.1 h
   have hsup := (epiTendsto_iff_gammaLiminf_eq_and_gammaLimsup_eq.1 h).2
-  obtain ⟨U, hU, M, hM⟩ := exists_mem_nhds_eventually_forall_le_of_mem_interior
+  obtain ⟨U, hU, M, hM⟩ := exists_mem_nhds_eventually_forall_le_of_mem_interior_gammaLimsup_lt_top
     (hf.mono fun _ hn ↦ hn.quasiconvexOn_of_convex_epigraph)
     (by simpa only [hsup, lt_top_iff_ne_top] using hx)
   obtain ⟨u, hu, hlim⟩ := hγ.exists_tendsto_limsup_le x
@@ -152,7 +152,7 @@ theorem epiTendsto_of_dense_tendsto (hf : ∀ᶠ n in atTop, Convex ℝ {p : E �
   obtain ⟨B, hB⟩ := hg.exists_eventually_le_real_of_mem_interior hx₀
   have hsup := hg.gammaLimsup_le_of_dense_limsup_le (f := f) hB hD
     (fun x hx ↦ (hfD x hx).limsup_eq.le)
-  obtain ⟨V, hV, M, hM⟩ := exists_mem_nhds_eventually_forall_le_of_mem_interior
+  obtain ⟨V, hV, M, hM⟩ := exists_mem_nhds_eventually_forall_le_of_mem_interior_gammaLimsup_lt_top
     (hf.mono fun _ hn ↦ hn.quasiconvexOn_of_convex_epigraph)
     (interior_mono (fun y hy ↦ (hsup y).trans_lt (lt_top_iff_ne_top.2 hy)) hx₀)
   refine epiTendsto_iff.2 ⟨fun x u hu ↦ ?_, gammaLimsup_le_iff.1 hsup⟩
