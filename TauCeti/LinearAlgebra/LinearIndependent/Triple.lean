@@ -23,8 +23,12 @@ stays independent of every combination of `y` and `z` with a nonzero coefficient
 
 ## Main statements
 
+* `LinearIndependent.eq_of_triple`: coefficients of two equal combinations of three linearly
+  independent vectors coincide.
 * `LinearIndependent.triple_iff`: three vectors are linearly independent exactly when their only
   relation is the trivial one.
+* `LinearIndependent.triple_iff_notMem_span`: over a division ring, three vectors `x`, `y`, `z`
+  are linearly independent exactly when `x ≠ 0`, `y ∉ K ∙ x`, and `z ∉ Submodule.span K {x, y}`.
 * `LinearIndependent.smul_add_smul_add_smul_ne_zero`: a combination of three linearly independent
   vectors with a nonzero coefficient is nonzero.
 * `LinearIndependent.pair_smul_add_smul`: `x` and `a • y + b • z` are linearly independent when
@@ -32,6 +36,25 @@ stays independent of every combination of `y` and `z` with a nonzero coefficient
 -/
 
 public section
+
+/-- Coefficients of two equal combinations of three linearly independent vectors coincide. -/
+theorem LinearIndependent.eq_of_triple {R M : Type*} [Semiring R] [AddCommMonoid M]
+    [Module R M] {x y z : M} (h : LinearIndependent R ![x, y, z])
+    {r s t r' s' t' : R} (h' : r • x + s • y + t • z = r' • x + s' • y + t' • z) :
+    r = r' ∧ s = s' ∧ t = t' := by
+  have := Fintype.linearIndependent_iffₛ.1 h ![r, s, t] ![r', s', t']
+    (by simpa [Fin.sum_univ_three] using h')
+  exact ⟨this 0, this 1, this 2⟩
+
+/-- Over a division ring, three vectors `x`, `y`, `z` are linearly independent exactly when
+`x ≠ 0`, `y ∉ K ∙ x`, and `z ∉ Submodule.span K {x, y}`. -/
+theorem LinearIndependent.triple_iff_notMem_span {K V : Type*} [DivisionRing K]
+    [AddCommGroup V] [Module K V] {x y z : V} :
+    LinearIndependent K ![x, y, z] ↔
+      x ≠ 0 ∧ y ∉ Submodule.span K {x} ∧ z ∉ Submodule.span K {x, y} := by
+  have hsnoc : Fin.snoc ![x, y] z = ![x, y, z] := by simp
+  rw [← hsnoc, linearIndependent_finSnoc, LinearIndependent.pair_symm_iff, linearIndependent_fin2]
+  simp [Submodule.mem_span_singleton, Set.pair_comm, and_assoc]
 
 variable {R M : Type*} [Ring R] [AddCommGroup M] [Module R M] {x y z : M}
 
