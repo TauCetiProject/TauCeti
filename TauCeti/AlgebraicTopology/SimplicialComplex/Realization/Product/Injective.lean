@@ -33,7 +33,7 @@ noncomputable section
 
 namespace AbstractSimplicialComplex
 
-variable {α β : Type*} [LinearOrder α] [LinearOrder β]
+variable {α β : Type*} [PartialOrder α] [PartialOrder β] [DecidableEq α] [DecidableEq β]
 
 /-- The coordinate projections uniquely determine a point of the staircase triangulation. -/
 theorem orderedProdRealizationMap_injective (K : AbstractSimplicialComplex α)

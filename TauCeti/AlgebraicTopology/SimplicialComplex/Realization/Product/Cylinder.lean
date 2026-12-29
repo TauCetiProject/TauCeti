@@ -50,7 +50,8 @@ def orderedCylinderRealizationHomeomorph :
   -- Transport both the realization carrier and its topology along the characteristic equality.
   Eq.rec (motive := fun C _ => Realization C ≃ₜ Realization K × unitInterval)
     ((K.orderedProdRealizationHomeomorph (⊤ : AbstractSimplicialComplex (Fin 2))
-      (finite_faces_orderedProd hK (Set.toFinite _))).trans
+      (finite_faces_orderedProd hK (Set.toFinite _))
+      (fun _ _ _ _ _ _ _ ↦ le_total _ _) (fun _ _ _ _ _ _ _ ↦ le_total _ _)).trans
         ((Homeomorph.refl _).prodCongr realizationOneSimplexHomeomorphUnitInterval))
     (K.orderedCylinder_def).symm
 
@@ -60,13 +61,14 @@ theorem orderedCylinderRealizationHomeomorph_fst_val (z : Realization K.orderedC
     (K.orderedCylinderRealizationHomeomorph hK z).1.val = Finsupp.mapDomain Prod.fst z.val := by
   -- Eliminate the carrier equality before applying the product computation rule.
   unfold orderedCylinderRealizationHomeomorph
-  generalize_proofs hfin hEq
+  generalize_proofs hfin hchainK hEq
   generalize K.orderedCylinder = C at hEq z ⊢
   cases hEq
   let z' : Realization (K.orderedProd (⊤ : AbstractSimplicialComplex (Fin 2))) := z
   have h := K.orderedProdRealizationMap_fst_val (⊤ : AbstractSimplicialComplex (Fin 2)) z'
   rw [← orderedProdRealizationHomeomorph_apply K _
-    (finite_faces_orderedProd hK (Set.toFinite _))] at h
+    (finite_faces_orderedProd hK (Set.toFinite _))
+      (fun _ _ _ _ _ _ _ ↦ le_total _ _) (fun _ _ _ _ _ _ _ ↦ le_total _ _)] at h
   exact h
 
 /-- Time is the total barycentric weight over the terminal interval vertex. -/
@@ -76,13 +78,14 @@ theorem orderedCylinderRealizationHomeomorph_snd_coe (z : Realization K.orderedC
       Finsupp.mapDomain Prod.snd z.val 1 := by
   -- Eliminate the carrier equality before applying the product computation rule.
   unfold orderedCylinderRealizationHomeomorph
-  generalize_proofs hfin hEq
+  generalize_proofs hfin hchainK hEq
   generalize K.orderedCylinder = C at hEq z ⊢
   cases hEq
   let z' : Realization (K.orderedProd (⊤ : AbstractSimplicialComplex (Fin 2))) := z
   have h := K.orderedProdRealizationMap_snd_val (⊤ : AbstractSimplicialComplex (Fin 2)) z'
   rw [← orderedProdRealizationHomeomorph_apply K _
-    (finite_faces_orderedProd hK (Set.toFinite _))] at h
+    (finite_faces_orderedProd hK (Set.toFinite _))
+      (fun _ _ _ _ _ _ _ ↦ le_total _ _) (fun _ _ _ _ _ _ _ ↦ le_total _ _)] at h
   have ht := congrArg (fun w : Fin 2 →₀ ℝ => w 1) h
   rw [← realizationOneSimplexHomeomorphUnitInterval_coe] at ht
   exact ht
@@ -114,7 +117,7 @@ theorem orderedCylinderRealizationHomeomorph_symm_snd_val_zero
       ((K.orderedCylinderRealizationHomeomorph hK).symm p).val 0 = 1 - (p.2 : ℝ) := by
   -- Reduce the inverse of the composite to the product inverse and interval inverse.
   unfold orderedCylinderRealizationHomeomorph
-  generalize_proofs hfin hEq
+  generalize_proofs hfin hchainK hEq
   generalize K.orderedCylinder = C at hEq ⊢
   cases hEq
   simp only [Homeomorph.symm_trans_apply, Homeomorph.prodCongr_symm,
@@ -122,6 +125,7 @@ theorem orderedCylinderRealizationHomeomorph_symm_snd_val_zero
   have h := K.orderedProdRealizationHomeomorph_symm_snd_val
     (⊤ : AbstractSimplicialComplex (Fin 2))
     (finite_faces_orderedProd hK (Set.toFinite _))
+      (fun _ _ _ _ _ _ _ ↦ le_total _ _) (fun _ _ _ _ _ _ _ ↦ le_total _ _)
     (p.1, realizationOneSimplexHomeomorphUnitInterval.symm p.2)
   have ht := congrArg (fun w : Fin 2 →₀ ℝ => w 0) h
   rw [realizationOneSimplexHomeomorphUnitInterval_symm_apply_val_zero] at ht

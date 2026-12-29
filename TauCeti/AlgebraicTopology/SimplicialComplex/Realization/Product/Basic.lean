@@ -21,7 +21,7 @@ noncomputable section
 
 namespace AbstractSimplicialComplex
 
-variable {α β : Type*} [LinearOrder α] [LinearOrder β]
+variable {α β : Type*} [Preorder α] [Preorder β] [DecidableEq α] [DecidableEq β]
 
 /-- The coordinate projections of the staircase triangulation, realized continuously.
 Each coordinate adds barycentric weights over a fibre of the corresponding vertex projection. -/
@@ -61,5 +61,40 @@ theorem orderedProdRealizationMap_vertex (K : AbstractSimplicialComplex α)
     K.orderedProdRealizationMap L (vertex (K.orderedProd L) (a, b)) =
       (vertex K a, vertex L b) := by
   simp [orderedProdRealizationMap]
+
+/-- The canonical marginals commute with original-order monotone simplicial factor maps.
+The vertex maps may identify vertices; no injectivity or extension-order hypothesis is used. -/
+theorem orderedProdRealizationMap_natural
+    {γ δ : Type*} [Preorder γ] [Preorder δ] [DecidableEq γ] [DecidableEq δ]
+    (K : AbstractSimplicialComplex α) (L : AbstractSimplicialComplex β)
+    (K' : AbstractSimplicialComplex γ) (L' : AbstractSimplicialComplex δ)
+    (f : PreAbstractSimplicialComplex.SimplicialMap
+      K.toPreAbstractSimplicialComplex K'.toPreAbstractSimplicialComplex)
+    (g : PreAbstractSimplicialComplex.SimplicialMap
+      L.toPreAbstractSimplicialComplex L'.toPreAbstractSimplicialComplex)
+    (hf : Monotone f) (hg : Monotone g) (x : Realization (K.orderedProd L)) :
+    let fg : PreAbstractSimplicialComplex.SimplicialMap
+        (K.orderedProd L).toPreAbstractSimplicialComplex
+        (K'.orderedProd L').toPreAbstractSimplicialComplex :=
+      ((PreAbstractSimplicialComplex.SimplicialMap.orderedProdMap f g hf hg).domainRestrict
+        (by rw [orderedProd_toPreAbstractSimplicialComplex])).codomainExtend
+          (by rw [orderedProd_toPreAbstractSimplicialComplex])
+    K'.orderedProdRealizationMap L' (fg.realizationMap x) =
+      (f.realizationMap (K.orderedProdRealizationMap L x).1,
+        g.realizationMap (K.orderedProdRealizationMap L x).2) := by
+  dsimp only
+  apply Prod.ext <;> apply Subtype.ext
+  · simp only [orderedProdRealizationMap_fst_val,
+      PreAbstractSimplicialComplex.SimplicialMap.realizationMap_val,
+      PreAbstractSimplicialComplex.SimplicialMap.coe_domainRestrict,
+      PreAbstractSimplicialComplex.SimplicialMap.coe_codomainExtend,
+      PreAbstractSimplicialComplex.SimplicialMap.coe_orderedProdMap,
+      ← Finsupp.mapDomain_comp, Function.comp_def]
+  · simp only [orderedProdRealizationMap_snd_val,
+      PreAbstractSimplicialComplex.SimplicialMap.realizationMap_val,
+      PreAbstractSimplicialComplex.SimplicialMap.coe_domainRestrict,
+      PreAbstractSimplicialComplex.SimplicialMap.coe_codomainExtend,
+      PreAbstractSimplicialComplex.SimplicialMap.coe_orderedProdMap,
+      ← Finsupp.mapDomain_comp, Function.comp_def]
 
 end AbstractSimplicialComplex
