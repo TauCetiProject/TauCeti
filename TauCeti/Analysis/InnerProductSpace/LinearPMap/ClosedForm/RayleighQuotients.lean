@@ -327,13 +327,9 @@ theorem lowerBounds_formRayleighQuotients_eq :
   -- The bounds `t` on `K` and `-ω` on `Kᗮ` add up on `dom A`, hence on `V`.
   have h := le_re_of_forall_closedFormOperator j hj hdense hc hcoercive
     (f := fun x ↦ t * ‖K.starProjection x‖ ^ 2 + -ω * ‖x - K.starProjection x‖ ^ 2)
-    (by fun_prop) (fun x ↦ ?_) u
-  · simpa [Submodule.starProjection_eq_self_iff.2 hu] using h
-  · rw [hK.inner_apply_eq_add_starProjection x x, _root_.map_add]
-    exact add_le_add
-      (ht ⟨_, hK.starProjection_mem_domain x.property⟩ (K.starProjection_apply_mem _))
-      (neg_mul_norm_sq_le_re_inner_closedFormOperator j hj hdense p hc.le hcoercive
-        ⟨_, hK.sub_starProjection_mem_domain x.property⟩)
+    (by fun_prop) (hK.mul_norm_starProjection_sq_add_le_re_inner ht fun x _ ↦
+      neg_mul_norm_sq_le_re_inner_closedFormOperator j hj hdense p hc.le hcoercive x) u
+  simpa [Submodule.starProjection_eq_self_iff.2 hu] using h
 
 /-- The form has Rayleigh quotients on every nonzero subspace that reduces the represented
 operator. -/

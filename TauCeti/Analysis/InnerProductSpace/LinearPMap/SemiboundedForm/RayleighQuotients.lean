@@ -24,10 +24,11 @@ infimum is the bottom of the spectrum of the reduced part of `A`.
 
 The comparison of lower bounds on `K` is
 `TauCeti.SemiboundedForm.forall_mem_mul_norm_sq_le_re_form_iff`. A lower bound on `K` also gives a
-bound off `K`: if `t * ‖x‖ ^ 2 ≤ re ⟪A x, x⟫` on `dom A ∩ K` and `γ` is a lower bound of `q`, then
-with the orthogonal projection `P` onto `K`
+bound off `K`: if `t * ‖x‖ ^ 2 ≤ re ⟪A x, x⟫` on `dom A ∩ K` and `s * ‖x‖ ^ 2 ≤ re ⟪A x, x⟫` on
+`dom A ∩ Kᗮ`, for example with `s` a lower bound of `q`, then with the orthogonal projection `P`
+onto `K`
 
-`t * ‖P u‖ ^ 2 + γ * ‖u - P u‖ ^ 2 ≤ re (q u u)`
+`t * ‖P u‖ ^ 2 + s * ‖u - P u‖ ^ 2 ≤ re (q u u)`
 
 for every `u` of the form domain, since the form of `A` splits along `K ⊕ Kᗮ`.
 
@@ -40,8 +41,8 @@ Reduction is needed: `dom A ∩ K` can be zero for a line `K` spanned by a vecto
 * `TauCeti.SemiboundedForm.lowerBounds_rayleighQuotients_eq`,
   `TauCeti.SemiboundedForm.isGLB_rayleighQuotients_iff`: on a reducing subspace, the Rayleigh
   quotients of the form and of its operator have the same lower bounds.
-* `TauCeti.SemiboundedForm.mul_norm_starProjection_sq_add_le_re_form`: a lower bound on a reducing
-  subspace and a lower bound of the form combine to a bound on the whole form domain.
+* `TauCeti.SemiboundedForm.mul_norm_starProjection_sq_add_le_re_form`: lower bounds on a reducing
+  subspace and on its orthogonal complement combine to a bound on the whole form domain.
 * `TauCeti.SemiboundedForm.sInf_rayleighQuotients_eq_rayleighBottom`: the two infima agree.
 * `TauCeti.SemiboundedForm.isGLB_rayleighQuotients_top`,
   `TauCeti.SemiboundedForm.isGLB_rayleighQuotients_spectralBottom`,
@@ -137,21 +138,22 @@ theorem bddBelow_rayleighQuotients_operator (hd : Dense (q.domain : Set H))
 
 variable [K.HasOrthogonalProjection]
 
-/-- Let `K` reduce the operator `A` of a closed form `q` with lower bound `γ`, and let
-`t * ‖x‖ ^ 2 ≤ re ⟪A x, x⟫` on `dom A ∩ K`. With `P` the orthogonal projection onto `K`,
-`t * ‖P u‖ ^ 2 + γ * ‖u - P u‖ ^ 2 ≤ re (q u u)` on the whole form domain. -/
+/-- Let `K` reduce the operator `A` of a closed form `q`, and let `re ⟪A x, x⟫` be at least
+`t * ‖x‖ ^ 2` on `dom A ∩ K` and at least `s * ‖x‖ ^ 2` on `dom A ∩ Kᗮ`. With `P` the orthogonal
+projection onto `K`, `t * ‖P u‖ ^ 2 + s * ‖u - P u‖ ^ 2 ≤ re (q u u)` on the whole form domain. A
+lower bound of `q` can serve as `s`, by `TauCeti.SemiboundedForm.mul_norm_sq_le_re_inner_operator`.
+-/
 theorem mul_norm_starProjection_sq_add_le_re_form (hq : q.IsClosed)
-    (hd : Dense (q.domain : Set H)) (hγ : q.IsLowerBound γ) (hK : (q.operator hd).IsReducing K)
-    {t : ℝ} (ht : ∀ x : (q.operator hd).domain, (x : H) ∈ K →
-      t * ‖(x : H)‖ ^ 2 ≤ re ⟪q.operator hd x, (x : H)⟫_𝕜) (u : q.domain) :
-    t * ‖K.starProjection (u : H)‖ ^ 2 + γ * ‖(u : H) - K.starProjection (u : H)‖ ^ 2 ≤
-      re (q.form u u) := by
-  refine le_re_form_of_forall_operator hq hd (f := fun x ↦ t * ‖K.starProjection x‖ ^ 2 +
-    γ * ‖x - K.starProjection x‖ ^ 2) (by fun_prop) (fun x ↦ ?_) u
-  rw [hK.inner_apply_eq_add_starProjection x x, _root_.map_add]
-  exact add_le_add
-    (ht ⟨_, hK.starProjection_mem_domain x.property⟩ (K.starProjection_apply_mem _))
-    (q.mul_norm_sq_le_re_inner_operator hd hγ ⟨_, hK.sub_starProjection_mem_domain x.property⟩)
+    (hd : Dense (q.domain : Set H)) (hK : (q.operator hd).IsReducing K) {t s : ℝ}
+    (ht : ∀ x : (q.operator hd).domain, (x : H) ∈ K →
+      t * ‖(x : H)‖ ^ 2 ≤ re ⟪q.operator hd x, (x : H)⟫_𝕜)
+    (hs : ∀ x : (q.operator hd).domain, (x : H) ∈ Kᗮ →
+      s * ‖(x : H)‖ ^ 2 ≤ re ⟪q.operator hd x, (x : H)⟫_𝕜) (u : q.domain) :
+    t * ‖K.starProjection (u : H)‖ ^ 2 + s * ‖(u : H) - K.starProjection (u : H)‖ ^ 2 ≤
+      re (q.form u u) :=
+  le_re_form_of_forall_operator hq hd (f := fun x ↦ t * ‖K.starProjection x‖ ^ 2 +
+    s * ‖x - K.starProjection x‖ ^ 2) (by fun_prop)
+    (hK.mul_norm_starProjection_sq_add_le_re_inner ht hs) u
 
 /-- On a reducing subspace, the Rayleigh quotients of a closed form and of its operator have the
 same lower bounds. -/

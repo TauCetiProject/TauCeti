@@ -53,6 +53,8 @@ reduced part of `B`, for instance along the normalized pullback of a finite cove
 * `LinearPMap.isReducing_top`: the whole space reduces every partial linear map.
 * `LinearPMap.IsReducing.inner_apply_eq_add_starProjection`: the form `⟪A x, y⟫` splits along
   `U ⊕ Uᗮ`.
+* `LinearPMap.IsReducing.mul_norm_starProjection_sq_add_le_re_inner`: lower bounds of
+  `re ⟪A x, x⟫` on `U` and on `Uᗮ` add up to a bound on the whole domain.
 * `LinearPMap.isReducing_iff_starProjection_mem_graph`: `U` reduces `A` exactly when the
   orthogonal projection onto `U` commutes with `A`.
 * `LinearPMap.isReducing_iff_intertwines_starProjection`: equivalently, the orthogonal projection
@@ -196,6 +198,21 @@ theorem IsReducing.inner_apply_eq_add_starProjection (hR : A.IsReducing U) (x : 
     Submodule.inner_starProjection_right_of_mem
       (hR.isInvariant_orthogonal.apply_mem q (U.sub_starProjection_mem_orthogonal x)),
     ← inner_add_left, ← map_add, ← hx]
+
+/-- **Lower bounds add up along a reducing subspace.** Let `U` reduce `A`, let `P` be the orthogonal
+projection onto `U`, and let `re ⟪A x, x⟫` be at least `t * ‖x‖ ^ 2` on `dom A ∩ U` and at least
+`s * ‖x‖ ^ 2` on `dom A ∩ Uᗮ`. Then `t * ‖P x‖ ^ 2 + s * ‖x - P x‖ ^ 2 ≤ re ⟪A x, x⟫` for every `x`
+in the domain of `A`. -/
+theorem IsReducing.mul_norm_starProjection_sq_add_le_re_inner (hR : A.IsReducing U) {t s : ℝ}
+    (ht : ∀ x : A.domain, (x : E) ∈ U → t * ‖(x : E)‖ ^ 2 ≤ RCLike.re ⟪A x, (x : E)⟫_𝕜)
+    (hs : ∀ x : A.domain, (x : E) ∈ Uᗮ → s * ‖(x : E)‖ ^ 2 ≤ RCLike.re ⟪A x, (x : E)⟫_𝕜)
+    (x : A.domain) :
+    t * ‖U.starProjection (x : E)‖ ^ 2 + s * ‖(x : E) - U.starProjection (x : E)‖ ^ 2 ≤
+      RCLike.re ⟪A x, (x : E)⟫_𝕜 := by
+  rw [hR.inner_apply_eq_add_starProjection x x, _root_.map_add]
+  exact add_le_add
+    (ht ⟨_, hR.starProjection_mem_domain x.property⟩ (U.starProjection_apply_mem _))
+    (hs ⟨_, hR.sub_starProjection_mem_domain x.property⟩ (U.sub_starProjection_mem_orthogonal _))
 
 /-- **Reduction is self-intertwining of the projection.** A subspace reduces a partial linear map
 exactly when the orthogonal projection onto it intertwines the map with itself. -/
