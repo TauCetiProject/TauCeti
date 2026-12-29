@@ -10,7 +10,7 @@ import TauCeti.Order.Interval.Set.Piecewise
 import TauCeti.Probability.Process.Predictable.Basic
 import TauCeti.Probability.Process.SimpleProcess.ElementaryPredictableSet
 import TauCeti.Probability.Process.StochasticInterval
-import TauCeti.Probability.Process.StoppedValue
+import TauCeti.Probability.Process.StoppedValue.Basic
 import TauCeti.Probability.Process.Stopping
 import TauCeti.Probability.Process.StoppingApproximation
 import TauCeti.Probability.StochasticIntegral.Extension.Associativity

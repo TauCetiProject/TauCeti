@@ -226,6 +226,7 @@ theorem KummerChart.exists_of_isOpen_range {Γ : Type*} [Group Γ]
       exact ⟨_, AlgEquiv.restrictScalarsHom_apply ℚ_[p] _⟩
     refine ⟨g, ?_⟩
     rw [hg, hf]
-    exact PadicAlgCl.isFrob_liftNormal_maximalUnramifiedFrobenius.restrictScalars
+    exact ValuationSubring.isFrob_restrictScalars_iff.mpr
+      PadicAlgCl.isFrob_liftNormal_maximalUnramifiedFrobenius
 
 end TauCeti.PadicComplexInt
