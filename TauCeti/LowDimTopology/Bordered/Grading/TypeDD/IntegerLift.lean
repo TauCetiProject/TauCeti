@@ -54,14 +54,18 @@ existing type `D` one, applied over `A ⊗ B`.
 These degrees, with `ind = ψ ∘ gr`, are the hypothesis `hN` of the existing
 `TauCeti.TypeDStructure.boxCochainComplex` for the total-degree grading
 `TauCeti.tensorProductGradedAlgebra` of `A ⊗ B` (when `𝒜` and `ℬ` are graded algebras). So, over a
-ring `R` of characteristic two, which `boxCochainComplex` requires, the box tensor product of a
-graded type `DD` structure with a differential right module over `A ⊗ B` is a cochain complex of
-`R`-modules. Also in characteristic two, when `(𝒜, d_A)` and `(ℬ, d_B)` are DG algebras, this
+ring `R` of characteristic two, which `boxCochainComplex` requires, the box tensor product over the
+ground ring `R` of a graded type `DD` structure with a differential right module over `A ⊗ B` is a
+cochain complex of `R`-modules. Its terms contain all row vectors of the right degree, whatever the
+idempotents of the generators, so in general it is not the box tensor product over the idempotents
+(`TauCeti.TypeDStructure.boxTensor`).
+
+Also in characteristic two, when `(𝒜, d_A)` and `(ℬ, d_B)` are DG algebras, this total-degree
 grading and the differential `d_A ⊗ 1 + 1 ⊗ d_B` form a DG algebra
 (`TauCeti.isDGAlgebra_ungradedTensorDifferential`, in
 `TauCeti.Algebra.Homology.DG.Algebra.TensorProduct`), so the existing
 `TauCeti.TypeDStructure.boxCochainComplexIsoTwistedCochainComplex` applies over it and identifies
-that box tensor product with the twisted complex of the coefficient matrix. Neither the complex
+this complex of row vectors with the twisted complex of the coefficient matrix. Neither the complex
 nor the isomorphism is restated here.
 
 ## Main results
