@@ -35,7 +35,7 @@ variable {ι : Type*} [Fintype ι] (K : Simplex ℝ (EuclideanSpace ℝ ι) (n +
 local notation "E" => EuclideanSpace ℝ ι
 local notation "ev" => polynomialEvalₗ ι
 
-private theorem setIntegral_gradient_mul_polynomialEvalₗ (u : W1p volume K.cellOpen p)
+private theorem setIntegral_gradient_mul_polynomialEvalₗ (u : W1p MeasureTheory.volume K.cellOpen p)
     (l : ι) (q : MvPolynomial ι ℝ) :
     (∫ x in K.closedInterior, W1p.gradient u x l * ev q x) =
       (∑ a, ∫ x in (K.faceOpposite a).closedInterior,
@@ -57,7 +57,7 @@ private theorem setIntegral_gradient_mul_polynomialEvalₗ (u : W1p volume K.cel
 /-- Green's identity for a Sobolev field tested against a polynomial. The normal trace
 is expressed componentwise and the volume term uses the formal partial derivatives. -/
 theorem setIntegral_sum_gradient_mul_polynomialEvalₗ_eq_sum_sub
-    (u : ι → W1p volume K.cellOpen p) (q : MvPolynomial ι ℝ) :
+    (u : ι → W1p MeasureTheory.volume K.cellOpen p) (q : MvPolynomial ι ℝ) :
     (∫ x in K.closedInterior, (∑ l, W1p.gradient (u l) x l) * ev q x) =
       (∑ a, ∫ x in (K.faceOpposite a).closedInterior,
         (∑ l, K.facetNormal a l * K.facetTrace hE hp a (u l) x) * ev q x ∂μHE[n]) -

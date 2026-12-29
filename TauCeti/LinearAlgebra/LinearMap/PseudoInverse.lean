@@ -28,6 +28,10 @@ vectors that `ι` sends into the range of `f` (`LinearMap.exists_comp_eq_comp_su
 The second splitting alone factors a linear map `g : M → P` through a linear map `f : M → N` into
 a semisimple module as soon as `g` vanishes on the kernel of `f`
 (`LinearMap.exists_comp_eq_iff_ker_le_of_isSemisimpleModule`).
+
+Conversely, over any ring, a projection `e` onto `ker f` and a complement `D` of the range of `f`
+determine a reflexive pseudo-inverse `g`, with `f ∘ g ∘ f = f` and `g ∘ f ∘ g = g`, by the
+conditions `g ∘ f = 1 - e` and `ker g = D` (`LinearMap.IsProj.exists_comp_eq_id_sub_and_ker_eq`).
 -/
 
 public section
@@ -115,3 +119,35 @@ theorem LinearMap.exists_comp_eq_iff_ker_le_of_isSemisimpleModule {R M N P : Typ
       (f.rangeRestrict.liftOfSurjective f.surjective_rangeRestrict ⟨g, by rwa [ker_rangeRestrict]⟩)
     refine ⟨g', LinearMap.ext fun x ↦ ?_⟩
     simpa using LinearMap.congr_fun hg' (f.rangeRestrict x)
+
+/-- **Pseudo-inverses with prescribed projections.** Let `e` be a projection onto the kernel of a
+linear map `f : M → N`, and `D` a complement of the range of `f`. There is a linear map `g : N → M`
+with `g ∘ f = 1 - e` and kernel `D`. It is a reflexive pseudo-inverse of `f`: `f ∘ g ∘ f = f`, since
+`f ∘ e = 0`, and `g ∘ f ∘ g = g`, since `1 - f ∘ g` takes values in `D`. -/
+theorem LinearMap.IsProj.exists_comp_eq_id_sub_and_ker_eq {R M N : Type*} [Ring R]
+    [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N] {f : M →ₗ[R] N} {e : M →ₗ[R] M}
+    (he : IsProj (ker f) e) {D : Submodule R N} (hD : IsCompl (range f) D) :
+    ∃ g : N →ₗ[R] M, g ∘ₗ f = id - e ∧ ker g = D ∧ f ∘ₗ g ∘ₗ f = f ∧ g ∘ₗ f ∘ₗ g = g := by
+  -- `1 - e` vanishes on `ker f`, so it factors through `f` on the range of `f`.
+  let g : N →ₗ[R] M := (ker f).liftQ (id - e) (fun x hx ↦ by simp [he.map_id x hx]) ∘ₗ
+    f.quotKerEquivRange.symm.toLinearMap ∘ₗ (range f).projectionOnto D hD
+  have hfe (x : M) : f (e x) = 0 := he.map_mem x
+  have hg (x : M) : g (f x) = x - e x := by
+    have hx : (range f).projectionOnto D hD (f x) = ⟨f x, mem_range_self f x⟩ :=
+      Submodule.projectionOnto_apply_left hD ⟨f x, mem_range_self f x⟩
+    simp [g, hx, quotKerEquivRange_symm_apply_image]
+  have hgD {y : N} (hy : y ∈ D) : g y = 0 := by
+    simp [g, (Submodule.projectionOnto_apply_eq_zero_iff hD).2 hy]
+  -- Every `y` is `f x + d` with `d ∈ D`, and then `g y = x - e x`.
+  have hdec (y : N) : ∃ x, ∃ d ∈ D, f x + d = y := by
+    obtain ⟨_, ⟨x, rfl⟩, d, hd, h⟩ :=
+      Submodule.mem_sup.1 (hD.sup_eq_top ▸ Submodule.mem_top (x := y))
+    exact ⟨x, d, hd, h⟩
+  refine ⟨g, ext fun x ↦ by simp [hg], le_antisymm (fun y hy ↦ ?_) fun y hy ↦ hgD hy,
+    ext fun x ↦ by simp [hg, hfe], ext fun y ↦ ?_⟩
+  · obtain ⟨x, d, hd, rfl⟩ := hdec y
+    have hx : f (g (f x + d)) = 0 := by rw [mem_ker.1 hy, map_zero]
+    rw [map_add, hgD hd, add_zero, hg, map_sub, hfe, sub_zero] at hx
+    rwa [hx, zero_add]
+  · obtain ⟨x, d, hd, rfl⟩ := hdec y
+    simp [hg, hgD hd, hfe]

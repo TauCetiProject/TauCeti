@@ -104,7 +104,8 @@ theorem setIntegral_polyDivergence_raviartThomasInterpolant_mul
     (hu : ∀ x ∈ K.closedInterior, ContDiffAt ℝ 1 u x) {q : MvPolynomial ι ℝ}
     (hq : q.totalDegree ≤ k) :
     ∫ x in K.closedInterior,
-        polynomialEvalₗ ι (polyDivergence (K.raviartThomasInterpolant volume hK k u).val) x *
+        polynomialEvalₗ ι
+          (polyDivergence (K.raviartThomasInterpolant MeasureTheory.volume hK k u).val) x *
           polynomialEvalₗ ι q x =
       ∫ x in K.closedInterior,
         LinearMap.trace ℝ (EuclideanSpace ℝ ι)
@@ -119,8 +120,8 @@ theorem setIntegral_polyDivergence_raviartThomasInterpolant_mul
   simp only [fderiv_polynomialEvalₗ_apply] at hgu
   simp_rw [mul_comm (ev (pderiv _ q) _)] at hgu
   exact (K.setIntegral_polyDivergence_mul_of_moments hF
-    (K.integral_normalComp_raviartThomasInterpolant volume hK k u)
-    (K.integral_raviartThomasInterpolant_mul volume hK k u) hq).trans hgu.symm
+    (K.integral_normalComp_raviartThomasInterpolant MeasureTheory.volume hK k u)
+    (K.integral_raviartThomasInterpolant_mul MeasureTheory.volume hK k u) hq).trans hgu.symm
 
 end Affine.Simplex
 

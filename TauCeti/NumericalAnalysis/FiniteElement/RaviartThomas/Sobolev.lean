@@ -54,7 +54,7 @@ local notation "ev" => polynomialEvalₗ ι
 For degree zero there are no interior conditions. -/
 @[mk_iff isW1pRaviartThomasInterpolant_iff]
 structure IsW1pRaviartThomasInterpolant (hE : Module.finrank ℝ E = n + 1) (hp : p ≠ ⊤)
-    (u : ι → W1p volume K.cellOpen p) (v : raviartThomas ι ℝ k) : Prop where
+    (u : ι → W1p MeasureTheory.volume K.cellOpen p) (v : raviartThomas ι ℝ k) : Prop where
   /-- The normal moments of the trace through degree `k` are preserved. -/
   facet : ∀ a, ∀ q ∈ restrictTotalDegree ι ℝ k,
     (∫ x in (K.faceOpposite a).closedInterior,
@@ -69,7 +69,8 @@ structure IsW1pRaviartThomasInterpolant (hE : Module.finrank ℝ E = n + 1) (hp 
 variable (hE : Module.finrank ℝ (EuclideanSpace ℝ ι) = n + 1) (hp : p ≠ ⊤)
 
 /-- Every Sobolev field on the simplex has a unique interpolant with its canonical moments. -/
-theorem existsUnique_isW1pRaviartThomasInterpolant (k : ℕ) (u : ι → W1p volume K.cellOpen p) :
+theorem existsUnique_isW1pRaviartThomasInterpolant (k : ℕ)
+    (u : ι → W1p MeasureTheory.volume K.cellOpen p) :
     ∃! v : raviartThomas ι ℝ k, K.IsW1pRaviartThomasInterpolant hE hp u v := by
   have hg (a : Fin (n + 2)) : IntegrableOn
       (fun x ↦ ∑ l, K.facetNormal a l * K.facetTrace hE hp a (u l) x)
@@ -81,16 +82,17 @@ theorem existsUnique_isW1pRaviartThomasInterpolant (k : ℕ) (u : ι → W1p vol
       K.integrableOn_closedInterior_of_memLp (Lp.memLp (W1p.value (u l))))
   exact fun _ ↦ (K.isW1pRaviartThomasInterpolant_iff ..).symm
 
-variable {K hE hp} {u : ι → W1p volume K.cellOpen p} {v : raviartThomas ι ℝ k}
+variable {K hE hp} {u : ι → W1p MeasureTheory.volume K.cellOpen p} {v : raviartThomas ι ℝ k}
 
 namespace IsW1pRaviartThomasInterpolant
 
 /-- For a continuous representative, the Sobolev moments select the ordinary canonical
 interpolant. -/
 theorem eq_raviartThomasInterpolant (h : K.IsW1pRaviartThomasInterpolant hE hp u v)
-    (f : C(E, E)) (hf : ∀ l, W1p.value (u l) =ᵐ[volume.restrict (K.cellOpen : Set E)]
+    (f : C(E, E))
+    (hf : ∀ l, W1p.value (u l) =ᵐ[MeasureTheory.volume.restrict (K.cellOpen : Set E)]
       fun x ↦ f x l) :
-    v = K.raviartThomasInterpolant volume (K.affineSpan_eq_top hE) k f := by
+    v = K.raviartThomasInterpolant MeasureTheory.volume (K.affineSpan_eq_top hE) k f := by
   apply Eq.symm
   rw [raviartThomasInterpolant_eq_iff]
   constructor
@@ -102,7 +104,8 @@ theorem eq_raviartThomasInterpolant (h : K.IsW1pRaviartThomasInterpolant hE hp u
     filter_upwards [ae_all_iff.mpr ht] with x hx
     simp only [hx, Function.comp_apply, PiLp.inner_apply, RCLike.inner_apply, conj_trivial]
   · intro w hw
-    rw [h.cell w hw, K.convex_closedInterior.restrict_eq_restrict_interior volume, ← coe_cellOpen]
+    rw [h.cell w hw,
+      K.convex_closedInterior.restrict_eq_restrict_interior MeasureTheory.volume, ← coe_cellOpen]
     refine integral_congr_ae ?_
     filter_upwards [ae_all_iff.mpr hf] with x hx
     simp only [hx]
@@ -113,14 +116,17 @@ end IsW1pRaviartThomasInterpolant
 weak divergence needs a continuous representative. -/
 theorem IsW1pRaviartThomasInterpolant.setIntegral_polyDivergence_mul
     (h : K.IsW1pRaviartThomasInterpolant hE hp u v)
-    {s : E → E} {g : E → ℝ} (hs : ∀ l, W1p.value (u l) =ᵐ[volume.restrict
-      (K.cellOpen : Set E)] fun x ↦ s x l) (hg : HasWeakDivergenceOn volume K.cellOpen s g)
+    {s : E → E} {g : E → ℝ}
+    (hs : ∀ l, W1p.value (u l) =ᵐ[MeasureTheory.volume.restrict (K.cellOpen : Set E)]
+      fun x ↦ s x l)
+    (hg : HasWeakDivergenceOn MeasureTheory.volume K.cellOpen s g)
     {q : MvPolynomial ι ℝ} (hq : q.totalDegree ≤ k) :
     (∫ x in K.closedInterior, ev (polyDivergence v.val) x * ev q x) =
       ∫ x in K.closedInterior, g x * ev q x := by
   have he := hg.ae_eq (W1p.hasWeakDivergenceOn_sum_gradient u (EuclideanSpace.basisFun ι ℝ)
     (u := s) (by simpa only [EuclideanSpace.basisFun_repr] using hs))
-  simp only [coe_cellOpen, ← K.convex_closedInterior.restrict_eq_restrict_interior volume,
+  simp only [coe_cellOpen,
+    ← K.convex_closedInterior.restrict_eq_restrict_interior MeasureTheory.volume,
     EuclideanSpace.inner_basisFun_real] at he
   rw [integral_congr_ae (he.mono fun x hx ↦ congrArg (· * ev q x) hx),
     K.setIntegral_sum_gradient_mul_polynomialEvalₗ_eq_sum_sub hE hp u q]

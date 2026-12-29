@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Comp
 public import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Strong
 import TauCeti.Analysis.Calculus.ContDiff.FaaDiBruno
+import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
 import TauCeti.Topology.LocallyFinite.Basic
 public import TauCeti.Geometry.Manifold.ExtChartAt
 public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
@@ -112,8 +113,9 @@ theorem mvfderiv_restrict (hn : n ≠ 0) (f : C^n⟮I, M; 𝓘(𝕜, F), F⟯) (
     mvfderiv I (f.restrict U) x =
       (mvfderiv I f x).comp
         (TauCeti.Manifold.tangentSpaceOpenEquiv (I := I) x).toContinuousLinearMap := by
-  rw [coe_restrict, mvfderiv_comp x (f.contMDiff.mdifferentiable hn _)
-    (contMDiff_subtypeVal.mdifferentiableAt hn), TauCeti.Manifold.mfderiv_subtype_val]
+  rw [restrict_eq_comp]
+  exact (mvfderiv_comp hn f ⟨Subtype.val, contMDiff_subtypeVal⟩ x).trans
+    (congrArg (mvfderiv I f x).comp (TauCeti.Manifold.mfderiv_subtype_val x))
 
 /-- Restriction to an open source is continuous for the native weak Whitney topologies. -/
 theorem continuous_restrict [IsManifold I n M] [IsManifold J n N] [LocallyCompactSpace E]
