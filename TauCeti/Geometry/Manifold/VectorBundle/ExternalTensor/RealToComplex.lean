@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Manifold.ModelWithCorners.ProdWithLp
 public import TauCeti.Geometry.Manifold.VectorBundle.ExternalTensor.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.TensorProduct.RealToComplex
-import TauCeti.Geometry.Manifold.VectorBundle.Pullback
 
 /-!
 # From real to complex external tensor products of complex vector bundles
