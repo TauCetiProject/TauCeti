@@ -260,10 +260,9 @@ omit [NeZero d] in
 theorem bubbleCorrection_congr_ae {w' : EuclideanSpace ℝ (Fin d) → ℝ}
     (h : w =ᵐ[volume.restrict M.domainOpens] w') :
     M.bubbleCorrection w = M.bubbleCorrection w' := by
-  rw [M.restrict_domainOpens] at h
   simp only [bubbleCorrection_def]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [integral_congr_ae (ae_restrict_of_ae_restrict_of_subset (M.closedInterior_subset_domain i) h)]
+  rw [integral_congr_ae (ae_mono (M.restrict_closedInterior_le i) h)]
 
 /-- On a closed cell the correction is the multiple of the bubble function of the cell with the
 integral of `w` over the cell. -/

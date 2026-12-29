@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.GaloisRepresentation.Protected
 public import TauCeti.NumberTheory.GaloisRepresentation.UnipotentInertia.Tangent
+import TauCeti.Algebra.CharP.LinearMaps
 import TauCeti.Algebra.CharP.LocalRing
 import TauCeti.LinearAlgebra.Matrix.Commute
 import TauCeti.NumberTheory.LocalField.RootsOfUnity.Torsion
@@ -167,16 +168,12 @@ theorem mem_unramifiedH1_iff_firstOrderMatrix_sub_one_sq_eq_zero
     (c : ContCohomology.H1 (AbsoluteGaloisGroup K) M) ∈ unramifiedH1 K M ↔
       ((firstOrderMatrix (ρ τ) (ψ ((c : AbsoluteGaloisGroup K → M)
         (absoluteGaloisGroupRestrictEquiv K (τ : Field.absoluteGaloisGroup K)))) :
-          Matrix (Fin 2) (Fin 2) k[ε]) - 1) ^ 2 = 0 := by
-  have hpℓ : ¬ p ∣ ringChar 𝓀[K] := (Fact.out : p.Prime).coprime_iff_not_dvd.1 hp
-  -- Multiplication by the residue characteristic is injective on `ad⁰ ρ`, since it is a nonzero
-  -- scalar of `k`.
-  have hM (m : M) (hm : ringChar 𝓀[K] • m = 0) : m = 0 := by
-    rw [← ψ.map_eq_zero_iff] at hm ⊢
-    rw [map_nsmul, ← Nat.cast_smul_eq_nsmul k, smul_eq_zero] at hm
-    exact hm.resolve_left ((CharP.cast_eq_zero_iff k p _).not.2 hpℓ)
-  exact TauCeti.mem_unramifiedH1_iff_firstOrderMatrix_sub_one_sq_eq_zero hψ
-    (h.wildInertiaSubgroup_le_ker hc hp) hM (Ne.isUnit h2) hτ
+          Matrix (Fin 2) (Fin 2) k[ε]) - 1) ^ 2 = 0 :=
+  TauCeti.mem_unramifiedH1_iff_firstOrderMatrix_sub_one_sq_eq_zero hψ
+    (h.wildInertiaSubgroup_le_ker hc hp)
+    (Module.eq_zero_of_nsmul_eq_zero_of_coprime (CharP.cast_eq_zero k p) hp
+      (f := ψ.toAddMonoidHom) ψ.injective)
+    (Ne.isUnit h2) hτ
     (h.map_inertiaSubgroup_eq_zpowers_and_isConj hc hp
       (topologicalClosure_zpowers_inertiaPadicTameCharacter_eq_top hp hτ)).2 c
 

@@ -898,6 +898,16 @@ theorem ofUnit_mul_ofUnit_eq_of_sub_eq {a b h : Fˣ} (hab : (a : F) - b = h) :
   rw [← sub_eq_zero, ← sub_eq_zero.2 (key.trans h₂.symm)]
   abel
 
+/-- Over a field, for units `a, b` with differences `h = a - b` and `h' = b - a`,
+`{a, b} = {h, b} - {h', a}`. This is the case `n = 2`, `a₁ = a₂ = 1` of
+`TauCeti.MilnorK.symbol_ofFn_mul_sub_symbol_ofFn`. -/
+theorem ofUnit_mul_ofUnit_eq_sub_of_sub_eq {a b h h' : Fˣ} (hab : (a : F) - b = h)
+    (hba : (b : F) - a = h') :
+    ofUnit a * ofUnit b = ofUnit h * ofUnit b - ofUnit h' * ofUnit a := by
+  have hh : h' = -1 * h := Units.ext (by simp [← hab, ← hba])
+  rw [ofUnit_mul_ofUnit_eq_of_sub_eq hab, hh, ofUnit_mul, add_mul, ofUnit_mul_ofUnit_comm (-1) a]
+  grind [neg_ofUnit_mul_ofUnit_neg_one]
+
 /-- Over a field, interchanging two neighbouring entries negates a Milnor symbol. -/
 theorem symbol_append_cons_cons_swap (l₁ l₂ : List Fˣ) (a b : Fˣ) :
     symbol (l₁ ++ b :: a :: l₂) = -symbol (l₁ ++ a :: b :: l₂) := by
