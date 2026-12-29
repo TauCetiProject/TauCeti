@@ -32,6 +32,10 @@ this gives the algebraic-group Jacobson–Morozov theorem
 (`TauCeti.exists_sl2CoordinateMap_of_isNilpotent_ad`,
 `TauCeti.exists_injective_derivationCompLieHom_coordinateHopfAlgebra_two_iff`).
 
+Including the zero homomorphism, every Lie algebra homomorphism `Lie(SL₂) → Lie(G)` is the
+differential of a unique homomorphism `SL₂ ⟶ G`
+(`TauCeti.SpecialLinear.existsUnique_derivationCompLieHom_eq`).
+
 ## References
 
 * A. Borel, *Linear Algebraic Groups*, 2nd ed., §7; J. S. Milne, *Algebraic Groups*, Ch. 4, 10.
@@ -263,3 +267,47 @@ theorem exists_injective_derivationCompLieHom_coordinateHopfAlgebra_two_iff
     rw [t.derivationComp_sl2CoordinateMap_symm, t.isSl2TripleOrZero.toLieHom_single_zero_one k]⟩
 
 end TauCeti
+
+namespace TauCeti.SpecialLinear
+
+universe u
+
+variable {k : Type u} [Field k] [CharZero k]
+
+/-- **Homomorphisms from `sl₂` integrate.** For an affine group `G` of finite type over a field of
+characteristic zero, every homomorphism of Lie algebras `Lie(SL₂) → Lie(G)` is the differential of a
+unique homomorphism `SL₂ → G`. -/
+theorem existsUnique_derivationCompLieHom_eq {H : _root_.CommHopfAlgCat.{u} k}
+    [Algebra.FiniteType k H]
+    (θ : Derivation k (coordinateHopfAlgebra k 2)
+      (Bialgebra.CounitAlgebra k (coordinateHopfAlgebra k 2) k) →ₗ⁅k⁆
+        Derivation k H (Bialgebra.CounitAlgebra k H k)) :
+    ∃! s : H ⟶ coordinateHopfAlgebra k 2, derivationCompLieHom (B := k) s.hom = θ := by
+  have hconn := geometricallyConnectedCommHopfAlgProperty_coordinateHopfAlgebra k 2
+  refine existsUnique_of_exists_of_unique ?_ fun s s' hs hs' ↦
+    s.eq_of_derivationCompLieHom_eq_of_geometricallyConnected hconn s' (hs.trans hs'.symm)
+  let θ' := θ.comp (tangentLieEquivSl (R := k) (B := k) 2).symm.toLieHom
+  have hθ : θ = θ'.comp (tangentLieEquivSl (R := k) (B := k) 2).toLieHom :=
+    LieHom.ext fun d ↦ by simp [θ']
+  by_cases h0 : θ' (SpecialLinear.singleSubSingle 0 1 1) = 0
+  · -- If the image of `diag(1, -1)` is zero, then so is the homomorphism.
+    refine ⟨CommHopfAlgCat.ofHom
+      ((Bialgebra.unitBialgHom k _).comp (Bialgebra.counitBialgHom k H)), ?_⟩
+    have t := (isSl2TripleOrZero_single (R := k) zero_ne_one).map θ'
+    have : HasUniqueDiv (Derivation k H (Bialgebra.CounitAlgebra k H k)) :=
+      HasUniqueDiv.of_isTorsionFree k _
+    have hθ' : θ' = 0 := by
+      ext1
+      · rw [t.e_eq_zero_iff.mpr h0, zero_apply]
+      · rw [t.f_eq_zero_iff.mpr h0, zero_apply]
+    rw [hθ, hθ']
+    refine LieHom.ext fun d ↦ ?_
+    rw [derivationCompLieHom_apply, CommHopfAlgCat.hom_ofHom,
+      derivationComp_unitBialgHom_comp_counitBialgHom]
+    simp
+  · have t := (isSl2Triple_single (R := k) zero_ne_one).map θ' h0
+    exact ⟨t.sl2CoordinateMap, by
+      rw [t.derivationCompLieHom_sl2CoordinateMap, hθ]
+      exact congrArg (LieHom.comp · _) (LieHom.eq_toLieHom_map θ').symm⟩
+
+end TauCeti.SpecialLinear

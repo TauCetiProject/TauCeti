@@ -33,6 +33,8 @@ extension by zero of the normalized Hochschild complex.
 * `TauCeti.normalizedHochschildChains.mixedComplexHomologyIso`: its `b`-homology in natural
   degrees is normalized Hochschild homology.
 * `TauCeti.normalizedHochschildChains.cyclicHomologyZeroIso`: `HC_0(A) ≅ HH_0(A)`.
+* `TauCeti.normalizedHochschildChains.relativeCyclicHomology ε q`: the cyclic homology of an
+  augmented algebra relative to its augmentation ideal.
 
 ## Main results
 
@@ -42,6 +44,8 @@ extension by zero of the normalized Hochschild complex.
   Connes' operator.
 * `TauCeti.normalizedHochschildChains.mixedComplexMap_id`,
   `TauCeti.normalizedHochschildChains.mixedComplexMap_comp`: functoriality.
+* `TauCeti.normalizedHochschildChains.relativeCyclicHomology_eq_ker`: relative cyclic homology is
+  the kernel of the idempotent `A → k → A` on cyclic homology.
 * `mixedComplexHomologyIso_hom_cyclicHomologyB_homologyMap_toCyclic_apply`: the composite
   `HH_n(A) → HC_n(A) → HH_{n+1}(A)` in Connes' `SBI` sequence is `homologyB`.
 * `TauCeti.normalizedHochschildChains.cyclicHomologyZeroIso_hom_homologyMap_cyclicMap_apply`:
@@ -195,6 +199,23 @@ lemma mixedComplexMap_comp (g : A' →ₐ[R] A'') (f : A →ₐ[R] A') :
     chainMap_comp]
   exact HomologicalComplex.extendMap_comp _ _ _
 
+/-- The isomorphism of normalized Hochschild mixed complexes induced by an isomorphism of
+algebras. -/
+@[simps]
+noncomputable def mixedComplexCongr (e : A ≃ₐ[R] A') : mixedComplex R A ≅ mixedComplex R A' where
+  hom := mixedComplexMap (e : A →ₐ[R] A')
+  inv := mixedComplexMap (e.symm : A' →ₐ[R] A)
+  hom_inv_id := by rw [← mixedComplexMap_comp, AlgEquiv.symm_comp, mixedComplexMap_id]
+  inv_hom_id := by rw [← mixedComplexMap_comp, AlgEquiv.comp_symm, mixedComplexMap_id]
+
+/-- The maps on cyclic homology induced by algebra homomorphisms compose. -/
+@[reassoc]
+lemma homologyMap_cyclicMap_mixedComplexMap_comp (g : A' →ₐ[R] A'') (f : A →ₐ[R] A') (q : ℤ) :
+    HomologicalComplex.homologyMap (MixedComplex.cyclicMap (mixedComplexMap (g.comp f))) q =
+      HomologicalComplex.homologyMap (MixedComplex.cyclicMap (mixedComplexMap f)) q ≫
+        HomologicalComplex.homologyMap (MixedComplex.cyclicMap (mixedComplexMap g)) q := by
+  rw [mixedComplexMap_comp, MixedComplex.cyclicMap_comp, HomologicalComplex.homologyMap_comp]
+
 open ComplexShape in
 variable (R A) in
 /-- In natural degrees, the `b`-homology of the normalized Hochschild mixed complex is normalized
@@ -206,6 +227,15 @@ noncomputable def mixedComplexHomologyIso (n : ℕ) {i : ℤ} (h : n = i) :
   -- the complex underlying `mixedComplex R A` is by definition the extension by zero, as recorded
   -- in `mixedComplex_complex`; the lemmas on this isomorphism use the same identification
   (chainComplex R A).extendHomologyIso embeddingDownNatDownInt h
+
+open ComplexShape in
+variable (R A) in
+/-- `mixedComplexHomologyIso` is the identification of the homology of an extension by zero, applied
+to the normalized Hochschild complex. -/
+lemma mixedComplexHomologyIso_eq_extendHomologyIso (n : ℕ) {i : ℤ} (h : n = i) :
+    mixedComplexHomologyIso R A n h =
+      (chainComplex R A).extendHomologyIso embeddingDownNatDownInt h :=
+  (rfl)
 
 open ComplexShape in
 variable (R A) in
@@ -382,6 +412,52 @@ theorem isZero_mixedComplex_self_cyclic_homology_of_odd {n : ℤ} (hn : Odd n) :
     omega
 
 end Homology
+
+/-! ### Cyclic homology relative to an augmentation -/
+
+section Relative
+
+universe u
+
+variable {k A : Type u} [CommRing k] [Ring A] [Algebra k A] (ε : A →ₐ[k] k) (q : ℤ)
+
+/-- The cyclic homology of `k` is a direct summand of that of an augmented `k`-algebra. -/
+@[reassoc (attr := simp)]
+lemma homologyMap_cyclicMap_ofId_comp_homologyMap_cyclicMap_eq_id :
+    HomologicalComplex.homologyMap
+        (MixedComplex.cyclicMap (mixedComplexMap (Algebra.ofId k A))) q ≫
+      HomologicalComplex.homologyMap (MixedComplex.cyclicMap (mixedComplexMap ε)) q = 𝟙 _ := by
+  rw [← homologyMap_cyclicMap_mixedComplexMap_comp,
+    Subsingleton.elim (ε.comp (Algebra.ofId k A)) (AlgHom.id k k), mixedComplexMap_id,
+    MixedComplex.cyclicMap_id, HomologicalComplex.homologyMap_id]
+
+/-- The cyclic homology over `k` of an augmented `k`-algebra `A` relative to the kernel of the
+augmentation `ε`: the kernel of the map `HC_q(A) → HC_q(k)` induced by `ε`. As this map has a
+section, the kernel is the homology of the fibre of `CC(A) → CC(k)`. -/
+@[no_expose]
+noncomputable def relativeCyclicHomology : Submodule k ((mixedComplex k A).cyclic.homology q) :=
+  LinearMap.ker
+    (HomologicalComplex.homologyMap (MixedComplex.cyclicMap (mixedComplexMap ε)) q).hom
+
+variable {ε q} in
+/-- A class is in relative cyclic homology if the augmentation sends it to zero. -/
+@[simp]
+lemma mem_relativeCyclicHomology_iff {x : (mixedComplex k A).cyclic.homology q} :
+    x ∈ relativeCyclicHomology ε q ↔
+      HomologicalComplex.homologyMap (MixedComplex.cyclicMap (mixedComplexMap ε)) q x = 0 :=
+  Iff.rfl
+
+/-- Relative cyclic homology is also the kernel of the endomorphism induced by the composite
+`A → k → A`. -/
+lemma relativeCyclicHomology_eq_ker : relativeCyclicHomology ε q =
+    LinearMap.ker (HomologicalComplex.homologyMap (MixedComplex.cyclicMap (mixedComplexMap
+      ((Algebra.ofId k A).comp ε))) q).hom := by
+  have h := (ModuleCat.mono_iff_injective _).1
+    (mono_of_mono_fac (homologyMap_cyclicMap_ofId_comp_homologyMap_cyclicMap_eq_id ε q))
+  rw [homologyMap_cyclicMap_mixedComplexMap_comp, ModuleCat.hom_comp]
+  exact (LinearMap.ker_comp_of_ker_eq_bot _ (LinearMap.ker_eq_bot.2 h)).symm
+
+end Relative
 
 end normalizedHochschildChains
 

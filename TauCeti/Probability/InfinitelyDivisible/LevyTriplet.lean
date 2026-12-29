@@ -35,6 +35,7 @@ zero triplet `(0, 0, 0)`, the triplets form a module over `ℝ≥0`.
 * `TauCeti.LevyTriplet.sigmaFiniteCover n`: the set `{0} ∪ {x | 1 / (n + 1) ≤ |x|}`. These sets
   exhaust the line, and every Lévy measure is finite on each of them.
 * `TauCeti.LevyTriplet.restrict T s`: the triplet `(b, σ², ν|_s)`.
+* `TauCeti.LevyTriplet.jumpPart T`: the triplet `(0, 0, ν)`.
 
 ## Main results
 
@@ -45,6 +46,7 @@ zero triplet `(0, 0, 0)`, the triplets form a module over `ℝ≥0`.
   away from `0`.
 * `TauCeti.LevyTriplet.integrable_of_norm_le`: a bounded function which vanishes near `0` is
   integrable against `ν`.
+* `TauCeti.LevyTriplet.setLIntegral_sq_lt_top`: `∫_{|x| ≤ 1} x² dν < ∞`.
 * `TauCeti.LevyTriplet.tendsto_measureReal_abs_gt_atTop`: `ν {x | r < |x|} → 0` as `r → ∞`.
 * `TauCeti.LevyTriplet.levyMeasure_eq_of_measureReal_eq`: a Lévy measure is determined by its
   masses on the rays `(x, ∞)` and `(-∞, -x)`, `x > 0`.
@@ -365,6 +367,48 @@ theorem isFiniteMeasure_restrict_levyMeasure {r : ℝ} (hr : 0 < r) :
   ⟨by
     rw [restrict_levyMeasure, Measure.restrict_apply_univ]
     exact T.measure_abs_ge_lt_top hr⟩
+
+/-- The Lévy measure `ν` of a triplet satisfies `∫_{|x| ≤ 1} x² dν < ∞`: the identity function is
+square integrable against the restriction of `ν` to `{x | |x| ≤ 1}`. -/
+theorem setLIntegral_sq_lt_top (T : LevyTriplet) :
+    ∫⁻ x in {x : ℝ | |x| ≤ 1}, ENNReal.ofReal (x ^ 2) ∂T.levyMeasure < ∞ := by
+  refine (setLIntegral_mono' (measurableSet_le (by fun_prop) measurable_const) fun x hx ↦ ?_)
+    |>.trans_lt ((setLIntegral_le_lintegral _ _).trans_lt T.lintegral_min_lt_top)
+  exact ENNReal.ofReal_le_ofReal (le_min (sq_le_one_iff_abs_le_one x |>.2 hx) le_rfl)
+
+/-- The pure-jump part `(0, 0, ν)` of a triplet `(b, σ², ν)`: the triplet with the same Lévy
+measure, without drift and without Gaussian variance. -/
+def jumpPart (T : LevyTriplet) : LevyTriplet where
+  drift := 0
+  gaussVar := 0
+  levyMeasure := T.levyMeasure
+  measure_zero := T.measure_zero
+  lintegral_min_lt_top := T.lintegral_min_lt_top
+
+/-- The pure-jump part has no drift. -/
+@[simp]
+theorem jumpPart_drift : T.jumpPart.drift = 0 :=
+  (rfl)
+
+/-- The pure-jump part has no Gaussian variance. -/
+@[simp]
+theorem jumpPart_gaussVar : T.jumpPart.gaussVar = 0 :=
+  (rfl)
+
+/-- The Lévy measure of the pure-jump part of `T` is the Lévy measure of `T`. -/
+@[simp]
+theorem jumpPart_levyMeasure : T.jumpPart.levyMeasure = T.levyMeasure :=
+  (rfl)
+
+/-- Taking the pure-jump part commutes with scaling. -/
+@[simp]
+theorem jumpPart_smul (c : ℝ≥0) : (c • T).jumpPart = c • T.jumpPart := by
+  ext <;> simp
+
+/-- Restricting the jumps commutes with taking the pure-jump part. -/
+@[simp]
+theorem restrict_jumpPart : T.jumpPart.restrict s = (T.restrict s).jumpPart := by
+  ext <;> simp
 
 end LevyTriplet
 

@@ -67,6 +67,8 @@ compatibility predicate `TauCeti.SymplecticForm.Compatible` uses the opposite si
   real extension intertwines the two complex structures.
 * `TauCeti.AlmostComplexStructure.IsRiemannForm.baseChange_apply_left_symm`: the real extension of
   a Riemann form satisfies `E_ℝ (J v) w = E_ℝ (J w) v`.
+* `TauCeti.AlmostComplexStructure.IsRiemannForm.eq_of_commute`: two commuting complex structures
+  with the same Riemann form are equal.
 * `TauCeti.Hodge.HodgeStructureOn.isRiemannForm_latticeAlmostComplexStructure_iff`: read from the
   Hodge-structure side, when `V` is flat over `ℤ` the forms polarizing an effective weight-one
   Hodge structure are exactly the Riemann forms of its complex structure on the realification.
@@ -237,6 +239,24 @@ theorem pullback (h : J.IsRiemannForm E) {f : W →ₗ[ℤ] V} (hf : Function.In
 theorem baseChange_apply_left_symm (h : J.IsRiemannForm E) (v w : Hodge.Realification V) :
     E.baseChange ℝ (J v) w = E.baseChange ℝ (J w) v :=
   J.bilinForm_apply_left_symm h.isAlt.baseChange h.invariant v w
+
+/-- **Uniqueness of the complex structure of a Riemann form.** Two commuting complex structures with
+the same Riemann form are equal. -/
+theorem eq_of_commute {J₁ J₂ : AlmostComplexStructure (Hodge.Realification V)}
+    (h₁ : J₁.IsRiemannForm E) (h₂ : J₂.IsRiemannForm E)
+    (hJ : Commute J₁.toLinearMap J₂.toLinearMap) : J₁ = J₂ := by
+  ext v
+  by_contra hv
+  -- The vector `u = J₁ v - J₂ v` satisfies `J₂ u = -J₁ u`, so `E_ℝ (J₁ u) u` and `E_ℝ (J₂ u) u`
+  -- cannot both be positive.
+  have hu : J₁ v - J₂ v ≠ 0 := sub_ne_zero.2 hv
+  have hneg : J₂ (J₁ v - J₂ v) = -J₁ (J₁ v - J₂ v) := by
+    have hJv : J₁ (J₂ v) = J₂ (J₁ v) := LinearMap.congr_fun hJ.eq v
+    rw [map_sub, map_sub, apply_apply, apply_apply, hJv]
+    abel
+  have hpos := h₂.positive _ hu
+  rw [hneg, map_neg, LinearMap.neg_apply] at hpos
+  linarith [h₁.positive _ hu]
 
 end IsRiemannForm
 

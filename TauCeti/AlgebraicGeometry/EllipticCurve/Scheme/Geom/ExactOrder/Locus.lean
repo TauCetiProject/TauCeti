@@ -127,8 +127,8 @@ theorem subgroupLocus_le_ker_iff (hg : IsPullback g E'.structureMap E.structureM
         IsMonHom (Over.homMk (D.comap g).subschemeι :
           Over.mk ((D.comap g).subschemeι ≫ E'.structureMap) ⟶ Over.mk E'.structureMap) := by
   refine Iff.trans ?_ (GroupScheme.exists_grpObj_isMonHom_comap_iff_le
-    (G := Over.mk E.structureMap) (G' := Over.mk E'.structureMap) hg.w (by
-      simpa only [mul_left, Over.mk_hom] using addition_comp_of_isPullback hg h0) D).symm
+    (G := Over.mk E.structureMap) (G' := Over.mk E'.structureMap) hg.w
+    (addition_comp_of_isPullback hg h0) D).symm
   have hD := D.isPullback_subschemeMap_comap E.structureMap hg
   simp only [subgroupLocus, sup_le_iff, and_assoc, one_left, mul_left, inv_left,
     Over.mk_hom]

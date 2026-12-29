@@ -150,8 +150,7 @@ theorem energyFormH1_sub_eq_sum_sub_of_ae_eq_polynomialEvalₗ
       (hg : MemLp g 2 (volume.restrict (M.cell i).closedInterior)) :
       Integrable (fun x ↦ g x * W1p.value (v : W1p volume M.domainOpens 2) x)
         (volume.restrict (M.cell i).closedInterior) :=
-    hg.integrable_mul ((Lp.memLp _).mono_measure (Measure.restrict_mono
-      (M.closedInterior_subset_domain i) le_rfl |>.trans_eq M.restrict_domainOpens.symm))
+    hg.integrable_mul ((Lp.memLp _).mono_measure (M.restrict_closedInterior_le i))
   have hcell (i : Fin M.numCells) :
       ∫ x in (M.cell i).closedInterior, (f x + polynomialEvalₗ (Fin (n + 1))
           (polyDivergence ((D i).map C *ᵥ polyGradient (q i))) x) *
@@ -168,8 +167,7 @@ theorem energyFormH1_sub_eq_sum_sub_of_ae_eq_polynomialEvalₗ
           (M.cell i).isCompact_closedInterior (M.cell i).isClosed_closedInterior.measurableSet
           subset_rfl _
     simp_rw [add_mul]
-    exact integral_add (hint i _ ((Lp.memLp f).mono_measure (Measure.restrict_mono
-      (M.closedInterior_subset_domain i) le_rfl |>.trans_eq M.restrict_domainOpens.symm)))
+    exact integral_add (hint i _ ((Lp.memLp f).mono_measure (M.restrict_closedInterior_le i)))
       (hint i _ hdiv)
   simp only [hcell, Finset.sum_add_distrib]
   ring
