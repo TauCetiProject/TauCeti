@@ -72,6 +72,12 @@ theorem quotientHom_apply (z) :
     (ContinuousMulEquiv.multiplicativeAdditive _ z) = _
   rw [ContinuousMulEquiv.multiplicativeAdditive_apply]
 
+/-- The subgroup inclusion commutes with automorphisms of the value algebra. -/
+theorem quotientHom_smul (σ : L ≃ₐ[k] L) (z) :
+    quotientHom H I L (σ • z) = σ • quotientHom H I L z := by
+  rw [quotientHom_apply, quotientHom_apply, Multiplicative.toAdd_smul, Additive.toMul_smul,
+    GaloisPoints.map_smul]
+
 /-- The points of `G(L)` coming from `Z(L)` are those cut out by the ideal. -/
 theorem mem_range_quotientHom_iff (g : GaloisPoints k H L) :
     g ∈ Set.range (quotientHom H I L) ↔
@@ -153,9 +159,7 @@ theorem isGroupExtension_quotientHom_of_comap_surjective
       map L f.hom g = 1 ↔ g ∈ Set.range (quotientHom H I L)) :
     NonabelianH1.IsGroupExtension (L ≃ₐ[k] L) (quotientHom H I L) (map L f.hom) := by
   exact {
-    map_smul_left σ z := by
-      rw [quotientHom_apply, quotientHom_apply, Multiplicative.toAdd_smul, Additive.toMul_smul,
-        GaloisPoints.map_smul]
+    map_smul_left := quotientHom_smul H I L
     map_smul_right σ g := GaloisPoints.map_smul _ σ g
     isEmbedding :=
       (Topology.IsOpenEmbedding.of_continuous_injective_isOpenMap
