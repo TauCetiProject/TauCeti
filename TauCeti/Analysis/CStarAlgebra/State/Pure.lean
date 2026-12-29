@@ -183,15 +183,15 @@ theorem _root_.PositiveContinuousLinearMap.eq_nnNorm_smul_of_mem_extremePoints
   have hnorm : ‖(g : A →L[ℂ] ℂ)‖ + ‖(h : A →L[ℂ] ℂ)‖ = 1 := by
     rw [← PositiveContinuousLinearMap.opNorm_add, hsum, hω₁]
   by_cases hg₀ : (g : A →L[ℂ] ℂ) = 0
-  · ext a
-    have ha : g a = 0 := by simpa using DFunLike.congr_fun hg₀ a
-    simp [hg₀, ha]
+  · have hg_zero : g = 0 := PositiveContinuousLinearMap.toContinuousLinearMap_injective <|
+      hg₀.trans PositiveContinuousLinearMap.toContinuousLinearMap_zero.symm
+    rw [hg_zero, PositiveContinuousLinearMap.toContinuousLinearMap_zero, nnNorm_zero]
+    exact (zero_smul ℝ≥0 ω).symm
   by_cases hh₀ : (h : A →L[ℂ] ℂ) = 0
   · have hg₁ : ‖(g : A →L[ℂ] ℂ)‖₊ = 1 := NNReal.eq (by simpa [hh₀] using hnorm)
-    rw [hg₁, one_smul, ← hsum]
-    ext a
-    have ha : h a = 0 := by simpa using DFunLike.congr_fun hh₀ a
-    simp [ha]
+    have hh_zero : h = 0 := PositiveContinuousLinearMap.toContinuousLinearMap_injective <|
+      hh₀.trans PositiveContinuousLinearMap.toContinuousLinearMap_zero.symm
+    rw [hg₁, one_smul, ← hsum, hh_zero, add_zero]
   -- Otherwise `ω` lies strictly between the normalizations of `g` and `h`.
   have hseg : StrongDual.toWeakDual (ω : A →L[ℂ] ℂ) ∈
       openSegment ℝ (StrongDual.toWeakDual (g.normalize : A →L[ℂ] ℂ))
@@ -203,9 +203,9 @@ theorem _root_.PositiveContinuousLinearMap.eq_nnNorm_smul_of_mem_extremePoints
       PositiveContinuousLinearMap.coe_toContinuousLinearMap, NNReal.smul_def, coe_nnNorm] using
       DFunLike.congr_fun hω' a
   have heq := (mem_extremePoints_iff_left.1 hω).2 _ (hg hg₀) _ (hh hh₀) hseg
-  have hgω : g.normalize = ω := PositiveContinuousLinearMap.ext fun a => by
-    simpa only [StrongDual.toWeakDual_apply,
-      PositiveContinuousLinearMap.coe_toContinuousLinearMap] using DFunLike.congr_fun heq a
+  have hgω : g.normalize = ω :=
+    PositiveContinuousLinearMap.toContinuousLinearMap_injective <|
+      StrongDual.toWeakDual.injective heq
   rw [← hgω, g.nnNorm_smul_normalize]
 
 /-- **A positive functional dominated by a pure state is a multiple of it.** The factor is the norm

@@ -5,8 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Order.Star.Basic
-public import Mathlib.Algebra.Star.Subalgebra
 public import Mathlib.Analysis.Complex.Basic
 import TauCeti.Algebra.Star.Polarization
 

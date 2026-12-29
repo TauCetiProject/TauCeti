@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Convex.Extreme
 public import TauCeti.Analysis.CStarAlgebra.GNS.VectorFunctional
 import TauCeti.Analysis.CStarAlgebra.State.Pure
 
@@ -63,7 +62,7 @@ theorem exists_eq_smul_one_of_mem_extremePoints (τ : A →P[ℂ] ℂ) (hτ₁ :
     (by simpa only [toContinuousLinearMap_normalize,
       toContinuousLinearMap_gnsVectorPositiveFunctional] using hK')
   -- so `y` and the scalar `‖τ.gnsVectorFunctional y‖` have the same functional
-  refine ⟨‖τ.gnsVectorFunctional y‖, τ.eq_of_gnsVectorFunctional_eq hy
+  refine ⟨‖τ.gnsVectorFunctional y‖, τ.injOn_gnsVectorFunctional hy
     (Set.smul_mem_centralizer _ Set.one_mem_centralizer)
     (ContinuousLinearMap.ext fun a ↦ ?_)⟩
   rw [gnsVectorFunctional_smul, _root_.smul_apply, gnsVectorFunctional_one, smul_eq_mul]

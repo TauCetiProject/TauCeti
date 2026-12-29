@@ -10,8 +10,6 @@ public import TauCeti.Analysis.CStarAlgebra.GNS.RadonNikodym
 public import TauCeti.Analysis.CStarAlgebra.GNS.VonNeumannAlgebra
 public import TauCeti.Analysis.CStarAlgebra.State.Tracial
 public import TauCeti.Analysis.VonNeumannAlgebra.Factor
-import Mathlib.Analysis.CStarAlgebra.ContinuousLinearMap
-import Mathlib.Analysis.InnerProductSpace.StarOrder
 import TauCeti.Algebra.Order.Star.Subalgebra
 import TauCeti.Analysis.CStarAlgebra.Action.Covariant.RadonNikodym
 import TauCeti.Analysis.CStarAlgebra.Action.GaussianSmearing
@@ -19,6 +17,7 @@ import TauCeti.Analysis.CStarAlgebra.Action.KMS.Dense
 import TauCeti.Analysis.CStarAlgebra.Action.KMS.Separating
 import TauCeti.Analysis.CStarAlgebra.Action.KMS.TomitaCommutation
 import TauCeti.Analysis.CStarAlgebra.GNS.Extreme
+import TauCeti.Analysis.Normed.Module.Normalize
 import TauCeti.Topology.Algebra.Module.Spaces.WeakDual
 
 /-!
@@ -235,16 +234,13 @@ private theorem exists_eq_smul_one_of_mem_extremePoints_kmsStates
     obtain ⟨c, hc⟩ := StarSubalgebra.mem_bot.1 (h hz)
     exact ⟨c, by rw [← hc, Algebra.algebraMap_eq_smul_one]⟩
   refine StarSubalgebra.le_of_forall_nonneg_mem fun x hx hx₀ => ?_
-  rcases eq_or_ne x 0 with rfl | hx_ne
-  · exact zero_mem _
-  have hx_norm : ‖x‖ ≠ 0 := norm_ne_zero_iff.2 hx_ne
-  have hr : ((‖x‖⁻¹ : ℝ) : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 (inv_ne_zero hx_norm)
-  let y : f.GNS →L[ℂ] f.GNS := ((‖x‖⁻¹ : ℝ) : ℂ) • x
-  have hyZ : y ∈ Z := SMulMemClass.smul_mem _ hx
-  have hy₀ : 0 ≤ y := by
-    simpa only [y, Complex.coe_smul] using smul_nonneg (inv_nonneg.2 (norm_nonneg x)) hx₀
-  have hy₁ : y ≤ 1 := (CStarAlgebra.norm_le_one_iff_of_nonneg y hy₀).1 <| by
-    simp [y, norm_smul, inv_mul_cancel₀ hx_norm]
+  let y : f.GNS →L[ℂ] f.GNS := NormedSpace.normalize x
+  have hyZ : y ∈ Z := by
+    simp only [y, NormedSpace.normalize, ← Complex.coe_smul]
+    exact SMulMemClass.smul_mem _ hx
+  have hy₀ : 0 ≤ y := smul_nonneg (inv_nonneg.2 (norm_nonneg x)) hx₀
+  have hy₁ : y ≤ 1 :=
+    (CStarAlgebra.norm_le_one_iff_of_nonneg y hy₀).1 (NormedSpace.norm_normalize_le_one x)
   have hy_pos := nonneg_iff_isPositive.1 hy₀
   have h1y_pos := nonneg_iff_isPositive.1 (sub_nonneg.2 hy₁)
   obtain ⟨t, ht⟩ := ω.exists_eq_smul_one_of_mem_extremePoints hω.norm_eq_one hext
@@ -255,7 +251,7 @@ private theorem exists_eq_smul_one_of_mem_extremePoints_kmsStates
   have hy_bot : y ∈ (⊥ : StarSubalgebra ℂ (f.GNS →L[ℂ] f.GNS)) := by
     rw [ht]
     exact StarSubalgebra.smul_mem _ (one_mem _) _
-  rw [← inv_smul_smul₀ hr x]
+  rw [← NormedSpace.norm_smul_normalize x, ← Complex.coe_smul]
   exact StarSubalgebra.smul_mem _ hy_bot _
 
 /-- A β-KMS factor state is an extreme point of `α.kmsStates β`. -/

@@ -43,8 +43,7 @@ is injective on the GNS commutant (`PositiveContinuousLinearMap.injOn_gnsVectorF
 * `PositiveContinuousLinearMap.gnsVectorFunctional_le` and
   `PositiveContinuousLinearMap.gnsVectorFunctional_le_opNorm_mul`: domination bounds for commutant
   operators.
-* `PositiveContinuousLinearMap.eq_of_gnsVectorFunctional_eq` and
-  `PositiveContinuousLinearMap.injOn_gnsVectorFunctional`: `gnsVectorFunctional` is injective on the
+* `PositiveContinuousLinearMap.injOn_gnsVectorFunctional`: `gnsVectorFunctional` is injective on the
   GNS commutant.
 -/
 
@@ -188,22 +187,9 @@ theorem gnsVectorFunctional_le_opNorm_mul (τ : A →P[ℂ] ℂ) {T : τ.GNS →
 
 /-- **Injectivity of `gnsVectorFunctional` on the GNS commutant:** two operators in the GNS
 commutant with the same vector functional are equal. -/
-theorem eq_of_gnsVectorFunctional_eq (τ : A →P[ℂ] ℂ) {S T : τ.GNS →L[ℂ] τ.GNS}
-    (hS : S ∈ Set.centralizer (Set.range τ.gnsNonUnitalStarAlgHom))
-    (hT : T ∈ Set.centralizer (Set.range τ.gnsNonUnitalStarAlgHom))
-    (hST : τ.gnsVectorFunctional S = τ.gnsVectorFunctional T) : S = T :=
-  τ.eq_of_inner_toGNS_eq fun a b => by
-    rw [← τ.gnsVectorFunctional_star_mul hS, ← τ.gnsVectorFunctional_star_mul hT, hST]
-
-/-- `gnsVectorFunctional` is injective on the GNS commutant. -/
 theorem injOn_gnsVectorFunctional (τ : A →P[ℂ] ℂ) :
     Set.InjOn τ.gnsVectorFunctional (Set.centralizer (Set.range τ.gnsNonUnitalStarAlgHom)) :=
-  fun _ hS _ hT hST => τ.eq_of_gnsVectorFunctional_eq hS hT hST
-
-/-- An operator in the GNS commutant whose vector functional vanishes is zero. -/
-theorem eq_zero_of_gnsVectorFunctional_eq_zero (τ : A →P[ℂ] ℂ) {T : τ.GNS →L[ℂ] τ.GNS}
-    (hT : T ∈ Set.centralizer (Set.range τ.gnsNonUnitalStarAlgHom))
-    (hvan : τ.gnsVectorFunctional T = 0) : T = 0 :=
-  τ.eq_of_gnsVectorFunctional_eq hT Set.zero_mem_centralizer (by simpa using hvan)
+  fun _ hS _ hT hST => τ.eq_of_inner_toGNS_eq fun a b => by
+    rw [← τ.gnsVectorFunctional_star_mul hS, ← τ.gnsVectorFunctional_star_mul hT, hST]
 
 end PositiveContinuousLinearMap
