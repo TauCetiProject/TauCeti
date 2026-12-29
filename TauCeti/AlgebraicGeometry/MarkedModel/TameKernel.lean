@@ -25,8 +25,9 @@ ones are the codimension-one points of `C`, where the tame symbol of the model i
 vertical ones are the generic points of the irreducible components of the closed fibres
 (`TauCeti.RegularProperModel.coheight_eq_one_iff_isFiberGenericPoint`). For a curve
 `C` the horizontal conditions cut out the tame kernel of the function field, so `M.tameKernel` is
-its subgroup of the classes which are also unramified along the closed fibres. That this subgroup is
-independent of the model up to torsion is the subject of
+its subgroup of the classes which are also unramified along the closed fibres. When the
+residue fields of `O` have torsion unit groups, for instance when they are finite, this subgroup is
+independent of the model up to torsion; see
 `TauCeti.AlgebraicGeometry.MarkedModel.RationalTameKernel`.
 
 ## Main definitions
@@ -103,17 +104,10 @@ theorem tameHom_toK2_eq_zero_of_forall_ord_eq_zero [IsNoetherianRing O]
   simpa only [Units.coe_map, MonoidHom.coe_ofClass, RingHom.coe_coe] using h fg hfg
 
 /-- A class in `K₂ᴹ` of the function field has a nontrivial tame symbol at only finitely many
-codimension-one points of the model, since each of its entries has a zero or a pole at only finitely
-many. -/
+codimension-one points of the model. -/
 theorem finite_setOf_tameHom_ne_zero [IsNoetherianRing O]
     (c : MilnorK.degree C.functionField 2) : {y | M.tameHom y c ≠ 0}.Finite := by
-  obtain ⟨α, rfl⟩ := toK2_surjective c
-  refine (α.support.finite_toSet.biUnion fun fg _ ↦
-    (M.finite_setOf_ord_ne_zero (fg.1 : C.functionField)).union
-      (M.finite_setOf_ord_ne_zero (fg.2 : C.functionField))).subset fun y hy ↦ ?_
-  by_contra hy'
-  simp only [Set.mem_iUnion, Set.mem_union, Set.mem_ofPred_eq, not_exists, not_or, not_not] at hy'
-  exact hy (M.tameHom_toK2_eq_zero_of_forall_ord_eq_zero hy')
+  simpa only [tameHom_apply] using Scheme.finite_setOf_tameHom_ne_zero (X := M.X) _
 
 /-- **Horizontal tame symbols.** At a codimension-one point of the marked generic fibre, the tame
 symbol of the model vanishes on a class exactly when the tame symbol of `C` does. -/

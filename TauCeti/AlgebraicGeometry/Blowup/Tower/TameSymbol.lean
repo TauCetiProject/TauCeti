@@ -13,6 +13,7 @@ import TauCeti.AlgebraicGeometry.Blowup.Tower.Valuation
 import TauCeti.AlgebraicGeometry.IdealSheaf.ResidueField
 import TauCeti.AlgebraicGeometry.Morphisms.Modification.Dimension
 import TauCeti.AlgebraicGeometry.Morphisms.Modification.FunctionField
+import TauCeti.AlgebraicGeometry.Scheme.Stalk.FunctionField
 import TauCeti.RingTheory.IntegralClosure.IsIntegral.Basic
 
 /-!
@@ -28,7 +29,7 @@ rings of `X`.
 
 The main step is the blowup of a closed point `p` of codimension two. The only new codimension-one
 point is the generic point of the exceptional curve, a projective line over `κ(p)`. By tame
-reciprocity the tame symbol there has no zeros or poles on that line, so it is algebraic over
+reciprocity the tame symbol there has no poles on that line, so it is algebraic over
 `κ(p)` (`AlgebraicGeometry.Scheme.Hom.isIntegralElem_coe_tameHom_genericPoint`), and therefore has
 finite order. A discrete valuation ring centred at a point of codimension two either has a residue
 field algebraic over that of its centre, where the claim is immediate, or its centre moves to a
@@ -208,39 +209,10 @@ open IsLocalRing TauCeti
 variable {X : Scheme.{u}} [IsIntegral X] {V : Type u} [CommRing V] [IsDomain V]
   [IsDiscreteValuationRing V] [Algebra V X.functionField] [IsFractionRing V X.functionField]
 
-omit [IsFractionRing V X.functionField] in
-/-- Let `π : Y ⟶ X` identify the function fields and let `t : Spec V ⟶ Y`. If `t ≫ π` is compatible
-with the embedding of `V` in the function field of `X`, then so is `t`. -/
-private theorem algebraMap_stalkClosedPointTo_of_comp {Y : Scheme.{u}} [IsIntegral Y] (π : Y ⟶ X)
-    [IsDominant π] [IsIso π.functionFieldMap] (t : Spec (.of V) ⟶ Y)
-    (ht : ∀ a, algebraMap V X.functionField (stalkClosedPointTo (t ≫ π) a) =
-      algebraMap _ X.functionField a) (a : Y.presheaf.stalk (t (closedPoint (CommRingCat.of V)))) :
-    algebraMap V X.functionField (stalkClosedPointTo t a) =
-      inv π.functionFieldMap (algebraMap _ Y.functionField a) := by
-  let z : Y := t (closedPoint (CommRingCat.of V))
-  obtain ⟨b, c, hc, hbc⟩ := IsFractionRing.div_surjective (A := X.presheaf.stalk (π z))
-    (inv π.functionFieldMap (algebraMap _ Y.functionField a))
-  have hc0 : algebraMap _ X.functionField c ≠ 0 := by simpa using nonZeroDivisors.ne_zero hc
-  have hmul : a * π.stalkMap z c = π.stalkMap z b := by
-    apply FaithfulSMul.algebraMap_injective _ Y.functionField
-    have h := congrArg π.functionFieldMap ((div_eq_iff hc0).1 hbc)
-    rw [map_mul, ← ConcreteCategory.comp_apply, IsIso.inv_hom_id, ConcreteCategory.id_apply] at h
-    rw [map_mul]
-    exact ((π.functionFieldMap_algebraMap_stalk z b).symm.trans
-      (h.trans (congrArg _ (π.functionFieldMap_algebraMap_stalk z c)))).symm
-  have h := congrArg (fun x ↦ algebraMap V X.functionField (stalkClosedPointTo t x)) hmul
-  simp only [map_mul] at h
-  have hst (x : X.presheaf.stalk (π z)) :
-      algebraMap V X.functionField (stalkClosedPointTo t (π.stalkMap z x)) =
-        algebraMap _ X.functionField x :=
-    (congrArg _ (stalkClosedPointTo_comp_apply t π x).symm).trans (ht x)
-  rw [hst, hst] at h
-  exact ((eq_div_iff hc0).2 h).trans hbc
-
 /-- Let `π : Y ⟶ X` identify the function fields, with `Y` regular, and let `V` be a discrete
 valuation ring of the function field with a centre of codimension at most one on `Y`. If the tame
 symbols of a class at the codimension-one points of `Y` have finite order, then so has its tame
-symbol for `V`: the valuation ring dominates the local ring of `Y` at the centre. -/
+symbol for `V`. -/
 private theorem isOfFinAddOrder_tameHom_of_coheight_le_one {Y : Scheme.{u}} [IsIntegral Y]
     [IsRegular Y] (π : Y ⟶ X) [IsDominant π] [IsIso π.functionFieldMap] (t : Spec (.of V) ⟶ Y)
     (ht : ∀ a, algebraMap V X.functionField (stalkClosedPointTo (t ≫ π) a) =
@@ -249,7 +221,7 @@ private theorem isOfFinAddOrder_tameHom_of_coheight_le_one {Y : Scheme.{u}} [IsI
     (hc : ∀ (y : Y) [IsDiscreteValuationRing (Y.presheaf.stalk y)], coheight y = 1 →
       IsOfFinAddOrder (Y.tameHom y (MilnorK.degreeMap π.functionFieldMap.hom 2 c))) :
     IsOfFinAddOrder (IsDiscreteValuationRing.tameHom V X.functionField c) := by
-  have hφ := algebraMap_stalkClosedPointTo_of_comp π t ht
+  have hφ := π.algebraMap_stalkClosedPointTo_of_comp t ht
   let y : Y := t (closedPoint (CommRingCat.of V))
   by_cases h0 : coheight y = 0
   · -- The local ring at a point of codimension zero is the function field, so `V` would be a field.
@@ -311,6 +283,7 @@ theorem isOfFinAddOrder_tameHom_of_specMap_comp_eq [IsRegular X] (hX : topologic
     (by simpa only [one_add_one_eq_two] using Order.add_one_le_of_lt (not_le.1 hx1))
   let := (ResidueField.map φ).toAlgebra
   -- If the residue field of `V` is algebraic over `κ(x)`, all its units have finite order.
+  -- `X.residueField x` is by definition the residue field of the local ring at `x`.
   by_cases halg : Algebra.IsAlgebraic (ResidueField (X.presheaf.stalk x)) (ResidueField V)
   · rw [← ofMul_toMul (IsDiscreteValuationRing.tameHom _ _ _), isOfFinAddOrder_ofMul_iff,
       ← Units.isOfFinOrder_val]

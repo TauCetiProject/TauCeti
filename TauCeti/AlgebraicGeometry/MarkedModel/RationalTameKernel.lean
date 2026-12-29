@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicGeometry.MarkedModel.TameKernel
 public import TauCeti.GroupTheory.Torsion.DivisionHull
 import TauCeti.AlgebraicGeometry.Blowup.Tower.TameSymbol
-import TauCeti.AlgebraicGeometry.Scheme.ClosedPoint
 import TauCeti.AlgebraicGeometry.ValuativeCriterion
 
 /-!
@@ -39,7 +38,7 @@ with `ℚ`.
 
 * `TauCeti.RegularProperModel.mem_divisionHull_tameKernel_iff`: the division hull of the tame kernel
   consists of the classes whose tame symbols have finite order.
-* `mem_divisionHull_tameKernel_iff_mem_divisionHull_tameKernel_functionField`: for a curve it is cut
+* `mem_divisionHull_tameKernel_iff_functionField_and_forall_isOfFinAddOrder`: for a curve it is cut
   out, in the division hull of the tame kernel of the function field, by the vertical tame symbols.
 * `TauCeti.RegularProperModel.isOfFinAddOrder_tameHom_of_specMap_comp_eq`: finite order of the tame
   symbols on a model implies finite order for every discrete valuation ring over `O`.
@@ -77,22 +76,15 @@ codimension-one points of the model have finite order. -/
 theorem mem_divisionHull_tameKernel_iff [IsIntegral C] [IsNoetherianRing O]
     {M : RegularProperModel O F C toField} {c : MilnorK.degree C.functionField 2} :
     c ∈ M.tameKernel.divisionHull ↔ ∀ y, IsOfFinAddOrder (M.tameHom y c) := by
-  simp only [AddSubgroup.mem_divisionHull, mem_tameKernel_iff, map_zsmul]
-  refine ⟨fun ⟨n, hn, h⟩ y ↦ isOfFinAddOrder_iff_zsmul_eq_zero.2 ⟨n, hn, h y⟩, fun h ↦ ?_⟩
-  -- Finitely many tame symbols of `c` are nontrivial, so they have a common period.
-  have := (M.finite_setOf_tameHom_ne_zero c).to_subtype
-  obtain ⟨n, hn, hnc⟩ := isOfFinAddOrder_iff_zsmul_eq_zero.1
-    (IsOfFinAddOrder.pi fun y : {y | M.tameHom y c ≠ 0} ↦ h y)
-  refine ⟨n, hn, fun y ↦ ?_⟩
-  by_cases hy : M.tameHom y c = 0
-  · rw [hy, smul_zero]
-  · exact congrFun hnc ⟨y, hy⟩
+  rw [tameKernel_eq_comap, ← AddSubgroup.comap_divisionHull, AddSubgroup.mem_comap,
+    Scheme.mem_divisionHull_tameKernel_iff]
+  simp only [tameHom_apply, LinearMap.toAddMonoidHom_coe]
 
 /-- **The rational tame kernel of a model of a curve.** For a regular proper model of a curve, a
 nonzero multiple of a class lies in the tame kernel of the model exactly when a nonzero multiple
 lies in the tame kernel of the function field and the tame symbols of the class at the
 codimension-one points over the nonzero prime ideals of the base have finite order. -/
-theorem mem_divisionHull_tameKernel_iff_mem_divisionHull_tameKernel_functionField [IsIntegral C]
+theorem mem_divisionHull_tameKernel_iff_functionField_and_forall_isOfFinAddOrder [IsIntegral C]
     [IsNoetherianRing O] [C.Over (Spec (.of F))] {M : RegularProperModel O F C (C ↘ Spec (.of F))}
     (hC : topologicalKrullDim C ≤ 1) {c : MilnorK.degree C.functionField 2} :
     c ∈ M.tameKernel.divisionHull ↔ c ∈ (TauCeti.tameKernel F C.functionField).divisionHull ∧
@@ -113,39 +105,7 @@ theorem mem_divisionHull_tameKernel_iff_mem_divisionHull_tameKernel_functionFiel
 
 /-! ### Independence of the model -/
 
-variable [IsDedekindDomain O]
-
-/-- A regular proper model of a curve over a Dedekind domain has dimension at most two. -/
-theorem topologicalKrullDim_X_le_two (M : RegularProperModel O F C toField)
-    (hC : topologicalKrullDim C ≤ 1) : topologicalKrullDim M.X ≤ 2 :=
-  M.topologicalKrullDim_X_le.trans
-    ((add_le_add hC (Ring.krullDimLE_iff.1 inferInstance)).trans_eq one_add_one_eq_two)
-
-/-- If the residue fields of the Dedekind domain `O` have torsion unit groups, then so have those of
-a regular proper model of a curve at the points of codimension two, which are closed points of the
-closed fibres. -/
-theorem isMulTorsion_units_residueField (M : RegularProperModel O F C toField)
-    (hO : ∀ p : HeightOneSpectrum O, IsMulTorsion (O ⧸ p.asIdeal)ˣ)
-    (hC : topologicalKrullDim C ≤ 1) {x : M.X} (hx : coheight x = 2) :
-    IsMulTorsion (M.X.residueField x)ˣ := by
-  have hp0 : (M.toBase x).asIdeal ≠ ⊥ := fun h ↦ by
-    obtain ⟨z, rfl⟩ := M.mem_range_genericFibreInclusion_iff.2 h
-    rw [coheight_genericFibreInclusion] at hx
-    have h2 := (coheight_le_topologicalKrullDim z).trans hC
-    rw [hx] at h2
-    exact absurd h2 (by decide)
-  let p : HeightOneSpectrum O := ⟨(M.toBase x).asIdeal, (M.toBase x).isPrime, hp0⟩
-  have hmax : (M.toBase x).asIdeal.IsMaximal := p.isMaximal
-  have hxc : IsClosed {x} := isClosed_singleton_of_topologicalKrullDim_le_of_le_coheight (n := 2)
-    (M.topologicalKrullDim_X_le_two hC) hx.ge
-  let e := (RingEquiv.ofBijective _
-    (Ideal.bijective_algebraMap_quotient_residueField (M.toBase x).asIdeal)).trans
-      (Scheme.Spec.residueFieldIso (.of O) (M.toBase x)).commRingCatIsoToRingEquiv.symm
-  exact M.toBase.isMulTorsion_units_residueField_of_isClosed hxc
-    ((hO p).of_surjective (f := (Units.mapEquiv e.toMulEquiv).toMonoidHom)
-      (Units.mapEquiv e.toMulEquiv).surjective)
-
-variable [IsIntegral C]
+variable [IsDedekindDomain O] [IsIntegral C]
 
 /-- **Tame symbols of finite order at all discrete valuation rings over the base.** Let `M` be a
 regular proper model of a curve `C` over a Dedekind domain `O` whose residue fields have torsion

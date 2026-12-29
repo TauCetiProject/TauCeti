@@ -85,14 +85,14 @@ namespace TauCeti.AlgebraicGeometry
 
 /-- **No fibre of a flat morphism is larger than the generic one.** A flat morphism `f : X ⟶ S`
 locally of finite type to an integral scheme has relative dimension at most `d` exactly when its
-generic fibre has dimension at most `d`. This reduces, by base change along a valuation ring
-dominating a local ring of `S`, to
+generic fibre has dimension at most `d`. Over a valuation ring this is
 `TauCeti.AlgebraicGeometry.relativeDimensionLE_iff_topologicalKrullDim_preimage_genericPoint_le`. -/
 theorem relativeDimensionLE_iff_topologicalKrullDim_fiber_genericPoint_le {X S : Scheme.{u}}
     {d : ℕ} [IsIntegral S] (f : X ⟶ S) [Flat f] [LocallyOfFiniteType f] :
     RelativeDimensionLE d f ↔ topologicalKrullDim (f.fiber (genericPoint S)) ≤ d := by
   refine ⟨fun h ↦ h.topologicalKrullDim_fiber_le _, fun h ↦ ⟨fun y ↦ ?_⟩⟩
-  -- A valuation ring `A` of the function field dominates the local ring at `y`.
+  -- A valuation ring `A` of the function field dominates the local ring at `y`, and by base change
+  -- to `A` it suffices to treat valuation rings.
   obtain ⟨A, hA, hloc⟩ := IsLocalRing.exists_factor_valuationRing
     (algebraMap (S.presheaf.stalk y) S.functionField)
   let φ : S.presheaf.stalk y →+* A := (algebraMap _ S.functionField).codRestrict A.toSubring hA

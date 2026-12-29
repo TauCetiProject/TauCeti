@@ -96,6 +96,7 @@ theorem map_divisionHull_le (f : G →+ H) (Δ : AddSubgroup G) :
 
 /-- A subgroup and its division hull have the same span after tensoring with `ℚ`, or with any
 `ℚ`-algebra. -/
+@[simp]
 theorem baseChange_toIntSubmodule_divisionHull {B : Type*} [Ring B] [Algebra ℚ B]
     (Δ : AddSubgroup G) :
     Δ.divisionHull.toIntSubmodule.baseChange B = Δ.toIntSubmodule.baseChange B := by

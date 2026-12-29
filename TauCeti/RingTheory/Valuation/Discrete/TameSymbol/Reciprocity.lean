@@ -291,7 +291,7 @@ theorem finsum_log_ordFrac_tameSymbolHom_eq_zero (hsurj : ∀ q, Function.Surjec
 /-- **A tame symbol with no zeros or poles.** Let `q` be a prime of height one such that `A ⧸ q` is
 a discrete valuation ring. If the tame symbols of a class `c` at all other primes of height one have
 finite order, then the tame symbol of `c` at `q` is the residue of an element `a` of `A`, whose
-image in `A ⧸ q` is a unit: by reciprocity its order of vanishing in `A ⧸ q` is zero. -/
+image in `A ⧸ q` is a unit. -/
 theorem exists_isUnit_mk_and_tameSymbolHom_eq_residue (hsurj : ∀ q, Function.Surjective (v q))
     (c : SymbolGroup K) (q : {q : PrimeSpectrum A // q.asIdeal.height = 1})
     [IsDiscreteValuationRing (A ⧸ q.val.asIdeal)]
@@ -299,6 +299,7 @@ theorem exists_isUnit_mk_and_tameSymbolHom_eq_residue (hsurj : ∀ q, Function.S
     ∃ a : A, IsUnit (Ideal.Quotient.mk q.val.asIdeal a) ∧
       (((v q).tameSymbolHom c).toMul : ResidueField (v q).valuationSubring) =
         residue _ ⟨algebraMap A K a, (hv q).algebraMap_mem a⟩ := by
+  -- By reciprocity the order of vanishing of the tame symbol in `A ⧸ q` is zero.
   have hsum := finsum_log_ordFrac_tameSymbolHom_eq_zero hv hsurj c
   rw [finsum_eq_single _ q fun q' hq' ↦ by
     rw [← residueOrd_ofMul, ofMul_toMul, ← isOfFinAddOrder_iff_eq_zero]

@@ -278,7 +278,7 @@ theorem Scheme.Hom.isIntegralElem_of_forall_specializes {Y X : Scheme.{u}} (f : 
     rw [← cancel_mono (Y.fromSpecStalk (l ζ)), Spec.map_comp, Category.assoc,
       Scheme.Spec_stalkClosedPointTo_fromSpecStalk, Spec.map_comp, Category.assoc,
       Scheme.SpecMap_stalkSpecializes_fromSpecStalk]
-    exact hl₁
+    rw [hl₁, Scheme.fromSpecResidueField]
   rw [← CommRingCat.comp_apply, ← key]
   exact (Scheme.stalkClosedPointTo l a).property
 

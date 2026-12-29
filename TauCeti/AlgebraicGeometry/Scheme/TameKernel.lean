@@ -10,9 +10,11 @@ public import TauCeti.AlgebraicGeometry.Scheme.Place.Proper
 public import TauCeti.FieldTheory.FunctionField.TameKernel.Basic
 public import TauCeti.AlgebraicGeometry.Scheme.Normal
 public import TauCeti.FieldTheory.FunctionField.TameKernel.DiscreteValuationRing
+public import TauCeti.GroupTheory.Torsion.DivisionHull
 import TauCeti.AlgebraicGeometry.Scheme.Stalk.Center
 import TauCeti.AlgebraicGeometry.Scheme.Stalk.Specializes
 import TauCeti.AlgebraicGeometry.ValuativeCriterion
+import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.Principal
 import TauCeti.RingTheory.OrderOfVanishing.Basic
 import TauCeti.RingTheory.Valuation.Discrete.TameSymbol.Reciprocity
 
@@ -43,10 +45,14 @@ where the codimension-one points include the generic points of the components of
   candidate whose functions have order zero at `x` is killed by the tame symbol at `x`.
 * `AlgebraicGeometry.Scheme.Hom.tameHom_functionFieldMap`: tame symbols are local.
 * `AlgebraicGeometry.Scheme.tameHom_eq_zero_iff_toPlace`: comparison with the place at `x`.
+* `AlgebraicGeometry.Scheme.finite_setOf_tameHom_ne_zero`: a class has a nontrivial tame symbol at
+  finitely many codimension-one points of a Noetherian scheme.
+* `AlgebraicGeometry.Scheme.mem_divisionHull_tameKernel_iff`: the division hull of the tame kernel
+  consists of the classes whose tame symbols have finite order.
 * `AlgebraicGeometry.Scheme.exists_coe_tameHom_eq_residue_stalkSpecializes` and
   `AlgebraicGeometry.Scheme.Hom.isIntegralElem_coe_tameHom_genericPoint`: consequences of tame
   reciprocity for a class whose other tame symbols have finite order. Its tame symbol along a
-  regular curve has no zeros or poles on the curve, so it is algebraic over the residue field of the
+  regular curve has no poles on the curve, so it is algebraic over the residue field of the
   base when the curve is contracted by a universally closed morphism.
 
 ## References
@@ -157,7 +163,7 @@ section Reciprocity
 open IsLocalRing
 open scoped WithZero
 
-/-- **Tame symbols without zeros or poles at a point of codimension two.** Let `X` be a normal
+/-- **Tame symbols without poles at a point of codimension two.** Let `X` be a normal
 locally Noetherian integral scheme, `w` a point of codimension one and `z` a specialization of `w`
 of codimension at most two at which the closure of `w` is regular of dimension one: the local ring
 of the closure of `w` at `z`, the quotient of `𝒪_{X,z}` by the prime of `w`, given here as the
@@ -235,11 +241,9 @@ theorem Hom.isIntegralElem_coe_tameHom_genericPoint [IsLocallyNoetherian X] [IsN
     hz.mem_closed i.isClosedEmbedding.isClosed_range ⟨_, rfl⟩
   by_cases he : e = genericPoint E
   · subst he
-    obtain ⟨a, ha⟩ := IsLocalRing.residue_surjective
+    obtain ⟨a, ha⟩ := X.residue_surjective _
       ((X.tameHom (i (genericPoint E)) c).toMul : X.residueField (i (genericPoint E)))
-    refine ⟨a, ?_⟩
-    rw [TopCat.Presheaf.stalkSpecializes_refl]
-    exact ha
+    exact ⟨a, by rw [TopCat.Presheaf.stalkSpecializes_refl, ConcreteCategory.id_apply, ha]⟩
   · have : IsDiscreteValuationRing (E.presheaf.stalk e) :=
       hDVR ⟨e, (Scheme.coheight_eq_one_iff_ne_genericPoint hE).2 he⟩
     obtain ⟨a, ha⟩ := exists_coe_tameHom_eq_residue_stalkSpecializes hz hi (hX e)
@@ -269,6 +273,36 @@ trivial. -/
 theorem mem_tameKernel_iff {c : MilnorK.degree X.functionField 2} :
     c ∈ X.tameKernel ↔ ∀ x : CodimensionOnePoint X, X.tameHom (x : X) c = 0 := by
   simp [tameKernel, AddSubgroup.mem_iInf]
+
+/-- A class in `K₂ᴹ` of the function field of a Noetherian integral scheme has a nontrivial tame
+symbol at only finitely many codimension-one points. -/
+theorem finite_setOf_tameHom_ne_zero [IsNoetherian X] (c : MilnorK.degree X.functionField 2) :
+    {x : CodimensionOnePoint X | X.tameHom (x : X) c ≠ 0}.Finite := by
+  obtain ⟨α, rfl⟩ := toK2_surjective c
+  -- Each entry of `α` has a zero or a pole at only finitely many points.
+  refine (α.support.finite_toSet.biUnion fun fg _ ↦
+    (SchemeWeilDivisor.finite_setOf_ord_ne_zero (fg.1 : X.functionField)).union
+      (SchemeWeilDivisor.finite_setOf_ord_ne_zero (fg.2 : X.functionField))).subset fun x hx ↦ ?_
+  by_contra hx'
+  simp only [Set.mem_iUnion, Set.mem_union, Set.mem_ofPred_eq, not_exists, not_or, not_not] at hx'
+  exact hx (tameHom_toK2_eq_zero_of_forall_ord_eq_zero hx')
+
+/-- **The rational tame kernel.** A nonzero multiple of a class lies in the tame kernel of a
+Noetherian integral scheme exactly when all tame symbols of the class at the codimension-one points
+have finite order. -/
+theorem mem_divisionHull_tameKernel_iff [IsNoetherian X] {c : MilnorK.degree X.functionField 2} :
+    c ∈ X.tameKernel.divisionHull ↔
+      ∀ x : CodimensionOnePoint X, IsOfFinAddOrder (X.tameHom (x : X) c) := by
+  simp only [AddSubgroup.mem_divisionHull, mem_tameKernel_iff, map_zsmul]
+  refine ⟨fun ⟨n, hn, h⟩ x ↦ isOfFinAddOrder_iff_zsmul_eq_zero.2 ⟨n, hn, h x⟩, fun h ↦ ?_⟩
+  -- Finitely many tame symbols of `c` are nontrivial, so they have a common period.
+  have := (finite_setOf_tameHom_ne_zero c).to_subtype
+  obtain ⟨n, hn, hnc⟩ := isOfFinAddOrder_iff_zsmul_eq_zero.1
+    (IsOfFinAddOrder.pi fun x : {x : CodimensionOnePoint X | X.tameHom (x : X) c ≠ 0} ↦ h x)
+  refine ⟨n, hn, fun x ↦ ?_⟩
+  by_cases hx : X.tameHom (x : X) c = 0
+  · rw [hx, smul_zero]
+  · exact congrFun hnc ⟨x, hx⟩
 
 variable (k : Type u) [Field k] [X.Over (Spec (.of k))]
 
