@@ -302,13 +302,6 @@ noncomputable instance : (moduleActionLift R (C := C) (M := M)).Monoidal :=
     ((moduleActionLift R (M := M)).map f).f = (actionFunctor R C M).map f := by
   rfl
 
-/-- At the tensor unit of the endofunctor category the outward component is an identity. -/
-@[simp] theorem moduleActionLift_β_tensorUnit_app (Z : Center C) (m : M) :
-    ((((moduleActionLift R (M := M)).obj Z).2.β (𝟙_ (ModuleFunctor R C M M))).hom).val.app m =
-      𝟙 (Z.1 ⊙ₗ m) :=
-  (moduleActionLift_β_hom_app R Z (𝟙_ (ModuleFunctor R C M M)) m).trans
-    (ModuleFunctor.tensorUnit_μₗ Z.1 m)
-
 open Functor.LaxMonoidal in
 /-- The lifted action is braided for the reverse of the source centre braiding. -/
 theorem moduleActionLift_braided (Z W : Center C) :
