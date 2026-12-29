@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Determinant.Basic
-import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 import TauCeti.Algebra.Module.Projective.Schanuel
+import TauCeti.LinearAlgebra.Charpoly.Comp
 
 /-!
 # Determinants of finite-rank perturbations of scalars
@@ -16,8 +16,8 @@ The **Weinstein–Aronszajn identity** with a scalar: for linear maps `X : F' �
 `Y : F →ₗ[R] F'` between free modules of finite ranks `m ≤ n`,
 `det (a • 1 + X ∘ₗ Y) = a ^ (n - m) * det (a • 1 + Y ∘ₗ X)`
 (`LinearMap.det_smul_one_add_comp_comm`). It holds for every scalar `a`, including `a = 0`; for
-`a = 1` it is `LinearMap.det_one_add_comp_comm`. The proof evaluates Mathlib's comparison of
-characteristic polynomials `Matrix.charpoly_mul_comm_of_le` at `a`.
+`a = 1` it is `LinearMap.det_one_add_comp_comm`. The proof evaluates the comparison of
+characteristic polynomials `LinearMap.charpoly_comp_comm_of_le` at `a`.
 
 A sum of `m` rank-one endomorphisms factors through `Rᵐ`, which gives the **matrix determinant
 lemma**: on a free module of finite rank `n ≥ m`,
@@ -87,18 +87,9 @@ theorem det_smul_one_add_comp_comm {F F' : Type*} [AddCommGroup F] [Module R F] 
     have : Subsingleton F' := (Module.finrank_eq_zero_iff_of_free R F').1 h
     rw [Module.finrank_of_not_finite hF, Nat.zero_sub, pow_zero, one_mul,
       det_eq_one_of_not_module_finite hF, det_eq_one_of_subsingleton]
-  let b := Module.Free.chooseBasis R F
-  let b' := Module.Free.chooseBasis R F'
-  rw [Module.finrank_eq_card_basis b, Module.finrank_eq_card_basis b'] at h ⊢
   -- `det (a • 1 + X ∘ₗ Y)` is the characteristic polynomial of `-X ∘ₗ Y` at `a`.
-  have h' := congr(Polynomial.eval a $(Matrix.charpoly_mul_comm_of_le
-    (-toMatrix b' b X) (toMatrix b b' Y) h))
-  rw [Polynomial.eval_mul, Polynomial.eval_pow, Polynomial.eval_X, Matrix.eval_charpoly,
-    Matrix.eval_charpoly] at h'
-  rw [← det_toMatrix b, ← det_toMatrix b', map_add, map_add, map_smul, map_smul, toMatrix_one,
-    toMatrix_one, toMatrix_comp b b' b, toMatrix_comp b' b b', Matrix.smul_one_eq_diagonal,
-    Matrix.smul_one_eq_diagonal]
-  simpa using h'
+  have h' := congr(Polynomial.eval a $(charpoly_comp_comm_of_le Y (-X) h))
+  simpa [eval_charpoly, Algebra.algebraMap_eq_smul_one, neg_comp, comp_neg] using h'
 
 /-- The **matrix determinant lemma** for a scalar plus a sum of rank-one endomorphisms: on a free
 module of finite rank `n`, for families `φ` and `u` of `m ≤ n` linear forms and vectors,

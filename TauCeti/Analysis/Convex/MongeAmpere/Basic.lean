@@ -57,7 +57,7 @@ change of variables formula along the gradient
 (`TauCeti.withDensity_image_gradient_eq_setLIntegral`): on a set where the subdifferential is the
 single gradient `∇f x` and has a positive derivative `H x`, the gradient is injective where `H x`
 is nondegenerate (`TauCeti.apply_sub_eq_zero_of_isLittleO_subdifferentialNhds`) and maps
-the set where `H x` is degenerate to a null set. The Hessian of a convex function is positive
+the set where `H x` is degenerate to a null set. A derivative of the subdifferential is positive
 (`TauCeti.isPositive_of_isLittleO_subdifferentialNhds`). The formula also holds when `f` fails to be
 twice differentiable on a set `N` which is null both for `μ` and for `MA_f`
 (`TauCeti.mongeAmpereMeasure_eq_withDensity_det_of_null`).

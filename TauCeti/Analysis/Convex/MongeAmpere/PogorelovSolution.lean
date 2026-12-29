@@ -75,9 +75,10 @@ this measure is `det D²u` times the Haar measure
 * `TauCeti.not_contDiffAt_pogorelovSolution`: for `a < 2`, `u` is not `C²` at any point of the axis.
 * `TauCeti.hasFDerivAt_gradient_pogorelovSolution`, `TauCeti.det_fderiv_gradient_pogorelovSolution`:
   the Hessian of `u` off the axis, and its determinant.
-* `TauCeti.mongeAmpereMeasure_pogorelovSolution`: `u` is an Aleksandrov solution of the equation
-  above; `TauCeti.mongeAmpereMeasure_pogorelovSolution_of_eq_two_sub`: the case `a = 2 - 2 / n`, and
-  `TauCeti.pogorelovSolution_density_mem_Icc`: the bounds for its right-hand side.
+* `TauCeti.mongeAmpereMeasure_ite_pogorelovSolution`: `u` is an Aleksandrov solution of the equation
+  above; `TauCeti.mongeAmpereMeasure_ite_pogorelovSolution_of_eq_two_sub`: the case
+  `a = 2 - 2 / n`, and `TauCeti.two_mul_pow_mul_one_add_inner_sq_pow_mul_mem_Icc`: the bounds for
+  its right-hand side.
 * `TauCeti.exists_mongeAmpereMeasure_ball_eq_withDensity_and_not_contDiffOn_two`: **Pogorelov's
   example**, in dimension `n ≥ 3`, of an Aleksandrov solution on a ball which is not of class `C²`,
   although its right-hand side is smooth and bounded between two positive constants.
@@ -122,6 +123,14 @@ theorem pogorelovSolution_smul_self (he : ‖e‖ = 1) (ha : a ≠ 0) (t : ℝ) 
     pogorelovSolution e a (t • e) = 0 := by
   rw [pogorelovSolution_apply, real_inner_smul_right, inner_self_eq_one_of_norm_eq_one he, mul_one,
     sub_self, norm_zero, Real.zero_rpow ha, zero_mul]
+
+/-- Pogorelov's function is compatible with linear isometries, such as the inclusion of a
+subspace. -/
+theorem pogorelovSolution_map {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
+    (f : F →ₗᵢ[ℝ] E) (e : F) (a : ℝ) (x : F) :
+    pogorelovSolution (f e) a (f x) = pogorelovSolution e a x := by
+  rw [pogorelovSolution_apply, pogorelovSolution_apply, f.inner_map_map, ← f.map_smul, ← f.map_sub,
+    f.norm_map]
 
 /-! ### Convexity -/
 
@@ -210,8 +219,7 @@ theorem hasGradientAt_pogorelovSolution (he : ‖e‖ = 1) {x : E}
 theorem hasGradientAt_pogorelovSolution_smul_self (he : ‖e‖ = 1) (ha : 1 < a) (t : ℝ) :
     HasGradientAt (pogorelovSolution e a) 0 (t • e) := by
   have h := hasGradientAt_pogorelovSolution he (x := t • e) (.inr ha)
-  rwa [real_inner_smul_right, inner_self_eq_one_of_norm_eq_one he, mul_one, sub_self, norm_zero,
-    smul_zero, zero_add, Real.zero_rpow (zero_lt_one.trans ha).ne', mul_zero, zero_smul] at h
+  simpa [real_inner_smul_right, he, Real.zero_rpow (zero_lt_one.trans ha).ne'] using h
 
 /-- **The gradient of Pogorelov's function is locally Hölder.** For `1 < a ≤ 2`, the gradient of
 Pogorelov's function is `(a - 1)`-Hölder on compact sets. -/
@@ -264,19 +272,20 @@ theorem not_holderOnWith_gradient_pogorelovSolution (he : ‖e‖ = 1) (hE : 1 <
   obtain ⟨T, hT, hTs⟩ := mem_nhdsGT_iff_exists_Ioc_subset.1 (hray.eventually hS)
   refine hβ.not_ge (le_of_forall_mem_Ioc_rpow_le_mul_rpow (C := C) hT fun s hs => ?_)
   have hs0 : 0 < s := hs.1
-  have hd := h.dist_le (hTs hs) (mem_of_mem_nhds hS)
-  rw [(hasGradientAt_pogorelovSolution_smul_self he ha t).gradient, dist_zero_right, dist_eq_norm,
-    add_sub_cancel_left, norm_smul, hv, mul_one, Real.norm_of_nonneg hs0.le] at hd
+  have hd : ‖∇ (pogorelovSolution e a) (t • e + s • v)‖ ≤ C * s ^ (β : ℝ) := by
+    simpa [(hasGradientAt_pogorelovSolution_smul_self he ha t).gradient, dist_eq_norm, norm_smul,
+      hv, abs_of_pos hs0] using h.dist_le (hTs hs) (mem_of_mem_nhds hS)
   have hinner : ⟪e, t • e + s • v⟫ = t := by
-    rw [inner_add_right, real_inner_smul_right, real_inner_smul_right, hev,
-      real_inner_self_eq_norm_sq, he]
-    ring
+    simp [inner_add_right, real_inner_smul_right, hev, he]
   have hgrad : ⟪v, ∇ (pogorelovSolution e a) (t • e + s • v)⟫ =
       a * (1 + t ^ 2) * s ^ (a - 1) := by
-    rw [(hasGradientAt_pogorelovSolution he (.inr ha)).gradient, hinner, add_sub_cancel_left,
-      norm_smul, hv, mul_one, Real.norm_of_nonneg hs0.le, inner_add_right, real_inner_smul_right,
-      real_inner_smul_right, real_inner_smul_right, real_inner_self_eq_norm_sq, hv,
-      real_inner_comm e v, hev, show a - 1 = a - 2 + 1 by ring, Real.rpow_add_one hs0.ne']
+    have hve : ⟪v, e⟫ = 0 := by rw [real_inner_comm, hev]
+    have hpow : s ^ (a - 1) = s ^ (a - 2) * s := by
+      rw [← Real.rpow_add_one hs0.ne', sub_add]
+      norm_num
+    simp only [(hasGradientAt_pogorelovSolution he (.inr ha)).gradient, hinner, hpow, hv, hve,
+      add_sub_cancel_left, norm_smul, mul_one, Real.norm_of_nonneg hs0.le, inner_add_right,
+      real_inner_smul_right, real_inner_self_eq_norm_sq]
     ring
   calc s ^ (a - 1) ≤ a * (1 + t ^ 2) * s ^ (a - 1) :=
         le_mul_of_one_le_left (by positivity) (one_le_mul_of_one_le_of_one_le ha.le (by nlinarith))
@@ -288,12 +297,28 @@ end Gradient
 
 /-- **Pogorelov's function is not `C²`.** For `1 < a < 2`, in dimension at least two, Pogorelov's
 function is not `C²` at any point of the axis `ℝ e`. -/
-theorem not_contDiffAt_pogorelovSolution [CompleteSpace E] (he : ‖e‖ = 1)
-    (hE : 1 < Module.rank ℝ E) (ha : 1 < a) (ha2 : a < 2) (t : ℝ) :
-    ¬ ContDiffAt ℝ 2 (pogorelovSolution e a) (t • e) := fun h => by
+theorem not_contDiffAt_pogorelovSolution (he : ‖e‖ = 1) (hE : 1 < Module.rank ℝ E) (ha : 1 < a)
+    (ha2 : a < 2) (t : ℝ) : ¬ ContDiffAt ℝ 2 (pogorelovSolution e a) (t • e) := fun h => by
+  -- Restrict to a plane through the axis, which is complete, so that the gradient is defined.
+  obtain ⟨v, hv, hev⟩ := exists_norm_eq_one_inner_eq_zero_of_one_lt_rank (𝕜 := ℝ) hE e
+  let P := Submodule.span ℝ (range ![e, v])
+  have : FiniteDimensional ℝ P := FiniteDimensional.span_of_finite ℝ (finite_range _)
+  have hP : finrank ℝ P = 2 := by
+    have hne : ∀ i, ![e, v] i ≠ 0 := Fin.forall_fin_two.2
+      ⟨norm_ne_zero_iff.1 (he.trans_ne one_ne_zero), norm_ne_zero_iff.1 (hv.trans_ne one_ne_zero)⟩
+    refine (finrank_span_eq_card (linearIndependent_of_ne_zero_of_inner_eq_zero hne
+      fun i j hij => ?_)).trans (Fintype.card_fin 2)
+    fin_cases i <;> fin_cases j <;> simp_all [real_inner_comm]
+  let e' : P := ⟨e, Submodule.subset_span ⟨0, rfl⟩⟩
+  have he' : ‖e'‖ = 1 := (Submodule.norm_coe e').symm.trans he
+  have h' : ContDiffAt ℝ 2 (pogorelovSolution e' a) (t • e') :=
+    (ContDiffAt.comp (t • e') (g := pogorelovSolution e a) h
+      P.subtypeₗᵢ.contDiff.contDiffAt).congr_of_eventuallyEq
+        (.of_forall fun x => (pogorelovSolution_map P.subtypeₗᵢ e' a x).symm)
   obtain ⟨C, S, hS, hC⟩ :=
-    (h.gradient_right (m := 1) (by rw [one_add_one_eq_two])).exists_lipschitzOnWith
-  exact not_holderOnWith_gradient_pogorelovSolution he hE ha (β := 1)
+    (h'.gradient_right (m := 1) (by rw [one_add_one_eq_two])).exists_lipschitzOnWith
+  exact not_holderOnWith_gradient_pogorelovSolution he'
+    (Module.one_lt_rank_of_one_lt_finrank (by omega)) ha (β := 1)
     (by rw [NNReal.coe_one]; linarith) hS C hC.holderOnWith
 
 /-! ### The Monge–Ampère equation -/
@@ -412,25 +437,29 @@ theorem not_convexOn_pogorelovSolution (he : ‖e‖ = 1) (hE : 1 < Module.rank 
   have : FiniteDimensional ℝ P := FiniteDimensional.span_of_finite ℝ (toFinite _)
   let e' : P := ⟨e, Submodule.mem_span_of_mem (by simp)⟩
   let y' : P := ⟨y, Submodule.mem_span_of_mem (by simp)⟩
-  have he' : ‖e'‖ = 1 := he
-  have hy' : y' - ⟪e', y'⟫ • e' ≠ 0 := fun h0 => hy (congrArg Subtype.val h0)
-  have h' : ConvexOn ℝ (P.subtype ⁻¹' S) (pogorelovSolution e' a) := h.comp_linearMap P.subtype
+  have he' : ‖e'‖ = 1 := (Submodule.norm_coe e').symm.trans he
+  have hinner : ⟪e', y'⟫ = ⟪e, y⟫ := Submodule.coe_inner P e' y'
+  have hy' : y' - ⟪e', y'⟫ • e' ≠ 0 := by
+    rwa [ne_eq, ← Submodule.coe_eq_zero, Submodule.coe_sub, Submodule.coe_smul, hinner]
+  have h' : ConvexOn ℝ (P.subtype ⁻¹' S) (pogorelovSolution e' a) :=
+    (h.comp_linearMap P.subtype).congr fun x _ => pogorelovSolution_map P.subtypeₗᵢ e' a x
   have hd : ∀ᶠ z in 𝓝 y', DifferentiableAt ℝ (pogorelovSolution e' a) z := by
     filter_upwards [(hasFDerivAt_sub_inner_smul e' y').continuousAt.eventually_ne hy'] with z hz
     exact (hasGradientAt_pogorelovSolution he' (.inl hz)).differentiableAt
   have hpos := (h'.isPositive_of_hasFDerivAt_gradient (continuousAt_subtypeVal hyS) hd
     (hasFDerivAt_gradient_pogorelovSolution he' hy').differentiableAt.hasFDerivAt).det_nonneg
-  have hneg : (a - 1) - (a + 1) * ⟪e', y'⟫ ^ 2 < 0 :=
-    sub_neg.2 ((div_lt_iff₀' (by linarith)).1 (hyx ▸ hx))
+  have hneg : (a - 1) - (a + 1) * ⟪e', y'⟫ ^ 2 < 0 := by
+    rw [hinner, hyx]
+    exact sub_neg.2 ((div_lt_iff₀' (by linarith)).1 hx)
   refine hpos.not_gt ((det_fderiv_gradient_pogorelovSolution he' hy').trans_lt ?_)
   exact mul_neg_of_neg_of_pos (mul_neg_of_pos_of_neg (by positivity) hneg)
     (Real.rpow_pos_of_pos (norm_pos_iff.2 hy') _)
 
 /-- On the slab `x₁ ^ 2 ≤ r`, where `r ≤ (a - 1) / (a + 1)`, the right-hand side of Pogorelov's
-equation, see `mongeAmpereMeasure_pogorelovSolution_of_eq_two_sub`, is bounded between two
+equation, see `mongeAmpereMeasure_ite_pogorelovSolution_of_eq_two_sub`, is bounded between two
 constants. The lower one is positive as soon as `r < (a - 1) / (a + 1)`. -/
-theorem pogorelovSolution_density_mem_Icc (ha : 1 < a) {r : ℝ} (hr : r ≤ (a - 1) / (a + 1)) {x : E}
-    (hx : ⟪e, x⟫ ^ 2 ≤ r) :
+theorem two_mul_pow_mul_one_add_inner_sq_pow_mul_mem_Icc (ha : 1 < a) {r : ℝ}
+    (hr : r ≤ (a - 1) / (a + 1)) {x : E} (hx : ⟪e, x⟫ ^ 2 ≤ r) :
     2 * a ^ (finrank ℝ E - 1) * (1 + ⟪e, x⟫ ^ 2) ^ (finrank ℝ E - 2) *
         ((a - 1) - (a + 1) * ⟪e, x⟫ ^ 2) ∈
       Icc (2 * a ^ (finrank ℝ E - 1) * ((a - 1) - (a + 1) * r))
@@ -456,7 +485,7 @@ solution on `Ω` of
 `det D²u = 2 a ^ (n - 1) (1 + x₁ ^ 2) ^ (n - 2) ((a - 1) - (a + 1) x₁ ^ 2) ‖x'‖ ^ (n (a - 2) + 2)`.
 There is no singular part on the axis `ℝ e`, although `u` need not be twice differentiable there:
 the gradient of `u` vanishes on the axis. -/
-theorem mongeAmpereMeasure_pogorelovSolution (he : ‖e‖ = 1) (ha : 1 < a) {Ω : Set E}
+theorem mongeAmpereMeasure_ite_pogorelovSolution (he : ‖e‖ = 1) (ha : 1 < a) {Ω : Set E}
     [DecidablePred (· ∈ Ω)] (hΩ : IsOpen Ω) (hu : ConvexOn ℝ Ω (pogorelovSolution e a)) :
     mongeAmpereMeasure μ (fun x => if x ∈ Ω then (pogorelovSolution e a x : EReal) else ⊤) =
       (μ.restrict Ω).withDensity fun x => ENNReal.ofReal
@@ -505,9 +534,9 @@ open set on which `u = ‖x'‖ ^ a * (1 + x₁ ^ 2)` is convex, for instance th
 `x₁ ^ 2 < (n - 2) / (3 n - 2)`. Then `u` is an Aleksandrov solution on `Ω` of
 `det D²u = 2 a ^ (n - 1) (1 + x₁ ^ 2) ^ (n - 2) ((a - 1) - (a + 1) x₁ ^ 2)`, with a right-hand side
 which is a polynomial in `x₁`. -/
-theorem mongeAmpereMeasure_pogorelovSolution_of_eq_two_sub (he : ‖e‖ = 1) (hE : 3 ≤ finrank ℝ E)
-    (ha : a = 2 - 2 / finrank ℝ E) {Ω : Set E} [DecidablePred (· ∈ Ω)] (hΩ : IsOpen Ω)
-    (hu : ConvexOn ℝ Ω (pogorelovSolution e a)) :
+theorem mongeAmpereMeasure_ite_pogorelovSolution_of_eq_two_sub (he : ‖e‖ = 1)
+    (hE : 3 ≤ finrank ℝ E) (ha : a = 2 - 2 / finrank ℝ E) {Ω : Set E} [DecidablePred (· ∈ Ω)]
+    (hΩ : IsOpen Ω) (hu : ConvexOn ℝ Ω (pogorelovSolution e a)) :
     mongeAmpereMeasure μ (fun x => if x ∈ Ω then (pogorelovSolution e a x : EReal) else ⊤) =
       (μ.restrict Ω).withDensity fun x => ENNReal.ofReal
         (2 * a ^ (finrank ℝ E - 1) * (1 + ⟪e, x⟫ ^ 2) ^ (finrank ℝ E - 2) *
@@ -521,7 +550,7 @@ theorem mongeAmpereMeasure_pogorelovSolution_of_eq_two_sub (he : ‖e‖ = 1) (h
     field_simp
     ring
   simpa only [h0, Real.rpow_zero, mul_one] using
-    mongeAmpereMeasure_pogorelovSolution μ he ha1 hΩ hu
+    mongeAmpereMeasure_ite_pogorelovSolution μ he ha1 hΩ hu
 
 open scoped Classical in
 /-- **Strict convexity cannot be omitted from the interior regularity theory of the Monge–Ampère
@@ -567,8 +596,8 @@ theorem exists_mongeAmpereMeasure_ball_eq_withDensity_and_not_contDiffOn_two
     (convexOn_pogorelovSolution e ha1).subset (fun x hx => (hball x hx).trans hr.le)
       (convex_ball 0 r)
   refine ⟨pogorelovSolution e a, _, r, _, _, hr0, hu, ?_, ?_,
-    fun x hx => pogorelovSolution_density_mem_Icc ha1 hr.le (hball x hx),
-    mongeAmpereMeasure_pogorelovSolution_of_eq_two_sub μ he hE ha Metric.isOpen_ball hu,
+    fun x hx => two_mul_pow_mul_one_add_inner_sq_pow_mul_mem_Icc ha1 hr.le (hball x hx),
+    mongeAmpereMeasure_ite_pogorelovSolution_of_eq_two_sub μ he hE ha Metric.isOpen_ball hu,
     contDiff_pogorelovSolution e ha1, fun K hK => ?_, fun h => ?_,
     not_strictConvexOn_pogorelovSolution he (zero_lt_one.trans ha1).ne' h0⟩
   · have h : ContDiff ℝ ∞ fun x : E => ⟪e, x⟫ := contDiff_const.inner ℝ contDiff_id
