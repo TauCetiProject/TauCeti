@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.EllipticCurve.TateModule.GoodReduction
 public import TauCeti.AlgebraicGeometry.EllipticCurve.TateModule.PotentialGoodReduction
 -- Proof-only: a natural number nonzero in `𝓀[K]` is nonzero in `K`.
-import TauCeti.NumberTheory.LocalField.NatCastValuation
+import TauCeti.Algebra.CharP.LocalRing
 
 /-!
 # Good reduction from unramified torsion at potential good reduction
@@ -128,7 +128,7 @@ theorem hasGoodReduction_iff_isUnramified_divisionField (h : W.HasPotentialGoodR
     [TopologicalSpace (W.divisionField N)] [IsNonarchimedeanLocalField (W.divisionField N)]
     [ValuativeExtension K (W.divisionField N)] :
     W.HasGoodReduction 𝒪[K] ↔ IsUnramified K (W.divisionField N) := by
-  have hNK : (N : K) ≠ 0 := natCast_ne_zero_of_residueField_natCast_ne_zero hNk
+  have hNK : (N : K) ≠ 0 := IsLocalRing.natCast_ne_zero_of_residueField_natCast_ne_zero hNk
   rw [h.hasGoodReduction_iff_forall_mem_inertiaSubgroup hN hNk,
     W.isUnramified_divisionField_iff_forall_mem_inertiaSubgroup hNK]
 

@@ -35,6 +35,7 @@ disjoint, and their union is `⋃ j, T.symm^[j] ⁻¹' A`.
   `1 ≤ i ≤ k`.
 * `TauCeti.positiveReturnTime_lt_minimalPeriod`: a periodic point outside `A` that comes to `A`
   does so in fewer steps than its minimal period.
+* `Function.Semiconj.positiveReturnTime_apply`: return times under a semiconjugacy.
 * `TauCeti.measurable_hittingAfter_iterate` and `TauCeti.measurable_positiveReturnTime`.
 * `MeasureTheory.Conservative.ae_mem_imp_positiveReturnTime_ne_top`: Poincaré recurrence for
   return times.
@@ -159,6 +160,16 @@ theorem iterate_toNat_positiveReturnTime_mem {T : X → X} {A : Set X} {x : X}
     Function.hittingAfter_mem_of_ne_top (f := fun n ↦ T^[n] x) (A := A) (t₀ := 1) h
   obtain ⟨n, hn⟩ := ENat.ne_top_iff_exists.1 h
   simpa [← hn] using hmem
+
+/-- **Return times under a semiconjugacy.** If `e` carries `g` to `T`, that is, `e ∘ g = T ∘ e`,
+then the return time of `e x` to `A` under `T` is that of `x` to the preimage of `A` under `g`. -/
+theorem _root_.Function.Semiconj.positiveReturnTime_apply {Y : Type*} {e : Y → X} {g : Y → Y}
+    {T : X → X} (h : Function.Semiconj e g T) (A : Set X) (x : Y) :
+    positiveReturnTime T A (e x) = positiveReturnTime g (e ⁻¹' A) x := by
+  have horbit : (fun n ↦ T^[n] (e x)) = e ∘ fun n ↦ g^[n] x :=
+    funext fun n ↦ ((h.iterate_right n).eq x).symm
+  simp only [positiveReturnTime_eq_hittingAfter, horbit]
+  exact Function.hittingAfter_comp _ _ _ _
 
 /-- For maps `f` and `g` with `g ∘ f = id`, the set of points of `A` whose return time under `f`
 exceeds `k` is the preimage under `f^[k]` of the set of points whose backward orbit under `g`

@@ -74,7 +74,8 @@ namespace `TauCeti.IsAdaptedPseudoGradient`). The circle and the spheres are the
 Over a general base, when `θ` is a weak homotopy equivalence, the hypothesis reduces to a condition
 at each critical level of `f` (`TauCeti.Geometry.Manifold.Morse.DG.CriticalLevel.Basic`), which
 holds for chains representing fundamental classes of the Latour cells
-(`TauCeti.Geometry.Manifold.Morse.DG.CriticalLevel.Representing`).
+(`TauCeti.Geometry.Manifold.Morse.DG.CriticalLevel.Representing`). For such chains the fibration
+theorem holds over every base (`TauCeti.Geometry.Manifold.Morse.DG.Fibration.Representing`).
 
 ## Main definitions
 

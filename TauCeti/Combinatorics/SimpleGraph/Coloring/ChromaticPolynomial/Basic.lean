@@ -37,6 +37,7 @@ polynomial of a graph `G` with finitely many edges is Whitney's expansion
   exactly when `G` is `k`-colourable, and zero otherwise.
 * `SimpleGraph.eval_zero_chromaticPolynomial`: `P_G(0) = 0` for a graph on a finite nonempty vertex
   type.
+* `SimpleGraph.eval_one_chromaticPolynomial`: `P_G(1)` is `1` if `G` has no edges and `0` otherwise.
 * `SimpleGraph.Iso.chromaticPolynomial_eq`: isomorphic graphs have the same chromatic polynomial.
 * `SimpleGraph.chromaticPolynomial_bot`, `SimpleGraph.chromaticPolynomial_of_isEmpty`,
   `SimpleGraph.chromaticPolynomial_top`: the graph without edges on `n` vertices has `P = q^n`, the
@@ -183,6 +184,15 @@ theorem chromaticPolynomial_bot [Fintype (⊥ : SimpleGraph V).edgeSet] :
     (⊥ : SimpleGraph V).chromaticPolynomial = X ^ Nat.card V := by
   rw [chromaticPolynomial, edgeFinset_eq_empty.2 rfl]
   simp
+
+/-- The value of the chromatic polynomial at `1` is `1` if the graph has no edges and `0` otherwise.
+On a finite vertex type this counts the colourings with a single colour; the vertex type may also
+be infinite, as long as there are finitely many edges. -/
+@[simp]
+theorem eval_one_chromaticPolynomial (G : SimpleGraph V) [Fintype G.edgeSet]
+    [Decidable (G = ⊥)] : G.chromaticPolynomial.eval 1 = if G = ⊥ then 1 else 0 := by
+  classical
+  simp [chromaticPolynomial, eval_finsetSum, Finset.sum_powerset_neg_one_pow_card]
 
 /-- On an empty vertex type the chromatic polynomial is `1`, the count of the empty colouring. -/
 @[simp]

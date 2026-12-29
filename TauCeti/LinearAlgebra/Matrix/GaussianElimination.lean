@@ -57,6 +57,9 @@ the Schur complement form of the reduced matrix.
   leading principal blocks of order `k` of the factors form an LU factorization of that of `A`.
 * `Matrix.det_leadingBlock_eq_prod_gaussPivot`: while the earlier pivots are nonzero, the leading
   principal minor of order `k` is the product of the first `k` pivots.
+* `Matrix.det_leadingBlock_succ_eq_mul_gaussPivot` and
+  `Matrix.gaussPivot_eq_det_leadingBlock_succ_div`: until and including the first zero pivot,
+  each pivot is the ratio of successive leading principal minors.
 * `Matrix.gaussPivot_ne_zero_iff`: the first `n - 1` pivots are nonzero exactly when the proper
   leading principal minors are nonzero.
 * `Matrix.gaussReduced_eq_schurComplement`: after `k` stages, with nonsingular leading blocks of
@@ -413,6 +416,34 @@ theorem det_leadingBlock_eq_prod_gaussPivot (A : Matrix (Fin n) (Fin n) K) (k : 
   simp only [Fin.castLE_rfl, id_eq, leadingBlock_apply]
   exact Finset.prod_congr rfl fun i _ ↦ gaussReduced_apply_self A (Fin.castLE hk i).isLt.le
 
+/-- The leading minor of order `k + 1` is the leading minor of order `k` times the pivot at
+stage `k`, provided all earlier pivots are nonzero. -/
+theorem det_leadingBlock_succ_eq_mul_gaussPivot (A : Matrix (Fin n) (Fin n) K) (k : Fin n)
+    (h : ∀ i < k, gaussPivot A i ≠ 0) :
+    (A.leadingBlock (k + 1) k.isLt).det = (A.leadingBlock k k.isLt.le).det * gaussPivot A k := by
+  have hlast : Fin.castLE k.isLt (Fin.last k.val) = k := Fin.ext (by simp)
+  rw [det_leadingBlock_eq_prod_gaussPivot A _ _ (fun i hi ↦ h i (by omega)),
+    det_leadingBlock_eq_prod_gaussPivot A _ _ (fun i hi ↦ h i (by omega))]
+  simp only [Fin.prod_univ_castSucc, Fin.castLE_castSucc, hlast]
+
+/-- If the first `k` pivots are nonzero, the leading block of order `k` is nonsingular.
+This includes the full determinant when `k = n`. -/
+theorem det_leadingBlock_ne_zero_of_gaussPivot_ne_zero (A : Matrix (Fin n) (Fin n) K)
+    (k : ℕ) (hk : k ≤ n) (h : ∀ i : Fin n, (i : ℕ) < k → gaussPivot A i ≠ 0) :
+    (A.leadingBlock k hk).det ≠ 0 := by
+  rw [det_leadingBlock_eq_prod_gaussPivot A k hk (fun i hi ↦ h i (by omega))]
+  exact Finset.prod_ne_zero_iff.2 fun i _ ↦ h _ (by simp)
+
+/-- **Pivot as a ratio of leading minors.** Only the pivots strictly before `k` need to be
+nonzero. In particular the numerator may vanish, even at the last stage. -/
+theorem gaussPivot_eq_det_leadingBlock_succ_div (A : Matrix (Fin n) (Fin n) K) (k : Fin n)
+    (h : ∀ i < k, gaussPivot A i ≠ 0) :
+    gaussPivot A k = (A.leadingBlock (k + 1) k.isLt).det / (A.leadingBlock k k.isLt.le).det := by
+  rw [det_leadingBlock_succ_eq_mul_gaussPivot A k h]
+  have hd := det_leadingBlock_ne_zero_of_gaussPivot_ne_zero A k k.isLt.le
+    fun i hi ↦ h i (Fin.lt_def.2 hi)
+  exact (mul_div_cancel_left₀ _ hd).symm
+
 /-- If the leading principal minors of the orders `j ≤ m` are nonzero, then the pivots of the
 stages `k < m` are nonzero. -/
 theorem gaussPivot_ne_zero_of_det_leadingBlock_ne_zero (A : Matrix (Fin n) (Fin n) K) {m : ℕ}
@@ -420,12 +451,8 @@ theorem gaussPivot_ne_zero_of_det_leadingBlock_ne_zero (A : Matrix (Fin n) (Fin 
     (hk : (k : ℕ) < m) : gaussPivot A k ≠ 0 := by
   induction k using WellFoundedLT.induction with
   | _ k ih =>
-    -- The last diagonal entry of the factorization of the leading block of order `k + 1`.
-    have hU := (isLU_leadingBlock_gaussLower_gaussReduced A (k + 1) k.isLt fun i hi ↦
-      ih i (Fin.lt_def.2 (by omega)) (by omega)).right_apply_self_ne_zero (Fin.last k)
-      (by simpa only [Fin.val_last, leadingBlock_self] using h (k + 1) k.isLt hk)
-    have hlast : Fin.castLE k.isLt (Fin.last k) = k := Fin.ext (by simp)
-    rwa [leadingBlock_apply, hlast, gaussReduced_apply_self A k.isLt.le] at hU
+    rw [gaussPivot_eq_det_leadingBlock_succ_div A k (fun i hi ↦ ih i hi (by omega))]
+    exact div_ne_zero (h _ _ hk) (h _ _ hk.le)
 
 /-- **Pivots and minors.** Elimination without pivoting meets no zero pivot in its first `n - 1`
 stages exactly when the proper leading principal minors, of orders `0, …, n - 1`, are
@@ -434,8 +461,7 @@ theorem gaussPivot_ne_zero_iff (A : Matrix (Fin n) (Fin n) K) :
     (∀ k : Fin n, (k : ℕ) + 1 < n → gaussPivot A k ≠ 0) ↔
       ∀ k (hk : k < n), (A.leadingBlock k hk.le).det ≠ 0 := by
   refine ⟨fun h k hk ↦ ?_, fun h k hk ↦ ?_⟩
-  · rw [det_leadingBlock_eq_prod_gaussPivot A k hk.le fun i hi ↦ h i (by omega)]
-    exact Finset.prod_ne_zero_iff.2 fun i _ ↦ h _ (by simp only [Fin.val_castLE]; omega)
+  · exact det_leadingBlock_ne_zero_of_gaussPivot_ne_zero A k hk.le fun i hi ↦ h i (by omega)
   · exact gaussPivot_ne_zero_of_det_leadingBlock_ne_zero A
       (fun j hj hjm ↦ h j (by omega)) k (m := n - 1) (by omega)
 

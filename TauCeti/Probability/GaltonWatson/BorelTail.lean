@@ -60,6 +60,8 @@ and `J` is close to the rate `I_l` when `p` and `m p ^ 2` are small.
 * `MeasureTheory.Measure.IsGaltonWatson.measureReal_lt_totalProgeny_le_of_poissonMeasure`: the
   bound `P(T > t) ≤ 1 - q + q e^{-t I_c}` for every `c`, with `q` the extinction probability. It
   uses the duality principle instead of Stirling's formula;
+* `MeasureTheory.Measure.IsGaltonWatson.measureReal_le_totalProgeny_eq_of_binomial`: the tail
+  `P(T ≥ k)` for binomial offspring, as a finite sum;
 * `MeasureTheory.Measure.IsGaltonWatson.pow_le_measureReal_totalProgeny_eq_of_binomial`,
   `MeasureTheory.Measure.IsGaltonWatson.le_measureReal_totalProgeny_eq_of_binomial`: the lower
   bounds on `P(T = k)` for binomial offspring.
@@ -259,6 +261,17 @@ theorem IsGaltonWatson.measureReal_lt_totalProgeny_le_of_poissonMeasure
 /-! ### Binomial offspring -/
 
 variable {m k : ℕ} {p : unitInterval}
+
+/-- **The tail of the total progeny for binomial offspring.** For a Galton–Watson process with
+offspring law `Bin(m, p)`, the total progeny is at least `k` with probability
+`1 - ∑_{1 ≤ j < k} C(j m, j - 1) p^{j-1} (1 - p)^{j m - (j - 1)} / j`. -/
+theorem IsGaltonWatson.measureReal_le_totalProgeny_eq_of_binomial
+    (h : IsGaltonWatson (binomial m p) Z μ) (k : ℕ) :
+    μ.real {ω | (k : ℕ∞) ≤ totalProgeny (fun n => Z n ω)} =
+      1 - ∑ j ∈ Finset.Ico 1 k, ((j * m).choose (j - 1) : ℝ) * (p : ℝ) ^ (j - 1) *
+        (1 - p : ℝ) ^ (j * m - (j - 1)) / j := by
+  simpa [binomial_convolutionPower, binomial_real_singleton] using
+    h.measureReal_le_totalProgeny_eq_one_sub_sum k
 
 /-- **A Borel-type lower bound for binomial offspring.** For a Galton–Watson process with offspring
 law `Bin(m + 1, p)` and `k ≥ 1`, the total progeny equals `k` with probability at least
