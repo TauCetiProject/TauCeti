@@ -7,11 +7,13 @@ module
 
 public import Mathlib.Algebra.Order.Group.End
 public import TauCeti.Combinatorics.Graph.Serre.Aut
+public import TauCeti.Combinatorics.Graph.Serre.Convex.Basic
 public import TauCeti.Combinatorics.Graph.Serre.Cycle.Forest
 public import TauCeti.Combinatorics.Graph.Serre.CyclicallyReduced
 public import TauCeti.Combinatorics.Graph.Serre.Tree
 public import TauCeti.Combinatorics.SimpleGraph.Acyclic
 public import TauCeti.Combinatorics.SimpleGraph.Backtracking
+import TauCeti.Combinatorics.SimpleGraph.Connectivity.ArrowWalk
 import TauCeti.Combinatorics.SimpleGraph.Maps
 import TauCeti.Data.List.Chain
 
@@ -52,6 +54,9 @@ each dart, which is acyclic by the height criterion for simple graphs.
   `G.toSerreGraph` is (pre)connected exactly when `G` is.
 * `SimpleGraph.isAcyclic_toSerreGraph_iff`, `SimpleGraph.isTree_toSerreGraph_iff`:
   `G.toSerreGraph` is acyclic, respectively a tree, exactly when `G` is.
+* `SimpleGraph.IsAcyclic.isConvex_toSerreGraph`: in a forest, a set of vertices that induces a
+  preconnected subgraph is convex in the Serre graph.
+* `SimpleGraph.IsTree.isConvex_toSerreGraph_iff`: in a tree, these are all the convex sets.
 * `SimpleGraph.toSerreGraphAut`: graph automorphisms of `G` as automorphisms of its Serre graph.
 * `TauCeti.SerreGraph.isAcyclic_of_forall_src_eq_le_eq`: the height criterion for acyclicity of a
   Serre graph.
@@ -298,6 +303,35 @@ theorem isAcyclic_toSerreGraph_iff : G.toSerreGraph.IsAcyclic ↔ G.IsAcyclic :=
 theorem isTree_toSerreGraph_iff : G.toSerreGraph.IsTree ↔ G.IsTree := by
   rw [SerreGraph.isTree_iff, connected_toSerreGraph_iff, isAcyclic_toSerreGraph_iff,
     SimpleGraph.isTree_iff]
+
+variable {G} in
+/-- In a forest, a set of vertices that induces a preconnected subgraph is convex in the Serre
+graph of the forest: it contains the vertices of every path between two of its members. -/
+theorem IsAcyclic.isConvex_toSerreGraph (hG : G.IsAcyclic) {S : Set V}
+    (hS : (G.induce S).Preconnected) : G.toSerreGraph.IsConvex S := by
+  classical
+  refine isConvex_iff.2 fun a ha b hb p hp e he ↦ ?_
+  -- A walk from `a` to `b` inside `S` shortens to a path, which is the walk of `p`.
+  obtain ⟨q, hq⟩ := reachable_induce_iff.1 (hS ⟨a, ha⟩ ⟨b, hb⟩)
+  have hpath : (G.serrePathToWalk p).IsPath := by
+    rwa [← hG.isReduced_toSerrePath_iff, toSerrePath_serrePathToWalk]
+  have heq : G.serrePathToWalk p = q.bypass :=
+    congrArg Subtype.val ((hG.subsingleton_path a b).elim ⟨_, hpath⟩ ⟨_, q.bypass_isPath⟩)
+  rw [← darts_serrePathToWalk, heq] at he
+  exact hq _ (q.support_bypass_subset_support (Walk.dart_fst_mem_support_of_mem_darts _ he))
+
+variable {G} in
+/-- In a tree, the convex sets of the Serre graph are the sets of vertices that induce a
+preconnected subgraph. -/
+theorem IsTree.isConvex_toSerreGraph_iff (hG : G.IsTree) {S : Set V} :
+    G.toSerreGraph.IsConvex S ↔ (G.induce S).Preconnected := by
+  refine ⟨fun hS a b ↦ ?_, hG.isAcyclic.isConvex_toSerreGraph⟩
+  obtain ⟨p, hp, -⟩ := hG.existsUnique_path a b
+  refine reachable_induce_iff.2 ⟨p, fun v hv ↦ ?_⟩
+  rw [← p.map_fst_darts_append, List.mem_append, List.mem_map, List.mem_singleton] at hv
+  obtain ⟨d, hd, rfl⟩ | rfl := hv
+  · exact hS.src_mem a.property b.property hp.isTrail.isReduced_toSerrePath (by simpa using hd)
+  · exact b.property
 
 /-- The automorphisms of a simple graph act on its Serre graph, through the vertices and the
 darts. -/
