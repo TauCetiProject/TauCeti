@@ -198,7 +198,7 @@ theorem comp_add_right (h : IsAsymptoticallyEuclideanEnd I t R φ) (c : Euclidea
   have habs : |-t - k| ≤ |t| + 2 := (abs_sub _ _).trans (by
     rw [abs_neg, Nat.abs_cast]; gcongr; exact_mod_cast hk)
   have hpow : ‖x + c‖ ^ (-t - k) ≤ (2 * ((R + ‖c‖) / R)) ^ (|t| + 2) * ‖x‖ ^ (-t - k) := by
-    refine (Real.rpow_le_rpow_abs_mul_rpow (hR.trans hxc) hx0 ?_ ?_ _).trans
+    refine (Real.rpow_le_rpow_abs_mul_rpow (norm_nonneg _) hx0.le ?_ ?_ _).trans
       (mul_le_mul_of_nonneg_right (Real.rpow_le_rpow_of_exponent_le (by linarith) habs)
         (Real.rpow_nonneg hx0.le _))
     · calc ‖x + c‖ ≤ 2 * ‖x‖ := by linarith [norm_add_le x c, hmem hx]

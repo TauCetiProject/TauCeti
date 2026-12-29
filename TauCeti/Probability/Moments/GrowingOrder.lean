@@ -114,8 +114,8 @@ theorem exists_tsum_lt_top_and_eventually_measure_ge_le_of_integral_le_mul_rpow_
         ring
     _ ≤ |C| * ((n : ℝ) + 1) ^ e :=
         mul_le_mul_of_nonneg_left (rpow_mul_pow_le_rpow_of_log_le
-          (le_add_of_nonneg_left (Nat.cast_nonneg _)) (div_pos ht hc) ((div_le_one hc).2 htc.le)
-          hkn le_rfl) (abs_nonneg C)
+          (le_add_of_nonneg_left (Nat.cast_nonneg _)) (div_nonneg ht.le hc.le)
+          ((div_le_one hc).2 htc.le) hkn le_rfl) (abs_nonneg C)
 
 /-- **Almost sure upper bounds from summable moments of growing order.** Let `0 ≤ L`. Suppose
 that for every `c > L` there are orders `k n` and functions `Z n`, which may depend on `c`, such

@@ -121,7 +121,7 @@ private theorem mul_rpow_one_sub_div_mul_inv_eq (hp : 1 < p) (hb : 0 < b) :
       ← Real.inv_rpow (by positivity)]
     congr 1
     field_simp
-  rw [hX, Real.rpow_eq_rpow_sub_one_mul hq.le hp0.ne']
+  rw [hX, Real.rpow_eq_rpow_sub_one_mul hp0.ne']
   field_simp
 
 /-- **The lower bound for `b = 1`.** Young's inequality at `x = p c / (p - 1)` gives
@@ -132,7 +132,7 @@ private theorem mul_div_sub_one_rpow_le (hp : 1 < p) (hc : 0 < c) (hd : 0 < d)
   have hp1 : 0 < p - 1 := sub_pos.2 hp
   have hq : 0 < p / (p - 1) := div_pos hp0 hp1
   have hx := Real.mul_rpow_sub_one_le_sub_one_mul_rpow_add_one hp (mul_pos hq hc).le
-  rw [Real.rpow_eq_rpow_sub_one_mul (mul_pos hq hc).le hp0.ne', Real.mul_rpow hq.le hc.le] at hx
+  rw [Real.rpow_eq_rpow_sub_one_mul hp0.ne', Real.mul_rpow hq.le hc.le] at hx
   have hpq : (p - 1) * (p / (p - 1)) = p := mul_div_cancel₀ _ hp1.ne'
   have hle : p * ((p / (p - 1)) ^ (p - 1) * c ^ (p - 1)) * d ≤ 1 := by
     calc _ ≤ p * ((p / (p - 1)) ^ (p - 1) * c ^ (p - 1)) * (1 - c) := by gcongr; linarith
@@ -140,7 +140,7 @@ private theorem mul_div_sub_one_rpow_le (hp : 1 < p) (hc : 0 < c) (hd : 0 < d)
             (p - 1) * ((p / (p - 1)) ^ (p - 1) * c ^ (p - 1) * (p / (p - 1) * c)) := by
           linear_combination ((p / (p - 1)) ^ (p - 1) * c ^ (p - 1) * c) * hpq
       _ ≤ 1 := by linarith
-  rw [Real.rpow_one_sub_eq_inv_rpow_sub_one hc.le, Real.rpow_eq_rpow_sub_one_mul hq.le hp0.ne',
+  rw [Real.rpow_one_sub_eq_inv_rpow_sub_one hc.le, Real.rpow_eq_rpow_sub_one_mul hp0.ne',
     ← sub_nonneg]
   calc (0 : ℝ) ≤ p * (1 - p * ((p / (p - 1)) ^ (p - 1) * c ^ (p - 1)) * d) /
         ((p - 1) * c ^ (p - 1) * d) :=

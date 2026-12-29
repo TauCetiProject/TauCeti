@@ -502,7 +502,7 @@ private lemma ofReal_mul_gammaPDF_const_mul {c : ℝ} (hc : 0 < c) (x : ℝ) :
     · simp [hGa]
     have hca := (Real.rpow_pos_of_pos hc a).ne'
     have hrate : r / c * (c * x) = r * x := by field_simp
-    rw [Real.mul_rpow hc.le hx, Real.div_rpow_of_pos_right hc r a,
+    rw [Real.mul_rpow hc.le hx, Real.div_rpow_of_nonneg_right hc.le r a,
       hrate, Real.rpow_sub hc a 1, Real.rpow_one]
     field_simp
   · rw [gammaPDF_of_neg hx, gammaPDF_of_neg (mul_neg_of_pos_of_neg hc hx), mul_zero]

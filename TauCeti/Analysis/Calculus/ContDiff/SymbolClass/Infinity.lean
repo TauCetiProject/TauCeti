@@ -362,7 +362,7 @@ theorem isBigO_comp_sub_self (hf : IsSymbolAtInfinity 1 ℓ f) (hσ : σ < 1)
     calc ‖fderiv ℝ f z‖ ≤ C * ‖z‖ ^ (ℓ - 1) := (hRC z (by linarith)).2
       _ ≤ C * (2 ^ |ℓ - 1| * ‖x‖ ^ (ℓ - 1)) := by
         gcongr
-        exact Real.rpow_le_rpow_abs_mul_rpow hz0 hx0 h₂ (by linarith) _
+        exact Real.rpow_le_rpow_abs_mul_rpow hz0.le hx0.le h₂ (by linarith) _
       _ = C * 2 ^ |ℓ - 1| * ‖x‖ ^ (ℓ - 1) := by ring
   have hmv := (convex_closedBall x (1 / 2 * ‖x‖)).norm_image_sub_le_of_norm_fderiv_le hdiff hbound
     (Metric.mem_closedBall_self (by positivity)) (by rwa [Metric.mem_closedBall, dist_eq_norm])

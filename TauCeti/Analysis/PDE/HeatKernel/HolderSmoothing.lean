@@ -133,8 +133,7 @@ private theorem exists_norm_iteratedFDeriv_heatKernel_convolution_sub_le_mul_rpo
     rw [show ((β : ℝ) - m - 1) / 2 = e - 1 / 2 by simp only [e]; ring]
     gcongr
     exact le_max_right _ _
-  have h := le_mul_rpow_mul_rpow_of_le_of_le (norm_nonneg _) (mul_nonneg hK H.coe_nonneg) ht₀
-    (norm_nonneg _) hα₀ hα₁ h₁ h₂
+  have h := le_mul_rpow_mul_rpow_of_le_of_le (norm_nonneg _) ht₀ hα₀ hα₁ h₁ h₂
   rw [show e - 1 / 2 * α = ((β : ℝ) - m - α) / 2 by simp only [e]; ring] at h
   exact h.trans (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left
     (rpow_le_rpow_of_nonpos hδ ht (by linarith)) (mul_nonneg hK H.coe_nonneg)) (by positivity))
@@ -156,7 +155,6 @@ private theorem exists_norm_iteratedFDeriv_heatKernel_convolution_sub_le_mul_rpo
   refine ⟨K, hK, fun {g M H} hM hH δ s t hδ hs hst x => ?_⟩
   set e : ℝ := ((β : ℝ) - m) / 2
   have hs₀ := hδ.trans_le hs
-  have hts := sub_nonneg.2 hst
   have h₁ : ‖iteratedFDeriv ℝ m (heatKernel t ⋆ g) x - iteratedFDeriv ℝ m (heatKernel s ⋆ g) x‖ ≤
       K * H * s ^ e :=
     (hsize hM hH hs₀ hst x x).trans (by gcongr; exact le_max_left _ _)
@@ -164,10 +162,11 @@ private theorem exists_norm_iteratedFDeriv_heatKernel_convolution_sub_le_mul_rpo
       K * H * s ^ (e - 1) * (t - s) :=
     (htime hM hH hs₀ hst x).trans (by gcongr; exact le_max_right _ _)
   have h := le_mul_rpow_mul_rpow_of_le_of_le (θ := α / 2) (norm_nonneg _)
-    (mul_nonneg hK H.coe_nonneg) hs₀ hts (by linarith) (by linarith) h₁ h₂
+    hs₀ (by linarith) (by linarith) h₁ h₂
   rw [show e - 1 * (α / 2) = ((β : ℝ) - m - α) / 2 by simp only [e]; ring] at h
   exact h.trans (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left
-    (rpow_le_rpow_of_nonpos hδ hs (by linarith)) (mul_nonneg hK H.coe_nonneg)) (by positivity))
+    (rpow_le_rpow_of_nonpos hδ hs (by linarith)) (mul_nonneg hK H.coe_nonneg))
+    (rpow_nonneg (sub_nonneg.2 hst) _))
 
 /-- **Parabolic Hölder bound at positive times for the heat flow of Hölder data.** For every
 order `m ≥ 1`, every exponent `β ≤ m` and every `0 ≤ α ≤ 1` there is a constant `C`, depending

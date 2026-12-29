@@ -25,8 +25,8 @@ theorem sum_rpow_le_rpow_mul_sum {ι : Type*} (T : Finset ι) (a : ι → ℝ)
     {q B : ℝ} (hq : 1 ≤ q) (ha : ∀ j ∈ T, 0 ≤ a j ∧ a j ≤ B) :
     ∑ j ∈ T, a j ^ q ≤ B ^ (q - 1) * ∑ j ∈ T, a j := by
   calc ∑ j ∈ T, a j ^ q = ∑ j ∈ T, a j ^ (q - 1) * a j :=
-        sum_congr rfl fun j hj ↦
-          Real.rpow_eq_rpow_sub_one_mul (ha j hj).1 (ne_of_gt (zero_lt_one.trans_le hq))
+        sum_congr rfl fun j _ ↦
+          Real.rpow_eq_rpow_sub_one_mul (ne_of_gt (zero_lt_one.trans_le hq))
     _ ≤ ∑ j ∈ T, B ^ (q - 1) * a j :=
         sum_le_sum fun j hj ↦ mul_le_mul_of_nonneg_right
           (Real.rpow_le_rpow (ha j hj).1 (ha j hj).2 (by linarith)) (ha j hj).1

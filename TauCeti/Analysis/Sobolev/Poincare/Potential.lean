@@ -310,7 +310,7 @@ theorem enorm_le_lintegral_enorm_fderiv_mul_enorm_sub_rpow [Nontrivial E] (hu : 
     congr 2
     field_simp
   -- Let `D → ∞`.
-  have hlim := Real.tendsto_pow_div_mul_sub_pow_atTop (ω := ω) hn0 ρ
+  have hlim := Real.tendsto_pow_div_mul_sub_pow_atTop n ω ρ
   exact ge_of_tendsto (ENNReal.Tendsto.mul_const (ENNReal.tendsto_ofReal hlim)
     (Or.inl (ENNReal.ofReal_pos.2 (by positivity)).ne'))
     ((eventually_gt_atTop ρ).mono hbound)

@@ -277,7 +277,7 @@ theorem sq_add_sq_le_rpow_mul_rpow {a b a₀ a₁ b₀ b₁ θ : ℝ} (hθ : θ 
 `A ^ (1 - θ) * B ^ θ = (A / a) ^ (1 - θ) * (B / b) ^ θ * (a ^ (1 - θ) * b ^ θ)`. -/
 theorem rpow_one_sub_mul_rpow_eq_div_mul {A B a b θ : ℝ} (ha : 0 < a) (hb : 0 < b) :
     A ^ (1 - θ) * B ^ θ = (A / a) ^ (1 - θ) * (B / b) ^ θ * (a ^ (1 - θ) * b ^ θ) := by
-  rw [div_rpow_of_pos_right ha, div_rpow_of_pos_right hb]
+  rw [div_rpow_of_nonneg_right ha.le, div_rpow_of_nonneg_right hb.le]
   have := (rpow_pos_of_pos ha (1 - θ)).ne'
   have := (rpow_pos_of_pos hb θ).ne'
   field_simp

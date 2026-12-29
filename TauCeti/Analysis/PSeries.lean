@@ -191,7 +191,7 @@ theorem summable_mul_rpow_of_count_growth {ι : Type*} (r w : ι → ℝ)
       (fun i _ ↦ hw i) (fun i ↦ le_rfl) Summable.of_finite Summable.of_finite
   have hscale : ((2 : ℝ) ^ (n + 1)) ^ B * ((2 : ℝ) ^ n) ^ (-p) =
       2 ^ B * q ^ n := by
-    simpa only [q, sub_eq_add_neg] using Real.pow_succ_rpow_mul_pow_rpow two_pos B (-p) n
+    simpa only [q, sub_eq_add_neg] using Real.pow_succ_rpow_mul_pow_rpow zero_le_two B (-p) n
   calc
     _ ≤ ∑' i : {i | bin i = n}, w i * ((2 : ℝ) ^ n) ^ (-p) := by
       apply Summable.tsum_le_tsum _ Summable.of_finite Summable.of_finite

@@ -172,7 +172,7 @@ theorem regularizedIncompleteBeta_eq_mul_sub_one_left_add_mul_sub_one_right (ha 
       · rw [sub_self, Real.rpow_zero, regularizedIncompleteBeta_zero_left one_pos hx0]
       · exact regularizedIncompleteBeta_one_right (by linarith) hx0 hx1
     rw [regularizedIncompleteBeta_one_right (by linarith) hx0 hx1, h',
-      Real.rpow_eq_rpow_sub_one_mul hx0 (by linarith)]
+      Real.rpow_eq_rpow_sub_one_mul (by linarith)]
     ring
   by_cases hx : x ∈ Set.Ico 0 1
   swap
@@ -185,7 +185,7 @@ theorem regularizedIncompleteBeta_eq_mul_sub_one_left_add_mul_sub_one_right (ha 
   have hdown := regularizedIncompleteBeta_eq_sub_one_left_add_one_right_sub ha
     (by linarith : 0 < b - 1) hx0 hx1.le
   rw [sub_add_cancel] at hright hdown
-  rw [hright, Real.rpow_eq_rpow_sub_one_mul hx0 (by linarith : a ≠ 0)]
+  rw [hright, Real.rpow_eq_rpow_sub_one_mul (by linarith : a ≠ 0)]
   linear_combination x * hdown
 
 /-- `(a + b x) I_x(a, b) = x b I_x(a - 1, b + 1) + a I_x(a + 1, b)`,
@@ -209,7 +209,7 @@ theorem add_mul_regularizedIncompleteBeta_eq_mul_sub_one_left_add_one_right_add 
   have ha0 : 0 < a := by linarith
   have hdown := regularizedIncompleteBeta_eq_sub_one_left_add_one_right_sub ha hb hx0 hx1.le
   have hleft := regularizedIncompleteBeta_add_one_left ha0 hb hx0 hx1.le
-  rw [Real.rpow_eq_rpow_sub_one_mul hx0 ha0.ne'] at hleft
+  rw [Real.rpow_eq_rpow_sub_one_mul ha0.ne'] at hleft
   have := (beta_pos ha0 hb).ne'
   linear_combination (norm := (field_simp; ring)) b * x * hdown - a * hleft
 

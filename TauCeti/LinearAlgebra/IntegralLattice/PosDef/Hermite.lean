@@ -89,7 +89,7 @@ theorem IsPosDef.minimum_le_rpow_mul_determinant_rpow (hL : L.IsPosDef) :
   rcases subsingleton_or_nontrivial L with hL0 | hL0
   · rw [minimum_eq_zero_of_subsingleton, Nat.cast_zero]
     positivity
-  exact Real.le_div_rpow_mul_rpow_of_pow_choose_two_mul_pow_le three_pos (by norm_num) hdet
+  exact Real.le_div_rpow_mul_rpow_of_pow_choose_two_mul_pow_le three_pos (by norm_num)
     finrank_pos.ne' (by exact_mod_cast h)
 
 end TauCeti.IntegralLattice

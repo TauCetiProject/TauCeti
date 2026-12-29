@@ -52,22 +52,22 @@ the natural power `y ^ (d - i)`, the form in which spectral values of polynomial
 For `0 ≤ X`, a lower bound `X ^ (1 / J) ≤ x` by a root gives `X ^ (s / J) ≤ x ^ s` for every
 `s ≥ 0`.
 
-For `n ≠ 0`, the `n`-th power of `x ^ (1 - 1/n)` is `x ^ (n - 1)` for nonnegative `x`, the form in
+For `n` and nonnegative `x`, the `n`-th power of `x ^ (1 - 1/n)` is `x ^ (n - 1)`, the form in
 which the volume factor `V ^ (1 - 1/n)` of an isoperimetric inequality is raised to the `n`-th
 power.
-For `n ≠ 0` and nonnegative `x`, a bound `n * x ^ (1 / n) ≤ t` on an `n`-th root gives
+For `n ≠ 0` and any real `x`, a bound `n * x ^ (1 / n) ≤ t` on an `n`-th root gives
 `x ≤ (t / n) ^ n`, the power form of an arithmetic-geometric mean inequality.
-Conversely, for `0 < b`, `0 ≤ a`, `0 ≤ D` and `n ≠ 0`, a bound
+Conversely, for `0 < b`, `0 ≤ a` and `n ≠ 0`, a bound
 `b ^ (n choose 2) m ^ n ≤ a ^ (n choose 2) D` gives `m ≤ (a / b) ^ ((n - 1) / 2) D ^ (1 / n)`, the
 root form of Hermite's inequality for the minimum of a form.
 
 Rescaling a power law: if `X ≤ N` and `C = C₀ N / R ^ α / 2`, then `C₀ (r / R) ^ α X ≤ 2 (C r ^ α)`
-for `r ≥ 0`, `R > 0` and `C₀ ≥ 0`.
+for `r ≥ 0`, `R ≥ 0` and `C₀ ≥ 0`.
 
 A natural power `b ^ n` with `1 ≤ b` and `n ≤ δ r` is at most `(b ^ δ) ^ r`, which turns a degree
 bound with a real factor `δ` into a bound by an `r`-th power.
 
-For a positive base `a`, the real powers `(a ^ (n + 1)) ^ B` and `(a ^ n) ^ C` multiply to
+For a nonnegative base `a`, the real powers `(a ^ (n + 1)) ^ B` and `(a ^ n) ^ C` multiply to
 `a ^ B * (a ^ (B + C)) ^ n`, a geometric term in `n`. This is how dyadic annuli are summed against
 a geometric series.
 For `1 ≤ b`, moving the exponent of `b ^ (s y)` to `s x` with `|x - y| ≤ L` costs at most the
@@ -81,7 +81,7 @@ the norm in the second derivative of `‖x‖ ^ s`.
 For `0 < x`, exponents add along a chain, `x ^ (b - a) x ^ (c - b) = x ^ (c - a)`, and a natural
 power `x ^ (n - j)` with `j ≤ n` enters such a chain as the real power `x ^ ((n : ℝ) - j)`. This
 is the bookkeeping of the diameter powers `h ^ (j - n/p)` in scaled Sobolev estimates.
-For `0 < x` and natural numbers `a ≤ b`, `(x ^ a / x ^ b) ^ M = x ^ (-(M |b - a|))`, the form of the
+For `x ≠ 0` and natural numbers `a ≤ b`, `(x ^ a / x ^ b) ^ M = x ^ (-(M |b - a|))`, the form of the
 off-diagonal decay `2 ^ (-M |j - k|)` between dyadic indices `j` and `k`.
 
 The geometric weight `(b ^ (-s)) ^ d` cancels the excess of the dyadic weight `b ^ (s (d + k))`
@@ -119,10 +119,11 @@ On a seminormed group, the truncated cusp `x ↦ min (‖x‖ ^ a) 1` is bounded
 On a normed group and for `x ≠ 0`, the truncated power `y ↦ max ‖x‖ ‖y‖ ^ p` is positive and
 continuous.
 
-A positive real raised to a finitely supported sum of exponents is the product of the powers:
-`a ^ (∑ᶠ i, f i) = ∏ᶠ i, a ^ f i`, the `finsum` form of `Real.rpow_sum_of_pos`.
-Likewise a real power of a finitely supported product of nonnegative reals is the product of the
-powers: `(∏ᶠ i, f i) ^ r = ∏ᶠ i, f i ^ r`.
+A positive real raised to a `finsum` of exponents is the `finprod` of the powers:
+`a ^ (∑ᶠ i, f i) = ∏ᶠ i, a ^ f i`, the `finsum` form of `Real.rpow_sum_of_pos` (with both sides
+equal to `1` when `f` has infinite support).
+Likewise a real power of a `finprod` of nonnegative reals is the `finprod` of the powers:
+`(∏ᶠ i, f i) ^ r = ∏ᶠ i, f i ^ r`.
 
 An exponential upper bound on a nonnegative base passes to its nonnegative real powers: if
 `0 ≤ A ≤ e^{-t}` and `0 ≤ c`, then `A ^ c ≤ e^{-c t}`. This is how a bound `|q| ≤ e^{-t}` on a
@@ -153,8 +154,8 @@ with the corresponding integral of `q`-th powers.
 
 ## Main results
 
-* `ENNReal.toReal_rpow_inv_toReal_pos`: positivity of `r ^ (1 / r)` for a nonzero exponent,
-  including the convention `∞ ^ (1 / ∞) = 1`.
+* `ENNReal.toReal_rpow_inv_toReal_pos`: positivity of `r ^ (1 / r)` for every `r : ℝ≥0∞`,
+  including the conventions `0 ^ (1 / 0) = 1` and `∞ ^ (1 / ∞) = 1`.
 
 * `Real.sum_mul_rpow_nonneg` and `Real.sum_mul_rpow_pos`: nonnegativity and positivity of
   finite weighted real-power sums on positive-weight support.
@@ -182,20 +183,20 @@ with the corresponding integral of `q`-th powers.
 * `Real.rpow_div_le_rpow_of_rpow_one_div_le`: `X ^ (1 / J) ≤ x → X ^ (s / J) ≤ x ^ s` for
   `0 ≤ X` and `0 ≤ s`.
 * `Real.rpow_one_sub_inv_natCast_pow`: `(x ^ (1 - 1/n)) ^ n = x ^ (n - 1)` for `0 ≤ x` and
-  `n ≠ 0`.
-* `Real.le_div_pow_of_mul_rpow_inv_le`: `n * x ^ (1 / n) ≤ t → x ≤ (t / n) ^ n` for `0 ≤ x`
+  every natural `n`.
+* `Real.le_div_pow_of_mul_rpow_inv_le`: `n * x ^ (1 / n) ≤ t → x ≤ (t / n) ^ n` for every real `x`
   and `n ≠ 0`.
 * `Real.le_div_rpow_mul_rpow_of_pow_choose_two_mul_pow_le`:
   `b ^ (n choose 2) m ^ n ≤ a ^ (n choose 2) D → m ≤ (a / b) ^ ((n - 1) / 2) D ^ (1 / n)` for
-  `0 < b`, `0 ≤ a`, `0 ≤ D` and `n ≠ 0`.
+  `0 < b`, `0 ≤ a` and `n ≠ 0`.
 * `Real.pow_le_rpow_pow_of_le_mul`: `b ^ n ≤ (b ^ δ) ^ r` when `1 ≤ b` and `n ≤ δ r`.
 * `Real.pow_succ_rpow_mul_pow_rpow`: `(a ^ (n + 1)) ^ B * (a ^ n) ^ C = a ^ B * (a ^ (B + C)) ^ n`
-  for `0 < a`.
+  for `0 ≤ a`.
 * `Real.rpow_mul_le_rpow_abs_mul_mul_rpow_mul`: `b ^ (s x) ≤ b ^ (|s| L) b ^ (s y)` when `1 ≤ b`
   and `|x - y| ≤ L`.
 * `Real.rpow_mul_mul_rpow_neg_mul_le_one`: `b ^ (s x) b ^ (-s y) ≤ 1` when `1 ≤ b`, `s ≤ 0` and
   `y ≤ x`.
-* `Real.pow_div_pow_pow_eq_rpow_of_le`: `(x ^ a / x ^ b) ^ M = x ^ (-(M |b - a|))` for `0 < x`
+* `Real.pow_div_pow_pow_eq_rpow_of_le`: `(x ^ a / x ^ b) ^ M = x ^ (-(M |b - a|))` for `x ≠ 0`
   and `a ≤ b`.
 * `Real.rpow_mul_natCast_le_of_mem_Ico`, `Real.rpow_mul_natCast_le_of_mem_Ico'`:
   `b ^ (s k) ≤ b ^ (|s| L) b ^ (s j)` and `b ^ (s j) ≤ b ^ (|s| L) b ^ (s k)` when `1 ≤ b` and
@@ -206,7 +207,7 @@ with the corresponding integral of `q`-th powers.
 * `Real.le_mul_rpow_neg_pow_of_rpow_mul_le`: `x ≤ K (b ^ (-s)) ^ j` when `b ^ (s j) x ≤ K` and
   `0 < b`.
 * `Real.rpow_le_rpow_abs`: `x ^ a ≤ R ^ |a|` for `0 ≤ x`, `x ≤ R` and `x⁻¹ ≤ R`.
-* `Real.rpow_le_rpow_abs_mul_rpow`: `a ^ p ≤ L ^ |p| b ^ p` for positive `a`, `b` with
+* `Real.rpow_le_rpow_abs_mul_rpow`: `a ^ p ≤ L ^ |p| b ^ p` for nonnegative `a`, `b` with
   `a ≤ L b` and `b ≤ L a`, and every real `p`.
 * `Real.rpow_le_one_add`: `x ^ y ≤ 1 + x` for `0 ≤ x` and `0 ≤ y ≤ 1`.
 * `Real.image_rpow_Ioo_zero_one`: a positive power maps the open unit interval onto itself.
@@ -222,9 +223,10 @@ with the corresponding integral of `q`-th powers.
   real power at both ends of the real line.
 * `Real.rpow_le_exp_neg_mul`: `A ^ c ≤ e^{-c t}` when `0 ≤ A ≤ e^{-t}` and `0 ≤ c`.
 * `Real.one_add_rpow_le_exp`: `(1 + r) ^ k ≤ e^{max k 0 · r}` for `0 ≤ r`.
-* `Real.rpow_eq_rpow_sub_one_mul`: `t ^ s = t ^ (s - 1) t` for `0 ≤ t` and `s ≠ 0`.
+* `Real.rpow_eq_rpow_sub_one_mul`: `t ^ s = t ^ (s - 1) t` for every real `t` and `s ≠ 0`.
 * `Real.rpow_one_sub_eq_inv_rpow_sub_one`: `t ^ (1 - s) = (t ^ (s - 1))⁻¹` for `0 ≤ t`.
 * `Real.mul_rpow_of_nonneg_left`: `(a t) ^ z = a ^ z t ^ z` for `0 ≤ a` and every real `t`.
+* `Real.div_rpow_of_nonneg_right`: `(r / c) ^ a = r ^ a / c ^ a` for `0 ≤ c` and every real `r`.
 * `Real.mul_rpow_mul_mul_rpow_of_add_eq_one`: `(t x) ^ a (t y) ^ b = t x ^ a y ^ b` for `0 ≤ t`
   and `a + b = 1`, for all real `x`, `y`, `a` and `b`.
 * `Real.rpow_rpow_mul_rpow_rpow_of_add_eq`: `(x ^ y) ^ a (x ^ z) ^ b = x ^ w` for `0 ≤ x` and
@@ -232,8 +234,8 @@ with the corresponding integral of `q`-th powers.
 * `Real.le_rpow_mul_rpow_of_le_of_le`: `P ≤ A` and `P ≤ B` give `P ≤ A ^ δ B ^ (1 - δ)` for
   `0 ≤ P` and `0 ≤ δ ≤ 1`.
 * `Real.le_mul_rpow_mul_rpow_of_le_of_le`: `P ≤ K a ^ e` and `P ≤ K a ^ (e - c) r` give
-  `P ≤ K a ^ (e - c θ) r ^ θ` for `0 ≤ P`, `0 ≤ K`, `0 < a`, `0 ≤ r` and `0 ≤ θ ≤ 1`.
-* `Real.exists_rpow_mul_eq_geomMean_rpow`: for `a, b, θ > 0` and `(1 - θ) r₀ + θ r₁ = 1`, a
+  `P ≤ K a ^ (e - c θ) r ^ θ` for `0 ≤ P`, `0 < a` and `0 ≤ θ ≤ 1`.
+* `Real.exists_rpow_mul_eq_geomMean_rpow`: for `a, b > 0` and `(1 - θ) r₀ + θ r₁ = 1`, a
   dilation factor `c > 0` turns `a`, `b` into `c ^ θ a = m ^ r₀` and `c ^ (θ - 1) b = m ^ r₁`,
   where `m = a ^ (1 - θ) b ^ θ`.
 * `Real.rpow_mul_mul_le_rpow_mul_rpow`: `s ^ p u ≤ M` gives `s ^ (p θ) u ≤ M ^ θ u ^ (1 - θ)` for
@@ -254,16 +256,14 @@ with the corresponding integral of `q`-th powers.
 * `Real.rpow_sub_mul_rpow_sub`: `x ^ (b - a) x ^ (c - b) = x ^ (c - a)` for `0 < x`.
 * `Real.pow_sub_eq_rpow_sub`: `x ^ (n - j) = x ^ ((n : ℝ) - j)` for natural numbers `j ≤ n`.
 * `Real.rpow_neg_natCast_eq_inv_pow`: `x ^ (-(n : ℝ)) = (x ^ n)⁻¹` for all `x : ℝ`, `n : ℕ`.
-* `Real.rpow_neg_natCast_add`: `x ^ (-(n + a)) = x⁻¹ ^ n x ^ (-a)` for `0 < x`.
+* `Real.rpow_neg_natCast_add`: `x ^ (-(n + a)) = x⁻¹ ^ n x ^ (-a)` for `x ≠ 0`.
 * `Real.pow_mul_rpow_neg_add`: `x ^ k x ^ (-(a + k)) = x ^ (-a)` for `x ≠ 0` and natural `k`.
 * `Real.rpow_mul_le_rpow_add_one`: `T ^ S * x ≤ R' ^ (S + 1)` for `0 < R' ≤ T`, `x ≤ T` and
   `S + 1 ≤ 0`.
 * `Function.HasFiniteSupport.hasFiniteMulSupport_fun_rpow`: real powers with finitely supported
   exponents have finite multiplicative support.
-* `Real.rpow_finsum_of_pos`: `a ^ (∑ᶠ i, f i) = ∏ᶠ i, a ^ f i` for `0 < a` and finitely supported
-  `f`.
-* `Real.finprod_rpow`: `(∏ᶠ i, f i) ^ r = ∏ᶠ i, f i ^ r` for nonnegative `f` with finite
-  multiplicative support.
+* `Real.rpow_finsum_of_pos`: `a ^ (∑ᶠ i, f i) = ∏ᶠ i, a ^ f i` for `0 < a` and any `f`.
+* `Real.finprod_rpow`: `(∏ᶠ i, f i) ^ r = ∏ᶠ i, f i ^ r` for any nonnegative `f`.
 * `Real.finsetProd_pow_rpow`: `(∏ i ∈ s, a i ^ n) ^ z = ∏ i ∈ s, a i ^ (n * z)` for `a i ≥ 0`.
 * `Real.le_sqrt_mul_rpow_sub_one_of_sq_le`: `x ≤ √B * d ^ (β - 1)` when
   `d ^ 2 * x ^ 2 ≤ B * d ^ (2 * β)` with `d > 0`, the step turning a mean-value bound on `d ^ 2 *
@@ -288,7 +288,7 @@ with the corresponding integral of `q`-th powers.
 * `TauCeti.continuous_max_norm_rpow`: for `x ≠ 0` the map `y ↦ max ‖x‖ ‖y‖ ^ p` is continuous.
 * `TauCeti.isGLB_mul_rpow_of_ne_zero`: a single nonzero power `P c ^ a` with `P ≥ 0` has
   infimum `0` on `(0, ∞)`.
-* `TauCeti.isGLB_mul_rpow_of_mul_le`: for `u < 0`, the infimum of `a c ^ u` over the scales
+* `TauCeti.isGLB_mul_rpow_of_mul_le`: for `u ≤ 0`, the infimum of `a c ^ u` over the scales
   `c > 0` with `B c ≤ e` is `a (B / e) ^ (-u)`, also when `B = 0`.
 -/
 
@@ -297,13 +297,15 @@ public section
 open Filter Topology Asymptotics
 
 open scoped ENNReal Real in
-/-- The base `r ^ (1 / r)` of the Gaussian constants is positive for every exponent `r ≠ 0`; for
-`r = ∞`, `ENNReal.toReal` reads it as `0 ^ 0 = 1`. -/
-theorem ENNReal.toReal_rpow_inv_toReal_pos {r : ℝ≥0∞} (hr : r ≠ 0) :
+/-- The base `r ^ (1 / r)` of the Gaussian constants is positive for every exponent `r : ℝ≥0∞`;
+for `r = 0` and `r = ∞`, `ENNReal.toReal` reads it as `0 ^ 0 = 1`. -/
+theorem ENNReal.toReal_rpow_inv_toReal_pos (r : ℝ≥0∞) :
     0 < r.toReal ^ (r⁻¹).toReal := by
+  rcases eq_or_ne r 0 with rfl | hr
+  · simp
   rcases eq_or_ne r ∞ with rfl | hr'
   · simp
-  · exact Real.rpow_pos_of_pos (ENNReal.toReal_pos hr hr') _
+  exact Real.rpow_pos_of_pos (ENNReal.toReal_pos hr hr') _
 
 namespace Real
 
@@ -449,35 +451,66 @@ theorem rpow_div_le_rpow_of_rpow_one_div_le {X x J s : ℝ} (hX : 0 ≤ X)
     X ^ (s / J) = (X ^ (1 / J)) ^ s := by rw [← rpow_mul hX, one_div_mul_eq_div]
     _ ≤ x ^ s := rpow_le_rpow (rpow_nonneg hX _) hx hs
 
-/-- For `n ≠ 0` and nonnegative `x`, the `n`-th power of `x ^ (1 - 1/n)` is `x ^ (n - 1)`. -/
-theorem rpow_one_sub_inv_natCast_pow {x : ℝ} (hx : 0 ≤ x) {n : ℕ} (hn : n ≠ 0) :
+/-- For nonnegative `x` and every natural `n`, the `n`-th power of `x ^ (1 - 1/n)` is
+`x ^ (n - 1)`; at `n = 0` both sides are `1`. -/
+theorem rpow_one_sub_inv_natCast_pow {x : ℝ} (hx : 0 ≤ x) (n : ℕ) :
     (x ^ (1 - (n : ℝ)⁻¹)) ^ n = x ^ (n - 1) := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp
   rw [← rpow_mul_natCast hx, sub_mul, inv_mul_cancel₀ (Nat.cast_ne_zero.2 hn), one_mul,
     ← Nat.cast_pred (Nat.pos_of_ne_zero hn), rpow_natCast]
 
-/-- If `n * x ^ (1 / n) ≤ t` for a nonnegative real `x` and `n ≠ 0`, then `x ≤ (t / n) ^ n`. This
-turns an arithmetic-geometric mean bound on an `n`-th root, such as `n * (det A) ^ (1 / n) ≤ tr A`,
-into the power form `det A ≤ (tr A / n) ^ n`. -/
-theorem le_div_pow_of_mul_rpow_inv_le {x t : ℝ} {k : ℕ} (hk : k ≠ 0) (hx : 0 ≤ x)
+/-- If `k * x ^ (1 / k) ≤ t` for a real `x` and `k ≠ 0`, then `x ≤ (t / k) ^ k`. This turns an
+arithmetic-geometric mean bound on a `k`-th root, such as `n * (det A) ^ (1 / n) ≤ tr A`, into the
+power form `det A ≤ (tr A / n) ^ n`. -/
+theorem le_div_pow_of_mul_rpow_inv_le {x t : ℝ} {k : ℕ} (hk : k ≠ 0)
     (h : k * x ^ (k : ℝ)⁻¹ ≤ t) : x ≤ (t / k) ^ k := by
-  rw [← rpow_inv_natCast_pow hx hk]
-  exact pow_le_pow_left₀ (rpow_nonneg hx _) ((le_div_iff₀' (by positivity)).2 h) _
+  rcases le_or_gt 0 x with hx | hx
+  · rw [← rpow_inv_natCast_pow hx hk]
+    exact pow_le_pow_left₀ (rpow_nonneg hx _) ((le_div_iff₀' (by positivity)).2 h) _
+  · rcases eq_or_ne k 1 with rfl | hk1
+    · simpa using h
+    have hk2 : (2 : ℝ) ≤ k := by exact_mod_cast (by omega : 2 ≤ k)
+    have hpow : 0 ≤ x ^ (k : ℝ)⁻¹ := by
+      rw [rpow_def_of_neg hx]
+      refine mul_nonneg (exp_pos _).le (cos_nonneg_of_mem_Icc
+        ⟨le_trans (neg_nonpos.2 (by positivity)) (by positivity), ?_⟩)
+      rw [inv_mul_eq_div]
+      exact div_le_div_of_nonneg_left pi_pos.le zero_lt_two hk2
+    have ht : 0 ≤ t := le_trans (by positivity) h
+    exact hx.le.trans (by positivity)
 
-/-- Taking `n`-th roots in an inequality of Hermite's shape: if `0 < b`, `0 ≤ a`, `0 ≤ D`,
-`n ≠ 0` and `b ^ (n choose 2) * m ^ n ≤ a ^ (n choose 2) * D`, then
+/-- Taking `n`-th roots in an inequality of Hermite's shape: if `0 < b`, `0 ≤ a`, `n ≠ 0` and
+`b ^ (n choose 2) * m ^ n ≤ a ^ (n choose 2) * D`, then
 `m ≤ (a / b) ^ ((n - 1) / 2) * D ^ (1 / n)`. With `a = 4` and `b = 3` this turns
 `3 ^ (n choose 2) (min A) ^ n ≤ 4 ^ (n choose 2) det A` into Hermite's bound on the minimum. -/
 theorem le_div_rpow_mul_rpow_of_pow_choose_two_mul_pow_le {a b m D : ℝ} {n : ℕ} (hb : 0 < b)
-    (ha : 0 ≤ a) (hD : 0 ≤ D) (hn : n ≠ 0) (h : b ^ n.choose 2 * m ^ n ≤ a ^ n.choose 2 * D) :
+    (ha : 0 ≤ a) (hn : n ≠ 0) (h : b ^ n.choose 2 * m ^ n ≤ a ^ n.choose 2 * D) :
     m ≤ (a / b) ^ (((n : ℝ) - 1) / 2) * D ^ (1 / (n : ℝ)) := by
-  refine le_of_pow_le_pow_left₀ hn (by positivity) ?_
-  have hexp : ((n : ℝ) - 1) / 2 * n = (n.choose 2 : ℕ) := by
-    rw [Nat.cast_choose_two]
-    ring
-  rw [mul_pow, ← rpow_mul_natCast (div_nonneg ha hb.le), ← rpow_mul_natCast hD, hexp,
-    one_div_mul_cancel (Nat.cast_ne_zero.mpr hn), rpow_one, rpow_natCast, div_pow,
-    div_mul_eq_mul_div, le_div_iff₀ (by positivity), mul_comm]
-  exact h
+  rcases le_or_gt 0 D with hD | hD
+  · refine le_of_pow_le_pow_left₀ hn (by positivity) ?_
+    have hexp : ((n : ℝ) - 1) / 2 * n = (n.choose 2 : ℕ) := by
+      rw [Nat.cast_choose_two]
+      ring
+    rw [mul_pow, ← rpow_mul_natCast (div_nonneg ha hb.le), ← rpow_mul_natCast hD, hexp,
+      one_div_mul_cancel (Nat.cast_ne_zero.mpr hn), rpow_one, rpow_natCast, div_pow,
+      div_mul_eq_mul_div, le_div_iff₀ (by positivity), mul_comm]
+    exact h
+  · rcases eq_or_ne n 1 with rfl | hn1
+    · simpa using h
+    have hm : m ≤ 0 := by
+      by_contra! hm
+      have h1 : 0 < b ^ n.choose 2 * m ^ n := by positivity
+      have h2 : a ^ n.choose 2 * D ≤ 0 := mul_nonpos_of_nonneg_of_nonpos (by positivity) hD.le
+      linarith
+    have hn2 : (2 : ℝ) ≤ n := by exact_mod_cast (by omega : 2 ≤ n)
+    have hDpow : 0 ≤ D ^ (1 / (n : ℝ)) := by
+      rw [rpow_def_of_neg hD]
+      refine mul_nonneg (exp_pos _).le (cos_nonneg_of_mem_Icc
+        ⟨le_trans (neg_nonpos.2 (by positivity)) (by positivity), ?_⟩)
+      rw [one_div_mul_eq_div]
+      exact div_le_div_of_nonneg_left pi_pos.le zero_lt_two hn2
+    exact hm.trans (mul_nonneg (rpow_nonneg (div_nonneg ha hb.le) _) hDpow)
 
 /-- A natural power `b ^ n` with `1 ≤ b` and `n ≤ δ r` is at most `(b ^ δ) ^ r`. This converts a
 degree bound `n ≤ δ r` with a real factor `δ` into a bound by an `r`-th power. -/
@@ -486,11 +519,19 @@ theorem pow_le_rpow_pow_of_le_mul {b δ : ℝ} (hb : 1 ≤ b) {n r : ℕ} (hn : 
   rw [← rpow_mul_natCast (by linarith), ← rpow_natCast]
   exact rpow_le_rpow_of_exponent_le hb hn
 
-/-- Real powers of consecutive natural powers of a positive base combine into a geometric term:
+/-- Real powers of consecutive natural powers of a nonnegative base combine into a geometric term:
 `(a ^ (n + 1)) ^ B * (a ^ n) ^ C = a ^ B * (a ^ (B + C)) ^ n`. This is the form in which the
 contributions of the annuli `a ^ n ≤ r < a ^ (n + 1)` are compared with a geometric series. -/
-theorem pow_succ_rpow_mul_pow_rpow {a : ℝ} (ha : 0 < a) (B C : ℝ) (n : ℕ) :
+theorem pow_succ_rpow_mul_pow_rpow {a : ℝ} (ha : 0 ≤ a) (B C : ℝ) (n : ℕ) :
     (a ^ (n + 1)) ^ B * (a ^ n) ^ C = a ^ B * (a ^ (B + C)) ^ n := by
+  rcases ha.eq_or_lt with rfl | ha
+  · rcases eq_or_ne n 0 with rfl | hn
+    · simp
+    rcases eq_or_ne B 0 with rfl | hB
+    · rcases eq_or_ne C 0 with rfl | hC
+      · simp
+      · simp [zero_pow hn, zero_rpow hC]
+    · simp [zero_pow (Nat.succ_ne_zero n), zero_rpow hB]
   rw [← rpow_natCast_mul ha.le, ← rpow_natCast_mul ha.le, ← rpow_add ha,
     ← rpow_mul_natCast ha.le, ← rpow_add ha]
   congr 1
@@ -586,10 +627,16 @@ theorem rpow_le_rpow_abs {x R : ℝ} (hx : 0 ≤ x) (hxR : x ≤ R) (hinvR : x�
          _ ≤ R ^ (-a) := rpow_le_rpow (inv_nonneg.mpr hx) hinvR (neg_nonneg.mpr ha.le)
          _ = R ^ |a| := by rw [abs_of_neg ha]
 
-/-- Comparable positive numbers have comparable real powers: if `a ≤ L b` and `b ≤ L a` for
-positive `a` and `b`, then `a ^ p ≤ L ^ |p| b ^ p` for every real exponent `p`. -/
-theorem rpow_le_rpow_abs_mul_rpow {a b L : ℝ} (ha : 0 < a) (hb : 0 < b) (hab : a ≤ L * b)
+/-- Comparable nonnegative numbers have comparable real powers: if `a ≤ L b` and `b ≤ L a` for
+nonnegative `a` and `b`, then `a ^ p ≤ L ^ |p| b ^ p` for every real exponent `p`. -/
+theorem rpow_le_rpow_abs_mul_rpow {a b L : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) (hab : a ≤ L * b)
     (hba : b ≤ L * a) (p : ℝ) : a ^ p ≤ L ^ |p| * b ^ p := by
+  rcases ha.eq_or_lt with rfl | ha
+  · obtain rfl : b = 0 := le_antisymm (by simpa using hba) hb
+    rcases eq_or_ne p 0 with rfl | hp <;> simp [zero_rpow, *]
+  rcases hb.eq_or_lt with rfl | hb
+  · exfalso
+    linarith
   have h := Real.rpow_le_rpow_abs (div_pos ha hb).le ((div_le_iff₀ hb).2 hab)
     (by rwa [inv_div, div_le_iff₀ ha]) p
   rwa [Real.div_rpow ha.le hb.le, div_le_iff₀ (Real.rpow_pos_of_pos hb p)] at h
@@ -714,11 +761,13 @@ theorem one_add_rpow_le_exp {r : ℝ} (hr : 0 ≤ r) (k : ℝ) :
         rpow_le_rpow (by linarith) (by linarith [add_one_le_exp r]) (le_max_right _ _)
     _ = exp (max k 0 * r) := by rw [← exp_mul, mul_comm]
 
-/-- Peeling one factor off a real power: `t ^ s = t ^ (s - 1) * t` for `0 ≤ t` and `s ≠ 0`. Unlike
-`Real.rpow_sub_one`, it needs no `t ≠ 0`: at `t = 0` both sides are `0`. -/
-theorem rpow_eq_rpow_sub_one_mul {t s : ℝ} (ht : 0 ≤ t) (hs : s ≠ 0) :
+/-- Peeling one factor off a real power: `t ^ s = t ^ (s - 1) * t` for every real `t` and
+`s ≠ 0`. Unlike `Real.rpow_sub_one`, it needs no `t ≠ 0`: at `t = 0` both sides are `0`. -/
+theorem rpow_eq_rpow_sub_one_mul {t s : ℝ} (hs : s ≠ 0) :
     t ^ s = t ^ (s - 1) * t := by
-  rw [← rpow_add_one' ht (by rwa [sub_add_cancel]), sub_add_cancel]
+  rcases eq_or_ne t 0 with rfl | ht
+  · simp [zero_rpow hs]
+  rw [← rpow_add_one ht, sub_add_cancel]
 
 /-- A real power with exponent `1 - s` is the inverse of the power with exponent `s - 1`:
 `t ^ (1 - s) = (t ^ (s - 1))⁻¹` for `0 ≤ t`. -/
@@ -739,6 +788,13 @@ theorem mul_rpow_of_nonneg_left {a : ℝ} (ha : 0 ≤ a) (t z : ℝ) :
     · rw [rpow_def_of_neg (mul_neg_of_pos_of_neg ha ht), rpow_def_of_neg ht, rpow_def_of_pos ha,
         log_mul ha.ne' ht.ne, add_mul, exp_add]
       ring
+
+/-- Dividing the base of a real power by a nonnegative number divides the power by the same power
+of that number, whatever the sign of the base. Mathlib's `Real.div_rpow` needs a nonnegative
+numerator as well. -/
+theorem div_rpow_of_nonneg_right {c : ℝ} (hc : 0 ≤ c) (r a : ℝ) :
+    (r / c) ^ a = r ^ a / c ^ a := by
+  rw [div_eq_inv_mul, mul_rpow_of_nonneg_left (inv_nonneg.2 hc), inv_rpow hc, div_eq_inv_mul]
 
 /-- A common factor `t ≥ 0` comes out of a product of two real powers whose exponents sum to `1`:
 `(t x) ^ a (t y) ^ b = t (x ^ a y ^ b)` for all real `x`, `y`, `a` and `b` with `a + b = 1`. For
@@ -774,10 +830,14 @@ theorem le_rpow_mul_rpow_of_le_of_le {P A B δ : ℝ} (hP : 0 ≤ P) (hA : P ≤
         (rpow_nonneg (hP.trans hA) _)
 
 /-- **Interpolating a size bound with a Lipschitz-type bound.** If `0 ≤ P ≤ K a ^ e` and
-`P ≤ K a ^ (e - c) r`, then `P ≤ K a ^ (e - c θ) r ^ θ` for every `0 ≤ θ ≤ 1`. -/
-theorem le_mul_rpow_mul_rpow_of_le_of_le {P K a e c r θ : ℝ} (hP : 0 ≤ P) (hK : 0 ≤ K)
-    (ha : 0 < a) (hr : 0 ≤ r) (hθ₀ : 0 ≤ θ) (hθ₁ : θ ≤ 1) (h₁ : P ≤ K * a ^ e)
+`P ≤ K a ^ (e - c) r` with `0 < a`, then `P ≤ K a ^ (e - c θ) r ^ θ` for every `0 ≤ θ ≤ 1`. -/
+theorem le_mul_rpow_mul_rpow_of_le_of_le {P K a e c r θ : ℝ} (hP : 0 ≤ P)
+    (ha : 0 < a) (hθ₀ : 0 ≤ θ) (hθ₁ : θ ≤ 1) (h₁ : P ≤ K * a ^ e)
     (h₂ : P ≤ K * a ^ (e - c) * r) : P ≤ K * a ^ (e - c * θ) * r ^ θ := by
+  have hK : 0 ≤ K := nonneg_of_mul_nonneg_left (hP.trans h₁) (rpow_pos_of_pos ha e)
+  rcases hK.eq_or_lt with rfl | hKpos
+  · simpa using h₁
+  have hr : 0 ≤ r := nonneg_of_mul_nonneg_right (hP.trans h₂) (by positivity)
   calc P ≤ (K * a ^ e) ^ (1 - θ) * (K * (a ^ (e - c) * r)) ^ θ := by
         simpa [sub_sub_cancel, mul_assoc] using
           le_rpow_mul_rpow_of_le_of_le hP h₁ h₂ (sub_nonneg.2 hθ₁) (by linarith)
@@ -789,13 +849,19 @@ theorem le_mul_rpow_mul_rpow_of_le_of_le {P K a e c r θ : ℝ} (hP : 0 ≤ P) (
         rw [← rpow_mul ha.le, ← rpow_mul ha.le, ← rpow_add ha]
         ring_nf
 
-/-- **Balancing a geometric mean.** Given `a, b > 0`, `θ > 0` and `(1 - θ) r₀ + θ r₁ = 1`, some
-`c > 0` satisfies `c ^ θ a = m ^ r₀` and `c ^ (θ - 1) b = m ^ r₁` for the geometric mean
+/-- **Balancing a geometric mean.** Given `a, b > 0` and `(1 - θ) r₀ + θ r₁ = 1`, some `c > 0`
+satisfies `c ^ θ a = m ^ r₀` and `c ^ (θ - 1) b = m ^ r₁` for the geometric mean
 `m = a ^ (1 - θ) b ^ θ`. -/
-theorem exists_rpow_mul_eq_geomMean_rpow {a b θ : ℝ} (ha : 0 < a) (hb : 0 < b) (hθ : 0 < θ)
+theorem exists_rpow_mul_eq_geomMean_rpow {a b θ : ℝ} (ha : 0 < a) (hb : 0 < b)
     {r₀ r₁ : ℝ} (hr : (1 - θ) * r₀ + θ * r₁ = 1) :
     ∃ c : ℝ, 0 < c ∧ c ^ θ * a = (a ^ (1 - θ) * b ^ θ) ^ r₀ ∧
       c ^ (θ - 1) * b = (a ^ (1 - θ) * b ^ θ) ^ r₁ := by
+  rcases eq_or_ne θ 0 with rfl | hθ
+  · have hr₀ : r₀ = 1 := by linarith
+    refine ⟨b / a ^ r₁, by positivity, ?_, ?_⟩
+    · simp [hr₀]
+    · simp only [zero_sub, rpow_neg_one, inv_div, sub_zero, rpow_one, rpow_zero, mul_one]
+      exact div_mul_cancel₀ _ hb.ne'
   set m := a ^ (1 - θ) * b ^ θ with hm_def
   have hm : 0 < m := by positivity
   have hlog : log m = (1 - θ) * log a + θ * log b := by
@@ -873,10 +939,12 @@ theorem rpow_mul_le_rpow_add_one {T S R' x : ℝ} (hR' : 0 < R') (hTR' : R' ≤ 
     _ = T ^ (S + 1) := (rpow_add_one hT.ne' S).symm
     _ ≤ R' ^ (S + 1) := rpow_le_rpow_of_nonpos hR' hTR' hS1
 
-/-- The limit of the ratio `D ^ n / (n ω (D ^ n - ρ ^ n))` as `D → ∞` is `(n ω)⁻¹`, for every real
-`ρ` and `n ≠ 0`. -/
-theorem tendsto_pow_div_mul_sub_pow_atTop {n : ℕ} {ω : ℝ} (hn0 : n ≠ 0) (ρ : ℝ) :
+/-- The limit of the ratio `D ^ n / (n ω (D ^ n - ρ ^ n))` as `D → ∞` is `(n ω)⁻¹`, for every
+natural `n` and real `ω`, `ρ` (at `n = 0` both sides vanish). -/
+theorem tendsto_pow_div_mul_sub_pow_atTop (n : ℕ) (ω ρ : ℝ) :
     Tendsto (fun D : ℝ => D ^ n / (n * ω * (D ^ n - ρ ^ n))) atTop (𝓝 ((n * ω)⁻¹)) := by
+  rcases eq_or_ne n 0 with rfl | hn0
+  · simp
   have h₁ : Tendsto (fun D : ℝ => (ρ / D) ^ n) atTop (𝓝 0) := by
     have h := ((tendsto_const_nhds (x := ρ)).div_atTop tendsto_id).pow n
     rwa [zero_pow hn0] at h
@@ -926,10 +994,10 @@ theorem pow_sub_eq_rpow_sub (x : ℝ) {j n : ℕ} (hjn : j ≤ n) : x ^ (n - j) 
   rw [← rpow_natCast, Nat.cast_sub hjn]
 
 /-- Splitting a negative exponent into a natural and a real part:
-`x ^ (-(n + a)) = x⁻¹ ^ n x ^ (-a)` for `0 < x`. -/
-theorem rpow_neg_natCast_add {x : ℝ} (hx : 0 < x) (n : ℕ) (a : ℝ) :
+`x ^ (-(n + a)) = x⁻¹ ^ n x ^ (-a)` for `x ≠ 0`. -/
+theorem rpow_neg_natCast_add {x : ℝ} (hx : x ≠ 0) (n : ℕ) (a : ℝ) :
     x ^ (-((n : ℝ) + a)) = x⁻¹ ^ n * x ^ (-a) := by
-  rw [neg_add, rpow_add hx, rpow_neg hx.le, rpow_natCast, inv_pow]
+  rw [neg_add, add_comm, ← sub_eq_add_neg, rpow_sub_natCast hx, div_eq_mul_inv, ← inv_pow, mul_comm]
 
 /-- A natural power cancels against the same part of a negative exponent:
 `x ^ k x ^ (-(a + k)) = x ^ (-a)` for `x ≠ 0`. -/
@@ -937,13 +1005,14 @@ theorem pow_mul_rpow_neg_add {x : ℝ} (hx : x ≠ 0) (a : ℝ) (k : ℕ) :
     x ^ k * x ^ (-(a + k)) = x ^ (-a) := by
   rw [show -a = -(a + k) + k by ring, rpow_add_natCast hx, mul_comm]
 
-/-- For `0 < x` and natural numbers `a ≤ b`, `(x ^ a / x ^ b) ^ M = x ^ (-(M |b - a|))`. -/
-theorem pow_div_pow_pow_eq_rpow_of_le {x : ℝ} (hx : 0 < x) {a b : ℕ} (hab : a ≤ b) (M : ℕ) :
+/-- For `x ≠ 0` and natural numbers `a ≤ b`, `(x ^ a / x ^ b) ^ M = x ^ (-(M |b - a|))`. -/
+theorem pow_div_pow_pow_eq_rpow_of_le {x : ℝ} (hx : x ≠ 0) {a b : ℕ} (hab : a ≤ b) (M : ℕ) :
     (x ^ a / x ^ b) ^ M = x ^ (-(M * |(b : ℝ) - a|)) := by
-  rw [abs_of_nonneg (sub_nonneg.2 (by exact_mod_cast hab)), ← rpow_natCast _ M, ← rpow_natCast x a,
-    ← rpow_natCast x b, ← rpow_sub hx, ← rpow_mul hx.le]
+  rw [abs_of_nonneg (sub_nonneg.2 (by exact_mod_cast hab)), ← Nat.cast_sub hab, ← Nat.cast_mul,
+    rpow_neg_natCast_eq_inv_pow, mul_comm M, pow_mul, ← inv_pow]
   congr 1
-  ring
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hab
+  rw [Nat.add_sub_cancel_left, pow_add, div_mul_eq_div_div, div_self (pow_ne_zero a hx), one_div]
 
 /-- If `a * b ≤ K` and `t⁻¹ ≤ c * b ^ q` with `a, b ≥ 0`, `t > 0` and `q ≥ 0`, then
 `a ^ q ≤ K ^ q * c * t`. -/
@@ -964,22 +1033,17 @@ theorem rpow_le_mul_of_mul_le_of_inv_le {a b K c t q : ℝ} (hq : 0 ≤ q)
     _ ≤ K ^ q * (c * t) := by gcongr
     _ = K ^ q * c * t := by ring
 
-/-- Dividing the base of a real power by a positive number divides the power by the same power
-of that number, whatever the sign of the base. Mathlib's `Real.div_rpow` needs a nonnegative
-base. -/
-theorem div_rpow_of_pos_right {c : ℝ} (hc : 0 < c) (r a : ℝ) :
-    (r / c) ^ a = r ^ a / c ^ a := by
-  rcases lt_or_ge r 0 with hr | hr
-  · rw [rpow_def_of_neg hr, rpow_def_of_neg (div_neg_of_neg_of_pos hr hc),
-      rpow_def_of_pos hc, log_div hr.ne hc.ne', sub_mul, exp_sub]
-    ring
-  · exact div_rpow hr hc.le a
-
 /-- Rescaling a power law: if `X ≤ N` and `C = C₀ N / R ^ α / 2`, then
-`C₀ (r / R) ^ α X ≤ 2 (C r ^ α)` for `r ≥ 0`, `R > 0` and `C₀ ≥ 0`. -/
-lemma mul_rpow_div_mul_le_two_mul {α C₀ N R r X C : ℝ} (hC₀ : 0 ≤ C₀) (hr : 0 ≤ r)
-    (hR : 0 < R) (hX : X ≤ N) (hC : C = C₀ * N / R ^ α / 2) :
-    C₀ * (r / R) ^ α * X ≤ 2 * (C * r ^ α) :=
+`C₀ (r / R) ^ α X ≤ 2 (C r ^ α)` for `r ≥ 0`, `R ≥ 0` and `C₀ ≥ 0`. -/
+theorem mul_rpow_div_mul_le_two_mul {α C₀ N R r X C : ℝ} (hC₀ : 0 ≤ C₀) (hr : 0 ≤ r)
+    (hR : 0 ≤ R) (hX : X ≤ N) (hC : C = C₀ * N / R ^ α / 2) :
+    C₀ * (r / R) ^ α * X ≤ 2 * (C * r ^ α) := by
+  rcases hR.eq_or_lt with rfl | hR
+  · rcases eq_or_ne α 0 with rfl | hα
+    · simp only [rpow_zero, mul_one, div_one] at hC ⊢
+      rw [hC]
+      linarith [mul_le_mul_of_nonneg_left hX hC₀]
+    · simp [hC, zero_rpow hα]
   calc _ ≤ C₀ * (r / R) ^ α * N := by gcongr
     _ = 2 * (C * r ^ α) := by rw [hC, div_rpow hr hR.le]; field_simp
 
@@ -1131,20 +1195,45 @@ theorem Function.HasFiniteSupport.hasFiniteMulSupport_fun_rpow {α : Type*} (g :
     {f : α → ℝ} (hf : f.HasFiniteSupport) : (fun i ↦ g i ^ f i).HasFiniteMulSupport :=
   hf.subset fun i hi h ↦ hi (by simp [h])
 
-/-- A positive real raised to a finitely supported sum is the product of the powers. -/
-theorem Real.rpow_finsum_of_pos {α : Type*} {a : ℝ} (ha : 0 < a) {f : α → ℝ}
-    (hf : f.HasFiniteSupport) : a ^ (∑ᶠ i, f i) = ∏ᶠ i, a ^ f i := by
-  rw [finsum_eq_sum f hf, finprod_eq_prod_of_mulSupport_subset _ (s := hf.toFinset)
-    fun i hi ↦ hf.mem_toFinset.mpr fun h ↦ hi (by simp [h]), Real.rpow_sum_of_pos ha]
+/-- A positive real raised to a `finsum` is the `finprod` of the powers; if `f` has infinite
+support, both sides equal `1`. -/
+theorem Real.rpow_finsum_of_pos {α : Type*} {a : ℝ} (ha : 0 < a) (f : α → ℝ) :
+    a ^ (∑ᶠ i, f i) = ∏ᶠ i, a ^ f i := by
+  by_cases hf : f.HasFiniteSupport
+  · rw [finsum_eq_sum f hf, finprod_eq_prod_of_mulSupport_subset _ (s := hf.toFinset)
+      fun i hi ↦ hf.mem_toFinset.mpr fun h ↦ hi (by simp [h]), Real.rpow_sum_of_pos ha]
+  · rw [finsum_of_infinite_support hf, Real.rpow_zero]
+    rcases eq_or_ne a 1 with rfl | ha1
+    · simp
+    have hinf : (Function.mulSupport fun i ↦ a ^ f i).Infinite := by
+      have hsupp : (Function.mulSupport fun i ↦ a ^ f i) = Function.support f := by
+        ext i
+        simp only [Function.mem_mulSupport, Function.mem_support, ne_eq]
+        rw [← Real.rpow_zero a, Real.rpow_right_inj ha ha1]
+      rwa [hsupp]
+    exact (finprod_of_infinite_mulSupport hinf).symm
 
-/-- A real power of a finitely supported product of nonnegative reals is the product of the
-powers, the real-exponent form of `finprod_pow`. -/
-theorem Real.finprod_rpow {α : Type*} {f : α → ℝ} (hf : f.HasFiniteMulSupport)
-    (h0 : ∀ i, 0 ≤ f i) (r : ℝ) : (∏ᶠ i, f i) ^ r = ∏ᶠ i, f i ^ r := by
-  rw [finprod_eq_prod_of_mulSupport_subset _ hf.coe_toFinset.ge,
-    finprod_eq_prod_of_mulSupport_subset _ (s := hf.toFinset)
-      fun i hi ↦ hf.mem_toFinset.mpr fun h ↦ hi (by simp [h]),
-    Real.finsetProd_rpow _ _ fun i _ ↦ h0 i]
+/-- A real power of a `finprod` of nonnegative reals is the `finprod` of the powers, the
+real-exponent form of `finprod_pow`; if `f` has infinite multiplicative support, both sides equal
+`1`. -/
+theorem Real.finprod_rpow {α : Type*} {f : α → ℝ} (h0 : ∀ i, 0 ≤ f i) (r : ℝ) :
+    (∏ᶠ i, f i) ^ r = ∏ᶠ i, f i ^ r := by
+  by_cases hf : f.HasFiniteMulSupport
+  · rw [finprod_eq_prod_of_mulSupport_subset _ hf.coe_toFinset.ge,
+      finprod_eq_prod_of_mulSupport_subset _ (s := hf.toFinset)
+        fun i hi ↦ hf.mem_toFinset.mpr fun h ↦ hi (by simp [h]),
+      Real.finsetProd_rpow _ _ fun i _ ↦ h0 i]
+  · rw [finprod_of_infinite_mulSupport hf, Real.one_rpow]
+    rcases eq_or_ne r 0 with rfl | hr
+    · simp
+    have hinf : (Function.mulSupport fun i ↦ f i ^ r).Infinite := by
+      have hsupp : (Function.mulSupport fun i ↦ f i ^ r) = Function.mulSupport f := by
+        ext i
+        simp only [Function.mem_mulSupport, ne_eq]
+        nth_rw 1 [← Real.one_rpow r]
+        rw [Real.rpow_left_inj (h0 i) zero_le_one hr]
+      rwa [hsupp]
+    exact (finprod_of_infinite_mulSupport hinf).symm
 
 /-- `(∏ i ∈ s, a i ^ n) ^ z = ∏ i ∈ s, a i ^ (n * z)` for a family `a` that is nonnegative on `s`,
 a natural number `n` and a real exponent `z`. -/
@@ -1191,12 +1280,18 @@ theorem exp_neg_mul_abs_isLittleO_abs_rpow_cocompact {a : ℝ} (ha : 0 < a) (s :
     (isLittleO_exp_neg_mul_rpow_atTop ha s).comp_tendsto
       (tendsto_norm_cocompact_atTop (E := ℝ))
 
-/-- For `x ≥ 1` and `0 < q ≤ 1`, if `k ≥ B * log x` then `x^d * q^k` is
+/-- For `x ≥ 1` and `0 ≤ q ≤ 1`, if `k ≥ B * log x` then `x^d * q^k` is
 at most `x^e` for any `e ≥ d + B * log q`. -/
 theorem rpow_mul_pow_le_rpow_of_log_le {x q B d e : ℝ} {k : ℕ} (hx : 1 ≤ x)
-    (hq : 0 < q) (hq' : q ≤ 1) (hk : B * Real.log x ≤ k) (he : d + B * Real.log q ≤ e) :
+    (hq : 0 ≤ q) (hq' : q ≤ 1) (hk : B * Real.log x ≤ k) (he : d + B * Real.log q ≤ e) :
     x ^ d * q ^ k ≤ x ^ e := by
   have hx₀ : 0 < x := zero_lt_one.trans_le hx
+  rcases hq.eq_or_lt with rfl | hq
+  · rw [Real.log_zero, mul_zero, add_zero] at he
+    rcases eq_or_ne k 0 with rfl | hk0
+    · simpa using Real.rpow_le_rpow_of_exponent_le hx he
+    · rw [zero_pow hk0, mul_zero]
+      exact Real.rpow_nonneg hx₀.le e
   have hlog := Real.log_nonneg hx
   have hqlog := Real.log_nonpos hq.le hq'
   rw [← Real.rpow_natCast, Real.rpow_def_of_pos hx₀, Real.rpow_def_of_pos hq,
@@ -1213,7 +1308,7 @@ theorem continuousOn_rpow_mul_comp_add {c p q φ : ℝ} {g : ℝ → ℝ} (hg : 
       continuousOn_const))
 
 /-- The truncated cusp `min (‖x‖ ^ a) 1` has absolute value at most `1`. -/
-theorem abs_min_norm_rpow_one_le_one {E : Type*} [SeminormedAddCommGroup E] (a : ℝ) (x : E) :
+theorem abs_min_norm_rpow_one_le_one {E : Type*} [SeminormedAddGroup E] (a : ℝ) (x : E) :
     |min (‖x‖ ^ a) 1| ≤ 1 := by
   rw [abs_of_nonneg (le_min (by positivity) zero_le_one)]
   exact min_le_right _ _
@@ -1241,12 +1336,23 @@ theorem isGLB_mul_rpow_of_ne_zero {P a : ℝ} (ha : a ≠ 0) (hP : 0 ≤ P) :
   have h := (isGLB_Ioi (a := (0 : ℝ))).mul_left hP
   rwa [← himg, Set.image_image, mul_zero] at h
 
-/-- For `u < 0`, `a ≥ 0`, `B ≥ 0` and `e > 0`, the infimum of `a c ^ u` over the scales `c > 0`
+/-- For `u ≤ 0`, `a ≥ 0`, `B ≥ 0` and `e > 0`, the infimum of `a c ^ u` over the scales `c > 0`
 with `B c ≤ e` is `a (B / e) ^ (-u)`. For `B > 0` it is attained at the largest admissible scale
-`c = e / B`; for `B = 0` every scale is admissible and the infimum `0` is approached as `c → ∞`. -/
-theorem isGLB_mul_rpow_of_mul_le {a u B e : ℝ} (ha : 0 ≤ a) (hu : u < 0) (hB : 0 ≤ B)
+`c = e / B`; for `B = 0` every scale is admissible and the infimum is approached as `c → ∞`
+(or attained everywhere when `u = 0`). -/
+theorem isGLB_mul_rpow_of_mul_le {a u B e : ℝ} (ha : 0 ≤ a) (hu : u ≤ 0) (hB : 0 ≤ B)
     (he : 0 < e) :
     IsGLB ((fun c ↦ a * c ^ u) '' {c | 0 < c ∧ B * c ≤ e}) (a * (B / e) ^ (-u)) := by
+  rcases hu.eq_or_lt with rfl | hu
+  · have hne : ({c : ℝ | 0 < c ∧ B * c ≤ e}).Nonempty := by
+      refine ⟨e / (B + 1), by positivity, ?_⟩
+      rw [mul_div_assoc', div_le_iff₀ (by positivity)]
+      nlinarith
+    have himg : (fun c : ℝ ↦ a * c ^ (0 : ℝ)) '' {c | 0 < c ∧ B * c ≤ e} = {a} := by
+      ext y
+      simp [hne, eq_comm]
+    rw [himg, neg_zero, Real.rpow_zero, mul_one]
+    exact isGLB_singleton
   rcases hB.eq_or_lt with rfl | hB
   · have hS : {c : ℝ | 0 < c ∧ 0 * c ≤ e} = Set.Ioi 0 := by
       ext c
@@ -1264,13 +1370,17 @@ theorem isGLB_mul_rpow_of_mul_le {a u B e : ℝ} (ha : 0 ≤ a) (hu : u < 0) (hB
 /-- Raising a base greater than one to the conjugate exponent of `r > 1`
 strictly increases it. -/
 theorem self_lt_rpow_div_sub_one {x r : ℝ} (hx : 1 < x) (hr : 1 < r) :
-    x < x ^ (r / (r - 1)) := by
-  exact Real.self_lt_rpow_of_one_lt hx (Real.HolderConjugate.conjExponent hr).symm.lt
+    x < x ^ (r / (r - 1)) :=
+  Real.self_lt_rpow_of_one_lt hx (Real.HolderConjugate.conjExponent hr).symm.lt
 
-/-- The conjugate-power identity for a positive base, written as a product of powers.
+/-- The conjugate-power identity for a nonnegative base, written as a product of powers.
 The identity holds for every real exponent other than one. -/
-theorem rpow_div_sub_one_rpow {x r : ℝ} (hx : 0 < x) (hr : r ≠ 1) :
+theorem rpow_div_sub_one_rpow {x r : ℝ} (hx : 0 ≤ x) (hr : r ≠ 1) :
     (x ^ (r / (r - 1))) ^ r = x ^ r * x ^ (r / (r - 1)) := by
+  rcases hx.eq_or_lt with rfl | hx
+  · rcases eq_or_ne r 0 with rfl | hr0
+    · simp
+    · simp [Real.zero_rpow hr0, Real.zero_rpow (div_ne_zero hr0 (sub_ne_zero.mpr hr))]
   rw [← Real.rpow_mul hx.le, ← Real.rpow_add hx]
   congr 1
   rw [← sub_eq_iff_eq_add, ← mul_sub_one, div_mul_cancel₀ _ (sub_ne_zero.mpr hr)]

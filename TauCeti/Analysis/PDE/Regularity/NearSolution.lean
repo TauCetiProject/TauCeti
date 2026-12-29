@@ -566,7 +566,7 @@ theorem exists_holderOnWith_preciseRepresentative_of_forall_ae_abs_sub_le_drift 
   · -- Oscillation: `u` lies in an interval of length `L ≤ 2 C s^α` on `B(x, s)`.
     rw [hρ] at hsR
     obtain ⟨m', hm'⟩ := hosc h ha hb hb_bound (happrox x hx) hs hsR (hball x hx) hβR
-    have hL := Real.mul_rpow_div_mul_le_two_mul (α := (α : ℝ)) hC₀.le hs.le hR (hN x hx) hC
+    have hL := Real.mul_rpow_div_mul_le_two_mul (α := (α : ℝ)) hC₀.le hs.le hR.le (hN x hx) hC
     refine ⟨m' + C * s ^ (α : ℝ), ?_⟩
     filter_upwards [hm'] with y hy
     rw [Real.closedBall_eq_Icc]

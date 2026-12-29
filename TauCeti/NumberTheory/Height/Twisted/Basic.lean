@@ -249,7 +249,7 @@ theorem twistedHeight_shift_of_hasFiniteMulSupport (hQ : 0 < Q) {θ : Place K �
     twistedHeight L (fun v i ↦ c v i - θ v) Q x = Q ^ (∑ᶠ v, θ v) * twistedHeight L c Q x := by
   rcases eq_or_ne x 0 with rfl | hx0
   · simp
-  rw [twistedHeight_of_ne_zero hx0, twistedHeight_of_ne_zero hx0, Real.rpow_finsum_of_pos hQ hθ,
+  rw [twistedHeight_of_ne_zero hx0, twistedHeight_of_ne_zero hx0, Real.rpow_finsum_of_pos hQ,
     ← finprod_mul_distrib (hθ.hasFiniteMulSupport_fun_rpow fun _ ↦ Q) hx]
   exact finprod_congr fun v ↦ twistedLocalHeight_shift hQ θ v x
 
@@ -299,7 +299,7 @@ theorem exists_centered_weights_twistedHeight_eq (hn : 0 < n)
     · simp
     simp_rw [hd_shift, twistedHeight_of_ne_zero hy, twistedLocalHeight_shift hQ θ]
     exact finprod_mul_eq_right_of_finprod_eq_one (hθ.hasFiniteMulSupport_fun_rpow fun _ ↦ Q)
-      (by rw [← Real.rpow_finsum_of_pos hQ hθ, hθsum, Real.rpow_zero])
+      (by rw [← Real.rpow_finsum_of_pos hQ, hθsum, Real.rpow_zero])
 
 /-- Composing every form with an invertible linear change of variables `y ↦ A *ᵥ y` is
 evaluating the twisted height at `A *ᵥ x`. -/

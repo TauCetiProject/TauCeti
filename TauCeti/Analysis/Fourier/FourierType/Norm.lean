@@ -197,8 +197,8 @@ theorem fourierENorm_le_mul_of_finrank_le [CompleteSpace X] (hp : p ≠ ∞)
   by_cases h : fourierENorm X W p q = ∞
   · rw [h, ENNReal.top_mul (by
       exact ne_of_gt (ENNReal.ofReal_pos.2 (Real.rpow_pos_of_pos
-        (div_pos (ENNReal.toReal_rpow_inv_toReal_pos (zero_lt_one.trans_le Fact.out).ne')
-          (ENNReal.toReal_rpow_inv_toReal_pos (zero_lt_one.trans_le Fact.out).ne')) _)))]
+        (div_pos (ENNReal.toReal_rpow_inv_toReal_pos q)
+          (ENNReal.toReal_rpow_inv_toReal_pos p)) _)))]
     exact le_top
   · have hb' :=
       ((fourierBound_toNNReal_fourierENorm hp h).of_finrank_le (V := V) hp hVW).fourierENorm_le
@@ -217,8 +217,8 @@ theorem fourierENorm_euclideanSpace_dimension [CompleteSpace X] {d : ℕ} (hd : 
   have hp' : p ≠ ∞ := (hp.trans_lt ENNReal.ofNat_lt_top).ne
   set a := p.toReal ^ (p⁻¹).toReal
   set b := q.toReal ^ (q⁻¹).toReal
-  have ha : 0 < a := ENNReal.toReal_rpow_inv_toReal_pos (zero_lt_one.trans_le Fact.out).ne'
-  have hb : 0 < b := ENNReal.toReal_rpow_inv_toReal_pos (zero_lt_one.trans_le Fact.out).ne'
+  have ha : 0 < a := ENNReal.toReal_rpow_inv_toReal_pos p
+  have hb : 0 < b := ENNReal.toReal_rpow_inv_toReal_pos q
   set k := ((d : ℝ) - 1) / 2
   have hab : (a / b) ^ k * (b / a) ^ k = 1 := by
     rw [← Real.mul_rpow (div_nonneg ha.le hb.le) (div_nonneg hb.le ha.le)]

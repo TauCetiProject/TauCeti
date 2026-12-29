@@ -45,7 +45,7 @@ spaces of different dimensions.
   factor `‖g‖_p / ‖𝓕 g‖_q` (`TauCeti.FourierBound.of_withLp_prod_of_eLpNorm_le`). The Gaussian
   `exp (-π ‖w‖²)` is its own Fourier transform, and it gives the factor
   `(q ^ (1 / q) / p ^ (1 / p)) ^ (dim W / 2)` (`TauCeti.FourierBound.of_withLp_prod`). Its bases
-  `r ^ (1 / r)` are positive for every exponent `r ≠ 0`, including `r = ∞`
+  `r ^ (1 / r)` are positive for every exponent `r : ℝ≥0∞`, including `r = 0` and `r = ∞`
   (`ENNReal.toReal_rpow_inv_toReal_pos` in `TauCeti.Analysis.SpecialFunctions.Pow.Real`).
 
 Iterating these transfers admissible bounds between positive dimensions
@@ -149,8 +149,8 @@ theorem FourierBound.of_withLp_prod [CompleteSpace X]
   -- The bases `a = p ^ (1 / p)` and `b = q ^ (1 / q)` are positive.
   set a := p.toReal ^ (p⁻¹).toReal
   set b := q.toReal ^ (q⁻¹).toReal
-  have ha : 0 < a := ENNReal.toReal_rpow_inv_toReal_pos hp₀
-  have hb : 0 < b := ENNReal.toReal_rpow_inv_toReal_pos hq₀
+  have ha : 0 < a := ENNReal.toReal_rpow_inv_toReal_pos p
+  have hb : 0 < b := ENNReal.toReal_rpow_inv_toReal_pos q
   refine h.of_withLp_prod_of_eLpNorm_le hp g.integrable ?_ ?_ (le_of_eq ?_)
   · rw [hFg, hgr hq₀, ne_eq, ENNReal.ofReal_eq_zero, not_le]
     exact Real.rpow_pos_of_pos hb _
