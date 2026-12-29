@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.Chow.Simplicial.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RelativeDimension
 import TauCeti.AlgebraicGeometry.Scheme.Basic
+import TauCeti.Data.Fin.SuccAbove
 
 /-!
 # Face-admissible cycles on products of a cube and a simplex
@@ -55,7 +56,6 @@ noncomputable section
 
 open AlgebraicGeometry CategoryTheory Order
 open AlgebraicGeometry.AffineSpace
-open scoped Simplicial
 
 universe u
 
@@ -110,20 +110,14 @@ lemma isAdmissibleCubeSupport_preimage [IsLocallyNoetherian X]
     (hZ : IsAdmissibleMixedSupport X j n m Z) (φ : Fin (l + 1) →o Fin (m + 1)) :
     IsAdmissibleCubeSupport 𝔸(ULift.{u} (Fin l); X) (j + l) n
       (AffineSpace.map _ (simplexMap X φ) ⁻¹' Z) := by
-  induction l with
-  | zero => exact hZ (OrderEmbedding.ofStrictMono φ (Subsingleton.strictMono (α := Fin 1) φ))
-  | succ l ih =>
-    by_cases hφ : Function.Injective φ
-    · exact hZ (OrderEmbedding.ofStrictMono φ (φ.monotone.strictMono_of_injective hφ))
-    -- Otherwise `φ` factors through a codegeneracy, whose fibres have dimension one.
-    obtain ⟨i, θ, hθ⟩ := SimplexCategory.eq_σ_comp_of_not_injective
-      (SimplexCategory.Hom.mk (a := ⦋l + 1⦌) (b := ⦋m⦌) φ) hφ
-    -- The map of vertices underlying the codegeneracy `σ i` is `i.predAbove`, by definition.
-    have hc : ⇑φ = θ.toOrderHom ∘ i.predAbove :=
-      congrArg (fun ψ : ⦋l + 1⦌ ⟶ ⦋m⦌ ↦ ⇑ψ.toOrderHom) hθ
-    have h := (ih θ.toOrderHom).preimage_of_relativeDimensionLE (cubeForget X i) 1
+  induction φ using Fin.orderHom_induction with
+  | orderEmbedding φ => exact hZ φ
+  | comp_predAbove i θ ih =>
+    -- The fibres of the codegeneracy have dimension one.
+    have h := ih.preimage_of_relativeDimensionLE (cubeForget X i) 1
     rw [add_assoc, ← Nat.cast_add] at h
-    rwa [hc, preimage_map_simplexMap_comp, simplexMap_predAbove]
+    rwa [OrderHom.comp_coe, funext (Fin.predAboveOrderHom_coe i), preimage_map_simplexMap_comp,
+      simplexMap_predAbove]
 
 /-- Over a locally Noetherian scheme, inverse images under the maps induced by order-preserving maps
 of the vertices of simplices preserve admissibility, in the same dimension grading. -/
@@ -177,15 +171,18 @@ lemma isAdmissibleMixedSupport_zero_right_iff
   have hφ : ⇑φ = id := Subsingleton.elim (α := Fin 1 → Fin 1) _ _
   simpa [hφ] using h
 
-/-- In cube degree `0`, the inverse image of an admissible support for simplicial cycles is
-admissible. -/
-lemma IsAdmissibleSimplexSupport.isAdmissibleMixedSupport_preimage_over
-    {Z : Set 𝔸(ULift.{u} (Fin m); X)} (hZ : IsAdmissibleSimplexSupport X j m Z) :
+/-- In cube degree `0`, the inverse image of a support on the simplex is admissible exactly when the
+support is admissible for simplicial cycles. -/
+lemma isAdmissibleMixedSupport_preimage_over_iff {Z : Set 𝔸(ULift.{u} (Fin m); X)} :
     IsAdmissibleMixedSupport X j 0 m
-      ((𝔸(ULift.{u} (Fin 0); 𝔸(ULift.{u} (Fin m); X)) ↘ 𝔸(ULift.{u} (Fin m); X)) ⁻¹' Z) :=
-  fun l φ ↦ isAdmissibleCubeSupport_zero_iff.mpr fun y hy ↦ by
-    rw [Scheme.Hom.preimage_preimage_eq_of_comp_eq (AffineSpace.map_over _)] at hy
-    simpa only [Scheme.Hom.height_apply_eq_height] using isAdmissibleSimplexSupport_iff.mp hZ φ _ hy
+      ((𝔸(ULift.{u} (Fin 0); 𝔸(ULift.{u} (Fin m); X)) ↘ 𝔸(ULift.{u} (Fin m); X)) ⁻¹' Z) ↔
+        IsAdmissibleSimplexSupport X j m Z := by
+  rw [isAdmissibleMixedSupport_iff, isAdmissibleSimplexSupport_iff]
+  refine forall₂_congr fun l φ ↦ ?_
+  rw [isAdmissibleCubeSupport_zero_iff,
+    Scheme.Hom.preimage_preimage_eq_of_comp_eq (AffineSpace.map_over _),
+    (𝔸(ULift.{u} (Fin 0); 𝔸(ULift.{u} (Fin l); X)) ↘ 𝔸(ULift.{u} (Fin l); X)).surjective.forall]
+  simp only [Set.mem_preimage, Scheme.Hom.height_apply_eq_height]
 
 /-- The group of **mixed cycles** in dimension grading `j`, cube degree `n` and simplex degree `m`:
 the cubical cycles over the `m`-simplex whose components meet every product of a face of the cube
@@ -197,10 +194,23 @@ def mixedCycles (X : Scheme.{u}) (j : ℤ) (n m : ℕ) :
 
 /-- A cubical cycle over the simplex is a mixed cycle exactly when the closures of its points are
 admissible. -/
+@[simp]
 lemma mem_mixedCycles_iff {α : cubicalCycles 𝔸(ULift.{u} (Fin m); X) (j + m) n} :
     α ∈ mixedCycles X j n m ↔ ∀ v ∈ (α : AlgebraicCycle _ ℤ).support,
       IsAdmissibleMixedSupport X j n m (closure {v}) :=
   Iff.rfl
+
+/-- A cubical cycle over the simplex with a single coefficient is a mixed cycle exactly when its
+coefficient vanishes or the closure of its generic point is admissible. -/
+lemma single_mem_mixedCycles_iff
+    [DecidableEq 𝔸(ULift.{u} (Fin n); 𝔸(ULift.{u} (Fin m); X))]
+    {x : 𝔸(ULift.{u} (Fin n); 𝔸(ULift.{u} (Fin m); X))} {r : ℤ}
+    (h : Function.locallyFinsuppWithin.single x r ∈ cubicalCycles _ (j + m) n) :
+    (⟨_, h⟩ : cubicalCycles _ (j + m) n) ∈ mixedCycles X j n m ↔
+      r = 0 ∨ IsAdmissibleMixedSupport X j n m (closure {x}) :=
+  mem_mixedCycles_iff.trans <| (Function.locallyFinsuppWithin.mem_supported
+    (s := {v | IsAdmissibleMixedSupport X j n m (closure {v})})).symm.trans
+      Function.locallyFinsuppWithin.single_mem_supported_iff
 
 /-- The components of a mixed cycle have dimension `j + m + n`, and their closures are
 admissible. -/
@@ -212,6 +222,7 @@ lemma mem_pointsOfDimension_and_closure_of_mem_support_mixedCycles (α : mixedCy
     mem_mixedCycles_iff.mp α.property v hv⟩
 
 /-- Two mixed cycles agree if the underlying algebraic cycles do. -/
+@[ext]
 lemma mixedCycles_ext {α β : mixedCycles X j n m}
     (h : α.val.val = β.val.val) : α = β :=
   Subtype.ext (Subtype.ext h)

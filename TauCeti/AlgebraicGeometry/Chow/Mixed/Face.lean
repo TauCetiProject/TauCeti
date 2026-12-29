@@ -123,12 +123,10 @@ lemma mixedSimplexDegen_mixedSimplexDegen {i l : Fin (m + 1)} (h : i ≤ l)
     (α : mixedCycles X j n m) :
     mixedSimplexDegen k j n i.castSucc (mixedSimplexDegen k j n l α) =
       mixedSimplexDegen k j n l.succ (mixedSimplexDegen k j n i α) := by
-  have hc : cubeForget X i.castSucc ≫ cubeForget X l = cubeForget X l.succ ≫ cubeForget X i := by
-    rw [cubeForget_cubeForget, Fin.succAbove_castSucc_of_le _ _ h,
-      Fin.predAbove_castSucc_of_le _ _ h]
   apply mixedCycles_ext
   simp only [coe_mixedSimplexDegen]
-  simp only [← AddMonoidHom.comp_apply, ← AlgebraicCycle.pullback_comp, ← AffineSpace.map_comp, hc]
+  simp only [← AddMonoidHom.comp_apply, ← AlgebraicCycle.pullback_comp, ← AffineSpace.map_comp,
+    cubeForget_castSucc_cubeForget_of_le h]
 
 /-- The faces of the cube commute with the degeneracies of the simplex. -/
 lemma cubicalFace_mixedSimplexDegen (i : Fin (n + 1)) (ε : Bool) (l : Fin (m + 1))
@@ -205,9 +203,6 @@ theorem mixedSimplexFace_mixedSimplexFace {i l : Fin (m + 2)} (h : i ≤ l)
       mixedSimplexFace k j n l (mixedSimplexFace k j n i.castSucc α) := by
   have hi : l.succ.succAbove i = i.castSucc := Fin.succAbove_succ_of_le _ _ h
   have hl : i.castSucc.succAbove l = l.succ := Fin.succAbove_castSucc_of_le _ _ h
-  -- The underlying maps of the cofaces are `succAbove`.
-  have w : l.succ.succAbove ∘ i.succAbove = i.castSucc.succAbove ∘ l.succAbove :=
-    congr(⇑($(SimplexCategory.δ_comp_δ h)).toOrderHom)
   have ei := map_simplexMap_appTop_mixedSimplexCoord (X := X) (n := n)
     (φ := l.succ.succAbove) (i := i.castSucc) (i' := i) (by simp [← hi])
   have el := map_simplexMap_appTop_mixedSimplexCoord (X := X) (n := n)
@@ -217,8 +212,7 @@ theorem mixedSimplexFace_mixedSimplexFace {i l : Fin (m + 2)} (h : i ≤ l)
     ← el]
   refine principalRestriction_principalRestriction_comm_of_isPullback k (d := j + m + n)
     (ker_map_simplexMap_succAbove _ _) (ker_map_simplexMap_succAbove _ _)
-    (isPullback_map_of_isPullback _
-      (isPullback_simplexMap_succAbove (by simp [← hi]) w))
+    (isPullback_map_of_isPullback _ (isPullback_simplexMap_succAbove_succAbove h))
     (by push_cast; omega) (cubicalCycles_le_cyclesOfDimension α.val.property) fun v hv z hvz ↦ ?_
   refine (isAdmissibleMixedSupport_iff.mp (mem_mixedCycles_iff.mp α.property v hv)
     (i.succAboveOrderEmb.trans l.succ.succAboveOrderEmb)).exists_height_le (y := z) ?_
@@ -309,24 +303,19 @@ private lemma mixedSimplexFace_mixedSimplexDegen_of_iff {l i : Fin (m + 2)} {i' 
 theorem mixedSimplexFace_castSucc_mixedSimplexDegen_succ {i : Fin (m + 2)} {l : Fin (m + 1)}
     (h : i ≤ l.castSucc) (α : mixedCycles X j n (m + 1)) :
     mixedSimplexFace k j n i.castSucc (mixedSimplexDegen k j n l.succ α) =
-      mixedSimplexDegen k j n l (mixedSimplexFace k j n i α) := by
-  refine mixedSimplexFace_mixedSimplexDegen_of_iff k (fun x ↦ ?_)
+      mixedSimplexDegen k j n l (mixedSimplexFace k j n i α) :=
+  mixedSimplexFace_mixedSimplexDegen_of_iff k
+    (fun _ ↦ Fin.predAbove_eq_iff_of_lt (Fin.le_castSucc_iff.mp h))
     -- The underlying maps of the cofaces and codegeneracies are `succAbove` and `predAbove`.
     congr(⇑($(SimplexCategory.δ_comp_σ_of_le h)).toOrderHom) α
-  simp only [Fin.le_def, Fin.val_castSucc] at h
-  simp only [Fin.ext_iff, Fin.val_predAbove, Fin.val_succ, Fin.val_castSucc]
-  split_ifs <;> omega
 
 /-- The simplicial identity `∂_{i+1} σ_l = σ_l ∂_i` for `l < i`. -/
 theorem mixedSimplexFace_succ_mixedSimplexDegen_castSucc {i : Fin (m + 2)} {l : Fin (m + 1)}
     (h : l.castSucc < i) (α : mixedCycles X j n (m + 1)) :
     mixedSimplexFace k j n i.succ (mixedSimplexDegen k j n l.castSucc α) =
-      mixedSimplexDegen k j n l (mixedSimplexFace k j n i α) := by
-  refine mixedSimplexFace_mixedSimplexDegen_of_iff k (fun x ↦ ?_)
+      mixedSimplexDegen k j n l (mixedSimplexFace k j n i α) :=
+  mixedSimplexFace_mixedSimplexDegen_of_iff k (fun _ ↦ Fin.predAbove_eq_iff_of_gt h)
     -- The underlying maps of the cofaces and codegeneracies are `succAbove` and `predAbove`.
     congr(⇑($(SimplexCategory.δ_comp_σ_of_gt h)).toOrderHom) α
-  simp only [Fin.lt_def, Fin.val_castSucc] at h
-  simp only [Fin.ext_iff, Fin.val_predAbove, Fin.val_succ, Fin.val_castSucc]
-  split_ifs <;> omega
 
 end TauCeti.AlgebraicGeometry.Chow

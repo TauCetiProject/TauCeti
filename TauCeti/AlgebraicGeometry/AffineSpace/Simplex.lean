@@ -46,7 +46,9 @@ face of the simplex is a section of such a projection, and is the closed subsche
 * `AlgebraicGeometry.AffineSpace.ker_map_simplexMap_succAbove`: the ideal sheaf of the affine space
   over a face, in the affine space over the simplex;
 * `AlgebraicGeometry.AffineSpace.isPullback_simplexMap_succAbove`: a face whose vertex has only one
-  preimage under a map of vertices pulls back to a face.
+  preimage under a map of vertices pulls back to a face. In particular two different faces intersect
+  in a common face of both
+  (`AlgebraicGeometry.AffineSpace.isPullback_simplexMap_succAbove_succAbove`).
 
 ## References
 
@@ -423,5 +425,15 @@ lemma isPullback_simplexMap_succAbove {φ : Fin (m + 2) → Fin (n + 2)} {i : Fi
     Ideal.map_span, Set.image_singleton]
   exact congrArg (fun t ↦ Scheme.IdealSheafData.ofIdealTop (Ideal.span {t}))
     (simplexMap_appTop_simplexCoord_of_iff h)
+
+/-- **Intersections of two faces.** For `i ≤ l`, the faces of the simplex opposite to the vertices
+`l + 1` and `i` intersect in the face of the first opposite to `i`, which is the face of the second
+opposite to `l`. -/
+lemma isPullback_simplexMap_succAbove_succAbove {i l : Fin (n + 2)} (h : i ≤ l) :
+    IsPullback (simplexMap S i.succAbove) (simplexMap S l.succAbove)
+      (simplexMap S l.succ.succAbove) (simplexMap S i.castSucc.succAbove) :=
+  isPullback_simplexMap_succAbove (by simp [← Fin.succAbove_succ_of_le _ _ h])
+    -- The underlying maps of the cofaces are `succAbove`.
+    congr(⇑($(SimplexCategory.δ_comp_δ h)).toOrderHom)
 
 end AlgebraicGeometry.AffineSpace

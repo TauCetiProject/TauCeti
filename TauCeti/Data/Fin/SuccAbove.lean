@@ -27,6 +27,10 @@ indexed by a sum of two blocks.
 * `Fin.val_succAbove`: the value of `p.succAbove i`, read off the comparison of `i` with `p`.
 * `Fin.castSucc_le_succAbove`: `p.succAbove i` lies weakly above `i.castSucc`.
 * `Fin.val_predAbove`: the value of `p.predAbove i`, read off the comparison of `i` with `p`.
+* `Fin.predAbove_eq_iff_of_lt` and `Fin.predAbove_eq_iff_of_gt`: the only preimage under
+  `p.predAbove` of an index different from `p`.
+* `Fin.orderHom_induction`: an induction principle for monotone maps on `Fin (n + 1)`, by
+  factorization into maps `Fin.predAbove` followed by an order embedding.
 * `Fin.natAdd_succAbove_castAdd` and `Fin.natAdd_succAbove_natAdd`: skipping a point of the
   second block of `Fin (n + (m + 1))`, on either block.
 * `Fin.eq_succ_or_eq_castSucc_or_eq_succAbove`: every index of `Fin (n + 1)` is `i.succ`,
@@ -76,6 +80,42 @@ theorem val_predAbove {n : ℕ} (p : Fin n) (i : Fin (n + 1)) :
   · rw [predAbove_of_le_castSucc _ _ h]
     rw [le_def, val_castSucc] at h
     simp [h]
+
+/-- An index `i` below `p` has the single preimage `i.castSucc` under `p.predAbove`. -/
+theorem predAbove_eq_iff_of_lt {n : ℕ} {p i : Fin n} (h : i < p) {x : Fin (n + 1)} :
+    p.predAbove x = i ↔ x = i.castSucc := by
+  simp only [lt_def, Fin.ext_iff, val_predAbove, val_castSucc] at h ⊢
+  split_ifs <;> omega
+
+/-- An index `i` above `p` has the single preimage `i.succ` under `p.predAbove`. -/
+theorem predAbove_eq_iff_of_gt {n : ℕ} {p i : Fin n} (h : p < i) {x : Fin (n + 1)} :
+    p.predAbove x = i ↔ x = i.succ := by
+  simp only [lt_def, Fin.ext_iff, val_predAbove, val_succ] at h ⊢
+  split_ifs <;> omega
+
+/-- **Induction on monotone maps.** A property of the monotone maps `Fin (n + 1) →o α`, for all `n`,
+holds for every such map if it holds for the order embeddings and passes from `θ` to
+`θ ∘ i.predAbove`. -/
+@[elab_as_elim]
+theorem orderHom_induction {α : Type*} [PartialOrder α] {P : ∀ {n : ℕ}, (Fin (n + 1) →o α) → Prop}
+    (orderEmbedding : ∀ {n : ℕ} (φ : Fin (n + 1) ↪o α), P φ.toOrderHom)
+    (comp_predAbove : ∀ {n : ℕ} (i : Fin (n + 1)) (θ : Fin (n + 1) →o α), P θ →
+      P (θ.comp i.predAboveOrderHom)) {n : ℕ} (φ : Fin (n + 1) →o α) : P φ := by
+  induction n with
+  | zero => exact orderEmbedding (.ofStrictMono φ (Subsingleton.strictMono (α := Fin 1) φ))
+  | succ n ih =>
+    by_cases hφ : Function.Injective φ
+    · exact orderEmbedding (.ofStrictMono φ (φ.monotone.strictMono_of_injective hφ))
+    obtain ⟨i, hi⟩ : ∃ i : Fin (n + 1), φ i.castSucc = φ i.succ := by
+      simpa [orderHom_injective_iff] using hφ
+    -- Restricting `φ` to the indices different from `i.castSucc` loses nothing.
+    have h : φ = (φ.comp i.castSucc.succAboveOrderEmb.toOrderHom).comp i.predAboveOrderHom := by
+      ext x
+      by_cases hx : x = i.castSucc
+      · simp [hx, hi]
+      · simp [succAbove_predAbove hx]
+    rw [h]
+    exact comp_predAbove i _ (ih _)
 
 /-- Skipping a point of the second block of `Fin (n + (m + 1))` fixes the first block. -/
 @[simp]

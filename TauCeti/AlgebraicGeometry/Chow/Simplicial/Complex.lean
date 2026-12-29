@@ -108,12 +108,10 @@ theorem simplicialCyclesDegen_simplicialCyclesDegen {i l : Fin (n + 1)} (h : i �
     (α : simplicialCycles X j n) :
     simplicialCyclesDegen j i.castSucc (simplicialCyclesDegen j l α) =
       simplicialCyclesDegen j l.succ (simplicialCyclesDegen j i α) := by
-  have hc : cubeForget X i.castSucc ≫ cubeForget X l = cubeForget X l.succ ≫ cubeForget X i := by
-    rw [cubeForget_cubeForget, Fin.succAbove_castSucc_of_le _ _ h,
-      Fin.predAbove_castSucc_of_le _ _ h]
   apply Subtype.ext
   simp only [coe_simplicialCyclesDegen]
-  simp only [← AddMonoidHom.comp_apply, ← AlgebraicCycle.pullback_comp, hc]
+  simp only [← AddMonoidHom.comp_apply, ← AlgebraicCycle.pullback_comp,
+    cubeForget_castSucc_cubeForget_of_le h]
 
 /-! ### Faces -/
 
@@ -208,14 +206,11 @@ theorem simplicialFace_simplicialFace {i l : Fin (n + 2)} (h : i ≤ l)
       simplexCoord X (n + 1) i := simplexMap_appTop_simplexCoord_of_iff (by simp [← hi])
   have el : (simplexMap X i.castSucc.succAbove).appTop (simplexCoord X (n + 2) l.succ) =
       simplexCoord X (n + 1) l := simplexMap_appTop_simplexCoord_of_iff (by simp [← hl])
-  -- The underlying maps of the cofaces are `succAbove`.
-  have w : l.succ.succAbove ∘ i.succAbove = i.castSucc.succAbove ∘ l.succAbove :=
-    congr(⇑($(SimplexCategory.δ_comp_δ h)).toOrderHom)
   apply Subtype.ext
   rw [coe_simplicialFace, coe_simplicialFace, coe_simplicialFace, coe_simplicialFace, ← ei, ← el]
   refine principalRestriction_principalRestriction_comm_of_isPullback k (d := j + n)
     (ker_simplexMap_succAbove _) (ker_simplexMap_succAbove _)
-    (isPullback_simplexMap_succAbove (by simp [← hi]) w) (by push_cast; omega)
+    (isPullback_simplexMap_succAbove_succAbove h) (by push_cast; omega)
     (simplicialCycles_le_cyclesOfDimension α.property) fun v hv z hvz ↦ ?_
   -- The double face of the closure of `v` has dimension at most `j + n`.
   refine isAdmissibleSimplexSupport_iff.mp
@@ -268,25 +263,20 @@ private lemma simplicialFace_simplicialCyclesDegen_of_iff {l : Fin (n + 2)} {i :
 theorem simplicialFace_castSucc_simplicialCyclesDegen_succ {i : Fin (n + 2)} {l : Fin (n + 1)}
     (h : i ≤ l.castSucc) (α : simplicialCycles X j (n + 1)) :
     simplicialFace k j i.castSucc (simplicialCyclesDegen j l.succ α) =
-      simplicialCyclesDegen j l (simplicialFace k j i α) := by
-  refine simplicialFace_simplicialCyclesDegen_of_iff k (fun x ↦ ?_)
+      simplicialCyclesDegen j l (simplicialFace k j i α) :=
+  simplicialFace_simplicialCyclesDegen_of_iff k
+    (fun _ ↦ Fin.predAbove_eq_iff_of_lt (Fin.le_castSucc_iff.mp h))
     -- The underlying maps of the cofaces and codegeneracies are `succAbove` and `predAbove`.
     congr(⇑($(SimplexCategory.δ_comp_σ_of_le h)).toOrderHom) α
-  simp only [Fin.le_def, Fin.val_castSucc] at h
-  simp only [Fin.ext_iff, Fin.val_predAbove, Fin.val_succ, Fin.val_castSucc]
-  split_ifs <;> omega
 
 /-- The simplicial identity `∂_{i+1} σ_l = σ_l ∂_i` for `l < i`. -/
 theorem simplicialFace_succ_simplicialCyclesDegen_castSucc {i : Fin (n + 2)} {l : Fin (n + 1)}
     (h : l.castSucc < i) (α : simplicialCycles X j (n + 1)) :
     simplicialFace k j i.succ (simplicialCyclesDegen j l.castSucc α) =
-      simplicialCyclesDegen j l (simplicialFace k j i α) := by
-  refine simplicialFace_simplicialCyclesDegen_of_iff k (fun x ↦ ?_)
+      simplicialCyclesDegen j l (simplicialFace k j i α) :=
+  simplicialFace_simplicialCyclesDegen_of_iff k (fun _ ↦ Fin.predAbove_eq_iff_of_gt h)
     -- The underlying maps of the cofaces and codegeneracies are `succAbove` and `predAbove`.
     congr(⇑($(SimplexCategory.δ_comp_σ_of_gt h)).toOrderHom) α
-  simp only [Fin.lt_def, Fin.val_castSucc] at h
-  simp only [Fin.ext_iff, Fin.val_predAbove, Fin.val_succ, Fin.val_castSucc]
-  split_ifs <;> omega
 
 /-! ### The complex -/
 

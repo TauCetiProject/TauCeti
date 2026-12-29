@@ -174,6 +174,12 @@ lemma cubeForget_cubeForget (i : Fin (n + 2)) (j : Fin (n + 1)) :
   simp only [Scheme.Hom.comp_appTop, CommRingCat.comp_apply, cubeForget_appTop_coord,
     Fin.succAbove_succAbove_succAbove_predAbove]
 
+/-- Deleting two coordinates `i ≤ l` of the smaller cube in either order. -/
+@[reassoc]
+lemma cubeForget_castSucc_cubeForget_of_le {i l : Fin (n + 1)} (h : i ≤ l) :
+    cubeForget S i.castSucc ≫ cubeForget S l = cubeForget S l.succ ≫ cubeForget S i := by
+  rw [cubeForget_cubeForget, Fin.succAbove_castSucc_of_le _ _ h, Fin.predAbove_castSucc_of_le _ _ h]
+
 /-- Inserting a face and deleting a different coordinate commute after reindexing. -/
 @[reassoc]
 lemma cubeFace_cubeForget_succAbove (i : Fin (n + 2)) (j : Fin (n + 1)) (a : Γ(S, ⊤)) :

@@ -296,7 +296,7 @@ theorem ofSubmodule_X (n : ℕ) : (A.ofSubmodule p hface hdegen).X n = ModuleCat
   (rfl)
 
 /-- The inclusion of the cubes lying in the submodules `p n`, as a morphism of cubical modules. -/
-@[expose] def ofSubmoduleι : A.ofSubmodule p hface hdegen ⟶ A where
+def ofSubmoduleι : A.ofSubmodule p hface hdegen ⟶ A where
   f n := (p n).subtype
   face_comp_f _ _ := rfl
   degen_comp_f _ := rfl
@@ -325,7 +325,7 @@ variable {A p hface hdegen}
 
 /-- A morphism of cubical modules with values in the submodules `p n` factors through the cubical
 module of the cubes lying in them. -/
-@[expose] def ofSubmoduleLift (φ : B ⟶ A) (hφ : ∀ n x, φ.f n x ∈ p n) :
+def ofSubmoduleLift (φ : B ⟶ A) (hφ : ∀ n x, φ.f n x ∈ p n) :
     B ⟶ A.ofSubmodule p hface hdegen where
   f n := (φ.f n).codRestrict (p n) (hφ n)
   face_comp_f i ε := LinearMap.ext fun x ↦ Subtype.ext (φ.face_f i ε x)
@@ -341,6 +341,14 @@ theorem ofSubmoduleLift_ι (φ : B ⟶ A) (hφ : ∀ n x, φ.f n x ∈ p n) :
 theorem coe_ofSubmoduleLift_f_apply (φ : B ⟶ A) (hφ : ∀ n x, φ.f n x ∈ p n) (n : ℕ) (x : B.X n) :
     ((ofSubmoduleLift (hface := hface) (hdegen := hdegen) φ hφ).f n x : p n).val = φ.f n x :=
   (rfl)
+
+/-- If the submodules `p n` are everything, the inclusion of the cubes lying in them is an
+isomorphism. -/
+theorem isIso_ofSubmoduleι (hp : ∀ n, p n = ⊤) : IsIso (A.ofSubmoduleι p hface hdegen) :=
+  have h := ofSubmoduleLift_ι (hface := hface) (hdegen := hdegen) (𝟙 A)
+    fun n _ ↦ Submodule.eq_top_iff'.mp (hp n) _
+  ⟨_, by rw [← cancel_mono (A.ofSubmoduleι p hface hdegen), Category.assoc, h, Category.comp_id,
+    Category.id_comp], h⟩
 
 end ofSubmodule
 
