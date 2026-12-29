@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Module.DoubleDual
+import Mathlib.Analysis.Normed.Operator.Completeness
 import TauCeti.Analysis.Normed.Module.Dual.ClusterPt
 import TauCeti.Analysis.Normed.Module.WeakDual.Basic
 import TauCeti.Analysis.Normed.Operator.LinearIsometry
@@ -25,7 +26,9 @@ field, `V` has a predual exactly when it is isometric to the dual of a Banach sp
 (`Submodule.exists_isPredual_iff`).
 
 Over a proper field, closed balls in a space with a predual are weak-* compact. This is stated for
-families of balls (`Submodule.IsPredual.nonempty_iInter_closedBall`) and for bounded nets
+the topology of pointwise convergence on the predual
+(`Submodule.IsPredual.isCompact_image_closedBall`), for families of balls
+(`Submodule.IsPredual.nonempty_iInter_closedBall`) and for bounded nets
 (`Submodule.IsPredual.exists_mapClusterPt`,
 `Submodule.IsPredual.tendsto_nhds_of_unique_mapClusterPt`).
 
@@ -93,6 +96,16 @@ theorem eq_of_forall_mem_apply_eq (hP : IsPredual P) {v w : V} (h : ∀ φ ∈ P
     simpa only [linearIsometryEquiv_apply] using h φ φ.property
 
 variable [ProperSpace 𝕜]
+
+/-- **The Banach–Alaoglu theorem** for a normed space with a predual `P`: closed balls are compact
+for pointwise convergence on `P`. -/
+theorem isCompact_image_closedBall (hP : IsPredual P) (v : V) (r : ℝ) :
+    IsCompact ((fun w (φ : P) => (φ : StrongDual 𝕜 V) w) '' closedBall v r) := by
+  have h := ContinuousLinearMap.isCompact_image_coe_closedBall (hP.linearIsometryEquiv v) r
+  have he : (fun w (φ : P) => (φ : StrongDual 𝕜 V) w) = fun w => ⇑(hP.linearIsometryEquiv w) := by
+    ext
+    simp
+  rwa [← hP.linearIsometryEquiv.image_closedBall, Set.image_image, ← he] at h
 
 /-- Weak-* compactness of balls: in a normed space with a predual, a family of closed balls whose
 finite subfamilies have a common point has a common point. -/

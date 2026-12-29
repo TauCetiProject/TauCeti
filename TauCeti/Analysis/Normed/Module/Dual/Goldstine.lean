@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Normed.Module.DoubleDual
 import Mathlib.Analysis.LocallyConvex.Separation
 import Mathlib.Analysis.LocallyConvex.WeakSpace
 import TauCeti.Analysis.LocallyConvex.WeakDual.Basic
+import TauCeti.Analysis.Normed.Module.Annihilator
 import TauCeti.Analysis.Normed.Module.DoubleDual
 import TauCeti.Analysis.Normed.Module.Dual.Basic
 import TauCeti.Analysis.Normed.Module.Dual.Functoriality
@@ -48,6 +49,11 @@ bounded approximate identities and bounded approximate diagonals from bidual wit
 * `StrongDual.exists_neBot_eventually_norm_le_and_forall_tendsto`: proper filter on a closed ball
   approximating an arbitrary family of operators whose bidual adjoints send `Φ` into canonical
   images.
+* `StrongDual.exists_neBot_eventually_norm_le_and_tendsto_apply`: proper filter on a closed ball
+  along which every functional `φ` tends to `Φ φ`.
+* `Submodule.mem_iff_forall_tendsto_zero`: a closed subspace `P` of the dual contains exactly the
+  functionals that tend to `0` along every filter on the unit ball along which all members of `P`
+  do.
 
 ## References
 
@@ -229,4 +235,33 @@ theorem exists_neBot_eventually_norm_le_and_forall_tendsto
     (fun k : s ↦ S k.val) (fun k : s ↦ z k.val) (fun k ↦ hz k.val) hr hε
   exact ⟨x, hx, fun k hk ↦ by simpa only [dist_eq_norm] using happrox ⟨k, hk⟩⟩
 
+/-- **Goldstine's theorem** for filters: if `Φ ∈ E**` satisfies `‖Φ‖ ≤ r`, then there is a proper
+filter on `E` eventually bounded in norm by `r` along which every functional `φ` tends to `Φ φ`. -/
+theorem exists_neBot_eventually_norm_le_and_tendsto_apply
+    (Φ : StrongDual 𝕜 (StrongDual 𝕜 E)) {r : ℝ} (hr : ‖Φ‖ ≤ r) :
+    ∃ l : Filter E, l.NeBot ∧ (∀ᶠ x in l, ‖x‖ ≤ r) ∧
+      ∀ φ : StrongDual 𝕜 E, Tendsto φ l (𝓝 (Φ φ)) := by
+  refine Φ.exists_neBot_eventually_norm_le_and_forall_tendsto (fun φ ↦ φ) Φ (fun φ f ↦ ?_) hr
+  have : f.comp φ = f 1 • φ := by
+    ext x
+    simpa [mul_comm] using f.map_smul (φ x) 1
+  rw [this, map_smul]
+  simpa [mul_comm] using (f.map_smul (Φ φ) 1).symm
+
 end StrongDual
+
+/-- A norm closed subspace `P` of the dual of `E` contains exactly the functionals that are
+continuous at `0` on the unit ball of `E` for pointwise convergence on `P`: those that tend to `0`
+along every filter on the ball along which all members of `P` do. -/
+theorem Submodule.mem_iff_forall_tendsto_zero {P : Submodule 𝕜 (StrongDual 𝕜 E)}
+    (hP : IsClosed (P : Set (StrongDual 𝕜 E))) {ψ : StrongDual 𝕜 E} :
+    ψ ∈ P ↔ ∀ l : Filter E, (∀ᶠ x in l, ‖x‖ ≤ 1) →
+      (∀ φ ∈ P, Tendsto φ l (𝓝 0)) → Tendsto ψ l (𝓝 0) := by
+  refine ⟨fun hψ l _ h ↦ h ψ hψ, fun h ↦ ?_⟩
+  -- A functional on the dual that vanishes on `P` and takes the distance of `ψ` to `P` as its value
+  -- at `ψ` is a limit of vectors of the unit ball, so this distance is zero.
+  obtain ⟨Φ, hΦP, hΦ, hΦψ⟩ := P.exists_dual_eq_infDist ψ
+  obtain ⟨l, _, hl, ht⟩ := Φ.exists_neBot_eventually_norm_le_and_tendsto_apply hΦ
+  have h0 : Φ ψ = 0 := tendsto_nhds_unique (ht ψ) <| h l hl fun φ hφ ↦ hΦP φ hφ ▸ ht φ
+  rw [hΦψ, RCLike.ofReal_eq_zero] at h0
+  exact (hP.mem_iff_infDist_zero P.nonempty).2 h0
