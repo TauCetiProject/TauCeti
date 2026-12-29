@@ -83,6 +83,7 @@ taking invariants under it.
 
 ## Main results
 
+* `Representation.IntertwiningMap.instRing`: equivariant endomorphisms form a ring.
 * `Representation.IntertwiningMap.lcomp_comp_toLinearMap`: following an intertwining map into a
   conjugation representation by `lcomp u` is `compl₂` with `u` on the underlying bilinear maps.
 * `Representation.IntertwiningMap.equivLinearMapAsModule_apply`: the attached module map acts
@@ -193,6 +194,10 @@ end Subrepresentation
 end Representation.Equiv
 
 namespace Representation.IntertwiningMap
+
+/-- Equivariant endomorphisms form a ring under composition and pointwise addition. -/
+instance instRing {A G V : Type*} [CommSemiring A] [Monoid G] [AddCommGroup V] [Module A V]
+    (ρ : Representation A G V) : Ring (IntertwiningMap ρ ρ) where
 
 section Inclusions
 

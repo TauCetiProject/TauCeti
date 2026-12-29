@@ -28,14 +28,14 @@ characters identifies `A` with the algebra of `K`-valued functions on them
 has exactly `finrank K A` characters (`Algebra.IsFiniteSplit.card_algHom_eq_finrank`) and is the
 algebra of functions on them (`Algebra.IsFiniteSplit.pi_id_bijective`).
 
-More generally, if a field `Ω` over a commutative ring `K` splits a commutative `K`-algebra `A`,
-meaning that `Ω ⊗[K] A` is totally split, evaluation identifies this tensor product with the
-algebra of `Ω`-valued functions on the points `A →ₐ[K] Ω` (`tensorProductEquivPi`). After extending
-scalars to any `Ω`-algebra `T`, evaluation sends `t ⊗ a` to the function
-`φ ↦ t * algebraMap Ω T (φ a)` (`tensorProductEquivPiBaseChange`). The corresponding
-decomposition of algebra maps into `A ⊗[K] T` is `algHomTensorProductEquivPi`, with its
-evaluation and scalar-action laws. These constructions supply the splittings used in Galois
-descent for finite étale algebras and in the splitting of Weil restrictions.
+More generally, if a domain `Ω` over a commutative ring `K`, for instance a field, splits a
+commutative `K`-algebra `A`, meaning that `Ω ⊗[K] A` is totally split, evaluation identifies this
+tensor product with the algebra of `Ω`-valued functions on the points `A →ₐ[K] Ω`
+(`tensorProductEquivPi`). After extending scalars to any `Ω`-algebra `T`, evaluation sends `t ⊗ a`
+to the function `φ ↦ t * algebraMap Ω T (φ a)` (`tensorProductEquivPiBaseChange`). The corresponding
+decomposition of algebra maps into `A ⊗[K] T` is `algHomTensorProductEquivPi`, with its evaluation
+and scalar-action laws. These constructions supply the splittings used in Galois descent for finite
+étale algebras and in the splitting of Weil restrictions.
 
 After base change to a field `Ω` splitting its minimal polynomials, a finite separable extension
 `E/F` becomes the product of copies of `Ω` indexed by the `F`-algebra embeddings of `E` into `Ω`.
@@ -52,16 +52,18 @@ elliptic curve over a separably closed field in which `n` is invertible is étal
   totally split.
 * `Algebra.IsFiniteSplit.card_algHom_eq_finrank`: a totally split algebra has exactly
   `finrank K A` characters.
+* `Algebra.IsFiniteSplit.finite_algHom_self`: a totally split algebra over a domain has finitely
+  many characters.
 * `Algebra.IsFiniteSplit.pi_id_bijective`: evaluation at all characters identifies a totally split
-  algebra over a field with the algebra of functions on its characters.
+  algebra over a domain with the algebra of functions on its characters.
 * `AlgHom.exists_eq_ofId_comp_of_isFiniteSplit`: every `R`-algebra map from a totally split
   `R`-algebra into a domain, for instance a field, factors through one of its `R`-points.
 * `Algebra.IsFiniteSplit.surjective_algebraMap_of_isDomain`: the structure map onto a totally
   split algebra that is a domain is surjective.
 * `TauCeti.Algebra.IsFiniteSplit.finite_algHom`: the original algebra has finitely many
   `Ω`-points.
-* `TauCeti.Algebra.IsFiniteSplit.tensorProductEquivPi`: the splitting over a field `Ω` indexed
-  by the `Ω`-points of the original algebra.
+* `TauCeti.Algebra.IsFiniteSplit.tensorProductEquivPi`: the splitting over a domain `Ω`
+  indexed by the `Ω`-points of the original algebra.
 * `TauCeti.Algebra.IsFiniteSplit.isFiniteSplit_tensorProduct_of_splits`: the base change of a
   finite separable extension to a field splitting its minimal polynomials is totally split.
 * `TauCeti.Algebra.IsFiniteSplit.isFiniteSplit_tensorProduct_of_isSepClosed`: the same over a
@@ -124,13 +126,27 @@ theorem Algebra.IsFiniteSplit.card_algHom_eq_finrank {K A : Type*} [Field K] [Co
     e.toLinearEquiv.finrank_eq]
   simp
 
+/-- A totally split algebra over a domain has finitely many characters. -/
+theorem Algebra.IsFiniteSplit.finite_algHom_self {K A : Type*} [CommRing K] [IsDomain K]
+    [CommRing A] [Algebra K A] [Algebra.IsFiniteSplit K A] : Finite (A →ₐ[K] K) := by
+  obtain ⟨n, ⟨e⟩⟩ := Algebra.IsFiniteSplit.nonempty_algEquiv_fun K A
+  exact .of_equiv _ ((Pi.evalAlgHomEquiv K (Fin n)).trans (e.symm.arrowCongr AlgEquiv.refl))
+
 /-- **A totally split algebra is the algebra of functions on its characters.** If `A` is
-isomorphic to a finite product of copies of the field `K`, then evaluation at all characters
-`A →ₐ[K] K` is an isomorphism from `A` onto the algebra of `K`-valued functions on them. -/
-theorem Algebra.IsFiniteSplit.pi_id_bijective {K A : Type*} [Field K] [CommRing A]
+isomorphic to a finite product of copies of the domain `K`, for instance a field, then evaluation at
+all characters `A →ₐ[K] K` is an isomorphism from `A` onto the algebra of `K`-valued functions on
+them. -/
+theorem Algebra.IsFiniteSplit.pi_id_bijective {K A : Type*} [CommRing K] [IsDomain K] [CommRing A]
     [Algebra K A] [Algebra.IsFiniteSplit K A] :
     Function.Bijective (AlgHom.pi fun χ : A →ₐ[K] K ↦ χ) := by
-  exact TauCeti.AlgHom.pi_id_bijective_of_finrank_le_card card_algHom_eq_finrank.ge
+  obtain ⟨n, ⟨e⟩⟩ := Algebra.IsFiniteSplit.nonempty_algEquiv_fun K A
+  -- The characters of `A ≃ (Fin n → K)` are the coordinates, so evaluation is `e` reindexed.
+  let i : Fin n ≃ (A →ₐ[K] K) :=
+    (Pi.evalAlgHomEquiv K (Fin n)).trans (e.symm.arrowCongr AlgEquiv.refl)
+  refine (Function.Bijective.of_comp_iff' (i.arrowCongr (Equiv.refl K)).symm.bijective _).1 ?_
+  convert e.bijective using 1
+  ext a j
+  simp [i]
 
 /-- **A map from a totally split algebra into a domain comes from a rational point.** If `S` is
 isomorphic to a finite product of copies of `R`, every `R`-algebra map `φ` from `S` into a
@@ -157,10 +173,12 @@ open Algebra.TensorProduct
 
 namespace TauCeti.Algebra.IsFiniteSplit
 
-variable (K Ω A : Type*) [CommRing K] [Field Ω] [Algebra K Ω] [CommRing A] [Algebra K A]
+variable (K Ω A : Type*) [CommRing K] [CommRing Ω] [IsDomain Ω] [Algebra K Ω] [CommRing A]
+  [Algebra K A]
 
 /-- An algebra that becomes a finite split algebra over `Ω` has finitely many `Ω`-points. -/
 theorem finite_algHom [_root_.Algebra.IsFiniteSplit Ω (Ω ⊗[K] A)] : Finite (A →ₐ[K] Ω) :=
+  have := _root_.Algebra.IsFiniteSplit.finite_algHom_self (K := Ω) (A := Ω ⊗[K] A)
   Finite.of_injective _ (liftEquivRight K Ω A Ω).injective
 
 /-- If `Ω ⊗[K] A` is totally split, evaluation identifies it with the algebra of functions on

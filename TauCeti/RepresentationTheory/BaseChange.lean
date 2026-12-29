@@ -143,6 +143,8 @@ to torsion modules and do not require the coefficient algebra to be flat.
   `R` is the trivial representation on `A`.
 * `Representation.baseChangeTowerEquiv`: extension of scalars along a tower `R → A → B` in two
   stages is equivalent to extension to `B` at once.
+* `Representation.baseChangeRestrictScalarsMap`: for a representation over `A` and a tower
+  `R → A → B`, the canonical intertwining map `B ⊗_R V → B ⊗_A V`.
 * `Representation.nonempty_equiv_of_forall_nonempty_equiv_baseChange`: over a finite product of
   rings, two representations whose extensions of scalars to every factor are equivalent are
   equivalent.
@@ -327,6 +329,38 @@ theorem baseChangeTowerEquiv_tmul (ρ : Representation R G V) (b : B) (a : A) (v
 theorem baseChangeTowerEquiv_symm_tmul (ρ : Representation R G V) (b : B) (v : V) :
     (baseChangeTowerEquiv (A := A) ρ).symm (b ⊗ₜ[R] v) = b ⊗ₜ[A] ((1 : A) ⊗ₜ[R] v) :=
   AlgebraTensorModule.cancelBaseChange_symm_tmul R A B b v
+
+section RestrictScalars
+
+variable {C W : Type*} [CommSemiring C] [Algebra A C] [Algebra R C] [IsScalarTower R A C]
+  [AddCommMonoid W] [Module R W] [Module A W] [IsScalarTower R A W]
+
+variable (R C) in
+/-- **The comparison of scalar extensions over two coefficient rings.** For a tower `R → A → C` and
+a representation `σ` over `A`, the canonical map `C ⊗[R] W → C ⊗[A] W`, `c ⊗ w ↦ c ⊗ w`, as an
+intertwining map from the scalar extension of the restriction of `σ` to `R`. The underlying linear
+map is Mathlib's `TensorProduct.mapOfCompatibleSMul`. -/
+def baseChangeRestrictScalarsMap (σ : Representation A G W) :
+    IntertwiningMap (baseChange C (σ.restrictScalars R)) (baseChange C σ) where
+  toLinearMap := mapOfCompatibleSMul A R C C W
+  isIntertwining' g := by
+    ext
+    simp
+
+/-- The comparison of scalar extensions over two coefficient rings is the canonical map of tensor
+products. -/
+@[simp]
+theorem toLinearMap_baseChangeRestrictScalarsMap (σ : Representation A G W) :
+    (baseChangeRestrictScalarsMap R C σ).toLinearMap = mapOfCompatibleSMul A R C C W :=
+  (rfl)
+
+/-- The comparison of scalar extensions over two coefficient rings sends `c ⊗ w` to `c ⊗ w`. -/
+@[simp]
+theorem baseChangeRestrictScalarsMap_tmul (σ : Representation A G W) (c : C) (w : W) :
+    baseChangeRestrictScalarsMap R C σ (c ⊗ₜ[R] w) = c ⊗ₜ[A] w :=
+  (rfl)
+
+end RestrictScalars
 
 end BaseChangeTower
 

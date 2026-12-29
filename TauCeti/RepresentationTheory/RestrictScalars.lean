@@ -32,8 +32,8 @@ taken in `Rep ℤ G`.
 * `Representation.Equiv.restrictScalars`: the same change of scalars on equivalences.
 * `Representation.restrictScalars_prod`: restriction of scalars commutes with products of
   representations.
-* `Representation.IsIrreducible.of_restrictScalars`: a representation is irreducible if it is so
-  over a smaller coefficient ring.
+* `Representation.IsIrreducible.of_restrictScalars`: for compatible fields `R` and `k`, a
+  representation over `k` is irreducible if its restriction to `R` is irreducible.
 -/
 
 public section
@@ -111,8 +111,8 @@ theorem restrictScalars_prod (ρ : Representation k G V) (σ : Representation k 
     (ρ.prod σ).restrictScalars R = (ρ.restrictScalars R).prod (σ.restrictScalars R) := by
   ext g v <;> simp [Representation.restrictScalars_apply]
 
-/-- A representation that is irreducible after restricting its scalars is irreducible: a stable
-subspace over the larger ring is one over the smaller ring. -/
+/-- A representation over a field `k` that is irreducible after restricting its scalars to a
+compatible field `R` is irreducible: a stable `k`-subspace is a stable `R`-subspace. -/
 theorem IsIrreducible.of_restrictScalars {k R G V : Type*} [Field k] [Field R] [SMul R k]
     [Monoid G] [AddCommGroup V] [Module k V] [Module R V] [IsScalarTower R k V]
     {ρ : Representation k G V} (h : (ρ.restrictScalars R).IsIrreducible) : ρ.IsIrreducible := by
@@ -120,8 +120,13 @@ theorem IsIrreducible.of_restrictScalars {k R G V : Type*} [Field k] [Field R] [
     ⟨W.toSubmodule.restrictScalars R, fun g _ hv ↦ W.apply_mem_toSubmodule g hv⟩
   have hF : Function.Injective F := fun W W' hW ↦ Subrepresentation.toSubmodule_injective <|
     Submodule.restrictScalars_injective R k V congr(($hW).toSubmodule)
+  have hbot : F ⊥ = ⊥ :=
+    Subrepresentation.toSubmodule_injective (Submodule.restrictScalars_bot R k V)
+  have htop : F ⊤ = ⊤ :=
+    Subrepresentation.toSubmodule_injective (Submodule.restrictScalars_top R k V)
   have : Nontrivial (Subrepresentation ρ) :=
-    ⟨⊥, ⊤, fun hW ↦ bot_ne_top (α := Subrepresentation (ρ.restrictScalars R)) congr(F $hW)⟩
-  exact ⟨fun W ↦ (eq_bot_or_eq_top (F W)).imp (fun hW ↦ hF hW) fun hW ↦ hF hW⟩
+    ⟨⊥, ⊤, fun hW ↦ bot_ne_top (hbot.symm.trans (congr(F $hW).trans htop))⟩
+  exact ⟨fun W ↦ (eq_bot_or_eq_top (F W)).imp (fun hW ↦ hF (hW.trans hbot.symm))
+    fun hW ↦ hF (hW.trans htop.symm)⟩
 
 end Representation

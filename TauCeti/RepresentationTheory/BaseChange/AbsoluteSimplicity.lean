@@ -6,19 +6,19 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.BaseChange
+public import TauCeti.RepresentationTheory.Intertwining
+public import TauCeti.RepresentationTheory.Intertwining.EndModule
 public import TauCeti.RepresentationTheory.Irreducible
-public import TauCeti.RepresentationTheory.RestrictScalars
-import Mathlib.RepresentationTheory.Submodule
 import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
-import TauCeti.RepresentationTheory.Intertwining.Center
+import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
 import TauCeti.RepresentationTheory.Irreducible.Density
 
 /-!
 # Absolute simplicity of Schurian simple modules under scalar extension
 
 A simple module whose endomorphisms are the scalars of the ground field is *absolutely simple*: it
-stays simple after every scalar extension. This file proves that statement for representations of a
-monoid `G` on a vector space of any dimension over any field `k`
+stays simple after every extension of the ground field. This file proves that statement for
+representations of a monoid `G` on a vector space of any dimension over any field `k`
 (`Representation.IsIrreducible.isIrreducible_baseChange_of_algebraMap_intertwiningMap_surjective`),
 and restates it for a simple module over the group algebra `k[G]` whose endomorphism ring has
 dimension one (`Representation.isSimpleModule_asModule_baseChange_of_finrank_end_eq_one`).
@@ -29,6 +29,13 @@ the space, as they do for a finite-dimensional absolutely irreducible representa
 Jacobson density theorem they still span a dense subring, and this is enough: given a nonzero vector
 `x` of an `L[G]`-submodule of `L ⊗[k] V`, some element of `k[G]` carries `x` to `a ⊗ v`, where `a`
 is a nonzero coordinate of `x` and `v ∈ V` is arbitrary. No perfectness hypothesis on `k` is needed.
+The density theorem is `Representation.IsIrreducible.exists_forall_mem_asAlgebraHom_apply_eq`. The
+same coordinate argument, for an enveloping algebra acting through all the endomorphisms, is
+`TauCeti.UniversalEnvelopingAlgebra.isIrreducible_baseChange_of_representation_surjective`.
+
+In this file *absolutely irreducible* means irreducible after every field extension. This is not
+the predicate `Representation.IsAbsolutelyIrreducible`, which requires the space to be
+finite-dimensional.
 
 ## Main results
 
@@ -38,6 +45,9 @@ is a nonzero coordinate of `x` and `v ∈ V` is arbitrary. No perfectness hypoth
 * `Representation.IsIrreducible.isIrreducible_baseChange_of_restrictScalars`:
   a representation over a field `E` that is irreducible over a subfield `k`, and whose endomorphisms
   over `k` are the scalars of `E`, stays irreducible under every extension of `E`.
+* `Representation.IsIrreducible.isIrreducible_baseChange_overEnd`: an irreducible representation
+  whose endomorphism ring is a field stays irreducible under every extension of that field, when
+  regarded as a representation over it.
 * `Representation.isSimpleModule_asModule_baseChange_of_finrank_end_eq_one`:
   a Schurian simple representation over any field stays simple under
   scalar extension to any field extension.
@@ -98,10 +108,11 @@ theorem IsIrreducible.isIrreducible_baseChange_of_algebraMap_intertwiningMap_sur
       rw [← hrx, ← asAlgebraHom_baseChange_mapAlgHom]
       exact asAlgebraHom_mem_of_forall_mem _ W.toSubmodule W.apply_mem_toSubmodule _ hxW _
     simpa [TensorProduct.smul_tmul', hi] using W.toSubmodule.smul_mem a⁻¹ hmem
-  refine Subrepresentation.toSubmodule_injective ((Submodule.eq_top_iff').2 fun y ↦ ?_)
-  induction y with
-  | add y z hy hz => exact add_mem hy hz
-  | tmul c v => simpa [TensorProduct.smul_tmul'] using W.toSubmodule.smul_mem c (key v)
+  -- The tensors `1 ⊗ v` span `L ⊗ V`.
+  refine Subrepresentation.toSubmodule_injective
+    (Eq.trans (top_unique ?_) Subrepresentation.toSubmodule_top.symm)
+  rw [← TauCeti.span_one_tmul_eq_top (R := k) (A := L) (X := (id : V → V)) (by simp)]
+  exact Submodule.span_le.2 (Set.range_subset_iff.2 key)
 
 /-- **Absolute irreducibility over the field of endomorphisms.** Let `σ` be a representation over an
 extension `E` of `k` that is irreducible over `k`, and suppose that every endomorphism of `σ` over
@@ -117,9 +128,30 @@ theorem IsIrreducible.isIrreducible_baseChange_of_restrictScalars {E : Type*} [F
     (fun f ↦ ?_) L
   let f' : IntertwiningMap (σ.restrictScalars k) (σ.restrictScalars k) :=
     ⟨f.toLinearMap.restrictScalars k, fun g ↦ LinearMap.ext fun v ↦ by
-      simpa using f.isIntertwining _ _ g v⟩
+      simpa only [LinearMap.comp_apply, LinearMap.restrictScalars_apply, restrictScalars_apply,
+        IntertwiningMap.toLinearMap_apply] using f.isIntertwining _ _ g v⟩
+  have hf' (v : V) : f' v = f v := rfl
   obtain ⟨e, he⟩ := hEnd f'
-  exact ⟨e, IntertwiningMap.ext (LinearMap.ext fun v ↦ (he v).symm)⟩
+  refine ⟨e, IntertwiningMap.ext (LinearMap.ext fun v ↦ ?_)⟩
+  rw [IntertwiningMap.toLinearMap_apply, IntertwiningMap.toLinearMap_apply,
+    IntertwiningMap.algebraMap_apply, IntertwiningMap.coe_smul, Pi.smul_apply,
+    IntertwiningMap.coe_one, id_eq, ← he, hf']
+
+/-- **Absolute irreducibility over the endomorphism field.** Let `ρ` be an irreducible
+representation of a monoid over a field `k`, on a space of any dimension, whose ring of intertwining
+endomorphisms is a field `E`. Regard `ρ` as a representation over `E`. Then `L ⊗[E] ρ` is
+irreducible for every field extension `L` of `E`. -/
+theorem IsIrreducible.isIrreducible_baseChange_overEnd {ρ : Representation k G V}
+    (hρ : ρ.IsIrreducible) (hE : IsField (IntertwiningMap ρ ρ)) :
+    letI : Field (IntertwiningMap ρ ρ) := hE.toField
+    ∀ (L : Type*) [Field L] [Algebra (IntertwiningMap ρ ρ) L],
+      (baseChange L ρ.overEnd).IsIrreducible := by
+  let _ : Field (IntertwiningMap ρ ρ) := hE.toField
+  intro L _ _
+  refine IsIrreducible.isIrreducible_baseChange_of_restrictScalars (k := k) ?_ ?_ L
+  · rwa [restrictScalars_overEnd]
+  · rw [restrictScalars_overEnd]
+    exact fun f ↦ ⟨f, fun v ↦ (IntertwiningMap.smul_def f v).symm⟩
 
 /-- **Absolute simplicity of a Schurian simple representation.** Let `ρ` be a representation of a
 monoid `G` over a field `k`, on a space of any dimension, simple as a module over the monoid algebra

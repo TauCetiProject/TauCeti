@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.Smooth.Basic
+public import TauCeti.RepresentationTheory.Smooth.Admissible
 public import TauCeti.RepresentationTheory.BaseChange
 
 /-!
@@ -22,7 +22,8 @@ is flatness alone. For surjectivity, an invariant vector of `B ⊗_A V` is a fin
 and the `vₖ` are fixed by an open subgroup `W`, which has finite index in the compact group `G`. A
 vector of `V^W` is invariant as soon as it is fixed by representatives of the finitely many cosets
 of `W`, and flat base change preserves vectors cut out by finitely many elements
-(`Representation.mem_range_lTensor_subtype_of_finite`).
+(`Representation.mem_range_lTensor_subtype_of_finite`). Consequently flat base change preserves
+admissibility.
 
 ## Main results
 
@@ -36,6 +37,7 @@ of `W`, and flat base change preserves vectors cut out by finitely many elements
   flat `B`, `B ⊗_A V^G → (B ⊗_A V)^G` is bijective.
 * `Representation.invariantsBaseChangeMap_comp_subtype_bijective_of_isCompact`: for a compact
   subgroup `U` and flat `B`, `B ⊗_A V^U → (B ⊗_A V)^U` is bijective.
+* `Representation.isAdmissible_baseChange`: flat base change preserves admissibility.
 -/
 
 public section
@@ -150,5 +152,23 @@ theorem invariantsBaseChangeMap_comp_subtype_bijective_of_isCompact (hU : IsComp
     invariantsBaseChangeMap_comp_subtype_surjective_of_isCompact hU⟩
 
 end Invariants
+
+/-! ### Admissibility of the base change -/
+
+section Admissible
+
+variable {A B G V : Type*} [CommRing A] [CommRing B] [Algebra A B] [Module.Flat A B] [Group G]
+  [TopologicalSpace G] [SeparatelyContinuousMul G] [AddCommGroup V] [Module A V]
+  {ρ : Representation A G V}
+
+/-- **Flat scalar extension preserves admissibility.** -/
+instance isAdmissible_baseChange [IsAdmissible ρ] : IsAdmissible (baseChange B ρ) where
+  finite_invariants U hU := by
+    rw [← baseChange_comp]
+    have := IsAdmissible.finite_invariants (ρ := ρ) U hU
+    exact Module.Finite.of_surjective _
+      (invariantsBaseChangeMap_comp_subtype_surjective_of_isCompact (B := B) (ρ := ρ) hU)
+
+end Admissible
 
 end Representation

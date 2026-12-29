@@ -49,6 +49,8 @@ field `L`, the dimension of the intertwiner space over `L` is computed by the ch
   intertwiner spaces out of a finitely generated representation, for any monoid, with
   `intertwiningMapBaseChangeEquivOfFree_tmul` and
   `intertwiningMapBaseChangeEquivOfFree_symm_baseChange`.
+* `Representation.IntertwiningMap.comp_baseChange_eq_baseChange_comp`: a commutation relation with
+  all intertwining maps, such as centrality of an endomorphism, survives free scalar extension.
 * `Representation.finrank_intertwiningMap_baseChange`: over a field, the dimension of the
   intertwiner space from a finitely generated representation is unchanged by scalar extension.
 * `Representation.intertwiningMapBaseChangeEquivOfProjective`: arbitrary scalar extension commutes
@@ -170,6 +172,26 @@ private theorem finite_support_coordIntertwiningMap {ι : Type*} [DecidableEq ι
   refine LinearMap.ext_on_range hs fun j ↦ ?_
   rw [IntertwiningMap.equivLinearMapAsModule_apply, LinearMap.zero_apply]
   exact (coordIntertwiningMap_apply b F i (s j)).trans (hi j)
+
+/-- **Commutation relations with intertwining maps survive free scalar extension.** Let `c` and `d`
+be intertwining endomorphisms of `ρ` and `σ` with `f ∘ c = d ∘ f` for every intertwining map
+`f : ρ → σ`. If `L` is free over `K`, then `F ∘ (L ⊗ c) = (L ⊗ d) ∘ F` for every intertwining map
+`F` between the scalar extensions. For `ρ = σ` and `c = d` this says that the scalar extension of a
+central endomorphism is central. No finiteness of `ρ` is needed, since the relation can be checked
+on each coordinate of `F` in a basis of `L`. -/
+theorem IntertwiningMap.comp_baseChange_eq_baseChange_comp [Module.Free K L]
+    {ρ : Representation K G V} {σ : Representation K G W} {c : IntertwiningMap ρ ρ}
+    {d : IntertwiningMap σ σ} (h : ∀ f : IntertwiningMap ρ σ, f.comp c = d.comp f)
+    (F : IntertwiningMap (Representation.baseChange L ρ) (Representation.baseChange L σ)) :
+    F.comp (c.baseChange L) = (d.baseChange L).comp F := by
+  classical
+  let b := Module.Free.chooseBasis K L
+  refine IntertwiningMap.ext <| TensorProduct.AlgebraTensorModule.curry_injective <|
+    LinearMap.ext_ring <| LinearMap.ext fun v ↦
+      (equivFinsuppOfBasisLeft b).injective <| Finsupp.ext fun i ↦ ?_
+  have hv : coordIntertwiningMap b F i (c v) = d (coordIntertwiningMap b F i v) :=
+    congr($(h (coordIntertwiningMap b F i)) v)
+  simpa [coordIntertwiningMap_apply, LinearMap.baseChange_eq_lTensor] using hv
 
 private theorem intertwiningMapBaseChangeHom_bijective [Module.Free K L]
     (ρ : Representation K G V) (σ : Representation K G W) [Module.Finite K[G] ρ.asModule] :

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.RestrictScalars
-public import Mathlib.RepresentationTheory.Intertwining
 
 /-!
 # A representation over its own endomorphism ring
