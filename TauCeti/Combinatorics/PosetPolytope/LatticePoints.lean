@@ -92,6 +92,7 @@ polytopes by a real number `c`. -/
 theorem comp_mem_smul_chainPolytope_iff {Q : Type*} [LE P] [LE Q] (σ : P ≃ Q)
     (hσ : ∀ x y, Relation.SymmGen (· ≤ ·) (σ x) (σ y) ↔ Relation.SymmGen (· ≤ ·) x y)
     {c : ℝ} {g : Q → ℝ} : g ∘ σ ∈ c • chainPolytope P ↔ g ∈ c • chainPolytope Q := by
+  simp only [Set.mem_smul_set]
   refine (σ.arrowCongr (.refl ℝ)).exists_congr fun f ↦ ?_
   rw [← comp_mem_chainPolytope_iff σ hσ, ← σ.surjective.injective_comp_right.eq_iff]
   simp [Function.comp_def, funext_iff]

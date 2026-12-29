@@ -80,8 +80,6 @@ counts the monotone maps `P → Fin m` counts, up to the sign `(-1)^p`, the stri
   order polynomial, and so is the same for all natural labellings.
 * `TauCeti.orderPolynomial_comp_neg_X`, `TauCeti.eval_neg_natCast_orderPolynomial`: reciprocity
   for an injective labelling.
-* `Monotone.natCard_isPPartition`: for a monotone labelling, the `(P, γ)`-partitions are as many as
-  the monotone maps.
 * `Monotone.eval_natCast_orderPolynomial`, `Monotone.eval_neg_natCast_orderPolynomial`: for a
   monotone labelling, the values at `m` and, up to the sign `(-1)^p`, at `-m` count the monotone and
   the strictly monotone maps `P → Fin m`.
@@ -264,17 +262,6 @@ theorem _root_.Monotone.orderPolynomial_eq {L' : Type*} [Preorder L] [Preorder L
     orderPolynomial γ = orderPolynomial γ' :=
   orderPolynomial_congr fun _ _ =>
     (isPPartition_iff_monotone hγ).trans (isPPartition_iff_monotone hγ').symm
-
-omit [Fintype P] in
-/-- For a monotone labelling, there are as many `(P, γ)`-partitions as monotone maps. -/
-theorem _root_.Monotone.natCard_isPPartition [Preorder L] {γ : P → L} (hγ : Monotone γ)
-    (σ : Type*) [Preorder σ] :
-    Nat.card {f : P → σ // IsPPartition γ f} = Nat.card (P →o σ) :=
-  Nat.card_congr
-    { toFun f := ⟨f.val, f.prop.monotone⟩
-      invFun f := ⟨f, (isPPartition_iff_monotone hγ).mpr f.monotone⟩
-      left_inv _ := rfl
-      right_inv _ := rfl }
 
 /-- For a monotone labelling, the value of the order polynomial at a natural number `m` is the
 number of monotone maps `P → Fin m`. -/
