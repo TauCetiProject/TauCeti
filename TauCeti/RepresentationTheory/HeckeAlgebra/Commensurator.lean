@@ -39,10 +39,9 @@ theorem IsHeckeFunction.support_subset_commensurator
   rw [SetLike.mem_coe, commensurator_mem_iff, ← toConjAct_smul_eq_mulAut_conj_smul]
   have hne := Function.mem_support.mp hg
   refine ⟨hf.isFiniteRelIndex_of_ne_zero hne, ?_⟩
-  have h := hi.isFiniteRelIndex_of_ne_zero (g := g⁻¹) (by simpa only [inv_inv] using hne)
-  rw [isFiniteRelIndex_iff_relIndex_ne_zero] at h ⊢
-  rwa [← relIndex_pointwise_smul (ConjAct.toConjAct g)⁻¹, inv_smul_smul,
-    ← ConjAct.toConjAct_inv]
+  have hinv := hi.isFiniteRelIndex_of_ne_zero (g := g⁻¹) (by simpa only [inv_inv] using hne)
+  simpa only [← pointwise_smul_def, ConjAct.toConjAct_inv, smul_inv_smul] using
+    hinv.map (MulDistribMulAction.toMonoidEnd (ConjAct G) G (ConjAct.toConjAct g))
 
 variable (K A) in
 /-- Over a nontrivial commutative semiring, an element commensurates `K` exactly when some
