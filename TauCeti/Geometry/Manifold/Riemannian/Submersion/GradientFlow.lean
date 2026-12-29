@@ -57,9 +57,9 @@ solution segments. Projection, lifting and length comparison allow boundaries.
   `exists_tendsto_and_riemannianEDist_le_mul_exp_maximalIntegralCurve_neg_mgradient_comp`,
   `TauCeti.IsRiemannianSubmersion.` +
   `exists_tendsto_atBot_and_riemannianEDist_le_mul_exp_maximalIntegralCurve_neg_mgradient_comp`).
-* **Tail length.** For a potential `C²` on the image and continuous there up to the limit,
-  the forward tail length estimate holds for every exponent `θ < 1`. No compact trap is
-  required and both manifolds may have boundary (`TauCeti.IsRiemannianSubmersion.` +
+* **Tail length.** For a potential `C²` on the image and lower semicontinuous at the limit
+  within the image, the forward tail length estimate holds for every exponent `θ < 1`. No
+  compact trap is needed and both manifolds may have boundary (`TauCeti.IsRiemannianSubmersion.` +
   `eventually_pathELength_maximalIntegralCurve_neg_mgradient_comp_le_rpow`). For `θ = 1 / 2`
   the bound is proportional to the square root of the remaining energy
   (`TauCeti.IsRiemannianSubmersion.` +
@@ -427,12 +427,13 @@ section TailLength
 variable [IsManifold J 2 N] [IsContMDiffRiemannianBundle J 1 F (fun y : N ↦ TangentSpace J y)]
   [T2Space N] [IsManifold I 2 M] [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
   [T2Space M] (h : IsRiemannianSubmersion I J f)
-  (hg : ∀ y, ContMDiffAt J 𝓘(ℝ) 2 g (f y)) {x : N} (hx : ContinuousWithinAt g (range f) x)
+  (hg : ∀ y, ContMDiffAt J 𝓘(ℝ) 2 g (f y)) {x : N}
+  (hx : LowerSemicontinuousWithinAt g (range f) x)
 include h hg hx
 
 /-- **Łojasiewicz's tail-length bound for a lifted trajectory.** Suppose the trajectory `c`
-through `f z` converges to `x`. Continuity of `g` at `x` and the local gradient inequality with
-`θ < 1` and `c₀ > 0` are only required within the image of `f`. For large `t` the length to
+through `f z` converges to `x`. Lower semicontinuity at `x` and the gradient inequality
+with `θ < 1` and `c₀ > 0` are only required within the image of `f`. For large `t` the length to
 any later time is at most `(g (c t) - g x) ^ (1 - θ) / (c₀ * (1 - θ))`. No forward existence
 of the lift is required, since its length vanishes beyond the maximal interval. -/
 theorem eventually_pathELength_maximalIntegralCurve_neg_mgradient_comp_le_rpow
@@ -471,8 +472,10 @@ theorem eventually_pathELength_maximalIntegralCurve_neg_mgradient_comp_le_rpow
     (fun u hu ↦ hIci (ht0.trans hu.1)) ?_ ?_
   · intro hts
     have hs0 := ht0.trans hts
-    exact le_of_tendsto (hx.tendsto.comp hlim) ((eventually_ge_atTop s).mono fun _ hu ↦
-      antitoneOn_comp_maximalIntegralCurve_neg_mgradient hgf (hIci hs0) (hIci (hs0.trans hu)) hu)
+    by_contra! hlt
+    obtain ⟨u, hu, hsu⟩ := ((hlim.eventually (hx _ hlt)).and (eventually_ge_atTop s)).exists
+    exact hu.not_ge (antitoneOn_comp_maximalIntegralCurve_neg_mgradient hgf
+      (hIci hs0) (hIci (hs0.trans hsu)) hsu)
   · intro u hu
     rw [h.norm_mgradient_comp ((hg _).mdifferentiableAt two_ne_zero)]
     exact (hT u (ht.trans hu.1)).1
