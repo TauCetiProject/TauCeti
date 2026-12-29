@@ -398,9 +398,8 @@ private lemma compEnd_flip_mul_compEnd (hψφ : ψ ≫ φ = mulBy B n) (f : Addi
     (g : Additive (A ⟶ B)) :
     (compEnd A B).flip (.ofMul φ) f * compEnd A B (.ofMul ψ) g = n • compEnd A B f g := by
   refine End.ext ?_
-  rw [End.toHom_mul, LinearMap.flip_apply, toHom_compEnd, toHom_compEnd, End.toHom_zsmul,
-    toHom_compEnd, toMul_ofMul, toMul_ofMul, Category.assoc, ← Category.assoc ψ, hψφ,
-    mulBy_eq_zpow, Hom.zpow_comp, Category.id_comp, Hom.comp_zpow]
+  rw [End.toHom_zsmul]
+  simp [toHom_compEnd, reassoc_of% hψφ, mulBy_eq_zpow]
 
 /-- The image in `End⁰ A` of the range of a `ℤ`-linear map `T` into `End A` is a full lattice, when
 that range contains `d • End A` for some `d ≠ 0`. -/
@@ -419,6 +418,19 @@ private lemma isFullLattice_range_includeRight_comp {H : Type*} [AddCommGroup H]
     refine Submodule.smul_of_tower_mem _ d ⟨T f, ?_⟩
     rw [LinearMap.comp_apply, AlgHom.toLinearMap_apply,
       Algebra.TensorProduct.includeRight_apply, TensorProduct.mk_apply]
+
+/-- The regular norm over `ℚ` of the product of the images in `End⁰ A` of `f` under precomposition
+with `φ` and `g` under postcomposition with `ψ` is `n ^ m` times the norm of their composite, where
+`m` is the rank of `End A`, when `ψ ≫ φ` is multiplication by `n`. -/
+private lemma norm_includeRight_mul_includeRight (hψφ : ψ ≫ φ = mulBy B n) (f : Additive (B ⟶ A))
+    (g : Additive (A ⟶ B)) :
+    Algebra.norm ℚ ((Algebra.TensorProduct.includeRight : End A →ₐ[ℤ] End0 A)
+          ((compEnd A B).flip (.ofMul φ) f) *
+        (Algebra.TensorProduct.includeRight : End A →ₐ[ℤ] End0 A) (compEnd A B (.ofMul ψ) g)) =
+      ((n ^ finrank ℤ (End A) * Algebra.norm ℤ (compEnd A B f g) : ℤ) : ℚ) := by
+  rw [← map_mul, compEnd_flip_mul_compEnd hψφ, Algebra.TensorProduct.includeRight_apply,
+    TauCeti.Algebra.norm_baseChange_tmul, Algebra.smul_def, map_mul, Algebra.norm_algebraMap]
+  simp
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
@@ -446,10 +458,8 @@ private lemma crossDiscr_regularTraceForm_end0 (hψφ : ψ ≫ φ = mulBy B n) (
     Int.cast_pow, ← Int.coe_castRingHom, RingHom.map_det]
   congr 2
   ext i k
-  rw [RingHom.mapMatrix_apply, Matrix.map_apply, Matrix.of_apply, Matrix.of_apply,
-    Algebra.TensorProduct.includeRight_apply, Algebra.TensorProduct.includeRight_apply,
-    Algebra.regularTraceForm_baseChange, LinearMap.BilinForm.baseChange_tmul, hentry, mul_one,
-    zsmul_one, Int.coe_castRingHom]
+  simpa [Algebra.regularTraceForm_baseChange] using
+    congrArg (Int.cast : ℤ → ℚ) (hentry (u i) (v k))
 
 /-- **A composite of small norm from the cross-discriminant.** Let `A` be a simple abelian variety,
 `B` isogenous to `A`, and `u`, `v` `ℤ`-bases of `Hom(B, A)` and `Hom(A, B)`. Then some nonzero
@@ -478,24 +488,26 @@ theorem exists_norm_compEnd_sq_le_crossDiscr (hA : IsSimple A) (hφ : IsIsogeny 
   -- Apply the bound for lattices in the division algebra `End⁰ A` to these images.
   let Φ : Additive (B ⟶ A) →ₗ[ℤ] End A := (compEnd A B).flip (.ofMul φ)
   let Ψ : Additive (A ⟶ B) →ₗ[ℤ] End A := compEnd A B (.ofMul ψ)
+  have hΦ : Function.Injective (j.toLinearMap ∘ₗ Φ) := hj.comp (injective_compEnd_flip hψφ hn)
+  have hΨ : Function.Injective (j.toLinearMap ∘ₗ Ψ) := hj.comp (injective_compEnd hψφ hn)
+  let u' := u.map (LinearEquiv.ofInjective _ hΦ)
+  let v' := v.map (LinearEquiv.ofInjective _ hΨ)
+  have hu : (fun i ↦ (u' i : End0 A)) = fun i ↦ j (Φ (u i)) := funext fun i ↦ by
+    rw [Basis.map_apply, LinearEquiv.ofInjective_apply, LinearMap.comp_apply,
+      AlgHom.toLinearMap_apply]
+  have hv : (fun i ↦ (v' i : End0 A)) = fun i ↦ j (Ψ (v i)) := funext fun i ↦ by
+    rw [Basis.map_apply, LinearEquiv.ofInjective_apply, LinearMap.comp_apply,
+      AlgHom.toLinearMap_apply]
   obtain ⟨_, ⟨f, rfl⟩, _, ⟨g, rfl⟩, hf0, hg0, hle⟩ :=
-    Basis.exists_norm_mul_sq_le_crossDiscr
-      (u.map (LinearEquiv.ofInjective (j.toLinearMap ∘ₗ Φ)
-        (hj.comp (injective_compEnd_flip hψφ hn))))
-      (v.map (LinearEquiv.ofInjective (j.toLinearMap ∘ₗ Ψ) (hj.comp (injective_compEnd hψφ hn))))
+    Basis.exists_norm_mul_sq_le_crossDiscr u' v'
   refine ⟨f, g, fun h => hf0 (by simp [h]), fun h => hg0 (by simp [h]), ?_⟩
-  -- Transport the bound back to `End A`, where both sides carry a factor `n ^ (2 * m)`. The
-  -- vectors of the mapped bases are the images of `u i` and `v i` by definition.
-  have hnorm : Algebra.norm ℚ ((j.toLinearMap ∘ₗ Φ) f * (j.toLinearMap ∘ₗ Ψ) g) =
-      ((n ^ Fintype.card ι * Algebra.norm ℤ (compEnd A B f g) : ℤ) : ℚ) := by
-    rw [LinearMap.comp_apply, LinearMap.comp_apply, AlgHom.toLinearMap_apply,
-      AlgHom.toLinearMap_apply, ← map_mul, compEnd_flip_mul_compEnd hψφ,
-      Algebra.TensorProduct.includeRight_apply, TauCeti.Algebra.norm_baseChange_tmul, zsmul_eq_mul,
-      map_mul,
-      ← eq_intCast (algebraMap ℤ (End A)), Algebra.norm_algebraMap, hrank, eq_intCast]
+  -- Transport the bound back to `End A`, where both sides carry a factor `n ^ (2 * m)`.
+  rw [LinearMap.comp_apply, LinearMap.comp_apply, AlgHom.toLinearMap_apply,
+    AlgHom.toLinearMap_apply, norm_includeRight_mul_includeRight hψφ, ← hrank, hu, hv,
+    crossDiscr_regularTraceForm_end0 hψφ] at hle
   have hle' : (n ^ Fintype.card ι * Algebra.norm ℤ (compEnd A B f g)) ^ 2 ≤
       n ^ (2 * Fintype.card ι) * (compTracePairing A B).crossDiscr u v := by
-    exact_mod_cast hnorm ▸ hle.trans_eq (crossDiscr_regularTraceForm_end0 hψφ u v)
+    exact_mod_cast hle
   have hpos : 0 < n ^ (2 * Fintype.card ι) := by
     rw [pow_mul]
     exact pow_pos (by positivity) _

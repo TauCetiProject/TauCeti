@@ -102,8 +102,7 @@ division algebra, the class index of right `O`-modules in rank `e` is at most `�
 and in particular at most `|disc O| ^ (e / 2)`. -/
 theorem rightClassIndex_le_floor_sqrt_pow (hO : IsOrder ℚ O) (b : Basis ι ℤ O) (e : ℕ) :
     O.rightClassIndex e ≤ (⌊√|(Algebra.regularDiscr ℤ b : ℝ)|⌋₊ : ℕ∞) ^ e := by
-  have := isOrder_iff_isFullLattice.1 hO
-  have : FiniteDimensional ℚ D := Module.Finite.of_isFullLattice (A := ℚ) O.toSubmodule
+  have := hO.finiteDimensional
   rw [Subalgebra.rightClassIndex_def,
     ← hO.regularDiscr_op nondegenerate_regularTraceForm b]
   exact (isOrder_op_iff.2 hO).classIndex_le_floor_sqrt_pow _ e
@@ -128,8 +127,7 @@ private theorem exists_norm_mul_det_sq_le {M : Submodule ℤ D} [M.IsFullLattice
         |(Algebra.regularDiscr ℤ b : ℚ)| := by
   let O := M.leftOrder
   have hO : IsOrder ℚ O := M.leftOrder_isOrder
-  have := isOrder_iff_isFullLattice.1 hO
-  have : FiniteDimensional ℚ D := Module.Finite.of_isFullLattice (A := ℚ) O.toSubmodule
+  have := hO.finiteDimensional
   -- `M` as an `O`-submodule of `D`, and as an `O`-submodule of `D ^ 1`.
   let N : Submodule O D :=
     { M.toAddSubmonoid with
