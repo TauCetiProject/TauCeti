@@ -39,7 +39,8 @@ theorem isExpansiveFlow_id_of_finite : IsExpansiveFlow (Flow.id ℝ X) := by
   obtain ⟨δ, hδ, h⟩ := Metric.uniformity_basis_dist.mem_iff.1
     (show SetRel.id ∈ uniformity X by simp [DiscreteUniformity.eq_principal_setRelId])
   refine ⟨δ, hδ, fun x y s _ _ hxy ↦ ⟨0, by simpa using hε, ?_⟩⟩
-  exact (SetRel.mem_id.1 (h (show (x, y) ∈ {p : X × X | dist p.1 p.2 < δ} from hxy 0))).symm
+  have hxy₀ : (x, y) ∈ {p : X × X | dist p.1 p.2 < δ} := by simpa using hxy 0
+  simpa using (SetRel.mem_id.1 (h hxy₀)).symm
 
 variable [MeasurableSpace X] [BorelSpace X]
 
@@ -48,7 +49,9 @@ for the identity flow. -/
 theorem isFlowEquilibriumState_id_of_finite (μ : ProbabilityMeasure X) :
     IsFlowEquilibriumState (Flow.id ℝ X) 0 μ := by
   have hinv (ν : ProbabilityMeasure X) : ν ∈ flowInvariantProbabilities (Flow.id ℝ X) :=
-    mem_flowInvariantProbabilities.2 fun _ ↦ MeasurePreserving.id _
+    mem_flowInvariantProbabilities.2 fun t ↦ by
+      rw [Flow.id_apply]
+      exact .id _
   have := nonempty_of_isProbabilityMeasure (μ : Measure X)
   obtain ⟨η, hη⟩ := (isExpansiveFlow_id_of_finite (X := X)).exists_isFlowEquilibriumState 0
   refine .of_mem_flowInvariantProbabilities (hinv μ) (.trans ?_ hη.pressure_eq.symm)

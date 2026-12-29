@@ -80,15 +80,11 @@ theorem upperSemicontinuousAt_partitionEntropyRate (hT : Continuous T)
 
 end Rate
 
-section Metric
-
-variable {X : Type*} [MetricSpace X] [CompactSpace X] [MeasurableSpace X] [BorelSpace X]
-  {T : X → X} {δ : ℝ}
-
 /-- If every finite measurable label whose fibres have diameter at most `δ > 0` computes the
 entropy of every invariant probability, then entropy is upper semicontinuous on the invariant
 probabilities. -/
-theorem upperSemicontinuousOn_measureEntropy_of_forall_small (hT : Continuous T)
+theorem upperSemicontinuousOn_measureEntropy_of_forall_small {X : Type*} [PseudoMetricSpace X]
+    [CompactSpace X] [MeasurableSpace X] [BorelSpace X] {T : X → X} {δ : ℝ} (hT : Continuous T)
     (hδ : 0 < δ)
     (h : ∀ (m : ℕ) (a : X → Fin m), Measurable a → (∀ x y, a x = a y → dist x y ≤ δ) →
       ∀ η ∈ invariantProbabilities T,
@@ -105,6 +101,11 @@ theorem upperSemicontinuousOn_measureEntropy_of_forall_small (hT : Continuous T)
   refine (husc.upperSemicontinuousWithinAt _).congr_of_eventuallyEq hν ?_
   filter_upwards [self_mem_nhdsWithin] with η hη
   simp [h m a ha hsmall η hη]
+
+section Metric
+
+variable {X : Type*} [MetricSpace X] [CompactSpace X] [MeasurableSpace X] [BorelSpace X]
+  {T : X → X} {δ : ℝ}
 
 /-- The entropy map `ν ↦ h_ν(T)` of a continuous positively expansive map of a compact metric
 space is upper semicontinuous on the invariant probabilities, with the weak topology. -/

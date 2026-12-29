@@ -29,8 +29,9 @@ whose forward orbit stays within `ε` of that of `x`. This is the analogue for m
 
 If `T` is entropy-expansive at scale `ε`, the last term vanishes. So every finite label with atoms
 of diameter at most `ε` computes the entropy of every invariant probability
-(`TauCeti.IsEntropyExpansive.measureEntropy_eq_partitionEntropyRate_of_finite`), and the entropy map
-is upper semicontinuous (`TauCeti.IsEntropyExpansive.upperSemicontinuousOn_measureEntropy`).
+(`TauCeti.IsEntropyExpansive.measureEntropy_eq_partitionEntropyRate_of_finite`). If moreover
+`ε > 0`, the entropy map is upper semicontinuous on the invariant probabilities
+(`TauCeti.IsEntropyExpansive.upperSemicontinuousOn_measureEntropy`).
 
 ## Proof
 
@@ -52,38 +53,6 @@ open Dynamics Filter Function MeasureTheory Set
 open scoped ENNReal Topology Uniformity
 
 namespace TauCeti
-
-section Rate
-
-variable {X ι κ : Type*} [MeasurableSpace X] {μ : Measure X} [IsZeroOrProbabilityMeasure μ]
-  [Countable ι] [MeasurableSpace ι] [MeasurableSingletonClass ι] [Countable κ] [MeasurableSpace κ]
-  [MeasurableSingletonClass κ] {T : X → X} {a : X → ι} {b : X → κ}
-
-/-- If the conditional entropy of the length-`n` itinerary of `a` given that of `b` grows at most
-like `C + n * c`, then `h(T, a) ≤ h(T, b) + c`. -/
-theorem partitionEntropyRate_le_add_of_forall_conditionalPartitionEntropy_le
-    (hT : MeasurePreserving T μ μ) (ha : Measurable a) (hb : Measurable b) {C c : ℝ}
-    (h : ∀ n, conditionalPartitionEntropy μ (iteratedPartitionLabel T a n)
-      (iteratedPartitionLabel T b n) ≤ ENNReal.ofReal (C + n * c)) :
-    partitionEntropyRate μ T a ≤ partitionEntropyRate μ T b + ENNReal.ofReal c := by
-  have hlim : Tendsto (fun n : ℕ ↦ ENNReal.ofReal (C / n + c)) atTop (𝓝 (ENNReal.ofReal c)) := by
-    refine ENNReal.tendsto_ofReal ?_
-    simpa using (tendsto_const_div_atTop_nhds_zero_nat C).add_const c
-  refine le_of_tendsto_of_tendsto (tendsto_partitionEntropyRate hT ha)
-    ((tendsto_partitionEntropyRate hT hb).add hlim) ?_
-  filter_upwards [eventually_gt_atTop 0] with n hn
-  have hn' : (0 : ℝ) < n := by exact_mod_cast hn
-  have hpair : countablePartitionEntropy μ (iteratedPartitionLabel T a n) ≤
-      countablePartitionEntropy μ (iteratedPartitionLabel T b n) + ENNReal.ofReal (C + n * c) :=
-    (countablePartitionEntropy_comp_le (μ := μ) (fun x ↦
-      (iteratedPartitionLabel T a n x, iteratedPartitionLabel T b n x)) Prod.fst).trans <|
-      (countablePartitionEntropy_pair_eq_add
-        (measurable_iteratedPartitionLabel hT.measurable ha n) _).trans_le (by gcongr; exact h n)
-  refine (ENNReal.div_le_div_right hpair _).trans_eq ?_
-  rw [ENNReal.add_div, show C / n + c = (C + n * c) / n by field_simp,
-    ENNReal.ofReal_div_of_pos hn', ENNReal.ofReal_natCast]
-
-end Rate
 
 /-- The logarithm of `⌊R⌋₊ * 2 ^ n`, a bound for a number of itineraries. -/
 private theorem log_floor_mul_two_pow_le {R : ℝ} (hR : 1 ≤ R) (n : ℕ) :
@@ -273,10 +242,10 @@ theorem IsEntropyExpansive.measureEntropy_eq_partitionEntropyRate_of_finite [Fin
 end Compact
 
 /-- **The entropy map of an entropy-expansive map is upper semicontinuous.** If a continuous map `T`
-of a compact metric space is entropy-expansive at a positive scale, the entropy `ν ↦ h_ν(T)` is
+of a compact space is entropy-expansive at a positive scale, the entropy `ν ↦ h_ν(T)` is
 upper semicontinuous on the invariant probabilities, with the weak topology. -/
-theorem IsEntropyExpansive.upperSemicontinuousOn_measureEntropy {X : Type*} [MetricSpace X]
-    [CompactSpace X] [MeasurableSpace X] [BorelSpace X] {T : X → X} {ε : ℝ}
+theorem IsEntropyExpansive.upperSemicontinuousOn_measureEntropy {X : Type*}
+    [PseudoMetricSpace X] [CompactSpace X] [MeasurableSpace X] [BorelSpace X] {T : X → X} {ε : ℝ}
     (h : IsEntropyExpansive T ε) (hε : 0 < ε) (hT : Continuous T) :
     UpperSemicontinuousOn (fun η : ProbabilityMeasure X ↦
       (measureEntropy (η : Measure X) T : EReal)) (invariantProbabilities T) :=
