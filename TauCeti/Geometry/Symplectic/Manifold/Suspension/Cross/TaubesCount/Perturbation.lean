@@ -47,7 +47,8 @@ The hypotheses can always be met. Hamiltonian perturbations nondegenerate up to 
 structure on `X_ψ` built from any `σ`-compatible almost complex structure on `M`
 (`TauCeti.SmoothMappingTorus.seamAlmostComplexStructure`) is of block form, compatible with the
 suspension form, and nowhere depends on `s`. So for every `φ` and every `C` there are `ψ`, `Φ` and
-`J` for which the formula holds.
+`J` for which the formula holds. Apart from that existence statement, the results only ask the
+perturbation `ψ` to preserve `σ`, not `φ` itself.
 
 These are counts at a block almost complex structure on the suspension of the perturbation. They are
 not a statement about the counts at a generic `J`, nor about curves in `X_φ` when `φ` is degenerate.
@@ -129,18 +130,18 @@ variable {hσ : SmoothForm.mpullback ψ ψ.contMDiff σ = σ}
 
 include hJs hJtame hJx hψ in
 /-- **Taubes's count on the suspension of a perturbation is a coefficient of the orbit zeta
-function of `φ`.** Let `φ` be a diffeomorphism of a compact surface preserving a two-form `σ`,
-possibly with degenerate periodic points, and let `ψ ∘ Φ₁ = φ` for a diffeotopy `Φ`, with `ψ`
-preserving `σ` and nondegenerate up to period `C`, inducing `F : Y_φ ≃ Y_ψ`. Let `J` be an almost
+function of `φ`.** Let `φ` be a diffeomorphism of a compact surface, possibly with degenerate
+periodic points, and let `ψ ∘ Φ₁ = φ` for a diffeotopy `Φ`, with `ψ` preserving a two-form `σ` and
+nondegenerate up to period `C`, inducing `F : Y_φ ≃ Y_ψ`. Let `J` be an almost
 complex structure on `X_ψ = (ℝ / ℤ) × Y_ψ` of block form everywhere with vertical restriction tamed
 by `ω_v`, so that `σ` is a symplectic form, and suppose that along the orbit tori of least period at
 most `C` the vertical restriction of `J` does not depend on `s`. Then over every `ℚ`-algebra `K`,
 for every class `g ∈ H₁(Y_φ; ℤ)` of time period at most `C`, torsion classes included, Taubes's
 count (`TauCeti.SmoothAlmostComplexStructure.taubesCount`) without points of the class
 `[ℝ / ℤ] × F_* g` is the coefficient at `g` of the orbit zeta function of `φ` through its
-perturbations, which depends on `φ` alone. -/
+perturbations, which depends on `φ` alone. The map `φ` need not preserve `σ`. -/
 theorem intCast_taubesCount_circleCrossHom_congrDiffeotopy_eq_coeff_perturbedOrbitZeta
-    (hφσ : SmoothForm.mpullback φ φ.contMDiff σ = σ) (K : Type*) [CommRing K] [Algebra ℚ K]
+    (K : Type*) [CommRing K] [Algebra ℚ K]
     {g : ((singularChains ℤ).obj (TopCat.of (SmoothMappingTorus φ))).homology 1}
     (hg : timePeriodHom φ g ≤ C) :
     (J.taubesCount hW y (circleCrossHom ψ (ContinuousMap.singularHomologyMap ℤ 1
@@ -151,7 +152,7 @@ theorem intCast_taubesCount_circleCrossHom_congrDiffeotopy_eq_coeff_perturbedOrb
   exact intCast_configurationCount_isEmbeddedPseudoholomorphicImage_eq_coeff_perturbedOrbitZeta
     hJs hJV hJtame (fun x n hx hmin hn hnC ↦ embeddedCurveWeight_range_orbitTorus_of_block hJs hJV
       hJtame hW hx hn hmin (hJx x (mk_mem_periodicPts hn hx) (hmin.trans_le hnC)) _)
-    (finrank_eq_two_of_finrank_prod_prod hW) hσs.isClosed hσs.isNondegenerate Φ hΦ hψ hφσ K hg
+    (finrank_eq_two_of_finrank_prod_prod hW) hσs.isClosed hσs.isNondegenerate Φ hΦ hψ K hg
 
 include hJs hJtame hJx hψ in
 /-- **A map nondegenerate up to `C` needs no perturbation.** Let `ψ` be a diffeomorphism of a
@@ -169,7 +170,7 @@ theorem intCast_taubesCount_circleCrossHom_eq_coeff_perturbedOrbitZeta
     (J.taubesCount hW y (circleCrossHom ψ c) : K) = (perturbedOrbitZeta K ψ).coeff c := by
   -- The constant diffeotopy exhibits `ψ` as a perturbation of itself.
   have h := intCast_taubesCount_circleCrossHom_congrDiffeotopy_eq_coeff_perturbedOrbitZeta hJs hJV
-    hJtame hW hJx y (Diffeotopy.refl I ∞ M) (by simp [← Diffeomorph.one_def]) hψ hσ K hc
+    hJtame hW hJx y (Diffeotopy.refl I ∞ M) (by simp [← Diffeomorph.one_def]) hψ K hc
   have hrefl : (Diffeomorph.refl (𝓘(ℝ).prod I) (SmoothMappingTorus ψ) ∞).toHomeomorph =
       Homeomorph.refl _ := by
     ext; simp
@@ -231,7 +232,7 @@ the sum of Taubes's counts without points of the classes `[ℝ / ℤ] × F_* g`,
 `g ∈ H₁(Y_φ; ℤ)` of time period `a`, is the coefficient of `tᵃ` in the Lefschetz zeta function
 `exp (∑_{n ≥ 1} L(fⁿ) tⁿ / n)` of `f`. -/
 theorem finsum_taubesCount_circleCrossHom_congrDiffeotopy_eq_coeff_lefschetzZeta
-    (hφσ : SmoothForm.mpullback φ φ.contMDiff σ = σ) (k : Type) [Field k] [Algebra ℚ k]
+    (k : Type) [Field k] [Algebra ℚ k]
     {f : C(M, M)} (hf : (⟨φ, φ.continuous⟩ : C(M, M)).Homotopic f) {a : ℕ} (ha : a ≤ C) :
     ∑ᶠ g ∈ intTimePeriodHom φ ⁻¹' {(a : ℤ)},
         (J.taubesCount hW y (circleCrossHom ψ (ContinuousMap.singularHomologyMap ℤ 1
@@ -239,12 +240,12 @@ theorem finsum_taubesCount_circleCrossHom_congrDiffeotopy_eq_coeff_lefschetzZeta
       PowerSeries.coeff a (f.lefschetzZeta k) := by
   have hσs := isSymplectic_of_block hJV hJtame hW
   rw [← finsum_coeff_perturbedOrbitZeta_eq_coeff_lefschetzZeta k (fun C' ↦
-    let ⟨ψ', Φ', hΦ', _, _, hψ'⟩ := hσs.exists_mul_final_eq_isNondegenerateUpToPeriod
-      (finrank_eq_two_of_finrank_prod_prod hW) φ hφσ C'
+    let ⟨ψ', Φ', hΦ', _, hψ'⟩ := hσs.exists_mul_final_eq_isNondegenerateUpToPeriod_of_mul_final_eq
+      (finrank_eq_two_of_finrank_prod_prod hW) Φ hΦ hσ C'
     ⟨ψ', Φ', hΦ', hψ'⟩) hf a]
   refine finsum_mem_congr rfl fun g hg ↦ ?_
   refine intCast_taubesCount_circleCrossHom_congrDiffeotopy_eq_coeff_perturbedOrbitZeta hJs hJV
-    hJtame hW hJx y Φ hΦ hψ hφσ k ?_
+    hJtame hW hJx y Φ hΦ hψ k ?_
   rw [← intCast_intTimePeriodHom, mem_singleton_iff.1 (mem_preimage.1 hg)]
   exact_mod_cast ha
 
@@ -258,8 +259,7 @@ hypotheses of
 `ℚ`-algebra `K`, Taubes's count without points of the class `PD_X(pr₂^* a)` is the coefficient at
 `g` of the orbit zeta function of `φ` through its perturbations. -/
 theorem intCast_taubesCount_secondPoincareDualEquiv_eq_coeff_perturbedOrbitZeta
-    (hφσ : SmoothForm.mpullback φ φ.contMDiff σ = σ) (hσn : σ.IsNondegenerate)
-    (K : Type*) [CommRing K] [Algebra ℚ K]
+    (hσn : σ.IsNondegenerate) (K : Type*) [CommRing K] [Algebra ℚ K]
     (a : (TopCat.of (SmoothMappingTorus ψ)).singularCohomology (𝟙_ (ModuleCat.{0} ℤ)) ℤ
       (𝟙_ (ModuleCat.{0} ℤ)) 2)
     {g : ((singularChains ℤ).obj (TopCat.of (SmoothMappingTorus φ))).homology 1}
@@ -279,7 +279,7 @@ theorem intCast_taubesCount_secondPoincareDualEquiv_eq_coeff_perturbedOrbitZeta
               2 a)) : K) =
       (perturbedOrbitZeta K φ).coeff g := by
   rw [← intCast_taubesCount_circleCrossHom_congrDiffeotopy_eq_coeff_perturbedOrbitZeta hJs hJV
-    hJtame hW hJx y Φ hΦ hψ hφσ K hg, hga]
+    hJtame hW hJx y Φ hΦ hψ K hg, hga]
   congr 2
   rw [toHomologicalOrientation_orientation_eq_prod_of_tames
     (tames_suspensionForm_of_block hJV hJs hJtame) hσn hW]
@@ -290,13 +290,13 @@ end Block
 /-! ### The seam structure, and existence -/
 
 /-- **Taubes's count at the seam structure of a perturbation.** Let `φ` be a diffeomorphism of a
-compact surface preserving `σ`, possibly with degenerate periodic points, and let `ψ ∘ Φ₁ = φ` for a
-diffeotopy `Φ`, with `ψ` preserving `σ` and nondegenerate up to period `C`, inducing
-`F : Y_φ ≃ Y_ψ`. Let `J₀` be an almost complex structure on the surface compatible with `σ`. Then
-for the seam structure on `X_ψ` built from `J₀`, with no condition on the orbit tori, and for every
-class `g ∈ H₁(Y_φ; ℤ)` of time period at most `C`, Taubes's count without points of the class
-`[ℝ / ℤ] × F_* g` is the coefficient at `g` of the orbit zeta function of `φ` through its
-perturbations. -/
+compact surface, possibly with degenerate periodic points, and let `ψ ∘ Φ₁ = φ` for a diffeotopy
+`Φ`, with `ψ` preserving `σ` and nondegenerate up to period `C`, inducing `F : Y_φ ≃ Y_ψ`. Let
+`J₀` be an almost complex structure on the surface compatible with `σ`. Then for the seam structure
+on `X_ψ` built from `J₀`, with no condition on the orbit tori, and for every class `g ∈ H₁(Y_φ; ℤ)`
+of time period at most `C`, Taubes's count without points of the class `[ℝ / ℤ] × F_* g` is the
+coefficient at `g` of the orbit zeta function of `φ` through its perturbations. The map `φ` need not
+preserve `σ`. -/
 theorem intCast_taubesCount_seamAlmostComplexStructure_eq_coeff_perturbedOrbitZeta
     (hσ : SmoothForm.mpullback ψ ψ.contMDiff σ = σ) {J₀ : SmoothAlmostComplexStructure I M}
     (hJ₀ : σ.Compatible J₀)
@@ -307,7 +307,7 @@ theorem intCast_taubesCount_seamAlmostComplexStructure_eq_coeff_perturbedOrbitZe
     (hW : finrank ℝ (ℝ × (ℝ × E)) = 4) {P : Type*} [IsEmpty P]
     (y : P → UnitAddCircle × SmoothMappingTorus ψ)
     (Φ : Diffeotopy I ∞ M) (hΦ : ψ * Φ.final = φ) {C : ℕ} (hψ : IsNondegenerateUpToPeriod I ψ C)
-    (hφσ : SmoothForm.mpullback φ φ.contMDiff σ = σ) (K : Type*) [CommRing K] [Algebra ℚ K]
+    (K : Type*) [CommRing K] [Algebra ℚ K]
     {g : ((singularChains ℤ).obj (TopCat.of (SmoothMappingTorus φ))).homology 1}
     (hg : timePeriodHom φ g ≤ C) :
     ((seamAlmostComplexStructure hσ hJ₀).taubesCount hW y
@@ -321,7 +321,7 @@ theorem intCast_taubesCount_seamAlmostComplexStructure_eq_coeff_perturbedOrbitZe
       eval₂_mpullback_snd_fiberForm_seamAlmostComplexStructure_pos hσ hJ₀ q hξ hξ₀) hW
     (fun x _ _ s t ↦ by
       rw [verticalFamily_seamAlmostComplexStructure, seamFamily_congr_fst hσ hJ₀ s 0 t x])
-    y Φ hΦ hψ hφσ K hg
+    y Φ hΦ hψ K hg
 
 /-- **Every area-preserving surface map has Taubes counts below every period cutoff.** Let `φ` be
 a diffeomorphism of a compact surface preserving a symplectic form `σ`, with no condition on its
@@ -358,6 +358,6 @@ theorem exists_forall_intCast_taubesCount_eq_coeff_perturbedOrbitZeta (hσ : σ.
   exact ⟨ψ, Φ, hΦ, hψσ, seamAlmostComplexStructure hψσ hJ₀, hΦσ, hψ,
     compatible_seamAlmostComplexStructure hψσ hJ₀, fun y K _ _ _ hg ↦
       intCast_taubesCount_seamAlmostComplexStructure_eq_coeff_perturbedOrbitZeta hψσ hJ₀ hW y Φ hΦ
-        hψ hφσ K hg⟩
+        hψ K hg⟩
 
 end TauCeti.SmoothMappingTorus

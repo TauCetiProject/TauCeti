@@ -254,18 +254,18 @@ theorem configurationCount_isEmbeddedPseudoholomorphicImage_circleCrossHom_congr
 
 include hJs hJV hJtame hw hE hσc hσn hψ in
 /-- **Taubes's count on the suspension of a perturbation is a coefficient of the orbit zeta
-function of `φ` through its perturbations.** Let `φ` be a diffeomorphism of a compact surface
-preserving a closed nondegenerate two-form `σ`, possibly with degenerate periodic points, and let
-`ψ ∘ Φ₁ = φ` for a diffeotopy `Φ`, with `ψ` preserving `σ` and nondegenerate up to period `C`,
+function of `φ` through its perturbations.** Let `φ` be a diffeomorphism of a compact surface,
+possibly with degenerate periodic points, and let `ψ ∘ Φ₁ = φ` for a diffeotopy `Φ`, with `ψ`
+preserving a closed nondegenerate two-form `σ` and nondegenerate up to period `C`,
 inducing `F : Y_φ ≃ Y_ψ`. Let `J` be an almost complex structure on `X_ψ` of block form everywhere
 with vertical restriction tamed by `ω_v`, and let the orbit tori of the periodic points of least
 period at most `C` carry the four-twist weights of the labels read off from their linearized
 return maps. Then over every `ℚ`-algebra `K`, for every class `g ∈ H₁(Y_φ; ℤ)` of time period at
 most `C`, torsion classes included, Taubes's count of embedded curves in the class `χ (F_* g)` is
 the coefficient at `g` of the orbit zeta function of `φ` through its perturbations, which depends on
-`φ` alone. -/
+`φ` alone. The map `φ` need not preserve `σ`. -/
 theorem intCast_configurationCount_isEmbeddedPseudoholomorphicImage_eq_coeff_perturbedOrbitZeta
-    (hφσ : SmoothForm.mpullback φ φ.contMDiff σ = σ) (K : Type*) [CommRing K] [Algebra ℚ K]
+    (K : Type*) [CommRing K] [Algebra ℚ K]
     {g : ((singularChains ℤ).obj (TopCat.of (SmoothMappingTorus φ))).homology 1}
     (hg : timePeriodHom φ g ≤ C) :
     ((configurationCount Disjoint (embeddedCurveClass J) w
@@ -277,12 +277,12 @@ theorem intCast_configurationCount_isEmbeddedPseudoholomorphicImage_eq_coeff_per
   obtain ⟨x, hx, hrep⟩ := exists_forall_mem_periodicPts_existsUnique_iterate_eq ψ
   have hxd (o : _) := isPeriodicPt_minimalPeriod ψ (x o)
   have hd (o : _) := minimalPeriod_pos_of_mem_periodicPts (hx o)
-  -- Hamiltonian perturbations of `φ` nondegenerate up to every cutoff exist.
+  -- Perturbations of `φ` nondegenerate up to every cutoff exist, through `ψ`.
   have hex (C' : ℕ) : ∃ (ψ' : M ≃ₘ⟮I, I⟯ M) (Φ' : Diffeotopy I ∞ M), ψ' * Φ'.final = φ ∧
       IsNondegenerateUpToPeriod I ψ' C' := by
-    obtain ⟨ψ', Φ', hΦ', -, -, hψ'⟩ :=
-      SmoothTwoForm.IsSymplectic.exists_mul_final_eq_isNondegenerateUpToPeriod ⟨hσc, hσn⟩ hE φ
-        hφσ C'
+    have hσs : σ.IsSymplectic := ⟨hσc, hσn⟩
+    obtain ⟨ψ', Φ', hΦ', -, hψ'⟩ :=
+      hσs.exists_mul_final_eq_isNondegenerateUpToPeriod_of_mul_final_eq hE Φ hΦ hσ C'
     exact ⟨ψ', Φ', hΦ', hψ'⟩
   rw [
     intCast_configurationCount_isEmbeddedPseudoholomorphicImage_congrDiffeotopy_eq_coeff_orbitZeta
