@@ -176,8 +176,6 @@ are built in `TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Space`.
 * C. Villani, *Topics in Optimal Transportation*, Graduate Studies in Mathematics 58, AMS 2003,
   §7.1, Theorem 7.3 (the Wasserstein distances are distances).
 * F. Santambrogio, *Optimal Transport for Applied Mathematicians*, Birkhäuser 2015, §5.1.
-* [Tau Ceti PR #73185](https://github.com/TauCetiProject/TauCeti/pull/73185), the source of
-  `TauCeti.wassersteinEDist_one_dirac_right` and `TauCeti.wassersteinEDist_one_dirac_left`.
 -/
 
 public section

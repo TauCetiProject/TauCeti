@@ -110,6 +110,14 @@ theorem continuous_stieltjesEnergy {p q : ℝ} (hp : 0 ≤ p) (hq : 0 ≤ q) :
   rw [h]
   fun_prop
 
+/-- For nonnegative endpoint charges the Stieltjes energy attains a maximum on the cube. -/
+theorem exists_isMaxOn_stieltjesEnergy {p q : ℝ} (hp : 0 ≤ p) (hq : 0 ≤ q) :
+    ∃ x ∈ Set.pi Set.univ fun _ : Fin n ↦ Set.Icc (-1 : ℝ) 1,
+      IsMaxOn (stieltjesEnergy p q) (Set.pi Set.univ fun _ ↦ Set.Icc (-1 : ℝ) 1) x :=
+  (isCompact_univ_pi fun _ : Fin n ↦ isCompact_Icc (a := (-1 : ℝ)) (b := 1)).exists_isMaxOn
+    ⟨fun _ ↦ 0, Set.mem_univ_pi.mpr fun _ ↦ by norm_num⟩
+    (continuous_stieltjesEnergy hp hq).continuousOn
+
 /-- On the cube `[-1, 1]ⁿ` the Stieltjes energy is nonnegative. -/
 theorem stieltjesEnergy_nonneg (p q : ℝ) {y : Fin n → ℝ} (hy : ∀ i, y i ∈ Set.Icc (-1) 1) :
     0 ≤ stieltjesEnergy p q y := by
@@ -262,10 +270,7 @@ theorem isMaxOn_stieltjesEnergy_iff {α β : ℝ} (hα : -1 < α) (hβ : -1 < β
   refine ⟨key hx, fun h ↦ ?_⟩
   -- Conversely, a maximum `y` exists by compactness, and its points are the zeros, so `x` is a
   -- permutation of `y` and has the same energy.
-  obtain ⟨y, hy, hymax⟩ :=
-    (isCompact_univ_pi fun _ : Fin n ↦ isCompact_Icc (a := (-1 : ℝ)) (b := 1)).exists_isMaxOn
-    ⟨(fun _ ↦ 0 : Fin n → ℝ), Set.mem_univ_pi.mpr fun _ ↦ by norm_num⟩
-    (continuous_stieltjesEnergy hp.le hq.le).continuousOn
+  obtain ⟨y, hy, hymax⟩ := exists_isMaxOn_stieltjesEnergy (n := n) hp.le hq.le
   have hyeq := key (Set.mem_univ_pi.mp hy) hymax
   obtain ⟨σ, hσ⟩ := exists_perm_of_prod_X_sub_C_eq_prod_X_sub_C (hyeq.trans h.symm)
   intro z hz
