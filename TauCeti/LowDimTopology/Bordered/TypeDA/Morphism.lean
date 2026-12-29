@@ -250,15 +250,15 @@ variable {M : Type*} [AddCommGroup M] [Module R M] [Module Bᵐᵒᵖ M] [SMulCo
 operations of `P` vanish from some arity on, and likewise for `N'`. The map induced by a matrix `F`
 from `N` to `N'` on the box tensor products of the type `A` module `M ⊠ P` is the action of `P ⊠ F`
 on the box tensor products of `M` with `P ⊠ N` and `P ⊠ N'`: `(M ⊠ P) ⊠ F = M ⊠ (P ⊠ F)`, under the
-identification of the row vectors `X → Y → M` with the row vectors `Y × X → M`. Both sides are sums
-over paths, the terms of the induced map are the operations `δ¹_{n+1}` of `P` acting on `φ`, and
-only the paths starting in `X` contribute. -/
+identification of the row vectors `X → Y → M` with the row vectors `Y × X → M`. -/
 theorem typeABoxMap_boxModule_apply (hM : IsUngradedDGRightModule dB dM)
     (hN : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0)
     (hN' : N'.IsBounded ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0)
     (F : Matrix X X' A) (φ : X → Y → M) (z : X') (y' : Y) :
     TypeDStructure.typeABoxMap N N' (P.boxModule hM) F φ z y' =
       continuationMap R M (P.boxMorphism N N' F) (fun p => φ p.2 p.1) (y', z) := by
+  -- Both sides are sums over paths, the terms of the induced map are the operations `δ¹_{n+1}` of
+  -- `P` acting on `φ`, and only the paths starting in `X` contribute.
   -- A common bound on the lengths of the paths that contribute to either side.
   obtain ⟨K₁, hK₁⟩ := P.exists_forall_ge_boxMorphism_eq_sum N N' hN hN'
   obtain ⟨K₂, hK₂⟩ : ∃ K, ∀ n, K ≤ n → ((P.boxModule hM).matrixAct (X ⊕ X') n fun _ =>
@@ -331,9 +331,7 @@ theorem typeABoxMap_boxModule_single [DecidableEq Y] (hdB : IsUngradedDGAlgebra 
 /-- **`P ⊠ –` commutes with the differential of morphisms.** Over a ring of characteristic two, let
 `N` be bounded or the operations of `P` vanish from some arity on, and likewise for `N'`, so that
 `P ⊠ N` and `P ⊠ N'` are defined. Then for every matrix `F` from `N` to `N'` the differential of the
-morphism `P ⊠ F` from `P ⊠ N` to `P ⊠ N'` is `P ⊠ ∂F`. This is the identity
-`∂' ∘ T_F + T_F ∘ ∂ = T_{∂F}` for the type `A` module `B ⊠ P`, read on the generators `1 ⊗ p`
-through associativity. -/
+morphism `P ⊠ F` from `P ⊠ N` to `P ⊠ N'` is `P ⊠ ∂F`. -/
 theorem morphismDifferential_boxMorphism (hdB : IsUngradedDGAlgebra dB)
     (hN : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0)
     (hN' : N'.IsBounded ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0)
@@ -342,6 +340,8 @@ theorem morphismDifferential_boxMorphism (hdB : IsUngradedDGAlgebra dB)
         (P.boxMorphism N N' F) =
       P.boxMorphism N N' (TypeDStructure.morphismDifferential N N' F) := by
   classical
+  -- This is the identity `∂' ∘ T_F + T_F ∘ ∂ = T_{∂F}` for the type `A` module `B ⊠ P`, read on
+  -- the generators `1 ⊗ p` through associativity.
   have hB := hdB.isUngradedDGRightModule
   have htypeA (φ : X → Y → B) :
       N'.typeABoxDifferential (P.boxModule hB)

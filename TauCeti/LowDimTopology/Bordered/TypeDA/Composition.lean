@@ -218,9 +218,7 @@ theorem typeABoxCompHomotopy_boxModule_apply {M : Type*} [AddCommGroup M] [Modul
 each of `N`, `N'` and `N''` be bounded or the operations of `P` vanish from some arity on, and let
 `F` from `N` to `N'` and `G` from `N'` to `N''` be cycles of the morphism differential. Then the
 composite `(P ⊠ F) * (P ⊠ G)` and `P ⊠ (F * G)` are homotopic, with homotopy `P ⊠ (F, G)`:
-`∂(P ⊠ (F, G)) = (P ⊠ F) * (P ⊠ G) + P ⊠ (F * G)`. This is the identity
-`T_G ∘ T_F + T_{F G} = ∂'' ∘ K + K ∘ ∂` for the type `A` module `B ⊠ P`, read on the generators
-`1 ⊗ p` through associativity for `F`, `G`, `F * G` and `fromCols F 0`. -/
+`∂(P ⊠ (F, G)) = (P ⊠ F) * (P ⊠ G) + P ⊠ (F * G)`. -/
 theorem morphismDifferential_boxCompHomotopy (hdB : IsUngradedDGAlgebra dB)
     (hN : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0)
     (hN' : N'.IsBounded ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0)
@@ -231,6 +229,7 @@ theorem morphismDifferential_boxCompHomotopy (hdB : IsUngradedDGAlgebra dB)
         (P.boxCompHomotopy N N' N'' F G) =
       P.boxMorphism N N' F * P.boxMorphism N' N'' G + P.boxMorphism N N'' (F * G) := by
   classical
+  -- Read `T_G ∘ T_F + T_{F G} = ∂'' ∘ K + K ∘ ∂` for `B ⊠ P` on the generators `1 ⊗ p`.
   have hB := hdB.isUngradedDGRightModule
   have htypeA (φ : X → Y → B) :
       TypeDStructure.typeABoxMap N' N'' (P.boxModule hB) G

@@ -334,12 +334,7 @@ so `(P ⊠_I F) * (P ⊠_I G)` is homotopic to the identity of `P ⊠_I N`, the 
 (`TauCeti.TypeDAStructure.submatrix_boxCompHomotopy_mem_morphisms`,
 `TauCeti.TypeDAStructure.boxTensorMorphism_mem_morphisms`). Together with the same
 statement for `G * F`, a homotopy equivalence from `N` to `N'` induces one from `P ⊠_I N` to
-`P ⊠_I N'`.
-
-The relations `∂(P ⊠ (F, G)) = (P ⊠ F) * (P ⊠ G) + P ⊠ (F * G)` and
-`∂(P ⊠ H) = P ⊠ (F * G) + P ⊠ id` add up, in characteristic two, to
-`(P ⊠ F) * (P ⊠ G) + P ⊠ id = ∂(P ⊠ (F, G) + P ⊠ H)`, which restricts to the generators with
-matching idempotents. -/
+`P ⊠_I N'`. -/
 theorem boxTensorMorphism_mul_boxTensorMorphism_add_idMorphism [DecidableEq Y]
     (hPu : P.IsStrictlyUnital ιA idemA) (hP : P.IsRightIdemCompatible ιA idemA)
     (hιA : ∀ s t, s ≠ t → ιA s * ιA t = 0) (hdB : IsUngradedDGAlgebra dB)
@@ -358,6 +353,10 @@ theorem boxTensorMorphism_mul_boxTensorMorphism_add_idMorphism [DecidableEq Y]
         (P.boxTensorTypeD N hP hιA hdB hN)
         ((P.boxCompHomotopy N N' N F G).submatrix Subtype.val Subtype.val +
           P.boxTensorMorphism idemA N N H) := by
+  -- The relations `∂(P ⊠ (F, G)) = (P ⊠ F) * (P ⊠ G) + P ⊠ (F * G)` and
+  -- `∂(P ⊠ H) = P ⊠ (F * G) + P ⊠ id` add up, in characteristic two, to
+  -- `(P ⊠ F) * (P ⊠ G) + P ⊠ id = ∂(P ⊠ (F, G) + P ⊠ H)`, which restricts to the generators with
+  -- matching idempotents.
   -- The homotopy does not lead to generators with mismatched idempotents.
   have hvan (p : Y × X) (q : Y × X) (hq : ¬idemA q.1 = N.idem q.2) :
       (P.boxCompHomotopy N N' N F G + P.boxMorphism N N H) p q = 0 := by
