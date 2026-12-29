@@ -240,7 +240,7 @@ theorem pointsMulEquiv_mapPointsFunctor_evenRestriction {A : Type w} [CommRing A
 
 /-- The matrix in `GL_{2n}(A)` of a point of `SO(q_{2n})`, obtained by restricting functions from
 `GL_{2n}`, has determinant one and preserves `q_{2n}`. -/
-private theorem pointsMulEquiv_mapPointsFunctor_evenRestriction_mem {A : Type w} [CommRing A]
+theorem pointsMulEquiv_mapPointsFunctor_evenRestriction_mem {A : Type w} [CommRing A]
     [Algebra R A]
     (p : HopfAlgebra.points (R := R)
       (H := QuadraticOrthogonal.splitDicksonKernelCoordinateHopfAlgebra R n)

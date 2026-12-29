@@ -33,10 +33,13 @@ coefficients are integers, so base change carries `q_l` over `R` to `q_l` over e
 * `TauCeti.QuadraticForm.splitForm_add_two_apply`: `q_{l+2}(x) = x₀ x_{l+1} + q_l(x₁, …, x_l)`.
 * `TauCeti.QuadraticForm.map_splitForm`, `TauCeti.QuadraticForm.map_polar_splitForm`: `q_l` and its
   polar form commute with ring homomorphisms.
+* `TauCeti.QuadraticForm.mul_rev_eq_one_of_splitForm_diagonal_mulVec`: a diagonal matrix preserving
+  `q_l` has mutually inverse entries in mirror-image positions.
 -/
 
 public section
 
+open Matrix
 open QuadraticForm (baseChangeForm)
 
 namespace TauCeti.QuadraticForm
@@ -164,6 +167,19 @@ theorem polar_splitForm_single (x : Fin l → R) (j : Fin l) (b : R) :
     rcases lt_or_gt_of_ne hm' with h | h
     · rw [ite_eq_left (by omega), ite_eq_right (by omega), add_zero]
     · rw [ite_eq_right (by omega), ite_eq_left (by omega), zero_add]
+
+/-- **A diagonal matrix preserving `q_l` has mutually inverse entries in mirror-image positions**
+`i ≠ i'`. For the middle index `i = i'` the entry only has square one. -/
+theorem mul_rev_eq_one_of_splitForm_diagonal_mulVec {d : Fin l → R}
+    (hd : ∀ x, splitForm R l (diagonal d *ᵥ x) = splitForm R l x) {i : Fin l} (hi : i ≠ i.rev) :
+    d i * d i.rev = 1 := by
+  have hpol : QuadraticMap.polar (splitForm R l) (diagonal d *ᵥ Pi.single i.rev 1)
+      (diagonal d *ᵥ Pi.single i 1) =
+      QuadraticMap.polar (splitForm R l) (Pi.single i.rev 1) (Pi.single i 1) := by
+    simp only [QuadraticMap.polar, ← mulVec_add, hd]
+  rw [diagonal_mulVec_single, diagonal_mulVec_single, polar_splitForm_single,
+    polar_splitForm_single, ite_eq_right hi, ite_eq_right hi] at hpol
+  simpa only [Pi.single_eq_same, mul_one, mul_comm] using hpol
 
 /-- The value of `q_l` at `b e_j` is `b²` for the middle index `j = j'`, and `0` otherwise. -/
 theorem splitForm_single (j : Fin l) (b : R) :
