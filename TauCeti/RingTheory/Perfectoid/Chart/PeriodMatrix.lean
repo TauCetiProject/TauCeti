@@ -47,6 +47,8 @@ and it is distinguished, so it is a unit multiple of the generator `E` of that k
 
 * `TauCeti.Perfectoid.Chart.associated_E_smul_E`: `E` is a unit multiple of `g E` for every element
   `g` of a monoid acting on `A`.
+* `TauCeti.Perfectoid.Chart.IsPeriodMatrix.exists_mul_eq_mu_pow_smul_one`: a period matrix of
+  height `h` divides `μ ^ h`.
 
 ## Provenance
 
@@ -113,5 +115,17 @@ structure IsPeriodMatrix (U : Matrix d d (BMaxPlus p ε)) (h : ℕ)
       (σ : Module.End c.S (WittVector p (PreTilt A p))) (y : d → BMaxPlus p ε) :
       (∃ w, U *ᵥ y = c.E ^ h • w) →
     ∃ w, U *ᵥ (c.extendToBMaxPlus hξ hE σ ∘ y) = c.E ^ h • w
+
+variable {c hξ hE G}
+
+/-- **A period matrix divides `μ ^ h`.** A period matrix `U` of height `h` satisfies
+`U W = μ ^ h` for some matrix `W` over `B⁺_max`, since `E τ` is a unit multiple of `μ`. -/
+theorem IsPeriodMatrix.exists_mul_eq_mu_pow_smul_one {U : Matrix d d (BMaxPlus p ε)} {h : ℕ}
+    {v : (WittVector p (PreTilt A p))ˣ} (hU : c.IsPeriodMatrix hξ hE G U h v) :
+    ∃ W : Matrix d d (BMaxPlus p ε), U * W = (mu p ε) ^ h • (1 : Matrix d d _) := by
+  obtain ⟨W, hW⟩ := hU.exists_mul_eq_smul_one
+  obtain ⟨u, hu⟩ := (c.associated_E_mul_frobeniusEquiv_symm_mu_of_associated hE).pow_pow (n := h)
+  refine ⟨(u : WittVector p (PreTilt A p)) • W, ?_⟩
+  rw [Matrix.mul_smul, hW, smul_smul, mul_comm, hu]
 
 end TauCeti.Perfectoid.Chart
