@@ -307,6 +307,34 @@ theorem exists_forall_norm_toWeightedSobolev_le_of_dichotomy [CompleteSpace E]
   rw [h₁, h₂, h₃, h₄]
   exact h ξ (ξ.contDiff.of_le (by simp)) ξ.hasCompactSupport hξ
 
+/-- At a fold end the limit `B₀` of the operators `B s` is symmetric and kills the limiting
+direction `e` of the velocity, so `-B₀` read on the orthogonal complement of `e` has an exponential
+dichotomy as soon as the kernel of `B₀` lies in the line spanned by `e`. -/
+private theorem exists_dichotomy_orthogonal_of_fold [FiniteDimensional ℝ E]
+    (hBsymm : ∀ᶠ s in atTop, (B s : E →ₗ[ℝ] E).IsSymmetric)
+    (hBv : ∀ᶠ s in atTop, B s (v s) = -deriv v s)
+    (hfold : (fun s ↦ ‖v s‖) =Θ[atTop] fun s : ℝ ↦ (s ^ 2)⁻¹)
+    (hfold' : deriv v =O[atTop] fun s : ℝ ↦ (s ^ 3)⁻¹)
+    (he : Tendsto (fun s ↦ ‖v s‖⁻¹ • v s) atTop (𝓝 e)) (htop : Tendsto B atTop (𝓝 B₀))
+    (hker : B₀.ker ≤ ℝ ∙ e) :
+    -- instance search does not identify the subtype topology of `(ℝ ∙ e)ᗮ` with that of its norm
+    haveI : IsTopologicalRing ((ℝ ∙ e)ᗮ →L[ℝ] (ℝ ∙ e)ᗮ) :=
+      NonUnitalSeminormedRing.toIsTopologicalRing (α := (ℝ ∙ e)ᗮ →L[ℝ] (ℝ ∙ e)ᗮ)
+    ∃ A P : (ℝ ∙ e)ᗮ →L[ℝ] (ℝ ∙ e)ᗮ, (∀ x, (A x : E) = -B₀ x) ∧ Commute A P ∧
+      ∃ K α : ℝ≥0, 0 < α ∧
+      (∀ t : ℝ, 0 ≤ t → ∀ x, ‖exp (t • A) (P x)‖ ≤ K * Real.exp (-α * t) * ‖x‖) ∧
+      (∀ t : ℝ, t ≤ 0 → ∀ x, ‖exp (t • A) (x - P x)‖ ≤ K * Real.exp (α * t) * ‖x‖) := by
+  have hBe : B₀ e = 0 := (norm_eq_one_and_apply_eq_zero_of_tendsto_inv_norm_smul
+    (eventually_ne_zero_of_inv_sq_isBigO hfold.2) (hBv.mono fun s hs ↦ by rw [hs, neg_neg])
+    ((isBigO_norm_div_norm_inv hfold.2 hfold').trans_tendsto tendsto_inv_atTop_zero) htop he).2
+  have hB₀ : (B₀ : E →ₗ[ℝ] E).IsSymmetric :=
+    ContinuousLinearMap.isClosed_setOf_isSymmetric.mem_of_tendsto htop hBsymm
+  have hU : ∀ x ∈ (ℝ ∙ e)ᗮ, B₀ x ∈ (ℝ ∙ e)ᗮ := fun x hx ↦
+    (hB₀.orthogonal_span_singleton_mem_invtSubmodule (c := 0) (by simpa using hBe)) hx
+  obtain ⟨P, -, hAP, K, α, -, hα, hs, hu⟩ :=
+    ContinuousLinearMap.exists_projection_exponential_bounds_neg_restrict_orthogonal hB₀ hker hU
+  exact ⟨_, P, fun _ ↦ by simp, hAP, K, α, hα, hs, hu⟩
+
 /-- **The semi-Fredholm estimate near a fold end.** Let the velocity `v = u_s` of a trajectory in a
 finite-dimensional space be `C¹`, with the fold estimates `‖v s‖ ≍ s⁻²` and `v' = O(s⁻³)` at `+∞`
 and with directions `v s / ‖v s‖` converging to `e`, and let `w` be weight data that near `+∞` has
@@ -328,16 +356,10 @@ theorem exists_forall_norm_toWeightedSobolev_le_of_fold [FiniteDimensional ℝ E
       ‖w.toWeightedSobolev q ξ‖ ≤ C * ‖w.toWeightedLp q
         (∂_{(1 : ℝ)} ξ + TestFunction.bilinLeftCLM (ContinuousLinearMap.apply ℝ E) hB ξ)‖ := by
   have := FiniteDimensional.completeSpace ℝ E
-  have hBe : B₀ e = 0 := (norm_eq_one_and_apply_eq_zero_of_tendsto_inv_norm_smul
-    (eventually_ne_zero_of_inv_sq_isBigO hfold.2) (hBv.mono fun s hs ↦ by rw [hs, neg_neg])
-    ((isBigO_norm_div_norm_inv hfold.2 hfold').trans_tendsto tendsto_inv_atTop_zero) htop he).2
-  have hB₀ : (B₀ : E →ₗ[ℝ] E).IsSymmetric :=
-    ContinuousLinearMap.isClosed_setOf_isSymmetric.mem_of_tendsto htop hBsymm
-  obtain ⟨P, -, hAP, K, α, -, hα, hs, hu⟩ :=
-    ContinuousLinearMap.exists_projection_exponential_bounds_neg_restrict_orthogonal hB₀ hker
-      fun x hx ↦ (hB₀.orthogonal_span_singleton_mem_invtSubmodule (c := 0) (by simpa using hBe)) hx
+  obtain ⟨A, P, hA, hAP, K, α, hα, hs, hu⟩ :=
+    exists_dichotomy_orthogonal_of_fold hBsymm hBv hfold hfold' he htop hker
   exact exists_forall_norm_toWeightedSobolev_le_of_dichotomy q (ι := .refl ℝ _) w hw hwP hv hB
-    hBsymm hBv hfold hfold' he htop (fun _ ↦ by simp) hs hu hα hAP hq hq'
+    hBsymm hBv hfold hfold' he htop hA hs hu hα hAP hq hq'
 
 /-- **The semi-Fredholm estimate on the whole line.** Let the velocity `v = u_s` of a trajectory in
 a Hilbert space be smooth and never vanish, with the fold estimates `‖v s‖ ≍ s⁻²` and `v' = O(s⁻³)`
@@ -408,23 +430,17 @@ theorem finiteDimensional_ker_and_isClosed_range_linearizedCLM_ofVelocity [Finit
     FiniteDimensional ℝ D.ker ∧ IsClosed (D.range : Set ((ofVelocity v c a hv hne hc).weightedLp q))
     := by
   intro D
-  have hB₀ : (B₀ : E →ₗ[ℝ] E).IsSymmetric :=
-    ContinuousLinearMap.isClosed_setOf_isSymmetric.mem_of_tendsto htop (.of_forall hBsymm)
   have hB₁ : (B₁ : E →ₗ[ℝ] E).IsSymmetric :=
     ContinuousLinearMap.isClosed_setOf_isSymmetric.mem_of_tendsto hbot (.of_forall hBsymm)
-  have hBe : B₀ e = 0 := (norm_eq_one_and_apply_eq_zero_of_tendsto_inv_norm_smul (.of_forall hne)
-    (.of_forall fun s ↦ by rw [hBv, neg_neg])
-    ((isBigO_norm_div_norm_inv hfold.2 hfold').trans_tendsto tendsto_inv_atTop_zero) htop he).2
   -- injective symmetric operators have Lyapunov forms, hence exponential dichotomies
-  obtain ⟨P, -, hAP, K, α, -, hα, hs, hu⟩ :=
-    ContinuousLinearMap.exists_projection_exponential_bounds_neg_restrict_orthogonal hB₀ hker
-      fun x hx ↦ (hB₀.orthogonal_span_singleton_mem_invtSubmodule (c := 0) (by simpa using hBe)) hx
+  obtain ⟨A, P, hA, hAP, K, α, hα, hs, hu⟩ := exists_dichotomy_orthogonal_of_fold
+    (.of_forall hBsymm) (.of_forall hBv) hfold hfold' he htop hker
   obtain ⟨P', -, hAP', K', α', -, hα', hs', hu'⟩ :=
     (ContinuousLinearMap.hasLyapunovForm_of_isSymmetric_of_injective hB₁
       hinj).neg.exists_projection_exponential_bounds
   obtain ⟨M, T, hM⟩ := exists_forall_norm_le_mul_norm_linearizedCLM_add_ofVelocity (a := a) q
     (ι := .refl ℝ _) hv hne hc hB hBsymm hBv hfold hfold' he htop (by rwa [neg_neg])
-    (fun _ ↦ by simp) hs hu hα hAP hs' hu' hα' hAP' hq hq'
+    hA hs hu hα hAP hs' hu' hα' hAP' hq hq'
   obtain ⟨M', R, hR, hM'⟩ := D.exists_compact_estimate_of_norm_le_mul_add_norm
     (isCompactOperator_windowCLM _ q (Metric.isBounded_Ioo _ _)) hM
   exact ⟨D.finiteDimensional_ker_of_compact_estimate hR hM', D.isClosed_range_of_compact_estimate
