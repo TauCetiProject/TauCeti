@@ -162,7 +162,7 @@ theorem cast_index_eq_endSign_mul_grading_add_chern (κ : OrbitCapClass a c x) :
   rw [cast_index, eq_add_of_sub_eq'
     (CappedOrbit.hamiltonianGrading_sub_hamiltonianGrading hσ hc hHs (hu.capClass a c) κ)]
   push_cast
-  rfl
+  ring
 
 /-- **The parity of the index** of a Floer plane is that of `n + μ(x, κ)`, for any cap class `κ` of
 its orbit. -/
