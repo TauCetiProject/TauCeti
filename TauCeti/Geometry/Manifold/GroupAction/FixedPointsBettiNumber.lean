@@ -11,6 +11,7 @@ public import Mathlib.Geometry.Manifold.Algebra.SMul
 public import TauCeti.AlgebraicTopology.Singular.BettiNumber
 import TauCeti.AlgebraicTopology.EquivariantCohomology.BettiNumber
 import TauCeti.AlgebraicTopology.Singular.BettiNumber.Field
+import TauCeti.Geometry.Lie.Basic
 import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.Classification
 import TauCeti.Geometry.Manifold.GroupAction.Restrict
 import TauCeti.Geometry.Manifold.ModelWithCorners.Small
@@ -78,8 +79,8 @@ namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] (I : ModelWithCorners ℝ E H)
-  (G : Type*) [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G] [T2Space G]
-  [IsTopologicalGroup G] [CompactSpace G] [IsMulCommutative G] [PreconnectedSpace G]
+  (G : Type*) [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G]
+  [CompactSpace G] [IsMulCommutative G] [PreconnectedSpace G]
   {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
   {H' : Type*} [TopologicalSpace H'] (I' : ModelWithCorners ℝ E' H') [I'.Boundaryless]
   (M : Type u) [TopologicalSpace M] [ChartedSpace H' M] [IsManifold I' ∞ M] [T2Space M]
@@ -100,6 +101,8 @@ private theorem finite_and_sum_bettiNumber_fixedPoints_le_aux (M : Type) [Topolo
         ∑ q ∈ Finset.range (finrank ℝ E' + 1) with q ≡ p [MOD 2], bettiNumber k M q) ∧
     ∀ s : Finset ℕ, ∑ q ∈ s, bettiNumber k (MulAction.fixedPoints G M) q ≤
       ∑ q ∈ Finset.range (finrank ℝ E' + 1), bettiNumber k M q := by
+  have := topologicalGroup_of_lieGroup I ∞ (G := G)
+  have := I.t2Space_of_lieGroup ∞ (G := G)
   have := I'.secondCountableTopology
   have := ChartedSpace.secondCountable_of_sigmaCompact H' M
   have : ContinuousSMul G M := ContMDiffSMul.continuousSMul (I := I) (I' := I') (n := ∞)

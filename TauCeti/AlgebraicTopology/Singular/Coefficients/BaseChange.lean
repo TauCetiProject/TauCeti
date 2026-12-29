@@ -7,10 +7,12 @@ module
 
 public import Mathlib.Algebra.Category.ModuleCat.Descent
 public import Mathlib.LinearAlgebra.Determinant
+public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 public import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
 public import TauCeti.AlgebraicTopology.Singular.Coefficients.MapCoefficients
 import Mathlib.Algebra.Category.ModuleCat.Monoidal.Adjunction
 import Mathlib.LinearAlgebra.Charpoly.BaseChange
+import Mathlib.RingTheory.Finiteness.Descent
 import Mathlib.RingTheory.TensorProduct.Free
 
 /-!
@@ -52,6 +54,8 @@ self-maps on integral and on real homology when the integral homology is torsion
   `det (𝟙 - f_*)` over `S` is the image of `det (𝟙 - f_*)` over `R`.
 * `TopCat.singularHomologyMap_eq_iff_of_flat`: for `R → S` injective and `Hₙ(Y; R)` flat, two
   maps into `Y` agree on `Hₙ(-; S)` exactly when they agree on `Hₙ(-; R)`.
+* `TauCeti.finite_singularHomology_iff_of_algebra`: for a faithfully flat extension `K` of `k`,
+  `Hₙ(X; K)` is finitely generated exactly when `Hₙ(X; k)` is.
 
 ## References
 
@@ -178,3 +182,18 @@ theorem singularHomologyMap_eq_iff_of_flat [FaithfulSMul R S] {X Y : TopCat.{w}}
       h]
 
 end TopCat
+
+namespace TauCeti
+
+/-- For a faithfully flat extension `K` of the commutative ring `k`, such as an extension of fields,
+the homology `Hⱼ(X; K)` is finitely generated exactly when `Hⱼ(X; k)` is. -/
+theorem finite_singularHomology_iff_of_algebra (k K : Type w) [CommRing k] [CommRing K]
+    [Algebra k K] [Module.FaithfullyFlat k K] (X : Type w) [TopologicalSpace X] (j : ℕ) :
+    Module.Finite K (((singularHomologyFunctor (ModuleCat.{w} K) j).obj (ModuleCat.of K K)).obj
+        (TopCat.of X)) ↔
+      Module.Finite k (((singularHomologyFunctor (ModuleCat.{w} k) j).obj (ModuleCat.of k k)).obj
+        (TopCat.of X)) := by
+  rw [← Module.Finite.equiv_iff (TopCat.singularHomologyBaseChangeEquiv k K (TopCat.of X) j)]
+  exact ⟨fun _ ↦ .of_finite_tensorProduct_of_faithfullyFlat K, fun _ ↦ inferInstance⟩
+
+end TauCeti

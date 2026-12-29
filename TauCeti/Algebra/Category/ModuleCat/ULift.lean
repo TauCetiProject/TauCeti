@@ -12,7 +12,6 @@ public import Mathlib.RingTheory.Finiteness.Defs
 public import TauCeti.Algebra.Module.LocalizedModule.Map
 import Mathlib.Algebra.Category.Grp.Ulift
 import Mathlib.Algebra.Category.ModuleCat.Adjunctions
-import Mathlib.Algebra.Category.ModuleCat.Colimits
 import Mathlib.CategoryTheory.Adjunction.Limits
 import Mathlib.RingTheory.Finiteness.Small
 

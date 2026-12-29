@@ -5,15 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.CharZero.Defs
-public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 public import TauCeti.AlgebraicTopology.Singular.BettiNumber
 import Mathlib.Algebra.Field.ULift
-import Mathlib.RingTheory.Finiteness.Descent
-import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
 import TauCeti.AlgebraicTopology.Singular.ChangeUniverse
 import TauCeti.AlgebraicTopology.Singular.Coefficients.BaseChange
-import TauCeti.AlgebraicTopology.Singular.Coefficients.ULift
 
 /-!
 # Betti numbers under extension of the field and change of universe
@@ -34,10 +29,8 @@ homeomorphic to one in `Type`, such as compact manifolds in any universe.
 
 ## Main results
 
-* `TauCeti.bettiNumber_eq_of_algebra`, `TauCeti.finite_singularHomology_iff_of_algebra`: extension
-  of the coefficients.
-* `TauCeti.bettiNumber_uLift_eq_of_homeomorph`,
-  `TauCeti.finite_singularHomology_uLift_iff_of_homeomorph`: change of universe.
+* `TauCeti.bettiNumber_eq_of_algebra`: extension of the field.
+* `TauCeti.bettiNumber_uLift_eq_of_homeomorph`: change of universe.
 * `TauCeti.bettiNumber_eq_bettiNumber_rat_of_homeomorph`,
   `TauCeti.finite_singularHomology_iff_rat_of_homeomorph`: reduction to rational coefficients and
   spaces in `Type`.
@@ -68,17 +61,6 @@ theorem bettiNumber_eq_of_algebra [Field k] [Field K] [Algebra k K] :
     ← (TopCat.singularHomologyBaseChangeEquiv k K (TopCat.of X) j).finrank_eq,
     Module.finrank_baseChange]
 
-/-- For a faithfully flat extension `K` of the commutative ring `k`, such as an extension of fields,
-the homology `Hⱼ(X; K)` is finitely generated exactly when `Hⱼ(X; k)` is. -/
-theorem finite_singularHomology_iff_of_algebra [CommRing k] [CommRing K] [Algebra k K]
-    [Module.FaithfullyFlat k K] :
-    Module.Finite K (((singularHomologyFunctor (ModuleCat.{u} K) j).obj (ModuleCat.of K K)).obj
-        (TopCat.of X)) ↔
-      Module.Finite k (((singularHomologyFunctor (ModuleCat.{u} k) j).obj (ModuleCat.of k k)).obj
-        (TopCat.of X)) := by
-  rw [← Module.Finite.equiv_iff (TopCat.singularHomologyBaseChangeEquiv k K (TopCat.of X) j)]
-  exact ⟨fun _ ↦ .of_finite_tensorProduct_of_faithfullyFlat K, fun _ ↦ inferInstance⟩
-
 end Algebra
 
 section Universe
@@ -94,22 +76,7 @@ those of `X` over `R`. -/
 theorem bettiNumber_uLift_eq_of_homeomorph :
     bettiNumber (ULift.{u} R) Y j = bettiNumber R X j := by
   rw [← finrank_singularHomology_uLift_eq_bettiNumber_uLift, bettiNumber_def]
-  exact (TopCat.singularHomologyEquivULiftOfHomeomorph.{v, u} R (.of R R) e j).finrank_eq.symm
-
-/-- For a space `X` in the universe of the ring `R`, homeomorphic to a space `Y` in a larger
-universe, `Hⱼ(Y; ULift R)` is finitely generated exactly when `Hⱼ(X; R)` is. -/
-theorem finite_singularHomology_uLift_iff_of_homeomorph :
-    Module.Finite (ULift.{u} R) (((singularHomologyFunctor (ModuleCat.{max v u} (ULift.{u} R))
-        j).obj (ModuleCat.of (ULift.{u} R) (ULift.{u} R))).obj (TopCat.of Y)) ↔
-      Module.Finite R (((singularHomologyFunctor (ModuleCat.{v} R) j).obj (ModuleCat.of R R)).obj
-        (TopCat.of X)) := by
-  rw [Module.Finite.equiv_iff
-    (TopCat.singularHomologyEquivULiftOfHomeomorph.{v, u} R (.of R R) e j)]
-  -- The homology with coefficients `(ModuleCat.uliftFunctor R).obj R` is by definition that with
-  -- coefficients `ModuleCat.of R (ULift R)`, and that is the homology over `ULift R` with its
-  -- scalars restricted to `R`.
-  exact (RingHom.finite_restrictScalars_iff _ ULift.up_surjective _).symm.trans
-    (Module.Finite.equiv_iff ((TopCat.of Y).singularHomologyUliftIso R j).toLinearEquiv).symm
+  exact (e.singularHomologyEquivULift.{v, u} R (.of R R) j).finrank_eq.symm
 
 end Universe
 
@@ -124,7 +91,7 @@ include e
 universes: for a space `X : Type` homeomorphic to `Y : Type u` and a field `K : Type u` of
 characteristic zero, `bⱼ(Y; K) = bⱼ(X; ℚ)`. -/
 theorem bettiNumber_eq_bettiNumber_rat_of_homeomorph : bettiNumber K Y j = bettiNumber ℚ X j :=
-  let _ : Algebra (ULift.{u} ℚ) K := ((algebraMap ℚ K).comp ULift.ringEquiv.toRingHom).toAlgebra
+  let _ : Algebra (ULift.{u} ℚ) K := ULift.algebra' ℚ K
   (bettiNumber_eq_of_algebra (ULift.{u} ℚ) K Y j).trans
     (bettiNumber_uLift_eq_of_homeomorph.{0, u} ℚ e j)
 
@@ -135,9 +102,9 @@ theorem finite_singularHomology_iff_rat_of_homeomorph :
         (TopCat.of Y)) ↔
       Module.Finite ℚ (((singularHomologyFunctor (ModuleCat.{0} ℚ) j).obj (ModuleCat.of ℚ ℚ)).obj
         (TopCat.of X)) :=
-  let _ : Algebra (ULift.{u} ℚ) K := ((algebraMap ℚ K).comp ULift.ringEquiv.toRingHom).toAlgebra
+  let _ : Algebra (ULift.{u} ℚ) K := ULift.algebra' ℚ K
   (finite_singularHomology_iff_of_algebra (ULift.{u} ℚ) K Y j).trans
-    (finite_singularHomology_uLift_iff_of_homeomorph.{0, u} ℚ e j)
+    (e.finite_singularHomology_uLift_iff.{0, u} ℚ j)
 
 end CharZero
 

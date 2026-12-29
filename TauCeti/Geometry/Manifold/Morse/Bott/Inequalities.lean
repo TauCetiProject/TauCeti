@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Manifold.Morse.Bott.Thom.Class
 public import TauCeti.Geometry.Manifold.Morse.Generic.Inequalities
 import Mathlib.Order.Interval.Set.Union
 import TauCeti.Algebra.Category.ModuleCat.Finrank
-import TauCeti.Algebra.Order.BigOperators.Sum.RangeShift
+import TauCeti.Algebra.Order.BigOperators.Sum.Range.Shift
 import TauCeti.Geometry.Manifold.Morse.Bott.NormalSubbundle
 import TauCeti.Geometry.Manifold.Morse.Bott.Thom.Pair
 import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Band
@@ -617,6 +617,7 @@ theorem exists_sum_range_monomial_sum_eq_add_mul_of_isThomClass {n : ℕ}
   simp only [← bettiNumber_def, hsum] at hQ
   exact ⟨Q, hQ⟩
 
+omit [SecondCountableTopology M] in
 /-- **A total Betti number criterion for perfection.** Let the family `i j : S j → M` exhibit `f` as
 a Morse–Bott function on a compact boundaryless manifold, and let `K` be a field. Suppose that for
 each piece `S j` the negative normal bundle, relative to some smooth fibre metric, has rank `r j`
@@ -627,6 +628,8 @@ theorem bettiNumber_eq_sum_of_isThomClass_of_sum_le {D : ℕ}
     (hD : ∀ N, ∑ k ∈ Finset.range N, ∑ j, bettiNumber K (S j) k ≤
       ∑ k ∈ Finset.range D, bettiNumber K M k) (n : ℕ) :
     bettiNumber K M n = ∑ p with r p ≤ n, bettiNumber K (S p) (n - r p) := by
+  have := I.secondCountableTopology
+  have := ChartedSpace.secondCountable_of_sigmaCompact H M
   -- Both sides have the same sum over the degrees below `N`, and one is at most the other.
   let N := max D (n + 1)
   have hle (k : ℕ) := h.bettiNumber_le_sum_of_isThomClass hn K hdim hK k
@@ -909,6 +912,7 @@ theorem bettiNumber_eq_zero_of_odd_of_orientation_of_even (heven : ∀ j, Even (
   rw [h.bettiNumber_eq_sum_of_orientation_of_even hn K hdim g hr o heven hodd n,
     sum_bettiNumber_eq_zero_of_odd K heven hodd hn']
 
+omit [SecondCountableTopology M] in
 /-- **A total Betti number criterion for perfection.** Let the family `i j : S j → M` exhibit `f` as
 a Morse–Bott function on a compact boundaryless manifold, the piece `S j` having index `r j`, and
 suppose that the negative normal bundle of every piece relative to smooth fibre metrics `g j` is
@@ -922,8 +926,10 @@ homology. -/
 theorem bettiNumber_eq_sum_of_orientation_of_sum_le {D : ℕ}
     (hD : ∀ N, ∑ k ∈ Finset.range N, ∑ j, bettiNumber K (S j) k ≤
       ∑ k ∈ Finset.range D, bettiNumber K M k) (n : ℕ) :
-    bettiNumber K M n = ∑ p with r p ≤ n, bettiNumber K (S p) (n - r p) :=
-  h.bettiNumber_eq_sum_of_isThomClass_of_sum_le hn K hdim
+    bettiNumber K M n = ∑ p with r p ≤ n, bettiNumber K (S p) (n - r p) := by
+  have := I.secondCountableTopology
+  have := ChartedSpace.secondCountable_of_sigmaCompact H M
+  exact h.bettiNumber_eq_sum_of_isThomClass_of_sum_le hn K hdim
     (h.exists_isThomClass_of_orientation hn K hdim g hr o) hD n
 
 end Orientation

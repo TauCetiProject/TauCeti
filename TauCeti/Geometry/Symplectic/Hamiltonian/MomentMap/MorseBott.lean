@@ -432,6 +432,7 @@ theorem exists_isNondegenerateCriticalSubmanifold_fixedPointsOfFinrank_of_compac
   of_forall_riemannianBundle_inner_mfderiv I G fun hG ↦
     h.exists_isNondegenerateCriticalSubmanifold_fixedPointsOfFinrank hσ (fun a _ ↦ hG a) hL
 
+omit [T2Space G] [IsTopologicalGroup G] in
 /-- **The components of the moment map of a compact group action are Morse–Bott functions.** For
 a compact Lie group `G` acting smoothly on a σ-compact manifold with a nondegenerate two-form `σ`
 and moment map `μ`, and for every `ξ` in the Lie algebra, the component `μ^ξ` is a Morse–Bott
@@ -442,6 +443,8 @@ theorem isMorseBott [CompactSpace G] [SigmaCompactSpace M]
     (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ)
     (hσ : σ.IsNondegenerate) (ξ : GroupLieAlgebra I G) :
     IsMorseBott I' fun y ↦ μ y ξ := by
+  have := topologicalGroup_of_lieGroup I ∞ (G := G)
+  have := I.t2Space_of_lieGroup ∞ (G := G)
   have : IsManifold I' 2 M := .of_le (n := ∞) (by simp)
   refine ⟨h.contMDiff ξ, fun x hx ↦ ?_⟩
   -- A critical point lies on one of the Morse–Bott critical submanifolds `M^{T_ξ}_d`.

@@ -6,11 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Perfect
-import TauCeti.Algebra.Order.BigOperators.Sum.RangeShift
+import TauCeti.Algebra.Order.BigOperators.Sum.Range.Shift
 import TauCeti.Geometry.Lie.Subgroup.Torus
 import TauCeti.Geometry.Manifold.GroupAction.FixedPointsBettiNumber
 import TauCeti.Geometry.Manifold.Morse.Bott.CriticalSet
-import TauCeti.Geometry.Manifold.Morse.Bott.Intrinsic
 
 /-!
 # Moment map components are perfect over the rational numbers
@@ -85,8 +84,8 @@ attribute [local instance] ContMDiffMul.boundarylessManifold
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-  {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G] [T2Space G]
-  [IsTopologicalGroup G] [CompactSpace G]
+  {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G]
+  [CompactSpace G]
   {E' : Type u} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
 
 section Family
@@ -113,6 +112,8 @@ private theorem finite_and_sum_bettiNumber_criticalPoints_le (ξ : GroupLieAlgeb
       (ModuleCat.of K K)).obj (TopCat.of (criticalPoints I' fun y ↦ μ y ξ)))) ∧
     ∀ N, ∑ j ∈ Finset.range N, bettiNumber K (criticalPoints I' fun y ↦ μ y ξ) j ≤
       ∑ j ∈ Finset.range (finrank ℝ E' + 1), bettiNumber K M j := by
+  have := topologicalGroup_of_lieGroup I ∞ (G := G)
+  have := I.t2Space_of_lieGroup ∞ (G := G)
   rw [h.criticalPoints_eq_fixedPoints hσ ξ]
   -- The torus `T_ξ` is a Lie subgroup of `G`, so it acts smoothly on `M`.
   refine (Lie.isTorus_closedOneParameterSubgroup ξ).elim (I := I) fun d ↦ ?_
@@ -147,8 +148,8 @@ degrees. -/
 theorem bettiNumber_eq_sum_of_charZero (hi : IsMorseBottFamily i fun y ↦ μ y ξ) (K : Type u)
     [Field K] [CharZero K] (n : ℕ) :
     bettiNumber K M n = ∑ a with hi.index a ≤ n, bettiNumber K (S a) (n - hi.index a) := by
-  have : SecondCountableTopology H' := I'.secondCountableTopology
-  have : SecondCountableTopology M := ChartedSpace.secondCountable_of_sigmaCompact H' M
+  have := topologicalGroup_of_lieGroup I ∞ (G := G)
+  have := I.t2Space_of_lieGroup ∞ (G := G)
   have := hi.finiteDimensional_pieceModel
   -- The negative normal bundles of the pieces are complex, hence oriented.
   have hr (a : ι) (s : S a) := hi.manifoldMorseIndex_eq_index (by simp) a s
@@ -178,7 +179,7 @@ Lie group acting smoothly by symplectomorphisms of a compact manifold `M` of dim
 moment map, let `T_ξ` be the closure of `{exp (t ξ) | t ∈ ℝ}`. Then over every field `K` of
 characteristic zero `∑_{j ≤ d} bⱼ(M; K) = ∑_{j ≤ d} bⱼ(M^{T_ξ}; K)`. -/
 theorem sum_bettiNumber_eq_sum_bettiNumber_fixedPoints_closedOneParameterSubgroup
-    (ξ : GroupLieAlgebra I G) :
+    [T2Space G] [IsTopologicalGroup G] (ξ : GroupLieAlgebra I G) :
     ∑ j ∈ Finset.range (finrank ℝ E' + 1), bettiNumber K M j =
       ∑ j ∈ Finset.range (finrank ℝ E' + 1),
         bettiNumber K (MulAction.fixedPoints (Lie.closedOneParameterSubgroup ξ) M) j := by
@@ -204,6 +205,8 @@ theorem sum_bettiNumber_eq_sum_bettiNumber_fixedPoints [IsMulCommutative G]
     [PreconnectedSpace G] :
     ∑ j ∈ Finset.range (finrank ℝ E' + 1), bettiNumber K M j =
       ∑ j ∈ Finset.range (finrank ℝ E' + 1), bettiNumber K (MulAction.fixedPoints G M) j := by
+  have := topologicalGroup_of_lieGroup I ∞ (G := G)
+  have := I.t2Space_of_lieGroup ∞ (G := G)
   obtain ⟨ξ, hξ⟩ := (Lie.dense_setOf_closedOneParameterSubgroup_eq_top I G).nonempty
   rw [h.sum_bettiNumber_eq_sum_bettiNumber_fixedPoints_closedOneParameterSubgroup hσ hσG K ξ,
     ← h.criticalPoints_eq_fixedPoints hσ, h.criticalPoints_eq_fixedPoints_of_eq_top hσ hξ]

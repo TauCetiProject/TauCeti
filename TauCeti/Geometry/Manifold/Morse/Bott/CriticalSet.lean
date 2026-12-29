@@ -22,7 +22,8 @@ those of the pieces,
 
 (`TauCeti.IsMorseBottFamily.bettiNumber_criticalPoints_eq_sum`). This rewrites statements on the
 pieces, such as the Morse–Bott inequalities, in terms of the space `crit f` alone, which can be
-known by other means: the critical set of a moment map component is the fixed locus of a torus.
+known by other means: for a compact Lie group acting on a symplectic manifold with a moment map, the
+critical set of a component of the moment map is the fixed locus of a torus.
 
 ## References
 
@@ -39,7 +40,7 @@ universe u
 namespace TauCeti.IsMorseBottFamily
 
 variable {E H : Type*} {M : Type u} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
-  {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 1 M]
+  {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
   {ι : Type*} [Fintype ι] {E' H' : ι → Type*} {S : ι → Type u}
   [∀ a, NormedAddCommGroup (E' a)] [∀ a, NormedSpace ℝ (E' a)]
   [∀ a, TopologicalSpace (H' a)] {J : ∀ a, ModelWithCorners ℝ (E' a) (H' a)}
@@ -60,9 +61,14 @@ theorem bettiNumber_criticalPoints_eq_sum (h : IsMorseBottFamily i f) (K : Type 
   have hU : Pairwise (Disjoint on U) := fun _ _ hab ↦ (h.pairwise_disjoint_range hab).preimage _
   have hUuniv : ⋃ a, U a = univ := by
     rw [← preimage_iUnion, h.iUnion_range, Subtype.coe_preimage_self]
+  have hUclosed (a : ι) : IsClosed (U a) := by
+    -- `U a` is a connected component of the critical set.
+    obtain ⟨s⟩ := h.nonempty a
+    have hs := h.range_subset_criticalPoints a (mem_range_self s)
+    simpa only [U, h.range_eq_connectedComponentIn a s, connectedComponentIn_eq_image hs,
+      preimage_image_eq _ Subtype.val_injective] using isClosed_connectedComponent
   have hUopen (a : ι) : IsOpen (U a) :=
-    (isClopen_of_finite_pairwiseDisjoint_closed_cover
-      (fun b ↦ (h.isClosed_range b).preimage continuous_subtypeVal) hU hUuniv a).isOpen
+    (isClopen_of_finite_pairwiseDisjoint_closed_cover hUclosed hU hUuniv a).isOpen
   -- `S a` is homeomorphic to its image.
   let hS (a : ι) : S a ≃ₜ U a := (i a).isEmbedding.toHomeomorph.trans
     (Topology.IsEmbedding.subtypeVal.homeomorphOfSubsetRange
