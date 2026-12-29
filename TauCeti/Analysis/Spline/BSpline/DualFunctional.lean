@@ -15,6 +15,7 @@ import TauCeti.Analysis.Calculus.IteratedDeriv.Leibniz
 import TauCeti.Analysis.Calculus.IteratedDeriv.Within
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition.DerivativeBounds
 import TauCeti.Analysis.Spline.BSpline.PeanoKernel
+import TauCeti.MeasureTheory.Function.Lp.Basic
 import TauCeti.MeasureTheory.Function.Lp.Biorthogonal.Basic
 import TauCeti.MeasureTheory.Function.Lp.Integral.BoundedSmul
 import TauCeti.Order.Fin.Basic
@@ -41,6 +42,7 @@ function `f`, by `TauCeti.lintegral_enorm_apply_le_mul_eLpNorm` with the operato
 * `Monotone.exists_dual_bSpline`: a dual density bounded by `(2k+3) 9^k / (t (j+k+1) - t j)`.
 * `Monotone.eNorm_coeff_le_eLpNorm`: the coefficient bound in a real seminormed space, `1 ≤ p ≤ ∞`.
 * `Monotone.abs_coeff_le_eLpNorm`: the coefficient bound for real splines, `1 ≤ p ≤ ∞`.
+* `Monotone.linearIndependent_bSpline_of_ae_eq`: independence in `Lᵖ` for nondegenerate spans.
 
 ## References
 
@@ -274,5 +276,25 @@ theorem _root_.Monotone.abs_coeff_le_eLpNorm {t : ℕ → ℝ} (ht : Monotone t)
           (volume.restrict (Icc (t j) (t (j + k + 1)))) := by
   simpa only [Real.eNorm_eq_ofReal_abs, smul_eq_mul, mul_comm (c _), Finset.sum_range] using
     ht.eNorm_coeff_le_eLpNorm k hp (fun i : Fin n ↦ c i) (j := ⟨j, hj⟩) hsupp
+
+/-- Nondegenerate B-splines are linearly independent in `Lᵖ` on any interval containing
+their knot spans. The representatives `B i` need only agree almost everywhere. -/
+theorem _root_.Monotone.linearIndependent_bSpline_of_ae_eq {t : ℕ → ℝ}
+    {n k : ℕ} {a b : ℝ} (ht : Monotone t)
+    (hs : ∀ i : Fin n, Icc (t i) (t (i + k + 1)) ⊆ Icc a b)
+    (hnd : ∀ i : Fin n, t i < t (i + k + 1)) {p : ℝ≥0∞}
+    {B : Fin n → Lp ℝ p (volume.restrict (Icc a b))}
+    (hB : ∀ i, ⇑(B i) =ᵐ[volume.restrict (Icc a b)] bSpline t k i) :
+    LinearIndependent ℝ B := by
+  refine Fintype.linearIndependent_iff.mpr fun c hc j ↦ ?_
+  have hz : (fun x ↦ ∑ i : Fin n, bSpline t k i x • c i) =ᵐ[volume.restrict (Icc a b)] 0 := by
+    have he := Lp.coeFn_fun_finsetSum Finset.univ (fun i ↦ c i • B i)
+    filter_upwards [he, Lp.eq_zero_iff_ae_eq_zero.mp hc,
+      ae_all_iff.mpr (fun i ↦ Lp.coeFn_smul_ae_eq_of_ae_eq (c i) (hB i))] with x hx hx₀ h
+    simpa only [h, Pi.smul_apply, smul_eq_mul, mul_comm (c _)] using hx.symm.trans hx₀
+  have hj := ht.eNorm_coeff_le_eLpNorm k (p := 1) le_rfl c (hnd j)
+  rw [eLpNorm_eq_zero_of_ae_zero (hz.filter_mono
+    (ae_mono (Measure.restrict_mono (hs j) le_rfl))), mul_zero] at hj
+  simpa using hj
 
 end TauCeti

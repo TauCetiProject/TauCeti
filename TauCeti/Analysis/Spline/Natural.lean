@@ -85,13 +85,8 @@ theorem smul (hv : IsNaturalSplineDeriv m τ v) (c : ℝ) :
 /-- Finite sums of natural spline derivatives with common order and sites. -/
 theorem sum (hm : 0 < m) {ι : Type*} {s : Finset ι} {f : ι → ℝ → ℝ}
     (hf : ∀ i ∈ s, IsNaturalSplineDeriv m τ (f i)) :
-    IsNaturalSplineDeriv m τ (∑ i ∈ s, f i) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simpa using zero hm τ
-  | @insert i s hi ih =>
-    rw [Finset.sum_insert hi]
-    exact (hf i (by simp)).add (ih fun j hj ↦ hf j (Finset.mem_insert_of_mem hj))
+    IsNaturalSplineDeriv m τ (∑ i ∈ s, f i) :=
+  Finset.sum_induction f (IsNaturalSplineDeriv m τ) (fun _ _ ↦ add) (zero hm τ) hf
 
 /-- **Natural boundary conditions.** At and beyond either extreme site the derivative
 and all its derivatives through order `m - 2` vanish when `m ≥ 2`. -/
@@ -167,9 +162,8 @@ theorem _root_.StrictMono.exists_isNaturalSplineDeriv_isLeast (hσ : StrictMono 
     omega
   obtain ⟨c, hu, hy, hmin⟩ := ht.exists_sum_mul_bSpline_isLeast hs hnd y
   refine ⟨_, ?_, hu, hy, fun v hv hvy ↦ ?_⟩
-  · have heq : (fun x ↦ ∑ i, c i * bSpline t k i x) = ∑ i, c i • bSpline t k i := by
-      ext x
-      simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
+  · have heq : (fun x ↦ ∑ i, c i * bSpline t k i x) = ∑ i, c i • bSpline t k i :=
+      (Finset.sum_fn Finset.univ (fun i ↦ c i • bSpline t k i)).symm
     rw [heq]
     exact IsNaturalSplineDeriv.sum (Nat.succ_pos k) fun i _ ↦
       (hσ.isNaturalSplineDeriv_bSpline (by omega)).smul (c i)

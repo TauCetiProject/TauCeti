@@ -6,11 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Spline.BSpline.Integral
-public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 import Mathlib.Analysis.InnerProductSpace.GramMatrix
 import TauCeti.Analysis.Spline.BSpline.DualFunctional
 import TauCeti.MeasureTheory.Function.L2Space
-import TauCeti.MeasureTheory.Function.Lp.Basic
 import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!
@@ -29,34 +27,15 @@ so Mathlib's `Matrix.posDef_gram_of_linearIndependent` applies to the moment sys
 public section
 
 open MeasureTheory Set TauCeti
-open scoped ENNReal InnerProductSpace
+open scoped InnerProductSpace
 
 namespace Monotone
 
 variable {t : ℕ → ℝ} {n k : ℕ} {a b : ℝ}
 
-/-- Nondegenerate B-splines are linearly independent in `Lᵖ` on any interval containing
-their knot spans. The representatives `B i` need only agree almost everywhere. -/
-theorem linearIndependent_bSpline_of_ae_eq (ht : Monotone t)
-    (hs : ∀ i : Fin n, Icc (t i) (t (i + k + 1)) ⊆ Icc a b)
-    (hnd : ∀ i : Fin n, t i < t (i + k + 1)) {p : ℝ≥0∞}
-    {B : Fin n → Lp ℝ p (volume.restrict (Icc a b))}
-    (hB : ∀ i, ⇑(B i) =ᵐ[volume.restrict (Icc a b)] bSpline t k i) :
-    LinearIndependent ℝ B := by
-  refine Fintype.linearIndependent_iff.mpr fun c hc j ↦ ?_
-  have hz : (fun x ↦ ∑ i : Fin n, bSpline t k i x • c i) =ᵐ[volume.restrict (Icc a b)] 0 := by
-    have he := Lp.coeFn_fun_finsetSum Finset.univ (fun i ↦ c i • B i)
-    filter_upwards [he, Lp.eq_zero_iff_ae_eq_zero.mp hc,
-      ae_all_iff.mpr (fun i ↦ Lp.coeFn_smul_ae_eq_of_ae_eq (c i) (hB i))] with x hx hx₀ h
-    simpa only [h, Pi.smul_apply, smul_eq_mul, mul_comm (c _)] using hx.symm.trans hx₀
-  have hj := ht.eNorm_coeff_le_eLpNorm k (p := 1) le_rfl c (hnd j)
-  rw [eLpNorm_eq_zero_of_ae_zero (hz.filter_mono
-    (ae_mono (Measure.restrict_mono (hs j) le_rfl))), mul_zero] at hj
-  simpa using hj
-
 /-- A spline with prescribed moments against the first `n` B-splines minimizes the integral
-of the square among all functions with those moments, uniquely up to equality almost everywhere.
-The integration interval must contain the nondegenerate knot spans. -/
+of the square among all square-integrable functions on `[a, b]` with those moments, uniquely up
+to equality almost everywhere. The interval must contain the nondegenerate knot spans. -/
 theorem exists_sum_mul_bSpline_isLeast (ht : Monotone t)
     (hs : ∀ i : Fin n, Icc (t i) (t (i + k + 1)) ⊆ Icc a b)
     (hnd : ∀ i : Fin n, t i < t (i + k + 1)) (y : Fin n → ℝ) :
@@ -69,12 +48,7 @@ theorem exists_sum_mul_bSpline_isLeast (ht : Monotone t)
         ((∫ x in Icc a b, v x ^ 2) = ∫ x in Icc a b, u x ^ 2 →
           v =ᵐ[volume.restrict (Icc a b)] u) := by
   let μ := volume.restrict (Icc a b)
-  have hB (i : Fin n) : MemLp (bSpline t k i) 2 μ := by
-    refine MemLp.of_bound (integrable_bSpline t k i).aestronglyMeasurable 1 (.of_forall fun x ↦ ?_)
-    rw [Real.norm_eq_abs, abs_of_nonneg (bSpline_nonneg ht k i x)]
-    exact (Finset.single_le_sum (f := fun j ↦ bSpline t k j x)
-      (fun j _ ↦ bSpline_nonneg ht k j x) (Finset.mem_range.mpr i.isLt)).trans
-        (ht.sum_bSpline_le_one k n x)
+  have hB (i : Fin n) : MemLp (bSpline t k i) 2 μ := memLp_bSpline t k i 2
   let B (i : Fin n) := (hB i).toLp (bSpline t k i)
   have hli := ht.linearIndependent_bSpline_of_ae_eq hs hnd (B := B) fun i ↦ (hB i).coeFn_toLp
   -- Solve the moment equations in the span.
