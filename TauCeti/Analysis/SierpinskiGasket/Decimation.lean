@@ -30,8 +30,15 @@ give `(4 + s) (2 - s) (b₁ + b₂) = s (2 + s) (a₁ + a₂) + 4 s a₀`, and `
 sum over the neighbours of the corner with value `a₀` that lies in the cell. The sum of these
 identities over the cells of level `m` with a corner at `x` is the elimination at `x`.
 
+The equations at the midpoints are summed over these cells for two functions, where `4 g(y)` is the
+sum of `f` over the neighbours of `y` at every new vertex `y`. The elimination is the case where `f`
+is `s` times `g`. For one step of the walk, `g` is the mean of `f` after the step.
+
 ## Main results
 
+* `TauCeti.SierpinskiGasket.four_mul_sum_wordMap_midpoint_eq` and
+  `TauCeti.SierpinskiGasket.four_mul_sum_neighbors_succ_eq`: the sums of `g` over the midpoints
+  opposite `x` and over the neighbours of `x`, in terms of sums of `f`.
 * `TauCeti.SierpinskiGasket.mul_card_neighbors_mul_eq_sq_mul_sum_neighbors`: the elimination.
 
 ## References
@@ -46,33 +53,74 @@ noncomputable section
 
 namespace TauCeti.SierpinskiGasket
 
-/-- If `4 f(y) = s ∑ f(z)`, the sum over the four neighbours `z` of `y`, at every new vertex `y` of
-level `m + 1`, then the sum of `f` over the neighbours at level `m + 1` of a vertex `x` of level `m`
-is a combination of `f x` and of the sum over the neighbours of `x` at level `m`. -/
-private theorem mul_sum_neighbors_succ_eq {s : ℝ} {m : ℕ} {f : Plane → ℝ}
-    (hf : ∀ y ∈ vertices (m + 1), y ∉ vertices m → 4 * f y = s * ∑ z ∈ neighbors (m + 1) y, f z)
+section MidpointStep
+
+variable {R : Type*} [CommSemiring R] {m : ℕ} {f g : Plane → R}
+
+/-- The value of `g` at the midpoint of the side opposite the corner `F_w pᵢ` of a cell, where
+`4 g(y) = ∑ f(z)`, the sum over the four neighbours `z` of `y`, at the new vertices `y`. -/
+private theorem four_mul_apply_wordMap_midpoint
+    (hg : ∀ y ∈ vertices (m + 1), y ∉ vertices m → 4 * g y = ∑ z ∈ neighbors (m + 1) y, f z)
+    (w : Fin m → Fin 3) (i : Fin 3) :
+    4 * g (sierpinskiIFS.wordMap (List.ofFn w) (midpoint ℝ (corner (i + 1)) (corner (i + 2)))) =
+      f (sierpinskiIFS.wordMap (List.ofFn w) (corner (i + 1))) +
+        (f (sierpinskiIFS.wordMap (List.ofFn w) (corner (i + 2))) +
+        (f (sierpinskiIFS.wordMap (List.ofFn w) (midpoint ℝ (corner i) (corner (i + 2)))) +
+        f (sierpinskiIFS.wordMap (List.ofFn w) (midpoint ℝ (corner i) (corner (i + 1)))))) := by
+  rw [hg _ (wordMap_midpoint_mem_vertices_succ w i) (wordMap_midpoint_notMem_vertices w i),
+    sum_neighbors_succ_wordMap_midpoint, midpoint_comm (corner (i + 2)) (corner i)]
+
+open Classical in
+/-- **One step from the midpoints opposite a vertex.** Let `4 g(y) = ∑ f(z)`, the sum over the four
+neighbours `z` of `y`, at every new vertex `y` of level `m + 1`, and let `x` be a vertex of level
+`m`. Then four times the sum of `g` over the midpoints of the sides opposite `x`, in the cells of
+level `m` with a corner at `x`, is the sum of `f` over the neighbours of `x` at the levels `m + 1`
+and `m`. -/
+theorem four_mul_sum_wordMap_midpoint_eq
+    (hg : ∀ y ∈ vertices (m + 1), y ∉ vertices m → 4 * g y = ∑ z ∈ neighbors (m + 1) y, f z)
     {x : Plane} (hx : x ∈ vertices m) :
-    (4 + s) * (2 - s) * ∑ y ∈ neighbors (m + 1) x, f y =
-      s * (2 + s) * ∑ y ∈ neighbors m x, f y + 2 * s * (neighbors m x).card * f x := by
-  classical
-  have hmid (w : Fin m → Fin 3) (i : Fin 3) := hf _
-    (wordMap_midpoint_mem_vertices_succ w i) (wordMap_midpoint_notMem_vertices w i)
-  simp only [sum_neighbors_succ_wordMap_midpoint] at hmid
+    4 * ∑ p : (Fin m → Fin 3) × Fin 3 with sierpinskiIFS.wordMap (List.ofFn p.1) (corner p.2) = x,
+        g (sierpinskiIFS.wordMap (List.ofFn p.1)
+          (midpoint ℝ (corner (p.2 + 1)) (corner (p.2 + 2)))) =
+      ∑ y ∈ neighbors (m + 1) x, f y + ∑ y ∈ neighbors m x, f y := by
+  rw [sum_neighbors_succ_eq_sum_wordMap_midpoint hx, sum_neighbors_eq_sum_wordMap m x,
+    ← Finset.sum_add_distrib, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun p _ ↦ ?_
+  rw [four_mul_apply_wordMap_midpoint hg]
+  ring
+
+open Classical in
+/-- **One step from the neighbours of a vertex.** Let `4 g(y) = ∑ f(z)`, the sum over the four
+neighbours `z` of `y`, at every new vertex `y` of level `m + 1`, and let `x` be a vertex of level
+`m`. Then four times the sum of `g` over the neighbours of `x` at level `m + 1` is given by `f x`
+and by the sums of `f` over the neighbours of `x` at the levels `m + 1` and `m` and over the
+midpoints of the sides opposite `x`, in the cells of level `m` with a corner at `x`. -/
+theorem four_mul_sum_neighbors_succ_eq
+    (hg : ∀ y ∈ vertices (m + 1), y ∉ vertices m → 4 * g y = ∑ z ∈ neighbors (m + 1) y, f z)
+    {x : Plane} (hx : x ∈ vertices m) :
+    4 * ∑ y ∈ neighbors (m + 1) x, g y =
+      (neighbors m x).card * f x + ∑ y ∈ neighbors (m + 1) x, f y +
+        2 * ∑ p : (Fin m → Fin 3) × Fin 3 with
+            sierpinskiIFS.wordMap (List.ofFn p.1) (corner p.2) = x,
+          f (sierpinskiIFS.wordMap (List.ofFn p.1)
+            (midpoint ℝ (corner (p.2 + 1)) (corner (p.2 + 2)))) +
+        ∑ y ∈ neighbors m x, f y := by
   have e : ∀ i : Fin 3, i + 1 + 1 = i + 2 ∧ i + 1 + 2 = i ∧ i + 2 + 1 = i ∧ i + 2 + 2 = i + 1 := by
     decide
-  -- All three terms are sums over the cells of level `m` with a corner at `x`.
-  rw [card_neighbors_eq_two_mul, Nat.cast_mul, Nat.cast_ofNat, ← mul_assoc,
-    mul_right_comm _ _ (f x), mul_comm _ (Finset.card _ : ℝ), ← nsmul_eq_mul, ← Finset.sum_const,
-    sum_neighbors_succ_eq_sum_wordMap_midpoint hx, sum_neighbors_eq_sum_wordMap m x,
-    Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
+  -- All terms are sums over the cells of level `m` with a corner at `x`.
+  rw [card_neighbors_eq_two_mul, Nat.cast_mul, Nat.cast_ofNat, mul_assoc, ← nsmul_eq_mul,
+    ← Finset.sum_const]
+  simp only [sum_neighbors_succ_eq_sum_wordMap_midpoint hx, sum_neighbors_eq_sum_wordMap m x,
+    ← Finset.sum_add_distrib, Finset.mul_sum]
   refine Finset.sum_congr rfl fun p hp ↦ ?_
-  have hpx := (Finset.mem_filter.1 hp).2
-  have h₀ := hmid p.1 p.2
-  have h₁ := hmid p.1 (p.2 + 1)
-  have h₂ := hmid p.1 (p.2 + 2)
-  simp only [(e p.2).1, (e p.2).2.1, (e p.2).2.2.1, (e p.2).2.2.2,
-    midpoint_comm (corner (p.2 + 2)) (corner p.2), hpx] at h₀ h₁ h₂
-  linear_combination 2 * (h₁ + h₂) + s * h₀
+  have h₁ := four_mul_apply_wordMap_midpoint hg p.1 (p.2 + 2)
+  have h₂ := four_mul_apply_wordMap_midpoint hg p.1 (p.2 + 1)
+  simp only [(e p.2).1, (e p.2).2.1, (e p.2).2.2.1, (e p.2).2.2.2, (Finset.mem_filter.1 hp).2,
+    midpoint_comm _ (corner p.2), midpoint_comm (corner (p.2 + 2)) (corner (p.2 + 1))] at h₁ h₂
+  rw [mul_add, h₁, h₂]
+  ring
+
+end MidpointStep
 
 /-- **Eliminating the new vertices.** Let `s ≠ -2`, and let `f` satisfy `4 f(y) = s ∑ f(z)`, the
 sum over the four neighbours `z` of `y` at level `m + 1`, at every vertex `y` of level `m + 1` that
@@ -85,8 +133,12 @@ theorem mul_card_neighbors_mul_eq_sq_mul_sum_neighbors {s : ℝ} (hs : s ≠ -2)
     {x : Plane} (hx : x ∈ vertices m)
     (hfx : (neighbors m x).card * f x = s * ∑ y ∈ neighbors (m + 1) x, f y) :
     (4 - 3 * s) * ((neighbors m x).card * f x) = s ^ 2 * ∑ y ∈ neighbors m x, f y := by
-  have h := mul_sum_neighbors_succ_eq hf hx
+  have hg : ∀ y ∈ vertices (m + 1), y ∉ vertices m →
+      4 * f y = ∑ z ∈ neighbors (m + 1) y, s * f z := by simpa only [Finset.mul_sum] using hf
+  have h₀ := four_mul_sum_wordMap_midpoint_eq hg hx
+  have h₁ := four_mul_sum_neighbors_succ_eq hg hx
+  simp only [← Finset.mul_sum] at h₀ h₁
   refine mul_left_cancel₀ (a := 2 + s) (fun h0 ↦ hs (by linarith)) ?_
-  linear_combination (4 + s) * (2 - s) * hfx + s * h
+  linear_combination (4 + s) * (2 - s) * hfx + s * (2 * h₁ + s * h₀)
 
 end TauCeti.SierpinskiGasket
