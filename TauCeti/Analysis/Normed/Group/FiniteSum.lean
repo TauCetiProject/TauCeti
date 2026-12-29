@@ -32,8 +32,9 @@ subsets of `Λ (k + 1) \ Λ k` have extended norm at most `D k`, then the sums o
 disjoint from `Λ 0` and contained in some `Λ K` have extended norm at most `∑ k, D k`
 (`TauCeti.eNorm_sum_sdiff_le_tsum`).
 
-If the terms of a sum are bounded by `C`, translating the summation set `F` by `m` changes the sum
-by at most `|mF ∆ F| C` (`Finset.norm_sum_mul_left_sub_sum_le`).
+If the terms of a sum are bounded by `C`, translating the summation set `F` by an element `m` of a
+left cancellative multiplication changes the sum by at most `|mF ∆ F| C`
+(`Finset.norm_sum_mul_left_sub_sum_le`).
 -/
 
 public section
@@ -98,10 +99,10 @@ end TauCeti
 
 namespace Finset
 
-/-- If `‖f n‖ ≤ C` for all `n`, then translating the summation set `F` by `m` changes
-`∑ n ∈ F, f n` by at most `|mF ∆ F| C`. -/
-@[to_additive /-- If `‖f n‖ ≤ C` for all `n`, then translating the
-summation set `F` by `m` changes `∑ n ∈ F, f n` by at most `|(m + F) ∆ F| C`. -/]
+/-- If multiplication on `M` is left cancellative and `‖f n‖ ≤ C` for all `n`, then translating the
+summation set `F` by `m` changes `∑ n ∈ F, f n` by at most `|mF ∆ F| C`. -/
+@[to_additive /-- If addition on `M` is left cancellative and `‖f n‖ ≤ C` for all `n`, then
+translating the summation set `F` by `m` changes `∑ n ∈ F, f n` by at most `|(m + F) ∆ F| C`. -/]
 theorem norm_sum_mul_left_sub_sum_le {M V : Type*} [Mul M] [IsLeftCancelMul M]
     [DecidableEq M] [SeminormedAddCommGroup V] {f : M → V} {C : ℝ} (hf : ∀ n, ‖f n‖ ≤ C)
     (F : Finset M) (m : M) :

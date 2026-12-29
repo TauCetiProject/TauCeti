@@ -56,10 +56,12 @@ vanishing relative boundary, in particular over windows `{a i, …, a i + n i - 
   functions, when `μ` is σ-finite on the invariant σ-algebra.
 * `IsFoelner.tendsto_eLpNorm_average_smul_sub_condExp`,
   `IsFoelner.tendsto_eLpNorm_average_smul_sub_integral`: the case of a Følner family in a group,
-  and of an ergodic action on a probability space, where the limit is `∫ f`.
+  under the same hypotheses on `f` and `μ`, and of an ergodic action on a probability space, where
+  the limit is `∫ f`.
 * `MeasureTheory.MeasurePreserving.tendsto_eLpNorm_average_iterate_sub_condExp`,
   `MeasureTheory.MeasurePreserving.tendsto_eLpNorm_average_Ico_iterate_sub_condExp`: averages along
-  finite sets of iterates, and along windows, of a measure-preserving map.
+  finite sets of iterates, and along windows, of a map `T` preserving `μ`, when `μ` is σ-finite on
+  the `T`-invariant σ-algebra.
 
 ## References
 
@@ -82,9 +84,10 @@ section L2
 variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [CompleteSpace E]
 
 /-- **Mean ergodic theorem for the pullback operators.** For a measure-preserving action of a left
-cancellative monoid and finite sets `F i` with vanishing relative boundaries, the averages
-`|F i|⁻¹ ∑ m ∈ F i, C_m f` of the operators `C_m f = f ∘ (m • ·)` on `L²` converge to the `L²`
-conditional expectation of `f` onto the invariant σ-algebra. No finiteness of `μ` is needed. -/
+cancellative monoid and finite sets `F i`, eventually nonempty, with vanishing relative boundaries,
+the averages `|F i|⁻¹ ∑ m ∈ F i, C_m f` of the operators `C_m f = f ∘ (m • ·)` on `L²` converge to
+the `L²` conditional expectation of `f` onto the invariant σ-algebra. No finiteness of `μ` is
+needed. -/
 theorem TauCeti.tendsto_average_lpPullback_condExpL2 {M : Type*} [Monoid M] [IsLeftCancelMul M]
     [DecidableEq M] [MulAction M X] {hμ : ∀ m : M, MeasurePreserving (m • ·) μ μ}
     {F : ι → Finset M} (hne : ∀ᶠ i in l, (F i).Nonempty)
@@ -96,9 +99,10 @@ theorem TauCeti.tendsto_average_lpPullback_condExpL2 {M : Type*} [Monoid M] [IsL
     (fun m ↦ ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun f ↦ by simp) hne hF f
 
 /-- **The Følner mean ergodic theorem for the Koopman representation.** For a measure-preserving
-action of a group `G`, with `π(g) f = f ∘ (g⁻¹ • ·)` on `L²`, and a Følner family `F` in `G`, the
-averages `|F i|⁻¹ ∑ g ∈ F i, π(g⁻¹) f` converge to the `L²` conditional expectation of `f` onto the
-invariant σ-algebra. No finiteness of `μ` is needed. -/
+action of a group `G`, with `π(g) f = f ∘ (g⁻¹ • ·)` on `L²`, and a family `F` of finite subsets of
+`G` that is Følner for left translation and counting measure, the averages
+`|F i|⁻¹ ∑ g ∈ F i, π(g⁻¹) f` converge to the `L²` conditional expectation of `f` onto the invariant
+σ-algebra. No finiteness of `μ` is needed. -/
 theorem IsFoelner.tendsto_average_lpKoopman_condExpL2 {G : Type*} [Group G] [MeasurableSpace G]
     [MulAction G X] {hμ : ∀ g : G, MeasurePreserving (g • ·) μ μ} {F : ι → Finset G}
     (hF : IsFoelner G Measure.count l fun i ↦ (F i : Set G)) (f : Lp E 2 μ) :
@@ -109,17 +113,19 @@ theorem IsFoelner.tendsto_average_lpKoopman_condExpL2 {G : Type*} [Group G] [Mea
 
 end L2
 
-/-! ## Convergence for functions -/
+/-! ## Convergence for functions
+
+The functions `f` take values in a real Hilbert space `E`. -/
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E] {f : X → E}
 
 namespace TauCeti
 
-/-- **Mean ergodic theorem for monoid actions.** For a measure-preserving action of a left
-cancellative monoid `M` and finite sets `F i ⊆ M`, eventually nonempty, with
-`|mF i ∆ F i| / |F i| → 0` for every `m`, the averages `x ↦ |F i|⁻¹ ∑ m ∈ F i, f (m • x)` of an
-integrable square-integrable `f` converge in `L²` to its conditional expectation onto the invariant
-σ-algebra. -/
+/-- **Mean ergodic theorem for monoid actions.** For an action of a left cancellative monoid `M`
+preserving a measure `μ` that is σ-finite on the invariant σ-algebra (for example a finite measure),
+and finite sets `F i ⊆ M`, eventually nonempty, with `|mF i ∆ F i| / |F i| → 0` for every `m`, the
+averages `x ↦ |F i|⁻¹ ∑ m ∈ F i, f (m • x)` of an integrable square-integrable `f` converge in `L²`
+to its conditional expectation onto the invariant σ-algebra. -/
 theorem tendsto_eLpNorm_average_smul_sub_condExp {M : Type*} [Monoid M] [IsLeftCancelMul M]
     [DecidableEq M] [MulAction M X] [MeasurableConstSMul M X] [SMulInvariantMeasure M X μ]
     [SigmaFinite (μ.trim (aeSMulInvariants_le (M := M) (μ := μ)))] {F : ι → Finset M}
@@ -143,8 +149,9 @@ theorem tendsto_eLpNorm_average_smul_sub_condExp {M : Type*} [Monoid M] [IsLeftC
     with x h₁ h₂ h₃
   rw [Pi.sub_apply, h₂, Pi.smul_apply, h₁, h₃, Finset.sum_apply]
 
-/-- **Mean ergodic theorem for additive monoid actions.** For a measure-preserving additive action
-of a left cancellative additive monoid `A` and finite sets `F i ⊆ A`, eventually nonempty, with
+/-- **Mean ergodic theorem for additive monoid actions.** For an additive action of a left
+cancellative additive monoid `A` preserving a measure `μ` that is σ-finite on the invariant
+σ-algebra (for example a finite measure), and finite sets `F i ⊆ A`, eventually nonempty, with
 `|(a + F i) ∆ F i| / |F i| → 0` for every `a`, the averages `x ↦ |F i|⁻¹ ∑ a ∈ F i, f (a +ᵥ x)` of
 an integrable square-integrable `f` converge in `L²` to its conditional expectation onto the
 invariant σ-algebra. -/
@@ -181,12 +188,14 @@ namespace IsFoelner
 variable {G : Type*} [Group G] [MeasurableSpace G] [MulAction G X] [MeasurableConstSMul G X]
   {F : ι → Finset G}
 
-/-- **The Følner mean ergodic theorem.** For a measure-preserving action of a group `G` and a family
-`F` of finite subsets of `G` that is Følner for left translation, the averages
+/-- **The Følner mean ergodic theorem.** For an action of a group `G` preserving a measure `μ` that
+is σ-finite on the invariant σ-algebra (for example a finite measure), and a family `F` of finite
+subsets of `G` that is Følner for left translation and counting measure, the averages
 `x ↦ |F i|⁻¹ ∑ g ∈ F i, f (g • x)` of an integrable square-integrable `f` converge in `L²` to its
 conditional expectation onto the invariant σ-algebra. -/
-@[to_additive /-- **The Følner mean ergodic theorem.** For a measure-preserving action of an
-additive group `G` and a family `F` of finite subsets of `G` that is Følner for left translation,
+@[to_additive /-- **The Følner mean ergodic theorem.** For an action of an additive group `G`
+preserving a measure `μ` that is σ-finite on the invariant σ-algebra (for example a finite measure),
+and a family `F` of finite subsets of `G` that is Følner for left translation and counting measure,
 the averages `x ↦ |F i|⁻¹ ∑ g ∈ F i, f (g +ᵥ x)` of an integrable square-integrable `f` converge in
 `L²` to its conditional expectation onto the invariant σ-algebra. -/]
 theorem tendsto_eLpNorm_average_smul_sub_condExp [SMulInvariantMeasure G X μ]
@@ -201,12 +210,13 @@ theorem tendsto_eLpNorm_average_smul_sub_condExp [SMulInvariantMeasure G X μ]
     hF.tendsto_card_smul_symmDiff_div_card hf hfi
 
 /-- **The Følner mean ergodic theorem for an ergodic action.** For an ergodic action of a group `G`
-preserving a probability measure `μ` and a Følner family `F` in `G`, the averages
-`x ↦ |F i|⁻¹ ∑ g ∈ F i, f (g • x)` of `f ∈ L²(μ)` converge in `L²` to the constant `∫ f`. -/
+preserving a probability measure `μ` and a family `F` of finite subsets of `G` that is Følner for
+left translation and counting measure, the averages `x ↦ |F i|⁻¹ ∑ g ∈ F i, f (g • x)` of
+`f ∈ L²(μ)` converge in `L²` to the constant `∫ f`. -/
 @[to_additive /-- **The Følner mean ergodic theorem for an ergodic action.** For an ergodic action
-of an additive group `G` preserving a probability measure `μ` and a Følner family `F` in `G`, the
-averages `x ↦ |F i|⁻¹ ∑ g ∈ F i, f (g +ᵥ x)` of `f ∈ L²(μ)` converge in `L²` to the constant
-`∫ f`. -/]
+of an additive group `G` preserving a probability measure `μ` and a family `F` of finite subsets of
+`G` that is Følner for left translation and counting measure, the averages
+`x ↦ |F i|⁻¹ ∑ g ∈ F i, f (g +ᵥ x)` of `f ∈ L²(μ)` converge in `L²` to the constant `∫ f`. -/]
 theorem tendsto_eLpNorm_average_smul_sub_integral [ErgodicSMul G X μ] [IsProbabilityMeasure μ]
     (hF : IsFoelner G Measure.count l fun i ↦ (F i : Set G)) (hf : MemLp f 2 μ) :
     Tendsto (fun i ↦ eLpNorm (fun x ↦ (#(F i) : ℝ)⁻¹ • ∑ g ∈ F i, f (g • x) - ∫ y, f y ∂μ) 2 μ) l
@@ -224,10 +234,11 @@ namespace MeasureTheory.MeasurePreserving
 
 variable {T : X → X}
 
-/-- **Mean ergodic theorem along finite sets of iterates.** For a measure-preserving map `T` and
-finite sets `F i ⊆ ℕ`, eventually nonempty, with `|(k + F i) ∆ F i| / |F i| → 0` for every `k`, the
-averages `x ↦ |F i|⁻¹ ∑ n ∈ F i, f (T^[n] x)` of an integrable square-integrable `f` converge in
-`L²` to its conditional expectation onto the `T`-invariant σ-algebra. -/
+/-- **Mean ergodic theorem along finite sets of iterates.** For a map `T` preserving a measure `μ`
+that is σ-finite on the `T`-invariant σ-algebra (for example a finite measure), and finite sets
+`F i ⊆ ℕ`, eventually nonempty, with `|(k + F i) ∆ F i| / |F i| → 0` for every `k`, the averages
+`x ↦ |F i|⁻¹ ∑ n ∈ F i, f (T^[n] x)` of an integrable square-integrable `f` converge in `L²` to its
+conditional expectation onto the `T`-invariant σ-algebra. -/
 theorem tendsto_eLpNorm_average_iterate_sub_condExp (hT : MeasurePreserving T μ μ)
     [SigmaFinite (μ.trim (MeasurableSpace.invariants_le T))] {F : ι → Finset ℕ}
     (hne : ∀ᶠ i in l, (F i).Nonempty)
@@ -257,8 +268,9 @@ theorem tendsto_eLpNorm_average_iterate_sub_condExp (hT : MeasurePreserving T μ
     hT.measurable hT.quasiMeasurePreserving f] with x hx
   simp only [hx, card_map, sum_map, he, IterateMulAct.mk_smul]
 
-/-- **Mean ergodic theorem along windows of iterates.** For a measure-preserving map `T`, arbitrary
-starting times `a i` and lengths `n i → ∞`, the averages
+/-- **Mean ergodic theorem along windows of iterates.** For a map `T` preserving a measure `μ` that
+is σ-finite on the `T`-invariant σ-algebra (for example a finite measure), arbitrary starting times
+`a i` and lengths `n i → ∞`, the averages
 `x ↦ (n i)⁻¹ ∑ k ∈ [a i, a i + n i), f (T^[k] x)` of an integrable square-integrable `f` converge in
 `L²` to its conditional expectation onto the `T`-invariant σ-algebra. -/
 theorem tendsto_eLpNorm_average_Ico_iterate_sub_condExp (hT : MeasurePreserving T μ μ)

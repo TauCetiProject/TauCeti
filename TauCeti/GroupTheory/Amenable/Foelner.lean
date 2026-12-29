@@ -187,12 +187,13 @@ theorem IsFoelner.exists_finset_card_smul_symmDiff_lt [MulAction G X] {ι : Type
 
 namespace TauCeti
 
-/-- **Følner families of finite sets through cardinalities.** Finite sets `F i` form a Følner family
-for counting measure exactly when they are eventually nonempty and `|gF i △ F i| / |F i| → 0` for
-every `g`. -/
+/-- **Følner families of finite sets through cardinalities.** In a space with measurable singletons,
+finite sets `F i` form a Følner family for counting measure exactly when they are eventually
+nonempty and `|gF i △ F i| / |F i| → 0` for every `g`. -/
 @[to_additive isAddFoelner_count_iff /-- **Additive Følner families of finite sets through
-cardinalities.** Finite sets `F i` form an additive Følner family for counting measure exactly when
-they are eventually nonempty and `|(g +ᵥ F i) △ F i| / |F i| → 0` for every `g`. -/]
+cardinalities.** In a space with measurable singletons, finite sets `F i` form an additive Følner
+family for counting measure exactly when they are eventually nonempty and
+`|(g +ᵥ F i) △ F i| / |F i| → 0` for every `g`. -/]
 theorem isFoelner_count_iff [MulAction G X] {ι : Type*} {l : Filter ι} {F : ι → Finset X} :
     IsFoelner G Measure.count l (fun i => (F i : Set X)) ↔
       (∀ᶠ i in l, (F i).Nonempty) ∧

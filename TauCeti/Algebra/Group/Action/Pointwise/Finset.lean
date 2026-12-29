@@ -46,7 +46,7 @@ tested on generators only.
   there are a finite `T ⊆ S` and `n : ℕ` with `|gF △ F| ≤ n · ∑_{t ∈ T} |tF △ F|` for every
   finite `F`.
 * `Finset.card_smul_finset_symmDiff_div_card_eq`: `|gF △ F| / |F| = 2 (1 - |gF ∩ F| / |F|)` for a
-  nonempty finite set `F`.
+  nonempty finite set `F` and a left cancellative action.
 * `Finset.card_smul_finset_map_symmDiff`: an embedding intertwining an additive with a
   multiplicative translation preserves the size of translation boundaries.
 -/
@@ -66,20 +66,22 @@ section LeftCancel
 
 variable {G X : Type*} [SMul G X] [IsLeftCancelSMul G X] [DecidableEq X]
 
-/-- A translate `g • F` of a finite set has as many points outside `F` as `F` has outside `g • F`,
-so its symmetric difference with `F` has twice as many points as `g • F \ F`. -/
-@[to_additive /-- A translate `g +ᵥ F` of a finite set has as many points outside `F` as `F` has
-outside `g +ᵥ F`, so its symmetric difference with `F` has twice as many points as
-`(g +ᵥ F) \ F`. -/]
+/-- For a left cancellative action, a translate `g • F` of a finite set has as many points outside
+`F` as `F` has outside `g • F`, so its symmetric difference with `F` has twice as many points as
+`g • F \ F`. -/
+@[to_additive /-- For a left cancellative additive action, a translate `g +ᵥ F` of a finite set has
+as many points outside `F` as `F` has outside `g +ᵥ F`, so its symmetric difference with `F` has
+twice as many points as `(g +ᵥ F) \ F`. -/]
 theorem card_smul_finset_symmDiff (g : G) (F : Finset X) : #((g • F) ∆ F) = 2 * #(g • F \ F) := by
   rw [symmDiff_def, card_union_of_disjoint disjoint_sdiff_sdiff,
     ← card_sdiff_comm (card_smul_finset g F), Nat.two_mul]
 
-/-- The relative translation boundary of a nonempty finite set is twice the defect of its overlap
-ratio: `|gF △ F| / |F| = 2 (1 - |gF ∩ F| / |F|)`. -/
+/-- For a left cancellative action, the relative translation boundary of a nonempty finite set is
+twice the defect of its overlap ratio: `|gF △ F| / |F| = 2 (1 - |gF ∩ F| / |F|)`. -/
 @[to_additive (dont_translate := K) card_vadd_finset_symmDiff_div_card_eq
-  /-- The relative translation boundary of a nonempty finite set is twice the defect of its overlap
-  ratio: `|(g + F) △ F| / |F| = 2 (1 - |(g + F) ∩ F| / |F|)`. -/]
+  /-- For a left cancellative additive action, the relative translation boundary of a nonempty
+  finite set is twice the defect of its overlap ratio:
+  `|(g +ᵥ F) △ F| / |F| = 2 (1 - |(g +ᵥ F) ∩ F| / |F|)`. -/]
 theorem card_smul_finset_symmDiff_div_card_eq {K : Type*} [Field K] [CharZero K] {F : Finset X}
     (hF : F.Nonempty) (g : G) :
     (#((g • F) ∆ F) : K) / #F = 2 * (1 - #((g • F) ∩ F) / #F) := by

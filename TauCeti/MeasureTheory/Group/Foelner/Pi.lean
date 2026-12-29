@@ -16,9 +16,9 @@ import TauCeti.GroupTheory.Amenable.Foelner
 /-!
 # Products of Følner families of finite sets
 
-Let `G j` be finitely many groups and, for each `j`, let `F j i ⊆ G j` be finite sets forming a
-Følner family along a filter `l` for counting measure. Then the products `∏ j, F j i` form a Følner
-family of the product group `∏ j, G j` along `l`.
+Let `G j` be finitely many groups with measurable singletons and, for each `j`, let `F j i ⊆ G j` be
+finite sets forming a Følner family along a filter `l` for counting measure. Then the products
+`∏ j, F j i` form a Følner family of the product group `∏ j, G j` along `l`.
 
 For a finite subset `F` of a group, `|gF ∆ F| = 2 (|F| - |gF ∩ F|)`, so the relative boundaries of
 `F` at `g` tend to zero exactly when the overlap ratios `|gF ∩ F| / |F|` tend to one, and overlap
@@ -36,11 +36,14 @@ open scoped Pointwise symmDiff
 
 variable {ι κ : Type*} {l : Filter ι}
 
-/-- **Products of Følner families.** If finite sets `F j i ⊆ G j` form a Følner family along `l` for
-each of finitely many `j`, then the products `∏ j, F j i` form a Følner family of `∏ j, G j`. -/
-@[to_additive /-- **Products of additive Følner families.** If finite sets `F j i ⊆ G j` form an
-additive Følner family along `l` for each of finitely many `j`, then the products `∏ j, F j i` form
-an additive Følner family of `∏ j, G j`. -/]
+/-- **Products of Følner families.** Let `G j` be finitely many groups with measurable singletons.
+If for each `j` the finite sets `F j i ⊆ G j` form a Følner family along `l` for counting measure,
+then the products `∏ j, F j i` form a Følner family of `∏ j, G j` along `l` for counting
+measure. -/
+@[to_additive /-- **Products of additive Følner families.** Let `G j` be finitely many additive
+groups with measurable singletons. If for each `j` the finite sets `F j i ⊆ G j` form an additive
+Følner family along `l` for counting measure, then the products `∏ j, F j i` form an additive Følner
+family of `∏ j, G j` along `l` for counting measure. -/]
 theorem IsFoelner.piFinset [Fintype κ] [DecidableEq κ] {G : κ → Type*} [∀ j, Group (G j)]
     [∀ j, MeasurableSpace (G j)] [∀ j, MeasurableSingletonClass (G j)]
     {F : ∀ j, ι → Finset (G j)}

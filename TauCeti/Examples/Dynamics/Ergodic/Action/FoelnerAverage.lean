@@ -35,7 +35,9 @@ section Windows
 variable {X E : Type*} [MeasurableSpace X] {μ : Measure X} [IsProbabilityMeasure μ]
   [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E] {f : X → E}
 
-/-- Rectangular Cesàro averages of a measure-preserving action of `ℤᵈ`. -/
+/-- For a measure-preserving action of `ℤᵈ` on a probability space, the averages of `f ∈ L²` over
+rectangles `∏ j, {a i j, …, b i j}` all of whose side lengths tend to infinity converge in `L²` to
+the conditional expectation of `f` onto the invariant σ-algebra. -/
 theorem tendsto_rectangular_average {d : ℕ} [AddAction (Fin d → ℤ) X]
     [MeasurableConstVAdd (Fin d → ℤ) X] [VAddInvariantMeasure (Fin d → ℤ) X μ] {ι : Type*}
     {l : Filter ι} {a b : ι → Fin d → ℤ} (h : ∀ j, Tendsto (fun i ↦ b i j - a i j) l atTop)
@@ -46,7 +48,8 @@ theorem tendsto_rectangular_average {d : ℕ} [AddAction (Fin d → ℤ) X]
   (isAddFoelner_pi_int_Icc h).tendsto_eLpNorm_average_vadd_sub_condExp hf
     (hf.integrable one_le_two)
 
-/-- Averages of an ergodic action of `ℤ` over the positive intervals `{1, …, n}`. -/
+/-- For an ergodic action of `ℤ` on a probability space, the averages of `f ∈ L²` over the positive
+intervals `{1, …, n}` converge in `L²` to `∫ f`. -/
 theorem tendsto_average_Icc_one [AddAction ℤ X] [MeasurableConstVAdd ℤ X] [ErgodicVAdd ℤ X μ]
     (hf : MemLp f 2 μ) :
     Tendsto (fun n : ℕ ↦ eLpNorm (fun x ↦ (n : ℝ)⁻¹ • ∑ k ∈ Icc (1 : ℤ) n, f (k +ᵥ x) -

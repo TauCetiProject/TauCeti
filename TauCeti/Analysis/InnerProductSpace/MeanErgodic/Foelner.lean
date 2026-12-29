@@ -85,7 +85,8 @@ variable {M ι : Type*} [Monoid M] [IsLeftCancelMul M] [DecidableEq M] {l : Filt
   {F : ι → Finset M}
 
 omit [CompleteSpace H] in
-/-- Averages of `ρ m v - v` over finite sets with vanishing relative boundary tend to zero. -/
+/-- For a representation `ρ` by contractions, the averages of `ρ m v - v` over finite sets with
+vanishing relative boundary tend to zero. -/
 private theorem tendsto_average_op_apply_sub (ρ : ContRepresentation 𝕜 Mᵐᵒᵖ H)
     (hρ : ∀ m, ‖ρ m‖ ≤ 1)
     (hF : ∀ m : M, Tendsto (fun i ↦ (#((m • F i) ∆ F i) : ℝ) / #(F i)) l (𝓝 0)) (m : M) (v : H) :
@@ -148,7 +149,8 @@ end Monoid
 
 /-- **Mean ergodic theorem for an additive monoid of contractions**:
 `tendsto_average_op_starProjection` for the multiplicative form of a left cancellative additive
-monoid `A`, with finite sets in `A`. -/
+monoid `A`, with finite sets `F i ⊆ A`, eventually nonempty along `l`, such that
+`|(a + F i) ∆ F i| / |F i| → 0` for every `a`. -/
 theorem tendsto_average_op_ofAdd_starProjection {A ι : Type*} [AddMonoid A] [IsLeftCancelAdd A]
     [DecidableEq A] {l : Filter ι} {F : ι → Finset A}
     (ρ : ContRepresentation 𝕜 (Multiplicative A)ᵐᵒᵖ H) (hρ : ∀ m, ‖ρ m‖ ≤ 1)
@@ -169,9 +171,9 @@ section Group
 variable {G ι : Type*} [Group G] {l : Filter ι} {π : ContRepresentation 𝕜 G H}
 
 /-- **The Følner mean ergodic theorem.** Let `π` be a unitary representation of a group `G` on a
-Hilbert space and `F` a family of finite subsets of `G` that is Følner for left translation along
-`l`. Then the averages `|F i|⁻¹ ∑ g ∈ F i, π g⁻¹ v` converge to the orthogonal projection of `v`
-onto the invariant vectors. -/
+Hilbert space and `F` a family of finite subsets of `G` that is Følner for left translation and
+counting measure along `l`. Then the averages `|F i|⁻¹ ∑ g ∈ F i, π g⁻¹ v` converge to the
+orthogonal projection of `v` onto the invariant vectors. -/
 theorem IsUnitary.tendsto_foelner_average_starProjection [MeasurableSpace G] (hπ : IsUnitary π)
     {F : ι → Finset G} (hF : IsFoelner G Measure.count l fun i ↦ (F i : Set G)) (v : H) :
     Tendsto (fun i ↦ (#(F i) : 𝕜)⁻¹ • ∑ g ∈ F i, π g⁻¹ v) l
@@ -186,7 +188,7 @@ theorem IsUnitary.tendsto_foelner_average_starProjection [MeasurableSpace G] (h�
 
 /-- **The Følner mean ergodic theorem for an additive group.** Let `π` be a unitary representation
 of the multiplicative form of an additive group `A` on a Hilbert space and `F` a family of finite
-subsets of `A` that is Følner for left translation along `l`. Then the averages
+subsets of `A` that is Følner for left translation and counting measure along `l`. Then the averages
 `|F i|⁻¹ ∑ a ∈ F i, π (-a) v` converge to the orthogonal projection of `v` onto the invariant
 vectors. -/
 theorem IsUnitary.tendsto_addFoelner_average_starProjection {A : Type*} [AddGroup A]
