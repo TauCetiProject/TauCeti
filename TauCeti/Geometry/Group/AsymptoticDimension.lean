@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Group.QuasiIsometric
 public import TauCeti.Geometry.Group.WordMetric.Coarse
 public import TauCeti.Geometry.Group.WordMetric.Prod
 public import TauCeti.Topology.MetricSpace.AsymptoticDimension.CoarseEmbedding
@@ -41,8 +42,7 @@ asymptotic dimension `0` means that the word metric is bounded.
 * `Group.asdim_eq_of_finite_ker_of_finiteIndex`: equality along homomorphisms with finite kernel and
   image of finite index. Special cases are `Group.asdim_eq_of_surjective`,
   `Subgroup.asdim_eq_of_finiteIndex`, `QuotientGroup.asdim_eq` and `MulEquiv.asdim_eq`.
-* `Group.asdim_eq_of_quasiIsometric`: groups with quasi-isometric word metrics have the same
-  asymptotic dimension.
+* `Group.asdim_eq_of_quasiIsometric`: quasi-isometric groups have the same asymptotic dimension.
 * `Group.asdim_prod_le`: `Group.asdim (G × H) ≤ Group.asdim G + Group.asdim H`.
 * `Group.Generators.asdim_eq_zero_iff_boundedSpace`: a generating family, finite or not, has
   asymptotic dimension `0` if and only if its word metric is bounded.
@@ -138,11 +138,7 @@ finite. -/
 @[to_additive (attr := simp) /-- With a finite generating family, the asymptotic dimension vanishes
 if and only if the additive group is finite. -/]
 theorem asdim_eq_zero_iff [Finite ι] : P.asdim = 0 ↔ Finite G := by
-  rw [P.asdim_eq_zero_iff_boundedSpace, P.toWithWordMetric.toEquiv.finite_iff]
-  refine ⟨fun _ ↦ ?_, fun _ ↦ inferInstance⟩
-  obtain ⟨r, hr⟩ := (isBounded_iff_subset_closedBall (1 : P.WithWordMetric)).1
-    (Bornology.IsBounded.all univ)
-  exact finite_univ_iff.1 ((P.finite_closedBall 1 r).subset hr)
+  rw [P.asdim_eq_zero_iff_boundedSpace, P.boundedSpace_withWordMetric_iff]
 
 end Generators
 
@@ -209,16 +205,15 @@ theorem asdim_eq_of_surjective [IsMulFG G] [IsMulFG H] {f : G →* H} (hf : Surj
   have : f.range.FiniteIndex := by rw [f.range_eq_top.2 hf]; infer_instance
   exact asdim_eq_of_finite_ker_of_finiteIndex hker
 
-/-- **Quasi-isometry invariance.** Finitely generated groups whose word metrics for some finite
-generating families are quasi-isometric have the same asymptotic dimension. -/
-@[to_additive /-- **Quasi-isometry invariance.** Finitely generated additive groups whose word
-metrics for some finite generating families are quasi-isometric have the same asymptotic
-dimension. -/]
-theorem asdim_eq_of_quasiIsometric [IsMulFG G] [IsMulFG H] (P : Generators G ι)
-    (Q : Generators H κ) [Finite ι] [Finite κ]
-    (h : QuasiIsometric P.WithWordMetric Q.WithWordMetric) : asdim G = asdim H := by
+/-- **Quasi-isometry invariance.** Quasi-isometric groups have the same asymptotic dimension. -/
+@[to_additive /-- **Quasi-isometry invariance.** Quasi-isometric additive groups have the same
+asymptotic dimension. -/]
+theorem asdim_eq_of_quasiIsometric [IsMulFG G] [IsMulFG H] (h : QuasiIsometric G H) :
+    asdim G = asdim H := by
+  obtain ⟨_, ⟨P⟩⟩ := fg_iff_nonempty_finite_generators.1 ‹IsMulFG G›
+  obtain ⟨_, ⟨Q⟩⟩ := fg_iff_nonempty_finite_generators.1 ‹IsMulFG H›
   rw [asdim_eq P, asdim_eq Q]
-  exact h.asdim_eq
+  exact ((quasiIsometric_iff P Q).1 h).asdim_eq
 
 /-- **Product theorem.** The asymptotic dimension of a product of finitely generated groups is at
 most the sum of the asymptotic dimensions of the factors. -/
