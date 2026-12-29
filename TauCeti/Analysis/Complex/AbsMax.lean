@@ -60,6 +60,7 @@ into a strip known only through the behaviour of its imaginary part at the front
 ## Main results
 
 * `Complex.norm_le_re_of_forall_mem_frontier_norm_le_re`
+* `Complex.norm_le_exp_re_of_forall_mem_frontier_norm_le_exp_re`
 * `DiffContOnCl.ne_zero_of_forall_mem_sphere_norm_le_mul`
 * `DiffContOnCl.one_le_of_forall_mem_sphere_norm_le_mul`
 * `Complex.norm_le_of_forall_mem_sphere_norm_mul_le`
@@ -97,6 +98,22 @@ theorem Complex.norm_le_re_of_forall_mem_frontier_norm_le_re {E F : Type*}
       _ ≤ (g w).re := hfg w hw) hz
   rw [Complex.norm_exp, Real.exp_le_one_iff, Complex.sub_re, sub_nonpos, hℓz] at key
   simpa using key
+
+/-- A bound `‖f w‖ ≤ exp (re (g w))` on the frontier of a bounded set extends to its closure
+when `f` and `g` are complex differentiable on the set and continuous on its closure. -/
+theorem Complex.norm_le_exp_re_of_forall_mem_frontier_norm_le_exp_re {E F : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℂ E] [Nontrivial E] [NormedAddCommGroup F]
+    [NormedSpace ℂ F] {f : E → F} {g : E → ℂ} {U : Set E} (hU : Bornology.IsBounded U)
+    (hf : DiffContOnCl ℂ f U) (hg : DiffContOnCl ℂ g U)
+    (hfg : ∀ w ∈ frontier U, ‖f w‖ ≤ Real.exp (g w).re) {z : E} (hz : z ∈ closure U) :
+    ‖f z‖ ≤ Real.exp (g z).re := by
+  have hd : DiffContOnCl ℂ (fun w ↦ Complex.exp (-g w) • f w) U :=
+    (Complex.differentiable_exp.comp_diffContOnCl hg.neg).smul hf
+  have hnorm (w : E) : ‖Complex.exp (-g w) • f w‖ ≤ 1 ↔ ‖f w‖ ≤ Real.exp (g w).re := by
+    rw [norm_smul, Complex.norm_exp, Complex.neg_re, Real.exp_neg,
+      inv_mul_le_one₀ (Real.exp_pos _)]
+  exact (hnorm z).1 (Complex.norm_le_of_forall_mem_frontier_norm_le hU hd
+    (fun w hw ↦ (hnorm w).2 (hfg w hw)) hz)
 
 variable {z₀ : ℂ} {R M : ℝ}
 
