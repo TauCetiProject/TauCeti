@@ -14,8 +14,10 @@ public import TauCeti.CategoryTheory.Bicategory.Functor.FilteredTwoColimit.Linea
 /-!
 # Abelian filtered 2-colimits and exactness of their stage functors
 
-For a diagram of preadditive categories with additive transitions, each stage functor
-preserves finite limits if the transitions do, and similarly for finite colimits.
+Consider preadditive categories with additive transitions. If a stage has finite limits
+and all outgoing transitions preserve them, the stage functor preserves finite limits.
+If a stage has finite colimits and all outgoing transitions preserve them, the stage functor
+preserves finite colimits.
 In particular, exact transitions between abelian categories give exact stage functors.
 
 The equation that defines a map to a kernel need only hold after a further transition.
@@ -26,6 +28,7 @@ The dual argument treats cokernels. Neither argument assumes that the colimit is
 If the stages are abelian and the index category is nonempty, use a common stage
 for each finite product. Every arrow is isomorphic to an arrow from a stage.
 Its coimage-to-image comparison is therefore an isomorphism by exactness.
+This comparison argument adapts Mathlib’s `CategoryTheory.abelianOfAdjunction`.
 -/
 
 public section
@@ -43,47 +46,21 @@ section Stages
 variable {J : Type u} [Category.{v} J] [IsFilteredOrEmpty J]
   {F : LocallyDiscrete J ⥤ᵖ Cat.{v', u'}} (j : J)
 
-/-- Monomorphisms remain monic in the colimit if all transitions preserve them. -/
-instance preservesMonomorphisms_ι
-    [∀ {i k : J} (a : i ⟶ k), (F.map a.toLoc).toFunctor.PreservesMonomorphisms] :
-    (ι F j).PreservesMonomorphisms where
-  preserves f _ := by
-    constructor
-    intro Z u v huv
-    obtain ⟨k, a, b, φ, ψ, rfl, rfl⟩ := exists_homMk₂ u v
-    rw [ι_map_eq_homMk f b, homMk_comp_homMk, homMk_comp_homMk] at huv
-    simp only [homMk_eq_ιCompIso_comp, cancel_epi, cancel_mono] at huv ⊢
-    obtain ⟨l, c, hc⟩ := ι_map_eq_ι_map_iff.mp huv
-    rw [Functor.map_comp, Functor.map_comp, cancel_mono] at hc
-    exact ι_map_eq_ι_map_iff.mpr ⟨l, c, hc⟩
-
-/-- Epimorphisms remain epic in the colimit if all transitions preserve them. -/
-instance preservesEpimorphisms_ι
-    [∀ {i k : J} (a : i ⟶ k), (F.map a.toLoc).toFunctor.PreservesEpimorphisms] :
-    (ι F j).PreservesEpimorphisms where
-  preserves f _ := by
-    constructor
-    intro Z u v huv
-    obtain ⟨k, a, b, φ, ψ, rfl, rfl⟩ := exists_homMk₂ u v
-    rw [ι_map_eq_homMk f a, homMk_comp_homMk, homMk_comp_homMk] at huv
-    simp only [homMk_eq_ιCompIso_comp, cancel_epi, cancel_mono] at huv ⊢
-    obtain ⟨l, c, hc⟩ := ι_map_eq_ι_map_iff.mp huv
-    rw [Functor.map_comp, Functor.map_comp, cancel_epi] at hc
-    exact ι_map_eq_ι_map_iff.mpr ⟨l, c, hc⟩
-
 variable [∀ i : J, Preadditive (F.obj (.mk i))]
   [∀ {i k : J} (a : i ⟶ k), (F.map a.toLoc).toFunctor.Additive]
 
 section Limits
 
-variable [∀ {i k : J} (a : i ⟶ k), PreservesFiniteLimits (F.map a.toLoc).toFunctor]
-
-/-- If the transitions preserve finite limits, the stage functor preserves the kernel of
-`f` whenever it exists. The stage need not have all finite limits. -/
-lemma preservesKernel_ι {X Y : F.obj (.mk j)} (f : X ⟶ Y) [HasKernel f] :
+/-- The stage functor preserves an existing kernel of a morphism if all outgoing
+transitions preserve this kernel. -/
+lemma preservesKernel_ι {X Y : F.obj (.mk j)} (f : X ⟶ Y) [HasKernel f]
+    [∀ {k : J} (a : j ⟶ k), PreservesLimit (parallelPair f 0) (F.map a.toLoc).toFunctor] :
     PreservesLimit (parallelPair f 0) (ι F j) := by
   apply preservesLimit_of_preserves_limit_cone (kernelIsKernel f)
   apply (isLimitMapConeForkEquiv' (ι F j) (kernel.condition f)).symm _
+  have : Mono ((ι F j).map (kernel.ι f)) :=
+    mono_ι_map _ fun a ↦
+      Fork.IsLimit.mono (isLimitOfHasKernelOfPreservesLimit (F.map a.toLoc).toFunctor f)
   apply KernelFork.IsLimit.ofι'
   intro Z u hu
   apply Classical.indefiniteDescription
@@ -95,15 +72,16 @@ lemma preservesKernel_ι {X Y : F.obj (.mk j)} (f : X ⟶ Y) [HasKernel f] :
     rw [← pushHom_map f c bc hb, ← pushHom_comp φ _ c ac bc bc ha hb hb, h]
     simp [pushHom_eq]
   obtain ⟨m, hm⟩ := KernelFork.IsLimit.lift'
-    (isLimitForkMapOfIsLimit' (F.map bc.toLoc).toFunctor (kernel.condition f)
-      (kernelIsKernel f)) _ hw
+    (isLimitOfHasKernelOfPreservesLimit (F.map bc.toLoc).toFunctor f) _ hw
   refine ⟨homMk (X := Z) (Y := (ι F j).obj (kernel f)) ac bc m, ?_⟩
   rw [ι_map_eq_homMk (kernel.ι f) bc, homMk_comp_homMk]
-  rw [KernelFork.ι_ofι] at hm
+  rw [Fork.ι_ofι] at hm
   rw [hm, homMk_pushHom]
 
 /-- A stage with finite limits maps left exactly into the colimit. -/
-instance preservesFiniteLimits_ι [HasFiniteLimits (F.obj (.mk j))] :
+instance preservesFiniteLimits_ι
+    [∀ {k : J} (a : j ⟶ k), PreservesFiniteLimits (F.map a.toLoc).toFunctor]
+    [HasFiniteLimits (F.obj (.mk j))] :
     PreservesFiniteLimits (ι F j) := by
   have : HasZeroObject (F.obj (.mk j)) := hasZeroObject_of_hasTerminal_object
   have : HasBinaryBiproducts (F.obj (.mk j)) := HasBinaryBiproducts.of_hasBinaryProducts
@@ -116,14 +94,16 @@ end Limits
 
 section Colimits
 
-variable [∀ {i k : J} (a : i ⟶ k), PreservesFiniteColimits (F.map a.toLoc).toFunctor]
-
-/-- If the transitions preserve finite colimits, the stage functor preserves the cokernel of
-`f` whenever it exists. The stage need not have all finite colimits. -/
-lemma preservesCokernel_ι {X Y : F.obj (.mk j)} (f : X ⟶ Y) [HasCokernel f] :
+/-- The stage functor preserves an existing cokernel of a morphism if all outgoing
+transitions preserve this cokernel. -/
+lemma preservesCokernel_ι {X Y : F.obj (.mk j)} (f : X ⟶ Y) [HasCokernel f]
+    [∀ {k : J} (a : j ⟶ k), PreservesColimit (parallelPair f 0) (F.map a.toLoc).toFunctor] :
     PreservesColimit (parallelPair f 0) (ι F j) := by
   apply preservesColimit_of_preserves_colimit_cocone (cokernelIsCokernel f)
   apply (isColimitMapCoconeCoforkEquiv' (ι F j) (cokernel.condition f)).symm _
+  have : Epi ((ι F j).map (cokernel.π f)) :=
+    epi_ι_map _ fun a ↦
+      Cofork.IsColimit.epi (isColimitOfHasCokernelOfPreservesColimit (F.map a.toLoc).toFunctor f)
   apply CokernelCofork.IsColimit.ofπ'
   intro Z u hu
   apply Classical.indefiniteDescription
@@ -135,15 +115,16 @@ lemma preservesCokernel_ι {X Y : F.obj (.mk j)} (f : X ⟶ Y) [HasCokernel f] :
     rw [← pushHom_map f c ac ha, ← pushHom_comp _ φ c ac ac bc ha ha hb, h]
     simp [pushHom_eq]
   obtain ⟨m, hm⟩ := CokernelCofork.IsColimit.desc'
-    (isColimitCoforkMapOfIsColimit' (F.map ac.toLoc).toFunctor (cokernel.condition f)
-      (cokernelIsCokernel f)) _ hw
+    (isColimitOfHasCokernelOfPreservesColimit (F.map ac.toLoc).toFunctor f) _ hw
   refine ⟨homMk (X := (ι F j).obj (cokernel f)) (Y := Z) ac bc m, ?_⟩
   rw [ι_map_eq_homMk (cokernel.π f) ac, homMk_comp_homMk]
-  rw [CokernelCofork.π_ofπ] at hm
+  rw [Cofork.π_ofπ] at hm
   rw [hm, homMk_pushHom]
 
 /-- A stage with finite colimits maps right exactly into the colimit. -/
-instance preservesFiniteColimits_ι [HasFiniteColimits (F.obj (.mk j))] :
+instance preservesFiniteColimits_ι
+    [∀ {k : J} (a : j ⟶ k), PreservesFiniteColimits (F.map a.toLoc).toFunctor]
+    [HasFiniteColimits (F.obj (.mk j))] :
     PreservesFiniteColimits (ι F j) := by
   have : HasZeroObject (F.obj (.mk j)) := hasZeroObject_of_hasInitial_object
   have : HasBinaryBiproducts (F.obj (.mk j)) := HasBinaryBiproducts.of_hasBinaryCoproducts
@@ -157,22 +138,6 @@ end Colimits
 end Stages
 
 variable {J : Type u} [Category.{v} J] {F : LocallyDiscrete J ⥤ᵖ Cat.{v', u'}}
-
-/-- A finite family of objects can be moved to one stage, which supplies its product. -/
-instance hasFiniteProducts [IsFiltered J] [∀ i : J, Preadditive (F.obj (.mk i))]
-    [∀ {i k : J} (a : i ⟶ k), (F.map a.toLoc).toFunctor.Additive]
-    [∀ i : J, HasFiniteProducts (F.obj (.mk i))] :
-    HasFiniteProducts (FilteredTwoColimit F) where
-  out n := by
-    classical
-    constructor
-    intro K
-    let j (i : Fin n) := (K.obj ⟨i⟩).stage
-    obtain ⟨k, hk⟩ := IsFiltered.sup_objs_exists (Finset.univ.image j)
-    let a (i : Fin n) : j i ⟶ k := (hk (Finset.mem_image_of_mem j (Finset.mem_univ i))).some
-    let X (i : Fin n) := (F.map (a i).toLoc).toFunctor.obj (K.obj ⟨i⟩).obj
-    exact hasLimit_of_iso (F := Discrete.functor X ⋙ ι F k)
-      (Discrete.natIso (fun i ↦ (ιCompIso (F := F) (a i.as)).app (K.obj i).obj))
 
 /-- The filtered 2-colimit of abelian categories along exact functors is abelian. -/
 instance abelian [IsFiltered J] [∀ i : J, Abelian (F.obj (.mk i))]
