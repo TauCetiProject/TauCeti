@@ -16,6 +16,7 @@ import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Spinor.Metric.Connection
 import TauCeti.Analysis.InnerProductSpace.Comass
 import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.TwoFormEquations
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Affine.Circle
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.RoughLaplacian.DifferentialOperator
 
 /-!
 # The coarse bounds for solutions of the large-parameter Seiberg–Witten equations
