@@ -110,9 +110,11 @@ variable (p) in
 for the new label, or of no block. -/
 noncomputable def snocEquiv :
     Option (Quotient p) ≃ (comap Fin.castSucc ⁻¹' {p} : Set (Setoid (Fin (n + 1)))) :=
-  Equiv.ofBijective (fun c => ⟨p.snoc c, comap_castSucc_snoc c⟩)
+  Equiv.ofBijective
+    (fun c => ⟨p.snoc c, Set.mem_preimage.2 (Set.mem_singleton_iff.2 (comap_castSucc_snoc c))⟩)
     ⟨fun _ _ h => snoc_injective (congrArg Subtype.val h), fun ⟨_, hq⟩ =>
-      (exists_snoc_eq hq).imp fun _ h => Subtype.ext h⟩
+      (exists_snoc_eq (Set.mem_singleton_iff.1 (Set.mem_preimage.1 hq))).imp
+        fun _ h => Subtype.ext h⟩
 
 /-- `Setoid.snocEquiv` sends a choice to the extension it gives. -/
 @[simp]
@@ -121,6 +123,11 @@ theorem coe_snocEquiv_apply (c : Option (Quotient p)) :
   (rfl)
 
 /-! ### Block sizes of an extension -/
+
+/-- The size of the block of `i`, as a fibre of the quotient map and as a set of related labels. -/
+private theorem card_quotientMk_eq (i : Fin n) :
+    Nat.card {j // Quotient.mk p j = Quotient.mk p i} = Nat.card {j // p i j} :=
+  Nat.card_congr (Equiv.subtypeEquivRight fun j => by rw [Quotient.eq, Setoid.comm'])
 
 /-- If the new label forms its own block, the block sizes gain an entry `1`. -/
 @[simp]
@@ -144,7 +151,7 @@ theorem sizes_snoc_some (i : Fin n) :
       (Nat.card {j // p i j} + 1) ::ₘ p.sizes.erase (Nat.card {j // p i j}) := by
   classical
   let _ := Fintype.ofFinite (Quotient p)
-  set x := Quotient.mk p i with hx
+  let x := Quotient.mk p i
   let g : Fin (n + 1) → Quotient p := Fin.snoc (α := fun _ => Quotient p) (Quotient.mk p) x
   have hg : p.snoc (some x) = ker g := by
     refine Setoid.ext fun a b => ?_
@@ -153,14 +160,17 @@ theorem sizes_snoc_some (i : Fin n) :
   have hsurj : Function.Surjective g := fun y => by
     obtain ⟨j, rfl⟩ := Quotient.exists_rep y
     exact ⟨j.castSucc, Fin.snoc_castSucc ..⟩
-  have hk : Nat.card {j // p i j} = Nat.card {j // Quotient.mk p j = x} :=
-    Nat.card_congr (Equiv.subtypeEquivRight fun j => by rw [hx, Quotient.eq, Setoid.comm'])
   -- Split off the block `x` on both sides; the other blocks keep their sizes.
-  rw [hg, sizes_ker_of_surjective hsurj, Multiset.map_univ_val_eq_cons_erase _ x,
-    sizes_eq_map_quotient p, Multiset.map_univ_val_eq_cons_erase _ x, hk, Multiset.erase_cons_head,
-    Fin.card_fiber_snoc, ite_eq_left rfl]
-  refine congrArg _ (Multiset.map_congr rfl fun y hy => ?_)
-  rw [Fin.card_fiber_snoc, ite_eq_right (Finset.ne_of_mem_erase hy).symm, add_zero]
+  have hp : p.sizes = Nat.card {j // p i j} ::ₘ
+      (Finset.univ.erase x).val.map fun y => Nat.card {j // Quotient.mk p j = y} := by
+    rw [sizes_eq_map_quotient p, Multiset.map_univ_val_eq_cons_erase _ x, card_quotientMk_eq]
+  have hq : (ker g).sizes = (Nat.card {j // p i j} + 1) ::ₘ
+      (Finset.univ.erase x).val.map fun y => Nat.card {j // Quotient.mk p j = y} := by
+    rw [sizes_ker_of_surjective hsurj, Multiset.map_univ_val_eq_cons_erase _ x,
+      Fin.card_fiber_snoc, ite_eq_left rfl, card_quotientMk_eq]
+    refine congrArg _ (Multiset.map_congr rfl fun y hy => ?_)
+    rw [Fin.card_fiber_snoc, ite_eq_right (Finset.ne_of_mem_erase hy).symm, add_zero]
+  rw [hg, hq, hp, Multiset.erase_cons_head]
 
 /-- **Summing over the extensions by one label.** The sum of a function of the block sizes over the
 extensions of `p` has one term for the new singleton and one for each block of `p`, whose size `k`
@@ -169,14 +179,14 @@ theorem sum_sizes_snoc {M : Type*} [AddCommMonoid M] [Fintype (Quotient p)]
     (f : Multiset ℕ → M) :
     ∑ c, f (p.snoc c).sizes =
       f (1 ::ₘ p.sizes) + (p.sizes.map fun k => f ((k + 1) ::ₘ p.sizes.erase k)).sum := by
-  rw [Fintype.sum_option, sizes_snoc_none]
-  congr 1
-  conv_rhs => rw [sizes_eq_map_quotient p, Multiset.map_map]
-  rw [← sizes_eq_map_quotient p]
-  refine Finset.sum_congr rfl fun x _ => ?_
+  -- A sum over the block sizes of `p` is a sum over its blocks.
+  have hsum (g : ℕ → M) :
+      (p.sizes.map g).sum = ∑ x : Quotient p, g (Nat.card {j // Quotient.mk p j = x}) := by
+    rw [sizes_eq_map_quotient p, Multiset.map_map, Finset.sum_map_val]
+    simp only [Function.comp_apply]
+  rw [Fintype.sum_option, sizes_snoc_none, hsum]
+  refine congrArg _ (Finset.sum_congr rfl fun x _ => ?_)
   obtain ⟨i, rfl⟩ := Quotient.exists_rep x
-  have hk : Nat.card {j // Quotient.mk p j = Quotient.mk p i} = Nat.card {j // p i j} :=
-    Nat.card_congr (Equiv.subtypeEquivRight fun j => by rw [Quotient.eq, Setoid.comm'])
-  rw [sizes_snoc_some, Function.comp_apply, hk]
+  rw [sizes_snoc_some, card_quotientMk_eq]
 
 end Setoid

@@ -131,7 +131,7 @@ theorem HasEPPF.measureReal_preimage_singleton (hμ : μ.HasEPPF f) {n : ℕ} (p
 
 /-- The total mass of a measure with EPPF `f` is `f 0`. -/
 theorem HasEPPF.measure_univ (hμ : μ.HasEPPF f) : μ Set.univ = ENNReal.ofReal (f 0) := by
-  rw [← preimage_comap_val_zero ⊤, hμ, sizes_of_isEmpty]
+  rw [← preimage_comap_val_zero ⊤, hμ.measure_preimage_singleton, sizes_of_isEmpty]
 
 /-- A measure with an EPPF is a probability measure. -/
 theorem HasEPPF.isProbabilityMeasure (hμ : μ.HasEPPF f) (hf : IsEPPF f) :
@@ -142,15 +142,15 @@ theorem HasEPPF.isProbabilityMeasure (hμ : μ.HasEPPF f) (hf : IsEPPF f) :
 theorem HasEPPF.isPartitionExchangeable (hμ : μ.HasEPPF f) : μ.IsPartitionExchangeable := by
   have : IsFiniteMeasure μ := ⟨by rw [hμ.measure_univ]; exact ENNReal.ofReal_lt_top⟩
   exact isPartitionExchangeable_iff_forall_measure_preimage_eq_of_sizes_eq.2
-    fun n p q h => by rw [hμ, hμ, h]
+    fun n p q h => by rw [hμ.measure_preimage_singleton, hμ.measure_preimage_singleton, h]
 
 /-- **An EPPF specifies one law.** For every EPPF `f` there is exactly one measure on the partitions
 of `ℕ` giving each partition `p` of an initial segment the probability `f p.sizes`. It is a
 probability measure by `HasEPPF.isProbabilityMeasure` and exchangeable by
 `HasEPPF.isPartitionExchangeable`. -/
 theorem _root_.TauCeti.IsEPPF.existsUnique_hasEPPF (hf : IsEPPF f) :
-    ∃! μ : Measure (Setoid ℕ), μ.HasEPPF f :=
-  existsUnique_extension hf.isConsistent ENNReal.ofReal_ne_top
+    ∃! μ : Measure (Setoid ℕ), μ.HasEPPF f := by
+  simpa only [hasEPPF_iff] using existsUnique_extension hf.isConsistent ENNReal.ofReal_ne_top
 
 /-- A measure on the partitions of `ℕ` has at most one EPPF. -/
 theorem HasEPPF.eq_of_isEPPF (hμf : μ.HasEPPF f) (hμg : μ.HasEPPF g) (hf : IsEPPF f)
@@ -159,8 +159,8 @@ theorem HasEPPF.eq_of_isEPPF (hμf : μ.HasEPPF f) (hμg : μ.HasEPPF g) (hf : I
   by_cases hs : 0 ∈ s
   · rw [hf.eq_zero_of_zero_mem hs, hg.eq_zero_of_zero_mem hs]
   · obtain ⟨n, p, rfl⟩ := exists_fin_sizes_eq_iff.2 hs
-    exact (ENNReal.ofReal_eq_ofReal_iff (hf.nonneg _) (hg.nonneg _)).1 ((hμf n p).symm.trans
-      (hμg n p))
+    rw [← ENNReal.ofReal_eq_ofReal_iff (hf.nonneg _) (hg.nonneg _),
+      ← hμf.measure_preimage_singleton, ← hμg.measure_preimage_singleton]
 
 /-- If the cylinder masses of `μ` are given by a nonnegative function `f` of the block sizes, then
 `f` satisfies the addition rule at the block sizes of every partition. -/
@@ -188,7 +188,7 @@ theorem IsPartitionExchangeable.exists_isEPPF_and_hasEPPF [IsProbabilityMeasure 
     simp only [f]
     split_ifs
     exacts [measureReal_nonneg, le_rfl]
-  have hμf : μ.HasEPPF f := fun n p => by
+  have hμf : μ.HasEPPF f := hasEPPF_iff.2 fun n p => by
     rw [hf, ofReal_measureReal]
   refine ⟨f, ⟨?_, hnonneg, fun {s} hs => ?_, fun {s} hs => ?_⟩, hμf⟩
   · rw [← sizes_of_isEmpty (⊤ : Setoid (Fin 0)), hf, preimage_comap_val_zero, probReal_univ]
@@ -216,13 +216,15 @@ theorem HasEPPF.cond_preimage_singleton (hμ : μ.HasEPPF f) {m n : ℕ} (hmn : 
       ENNReal.ofReal (f q.sizes / f p.sizes) := by
   have hsub : Setoid.comap Fin.val ⁻¹' {q} ⊆ (Setoid.comap Fin.val ⁻¹' {p} : Set (Setoid ℕ)) := by
     rw [preimage_comap_val_eq_preimage_comap_castLE hmn {p}]
-    exact Set.preimage_mono (Set.singleton_subset_iff.2 hq)
+    exact Set.preimage_mono (Set.singleton_subset_iff.2
+      (Set.mem_preimage.2 (Set.mem_singleton_iff.2 hq)))
   rw [cond_apply (Setoid.measurable_comap _ (measurableSet_singleton p)), Set.inter_eq_right.2 hsub]
   obtain hp | hp := hp.eq_or_lt
   · have h0 : μ (Setoid.comap Fin.val ⁻¹' {q}) = 0 :=
-      measure_mono_null hsub (by rw [hμ, ← hp, ENNReal.ofReal_zero])
+      measure_mono_null hsub (by rw [hμ.measure_preimage_singleton, ← hp, ENNReal.ofReal_zero])
     rw [h0, mul_zero, ← hp, div_zero, ENNReal.ofReal_zero]
-  · rw [hμ, hμ, ENNReal.ofReal_div_of_pos hp, ENNReal.div_eq_inv_mul]
+  · rw [hμ.measure_preimage_singleton, hμ.measure_preimage_singleton,
+      ENNReal.ofReal_div_of_pos hp, ENNReal.div_eq_inv_mul]
 
 /-- The predictive probability of a partition `q` of the first `n ≥ m` labels, given its restriction
 `p` to the first `m` labels, is the real number `f q.sizes / f p.sizes`. -/
@@ -249,9 +251,9 @@ theorem HasEPPF.measure_setOf_sizes_eq (hμ : μ.HasEPPF f) {n : ℕ} {s : Multi
   let _ := Fintype.ofFinite {p : Setoid (Fin n) | p.sizes = s}
   have hterm (p : {p : Setoid (Fin n) | p.sizes = s}) :
       μ (Setoid.comap Fin.val ⁻¹' {p.val}) = ENNReal.ofReal (f s) := by
-    rw [hμ, p.property]
-  have hcard : Fintype.card {p : Setoid (Fin n) | p.sizes = s} = s.bell :=
-    Nat.card_eq_fintype_card.symm.trans (card_sizes hs (by rw [hn, Nat.card_fin]))
+    rw [hμ.measure_preimage_singleton, Set.mem_ofPred.1 p.property]
+  have hcard : Fintype.card {p : Setoid (Fin n) | p.sizes = s} = s.bell := by
+    rw [← Nat.card_eq_fintype_card, Set.coe_ofPred, card_sizes hs (by rw [hn, Nat.card_fin])]
   rw [← h, tsum_congr hterm, tsum_fintype, Finset.sum_const, Finset.card_univ, hcard, nsmul_eq_mul]
 
 /-- The law of the block sizes in real numbers: `s` has probability `Multiset.bell s * f s`. -/
@@ -268,12 +270,13 @@ theorem HasEPPF.cond_preimage_singleton_setOf_sizes_eq (hμ : μ.HasEPPF f) {n :
     (p : Setoid (Fin n)) (hp : 0 < f p.sizes) :
     μ[Setoid.comap Fin.val ⁻¹' {p} | {r | (Setoid.comap (Fin.val : Fin n → ℕ) r).sizes = p.sizes}] =
       (p.sizes.bell : ENNReal)⁻¹ := by
-  have hmeas : MeasurableSet {r | (Setoid.comap (Fin.val : Fin n → ℕ) r).sizes = p.sizes} :=
-    Setoid.measurable_comap _ (Set.toFinite {q : Setoid (Fin n) | q.sizes = p.sizes}).measurableSet
+  have hmeas : MeasurableSet {r | (Setoid.comap (Fin.val : Fin n → ℕ) r).sizes = p.sizes} := by
+    rw [← Set.preimage_ofPred_eq (p := fun q : Setoid (Fin n) => q.sizes = p.sizes)]
+    exact Setoid.measurable_comap _ (Set.toFinite _).measurableSet
   have hsub : Setoid.comap Fin.val ⁻¹' {p} ⊆
-      {r | (Setoid.comap (Fin.val : Fin n → ℕ) r).sizes = p.sizes} :=
-    fun r hr => congrArg sizes hr
-  rw [cond_apply hmeas, Set.inter_eq_right.2 hsub, hμ,
+      {r | (Setoid.comap (Fin.val : Fin n → ℕ) r).sizes = p.sizes} := fun r hr => by
+    rw [Set.mem_ofPred_eq, Set.mem_singleton_iff.1 (Set.mem_preimage.1 hr)]
+  rw [cond_apply hmeas, Set.inter_eq_right.2 hsub, hμ.measure_preimage_singleton,
     hμ.measure_setOf_sizes_eq p.zero_notMem_sizes (by rw [sum_sizes, Nat.card_fin]),
     ENNReal.mul_inv (.inr ENNReal.ofReal_ne_top) (.inl (ENNReal.natCast_ne_top _)), mul_assoc,
     ENNReal.inv_mul_cancel (ENNReal.ofReal_pos.2 hp).ne' ENNReal.ofReal_ne_top, mul_one]

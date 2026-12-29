@@ -90,7 +90,8 @@ theorem preimage_comap_val_eq_preimage_comap_castSucc {n : ℕ} (S : Set (Setoid
 @[simp]
 theorem preimage_comap_val_zero (p : Setoid (Fin 0)) :
     comap (Fin.val : Fin 0 → ℕ) ⁻¹' {p} = Set.univ :=
-  Set.eq_univ_of_forall fun _ => Setoid.ext fun i => i.elim0
+  Set.eq_univ_of_forall fun _ =>
+    Set.mem_preimage.2 (Set.mem_singleton_iff.2 (Setoid.ext fun i => i.elim0))
 
 /-- An event determined by the restriction to the first `n` labels determines the set of
 restrictions it allows, since every partition of `Fin n` extends to a partition of `ℕ`. -/

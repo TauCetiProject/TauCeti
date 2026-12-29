@@ -185,8 +185,9 @@ theorem _root_.Setoid.sizes_eq_map_quotient {α : Type*} [Finite α] (p : Setoid
     [Fintype (Quotient p)] :
     p.sizes = univ.val.map fun x : Quotient p => Nat.card {a // Quotient.mk p a = x} := by
   classical
-  conv_lhs => rw [← p.ker_mk_eq]
-  exact Setoid.sizes_ker_of_surjective Quotient.mk_surjective
+  calc
+    p.sizes = (Setoid.ker (Quotient.mk p)).sizes := by rw [p.ker_mk_eq]
+    _ = _ := Setoid.sizes_ker_of_surjective Quotient.mk_surjective
 
 /-- The fibre sizes of `f` are the nonzero numbers of preimages of elements of the target. -/
 @[simp]
