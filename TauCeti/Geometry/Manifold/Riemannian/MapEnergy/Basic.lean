@@ -102,13 +102,13 @@ theorem withDensity_energyDensity_apply (u : M → N) (K : Set M) :
   have := ChartedSpace.secondCountable_of_lindelof H M
   exact withDensity_apply' _ K
 
-/-- When the energy density is integrable on `K`, the energy as a real number is its Bochner
-integral. -/
+/-- When the energy density is almost everywhere strongly measurable on `K`, the energy as a real
+number is its Bochner integral. -/
 theorem toReal_energyOn_eq_integral
-    (h : IntegrableOn (energyDensity I J u) K (riemannianVolume I M)) :
+    (h : AEStronglyMeasurable (energyDensity I J u) ((riemannianVolume I M).restrict K)) :
     (energyOn I J u K).toReal = ∫ x in K, energyDensity I J u x ∂riemannianVolume I M := by
   rw [energyOn_def, integral_eq_lintegral_of_nonneg_ae
-    (.of_forall fun x ↦ energyDensity_nonneg u x) h.aestronglyMeasurable]
+    (.of_forall fun x ↦ energyDensity_nonneg u x) h]
 
 /-- The energy is monotone in the set. -/
 @[gcongr]
@@ -154,13 +154,15 @@ theorem energyOn_id (K : Set M) :
 
 /-- The energy of a real function is half its Dirichlet energy
 `TauCeti.Manifold.dirichletEnergyOn`, which omits the factor `½`, when the squared length of the
-gradient is integrable. -/
+gradient is almost everywhere strongly measurable on `K`. -/
 theorem toReal_energyOn_eq_dirichletEnergyOn_div_two {φ : M → ℝ}
-    (h : IntegrableOn (fun x ↦ ‖mgradient I φ x‖ ^ 2) K (riemannianVolume I M)) :
+    (h : AEStronglyMeasurable (fun x ↦ ‖mgradient I φ x‖ ^ 2)
+      ((riemannianVolume I M).restrict K)) :
     (energyOn I 𝓘(ℝ) φ K).toReal = dirichletEnergyOn I φ K / 2 := by
   have he : energyDensity I 𝓘(ℝ) φ = fun x ↦ ‖mgradient I φ x‖ ^ 2 / 2 :=
     funext (energyDensity_eq_norm_sq_mgradient_div_two φ)
-  rw [toReal_energyOn_eq_integral (he ▸ h.div_const 2), he, integral_div, dirichletEnergyOn_def]
+  rw [toReal_energyOn_eq_integral (he ▸ (h.aemeasurable.div_const 2).aestronglyMeasurable), he,
+    integral_div, dirichletEnergyOn_def]
 
 section Euclidean
 
@@ -176,18 +178,17 @@ theorem energyOn_eq_mapDirichletEnergyOn (u : F → N) (K : Set F) :
   simp only [energyDensity_eq_mapDirichletEnergyDensity]
 
 /-- The energy of a curve on the interval `(a, b]`, as a map from the real line, is its energy
-`TauCeti.Manifold.energy` between the parameters `a` and `b`, when its squared speed is
-integrable. -/
+`TauCeti.Manifold.energy` between the parameters `a` and `b`, when its squared speed is almost
+everywhere strongly measurable on `(a, b]`. -/
 theorem toReal_energyOn_Ioc_eq_energy {γ : ℝ → N} {a b : ℝ} (hab : a ≤ b)
-    (h : IntervalIntegrable (fun t ↦ ‖curveVelocity J γ t‖ ^ 2) volume a b) :
+    (h : AEStronglyMeasurable (fun t ↦ ‖curveVelocity J γ t‖ ^ 2) (volume.restrict (Ioc a b))) :
     (energyOn 𝓘(ℝ, ℝ) J γ (Ioc a b)).toReal = energy J γ a b := by
   have he : energyDensity 𝓘(ℝ, ℝ) J γ = fun t ↦ ‖curveVelocity J γ t‖ ^ 2 / 2 :=
     funext (energyDensity_eq_norm_sq_curveVelocity_div_two γ)
-  have hint := (intervalIntegrable_iff_integrableOn_Ioc_of_le hab).1 h
   rw [toReal_energyOn_eq_integral, riemannianVolume_eq_volume, he, integral_div, energy_def,
     intervalIntegral.integral_of_le hab]
   rw [riemannianVolume_eq_volume, he]
-  exact hint.div_const 2
+  exact (h.aemeasurable.div_const 2).aestronglyMeasurable
 
 end Euclidean
 
