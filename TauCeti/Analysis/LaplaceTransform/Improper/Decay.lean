@@ -9,7 +9,6 @@ public import Mathlib.Algebra.Polynomial.Eval.Defs
 public import TauCeti.Analysis.LaplaceTransform.Improper.Abscissa
 import Mathlib.Topology.Algebra.Polynomial
 import TauCeti.Analysis.LaplaceTransform.Decay
-import TauCeti.Analysis.LaplaceTransform.Improper.Holomorphy
 import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
@@ -60,6 +59,11 @@ small as desired once `T` is large.
   (1974), §23, Theorem 23.2 and its Supplement, p. 141, Theorems 23.6–23.8, pp. 145–147. Doetsch
   splits the integral `∫₀^∞ e^{-st} f(t) dt` itself; the proof here uses the bound for the error of
   the truncated transforms.
+* B. Braams, `lean-SFIT` (<https://github.com/bjbraams/lean-SFIT>, commit `33d8c89`), file
+  `SFIT/Laplace/Growth.lean`, also proves decay in sectors and in a half-plane of absolute
+  convergence, the `o(|Im s|)` bound and the corollary on polynomials. Its proofs are different:
+  they estimate the absolutely convergent transform of the primitive `t ↦ ∫₀^t e^{-s₀u} f(u) du`
+  and use the Riemann–Lebesgue lemma, and the `o(|Im s|)` bound there uses the decay in sectors.
 -/
 
 public section
@@ -109,7 +113,7 @@ theorem ImproperLaplaceConvergent.tendsto_improperLaplace_sector
   have hpos := hre.eventually_gt_atTop 0
   -- the truncated transform at `T = 1` tends to `0`
   have htrunc : Tendsto (fun s : ℂ ↦ ∫ t in (0 : ℝ)..1, cexp (-s * t) • f t) l (𝓝 0) := by
-    refine (tendsto_intervalIntegral_cexp_neg_mul_smul_cocompact_of_le_re zero_le_one
+    refine (tendsto_intervalIntegral_smul_cexp_neg_mul_cocompact zero_le_one
       (h.locallyIntegrableOn.integrableOn_Ioc_of_Ici 1) s₀.re).mono_left
         (le_inf inf_le_left (le_principal_iff.mpr ?_))
     filter_upwards [hpos] with s hs
@@ -198,7 +202,7 @@ theorem ImproperLaplaceConvergent.exists_forall_norm_improperLaplace_le_mul_abs_
     (gt_mem_nhds (half_pos hη))).and (eventually_ge_atTop 0)).exists
   -- the truncated transform is at most `η / 2` far out in the half-plane
   have htrunc := (tendsto_zero_iff_norm_tendsto_zero.mp
-    (tendsto_intervalIntegral_cexp_neg_mul_smul_cocompact_of_le_re hT
+    (tendsto_intervalIntegral_smul_cexp_neg_mul_cocompact hT
       (h.locallyIntegrableOn.integrableOn_Ioc_of_Ici T) s₀.re)).eventually
         (gt_mem_nhds (half_pos hη))
   rw [eventually_inf_principal, ← Metric.cobounded_eq_cocompact, ← comap_norm_atTop,
