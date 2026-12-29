@@ -86,12 +86,9 @@ points. -/
 @[simp]
 theorem image_proj_preimage_trivialHomeomorph (K : Set (B × Euclidean.grassmannian ℝ F k)) :
     proj '' (trivialHomeomorph B F k ⁻¹' K) = Prod.fst '' K := by
-  ext z
-  constructor
-  · rintro ⟨p, hp, rfl⟩
-    exact ⟨_, hp, trivialHomeomorph_apply_fst p⟩
-  · rintro ⟨q, hq, rfl⟩
-    exact ⟨(trivialHomeomorph B F k).symm q, by simpa using hq, proj_trivialHomeomorph_symm q⟩
+  have h : (proj : grassmannBundle F (Trivial B F) k → B) = Prod.fst ∘ trivialHomeomorph B F k :=
+    funext fun p ↦ (trivialHomeomorph_apply_fst p).symm
+  rw [h, Set.image_comp, (trivialHomeomorph B F k).surjective.image_preimage]
 
 /-- The pairs with base point in `t` correspond to the points of the Grassmann bundle of the trivial
 bundle over `t`. -/

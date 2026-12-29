@@ -149,9 +149,8 @@ theorem normalBlowUp_restrict [MeasurableSpace M] [BorelSpace M] (h : IsNormalDo
   have hset : riemannianExp I M x '' U ∩ A = riemannianExp I M x '' U ∩
       (fun y ↦ r⁻¹ • riemannianLog I M x U y) ⁻¹' ((fun w : TangentSpace I x ↦ r • w) ⁻¹'
         (U ∩ riemannianExp I M x ⁻¹' A)) := by
-    ext y
-    refine and_congr_right fun hy ↦ ?_
-    simp [smul_smul, mul_inv_cancel₀ hr, riemannianLog_mem hy, riemannianExp_riemannianLog hy]
+    rw [← image_inter_preimage _ U A, h.image_riemannianExp_eq_inter_preimage inter_subset_left]
+    simp only [preimage_preimage, smul_inv_smul₀ hr]
   -- The restricting set, as an iterated preimage under the first projection.
   have hpre : {q : (⊤ : Opens (TangentSpace I x)) × Euclidean.grassmannian ℝ (TangentSpace I x) k |
         r • (q.1 : TangentSpace I x) ∈ U ∩ riemannianExp I M x ⁻¹' A} =
@@ -222,10 +221,7 @@ theorem normalBlowUp_of_subset (h : IsNormalDomain I M x U) (h' : IsNormalDomain
   have hset : {q : (⊤ : Opens (TangentSpace I x)) × Euclidean.grassmannian ℝ (TangentSpace I x) k |
       r • (q.1 : TangentSpace I x) ∈ U'} = {q | r • (q.1 : TangentSpace I x) ∈
         U ∩ riemannianExp I M x ⁻¹' (riemannianExp I M x '' U')} := by
-    ext q
-    refine ⟨fun hq ↦ ⟨hU hq, mem_image_of_mem _ hq⟩, fun ⟨hq, w, hw, hwq⟩ ↦ ?_⟩
-    rw [mem_ofPred_eq, ← h.injOn (hU hw) hq hwq]
-    exact hw
+    rw [inter_comm, h.injOn.preimage_image_inter hU]
   rw [hset, ← normalBlowUp_restrict h hr h'.isOpen_image.measurableSet, normalBlowUp, normalBlowUp,
     ← euclideanPushforward_of_subset h.isOpen_image (contMDiffOn_smul_riemannianLog h r)
       h'.isOpen_image (image_mono hU)]

@@ -551,14 +551,8 @@ private theorem isCompact_preimage_toTop
       (proj '' (trivialHomeomorph (⊤ : Opens F) F k ⁻¹' K))) := by
   rw [image_proj_preimage_trivialHomeomorph, Topology.IsInducing.subtypeVal.isCompact_iff]
   convert h using 1
-  ext y
-  simp only [mem_image, mem_preimage, Subtype.exists, exists_and_right, exists_eq_right,
-    mem_inter_iff]
-  constructor
-  · rintro ⟨hy, q, hq, hqy⟩
-    exact ⟨hy, q, hq, congrArg Subtype.val hqy⟩
-  · rintro ⟨hy, q, hq, hqy⟩
-    exact ⟨hy, q, hq, Subtype.ext hqy⟩
+  rw [← preimage_image_eq (Prod.fst '' K) Subtype.val_injective, preimage_toTop_preimage_val,
+    Subtype.image_preimage_coe, image_image]
 
 variable [HereditarilyLindelofSpace O]
 
