@@ -126,6 +126,9 @@ converges exponentially fast to a critical point
 * `TauCeti.IsManifoldNondegenerateCriticalPoint.exists_mul_abs_sub_le_norm_mgradient_sq`: the
   Łojasiewicz inequality with exponent `1/2` near a nondegenerate critical point, for the
   Riemannian gradient.
+* `TauCeti.IsMorse.exists_mul_abs_sub_le_norm_mgradient_sq`: the two-sided square-gradient
+  inequality at every point of a Morse function, including noncritical points, on a
+  finite-dimensional `C¹` manifold with a continuous metric.
 * `TauCeti.exists_mul_abs_sub_rpow_le_norm_mgradient_of_fderiv_comp_extChartAt_symm`: the same
   passage from the preferred chart to the Riemannian gradient for any exponent `θ`.
 * `IsPreconnected.constant_of_subset_criticalPoints`: a function is constant on a preconnected set
@@ -277,6 +280,23 @@ theorem IsManifoldNondegenerateCriticalPoint.exists_mul_abs_sub_le_norm_mgradien
   simpa only [Function.comp_apply, (extChartAt I p).left_inv hys,
     (extChartAt I p).left_inv (mem_extChartAt_source p)] using hy
 
+/-- **Square-gradient inequality at every point of a Morse function.** For any continuous
+Riemannian metric on a finite-dimensional `C¹` manifold, the absolute energy difference from
+`f p` is locally bounded by a multiple of the squared gradient norm. At a noncritical point
+the inequality with constant one is strict at `p`, hence holds nearby. -/
+theorem IsMorse.exists_mul_abs_sub_le_norm_mgradient_sq (hf : IsMorse I f) (p : M) :
+    ∃ lam > 0, ∀ᶠ y in 𝓝 p, lam * |f y - f p| ≤ ‖mgradient I f y‖ ^ 2 := by
+  by_cases hcrit : p ∈ criticalPoints I f
+  · exact (hf.isManifoldNondegenerateCriticalPoint_of_mem_criticalPoints
+      hcrit).exists_mul_abs_sub_le_norm_mgradient_sq
+  have hne : mgradient I f p ≠ 0 := by rwa [Ne, mgradient_eq_zero_iff, ← mem_criticalPoints]
+  refine ⟨1, one_pos, ?_⟩
+  have hlt := (hf.contMDiff.continuous.sub continuous_const).abs.continuousAt.eventually_lt
+    (continuous_norm_sq_mgradient (hf.contMDiff.of_le (by norm_cast))).continuousAt
+    (y₀ := p) (show |f p - f p| < ‖mgradient I f p‖ ^ 2 by
+      simpa only [sub_self, abs_zero] using pow_pos (norm_pos_iff.2 hne) 2)
+  exact hlt.mono fun _ hy ↦ by simpa only [one_mul, Pi.sub_apply] using hy.le
+
 end Lojasiewicz
 
 /-! ### Constancy on critical sets -/
@@ -355,7 +375,7 @@ theorem pathELength_neg_mgradient_le_of_lojasiewicz :
     have he := hasDerivWithinAt_comp_curve (hf t ht) (hγ t ht)
     rw [Pi.neg_apply, mvfderiv_apply_neg_mgradient] at he
     exact ((he.hasDerivAt (isOpen_Ioo.mem_nhds ht)).sub_const c).hasDerivWithinAt
-  have hint := integrableOn_of_hasDerivWithinAt_neg_sq hec hd fun _ _ ↦ norm_nonneg _
+  have hint := hec.integrableOn_of_hasDerivWithinAt_neg_sq hd fun _ _ ↦ norm_nonneg _
   have hspeed : EqOn (fun t ↦ ‖curveVelocity I γ t‖ₑ) (fun t ↦ ENNReal.ofReal (g t)) (Ioo a b) := by
     intro t ht
     have hU := isOpen_Ioo.mem_nhds ht

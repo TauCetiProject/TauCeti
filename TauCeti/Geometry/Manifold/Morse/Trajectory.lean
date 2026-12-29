@@ -31,9 +31,10 @@ bound, and `TauCeti.exists_tendsto_maximalIntegralCurve_neg_mgradient` supplies 
 convergence. Continuity on the initial compact time interval absorbs that interval into `C`.
 No adapted metric or positivity of the Hessian is required, so a trajectory may converge to a
 saddle. The distance estimate also holds on manifolds with boundary and at points of
-Morse–Bott critical submanifolds. For Morse functions, every point satisfies the gradient
-inequality. At a critical point this follows from nondegeneracy, and elsewhere it follows by
-continuity since the gradient is nonzero.
+Morse–Bott critical submanifolds. For Morse functions, every point satisfies the two-sided
+gradient inequality (`TauCeti.IsMorse.exists_mul_abs_sub_le_norm_mgradient_sq`).
+At a critical point this follows from nondegeneracy, and elsewhere it follows by continuity
+since the gradient is nonzero.
 `TauCeti.IsMorse.exists_riemannianEDist_le_mul_exp_of_mapClusterPt_neg_mgradient`
 gives the resulting distance bound.
 
@@ -201,22 +202,12 @@ theorem IsMorse.exists_riemannianEDist_le_mul_exp_of_mapClusterPt_neg_mgradient
     (hp : MapClusterPt p atTop γ) :
     ∃ C > 0, ∃ c > 0, ∀ t ≥ 0,
       Manifold.riemannianEDist I (γ t) p ≤ ENNReal.ofReal (C * Real.exp (-(c * t))) := by
-  have hf2 : ContMDiff I 𝓘(ℝ) 2 f := hf.contMDiff.of_le (by norm_num)
-  refine hγ.exists_riemannianEDist_le_mul_exp_of_mapClusterPt_neg_mgradient hf2 ?_ hp
   have : IsManifold I 1 M := IsManifold.of_le one_le_two
   have : IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
     IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := 1)
-  by_cases hcrit : p ∈ criticalPoints I f
-  · exact exists_mul_sub_le_norm_mgradient_sq_of_abs
-      (hf.isManifoldNondegenerateCriticalPoint_of_mem_criticalPoints
-        hcrit).exists_mul_abs_sub_le_norm_mgradient_sq
-  have hne : mgradient I f p ≠ 0 := by rwa [Ne, mgradient_eq_zero_iff, ← mem_criticalPoints]
-  refine ⟨1, one_pos, ?_⟩
-  have hlt := (hf2.continuous.sub continuous_const).continuousAt.eventually_lt
-    (continuous_norm_sq_mgradient (hf2.of_le one_le_two)).continuousAt
-    (y₀ := p) (show f p - f p < ‖mgradient I f p‖ ^ 2 by
-      simpa only [sub_self] using pow_pos (norm_pos_iff.2 hne) 2)
-  exact hlt.mono fun _ hy _ ↦ by simpa only [one_mul, Pi.sub_apply] using hy.le
+  exact hγ.exists_riemannianEDist_le_mul_exp_of_mapClusterPt_neg_mgradient
+    (hf.contMDiff.of_le (by norm_cast))
+    (exists_mul_sub_le_norm_mgradient_sq_of_abs (hf.exists_mul_abs_sub_le_norm_mgradient_sq p)) hp
 
 end TauCeti
 

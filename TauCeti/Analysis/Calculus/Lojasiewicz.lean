@@ -46,12 +46,12 @@ For displacement, compare the curve with `Φ` on `[u, b]` for `a < u < b`, then 
 
 ## Main results
 
-* `TauCeti.antitoneOn_of_hasDerivWithinAt_neg_sq`: a continuous function with right
+* `ContinuousOn.antitoneOn_of_hasDerivWithinAt_neg_sq`: a continuous function with right
   derivative `-g²` in the interior is antitone.
-* `TauCeti.integrableOn_of_hasDerivWithinAt_neg_sq`: if `g` is nonnegative in the interior,
+* `ContinuousOn.integrableOn_of_hasDerivWithinAt_neg_sq`: if `g` is nonnegative in the interior,
   the energy identity gives integrability of `g` up to both endpoints.
-* `TauCeti.sq_eq_zero_of_hasDerivWithinAt_neg_sq`: a zero of an antitone function with nonnegative
-  terminal value is a zero of its right derivative whenever that derivative exists before the end.
+* `AntitoneOn.sq_eq_zero_of_hasDerivWithinAt_neg_sq`: if an antitone function with nonnegative
+  terminal value vanishes before the end, its right derivative there vanishes if it exists.
 * `TauCeti.integral_le_rpow_sub_rpow_of_lojasiewicz`: the scalar finite-length bound.
 * `TauCeti.norm_sub_le_rpow_sub_rpow_of_lojasiewicz`: the scalar displacement bound for a curve
   whose right derivative has norm at most `g` in the interior.
@@ -73,12 +73,10 @@ public section
 open Filter MeasureTheory Set
 open scoped Topology
 
-namespace TauCeti
-
 variable {e g : ℝ → ℝ} {a b c θ : ℝ}
 
 /-- A continuous function on `[a, b]` with right derivative `-g²` on `(a, b)` is antitone. -/
-theorem antitoneOn_of_hasDerivWithinAt_neg_sq (hec : ContinuousOn e (Icc a b))
+theorem ContinuousOn.antitoneOn_of_hasDerivWithinAt_neg_sq (hec : ContinuousOn e (Icc a b))
     (he : ∀ t ∈ Ioo a b, HasDerivWithinAt e (-g t ^ 2) (Ici t) t) :
     AntitoneOn e (Icc a b) := by
   intro u hu v hv huv
@@ -91,7 +89,7 @@ theorem antitoneOn_of_hasDerivWithinAt_neg_sq (hec : ContinuousOn e (Icc a b))
 /-- If the continuous energy `e` has right derivative `-g²` on `(a, b)` with `g ≥ 0` there,
 then `g` is integrable on `(a, b]`. The negative energy has nonnegative right derivative, so
 `g²` is integrable. No endpoint values of `g` are prescribed. -/
-theorem integrableOn_of_hasDerivWithinAt_neg_sq (hec : ContinuousOn e (Icc a b))
+theorem ContinuousOn.integrableOn_of_hasDerivWithinAt_neg_sq (hec : ContinuousOn e (Icc a b))
     (he : ∀ t ∈ Ioo a b, HasDerivWithinAt e (-g t ^ 2) (Ici t) t)
     (hg : ∀ t ∈ Ioo a b, 0 ≤ g t) : IntegrableOn g (Ioc a b) := by
   have hsq : IntegrableOn (fun t ↦ g t ^ 2) (Ioc a b) := by
@@ -107,7 +105,7 @@ theorem integrableOn_of_hasDerivWithinAt_neg_sq (hec : ContinuousOn e (Icc a b))
 
 /-- If an antitone function with nonnegative terminal value vanishes at `t ∈ [a, b)`, it
 stays zero to the right. In particular, a right derivative of the form `-v²` there vanishes. -/
-theorem sq_eq_zero_of_hasDerivWithinAt_neg_sq (hanti : AntitoneOn e (Icc a b))
+theorem AntitoneOn.sq_eq_zero_of_hasDerivWithinAt_neg_sq (hanti : AntitoneOn e (Icc a b))
     (hb : 0 ≤ e b) {t v : ℝ} (ht : t ∈ Ico a b) (hd : HasDerivWithinAt e (-v ^ 2) (Ici t) t)
     (hzero : e t = 0) :
     v ^ 2 = 0 ∧ e =ᶠ[𝓝[≥] t] fun _ ↦ 0 := by
@@ -119,6 +117,8 @@ theorem sq_eq_zero_of_hasDerivWithinAt_neg_sq (hanti : AntitoneOn e (Icc a b))
   have hd₀ : HasDerivWithinAt e 0 (Ici t) t :=
     (hasDerivWithinAt_const t (Ici t) (0 : ℝ)).congr_of_eventuallyEq heq hzero
   exact ⟨neg_eq_zero.mp ((uniqueDiffWithinAt_Ici t).eq_deriv _ hd hd₀), heq⟩
+
+namespace TauCeti
 
 /-- The Łojasiewicz potential is continuous on `[a, b]` if the energy is continuous there. -/
 private theorem continuousOn_lojasiewiczPotential (hθ : θ < 1)
@@ -138,7 +138,7 @@ private theorem hasDerivWithinAt_lojasiewiczPotential {t : ℝ} (ht : t ∈ Ioo 
     HasDerivWithinAt (fun u ↦ -e u ^ (1 - θ) / (c * (1 - θ))) (e t ^ (-θ) * g t ^ 2 / c)
       (Ici t) t ∧ 0 ≤ g t ∧ g t ≤ e t ^ (-θ) * g t ^ 2 / c := by
   have hp := (sub_pos.mpr hθ).ne'
-  have hanti := antitoneOn_of_hasDerivWithinAt_neg_sq hec he
+  have hanti := hec.antitoneOn_of_hasDerivWithinAt_neg_sq he
   have hab := ht.1.trans ht.2
   have ht₀ := (hb hab).trans (hanti (Ioo_subset_Icc_self ht) (right_mem_Icc.mpr hab.le) ht.2.le)
   rcases ht₀.lt_or_eq with hpos | hzero
@@ -152,7 +152,7 @@ private theorem hasDerivWithinAt_lojasiewiczPotential {t : ℝ} (ht : t ∈ Ioo 
       refine ⟨hg.le, ?_⟩
       rw [Real.rpow_neg hpos.le, le_div_iff₀ hc, inv_mul_eq_div, le_div_iff₀ hpow]
       nlinarith [mul_le_mul_of_nonneg_left (hL t ht hpos) hg.le]
-  · obtain ⟨hg, heq⟩ := sq_eq_zero_of_hasDerivWithinAt_neg_sq hanti (hb hab)
+  · obtain ⟨hg, heq⟩ := hanti.sq_eq_zero_of_hasDerivWithinAt_neg_sq (hb hab)
       (Ioo_subset_Ico_self ht) (he t ht) hzero.symm
     rw [hg, mul_zero, zero_div]
     have hg₀ := (pow_eq_zero_iff two_ne_zero).mp hg
@@ -178,7 +178,7 @@ theorem integral_le_rpow_sub_rpow_of_lojasiewicz :
     hasDerivWithinAt_lojasiewiczPotential hc hθ hec he hb hL ht
   have hint : IntegrableOn g (Icc a b) := by
     rw [integrableOn_Icc_iff_integrableOn_Ioc]
-    exact integrableOn_of_hasDerivWithinAt_neg_sq hec he fun _ ht ↦ (hd ht).2.1
+    exact hec.integrableOn_of_hasDerivWithinAt_neg_sq he fun _ ht ↦ (hd ht).2.1
   calc ∫ t in a..b, g t
       ≤ -e b ^ (1 - θ) / (c * (1 - θ)) - -e a ^ (1 - θ) / (c * (1 - θ)) :=
         intervalIntegral.integral_le_sub_of_hasDeriv_right_of_le hab

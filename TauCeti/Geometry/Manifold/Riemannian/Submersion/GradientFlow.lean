@@ -195,6 +195,22 @@ theorem maximalIntegralCurveInterval_subset {z : M}
   exact (h.isMIntegralCurveOn_comp (hg hγ hz h0) hγ).subset_maximalIntegralCurveInterval
     h0 (congrArg f hz) ht'
 
+-- After finite escape downstairs both default extensions return to their starting points.
+private theorem exists_tendsto_of_not_subset_maximalIntegralCurveInterval
+    [T2Space N] (hg : ∀ z, MDifferentiableAt J 𝓘(ℝ) g (f z))
+    {s : Set ℝ} {l : Filter ℝ} [l.NeBot]
+    {x : N} {z : M} (hconv : Tendsto (maximalIntegralCurve (-mgradient J g) (f z)) l (𝓝 x))
+    (hray : ¬ s ⊆ maximalIntegralCurveInterval (-mgradient J g) (f z))
+    (hbase : maximalIntegralCurve (-mgradient J g) (f z) =ᶠ[l] fun _ ↦ f z)
+    (hlift : ¬ s ⊆ maximalIntegralCurveInterval (-mgradient I (g ∘ f)) z →
+      maximalIntegralCurve (-mgradient I (g ∘ f)) z =ᶠ[l] fun _ ↦ z) :
+    ∃ p ∈ f ⁻¹' {x}, Tendsto (maximalIntegralCurve (-mgradient I (g ∘ f)) z) l (𝓝 p) := by
+  have hsub := h.maximalIntegralCurveInterval_subset (g := g) (z := z)
+    fun {γ _ _} _ _ _ t _ ↦ hg (γ t)
+  have hzx := tendsto_const_nhds_iff.mp (hconv.congr' hbase)
+  have heq := hlift fun hfull ↦ hray (hfull.trans hsub)
+  exact ⟨z, mem_preimage.mpr (mem_singleton_iff.mpr hzx), tendsto_const_nhds.congr' heq.symm⟩
+
 end Projection
 
 section Flow
@@ -819,13 +835,10 @@ theorem setOf_exists_tendsto_maximalIntegralCurve_neg_mgradient_comp
   by_cases hray : Ici 0 ⊆ maximalIntegralCurveInterval (-mgradient J g) (f z)
   case neg =>
     have : IsManifold J 1 N := IsManifold.of_le one_le_two
-    have hsub := h.maximalIntegralCurveInterval_subset (g := g) (z := z)
-      fun {γ _ _} _ _ _ t _ ↦ (hg (γ t)).mdifferentiableAt two_ne_zero
-    have hzx := tendsto_const_nhds_iff.mp
-      (hconv.congr' (maximalIntegralCurve_eventuallyEq_of_not_Ici_subset hray))
-    have heq := maximalIntegralCurve_eventuallyEq_of_not_Ici_subset
-      (fun hfull ↦ hray (hfull.trans hsub))
-    exact ⟨z, mem_preimage.mpr (mem_singleton_iff.mpr hzx), tendsto_const_nhds.congr' heq.symm⟩
+    exact h.exists_tendsto_of_not_subset_maximalIntegralCurveInterval
+      (fun y ↦ (hg y).mdifferentiableAt two_ne_zero) hconv hray
+      (maximalIntegralCurve_eventuallyEq_of_not_Ici_subset hray)
+      maximalIntegralCurve_eventuallyEq_of_not_Ici_subset
   have hstable : z ∈ negGradientStableSet I (g ∘ f) (f ⁻¹' {x}) := by
     rw [h.negGradientStableSet_comp hg hloj htrap, mem_preimage, mem_negGradientStableSet]
     exact ⟨hray, x, mem_singleton x, hconv⟩
@@ -888,13 +901,10 @@ theorem setOf_exists_tendsto_atBot_maximalIntegralCurve_neg_mgradient_comp
   by_cases hray : Iic 0 ⊆ maximalIntegralCurveInterval (-mgradient J g) (f z)
   case neg =>
     have : IsManifold J 1 N := IsManifold.of_le one_le_two
-    have hsub := h.maximalIntegralCurveInterval_subset (g := g) (z := z)
-      fun {γ _ _} _ _ _ t _ ↦ (hg (γ t)).mdifferentiableAt two_ne_zero
-    have hzx := tendsto_const_nhds_iff.mp
-      (hconv.congr' (maximalIntegralCurve_eventuallyEq_of_not_Iic_subset hray))
-    have heq := maximalIntegralCurve_eventuallyEq_of_not_Iic_subset
-      (fun hfull ↦ hray (hfull.trans hsub))
-    exact ⟨z, mem_preimage.mpr (mem_singleton_iff.mpr hzx), tendsto_const_nhds.congr' heq.symm⟩
+    exact h.exists_tendsto_of_not_subset_maximalIntegralCurveInterval
+      (fun y ↦ (hg y).mdifferentiableAt two_ne_zero) hconv hray
+      (maximalIntegralCurve_eventuallyEq_of_not_Iic_subset hray)
+      maximalIntegralCurve_eventuallyEq_of_not_Iic_subset
   have heq := h.setOf_Iic_subset_and_exists_tendsto_atBot_maximalIntegralCurve_neg_mgradient_comp
     hg hloj htrap
   simp only [Set.ext_iff, mem_preimage, mem_ofPred_eq] at heq

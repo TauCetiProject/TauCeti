@@ -43,7 +43,7 @@ Write `e(t) = f(γ(t)) - b` and `g(t) = ‖∇f(γ(t))‖`. In the interior `e' 
 On each nontrivial segment the excess is nonnegative by monotonicity and the energy floor.
 Since the derivative of `-e` is nonnegative, the squared speed and hence the speed are
 integrable on every finite segment, including near the endpoints
-(`TauCeti.integrableOn_of_hasDerivWithinAt_neg_sq`).
+(`ContinuousOn.integrableOn_of_hasDerivWithinAt_neg_sq`).
 The inequality `c e ^ θ ≤ g` is needed only at interior times where `e > 0`.
 The **Łojasiewicz potential** `Φ(t) = -e(t) ^ (1 - θ) / K` has right derivative
 `e ^ (-θ) g² / c` at interior times. Where `e > 0`, the chain rule and the gradient inequality
@@ -214,7 +214,7 @@ theorem integrableOn_norm_gradient_Ioi_of_lojasiewicz :
     IntegrableOn (fun t ↦ ‖∇ f (γ t)‖) (Ioi t₀) := by
   refine integrableOn_Ioi_of_intervalIntegral_norm_bounded
     ((f (γ t₀) - b) ^ (1 - θ) / (c * (1 - θ))) t₀ (fun T ↦ ?_) tendsto_id ?_
-  · refine integrableOn_of_hasDerivWithinAt_neg_sq (hfc.mono Icc_subset_Ici_self) ?_
+  · refine (hfc.mono Icc_subset_Ici_self).integrableOn_of_hasDerivWithinAt_neg_sq ?_
       (fun _ _ ↦ norm_nonneg _)
     intro t ht
     exact ((hγ.hasDerivWithinAt_comp_neg_gradient ht.1 (hf t ht.1)).hasDerivAt
