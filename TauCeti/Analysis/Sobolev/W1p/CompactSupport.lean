@@ -77,6 +77,8 @@ Neither `ψ` nor `w` need have compact support, so it applies to unbounded `Ω` 
 * `TauCeti.W1p.exists_top_value_gradient_ae_eq_mul_sub_const`: for a smooth `ψ` compactly
   supported in `Ω` and a constant `m`, the function `ψ (u - m)` extends by zero to `W^{1,p}(ℝⁿ)`
   with weak gradient `ψ ∇u + (u - m) ∇ψ`; value and gradient are both stated.
+* `TauCeti.W1p.exists_top_value_gradient_ae_eq_indicator_mul_sub_const`: the same for `ψ`
+  supported in `V ⊆ Ω`, with value and gradient written as indicators of `V`.
 
 ## References
 
@@ -403,6 +405,25 @@ theorem W1p.exists_top_value_gradient_ae_eq_mul_sub_const (hp : p ≠ (∞ : ℝ
       rw [indicator_of_notMem hx, image_eq_zero_of_notMem_tsupport hxK,
         gradient_of_notMem_tsupport hxK]
       simp
+
+/-- **The extended cutoff, as an indicator.** For `u ∈ W^{1,p}(Ω)`, `1 ≤ p < ∞`, a smooth `ψ`
+with compact support in `V ⊆ Ω` and a constant `m`, some `v ∈ W^{1,p}(ℝⁿ)` is `ψ (u - m)` on `V`
+and zero off `V`, with weak gradient `ψ ∇u + (u - m) ∇ψ` on `V` and zero off `V`. This is
+`TauCeti.W1p.exists_top_value_gradient_ae_eq_mul_sub_const` with the vanishing off `V` made
+explicit. -/
+theorem W1p.exists_top_value_gradient_ae_eq_indicator_mul_sub_const (hp : p ≠ (∞ : ℝ≥0∞))
+    (u : W1p mu Omega p) {V : Set E} (hVΩ : V ⊆ (Omega : Set E)) {psi : E → ℝ}
+    (hpsi : ContDiff ℝ ∞ psi) (hcpt : HasCompactSupport psi) (hts : tsupport psi ⊆ V) (m : ℝ) :
+    ∃ v : W1p mu ⊤ p,
+      (∀ᵐ x ∂mu, W1p.value v x = V.indicator (fun y => psi y * (W1p.value u y - m)) x) ∧
+      ∀ᵐ x ∂mu, W1p.gradient v x =
+        V.indicator (fun y => psi y • W1p.gradient u y + (W1p.value u y - m) • ∇ psi y) x := by
+  obtain ⟨v, hvv, hvg⟩ :=
+    W1p.exists_top_value_gradient_ae_eq_mul_sub_const hp u hpsi hcpt (hts.trans hVΩ) m
+  have hoff (x : E) (hx : x ∉ V) := eq_zero_and_gradient_eq_zero_of_notMem_tsupport
+    (notMem_subset hts hx)
+  exact ⟨v, hvv.mono fun x hx => by by_cases hxV : x ∈ V <;> simp [hx, hxV, hoff],
+    hvg.mono fun x hx => by by_cases hxV : x ∈ V <;> simp [hx, hxV, hoff]⟩
 
 /-- **Test functions with supports in a fixed compact set approximate a compactly supported
 Sobolev function.** Let `1 ≤ p < ∞`, let `v ∈ W^{1,p}(ℝⁿ)` have value vanishing almost

@@ -28,6 +28,10 @@ Elementary evaluations of the algebra norm `Algebra.norm R` of a finite free `R`
   of a basis indexed by `Fin (m + 1) × ι`, then `N(x)` is the sign `(-1) ^ (m * #ι)` times the
   determinant of a square matrix of size `#ι`.
 
+For an algebra `L` over a field `K` that is a division ring, `Algebra.norm_div` says that the norm
+is multiplicative on quotients: `N(x / y) = N(x) / N(y)`, the counterpart of Mathlib's
+`Algebra.norm_inv`.
+
 For a finite extension of fields `L / K`, `Algebra.mem_map_unitsMap_norm_of_norm_eq` says that a
 unit of `K` which is the norm of an element of `L` lying in a subgroup `H` of `Lˣ` lies in the image
 of `H` under the norm on units.
@@ -121,6 +125,14 @@ theorem Algebra.norm_eq_neg_one_pow_mul_det_of_basis_prod {ι : Type*} [Fintype 
       rw [hM p hq, one_apply_ne (by rintro rfl; exact hq hp)],
     h₁, det_one, mul_one, ← det_submatrix_equiv_self ε, h₀]
   simp
+
+/-- The norm of a quotient is the quotient of the norms. When `L` is not finite over `K` both sides
+are `1`. -/
+theorem Algebra.norm_div {K L : Type*} [Field K] [DivisionRing L] [Algebra K L] (x y : L) :
+    Algebra.norm K (x / y) = Algebra.norm K x / Algebra.norm K y := by
+  by_cases h : Module.Finite K L
+  · exact map_div' _ Algebra.norm_inv x y
+  · simp [Algebra.norm_eq_one_of_not_module_finite h]
 
 /-- Let `L / K` be a finite extension of fields and `H` a subgroup of `Lˣ`. If `x ∈ L` has norm a
 unit `u` of `K` and every unit of `L` with value `x` lies in `H`, then `u` lies in the image of `H`

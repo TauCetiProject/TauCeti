@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Homology.SpectralObject.Naturality
 public import TauCeti.Algebra.Homology.SpectralObject.SpectralSequenceMap
 public import TauCeti.Algebra.Homology.SpectralSequence.Filtered.Convergence
 public import TauCeti.Algebra.Homology.SpectralSequence.Filtered.Page
+import TauCeti.CategoryTheory.Subobject.FactorThru
 
 /-!
 # Naturality of the spectral object and spectral sequence of a filtered complex
@@ -52,6 +53,8 @@ cohomology of a morphism of mapping cones, which is a quasi-isomorphism by the f
 
 * `CochainComplex.filtrationFunctorMap`: the morphism of filtration functors induced by a
   morphism of filtered complexes.
+* `CochainComplex.filtrationSpectralSequenceIso`: the isomorphism of spectral sequences induced by
+  an isomorphism of filtered complexes.
 
 ## Main results
 
@@ -178,6 +181,21 @@ lemma filtrationFunctorMap_app_comp (f : K ⟶ L) (hf : ∀ n, (G n).Factors ((F
       (filtrationFunctorObjIso F hF a).hom ≫ (filtrationEInt F a).arrow ≫ f := by
   simp [filtrationFunctorMap]
 
+/-- At a stage represented by monomorphisms, a commuting square computes the induced map
+between the chosen representatives. -/
+@[reassoc]
+lemma filtrationFunctorMap_app_comp_objIsoOfEqMk_hom
+    {f : K ⟶ L} {hf : ∀ n, (G n).Factors ((F n).arrow ≫ f)}
+    {p : ℤ} {X Y : CochainComplex C ℤ} {i : X ⟶ K} {j : Y ⟶ L} [Mono i] [Mono j]
+    {hi : F p = Subobject.mk i} {hj : G p = Subobject.mk j} {g : X ⟶ Y}
+    (w : g ≫ j = i ≫ f) :
+    (filtrationFunctorMap hF hG f hf).app p ≫ (filtrationFunctorObjIsoOfEqMk G hG j hj).hom =
+      (filtrationFunctorObjIsoOfEqMk F hF i hi).hom ≫ g := by
+  refine (cancel_mono j).1 ?_
+  rw [Category.assoc, Category.assoc, filtrationFunctorObjIsoOfEqMk_hom_comp, w,
+    filtrationFunctorObjIsoOfEqMk_hom_comp_assoc]
+  exact filtrationFunctorMap_app_comp f hf p
+
 /-- `filtrationFunctorMap` only depends on the morphism of complexes. -/
 lemma filtrationFunctorMap_congr {f f' : K ⟶ L} (e : f = f')
     (hf : ∀ n, (G n).Factors ((F n).arrow ≫ f)) :
@@ -207,6 +225,73 @@ lemma filtrationFunctorMap_comp (f : K ⟶ L) (g : L ⟶ N)
     filtrationFunctorMap_app_comp,
     NatTrans.comp_app, Category.assoc, filtrationFunctorMap_app_comp,
     filtrationFunctorMap_app_comp_assoc]
+
+/-- A commutative square of morphisms of filtered complexes induces a commutative square of
+morphisms of spectral sequences. -/
+@[reassoc]
+lemma spectralSequenceMap_filtrationFunctorMap_comm {L' : CochainComplex C ℤ}
+    {G' : ℤ → Subobject L'} {hG' : Monotone G'} {f : K ⟶ L} {g : L ⟶ N} {f' : K ⟶ L'}
+    {g' : L' ⟶ N} (w : f ≫ g = f' ≫ g') (hf : ∀ n, (G n).Factors ((F n).arrow ≫ f))
+    (hg : ∀ n, (H n).Factors ((G n).arrow ≫ g)) (hf' : ∀ n, (G' n).Factors ((F n).arrow ≫ f'))
+    (hg' : ∀ n, (H n).Factors ((G' n).arrow ≫ g')) :
+    spectralSequenceMap coreE₂Cohomological
+          (spectralObjectMap (filtrationFunctorMap hF hG f hf)) ≫
+        spectralSequenceMap coreE₂Cohomological
+          (spectralObjectMap (filtrationFunctorMap hG hH g hg)) =
+      spectralSequenceMap coreE₂Cohomological
+          (spectralObjectMap (filtrationFunctorMap hF hG' f' hf')) ≫
+        spectralSequenceMap coreE₂Cohomological
+          (spectralObjectMap (filtrationFunctorMap hG' hH g' hg')) := by
+  simp only [← spectralSequenceMap_comp, ← spectralObjectMap_comp]
+  rw [← filtrationFunctorMap_comp f g hf hg fun n ↦ Subobject.factors_comp_of_factors (hf n) (hg n),
+    filtrationFunctorMap_congr w,
+    filtrationFunctorMap_comp f' g' hf' hg']
+
+variable (hF hG) in
+/-- **An isomorphism of filtered complexes induces an isomorphism of spectral sequences.** If an
+isomorphism `e : K ≅ L` sends each piece `F n` into `G n` and its inverse sends each piece `G n`
+into `F n`, the morphisms of spectral sequences induced by `e.hom` and `e.inv` are inverse to each
+other. -/
+noncomputable def filtrationSpectralSequenceIso (e : K ≅ L)
+    (he : ∀ n, (G n).Factors ((F n).arrow ≫ e.hom))
+    (he' : ∀ n, (F n).Factors ((G n).arrow ≫ e.inv)) :
+    spectralSequence (filtrationFunctor F hF) ≅ spectralSequence (filtrationFunctor G hG) where
+  hom := spectralSequenceMap coreE₂Cohomological
+    (spectralObjectMap (filtrationFunctorMap hF hG e.hom he))
+  inv := spectralSequenceMap coreE₂Cohomological
+    (spectralObjectMap (filtrationFunctorMap hG hF e.inv he'))
+  hom_inv_id := by
+    rw [← spectralSequenceMap_comp, ← spectralObjectMap_comp,
+      ← filtrationFunctorMap_comp _ _ _ _ fun n ↦ by simp [Subobject.factors_self],
+      filtrationFunctorMap_congr e.hom_inv_id, filtrationFunctorMap_id, spectralObjectMap_id,
+      spectralSequenceMap_id]
+  inv_hom_id := by
+    rw [← spectralSequenceMap_comp, ← spectralObjectMap_comp,
+      ← filtrationFunctorMap_comp _ _ _ _ fun n ↦ by simp [Subobject.factors_self],
+      filtrationFunctorMap_congr e.inv_hom_id, filtrationFunctorMap_id, spectralObjectMap_id,
+      spectralSequenceMap_id]
+
+/-- The isomorphism `filtrationSpectralSequenceIso e he he'` is the morphism of spectral sequences
+induced by `e.hom`. -/
+@[simp]
+lemma filtrationSpectralSequenceIso_hom (e : K ≅ L)
+    (he : ∀ n, (G n).Factors ((F n).arrow ≫ e.hom))
+    (he' : ∀ n, (F n).Factors ((G n).arrow ≫ e.inv)) :
+    (filtrationSpectralSequenceIso hF hG e he he').hom =
+      spectralSequenceMap coreE₂Cohomological
+        (spectralObjectMap (filtrationFunctorMap hF hG e.hom he)) :=
+  (rfl)
+
+/-- The inverse of `filtrationSpectralSequenceIso e he he'` is the morphism of spectral sequences
+induced by `e.inv`. -/
+@[simp]
+lemma filtrationSpectralSequenceIso_inv (e : K ≅ L)
+    (he : ∀ n, (G n).Factors ((F n).arrow ≫ e.hom))
+    (he' : ∀ n, (F n).Factors ((G n).arrow ≫ e.inv)) :
+    (filtrationSpectralSequenceIso hF hG e he he').inv =
+      spectralSequenceMap coreE₂Cohomological
+        (spectralObjectMap (filtrationFunctorMap hG hF e.inv he')) :=
+  (rfl)
 
 /-- The stage at `⊤` of the morphism of filtration functors induced by `f : K ⟶ L` is a
 quasi-isomorphism exactly when `f` is: the stages at `⊤` are `K` and `L`. -/

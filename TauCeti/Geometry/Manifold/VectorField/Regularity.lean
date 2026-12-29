@@ -26,6 +26,8 @@ manifold differential of a function to tangent vectors whose base point varies.
 * `contMDiff_tangentBundle_mk_constBase`: smoothness of a varying model vector over a fixed point.
 * `contMDiff_tangentBundle_mk_modelSpace`: smoothness of a varying model vector over a varying
   point of the model space.
+* `ContinuousLinearMap.contMDiff_vectorField`: a bounded linear vector field on a normed space is
+  smooth.
 * `ContMDiff.contDiff_tangentBundle_mk_constBase`: a `C^n` function on the tangent bundle is `C^n`
   along each tangent fibre.
 * `TauCeti.mdifferentiableAt_mvfderiv_apply`: a directional derivative of a `C²` function
@@ -62,6 +64,8 @@ manifold differential of a function to tangent vectors whose base point varies.
 * `VectorField.mpullback_extChartAt_symm_apply_eq_mfderiv`: where the model range is a
   neighbourhood, the inverse-chart pullback is the image of the field under the differential of
   the chart.
+* `VectorField.mpullback_extChartAt_symm_apply_eq_zero`: the inverse-chart pullback vanishes at the
+  chart image of a zero of the field.
 * `ContMDiffOn.contDiffOn_mpullback_extChartAt_symm`: the inverse-chart pullback of a `C^m` vector
   field is `C^m` on the interior of the chart target, when `m + 1 ≤ n`.
 * `ContMDiffAt.contDiffAt_uncurry_mpullbackWithin_extChartAt_symm`: on a boundaryless model, the
@@ -134,6 +138,13 @@ section TangentBundleInputs
 variable {E' : Type*} [NormedAddCommGroup E'] [NormedSpace 𝕜 E']
   {H' : Type*} [TopologicalSpace H'] {J : ModelWithCorners 𝕜 E' H'}
   {N : Type*} [TopologicalSpace N] [ChartedSpace H' N]
+
+omit [IsManifold I 1 M] in
+/-- A bounded linear vector field `x ↦ A x` on a normed space is `C^n`, for every `n`. -/
+theorem _root_.ContinuousLinearMap.contMDiff_vectorField (A : E →L[𝕜] E) (n : ℕ∞ω) :
+    ContMDiff 𝓘(𝕜, E) 𝓘(𝕜, E).tangent n
+      (fun y ↦ (⟨y, A y⟩ : TangentBundle 𝓘(𝕜, E) E)) :=
+  contMDiff_vectorSpace_iff_contDiff.2 A.contDiff
 
 /-- The zero tangent vector over a smoothly varying manifold point varies smoothly. -/
 theorem contMDiff_tangentBundle_mk_zero {f : N → M} (hf : ContMDiff J I n f) :
@@ -460,6 +471,16 @@ theorem mpullback_extChartAt_symm_apply_eq_mfderiv
   rw [mfderivWithin_of_mem_nhds hr] at hcomp
   rw [mpullback_apply, hinv.inverse_apply_eq, (extChartAt I x).left_inv hy]
   exact (DFunLike.congr_fun hcomp (V y)).symm
+
+omit [IsManifold I 1 M] in
+/-- The pullback of a vector field along an inverse extended chart vanishes at the chart image of a
+zero of the field. The value is stated as the zero of the model space `E`. -/
+theorem mpullback_extChartAt_symm_apply_eq_zero {V : (x : M) → TangentSpace I x} {y : M}
+    (hy : y ∈ (extChartAt I x).source) (hV : V y = 0) :
+    mpullback 𝓘(𝕜, E) I (extChartAt I x).symm V (extChartAt I x y) = (0 : E) := by
+  rw [mpullback_apply, (extChartAt I x).left_inv hy, hV]
+  -- The tangent space of `E` at a point is `E` by definition, with the same zero.
+  exact map_zero _
 
 end VectorField
 

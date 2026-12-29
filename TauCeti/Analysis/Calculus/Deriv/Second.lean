@@ -63,7 +63,6 @@ complete field they hold in particular when `p`, `φ` are analytic at `z` and `F
   `TauCeti.deriv_deriv_comp_mul_left` its second derivative.
 * `TauCeti.deriv_deriv_fun_add`, `TauCeti.deriv_deriv_fun_sub`: the second derivative of a sum and
   of a difference of functions that are `C²` at the point.
-* `TauCeti.deriv_deriv_fun_mul`: the second derivative of a product of two `C²` functions.
 * `TauCeti.deriv_deriv_linearCombination_eq_zero`: linear combinations of `C²` solutions of a
   linear second-order equation at a point are solutions.
 * `TauCeti.hasDerivAt_deriv_sum_of_eventuallyEq`: the second derivative of a function locally
@@ -189,12 +188,6 @@ section Product
 variable {𝕜 A : Type*} [NontriviallyNormedField 𝕜] [NormedRing A] [NormedAlgebra 𝕜 A]
   {f g h k : 𝕜 → A} {x : 𝕜}
 
-/-- The second derivative of a product of functions that are `C²` at `x`, written with `deriv`. -/
-theorem deriv_deriv_fun_mul (hf : ContDiffAt 𝕜 2 f x) (hg : ContDiffAt 𝕜 2 g x) :
-    deriv (deriv fun y ↦ f y * g y) x =
-      deriv (deriv f) x * g x + 2 * (deriv f x * deriv g x) + f x * deriv (deriv g) x := by
-  simpa only [iteratedDeriv_succ, iteratedDeriv_zero] using iteratedDeriv_two_fun_mul hf hg
-
 /-- The first and second product rules on both sides of a local identity `f g = h k`. -/
 theorem deriv_mul_eq_deriv_mul (hf : ContDiffAt 𝕜 2 f x) (hg : ContDiffAt 𝕜 2 g x)
     (hh : ContDiffAt 𝕜 2 h x) (hk : ContDiffAt 𝕜 2 k x)
@@ -207,7 +200,9 @@ theorem deriv_mul_eq_deriv_mul (hf : ContDiffAt 𝕜 2 f x) (hg : ContDiffAt �
   · rw [← deriv_fun_mul (hf.differentiableAt two_ne_zero) (hg.differentiableAt two_ne_zero),
       he.deriv_eq,
       deriv_fun_mul (hh.differentiableAt two_ne_zero) (hk.differentiableAt two_ne_zero)]
-  · rw [← deriv_deriv_fun_mul hf hg, he.deriv.deriv_eq, deriv_deriv_fun_mul hh hk]
+  · have h₂ := he.iteratedDeriv_eq 2
+    rw [iteratedDeriv_two_fun_mul hf hg, iteratedDeriv_two_fun_mul hh hk] at h₂
+    simpa only [iteratedDeriv_succ, iteratedDeriv_zero] using h₂
 
 end Product
 

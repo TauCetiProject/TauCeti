@@ -10,7 +10,6 @@ public import Mathlib.RingTheory.AdicCompletion.Basic
 
 import Mathlib.Algebra.Ring.GeomSum
 import TauCeti.RingTheory.AdicCompletion.Basic
-import TauCeti.RingTheory.AdicCompletion.Pi
 import TauCeti.RingTheory.Ideal.Quotient.Frobenius
 
 /-!

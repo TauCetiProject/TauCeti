@@ -210,7 +210,7 @@ theorem _root_.ContMDiff.exists_ae_not_hasEigenvalue_returnDerivative_flowOf_of_
   have : FiniteDimensional ℝ E := (isRegularPoint_iff.2 hs).finiteDimensional
   let φ := chartAt (ModelProd Λ (ModelProd ℝ H)) (a, t, p)
   obtain ⟨U, hU, hreg⟩ := eventually_iff_exists_mem.1
-    (hV.eventually_surjective_mfderiv_flowOf_param hP hs)
+    (hV.eventually_surjective_mfderiv_flowOf_param BoundarylessManifold.isInteriorPoint hP hs)
   let S := {q : Λ × ℝ × M | q ∈ U ∩ φ.source ∧ flowOf (V q.1) q.2.1 q.2.2 = q.2.2 ∧
     V q.1 q.2.2 ≠ 0}
   -- Restricting to one chart makes the set of nonstationary returns Lindelöf.
@@ -255,7 +255,8 @@ theorem exists_ae_not_hasEigenvalue_returnDerivative_flowOf_add [MeasurableSpace
         ∀ g : M → ℝ, ContMDiffAt I 𝓘(ℝ) 1 g x → mvfderiv I g x (v x + W x w) ≠ 0 →
           ¬(returnDerivative (fun y ↦ v y + W y w) g t x).HasEigenvalue 1 := by
   obtain ⟨W, hW, hK, hs⟩ :=
-    hv.exists_eventually_surjective_mfderiv_flowOf_add hvB hB hT₀ hP hmin hN
+    hv.exists_eventually_surjective_mfderiv_flowOf_add hvB hB hT₀ hP hmin
+      ((hv.eventually_mem_nhds_flowOf hN).filter_mono nhdsWithin_le_nhds)
   refine ⟨W, hW, hK, ?_⟩
   exact ContMDiff.exists_ae_not_hasEigenvalue_returnDerivative_flowOf_of_surjective_mfderiv
     (V := fun w x ↦ v x + W x w) (hv.add_clm_apply_param (fun w ↦ (hW w).of_le (by simp)))
@@ -299,7 +300,9 @@ theorem exists_ae_not_hasEigenvalue_returnDerivative_flowOf_add_of_isCompact
           flowOf (fun y ↦ v y + W y w) t x = x →
           ∀ g : M → ℝ, ContMDiffAt I 𝓘(ℝ) 1 g x → mvfderiv I g x (v x + W x w) ≠ 0 →
             ¬(returnDerivative (fun y ↦ v y + W y w) g t x).HasEigenvalue 1 := by
-  obtain ⟨n, W, hW, hWK, hs⟩ := hv.exists_forall_surjective_mfderiv_flowOf_add hvB hS hSv hB hN
+  obtain ⟨n, W, hW, hWK, hs⟩ := hv.exists_forall_surjective_mfderiv_flowOf_add hvB hS hSv hB
+    fun z hz ↦ (hv.eventually_mem_nhds_flowOf
+      (mem_nhdsSet_iff_forall.1 hN _ (mem_image_of_mem Prod.snd hz))).filter_mono nhdsWithin_le_nhds
   let V : (Fin n → E) → (x : M) → TangentSpace I x := fun w y ↦ v y + W y w
   have hV0 : V 0 = v := by ext y; simp [V]
   let μ₀ : Measure (Fin n → E) := Measure.addHaar

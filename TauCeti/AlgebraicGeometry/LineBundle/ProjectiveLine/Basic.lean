@@ -13,6 +13,7 @@ public import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveSpace.HigherCohomol
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.TensorProduct
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.TwistingSheaf.Basic
 import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveLine.TwistingSheaf.Basic
+import TauCeti.AlgebraicGeometry.Noetherian
 
 /-!
 # Line bundles on the projective line

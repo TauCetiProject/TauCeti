@@ -8,7 +8,9 @@ module
 public import Mathlib.Topology.CWComplex.Classical.Basic
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Cell
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.CWComplex.CharacteristicMap
+public import TauCeti.Topology.CWComplex.Classical.CWType
 public import TauCeti.Topology.CWComplex.Classical.Skeleton.CellMap
+import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Subcomplex
 
 /-!
 # The CW structure on a simplicial realization
@@ -27,6 +29,12 @@ cells, closed cells, and cell frontiers are described by barycentric supports.  
 dimensions, each frontier is the union of its codimension-one closed cells.  The CW
 filtration stage `skeletonLT n` consists of points with at most `n` nonzero barycentric
 coordinates.  The attaching maps are injective, so this CW structure is regular.
+
+The polyhedron of a family of faces closed under passing to nonempty subsets is a CW subcomplex of
+the realization (`AbstractSimplicialComplex.realizationSubcomplex`).
+
+Ordering the vertices arbitrarily, the realization of every abstract simplicial complex has CW type
+(`AbstractSimplicialComplex.cwType_realization`).
 
 ## References
 
@@ -304,6 +312,53 @@ theorem skeletonLT_realizationCWComplex (K : AbstractSimplicialComplex ι) (n : 
       · rw [openCell_realizationCellEquiv_symm]
         rfl
 
+/-- **The polyhedron of a subcomplex is a CW subcomplex.** For a family `P` of nonempty finite
+vertex sets, closed under passing to nonempty subsets, the points of `|K|` whose barycentric support
+is a face of `P` form a subcomplex of the CW complex `|K|`. Its cells are the faces of `K` that are
+faces of `P`. -/
+def realizationSubcomplex (K : AbstractSimplicialComplex ι)
+    (P : PreAbstractSimplicialComplex ι) :
+    letI := realizationCWComplex K
+    RelCWComplex.Subcomplex (univ : Set (Realization K)) :=
+  letI := realizationCWComplex K
+  { carrier := {x | x.val.support ∈ P}
+    I n := {c | (realizationCellEquiv K n c).val.val ∈ P}
+    closed' := K.isClosed_setOf_support_mem P
+    union' := by
+      ext x
+      simp only [empty_union, mem_iUnion, mem_ofPred_eq]
+      constructor
+      · rintro ⟨n, ⟨c, hc⟩, hx⟩
+        obtain ⟨c, rfl⟩ := (realizationCellEquiv K n).symm.surjective c
+        rw [openCell_realizationCellEquiv_symm] at hx
+        rw [mem_ofPred_eq, Equiv.apply_symm_apply] at hc
+        exact hx.symm ▸ hc
+      · intro hx
+        have hcard : x.val.support.card = x.val.support.card - 1 + 1 := (Nat.sub_add_cancel
+          (Finset.card_pos.mpr (K.isRelLowerSet_faces.prop_of_mem (support_mem K x)))).symm
+        let c : RealizationCell K (x.val.support.card - 1) := ⟨⟨_, support_mem K x⟩, hcard⟩
+        refine ⟨_, ⟨(realizationCellEquiv K _).symm c, by simpa [c] using hx⟩, ?_⟩
+        rw [openCell_realizationCellEquiv_symm]
+        exact rfl }
+
+/-- A point lies in the CW subcomplex of `P` exactly when its barycentric support is a face of
+`P`. -/
+@[simp]
+theorem mem_realizationSubcomplex (K : AbstractSimplicialComplex ι)
+    {P : PreAbstractSimplicialComplex ι} {x : Realization K} :
+    letI := realizationCWComplex K
+    x ∈ realizationSubcomplex K P ↔ x.val.support ∈ P :=
+  Iff.rfl
+
+/-- A cell belongs to the CW subcomplex of `P` exactly when its face is a face of `P`. -/
+@[simp]
+theorem mem_realizationSubcomplex_I (K : AbstractSimplicialComplex ι)
+    {P : PreAbstractSimplicialComplex ι} {n : ℕ}
+    (c : letI := realizationCWComplex K; RelCWComplex.cell (univ : Set (Realization K)) n) :
+    letI := realizationCWComplex K
+    c ∈ (realizationSubcomplex K P).I n ↔ (realizationCellEquiv K n c).val.val ∈ P :=
+  Iff.rfl
+
 end AbstractSimplicialComplex
 
 namespace TauCeti
@@ -327,5 +382,14 @@ theorem cellAttachingMap_realization_injective
     ((diskHomeomorphClosedBall n).injective (Subtype.ext
       (c.injOn_characteristicMap_closedBall (diskHomeomorphClosedBall n _).property
         (diskHomeomorphClosedBall n _).property h')))
+
+open scoped Classical in
+/-- The realization of an abstract simplicial complex has CW type. -/
+instance _root_.AbstractSimplicialComplex.cwType_realization {ι : Type*}
+    (K : AbstractSimplicialComplex ι) :
+    CWType (AbstractSimplicialComplex.Realization K) :=
+  letI := (linearOrderOfSTO (WellOrderingRel (α := ι)) : LinearOrder ι)
+  letI := AbstractSimplicialComplex.realizationCWComplex K
+  .of_cwComplex_univ _
 
 end TauCeti

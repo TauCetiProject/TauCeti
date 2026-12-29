@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.ContinuousMultilinearMap
 import Mathlib.Analysis.Normed.Module.Multilinear.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.ContinuousMultilinearMap.LocalFrame
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LocalFrame
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 import TauCeti.Topology.Algebra.Module.FiniteDimension
@@ -57,6 +58,8 @@ Chapter 4 (induced connections on tensor bundles); the `Hom` case is
   dependence on the connections through their difference tensors.
 * `CovariantDerivative.contMDiff_continuousMultilinearMap`: the covariant derivative of a smooth
   section is a smooth section of `Hom(TM, Mult^ι(V, W))`.
+* `CovariantDerivative.contMDiffCovariantDerivative_continuousMultilinearMap`: the connection
+  induced by smooth connections is `C^m` for every `m ≤ ∞`, if `W` also has finite rank.
 * `CovariantDerivative.continuousMultilinearMap_apply_update_apply`: if `A` intertwines parallel
   endomorphisms `J_V` of `V` and `J_W` of `W` in every slot near `x`, so does `∇_v A` at `x`.
 
@@ -609,6 +612,16 @@ instance : ContMDiffCovariantDerivative (covV.continuousMultilinearMap ι covW) 
   contMDiff.contMDiff {A} hA := by
     rw [contMDiffOn_univ] at hA ⊢
     exact contMDiff_continuousMultilinearMap covV covW (by simpa using hA)
+
+/-- If `W`, like `V`, has finite rank, the connection induced by smooth connections on the bundle of
+continuous multilinear maps is `C^m` for every `m ≤ ∞`, so that it also acts on sections of finite
+regularity. -/
+theorem contMDiffCovariantDerivative_continuousMultilinearMap [FiniteDimensional ℝ G] (m : ℕ∞) :
+    ContMDiffCovariantDerivative (covV.continuousMultilinearMap ι covW) m := by
+  have : ContMDiffVectorBundle (∞ + 1) (ContinuousMultilinearMap ℝ (fun _ : ι ↦ F) G)
+      (fun x ↦ ContinuousMultilinearMap ℝ (fun _ : ι ↦ V x) (W x)) I :=
+    .of_le (n := ∞) (by simp)
+  exact ContMDiffCovariantDerivative.of_le (n := ∞) inferInstance (mod_cast le_top)
 
 end Smooth
 

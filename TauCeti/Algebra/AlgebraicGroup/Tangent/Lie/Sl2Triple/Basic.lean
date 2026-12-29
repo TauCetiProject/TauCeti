@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Root.Differential
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Scheme
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.BasePoints
 public import TauCeti.Algebra.Lie.Sl2.Embedding
 import TauCeti.Algebra.AlgebraicGroup.Representation.Embedding
 import TauCeti.Algebra.AlgebraicGroup.Representation.Kernel
@@ -23,12 +24,17 @@ triple `t : IsSl2Triple h e f` in `Lie(G)`, this file constructs the unique alge
 homomorphism `SL₂ ⟶ G` (`IsSl2Triple.sl2CoordinateMap`, `IsSl2Triple.sl2GroupSchemeHom`) whose
 differential agrees with `t.isSl2TripleOrZero.toLieHom k` across
 `SpecialLinear.tangentLieEquivSl`, without assuming algebraic closure of `k` or
-smoothness/connectedness of `G`. Downstream, `sl2CoordinateMap` feeds the neutral cocharacter and
-dynamic gradings (`Sl2Triple/Cocharacter.lean`) and the central
-kernel dichotomy and `PGL₂` factorization (`Sl2Triple/Kernel.lean`). When `Lie(G)` is `IsKilling`,
+smoothness/connectedness of `G`. Conjugating it by a rational point `g` applies `Ad(g)` to the
+triple (`IsSl2Triple.smul_sl2CoordinateMap`). Downstream, `sl2CoordinateMap` feeds the neutral
+cocharacter and dynamic gradings (`Sl2Triple/Cocharacter.lean`) and the central kernel dichotomy and
+`PGL₂` factorization (`Sl2Triple/Kernel.lean`). When `Lie(G)` is `IsKilling`,
 this gives the algebraic-group Jacobson–Morozov theorem
 (`TauCeti.exists_sl2CoordinateMap_of_isNilpotent_ad`,
 `TauCeti.exists_injective_derivationCompLieHom_coordinateHopfAlgebra_two_iff`).
+
+Including the zero homomorphism, every Lie algebra homomorphism `Lie(SL₂) → Lie(G)` is the
+differential of a unique homomorphism `SL₂ ⟶ G`
+(`TauCeti.SpecialLinear.existsUnique_derivationCompLieHom_eq`).
 
 ## References
 
@@ -151,6 +157,18 @@ theorem sl2CoordinateMap_map {H' : Type u} [CommRing H'] [HopfAlgebra k H']
     t.derivationCompLieHom_sl2CoordinateMap, t.isSl2TripleOrZero.toLieHom_map k]
   ext d; simp only [LieHom.comp_apply]
 
+/-- Conjugating `t.sl2CoordinateMap` by a rational point `g` applies `Ad(g)` to the triple. -/
+theorem smul_sl2CoordinateMap {H : _root_.CommHopfAlgCat.{u} k} [Algebra.FiniteType k H]
+    {h e f : Derivation k H (Bialgebra.CounitAlgebra k H k)} (t : IsSl2Triple h e f)
+    (g : WithConv (H →ₐ[k] k)) :
+    g • t.sl2CoordinateMap = (t.mapLieEquiv (Derivation.adDerivationLieEquiv k
+      (Derivation.pointInCounitAlgebra k g))).sl2CoordinateMap := by
+  refine (eq_sl2CoordinateMap_iff _).mpr (LieHom.ext fun d ↦ ?_)
+  rw [derivationCompLieHom_apply, CommHopfAlgCat.Hom.derivationComp_smul,
+    Derivation.mapValue_ofId_eq_pointInCounitAlgebra, t.derivationComp_sl2CoordinateMap]
+  exact (LieHom.congr_fun (t.isSl2TripleOrZero.toLieHom_map k (Derivation.adDerivationLieEquiv k
+    (Derivation.pointInCounitAlgebra k g)).toLieHom) _).symm
+
 /-- On `SL₂` itself, the standard `sl₂` triple integrates to the identity of `O(SL₂)`. -/
 @[simp] theorem sl2CoordinateMap_tangentLieEquivSl_symm_single (t : IsSl2Triple
       ((SpecialLinear.tangentLieEquivSl (R := k) (B := k) 2).symm
@@ -176,8 +194,8 @@ theorem derivationComp_sl2CoordinateMap_rootSubgroup_zero_one (t : IsSl2Triple h
         SpecialLinear.rootSubgroupCoordinateMap (R := k) (zero_ne_one : (0 : Fin 2) ≠ 1)).hom
       ((AdditiveGroup.gaTangentLinearEquiv (R := k) (B := k)).symm 1) = e := by
   rw [CommHopfAlgCat.hom_comp, derivationComp_comp, LinearMap.comp_apply,
-    t.derivationComp_sl2CoordinateMap, SpecialLinear.tangentLieEquivSl_apply,
-    SpecialLinear.tangentMatrix_derivationComp_rootSubgroup, LinearEquiv.apply_symm_apply,
+    SpecialLinear.derivationComp_rootSubgroup, t.derivationComp_sl2CoordinateMap_symm,
+    LinearEquiv.apply_symm_apply,
     t.isSl2TripleOrZero.toLieHom_single_zero_one k]
 
 /-- Along `x₁₀ : 𝔾ₐ ⟶ SL₂`, the differential of `t.sl2CoordinateMap` sends `1` to `f`. -/
@@ -186,8 +204,8 @@ theorem derivationComp_sl2CoordinateMap_rootSubgroup_one_zero (t : IsSl2Triple h
         SpecialLinear.rootSubgroupCoordinateMap (R := k) (one_ne_zero : (1 : Fin 2) ≠ 0)).hom
       ((AdditiveGroup.gaTangentLinearEquiv (R := k) (B := k)).symm 1) = f := by
   rw [CommHopfAlgCat.hom_comp, derivationComp_comp, LinearMap.comp_apply,
-    t.derivationComp_sl2CoordinateMap, SpecialLinear.tangentLieEquivSl_apply,
-    SpecialLinear.tangentMatrix_derivationComp_rootSubgroup, LinearEquiv.apply_symm_apply,
+    SpecialLinear.derivationComp_rootSubgroup, t.derivationComp_sl2CoordinateMap_symm,
+    LinearEquiv.apply_symm_apply,
     t.isSl2TripleOrZero.toLieHom_single_one_zero k]
 
 /-- **The algebraic group-scheme homomorphism `SL₂ ⟶ G` attached to an `sl₂` triple.** For a
@@ -249,3 +267,47 @@ theorem exists_injective_derivationCompLieHom_coordinateHopfAlgebra_two_iff
     rw [t.derivationComp_sl2CoordinateMap_symm, t.isSl2TripleOrZero.toLieHom_single_zero_one k]⟩
 
 end TauCeti
+
+namespace TauCeti.SpecialLinear
+
+universe u
+
+variable {k : Type u} [Field k] [CharZero k]
+
+/-- **Homomorphisms from `sl₂` integrate.** For an affine group `G` of finite type over a field of
+characteristic zero, every homomorphism of Lie algebras `Lie(SL₂) → Lie(G)` is the differential of a
+unique homomorphism `SL₂ → G`. -/
+theorem existsUnique_derivationCompLieHom_eq {H : _root_.CommHopfAlgCat.{u} k}
+    [Algebra.FiniteType k H]
+    (θ : Derivation k (coordinateHopfAlgebra k 2)
+      (Bialgebra.CounitAlgebra k (coordinateHopfAlgebra k 2) k) →ₗ⁅k⁆
+        Derivation k H (Bialgebra.CounitAlgebra k H k)) :
+    ∃! s : H ⟶ coordinateHopfAlgebra k 2, derivationCompLieHom (B := k) s.hom = θ := by
+  have hconn := geometricallyConnectedCommHopfAlgProperty_coordinateHopfAlgebra k 2
+  refine existsUnique_of_exists_of_unique ?_ fun s s' hs hs' ↦
+    s.eq_of_derivationCompLieHom_eq_of_geometricallyConnected hconn s' (hs.trans hs'.symm)
+  let θ' := θ.comp (tangentLieEquivSl (R := k) (B := k) 2).symm.toLieHom
+  have hθ : θ = θ'.comp (tangentLieEquivSl (R := k) (B := k) 2).toLieHom :=
+    LieHom.ext fun d ↦ by simp [θ']
+  by_cases h0 : θ' (SpecialLinear.singleSubSingle 0 1 1) = 0
+  · -- If the image of `diag(1, -1)` is zero, then so is the homomorphism.
+    refine ⟨CommHopfAlgCat.ofHom
+      ((Bialgebra.unitBialgHom k _).comp (Bialgebra.counitBialgHom k H)), ?_⟩
+    have t := (isSl2TripleOrZero_single (R := k) zero_ne_one).map θ'
+    have : HasUniqueDiv (Derivation k H (Bialgebra.CounitAlgebra k H k)) :=
+      HasUniqueDiv.of_isTorsionFree k _
+    have hθ' : θ' = 0 := by
+      ext1
+      · rw [t.e_eq_zero_iff.mpr h0, zero_apply]
+      · rw [t.f_eq_zero_iff.mpr h0, zero_apply]
+    rw [hθ, hθ']
+    refine LieHom.ext fun d ↦ ?_
+    rw [derivationCompLieHom_apply, CommHopfAlgCat.hom_ofHom,
+      derivationComp_unitBialgHom_comp_counitBialgHom]
+    simp
+  · have t := (isSl2Triple_single (R := k) zero_ne_one).map θ' h0
+    exact ⟨t.sl2CoordinateMap, by
+      rw [t.derivationCompLieHom_sl2CoordinateMap, hθ]
+      exact congrArg (LieHom.comp · _) (LieHom.eq_toLieHom_map θ').symm⟩
+
+end TauCeti.SpecialLinear

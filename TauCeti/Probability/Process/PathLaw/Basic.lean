@@ -36,6 +36,8 @@ compare them:
   (`fullShift_shift_one_eq_shift`);
 * `prefixSplitEquiv r` — the measurable equivalence splitting a path into its length-`r` prefix
   and its tail from index `r`;
+* `consSeq` — prepending a value to a sequence, the measurable inverse of splitting off the first
+  term and the left shift (`consSeq_head_shift`, `shift_consSeq`);
 * `map_finSnoc_map_prefix_eval` — appending the coordinate at time `n` to the first `n`
   coordinates with `Fin.snoc` turns their joint law into the law of the first `n + 1`.
 
@@ -46,7 +48,7 @@ laws live in `TauCeti.Probability.Exchangeability.Basic`.
 
 The laws and path-space maps are adapted from the `cameronfreer/exchangeability` sources pinned
 at `e0532e59ceff23edab44dda9ab0655debbc9cc22`, with Tau Ceti API names and hypotheses;
-`prefixSplitEquiv` and `TauCeti.blockLabel` are independent additions.
+`prefixSplitEquiv`, `consSeq` and `TauCeti.blockLabel` are independent additions.
 -/
 
 public section
@@ -267,6 +269,30 @@ theorem permReindex_permReindex (π σ : Equiv.Perm ℕ) (x : ℕ → α) :
     permReindex π (permReindex σ x) = permReindex (σ * π) x :=
   rfl
 
+/-- Prepend a value to a sequence: the sequence `p.1, p.2 0, p.2 1, …`. It inverts splitting a
+sequence into its first term and its left shift (`consSeq_head_shift`, `shift_consSeq`); unlike
+`(prefixSplitEquiv 1).symm`, the head is a value rather than a one-term tuple. -/
+def consSeq (p : α × (ℕ → α)) : ℕ → α
+  | 0 => p.1
+  | n + 1 => p.2 n
+
+@[simp]
+theorem consSeq_zero (p : α × (ℕ → α)) : consSeq p 0 = p.1 := (rfl)
+
+@[simp]
+theorem consSeq_succ (p : α × (ℕ → α)) (n : ℕ) : consSeq p (n + 1) = p.2 n := (rfl)
+
+/-- Prepending the first term to the left shift of a sequence recovers the sequence. -/
+@[simp]
+theorem consSeq_head_shift (x : ℕ → α) : consSeq (x 0, shift α x) = x := by
+  funext n
+  cases n <;> rfl
+
+/-- The left shift of a prepended sequence is the original tail. -/
+@[simp]
+theorem shift_consSeq (p : α × (ℕ → α)) : shift α (consSeq p) = p.2 :=
+  funext fun _ ↦ rfl
+
 variable [MeasurableSpace Ω] [MeasurableSpace α]
 
 /-- The prefix projection is measurable. -/
@@ -306,6 +332,12 @@ theorem prefixSplitEquiv_symm_apply (r : ℕ) (p : (Fin r → α) × (ℕ → α
     from congrFun this n
   rw [MeasurableEquiv.symm_apply_eq, prefixSplitEquiv_apply]
   ext <;> simp
+
+/-- Prepending a value to a sequence is measurable for the product σ-algebras. -/
+@[fun_prop]
+theorem measurable_consSeq : Measurable (consSeq : α × (ℕ → α) → ℕ → α) := by
+  refine Measurable.of_eval fun n ↦ ?_
+  cases n <;> simp only [consSeq] <;> fun_prop
 
 /-- The prefix law is the pushforward of the path law by `prefixProj`. -/
 theorem map_prefixProj_pathLaw (μ : Measure Ω) {X : ℕ → Ω → α}

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.ModularCurve.ModuliProblem
+public import TauCeti.AlgebraicGeometry.ModularCurve.ModuliProblem.Rep
 public import TauCeti.CategoryTheory.Yoneda
 
 /-!
@@ -40,7 +40,8 @@ a representable one is representable, without any descent of elliptic curves. Fo
 
 ## Main results
 
-* `TauCeti.AlgebraicGeometry.ModuliProblem.RelRepData.lifts_hom_mem`: properties of the scheme of
+* `TauCeti.AlgebraicGeometry.ModuliProblem.RelRepData.lifts_hom_mem_of_mapRep_left` and
+  `TauCeti.AlgebraicGeometry.ModuliProblem.RelRepData.lifts_hom_mem`: properties of the scheme of
   lifts over `S`.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.RelRepData.app_liftsRepresentableBy_homEquiv`: the
   projection to `U` classifies the image under `φ`.
@@ -97,23 +98,19 @@ theorem homEquiv_toUnit_comp_classifyingSection (T : Over X.base) :
 /-- A point `t` of `𝒫_{E/S}` lies over the section classifying `β` exactly when `φ` sends the
 `𝒫`-structure classified by `t` to the pull-back of `β`. -/
 private theorem comp_eq_comp_classifyingSection_iff {T : Over X.base} (t : T ⟶ D.rep X) :
-    t ≫ (D.representableBy X).homOfNatTrans (D'.representableBy X)
-          (Functor.whiskerLeft X.baseChangeFunctor.op φ) = toUnit T ≫ classifyingSection D' β ↔
+    t ≫ D.mapRep D' φ X = toUnit T ≫ classifyingSection D' β ↔
       φ.app (op (X.baseChangeFunctor.obj T)) ((D.representableBy X).homEquiv t) =
         Q.map (X.baseChangeFunctorHom T).op β :=
-  -- the whiskered transformation is typed between the fibres `P.fibre X` and `Q.fibre X`, and its
-  -- components are those of `φ`, by definition
+  -- the values of `Q.fibre X` are those of `Q` on base changes, by definition of `fibre`
   (D'.representableBy X).homEquiv.injective.eq_iff.symm.trans <|
-    Eq.congr ((D.representableBy X).homEquiv_comp_homOfNatTrans (D'.representableBy X) _ t)
-      (homEquiv_toUnit_comp_classifyingSection D' β T)
+    Eq.congr (homEquiv_comp_mapRep φ X t) (homEquiv_toUnit_comp_classifyingSection D' β T)
 
 /-- **The scheme of lifts of a level structure.** For a morphism `φ : 𝒫 ⟶ 𝒬` of relatively
 representable moduli problems and a `𝒬`-structure `β` on `X = (E/S)`, this is the scheme over `S`
 whose points with values in `T` are the `𝒫`-structures on `E_T` which `φ` sends to the pull-back of
 `β` (`liftsEquiv`). It is the fibre of `𝒫_{E/S} ⟶ 𝒬_{E/S}` over the section classifying `β`. -/
 noncomputable def lifts : Over X.base :=
-  pullback ((D.representableBy X).homOfNatTrans (D'.representableBy X)
-    (Functor.whiskerLeft X.baseChangeFunctor.op φ)) (classifyingSection D' β)
+  pullback (D.mapRep D' φ X) (classifyingSection D' β)
 
 /-- The inclusion of the scheme of lifts of `β` into the scheme of all `𝒫`-structures. -/
 noncomputable def liftsι : D.lifts D' φ β ⟶ D.rep X :=
@@ -122,9 +119,7 @@ noncomputable def liftsι : D.lifts D' φ β ⟶ D.rep X :=
 /-- **The scheme of lifts of `β` is the fibre** of the morphism `𝒫_{E/S} ⟶ 𝒬_{E/S}` induced by `φ`
 over the section `classifyingSection D' β` which classifies `β`. -/
 theorem isPullback_liftsι :
-    IsPullback (D.liftsι D' φ β) (toUnit _)
-      ((D.representableBy X).homOfNatTrans (D'.representableBy X)
-        (Functor.whiskerLeft X.baseChangeFunctor.op φ)) (classifyingSection D' β) := by
+    IsPullback (D.liftsι D' φ β) (toUnit _) (D.mapRep D' φ X) (classifyingSection D' β) := by
   rw [toUnit_unique (toUnit (D.lifts D' φ β)) (pullback.snd _ _)]
   exact IsPullback.of_hasPullback _ _
 
@@ -175,17 +170,20 @@ theorem coe_liftsEquiv_comp {T T' : Over X.base} (t : T ⟶ T') (k : T' ⟶ D.li
   -- the values of `P.fibre X` are those of `P` on base changes, by definition of `fibre`
   exact (D.representableBy X).homEquiv_comp t _
 
+/-- If the morphism `𝒫_{E/S} ⟶ 𝒬_{E/S}` induced by `φ` has a property `W` stable under base change,
+then the scheme of lifts of a `𝒬`-structure on `E/S` has `W` over `S`. -/
+theorem lifts_hom_mem_of_mapRep_left {W : MorphismProperty Scheme.{u}} [W.IsStableUnderBaseChange]
+    (h : W (D.mapRep D' φ X).left) : W (D.lifts D' φ β).hom := by
+  simpa using W.of_isPullback ((D.isPullback_liftsι D' φ β).map (Over.forget _)) h
+
 /-- **Properties of the scheme of lifts.** Let `W` be a property of morphisms of schemes stable
 under base change, such that `f` has `W` whenever `f ≫ g` has `W` and `g` has `W'`; for example `W`
 and `W'` both étale, or `W` finite and `W'` separated. If `𝒫_{E/S}` has `W` and `𝒬_{E/S}` has `W'`
 over `S`, then the scheme of lifts of a `𝒬`-structure on `E/S` has `W` over `S`. -/
 theorem lifts_hom_mem {W W' : MorphismProperty Scheme.{u}} [W.IsStableUnderBaseChange]
     [W.HasOfPostcompProperty W'] (h : W (D.rep X).hom) (h' : W' (D'.rep X).hom) :
-    W (D.lifts D' φ β).hom := by
-  have hm : W ((D.representableBy X).homOfNatTrans (D'.representableBy X)
-      (Functor.whiskerLeft X.baseChangeFunctor.op φ)).left :=
-    W.of_postcomp _ (D'.rep X).hom h' (by rwa [Over.w])
-  simpa using W.of_isPullback ((D.isPullback_liftsι D' φ β).map (Over.forget _)) hm
+    W (D.lifts D' φ β).hom :=
+  D.lifts_hom_mem_of_mapRep_left D' φ β (W.of_postcomp _ (D'.rep X).hom h' (by rwa [Over.w]))
 
 /-- **The universal lift** of a `𝒬`-structure `β` on `X`: a `𝒫`-structure on the base change of `X`
 to the scheme of lifts of `β`. Every lift of `β` is pulled back from it (`map_universalLift`). -/

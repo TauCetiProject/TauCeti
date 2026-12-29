@@ -75,6 +75,14 @@ def mappingSpace (Y : TopCat.{u}) : TopCat.{u} ⥤ TopCat.{u} where
   obj X := TopCat.of C(Y, X)
   map f := TopCat.ofHom ⟨f.hom.comp, ContinuousMap.continuous_postcomp f.hom⟩
 
+/-- Postcomposition by `p` sends the constant map at `x` to the constant map at `p x`. -/
+lemma Hom.commSq_mappingSpace_const' {E B : TopCat.{u}} (p : E ⟶ B) (K : TopCat.{u}) :
+    CommSq (TopCat.ofHom ContinuousMap.const') p ((mappingSpace K).map p)
+      (TopCat.ofHom ContinuousMap.const') := by
+  refine ⟨TopCat.ext fun x ↦ ?_⟩
+  exact (mappingSpace_map_hom_apply K p (ContinuousMap.const K x)).trans
+    (ContinuousMap.comp_const p.hom x)
+
 /-- For a limit cone `c` and an R₁ space `Y`, a map into `C(Y, c.pt)` with the compact-open topology
 is continuous if postcomposing with each limit projection makes it continuous. -/
 theorem continuous_compactOpen_of_isLimit {Y : TopCat.{u}} [R1Space Y]

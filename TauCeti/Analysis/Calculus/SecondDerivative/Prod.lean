@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Calculus.SecondDerivative
 import Mathlib.Analysis.Calculus.Deriv.Prod
-import TauCeti.Analysis.Calculus.ContDiff.Differentiable
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 
 /-!
@@ -27,15 +26,12 @@ symmetry of the second derivative is used, so the field `𝕜` is arbitrary.
 
 ## Main results
 
-* `TauCeti.fderiv_fderiv_apply_one_zero_one_zero`, `TauCeti.fderiv_fderiv_apply_zero_one_zero_one`:
-  the diagonal second derivatives are the second derivatives of the slices.
+* `TauCeti.fderiv_fderiv_apply_one_zero_one_zero`: the second derivative in the first
+  coordinate direction is the second derivative of the first slice.
 * `ContDiffAt.deriv_deriv_comp_prodMk`: the second-order chain rule along `σ ↦ (x σ, y σ)`.
 -/
 
 public section
-
-open Filter
-open scoped Topology
 
 namespace TauCeti
 
@@ -54,13 +50,6 @@ theorem fderiv_fderiv_apply_one_zero_one_zero {f : 𝕜 × E → G} {a : 𝕜} {
     deriv_const', map_zero, add_zero] at h
   exact h.symm
 
-/-- The second derivative of a `C²` map `f` at `(a, b)` on `((0, 1), (0, 1))` is the second
-derivative of the slice `v ↦ f (a, v)` at `b`. -/
-theorem fderiv_fderiv_apply_zero_one_zero_one {f : E × 𝕜 → G} {a : E} {b : 𝕜}
-    (hf : ContDiffAt 𝕜 2 f (a, b)) :
-    fderiv 𝕜 (fderiv 𝕜 f) (a, b) (0, 1) (0, 1) = deriv (deriv fun v ↦ f (a, v)) b := by
-  rw [← fderiv_fderiv_slice_right_apply hf, fderiv_fderiv_apply_one_one]
-
 /-- **The second-order chain rule along a curve in `𝕜 × 𝕜`.** For `f` that is `C²` at
 `(x t, y t)` and `x`, `y` that are `C²` at `t`, the second derivative of `σ ↦ f (x σ, y σ)` is
 `x′ ^ 2 ∂₁₁f + x′ y′ (∂₁₂f + ∂₂₁f) + y′ ^ 2 ∂₂₂f + x′′ ∂₁f + y′′ ∂₂f`, with the partial
@@ -78,21 +67,19 @@ theorem _root_.ContDiffAt.deriv_deriv_comp_prodMk {f : 𝕜 × 𝕜 → G} {x y 
         deriv (deriv x) t • deriv (fun u ↦ f (u, y t)) (x t) +
         deriv (deriv y) t • deriv (fun v ↦ f (x t, v)) (y t) := by
   have h := iteratedDeriv_two_comp (γ := fun σ ↦ (x σ, y σ)) hf (hx.prodMk hy)
-  -- the velocity of the curve near `t`, and its derivative at `t`
-  have hd : deriv (fun σ ↦ (x σ, y σ)) =ᶠ[𝓝 t] fun σ ↦ (deriv x σ, deriv y σ) := by
-    filter_upwards [(hx.eventually (by simp)).and (hy.eventually (by simp))] with σ hσ
-    exact (HasDerivAt.prodMk (hσ.1.differentiableAt two_ne_zero).hasDerivAt
-      (hσ.2.differentiableAt two_ne_zero).hasDerivAt).deriv
-  have hdd : deriv (deriv fun σ ↦ (x σ, y σ)) t = (deriv (deriv x) t, deriv (deriv y) t) := by
-    rw [hd.deriv_eq]
-    exact (HasDerivAt.prodMk hx.differentiableAt_deriv_two.hasDerivAt
-      hy.differentiableAt_deriv_two.hasDerivAt).deriv
+  have hpair (i : ℕ) (hi : i ≤ (2 : WithTop ℕ∞)) :
+      iteratedDeriv i (fun σ ↦ (x σ, y σ)) t = (iteratedDeriv i x t, iteratedDeriv i y t) := by
+    simp only [iteratedDeriv_eq_iteratedFDeriv, iteratedFDeriv_prodMk hx hy hi,
+      ContinuousMultilinearMap.prod_apply]
+  have hd := hpair 1 (by simp)
+  simp only [iteratedDeriv_one] at hd
   have hv (p q : 𝕜) : ((p, q) : 𝕜 × 𝕜) = p • (1, 0) + q • (0, 1) := by ext <;> simp
-  rw [iteratedDeriv_succ, iteratedDeriv_one, iteratedDeriv_succ, iteratedDeriv_one, hdd,
-    show deriv (fun σ ↦ (x σ, y σ)) t = (deriv x t, deriv y t) from hd.self_of_nhds,
-    hv (deriv x t), hv (deriv (deriv x) t)] at h
+  rw [hpair 2 (by simp), hd] at h
+  simp only [iteratedDeriv_succ, iteratedDeriv_zero] at h
+  rw [hv (deriv x t), hv (deriv (deriv x) t)] at h
   simp only [Function.comp_def, map_add, map_smul, add_apply, smul_apply,
-    fderiv_fderiv_apply_one_zero_one_zero hf, fderiv_fderiv_apply_zero_one_zero_one hf,
+    fderiv_fderiv_apply_one_zero_one_zero hf, ← fderiv_fderiv_slice_right_apply hf (1 : 𝕜) 1,
+    fderiv_fderiv_apply_one_one,
     fderiv_apply_mk_one_zero (hf.differentiableAt two_ne_zero),
     (hasDerivAt_slice_right (hf.differentiableAt two_ne_zero)).deriv.symm] at h
   rw [h]

@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.FieldTheory.IsSepClosed
+public import Mathlib.RingTheory.Norm.Basic
 public import Mathlib.RingTheory.TensorProduct.Pi
 public import Mathlib.RingTheory.TotallySplit
 public import TauCeti.Algebra.GroupAction.AlgHom
@@ -12,6 +14,7 @@ import Mathlib.FieldTheory.PrimitiveElement
 import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
 import TauCeti.Algebra.Algebra.Pi
 import TauCeti.Algebra.Algebra.Tower
+import TauCeti.RingTheory.NormTrace.Pi
 import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
@@ -45,6 +48,8 @@ elliptic curve over a separably closed field in which `n` is invertible is étal
 
 * `Algebra.IsFiniteSplit.of_finrank_le_card_algHom`: a finite-dimensional commutative algebra over
   a field with at least `finrank K A` characters is totally split.
+* `Algebra.IsFiniteSplit.of_injective`: over a field, a subalgebra of a totally split algebra is
+  totally split.
 * `Algebra.IsFiniteSplit.card_algHom_eq_finrank`: a totally split algebra has exactly
   `finrank K A` characters.
 * `Algebra.IsFiniteSplit.pi_id_bijective`: evaluation at all characters identifies a totally split
@@ -59,6 +64,10 @@ elliptic curve over a separably closed field in which `n` is invertible is étal
   by the `Ω`-points of the original algebra.
 * `TauCeti.Algebra.IsFiniteSplit.isFiniteSplit_tensorProduct_of_splits`: the base change of a
   finite separable extension to a field splitting its minimal polynomials is totally split.
+* `TauCeti.Algebra.IsFiniteSplit.isFiniteSplit_tensorProduct_of_isSepClosed`: the same over a
+  separably closed field, as an instance.
+* `TauCeti.Algebra.IsFiniteSplit.norm_eq_prod_algHom`: after extending scalars, the norm is the
+  product of the evaluations at the `Ω`-points.
 * `TauCeti.Algebra.IsFiniteSplit.tensorProductEquivPiOfSplits`: the resulting product decomposition
   of `E ⊗[F] Ω` indexed by the embeddings of `E` into `Ω`.
 * `TauCeti.Algebra.IsFiniteSplit.tensorProductEquivPiBaseChange`: the same splitting after
@@ -86,6 +95,23 @@ theorem Algebra.IsFiniteSplit.of_finrank_le_card_algHom {K A : Type*} [Field K] 
   have := Finite.algHom K A K
   exact .of_algEquiv
     (AlgEquiv.ofBijective _ (TauCeti.AlgHom.pi_id_bijective_of_finrank_le_card h)).symm
+
+/-- **A subalgebra of a totally split algebra over a field is totally split.** If `B` is isomorphic
+to a finite product of copies of the field `K` and `g : A →ₐ[K] B` is injective, then `A` is
+isomorphic to a finite product of copies of `K`: the characters of `B` separate the points
+of `A`. -/
+theorem Algebra.IsFiniteSplit.of_injective {K A B : Type*} [Field K] [CommRing A] [CommRing B]
+    [Algebra K A] [Algebra K B] [Algebra.IsFiniteSplit K B] (g : A →ₐ[K] B)
+    (hg : Function.Injective g) : Algebra.IsFiniteSplit K A := by
+  obtain ⟨n, ⟨e⟩⟩ := Algebra.IsFiniteSplit.nonempty_algEquiv_fun K B
+  have : Module.Finite K A := .of_injective g.toLinearMap hg
+  have := Fintype.ofFinite (A →ₐ[K] K)
+  refine .of_finrank_le_card_algHom ?_
+  rw [Nat.card_eq_fintype_card, ← Module.finrank_fintype_fun_eq_card K]
+  refine LinearMap.finrank_le_finrank_of_injective
+    (f := LinearMap.pi fun χ : A →ₐ[K] K ↦ χ.toLinearMap) fun x y hxy ↦ hg (e.injective ?_)
+  ext i
+  exact congr_fun hxy (((Pi.evalAlgHom K (fun _ ↦ K) i).comp e.toAlgHom).comp g)
 
 /-- **A totally split algebra has as many characters as its dimension.** If `A` is isomorphic to
 a finite product of copies of the field `K`, then it has exactly `finrank K A` characters
@@ -280,6 +306,16 @@ theorem tensorProductEquivPi_comm_apply (t : A ⊗[K] Ω) (φ : A →ₐ[K] Ω) 
       productMap φ (AlgHom.id K Ω) t := by
   simpa using tensorProductEquivPiBaseChange_comm_apply t φ
 
+/-- **The norm over a splitting field.** If `Ω` splits `A` and `T` is an `Ω`-algebra, the norm of
+`T ⊗[K] A` over `T` is the product of the evaluations at the maps `φ : A →ₐ[K] Ω`. -/
+theorem norm_eq_prod_algHom [Fintype (A →ₐ[K] Ω)] (t : T ⊗[K] A) :
+    _root_.Algebra.norm T t =
+      ∏ φ : A →ₐ[K] Ω, tensorProductEquivPiBaseChange K Ω A T t φ := by
+  classical
+  rw [← _root_.Algebra.norm_eq_of_algEquiv (tensorProductEquivPiBaseChange K Ω A T),
+    TauCeti.Algebra.norm_pi]
+  simp
+
 section Extension
 
 attribute [local instance] Algebra.TensorProduct.rightAlgebra
@@ -297,6 +333,12 @@ theorem isFiniteSplit_tensorProduct_of_splits
       (AlgHom.natCard_of_splits F E Ω hΩ)
   exact _root_.Algebra.IsFiniteSplit.of_finrank_le_card_algHom
     (by rw [Module.finrank_baseChange, hcard])
+
+/-- A separably closed field `Ω` over `F` splits every finite separable extension of `F`. -/
+instance isFiniteSplit_tensorProduct_of_isSepClosed [IsSepClosed Ω] :
+    _root_.Algebra.IsFiniteSplit Ω (Ω ⊗[F] E) :=
+  isFiniteSplit_tensorProduct_of_splits F E Ω fun x ↦
+    IsSepClosed.splits_codomain _ (Algebra.IsSeparable.isSeparable F x)
 
 /-- For a finite separable extension `E/F` and a field `Ω` splitting its minimal polynomials,
 `tensorProductEquivPiOfSplits` identifies `E ⊗[F] Ω` with functions on the

@@ -415,9 +415,7 @@ theorem ae_tendsto_spectralMeasure_lift_wignerMatrix [Countable κ] [DecidableEq
   have hstar := (tendstoInStarMoments_iff_tendstoInMoments_of_isSelfAdjoint
     (fun n a ↦ (wignerMatrix_isHermitian (ξ a) (η a) ω (n + 1)).isSelfAdjoint) hσsa).2
     (hω.comp_tendsto (tendsto_add_atTop_nat 1))
-  refine (hp.map (StarPolynomial.lift σ)).tendsto_spectralMeasure_of_law_eq (φ := φ) rfl fun k ↦ ?_
-  simpa only [Nat.cast_add, Nat.cast_one, starDistribution_apply, map_pow, LinearMap.smul_apply,
-    traceLinearMap_apply, smul_eq_mul, Fintype.card_fin, PositiveLinearMap.coe_toLinearMap] using
-    hstar.tendsto_starDistribution (p ^ k)
+  refine TendstoInStarMoments.tendsto_spectralMeasure_lift_of_law_eq (φ := φ) ?_ hp rfl
+  simpa only [Fintype.card_fin] using hstar
 
 end TauCeti

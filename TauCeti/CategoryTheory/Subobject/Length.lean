@@ -12,7 +12,7 @@ public import Mathlib.CategoryTheory.Subobject.Lattice
 public import Mathlib.CategoryTheory.Subobject.NoetherianObject
 public import Mathlib.Order.KrullDimension
 import Mathlib.Order.OrderIsoNat
-import TauCeti.CategoryTheory.Endomorphism.Power
+import TauCeti.CategoryTheory.Endomorphism.Power.Basic
 
 /-!
 # The length of an object

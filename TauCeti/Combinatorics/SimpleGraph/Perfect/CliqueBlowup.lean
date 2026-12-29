@@ -46,4 +46,24 @@ theorem IsPerfect.exists_weighted_cover (hG : G.IsPerfect)
   rw [compl_compl] at hc
   exact hc.exists_weighted_cover
 
+/-- On a perfect induced subgraph, give each vertex a set of colours of the prescribed size,
+with adjacent vertices receiving disjoint sets. The colour sets are indexed by the original
+vertices and disjointness holds along every edge of the ambient graph. -/
+theorem IsPerfect.exists_multicoloring_induce {s : Set V} (hs : (G.induce s).IsPerfect)
+    (h : ∀ t : Finset V, ↑t ⊆ s → G.IsClique t → ∑ v ∈ t, w v ≤ k) :
+    ∃ P : V → Set (Fin k), (∀ v ∈ s, (P v).ncard = w v) ∧
+      ∀ ⦃u v⦄, G.Adj u v → Disjoint (P u) (P v) := by
+  have bound (t : Finset s) (ht : (G.induce s).IsClique t) : ∑ v ∈ t, w v.val ≤ k := by
+    have hcl := isClique_induce_iff.mp ht
+    simpa only [Finset.sum_map, Function.Embedding.subtype_apply] using
+      h _ t.map_subtype_subset (by rwa [Finset.coe_map])
+  obtain ⟨S, hS, hw⟩ := hs.exists_weighted_cover (w := fun v ↦ w v.val) bound
+  refine ⟨fun v ↦ {i | v ∈ Subtype.val '' S i}, ?_, ?_⟩
+  · intro v hv
+    simpa [hv] using hw ⟨v, hv⟩
+  · intro u v huv
+    apply Set.disjoint_left.mpr
+    rintro i ⟨a, ha, rfl⟩ ⟨b, hb, rfl⟩
+    exact hS i ha hb (Subtype.coe_ne_coe.mp huv.ne) (induce_adj.mpr huv)
+
 end SimpleGraph

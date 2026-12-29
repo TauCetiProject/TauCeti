@@ -45,6 +45,8 @@ mapped to a completion `F_v` of `F`, where it is the element attached to the bas
   `Representation.primitiveCentralIdempotent_ne_zero_of_baseChange`,
   `TauCeti.Representation.sum_primitiveCentralIdempotent_of_baseChange`: idempotence,
   nonvanishing and completeness for absolutely irreducible representations.
+* `Representation.orthogonalIdempotents_primitiveCentralIdempotent_of_isAbsolutelyIrreducible`:
+  pairwise inequivalent absolutely irreducible representations give orthogonal idempotents.
 * `Representation.asAlgebraHom_primitiveCentralIdempotent_of_isAbsolutelyIrreducible`: `e_ρ` acts
   on an absolutely irreducible `σ` as the identity when `ρ ≅ σ`, and as zero otherwise.
 
@@ -132,6 +134,23 @@ theorem asAlgebraHom_primitiveCentralIdempotent_of_isAbsolutelyIrreducible
   split_ifs at hv ⊢ <;> simpa using hv
 
 end IsAbsolutelyIrreducible
+
+/-- The central idempotents of pairwise inequivalent absolutely irreducible representations
+are orthogonal idempotents over the original field. -/
+theorem orthogonalIdempotents_primitiveCentralIdempotent_of_isAbsolutelyIrreducible
+    {ι : Type*} {V : ι → Type*} [∀ i, AddCommGroup (V i)] [∀ i, Module k (V i)]
+    (ρ : ∀ i, Representation k G (V i)) (hρ : ∀ i, (ρ i).IsAbsolutelyIrreducible)
+    (hind : Pairwise fun i j ↦ IsEmpty ((ρ i).Equiv (ρ j))) :
+    OrthogonalIdempotents fun i ↦ primitiveCentralIdempotent (ρ i) where
+  idem i := by
+    let L := AlgebraicClosure k
+    have := (hρ i).finiteDimensional
+    have := (isAbsolutelyIrreducible_baseChange_iff (K := L).mpr (hρ i)).isIrreducible
+    exact isIdempotentElem_primitiveCentralIdempotent_of_baseChange (ρ i) L
+  ortho i j hij := by
+    have := (hρ i).isIrreducible
+    have := (hρ j).isIrreducible
+    exact primitiveCentralIdempotent_mul_primitiveCentralIdempotent_eq_zero _ _ (hind hij)
 
 end Representation
 

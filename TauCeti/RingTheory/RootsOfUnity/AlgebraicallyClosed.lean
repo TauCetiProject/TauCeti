@@ -121,4 +121,26 @@ theorem rootsOfUnityPowOfDvd_surjective (k : Type*) [Field k] [IsSepClosed k] {n
     have : NeZero ((m / n : ℕ) : k) := ⟨Nat.cast_ne_zero.2 hd⟩
     exact IsSepClosed.exists_pow_nat_eq _ _
 
+variable {k : Type*} [Field k] [IsSepClosed k] {m n : ℕ} [NeZero n]
+
+/-- Over a separably closed field, for m dividing positive n, the kernel of the power
+transition consists of the m-th powers of n-th roots of unity. -/
+theorem ker_rootsOfUnityPowOfDvd (h : m ∣ n) :
+    (rootsOfUnityPowOfDvd (M := k) h).ker =
+      (powMonoidHom m : rootsOfUnity n k →* rootsOfUnity n k).range := by
+  ext ζ
+  rw [mem_ker_rootsOfUnityPowOfDvd_iff, MonoidHom.mem_range]
+  constructor
+  · intro hz
+    have hd := Nat.div_dvd_of_dvd h
+    obtain ⟨η, he⟩ := rootsOfUnityPowOfDvd_surjective k hd
+      ⟨ζ, (mem_rootsOfUnity _ _).mpr hz⟩
+    refine ⟨η, Subtype.ext ?_⟩
+    have he' := congrArg Subtype.val he
+    simpa only [coe_rootsOfUnityPowOfDvd_apply, Nat.div_div_self h (NeZero.ne n),
+      powMonoidHom_apply, SubmonoidClass.coe_pow] using he'
+  · rintro ⟨η, rfl⟩
+    rw [powMonoidHom_apply, SubmonoidClass.coe_pow, ← pow_mul, Nat.mul_div_cancel' h]
+    exact (mem_rootsOfUnity _ _).mp η.property
+
 end TauCeti

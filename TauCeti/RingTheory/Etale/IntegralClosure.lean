@@ -33,7 +33,7 @@ canonically isomorphic to the product over the maximal spectrum of `K ⊗[R] S` 
 closures of `A` in the field factors `(K ⊗[R] S) ⧸ m`.
 
 This is the step in the base change of unramified extensions of a discrete valuation ring
-(Stacks, Lemma 15.116.9 (0EXY)) identifying the integral closure in a factor of `L ⊗_K K'` with
+(Stacks, Lemma 15.117.9 (0EXY)) identifying the integral closure in a factor of `L ⊗_K K'` with
 a factor of the étale algebra `B ⊗_A A'`. Its key input is that smooth base change commutes with
 integral closure (Mathlib's `TensorProduct.toIntegralClosure_bijective_of_smooth`, Stacks 0CBF):
 an element of `K ⊗[R] S` that is integral over `R` comes from `S`
@@ -60,7 +60,7 @@ idempotent cutting out `L` keeps it integral.
 ## References
 
 * [Stacks Project, Lemma 10.147.5](https://stacks.math.columbia.edu/tag/0CBF).
-* [Stacks Project, Lemma 15.116.9](https://stacks.math.columbia.edu/tag/0EXY).
+* [Stacks Project, Lemma 15.117.9](https://stacks.math.columbia.edu/tag/0EXY).
 -/
 
 public section

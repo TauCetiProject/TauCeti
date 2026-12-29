@@ -20,6 +20,7 @@ import TauCeti.Analysis.Sobolev.WeakDeriv.Interval
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive
 import TauCeti.MeasureTheory.Measure.Haar.EuclideanSpace
+import TauCeti.Topology.ContinuousOn.Dense
 
 /-!
 # Continuous weakly differentiable maps are `ACL`
@@ -151,7 +152,7 @@ private theorem eventually_tsupport_bumpDiff_subset {α β s s' : ℝ} (hs : s �
 /-- A function continuous on `[α, β]` whose integrals against the bump differences centred at
 rational points of `(α, β)` eventually vanish is constant on `[α, β]`. -/
 private theorem eq_of_forall_integral_bumpDiff_smul_eq_zero [CompleteSpace F] {α β : ℝ}
-    (hαβ : α < β) {w : ℝ → F} (hw : ContinuousOn w (Icc α β)) (hwi : LocallyIntegrable w)
+    {w : ℝ → F} (hw : ContinuousOn w (Icc α β)) (hwi : LocallyIntegrable w)
     (h : ∀ s s' : ℚ, (s : ℝ) ∈ Ioo α β → (s' : ℝ) ∈ Ioo α β →
       ∀ᶠ k in atTop, ∫ t, bumpDiff k s s' t • w t = 0) :
     ∀ t ∈ Icc α β, w t = w α := by
@@ -170,26 +171,18 @@ private theorem eq_of_forall_integral_bumpDiff_smul_eq_zero [CompleteSpace F] {�
     filter_upwards [h s s' hs hs'] with k hk
     rw [← hk, ← integral_sub (hint s k) (hint s' k)]
     simp [bumpDiff, sub_smul]
-  obtain ⟨s₀, hs₀⟩ : ∃ s₀ : ℚ, (s₀ : ℝ) ∈ Ioo α β :=
-    let ⟨q, h₁, h₂⟩ := exists_rat_btwn hαβ
-    ⟨q, h₁, h₂⟩
   -- The rational points of `(α, β)` are dense in `[α, β]`.
-  have heq : EqOn w (fun _ ↦ w s₀) (Icc α β) := by
-    refine EqOn.of_subset_closure (s := Ioo α β ∩ range ((↑) : ℚ → ℝ)) ?_ hw continuousOn_const
-      (inter_subset_left.trans Ioo_subset_Icc_self) ?_
-    · rintro _ ⟨ht, s, rfl⟩
-      exact hrat s s₀ ht hs₀
-    · rw [← closure_Ioo hαβ.ne, ← closure_closure (s := Ioo α β ∩ _)]
-      exact closure_mono (Rat.denseRange_cast.open_subset_closure_inter isOpen_Ioo)
   intro t ht
-  rw [heq ht, heq (left_mem_Icc.2 hαβ.le)]
+  refine Dense.apply_eq_of_mem_Icc Rat.denseRange_cast hw ?_ ht
+  rintro _ ⟨s, rfl⟩ _ ⟨s', rfl⟩ hs hss' hs'
+  exact hrat s s' ⟨hs, hss'.trans_lt hs'⟩ ⟨hs.trans_le hss', hs'⟩
 
 /-- **The fundamental theorem of calculus from countably many tests.** Let `v` be continuous on
 `[α, β]` and integrable, and `G` integrable. If, for rational `s, s' ∈ (α, β)` and all large `k`,
 some antiderivative `ψ` of the bump difference, supported in `(α, β)`, satisfies the weak identity
 `∫ ψ' v = -∫ ψ G`, then `v` is the primitive of `G` on `[α, β]`. -/
 private theorem eq_add_intervalIntegral_of_forall_bumpDiff [CompleteSpace F] {α β : ℝ}
-    (hαβ : α < β) {v G : ℝ → F} (hv : ContinuousOn v (Icc α β)) (hvi : Integrable v)
+    {v G : ℝ → F} (hv : ContinuousOn v (Icc α β)) (hvi : Integrable v)
     (hG : Integrable G)
     (h : ∀ s s' : ℚ, (s : ℝ) ∈ Ioo α β → (s' : ℝ) ∈ Ioo α β → ∀ᶠ k in atTop,
       ∃ ψ : ℝ → ℝ, ContDiff ℝ ∞ ψ ∧ tsupport ψ ⊆ Ioo α β ∧ deriv ψ = bumpDiff k s s' ∧
@@ -197,7 +190,7 @@ private theorem eq_add_intervalIntegral_of_forall_bumpDiff [CompleteSpace F] {α
     ∀ t ∈ Icc α β, v t = v α + ∫ r in α..t, G r := by
   have hP : Continuous fun t ↦ ∫ r in α..t, G r := hG.continuous_primitive α
   have hPw := hasWeakLineDerivOn_intervalIntegral_left (a := α) (b := β) hG.integrableOn
-  have hW := eq_of_forall_integral_bumpDiff_smul_eq_zero (w := fun t ↦ v t - ∫ r in α..t, G r) hαβ
+  have hW := eq_of_forall_integral_bumpDiff_smul_eq_zero (w := fun t ↦ v t - ∫ r in α..t, G r)
     (hv.sub hP.continuousOn) (hvi.locallyIntegrable.sub hP.locallyIntegrable) fun s s' hs hs' ↦ by
       filter_upwards [h s s' hs hs'] with k ⟨ψ, hψ, hψs, hψd, hid⟩
       have hψc := hasCompactSupport_of_tsupport_subset_Ioo hψs
@@ -409,7 +402,7 @@ private theorem HasWeakLineDerivOn.ae_face_eq_add_intervalIntegral
   simp only [hQdef, indicator_coordinateBox_euclideanSpaceEquivProd_symm hyface] at hgy hyp
   have hint := (integrable_indicator_iff measurableSet_Icc).1 hgy
   refine ⟨hint, fun t ht ↦ ?_⟩
-  have key := eq_add_intervalIntegral_of_forall_bumpDiff hab
+  have key := eq_add_intervalIntegral_of_forall_bumpDiff
     (hucont.congr fun t ht ↦ indicator_of_mem ht _)
     ((integrable_indicator_iff measurableSet_Icc).2 (hucont.integrableOn_Icc)) hgy
     (fun s s' hs hs' ↦ by

@@ -5,26 +5,28 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.Distributions.Gaussian.MillsRatio
+public import TauCeti.Probability.Distributions.Gaussian.TruncatedMean
+public import TauCeti.Probability.Distributions.Gaussian.TailComparison
 import Mathlib.Analysis.Complex.ExponentialBounds
-import TauCeti.Analysis.SpecialFunctions.Gaussian.DecimalBounds
 
 /-!
-# A Gaussian half-tail comparison at nonpositive quantiles
+# Gaussian half-tail comparison
 
-Write `Φ` for the standard Gaussian distribution function. If `1 - Φ(q) = 2(1 - Φ(p))`
-and `q ≤ 0`, then `p² (4 exp(q² - p²) - 1) < log 4`. This is the nonpositive-quantile
-part of the scalar comparison used to control the exceptional large radial gap in the
-planar Gaussian width–perimeter inequality. The half-tail equation itself forces `p > 0`.
+If the standard Gaussian tail at `q` is twice its tail at `p`, then
+`p² (4 exp(q² - p²) - 1) < log 4`. This is the scalar comparison used to control the
+exceptional large radial gap in the planar Gaussian width–perimeter inequality.
 
-The two cases are separated by the ordering of the squared radii. When `q² ≤ p²`, a
-bound on the three-quarter quantile suffices. Otherwise the CDF reflection identity and
-the monotonicity of the Mills ratio control the exponential density ratio.
+Latała and Oleszkiewicz split the threshold `q` by sign and treat the positive case with
+finite numerical cutoffs. The argument here treats every real threshold at once.
+
+The median–mean estimate for the Gaussian conditioned above `q` gives
+`p ≤ gaussianHazard q`. Combining it with the logarithmic comparison of squared hazard
+rates proves the estimate without numerical cutoff certificates.
 
 ## References
 
-* R. Latała and K. Oleszkiewicz, *Gaussian measures of dilatations of convex symmetric sets*,
-  Ann. Probab. 27 (1999), 1922–1938, Lemma 13, Cases 1 and 2.
+* R. Latała and K. Oleszkiewicz, *Gaussian measures of dilatations of convex symmetric
+  sets*, Ann. Probab. 27 (1999), 1922–1938, Lemma 13.
 -/
 
 public section
@@ -33,107 +35,49 @@ open ProbabilityTheory Real
 
 namespace TauCeti.Probability
 
-private theorem cdf_two_fifths_lt_two_thirds :
-    cdf (gaussianReal 0 1) (2 / 5) < 2 / 3 := by
-  have h := cdf_gaussianReal_sub_half_le_mul_sum_range_two_mul_add_one
-    (r := 2 / 5) (by norm_num) (by norm_num) 0
-  norm_num [Finset.sum_range_succ, div_eq_mul_inv] at h
-  have hc := inv_sqrt_two_mul_pi_lt_d8
-  norm_num at hc
-  linarith
-
-private theorem millsRatio_two_fifths_lt_one : millsRatio (2 / 5) < 1 := by
-  have hΦ := mul_sum_range_two_mul_le_cdf_gaussianReal_sub_half
-    (r := 2 / 5) (by norm_num) (by norm_num) 1
-  norm_num [Finset.sum_range_succ, div_eq_mul_inv] at hΦ
-  have hφ : (√(2 * π))⁻¹ * (1 - (2 / 5 : ℝ) ^ 2 / 2) ≤
-      gaussianPDFReal 0 1 (2 / 5) := by
-    rw [gaussianPDFReal_zero_one]
-    exact mul_le_mul_of_nonneg_left (by linarith [add_one_le_exp (-((2 / 5 : ℝ) ^ 2 / 2))])
-      (by positivity)
-  norm_num at hφ
-  rw [millsRatio_def, div_lt_one (gaussianPDFReal_pos 0 1 _ one_ne_zero)]
-  have hc := inv_sqrt_two_mul_pi_gt_d8
-  norm_num at hc
-  linarith
-
-private theorem three_quarters_lt_cdf_679_div_1000 :
-    3 / 4 < cdf (gaussianReal 0 1) (679 / 1000) := by
-  have h := mul_sum_range_two_mul_le_cdf_gaussianReal_sub_half
-    (r := 679 / 1000) (by norm_num) (by norm_num) 2
-  norm_num [Finset.sum_range_succ, Nat.factorial, div_eq_mul_inv] at h
-  have hc := inv_sqrt_two_mul_pi_gt_d8
-  norm_num at hc
-  linarith
-
-private theorem sq_mul_four_mul_exp_sub_one_lt_of_sq_le {p q : ℝ}
-    (hp : 0 < p) (hq : q ≤ 0)
-    (h : 1 - cdf (gaussianReal 0 1) q = 2 * (1 - cdf (gaussianReal 0 1) p))
-    (hsq : q ^ 2 ≤ p ^ 2) :
+/-- **Gaussian half-tail comparison.** If the upper Gaussian tail at `p` is half the upper
+tail at `q`, then `p² (4 exp(q² - p²) - 1) < log 4`. The half-tail equation forces
+`0 < p` and `q < p`, so neither is a separate assumption. -/
+theorem sq_mul_four_mul_exp_sub_one_lt_log_four_of_half_tail {p q : ℝ}
+    (h : 1 - cdf (gaussianReal 0 1) q = 2 * (1 - cdf (gaussianReal 0 1) p)) :
     p ^ 2 * (4 * exp (q ^ 2 - p ^ 2) - 1) < log 4 := by
-  have hΦ := (strictMono_cdf_gaussianReal 0 one_ne_zero).monotone hq
-  rw [cdf_gaussianReal_self 0 one_ne_zero] at hΦ
-  have hp' : p < 679 / 1000 := by
-    apply (strictMono_cdf_gaussianReal 0 one_ne_zero).lt_iff_lt.mp
-    linarith [three_quarters_lt_cdf_679_div_1000]
-  have he : exp (q ^ 2 - p ^ 2) ≤ 1 := exp_le_one_iff.mpr (sub_nonpos.mpr hsq)
-  have hbound : p ^ 2 * (4 * exp (q ^ 2 - p ^ 2) - 1) ≤ 3 * p ^ 2 := by
-    nlinarith [mul_nonneg (sq_nonneg p) (sub_nonneg.mpr he)]
-  rw [log_four_eq]
-  nlinarith [log_two_gt_d9, (sq_lt_sq₀ hp.le (by norm_num)).mpr hp']
-
-private theorem four_mul_sq_mul_exp_lt_of_sq_lt {p q : ℝ}
-    (hp : 0 < p) (hq : q ≤ 0)
-    (h : 1 - cdf (gaussianReal 0 1) q = 2 * (1 - cdf (gaussianReal 0 1) p))
-    (hsq : p ^ 2 < q ^ 2) : 4 * p ^ 2 * exp (q ^ 2 - p ^ 2) < 1 := by
-  have hpq : p < -q :=
-    (sq_lt_sq₀ hp.le (neg_nonneg.mpr hq)).mp (by simpa using hsq)
-  have hΦ := (strictMono_cdf_gaussianReal 0 one_ne_zero) hpq
-  rw [cdf_gaussianReal_zero_one_neg] at hΦ
-  have hq' : 2 / 5 < -q := by
-    apply (strictMono_cdf_gaussianReal 0 one_ne_zero).lt_iff_lt.mp
-    rw [cdf_gaussianReal_zero_one_neg]
-    linarith [cdf_two_fifths_lt_two_thirds]
-  have hR : millsRatio (-q) < 1 :=
-    (strictAnti_millsRatio hq').trans millsRatio_two_fifths_lt_one
-  have hmass := sub_mul_gaussianPDFReal_le_cdf_gaussianReal_sub 0 1
-    (a := 0) (b := p) le_rfl hp.le
-  rw [cdf_gaussianReal_self 0 one_ne_zero, sub_zero] at hmass
-  have hφ : gaussianPDFReal 0 1 p =
-      exp ((q ^ 2 - p ^ 2) / 2) * gaussianPDFReal 0 1 q := by
-    simp only [gaussianPDFReal_zero_one]
-    rw [mul_left_comm, ← exp_add]
-    congr 2
-    ring
-  have htest : 2 * p * exp ((q ^ 2 - p ^ 2) / 2) ≤ millsRatio (-q) := by
-    apply (mul_le_mul_iff_left₀ (gaussianPDFReal_pos 0 1 q one_ne_zero)).mp
-    have hRφ := millsRatio_mul_gaussianPDFReal (-q)
-    rw [cdf_gaussianReal_zero_one_neg, gaussianPDFReal_zero_neg] at hRφ
-    rw [hφ] at hmass
-    nlinarith
-  have he : exp ((q ^ 2 - p ^ 2) / 2) ^ 2 = exp (q ^ 2 - p ^ 2) := by
-    rw [sq, ← exp_add]
-    congr 1
-    ring
-  have hs := (sq_lt_sq₀
-    (by positivity : 0 ≤ 2 * p * exp ((q ^ 2 - p ^ 2) / 2)) zero_le_one).mpr (htest.trans_lt hR)
-  rw [← he]
-  nlinarith
-
-/-- **Gaussian half-tail comparison at a nonpositive quantile.** If the upper Gaussian tail
-at `p` is half the upper tail at `q ≤ 0`, then `p² (4 exp(q² - p²) - 1) < log 4`.
-No positivity assumption on `p` is needed: the half-tail identity forces it. -/
-theorem sq_mul_four_mul_exp_sub_one_lt_log_four_of_half_tail_of_nonpos {p q : ℝ}
-    (h : 1 - cdf (gaussianReal 0 1) q = 2 * (1 - cdf (gaussianReal 0 1) p))
-    (hq : q ≤ 0) : p ^ 2 * (4 * exp (q ^ 2 - p ^ 2) - 1) < log 4 := by
-  have hp : 0 < p := by
-    apply (strictMono_cdf_gaussianReal 0 one_ne_zero).lt_iff_lt.mp
+  have hT := h.symm
+  have hpT : 0 < 1 - cdf (gaussianReal 0 1) p :=
+    sub_pos.mpr (cdf_gaussianReal_lt_one 0 one_ne_zero p)
+  have hqp : q < p := (strictMono_cdf_gaussianReal 0 one_ne_zero).lt_iff_lt.1 (by linarith)
+  have hp : 0 < p := (strictMono_cdf_gaussianReal 0 one_ne_zero).lt_iff_lt.1 (by
     rw [cdf_gaussianReal_self 0 one_ne_zero]
-    linarith [cdf_gaussianReal_pos 0 one_ne_zero q]
-  rcases le_or_gt (q ^ 2) (p ^ 2) with hsq | hsq
-  · exact sq_mul_four_mul_exp_sub_one_lt_of_sq_le hp hq h hsq
-  · have hb := four_mul_sq_mul_exp_lt_of_sq_lt hp hq h hsq
+    linarith [cdf_gaussianReal_pos 0 one_ne_zero q])
+  have hmean := le_gaussianHazard_of_two_mul_one_sub_cdf_eq hT
+  have hhazard := strictMono_gaussianHazard hqp
+  have hhazardq := gaussianHazard_pos q
+  have hratio : gaussianHazard p ^ 2 =
+      4 * exp (q ^ 2 - p ^ 2) * gaussianHazard q ^ 2 := by
+    have hφ : exp (q ^ 2 - p ^ 2) * gaussianPDFReal 0 1 q ^ 2 =
+        gaussianPDFReal 0 1 p ^ 2 := by
+      simp only [gaussianPDFReal_zero_one, mul_pow, ← exp_natCast_mul]
+      rw [mul_left_comm, ← exp_add]
+      congr 2
+      ring
+    rw [gaussianHazard_def, gaussianHazard_def, ← hT, div_pow, ← hφ]
+    generalize 1 - cdf (gaussianReal 0 1) p = T
+    ring
+  have hfactor : 0 ≤ 4 * exp (q ^ 2 - p ^ 2) - 1 := by
+    have hprod : 0 ≤ (4 * exp (q ^ 2 - p ^ 2) - 1) * gaussianHazard q ^ 2 := by
+      rw [sub_mul, one_mul, ← hratio]
+      exact sub_nonneg.mpr (pow_le_pow_left₀ hhazardq.le hhazard.le 2)
+    exact nonneg_of_mul_nonneg_left hprod (sq_pos_of_pos hhazardq)
+  have hlog := strictAnti_gaussianHazard_sq_add_two_mul_log hqp
+  dsimp only at hlog
+  rw [← hT, log_mul (by norm_num : (2 : ℝ) ≠ 0) hpT.ne'] at hlog
+  have hgap : gaussianHazard p ^ 2 - gaussianHazard q ^ 2 < log 4 := by
     rw [log_four_eq]
-    nlinarith [log_two_gt_d9, sq_nonneg p]
+    linarith
+  calc
+    p ^ 2 * (4 * exp (q ^ 2 - p ^ 2) - 1) ≤
+        gaussianHazard q ^ 2 * (4 * exp (q ^ 2 - p ^ 2) - 1) :=
+      mul_le_mul_of_nonneg_right (pow_le_pow_left₀ hp.le hmean 2) hfactor
+    _ = gaussianHazard p ^ 2 - gaussianHazard q ^ 2 := by rw [hratio]; ring
+    _ < log 4 := hgap
 
 end TauCeti.Probability

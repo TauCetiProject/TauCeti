@@ -101,7 +101,7 @@ theorem coordinateForm_comp_apply {ψ : V → M} {φ : W → V} {φ' : W →L[�
 theorem contDiffAt_coordinateForm {ψ : V → M} {w : V}
     (hψ : ContMDiffAt 𝓘(ℝ, V) J (n + 1) ψ w) : ContDiffAt ℝ n (g.coordinateForm ψ) w :=
   (TauCeti.Manifold.contMDiffAt_section_model_space_iff.1
-    (g.contMDiffAt_pullback hψ)).congr_of_eventuallyEq
+    (g.contMDiffAt_pullback hψ)).contDiffAt.congr_of_eventuallyEq
       (.of_eq (funext fun x ↦ by ext u v; exact g.coordinateForm_apply ψ x u v))
 
 end Bundle.ContMDiffRiemannianMetric

@@ -13,9 +13,14 @@ public import TauCeti.RingTheory.Valuation.Continuous.TopologicallyNilpotent
 
 Restricting a valuation to its characteristic subgroup discards values smaller than every
 characteristic value. If its open unit ball is a neighbourhood of zero, the resulting
-valuation is continuous. Moreover, horizontal restriction preserves any continuous pullback
-from a ring containing a topologically nilpotent unit. Thus an algebraic amalgam of continuous
-valuations on Tate rings can be made continuous without changing either factor valuation.
+valuation is continuous. Moreover, restricting to the characteristic subgroup of an ideal `I`
+preserves a continuous pullback along `f : R → S` as soon as every neighbourhood of zero of `R`
+contains a set whose image generates an ideal with `I` in its radical: for instance, a
+topologically nilpotent unit of `R`, or `R → S` an adic homomorphism of Huber rings and `I` an
+ideal of definition of `S`. This is the step used to make an algebraic amalgam of continuous
+valuations on Huber rings `B` and `C`, along adic structure maps `A → B` and `A → C`,
+continuous without changing either factor valuation; see
+`TauCeti.ValuationSpectrum.exists_spaPoint_completedTensor` for the full statement.
 
 ## References
 
@@ -61,20 +66,27 @@ end
 variable {R : Type*} [Ring R] [TopologicalSpace R]
   {Γ₀ : Type*} [LinearOrderedCommGroupWithZero Γ₀] {S : Type*} [CommRing S]
 
-/-- Horizontal restriction preserves a continuous pullback from a ring with a topologically
-nilpotent unit. In particular it preserves continuous valuations on either factor of a tensor
-product over a Tate ring, including valuations of higher rank. -/
+/-- **Horizontal restriction preserves continuous pullbacks.** Let `f : R → S` be a ring
+homomorphism from a topological ring along which `v` pulls back to a continuous valuation, and
+let `I` be an ideal of `S` such that every neighbourhood of zero of `R` contains a set `K` with
+`I ⊆ √(f(K) S)`. Then restricting `v` to the characteristic subgroup of `I` does not change
+`v ∘ f`. The hypothesis holds for a ring `R` containing a topologically nilpotent unit (take for
+`K` a single power of it, which generates the unit ideal), and for an adic homomorphism of Huber
+rings when `I` is an ideal of definition of `S`
+(`TauCeti.Huber.IsAdicHom.exists_subset_extendedIdealOfDefinition_le_radical`). -/
 theorem isEquiv_restrictToIdeal_comap (v : Valuation S Γ₀) (I : Ideal S)
     (hfg : ∃ J : Ideal S, J.FG ∧ I.radical = J.radical) (f : R →+* S)
-    (hv : (v.comap f).IsContinuous) {t : R} (ht : IsUnit t)
-    (htnil : IsTopologicallyNilpotent t) :
+    (hv : (v.comap f).IsContinuous)
+    (hI : ∀ U ∈ 𝓝 (0 : R), ∃ K ⊆ U, I ≤ (Ideal.span (f '' K)).radical) :
     ((v.restrictToIdeal I hfg).comap f).IsEquiv (v.comap f) := by
   have hkeep {a : R} (ha : v (f a) ≠ 0) : v.restrictToIdeal I hfg (f a) ≠ 0 := by
-    obtain ⟨n, hn⟩ := exists_pow_lt_of_isTopologicallyNilpotent
-      (((isContinuous_def.mp hv) a).mem_nhds (by simpa using pos_iff_ne_zero.mpr ha)) htnil
-    apply v.restrictToIdeal_ne_zero_of_le I hfg
-      (((ht.pow n).map f).map (v.restrictToIdeal I hfg).toMonoidWithZeroHom).ne_zero
-    simpa using hn.le
+    -- a set `K` of elements of value `< v (f a)` is admissible for `I` and dominated by `f a`
+    obtain ⟨K, hKU, hIK⟩ := hI _ (((isContinuous_def.mp hv) a).mem_nhds
+      (by simpa using pos_iff_ne_zero.mpr ha))
+    refine v.restrictToIdeal_ne_zero_of_isAdmissible I hfg
+      (hIK.trans (Ideal.radical_mono (Ideal.span_mono (Set.subset_insert _ _)))) ha ?_
+    rintro _ ⟨k, hk, rfl⟩
+    exact le_of_lt (by simpa using hKU hk)
   intro a b
   simp only [comap_apply, restrictToIdeal_le_iff]
   constructor
