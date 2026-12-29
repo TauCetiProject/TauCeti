@@ -10,7 +10,6 @@ public import TauCeti.AlgebraicGeometry.FormalScheme.Coherent.Basic
 public import TauCeti.AlgebraicGeometry.FormalScheme.Dimension
 public import TauCeti.AlgebraicGeometry.LineBundle.Ample
 
-import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.LocalBasis
 import TauCeti.Algebra.Homology.HomologicalComplex.Replacement
 import TauCeti.AlgebraicGeometry.LineBundle.GlobalGeneration.Ample
@@ -101,16 +100,13 @@ private lemma stalkwiseProjectiveDimensionLE_X₁ [X.sheaf.IsCoherentRing]
     stalkwiseProjectiveDimensionLE X n S.X₁ := by
   refine ⟨(SheafOfModules.isFinitePresentation X.ringCatSheaf).prop_of_isLimit_kernelFork
     hS.fIsKernel h₂.1 h₃.1, fun x ↦ ?_⟩
-  have := hS.mono_f
-  have := hS.epi_g
-  have hSx : (S.map (Modules.stalkFunctor X x)).ShortExact :=
-    { exact := (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).mpr
-        (SheafOfModules.exact_stalkMapCommRing_of_exact (R := X.sheaf) hS.exact x)
-      mono_f := (ModuleCat.mono_iff_injective _).mpr
-        ((SheafOfModules.mono_iff_forall_injective_stalkMapCommRing (R := X.sheaf) S.f).mp ‹_› x)
-      epi_g := (ModuleCat.epi_iff_surjective _).mpr
-        (SheafOfModules.stalkMapCommRing_surjective_of_epi (R := X.sheaf) S.g x) }
-  exact hSx.hasProjectiveDimensionLT_X₁ (n + 1) (h₂.2 x) (h₃.2 x)
+  -- instance search does not unfold `X.sheaf` to `X.presheaf`
+  have : (Modules.stalkFunctor X x).PreservesHomology :=
+    SheafOfModules.preservesHomology_stalkFunctor X.sheaf x
+  have := (Modules.stalkFunctor X x).preservesFiniteLimits_of_preservesHomology
+  have := (Modules.stalkFunctor X x).preservesFiniteColimits_of_preservesHomology
+  exact (hS.map_of_exact (Modules.stalkFunctor X x)).hasProjectiveDimensionLT_X₁ (n + 1) (h₂.2 x)
+    (h₃.2 x)
 
 /-- **Finite locally free resolutions of bounded complexes.** Let `X` be a regular formal scheme of
 finite dimension with coherent structure sheaf, for instance a locally noetherian one, and with the
