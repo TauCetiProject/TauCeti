@@ -210,12 +210,11 @@ theorem starProjection_pairedFrequencyCoupling_compLpL (ξ : ℂ)
 
 variable {x : ℂ → EuclideanSpace ℝ (Fin 4)}
 
-/-- **The slow component of the paired row.** For a continuous field `x` with `L∞` class `a`, let
-`Π` be the orthogonal projection onto the values of the kernel of `L_x` on `H¹`. Then the slow
-component of the paired row of the frozen normal model only sees the slow component of the normal
-slot: `Π (L_x* v + b_P(ξ) u) = b_P(ξ) (Π u)`. -/
-theorem starProjection_snd_sobolevFrequencyNormalModel (ξ : ℂ) (hx : Continuous x)
-    (hax : a =ᵐ[μ⊤] x)
+/-- **The slow component of the paired row.** For any `L∞` coefficient `a`, let `Π` be the
+orthogonal projection onto the values of the kernel of `L_a` on `H¹`. The slow component of the
+paired row depends only on the slow component of the normal slot:
+`Π (L_a* v + b_P(ξ) u) = b_P(ξ) (Π u)`. -/
+theorem starProjection_snd_sobolevFrequencyNormalModel (ξ : ℂ)
     [((Vortex.sobolevGaugeFixedOperator a).ker.map
       Vortex.sobolevFieldValues.toLinearMap).HasOrthogonalProjection]
     (y : (Fin 4 → W1p (volume : Measure ℂ) ⊤ 2) × (Fin 4 → W1p (volume : Measure ℂ) ⊤ 2)) :
@@ -227,7 +226,7 @@ theorem starProjection_snd_sobolevFrequencyNormalModel (ξ : ℂ) (hx : Continuo
           Vortex.sobolevFieldValues.toLinearMap).starProjection
           (Vortex.sobolevFieldValues y.1)) := by
   rw [snd_sobolevFrequencyNormalModel, map_add,
-    Vortex.starProjection_sobolevGaugeFixedAdjoint_eq_zero hx hax, zero_add,
+    Vortex.starProjection_sobolevGaugeFixedAdjoint_eq_zero, zero_add,
     starProjection_pairedFrequencyCoupling_compLpL]
 
 open ContinuousLinearMap in
@@ -499,7 +498,7 @@ theorem starProjection_fst_sobolevFrequencyNormalModelEquiv_symm {ξ : ℂ} (hξ
           Vortex.sobolevFieldValues.toLinearMap).starProjection f.snd) := by
   set y := (sobolevFrequencyNormalModelEquiv ξ hx hsol hlim hcov hax hξ).symm f
   rw [← sobolevFrequencyNormalModel_sobolevFrequencyNormalModelEquiv_symm_apply ξ hx hsol hlim hcov
-    hax hξ f, starProjection_snd_sobolevFrequencyNormalModel ξ hx.continuous hax,
+    hax hξ f, starProjection_snd_sobolevFrequencyNormalModel ξ,
     pairedFrequencyCoupling_inv_compLpL_apply hξ]
 
 /-- **The size of the slow part of the inverse.** In the setting of

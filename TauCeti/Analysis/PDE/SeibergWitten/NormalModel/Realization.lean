@@ -448,13 +448,7 @@ theorem sobolevFrequencyNormalModel_eq_add (a b : Lp (EuclideanSpace ℝ (Fin 4)
         (Vortex.gaugeFixedZerothOrder.holderL μ⊤ ∞ 2 2 (a - b) (Vortex.sobolevFieldValues y.1),
           adjoint (Vortex.gaugeFixedZerothOrder.holderL μ⊤ ∞ 2 2 (a - b))
             (Vortex.sobolevFieldValues y.2)) := by
-  have hZ : adjointRealCLM ∘L Vortex.gaugeFixedZerothOrder =
-      Vortex.gaugeFixedAdjointZerothOrder := by
-    ext1 w
-    rw [comp_apply, adjointRealCLM_apply]
-    ext1 v
-    rw [Vortex.adjoint_gaugeFixedZerothOrder_apply, Vortex.gaugeFixedAdjointZerothOrder_apply]
-  rw [adjoint_holderL_apply, hZ]
+  rw [adjoint_holderL_apply, Vortex.adjointRealCLM_comp_gaugeFixedZerothOrder]
   refine (WithLp.ext_iff _).2 (Prod.ext ?_ ?_) <;>
     simp only [WithLp.ofLp_fst, WithLp.ofLp_snd, WithLp.add_fst, WithLp.add_snd,
       WithLp.toLp_fst, WithLp.toLp_snd, fst_sobolevFrequencyNormalModel,
@@ -473,27 +467,19 @@ theorem inner_sobolevFrequencyNormalModel_sobolevPairValues
     (ξ : ℂ) (y z : H¹ × H¹) :
     ⟪sobolevFrequencyNormalModel a ξ y, S (sobolevPairValues z)⟫ =
       ⟪sobolevPairValues y, S (sobolevFrequencyNormalModel a (conj ξ) z)⟫ := by
-  have hzero := Vortex.inner_sobolevGaugeFixedOperator_sobolevFieldValues
-    (x := 0) continuous_zero (a := 0) (Lp.coeFn_zero _ _ _)
-  rw [sobolevFrequencyNormalModel_eq_add a 0, sobolevFrequencyNormalModel_eq_add a 0,
-    map_add, inner_add_left, inner_add_right]
-  congr 1
-  · simp only [LinearIsometryEquiv.withLpProdComm_apply, WithLp.prod_inner_apply,
-      WithLp.ofLp_fst, WithLp.ofLp_snd,
-      WithLp.toLp_fst, WithLp.toLp_snd, sobolevPairValues_apply,
-      fst_sobolevFrequencyNormalModel, snd_sobolevFrequencyNormalModel,
-      inner_sub_left, inner_add_left, inner_sub_right, inner_add_right]
-    rw [hzero,
-      real_inner_comm _ (Vortex.sobolevGaugeFixedAdjoint 0 y.2),
-      ← hzero z.1 y.2,
-      real_inner_comm _ (Vortex.sobolevGaugeFixedOperator 0 z.1),
-      ← adjoint_inner_right ((normalFrequencyCoupling ξ).compLpL 2 μ⊤),
-      ← adjoint_inner_right ((pairedFrequencyCoupling ξ).compLpL 2 μ⊤)]
-    simp only [adjoint_compLpL, adjoint_normalFrequencyCoupling, adjoint_pairedFrequencyCoupling]
-    abel
-  · simp only [LinearIsometryEquiv.withLpProdComm_apply, WithLp.prod_inner_apply,
-      WithLp.toLp_fst, WithLp.toLp_snd,
-      sobolevPairValues_apply, adjoint_inner_left, adjoint_inner_right]
+  simp only [LinearIsometryEquiv.withLpProdComm_apply, WithLp.prod_inner_apply,
+    WithLp.ofLp_fst, WithLp.ofLp_snd,
+    WithLp.toLp_fst, WithLp.toLp_snd, sobolevPairValues_apply,
+    fst_sobolevFrequencyNormalModel, snd_sobolevFrequencyNormalModel,
+    inner_sub_left, inner_add_left, inner_sub_right, inner_add_right]
+  rw [Vortex.inner_sobolevGaugeFixedOperator_sobolevFieldValues a,
+    real_inner_comm _ (Vortex.sobolevGaugeFixedAdjoint a y.2),
+    ← Vortex.inner_sobolevGaugeFixedOperator_sobolevFieldValues a z.1 y.2,
+    real_inner_comm _ (Vortex.sobolevGaugeFixedOperator a z.1),
+    ← adjoint_inner_right ((normalFrequencyCoupling ξ).compLpL 2 μ⊤),
+    ← adjoint_inner_right ((pairedFrequencyCoupling ξ).compLpL 2 μ⊤)]
+  simp only [adjoint_compLpL, adjoint_normalFrequencyCoupling, adjoint_pairedFrequencyCoupling]
+  abel
 
 /-- The zeroth-order coupling `(p, q) ↦ (-b_N(η) q, b_P(η) p)` on `L² ⊕₂ L²` at a fixed
 frequency `η`. -/
