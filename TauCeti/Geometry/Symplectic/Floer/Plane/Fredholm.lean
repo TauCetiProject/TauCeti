@@ -103,7 +103,7 @@ namespace TauCeti
 
 namespace Floer.PSSPlane
 
-variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
 
 /-- **`J` is bounded along `u`** when it is continuous along a continuous `u`, and equal on the end
 `‖w‖ > r` to a continuous family `J_q(t)` of period one while `u` takes values in a compact set. -/
