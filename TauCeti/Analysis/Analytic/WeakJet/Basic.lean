@@ -42,8 +42,9 @@ families, and jets intertwine the two actions.
 * `Submodule.smul_mem_weakJetFamilies` and `TauCeti.weakJet_smul`: stability under multiplication
   by analytic functions, and the Leibniz rule for the jets.
 * `Submodule.comp_mem_weakJetFamilies` and `TauCeti.weakJet_comp`: compatibility with linear maps.
-* `TauCeti.forall_weakJet_eq_zero_iff`: the first `n` jets in the direction `y`
-  vanish if and only if every `t ↦ ℓ (φ (a + t • y))` vanishes to order at least `n` at `0`.
+* `TauCeti.forall_weakJet_eq_zero_iff`: over a field of characteristic zero, the first `n` jets of
+  `φ` in the direction `y` vanish if and only if for every `ℓ ∈ L` the function
+  `t ↦ ℓ (φ (a + t • y))` vanishes to order at least `n` at `0`.
 -/
 
 public section
@@ -206,8 +207,9 @@ theorem weakJet_comp (hL : L.dualCoannihilator = ⊥) (hL' : L'.dualCoannihilato
     weakJet hL' a y n ⟨_, comp_mem_weakJetFamilies hT φ.property⟩ = T (weakJet hL a y n φ) :=
   (weakJet_eq_iff hL' y n _).2 fun ℓ hℓ ↦ apply_weakJet hL y n φ (hT ℓ hℓ)
 
-/-- The jets of order less than `n` in the direction `y` vanish if and only if every functional in
-`L` vanishes to order at least `n` along the line through `a` in this direction. -/
+/-- Over a field of characteristic zero, the jets of `φ` at `a` of order less than `n` in the
+direction `y` vanish if and only if for every `ℓ ∈ L` the function `t ↦ ℓ (φ (a + t • y))` vanishes
+to order at least `n` at `0`. -/
 theorem forall_weakJet_eq_zero_iff [CharZero 𝕜] (hL : L.dualCoannihilator = ⊥)
     (y : P) (n : ℕ) (φ : L.weakJetFamilies a) :
     (∀ i < n, weakJet hL a y i φ = 0) ↔
