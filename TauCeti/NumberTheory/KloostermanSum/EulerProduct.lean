@@ -8,7 +8,6 @@ module
 public import TauCeti.NumberTheory.KloostermanSum.Angle
 public import TauCeti.NumberTheory.KloostermanSum.Integrality
 import TauCeti.Algebra.BigOperators.GroupWithZero.Units
-import TauCeti.Algebra.Group.AddChar.Basic
 import TauCeti.FieldTheory.Finite.Irreducible
 import TauCeti.NumberTheory.LSeries.ClosedPoint
 import TauCeti.NumberTheory.LucasSequence.Specializations
@@ -44,24 +43,6 @@ open scoped ComplexConjugate PowerSeries Polynomial
 namespace TauCeti
 
 variable {F : Type*} [Field F] [Finite F]
-
-open _root_.Polynomial in
-/-- The root selected by the Kloosterman angle is an algebraic integer whenever the
-character is nontrivial and the frequencies are not both zero. -/
-theorem isIntegral_kloostermanRoot {ψ : AddChar F ℂ} (hψ : ψ ≠ 1) {a b : F}
-    (hab : a ≠ 0 ∨ b ≠ 0) : IsIntegral ℤ (ψ.kloostermanRoot a b) := by
-  classical
-  let O := integralClosure ℤ ℂ
-  let c : O := kloostermanSum 1 ψ.toIntegralClosure a b
-  have hc : (c : ℂ) = kloostermanSum 1 ψ a b := by
-    let := Fintype.ofFinite F
-    simp [c, O, kloostermanSum_def]
-  refine isIntegral_trans (A := O) _ ⟨X ^ 2 + (C c * X + C (Nat.card F : O)),
-    monic_X_pow_add ?_, ?_⟩
-  · exact (degree_add_le _ _).trans_lt (max_lt ((degree_C_mul_X_le _).trans_lt (by norm_num))
-      (degree_C_le.trans_lt (by norm_num)))
-  · have h := (sq_add_kloostermanSum_one_mul_add_card_eq_zero_iff hψ hab).mpr (Or.inl rfl)
-    simpa [eval₂_add, eval₂_mul, eval₂_pow, hc, add_assoc] using h
 
 section Local
 
@@ -202,9 +183,7 @@ theorem exists_intCast_eq_coeff_symPowerKloostermanMomentSeries (n : ℕ) :
     obtain ⟨P, -, rfl⟩ := Multiset.mem_map.mp hy
     exact isIntegral_localWeight k i P
   obtain ⟨Q, hQ⟩ := exists_map_eq_symPowerKloostermanMomentSeries p k
-  rw [← hQ, coeff_map, isIntegral_algebraMap_iff, IsIntegrallyClosed.isIntegral_iff] at hint
-  obtain ⟨z, hz⟩ := hint
-  exact ⟨z, by rw [← hQ, coeff_map, ← hz, eq_intCast, map_intCast]⟩
+  exact hint.mem_range_ratCast_iff.mp ⟨coeff n Q, by rw [← hQ, coeff_map, eq_ratCast]⟩
 
 end Series
 

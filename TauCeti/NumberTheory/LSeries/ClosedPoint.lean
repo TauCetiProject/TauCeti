@@ -25,16 +25,6 @@ open scoped Polynomial
 
 namespace TauCeti.Polynomial
 
-/-- Extend weights on monic irreducibles multiplicatively by unique factorization.
-The values of `w` on other polynomials are immaterial. -/
-theorem isMonicMultiplicative_prod_normalizedFactors {F : Type*} [CommRing F] [IsDomain F]
-    [NormalizationMonoid F] [UniqueFactorizationMonoid F[X]]
-    {R : Type*} [CommMonoid R] (w : F[X] → R) :
-    IsMonicMultiplicative (fun g ↦ ((normalizedFactors g).map w).prod) := by
-  rw [isMonicMultiplicative_iff]
-  refine ⟨by simp, fun g h hg hh ↦ ?_⟩
-  rw [normalizedFactors_mul hg.ne_zero hh.ne_zero, Multiset.map_add, Multiset.prod_add]
-
 variable {F : Type*} [Field F] [Finite F] {R : Type*} [CommRing R] [Algebra ℚ R]
 
 /-- The formal logarithm of the L-series of a multiplicative weight has coefficient
