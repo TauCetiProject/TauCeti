@@ -51,33 +51,36 @@ noncomputable section
 
 open CategoryTheory Opposite
 
-universe u
+universe u w w' w''
 
 namespace TauCeti.ELDatum.PeriodicSystem
 
-variable {O K B : Type*} {V : Type u} [CommRing O] [Field K] [Algebra O K] [Ring B] [Algebra K B]
+attribute [local instance 10] CommAlgCat.baseAlgebra
+attribute [local instance] CommAlgCat.baseScalarTower
+
+section IsLocallyIso
+
+variable {O K B V : Type*} [CommRing O] [Field K] [Algebra O K] [Ring B] [Algebra K B]
   [Algebra O B] [IsScalarTower O K B] [AddCommGroup V] [Module O V] [Module K V] [Module B V]
   [IsScalarTower O K V] [IsScalarTower O B V] {D : ELDatum O K B V}
   {R : Type u} [CommRing R] [Algebra O R]
-
-attribute [local instance 10] CommAlgCat.baseAlgebra
-attribute [local instance] CommAlgCat.baseScalarTower
 
 variable (J : GrothendieckTopology (CommAlgCat.{u} R)ᵒᵖ)
 
 /-- Two periodic systems over `R` are locally isomorphic for a topology `J` on the affine site of
 `R` if the `R`-algebras over which they become isomorphic cover the site. -/
-def IsLocallyIso (P Q : PeriodicSystem.{u, u} D R) : Prop :=
+def IsLocallyIso (P : PeriodicSystem.{u, w} D R) (Q : PeriodicSystem.{u, w'} D R) : Prop :=
   J.CoversTop fun A : {A : (CommAlgCat.{u} R)ᵒᵖ //
     Nonempty ((P.baseChange A.unop).Iso (Q.baseChange A.unop))} ↦ A.val
 
 /-- The definition of `IsLocallyIso`. -/
-theorem isLocallyIso_iff {P Q : PeriodicSystem.{u, u} D R} : IsLocallyIso J P Q ↔
-    J.CoversTop fun A : {A : (CommAlgCat.{u} R)ᵒᵖ //
+theorem isLocallyIso_iff {P : PeriodicSystem.{u, w} D R} {Q : PeriodicSystem.{u, w'} D R} :
+    IsLocallyIso J P Q ↔ J.CoversTop fun A : {A : (CommAlgCat.{u} R)ᵒᵖ //
       Nonempty ((P.baseChange A.unop).Iso (Q.baseChange A.unop))} ↦ A.val :=
   Iff.rfl
 
-variable {J} {P Q Q' Q'' : PeriodicSystem.{u, u} D R}
+variable {J} {P : PeriodicSystem.{u, w} D R} {Q : PeriodicSystem.{u, w'} D R}
+  {Q' : PeriodicSystem.{u, w''} D R}
 
 namespace IsLocallyIso
 
@@ -115,6 +118,15 @@ theorem mono {J' : GrothendieckTopology (CommAlgCat.{u} R)ᵒᵖ} (hJJ' : J ≤ 
   (isLocallyIso_iff J').2 fun X ↦ hJJ' X ((isLocallyIso_iff J).1 h X)
 
 end IsLocallyIso
+
+end IsLocallyIso
+
+variable {O K B : Type*} {V : Type u} [CommRing O] [Field K] [Algebra O K] [Ring B] [Algebra K B]
+  [Algebra O B] [IsScalarTower O K B] [AddCommGroup V] [Module O V] [Module K V] [Module B V]
+  [IsScalarTower O K V] [IsScalarTower O B V] {D : ELDatum O K B V}
+  {R : Type u} [CommRing R] [Algebra O R]
+
+variable {J : GrothendieckTopology (CommAlgCat.{u} R)ᵒᵖ} {P Q Q' Q'' : PeriodicSystem.{u, u} D R}
 
 variable (hJ : J ≤ CommAlgCat.fpqcTopology R)
 

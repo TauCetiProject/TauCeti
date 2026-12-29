@@ -216,6 +216,8 @@ theorem mapAlgHom_autPointsEquiv {S : Type u} [CommRing S] [Algebra O S] (g : R 
     (autPointsEquiv hϖ R f).mapAlgHom g = autPointsEquiv hϖ S (AlgHom.mapValue g f) :=
   Iso.ext_baseChange fun Λ v ↦ by
     rw [Iso.mapAlgHom_equiv_toBaseChange]
+    -- The vectors lie in the tensor products `S ⊗[O] Λ` by definition of the standard systems
+    -- (`baseChange_obj`), so the equations are composed, not rewritten.
     refine (D.latticeSystem.baseChangeMap_apply g Λ _).trans ?_
     rw [toBaseChange_apply, toBaseChange_apply]
     exact (autPointsEquiv_mapValue hϖ g f Λ v).symm

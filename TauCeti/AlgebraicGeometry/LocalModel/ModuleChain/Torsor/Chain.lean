@@ -60,7 +60,7 @@ noncomputable section
 
 open CategoryTheory IsLocalRing Opposite TauCeti.IntegralOrder TensorProduct
 
-universe u
+universe u w w'
 
 namespace TauCeti.ELDatum
 
@@ -69,22 +69,22 @@ open PeriodicSystem
 attribute [local instance 10] CommAlgCat.baseAlgebra
 attribute [local instance] CommAlgCat.baseScalarTower
 
-variable {O V : Type u} {K B : Type*} [CommRing O] [Field K] [Algebra O K] [Ring B]
-  [Algebra K B] [Algebra O B] [IsScalarTower O K B] [AddCommGroup V] [Module O V] [Module K V]
-  [Module B V] [IsScalarTower O K V] [IsScalarTower O B V] {D : ELDatum O K B V}
-
 section Localization
 
+variable {O K B V : Type*} [CommRing O] [Field K] [Algebra O K] [Ring B] [Algebra K B]
+  [Algebra O B] [IsScalarTower O K B] [AddCommGroup V] [Module O V] [Module K V] [Module B V]
+  [IsScalarTower O K V] [IsScalarTower O B V] {D : ELDatum O K B V}
 variable {R : Type u} [CommRing R] [Algebra O R]
 
 /-- Two periodic systems over `R` become isomorphic over the `R`-algebra `A`. Here `A` is an algebra
 over `O` through `R`. -/
-private def IsIsoOver (P Q : PeriodicSystem.{u, u} D R) (A : CommAlgCat.{u} R) : Prop :=
+private def IsIsoOver (P : PeriodicSystem.{u, w} D R) (Q : PeriodicSystem.{u, w'} D R)
+    (A : CommAlgCat.{u} R) : Prop :=
   Nonempty ((P.baseChange A).Iso (Q.baseChange A))
 
 /-- If a chain becomes isomorphic to the standard chain over an `A`-algebra `A'`, for some structure
 of an `O`-algebra on `A'`, then it does so for the structure given by `R`. -/
-private theorem isIsoOver_standard_of_iso (M : ModuleChain.{u, u} D R) (A A' : CommAlgCat.{u} R)
+private theorem isIsoOver_standard_of_iso (M : ModuleChain.{u, w} D R) (A A' : CommAlgCat.{u} R)
     [Algebra A A'] [IsScalarTower R A A'] {i : Algebra O A'} [IsScalarTower O A A']
     (e : ((M.toPeriodicSystem.baseChange A).baseChange A').Iso (D.standard A')) :
     IsIsoOver (D.standard R) M.toPeriodicSystem A' := by
@@ -96,7 +96,27 @@ private theorem isIsoOver_standard_of_iso (M : ModuleChain.{u, u} D R) (A A' : C
   exact ⟨(D.latticeSystem.baseChangeTowerIso R A').trans <| e.symm.trans <|
     M.toPeriodicSystem.baseChangeTowerIso A A'⟩
 
+/-- **Chains of modules are locally standard**: for a topology finer than the Zariski topology, a
+chain of modules over `R` is locally isomorphic to the standard chain. -/
+theorem ModuleChain.isLocallyIso_standard [IsFractionRing O K] [IsDomain O]
+    [IsDiscreteValuationRing O] [HenselianRing O (maximalIdeal O)] {ϖ : D.normalizer}
+    (hϖ : IsUniformizer D.order ϖ) {J : GrothendieckTopology (CommAlgCat.{u} R)ᵒᵖ}
+    (hZ : CommAlgCat.zariskiTopology R ≤ J) (M : ModuleChain.{u, w} D R) :
+    IsLocallyIso J (D.standard R) M.toPeriodicSystem := by
+  refine (isLocallyIso_iff J).2 fun X ↦ hZ _ ?_
+  refine CommAlgCat.mem_zariskiTopology_iff_forall_isMaximal.2 fun m hm ↦ ?_
+  obtain ⟨f, hf, ⟨e⟩⟩ := (M.baseChange X.unop).exists_iso_standard hϖ ⟨m, hm.isPrime⟩
+  -- The periodic system of `M.baseChange X.unop` is the extension of scalars of that of `M`
+  -- (`baseChange_toPeriodicSystem`).
+  rw [baseChange_toPeriodicSystem, baseChange_toPeriodicSystem] at e
+  exact ⟨f, hf, ⟨⟨.op (.of R (Localization.Away f)),
+    isIsoOver_standard_of_iso M X.unop (.of R (Localization.Away f)) e⟩, ⟨𝟙 _⟩⟩⟩
+
 end Localization
+
+variable {O V : Type u} {K B : Type*} [CommRing O] [Field K] [Algebra O K] [Ring B]
+  [Algebra K B] [Algebra O B] [IsScalarTower O K B] [AddCommGroup V] [Module O V] [Module K V]
+  [Module B V] [IsScalarTower O K V] [IsScalarTower O B V] {D : ELDatum O K B V}
 
 section PointsSheaf
 
@@ -177,10 +197,11 @@ theorem autPointsPresheafIso_inv_app_apply (X : (CommAlgCat.{u} R)ᵒᵖᵒᵖ)
     (e : ((D.standard R).baseChange X.unop.unop).Iso ((D.standard R).baseChange X.unop.unop)) :
     (autPointsPresheafIso hϖ R).inv.app X e = (autPointsEquiv hϖ X.unop.unop).symm
       ((D.latticeSystem.baseChangeTowerIso R X.unop.unop).autCongr e) :=
+  have h : (D.latticeSystem.baseChangeTowerIso R X.unop.unop).symm.autCongr.symm =
+      (D.latticeSystem.baseChangeTowerIso R X.unop.unop).autCongr := by
+    rw [Iso.autCongr_symm, Iso.symm_symm]
   -- the component is the inverse of the composite of the two equivalences by definition
-  congrArg (autPointsEquiv hϖ X.unop.unop).symm <| show
-      (D.latticeSystem.baseChangeTowerIso R X.unop.unop).symm.autCongr.symm e = _ by
-    rw [Iso.autCongr_symm_apply, Iso.autCongr_apply, Iso.symm_symm]
+  congrArg (autPointsEquiv hϖ X.unop.unop).symm (DFunLike.congr_fun h e)
 
 @[simp]
 theorem autPointsSheafIso_hom_hom :
@@ -193,17 +214,6 @@ theorem autPointsSheafIso_inv_hom :
   (rfl)
 
 namespace ModuleChain
-
-include hϖ hZ in
-/-- **Chains of modules are locally standard**: for a topology finer than the Zariski topology, a
-chain of modules over `R` is locally isomorphic to the standard chain. -/
-theorem isLocallyIso_standard (M : ModuleChain.{u, u} D R) :
-    IsLocallyIso J (D.standard R) M.toPeriodicSystem := by
-  refine (isLocallyIso_iff J).2 fun X ↦ hZ _ ?_
-  refine CommAlgCat.mem_zariskiTopology_iff_forall_isMaximal.2 fun m hm ↦ ?_
-  obtain ⟨f, hf, ⟨e⟩⟩ := (M.baseChange X.unop).exists_iso_standard hϖ ⟨m, hm.isPrime⟩
-  exact ⟨f, hf, ⟨⟨.op (.of R (Localization.Away f)),
-    isIsoOver_standard_of_iso M X.unop (.of R (Localization.Away f)) e⟩, ⟨𝟙 _⟩⟩⟩
 
 /-- **The torsor of a chain of modules**: the sheaf `A ↦ Isom(A ⊗ (R ⊗ Λ), A ⊗ M_Λ)` of
 isomorphisms with the standard chain, a torsor under the automorphism group scheme of the standard

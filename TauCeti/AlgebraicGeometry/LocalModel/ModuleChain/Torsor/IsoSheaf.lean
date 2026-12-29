@@ -63,15 +63,15 @@ universe u w w'
 
 namespace TauCeti.ELDatum.PeriodicSystem
 
-variable {O K B : Type*} {V : Type u} [CommRing O] [Field K] [Algebra O K] [Ring B] [Algebra K B]
-  [Algebra O B] [IsScalarTower O K B] [AddCommGroup V] [Module O V] [Module K V] [Module B V]
-  [IsScalarTower O K V] [IsScalarTower O B V] {D : ELDatum O K B V}
-  {R : Type u} [CommRing R] [Algebra O R]
-
 attribute [local instance 10] CommAlgCat.baseAlgebra
 attribute [local instance] CommAlgCat.baseScalarTower
 
 section Descent
+
+variable {O K B V : Type*} [CommRing O] [Field K] [Algebra O K] [Ring B] [Algebra K B]
+  [Algebra O B] [IsScalarTower O K B] [AddCommGroup V] [Module O V] [Module K V] [Module B V]
+  [IsScalarTower O K V] [IsScalarTower O B V] {D : ELDatum O K B V}
+  {R : Type u} [CommRing R] [Algebra O R]
 
 variable {X : (CommAlgCat.{u} R)ᵒᵖ} {W : Sieve X} (hW : W ∈ CommAlgCat.fpqcTopology R X)
 include hW
@@ -162,6 +162,11 @@ theorem Iso.existsUnique_mapAlgHom_eq_of_mem_fpqcTopology {P Q : PeriodicSystem.
 end Descent
 
 section Sheaf
+
+variable {O K B : Type*} {V : Type u} [CommRing O] [Field K] [Algebra O K] [Ring B] [Algebra K B]
+  [Algebra O B] [IsScalarTower O K B] [AddCommGroup V] [Module O V] [Module K V] [Module B V]
+  [IsScalarTower O K V] [IsScalarTower O B V] {D : ELDatum O K B V}
+  {R : Type u} [CommRing R] [Algebra O R]
 
 variable {J : GrothendieckTopology (CommAlgCat.{u} R)ᵒᵖ}
 

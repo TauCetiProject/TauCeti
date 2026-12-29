@@ -110,8 +110,8 @@ theorem TauCeti.HopfAlgebra.restrictScalars_pointsFunctor_map_apply {k : Type w}
     ((CommAlgCat.restrictScalars.{u} (algebraMap k R)).op.op ⋙ unopUnop _ ⋙
       pointsFunctor (R := k) (H := H)).map f x =
         AlgHom.mapValue (f.unop.unop.hom.restrictScalars k) x :=
-  -- By definition, `CommAlgCat.restrictScalars` equips an `R`-algebra with the `k`-algebra structure
-  -- `CommAlgCat.baseAlgebra` and sends a map `g` to `g.restrictScalars k`.
+  -- By definition, `CommAlgCat.restrictScalars` equips an `R`-algebra with the structure
+  -- `CommAlgCat.baseAlgebra` of a `k`-algebra, and sends a map `g` to `g.restrictScalars k`.
   pointsFunctor_map_eq_mapValue
     ((CommAlgCat.restrictScalars.{u} (algebraMap k R)).map f.unop.unop) x
 

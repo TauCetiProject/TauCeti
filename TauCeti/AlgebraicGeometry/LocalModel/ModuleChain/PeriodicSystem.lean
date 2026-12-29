@@ -506,9 +506,17 @@ theorem autCongr_apply (e : P.Iso Q) (f : P.Iso P) : e.autCongr f = e.symm.trans
   (rfl)
 
 @[simp]
-theorem autCongr_symm_apply (e : P.Iso Q) (f : Q.Iso Q) :
-    e.autCongr.symm f = e.trans (f.trans e.symm) :=
-  (rfl)
+theorem autCongr_refl : (refl P).autCongr = .refl (P.Iso P) :=
+  MulEquiv.ext fun f ↦ by simp
+
+@[simp]
+theorem autCongr_symm (e : P.Iso Q) : e.autCongr.symm = e.symm.autCongr :=
+  MulEquiv.ext fun f ↦ e.autCongr.injective <| by simp
+
+@[simp]
+theorem autCongr_trans (e : P.Iso Q) (e' : Q.Iso T) :
+    e.autCongr.trans e'.autCongr = (e.trans e').autCongr :=
+  MulEquiv.ext fun f ↦ by simp
 
 end Iso
 
@@ -640,6 +648,8 @@ theorem Iso.baseChange_equiv_tmul {Q : PeriodicSystem.{u, w'} D R} (e : P.Iso Q)
 /-- The map `M_Λ → S ⊗ M_Λ`, `m ↦ 1 ⊗ m`, into the extension of scalars of a periodic system. -/
 noncomputable def toBaseChange (Λ : D.Lattice) :
     P.obj Λ →ₛₗ[algebraMap R S] (P.baseChange S).obj Λ :=
+  -- The module `(P.baseChange S).obj Λ` is `S ⊗[R] P.obj Λ` by definition (`baseChange_obj`), here
+  -- and below.
   mkSemilinear R S
 
 theorem toBaseChange_apply (Λ : D.Lattice) (m : P.obj Λ) :
@@ -671,6 +681,8 @@ theorem toBaseChange_periodicity (b : D.normalizer) (Λ : D.Lattice) (m : P.obj 
 theorem smul_toBaseChange (Λ : D.Lattice) (s : S) (m : P.obj Λ) :
     s • P.toBaseChange S Λ m = s ⊗ₜ[R] m := by
   rw [toBaseChange_apply]
+  -- The scalar multiplication is that of `S ⊗[R] P.obj Λ` only by definition (`baseChange_obj`), so
+  -- the equations are composed, not rewritten.
   exact (smul_tmul' s 1 m).trans (congrArg (· ⊗ₜ[R] m) (mul_one s))
 
 variable {P S} in
@@ -679,6 +691,7 @@ variable {P S} in
 theorem baseChange_induction {Λ : D.Lattice} {motive : (P.baseChange S).obj Λ → Prop}
     (smul : ∀ (s : S) (m : P.obj Λ), motive (s • P.toBaseChange S Λ m))
     (add : ∀ x y, motive x → motive y → motive (x + y)) (x : (P.baseChange S).obj Λ) : motive x :=
+  -- The vector `x` lies in `S ⊗[R] P.obj Λ` by definition (`baseChange_obj`).
   TensorProduct.inductionOn (motive := motive) x
     (fun s m ↦ P.smul_toBaseChange S Λ s m ▸ smul s m) add
 

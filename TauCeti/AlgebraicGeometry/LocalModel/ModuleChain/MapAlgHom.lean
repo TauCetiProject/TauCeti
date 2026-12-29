@@ -71,7 +71,7 @@ variable (P : PeriodicSystem.{u, w} D R)
 system along `R → S` and `R → S'`, for a homomorphism `g : S → S'` of `R`-algebras. -/
 def baseChangeMap (g : S →ₐ[R] S') (Λ : D.Lattice) :
     (P.baseChange S).obj Λ →ₛₗ[(g : S →+* S')] (P.baseChange S').obj Λ :=
-  -- `(P.baseChange S).obj Λ` is `S ⊗[R] P.obj Λ` by definition (`baseChange_obj`)
+  -- `(P.baseChange S).obj Λ` is `S ⊗[R] P.obj Λ` by definition (`baseChange_obj`), here and below
   (LinearMap.id : P.obj Λ →ₗ[R] P.obj Λ).baseChangeₛₗ g.commutes
 
 theorem baseChangeMap_apply (g : S →ₐ[R] S') (Λ : D.Lattice) (x : S ⊗[R] P.obj Λ) :
@@ -91,6 +91,8 @@ theorem baseChangeMap_toBaseChange (g : S →ₐ[R] S') (Λ : D.Lattice) (m : P.
 @[simp]
 theorem baseChangeMap_id (Λ : D.Lattice) (x : (P.baseChange S).obj Λ) :
     P.baseChangeMap (.id R S) Λ x = x :=
+  -- The vector `x` lies in `S ⊗[R] P.obj Λ` by definition (`baseChange_obj`), so the equations are
+  -- composed, not rewritten.
   (P.baseChangeMap_apply (.id R S) Λ x).trans (LinearMap.rTensor_id_apply (P.obj Λ) S x)
 
 @[simp]
