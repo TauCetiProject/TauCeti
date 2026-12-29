@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.GroupScheme.Mumford.Class
 public import TauCeti.AlgebraicGeometry.GroupScheme.Mumford.Kernel
 public import TauCeti.AlgebraicGeometry.LineBundle.Finite.Pullback
+import TauCeti.AlgebraicGeometry.LineBundle.Cube.Finite
 
 /-!
 # Ample classes in the kernel of the Mumford correspondence
@@ -68,9 +69,8 @@ theorem isFinite_hom_of_isAmple_of_mem_ker_mumfordClass [IsProper G.hom]
     IsFinite G.hom := by
   have hinv := pullback_zpow_id_of_mem_ker_mumfordClass hc (-1)
   rw [zpow_neg_one, ← GrpObj.inv_eq_inv] at hinv
-  have : IsIso ι[G].left := (Over.forget S).map_isIso ι[G]
   -- `c · [-1]^*c` is ample, and it is the class `π^*(e^*c)²` pulled back from `S`.
-  have hmul := ha.mul ((LineBundleClass.isAmple_pullback_iff_of_isIso ι[G].left c).mpr ha)
+  have hmul := ha.mul_pullback_inv_left
   rw [hinv, zpow_neg_one, mul_inv_cancel_left, ← LineBundleClass.pullback_zpow] at hmul
   exact G.hom.isFinite_of_isAmple_pullback hmul
 
