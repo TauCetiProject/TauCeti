@@ -36,6 +36,8 @@ with each other. The permutations obtained from `σ` by applying them repeatedly
   positions, starting with the position `i`.
 * `Equiv.Perm.disjoint_or_minMaxBlock_subset`: two such blocks are disjoint or nested.
 * `Equiv.Perm.isLeast_or_isGreatest_minMaxBlock`: the letter `σ i` is an extreme one of its block.
+* `Equiv.Perm.apply_mem_lowerBounds_union_upperBounds_minMaxBlock`: the letter of a vertex above the
+  vertex `σ i` is a lower or an upper bound of the block of `σ i`.
 * `Equiv.Perm.minMaxShift_apply_lt_minMaxShift_apply_iff`: the operator `ψ_i` keeps the order of the
   letters of the block other than `σ i`. By `Equiv.Perm.minMaxShift_apply`,
   `Finset.isGreatest_extremeShift_apply_self` and `Finset.isLeast_extremeShift_apply_self`, it
@@ -63,6 +65,10 @@ with each other. The permutations obtained from `σ` by applying them repeatedly
   involution and of the commutation follow `minMaxTree_psiShift_mul`, `psi_psi` and `psi_comm`.
   There a vertex is found by its label; here it is found by its position, and two sets `R` are
   compared through the intervals of positions which they occupy.
+* `Equiv.Perm.apply_mem_lowerBounds_union_upperBounds_minMaxBlock` corresponds to
+  `forall_rightBlock_lt_or_gt_of_left` and `forall_rightBlock_lt_or_gt_of_right` in
+  `PsiOperator.lean` there, which give strict inequalities for the letters next to the block. Here
+  the inequalities are weak, and they hold for all vertices above `σ i`.
 -/
 
 public section
@@ -93,14 +99,20 @@ theorem mem_minMaxBlock_iff {v : Fin n} :
 @[simp]
 theorem apply_self_mem_minMaxBlock : σ i ∈ σ.minMaxBlock i := mem_insert_self _ _
 
+/-- The vertex of the min-max tree at the position `i` has the label `σ i`. -/
+private theorem getElem_inorderSubtrees_minMaxTree :
+    (ofFn σ).minMaxTree.inorderSubtrees[(i : ℕ)]'(by simp) =
+      node (σ i) ((ofFn σ).minMaxTree.inorderSubtrees[(i : ℕ)]'(by simp)).left
+        ((ofFn σ).minMaxTree.inorderSubtrees[(i : ℕ)]'(by simp)).right := by
+  simpa only [inorder_minMaxTree, List.getElem_ofFn] using
+    getElem_inorderSubtrees (ofFn σ).minMaxTree (i := i) (by simp)
+
 /-- The vertex of the min-max tree at the position `i`. -/
 private theorem node_mem_inorderSubtrees :
     node (σ i) ((ofFn σ).minMaxTree.inorderSubtrees[(i : ℕ)]'(by simp)).left
       ((ofFn σ).minMaxTree.inorderSubtrees[(i : ℕ)]'(by simp)).right ∈
-        (ofFn σ).minMaxTree.inorderSubtrees := by
-  have h := getElem_inorderSubtrees (ofFn σ).minMaxTree (i := i) (by simp)
-  simp only [inorder_minMaxTree, List.getElem_ofFn] at h
-  exact h ▸ getElem_mem _
+        (ofFn σ).minMaxTree.inorderSubtrees :=
+  σ.getElem_inorderSubtrees_minMaxTree i ▸ getElem_mem _
 
 /-- The letter `σ i` is not a label of its right subtree, and the labels of this subtree are
 distinct. -/
@@ -145,6 +157,26 @@ theorem isLeast_or_isGreatest_minMaxBlock :
       fun h ↦ ⟨by simp, fun v hv ↦ ?_⟩ <;>
   obtain rfl | hv := List.mem_cons.1 ((σ.mem_minMaxBlock_iff i).1 hv)
   exacts [le_rfl, h.2 v hv, le_rfl, h.2 v hv]
+
+/-- If the vertex `σ i` of the min-max tree of `σ` lies below the vertex `σ j`, then `σ j` is a
+lower or an upper bound of the block of `σ i`. -/
+theorem apply_mem_lowerBounds_union_upperBounds_minMaxBlock {i j : Fin n}
+    (h : (ofFn σ).minMaxTree.inorderSubtrees[(i : ℕ)]'(by simp) ∈
+        ((ofFn σ).minMaxTree.inorderSubtrees[(j : ℕ)]'(by simp)).left.inorderSubtrees ∨
+      (ofFn σ).minMaxTree.inorderSubtrees[(i : ℕ)]'(by simp) ∈
+        ((ofFn σ).minMaxTree.inorderSubtrees[(j : ℕ)]'(by simp)).right.inorderSubtrees) :
+    σ j ∈ lowerBounds (σ.minMaxBlock i : Set (Fin n)) ∪ upperBounds (σ.minMaxBlock i) := by
+  have hmem {t : BinaryTree (Fin n)}
+      (ht : (ofFn σ).minMaxTree.inorderSubtrees[(i : ℕ)]'(by simp) ∈ t.inorderSubtrees) :
+      ∀ v ∈ σ.minMaxBlock i, v ∈ t.inorder := fun v hv ↦ by
+    rw [getElem_inorderSubtrees_minMaxTree] at ht
+    exact (cons_inorder_infix_of_node_mem_inorderSubtrees ht).subset
+      ((σ.mem_minMaxBlock_iff i).1 hv)
+  have hsub v (hv : v ∈ σ.minMaxBlock i) := h.imp (hmem · v hv) (hmem · v hv)
+  exact (forall_lt_and_le_or_forall_gt_and_ge_of_node_mem_inorderSubtrees_minMaxTree
+    (σ.node_mem_inorderSubtrees j)).imp
+      (fun h v hv ↦ (hsub v hv).elim (fun hv ↦ (h.1 v hv).le) (h.2 v))
+      fun h v hv ↦ (hsub v hv).elim (fun hv ↦ (h.1 v hv).le) (h.2 v)
 
 /-- The operator `ψ_i`. The letter `σ i` is the least or the greatest element of its block
 `σ.minMaxBlock i`. The operator puts the other extreme element of the block at the position `i`, and

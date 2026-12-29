@@ -38,6 +38,10 @@ These permutations relabel the min-max trees of permutations, see
 * `Finset.strictMonoOn_extremeShift`: the other elements of `V` keep their order.
 * `Finset.extremeShift_extremeShift_apply_self`: shifting back is the inverse permutation.
 * `Finset.extremeShift_map`: shifts are compatible with bijections that are increasing on `V`.
+* `Finset.extremeShift_apply_lt_extremeShift_apply_self_iff`: the comparison of the extreme element
+  with the other elements of `V` is reversed.
+* `StrictMonoOn.extremeShift_union`: a set on which the shift is strictly increasing can be enlarged
+  by the lower and upper bounds of `V` outside `V`.
 
 ## References
 
@@ -50,6 +54,10 @@ These permutations relabel the min-max trees of permutations, see
   AxiomMath/EnumerativeCombinatorics by Colin Defant (Apache-2.0), commit
   21382f1a5df31de0b713e59fd2bd0f8318cd6bfa, where the elements are those of `Fin n`. The proof of
   `Finset.extremeShift_map` follows that of `blockShift_image`.
+* `Finset.extremeShift_apply_lt_extremeShift_apply_self_iff` and `StrictMonoOn.extremeShift_union`
+  correspond to `blockShift_lt_blockShift_apply_self_iff`, `blockShift_lt_iff_of_separated` and
+  `lt_blockShift_iff_of_separated` in
+  `EnumerativeCombinatorics/Permutation/CDIndex/PsiOperator.lean` there.
 -/
 
 public section
@@ -171,5 +179,37 @@ theorem extremeShift_map {β : Type*} [LinearOrder β] {e : α ≃ β} (he : Str
   split_ifs
   · rw [← permCongrHom_coe, map_inv]
   · rfl
+
+/-- The shift of an extreme element `a` of `V` reverses the comparison of `a` with the other
+elements of `V`. -/
+theorem extremeShift_apply_lt_extremeShift_apply_self_iff
+    (h : IsLeast (V : Set α) a ∨ IsGreatest (V : Set α) a) (hv : v ∈ V) (hva : v ≠ a) :
+    V.extremeShift a v < V.extremeShift a a ↔ a < v := by
+  have hv' := extremeShift_apply_mem_iff (a := a).2 hv
+  obtain h | h := h
+  · exact iff_of_true (((isGreatest_extremeShift_apply_self h).2 hv').lt_of_ne <|
+      (V.extremeShift a).injective.ne hva) ((h.2 hv).lt_of_ne' hva)
+  · exact iff_of_false ((isLeast_extremeShift_apply_self h).2 hv').not_gt (h.2 hv).not_gt
+
+/-- If the shift is strictly increasing on a set `W`, then it is strictly increasing on the union of
+`W` and the set of the lower and upper bounds of `V` that do not belong to `V`. -/
+theorem _root_.StrictMonoOn.extremeShift_union {W : Set α}
+    (hW : StrictMonoOn (V.extremeShift a) W) :
+    StrictMonoOn (V.extremeShift a) (W ∪ ((lowerBounds V ∪ upperBounds V) \ V)) := by
+  rintro x (hx | ⟨hx, hxV⟩) y (hy | ⟨hy, hyV⟩) hxy
+  · exact hW hx hy hxy
+  · rw [extremeShift_apply_of_notMem hyV]
+    by_cases hxV : x ∈ V
+    · have hxV' := extremeShift_apply_mem_iff (a := a).2 hxV
+      exact ((hy.resolve_left fun h ↦ (h hxV).not_gt hxy) hxV').lt_of_ne
+        (ne_of_mem_of_not_mem hxV' hyV)
+    · rwa [extremeShift_apply_of_notMem hxV]
+  all_goals
+    rw [extremeShift_apply_of_notMem hxV]
+    by_cases hyV : y ∈ V
+    · have hyV' := extremeShift_apply_mem_iff (a := a).2 hyV
+      exact ((hx.resolve_right fun h ↦ (h hyV).not_gt hxy) hyV').lt_of_ne'
+        (ne_of_mem_of_not_mem hyV' hxV)
+    · rwa [extremeShift_apply_of_notMem hyV]
 
 end Finset
