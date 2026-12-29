@@ -31,10 +31,12 @@ of the multiplicative group by the symplectic group
 Reductivity of `GSp₂g` over `ℚ` is part of the genus-`g` Siegel Shimura datum
 `(GSp₂g, ℋ_g^±)`, whose group must be connected reductive.
 
-## Main declaration
+## Main declarations
 
 * `TauCeti.SymplecticSimilitude.reductiveCommHopfAlgProperty_finiteTypeCoordinateHopfAlgebra`:
   `GSp₂ₘ` is reductive over every field.
+* `TauCeti.SymplecticSimilitude.reductiveCoordinateHopfAlgebra`: `GSp₂ₘ` as an object of the
+  category of reductive groups in coordinates.
 
 ## References
 
@@ -60,5 +62,23 @@ theorem reductiveCommHopfAlgProperty_finiteTypeCoordinateHopfAlgebra (k : Type u
   exact reductiveCommHopfAlgProperty.of_isShortExact h
     (splitTorusCommHopfAlgProperty_laurentPolynomial k).reductive
     (Symplectic.reductiveCommHopfAlgProperty_finiteTypeCoordinateHopfAlgebra k m)
+
+/-- The coordinate Hopf algebra of `GSp₂ₘ` over a field, as an object of the category of reductive
+groups in coordinates. -/
+-- Constructions on the bundled object are compared with morphisms out of `coordinateHopfAlgebra`.
+@[expose]
+noncomputable def reductiveCoordinateHopfAlgebra (k : Type u) [Field k] (m : ℕ) :
+    ReductiveCommHopfAlgCat k where
+  obj := .of k (coordinateHopfAlgebra k m)
+  property := by
+    have h : finiteTypeCoordinateHopfAlgebra k m = .of k (coordinateHopfAlgebra k m) :=
+      ObjectProperty.FullSubcategory.ext (finiteTypeCoordinateHopfAlgebra_obj k m)
+    exact h ▸ reductiveCommHopfAlgProperty_finiteTypeCoordinateHopfAlgebra k m
+
+/-- The Hopf algebra underlying `reductiveCoordinateHopfAlgebra` is `coordinateHopfAlgebra`. -/
+@[simp]
+theorem reductiveCoordinateHopfAlgebra_obj_obj (k : Type u) [Field k] (m : ℕ) :
+    (reductiveCoordinateHopfAlgebra k m).obj.obj = coordinateHopfAlgebra k m :=
+  rfl
 
 end TauCeti.SymplecticSimilitude

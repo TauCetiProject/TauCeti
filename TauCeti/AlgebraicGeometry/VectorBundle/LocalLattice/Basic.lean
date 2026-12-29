@@ -7,6 +7,7 @@ module
 
 import TauCeti.Algebra.Module.Lattice
 import TauCeti.AlgebraicGeometry.Modules.GenericSections
+import TauCeti.AlgebraicGeometry.Modules.Stalk.Exact
 public import TauCeti.Algebra.Category.ModuleCat.Presheaf.Stalk
 import TauCeti.LinearAlgebra.LinearEquiv.Basic
 import TauCeti.Algebra.Module.LinearMap.CompHom
@@ -45,11 +46,11 @@ public section
 open CategoryTheory Limits Opposite TopologicalSpace
 open scoped AlgebraicGeometry ChangeOfRings TensorProduct
 
+universe u
+
 namespace TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf
 
 open _root_.AlgebraicGeometry
-
-universe u
 
 noncomputable section
 
@@ -302,6 +303,18 @@ theorem genericStalkEquiv_naturality {A B : FiniteLocallyFreeSheaf X} (g : A ⟶
     B.genericStalkEquiv (g.hom.stalkₗ (genericPoint X) x)
   rw [genericStalkEquiv_apply, genericStalkEquiv_apply]
   exact (stalkToGenericFiber_naturality g (genericPoint X) x).symm
+
+/-- Surjectivity on generic fibers makes the generic stalk of the cokernel trivial. -/
+theorem subsingleton_generic_stalk_cokernel {A B : FiniteLocallyFreeSheaf X} (φ : A ⟶ B)
+    (hφ : Function.Surjective ((genericFiber X).map φ).hom) :
+    Subsingleton ((cokernel φ.hom).presheaf.stalk (genericPoint X)) := by
+  apply φ.hom.subsingleton_stalk_cokernel_of_surjective_stalkₗ
+  intro v
+  obtain ⟨w, hw⟩ := hφ (B.genericStalkEquiv v)
+  obtain ⟨m, hm⟩ := A.genericStalkEquiv.surjective w
+  refine ⟨m, B.genericStalkEquiv.injective ?_⟩
+  rw [genericStalkEquiv_apply, stalkToGenericFiber_naturality, ← genericStalkEquiv_apply, hm]
+  exact hw
 
 /-- Every generic vector is represented by a section on some nonempty open. -/
 theorem exists_sectionsToGenericFiber (v : ((genericFiber X).obj E).obj) :
@@ -754,3 +767,48 @@ end Modification
 end
 
 end TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf
+
+namespace CategoryTheory.Iso
+
+open AlgebraicGeometry TauCeti.AlgebraicGeometry
+open TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf
+
+variable {X : Scheme.{u}} [IsIntegral X] {E F H : FiniteLocallyFreeSheaf X}
+    (g : (genericFiber X).obj E ≅ (genericFiber X).obj F)
+
+/-- The modified lattice is free over the stalk subring. -/
+instance free_modifiedLattice (x : X) :
+    Module.Free (X.stalkSubring x) (modifiedLattice g x) := by
+  rw [modifiedLattice_eq_modelLattice]
+  infer_instance
+
+variable (k : (genericFiber X).obj E ≅ (genericFiber X).obj H)
+
+/-- A rational comparison is regular at a point precisely when the corresponding
+lattices in the original generic fiber are ordered by inclusion. -/
+theorem mapsTo_localLattice_iff_modifiedLattice_le (x : X) :
+    Set.MapsTo (g.inv ≫ k.hom).hom (F.localLattice x) (H.localLattice x) ↔
+      modifiedLattice g x ≤ modifiedLattice k x := by
+  rw [modifiedLattice_def g, Submodule.map_le_iff_le_comap]
+  simp only [Set.MapsTo, le_iff_mem_imp_mem, Submodule.mem_comap,
+    LinearMap.coe_restrictScalars, mem_modifiedLattice_iff, ObjectProperty.FullSubcategory.comp_hom,
+    ConcreteCategory.comp_apply, SetLike.mem_coe]
+
+/-- The rational comparison extends to a unique bundle map exactly when the modified
+lattices are ordered by inclusion at every point. -/
+theorem existsUnique_genericFiber_map_eq_iff_forall_modifiedLattice_le :
+    (∃! φ : F ⟶ H, (genericFiber X).map φ = g.inv ≫ k.hom) ↔
+      ∀ x : X, modifiedLattice g x ≤ modifiedLattice k x := by
+  rw [existsUnique_genericFiber_map_eq_iff_forall_point]
+  exact forall_congr' (g.mapsTo_localLattice_iff_modifiedLattice_le k)
+
+/-- In dimension at most one, the rational comparison extends to a unique bundle map
+exactly when the modified lattices are ordered by inclusion at codimension-one points. -/
+theorem existsUnique_genericFiber_map_eq_iff_forall_codimensionOnePoint_modifiedLattice_le
+    (hX : ∀ y : X, Order.coheight y ≤ 1) :
+    (∃! φ : F ⟶ H, (genericFiber X).map φ = g.inv ≫ k.hom) ↔
+      ∀ p : CodimensionOnePoint X, modifiedLattice g p ≤ modifiedLattice k p := by
+  rw [existsUnique_genericFiber_map_eq_iff_forall_codimensionOnePoint hX]
+  exact forall_congr' fun p ↦ g.mapsTo_localLattice_iff_modifiedLattice_le k p
+
+end CategoryTheory.Iso

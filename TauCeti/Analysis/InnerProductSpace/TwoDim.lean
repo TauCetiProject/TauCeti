@@ -83,7 +83,8 @@ For a skew-adjoint `j` squaring to `-1` on a Euclidean plane, the coordinates
 the Kähler form of the orientation whose quarter turn is `j`
 (`TauCeti.exists_orientation_frameCoord_eq_kahler`). So they have norm `‖a‖ ‖v‖`
 (`TauCeti.norm_frameCoord`), and a change of frame multiplies them by `conj (c_a(b)) / ‖a‖²`
-(`TauCeti.conj_frameCoord_mul_frameCoord`). When the plane is a complex line and `j` is
+(`TauCeti.conj_frameCoord_mul_frameCoord`). They turn `j` into multiplication by `i`
+(`TauCeti.frameCoord_apply_right`). When the plane is a complex line and `j` is
 multiplication by `i`, the coordinate of `c a` is `c ‖a‖²` (`TauCeti.frameCoord_smul_self`), and
 every vector is its coordinate in the frame of a unit vector `a` times `a`
 (`TauCeti.frameCoord_smul_eq_of_norm_eq_one`): the frame coordinates are the complex coordinates in
@@ -368,7 +369,26 @@ theorem frameCoord_smul_right (j : W →L[ℝ] W) (a v : W) (t : ℝ) :
   push_cast
   ring
 
+/-- The coordinate `TauCeti.frameCoord j a` in the frame `(a, j a)`, as a continuous linear map. -/
+def frameCoordCLM (j : W →L[ℝ] W) (a : W) : W →L[ℝ] ℂ :=
+  (innerSL ℝ a).smulRight (1 : ℂ) + (innerSL ℝ (j a)).smulRight Complex.I
+
+@[simp]
+theorem frameCoordCLM_apply (j : W →L[ℝ] W) (a v : W) :
+    frameCoordCLM j a v = frameCoord j a v := by
+  simp [frameCoordCLM, frameCoord_def]
+
 variable {j : W →L[ℝ] W}
+
+/-- For a skew-adjoint `j` squaring to `-1`, frame coordinates turn `j` into multiplication
+by `i`. -/
+theorem frameCoord_apply_right (hj : ∀ a b, inner ℝ (j a) b = -inner ℝ a (j b))
+    (hjj : ∀ a, j (j a) = -a) (a v : W) :
+    frameCoord j a (j v) = Complex.I * frameCoord j a v := by
+  rw [frameCoord_def, frameCoord_def, inner_apply_apply_of_skew_of_sq_neg_id hj hjj,
+    ← neg_neg (inner ℝ a (j v)), ← hj]
+  push_cast
+  linear_combination (-(inner ℝ (j a) v : ℂ)) * Complex.I_sq
 
 /-- For a skew-adjoint `j`, the coordinate of a frame vector `a` in its own frame `(a, j a)` is
 `‖a‖²`. -/
@@ -391,14 +411,8 @@ theorem frameCoord_complex_smul_right [Module ℂ W] [IsScalarTower ℝ ℂ W]
       smul_smul, ← add_smul]
     congr 1
     simp
-  have hjv : frameCoord j a (j v) = Complex.I * frameCoord j a v := by
-    have hjj : j (j a) = -a := by rw [hjI, hjI, smul_smul, Complex.I_mul_I, neg_one_smul]
-    have h₁ : inner ℝ a (j v) = -inner ℝ (j a) v := by rw [hj, neg_neg]
-    have h₂ : inner ℝ (j a) (j v) = inner ℝ a v := by
-      rw [← neg_neg (inner ℝ (j a) (j v)), ← hj, hjj, inner_neg_left, neg_neg]
-    rw [frameCoord_def, frameCoord_def, h₁, h₂]
-    push_cast
-    linear_combination (-(inner ℝ (j a) v : ℂ)) * Complex.I_sq
+  have hjv := frameCoord_apply_right hj
+    (fun b ↦ by rw [hjI, hjI, smul_smul, Complex.I_mul_I, neg_one_smul]) a v
   rw [hu, frameCoord_add_right, frameCoord_smul_right, frameCoord_smul_right, hjv]
   conv_rhs => rw [← Complex.re_add_im u]
   ring

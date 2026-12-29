@@ -615,6 +615,19 @@ theorem ae_not_of_lt_of_cdf_eq (ν : Measure ℝ) [IsProbabilityMeasure ν] (y :
     ∀ᶠ x in ae ν, ¬ (y < x ∧ cdf ν y = cdf ν x) :=
   ae_iff.mpr <| by simpa using measure_plateau_eq_zero (ν := ν) (y := y)
 
+/-- For almost every sample, comparison with its cdf value detects all upper bounds
+on the sample simultaneously, even when the cdf has plateaus. -/
+theorem ae_cdf_le_cdf_iff (ν : Measure ℝ) [IsZeroOrProbabilityMeasure ν] :
+    ∀ᵐ y ∂ν, ∀ x, cdf ν y ≤ cdf ν x ↔ y ≤ x := by
+  rcases eq_zero_or_isProbabilityMeasure ν with rfl | h
+  · simp [ae_zero]
+  have hq : ∀ᵐ y ∂ν, ∀ q : ℚ, ¬ ((q : ℝ) < y ∧ cdf ν q = cdf ν y) :=
+    ae_all_iff.2 fun q ↦ ν.ae_not_of_lt_of_cdf_eq q
+  filter_upwards [hq] with y hy x
+  refine ⟨fun h ↦ le_of_not_gt fun hxy ↦ ?_, fun h ↦ monotone_cdf ν h⟩
+  obtain ⟨q, hxq, hqy⟩ := exists_rat_btwn hxy
+  exact hy q ⟨hqy, le_antisymm (monotone_cdf ν hqy.le) (h.trans (monotone_cdf ν hxq.le))⟩
+
 /-- The left limit of the cumulative distribution function of a real probability law at a point is
 the mass of the open ray to the left of that point. -/
 theorem leftLim_cdf (ν : Measure ℝ) [IsProbabilityMeasure ν] (x : ℝ) :
@@ -643,8 +656,7 @@ theorem measureReal_Iio_le_iff_forall_cdf_le (ν : Measure ℝ) [IsProbabilityMe
 function between its endpoints. -/
 theorem measureReal_Ioc_eq_cdf_sub (ν : Measure ℝ) [IsProbabilityMeasure ν] {a b : ℝ}
     (hab : a ≤ b) : ν.real (Ioc a b) = cdf ν b - cdf ν a := by
-  rw [← Iic_sdiff_Iic, measureReal_sdiff (Iic_subset_Iic.2 hab) measurableSet_Iic, cdf_eq_real,
-    cdf_eq_real]
+  rw [cdf_eq_real, cdf_eq_real, measureReal_Ioc_eq_sub hab]
 
 /-- A probability measure with no mass below `c` has cdf zero at every point strictly below `c`. -/
 theorem cdf_eq_zero_of_lt_of_measure_Iio_eq_zero (ν : Measure ℝ) [IsProbabilityMeasure ν]
