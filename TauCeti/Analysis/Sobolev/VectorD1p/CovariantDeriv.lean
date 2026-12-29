@@ -37,7 +37,7 @@ function `|B|` it bounds `B` by `D_A B` alone, for potentials of any size:
   its pointwise formula `TauCeti.ae_covariantDerivL_apply` and the bound
   `TauCeti.norm_covariantDerivL_apply_le`.
 * `TauCeti.covariantDerivL_compVectorD1pL`: covariance under constant linear maps.
-* `TauCeti.hasWeakFDerivOn_norm_covariantDerivL`: the weak derivative of `|B|` is
+* `TauCeti.hasWeakFDerivOn_norm_valueTopL`: the weak derivative of `|B|` is
   `⟪B, D_A B⟫ / |B|`.
 * `TauCeti.exists_valueTopL_ae_eq_norm_and_norm_weakFDerivTopL_le`: the covariant diamagnetic
   inequality.
@@ -173,8 +173,7 @@ theorem covariantDerivL_compVectorD1pL {U' V' : Type*} [NormedAddCommGroup U'] [
     (compL ℝ E V V' L).coeFn_compLp (VectorD1p.weakFDerivTopL μ V q p B)]
     with x h₁ h₂ h₃ h₄ h₅ h₆
   ext e
-  rw [h₁ e, h₃, h₄, h₅, h₆, compL_apply, compL_apply, compL_apply, comp_apply, comp_apply,
-    comp_apply, h₂ e, map_add, hL]
+  simp only [h₁ e, h₃, h₄, h₅, h₆, compL_apply, comp_apply, h₂ e, map_add, hL]
 
 end Definition
 
@@ -228,7 +227,7 @@ variable [μ.IsAddHaarMeasure]
 /-- **The derivative of `|B|` through the covariant derivative.** If every `ρ u` is skew, then `|B|`
 has the weak derivative `⟪B, D_A B⟫ / |B|`, read as `0` where `B = 0`. In coordinates,
 `∂_j |B| = ⟪B, D_j B⟫ / |B|`. -/
-theorem hasWeakFDerivOn_norm_covariantDerivL (hρ : ∀ u v, ⟪ρ u v, v⟫_ℝ = 0)
+theorem hasWeakFDerivOn_norm_valueTopL (hρ : ∀ u v, ⟪ρ u v, v⟫_ℝ = 0)
     (A : Lp (E →L[ℝ] U) r μ) (B : VectorD1p μ ⊤ V q p) :
     HasWeakFDerivOn μ ⊤ (fun x ↦ ‖VectorD1p.valueTopL μ V q p B x‖) fun x ↦
       (‖VectorD1p.valueTopL μ V q p B x‖⁻¹ • innerSL ℝ (VectorD1p.valueTopL μ V q p B x)).comp
@@ -245,7 +244,7 @@ theorem exists_valueTopL_ae_eq_norm_and_norm_weakFDerivTopL_le (hρ : ∀ u v, �
     ∃ w : VectorD1p μ ⊤ ℝ q p,
       (∀ᵐ x ∂μ, VectorD1p.valueTopL μ ℝ q p w x = ‖VectorD1p.valueTopL μ V q p B x‖) ∧
         ∀ᵐ x ∂μ, ‖VectorD1p.weakFDerivTopL μ ℝ q p w x‖ ≤ ‖covariantDerivL ρ A B x‖ := by
-  have h := hasWeakFDerivOn_norm_covariantDerivL hρ A B
+  have h := hasWeakFDerivOn_norm_valueTopL hρ A B
   -- The derivative of `|B|` is in `Lᵖ`, being dominated by `D_A B`.
   have hmeas := h.locallyIntegrableOn_deriv.aestronglyMeasurable
   rw [Measure.restrict_coe_opens_top] at hmeas

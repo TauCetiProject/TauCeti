@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.PDE.YangMills.CovariantLaplacian.Laplacian
 public import TauCeti.Analysis.PDE.YangMills.StructureGroup.Basic
+public import TauCeti.Analysis.Sobolev.VectorD1p.CovariantLaplacian
 public import TauCeti.Data.ENNReal.Holder
 public import TauCeti.Data.ENNReal.Inv
 public import TauCeti.Topology.Algebra.Lie.Bracket
@@ -144,8 +144,8 @@ theorem covariantDerivL_Ad (g : S.group) :
         (S.Ad g).toLinearIsometry.toContinuousLinearMap).compLp (S.covariantDerivL A B) := by
   rw [covariantDerivL_def, covariantDerivL_def, valueTopL_compVectorD1pL]
   exact TauCeti.covariantDerivL_compVectorD1pL _ _ B fun X Y ↦ by
-    rw [lieL_apply, lieL_apply]
-    exact S.Ad_lie g X Y
+    rw [lieL_apply, lieL_apply, LinearIsometry.coe_toContinuousLinearMap,
+      LinearIsometryEquiv.coe_toLinearIsometry, S.Ad_lie]
 
 /-- **Covariance of the covariant Laplacian under constant gauge transformations**:
 `(Δ_{Ad(g) A} (Ad(g) B))(Ad(g) B') = (Δ_A B)(B')`. -/
@@ -158,8 +158,8 @@ theorem covariantLaplacian_Ad (g : S.group) :
       S.covariantLaplacian A B B' := by
   rw [covariantLaplacian_def, covariantLaplacian_def, valueTopL_compVectorD1pL]
   exact TauCeti.covariantLaplacian_compVectorD1pL _ _ B B' (S.Ad g).toLinearIsometry fun X Y ↦ by
-    rw [lieL_apply, lieL_apply]
-    exact S.Ad_lie g X Y
+    rw [lieL_apply, lieL_apply, LinearIsometry.coe_toContinuousLinearMap,
+      LinearIsometryEquiv.coe_toLinearIsometry, S.Ad_lie]
 
 end Definition
 

@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Distribution.TestFunction
 public import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
 public import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.Inner
-public import TauCeti.Analysis.PDE.YangMills.CovariantLaplacian.Derivative
+public import TauCeti.Analysis.Sobolev.VectorD1p.CovariantDeriv
 import TauCeti.Analysis.InnerProductSpace.Renorming
 import TauCeti.Analysis.InnerProductSpace.Variational.Forcing
 import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Matrix
@@ -38,7 +38,8 @@ form for a coercive form on a Banach space (`TauCeti.CoerciveHermitianForm.dualF
 
 ## Main declarations
 
-* `TauCeti.covariantEnergyForm`: the symmetric form `(B, B') ↦ ∫ ⟪D_A B, D_A B'⟫`.
+* `TauCeti.covariantEnergyForm`: the symmetric form `(B, B') ↦ ∫ ⟪D_A B, D_A B'⟫`, coercive by
+  `TauCeti.isCoercive_covariantEnergyForm`.
 * `TauCeti.covariantLaplacian`: the covariant Laplacian `Δ_A`, with
   `TauCeti.covariantLaplacian_apply_apply` and its symmetry `TauCeti.covariantLaplacian_comm`.
 * `TauCeti.covariantLaplacian_compVectorD1pL`: covariance under constant linear isometries.
@@ -150,7 +151,8 @@ theorem covariantLaplacian_compVectorD1pL {U' V' : Type*} [NormedAddCommGroup U'
         (L.toContinuousLinearMap.compVectorD1pL μ ⊤ q 2 B') =
       covariantLaplacian ρ A B B' := by
   have hL' (u : U) (v : V) :
-      L.toContinuousLinearMap (ρ u v) = ρ' (M u) (L.toContinuousLinearMap v) := hL u v
+      L.toContinuousLinearMap (ρ u v) = ρ' (M u) (L.toContinuousLinearMap v) := by
+    simpa only [LinearIsometry.coe_toContinuousLinearMap] using hL u v
   rw [covariantLaplacian_apply_apply, covariantLaplacian_apply_apply,
     covariantDerivL_compVectorD1pL ρ A B hL', covariantDerivL_compVectorD1pL ρ A B' hL']
   refine congrArg Neg.neg (integral_congr_ae ?_)
@@ -158,7 +160,7 @@ theorem covariantLaplacian_compVectorD1pL {U' V' : Type*} [NormedAddCommGroup U'
     (compL ℝ E V V' L.toContinuousLinearMap).coeFn_compLp (covariantDerivL ρ A B')] with x h h'
   rw [h, h', compL_apply, compL_apply, hilbertSchmidtInner_eq_sum _ _ (stdOrthonormalBasis ℝ E),
     hilbertSchmidtInner_eq_sum _ _ (stdOrthonormalBasis ℝ E)]
-  exact Finset.sum_congr rfl fun i _ ↦ L.inner_map_map _ _
+  simp only [comp_apply, LinearIsometry.coe_toContinuousLinearMap, L.inner_map_map]
 
 end Definition
 
@@ -237,6 +239,29 @@ theorem norm_sq_le_mul_covariantEnergyForm (hρ : ∀ u v, ⟪ρ u v, v⟫_ℝ =
         mul_le_mul_of_nonneg_left (norm_covariantDerivL_sq_le_covariantEnergyForm ρ A B)
           (sq_nonneg _)
 
+/-- **The covariant energy form is coercive**, for potentials of any size. -/
+theorem isCoercive_covariantEnergyForm (hρ : ∀ u v, ⟪ρ u v, v⟫_ℝ = 0) (hq : q ≠ ∞)
+    (hexp : q⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = 2⁻¹) (A : Lp (E →L[ℝ] U) r μ) :
+    IsCoercive (covariantEnergyForm ρ A :
+      VectorD1p μ ⊤ V q 2 →L[ℝ] VectorD1p μ ⊤ V q 2 →L[ℝ] ℝ) := by
+  have hK : 0 < covariantSobolevConst ρ A ^ 2 := pow_pos (covariantSobolevConst_pos ρ A) 2
+  refine ⟨(covariantSobolevConst ρ A ^ 2)⁻¹, inv_pos.2 hK, fun B ↦ ?_⟩
+  rw [mul_assoc, ← sq, inv_mul_le_iff₀ hK]
+  exact norm_sq_le_mul_covariantEnergyForm hρ hq hexp A B
+
+/-- The equation `Δ_A B = F` is the weak equation of the covariant energy form for the functional
+`-F`, so its only solution is the one given by the Lax–Milgram theorem. -/
+private theorem covariantLaplacian_eq_iff_eq_dualForcing {A : Lp (E →L[ℝ] U) r μ}
+    (hc : IsCoercive (covariantEnergyForm ρ A :
+      VectorD1p μ ⊤ V q 2 →L[ℝ] VectorD1p μ ⊤ V q 2 →L[ℝ] ℝ))
+    {B : VectorD1p μ ⊤ V q 2} {F : StrongDual ℝ (VectorD1p μ ⊤ V q 2)} :
+    covariantLaplacian ρ A B = F ↔ B = hc.coerciveHermitianForm.dualForcing (-F) := by
+  rw [CoerciveHermitianForm.eq_dualForcing_iff, ContinuousLinearMap.ext_iff]
+  refine forall_congr' fun B' ↦ ?_
+  -- The energy form is symmetric, so it is its own symmetric part.
+  rw [hc.coerciveHermitianForm_form_apply, covariantEnergyForm_comm ρ A B', add_self_div_two,
+    covariantLaplacian_apply_eq_neg, neg_apply, neg_eq_iff_eq_neg]
+
 /-- **The bound for the covariant Laplace equation**: `‖B‖ ≤ K² ‖Δ_A B‖`, where the norm of `Δ_A B`
 is that of the dual of `{B ∈ L^q : ∇B ∈ L²}` and `K` is linear in `‖A‖_r`
 (`TauCeti.covariantSobolevConst_def`). -/
@@ -244,51 +269,32 @@ theorem norm_le_mul_norm_covariantLaplacian (hρ : ∀ u v, ⟪ρ u v, v⟫_ℝ 
     (hexp : q⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = 2⁻¹) (A : Lp (E →L[ℝ] U) r μ)
     (B : VectorD1p μ ⊤ V q 2) :
     ‖B‖ ≤ covariantSobolevConst ρ A ^ 2 * ‖covariantLaplacian ρ A B‖ := by
-  rcases (norm_nonneg B).eq_or_lt with h0 | h0
-  · rw [← h0]
-    positivity
-  refine le_of_mul_le_mul_right ?_ h0
-  calc ‖B‖ * ‖B‖ = ‖B‖ ^ 2 := (sq _).symm
-    _ ≤ covariantSobolevConst ρ A ^ 2 * covariantEnergyForm ρ A B B :=
-        norm_sq_le_mul_covariantEnergyForm hρ hq hexp A B
-    _ ≤ covariantSobolevConst ρ A ^ 2 * (‖covariantLaplacian ρ A B‖ * ‖B‖) := by
-        refine mul_le_mul_of_nonneg_left ?_ (sq_nonneg _)
-        calc covariantEnergyForm ρ A B B = -covariantLaplacian ρ A B B := by
-              rw [covariantLaplacian_apply_eq_neg, neg_neg]
-          _ ≤ ‖covariantLaplacian ρ A B B‖ := by
-              rw [Real.norm_eq_abs]
-              exact neg_le_abs _
-          _ ≤ ‖covariantLaplacian ρ A B‖ * ‖B‖ := le_opNorm _ _
-    _ = covariantSobolevConst ρ A ^ 2 * ‖covariantLaplacian ρ A B‖ * ‖B‖ :=
-        (mul_assoc _ _ _).symm
+  have hK : 0 < covariantSobolevConst ρ A ^ 2 := pow_pos (covariantSobolevConst_pos ρ A) 2
+  have hc := isCoercive_covariantEnergyForm hρ hq hexp A
+  have h := hc.coerciveHermitianForm.norm_dualForcing_le (inv_pos.2 hK) (fun B' ↦ by
+    rw [RCLike.re_to_real, hc.coerciveHermitianForm_form_apply, add_self_div_two,
+      inv_mul_le_iff₀ hK]
+    exact norm_sq_le_mul_covariantEnergyForm hρ hq hexp A B') (-covariantLaplacian ρ A B)
+  rwa [← (covariantLaplacian_eq_iff_eq_dualForcing hc).1 rfl, inv_inv, norm_neg] at h
 
 /-- **Uniqueness**: the covariant Laplacian is injective. -/
 theorem covariantLaplacian_injective (hρ : ∀ u v, ⟪ρ u v, v⟫_ℝ = 0) (hq : q ≠ ∞)
     (hexp : q⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = 2⁻¹) (A : Lp (E →L[ℝ] U) r μ) :
     Function.Injective
       (covariantLaplacian ρ A : VectorD1p μ ⊤ V q 2 → StrongDual ℝ (VectorD1p μ ⊤ V q 2)) := by
-  refine (injective_iff_map_eq_zero _).2 fun B hB ↦ norm_le_zero_iff.1 ?_
-  have h := norm_le_mul_norm_covariantLaplacian hρ hq hexp A B
-  rwa [hB, norm_zero, mul_zero] at h
+  have hc := isCoercive_covariantEnergyForm hρ hq hexp A
+  intro B B' h
+  rw [(covariantLaplacian_eq_iff_eq_dualForcing hc).1 h,
+    ← (covariantLaplacian_eq_iff_eq_dualForcing hc).1 rfl]
 
 /-- **Existence**: for every bounded functional `F` on `{B ∈ L^q : ∇B ∈ L²}` the equation
 `Δ_A B = F` has a solution, by the Lax–Milgram theorem for the covariant energy. -/
 theorem covariantLaplacian_surjective (hρ : ∀ u v, ⟪ρ u v, v⟫_ℝ = 0) (hq : q ≠ ∞)
     (hexp : q⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = 2⁻¹) (A : Lp (E →L[ℝ] U) r μ) :
     Function.Surjective
-      (covariantLaplacian ρ A : VectorD1p μ ⊤ V q 2 → StrongDual ℝ (VectorD1p μ ⊤ V q 2)) := by
-  intro F
-  have hK : 0 < covariantSobolevConst ρ A ^ 2 := pow_pos (covariantSobolevConst_pos ρ A) 2
-  have hc : IsCoercive (covariantEnergyForm ρ A :
-      VectorD1p μ ⊤ V q 2 →L[ℝ] VectorD1p μ ⊤ V q 2 →L[ℝ] ℝ) :=
-    ⟨(covariantSobolevConst ρ A ^ 2)⁻¹, inv_pos.2 hK, fun B ↦ by
-      rw [mul_assoc, ← sq, inv_mul_le_iff₀ hK]
-      exact norm_sq_le_mul_covariantEnergyForm hρ hq hexp A B⟩
-  refine ⟨hc.coerciveHermitianForm.dualForcing (-F), ContinuousLinearMap.ext fun B' ↦ ?_⟩
-  -- The energy form is symmetric, so it is its own symmetric part.
-  have h := hc.coerciveHermitianForm.form_dualForcing_apply (-F) B'
-  rw [hc.coerciveHermitianForm_form_apply, covariantEnergyForm_comm ρ A B', add_self_div_two] at h
-  rw [covariantLaplacian_apply_eq_neg, h, neg_apply, neg_neg]
+      (covariantLaplacian ρ A : VectorD1p μ ⊤ V q 2 → StrongDual ℝ (VectorD1p μ ⊤ V q 2)) :=
+  fun _ ↦ ⟨_, (covariantLaplacian_eq_iff_eq_dualForcing
+    (isCoercive_covariantEnergyForm hρ hq hexp A)).2 rfl⟩
 
 /-- **The covariant Laplacian is an isomorphism** from `{B ∈ L^q : ∇B ∈ L²}` onto its dual, for the
 Sobolev conjugate `q` of `2`, a potential `A ∈ Lʳ` of any size and a bilinear map `ρ` with every
