@@ -122,7 +122,7 @@ theorem eq_of_aroots_eq {R K : Type*} [CommRing R] [CommRing K] [IsDomain K] [Al
     (hps : (p.map (algebraMap R K)).Splits) (hqs : (q.map (algebraMap R K)).Splits)
     (h : p.aroots K = q.aroots K) : p = q :=
   map_injective _ (FaithfulSMul.algebraMap_injective R K)
-    (hps.eq_of_roots_eq_of_leadingCoeff_eq hqs h
+    (hps.eq_of_roots_eq_of_leadingCoeff_eq hqs (by simpa only [aroots_def] using h)
       ((hp.map _).leadingCoeff.trans (hq.map _).leadingCoeff.symm))
 
 /-- A monic polynomial over a field with distinct roots `a` and `b` is a product of coprime monic

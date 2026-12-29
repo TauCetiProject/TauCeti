@@ -9,6 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.LinearAlgebra.Charpoly.Basic
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 import Mathlib.LinearAlgebra.Charpoly.ToMatrix
+import TauCeti.Analysis.InnerProductSpace.Orthonormal.ChangeBasis
 import TauCeti.LinearAlgebra.Charpoly.InvariantSubspace
 import TauCeti.LinearAlgebra.Charpoly.OrthogonalCompression
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Block
@@ -93,11 +94,13 @@ private theorem exists_orthonormalBasis_blockTriangular_charpoly_fin {k : ℕ} :
     · cases a using Fin.cases with
       | zero =>
         rw [← hW₀, ← charpoly_toMatrix (T.restrict hW) e₁.toBasis]
-        exact congrArg Matrix.charpoly (Matrix.ext h₁₁)
+        refine congrArg Matrix.charpoly (Matrix.ext fun i j ↦ ?_)
+        simpa only [Matrix.toBlock_apply] using h₁₁ i j
       | succ a =>
         rw [← hc₂ a, ← Matrix.charpoly_reindex (eb a)]
-        exact congrArg Matrix.charpoly (Matrix.ext fun i j ↦
-          h₂₂ ⟨i, by simp [i.property]⟩ ⟨j, by simp [j.property]⟩)
+        refine congrArg Matrix.charpoly (Matrix.ext fun i j ↦ ?_)
+        simpa only [eb, Matrix.reindex_apply, Matrix.submatrix_apply, Equiv.coe_fn_symm_mk,
+          Matrix.toBlock_apply] using h₂₂ ⟨i, by simp [i.property]⟩ ⟨j, by simp [j.property]⟩
 
 variable {E ι α : Type*} [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [FiniteDimensional 𝕜 E]
   [Fintype ι] [DecidableEq ι] [LinearOrder α] [Fintype α]
@@ -160,12 +163,8 @@ theorem exists_unitary_blockTriangular_charpoly_iff (A : Matrix ι ι 𝕜) (b :
       ⟨hp, by rw [← hA, ← LinearMap.charpoly_toMatrix _ std.toBasis, hT]⟩
     let U : unitaryGroup ι 𝕜 :=
       ⟨std.toBasis.toMatrix e.toBasis, std.toMatrix_orthonormalBasis_mem_unitary e⟩
-    have hstar : star U.val = e.toBasis.toMatrix std.toBasis :=
-      left_inv_eq_right_inv (Unitary.coe_star_mul_self U)
-        (std.toBasis.toMatrix_mul_toMatrix_flip e.toBasis)
     have hU : star U.val * A * U.val = LinearMap.toMatrix e.toBasis e.toBasis A.toEuclideanLin := by
-      rw [hstar, ← basis_toMatrix_mul_linearMap_toMatrix_mul_basis_toMatrix
-        e.toBasis std.toBasis e.toBasis std.toBasis, hT]
+      rw [star_eq_conjTranspose, conjTranspose_toMatrix_mul_mul_toMatrix]
     exact ⟨U, hU ▸ he⟩
 
 end Matrix
