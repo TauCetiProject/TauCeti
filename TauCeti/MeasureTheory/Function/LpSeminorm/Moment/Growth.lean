@@ -34,7 +34,7 @@ open scoped ENNReal NNReal Nat
 
 namespace MeasureTheory
 
-variable {α ε : Type*} [MeasurableSpace α] {μ : Measure α} [TopologicalSpace ε] [ContinuousENorm ε]
+variable {α ε : Type*} [MeasurableSpace α] {μ : Measure α} [TopologicalSpace ε] [ENorm ε]
   {f : α → ε} {p : ℝ≥0∞}
 
 /-- **Factorial moment bound from square-root growth.** Let `f` be in `Lᵖ` and `k ≠ 0`. If
