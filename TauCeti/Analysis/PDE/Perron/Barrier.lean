@@ -42,13 +42,14 @@ A ball `ball c r` satisfies the exterior sphere condition at each `ξ ∈ sphere
 `TauCeti.dist_lt_dist_pointReflection` in `TauCeti.Analysis.Convex.PointReflection`.
 
 The supporting-hyperplane function `x ↦ R ^ 2 - ⟪q - c, x - c⟫_ℝ` is a barrier on any ball
-`ball c R` in a finite-dimensional real inner product space at a boundary point `q`
-(`TauCeti.isBarrier_sq_sub_inner_sub`). In the plane, specializing to `E = ℂ` and rescaling gives
+`ball c R` in a finite-dimensional real inner product space at any point `q` of the boundary
+sphere (`TauCeti.isBarrier_sq_sub_inner_sub`). In the plane, specializing to `E = ℂ` and
+rescaling gives
 the tangent-disc barrier `z ↦ z.im` at the origin on the disc `ball (r * I) r`
 (`TauCeti.isBarrier_im_ball_ofReal_mul_I`).
 The strict inequality it rests on is `TauCeti.inner_sub_lt_sq_of_mem_closedBall_of_ne` in
-`TauCeti.Analysis.InnerProductSpace.HalfSpace`: a point `x` of `closedBall c R` other than
-`q ∈ sphere c R` satisfies `⟪q - c, x - c⟫_ℝ < R ^ 2`.
+`TauCeti.Analysis.InnerProductSpace.HalfSpace`: any two distinct points `q` and `x` of
+`closedBall c R` satisfy `⟪q - c, x - c⟫_ℝ < R ^ 2`.
 
 ## Main declarations
 
@@ -400,8 +401,11 @@ theorem isBarrier_sq_sub_inner_sub {E : Type*} [NormedAddCommGroup E] [InnerProd
     IsBarrier (Metric.ball c R) q (fun x => R ^ 2 - ⟪q - c, x - c⟫_ℝ) := by
   refine ⟨(harmonicOnNhd_sq_sub_inner_sub (c := c) (q := q) (R := R)).neg.subharmonicOn,
     continuousOn_sq_sub_inner_sub, by rw [real_inner_self_eq_norm_sq, hq]; ring, ?_⟩
+  have hq' : q ∈ Metric.closedBall c R := by
+    simp [Metric.mem_closedBall, dist_eq_norm, hq]
   exact fun x hx hxq => sub_pos.2
-    (inner_sub_lt_sq_of_mem_closedBall_of_ne hq (Metric.closure_ball_subset_closedBall hx) hxq)
+    (inner_sub_lt_sq_of_mem_closedBall_of_ne hq'
+      (Metric.closure_ball_subset_closedBall hx) hxq)
 
 /-- **Concrete tangent-disc barrier.** For `r > 0`, the disc of radius `r` tangent to the real
 axis at `0` and centred at `r * I` has `z ↦ z.im` as a barrier at `0`. -/

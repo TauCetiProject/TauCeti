@@ -100,15 +100,15 @@ theorem _root_.IsCompact.harnack_inequality_riemannSurface [IsManifold 𝓘(ℂ)
     (hK : IsCompact K) (hU : IsOpen U) (hUc : IsPreconnected U) (hKU : K ⊆ U) :
     ∃ C, 0 ≤ C ∧ ∀ f : X → ℝ, HarmonicOnNhd f U → (∀ z ∈ U, 0 ≤ f z) →
       ∀ x ∈ K, ∀ y ∈ K, f x ≤ C * f y := by
+  let F := {f : X → ℝ // HarmonicOnNhd f U ∧ ∀ z ∈ U, 0 ≤ f z}
   have hloc : ∀ a ∈ U, ∃ V ∈ 𝓝[U] a, ∃ C : ℝ, 0 < C ∧
-      ∀ f : X → ℝ, HarmonicOnNhd f U ∧ (∀ z ∈ U, 0 ≤ f z) →
-        ∀ z ∈ V, f z ≤ C * f a ∧ f a ≤ C * f z := by
+      ∀ f : F, ∀ z ∈ V, f.val z ≤ C * f.val a ∧ f.val a ≤ C * f.val z := by
     intro a ha
     obtain ⟨V, hV, C, hC, h⟩ := exists_local_harnack (hU.mem_nhds ha)
-    exact ⟨V, hV, C, hC, fun f hf z hz => h f hf.1 hf.2 z hz⟩
+    exact ⟨V, hV, C, hC, fun f z hz => h f.val f.property.1 f.property.2 z hz⟩
   obtain ⟨C, hC, h⟩ := hUc.exists_forall_le_mul_of_locally (R := ℝ)
-    (P := fun f => HarmonicOnNhd f U ∧ ∀ z ∈ U, 0 ≤ f z)
-    hK hKU (fun _ hf x hx => hf.2 x (hKU hx)) hloc
-  exact ⟨C, hC, fun f hf h0 x hx y hy => h f ⟨hf, h0⟩ x hx y hy⟩
+    (u := fun f : F => f.val) hK hKU
+    (fun f x hx => f.property.2 x (hKU hx)) hloc
+  exact ⟨C, zero_le_one.trans hC, fun f hf h0 x hx y hy => h ⟨f, hf, h0⟩ x hx y hy⟩
 
 end TauCeti.RiemannSurface

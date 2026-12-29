@@ -37,9 +37,9 @@ Being strictly closer to `p` than to `q` is the strict half-space
 `{x | ⟪x - c, q - p⟫ < (‖q - c‖² - ‖p - c‖²) / 2}` for any basepoint `c`
 (`TauCeti.norm_sub_lt_norm_sub_iff_inner_sub_lt`), with right-hand side `0` when `c` is
 equidistant from `p` and `q` (`TauCeti.norm_sub_lt_norm_sub_iff_inner_sub_neg`).
-For `q` on the sphere of radius `R` about `c`, every other point `x` of the closed ball
-`closedBall c R` satisfies the strict supporting-hyperplane inequality
-`⟪q - c, x - c⟫ < R ^ 2` (`TauCeti.inner_sub_lt_sq_of_mem_closedBall_of_ne`).
+For any two distinct points `q` and `x` of the closed ball `closedBall c R`, the strict
+supporting-hyperplane inequality `⟪q - c, x - c⟫ < R ^ 2` holds
+(`TauCeti.inner_sub_lt_sq_of_mem_closedBall_of_ne`).
 If a set `Ω` agrees with the half-space `{x | c < ⟪x, ν⟫}` on a ball and `ν ≠ 0`, every point
 of the hyperplane `{x | ⟪x, ν⟫ = c}` in that ball is a limit of points outside `closure Ω`
 (`TauCeti.mem_closure_compl_closure_of_inter_ball_eq`).
@@ -223,26 +223,23 @@ theorem norm_sub_lt_norm_sub_iff_inner_sub_neg {E : Type*} [SeminormedAddCommGro
     ‖x - p‖ < ‖x - q‖ ↔ ⟪x - c, q - p⟫_ℝ < 0 := by
   rw [norm_sub_lt_norm_sub_iff_inner_sub_lt (c := c), h, sub_self, zero_div]
 
-/-- **Strict supporting-hyperplane inequality.** If `q` lies on the sphere of radius `R` about `c`,
-then every other point of the closed ball `closedBall c R` lies strictly in the open half-space
+/-- **Strict supporting-hyperplane inequality.** If `q` and `x` are distinct points of the closed
+ball `closedBall c R`, then `x` lies strictly in the open half-space
 `{x | ⟪q - c, x - c⟫ < R ^ 2}`. -/
 theorem inner_sub_lt_sq_of_mem_closedBall_of_ne {E : Type*} [NormedAddCommGroup E]
-    [InnerProductSpace ℝ E] {c q : E} {R : ℝ} (hq : ‖q - c‖ = R) {x : E}
+    [InnerProductSpace ℝ E] {c q : E} {R : ℝ} (hq : q ∈ Metric.closedBall c R) {x : E}
     (hx : x ∈ Metric.closedBall c R) (hxq : x ≠ q) :
     ⟪q - c, x - c⟫_ℝ < R ^ 2 := by
-  have hxle : ‖x - c‖ ≤ R := by simpa only [dist_eq_norm] using Metric.mem_closedBall.mp hx
-  have hle : ⟪x - c, q - c⟫_ℝ ≤ R ^ 2 := by
-    have h := real_inner_le_norm (x - c) (q - c)
-    rw [hq] at h
-    nlinarith [norm_nonneg (x - c), hq ▸ norm_nonneg (q - c)]
-  rw [real_inner_comm (x - c) (q - c)]
-  refine lt_of_le_of_ne hle fun heq => hxq ?_
-  have hsub : x - c = q - c := by
-    refine eq_of_norm_le_re_inner_eq_norm_sq (𝕜 := ℝ) ?_ ?_
-    · rwa [hq]
-    · rw [RCLike.re_to_real, hq]
-      exact heq
-  exact sub_left_injective hsub
+  have hq' : ‖q - c‖ ≤ R := by simpa only [dist_eq_norm] using Metric.mem_closedBall.mp hq
+  have hx' : ‖x - c‖ ≤ R := by simpa only [dist_eq_norm] using Metric.mem_closedBall.mp hx
+  have hR0 : 0 ≤ R := le_trans (norm_nonneg (q - c)) hq'
+  have hq2 : ‖q - c‖ ^ 2 ≤ R ^ 2 := by nlinarith [hq', hR0, norm_nonneg (q - c)]
+  have hx2 : ‖x - c‖ ^ 2 ≤ R ^ 2 := by nlinarith [hx', hR0, norm_nonneg (x - c)]
+  have hpos : 0 < ‖q - x‖ := norm_pos_iff.mpr (sub_ne_zero.mpr (Ne.symm hxq))
+  have hsq := norm_sub_sq_real (q - c) (x - c)
+  have hsub : (q - c) - (x - c) = q - x := by abel
+  rw [hsub] at hsq
+  nlinarith [hsq, hq2, hx2, sq_pos_of_pos hpos]
 
 /-- The open half-space `{x | 0 < ⟪e, x⟫}`, as an open set. For `e = 0` it is empty. -/
 def openHalfSpace {E : Type*} [SeminormedAddCommGroup E] [InnerProductSpace ℝ E] (e : E) :

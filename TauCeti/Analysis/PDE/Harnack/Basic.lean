@@ -132,28 +132,24 @@ theorem _root_.IsCompact.harnack_inequality {K U : Set E} (hK : IsCompact K) (hU
     (hUc : IsPreconnected U) (hKU : K ⊆ U) :
     ∃ C, 0 ≤ C ∧ ∀ u : E → ℝ, HarmonicOnNhd u U → (∀ z ∈ U, 0 ≤ u z) →
       ∀ x ∈ K, ∀ y ∈ K, u x ≤ C * u y := by
-  rcases K.eq_empty_or_nonempty with rfl | ⟨x₀, hx₀⟩
-  · exact ⟨0, le_rfl, by simp⟩
-  let F := {u : E → ℝ // HarmonicOnNhd u U ∧ ∀ z ∈ U, 0 ≤ u z}
-  have hlocal (a : E) (ha : a ∈ U) : ∃ V ∈ 𝓝[U] a, ∃ C : ℝ, 0 < C ∧
-      ∀ᶠ u : F in ⊤, ∀ z ∈ V, u.val z ≤ C * u.val a ∧ u.val a ≤ C * u.val z := by
+  have hloc : ∀ a ∈ U, ∃ V ∈ 𝓝[U] a, ∃ C : ℝ, 0 < C ∧
+      ∀ u : {u : E → ℝ // HarmonicOnNhd u U ∧ ∀ z ∈ U, 0 ≤ u z},
+        ∀ z ∈ V, u.val z ≤ C * u.val a ∧ u.val a ≤ C * u.val z := by
+    intro a ha
     obtain ⟨ε, hε, hεU⟩ := Metric.isOpen_iff.1 hU a ha
     have hball : ball a (4 * (ε / 4)) ⊆ U := by rwa [mul_div_cancel₀ _ four_ne_zero]
     have hr : 0 < ε / 4 := by positivity
     refine ⟨ball a (ε / 4), nhdsWithin_le_nhds (ball_mem_nhds a hr),
-      3 ^ finrank ℝ E, by positivity, eventually_top.2 fun u z hz ↦ ?_⟩
+      3 ^ finrank ℝ E, by positivity, fun u z hz ↦ ?_⟩
     have hu := u.property.1.mono hball
     have h0 := fun w hw ↦ u.property.2 w (hball hw)
     exact ⟨hu.le_three_pow_mul_of_nonneg h0 hz (mem_ball_self hr),
       hu.le_three_pow_mul_of_nonneg h0 (mem_ball_self hr) hz⟩
-  obtain ⟨C, hC, h⟩ := hUc.exists_eventually_forall_le_mul_of_locally
-    (u := fun u : F ↦ u.val) (l := ⊤) hK hKU (hKU hx₀)
-    (eventually_top.2 fun u ↦ u.property.2 x₀ (hKU hx₀)) hlocal
-  have hC₀ := zero_le_one.trans hC
-  refine ⟨C * C, mul_nonneg hC₀ hC₀, ?_⟩
+  obtain ⟨C, hC, h⟩ := hUc.exists_forall_le_mul_of_locally
+    (u := fun u : {u : E → ℝ // HarmonicOnNhd u U ∧ ∀ z ∈ U, 0 ≤ u z} ↦ u.val)
+    hK hKU (fun u x hx ↦ u.property.2 x (hKU hx)) hloc
+  refine ⟨C, zero_le_one.trans hC, ?_⟩
   intro u hu h0 x hx y hy
-  have hu' := eventually_top.1 h (⟨u, hu, h0⟩ : F)
-  rw [mul_assoc]
-  exact (hu' x hx).1.trans (mul_le_mul_of_nonneg_left (hu' y hy).2 hC₀)
+  exact h ⟨u, hu, h0⟩ x hx y hy
 
 end TauCeti
