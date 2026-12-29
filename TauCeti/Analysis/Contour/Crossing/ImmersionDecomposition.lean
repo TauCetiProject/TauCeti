@@ -190,7 +190,11 @@ closed, and avoids `s`.  Its winding number accounts for the integer part of the
 number; each crossing contributes its geometric angle divided by `2π`.
 
 The sum is indexed by the canonical finite crossing set supplied by
-`IsPwC1ImmersionOn.finite_crossings`. -/
+`IsPwC1ImmersionOn.finite_crossings`.
+
+The angle `crossingAngle` lies in `[0, 2π)` and is `0` at a cusp. Hungerbühler and Wasem take the
+angle in `[0, 2π]`, so at a cusp where the curve makes a full turn their crossing term is `1` and
+the one here is `0`. The winding number of the excised curve accounts for the difference. -/
 theorem IsPwC1ImmersionOn.exists_crossingDecomposition
     {γ : ℝ → ℂ} {a b : ℝ} {s : ℂ} (h_imm : IsPwC1ImmersionOn γ a b) (hab : a < b)
     (hclosed : γ a = γ b) (hbase : γ a ≠ s) :

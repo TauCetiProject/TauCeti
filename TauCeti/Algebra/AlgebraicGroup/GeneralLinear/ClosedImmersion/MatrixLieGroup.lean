@@ -9,6 +9,8 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.ClosedImmersion
 public import TauCeti.Analysis.Matrix.Normed
 public import TauCeti.Geometry.Lie.Subgroup.Transport
 import Mathlib.Topology.Algebra.Group.Matrix
+import TauCeti.Geometry.Lie.AutomaticSmoothness
+import TauCeti.Geometry.Manifold.SmoothEmbedding.Basic
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 
 /-!
@@ -18,7 +20,8 @@ Let `e` be a closed immersion into a general linear group. If the coefficient ri
 `A` embeds as a closed subring of a finite-dimensional real normed algebra `R`,
 the `A`-points with their point topology form a smooth real Lie group. The model
 space is the Lie algebra of the closed image in the invertible matrices over `R`.
-The resulting map to the space of matrices is a smooth embedding.
+The map to matrices is a smooth embedding, so it detects smoothness of maps to the group.
+Changing the closed immersion or the coefficient embedding gives a diffeomorphic atlas.
 
 For real points use `RingHom.id ℝ`. The choice of charts is local to the given
 representation, so that different representations can be used on the same group.
@@ -95,5 +98,87 @@ theorem isSmoothEmbedding_map_onPoints_val :
   exact ⟨(e.isLieGroupAtlas_matrixChartedSpace φ hφ).isImmersion,
     Units.isOpenEmbedding_val.isEmbedding.comp
       (hφ.isEmbedding.generalLinearGroup_map.comp (e.isEmbedding_onPoints A))⟩
+
+section Smoothness
+
+variable {E P M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace P]
+  {I : ModelWithCorners ℝ E P} [TopologicalSpace M] [ChartedSpace P M] {r : ℕ∞ω}
+  {f : M → WithConv (H →ₐ[K] A)} {s : Set M} {x : M}
+
+/-- A map to the `A`-points is `C^r` within a set at a point iff its matrix-valued composite is. -/
+theorem contMDiffWithinAt_iff_comp_map_onPoints_val (hr : r ≤ ∞) :
+    letI := e.matrixChartedSpace φ hφ
+    ContMDiffWithinAt I 𝓘(ℝ, e.matrixLieModel φ) r f s x ↔
+      ContMDiffWithinAt I 𝓘(ℝ, Matrix (Fin e.dim) (Fin e.dim) R) r
+        (fun y ↦ (GeneralLinearGroup.map φ (e.onPoints A (f y))).val) s x :=
+  letI := e.matrixChartedSpace φ hφ
+  ((e.isSmoothEmbedding_map_onPoints_val φ hφ).of_le hr).contMDiffWithinAt_iff_comp
+
+/-- A map to the `A`-points is `C^r` at a point iff its matrix-valued composite is. -/
+theorem contMDiffAt_iff_comp_map_onPoints_val (hr : r ≤ ∞) :
+    letI := e.matrixChartedSpace φ hφ
+    ContMDiffAt I 𝓘(ℝ, e.matrixLieModel φ) r f x ↔
+      ContMDiffAt I 𝓘(ℝ, Matrix (Fin e.dim) (Fin e.dim) R) r
+        (fun y ↦ (GeneralLinearGroup.map φ (e.onPoints A (f y))).val) x :=
+  letI := e.matrixChartedSpace φ hφ
+  ((e.isSmoothEmbedding_map_onPoints_val φ hφ).of_le hr).contMDiffAt_iff_comp
+
+/-- A map to the `A`-points is `C^r` on a set iff its matrix-valued composite is. -/
+theorem contMDiffOn_iff_comp_map_onPoints_val (hr : r ≤ ∞) :
+    letI := e.matrixChartedSpace φ hφ
+    ContMDiffOn I 𝓘(ℝ, e.matrixLieModel φ) r f s ↔
+      ContMDiffOn I 𝓘(ℝ, Matrix (Fin e.dim) (Fin e.dim) R) r
+        (fun y ↦ (GeneralLinearGroup.map φ (e.onPoints A (f y))).val) s :=
+  letI := e.matrixChartedSpace φ hφ
+  ((e.isSmoothEmbedding_map_onPoints_val φ hφ).of_le hr).contMDiffOn_iff_comp
+
+/-- A map to the `A`-points is `C^r` iff its matrix-valued composite is. -/
+theorem contMDiff_iff_comp_map_onPoints_val (hr : r ≤ ∞) :
+    letI := e.matrixChartedSpace φ hφ
+    ContMDiff I 𝓘(ℝ, e.matrixLieModel φ) r f ↔
+      ContMDiff I 𝓘(ℝ, Matrix (Fin e.dim) (Fin e.dim) R) r
+        (fun y ↦ (GeneralLinearGroup.map φ (e.onPoints A (f y))).val) :=
+  letI := e.matrixChartedSpace φ hφ
+  ((e.isSmoothEmbedding_map_onPoints_val φ hφ).of_le hr).contMDiff_iff_comp
+
+end Smoothness
+
+variable {R' : Type*} [NormedCommRing R'] [NormedAlgebra ℝ R'] [FiniteDimensional ℝ R']
+  (e' : ClosedImmersion K H) (φ' : A →+* R') (hφ' : IsClosedEmbedding φ')
+
+/-- The identity on points is a diffeomorphism when either the closed immersion or the
+closed embedding of the coefficient ring changes. -/
+def matrixDiffeomorph :
+    letI := e.matrixChartedSpace φ hφ
+    letI := e'.matrixChartedSpace φ' hφ'
+    WithConv (H →ₐ[K] A) ≃ₘ⟮𝓘(ℝ, e.matrixLieModel φ),
+      𝓘(ℝ, e'.matrixLieModel φ')⟯ WithConv (H →ₐ[K] A) :=
+  letI := e.matrixChartedSpace φ hφ
+  letI := e'.matrixChartedSpace φ' hφ'
+  letI := e.lieGroup_matrixChartedSpace φ hφ
+  letI := e'.lieGroup_matrixChartedSpace φ' hφ'
+  (ContinuousMulEquiv.refl _).toDiffeomorph _ _
+
+@[simp]
+theorem matrixDiffeomorph_apply (g : WithConv (H →ₐ[K] A)) :
+    e.matrixDiffeomorph φ hφ e' φ' hφ' g = g := by
+  let _ := e.matrixChartedSpace φ hφ
+  let _ := e'.matrixChartedSpace φ' hφ'
+  let _ := e.lieGroup_matrixChartedSpace φ hφ
+  let _ := e'.lieGroup_matrixChartedSpace φ' hφ'
+  rw [matrixDiffeomorph, ContinuousMulEquiv.coe_toDiffeomorph]
+  rfl
+
+@[simp]
+theorem matrixDiffeomorph_symm_apply (g : WithConv (H →ₐ[K] A)) :
+    letI := e.matrixChartedSpace φ hφ
+    letI := e'.matrixChartedSpace φ' hφ'
+    (e.matrixDiffeomorph φ hφ e' φ' hφ').symm g = g := by
+  let _ := e.matrixChartedSpace φ hφ
+  let _ := e'.matrixChartedSpace φ' hφ'
+  let _ := e.lieGroup_matrixChartedSpace φ hφ
+  let _ := e'.lieGroup_matrixChartedSpace φ' hφ'
+  rw [matrixDiffeomorph, ContinuousMulEquiv.coe_toDiffeomorph_symm]
+  rfl
 
 end TauCeti.GeneralLinear.ClosedImmersion

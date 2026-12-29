@@ -15,7 +15,7 @@ import Mathlib.Analysis.SpecialFunctions.Choose
 import Mathlib.Analysis.Asymptotics.SpecificAsymptotics
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Analysis.Real.Pi.Bounds
-import Mathlib.Analysis.SpecificLimits.Basic
+import Mathlib.Analysis.SpecificLimits.Normed
 import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.Analysis.SpecialFunctions.Stirling
 import Mathlib.Data.Nat.Choose.Bounds
@@ -23,6 +23,8 @@ import Mathlib.RingTheory.Polynomial.Pochhammer
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 import Mathlib.Topology.Algebra.GroupWithZero
+import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
+import TauCeti.Analysis.SpecialFunctions.Exp.Half
 import TauCeti.Data.Finsupp.Weight
 
 /-!
@@ -69,6 +71,8 @@ coefficients in the binomial basis.
   infinity.
 * `TauCeti.tendsto_choose_div_pow_of_tendsto_div` — the normalized fixed-order binomial
   coefficient along an asymptotically proportional sequence.
+* `TauCeti.tendsto_choose_mul_pow_of_tendsto_mul` — if `n → ∞` and `n p → c`, then
+  `n.choose k * p ^ k → c ^ k / k!`.
 * `Finsupp.tendsto_card_degree_lt_div_pow` — the number of monomials of degree less than `n` in `d`
   variables is asymptotic to `n ^ d / d!`.
 * `TauCeti.tendsto_sqrt_choose_div_choose` — the square root of the ratio of fixed-order
@@ -85,6 +89,8 @@ coefficients in the binomial basis.
 * `TauCeti.log_choose_le_mul_log` — the bound `log (p.choose k) ≤ k log (e p / k)` for `k ≤ p`.
 * `TauCeti.inv_factorial_pow_mul_pow_mul_choose_le` — the bound
   `(k l choose m) a ^ (k l - m) / k! ^ l ≤ (e a / k) ^ (k l)` for `k ≤ a`.
+* `TauCeti.cast_le_div_pow_of_forall_le_sum_choose` — for `0 < ε ≤ 1`, if
+  `N ≤ ∑ k ≤ d, n.choose k` as soon as `n > 2 log N / ε`, then `N ≤ (6 / ε) ^ (2 d)`.
 -/
 
 public section
@@ -123,6 +129,21 @@ theorem tendsto_choose_div_pow_of_tendsto_div {α 𝕜 : Type*} [Field 𝕜] [Ch
   simp_rw [Nat.cast_choose_eq_descPochhammer_div, descPochhammer_eval_eq_prod_range, div_eq_mul_inv,
     ← sub_mul, Finset.prod_mul_distrib, Finset.prod_const, Finset.card_range]
   ring
+
+/-- If `n → ∞` and `n p → c` along a filter, then `n.choose k * p ^ k → c ^ k / k!`.
+
+This is the reciprocal form of `TauCeti.tendsto_choose_div_pow_of_tendsto_div`, with `b = p⁻¹`. The
+factor `p` may vanish, and `c = 0` is allowed. The hypothesis on the norm of `𝕜`, which holds for
+`ℝ` and `ℂ`, makes `n` unbounded in `𝕜`. -/
+theorem tendsto_choose_mul_pow_of_tendsto_mul {α 𝕜 : Type*} [NormedField 𝕜] [NormSMulClass ℤ 𝕜]
+    {l : Filter α} {n : α → ℕ} {p : α → 𝕜} {c : 𝕜} (hn : Tendsto n l atTop)
+    (h : Tendsto (fun i ↦ (n i : 𝕜) * p i) l (𝓝 c)) (k : ℕ) :
+    Tendsto (fun i ↦ ((n i).choose k : 𝕜) * p i ^ k) l (𝓝 (c ^ k / k.factorial)) := by
+  have hp : Tendsto p l (𝓝 0) := tendsto_zero_of_isBoundedUnder_smul_of_tendsto_cobounded
+    (f := fun i ↦ (n i : 𝕜)) h.norm.isBoundedUnder_le (tendsto_natCast_atTop_cobounded.comp hn)
+  have : CharZero 𝕜 := ⟨fun a b hab ↦ by simpa using congrArg norm hab⟩
+  simpa using tendsto_choose_div_pow_of_tendsto_div (a := n) (b := fun i ↦ (p i)⁻¹)
+    (by simpa using h) (by simpa using hp) k
 
 /-- The number of exponent vectors of degree less than `n` in `d = card σ` variables is asymptotic
 to `n ^ d / d!`: its ratio to `n ^ d` tends to `1 / d!`. -/
@@ -351,6 +372,53 @@ theorem inv_factorial_pow_mul_pow_mul_choose_le {k l m : ℕ} {a : ℝ} (hka : (
     _ ≤ ((Real.exp 1 / k) ^ k) ^ l * a ^ (k * l) := by gcongr
     _ = (Real.exp 1 * a / k) ^ (k * l) := by
         rw [← pow_mul, mul_div_right_comm, mul_pow]
+
+/-- **Solving a binomial-sum inequality with a logarithmic upper index.** Let `0 < ε ≤ 1`. If
+`N ≤ ∑ k ≤ d, n.choose k` for every `n > 2 * log N / ε`, then `N ≤ (6 / ε) ^ (2 * d)`. Such an
+inequality comes from the Sauer–Shelah lemma applied to a sample whose size depends on `log N`. -/
+theorem cast_le_div_pow_of_forall_le_sum_choose {N d : ℕ} {ε : ℝ} (hε : 0 < ε) (hε1 : ε ≤ 1)
+    (h : ∀ n : ℕ, 2 * Real.log N < ε * n → N ≤ ∑ k ∈ Finset.range (d + 1), n.choose k) :
+    (N : ℝ) ≤ (6 / ε) ^ (2 * d) := by
+  rcases Nat.eq_zero_or_pos N with rfl | hN
+  · rw [Nat.cast_zero]
+    positivity
+  -- The least `n ≥ d` to which `h` applies.
+  set n : ℕ := max d (⌊2 * Real.log N / ε⌋₊ + 1)
+  have hNn : N ≤ ∑ k ∈ Finset.range (d + 1), n.choose k := h n <| by
+    rw [← div_lt_iff₀' hε]
+    refine (Nat.lt_floor_add_one _).trans_le ?_
+    exact_mod_cast le_max_right d _
+  rcases Nat.eq_zero_or_pos d with rfl | hd
+  · simpa using hNn
+  have hd1 : (1 : ℝ) ≤ d := by exact_mod_cast hd
+  obtain ⟨u, hu⟩ : ∃ u, Real.log N = d * u := ⟨Real.log N / d, by field_simp⟩
+  have hu0 : 0 ≤ u := nonneg_of_mul_nonneg_right (hu ▸ Real.log_natCast_nonneg N) (by positivity)
+  have hNu : (N : ℝ) = Real.exp u ^ d := by
+    rw [← Real.exp_natCast_mul, ← hu, Real.exp_log (by exact_mod_cast hN)]
+  have hn : (n : ℝ) ≤ (2 * u + 1) / ε * d := by
+    rw [div_mul_eq_mul_div, le_div_iff₀ hε, Nat.cast_max, max_mul_of_nonneg _ _ hε.le]
+    refine max_le (by nlinarith) ?_
+    have hfl := Nat.floor_le (show 0 ≤ 2 * Real.log N / ε by positivity)
+    rw [le_div_iff₀ hε] at hfl
+    push_cast
+    rw [hu] at hfl ⊢
+    nlinarith
+  have h1 : Real.exp u ≤ Real.exp 1 / d * n := by
+    refine le_of_pow_le_pow_left₀ hd.ne' (by positivity) (hNu.symm.trans_le ?_)
+    exact le_trans (by exact_mod_cast hNn) (Real.sum_choose_le_exp_pow (le_max_left d _))
+  have hsq : Real.exp (u / 2) ^ 2 = Real.exp u := by rw [sq, Real.exp_half_mul_exp_half]
+  have h2 : Real.exp (u / 2) ≤ 6 / ε := by
+    refine le_of_mul_le_mul_right ?_ (Real.exp_pos (u / 2))
+    calc Real.exp (u / 2) * Real.exp (u / 2) = Real.exp u := by rw [← sq, hsq]
+      _ ≤ Real.exp 1 / d * ((2 * u + 1) / ε * d) := h1.trans (by gcongr)
+      _ = Real.exp 1 * ((2 * u + 1) / ε) := by field_simp
+      _ ≤ 3 * (2 * Real.exp (u / 2) / ε) := by
+        gcongr
+        · exact Real.exp_one_lt_three.le
+        · exact two_mul_add_one_le_two_mul_exp_half u
+      _ = 6 / ε * Real.exp (u / 2) := by ring
+  calc (N : ℝ) = Real.exp (u / 2) ^ (2 * d) := by rw [hNu, pow_mul, hsq]
+    _ ≤ (6 / ε) ^ (2 * d) := by gcongr
 
 open Asymptotics
 

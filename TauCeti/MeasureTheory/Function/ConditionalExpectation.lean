@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Constructions.Polish.Basic
 public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Basic
+public import Mathlib.MeasureTheory.Integral.Average
 -- Non-public: `eLpNorm_condExp_le_eLpNorm` (the Lᵖ contraction of conditional expectation) is
 -- used only inside proofs below, not in any public signature.
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.PullOut
@@ -25,9 +26,13 @@ import TauCeti.MeasureTheory.Integral.Bochner.Basic
 - `condExp_ae_eq_of_forall_condExp_ae_eq_of_tendsto_eLpNorm`: L¹-continuity of conditional
   expectation — if `Xn → Xlim` in L¹ (in `eLpNorm`) and each `μ[Xn n | F]` agrees a.e. with a fixed
   `Y`, then `μ[Xlim | F]` agrees a.e. with `Y`.
+- `condExp_ae_eq_average_of_forall_measure_eq_zero_or_compl`: conditioning on a σ-algebra in which
+  every set is null or has null complement is averaging, for every measure `μ`.
 - `condExp_ae_eq_integral_of_forall_zero_or_one`: conditioning on a `μ`-trivial σ-algebra — one
   all of whose sets have measure `0` or `1` — is integrating: `μ[f | m']` is a.e. the constant
   `∫ f ∂μ`.
+- `condExp_comap_ae_eq_average_of_ae_eq_const`: conditioning on an almost surely constant
+  observation is averaging, for every measure `μ`.
 - `ae_eq_condExp_of_forall_setIntegral_fiber_eq`: conditional-expectation uniqueness can be
   checked on the fibers of a countable-valued observation.
 - `condExp_ae_eq_of_le_of_le`: if conditioning on a σ-algebra agrees a.e. with conditioning on a
@@ -69,6 +74,8 @@ import TauCeti.MeasureTheory.Integral.Bochner.Basic
 - `integral_bilin_condExp`: pairing with an a.e. `m`-measurable function through a continuous
   bilinear map does not distinguish an integrable function from its conditional expectation.
 - `integral_norm_condExp_mono`: `∫ ‖μ[f | m]‖` increases with the σ-algebra `m`.
+- `integral_norm_condExp_sub_mono`: so does `∫ ‖μ[f | m] - g‖`, for a fixed function `g` that is
+  measurable for the smaller σ-algebra.
 - `integral_condExp_smul` and `integral_condExpL1CLM_smul`: integrating against an
   a.e. `m`-measurable normed-space-valued `g` does not distinguish an integrable real function, or a
   class in `L¹(μ)`, from its conditional expectation, `∫ μ[f | m] • g = ∫ f • g`.
@@ -211,6 +218,40 @@ lemma condExp_ae_eq_of_forall_condExp_ae_eq_of_tendsto_eLpNorm
   filter_upwards [(eLpNorm_eq_zero_iff one_ne_zero).1 h_zero] with ω hω
   exact sub_eq_zero.1 hω
 
+/-- Conditioning on a `μ`-trivial σ-algebra is averaging: if every `m`-measurable set or its
+complement is a null set, then `μ[f | m]` is almost everywhere the constant `⨍ x, f x ∂μ`. If `f`
+is not integrable or `μ` is infinite, both sides are zero by convention. -/
+theorem condExp_ae_eq_average_of_forall_measure_eq_zero_or_compl {Ω E : Type*}
+    {m m0 : MeasurableSpace Ω} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+    {μ : Measure Ω} (hm : m ≤ m0) (htriv : ∀ s, MeasurableSet[m] s → μ s = 0 ∨ μ sᶜ = 0)
+    (f : Ω → E) :
+    μ[f | m] =ᵐ[μ] fun _ ↦ ⨍ x, f x ∂μ := by
+  by_cases hf : Integrable f μ
+  swap
+  · rw [condExp_of_not_integrable hf, average_eq, integral_undef hf, smul_zero]
+    rfl
+  by_cases hμ : IsFiniteMeasure μ
+  · refine (ae_eq_condExp_of_forall_setIntegral_eq hm hf
+      (fun _ _ _ ↦ integrableOn_const) (fun s hs _ ↦ ?_)
+      stronglyMeasurable_const.aestronglyMeasurable).symm
+    rcases htriv s hs with h | h
+    · rw [setIntegral_measure_zero _ h, setIntegral_measure_zero _ h]
+    · rw [Measure.restrict_eq_self_of_ae_mem (mem_ae_iff.2 h), integral_average]
+  · -- An infinite measure is not sigma-finite on a trivial σ-algebra.
+    have hσ : ¬SigmaFinite (μ.trim hm) := fun _ ↦ hμ <| by
+      by_contra hfin
+      refine hfin ⟨?_⟩
+      have hnull (n : ℕ) : μ (spanningSets (μ.trim hm) n) = 0 := by
+        have hn := measurableSet_spanningSets (μ.trim hm) n
+        refine (htriv _ hn).resolve_right fun h ↦ hfin ⟨?_⟩
+        rw [← measure_of_measure_compl_eq_zero h, ← trim_measurableSet_eq hm hn]
+        exact measure_spanningSets_lt_top _ n
+      rw [← iUnion_spanningSets (μ.trim hm), measure_iUnion_null hnull]
+      exact ENNReal.zero_lt_top
+    rw [condExp_of_not_sigmaFinite hm hσ, average_eq, measureReal_def,
+      not_isFiniteMeasure_iff.1 hμ]
+    simp [Filter.EventuallyEq]
+
 /-- Conditioning on a `μ`-trivial σ-algebra is integrating: if every `m'`-measurable set has
 measure `0` or `1`, then `μ[f | m']` is a.e. the constant `∫ f ∂μ`. For a non-integrable `f` both
 are `0`. -/
@@ -219,21 +260,25 @@ theorem condExp_ae_eq_integral_of_forall_zero_or_one {Ω : Type*} {m0 : Measurab
     (htriv : ∀ s, MeasurableSet[m'] s → μ s = 0 ∨ μ s = 1) {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] [CompleteSpace E] (f : Ω → E) :
     μ[f | m'] =ᵐ[μ] fun _ => ∫ x, f x ∂μ := by
-  by_cases hf : Integrable f μ
-  case neg => rw [condExp_of_not_integrable hf, integral_undef hf]; exact EventuallyEq.rfl
   have : IsZeroOrProbabilityMeasure μ := ⟨htriv Set.univ MeasurableSet.univ⟩
   rcases eq_zero_or_isProbabilityMeasure μ with rfl | _
   · simp [Filter.EventuallyEq, ae_zero]
-  refine (ae_eq_condExp_of_forall_setIntegral_eq hm' hf
-    (fun s _ _ => integrableOn_const) ?_
-    stronglyMeasurable_const.aestronglyMeasurable).symm
-  intro s hs _
-  rcases htriv s hs with h0 | h1
-  · rw [setIntegral_measure_zero _ h0, setIntegral_measure_zero _ h0]
-  · -- `s` has full measure, so integrating over it is integrating over the whole space.
-    rw [Measure.restrict_eq_self_of_ae_mem
-      (mem_ae_iff.2 ((prob_compl_eq_zero_iff (hm' s hs)).2 h1))]
-    simp
+  simpa only [average_eq_integral] using
+    condExp_ae_eq_average_of_forall_measure_eq_zero_or_compl hm'
+      (fun s hs ↦ (htriv s hs).imp_right (prob_compl_eq_zero_iff (hm' s hs)).2) f
+
+/-- Conditioning on an almost surely constant observation `V` is averaging: `μ[f | V]` is almost
+everywhere the constant `⨍ x, f x ∂μ`. If `f` is not integrable or `μ` is infinite, both sides are
+zero by convention. -/
+theorem condExp_comap_ae_eq_average_of_ae_eq_const {Ω β E : Type*} {m0 : MeasurableSpace Ω}
+    [MeasurableSpace β] [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+    {μ : Measure Ω} {V : Ω → β} (hV : Measurable V) {c : β} (hc : ∀ᵐ x ∂μ, V x = c) (f : Ω → E) :
+    μ[f | MeasurableSpace.comap V inferInstance] =ᵐ[μ] fun _ ↦ ⨍ x, f x ∂μ := by
+  refine condExp_ae_eq_average_of_forall_measure_eq_zero_or_compl hV.comap_le ?_ f
+  rintro _ ⟨t, -, rfl⟩
+  by_cases ht : c ∈ t
+  · exact .inr (mem_ae_iff.1 (hc.mono fun x hx ↦ by simpa [hx] using ht))
+  · exact .inl (measure_eq_zero_iff_ae_notMem.2 (hc.mono fun x hx ↦ by simpa [hx] using ht))
 
 /-- To identify a conditional expectation given a countable-valued observation, it suffices to
 compare integrals on its fibers. The candidate must be integrable and measurable with respect to
@@ -622,6 +667,38 @@ theorem integral_norm_condExp_mono {Ω E : Type*} [NormedAddCommGroup E] [Normed
     ∫ ω, ‖μ[f | m₁] ω‖ ∂μ ≤ ∫ ω, ‖μ[f | m₂] ω‖ ∂μ := by
   rw [← integral_congr_ae ((condExp_condExp_of_le hm₁₂ hm₂).mono fun ω hω ↦ congrArg norm hω)]
   exact integral_norm_condExp_le _
+
+/-- The mean distance of the conditional expectation from a function `g` that is measurable for the
+smaller σ-algebra increases with the σ-algebra: `∫ ‖μ[f | m₁] - g‖ ≤ ∫ ‖μ[f | m₂] - g‖` for
+`m₁ ≤ m₂`. Neither `f` nor `g` need be integrable. -/
+theorem integral_norm_condExp_sub_mono {Ω E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [CompleteSpace E] {m₁ m₂ mΩ : MeasurableSpace Ω} {μ : Measure Ω} (hm₁₂ : m₁ ≤ m₂)
+    (hm₂ : m₂ ≤ mΩ) [SigmaFinite (μ.trim (hm₁₂.trans hm₂))] (f : Ω → E) {g : Ω → E}
+    (hg : AEStronglyMeasurable[m₁] g μ) :
+    ∫ ω, ‖μ[f | m₁] ω - g ω‖ ∂μ ≤ ∫ ω, ‖μ[f | m₂] ω - g ω‖ ∂μ := by
+  have hm₁ := hm₁₂.trans hm₂
+  have : SigmaFinite (μ.trim hm₂) := sigmaFiniteTrim_mono hm₂ hm₁₂
+  by_cases hf : Integrable f μ
+  swap
+  · simp [condExp_of_not_integrable hf]
+  by_cases hgi : Integrable g μ
+  · -- Subtracting `g` commutes with both conditional expectations.
+    have h {m : MeasurableSpace Ω} (hm : m ≤ mΩ) [SigmaFinite (μ.trim hm)]
+        (hgm : AEStronglyMeasurable[m] g μ) :
+        ∫ ω, ‖μ[f | m] ω - g ω‖ ∂μ = ∫ ω, ‖μ[f - g | m] ω‖ ∂μ := by
+      refine integral_congr_ae ?_
+      filter_upwards [condExp_sub hf hgi m, condExp_of_aestronglyMeasurable' hm hgm hgi]
+        with ω h₁ h₂
+      rw [h₁, Pi.sub_apply, h₂]
+    rw [h hm₁ hg, h hm₂ (hg.mono hm₁₂)]
+    exact integral_norm_condExp_mono hm₁₂ hm₂ _
+  · -- The left side is the integral of a function that is not integrable.
+    rw [integral_undef]
+    · positivity
+    intro h
+    have hsub : Integrable (fun ω ↦ μ[f | m₁] ω - g ω) μ :=
+      (integrable_norm_iff (integrable_condExp.aestronglyMeasurable.sub (hg.mono hm₁))).1 h
+    exact hgi ((integrable_condExp.sub hsub).congr (.of_forall fun ω ↦ sub_sub_cancel _ _))
 
 /-- **Comparison through finitely many conditionally centred differences.** Let `h i` be
 integrable with `μ[h i | m] = 0`, and let `G i` be almost everywhere `m`-measurable with

@@ -85,6 +85,8 @@ theorem, turns `∫ φ' t • ∫ s in α..t, u' s` into `-∫ φ s • u' s`. T
   of its weak derivative.
 * `TauCeti.HasWeakLineDerivOn.exists_ae_eq_add_intervalIntegral_left`: the same with the primitive
   taken from the left endpoint, when the weak derivative is integrable.
+* `TauCeti.HasWeakLineDerivOn.exists_eqOn_add_intervalIntegral_left`: if moreover the function is
+  continuous on the open interval, the identity holds at every point of it.
 * `TauCeti.HasWeakLineDerivOn.exists_ae_eq_add_intervalIntegral_top`: the same on the whole line.
 * `TauCeti.HasWeakLineDerivOn.exists_continuousOn_ae_eq`: if the weak derivative is integrable,
   the function has a representative continuous on the closed interval.
@@ -326,6 +328,19 @@ theorem HasWeakLineDerivOn.exists_ae_eq_add_intervalIntegral_top
     rw [hc0 n] at h
     exact h
   rwa [hU, Measure.restrict_univ] at hae
+
+/-- If `u` is continuous on `Ioo a b` with an integrable weak derivative `u'` there, then `u` is, at
+every point of `Ioo a b`, a constant plus the primitive `t ↦ ∫ s in a..t, u' s`. -/
+theorem HasWeakLineDerivOn.exists_eqOn_add_intervalIntegral_left
+    (h : HasWeakLineDerivOn volume ⟨Ioo a b, isOpen_Ioo⟩ u u' 1) (hu' : IntegrableOn u' (Ioo a b))
+    (hu : ContinuousOn u (Ioo a b)) :
+    ∃ c, EqOn u (fun t ↦ c + ∫ s in a..t, u' s) (Ioo a b) := by
+  rcases le_or_gt b a with hba | hab
+  · exact ⟨0, by simp [Ioo_eq_empty_of_le hba]⟩
+  obtain ⟨c, hc⟩ := h.exists_ae_eq_add_intervalIntegral_left hu'
+  exact ⟨c, Measure.eqOn_open_of_ae_eq hc isOpen_Ioo hu (continuousOn_const.add
+    ((TauCeti.intervalIntegral.continuousOn_primitive_interval_of_integrableOn_Ioo hu'
+      (left_mem_Icc.2 hab.le)).mono Ioo_subset_Icc_self))⟩
 
 /-- **A continuous representative.** If `u'` is the weak derivative of `u` on `Ioo a b` and `u'`
 is integrable on `Ioo a b`, then `u` agrees almost everywhere on `Ioo a b` with a function

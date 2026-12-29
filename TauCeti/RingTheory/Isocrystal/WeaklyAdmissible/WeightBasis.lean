@@ -6,13 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Isocrystal.WeaklyAdmissible.Basic
-import Mathlib.RingTheory.Flat.Basic
-import TauCeti.Algebra.Module.LinearMap.Iterate
-import TauCeti.GroupTheory.GroupAction.Hom
 import TauCeti.LinearAlgebra.Basis.LinearMap
 import TauCeti.LinearAlgebra.Basis.Semilinear
 import TauCeti.LinearAlgebra.LinearMap.Semiconj
-import TauCeti.LinearAlgebra.Matrix.Valuation.TwistedDet
 import TauCeti.RingTheory.Isocrystal.DecentBasis.Subquotient
 
 /-!
@@ -37,9 +33,8 @@ the bases `Φ ^ m e`. So the Hodge number of `W` is at most `∑_{j ∈ s} w m j
 average over `m` of these bounds is the sum of the slopes of the `e j` for `j ∈ s`, which is the
 Newton number of `W`. No Harder–Narasimhan theory is needed.
 
-Conversely, a weakly admissible filtration satisfies an inequality on the span of the vectors
-`Φ ^ i x` with `i < p`, if `Φ ^ p x = d • x`: weights `w i` of these vectors have sum at most the
-additive valuation of `d` (`LinearMap.IsWeaklyAdmissible.sum_range_le_of_iterate_eq_smul`).
+Conversely, a weakly admissible filtration bounds the weights along the orbit of an eigenvector of
+an iterate of `Φ`; see `TauCeti.RingTheory.Isocrystal.WeaklyAdmissible.DegreeSum`.
 
 ## References
 
@@ -57,55 +52,6 @@ namespace LinearMap
 variable {L N ι : Type*} [Field L] [AddCommGroup N] [Module L N] {σ : L →+* L} {Φ : N →ₛₗ[σ] N}
 
 variable {v : Valuation L ℤᵐ⁰} {K : Type*} [Field K] [Algebra L K]
-
-/-- **Weights on a cyclic subspace.** Let `σ` preserve the valuation `v`, let the decreasing
-filtration `Fil` vanish in some degree and be weakly admissible for `Φ`, and let `x` be a vector
-with `Φ ^ p x = d • x`, for some `p ≠ 0`, such that the `Φ ^ i x` with `i < p` are linearly
-independent. If `1 ⊗ Φ ^ i x` lies in step `w i` of `Fil`, then the sum of the `w i` is at most the
-additive valuation of `d`. -/
-theorem IsWeaklyAdmissible.sum_range_le_of_iterate_eq_smul [FiniteDimensional L N]
-    {Fil : ℤ → Submodule K (K ⊗[L] N)} (h : Φ.IsWeaklyAdmissible v Fil) (hv : ∀ x, v (σ x) = v x)
-    (hanti : Antitone Fil) (hbot : ∃ c, Fil c = ⊥) {x : N} {p : ℕ} (hp : p ≠ 0)
-    (hli : LinearIndependent L fun i : Fin p ↦ Φ^[i] x) {d : L} (hx : Φ^[p] x = d • x) {w : ℕ → ℤ}
-    (hw : ∀ i < p, 1 ⊗ₜ Φ^[i] x ∈ Fil (w i)) :
-    ∑ i ∈ Finset.range p, w i ≤ -WithZero.log (v d) := by
-  let W := Submodule.span L (Set.range fun i : Fin p ↦ Φ^[i] x)
-  let b : Basis (Fin p) L W := Basis.span hli
-  have hb (i) : (b i : N) = Φ^[i] x := congrArg Subtype.val (Basis.span_apply hli i)
-  have hxW : ∀ i < p, Φ^[i] x ∈ W := fun i hi ↦ Submodule.subset_span ⟨⟨i, hi⟩, rfl⟩
-  have hW : ∀ y ∈ W, Φ y ∈ W := by
-    refine Submodule.span_le (p := W.comap Φ).2 ?_
-    rintro _ ⟨i, rfl⟩
-    rw [SetLike.mem_coe, Submodule.mem_comap, ← iterate_succ_apply' Φ]
-    obtain hi | hi := (Nat.succ_le_of_lt i.isLt).lt_or_eq
-    · exact hxW _ hi
-    · rw [hi, hx]
-      exact W.smul_mem _ (hxW 0 (Nat.pos_of_ne_zero hp))
-  -- `Φ ^ p` acts on `Φ ^ i x` by `σ ^ i d`, so the Newton number of `W` is the valuation of `d`.
-  have hvσ (i : ℕ) : v (σ^[i] d) = v d := congrFun (iterate_invariant (funext hv) i) d
-  have hdet := v.map_det_toMatrix_pow_eq_prod hv (Φ := Φ.restrict hW) (e := b) (r := p)
-    (d := fun i ↦ σ^[i] d) fun i ↦ Subtype.ext <| by
-      refine ((semiconj_subtype_restrict hW).iterate_right p (b i)).trans ?_
-      rw [Submodule.subtype_apply, Submodule.coe_smul, hb, ← iterate_add_apply, add_comm,
-        iterate_add_apply, hx, iterate_map_smulₛₗ]
-  simp only [hvσ, prod_const, card_univ, Fintype.card_fin] at hdet
-  have hN : (Φ.restrict hW).newtonNumber v = -WithZero.log (v d) := by
-    rw [newtonNumber_eq_neg_log hv _ b, (pow_left_inj₀ zero_le zero_le hp).1 hdet]
-  have := Module.Finite.of_basis (b.baseChange K)
-  have hT := (b.baseChange K).hasFiltrationType_span fun i ↦ w i
-  rw [← hN, ← Fin.sum_univ_eq_sum_range, ← hT.hodgeNumber_eq]
-  refine (hodgeNumber_mono hT.antitone (fun _ _ h ↦ Submodule.comap_mono (hanti h))
-    (fun i ↦ Submodule.span_le.2 ?_) ?_ ?_).trans (h.hodgeNumber_comap_le W hW)
-  · rintro _ ⟨j, hj, rfl⟩
-    rw [SetLike.mem_coe, Submodule.mem_comap, Basis.baseChange_apply, baseChange_tmul,
-      Submodule.subtype_apply, hb]
-    exact hanti hj (hw j j.isLt)
-  · obtain ⟨a, ha⟩ := (Set.finite_range fun i : Fin p ↦ w i).bddBelow
-    exact ⟨a, hT.eq_top fun j ↦ ha ⟨j, rfl⟩⟩
-  · obtain ⟨c, hc⟩ := hbot
-    refine ⟨c, ?_⟩
-    rw [hc, Submodule.comap_bot, LinearMap.ker_eq_bot]
-    exact Module.Flat.lTensor_preserves_injective_linearMap _ W.injective_subtype
 
 /-- Let the coordinate functionals of a basis `b` of a `Φ`-stable subspace `W` be the coordinates at
 `s` in a basis `e`, and let `Φ ^ m` carry `e` and `b` to bases `e'` and `b'`. For the filtration by
