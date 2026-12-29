@@ -95,8 +95,9 @@ theorem isOpen_iff {U : Set (AdjoinPoints N)} :
 
 /-- The space `M` is an open subspace. -/
 theorem isOpenEmbedding_of : IsOpenEmbedding (of : M → AdjoinPoints N) :=
-  .of_continuous_injective_isOpenMap (continuous_def.2 fun _ hU ↦ hU.1) of_injective fun U hU ↦
-    isOpen_iff.2 ⟨by rwa [preimage_image_eq _ of_injective], fun i ⟨_, _, h⟩ ↦ by cases h⟩
+  .of_continuous_injective_isOpenMap (continuous_def.2 fun _ hU ↦ (isOpen_iff.1 hU).1) of_injective
+    fun U hU ↦
+      isOpen_iff.2 ⟨by rwa [preimage_image_eq _ of_injective], fun i ⟨_, _, h⟩ ↦ by cases h⟩
 
 /-- The new points form a closed set. -/
 theorem isClosed_range_point : IsClosed (range (point : ι → AdjoinPoints N)) := by
@@ -107,7 +108,7 @@ theorem isClosed_range_point : IsClosed (range (point : ι → AdjoinPoints N)) 
 theorem tendsto_of_nhds_point (i : ι) : Tendsto of (N i) (𝓝 (point i : AdjoinPoints N)) :=
   fun _ hs ↦
     have ⟨_, hU, hUo, hi⟩ := mem_nhds_iff.1 hs
-    mem_of_superset (hUo.2 i hi) (preimage_mono hU)
+    mem_of_superset ((isOpen_iff.1 hUo).2 i hi) (preimage_mono hU)
 
 /-- **Universal property.** A map out of the space is continuous exactly when its restriction to `M`
 is continuous and converges along each filter `N i` to its value at the `i`-th new point. -/
@@ -170,8 +171,8 @@ theorem compactSpace [Finite ι]
   refine ⟨isCompact_of_finite_subcover fun {κ} W hW hcov ↦ ?_⟩
   -- One set of the cover for each new point leaves a compact subset of `M`.
   choose k hk using fun i ↦ mem_iUnion.1 (hcov (mem_univ (point i : AdjoinPoints N)))
-  have hC := (h (fun i ↦ of ⁻¹' W (k i)) (fun i ↦ (hW (k i)).1) fun i ↦ (hW (k i)).2 i (hk i)).image
-    (isOpenEmbedding_of (N := N)).continuous
+  have hC := (h (fun i ↦ of ⁻¹' W (k i)) (fun i ↦ (isOpen_iff.1 (hW (k i))).1)
+    fun i ↦ (isOpen_iff.1 (hW (k i))).2 i (hk i)).image (isOpenEmbedding_of (N := N)).continuous
   obtain ⟨t, ht⟩ := hC.elim_finite_subcover W hW ((subset_univ _).trans hcov)
   classical
   refine ⟨t ∪ (finite_range k).toFinset, ?_⟩
