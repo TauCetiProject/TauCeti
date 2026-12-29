@@ -16,10 +16,11 @@ import TauCeti.Analysis.Matrix.Exponential.TwoStateGenerator
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.NNReal
 import TauCeti.MeasureTheory.Integral.Prod.Basic
 import TauCeti.MeasureTheory.Measure.NNReal
-import TauCeti.Probability.Ergodic.Bernoulli.TwoSided
+import TauCeti.Probability.Distributions.Bernoulli.Basic
 import TauCeti.Probability.Independence.Integration
 import TauCeti.Probability.Martingale.TimeIntegral
 import TauCeti.Probability.Process.Poisson.Existence
+import TauCeti.Probability.Process.Poisson.Regularization
 import TauCeti.Probability.Process.Progressive
 
 /-!
@@ -262,9 +263,10 @@ private theorem natural_le_prod (hN : IsFilteredPoissonProcess 𝒢 (a + b) (fun
 
 /-- Given the clock, an event of the past of the chain up to time `s` only depends on the marks of
 the rings up to time `s`. -/
-private theorem measurableSet_preimage_prodMk (hNm : ∀ t, Measurable (N t))
-    (hmono : ∀ ω, Monotone (N · ω)) {s : ℝ≥0} {A : Set (Ω × (ℕ → Bool))}
-    (hA : MeasurableSet[Filtration.natural (chain N) (stronglyMeasurable_chain hNm) s] A) (ω : Ω) :
+private theorem measurableSet_preimage_prodMk (hNm : ∀ t, Measurable (N t)) {s : ℝ≥0}
+    {A : Set (Ω × (ℕ → Bool))}
+    (hA : MeasurableSet[Filtration.natural (chain N) (stronglyMeasurable_chain hNm) s] A) {ω : Ω}
+    (hω : Monotone (N · ω)) :
     MeasurableSet[.comap (fun β (k : Finset.Iic (N s ω)) ↦ β k) inferInstance]
       (Prod.mk ω ⁻¹' A) := by
   rw [Filtration.natural_eq_comap] at hA
@@ -273,7 +275,7 @@ private theorem measurableSet_preimage_prodMk (hNm : ∀ t, Measurable (N t))
   have hR : Measurable[m] fun β (k : Finset.Iic (N s ω)) ↦ β k := comap_measurable _
   have hΦ : Measurable[m] fun β (r : Iic s) ↦ chain N r (ω, β) := by
     refine @measurable_pi_iff _ _ _ m _ _ |>.2 fun r ↦ ?_
-    have hr : N r ω ∈ Finset.Iic (N s ω) := Finset.mem_Iic.2 (hmono ω r.property)
+    have hr : N r ω ∈ Finset.Iic (N s ω) := Finset.mem_Iic.2 (hω r.property)
     simp only [chain_def]
     exact (measurable_of_countable fun c : Bool ↦ if N r ω ≠ 0 ∧ c = true then (1 : ℝ) else 0).comp
       ((measurable_pi_apply (⟨N r ω, hr⟩ : Finset.Iic (N s ω))).comp hR)
@@ -282,16 +284,17 @@ private theorem measurableSet_preimage_prodMk (hNm : ∀ t, Measurable (N t))
 /-- Integrating the chain at time `t` over the marks, for a fixed clock: if the clock does not ring
 in `(s, t]` the state is that at time `s`; otherwise it is the indicator of the mark of a ring after
 time `s`, which is independent of the section of an event of the past up to time `s`. -/
-private theorem integral_indicator_chain_prodMk (hNm : ∀ t, Measurable (N t))
-    (hmono : ∀ ω, Monotone (N · ω)) {s t : ℝ≥0} (hst : s ≤ t) {A : Set (Ω × (ℕ → Bool))}
-    (hA : MeasurableSet[Filtration.natural (chain N) (stronglyMeasurable_chain hNm) s] A) (ω : Ω) :
+private theorem integral_indicator_chain_prodMk (hNm : ∀ t, Measurable (N t)) {s t : ℝ≥0}
+    (hst : s ≤ t) {A : Set (Ω × (ℕ → Bool))}
+    (hA : MeasurableSet[Filtration.natural (chain N) (stronglyMeasurable_chain hNm) s] A) {ω : Ω}
+    (hω : Monotone (N · ω)) :
     ∫ β, A.indicator (chain N t) (ω, β) ∂markLaw a b =
       if N t ω = N s ω then ∫ β, A.indicator (chain N s) (ω, β) ∂markLaw a b
       else a / (a + b) * (markLaw a b).real (Prod.mk ω ⁻¹' A) := by
-  have hS := measurableSet_preimage_prodMk hNm hmono hA ω
+  have hS := measurableSet_preimage_prodMk hNm hA hω
   split_ifs with h
   · simp only [indicator, chain_eq_of_eq (ω := (ω, _)) h]
-  · have hlt : N s ω < N t ω := (hmono ω hst).lt_of_ne' h
+  · have hlt : N s ω < N t ω := (hω hst).lt_of_ne' h
     have ht : N t ω ≠ 0 := by omega
     rw [integral_indicator_prodMk (Filtration.le _ s A hA), ← setIntegral_mark a b hlt hS]
     exact integral_congr_ae (ae_of_all _ fun β ↦ chain_of_ne_zero (ω := (ω, β)) ht)
@@ -333,7 +336,7 @@ the chain keeps its state if its clock does not ring in `(s, t]`, and is otherwi
 probability `a / (a + b)`, independently of the past. -/
 theorem setIntegral_chain
     (hN : IsFilteredPoissonProcess 𝒢 (a + b) (fun t ω ↦ (N t ω : ℝ)) P)
-    (hmono : ∀ ω, Monotone (N · ω)) {s t : ℝ≥0} (hst : s ≤ t) {A : Set (Ω × (ℕ → Bool))}
+    (hmono : ∀ᵐ ω ∂P, Monotone (N · ω)) {s t : ℝ≥0} (hst : s ≤ t) {A : Set (Ω × (ℕ → Bool))}
     (hA : MeasurableSet[Filtration.natural (chain N)
       (stronglyMeasurable_chain hN.measurable_eval_nat) s] A) :
     ∫ ω in A, chain N t ω ∂P.prod (markLaw a b) =
@@ -358,40 +361,44 @@ theorem setIntegral_chain
   have hGi := ((integrable_chain (hNm s) (P.prod (markLaw a b))).indicator hAm).integral_prod_left
   have hHi :=
     Measure.integrable_measure_prodMk_left (μ := P) (ν := markLaw a b) hAm (measure_ne_top _ _)
-  rw [hfub t, funext (integral_indicator_chain_prodMk hNm hmono hst hA),
+  rw [hfub t,
+    integral_congr_ae (hmono.mono fun ω hω ↦ integral_indicator_chain_prodMk hNm hst hA hω),
     integral_ite_eq hN hst hG hH hGi hHi, hfub s,
     integral_measureReal_prodMk_left hAm (measure_ne_top _ _), NNReal.coe_add]
 
-/-- The chain starts at `0`. -/
-private theorem integral_chain_zero
-    (hN : IsFilteredPoissonProcess 𝒢 (a + b) (fun t ω ↦ (N t ω : ℝ)) P) :
-    ∫ ω, chain N 0 ω ∂P.prod (markLaw a b) = 0 := by
-  have := hN.isProbabilityMeasure
-  refine integral_eq_zero_of_ae ?_
-  filter_upwards [Measure.quasiMeasurePreserving_fst.ae hN.eval_zero_ae_eq_zero] with ω hω
-  exact chain_of_eq_zero (by exact_mod_cast hω)
-
 /-- **The probability that the chain is in state `1`** at time `t` is
-`(a / (a + b)) (1 - e^{-(a + b) t})`. -/
+`(a / (a + b)) (1 - e^{-(a + b) t})`: the clock has rung by time `t` with probability
+`1 - e^{-(a + b) t}`, and the mark of its last ring is then `true` with probability
+`a / (a + b)`. -/
 theorem integral_chain
-    (hN : IsFilteredPoissonProcess 𝒢 (a + b) (fun t ω ↦ (N t ω : ℝ)) P)
-    (hmono : ∀ ω, Monotone (N · ω)) (t : ℝ≥0) :
+    (hN : IsFilteredPoissonProcess 𝒢 (a + b) (fun t ω ↦ (N t ω : ℝ)) P) (t : ℝ≥0) :
     ∫ ω, chain N t ω ∂P.prod (markLaw a b) = a / (a + b) * (1 - exp (-((a + b) * t : ℝ))) := by
   have := hN.isProbabilityMeasure
-  have h := setIntegral_chain hN hmono (zero_le : 0 ≤ t) MeasurableSet.univ
-  simp only [Measure.restrict_univ, integral_chain_zero hN, NNReal.coe_zero, sub_zero, mul_zero,
-    zero_add, probReal_univ, mul_one] at h
-  rw [h, mul_comm]
+  have hE : MeasurableSet {ω | N t ω = 0} := hN.measurable_eval_nat t (measurableSet_singleton 0)
+  -- Fubini: integrate over the marks first.
+  have hmarks (ω : Ω) : ∫ β, chain N t (ω, β) ∂markLaw a b =
+      {ω | N t ω = 0}ᶜ.indicator (fun _ ↦ (a / (a + b) : ℝ)) ω := by
+    by_cases h : N t ω = 0
+    · rw [indicator_of_notMem (by simpa using h)]
+      exact integral_eq_zero_of_ae (ae_of_all _ fun β ↦ chain_of_eq_zero (ω := (ω, β)) h)
+    · have hmark := setIntegral_mark a b (Nat.pos_of_ne_zero h) (S := univ) MeasurableSet.univ
+      rw [setIntegral_univ, probReal_univ, mul_one] at hmark
+      rw [indicator_of_mem (show ω ∈ {ω | N t ω = 0}ᶜ from h), ← hmark]
+      exact integral_congr_ae (ae_of_all _ fun β ↦ chain_of_ne_zero (ω := (ω, β)) h)
+  have h0 := hN.measureReal_eval_eq_zero t
+  simp only [Nat.cast_eq_zero, NNReal.coe_add] at h0
+  rw [integral_prod _ (integrable_chain (hN.measurable_eval_nat t) _), funext hmarks,
+    integral_indicator_const _ hE.compl, smul_eq_mul, probReal_compl_eq_one_sub hE, h0, mul_comm]
 
 /-- The law of the chain at time `t` is the row `0` of the transition matrix
 `exp (t • twoStateGenerator a b)` of the two-state chain with rates `a` and `b`, as for the chain
 `TauCeti.Probability.twoStateProcess` built from exponential holding times. -/
 theorem integral_chain_eq_exp_smul_twoStateGenerator
     (hN : IsFilteredPoissonProcess 𝒢 (a + b) (fun t ω ↦ (N t ω : ℝ)) P)
-    (hmono : ∀ ω, Monotone (N · ω)) (t : ℝ≥0) :
+    (t : ℝ≥0) :
     ∫ ω, chain N t ω ∂P.prod (markLaw a b) =
       NormedSpace.exp ((t : ℝ) • twoStateGenerator a b) 0 1 := by
-  rw [integral_chain hN hmono]
+  rw [integral_chain hN]
   rcases eq_or_ne ((a : ℝ) + b) 0 with hab | hab
   · obtain rfl : a = 0 := NNReal.coe_eq_zero.1 <|
       le_antisymm (by linarith [b.coe_nonneg]) a.coe_nonneg
@@ -413,7 +420,7 @@ private theorem setIntegral_comp_chain [IsFiniteMeasure P] {Q : Measure (ℕ →
 `s ≤ t`, `E[f (X t); A] - E[f (X s); A] = ∫_s^t E[A f (X r); A] dr`. -/
 private theorem setIntegral_comp_chain_sub
     (hN : IsFilteredPoissonProcess 𝒢 (a + b) (fun t ω ↦ (N t ω : ℝ)) P)
-    (hmono : ∀ ω, Monotone (N · ω)) (f : ℝ → ℝ) {s t : ℝ≥0} (hst : s ≤ t)
+    (hmono : ∀ᵐ ω ∂P, Monotone (N · ω)) (f : ℝ → ℝ) {s t : ℝ≥0} (hst : s ≤ t)
     {A : Set (Ω × (ℕ → Bool))} (hA : MeasurableSet[Filtration.natural (chain N)
       (stronglyMeasurable_chain hN.measurable_eval_nat) s] A) :
     ∫ ω in A, f (chain N t ω) ∂P.prod (markLaw a b) -
@@ -467,12 +474,13 @@ private theorem setIntegral_comp_chain_sub
 the generator of the chain. -/
 theorem hasMartingaleDrift_chain
     (hN : IsFilteredPoissonProcess 𝒢 (a + b) (fun t ω ↦ (N t ω : ℝ)) P)
-    (hmono : ∀ ω, Monotone (N · ω)) (hrc : ∀ ω, IsRightContinuous (N · ω)) (f : ℝ → ℝ) :
+    (hrc : ∀ ω, IsRightContinuous (N · ω)) (f : ℝ → ℝ) :
     HasMartingaleDrift
       (Filtration.natural (chain N) (stronglyMeasurable_chain hN.measurable_eval_nat))
       (P.prod (markLaw a b)) (fun t ω ↦ f (chain N t ω))
       (fun t ω ↦ generator a b f (chain N t ω)) := by
   have := hN.isProbabilityMeasure
+  have hmono := hN.ae_monotone_of_isRightContinuous (ae_of_all _ hrc)
   set F := Filtration.natural (chain N) (stronglyMeasurable_chain hN.measurable_eval_nat)
   have hX : StronglyAdapted F (chain N) := Filtration.stronglyAdapted_natural _
   -- The chain has right-continuous paths, so it and its drifts are progressive.
@@ -499,23 +507,23 @@ theorem hasMartingaleDrift_chain
 the drift is `a (f 1 - f 0)` in state `0` and `b (f 0 - f 1)` in state `1`. -/
 theorem integral_abs_generator_chain
     (hN : IsFilteredPoissonProcess 𝒢 (a + b) (fun t ω ↦ (N t ω : ℝ)) P)
-    (hmono : ∀ ω, Monotone (N · ω)) (f : ℝ → ℝ) (t : ℝ≥0) :
+    (f : ℝ → ℝ) (t : ℝ≥0) :
     ∫ ω, |generator a b f (chain N t ω)| ∂P.prod (markLaw a b) =
       |f 1 - f 0| * (a + (b - a) * (a / (a + b) * (1 - exp (-((a + b) * t : ℝ))))) := by
   have := hN.isProbabilityMeasure
   simp_rw [abs_generator_chain]
   rw [integral_const_mul, integral_add (integrable_const _)
     ((integrable_chain (hN.measurable_eval_nat t) _).const_mul _), integral_const_mul,
-    integral_chain hN hmono t]
+    integral_chain hN t]
   simp
 
 /-- **The drifts of the chain are bounded in `L¹`, uniformly in `b`:** the mean of `|A f (X t)|` is
 at most `2 a |f 1 - f 0|`. -/
 theorem integral_abs_generator_chain_le
     (hN : IsFilteredPoissonProcess 𝒢 (a + b) (fun t ω ↦ (N t ω : ℝ)) P)
-    (hmono : ∀ ω, Monotone (N · ω)) (f : ℝ → ℝ) (t : ℝ≥0) :
+    (f : ℝ → ℝ) (t : ℝ≥0) :
     ∫ ω, |generator a b f (chain N t ω)| ∂P.prod (markLaw a b) ≤ 2 * a * |f 1 - f 0| := by
-  rw [integral_abs_generator_chain hN hmono f t, mul_comm (2 * (a : ℝ))]
+  rw [integral_abs_generator_chain hN f t, mul_comm (2 * (a : ℝ))]
   refine mul_le_mul_of_nonneg_left ?_ (abs_nonneg _)
   have hx0 : 0 ≤ 1 - exp (-((a + b) * t : ℝ)) := sub_nonneg.2 (exp_le_one_iff.2 (by
     simp only [neg_nonpos]; positivity))
@@ -531,16 +539,15 @@ theorem integral_abs_generator_chain_le
 `L¹` norm of `s ↦ A f (X s)` on `[0, T]` is at most `2 a |f 1 - f 0| T`. -/
 theorem lintegral_eLpNorm_one_generator_chain_le
     (hN : IsFilteredPoissonProcess 𝒢 (a + b) (fun t ω ↦ (N t ω : ℝ)) P)
-    (hmono : ∀ ω, Monotone (N · ω)) (hrc : ∀ ω, IsRightContinuous (N · ω)) (f : ℝ → ℝ)
-    (T : ℝ≥0) :
+    (hrc : ∀ ω, IsRightContinuous (N · ω)) (f : ℝ → ℝ) (T : ℝ≥0) :
     ∫⁻ ω, eLpNorm (generator a b f <| chain N · ω) 1 (nnvolume.restrict (Iic T))
       ∂P.prod (markLaw a b) ≤ ENNReal.ofReal (2 * a * |f 1 - f 0| * T) := by
   have := hN.isProbabilityMeasure
-  have hZ := (hasMartingaleDrift_chain hN hmono hrc f).measurable_uncurry
+  have hZ := (hasMartingaleDrift_chain hN hrc f).measurable_uncurry
   have hbound (t : ℝ≥0) : ∫⁻ ω, ‖generator a b f (chain N t ω)‖ₑ ∂P.prod (markLaw a b) ≤
       ENNReal.ofReal (2 * a * |f 1 - f 0|) := by
     rw [← ofReal_integral_norm_eq_lintegral_eNorm]
-    · exact ENNReal.ofReal_le_ofReal (integral_abs_generator_chain_le hN hmono f t)
+    · exact ENNReal.ofReal_le_ofReal (integral_abs_generator_chain_le hN f t)
     · refine .of_bound (hZ.comp (measurable_const.prodMk measurable_id)).aestronglyMeasurable
         (|f 1 - f 0| * (a + b)) (ae_of_all _ fun ω ↦ ?_)
       exact abs_generator_chain_le a b f N t ω
@@ -556,7 +563,7 @@ theorem lintegral_eLpNorm_one_generator_chain_le
 
 /-! ### Existence -/
 
--- For all rates there is a Poisson clock of rate `a + b` with nondecreasing right-continuous paths,
+-- For all rates there is a Poisson clock of rate `a + b` with right-continuous paths,
 -- so that the chain exists and has the martingale drifts above.
 example (a b : ℝ≥0) (f : ℝ → ℝ) :
     ∃ (Ω : Type) (_ : MeasurableSpace Ω) (P : Measure Ω) (N : ℝ≥0 → Ω → ℕ)
@@ -566,7 +573,6 @@ example (a b : ℝ≥0) (f : ℝ → ℝ) :
           (fun t ω ↦ generator a b f (chain N t ω)) := by
   obtain ⟨Ω, _, P, N, _, hN, hpath⟩ := exists_isFilteredPoissonProcess (a + b)
   exact ⟨Ω, _, P, N, hN.measurable_eval_nat, hN.isProbabilityMeasure,
-    hasMartingaleDrift_chain hN (fun ω ↦ (hpath ω).monotone)
-      (fun ω ↦ (hpath ω).isRightContinuous) f⟩
+    hasMartingaleDrift_chain hN (fun ω ↦ (hpath ω).isRightContinuous) f⟩
 
 end TauCeti.Examples.TwoStateChain

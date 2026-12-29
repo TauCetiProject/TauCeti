@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.Gibbs.Dimer.Lozenge.Slope.Edge.Basic
 public import TauCeti.Probability.Gibbs.Dimer.Lozenge.Symmetry
 import TauCeti.Probability.Ergodic.Bernoulli.Block
+import TauCeti.Probability.Distributions.Bernoulli.Basic
 import TauCeti.Probability.Ergodic.Bernoulli.TwoSided
 
 /-!
