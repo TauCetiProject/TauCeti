@@ -8,6 +8,7 @@ module
 public import TauCeti.Combinatorics.Tree.Plane.Lukasiewicz
 public import TauCeti.RingTheory.PowerSeries.Lagrange.Solution
 
+import TauCeti.Combinatorics.Enumerative.CombinatorialClass.Basic
 import TauCeti.Combinatorics.Enumerative.StarsAndBars
 import TauCeti.Combinatorics.Tree.Plane.Enumeration
 import TauCeti.Combinatorics.Tree.Plane.LeafCount
@@ -47,6 +48,8 @@ Trees are unlabelled, that is, labelled by `Unit`.
   `T = X φ(T)`, and it is the only series that does.
 * `TauCeti.coeff_pow_degreeTreeSeries`: the coefficient of `Xⁿ` in `Tᵏ` is the number of forests of
   `k` trees with `n` vertices.
+* `TauCeti.coeff_subst_degreeSeries`: if the coefficients of `Xⁿ` in the powers `fʲ` count types
+  `F j`, the coefficient of `Xⁿ` in `φ(f)` counts their disjoint union over `j ∈ D`.
 * `TauCeti.coeff_pow_degreeSeries`: the count of words by the coefficients of `φⁿ`.
 * `TauCeti.mul_card_degreeForests`, `TauCeti.mul_card_degreeTrees`: the counts of forests and trees
   by words.
@@ -173,30 +176,6 @@ private def degreeTreesSuccEquiv (D : Set ℕ) (n : ℕ) :
     obtain rfl := (mem_degreeForests.1 hf).1
     rfl
 
-/-- A forest of `k + 1` trees is a tree followed by a forest of `k` trees. -/
-private def degreeForestsSuccEquiv (D : Set ℕ) (k n : ℕ) :
-    degreeForests D (k + 1) n ≃
-      Σ p : Finset.antidiagonal n, degreeTrees D p.val.1 × degreeForests D k p.val.2 where
-  toFun
-    | ⟨[], h⟩ => absurd (nil_mem_degreeForests_iff.1 h).1 k.succ_ne_zero
-    | ⟨t :: f, h⟩ =>
-      have h := cons_mem_degreeForests_succ_iff.1 h
-      ⟨⟨(t.size, PlaneForest.size f), Finset.mem_antidiagonal.2 h.1⟩, ⟨t, h.2.1⟩, ⟨f, h.2.2⟩⟩
-  invFun x := ⟨x.2.1.val :: x.2.2.val, by
-    obtain ⟨⟨⟨i, j⟩, h⟩, ⟨t, ht⟩, ⟨f, hf⟩⟩ := x
-    obtain rfl := (mem_degreeTrees.1 ht).1
-    obtain rfl := (mem_degreeForests.1 hf).2.1
-    exact cons_mem_degreeForests_succ_iff.2 ⟨Finset.mem_antidiagonal.1 h, ht, hf⟩⟩
-  left_inv := by
-    rintro ⟨_ | ⟨t, f⟩, h⟩
-    · simp at h
-    · rfl
-  right_inv := by
-    rintro ⟨⟨⟨i, j⟩, h⟩, ⟨t, ht⟩, ⟨f, hf⟩⟩
-    obtain rfl := (mem_degreeTrees.1 ht).1
-    obtain rfl := (mem_degreeForests.1 hf).2.1
-    rfl
-
 /-! ### The generating functions -/
 
 section Series
@@ -267,16 +246,19 @@ theorem coeff_pow_degreeSeries (D : Set ℕ) (n m : ℕ) :
 of forests of `k` trees with `n` vertices. -/
 theorem coeff_pow_degreeTreeSeries (D : Set ℕ) (k n : ℕ) :
     coeff n (degreeTreeSeries R D ^ k) = Nat.card (degreeForests D k n) := by
-  induction k generalizing n with
-  | zero =>
-    rw [pow_zero, coeff_one, degreeForests_zero_left]
-    split_ifs with h <;> simp [h]
-  | succ k ih =>
-    rw [pow_succ', coeff_mul, Nat.card_congr (degreeForestsSuccEquiv D k n), Nat.card_sigma,
-      Nat.cast_sum]
-    simp only [Nat.card_prod, Nat.cast_mul, ih, coeff_degreeTreeSeries]
-    exact (Finset.sum_coe_sort (Finset.antidiagonal n) fun p ↦
-      (Nat.card (degreeTrees D p.1) : R) * Nat.card (degreeForests D k p.2)).symm
+  -- A forest is a list of trees, and its size is the sum of theirs.
+  have hT : degreeTreeSeries R D =
+      mk fun i ↦ (Nat.card {t : PlaneTree Unit // (∀ d ∈ t.degrees, d ∈ D) ∧ t.size = i} : R) := by
+    ext i
+    rw [coeff_degreeTreeSeries, coeff_mk,
+      Nat.card_congr (Equiv.subtypeEquivRight fun _ ↦ mem_degreeTrees.trans and_comm)]
+  rw [hT, (CombinatorialClass.finite_and_coeff_pow_powerSeriesMk_natCard _ PlaneTree.size
+    (fun i ↦ .of_equiv (degreeTrees D i)
+      (Equiv.subtypeEquivRight fun _ ↦ mem_degreeTrees.trans and_comm)) R k n).2]
+  refine congrArg Nat.cast (Nat.card_congr (Equiv.subtypeEquivRight fun f ↦ ?_))
+  simp only [mem_degreeForests, PlaneForest.size_def, PlaneForest.degrees_eq_flatMap,
+    List.mem_flatMap, forall_exists_index, and_imp]
+  tauto
 
 end Series
 
@@ -292,6 +274,30 @@ section Equation
 
 variable (R : Type*) [CommRing R]
 
+variable {R} in
+/-- If the coefficient of `Xⁿ` in `fʲ` counts a type `F j` for each `j ∈ D`, and these types have
+finitely many elements altogether, then the coefficient of `Xⁿ` in `∑_{j ∈ D} fʲ` counts their
+disjoint union. -/
+theorem coeff_subst_degreeSeries {f : R⟦X⟧} (hf : HasSubst f) {F : D → Type*}
+    [Finite (Σ j, F j)] (hF : ∀ j : D, coeff n (f ^ (j : ℕ)) = Nat.card (F j)) :
+    coeff n ((degreeSeries R D).subst f) = Nat.card (Σ j, F j) := by
+  have hfib (j : D) : Finite (F j) := .of_injective (Sigma.mk j) sigma_mk_injective
+  have hsupp : (Function.support fun j ↦ Nat.card (F j)).Finite :=
+    (Set.finite_range (Sigma.fst : (Σ j, F j) → D)).subset fun j hj ↦
+      have ⟨x⟩ := (Nat.card_ne_zero.1 hj).1
+      ⟨⟨j, x⟩, rfl⟩
+  calc coeff n ((degreeSeries R D).subst f)
+      = ∑ᶠ j ∈ D, coeff n (f ^ j) := by
+        rw [coeff_subst' hf, finsum_mem_def]
+        refine finsum_congr fun j ↦ ?_
+        by_cases hj : j ∈ D <;> simp [hj]
+    _ = ∑ᶠ j : D, (Nat.card (F j) : R) := by
+        rw [← finsum_set_coe_eq_finsum_mem]
+        exact finsum_congr hF
+    _ = Nat.card (Σ j, F j) := by
+        rw [Nat.card_sigma_eq_finsum]
+        exact ((Nat.castAddMonoidHom R).map_finsum hsupp).symm
+
 /-- The generating function `T` of plane trees with all numbers of children in `D` satisfies
 `T = X ∑_{j ∈ D} Tʲ`. -/
 theorem degreeTreeSeries_eq (D : Set ℕ) :
@@ -301,19 +307,10 @@ theorem degreeTreeSeries_eq (D : Set ℕ) :
   cases n with
   | zero => simp
   | succ n =>
-    -- only the `j ≤ n` contribute, since a forest has at most as many trees as vertices
-    have hcard : Nat.card (degreeTrees D (n + 1)) =
-        ∑ᶠ j ∈ D ∩ Set.Iic n, Nat.card (degreeForests D j n) := by
-      rw [Nat.card_congr (degreeTreesSuccEquiv D n), Nat.card_sigma_eq_finsum,
-        finsum_set_coe_eq_finsum_mem (f := fun j ↦ Nat.card (degreeForests D j n))]
-      refine finsum_mem_inter_support_eq' _ _ _ fun j hj ↦ (and_iff_left ?_).symm
-      refine Set.mem_Iic.2 <| le_of_not_gt fun hnj ↦ hj ?_
-      simp [degreeForests_eq_empty_of_lt D hnj]
-    rw [coeff_succ_X_mul, coeff_subst' hT, coeff_degreeTreeSeries, hcard,
-      Nat.cast_finsum_mem ((Set.finite_Iic n).inter_of_right D)]
-    refine finsum_congr fun j ↦ ?_
-    by_cases hj : j ∈ D <;> by_cases hjn : j ≤ n <;>
-      simp [hj, hjn, coeff_pow_degreeTreeSeries, degreeForests_eq_empty_of_lt D, not_le.1]
+    have e := degreeTreesSuccEquiv D n
+    have := Finite.of_equiv _ e
+    rw [coeff_succ_X_mul, coeff_degreeTreeSeries, Nat.card_congr e,
+      coeff_subst_degreeSeries hT fun j ↦ coeff_pow_degreeTreeSeries R D j n]
 
 /-- The generating function of plane trees with all numbers of children in `D` is the solution of
 `f = X φ(f)` for `φ = ∑_{j ∈ D} Xʲ`. -/

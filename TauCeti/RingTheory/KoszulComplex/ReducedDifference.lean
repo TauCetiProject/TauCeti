@@ -33,10 +33,10 @@ private theorem mk_smul_zero (x : A) : π (a • x) = 0 := by
 
 private def reducedLinear : Module.End R (A ⧸ I) :=
   ((I).restrictScalars R).liftQ
-    ((Ideal.Quotient.mkₐ R (I)).toLinearMap ∘ₗ dividedDifference ha σ hσ) (by
+    ((Ideal.Quotient.mkₐ R (I)).toLinearMap ∘ₗ endDividedDifference ha σ hσ) (by
       intro x hx
       obtain ⟨y, rfl⟩ := Ideal.mem_span_singleton.mp (show x ∈ I from hx)
-      change π (dividedDifference ha σ hσ (algebraMap R A a * y)) = 0
+      change π (endDividedDifference ha σ hσ (algebraMap R A a * y)) = 0
       rw [← Algebra.smul_def, map_smul]
       exact mk_smul_zero _)
 
@@ -47,15 +47,15 @@ def reducedDifference : Derivation R (A ⧸ I) (A ⧸ I) :=
     obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective x
     obtain ⟨y, rfl⟩ := Ideal.Quotient.mk_surjective y
     rw [← map_mul, smul_eq_mul, smul_eq_mul]
-    change π (dividedDifference ha σ hσ (x * y)) =
-      π x * π (dividedDifference ha σ hσ y) + π y * π (dividedDifference ha σ hσ x)
+    change π (endDividedDifference ha σ hσ (x * y)) =
+      π x * π (endDividedDifference ha σ hσ y) + π y * π (endDividedDifference ha σ hσ x)
     have he : π (σ x) = π x := by
-      rw [← sub_eq_zero, ← map_sub, ← smul_dividedDifference ha σ hσ, mk_smul_zero]
-    rw [dividedDifference_mul, map_add, map_mul, map_mul, he, mul_comm _ (π y)])
+      rw [← sub_eq_zero, ← map_sub, ← smul_endDividedDifference ha σ hσ, mk_smul_zero]
+    rw [endDividedDifference_mul, map_add, map_mul, map_mul, he, mul_comm _ (π y)])
 
 @[simp]
 theorem reducedDifference_mk (x : A) :
-    reducedDifference ha σ hσ (π x) = π (dividedDifference ha σ hσ x) := by
+    reducedDifference ha σ hσ (π x) = π (endDividedDifference ha σ hσ x) := by
   rfl
 
 theorem reducedDifference_commute (τ : A →ₐ[R] A) (hτ : ∀ x, ∃ y, a • y = τ x - x)
@@ -64,6 +64,6 @@ theorem reducedDifference_commute (τ : A →ₐ[R] A) (hτ : ∀ x, ∃ y, a �
   intro x
   obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective x
   simp only [reducedDifference_mk]
-  exact congrArg (π) (DFunLike.congr_fun (dividedDifference_commute ha σ hσ τ hτ h).eq x)
+  exact congrArg (π) (DFunLike.congr_fun (endDividedDifference_commute ha σ hσ τ hτ h).eq x)
 
 end TauCeti
