@@ -129,7 +129,7 @@ theorem locallyConstantHomBaseChange_symm_mapCoeff (μ : W →+ LocallyConstant 
       1 ⊗ₜ μ := by
   simp [LinearEquiv.symm_apply_eq]
 
-variable {B} {N : Type*} [AddCommGroup N] [Module B N]
+variable {B} {N : Type*} [AddCommMonoid N] [Module B N]
 
 /-- Two `B`-linear maps out of `Hom_ℤ(W, C(X, B))` agree if they agree on the image of
 `Hom_ℤ(W, C(X, A))`. -/
