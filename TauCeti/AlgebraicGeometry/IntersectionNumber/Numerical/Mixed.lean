@@ -75,6 +75,7 @@ theorem formalMixedIntersectionForm_apply (ω : ι → LineBundleClass X →₀ 
 
 /-- At multiples of single line bundles the mixed intersection form is the numerical intersection
 number of the pullbacks times the product of the coefficients. -/
+@[simp]
 theorem formalMixedIntersectionForm_single (a : ι → LineBundleClass X) (s : ι → ℝ)
     (b : κ → LineBundleClass Y) (t : κ → ℝ) :
     formalMixedIntersectionForm k p q (fun i ↦ .single (a i) (s i)) (fun j ↦ .single (b j) (t j)) =
@@ -135,7 +136,8 @@ section Proper
 
 variable [IsProper (G ↘ Spec (.of k))]
 
-/-- The mixed intersection form in more variables than the dimension of `G` is zero. -/
+/-- On a scheme `G` proper over `k`, the mixed intersection form in more variables than the
+dimension of `G` is zero. -/
 theorem formalMixedIntersectionForm_eq_zero_of_lt
     (hG : topologicalKrullDim G < (Fintype.card ι + Fintype.card κ : ℕ))
     (ω : ι → LineBundleClass X →₀ ℝ) (η : κ → LineBundleClass Y →₀ ℝ) :

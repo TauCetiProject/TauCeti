@@ -9,7 +9,6 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import TauCeti.AlgebraicGeometry.Birational.Iterate
 public import TauCeti.AlgebraicGeometry.Birational.MixedDegree
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
-import TauCeti.Analysis.SpecialFunctions.Pow.Real
 
 /-!
 # Dynamical degrees of rational maps
@@ -26,9 +25,15 @@ the `k`-th degree of `f^n`, `RationalMap.mixedDegree K (f.iterate n) ω ω (d - 
 `Filter.limUnder`, so it is the limit when the sequence converges and has no meaning otherwise. For
 `f` over `K`, `X` a projective variety and `ω` nef with `(ω^d) > 0` the sequence converges, and the
 limit does not depend on `ω`; this rests on the submultiplicativity of the degrees and is not proved
-here. Convergence is proved here for `k = 0` and `k = d`, where `λ_0(f) = 1` and `λ_d(f)` is the
-topological degree of `f`, for the identity, and for dominant morphisms `g` with `g^* ω = t ω` in
-`Pic(X) ⊗ ℝ`, `t ≥ 0`, where `λ_k(g) = t^k`.
+here. For `(ω^d) ≠ 0`, convergence is proved here in the following cases:
+
+* for `k = 0` and `k = d`, `X` integral and proper over `K` and `f` over `K`, where `λ_0(f) = 1` and
+  `λ_d(f)` is the topological degree of `f`;
+* for the identity and `k ≤ d`, `X` reduced and separated, where `λ_k(id) = 1`;
+* for dominant morphisms `g` with `g^* ω = t ω` in `Pic(X) ⊗ ℝ`, `t ≥ 0`, and `k ≤ d`, `X` reduced
+  and proper over `K`, where `λ_k(g) = t^k`.
+
+The condition `(ω^d) ≠ 0` cannot be left out: if `(ω^d) = 0`, the value for the identity is `0`.
 
 ## Main declarations
 
@@ -37,11 +42,15 @@ topological degree of `f`, for the identity, and for dominant morphisms `g` with
   limit, if there is one.
 * `AlgebraicGeometry.Scheme.RationalMap.dynamicalDegree_congr`: dependence on the class of `ω` in
   `Pic(X) ⊗ ℝ` only.
-* `AlgebraicGeometry.Scheme.RationalMap.dynamicalDegree_id`: `λ_k(id) = 1`.
+* `AlgebraicGeometry.Scheme.RationalMap.dynamicalDegree_id`: `λ_k(id) = 1` if `(ω^d) ≠ 0` and
+  `k ≤ d`.
+* `AlgebraicGeometry.Scheme.RationalMap.dynamicalDegree_id_eq_zero`: the value for the identity is
+  `0` if `(ω^d) = 0` and `k ≤ d`, so the condition `(ω^d) ≠ 0` is needed.
 * `AlgebraicGeometry.Scheme.RationalMap.dynamicalDegree_zero` and
-  `AlgebraicGeometry.Scheme.RationalMap.dynamicalDegree_self`: `λ_0(f) = 1` and `λ_d(f) = e(f)`.
+  `AlgebraicGeometry.Scheme.RationalMap.dynamicalDegree_self`: `λ_0(f) = 1` and `λ_d(f) = e(f)` if
+  `(ω^d) ≠ 0`.
 * `AlgebraicGeometry.Scheme.RationalMap.dynamicalDegree_toRationalMap_of_baseChange_eq_smul`:
-  `λ_k(g) = t^k` if `g^* ω = t ω`.
+  `λ_k(g) = t^k` if `g^* ω = t ω` with `t ≥ 0`, `(ω^d) ≠ 0` and `k ≤ d`.
 
 ## References
 
@@ -106,21 +115,6 @@ end Definition
 
 end RationalMap
 
-/-- The `n`-th roots of a nonzero real number converge to `1`. -/
-private theorem tendsto_rpow_one_div {c : ℝ} (hc : c ≠ 0) :
-    Tendsto (fun n : ℕ ↦ c ^ (1 / n : ℝ)) atTop (𝓝 1) := by
-  simpa only [Function.comp_def, one_div] using
-    (Real.tendsto_const_rpow_inv_atTop hc).comp tendsto_natCast_atTop_atTop
-
-/-- For `c ≥ 0` and `v ≠ 0`, the `n`-th roots of `c ^ n * v` converge to `c`. -/
-private theorem tendsto_pow_mul_rpow_one_div {c v : ℝ} (hc : 0 ≤ c) (hv : v ≠ 0) :
-    Tendsto (fun n : ℕ ↦ (c ^ n * v) ^ (1 / n : ℝ)) atTop (𝓝 c) := by
-  have h := (tendsto_rpow_one_div hv).const_mul c
-  rw [mul_one] at h
-  refine h.congr' ?_
-  filter_upwards [eventually_ne_atTop 0] with n hn
-  rw [Real.mul_rpow_of_nonneg_left (pow_nonneg hc n), one_div, Real.pow_rpow_inv_natCast hc hn]
-
 section Identity
 
 variable [IrreducibleSpace X] [IsReduced X] [X.IsSeparated] {d k : ℕ} (hk : k ≤ d)
@@ -129,18 +123,18 @@ variable [IrreducibleSpace X] [IsReduced X] [X.IsSeparated] {d k : ℕ} (hk : k 
 include hk
 
 /-- For `k ≤ d` and `(ω^d) ≠ 0`, the roots `deg_{k,ω}(id^n)^{1/n}` converge to `1`. -/
-theorem RationalMap.tendsto_mixedDegree_iterate_id
+theorem RationalMap.tendsto_mixedDegree_iterate_id_rpow_one_div
     (hω : (formalEulerIntersectionForm K fun _ : Fin d ↦ ω) ≠ 0) :
     Tendsto (fun n : ℕ ↦
       mixedDegree K ((RationalMap.id X).iterate n) ω ω (d - k) k ^ (1 / n : ℝ)) atTop (𝓝 1) := by
   simp only [iterate_id, mixedDegree_id_self K (Nat.sub_add_cancel hk)]
-  exact tendsto_rpow_one_div hω
+  exact Real.tendsto_const_rpow_one_div_natCast_atTop hω
 
 /-- **The dynamical degrees of the identity are `1`**, for `k ≤ d` and `(ω^d) ≠ 0`. -/
 theorem RationalMap.dynamicalDegree_id
     (hω : (formalEulerIntersectionForm K fun _ : Fin d ↦ ω) ≠ 0) :
     dynamicalDegree K d k (RationalMap.id X) ω = 1 :=
-  dynamicalDegree_eq_of_tendsto (tendsto_mixedDegree_iterate_id K hk hω)
+  dynamicalDegree_eq_of_tendsto (tendsto_mixedDegree_iterate_id_rpow_one_div K hk hω)
 
 /-- If `(ω^d) = 0` and `k ≤ d`, the dynamical degree of the identity computed with `ω` is `0`: the
 condition on `ω` in `AlgebraicGeometry.Scheme.RationalMap.dynamicalDegree_id` is needed. -/
@@ -163,31 +157,32 @@ variable [IsIntegral X] [IsProper (X ↘ Spec (.of K))] {d : ℕ} (hX : topologi
 include hX
 
 /-- For `(ω^d) ≠ 0`, the roots `deg_{0,ω}(f^n)^{1/n}` converge to `1`. -/
-theorem RationalMap.tendsto_mixedDegree_iterate_zero
+theorem RationalMap.tendsto_mixedDegree_iterate_zero_rpow_one_div
     (hω : (formalEulerIntersectionForm K fun _ : Fin d ↦ ω) ≠ 0) :
     Tendsto (fun n : ℕ ↦ mixedDegree K (f.iterate n) ω ω (d - 0) 0 ^ (1 / n : ℝ)) atTop
       (𝓝 1) := by
-  simpa only [Nat.sub_zero, mixedDegree_zero_right K _ hX] using tendsto_rpow_one_div hω
+  simpa only [Nat.sub_zero, mixedDegree_zero_right K _ hX] using
+    Real.tendsto_const_rpow_one_div_natCast_atTop hω
 
 /-- **The `0`-th dynamical degree is `1`**, for `(ω^d) ≠ 0`. -/
 theorem RationalMap.dynamicalDegree_zero
     (hω : (formalEulerIntersectionForm K fun _ : Fin d ↦ ω) ≠ 0) :
     dynamicalDegree K d 0 f ω = 1 :=
-  dynamicalDegree_eq_of_tendsto (tendsto_mixedDegree_iterate_zero K hX f hω)
+  dynamicalDegree_eq_of_tendsto (tendsto_mixedDegree_iterate_zero_rpow_one_div K hX f hω)
 
 /-- For `(ω^d) ≠ 0`, the roots `deg_{d,ω}(f^n)^{1/n}` converge to the topological degree of `f`. -/
-theorem RationalMap.tendsto_mixedDegree_iterate_self
+theorem RationalMap.tendsto_mixedDegree_iterate_self_rpow_one_div
     (hω : (formalEulerIntersectionForm K fun _ : Fin d ↦ ω) ≠ 0) :
     Tendsto (fun n : ℕ ↦ mixedDegree K (f.iterate n) ω ω (d - d) d ^ (1 / n : ℝ)) atTop
       (𝓝 f.topologicalDegree) := by
   simpa only [Nat.sub_self, mixedDegree_zero_left K _ hX, topologicalDegree_iterate, Nat.cast_pow]
-    using tendsto_pow_mul_rpow_one_div f.topologicalDegree.cast_nonneg hω
+    using Real.tendsto_pow_mul_const_rpow_one_div_natCast_atTop f.topologicalDegree.cast_nonneg hω
 
 /-- **The `d`-th dynamical degree is the topological degree**, for `(ω^d) ≠ 0`. -/
 theorem RationalMap.dynamicalDegree_self
     (hω : (formalEulerIntersectionForm K fun _ : Fin d ↦ ω) ≠ 0) :
     dynamicalDegree K d d f ω = f.topologicalDegree :=
-  dynamicalDegree_eq_of_tendsto (tendsto_mixedDegree_iterate_self K hX f hω)
+  dynamicalDegree_eq_of_tendsto (tendsto_mixedDegree_iterate_self_rpow_one_div K hX f hω)
 
 end Boundary
 
@@ -205,6 +200,7 @@ include hX hk hω
 theorem RationalMap.mixedDegree_iterate_toRationalMap (n : ℕ) :
     mixedDegree K (g.toRationalMap.iterate n) ω ω (d - k) k =
       (t ^ n) ^ k * formalEulerIntersectionForm K fun _ : Fin d ↦ ω := by
+  have : X.IsSeparated := .of_isSeparated (X ↘ Spec (.of K))
   rw [Hom.iterate_toRationalMap]
   exact mixedDegree_toRationalMap_of_baseChange_eq_smul K hX (Nat.sub_add_cancel hk) _
     (Hom.baseChange_picardPullbackLinearMap_pow_eq_smul hω n)
@@ -215,12 +211,12 @@ include ht hω₀
 
 /-- If `g^* ω = t ω` in `Pic(X) ⊗ ℝ` with `t ≥ 0`, and `(ω^d) ≠ 0`, the roots
 `deg_{k,ω}(g^n)^{1/n}` converge to `t^k`. -/
-theorem RationalMap.tendsto_mixedDegree_iterate_toRationalMap :
+theorem RationalMap.tendsto_mixedDegree_iterate_toRationalMap_rpow_one_div :
     Tendsto (fun n : ℕ ↦
       mixedDegree K (g.toRationalMap.iterate n) ω ω (d - k) k ^ (1 / n : ℝ)) atTop
         (𝓝 (t ^ k)) := by
   simpa only [mixedDegree_iterate_toRationalMap K hX hk g hω, pow_right_comm t _ k] using
-    tendsto_pow_mul_rpow_one_div (pow_nonneg ht k) hω₀
+    Real.tendsto_pow_mul_const_rpow_one_div_natCast_atTop (pow_nonneg ht k) hω₀
 
 /-- **The dynamical degrees of a morphism scaling a real class.** Let `X` be reduced and proper over
 `K` of dimension at most `d`, `g : X ⟶ X` a dominant morphism and `ω` a real class with
@@ -228,7 +224,7 @@ theorem RationalMap.tendsto_mixedDegree_iterate_toRationalMap :
 theorem RationalMap.dynamicalDegree_toRationalMap_of_baseChange_eq_smul :
     dynamicalDegree K d k g.toRationalMap ω = t ^ k :=
   dynamicalDegree_eq_of_tendsto
-    (tendsto_mixedDegree_iterate_toRationalMap K hX hk g hω ht hω₀)
+    (tendsto_mixedDegree_iterate_toRationalMap_rpow_one_div K hX hk g hω ht hω₀)
 
 end Morphism
 

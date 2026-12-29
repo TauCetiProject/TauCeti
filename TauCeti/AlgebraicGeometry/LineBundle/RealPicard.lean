@@ -70,8 +70,8 @@ theorem mapDomain_pullback_id {Z : Scheme.{u}} (ω : LineBundleClass Z →₀ �
 
 /-- If `f^* b = a ^ n` for line-bundle classes `a` and `b`, the pullback along `f` of the real class
 of `b` is `n` times the real class of `a`. -/
-theorem baseChange_formalToRealPicard_single_of_pullback_eq_pow {f : Y ⟶ X} {b : LineBundleClass X}
-    {a : LineBundleClass Y} {n : ℕ} (h : pullback f b = a ^ n) :
+theorem baseChange_picardPullbackLinearMap_formalToRealPicard_single_of_pullback_eq_pow
+    {f : Y ⟶ X} {b : LineBundleClass X} {a : LineBundleClass Y} {n : ℕ} (h : pullback f b = a ^ n) :
     f.picardPullbackLinearMap.baseChange ℝ (X.formalToRealPicard (.single b 1)) =
       (n : ℝ) • Y.formalToRealPicard (.single a 1) := by
   rw [formalToRealPicard_single, formalToRealPicard_single, LinearMap.baseChange_tmul,

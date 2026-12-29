@@ -6,10 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Birational.DynamicalDegree
-public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveLine.Basic
-public import TauCeti.AlgebraicGeometry.Noetherian
+public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveLine.Intersection
 import Mathlib.Analysis.Real.Sqrt
-import TauCeti.AlgebraicGeometry.IntersectionNumber.Numerical.Comparison
 
 /-!
 # Examples: mixed degrees and dynamical degrees
@@ -39,15 +37,6 @@ variable (k : Type u) [Field k]
 
 section ProjectiveLine
 
-/-- `(𝒪(1))_{ℙ¹} = 1`. -/
-theorem eulerIntersectionNumber_twistingSheafClass_one :
-    eulerIntersectionNumber k (fun _ : Fin 1 ↦ projectiveLine.twistingSheafClass k 1) = 1 := by
-  have := isNoetherian_of_finiteType (projectiveLine k ↘ Spec (.of k))
-  have : (projectiveLine k).IsSeparated := .of_isSeparated (projectiveLine k ↘ Spec (.of k))
-  rw [eulerIntersectionNumber_eq_eulerDegree k
-    (projectiveLine.isCurveOver k).topologicalKrullDim_eq_one.le,
-    projectiveLine.eulerDegree_twistingSheafClass]
-
 variable (g : projectiveLine k ⟶ projectiveLine k) {n : ℕ}
   (hg : LineBundleClass.pullback g (projectiveLine.twistingSheafClass k 1) =
     projectiveLine.twistingSheafClass k 1 ^ n)
@@ -63,10 +52,10 @@ example :
   dsimp only
   constructor
   · rw [RationalMap.mixedDegree_toRationalMap_single_of_pullback_eq_pow k hd rfl g hg,
-      eulerIntersectionNumber_twistingSheafClass_one]
+      projectiveLine.eulerIntersectionNumber_twistingSheafClass]
     simp
   · rw [RationalMap.mixedDegree_toRationalMap_single_of_pullback_eq_pow k hd rfl g hg,
-      eulerIntersectionNumber_twistingSheafClass_one]
+      projectiveLine.eulerIntersectionNumber_twistingSheafClass]
     simp
 
 /-- A dominant `g` over `k` with `g^* 𝒪(1) = 𝒪(1)^n` has topological degree `n`: both are the mixed
@@ -77,7 +66,8 @@ example [IsDominant g] [g.IsOver (Spec (.of k))] : g.toRationalMap.topologicalDe
   let H := Finsupp.single (projectiveLine.twistingSheafClass k 1) (1 : ℝ)
   have h := RationalMap.mixedDegree_zero_left k g.toRationalMap hd H H
   rw [RationalMap.mixedDegree_toRationalMap_single_of_pullback_eq_pow k hd rfl g hg,
-    formalEulerIntersectionForm_single, eulerIntersectionNumber_twistingSheafClass_one] at h
+    formalEulerIntersectionForm_single,
+    projectiveLine.eulerIntersectionNumber_twistingSheafClass] at h
   simpa using h.symm
 
 /-- `λ_0(g) = 1` and `λ_1(g) = n` if `g` is dominant and `g^* 𝒪(1) = 𝒪(1)^n`. -/
@@ -88,11 +78,13 @@ example [IsDominant g] :
     exact_mod_cast (projectiveLine.isCurveOver k).topologicalKrullDim_eq_one.le
   have hω : (formalEulerIntersectionForm k fun _ : Fin 1 ↦
       Finsupp.single (projectiveLine.twistingSheafClass k 1) (1 : ℝ)) ≠ 0 := by
-    rw [formalEulerIntersectionForm_single, eulerIntersectionNumber_twistingSheafClass_one]
+    rw [formalEulerIntersectionForm_single,
+      projectiveLine.eulerIntersectionNumber_twistingSheafClass]
     simp
   have h {j : ℕ} (hj : j ≤ 1) :=
     RationalMap.dynamicalDegree_toRationalMap_of_baseChange_eq_smul k hd hj g
-      (baseChange_formalToRealPicard_single_of_pullback_eq_pow hg) n.cast_nonneg hω
+      (baseChange_picardPullbackLinearMap_formalToRealPicard_single_of_pullback_eq_pow hg)
+      n.cast_nonneg hω
   exact ⟨(h zero_le_one).trans (pow_zero _), (h le_rfl).trans (pow_one _)⟩
 
 end ProjectiveLine
@@ -103,7 +95,7 @@ section Surface
 
 variable {X : Scheme.{u}} [X.Over (Spec (.of k))] {a b : LineBundleClass X}
 
-/-- The self-intersection of `s a + t b` is `2 s t`. -/
+/-- If `(a²) = (b²) = 0` and `(a · b) = 1`, the self-intersection of `s a + t b` is `2 s t`. -/
 theorem formalEulerIntersectionForm_eq_two_mul (haa : eulerIntersectionNumber k ![a, a] = 0)
     (hbb : eulerIntersectionNumber k ![b, b] = 0) (hab : eulerIntersectionNumber k ![a, b] = 1)
     (s t : ℝ) :

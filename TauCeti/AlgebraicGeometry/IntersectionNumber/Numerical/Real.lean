@@ -123,6 +123,7 @@ theorem formalEulerIntersectionForm_sumElim_const {m n r : ℕ} (h : m + n = r)
   rcases x with _ | _ <;> rfl
 
 /-- An isomorphism over `k` preserves the form on formal combinations. -/
+@[simp]
 theorem formalEulerIntersectionForm_mapDomain_pullback_of_isIso {Y : Scheme.{u}}
     [Y.Over (Spec (.of k))] (f : X ⟶ Y) [IsIso f] [f.IsOver (Spec (.of k))]
     (ω : ι → LineBundleClass Y →₀ ℝ) :

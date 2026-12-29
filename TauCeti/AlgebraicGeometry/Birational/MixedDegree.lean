@@ -11,6 +11,7 @@ import TauCeti.AlgebraicGeometry.Birational.Graph.Degree
 import TauCeti.AlgebraicGeometry.Birational.Graph.Map
 import TauCeti.AlgebraicGeometry.Birational.Graph.Morphism
 import TauCeti.AlgebraicGeometry.Morphisms.Modification.Lift
+import TauCeti.CategoryTheory.Comma.Over.OverClass
 
 /-!
 # Mixed degrees of rational maps
@@ -41,12 +42,14 @@ in the `ηⱼ`, and `RationalMap.mixedDegree K f ω η p q` is its value with al
   times the mixed degree.
 * `mixedDegree_zero_right`, `mixedDegree_zero_left`: the boundary values `deg_0(f) = (ω^d)_X` and
   `deg_d(f) = e(f) (η^d)_Y`, for `e(f)` the topological degree.
-* `mixedDegreeForm_toRationalMap`: for a morphism `g`, the mixed degree is
-  `(∏ᵢ ωᵢ · ∏ⱼ g^* ηⱼ)_X`; `mixedDegree_id_self` is the case of the identity.
-* `mixedDegree_toRationalMap_of_baseChange_eq_smul`: if `g^* ω = t ω` in `Pic(X) ⊗ ℝ`, then
-  `deg(g; ω^p | ω^q) = t^q (ω^{p+q})`.
-* `mixedDegree_toRationalMap_zero_left`: for `g` finite flat, `deg(g; ω⁰ | η^q)` is the rank of `g`
-  times `(η^q)`.
+* `mixedDegreeForm_toRationalMap`: for a morphism `g : X ⟶ Y`, the mixed degree is
+  `(∏ᵢ ωᵢ · ∏ⱼ g^* ηⱼ)_X`; `mixedDegree_id_self` is the case of the identity. Here and in the next
+  two items `X` is reduced and `Y` is separated.
+* `mixedDegree_toRationalMap_of_baseChange_eq_smul`: if `g^* η = t ω` in `Pic(X) ⊗ ℝ`, then
+  `deg(g; ω^p | η^q) = t^q (ω^{p+q})`, for `X` proper over `K` of dimension at most `p + q`.
+* `mixedDegreeForm_toRationalMap_of_isEmpty_left`, `mixedDegree_toRationalMap_zero_left`: for `g`
+  finite flat over `K` and `Y` irreducible and proper over `K` of dimension at most `q`,
+  `deg(g; ω⁰ | η₁, …, η_q)` is the rank of `g` times `(η₁ ⋯ η_q)_Y`.
 * `mixedDegreeForm_symm_toRationalMap`: inverting a birational map exchanges the two groups.
 
 ## References
@@ -249,10 +252,8 @@ theorem formalMixedIntersectionForm_eq_topologicalDegree_mul_mixedDegreeForm {W 
   -- `(q₁, q₂)` factors through a dominant morphism to the graph, of the same degree as `q₁`
   obtain ⟨e, rfl, rfl⟩ := exists_hom_graph_of_toRationalMap_eq_comp f q₁ q₂ h
   have : IsDominant e := IsModification.isDominant_of_isDominant_comp (graphFst f) e
-  have : e.IsOver (Spec (.of K)) := by
-    refine ⟨?_⟩
-    rw [← comp_over (graphFst f) (Spec (.of K)), ← Category.assoc]
-    exact comp_over (e ≫ graphFst f) (Spec (.of K))
+  have : e.IsOver (Spec (.of K)) :=
+    homIsOver_of_comp_eq (S := Spec (.of K)) (graphFst f) (f := e ≫ graphFst f) rfl
   rw [mixedDegreeForm_def, formalMixedIntersectionForm_comp_eq_topologicalDegree_mul K _ _ e hW,
     Hom.topologicalDegree_comp, topologicalDegree_graphFst, mul_one]
 
@@ -308,8 +309,9 @@ section Morphism
 
 variable [IsReduced X]
 
-/-- **The mixed degree of a morphism** `g : X ⟶ Y` is `(∏ᵢ ωᵢ · ∏ⱼ g^* ηⱼ)_X`: the first projection
-of the graph is an isomorphism, and the second is `g` after it. -/
+/-- **The mixed degree of a morphism** `g : X ⟶ Y`, for `X` reduced and `Y` separated, is
+`(∏ᵢ ωᵢ · ∏ⱼ g^* ηⱼ)_X`: the first projection of the graph is an isomorphism, and the second is `g`
+after it. -/
 theorem mixedDegreeForm_toRationalMap [Y.IsSeparated] (g : X ⟶ Y)
     (ω : ι → LineBundleClass X →₀ ℝ) (η : κ → LineBundleClass Y →₀ ℝ) :
     mixedDegreeForm K g.toRationalMap ω η =
@@ -320,7 +322,8 @@ theorem mixedDegreeForm_toRationalMap [Y.IsSeparated] (g : X ⟶ Y)
   rw [mixedDegreeForm_def, Hom.graphSnd_toRationalMap,
     formalMixedIntersectionForm_comp_right_of_isIso]
 
-/-- `deg(g; ω^p | η^q) = (ω^p · (g^* η)^q)_X` for a morphism `g`. -/
+/-- `deg(g; ω^p | η^q) = (ω^p · (g^* η)^q)_X` for a morphism `g : X ⟶ Y`, with `X` reduced and `Y`
+separated. -/
 theorem mixedDegree_toRationalMap [Y.IsSeparated] (g : X ⟶ Y) (ω : LineBundleClass X →₀ ℝ)
     (η : LineBundleClass Y →₀ ℝ) (p q : ℕ) :
     mixedDegree K g.toRationalMap ω η p q =
@@ -328,7 +331,8 @@ theorem mixedDegree_toRationalMap [Y.IsSeparated] (g : X ⟶ Y) (ω : LineBundle
         fun _ : Fin q ↦ η.mapDomain (LineBundleClass.pullback g)) :=
   mixedDegreeForm_toRationalMap K g _ _
 
-/-- **The mixed degree of the identity** is `(∏ᵢ ωᵢ · ∏ⱼ ηⱼ)_X`. -/
+/-- **The mixed degree of the identity** of a reduced separated scheme `X` is
+`(∏ᵢ ωᵢ · ∏ⱼ ηⱼ)_X`. -/
 theorem mixedDegreeForm_id [X.IsSeparated] (ω : ι → LineBundleClass X →₀ ℝ)
     (η : κ → LineBundleClass X →₀ ℝ) :
     mixedDegreeForm K (RationalMap.id X) ω η = formalEulerIntersectionForm K (Sum.elim ω η) := by
@@ -336,24 +340,23 @@ theorem mixedDegreeForm_id [X.IsSeparated] (ω : ι → LineBundleClass X →₀
   refine (mixedDegreeForm_toRationalMap K (𝟙 X) ω η).trans ?_
   simp only [mapDomain_pullback_id]
 
-/-- `deg(id; ω^p | ω^q) = (ω^d)_X` for `p + q = d`. -/
+/-- `deg(id; ω^p | ω^q) = (ω^d)_X` for `p + q = d`, if `X` is reduced and separated. -/
 theorem mixedDegree_id_self [X.IsSeparated] {p q d : ℕ} (h : p + q = d)
     (ω : LineBundleClass X →₀ ℝ) :
     mixedDegree K (RationalMap.id X) ω ω p q =
       formalEulerIntersectionForm K fun _ : Fin d ↦ ω := by
   rw [mixedDegree_def, mixedDegreeForm_id, formalEulerIntersectionForm_sumElim_const K h]
 
-/-- **Morphisms scaling a real class.** Let `X` be proper over `K` of dimension at most `d = p + q`,
-and `g : X ⟶ X` a morphism with `g^* ω = t ω` in `Pic(X) ⊗ ℝ`. Then
-`deg(g; ω^p | ω^q) = t^q (ω^d)`. -/
+/-- **Morphisms scaling a real class.** Let `X` be reduced and proper over `K` of dimension at most
+`d = p + q`, `Y` separated and `g : X ⟶ Y` a morphism with `g^* η = t ω` in `Pic(X) ⊗ ℝ`. Then
+`deg(g; ω^p | η^q) = t^q (ω^d)_X`. -/
 theorem mixedDegree_toRationalMap_of_baseChange_eq_smul [IsProper (X ↘ Spec (.of K))]
-    {p q d : ℕ} (hX : topologicalKrullDim X ≤ d) (h : p + q = d) (g : X ⟶ X)
-    {ω : LineBundleClass X →₀ ℝ} {t : ℝ}
-    (hω : g.picardPullbackLinearMap.baseChange ℝ (X.formalToRealPicard ω) =
+    [Y.IsSeparated] {p q d : ℕ} (hX : topologicalKrullDim X ≤ d) (h : p + q = d) (g : X ⟶ Y)
+    {ω : LineBundleClass X →₀ ℝ} {η : LineBundleClass Y →₀ ℝ} {t : ℝ}
+    (hη : g.picardPullbackLinearMap.baseChange ℝ (Y.formalToRealPicard η) =
       t • X.formalToRealPicard ω) :
-    mixedDegree K g.toRationalMap ω ω p q =
+    mixedDegree K g.toRationalMap ω η p q =
       t ^ q * formalEulerIntersectionForm K fun _ : Fin d ↦ ω := by
-  have : X.IsSeparated := .of_isSeparated (X ↘ Spec (.of K))
   have hd : topologicalKrullDim X ≤ Fintype.card (Fin p ⊕ Fin q) := by
     rwa [Fintype.card_sum, Fintype.card_fin, Fintype.card_fin, h]
   -- the last `q` arguments have the classes of `t • ω`, and `t` comes out by multilinearity
@@ -365,33 +368,46 @@ theorem mixedDegree_toRationalMap_of_baseChange_eq_smul [IsProper (X ↘ Spec (.
   · simp only [RingHom.id_apply, hc, smul_eq_mul]
   · rintro (i | j)
     · simp [c]
-    · simp only [Sum.elim_inr, Scheme.Hom.formalToRealPicard_mapDomain_pullback, hω, map_smul, c]
+    · simp only [Sum.elim_inr, Scheme.Hom.formalToRealPicard_mapDomain_pullback, hη, map_smul, c]
 
-/-- Let `X` be proper over `K` of dimension at most `d = p + q`, and `g : X ⟶ X` a morphism with
-`g^* L = L^n` for a line-bundle class `L`. Then `deg(g; L^p | L^q) = n^q (L^d)`. -/
+/-- Let `X` be reduced and proper over `K` of dimension at most `d = p + q`, `Y` separated and
+`g : X ⟶ Y` a morphism with `g^* M = L^n` for line-bundle classes `L` on `X` and `M` on `Y`. Then
+`deg(g; L^p | M^q) = n^q (L^d)_X`. -/
 theorem mixedDegree_toRationalMap_single_of_pullback_eq_pow [IsProper (X ↘ Spec (.of K))]
-    {p q d : ℕ} (hX : topologicalKrullDim X ≤ d) (h : p + q = d) (g : X ⟶ X)
-    {a : LineBundleClass X} {n : ℕ} (ha : LineBundleClass.pullback g a = a ^ n) :
-    mixedDegree K g.toRationalMap (.single a 1) (.single a 1) p q =
+    [Y.IsSeparated] {p q d : ℕ} (hX : topologicalKrullDim X ≤ d) (h : p + q = d) (g : X ⟶ Y)
+    {a : LineBundleClass X} {b : LineBundleClass Y} {n : ℕ}
+    (hb : LineBundleClass.pullback g b = a ^ n) :
+    mixedDegree K g.toRationalMap (.single a 1) (.single b 1) p q =
       (n : ℝ) ^ q * (eulerIntersectionNumber K fun _ : Fin d ↦ a) := by
   rw [mixedDegree_toRationalMap_of_baseChange_eq_smul K hX h g
-      (baseChange_formalToRealPicard_single_of_pullback_eq_pow ha),
+      (baseChange_picardPullbackLinearMap_formalToRealPicard_single_of_pullback_eq_pow hb),
     formalEulerIntersectionForm_single]
   simp
 
-/-- **The top degree of a finite flat morphism** `g : X ⟶ Y` over `K`, for `Y` irreducible and
-proper over `K` of dimension at most `q`: `deg(g; ω⁰ | η^q)` is the rank of `g`, at any point, times
-`(η^q)_Y`. -/
+/-- Without classes on `X`, the mixed degree of a finite flat morphism `g : X ⟶ Y` over `K` is the
+rank of `g`, at any point, times the intersection number `(∏ⱼ ηⱼ)_Y`, for `X` reduced, `Y`
+irreducible and proper over `K`, and at least `dim Y` classes. -/
+theorem mixedDegreeForm_toRationalMap_of_isEmpty_left [Y.Over (Spec (.of K))]
+    [IsProper (Y ↘ Spec (.of K))] [IrreducibleSpace Y] [IsEmpty ι]
+    (hY : topologicalKrullDim Y ≤ Fintype.card κ) (g : X ⟶ Y) [IsFinite g] [Flat g]
+    [g.IsOver (Spec (.of K))] (ω : ι → LineBundleClass X →₀ ℝ) (η : κ → LineBundleClass Y →₀ ℝ)
+    (y : Y) :
+    mixedDegreeForm K g.toRationalMap ω η = g.finrank y * formalEulerIntersectionForm K η := by
+  have : Y.IsSeparated := .of_isSeparated (Y ↘ Spec (.of K))
+  rw [mixedDegreeForm_toRationalMap,
+    ← formalEulerIntersectionForm_mapDomain_pullback_eq_finrank_mul K hY g η y,
+    ← formalEulerIntersectionForm_comp_equiv K _ (Equiv.emptySum ι κ).symm]
+  simp
+
+/-- **The top degree of a finite flat morphism** `g : X ⟶ Y` over `K`, for `X` reduced and `Y`
+irreducible and proper over `K` of dimension at most `q`: `deg(g; ω⁰ | η^q)` is the rank of `g`, at
+any point, times `(η^q)_Y`. -/
 theorem mixedDegree_toRationalMap_zero_left [Y.Over (Spec (.of K))] [IsProper (Y ↘ Spec (.of K))]
     [IrreducibleSpace Y] {q : ℕ} (hY : topologicalKrullDim Y ≤ q) (g : X ⟶ Y) [IsFinite g] [Flat g]
     [g.IsOver (Spec (.of K))] (ω : LineBundleClass X →₀ ℝ) (η : LineBundleClass Y →₀ ℝ) (y : Y) :
     mixedDegree K g.toRationalMap ω η 0 q =
-      g.finrank y * formalEulerIntersectionForm K fun _ : Fin q ↦ η := by
-  have : Y.IsSeparated := .of_isSeparated (Y ↘ Spec (.of K))
-  rw [mixedDegree_toRationalMap, ← formalEulerIntersectionForm_mapDomain_pullback_eq_finrank_mul K
-      (by rwa [Fintype.card_fin]) g (fun _ : Fin q ↦ η) y,
-    ← formalEulerIntersectionForm_comp_equiv K _ (Equiv.emptySum (Fin 0) (Fin q)).symm]
-  simp
+      g.finrank y * formalEulerIntersectionForm K fun _ : Fin q ↦ η :=
+  mixedDegreeForm_toRationalMap_of_isEmpty_left K (by rwa [Fintype.card_fin]) g _ _ y
 
 end Morphism
 
@@ -413,11 +429,10 @@ theorem mixedDegreeForm_eq_of_ker_eq {f : X ⤏ Y} {g : Y ⤏ X}
   let := graphOver K g
   have : (graphFst f).IsOver (Spec (.of K)) := ⟨rfl⟩
   have : (graphFst g).IsOver (Spec (.of K)) := ⟨rfl⟩
-  have : (graphSwapIso hk).hom.IsOver (Spec (.of K)) := by
-    refine ⟨?_⟩
-    rw [← comp_over (graphFst g) (Spec (.of K)), ← comp_over (graphFst f) (Spec (.of K)),
-      graphSwapIso_hom_graphFst_assoc]
-    exact (graphFst_comp_eq_graphSnd_comp f (X ↘ Spec (.of K)) (Y ↘ Spec (.of K))).symm
+  have : (graphSnd f).IsOver (Spec (.of K)) :=
+    ⟨(graphFst_comp_eq_graphSnd_comp f (X ↘ Spec (.of K)) (Y ↘ Spec (.of K))).symm⟩
+  have : (graphSwapIso hk).hom.IsOver (Spec (.of K)) :=
+    homIsOver_of_comp_eq (S := Spec (.of K)) (graphFst g) (graphSwapIso_hom_graphFst hk)
   rw [mixedDegreeForm_def K g, mixedDegreeForm_def K f,
     ← formalMixedIntersectionForm_comp_of_isIso K (graphFst g) (graphSnd g) (graphSwapIso hk).hom,
     graphSwapIso_hom_graphFst, graphSwapIso_hom_graphSnd, formalMixedIntersectionForm_swap]
