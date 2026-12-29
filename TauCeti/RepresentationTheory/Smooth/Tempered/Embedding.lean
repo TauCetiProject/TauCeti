@@ -55,7 +55,9 @@ The same statements are proved for Casselman's strict criterion.
 * `Representation.isIotaTempered_baseChangeAlong_iff`,
   `Representation.satisfiesIotaStrictCasselmanCriterion_baseChangeAlong_iff`: extending the field
   `E` along `φ` replaces the embedding `ι` by `ι ∘ φ`, so the criteria over an algebraically closed
-  field apply after passing to an algebraic closure.
+  field apply after passing to an algebraic closure;
+  `Representation.hasWeilExponents_baseChangeAlong_iff` is the corresponding statement for Weil
+  exponents, over an algebraically closed field.
 * `Representation.isIotaTempered_iff`, `Representation.satisfiesIotaStrictCasselmanCriterion_iff`:
   over an algebraically closed field, the criteria in terms of the central character and the
   exponents of `ρ` itself.
@@ -159,8 +161,8 @@ theorem hasIotaUnitaryCentralCharacter_id_iff [Module ℂ V] {ρ : Representatio
     HasIotaUnitaryCentralCharacter (RingHom.id ℂ) ρ ↔ ρ.HasUnitaryCentralCharacter := by
   simp only [hasIotaUnitaryCentralCharacter_iff, hasUnitaryCentralCharacter_iff, RingHom.id_apply]
 
-/-- The central character after an extension of scalars along `φ : E →+* E'` is unitary at `ι` exactly
-when the original one is unitary at `ι ∘ φ`. -/
+/-- The central character after an extension of scalars along `φ : E →+* E'` is unitary at `ι`
+exactly when the original one is unitary at `ι ∘ φ`. -/
 @[simp]
 theorem hasIotaUnitaryCentralCharacter_baseChangeAlong_iff {E' : Type*} [Field E'] {φ : E →+* E'}
     {ι : E' →+* ℂ} : HasIotaUnitaryCentralCharacter ι (ρ.baseChangeAlong φ) ↔
@@ -221,6 +223,21 @@ theorem hasWeilExponents_iff_forall_monotone [PartialOrder m] : HasWeilExponents
       ∀ a, ∃ n : ℤ, IsWeilNumber q n (χ a : E) :=
   (hasWeilExponents_def ρ q).trans <| forall_congr' fun _ ↦
     forall_isBlockExponent_iff_forall_monotone fun _ _ _ ↦ id
+
+/-- If a representation has Weil exponents after an extension of the coefficient field, then it has
+Weil exponents. -/
+theorem HasWeilExponents.of_baseChangeAlong {E' : Type*} [Field E'] [CharZero E'] {φ : E →+* E'}
+    (h : HasWeilExponents (ρ.baseChangeAlong φ) q) : HasWeilExponents ρ q := fun _ b _ hχ a ↦
+  (h b _ (isBlockExponent_baseChangeAlong_comp_iff.2 hχ) a).imp fun _ ↦
+    (isWeilNumber_map_iff φ).1
+
+/-- **Weil exponents after an extension of the coefficient field**: for a representation over an
+algebraically closed field, they are Weil numbers exactly when they were before. -/
+@[simp]
+theorem hasWeilExponents_baseChangeAlong_iff [IsAlgClosed E] {E' : Type*} [Field E'] [CharZero E']
+    {φ : E →+* E'} : HasWeilExponents (ρ.baseChangeAlong φ) q ↔ HasWeilExponents ρ q := by
+  simp only [hasWeilExponents_def, forall_isBlockExponent_baseChangeAlong_iff,
+    MonoidHom.comp_apply, Units.coe_map, MonoidHom.coe_ofClass, isWeilNumber_map_iff]
 
 /-- The values of Weil exponents have the same absolute value at any two embeddings. -/
 theorem HasWeilExponents.norm_apply_eq (h : HasWeilExponents ρ q) (ι ι' : E →+* ℂ) {r : ℕ}

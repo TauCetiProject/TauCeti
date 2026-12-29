@@ -193,8 +193,8 @@ theorem isAdmissible_baseChange_iff (ρ : Representation A G V) :
   rw [← baseChange_comp, ← Module.Finite.equiv_iff e]
   exact ⟨fun _ ↦ .of_finite_tensorProduct_of_faithfullyFlat B, fun _ ↦ inferInstance⟩
 
-/-- Extension of scalars along a homomorphism from a field to a nontrivial commutative ring preserves
-and reflects smoothness. -/
+/-- Extension of scalars along a homomorphism from a field to a nontrivial commutative ring
+preserves and reflects smoothness. -/
 @[simp]
 theorem isSmooth_baseChangeAlong_iff {k L W : Type*} [Field k] [CommRing L] [Nontrivial L]
     [AddCommGroup W] [Module k W] (φ : k →+* L) (ρ : Representation k G W) :
@@ -204,8 +204,8 @@ theorem isSmooth_baseChangeAlong_iff {k L W : Type*} [Field k] [CommRing L] [Non
   (ρ.baseChangeEquivBaseChangeAlongAlgebraMap (B := L)).isSmooth_iff.symm.trans
     (isSmooth_baseChange_iff L ρ)
 
-/-- Extension of scalars along a homomorphism from a field to a nontrivial commutative ring preserves
-and reflects admissibility. -/
+/-- Extension of scalars along a homomorphism from a field to a nontrivial commutative ring
+preserves and reflects admissibility. -/
 @[simp]
 theorem isAdmissible_baseChangeAlong_iff {k L W : Type*} [Field k] [CommRing L] [Nontrivial L]
     [AddCommGroup W] [Module k W] (φ : k →+* L) (ρ : Representation k G W) :

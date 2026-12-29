@@ -30,9 +30,9 @@ normalisation by the square root of the modulus character is made, so that the d
 sense over every ring.
 
 Exponents are compatible with extension of scalars. A character `χ` with values in a field `k` is an
-exponent of `ρ` exactly when it is one of `L ⊗ ρ`, for every field `L` over `k`. Over an
-algebraically closed field `k`, the exponents of `L ⊗ ρ` for a field `L` over `k` are exactly the
-exponents of `ρ`, with their values mapped to `L`.
+exponent of `ρ` exactly when it is one of `L ⊗ ρ`, for every nonzero commutative `k`-algebra `L`.
+Over an algebraically closed field `k`, the exponents of `L ⊗ ρ` for a domain `L` over `k` are
+exactly the exponents of `ρ`, with their values mapped to `L`.
 
 ## Main definitions
 
@@ -204,9 +204,10 @@ theorem IsJacquetExponent.isSmoothCharacter [TopologicalSpace P]
   exact Units.ext (smul_left_injective k hx0 (by simpa using ha))
 
 /-- **Jacquet exponents after an extension of scalars.** Let `ρ` be a representation over an
-algebraically closed field `k` and let `L` be a field over `k`. The Jacquet exponents of `L ⊗ ρ` are
-the Jacquet exponents of `ρ`, with their values mapped to `L`. -/
-theorem isJacquetExponent_baseChange_iff [IsAlgClosed k] {L : Type*} [Field L] [Algebra k L]
+algebraically closed field `k` and let `L` be a domain over `k`. The Jacquet exponents of `L ⊗ ρ`
+are the Jacquet exponents of `ρ`, with their values mapped to `L`. -/
+theorem isJacquetExponent_baseChange_iff [IsAlgClosed k] {L : Type*} [CommRing L] [IsDomain L]
+    [Algebra k L]
     {χ : A →* Lˣ} : IsJacquetExponent (ρ.baseChange L) N φ χ ↔
       ∃ χ₀ : A →* kˣ, (Units.map (algebraMap k L : k →* L)).comp χ₀ = χ ∧
         IsJacquetExponent ρ N φ χ₀ :=

@@ -14,6 +14,7 @@ import Mathlib.LinearAlgebra.Eigenspace.Minpoly
 import Mathlib.LinearAlgebra.Matrix.Charpoly.LinearMap
 import Mathlib.RingTheory.Polynomial.Tower
 import TauCeti.LinearAlgebra.End.Aeval
+import TauCeti.LinearAlgebra.TensorProduct.Basis
 import TauCeti.LinearAlgebra.TensorProduct.Range
 
 /-!
@@ -24,8 +25,8 @@ therefore carries it to the eigenspace at the image of its eigenvalue. This allo
 family of eigenspaces over a larger field to descend when its eigenvalues lie in the ground field.
 Flat extension also carries a decomposition into eigenspaces to one. If the extension is faithfully
 flat, for instance an extension of fields, it also follows that an element of the base ring is an
-eigenvalue after the extension exactly when it is one before. Along an extension of fields no
-transcendental eigenvalues appear, even on an infinite-dimensional space.
+eigenvalue after the extension exactly when it is one before. Along an extension of a field to a
+domain no transcendental eigenvalues appear, even on an infinite-dimensional space.
 
 ## Main results
 
@@ -40,7 +41,7 @@ transcendental eigenvalues appear, even on an infinite-dimensional space.
   vector `1 ⊗ x` is an eigenvector after a faithfully flat extension exactly when `x` is one before,
   and the eigenvalue is in the base ring.
 * `Module.End.HasEigenvalue.isAlgebraic_of_baseChange`: every eigenvalue of an endomorphism after an
-  extension of fields is algebraic over the base field.
+  extension of a field to a domain is algebraic over the field.
 -/
 
 public section
@@ -106,52 +107,47 @@ theorem hasEigenvector_baseChange_one_tmul_iff [IsDomain R] [Module.IsTorsionFre
   · rintro ⟨c, rfl, h, hx⟩
     exact ⟨by rw [h, algebraMap_smul, TensorProduct.tmul_smul], hx⟩
 
-/-- **Eigenvalues after an extension of fields are algebraic.** If `μ : L` is an eigenvalue of the
-extension to `L` of an endomorphism `f` of a vector space over `K`, then `μ` is algebraic over `K`.
-The space need not be finite-dimensional. -/
-theorem HasEigenvalue.isAlgebraic_of_baseChange {K L V : Type*} [Field K] [Field L] [Algebra K L]
-    [AddCommGroup V] [Module K V] {f : End K V} {μ : L} (h : HasEigenvalue (f.baseChange L) μ) :
-    IsAlgebraic K μ := by
+/-- **Eigenvalues after an extension of a field to a domain are algebraic.** Let `L` be a
+domain over a field `K`. If `μ : L` is an eigenvalue of the extension to `L` of an endomorphism `f`
+of a vector space over `K`, then `μ` is algebraic over `K`. The space need not be
+finite-dimensional. -/
+theorem HasEigenvalue.isAlgebraic_of_baseChange {K L V : Type*} [Field K] [CommRing L] [IsDomain L]
+    [Algebra K L] [AddCommGroup V] [Module K V] {f : End K V} {μ : L}
+    (h : HasEigenvalue (f.baseChange L) μ) : IsAlgebraic K μ := by
   obtain ⟨x, hx⟩ := h.exists_hasEigenvector
-  -- The coefficient of a tensor along a linear functional `φ` on `L`.
-  let c (φ : Dual K L) : L ⊗[K] V →ₗ[K] V := (TensorProduct.lid K V).toLinearMap ∘ₗ φ.rTensor V
-  have hc (φ : Dual K L) (a : L) (v : V) : c φ (a ⊗ₜ v) = φ a • v := by simp [c]
-  have hcf (g : End K V) (φ : Dual K L) (y : L ⊗[K] V) : g (c φ y) = c φ (g.baseChange L y) := by
-    induction y with
-    | tmul a v => simp [hc]
-    | add y z hy hz => simp only [map_add, hy, hz]
-  have hcμ (φ : Dual K L) (y : L ⊗[K] V) : c φ (μ • y) = c (φ ∘ₗ LinearMap.mulLeft K μ) y := by
-    induction y with
-    | tmul a v => simp [hc, TensorProduct.smul_tmul']
-    | add y z hy hz => simp only [smul_add, map_add, hy, hz]
-  -- The coefficients of the eigenvector `x` span a finite-dimensional subspace, stable under `f`.
-  let U : Submodule K V := Submodule.span K (Set.range fun φ ↦ c φ x)
+  -- The coefficients of `x` are its contractions against the linear functionals `φ` on `L`.
+  let y : V ⊗[K] L := TensorProduct.comm K L V x
+  have hy (g : End K V) : TensorProduct.comm K L V (g.baseChange L x) = g.rTensor L y := by
+    rw [LinearMap.rTensor_comm, LinearMap.baseChange_eq_lTensor]
+  have hμ : f.rTensor L y = (DistribSMul.toLinearMap K L μ).lTensor V y := by
+    rw [← hy, hx.apply_eq_smul, LinearMap.lTensor_comm, LinearMap.rTensor_def,
+      TauCeti.tensorProductMap_toLinearMap_eq_smul]
+  -- They span a finite-dimensional subspace, stable under `f`.
+  let U : Submodule K V := Submodule.span K (Set.range fun φ : Dual K L ↦ φ.tensorComponent y)
   have hU : Module.Finite K U := by
-    obtain ⟨S, hS⟩ := TensorProduct.exists_finset x
+    obtain ⟨S, hS⟩ := TensorProduct.exists_finset y
     classical
     refine Submodule.finiteDimensional_of_le
-      (S₂ := Submodule.span K (S.image Prod.snd : Set V)) (Submodule.span_le.2 ?_)
+      (S₂ := Submodule.span K (S.image Prod.fst : Set V)) (Submodule.span_le.2 ?_)
     rintro _ ⟨φ, rfl⟩
-    simp only [hS, map_sum, hc, SetLike.mem_coe]
+    simp only [hS, map_sum, LinearMap.tensorComponent_tmul, SetLike.mem_coe]
     exact Submodule.sum_smul_mem _ _ fun p hp ↦
       Submodule.subset_span (Finset.mem_coe.2 (Finset.mem_image_of_mem _ hp))
   have hfU : U ≤ U.comap f := by
     refine Submodule.span_le.2 ?_
     rintro _ ⟨φ, rfl⟩
-    simp only [SetLike.mem_coe, Submodule.mem_comap, hcf, hx.apply_eq_smul, hcμ]
+    simp only [SetLike.mem_coe, Submodule.mem_comap, ← LinearMap.tensorComponent_rTensor, hμ,
+      LinearMap.tensorComponent_lTensor]
     exact Submodule.subset_span ⟨_, rfl⟩
   -- A polynomial killing `f` on that subspace kills all coefficients of `x`, hence `x`.
   obtain ⟨p, hp, hpU⟩ := LinearMap.exists_monic_and_aeval_eq_zero K (f.restrict hfU)
   refine ⟨p, hp.ne_zero, (smul_eq_zero.1 ?_).resolve_right hx.2⟩
-  have hpx (φ : Dual K L) : c φ (Polynomial.aeval μ p • x) = 0 := by
-    rw [← Polynomial.eval_map_algebraMap, ← aeval_apply_of_hasEigenvector hx,
-      Polynomial.aeval_map_algebraMap, ← baseChange_aeval, ← hcf]
-    rw [LinearMap.mem_ker.1 ((aeval_restrict_eq_zero_iff f hfU p).1 hpU
-      (Submodule.subset_span ⟨φ, rfl⟩))]
-  classical
-  refine (TensorProduct.equivFinsuppOfBasisLeft (Basis.ofVectorSpace K L)).injective ?_
-  ext i
-  rw [TensorProduct.equivFinsuppOfBasisLeft_apply]
-  simpa [c] using hpx ((Basis.ofVectorSpace K L).coord i)
+  rw [← Polynomial.eval_map_algebraMap, ← aeval_apply_of_hasEigenvector hx,
+    Polynomial.aeval_map_algebraMap, ← baseChange_aeval,
+    ← (TensorProduct.comm K L V).map_eq_zero_iff, hy]
+  refine TensorProduct.tensor_eq_of_forall_tensorComponent_eq fun φ ↦ ?_
+  rw [LinearMap.tensorComponent_rTensor, map_zero]
+  exact LinearMap.mem_ker.1 ((aeval_restrict_eq_zero_iff f hfU p).1 hpU
+    (Submodule.subset_span ⟨φ, rfl⟩))
 
 end Module.End

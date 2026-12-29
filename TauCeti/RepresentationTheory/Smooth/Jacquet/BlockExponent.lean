@@ -187,18 +187,21 @@ theorem isBlockExponent_baseChangeAlong_comp_iff {L : Type*} [CommRing L] [Nontr
     isBlockExponent_baseChange_comp_iff
 
 /-- **Exponents after an extension of scalars.** Let `ρ` be a representation over an algebraically
-closed field `k` and let `L` be a field over `k`. The exponents of `L ⊗ ρ` are the exponents of `ρ`,
-with their values mapped to `L`. -/
-theorem isBlockExponent_baseChange_iff [IsAlgClosed k] {L : Type*} [Field L] [Algebra k L]
+closed field `k` and let `L` be a domain over `k`. The exponents of `L ⊗ ρ` are the exponents of
+`ρ`, with their values mapped to `L`. -/
+theorem isBlockExponent_baseChange_iff [IsAlgClosed k] {L : Type*} [CommRing L] [IsDomain L]
+    [Algebra k L]
     {χ : (α → Fˣ) →* Lˣ} : IsBlockExponent (ρ.baseChange L) b χ ↔
       ∃ χ₀ : (α → Fˣ) →* kˣ, (Units.map (algebraMap k L : k →* L)).comp χ₀ = χ ∧
         IsBlockExponent ρ b χ₀ := by
   rw [isBlockExponent_def, ← baseChange_comp]
   exact isJacquetExponent_baseChange_iff
 
-/-- **Exponents after an extension of scalars along a homomorphism of fields** `φ : k →+* L` with
-`k` algebraically closed: they are the characters `φ ∘ χ` for the exponents `χ` of `ρ`. -/
-theorem isBlockExponent_baseChangeAlong_iff [IsAlgClosed k] {L : Type*} [Field L] {φ : k →+* L}
+/-- **Exponents after an extension of scalars along a homomorphism** `φ : k →+* L` from an
+algebraically closed field `k` to a domain: they are the characters `φ ∘ χ` for the exponents `χ`
+of `ρ`. -/
+theorem isBlockExponent_baseChangeAlong_iff [IsAlgClosed k] {L : Type*} [CommRing L] [IsDomain L]
+    {φ : k →+* L}
     {χ : (α → Fˣ) →* Lˣ} : IsBlockExponent (ρ.baseChangeAlong φ) b χ ↔
       ∃ χ₀ : (α → Fˣ) →* kˣ, (Units.map (φ : k →* L)).comp χ₀ = χ ∧ IsBlockExponent ρ b χ₀ :=
   -- The structure homomorphism of the `k`-algebra `L` is `φ` by definition.
@@ -206,11 +209,11 @@ theorem isBlockExponent_baseChangeAlong_iff [IsAlgClosed k] {L : Type*} [Field L
   (ρ.baseChangeEquivBaseChangeAlongAlgebraMap (B := L)).isBlockExponent_iff.symm.trans
     isBlockExponent_baseChange_iff
 
-/-- A condition holds for all exponents after an extension of scalars along a homomorphism of fields
-`φ : k →+* L` with `k` algebraically closed exactly when it holds for `φ ∘ χ` for all exponents `χ`
-of `ρ`. -/
-theorem forall_isBlockExponent_baseChangeAlong_iff [IsAlgClosed k] {L : Type*} [Field L]
-    {φ : k →+* L} {P : ((α → Fˣ) →* Lˣ) → Prop} :
+/-- A condition holds for all exponents after an extension of scalars along a homomorphism
+`φ : k →+* L` from an algebraically closed field `k` to a domain exactly when it holds for `φ ∘ χ`
+for all exponents `χ` of `ρ`. -/
+theorem forall_isBlockExponent_baseChangeAlong_iff [IsAlgClosed k] {L : Type*} [CommRing L]
+    [IsDomain L] {φ : k →+* L} {P : ((α → Fˣ) →* Lˣ) → Prop} :
     (∀ χ, IsBlockExponent (ρ.baseChangeAlong φ) b χ → P χ) ↔
       ∀ χ, IsBlockExponent ρ b χ → P ((Units.map (φ : k →* L)).comp χ) := by
   simp [isBlockExponent_baseChangeAlong_iff]

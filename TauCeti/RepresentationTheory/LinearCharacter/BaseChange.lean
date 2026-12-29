@@ -38,7 +38,7 @@ lattice over a local ring in which `#G` is invertible, by any extension at all, 
 reduction to the residue field. If `A` is free over `R`, for instance for an extension of fields,
 the `χ_A`-eigenspace is the scalar extension of the `χ`-eigenspace for every group `G` and every
 module; over an algebraically closed field every character with a nonzero eigenspace after an
-extension of fields comes from one with values in the ground field.
+extension to a domain comes from one with values in the ground field.
 
 A representation on a finitely generated module with torsion behaves differently: the eigenspace of
 the reduction also sees the torsion. Let `V` be a finitely generated module over a principal ideal
@@ -62,7 +62,7 @@ group modulo `p` with its multiplicity in characteristic zero.
 * `Representation.charEigenspace_baseChange_comp_eq_bot_iff`: an eigenspace vanishes after a free
   extension of scalars exactly when it vanishes before.
 * `Representation.charEigenspace_baseChange_ne_bot_iff`: for a representation over an algebraically
-  closed field `k`, the characters with a nonzero eigenspace after an extension of fields are
+  closed field `k`, the characters with a nonzero eigenspace after an extension to a domain are
   those of `k`.
 * `Representation.finrank_charEigenspace_baseChange`: for a finitely generated group, the rank of an
   eigenspace is unchanged by an injective extension of domains;
@@ -148,11 +148,12 @@ theorem charEigenspace_baseChange_comp_eq_bot_iff [Module.Free R A] [Nontrivial 
   rw [charEigenspace_baseChange_of_free, ← Submodule.baseChange_bot, Submodule.baseChange_inj]
 
 /-- **The characters occurring after an extension of an algebraically closed field.** For a
-representation `ρ` over an algebraically closed field `k` and a field `L` over `k`, a character
+representation `ρ` over an algebraically closed field `k` and a domain `L` over `k`, a character
 `G →* Lˣ` has a nonzero eigenspace in `L ⊗[k] ρ` exactly when its values lie in `k` and it has a
 nonzero eigenspace in `ρ`. -/
-theorem charEigenspace_baseChange_ne_bot_iff {k L W : Type*} [Field k] [IsAlgClosed k] [Field L]
-    [Algebra k L] [AddCommGroup W] [Module k W] (ρ : Representation k G W) (χ : G →* Lˣ) :
+theorem charEigenspace_baseChange_ne_bot_iff {k L W : Type*} [Field k] [IsAlgClosed k]
+    [CommRing L] [IsDomain L] [Algebra k L] [AddCommGroup W] [Module k W]
+    (ρ : Representation k G W) (χ : G →* Lˣ) :
     (ρ.baseChange L).charEigenspace χ ≠ ⊥ ↔
       ∃ χ₀ : G →* kˣ, (Units.map (algebraMap k L : k →* L)).comp χ₀ = χ ∧
         ρ.charEigenspace χ₀ ≠ ⊥ := by
