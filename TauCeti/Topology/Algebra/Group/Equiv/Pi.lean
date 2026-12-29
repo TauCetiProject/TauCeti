@@ -10,7 +10,11 @@ public import Mathlib.Topology.Homeomorph.Lemmas
 public import TauCeti.Algebra.Group.Equiv.Pi
 
 /-!
-# Reindexing products of topological groups
+# Isomorphisms of products of topological groups
+
+A family of isomorphisms of topological groups induces an isomorphism of the products
+(`ContinuousMulEquiv.piCongrRight`), upgrading `MulEquiv.piCongrRight` and
+`AddEquiv.piCongrRight`.
 
 An equivalence of index types relabels the factors of a dependent product,
 preserving pointwise multiplication or addition and the product topology.
@@ -60,5 +64,29 @@ theorem piCongrLeft_refl_symm_apply (f : ∀ i, M i) : (piCongrLeft M (.refl ι)
 theorem piCongrLeft_refl :
     Eq (α := (∀ i, M i) ≃ₜ* ∀ i, M i) (piCongrLeft M (.refl ι)) (.refl (∀ i, M i)) :=
   ContinuousMulEquiv.ext (piCongrLeft_refl_apply M)
+
+section piCongrRight
+
+variable {M} {N : ι → Type*} [∀ i, Mul (N i)] [∀ i, TopologicalSpace (N i)]
+
+/-- A family of isomorphisms of topological groups induces an isomorphism of the products. This is
+`MulEquiv.piCongrRight` as a `ContinuousMulEquiv`. -/
+@[to_additive /-- A family of isomorphisms of additive topological groups induces an isomorphism of
+the products. This is `AddEquiv.piCongrRight` as a `ContinuousAddEquiv`. -/]
+def piCongrRight (e : ∀ i, M i ≃ₜ* N i) : (∀ i, M i) ≃ₜ* ∀ i, N i where
+  __ := MulEquiv.piCongrRight fun i ↦ (e i).toMulEquiv
+  __ := Homeomorph.piCongrRight fun i ↦ (e i).toHomeomorph
+
+@[to_additive (attr := simp)]
+theorem piCongrRight_apply (e : ∀ i, M i ≃ₜ* N i) (x : ∀ i, M i) (i : ι) :
+    piCongrRight e x i = e i (x i) :=
+  (rfl)
+
+@[to_additive (attr := simp)]
+theorem piCongrRight_symm_apply (e : ∀ i, M i ≃ₜ* N i) (y : ∀ i, N i) (i : ι) :
+    (piCongrRight e).symm y i = (e i).symm (y i) :=
+  (rfl)
+
+end piCongrRight
 
 end ContinuousMulEquiv

@@ -17,6 +17,7 @@ public import Mathlib.GroupTheory.OrderOfElement
 public import Mathlib.NumberTheory.Real.Irrational
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import Mathlib.Topology.ContinuousMap.Star
+public import TauCeti.Topology.Algebra.Group.Equiv.Pi
 public import TauCeti.Topology.Algebra.Group.NoSmallSubgroups
 import Mathlib.Analysis.Calculus.ContDiff.Basic
 import Mathlib.Analysis.Calculus.ContDiff.Operations
@@ -50,6 +51,9 @@ that the circle is two closed intervals glued at their endpoints `±1`.
   `Circle.coe_homeomorphSphere_exp_re` and `Circle.coe_homeomorphSphere_exp_im`
   computing the real and imaginary parts of `exp (i x)` on the sphere, and
   `Circle.pathConnectedSpace_sphere`: the unit sphere of `ℂ` is path-connected.
+* `Circle.continuousMulEquivSphere`: `Circle.homeomorphSphere` as an isomorphism of topological
+  groups `Circle ≃ₜ* sphere (0 : ℂ) 1`, and `Circle.piContinuousMulEquivSphere`, the induced
+  isomorphism of tori `(ι → Circle) ≃ₜ* (ι → sphere (0 : ℂ) 1)`.
 * `AddCircle.homeomorphUnitSphere`: `AddCircle T ≃ₜ sphere (0 : ℂ) 1`, `[s] ↦ e^{2πis/T}`, with
   its values `1` and `-1` at `0` and `T / 2`.
 * `Circle.expContinuousMonoidHom`: `t ↦ exp (i t)` as a continuous homomorphism
@@ -173,6 +177,37 @@ theorem coe_homeomorphSphere_symm_apply (z : sphere (0 : ℂ) 1) :
 @[simp]
 theorem homeomorphSphere_one : homeomorphSphere 1 = 1 :=
   Subtype.ext coe_one
+
+/-- The topological groups `Circle` and `sphere (0 : ℂ) 1` are isomorphic, by the identity on
+underlying complex numbers. -/
+def continuousMulEquivSphere : Circle ≃ₜ* sphere (0 : ℂ) 1 where
+  __ := homeomorphSphere
+  map_mul' z w := Subtype.ext (by simp)
+
+@[simp]
+theorem coe_continuousMulEquivSphere_apply (z : Circle) :
+    (continuousMulEquivSphere z : ℂ) = z :=
+  coe_homeomorphSphere_apply z
+
+@[simp]
+theorem coe_continuousMulEquivSphere_symm_apply (z : sphere (0 : ℂ) 1) :
+    (continuousMulEquivSphere.symm z : ℂ) = z :=
+  coe_homeomorphSphere_symm_apply z
+
+/-- The torus with factors `Circle` is isomorphic to the torus with factors the unit sphere of `ℂ`,
+by the identity on underlying complex numbers. -/
+def piContinuousMulEquivSphere (ι : Type*) : (ι → Circle) ≃ₜ* (ι → sphere (0 : ℂ) 1) :=
+  .piCongrRight fun _ ↦ continuousMulEquivSphere
+
+@[simp]
+theorem piContinuousMulEquivSphere_apply {ι : Type*} (z : ι → Circle) (i : ι) :
+    piContinuousMulEquivSphere ι z i = continuousMulEquivSphere (z i) :=
+  ContinuousMulEquiv.piCongrRight_apply _ z i
+
+@[simp]
+theorem piContinuousMulEquivSphere_symm_apply {ι : Type*} (z : ι → sphere (0 : ℂ) 1) (i : ι) :
+    (piContinuousMulEquivSphere ι).symm z i = continuousMulEquivSphere.symm (z i) :=
+  ContinuousMulEquiv.piCongrRight_symm_apply _ z i
 
 /-- The unit sphere `sphere (0 : ℂ) 1` is path-connected, being homeomorphic to `Circle`. -/
 instance pathConnectedSpace_sphere : PathConnectedSpace (sphere (0 : ℂ) 1) :=

@@ -17,7 +17,7 @@ import TauCeti.AlgebraicTopology.Cohomology.Fibration.FiberBundle
 import TauCeti.AlgebraicTopology.Cohomology.UniversalCoefficient.Field
 import TauCeti.AlgebraicTopology.EquivariantCohomology.BettiNumber
 import TauCeti.AlgebraicTopology.Singular.Kunneth.BettiNumber
-import TauCeti.Analysis.Complex.Circle.Sphere
+import TauCeti.Analysis.Complex.Circle.Basic
 import TauCeti.Topology.FiberBundle.Associated.CommutingAction
 import TauCeti.Topology.FiberBundle.Associated.Homotopy
 import TauCeti.Topology.FiberBundle.Proper
@@ -236,15 +236,6 @@ variable {G : Type} [Group G] [TopologicalSpace G] {B : Type} [TopologicalSpace 
 
 include hM
 
-/-- The homology of a bundle over a finite CW complex is finite-dimensional if that of the fibre
-is. -/
-private theorem finite_singularHomology_totalSpace (q : ℕ) :
-    Module.Finite k (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{0} k) q).obj
-      (ModuleCat.of k k)).obj (TopCat.of (TotalSpace M (AssociatedBundle G P M)))) :=
-  (TopCat.finite_singularCohomology_iff _ q).1
-    (TopCat.finite_singularCohomology_totalSpace _ k k (𝟙_ (ModuleCat.{0} k)) fun q _ ↦
-      (TopCat.finite_singularCohomology_iff _ q).2 (hM q))
-
 /-- If the total Betti number of `P ×_G M` is at least the number of cells of the base times that of
 `M`, then the cohomology classes of `M` extend to `P ×_G M`. -/
 private theorem surjective_singularCohomologyMap_fiberInclusion_of_forall_mul_sum_le
@@ -257,6 +248,8 @@ private theorem surjective_singularCohomologyMap_fiberInclusion_of_forall_mul_su
     (j : cell (univ : Set B) 0) (p : TotalSpace G P) (m : ℕ) :
     Function.Surjective (_root_.TopCat.singularCohomologyMap (R := 𝟙_ (ModuleCat.{0} k)) (k := k)
       (M := 𝟙_ (ModuleCat.{0} k)) (TopCat.ofHom (fiberInclusion G M p)) m) := by
+  -- The universal coefficient theorem has the coefficients `ModuleCat.of k k`, which is
+  -- `𝟙_ (ModuleCat k)` by definition.
   have hb (Y : Type) [TopologicalSpace Y] (q : ℕ) :
       finrank k (Hk[q, TopCat.of Y]) = bettiNumber k Y q :=
     (TopCat.finrank_singularCohomology _ q).trans (bettiNumber_def k Y q).symm
@@ -268,21 +261,16 @@ private theorem surjective_singularCohomologyMap_fiberInclusion_of_forall_mul_su
     (RelCWComplex.FiniteDimensional.eventually_isEmpty_cell (C := (univ : Set B)) (D := ∅))
   have hS (n : ℕ) (hn : n ∉ Finset.range N) : IsEmpty (cell (univ : Set B) n) :=
     hN n (not_lt.1 (Finset.mem_range.not.1 hn))
+  simp only [← hb] at hD
   have hbound := h ((Finset.range N ×ˢ D).image fun x ↦ x.1 + x.2) (fun q hq ↦ ?_) (Finset.range N)
   · -- So the bound for the total dimension of the cohomology of the bundle is attained.
-    simp only [← hb] at hbound hD
+    simp only [← hb] at hbound
     exact (ModuleCat.epi_iff_surjective _).1
       (epi_singularCohomologyMap_fiberInclusion_of_trivializationAt _
         (TopCat.epi_singularCohomologyMap_fiberInclusion_of_mul_sum_le
           (AssociatedBundle G P M) k k (𝟙_ (ModuleCat.{0} k)) hMc hS hD hbound j m) p)
-  · refine Nat.eq_zero_of_le_zero ((hb _ q).symm.trans_le
-      ((TopCat.finrank_singularCohomology_totalSpace_le_sum _ k k (𝟙_ (ModuleCat.{0} k))
-        fun q _ ↦ hMc q).trans_eq (Finset.sum_eq_zero fun x hx ↦ ?_)))
-    by_cases hx₁ : x.1 ∈ Finset.range N
-    · refine mul_eq_zero_of_right _ ((hb M x.2).trans (hD x.2 fun hx₂ ↦ hq ?_))
-      exact Finset.mem_image.2 ⟨x, Finset.mk_mem_product hx₁ hx₂, Finset.mem_antidiagonal.1 hx⟩
-    · have := hS x.1 hx₁
-      exact mul_eq_zero_of_left Nat.card_of_isEmpty _
+  · exact (hb _ q).symm.trans (TopCat.finrank_singularCohomology_totalSpace_eq_zero _ k k
+      (𝟙_ (ModuleCat.{0} k)) (fun q _ ↦ hMc q) hS hD hq)
 
 end Total
 
@@ -349,20 +337,10 @@ theorem surjective_singularCohomologyMap_fiberInclusion_of_sum_bettiNumber_le {B
   exact sum_natCard_cell_mul_sum_bettiNumber_le (ι := ι) (P := P) k hodd V.subtype hjV
     (fun t v ↦ map_smul V.subtype (ψ t) v) hfixV hA (fun t v ↦ hA (ψ t) v)
     i (fun t v ↦ map_smul i (ψ t) v) r (fun t v ↦ map_smul r (ψ t) v) hi hr hri H hH
-    (fun s t v ↦ hH s (ψ t) v) (finite_singularHomology_totalSpace k hM) hAfin hD' S s
+    (fun s t v ↦ hH s (ψ t) v)
+    (fun _ ↦ TopCat.finite_singularHomology_totalSpace _ k fun q _ ↦ hM q) hAfin hD' S s
 
 end Torus
-
-/-- The isomorphism from the torus with factors `Circle` to the torus with factors the unit sphere
-of `ℂ`, which is the structure group of the finite torus models. -/
-private def circleTorusHom (ι : Type*) : (ι → Circle) →ₜ* (ι → sphere (0 : ℂ) 1) where
-  __ := MonoidHom.compLeft (Circle.continuousMulEquivSphere : Circle →* sphere (0 : ℂ) 1) ι
-  continuous_toFun := continuous_pi fun i ↦
-    Circle.continuousMulEquivSphere.continuous.comp (continuous_apply i)
-
-private theorem surjective_circleTorusHom (ι : Type*) : Function.Surjective (circleTorusHom ι) :=
-  fun t ↦ ⟨fun i ↦ Circle.continuousMulEquivSphere.symm (t i),
-    funext fun i ↦ Circle.continuousMulEquivSphere.apply_symm_apply (t i)⟩
 
 namespace ComplexProjectiveSpace
 
@@ -402,7 +380,8 @@ theorem surjective_singularCohomologyMap_torusBorelFiberInclusion_of_sum_bettiNu
       (M := 𝟙_ (ModuleCat.{0} k)) (TopCat.ofHom (torusBorelFiberInclusion M x₀)) m) := by
   rw [torusBorelFiberInclusion_eq_fiberInclusion]
   exact surjective_singularCohomologyMap_fiberInclusion_of_sum_bettiNumber_le
-    (surjective_circleTorusHom ι) k hV hfix hA i r hi hr hri H hH hM hD hle
+    (ψ := (Circle.piContinuousMulEquivSphere ι).toContinuousMonoidHom)
+    (Circle.piContinuousMulEquivSphere ι).surjective k hV hfix hA i r hi hr hri H hH hM hD hle
     ((hasConnectedEvenFiniteCWStructure (n := n)).pi ι) _ m
 
 /-- **Rational equivariant formality of torus spaces from Betti numbers.** Let the torus
@@ -427,6 +406,8 @@ theorem exists_lerayHirsch_torusBorel_bijective_of_sum_bettiNumber_le {κ : ℕ 
         (TopCat.ofHom (torusBorelFiberInclusion M x₀)) d (e d j) = b d j) ∧
       ∀ m, Function.Bijective (TopCat.lerayHirsch
         (projHom (ι → sphere (0 : ℂ) 1) (MapFiber (torusModelProj ι n)) M) m e) := by
+  -- The finiteness hypothesis of the Leray–Hirsch theorem has the coefficients `𝟙_ (ModuleCat k)`,
+  -- which is `ModuleCat.of k k` by definition.
   obtain ⟨e, he, h⟩ := exists_lerayHirsch_torusBorel_bijective_of_surjective (fun d ↦ ⇑(b d)) x₀ <|
     surjective_singularCohomologyMap_torusBorelFiberInclusion_of_sum_bettiNumber_le k hV hfix hA i r
       hi hr hri H hH hM hD hle x₀

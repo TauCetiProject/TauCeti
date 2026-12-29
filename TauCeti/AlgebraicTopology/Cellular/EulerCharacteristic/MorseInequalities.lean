@@ -188,12 +188,13 @@ theorem natCard_cell_eq_bettiNumber_add_coeff_of_cwComplex {n : ℕ}
 
 omit [HasRankNullity.{w} k] in
 /-- **The Betti numbers of a CW complex without cells of odd dimension** are the numbers of its
-cells, over every coefficient ring `k`: every cellular differential has a zero source or target. In
-a degree with infinitely many cells both sides are zero. -/
+cells, over every coefficient ring `k` with the strong rank condition. In a degree with infinitely
+many cells both sides are zero. -/
 theorem bettiNumber_eq_natCard_cell_of_forall_odd_isEmpty
     (hodd : ∀ i, Odd i → IsEmpty (cell C i)) (n : ℕ) :
     bettiNumber k C n = Nat.card (cell C n) := by
   let K := cellularChainComplex C (ModuleCat.of k k)
+  -- Every cellular differential vanishes, since its source or its target has odd degree.
   have hd (i j : ℕ) : K.d i j = 0 := by
     by_cases hij : j + 1 = i
     · have hX (l : ℕ) (hl : Odd l) : Limits.IsZero (K.X l) := by

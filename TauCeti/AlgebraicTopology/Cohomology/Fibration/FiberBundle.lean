@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicTopology.Cohomology.Fibration.FiniteBase
 public import TauCeti.Topology.Category.TopCat.Trivialization
 public import TauCeti.Topology.Homotopy.SerreFibration.FiberBundle
 import TauCeti.Algebra.BigOperators.NatAntidiagonal
+import TauCeti.AlgebraicTopology.Cohomology.UniversalCoefficient.Field
 
 /-!
 # The cohomology of a fibre bundle over a finite CW complex
@@ -33,9 +34,12 @@ fibre does not extend.
 
 ## Main results
 
-* `TauCeti.TopCat.finite_singularCohomology_totalSpace`: finiteness of the cohomology of the total
-  space.
+* `TauCeti.TopCat.finite_singularCohomology_totalSpace` and
+  `TauCeti.TopCat.finite_singularHomology_totalSpace`: finiteness of the cohomology and of the
+  homology of the total space.
 * `TauCeti.TopCat.finrank_singularCohomology_totalSpace_le_sum`: the bound in each degree.
+* `TauCeti.TopCat.finrank_singularCohomology_totalSpace_eq_zero`: the degrees in which the
+  cohomology of the total space vanishes.
 * `TauCeti.TopCat.epi_singularCohomologyMap_fiberInclusion_of_mul_sum_le`: if the bound on the total
   dimension is attained, every cohomology class of the fibre extends to the total space.
 
@@ -86,6 +90,18 @@ theorem finite_singularCohomology_totalSpace {m : ℕ}
       have := hF q (by omega)
       Module.Finite.equiv (fiberSingularCohomologyEquiv E R k M _ q)
 
+/-- **The homology of a fibre bundle over a finite CW complex is finite-dimensional** in degree `m`
+if that of the fibre is in the degrees up to `m`, over a field. -/
+theorem finite_singularHomology_totalSpace (K : Type u) [Field K] {m : ℕ}
+    (hF : ∀ q ≤ m, Module.Finite K
+      (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} K) q).obj
+        (ModuleCat.of K K)).obj (_root_.TopCat.of F))) :
+    Module.Finite K (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} K) m).obj
+      (ModuleCat.of K K)).obj (_root_.TopCat.of (TotalSpace F E))) :=
+  (_root_.TopCat.finite_singularCohomology_iff _ m).1
+    (finite_singularCohomology_totalSpace E K K (ModuleCat.of K K) fun q hq ↦
+      (_root_.TopCat.finite_singularCohomology_iff _ q).2 (hF q hq))
+
 omit [T2Space B] in
 /-- The bound for Serre fibrations, for a fibre bundle. -/
 private theorem sum_finsum_finrank_fiber_eq (m : ℕ) :
@@ -117,6 +133,38 @@ theorem finrank_singularCohomology_totalSpace_le_sum {m : ℕ}
       have := hF q (by omega)
       Module.Finite.equiv (fiberSingularCohomologyEquiv E R k M _ q)
 
+omit [T2Space B] [RelCWComplex.Finite (univ : Set B)] in
+/-- The terms of the bound vanish outside `S ×ˢ D` if the base has cells in the degrees of `S` only
+and the cohomology of the fibre lives in the degrees of `D`. -/
+private theorem natCard_cell_mul_finrank_eq_zero {S D : Finset ℕ}
+    (hS : ∀ n ∉ S, IsEmpty (cell (univ : Set B) n))
+    (hD : ∀ q ∉ D, finrank k
+      ((_root_.TopCat.of F).singularCohomology (ModuleCat.of R R) k M q) = 0)
+    {x : ℕ × ℕ} (hx : x ∉ S ×ˢ D) :
+    Nat.card (cell (univ : Set B) x.1) *
+      finrank k ((_root_.TopCat.of F).singularCohomology (ModuleCat.of R R) k M x.2) = 0 := by
+  by_cases hx₁ : x.1 ∈ S
+  · rw [hD x.2 fun hx₂ ↦ hx (Finset.mk_mem_product hx₁ hx₂), mul_zero]
+  · have := hS x.1 hx₁
+    rw [Nat.card_of_isEmpty, zero_mul]
+
+/-- **The degrees of the cohomology of a fibre bundle over a finite CW complex.** Suppose that the
+base has cells in the degrees of `S` only, and that the cohomology of the fibre `F` is
+finite-dimensional in the degrees up to `m` and vanishes outside the degrees of `D`. Then `Hᵐ(E)`
+vanishes unless `m = n + q` with `n ∈ S` and `q ∈ D`. -/
+theorem finrank_singularCohomology_totalSpace_eq_zero {m : ℕ}
+    (hF : ∀ q ≤ m, Module.Finite k
+      ((_root_.TopCat.of F).singularCohomology (ModuleCat.of R R) k M q))
+    {S D : Finset ℕ} (hS : ∀ n ∉ S, IsEmpty (cell (univ : Set B) n))
+    (hD : ∀ q ∉ D, finrank k
+      ((_root_.TopCat.of F).singularCohomology (ModuleCat.of R R) k M q) = 0)
+    (hm : m ∉ (S ×ˢ D).image fun x ↦ x.1 + x.2) :
+    finrank k
+      ((_root_.TopCat.of (TotalSpace F E)).singularCohomology (ModuleCat.of R R) k M m) = 0 :=
+  Nat.eq_zero_of_le_zero <| (finrank_singularCohomology_totalSpace_le_sum E R k M hF).trans_eq <|
+    Finset.sum_eq_zero fun x hx ↦ natCard_cell_mul_finrank_eq_zero R k M hS hD fun hx' ↦
+      hm (Finset.mem_image.2 ⟨x, hx', Finset.mem_antidiagonal.1 hx⟩)
+
 /-- **Fibre classes extend when the bound on the total dimension is attained.** Let `E` be a fibre
 bundle with fibre `F` over a finite CW complex `B` with one zero-cell `j`, and suppose that the
 cohomology of `F` is finite-dimensional in every degree and vanishes outside the finite set `D`. If
@@ -144,11 +192,8 @@ theorem epi_singularCohomologyMap_fiberInclusion_of_mul_sum_le
   -- The bounds in the degrees of `s` and in degree `m` add up to at most the total bound.
   have hsum := Finset.Nat.sum_sum_antidiagonal_le_sum (s := insert m s) (T := S ×ˢ D)
     (f := fun x ↦ Nat.card (cell (univ : Set B) x.1) * finrank k
-      ((_root_.TopCat.of F).singularCohomology (ModuleCat.of R R) k M x.2)) fun x hx ↦ by
-    by_cases hx₁ : x.1 ∈ S
-    · rw [hD x.2 fun hx₂ ↦ hx (Finset.mk_mem_product hx₁ hx₂), mul_zero]
-    · have := hS x.1 hx₁
-      rw [Nat.card_of_isEmpty, zero_mul]
+      ((_root_.TopCat.of F).singularCohomology (ModuleCat.of R R) k M x.2)) fun _ ↦
+    natCard_cell_mul_finrank_eq_zero R k M hS hD
   rw [Finset.sum_mul_sum, ← Finset.sum_product'] at h
   -- So the bound is attained in degree `m`.
   have heq := (Finset.sum_eq_sum_iff_of_le fun i _ ↦ hle i).1 (le_antisymm
