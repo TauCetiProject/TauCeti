@@ -116,10 +116,11 @@ theorem isExpansive_shiftHomeomorph {A : Type*} [TopologicalSpace A] [DiscreteTo
   by_contra! h
   -- `y` is in the local stable and unstable sets of `x`, so it agrees with `x` on both half lines.
   obtain ⟨hs, hu⟩ := Homeomorph.mem_localStableSet_inter_localUnstableSet_iff.2 h
-  rw [← pow_one (1 / 2 : ℝ), ← zero_add 1] at hs hu
+  have hhalf : (1 / 2 : ℝ) = (1 / 2) ^ ((0 : ℕ) + 1) := by norm_num
+  rw [hhalf] at hs hu
   refine hxy (funext fun i ↦ ?_)
   rcases le_total 0 i with hi | hi
-  · exact mem_localStableSet_shiftHomeomorph_iff.1 hs i (by simpa using hi)
-  · exact mem_localUnstableSet_shiftHomeomorph_iff.1 hu i (by simpa using hi)
+  · exact (mem_localStableSet_shiftHomeomorph_iff (n := 0)).1 hs i (by simpa using hi)
+  · exact (mem_localUnstableSet_shiftHomeomorph_iff (n := 0)).1 hu i (by simpa using hi)
 
 end SymbolicDynamics.FullShift
