@@ -14,6 +14,7 @@ public import TauCeti.Topology.PathSpace.Moore
 import Mathlib.Topology.ContinuousMap.Compact
 import TauCeti.AlgebraicTopology.Homotopy.CWType.MappingSpace
 import TauCeti.AlgebraicTopology.Homotopy.CWType.Polyhedron
+import TauCeti.Topology.Algebra.Group.Shear
 import TauCeti.Topology.CompactOpen
 import TauCeti.Topology.Homotopy.Extension.Cube
 import TauCeti.Topology.Homotopy.HomotopyEquiv.Basic
@@ -29,8 +30,8 @@ Let `f : E → B` be a map between spaces of the homotopy type of a CW complex. 
 fibre of `f` has the homotopy type of a CW complex (`TauCeti.MappingPathFiber.cwType`). For the
 inclusion of a point this says that path spaces and loop spaces of `B` have CW type. A Hurewicz
 fibration has the same fibres up to homotopy, so its fibres have CW type as well; for restriction of
-maps along a closed cofibration `A ⊆ K` with `K` compact these are the spaces of maps `K → X` with
-prescribed values on `A`.
+maps along a closed cofibration `A ⊆ K` with `K` compact and locally compact these are the spaces of
+maps `K → X` with prescribed values on `A`.
 
 The spaces `E` and `B` are dominated by open subsets `V ⊆ M` and `U ⊆ N` of real normed spaces. A
 homotopy retraction of the source or of the target of `f` induces one of homotopy fibres, so the
@@ -47,8 +48,8 @@ subset of a normed space has CW type.
 * `TauCeti.IsHurewiczFibration.cwType_fiber`: so do the fibres of a Hurewicz fibration.
 * `Path.cwType`, `TauCeti.MooreLoopSpace.cwType`: path spaces, loop spaces and Moore loop spaces
   of a space of CW type have CW type.
-* `TauCeti.HasHomotopyExtensionProperty.cwType_restrict_eq`: the space of maps from a compact space
-  with prescribed values on a closed cofibration has CW type, and
+* `TauCeti.HasHomotopyExtensionProperty.cwType_restrict_eq`: the space of maps from a compact and
+  locally compact space with prescribed values on a closed cofibration has CW type, and
   `TauCeti.BasedMap.cwType`, `GenLoop.cwType` are the cases of based maps and of generalized loops.
 
 ## References
@@ -76,17 +77,12 @@ private theorem MappingPathFiber.cwType_of_isOpen {M : Type u} {N : Type v} [Nor
   -- Subtracting the straight path from `g x` to `y` puts the paths in a normed space.
   let line : C(V, C(I, N)) :=
     ContinuousMap.curry ⟨fun z ↦ (1 - (z.2 : ℝ)) • (g z.1 : N) + (z.2 : ℝ) • (y : N), by fun_prop⟩
-  have hline (x : V) (t : I) : line x t = (1 - (t : ℝ)) • (g x : N) + (t : ℝ) • (y : N) := rfl
+  have hline (x : V) (t : I) : line x t = (1 - (t : ℝ)) • (g x : N) + (t : ℝ) • (y : N) := by
+    simp [line]
   let C₀ : Submodule ℝ C(I, N) :=
     (evalCLM ℝ (0 : I)).ker ⊓ (evalCLM ℝ (1 : I)).ker
   let ι : C(U, N) := ⟨Subtype.val, continuous_subtypeVal⟩
-  let shear : V × C(I, N) ≃ₜ V × C(I, N) :=
-    { toFun z := (z.1, z.2 - line z.1)
-      invFun z := (z.1, z.2 + line z.1)
-      left_inv z := by simp
-      right_inv z := by simp
-      continuous_toFun := by fun_prop
-      continuous_invFun := by fun_prop }
+  let shear := (prodVAddHomeomorph (Y := C(I, N)) line line.continuous).symm
   let φ (q : MappingPathFiber g y) : V × C₀ := (q.val.1, ⟨ι.comp q.val.2 - line q.val.1, by
     simp [C₀, hline, ι, q.property.1, q.property.2]⟩)
   have hφ : Continuous φ := by
@@ -95,7 +91,12 @@ private theorem MappingPathFiber.cwType_of_isOpen {M : Type u} {N : Type v} [Nor
       (line.continuous.comp continuous_subtypeVal.fst)
   have hφe : IsOpenEmbedding φ := by
     refine ⟨.of_comp hφ (g := Prod.map id Subtype.val) (by fun_prop) ?_, ?_⟩
-    · exact shear.isEmbedding.comp <|
+    · have hφs : Prod.map id Subtype.val ∘ φ =
+          shear ∘ Prod.map id (ι.comp ·) ∘ Subtype.val := by
+        funext q
+        simp [shear, φ, sub_eq_neg_add]
+      rw [hφs]
+      exact shear.isEmbedding.comp <|
         (IsEmbedding.id.prodMap (isEmbedding_postcomp ι .subtypeVal)).comp .subtypeVal
     · have hU' := (isOpenEmbedding_postcomp (X := I) ι hU.isOpenEmbedding_subtypeVal).isOpen_range
       convert hU'.preimage (f := fun z : V × C₀ ↦ z.2.val + line z.1) (by fun_prop)
@@ -103,22 +104,23 @@ private theorem MappingPathFiber.cwType_of_isOpen {M : Type u} {N : Type v} [Nor
       simp only [Set.mem_range, Set.mem_preimage]
       constructor
       · rintro ⟨q, hq⟩
-        obtain ⟨rfl, hq⟩ := Prod.ext_iff.1 hq
-        exact ⟨q.val.2, sub_eq_iff_eq_add.1 (congrArg Subtype.val hq)⟩
+        simp only [φ, Prod.mk.injEq, Subtype.mk.injEq] at hq
+        obtain ⟨rfl, hq⟩ := hq
+        exact ⟨q.val.2, sub_eq_iff_eq_add.1 hq⟩
       · rintro ⟨δ, hδ⟩
-        have hδ' (t : I) : (δ t : N) = η t + line x t := DFunLike.congr_fun hδ t
-        have hη₀ : η 0 = 0 := hη.1
-        have hη₁ : η 1 = 0 := hη.2
-        refine ⟨⟨(x, δ), Subtype.ext ?_, Subtype.ext ?_⟩, Prod.ext rfl (Subtype.ext ?_)⟩
+        have hδ' (t : I) : (δ t : N) = η t + line x t := by
+          simpa [ι] using DFunLike.congr_fun hδ t
+        obtain ⟨hη₀, hη₁⟩ : η 0 = 0 ∧ η 1 = 0 := by simpa [C₀] using hη
+        refine ⟨⟨(x, δ), Subtype.ext ?_, Subtype.ext ?_⟩, ?_⟩
         · simp [hδ', hη₀, hline]
         · simp [hδ', hη₁, hline]
-        · exact sub_eq_iff_eq_add.2 hδ
+        · simpa only [φ, Prod.mk.injEq, Subtype.mk.injEq, true_and] using sub_eq_iff_eq_add.2 hδ
   exact ((hV.isOpenEmbedding_subtypeVal.prodMap .id).comp hφe).cwType
 
 variable {E : Type u} {B : Type v} [TopologicalSpace E] [TopologicalSpace B]
 
 /-- **The homotopy fibres of a map between spaces of CW type have CW type.** -/
-theorem MappingPathFiber.cwType [CWType E] [CWType B] (f : C(E, B)) (b : B) :
+instance MappingPathFiber.cwType [CWType E] [CWType B] (f : C(E, B)) (b : B) :
     CWType (MappingPathFiber f b) := by
   obtain ⟨M, _, _, V, hV, j, s, hs⟩ := CWType.exists_isOpen_homotopic_id E
   obtain ⟨N, _, _, U, hU, i, r, hr⟩ := CWType.exists_isOpen_homotopic_id B
@@ -130,7 +132,6 @@ theorem MappingPathFiber.cwType [CWType E] [CWType B] (f : C(E, B)) (b : B) :
 /-- **The fibres of a Hurewicz fibration between spaces of CW type have CW type.** -/
 theorem IsHurewiczFibration.cwType_fiber [CWType E] [CWType B] {p : C(E, B)}
     (hp : IsHurewiczFibration.{max u v} p) (b : B) : CWType {e // p e = b} :=
-  have := MappingPathFiber.cwType p b
   -- The fibre and the homotopy fibre may lie in different universes.
   (hp.fiberHomotopyEquiv b).left_inv.cwType
 
@@ -139,7 +140,6 @@ theorem IsHurewiczFibration.cwType_fiber [CWType E] [CWType B] {p : C(E, B)}
 /-- **Path spaces have CW type.** If `B` has the homotopy type of a CW complex, then so does the
 space of paths between any two points of `B`. For equal endpoints this is the loop space. -/
 instance _root_.Path.cwType [CWType B] (x y : B) : CWType (Path x y) :=
-  have := MappingPathFiber.cwType (.const Unit x) y
   (mappingPathFiberConstHomeomorphPath x y).symm.cwType
 
 /-- **Moore loop spaces have CW type.** -/

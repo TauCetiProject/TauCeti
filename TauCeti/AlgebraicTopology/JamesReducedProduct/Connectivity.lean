@@ -11,9 +11,9 @@ public import TauCeti.AlgebraicTopology.JamesReducedProduct.JamesMap
 public import TauCeti.Topology.CWComplex.Classical.Sphere.Subtype
 public import TauCeti.Topology.CWComplex.Classical.Subcomplex
 import TauCeti.AlgebraicTopology.Homotopy.LoopSpace.ConnectedMap
-import TauCeti.AlgebraicTopology.Homotopy.Relative.CellDimension
 import TauCeti.AlgebraicTopology.JamesReducedProduct.JamesTheorem
 import TauCeti.Topology.CWComplex.Classical.Normal
+import TauCeti.Topology.CWComplex.Classical.PathComponent
 import TauCeti.Topology.CWComplex.Classical.Zero
 
 /-!
@@ -107,16 +107,6 @@ theorem add_one_mul_le_of_notMem_filtrationSubcomplex_I
   rw [mem_filtrationSubcomplex_I, not_le] at he
   exact (Nat.mul_le_mul_right c he).trans ((cellEquiv hw₀ n e).length_mul_le hc)
 
-omit [T2Space W] in
-/-- If all cells of `W` other than the basepoint have positive dimension, then every `0`-cell of `W`
-is the basepoint. -/
-private theorem map_zero_eq_basepoint
-    (hc : ∀ m (e : cell (univ : Set W) m), w₀ ∉ openCell m e → c ≤ m) (hc₁ : 1 ≤ c)
-    (e : cell (univ : Set W) 0) : RelCWComplex.map 0 e ![] = w₀ := by
-  have he : w₀ ∈ openCell 0 e := by_contra fun h ↦ absurd (hc 0 e h) (by omega)
-  rw [openCell_zero_eq_singleton, mem_singleton_iff] at he
-  exact he.symm
-
 /-- **The inclusion of a stage of the James reduced product is highly connected.** Let `W` be a
 Hausdorff CW complex all of whose cells other than the basepoint have dimension at least `c ≥ 1`.
 Then the inclusion `J_r W → J W` of the `r`-th stage of the word-length filtration is a
@@ -128,7 +118,7 @@ theorem isNConnected_subtypeVal_filtration
   -- The basepoint is a `0`-cell: `W` has a `0`-cell, which cannot miss the basepoint.
   have hw₀ : ∃ i : cell (univ : Set W) 0, RelCWComplex.map 0 i 0 = w₀ := by
     obtain ⟨i⟩ := nonempty_cell_zero (K := (univ : Set W)) ⟨w₀, mem_univ _⟩
-    exact ⟨i, by rw [Subsingleton.elim (0 : Fin 0 → ℝ) ![], map_zero_eq_basepoint hc hc₁ i]⟩
+    exact ⟨i, map_zero_eq_of_forall_notMem_openCell (fun m e he ↦ hc₁.trans (hc m e he)) i⟩
   let _ := cwComplex hw₀
   -- `J W` is a CW complex relative to `J_r W`, with no cells of dimension below `(r + 1) c`, so
   -- `J_r W` is its `((r + 1) c - 1)`-skeleton.
@@ -148,23 +138,6 @@ theorem isNConnected_subtypeVal_filtration
   rw [hn, hsk, coe_filtrationSubcomplex]
   exact Subtype.range_coe
 
-/-- In the CW structure of the sphere `Sⁿ` with one `0`-cell at the pole and one `n`-cell, every
-cell whose open cell misses the pole has dimension at least `n`. -/
-private theorem le_of_spherePolePoint_notMem_openCell {ι : Type u} [Fintype ι] {n : ℕ}
-    (h : Fintype.card ι = n + 1) {m : ℕ} :
-    letI := sphereSpaceCWComplex h
-    ∀ {e : cell (univ : Set (sphere (0 : EuclideanSpace ℝ ι) 1)) m},
-      spherePolePoint h ∉ openCell m e → n ≤ m := by
-  let _ := sphereSpaceCWComplex h
-  intro e he
-  -- An open cell of dimension `m < n` lies in the `m`-skeleton, which is the pole.
-  by_contra! hm
-  have hsub := openCell_subset_skeletonLT (C := (univ : Set (sphere (0 : EuclideanSpace ℝ ι) 1)))
-    m e
-  rw [skeletonLT_sphereSpaceCWComplex h (by simp) (by exact_mod_cast hm)] at hsub
-  obtain ⟨x, hx⟩ := openCell_nonempty m e
-  exact he (mem_singleton_iff.1 (hsub hx) ▸ hx)
-
 /-- **The inclusion of a stage of the James reduced product of a sphere is highly connected.**
 For the sphere `Sⁿ`, `n ≥ 1`, with one `0`-cell at the pole and one `n`-cell, the inclusion
 `J_r Sⁿ → J Sⁿ` of the `r`-th stage of the word-length filtration is a `((r + 1) n - 1)`-connected
@@ -179,17 +152,6 @@ theorem isNConnected_subtypeVal_filtration_sphere {ι : Type u} [Fintype ι] {n 
 
 /-! ### The James filtration of the loop space of a suspension -/
 
-/-- A CW complex all of whose cells other than the basepoint have positive dimension is connected:
-the basepoint is its only `0`-cell. -/
-private theorem connectedSpace_of_le_dim
-    (hc : ∀ m (e : cell (univ : Set W) m), w₀ ∉ openCell m e → c ≤ m) (hc₁ : 1 ≤ c) :
-    ConnectedSpace W := by
-  obtain ⟨i⟩ := nonempty_cell_zero (K := (univ : Set W)) ⟨w₀, mem_univ _⟩
-  let _ : Unique (cell (univ : Set W) 0) := ⟨⟨i⟩, fun e ↦ injective_map_zero (univ : Set W) <|
-    (map_zero_eq_basepoint hc hc₁ e).trans (map_zero_eq_basepoint hc hc₁ i).symm⟩
-  have := pathConnectedSpace_of_unique_cell_zero (univ : Set W)
-  exact (Homeomorph.Set.univ W).surjective.connectedSpace (Homeomorph.Set.univ W).continuous
-
 section JamesMap
 
 variable (u : C(W, ℝ≥0)) (hu : ∀ w, u w = 0 ↔ w = w₀)
@@ -202,7 +164,11 @@ theorem isNConnected_jamesMap_comp_subtypeVal
     (hc : ∀ m (e : cell (univ : Set W) m), w₀ ∉ openCell m e → c ≤ m) (hc₁ : 1 ≤ c) (r : ℕ) :
     ((jamesMap u hu).toContinuousMap.comp
       (.subtypeVal (filtration W w₀ r))).IsNConnected ((r + 1) * c - 1) :=
-  have := connectedSpace_of_le_dim hc hc₁
+  have hW : PathConnectedSpace (univ : Set W) :=
+    pathConnectedSpace_of_forall_map_zero_eq ⟨w₀, mem_univ _⟩
+      (map_zero_eq_of_forall_notMem_openCell fun m e he ↦ hc₁.trans (hc m e he))
+  have : PathConnectedSpace W :=
+    pathConnectedSpace_iff_univ.2 (isPathConnected_iff_pathConnectedSpace.2 hW)
   (isWeakHomotopyEquivalence_jamesMap_of_cwComplex u hu).isNConnected_comp_iff.2
     (isNConnected_subtypeVal_filtration hc hc₁ r)
 

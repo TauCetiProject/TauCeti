@@ -407,12 +407,9 @@ theorem transport_comp_mappingPathFiberMap_comp_map_homotopicWith {B : Type u} {
         (map (.id B) a (ContinuousMap.comp_id _).symm rfl q))).val.2 t =
       (((H.evalAt (f q.val.1)).symm.trans ((toPath f k q).map a.continuous)).trans
         (H.evalAt k)) t := by
-    rw [transport_apply, transPath_val_snd, Path.coe_toContinuousMap, Path.trans_apply,
-      Path.trans_apply, coe_toPath, mappingPathFiberMap_val_snd, Path.coe_toContinuousMap]
-    split_ifs
-    · rw [Path.trans_apply, Path.trans_apply]
-      split_ifs <;> simp
-    · rfl
+    simp only [transport_apply, transPath_val_snd, Path.coe_toContinuousMap, Path.trans_apply,
+      coe_toPath, mappingPathFiberMap_val_snd]
+    split_ifs <;> simp
   refine ⟨{
     toFun z := ⟨(z.2.val.1, ⟨fun t ↦ H ((P (z.1, t)).1, z.2.val.2 (P (z.1, t)).2), by fun_prop⟩),
       by simp [z.2.property.1], by simp [z.2.property.2]⟩

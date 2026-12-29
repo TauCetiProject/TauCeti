@@ -79,7 +79,7 @@ theorem HasHomotopyLiftingProperty.exists_homotopic_comp_eq {p : C(E, B)}
     (hfg : (p.comp f).Homotopic g) : ∃ f' : C(A, E), f.Homotopic f' ∧ p.comp f' = g := by
   obtain ⟨H⟩ := hfg
   obtain ⟨G, hG, hG₀⟩ := h f H.toContinuousMap H.apply_zero
-  exact ⟨G.comp ((ContinuousMap.const A 1).prodMk (.id A)), ⟨⟨G, hG₀, fun _ ↦ rfl⟩⟩,
+  exact ⟨G.comp ((ContinuousMap.const A 1).prodMk (.id A)), ⟨⟨G, hG₀, by simp⟩⟩,
     ContinuousMap.ext fun a ↦ (congrFun hG (1, a)).trans (H.apply_one a)⟩
 
 /-- A map with the homotopy lifting property with respect to a nonempty space lifts paths: a path

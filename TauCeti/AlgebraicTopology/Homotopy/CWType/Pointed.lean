@@ -41,7 +41,7 @@ homotopy extension property has a pointed homotopy inverse.
 ## References
 
 * A. Hatcher, [*Algebraic Topology*](https://pi.math.cornell.edu/~hatcher/AT/AT.pdf),
-  Chapter 0, Propositions 0.18 and 0.19.
+  Chapter 0, Propositions 0.16 and 0.19.
 -/
 
 public section
@@ -73,7 +73,7 @@ theorem CWType.exists_homotopicRel_cwComplex (h : HasHomotopyExtensionProperty (
     (by rintro ⟨_, rfl⟩; exact congrArg Subtype.val γ.symm.source)
   let f : C(X, C) := G.comp ((ContinuousMap.const X 1).prodMk (.id X))
   have hf : f x₀ = w := by simpa [f] using hG₁ 1 ⟨x₀, rfl⟩
-  have hfe : f.Homotopic e.toFun := .symm ⟨⟨G, hG₀, fun _ ↦ rfl⟩⟩
+  have hfe : f.Homotopic e.toFun := .symm ⟨⟨G, hG₀, by simp [f]⟩⟩
   obtain ⟨g, hg, hgf, hfg⟩ := h.exists_basedInverse_homotopicRel
     (hasHomotopyExtensionProperty_singleton_of_cwComplex w) (e.ofHomotopic f hfe)
     (by rw [HomotopyEquiv.coe_ofHomotopic, hf])
