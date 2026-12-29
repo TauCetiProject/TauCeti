@@ -102,7 +102,8 @@ theorem finite_connectedComponents [FiniteDimensional ℝ V] (hG : G.IsRealReduc
   -- `k * exp A` is joined to `k` in `G`, and the group `K` of isometries in `G` is a compact Lie
   -- group.
   let K := G ⊓ unitarySubgroup (V →L[ℝ] V)ˣ
-  have hK : IsCompact (K : Set (V →L[ℝ] V)ˣ) := isCompact_inf_unitarySubgroup hG.isClosed
+  have hK : IsCompact (K : Set (V →L[ℝ] V)ˣ) :=
+    ContinuousLinearMap.isCompact_inf_unitarySubgroup_of_isClosed hG.isClosed
   have : CompactSpace K := isCompact_iff_compactSpace.1 hK
   have : LocallyConnectedSpace K := by
     have := Subgroup.locallyPathConnectedSpace_of_isClosed

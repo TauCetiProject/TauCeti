@@ -106,7 +106,7 @@ private theorem exists_toMinimalVector_mem (hG : G.IsRealReductiveLinearGroup)
   obtain ⟨u, hu, huy⟩ := mem_closure_iff_seq_limit.1 hyv
   choose g hgu using hu
   choose k hk A hA c hc hkc using fun n ↦ hG.exists_mul_expUnit_mul_eq h𝔱 (g n).property
-  have hK := isCompact_inf_unitarySubgroup hG.isClosed
+  have hK := ContinuousLinearMap.isCompact_inf_unitarySubgroup_of_isClosed hG.isClosed
   obtain ⟨⟨k₀, c₀⟩, ⟨hk₀, hc₀⟩, φ, hφ, hlim⟩ := (hK.prod hK).tendsto_subseq
     (x := fun n ↦ (k n, c n)) fun n ↦ ⟨hk n, hc n⟩
   have hlimk : Tendsto (fun n ↦ k (φ n)) atTop (𝓝 k₀) := (continuous_fst.tendsto _).comp hlim
@@ -184,7 +184,8 @@ private theorem mem_orbit_of_mem_closure (hG : G.IsRealReductiveLinearGroup)
       ⟨w, by rwa [MulAction.orbit_eq_iff.2 (hu n)], MulAction.mem_orbit_self w⟩
   choose c hc hcw using h
   obtain ⟨c₀, hc₀, φ, hφ, hlim⟩ :=
-    (isCompact_inf_unitarySubgroup hG.isClosed).tendsto_subseq (x := c) hc
+    (ContinuousLinearMap.isCompact_inf_unitarySubgroup_of_isClosed hG.isClosed).tendsto_subseq
+      (x := c) hc
   have h1 : Tendsto (fun n ↦ r ((c (φ n) : V →L[ℝ] V) (u (φ n)))) atTop
       (𝓝 (r ((c₀ : V →L[ℝ] V) z))) :=
     (hr.tendsto _).comp <| by

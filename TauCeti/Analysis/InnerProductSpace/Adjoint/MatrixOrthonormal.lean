@@ -9,6 +9,7 @@ public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.Topology.Algebra.Group.Units
 public import TauCeti.Geometry.Lie.Exponential.Units.Basic
+import TauCeti.Topology.Algebra.Star.Unitary
 
 /-!
 # Continuous endomorphisms as matrices in an orthonormal basis
@@ -33,8 +34,9 @@ groups, which carries the isometries to the unitary matrices.
 * `ContinuousLinearMap.isHermitian_toMatrixOrthonormal_iff`: an operator is self-adjoint exactly
   when its matrix is Hermitian.
 * `ContinuousLinearMap.unitsToMatrixOrthonormal_expUnit`: compatibility with the exponential.
-* `ContinuousLinearMap.unitsToMatrixOrthonormal_mem_unitarySubgroup_iff`: an invertible operator is
-  unitary exactly when its matrix is.
+* `ContinuousLinearMap.toMatrixOrthonormal_mem_unitary_iff`,
+  `ContinuousLinearMap.unitsToMatrixOrthonormal_mem_unitarySubgroup_iff`: an operator, or an
+  invertible operator, is unitary exactly when its matrix is.
 -/
 
 public section
@@ -83,6 +85,12 @@ theorem toMatrixOrthonormal_symm_apply_apply (M : Matrix ι ι 𝕜) (j : ι) :
   rw [← b.sum_repr ((toMatrixOrthonormal b).symm M (b j))]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [b.repr_apply_apply, ← toMatrixOrthonormal_apply_apply, StarAlgEquiv.apply_symm_apply]
+
+/-- An operator is unitary exactly when its matrix in an orthonormal basis is. -/
+@[simp]
+theorem toMatrixOrthonormal_mem_unitary_iff {A : E →L[𝕜] E} :
+    toMatrixOrthonormal b A ∈ unitary (Matrix ι ι 𝕜) ↔ A ∈ unitary (E →L[𝕜] E) := by
+  simp only [Unitary.mem_iff, ← map_star, ← map_mul, EmbeddingLike.map_eq_one_iff]
 
 /-- An operator is self-adjoint exactly when its matrix in an orthonormal basis is Hermitian. -/
 theorem isHermitian_toMatrixOrthonormal_iff {A : E →L[𝕜] E} :
@@ -140,7 +148,7 @@ theorem unitsToMatrixOrthonormal_expUnit [NormedAlgebra ℚ (E →L[𝕜] E)]
 theorem unitsToMatrixOrthonormal_mem_unitarySubgroup_iff {u : (E →L[𝕜] E)ˣ} :
     unitsToMatrixOrthonormal b u ∈ unitarySubgroup (Matrix.GeneralLinearGroup ι 𝕜) ↔
       u ∈ unitarySubgroup (E →L[𝕜] E)ˣ := by
-  simp only [mem_unitarySubgroup_iff, Unitary.mem_iff, ← unitsToMatrixOrthonormal_star, ← map_mul,
-    map_eq_one_iff _ (unitsToMatrixOrthonormal b).injective]
+  simp only [mem_unitarySubgroup_iff, TauCeti.mem_unitary_units_iff,
+    val_unitsToMatrixOrthonormal_apply, toMatrixOrthonormal_mem_unitary_iff]
 
 end ContinuousLinearMap

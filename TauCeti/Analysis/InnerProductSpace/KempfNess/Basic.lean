@@ -9,11 +9,11 @@ public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import TauCeti.Geometry.Lie.Subgroup.Units
 import Mathlib.Analysis.Calculus.LocalExtr.Basic
 import Mathlib.Analysis.InnerProductSpace.Calculus
+import TauCeti.Algebra.Star.Unitary.Basic
 import TauCeti.Analysis.InnerProductSpace.Adjoint.Unitary
 import TauCeti.Analysis.InnerProductSpace.Symmetric.Exponential
 import TauCeti.Analysis.Normed.Operator.Exponential
 import TauCeti.Geometry.Lie.Subgroup.Conjugation
-import TauCeti.Topology.Algebra.Star.Unitary
 
 /-!
 # Minimal vectors of linear groups on a real inner product space
@@ -131,12 +131,11 @@ theorem conj_mem_symmetricPart {k : (V →L[ℝ] V)ˣ} (hk : k ∈ G ⊓ unitary
     (k : V →L[ℝ] V) * A * ((k⁻¹ : (V →L[ℝ] V)ˣ) : V →L[ℝ] V) ∈ G.symmetricPart := by
   obtain ⟨hkG, hkU⟩ := mem_inf.1 hk
   obtain ⟨hAs, hAl⟩ := mem_symmetricPart.1 hA
-  have hk' : star (k : V →L[ℝ] V) = ((k⁻¹ : (V →L[ℝ] V)ˣ) : V →L[ℝ] V) :=
-    Units.mem_unitary_iff_star_eq_inv.1
-      (TauCeti.mem_unitary_units_iff.1 (mem_unitarySubgroup_iff.1 hkU))
-  refine mem_symmetricPart.2 ⟨by rw [← hk']; exact hAs.conjugate _, ?_⟩
-  simpa only [ConjAct.units_smul_def, ConjAct.ofConjAct_toConjAct] using
-    (toConjAct_smul_mem_linearLieAlgebra_iff (le_normalizer hkG)).2 hAl
+  refine mem_symmetricPart.2 ⟨?_, ?_⟩
+  · rw [← Units.star_eq_inv_of_mem_unitarySubgroup hkU]
+    exact hAs.conjugate _
+  · simpa only [ConjAct.units_smul_def, ConjAct.ofConjAct_toConjAct] using
+      (toConjAct_smul_mem_linearLieAlgebra_iff (le_normalizer hkG)).2 hAl
 
 /-- The symmetric part of a closed subgroup of `GL(V)` is closed. -/
 theorem isClosed_symmetricPart (hG : IsClosed (G : Set (V →L[ℝ] V)ˣ)) :
@@ -188,12 +187,10 @@ theorem smul_mem_minimalVectors (c : ℝ) (hv : v ∈ G.minimalVectors) :
 theorem apply_mem_minimalVectors (hv : v ∈ G.minimalVectors) {k : (V →L[ℝ] V)ˣ}
     (hk : k ∈ G ⊓ unitarySubgroup (V →L[ℝ] V)ˣ) : (k : V →L[ℝ] V) v ∈ G.minimalVectors := by
   intro A hA
-  have hk' : star ((k⁻¹ : (V →L[ℝ] V)ˣ) : V →L[ℝ] V) = k :=
-    Units.star_inv_eq_of_mem_unitary
-      (TauCeti.mem_unitary_units_iff.1 (mem_unitarySubgroup_iff.1 (mem_inf.1 hk).2))
   have h := hv _ (conj_mem_symmetricPart (inv_mem hk) hA)
   rwa [inv_inv, mul_apply_eq_comp, mul_apply_eq_comp, ← ContinuousLinearMap.adjoint_inner_right,
-    ← ContinuousLinearMap.star_eq_adjoint, hk'] at h
+    ← ContinuousLinearMap.star_eq_adjoint,
+    Units.star_inv_eq_of_mem_unitarySubgroup (mem_inf.1 hk).2] at h
 
 /-- The minimal vectors form a closed set. -/
 theorem isClosed_minimalVectors : IsClosed G.minimalVectors := by
@@ -268,8 +265,7 @@ theorem HasPolarDecomposition.star_mem (hG : G.HasPolarDecomposition) {g : (V �
   -- `(k * exp A)† = exp A * k⁻¹`
   obtain ⟨k, hk, A, hA, rfl⟩ := hasPolarDecomposition_iff_exists_mul_expUnit_eq.1 hG g hg
   obtain ⟨hkG, hkU⟩ := mem_inf.1 hk
-  have hk' : star k = k⁻¹ := Units.ext <| Units.mem_unitary_iff_star_eq_inv.1
-    (TauCeti.mem_unitary_units_iff.1 (mem_unitarySubgroup_iff.1 hkU))
+  have hk' : star k = k⁻¹ := Units.ext (Units.star_eq_inv_of_mem_unitarySubgroup hkU)
   rw [star_mul, hk', ← TauCeti.expUnit_star, (mem_symmetricPart.1 hA).1.star_eq]
   exact mul_mem (expUnit_mem_of_mem_symmetricPart hA) (inv_mem hkG)
 

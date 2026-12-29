@@ -7,13 +7,13 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.KempfNess.RealReductive
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
+import TauCeti.Algebra.Star.Unitary.Basic
 import TauCeti.Analysis.InnerProductSpace.Adjoint.Unitary
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Eigenbasis
 import TauCeti.Analysis.InnerProductSpace.Symmetric.Exponential
 import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius.Basic
 import TauCeti.Analysis.Normed.Operator.Exponential
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.UnitsAction
-import TauCeti.Topology.Algebra.Star.Unitary
 
 /-!
 # The Kempf–Ness theorem for real reductive linear groups: closed orbits
@@ -105,12 +105,10 @@ private theorem size_mul_expUnit_mul_expUnit {ι : Type*} [Fintype ι] (e : Orth
     size (k * TauCeti.expUnit A * TauCeti.expUnit (t • B)) =
       ∑ i, (‖exp A (exp (t • B) (e i))‖ ^ 2 + ‖exp (-A) (exp ((-t) • B) (e i))‖ ^ 2) := by
   have hkn := ContinuousLinearMap.mem_unitarySubgroup_iff_forall_norm_apply_eq.1 hk
-  have hk' : star ((k⁻¹ : (V →L[ℝ] V)ˣ) : V →L[ℝ] V) = k :=
-    Units.star_inv_eq_of_mem_unitary
-      (TauCeti.mem_unitary_units_iff.1 (mem_unitarySubgroup_iff.1 hk))
   have hB' := (IsSelfAdjoint.all t).smul hB
-  simp only [size_eq e, mul_inv_rev, Units.val_mul, star_mul, hk', star_val_inv_expUnit hA,
-    star_val_inv_expUnit hB', TauCeti.expUnit_coe, mul_apply_eq_comp, hkn, neg_smul]
+  simp only [size_eq e, mul_inv_rev, Units.val_mul, star_mul,
+    Units.star_inv_eq_of_mem_unitarySubgroup hk, star_val_inv_expUnit hA, star_val_inv_expUnit hB',
+    TauCeti.expUnit_coe, mul_apply_eq_comp, hkn, neg_smul]
 
 /-! ### The first order condition -/
 
@@ -266,7 +264,7 @@ private theorem isCompact_prod_closedBall (hG : IsClosed (G : Set (V →L[ℝ] V
     IsCompact (((G ⊓ unitarySubgroup (V →L[ℝ] V)ˣ : Subgroup (V →L[ℝ] V)ˣ) :
       Set (V →L[ℝ] V)ˣ) ×ˢ (G.symmetricPart ∩ Metric.closedBall 0 C)) := by
   have : ProperSpace (V →L[ℝ] V) := FiniteDimensional.proper_real _
-  exact (isCompact_inf_unitarySubgroup hG).prod
+  exact (ContinuousLinearMap.isCompact_inf_unitarySubgroup_of_isClosed hG).prod
     ((isCompact_closedBall _ _).inter_left (isClosed_symmetricPart hG))
 
 /-- Every element of the orbit of `v` is `k (exp A v)` with `k * exp A` of least size. -/
