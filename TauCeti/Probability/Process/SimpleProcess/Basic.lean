@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Probability.Process.Predictable
 public import TauCeti.Probability.Process.SingleJump.Basic
+public import TauCeti.Topology.Order.HasNoJumps
 import Mathlib.MeasureTheory.Function.Holder
 import TauCeti.Analysis.Normed.Group.Indicator
 import TauCeti.Data.Finsupp.Single
@@ -82,6 +83,8 @@ semimartingales extend.
 * `TauCeti.SimpleProcess.isCadlag_integral`, `TauCeti.SimpleProcess.continuous_integral`: the
   elementary integral of a process with càdlàg (resp. continuous) paths has càdlàg
   (resp. continuous) paths.
+* `TauCeti.SimpleProcess.hasNoJumps_integral`: the elementary integral of a process whose paths have
+  no jumps has no jumps.
 * `TauCeti.SimpleProcess.memLp_integral_apply`: if `X s` is in `L^p` for every `s ≤ t`, so is
   `(V ●[B] X) t`; `TauCeti.SimpleProcess.integrable_integral_apply` is the case `p = 1`, and
   `TauCeti.SimpleProcess.memLp_integral_apply_sub` is the version for increments.
@@ -855,6 +858,19 @@ theorem continuous_integral [TopologicalSpace ι] [ContinuousInf ι]
   simp only [integral_apply]
   exact continuous_finsetSum _ fun p _ ↦
     (B (V.value p ω)).continuous.comp ((hmin p.2).sub (hmin p.1))
+
+/-- If a path of `X` has no jumps, neither has the path of `V ●[B] X`. -/
+theorem hasNoJumps_integral [TopologicalSpace ι] [ContinuousInf ι]
+    (V : SimpleProcess E 𝓕) {X : ι → Ω → F} {ω : Ω} (hX : HasNoJumps (X · ω)) :
+    HasNoJumps ((V ●[B] X) · ω) where
+  continuous := V.continuous_integral hX.continuous
+  eq_of_covBy s t hst := by
+    have h (a : ι) : X (max s (min a t)) ω = X s ω := by
+      rcases hst.eq_or_eq (le_max_left s (min a t)) (max_le hst.le (min_le_right a t)) with h | h
+      · rw [h]
+      · rw [h, hX.eq_of_covBy hst]
+    rw [← sub_eq_zero, V.integral_apply_sub_integral_apply_eq_sum X hst.le]
+    simp [h]
 
 /-- If `X s` is in `L^p` for every `s ≤ t`, so is `(V ●[B] X) t`. -/
 theorem memLp_integral_apply (V : SimpleProcess E 𝓕) {X : ι → Ω → F} {t : ι} {p : ℝ≥0∞}
