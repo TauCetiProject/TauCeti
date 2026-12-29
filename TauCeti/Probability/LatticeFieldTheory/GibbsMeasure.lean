@@ -70,7 +70,9 @@ admissible single-site measure makes every coupling stable, with
   `φ ↦ a ∑_x φ_x²` (`IsAdmissible.gibbsMeasure_tilted_mul_sq`).
 * Decoupling: if `J` vanishes between `V₁` and `V₂`, the Gibbs measure on `V₁ ⊕ V₂` is the product
   of the Gibbs measures on `V₁` and `V₂` (`gibbsMeasure_map_sumPiEquivProdPi`), and the partition
-  function is the product of theirs (`partitionFunction_eq_mul_of_forall_inl_inr`).
+  function is the product of theirs (`partitionFunction_eq_mul_of_forall_inl_inr`). If `J` vanishes
+  between `Λ ⊆ V` and its complement, the Gibbs measure on `V`, read on `Λ`, is the Gibbs measure
+  on `Λ` (`gibbsMeasure_map_restrict`).
 
 ## References
 
@@ -590,6 +592,34 @@ theorem gibbsMeasure_map_sumPiEquivProdPi [SigmaFinite ρ] [NeZero ρ]
   rw [hamiltonian_sumPiEquivProdPi_symm hJ, neg_add, Real.exp_add,
     ENNReal.ofReal_mul (Real.exp_pos _).le, ENNReal.mul_div_mul_comm
       (.inl partitionFunction_pos.ne') (.inr partitionFunction_pos.ne')]
+
+/-- **Restriction to a decoupled set of sites.** If the coupling vanishes between `Λ` and its
+complement, and the partition function on the complement is finite, then the Gibbs measure on `V`,
+read on `Λ`, is the Gibbs measure on `Λ` of the restricted coupling. -/
+theorem gibbsMeasure_map_restrict [SigmaFinite ρ] [NeZero ρ] {J : Sym2 V → ℝ} {Λ : Finset V}
+    (hJ : ∀ x ∈ Λ, ∀ y ∉ Λ, J s(x, y) = 0)
+    (hZ : partitionFunction (J ∘ Sym2.map ((↑) : {x // x ∉ Λ} → V)) ρ ≠ ∞) :
+    (gibbsMeasure J ρ).map Λ.restrict = gibbsMeasure (J ∘ Sym2.map ((↑) : Λ → V)) ρ := by
+  set e : Λ ⊕ {x // x ∉ Λ} ≃ V := Equiv.sumCompl (· ∈ Λ)
+  have hinter (x : Λ) (y : {x // x ∉ Λ}) : (J ∘ Sym2.map e) s(.inl x, .inr y) = 0 :=
+    hJ x x.property y y.property
+  have hinl : (J ∘ Sym2.map e) ∘ Sym2.map .inl = J ∘ Sym2.map ((↑) : Λ → V) := by
+    rw [Function.comp_assoc, ← Sym2.map_comp]
+    rfl
+  have hinr : (J ∘ Sym2.map e) ∘ Sym2.map .inr = J ∘ Sym2.map ((↑) : {x // x ∉ Λ} → V) := by
+    rw [Function.comp_assoc, ← Sym2.map_comp]
+    rfl
+  have := isProbabilityMeasure_gibbsMeasure hZ
+  calc (gibbsMeasure J ρ).map Λ.restrict
+      = (((gibbsMeasure J ρ).map (· ∘ e)).map
+          (MeasurableEquiv.sumPiEquivProdPi fun _ : Λ ⊕ {x // x ∉ Λ} ↦ ℝ)).map Prod.fst := by
+        rw [Measure.map_map (by fun_prop) (by fun_prop),
+          Measure.map_map (by fun_prop) (by fun_prop)]
+        rfl
+    _ = ((gibbsMeasure (J ∘ Sym2.map ((↑) : Λ → V)) ρ).prod
+          (gibbsMeasure (J ∘ Sym2.map ((↑) : {x // x ∉ Λ} → V)) ρ)).map Prod.fst := by
+        rw [gibbsMeasure_map_comp_equiv, gibbsMeasure_map_sumPiEquivProdPi hinter, hinl, hinr]
+    _ = gibbsMeasure (J ∘ Sym2.map ((↑) : Λ → V)) ρ := measurePreserving_fst.map_eq
 
 end Decoupling
 

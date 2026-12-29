@@ -9,6 +9,7 @@ public import TauCeti.Probability.LatticeFieldTheory.Ising.Basic
 public import TauCeti.Probability.LatticeFieldTheory.Ising.RandomCurrent.Basic
 
 import Mathlib.Analysis.SpecialFunctions.Exponential
+import TauCeti.Algebra.BigOperators.Finset.SymmDiff
 import TauCeti.Analysis.Fourier.BooleanCube.Walsh
 import TauCeti.Analysis.Normed.Ring.InfiniteSum
 import TauCeti.Probability.Distributions.Rademacher.Int
@@ -32,7 +33,8 @@ inequality `0 ≤ ⟨σ_A⟩`.
   currents with sources `D`.
 * `randomCurrent_representation`: the random current representation, as a convergent series;
   `integral_prod_mul_exp_neg_hamiltonian` is the same with `sourcePartitionFunction`.
-* `integral_prod_gibbsMeasure_rademacherMeasure`: `⟨σ_A⟩ = Z_A / Z_∅`.
+* `integral_prod_gibbsMeasure_rademacherMeasure`: `⟨σ_A⟩ = Z_A / Z_∅`. For two sites, equal or not,
+  `⟨σ_x σ_y⟩ = Z_{{x} ∆ {y}} / Z_∅` (`integral_mul_gibbsMeasure_rademacherMeasure`).
 * `integral_prod_gibbsMeasure_rademacherMeasure_nonneg`: Griffiths' first inequality for Ising
   spins.
 * `one_le_sourcePartitionFunction_empty`: `1 ≤ Z_∅` for a ferromagnetic coupling.
@@ -48,6 +50,7 @@ public section
 noncomputable section
 
 open MeasureTheory Finset TauCeti.Probability
+open scoped symmDiff
 
 namespace TauCeti.LatticeFieldTheory
 
@@ -167,6 +170,18 @@ theorem integral_prod_gibbsMeasure_rademacherMeasure (J : Sym2 V → ℝ) (A : F
   refine integral_congr_ae (ae_of_all _ fun σ ↦ ?_)
   simp only [smul_eq_mul]
   ring
+
+/-- The two-point function of the Ising model as a quotient of sums over currents, for any two
+sites. If they agree, both sides are `1`. -/
+theorem integral_mul_gibbsMeasure_rademacherMeasure (J : Sym2 V → ℝ) (x y : V) :
+    ∫ σ, σ x * σ y ∂gibbsMeasure J rademacherMeasure =
+      sourcePartitionFunction J ({x} ∆ {y}) / sourcePartitionFunction J ∅ := by
+  rw [← integral_prod_gibbsMeasure_rademacherMeasure]
+  refine integral_congr_ae ?_
+  filter_upwards [ae_gibbsMeasure_rademacherMeasure_mem_range J] with σ ⟨s, hs⟩
+  have hsq (z : V) : σ z ^ 2 = 1 := by
+    rcases Int.units_eq_one_or (s z) with h | h <;> simp [← hs, h]
+  rw [prod_symmDiff _ fun z _ ↦ hsq z, prod_singleton, prod_singleton]
 
 /-! ### Ferromagnetic couplings -/
 
