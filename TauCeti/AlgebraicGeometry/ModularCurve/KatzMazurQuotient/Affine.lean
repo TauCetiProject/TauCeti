@@ -196,18 +196,13 @@ include hV in
 theorem isCategoricalQuotient_mapRep_affineQuotientπ :
     CategoryTheory.IsCategoricalQuotient (D.schemeAction ρ V)
       (D.mapRep (affineQuotientRelRepData ρ hD) (affineQuotientπ ρ hD) V).left := by
-  have hq := InvariantQuotient.isCategoricalQuotient_projection
-    (hD.hasInvariantAffineCover_of_isAffineHom ρ V)
-  let e := (Over.forget _).mapIso (affineQuotientRepIso ρ hD hV)
-  have h : (D.mapRep (affineQuotientRelRepData ρ hD) (affineQuotientπ ρ hD) V).left =
-      InvariantQuotient.projection _ (hD.hasInvariantAffineCover_of_isAffineHom ρ V) ≫ e.inv :=
-    (Iso.eq_comp_inv e).mpr
-      (mapRep_affineQuotientπ_left_comp_affineQuotientRepIso_hom ρ hD hV)
-  rw [h]
-  exact .of_existsUnique_comp_eq (fun g ↦ by rw [InvariantQuotient.asIso_hom_projection_assoc])
-    fun _ f hf ↦ ⟨e.hom ≫ hq.desc f hf, by simp, fun f' hf' ↦ by
-      rw [← Iso.inv_comp_eq]
-      exact hq.eq_desc hf ((Category.assoc _ _ _).symm.trans hf')⟩
+  -- the scheme underlying `Over.mk (D.quotientToBase ρ V)` is the quotient `𝒫_V/H` by definition
+  let e : ((affineQuotientRelRepData ρ hD).rep V).left ≅ InvariantQuotient.quotient _ :=
+    (Over.forget _).mapIso (affineQuotientRepIso ρ hD hV)
+  have h : InvariantQuotient.projection _ (hD.hasInvariantAffineCover_of_isAffineHom ρ V) ≫ e.inv =
+      (D.mapRep (affineQuotientRelRepData ρ hD) (affineQuotientπ ρ hD) V).left :=
+    e.comp_inv_eq.mpr (mapRep_affineQuotientπ_left_comp_affineQuotientRepIso_hom ρ hD hV).symm
+  exact h ▸ (InvariantQuotient.isCategoricalQuotient_projection _).comp_iso e.symm
 
 end Flat
 

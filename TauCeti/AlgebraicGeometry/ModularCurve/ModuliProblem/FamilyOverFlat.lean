@@ -360,6 +360,8 @@ theorem comp_ofFamilyOverFlatRepIso_hom_left (D : (ofFamilyOverFlat F π).RelRep
   have h := ofFamilyOverFlatRepresentableBy_homEquiv hF hπ hV (isPullback_id_self V)
     (t ≫ (ofFamilyOverFlatRepIso hF hπ D hV).hom)
   rw [Category.comp_id, Over.comp_left] at h
+  -- the target of `(ofFamilyOverFlatRepIso hF hπ D hV).hom.left` is `F.obj V` by definition of
+  -- `Over.mk`
   replace h := h.trans (Category.comp_id _)
   -- `ofFamilyOverFlatRepIso` is by definition the inverse of the comparison `uniqueUpToIso`
   exact h.symm.trans <|
