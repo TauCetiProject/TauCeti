@@ -37,7 +37,8 @@ algebras, without a coproduct. A pure tensor acts as the tensor product of the t
 (`TauCeti.BialgebraModule.tensorPairAction_tmul_eq_map`), the action is compatible with the flips
 (`TauCeti.BialgebraModule.comm_tensorPairAction`) and with maps of modules along maps of the acting
 algebras (`TauCeti.BialgebraModule.map_tensorPairAction`), and it can be computed after a change of
-algebras (`TauCeti.BialgebraModule.tensorPairAction_map`).
+algebras (`TauCeti.BialgebraModule.tensorPairAction_map`). On the regular modules `A` and `B` it
+is left multiplication in `A ⊗[R] B` (`TauCeti.BialgebraModule.tensorPairAction_eq_mulLeft`).
 
 When `A` and `B` act through all `R`-linear endomorphisms of finite projective modules `M` and `N`,
 so does `A ⊗[R] B` on `M ⊗[R] N` (`TauCeti.BialgebraModule.tensorPairAction_surjective`). Over a
@@ -360,6 +361,24 @@ theorem tensorPairAction_map {f : A →ₗ[R] A'} {g : B →ₗ[R] B'}
         (fun a m => (hM a m).symm) (fun b n => (hN b n).symm) t x).symm
 
 end PairAction
+
+section Regular
+
+variable {R} [Semiring A] [Algebra R A] [Semiring B] [Algebra R B]
+
+/-- On the regular modules, `t : A ⊗[R] B` acts on `A ⊗[R] B` by left multiplication. -/
+theorem tensorPairAction_eq_mulLeft (t : A ⊗[R] B) :
+    tensorPairAction R A B t = LinearMap.mulLeft R t := by
+  refine LinearMap.ext fun x => ?_
+  rw [LinearMap.mulLeft_apply]
+  induction t using TensorProduct.inductionOn with
+  | add s t hs ht => rw [map_add, LinearMap.add_apply, hs, ht, add_mul]
+  | tmul a b =>
+    induction x using TensorProduct.inductionOn with
+    | add x y hx hy => rw [map_add, hx, hy, mul_add]
+    | tmul m n => simp
+
+end Regular
 
 section LegAction
 
