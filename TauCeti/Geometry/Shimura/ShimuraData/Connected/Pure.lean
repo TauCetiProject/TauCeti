@@ -104,7 +104,9 @@ theorem adjointCongr_toConnected (e' : G'.obj.centerQuotient.obj ≅ G.obj.cente
   refine ConnectedDatum.ext ?_
   rw [ConnectedDatum.adjointCongr_X, toConnected_X, toConnected_X,
     ShimuraData.ConnectedConjugacyClass.map_ofHom]
-  exact congrArg _ ((Fℝ).map_comp_assoc e'.hom e.hom _).symm
+  rw [Iso.trans_hom, ← CommHopfAlgCat.baseChangeFunctor_map e'.hom,
+    ← CommHopfAlgCat.baseChangeFunctor_map e.hom, ← Functor.map_comp_assoc,
+    CommHopfAlgCat.baseChangeFunctor_map]
 
 end toConnected
 
@@ -176,6 +178,9 @@ def PureDatum.adjointIsoToPureDatum (D : PureDatum) {G : SemisimpleCommHopfAlgCa
         rw [ShimuraData.ConjugacyClass.mem_orbit_iff, ConnectedDatum.toPureDatum_X,
           PureDatum.toConnected_X, ShimuraData.ConnectedConjugacyClass.toConjugacyClass_ofHom,
           PureDatum.Hom.coe_mapPoint, PureDatum.toAdjoint_comap]
+        -- It remains to identify the functor maps with `baseChangeMap`. The rewrite with
+        -- `CommHopfAlgCat.baseChangeFunctor_map` does not apply, because the groups are here those
+        -- of the bundled data `D.adjoint` and `toPureDatum`, which unfold to center quotients.
         rfl }
   have : IsIso f := (PureDatum.isIso_iff_isIso_comap f).mpr (inferInstanceAs (IsIso e.hom))
   asIso f

@@ -123,7 +123,7 @@ theorem mapDomain_conjugationMap {R : Type u} [CommRing R] {B : Type w} [CommRin
 
 /-- **Involutions of `SL₂` are trivial in `PGL₂`**: over a ring without zero divisors in which
 `2 ≠ 0`, a point of `SL₂` with square `1` is `1` or `-1`, so `SL₂ → PGL₂` sends it to `1`. -/
-theorem mapDomain_conjugationMap_eq_one_of_mul_self_eq_one {R : Type u} [CommRing R]
+theorem mapDomain_conjugationMap_two_eq_one_of_mul_self_eq_one {R : Type u} [CommRing R]
     {B : Type w} [CommRing B] [NoZeroDivisors B] [Algebra R B] (h2 : (2 : B) ≠ 0)
     {g : WithConv (coordinateHopfAlgebra R 2 →ₐ[R] B)} (hg : g * g = 1) :
     BialgHom.mapDomain (conjugationMap 2 R).hom g = 1 := by

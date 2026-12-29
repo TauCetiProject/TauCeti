@@ -304,7 +304,7 @@ theorem centerQuotientCongr_inv_comp_centerQuotientι_comp :
 
 /-- The induced isomorphism of center quotients is the only homomorphism commuting with the
 projections. -/
-theorem eq_centerQuotientCongr_hom {g : K.centerQuotient.obj ⟶ H.centerQuotient.obj}
+theorem centerQuotientCongr_hom_unique {g : K.centerQuotient.obj ⟶ H.centerQuotient.obj}
     (hg : g ≫ H.centerQuotientι = K.centerQuotientι ≫ f) :
     g = (centerQuotientCongr f hf hker).hom :=
   liftCenterQuotient_unique _ hker.le g hg
@@ -316,7 +316,7 @@ theorem centerQuotientCongr_id :
       ((Category.comp_id H.centerQuotientι).symm ▸ H.faithfullyFlat_centerQuotientι)
       ((Category.comp_id H.centerQuotientι).symm ▸ H.kernelHopfIdeal_centerQuotientι_eq) =
         Iso.refl _ :=
-  Iso.ext (eq_centerQuotientCongr_hom _ _ _ (by simp)).symm
+  Iso.ext (centerQuotientCongr_hom_unique _ _ _ (by simp)).symm
 
 section comp
 
@@ -353,7 +353,7 @@ theorem centerQuotientCongr_comp :
     centerQuotientCongr (g ≫ f) (faithfullyFlat_centerQuotientι_comp_comp f hf g hg)
         (kernelHopfIdeal_centerQuotientι_comp_comp f hker g hker') =
       centerQuotientCongr g hg hker' ≪≫ centerQuotientCongr f hf hker :=
-  Iso.ext (eq_centerQuotientCongr_hom _ _ _ (by simp)).symm
+  Iso.ext (centerQuotientCongr_hom_unique _ _ _ (by simp)).symm
 
 end comp
 

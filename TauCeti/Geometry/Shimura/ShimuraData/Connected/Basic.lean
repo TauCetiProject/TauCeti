@@ -83,8 +83,9 @@ theorem smul_iff (g : WithConv (CommHopfAlgCat.baseChange (K := ℝ) A.obj →�
     IsAdjointShimuraHom (A := A) (g • h) ↔ IsAdjointShimuraHom h := by
   have key (g : WithConv (CommHopfAlgCat.baseChange (K := ℝ) A.obj →ₐ[ℝ] ℝ))
       {h : CommHopfAlgCat.baseChange (K := ℝ) A.obj ⟶ S₀} (hh : IsAdjointShimuraHom h) :
-      IsAdjointShimuraHom (A := A) (g • h) :=
-    ⟨(DeligneTorus.HasShimuraAdjointHodgeTypes.innerConjugationIso_iff g).mpr hh.sv1,
+      IsAdjointShimuraHom (A := A) (g • h) := by
+    rw [CommHopfAlgCat.smul_hom_def]
+    exact ⟨(DeligneTorus.HasShimuraAdjointHodgeTypes.innerConjugationIso_iff g).mpr hh.sv1,
       DeligneTorus.IsCartanInvolutionAtI.innerConjugationIso_iff.mpr hh.sv2,
       (IsNontrivialOnRationalQuotients.innerConjugationIso_iff _ _).mpr hh.sv3⟩
   exact ⟨fun hh ↦ inv_smul_smul g h ▸ key g⁻¹ hh, key g⟩
@@ -184,7 +185,9 @@ private theorem mapAdjointIso_symm_mapAdjointIso
     have h := (ShimuraData.ConnectedConjugacyClass.mapEquiv ((Fℝ).mapIso e)).symm_apply_apply D.X
     rwa [ShimuraData.ConnectedConjugacyClass.mapEquiv_symm,
       ShimuraData.ConnectedConjugacyClass.mapEquiv_apply,
-      ShimuraData.ConnectedConjugacyClass.mapEquiv_apply] at h
+      ShimuraData.ConnectedConjugacyClass.mapEquiv_apply, ← Functor.mapIso_symm,
+      Functor.mapIso_hom, Functor.mapIso_hom, CommHopfAlgCat.baseChangeFunctor_map,
+      CommHopfAlgCat.baseChangeFunctor_map] at h
 
 /-- **Transport along an isomorphism of adjoint groups.** An isomorphism `G^ad ≅ G'^ad`, given in
 coordinates by `e`, carries connected Shimura data on `G` to connected Shimura data on `G'`. No
@@ -226,17 +229,19 @@ theorem adjointCongr_symm : (adjointCongr e).symm = adjointCongr e.symm :=
 @[simp]
 theorem adjointCongr_refl :
     adjointCongr (Iso.refl G.obj.centerQuotient.obj) = Equiv.refl (ConnectedDatum G) :=
-  Equiv.ext fun D ↦ ConnectedDatum.ext <|
-    (congrArg (ShimuraData.ConnectedConjugacyClass.map · D.X) ((Fℝ).map_id _)).trans
-      (ShimuraData.ConnectedConjugacyClass.map_id D.X)
+  Equiv.ext fun D ↦ ConnectedDatum.ext <| by
+    rw [adjointCongr_X, Iso.refl_hom, ← CommHopfAlgCat.baseChangeFunctor_map,
+      CategoryTheory.Functor.map_id, Equiv.refl_apply]
+    exact ShimuraData.ConnectedConjugacyClass.map_id D.X
 
 /-- Transport respects composition of isomorphisms of adjoint groups. -/
 theorem adjointCongr_trans (e' : G''.obj.centerQuotient.obj ≅ G'.obj.centerQuotient.obj) :
     adjointCongr (e' ≪≫ e) = (adjointCongr e).trans (adjointCongr e') :=
-  Equiv.ext fun D ↦ ConnectedDatum.ext <|
-    (congrArg (ShimuraData.ConnectedConjugacyClass.map · D.X)
-      ((Fℝ).map_comp e'.hom e.hom)).trans
-      (ShimuraData.ConnectedConjugacyClass.map_comp _ _ D.X)
+  Equiv.ext fun D ↦ ConnectedDatum.ext <| by
+    rw [Equiv.trans_apply, adjointCongr_X, adjointCongr_X, adjointCongr_X, Iso.trans_hom,
+      ← CommHopfAlgCat.baseChangeFunctor_map, Functor.map_comp,
+      CommHopfAlgCat.baseChangeFunctor_map, CommHopfAlgCat.baseChangeFunctor_map]
+    exact ShimuraData.ConnectedConjugacyClass.map_comp _ _ D.X
 
 end adjointCongr
 
@@ -279,10 +284,11 @@ theorem centralCoverEquiv_X_eq_ofHom {D : ConnectedDatum G}
         CommHopfAlgCat.baseChangeMap f ≫ h) := by
   rw [centralCoverEquiv_X, ShimuraData.ConnectedConjugacyClass.map_eq_iff_mem_orbit _ ⟨_, hD⟩,
     ShimuraData.ConnectedConjugacyClass.mem_orbit_iff]
-  exact congrArg _ <| ((Fℝ).map_comp_assoc _ _ h).symm.trans <|
-    (congrArg ((Fℝ).map · ≫ h)
-      (FiniteTypeCommHopfAlgCat.centerQuotientCongr_hom_comp_centerQuotientι f _ _)).trans
-      ((Fℝ).map_comp_assoc _ _ h)
+  dsimp only
+  rw [← CommHopfAlgCat.baseChangeFunctor_map, ← CommHopfAlgCat.baseChangeFunctor_map,
+    ← CommHopfAlgCat.baseChangeFunctor_map, ← CommHopfAlgCat.baseChangeFunctor_map,
+    ← Functor.map_comp_assoc, ← Functor.map_comp_assoc,
+    reductiveCommHopfAlgProperty.centerQuotientIsoOfIsCentral_hom_comp]
 
 /-- The identity cover induces the identity. -/
 @[simp]
@@ -291,7 +297,8 @@ theorem centralCoverEquiv_id :
       (CommHopfAlgCat.isCentralIsogeny_id G.obj.obj).isCentral_kernelHopfIdeal =
         Equiv.refl (ConnectedDatum G) :=
   (centralCoverEquiv_eq_adjointCongr _ _ _).trans <|
-    (congrArg adjointCongr FiniteTypeCommHopfAlgCat.centerQuotientCongr_id).trans adjointCongr_refl
+    (congrArg adjointCongr G.property.reductive.centerQuotientIsoOfIsCentral_id).trans
+      adjointCongr_refl
 
 /-- The bijections of central covers respect composition. -/
 theorem centralCoverEquiv_comp (g : G''.obj.obj ⟶ G'.obj.obj) (hg : Function.Injective g.hom)
@@ -300,8 +307,8 @@ theorem centralCoverEquiv_comp (g : G''.obj.obj ⟶ G'.obj.obj) (hg : Function.I
         (G.property.reductive.isCentral_kernelHopfIdeal_comp f hker g hker') =
       (centralCoverEquiv f hf hker).trans (centralCoverEquiv g hg hker') := by
   simp only [centralCoverEquiv_eq_adjointCongr, ← adjointCongr_trans]
-  exact congrArg adjointCongr (FiniteTypeCommHopfAlgCat.centerQuotientCongr_comp
-    f _ _ g _ _)
+  exact congrArg adjointCongr (G.property.reductive.centerQuotientIsoOfIsCentral_comp f hf hker
+    G'.property.reductive g hg hker')
 
 end centralCoverEquiv
 
