@@ -20,6 +20,8 @@ the projective line this is the whole condition. In the projective plane the con
 points are pairwise distinct and that no three of them are collinear
 (`Projectivization.isGeneralPosition_iff_of_rank_eq_three`).
 
+A point `p` extends a tuple in general position exactly when `p` avoids the spans of the points of
+the tuple, taken in numbers less than `d` (`Projectivization.isGeneralPosition_cons_iff`).
 Over an infinite field, finitely many finite families in general position can be extended by one
 common point (`Projectivization.exists_forall_isGeneralPosition_cons`), since `V` is not the union
 of finitely many proper subspaces.
@@ -137,36 +139,48 @@ theorem isGeneralPosition_iff_of_rank_eq_three (h : Module.rank K V = 3) {x : ι
     ext a
     simp [or_comm, or_left_comm]
 
-/-- A family indexed by `Fin (n + 1)` is in general position if its tail is, and the representative
-of its first point avoids the span of any finite number, less than the dimension of `V`, of the
-other representatives. -/
-private theorem isGeneralPosition_of_succ {n : ℕ} {x : Fin (n + 1) → ℙ K V}
-    (hx : IsGeneralPosition fun i : Fin n ↦ x i.succ)
-    (hp : ∀ s : Finset (Fin n), (s.card : Cardinal) < Module.rank K V →
-      (x 0).rep ∉ span K ((fun i : Fin n ↦ (x i.succ).rep) '' (s : Set (Fin n)))) :
-    IsGeneralPosition x := by
+/-- A tuple `Fin.cons p x` of points is in general position exactly when `x` is, and the
+representative of `p` avoids the span of any finite number, less than the dimension of `V`, of the
+representatives of the points of `x`. -/
+theorem isGeneralPosition_cons_iff {n : ℕ} {p : ℙ K V} {x : Fin n → ℙ K V} :
+    IsGeneralPosition (Fin.cons p x : Fin (n + 1) → ℙ K V) ↔
+      IsGeneralPosition x ∧ ∀ s : Finset (Fin n), (s.card : Cardinal) < Module.rank K V →
+        p.rep ∉ span K ((fun i ↦ (x i).rep) '' (s : Set (Fin n))) := by
   classical
-  rw [isGeneralPosition_iff_linearIndepOn] at hx ⊢
-  intro s hs
-  -- the indices chosen from the tail
-  let t : Finset (Fin n) := Finset.univ.filter fun i ↦ i.succ ∈ s
-  have ht : (s : Set (Fin (n + 1))) \ {0} = Fin.succ '' (t : Set (Fin n)) := by
-    ext i
-    cases i using Fin.cases <;> simp [t]
-  have hcard : (s.erase 0).card = t.card := by
-    rw [← Finset.card_image_of_injective t (Fin.succ_injective n)]
-    congr 1
-    exact_mod_cast ht
-  have hsucc : LinearIndepOn K (fun i ↦ (x i).rep) ((s : Set (Fin (n + 1))) \ {0}) := by
-    rw [ht]
-    exact (hx t (hcard ▸ (Nat.cast_le.2 Finset.card_erase_le).trans hs)).image_of_comp
-      (f := Fin.succ) (g := fun i ↦ (x i).rep)
-  by_cases h0 : 0 ∈ s
-  · rw [← Set.insert_sdiff_self_of_mem (Finset.mem_coe.2 h0), linearIndepOn_insert (by simp)]
-    refine ⟨hsucc, ?_⟩
-    rw [ht, Set.image_image]
-    exact hp t (hcard ▸ (Nat.cast_lt.2 (Finset.card_erase_lt_of_mem h0)).trans_le hs)
-  · rwa [Set.sdiff_singleton_eq_self (by simpa using h0)] at hsucc
+  let y : Fin (n + 1) → ℙ K V := Fin.cons p x
+  -- a choice of points of `y` is a choice `t` of points of `x`, with or without the point `p`
+  have hx (t : Finset (Fin n)) : LinearIndepOn K (fun i ↦ (y i).rep) (Fin.succ '' (t : Set _)) ↔
+      LinearIndepOn K (fun i ↦ (x i).rep) (t : Set (Fin n)) := by
+    have hy : (fun i ↦ (x i).rep) = (fun i ↦ (y i).rep) ∘ Fin.succ := by ext; simp [y]
+    rw [hy]
+    exact ⟨fun h ↦ h.comp_of_image (Fin.succ_injective n).injOn, fun h ↦ h.image_of_comp⟩
+  have hp (t : Finset (Fin n)) :
+      LinearIndepOn K (fun i ↦ (y i).rep) (insert 0 (Fin.succ '' (t : Set _))) ↔
+        LinearIndepOn K (fun i ↦ (x i).rep) (t : Set (Fin n)) ∧
+          p.rep ∉ span K ((fun i ↦ (x i).rep) '' (t : Set (Fin n))) := by
+    rw [linearIndepOn_insert (by simp), hx, Set.image_image]
+    simp only [y, Fin.cons_zero, Fin.cons_succ]
+  have hcard (t : Finset (Fin n)) : (t.image Fin.succ).card = t.card :=
+    Finset.card_image_of_injective t (Fin.succ_injective n)
+  have hcard' (t : Finset (Fin n)) : ((insert 0 (t.image Fin.succ)).card : Cardinal) ≤
+      Module.rank K V ↔ (t.card : Cardinal) < Module.rank K V := by
+    rw [Finset.card_insert_of_notMem (by simp), hcard, Nat.cast_succ,
+      Cardinal.natCast_add_one_le_iff]
+  simp only [isGeneralPosition_iff_linearIndepOn]
+  refine ⟨fun h ↦ ⟨fun t ht ↦ (hx t).1 ?_, fun t ht ↦ ((hp t).1 ?_).2⟩, fun ⟨h, h'⟩ s hs ↦ ?_⟩
+  · simpa only [Finset.coe_image] using h (t.image Fin.succ) (by rwa [hcard])
+  · simpa only [Finset.coe_insert, Finset.coe_image] using h _ ((hcard' t).2 ht)
+  · obtain ⟨t, rfl | rfl⟩ : ∃ t : Finset (Fin n),
+        s = t.image Fin.succ ∨ s = insert 0 (t.image Fin.succ) := by
+      refine ⟨Finset.univ.filter fun i ↦ i.succ ∈ s, ?_⟩
+      by_cases h0 : 0 ∈ s
+      · exact .inr (by ext i; cases i using Fin.cases <;> simp [h0])
+      · exact .inl (by ext i; cases i using Fin.cases <;> simp [h0])
+    · rw [Finset.coe_image]
+      exact (hx t).2 (h t (by rwa [hcard] at hs))
+    · rw [Finset.coe_insert, Finset.coe_image]
+      have ht := (hcard' t).1 hs
+      exact (hp t).2 ⟨h t ht.le, h' t ht⟩
 
 /-- **General position can be extended.** If `V` is a nonzero vector space over an infinite
 field, or division ring, then finitely many `n`-tuples of points of `ℙ K V` in general
@@ -196,9 +210,8 @@ theorem exists_forall_isGeneralPosition_cons [Infinite K] [Nontrivial V] {n : �
       (Set.eq_univ_of_forall fun v ↦ Set.mem_iUnion.2 (hcov v))
     exact hW o ho
   have hv0 : v ≠ 0 := fun h0 ↦ hv none (h0 ▸ zero_mem _)
-  refine ⟨mk K v hv0, fun x hxS ↦ isGeneralPosition_of_succ (by simpa using hx x hxS)
-    fun s hs hmem ↦ hv (some ⟨⟨x, hxS⟩, s, hs⟩) ?_⟩
-  simp only [Fin.cons_zero, Fin.cons_succ] at hmem
+  refine ⟨mk K v hv0, fun x hxS ↦ isGeneralPosition_cons_iff.2
+    ⟨hx x hxS, fun s hs hmem ↦ hv (some ⟨⟨x, hxS⟩, s, hs⟩) ?_⟩⟩
   obtain ⟨a, ha⟩ := exists_smul_eq_mk_rep K v hv0
   rw [← ha] at hmem
   exact (Submodule.smul_mem_iff_of_isUnit _ a.isUnit).1 hmem
