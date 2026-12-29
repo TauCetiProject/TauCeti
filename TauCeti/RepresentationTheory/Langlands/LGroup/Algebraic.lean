@@ -41,6 +41,8 @@ on their `SL₂` factors.
   `TauCeti.Langlands.LGroup.isAlgebraic_map_comp_iff_of_surjective`: homomorphisms of L-groups
   preserve algebraic homomorphisms, and closed immersions over an infinite field detect them among
   the homomorphisms with values in `G(k)`.
+* `TauCeti.Langlands.LGroup.exists_continuous_map_comp_eq_of_surjective`: a continuous homomorphism
+  to the L-group of `G'` with coordinates in a closed subgroup `G` lifts to the L-group of `G`.
 -/
 
 public section
@@ -226,6 +228,25 @@ theorem isAlgebraic_map_comp_iff_of_surjective [Infinite k]
     (BialgHom.mapDomain_injective_of_surjective φ.hom hφ ?_) (by simp [hθ s])⟩
   rw [← hval s, ← hg₀]
   simp [algebraicHom_apply, BialgHom.mapDomain_comp, -BialgHom.mapDomain_apply]
+
+/-- **Lifting homomorphisms along a closed immersion.** Let `G` be a closed subgroup of `G'`, stable
+under `W`, over an infinite field. A continuous homomorphism `ρ` to the L-group of `G'` whose
+`G'(k)`-coordinates lie in `G(k)` lifts to a continuous homomorphism `θ` to the L-group of `G`. On
+every `SL₂(k)` that `ρ` maps to `G'(k)`, the lift is algebraic exactly when `ρ` is. -/
+theorem exists_continuous_map_comp_eq_of_surjective [Infinite k] [TopologicalSpace k]
+    [TopologicalSpace W] {M : Type*} [Monoid M] [TopologicalSpace M]
+    {σ' : W →* Aut H'} (h : ∀ w, (σ' w).asIso.hom ≫ φ = φ ≫ (σ w).asIso.hom)
+    (hφ : Function.Surjective φ.hom) {ρ : M →* LGroup σ' k} (hρ : Continuous ρ)
+    (hmem : ∀ x, (ρ x).left ∈ (BialgHom.mapDomain (A := k) φ.hom).range) :
+    ∃ θ : M →* LGroup σ k, (LGroup.map φ (.id W) h k).comp θ = ρ ∧ Continuous θ ∧
+      ∀ j : SL(2, k) →* M, (∀ s, (ρ (j s)).right = 1) →
+        (IsAlgebraic (θ.comp j) ↔ IsAlgebraic (ρ.comp j)) := by
+  obtain ⟨θ, rfl⟩ := (exists_map_comp_eq_iff φ (.id W) h k
+    (BialgHom.mapDomain_injective_of_surjective φ.hom hφ) Function.bijective_id).mpr hmem
+  refine ⟨θ, rfl, (isEmbedding_map φ (.id W) h k
+    (BialgHom.isEmbedding_mapDomain_of_surjective _ hφ) .id).continuous_iff.mpr hρ, fun j hj ↦ ?_⟩
+  exact (isAlgebraic_map_comp_iff_of_surjective (f := .id W) h hφ
+    fun s ↦ by simpa using hj s).symm
 
 end Field
 

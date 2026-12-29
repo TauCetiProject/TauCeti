@@ -131,28 +131,21 @@ theorem mem_range_map_iff_of_surjective [Infinite k] (hφ : Function.Surjective 
   · rintro ⟨ρ, rfl⟩ x
     exact ⟨(ρ x).left, by simp⟩
   · have hinj := BialgHom.mapDomain_injective_of_surjective (A := k) φ.hom hφ
-    obtain ⟨θ, hθ⟩ := (LGroup.exists_map_comp_eq_iff φ (.id W) h k hinj Function.bijective_id
-      (ρ := ρ'.toMonoidHom)).mpr hρ'
+    obtain ⟨θ, hθ, hcont, halg⟩ := LGroup.exists_continuous_map_comp_eq_of_surjective h hφ
+      (ρ := ρ'.toMonoidHom) (map_continuous ρ') hρ'
     have hθ' (x : W × SL(2, k)) : LGroup.map φ (.id W) h k (θ x) = ρ' x := DFunLike.congr_fun hθ x
     have hr (x : W × SL(2, k)) : (θ x).right = x.1 := by
       simpa using congrArg SemidirectProduct.right (hθ' x)
-    have halg : LGroup.IsAlgebraic
-        ((LGroup.map φ (.id W) h k).comp (θ.comp (MonoidHom.inr W SL(2, k)))) := by
-      simpa only [← MonoidHom.comp_assoc, hθ] using ρ'.isAlgebraic_comp_inr
     have hss (w : W) : LGroup.IsSemisimple (LGroup.map φ (.id W) h k (θ (w, 1))) := by
       rw [hθ']
       exact ρ'.isSemisimple_toMonoidHom w
-    have hcont : Continuous θ := (LGroup.isEmbedding_map φ (.id W) h k
-      (BialgHom.isEmbedding_mapDomain_of_surjective _ hφ) .id).continuous_iff.mpr
-        ((map_continuous ρ').congr fun x ↦ (hθ' x).symm)
     have hfin : ((fun w ↦ (θ (w, 1)).left) '' (I : Set W)).Finite := by
       refine Set.Finite.of_finite_image (f := BialgHom.mapDomain (A := k) φ.hom) ?_ hinj.injOn
       simpa [Set.image_image, ← hθ', -BialgHom.mapDomain_apply] using ρ'.finite_image_left
     have hss' (w : W) : LGroup.IsSemisimple (θ (w, 1)) :=
       (LGroup.isSemisimple_map_iff_of_surjective (f := .id W) h hφ
         (σ'.range.natCast_orderOf_ne_zero ⟨_, rfl⟩ (NeZero.ne _))).mp (hss w)
-    have halg' := (LGroup.isAlgebraic_map_comp_iff_of_surjective (f := .id W) h hφ
-      (θ := θ.comp (MonoidHom.inr W SL(2, k))) fun s ↦ hr (1, s)).mp halg
+    have halg' := (halg (.inr W SL(2, k)) fun s ↦ by simp).mpr ρ'.isAlgebraic_comp_inr
     exact ⟨⟨θ, MonoidHom.ext hr, hcont, hfin, hss', halg'⟩, ext hθ'⟩
 
 /-- **Functoriality preserves tempered parameters.** -/

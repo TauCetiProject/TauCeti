@@ -186,6 +186,13 @@ theorem isSemisimple_inr_iff (w : W) :
   refine isSemisimplePoint_of_pow_eq_one hn ?_
   rw [← map_pow, ← map_pow, toFiniteForm_inr, hw, map_one, map_one]
 
+omit [Finite σ.range] in
+/-- If `W` acts trivially, then the order of `σ(W)` is `1`, so it is nonzero in every nontrivial
+semiring. -/
+theorem neZero_natCard_range_of_eq_one {R : Type*} [Semiring R] [Nontrivial R] (hσ : σ = 1) :
+    NeZero (Nat.card σ.range : R) :=
+  ⟨by simp [hσ, MonoidHom.range_one]⟩
+
 /-- If the order of `σ(W)` is nonzero in `K`, then the elements `(1, w)` of the L-group are
 semisimple. -/
 @[simp]

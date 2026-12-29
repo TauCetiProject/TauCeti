@@ -101,8 +101,6 @@ coordinates `A ⊗[R] (n → R) ≃ (n → A)`.
   formula, nondegeneracy, and diagonal nonnegativity for the identity-matrix form in a finite basis.
 * `Matrix.forall_toBilin'_apply_eq_mul_iff`: the form of `D` satisfies `B y x = ε * B x y` exactly
   when `Dᵀ = ε D`.
-* `Matrix.nondegenerate_toBilin'_of_isUnit`: the form of an invertible matrix is nondegenerate, over
-  every commutative semiring.
 * `TauCeti.isUnit_det_hyperbolic`: the hyperbolic plane `!![0, 1; 1, 0]` is unimodular over every
   commutative ring.
 * `LinearMap.BilinForm.toMatrix_dualBasis`: the Gram matrix of a nondegenerate form in a `B`-dual
@@ -280,20 +278,6 @@ theorem forall_toBilin'_apply_eq_mul_iff {n R : Type*} [Fintype n] [DecidableEq 
     fun h x y ↦ ?_⟩
   simpa [toBilin'_apply'] using
     apply_comp_dotProduct_mulVec (σ := RingHom.id R) (fun _ ↦ rfl) (by simpa using h) y x
-
-/-- The bilinear form of an invertible matrix is nondegenerate, over every commutative semiring. -/
-theorem nondegenerate_toBilin'_of_isUnit {n R : Type*} [Fintype n] [DecidableEq n] [CommSemiring R]
-    {D : Matrix n n R} (hD : IsUnit D) : (toBilin' D).Nondegenerate := by
-  obtain ⟨u, rfl⟩ := hD
-  have key {A B : Matrix n n R} (h : A * B = 1) : (toBilin' A).SeparatingLeft :=
-    (toBilin' A).separatingLeft_of_toMatrix_mul_eq_smul (Pi.basisFun R n) (H := B)
-      (one_mem _) <| by
-        rw [LinearMap.BilinForm.toMatrix_basisFun, LinearMap.BilinForm.toMatrix'_toBilin', h,
-          one_smul]
-  refine ⟨key u.mul_inv, fun y hy ↦ key (A := (u : Matrix n n R)ᵀ)
-    (B := ((u⁻¹ : (Matrix n n R)ˣ) : Matrix n n R)ᵀ) ?_ y fun x ↦ ?_⟩
-  · rw [← transpose_mul, u.inv_mul, transpose_one]
-  · simpa [toBilin'_apply', dotProduct_transpose_mulVec] using hy x
 
 /-- Over a linearly ordered commutative semiring satisfying `ExistsAddOfLE` (in particular any
 linearly ordered commutative ring), the identity-matrix bilinear form in a finite basis has

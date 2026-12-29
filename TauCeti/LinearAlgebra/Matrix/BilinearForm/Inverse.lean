@@ -10,21 +10,17 @@ public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import TauCeti.LinearAlgebra.Matrix.BilinearForm
 
 /-!
-# Inverse Gram matrices
+# Inverse Gram matrices of alternating forms
 
 If `G` is the Gram matrix of a nondegenerate bilinear form in a basis, then `(G⁻¹)ᵀ` is the Gram
 matrix of the dual form in the dual basis. This file shows that the dual form of an alternating form
 is alternating, for matrices over a commutative ring. The same holds for `G⁻¹`, which is then
 `-(G⁻¹)ᵀ`.
 
-More generally, an invertible matrix `C` satisfies `Cᵀ = ε C` exactly when `C⁻¹` does.
-
 ## Main results
 
 * `Matrix.isAlt_toBilin'_inv_transpose`: the inverse transpose of an alternating Gram matrix is
   alternating.
-* `Matrix.transpose_inv_eq_smul_iff`: an invertible matrix satisfies `Cᵀ = ε C` exactly when its
-  inverse does.
 * `Matrix.isAlt_toBilin'_inv_iff`: an invertible matrix is alternating exactly when its inverse is.
 -/
 
@@ -40,20 +36,6 @@ theorem isAlt_toBilin'_inv_transpose {I R : Type*} [CommRing R] [DecidableEq I] 
   · have h' := isAlt_toBilin'_transpose_mul_mul h G⁻¹
     rwa [Matrix.mul_assoc, mul_nonsing_inv G hG, Matrix.mul_one] at h'
   · simp [nonsing_inv_apply_not_isUnit G hG, LinearMap.BilinForm.isAlt_zero]
-
-/-- An invertible matrix `C` satisfies `Cᵀ = ε C` exactly when its inverse does. For `ε = 1` and
-`ε = -1` these are the symmetric and the skew-symmetric matrices. -/
-theorem transpose_inv_eq_smul_iff {I R : Type*} [CommRing R] [DecidableEq I] [Fintype I]
-    {C : Matrix I I R} (hC : IsUnit C) {ε : R} : C⁻¹ᵀ = ε • C⁻¹ ↔ Cᵀ = ε • C := by
-  have key {D : Matrix I I R} (hD : IsUnit D) (h : Dᵀ = ε • D) : D⁻¹ᵀ = ε • D⁻¹ := by
-    have hdet := (isUnit_iff_isUnit_det D).mp hD
-    have h1 : ε • D⁻¹ᵀ * D = 1 := by
-      rw [Matrix.smul_mul, ← Matrix.mul_smul, ← h, ← transpose_mul, mul_nonsing_inv _ hdet,
-        transpose_one]
-    simpa using congrArg transpose (inv_eq_left_inv h1)
-  refine ⟨fun h ↦ ?_, key hC⟩
-  simpa [nonsing_inv_nonsing_inv _ ((isUnit_iff_isUnit_det C).mp hC)] using
-    key (isUnit_nonsing_inv_iff.mpr hC) h
 
 /-- The bilinear form of an invertible matrix is alternating exactly when that of its inverse is. -/
 theorem isAlt_toBilin'_inv_iff {I R : Type*} [CommRing R] [DecidableEq I] [Fintype I]

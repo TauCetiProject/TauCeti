@@ -141,8 +141,8 @@ theorem mem_range_map_iff_of_surjective [Infinite k] (hφ : Function.Surjective 
     exact ⟨(ψ x).left, by simp⟩
   · have hφ' := BialgHom.mapDomain_injective_of_surjective (A := k) φ.hom hφ
     have hinj := LGroup.map_injective φ (.id W) h k hφ' Function.injective_id
-    obtain ⟨θ, hθ⟩ := (LGroup.exists_map_comp_eq_iff φ (.id W) h k hφ' Function.bijective_id
-      (ρ := ψ'.toMonoidHom)).mpr hψ'
+    obtain ⟨θ, hθ, hcont, halg⟩ := LGroup.exists_continuous_map_comp_eq_of_surjective h hφ
+      (ρ := ψ'.toMonoidHom) (map_continuous ψ') hψ'
     have hθ' (x : (W × SL(2, k)) × SL(2, k)) : LGroup.map φ (.id W) h k (θ x) = ψ' x :=
       DFunLike.congr_fun hθ x
     have hr (x : (W × SL(2, k)) × SL(2, k)) : (θ x).right = x.1.1 := by
@@ -153,15 +153,10 @@ theorem mem_range_map_iff_of_surjective [Infinite k] (hφ : Function.Surjective 
     have hρθ : θ.comp (MonoidHom.inl _ _) = ρ.toMonoidHom := MonoidHom.ext fun x ↦ hinj <| by
       simpa [hθ'] using (DFunLike.congr_fun hρ x).symm
     have hρθ' (x : W × SL(2, k)) : θ (x, 1) = ρ x := DFunLike.congr_fun hρθ x
-    have halg : LGroup.IsAlgebraic ((LGroup.map φ (.id W) h k).comp
-        (θ.comp (MonoidHom.inr (W × SL(2, k)) SL(2, k)))) := by
-      simpa only [← MonoidHom.comp_assoc, hθ] using ψ'.isAlgebraic_comp_inr
     exact ⟨{
       toMonoidHom := θ
       rightHom_comp_toMonoidHom := MonoidHom.ext hr
-      continuous_toMonoidHom := (LGroup.isEmbedding_map φ (.id W) h k
-        (BialgHom.isEmbedding_mapDomain_of_surjective _ hφ) .id).continuous_iff.mpr
-          ((map_continuous ψ').congr fun x ↦ (hθ' x).symm)
+      continuous_toMonoidHom := hcont
       finite_image_left := by simpa [hρθ'] using ρ.finite_image_left
       isSemisimple_toMonoidHom := fun w ↦ by
         rw [hρθ']
@@ -169,8 +164,9 @@ theorem mem_range_map_iff_of_surjective [Infinite k] (hφ : Function.Surjective 
       isAlgebraic_comp_inl_comp_inr := by
         rw [← MonoidHom.comp_assoc, hρθ]
         exact ρ.isAlgebraic_comp_inr
-      isAlgebraic_comp_inr := (LGroup.isAlgebraic_map_comp_iff_of_surjective (f := .id W) h
-        hφ fun s ↦ hr (1, s)).mp halg }, ext hθ'⟩
+      isAlgebraic_comp_inr :=
+        (halg (.inr (W × SL(2, k)) SL(2, k)) fun s ↦ by simp).mpr
+          ψ'.isAlgebraic_comp_inr }, ext hθ'⟩
 
 /-- Functoriality preserves bounded Arthur parameters. -/
 theorem IsBounded.map [T2Space k] {ψ : ArthurParameter σ I} (hψ : ψ.IsBounded) :

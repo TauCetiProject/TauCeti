@@ -50,10 +50,6 @@ section Field
 variable {k : Type u} [Field k] {W : Type v} [Group W] {d : ℕ}
   {σ : W →* Aut (GeneralLinear.coordinateHopfAlgebra k (d + 1))}
 
-/-- The image of the trivial action has one element, which is invertible in `k`. -/
-private theorem neZero_natCard_range (hσ : σ = 1) : NeZero (Nat.card σ.range : k) :=
-  ⟨by simp [hσ, MonoidHom.range_one]⟩
-
 variable [TopologicalSpace k] [TopologicalSpace W] (hσ : σ = 1)
 
 include hσ in
@@ -66,7 +62,7 @@ variable [IsTopologicalRing k] [Finite σ.range] (I : Subgroup W)
 
 /-- The principal Arthur parameter of `GL_{d+1}`. -/
 def principalArthurParameter : ArthurParameter σ I :=
-  haveI := neZero_natCard_range (k := k) hσ
+  haveI := LGroup.neZero_natCard_range_of_eq_one (R := k) hσ
   (AdmissibleParameter.standard σ I).coprodSL2 (LGroup.binaryFormsHom σ)
     LGroup.isAlgebraic_binaryFormsHom (commute_standard_binaryFormsHom hσ I)
 
@@ -74,7 +70,7 @@ def principalArthurParameter : ArthurParameter σ I :=
 value at `t` of the representation on binary forms. -/
 theorem principalArthurParameter_apply (x : (W × SL(2, k)) × SL(2, k)) :
     principalArthurParameter hσ I x = inr x.1.1 * LGroup.binaryFormsHom σ x.2 := by
-  have := neZero_natCard_range (k := k) hσ
+  have := LGroup.neZero_natCard_range_of_eq_one (R := k) hσ
   rw [principalArthurParameter, AdmissibleParameter.coprodSL2_apply,
     AdmissibleParameter.standard_apply]
 
@@ -148,7 +144,7 @@ example [IsTopologicalGroup W] :
 
 /-- The principal Arthur parameter is bounded. -/
 example : (principalArthurParameter hσ I).IsBounded := by
-  have := neZero_natCard_range (k := ℂ) hσ
+  have := LGroup.neZero_natCard_range_of_eq_one (R := ℂ) hσ
   rw [principalArthurParameter, AdmissibleParameter.isBounded_coprodSL2_iff]
   exact AdmissibleParameter.isTempered_standard
 

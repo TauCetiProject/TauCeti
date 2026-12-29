@@ -189,13 +189,6 @@ end Subgroup
 
 section Dual
 
-omit [TopologicalSpace k] [TopologicalSpace W] [Finite τ.range] in
-include hτ in
-/- For the trivial action, the condition in `ArthurParameter.map` on the order of the group through
-which `W` acts holds. -/
-private theorem neZero_natCard_range : NeZero (Nat.card τ.range : k) :=
-  ⟨by simp [hτ, MonoidHom.range_one]⟩
-
 variable [PerfectField k]
 
 /-- The `GLₙ(k)`-coordinate of the composite of an Arthur parameter with the inverse transpose is
@@ -215,7 +208,7 @@ variable [SeparatelyContinuousMul (LGroup τ k)]
 /-- **The dual of a class of Arthur parameters of `GLₙ`**, given by the inverse transpose of the
 `GLₙ(k)`-coordinate. -/
 def dual : ArthurParameterClass τ I → ArthurParameterClass τ I :=
-  have := neZero_natCard_range hτ
+  have := LGroup.neZero_natCard_range_of_eq_one (R := k) hτ
   map (φ := (GeneralLinear.inverseTransposeCoordinateIso k n).hom) fun w ↦ by simp [hτ]
 
 /-- The dual is the map on classes induced by the inverse transpose. -/
@@ -235,14 +228,14 @@ theorem dual_mk [NeZero (Nat.card τ.range : k)] (ψ : ArthurParameter τ I) :
 /-- The dual of the dual of a class is the class itself. -/
 @[simp]
 theorem dual_dual (c : ArthurParameterClass τ I) : dual hτ (dual hτ c) = c := by
-  have := neZero_natCard_range hτ
+  have := LGroup.neZero_natCard_range_of_eq_one (R := k) hτ
   simp [dual_def]
 
 /-- The dual of a class is bounded exactly when the class is. -/
 @[simp]
 theorem isBounded_dual_iff {c : ArthurParameterClass τ I} :
     (dual hτ c).IsBounded ↔ c.IsBounded := by
-  have := neZero_natCard_range hτ
+  have := LGroup.neZero_natCard_range_of_eq_one (R := k) hτ
   rw [dual_def]
   -- The inverse transpose is a homeomorphism on points.
   refine isBounded_map_iff _ ?_
@@ -269,7 +262,7 @@ theorem isSelfDual_mk_iff {ψ : ArthurParameter τ I} :
       (Matrix.GeneralLinearGroup.inverseTranspose.toMonoidHom.comp
         ((LGroup.toGeneralLinear hτ).comp ψ.toMonoidHom)).conjugacyClass =
       ((LGroup.toGeneralLinear hτ).comp ψ.toMonoidHom).conjugacyClass := by
-  have := neZero_natCard_range hτ
+  have := LGroup.neZero_natCard_range_of_eq_one (R := k) hτ
   rw [isSelfDual_iff, dual_mk, ArthurParameter.mk_eq_mk_iff_conjugacyClass_eq hτ]
   exact Eq.congr_left <| congrArg MonoidHom.conjugacyClass <|
     MonoidHom.ext (ψ.toGeneralLinear_map_inverseTranspose hτ)
