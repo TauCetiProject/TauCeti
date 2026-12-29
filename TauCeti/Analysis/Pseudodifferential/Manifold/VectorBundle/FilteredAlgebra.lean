@@ -228,18 +228,24 @@ theorem sectionClassicalPseudodifferentialAlgebra_le_realOrderAlgebra :
       sectionClassicalPseudodifferentialRealOrderAlgebra n M V E :=
   fun _ ⟨_, hP⟩ ↦ mem_sectionClassicalPseudodifferentialRealOrderAlgebra_of_mem hP
 
-/-- **Induction on operators of all real orders.** A property of operators which holds for the
-classical operators of every order and is stable under sums holds on `Ψ^ℝ(E)`. -/
+/-- **Induction on operators of all real orders.** A property of the operators in `Ψ^ℝ(E)` which
+holds for the classical operators of every order and is stable under sums holds on `Ψ^ℝ(E)`. -/
 theorem sectionClassicalPseudodifferentialRealOrderAlgebra_induction
-    {p : Module.End ℂ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ → Prop}
-    (mem : ∀ (m : ℝ) (P : Module.End ℂ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯),
-      P ∈ sectionClassicalPseudodifferentialOperators m → p P)
-    (add : ∀ P Q, p P → p Q → p (P + Q))
+    {p : ∀ P : Module.End ℂ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯,
+      P ∈ sectionClassicalPseudodifferentialRealOrderAlgebra n M V E → Prop}
+    (mem : ∀ (m : ℝ) (P : Module.End ℂ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯)
+      (hP : P ∈ sectionClassicalPseudodifferentialOperators m),
+      p P (mem_sectionClassicalPseudodifferentialRealOrderAlgebra_of_mem hP))
+    (add : ∀ P Q hP hQ, p P hP → p Q hQ → p (P + Q) (add_mem hP hQ))
     {P : Module.End ℂ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
-    (hP : P ∈ sectionClassicalPseudodifferentialRealOrderAlgebra n M V E) : p P := by
-  rw [← Subalgebra.mem_toSubmodule,
-    toSubmodule_sectionClassicalPseudodifferentialRealOrderAlgebra] at hP
-  exact Submodule.iSup_induction _ (motive := p) hP mem (mem 0 0 (zero_mem _)) add
+    (hP : P ∈ sectionClassicalPseudodifferentialRealOrderAlgebra n M V E) : p P hP := by
+  have h {Q : Module.End ℂ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯} :
+      Q ∈ sectionClassicalPseudodifferentialRealOrderAlgebra n M V E ↔
+        Q ∈ ⨆ m : ℝ, sectionClassicalPseudodifferentialOperators m := by
+    rw [← Subalgebra.mem_toSubmodule,
+      toSubmodule_sectionClassicalPseudodifferentialRealOrderAlgebra]
+  exact Submodule.iSup_induction' _ (motive := fun Q hQ ↦ p Q (h.2 hQ)) mem
+    (mem 0 0 (zero_mem _)) (fun P Q hP hQ ↦ add P Q (h.2 hP) (h.2 hQ)) (h.1 hP)
 
 /-! ### The full symbol algebra -/
 
@@ -255,13 +261,13 @@ def sectionSmoothingPseudodifferentialTwoSidedIdeal :
       sectionSmoothingPseudodifferentialOperators}
     (zero_mem _) (fun hP hQ ↦ add_mem hP hQ) (fun hP ↦ neg_mem hP)
     (fun {P Q} hQ ↦ sectionClassicalPseudodifferentialRealOrderAlgebra_induction
-      (p := fun P ↦ P ∘ₗ Q.val ∈ sectionSmoothingPseudodifferentialOperators)
+      (p := fun P _ ↦ P ∘ₗ Q.val ∈ sectionSmoothingPseudodifferentialOperators)
       (fun _ _ hP ↦ comp_mem_sectionSmoothingPseudodifferentialOperators_of_right hP hQ)
-      (fun P P' hP hP' ↦ by rw [LinearMap.add_comp]; exact add_mem hP hP') P.property)
+      (fun P P' _ _ hP hP' ↦ by rw [LinearMap.add_comp]; exact add_mem hP hP') P.property)
     (fun {P Q} hP ↦ sectionClassicalPseudodifferentialRealOrderAlgebra_induction
-      (p := fun Q ↦ P.val ∘ₗ Q ∈ sectionSmoothingPseudodifferentialOperators)
+      (p := fun Q _ ↦ P.val ∘ₗ Q ∈ sectionSmoothingPseudodifferentialOperators)
       (fun _ _ hQ ↦ comp_mem_sectionSmoothingPseudodifferentialOperators_of_left hP hQ)
-      (fun Q Q' hQ hQ' ↦ by rw [LinearMap.comp_add]; exact add_mem hQ hQ') Q.property)
+      (fun Q Q' _ _ hQ hQ' ↦ by rw [LinearMap.comp_add]; exact add_mem hQ hQ') Q.property)
 
 @[simp]
 theorem mem_sectionSmoothingPseudodifferentialTwoSidedIdeal_iff
@@ -324,23 +330,30 @@ theorem sectionClassicalFullSymbol_eq_one_iff
     sectionClassicalFullSymbol_eq_sectionClassicalFullSymbol_iff, Subalgebra.coe_one,
     Module.End.one_eq_id]
 
-/-- **The principal symbol only depends on the full symbol.** If two classical pseudodifferential
-operators of order `m` on a bundle have the same full symbol, they have the same principal symbol
-of order `m`. -/
+/-- For a submodule `S` of operators containing those of order `-∞`, the full symbol of `P` is the
+full symbol of an operator in `S` exactly when `P ∈ S`. -/
+theorem sectionClassicalFullSymbol_mem_map_comap_iff
+    {S : Submodule ℂ (Module.End ℂ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯)}
+    (hS : sectionSmoothingPseudodifferentialOperators ≤ S)
+    {P : sectionClassicalPseudodifferentialRealOrderAlgebra n M V E} :
+    sectionClassicalFullSymbol n M V E P ∈ (S.comap
+      (sectionClassicalPseudodifferentialRealOrderAlgebra n M V E).val.toLinearMap).map
+        (sectionClassicalFullSymbol n M V E).toLinearMap ↔ P.val ∈ S :=
+  SetLike.ext_iff.1 (Submodule.comap_map_eq_self
+    (f := (sectionClassicalFullSymbol n M V E).toLinearMap)
+    (p := S.comap (sectionClassicalPseudodifferentialRealOrderAlgebra n M V E).val.toLinearMap)
+    fun _ hQ ↦ hS (sectionClassicalFullSymbol_eq_zero_iff.1 hQ)) P
+
+/-- **The principal symbol only depends on the full symbol.** If two operators in `Ψ^ℝ(E)` have the
+same full symbol, they have the same principal symbol of every order `m`. -/
 theorem sectionClassicalPrincipalSymbol_eq_of_sectionClassicalFullSymbol_eq {m : ℝ}
     {P Q : sectionClassicalPseudodifferentialRealOrderAlgebra n M V E}
-    (hP : (P : Module.End ℂ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) ∈
-      sectionClassicalPseudodifferentialOperators m)
-    (hQ : (Q : Module.End ℂ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) ∈
-      sectionClassicalPseudodifferentialOperators m)
     (hPQ : sectionClassicalFullSymbol n M V E P = sectionClassicalFullSymbol n M V E Q) :
     sectionClassicalPrincipalSymbol m P.val = sectionClassicalPrincipalSymbol m Q.val := by
-  have hR :=
-    sectionSmoothingPseudodifferentialOperators_le_sectionClassicalPseudodifferentialOperators
-      (m - 1) (sectionClassicalFullSymbol_eq_sectionClassicalFullSymbol_iff.1 hPQ)
   ext x ξ : 2
-  rw [← sub_eq_zero, ← sectionClassicalPrincipalSymbol_sub hP hQ,
-    sectionClassicalPrincipalSymbol_eq_zero_of_mem_sub_one hR]
+  exact sectionClassicalPrincipalSymbol_eq_of_sub_mem_sub_one
+    (sectionSmoothingPseudodifferentialOperators_le_sectionClassicalPseudodifferentialOperators
+      _ (sectionClassicalFullSymbol_eq_sectionClassicalFullSymbol_iff.1 hPQ)) x ξ
 
 /-- **The full symbol of a parametrix.** On a σ-compact manifold, an elliptic classical
 pseudodifferential operator `P` of real order `m` on the smooth sections of `E` has a parametrix
