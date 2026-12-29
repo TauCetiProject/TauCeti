@@ -12,7 +12,8 @@ public import TauCeti.Topology.WedgeSum
 # The total James–Hopf map
 
 Let `(X, x₀)` be a pointed space, `J X` its James reduced product and `J_r X` the stages of the
-word-length filtration. The quotient `J_(r+1) X / J_r X` is the `(r + 1)`-fold smash power of `X`
+word-length filtration. When `{x₀}` is closed and `Xʳ⁺¹` is compactly generated, the quotient
+`J_(r+1) X / J_r X` is the `(r + 1)`-fold smash power of `X`
 (`TauCeti.JamesReducedProduct.filtrationQuotientHomeomorph`). The **total James–Hopf map**
 
 `H : J X → J(⋁ᵣ J_(r+1) X / J_r X)`
@@ -23,16 +24,17 @@ determined by `H 1 = 1` and the recursion
 
 `H (x w) = [x] · (x ∧ H w) · H w`
 
-(`TauCeti.JamesReducedProduct.totalJamesHopf_letter_mul`), which lists the subword `x`, then the
-subwords `x v` for the nonempty subwords `v` of `w`, then the nonempty subwords of `w`. It is
-continuous and natural. The James–Hopf map `TauCeti.JamesReducedProduct.jamesHopf` lists only the
-subwords of length two.
+(`TauCeti.JamesReducedProduct.totalJamesHopf_letter_mul`), where `x ∧ H w` is the image of `H w`
+under the map that multiplies each subword by `x` on the left. The recursion lists the subword `x`,
+then the subwords `x v` for the nonempty subwords `v` of `w`, then the nonempty subwords of `w`. The
+map `H` is continuous and natural. The James–Hopf map `TauCeti.JamesReducedProduct.jamesHopf`
+lists only the subwords of length two.
 
 The main property is `TauCeti.JamesReducedProduct.map_proj_totalJamesHopf`: a word of length at most
 `r + 1` has at most one subword of length `r + 1`, namely itself. So, on `J_(r+1) X`, the map `H`
 followed by the projection to the summand `J_(r+1) X / J_r X` is the collapse
 `J_(r+1) X → J_(r+1) X / J_r X`, followed by the inclusion of the one-letter words. This is the
-input to the splitting of `J X` into the smash powers of `X` after suspension.
+input to the splitting of `J X` into the quotients `J_(r+1) X / J_r X` after suspension.
 
 ## Main definitions
 
@@ -75,7 +77,8 @@ variable {X : Type u} [TopologicalSpace X] {x₀ : X}
 
 variable (X x₀) in
 /-- The wedge sum `⋁ᵣ J_(r+1) X / J_r X` of the quotients of consecutive stages of the word-length
-filtration, that is, the wedge sum of the smash powers `X^{∧ r}` for `r ≥ 1`. -/
+filtration. When `{x₀}` is closed and `Xʳ⁺¹` is compactly generated, the `r`-th summand is the
+`(r + 1)`-fold smash power of `X` (`TauCeti.JamesReducedProduct.filtrationQuotientHomeomorph`). -/
 abbrev FiltrationWedge : Type u :=
   WedgeSum fun r : ℕ => (filtrationPair X x₀ r).ordinaryPairQuotientBasepoint
 
@@ -97,8 +100,8 @@ abbrev filtrationWedgeProj (r : ℕ) :
   WedgeSum.proj (fun r : ℕ => (filtrationPair X x₀ r).ordinaryPairQuotientBasepoint) r
 
 /-- Left multiplication by the letter `x` on the wedge of the filtration quotients. It maps the
-summand `J_(r+1) X / J_r X` to the summand `J_(r+2) X / J_(r+1) X`; in terms of the smash powers of
-`X` it is `z ↦ x ∧ z`. -/
+summand `J_(r+1) X / J_r X` to the summand `J_(r+2) X / J_(r+1) X`, sending the class of a word `w`
+to the class of `x w`. -/
 def filtrationWedgeLetterMul (x : X) : C(FiltrationWedge X x₀, FiltrationWedge X x₀) :=
   WedgeSum.lift (fun r => (filtrationWedgeIncl X x₀ (r + 1)).comp (filtrationQuotientLetterMul x r))
     (filtrationWedgeBase X x₀) fun r => by simp
@@ -262,10 +265,11 @@ def totalJamesHopf : C(JamesReducedProduct X x₀,
 theorem totalJamesHopf_one : totalJamesHopf x₀ (1 : JamesReducedProduct X x₀) = 1 :=
   totalJamesHopfFun_one
 
-/-- **The recursion for the total James–Hopf map**, `H (x w) = [x] · (x ∧ H w) · H w`. For a letter
-`x` other than the basepoint, the nonempty subwords of `x w` are `x`, the words `x v` for the
-nonempty subwords `v` of `w`, and the nonempty subwords of `w`; for the basepoint, the first two
-factors are trivial. -/
+/-- **The recursion for the total James–Hopf map**, `H (x w) = [x] · (x ∧ H w) · H w`, where
+`x ∧ H w` is the image of `H w` under the map induced by
+`TauCeti.JamesReducedProduct.filtrationWedgeLetterMul`. For a letter `x` other than the
+basepoint, the nonempty subwords of `x w` are `x`, the words `x v` for the nonempty subwords `v` of
+`w`, and the nonempty subwords of `w`; for the basepoint, the first two factors are trivial. -/
 theorem totalJamesHopf_letter_mul (x : X) (w : JamesReducedProduct X x₀) :
     totalJamesHopf x₀ (letter x * w) =
       letter (filtrationWedgeLetter x₀ x) *
@@ -364,8 +368,8 @@ section Naturality
 
 variable {Y : Type u} [TopologicalSpace Y] {y₀ : Y} (f : C(X, Y)) (hf : f x₀ = y₀)
 
-/-- The map `⋁ᵣ J_(r+1) X / J_r X → ⋁ᵣ J_(r+1) Y / J_r Y` induced by a based map `f : X → Y`. On
-the smash powers it is the wedge of the smash powers of `f`. -/
+/-- The map `⋁ᵣ J_(r+1) X / J_r X → ⋁ᵣ J_(r+1) Y / J_r Y` induced by a based map `f : X → Y`: on
+each summand it applies `f` to the letters of a word. -/
 def filtrationWedgeMap : C(FiltrationWedge X x₀, FiltrationWedge Y y₀) :=
   WedgeSum.lift (fun r => (filtrationWedgeIncl Y y₀ r).comp
       (TopPair.ordinaryPairQuotientMap (filtrationPairMap f hf r)).hom)

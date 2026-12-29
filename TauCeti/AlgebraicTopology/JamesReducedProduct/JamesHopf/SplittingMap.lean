@@ -20,16 +20,19 @@ Let `(X, x₀)` be a pointed space whose basepoint is the zero set of a continuo
 `Σ(J X) → Σ(⋁ᵣ J_(r+1) X / J_r X)`
 
 (`TauCeti.JamesReducedProduct.suspensionSplittingMap`) that compares the suspension of `J X` with
-the suspension of the wedge of the smash powers `J_(r+1) X / J_r X ≅ X^{∧ (r + 1)}`. Its two main
-properties say that it is triangular for the word-length filtration, up to based homotopy, with the
-suspended collapses `Σ(J_(r+1) X) → Σ(J_(r+1) X / J_r X)` on the diagonal. For every `r`, its
-composite with the projection to the summand `Σ(J_(r+1) X / J_r X)`
+the suspension of the wedge of the filtration quotients `J_(r+1) X / J_r X`. When `Xʳ⁺¹` is
+compactly generated, `J_(r+1) X / J_r X` is the `(r + 1)`-fold smash power of `X`
+(`TauCeti.JamesReducedProduct.filtrationQuotientHomeomorph`).
+
+The two main properties of the map say that it is triangular for the word-length filtration, up to
+based homotopy, with the suspended collapses `Σ(J_(r+1) X) → Σ(J_(r+1) X / J_r X)` on the diagonal.
+For every `r`, its composite with the projection to the summand `Σ(J_(r+1) X / J_r X)`
 
 * restricts on `Σ(J_(r+1) X)`, up to based homotopy, to the suspension of the collapse
   `J_(r+1) X → J_(r+1) X / J_r X`
-  (`TauCeti.JamesReducedProduct.map_proj_comp_suspensionSplittingMap_comp_map_homotopicRel_map`);
+  (`reducedSuspensionMap_proj_comp_suspensionSplittingMap_comp_subtypeVal_homotopicRel_π`);
 * is null-homotopic on `Σ(J_r X)`
-  (`TauCeti.JamesReducedProduct.map_proj_comp_suspensionSplittingMap_comp_map_homotopicRel_const`).
+  (`reducedSuspensionMap_proj_comp_suspensionSplittingMap_comp_subtypeVal_homotopicRel_const`).
 
 In particular the suspended collapse `Σ(J_(r+1) X) → Σ(J_(r+1) X / J_r X)` extends over `Σ(J X)` up
 to homotopy, although the collapse itself in general does not extend over `J X`.
@@ -44,11 +47,11 @@ to homotopy, although the collapse itself in general does not extend over `J X`.
 * `TauCeti.JamesReducedProduct.exists_filtrationWedge_eq_zero_iff`: if the basepoint of `X` is the
   zero set of a continuous function `X → ℝ≥0`, then so is the wedge point of
   `⋁ᵣ J_(r+1) X / J_r X`, so that `suspensionSplittingMap` exists.
-* `TauCeti.JamesReducedProduct.map_proj_comp_suspensionSplittingMap_comp_map_homotopicRel_map` and
-  `TauCeti.JamesReducedProduct.map_proj_comp_suspensionSplittingMap_comp_map_homotopicRel_const`:
+* `reducedSuspensionMap_proj_comp_suspensionSplittingMap_comp_subtypeVal_homotopicRel_π` and
+  `reducedSuspensionMap_proj_comp_suspensionSplittingMap_comp_subtypeVal_homotopicRel_const`:
   the projections of the splitting map on the suspended stages.
-* `TauCeti.JamesReducedProduct.map_comp_suspensionSplittingMap_homotopicRel`: naturality of
-  the splitting map, up to based homotopy.
+* `TauCeti.JamesReducedProduct.reducedSuspensionMap_comp_suspensionSplittingMap_homotopicRel`:
+  naturality of the splitting map, up to based homotopy.
 
 ## References
 
@@ -172,7 +175,7 @@ theorem suspensionSplittingMap_basepoint :
 
 /-- On the stage `J_s X`, the splitting map followed by the projection to the `r`-th summand is
 homotopic to the adjoint of the total James–Hopf map followed by that projection. -/
-private theorem map_proj_comp_suspensionSplittingMap_comp_map_homotopicRel_suspensionAdjoint
+private theorem reducedSuspensionMap_proj_comp_suspensionSplittingMap_comp_subtypeVal_homotopicRel
     (r s : ℕ) :
     (((ReducedSuspension.map (filtrationWedgeProj X x₀ r) (WedgeSum.proj_base r)).comp
         (suspensionSplittingMap u hu)).comp
@@ -182,13 +185,15 @@ private theorem map_proj_comp_suspensionSplittingMap_comp_map_homotopicRel_suspe
         ((map (filtrationWedgeProj X x₀ r) (WedgeSum.proj_base r)).toContinuousMap.comp
           ((totalJamesHopf x₀).comp ⟨Subtype.val, continuous_subtypeVal⟩)) (by simp))
       {basepoint} := by
-  rw [ContinuousMap.comp_assoc, suspensionSplittingMap_def, suspensionAdjoint_comp_map]
-  exact map_comp_suspensionAdjoint_homotopicRel _ _ _ _ _ _ _ _
+  rw [ContinuousMap.comp_assoc, suspensionSplittingMap_def,
+    suspensionAdjoint_comp_reducedSuspensionMap]
+  exact reducedSuspensionMap_comp_suspensionAdjoint_homotopicRel _ _ _ _ _ _ _ _
 
 /-- **The splitting map on the stages.** On `Σ(J_(r+1) X)`, the splitting map followed by the
 projection to the summand `Σ(J_(r+1) X / J_r X)` is homotopic, relative to the basepoint, to the
 suspension of the collapse `J_(r+1) X → J_(r+1) X / J_r X`. -/
-theorem map_proj_comp_suspensionSplittingMap_comp_map_homotopicRel_map (r : ℕ) :
+theorem reducedSuspensionMap_proj_comp_suspensionSplittingMap_comp_subtypeVal_homotopicRel_π
+    (r : ℕ) :
     (((ReducedSuspension.map (filtrationWedgeProj X x₀ r) (WedgeSum.proj_base r)).comp
         (suspensionSplittingMap u hu)).comp
       (ReducedSuspension.map
@@ -197,19 +202,20 @@ theorem map_proj_comp_suspensionSplittingMap_comp_map_homotopicRel_map (r : ℕ)
       (ReducedSuspension.map (filtrationPair X x₀ r).ordinaryPairQuotientπ.hom
         (filtrationPair_ordinaryPairQuotientπ_eq_basepoint_iff.2 (one_mem_filtration r)))
       {basepoint} := by
-  convert map_proj_comp_suspensionSplittingMap_comp_map_homotopicRel_suspensionAdjoint
+  convert reducedSuspensionMap_proj_comp_suspensionSplittingMap_comp_subtypeVal_homotopicRel
     u hu r (r + 1) using 1
-  exact (suspensionAdjoint_eq_map _ _ _ _ _ map_proj_totalJamesHopf).symm
+  exact (suspensionAdjoint_eq_reducedSuspensionMap _ _ _ _ _ map_proj_totalJamesHopf).symm
 
 /-- On `Σ(J_r X)`, the splitting map followed by the projection to the summand
 `Σ(J_(r+1) X / J_r X)` is null-homotopic relative to the basepoint. -/
-theorem map_proj_comp_suspensionSplittingMap_comp_map_homotopicRel_const (r : ℕ) :
+theorem reducedSuspensionMap_proj_comp_suspensionSplittingMap_comp_subtypeVal_homotopicRel_const
+    (r : ℕ) :
     (((ReducedSuspension.map (filtrationWedgeProj X x₀ r) (WedgeSum.proj_base r)).comp
         (suspensionSplittingMap u hu)).comp
       (ReducedSuspension.map (x₀ := (⟨1, one_mem_filtration r⟩ : filtration X x₀ r))
         ⟨Subtype.val, continuous_subtypeVal⟩ rfl)).HomotopicRel
       (.const _ basepoint) {basepoint} := by
-  convert map_proj_comp_suspensionSplittingMap_comp_map_homotopicRel_suspensionAdjoint
+  convert reducedSuspensionMap_proj_comp_suspensionSplittingMap_comp_subtypeVal_homotopicRel
     u hu r r using 1
   exact (suspensionAdjoint_eq_const _ _ _ fun w ↦ map_proj_totalJamesHopf_eq_one w.property).symm
 
@@ -217,8 +223,8 @@ theorem map_proj_comp_suspensionSplittingMap_comp_map_homotopicRel_const (r : �
 square formed by the splitting maps of `X` and `Y`, by `Σ(J f)`, and by the suspension of the map
 induced by `f` on the wedges of the filtration quotients commutes up to homotopy relative to the
 basepoint. -/
-theorem map_comp_suspensionSplittingMap_homotopicRel {Y : Type u} [TopologicalSpace Y] {y₀ : Y}
-    (f : C(X, Y)) (hf : f x₀ = y₀) (u' : C(FiltrationWedge Y y₀, ℝ≥0))
+theorem reducedSuspensionMap_comp_suspensionSplittingMap_homotopicRel {Y : Type u}
+    [TopologicalSpace Y] {y₀ : Y} (f : C(X, Y)) (hf : f x₀ = y₀) (u' : C(FiltrationWedge Y y₀, ℝ≥0))
     (hu' : ∀ z, u' z = 0 ↔ z = filtrationWedgeBase Y y₀) :
     ((ReducedSuspension.map (filtrationWedgeMap f hf) (filtrationWedgeMap_base f hf)).comp
         (suspensionSplittingMap u hu)).HomotopicRel
@@ -227,9 +233,11 @@ theorem map_comp_suspensionSplittingMap_homotopicRel {Y : Type u} [TopologicalSp
   have hH : (totalJamesHopf y₀).comp (map f hf).toContinuousMap =
       (map (filtrationWedgeMap f hf) (filtrationWedgeMap_base f hf)).toContinuousMap.comp
         (totalJamesHopf x₀) := ContinuousMap.ext (totalJamesHopf_map f hf)
-  rw [suspensionSplittingMap_def, suspensionSplittingMap_def, suspensionAdjoint_comp_map]
-  simpa only [hH] using map_comp_suspensionAdjoint_homotopicRel u hu (totalJamesHopf x₀)
-    totalJamesHopf_one (filtrationWedgeMap f hf) (filtrationWedgeMap_base f hf) u' hu'
+  rw [suspensionSplittingMap_def, suspensionSplittingMap_def,
+    suspensionAdjoint_comp_reducedSuspensionMap]
+  simpa only [hH] using reducedSuspensionMap_comp_suspensionAdjoint_homotopicRel u hu
+    (totalJamesHopf x₀) totalJamesHopf_one (filtrationWedgeMap f hf) (filtrationWedgeMap_base f hf)
+    u' hu'
 
 end Splitting
 

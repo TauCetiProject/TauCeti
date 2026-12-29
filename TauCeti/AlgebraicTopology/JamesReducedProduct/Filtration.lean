@@ -335,8 +335,7 @@ theorem coe_filtrationLetterMul (x : X) {r : ℕ} (w : filtration X x₀ r) :
   (rfl)
 
 /-- Left multiplication by the letter `x` on the filtration quotients,
-`J_(r+1) X / J_r X → J_(r+2) X / J_(r+1) X`. In terms of the smash powers of `X`, this is
-`z ↦ x ∧ z`. -/
+`J_(r+1) X / J_r X → J_(r+2) X / J_(r+1) X`: the class of a word `w` goes to the class of `x w`. -/
 def filtrationQuotientLetterMul (x : X) (r : ℕ) :
     C((filtrationPair X x₀ r).ordinaryPairQuotient,
       (filtrationPair X x₀ (r + 1)).ordinaryPairQuotient) :=

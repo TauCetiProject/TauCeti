@@ -17,7 +17,7 @@ Let `(X, x₀)` be a pointed space whose basepoint is the zero set of a continuo
 a based map `A → Ω(ΣX)` through the James map `j`, hence by adjunction a based map `ΣA → ΣX`,
 `[a, s] ↦ j(φ a)(s)` (`TauCeti.JamesReducedProduct.suspensionAdjoint`). If the values of `φ` are
 one-letter words, this is the suspension of the map `A → X`
-(`TauCeti.JamesReducedProduct.suspensionAdjoint_eq_map`).
+(`TauCeti.JamesReducedProduct.suspensionAdjoint_eq_reducedSuspensionMap`).
 
 ## Main definitions
 
@@ -25,9 +25,10 @@ one-letter words, this is the suspension of the map `A → X`
 
 ## Main results
 
-* `TauCeti.JamesReducedProduct.suspensionAdjoint_comp_map`: naturality of the adjoint in `A`.
-* `TauCeti.JamesReducedProduct.map_comp_suspensionAdjoint_homotopicRel`: naturality of the adjoint
-  in `X`, up to based homotopy and for arbitrary lengths of the meridians.
+* `TauCeti.JamesReducedProduct.suspensionAdjoint_comp_reducedSuspensionMap`: naturality of the
+  adjoint in `A`.
+* `TauCeti.JamesReducedProduct.reducedSuspensionMap_comp_suspensionAdjoint_homotopicRel`:
+  naturality of the adjoint in `X`, up to based homotopy and for arbitrary lengths of the meridians.
 * `TauCeti.JamesReducedProduct.suspensionAdjoint_homotopicRel`: up to based homotopy, the adjoint
   does not depend on the lengths of the meridians used by the James map.
 
@@ -75,14 +76,14 @@ theorem suspensionAdjoint_basepoint (φ : C(A, JamesReducedProduct X x₀)) (hφ
   ReducedSuspension.ofLoop_basepoint _ _
 
 /-- The adjoint is natural in the source. -/
-theorem suspensionAdjoint_comp_map (φ : C(A, JamesReducedProduct X x₀)) (hφ : φ a₀ = 1)
-    (f : C(B, A)) (hf : f b₀ = a₀) :
+theorem suspensionAdjoint_comp_reducedSuspensionMap (φ : C(A, JamesReducedProduct X x₀))
+    (hφ : φ a₀ = 1) (f : C(B, A)) (hf : f b₀ = a₀) :
     (suspensionAdjoint u hu φ hφ).comp (ReducedSuspension.map f hf) =
       suspensionAdjoint u hu (φ.comp f) (by rw [ContinuousMap.comp_apply, hf, hφ]) :=
   ReducedSuspension.continuousMap_ext fun p ↦ by simp
 
 /-- The adjoint of a family of one-letter words is the suspension of the family of letters. -/
-theorem suspensionAdjoint_eq_map (φ : C(A, JamesReducedProduct X x₀)) (g : C(A, X))
+theorem suspensionAdjoint_eq_reducedSuspensionMap (φ : C(A, JamesReducedProduct X x₀)) (g : C(A, X))
     (hg : g a₀ = x₀) (h : ∀ a, φ a = letter (g a)) :
     suspensionAdjoint u hu φ (by rw [h, hg, letter_basepoint]) = ReducedSuspension.map g hg :=
   ReducedSuspension.continuousMap_ext fun p ↦ by
@@ -99,8 +100,9 @@ variable {Y : Type u} [TopologicalSpace Y] {y₀ : Y}
 /-- **Naturality of the adjoint in the target**, up to based homotopy: for a based map `g : X → Y`,
 the composite of the adjoint of `φ : A → J X` with `Σg` is homotopic to the adjoint of `J g ∘ φ`,
 whatever the lengths `u` and `u'` of the meridians. -/
-theorem map_comp_suspensionAdjoint_homotopicRel (φ : C(A, JamesReducedProduct X x₀)) (hφ : φ a₀ = 1)
-    (g : C(X, Y)) (hg : g x₀ = y₀) (u' : C(Y, ℝ≥0)) (hu' : ∀ y, u' y = 0 ↔ y = y₀) :
+theorem reducedSuspensionMap_comp_suspensionAdjoint_homotopicRel
+    (φ : C(A, JamesReducedProduct X x₀)) (hφ : φ a₀ = 1) (g : C(X, Y)) (hg : g x₀ = y₀)
+    (u' : C(Y, ℝ≥0)) (hu' : ∀ y, u' y = 0 ↔ y = y₀) :
     ((ReducedSuspension.map g hg).comp (suspensionAdjoint u hu φ hφ)).HomotopicRel
       (suspensionAdjoint u' hu' ((map g hg).toContinuousMap.comp φ) (by simp [hφ]))
       {(basepoint : ReducedSuspension A a₀)} := by
@@ -117,8 +119,8 @@ theorem suspensionAdjoint_homotopicRel (φ : C(A, JamesReducedProduct X x₀)) (
     (u' : C(X, ℝ≥0)) (hu' : ∀ x, u' x = 0 ↔ x = x₀) :
     (suspensionAdjoint u hu φ hφ).HomotopicRel (suspensionAdjoint u' hu' φ hφ)
       {(basepoint : ReducedSuspension A a₀)} := by
-  have h := map_comp_suspensionAdjoint_homotopicRel u hu φ hφ (.id X) (ContinuousMap.id_apply x₀)
-    u' hu'
+  have h := reducedSuspensionMap_comp_suspensionAdjoint_homotopicRel u hu φ hφ (.id X)
+    (ContinuousMap.id_apply x₀) u' hu'
   have hφ' : (map (.id X) (ContinuousMap.id_apply x₀)).toContinuousMap.comp φ = φ :=
     ContinuousMap.ext fun a ↦ by simp
   have hid : ReducedSuspension.map (.id X) (ContinuousMap.id_apply x₀) =
