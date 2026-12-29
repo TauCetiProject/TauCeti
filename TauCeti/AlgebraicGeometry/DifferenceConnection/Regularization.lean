@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.DifferenceConnection.Modification
 public import TauCeti.AlgebraicGeometry.DifferenceConnection.Orbit
-import TauCeti.AlgebraicGeometry.VectorBundle.LocalLattice.Gluing
 
 /-!
 # Regularizing a difference connection along finite orbit segments
@@ -24,7 +23,7 @@ extends to a unique regular horizontal isomorphism.
 
 public section
 
-open CategoryTheory TopologicalSpace Filter
+open CategoryTheory TopologicalSpace
 open scoped AlgebraicGeometry
 
 universe u
@@ -134,55 +133,15 @@ theorem RegularizesOn.existsUnique_mapIso_of_forall_notMem
 
 variable (A) [NoetherianSpace X]
 
-/-- On a Noetherian integral scheme of dimension at most one, a free full lattice at
-one point can be realized by a rational change leaving all other lattices unchanged. -/
-theorem exists_modifiedLattice_eq_of_isFullLattice (hX : topologicalKrullDim X ≤ 1) (a : X)
-    (M : Submodule (X.stalkSubring a) ((genericFiber X).obj A.bundle).obj)
-    [Module.Free (X.stalkSubring a) M] [M.IsFullLattice X.functionField] :
-    ∃ (B : RationalDifferenceConnection σ)
-      (e : (toWithRationalHom σ).obj A ≅ (toWithRationalHom σ).obj B),
-      modifiedLattice (WithRationalHom.fiberIso e) a = M ∧
-      ∀ x ≠ a, modifiedLattice (WithRationalHom.fiberIso e) x = A.bundle.localLattice x := by
-  classical
-  let L := Function.update A.bundle.localLattice a M
-  have hf : ∀ x : X, Module.Free (X.stalkSubring x) (L x) :=
-    (Function.forall_update_iff A.bundle.localLattice
-      (fun x N ↦ Module.Free (X.stalkSubring x) N)).mpr
-      ⟨inferInstance, fun _ _ ↦ inferInstance⟩
-  have hl : ∀ x, (L x).IsFullLattice X.functionField :=
-    (Function.forall_update_iff A.bundle.localLattice
-      (fun _ N ↦ N.IsFullLattice X.functionField)).mpr
-      ⟨inferInstance, fun _ _ ↦ inferInstance⟩
-  obtain ⟨F, f, h⟩ := exists_forall_modelLattice_eq_of_eventually_eq L A.bundle
-    (LinearEquiv.refl _ _) hX (by
-      filter_upwards [eventually_cofinite_ne a] with x hx
-      rw [modelLattice_refl]
-      exact Function.update_of_ne hx _ _)
-  let g : (genericFiber X).obj A.bundle ≅ (genericFiber X).obj F :=
-    (finiteProjectiveModules _).isoMk f.symm.toModuleIso
-  have hg' (x : X) : modifiedLattice g x = L x := by
-    have he : ((finiteProjectiveModules _).ι.mapIso g.symm).toLinearEquiv = f := by
-      ext v
-      simp [g, Iso.toLinearEquiv_apply, ObjectProperty.ι_map]
-    rw [modifiedLattice_eq_modelLattice, he, h x]
-  refine ⟨_, A.modifyIso g, ?_⟩
-  rw [fiberIso_modifyIso]
-  exact ⟨(hg' a).trans (Function.update_self ..),
-    fun x hx ↦ (hg' x).trans (Function.update_of_ne hx _ _)⟩
-
-/-- At a nonfixed point one change suffices. Glue the inverse image lattice at
-that point and retain the original bundle lattices everywhere else. -/
+/-- On a Noetherian integral scheme of dimension at most one, a rational difference connection
+can be regularized at any nonfixed point by changing only the lattice there. -/
 theorem exists_regularizesOn_singleton (hX : topologicalKrullDim X ≤ 1) (a : X)
     (ha : σ.hom a ≠ a) :
     ∃ (B : RationalDifferenceConnection σ)
       (e : (toWithRationalHom σ).obj A ≅ (toWithRationalHom σ).obj B),
       RegularizesOn e {a} := by
-  let M := modifiedLattice A.connectionIso a
-  have : Module.Free (X.stalkSubring a) M := by
-    unfold M
-    rw [modifiedLattice_eq_modelLattice]
-    infer_instance
-  obtain ⟨B, e, hon, hoff⟩ := A.exists_modifiedLattice_eq_of_isFullLattice hX a M
+  obtain ⟨B, e, hon, hoff⟩ :=
+    A.exists_modifiedLattice_eq_of_isFullLattice hX a (modifiedLattice A.connectionIso a)
   refine ⟨B, e, fun x hx ↦ hoff x hx, ?_⟩
   rintro x (rfl : x = a)
   rw [modifiedLattice_connectionIso_eq_iff e, hoff _ ha, hon]

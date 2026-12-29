@@ -211,6 +211,19 @@ theorem exists_forall_codimensionOnePoint_modifiedLattice_fiberIso_eq_iff [Noeth
   · rintro ⟨F, g, hg⟩
     exact ⟨A.modify g, A.modifyIso g, by rwa [fiberIso_modifyIso]⟩
 
+/-- On a Noetherian integral scheme of dimension at most one, a free full lattice at
+one point can be realized by a rational change leaving all other lattices unchanged. -/
+theorem exists_modifiedLattice_eq_of_isFullLattice [NoetherianSpace X]
+    (hX : topologicalKrullDim X ≤ 1) (a : X)
+    (M : Submodule (X.stalkSubring a) ((genericFiber X).obj A.bundle).obj)
+    [Module.Free (X.stalkSubring a) M] [M.IsFullLattice X.functionField] :
+    ∃ (B : RationalDifferenceConnection σ)
+      (e : (toWithRationalHom σ).obj A ≅ (toWithRationalHom σ).obj B),
+      modifiedLattice (WithRationalHom.fiberIso e) a = M ∧
+      ∀ x ≠ a, modifiedLattice (WithRationalHom.fiberIso e) x = A.bundle.localLattice x := by
+  obtain ⟨F, g, hg⟩ := A.bundle.exists_modifiedLattice_eq_of_isFullLattice hX a M
+  exact ⟨A.modify g, A.modifyIso g, by rwa [fiberIso_modifyIso]⟩
+
 end Realization
 
 /-- The rational comparison extends uniquely exactly when the two modifications

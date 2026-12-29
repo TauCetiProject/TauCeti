@@ -727,7 +727,7 @@ theorem map_localLattice_eq_iff_modifiedLattice_eq (x : X) :
   rw [ModuleCat.fullSubcategory_toLinearEquiv_restrictScalars, Iso.trans_hom, Iso.symm_hom]
 
 /-- A generic isomorphism preserves the lattice at a point exactly when its inverse does. -/
-theorem modifiedLattice_symm_eq_iff (x : X) :
+@[simp] theorem modifiedLattice_symm_eq_iff (x : X) :
     modifiedLattice g.symm x = F.localLattice x ↔ modifiedLattice g x = E.localLattice x := by
   rw [modifiedLattice_symm]
   simpa only [Iso.refl_inv, Category.id_comp, modifiedLattice_refl, eq_comm] using

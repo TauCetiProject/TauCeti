@@ -136,44 +136,52 @@ to the stalk subring at the given point. -/
 noncomputable def frobeniusStalk (A : RationalDifferenceConnection σ) (x : X) :
     ((genericFiber X).obj A.bundle).obj →ₛₗ[(Scheme.stalkSubringEquivOfIso σ x :
       X.stalkSubring (σ.hom x) →+* X.stalkSubring x)]
-      ((genericFiber X).obj A.bundle).obj where
-  toFun := A.toFrobeniusModule.obj.frobenius
-  map_add' := map_add _
-  map_smul' r v :=
-    (A.toFrobeniusModule.obj.frobenius.map_smulₛₗ (r : X.functionField) v).trans
-      (congrArg (· • _) (Scheme.coe_stalkSubringEquivOfIso_apply σ x r).symm)
+      ((genericFiber X).obj A.bundle).obj :=
+  (A.connectionIso.inv.hom.hom.restrictScalars (X.stalkSubring x)).comp
+    (pullbackGenericSemilinearStalkOfIso σ A.bundle x)
 
 /-- Restricting the scalar rings does not change the underlying Frobenius function. -/
 @[simp] theorem coe_frobeniusStalk (A : RationalDifferenceConnection σ) (x : X) :
-    ⇑(A.frobeniusStalk x) = ⇑A.toFrobeniusModule.obj.frobenius := (rfl)
+    ⇑(A.frobeniusStalk x) = ⇑A.toFrobeniusModule.obj.frobenius := by
+  rw [frobenius_eq_comp]
+  funext v
+  rw [frobeniusStalk, LinearMap.comp_apply, LinearMap.restrictScalars_apply,
+    pullbackGenericSemilinearStalkOfIso_apply, Function.comp_apply]
+
+/-- Frobenius is bijective after restriction to the stalk subrings. -/
+theorem frobeniusStalk_bijective (A : RationalDifferenceConnection σ) (x : X) :
+    Function.Bijective (A.frobeniusStalk x) := by
+  rw [coe_frobeniusStalk]
+  exact A.frobenius_bijective
 
 /-- Frobenius carries the successor lattice to the inverse image of the pullback lattice. -/
 theorem map_frobeniusStalk_localLattice (A : RationalDifferenceConnection σ) (x : X) :
     (A.bundle.localLattice (σ.hom x)).map (A.frobeniusStalk x) =
       modifiedLattice A.connectionIso x := by
-  apply SetLike.coe_injective
-  rw [Submodule.map_coe, coe_frobeniusStalk, image_frobenius_localLattice]
+  rw [frobeniusStalk, Submodule.map_comp, ← localLattice_pullback_of_iso, modifiedLattice_def]
 
 /-- Frobenius preserves and reflects covers of stalk submodules. -/
-theorem map_frobeniusStalk_covBy_iff (A : RationalDifferenceConnection σ) (x : X)
+@[simp] theorem map_frobeniusStalk_covBy_iff (A : RationalDifferenceConnection σ) (x : X)
     (L M : Submodule (X.stalkSubring (σ.hom x)) ((genericFiber X).obj A.bundle).obj) :
-    L.map (A.frobeniusStalk x) ⋖ M.map (A.frobeniusStalk x) ↔ L ⋖ M := by
-  have h : Function.Bijective (A.frobeniusStalk x) := by
-    rw [coe_frobeniusStalk]
-    exact A.frobenius_bijective
-  exact apply_covBy_apply_iff (Submodule.orderIsoMapComapOfBijective _ h)
+    L.map (A.frobeniusStalk x) ⋖ M.map (A.frobeniusStalk x) ↔ L ⋖ M :=
+  apply_covBy_apply_iff (Submodule.orderIsoMapComapOfBijective _ (A.frobeniusStalk_bijective x))
 
 attribute [local instance] RingHomInvPair.of_ringEquiv RingHomInvPair.of_ringEquiv_symm in
-/-- Pulling the local lattice back along Frobenius gives a free full lattice at the successor. -/
-theorem free_and_isFullLattice_comap_frobeniusStalk (A : RationalDifferenceConnection σ) (x : X) :
-    let M := (A.bundle.localLattice x).comap (A.frobeniusStalk x)
-    Module.Free (X.stalkSubring (σ.hom x)) M ∧ M.IsFullLattice X.functionField := by
-  have h : Function.Bijective (A.frobeniusStalk x) := by
-    rw [coe_frobeniusStalk]
-    exact A.frobenius_bijective
-  let e := LinearEquiv.ofBijective (A.frobeniusStalk x) h
-  refine ⟨Module.Free.of_equiv (e.ofSubmodule' (A.bundle.localLattice x)).symm, ?_⟩
-  have hfg : ((A.bundle.localLattice x).comap (A.frobeniusStalk x)).FG := by
+/-- Frobenius preimages of free stalk submodules are free. -/
+instance free_comap_frobeniusStalk (A : RationalDifferenceConnection σ) (x : X)
+    (L : Submodule (X.stalkSubring x) ((genericFiber X).obj A.bundle).obj)
+    [Module.Free (X.stalkSubring x) L] :
+    Module.Free (X.stalkSubring (σ.hom x)) (L.comap (A.frobeniusStalk x)) := by
+  let e := LinearEquiv.ofBijective (A.frobeniusStalk x) (A.frobeniusStalk_bijective x)
+  exact Module.Free.of_equiv (e.ofSubmodule' L).symm
+
+/-- Frobenius preimages of full lattices are full lattices at the successor. -/
+instance isFullLattice_comap_frobeniusStalk (A : RationalDifferenceConnection σ) (x : X)
+    (L : Submodule (X.stalkSubring x) ((genericFiber X).obj A.bundle).obj)
+    [L.IsFullLattice X.functionField] :
+    (L.comap (A.frobeniusStalk x)).IsFullLattice X.functionField := by
+  have h := A.frobeniusStalk_bijective x
+  have hfg : (L.comap (A.frobeniusStalk x)).FG := by
     apply Submodule.fg_of_fg_map_injective _ h.injective
     rw [Submodule.map_comap_eq_of_surjective h.surjective]
     exact Submodule.IsLattice.fg X.functionField _
@@ -200,12 +208,16 @@ theorem covBy_connectionIso_iff_of_iso (A : RationalDifferenceConnection σ)
   let f : ((genericFiber X).obj B.bundle).obj ≃ₗ[X.stalkSubring x]
       ((genericFiber X).obj A.bundle).obj :=
     ((finiteProjectiveModules _).ι.mapIso u.symm).toLinearEquiv.restrictScalars (X.stalkSubring x)
-  have hB : (B.bundle.localLattice x).map f.toLinearMap = modifiedLattice u x :=
-    (modifiedLattice_def u x).symm
+  have hf : f.toLinearMap = u.inv.hom.hom.restrictScalars (X.stalkSubring x) := by
+    unfold f
+    rw [ModuleCat.fullSubcategory_toLinearEquiv_restrictScalars, Iso.symm_hom]
+  have hB : (B.bundle.localLattice x).map f.toLinearMap = modifiedLattice u x := by
+    rw [hf, modifiedLattice_def]
   have hM : (modifiedLattice B.connectionIso x).map f.toLinearMap =
       (modifiedLattice u (σ.hom x)).map (A.frobeniusStalk x) :=
     SetLike.coe_injective (by
-      rw [Submodule.map_coe, Submodule.map_coe, coe_frobeniusStalk]
+      rw [hf, Submodule.map_coe, LinearMap.coe_restrictScalars, Submodule.map_coe,
+        coe_frobeniusStalk]
       exact (image_frobenius_modifiedLattice e x).symm)
   let o := Submodule.orderIsoMapComap f
   exact ⟨by simpa only [o, Submodule.orderIsoMapComap_apply, hB, hM] using
@@ -214,6 +226,20 @@ theorem covBy_connectionIso_iff_of_iso (A : RationalDifferenceConnection σ)
     by simpa only [o, Submodule.orderIsoMapComap_apply, hB, hM] using
       (apply_covBy_apply_iff o (a := modifiedLattice B.connectionIso x)
         (b := B.bundle.localLattice x)).symm⟩
+
+/-- A rational isomorphism preserving the lattices at a point and its successor
+preserves simple zeros and poles at that point. -/
+theorem covBy_connectionIso_iff_of_modifiedLattice_eq (A : RationalDifferenceConnection σ)
+    {B : RationalDifferenceConnection σ}
+    (e : (toWithRationalHom σ).obj A ≅ (toWithRationalHom σ).obj B) {x : X}
+    (hx : modifiedLattice (WithRationalHom.fiberIso e) x = A.bundle.localLattice x)
+    (hs : modifiedLattice (WithRationalHom.fiberIso e) (σ.hom x) =
+      A.bundle.localLattice (σ.hom x)) :
+    (B.bundle.localLattice x ⋖ modifiedLattice B.connectionIso x ↔
+      A.bundle.localLattice x ⋖ modifiedLattice A.connectionIso x) ∧
+    (modifiedLattice B.connectionIso x ⋖ B.bundle.localLattice x ↔
+      modifiedLattice A.connectionIso x ⋖ A.bundle.localLattice x) := by
+  simpa only [hx, hs, map_frobeniusStalk_localLattice] using A.covBy_connectionIso_iff_of_iso e x
 
 section
 variable {A B : RationalDifferenceConnection σ}
@@ -231,6 +257,17 @@ theorem modifiedLattice_connectionIso_eq_iff (x : X) :
   rw [image_frobenius_modifiedLattice, modifiedLattice_def (WithRationalHom.fiberIso e),
     Submodule.map_coe, LinearMap.coe_restrictScalars, hi.injective.image_injective.eq_iff,
     SetLike.coe_set_eq]
+
+/-- Regularity of the target at a point prescribes the successor lattice as a
+Frobenius preimage in the source generic fiber. -/
+theorem modifiedLattice_connectionIso_eq_iff_eq_comap (x : X) :
+    modifiedLattice B.connectionIso x = B.bundle.localLattice x ↔
+      modifiedLattice (WithRationalHom.fiberIso e) (σ.hom x) =
+        (modifiedLattice (WithRationalHom.fiberIso e) x).comap (A.frobeniusStalk x) := by
+  rw [modifiedLattice_connectionIso_eq_iff e]
+  conv_rhs =>
+    rw [← SetLike.coe_set_eq, Submodule.comap_coe, coe_frobeniusStalk,
+      Set.eq_preimage_iff_image_eq A.frobenius_bijective]
 
 end
 

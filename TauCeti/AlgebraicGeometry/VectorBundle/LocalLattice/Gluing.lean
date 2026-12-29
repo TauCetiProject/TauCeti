@@ -402,6 +402,37 @@ theorem exists_forall_codimensionOnePoint_modifiedLattice_eq_iff [NoetherianSpac
   rw [modifiedLattice_def, Iso.symm_inv, ModuleCat.fullSubcategory_isoMk_restrictScalars,
     ← modelLattice_def, hF, hm]
 
+/-- On a Noetherian integral scheme of dimension at most one, a free full lattice at
+one point can be realized by a rational change leaving all other lattices unchanged. -/
+theorem exists_modifiedLattice_eq_of_isFullLattice [NoetherianSpace X]
+    (hX : topologicalKrullDim X ≤ 1) (a : X)
+    (M : Submodule (X.stalkSubring a) ((genericFiber X).obj E).obj)
+    [Module.Free (X.stalkSubring a) M] [M.IsFullLattice X.functionField] :
+    ∃ (F : FiniteLocallyFreeSheaf X) (g : (genericFiber X).obj E ≅ (genericFiber X).obj F),
+      modifiedLattice g a = M ∧ ∀ x ≠ a, modifiedLattice g x = E.localLattice x := by
+  classical
+  let L := Function.update E.localLattice a M
+  have hf : ∀ x : X, Module.Free (X.stalkSubring x) (L x) :=
+    (Function.forall_update_iff E.localLattice
+      (fun x N ↦ Module.Free (X.stalkSubring x) N)).mpr
+      ⟨inferInstance, fun _ _ ↦ inferInstance⟩
+  have hl : ∀ x, (L x).IsFullLattice X.functionField :=
+    (Function.forall_update_iff E.localLattice
+      (fun _ N ↦ N.IsFullLattice X.functionField)).mpr
+      ⟨inferInstance, fun _ _ ↦ inferInstance⟩
+  obtain ⟨F, f, h⟩ := exists_forall_modelLattice_eq_of_eventually_eq L E
+    (LinearEquiv.refl _ _) hX (by
+      filter_upwards [eventually_cofinite_ne a] with x hx
+      rw [modelLattice_refl]
+      exact Function.update_of_ne hx _ _)
+  let g := ((finiteProjectiveModules _).isoMk f.toModuleIso).symm
+  have hg (x : X) : modifiedLattice g x = L x := by
+    unfold g
+    rw [modifiedLattice_def, Iso.symm_inv, ModuleCat.fullSubcategory_isoMk_restrictScalars,
+      ← modelLattice_def, h x]
+  exact ⟨F, g, (hg a).trans (Function.update_self ..),
+    fun x hx ↦ (hg x).trans (Function.update_of_ne hx _ _)⟩
+
 end ModifiedLattices
 
 end FiniteLocallyFreeSheaf
