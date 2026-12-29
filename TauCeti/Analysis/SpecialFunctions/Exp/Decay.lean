@@ -53,7 +53,7 @@ theorem Complex.norm_exp_neg_mul_ofReal (a : ℂ) (r : ℝ) :
     ‖Complex.exp (-(a * r))‖ = Real.exp (-(a.re * r)) := by
   simp only [Complex.norm_exp, Complex.neg_re, Complex.re_mul_ofReal]
 
-/-- A complex exponential with nonpositive real rate has nonincreasing norm. -/
+/-- For `0 ≤ w.re`, the norm of `exp (-(w * t))` is nonincreasing in the real variable `t`. -/
 theorem Complex.antitone_norm_exp_neg_mul_ofReal {w : ℂ} (hw : 0 ≤ w.re) :
     Antitone (fun t : ℝ ↦ ‖Complex.exp (-(w * t))‖) := by
   intro x y h

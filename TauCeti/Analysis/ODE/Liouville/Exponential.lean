@@ -10,7 +10,8 @@ public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.Analysis.SpecialFunctions.Exp
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
-import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
+import TauCeti.Analysis.Asymptotics.Integration
+import TauCeti.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.Analysis.ODE.Liouville.Green
 import TauCeti.Analysis.SpecialFunctions.Complex.Exp.RealParameter
 import TauCeti.Analysis.SpecialFunctions.Exp.Decay
@@ -22,8 +23,8 @@ import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 # Exponential asymptotics of perturbed constant-coefficient equations
 
 Let `k ≠ 0` be complex and let `g` be continuous and integrable on the tails `(x, ∞)` of a ray
-`(a, ∞)`. Then the equation `v'' = (k² + g) v` has a solution, `C²` on a ray `(b, ∞)` with
-`b ≥ a`, such that `exp (k x) v(x) → 1` as `x → ∞`: the integrable perturbation `g` does not change
+`(a, ∞)`. Then the equation `v'' = (k² + g) v` has a solution, `C²` on `(a, ∞)`,
+such that `exp (k x) v(x) → 1` as `x → ∞`: the integrable perturbation `g` does not change
 the leading behaviour `exp (-k x)` of a solution of `v'' = k² v`.
 
 ## Main results
@@ -35,15 +36,17 @@ the leading behaviour `exp (-k x)` of a solution of `v'' = k² v`.
 For `0 ≤ re k` the solution is `v = exp (-k x) (1 + ε)` on all of `(a, ∞)`, where `ε` solves the
 Volterra integral equation
 
-  `ε(x) = ∫ₓ^∞ (exp (2k (x - t)) - 1) / 2 · Φ(t) (1 + ε(t)) dt`, `Φ = -g / k`,
+  `ε(x) = ∫ₓ^∞ (exp (2k (x - t)) - 1) / 2 · Φ(t) (1 + ε(t)) dt`, `Φ = -g / k`.
 
-whose kernel is bounded by `1`; `TauCeti.exists_volterra_solution_exp_sub_one` gives `ε` with
+With phase `ζ(x) = 2k x` and kernel bound `Q = 1`, `TauCeti.exists_liouvilleGreen_volterra`
+gives the split tail integrals and `ε` with
 `|ε(x)| ≤ exp (∫ₓ^∞ |Φ|) - 1 → 0`. Splitting the kernel writes `v` by variation of parameters as
 `exp (-k x) (1 - T / 2) + exp (k x) I / 2` with tail integrals `T` and `I`, which is
 differentiated twice directly, as in the proof of the Liouville–Green theorem
 `TauCeti.exists_liouvilleGreen_atTop`. For `re k < 0` the solution `u` for `-k`, with
 `exp (-k x) u(x) → 1`, is recessive, and reduction of order gives the dominant solution
-`v = -2k u ∫_b^x u⁻²`, whose normalization follows from dominated convergence.
+`v = -2k u ∫_b^x u⁻²`, whose normalization follows by integrating a little-o estimate.
+Existence and uniqueness for the linear equation extend this solution to `(a, ∞)`.
 
 ## References
 
@@ -97,19 +100,18 @@ private lemma hasDerivAt_variationOfParameters (hk : k ≠ 0) {G ε T I : ℝ �
   have hm : HasDerivAt (fun t : ℝ ↦ Complex.exp (-(k * t))) (-k * Complex.exp (-(k * x))) x := by
     simpa only [neg_mul] using Complex.hasDerivAt_exp_mul_ofReal (-k) x
   have hp := Complex.hasDerivAt_exp_mul_ofReal k x
-  have hT2 := (hT.div_const 2).const_sub 1
   have c : Complex.exp (-(k * x)) * Complex.exp (2 * k * x) = Complex.exp (k * x) := by
     rw [← Complex.exp_add]; ring_nf
   have d : Complex.exp (k * x) * Complex.exp (-(2 * k * x)) = Complex.exp (-(k * x)) := by
     rw [← Complex.exp_add]; ring_nf
-  have hkg : k * (gx / k) = gx := mul_div_cancel₀ _ hk
-  refine ⟨?_, ?_⟩
-  · convert (hm.mul hT2).add ((hp.mul hI).div_const 2) using 1
-    linear_combination (G x / 2) * d
-  · convert ((hm.const_mul (-k)).mul hT2).add (((hp.const_mul k).mul hI).div_const 2) using 1
-    linear_combination (k * Complex.exp (-(k * x))) * hG -
-      (Complex.exp (-(k * x)) * (1 + ε x)) * hkg - (gx * Complex.exp (-(k * x))) * hε -
-      (gx * I x / 2) * c + (k * G x / 2) * d
+  rw [hG] at hT hI
+  have hc : k ^ 2 + gx + k * -(gx / k) = k ^ 2 := by rw [mul_neg, mul_div_cancel₀ _ hk]; ring
+  refine hasDerivAt_liouvilleGreen_variationOfParameters (s := k)
+    hm hp ((hm.const_mul (-k)).congr_deriv ?_) ((hp.const_mul k).congr_deriv ?_)
+    c d ?_ hT hI hε
+  · rw [hc]; ring
+  · rw [hc]; ring
+  · rw [mul_assoc, d]; ring
 
 /-- **The solution for `0 ≤ re k`.** If `0 ≤ re k`, `k ≠ 0`, and `g` is continuous and integrable
 on the tails of `(a, ∞)`, then `v'' = (k² + g) v` has a solution on `(a, ∞)` with
@@ -129,7 +131,7 @@ lemma exists_solution_tendsto_exp_mul_of_nonneg_re (hk : k ≠ 0) (hkr : 0 ≤ k
   obtain ⟨ε, hεc, hεle, hint⟩ := exists_liouvilleGreen_volterra
     (ζ := fun v ↦ 2 * k * v) (Q := 1) (by fun_prop)
     ((Complex.antitone_norm_exp_neg_mul_ofReal (w := 2 * k) (by simpa using hkr)).antitoneOn _)
-    zero_le_one (fun _ _ _ hv ↦ norm_kernel_le hkr (le_of_lt hv)) hΦi
+    (fun _ _ _ hv ↦ norm_kernel_le hkr (le_of_lt hv)) hΦi
   simp only [one_mul, hΦn] at hεle
   set G : ℝ → ℂ := fun t ↦ Φ t * (1 + ε t)
   set T : ℝ → ℂ := fun t ↦ ∫ v in Ioi t, G v
@@ -166,86 +168,68 @@ lemma exists_solution_tendsto_exp_mul_of_nonneg_re (hk : k ≠ 0) (hkr : 0 ≤ k
 
 /-! ### The case `re k < 0`: reduction of order -/
 
-/-- The weighted primitive `exp (-2k x) ∫_b^x u⁻²` as an integral over `(0, ∞)` against the
-decaying exponential `exp (-2k t)`, with `A(t) = (exp (k t) u(t))⁻²` extended by `0` below `b`. -/
-private lemma integral_weighted_indicator_eq {b x : ℝ} (hx : b < x) (u : ℝ → ℂ) :
-    ∫ t in Ioi (0 : ℝ), Complex.exp (-(2 * k) * t) *
-        (Ici b).indicator (fun t : ℝ ↦ ((Complex.exp (k * t) * u t) ^ 2)⁻¹) (x - t) =
-      Complex.exp (-(2 * k) * x) * ∫ t in b..x, (u t ^ 2)⁻¹ := by
-  set E : ℝ → ℂ := fun t ↦ Complex.exp (-(2 * k) * t)
-  set A : ℝ → ℂ := fun t ↦ ((Complex.exp (k * t) * u t) ^ 2)⁻¹
-  have hi : (fun t ↦ E t * (Ici b).indicator A (x - t)) =
-      (Iic (x - b)).indicator (fun t ↦ E t * A (x - t)) := by
-    funext t
-    rw [← indicator_comp_right (fun t ↦ x - t), preimage_const_sub_Ici,
-      ← indicator_mul_right]
-    rfl
-  rw [hi, integral_indicator measurableSet_Iic, Measure.restrict_restrict measurableSet_Iic,
-    Iic_inter_Ioi, ← intervalIntegral.integral_of_le (sub_nonneg.mpr hx.le)]
-  have hsub := intervalIntegral.integral_comp_sub_left (fun y ↦ E (x - y) * A y)
-    (a := 0) (b := x - b) x
-  simp only [sub_sub_cancel, sub_zero] at hsub
-  rw [hsub, ← intervalIntegral.integral_const_mul]
-  refine intervalIntegral.integral_congr fun y _ ↦ ?_
-  have hfactor : E (x - y) * (Complex.exp (k * y) ^ 2)⁻¹ = E x := by
-    simp only [E, ← Complex.exp_natCast_mul, ← Complex.exp_neg, ← Complex.exp_add]
-    push_cast
-    ring_nf
-  simp only [A, mul_pow, mul_inv_rev]
-  linear_combination ((u y ^ 2)⁻¹) * hfactor
+open Asymptotics
 
-/-- Suppose `0 < re k`, `u` is measurable on `[b, ∞)` and `(exp (k t) u(t))⁻²` is bounded
-there. If `exp (k t) u(t) → 1`, the weighted primitive
-`exp (-2k x) ∫_b^x u⁻²` tends to `(2k)⁻¹`. -/
-lemma tendsto_weighted_primitive {b : ℝ} (hk : 0 < k.re) {u : ℝ → ℂ} {M : ℝ}
-    (hum : Measurable ((Ici b).domRestrict u))
-    (hb : ∀ t ≥ b, ‖((Complex.exp (k * t) * u t) ^ 2)⁻¹‖ ≤ M)
+/-- For `0 < re k`, an error negligible compared to `exp (2k x)` remains so after
+integration from a fixed base point. -/
+private lemma isLittleO_primitive_exp {b : ℝ} (hk : 0 < k.re) {f : ℝ → ℂ}
+    (h : f =o[atTop] fun t : ℝ ↦ Complex.exp (2 * k * t)) :
+    (fun x ↦ ∫ t in b..x, f t) =o[atTop] fun t : ℝ ↦ Complex.exp (2 * k * t) := by
+  have hp : 0 < 2 * k.re := by positivity
+  have ht := Real.tendsto_exp_atTop.comp (tendsto_id.const_mul_atTop hp)
+  have he (x : ℝ) : ‖Complex.exp (2 * k * x)‖ = Real.exp (2 * k.re * x) := by
+    simp [Complex.norm_exp]
+  have hi (x : ℝ) := integral_exp_mul (a := b) (b := x) hp.ne'
+  have hg : Tendsto (fun x ↦ ∫ t in b..x, Real.exp (2 * k.re * t)) atTop atTop := by
+    simpa only [hi, sub_eq_add_neg, Function.comp_def, id] using
+      (tendsto_atTop_add_const_right atTop (-(Real.exp (2 * k.re * b))) ht).atTop_div_const hp
+  have hc : (fun _ : ℝ ↦ Real.exp (2 * k.re * b)) =O[atTop] fun x ↦ Real.exp (2 * k.re * x) :=
+    (isLittleO_const_left.2 (Or.inr (tendsto_norm_atTop_atTop.comp ht))).isBigO
+  rw [← isLittleO_norm_right] at h ⊢
+  simp only [he] at h ⊢
+  refine (h.intervalIntegral_of_tendsto_atTop (.of_forall fun _ ↦ (Real.exp_pos _).le)
+    hg).trans_isBigO ?_
+  simp only [hi, div_eq_inv_mul]
+  exact ((isBigO_refl _ _).sub hc).const_mul_left _
+
+/-- If `0 < re k`, `u⁻²` is continuous on `[b, ∞)` and `exp (k t) u(t) → 1`, then
+the weighted primitive `exp (-2k x) ∫_b^x u⁻²` tends to `(2k)⁻¹`. -/
+lemma tendsto_weighted_primitive {b : ℝ} (hk : 0 < k.re) {u : ℝ → ℂ}
+    (hu : ContinuousOn (fun t ↦ (u t ^ 2)⁻¹) (Ici b))
     (ha : Tendsto (fun t : ℝ ↦ Complex.exp (k * t) * u t) atTop (𝓝 1)) :
     Tendsto (fun x : ℝ ↦ Complex.exp (-(2 * k) * x) * ∫ t in b..x, (u t ^ 2)⁻¹)
       atTop (𝓝 (2 * k)⁻¹) := by
-  set A : ℝ → ℂ := fun t ↦ ((Complex.exp (k * t) * u t) ^ 2)⁻¹
-  set F : ℝ → ℂ := (Ici b).indicator A
-  set E : ℝ → ℂ := fun t ↦ Complex.exp (-(2 * k) * t)
-  have hM : 0 ≤ M := (norm_nonneg _).trans (hb b le_rfl)
-  have hFm : Measurable F := by
-    apply measurable_of_restrict_of_restrict_compl measurableSet_Ici
-    · have h : (Ici b).domRestrict F = (Ici b).domRestrict A :=
-        funext fun t ↦ indicator_of_mem t.property A
-      rw [h]
-      exact ((Measurable.mul (by fun_prop : Measurable fun t : Ici b ↦
-        Complex.exp (k * (t : ℝ))) hum).pow_const 2).inv
-    · have h : (Ici b)ᶜ.domRestrict F = fun _ ↦ 0 :=
-        funext fun t ↦ indicator_of_notMem t.property A
-      rw [h]
-      exact measurable_const
-  have hFa : Tendsto F atTop (𝓝 1) := by
-    have hlim : Tendsto A atTop (𝓝 1) := by simpa [A] using (ha.pow 2).inv₀ (by norm_num)
-    refine hlim.congr' ?_
-    filter_upwards [Ici_mem_atTop b] with t ht using (indicator_of_mem ht A).symm
-  have hFn (t : ℝ) : ‖F t‖ ≤ M := by
-    by_cases ht : t ∈ Ici b
-    · simpa [F, ht, A] using hb t ht
-    · simpa [F, ht] using hM
-  have hk' : (-(2 * k)).re < 0 := by simp; linarith
-  have hE := integrableOn_exp_mul_complex_Ioi hk' 0
-  have hlim : Tendsto (fun x : ℝ ↦ ∫ t in Ioi 0, E t * F (x - t))
-      atTop (𝓝 (∫ t in Ioi 0, E t)) := by
-    refine tendsto_integral_filter_of_dominated_convergence (fun t ↦ ‖E t‖ * M)
-      (Eventually.of_forall fun x ↦ ?_) (Eventually.of_forall fun x ↦ ?_)
-      (hE.norm.mul_const _) (Eventually.of_forall fun t ↦ ?_)
-    · exact (Measurable.mul (by fun_prop : Measurable E)
-        (hFm.comp (measurable_const.sub measurable_id))).aestronglyMeasurable
-    · exact Eventually.of_forall fun t ↦ by
-        rw [norm_mul]
-        exact mul_le_mul_of_nonneg_left (hFn _) (norm_nonneg _)
-    · simpa [sub_eq_add_neg] using
-        (hFa.comp (tendsto_atTop_add_const_right _ (-t) tendsto_id)).const_mul (E t)
-  have hvalue : (∫ t in Ioi 0, E t) = (2 * k)⁻¹ := by
-    simpa [E, div_eq_mul_inv] using integral_exp_mul_complex_Ioi hk' 0
-  rw [hvalue] at hlim
-  refine hlim.congr' ?_
-  filter_upwards [eventually_gt_atTop b] with x hx
-  exact integral_weighted_indicator_eq hx u
+  let E (t : ℝ) := Complex.exp (2 * k * t)
+  have hn (t : ℝ) : E t ≠ 0 := Complex.exp_ne_zero _
+  have hk2 : 2 * k ≠ 0 := by
+    intro h
+    have := congrArg Complex.re h
+    simp at this
+    linarith
+  have h : (fun t ↦ (u t ^ 2)⁻¹ - E t) =o[atTop] E := by
+    refine isLittleO_of_tendsto (fun t ht ↦ (hn t ht).elim) ?_
+    have hl := ((ha.pow 2).inv₀ (by norm_num)).sub_const 1
+    simp only [one_pow, inv_one, sub_self] at hl
+    refine hl.congr fun t ↦ ?_
+    rw [sub_div, div_self (hn t), mul_pow, mul_inv_rev, div_eq_mul_inv]
+    simp only [E, ← Complex.exp_natCast_mul, Nat.cast_ofNat, mul_assoc]
+  have ht : Tendsto (fun t ↦ ‖E t‖) atTop atTop := by
+    simp only [E, Complex.norm_exp, Complex.re_mul_ofReal]
+    exact Real.tendsto_exp_atTop.comp (tendsto_id.const_mul_atTop (by simpa using hk))
+  have hc : (fun _ : ℝ ↦ E b / (2 * k)) =o[atTop] E := isLittleO_const_left.2 (Or.inr ht)
+  have hl := ((isLittleO_primitive_exp (b := b) hk h).sub hc).tendsto_div_nhds_zero
+  rw [← zero_add (2 * k)⁻¹]
+  refine (hl.add_const _).congr' ?_
+  filter_upwards [eventually_ge_atTop b] with x hx
+  have hi : IntervalIntegrable (fun t ↦ (u t ^ 2)⁻¹) volume b x :=
+    (hu.mono (show uIcc b x ⊆ Ici b by
+      rw [uIcc_of_le hx]; exact Icc_subset_Ici_self)).intervalIntegrable
+  have he : Continuous E := by unfold E; fun_prop
+  rw [intervalIntegral.integral_sub hi (he.intervalIntegrable _ _), neg_mul, Complex.exp_neg]
+  unfold E
+  rw [integral_exp_mul_complex hk2]
+  field_simp
+  ring
 
 /-- **Reduction of order.** If `0 < re k` and `u` solves `u'' = (k² + g) u` on `(a, ∞)` with
 `exp (k x) u(x) → 1`, then for some `b > a` the function `w = 2k u ∫_b^x u⁻²` solves the same
@@ -261,12 +245,8 @@ lemma exists_dominant (hk : 0 < k.re) {u u' : ℝ → ℂ}
       Tendsto (fun x : ℝ ↦ Complex.exp (-k * x) * (2 * k * (u x * ∫ t in b..x, (u t ^ 2)⁻¹)))
         atTop (𝓝 1) := by
   have hn : ∀ᶠ t : ℝ in atTop, Complex.exp (k * t) * u t ≠ 0 := ha.eventually_ne one_ne_zero
-  have hb : ∀ᶠ t : ℝ in atTop, ‖((Complex.exp (k * t) * u t) ^ 2)⁻¹‖ ≤ 2 := by
-    have ht : Tendsto (fun t : ℝ ↦ ‖((Complex.exp (k * t) * u t) ^ 2)⁻¹‖) atTop (𝓝 1) := by
-      simpa using ((ha.pow 2).inv₀ (by norm_num)).norm
-    exact (ht.eventually_lt_const (by norm_num)).mono fun _ h ↦ h.le
-  obtain ⟨b, hb⟩ := eventually_atTop.1 (hn.and (hb.and (eventually_gt_atTop a)))
-  have hb2 := (hb b le_rfl).2.2
+  obtain ⟨b, hb⟩ := eventually_atTop.1 (hn.and (eventually_gt_atTop a))
+  have hb2 := (hb b le_rfl).2
   have h0 (x : ℝ) (hx : b ≤ x) : u x ≠ 0 := right_ne_zero_of_mul (hb x hx).1
   set J : ℝ → ℂ := fun x ↦ ∫ t in b..x, (u t ^ 2)⁻¹
   have huc : ContinuousOn u (Ici b) := fun x hx ↦
@@ -291,8 +271,7 @@ lemma exists_dominant (hk : 0 < k.re) {u u' : ℝ → ℂ}
     · rw [hinv]
     · rw [div_eq_mul_inv]
       ring
-  · have hw := tendsto_weighted_primitive hk (M := 2) huc.domRestrict.measurable
-      (fun x hx ↦ (hb x hx).2.1) ha
+  · have hw := tendsto_weighted_primitive hk hcc ha
     have h := (ha.mul hw).const_mul (2 * k)
     rw [show 2 * k * (1 * (2 * k)⁻¹) = 1 by field_simp] at h
     refine h.congr fun x ↦ ?_
@@ -311,33 +290,40 @@ variable {a : ℝ} {k : ℂ} {g : ℝ → ℂ}
 
 /-- **Exponential normalization at infinity.** Let `k ≠ 0` be complex and let `g` be continuous
 on `(a, ∞)` and integrable on `(x, ∞)` for every `x > a`. Then the equation `v'' = (k² + g) v`
-has a solution `v`, `C²` on a ray `(b, ∞)` with `b ≥ a`, such that `exp (k x) v(x) → 1` as
-`x → ∞`. For `0 ≤ re k` one may take `b = a`. -/
+has a solution `v`, `C²` on `(a, ∞)`, such that `exp (k x) v(x) → 1` as
+`x → ∞`. -/
 theorem exists_solution_tendsto_exp_mul (hk : k ≠ 0)
     (hgc : ContinuousOn g (Ioi a))
     (hgi : ∀ x ∈ Ioi a, IntegrableOn g (Ioi x)) :
-    ∃ b ≥ a, (0 ≤ k.re → b = a) ∧ ∃ v : ℝ → ℂ, ContDiffOn ℝ 2 v (Ioi b) ∧
-      (∀ x ∈ Ioi b, iteratedDeriv 2 v x = (k ^ 2 + g x) * v x) ∧
+    ∃ v : ℝ → ℂ, ContDiffOn ℝ 2 v (Ioi a) ∧
+      (∀ x ∈ Ioi a, iteratedDeriv 2 v x = (k ^ 2 + g x) * v x) ∧
       Tendsto (fun x : ℝ ↦ Complex.exp (k * x) * v x) atTop (𝓝 1) := by
-  obtain ⟨b, hba, heq, v, v', hv, hlim⟩ :
-      ∃ b ≥ a, (0 ≤ k.re → b = a) ∧ ∃ v v' : ℝ → ℂ,
+  obtain ⟨b, hba, v, v', hv, hlim⟩ :
+      ∃ b ≥ a, ∃ v v' : ℝ → ℂ,
       (∀ x ∈ Ioi b, HasDerivAt v (v' x) x ∧ HasDerivAt v' ((k ^ 2 + g x) * v x) x) ∧
       Tendsto (fun x : ℝ ↦ Complex.exp (k * x) * v x) atTop (𝓝 1) := by
     rcases le_or_gt 0 k.re with hkr | hkr
     · obtain ⟨v, v', hv, -, hlim⟩ :=
         exists_solution_tendsto_exp_mul_of_nonneg_re hk hkr hgc hgi
-      exact ⟨a, le_rfl, fun _ ↦ rfl, v, v', hv, hlim⟩
+      exact ⟨a, le_rfl, v, v', hv, hlim⟩
     · -- The solution for `-k` is recessive; reduction of order gives the dominant one.
       have hneg : 0 < (-k).re := by simpa using hkr
       obtain ⟨u, u', hu, -, ha⟩ :=
         exists_solution_tendsto_exp_mul_of_nonneg_re (neg_ne_zero.2 hk) hneg.le hgc hgi
       obtain ⟨b, hb, hw, hwlim⟩ := exists_dominant hneg (by simpa using hu) ha
-      exact ⟨b, hb.le, fun h ↦ (hkr.not_ge h).elim, _, _,
+      exact ⟨b, hb.le, _, _,
         fun x hx ↦ by simpa only [neg_sq] using hw x hx,
         by simpa only [neg_neg] using hwlim⟩
   have hsub : Ioi b ⊆ Ioi a := Ioi_subset_Ioi hba
   obtain ⟨hc, hd⟩ := contDiffOn_two_of_hasDerivAt (q := fun x ↦ k ^ 2 + g x) isOpen_Ioi
     (continuousOn_const.add (hgc.mono hsub)) (fun x hx ↦ (hv x hx).1) fun x hx ↦ (hv x hx).2
-  exact ⟨b, hba, heq, v, hc, hd, hlim⟩
+  have hq : ContinuousOn (fun x ↦ k ^ 2 + g x) (Ioi a) := continuousOn_const.add hgc
+  have ht : b + 1 ∈ Ioi b := by simp
+  obtain ⟨w, hw, hwq, h₀, h₁⟩ := exists_contDiffOn_iteratedDeriv_eq_mul isOpen_Ioi
+    ordConnected_Ioi hq (hsub ht) (v (b + 1)) (deriv v (b + 1))
+  have he := eqOn_of_iteratedDeriv_eq_mul isOpen_Ioi ordConnected_Ioi (hq.mono hsub)
+    (hw.mono hsub) (fun x hx ↦ hwq x (hsub hx)) hc hd ht h₀ h₁
+  refine ⟨w, hw, hwq, hlim.congr' ?_⟩
+  filter_upwards [eventually_gt_atTop b] with x hx using congrArg (_ * ·) (he hx).symm
 
 end TauCeti

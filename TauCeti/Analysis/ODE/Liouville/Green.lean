@@ -55,6 +55,8 @@ Variation of parameters turns the equation for `ε` into the Volterra integral e
 
 whose kernel is bounded by `1/2` because `ξ` is increasing. Both the solution and its sharp
 bound `|ε| ≤ exp(V / 2) - 1` follow from `TauCeti.exists_volterra_solution_exp_sub_one`.
+`TauCeti.exists_liouvilleGreen_volterra` handles continuous complex phases `ζ` with nondecreasing
+real part and kernel bound `Q`. Here we take `ζ = 2ξ` and `Q = 1/2`.
 Writing the solution as
 `ε = e^{2ξ} I / 2 - T / 2` with the tail integrals `T = ∫ₓ^∞ Φ (1 + ε)` and
 `I = ∫ₓ^∞ e^{-2ξ} Φ (1 + ε)`, the function `w₂ = y_- (1 - T / 2) + y_+ I / 2` is differentiated
@@ -173,7 +175,6 @@ We give the equation split into two integrable tails and the bound
 lemma exists_liouvilleGreen_volterra {ζ Φ : ℝ → ℂ} {a Q : ℝ}
     (hζc : ContinuousOn ζ (Ioi a))
     (hm : AntitoneOn (fun v ↦ ‖Complex.exp (-ζ v)‖) (Ioi a))
-    (hQ : 0 ≤ Q)
     (hK : ∀ x ∈ Ioi a, ∀ v ∈ Ioi x, ‖(Complex.exp (ζ x - ζ v) - 1) / 2‖ ≤ Q)
     (hΦi : ∀ x ∈ Ioi a, IntegrableOn Φ (Ioi x)) :
     ∃ ε : ℝ → ℂ, ContinuousOn ε (Ioi a) ∧
@@ -183,6 +184,8 @@ lemma exists_liouvilleGreen_volterra {ζ Φ : ℝ → ℂ} {a Q : ℝ}
         ε x = Complex.exp (ζ x) / 2 *
           (∫ v in Ioi x, Complex.exp (-ζ v) * (Φ v * (1 + ε v))) -
           (∫ v in Ioi x, Φ v * (1 + ε v)) / 2 := by
+  have hQ : 0 ≤ Q := (norm_nonneg _).trans
+    (hK (a + 1) (by simp) (a + 1 + 1) (by simp))
   let K (x v : ℝ) := (Complex.exp (ζ x - ζ v) - 1) / 2
   have hKm (x : ℝ) (hx : a < x) : AEStronglyMeasurable (K x) (volume.restrict (Ioi x)) := by
     have h : ContinuousOn ζ (Ioi x) := hζc.mono (Ioi_subset_Ioi hx.le)
@@ -241,6 +244,32 @@ private lemma norm_exp_mul_integral_le {ξ : ℝ → ℝ} {Φ ε : ℝ → ℂ} 
         mul_le_mul he (norm_mul_one_add_le (hεle v hv)) (norm_nonneg _) zero_le_one
     _ = _ := by ring
 
+/-- Variation of parameters for Liouville–Green approximants. At `x`, suppose the two
+approximants solve `y'' = (q + s Φ) y`, their ratio is encoded by `p = m E`, and
+`p' D - m' = 2 s m` with `p D = m`. The split Volterra tails `T, I` with the indicated
+derivatives then give a solution of `W'' = q W` at that point. -/
+lemma hasDerivAt_liouvilleGreen_variationOfParameters
+    {m p m' p' T I : ℝ → ℂ} {x : ℝ} {q s Φ ε E D : ℂ}
+    (hm : HasDerivAt m (m' x) x) (hp : HasDerivAt p (p' x) x)
+    (hm' : HasDerivAt m' ((q + s * Φ) * m x) x)
+    (hp' : HasDerivAt p' ((q + s * Φ) * p x) x)
+    (he : m x * E = p x) (hd : p x * D = m x)
+    (hs : p' x * D - m' x = 2 * s * m x)
+    (hT : HasDerivAt T (-(Φ * (1 + ε))) x)
+    (hI : HasDerivAt I (-(D * (Φ * (1 + ε)))) x)
+    (hε : ε = E / 2 * I x - T x / 2) :
+    HasDerivAt (fun t ↦ m t * (1 - T t / 2) + p t * I t / 2)
+      (m' x * (1 - T x / 2) + p' x * I x / 2) x ∧
+    HasDerivAt (fun t ↦ m' t * (1 - T t / 2) + p' t * I t / 2)
+      (q * (m x * (1 - T x / 2) + p x * I x / 2)) x := by
+  have ht := (hT.div_const 2).const_sub 1
+  constructor
+  · convert (hm.mul ht).add ((hp.mul hI).div_const 2) using 1
+    linear_combination (Φ * (1 + ε) / 2) * hd
+  · convert (hm'.mul ht).add ((hp'.mul hI).div_const 2) using 1
+    linear_combination (Φ * (1 + ε) / 2) * hs + (s * Φ * m x) * hε +
+      (s * Φ * I x / 2) * he
+
 /-- **Variation of parameters.** With `q = f^{-1/4}` and `y_σ = q e^{σξ}`, let `T` and `I` have
 derivatives `-Φ (1 + ε)` and `-e^{-2ξ} Φ (1 + ε)` at `x`, where
 `Φ = q q'' - g f^{-1/2}` and `ε = e^{2ξ} I / 2 - T / 2` at `x`. Then
@@ -270,10 +299,10 @@ private lemma hasDerivAt_variationOfParameters {f ξ : ℝ → ℝ} {g Φ ε T I
   obtain ⟨hp1, hp2⟩ := hasDerivAt_approximant hf hf0 hξ (σ := 1) (by norm_num) hx
   have hfx := hf0 x hx
   -- Real identities at `x`, transported to `ℂ`.
-  have k1 : f x ^ (1 / 4 : ℝ) * f x ^ (-(1 / 4) : ℝ) = 1 := by
+  have k1 : √(f x) * f x ^ (-(1 / 4) : ℝ) = f x ^ (1 / 4 : ℝ) := by
+    rw [Real.sqrt_eq_rpow, ← Real.rpow_add hfx]; norm_num
+  have k2 : f x ^ (1 / 4 : ℝ) * f x ^ (-(1 / 4) : ℝ) = 1 := by
     rw [← Real.rpow_add hfx]; norm_num
-  have k2 : f x ^ (1 / 4 : ℝ) * (√(f x))⁻¹ = f x ^ (-(1 / 4) : ℝ) := by
-    rw [Real.sqrt_eq_rpow, ← Real.rpow_neg hfx.le, ← Real.rpow_add hfx]; norm_num
   have k3 : Real.exp (-1 * ξ x) * Real.exp (2 * ξ x) = Real.exp (1 * ξ x) := by
     rw [← Real.exp_add]; ring_nf
   have k4 : Real.exp (1 * ξ x) * Real.exp (-(2 * ξ x)) = Real.exp (-1 * ξ x) := by
@@ -283,26 +312,25 @@ private lemma hasDerivAt_variationOfParameters {f ξ : ℝ → ℝ} {g Φ ε T I
   have c3 := congrArg ((↑) : ℝ → ℂ) k3
   have c4 := congrArg ((↑) : ℝ → ℂ) k4
   push_cast at c1 c2 c3 c4
-  refine ⟨?_, ?_⟩
-  · convert (hm1.ofReal_comp.mul (HasDerivAt.const_sub 1 (hT.div_const 2))).add
-      ((hp1.ofReal_comp.mul hI).div_const 2) using 1
+  have hcoeff : (↑(f x) + g x + ↑√(f x) * Φ x) * ↑(f x ^ (-(1 / 4) : ℝ)) =
+      ↑(iteratedDeriv 2 (fun t ↦ f t ^ (-(1 / 4) : ℝ)) x + f x ^ (-(1 / 4) : ℝ) * f x) := by
+    rw [hΦ, mul_sub, mul_div_cancel₀ _ (by positivity : (↑√(f x) : ℂ) ≠ 0)]
     push_cast
-    linear_combination (↑(f x ^ (-(1 / 4) : ℝ)) * (Φ x * (1 + ε x)) / 2) * c4
-  · convert (hm2.ofReal_comp.mul (HasDerivAt.const_sub 1 (hT.div_const 2))).add
-      ((hp2.ofReal_comp.mul hI).div_const 2) using 1
-    rw [hε, hΦ]
-    push_cast
-    set Q : ℂ := ↑(f x ^ (-(1 / 4) : ℝ))
-    set Q2 : ℂ := ↑(iteratedDeriv 2 (fun t ↦ f t ^ (-(1 / 4) : ℝ)) x)
-    set D : ℂ := ↑(deriv (fun t ↦ f t ^ (-(1 / 4) : ℝ)) x)
-    set M : ℂ := ↑(f x ^ (1 / 4 : ℝ))
-    set em := Complex.exp (-1 * ↑(ξ x))
-    set ep := Complex.exp (1 * ↑(ξ x))
-    set e2p := Complex.exp (2 * ↑(ξ x))
-    set G := (Q * Q2 - g x / ↑√(f x)) * (1 + (e2p / 2 * I x - T x / 2))
-    linear_combination (Q2 * (em * (1 - T x / 2) + ep * I x / 2)) * c1 -
-      (g x * (em * (1 - T x / 2) + ep * I x / 2)) * c2 +
-      (M * (Q * Q2 - g x / ↑√(f x)) * I x / 2) * c3 + (G / 2 * (D + M)) * c4
+    set Q := (↑(f x ^ (-(1 / 4) : ℝ)) : ℂ)
+    set Q2 := (↑(iteratedDeriv 2 (fun t ↦ f t ^ (-(1 / 4) : ℝ)) x) : ℂ)
+    linear_combination Q * Q2 * c1 + Q2 * c2
+  refine hasDerivAt_liouvilleGreen_variationOfParameters (s := ↑√(f x))
+    hm1.ofReal_comp hp1.ofReal_comp (hm2.ofReal_comp.congr_deriv ?_)
+    (hp2.ofReal_comp.congr_deriv ?_) ?_ ?_ ?_ hT hI hε
+  · rw [Complex.ofReal_mul, Complex.ofReal_mul, ← mul_assoc, hcoeff]
+  · rw [Complex.ofReal_mul, Complex.ofReal_mul, ← mul_assoc, hcoeff]
+  · push_cast
+    rw [mul_assoc, c3]
+  · push_cast
+    rw [mul_assoc, c4]
+  · push_cast
+    rw [mul_assoc, c4]
+    linear_combination -2 * Complex.exp (-1 * ↑(ξ x)) * c1
 
 /-- **The Liouville–Green solution.** If `ε = e^{2ξ} I / 2 - T / 2` on `(a, ∞)`, where `T` and
 `I` have derivatives `-Φ (1 + ε)` and `-e^{-2ξ} Φ (1 + ε)` there, then
@@ -399,7 +427,7 @@ theorem exists_liouvilleGreen_atTop {f ξ : ℝ → ℝ} {g Φ : ℝ → ℂ} {a
     (ζ := fun v ↦ ↑(2 * ξ v : ℝ)) (Q := 1 / 2) (by fun_prop)
     (fun x hx v hv hxv ↦ by
       simp only [Complex.norm_exp, Complex.neg_re, Complex.ofReal_re, Real.exp_le_exp]
-      linarith [hξm hx hv hxv]) (by norm_num)
+      linarith [hξm hx hv hxv])
     (fun x hx v hv ↦ by
       simpa only [mul_sub, Complex.ofReal_div, Complex.ofReal_sub, Complex.ofReal_exp,
         Complex.ofReal_one, Complex.ofReal_ofNat] using norm_liouvilleGreen_kernel_le hξm hx
