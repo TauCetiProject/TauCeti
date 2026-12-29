@@ -20,9 +20,9 @@ local homology vanishes in those degrees. The neck is the embedded punctured coo
 homotopy equivalent to a sphere of dimension `n - 1`; its homology vanishes in degrees `k` and
 `k - 1` when `2 ≤ k` and `k`, `k + 1` differ from `n`, so the existing Mayer–Vietoris sum map is
 an isomorphism. The two native inclusions into the connected sum then give its marked direct sum
-`Hₖ(M; A) × Hₖ(N; A) ≃ Hₖ(M # N; A)` for any ring `R` and `R`-module `A`
-(`TauCeti.ConnectedSum.singularHomologyEquiv`); the vanishing and isomorphism statements hold
-with coefficients in any abelian category.
+`Hₖ(M; A) × Hₖ(N; A) ≃ Hₖ(M # N; A)` for any ring `R` and `R`-module `A` in the universe of the
+spaces (`TauCeti.ConnectedSum.singularHomologyEquiv`); the vanishing and isomorphism statements
+hold with coefficients in any abelian category.
 No simple-connectivity, compactness, orientation, or precomputed splitting is assumed.
 
 The integral second homology is the case `k = 2`, `A = ℤ`, where the conditions reduce to
@@ -41,20 +41,20 @@ noncomputable section
 
 open CategoryTheory Limits AlgebraicTopology Set Topology
 
-universe u v
+universe u v w
 
 namespace TauCeti.ConnectedSum
 
 section Puncture
 
-variable {E M : Type} [NormedAddCommGroup E] [NormedSpace ℝ E]
+variable {E M : Type w} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [TopologicalSpace M] [T1Space M]
 
 /-- Removing the centre of an open coordinate ball preserves singular homology in every degree `k`
 such that the local homology vanishes in degrees `k` and `k + 1`, that is, `k` and `k + 1` differ
 from the dimension. The map is the native puncture inclusion, as obtained from the local-homology
 pair sequence. -/
-theorem isIso_singularHomologyMap_puncture {C : Type u} [Category.{v} C] [HasCoproducts.{0} C]
+theorem isIso_singularHomologyMap_puncture {C : Type u} [Category.{v} C] [HasCoproducts.{w} C]
     [Abelian C] (R : C) {k : ℕ} (hE : 0 < Module.finrank ℝ E) (hk : k ≠ Module.finrank ℝ E)
     (hk' : k + 1 ≠ Module.finrank ℝ E) {e : E → M} (he : IsOpenEmbedding e) :
     IsIso (((singularHomologyFunctor C k).obj R).map
@@ -75,7 +75,7 @@ theorem isIso_singularHomologyMap_puncture {C : Type u} [Category.{v} C] [HasCop
   rw [singularHomologyFunctor_obj_map, coe_puncture]
   simpa only [singularHomologyFunctor_obj_obj_eq_toSSet_homology] using hi
 
-variable (R : Type*) [Ring R] (A : Type) [AddCommGroup A] [Module R A]
+variable (R : Type*) [Ring R] (A : Type w) [AddCommGroup A] [Module R A]
 
 /-- The puncture-to-summand identification in degree `k` with coefficients in `A`: the homology
 map of the inclusion. -/
@@ -84,7 +84,7 @@ def singularHomologyPunctureEquiv {k : ℕ} (hE : 0 < Module.finrank ℝ E)
     {e : E → M} (he : IsOpenEmbedding e) :
     singularHomologyModule R A (puncture e) k ≃ₗ[R] singularHomologyModule R A M k :=
   letI := isIso_singularHomologyMap_puncture (ModuleCat.of R A) hE hk hk' he
-  (asIso (((singularHomologyFunctor (ModuleCat R) k).obj (ModuleCat.of R A)).map
+  (asIso (((singularHomologyFunctor (ModuleCat.{w} R) k).obj (ModuleCat.of R A)).map
       (TopCat.ofHom (ContinuousMap.subtypeVal (puncture e : Set M))))).toLinearEquiv
 
 /-- The puncture equivalence applies the actual inclusion-induced map. -/
@@ -93,19 +93,21 @@ theorem singularHomologyPunctureEquiv_apply {k : ℕ} (hE : 0 < Module.finrank �
     (hk : k ≠ Module.finrank ℝ E) (hk' : k + 1 ≠ Module.finrank ℝ E)
     {e : E → M} (he : IsOpenEmbedding e) (x : singularHomologyModule R A (puncture e) k) :
     singularHomologyPunctureEquiv R A hE hk hk' he x =
-      (((singularHomologyFunctor (ModuleCat R) k).obj (ModuleCat.of R A)).map
+      (((singularHomologyFunctor (ModuleCat.{w} R) k).obj (ModuleCat.of R A)).map
         (TopCat.ofHom (ContinuousMap.subtypeVal (puncture e : Set M)))).hom x := by
   simp only [singularHomologyPunctureEquiv, Iso.toLinearEquiv_apply, asIso_hom]
 
 end Puncture
 
-variable {E M N : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+section General
+
+variable {E M N : Type w} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   [TopologicalSpace M] [T1Space M] [TopologicalSpace N] [T1Space N]
   {e₁ : E → M} {e₂ : E → N}
 
 section Neck
 
-variable {C : Type u} [Category.{v} C] [HasCoproducts.{0} C] [Abelian C] (R : C)
+variable {C : Type u} [Category.{v} C] [HasCoproducts.{w} C] [Abelian C] (R : C)
 
 /-- The homology of the native neck vanishes in every positive degree other than its sphere
 dimension. The fundamental group uses the same punctured coordinate-space overlap. -/
@@ -186,7 +188,7 @@ end Neck
 
 section Splitting
 
-variable (R : Type*) [Ring R] (A : Type) [AddCommGroup A] [Module R A] {k : ℕ}
+variable (R : Type*) [Ring R] (A : Type w) [AddCommGroup A] [Module R A] {k : ℕ}
 
 /-- The actual two punctured-summand maps give the degree-`k` homology of the native connected
 sum, for `2 ≤ k` with `k` and `k + 1` different from the dimension. This is the native
@@ -197,7 +199,7 @@ def puncturedSingularHomologyEquiv (hE : 0 < Module.finrank ℝ E) (hk : 2 ≤ k
     (singularHomologyModule R A (puncture e₁) k ×
       singularHomologyModule R A (puncture e₂) k) ≃ₗ[R]
         singularHomologyModule R A (TauCeti.ConnectedSum e₁ e₂) k :=
-  let F := (singularHomologyFunctor (ModuleCat R) k).obj (ModuleCat.of R A)
+  let F := (singularHomologyFunctor (ModuleCat.{w} R) k).obj (ModuleCat.of R A)
   letI := isIso_singularHomologyDesc (ModuleCat.of R A) hE hk hkn hk' h₁ h₂
   ((ModuleCat.biprodIsoProd (F.obj (TopCat.of (puncture e₁)))
     (F.obj (TopCat.of (puncture e₂)))).symm ≪≫
@@ -211,11 +213,11 @@ theorem puncturedSingularHomologyEquiv_apply (hE : 0 < Module.finrank ℝ E) (hk
     (x : singularHomologyModule R A (puncture e₁) k)
     (y : singularHomologyModule R A (puncture e₂) k) :
     puncturedSingularHomologyEquiv R A hE hk hkn hk' h₁ h₂ (x, y) =
-      (((singularHomologyFunctor (ModuleCat R) k).obj (ModuleCat.of R A)).map
+      (((singularHomologyFunctor (ModuleCat.{w} R) k).obj (ModuleCat.of R A)).map
         (TopCat.ofHom ⟨inl e₁ e₂, continuous_inl e₁ e₂⟩)).hom x +
-        (((singularHomologyFunctor (ModuleCat R) k).obj (ModuleCat.of R A)).map
+        (((singularHomologyFunctor (ModuleCat.{w} R) k).obj (ModuleCat.of R A)).map
         (TopCat.ofHom ⟨inr e₁ e₂, continuous_inr e₁ e₂⟩)).hom y := by
-  let F := (singularHomologyFunctor (ModuleCat R) k).obj (ModuleCat.of R A)
+  let F := (singularHomologyFunctor (ModuleCat.{w} R) k).obj (ModuleCat.of R A)
   let := isIso_singularHomologyDesc (ModuleCat.of R A) hE hk hkn hk' h₁ h₂
   let f := F.map (TopCat.ofHom ⟨inl e₁ e₂, continuous_inl e₁ e₂⟩)
   let g := F.map (TopCat.ofHom ⟨inr e₁ e₂, continuous_inr e₁ e₂⟩)
@@ -244,10 +246,10 @@ theorem singularHomologyEquiv_apply (hE : 0 < Module.finrank ℝ E) (hk : 2 ≤ 
     (h₁ : IsOpenEmbedding e₁) (h₂ : IsOpenEmbedding e₂)
     (x : singularHomologyModule R A M k) (y : singularHomologyModule R A N k) :
     singularHomologyEquiv R A hE hk hkn hk' h₁ h₂ (x, y) =
-      (((singularHomologyFunctor (ModuleCat R) k).obj (ModuleCat.of R A)).map
+      (((singularHomologyFunctor (ModuleCat.{w} R) k).obj (ModuleCat.of R A)).map
         (TopCat.ofHom ⟨inl e₁ e₂, continuous_inl e₁ e₂⟩)).hom
         ((singularHomologyPunctureEquiv R A hE hkn hk' h₁).symm x) +
-      (((singularHomologyFunctor (ModuleCat R) k).obj (ModuleCat.of R A)).map
+      (((singularHomologyFunctor (ModuleCat.{w} R) k).obj (ModuleCat.of R A)).map
         (TopCat.ofHom ⟨inr e₁ e₂, continuous_inr e₁ e₂⟩)).hom
         ((singularHomologyPunctureEquiv R A hE hkn hk' h₂).symm y) := by
   rw [singularHomologyEquiv, LinearEquiv.trans_apply, LinearEquiv.prodCongr_apply,
@@ -260,7 +262,7 @@ theorem singularHomologyEquiv_apply_left (hE : 0 < Module.finrank ℝ E) (hk : 2
     (h₁ : IsOpenEmbedding e₁) (h₂ : IsOpenEmbedding e₂)
     (x : singularHomologyModule R A M k) :
     singularHomologyEquiv R A hE hk hkn hk' h₁ h₂ (x, 0) =
-      (((singularHomologyFunctor (ModuleCat R) k).obj (ModuleCat.of R A)).map
+      (((singularHomologyFunctor (ModuleCat.{w} R) k).obj (ModuleCat.of R A)).map
         (TopCat.ofHom ⟨inl e₁ e₂, continuous_inl e₁ e₂⟩)).hom
         ((singularHomologyPunctureEquiv R A hE hkn hk' h₁).symm x) := by
   rw [singularHomologyEquiv_apply, map_zero, map_zero, add_zero]
@@ -272,7 +274,7 @@ theorem singularHomologyEquiv_apply_right (hE : 0 < Module.finrank ℝ E) (hk : 
     (h₁ : IsOpenEmbedding e₁) (h₂ : IsOpenEmbedding e₂)
     (y : singularHomologyModule R A N k) :
     singularHomologyEquiv R A hE hk hkn hk' h₁ h₂ (0, y) =
-      (((singularHomologyFunctor (ModuleCat R) k).obj (ModuleCat.of R A)).map
+      (((singularHomologyFunctor (ModuleCat.{w} R) k).obj (ModuleCat.of R A)).map
         (TopCat.ofHom ⟨inr e₁ e₂, continuous_inr e₁ e₂⟩)).hom
         ((singularHomologyPunctureEquiv R A hE hkn hk' h₂).symm y) := by
   rw [singularHomologyEquiv_apply, map_zero, map_zero, zero_add]
@@ -284,9 +286,9 @@ theorem singularHomologyEquiv_symm_inl (hE : 0 < Module.finrank ℝ E) (hk : 2 �
     (h₁ : IsOpenEmbedding e₁) (h₂ : IsOpenEmbedding e₂)
     (x : singularHomologyModule R A (puncture e₁) k) :
     (singularHomologyEquiv R A hE hk hkn hk' h₁ h₂).symm
-      ((((singularHomologyFunctor (ModuleCat R) k).obj (ModuleCat.of R A)).map
+      ((((singularHomologyFunctor (ModuleCat.{w} R) k).obj (ModuleCat.of R A)).map
         (TopCat.ofHom ⟨inl e₁ e₂, continuous_inl e₁ e₂⟩)).hom x) =
-      ((((singularHomologyFunctor (ModuleCat R) k).obj (ModuleCat.of R A)).map
+      ((((singularHomologyFunctor (ModuleCat.{w} R) k).obj (ModuleCat.of R A)).map
         (TopCat.ofHom (ContinuousMap.subtypeVal (puncture e₁ : Set M)))).hom x, 0) := by
   apply (singularHomologyEquiv R A hE hk hkn hk' h₁ h₂).injective
   rw [LinearEquiv.apply_symm_apply, singularHomologyEquiv_apply_left,
@@ -299,9 +301,9 @@ theorem singularHomologyEquiv_symm_inr (hE : 0 < Module.finrank ℝ E) (hk : 2 �
     (h₁ : IsOpenEmbedding e₁) (h₂ : IsOpenEmbedding e₂)
     (y : singularHomologyModule R A (puncture e₂) k) :
     (singularHomologyEquiv R A hE hk hkn hk' h₁ h₂).symm
-      ((((singularHomologyFunctor (ModuleCat R) k).obj (ModuleCat.of R A)).map
+      ((((singularHomologyFunctor (ModuleCat.{w} R) k).obj (ModuleCat.of R A)).map
         (TopCat.ofHom ⟨inr e₁ e₂, continuous_inr e₁ e₂⟩)).hom y) =
-      (0, (((singularHomologyFunctor (ModuleCat R) k).obj (ModuleCat.of R A)).map
+      (0, (((singularHomologyFunctor (ModuleCat.{w} R) k).obj (ModuleCat.of R A)).map
         (TopCat.ofHom (ContinuousMap.subtypeVal (puncture e₂ : Set N)))).hom y) := by
   apply (singularHomologyEquiv R A hE hk hkn hk' h₁ h₂).injective
   rw [LinearEquiv.apply_symm_apply, singularHomologyEquiv_apply_right,
@@ -312,26 +314,26 @@ for `2 ≤ k` with `k ≠ 4` and `k`, `k + 1` different from the dimension. The 
 left marked factor, hence uses the inverse puncture inclusion. -/
 def singularHomologySphereEquiv (hE : 0 < Module.finrank ℝ E) (hk : 2 ≤ k)
     (hkn : k ≠ Module.finrank ℝ E) (hk' : k + 1 ≠ Module.finrank ℝ E) (hk₄ : k ≠ 4)
-    (h₁ : IsOpenEmbedding e₁) {e₂ : E → TopCat.sphere 4} (h₂ : IsOpenEmbedding e₂) :
+    (h₁ : IsOpenEmbedding e₁) {e₂ : E → TopCat.sphere.{w} 4} (h₂ : IsOpenEmbedding e₂) :
     singularHomologyModule R A M k ≃ₗ[R]
       singularHomologyModule R A (TauCeti.ConnectedSum e₁ e₂) k :=
-  have : Subsingleton (singularHomologyModule R A (TopCat.sphere 4) k) := by
+  have : Subsingleton (singularHomologyModule R A (TopCat.sphere.{w} 4) k) := by
     obtain ⟨q, rfl⟩ : ∃ q, k = q + 1 := ⟨k - 1, by omega⟩
     exact ModuleCat.subsingleton_of_isZero
       (isZero_singularHomologyFunctor_topCatSphere_of_ne (ModuleCat.of R A) (n := 4) hk₄)
-  letI : Unique (singularHomologyModule R A (TopCat.sphere 4) k) := uniqueOfSubsingleton 0
+  letI : Unique (singularHomologyModule R A (TopCat.sphere.{w} 4) k) := uniqueOfSubsingleton 0
   (LinearEquiv.prodUnique (R := R) (M := singularHomologyModule R A M k)
-    (M₂ := singularHomologyModule R A (TopCat.sphere 4) k)).symm.trans
+    (M₂ := singularHomologyModule R A (TopCat.sphere.{w} 4) k)).symm.trans
       (singularHomologyEquiv R A hE hk hkn hk' h₁ h₂)
 
 /-- The four-sphere equivalence is induced by the actual left inclusion with inverse transport. -/
 @[simp]
 theorem singularHomologySphereEquiv_apply (hE : 0 < Module.finrank ℝ E) (hk : 2 ≤ k)
     (hkn : k ≠ Module.finrank ℝ E) (hk' : k + 1 ≠ Module.finrank ℝ E) (hk₄ : k ≠ 4)
-    (h₁ : IsOpenEmbedding e₁) {e₂ : E → TopCat.sphere 4} (h₂ : IsOpenEmbedding e₂)
+    (h₁ : IsOpenEmbedding e₁) {e₂ : E → TopCat.sphere.{w} 4} (h₂ : IsOpenEmbedding e₂)
     (x : singularHomologyModule R A M k) :
     singularHomologySphereEquiv R A hE hk hkn hk' hk₄ h₁ h₂ x =
-      (((singularHomologyFunctor (ModuleCat R) k).obj (ModuleCat.of R A)).map
+      (((singularHomologyFunctor (ModuleCat.{w} R) k).obj (ModuleCat.of R A)).map
         (TopCat.ofHom ⟨inl e₁ e₂, continuous_inl e₁ e₂⟩)).hom
           ((singularHomologyPunctureEquiv R A hE hkn hk' h₁).symm x) := by
   rw [singularHomologySphereEquiv, LinearEquiv.trans_apply]
@@ -341,12 +343,18 @@ theorem singularHomologySphereEquiv_apply (hE : 0 < Module.finrank ℝ E) (hk : 
 
 end Splitting
 
+end General
+
 /-! ### The integral second homology
 
 The case `k = 2` with integer coefficients, where the dimension conditions reduce to
 `3 < finrank ℝ E`. -/
 
 section Integral
+
+variable {E M N : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+  [TopologicalSpace M] [T1Space M] [TopologicalSpace N] [T1Space N]
+  {e₁ : E → M} {e₂ : E → N}
 
 /-- The integral H₂ puncture-to-summand identification, the case `k = 2` of
 `singularHomologyPunctureEquiv`. -/
