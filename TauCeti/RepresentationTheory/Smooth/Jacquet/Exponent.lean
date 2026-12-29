@@ -22,10 +22,12 @@ representation of `P` on `V` over a commutative ring `k`. The unnormalised Jacqu
 space of coinvariants `V_N`, on which `A` acts through `φ`. A character `χ : A → kˣ` is a
 *Jacquet exponent* of `ρ` when `A` acts by `χ` on some nonzero vector of `V_N`. The main case is a
 parabolic subgroup `P` of a `p`-adic group with unipotent radical `N`, and `φ` the inclusion of the
-split centre of a Levi factor. For an admissible representation of finite length the Jacquet module
-is a finite sum of generalised eigenspaces of `A`, each of which contains an eigenvector, so these
-are the central characters of `A` on the irreducible subquotients of `V_N`. No normalisation by the
-square root of the modulus character is made, so that the definition makes sense over every ring.
+split centre of a Levi factor. For an admissible representation of finite length over an
+algebraically closed field the Jacquet module is a finite sum of generalised eigenspaces of `A`,
+each of which contains an eigenvector, so these are the characters of `A` on the irreducible
+subquotients of `V_N`. Over a smaller field `V_N` can be nonzero without having any exponent. No
+normalisation by the square root of the modulus character is made, so that the definition makes
+sense over every ring.
 
 Exponents are compatible with extension of scalars. Over an algebraically closed field `k`, the
 exponents of `L ⊗ ρ` for a field `L` over `k` are exactly the exponents of `ρ`, with their values
@@ -95,17 +97,14 @@ theorem isJacquetExponent_iff_of_semiconj {P' : Type*} [Group P'] {σ : Represen
     {N' : Subgroup P'} [N'.Normal] {φ' : A →* P'} (e : P ≃* P') (hN : ∀ p, e p ∈ N' ↔ p ∈ N)
     (hφ : ∀ a, e (φ a) = φ' a) (T : V ≃ₗ[k] W) (hT : ∀ p v, T (ρ p v) = σ (e p) (T v)) :
     IsJacquetExponent σ N' φ' χ ↔ IsJacquetExponent ρ N φ χ := by
-  have hker : Coinvariants.ker (σ.comp N'.subtype) =
-      (Coinvariants.ker (ρ.comp N.subtype)).map T.toLinearMap := by
-    rw [Coinvariants.ker, Coinvariants.ker, Submodule.map_span, ← Set.range_comp]
-    refine congrArg _ (Set.ext fun w ↦ ⟨?_, ?_⟩)
-    · rintro ⟨⟨n, w⟩, rfl⟩
-      refine ⟨⟨⟨e.symm n, (hN _).1 (by simp)⟩, T.symm w⟩, by simp [hT]⟩
-    · rintro ⟨⟨n, v⟩, rfl⟩
-      exact ⟨⟨⟨e n, (hN _).2 n.property⟩, T v⟩, by simp [hT]⟩
   have hmem (v : V) : T v ∈ Coinvariants.ker (σ.comp N'.subtype) ↔
       v ∈ Coinvariants.ker (ρ.comp N.subtype) := by
-    rw [hker, Submodule.mem_map_equiv, LinearEquiv.symm_apply_apply]
+    refine ⟨fun h ↦ ?_, fun h ↦ coinvariantsKer_map_le (ρ := ρ.comp N.subtype)
+      (ρ' := σ.comp N'.subtype) (fun n ↦ ⟨e n, (hN _).2 n.property⟩) T.toLinearMap
+      (fun n v ↦ hT n v) (Submodule.mem_map_of_mem h)⟩
+    simpa using coinvariantsKer_map_le (ρ := σ.comp N'.subtype) (ρ' := ρ.comp N.subtype)
+      (fun n ↦ ⟨e.symm n, (hN _).1 (by simp)⟩) T.symm.toLinearMap
+      (fun n w ↦ T.injective (by simp [hT])) (Submodule.mem_map_of_mem h)
   simp only [isJacquetExponent_iff_exists_notMem_ker, T.surjective.exists, ← hφ, ← hT, ← map_smul,
     ← map_sub, hmem]
 

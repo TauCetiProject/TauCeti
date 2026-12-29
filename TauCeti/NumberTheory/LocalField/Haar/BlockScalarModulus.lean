@@ -16,13 +16,14 @@ block upper triangular matrices for a ranking `b : m → α` of the indices, and
 modulus character: `δ_P(p)` is the factor by which `u ↦ p u p⁻¹` scales Haar measure on `N`. This
 file computes `δ_P` on the split central torus of `M`, which consists of the block-scalar matrices
 with entry `a (b i)` in row `i` for families of units `a : α → Fˣ`, and defines the *negative cone*
-of the families for which conjugation by `a` contracts `N`. On this cone `δ_P` is at most `1`. The
-growth conditions on exponents of representations of `GL m F` are inequalities on the negative cone
-in terms of `δ_P`.
+of the families for which conjugation by `a` contracts `N`. On this cone `δ_P` is at most `1`, and
+it is `1` on the families which are compact modulo the centre of `GL m F`. The growth conditions on
+exponents of representations of `GL m F` are inequalities on the negative cone in terms of `δ_P`.
 
 ## Main definitions
 
 * `TauCeti.blockNegativeCone F b`: the negative cone of the block-scalar torus.
+* `TauCeti.blockCompactModCenter F b`: the families which are compact modulo the centre.
 * `TauCeti.blockScalarModulus F b`: the homomorphism `a ↦ δ_P(a)`.
 
 ## Main results
@@ -73,11 +74,40 @@ theorem mem_blockNegativeCone_iff {a : α → Fˣ} : a ∈ blockNegativeCone F b
 omit [Fintype m] [DecidableEq m] in
 /-- Relabelling the indices does not change the negative cone. -/
 @[simp]
-theorem blockNegativeCone_comp_symm (e : Equiv.Perm m) :
+theorem blockNegativeCone_comp_symm {n : Type*} (e : m ≃ n) :
     blockNegativeCone F (b ∘ e.symm) = blockNegativeCone F b := by
   ext a
   simp only [mem_blockNegativeCone_iff, Function.comp_apply]
   exact ⟨fun h i j hij ↦ by simpa using h (e i) (e j) (by simpa using hij), fun h i j ↦ h _ _⟩
+
+variable (F b)
+
+/-- **The families which are compact modulo the centre**: the families `a` whose values at the ranks
+of `b` which occur all have the same absolute value. Their block-scalar matrices are the products of
+a scalar matrix and a block-scalar matrix with entries in the units of the ring of integers. -/
+def blockCompactModCenter : Subgroup (α → Fˣ) where
+  carrier := {a | ∀ i j,
+    normalizedAbsoluteValue F (a (b i) : F) = normalizedAbsoluteValue F (a (b j) : F)}
+  one_mem' := by simp
+  mul_mem' ha hc i j := by simp [ha i j, hc i j]
+  inv_mem' ha i j := by simp [ha i j]
+
+variable {F b}
+
+omit [Fintype m] [DecidableEq m] [LinearOrder α] in
+/-- Membership in the subgroup of families which are compact modulo the centre. -/
+@[simp]
+theorem mem_blockCompactModCenter_iff {a : α → Fˣ} : a ∈ blockCompactModCenter F b ↔ ∀ i j,
+    normalizedAbsoluteValue F (a (b i) : F) = normalizedAbsoluteValue F (a (b j) : F) :=
+  .rfl
+
+omit [Fintype m] [DecidableEq m] [LinearOrder α] in
+/-- Relabelling the indices does not change which families are compact modulo the centre. -/
+@[simp]
+theorem blockCompactModCenter_comp_symm {n : Type*} (e : m ≃ n) :
+    blockCompactModCenter F (b ∘ e.symm) = blockCompactModCenter F b := by
+  ext a
+  simp [← e.forall_congr_right]
 
 variable (F b)
 
@@ -144,18 +174,18 @@ theorem blockScalarModulus_lt_one {a : α → Fˣ} (ha : a ∈ blockNegativeCone
     (fun p hp ↦ div_le_one_of_le₀ (mem_blockNegativeCone_iff.1 ha _ _ (by simpa using hp)) zero_le)
     ⟨(i, j), by simpa using hij, (div_lt_one (hpos _)).2 h⟩
 
-/-- The modulus is `1` at a family whose values at the ranks which occur have equal absolute
-values. -/
-theorem blockScalarModulus_eq_one {a : α → Fˣ} (ha : ∀ i j,
-    normalizedAbsoluteValue F (a (b i) : F) = normalizedAbsoluteValue F (a (b j) : F)) :
+/-- The modulus is `1` at a family which is compact modulo the centre. -/
+theorem blockScalarModulus_eq_one {a : α → Fˣ} (ha : a ∈ blockCompactModCenter F b) :
     blockScalarModulus F b a = 1 := by
   rw [blockScalarModulus_eq_prod]
   exact Finset.prod_eq_one fun p _ ↦ by
-    rw [ha p.1 p.2, div_self ((normalizedAbsoluteValue F).ne_zero (Units.ne_zero _))]
+    rw [mem_blockCompactModCenter_iff.1 ha p.1 p.2,
+      div_self ((normalizedAbsoluteValue F).ne_zero (Units.ne_zero _))]
 
 /-- Relabelling the indices does not change the modulus. -/
 @[simp]
-theorem blockScalarModulus_comp_symm (e : Equiv.Perm m) (a : α → Fˣ) :
+theorem blockScalarModulus_comp_symm {n : Type*} [Fintype n] [DecidableEq n] (e : m ≃ n)
+    (a : α → Fˣ) :
     blockScalarModulus F (b ∘ e.symm) a = blockScalarModulus F b a := by
   simp only [blockScalarModulus_eq_prod, Finset.prod_filter]
   exact Fintype.prod_equiv (e.prodCongr e).symm _ _ fun p ↦ by simp

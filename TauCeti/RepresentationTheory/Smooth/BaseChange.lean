@@ -199,7 +199,8 @@ theorem isSmooth_baseChangeAlong_iff {k L W : Type*} [Field k] [Field L] [AddCom
     IsSmooth (ρ.baseChangeAlong φ) ↔ IsSmooth ρ :=
   -- The structure homomorphism of the `k`-algebra `L` is `φ` by definition.
   letI := φ.toAlgebra
-  (ρ.baseChangeAlgebraMapEquiv (B := L)).isSmooth_iff.symm.trans (isSmooth_baseChange_iff L ρ)
+  (ρ.baseChangeEquivBaseChangeAlongAlgebraMap (B := L)).isSmooth_iff.symm.trans
+    (isSmooth_baseChange_iff L ρ)
 
 /-- Extension of scalars along a homomorphism of fields preserves and reflects admissibility. -/
 @[simp]
@@ -208,7 +209,7 @@ theorem isAdmissible_baseChangeAlong_iff {k L W : Type*} [Field k] [Field L] [Ad
     IsAdmissible (ρ.baseChangeAlong φ) ↔ IsAdmissible ρ :=
   -- The structure homomorphism of the `k`-algebra `L` is `φ` by definition.
   letI := φ.toAlgebra
-  (ρ.baseChangeAlgebraMapEquiv (B := L)).isAdmissible_iff.symm.trans
+  (ρ.baseChangeEquivBaseChangeAlongAlgebraMap (B := L)).isAdmissible_iff.symm.trans
     (isAdmissible_baseChange_iff L ρ)
 
 end FaithfullyFlat

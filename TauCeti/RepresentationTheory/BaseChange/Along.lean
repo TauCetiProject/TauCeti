@@ -22,8 +22,8 @@ endomorphisms such as the Frobenius of a field `k` of characteristic `p`, where
 
 * `Representation.baseChangeAlong`: the extension of scalars of `ρ` along `φ : A →+* B`.
 
-* `Representation.baseChangeAlgebraMapEquiv`: for the structure homomorphism of an algebra this
-  is `Representation.baseChange`.
+* `Representation.baseChangeEquivBaseChangeAlongAlgebraMap`: for the structure homomorphism of an
+  algebra this is `Representation.baseChange`.
 * `Representation.Equiv.baseChangeAlong`: extension of scalars along `φ` transports an equivalence
   of representations.
 
@@ -73,7 +73,7 @@ theorem baseChangeAlong_apply_tmul (ρ : Representation A G V) (g : G) (b : B) (
 
 /-- **Extension of scalars along the structure homomorphism of an algebra** is
 `Representation.baseChange`, by the identity on pure tensors. -/
-def baseChangeAlgebraMapEquiv [Algebra A B] (ρ : Representation A G V) :
+def baseChangeEquivBaseChangeAlongAlgebraMap [Algebra A B] (ρ : Representation A G V) :
     (ρ.baseChange B).Equiv (ρ.baseChangeAlong (algebraMap A B)) :=
   .mk (TensorAlong.algebraMapEquiv A B V) fun g ↦ LinearMap.ext fun x ↦ by
     induction x using TensorProduct.inductionOn with
@@ -82,15 +82,17 @@ def baseChangeAlgebraMapEquiv [Algebra A B] (ρ : Representation A G V) :
 
 /-- The comparison with `Representation.baseChange` is the identity on pure tensors. -/
 @[simp]
-theorem baseChangeAlgebraMapEquiv_tmul [Algebra A B] (ρ : Representation A G V) (b : B) (v : V) :
-    ρ.baseChangeAlgebraMapEquiv (b ⊗ₜ[A] v) = (TensorAlong.tmul b v : TensorAlong _ V) :=
+theorem baseChangeEquivBaseChangeAlongAlgebraMap_tmul [Algebra A B] (ρ : Representation A G V)
+    (b : B) (v : V) : ρ.baseChangeEquivBaseChangeAlongAlgebraMap (b ⊗ₜ[A] v) =
+      (TensorAlong.tmul b v : TensorAlong _ V) :=
   TensorAlong.algebraMapEquiv_tmul b v
 
 /-- The inverse of the comparison with `Representation.baseChange` is the identity on pure
 tensors. -/
 @[simp]
-theorem baseChangeAlgebraMapEquiv_symm_tmul [Algebra A B] (ρ : Representation A G V) (b : B)
-    (v : V) : ρ.baseChangeAlgebraMapEquiv.symm (TensorAlong.tmul b v : TensorAlong _ V) =
+theorem baseChangeEquivBaseChangeAlongAlgebraMap_symm_tmul [Algebra A B]
+    (ρ : Representation A G V) (b : B) (v : V) :
+    ρ.baseChangeEquivBaseChangeAlongAlgebraMap.symm (TensorAlong.tmul b v : TensorAlong _ V) =
       b ⊗ₜ[A] v :=
   TensorAlong.algebraMapEquiv_symm_tmul b v
 

@@ -177,7 +177,7 @@ theorem isBlockExponent_baseChangeAlong_iff [IsAlgClosed k] {L : Type*} [Field L
       ∃ χ₀ : (α → Fˣ) →* kˣ, (Units.map (φ : k →* L)).comp χ₀ = χ ∧ IsBlockExponent ρ b χ₀ :=
   -- The structure homomorphism of the `k`-algebra `L` is `φ` by definition.
   letI := φ.toAlgebra
-  (ρ.baseChangeAlgebraMapEquiv (B := L)).isBlockExponent_iff.symm.trans
+  (ρ.baseChangeEquivBaseChangeAlongAlgebraMap (B := L)).isBlockExponent_iff.symm.trans
     isBlockExponent_baseChange_iff
 
 /-- A condition holds for all exponents after an extension of scalars along a homomorphism of fields

@@ -108,8 +108,7 @@ theorem hasEigenvector_baseChange_one_tmul_iff [IsDomain R] [Module.IsTorsionFre
 
 /-- **Eigenvalues after an extension of fields are algebraic.** If `μ : L` is an eigenvalue of the
 extension to `L` of an endomorphism `f` of a vector space over `K`, then `μ` is algebraic over `K`.
-The space need not be finite-dimensional: the coefficients of an eigenvector span a
-finite-dimensional subspace stable under `f`. -/
+The space need not be finite-dimensional. -/
 theorem HasEigenvalue.isAlgebraic_of_baseChange {K L V : Type*} [Field K] [Field L] [Algebra K L]
     [AddCommGroup V] [Module K V] {f : End K V} {μ : L} (h : HasEigenvalue (f.baseChange L) μ) :
     IsAlgebraic K μ := by
