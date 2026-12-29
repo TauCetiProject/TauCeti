@@ -16,10 +16,12 @@ import Mathlib.Analysis.Normed.Operator.Fredholm.Open
 import TauCeti.Analysis.Analytic.Constructions
 import TauCeti.Analysis.Analytic.Determinant
 import TauCeti.Analysis.Calculus.DSlope.Basic
+import TauCeti.Analysis.Calculus.FDeriv.Det.Basic
 import TauCeti.Analysis.Fredholm.CompactPerturbation
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Woodbury
 import TauCeti.Topology.Algebra.Module.Determinant
+import TauCeti.Topology.Connected.Basic
 
 /-!
 # The analytic Fredholm theorem
@@ -42,11 +44,12 @@ bounded inverse and is analytic in `z` (Mathlib's `analyticAt_inverse`). The loc
 only analyticity of `K` at the point and compactness of its value there.
 
 More generally, the same holds for `Ring.inverse (T z)` for any analytic family `T` of Fredholm
-operators, in place of `1 - K z`:
+operators, in place of `1 - K z`, over any complete nontrivially normed field `𝕜`:
 `TauCeti.forall_not_isUnit_or_forall_eventually_isUnit_of_isFredholm`,
 `TauCeti.eventually_nhdsNE_isUnit_of_isFredholm`, `TauCeti.meromorphicAt_ringInverse_of_isFredholm`
 and `TauCeti.exists_ringInverse_eq_add_sum_hasFiniteRange_of_isFredholm`. The compact statements
-are the special case `T z = 1 - K z`.
+are the special case `T z = 1 - K z`; only they use `IsRCLikeNormedField`, to know that `1 - K z`
+is Fredholm.
 
 ## Proof
 
@@ -63,8 +66,9 @@ through a finite-dimensional space `W`, makes `A w = T w + P` invertible
 that is, when the analytic scalar `d z = det (M z)` does not vanish, and then
 `Ring.inverse (T z) = B z + (d z)⁻¹ • (B z ∘ F) ∘ (adj (M z) ∘ Φ ∘ B z)` by Cramer's rule
 (`ContinuousLinearMap.exists_analyticAt_ringInverse_eq_inv_det_smul`). Zeros of `d` are isolated
-unless `d` vanishes near `w`, which gives the dichotomy locally; the sets where each alternative
-holds near a point are open, so preconnectedness of `U` makes the dichotomy global. Writing
+unless `d` vanishes near `w`, which gives the dichotomy locally; since the non-invertible
+operators form a closed set, preconnectedness of `U` makes it global
+(`IsPreconnected.eventually_notMem_of_exists_notMem`). Writing
 `d z = (z - w)^m u z` with `u w ≠ 0`, the principal part of the inverse is that of
 `(z - w)^{-m} • C z ∘ X z` with `C z = B z ∘ F` factoring through `W`; its Laurent coefficients
 factor through `W` as well, hence have finite rank
@@ -88,26 +92,27 @@ namespace TauCeti
 
 section FiniteRank
 
-variable {𝕜 V W : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup V] [NormedSpace 𝕜 V]
-  [NormedAddCommGroup W] [NormedSpace 𝕜 W] [FiniteDimensional 𝕜 W]
+variable {𝕜 E F W : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [NormedAddCommGroup F] [NormedSpace 𝕜 F] [NormedAddCommGroup W] [NormedSpace 𝕜 W]
+  [FiniteDimensional 𝕜 W]
 
-/-- Let `C` and `X` be analytic families of operators `W → V` and `V → W` at `w`, with `W`
+/-- Let `C` and `X` be analytic families of operators `W → F` and `E → W` at `w`, with `W`
 finite-dimensional. Off `w`, the family `(z - w)⁻ᵐ • C z ∘ X z` is an analytic family plus
 `∑_{j<m} (z - w)^{-(j+1)} • A j`, and every Laurent coefficient `A j` has finite rank. -/
-theorem exists_inv_pow_smul_comp_eq_add_sum_hasFiniteRange {C : 𝕜 → W →L[𝕜] V}
-    {X : 𝕜 → V →L[𝕜] W} {w : 𝕜} (hC : AnalyticAt 𝕜 C w) (hX : AnalyticAt 𝕜 X w) (m : ℕ) :
-    ∃ g : 𝕜 → V →L[𝕜] V, AnalyticAt 𝕜 g w ∧ ∃ A : ℕ → V →L[𝕜] V,
-      (∀ j, (A j : V →ₗ[𝕜] V).HasFiniteRange) ∧
+theorem exists_inv_pow_smul_comp_eq_add_sum_hasFiniteRange {C : 𝕜 → W →L[𝕜] F}
+    {X : 𝕜 → E →L[𝕜] W} {w : 𝕜} (hC : AnalyticAt 𝕜 C w) (hX : AnalyticAt 𝕜 X w) (m : ℕ) :
+    ∃ g : 𝕜 → E →L[𝕜] F, AnalyticAt 𝕜 g w ∧ ∃ A : ℕ → E →L[𝕜] F,
+      (∀ j, (A j : E →ₗ[𝕜] F).HasFiniteRange) ∧
       ∀ z ≠ w, ((z - w) ^ m)⁻¹ • (C z).comp (X z) =
         g z + ∑ j ∈ Finset.range m, ((z - w) ^ (j + 1))⁻¹ • A j := by
   -- Taylor-expand `C` to order `m`, with coefficients `c i` and analytic remainder `r`, and divide
   -- each `Y i z = (z - w)^i • X z` by `(z - w)^m`, with analytic remainder `q i` and polar
   -- coefficients `ξ i j`. The Laurent coefficients `c i ∘ ξ i j` factor through `W`.
-  let c : ℕ → W →L[𝕜] V := fun i ↦ (Function.swap dslope w)^[i] C w
-  let r : 𝕜 → W →L[𝕜] V := (Function.swap dslope w)^[m] C
-  let Y : ℕ → 𝕜 → V →L[𝕜] W := fun i z ↦ (z - w) ^ i • X z
-  let q : ℕ → 𝕜 → V →L[𝕜] W := fun i ↦ (Function.swap dslope w)^[m] (Y i)
-  let ξ : ℕ → ℕ → V →L[𝕜] W := fun i j ↦ (Function.swap dslope w)^[m - 1 - j] (Y i) w
+  let c : ℕ → W →L[𝕜] F := fun i ↦ (Function.swap dslope w)^[i] C w
+  let r : 𝕜 → W →L[𝕜] F := (Function.swap dslope w)^[m] C
+  let Y : ℕ → 𝕜 → E →L[𝕜] W := fun i z ↦ (z - w) ^ i • X z
+  let q : ℕ → 𝕜 → E →L[𝕜] W := fun i ↦ (Function.swap dslope w)^[m] (Y i)
+  let ξ : ℕ → ℕ → E →L[𝕜] W := fun i j ↦ (Function.swap dslope w)^[m - 1 - j] (Y i) w
   have hY : ∀ i, AnalyticAt 𝕜 (Y i) w := fun i ↦
     ((analyticAt_id.sub analyticAt_const).pow i).smul hX
   refine ⟨fun z ↦ (r z).comp (X z) + ∑ i ∈ Finset.range m, (c i).comp (q i z), ?_,
@@ -135,8 +140,12 @@ theorem exists_inv_pow_smul_comp_eq_add_sum_hasFiniteRange {C : 𝕜 → W →L[
 
 end FiniteRank
 
-variable {𝕜 V : Type*} [NontriviallyNormedField 𝕜] [IsRCLikeNormedField 𝕜] [CompleteSpace 𝕜]
-  [NormedAddCommGroup V] [NormedSpace 𝕜 V] [CompleteSpace V] {T K : 𝕜 → V →L[𝕜] V}
+variable {𝕜 V : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup V] [NormedSpace 𝕜 V]
+  [CompleteSpace V] {T K : 𝕜 → V →L[𝕜] V}
+
+section Fredholm
+
+variable [CompleteSpace 𝕜]
 
 /-- The local finite-dimensional reduction behind the analytic Fredholm theorem, at a point `w`
 where `T` is analytic and `T w` is Fredholm of index zero: see `exists_local_reduction`. -/
@@ -175,7 +184,7 @@ private theorem exists_local_reduction_of_index_eq_zero {w : 𝕜} (hT : Analyti
   refine ⟨W, hW, B, fun z ↦ (B z).comp F, fun z ↦ (adj (M z)).comp (Φ.comp (B z)),
     fun z ↦ (M z).det, hB, hB.clm_comp analyticAt_const,
     ((hadj _).comp hM).clm_comp (analyticAt_const.clm_comp hB),
-    (ContinuousLinearMap.analyticAt_det _).comp hM, ?_⟩
+    ContinuousLinearMap.contDiff_det.contDiffAt.analyticAt.comp hM, ?_⟩
   filter_upwards [hA.continuousAt.eventually (Units.isOpen.mem_nhds hAw)] with z hz
   have hTz : T z = A z - F.comp Φ := by simp [A]
   have hunit : IsUnit (T z) ↔ (M z).det ≠ 0 := by
@@ -249,47 +258,37 @@ theorem meromorphicAt_ringInverse_of_isFredholm {w : 𝕜} (hT : AnalyticAt 𝕜
   have hpow : AnalyticAt 𝕜 (fun z ↦ (z - w) ^ (j + 1)) w := by fun_prop
   exact hpow.meromorphicAt.inv.smul analyticAt_const.meromorphicAt
 
+/-- Near a point `w` where `T` is analytic and `T w` is Fredholm, either `T z` is invertible for
+no `z` near `w`, or for every `z ≠ w` near `w`. -/
+private theorem eventually_not_isUnit_or_eventually_isUnit {w : 𝕜} (hT : AnalyticAt 𝕜 T w)
+    (hF : (T w).IsFredholm) :
+    (∀ᶠ z in 𝓝 w, ¬IsUnit (T z)) ∨ ∀ᶠ z in 𝓝[≠] w, IsUnit (T z) := by
+  obtain ⟨W, -, B, C, X, d, -, -, -, hd, hev⟩ := exists_local_reduction hT hF
+  rcases hd.eventually_eq_zero_or_eventually_ne_zero with h0 | hne
+  · left
+    filter_upwards [h0, hev] with z hz0 hz
+    rw [hz.1]
+    exact not_not.2 hz0
+  · right
+    filter_upwards [hne, nhdsWithin_le_nhds hev] with z hz hz'
+    exact hz'.1.2 hz
+
 /-- **Analytic Fredholm theorem, dichotomy.** Let `T` be analytic on a neighbourhood of a
 preconnected set `U`, with Fredholm values on `U`. Either `T z` is invertible for no `z ∈ U`, or
 the points of `U` where it is not invertible are isolated. -/
 theorem forall_not_isUnit_or_forall_eventually_isUnit_of_isFredholm {U : Set 𝕜}
     (hconn : IsPreconnected U) (hT : AnalyticOnNhd 𝕜 T U) (hF : ∀ z ∈ U, (T z).IsFredholm) :
     (∀ z ∈ U, ¬IsUnit (T z)) ∨ ∀ z ∈ U, ∀ᶠ w in 𝓝[≠] z, IsUnit (T w) := by
-  -- `G` is the set of points where `T` is analytic with a punctured neighbourhood of invertible
-  -- values, `N` the set of points with a neighbourhood of non-invertible ones. Both are open and,
-  -- by the local reduction, they cover `U`.
-  let G : Set 𝕜 := {w | AnalyticAt 𝕜 T w ∧ ∀ᶠ z in 𝓝[≠] w, IsUnit (T z)}
-  let N : Set 𝕜 := {w | ∀ᶠ z in 𝓝 w, ¬IsUnit (T z)}
-  have hG : IsOpen G := by
-    rw [isOpen_iff_mem_nhds]
-    rintro w ⟨hwA, hwG⟩
-    filter_upwards [eventually_nhdsWithin_iff.1 hwG, (isOpen_analyticAt 𝕜 T).mem_nhds hwA]
-      with z hz hzA
-    refine ⟨hzA, ?_⟩
-    rcases eq_or_ne z w with rfl | hzw
-    · exact hwG
-    · exact (hzA.continuousAt.eventually (Units.isOpen.mem_nhds (hz hzw))).filter_mono
-        nhdsWithin_le_nhds
-  have hdisj : Disjoint G N := by
-    rw [Set.disjoint_left]
-    rintro w ⟨-, hwG⟩ hwN
-    obtain ⟨z, h1, h2⟩ := (hwG.and (hwN.filter_mono nhdsWithin_le_nhds)).exists
-    exact h2 h1
-  have hcover : U ⊆ G ∪ N := by
-    intro w hw
-    obtain ⟨W, -, B, C, X, d, -, -, -, hd, hev⟩ := exists_local_reduction (hT w hw) (hF w hw)
-    rcases hd.eventually_eq_zero_or_eventually_ne_zero with h0 | hne
-    · right
-      filter_upwards [h0, hev] with z hz0 hz
-      rw [hz.1]
-      exact not_not.2 hz0
-    · left
-      refine ⟨hT w hw, ?_⟩
-      filter_upwards [hne, nhdsWithin_le_nhds hev] with z hz hz'
-      exact hz'.1.2 hz
-  rcases hconn.subset_or_subset hG isOpen_setOfPred_eventually_nhds hdisj hcover with h | h
-  · exact Or.inr fun z hz ↦ (h hz).2
-  · exact Or.inl fun z hz ↦ (h hz).self_of_nhds
+  refine or_iff_not_imp_left.2 fun h z hz ↦ ?_
+  push Not at h
+  -- The non-invertible operators form a closed set, which `T` leaves somewhere on `U`; locally,
+  -- `T` stays in it or leaves it off isolated points.
+  have hlocal : ∀ x ∈ U, (∀ᶠ y in 𝓝 x, ¬IsUnit (T y)) ∨ ∀ᶠ y in 𝓝[≠] x, ¬¬IsUnit (T y) :=
+    fun x hx ↦ (eventually_not_isUnit_or_eventually_isUnit (hT x hx) (hF x hx)).imp_right
+      fun h ↦ h.mono fun _ hy ↦ not_not_intro hy
+  simpa using hconn.eventually_notMem_of_exists_notMem (D := {A : V →L[𝕜] V | IsUnit A}ᶜ)
+    Units.isOpen.isClosed_compl (fun x hx ↦ (hT x hx).continuousAt) (fun x hx _ ↦ hlocal x hx)
+    (by simpa using h) hz
 
 /-- **Analytic Fredholm theorem.** Let `T` be analytic on a neighbourhood of a preconnected set
 `U`, with Fredholm values on `U`. If `T z₀` is invertible at one point `z₀ ∈ U`, then the points
@@ -300,7 +299,13 @@ theorem eventually_nhdsNE_isUnit_of_isFredholm {U : Set 𝕜} (hconn : IsPreconn
   (forall_not_isUnit_or_forall_eventually_isUnit_of_isFredholm hconn hT hF).resolve_left
     fun h ↦ h z₀ hz₀ hinv
 
+end Fredholm
+
 /-! ### Compact perturbations of the identity -/
+
+section Compact
+
+variable [IsRCLikeNormedField 𝕜]
 
 /-- **Analytic Fredholm theorem, local form.** If `K` is analytic at `w` and `K w` is compact,
 then near `w` the inverse `Ring.inverse (1 - K z)` is an analytic family plus a finite sum
@@ -310,15 +315,17 @@ theorem exists_ringInverse_one_sub_eq_add_sum_hasFiniteRange {w : 𝕜} (hK : An
     ∃ g : 𝕜 → V →L[𝕜] V, AnalyticAt 𝕜 g w ∧ ∃ n : ℕ, ∃ A : ℕ → V →L[𝕜] V,
       (∀ j, (A j : V →ₗ[𝕜] V).HasFiniteRange) ∧
       ∀ᶠ z in 𝓝[≠] w, Ring.inverse (1 - K z) =
-        g z + ∑ j ∈ Finset.range n, ((z - w) ^ (j + 1))⁻¹ • A j :=
-  exists_ringInverse_eq_add_sum_hasFiniteRange_of_isFredholm (T := fun z ↦ 1 - K z)
+        g z + ∑ j ∈ Finset.range n, ((z - w) ^ (j + 1))⁻¹ • A j := by
+  have : CompleteSpace 𝕜 := by let := IsRCLikeNormedField.rclike 𝕜; infer_instance
+  exact exists_ringInverse_eq_add_sum_hasFiniteRange_of_isFredholm (T := fun z ↦ 1 - K z)
     (analyticAt_const.sub hK) (isFredholm_one_sub hc)
 
 /-- **Analytic Fredholm theorem, meromorphy.** If `K` is analytic at `w` and `K w` is compact,
 then `z ↦ Ring.inverse (1 - K z)` is meromorphic at `w`. -/
 theorem meromorphicAt_ringInverse_one_sub {w : 𝕜} (hK : AnalyticAt 𝕜 K w)
-    (hc : IsCompactOperator (K w)) : MeromorphicAt (fun z ↦ Ring.inverse (1 - K z)) w :=
-  meromorphicAt_ringInverse_of_isFredholm (T := fun z ↦ 1 - K z) (analyticAt_const.sub hK)
+    (hc : IsCompactOperator (K w)) : MeromorphicAt (fun z ↦ Ring.inverse (1 - K z)) w := by
+  have : CompleteSpace 𝕜 := by let := IsRCLikeNormedField.rclike 𝕜; infer_instance
+  exact meromorphicAt_ringInverse_of_isFredholm (T := fun z ↦ 1 - K z) (analyticAt_const.sub hK)
     (isFredholm_one_sub hc)
 
 /-- **Analytic Fredholm theorem, dichotomy.** Let `K` be analytic on a neighbourhood of a
@@ -327,8 +334,9 @@ or the points of `U` where it is not invertible are isolated. -/
 theorem forall_not_isUnit_one_sub_or_forall_eventually_isUnit {U : Set 𝕜}
     (hconn : IsPreconnected U) (hK : AnalyticOnNhd 𝕜 K U)
     (hc : ∀ z ∈ U, IsCompactOperator (K z)) :
-    (∀ z ∈ U, ¬IsUnit (1 - K z)) ∨ ∀ z ∈ U, ∀ᶠ w in 𝓝[≠] z, IsUnit (1 - K w) :=
-  forall_not_isUnit_or_forall_eventually_isUnit_of_isFredholm (T := fun z ↦ 1 - K z) hconn
+    (∀ z ∈ U, ¬IsUnit (1 - K z)) ∨ ∀ z ∈ U, ∀ᶠ w in 𝓝[≠] z, IsUnit (1 - K w) := by
+  have : CompleteSpace 𝕜 := by let := IsRCLikeNormedField.rclike 𝕜; infer_instance
+  exact forall_not_isUnit_or_forall_eventually_isUnit_of_isFredholm (T := fun z ↦ 1 - K z) hconn
     (analyticOnNhd_const.sub hK) fun z hz ↦ isFredholm_one_sub (hc z hz)
 
 /-- **Analytic Fredholm theorem.** Let `K` be analytic on a neighbourhood of a preconnected set
@@ -339,5 +347,7 @@ theorem eventually_nhdsNE_isUnit_one_sub {U : Set 𝕜} (hconn : IsPreconnected 
     (hinv : IsUnit (1 - K z₀)) : ∀ z ∈ U, ∀ᶠ w in 𝓝[≠] z, IsUnit (1 - K w) :=
   (forall_not_isUnit_one_sub_or_forall_eventually_isUnit hconn hK hc).resolve_left
     fun h ↦ h z₀ hz₀ hinv
+
+end Compact
 
 end TauCeti

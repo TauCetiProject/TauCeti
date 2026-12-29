@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
-import Mathlib.Tactic.Abel
 
 /-!
 # The Woodbury identity for continuous linear maps
@@ -32,14 +31,17 @@ variable {R M N : Type*} [Ring R]
   [TopologicalSpace M] [AddCommGroup M] [Module R M] [IsTopologicalAddGroup M]
   [TopologicalSpace N] [AddCommGroup N] [Module R N] [IsTopologicalAddGroup N]
 
+omit [IsTopologicalAddGroup N] in
+private theorem sub_comp_eq_mul {A : M →L[R] M} (hA : IsUnit A) (F : N →L[R] M) (Φ : M →L[R] N) :
+    A - F.comp Φ = A * (1 - ((Ring.inverse A).comp F).comp Φ) := by
+  ext x
+  simp [mul_apply_eq_comp, ← mul_apply_eq_comp A (Ring.inverse A), Ring.mul_inverse_cancel _ hA]
+
 /-- A perturbation `A - F ∘ Φ` of an invertible map `A` by a map factoring through `N` is invertible
 exactly when `1 - Φ ∘ A⁻¹ ∘ F` is invertible on `N`. -/
 theorem isUnit_sub_comp_iff {A : M →L[R] M} (hA : IsUnit A) (F : N →L[R] M) (Φ : M →L[R] N) :
     IsUnit (A - F.comp Φ) ↔ IsUnit (1 - Φ.comp ((Ring.inverse A).comp F)) := by
-  have hfac : A - F.comp Φ = A * (1 - ((Ring.inverse A).comp F).comp Φ) := by
-    ext x
-    simp [mul_apply_eq_comp, ← mul_apply_eq_comp A (Ring.inverse A), Ring.mul_inverse_cancel _ hA]
-  rw [hfac, ← hA.unit_spec, Units.isUnit_units_mul, isUnit_one_sub_comp_comm]
+  rw [sub_comp_eq_mul hA, ← hA.unit_spec, Units.isUnit_units_mul, isUnit_one_sub_comp_comm]
 
 /-- **Woodbury identity.** If `A` and `1 - Φ ∘ A⁻¹ ∘ F` are invertible, then
 `(A - F ∘ Φ)⁻¹ = A⁻¹ + A⁻¹ ∘ F ∘ (1 - Φ ∘ A⁻¹ ∘ F)⁻¹ ∘ Φ ∘ A⁻¹`. -/
@@ -48,28 +50,10 @@ theorem ringInverse_sub_comp {A : M →L[R] M} (hA : IsUnit A) (F : N →L[R] M)
     Ring.inverse (A - F.comp Φ) = Ring.inverse A + (Ring.inverse A).comp
       (F.comp ((Ring.inverse (1 - Φ.comp ((Ring.inverse A).comp F))).comp
         (Φ.comp (Ring.inverse A)))) := by
-  set B := Ring.inverse A
-  set S := Ring.inverse (1 - Φ.comp (B.comp F))
-  have hAB : ∀ y, A (B y) = y := fun y ↦ by
-    rw [← mul_apply_eq_comp, Ring.mul_inverse_cancel _ hA, one_apply_eq_self]
-  -- `S u = u + Φ (B (F (S u)))` is the statement `(1 - Φ ∘ B ∘ F) ∘ S = 1` at `u`.
-  have hS : ∀ u, F (S u) = F u + F (Φ (B (F (S u)))) := fun u ↦ by
-    have := congrArg F (DFunLike.congr_fun (Ring.mul_inverse_cancel _ h) u)
-    simp only [mul_apply_eq_comp, sub_apply, one_apply_eq_self, comp_apply, map_sub] at this
-    rw [← this, sub_add_cancel]
-  have hright : (A - F.comp Φ) * (B + B.comp (F.comp (S.comp (Φ.comp B)))) = 1 := by
-    ext x
-    have key := hS (Φ (B x))
-    simp only [mul_apply_eq_comp, sub_apply, add_apply, comp_apply, map_add, hAB,
-      one_apply_eq_self]
-    generalize F (Φ (B (F (S (Φ (B x)))))) = y at key ⊢
-    rw [key]
-    abel
-  calc Ring.inverse (A - F.comp Φ)
-      = Ring.inverse (A - F.comp Φ) *
-          ((A - F.comp Φ) * (B + B.comp (F.comp (S.comp (Φ.comp B))))) := by
-        rw [hright, mul_one]
-    _ = B + B.comp (F.comp (S.comp (Φ.comp B))) :=
-        Ring.inverse_mul_cancel_left _ _ ((isUnit_sub_comp_iff hA F Φ).2 h)
+  -- Invert `A - F ∘ Φ = A * (1 - (A⁻¹ ∘ F) ∘ Φ)` factor by factor, the second factor by the
+  -- rectangular Jacobson identity.
+  rw [sub_comp_eq_mul hA, Ring.inverse_mul (Or.inl hA),
+    ringInverse_one_sub_comp _ _ h, add_mul, one_mul]
+  simp only [mul_def, comp_assoc]
 
 end ContinuousLinearMap

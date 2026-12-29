@@ -168,14 +168,9 @@ theorem inv_pow_sub_smul_eq_iterate_dslope_add_sum {𝕜 E : Type*} [Nontriviall
   rw [smul_add, smul_smul, inv_mul_cancel₀ (pow_ne_zero n hba), one_smul, add_comm,
     Finset.smul_sum, ← Finset.sum_range_reflect]
   refine congrArg _ (Finset.sum_congr rfl fun j hj ↦ ?_)
-  rw [smul_smul]
-  congr 1
-  have hpow : (b - a) ^ n = (b - a) ^ (n - 1 - j) * (b - a) ^ (j + 1) := by
-    rw [← pow_add]
-    congr 1
-    have := Finset.mem_range.1 hj
-    omega
-  rw [hpow, mul_inv, mul_right_comm, inv_mul_cancel₀ (pow_ne_zero _ hba), one_mul]
+  have hj := Finset.mem_range.1 hj
+  rw [smul_smul, ← inv_pow_sub₀ hba (show n - 1 - j ≤ n by omega), inv_pow,
+    show n - (n - 1 - j) = j + 1 by omega]
 
 /-- **Factoring out two zeros.** A function vanishing at two distinct points `a` and `b` is
 `(z - a) (z - b)` times its double divided difference `dslope (dslope f a) b`. That divided
