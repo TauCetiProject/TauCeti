@@ -48,6 +48,20 @@ apply to any model of the Galois groups.
   (`Representation.fwAuxiliaryCondition_prod_ofLinearCharacter_iff`), as for the two coordinate
   characters of `kˣ × kˣ` with `I` the kernel of the first
   (`Representation.fwAuxiliaryCondition_fst_snd`).
+* `Representation.FWExplicitCondition ρ I ω m μ`, the explicit local condition of Fouquet–Wan at a
+  prime `ℓ ≠ p`, for a representation `ρ` of a decomposition group with inertia subgroup `I`: `ρ`
+  is an extension `0 → μ ω ^ (1 - m) → ρ → μ ω ^ (-m) → 0`, for a form of weight `2 m`, a mod `p`
+  cyclotomic character `ω` unramified at `ℓ` and an unramified twist `μ` that is quadratic or
+  trivial, on which `I` acts nontrivially. Such an extension is nonsplit
+  (`Representation.FWExplicitCondition.isEmpty_equiv_prod_ofLinearCharacter`), its inertia
+  invariants are the line of the sub-character
+  (`Representation.FWExplicitCondition.invariants_comp_subtype_eq_span`), and it satisfies the
+  auxiliary condition exactly when `μ ω ^ (1 - m)` is nontrivial
+  (`Representation.FWExplicitCondition.fwAuxiliaryCondition_top_iff`); in weight two, exactly when
+  the twist `μ` is nontrivial
+  (`Representation.FWExplicitCondition.fwAuxiliaryCondition_top_iff_ne_one`). The auxiliary
+  condition of a global representation on `D ⊇ I` is that of its restriction to `D`
+  (`Representation.fwAuxiliaryCondition_comp_subtype_iff`).
 * `MonoidHom.LocalExclusion χ₁ χ₂ ω`, the local exclusion condition at `p` for a reducible local
   representation with Jordan–Hölder characters `χ₁, χ₂` and `ω` the mod `p` cyclotomic
   character: the pair `{χ₁, χ₂}` is not of the form `{χ, χ ω}`
@@ -200,6 +214,16 @@ theorem fwAuxiliaryCondition_iff {ρ : Representation k G V} {D I : Subgroup G} 
       finrank k (invariants (ρ.comp I.subtype)) = 1 ∧ invariants (ρ.comp D.subtype) = ⊥ :=
   Iff.rfl
 
+/-- **The auxiliary condition on a decomposition group.** For `I ≤ D`, the auxiliary condition of
+Fouquet–Wan for `ρ` on `D` and `I` is the auxiliary condition for the restriction of `ρ` to `D`
+on the whole of `D` and `I`, viewed as a subgroup of `D`. This lets a condition on a local
+representation of `D` be read on a representation of a larger group. -/
+theorem fwAuxiliaryCondition_comp_subtype_iff {ρ : Representation k G V} {D I : Subgroup G}
+    (hID : I ≤ D) :
+    FWAuxiliaryCondition (ρ.comp D.subtype) ⊤ (I.subgroupOf D) ↔ ρ.FWAuxiliaryCondition D I := by
+  rw [fwAuxiliaryCondition_iff, fwAuxiliaryCondition_iff, ← Subgroup.subgroupOf_self,
+    invariants_comp_subtype_subgroupOf ρ hID, invariants_comp_subtype_subgroupOf ρ le_rfl]
+
 /-- **The auxiliary condition forces ramification.** If `ρ` satisfies the auxiliary condition of
 Fouquet–Wan on `D` and `I`, and `V` does not have rank one (for instance `V` is two-dimensional),
 then `I` acts nontrivially: the invariants of a trivially acting `I` would be all of `V`. -/
@@ -264,6 +288,170 @@ theorem fwAuxiliaryCondition_fst_snd [IsDomain k] [Nontrivial kˣ] :
       fun h ↦ h₂ (le_top.trans h)⟩
 
 end FWAuxiliary
+
+section FWExplicit
+
+variable {k G V : Type*} [Field k] [Group G] [AddCommGroup V] [Module k V]
+  {ρ : Representation k G V} {I : Subgroup G} {ω μ : G →* kˣ} {m : ℤ}
+
+/-- The **explicit local condition of Fouquet–Wan** at a prime `ℓ ≠ p` for a representation `ρ`
+of `G` over a field (in the application, the residual representation of a modular form of weight
+`2 m` restricted to a decomposition group at `ℓ`, with inertia subgroup `I` and mod `p`
+cyclotomic character `ω`, in Fouquet–Wan's cohomological normalisation): `ρ` is an extension
+`0 → μ ω ^ (1 - m) → ρ → μ ω ^ (-m) → 0` of two linear characters, where the twist `μ` is
+unramified (trivial on `I`) and quadratic or trivial, and `I` acts nontrivially. The cyclotomic
+character is unramified at `ℓ`, so the extension is nonsplit
+(`Representation.FWExplicitCondition.isEmpty_equiv_prod_ofLinearCharacter`). The extension is
+recorded by a nonzero vector `v` of weight `μ ω ^ (1 - m)` such that `G` acts on the quotient by
+the line through `v` through `μ ω ^ (-m)`. -/
+structure FWExplicitCondition (ρ : Representation k G V) (I : Subgroup G) (ω : G →* kˣ) (m : ℤ)
+    (μ : G →* kˣ) : Prop where
+  /-- The cyclotomic character is unramified: `ℓ ≠ p`. -/
+  le_ker_cyclotomic : I ≤ ω.ker
+  /-- The twist is unramified. -/
+  le_ker_twist : I ≤ μ.ker
+  /-- The twist is quadratic or trivial. -/
+  twist_sq : μ ^ 2 = 1
+  /-- `ρ` is two-dimensional. -/
+  finrank_eq_two : finrank k V = 2
+  /-- `ρ` is an extension of the line of `μ ω ^ (-m)` by the line of `μ ω ^ (1 - m)`. -/
+  exists_extension : ∃ v : V, v ≠ 0 ∧ v ∈ ρ.weightSpace ((Units.coeHom k).comp (μ * ω ^ (1 - m))) ∧
+    ∀ g x, ρ g x - ((μ * ω ^ (-m)) g : k) • x ∈ k ∙ v
+  /-- The inertia subgroup acts nontrivially. -/
+  not_le_ker : ¬ I ≤ ρ.ker
+
+namespace FWExplicitCondition
+
+/-- Both Jordan–Hölder characters `μ ω ^ n` of the explicit condition are unramified. -/
+theorem le_ker_twist_mul_zpow (h : ρ.FWExplicitCondition I ω m μ) (n : ℤ) :
+    I ≤ (μ * ω ^ n).ker := fun g hg ↦ by
+  simp [MonoidHom.mem_ker.mp (h.le_ker_twist hg), MonoidHom.mem_ker.mp (h.le_ker_cyclotomic hg)]
+
+/-- **The inertia invariants are the line of the sub-character.** Under the explicit condition of
+Fouquet–Wan, the `I`-invariants of `ρ` are the line through any nonzero vector `v` of weight
+`μ ω ^ (1 - m)`, such as the one given by `Representation.FWExplicitCondition.exists_extension`. -/
+theorem invariants_comp_subtype_eq_span (h : ρ.FWExplicitCondition I ω m μ) {v : V}
+    (hv : v ≠ 0) (hv₁ : v ∈ ρ.weightSpace ((Units.coeHom k).comp (μ * ω ^ (1 - m)))) :
+    invariants (ρ.comp I.subtype) = k ∙ v := by
+  have : FiniteDimensional k V := Module.finite_of_finrank_eq_succ h.finrank_eq_two
+  have hle : k ∙ v ≤ invariants (ρ.comp I.subtype) := by
+    rw [Submodule.span_singleton_le_iff_mem, mem_invariants]
+    intro g
+    simp [mem_weightSpace.mp hv₁ g, MonoidHom.mem_ker.mp (h.le_ker_twist g.property),
+      MonoidHom.mem_ker.mp (h.le_ker_cyclotomic g.property)]
+  have hne : invariants (ρ.comp I.subtype) ≠ ⊤ := fun htop ↦ h.not_le_ker fun g hg ↦ by
+    simpa [Module.End.one_eq_id] using ((invariants_eq_top_iff _).mp htop).out ⟨g, hg⟩
+  have hlt := Submodule.finrank_lt hne
+  have hmono := Submodule.finrank_mono hle
+  rw [finrank_span_singleton hv] at hmono
+  rw [h.finrank_eq_two] at hlt
+  exact (Submodule.eq_of_le_of_finrank_eq hle (by rw [finrank_span_singleton hv]; omega)).symm
+
+/-- **The inertia invariants are a line.** Under the explicit condition of Fouquet–Wan, the
+`I`-invariants of `ρ` are one-dimensional: they are the line of the sub-character
+`μ ω ^ (1 - m)` (`Representation.FWExplicitCondition.invariants_comp_subtype_eq_span`). -/
+theorem finrank_invariants_comp_subtype (h : ρ.FWExplicitCondition I ω m μ) :
+    finrank k (invariants (ρ.comp I.subtype)) = 1 := by
+  obtain ⟨v, hv, hv₁, -⟩ := h.exists_extension
+  rw [h.invariants_comp_subtype_eq_span hv hv₁, finrank_span_singleton hv]
+
+/-- **The invariants under the explicit condition.** Under the explicit condition of Fouquet–Wan,
+`ρ` has no nonzero invariants exactly when the sub-character `μ ω ^ (1 - m)` is nontrivial. -/
+theorem invariants_eq_bot_iff (h : ρ.FWExplicitCondition I ω m μ) :
+    invariants ρ = ⊥ ↔ μ * ω ^ (1 - m) ≠ 1 := by
+  obtain ⟨v, hv, hv₁, -⟩ := h.exists_extension
+  refine ⟨fun hbot h1 ↦ hv ?_, fun h1 ↦ ?_⟩
+  · rw [← Submodule.mem_bot k, ← hbot, mem_invariants]
+    intro g
+    simp [mem_weightSpace.mp hv₁ g, h1]
+  · obtain ⟨g, hg⟩ : ∃ g, (μ * ω ^ (1 - m)) g ≠ 1 := by
+      by_contra! hall
+      exact h1 (MonoidHom.ext hall)
+    rw [Submodule.eq_bot_iff]
+    intro x hx
+    -- An invariant vector is fixed by `I`, so it lies on the line through `v`.
+    have hxI : x ∈ invariants (ρ.comp I.subtype) := (mem_invariants _ x).mpr fun i ↦
+      (mem_invariants ρ x).mp hx i
+    rw [h.invariants_comp_subtype_eq_span hv hv₁] at hxI
+    obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.mp hxI
+    by_contra hc
+    exact hg (linearCharacter_eq_one_of_apply_eq_self hc
+      (mem_weightSpace.mp (Submodule.smul_mem _ c hv₁) g) ((mem_invariants ρ _).mp hx g))
+
+/-- **The auxiliary condition of Fouquet–Wan under the explicit condition.** If `ρ` satisfies the
+explicit condition of Fouquet–Wan relative to `I`, then it satisfies their auxiliary condition on
+the whole group and `I` exactly when the sub-character `μ ω ^ (1 - m)` is nontrivial. -/
+theorem fwAuxiliaryCondition_top_iff (h : ρ.FWExplicitCondition I ω m μ) :
+    ρ.FWAuxiliaryCondition ⊤ I ↔ μ * ω ^ (1 - m) ≠ 1 := by
+  have htop : invariants (ρ.comp (⊤ : Subgroup G).subtype) = invariants ρ :=
+    invariants_comp_of_surjective ρ _ fun g ↦ ⟨⟨g, Subgroup.mem_top g⟩, rfl⟩
+  rw [fwAuxiliaryCondition_iff, htop, h.invariants_eq_bot_iff, and_iff_right
+    h.finrank_invariants_comp_subtype]
+
+/-- **The auxiliary condition in weight two.** For a form of weight two (`m = 1`), the explicit
+condition of Fouquet–Wan gives their auxiliary condition exactly when the twist `μ` is
+nontrivial. -/
+theorem fwAuxiliaryCondition_top_iff_ne_one (h : ρ.FWExplicitCondition I ω 1 μ) :
+    ρ.FWAuxiliaryCondition ⊤ I ↔ μ ≠ 1 := by
+  have hμ : μ * ω ^ (1 - 1 : ℤ) = μ := by
+    ext
+    simp
+  rw [h.fwAuxiliaryCondition_top_iff, hμ]
+
+/-- **The extension is nonsplit.** A representation satisfying the explicit condition of
+Fouquet–Wan is not equivalent to a direct sum of the lines of two linear characters. -/
+theorem isEmpty_equiv_prod_ofLinearCharacter (h : ρ.FWExplicitCondition I ω m μ)
+    (ψ₁ ψ₂ : G →* kˣ) : IsEmpty (ρ.Equiv ((ofLinearCharacter ψ₁).prod (ofLinearCharacter ψ₂))) := by
+  have : FiniteDimensional k V := Module.finite_of_finrank_eq_succ h.finrank_eq_two
+  refine ⟨fun e ↦ h.not_le_ker ?_⟩
+  obtain ⟨v, hv, hv₁, h₂⟩ := h.exists_extension
+  -- The Jordan–Hölder characters of `ρ` are `ψ₁, ψ₂`, so these are unramified.
+  obtain ⟨e₁⟩ := nonempty_equiv_semisimplification_of_equiv e
+  obtain ⟨e₂⟩ :=
+    nonempty_semisimplification_prod_ofLinearCharacter_equiv_prod_ofLinearCharacter_iff.mpr
+      (.inl ⟨rfl, rfl⟩ : ψ₁ = ψ₁ ∧ ψ₂ = ψ₂ ∨ ψ₁ = ψ₂ ∧ ψ₂ = ψ₁)
+  have hψ := (nonempty_equiv_semisimplification_prod_ofLinearCharacter_iff
+    (nonempty_equiv_semisimplification_prod_ofLinearCharacter_of_finrank_eq_two h.finrank_eq_two
+      hv hv₁ h₂)).mp ⟨e₁.trans e₂⟩
+  have hI : I ≤ ψ₁.ker ⊓ ψ₂.ker := by
+    rcases hψ with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>
+      exact le_inf (h.le_ker_twist_mul_zpow _) (h.le_ker_twist_mul_zpow _)
+  -- So `I` acts trivially on the sum of their lines, hence on `ρ`.
+  rw [e.ker_eq, ker_prod, ker_ofLinearCharacter, ker_ofLinearCharacter]
+  exact hI
+
+/-- A direct sum of the lines of two linear characters never satisfies the explicit condition of
+Fouquet–Wan, even when the twist `μ` is nontrivial: the condition asks for a nonsplit
+extension. -/
+theorem _root_.Representation.not_fwExplicitCondition_prod_ofLinearCharacter (ψ₁ ψ₂ : G →* kˣ) :
+    ¬ ((ofLinearCharacter ψ₁).prod (ofLinearCharacter ψ₂)).FWExplicitCondition I ω m μ :=
+  fun h ↦ (h.isEmpty_equiv_prod_ofLinearCharacter ψ₁ ψ₂).false (Equiv.refl _)
+
+end FWExplicitCondition
+
+/-- An equivalence of representations carries the explicit condition of Fouquet–Wan to the
+target. -/
+private theorem FWExplicitCondition.of_equiv {W : Type*} [AddCommGroup W] [Module k W]
+    {σ : Representation k G W} (e : ρ.Equiv σ) (h : ρ.FWExplicitCondition I ω m μ) :
+    σ.FWExplicitCondition I ω m μ := by
+  obtain ⟨v, hv, hv₁, h₂⟩ := h.exists_extension
+  refine ⟨h.le_ker_cyclotomic, h.le_ker_twist, h.twist_sq,
+    e.toLinearEquiv.finrank_eq ▸ h.finrank_eq_two,
+    ⟨e v, by simpa using hv, e.apply_mem_weightSpace_iff.mpr hv₁, fun g y ↦ ?_⟩,
+    e.ker_eq ▸ h.not_le_ker⟩
+  obtain ⟨x, rfl⟩ := EquivLike.surjective e y
+  have he : σ g (e x) = e (ρ g x) :=
+    (IntertwiningMap.isIntertwining ρ σ e.toIntertwiningMap g x).symm
+  obtain ⟨a, ha⟩ := Submodule.mem_span_singleton.mp (h₂ g x)
+  exact Submodule.mem_span_singleton.mpr ⟨a, by simp only [he, ← map_smul, ← map_sub, ha]⟩
+
+/-- Equivalent representations satisfy the explicit condition of Fouquet–Wan together. -/
+theorem Equiv.fwExplicitCondition_iff {W : Type*} [AddCommGroup W] [Module k W]
+    {σ : Representation k G W} (e : ρ.Equiv σ) :
+    ρ.FWExplicitCondition I ω m μ ↔ σ.FWExplicitCondition I ω m μ :=
+  ⟨.of_equiv e, .of_equiv e.symm⟩
+
+end FWExplicit
 
 section ScalarExclusion
 

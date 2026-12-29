@@ -180,19 +180,14 @@ theorem eventually_eqOn_of_mem_floerPairsOfPants_of_injective
     isWeight_cylindricalWeight.continuousOn isWeight_cylindricalWeight.pos
     (hJ.of_le (hle (n := 1))) (hKs.of_le (hle (n := 2))) (hKt.of_le (hle (n := 2)))
     hJ' hG'
-  -- The Hamiltonian vector fields are differentiable over `S`, as `K` is smooth there.
-  have hX {k : ℝ × ℝ → V → ℝ}
-      (hk : ContDiffOn ℝ (⊤ : ℕ∞) (uncurry k) (thricePuncturedSphereReal ×ˢ univ)) (z : ℝ × ℝ)
-      (hz : z ∈ thricePuncturedSphereReal) (y : V) :
-      DifferentiableAt ℝ (ω.hamiltonianVectorField (k z)) y :=
-    ((ω.contDiffAt_hamiltonianVectorField_uncurry (n := 1) ((hk.of_le (hle (n := 2))).contDiffAt
-      ((hS.prod isOpen_univ).mem_nhds ⟨hz, mem_univ y⟩))).differentiableAt one_ne_zero).comp y
-        ((differentiableAt_const z).prodMk differentiableAt_id)
   -- Then `w_k = v` for large `k`, since `v` is isolated in that topology.
   exact eventually_eqOn_of_injective_floerConformalW1pOperator hasBoundedGeometry_cylindricalWeight
     finite_compl_thricePuncturedSphereReal hp hpt
     (fun _ ↦ toLp_orthonormalJet_mem_W1p_thricePuncturedSphereReal hpt) hJ.continuousOn hGc
-    hJ'c hG'c hJC hJ' hJ'K hJ'u hG' hG'K hG'u (hX hKs) (hX hKt) (hvs.of_le (hle (n := 2)))
+    hJ'c hG'c hJC hJ' hJ'K hJ'u hG' hG'K hG'u
+    (fun _ hz ↦ ω.differentiable_hamiltonianVectorField_of_contDiffOn (hKs.of_le hle) hz)
+    (fun _ hz ↦ ω.differentiable_hamiltonianVectorField_of_contDiffOn (hKt.of_le hle) hz)
+    (hvs.of_le (hle (n := 2)))
     (B := C * ‖((0, 1) : ℝ × ℝ)‖) (fun z hz ↦
       ((((√(cylindricalWeight z))⁻¹ • fderiv ℝ v z).le_opNorm (0, 1)).trans
         (by gcongr; exact hC z hz)))

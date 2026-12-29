@@ -12,6 +12,7 @@ public import Mathlib.RingTheory.WittVector.DiscreteValuationRing
 import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
 import TauCeti.Algebra.Regular.SMul
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
+import TauCeti.RingTheory.Jacobson.Basic
 import TauCeti.RingTheory.Perfect.Basic
 
 /-!
@@ -74,6 +75,8 @@ since `𝕎 R ⧸ (p) ≅ R` (`WittVector.prime_p_iff_isDomain`).
   injective for every ring homomorphism `φ` from `𝕎 k` to a nontrivial ring.
 * `WittVector.ker_constantCoeff_le_jacobson`: in characteristic `p`, the Witt vectors with `x₀ = 0`
   lie in the Jacobson radical of `𝕎 R`.
+* `WittVector.mem_jacobson_iff_coeff_zero_mem_jacobson`: in characteristic `p`, `x` lies in the
+  Jacobson radical of `𝕎 R` iff `x₀` lies in that of `R`.
 * `WittVector.p_mem_jacobson`: in characteristic `p`, `p` lies in the Jacobson radical of `𝕎 R`.
 * `WittVector.p_mem_nonZeroDivisors_iff_isReduced`: in characteristic `p`, `p` is a nonzerodivisor
   of `𝕎 R` iff `R` is reduced.
@@ -331,6 +334,13 @@ theorem ker_constantCoeff_le_jacobson :
     RingHom.ker (constantCoeff (p := p) (R := R)) ≤ Ring.jacobson (𝕎 R) := fun x hx ↦
   Ring.mem_jacobson_iff.mpr fun y ↦ isUnit_iff_isUnit_coeff_zero.mpr <| by
     simp [← constantCoeff_apply, RingHom.mem_ker.mp hx]
+
+/-- In characteristic `p`, a Witt vector lies in the Jacobson radical of `𝕎 R` exactly when its
+zeroth Witt coordinate lies in the Jacobson radical of `R`. -/
+theorem mem_jacobson_iff_coeff_zero_mem_jacobson {x : 𝕎 R} :
+    x ∈ Ring.jacobson (𝕎 R) ↔ x.coeff 0 ∈ Ring.jacobson R := by
+  rw [← TauCeti.Ring.comap_jacobson_of_ker_le (constantCoeff_surjective p)
+    ker_constantCoeff_le_jacobson, Ideal.mem_comap, constantCoeff_apply]
 
 /-- In characteristic `p`, `p` lies in the Jacobson radical of `𝕎 R`. -/
 theorem p_mem_jacobson : (p : 𝕎 R) ∈ Ring.jacobson (𝕎 R) :=

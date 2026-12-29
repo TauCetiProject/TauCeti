@@ -155,18 +155,14 @@ theorem IsCategoryO.wellFoundedLT (hM : IsCategoryO H (borelSubalgebra H b) M) :
     WellFoundedLT (LieSubmodule K L M) := by
   have := hM.wellFoundedGT
   refine IsModularLattice.wellFoundedLT_of_forall_exists_wellFoundedLT_Icc fun A hA ↦ ?_
-  -- the quotient `M ⧸ A` is a nonzero object of `O`, so it has a highest weight vector `q`
-  have hne : (⊤ : LieSubmodule K L M).map (LieSubmodule.Quotient.mk' A) ≠ ⊥ := by
-    rw [ne_eq, LieSubmodule.Quotient.map_mk'_eq_bot_le, top_le_iff]
-    exact hA
-  obtain ⟨mu, q, -, hq⟩ := (hM.quotient A).exists_isHighestWeightVector_mem hne
-  set S := LieSubmodule.lieSpan K L {q}
+  -- the quotient `M ⧸ A` is a nonzero object of `O`, so it has a highest weight vector `π u`
+  obtain ⟨mu, u, hq⟩ := hM.exists_isHighestWeightVector_mk' hA
   set π := LieSubmodule.Quotient.mk' A
+  set S := LieSubmodule.lieSpan K L {π u}
   refine ⟨S.comap π, lt_of_le_of_ne (fun a ha ↦ ?_) fun h ↦ ?_, ?_⟩
   · rw [LieSubmodule.mem_comap, (LieSubmodule.Quotient.mk_eq_zero (N := A)).mpr ha]
     exact zero_mem S
-  · -- a preimage of `q` lies above `A` but not in `A`
-    obtain ⟨u, rfl⟩ := LieSubmodule.Quotient.surjective_mk' A q
+  · -- `u` lies above `A` but not in `A`
     have hu : u ∈ S.comap π := LieSubmodule.subset_lieSpan rfl
     exact hq.ne_zero ((LieSubmodule.Quotient.mk_eq_zero (N := A)).mpr (h ▸ hu))
   -- the interval `[A, C]` embeds in the lattice of submodules of `S`, which is Artinian

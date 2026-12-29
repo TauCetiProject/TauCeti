@@ -71,8 +71,9 @@ finite set depends only on its size (`Finset.sum_finpartition_prod_eq_blockProdu
   rescaling act on the sequence by `TauCeti.X_mul_egf`, `TauCeti.X_mul_derivative_egf` and
   `TauCeti.rescale_egf`.
   It also expresses `exp (r X)` (`TauCeti.rescale_exp_eq_egf`), `PowerSeries.cos`
-  (`TauCeti.cos_eq_egf`), `exp X + exp (-X)` (`TauCeti.exp_add_rescale_neg_one_exp_eq_egf`) and
-  `PowerSeries.log` (`TauCeti.log_eq_egf`) as exponential generating functions.
+  (`TauCeti.cos_eq_egf`), `PowerSeries.sin` (`TauCeti.sin_eq_egf`), `exp X + exp (-X)`
+  (`TauCeti.exp_add_rescale_neg_one_exp_eq_egf`) and `PowerSeries.log`
+  (`TauCeti.log_eq_egf`) as exponential generating functions.
 * `TauCeti.blockProductSum`: the sum over the set partitions of `Fin n` of the products of the
   weights of the block sizes.
 * `PowerSeries.factorial_mul_coeff_pow_eq_sum_finpartition`: if `g(0) = 0`, then `n! [Xⁿ] gᵏ`
@@ -247,6 +248,11 @@ theorem egf_eq_egf_mul_exp_iff (a b : ℕ → R) :
 
 /-- The cosine series is the exponential generating function of `1, 0, -1, 0, 1, 0, …`. -/
 theorem cos_eq_egf : cos R = egf fun n => if Even n then ((-1) ^ (n / 2) : R) else 0 := by
+  ext n
+  by_cases hn : Even n <;> simp [hn, div_eq_mul_inv, mul_comm]
+
+/-- The sine series is the exponential generating function of `0, 1, 0, -1, 0, 1, …`. -/
+theorem sin_eq_egf : sin R = egf fun n => if Even n then 0 else ((-1) ^ (n / 2) : R) := by
   ext n
   by_cases hn : Even n <;> simp [hn, div_eq_mul_inv, mul_comm]
 

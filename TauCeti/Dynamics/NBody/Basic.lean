@@ -39,7 +39,10 @@ derivative within `s`, so on `s = {0, 1}` any two collision-free states form a s
   `TauCeti.NBody.energy`, `TauCeti.NBody.totalMomentum`, `TauCeti.NBody.angularMomentum`,
   `TauCeti.NBody.inertia`: the acceleration and the classical quantities.
 * `TauCeti.NBody.mul_div_norm_sub_le_forceFunction`: with nonnegative masses the force function
-  bounds the term of each pair.
+  bounds the term of each pair; `TauCeti.NBody.tendsto_forceFunction_atTop`: it then tends to `∞`
+  when two bodies of positive mass approach each other without meeting.
+* `TauCeti.NBody.tendsto_zero_of_inertia_tendsto_zero`: with nonnegative masses, as the moment of
+  inertia tends to `0`, every body of positive mass tends to the origin.
 * `TauCeti.NBody.IsSolutionOn`: solutions of Newton's equations on a set of times;
   `TauCeti.NBody.isSolutionOn_fin_one`: a single body moves freely.
 * `TauCeti.NBody.sum_smul_newtonAccel`: the forces sum to zero, `Σ mⱼ aⱼ = 0` with
@@ -113,6 +116,32 @@ theorem inertia_nonneg {m : Fin n → ℝ} (hm : ∀ j, 0 ≤ m j) (x : Fin n �
     0 ≤ inertia m x :=
   sum_nonneg fun j _ ↦ mul_nonneg (hm j) (sq_nonneg _)
 
+/-- With nonnegative masses the moment of inertia is at least the contribution `mⱼ ‖xⱼ‖²` of each
+body. -/
+theorem mul_norm_sq_le_inertia {m : Fin n → ℝ} (hm : ∀ k, 0 ≤ m k) (x : Fin n → E) (j : Fin n) :
+    m j * ‖x j‖ ^ 2 ≤ inertia m x :=
+  single_le_sum (f := fun k ↦ m k * ‖x k‖ ^ 2) (fun k _ ↦ mul_nonneg (hm k) (sq_nonneg _))
+    (Finset.mem_univ j)
+
+/-- With nonnegative masses the moment of inertia is positive as soon as a body of positive mass is
+away from the origin. -/
+theorem inertia_pos {m : Fin n → ℝ} (hm : ∀ k, 0 ≤ m k) {j : Fin n} (hj : 0 < m j) {x : Fin n → E}
+    (hx : x j ≠ 0) : 0 < inertia m x :=
+  (mul_pos hj (pow_pos (norm_pos_iff.2 hx) 2)).trans_le (mul_norm_sq_le_inertia hm x j)
+
+open Filter Topology in
+/-- As the moment of inertia of a system with nonnegative masses tends to `0`, every body of
+positive mass tends to the origin. -/
+theorem tendsto_zero_of_inertia_tendsto_zero {α : Type*} {l : Filter α} {m : Fin n → ℝ}
+    (hm : ∀ k, 0 ≤ m k) {x : α → Fin n → E} (hI : Tendsto (fun a ↦ inertia m (x a)) l (𝓝 0))
+    {j : Fin n} (hj : 0 < m j) : Tendsto (fun a ↦ x a j) l (𝓝 0) := by
+  have hsq : Tendsto (fun a ↦ ‖x a j‖ ^ 2) l (𝓝 0) :=
+    squeeze_zero (fun _ ↦ sq_nonneg _)
+      (fun a ↦ (le_div_iff₀' hj).2 (mul_norm_sq_le_inertia hm (x a) j))
+      (by simpa using hI.div_const (m j))
+  rw [tendsto_zero_iff_norm_tendsto_zero]
+  simpa using hsq.sqrt
+
 /-- The force function as half the sum over all ordered pairs: the diagonal terms vanish, since
 `‖xᵢ - xᵢ‖ = 0` and division by `0` gives `0`. -/
 theorem forceFunction_eq_sum_sum (m : Fin n → ℝ) (x : Fin n → E) :
@@ -146,6 +175,20 @@ theorem mul_div_norm_sub_le_forceFunction {m : Fin n → ℝ} (hm : ∀ k, 0 ≤
     _ ≤ ∑ a, ∑ b, m a * m b / ‖x a - x b‖ :=
         add_le_sum (f := fun a ↦ ∑ b, m a * m b / ‖x a - x b‖)
           (fun a _ ↦ sum_nonneg fun b _ ↦ hterm a b) (mem_univ i) (mem_univ j) hij
+
+open Filter Topology in
+/-- With nonnegative masses, the force function tends to `∞` when two bodies of positive mass
+approach each other without meeting. -/
+theorem tendsto_forceFunction_atTop {α : Type*} {l : Filter α} {m : Fin n → ℝ}
+    (hm : ∀ k, 0 ≤ m k) {i j : Fin n} (hi : 0 < m i) (hj : 0 < m j) {x : α → Fin n → E}
+    (hne : ∀ᶠ a in l, x a i ≠ x a j) (hx : Tendsto (fun a ↦ x a i - x a j) l (𝓝 0)) :
+    Tendsto (fun a ↦ forceFunction m (x a)) l atTop := by
+  have hr : Tendsto (fun a ↦ ‖x a i - x a j‖) l (𝓝[>] 0) :=
+    tendsto_nhdsWithin_iff.2 ⟨by simpa using hx.norm,
+      hne.mono fun a ha ↦ norm_pos_iff.2 (sub_ne_zero.2 ha)⟩
+  refine tendsto_atTop_mono (fun a ↦ mul_div_norm_sub_le_forceFunction hm (x a) i j) ?_
+  simp only [div_eq_mul_inv]
+  exact hr.inv_tendsto_nhdsGT_zero.const_mul_atTop (mul_pos hi hj)
 
 variable [InnerProductSpace ℝ E]
 
