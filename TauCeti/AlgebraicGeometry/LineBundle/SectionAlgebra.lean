@@ -224,6 +224,22 @@ theorem pullbackGradedSymmetricAlgebraToQuasicoherentIso_hom (g' : X' ⟶ X)
   -- `Iso.trans_hom`, `Functor.mapIso_hom`, `Iso.symm_hom` and `Iso.app_hom` hold by definition
   (rfl)
 
+/-- The comparison `g'^* Sym L ≅ Sym (g'^* L)` is natural in the invertible sheaf `L`. -/
+@[reassoc]
+theorem pullbackGradedSymmetricAlgebraToQuasicoherentIso_hom_naturality (g' : X' ⟶ X)
+    {L K : InvertibleSheaf X} (φ : L ⟶ K) :
+    (GradedQuasicoherentAlgebra.pullback g').map
+        ((gradedSymmetricAlgebra X).map ((toQuasicoherent X).map φ)) ≫
+        (pullbackGradedSymmetricAlgebraToQuasicoherentIso g' K).hom =
+      (pullbackGradedSymmetricAlgebraToQuasicoherentIso g' L).hom ≫
+        (gradedSymmetricAlgebra X').map ((toQuasicoherent X').map ((pullback g').map φ)) := by
+  rw [pullbackGradedSymmetricAlgebraToQuasicoherentIso_hom,
+    pullbackGradedSymmetricAlgebraToQuasicoherentIso_hom,
+    pullbackGradedSymmetricAlgebraIso_hom_naturality_assoc, Category.assoc, ← Functor.map_comp,
+    ← Functor.map_comp]
+  exact congrArg (_ ≫ (gradedSymmetricAlgebra X').map ·)
+    ((pullbackToQuasicoherentIso g').inv.naturality φ)
+
 /-- **Flat base change of the section algebra.** For a cartesian square `g' ≫ f = f' ≫ g` with `g`
 flat and `f`, `f'` quasi-compact and quasi-separated, the pullback along `g` of the section algebra
 `⨁ₙ f_* Symⁿ L` is the section algebra `⨁ₙ f'_* Symⁿ (g'^* L)` of the pulled-back invertible sheaf,

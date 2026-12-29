@@ -87,12 +87,9 @@ theorem relativeProjMap_pullback_map_comp_relativeProjPullbackHom
   refine hφV.trans ((Category.assoc _ _ _).trans ((congrArg (_ ≫ ·) hC).trans (Eq.trans ?_
     (hD.trans ((Category.assoc _ _ _).trans (congrArg (_ ≫ ·) hφU))).symm)))
   refine (Category.assoc _ _ _).symm.trans ((congrArg (· ≫ _) ?_).trans (Category.assoc _ _ _))
-  refine (Proj.map_comp _ _ _ _).symm.trans ((Proj.map_congr ?_ _ _).trans (Proj.map_comp _ _ _ _))
-  refine GradedRingHom.ext fun x ↦ ?_
-  rw [GradedRingHom.comp_apply, GradedRingHom.comp_apply, CommMon.gradedSectionsGradedHom_apply,
-    CommMon.gradedSectionsGradedHom_apply, pullbackGradedSectionsGradedHom_apply,
-    pullbackGradedSectionsGradedHom_apply]
-  exact gradedSectionsMap_pullback_map_pullbackGradedSections g hV φ x
+  exact (Proj.map_comp _ _ _ _).symm.trans ((Proj.map_congr
+    (gradedSectionsGradedHom_comp_pullbackGradedSectionsGradedHom g hV φ) _ _).trans
+      (Proj.map_comp _ _ _ _))
 
 /-- **Base change of relative `Proj` through an identification of the pulled-back algebra.** For
 a graded algebra `B` on `X` and an isomorphism `e : g^* A ≅ B`, the isomorphism

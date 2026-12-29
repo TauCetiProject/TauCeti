@@ -370,6 +370,20 @@ theorem pullbackGradedSectionsGradedHom_apply (x : ⨁ n, Γ(A.obj.X n, U)) :
     pullbackGradedSectionsGradedHom f A hVU x = pullbackGradedSections f A hVU x :=
   (rfl)
 
+/-- The graded pullback of sections is natural in the graded algebra: for a morphism `φ : B ⟶ C`
+of graded quasicoherent algebras on `X`, pulling back graded sections of `B` to `V` and applying
+`f^* φ` is applying `φ` and pulling back the graded sections of `C`. -/
+@[simp]
+theorem gradedSectionsGradedHom_comp_pullbackGradedSectionsGradedHom
+    {B C : GradedQuasicoherentAlgebra X} (φ : B ⟶ C) :
+    (CommMon.gradedSectionsGradedHom ((pullback f).map φ).hom V).comp
+        (pullbackGradedSectionsGradedHom f B hVU) =
+      (pullbackGradedSectionsGradedHom f C hVU).comp (CommMon.gradedSectionsGradedHom φ.hom U) :=
+  GradedRingHom.ext fun x ↦ by
+    simpa only [GradedRingHom.comp_apply, CommMon.gradedSectionsGradedHom_apply,
+      pullbackGradedSectionsGradedHom_apply] using
+      gradedSectionsMap_pullback_map_pullbackGradedSections f hVU φ x
+
 /-- The graded pullback of sections commutes with restriction of the target to smaller opens. -/
 @[simp]
 theorem restrictGradedSectionsGradedHom_comp_pullbackGradedSectionsGradedHom {V' : Y.Opens}
