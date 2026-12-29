@@ -91,10 +91,8 @@ theorem CircleIntegrable.abs_proximity_sub_const_sub_proximity_top_le {f : ℂ �
       log⁺ ‖a₀‖ + Real.log 2 := by
   simp only [ValueDistribution.proximity_top]
   refine abs_sub_le_iff.2 ⟨?_, ?_⟩
-  · linarith [hf.circleAverage_posLog_norm_sub_const_le a₀ hfa]
-  · have hrev : CircleIntegrable (fun z ↦ log⁺ ‖(f z - a₀) - (-a₀)‖) 0 r := by
-      simpa only [sub_neg_eq_add, sub_add_cancel] using hf
-    have hbound := hfa.circleAverage_posLog_norm_sub_const_le (-a₀) hrev
+  · linarith [hf.circleAverage_posLog_norm_sub_const_le a₀]
+  · have hbound := hfa.circleAverage_posLog_norm_sub_const_le (-a₀)
     simp only [sub_neg_eq_add, sub_add_cancel, norm_neg] at hbound
     linarith
 

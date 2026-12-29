@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Log.PosLog
 public import Mathlib.MeasureTheory.Integral.CircleAverage
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 import TauCeti.Analysis.Complex.IsolatedZero
 import TauCeti.Analysis.Complex.JensenFormula
 import TauCeti.Analysis.SpecialFunctions.Integrability.PosLog
@@ -74,23 +73,6 @@ variable {f : ℂ → ℂ} {c : ℂ} {r R : ℝ}
 
 namespace TauCeti
 
-/-- The angles at which `f` tends to a given value along the circles of radii `ρ n` form a
-`2π`-periodic set, so if they have positive measure then so do those in one period `(0, 2π]`. -/
-private lemma volume_setOf_tendsto_circleMap_inter_Ioc_ne_zero {ρ : ℕ → ℝ} {a : ℂ} {E : Set ℝ}
-    (hE : volume E ≠ 0) (hlim : ∀ θ ∈ E, Tendsto (fun n ↦ f (circleMap c (ρ n) θ)) atTop (𝓝 a)) :
-    volume ({θ | Tendsto (fun n ↦ f (circleMap c (ρ n) θ)) atTop (𝓝 a)} ∩ Ioc 0 (2 * π)) ≠ 0 := by
-  intro h0
-  refine hE (measure_mono_null (t := {θ | Tendsto (fun n ↦ f (circleMap c (ρ n) θ)) atTop (𝓝 a)})
-    (fun θ hθ ↦ hlim θ hθ) ?_)
-  refine (isAddFundamentalDomain_Ioc two_pi_pos 0).measure_zero_of_invariant _
-    (fun g ↦ ?_) (by simpa using h0)
-  obtain ⟨g, k, rfl⟩ := g
-  ext θ
-  have hθ : ∀ r, circleMap c r (-(k * (2 * π)) + θ) = circleMap c r θ := fun r ↦ by
-    rw [neg_add_eq_sub, ← zsmul_eq_mul]
-    exact (periodic_circleMap c r).zsmul k |>.sub_eq θ
-  simp [Set.mem_vadd_set_iff_neg_vadd_mem, AddSubgroup.vadd_def, hθ]
-
 /-- **F. and M. Riesz uniqueness theorem, sequential form.** Let `f` be holomorphic on the disc
 `ball c R`, and let `ρ n ∈ [s, R)` be radii, with `s > 0`, on whose circles about `c` the averages
 of `log⁺ ‖f‖` are at most `C`. If `f (circleMap c (ρ n) θ)` tends to `0` for every angle `θ` of a
@@ -111,24 +93,21 @@ theorem eqOn_zero_ball_of_tendsto_circleMap_of_circleAverage_posLog_le
   obtain ⟨L, hL⟩ := han.exists_forall_le_circleAverage_log_norm hs
   have hρ0 : ∀ n, 0 < ρ n := fun n ↦ hs.trans_le (hρ n).1
   have hmem : ∀ n, ρ n ∈ Ioo 0 R := fun n ↦ ⟨hρ0 n, (hρ n).2⟩
-  -- Up to the zeros of `f` on the circles, the angles in one period with limit `0` are angles
-  -- along which `f` tends to `0` through nonzero values; Fatou's lemma makes these null, as the
-  -- averages of `log⁺ ‖f‖⁻¹ = log⁺ ‖f‖ - log ‖f‖` on the circles are at most `C - L`.
-  refine volume_setOf_tendsto_circleMap_inter_Ioc_ne_zero hE hlim <| measure_mono_null ?_ <|
+  -- Up to the zeros of `f` on the circles, the angles with limit `0` are angles along which `f`
+  -- tends to `0` through nonzero values; Fatou's lemma makes these null, as the averages of
+  -- `log⁺ ‖f‖⁻¹ = log⁺ ‖f‖ - log ‖f‖` on the circles are at most `C - L`.
+  refine hE <| measure_mono_null ?_ <|
     measure_union_null (measure_iUnion_null fun n ↦
       han.volume_setOf_circleMap_eq_zero hw hfw (hρ0 n) (hρ n).2)
-    (volume_setOf_tendsto_circleMap_nhdsNE_zero (B := C - L)
-      (fun n ↦
-        (han.mono (Metric.sphere_abs_subset_ball (hmem n))).meromorphicOn
-          |>.circleIntegrable_posLog_inv_norm)
-      fun n ↦ ?_)
-  · rintro θ ⟨hθ, hθI⟩
-    refine or_iff_not_imp_left.2 fun hθN ↦ ⟨hθI, ?_⟩
-    exact tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _ hθ
+    (volume_setOf_tendsto_circleMap_nhdsNE_zero (B := C - L) <| .of_forall fun n ↦ by
+      have hmero := (han.mono (Metric.sphere_abs_subset_ball (hmem n))).meromorphicOn
+      exact ⟨hmero.circleIntegrable_posLog_inv_norm, by
+        rw [hmero.circleAverage_posLog_inv_norm]
+        linarith [hC n, hL (ρ n) (hρ n)]⟩)
+  intro θ hθ
+  refine or_iff_not_imp_left.2 fun hθN ↦
+    tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _ (hlim θ hθ)
       (.of_forall fun n h ↦ hθN (mem_iUnion.2 ⟨n, h⟩))
-  · rw [(han.mono (Metric.sphere_abs_subset_ball (hmem n))).meromorphicOn
-      |>.circleAverage_posLog_inv_norm]
-    linarith [hC n, hL (ρ n) (hρ n)]
 
 /-- **F. and M. Riesz uniqueness theorem.** Let `f` be holomorphic on the disc `ball c R`, with
 circle averages of `log⁺ ‖f‖` at most `C` on circles about `c` whose radii accumulate at `R` from
@@ -171,8 +150,8 @@ theorem eqOn_const_ball_of_tendsto_circleMap_of_frequently_circleAverage_posLog_
   have hC' : ∃ᶠ r in 𝓝[<] R,
       circleAverage (fun z ↦ log⁺ ‖f z - a‖) c r ≤ C + (log⁺ ‖a‖ + Real.log 2) := by
     refine (hC.and_eventually (Ioo_mem_nhdsLT hR)).mono fun r ⟨_, hr0⟩ ↦ ?_
-    exact ((hf.circleIntegrable_posLog_norm hr0).circleAverage_posLog_norm_sub_const_le a
-      (hg.circleIntegrable_posLog_norm hr0)).trans (by linarith)
+    exact ((hf.circleIntegrable_posLog_norm (by rw [abs_of_pos hr0.1]; exact hr0.2))
+      |>.circleAverage_posLog_norm_sub_const_le a).trans (by linarith)
   intro z hz
   exact sub_eq_zero.1 <| eqOn_zero_ball_of_tendsto_circleMap_of_frequently_circleAverage_posLog_le
     hg hC' hE (fun θ hθ ↦ by simpa using (hlim θ hθ).sub_const a) hz
@@ -193,7 +172,7 @@ theorem eqOn_const_ball_of_tendsto_circleMap {a : ℂ} {M : ℝ} {E : Set ℝ}
     hf (Eventually.frequently ?_) hE hlim
   filter_upwards [Ioo_mem_nhdsLT hR] with r hr
   exact circleAverage_mono_on_of_le_circle
-    (hf.circleIntegrable_posLog_norm hr)
+    (hf.circleIntegrable_posLog_norm (by rw [abs_of_pos hr.1]; exact hr.2))
     fun z hz ↦ posLog_le_posLog (by linarith [norm_nonneg (f z)])
       (hM z (Metric.sphere_abs_subset_ball hr hz))
 
