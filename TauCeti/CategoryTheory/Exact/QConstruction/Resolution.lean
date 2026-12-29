@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.ClassifyingSpace.Category.Basic
 public import TauCeti.AlgebraicTopology.SimplicialSet.WeakEquivalence
 public import TauCeti.CategoryTheory.Exact.QConstruction.Functor
-public import TauCeti.CategoryTheory.Exact.Resolving
+public import TauCeti.CategoryTheory.Exact.Resolving.Dimension
 import Mathlib.CategoryTheory.MorphismProperty.Comma
 import TauCeti.AlgebraicTopology.ClassifyingSpace.Category.Op
 import TauCeti.AlgebraicTopology.ClassifyingSpace.Category.Properties
@@ -17,7 +17,6 @@ import TauCeti.AlgebraicTopology.SimplicialSet.WeakHomotopyEquivalence.MappingSp
 import TauCeti.CategoryTheory.EssentialImage
 import TauCeti.CategoryTheory.Exact.QConstruction.DirectedUnion
 import TauCeti.CategoryTheory.Exact.QConstruction.Opposite
-import TauCeti.CategoryTheory.Exact.Resolving.Dimension
 
 /-!
 # The Resolution theorem for the Q-construction
@@ -59,6 +58,10 @@ functor `Q(E') ⥤ Q(E)` factors through `Q_P`, and Quillen's Theorem A applies 
 
 * `TauCeti.ExactStructure.QConstruction.resolutionHomotopyEquiv`: the homotopy equivalence
   `BQ(E') ≃ BQ(E)` induced by `F`.
+* `TauCeti.ExactStructure.QConstruction.resolvingSubcategoryHomotopyEquiv`: the homotopy equivalence
+  `BQ(P) ≃ BQ(E)` induced by the inclusion of a resolving subcategory.
+* `TauCeti.ExactStructure.QConstruction.admitsFiniteResolutionHomotopyEquiv`: the homotopy
+  equivalence from `BQ(P)` for a preresolving `P` to `BQ` of the objects with finite resolutions.
 
 ## Main results
 
@@ -474,6 +477,55 @@ theorem resolutionHomotopyEquiv_toFun :
   toTopHomotopyEquivOfWeakEquivalence_toFun (nerveMap (map hF))
 
 end Resolution
+
+section Subcategory
+
+variable (E) (P : ObjectProperty C)
+
+/-- **The Resolution theorem for a resolving subcategory** (Quillen). If `P` is resolving, then the
+inclusion of the full exact subcategory on `P` induces a homotopy equivalence `BQ(P) ≃ BQ(E)`. -/
+noncomputable def resolvingSubcategoryHomotopyEquiv [E.IsResolving P] :
+    ContinuousMap.HomotopyEquiv (classifyingSpace (E.resolvingSubcategory P).QConstruction)
+      (classifyingSpace E.QConstruction) :=
+  resolutionHomotopyEquiv.{v, u} (IsResolving.isConflationExact_ι E P)
+    (IsResolving.reflectsConflations_ι E P)
+
+/-- The underlying map of `resolvingSubcategoryHomotopyEquiv` is induced by the inclusion. -/
+@[simp]
+theorem resolvingSubcategoryHomotopyEquiv_toFun [E.IsResolving P] :
+    (resolvingSubcategoryHomotopyEquiv.{v, u} E P).toFun =
+      (map (IsResolving.isConflationExact_ι E P)).classifyingSpaceMap.hom :=
+  resolutionHomotopyEquiv_toFun.{v, u} _ _
+
+variable [E.IsPreresolving P]
+
+/-- **The Resolution theorem for a preresolving subcategory** (Quillen). If `P` is preresolving,
+then the inclusion of the full exact subcategory on `P` in the one on the objects with finite
+`P`-resolutions induces a homotopy equivalence of classifying spaces of Q-constructions. -/
+noncomputable def admitsFiniteResolutionHomotopyEquiv :
+    ContinuousMap.HomotopyEquiv
+      (classifyingSpace (E.fullSubcategory P IsPreresolving.isExtensionClosed).QConstruction)
+      (classifyingSpace (E.fullSubcategory (E.admitsFiniteResolution P)
+        (IsPreresolving.isExtensionClosed_admitsFiniteResolution E P)).QConstruction) :=
+  have := IsPreresolving.isResolving_essImage_ιOfLE E P
+    (IsPreresolving.isExtensionClosed_admitsFiniteResolution E P) rfl
+    (E.le_admitsFiniteResolution P)
+  resolutionHomotopyEquiv.{v, u} (E.isConflationExact_ιOfLE _ _ (E.le_admitsFiniteResolution P))
+    (E.reflectsConflations_ιOfLE _ _ _)
+
+/-- The underlying map of `admitsFiniteResolutionHomotopyEquiv` is induced by the inclusion. -/
+@[simp]
+theorem admitsFiniteResolutionHomotopyEquiv_toFun :
+    (admitsFiniteResolutionHomotopyEquiv.{v, u} E P).toFun =
+      (map (E.isConflationExact_ιOfLE IsPreresolving.isExtensionClosed
+        (IsPreresolving.isExtensionClosed_admitsFiniteResolution E P)
+        (E.le_admitsFiniteResolution P))).classifyingSpaceMap.hom :=
+  have := IsPreresolving.isResolving_essImage_ιOfLE E P
+    (IsPreresolving.isExtensionClosed_admitsFiniteResolution E P) rfl
+    (E.le_admitsFiniteResolution P)
+  resolutionHomotopyEquiv_toFun.{v, u} _ (E.reflectsConflations_ιOfLE _ _ _)
+
+end Subcategory
 
 end Comparison
 

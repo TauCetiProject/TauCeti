@@ -49,7 +49,7 @@ public section
 
 namespace TauCeti.ExactStructure
 
-open CategoryTheory CategoryTheory.Limits ZeroObject
+open CategoryTheory CategoryTheory.Limits
 
 universe v u
 
@@ -74,40 +74,6 @@ theorem isExtensionClosed_admitsFiniteResolution :
     E.IsExtensionClosed (E.admitsFiniteResolution P) :=
   isExtensionClosed_admitsFiniteResolution_of_refinement IsPreresolving.isExtensionClosed
     IsPreresolving.exists_conflation_comp
-
-end IsPreresolving
-
-/-! ### Resolving subcategories of full subcategories -/
-
-variable {E P} in
-/-- Let `P` be a property contained in an extension-closed property `Q`. If `P` is closed under
-extensions and kernels of deflations between its objects, and if every object of `Q` has a finite
-resolution by objects of `P` with syzygies in `Q`, then `P` is resolving in the exact category of
-the objects of `Q`. -/
-theorem isResolving_inverseImage_ι {Q : ObjectProperty C} [Q.ContainsZero]
-    [Q.IsClosedUnderBinaryProducts] (hQ : E.IsExtensionClosed Q) (hPQ : P ≤ Q)
-    (hP : E.IsExtensionClosed P)
-    (hker : ∀ {S : ShortComplex C}, E.Conflation S → P S.X₂ → P S.X₃ → P S.X₁)
-    (hres : (E.fullSubcategory Q hQ).admitsFiniteResolution (P.inverseImage Q.ι) = ⊤) :
-    (E.fullSubcategory Q hQ).IsResolving (P.inverseImage Q.ι) := by
-  -- The last term of a resolution of a zero object is some object `X` of `P`, so `P` contains the
-  -- kernel of the identity of `X`.
-  obtain ⟨r⟩ := (admitsFiniteResolution_iff _ _).1
-    (hres.ge (0 : Q.FullSubcategory) trivial)
-  have h0 : P 0 := hker (E.conflation_zero_id _) r.prop_syzygy_length r.prop_syzygy_length
-  have : P.ContainsZero := ⟨0, isZero_zero C, h0⟩
-  have := hP.isClosedUnderIsomorphisms
-  have := hP.isClosedUnderBinaryProducts
-  exact
-    { exists_zero := ⟨⟨0, hPQ 0 h0⟩, .of_full_of_faithful_of_isZero Q.ι _ (isZero_zero C), h0⟩
-      toIsClosedUnderLimitsOfShape := inferInstance
-      isExtensionClosed := hP.inverseImage (E.isConflationExact_ι hQ)
-      prop_X₁ hS h₂ h₃ := hker ((E.isConflationExact_ι hQ).map_conflation hS) h₂ h₃
-      finiteResolution _ := hres.ge _ trivial }
-
-namespace IsPreresolving
-
-variable [E.IsPreresolving P]
 
 /-- Let `P` be a preresolving property. In the exact category of the objects of `P`-dimension at
 most `n + 1`, every object has a resolution of length at most one by objects of `P`-dimension at
@@ -143,7 +109,7 @@ theorem isResolving_admitsFiniteResolutionOfLengthLE (n : ℕ) :
       (isExtensionClosed_admitsFiniteResolutionOfLengthLE E P (n + 1))).IsResolving
       ((E.admitsFiniteResolutionOfLengthLE P n).inverseImage
         (E.admitsFiniteResolutionOfLengthLE P (n + 1)).ι) :=
-  isResolving_inverseImage_ι _ (E.monotone_admitsFiniteResolutionOfLengthLE P n.le_succ)
+  ExactStructure.isResolving_inverseImage_ι _
     (isExtensionClosed_admitsFiniteResolutionOfLengthLE E P n)
     (fun hS h₂ h₃ ↦ (E.admitsFiniteResolutionOfLengthLE_iff P).2 <|
       exists_finiteResolution_X₁_length_le hS ((E.admitsFiniteResolutionOfLengthLE_iff P).1 h₂)
@@ -160,8 +126,8 @@ theorem isResolving_inverseImage_ι {Q : ObjectProperty C} [Q.ContainsZero]
     [Q.IsClosedUnderBinaryProducts] (hQ : E.IsExtensionClosed Q)
     (h : E.admitsFiniteResolution P = Q) :
     (E.fullSubcategory Q hQ).IsResolving (P.inverseImage Q.ι) :=
-  ExactStructure.isResolving_inverseImage_ι hQ ((E.le_admitsFiniteResolution P).trans h.le)
-    IsPreresolving.isExtensionClosed IsPreresolving.prop_X₁
+  ExactStructure.isResolving_inverseImage_ι hQ IsPreresolving.isExtensionClosed
+    IsPreresolving.prop_X₁
     (eq_top_iff.2 fun X _ ↦ (admitsFiniteResolution_fullSubcategory_iff _ h.le X).2 <|
       h.ge _ X.property)
 

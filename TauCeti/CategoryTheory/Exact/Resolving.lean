@@ -58,6 +58,8 @@ exact subcategories in `TauCeti/CategoryTheory/Exact/Resolving/Dimension.lean`.
   `TauCeti.ExactStructure.IsResolving.reflectsConflations_ι`: the inclusion preserves and
   reflects conflations.
 * `TauCeti.ExactStructure.isResolving_top`: the full category is resolving.
+* `TauCeti.ExactStructure.isResolving_inverseImage_ι`: a criterion for a property to be resolving in
+  the full subcategory on an extension-closed property.
 * `TauCeti.ExactStructure.isResolving_isProjective`: finite projective resolutions make the
   relatively projective objects a resolving subcategory.
 * `TauCeti.ExactStructure.IsPreresolving.isResolving`: a preresolving property is resolving if every
@@ -205,6 +207,31 @@ theorem isResolving_isProjective
     E.IsResolving E.isProjective :=
   have := isPreresolving_of_le_isProjective (E := E) le_rfl
   IsPreresolving.isResolving hfinite
+
+variable {E P} in
+/-- Let `P` and `Q` be extension-closed properties. If `P` is closed under kernels of deflations
+between its objects, and if every object of `Q` has a finite resolution by objects satisfying `P`
+and `Q` with syzygies in `Q`, then `P` is resolving in the exact category of the objects of `Q`. -/
+theorem isResolving_inverseImage_ι {Q : ObjectProperty C} [Q.ContainsZero]
+    [Q.IsClosedUnderBinaryProducts] (hQ : E.IsExtensionClosed Q) (hP : E.IsExtensionClosed P)
+    (hker : ∀ {S : ShortComplex C}, E.Conflation S → P S.X₂ → P S.X₃ → P S.X₁)
+    (hres : (E.fullSubcategory Q hQ).admitsFiniteResolution (P.inverseImage Q.ι) = ⊤) :
+    (E.fullSubcategory Q hQ).IsResolving (P.inverseImage Q.ι) := by
+  -- The last term of a resolution of a zero object is some object `X` of `P`, so `P` contains the
+  -- kernel of the identity of `X`.
+  obtain ⟨r⟩ := (admitsFiniteResolution_iff _ _).1
+    (hres.ge (0 : Q.FullSubcategory) trivial)
+  have h0 : P 0 := hker (E.conflation_zero_id _) r.prop_syzygy_length r.prop_syzygy_length
+  have : P.ContainsZero := ⟨0, isZero_zero C, h0⟩
+  have := hP.isClosedUnderIsomorphisms
+  have := hQ.isClosedUnderIsomorphisms
+  have := hP.isClosedUnderBinaryProducts
+  exact
+    { exists_zero := ⟨⟨0, Q.prop_zero⟩, .of_full_of_faithful_of_isZero Q.ι _ (isZero_zero C), h0⟩
+      toIsClosedUnderLimitsOfShape := inferInstance
+      isExtensionClosed := hP.inverseImage (E.isConflationExact_ι hQ)
+      prop_X₁ hS h₂ h₃ := hker ((E.isConflationExact_ι hQ).map_conflation hS) h₂ h₃
+      finiteResolution _ := hres.ge _ trivial }
 
 section DimensionShifting
 
