@@ -142,7 +142,7 @@ rational functions along an automorphism of the curve.** -/
 theorem functionFieldAut_surjective :
     Function.Surjective (functionFieldAut : Aut X → _) :=
   bijective_isoMk_comp_functionFieldAut.surjective.of_comp_left
-    fun _ _ h ↦ AlgEquiv.coe_toAlgHom_injective (congrArg (·.hom.hom) h)
+    TauCeti.FunctionFieldCat.isoMk_injective
 
 end CategoryTheory.Aut
 

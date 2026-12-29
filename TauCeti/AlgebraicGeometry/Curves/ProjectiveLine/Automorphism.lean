@@ -56,8 +56,8 @@ theorem inversionAut_asIso_hom_hom : (inversionAut k).asIso.hom.hom = (inversion
 
 /-- The underlying morphism of schemes of the inverse of `inversionAut k` is the inversion. -/
 @[simp]
-theorem inversionAut_asIso_inv_hom : (inversionAut k).asIso.inv.hom = (inversion k).hom :=
-  inversion_inv k
+theorem inversionAut_asIso_inv_hom : (inversionAut k).asIso.inv.hom = (inversion k).hom := by
+  simp [inversionAut]
 
 /-- **The inversion of `ℙ¹_k` corresponds to `x ↦ 1 / x` on `k(x)`.** Under the anti-isomorphism
 between the automorphism group of `ℙ¹_k` and that of its function field, and the identification

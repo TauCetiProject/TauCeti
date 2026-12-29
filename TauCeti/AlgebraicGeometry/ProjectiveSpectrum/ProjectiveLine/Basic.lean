@@ -1060,9 +1060,7 @@ theorem germToFunctionField_chartSectionsEquiv_symm_X (i : Fin 2) :
 theorem germToFunctionField_affineCoordinate_zero :
     (projectiveLine R).germToFunctionField U(0) (affineCoordinate R 0) = coordinateFunction R := by
   rw [← functionFieldEquiv_symm_X_eq_coordinateFunction, functionFieldEquiv_symm_X,
-    chartSectionsEquiv_symm_X_eq_affineCoordinate]
-  exact (TopCat.Presheaf.germ_res_apply (projectiveLine R).presheaf
-    (eqToHom (image_awayι_top R 0)) _ _ _).symm
+    germToFunctionField_chartSectionsEquiv_symm_X]
 
 /-- The coordinate on `D₊(X₁)` has generic germ `X₀ / X₁`. -/
 @[simp]
