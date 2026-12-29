@@ -33,16 +33,16 @@ covariances with `ε(x₀)`.
 
 ## Main results
 
-* `TauCeti.isUnbiasedPredictor_iff_of_integrable_residual` characterizes unbiasedness for
+* `TauCeti.isUnbiasedPredictor_iff_of_integrable` characterizes unbiasedness for
   integrable residuals without assuming centring. The weights reproduce the regressors and
   the intercept compensates for the difference in residual integrals.
 * `TauCeti.isUnbiasedPredictor_one_iff` specializes this criterion to ordinary kriging. With
   a single constant regressor equal to one and a constant residual integral, unbiasedness
   is equivalent to a zero intercept and weights summing to one.
 * `TauCeti.isUnbiasedPredictor_iff` treats centred second-order residuals. The predictor
-  `c + wᵀ𝐙` is unbiased if and only if `c = 0` and
-  `𝐅ᵀw = f(x₀)`; `TauCeti.isUnbiasedPredictor_iff_of_integrable` is the same statement for an
-  integrable centred residual field, and `TauCeti.exists_isUnbiasedPredictor_iff` says that an
+  `c + wᵀ𝐙` is unbiased if and only if `c = 0` and `𝐅ᵀw = f(x₀)`.
+  `TauCeti.isUnbiasedPredictor_iff_of_integrable_of_integral_eq_zero` gives the same criterion
+  for integrable centred residuals. `TauCeti.exists_isUnbiasedPredictor_iff` says that an
   unbiased predictor exists if and only if `f(x₀)` lies in the column space of `𝐅ᵀ`.
 * `TauCeti.transpose_designMatrix_mulVec`: `𝐅ᵀw = ∑ wᵢ f(xᵢ)`.
 * `TauCeti.ukMSE_eq_affineMSE_of_transpose_designMatrix_mulVec_eq`: for weights with
@@ -249,7 +249,7 @@ private theorem integral_ukError [IsFiniteMeasure P] (hε : ∀ t, Integrable (�
 /-- For integrable residuals, possibly non-centred, `c + ∑ wᵢ Z_β(xᵢ)` predicts `Z_β(x₀)`
 without bias for every `β` if and only if `𝐅ᵀw = f(x₀)` and
 `P(Ω) c = P[ε(x₀)] − ∑ wᵢ P[ε(xᵢ)]`. -/
-theorem isUnbiasedPredictor_iff_of_integrable_residual [IsFiniteMeasure P] [NeZero P]
+theorem isUnbiasedPredictor_iff_of_integrable [IsFiniteMeasure P] [NeZero P]
     (hε : ∀ t, Integrable (ε t) P) (c : ℝ) (w : ι → ℝ) :
     IsUnbiasedPredictor P ε f x x₀ c w ↔ (designMatrix f x)ᵀ *ᵥ w = f x₀ ∧
       P.real Set.univ * c = P[ε x₀] - w ⬝ᵥ (fun i ↦ P[ε (x i)]) := by
@@ -278,17 +278,17 @@ theorem isUnbiasedPredictor_one_iff [IsFiniteMeasure P] [NeZero P]
     (hε : ∀ t, Integrable (ε t) P) (hm : ∀ s t, P[ε s] = P[ε t]) (c : ℝ) (w : ι → ℝ) :
     IsUnbiasedPredictor P ε (fun (_ : T) (_ : Fin 1) ↦ (1 : ℝ)) x x₀ c w ↔
       c = 0 ∧ ∑ i, w i = 1 := by
-  rw [isUnbiasedPredictor_iff_of_integrable_residual x x₀ hε,
+  rw [isUnbiasedPredictor_iff_of_integrable x x₀ hε,
     transpose_designMatrix_one_mulVec_eq_one_iff, @and_comm (c = 0) _]
   refine and_congr_right fun hw ↦ ?_
   simp [dotProduct, hm _ x₀, ← Finset.sum_mul, hw, measureReal_univ_ne_zero]
 
 /-- **Unbiasedness** for an integrable centred residual field: `c + ∑ wᵢ Z_β(xᵢ)` is an
 unbiased predictor of `Z_β(x₀)` if and only if `c = 0` and `𝐅ᵀw = f(x₀)`. -/
-theorem isUnbiasedPredictor_iff_of_integrable [IsFiniteMeasure P] [NeZero P]
+theorem isUnbiasedPredictor_iff_of_integrable_of_integral_eq_zero [IsFiniteMeasure P] [NeZero P]
     (hε : ∀ t, Integrable (ε t) P) (hc : ∀ t, P[ε t] = 0) (c : ℝ) (w : ι → ℝ) :
     IsUnbiasedPredictor P ε f x x₀ c w ↔ c = 0 ∧ (designMatrix f x)ᵀ *ᵥ w = f x₀ := by
-  rw [isUnbiasedPredictor_iff_of_integrable_residual x x₀ hε, and_comm]
+  rw [isUnbiasedPredictor_iff_of_integrable x x₀ hε, and_comm]
   simp [hc, measureReal_univ_ne_zero]
 
 /-- **Unbiasedness**: for a centred second-order residual field, `c + ∑ wᵢ Z_β(xᵢ)` is an
@@ -296,14 +296,15 @@ unbiased predictor of `Z_β(x₀)` if and only if `c = 0` and `𝐅ᵀw = f(x₀
 theorem isUnbiasedPredictor_iff [IsFiniteMeasure P] [NeZero P] (hε : IsSecondOrderField ε P)
     (hc : ∀ t, P[ε t] = 0) (c : ℝ) (w : ι → ℝ) :
     IsUnbiasedPredictor P ε f x x₀ c w ↔ c = 0 ∧ (designMatrix f x)ᵀ *ᵥ w = f x₀ :=
-  isUnbiasedPredictor_iff_of_integrable x x₀ (fun t ↦ (hε.memLp t).integrable one_le_two) hc c w
+  isUnbiasedPredictor_iff_of_integrable_of_integral_eq_zero x x₀
+    (fun t ↦ (hε.memLp t).integrable one_le_two) hc c w
 
 /-- An unbiased affine predictor exists if and only if `f(x₀)` lies in the column space of
 `𝐅ᵀ`. -/
 theorem exists_isUnbiasedPredictor_iff [IsFiniteMeasure P] [NeZero P]
     (hε : ∀ t, Integrable (ε t) P) (hc : ∀ t, P[ε t] = 0) :
     (∃ c w, IsUnbiasedPredictor P ε f x x₀ c w) ↔ ∃ w, (designMatrix f x)ᵀ *ᵥ w = f x₀ := by
-  simp only [isUnbiasedPredictor_iff_of_integrable x x₀ hε hc]
+  simp only [isUnbiasedPredictor_iff_of_integrable_of_integral_eq_zero x x₀ hε hc]
   exact ⟨fun ⟨_, w, _, hw⟩ ↦ ⟨w, hw⟩, fun ⟨w, hw⟩ ↦ ⟨0, w, rfl, hw⟩⟩
 
 /-! ### The mean squared error of unbiased weights -/
