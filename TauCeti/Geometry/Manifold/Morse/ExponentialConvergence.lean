@@ -118,7 +118,8 @@ converges exponentially fast to a critical point
   trajectory converges to its limit exponentially fast in the Riemannian distance.
 * `TauCeti.pathELength_maximalIntegralCurve_neg_mgradient_le_of_lojasiewicz`: Łojasiewicz's
   bound on the length of a trajectory along which a Łojasiewicz inequality with any exponent
-  `θ < 1` holds.
+  `θ < 1` holds. The bound in `TauCeti.pathELength_maximalIntegralCurve_neg_mgradient_le_rpow`
+  uses only the initial energy excess. Both apply on manifolds with boundary.
 * `TauCeti.eventually_pathELength_maximalIntegralCurve_neg_mgradient_le_rpow` and
   `TauCeti.eventually_riemannianEDist_maximalIntegralCurve_neg_mgradient_le_rpow`: for a trajectory
   converging to a critical point near which `c * |f y - f p| ^ θ ≤ ‖grad f y‖`, the tail length
@@ -249,12 +250,10 @@ section Decay
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [T2Space M] [IsManifold I 2 M]
-  [BoundarylessManifold I M]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
   {f : M → ℝ} {x p : M}
 
-omit [BoundarylessManifold I M] in
 /-- **The energy along a trajectory converging to a critical point with a Łojasiewicz inequality
 decays exponentially.** If the maximal integral curve `γ` of `-grad f` through `x` converges to a
 critical point `p` near which `lam * |f y - f p| ≤ ‖grad f y‖ ^ 2` for some `lam > 0`, then
@@ -315,36 +314,43 @@ theorem pathELength_maximalIntegralCurve_neg_mgradient_le_of_lojasiewicz
   have he₀ : ∀ t ∈ Icc a b, 0 ≤ e t := fun t ht ↦ sub_nonneg.2 (hc.trans
     (antitoneOn_comp_maximalIntegralCurve_neg_mgradient hf (hsub ht)
       (hsub (right_mem_Icc.2 hab)) ht.2))
-  -- The length of `γ` is the integral of its speed `g`.
-  have hspeed : ∀ t ∈ uIcc a b,
-      ‖curveVelocityWithin I γ (maximalIntegralCurveInterval (-mgradient I f) x) t‖ = g t := by
-    intro t ht
-    rw [uIcc_of_le hab] at ht
-    rw [curveVelocityWithin_of_mem_nhds (isOpen_maximalIntegralCurveInterval.mem_nhds (hsub ht)),
+  -- The speed is continuous even when the trajectory meets the manifold boundary.
+  have hcont : ContinuousOn g (Icc a b) :=
+    (continuous_norm_mgradient (hf.of_le one_le_two)).comp_continuousOn
+      ((isMIntegralCurveOn_maximalIntegralCurve (contMDiff_neg_mgradient_one hf)).continuousOn.mono
+        hsub)
+  have hspeed : EqOn (fun t ↦ ‖curveVelocity I γ t‖ₑ) (fun t ↦ ENNReal.ofReal (g t)) (Icc a b) :=
+    fun t ht ↦ by simp only [γ, g, ← ofReal_norm,
       curveVelocity_maximalIntegralCurve_neg_mgradient hf (hsub ht), norm_neg]
-  rw [(contMDiffOn_maximalIntegralCurve_neg_mgradient
-    hf).pathELength_eq_ofReal_integral_norm_curveVelocityWithin hsub,
-    intervalIntegral.integral_congr hspeed]
+  rw [pathELength_eq_setLIntegral_enorm_curveVelocity_Icc,
+    setLIntegral_congr_fun measurableSet_Icc hspeed,
+    ← ofReal_integral_eq_lintegral_ofReal (hcont.integrableOn_compact isCompact_Icc)
+      (Eventually.of_forall fun _ ↦ norm_nonneg _),
+    integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le hab]
   exact ENNReal.ofReal_le_ofReal (integral_le_rpow_sub_rpow_of_lojasiewicz hab hc₀ hθ he he₀ hloj)
 
-/-- The length bound of `pathELength_maximalIntegralCurve_neg_mgradient_le_of_lojasiewicz` with
-`c = f p`, in the form used for convergence to an ω-limit point `p`, below which `f` stays along
-the trajectory. -/
-private theorem pathELength_le_of_forall_abs_le (hf : ContMDiff I 𝓘(ℝ) 2 f)
-    (hx : Ici 0 ⊆ maximalIntegralCurveInterval (-mgradient I f) x)
-    (hle : ∀ t ∈ Ici (0 : ℝ), f p ≤ f (maximalIntegralCurve (-mgradient I f) x t))
-    {θ c₀ : ℝ} (hθ : θ < 1) (hc₀ : 0 < c₀) {t s : ℝ} (ht : 0 ≤ t) (hts : t ≤ s)
-    (hloj : ∀ u ∈ Ico t s, c₀ * |f (maximalIntegralCurve (-mgradient I f) x u) - f p| ^ θ ≤
-      ‖mgradient I f (maximalIntegralCurve (-mgradient I f) x u)‖) :
-    Manifold.pathELength I (maximalIntegralCurve (-mgradient I f) x) t s ≤
+/-- **Length bound above an energy level.** If the trajectory stays above `c` on `[a,b]`,
+its length is controlled by the energy excess at `a`. By monotonicity it suffices to check
+the lower bound at `b` when `a ≤ b`. The value `c` need not be attained. -/
+theorem pathELength_maximalIntegralCurve_neg_mgradient_le_rpow (hf : ContMDiff I 𝓘(ℝ) 2 f)
+    {a b c θ c₀ : ℝ} (hθ : θ < 1) (hc₀ : 0 < c₀)
+    (hsub : Icc a b ⊆ maximalIntegralCurveInterval (-mgradient I f) x)
+    (hc : a ≤ b → c ≤ f (maximalIntegralCurve (-mgradient I f) x b))
+    (hloj : ∀ t ∈ Ico a b, c₀ * |f (maximalIntegralCurve (-mgradient I f) x t) - c| ^ θ ≤
+      ‖mgradient I f (maximalIntegralCurve (-mgradient I f) x t)‖) :
+    Manifold.pathELength I (maximalIntegralCurve (-mgradient I f) x) a b ≤
       ENNReal.ofReal
-        ((f (maximalIntegralCurve (-mgradient I f) x t) - f p) ^ (1 - θ) / (c₀ * (1 - θ))) := by
-  refine (pathELength_maximalIntegralCurve_neg_mgradient_le_of_lojasiewicz hf hθ hc₀ hts
-    (fun u hu ↦ hx (ht.trans hu.1)) (hle s (ht.trans hts)) fun u hu ↦ ?_).trans
-    (ENNReal.ofReal_le_ofReal ?_)
-  · simpa only [abs_of_nonneg (sub_nonneg.2 (hle u (ht.trans hu.1)))] using hloj u hu
-  · exact div_le_div_of_nonneg_right (sub_le_self _ (Real.rpow_nonneg
-      (sub_nonneg.2 (hle s (ht.trans hts))) _)) (mul_pos hc₀ (sub_pos.2 hθ)).le
+        ((f (maximalIntegralCurve (-mgradient I f) x a) - c) ^ (1 - θ) / (c₀ * (1 - θ))) := by
+  rcases le_total b a with hba | hab
+  · simp [pathELength_eq_zero_of_le hba]
+  specialize hc hab
+  refine (pathELength_maximalIntegralCurve_neg_mgradient_le_of_lojasiewicz hf hθ hc₀ hab
+    hsub hc fun t ht ↦ ?_).trans (ENNReal.ofReal_le_ofReal ?_)
+  · have hle := hc.trans (antitoneOn_comp_maximalIntegralCurve_neg_mgradient hf
+      (hsub (Ico_subset_Icc_self ht)) (hsub (right_mem_Icc.mpr hab)) ht.2.le)
+    simpa only [abs_of_nonneg (sub_nonneg.mpr hle)] using hloj t ht
+  · exact div_le_div_of_nonneg_right (sub_le_self _ (Real.rpow_nonneg (sub_nonneg.mpr hc) _))
+      (mul_pos hc₀ (sub_pos.mpr hθ)).le
 
 /-- **Łojasiewicz's tail-length bound at a limit.** If the maximal integral curve `γ` of `-grad f`
 through `x` converges to a critical point `p` near which `c * |f y - f p| ^ θ ≤ ‖grad f y‖`, with
@@ -367,17 +373,18 @@ theorem eventually_pathELength_maximalIntegralCurve_neg_mgradient_le_rpow
   -- After some time `T ≥ 0` the trajectory stays where the Łojasiewicz inequality holds.
   obtain ⟨T, hT⟩ := eventually_atTop.1 ((hconv.eventually hloj).and (eventually_ge_atTop 0))
   filter_upwards [eventually_ge_atTop T] with t ht s
-  rcases le_total t s with hts | hst
-  · exact pathELength_le_of_forall_abs_le hf hx
-      (fun u hu ↦ le_comp_maximalIntegralCurve_neg_mgradient hf hx hconv.mapClusterPt hu)
-      hθ hc ((hT T le_rfl).2.trans ht) hts fun u hu ↦ (hT u (ht.trans hu.1)).1
-  · exact (Manifold.pathELength_mono le_rfl hst).trans (by simp)
+  have ht0 := (hT t ht).2
+  exact pathELength_maximalIntegralCurve_neg_mgradient_le_rpow hf hθ hc
+    (fun u hu ↦ hx (ht0.trans hu.1))
+    (fun hts ↦ le_comp_maximalIntegralCurve_neg_mgradient hf hx hconv.mapClusterPt (ht0.trans hts))
+    fun u hu ↦ (hT u (ht.trans hu.1)).1
 
 /-- **Łojasiewicz's distance bound at a limit.** If the maximal integral curve `γ` of `-grad f`
 through `x` converges to a critical point `p` near which `c * |f y - f p| ^ θ ≤ ‖grad f y‖`, with
 `c > 0` and `θ < 1`, then for all large `t` the Riemannian distance from `γ t` to `p` is at most
 `(f (γ t) - f p) ^ (1 - θ) / (c * (1 - θ))`. -/
 theorem eventually_riemannianEDist_maximalIntegralCurve_neg_mgradient_le_rpow
+    [BoundarylessManifold I M]
     (hf : ContMDiff I 𝓘(ℝ) 2 f) (hp : p ∈ criticalPoints I f) {θ c : ℝ} (hθ : θ < 1)
     (hc : 0 < c) (hloj : ∀ᶠ y in 𝓝 p, c * |f y - f p| ^ θ ≤ ‖mgradient I f y‖)
     (hconv : Tendsto (maximalIntegralCurve (-mgradient I f) x) atTop (𝓝 p)) :
@@ -421,6 +428,8 @@ theorem exists_pathELength_le_mul_sqrt_maximalIntegralCurve_neg_mgradient
   rw [show (1 : ℝ) - 1 / 2 = 1 / 2 by norm_num, ← Real.sqrt_eq_rpow]
   congr 1
   field_simp
+
+variable [BoundarylessManifold I M]
 
 /-- **The Riemannian distance from a trajectory to its limit is controlled by the square root of
 its energy.** If the maximal integral curve `γ` of `-grad f` through `x` converges to a critical
@@ -517,8 +526,9 @@ private theorem riemannianEDist_lt_of_lojasiewicz (hf : ContMDiff I 𝓘(ℝ) 2 
   -- Before `τ` the trajectory stays in the ball, so its length on `[t₀, τ]` is at most `r / 2`.
   have hdist : Manifold.riemannianEDist I (γ t₀) (γ τ) ≤ r / 2 :=
     (Manifold.riemannianEDist_le_pathELength hγ₀ rfl rfl hτ.1).trans
-      ((pathELength_le_of_forall_abs_le hf hx hle hθ hc ht₀0 hτ.1 fun u hu ↦
-        hrU _ (hin u hu)).trans hL)
+      ((pathELength_maximalIntegralCurve_neg_mgradient_le_rpow hf hθ hc
+        (fun u hu ↦ hx (ht₀0.trans hu.1)) (fun htτ ↦ hle τ (ht₀0.trans htτ))
+        fun u hu ↦ hrU _ (hin u hu)).trans hL)
   refine hτV ?_
   calc Manifold.riemannianEDist I p (γ τ)
       ≤ Manifold.riemannianEDist I p (γ t₀) + Manifold.riemannianEDist I (γ t₀) (γ τ) :=
@@ -574,10 +584,10 @@ theorem tendsto_maximalIntegralCurve_neg_mgradient_of_mapClusterPt
   refine Manifold.tendsto_of_mapClusterPt_of_forall_pathELength_le
     ((contMDiffOn_maximalIntegralCurve_neg_mgradient hf).mono hx) hp fun ε hε ↦ ?_
   filter_upwards [eventually_ge_atTop t₀, ENNReal.tendsto_nhds_zero.1 hL0 ε hε] with t ht hLt s
-  rcases le_total t s with hts | hst
-  · exact (pathELength_le_of_forall_abs_le hf hx hle hθ hc ((hT t₀ ht₀T).2.trans ht) hts
-      fun u hu ↦ hrU (hstay u (ht.trans hu.1))).trans hLt
-  · exact (Manifold.pathELength_mono le_rfl hst).trans (by simp)
+  have ht0 := (hT t₀ ht₀T).2.trans ht
+  exact (pathELength_maximalIntegralCurve_neg_mgradient_le_rpow hf hθ hc
+    (fun u hu ↦ hx (ht0.trans hu.1)) (fun hts ↦ hle s (ht0.trans hts))
+    fun u hu ↦ hrU (hstay u (ht.trans hu.1))).trans hLt
 
 /-- **A trapped trajectory converges to a critical point with a Łojasiewicz inequality.** If the
 forward part of the maximal integral curve `γ` of `-grad f` through `x` stays in a compact set `K`,
