@@ -10,14 +10,16 @@ public import TauCeti.Algebra.Algebra.Unipotent
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 
 import TauCeti.Analysis.Polynomial.Tail
+import TauCeti.Data.Matrix.Basic
 
 /-!
 # Conjugation on invariant subspaces
 
-A unipotent flow acts on the matrix algebra by conjugation. This action
-has polynomial matrix entries on each invariant subspace. The degree
-bound is independent of the subspace and its basis. A vector in the subspace
-is fixed if its orbit returns to a bounded set at arbitrarily large times.
+Suppose that the matrix representation `ρ ∘ u` of a real flow is continuous
+and unipotent. Its action by conjugation has polynomial matrix entries on
+each invariant subspace. The degree bound is independent of the subspace
+and its basis. A vector in the subspace is fixed if its orbit returns to
+a bounded set at arbitrarily large times.
 
 ## References
 
@@ -59,18 +61,12 @@ in each basis of that subspace. -/
 theorem isPolynomialPath_conjLinear_restrict_of_unipotent_flow (v : W) :
     IsPolynomialPath (2 * (Fintype.card ι - 1))
       (fun t i ↦ b.repr ((Units.conjLinear ℝ (ρ (u t))).restrict (hW t) v) i) := by
-  let e := (Matrix.ofLinearEquiv ℝ).symm.trans (LinearEquiv.curry ℝ ℝ ι ι).symm
+  let e := (TauCeti.curryMatrixLinearEquiv ℝ ι ι (V := ℝ)).symm
   refine IsPolynomialPath.basis_repr (v := fun t ↦
     (Units.conjLinear ℝ (ρ (u t))).restrict (hW t) v)
     (e.toLinearMap.comp W.subtype) (e.injective.comp W.subtype_injective) ?_ b
-  have hcoord (M : Matrix ι ι ℝ) :
-      ((Matrix.ofLinearEquiv ℝ).symm.trans (LinearEquiv.curry ℝ ℝ ι ι).symm) M =
-        Function.uncurry M := by
-    ext ⟨i, j⟩
-    simp only [LinearEquiv.trans_apply, Matrix.coe_ofLinearEquiv_symm,
-      LinearEquiv.coe_curry_symm, Function.uncurry, Matrix.of_symm_apply]
   simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Submodule.subtype_apply,
-    LinearMap.coe_restrict_apply, e, hcoord] using
+    LinearMap.coe_restrict_apply, e, TauCeti.curryMatrixLinearEquiv_symm_apply] using
     isPolynomialPath_conjLinear_of_unipotent_flow hc hm hn v.val
 
 /-- The matrices of the restricted adjoint representation satisfy the same

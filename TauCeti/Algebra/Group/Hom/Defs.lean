@@ -14,6 +14,10 @@ import Mathlib.Algebra.Group.AddChar
 /-!
 # Multiplicative maps applied entrywise
 
+Suppose that `u` sends sums to products. If `u 0` is a unit, then `u 0 = 1`.
+For a homomorphism `ρ` into a group, the flow `ρ ∘ u` sends zero to one and
+negation to inversion.
+
 A multiplicative map applied entrywise to a scalar multiple `c • v` of a family gives
 `f c • (f ∘ v)`. This is the scalar companion of Mathlib's `map_comp_mul` and `map_comp_pow`.
 
@@ -31,6 +35,9 @@ unique `φ`-fixed element.
 
 ## Main results
 
+* `TauCeti.map_zero_eq_one_of_map_add_eq_mul_of_isUnit` gives the criterion at zero.
+* `MonoidHom.map_flow_zero` gives `ρ (u 0) = 1`.
+* `MonoidHom.map_flow_neg` gives `ρ (u (-t)) = (ρ (u t))⁻¹`.
 * `TauCeti.map_comp_smul`: `f ∘ (c • v) = f c • (f ∘ v)`.
 * `MonoidHom.comp_eq_one_iff`: for injective `g`, `g.comp f = 1 ↔ f = 1`.
 * `MonoidHom.finite_image_comp`: if `f` has finite image on a set, then so does `g.comp f`.
