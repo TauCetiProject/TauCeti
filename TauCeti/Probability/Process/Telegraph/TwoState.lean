@@ -243,8 +243,10 @@ theorem _root_.ProbabilityTheory.iIndepFun.measureReal_inter_twoStateProcess_add
 
 /-! ## Short-time transition probabilities -/
 
-/-- An odd count requires the first wait to end by `t`. If it does and the second
-wait lasts longer than `t`, the count is exactly one. -/
+/-- The probability of an odd count by `t` is at most the probability that the first wait
+ends by `t`. Multiplying this upper bound by the probability that the second wait exceeds
+`t` gives a lower bound, since the waits are independent and the two conditions imply
+exactly one arrival by `t` on nonexplosive paths. -/
 theorem _root_.ProbabilityTheory.iIndepFun.measureReal_twoStateProcess_one_mem_Icc
     (hindep : iIndepFun T P)
     (hlaw : ∀ n, HasLaw (fun ω ↦ (T n ω : ℝ)) (expMeasure (ρ n)) P) (t : ℝ≥0) :
