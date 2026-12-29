@@ -10,6 +10,7 @@ public import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Basic
 public import TauCeti.QuantumGroups.HalfAlgebra.Normalization
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm
 public import TauCeti.RingTheory.LaurentSeries.CoeffSubfield
+import TauCeti.Algebra.Polynomial.Laurent.Adjoin
 import TauCeti.QuantumGroups.HalfAlgebra.IntegralForm
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.SkewDerivative
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Triangular.Decomposition
@@ -105,6 +106,8 @@ theorem lusztigHalfPairing_mem_of_mem_integralFormPositive {S : Subring K} (hv :
     (hS : ∀ (i : ι) (n : ℕ), 0 < n → (1 - ((v ^ D.symmetrizer i) ^ (2 * n))⁻¹)⁻¹ ∈ S) {x y : H}
     (hx : φ x ∈ integralFormPositive D K) (hy : φ y ∈ integralFormPositive D K) :
     D.lusztigHalfPairing v x y ∈ S := by
+  have hA : ∀ a : ℤ[T;T⁻¹], algebraMap ℤ[T;T⁻¹] K a ∈ S :=
+    map_mem_of_map_T_mem _ (by simpa using hv) (by simpa using hv')
   have h := Subalgebra.comap_map_eq_self_of_injective
     (f := (positiveHalf D v).restrictScalars ℤ[T;T⁻¹])
     (positiveHalf_injective (D := D) (laurentParameter_ne_zero K)) (halfDividedForm D K)
@@ -122,7 +125,7 @@ theorem lusztigHalfPairing_mem_of_mem_integralFormPositive {S : Subring K} (hv :
       intro w hw y hy
       rw [IsScalarTower.algebraMap_apply ℤ[T;T⁻¹] K H, ← Algebra.smul_def, map_smul,
         LinearMap.smul_apply, smul_eq_mul]
-      exact mul_mem (algebraMap_mem_of_laurentParameter_mem hv hv' a) (hw y hy)
+      exact mul_mem (hA a) (hw y hy)
     | add _ _ _ _ h₁ h₂ =>
       intro w hw y hy
       rw [add_mul, map_add, LinearMap.add_apply]
@@ -137,7 +140,7 @@ theorem lusztigHalfPairing_mem_of_mem_integralFormPositive {S : Subring K} (hv :
     counitAlgHom_mem_range_of_mem_integralForm (integralFormPositive_le_integralForm D K hz)
   rw [CartanDatum.lusztigHalfPairing_def, halfPairingWithNorms_one_left,
     ← counitAlgHom_positiveHalf, ← ha]
-  exact algebraMap_mem_of_laurentParameter_mem hv hv' a
+  exact hA a
 
 section Expansion
 
