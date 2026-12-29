@@ -8,8 +8,8 @@ module
 public import TauCeti.FieldTheory.FunctionField.ConstantExtension.Automorphism
 public import TauCeti.FieldTheory.FunctionField.RiemannRoch.Genus
 import TauCeti.FieldTheory.FunctionField.Automorphism.FixedField
+import TauCeti.FieldTheory.FunctionField.ConstantExtension.Basis
 import TauCeti.FieldTheory.FunctionField.ConstantExtension.Genus.Basic
-import TauCeti.FieldTheory.FunctionField.ConstantExtension.IntermediateField
 import TauCeti.FieldTheory.Galois.FixedField
 
 /-!
@@ -55,14 +55,13 @@ theorem fixedField_map_constantExtensionHom [Algebra.IsAlgebraic k K] [Finite H]
     rw [AlgEquiv.constantExtensionHom_apply, IsScalarTower.algebraMap_apply (fixedField H) F E,
       AlgEquiv.constantExtension_algebraMap, IntermediateField.algebraMap_apply,
       (mem_fixedField_iff H _).1 x.property σ hσ]
-  -- A basis of `F` over `F ^ H` spans `E` over `F ^ H · K`, so `[E : F ^ H · K] ≤ [F : F ^ H]`.
-  let b := Module.finBasis (fixedField H) F
-  have hspan := span_range_basis_of_constantCompositum_eq_top h (fixedField H) b
-  rw [← constantCompositum_def] at hspan
-  have : FiniteDimensional C' E :=
-    ⟨⟨(Set.finite_range _).toFinset, by rwa [Set.Finite.coe_toFinset]⟩⟩
-  have hrank := finrank_range_le_card (R := C') (algebraMap F E ∘ b)
-  rw [Set.finrank, hspan, finrank_top, Fintype.card_fin] at hrank
+  -- `E` is the compositum of `F ^ H · K` and `F`, so `[E : F ^ H · K] ≤ [F : F ^ H]`.
+  let : Algebra (fixedField H) C' := constantCompositumAlgebra K (fixedField H) E
+  have : IsScalarTower (fixedField H) C' E := isScalarTower_constantCompositum K (fixedField H) E
+  have hC' : constantCompositum C' F E = ⊤ := constantCompositum_eq_top_of_eq_top K F E C' <| by
+    rwa [constantCompositum_def, ← constantCompositum_eq_top_iff_adjoin_range_eq_top]
+  have := finiteDimensional_of_constantCompositum_eq_top (k := fixedField H) hC'
+  have hrank := finrank_le_finrank_of_constantCompositum_eq_top (k := fixedField H) hC'
   refine (eq_of_le_of_finrank_le' hle ?_).symm
   rwa [Subgroup.finrank_fixedField_eq_card H', Subgroup.card_map_of_injective
     (AlgEquiv.constantExtensionHom_injective hex h), ← Subgroup.finrank_fixedField_eq_card H]

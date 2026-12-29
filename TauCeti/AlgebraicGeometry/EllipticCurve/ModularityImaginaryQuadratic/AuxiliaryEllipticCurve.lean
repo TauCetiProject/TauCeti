@@ -32,7 +32,7 @@ needed in `F`.
 * `WeierstrassCurve.Affine.auxiliaryEllipticCurve`: the elliptic curve `A`.
 * `WeierstrassCurve.Affine.coverReflectionQuotientIso`: the isomorphism of `D` with the projective
   model of `A`, carrying the rational point of `D` to the origin.
-* `WeierstrassCurve.Affine.auxiliaryEllipticCurvePointEquivPicZero`: the isomorphism of groups
+* `WeierstrassCurve.Affine.auxiliaryEllipticCurvePointAddEquivPicZero`: the isomorphism of groups
   `A(F) ≃ Pic⁰ D`.
 
 ## Main results
@@ -137,24 +137,24 @@ instance : (coverReflectionQuotientIso hgen hy hS hR hnegR hn).hom.IsOver (Spec 
 /-- **The points of the auxiliary elliptic curve are `Pic⁰` of the quotient `C₃ / ⟨w⟩`**: the
 composite of the identification of `A(F)` with `Pic⁰` of the projective model of `A` and pullback of
 line bundles along the isomorphism `C₃ / ⟨w⟩ ≅ A`. -/
-noncomputable def auxiliaryEllipticCurvePointEquivPicZero :
+noncomputable def auxiliaryEllipticCurvePointAddEquivPicZero :
     (auxiliaryEllipticCurve hgen hy hS hR hnegR hn).toAffine.Point ≃+
       LineBundleClass.picZero F (coverReflectionQuotient hgen hy hS hR hnegR).toScheme :=
   (pointAddEquivPicZero (auxiliaryEllipticCurve hgen hy hS hR hnegR hn)).trans
-    (LineBundleClass.picZeroPullbackEquiv (coverReflectionQuotientIso hgen hy hS hR hnegR hn))
+    (LineBundleClass.picZeroPullbackAddEquiv (coverReflectionQuotientIso hgen hy hS hR hnegR hn))
 
 /-- The class on `C₃ / ⟨w⟩` attached to a point `P` of the auxiliary elliptic curve is the pullback
 of the class attached to `P` on the projective model. -/
 @[simp]
-theorem coe_auxiliaryEllipticCurvePointEquivPicZero_apply
+theorem coe_auxiliaryEllipticCurvePointAddEquivPicZero_apply
     (P : (auxiliaryEllipticCurve hgen hy hS hR hnegR hn).toAffine.Point) :
-    (auxiliaryEllipticCurvePointEquivPicZero hgen hy hS hR hnegR hn P :
+    (auxiliaryEllipticCurvePointAddEquivPicZero hgen hy hS hR hnegR hn P :
         Additive (LineBundleClass (coverReflectionQuotient hgen hy hS hR hnegR).toScheme)) =
       Additive.ofMul (LineBundleClass.pullback
         (coverReflectionQuotientIso hgen hy hS hR hnegR hn).hom
         (pointAddEquivPicZero (auxiliaryEllipticCurve hgen hy hS hR hnegR hn) P :
           Additive (LineBundleClass _)).toMul) := by
-  rw [auxiliaryEllipticCurvePointEquivPicZero, AddEquiv.trans_apply,
-    LineBundleClass.coe_picZeroPullbackEquiv_apply]
+  rw [auxiliaryEllipticCurvePointAddEquivPicZero, AddEquiv.trans_apply,
+    LineBundleClass.coe_picZeroPullbackAddEquiv_apply]
 
 end WeierstrassCurve.Affine

@@ -51,7 +51,7 @@ Picard group.
 
 * `LineBundleClass.eulerDegreeHom`, the degree `Pic X →+ ℤ`, and `LineBundleClass.picZero`,
   the subgroup `Pic⁰ X` it cuts out;
-* `LineBundleClass.picZeroPullbackEquiv`: pullback along an isomorphism `X ≅ Y` over `k`
+* `LineBundleClass.picZeroPullbackAddEquiv`: pullback along an isomorphism `X ≅ Y` over `k`
   identifies `Pic⁰ Y` with `Pic⁰ X`;
 * `SchemeWeilDivisor.eulerDegree_classGroupToLineBundleClass`: the degree of the line
   bundle of a divisor class is the weighted degree of that class;
@@ -121,7 +121,7 @@ lemma mem_picZero_iff {a : Additive (LineBundleClass X)} :
 
 variable {k} in
 /-- **Pullback along an isomorphism over `k` identifies the groups `Pic⁰`.** -/
-def picZeroPullbackEquiv {Y : Scheme.{u}} [IsIntegral Y] [Fact (∀ y : Y, coheight y ≤ 1)]
+def picZeroPullbackAddEquiv {Y : Scheme.{u}} [IsIntegral Y] [Fact (∀ y : Y, coheight y ≤ 1)]
     [Y.Over (Spec (.of k))] [IsProper (Y ↘ Spec (.of k))] (e : X ≅ Y)
     [e.hom.IsOver (Spec (.of k))] : picZero k Y ≃+ picZero k X :=
   AddSubgroup.congrOfMapEq (pullbackEquiv e).toAdditive <|
@@ -131,26 +131,26 @@ def picZeroPullbackEquiv {Y : Scheme.{u}} [IsIntegral Y] [Fact (∀ y : Y, cohei
         eulerDegree_pullback_of_isIso e.hom (comp_over e.hom (Spec (.of k)))]
 
 variable {k} in
-/-- The underlying line-bundle class of `picZeroPullbackEquiv e a` is the pullback of `a`. -/
+/-- The underlying line-bundle class of `picZeroPullbackAddEquiv e a` is the pullback of `a`. -/
 @[simp]
-lemma coe_picZeroPullbackEquiv_apply {Y : Scheme.{u}} [IsIntegral Y]
+lemma coe_picZeroPullbackAddEquiv_apply {Y : Scheme.{u}} [IsIntegral Y]
     [Fact (∀ y : Y, coheight y ≤ 1)] [Y.Over (Spec (.of k))] [IsProper (Y ↘ Spec (.of k))]
     (e : X ≅ Y) [e.hom.IsOver (Spec (.of k))] (a : picZero k Y) :
-    (picZeroPullbackEquiv e a : Additive (LineBundleClass X)) =
+    (picZeroPullbackAddEquiv e a : Additive (LineBundleClass X)) =
       Additive.ofMul (pullback e.hom (a : Additive (LineBundleClass Y)).toMul) := by
-  rw [picZeroPullbackEquiv, AddSubgroup.coe_congrOfMapEq_apply, MulEquiv.toAdditive_apply_apply,
+  rw [picZeroPullbackAddEquiv, AddSubgroup.coe_congrOfMapEq_apply, MulEquiv.toAdditive_apply_apply,
     pullbackEquiv_apply]
 
 variable {k} in
-/-- The underlying line-bundle class of `(picZeroPullbackEquiv e).symm a` is the pullback of `a`
+/-- The underlying line-bundle class of `(picZeroPullbackAddEquiv e).symm a` is the pullback of `a`
 along the inverse isomorphism. -/
 @[simp]
-lemma coe_picZeroPullbackEquiv_symm_apply {Y : Scheme.{u}} [IsIntegral Y]
+lemma coe_picZeroPullbackAddEquiv_symm_apply {Y : Scheme.{u}} [IsIntegral Y]
     [Fact (∀ y : Y, coheight y ≤ 1)] [Y.Over (Spec (.of k))] [IsProper (Y ↘ Spec (.of k))]
     (e : X ≅ Y) [e.hom.IsOver (Spec (.of k))] (a : picZero k X) :
-    ((picZeroPullbackEquiv e).symm a : Additive (LineBundleClass Y)) =
+    ((picZeroPullbackAddEquiv e).symm a : Additive (LineBundleClass Y)) =
       Additive.ofMul (pullback e.inv (a : Additive (LineBundleClass X)).toMul) := by
-  rw [picZeroPullbackEquiv, AddSubgroup.coe_congrOfMapEq_symm_apply,
+  rw [picZeroPullbackAddEquiv, AddSubgroup.coe_congrOfMapEq_symm_apply,
     MulEquiv.toAdditive_apply_symm_apply, pullbackEquiv_symm, pullbackEquiv_apply, Iso.symm_hom]
 
 /-- Every line-bundle class killed by a nonzero integer has degree zero. No rational point or
