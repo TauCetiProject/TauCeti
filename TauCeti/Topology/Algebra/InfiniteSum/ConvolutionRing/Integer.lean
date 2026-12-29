@@ -43,8 +43,9 @@ def integralEquiv (h : ∀ a : ℤ → 𝒪[K], a ∈ S ↔ (fun n ↦ (a n : K)
     (h _).2 f.val.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
-  map_mul' f g := Subtype.ext <| ext fun n ↦
-    ((hasSum_coeff_mul f g n).map (algebraMap 𝒪[K] K) continuous_subtypeVal).unique <|
+  map_mul' f g := Subtype.ext <| ext fun n ↦ by
+    refine ((hasSum_coeff_mul f g n).map (algebraMap 𝒪[K] K) continuous_subtypeVal).unique ?_
+    simpa [Function.comp_def, Algebra.algebraMap_ofSubsemiring_apply] using
       hasSum_coeff_mul (S := T) ⟨_, (h f).1 f.property⟩ ⟨_, (h g).1 g.property⟩ n
   map_add' _ _ := rfl
 

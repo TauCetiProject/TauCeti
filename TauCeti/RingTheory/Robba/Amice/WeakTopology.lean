@@ -37,12 +37,12 @@ degrees `< N` lie in `J ^ m` form a basis of neighbourhoods of zero. In terms of
 reduction modulo `πᵐ` tends to infinity, and `O_E` is the inverse limit of these rings of formal
 Laurent series.
 
-The weak topology is coarser than the topology of the Gauss norm. On `O_E` the latter is the
-`π`-adic topology, and the two differ: every power of the variable `t` has Gauss norm `1`, but these
-powers tend weakly to zero. Weakly, every series is the sum of its monomials, so Laurent polynomials
-are dense, which on `O_E` fails for the Gauss norm. Hence, if `R` is a complete ultrametric normed
-commutative ring, a weakly continuous homomorphism from the Amice ring to a semiring with a
-Hausdorff topology is determined by its values on constants and on `t`.
+The weak topology is coarser than the topology of the Gauss norm. On `O_E`, for discretely valued
+`K`, the latter is the `π`-adic topology, and the two differ: every power of the variable `t` has
+Gauss norm `1`, but these powers tend weakly to zero. Weakly, every series is the sum of its
+monomials, so Laurent polynomials are dense, which on `O_E` fails for the Gauss norm. Hence, if `R`
+is a complete ultrametric normed commutative ring, a weakly continuous homomorphism from the Amice
+ring to a semiring with a Hausdorff topology is determined by its values on constants and on `t`.
 
 The construction follows that of `TauCeti.OpenAnnulusRing`: a structure wrapping the ring of series,
 with the algebra transported from it and the uniformity induced by a map to a uniform space.
@@ -415,7 +415,8 @@ instance : ContinuousSMul R (WeakAmiceRing R) := by
 /-! ### Sums of monomials -/
 
 /-- Every series is the weak sum of its terms, stated without the multiplication of the Amice ring,
-which exists only for complete ultrametric coefficients; see `hasSum_monomial`. -/
+whose `IsConvolutionRing` instance requires complete ultrametric coefficients; see
+`hasSum_monomial`. -/
 private theorem hasSum_single (f : WeakAmiceRing R) :
     HasSum (fun n ↦ (ofAmice ⟨Pi.single n ((f.toAmice : ℤ → R) n), single_mem_amiceCoeff n _⟩ :
       WeakAmiceRing R)) f := by
@@ -613,6 +614,7 @@ theorem existsUnique_reduction_eq {J : Ideal R} (hJ : IsAdic J) (x : ∀ m : ℕ
     refine NonarchimedeanAddGroup.cauchySeq_of_tendsto_sub_nhds_zero <|
       (WeakAmiceRing.hasBasis_nhds_zero_of_isAdic hJ).tendsto_right_iff.2 fun q _ ↦
         (eventually_ge_atTop q.2).mono fun m hm n _ ↦ ?_
+    rw [WeakAmiceRing.toAmice_sub]
     refine Ideal.pow_le_pow_right hm (reduction_eq_zero_iff (hI := hopen m) (f := g (m + 1) - g m)
       (hS := fun _ h ↦ (mem_amiceCoeff.1 h).2) |>.1 ?_ n)
     rw [map_sub, sub_eq_zero]
@@ -621,11 +623,11 @@ theorem existsUnique_reduction_eq {J : Ideal R} (hJ : IsAdic J) (x : ∀ m : ℕ
   have hfx (m : ℕ) : reduction (J ^ m) (hopen m) f.toAmice = x m := by
     ext n
     have hn := ((WeakAmiceRing.uniformContinuous_coeff n).continuous.tendsto f).comp hf
-    have hsub := (tendsto_sub_nhds_zero_iff.2 hn).eventually ((hopen m).mem_nhds (zero_mem _))
+    have hsub := (tendsto_sub_nhds_zero_iff.2 hn).eventually_mem ((hopen m).mem_nhds (zero_mem _))
     obtain ⟨k, hk, hmk⟩ := (hsub.and (eventually_ge_atTop m)).exists
     rw [← hle hmk (g k) (hg k), coeff_reduction, coeff_reduction, eq_comm,
       Ideal.Quotient.mk_eq_mk_iff_sub_mem]
-    exact hk
+    simpa only [Function.comp_apply, SetLike.mem_coe] using hk
   have : IsHausdorff J R := hJ.isHausdorff_iff.2 inferInstance
   refine ⟨f.toAmice, hfx, fun f' hf' ↦ Subtype.ext <| IsHausdorff.funext' J fun m n ↦ ?_⟩
   simpa only [coeff_reduction] using
