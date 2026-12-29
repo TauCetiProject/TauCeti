@@ -14,7 +14,8 @@ public import TauCeti.Topology.MetricSpace.EuclideanCone.Basic
 A real inner product space `V` is the Euclidean cone over its unit sphere with the angle metric:
 `[r, u] ↦ r • u` is an isometry of `C(S(V))` onto `V`. This is polar coordinates together with the
 law of cosines, and it is the reason for the cosine in the cone distance. The angle metric matters:
-the cone over the sphere with its chordal metric is not `V`.
+over the unit sphere of `V ≠ 0` with its chordal metric, `[r, u] ↦ r • u` is not an isometry
+(`TauCeti.Examples.EuclideanCone.not_isometry_chordal`).
 
 ## Main definitions
 
