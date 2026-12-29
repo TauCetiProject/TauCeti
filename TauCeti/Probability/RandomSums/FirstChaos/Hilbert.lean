@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.l2Space
-public import Mathlib.MeasureTheory.Function.L2Space
 public import TauCeti.Analysis.Normed.Module.RademacherSum.Kahane
+public import TauCeti.MeasureTheory.Function.L2Space.ElementaryTensor
 public import TauCeti.Probability.RandomSums.CoefficientLaw
 public import TauCeti.Probability.RandomSums.FirstChaos.Equiv
 import TauCeti.Analysis.Normed.Module.GaussianSum.CentralLimit
@@ -45,18 +45,6 @@ open scoped ENNReal NNReal InnerProductSpace
 variable {Ω ι 𝕜 H : Type*} [MeasurableSpace Ω] [RCLike 𝕜]
   [NormedAddCommGroup H] [InnerProductSpace 𝕜 H] {μ : Measure Ω}
 
-/-- The inner product of two elementary random sums factors into the scalar and vector
-inner products. -/
-theorem TauCeti.inner_chaosTerm (a : ι → Lp 𝕜 2 μ) (i j : ι) (x y : H) :
-    ⟪chaosTerm a i x, chaosTerm a j y⟫_𝕜 = ⟪a i, a j⟫_𝕜 * ⟪x, y⟫_𝕜 := by
-  rw [Submodule.coe_inner, coe_chaosTerm, coe_chaosTerm, L2.inner_def, L2.inner_def,
-    ← integral_mul_const]
-  apply integral_congr_ae
-  filter_upwards [(toSpanSingleton 𝕜 x).coeFn_compLp (a i),
-    (toSpanSingleton 𝕜 y).coeFn_compLp (a j)] with ω hx hy
-  simp only [hx, hy, toSpanSingleton_apply, inner_smul_left, inner_smul_right,
-    RCLike.inner_apply, mul_assoc]
-
 variable [CompleteSpace H]
 
 /-- For orthonormal scalar coordinates, extraction of Hilbert-space coefficients is a
@@ -73,7 +61,7 @@ theorem Orthonormal.firstChaos_linearIsometryEquiv {a : ι → Lp 𝕜 2 μ} (ha
           ha.1 i, one_mul] }
   have hV : OrthogonalFamily 𝕜 (fun _ : ι ↦ H) V := by
     intro i j hij x y
-    simp only [V, LinearIsometry.coe_mk, coe_coe, inner_chaosTerm, ha.2 hij, zero_mul]
+    simp [V, ha.2 hij]
   have hsum : IsHilbertSum 𝕜 (fun _ : ι ↦ H) V := by
     apply IsHilbertSum.mk hV
     intro F hF
@@ -129,14 +117,12 @@ theorem firstChaos_equiv_lp_two (hi : iIndepFun (fun i ↦ ⇑(a i)) μ)
     simpa only [L2.inner_def, RCLike.inner_apply, RCLike.star_def, eq_comm] using h
   obtain ⟨S, hS, hS', -, hs⟩ := hi.firstChaos_changeExponent hj ha hb hA hB
   obtain ⟨U, hu⟩ := ho.firstChaos_linearIsometryEquiv (H := H)
-  refine ⟨S.trans U.toContinuousLinearEquiv, NNReal.coe_le_coe.mp ?_,
-    NNReal.coe_le_coe.mp ?_, fun F x ↦ ?_⟩
-  · refine opNorm_le_bound _ A.coe_nonneg fun F ↦ ?_
-    simpa using S.toContinuousLinearMap.le_of_opNorm_le (NNReal.coe_le_coe.mpr hS) F
-  · refine opNorm_le_bound _ B.coe_nonneg fun u ↦ ?_
-    simpa using S.symm.toContinuousLinearMap.le_of_opNorm_le (NNReal.coe_le_coe.mpr hS') (U.symm u)
-  · rw [← firstChaos.hasSum_coe_iff, hs, firstChaos.hasSum_coe_iff, hu]
-    rfl
+  refine ⟨S.trans U.toContinuousLinearEquiv,
+    (opNNNorm_linearIsometryEquiv_comp U S.toContinuousLinearMap).trans_le hS,
+    (opNNNorm_comp_linearIsometryEquiv S.symm.toContinuousLinearMap U.symm).trans_le hS',
+    fun F x ↦ ?_⟩
+  rw [← firstChaos.hasSum_coe_iff, hs, firstChaos.hasSum_coe_iff, hu]
+  simp only [ContinuousLinearEquiv.trans_apply, LinearIsometryEquiv.coe_toContinuousLinearEquiv]
 
 open TauCeti.Probability
 
