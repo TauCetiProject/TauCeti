@@ -175,4 +175,21 @@ theorem baseChangeSubquotientEquivOfFlat_tmul_mk [Module.Flat A A'] (r : A') (x 
     LinearEquiv.baseChange_tmul, quotEquivOfEq_mk, baseChangeSubquotientEquiv_tmul_mk,
     quotEquivOfEq_mk]
 
+/-- The inverse of `Submodule.baseChangeSubquotientEquivOfFlat` is induced by
+`Submodule.baseChangeSubquotientMap`. -/
+@[simp]
+theorem baseChangeSubquotientEquivOfFlat_symm_mk [Module.Flat A A'] (y : p.baseChange A') :
+    (baseChangeSubquotientEquivOfFlat A' p q).symm (Quotient.mk y) =
+      baseChangeSubquotientMap
+        (Module.Flat.lTensor_preserves_injective_linearMap _ p.injective_subtype) q y := by
+  obtain ⟨y, rfl⟩ := (p.baseChangeEquivOfInjective
+    (Module.Flat.lTensor_preserves_injective_linearMap _ p.injective_subtype)).surjective y
+  rw [LinearEquiv.symm_apply_eq]
+  induction y with
+  | add y z hy hz => simp only [map_add, Quotient.mk_add, hy, hz]
+  | tmul r x =>
+    rw [baseChangeSubquotientMap_baseChangeEquivOfInjective, LinearMap.lTensor_tmul, mkQ_apply,
+      baseChangeSubquotientEquivOfFlat_tmul_mk]
+    exact congrArg _ (Subtype.ext (by simp))
+
 end Submodule

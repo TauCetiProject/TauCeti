@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.BaseChange.CentralPoint
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.BaseChange
 public import TauCeti.RepresentationTheory.WeilDeligne.GroupValued.Adjoint
 import TauCeti.Algebra.AlgebraicGroup.BaseChange.Naturality
@@ -55,8 +56,9 @@ linearly reductive, although purity does not pass to quotients or subobjects sep
 * `TauCeti.GroupWeilDeligneParameter.algebraicComp_baseChange`: composition with representations
   commutes with scalar extension.
 * `TauCeti.GroupWeilDeligneParameter.baseChange_map`,
-  `TauCeti.GroupWeilDeligneParameter.baseChange_conj`: scalar extension commutes with morphisms of
-  groups and with conjugation.
+  `TauCeti.GroupWeilDeligneParameter.baseChange_conj`,
+  `TauCeti.GroupWeilDeligneParameter.baseChange_centralTwist`: scalar extension commutes with
+  morphisms of groups, with conjugation and with central twists.
 * `TauCeti.GroupWeilDeligneParameter.isGeometricHom_baseChange_φ_iff`,
   `TauCeti.GroupWeilDeligneParameter.weightMultiset_algebraicComp_baseChange_r`: scalar extension
   preserves and reflects geometric parameters, and preserves weights.
@@ -157,6 +159,16 @@ theorem baseChange_conj (g : WithConv (H →ₐ[E] E)) :
     (D.conj g).baseChange E' = (D.baseChange E').conj (AlgHom.pointsBaseChange E' g) :=
   GroupWeilDeligneParameter.ext (MonoidHom.ext fun w ↦ by simp) <| by
     rw [baseChange_N, conj_N, conj_N, baseChange_N, Derivation.adDerivation_pointsBaseChange]
+
+/-- The scalar extension of a central twist is the twist of the scalar extension by the image of the
+twisting homomorphism in the centre of the base change. -/
+theorem baseChange_centralTwist (z : W →* HopfAlgebra.center E H E) (hz : IsOpen (z.ker : Set W)) :
+    (D.centralTwist z hz).baseChange E' =
+      (D.baseChange E').centralTwist ((HopfAlgebra.centerPointsBaseChange E').comp z) (by
+        rwa [MonoidHom.ker_comp_of_injective _ _
+          (HopfAlgebra.centerPointsBaseChange_injective E')]) :=
+  GroupWeilDeligneParameter.ext (MonoidHom.ext fun w ↦ by simp) <| by
+    rw [baseChange_N, centralTwist_N, centralTwist_N, baseChange_N]
 
 /-- **Composition with representations commutes with scalar extension**: the composite of the scalar
 extension of `D` with the base change of a representation `M` is the scalar extension of the
@@ -290,6 +302,14 @@ theorem baseChangeAdjointCompIso_apply
     (x : E' ⊗[E] Module.Dual E (Bialgebra.CotangentSpace E H)) :
     D.baseChangeAdjointCompIso E' x = Derivation.cotangentDualBaseChangeEquiv E E' H x :=
   (rfl)
+
+@[simp]
+theorem baseChangeAdjointCompIso_symm_apply
+    (x : Module.Dual E' (Bialgebra.CotangentSpace E' (E' ⊗[E] H))) :
+    (D.baseChangeAdjointCompIso E').symm x =
+      (Derivation.cotangentDualBaseChangeEquiv E E' H).symm x := by
+  rw [LinearEquiv.eq_symm_apply, ← D.baseChangeAdjointCompIso_apply E',
+    WeilDeligneParameter.Iso.apply_symm_apply]
 
 variable {E' D}
 
