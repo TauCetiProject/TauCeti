@@ -245,8 +245,8 @@ private theorem vadd_mk_of_notMem_halfDisc (hε : ε ≠ 0) (ha : a ∈ T.side s
 
 end HalfDisc
 
-/-- The local form of the flow (`exists_local_unfolding`) about a point of the relative interior of a
-side. -/
+/-- The local form of the flow (`exists_local_unfolding`) about a point of the relative interior of
+a side. -/
 private theorem exists_local_unfolding_of_mem_sideInterior {s : T.Side} {a : ℂ}
     (hs : a ∈ T.sideInterior s) :
     ∃ r > 0, ∃ (φ : ℂ → ℂ) (ψ : Circle → Circle), Continuous φ ∧ Continuous ψ ∧

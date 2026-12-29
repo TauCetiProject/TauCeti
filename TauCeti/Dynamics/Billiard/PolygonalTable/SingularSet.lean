@@ -280,8 +280,8 @@ theorem volume_setOf_mk_mem_singularSet (v : Circle) :
     exact mem_iUnion₂.2 ⟨⟨g, hg⟩, ⟨c, hc⟩, h⟩
 
 variable (T) in
-/-- For every direction `v`, the interior positions `y` for which `(y, v)` is regular are dense in the
-interior of the table. -/
+/-- For every direction `v`, the interior positions `y` for which `(y, v)` is regular are dense in
+the interior of the table. -/
 theorem exists_mk_notMem_singularSet (v : Circle) {U : Set ℂ} (hU : IsOpen U) {x : ℂ}
     (hxU : x ∈ U) (hx : x ∈ interior T.carrier) :
     ∃ y : T.carrier, (y : ℂ) ∈ U ∧ (y : ℂ) ∈ interior T.carrier ∧
