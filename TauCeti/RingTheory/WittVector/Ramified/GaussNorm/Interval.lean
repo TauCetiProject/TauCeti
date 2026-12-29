@@ -170,8 +170,9 @@ theorem HasGaussNorm.exists_gaussNorm_le_of_apply_coeff_zero_eq_zero {σ : ℝ}
     (h : HasGaussNorm f c σ x) (hf : ∀ a, 0 ≤ f a) (hc : 0 ≤ c) (hc1 : c ≤ 1) (hσ : 0 < σ)
     (hx : f (x.coeff 0) = 0) {ε : ℝ} (hε : c < ε) : ∃ ρ ∈ Ioc 0 σ, gaussNorm f c ρ x ≤ ε := by
   rcases hc.eq_or_lt with rfl | hc
-  · refine ⟨σ, ⟨hσ, le_rfl⟩, gaussNorm_le fun n ↦ ?_⟩
-    rcases n with _ | n <;> simp [gaussTerm_def, hx, hσ.ne', hε.le]
+  · refine ⟨σ, ⟨hσ, le_rfl⟩, ?_⟩
+    rw [gaussNorm_eq_of_eq_zero hf le_rfl hc1 (.inl rfl), hx, Real.zero_rpow hσ.ne']
+    exact hε.le
   set M := max (gaussNorm f c σ x) 1
   have hM : 0 < M := zero_lt_one.trans_le (le_max_right _ _)
   have hlim : Tendsto (fun t : ℝ ↦ M ^ t * c ^ (1 - t)) (𝓝[>] 0) (𝓝 c) := by

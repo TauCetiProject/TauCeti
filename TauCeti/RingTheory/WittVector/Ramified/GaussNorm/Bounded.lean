@@ -381,7 +381,7 @@ theorem HasGaussNorm.exists_forall_gaussNorm_sub_lt {x : W A} {s σ : ℝ} (hx :
     _ ≤ M * (c ^ (1 - s / σ)) ^ n := by
         gcongr ?_ * ?_
         · exact (Real.rpow_le_rpow (gaussNorm_nonneg (apply_nonneg f) x) (le_max_left _ _)
-            ht.1).trans ((Real.rpow_le_rpow_of_exponent_le hM ht.2).trans_eq (Real.rpow_one M))
+            ht.1).trans (Real.rpow_le_self_of_one_le hM ht.2)
         · have h1 : c ^ (1 - ρ / σ) ≤ c ^ (1 - s / σ) :=
             Real.rpow_le_rpow_of_exponent_ge' hc hc1.le
               (sub_nonneg.2 ((div_le_one hσ).2 hsσ.le)) (by gcongr)
