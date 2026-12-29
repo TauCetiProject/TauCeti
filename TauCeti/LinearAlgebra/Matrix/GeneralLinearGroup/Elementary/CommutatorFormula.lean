@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary.Suslin
 public import TauCeti.RingTheory.TwoSidedIdeal.Double
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Pullback
 
 /-!
 # The relative commutator formula
@@ -47,31 +48,6 @@ namespace TauCeti
 
 variable {n : Type*} [DecidableEq n] [Fintype n]
 
-/-- An invertible matrix congruent to the identity modulo `I` lifts to an invertible matrix over
-the double of `R` along `I` whose two projections are the matrix and the identity, over any ring. -/
-private theorem exists_unitsMap_doubleFst_eq_and_unitsMap_doubleSnd_eq_one {R : Type*} [Ring R]
-    {I : TwoSidedIdeal R} {g : GL n R} (hg : g ∈ congruenceSubgroupGL n I) :
-    ∃ G : GL n I.double, Units.map I.doubleFst.mapMatrix.toMonoidHom G = g ∧
-      Units.map I.doubleSnd.mapMatrix.toMonoidHom G = 1 := by
-  -- The lift of `h` has entries `(hᵢⱼ, δᵢⱼ)`; the lifts of `g` and `g⁻¹` are inverse to each other.
-  let M (h : congruenceSubgroupGL n I) : Matrix n n I.double := of fun i j ↦
-    ⟨((h : GL n R) i j, (1 : Matrix n n R) i j),
-      TwoSidedIdeal.mem_double_iff.2 (mem_congruenceSubgroupGL_iff.1 h.property i j)⟩
-  have h₁ (h) : I.doubleFst.mapMatrix (M h) = (h : GL n R) := by ext; simp [M]
-  have h₂ (h) : I.doubleSnd.mapMatrix (M h) = 1 := by ext; simp [M]
-  have hM (h) : M h * M h⁻¹ = 1 := by
-    have e₁ : I.doubleFst.mapMatrix (M h * M h⁻¹) = I.doubleFst.mapMatrix 1 := by
-      simp only [map_mul, h₁, map_one, InvMemClass.coe_inv, Units.mul_inv]
-    have e₂ : I.doubleSnd.mapMatrix (M h * M h⁻¹) = I.doubleSnd.mapMatrix 1 := by
-      simp only [map_mul, h₂, map_one, mul_one]
-    ext i j
-    · simpa only [RingHom.mapMatrix_apply, map_apply, TwoSidedIdeal.doubleFst_apply] using
-        congr($e₁ i j)
-    · simpa only [RingHom.mapMatrix_apply, map_apply, TwoSidedIdeal.doubleSnd_apply] using
-        congr($e₂ i j)
-  exact ⟨⟨M ⟨g, hg⟩, M ⟨g, hg⟩⁻¹, hM _, by simpa using hM ⟨g, hg⟩⁻¹⟩, Units.ext (h₁ _),
-    Units.ext (h₂ _)⟩
-
 /-- **The relative commutator formula.** In size at least three, the commutator of the elementary
 subgroup `Eₙ(R)` with the congruence subgroup `GLₙ(R, I)` is the relative elementary subgroup
 `Eₙ(R, I)`. -/
@@ -96,8 +72,8 @@ theorem commutator_elementarySubgroup_congruenceSubgroupGL {R : Type*} [CommRing
       (φ := I.doubleFst) (ψ := I.doubleSnd) (fun d ↦ by
         rw [TwoSidedIdeal.doubleFst_apply, TwoSidedIdeal.doubleSnd_apply]
         exact TwoSidedIdeal.mem_double_iff.1 d.property) hc
-    rwa [map_commutatorElement, map_commutatorElement, hE₁, hE₂, hG₁, hG₂,
-      commutatorElement_one_right, inv_one, mul_one] at key
+    simpa only [map_commutatorElement, hE₁, hE₂, hG₁, hG₂, commutatorElement_one_right, inv_one,
+      mul_one] using key
   · rw [← commutator_elementarySubgroup_relativeElementarySubgroupGL hn]
     exact Subgroup.commutator_mono le_rfl relativeElementarySubgroupGL_le_congruenceSubgroupGL
 

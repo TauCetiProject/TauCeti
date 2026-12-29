@@ -165,7 +165,8 @@ private theorem exists_mem_coe_eq_one_add_vecMulVec_of_apply_eq_zero {v w : n �
   have hv : v = v' + Pi.single k (v k) := by
     rw [hv', Pi.update_eq_sub_add_single, Pi.single_zero, add_zero, sub_add_cancel]
   have hwv' : w ⬝ᵥ v' = 0 := by
-    rwa [hv, dotProduct_add, dotProduct_single, hk, zero_mul, add_zero] at hwv
+    rw [hv, dotProduct_add] at hwv
+    simpa [hk] using hwv
   rw [show v = (v' + Pi.single k 1) + Pi.single k (v k - 1) by
     rwa [Pi.single_sub, add_add_sub_cancel]]
   refine exists_mem_coe_eq_one_add_vecMulVec_add_left (by simp [hk])
@@ -181,8 +182,8 @@ private theorem exists_mem_coe_eq_one_add_vecMulVec_of_apply_eq_zero {v w : n �
     simp [et, add_mul, mul_sub, vecMulVec_mul_vecMulVec, hvk]
   refine ⟨t * b * t⁻¹, conj_mem_relativeElementarySubgroupGL ht hb, ?_⟩
   have h₁ : (1 + vecMulVec v' (Pi.single k 1)) *ᵥ Pi.single k 1 = v' + Pi.single k (1 : R) := by
-    rw [add_mulVec, one_mulVec, vecMulVec_mulVec, single_dotProduct, Pi.single_eq_same, one_mul,
-      MulOpposite.op_one, one_smul, add_comm]
+    rw [add_mulVec, one_mulVec, vecMulVec_mulVec]
+    simp [add_comm]
   have h₂ : w ᵥ* (1 - vecMulVec v' (Pi.single k 1)) = w := by
     rw [vecMul_one_sub_vecMulVec, hwv', zero_smul, sub_zero]
   rw [Units.val_mul, Units.val_mul, eb, GeneralLinearGroup.coe_mul_one_add_vecMulVec_mul_inv, et,
@@ -217,17 +218,12 @@ theorem mem_relativeElementarySubgroupGL_of_coe_eq_one_add_vecMulVec (hn : 3 ≤
   set z : n × n → n → R := fun p ↦
     Pi.single p.1 (w p.1 * u p.2 * v p.2) - Pi.single p.2 (w p.1 * u p.2 * v p.1) with hz
   have hsum : ∑ p, z p = w := by
-    ext l
-    simp only [hz, Finset.sum_apply, Pi.sub_apply, Finset.sum_sub_distrib, Fintype.sum_prod_type,
-      Pi.single_apply]
-    rw [Finset.sum_comm (f := fun x y ↦ if l = x then w x * u y * v y else 0)]
-    simp only [Finset.sum_ite_eq, Finset.mem_univ, ite_true]
-    rw [show ∑ x, w l * u x * v x = w l * (u ⬝ᵥ v) by
-        simp only [dotProduct, Finset.mul_sum, mul_assoc],
-      show ∑ x, w x * u l * v x = u l * (w ⬝ᵥ v) by
-        simp only [dotProduct, Finset.mul_sum]
-        exact Finset.sum_congr rfl fun x _ ↦ by ring, hu, hwv]
-    ring
+    calc ∑ p, z p
+        = ∑ i, Pi.single i (w i * (u ⬝ᵥ v)) - ∑ j, Pi.single j (u j * (w ⬝ᵥ v)) := by
+          rw [hz, Finset.sum_sub_distrib, Fintype.sum_prod_type, Fintype.sum_prod_type_right]
+          simp only [dotProduct, Finset.mul_sum, ← AddMonoidHom.single_apply, map_sum, mul_assoc,
+            mul_left_comm]
+      _ = w := by simp [hu, hwv, Finset.univ_sum_single]
   -- Each summand `z` has `z v = 0`, entries in `I` and a zero coordinate.
   have hzv (p : n × n) : z p ⬝ᵥ v = 0 := by
     simp only [hz, sub_dotProduct, single_dotProduct]
@@ -266,8 +262,8 @@ private theorem mul_transvectionUnit_mul_inv_mem_relativeElementarySubgroupGL_of
     (v := (h : Matrix n n R) *ᵥ Pi.single i 1)
     (w := Pi.single j x ᵥ* ((h⁻¹ : GL n R) : Matrix n n R))
     (h.isUnimodular_mulVec_iff.2 (IsUnit.isUnimodular_pi (i := i) (by simp))) ?_ (fun l ↦ ?_) ?_
-  · rw [← dotProduct_mulVec, mulVec_mulVec, Units.inv_mul, one_mulVec, single_dotProduct,
-      Pi.single_eq_of_ne hij.symm, mul_zero]
+  · rw [← dotProduct_mulVec, mulVec_mulVec]
+    simp [hij.symm]
   · rw [vecMul, single_dotProduct]
     exact I.mul_mem_right _ _ hx
   · have e : single i j x = vecMulVec (Pi.single i 1) (Pi.single j x) := by

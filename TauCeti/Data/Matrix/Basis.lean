@@ -65,6 +65,7 @@ theorem single_eq_smul_single_one {m n R : Type*} [DecidableEq m] [DecidableEq n
   rw [smul_single, smul_eq_mul, mul_one]
 
 /-- The outer product of two scaled coordinate vectors is a scaled matrix unit. -/
+@[simp]
 theorem vecMulVec_single_single {m n R : Type*} [MulZeroClass R] [DecidableEq m] [DecidableEq n]
     (i : m) (j : n) (a b : R) :
     vecMulVec (Pi.single i a) (Pi.single j b) = single i j (a * b) := by
