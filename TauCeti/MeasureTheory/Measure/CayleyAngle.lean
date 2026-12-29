@@ -33,17 +33,15 @@ namespace TauCeti
 
 /-- The Cayley angle is a measurable embedding of the line into itself. -/
 theorem measurableEmbedding_cayleyAngle : MeasurableEmbedding cayleyAngle :=
-  (continuous_iff_continuousAt.2 fun x ↦
-    (hasDerivAt_cayleyAngle x).continuousAt).measurableEmbedding cayleyAngle_injective
+  continuous_cayleyAngle.measurableEmbedding cayleyAngle_injective
 
 local instance : Fact (0 < 2 * π) := ⟨Real.two_pi_pos⟩
 
 /-- The Cayley angle, read modulo `2π`, is a measurable embedding of the line in the circle. -/
 theorem measurableEmbedding_coe_cayleyAngle :
     MeasurableEmbedding fun x : ℝ ↦ (cayleyAngle x : AddCircle (2 * π)) := by
-  have hcont : Continuous cayleyAngle :=
-    continuous_iff_continuousAt.2 fun x ↦ (hasDerivAt_cayleyAngle x).continuousAt
-  refine ((AddCircle.continuous_mk' _).comp hcont).measurableEmbedding fun x y h ↦ ?_
+  refine ((AddCircle.continuous_mk' _).comp continuous_cayleyAngle).measurableEmbedding
+    fun x y h ↦ ?_
   have hmem (x : ℝ) : cayleyAngle x ∈ Ico 0 (0 + 2 * π) := by
     rw [zero_add]
     exact Ioo_subset_Ico_self (range_cayleyAngle ▸ mem_range_self x)

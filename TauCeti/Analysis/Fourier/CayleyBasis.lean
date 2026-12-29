@@ -10,6 +10,7 @@ import TauCeti.Analysis.Complex.Coordinates
 import TauCeti.Analysis.Fourier.Monomial
 import TauCeti.Analysis.Fourier.Uniqueness
 import TauCeti.Probability.Distributions.Cauchy.Basic
+import TauCeti.Probability.Distributions.Cauchy.PDF
 
 /-!
 # The rational orthonormal basis of `L²(ℝ)`
@@ -213,10 +214,7 @@ theorem span_cayleyRationalLp_closure_eq_top :
       AddCircle.fourier_zero, one_mul]
   have hzero := hint.ae_eq_zero_of_forall_fourierCoeff_eq_zero fun n ↦ by
     rw [fourierCoeff_eq_inner_cayleyRationalLp f (.of_forall hG), hinner, mul_zero]
-  have hac : (volume : Measure ℝ) ≪ cauchyMeasure 0 1 := by
-    rw [cauchyMeasure_of_scale_ne_zero 0 one_ne_zero]
-    exact withDensity_absolutelyContinuous' (measurable_cauchyPDF 0 1).aemeasurable
-      (.of_forall fun x ↦ (ENNReal.ofReal_pos.2 (cauchyPDF_pos 0 one_ne_zero x)).ne')
+  have hac := Probability.volume_absolutelyContinuous_cauchyMeasure 0 one_ne_zero
   refine (Lp.eq_zero_iff_ae_eq_zero).2 ?_
   filter_upwards [hac (measurePreserving_coe_cayleyAngle.quasiMeasurePreserving.ae hzero)] with x hx
   exact (mul_eq_zero.1 ((hG x).symm.trans hx)).resolve_left (ne_zero_of_re_pos (by simp))
