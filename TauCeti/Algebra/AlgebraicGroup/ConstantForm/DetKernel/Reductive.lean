@@ -34,18 +34,17 @@ namespace TauCeti.ConstantForm
 
 universe u v
 
-/-- After base change to a field of characteristic different from two in which every element
-is a square, the determinant-one group of a symmetric form with unit determinant over a
-commutative ring has the standard special orthogonal coordinate Hopf algebra up to isomorphism. -/
+/-- Let `K` be a field of characteristic different from two in which every element is a square.
+If a symmetric form over a commutative ring becomes nonsingular over `K`, the coordinate Hopf
+algebra of its determinant-one group becomes isomorphic to that of standard SO over `K`. -/
 theorem nonempty_detKernelCoordinateHopfAlgebraBaseChangeIsoSpecialOrthogonal
     {k : Type u} [CommRing k] {n : ℕ} {C : Matrix (Fin n) (Fin n) k}
-    (hC : C.IsSymm) (hdet : IsUnit C.det) (K : Type max u v) [Field K] [Algebra k K]
-    [NeZero (2 : K)] (hsq : ∀ x : K, IsSquare x) :
+    (hC : C.IsSymm) (K : Type max u v) [Field K] [Algebra k K] [NeZero (2 : K)]
+    (hdet : (C.map (algebraMap k K)).det ≠ 0) (hsq : ∀ x : K, IsSquare x) :
     Nonempty (CommHopfAlgCat.baseChange (K := K) (detKernelCoordinateHopfAlgebra k n C) ≅
       SpecialOrthogonal.coordinateHopfAlgebra K n) := by
-  have hd := RingHom.det_map_ne_zero_of_isUnit_det (algebraMap k K) hdet
   have hs := hC.map (algebraMap k K)
-  obtain ⟨P, hP⟩ := hs.exists_mul_mul_transpose_eq_one hd hsq
+  obtain ⟨P, hP⟩ := hs.exists_mul_mul_transpose_eq_one hdet hsq
     (BilinForm.eq_zero_of_isSymm_of_isAlt (mul_right_injective₀ (NeZero.ne (2 : K)))
       (isSymm_toBilin'_iff_isSymm.mpr hs))
   exact ⟨detKernelCoordinateHopfAlgebraBaseChangeIso (K := K) (C := C) rfl ≪≫
@@ -60,7 +59,8 @@ theorem reductiveCommHopfAlgProperty_finiteTypeDetKernelCoordinateHopfAlgebra
   let K := AlgebraicClosure k
   let _ : NeZero (2 : K) := NeZero.of_faithfulSMul k K 2
   obtain ⟨e⟩ := nonempty_detKernelCoordinateHopfAlgebraBaseChangeIsoSpecialOrthogonal
-    hC hdet.isUnit K (fun x ↦ IsSepClosed.isSquare x)
+    hC K (RingHom.det_map_ne_zero_of_isUnit_det (algebraMap k K) hdet.isUnit)
+    (fun x ↦ IsSepClosed.isSquare x)
   let i := FiniteTypeCommHopfAlgCat.baseChangeIsoOfObjIso
     (finiteTypeDetKernelCoordinateHopfAlgebra_obj k n C)
     (SpecialOrthogonal.finiteTypeCoordinateHopfAlgebra_obj K n) e
