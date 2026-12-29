@@ -20,8 +20,8 @@ number of steps from `z` to `z * s`, summed over all starting points `x`, does n
 is the number of occurrences of `s` in `w`.
 
 The consecutive pairs of an increasing list, possibly with repetitions, are the intervals into
-which the list cuts the range between its first and its last entry. A nondegenerate interval that the list
-does not cut is in exactly one of them.
+which the list cuts the range between its first and its last entry. A nondegenerate interval that
+the list does not cut is in exactly one of them.
 
 ## Main results
 
