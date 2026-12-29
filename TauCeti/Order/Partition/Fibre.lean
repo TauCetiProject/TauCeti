@@ -189,12 +189,6 @@ theorem _root_.Setoid.sizes_eq_map_quotient {α : Type*} [Finite α] (p : Setoid
     p.sizes = (Setoid.ker (Quotient.mk p)).sizes := by rw [p.ker_mk_eq]
     _ = _ := Setoid.sizes_ker_of_surjective Quotient.mk_surjective
 
-/-- The fibre of the quotient map at the class of `a` has the same cardinality as the set of
-elements related to `a`. -/
-theorem _root_.Setoid.card_quotientMk_eq_card_rel {α : Type*} (p : Setoid α) (a : α) :
-    Nat.card {b // Quotient.mk p b = Quotient.mk p a} = Nat.card {b // p a b} :=
-  Nat.card_congr (Equiv.subtypeEquivRight fun b => by rw [Quotient.eq, Setoid.comm'])
-
 /-- The fibre sizes of `f` are the nonzero numbers of preimages of elements of the target. -/
 @[simp]
 theorem mem_fibreSizes {f : α → ι} {j : ℕ} :
