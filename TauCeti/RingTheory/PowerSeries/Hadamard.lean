@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.PowerSeries.Substitution
 public import TauCeti.RingTheory.MvPowerSeries.Equiv
 public import TauCeti.RingTheory.PowerSeries.Cartier
 public import TauCeti.RingTheory.PowerSeries.HasseDeriv.Basic
+import TauCeti.RingTheory.MvPowerSeries.Rename
 
 /-!
 # Hadamard products and diagonals of power series
@@ -57,6 +58,8 @@ products with the series `∑ cⁿ Xⁿ` and `∑ n Xⁿ` are the rescaling `f(c
 * `PowerSeries.cartier_hadamard`: Cartier operators commute with Hadamard products.
 * `MvPowerSeries.diagonal_one`, `MvPowerSeries.diagonal_powerSeries`: the diagonal of `1` is `1`
   as soon as there is a variable, and the diagonal in one variable is the identity.
+* `MvPowerSeries.diagonal_rename`: renaming the variables along a bijection does not change the
+  diagonal.
 * `MvPowerSeries.diagonal_toMvPowerSeries_mul`: the diagonal of `f(x) g(y)` is `hadamard f g`.
 * `MvPowerSeries.diagonal_subst_prod_X`, `MvPowerSeries.diagonal_subst_X_mul_X`: the diagonal of
   `f(x₁ ⋯ x_d)` is `f`.
@@ -352,6 +355,16 @@ theorem diagonal_powerSeries (f : R⟦X⟧) : diagonal (σ := Unit) f = f := by
   ext n; simp
 
 end Semiring
+
+/-- Renaming the variables along a bijection does not change the diagonal. -/
+@[simp]
+theorem diagonal_rename {τ : Type*} [Fintype τ] [CommSemiring R] (e : σ ≃ τ)
+    (F : MvPowerSeries σ R) : diagonal (rename e F) = diagonal F := by
+  ext n
+  have h : ∑ i, Finsupp.single i n = (∑ i, Finsupp.single i n).equivMapDomain e := by
+    ext i
+    simp
+  rw [coeff_diagonal, coeff_diagonal, h, coeff_equivMapDomain_rename]
 
 /-- The diagonal of `f(x) g(y)` is the Hadamard product of `f` and `g`. -/
 theorem diagonal_toMvPowerSeries_mul [CommSemiring R] (f g : R⟦X⟧) :

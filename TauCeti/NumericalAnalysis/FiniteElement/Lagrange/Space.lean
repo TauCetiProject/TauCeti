@@ -37,6 +37,11 @@ barycentric coordinates of the cells (`TauCeti.SimplicialMesh.exists_mem_lagrang
 It vanishes on the frontier of the mesh region if the given function vanishes on the edges contained
 in the frontier (`TauCeti.SimplicialMesh.eqOn_zero_frontier_of_eq_sum`).
 
+At degree one the global nodes are the vertices of the cells. On a cell a continuous piecewise
+linear function is the affine interpolant of its vertex values
+(`TauCeti.SimplicialMesh.eq_sum_mul_coord_of_mem_lagrangeSpace_one`), so such functions are ordered
+by their vertex values (`TauCeti.SimplicialMesh.le_of_forall_points_le`).
+
 ## References
 
 * A. Ern and J.-L. Guermond, *Finite Elements I: Approximation and Interpolation*, Springer,
@@ -572,6 +577,44 @@ theorem finrank_lagrangeSpace (hk : 0 < k) :
   rw [← lagrangeGlobalElement_P,
     (CiarletElement.dofEquiv (M.isUnisolvent_lagrangeGlobalElement k hk)).finrank_eq,
     Module.finrank_fintype_fun_eq_card, Nat.card_eq_fintype_card]
+
+/-! ### Piecewise linear functions and their vertex values -/
+
+/-- Every vertex of a cell is a global node of degree one. -/
+theorem points_mem_globalNodes_one (i : Fin M.numCells) (a : Fin (d + 1)) :
+    (M.cell i).points a ∈ M.globalNodes 1 :=
+  M.range_node_subset_globalNodes 1 i ((M.cell i).range_node_one ▸ mem_range_self a)
+
+/-- On every closed cell, a continuous piecewise linear function `v` is the affine interpolant
+`∑ₐ v(vₐ) λₐ` of its values at the vertices `vₐ` of the cell. -/
+theorem eq_sum_mul_coord_of_mem_lagrangeSpace_one {v : EuclideanSpace ℝ (Fin d) → ℝ}
+    (hv : v ∈ M.lagrangeSpace 1) {i : Fin M.numCells} {x : EuclideanSpace ℝ (Fin d)}
+    (hx : x ∈ (M.cell i).closedInterior) :
+    v x = ∑ a, v ((M.cell i).points a) *
+      ((M.cell i).affineBasis (M.affineSpan_cell_eq_top i)).coord a x := by
+  obtain ⟨q, hq, hqe⟩ := (M.mem_lagrangeSpace_iff.1 hv).2 i
+  have hqv : (M.cell i).IsLagrangeInterpolant 1 v q :=
+    (M.cell i).isLagrangeInterpolant_iff.2
+      ⟨hq, fun α ↦ (hqe ((M.cell i).node_mem_closedInterior one_pos α)).symm⟩
+  rw [hqe hx, ((M.cell i).existsUnique_isLagrangeInterpolant (M.affineSpan_cell_eq_top i) v).unique
+    hqv ((M.cell i).isLagrangeInterpolant_one (M.affineSpan_cell_eq_top i) v)]
+
+/-- **Piecewise linear functions are ordered by their vertex values**: a continuous piecewise linear
+function that is at most another one at the vertices of the mesh is at most the other one
+everywhere. -/
+theorem le_of_forall_points_le {v w : EuclideanSpace ℝ (Fin d) → ℝ} (hv : v ∈ M.lagrangeSpace 1)
+    (hw : w ∈ M.lagrangeSpace 1)
+    (h : ∀ i a, v ((M.cell i).points a) ≤ w ((M.cell i).points a)) : v ≤ w := by
+  intro x
+  by_cases hx : x ∈ M.domain
+  swap
+  · exact ((M.mem_lagrangeSpace_iff.1 hv).1 hx).trans_le
+      ((M.mem_lagrangeSpace_iff.1 hw).1 hx).ge
+  obtain ⟨i, hi⟩ := M.mem_domain.1 hx
+  rw [M.eq_sum_mul_coord_of_mem_lagrangeSpace_one hv hi,
+    M.eq_sum_mul_coord_of_mem_lagrangeSpace_one hw hi]
+  exact Finset.sum_le_sum fun a _ ↦ mul_le_mul_of_nonneg_right (h i a)
+    (((M.cell i).mem_closedInterior_iff_coord_nonneg (M.affineSpan_cell_eq_top i)).1 hi a)
 
 end SimplicialMesh
 

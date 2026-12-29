@@ -13,7 +13,8 @@ public import TauCeti.AlgebraicGeometry.LineBundle.NonvanishingLocus
 A section nonvanishing on the image of a morphism trivializes the pullback, as used in
 the construction of a pencil. On a reduced connected scheme a nonzero section whose
 nonvanishing locus is closed is nowhere vanishing. This lets the component-degree
-argument pass from a closed cover to the whole scheme.
+argument pass from a closed cover to the whole scheme. A section of a line bundle
+is a free generator exactly when it vanishes nowhere.
 
 ## References
 
@@ -27,6 +28,22 @@ argument pass from a closed cover to the whole scheme.
 public section
 open CategoryTheory AlgebraicGeometry TopologicalSpace
 universe u
+
+/-- A global section `s` of a line bundle `M` is a free generator, that is, `1 ↦ s` is an
+isomorphism `𝒪 ≅ M`, exactly when it vanishes nowhere. -/
+theorem AlgebraicGeometry.Scheme.Modules.isIso_unitHomEquivTop_symm_iff_nonvanishingLocus_eq_top
+    {X : Scheme.{u}} {M : X.Modules}
+    [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible X M] {s : Γ(M, ⊤)} :
+    IsIso (C := X.Modules) (M.unitHomEquivTop.symm s) ↔ M.nonvanishingLocus s = ⊤ := by
+  refine ⟨fun _ ↦ ?_, isIso_unitHomEquivTop_symm_of_nonvanishingLocus_eq_top⟩
+  have hs : Hom.app (M.unitHomEquivTop.symm s) ⊤ (1 : Γ(X, ⊤)) = s :=
+    (unitHomEquivTop_apply M _).symm.trans (M.unitHomEquivTop.apply_symm_apply s)
+  have h := nonvanishingLocus_hom_app
+    (asIso (C := X.Modules) (M.unitHomEquivTop.symm s)) (U := ⊤) (1 : Γ(X, ⊤))
+  rw [nonvanishingLocus_unit, X.basicOpen_one] at h
+  -- `asIso_hom` does not rewrite `h`, since the structure sheaf is an object of `X.Modules` only by
+  -- unfolding that category; the two sides agree by definition
+  exact (congrArg M.nonvanishingLocus hs).symm.trans h
 
 namespace TauCeti.AlgebraicGeometry.InvertibleSheaf
 variable {X : Scheme.{u}} (L : InvertibleSheaf X)

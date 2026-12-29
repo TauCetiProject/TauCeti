@@ -121,10 +121,8 @@ theorem natAbs_eq_one_of_isAddCyclic_ker_zsmul {a : ℤ} (ha : (a : F) ≠ 0) (f
       (hmem P).mp hP, _root_.map_zero]
   have : IsAddCyclic (AddSubgroup.torsionBy W₁.Point a) :=
     isAddCyclic_of_injective (AddSubgroup.inclusion hle) (AddSubgroup.inclusion_injective hle)
-  have hcard : Nat.card (AddSubgroup.torsionBy W₁.Point a) = a.natAbs ^ 2 := by
-    -- the count is stated with the classical decidable equality, which equals the given one
-    obtain rfl : ‹DecidableEq F› = fun _ _ ↦ Classical.propDecidable _ := Subsingleton.elim _ _
-    exact WeierstrassCurve.natCard_torsionBy W₁ ha
+  have hcard : Nat.card (AddSubgroup.torsionBy W₁.Point a) = a.natAbs ^ 2 :=
+    WeierstrassCurve.natCard_torsionBy W₁ ha
   -- the exponent of `W₁[a]` is its order `a²` and divides `a`
   have hdvd : a.natAbs * a.natAbs ∣ a.natAbs * 1 := by
     rw [mul_one, ← sq, ← hcard, ← IsAddCyclic.exponent_eq_card]

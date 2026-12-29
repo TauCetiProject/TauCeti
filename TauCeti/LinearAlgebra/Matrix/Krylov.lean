@@ -11,6 +11,8 @@ public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.RingTheory.PowerBasis
+import TauCeti.Algebra.Polynomial.DivX
+import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 
 /-!
 # Krylov spaces of a matrix
@@ -43,6 +45,8 @@ that is exact on its search space terminates after at most `g` steps.
 * `Matrix.mul_krylovMatrix`: if `P A = B P`, then `P K(A, x) = K(B, P x)`.
 
 * `Matrix.mem_krylov_iff`: `K_k(A, r)` consists of the vectors `p(A) r` with `deg p < k`.
+* `Matrix.inv_mulVec_add_aeval_mulVec_sub_mem_krylov`: for invertible `A` and `p(0) = 1`,
+  `deg p ≤ k`, the vector with error `p(A) (x₀ - A⁻¹ b)` lies in `x₀ + K_k(A, b - A x₀)`.
 * `Matrix.map_mulVecLin_krylov`: if `T A = B T`, then `T` maps `K_k(A, r)` onto `K_k(B, T r)`.
 * `Matrix.krylov_eq_of_krylov_succ_eq`: once two consecutive Krylov spaces agree, all later
   ones agree with them.
@@ -226,6 +230,21 @@ theorem mem_krylov_iff {k : ℕ} {v : ι → R} :
 theorem aeval_mulVec_mem_krylov {k : ℕ} {p : R[X]} (hp : p.degree < k) :
     aeval A p *ᵥ r ∈ krylov A r k :=
   mem_krylov_iff.2 ⟨p, hp, rfl⟩
+
+variable (A) in
+/-- Let `A` be invertible and let `p` have degree at most `k` and `p(0) = 1`. The approximation to
+the solution `A⁻¹ b` of `A x = b` with error `p(A) (x₀ - A⁻¹ b)` lies in the affine Krylov space
+`x₀ + K_k(A, b - A x₀)`. -/
+theorem inv_mulVec_add_aeval_mulVec_sub_mem_krylov (hA : IsUnit A) (b x₀ : ι → R) {k : ℕ}
+    {p : R[X]} (hp : p.natDegree ≤ k) (hp0 : p.eval 0 = 1) :
+    A⁻¹ *ᵥ b + aeval A p *ᵥ (x₀ - A⁻¹ *ᵥ b) - x₀ ∈ krylov A (b - A *ᵥ x₀) k := by
+  have hmem : aeval A (-divX p) *ᵥ (b - A *ᵥ x₀) ∈ krylov A (b - A *ᵥ x₀) k :=
+    aeval_mulVec_mem_krylov (by rw [degree_neg]; exact degree_divX_lt_of_natDegree_le hp)
+  convert hmem using 1
+  conv_lhs => rw [← one_sub_neg_divX_mul_X hp0]
+  simp only [map_sub, map_mul, aeval_X, map_one, sub_mulVec, one_mulVec, ← mulVec_mulVec,
+    mulVec_sub_nonsing_inv_mulVec hA _ b, mulVec_neg]
+  abel
 
 /-- Multiplication by `A` maps `K_k(A, r)` into `K_(k+1)(A, r)`. -/
 theorem mulVec_mem_krylov_succ {k : ℕ} {v : ι → R} (hv : v ∈ krylov A r k) :

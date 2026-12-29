@@ -64,7 +64,8 @@ one-parameter automorphism groups of C⋆-algebras.
   hence `Γ (n d) = Γ d ^ n` (`TauCeti.dysonSeriesLeft_natCast_mul_of_periodic`).
 * `TauCeti.dysonSeriesLeft_neg_comp_neg`: the left series of the reflected path `s ↦ -p (-s)` is
   `t ↦ Γ (-t)`; for a path of period `d` it satisfies `Γ∨ t * Γ d = Γ (d - t)`
-  (`TauCeti.dysonSeriesLeft_neg_comp_neg_mul_of_periodic`).
+  (`TauCeti.dysonSeriesLeft_neg_comp_neg_mul_of_periodic`). The Dyson series is reflected in the
+  same way (`TauCeti.dysonSeries_neg_comp_neg`).
 * `TauCeti.exists_isInvertible_hasDerivAt_clm_Icc`: an invertible fundamental solution on a
   closed interval, initialized at any included time.
 * `TauCeti.dysonSeriesLeft_mul_sub_mul_mul_eq`: rotating the left equation by a path `J` of
@@ -557,6 +558,21 @@ theorem dysonSeriesLeft_neg_comp_neg (hp : Continuous p) (t : ℝ) :
         (by rw [neg_smul, one_smul, neg_mul])) t
   rw [neg_zero, dysonSeriesLeft_zero, mul_one] at h
   exact h.symm
+
+/-- **The Dyson series of the reflected path.** The Dyson series of the reflected path
+`s ↦ -p (-s)` is the Dyson series of `p` run backwards. For the coefficients of a linear equation,
+this says that reversing time reverses the inverse propagator. -/
+theorem dysonSeries_neg_comp_neg (hp : Continuous p) (t : ℝ) :
+    dysonSeries (fun s => -p (-s)) t = dysonSeries p (-t) := by
+  have hp' : Continuous fun s => -p (-s) := (hp.comp continuous_neg).neg
+  -- both sides are inverse to the left Dyson series of `-p` at time `-t`
+  have h : dysonSeriesLeft (-fun s => -p (-s)) t = dysonSeriesLeft (-p) (-t) :=
+    dysonSeriesLeft_neg_comp_neg hp.neg t
+  have h₁ := dysonSeries_neg_mul_dysonSeriesLeft hp'.neg t
+  have h₂ := dysonSeriesLeft_mul_dysonSeries_neg hp.neg (-t)
+  rw [neg_neg, h] at h₁
+  rw [neg_neg] at h₂
+  exact left_inv_eq_right_inv h₁ h₂
 
 /-- **The reflected left Dyson series of a periodic path.** For a path of period `d`, the left
 Dyson series `Γ∨` of the reflected path `s ↦ -p (-s)` satisfies `Γ∨ t * Γ d = Γ (d - t)`. For the

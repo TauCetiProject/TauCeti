@@ -30,8 +30,9 @@ At the threshold for connectivity, the limits of
 `TauCeti.Probability.tendsto_binomialRandom_real_setOf_isolatedCount_eq` at the edge probabilities
 `log n / n` and `(log n + log 2) / n` check the sign of the constant `c`: at `c = 0` having no
 isolated vertex and having exactly one both have limiting probability `e^(-1)`, and at `c = log 2`
-having none has limiting probability `e^(-1/2)`, not `e^(-2)`. At `(log n + c) / n` the error of the
-limiting probability of none is `O((log n)² / n)`.
+having none has limiting probability `e^(-1/2)`, not `e^(-2)`. At `log n / n` the probability of
+none exceeds `e^(-1)` by asymptotically `e^(-1) (log n)² / (2 n)`, and the distance to the Poisson
+law with mean `1` is of exact order `(log n)² / n`.
 -/
 
 public section
@@ -138,14 +139,23 @@ example : Tendsto (fun n : ℕ ↦ G(Fin n, RandomGraph.logTime 1 (Real.log 2) n
     (by simpa using RandomGraph.tendsto_natCast_mul_logTime_sub_mul_log one_pos (Real.log 2))
   rwa [Real.exp_neg (Real.log 2), Real.exp_log two_pos, ← one_div] at h
 
-/-- At `p = (log n + c) / n`, the probability of no isolated vertex is within `O((log n)² / n)` of
-its limit. -/
-example (c : ℝ) : (fun n : ℕ ↦ G(Fin n, RandomGraph.logTime 1 c n).real
-    {G | ∀ v, ¬ G.IsIsolated v} - Real.exp (-Real.exp (-c))) =O[atTop]
-      fun n : ℕ ↦ Real.log n ^ 2 / n := by
-  simpa using isBigO_binomialRandom_real_setOf_forall_not_isIsolated_sub
-    (V := fun n ↦ Fin n) (p := fun n ↦ RandomGraph.logTime 1 c n)
+/-- At `p = log n / n`, the probability of no isolated vertex exceeds its limit `e^(-1)` by
+asymptotically `e^(-1) (log n)² / (2 n)`. -/
+example : (fun n : ℕ ↦ G(Fin n, RandomGraph.logTime 1 0 n).real
+    {G | ∀ v, ¬ G.IsIsolated v} - Real.exp (-1)) ~[atTop]
+      fun n : ℕ ↦ Real.exp (-1) * (Real.log n ^ 2 / (2 * n)) := by
+  simpa using isEquivalent_binomialRandom_real_setOf_forall_not_isIsolated_sub_exp_neg_exp_neg
+    (V := fun n ↦ Fin n) (p := fun n ↦ RandomGraph.logTime 1 0 n) (c := 0)
     (tendsto_id.congr (by simp))
-    (by simpa using RandomGraph.eventually_natCast_mul_logTime one_pos c)
+    (by simpa using RandomGraph.eventually_natCast_mul_logTime one_pos 0)
+
+/-- At `p = log n / n`, the distance between the law of the number of isolated vertices and the
+Poisson law with mean `1` is of exact order `(log n)² / n`. -/
+example : (fun n : ℕ ↦ tvDist (G(Fin n, RandomGraph.logTime 1 0 n).map isolatedCount)
+    (poissonMeasure 1)) =Θ[atTop] fun n : ℕ ↦ Real.log n ^ 2 / n := by
+  simpa using isTheta_tvDist_isolatedCount_of_eq_exp_neg
+    (V := fun n ↦ Fin n) (p := fun n ↦ RandomGraph.logTime 1 0 n) (c := 0) (lam := 1) (by simp)
+    (tendsto_id.congr (by simp))
+    (by simpa using RandomGraph.eventually_natCast_mul_logTime one_pos 0)
 
 end TauCeti.Examples.PoissonIsolatedCount

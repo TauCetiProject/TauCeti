@@ -22,6 +22,10 @@ import TauCeti.RingTheory.Valuation.ValuationSubring
 /-!
 # Valuation characterization and normaliser of pro-`p` Iwahori subgroups
 
+The ordinary Iwahori contains a diagonal times permutation matrix exactly when the permutation
+is trivial and the diagonal entries are valuation-ring units
+(`TauCeti.diagGL_mul_permutationGL_mem_map_iwahori_iff`).
+
 Let `K` be a field with a valuation subring `A`, and let `I₁ ⊆ GL_m(K)` be the image of the
 pro-`p` Iwahori subgroup `TauCeti.iwahoriOne m A` of `GL_m(A)`. Call a diagonal matrix
 `GeneralLinearGroup.diagonal t`
@@ -93,6 +97,38 @@ public section
 namespace TauCeti
 
 open Matrix
+
+/-- A diagonal times permutation matrix lies in the Iwahori subgroup over a valuation ring
+exactly when its permutation is trivial and its diagonal entries are valuation-ring units. -/
+theorem diagGL_mul_permutationGL_mem_map_iwahori_iff
+    {K ι : Type*} [Field K] [Fintype ι] [LinearOrder ι] {A : ValuationSubring K}
+    {d : ι → Kˣ} {σ : Equiv.Perm ι} :
+    GeneralLinearGroup.diagonal d * permutationGL σ ∈
+        (iwahori ι A).map (GeneralLinearGroup.map (algebraMap A K)) ↔
+      σ = 1 ∧ ∀ i, d i ∈ A.unitGroup := by
+  constructor
+  · rintro ⟨g, hg, heq⟩
+    have hunit (i : ι) := isUnit_diag_of_mem_upperTriangularCongruenceSubgroup
+      (IsLocalRing.ringJacobson_eq_maximalIdeal A).ge hg i
+    have hentry (i : ι) :
+        ((g : Matrix ι ι A) i i : K) = if i = σ i then (d i : K) else 0 := by
+      simpa [GeneralLinearGroup.map_apply, GeneralLinearGroup.coe_diagonal_apply,
+        Matrix.diagonal_apply] using congrArg (fun M : GL ι K ↦ (M : Matrix ι ι K) i i) heq
+    have hσ (i : ι) : i = σ i := by
+      by_contra hi
+      exact (hunit i).ne_zero (Subtype.ext (by simpa [hi] using hentry i))
+    refine ⟨Equiv.ext fun i ↦ (hσ i).symm, fun i ↦ ?_⟩
+    have hd : (d i : K) = ((g : Matrix ι ι A) i i : K) := by
+      have hi := hentry i
+      rw [ite_eq_left (hσ i)] at hi
+      exact hi.symm
+    rw [A.mem_unitGroup_iff, hd, ← (hunit i).unit_spec]
+    exact A.valuation_unit (hunit i).unit
+  · rintro ⟨rfl, hd⟩
+    let e (i : ι) : Aˣ := A.unitGroupMulEquiv ⟨d i, hd i⟩
+    refine ⟨GeneralLinearGroup.diagonal e, diagGL_mem_upperTriangularCongruenceSubgroup e, ?_⟩
+    ext i j
+    by_cases hij : i = j <;> simp [hij, e]
 
 variable {K : Type*} [Field K] (A : ValuationSubring K) {m : Type*} [Fintype m] [LinearOrder m]
 
