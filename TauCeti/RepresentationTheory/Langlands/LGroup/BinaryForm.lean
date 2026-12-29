@@ -52,8 +52,8 @@ def binaryFormsHom : SL(2, k) →* LGroup σ k :=
   algebraicHom σ (CommHopfAlgCat.ofHom
     (Comodule.coordinateBialgHom (SpecialLinear.binaryFormsMonomialBasis k d)))
 
-/-- The value at `s` of the homomorphism given by the binary forms, in terms of the coordinate map of
-the representation. -/
+/-- The value at `s` of the homomorphism given by the binary forms, in terms of the coordinate map
+of the representation. -/
 theorem binaryFormsHom_apply (s : SL(2, k)) : binaryFormsHom σ s =
     inl (BialgHom.mapDomain
       (Comodule.coordinateBialgHom (SpecialLinear.binaryFormsMonomialBasis k d))

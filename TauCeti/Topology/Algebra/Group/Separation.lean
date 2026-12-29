@@ -45,7 +45,8 @@ theorem TauCeti.r0Space_of_separatelyContinuousMul {G : Type*} [Group G] [Topolo
     [SeparatelyContinuousMul G] [ContinuousInv G] : R0Space G where
   specializes_symm := ⟨fun x y h ↦ by
     -- The map `z ↦ x * z⁻¹ * y` exchanges `x` and `y`.
-    simpa using h.map ((continuous_mul_const y).comp ((continuous_const_mul x).comp continuous_inv))⟩
+    simpa using h.map <|
+      (continuous_mul_const y).comp ((continuous_const_mul x).comp continuous_inv)⟩
 
 namespace IsTopologicalGroup
 
