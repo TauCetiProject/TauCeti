@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.RoughPath.HolderRoughPath
 public import TauCeti.Analysis.RoughPath.Sewing.Basic
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 
 /-!
 # Controlled paths and the rough integral
@@ -30,6 +31,8 @@ controlled by `X`, with Gubinelli derivative `Y`.
 
 * `TauCeti.IsControlled α T X Y Y'`: `(Y, Y')` is controlled by `X` on `[0, T]`.
 * `TauCeti.IsControlled.of_remainder_le`: the remainder bound needs checking only for `s ≤ t`.
+* `TauCeti.IsControlled.of_exponent_le`: a controlled path is controlled for every smaller
+  exponent.
 * `TauCeti.IsControlled.exists_norm_sub_le`: a path controlled by an `α`-Hölder path is
   `α`-Hölder.
 * `TauCeti.roughIncrement X XX Y Y'`: the compensated increments
@@ -117,6 +120,30 @@ theorem IsControlled.of_remainder_le {α T : ℝ} {X : ℝ → Vec d} {Y : ℝ �
           · exact hd.trans (by gcongr; exact le_abs_self Cd)
           · exact hx.trans (by gcongr; exact le_abs_self Cx)
       _ = |Cd| * |Cx| * (s - t) ^ (2 * α) := by rw [two_mul, Real.rpow_add hr]; ring
+
+/-- On the bounded interval `[0, T]`, a path controlled with exponent `α` is controlled with every
+smaller exponent `β ≤ α`. -/
+theorem IsControlled.of_exponent_le {α β T : ℝ} {X : ℝ → Vec d} {Y : ℝ → W}
+    {Y' : ℝ → Vec d →L[ℝ] W} (hY : IsControlled α T X Y Y') (hβα : β ≤ α) :
+    IsControlled β T X Y Y' := by
+  -- on `[0, T]` a bound by `|t - s| ^ a` gives one by `|t - s| ^ b` for `b ≤ a`
+  have hpow {n C a b s t : ℝ} (hba : b ≤ a) (hs : s ∈ Icc 0 T) (ht : t ∈ Icc 0 T)
+      (hn : s = t → n = 0) (h : n ≤ C * |t - s| ^ a) : n ≤ |C| * T ^ (a - b) * |t - s| ^ b := by
+    have hT : |t - s| ≤ T := by
+      simpa using abs_sub_le_of_le_of_le ht.1 ht.2 hs.1 hs.2
+    have hT0 : 0 ≤ T := hs.1.trans hs.2
+    rcases eq_or_ne s t with hst | hst
+    · rw [hn hst]
+      positivity
+    have hpos : 0 < |t - s| := abs_pos.2 (sub_ne_zero.2 hst.symm)
+    have hle : |t - s| ^ a ≤ T ^ (a - b) * |t - s| ^ b :=
+      Real.rpow_le_rpow_sub_mul_rpow hpos (Real.rpow_le_rpow hpos.le hT (sub_nonneg.2 hba))
+    rw [mul_assoc]
+    exact h.trans (mul_le_mul (le_abs_self C) hle (by positivity) (abs_nonneg C))
+  obtain ⟨Cd, hCd⟩ := hY.deriv_holder
+  obtain ⟨Cr, hCr⟩ := hY.remainder
+  exact ⟨⟨_, fun s hs t ht ↦ hpow hβα hs ht (by rintro rfl; simp) (hCd s hs t ht)⟩,
+    ⟨_, fun s hs t ht ↦ hpow (by gcongr) hs ht (by rintro rfl; simp) (hCr s hs t ht)⟩⟩
 
 /-- A path controlled by an `α`-Hölder path on `[0, T]`, `α ≥ 0`, is itself `α`-Hölder there. -/
 theorem IsControlled.exists_norm_sub_le {α T : ℝ} {X : ℝ → Vec d} {Y : ℝ → W}
