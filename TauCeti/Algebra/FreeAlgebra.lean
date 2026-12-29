@@ -29,7 +29,9 @@ and is unchanged by relabelling the generators, and that an algebra map composed
 applying an algebra map is evaluating it at the images. Hence a relation that holds after an
 injective algebra map holds after every algebra map
 (`FreeAlgebra.lift_comp_eq_zero_of_injective`). The values of `FreeAlgebra.lift R f` at a
-pairwise commuting family `f` commute (`FreeAlgebra.commute_lift_apply`).
+pairwise commuting family `f` commute (`FreeAlgebra.commute_lift_apply`), and a linear map
+intertwining two families of endomorphisms intertwines the actions of the free algebra
+(`FreeAlgebra.map_lift_apply`).
 
 ## References
 
@@ -105,6 +107,18 @@ theorem comp_lift (g : A →ₐ[R] B) (f : X → A) : g.comp (lift R f) = lift R
 theorem hom_map_lift (g : A →ₐ[R] B) (f : X → A) (x : FreeAlgebra R X) :
     g (lift R f x) = lift R (g ∘ f) x :=
   DFunLike.congr_fun (comp_lift g f) x
+
+/-- A linear map that intertwines two families of endomorphisms intertwines the actions of the free
+algebra that they define. -/
+theorem map_lift_apply {M N : Type*} [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N]
+    {f : X → Module.End R M} {g : X → Module.End R N} {T : M →ₗ[R] N}
+    (h : ∀ x m, T (f x m) = g x (T m)) (a : FreeAlgebra R X) (m : M) :
+    T (lift R f a m) = lift R g a (T m) := by
+  induction a using FreeAlgebra.induction generalizing m with
+  | grade0 r => simp
+  | grade1 x => simpa using h x m
+  | mul a b ha hb => simp [ha, hb]
+  | add a b ha hb => simp [ha, hb]
 
 /-- The values of `FreeAlgebra.lift R f` commute when the `f x` commute pairwise. -/
 theorem commute_lift_apply {f : X → A} (hf : ∀ x y, Commute (f x) (f y)) (a b : FreeAlgebra R X) :
