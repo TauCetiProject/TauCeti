@@ -277,17 +277,6 @@ neighbourhood basis of zero consisting of ideals. This is the `IsAdic` counterpa
 theorem isLinearTopology (hI : IsAdic I) : IsLinearTopology R R :=
   hI ▸ I.isLinearTopology
 
-/-- The topological nilradical contains the open ideal of definition and is therefore closed. -/
-theorem isClosed_topologicalNilradical [IsLinearTopology R R]
-    (hI : IsAdic I) : IsClosed (topologicalNilradical R : Set R) := by
-  have : IsTopologicalRing R := hI ▸ I.nonarchimedean.toIsTopologicalRing
-  refine (topologicalNilradical R).toAddSubgroup.isClosed_of_isOpen <|
-    AddSubgroup.isOpen_mono (H₁ := I.toAddSubgroup) ?_ ?_
-  · exact fun z hz ↦ IsTopologicallyNilpotent.mem_topologicalNilradical_iff.2
-      (hI.isTopologicallyNilpotent_of_mem hz)
-  · rw [Submodule.coe_toAddSubgroup]
-    simpa only [pow_one] using hI.isOpen_pow 1
-
 /-- A ring homomorphism from an `I`-adic ring to a `J`-adic ring is continuous as soon as it
 carries `I` into the radical of `J`, provided `I` is finitely generated. Mapping `I` into `J`
 itself is the special case `J ≤ J.radical`. -/

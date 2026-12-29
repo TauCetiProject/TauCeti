@@ -180,8 +180,9 @@ theorem isTopologicallyNilpotent_coeff_val_teichmullerLift
       (hg.tendsto_pow_smul_teichmullerLift hI hϖ hπA hA (x := x) (t := t)
         (by simpa [t] using hy))
   apply IsTopologicallyNilpotent.mem_topologicalNilradical_iff.1
-  exact hϖ.isClosed_topologicalNilradical.mem_of_tendsto hlim
-    (.of_forall fun k ↦ (mem_ker_map_quotient_mkₐ_iff _ J).1 (htN k) n)
+  exact isClosed_topologicalNilradical.mem_of_tendsto hlim
+    (.of_forall fun k ↦ Ideal.Quotient.eq_zero_iff_mem.mp
+      ((mem_ker_map_iff (Ideal.Quotient.mkₐ O J) _).mp (htN k) n))
 
 /-- If the Lubin–Tate series is a polynomial `Q`, then `[x]_LT` is the `Q`-Teichmüller
 representative `[x]_Q`. In particular `x ↦ [x]_Q` is additive for the Lubin–Tate formal group law
