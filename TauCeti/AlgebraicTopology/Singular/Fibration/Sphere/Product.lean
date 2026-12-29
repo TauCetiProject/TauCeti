@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicTopology.Singular.Fibration.Sphere.SpectralSequence
 import TauCeti.AlgebraicTopology.Singular.Fibration.Sphere.Degeneration
 import TauCeti.AlgebraicTopology.Singular.Circle
-import TauCeti.AlgebraicTopology.Singular.Sphere
 public import TauCeti.Topology.Category.TopCat.Trivialization
 
 /-!
