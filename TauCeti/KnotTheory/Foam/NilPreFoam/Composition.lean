@@ -66,6 +66,8 @@ parities agree and a Klein bottle otherwise (`TauCeti.NilPreFoam.surface_comp_an
   the composite.
 * `TauCeti.NilPreFoam.twist_comp_of_isGluedOrientation`: the relative attachment parities of the
   composite.
+* `TauCeti.NilPreFoam.twist_eq_twist_comp`: a prefoam whose components match those of the
+  composite has the same relative attachment parities, given one compatible system of parities.
 * `TauCeti.NilPreFoam.eulerChar_comp`: Euler characteristics add under gluing.
 * `TauCeti.NilPreFoam.surface_comp_annulus`: closing an annulus by an annulus gives a torus or
   a Klein bottle, according to the two attachment parities.
@@ -415,6 +417,30 @@ theorem twist_comp_of_isGluedOrientation {K : (F.comp G).Component}
   rw [twist_comp]
   exact gluedTwist_eq_xor hK hs ((component_comp c).symm.trans hc)
     ((component_comp d).symm.trans hd)
+
+/-- Let `e` identify the components of `F.comp G` with those of `H`, compatibly with boundary
+circles and orientability. If a single system `s` of boundary parities is compatible on every
+orientable component of the glued surface and restricts on the boundary of the composite to
+parities `σ` computing the relative attachment parities of `H`, then `H` and `F.comp G` have the
+same relative attachment parities. -/
+theorem twist_eq_twist_comp {H : NilPreFoam (A ⊕ C)} (e : (F.comp G).Component ≃ H.Component)
+    (he : ∀ c, H.component c = e ((F.comp G).component c))
+    (ho : ∀ K, (H.surface (e K)).IsOrientable ↔ ((F.comp G).surface K).IsOrientable)
+    {s : (A ⊕ B) ⊕ (B ⊕ C) → Bool}
+    (hs : ∀ K, F.IsGluedOrientable G K → F.IsGluedOrientation G K s) {σ : A ⊕ C → Bool}
+    (hσ : ∀ a b, H.component a = H.component b → H.twist a b = (σ a ^^ σ b))
+    (hsσ : ∀ c, s (Sum.map .inl .inr c) = σ c) (a b : A ⊕ C) :
+    H.twist a b = (F.comp G).twist a b := by
+  by_cases hab : H.component a = H.component b
+  · have hab' : (F.comp G).component b = (F.comp G).component a :=
+      e.injective (by rw [← he, ← he, hab])
+    by_cases hK : ((F.comp G).surface ((F.comp G).component a)).IsOrientable
+    · have hK' := isOrientable_surface_comp_iff.mp hK
+      rw [twist_comp_of_isGluedOrientation hK' (hs _ hK') rfl hab', hsσ, hsσ, hσ a b hab]
+    · rw [(F.comp G).twist_eq_false_of_not_isOrientable a b hK,
+        H.twist_eq_false_of_not_isOrientable a b (by rwa [he, ho])]
+  · rw [H.twist_eq_false_of_component_ne a b hab,
+      (F.comp G).twist_eq_false_of_component_ne a b fun h ↦ hab (by rw [he, he, h])]
 
 /-! ### Euler characteristic -/
 

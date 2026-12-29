@@ -78,15 +78,9 @@ theorem map_aeval_single_weightedHomogeneousSubmodule {a : ι → M}
     (ha : AddSubmonoid.closure (Set.range a) = ⊤) (deg : M →+ D) (n : D) :
     (weightedHomogeneousSubmodule R (deg ∘ a) n).map
         (aeval fun i ↦ single (a i) (1 : R)).toLinearMap = gradeBy R deg n := by
-  refine le_antisymm (Submodule.map_le_iff_le_comap.2 fun p hp ↦ aeval_single_mem_gradeBy hp) ?_
-  rw [gradeBy_eq_supported, supported_eq_span_single, Submodule.span_le]
-  rintro _ ⟨s, hs, rfl⟩
-  obtain ⟨u, rfl⟩ := AddSubmonoid.mem_closure_range_iff.1 (ha ▸ AddSubmonoid.mem_top s)
-  refine ⟨monomial u 1, ?_, ?_⟩
-  · exact isWeightedHomogeneous_monomial _ _ _
-      (((Finsupp.weight_comp deg a u).trans
-        (congrArg deg (Finsupp.weight_eq_linearCombination a u))).trans hs)
-  · simp [Finsupp.linearCombination_apply]
+  classical
+  exact map_aeval_weightedHomogeneousSubmodule (gradeBy R deg)
+    (fun _ ↦ single_mem_gradeBy deg _ _) (aeval_single_surjective R ha) n
 
 end CommSemiring
 
