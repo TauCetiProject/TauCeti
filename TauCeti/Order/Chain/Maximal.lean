@@ -39,6 +39,10 @@ chains of an interval `[a, b]` are recognized by covers alone.
   `Set.Ici t` together form a maximal chain.
 * `IsMaxChain.isMin_or_exists_covBy`, `IsMaxChain.isMax_or_exists_covBy`: an element of a finite
   maximal chain is minimal or covers an element of the chain, and dually.
+* `IsMaxChain.forall_lt_and_forall_gt_iff`: the elements that can take the place of a member `a` of
+  a maximal chain are those above every member below `a` and below every member above `a`.
+* `IsChain.forall_lt_imp_lt_iff_of_covBy`, `IsChain.forall_gt_imp_gt_iff_of_covBy`: if `b` covers a
+  member `a` of a chain, only `a` has to be compared to be above every member below `b`, and dually.
 * `IsMaxChain.insert_image_inclusion`: if `s ⋖ t`, adding `t` to a maximal chain of `Set.Iic s`
   gives a maximal chain of `Set.Iic t`.
 * `TauCeti.wellFoundedGT_of_forall_isMaxChain_finite`: `>` is well-founded if all maximal chains
@@ -82,6 +86,22 @@ theorem IsMaxChain.isMin_of_isLeast (hC : IsMaxChain (· ≤ ·) C) (ha : IsLeas
 theorem IsMaxChain.isMax_of_isGreatest (hC : IsMaxChain (· ≤ ·) C) (ha : IsGreatest C a) :
     IsMax a :=
   fun _ hx => ha.2 ((isMaxChain_le_iff_forall.1 hC).2 _ fun _ hy => .inr ((ha.2 hy).trans hx))
+
+/-- If `b` covers an element `a` of a chain, then an element lies above everything in the chain
+below `b` if and only if it lies above `a`. -/
+theorem IsChain.forall_lt_imp_lt_iff_of_covBy (hC : IsChain (· ≤ ·) C) {b w : α} (ha : a ∈ C)
+    (hab : a ⋖ b) : (∀ c ∈ C, c < b → c < w) ↔ a < w := by
+  refine ⟨fun h => h a ha hab.lt, fun h c hc hcb => lt_of_le_of_lt ?_ h⟩
+  by_contra hca
+  exact hab.2 (((hC.total hc ha).resolve_left hca).lt_of_not_ge hca) hcb
+
+/-- If `a` is covered by an element `b` of a chain, then an element lies below everything in the
+chain above `a` if and only if it lies below `b`. -/
+theorem IsChain.forall_gt_imp_gt_iff_of_covBy (hC : IsChain (· ≤ ·) C) {b w : α} (hb : b ∈ C)
+    (hab : a ⋖ b) : (∀ c ∈ C, a < c → w < c) ↔ w < b := by
+  refine ⟨fun h => h b hb hab.lt, fun h c hc hac => lt_of_lt_of_le h ?_⟩
+  by_contra hbc
+  exact hab.2 hac (((hC.total hc hb).resolve_right hbc).lt_of_not_ge hbc)
 
 /-- A maximal chain of `Set.Iic t` and a maximal chain of `Set.Ici t` together form a maximal chain
 of the whole order. -/
@@ -173,6 +193,39 @@ theorem IsMaxChain.isMax_or_exists_covBy {C : Set α} (hC : IsMaxChain (· ≤ �
   · refine .inl (hC.isMax_of_isGreatest ⟨ha, fun c hc => ?_⟩)
     exact (hC.isChain.total hc ha).elim id fun hac => (hac.eq_or_lt.resolve_right
       fun hlt => h ⟨c, hc, hlt⟩).ge
+
+/-- Let `a` be an element of a maximal chain `C`. An element lies above everything in `C` below `a`
+and below everything in `C` above `a` if and only if it can take the place of `a`, that is, if it is
+not in `C \ {a}` and is comparable to every element of `C \ {a}`. -/
+theorem IsMaxChain.forall_lt_and_forall_gt_iff {C : Set α} (hC : IsMaxChain (· ≤ ·) C)
+    (ha : a ∈ C) {w : α} :
+    ((∀ c ∈ C, c < a → c < w) ∧ ∀ c ∈ C, a < c → w < c) ↔
+      w ∉ C \ {a} ∧ ∀ c ∈ C \ {a}, w ≤ c ∨ c ≤ w := by
+  obtain ⟨hchain, hmax⟩ := isMaxChain_le_iff_forall.mp hC
+  refine ⟨fun ⟨hlo, hhi⟩ => ⟨fun hw => ?_, fun c hc => ?_⟩, fun ⟨hw, hcomp⟩ => ?_⟩
+  · obtain ⟨hwC, hne⟩ := mem_sdiff_singleton.mp hw
+    rcases hchain.total hwC ha with h | h
+    · exact (hlo w hwC (h.lt_of_ne hne)).false
+    · exact (hhi w hwC (h.lt_of_ne' hne)).false
+  · obtain ⟨hcC, hne⟩ := mem_sdiff_singleton.mp hc
+    rcases hchain.total hcC ha with h | h
+    · exact .inr (hlo c hcC (h.lt_of_ne hne)).le
+    · exact .inl (hhi c hcC (h.lt_of_ne' hne)).le
+  · have mem_of (hwa : w ≤ a ∨ a ≤ w) : w ∈ C := hmax w fun c hc => by
+      by_cases hca : c = a
+      · exact hca ▸ hwa
+      · exact hcomp c (mem_sdiff_singleton.mpr ⟨hc, hca⟩)
+    refine ⟨fun c hc hca => ?_, fun c hc hac => ?_⟩
+    · have hc' := mem_sdiff_singleton.mpr ⟨hc, hca.ne⟩
+      have hne : c ≠ w := ne_of_mem_of_not_mem hc' hw
+      refine ((hcomp c hc').resolve_left fun hwc => ?_).lt_of_ne hne
+      exact hw (mem_sdiff_singleton.mpr
+        ⟨mem_of (.inl (hwc.trans hca.le)), (hwc.trans_lt hca).ne⟩)
+    · have hc' := mem_sdiff_singleton.mpr ⟨hc, hac.ne'⟩
+      have hne : c ≠ w := ne_of_mem_of_not_mem hc' hw
+      refine ((hcomp c hc').resolve_right fun hcw => ?_).lt_of_ne' hne
+      exact hw (mem_sdiff_singleton.mpr
+        ⟨mem_of (.inr (hac.le.trans hcw)), (hac.trans_le hcw).ne'⟩)
 
 /-- A finite chain from a minimal to a maximal element is a maximal chain exactly when it is
 saturated: any two of its elements with no element of the chain strictly between them are related
