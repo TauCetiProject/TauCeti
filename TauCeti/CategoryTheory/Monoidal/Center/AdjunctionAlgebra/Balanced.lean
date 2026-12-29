@@ -80,8 +80,11 @@ def leftUnitAction (X : C) :
   Functor.LaxMonoidal.μ R (𝟙_ C) X ≫ R.map (λ_ X).hom
 
 /-- The canonical right-module lift, regarded as a left module using the reverse braiding.
-Its left action is therefore the inverse original braiding followed by the existing right action. -/
-abbrev rightAdjointToMod :
+Its left action is therefore the inverse original braiding followed by the existing right action.
+This is a `def` rather than an `abbrev`, so that `simp` keeps it folded and uses the lemmas below
+instead of unfolding the transport through `Mod.rightModEquivalence`. -/
+@[expose]
+def rightAdjointToMod :
     letI := adj.rightAdjointLaxMonoidal
     letI := Functor.monObjObj (F := R) (𝟙_ C)
     letI := reverseBraiding (Center C)
@@ -467,8 +470,10 @@ theorem balancedComparison_hom (X Y : C) :
     (balancedComparison adj X Y).hom = balancedComparisonHom adj X Y := by
   rfl
 
-/-- The bundled comparison still has the prescribed value on representatives. -/
-@[reassoc (attr := simp)]
+/-- The bundled comparison still has the prescribed value on representatives. This is not a
+`simp` lemma, since `simp` rewrites its left-hand side with `balancedComparison_hom` and
+`tensorπ_balancedComparisonHom`. -/
+@[reassoc]
 theorem tensorπ_balancedComparison_hom (X Y : C) :
     letI := adj.rightAdjointLaxMonoidal
     letI := Functor.monObjObj (F := R) (𝟙_ C)
