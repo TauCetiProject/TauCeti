@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.Matrix.ColumnRowPartitioned
 public import Mathlib.LinearAlgebra.Matrix.Hermitian
 import TauCeti.LinearAlgebra.Matrix.Block
+import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 
 /-!
 # Congruences of block diagonal matrices
@@ -175,26 +176,18 @@ theorem conjTranspose_sigmaStack_mul_diagonal_indicator_one_mul_sigmaStack
       sigmaStack B e = (B i)ᴴ * B i := by
   classical
   ext a b
-  rw [Matrix.mul_apply, Matrix.mul_apply]
-  have hVQ (r : κ) :
-      ((sigmaStack B e)ᴴ *
-        (diagonal (((fun r => (e.symm r).fst) ⁻¹' {i}).indicator 1) : Matrix κ κ R)) a r =
-        if (e.symm r).fst = i then star (sigmaStack B e r a) else 0 := by
-    simp [Matrix.mul_diagonal, Matrix.conjTranspose_apply, Set.indicator_apply]
-  simp_rw [hVQ, ite_mul, zero_mul, ← Finset.sum_filter]
-  refine (Finset.sum_nbij (fun j : S i => e ⟨i, j⟩) ?_ ?_ ?_ ?_).symm
-  · intro j _
-    simp
-  · intro j₁ _ j₂ _ h
-    exact eq_of_heq (Sigma.mk.inj_iff.mp (e.injective h)).2
-  · intro r hr
-    have hri : (e.symm r).fst = i := (Finset.mem_filter.mp hr).2
-    rcases hsym : e.symm r with ⟨i', j'⟩
-    simp only [hsym] at hri
-    subst hri
-    exact ⟨j', Finset.mem_coe.mpr (Finset.mem_univ j'), by simpa [hsym] using e.apply_symm_apply r⟩
-  · intro j _
-    simp only [sigmaStack_apply_equiv, Matrix.conjTranspose_apply]
+  rw [Matrix.conjTranspose_mul_diagonal_mul_apply, Matrix.mul_apply]
+  refine (Fintype.sum_of_injective (e ∘ Sigma.mk i) (e.injective.comp sigma_mk_injective) _ _
+    (fun r hr => ?_) (fun j => ?_)).symm
+  · have hri : (e.symm r).fst ≠ i := fun h => hr <| by
+      have hm : e.symm r ∈ Set.range (Sigma.mk i : S i → Σ i, S i) := by
+        rw [Set.range_sigmaMk]; exact h
+      obtain ⟨j, hj⟩ := hm
+      exact ⟨j, by simpa using congrArg e hj⟩
+    simp [hri]
+  · dsimp only [Function.comp_apply]
+    rw [Set.indicator_of_mem (by simp), Pi.one_apply, mul_one, Matrix.conjTranspose_apply,
+      sigmaStack_apply_equiv, sigmaStack_apply_equiv]
 
 /-- If each block `B i : Matrix (S i) ι R` of `Matrix.sigmaStack B e` has surjective `mulVec`,
 then the images of the coordinate-projected blocks hit every standard basis vector
@@ -215,10 +208,10 @@ theorem exists_diagonal_indicator_one_mul_sigmaStack_mulVec_eq_single_of_surject
   have hQV :
       ((diagonal (((fun t => (e.symm t).fst) ⁻¹' {i}).indicator 1) * sigmaStack B e).mulVec ξ)
         (e ⟨i', j'⟩) = if i' = i then (B i').mulVec ξ j' else 0 := by
-    simp only [Matrix.mulVec, dotProduct, Matrix.diagonal_mul, Set.indicator_apply,
-      Set.mem_preimage, Set.mem_singleton_iff, e.symm_apply_apply, Pi.one_apply, ite_mul, one_mul,
-      zero_mul, sigmaStack_apply_equiv]
-    by_cases hi : i' = i <;> simp [hi]
+    rw [← Matrix.mulVec_mulVec, Matrix.mulVec_diagonal]
+    simp only [Set.indicator_apply, Set.mem_preimage, Set.mem_singleton_iff,
+      e.symm_apply_apply, Pi.one_apply, ite_mul, one_mul, zero_mul, Matrix.mulVec, dotProduct,
+      sigmaStack_apply_equiv]
   rw [hQV, Pi.single_apply]
   by_cases hi : i' = i
   · subst hi

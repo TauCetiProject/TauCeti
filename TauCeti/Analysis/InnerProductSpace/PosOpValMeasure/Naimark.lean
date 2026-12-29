@@ -25,6 +25,7 @@ public import TauCeti.Analysis.CStarAlgebra.Stinespring.Basic
 public import TauCeti.Analysis.InnerProductSpace.Compression
 public import TauCeti.Analysis.InnerProductSpace.PosOpValMeasure.CompletelyPositive
 public import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.Integral
+import TauCeti.Algebra.Star.Projection.Add
 import TauCeti.Analysis.CStarAlgebra.Stinespring.Uniqueness
 import TauCeti.Analysis.InnerProductSpace.Operator.OrthogonalSum
 import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.Conj
@@ -59,8 +60,8 @@ norm bound on projection tails.
   `integral_eq_compression_of_effect_eq_compression`,
   `compression_naimarkPVM_integral`, `topologicalClosure_span_naimark`: isometry, compression
   identities (on sets and bounded Borel symbols), and minimality.
-* `PosOpValMeasure.isometry_of_effect_eq_compression`: any dilation identity forces `V` to be an
-  isometry.
+* `ContinuousLinearMap.isometry_of_effect_eq_compression`: any dilation identity forces `V` to be
+  an isometry.
 * `PosOpValMeasure.existsUnique_unitary_of_minimal`, `naimarkEquiv`, `naimarkEquiv_unique`,
   `existsUnique_naimarkEquiv`: unitary uniqueness of minimal Naimark dilations.
 * `PosOpValMeasure.subsingleton_naimark`: zero dilation when `H` is trivial.
@@ -96,32 +97,9 @@ variable {K : Type*} [NormedAddCommGroup K] [InnerProductSpace ℂ K] [CompleteS
 section ProjFamily
 
 variable (q : ∀ B : Set X, MeasurableSet B → (K →L[ℂ] K))
-
-omit [CompleteSpace K] in
-private lemma proj_congr_of_eq {B₁ B₂ : Set X} (hB₁ : MeasurableSet B₁) (hB₂ : MeasurableSet B₂)
-    (h : B₁ = B₂) : q B₁ hB₁ = q B₂ hB₂ := by
-  subst h; rfl
-
 variable (hinter : ∀ B₁ B₂ hB₁ hB₂, q B₁ hB₁ * q B₂ hB₂ = q (B₁ ∩ B₂) (hB₁.inter hB₂))
-
-omit [CompleteSpace K] in
-include hinter in
-private lemma proj_mul_iUnion_eq {f : ℕ → Set X} (hf : ∀ n, MeasurableSet (f n)) (k : ℕ) :
-    q (f k) (hf k) * q (⋃ n, f n) (MeasurableSet.iUnion hf) = q (f k) (hf k) := by
-  rw [hinter]
-  exact proj_congr_of_eq q _ _ (Set.inter_eq_left.mpr (Set.subset_iUnion f k))
-
 variable (hstar : ∀ B hB, IsStarProjection (q B hB))
 variable (hempty : q ∅ MeasurableSet.empty = 0)
-
-include hinter hstar hempty in
-private lemma pairwise_starOrtho_of_disjoint
-    {f : ℕ → Set X} (hf : ∀ n, MeasurableSet (f n)) (hdisj : Pairwise (Disjoint on f)) :
-    Pairwise (fun i j => IsStarOrtho (q (f i) (hf i)) (q (f j) (hf j))) := by
-  intro i j hij
-  refine (hstar (f i) (hf i)).isSelfAdjoint.isStarOrtho_iff.2 ⟨?_, ?_⟩
-  · rw [hinter, proj_congr_of_eq q _ MeasurableSet.empty (hdisj hij).inter_eq, hempty]
-  · rw [hinter, proj_congr_of_eq q _ MeasurableSet.empty (hdisj hij.symm).inter_eq, hempty]
 
 section WithPOVM
 
@@ -154,11 +132,11 @@ private lemma tendsto_norm_tail_of_dense
       (fun N => (∑ k ∈ Finset.range N, q (f k) (hf k)) x)
       atTop (𝓝 (q (⋃ n, f n) (MeasurableSet.iUnion hf) x)) := by
   let R (N : ℕ) := q (⋃ n, f n) (MeasurableSet.iUnion hf) - ∑ k ∈ Finset.range N, q (f k) (hf k)
-  have hPo := pairwise_starOrtho_of_disjoint q hinter hstar hempty hf hdisj
-  have hPQ := proj_mul_iUnion_eq q hinter hf
+  have hPo := pairwise_starOrtho_of_disjoint hstar hempty hinter hf hdisj
+  have hPQ := proj_mul_iUnion_eq hinter hf
   have hR_star (N : ℕ) : IsStarProjection (R N) :=
-    ContinuousLinearMap.isStarProjection_sub_sum_of_isStarProjection
-      (hstar _ _) (fun k _ => hstar _ _) (hPo.set_pairwise _) (fun k _ => hPQ k)
+    (hstar _ _).sub_sum_of_mul_eq_left (fun k _ => hstar _ _) (hPo.set_pairwise _)
+      (fun k _ => hPQ k)
   let S := Submodule.span ℂ
     {y : K | ∃ (B : Set X) (hB : MeasurableSet B) (ξ : H), y = q B hB (V ξ)}
   have hspan (y : K) (hy : y ∈ (S : Set K)) : Tendsto (fun N => R N y) atTop (𝓝 0) := by
@@ -188,7 +166,7 @@ private lemma hasSum_proj_apply
     (x : K) {f : ℕ → Set X} (hf : ∀ n, MeasurableSet (f n)) (hdisj : Pairwise (Disjoint on f)) :
     HasSum (fun n => q (f n) (hf n) x) (q (⋃ n, f n) (MeasurableSet.iUnion hf) x) :=
   (ContinuousLinearMap.summable_apply_of_isStarProjection (fun n => hstar _ _)
-    (pairwise_starOrtho_of_disjoint q hinter hstar hempty hf hdisj) x).hasSum_iff_tendsto_nat.mpr
+    (pairwise_starOrtho_of_disjoint hstar hempty hinter hf hdisj) x).hasSum_iff_tendsto_nat.mpr
     <| by
       simpa only [sum_apply] using
         tendsto_norm_tail_of_dense q hinter hstar hempty E V heff hmin hf hdisj x
@@ -473,7 +451,7 @@ theorem naimark (E : PosOpValMeasure X H) :
 
 /-- Any dilation identity `E(B) = (Q(B)).compression V` automatically forces `V` to be an isometry
 (by evaluating at `Set.univ`). -/
-theorem isometry_of_effect_eq_compression {E : PosOpValMeasure X H}
+theorem _root_.ContinuousLinearMap.isometry_of_effect_eq_compression {E : PosOpValMeasure X H}
     {K : Type w} [NormedAddCommGroup K] [InnerProductSpace ℂ K] [CompleteSpace K]
     (V : H →L[ℂ] K) (Q : ProjValMeasure X K)
     (hE : ∀ (B : Set X) (hB : MeasurableSet B),

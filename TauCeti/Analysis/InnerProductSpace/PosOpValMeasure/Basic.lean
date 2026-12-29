@@ -29,10 +29,10 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.StarOrder
 public import Mathlib.MeasureTheory.Measure.Typeclasses.Finite
+public import TauCeti.Analysis.InnerProductSpace.PolarizedMeasure
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Order
 import Mathlib.Analysis.CStarAlgebra.ContinuousLinearMap
 import TauCeti.Analysis.InnerProductSpace.OperatorIdentities
-import TauCeti.Analysis.InnerProductSpace.PolarizedMeasure
 import TauCeti.MeasureTheory.Measure.Real
 import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
 
@@ -64,8 +64,9 @@ classical weak-operator countably additive axioms.
 * `TauCeti.PosOpValMeasure.diag_real_univ`, `diag_univ`, `diag_zero`,
   `diag_real_eq_re_inner_effect`, `diag_smul`, `diag_neg`, `diag_add_add_diag_sub`: diagonal
   scalar measure properties.
-* `TauCeti.PosOpValMeasure.hasSum_inner_effect_self_of_pairwise_disjoint` and
-  `hasSum_inner_effect_of_pairwise_disjoint`: weak-operator countable additivity.
+* `TauCeti.PosOpValMeasure.polarizedMeasure_diag_apply` and
+  `hasSum_inner_effect_of_pairwise_disjoint`: polarized scalar measures and weak-operator
+  countable additivity.
 * `TauCeti.PosOpValMeasure.ext_of_diag`, `ext`, `ext_iff_diag`: extensionality from either data
   field.
 * `TauCeti.PosOpValMeasure.map`: measurable pushforward (outcome-label transport), with
@@ -295,17 +296,15 @@ theorem diag_add_add_diag_sub (E : PosOpValMeasure X H) (ξ η : H) :
 
 /-! ## Weak-operator countable additivity -/
 
-/-- Diagonal weak-operator countable additivity on countable pairwise disjoint measurable
-families. -/
-theorem hasSum_inner_effect_self_of_pairwise_disjoint {ι : Type*} [Countable ι]
-    (E : PosOpValMeasure X H) {f : ι → Set X} (hf : ∀ i, MeasurableSet (f i))
-    (hdisj : Pairwise (Disjoint on f)) (ξ : H) :
-    HasSum (fun i => ⟪ξ, E.effect (f i) (hf i) ξ⟫_ℂ)
-      ⟪ξ, E.effect (⋃ i, f i) (MeasurableSet.iUnion hf) ξ⟫_ℂ := by
-  simp_rw [E.inner_effect]
-  exact Complex.ofRealCLM.hasSum
-    ((CompleteLattice.summable.hasSum_iff.2 (measure_iUnion hdisj hf).symm).toReal
-      (measure_ne_top _ _))
+/-- Evaluating the polarized complex measure of the diagonal measures `E.diag` on a measurable
+set gives the corresponding matrix element of the POVM effect. -/
+@[simp]
+theorem polarizedMeasure_diag_apply (E : PosOpValMeasure X H) (η ξ : H)
+    (B : Set X) (hB : MeasurableSet B) :
+    polarizedMeasure E.diag η ξ B = ⟪η, E.effect B hB ξ⟫_ℂ := by
+  rw [polarizedMeasure_apply _ η ξ hB]
+  have h := LinearMap.inner_polarization (E.effect B hB) η ξ
+  simpa only [ContinuousLinearMap.coe_coe, E.inner_effect, measureReal_def] using h
 
 /-- Weak-operator countable additivity of a POVM on countable pairwise disjoint measurable
 families. -/
@@ -314,12 +313,8 @@ theorem hasSum_inner_effect_of_pairwise_disjoint {ι : Type*} [Countable ι]
     (hdisj : Pairwise (Disjoint on f)) (η ξ : H) :
     HasSum (fun i => ⟪η, E.effect (f i) (hf i) ξ⟫_ℂ)
       ⟪η, E.effect (⋃ i, f i) (MeasurableSet.iUnion hf) ξ⟫_ℂ := by
-  have hpol (B : Set X) (hB : MeasurableSet B) :
-      polarizedMeasure E.diag η ξ B = ⟪η, E.effect B hB ξ⟫_ℂ := by
-    rw [polarizedMeasure_apply _ η ξ hB]
-    have h := LinearMap.inner_polarization (E.effect B hB) η ξ
-    simpa only [ContinuousLinearMap.coe_coe, E.inner_effect, measureReal_def] using h
-  simpa only [hpol _ (hf _), hpol _ (MeasurableSet.iUnion hf)] using
+  simpa only [E.polarizedMeasure_diag_apply η ξ _ (hf _),
+    E.polarizedMeasure_diag_apply η ξ _ (MeasurableSet.iUnion hf)] using
     (polarizedMeasure E.diag η ξ).hasSum_of_disjoint_iUnion hf hdisj
 
 /-! ## Constructor from weak-operator countable additivity -/

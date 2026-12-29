@@ -25,7 +25,8 @@ When `Ω` carries a discrete measurable space, `FinitePOVM.toPosOpValMeasure` an
 * `TauCeti.FinitePOVM ι Ω`: finite-outcome POVMs on `ℂ^ι` with outcomes in `Ω`.
 * `FinitePOVM.ext`, `isHermitian_effect`, `effect_nonneg`, `effect_le_one`, `sum_rank_le`,
   `nonempty_of_nonempty`: characteristic API, contractivity, and rank bound.
-* `FinitePOVM.toPosOpValMeasure`, `toPosOpValMeasure_effect`, `toPosOpValMeasure_effect_singleton`,
+* `FinitePOVM.toPosOpValMeasure`, `toPosOpValMeasure_effect_eq_sum_indicator`,
+  `toPosOpValMeasure_effect`, `toPosOpValMeasure_effect_singleton`,
   `toPosOpValMeasure_diag`, `toPosOpValMeasure_diag_singleton`: embedding into `PosOpValMeasure`.
 * `PosOpValMeasure.toFinitePOVM`, `toFinitePOVM_effect`, `toPosOpValMeasure_toFinitePOVM`,
   `toFinitePOVM_toPosOpValMeasure`, `FinitePOVM.equivPosOpValMeasure`: inverse correspondence.
@@ -76,10 +77,8 @@ theorem effect_nonneg (M : FinitePOVM ι Ω) (i : Ω) : 0 ≤ M.effect i :=
 
 /-- Contractivity: every effect of a finite POVM satisfies `M.effect i ≤ 1`. -/
 theorem effect_le_one (M : FinitePOVM ι Ω) (i : Ω) : M.effect i ≤ 1 := by
-  classical
-  rw [← sub_nonneg, ← M.complete, ← Finset.sum_erase_add Finset.univ M.effect (Finset.mem_univ i),
-    add_sub_cancel_right]
-  exact Finset.sum_nonneg fun j _ => M.effect_nonneg j
+  rw [← M.complete]
+  exact Finset.single_le_sum (fun j _ => M.effect_nonneg j) (Finset.mem_univ i)
 
 /-- The sum of the ranks of the effects of a finite POVM on `ℂ^ι` is at most
 `Fintype.card ι * Fintype.card Ω`. -/
@@ -91,20 +90,14 @@ theorem sum_rank_le (M : FinitePOVM ι Ω) :
     _ = Fintype.card ι * Fintype.card Ω := by simp [mul_comm]
 
 /-- A finite POVM on a nonempty coordinate space has a nonempty outcome type. -/
-theorem nonempty_of_nonempty (M : FinitePOVM ι Ω) [hι : Nonempty ι] : Nonempty Ω := by
-  by_contra h
-  have : IsEmpty Ω := not_nonempty_iff.mp h
-  have hc := M.complete
-  simp only [Finset.univ_eq_empty, Finset.sum_empty] at hc
-  obtain ⟨k⟩ := hι
-  have := congrFun (congrFun hc k) k
-  simp at this
+theorem nonempty_of_nonempty (M : FinitePOVM ι Ω) [Nonempty ι] : Nonempty Ω :=
+  Finset.univ_nonempty_iff.mp (Finset.nonempty_of_sum_ne_zero (M.complete.trans_ne one_ne_zero))
 
 /-! ## Embedding into `PosOpValMeasure` -/
 
 section Measurable
 
-variable [MeasurableSpace Ω] [DiscreteMeasurableSpace Ω]
+variable [MeasurableSpace Ω]
 
 /-- View a finite-outcome POVM on `ℂ^ι` as a `PosOpValMeasure` on `Ω` acting on
 `EuclideanSpace ℂ ι`. -/
@@ -138,14 +131,14 @@ noncomputable def toPosOpValMeasure (M : FinitePOVM ι Ω) :
     ext ξ i
     simp [M.complete]
 
-omit [DiscreteMeasurableSpace Ω] in
-private lemma toPosOpValMeasure_effect_eq_sum_indicator (M : FinitePOVM ι Ω) (B : Set Ω)
+/-- The effect of `M.toPosOpValMeasure` on a measurable set `B` is the operator of the sum of
+indicators `∑ i, B.indicator M.effect i`. -/
+theorem toPosOpValMeasure_effect_eq_sum_indicator (M : FinitePOVM ι Ω) (B : Set Ω)
     (hB : MeasurableSet B) :
     M.toPosOpValMeasure.effect B hB =
       (∑ i : Ω, B.indicator M.effect i).toEuclideanLin.toContinuousLinearMap :=
   (rfl)
 
-omit [DiscreteMeasurableSpace Ω] in
 /-- The effect of `M.toPosOpValMeasure` on a finite set of outcomes `s` is the operator of
 `∑ i ∈ s, M.effect i`. -/
 theorem toPosOpValMeasure_effect (M : FinitePOVM ι Ω) (s : Finset Ω)
@@ -163,9 +156,8 @@ theorem toPosOpValMeasure_effect (M : FinitePOVM ι Ω) (s : Finset Ω)
 theorem toPosOpValMeasure_effect_singleton (M : FinitePOVM ι Ω) (i : Ω)
     (h : MeasurableSet ({i} : Set Ω)) :
     M.toPosOpValMeasure.effect {i} h = (M.effect i).toEuclideanLin.toContinuousLinearMap := by
-  simpa using M.toPosOpValMeasure_effect {i} (by simp)
+  simpa using M.toPosOpValMeasure_effect {i} (by simpa only [Finset.coe_singleton] using h)
 
-omit [DiscreteMeasurableSpace Ω] in
 /-- The diagonal measure of `M.toPosOpValMeasure` at `ξ` is the weighted sum of Dirac measures
 at the outcomes. -/
 theorem toPosOpValMeasure_diag (M : FinitePOVM ι Ω) (ξ : EuclideanSpace ℂ ι) :
@@ -174,7 +166,6 @@ theorem toPosOpValMeasure_diag (M : FinitePOVM ι Ω) (ξ : EuclideanSpace ℂ �
         ENNReal.ofReal (⟪ξ, (M.effect i).toEuclideanLin ξ⟫_ℂ).re • Measure.dirac i :=
   (rfl)
 
-omit [DiscreteMeasurableSpace Ω] in
 /-- The diagonal measure of `M.toPosOpValMeasure` on a singleton `{i}` is the real part of
 `⟪ξ, M.effect i ξ⟫` in `ℝ≥0∞`. -/
 @[simp]
@@ -199,7 +190,7 @@ noncomputable def toFinitePOVM (E : PosOpValMeasure Ω (EuclideanSpace ℂ ι)) 
   effect i := Matrix.toEuclideanLin.symm (E.effect {i} (MeasurableSet.singleton i)).toLinearMap
   positive i := by
     rw [← Matrix.isPositive_toEuclideanLin_iff, LinearEquiv.apply_symm_apply]
-    exact E.isPositive_effect {i} (MeasurableSet.singleton i)
+    exact (E.isPositive_effect {i} (MeasurableSet.singleton i)).toLinearMap
   complete := by
     apply Matrix.toEuclideanLin.injective
     rw [map_sum]
@@ -222,7 +213,8 @@ theorem toFinitePOVM_effect (E : PosOpValMeasure Ω (EuclideanSpace ℂ ι)) (i 
 theorem toFinitePOVM_toPosOpValMeasure (M : FinitePOVM ι Ω) :
     M.toPosOpValMeasure.toFinitePOVM = M := by
   refine FinitePOVM.ext fun i => ?_
-  rw [toFinitePOVM_effect, M.toPosOpValMeasure_effect_singleton]
+  rw [toFinitePOVM_effect, M.toPosOpValMeasure_effect_singleton,
+    LinearMap.coe_toContinuousLinearMap]
   exact Matrix.toEuclideanLin.symm_apply_apply (M.effect i)
 
 /-- Converting a `PosOpValMeasure` on a finite discrete outcome space to a `FinitePOVM` and back

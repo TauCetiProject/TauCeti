@@ -152,17 +152,6 @@ theorem summable_apply_of_isStarProjection {P : ι → H →L[𝕜] H}
       summable_of_sum_le (fun _ ↦ sq_nonneg _) fun s ↦
         sum_norm_apply_sq_le_of_isStarProjection (fun i _ ↦ hP i) (hPo.set_pairwise s) x
 
-/-- If `Q` and the `P i` (`i ∈ s`) are star projections with the `P i` pairwise star-orthogonal
-and absorbed on the right by `Q` (`P i * Q = P i`), then the residual `Q - ∑ i ∈ s, P i` is a
-star projection. -/
-theorem isStarProjection_sub_sum_of_isStarProjection {s : Finset ι} {Q : H →L[𝕜] H}
-    {P : ι → H →L[𝕜] H} (hQ : IsStarProjection Q) (hP : ∀ i ∈ s, IsStarProjection (P i))
-    (hPo : (s : Set ι).Pairwise ((· ⋆⟂ ·) on P)) (hPQ : ∀ i ∈ s, P i * Q = P i) :
-    IsStarProjection (Q - ∑ i ∈ s, P i) :=
-  (IsStarProjection.sum hP hPo).sub_of_mul_eq_left hQ <| by
-    rw [Finset.sum_mul]
-    exact Finset.sum_congr rfl hPQ
-
 /-- If the `P i` (`i ∈ s`) are pairwise star-orthogonal star projections absorbed on the right by
 `Q` (`P i * Q = P i`), then `‖(Q - ∑ i ∈ s, P i) x‖ ^ 2 = ‖Q x‖ ^ 2 - ∑ i ∈ s, ‖P i x‖ ^ 2`. -/
 theorem norm_sub_sum_apply_sq_of_isStarProjection {s : Finset ι} {Q : H →L[𝕜] H}

@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.Matrix.Hermitian
 public import Mathlib.LinearAlgebra.Matrix.Kronecker
 public import Mathlib.LinearAlgebra.Matrix.Rank
 public import TauCeti.Data.Matrix.Composition
+import Mathlib.Algebra.GroupWithZero.Indicator
 import TauCeti.LinearAlgebra.Matrix.Rank.Idempotent
 
 /-!
@@ -140,14 +141,10 @@ theorem isStarProjection_diagonal_indicator_one [NonAssocSemiring R] [StarRing R
 theorem diagonal_indicator_one_mul_eq_zero_of_disjoint [NonAssocSemiring R] [DecidableEq m]
     {s t : Set m} (hst : Disjoint s t) :
     (diagonal (s.indicator 1) : Matrix m m R) * diagonal (t.indicator 1) = 0 := by
-  ext r c
-  simp only [diagonal_mul_diagonal, diagonal_apply, Matrix.zero_apply]
-  by_cases hrc : r = c
-  · subst hrc
-    by_cases hr : r ∈ s
-    · simp [hr, Set.disjoint_left.mp hst hr]
-    · simp [hr]
-  · simp [hrc]
+  rw [diagonal_mul_diagonal,
+    show (fun i => s.indicator (1 : m → R) i * t.indicator 1 i) =
+      s.indicator 1 * t.indicator 1 from rfl,
+    ← Set.inter_indicator_one, hst.inter_eq, Set.indicator_empty, diagonal_zero]
 
 omit [Fintype m] in
 /-- The coordinate projectors onto the fibres of a finite-valued map `tag : m → Ω` sum to the

@@ -17,11 +17,11 @@ matrices `CStarMatrix n n (BoundedBorelFunction X)` pointwise:
 
 * `BoundedBorelFunction.spectralOrder_nonneg_iff_forall_nonneg`: a bounded Borel symbol is
   nonnegative in the spectral order if and only if it is pointwise nonnegative.
-* `BoundedBorelFunction.sum_star_mul_cstarMatrix_mul_apply`: evaluating a `CStarMatrix` quadratic
-  form over `BoundedBorelFunction X` at a point `x` gives the scalar quadratic form of the
-  pointwise matrix `fun i j => M i j x`.
-* `BoundedBorelFunction.cstarMatrix_nonneg_iff_forall_posSemidef`: a finite matrix of bounded Borel
-  symbols is positive in the spectral order if and only if it is pointwise positive semidefinite.
+* `CStarMatrix.sum_star_mul_mul_apply`: evaluating a `CStarMatrix` quadratic form over
+  `BoundedBorelFunction X` at a point `x` gives the scalar quadratic form of the pointwise matrix
+  `fun i j => M i j x`.
+* `CStarMatrix.nonneg_iff_forall_posSemidef`: a finite matrix of bounded Borel symbols is positive
+  in the spectral order if and only if it is pointwise positive semidefinite.
 
 The spectral order is introduced locally via `letI` inside theorem statements so no global
 `PartialOrder` instance is placed on `BoundedBorelFunction X`.
@@ -52,17 +52,25 @@ theorem spectralOrder_nonneg_iff_forall_nonneg (f : BoundedBorelFunction X) :
       fun x => (Complex.nonneg_iff.mp (hf x)).1
     exact CStarAlgebra.nonneg_iff_eq_star_mul_self.mpr ⟨s, hs⟩
 
+end TauCeti.BoundedBorelFunction
+
+namespace CStarMatrix
+
+open TauCeti
+
+variable {X : Type*} [MeasurableSpace X]
+
 /-- Evaluating a `CStarMatrix` quadratic form over `BoundedBorelFunction X` at a point `x` gives
 the scalar quadratic form of the pointwise matrix `fun i j => M i j x`. -/
-theorem sum_star_mul_cstarMatrix_mul_apply {n : Type*} [Fintype n]
+theorem sum_star_mul_mul_apply {n : Type*} [Fintype n]
     (M : CStarMatrix n n (BoundedBorelFunction X)) (v : n → BoundedBorelFunction X) (x : X) :
     (∑ i, ∑ j, star (v i) * M i j * v j) x =
       ∑ i, ∑ j, star (v i x) * M i j x * v j x := by
-  simp only [sum_apply, mul_apply, star_apply]
+  simp only [_root_.sum_apply, _root_.mul_apply, BoundedBorelFunction.star_apply]
 
 /-- In the spectral order on `CStarMatrix n n (BoundedBorelFunction X)`, a matrix of bounded Borel
 symbols is positive if and only if it is pointwise positive semidefinite. -/
-theorem cstarMatrix_nonneg_iff_forall_posSemidef {n : Type*} [Fintype n]
+theorem nonneg_iff_forall_posSemidef {n : Type*} [Fintype n]
     (M : CStarMatrix n n (BoundedBorelFunction X)) :
     letI : PartialOrder (BoundedBorelFunction X) := CStarAlgebra.spectralOrder _
     letI : StarOrderedRing (BoundedBorelFunction X) := CStarAlgebra.spectralOrderedRing _
@@ -70,19 +78,19 @@ theorem cstarMatrix_nonneg_iff_forall_posSemidef {n : Type*} [Fintype n]
   let _ : PartialOrder (BoundedBorelFunction X) := CStarAlgebra.spectralOrder _
   let _ : StarOrderedRing (BoundedBorelFunction X) := CStarAlgebra.spectralOrderedRing _
   refine ⟨fun hM x => ?_, fun hM => ?_⟩
-  · refine CStarMatrix.nonneg_iff_posSemidef.mp <|
-      CStarMatrix.nonneg_iff_forall_sum_nonneg.mpr fun w => ?_
-    have hq := (spectralOrder_nonneg_iff_forall_nonneg _).mp
-      (CStarMatrix.nonneg_iff_forall_sum_nonneg.mp hM fun i => algebraMap ℂ _ (w i)) x
-    rw [sum_star_mul_cstarMatrix_mul_apply] at hq
-    simpa only [algebraMap_apply, CStarMatrix.ofMatrix_apply, Matrix.of_apply] using hq
-  · refine CStarMatrix.nonneg_iff_forall_sum_nonneg.mpr fun v => ?_
-    rw [spectralOrder_nonneg_iff_forall_nonneg]
+  · refine nonneg_iff_posSemidef.mp <|
+      nonneg_iff_forall_sum_nonneg.mpr fun w => ?_
+    have hq := (BoundedBorelFunction.spectralOrder_nonneg_iff_forall_nonneg _).mp
+      (nonneg_iff_forall_sum_nonneg.mp hM fun i => algebraMap ℂ _ (w i)) x
+    rw [sum_star_mul_mul_apply] at hq
+    simpa only [BoundedBorelFunction.algebraMap_apply, ofMatrix_apply, Matrix.of_apply] using hq
+  · refine nonneg_iff_forall_sum_nonneg.mpr fun v => ?_
+    rw [BoundedBorelFunction.spectralOrder_nonneg_iff_forall_nonneg]
     intro x
-    have hx : 0 ≤ CStarMatrix.ofMatrix (Matrix.of fun i j => M i j x) :=
-      CStarMatrix.nonneg_iff_posSemidef.mpr (hM x)
-    rw [sum_star_mul_cstarMatrix_mul_apply]
-    simpa only [CStarMatrix.ofMatrix_apply, Matrix.of_apply] using
-      CStarMatrix.nonneg_iff_forall_sum_nonneg.mp hx fun i => v i x
+    have hx : 0 ≤ ofMatrix (Matrix.of fun i j => M i j x) :=
+      nonneg_iff_posSemidef.mpr (hM x)
+    rw [sum_star_mul_mul_apply]
+    simpa only [ofMatrix_apply, Matrix.of_apply] using
+      nonneg_iff_forall_sum_nonneg.mp hx fun i => v i x
 
-end TauCeti.BoundedBorelFunction
+end CStarMatrix

@@ -9,7 +9,7 @@ public import TauCeti.Analysis.InnerProductSpace.PosOpValMeasure.Finite.Basic
 import TauCeti.Analysis.Matrix.GramFactorization
 import TauCeti.LinearAlgebra.Matrix.Block.Congruence
 import TauCeti.LinearAlgebra.Matrix.StarProjection.Basic
-import TauCeti.LinearAlgebra.Trace.Idempotent
+import TauCeti.LinearAlgebra.Matrix.Idempotent.Sum
 
 /-!
 # Finite-dimensional Naimark dilation
@@ -70,10 +70,11 @@ theorem sum_rank_le_card_of_dilation (M : FinitePOVM ι Ω)
     rw [hcomp i]
     exact (Matrix.rank_mul_le_left _ _).trans (Matrix.rank_mul_le_right _ _)
   have hsum_Q : ∑ i, (Q i).rank = Fintype.card κ := by
-    have hc : (∑ i, (Q i).rank : ℂ) = (Fintype.card κ : ℂ) := by
-      simp_rw [← Matrix.IsIdempotentElem.trace_eq_rank (hQstar _).isIdempotentElem]
-      rw [← Matrix.trace_sum, hQsum, Matrix.trace_one]
-    exact_mod_cast hc
+    have h := ((Matrix.tfae_orthogonalIdempotents_of_isIdempotentElem_sum Q
+      (by rw [hQsum]; exact IsIdempotentElem.one)).out 1 3).mp
+      (fun i => (hQstar i).isIdempotentElem)
+    rw [hQsum, Matrix.rank_one] at h
+    exact h.symm
   exact (Finset.sum_le_sum fun i _ => hrank_le i).trans_eq hsum_Q
 
 /-- **Minimal-rank finite Naimark dilation**: every `M : FinitePOVM ι Ω` is the compression

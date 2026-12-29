@@ -84,7 +84,7 @@ theorem map_integral_nonneg_of_posSemidef (E : PosOpValMeasure X H) {n : Type*} 
     0 ≤ M.map E.integral := by
   let _ : PartialOrder (BoundedBorelFunction X) := CStarAlgebra.spectralOrder _
   let _ : StarOrderedRing (BoundedBorelFunction X) := CStarAlgebra.spectralOrderedRing _
-  have hM' : 0 ≤ M := (BoundedBorelFunction.cstarMatrix_nonneg_iff_forall_posSemidef M).mpr hM
+  have hM' : 0 ≤ M := M.nonneg_iff_forall_posSemidef.mpr hM
   have h := map_nonneg (E.integralCP.mapCStarMatrix n) hM'
   simpa only [CompletelyPositiveMap.mapCStarMatrix_apply,
     show (M.map E.integralCP) = M.map E.integral by ext i j; simp [E.integralCP_apply]] using h

@@ -77,15 +77,16 @@ theorem tendsto_measure_iUnion_sub_sum_range {f : ℕ → Set α}
   simpa using ENNReal.Tendsto.sub (tendsto_const_nhds (x := ∑' k, μ (f k)))
     (ENNReal.tendsto_nat_tsum fun k => μ (f k)) (Or.inl hfin)
 
-/-- A nonnegative sequence whose square is the uncovered real mass of a countable pairwise a.e.
-disjoint union of finite measure tends to zero. -/
+/-- A sequence whose square is the uncovered real mass of a countable pairwise a.e. disjoint union
+of finite measure tends to zero. -/
 theorem tendsto_zero_of_sq_eq_measure_iUnion_sub_sum_range {f : ℕ → Set α}
     (hf : ∀ k, NullMeasurableSet (f k) μ)
     (hdisj : Pairwise (AEDisjoint μ on f))
     (hfin : μ (⋃ k, f k) ≠ ∞)
-    {a : ℕ → ℝ} (ha : ∀ n, 0 ≤ a n)
+    {a : ℕ → ℝ}
     (hsq : ∀ n, a n ^ 2 = (μ (⋃ k, f k)).toReal - ∑ k ∈ Finset.range n, (μ (f k)).toReal) :
     Tendsto a atTop (𝓝 0) := by
+  rw [tendsto_zero_iff_abs_tendsto_zero]
   have hmass := (ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp
     (tendsto_measure_iUnion_sub_sum_range hf hdisj hfin)
   have hsqrt := hmass.sqrt
@@ -96,7 +97,7 @@ theorem tendsto_zero_of_sq_eq_measure_iUnion_sub_sum_range {f : ℕ → Set α}
   have hle := sum_measure_le_measure_iUnion hf hdisj (Finset.range n)
   simp only [Function.comp_apply]
   rw [ENNReal.toReal_sub_of_le hle hfin, ENNReal.toReal_sum fun k _ => hfk_ne_top k,
-    ← hsq n, Real.sqrt_sq (ha n)]
+    ← hsq n, Real.sqrt_sq_eq_abs]
 
 /-- If almost all of `A` is covered by a countable pairwise a.e. disjoint family of null-measurable
 sets `f i`, `i ∈ s`, each meeting `A` in at most a `δ` fraction of its measure, then the measure of
