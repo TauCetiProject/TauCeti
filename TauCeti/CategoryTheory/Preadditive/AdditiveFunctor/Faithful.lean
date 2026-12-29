@@ -93,10 +93,10 @@ theorem faithful_of_hasKernel_of_map_eq_zero
     (h : ∀ ⦃X Y : C⦄ (f : X ⟶ Y), F.map f = 0 →
       HasKernel f ∧ PreservesLimit (parallelPair f 0) F) : F.Faithful := by
   apply faithful_of_jointlyFaithful_unit F
-  intro hr
   apply JointlyFaithful.of_hasKernel_of_map_eq_zero (fun _ : Unit ↦ F)
   · intro X Y a _ ha
-    exact (hr.isIso_iff a).mpr ha
+    have : IsIso (F.map a) := ha ()
+    exact isIso_of_reflects_iso a F
   · intro X Y f ha
     obtain ⟨e, p⟩ := h f (ha ())
     exact ⟨e, fun _ ↦ p⟩
@@ -107,10 +107,10 @@ theorem faithful_of_hasCokernel_of_map_eq_zero
     (h : ∀ ⦃X Y : C⦄ (f : X ⟶ Y), F.map f = 0 →
       HasCokernel f ∧ PreservesColimit (parallelPair f 0) F) : F.Faithful := by
   apply faithful_of_jointlyFaithful_unit F
-  intro hr
   apply JointlyFaithful.of_hasCokernel_of_map_eq_zero (fun _ : Unit ↦ F)
   · intro X Y a _ ha
-    exact (hr.isIso_iff a).mpr ha
+    have : IsIso (F.map a) := ha ()
+    exact isIso_of_reflects_iso a F
   · intro X Y f ha
     obtain ⟨e, p⟩ := h f (ha ())
     exact ⟨e, fun _ ↦ p⟩

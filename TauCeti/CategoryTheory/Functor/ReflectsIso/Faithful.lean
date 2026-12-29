@@ -103,20 +103,14 @@ namespace CategoryTheory.Functor
 
 open Limits
 
-variable {C D : Type*} [Category* C] [Category* D] (F : C ⥤ D) [F.ReflectsIsomorphisms]
+variable {C D : Type*} [Category* C] [Category* D] (F : C ⥤ D)
 
-/-- A criterion for joint faithfulness of the constant family indexed by `Unit`
-gives faithfulness of the original functor. -/
+/-- If the constant family indexed by `Unit` is jointly faithful, its value is faithful. -/
 theorem faithful_of_jointlyFaithful_unit
-    (h : JointlyReflectIsomorphisms (fun _ : Unit ↦ F) →
-      JointlyFaithful (fun _ : Unit ↦ F)) : F.Faithful where
-  map_injective {X Y} f g hfg := by
-    have hr : JointlyReflectIsomorphisms (fun _ : Unit ↦ F) := by
-      constructor
-      intro X Y a ha
-      have : IsIso (F.map a) := ha ()
-      exact isIso_of_reflects_iso a F
-    exact (h hr).map_injective fun _ ↦ hfg
+    (h : JointlyFaithful (fun _ : Unit ↦ F)) : F.Faithful :=
+  ⟨fun hfg ↦ h.map_injective fun _ ↦ hfg⟩
+
+variable [F.ReflectsIsomorphisms]
 
 /-- A functor that reflects isomorphisms is faithful if each pair of morphisms that it identifies
 has an equalizer and the functor preserves this equalizer. -/
@@ -124,10 +118,10 @@ theorem faithful_of_hasEqualizer_of_map_eq
     (h : ∀ ⦃X Y : C⦄ (f g : X ⟶ Y), F.map f = F.map g →
       HasEqualizer f g ∧ PreservesLimit (parallelPair f g) F) : F.Faithful := by
   apply faithful_of_jointlyFaithful_unit F
-  intro hr
   apply JointlyFaithful.of_hasEqualizer_of_map_eq (fun _ : Unit ↦ F)
   · intro X Y a _ ha
-    exact (hr.isIso_iff a).mpr ha
+    have : IsIso (F.map a) := ha ()
+    exact isIso_of_reflects_iso a F
   · intro X Y f g ha
     obtain ⟨e, p⟩ := h f g (ha ())
     exact ⟨e, fun _ ↦ p⟩
@@ -138,10 +132,10 @@ theorem faithful_of_hasCoequalizer_of_map_eq
     (h : ∀ ⦃X Y : C⦄ (f g : X ⟶ Y), F.map f = F.map g →
       HasCoequalizer f g ∧ PreservesColimit (parallelPair f g) F) : F.Faithful := by
   apply faithful_of_jointlyFaithful_unit F
-  intro hr
   apply JointlyFaithful.of_hasCoequalizer_of_map_eq (fun _ : Unit ↦ F)
   · intro X Y a _ ha
-    exact (hr.isIso_iff a).mpr ha
+    have : IsIso (F.map a) := ha ()
+    exact isIso_of_reflects_iso a F
   · intro X Y f g ha
     obtain ⟨e, p⟩ := h f g (ha ())
     exact ⟨e, fun _ ↦ p⟩

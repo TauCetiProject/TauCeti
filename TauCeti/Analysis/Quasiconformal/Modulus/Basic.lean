@@ -24,6 +24,7 @@ infinite length has line integral `∞`, so it imposes no condition.
 ## Main definitions
 
 * `TauCeti.pathModulus`: the modulus of families of paths in `ℂ`, an outer measure on the paths.
+* `TauCeti.joiningPaths D α β`: the family of paths on `[0, 1]` that join `α` to `β` through `D`.
 
 ## Main statements
 
@@ -34,6 +35,10 @@ infinite length has line integral `∞`, so it imposes no condition.
   modulus.
 * `TauCeti.pathModulus_le_volume_div_sq`: the length–area bound `M(Γ) ≤ area(E) / L²` for a family
   of paths in `E` of length at least `L`.
+* `TauCeti.comp_mem_joiningPaths`: a map continuous on `closure D` carries the paths joining `α`
+  to `β` through `D` to paths joining `f '' α` to `f '' β` through `f '' D`.
+* `TauCeti.pathModulus_joiningPaths_le`: the length–area bound for the paths joining two sets at
+  distance at least `L` through `D`, `M ≤ area(closure D) / L²`.
 
 ## References
 
@@ -168,5 +173,70 @@ theorem pathModulus_le_volume_div_sq {E : Set ℂ} {L : ℝ≥0∞} (hL : L ≠ 
           ENNReal.inv_pow]
 
 end Modulus
+
+section JoiningPaths
+
+variable {X : Type*} [TopologicalSpace X] {D D' α α' β β' : Set X} {γ : ℝ → X}
+
+/-- The family of paths that join `α` to `β` through `D`: the maps `γ : ℝ → X` that are
+continuous on `[0, 1]`, start in `α` (`γ 0 ∈ α`), end in `β` (`γ 1 ∈ β`), and lie in `D` at every
+`0 < t < 1`. By continuity such a path maps `[0, 1]` into `closure D`
+(`TauCeti.mapsTo_closure_of_mem_joiningPaths`), so only the parts of `α` and `β` in `closure D`
+matter (`TauCeti.joiningPaths_inter_closure`). -/
+def joiningPaths (D α β : Set X) : Set (ℝ → X) :=
+  {γ | ContinuousOn γ (Icc 0 1) ∧ γ 0 ∈ α ∧ γ 1 ∈ β ∧ ∀ t ∈ Ioo (0 : ℝ) 1, γ t ∈ D}
+
+@[simp]
+theorem mem_joiningPaths :
+    γ ∈ joiningPaths D α β ↔
+      ContinuousOn γ (Icc 0 1) ∧ γ 0 ∈ α ∧ γ 1 ∈ β ∧ ∀ t ∈ Ioo (0 : ℝ) 1, γ t ∈ D :=
+  Iff.rfl
+
+/-- No path joins anything through the empty set. -/
+@[simp]
+theorem joiningPaths_empty (α β : Set X) : joiningPaths ∅ α β = (∅ : Set (ℝ → X)) :=
+  eq_empty_of_forall_notMem fun _ hγ => hγ.2.2.2 (1 / 2) ⟨by norm_num, by norm_num⟩
+
+/-- The family of joining paths is monotone in the domain and in both end sets. -/
+@[gcongr]
+theorem joiningPaths_mono (hD : D ⊆ D') (hα : α ⊆ α') (hβ : β ⊆ β') :
+    joiningPaths D α β ⊆ joiningPaths D' α' β' :=
+  fun _ hγ => ⟨hγ.1, hα hγ.2.1, hβ hγ.2.2.1, fun t ht => hD (hγ.2.2.2 t ht)⟩
+
+/-- A path joining `α` to `β` through `D` maps `[0, 1]` into the closure of `D`. -/
+theorem mapsTo_closure_of_mem_joiningPaths (hγ : γ ∈ joiningPaths D α β) :
+    MapsTo γ (Icc 0 1) (closure D) := by
+  intro t ht
+  have hcl : t ∈ closure (Ioo (0 : ℝ) 1) := by rwa [closure_Ioo zero_ne_one]
+  exact closure_mono (image_subset_iff.2 hγ.2.2.2)
+    (((hγ.1 t ht).mono Ioo_subset_Icc_self).mem_closure_image hcl)
+
+/-- Composing a path joining `α` to `β` through `D` with a map `f` that is continuous on the
+closure of `D` gives a path joining `f '' α` to `f '' β` through `f '' D`. -/
+theorem comp_mem_joiningPaths {Y : Type*} [TopologicalSpace Y] {f : X → Y}
+    (hf : ContinuousOn f (closure D)) (hγ : γ ∈ joiningPaths D α β) :
+    f ∘ γ ∈ joiningPaths (f '' D) (f '' α) (f '' β) :=
+  ⟨hf.comp hγ.1 (mapsTo_closure_of_mem_joiningPaths hγ), mem_image_of_mem f hγ.2.1,
+    mem_image_of_mem f hγ.2.2.1, fun t ht => mem_image_of_mem f (hγ.2.2.2 t ht)⟩
+
+/-- Only the points of `α` and `β` in the closure of `D` can be joined through `D`. -/
+theorem joiningPaths_inter_closure (D α β : Set X) :
+    joiningPaths D (α ∩ closure D) (β ∩ closure D) = joiningPaths D α β := by
+  refine (joiningPaths_mono subset_rfl inter_subset_left inter_subset_left).antisymm
+    fun γ hγ => ?_
+  have h := mapsTo_closure_of_mem_joiningPaths hγ
+  exact ⟨hγ.1, ⟨hγ.2.1, h (left_mem_Icc.2 zero_le_one)⟩,
+    ⟨hγ.2.2.1, h (right_mem_Icc.2 zero_le_one)⟩, hγ.2.2.2⟩
+
+end JoiningPaths
+
+/-- The length–area bound for joining families: if every point of `α` is at distance at least
+`L ≠ 0` from every point of `β`, the paths joining `α` to `β` through `D` have modulus at most
+`area(closure D) / L²`. -/
+theorem pathModulus_joiningPaths_le {D α β : Set ℂ} {L : ℝ≥0∞} (hL : L ≠ 0)
+    (hdist : ∀ z ∈ α, ∀ w ∈ β, L ≤ edist z w) :
+    pathModulus (joiningPaths D α β) ≤ volume (closure D) / L ^ 2 :=
+  pathModulus_le_volume_div_sq hL (fun _ hγ => mapsTo_closure_of_mem_joiningPaths hγ)
+    fun _ hγ => (hdist _ hγ.2.1 _ hγ.2.2.1).trans (edist_le_arcLength _ zero_le_one)
 
 end TauCeti
