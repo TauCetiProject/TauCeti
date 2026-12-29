@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
-public import TauCeti.Analysis.Matrix.RowMajor
+public import TauCeti.Analysis.Matrix.RowMajor.Integrable
 import Mathlib.Probability.Distributions.Gaussian.Fernique
 import TauCeti.Analysis.InnerProductSpace.BilinearNet
 import TauCeti.Analysis.InnerProductSpace.Gram.Basic
@@ -66,20 +66,6 @@ open MeasureTheory ProbabilityTheory Metric Finset
 open scoped Matrix Matrix.Norms.L2Operator RealInnerProductSpace NNReal
 
 open EuclideanSpace
-
-/-- The maximum of finitely many bilinear forms `⟪vₚ, G uₚ⟫` of an integrable random
-matrix `G` is integrable. -/
-theorem MeasureTheory.Integrable.sup'_inner_toEuclideanLin_toMatrix
-    {Ω ι m n : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
-    [Fintype ι] [Fintype m] [Fintype n] [Nonempty ι] [DecidableEq n]
-    {X : Ω → EuclideanSpace ℝ (m × n)} (hX : Integrable X μ)
-    (u : ι → EuclideanSpace ℝ n) (v : ι → EuclideanSpace ℝ m) :
-    Integrable (fun ω ↦ univ.sup' univ_nonempty fun p ↦
-      ⟪v p, (toMatrix (X ω)).toEuclideanLin (u p)⟫) μ := by
-  refine integrable_finset_sup' univ_nonempty fun p _ ↦ ?_
-  simp only [Matrix.inner_toEuclideanLin_eq_sum_prod, toMatrix_apply]
-  exact integrable_finsetSum _ fun q _ ↦
-    (integrable_piLp_iff.1 hX q).const_mul _
 
 namespace TauCeti.Probability
 

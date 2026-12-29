@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
-public import TauCeti.Analysis.Convex.SupportFunction
+public import TauCeti.Analysis.Convex.SupportFunction.Integrable
 import Mathlib.Probability.Distributions.Gaussian.Fernique
 import TauCeti.Analysis.InnerProductSpace.Projection.DualNorm
 import TauCeti.MeasureTheory.Integral.FiniteExtrema
@@ -43,8 +43,6 @@ by `R √(2 log #K)`. The unit-ball bound `√(2 log #K)` is the case `R = 1`.
   width `0`.
 * `Set.gaussianWidth_convexHull`, `Set.gaussianWidth_closure`: the width does not change under
   convex hull and closure.
-* `MeasureTheory.Integrable.realSupportFunction`: for bounded `K` and integrable `X`,
-  the support function of `K` evaluated at `X` is integrable.
 * `DenseRange.tendsto_integral_sup'_inner_gaussianWidth`: finite samples of a dense sequence
   recover the width of a bounded set.
 * `Submodule.gaussianWidth_inter_sphere`, `Set.gaussianWidth_sphere`: the width of the unit sphere
@@ -67,17 +65,6 @@ noncomputable section
 
 open MeasureTheory ProbabilityTheory Real Module TauCeti TauCeti.Probability
 open scoped RealInnerProductSpace
-
-/-- The support function of a bounded set evaluated at an integrable vector is integrable. -/
-theorem MeasureTheory.Integrable.realSupportFunction {Ω E : Type*} [MeasurableSpace Ω]
-    {μ : Measure Ω} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-    {X : Ω → E} {K : Set E} (hX : Integrable X μ) (hK : Bornology.IsBounded K) :
-    Integrable (K.realSupportFunction ∘ X) μ := by
-  obtain ⟨R, hR0, hR⟩ := hK.subset_closedBall_lt 0 0
-  refine (hX.norm.const_mul R).mono'
-    ((Set.continuous_realSupportFunction hK).comp_aestronglyMeasurable hX.aestronglyMeasurable)
-    (ae_of_all _ fun ω ↦ ?_)
-  simpa using Set.abs_realSupportFunction_sub_le_of_subset_closedBall hR hR0.le (X ω) 0
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
