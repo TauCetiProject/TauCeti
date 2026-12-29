@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.Scheme
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Scheme.Kernel
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Basic
 
 /-!
 # Kernels of homomorphisms of constant group schemes
@@ -24,8 +23,9 @@ On coordinate rings, `ι` induces the restriction `(G → R) → (K → R)`, whi
 pullback along `φ` of the augmentation ideal of `H → R`: a function `f` vanishing on `ker φ` is
 `f · φ^*(1 - δ₁)`, where `δ₁` is the indicator function of `1 ∈ H`.
 
-The proof of the kernel square follows that for diagonalizable group schemes in
-`TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Scheme.Exact`.
+The kernel square is derived, as for diagonalizable group schemes in
+`TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Scheme.Exact`, from
+`TauCeti.CommHopfAlgCat.isPullback_hopfSpec_map_of_kerOfSurjective_eq`.
 
 ## Main declarations
 
@@ -89,16 +89,15 @@ theorem kernelHopfIdeal_coordinateBialgHom_toIdeal_of_range_eq_ker {ι : K →* 
       rw [← functionAlgEquiv_coordinateMap_apply, show coordinateMap R K G ι y = 0 from hy,
         map_zero, Pi.zero_apply]
     have hmem : 1 - delta R H 1 ∈ (HopfIdeal.augmentation R (coordinateRing R H)).toIdeal := by
-      rw [HopfIdeal.mem_toIdeal, HopfIdeal.mem_augmentation, counit_apply, map_sub, map_one,
-        functionAlgEquiv_delta, Pi.sub_apply, Pi.one_apply, Pi.single_eq_same, sub_self]
+      simp
     have hyeq : y = y * coordinateBialgHom R G H φ (1 - delta R H 1) := by
       apply (functionAlgEquiv R G).injective
       ext g
-      rw [map_mul, Pi.mul_apply, coordinateBialgHom_apply, functionAlgEquiv_coordinateMap_apply,
-        map_sub, map_one, functionAlgEquiv_delta, Pi.sub_apply, Pi.one_apply]
+      simp only [map_mul, map_sub, map_one, Pi.mul_apply, Pi.sub_apply, Pi.one_apply,
+        coordinateBialgHom_apply, functionAlgEquiv_coordinateMap_apply, functionAlgEquiv_delta]
       by_cases hg : φ g = 1
-      · rw [hy' g hg, zero_mul]
-      · rw [Pi.single_eq_of_ne hg, sub_zero, mul_one]
+      · simp [hy' g hg]
+      · simp [hg]
     rw [hyeq]
     exact Ideal.mul_mem_left _ _ (Ideal.mem_map_of_mem _ hmem)
 
@@ -122,21 +121,14 @@ theorem isPullback_groupSchemeMap_of_range_eq_ker {ι : K →* G} {φ : G →* H
     (hι : Function.Injective ι) (h : ι.range = φ.ker) :
     IsPullback (groupSchemeMap R ι) (0 : groupScheme R K ⟶ Grp.trivial _) (groupSchemeMap R φ)
       (0 : Grp.trivial _ ⟶ groupScheme R H) := by
-  let e := CommHopfAlgCat.Hom.quotientIsoOfKerOfSurjectiveEq
-    (CommHopfAlgCat.ofHom (coordinateBialgHom R K G ι))
-    (coordinateBialgHom_surjective_of_injective R hι)
-    (kernelHopfIdeal_coordinateBialgHom_of_range_eq_ker R hι h).symm
-  refine (CommHopfAlgCat.isPullback_kernelSpec
-      (CommHopfAlgCat.ofHom (coordinateBialgHom R G H φ))).of_iso
-    (((hopfSpec (CommRingCat.of R)).mapIso e.op).symm ≪≫ eqToIso (groupScheme_def R K).symm)
-    (eqToIso (groupScheme_def R G).symm) (Iso.refl _) (eqToIso (groupScheme_def R H).symm)
-    ?_ ((Grp.isZero_trivial _).eq_of_tgt _ _) ?_ ((Grp.isZero_trivial _).eq_of_src _ _)
-  · rw [CommHopfAlgCat.kernelSpecι_def, CommHopfAlgCat.quotientSpecι_def, groupSchemeMap_def]
-    simp only [Iso.trans_hom, Iso.symm_hom, Functor.mapIso_inv, Iso.op_inv, eqToIso.hom,
-      Category.assoc, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
-    rw [← Functor.map_comp_assoc, ← op_comp,
-      CommHopfAlgCat.Hom.comp_quotientIsoOfKerOfSurjectiveEq_inv]
-  · rw [groupSchemeMap_def]
-    simp only [eqToIso.hom, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
+  refine (CommHopfAlgCat.isPullback_hopfSpec_map_of_kerOfSurjective_eq
+      (CommHopfAlgCat.ofHom (coordinateBialgHom R G H φ))
+      (CommHopfAlgCat.ofHom (coordinateBialgHom R K G ι))
+      (coordinateBialgHom_surjective_of_injective R hι)
+      (kernelHopfIdeal_coordinateBialgHom_of_range_eq_ker R hι h).symm).of_iso
+    (eqToIso (groupScheme_def R K).symm) (eqToIso (groupScheme_def R G).symm) (Iso.refl _)
+    (eqToIso (groupScheme_def R H).symm) ?_ ((Grp.isZero_trivial _).eq_of_tgt _ _) ?_
+    ((Grp.isZero_trivial _).eq_of_src _ _) <;>
+  simp only [groupSchemeMap_def, eqToIso.hom, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
 
 end TauCeti.ConstantGroup

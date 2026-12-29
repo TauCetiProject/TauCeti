@@ -94,8 +94,7 @@ theorem range_constQpZpTransitionHom (v : ℕ) :
           down_toAdd_constQpZpTransitionHom, toAdd_ofAdd]⟩⟩
   have hker : y ∈ (zpowGroupHom ((p : ℤ) ^ v)).ker ↔
       ((p ^ v : ℕ) : ZMod (p ^ (v + 1))) * y.toAdd.down = 0 := by
-    rw [MonoidHom.mem_ker, zpowGroupHom_apply, ← toAdd_eq_zero, toAdd_zpow, ← ULift.down_inj,
-      ULift.smul_down, ULift.zero_down, zsmul_eq_mul, Int.cast_pow, Int.cast_natCast, Nat.cast_pow]
+    simp [← toAdd_eq_zero, ← ULift.down_inj, zsmul_eq_mul]
   rw [hrange, hker, ZMod.range_mulCastHom p (pow_succ p v).symm (pow_ne_zero v (NeZero.ne p)),
     Set.mem_ofPred_eq]
 
