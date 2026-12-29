@@ -393,12 +393,8 @@ variable (r b μ) in
 /-- The exact spherical locus `X_μ(b)`: the lattices `Λ` such that the relative position of `Λ` and
 `bσ(Λ)` at every perfect field point is `μ` up to reordering. -/
 noncomputable def wittSphericalLocus :
-    Subfunctor (perfectAlgebraWittLatticeFunctor.{u, w} p n k) where
-  obj S := {Λ | HasWittRelativePosition μ Λ (wittFrobeniusTwist r (wittMapGL S.obj b) Λ)}
-  map {S T} f Λ hΛ := by
-    rw [Set.mem_preimage, Set.mem_ofPred_eq, ← map_wittFrobeniusTwist,
-      perfectAlgebraWittLatticeFunctor_map_apply, perfectAlgebraWittLatticeFunctor_map_apply]
-    exact HasWittRelativePosition.awayNatCastBaseChange hΛ _
+    Subfunctor (perfectAlgebraWittLatticeFunctor.{u, w} p n k) :=
+  wittRelativePositionLocus (fun _ : Unit ↦ μ) (fun _ ↦ 𝟙 _) fun _ ↦ wittFrobeniusTwistHom r b
 
 variable {Λ : ProjectiveLattice (WittVector p S.obj) (Localization.Away (p : WittVector p S.obj))
   (Fin n → Localization.Away (p : WittVector p S.obj))}
@@ -415,14 +411,14 @@ theorem mem_wittBoundedSphericalLocus : Λ ∈ (wittBoundedSphericalLocus r b μ
 field point. -/
 @[simp]
 theorem mem_wittSphericalLocus : Λ ∈ (wittSphericalLocus r b μ).obj S ↔
-    HasWittRelativePosition μ Λ (wittFrobeniusTwist r (wittMapGL S.obj b) Λ) :=
-  Iff.rfl
+    HasWittRelativePosition μ Λ (wittFrobeniusTwist r (wittMapGL S.obj b) Λ) := by
+  rw [wittSphericalLocus, mem_wittRelativePositionLocus, forall_const,
+    wittFrobeniusTwistHom_app_apply, NatTrans.id_app, ConcreteCategory.id_apply]
 
 /-- The exact spherical locus `X_μ(b)` is contained in the bounded locus `X_{≤μ}(b)`. -/
 theorem wittSphericalLocus_le_wittBoundedSphericalLocus :
     wittSphericalLocus.{w, u} r b μ ≤ wittBoundedSphericalLocus r b μ :=
-  fun _ _ hΛ ↦ mem_wittBoundedSphericalLocus.mpr
-    (mem_wittSphericalLocus.mp hΛ).hasWittRelativePositionLE
+  wittRelativePositionLocus_le_wittRelativePositionLELocus
 
 /-- `X_{≤μ}(b) ⊆ X_{≤μ'}(b)` when `μ` is majorized by `μ'`. -/
 theorem wittBoundedSphericalLocus_mono {μ' : Fin n → ℤ} (h : Majorizes μ μ') :
@@ -536,13 +532,9 @@ theorem exists_ideal_map_mem_wittSphericalLocus_iff (r : ℕ)
       (f : S ⟶ T), (perfectAlgebraWittLatticeFunctor p n k).map f Λ ∈
         (wittSphericalLocus r b μ).obj T ↔ (perfectAlgebraWittLatticeFunctor p n k).map f Λ ∈
           (wittBoundedSphericalLocus r b μ).obj T ∧
-            J.map (f.hom.hom : S.obj →+* T.obj) = ⊤ := by
-  obtain ⟨J, hJ⟩ := exists_ideal_hasWittRelativePosition_iff μ Λ
-    (wittFrobeniusTwist r (wittMapGL S.obj b) Λ)
-  refine ⟨J, fun {T} f ↦ ?_⟩
-  rw [mem_wittBoundedSphericalLocus, mem_wittSphericalLocus, ← map_wittFrobeniusTwist,
-    perfectAlgebraWittLatticeFunctor_map_apply, perfectAlgebraWittLatticeFunctor_map_apply]
-  exact hJ (CommAlgCat.isPerfectFpAlgebra_iff.mp T.property).2 (f.hom.hom : S.obj →+* T.obj)
+            J.map (f.hom.hom : S.obj →+* T.obj) = ⊤ :=
+  exists_ideal_map_mem_wittRelativePositionLocus_iff (fun _ : Unit ↦ μ) (fun _ ↦ 𝟙 _)
+    (fun _ ↦ wittFrobeniusTwistHom r b) Λ
 
 /-- Changing `b` to its `σ`-conjugate `h b σ(h)⁻¹` translates `X_{≤μ}(b)` by `h`. -/
 theorem smul_mem_wittBoundedSphericalLocus_twistedConj_iff

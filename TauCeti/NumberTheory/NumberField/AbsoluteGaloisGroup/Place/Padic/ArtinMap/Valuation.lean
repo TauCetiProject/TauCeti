@@ -5,16 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.ClassFieldTheory.LocalExistence.ArtinMap
+public import TauCeti.NumberTheory.ClassFieldTheory.Local.LubinTate
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.ArtinMap
 
 /-!
 # Injectivity and valuation of the geometric Artin symbol at a place
 
 At a place of a number field `K` given by `e : Ω →+* ℚ_pᵃˡᵍ`, the geometric Artin map of the
-completion `K_v`, transported to the decomposition group in `Gal(Ω/K)`, is injective, since the
-local field has characteristic zero. Hence an element whose Artin symbol is the inverse of a
-Frobenius of degree `n` has normalized valuation `n`: equal symbols have equal local preimages.
+completion `K_v`, transported to the decomposition group in `Gal(Ω/K)`, is injective, as the
+geometric Artin map of every local field is. Hence an element whose Artin symbol is the inverse of
+a Frobenius of degree `n` has normalized valuation `n`: equal symbols have equal local preimages.
 
 ## Main results
 

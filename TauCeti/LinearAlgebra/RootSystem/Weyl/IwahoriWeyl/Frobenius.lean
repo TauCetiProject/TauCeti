@@ -209,7 +209,7 @@ private theorem eq_zero_of_sub_mem_rootSpan (h : P.IsInnerFrobenius g σ F) {d e
   have hc : c ∈ (P.flip.baseChange ℚ).corootKer := sub_coe_rootSpanProj_mem_corootKer _ e
   -- The action of `gQ` is its weight map by definition.
   have hgc {x : ℚ ⊗[ℤ] N} (hx : x ∈ (P.flip.baseChange ℚ).corootKer) :
-      gQ • x ∈ (P.flip.baseChange ℚ).corootKer := (Equiv.weightMap_mem_corootKer_iff gQ).mpr hx
+      gQ • x ∈ (P.flip.baseChange ℚ).corootKer := (gQ).weightMap_mem_corootKer_iff.mpr hx
   have hdc : gQ • c = c - d := by
     refine (sub_eq_zero.mp (disjoint_def.mp (isCompl_rootSpan_corootKer _).disjoint _ ?_
       (sub_mem (sub_mem hc hd) (hgc hc)))).symm
@@ -257,7 +257,7 @@ private theorem exists_sub_mem_rootSpan (h : P.IsInnerFrobenius g σ F)
   obtain ⟨hfix, y, hy⟩ := (h.newtonPoint_eq_iff_smul (h.exists_isNormTranslation w) hv hw').mp hν
   -- The action of `gQ` is its weight map by definition.
   have hgν : gQ • b.dominantNewtonPoint σ w ∈ (P.flip.baseChange ℚ).corootKer :=
-    (Equiv.weightMap_mem_corootKer_iff gQ).mpr hw
+    (gQ).weightMap_mem_corootKer_iff.mpr hw
   rw [weylGroup_smul_eq_self_of_mem_corootKer hgν, weylGroup_smul_eq_self_of_mem_corootKer hgν]
     at hfix
   refine ⟨hfix, y, ?_⟩

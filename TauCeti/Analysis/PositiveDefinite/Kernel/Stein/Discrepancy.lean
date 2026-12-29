@@ -138,7 +138,7 @@ theorem integral_steinKernel_eq_zero (hk : Matrix.PosSemidef k) (hkc : ContDiff 
   have hG : ContDiff ℝ 1 fun x ↦ ∇ (k x) y := hkc.gradient_slice_right_left le_rfl y
   have hky : ContDiff ℝ 2 fun x ↦ k x y := hkc.comp (contDiff_id.prodMk contDiff_const)
   refine integral_mul_steinKernel_eq_zero (p := fun x ↦ max (p x) 0)
-    (fun x ↦ hasGradientAt_max_zero (hp x)) (hky.differentiable two_ne_zero)
+    (fun x ↦ (hp x).max_zero) (hky.differentiable two_ne_zero)
     (hG.differentiable one_ne_zero) ?_
   refine hpi.pos_part.smul_bdd (C * ‖b y‖ + √(C * kernelMixedDivergence k y y))
     ((hky.continuous.smul continuous_const).add hG.continuous).aestronglyMeasurable
@@ -153,27 +153,6 @@ theorem integral_steinKernel_eq_zero (hk : Matrix.PosSemidef k) (hkc : ContDiff 
     · exact hC x
 
 end SteinIdentity
-
-omit [FiniteDimensional ℝ E] [InnerProductSpace ℝ E] [NormedAddCommGroup E] [BorelSpace E] in
-/-- If a kernel is the sum over `i` of the Gram kernels of maps `ξ i` into a Hilbert space that are
-almost everywhere strongly measurable, then so is its canonical feature map: it is the map
-`x ↦ (ξ i x)ᵢ` up to an isometry. -/
-private theorem aestronglyMeasurable_kolmogorovFeature_of_sum_inner {H ι : Type*}
-    [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H] [Fintype ι]
-    (hk : Matrix.PosSemidef k) {ξ : ι → E → H} (hξ : ∀ x y, ∑ i, ⟪ξ i x, ξ i y⟫ = k x y)
-    {μ : Measure E} (hm : ∀ i, AEStronglyMeasurable (ξ i) μ) :
-    AEStronglyMeasurable hk.kolmogorovFeature μ := by
-  classical
-  let φ (x : E) : PiLp 2 fun _ : ι ↦ H := WithLp.toLp 2 fun i ↦ ξ i x
-  have hφ (x y : E) : ⟪φ x, φ y⟫ = k x y := by rw [PiLp.inner_apply, ← hξ]
-  rw [← (hk.kolmogorovIsometry φ hφ).isometry.isEmbedding.aestronglyMeasurable_comp_iff]
-  simp only [kolmogorovIsometry_apply]
-  have h (x : E) : φ x = ∑ i, WithLp.toLp 2 (Pi.single i (ξ i x)) := by
-    ext j
-    simp [φ, Pi.single_apply]
-  simp only [h]
-  exact Finset.aestronglyMeasurable_fun_sum _ fun i _ ↦
-    ((PiLp.continuous_toLp 2 _).comp (continuous_single i)).comp_aestronglyMeasurable (hm i)
 
 /-- Let `k` be positive semidefinite and `C²`. Then the feature map of the Stein kernel is almost
 everywhere strongly measurable for every measure for which the vector field `b` is. -/

@@ -26,6 +26,12 @@ spectrum is a contravariant functor out of the full subcategory of sheafy Huber 
   the underlying morphisms of Huber pairs.
 * `TauCeti.HuberPairCat.hom_ext`: equality of morphisms from their underlying ring
   homomorphisms.
+* `TauCeti.HuberPairCat.plusEquiv`: an isomorphism of Huber pairs induces a ring equivalence
+  of their rings of integral elements. The underlying map is the restriction
+  (`TauCeti.HuberPairCat.plusEquiv_toRingHom`). The ambient values in both directions are
+  given by `TauCeti.HuberPairCat.coe_plusEquiv_apply` and
+  `TauCeti.HuberPairCat.coe_plusEquiv_symm_apply`. This construction preserves identities
+  and composition (`TauCeti.HuberPairCat.plusEquiv_refl`, `TauCeti.HuberPairCat.plusEquiv_trans`).
 * `TauCeti.HuberPairCat.toTopCommRingCat`: the functor forgetting the ring of integral
   elements.
 * `TauCeti.HuberPairCat.isCompleteSeparated`: the Huber pairs whose ring is complete and
@@ -157,6 +163,41 @@ theorem ofHom_comp_eq_ofHom_comp_iff {A B C E : Type u}
 @[ext]
 theorem hom_ext {f g : X ⟶ Y} (h : f.hom.toRingHom = g.hom.toRingHom) : f = g :=
   Hom.ext (Pair.Hom.ext h)
+
+/-- The ring equivalence on integral elements induced by an isomorphism of Huber pairs. -/
+def plusEquiv (e : X ≅ Y) : X.pair.plus ≃+* Y.pair.plus :=
+  { e.hom.hom.toRingHom.restrict _ _ e.hom.hom.map_mem_plus with
+    invFun := e.inv.hom.toRingHom.restrict _ _ e.inv.hom.map_mem_plus
+    left_inv := fun a ↦ Subtype.ext (Iso.hom_inv_id_apply e (a : X) :)
+    right_inv := fun a ↦ Subtype.ext (Iso.inv_hom_id_apply e (a : Y) :) }
+
+/-- The underlying ring homomorphism of `plusEquiv e` is the restriction of `e.hom`. -/
+theorem plusEquiv_toRingHom (e : X ≅ Y) :
+    (plusEquiv e).toRingHom = e.hom.hom.toRingHom.restrict _ _ e.hom.hom.map_mem_plus :=
+  (rfl)
+
+/-- On the ambient ring, `plusEquiv e` acts by the underlying map of `e.hom`. -/
+@[simp]
+theorem coe_plusEquiv_apply (e : X ≅ Y) (a : X.pair.plus) :
+    (plusEquiv e a : Y) = e.hom.hom.toRingHom a :=
+  (rfl)
+
+/-- On the ambient ring, the inverse of `plusEquiv e` acts by the underlying map of `e.inv`. -/
+@[simp]
+theorem coe_plusEquiv_symm_apply (e : X ≅ Y) (a : Y.pair.plus) :
+    ((plusEquiv e).symm a : X) = e.inv.hom.toRingHom a :=
+  (rfl)
+
+/-- The identity isomorphism induces the identity on the plus ring. -/
+@[simp]
+theorem plusEquiv_refl (X : HuberPairCat.{u}) :
+    plusEquiv (Iso.refl X) = RingEquiv.refl X.pair.plus := by
+  exact RingEquiv.ext fun a ↦ Subtype.ext (ConcreteCategory.id_apply (a : X) :)
+
+/-- The equivalence on plus rings respects composition. -/
+theorem plusEquiv_trans (e : X ≅ Y) (f : Y ≅ Z) :
+    plusEquiv (e.trans f) = (plusEquiv e).trans (plusEquiv f) := by
+  exact RingEquiv.ext fun a ↦ Subtype.ext (ConcreteCategory.comp_apply e.hom f.hom (a : X) :)
 
 /-- The functor forgetting the ring of integral elements of a Huber pair. -/
 @[expose, simps obj map]

@@ -49,13 +49,6 @@ namespace Matrix.PosSemidef
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {k : E → E → ℝ}
 
-/-- The inner product with a fixed vector commutes with the derivative in a direction. -/
-private theorem hasLineDerivAt_inner_const {H : Type*} [NormedAddCommGroup H]
-    [InnerProductSpace ℝ H] {f : E → H} {f' : H} {x v : E} (h : HasLineDerivAt ℝ f f' x v)
-    (c : H) : HasLineDerivAt ℝ (fun x ↦ ⟪f x, c⟫) ⟪f', c⟫ x v := by
-  unfold HasLineDerivAt at h ⊢
-  simpa using h.inner ℝ (hasDerivAt_const (0 : ℝ) c)
-
 /-- **The feature map of a `C²` kernel has a derivative in every direction.** -/
 theorem hasLineDerivAt_kolmogorovFeature (hk : Matrix.PosSemidef k)
     (hkc : ContDiff ℝ 2 (uncurry k)) (x v : E) :
@@ -70,7 +63,7 @@ theorem hasLineDerivAt_kolmogorovFeature (hk : Matrix.PosSemidef k)
       (f := fun s t ↦ k (x + s • v) (x + t • v))
       (f' := fun s t ↦ fderiv ℝ (uncurry k) (x + s • v, x + t • v) (0, v))
       (f'' := fun s t ↦ fderiv ℝ (fderiv ℝ (uncurry k)) (x + s • v, x + t • v) (v, 0) (0, v))
-      (fun s t ↦ ?_) (fun s t ↦ ?_) ?_).congr fun p ↦ ?_⟩
+      (.of_forall fun ⟨s, t⟩ ↦ ?_) (.of_forall fun ⟨s, t⟩ ↦ ?_) ?_).congr fun p ↦ ?_⟩
     · exact ((hkc.differentiable two_ne_zero) (x + s • v, x + t • v)).hasFDerivAt.comp_hasDerivAt t
         ((hasDerivAt_const t (x + s • v)).prodMk (TauCeti.hasDerivAt_add_smul x v t))
     · have h := ((hd.differentiable one_ne_zero) (x + s • v, x + t • v)).hasFDerivAt.comp_hasDerivAt
@@ -79,8 +72,8 @@ theorem hasLineDerivAt_kolmogorovFeature (hk : Matrix.PosSemidef k)
     · have := hd.continuous_fderiv one_ne_zero
       simp only [uncurry_def]
       fun_prop
-    · simp only [q, real_inner_smul_left, real_inner_smul_right, inner_sub_left, inner_sub_right,
-        inner_kolmogorovFeature, zero_smul, add_zero]
+    · simp only [q, smul_eq_mul, real_inner_smul_left, real_inner_smul_right, inner_sub_left,
+        inner_sub_right, inner_kolmogorovFeature, zero_smul, add_zero]
       ring
   -- so the difference quotients are a Cauchy family
   have hcauchy : Cauchy (Filter.map q (𝓝[≠] 0)) := by
@@ -106,9 +99,9 @@ theorem hasLineDerivAt_kolmogorovFeature (hk : Matrix.PosSemidef k)
 theorem inner_kolmogorovFeature_lineDeriv (hk : Matrix.PosSemidef k)
     (hkc : ContDiff ℝ 2 (uncurry k)) (x y v : E) :
     ⟪hk.kolmogorovFeature x, lineDeriv ℝ hk.kolmogorovFeature y v⟫ = fderiv ℝ (k x) y v := by
-  have h := hasLineDerivAt_inner_const (hk.hasLineDerivAt_kolmogorovFeature hkc y v)
-    (hk.kolmogorovFeature x)
-  simp only [real_inner_comm (hk.kolmogorovFeature x), inner_kolmogorovFeature] at h
+  have h := (innerSL ℝ (hk.kolmogorovFeature x)).comp_hasLineDerivAt
+    (hk.hasLineDerivAt_kolmogorovFeature hkc y v)
+  simp only [comp_def, innerSL_apply_apply, inner_kolmogorovFeature] at h
   have hkx : DifferentiableAt ℝ (k x) y :=
     (hkc.differentiable two_ne_zero (x, y)).comp y (hasFDerivAt_prodMk_right x y).differentiableAt
   exact h.unique (hkx.hasFDerivAt.hasLineDerivAt v)
@@ -119,9 +112,11 @@ theorem inner_lineDeriv_kolmogorovFeature_lineDeriv (hk : Matrix.PosSemidef k)
     (hkc : ContDiff ℝ 2 (uncurry k)) (x y v w : E) :
     ⟪lineDeriv ℝ hk.kolmogorovFeature x v, lineDeriv ℝ hk.kolmogorovFeature y w⟫ =
       fderiv ℝ (fun x' ↦ fderiv ℝ (k x') y w) x v := by
-  have h := hasLineDerivAt_inner_const (hk.hasLineDerivAt_kolmogorovFeature hkc x v)
-    (lineDeriv ℝ hk.kolmogorovFeature y w)
-  simp only [hk.inner_kolmogorovFeature_lineDeriv hkc] at h
+  have h := (innerSL ℝ (lineDeriv ℝ hk.kolmogorovFeature y w)).comp_hasLineDerivAt
+    (hk.hasLineDerivAt_kolmogorovFeature hkc x v)
+  simp only [comp_def, innerSL_apply_apply,
+    real_inner_comm _ (lineDeriv ℝ hk.kolmogorovFeature y w),
+    hk.inner_kolmogorovFeature_lineDeriv hkc] at h
   have hdiff : DifferentiableAt ℝ (fun x' ↦ fderiv ℝ (k x') y w) x :=
     ((ContDiff.fderiv (f := k) hkc contDiff_const le_rfl).differentiable one_ne_zero x).clm_apply
       (differentiableAt_const w)

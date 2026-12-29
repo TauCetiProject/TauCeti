@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Basic
 public import Mathlib.LinearAlgebra.TensorProduct.Associator
+public import Mathlib.LinearAlgebra.TensorProduct.Tower
 
 /-!
 # Extracting outer factors from a balanced tensor product
@@ -22,6 +23,9 @@ The identification isolates the middle balanced factor in compositions of bimodu
 of the form `L ⊗[k] M` and `N ⊗[k] P`: first commute the factors of the first
 ground-ring tensor product. In particular, a vanishing middle factor makes the
 whole tensor product vanish.
+
+The special case `TauCeti.BalancedTensorProduct.tensorRightComm` moves one ground-ring factor across
+the balanced tensor product: `M ⊗[A] (N ⊗[k] L) ≃ (M ⊗[k] L) ⊗[A] N`.
 
 We descend Mathlib's `TensorProduct.tensorTensorTensorComm` using the balanced
 universal property. This is an ordinary module identification, with no flatness
@@ -162,5 +166,49 @@ theorem outerFactors_map (f : M →ₗ[k] M') (g : N →ₗ[k] N')
   | add x x' hx hx' => simp_all only [add_tmul, map_add]
 
 end Naturality
+
+section TensorRightComm
+
+/-- A ground-ring factor moves across the balanced tensor product:
+`M ⊗[A] (N ⊗[k] L) ≃ (M ⊗[k] L) ⊗[A] N`, `m ⊗ (n ⊗ l) ↦ (m ⊗ l) ⊗ n`. -/
+def tensorRightComm :
+    BalancedTensorProduct k A M (N ⊗[k] L) ≃ₗ[k] BalancedTensorProduct k A (M ⊗[k] L) N :=
+  congr (TensorProduct.rid k M).symm (.refl k (N ⊗[k] L))
+      (fun _ _ ↦ by
+        rw [TensorProduct.rid_symm_apply, TensorProduct.rid_symm_apply, TensorProduct.smul_tmul'])
+      (fun _ _ ↦ by rw [LinearEquiv.refl_apply, LinearEquiv.refl_apply]) ≪≫ₗ
+    outerFactors k A M N k L ≪≫ₗ
+    TensorProduct.congr (.refl k _) (TensorProduct.comm k k L) ≪≫ₗ
+    (outerFactors k A M N L k).symm ≪≫ₗ
+    (congr (.refl k (M ⊗[k] L)) (TensorProduct.rid k N).symm
+      (fun _ _ ↦ by rw [LinearEquiv.refl_apply, LinearEquiv.refl_apply])
+      (fun _ _ ↦ by
+        rw [TensorProduct.rid_symm_apply, TensorProduct.rid_symm_apply,
+          TensorProduct.smul_tmul'])).symm
+
+variable {M N L}
+
+/-- On pure tensors, `tensorRightComm` moves the ground-ring factor `l` from `n` to `m`. -/
+@[simp]
+theorem tensorRightComm_tmul (m : M) (n : N) (l : L) :
+    tensorRightComm k A M N L (tmul k A m (n ⊗ₜ[k] l)) = tmul k A (m ⊗ₜ[k] l) n := by
+  simp only [tensorRightComm, LinearEquiv.trans_apply, LinearEquiv.symm_apply_eq]
+  simp
+
+variable {k A}
+
+/-- `tensorRightComm` is natural in the left `A`-module. -/
+theorem lTensor_comp_tensorRightComm [Algebra k A] {N N' : Type*}
+    [AddCommGroup N] [Module k N] [Module A N] [IsScalarTower k A N]
+    [AddCommGroup N'] [Module k N'] [Module A N'] [IsScalarTower k A N'] (f : N →ₗ[A] N') :
+    lTensor k (M ⊗[k] L) f ∘ₗ (tensorRightComm k A M N L).toLinearMap =
+      (tensorRightComm k A M N' L).toLinearMap ∘ₗ
+        lTensor k M (TensorProduct.AlgebraTensorModule.rTensor k L f) := by
+  refine hom_ext fun m x ↦ ?_
+  induction x using TensorProduct.inductionOn with
+  | add x y hx hy => rw [tmul_add, map_add, map_add, hx, hy]
+  | tmul n l => simp
+
+end TensorRightComm
 
 end TauCeti.BalancedTensorProduct

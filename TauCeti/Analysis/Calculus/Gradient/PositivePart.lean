@@ -17,18 +17,16 @@ the score `∇p / p`.
 
 ## Main statements
 
-* `TauCeti.hasGradientAt_max_zero`: the gradient of the positive part.
+* `HasGradientAt.max_zero`: the gradient of the positive part.
 -/
 
 public section
 
 open Filter Topology
 
-namespace TauCeti
-
 /-- If the gradient of `p` at `x` is `p x • v`, then the gradient of the positive part `max p 0` at
 `x` is `max (p x) 0 • v`: where `p` vanishes, so does its gradient. -/
-theorem hasGradientAt_max_zero {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+theorem HasGradientAt.max_zero {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
     [CompleteSpace E] {p : E → ℝ} {x v : E} (hp : HasGradientAt p (p x • v) x) :
     HasGradientAt (fun x ↦ max (p x) 0) (max (p x) 0 • v) x := by
   have hc : ContinuousAt p x := hp.hasFDerivAt.continuousAt
@@ -43,5 +41,3 @@ theorem hasGradientAt_max_zero {E : Type*} [NormedAddCommGroup E] [InnerProductS
   · rw [max_eq_left h.le]
     refine hp.congr_of_eventuallyEq ?_
     filter_upwards [hc.eventually_const_lt h] with y hy using max_eq_left hy.le
-
-end TauCeti
