@@ -7,9 +7,10 @@ module
 
 public import TauCeti.Topology.Bases
 public import TauCeti.Topology.Covering.Comp
+public import TauCeti.Topology.Covering.Quotient
 
 /-!
-# Connected coverings of second-countable spaces are second countable
+# Countability properties of covering spaces
 
 Let `p : E → X` be a covering map with `E` connected and `X` second countable. Then `E` is
 second countable. No local connectedness, Hausdorff property or countability of the fibres is
@@ -23,6 +24,10 @@ Thus every sheet has countably many neighbouring sheets, the sheets reachable fr
 finite chains of overlapping sheets are countably many, and their union is open and closed in `E`.
 By connectedness it is all of `E`, a countable union of open second-countable subspaces
 (`TauCeti.secondCountableTopology_of_isOpen_cover`).
+
+For a quotient covering map with Lindelöf total space over a T₁ space, the group is countable
+(`IsQuotientCoveringMap.countable`): each fibre is a closed discrete subspace, on which the group
+acts freely.
 
 ## References
 
@@ -61,5 +66,18 @@ theorem _root_.IsCoveringMap.countable_fiber [SecondCountableTopology X] [Precon
   have := hp.secondCountableTopology
   have := (hp x).discreteTopology_fiber
   exact separableSpace_iff_countable.mp inferInstance
+
+/-- **The group of a quotient covering map with Lindelöf total space is countable**, if the base is
+a T₁ space. -/
+theorem _root_.IsQuotientCoveringMap.countable {G : Type*} [Group G] [MulAction G E]
+    [LindelofSpace E] [Nonempty E] [T1Space X] (hp : IsQuotientCoveringMap p G) : Countable G := by
+  obtain ⟨e⟩ := ‹Nonempty E›
+  have hc : IsCoveringMap p := hp.isCoveringMap
+  have : Countable (p ⁻¹' {p e}) :=
+    (isClosed_singleton.preimage hp.continuous).isLindelof.countable
+      (hc (p e)).discreteTopology_fiber
+  have := hp.isCancelSMul
+  exact Function.Injective.countable (f := fun g : G ↦ (⟨g • e, hp.map_smul g⟩ : p ⁻¹' {p e}))
+    fun g h hgh ↦ IsCancelSMul.right_cancel _ _ e (congrArg Subtype.val hgh)
 
 end TauCeti

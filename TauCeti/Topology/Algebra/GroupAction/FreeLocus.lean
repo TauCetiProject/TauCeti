@@ -30,6 +30,10 @@ The complement of the free locus is the union of the sets of fixed points of the
 (`TauCeti.locallyFinite_fixedBy`). So the free locus is dense if the group is countable, the space
 is a Hausdorff Baire space and these sets have empty interior
 (`TauCeti.dense_freeLocus_of_interior_fixedBy_eq_empty`).
+
+If these sets of fixed points have empty interior, then the orbit projection is a local
+homeomorphism only if the action is free
+(`TauCeti.isCancelSMul_of_isLocalHomeomorph_quotientMk`).
 -/
 
 public section
@@ -131,6 +135,34 @@ theorem locallyFinite_fixedBy [TopologicalSpace X] [WeaklyLocallyCompactSpace X]
     fun _ ⟨y, hgy, hy⟩ ↦ ⟨y, ⟨y, hy, hgy⟩, hy⟩⟩
 
 section Topology
+
+section IsLocalHomeomorph
+
+variable {G X} [TopologicalSpace X] [ContinuousConstSMul G X]
+
+/-- If the orbit projection is injective near a fixed point `x` of `g`, then `g` fixes every point
+near `x`. -/
+theorem mem_interior_fixedBy_of_injOn_quotientMk {x : X} {U : Set X} (hU : U ∈ 𝓝 x)
+    (hinj : Set.InjOn (Quotient.mk (MulAction.orbitRel G X)) U) {g : G} (hg : g • x = x) :
+    x ∈ interior (MulAction.fixedBy X g) := by
+  have hgU : (g • ·) ⁻¹' U ∈ 𝓝 x :=
+    (continuous_const_smul g).continuousAt.preimage_mem_nhds (by rwa [hg])
+  refine mem_interior_iff_mem_nhds.2 (Filter.mem_of_superset (Filter.inter_mem hU hgU) ?_)
+  exact fun y hy ↦ hinj hy.2 hy.1 (Quotient.sound (MulAction.mem_orbit y g))
+
+/-- **The orbit projection is ramified along nontrivial stabilizers**: if the sets of fixed points
+of the elements `g ≠ 1` have empty interior and the orbit projection is a local homeomorphism, then
+the action is free. -/
+theorem isCancelSMul_of_isLocalHomeomorph_quotientMk
+    (h : ∀ g : G, g ≠ 1 → interior (MulAction.fixedBy X g) = ∅)
+    (hq : IsLocalHomeomorph (Quotient.mk (MulAction.orbitRel G X))) : IsCancelSMul G X := by
+  refine isCancelSMul_iff_eq_one_of_smul_eq.2 fun g x hg ↦ by_contra fun hg1 ↦ ?_
+  obtain ⟨e, hx, he⟩ := hq x
+  have hmem := mem_interior_fixedBy_of_injOn_quotientMk (e.open_source.mem_nhds hx)
+    (he ▸ e.injOn) hg
+  rwa [h g hg1] at hmem
+
+end IsLocalHomeomorph
 
 variable [TopologicalSpace X] [T2Space X] [LocallyCompactSpace X]
   [ContinuousConstSMul G X] [ProperlyDiscontinuousSMul G X]
