@@ -13,6 +13,7 @@ import TauCeti.Geometry.Lie.Adjoint.Representation.Stabilizer
 import TauCeti.Geometry.Lie.Subgroup.Center
 import TauCeti.Geometry.Manifold.GroupAction.Slice.OrbitType
 import TauCeti.Geometry.Manifold.Instances.Comap.Basic
+import TauCeti.Topology.Algebra.ProperAction.Basic
 
 /-!
 # The good locus of the representations of a surface group is a manifold
@@ -82,7 +83,7 @@ theorem properSMul_conjAct_homGoodLocus [CompactSpace G] :
     ProperSMul (ConjAct G) (homGoodLocus G Γ) :=
   have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
   have : T2Space G := I.t2Space_of_lieGroup ∞
-  properSMul_conjAct_of_isEmbedding .subtypeVal fun _ _ ↦ rfl
+  IsEmbedding.subtypeVal.properSMul SubMulAction.val_smul
 
 /-! ### The good locus is contained in the regular locus -/
 
@@ -150,7 +151,7 @@ theorem isOpen_homGoodLocus : IsOpen (homGoodLocus G Γ : Set (Γ →* G)) := by
     Filter.mem_map]
   filter_upwards [ProperSMul.eventually_stabilizer_eq_of_le I 𝓚 (G := ConjAct G)
     (⟨ρ, hρ'⟩ : homRegularLocus I G Γ)] with σ hσ
-  simp only [stabilizer_conjAct_homRegularLocus, mem_homGoodLocus_iff_stabilizer_eq.1 hρ] at hσ
+  simp only [SubMulAction.stabilizer_of_subMul, mem_homGoodLocus_iff_stabilizer_eq.1 hρ] at hσ
   exact mem_homGoodLocus_iff_stabilizer_eq.2 (hσ σ.val.center_le_stabilizer_conjAct)
 
 include hB hB' e in

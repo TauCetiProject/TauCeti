@@ -12,7 +12,6 @@ public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle
 public import TauCeti.RepresentationTheory.InvariantForm
 public import TauCeti.Topology.Algebra.PointwiseTopology.Basic
 public import Mathlib.Geometry.Manifold.SmoothEmbedding
-public import Mathlib.Topology.Algebra.ProperAction.Basic
 import TauCeti.Algebra.Group.Subgroup.Closure
 import TauCeti.Geometry.Lie.Adjoint.WordMap
 import TauCeti.Geometry.Lie.Subgroup.Center
@@ -81,9 +80,8 @@ when its evaluations at all `γ : Γ` are (`TauCeti.Lie.contMDiff_homRegularLocu
 * `TauCeti.Lie.isManifold_homRegularLocus`: the regular locus is a smooth manifold.
 * `TauCeti.Lie.isSmoothEmbedding_eval_homRegularLocus`: it is embedded in `G^{2g}`.
 * `TauCeti.Lie.contMDiff_homRegularLocus_iff`: smooth maps into the regular locus.
-* `TauCeti.Lie.properSMul_conjAct_of_isEmbedding`,
-  `TauCeti.Lie.properSMul_conjAct_homRegularLocus`: conjugation by a compact group is proper on
-  invariant sets of homomorphisms, such as the regular locus.
+* `TauCeti.Lie.properSMul_conjAct_homRegularLocus`: conjugation by a compact group is a proper
+  action on the regular locus.
 * `TauCeti.Lie.contMDiffSMul_conjAct_homRegularLocus`: conjugation is a smooth action on the
   regular locus.
 
@@ -216,7 +214,7 @@ private theorem mem_homRegularLocus_iff_le_mfderivRank (ρ : Γ →* G) :
 include hB hB' e in
 /-- **The regular locus is open** in the space of representations of a closed surface group in a
 connected Lie group whose Lie algebra has a nondegenerate invariant form. -/
-theorem isOpen_homRegularLocus : IsOpen (homRegularLocus I G Γ) := by
+theorem isOpen_homRegularLocus : IsOpen (homRegularLocus I G Γ : Set (Γ →* G)) := by
   convert (rankOpens (I := I) (G := G) (g := g) 𝓻).isOpen.preimage
     (continuous_pi fun x ↦ PointwiseTopology.continuous_eval (e (PresentedGroup.of x))) using 1
   exact ext fun ρ ↦ mem_homRegularLocus_iff_le_mfderivRank e hB hB' ρ
@@ -260,27 +258,13 @@ section Proper
 
 variable [CompactSpace G]
 
-/-- **Conjugation by a compact group is proper** on every space with an equivariant topological
-embedding into `Hom(M, G)`, such as an invariant subset with the restricted action. -/
-theorem properSMul_conjAct_of_isEmbedding [IsTopologicalGroup G] [T2Space G] {M X : Type*}
-    [Monoid M] [TopologicalSpace X] [MulAction (ConjAct G) X] {f : X → M →* G} (hf : IsEmbedding f)
-    (hs : ∀ (k : ConjAct G) (x : X), f (k • x) = k • f x) : ProperSMul (ConjAct G) X := by
-  -- `ConjAct G` has the topology of `G`, and `ConjAct.toConjAct` is the identity.
-  have : IsTopologicalGroup (ConjAct G) := inferInstanceAs (IsTopologicalGroup G)
-  have : T2Space X := hf.t2Space
-  have : ContinuousSMul (ConjAct G) X := ⟨hf.isInducing.continuous_iff.2 <| by
-    simp only [Function.comp_def, hs]
-    exact (PointwiseTopology.continuous_conjAct_smul (M := M) (H := G)).comp
-      (continuous_id.prodMap hf.continuous)⟩
-  exact properSMul_of_compactSpace _ _
-
 variable (I G Γ) in
 /-- For a compact Lie group `G`, conjugation is a proper action on the regular locus. -/
 theorem properSMul_conjAct_homRegularLocus :
     ProperSMul (ConjAct G) (homRegularLocus I G Γ) :=
   have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
   have : T2Space G := I.t2Space_of_lieGroup ∞
-  properSMul_conjAct_of_isEmbedding .subtypeVal coe_conjAct_smul_homRegularLocus
+  IsEmbedding.subtypeVal.properSMul SubMulAction.val_smul
 
 end Proper
 
@@ -418,8 +402,7 @@ end Smooth
 theorem contMDiff_conjAct_smul_homRegularLocus :
     letI := homRegularLocusChartedSpace hB hB' e
     ContMDiff (I.prod 𝓚) 𝓚 ∞ fun p : G × homRegularLocus I G Γ ↦
-      (⟨ConjAct.toConjAct p.1 • p.2.val,
-        (conjAct_smul_mem_homRegularLocus_iff _).2 p.2.property⟩ : homRegularLocus I G Γ) := by
+      ConjAct.toConjAct p.1 • p.2 := by
   let := homRegularLocusChartedSpace hB hB' e
   refine (contMDiff_homRegularLocus_iff hB hB' e).2 fun γ ↦ ?_
   have h : ContMDiff (I.prod 𝓚) I ∞ fun p : G × homRegularLocus I G Γ ↦
@@ -427,9 +410,8 @@ theorem contMDiff_conjAct_smul_homRegularLocus :
     (contMDiff_fst.mul ((contMDiff_eval_homRegularLocus hB hB' e γ).comp contMDiff_snd)).mul
       contMDiff_fst.inv
   refine h.congr fun p ↦ ?_
-  dsimp only
-  rw [MonoidHom.conjAct_smul_def, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
-    MulAut.conj_apply, ConjAct.ofConjAct_toConjAct]
+  rw [SubMulAction.val_smul, MonoidHom.conjAct_smul_def, MonoidHom.comp_apply,
+    MulEquiv.coe_toMonoidHom, MulAut.conj_apply, ConjAct.ofConjAct_toConjAct]
 
 /-- **Conjugation is a smooth action on the regular locus** of the representations of a closed
 surface group. -/

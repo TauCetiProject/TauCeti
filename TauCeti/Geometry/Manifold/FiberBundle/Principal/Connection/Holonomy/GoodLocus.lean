@@ -38,8 +38,8 @@ dimension is
 
 `(2g - 2) dim 𝔤 + 2 dim 𝔷`
 
-(`TauCeti.PrincipalBundle.finrank_flatGoodLocusModelSpace`). Its tangent space at the class of a
-connection with holonomy `ρ` is the first cohomology `H¹(π₁(B, b₀); 𝔤_Ad ρ)`
+(`TauCeti.PrincipalBundle.finrank_homGoodModuliModelSpace_of_nonempty_flatGoodLocus`). Its tangent
+space at the class of a connection with holonomy `ρ` is the first cohomology `H¹(π₁(B, b₀); 𝔤_Ad ρ)`
 (`TauCeti.PrincipalBundle.flatGoodLocusTangentEquiv`). The smooth structure is that of the moduli
 space of good representations (`TauCeti.Lie.homGoodModuliChartedSpace`), pulled back along the
 holonomy map.
@@ -63,8 +63,8 @@ forms.
 * `TauCeti.PrincipalBundle.isManifold_flatGoodLocus`: the good locus is a smooth manifold.
 * `TauCeti.PrincipalBundle.isLocalDiffeomorph_flatGoodLocusHolonomy`: the holonomy map is a local
   diffeomorphism.
-* `TauCeti.PrincipalBundle.finrank_flatGoodLocusModelSpace`: the dimension of the good locus, for
-  `g ≠ 0` and a nonempty good locus.
+* `TauCeti.PrincipalBundle.finrank_homGoodModuliModelSpace_of_nonempty_flatGoodLocus`: the dimension
+  of the good locus, for `g ≠ 0` and a nonempty good locus.
 
 ## References
 
@@ -250,8 +250,8 @@ omit [LocallyPathConnectedSpace B] [SemilocallySimplyConnectedSpace B] [PathConn
 include hy₀ hβ hΦ hΦ' e in
 /-- **The dimension of the good locus of the moduli space of flat connections** over a closed
 surface of genus `g ≠ 0` is `(2g - 2) dim 𝔤 + 2 dim 𝔷`. -/
-theorem finrank_flatGoodLocusModelSpace [hne : Nonempty (flatGoodLocus IB IG hβ y₀ hy₀)]
-    (hg : g ≠ 0) :
+theorem finrank_homGoodModuliModelSpace_of_nonempty_flatGoodLocus
+    [hne : Nonempty (flatGoodLocus IB IG hβ y₀ hy₀)] (hg : g ≠ 0) :
     finrank ℝ (Lie.homGoodModuliModelSpace IG G (FundamentalGroup B b₀) g) =
       (2 * g - 2) * finrank ℝ EG + 2 * finrank ℝ
         (LieSubmodule.toSubmodule (LieAlgebra.center ℝ (GroupLieAlgebra IG G))) := by
